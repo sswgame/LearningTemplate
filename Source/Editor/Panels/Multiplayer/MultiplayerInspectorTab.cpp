@@ -118,9 +118,8 @@ namespace sw::editor
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "ConnectedTo", TextArgumentList().addText( "address", _viewState._remoteAddress ) ).c_str() );
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )
                 _viewModel.disconnect();
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorMultiplayer", "InspectorRefresh" ) ) ) )
                 _viewModel.refresh();
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "InspectorRefresh" ) );
         }
         else if ( bSessionChannel )
         {

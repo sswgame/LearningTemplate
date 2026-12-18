@@ -92,9 +92,8 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SavePrefabExitIsolation" ) } ) )
                 (void)pWindow->exitIsolation( true ); // 실패는 창이 로그와 상태 줄로 알린다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "SavePrefabExitIsolation" ) );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ExitIsolation" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "ExitIsolation" ), SW_LOCKEY( "EditorScene", "ExitIsolation" ) ) ) )
                 (void)pWindow->exitIsolation( false );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "ExitIsolation" ) );
         }
         else if ( prefabPath.empty() == false )
         {
@@ -121,9 +120,8 @@ namespace sw::editor
                 _model.applyAllToTemplate();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "ApplyAllOverrides" ) );
 
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertAllOverrides" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertAllOverrides" ), SW_LOCKEY( "EditorScene", "RevertAllOverrides" ) ) ) )
                 _model.revertAll();
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "RevertAllOverrides" ) );
         }
     }
 
@@ -154,9 +152,8 @@ namespace sw::editor
 
         EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "ShowModifiedPropertiesOnly" ), &_model.editShowOnlyModified() } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "ShowModifiedOnly" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RefreshOverrides" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RefreshOverrides" ), SW_LOCKEY( "EditorScene", "RefreshOverrides" ) ) ) )
             _model.rescan();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "RefreshOverrides" ) );
     }
 
     void PrefabOverridesPanel::drawOverrideTable()

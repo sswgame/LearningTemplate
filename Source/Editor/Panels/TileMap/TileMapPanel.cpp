@@ -205,9 +205,8 @@ namespace sw::editor
         EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Erase" ), &_document.editErase() } );
         EditorAutomationMarks::record( "tileMap.erase" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EraseTip" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ResetView" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ResetView" ), SW_LOCKEY( "EditorTileMap", "ResetViewTip" ) ) ) )
             _canvasView.reset();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "ResetViewTip" ) );
         ImGui::SameLine();
         ImGui::TextDisabled( "%dx%d  %.0f%%  %s", _document.getMap()._width, _document.getMap()._height, static_cast<float64>( _canvasView.getZoom() * constant::ratio::kPercent<float32> ), _hoverText.c_str() );
 

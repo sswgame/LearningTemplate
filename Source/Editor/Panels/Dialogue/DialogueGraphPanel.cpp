@@ -248,14 +248,13 @@ namespace sw::editor
             EditorWidgets::drawToolbarSeparator();
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "dialogueGraph", SW_LOCKEY( "EditorDialogueGraph", "SaveTip" ) );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "dialogueGraph", SW_LOCKEY( "EditorDialogueGraph", "ReloadTip" ) );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetDefault" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetDefault" ), SW_LOCKEY( "EditorDialogueGraph", "ResetDefaultTip" ) ) ) )
             {
                 ensureDefaults();
                 onGraphApplied( getLoadedAssetPath() ); // 그래프를 통째로 바꿨다 — 미리보기 커서 · 고른 노드 id 는 옛 그래프의 것이다
                 _nodeGraph.requestContentFit();
                 DialogueGraphEditModel::commitGraphReset( getDocumentEditRecorder() );
             }
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "ResetDefaultTip" ) );
             drawPreviewToolbar();
 
             ImGui::SameLine();
@@ -401,12 +400,11 @@ namespace sw::editor
             if ( EditorWidgets::drawTextField( "##SpeakerName", speakerName ) )
                 (void)DialogueGraphEditModel::renameSpeaker( _graph, getDocumentEditRecorder(), speaker._id, speakerName );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "SpeakerNameTip" ) );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, "X" } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, "X", SW_LOCKEY( "EditorDialogueGraph", "RemoveSpeakerTip" ) ) ) )
             {
                 DialogueGraphEditModel::removeSpeaker( _graph, getDocumentEditRecorder(), speaker._id );
                 break;
             }
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "RemoveSpeakerTip" ) );
         }
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDialogueGraph", "AddSpeaker" ) } ) )
             (void)DialogueGraphEditModel::addSpeaker( _graph, getDocumentEditRecorder(), "Speaker" );
@@ -437,15 +435,12 @@ namespace sw::editor
     {
         ImGui::SameLine();
         EditorWidgets::drawToolbarSeparator();
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "PlayPreview" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "PlayPreview" ), SW_LOCKEY( "EditorDialogueGraph", "PlayPreviewTip" ) ) ) )
             _preview.play( _graph, getLoadedAssetPath() );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PlayPreviewTip" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AdvancePreview" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "AdvancePreview" ), SW_LOCKEY( "EditorDialogueGraph", "AdvancePreviewTip" ) ) ) )
             _preview.step( _graph, getLoadedAssetPath(), DialogueStepInput{} );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "AdvancePreviewTip" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "StopPreview" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "StopPreview" ), SW_LOCKEY( "EditorDialogueGraph", "StopPreviewTip" ) ) ) )
             _preview.stop();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "StopPreviewTip" ) );
         const uint32 previewNodeID = _preview.getNodeID();
         if ( previewNodeID <= 0 )
             return;
@@ -482,9 +477,8 @@ namespace sw::editor
                 _preview.step( _graph, getLoadedAssetPath(), input );
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PreviewTrueTip" ) );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "False" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "False" ), SW_LOCKEY( "EditorDialogueGraph", "PreviewFalseTip" ) ) ) )
                 _preview.step( _graph, getLoadedAssetPath(), DialogueStepInput{} );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PreviewFalseTip" ) );
         }
     }
 
@@ -773,12 +767,11 @@ namespace sw::editor
             string              choiceText = node._listChoice[choiceIndex];
             if ( EditorWidgets::drawTextField( "##Choice", choiceText ) )
                 (void)DialogueGraphEditModel::setChoiceText( node, getDocumentEditRecorder(), choiceIndex, choiceText );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, "X" } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, "X", SW_LOCKEY( "EditorDialogueGraph", "RemoveChoiceTip" ) ) ) )
             {
                 DialogueGraphEditModel::removeChoice( _graph, getDocumentEditRecorder(), node, choiceIndex );
                 break;
             }
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "RemoveChoiceTip" ) );
         }
 
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "+ Add Choice Option" } ) )

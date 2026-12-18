@@ -119,11 +119,10 @@ namespace sw::editor
         const utf8* pRemote = SW_LOCKEY( "EditorMemory", "CaptureRemote" );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bRemoteAvailable == SW_FALSE );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, pRemote } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, pRemote, SW_LOCKEY( "EditorMemory", "CaptureRemoteTip" ) ) ) )
                 _viewModel.captureRemote();
         }
         EditorAutomationMarks::record( "memory.captureRemote" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "CaptureRemoteTip" ) );
 
         if ( _viewState._listSnapshotLabel.empty() )
             return;
@@ -176,11 +175,10 @@ namespace sw::editor
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, pExportTable } ) )
                 _viewModel.exportTable();
             EditorAutomationMarks::record( "memory.exportTable" );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, pExportSnapshot } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, pExportSnapshot, SW_LOCKEY( "EditorMemory", "ExportTip" ) ) ) )
                 _viewModel.exportSnapshot();
             EditorAutomationMarks::record( "memory.exportSnapshot" );
         }
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "ExportTip" ) );
     }
 
     void MemoryPanel::drawSummary()

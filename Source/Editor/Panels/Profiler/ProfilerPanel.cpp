@@ -319,9 +319,8 @@ namespace sw::editor
         // 정지, 스파이크, 캡처 파일을 다룬다. 유니티 Profiler 의 Record 끄기, 언리얼의 stat hitches, Save/Load 에 해당한다.
         if ( _capture.isPaused() )
         {
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Resume" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Resume" ), SW_LOCKEY( "EditorProfiler", "ResumeCapture" ) ) ) )
                 _capture.resume();
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "ResumeCapture" ) );
         }
         else if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Pause" ) } ) )
         {
@@ -339,14 +338,12 @@ namespace sw::editor
         EditorWidgets::dragFloat( SW_WIDGET_ID( "##spikeMs" ), &_capture.editSpikeThresholdMs(), 0.1f, 0.1f, 1000.0f, "%.1f ms" );
         EditorAutomationMarks::record( "profiler.capture.spikeMs" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "SpikeThreshold" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Save" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Save" ), SW_LOCKEY( "EditorProfiler", "SaveCapture" ) ) ) )
             (void)_capture.saveCapture(); // 결과는 모델이 로그에 남긴다
         EditorAutomationMarks::record( "profiler.capture.save" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "SaveCapture" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Load" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Load" ), SW_LOCKEY( "EditorProfiler", "LoadCapture" ) ) ) )
             (void)_capture.loadCapture(); // 결과는 모델이 로그에 남긴다
         EditorAutomationMarks::record( "profiler.capture.load" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "LoadCapture" ) );
     }
 
     void ProfilerPanel::drawExternalProfilerControls()
@@ -376,9 +373,8 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RenderDocCapture" ) } ) )
                 RenderDocCapture::triggerCapture();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "RenderDocCapture" ) );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "OpenUI" ) } ) && RenderDocCapture::launchReplayUI() == false )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "OpenUI" ), SW_LOCKEY( "EditorProfiler", "RenderDocOpenUI" ) ) ) && RenderDocCapture::launchReplayUI() == false )
                 SW_LOG_WARNING_ID( "ProfilerPanel.RenderDocReplayUICould", "RenderDoc replay UI could not be started" );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "RenderDocOpenUI" ) );
         }
         if ( bRenderDoc == false )
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "RenderDocNotAttached" ) );
@@ -406,14 +402,12 @@ namespace sw::editor
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Freeze" ), &bFrozen } ) )
             _timeline.setTimelineFrozen( bFrozen );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "Freeze" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Fit" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Fit" ), SW_LOCKEY( "EditorProfiler", "Fit" ) ) ) )
             _timeline.fit();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "Fit" ) );
 #if !defined( SW_SHIPPING )
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "SaveTrace" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "SaveTrace" ), SW_LOCKEY( "EditorProfiler", "SaveTrace" ) ) ) )
             _timeline.saveTrace();
         EditorAutomationMarks::record( "profiler.timeline.saveTrace" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "SaveTrace" ) );
         ImGui::NewLine();
         drawTraceControls();
 #endif
@@ -459,10 +453,9 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "LoadTrace" ) );
         if ( _timeline.hasLoadedTrace() )
         {
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Unload" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Unload" ), SW_LOCKEY( "EditorProfiler", "UnloadTrace" ) ) ) )
                 _timeline.unloadTrace();
             EditorAutomationMarks::record( "profiler.timeline.unloadTrace" );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "UnloadTrace" ) );
         }
         ImGui::SameLine();
         constexpr float32 kTraceSearchColumns = 20.0f; ///< 글자 칸 수

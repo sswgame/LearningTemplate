@@ -241,20 +241,17 @@ namespace sw::editor
             (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "GroupByModule" ), &_bGroupByModule } );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "GroupByModule" ) );
 
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetAll" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetAll" ), SW_LOCKEY( "EditorSettings", "ResetAllVariables" ) ) ) )
             {
                 _model.resetAllToDefault();
                 markSessionDirty();
             }
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetAllVariables" ) );
 
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveSession" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveSession" ), SW_LOCKEY( "EditorSettings", "SaveSession" ) ) ) )
                 (void)trySaveDirtyDocument(); // 실패는 저장이 알리고 dirty 가 남는다
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "SaveSession" ) );
 
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Presets" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "Presets" ), SW_LOCKEY( "EditorSettings", "Presets" ) ) ) )
                 EditorInputGUI::openPopup( "##GvPresetsPopup" );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "Presets" ) );
 
             drawPresetsPopup();
         }

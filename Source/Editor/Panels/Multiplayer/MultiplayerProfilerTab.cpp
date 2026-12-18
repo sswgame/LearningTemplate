@@ -167,12 +167,11 @@ namespace sw::editor
         const string& label       = session._listProcess[static_cast<size_t>( targetIndex )]._label;
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "ConnectionsSamples", TextArgumentList().addText( "label", label.c_str() ).addInteger( "connectionCount", static_cast<int64>( _viewState._connectionCount ) ).addInteger( "seriesCount", static_cast<int64>( _viewState._sampleCount ) ) ).c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerSource" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "ProfilerClear" ) ) ) )
         {
             _viewModel.clear();
             return;
         }
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerClear" ) );
 
         ImGui::Separator();
         drawGraphs();

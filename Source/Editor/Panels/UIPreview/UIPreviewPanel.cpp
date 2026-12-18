@@ -495,10 +495,9 @@ namespace sw::editor
                 }
             }
         }
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EdTip", "PlayTheChosenAnimationFromTheStart" ) ) ) )
             _model.playAnimation( player );
         EditorAutomationMarks::record( "uipreview.animation.play" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlayTheChosenAnimationFromTheStart" ) );
         const utf8* pPauseLabel = _model.isAnimationPaused() ? SW_LOCKEY( "EdText", "Resume" ) : SW_LOCKEY( "EdButton", "Pause" );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.isAnimationActive( player ) == false );

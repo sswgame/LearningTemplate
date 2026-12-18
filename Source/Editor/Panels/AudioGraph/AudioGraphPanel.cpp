@@ -178,10 +178,9 @@ namespace sw::editor
         _model.refreshPreview();
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAudioReady == false || isDocumentDirty() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ), SW_LOCKEY( "EditorAudioGraph", "PreviewTip" ) ) ) )
                 _model.playPreview( hashed_string( getLoadedAssetPath() ) );
         }
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioGraph", "PreviewTip" ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAudioReady == false || _model.isPreviewPlaying() == false );
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) } ) )

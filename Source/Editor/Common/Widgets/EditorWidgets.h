@@ -213,6 +213,13 @@ namespace sw::editor
         EditorSize           _size           = EditorSize::inherit(); ///< `Text` 의 크기. `inherit` 축은 이름표 폭 · 줄 높이에 맞춘다
         ImGuiDir             _arrowDir{};                             ///< `Arrow` 의 방향
 
+        /** @brief 툴팁이 있는 글 단추(`Text` · `SmallText` · `Chip`)입니다. 툴팁 칸이 아이콘 칸 뒤라 중괄호 초기화로는 쓰지 않는 칸을 채워야 한다. */
+        static EditorButtonDesc labeled( EditorButtonShape shape, const utf8* pLabel, const utf8* pTooltip )
+        {
+            EditorButtonDesc desc{ shape, pLabel };
+            desc._pTooltip = pTooltip;
+            return desc;
+        }
         /** @brief 크기를 정한 `Text` 단추입니다(정사각 칸 · 폭 고정 단추). 크기 칸이 뒤에 있어 중괄호 초기화로는 길어진다. */
         static EditorButtonDesc sizedText( const utf8* pLabel, const EditorSize& size )
         {

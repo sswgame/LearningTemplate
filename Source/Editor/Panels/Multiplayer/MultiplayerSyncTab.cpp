@@ -126,9 +126,8 @@ namespace sw::editor
         ImGui::SameLine();
         EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##SyncToken" ), "token", _arrToken[sourceIndex].data(), _arrToken[sourceIndex].capacity(), ImGuiInputTextFlags_Password );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ReadServer" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "ReadServer" ), SW_LOCKEY( "EditorMultiplayer", "SyncReadServer" ) ) ) )
             _viewModel.loadFromChannel( sourceIndex, _arrAddress[sourceIndex].c_str(), _arrToken[sourceIndex].c_str() );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncReadServer" ) );
 
         EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldPathEm" ) ).applyToNextItem();
         (void)EditorWidgets::drawHintField( "##SyncPath", _arrPath[sourceIndex], "StateHashes/<name>.txt", nullptr );
@@ -138,10 +137,9 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( source._sampleCount == 0 );
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
                 _viewModel.saveFile( sourceIndex, _arrPath[sourceIndex].c_str() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "SyncFile" ) ) ) )
                 _viewModel.clearSource( sourceIndex );
         }
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SyncFile" ) );
     }
 
     void MultiplayerSyncTab::drawReplay()

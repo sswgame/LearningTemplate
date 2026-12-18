@@ -66,9 +66,8 @@ namespace sw::editor
         if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Copy" ) } ) )
             ImGui::SetClipboardText( row._folder.c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "CopyPath" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Camera" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EditorBugReport", "GoTo" ) ) ) )
             BugReportViewModel::goTo( row._folder );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorBugReport", "GoTo" ) );
     }
 
     void BugReportPanel::drawContent()

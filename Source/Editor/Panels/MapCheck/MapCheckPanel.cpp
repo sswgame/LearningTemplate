@@ -135,10 +135,9 @@ namespace sw::editor
         bool bFixAll = false;
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( fixableCount == 0 );
-            bFixAll                               = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, fixAllLabel.c_str() } );
+            bFixAll                               = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, fixAllLabel.c_str(), SW_LOCKEY( "EditorMapCheck", "FixAllTooltip" ) ) );
         }
         EditorAutomationMarks::record( "mapCheck.fixAll" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "FixAllTooltip" ) );
         if ( bFixAll )
             (void)_viewModel.applyAllFixes(); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다
         ImGui::SameLine();
