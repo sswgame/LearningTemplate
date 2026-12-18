@@ -78,7 +78,7 @@ namespace sw
             {
                 RigPoseBuffer& pose = *context._pPose;
                 RigidTransform target{};
-                if ( context._pInstance->resolveTarget( _target, pose, target._position, target._rotation ) == false )
+                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
                     return;
                 if ( _params._bMaintainOffset && _bCaptured == SW_FALSE )
                 {
@@ -172,7 +172,7 @@ namespace sw
             {
                 RigPoseBuffer& pose = *context._pPose;
                 RigidTransform parent{};
-                if ( context._pInstance->resolveTarget( _listParent[_activeParent], pose, parent._position, parent._rotation ) == false )
+                if ( context._pInstance->resolveTarget( _listParent[_activeParent], pose, parent ) == false )
                     return;
                 if ( _bCaptured == SW_FALSE || _bSwitchPending == SW_TRUE )
                 {
@@ -244,12 +244,12 @@ namespace sw
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer& pose = *context._pPose;
-                float3         targetPosition{};
-                quaternion     targetRotation{};
-                if ( context._pInstance->resolveTarget( _target, pose, targetPosition, targetRotation ) == false )
+                RigidTransform target{};
+                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
                     return;
-                const float3  offset   = pose.getModelPosition( _bone ) - targetPosition;
-                const float32 distance = offset.getLength();
+                const float3  targetPosition = target._position;
+                const float3  offset         = pose.getModelPosition( _bone ) - targetPosition;
+                const float32 distance       = offset.getLength();
                 if ( distance < MathUtil::kEpsilon )
                     return;
                 const float32 clamped = MathUtil::clamp( distance, _params._min, _params._max );

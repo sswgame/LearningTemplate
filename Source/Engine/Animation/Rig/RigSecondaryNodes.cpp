@@ -208,13 +208,12 @@ namespace sw
                 // 목표에 붙은 충돌체는 이번 프레임 목표 자리로 모델 공간에 옮긴다. 목표가 아직 풀리지 않았으면(유닛이 붙기 전) 그 충돌체는 이번 프레임에 없다.
                 for ( const TargetCollider& targetCollider : _listTargetCollider )
                 {
-                    float3     position{};
-                    quaternion rotation{};
-                    if ( context._pInstance->resolveTarget( targetCollider._target, *context._pPose, position, rotation ) == false )
+                    RigidTransform target{};
+                    if ( context._pInstance->resolveTarget( targetCollider._target, *context._pPose, target ) == false )
                         continue;
                     RigSpringCollider collider = targetCollider._collider;
-                    collider._pointA           = position + float3::transform( collider._pointA, rotation );
-                    collider._pointB           = position + float3::transform( collider._pointB, rotation );
+                    collider._pointA           = target.apply( collider._pointA );
+                    collider._pointB           = target.apply( collider._pointB );
                     collider._bone             = RigSpringCollider::kModelSpaceBone;
                     _listScratchCollider.push_back( collider );
                 }

@@ -176,25 +176,23 @@ namespace sw
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer& pose = *context._pPose;
-                float3         targetPosition{};
-                quaternion     targetRotation{};
-                if ( context._pInstance->resolveTarget( _target, pose, targetPosition, targetRotation ) == false )
+                RigidTransform target{};
+                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
                     return;
                 const float32 targetWeight = context._pInstance->getTargetWeight( _target );
                 if ( targetWeight < 1.0f )
                 {
                     const quaternion endAnimated = pose.getModelRotation( _end );
-                    targetPosition               = float3::lerp( pose.getModelPosition( _end ), targetPosition, targetWeight );
-                    targetRotation               = quaternion::slerp( endAnimated, targetRotation, targetWeight );
+                    target._position             = float3::lerp( pose.getModelPosition( _end ), target._position, targetWeight );
+                    target._rotation             = quaternion::slerp( endAnimated, target._rotation, targetWeight );
                 }
-                float3           polePosition{};
-                quaternion       poleRotation{};
-                const bool       bPole     = _pole != MathUtil::kMaxUInt32 && context._pInstance->resolveTarget( _pole, pose, polePosition, poleRotation );
+                RigidTransform   pole{};
+                const bool       bPole     = _pole != MathUtil::kMaxUInt32 && context._pInstance->resolveTarget( _pole, pose, pole );
                 const quaternion endBefore = pose.getModelRotation( _end );
-                (void)RigIKSolver::solveTwoBone( pose, _root, _mid, _end, targetPosition, bPole ? &polePosition : nullptr, *context._pSpace );
-                _reachError = ( pose.getModelPosition( _end ) - targetPosition ).getLength();
+                (void)RigIKSolver::solveTwoBone( pose, _root, _mid, _end, target._position, bPole ? &pole._position : nullptr, *context._pSpace );
+                _reachError = ( pose.getModelPosition( _end ) - target._position ).getLength();
                 if ( _params._bMatchRotation )
-                    pose.setModelRotation( _end, targetRotation );
+                    pose.setModelRotation( _end, target._rotation );
                 else if ( _params._bKeepEndRotation )
                     pose.setModelRotation( _end, endBefore );
             }
@@ -302,16 +300,15 @@ namespace sw
             void evaluate( RigEvaluateContext& context ) override
             {
                 RigPoseBuffer& pose = *context._pPose;
-                float3         targetPosition{};
-                quaternion     targetRotation{};
-                if ( context._pInstance->resolveTarget( _target, pose, targetPosition, targetRotation ) == false )
+                RigidTransform target{};
+                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
                     return;
                 if ( _bFABRIK == SW_TRUE )
-                    (void)RigIKSolver::solveFABRIK( pose, _listBone, targetPosition, _listLimit, _settings, *context._pSpace );
+                    (void)RigIKSolver::solveFABRIK( pose, _listBone, target._position, _listLimit, _settings, *context._pSpace );
                 else
-                    (void)RigIKSolver::solveCCD( pose, _listBone, targetPosition, _listLimit, _settings, *context._pSpace );
+                    (void)RigIKSolver::solveCCD( pose, _listBone, target._position, _listLimit, _settings, *context._pSpace );
                 if ( _params._bMatchRotation )
-                    pose.setModelRotation( _listBone.back(), targetRotation );
+                    pose.setModelRotation( _listBone.back(), target._rotation );
             }
 
             void collectWrittenBones( vector<uint32>& inoutListBone ) const override { inoutListBone.insert( inoutListBone.end(), _listBone.begin(), _listBone.end() ); }
@@ -388,14 +385,13 @@ namespace sw
             {
                 RigPoseBuffer&       pose  = *context._pPose;
                 const RigSolveSpace& space = *context._pSpace;
-                float3               targetPosition{};
-                quaternion           targetRotation{};
-                if ( context._pInstance->resolveTarget( _target, pose, targetPosition, targetRotation ) == false )
+                RigidTransform       target{};
+                if ( context._pInstance->resolveTarget( _target, pose, target ) == false )
                     return;
                 // 상한은 애니메이션 방향 기준이다. 목표 방향을 그 원뿔 안으로 먼저 잘라 둔다.
                 const float3 bonePosition = pose.getModelPosition( _bone );
                 const float3 animated     = space.projectVector( float3::transform( _aimAxis, pose.getModelRotation( _bone ) ) ).normalize();
-                const float3 toTarget     = space.projectVector( targetPosition - bonePosition );
+                const float3 toTarget     = space.projectVector( target._position - bonePosition );
                 if ( animated.getLengthSquared() < 0.5f || toTarget.getLengthSquared() < 1e-8f )
                     return;
                 const float32    distance = toTarget.getLength();
@@ -1002,11 +998,10 @@ namespace sw
                     float32 weightSum = 0.0f;
                     for ( Chain& chain : _listChain )
                     {
-                        quaternion unusedRotation{};
-                        chain._bHasTarget = context._pInstance->resolveTarget( chain._target, pose, chain._targetPosition, unusedRotation ) ? SW_TRUE : SW_FALSE;
+                        chain._bHasTarget = context._pInstance->resolveTarget( chain._target, pose, chain._targetPose ) ? SW_TRUE : SW_FALSE;
                         if ( chain._bHasTarget == SW_FALSE )
                             continue;
-                        const float3  toTarget = context._pSpace->projectVector( chain._targetPosition - pose.getModelPosition( chain._listBone[0] ) );
+                        const float3  toTarget = context._pSpace->projectVector( chain._targetPose._position - pose.getModelPosition( chain._listBone[0] ) );
                         const float32 distance = toTarget.getLength();
                         const float32 shortBy  = distance - chain._length;
                         if ( shortBy > 0.0f && distance > MathUtil::kEpsilon )
@@ -1026,12 +1021,11 @@ namespace sw
                 }
                 for ( Chain& chain : _listChain )
                 {
-                    quaternion targetRotation{};
-                    if ( context._pInstance->resolveTarget( chain._target, pose, chain._targetPosition, targetRotation ) == false )
+                    if ( context._pInstance->resolveTarget( chain._target, pose, chain._targetPose ) == false )
                         continue;
-                    (void)RigIKSolver::solveFABRIK( pose, chain._listBone, chain._targetPosition, span<const RigJointLimit>{}, _settings, *context._pSpace );
+                    (void)RigIKSolver::solveFABRIK( pose, chain._listBone, chain._targetPose._position, span<const RigJointLimit>{}, _settings, *context._pSpace );
                     if ( chain._bMatchRotation == SW_TRUE )
-                        pose.setModelRotation( chain._listBone.back(), targetRotation );
+                        pose.setModelRotation( chain._listBone.back(), chain._targetPose._rotation );
                 }
             }
 
@@ -1051,7 +1045,7 @@ namespace sw
                 vector<hashed_string> _listBoneName{};
                 vector<uint32>        _listBone{};
                 hashed_string         _targetName{};
-                float3                _targetPosition{};
+                RigidTransform        _targetPose{};
                 float32               _pelvisWeight{ 1.0f };
                 float32               _length{ 0.0f };
                 uint32                _target{ 0 };

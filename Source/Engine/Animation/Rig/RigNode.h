@@ -11,6 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
+#include "Core/Math/RigidTransform.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -82,9 +83,8 @@ namespace sw
     /** @brief 호스트가 프레임마다 넣는 바깥 대상 값입니다(유닛 모델 공간). */
     struct RigTargetValue
     {
-        float3           _position{};
-        quaternion       _rotation{};
-        optional<uint32> _relativeBone{}; ///< 있으면 값이 이 본 기준의 상대 변환이며, 평가할 때 현재 그 본에 적용한다.
+        RigidTransform   _pose{};
+        optional<uint32> _relativeBone{}; ///< 있으면 `_pose` 가 이 본 기준의 상대 변환이며, 평가할 때 현재 그 본에 적용한다.
         uint8            _bValid{ SW_FALSE };
     };
 } // namespace sw
