@@ -190,8 +190,7 @@ namespace sw
             }
             if ( _params._bIntoContainers == SW_TRUE )
                 return prop._containerWrapper != nullptr ? visitContainer<TObject>( pValue, prop.getContainerShape(), visitor, depth ) : ReflectVisitFlow::Continue;
-            const bool                       bNested   = prop._nestedContainer != nullptr && prop._nestedContainer->_elementNested != nullptr;
-            const ISequenceContainerWrapper* pSequence = prop._containerWrapper != nullptr && bNested == false ? prop._containerWrapper->asSequence() : nullptr;
+            const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
             const TypeInfo*                  pElement  = pSequence != nullptr ? findElementStructType( prop ) : nullptr;
             if ( pElement == nullptr )
                 return ReflectVisitFlow::Continue;

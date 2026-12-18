@@ -126,18 +126,16 @@ namespace sw
                 }
                 if ( prop._bIsContainer == SW_TRUE )
                 {
-                    const bool bNestedContainer = prop._nestedContainer != nullptr && prop._nestedContainer->_elementNested != nullptr;
-                    const bool bSequence        = prop._containerWrapper != nullptr && prop._containerWrapper->asSequence() != nullptr && bNestedContainer == false;
-                    if ( bSequence == false )
+                    const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
+                    if ( pSequence == nullptr )
                         return true;
                     const TypeInfo* pElement     = ValueSerializer::findNestedObjectType( prop._elementTypeName, prop.findElementBinding(), context );
                     const bool      bNumberRange = pElement == nullptr && prop._metadata->hasAllowedRange();
                     if ( pElement == nullptr && bNumberRange == false )
                         return true;
-                    const PropertyAllowedRange       range          = bNumberRange ? prop._metadata->computeAllowedRange( pInstance ) : PropertyAllowedRange{};
-                    const ReflectBuiltinIndex        elementBuiltin = prop.resolveElementFacts( context.getTypeRegistry() )._builtinIndex; // 칸마다 한 번
-                    const ISequenceContainerWrapper* pSequence      = prop._containerWrapper->asSequence();
-                    const size_t                     elementCount   = pSequence->getSize( pValue );
+                    const PropertyAllowedRange range          = bNumberRange ? prop._metadata->computeAllowedRange( pInstance ) : PropertyAllowedRange{};
+                    const ReflectBuiltinIndex  elementBuiltin = prop.resolveElementFacts( context.getTypeRegistry() )._builtinIndex; // 칸마다 한 번
+                    const size_t               elementCount   = pSequence->getSize( pValue );
                     for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                     {
                         string elementPath;

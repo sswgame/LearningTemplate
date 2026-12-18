@@ -598,8 +598,7 @@ namespace sw
                     if ( prop._metadata->_bRequired == SW_TRUE && prop._metadata->_bInheritKey != SW_TRUE )
                         out._listKeptAttribute.emplace_back( prop._name.c_str() );
                     const bool      bContainer = prop._bIsContainer == SW_TRUE;
-                    const bool      bNested    = prop._nestedContainer != nullptr && prop._nestedContainer->_elementNested != nullptr;
-                    const bool      bSequence  = prop._containerWrapper != nullptr && prop._containerWrapper->asSequence() != nullptr && bNested == false;
+                    const bool      bSequence  = prop.findFlatSequence() != nullptr;
                     const TypeInfo* pFieldType = nullptr;
                     if ( bContainer == false )
                         pFieldType = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );

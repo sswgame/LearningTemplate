@@ -322,17 +322,16 @@ namespace sw
 
     const ISequenceContainerWrapper* PropertySerializer::findTextList( const PropertyInfo& prop, const SerializeContext& context )
     {
-        const bool bSequence = prop._bIsContainer == SW_TRUE && prop._containerWrapper != nullptr && ( prop._nestedContainer == nullptr || prop._nestedContainer->_elementNested == nullptr );
-        const bool bNotList  = bSequence == false || findOptional( prop ) != nullptr;
+        const ISequenceContainerWrapper* const pSequence = prop.findFlatSequence();
+        const bool                             bNotList  = pSequence == nullptr || pSequence->isOptional();
         if ( bNotList || ValueSerializer::canCarryValueType( prop._elementTypeName, context ) == false )
             return nullptr; // optional 은 목록이 아니라 값 하나다(`applyPropertyText`)
-        return prop._containerWrapper->asSequence();
+        return pSequence;
     }
 
     const ISequenceContainerWrapper* PropertySerializer::findOptional( const PropertyInfo& prop )
     {
-        const bool                             bFlat     = prop._bIsContainer == SW_TRUE && prop._containerWrapper != nullptr && ( prop._nestedContainer == nullptr || prop._nestedContainer->_elementNested == nullptr );
-        const ISequenceContainerWrapper* const pSequence = bFlat ? prop._containerWrapper->asSequence() : nullptr;
+        const ISequenceContainerWrapper* const pSequence = prop.findFlatSequence();
         return pSequence != nullptr && pSequence->isOptional() ? pSequence : nullptr;
     }
 

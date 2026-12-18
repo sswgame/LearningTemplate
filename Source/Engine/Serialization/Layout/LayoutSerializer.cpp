@@ -394,8 +394,6 @@ namespace sw
                 return false;
             }
 
-            static bool isFloatBounded( const LayoutFieldDesc& desc ) noexcept { return desc._min.isPresent() || desc._max.isPresent(); }
-
             /**
              * @brief 가변 배열 원소 하나가 스트림에서 적어도 차지하는 비트입니다. 0 비트가 될 수 있는 원소(범위 정수 · 양자화 실수 · 묶음)는 0 이라 개수를 남은 비트로 거르지 않습니다.
              * @details 0 이 아닌 값은 그 원소의 쓰기가 늘 그만큼 쓴다는 것을 쓰기 쪽(`writeField`)에서 확인한 값이다. 크게 잡으면 맞는 스트림을 거절한다.
@@ -505,28 +503,14 @@ namespace sw
                             const float32 maxValue = loadBound<float32>( desc._max, scope, std::numeric_limits<float32>::infinity() );
                             return LayoutFieldCodec::writeQuantizedFloat32( writer, value, minValue, maxValue, desc._step );
                         }
-                        if ( isFloatBounded( desc ) )
-                        {
-                            return LayoutFieldCodec::writeBoundedFloat32( writer, value, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
-                                                                          loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ) );
-                        }
-                        if ( MathUtil::isFinite( value ) == false )
-                            return false; // 읽는 쪽이 거절할 값은 쓰지 않는다
-                        writer.writeFloat( value );
-                        return true;
+                        // 범위 없는 실수는 경계가 ±무한대인 같은 길이다. 읽는 쪽이 거절할 무한대 · NaN 은 코덱이 쓰지 않는다.
+                        return LayoutFieldCodec::writeBoundedFloat32( writer, value, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
+                                                                      loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ) );
                     }
                     case LayoutFieldKind::Float64:
                     {
-                        const float64 value = *static_cast<const float64*>( pValue );
-                        if ( isFloatBounded( desc ) )
-                        {
-                            return LayoutFieldCodec::writeBoundedFloat64( writer, value, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
-                                                                          loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ) );
-                        }
-                        if ( MathUtil::isFinite( value ) == false )
-                            return false;
-                        LayoutFieldCodec::writeFloat64( writer, value );
-                        return true;
+                        return LayoutFieldCodec::writeBoundedFloat64( writer, *static_cast<const float64*>( pValue ), loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
+                                                                      loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ) );
                     }
                     case LayoutFieldKind::Enum:
                     {
@@ -700,31 +684,14 @@ namespace sw
                             const float32 maxValue = loadBound<float32>( desc._max, scope, std::numeric_limits<float32>::infinity() );
                             return LayoutFieldCodec::readQuantizedFloat32( reader, minValue, maxValue, desc._step, value );
                         }
-                        if ( isFloatBounded( desc ) )
-                        {
-                            return LayoutFieldCodec::readBoundedFloat32( reader, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
-                                                                         loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ), value );
-                        }
-                        // 범위 없는 실수도 유한해야 한다. `Archive` · `BinarySerializer` 와 같은 규칙이라 같은 값이 형식에 따라 다르게 받아지지 않는다.
-                        const float32 read = reader.readFloatBits();
-                        if ( MathUtil::isFinite( read ) == false )
-                            return LayoutReadResult::OutOfRange;
-                        value = read;
-                        return LayoutReadResult::Ok;
+                        // 범위 없는 실수는 경계가 ±무한대인 같은 길이다. 유한 검사는 코덱이 한다(`Archive` · `BinarySerializer` 와 같은 규칙).
+                        return LayoutFieldCodec::readBoundedFloat32( reader, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
+                                                                     loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ), value );
                     }
                     case LayoutFieldKind::Float64:
                     {
-                        float64& value = *static_cast<float64*>( pValue );
-                        if ( isFloatBounded( desc ) )
-                        {
-                            return LayoutFieldCodec::readBoundedFloat64( reader, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
-                                                                         loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ), value );
-                        }
-                        const float64 read = LayoutFieldCodec::readFloat64( reader );
-                        if ( MathUtil::isFinite( read ) == false )
-                            return LayoutReadResult::OutOfRange;
-                        value = read;
-                        return LayoutReadResult::Ok;
+                        return LayoutFieldCodec::readBoundedFloat64( reader, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
+                                                                     loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ), *static_cast<float64*>( pValue ) );
                     }
                     case LayoutFieldKind::Enum:
                     {
