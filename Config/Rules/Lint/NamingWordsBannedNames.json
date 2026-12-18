@@ -2865,6 +2865,8 @@
     "packRawDataIntoBuffer": "MaterialPacking::packValueIntoBuffer · Material::packTextureIntoBuffer — 부르는 곳 없는 날 바이트 쓰기를 지웠다",
     "validateParametersWithReflection": "MaterialInstance::dropShapeMismatchedOverrides — 부모 프로퍼티(리플렉션으로 맞춘 목록)로 덮어쓰기를 본다",
     "PropertyTypeDesc": "MaterialPackingInternal::kArrKindRow · kArrPropertyTypeAlias — 종류 이름 · 크기는 종류 표 한 벌이다",
+    "getMaterialCacheStats": "MaterialCache::getCacheStats — 캐시 통계는 멤버 창구 하나로 읽는다",
+    "getTextureCacheStats": "TextureCache::getCacheStats — 캐시 통계는 멤버 창구 하나로 읽는다",
     "isRHIFormatTableInOrder": "RHIFormatInfo::isTableInOrder — 열거 RHIFormat 의 자유 함수를 RHIFormatInfo 로 묶었다",
     "isRHITextureShapeValid": "RHITextureDesc::isShapeValid — 서술체 값을 보는 판정은 그 형식의 멤버다",
     "isRenderViewModeIndex": "RenderViewModeUtil::isIndex — 열거 RenderViewMode 의 자유 함수를 RenderViewModeUtil 로 묶었다",

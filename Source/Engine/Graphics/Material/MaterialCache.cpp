@@ -155,12 +155,22 @@ namespace sw
             void operator()( const Material* /*pMaterial*/ ) const { _pCache->release( _key ); }
         };
 
-        /** @brief 머티리얼 캐시의 계측 칸입니다(`CacheStats`). 캐시는 에셋 매니저마다 하나지만 칸은 프로세스에 하나라 매니저를 다시 세워도 이어 센다. */
-        const CacheStatsHandle& getMaterialCacheStats()
+        struct MaterialCacheInternal
         {
-            static const CacheStatsHandle s_stats = CacheStats::getOrCreate( MaterialCache::kAssetKindName );
-            return s_stats;
-        }
+            /** @brief @p material 의 define 조합 하나(@p listDefine · @p permutationHash)로 PSO 미리 만들기 값을 만듭니다. 바탕 조합(@p listBaseDefine)과 같으면 바탕 변형으로 적는다. */
+            static MaterialPSOWarmEntry makeWarmEntry( const Material& material, vector<string> listDefine, uint64 permutationHash, const vector<string>& listBaseDefine )
+            {
+                MaterialPSOWarmEntry entry{};
+                entry._bBaseVariant        = listDefine == listBaseDefine;
+                entry._shaderPath          = material.getShaderPath();
+                entry._listDefine          = std::move( listDefine );
+                entry._shaderPathHash      = material.getShaderPathHash();
+                entry._permutationHash     = permutationHash;
+                entry._renderStateOverride = material.getRenderStateOverride();
+                entry._bTransparent        = material.getBlendMode() == BlendMode::Transparent;
+                return entry;
+            }
+        };
     } // namespace
 
     static_assert( string_view{ MaterialCache::kAssetKindName } == Material::kAssetType._name, "the material cache is registered under the material asset type's name" );
@@ -173,9 +183,7 @@ namespace sw
 
     MaterialCache* MaterialCache::findBound()
     {
-        if ( engine::isEveryEngineSubsystemBound() == false )
-            return nullptr;
-        return &engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+        return AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
     }
 
     MaterialCache::~MaterialCache() = default;
@@ -183,12 +191,12 @@ namespace sw
     Material* MaterialCache::acquire( string_view relativePath )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        if ( relativePath.empty() || _impl == nullptr )
+        if ( relativePath.empty() )
             return nullptr;
 
         const string key = AssetIndex::toCacheKey( relativePath );
 
-        const CacheStatsHandle&  stats = getMaterialCacheStats(); // 처음 부르면 로그를 쓸 수 있다 — 잠그기 전에 받는다
+        const CacheStatsHandle&  stats = getCacheStats();
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         Impl::EntryTable::Slot&  entry    = _impl->_entryTable.getOrCreate( key );
         const bool               bCreated = entry._material == nullptr;
@@ -215,8 +223,6 @@ namespace sw
 
     void MaterialCache::setQualityCap( MaterialQualityLevel level, uint32 maxShaderLOD )
     {
-        if ( _impl == nullptr )
-            return;
         vector<shared_ptr<Material>> listMaterial;
         {
             UniqueLock<shared_mutex> lock{ _impl->_mutex };
@@ -237,7 +243,7 @@ namespace sw
 
     void MaterialCache::release( string_view relativePath )
     {
-        if ( relativePath.empty() || _impl == nullptr )
+        if ( relativePath.empty() )
             return;
 
         const string key = AssetIndex::toCacheKey( relativePath );
@@ -254,16 +260,12 @@ namespace sw
 
     size_t MaterialCache::getCachedCount() const
     {
-        if ( _impl == nullptr )
-            return 0;
         ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
         return _impl->_entryTable.size();
     }
 
     void MaterialCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
     {
-        if ( _impl == nullptr )
-            return;
         ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
         for ( const auto& [key, entry] : _impl->_entryTable )
         {
@@ -273,7 +275,7 @@ namespace sw
 
     void MaterialCache::requestInitialize( string_view relativePath )
     {
-        if ( relativePath.empty() || _impl == nullptr )
+        if ( relativePath.empty() )
             return;
 
         const string             key = AssetIndex::toCacheKey( relativePath );
@@ -291,7 +293,7 @@ namespace sw
     {
         const uint32          maxCount = limit.getMaxCount();
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        if ( pDevice == nullptr || _impl == nullptr )
+        if ( pDevice == nullptr )
             return;
         promoteReadyPSOWarmKeys(); // 지난 프레임까지 초기화를 마친 고정 머티리얼
         // 로드가 끝난(성공 · 실패) 덮어쓴 텍스처의 주인을 렌더 값 변경 기록에 적는다 — 장면 빌더가 그 원소를 다시 맞춘다(실패면 부모 텍스처로 다시 패킹).
@@ -356,15 +358,7 @@ namespace sw
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         for ( size_t variantIndex = 1; variantIndex < listDefine.size(); ++variantIndex )
         {
-            MaterialPSOWarmEntry entry{};
-            entry._bBaseVariant        = listDefine[variantIndex] == listBaseDefine;
-            entry._shaderPath          = material.getShaderPath();
-            entry._listDefine          = std::move( listDefine[variantIndex] );
-            entry._shaderPathHash      = material.getShaderPathHash();
-            entry._permutationHash     = listPermutationHash[variantIndex];
-            entry._renderStateOverride = material.getRenderStateOverride();
-            entry._bTransparent        = material.getBlendMode() == BlendMode::Transparent;
-            _impl->_listPSOWarmEntry.push_back( std::move( entry ) );
+            _impl->_listPSOWarmEntry.push_back( MaterialCacheInternal::makeWarmEntry( material, std::move( listDefine[variantIndex] ), listPermutationHash[variantIndex], listBaseDefine ) );
         }
         _impl->_psoWarmEntryCount.store( static_cast<uint32>( _impl->_listPSOWarmEntry.size() ), std::memory_order_release );
     }
@@ -387,18 +381,10 @@ namespace sw
             }
             if ( state == AsyncLoadState::Ready ) // 실패(`Failed`)한 것과 캐시에서 빠진 것은 버린다
             {
-                const Material&      material = *it->second._material;
-                MaterialPSOWarmEntry entry{};
-                entry._shaderPath = material.getShaderPath();
-                entry._listDefine = material.getCachedShaderDefines();
-                vector<string> listBaseDefine;
+                const Material& material = *it->second._material;
+                vector<string>  listBaseDefine;
                 material.computeBaseShaderDefines( listBaseDefine );
-                entry._bBaseVariant        = entry._listDefine == listBaseDefine;
-                entry._shaderPathHash      = material.getShaderPathHash();
-                entry._permutationHash     = material.getPermutationHash();
-                entry._renderStateOverride = material.getRenderStateOverride();
-                entry._bTransparent        = material.getBlendMode() == BlendMode::Transparent;
-                _impl->_listPSOWarmEntry.push_back( std::move( entry ) );
+                _impl->_listPSOWarmEntry.push_back( MaterialCacheInternal::makeWarmEntry( material, material.getCachedShaderDefines(), material.getPermutationHash(), listBaseDefine ) );
             }
             itKey = _impl->_uniquePSOWarmKey.erase( itKey );
         }
@@ -408,7 +394,7 @@ namespace sw
 
     bool MaterialCache::isCached( string_view relativePath ) const
     {
-        if ( relativePath.empty() || _impl == nullptr )
+        if ( relativePath.empty() )
             return false;
 
         const string                   key = AssetIndex::toCacheKey( relativePath );
@@ -437,7 +423,7 @@ namespace sw
     void MaterialCache::takePSOWarmEntries( vector<MaterialPSOWarmEntry>& outListEntry )
     {
         outListEntry.clear();
-        if ( _impl == nullptr || _impl->_psoWarmEntryCount.load( std::memory_order_acquire ) == 0 )
+        if ( _impl->_psoWarmEntryCount.load( std::memory_order_acquire ) == 0 )
             return;
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         outListEntry.swap( _impl->_listPSOWarmEntry );
@@ -456,17 +442,13 @@ namespace sw
      */
     void MaterialCache::clear()
     {
-        if ( _impl != nullptr )
-        {
-            const CacheStatsHandle&  stats = getMaterialCacheStats();
-            UniqueLock<shared_mutex> lock{ _impl->_mutex };
-            _impl->_entryTable.clear();
-            _impl->_uniquePSOWarmKey.clear();
-            _impl->_listPSOWarmEntry.clear();
-            _impl->_psoWarmCount.store( 0, std::memory_order_release );
-            _impl->_psoWarmEntryCount.store( 0, std::memory_order_release );
-            stats.recordClear();
-        }
+        UniqueLock<shared_mutex> lock{ _impl->_mutex };
+        _impl->_entryTable.clear();
+        _impl->_uniquePSOWarmKey.clear();
+        _impl->_listPSOWarmEntry.clear();
+        _impl->_psoWarmCount.store( 0, std::memory_order_release );
+        _impl->_psoWarmEntryCount.store( 0, std::memory_order_release );
+        getCacheStats().recordClear();
     }
 } // namespace sw
 
@@ -484,7 +466,7 @@ namespace sw
     {
         const string_view     relativePath = assetID.view();
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        if ( relativePath.empty() || _impl == nullptr )
+        if ( relativePath.empty() )
             return ReloadResult::NotTracked;
 
         const string key = AssetIndex::toCacheKey( relativePath );

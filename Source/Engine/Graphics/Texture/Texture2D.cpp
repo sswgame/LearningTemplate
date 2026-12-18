@@ -31,8 +31,6 @@ namespace sw
             /** @brief 텍스처 캐시가 장치에 맞춰 고른 형식 변형 접미사입니다. 엔진 서비스가 없는 도구 · 테스트는 빈 글(원본 그대로)입니다. */
             static string findFormatVariantSuffix()
             {
-                if ( engine::isEveryEngineSubsystemBound() == false )
-                    return {};
                 const TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
                 return pTextures != nullptr ? pTextures->getFormatVariantSuffix() : string{};
             }
@@ -129,7 +127,7 @@ namespace sw
     bool Texture2D::readImage( const AssetID& assetID, DDSImageData& outImage )
     {
         const string_view relativePath = assetID.view();
-        AssetLoadScope    loadScope( "Texture", relativePath );
+        AssetLoadScope    loadScope( kAssetType.getNameText(), relativePath );
         if ( DDSLoader::loadFromAsset( AssetID{ findReadPath( assetID ) }, outImage ) == false || outImage.isValid() == false )
         {
             SW_LOG_ERROR_ID( "Texture.LoadFailed", "Texture2D: failed to load '%#'", relativePath );

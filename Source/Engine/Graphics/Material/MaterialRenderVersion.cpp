@@ -2,8 +2,6 @@
 
 #include "Engine/Graphics/Material/MaterialRenderVersion.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 
@@ -21,10 +19,10 @@ namespace sw
     {
         MaterialRenderInputs inputs{};
         inputs._shaderReflectionGeneration = ShaderReflectionLibrary::getCacheGeneration();
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        MaterialCache* const pCache        = MaterialCache::findBound();
+        if ( pCache == nullptr )
             return inputs; // 머티리얼 · 텍스처 캐시를 볼 수 없다 — 모르는 값이다(건너뛰지 않는다)
-        AssetManager& assets     = engine::getSubsystem<AssetManager>();
-        inputs._materialRevision = assets.getAssetCache<MaterialCache>().getRenderValueLog().getGeneration();
+        inputs._materialRevision = pCache->getRenderValueLog().getGeneration();
         inputs._bKnown           = SW_TRUE;
         return inputs;
     }

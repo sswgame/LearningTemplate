@@ -162,7 +162,7 @@ namespace sw
     bool TextureFormatFamily::resolveEngineCookFamilies( vector<TextureFormatFamily>& outListFamily )
     {
         outListFamily.clear();
-        const EngineConfig* const pConfig = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<EngineConfig>() : nullptr;
+        const EngineConfig* const pConfig = engine::findSubsystem<EngineConfig>();
         if ( pConfig == nullptr )
         {
             SW_LOG_ERROR_ID( "TextureFormats.NoEngineConfig", "The engine config (texture format table) is not bound - the cook families cannot be listed" );
@@ -187,8 +187,6 @@ namespace sw
 
     string TextureFormatFamily::selectVariantSuffix( const IRHIDevice& device )
     {
-        if ( engine::isEveryEngineSubsystemBound() == false )
-            return {};
         const EngineConfig* const pConfig = engine::findSubsystem<EngineConfig>();
         if ( pConfig == nullptr )
             return {};

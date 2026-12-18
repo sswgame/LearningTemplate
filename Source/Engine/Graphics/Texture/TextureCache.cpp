@@ -415,17 +415,6 @@ namespace sw
 {
     namespace
     {
-        /** @brief 텍스처 캐시의 계측 칸입니다(`CacheStats`). 캐시는 에셋 매니저마다 하나지만 칸은 프로세스에 하나라 매니저를 다시 세워도 이어 센다. */
-        const CacheStatsHandle& getTextureCacheStats()
-        {
-            static const CacheStatsHandle s_stats = CacheStats::getOrCreate( TextureCache::kAssetKindName );
-            return s_stats;
-        }
-
-    } // namespace
-
-    namespace
-    {
         // 텍스처 캐시가 만들 때 한 번 읽는 변수 — 익명 이름공간이라 로드 워커 · 렌더 스레드가 도는 다른 번역 단위는 이름을 볼 수 없다(사본 `Impl::_qualityMipDrop` 만 읽는다).
 
         /**
@@ -628,7 +617,7 @@ namespace sw
                         _impl->_entryTable.getOrCreate( key )._bReservingSRV = false; // 로드 중이고 완료는 이 표시를 기다리므로 항목은 그대로 있다
                         _impl->_cvLoaded.notify_all();
                     }
-                    getTextureCacheStats().recordHit();
+                    getCacheStats().recordHit();
                     return TextureHandle{ std::move( pInFlight ) };
                 }
                 // 로드 작업이 아닌 길(`reload` · `resizeRenderTarget`, 디바이스 스레드)이 올리는 중이거나, 위의 예약 · 완료가 진행 중이다. 짧게 기다린다.
@@ -642,7 +631,7 @@ namespace sw
                 shared_ptr<TextureLoadOperation> pReady = sw::make_shared<TextureLoadOperation>( key, pDevice, TextureLoadOperation::Source::File, entry._texture.get(), _impl );
                 pReady->_bHoldsReference                = SW_TRUE;
                 pReady->markReadyWithoutLoad();
-                getTextureCacheStats().recordHit();
+                getCacheStats().recordHit();
                 return TextureHandle{ std::move( pReady ) };
             }
             // 들고는 있지만 GPU 자원이 없다(리로드 실패 · CPU 텍스처의 참조가 0 이 되어 내린 뒤) — 같은 객체에 다시 올린다.
@@ -652,7 +641,7 @@ namespace sw
         }
 
         // 여기까지 왔으면 새로 읽거나 올려야 한다(없던 항목이거나 GPU 자원이 내려간 항목) — 실패다.
-        getTextureCacheStats().recordMiss();
+        getCacheStats().recordMiss();
         // 렌더 텍스처는 파일이 없다. 알린 크기(없으면 기본)로 렌더 타깃을 만든다. CPU 텍스처는 자기 원본을 올린다.
         if ( isRenderTargetPath( key ) )
             source = TextureLoadOperation::Source::RenderTarget;
@@ -1155,12 +1144,8 @@ namespace sw
                 listDemoted.push_back( entry._bDemoted ? SW_TRUE : SW_FALSE );
             }
         }
-        TextureStreamingSettings config{};
-        config._idleFramesBeforeRelease    = budget._idleFramesBeforeRelease;
-        config._minFramesBetweenChanges    = budget._minFramesBetweenChanges;
-        config._promoteBudgetMarginPercent = budget._promoteBudgetMarginPercent;
         vector<TextureStreamingDecision> listDecision;
-        TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate>{ listCandidate }, residentBytes, budget._poolBytes, config, listDecision );
+        TextureStreamingPolicy::decide( vector_reference<const TextureStreamingCandidate>{ listCandidate }, residentBytes, budget._poolBytes, budget._settings, listDecision );
         SW_PROFILE_COUNT( ProfileKey::kTextureStreamingResidentBytes.c_str(), residentBytes );
         SW_PROFILE_COUNT( ProfileKey::kTextureStreamingTextures.c_str(), streamingTextureCount );
         SW_PROFILE_COUNT( ProfileKey::kTextureStreamingBelowWanted.c_str(), belowWantedCount );
@@ -1309,7 +1294,7 @@ namespace sw
     {
         const bool bSizeMatches  = width > 0 && height > 0 && rgbaBytes.size() == static_cast<size_t>( width ) * height * 4;
         const bool bValidRequest = isCPUTexturePath( relativePath ) && bSizeMatches;
-        if ( _impl == nullptr || bValidRequest == false )
+        if ( bValidRequest == false )
             return false;
         const string             key = AssetIndex::toCacheKey( relativePath );
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
@@ -1325,7 +1310,7 @@ namespace sw
 
     void TextureCache::releaseCPUTexture( string_view relativePath )
     {
-        if ( _impl == nullptr || isCPUTexturePath( relativePath ) == false )
+        if ( isCPUTexturePath( relativePath ) == false )
             return;
         const string             key = AssetIndex::toCacheKey( relativePath );
         unique_ptr<Texture2D>    pErased; // 픽셀 바이트(수 MB)는 잠금을 놓은 뒤 푼다
@@ -1340,7 +1325,7 @@ namespace sw
 
     void TextureCache::declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace )
     {
-        const bool bInvalidDeclaration = _impl == nullptr || isRenderTargetPath( relativePath ) == false || width == 0 || height == 0;
+        const bool bInvalidDeclaration = isRenderTargetPath( relativePath ) == false || width == 0 || height == 0;
         if ( bInvalidDeclaration )
             return;
         if ( colorSpace == RenderTargetColorSpace::Undeclared )
@@ -1370,7 +1355,7 @@ namespace sw
 
     void TextureCache::removeRenderTargetDeclaration( string_view relativePath )
     {
-        if ( _impl == nullptr || isRenderTargetPath( relativePath ) == false )
+        if ( isRenderTargetPath( relativePath ) == false )
             return;
         const string                   key = AssetIndex::toCacheKey( relativePath );
         const UniqueLock<shared_mutex> lock{ _impl->_mutex };
@@ -1379,8 +1364,6 @@ namespace sw
 
     size_t TextureCache::getRenderTargetDeclarationCount() const
     {
-        if ( _impl == nullptr )
-            return 0;
         const ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
         return _impl->_mapRenderTargetDeclaration.size();
     }
@@ -1388,7 +1371,7 @@ namespace sw
     bool TextureCache::resizeRenderTarget( string_view relativePath, uint32 width, uint32 height, IRHIDevice* pDevice )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        const bool            bInvalidRenderTargetRequest = _impl == nullptr || pDevice == nullptr || isRenderTargetPath( relativePath ) == false || width == 0 || height == 0;
+        const bool            bInvalidRenderTargetRequest = pDevice == nullptr || isRenderTargetPath( relativePath ) == false || width == 0 || height == 0;
         if ( bInvalidRenderTargetRequest )
             return false;
         const string key = AssetIndex::toCacheKey( relativePath );
@@ -1450,7 +1433,7 @@ namespace sw
 
     const Texture2D* TextureCache::find( string_view relativePath ) const
     {
-        if ( relativePath.empty() || _impl == nullptr )
+        if ( relativePath.empty() )
             return nullptr;
         const string                   key = AssetIndex::toCacheKey( relativePath );
         ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
@@ -1465,7 +1448,7 @@ namespace sw
     void TextureCache::requestRegionUpdate( string_view relativePath, uint32 x, uint32 y, uint32 width, uint32 height, vector<uint8> rgbaBytes )
     {
         const bool bEmpty = relativePath.empty() || width == 0 || height == 0;
-        if ( _impl == nullptr || bEmpty )
+        if ( bEmpty )
             return;
         Impl::RegionUpdate update;
         update._key       = AssetIndex::toCacheKey( relativePath );
@@ -1480,8 +1463,6 @@ namespace sw
 
     uint32 TextureCache::flushRegionUpdates( IRHIDevice* pDevice )
     {
-        if ( _impl == nullptr )
-            return 0;
         {
             ScopedLock<mutex> lock{ _impl->_regionMutex };
             if ( _impl->_listPendingRegion.empty() )
@@ -1539,7 +1520,7 @@ namespace sw
     }
     void TextureCache::requestLayerBake( TextureLayerBakeRequest request )
     {
-        if ( _impl == nullptr || request._albedoTarget.empty() )
+        if ( request._albedoTarget.empty() )
             return;
         ScopedLock<mutex> lock{ _impl->_bakeMutex };
         for ( TextureLayerBakeRequest& pending : _impl->_listPendingBake )
@@ -1555,7 +1536,7 @@ namespace sw
 
     void TextureCache::deferLayerBake( TextureLayerBakeRequest request )
     {
-        if ( _impl == nullptr || request._albedoTarget.empty() )
+        if ( request._albedoTarget.empty() )
             return;
         ScopedLock<mutex> lock{ _impl->_bakeMutex };
         for ( const TextureLayerBakeRequest& pending : _impl->_listPendingBake )
@@ -1568,8 +1549,6 @@ namespace sw
 
     void TextureCache::selectReadyLayerBakes()
     {
-        if ( _impl == nullptr )
-            return;
         vector<TextureLayerBakeRequest> listRequest;
         {
             ScopedLock<mutex> lock{ _impl->_bakeMutex };
@@ -1606,16 +1585,12 @@ namespace sw
     void TextureCache::takeLayerBakes( vector<TextureLayerBakeRequest>& outListRequest )
     {
         outListRequest.clear();
-        if ( _impl == nullptr )
-            return;
         ScopedLock<mutex> lock{ _impl->_bakeMutex };
         outListRequest.swap( _impl->_listReadyBake );
     }
 
     void TextureCache::recordLayerBaked( const string& albedoTarget )
     {
-        if ( _impl == nullptr )
-            return;
         ScopedLock<mutex> lock{ _impl->_bakeMutex };
         ++_impl->_bakeSerial;
         _impl->_listBakedTarget.push_back( pair<string, uint32>{ albedoTarget, _impl->_bakeSerial } );
@@ -1625,16 +1600,12 @@ namespace sw
 
     uint32 TextureCache::getLayerBakeSerial() const
     {
-        if ( _impl == nullptr )
-            return 0;
         ScopedLock<mutex> lock{ _impl->_bakeMutex };
         return _impl->_bakeSerial;
     }
 
     bool TextureCache::wasLayerBakedAfter( string_view albedoTarget, uint32 serial ) const
     {
-        if ( _impl == nullptr )
-            return false;
         ScopedLock<mutex> lock{ _impl->_bakeMutex };
         for ( const pair<string, uint32>& baked : _impl->_listBakedTarget )
         {
@@ -1646,14 +1617,14 @@ namespace sw
 
     void TextureCache::release( string_view relativePath )
     {
-        if ( relativePath.empty() || _impl == nullptr )
+        if ( relativePath.empty() )
             return;
         _impl->releaseReference( AssetIndex::toCacheKey( relativePath ), _impl->_pBoundDevice.load( std::memory_order_acquire ) );
     }
 
     bool TextureCache::isCached( string_view relativePath ) const
     {
-        if ( relativePath.empty() || _impl == nullptr )
+        if ( relativePath.empty() )
             return false;
 
         const string                   key = AssetIndex::toCacheKey( relativePath );
@@ -1663,16 +1634,12 @@ namespace sw
 
     size_t TextureCache::getCachedCount() const
     {
-        if ( _impl == nullptr )
-            return 0;
         ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
         return _impl->_entryTable.size();
     }
 
     void TextureCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
     {
-        if ( _impl == nullptr )
-            return;
         ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
         for ( const auto& [key, entry] : _impl->_entryTable )
         {
@@ -1707,8 +1674,6 @@ namespace sw
      */
     void TextureCache::clear()
     {
-        if ( _impl == nullptr )
-            return;
         {
             ScopedLock<mutex> awaitingLock{ _impl->_awaitingMutex };
             _impl->_listAwaitingUpload.clear(); // 올리지 않은 로드는 버린다 — 그 로드 작업을 쥔 핸들은 `Loading` 으로 남는다(종료 때만 온다)
@@ -1726,10 +1691,9 @@ namespace sw
             _impl->_pLoadingStandIn.store( nullptr, std::memory_order_release ); // 항목과 함께 사라진다
             _impl->_pMissingStandIn.store( nullptr, std::memory_order_release );
         }
-        const CacheStatsHandle&  stats = getTextureCacheStats(); // 처음 부르면 로그를 쓸 수 있다 — 잠그기 전에 받는다
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         _impl->_entryTable.clear();
-        stats.recordClear();
+        getCacheStats().recordClear();
     }
 } // namespace sw
 
@@ -1799,7 +1763,7 @@ namespace sw
         if ( _source != Source::File )
             return {};
         // 읽기와 머리 풀기는 한 함수라 `IO` 하나에 적는다(`AssetLoadPhase` 규칙). 올리기는 완료 단계의 따로 된 기록(`TextureUpload`)이다.
-        AssetLoadScope loadScope( "Texture", getPath() );
+        AssetLoadScope loadScope( TextureCache::kAssetKindName, getPath() );
         _readPath = Texture2D::findReadPath( AssetID{ getPath() } ); // 위쪽 밉을 범위로 다시 읽을 파일(MR-2)
         // 스트리밍 로드는 머리와 꼬리 밉 구간만 읽는다(MR-3) — 위쪽 밉은 올리기 줄이 뒤에 범위로 읽는다. 동기 로드(도구 · 미리보기)와 밉 전부는 통째로 읽는다.
         if ( _residency == TextureResidency::StreamingBase )
@@ -2027,10 +1991,10 @@ namespace sw
     {
         const string_view     relativePath = assetID.view();
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        IRHIDevice* const     pDevice = _impl != nullptr ? _impl->_pBoundDevice.load( std::memory_order_acquire ) : nullptr;
+        IRHIDevice* const     pDevice = _impl->_pBoundDevice.load( std::memory_order_acquire );
         // 렌더 텍스처 · CPU 텍스처는 디스크에 없다 — 다시 읽을 것이 없다.
         const bool bNotOnDisk = relativePath.empty() || isRenderTargetPath( relativePath ) || isCPUTexturePath( relativePath );
-        const bool bCanReload = _impl != nullptr && pDevice != nullptr;
+        const bool bCanReload = pDevice != nullptr;
         if ( bNotOnDisk || bCanReload == false )
             return ReloadResult::NotTracked;
         const string key = AssetIndex::toCacheKey( relativePath );

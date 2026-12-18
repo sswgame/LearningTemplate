@@ -231,7 +231,7 @@ namespace sw
         _assetIDHash = assetRelativePath.empty() ? 0u : Hash::compute( assetRelativePath, TextCase::IgnoreCase );
 
         // 못 읽은 머티리얼은 빈 값으로 올리지 않고 실패한다. 대신 그릴 것(마젠타 `missingmaterial`)은 부르는 쪽 한 곳이 정한다(`MeshComponent::resolveMaterialAsset`).
-        AssetLoadScope loadScope( "Material", assetRelativePath );
+        AssetLoadScope loadScope( kAssetType.getNameText(), assetRelativePath );
         if ( loadFromAsset( assetID ) == false )
         {
             SW_LOG_ERROR_ID( "Material.MaterialFileCouldNot", "Material file '%#' could not be loaded", assetRelativePath );
@@ -403,14 +403,11 @@ namespace sw
     {
         if ( _listAcquiredTexturePath.empty() )
             return;
-        if ( engine::isEveryEngineSubsystemBound() )
+        TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
+        for ( const string& path : _listBorrowedTexturePath )
         {
-            TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
-            for ( const string& path : _listBorrowedTexturePath )
-            {
-                if ( path.empty() == false )
-                    textures.release( path );
-            }
+            if ( pTextures != nullptr && path.empty() == false )
+                pTextures->release( path );
         }
         _listAcquiredTexturePath.clear();
         _listTextureLoad.clear(); // 진짜 텍스처의 참조는 핸들이 쥐었다 — 놓으면 캐시에 돌려준다

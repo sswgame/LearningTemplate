@@ -113,7 +113,7 @@ namespace sw
         {
             // 읽기는 잠금 밖에서 한다(파일 IO).
             MeshAssetData  data{};
-            AssetLoadScope loadScope( "Mesh", path );
+            AssetLoadScope loadScope( MeshCache::kAssetKindName, path );
             if ( MeshAssetFormat::loadFromAsset( MeshCacheInternal::toAssetID( path ), data ) )
                 loaded = createFromData( std::move( data ), loadScope );
         }

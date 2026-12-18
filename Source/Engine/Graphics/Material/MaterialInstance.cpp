@@ -304,9 +304,10 @@ namespace sw
 
     bool MaterialInstance::syncTextureOverrides( IRHIDevice* pRHI )
     {
-        if ( _listTextureOverride.empty() || engine::isEveryEngineSubsystemBound() == false )
+        TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
+        if ( _listTextureOverride.empty() || pTextures == nullptr )
             return false;
-        TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+        TextureCache& textures = *pTextures;
         bool          bChanged{ false };
         // 디바이스가 바뀌었으면 옛 디바이스로 요청한 것을 놓고 새로 요청한다(옛 것이 이미 죽었으면 clearRHI 가 먼저 와서 비웠다).
         if ( _pTextureDevice != nullptr && _pTextureDevice != pRHI )
