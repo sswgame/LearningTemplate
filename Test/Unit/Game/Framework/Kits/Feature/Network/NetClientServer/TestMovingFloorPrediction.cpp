@@ -48,6 +48,7 @@ namespace
     struct FloorTestWorld
     {
         static constexpr float32 kTick            = 1.0f / 30.0f;
+        static constexpr uint32  kStride          = 2; ///< 걸음 하나가 서버 틱 둘(kTick 은 kTickStep 의 두 배)
         static constexpr int64   kFloorTickOffset = 1000; ///< 서버가 정한 바닥 틱 − 입력 틱
 
         GameObjectManager           _manager{};
@@ -98,7 +99,7 @@ namespace
 
         CharacterMoveState simulate( const CharacterMoveState& state, const FloorTestInput& input, CharacterMotionPass pass )
         {
-            TickedFloorStep floorStep{ _manager, kTick };
+            TickedFloorStep floorStep{ _manager, kStride };
             const int64     floorTick = static_cast<int64>( input._tick ) + kFloorTickOffset;
             floorStep.beginTick( floorTick - 1, floorTick );
             const CharacterMoveState next = _pMovement->simulate( state, input._intent, kTick, pass );
@@ -216,7 +217,7 @@ SW_TEST_CASE( MovingFloorPredictionTest, BodiesReturnAfterTheNetStep )
     SW_EXPECT_NEAR( 0.0f, local._x, 0.05f ); // 틱 1001 의 바닥 위다 — 트랜스폼의 바닥이 아니다
     SW_EXPECT_TRUE( float3::getDistance( before, pBody->getWorldPosition() ) < 1.0e-4f );
     {
-        TickedFloorStep floorStep{ world._manager, FloorTestWorld::kTick };
+        TickedFloorStep floorStep{ world._manager, FloorTestWorld::kStride };
         floorStep.beginTick( 4, 5 );
         floorStep.endTick( 5 );
     }
@@ -234,7 +235,7 @@ SW_TEST_CASE( MovingFloorPredictionTest, RiderStaysPutAcrossAFloorTickJump )
     constexpr int64 kJump    = TickedFloorOffset::kMaxDrift + 1; // 다시 맞추는 가장 작은 어긋남
     const int64     fromTick = 1 + FloorTestWorld::kFloorTickOffset;
     {
-        TickedFloorStep floorStep{ world._manager, FloorTestWorld::kTick };
+        TickedFloorStep floorStep{ world._manager, FloorTestWorld::kStride };
         floorStep.beginTick( fromTick, fromTick + kJump );
         world._state = world._pMovement->simulate( world._state, makeInput( 2, 1000 )._intent, FloorTestWorld::kTick, CharacterMotionPass::Live );
         floorStep.endTick( fromTick + kJump );

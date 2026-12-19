@@ -106,7 +106,7 @@ namespace sw
         const ControlSystem* pControl = ControlSystem::find( manager );
         if ( pControl == nullptr )
             return nullopt;
-        return static_cast<float64>( pControl->getServerTick() ) * _tick.toSeconds();
+        return static_cast<float64>( pControl->getServerTick() ) * static_cast<float64>( NetClock::kTickStep );
     }
 
     void InterpToMovementComponent::setPath( const vector<float3>& listWaypoint, Duration segment, LoopMode loopMode )
@@ -141,7 +141,7 @@ namespace sw
             return;
         const float3 position = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segment, _loopMode, seconds );
         // 시각이 이어지지 않으면(첫 자리 · 이어 하기 · 늦게 든 서버 · 다시 오른 셀) 그 자리로 순간이동한다 — 걸어간 것으로 두면 키네마틱 바디가 한 프레임에 그 거리를 쓸어 위에 선 것을 날린다.
-        const float64 maxStep     = 2.0 * MathUtil::max( _tick.toSeconds(), static_cast<float64>( NetClock::kTickStep ) );
+        const float64 maxStep     = 2.0 * static_cast<float64>( NetClock::kTickStep );
         const float64 lastSeconds = _lastApplied.toSeconds();
         const bool    bContinuous = lastSeconds >= 0.0 && seconds >= lastSeconds && seconds - lastSeconds <= maxStep;
         if ( bContinuous )

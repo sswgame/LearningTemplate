@@ -147,7 +147,7 @@ namespace sw
         if ( _role == NetSessionRole::None )
             startRole( *pLink, *pHub );
         // 명령마다 바닥을 그 명령의 틱 자세에 둔다 — 프레임이 끝나면 물리 바디를 되돌린다.
-        TickedFloorStep floorStep{ manager, getTickDeltaTime() };
+        TickedFloorStep floorStep{ manager, _stride };
         _pFloorStep = &floorStep;
         if ( _role == NetSessionRole::Server )
             runServerFrame( manager, *pHub, *pLink, seconds );

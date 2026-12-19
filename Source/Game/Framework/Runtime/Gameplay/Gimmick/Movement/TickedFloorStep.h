@@ -43,8 +43,11 @@ namespace sw
     class SW_GAME_API TickedFloorStep
     {
     public:
-        /** @brief @p manager 의 씬에서 키네마틱 강체를 가진 틱 함수 바닥을 모두 잡고 지금 자세 · 속도를 기억합니다. @p stepSeconds 는 네트 걸음 하나의 길이입니다(틱 × 이 값이 바닥의 시각). */
-        TickedFloorStep( GameObjectManager& manager, float32 stepSeconds );
+        /**
+         * @brief @p manager 의 씬에서 키네마틱 강체를 가진 틱 함수 바닥을 모두 잡고 지금 자세 · 속도를 기억합니다. @p stride 는 네트 걸음 하나가 서버 틱 몇 개인지입니다(`NetClock::computeStride`).
+         * @details 바닥의 시각은 틱 × stride × `NetClock::kTickStep` 이다. 걸음 간격 데이터(초)를 곱하면 바닥 서브틱이 낸 자리와 조금씩 벌어진다.
+         */
+        TickedFloorStep( GameObjectManager& manager, uint32 stride );
         /** @brief 잡은 바디의 자세 · 속도를 되돌립니다. */
         ~TickedFloorStep();
 
