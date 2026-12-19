@@ -13,6 +13,16 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct CheckBoxWidgetInternal
+        {
+            /** @brief 체크 칸의 무효화입니다(`:checked` 스타일과 표시). 세터와 바인딩이 함께 읽는다. */
+            static constexpr WidgetPropertyDirty kChecked{ "_bChecked", WidgetDirty::kStyle | WidgetDirty::kPaint };
+            static constexpr WidgetPropertyDirty kArrBoundProperty[] = { kChecked };
+        };
+    } // namespace
+
     CheckBoxWidget::CheckBoxWidget()
         : ButtonWidget{}
         , _onCheckedChanged{}
@@ -39,7 +49,7 @@ namespace sw
         if ( _bChecked == bChecked )
             return;
         _bChecked = bChecked;
-        invalidate( WidgetDirty::kStyle | WidgetDirty::kPaint ); // :checked
+        invalidate( CheckBoxWidgetInternal::kChecked._dirtyReason );
     }
 
     uint32 CheckBoxWidget::computeStyleStates() const
@@ -49,9 +59,10 @@ namespace sw
 
     void CheckBoxWidget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        if ( property._name == hashed_string( "_bChecked" ) )
+        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( CheckBoxWidgetInternal::kArrBoundProperty, property );
+        if ( pRow != nullptr )
         {
-            invalidate( WidgetDirty::kStyle | WidgetDirty::kPaint ); // 세터와 같다(:checked)
+            invalidate( pRow->_dirtyReason );
             return;
         }
         ButtonWidget::onBoundPropertyChanged( property );

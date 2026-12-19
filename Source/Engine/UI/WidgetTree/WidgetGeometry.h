@@ -49,6 +49,17 @@ namespace sw
         static constexpr uint32 kVisibility  = BitUtil::bit( 6 ); ///< 보임이 바뀌었습니다. 보수적으로 레이아웃과 그리기를 모두 다시 합니다.
         static constexpr uint32 kLayoutRoot  = BitUtil::bit( 7 ); ///< (트리가 붙입니다) 다시 측정할 루트 목록에 이미 올라 있습니다. 같은 루트를 두 번 적지 않기 위한 표시입니다.
     };
+
+    /**
+     * @struct WidgetPropertyDirty
+     * @brief 위젯 칸 하나(PROPERTY 이름)가 바뀌면 할 무효화입니다. 세터와 바인딩(`Widget::onBoundPropertyChanged`)이 같은 줄을 읽는다.
+     * @details 위젯 클래스마다 `.cpp` 의 표에 둔다. PROPERTY 메타(`Meta=…`)는 Shipping 에서 지워져 이 일에 쓰지 못한다.
+     */
+    struct WidgetPropertyDirty
+    {
+        const utf8* _pPropertyName;
+        uint32      _dirtyReason;
+    };
 } // namespace sw
 
 namespace sw

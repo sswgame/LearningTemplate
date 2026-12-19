@@ -30,6 +30,21 @@ namespace sw
 
             /** @brief 리치 텍스트 색이 없음(위젯 색 그대로)을 뜻하는 값입니다(`LaidOutGlyph::_colorRGBA`). */
             static constexpr uint32 kWidgetColor = 0xFFFFFFFFu;
+
+            // 칸마다 무효화 한 줄 — 세터와 바인딩이 함께 읽는다. 글 칸은 이유 대신 `invalidateText`(표시 글 · 배치 캐시까지 비운다)를 부른다.
+            static constexpr uint32              kPaintDirty         = WidgetDirty::kPaint;
+            static constexpr WidgetPropertyDirty kArrPaintProperty[] = {
+                {       "_color", kPaintDirty},
+                {"_outlineColor", kPaintDirty},
+                {"_outlineWidth", kPaintDirty}
+            };
+            static constexpr uint32              kTextDirty         = WidgetDirty::kLayout | WidgetDirty::kPaint;
+            static constexpr WidgetPropertyDirty kArrTextProperty[] = {
+                {      "_text", kTextDirty},
+                {     "_style", kTextDirty},
+                { "_bRichText", kTextDirty},
+                {"_bLocalized", kTextDirty}
+            };
         };
     } // namespace
 } // namespace sw
@@ -81,7 +96,7 @@ namespace sw
         if ( _color == color )
             return;
         _color = color;
-        invalidate( WidgetDirty::kPaint );
+        invalidate( TextWidgetInternal::kPaintDirty );
     }
 
     void TextWidget::setOutline( const float4& color, float32 width )
@@ -90,7 +105,7 @@ namespace sw
             return;
         _outlineColor = color;
         _outlineWidth = width;
-        invalidate( WidgetDirty::kPaint );
+        invalidate( TextWidgetInternal::kPaintDirty );
     }
 
     void TextWidget::setRichText( bool bRichText )
@@ -112,15 +127,13 @@ namespace sw
 
     void TextWidget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const hashed_string& name           = property._name;
-        const bool           bPaintProperty = name == hashed_string( "_color" ) || name == hashed_string( "_outlineColor" ) || name == hashed_string( "_outlineWidth" );
-        if ( bPaintProperty )
+        const WidgetPropertyDirty* pPaintRow = findBoundPropertyDirty( TextWidgetInternal::kArrPaintProperty, property );
+        if ( pPaintRow != nullptr )
         {
-            invalidate( WidgetDirty::kPaint );
+            invalidate( pPaintRow->_dirtyReason );
             return;
         }
-        const bool bTextProperty = name == hashed_string( "_text" ) || name == hashed_string( "_style" ) || name == hashed_string( "_bRichText" ) || name == hashed_string( "_bLocalized" );
-        if ( bTextProperty )
+        if ( findBoundPropertyDirty( TextWidgetInternal::kArrTextProperty, property ) != nullptr )
         {
             invalidateText();
             return;
@@ -180,7 +193,7 @@ namespace sw
         _bDisplayValid = false;
         _bLayoutValid  = false;
         _bRichParsed   = false;
-        invalidate( WidgetDirty::kLayout | WidgetDirty::kPaint );
+        invalidate( TextWidgetInternal::kTextDirty );
     }
 
     TextLayoutStyle TextWidget::makeLayoutStyle( float32 textScale ) const

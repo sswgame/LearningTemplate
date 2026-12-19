@@ -291,9 +291,14 @@ namespace sw
          * @brief 필드 @p property 에 리플렉션으로 값이 쓰였을 때 그 필드의 세터와 같은 무효화를 합니다(`notifyPropertyWritten` 이 부릅니다 — 값의 제한은 `synchronizeProperties`).
          * @details 기본 구현은 `Widget` 의 필드(불투명도 → kTransform, 렌더 변환 → kTransform | kArrange, 보임 → kVisibility, 슬롯 → kLayout 등)를 알고, 모르는 필드는
          *          kLayout | kPaint(보수적)로 처리한다. 파생 클래스는 그리기만 바뀌는 필드(색)와 캐시를 가진 필드(텍스트, 범위)를 재정의한다.
-         *          필드 종류를 PROPERTY 메타로 적지 않는 이유는 커스텀 메타가 Shipping 에서 지워지기 때문이다.
+         *          필드마다 무효화는 클래스의 `WidgetPropertyDirty` 표 한 곳에 적고 세터도 그 줄을 읽는다(`findBoundPropertyDirty`).
          */
         virtual void onBoundPropertyChanged( const PropertyInfo& property );
+        /**
+         * @brief @p listRow 에서 @p property 의 줄을 찾습니다. 없으면 nullptr 입니다.
+         * @details 줄 이름이 이 위젯 형식의 PROPERTY 가 아니면 단언한다 — 칸 이름을 바꾸고 표를 빠뜨리면 바인딩 쪽 무효화만 조용히 빠지기 때문이다.
+         */
+        const WidgetPropertyDirty* findBoundPropertyDirty( span<const WidgetPropertyDirty> listRow, const PropertyInfo& property ) const;
         /** @brief 트리에 붙었을 때 부릅니다(바인딩과 애니메이션이 여기서 붙습니다). 자손은 부모 다음에 불립니다. */
         virtual void onAttachedToTree();
         /** @brief 트리에서 떨어지기 직전에 부릅니다(바인딩과 애니메이션을 뗍니다). */
