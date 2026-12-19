@@ -47,19 +47,36 @@ namespace sw
              */
             static bool hasRegisteredValidator( const TypeInfo& type, const TypeRegistry& registry, unordered_set<const TypeInfo*>& inoutVisited )
             {
-                if ( DataValidator::getEntries().getItems().empty() || inoutVisited.insert( &type ).second == false )
+                if ( DataValidator::getEntries().getItems().empty() )
+                    return false;
+                const auto findNested = [&registry]( const PropertyInfo& prop )
+                { return prop._bIsBitField == SW_TRUE ? nullptr : findNestedValueType( registry, prop ); };
+                return hasReachableCheck( type, inoutVisited, &isValidatorTarget, []( const PropertyInfo& )
+                { return false; }, findNested );
+            }
+
+            /**
+             * @brief @p type 의 사슬 단계(@p isLevelChecked) · 프로퍼티(@p isPropertyChecked)에 검사가 있거나, @p findNested 가 준 값 구조체 · 시퀀스 원소 타입에 있으면 true 입니다.
+             * @details 검증이 내려가는 타입 그래프를 걷는 한 곳이다(올라온 검증 함수 판정 · 형식에 묶인 검사 판정). 닿는 타입마다 한 번만 본다(@p inoutVisited) — 깊이 한도로만 끊으면 서로를 담는 타입 쌍에서
+             *          칸 수의 깊이 제곱만큼 돈다.
+             */
+            template <typename TLevelCheck, typename TPropertyCheck, typename TFindNested>
+            static bool hasReachableCheck( const TypeInfo& type, unordered_set<const TypeInfo*>& inoutVisited, TLevelCheck&& isLevelChecked, TPropertyCheck&& isPropertyChecked,
+                                           TFindNested&& findNested )
+            {
+                if ( inoutVisited.insert( &type ).second == false )
                     return false;
                 for ( const TypeInfo* pLevel : type.getTypeChain() )
                 {
-                    if ( isValidatorTarget( *pLevel ) )
+                    if ( isLevelChecked( *pLevel ) )
                         return true;
                 }
                 for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
                 {
-                    if ( prop._bIsBitField == SW_TRUE )
-                        continue;
-                    const TypeInfo* pNested = findNestedValueType( registry, prop );
-                    if ( pNested != nullptr && hasRegisteredValidator( *pNested, registry, inoutVisited ) )
+                    if ( isPropertyChecked( prop ) )
+                        return true;
+                    const TypeInfo* pNested = findNested( prop );
+                    if ( pNested != nullptr && hasReachableCheck( *pNested, inoutVisited, isLevelChecked, isPropertyChecked, findNested ) )
                         return true;
                 }
                 return false;
@@ -133,23 +150,13 @@ namespace sw
              */
             static bool computeHasValidator( const TypeInfo& type, const TypeResolver& resolver, const bool bReadOnly, unordered_set<const TypeInfo*>& inoutVisited )
             {
-                if ( inoutVisited.insert( &type ).second == false )
-                    return false;
-                for ( const TypeInfo* pLevel : type.getTypeChain() )
-                {
-                    if ( pLevel->_pReadValidate != nullptr )
-                        return true;
-                }
-                for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
-                {
-                    if ( bReadOnly == false && hasNameSourceCheck( prop ) )
-                        return true;
-                    const TypeInfo* pNested          = prop._bIsContainer == SW_TRUE ? findSequenceElementType( prop, resolver ) : resolver.findStructType( prop._typeName );
-                    const bool      bNestedValidator = pNested != nullptr && computeHasValidator( *pNested, resolver, bReadOnly, inoutVisited );
-                    if ( bNestedValidator )
-                        return true;
-                }
-                return false;
+                const auto isLevelChecked = []( const TypeInfo& level )
+                { return level._pReadValidate != nullptr; };
+                const auto isPropertyChecked = [bReadOnly]( const PropertyInfo& prop )
+                { return bReadOnly == false && hasNameSourceCheck( prop ); };
+                const auto findNested = [&resolver]( const PropertyInfo& prop )
+                { return prop._bIsContainer == SW_TRUE ? findSequenceElementType( prop, resolver ) : resolver.findStructType( prop._typeName ); };
+                return hasReachableCheck( type, inoutVisited, isLevelChecked, isPropertyChecked, findNested );
             }
 
             /** @brief 검증이 내려갈 타입입니다 — 값 구조체 또는 시퀀스 원소 구조체. 프로퍼티의 묶음(`PropertyInfo::resolveValueFacts`)에서 읽어 원소마다 레지스트리를 찾지 않는다. */
