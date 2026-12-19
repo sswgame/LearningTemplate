@@ -12,14 +12,13 @@
 #include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Physics/PhysicsFieldSample.h"
+#include "Engine/Physics/Scene/PhysicsCommandSlot.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     struct CharacterCommand2D;
-    template <typename TCommand>
-    struct PhysicsCommandPage;
 
     class ValidationContext;
 } // namespace sw
@@ -94,11 +93,6 @@ namespace sw
         void resetMotion() override;
 
     private:
-        /** @brief 입력 칸을 잠그고 @p function( CharacterCommand2D& ) 을 부릅니다(아무 스레드). */
-        template <typename TFunction>
-        void editCommand( TFunction&& function ) const;
-
-    private:
         PROPERTY( Category = "Character", Min = 0.01, Tooltip = "Capsule radius", Units = m, Meta = "Shape=Capsule, ShapeRange=_halfHeight, ShapeOrigin=Base, ShapeAxes=World, ShapeScale=Physics2D" )
         float32 _radius{ 0.3f };
         PROPERTY( Category = "Character", Min = 0.0, Tooltip = "Half the cylinder part; height = 2 * (half height + radius)", Units = m )
@@ -120,10 +114,8 @@ namespace sw
         PROPERTY( Transient )
         PhysicsCharacterHandle _character;
         PROPERTY( Transient )
-        PhysicsCharacterState2D                 _state;
-        PhysicsCommandPage<CharacterCommand2D>* _pCommandPage; ///< 입력 칸이 든 페이지 — 이동 요청 · 점프 대기(`PhysicsPoseStorageSubsystem::getCommandPool`)
-        PROPERTY( Transient )
-        uint32 _commandSlot; ///< 입력 칸 번호(컴포넌트 수명 동안 그대로)
+        PhysicsCharacterState2D                _state;
+        PhysicsCommandSlot<CharacterCommand2D> _commandSlot; ///< 입력 칸 — 이동 요청 · 점프 대기(`PhysicsPoseStorageSubsystem::getCommandPool`)
         PROPERTY( Transient )
         float2 _previousPosition;
         PROPERTY( Transient )

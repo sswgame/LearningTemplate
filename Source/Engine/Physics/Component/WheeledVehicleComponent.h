@@ -10,14 +10,13 @@
 
 #include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Physics/PhysicsBodyType.h"
+#include "Engine/Physics/Scene/PhysicsCommandSlot.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     struct VehicleDriverInput;
-    template <typename TCommand>
-    struct PhysicsCommandPage;
 
     /** @brief 어느 바퀴가 엔진 힘을 받는가입니다. */
     ENUM()
@@ -77,11 +76,6 @@ namespace sw
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     private:
-        /** @brief 입력 칸을 잠그고 @p function( VehicleDriverInput& ) 을 부릅니다. */
-        template <typename TFunction>
-        void editInput( TFunction&& function ) const;
-
-    private:
         PROPERTY( Category = "Wheels", DisplayName = "Wheel Radius", Min = 0.05, Units = m )
         float32 _wheelRadius{ 0.35f };
         PROPERTY( Category = "Wheels", DisplayName = "Wheel Width", Min = 0.01, Units = m )
@@ -115,9 +109,7 @@ namespace sw
         PROPERTY( Category = "Engine", DisplayName = "Drive", Tooltip = "Which wheels the engine drives" )
         WheelDrive _drive{ WheelDrive::Rear };
 
-        PhysicsCommandPage<VehicleDriverInput>* _pInputPage; ///< 입력 칸이 든 페이지(`PhysicsPoseStorageSubsystem::getCommandPool`)
-        PROPERTY( Transient )
-        uint32 _inputSlot; ///< 입력 칸 번호(컴포넌트 수명 동안 그대로)
+        PhysicsCommandSlot<VehicleDriverInput> _inputSlot; ///< 운전 입력 칸(`PhysicsPoseStorageSubsystem::getCommandPool`)
         PROPERTY( Transient )
         PhysicsVehicleState _state; ///< 마지막 물리 프레임의 끝(게임 스레드가 쓴다)
         PROPERTY( Transient )

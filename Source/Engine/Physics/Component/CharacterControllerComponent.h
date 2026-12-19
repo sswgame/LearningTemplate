@@ -19,14 +19,13 @@
 #include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Physics/PhysicsFieldSample.h"
+#include "Engine/Physics/Scene/PhysicsCommandSlot.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     struct CharacterCommand3D;
-    template <typename TCommand>
-    struct PhysicsCommandPage;
 
     class ValidationContext;
 } // namespace sw
@@ -280,9 +279,6 @@ namespace sw
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     private:
-        /** @brief 입력 칸을 잠그고 @p function( CharacterCommand3D& ) 을 부릅니다(아무 스레드). */
-        template <typename TFunction>
-        void editCommand( TFunction&& function ) const;
         /**
          * @brief 한 걸음의 속도를 정합니다 — 요청 @p command 와 이번 프레임의 면 속도 · 루트 모션 · 필드 · 오르기(`_frame*`), 이동 계수 @p moveScale 을 이어받은 운동에 얹는다. 백엔드에 넘길 속도를 돌려준다.
          * @details 물리 고정 스텝(`onPrePhysicsStep`)과 손으로 돌리는 걸음(`simulateMotion`)이 함께 쓴다.
@@ -324,11 +320,9 @@ namespace sw
         PROPERTY( Transient )
         PhysicsCharacterHandle _character;
         PROPERTY( Transient )
-        PhysicsCharacterState3D                 _state;
-        PhysicsCommandPage<CharacterCommand3D>* _pCommandPage; ///< 입력 칸이 든 페이지 — 이동 요청 · 대기(`PhysicsPoseStorageSubsystem::getCommandPool`)
-        PROPERTY( Transient )
-        uint32     _commandSlot; ///< 입력 칸 번호(컴포넌트 수명 동안 그대로)
-        ThreadRole _physicsStep; ///< 물리 스텝 역할 — 이번 프레임 속도 · 공중 속도는 onPrePhysicsStep 만 만진다(잠금이 아니라 분석용 능력)
+        PhysicsCharacterState3D                _state;
+        PhysicsCommandSlot<CharacterCommand3D> _commandSlot; ///< 입력 칸 — 이동 요청 · 대기(`PhysicsPoseStorageSubsystem::getCommandPool`)
+        ThreadRole                             _physicsStep; ///< 물리 스텝 역할 — 이번 프레임 속도 · 공중 속도는 onPrePhysicsStep 만 만진다(잠금이 아니라 분석용 능력)
         PROPERTY( Transient )
         float3 _frameRootMotionVelocity SW_GUARDED_BY( _physicsStep ); ///< 이번 물리 프레임의 스텝마다 더할 루트 모션 속도
         PROPERTY( Transient )

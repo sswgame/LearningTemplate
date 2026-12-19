@@ -14,6 +14,7 @@
 #include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Physics/PhysicsFieldSample.h"
+#include "Engine/Physics/Scene/PhysicsCommandSlot.h"
 
 namespace sw
 {
@@ -165,6 +166,15 @@ namespace sw
         float32            _verticalMoveSpeed{ 0.0f }; ///< 헤엄칠 때 위아래로 가려는 속도 — 다시 부를 때까지 유지한다
         bool               _bPendingClimb{ false };
         bool               _bPendingStop{ false };
+
+        /** @brief 대기(충격 · 루트 모션 · 필드 · 오르기 · 멈춤)만 버리고 유지하는 요청(이동 · 헤엄 세로 속도)은 남깁니다. */
+        void discardPending()
+        {
+            CharacterCommand3D kept{};
+            kept._moveVelocity      = _moveVelocity;
+            kept._verticalMoveSpeed = _verticalMoveSpeed;
+            *this                   = kept;
+        }
     };
 
     /** @struct CharacterCommand2D @brief 2D 캐릭터 컨트롤러가 다음 물리 프레임에 받을 입력입니다(이동 요청 · 점프 · 오르기 대기 — `CharacterCommand3D` 와 같은 계약). */
@@ -176,6 +186,14 @@ namespace sw
         float32 _pendingJumpSpeed{ 0.0f }; ///< 0 이 아니면 다음 스텝에 준다
         bool    _bPendingClimb{ false };
         bool    _bPendingStop{ false };
+
+        /** @brief 대기(점프 · 발사 · 오르기 · 멈춤)만 버리고 이동 요청은 남깁니다(`CharacterCommand3D::discardPending` 과 같은 계약). */
+        void discardPending()
+        {
+            CharacterCommand2D kept{};
+            kept._moveVelocity = _moveVelocity;
+            *this              = kept;
+        }
     };
 
     /** @struct VehicleDriverInput @brief 바퀴 차(`WheeledVehicleComponent`)가 물리 프레임 시작에 백엔드로 넘길 운전 입력입니다 — 다시 부를 때까지 유지한다. */
@@ -228,6 +246,13 @@ namespace sw
     using CharacterCommandPage3D = PhysicsCommandPage<CharacterCommand3D>;
     using CharacterCommandPage2D = PhysicsCommandPage<CharacterCommand2D>;
     using VehicleInputPage       = PhysicsCommandPage<VehicleDriverInput>;
+
+    template <typename TCommand>
+    template <typename TFunction>
+    void PhysicsCommandSlot<TCommand>::edit( TFunction&& function ) const
+    {
+        _pPage->editCommand( _slot & PhysicsCommandPage<TCommand>::kSlotMask, std::forward<TFunction>( function ) );
+    }
 
     /**
      * @class PhysicsPoseStorageSubsystem

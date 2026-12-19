@@ -24,8 +24,7 @@ namespace sw
         , _maxSlopeAngle{ Radians::fromRadians( MathUtil::kHalfPi * 0.5f ) }
         , _character{}
         , _state{}
-        , _pCommandPage{ nullptr }
-        , _commandSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
+        , _commandSlot{ this }
         , _frameRootMotionVelocity{}
         , _frameSurfaceVelocity{}
         , _frameMoveScale{ 1.0f }
@@ -52,24 +51,14 @@ namespace sw
         , _suspensionIDAllocator{}
         , _suspensionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CharacterControllerComponent::releaseSuspension, this ) }
     {
-        _commandSlot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<CharacterCommand3D>().allocateSlot( this, _pCommandPage );
     }
 
-    CharacterControllerComponent::~CharacterControllerComponent()
-    {
-        engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<CharacterCommand3D>().freeSlot( _commandSlot );
-    }
-
-    template <typename TFunction>
-    void CharacterControllerComponent::editCommand( TFunction&& function ) const
-    {
-        _pCommandPage->editCommand( _commandSlot & CharacterCommandPage3D::kSlotMask, std::forward<TFunction>( function ) );
-    }
+    CharacterControllerComponent::~CharacterControllerComponent() = default;
 
     float3 CharacterControllerComponent::getRequestedMoveVelocity() const
     {
         float3 velocity{};
-        editCommand( [&velocity]( const CharacterCommand3D& command )
+        _commandSlot.edit( [&velocity]( const CharacterCommand3D& command )
         { velocity = command._moveVelocity; } );
         return velocity;
     }
@@ -82,19 +71,19 @@ namespace sw
 
     void CharacterControllerComponent::setMoveVelocity( const float3& velocity )
     {
-        editCommand( [&velocity]( CharacterCommand3D& command )
+        _commandSlot.edit( [&velocity]( CharacterCommand3D& command )
         { command._moveVelocity = float3{ velocity._x, 0.0f, velocity._z }; } );
     }
 
     void CharacterControllerComponent::setVerticalMoveSpeed( float32 speed )
     {
-        editCommand( [speed]( CharacterCommand3D& command )
+        _commandSlot.edit( [speed]( CharacterCommand3D& command )
         { command._verticalMoveSpeed = speed; } );
     }
 
     void CharacterControllerComponent::applyClimbVelocity( const float3& velocity )
     {
-        editCommand( [&velocity]( CharacterCommand3D& command )
+        _commandSlot.edit( [&velocity]( CharacterCommand3D& command )
         {
             command._pendingClimbVelocity = velocity;
             command._bPendingClimb        = true;
@@ -103,26 +92,26 @@ namespace sw
 
     void CharacterControllerComponent::jump( float32 speed )
     {
-        editCommand( [speed]( CharacterCommand3D& command )
+        _commandSlot.edit( [speed]( CharacterCommand3D& command )
         { command._pendingJumpSpeed = speed; } );
     }
 
     void CharacterControllerComponent::addRootMotionDisplacement( const float3& worldDisplacement )
     {
-        editCommand( [&worldDisplacement]( CharacterCommand3D& command )
+        _commandSlot.edit( [&worldDisplacement]( CharacterCommand3D& command )
         { command._pendingRootMotion += float3{ worldDisplacement._x, 0.0f, worldDisplacement._z }; } );
     }
 
     void CharacterControllerComponent::launch( const float3& velocity )
     {
-        editCommand( [&velocity]( CharacterCommand3D& command )
+        _commandSlot.edit( [&velocity]( CharacterCommand3D& command )
         { command._pendingLaunch = velocity; } );
     }
 
     void CharacterControllerComponent::stopMovementImmediately()
     {
         // 운동 상태(`_walkVelocity` · `_airVelocity` …)는 물리 스텝만 만진다 — 대기로 넘기고, 그 전에 쌓인 충격 대기는 여기서 지운다.
-        editCommand( []( CharacterCommand3D& command )
+        _commandSlot.edit( []( CharacterCommand3D& command )
         {
             command._bPendingStop      = true;
             command._pendingJumpSpeed  = 0.0f;
@@ -144,30 +133,25 @@ namespace sw
 
     void CharacterControllerComponent::discardPendingCommands()
     {
-        editCommand( []( CharacterCommand3D& command )
-        {
-            CharacterCommand3D kept{};
-            kept._moveVelocity      = command._moveVelocity;
-            kept._verticalMoveSpeed = command._verticalMoveSpeed;
-            command                 = kept;
-        } );
+        _commandSlot.edit( []( CharacterCommand3D& command )
+        { command.discardPending(); } );
     }
 
     void CharacterControllerComponent::addSurfaceVelocity( const float3& velocity )
     {
-        editCommand( [&velocity]( CharacterCommand3D& command )
+        _commandSlot.edit( [&velocity]( CharacterCommand3D& command )
         { command._pendingSurfaceVelocity += float3{ velocity._x, 0.0f, velocity._z }; } );
     }
 
     void CharacterControllerComponent::applyMoveScale( float32 scale )
     {
-        editCommand( [scale]( CharacterCommand3D& command )
+        _commandSlot.edit( [scale]( CharacterCommand3D& command )
         { command._pendingMoveScale = MathUtil::min( command._pendingMoveScale, MathUtil::max( scale, 0.0f ) ); } );
     }
 
     void CharacterControllerComponent::applyPhysicsField( const PhysicsFieldSample& sample )
     {
-        editCommand( [&sample]( CharacterCommand3D& command )
+        _commandSlot.edit( [&sample]( CharacterCommand3D& command )
         { command._pendingField.combine( sample ); } );
     }
 
@@ -246,7 +230,7 @@ namespace sw
         float32            moveScale = 1.0f;
         float3             rootMotion{};
         const bool         bManual = _bManualSimulation == SW_TRUE;
-        editCommand( [&field, &climbVelocity, &bClimb, &surfaceVelocity, &moveScale, &rootMotion, bManual]( CharacterCommand3D& command )
+        _commandSlot.edit( [&field, &climbVelocity, &bClimb, &surfaceVelocity, &moveScale, &rootMotion, bManual]( CharacterCommand3D& command )
         {
             field                  = command._pendingField;
             command._pendingField  = PhysicsFieldSample{};
@@ -356,7 +340,7 @@ namespace sw
             return;
         // 입력 칸에서 꺼낸다(잠금 안에서는 복사 · 비우기만). 루트 모션 · 면 속도 · 이동 계수는 프레임의 첫 스텝에만 꺼낸다.
         CharacterCommand3D command{};
-        editCommand( [&command, stepIndex]( CharacterCommand3D& pending )
+        _commandSlot.edit( [&command, stepIndex]( CharacterCommand3D& pending )
         {
             command                   = pending;
             pending._pendingJumpSpeed = 0.0f;
@@ -583,7 +567,7 @@ namespace sw
         if ( pass == CharacterMotionPass::Live )
         {
             // 밖에서 쌓은 충격은 실제 걸음이 한 번 쓴다 — 다시 돌리는 걸음은 보지 않는다.
-            editCommand( [&command]( CharacterCommand3D& pending )
+            _commandSlot.edit( [&command]( CharacterCommand3D& pending )
             {
                 command._pendingJumpSpeed = pending._pendingJumpSpeed;
                 command._pendingLaunch    = pending._pendingLaunch;
@@ -615,7 +599,7 @@ namespace sw
 
     void CharacterControllerComponent::applyMotionInput( const CharacterMotionInput& input )
     {
-        editCommand( [&input]( CharacterCommand3D& command )
+        _commandSlot.edit( [&input]( CharacterCommand3D& command )
         {
             command._moveVelocity      = float3{ input._moveVelocity._x, 0.0f, input._moveVelocity._z };
             command._verticalMoveSpeed = input._verticalMoveSpeed;
