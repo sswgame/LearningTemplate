@@ -317,8 +317,6 @@ namespace sw
         bool hasConnectedPlayer() const;
         /** @brief 판을 두는 자리입니다 — 연결이 조종하거나, 아무도 없는 서버의 씬 몸이다. */
         bool isPlaying( const ServerPawn& pawn ) const;
-        /** @brief 고정 틱 길이를 float 초로 읽습니다 — 이동 시뮬레이션 · 예측 · 바닥 시각은 float 걸음을 받는다. */
-        float32 getTickDeltaTime() const { return _net.getTickDeltaTime(); }
         /** @brief 바닥 틱 @p floorTick 의 바닥 시계 시각(초 — 시간 위치)입니다 — 서버 · 예측 · 랙 보정이 같은 식으로 바닥 자세를 묻는다. */
         float64           computeFloorTime( int64 floorTick ) const { return TickedFloorOffset::toSeconds( static_cast<float64>( floorTick ), _stride ); }
         uint32            makePawnNetObjectID( const ServerPawn& pawn ) const { return kPawnNetObjectID + static_cast<uint32>( &pawn - _listServerPawn.data() ); }

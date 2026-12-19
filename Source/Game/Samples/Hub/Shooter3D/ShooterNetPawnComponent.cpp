@@ -169,7 +169,7 @@ namespace sw
         const optional<uint32> stride = NetClock::computeStride( _net._netTickInterval );
         if ( stride.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ShooterNetPawn.TickIntervalNotMultiple", "Shooter net pawn: tick interval %# s is not a multiple of the server tick (%# s) - the networked movement stays off", getTickDeltaTime(), NetClock::kTickStep );
+            SW_LOG_ERROR_ID( "ShooterNetPawn.TickIntervalNotMultiple", "Shooter net pawn: tick interval %# s is not a multiple of the server tick (%# s) - the networked movement stays off", _net.getTickDeltaTime(), NetClock::kTickStep );
             return;
         }
         _stride = *stride;
@@ -212,7 +212,7 @@ namespace sw
         ControlSystem* pControl = _session.isClient() ? ControlSystem::find( *getOwner()->getManager() ) : nullptr;
         if ( pControl != nullptr )
             pControl->setServerTickSource( getTickHandle() );
-        SW_LOG_INFO_ID( "ShooterNetPawn.ShooterNetPawnMovement", "Shooter net pawn: %# movement at %# Hz", _session.isServer() ? "server-authoritative" : "predicted", MathUtil::roundToInt<int32>( 1.0f / getTickDeltaTime() ) );
+        SW_LOG_INFO_ID( "ShooterNetPawn.ShooterNetPawnMovement", "Shooter net pawn: %# movement at %# Hz", _session.isServer() ? "server-authoritative" : "predicted", MathUtil::roundToInt<int32>( 1.0f / _net.getTickDeltaTime() ) );
     }
 
     void ShooterNetPawnComponent::onEndPlay()
@@ -419,7 +419,7 @@ namespace sw
             // 바닥은 앞 명령이 선 틱에서 싣는다. 차이를 다시 맞추면 두 명령의 바닥 틱이 한 틱보다 멀어, 한 틱만 실으면 몸이 바닥 위에서 그만큼 미끄러진다.
             stepMovement( *pMovement, gameMode, previousFloorTick.value_or( pawn._floorTick - 1 ), pawn._floorTick, bDown ? intent.makeLookOnly() : intent );
             if ( pPlayer != nullptr )
-                pPlayer->stepNetCommand( manager, intent, StepSeconds{ getTickDeltaTime() }, inputTick ); // 이동한 자리에서 바로 쏜다 — 명령 하나가 한 걸음이다
+                pPlayer->stepNetCommand( manager, intent, StepSeconds{ _net.getTickDeltaTime() }, inputTick ); // 이동한 자리에서 바로 쏜다 — 명령 하나가 한 걸음이다
         } );
         // 조종자가 있는데 입력이 오지 않았으면 그 자리다(언리얼 서버의 원격 폰 — 온 입력은 다음 틱에 몰아서 걷는다). 조종자가 없는 몸은 빈 의도로 계속 돈다(떨어지던 몸이 공중에 남지 않게).
         if ( pawn._connectionID < 0 )
@@ -653,8 +653,8 @@ namespace sw
     {
         gameMode.computeFloorSteps( computeFloorTime( fromFloorTick ), computeFloorTime( floorTick ), _listFloorScratch );
         const ShooterMoveState before = movement.getState();
-        const ShooterMoveState next   = ShooterNetPawnComponentInternal::simulateTick( movement, gameMode.getBoxes(), _listFloorScratch, before, intent, getTickDeltaTime() );
-        ShooterNetPawnComponentInternal::applyStep( movement, before, next, getTickDeltaTime() );
+        const ShooterMoveState next   = ShooterNetPawnComponentInternal::simulateTick( movement, gameMode.getBoxes(), _listFloorScratch, before, intent, _net.getTickDeltaTime() );
+        ShooterNetPawnComponentInternal::applyStep( movement, before, next, _net.getTickDeltaTime() );
     }
 
     // ------------------------------------------------------------------------------
@@ -703,7 +703,7 @@ namespace sw
         _sentClaimCount += static_cast<uint32>( claimCount );
         _listClaim.erase( _listClaim.begin(), _listClaim.begin() + static_cast<std::ptrdiff_t>( claimCount ) );
         const ShooterMoveState before  = movement.getState();
-        ShooterMoveState       current = ShooterNetPawnComponentInternal::simulateTick( movement, gameMode.getBoxes(), _listFloorScratch, before, intent, getTickDeltaTime() );
+        ShooterMoveState       current = ShooterNetPawnComponentInternal::simulateTick( movement, gameMode.getBoxes(), _listFloorScratch, before, intent, _net.getTickDeltaTime() );
         if ( _predictedPawn.record( _tick, intent, current ) == false )
             SW_LOG_WARNING_ID( "ShooterNetPawn.ShooterNetPawnPrediction", "Shooter net pawn: prediction tick %# does not follow %# - not recorded", _tick, _predictedPawn.getLatestTick() );
 
@@ -728,12 +728,12 @@ namespace sw
             {
                 ++replayTick;
                 computeFloorSteps( gameMode, TickedFloorOffset::findTick( _floorTickOffset, _bFloorTickKnown, replayTick ), _listFloorScratch );
-                return ShooterNetPawnComponentInternal::simulateTick( movement, gameMode.getBoxes(), _listFloorScratch, state, tickIntent, getTickDeltaTime() );
+                return ShooterNetPawnComponentInternal::simulateTick( movement, gameMode.getBoxes(), _listFloorScratch, state, tickIntent, _net.getTickDeltaTime() );
             },
                 [this]( const ShooterMoveState& left, const ShooterMoveState& right )
             { return isClose( left, right ); } );
         }
-        ShooterNetPawnComponentInternal::applyStep( movement, before, current, getTickDeltaTime() );
+        ShooterNetPawnComponentInternal::applyStep( movement, before, current, _net.getTickDeltaTime() );
         float3  floorPosition;
         float32 floorYaw   = 0.0f;
         _floor._number     = current._bOnGround == SW_TRUE ? ShooterFloorStep::findNumber( _listFloorScratch, current._position ) : uint8{ 0 };
@@ -743,7 +743,7 @@ namespace sw
         // 서버와 같은 순서다 — 이동한 자리에서 이 명령의 발동을 예측한다.
         ShooterPlayerComponent* const pPlayer = findSiblingComponent<ShooterPlayerComponent>();
         if ( pPlayer != nullptr && movement.isSuspended() == false )
-            pPlayer->stepNetCommand( manager, intent, StepSeconds{ getTickDeltaTime() }, _tick );
+            pPlayer->stepNetCommand( manager, intent, StepSeconds{ _net.getTickDeltaTime() }, _tick );
     }
 
     ShooterBodyMovementComponent* ShooterNetPawnComponent::findMovement() const

@@ -196,8 +196,6 @@ namespace sw
             uint32             _netObjectID{ 0 };
         };
 
-        /** @brief 고정 틱 길이를 float 초로 읽습니다 — 이동 시뮬레이션 · 예측 · 바닥 시각은 float 걸음을 받는다. */
-        float32 getTickDeltaTime() const { return _net.getTickDeltaTime(); }
         /** @brief 바닥 위에 보이는 첫 남의 폰의 바닥 자리입니다. 없으면 바닥 밖입니다. */
         PawnFloorPlacement findRemoteFloor() const { return PawnFloorPlacement::findFirstRider( _remotePawnTable.getEntries() ); }
         /** @brief 넷 걸음 한 프레임입니다(틱 뒤 · 게임 스레드). */
