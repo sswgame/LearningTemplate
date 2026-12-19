@@ -320,18 +320,26 @@ namespace sw
     bool MinigameSubsystem::requestAwaitedScene( const string& scenePath, void ( MinigameSubsystem::*pHandler )( Scene* pScene ), const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel )
     {
         // 로드마다 번호가 다르다 — 장치 밖 이동에 밀려난 로드의 끝(nullptr)이 그 뒤에 맡긴 로드의 것으로 오인되지 않게 한다.
-        const uint32 load       = ++_lastLoad;
-        const bool   bRequested = requestScene( scenePath, SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [this, load, pHandler, onLoaded]( Scene* pScene )
-          {
-            if ( load == _awaitedLoad )
+        // 멤버 함수 포인터와 델리게이트를 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 한 묶음을 공유한다.
+        struct AwaitedLoad
+        {
+            uint32 _load;
+            void ( MinigameSubsystem::*_pHandler )( Scene* pScene );
+            Delegate<void( Scene* pScene )> _onLoaded;
+        };
+        const uint32                        load       = ++_lastLoad;
+        const shared_ptr<const AwaitedLoad> pAwaited   = make_shared<const AwaitedLoad>( AwaitedLoad{ load, pHandler, onLoaded } );
+        const bool                          bRequested = requestScene( scenePath, SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [this, pAwaited]( Scene* pScene )
+                                 {
+            if ( pAwaited->_load == _awaitedLoad )
             {
                 _awaitedLoad = 0;
-                ( this->*pHandler )( pScene );
+                ( this->*pAwaited->_pHandler )( pScene );
             }
-            if ( onLoaded.isBound() )
-                onLoaded( pScene );
+            if ( pAwaited->_onLoaded.isBound() )
+                pAwaited->_onLoaded( pScene );
         } ),
-                                                sessionTravel );
+                                                                       sessionTravel );
         if ( bRequested )
             _awaitedLoad = load;
         return bRequested;

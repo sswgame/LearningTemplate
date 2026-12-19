@@ -142,20 +142,20 @@ namespace
         bool            isFolder( const DiskPath& path ) const override { return _inner.isFolder( path ); }
         bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override { return _inner.collectFiles( folder, outListPath ); }
         bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override { return _inner.readFile( path, range, outBytes ); }
-        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override
+        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override
         {
             const string_view text     = path.str();
             const bool        bLatched = range.isWhole() == false && text.size() >= _fileName.size() && text.substr( text.size() - _fileName.size() ) == _fileName;
             if ( bLatched == false )
-                return _inner.readAsync( io, path, range, priority, onComplete );
-            return _inner.readAsync( io, path, range, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [this, onComplete]( AsyncReadResult& result )
+                return _inner.readAsync( io, path, range, priority, std::move( onComplete ) );
+            return _inner.readAsync( io, path, range, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [this, pOnComplete = make_shared<const AsyncReadCompleteDelegate>( std::move( onComplete ) )]( AsyncReadResult& result )
             {
                 while ( _latch.load() == 0 )
                 {
                     Futex::wait( _latch, 0 );
                 }
-                if ( onComplete.isBound() )
-                    onComplete( result );
+                if ( pOnComplete->isBound() )
+                    ( *pOnComplete )( result );
             } ) );
         }
 

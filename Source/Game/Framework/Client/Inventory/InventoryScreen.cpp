@@ -468,8 +468,8 @@ namespace sw
                 // 수량은 대화 상자로 고른다 — 답은 화면 핸들로 찾아, 그 사이 화면이 닫혔으면 버린다.
                 const UIScreenHandle handle = getHandle();
                 const string         title  = action._kind == InventoryCommandKind::Split ? SW_LOCKEYREF( "Inventory", "SplitTitle" ) : SW_LOCKEYREF( "Inventory", "DropTitle" );
-                (void)QuantityDialogScreen::open( *pUI, title, maxCount, ( maxCount + 1 ) / 2, SW_DELEGATE_LAMBDA( QuantityDialogScreen::ResultDelegate, [pUI, handle, action]( ConfirmDialogResult result, int32 chosen )
-                { onQuantityChosen( *pUI, handle, action, result, chosen ); } ) );
+                (void)QuantityDialogScreen::open( *pUI, title, maxCount, ( maxCount + 1 ) / 2, SW_DELEGATE_LAMBDA( QuantityDialogScreen::ResultDelegate, [pUI, handle, pAction = make_shared<const InventoryCommand>( action )]( ConfirmDialogResult result, int32 chosen )
+                { onQuantityChosen( *pUI, handle, *pAction, result, chosen ); } ) ); // 명령은 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다
                 return true;
             }
         }

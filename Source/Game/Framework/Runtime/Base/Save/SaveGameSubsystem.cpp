@@ -191,8 +191,15 @@ namespace sw
         if ( resolveSlot( slot, slotName ) == false || SaveGameSubsystemInternal::isRestoreRefused( slotName ) )
             return false;
         const uint32 sessionTravel = _gameScope.get<GameSceneSubsystem>().beginSessionTravel();
-        holdSlotRequest( _gameScope.get<LocalStoreSubsystem>().submitRead( slotName, LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [this, onApplied, sessionTravel]( const LocalStoreCompletion& completion )
-        { onSlotRead( completion, onApplied, sessionTravel ); } ) ) );
+        // 델리게이트를 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 한 묶음을 공유한다.
+        struct SlotReadRequest
+        {
+            AppliedFunction _onApplied;
+            uint32          _sessionTravel;
+        };
+        const shared_ptr<const SlotReadRequest> pRequest = make_shared<const SlotReadRequest>( SlotReadRequest{ onApplied, sessionTravel } );
+        holdSlotRequest( _gameScope.get<LocalStoreSubsystem>().submitRead( slotName, LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [this, pRequest]( const LocalStoreCompletion& completion )
+        { onSlotRead( completion, pRequest->_onApplied, pRequest->_sessionTravel ); } ) ) );
         return true;
     }
 

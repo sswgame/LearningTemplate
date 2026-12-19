@@ -134,8 +134,7 @@ SW_TEST_CASE( EventTest, SameNameInAnotherNamespaceIsAnotherEvent )
 
     sw::EventDispatcherSubsystem dispatcher;
     uint32                       receivedCountA = 0;
-    const sw::Subscription       subscription   = dispatcher.subscribe<SameNameProbeA::SameNameEvent>(
-        SW_DELEGATE_LAMBDA( sw::Delegate<void( const SameNameProbeA::SameNameEvent& )>, [&receivedCountA]( const SameNameProbeA::SameNameEvent& ) { ++receivedCountA; } ) );
+    const sw::Subscription       subscription   = dispatcher.subscribe<SameNameProbeA::SameNameEvent>( [&receivedCountA]( const SameNameProbeA::SameNameEvent& ) { ++receivedCountA; } );
     dispatcher.publish( eventB );
     dispatcher.push( eventB );
     dispatcher.processEvents();
@@ -152,9 +151,8 @@ SW_TEST_CASE( EventTest, DispatcherPushAndDispatch )
     s_LastResizeWidth  = 0;
     s_LastResizeHeight = 0;
 
-    sw::EventDispatcherSubsystem                  dispatcher;
-    sw::Delegate<void( const ResizeProbeEvent& )> del          = SW_DELEGATE_FUNCTION( sw::Delegate<void( const ResizeProbeEvent& )>, onResizeProbe );
-    sw::Subscription                              subscription = dispatcher.subscribe<ResizeProbeEvent>( del );
+    sw::EventDispatcherSubsystem dispatcher;
+    sw::Subscription             subscription = dispatcher.subscribe<ResizeProbeEvent>( &onResizeProbe );
 
     ResizeProbeEvent event;
     event._width  = 1920;
@@ -180,12 +178,9 @@ SW_TEST_CASE( EventTest, DispatcherCloseAndActivateEvents )
     s_bCloseReceived    = false;
     s_bActivateReceived = false;
 
-    sw::EventDispatcherSubsystem                    dispatcher;
-    sw::Delegate<void( const CloseProbeEvent& )>    closeDel    = SW_DELEGATE_FUNCTION( sw::Delegate<void( const CloseProbeEvent& )>, onCloseProbe );
-    sw::Delegate<void( const ActivateProbeEvent& )> activateDel = SW_DELEGATE_FUNCTION( sw::Delegate<void( const ActivateProbeEvent& )>, onActivateProbe );
-
-    const sw::Subscription closeSubscription    = dispatcher.subscribe<CloseProbeEvent>( closeDel );
-    const sw::Subscription activateSubscription = dispatcher.subscribe<ActivateProbeEvent>( activateDel );
+    sw::EventDispatcherSubsystem dispatcher;
+    const sw::Subscription       closeSubscription    = dispatcher.subscribe<CloseProbeEvent>( &onCloseProbe );
+    const sw::Subscription       activateSubscription = dispatcher.subscribe<ActivateProbeEvent>( &onActivateProbe );
 
     CloseProbeEvent    closeEvt;
     ActivateProbeEvent activateEvt;
@@ -211,9 +206,8 @@ SW_TEST_CASE( EventTest, DeferredEventQueueTest )
     s_LastResizeWidth  = 0;
     s_LastResizeHeight = 0;
 
-    sw::EventDispatcherSubsystem                  dispatcher;
-    sw::Delegate<void( const ResizeProbeEvent& )> resizeDel    = SW_DELEGATE_FUNCTION( sw::Delegate<void( const ResizeProbeEvent& )>, onResizeProbe );
-    sw::Subscription                              subscription = dispatcher.subscribe<ResizeProbeEvent>( resizeDel );
+    sw::EventDispatcherSubsystem dispatcher;
+    sw::Subscription             subscription = dispatcher.subscribe<ResizeProbeEvent>( &onResizeProbe );
 
     ResizeProbeEvent event;
     event._width  = 2560;
@@ -237,8 +231,7 @@ SW_TEST_CASE( EventTest, QueuedEventsDispatchInPushOrder )
 {
     sw::EventDispatcherSubsystem dispatcher;
     sw::vector<int32>            listWidth;
-    sw::Subscription             subscription = dispatcher.subscribe<ResizeProbeEvent>( SW_DELEGATE_LAMBDA( sw::Delegate<void( const ResizeProbeEvent& )>, [&listWidth]( const ResizeProbeEvent& event )
-    { listWidth.push_back( event._width ); } ) );
+    sw::Subscription             subscription = dispatcher.subscribe<ResizeProbeEvent>( [&listWidth]( const ResizeProbeEvent& event ) { listWidth.push_back( event._width ); } );
 
     for ( int32 width = 1; width <= 4; ++width )
     {
@@ -273,14 +266,8 @@ SW_TEST_CASE( EventTest, EventDispatcherChannelFiltering )
     sw::hashed_string uiChannel( "UI_Channel" );
     sw::hashed_string audioChannel( "Audio_Channel" );
 
-    sw::Delegate<void( const ResizeProbeEvent& )> uiDel = SW_DELEGATE_LAMBDA( sw::Delegate<void( const ResizeProbeEvent& )>, []( const ResizeProbeEvent& e )
-    { s_uiChannelReceived = e._width; } );
-
-    sw::Delegate<void( const ResizeProbeEvent& )> audioDel = SW_DELEGATE_LAMBDA( sw::Delegate<void( const ResizeProbeEvent& )>, []( const ResizeProbeEvent& e )
-    { s_audioChannelReceived = e._height; } );
-
-    const sw::Subscription uiSubscription    = dispatcher.subscribe<ResizeProbeEvent>( uiChannel, uiDel );
-    const sw::Subscription audioSubscription = dispatcher.subscribe<ResizeProbeEvent>( audioChannel, audioDel );
+    const sw::Subscription uiSubscription    = dispatcher.subscribe<ResizeProbeEvent>( uiChannel, []( const ResizeProbeEvent& e ) { s_uiChannelReceived = e._width; } );
+    const sw::Subscription audioSubscription = dispatcher.subscribe<ResizeProbeEvent>( audioChannel, []( const ResizeProbeEvent& e ) { s_audioChannelReceived = e._height; } );
 
     ResizeProbeEvent event;
     event._width  = 1280;
@@ -306,14 +293,12 @@ SW_TEST_CASE( EventTest, FrameAllocatorOverflowFallback )
     int32 receivedCount{ 0 };
     int32 lastReceivedIndex{ -1 };
 
-    sw::Delegate<void( const ResizeProbeEvent& )> del = SW_DELEGATE_LAMBDA( sw::Delegate<void( const ResizeProbeEvent& )>, [&]( const ResizeProbeEvent& e )
+    const sw::Subscription subscription = dispatcher.subscribe<ResizeProbeEvent>( [&]( const ResizeProbeEvent& e )
     {
         ++receivedCount;
         SW_EXPECT_EQUAL( lastReceivedIndex + 1, e._width );
         lastReceivedIndex = e._width;
     } );
-
-    const sw::Subscription subscription = dispatcher.subscribe<ResizeProbeEvent>( del );
 
     // Push 3000 events (> 90 KB, exceeding default 64KB linear arena)
     constexpr int32 kTotalEvents = 3000;
@@ -344,12 +329,12 @@ SW_TEST_CASE( EventTest, OverflowBlockKeepsEventAlignment )
     sw::EventDispatcherSubsystem dispatcher;
     int32                        receivedCount{ 0 };
     int32                        misalignedCount{ 0 };
-    const sw::Subscription       subscription = dispatcher.subscribe<OverAlignedEvent>( SW_DELEGATE_LAMBDA( sw::Delegate<void( const OverAlignedEvent& )>, [&]( const OverAlignedEvent& e )
+    const sw::Subscription       subscription = dispatcher.subscribe<OverAlignedEvent>( [&]( const OverAlignedEvent& e )
     {
         ++receivedCount;
         if ( reinterpret_cast<uintptr_t>( &e ) % alignof( OverAlignedEvent ) != 0 )
             ++misalignedCount;
-    } ) );
+    } );
 
     constexpr int32 kTotalEvents = 2000; // 이벤트 하나가 64 바이트라 기본 64KB 아레나를 넘친다
     for ( int32 index = 0; index < kTotalEvents; ++index )
@@ -374,7 +359,7 @@ SW_TEST_CASE( EventTest, ReentrantProcessEventsIsRefused )
     sw::EventDispatcherSubsystem  dispatcher;
     int32                         receivedCount{ 0 };
     int32                         lastWidth{ -1 };
-    const sw::Subscription        subscription = dispatcher.subscribe<ResizeProbeEvent>( SW_DELEGATE_LAMBDA( sw::Delegate<void( const ResizeProbeEvent& )>, [&]( const ResizeProbeEvent& e )
+    const sw::Subscription        subscription = dispatcher.subscribe<ResizeProbeEvent>( [&]( const ResizeProbeEvent& e )
     {
         ++receivedCount;
         lastWidth = e._width;
@@ -383,7 +368,7 @@ SW_TEST_CASE( EventTest, ReentrantProcessEventsIsRefused )
             dispatcher.processEvents();
             dispatcher.clear();
         }
-    } ) );
+    } );
 
     for ( int32 index = 0; index < 3; ++index )
     {
@@ -437,11 +422,7 @@ SW_TEST_CASE( EventTest, GameInstanceEndDropsQueuedEventsAndKeepsSubscriptions )
 {
     sw::EventDispatcherSubsystem dispatcher;
     uint32                       receivedCount = 0;
-    const sw::Subscription       subscription  = dispatcher.subscribe<DestructorCountingEvent>( SW_DELEGATE_LAMBDA( sw::Delegate<void( const DestructorCountingEvent& )>, [&receivedCount]( const DestructorCountingEvent& event )
-           {
-        (void)event;
-        ++receivedCount;
-    } ) );
+    const sw::Subscription       subscription  = dispatcher.subscribe<DestructorCountingEvent>( [&receivedCount]( const DestructorCountingEvent& ) { ++receivedCount; } );
 
     DestructorCountingEvent::s_liveCount = 0;
     dispatcher.push( DestructorCountingEvent{} );
@@ -491,12 +472,11 @@ SW_TEST_CASE( EventTest, PushFromWorkerThreadsReachesPollingThread )
 
     int32                  receivedCount = 0;
     int32                  widthSum      = 0;
-    const sw::Subscription subscription  = dispatcher.subscribe<ResizeProbeEvent>( SW_DELEGATE_LAMBDA(
-        sw::Delegate<void( const ResizeProbeEvent& )>, [&]( const ResizeProbeEvent& e )
+    const sw::Subscription subscription  = dispatcher.subscribe<ResizeProbeEvent>( [&]( const ResizeProbeEvent& e )
     {
         ++receivedCount;
         widthSum += e._width;
-    } ) );
+    } );
 
     constexpr int32 kThreadCount     = 4;
     constexpr int32 kEventsPerThread = 25;

@@ -42,8 +42,9 @@ namespace sw
         /**
          * @brief 파일의 @p range 를 @p io 로 비동기로 읽습니다(전체는 `ByteRange::whole()`, 텍스처 밉 범위는 `TextureMipLayout` 의 구간). 구간이 파일 끝을 넘으면 `OutOfRange` 로 끝난다.
          * @details 열기가 부른 스레드를 막지 않는 길이 있으면 그 길로 간다. 전체와 구간을 한 입구로 받아 구현마다 두 벌을 두지 않는다(언리얼 `IAsyncReadFileHandle::ReadRequest( Offset, BytesToRead )` 자리).
+         *          @p onComplete 는 값으로 받아 `io` 까지 옮긴다 — 힙에 든 큰 람다를 `const&` 로 받아 넘기면 요청마다 복사 할당이 한 번 더 든다.
          */
-        virtual AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const = 0;
+        virtual AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const = 0;
 
         /**
          * @brief 이 프로세스의 지금 소스입니다. 엔진 없이 도는 도구(쿠커)도 팩을 읽으므로 서브시스템 칸이 아니라 프로세스 범위다.
@@ -72,7 +73,7 @@ namespace sw
         bool            isFolder( const DiskPath& path ) const override;
         bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override;
         bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override;
-        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override;
+        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override;
     };
 } // namespace sw
 
@@ -95,7 +96,7 @@ namespace sw
         bool            isFolder( const DiskPath& path ) const override;
         bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override;
         bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override;
-        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override;
+        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override;
 
     private:
         map<DiskPath, shared_ptr<const vector<uint8>>> _mapFile; ///< 경로 글 순서라 나열이 실행마다 같다

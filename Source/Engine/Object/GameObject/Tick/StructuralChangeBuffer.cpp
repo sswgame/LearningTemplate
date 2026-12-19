@@ -47,12 +47,39 @@ namespace sw
     {
         if ( callback.isBound() == false )
             return;
+        KeyedCallback keyed{};
+        keyed._callback = std::move( callback );
+        pushKeyed( std::move( keyed ) );
+    }
+
+    void DeferredDelegateQueue::push( GameObjectManager& manager, ComponentHandle target, ComponentCallback callback )
+    {
+        if ( callback.isBound() == false )
+            return;
+        KeyedCallback keyed{};
+        keyed._pTargetManager    = &manager;
+        keyed._target            = target;
+        keyed._componentCallback = std::move( callback );
+        pushKeyed( std::move( keyed ) );
+    }
+
+    void DeferredDelegateQueue::push( GameObjectManager& manager, uint64 objectID, ObjectCallback callback )
+    {
+        if ( callback.isBound() == false )
+            return;
+        KeyedCallback keyed{};
+        keyed._pTargetManager = &manager;
+        keyed._target         = ComponentHandle::makeOwned( objectID, 0 );
+        keyed._objectCallback = std::move( callback );
+        pushKeyed( std::move( keyed ) );
+    }
+
+    void DeferredDelegateQueue::pushKeyed( KeyedCallback keyed )
+    {
         const TickThreadState& threadState = StructuralChangeBuffer::getThreadState();
-        KeyedCallback          keyed{};
-        keyed._dispatchOrdinal = threadState._dispatchOrdinal;
-        keyed._writerID        = threadState._pTickWriter != nullptr ? threadState._pTickWriter->getObjectID() : 0;
-        keyed._sequence        = _sequence.fetch_add( 1, std::memory_order_relaxed );
-        keyed._callback        = std::move( callback );
+        keyed._dispatchOrdinal             = threadState._dispatchOrdinal;
+        keyed._writerID                    = threadState._pTickWriter != nullptr ? threadState._pTickWriter->getObjectID() : 0;
+        keyed._sequence                    = _sequence.fetch_add( 1, std::memory_order_relaxed );
         // 슬롯을 받지 못한 스레드(도우미 칸이 다 찬 드문 경우)는 끝의 넘침 큐로 간다 — 같은 키로 정렬되므로 순서는 같다.
         const uint32 slot = MathUtil::min( engine::getParallelScratchSlot(), static_cast<uint32>( _listSlot.size() - 1 ) );
         _listSlot[slot]->push( std::move( keyed ) );
@@ -84,7 +111,21 @@ namespace sw
         for ( KeyedCallback& keyed : _listProcessing )
         {
             if ( keyed._callback.isBound() )
+            {
                 keyed._callback();
+            }
+            else if ( keyed._componentCallback.isBound() )
+            {
+                Component* pComponent = keyed._pTargetManager->resolveComponent( keyed._target );
+                if ( pComponent != nullptr )
+                    keyed._componentCallback( *pComponent );
+            }
+            else if ( keyed._objectCallback.isBound() )
+            {
+                GameObject* pObject = keyed._pTargetManager->findGameObjectByID( keyed._target.objectID() );
+                if ( pObject != nullptr )
+                    keyed._objectCallback( *pObject );
+            }
         }
         _listProcessing.clear();
     }

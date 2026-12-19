@@ -240,10 +240,12 @@ namespace sw
             relativePath, nullptr,
             [&io, &handle, range, priority, &onComplete]( const DiskPath& absPath )
         {
-            handle = IContentFileSource::getCurrent().readAsync( io, absPath, range, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [onComplete]( AsyncReadResult& result )
+            // 받은 완료(델리게이트 64 B)는 캡처에 담지 못해 요청과 같이 사는 공유 칸에 둔다(요청마다 한 번, 요청이 이미 할당한다).
+            handle = IContentFileSource::getCurrent().readAsync( io, absPath, range, priority,
+                                                                 SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [pOnComplete = make_shared<const AssetReadCompleteDelegate>( onComplete )]( AsyncReadResult& result )
             {
-                if ( onComplete.isBound() )
-                    onComplete( result.isSucceeded(), result._bytes );
+                if ( pOnComplete->isBound() )
+                    ( *pOnComplete )( result.isSucceeded(), result._bytes );
             } ) );
             return handle.isValid();
         },

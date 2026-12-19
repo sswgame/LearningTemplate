@@ -1503,7 +1503,8 @@ SW_TEST_CASE( TaskManagerTest, ParentCannotRunBeforeItsOwnDescendant )
     sw::TaskHandle    parent;
     {
         SW_EXPECT_LOG( "Task.DependencyCycle" ); // a parent cannot run before its own child
-        parent = manager.emplaceTask( "Parent", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
+        // 참조 여섯 개는 델리게이트 인라인 버퍼(40 B)를 넘는다 — 본문은 지역 람다에 두고 델리게이트는 그 참조 하나만 쥔다(waitAll 이 이 범위 안에서 끝난다).
+        const auto parentBody = [&]()
         {
             sw::TaskHandle child   = manager.emplaceTask( "Child", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
               {
@@ -1531,7 +1532,8 @@ SW_TEST_CASE( TaskManagerTest, ParentCannotRunBeforeItsOwnDescendant )
             sibling.submit();
             child.submit();
             host.submit();
-        } ) );
+        };
+        parent = manager.emplaceTask( "Parent", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&parentBody]() { parentBody(); } ) );
         parent.submit();
         manager.waitAll( "TaskManagerTest" );
         SW_EXPECT_TRUE_MSG( manager.getActiveTaskCount() == 0, "부모 → 자식 간선이 걸려 waitAll 이 멈췄습니다" );

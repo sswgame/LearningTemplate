@@ -80,9 +80,10 @@ namespace sw
 
     void MemoryExportSubsystem::writeAsync( const shared_ptr<const MemorySnapshot>& pSnapshot, const AbsolutePath& folder )
     {
-        const auto writeNow = [pSnapshot, folder]()
+        // 경로는 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+        const auto writeNow = [pSnapshot, pFolder = make_shared<const AbsolutePath>( folder )]()
         {
-            const expected<MemoryExportResult> result = MemorySnapshotExport::writeSnapshot( *pSnapshot, folder );
+            const expected<MemoryExportResult> result = MemorySnapshotExport::writeSnapshot( *pSnapshot, *pFolder );
             if ( result.has_value() == false )
                 SW_LOG_WARNING_ID( "MemoryExport.Failed", "memory export: %#", result.error() );
         };

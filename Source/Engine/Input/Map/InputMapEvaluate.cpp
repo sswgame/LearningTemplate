@@ -373,9 +373,9 @@ namespace sw
         if ( actionEntry._state._bTriggered == SW_TRUE )
             actionEntry._onTriggered.broadcast();
 
-        // 페이즈 델리게이트 디스패치(Phase) — 항목이 자기 단계만 거른다
+        // 페이즈 델리게이트 디스패치(Phase) — 지금 단계의 목록만 부른다
         if ( actionEntry._state._currentPhase != ActionPhase::None )
-            actionEntry._onPhase.broadcast( actionEntry._state._currentPhase );
+            actionEntry._arrOnPhase[static_cast<size_t>( actionEntry._state._currentPhase )].broadcast();
 
         // 2D 벡터 델리게이트 디스패치
         const bool bHasValue = actionEntry._state._currentValue._x != 0.0f || actionEntry._state._currentValue._y != 0.0f;

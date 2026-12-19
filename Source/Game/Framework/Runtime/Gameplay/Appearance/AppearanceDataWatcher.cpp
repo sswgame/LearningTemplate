@@ -16,13 +16,14 @@ namespace sw
     /** @struct AppearanceDataWatcher::FolderRead @brief 워커가 채우는 새 데이터와 그 읽기 결과입니다. 메인은 `_bDone` 이 오른 뒤에만 읽는다. */
     struct AppearanceDataWatcher::FolderRead
     {
+        string             _folder; ///< 읽을 폴더(작업 람다가 글을 캡처하면 인라인 버퍼를 넘어 여기 둔다)
         AppearanceDatabase _fresh;
         bool               _bRead{ false }; ///< NOLINT(sw-bool-flag): 워커만 쓰고 `_bDone` 뒤에 메인이 읽는다 — 프리셋을 모두 읽었다
         atomic<bool>       _bDone{ false };
 
-        void run( string_view folder )
+        void run()
         {
-            _bRead = _fresh.readFolder( folder );
+            _bRead = _fresh.readFolder( _folder );
             _bDone.store( true, std::memory_order_release );
         }
     };
@@ -72,17 +73,17 @@ namespace sw
 
     void AppearanceDataWatcher::startRead()
     {
-        const shared_ptr<FolderRead> pRead  = make_shared<FolderRead>();
-        const string                 folder = _folder;
-        _pRead                              = pRead;
-        TaskSubsystem* const pTaskManager   = game::findSubsystem<TaskSubsystem>(); // 선택: 작업 시스템 없는 호스트(테스트)는 이 스레드에서 읽는다
+        const shared_ptr<FolderRead> pRead = make_shared<FolderRead>();
+        pRead->_folder                     = _folder;
+        _pRead                             = pRead;
+        TaskSubsystem* const pTaskManager  = game::findSubsystem<TaskSubsystem>(); // 선택: 작업 시스템 없는 호스트(테스트)는 이 스레드에서 읽는다
         if ( pTaskManager == nullptr )
         {
-            pRead->run( folder );
+            pRead->run();
             return;
         }
-        TaskHandle handle = pTaskManager->emplaceTask( "AppearanceDataRead", SW_DELEGATE_LAMBDA( TaskDelegate, [pRead, folder]()
-        { pRead->run( folder ); } ) );
+        TaskHandle handle = pTaskManager->emplaceTask( "AppearanceDataRead", SW_DELEGATE_LAMBDA( TaskDelegate, [pRead]()
+        { pRead->run(); } ) );
         pTaskManager->addToStage( _readStage, handle, "AppearanceDataRead" ); // 제출 전에 넣는다
         handle.submit();
     }

@@ -16,6 +16,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/RingBuffer.h"
+#include "Core/Container/array.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -188,7 +189,6 @@ namespace sw
     public:
         using LayerDef                 = sw::LayerDef;
         using ActionCallbackDelegate   = Delegate<void()>;
-        using PhaseCallbackDelegate    = Delegate<void( ActionPhase )>;
         using Vector2DCallbackDelegate = Delegate<void( float2 )>;
 
         /** @brief 입력 맵 파일의 접미사입니다. 쿠킹하지 않고 팩에 그대로 담는다. */
@@ -625,21 +625,24 @@ namespace sw
         /** @brief 액션 저장소의 칸 하나입니다 — 정의와 바인딩, 프레임 상태, 구독, 핸들 세대. */
         struct ActionEntry
         {
-            ActionDef                              _definition;
-            vector<BindingEntry>                   _listBinding;
-            ActionFrameState                       _state;
-            MulticastDelegate<void()>              _onTriggered; ///< `bindActionCallback`
-            MulticastDelegate<void( ActionPhase )> _onPhase;     ///< `bindPhaseCallback` — 항목이 자기 단계만 거른다
-            MulticastDelegate<void( float2 )>      _onVector2D;  ///< `bindVector2DCallback`
-            uint32                                 _handleIndex;
-            uint32                                 _generation;
+            ActionDef               _definition;
+            vector<BindingEntry>    _listBinding;
+            ActionFrameState        _state;
+            static constexpr size_t kPhaseCount = static_cast<size_t>( ActionPhase::Canceled ) + 1;
+
+            MulticastDelegate<void()> _onTriggered; ///< `bindActionCallback`
+            /** @brief `bindPhaseCallback` 의 단계별 목록입니다(`ActionPhase` 번호). 단계를 거르는 람다로 감싸면 콜백 델리게이트를 캡처해 인라인 버퍼를 넘는다. */
+            array<MulticastDelegate<void()>, kPhaseCount> _arrOnPhase;
+            MulticastDelegate<void( float2 )>             _onVector2D; ///< `bindVector2DCallback`
+            uint32                                        _handleIndex;
+            uint32                                        _generation;
 
             ActionEntry()
                 : _definition{}
                 , _listBinding{}
                 , _state{}
                 , _onTriggered{}
-                , _onPhase{}
+                , _arrOnPhase{}
                 , _onVector2D{}
                 , _handleIndex{ ActionHandle::kInvalidIndex }
                 , _generation{ 1 }

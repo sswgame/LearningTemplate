@@ -66,8 +66,7 @@ SW_TEST_CASE( GimmickSignalTest, CuePresentsFromTheCueTableAndSendsTheEvent )
     game::ScopedGameScope scopedScope( scope );
 
     int32              eventCount   = 0;
-    const Subscription subscription = dispatcher.subscribe<GimmickCueEvent>( gameEventChannel(), SW_DELEGATE_LAMBDA( Delegate<void( const GimmickCueEvent& )>, [&eventCount]( const GimmickCueEvent& )
-    { ++eventCount; } ) );
+    const Subscription subscription = dispatcher.subscribe<GimmickCueEvent>( gameEventChannel(), [&eventCount]( const GimmickCueEvent& ) { ++eventCount; } );
 
     GameObjectManager manager;
     GameObject*       pBarrel = manager.createGameObject( hashed_string( "Barrel" ) );

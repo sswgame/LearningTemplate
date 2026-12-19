@@ -693,11 +693,13 @@ namespace sw
         {
             // 틱 중이다. 인자를 값으로 복사해 두었다가 틱 뒤에 자기 자신에게 다시 호출한다. 그 사이에 파괴되었으면 아무 일도 하지 않는다.
             // 인자를 람다로 옮기는 일은 틱 중일 때만 해야 해서 `deferIfMutationFrozen` 을 쓰지 않는다(람다를 먼저 만들면 바로 붙일 때 인자를 잃는다).
-            deferOnSelfStructural( Delegate<void( GameObject& )>( [bFreezeLocalID, packedArgs = std::make_tuple( std::decay_t<Args>( std::forward<Args>( args ) )... )]( GameObject& self ) mutable
+            // 인자 묶음의 크기는 호출자마다 달라 델리게이트 인라인 버퍼(40 B)를 넘을 수 있다 — 공유 상태로 붙잡는다. 미룬 호출은 한 번만 돌아 묶음을 옮겨 넘긴다.
+            using PackedArgs = std::tuple<std::decay_t<Args>...>;
+            deferOnSelfStructural( Delegate<void( GameObject& )>( [bFreezeLocalID, pPackedArgs = make_shared<PackedArgs>( std::decay_t<Args>( std::forward<Args>( args ) )... )]( GameObject& self )
             {
                 std::apply( [&self, bFreezeLocalID]( auto&&... forwarded )
                 { self.addComponentWithLocalID<T>( bFreezeLocalID, std::forward<decltype( forwarded )>( forwarded )... ); },
-                            std::move( packedArgs ) );
+                            std::move( *pPackedArgs ) );
             } ) );
             return nullptr;
         }

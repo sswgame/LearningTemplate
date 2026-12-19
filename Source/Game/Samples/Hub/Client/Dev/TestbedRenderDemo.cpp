@@ -81,8 +81,9 @@ namespace sw
         listCube.push_back( makeCube( -2.0f, 0.5f, 0.0f, float4{ 0.9f, 0.3f, 0.2f, 1.0f }, 1 ) );
         listCube.push_back( makeCube( 0.0f, 0.5f, 0.0f, float4{ 0.2f, 0.8f, 0.3f, 1.0f }, 1 ) );
         listCube.push_back( makeCube( 2.0f, 0.5f, 2.0f, float4{ 0.2f, 0.4f, 0.9f, 1.0f }, 3 ) ); // 인스턴스 셋 — 셰이더가 X 로 펼친다
+        // 목록을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
         (void)_proxyRegistration.update(
-            ExtensionProxyUpdateFn( [listCube]( IExtensionSceneProxy& proxy )
-        { static_cast<TestbedDrawDemoProxy&>( proxy ).setElements( listCube ); } ) );
+            ExtensionProxyUpdateFn( [pListCube = make_shared<const vector<ExtensionDrawElement>>( std::move( listCube ) )]( IExtensionSceneProxy& proxy )
+        { static_cast<TestbedDrawDemoProxy&>( proxy ).setElements( *pListCube ); } ) );
     }
 } // namespace sw

@@ -666,7 +666,7 @@ namespace sw
                 uint32                   faultCode{ 0 };
                 const DynamicLibraryView newLibrary = outShadow._library.getView();
                 const bool               bCompleted = ModuleCallGuard::run(
-                    SW_DELEGATE_LAMBDA( Delegate<void()>, [&context, &bAccepted, newLibrary]()
+                    SW_DELEGATE_LAMBDA( Delegate<void()>, [&context, &bAccepted, &newLibrary]()
                               {
                     bAccepted = context._client.get()->isLibraryUsable( newLibrary );
                 } ),

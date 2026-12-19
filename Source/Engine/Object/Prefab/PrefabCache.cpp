@@ -463,19 +463,23 @@ namespace sw
         // 상태를 읽으면 컴포넌트 추가가 모두 미뤄져(nullptr) 프리팹의 값이 버려지고 빈 오브젝트만 남는다.
         if ( pGameObjectManager->isStructuralMutationFrozen() )
         {
-            const uint64 objectID = pGameObject->getObjectID();
-            const string resolvedPath( assetRelativePath );
-            const string instanceName( pInstanceNameUTF8 );
             // 캐시의 프리팹은 그 사이 다시 읽힐 수 있다(에디터 핫 리로드) — 포인터가 아니라 경로를 들고 그때 다시 찾는다.
-            pGameObjectManager->deferStructuralChange( [this, pGameObjectManager, objectID, resolvedPath, instanceName, pathKey]()
+            // 글 둘을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 한 묶음을 공유한다. 오브젝트는 큐가 id 로 다시 찾는다.
+            struct PendingSpawn
+            {
+                string        _resolvedPath;
+                string        _instanceName;
+                hashed_string _pathKey;
+            };
+            const shared_ptr<const PendingSpawn> pPending = make_shared<const PendingSpawn>( PendingSpawn{ string( assetRelativePath ), string( pInstanceNameUTF8 ), pathKey } );
+            pGameObjectManager->deferStructuralChange( pGameObject->getObjectID(), [this, pGameObjectManager, pPending]( GameObject& spawned )
             {
                 // 미룬 자리에서도 이 프리팹을 펼치는 중이라고 적는다 — 중첩 스폰의 순환 검사가 이 경로를 본다.
-                const PrefabPathStack::Scope        laterScope{ t_prefabChain._spawnStack, pathKey };
-                GameObject*                         pSpawned      = pGameObjectManager->findGameObjectByID( objectID );
-                const shared_ptr<const PrefabAsset> pLaterAsset   = ( pSpawned != nullptr ) ? loadPrefab( resolvedPath ) : nullptr;
-                const bool                          bStateWritten = pSpawned != nullptr && pLaterAsset != nullptr && PrefabCacheInternal::isSpawnComplete( applySpawnState( *pSpawned, *pLaterAsset, instanceName ), instanceName );
-                if ( pSpawned != nullptr && bStateWritten == false )
-                    pGameObjectManager->destroyGameObject( pSpawned );
+                const PrefabPathStack::Scope        laterScope{ t_prefabChain._spawnStack, pPending->_pathKey };
+                const shared_ptr<const PrefabAsset> pLaterAsset   = loadPrefab( pPending->_resolvedPath );
+                const bool                          bStateWritten = pLaterAsset != nullptr && PrefabCacheInternal::isSpawnComplete( applySpawnState( spawned, *pLaterAsset, pPending->_instanceName ), pPending->_instanceName );
+                if ( bStateWritten == false )
+                    pGameObjectManager->destroyGameObject( &spawned );
             } );
             return pGameObject;
         }

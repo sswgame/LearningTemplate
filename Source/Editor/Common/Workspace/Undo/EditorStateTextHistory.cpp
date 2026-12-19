@@ -132,19 +132,24 @@ namespace sw::editor
         if ( *edit._pBefore == *edit._pAfter || bSourceBound == false )
             return;
         // 바뀐 가운데만 쥔다. 단계는 스택 차례로만 실행되므로 되돌릴 때 대상의 지금 글은 이 편집 뒤의 글이다.
-        const StringChangeSpan              span    = StringChangeSpan::make( *edit._pBefore, *edit._pAfter );
-        const uint64                        held    = static_cast<uint64>( span._removed.size() + span._added.size() ) * 2u; // 두 단계가 구간을 한 벌씩 쥔다
-        const Delegate<string()>            capture = _source._capture;
-        const Delegate<bool( string_view )> restore = _source._restore;
-        _recorder.push( edit._label, SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, capture, restore, span]()
+        // 두 단계가 한 상태를 함께 쥔다(델리게이트 둘 · 글 둘은 인라인 버퍼 40 B 에 들지 않는다).
+        struct TextStep
         {
-            const bool bApplied = restore( span.rebuild( capture(), span._removed ) );
+            Delegate<string()>            _capture;
+            Delegate<bool( string_view )> _restore;
+            StringChangeSpan              _span;
+        };
+        const shared_ptr<const TextStep> pStep = make_shared<const TextStep>( TextStep{ _source._capture, _source._restore, StringChangeSpan::make( *edit._pBefore, *edit._pAfter ) } );
+        const uint64                     held  = static_cast<uint64>( pStep->_span._removed.size() + pStep->_span._added.size() );
+        _recorder.push( edit._label, SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
+        {
+            const bool bApplied = pStep->_restore( pStep->_span.rebuild( pStep->_capture(), pStep->_span._removed ) );
             resetBaseline(); // 되돌린 뒤의 글이 다음 편집의 "전" 이다
             return bApplied;
         } ),
-                        SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, capture, restore, span]()
+                        SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
         {
-            const bool bApplied = restore( span.rebuild( capture(), span._added ) );
+            const bool bApplied = pStep->_restore( pStep->_span.rebuild( pStep->_capture(), pStep->_span._added ) );
             resetBaseline();
             return bApplied;
         } ),

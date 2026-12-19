@@ -26,8 +26,14 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
+#include "Foundation/Object/ComponentHandle.h"
+
 namespace sw
 {
+    class Component;
+    class GameObject;
+    class GameObjectManager;
+
     /**
      * @class DeferredDelegateQueue
      * @brief 병렬 틱이 미룬 일을 담았다가 틱 뒤 게임 스레드에서 (디스패치 순번, 쓴 오브젝트, 넣은 순번) 순으로 실행합니다.
@@ -40,7 +46,9 @@ namespace sw
     class SW_API DeferredDelegateQueue
     {
     public:
-        using Callback = Delegate<void()>;
+        using Callback          = Delegate<void()>;
+        using ComponentCallback = Delegate<void( Component& )>;
+        using ObjectCallback    = Delegate<void( GameObject& )>;
 
         /** @brief 스레드 슬롯 수(`engine::getParallelScratchSlotCount`)만큼 큐를 잡고, 슬롯을 받지 못한 스레드가 쓸 넘침 큐 하나를 더합니다. */
         DeferredDelegateQueue();
@@ -50,6 +58,13 @@ namespace sw
 
         /** @brief 일을 넣습니다. 묶이지 않은 델리게이트는 버립니다. 아무 스레드에서나 부를 수 있습니다. */
         void push( Callback callback );
+        /**
+         * @brief 돌 때 @p target 을 @p manager 에서 다시 찾아 살아 있으면 @p callback 에 넘기는 일을 넣습니다.
+         * @details 대상과 콜백을 항목 칸에 둔다. 둘을 람다 하나에 캡처하면 콜백 델리게이트(64 B)가 인라인 버퍼를 넘는다.
+         */
+        void push( GameObjectManager& manager, ComponentHandle target, ComponentCallback callback );
+        /** @brief 돌 때 오브젝트 @p objectID 를 @p manager 에서 다시 찾아 살아 있으면 @p callback 에 넘기는 일을 넣습니다. */
+        void push( GameObjectManager& manager, uint64 objectID, ObjectCallback callback );
 
         /** @brief 지금까지 넣은 일을 넣은 순서대로 실행하고 비웁니다. 실행 중에 넣은 일은 다음 비우기로 갑니다. 한 스레드만 부릅니다. */
         void flush();
@@ -61,18 +76,26 @@ namespace sw
         void clear();
 
     private:
-        /** @brief 넣은 일 하나와 그 순서 키입니다. */
+        /** @brief 넣은 일 하나와 그 순서 키입니다. 세 콜백 가운데 하나만 묶인다. */
         struct KeyedCallback
         {
-            uint32   _dispatchOrdinal{ 0 }; ///< 넣은 틱의 디스패치 순번(`TickThreadState::_dispatchOrdinal`, 틱 밖이면 0)
-            uint64   _writerID{ 0 };        ///< 넣은 틱의 주인 오브젝트 id(틱 밖이면 0)
-            uint64   _sequence{ 0 };        ///< 넣은 순번(전역)
-            Callback _callback;
+            uint32             _dispatchOrdinal{ 0 };      ///< 넣은 틱의 디스패치 순번(`TickThreadState::_dispatchOrdinal`, 틱 밖이면 0)
+            uint64             _writerID{ 0 };             ///< 넣은 틱의 주인 오브젝트 id(틱 밖이면 0)
+            uint64             _sequence{ 0 };             ///< 넣은 순번(전역)
+            GameObjectManager* _pTargetManager{ nullptr }; ///< 대상을 다시 찾을 매니저(대상 콜백만)
+            ComponentHandle    _target{};                  ///< 대상 컴포넌트, 오브젝트 콜백이면 오브젝트 id 만 든다
+            Callback           _callback;
+            ComponentCallback  _componentCallback;
+            ObjectCallback     _objectCallback;
         };
+
+        /** @brief 순서 키를 채운 항목을 이 스레드의 슬롯에 넣습니다. */
+        void pushKeyed( KeyedCallback keyed );
 
         /** @brief 스레드 슬롯 수만큼의 큐를 만듭니다(만들 때 한 번 — 넣는 스레드가 도는 동안 목록이 바뀌지 않는다). */
         static vector<unique_ptr<LockedSwapQueue<KeyedCallback>>> makeSlotList();
 
+    private:
         /// 스레드 슬롯마다의 큐(잠금이 옮겨지지 않게 하나씩 잡는다). 끝 칸이 넘침 큐다.
         /// const 목록이라 여러 스레드가 동시에 칸을 찾아도 읽기다 — 쓰기 접근(`operator[]`)은 경합 검출기가 한 칸씩이 아니라 목록 전체의 쓰기로 본다.
         const vector<unique_ptr<LockedSwapQueue<KeyedCallback>>> _listSlot;
@@ -169,6 +192,10 @@ namespace sw
 
         /** @brief 틱 중의 구조 변경을 넣습니다(같은 오브젝트의 것은 부른 순서대로 돈다). `drain` 이 가장 먼저 돌립니다. 아무 스레드에서나 부를 수 있습니다. */
         void deferStructuralChange( Callback func );
+        /** @brief 돌 때 @p target 을 다시 찾아 @p func 에 넘기는 구조 변경을 넣습니다(`DeferredDelegateQueue::push` 의 대상 판). */
+        void deferStructuralChange( GameObjectManager& manager, ComponentHandle target, DeferredDelegateQueue::ComponentCallback func ) { _structuralQueue.push( manager, target, std::move( func ) ); }
+        /** @brief 돌 때 오브젝트 @p objectID 를 다시 찾아 @p func 에 넘기는 구조 변경을 넣습니다. */
+        void deferStructuralChange( GameObjectManager& manager, uint64 objectID, DeferredDelegateQueue::ObjectCallback func ) { _structuralQueue.push( manager, objectID, std::move( func ) ); }
         /**
          * @brief 틱 중의 계층 변경(attach · detach)을 구조 변경 큐에 넣고, 이번 단계에 계층 변경이 미뤄졌다고 적습니다.
          * @details 그 뒤로는 스테이지 경계의 트랜스폼 적용을 하지 않습니다(`hasDeferredHierarchyChange`) — 미룬 계층 변경보다 뒤에 부른 쓰기가

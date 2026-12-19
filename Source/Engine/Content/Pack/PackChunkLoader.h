@@ -27,8 +27,8 @@ namespace sw
     struct PackChunkPackFile;
     class PackManager;
 
-    /** @brief 받기 하나가 끝났습니다(성공이면 true). 아무 스레드에서나 올 수 있다. */
-    SW_DECLARE_DELEGATE( void, PackChunkFetchDoneDelegate, bool );
+    /** @brief 팩 하나의 받기가 끝났습니다(성공이면 true). 받은 팩을 돌려줘 콜백이 이름(글)을 캡처하지 않는다. 아무 스레드에서나 올 수 있다. */
+    SW_DECLARE_DELEGATE( void, PackChunkFetchDoneDelegate, const PackChunkPackFile&, bool );
 
     /**
      * @class IPackChunkSource
@@ -39,7 +39,7 @@ namespace sw
     public:
         virtual ~IPackChunkSource() = default;
         /**
-         * @brief 팩 @p pack 을 받아 @p localPath 에 쓰고 @p onDone 을 부릅니다(받기 · 쓰기 실패면 이유를 남기고 false).
+         * @brief 팩 @p pack 을 받아 @p localPath 에 쓰고 @p onDone 에 @p pack 을 넘겨 부릅니다(받기 · 쓰기 실패면 이유를 남기고 false).
          * @details 받은 바이트의 크기 · SHA-256 이 @p pack 과 다르면 쓰지 않고 false 다(`PackChunkPackFile::matchesBytes`).
          */
         virtual void fetch( const PackChunkPackFile& pack, const AbsolutePath& localPath, PackChunkFetchDoneDelegate onDone ) = 0;

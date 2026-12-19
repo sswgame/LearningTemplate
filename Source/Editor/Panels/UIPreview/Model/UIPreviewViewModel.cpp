@@ -478,17 +478,27 @@ namespace sw::editor
         if ( propertyName == "_slot" )
             ++_slotEditCount;
         // 단계는 늘 적용한 것으로 답한다. 화면을 다시 지어 세대가 바뀌었으면 적용 함수가 아무것도 하지 않는데, 그 단계는 새 트리에 얹을 것이 없어 건너뛰는 것이 맞다.
-        _pUndoRecorder->push( "Edit UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, generation, ordinal, propertyName, oldText]()
+        // 두 단계가 한 상태를 함께 쥔다(글 셋은 델리게이트 인라인 버퍼 40 B 에 들지 않는다).
+        struct PropertyStep
         {
-            (void)applyEditedText( generation, ordinal, propertyName, oldText );
+            uint32 _generation;
+            uint32 _ordinal;
+            string _propertyName;
+            string _oldText;
+            string _newText;
+        };
+        const shared_ptr<const PropertyStep> pStep = sw::make_shared<const PropertyStep>( PropertyStep{ generation, ordinal, propertyName, oldText, newText } );
+        _pUndoRecorder->push( "Edit UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
+        {
+            (void)applyEditedText( pStep->_generation, pStep->_ordinal, pStep->_propertyName, pStep->_oldText );
             return true;
         } ),
-                              SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, generation, ordinal, propertyName, newText]()
+                              SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
         {
-            (void)applyEditedText( generation, ordinal, propertyName, newText );
+            (void)applyEditedText( pStep->_generation, pStep->_ordinal, pStep->_propertyName, pStep->_newText );
             return true;
         } ),
-                              static_cast<uint64>( propertyName.size() * 2 + oldText.size() + newText.size() ) );
+                              static_cast<uint64>( propertyName.size() + oldText.size() + newText.size() ) );
     }
 
     void UIPreviewViewModel::afterStructureEdit( UIScreen& screen, optional<uint32> selectedOrdinal )

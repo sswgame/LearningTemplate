@@ -27,7 +27,7 @@ namespace sw
     using MulticastDelegate = SubscriptionSourceOf<MulticastDelegateImpl<T>>;
 
     // ------------------------------------------------------------------------------
-    // 2) Delegate — create / operator() / isBound. 람다는 SBO 또는 힙에 둔다
+    // 2) Delegate — create / operator() / isBound. 람다는 인라인 버퍼에만 둔다(힙 없음)
     // ------------------------------------------------------------------------------
     /** @brief 호출할 대상을 하나 붙입니다. */
     template <typename R, typename... Args>
@@ -43,14 +43,18 @@ namespace sw
         };
 
         using manager_function = void* (*)( DelegateManagerOp, void*, const void* );
+        /** @brief 델리게이트 하나의 크기 상한입니다(캐시 줄 하나). 틱 뒤 큐 · 멀티캐스트 항목이 델리게이트를 값으로 든다. */
+        static constexpr size_t kObjectSize = 64;
         /**
-         * @brief 람다를 힙 없이 담는 자리의 크기입니다. 엔진 래퍼의 흔한 캡처(매니저 포인터 8 + 컴포넌트 핸들 16 + 빈 함수 객체)가 32 B 라 그만큼 둔다.
-         * @details MSVC `std::function` 은 함수 객체를 약 48 B 까지 제자리에 둔다(STL `_Space_size` = (`_Small_object_num_ptrs` - 1) 포인터, vtable 포인터 포함).
-         *          그보다 작게 둬 델리게이트 하나가 64 B 를 넘지 않게 한다. 넘는 람다는 힙에 간다(`kStoresInline`).
+         * @brief 람다를 힙 없이 담는 자리의 크기입니다. 상한에서 포인터 셋(대상 · 호출 · 관리 함수)을 뺀 나머지 전부다 — 64 비트에서 40 B(포인터 다섯, `this` + 글 하나 + 값 하나).
+         * @details MSVC `std::function` 은 함수 객체를 약 48 B 까지 제자리에 두지만 객체가 64 B 다. 버퍼를 맨 앞에 둬 정렬 패딩 없이 상한을 다 쓴다.
+         *          넘는 람다는 컴파일되지 않는다(`create` 의 `static_assert`). 검사 구성은 `string` · `vector` 가 48 B · 64 B 라 값으로 담지 못한다 —
+         *          상태는 주인 객체(또는 호출 동안 사는 객체)의 구조체 하나에 두고 `SW_DELEGATE_METHOD` 로 붙인다. 언리얼 `TDelegate` 는 넘는 람다를 힙에 두지만
+         *          호출처마다 할당이 숨어 프레임 할당 수가 흔들렸다.
          */
-        static constexpr size_t kInlineBufferSize = 32;
+        static constexpr size_t kInlineBufferSize = kObjectSize - 3 * sizeof( void* );
 
-        /** @brief 람다를 인라인 버퍼에 두는지입니다(아니면 힙). 이동이 예외를 던지면 버퍼 안에 둘 수 없다(`moveFrom` 이 noexcept). 래퍼가 힙으로 가지 않음을 `static_assert` 로 못박을 때 쓴다. */
+        /** @brief 람다를 인라인 버퍼에 담을 수 있는지입니다. 이동이 예외를 던지면 버퍼 안에 둘 수 없다(`moveFrom` 이 noexcept). 거짓이면 `create` 가 컴파일되지 않는다. */
         template <typename Lambda>
         static constexpr bool kStoresInline = sizeof( Lambda ) <= kInlineBufferSize && alignof( Lambda ) <= alignof( std::max_align_t ) && std::is_nothrow_move_constructible_v<Lambda>;
 
@@ -199,6 +203,10 @@ namespace sw
         template <typename Lambda>
         static Delegate create( const Lambda& lambdaFunc )
         {
+            static_assert( sizeof( Lambda ) <= kInlineBufferSize, "람다 캡처가 델리게이트 인라인 버퍼(kInlineBufferSize)를 넘는다. 상태를 구조체 하나에 모아 SW_DELEGATE_METHOD 로 붙이거나, 그 자리에서 부르고 끝나는 콜백이면 템플릿 인자로 받는다" );
+            static_assert( alignof( Lambda ) <= alignof( std::max_align_t ), "람다 캡처의 정렬이 max_align_t 보다 커 인라인 버퍼에 담지 못한다" );
+            static_assert( std::is_nothrow_move_constructible_v<Lambda>, "람다 캡처의 이동이 noexcept 가 아니라 인라인 버퍼에 담지 못한다(델리게이트 이동은 noexcept)" );
+
             Delegate newDelegate{};
             newDelegate._managerFunc = &lambdaManager<Lambda>;
             newDelegate._stubFunc    = static_cast<stub_function>( []( const void* pPointer, Args... args ) -> R
@@ -206,19 +214,8 @@ namespace sw
                 const Lambda* pInstance = static_cast<const Lambda*>( pPointer );
                 return ( const_cast<Lambda*>( pInstance )->operator() )( std::forward<Args>( args )... );
             } );
-
-            if constexpr ( kStoresInline<Lambda> )
-            {
-                sw_placement_new( &newDelegate._inlineBuffer ) Lambda( lambdaFunc );
-                newDelegate._pInstance = &newDelegate._inlineBuffer;
-            }
-            else
-            {
-                Lambda* pHeapLambda                                       = make_unique<Lambda>( lambdaFunc ).release(); // 소유는 델리게이트의 포인터 칸으로 간다. 해제는 관리 함수(`sw_delete`)
-                *reinterpret_cast<Lambda**>( &newDelegate._inlineBuffer ) = pHeapLambda;
-                newDelegate._pInstance                                    = pHeapLambda;
-            }
-
+            sw_placement_new( &newDelegate._inlineBuffer ) Lambda( lambdaFunc );
+            newDelegate._pInstance = &newDelegate._inlineBuffer;
             return newDelegate;
         }
 
@@ -262,48 +259,25 @@ namespace sw
         template <typename Lambda>
         static void* lambdaManager( DelegateManagerOp managerOp, void* pDestination, const void* pSrc )
         {
-            constexpr bool bIsSBO = kStoresInline<Lambda>;
-
             switch ( managerOp )
             {
                 case DelegateManagerOp::Copy:
                 {
-                    if constexpr ( bIsSBO )
-                    {
-                        sw_placement_new( pDestination ) Lambda( *static_cast<const Lambda*>( pSrc ) );
-                        return pDestination;
-                    }
-                    else
-                    {
-                        Lambda* pNewHeap                       = make_unique<Lambda>( **static_cast<Lambda* const*>( pSrc ) ).release();
-                        *static_cast<Lambda**>( pDestination ) = pNewHeap;
-                        return pNewHeap;
-                    }
+                    sw_placement_new( pDestination ) Lambda( *static_cast<const Lambda*>( pSrc ) );
+                    return pDestination;
                 }
                 case DelegateManagerOp::Move:
                 {
-                    if constexpr ( bIsSBO )
-                    {
-                        Lambda* pSource = static_cast<Lambda*>( const_cast<void*>( pSrc ) );
-                        sw_placement_new( pDestination ) Lambda( std::move( *pSource ) );
-                        // 옮긴 뒤 원래 자리를 파괴한다. `moveFrom` 이 원본의 관리자를 지우므로 그 뒤로는 아무도 원본을 파괴하지 않는다. 이 줄이
-                        // 없으면 이동이 사실상 복사인 캡처(복사 생성자만 둔 참조 카운트 핸들 등)는 참조가 새고 소멸자의 부작용이 사라진다.
-                        pSource->~Lambda();
-                        return pDestination;
-                    }
-                    else
-                    {
-                        Lambda* pHeap                          = *static_cast<Lambda* const*>( pSrc );
-                        *static_cast<Lambda**>( pDestination ) = pHeap;
-                        return pHeap;
-                    }
+                    Lambda* pSource = static_cast<Lambda*>( const_cast<void*>( pSrc ) );
+                    sw_placement_new( pDestination ) Lambda( std::move( *pSource ) );
+                    // 옮긴 뒤 원래 자리를 파괴한다. `moveFrom` 이 원본의 관리자를 지우므로 그 뒤로는 아무도 원본을 파괴하지 않는다. 이 줄이
+                    // 없으면 이동이 사실상 복사인 캡처(복사 생성자만 둔 참조 카운트 핸들 등)는 참조가 새고 소멸자의 부작용이 사라진다.
+                    pSource->~Lambda();
+                    return pDestination;
                 }
                 case DelegateManagerOp::Destroy:
                 {
-                    if constexpr ( bIsSBO )
-                        static_cast<Lambda*>( pDestination )->~Lambda();
-                    else
-                        sw_delete( *static_cast<Lambda**>( pDestination ) );
+                    static_cast<Lambda*>( pDestination )->~Lambda();
                     return nullptr;
                 }
             }
@@ -311,14 +285,15 @@ namespace sw
         }
 
     private:
+        // 버퍼가 맨 앞이다 — 포인터 셋 뒤에 두면 `max_align_t` 가 16 인 곳(Clang · GCC)에서 버퍼 앞에 패딩 8 B 가 생겨 상한을 넘는다.
+        alignas( std::max_align_t ) uint8 _inlineBuffer[kInlineBufferSize]{}; ///< 람다 자리라 크기가 계약이다 — 레이스 칸이 붙는 sw::array 대신 C 배열
         const void*      _pInstance{ nullptr };
         stub_function    _stubFunc{ nullptr };
         manager_function _managerFunc{ nullptr };
-        alignas( std::max_align_t ) uint8 _inlineBuffer[kInlineBufferSize]{}; ///< 람다 자리라 크기가 계약이다 — 레이스 칸이 붙는 sw::array 대신 C 배열
     };
 
-    // 틱 뒤 큐 · 멀티캐스트 항목이 델리게이트를 값으로 든다. 버퍼 32 B 의 두 배(64 B, 캐시 줄 하나)를 넘지 않게 막는다 — 칸이 늘면 버퍼 크기를 다시 정한다.
-    static_assert( sizeof( Delegate<void()> ) <= 2 * Delegate<void()>::kInlineBufferSize, "Delegate must stay within twice its inline buffer (one cache line)" );
+    // 칸이 늘면 버퍼(`kInlineBufferSize`)를 다시 정한다 — 상한을 넘기면 델리게이트를 값으로 든 큐마다 캐시 줄이 둘이 된다.
+    static_assert( sizeof( Delegate<void()> ) == Delegate<void()>::kObjectSize, "Delegate must fill exactly one cache line (buffer + three pointers)" );
 } // namespace sw
 
 namespace sw
@@ -503,11 +478,12 @@ namespace sw
         /**
          * @brief 새 델리게이트를 등록하고 그 등록을 소유하는 구독을 반환합니다.
          * @details 구독이 사라지면 항목이 빠집니다. 반환값을 버리면 그 자리에서 풀리므로 받지 않는 호출은 컴파일되지 않습니다(`[[nodiscard]]`).
+         *          값으로 받아 옮겨 담는다 — `const&` 로 받아 복사하면 힙 람다는 더할 때마다 한 번 더 잡는다.
          */
-        [[nodiscard]] Subscription add( const delegate_type& newDelegate )
+        [[nodiscard]] Subscription add( delegate_type newDelegate )
         {
             const uint64 id = ++_lastID;
-            ( _broadcastDepth > 0 ? _listPendingAdd : _listDelegate ).push_back( DelegateEntry{ id, newDelegate } );
+            ( _broadcastDepth > 0 ? _listPendingAdd : _listDelegate ).push_back( DelegateEntry{ id, std::move( newDelegate ) } );
             return issueSubscription( id );
         }
 

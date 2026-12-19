@@ -43,10 +43,10 @@ namespace sw
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
             return;
-        _gateSubscription     = pDispatcher->subscribe<ClearGateStateChangedEvent>( gameEventChannel(), SW_DELEGATE_METHOD( Delegate<void( const ClearGateStateChangedEvent& )>, &ActionCombatRoomHUDComponent::onGateStateChanged, this ) );
-        _clearedSubscription  = pDispatcher->subscribe<RoomClearedEvent>( gameEventChannel(), SW_DELEGATE_METHOD( Delegate<void( const RoomClearedEvent& )>, &ActionCombatRoomHUDComponent::onRoomCleared, this ) );
-        _defeatedSubscription = pDispatcher->subscribe<PlayerDefeatedInRoomEvent>( gameEventChannel(), SW_DELEGATE_METHOD( Delegate<void( const PlayerDefeatedInRoomEvent& )>, &ActionCombatRoomHUDComponent::onPlayerDefeated, this ) );
-        _damageSubscription   = pDispatcher->subscribe<DamageAppliedEvent>( gameEventChannel(), SW_DELEGATE_METHOD( Delegate<void( const DamageAppliedEvent& )>, &ActionCombatRoomHUDComponent::onDamageApplied, this ) );
+        _gateSubscription     = pDispatcher->subscribe<ClearGateStateChangedEvent, &ActionCombatRoomHUDComponent::onGateStateChanged>( gameEventChannel(), this );
+        _clearedSubscription  = pDispatcher->subscribe<RoomClearedEvent, &ActionCombatRoomHUDComponent::onRoomCleared>( gameEventChannel(), this );
+        _defeatedSubscription = pDispatcher->subscribe<PlayerDefeatedInRoomEvent, &ActionCombatRoomHUDComponent::onPlayerDefeated>( gameEventChannel(), this );
+        _damageSubscription   = pDispatcher->subscribe<DamageAppliedEvent, &ActionCombatRoomHUDComponent::onDamageApplied>( gameEventChannel(), this );
     }
 
     void ActionCombatRoomHUDComponent::onUnregister( GameObjectManager& manager )

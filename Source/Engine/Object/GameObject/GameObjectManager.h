@@ -384,6 +384,10 @@ namespace sw
          * @details 구조 변경은 이 큐 하나다(`StructuralChangeBuffer` 머리말의 주의).
          */
         void deferStructuralChange( StructuralChangeDelegate func ) { _structuralChangeBuffer.deferStructuralChange( std::move( func ) ); }
+        /** @brief 돌 때 @p target 을 다시 찾아 살아 있으면 @p func 에 넘기는 구조 변경을 넣습니다(`Component::deferIfStructureFrozen`). */
+        void deferStructuralChange( ComponentHandle target, DeferredDelegateQueue::ComponentCallback func ) { _structuralChangeBuffer.deferStructuralChange( *this, target, std::move( func ) ); }
+        /** @brief 돌 때 오브젝트 @p objectID 를 다시 찾아 살아 있으면 @p func 에 넘기는 구조 변경을 넣습니다(`GameObject::deferOnSelfStructural`). */
+        void deferStructuralChange( uint64 objectID, DeferredDelegateQueue::ObjectCallback func ) { _structuralChangeBuffer.deferStructuralChange( *this, objectID, std::move( func ) ); }
         /**
          * @brief 틱 중의 계층 변경(attach · detach)을 구조 변경 큐에 넣고, 이번 단계에 계층 변경이 미뤄졌다고 적습니다.
          * @details 그 뒤로는 스테이지 경계의 트랜스폼 적용(`SceneTickScheduler`)을 하지 않습니다(`StructuralChangeBuffer::deferHierarchyChange`).

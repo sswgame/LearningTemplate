@@ -482,14 +482,27 @@ namespace sw
             uint8* const      pValueBlock = valueBlock.getAs<uint8>();
             vector<TLeaf>     listKey;
             listKey.reserve( entryCount );
-            bool bCopied = true;
-            map.forEach( pContainer, SW_DELEGATE_LAMBDA( MapForEachDelegate, [this, &map, pValueBlock, valueStride, &listKey, &bCopied]( const void* pKey, const void* pValue )
+            // 걷는 동안 쓰는 칸이 여섯이라 람다 캡처가 인라인 버퍼(40 B)를 넘는다 — 한 구조체에 두고 메서드로 묶는다.
+            struct KeyCopy
             {
-                void* pSlot = pValueBlock + valueStride * listKey.size();
-                map.defaultConstructValue( pSlot );
-                bCopied = map.copyValue( pSlot, pValue ) && bCopied;
-                listKey.push_back( _remap( *static_cast<const TLeaf*>( pKey ), *_pLeafProperty ) );
-            } ) );
+                ReflectLeafRemapVisitor&    _visitor;
+                const IMapContainerWrapper& _map;
+                uint8* const                _pValueBlock;
+                const size_t                _valueStride;
+                vector<TLeaf>&              _listKey;
+                bool                        _bCopied;
+
+                void copyEntry( const void* pKey, const void* pValue )
+                {
+                    void* pSlot = _pValueBlock + _valueStride * _listKey.size();
+                    _map.defaultConstructValue( pSlot );
+                    _bCopied = _map.copyValue( pSlot, pValue ) && _bCopied;
+                    _listKey.push_back( _visitor._remap( *static_cast<const TLeaf*>( pKey ), *_visitor._pLeafProperty ) );
+                }
+            };
+            KeyCopy keyCopy{ *this, map, pValueBlock, valueStride, listKey, true };
+            map.forEach( pContainer, SW_DELEGATE_METHOD( MapForEachDelegate, &KeyCopy::copyEntry, &keyCopy ) );
+            const bool bCopied = keyCopy._bCopied;
             if ( bCopied )
             {
                 map.clear( pContainer );

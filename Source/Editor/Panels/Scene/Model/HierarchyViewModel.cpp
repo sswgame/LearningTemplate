@@ -454,12 +454,12 @@ namespace sw::editor
 
     void HierarchyViewModel::renameObject( uint64 objectID, const utf8* pName )
     {
-        const string name{ pName != nullptr ? pName : "" };
-        HierarchyViewModelInternal::requestSceneEdit( [objectID, name]( EditorTransaction& transaction )
+        // 글은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+        HierarchyViewModelInternal::requestSceneEdit( [objectID, pNameText = make_shared<const string>( pName != nullptr ? pName : "" )]( EditorTransaction& transaction )
         {
             GameObject* pFound = editor::findActiveObject( objectID );
             if ( pFound != nullptr )
-                (void)EditorSceneCommands::rename( transaction, pFound, name.c_str() ); // 빈 이름은 거절하므로 이름이 그대로 남는다
+                (void)EditorSceneCommands::rename( transaction, pFound, pNameText->c_str() ); // 빈 이름은 거절하므로 이름이 그대로 남는다
         } );
     }
 
@@ -492,12 +492,11 @@ namespace sw::editor
 
     void HierarchyViewModel::spawnPrefab( const utf8* pPath, uint64 parentID )
     {
-        const string path{ pPath != nullptr ? pPath : "" };
-        HierarchyViewModelInternal::requestSceneEdit( [path, parentID]( EditorTransaction& /*transaction*/ )
+        HierarchyViewModelInternal::requestSceneEdit( [pPathText = make_shared<const string>( pPath != nullptr ? pPath : "" ), parentID]( EditorTransaction& /*transaction*/ )
         {
             GameObjectManager* pManager = editor::getActiveObjectManager();
             if ( pManager != nullptr )
-                (void)EditorAssetCommands::spawnPrefab( pManager, path.c_str(), { editor::findActiveObject( parentID ) } ); // 실패는 명령이 알린다
+                (void)EditorAssetCommands::spawnPrefab( pManager, pPathText->c_str(), { editor::findActiveObject( parentID ) } ); // 실패는 명령이 알린다
         } );
     }
 

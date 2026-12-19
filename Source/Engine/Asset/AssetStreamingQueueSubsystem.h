@@ -65,8 +65,9 @@ namespace sw
         /**
          * @brief 에셋 바이트를 백그라운드에서 읽어 완료 콜백으로 넘깁니다. 받지 못했으면(빈 경로) 무효 요청입니다. 있는지만 볼 때도 이것을 쓴다(성공이 곧 있음이다).
          * @details 찾기 태스크는 `AsyncFileIOSubsystem::toTaskPriority` 의 큐에 싣고, 바이트 읽기는 @p priority 그대로 IO 큐에 건다. 진행 중인 같은 경로에 붙은 요청은 그 읽기의 우선순위를 따른다.
+         *          @p onComplete 는 값으로 받아 요청자 칸에 옮겨 담는다(힙 람다를 복사해 다시 할당하지 않는다).
          */
-        StreamingRequest requestAssetData( string_view assetPath, Priority priority = Priority::Normal, const OnStreamingDataCompleteDelegate& onComplete = {} );
+        StreamingRequest requestAssetData( string_view assetPath, Priority priority = Priority::Normal, OnStreamingDataCompleteDelegate onComplete = {} );
 
         /**
          * @brief 요청자 하나의 요청을 거둡니다 — 그 요청자의 콜백은 실패로 한 번 불리고, 같은 경로를 기다리는 다른 요청자는 그대로 결과를 받습니다.
@@ -109,9 +110,10 @@ namespace sw
         /** @brief 경로 하나의 상태입니다(`_mapPath`). 진행 여부 · 끝난 결과 · 세대 · 요청자 · 걸린 읽기를 한 칸에 둔다. */
         struct PathState
         {
-            uint64                  _generation{ 0 }; ///< 지금 요청의 세대. 늦게 온 완료(취소 뒤 도는 태스크 · 읽기)는 세대가 다르면 버린다
-            vector<RequestCallback> _listCallback{};  ///< 결과를 기다리는 요청자
-            AsyncReadHandle         _io{};            ///< 걸린 바이트 읽기(취소 · 종료가 멈추고 기다린다)
+            uint64                  _generation{ 0 };              ///< 지금 요청의 세대. 늦게 온 완료(취소 뒤 도는 태스크 · 읽기)는 세대가 다르면 버린다
+            vector<RequestCallback> _listCallback{};               ///< 결과를 기다리는 요청자
+            AsyncReadHandle         _io{};                         ///< 걸린 바이트 읽기(취소 · 종료가 멈추고 기다린다)
+            Priority                _priority{ Priority::Normal }; ///< 지금 요청이 읽기를 낼 우선순위. 찾기 태스크가 칸에서 읽는다(람다에 담으면 델리게이트 인라인 버퍼를 넘는다)
             bool                    _bActive{ false };
             bool                    _bHasResult{ false }; ///< 끝난 결과가 있다(실패도 끝난 것이다 — 성공은 `_bSucceeded`)
             bool                    _bSucceeded{ false };
@@ -135,10 +137,13 @@ namespace sw
          * @param bytes 데이터 콜백에 넘길 바이트. 마지막 콜백이 가져가고 나머지는 사본을 받습니다.
          */
         void completeRequestLocked( const string& pathString, bool bSuccess, vector<uint8>&& bytes ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 에셋을 찾아 바이트 읽기를 비동기 IO 에 요청합니다(찾기 태스크, 워커). `_mutex` 를 쥐지 않고 부릅니다(IO 에 제출한 뒤에는 완료가 이 스레드에서 바로 올 수 있습니다). */
-        void issueDataRead( const string& pathString, uint64 generation, Priority priority );
-        /** @brief 비동기 IO 가 끝났을 때 부릅니다(태스크 워커). 세대가 맞으면 요청을 끝냅니다. */
-        void onDataRead( const string& pathString, uint64 generation, bool bSuccess, vector<uint8>& bytes );
+        /**
+         * @brief 세대 @p generation 의 에셋을 찾아 바이트 읽기를 비동기 IO 에 요청합니다(찾기 태스크, 워커). 그 세대가 이미 끝났으면(취소 · 다시 요청) 걸지 않는다.
+         * @details `_mutex` 를 쥐지 않고 부릅니다(IO 에 제출한 뒤에는 완료가 이 스레드에서 바로 올 수 있습니다).
+         */
+        void issueDataRead( uint64 generation );
+        /** @brief 비동기 IO 가 끝났을 때 부릅니다(태스크 워커). 세대가 아직 진행 중이면 요청을 끝냅니다. */
+        void onDataRead( uint64 generation, bool bSuccess, vector<uint8>& bytes );
         /** @brief 완료 항목을 `update` 가 꺼내 갈 큐에 넣습니다. `_mutex` 를 쥔 채 불러도 됩니다(다른 잠금입니다). */
         void pushCompleted( CompletedItem&& item );
         /** @brief 진행 상태에서 뺀 읽기 핸들을 `shutdown` 이 기다리도록 보관합니다. 끝난 핸들은 이때 버립니다. `_mutex` 를 쥔 채 부릅니다. */
@@ -149,7 +154,9 @@ namespace sw
     private:
         mutable mutex                             _mutex;
         unordered_map<string, PathState> _mapPath SW_GUARDED_BY( _mutex ); ///< 경로마다 상태 하나(진행 · 결과 · 세대 · 요청자 · 읽기)
-        IDAllocator<uint64> _requestIDAllocator   SW_GUARDED_BY( _mutex ); ///< 요청자 번호(0 은 무효 요청)
+        /** @brief 진행 중인 세대 → 경로입니다. 찾기 태스크 · 읽기 완료는 세대만 든다 — 경로 글을 캡처하면 델리게이트 인라인 버퍼를 넘는다. 끝남 · 취소 · 종료가 지운다. */
+        unordered_map<uint64, string> _mapActivePath SW_GUARDED_BY( _mutex );
+        IDAllocator<uint64> _requestIDAllocator      SW_GUARDED_BY( _mutex ); ///< 요청자 번호(0 은 무효 요청)
         /**
          * @brief 마지막으로 준 요청 세대입니다. 요청 · 취소가 올린다.
          * @details 경로마다가 아니라 큐 전체에서 늘어, 결과 기록을 비우며 칸을 지웠다 다시 만들어도 앞 칸의 늦은 완료가 새 요청과 맞지 않는다.

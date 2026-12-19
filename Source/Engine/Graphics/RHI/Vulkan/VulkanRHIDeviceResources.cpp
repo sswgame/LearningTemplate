@@ -190,12 +190,12 @@ namespace sw
             // 옛 스테이징은 이번 구간의 앞선 복사가 아직 읽고 있을 수 있다. 펜스 뒤에 놓아준다.
             if ( slot._buffer != VK_NULL_HANDLE )
             {
-                VkBuffer          bufferHandle     = slot._buffer;
-                VulkanAllocation  memoryAllocation = slot._memory;
-                RHIMemoryTracker* pTracker         = &getMemoryTracker();
-                enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [bufferHandle, memoryAllocation, pTracker, pDevice = this]()
+                VkBuffer         bufferHandle     = slot._buffer;
+                VulkanAllocation memoryAllocation = slot._memory;
+                // 추적기는 장치에서 다시 읽는다 — 따로 캡처하면 인라인 버퍼(40 B)를 넘는다.
+                enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [bufferHandle, memoryAllocation, pDevice = this]()
                 {
-                    pTracker->recordFree( RHIMemoryKey::makeDeviceObject( memoryAllocation._allocation ) ); // 할당을 놓으면 같은 주소가 다른 할당에 다시 나갈 수 있다 — 추적기에서 먼저 내린다
+                    pDevice->getMemoryTracker().recordFree( RHIMemoryKey::makeDeviceObject( memoryAllocation._allocation ) ); // 할당을 놓으면 같은 주소가 다른 할당에 다시 나갈 수 있다 — 추적기에서 먼저 내린다
                     pDevice->_memoryAllocator.destroyBuffer( bufferHandle, memoryAllocation );
                 } ) );
                 slot._buffer   = VK_NULL_HANDLE;
@@ -885,15 +885,20 @@ namespace sw
         }
 
         // 프레임버퍼 · 뷰는 묶음째 대리자로 옮긴다. 실행 중인 커맨드버퍼가 아직 가리킬 수 있어(게임뷰 리사이즈) 지금 놓지 않는다. 대리자는 복사되므로 묶음은 `shared_ptr` 로 든다.
-        const shared_ptr<VulkanTextureViews> views            = make_shared<VulkanTextureViews>( std::move( owned._views ) );
-        VkImage                              image            = owned._image;
-        VulkanAllocation                     memoryAllocation = owned._memory;
         // placed 텍스처는 힙 메모리 참조를 대리자가 펜스까지 든다 — 대리자가 놓이면서 마지막 참조면 메모리가 풀린다(`VulkanHeapMemory`).
-        outReleased._release = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [views, image, memoryAllocation, heapMemory = owned._heapMemory, pDevice = this]()
+        // 이미지 · 할당 · 힙 참조를 따로 캡처하면 인라인 버퍼(40 B)를 넘어 뷰 묶음과 한 구조체에 둔다.
+        struct ImageRelease
         {
-            (void)heapMemory;
-            VulkanHandleRelease::destroyMembers( *views ); // 뷰를 이미지보다 먼저
-            pDevice->_memoryAllocator.destroyImage( image, memoryAllocation );
+            VulkanTextureViews           _views;
+            VkImage                      _image;
+            VulkanAllocation             _memory;
+            shared_ptr<VulkanHeapMemory> _heapMemory;
+        };
+        const shared_ptr<ImageRelease> pRelease = make_shared<ImageRelease>( ImageRelease{ std::move( owned._views ), owned._image, owned._memory, owned._heapMemory } );
+        outReleased._release                    = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pRelease, pDevice = this]()
+                           {
+            VulkanHandleRelease::destroyMembers( pRelease->_views ); // 뷰를 이미지보다 먼저
+            pDevice->_memoryAllocator.destroyImage( pRelease->_image, pRelease->_memory );
         } );
 
         // 전송 중인 텍스처의 해제는 전송이 끝난 뒤로 미룬다(전송 계약 6 — 장치가 본다).

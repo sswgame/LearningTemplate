@@ -306,11 +306,7 @@ namespace sw
     {
         if ( action.empty() || callback.isBound() == false )
             return {};
-        return getOrCreateAction( action )._onPhase.add( SW_DELEGATE_LAMBDA( PhaseCallbackDelegate, [phase, callback]( ActionPhase currentPhase )
-        {
-            if ( currentPhase == phase )
-                callback();
-        } ) );
+        return getOrCreateAction( action )._arrOnPhase[static_cast<size_t>( phase )].add( callback );
     }
 
     Subscription InputMap::bindVector2DCallback( const hashed_string& action, const Vector2DCallbackDelegate& callback )

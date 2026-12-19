@@ -761,11 +761,16 @@ namespace sw
         _bindless.releaseOwnedBy( texture, [this]()
         { ++_resourceDestroySerial; } ); // 빌린 번호가 이 텍스처를 가리켰을 수 있다(`findBindlessChangeSerial`)
         releaseDepthSampleCopy( record );
-        const WGPUTexture       native   = record._texture;
-        vector<WGPUTextureView> listView = std::move( record._listSliceView ); // 면 뷰 → 샘플 뷰 차례로 놓는다
-        listView.push_back( record._sampleView );
-        outReleased._release = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [native, listView]()
-        { releaseTextureObjects( native, listView ); } );
+        // 뷰 목록을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 텍스처와 한 묶음으로 공유한다.
+        struct TextureRelease
+        {
+            WGPUTexture             _native;
+            vector<WGPUTextureView> _listView;
+        };
+        const shared_ptr<TextureRelease> pRelease = make_shared<TextureRelease>( TextureRelease{ record._texture, std::move( record._listSliceView ) } ); // 면 뷰 → 샘플 뷰 차례로 놓는다
+        pRelease->_listView.push_back( record._sampleView );
+        outReleased._release = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pRelease]()
+        { releaseTextureObjects( pRelease->_native, pRelease->_listView ); } );
         return true;
     }
 

@@ -77,10 +77,7 @@ namespace sw
         _followTarget                               = GameObjectHandle{};
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher != nullptr )
-        {
-            _possessionSubscription = pDispatcher->subscribe<PossessionChangedEvent>(
-                gameEventChannel(), SW_DELEGATE_METHOD( Delegate<void( const PossessionChangedEvent& )>, &MinimapComponent::onPossessionChanged, this ) );
-        }
+            _possessionSubscription = pDispatcher->subscribe<PossessionChangedEvent, &MinimapComponent::onPossessionChanged>( gameEventChannel(), this );
     }
 
     void MinimapComponent::onEndPlay()

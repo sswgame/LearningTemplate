@@ -116,15 +116,24 @@ namespace sw::editor
                 bytes += translation.size();
             }
         }
-        // 레코드는 값을 그대로 넣는 것이라 지지 않는다.
-        _pLocalizationHistory->pushStep( label, SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, key, pBefore, recordIndex]()
+        // 두 단계가 한 상태를 함께 쥔다(키 글은 델리게이트 인라인 버퍼 40 B 에 들지 않는다).
+        struct RecordStep
         {
-            applyRecord( key, pBefore, recordIndex );
+            string                               _key;
+            shared_ptr<const LocalizationRecord> _pBefore;
+            shared_ptr<const LocalizationRecord> _pAfter;
+            size_t                               _recordIndex;
+        };
+        const shared_ptr<const RecordStep> pStep = sw::make_shared<const RecordStep>( RecordStep{ key, pBefore, pAfter, recordIndex } );
+        // 레코드는 값을 그대로 넣는 것이라 지지 않는다.
+        _pLocalizationHistory->pushStep( label, SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
+        {
+            applyRecord( pStep->_key, pStep->_pBefore, pStep->_recordIndex );
             return true;
         } ),
-                                         SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, key, pAfter, recordIndex]()
+                                         SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pStep]()
         {
-            applyRecord( key, pAfter, recordIndex );
+            applyRecord( pStep->_key, pStep->_pAfter, pStep->_recordIndex );
             return true;
         } ),
                                          bytes );

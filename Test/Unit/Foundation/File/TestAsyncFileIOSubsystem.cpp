@@ -433,22 +433,23 @@ SW_TEST_CASE( AsyncFileIOTest, OpenAndReadRangeOpensOnBackendThread )
 
         std::thread::id     openThreadID{};
         sw::AsyncReadResult rangeResult{};
-        const auto          onOpen        = SW_DELEGATE_LAMBDA( sw::AsyncFileOpenDelegate, [&openThreadID, &path]()
-                        {
+        const auto          onOpen        = SW_DELEGATE_LAMBDA( sw::AsyncFileOpenDelegate, [&openThreadID]( const sw::DiskPath& filePath )
+        {
             openThreadID = std::this_thread::get_id();
-            return sw::AsyncFileHandle::open( sw::FileUtil::toDiskPath( path ) );
+            return sw::AsyncFileHandle::open( filePath );
         } );
         const auto          onComplete    = SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&rangeResult]( sw::AsyncReadResult& result )
                     {
             rangeResult = std::move( result );
         } );
-        const auto          onOpenMissing = SW_DELEGATE_LAMBDA( sw::AsyncFileOpenDelegate, []()
-                 {
+        const auto          onOpenMissing = SW_DELEGATE_LAMBDA( sw::AsyncFileOpenDelegate, []( const sw::DiskPath& )
+        {
             return sw::AsyncFileHandle{};
         } );
 
-        const sw::AsyncReadHandle range   = io.openAndRead( onOpen, sw::ByteRange{ 1000, 3000 }, sw::Priority::Normal, onComplete );
-        const sw::AsyncReadHandle missing = io.openAndRead( onOpenMissing, sw::ByteRange::whole(), sw::Priority::Normal );
+        const sw::DiskPath        diskPath = sw::FileUtil::toDiskPath( path );
+        const sw::AsyncReadHandle range    = io.openAndRead( onOpen, diskPath, sw::ByteRange{ 1000, 3000 }, sw::Priority::Normal, onComplete );
+        const sw::AsyncReadHandle missing  = io.openAndRead( onOpenMissing, diskPath, sw::ByteRange::whole(), sw::Priority::Normal );
         range.wait();
         missing.wait();
 

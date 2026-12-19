@@ -231,8 +231,9 @@ namespace sw::editor
     void GlobalVariablesViewModel::selectEdit( const vector<string>& listName )
     {
         EditorStateTextSource source;
-        source._capture = SW_DELEGATE_LAMBDA( Delegate<string()>, [listName]()
-        { return EditorGlobalVariableCommands::captureValues( listName ); } );
+        // 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+        source._capture = SW_DELEGATE_LAMBDA( Delegate<string()>, [pListName = make_shared<const vector<string>>( listName )]()
+        { return EditorGlobalVariableCommands::captureValues( *pListName ); } );
         source._restore = SW_DELEGATE_LAMBDA( Delegate<bool( string_view )>, [this]( string_view text )
         {
             if ( EditorGlobalVariableCommands::applyPresetText( text ) == false )

@@ -90,13 +90,13 @@ namespace sw
 
     public:
         /** @brief 델리게이트를 등록하고 그 등록을 소유하는 구독을 돌려줍니다. 비어 있으면 빈 구독입니다. */
-        [[nodiscard]] Subscription add( const delegate_type& newDelegate )
+        [[nodiscard]] Subscription add( delegate_type newDelegate )
         {
             if ( newDelegate.isBound() == false )
                 return {};
             ScopedLock<mutex> lock{ _mutex };
             const uint64      id = _idAllocator.allocate();
-            _listEntry.push_back( Entry{ id, _inner.add( newDelegate ) } );
+            _listEntry.push_back( Entry{ id, _inner.add( std::move( newDelegate ) ) } );
             rebuildSnapshot();
             return issueSubscription( id );
         }

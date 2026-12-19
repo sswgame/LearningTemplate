@@ -62,9 +62,9 @@ namespace sw
         return FileUtil::readFile( path, outBytes, range ).has_value();
     }
 
-    AsyncReadHandle DiskContentFileSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle DiskContentFileSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const
     {
-        return io.read( path, range, priority, onComplete ); // 파일 열기는 백엔드 스레드가 한다
+        return io.read( path, range, priority, std::move( onComplete ) ); // 파일 열기는 백엔드 스레드가 한다
     }
 } // namespace sw
 
@@ -125,9 +125,9 @@ namespace sw
         return true;
     }
 
-    AsyncReadHandle MemoryContentFileSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle MemoryContentFileSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const
     {
-        return io.read( open( path ), range, priority, onComplete ); // 메모리 핸들의 구간 복사
+        return io.read( open( path ), range, priority, std::move( onComplete ) ); // 메모리 핸들의 구간 복사
     }
 } // namespace sw
 

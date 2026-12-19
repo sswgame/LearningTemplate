@@ -413,9 +413,11 @@ namespace sw
             return;
         }
         // 이 판은 씬과 함께 내려간다. 도착은 맵과 칸만 들고 새 씬의 오버월드가 한다(언리얼 OpenLevel 의 ?Portal= 옵션 자리).
+        // 맵 경로(글)를 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
+        const shared_ptr<const string>                pMapPath = make_shared<const string>( mapPath );
         const int2                                    tile     = _pendingWarpTile;
-        const GameSceneSubsystem::SceneLoadedFunction onLoaded = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [mapPath, tile]( Scene* pScene )
-        { OverworldGameModeComponentInternal::arriveInScene( pScene, mapPath, tile ); } );
+        const GameSceneSubsystem::SceneLoadedFunction onLoaded = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [pMapPath, tile]( Scene* pScene )
+        { OverworldGameModeComponentInternal::arriveInScene( pScene, *pMapPath, tile ); } );
         if ( pSceneFlow->requestSceneThen( target._scenePath, onLoaded, GameSceneSubsystem::kGameplayTravel ) == false )
             SW_LOG_ERROR_ID( "OverworldGameMode.WarpSceneRefused", "[Overworld] the scene '%#' of warp target map '%#' could not be requested - the hero stays", target._scenePath, mapPath );
     }
