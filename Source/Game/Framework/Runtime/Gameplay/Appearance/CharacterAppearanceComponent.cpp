@@ -1947,7 +1947,10 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "Appearance.MeshBuild" );
         if ( _report.empty() && _bBakeCached == false )
+        {
+            SW_PROFILE_SCOPE( "Appearance.MeshBuild.assemble" );
             _bBakeBuilt = AppearanceMeshPart::assemble( _resolved, _listPart, _tables.get(), _bindBones, _listBaked, _report, _bPreview ? &_fitResult : nullptr );
+        }
         if ( _listBaked.size() != _listPart.size() )
         {
             SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceMeshesDrawnUnbaked", "Appearance '%#' meshes are drawn unbaked: %#", _presetID.c_str(), _report.c_str() );
@@ -1973,6 +1976,7 @@ namespace sw
         if ( _merged != nullptr || _listMergePart.empty() )
             return;
         // 같은 차림은 합친 메시(LOD 포함)를 캐시로 나눈다.
+        SW_PROFILE_SCOPE( "Appearance.MeshBuild.merge" );
         expected<shared_ptr<Mesh>> merged = AppearanceMeshPart::mergeParts( _listMergePart, *_pLODSettings, listLODRule );
         if ( merged.has_value() == false )
         {

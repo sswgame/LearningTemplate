@@ -258,6 +258,68 @@ SW_TEST_CASE( SpatialTest, BVHTree3DAABBRaySphereQueries )
 }
 
 /**
+ * @brief [SpatialTest] 일괄 구성(`build`)한 트리가 하나씩 `insert` 한 트리와 같은 질의 답을 낸다
+ * @details 잎 200 개를 격자로 놓고 상자 · 광선 · 구 질의의 핸들 집합을 견준다. 높이는 균형 트리의 로그 범위다.
+ * @note 변이 검사: 분할 뒤 두 쪽의 경계를 합치지 않으면(부모 경계가 비면) 상자 질의가 잎을 놓쳐 집합이 달라진다.
+ */
+SW_TEST_CASE( SpatialTest, BVHTree3DBuildMatchesIncrementalInsert )
+{
+    BVHTree3D            built;
+    BVHTree3D            inserted;
+    vector<BVHBuildItem> listItem;
+    for ( uint32 index = 0; index < 200; ++index )
+    {
+        const float32 x = static_cast<float32>( index % 10 ) * 4.0f;
+        const float32 y = static_cast<float32>( ( index / 10 ) % 5 ) * 4.0f;
+        const float32 z = static_cast<float32>( index / 50 ) * 4.0f;
+        const AABB    box{
+            {       x,        y,        z},
+            {x + 2.0f, y + 2.0f, z + 2.0f}
+        };
+        const SlotHandle handle = SlotHandle::make( index, 1 );
+        listItem.push_back( BVHBuildItem{ handle, box } );
+        inserted.insert( handle, box );
+    }
+    built.build( listItem );
+    SW_EXPECT_EQUAL( inserted.getHandleCount(), built.getHandleCount() );
+    SW_EXPECT_TRUE( built.getTreeHeight() <= 10 );
+
+    const auto expectSameSet = []( const vector<SlotHandle>& listBuilt, const vector<SlotHandle>& listInserted )
+    {
+        SW_EXPECT_TRUE( listBuilt.empty() == false );
+        SW_EXPECT_EQUAL( listInserted.size(), listBuilt.size() );
+        for ( const SlotHandle handle : listInserted )
+        {
+            SW_EXPECT_TRUE( containsHandle( listBuilt, handle ) );
+        }
+    };
+    vector<SlotHandle> listBuilt;
+    vector<SlotHandle> listInserted;
+
+    const AABB probe{
+        { 5.0f, 3.0f, 1.0f},
+        {19.0f, 9.0f, 9.0f}
+    };
+    built.queryAABB( probe, listBuilt );
+    inserted.queryAABB( probe, listInserted );
+    expectSameSet( listBuilt, listInserted );
+
+    built.queryRay( float3{ -1.0f, 1.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f }, 100.0f, listBuilt );
+    inserted.queryRay( float3{ -1.0f, 1.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f }, 100.0f, listInserted );
+    expectSameSet( listBuilt, listInserted );
+
+    built.querySphere( float3{ 20.0f, 8.0f, 4.0f }, 9.0f, listBuilt );
+    inserted.querySphere( float3{ 20.0f, 8.0f, 4.0f }, 9.0f, listInserted );
+    expectSameSet( listBuilt, listInserted );
+
+    // 빈 목록으로 다시 짓기: 지난 잎이 남지 않는다.
+    built.build( vector<BVHBuildItem>{} );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( built.getHandleCount() ) );
+    built.queryAABB( probe, listBuilt );
+    SW_EXPECT_TRUE( listBuilt.empty() );
+}
+
+/**
  * @brief [SpatialTest] 복수 셀에 걸친 대형 오브젝트 쿼리 시 중복 없는 반환 및 정렬 최적화 검증
  */
 SW_TEST_CASE( SpatialTest, SpatialHashGrid2D_SpanningMultiCellsDuplicateFiltering )

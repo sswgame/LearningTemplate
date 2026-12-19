@@ -22,6 +22,7 @@
 #include "Engine/Character/Fit/FitTables.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
@@ -283,7 +284,10 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            CharacterMeshUtil::makeWeldedGeometry( *part._pMesh, listWelded[partIndex] );
+            {
+                SW_PROFILE_SCOPE( "Appearance.Assemble.weld" );
+                CharacterMeshUtil::makeWeldedGeometry( *part._pMesh, listWelded[partIndex] );
+            }
             listMorphed[partIndex] = listWelded[partIndex];
             listMorphed[partIndex].applyMorphs( vector_reference<const BodyMorphWeight>( listPartWeight[partIndex].data(), listPartWeight[partIndex].size() ) );
             input._listPart.push_back( FitPartInput{ part._name, &listMorphed[partIndex], part._pFitData } );
@@ -296,6 +300,7 @@ namespace sw
         if ( input._listPart.empty() == false )
         {
             const FitSolver solver;
+            SW_PROFILE_SCOPE( "Appearance.Assemble.solve" );
             if ( solver.solve( *pTables, input, result ) == false )
             {
                 for ( const string& message : result._report._listMessage )
@@ -324,7 +329,8 @@ namespace sw
             if ( bFitted == false && Internal::hasBakedMorph( *part._pMesh, listPartWeight[partIndex] ) == false )
                 continue; // 바꿀 것이 없다 — 원본을 그린다
             const FitPartResult* pFit = bFitted ? &result._listPart[static_cast<size_t>( found - listInputPart.begin() )] : nullptr;
-            outListMesh[partIndex]    = CharacterMeshUtil::createBakedMesh( *part._pMesh, weights, bFitted ? &listWelded[partIndex] : nullptr, pFit );
+            SW_PROFILE_SCOPE( "Appearance.Assemble.bake" );
+            outListMesh[partIndex] = CharacterMeshUtil::createBakedMesh( *part._pMesh, weights, bFitted ? &listWelded[partIndex] : nullptr, pFit );
             if ( outListMesh[partIndex] == nullptr )
             {
                 Internal::appendReportFormat( outReport, "part '%#' could not be baked", part._name.c_str() );

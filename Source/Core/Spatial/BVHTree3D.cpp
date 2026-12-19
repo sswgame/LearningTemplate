@@ -128,6 +128,67 @@ namespace sw
         _mapHandleToNode.clear();
     }
 
+    void BVHTree3D::build( vector<BVHBuildItem> listItem )
+    {
+        clear();
+        _mapHandleToNode.reserve( listItem.size() );
+        _listNode.reserve( listItem.size() * 2 );
+        if ( listItem.empty() )
+            return;
+        _rootIndex                                           = buildRange( listItem, 0, listItem.size() );
+        _listNode[static_cast<size_t>( _rootIndex )]._parent = constant::invalid_index::kInt32;
+    }
+
+    int32 BVHTree3D::buildRange( vector<BVHBuildItem>& inoutListItem, size_t first, size_t last )
+    {
+        if ( last - first == 1 )
+        {
+            const BVHBuildItem& item       = inoutListItem[first];
+            const int32         leafIndex  = allocateNode();
+            BVHNode3D&          leaf       = _listNode[static_cast<size_t>( leafIndex )];
+            leaf._bounds                   = item._bounds;
+            leaf._handle                   = item._handle;
+            leaf._height                   = 0;
+            _mapHandleToNode[item._handle] = leafIndex;
+            return leafIndex;
+        }
+        // 중심점이 가장 넓게 퍼진 축에서 중간값으로 가른다(두 쪽의 개수 차 1 이하라 높이 차도 1 이하다).
+        const float3 firstCenter = ( inoutListItem[first]._bounds._min + inoutListItem[first]._bounds._max ) * 0.5f;
+        float3       centerMin   = firstCenter;
+        float3       centerMax   = firstCenter;
+        for ( size_t index = first + 1; index < last; ++index )
+        {
+            const float3 center = ( inoutListItem[index]._bounds._min + inoutListItem[index]._bounds._max ) * 0.5f;
+            centerMin           = float3::min( centerMin, center );
+            centerMax           = float3::max( centerMax, center );
+        }
+        const float3 spread = centerMax - centerMin;
+        const uint32 axis   = ( spread._x >= spread._y && spread._x >= spread._z ) ? 0u : ( spread._y >= spread._z ? 1u : 2u );
+        const auto   center = [axis]( const BVHBuildItem& item )
+        {
+            const float3 sum = item._bounds._min + item._bounds._max;
+            return axis == 0 ? sum._x : ( axis == 1 ? sum._y : sum._z );
+        };
+        BVHBuildItem* pData = inoutListItem.data();
+        const size_t  mid   = first + ( last - first ) / 2;
+        std::nth_element( pData + first, pData + mid, pData + last, [&center]( const BVHBuildItem& lhs, const BVHBuildItem& rhs )
+        { return center( lhs ) < center( rhs ); } );
+
+        const int32 leftIndex   = buildRange( inoutListItem, first, mid );
+        const int32 rightIndex  = buildRange( inoutListItem, mid, last );
+        const int32 parentIndex = allocateNode(); // 재귀가 끝난 뒤 받는다(노드 배열이 자라 참조가 무효가 된다)
+        BVHNode3D&  parent      = _listNode[static_cast<size_t>( parentIndex )];
+        parent._leftChild       = leftIndex;
+        parent._rightChild      = rightIndex;
+        BVHNode3D& left         = _listNode[static_cast<size_t>( leftIndex )];
+        BVHNode3D& right        = _listNode[static_cast<size_t>( rightIndex )];
+        left._parent            = parentIndex;
+        right._parent           = parentIndex;
+        parent._bounds          = combineAABB( left._bounds, right._bounds );
+        parent._height          = 1 + MathUtil::max( left._height, right._height );
+        return parentIndex;
+    }
+
     float32 BVHTree3D::computeDescentCost( int32 childIndex, const AABB& leafAABB, float32 inheritanceCost ) const
     {
         const BVHNode3D& child = _listNode[static_cast<size_t>( childIndex )];

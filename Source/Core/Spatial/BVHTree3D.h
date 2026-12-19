@@ -24,6 +24,13 @@ namespace sw
 
         bool isLeaf() const { return _leftChild == constant::invalid_index::kInt32; }
     };
+
+    /** @brief `BVHTree3D::build` 에 넘기는 잎 하나(핸들과 경계)입니다. */
+    struct BVHBuildItem
+    {
+        SlotHandle _handle{};
+        AABB       _bounds{};
+    };
 } // namespace sw
 
 namespace sw
@@ -40,6 +47,12 @@ namespace sw
         void insert( SlotHandle handle, const AABB& bounds );
         void remove( SlotHandle handle );
         void clear();
+        /**
+         * @brief 기존 잎을 모두 버리고 @p listItem 의 잎으로 트리를 한 번에 짓습니다(가장 긴 축의 중간값 분할, 높이 차 1 이하).
+         * @details 잎마다 `insert`(표면적 휴리스틱 + 회전)하는 것보다 한 자릿수 빠르다. 물리 엔진의 정적 BVH(PhysX · Unity Physics)가 쓰는 일괄 구성이다.
+         *          핸들이 겹치면 안 된다(부르는 쪽이 보장한다). 항목 순서는 바뀐다.
+         */
+        void build( vector<BVHBuildItem> listItem );
 
         /**
          * @brief 상자에 겹치는 핸들을 찾습니다.
@@ -67,6 +80,8 @@ namespace sw
         void  insertLeaf( int32 leafIndex );
         void  removeLeaf( int32 leafIndex );
         int32 balance( int32 nodeIndex );
+        /** @brief `build` 의 재귀 본체입니다. [first, last) 항목의 부분 트리를 짓고 뿌리 번호를 돌려줍니다. */
+        int32 buildRange( vector<BVHBuildItem>& inoutListItem, size_t first, size_t last );
         /** @brief 새 잎의 형제로 가장 좋은 노드(표면적 휴리스틱)를 찾습니다. 트리가 비어 있으면 안 됩니다. */
         int32 findBestSibling( const AABB& leafAABB ) const;
         /** @brief 노드 @p childIndex 로 내려갈 때 잎이 더하는 비용(표면적 증가분 + 상속 비용)입니다. */

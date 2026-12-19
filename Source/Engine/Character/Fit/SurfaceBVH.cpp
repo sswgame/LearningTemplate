@@ -81,10 +81,10 @@ namespace sw
 
     void SurfaceBVH::build()
     {
-        _tree.clear();
         _listTriangleSurface.clear();
         _listTriangleLocal.clear();
-        const float3 padding( SurfaceBVHInternal::kBoundsPadding );
+        vector<BVHBuildItem> listItem;
+        const float3         padding( SurfaceBVHInternal::kBoundsPadding );
         for ( uint32 surfaceIndex = 0; surfaceIndex < _listSurface.size(); ++surfaceIndex )
         {
             const uint32 triangleCount = static_cast<uint32>( _listSurface[surfaceIndex]._listIndex.size() / 3 );
@@ -100,9 +100,10 @@ namespace sw
                 AABB bounds;
                 bounds._min = float3::min( float3::min( a, b ), c ) - padding;
                 bounds._max = float3::max( float3::max( a, b ), c ) + padding;
-                _tree.insert( SlotHandle::make( globalTriangle, 1 ), bounds );
+                listItem.push_back( BVHBuildItem{ SlotHandle::make( globalTriangle, 1 ), bounds } );
             }
         }
+        _tree.build( std::move( listItem ) );
     }
 
     void SurfaceBVH::getTriangle( uint32 globalTriangle, float3& outA, float3& outB, float3& outC ) const

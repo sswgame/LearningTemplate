@@ -7,6 +7,7 @@
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/FitPartDef.h"
 #include "Engine/Character/Fit/FitTables.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
@@ -328,9 +329,15 @@ namespace sw
             part._listCovered.assign( geometry.getTriangleCount(), SW_FALSE );
             part._listHidden.assign( geometry.getTriangleCount(), SW_FALSE );
             if ( input._pBindBones != nullptr )
+            {
+                SW_PROFILE_SCOPE( "Fit.prepare.regions" );
                 tables.assignRegions( geometry, *input._pBindBones, part._listVertexRegion );
+            }
             else
+            {
                 part._listVertexRegion.assign( geometry.getVertexCount(), CharacterGeometryConstant::kNoGroup );
+            }
+            SW_PROFILE_SCOPE( "Fit.prepare.falloff" );
             FitSolverInternal::computeFalloffAxes( geometry, input._pBindBones, part._listFalloffAxis );
         }
         if ( bValid == false )
@@ -344,6 +351,7 @@ namespace sw
             part._surfaceIndex = outState._listLayerSurface[part._layerIndex].addSurface( static_cast<uint16>( partIndex ), part._listPosition,
                                                                                           part._pInput->_pGeometry->_listIndex );
         }
+        SW_PROFILE_SCOPE( "Fit.prepare.bvh" );
         for ( SurfaceBVH& surface : outState._listLayerSurface )
         {
             surface.build();
@@ -396,16 +404,23 @@ namespace sw
         state._pReport    = &outResult._report;
         state._pTables    = &tables;
         state._pBindBones = input._pBindBones;
-        if ( prepareState( tables, input, state, outResult._report ) == false )
-            return false;
+        {
+            SW_PROFILE_SCOPE( "Fit.prepare" );
+            if ( prepareState( tables, input, state, outResult._report ) == false )
+                return false;
+        }
 
         // 1) 변형: 야코비 방식이다. 쌍마다 변위를 쌓고 정점마다 평균을 한 번에 적용한다.
         for ( uint32 iteration = 0; iteration < _iterationCount; ++iteration )
         {
             FitSolverInternal::clearDisplacements( state );
-            runPhase( FitPhase::Deform, tables, state );
+            {
+                SW_PROFILE_SCOPE( "Fit.deform" );
+                runPhase( FitPhase::Deform, tables, state );
+            }
             if ( FitSolverInternal::applyDisplacements( state ) == false )
                 break;
+            SW_PROFILE_SCOPE( "Fit.rebuild" );
             FitSolverInternal::rebuildMovedSurfaces( state );
         }
 
@@ -414,10 +429,14 @@ namespace sw
         FitSolverInternal::rebuildMovedSurfaces( state );
 
         // 3) 덮임: 변형 뒤의 위치로 판정한다. 숨김 영역은 바깥 부품이 안쪽 부품에 적는다.
-        runPhase( FitPhase::Coverage, tables, state );
-        FitSolverInternal::markHiddenTriangles( tables, state );
+        {
+            SW_PROFILE_SCOPE( "Fit.coverage" );
+            runPhase( FitPhase::Coverage, tables, state );
+            FitSolverInternal::markHiddenTriangles( tables, state );
+        }
 
         // 4) 검증: 고치지 않고 보고만 한다.
+        SW_PROFILE_SCOPE( "Fit.validate" );
         runPhase( FitPhase::Validate, tables, state );
 
         // 5) 결과
