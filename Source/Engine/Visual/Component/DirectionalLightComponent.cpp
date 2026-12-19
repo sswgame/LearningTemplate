@@ -35,6 +35,14 @@ namespace sw
             static constexpr float32 kShadowStrength{ 1.0f };
             /// @brief 기본 원천 크기 — 해의 시직경(도). 언리얼 `LightSourceAngle` 의 기본값과 같다. PCSS 만 읽는다.
             static constexpr float32 kDefaultShadowSourceAngle{ 0.5357f };
+
+            /** @brief 방향광의 그림자 모양 기본값입니다(원천 크기만 해의 시직경). */
+            static LightShadowSettings makeDefaultShadowSettings()
+            {
+                LightShadowSettings settings{};
+                settings._sourceSize = kDefaultShadowSourceAngle;
+                return settings;
+            }
             /// @brief 맞춘 볼륨의 지름을 올리는 단위(m)의 상한 — 줌할 때 크기가 매 프레임 조금씩 바뀌어 텍셀 격자가 떨리는 것을 줄인다.
             static constexpr float32 kShadowFitQuantum{ 2.0f };
             /// @brief 단위는 지름의 이 분의 일보다 크지 않다 — 몇 m 짜리 가까운 캐스케이드가 2 m 단위로 부풀지 않게.
@@ -318,12 +326,9 @@ namespace sw
     }
 
     DirectionalLightComponent::DirectionalLightComponent()
-        : LightComponent( shaderslot::kLightTypeDirectional, DirectionalLightComponentInternal::kDefaultColor,
-                          DirectionalLightComponentInternal::kDefaultIntensity )
-        , _bCastShadow{ SW_TRUE }
-        , _reservedLight{ 0 }
+        : ShadowCastingLightComponent( shaderslot::kLightTypeDirectional, DirectionalLightComponentInternal::kDefaultColor, DirectionalLightComponentInternal::kDefaultIntensity, true,
+                                       DirectionalLightComponentInternal::makeDefaultShadowSettings() )
     {
-        _shadowSettings._sourceSize = DirectionalLightComponentInternal::kDefaultShadowSourceAngle;
     }
 
     float3 DirectionalLightComponent::getLightDirection() const
@@ -369,22 +374,10 @@ namespace sw
         onPropertyChanged( hashed_string( "_shadowCascadeCount" ) );
     }
 
-    void DirectionalLightComponent::setShadowSettings( const LightShadowSettings& settings )
-    {
-        _shadowSettings = settings.makeClamped();
-        onPropertyChanged( hashed_string( "_shadowSettings" ) );
-    }
-
     void DirectionalLightComponent::setShadowFadeFraction( float32 fraction )
     {
         _shadowFadeFraction = MathUtil::clamp( fraction, 0.0f, 1.0f );
         onPropertyChanged( hashed_string( "_shadowFadeFraction" ) );
-    }
-
-    void DirectionalLightComponent::setCastShadow( bool bCastShadow )
-    {
-        _bCastShadow = bCastShadow ? SW_TRUE : SW_FALSE;
-        onPropertyChanged( hashed_string( "_bCastShadow" ) );
     }
 
     float4x4 DirectionalLightComponent::computeShadowViewProj() const
@@ -420,7 +413,7 @@ namespace sw
         projection._texelWorldSize                = _shadowExtent * 2.0f / static_cast<float32>( projection._resolution );
         projection._depthRange                    = _shadowExtent * 2.0f; // computeShadowViewProj 의 [거리 - 반경, 거리 + 반경]
         projection._cascadeCount                  = 1;
-        projection._sourceAngle                   = MathUtil::toRadian( _shadowSettings._sourceSize );
+        projection._sourceAngle                   = MathUtil::toRadian( findShadowSettings()->_sourceSize );
         projection._arrCascade[0]._texelWorldSize = projection._texelWorldSize;
         return projection;
     }
@@ -494,7 +487,7 @@ namespace sw
         projection._texelWorldSize = side / static_cast<float32>( resolution );
         projection._depthRange     = farPlane - nearPlane;
         projection._cascadeCount   = fittedCount;
-        projection._sourceAngle    = MathUtil::toRadian( _shadowSettings._sourceSize );
+        projection._sourceAngle    = MathUtil::toRadian( findShadowSettings()->_sourceSize );
         // 그림자 거리 끝 — 마지막으로 맞춘 캐스케이드의 깊이 끝이다(띠를 벗어나 일찍 멈췄으면 거기가 끝이다). 직교 카메라는 끝이 없어 옅어지지 않는다.
         projection._fadeStartDepth = DirectionalShadowProjection::computeFadeStartDepth( nearDepth, projection._arrCascade[fittedCount - 1]._splitDepth, _shadowFadeFraction );
 
