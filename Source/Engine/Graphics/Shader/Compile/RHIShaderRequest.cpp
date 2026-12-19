@@ -20,6 +20,30 @@ namespace sw
     {
         struct RHIShaderRequestInternal
         {
+            /** @brief 스테이지 @p stage 의 컴파일 결과 칸입니다. */
+            static RHICompiledShaderStage& getOutputStage( RHICompiledGraphicsStages& outStages, ShaderStage stage )
+            {
+                switch ( stage )
+                {
+                    case ShaderStage::Vertex:
+                        return outStages._vertex;
+                    case ShaderStage::Pixel:
+                        return outStages._pixel;
+                    case ShaderStage::Compute:
+                        return outStages._compute;
+                    case ShaderStage::Geometry:
+                        return outStages._geometry;
+                    case ShaderStage::Hull:
+                        return outStages._hull;
+                    case ShaderStage::Domain:
+                        return outStages._domain;
+                    case ShaderStage::Count:
+                        break;
+                }
+                SW_ASSERT( stage != ShaderStage::Count );
+                return outStages._vertex;
+            }
+
             /** @brief 스테이지가 요구하는 장치 기능을 싣습니다. 기능 대조는 Vulkan 의 것이라 SPIR-V Vulkan 대상만 읽는다(GL 의 SPIR-V 는 GL 4.6 코어 기능이다). */
             static void recordRequiredFeatures( RHICompiledShaderStage& inoutStage, RHIBackend targetFormat )
             {
@@ -136,35 +160,9 @@ namespace sw
         return engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( desc );
     }
 
-    bool RHIShaderRequest::compileGraphics( const RHIGraphicsShaderRequest& request, ShaderCompileResult& outVertex, ShaderCompileResult& outPixel )
-    {
-        outVertex = compile( request._vertex );
-        outPixel  = ShaderCompileResult{};
-        if ( request._bHasPixelShader != SW_FALSE )
-            outPixel = compile( request._pixel );
-        return outVertex._bSuccess && ( request._bHasPixelShader == SW_FALSE || outPixel._bSuccess );
-    }
-
-    bool RHIShaderRequest::compileOptionalStages( const RHIGraphicsShaderRequest& request, ShaderCompileResult& outGeometry, ShaderCompileResult& outHull, ShaderCompileResult& outDomain )
-    {
-        bool bSuccess = true;
-        if ( request._bHasGeometryShader != SW_FALSE )
-        {
-            outGeometry = compile( request._geometry );
-            bSuccess    = bSuccess && outGeometry._bSuccess;
-        }
-        if ( request._bHasTessellation != SW_FALSE )
-        {
-            outHull   = compile( request._hull );
-            outDomain = compile( request._domain );
-            bSuccess  = bSuccess && outHull._bSuccess && outDomain._bSuccess;
-        }
-        return bSuccess;
-    }
-
     bool RHIShaderRequest::buildGraphicsStages( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages )
     {
-        const RHIGraphicsShaderRequest request           = resolveGraphics( desc, targetFormat );
+        RHIGraphicsShaderRequest request                 = resolveGraphics( desc, targetFormat );
         outStages                                        = RHICompiledGraphicsStages{};
         static_cast<RHIGraphicsStageShape&>( outStages ) = request;
         outStages._bHasVertexShader                      = desc._vertexShaderPath.empty() ? SW_FALSE : SW_TRUE;
@@ -178,20 +176,16 @@ namespace sw
                 SW_LOG_ERROR_ID( "RHI.PipelineOptionalStageUnsupported", "createPipelineState: the device has no geometry or tessellation stage - PSO '%#' is not created", desc._vertexShaderPath );
                 return false;
             }
-            ShaderCompileResult vsResult{};
-            ShaderCompileResult psResult{};
-            if ( compileGraphics( request, vsResult, psResult ) == false )
+            // 붙는 스테이지는 listStages 하나가 정하고, 컴파일 결과는 같은 스테이지의 칸에 싣는다.
+            for ( ShaderCompileDesc* pStage : request.listStages() )
             {
-                SW_LOG_WARNING_ID( "RHI.PipelineShaderCompileFailed", "createPipelineState: shader compile failed (vs=%# ps=%#) '%#'", vsResult._bSuccess, psResult._bSuccess, desc._vertexShaderPath );
-                return false;
-            }
-            ShaderCompileResult gsResult{};
-            ShaderCompileResult hsResult{};
-            ShaderCompileResult dsResult{};
-            if ( compileOptionalStages( request, gsResult, hsResult, dsResult ) == false )
-            {
-                SW_LOG_ERROR_ID( "RHI.PipelineOptionalStageCompileFailed", "createPipelineState: optional stage compile failed '%#'", desc._vertexShaderPath );
-                return false;
+                ShaderCompileResult result = compile( *pStage );
+                if ( result._bSuccess == false )
+                {
+                    SW_LOG_WARNING_ID( "RHI.PipelineShaderCompileFailed", "createPipelineState: %# shader compile failed '%#'", ShaderStageInfo::find( pStage->_stage )._pTag, desc._vertexShaderPath );
+                    return false;
+                }
+                RHIShaderRequestInternal::getOutputStage( outStages, pStage->_stage ) = RHICompiledShaderStage{ std::move( result._bytecode ), pStage->_entryPoint };
             }
             // 정점 리플렉션이 실패하면 끊는다 — 빈 결과로 물러나면 속성 마스크가 0 이라 정점 입력 없는 PSO 가 조용히 선다.
             // 리플렉션의 출처는 바이트코드와 같다(쿠킹본 정책은 매니페스트 — 배포본에는 DXIL 리플렉터(`dxcompiler.dll`)가 없다).
@@ -203,17 +197,7 @@ namespace sw
             }
             outStages._consumedAttributeMask     = computeConsumedVertexAttributeMask( reflected );
             outStages._vertexSlotMask            = toVertexSlotMask( outStages._consumedAttributeMask );
-            outStages._vertex                    = RHICompiledShaderStage{ std::move( vsResult._bytecode ), request._vertex._entryPoint };
             outStages._vertex._rootConstantBytes = reflected.findRootConstantBytes();
-            if ( request._bHasPixelShader != SW_FALSE )
-                outStages._pixel = RHICompiledShaderStage{ std::move( psResult._bytecode ), request._pixel._entryPoint };
-            if ( request._bHasGeometryShader != SW_FALSE )
-                outStages._geometry = RHICompiledShaderStage{ std::move( gsResult._bytecode ), request._geometry._entryPoint };
-            if ( request._bHasTessellation != SW_FALSE )
-            {
-                outStages._hull   = RHICompiledShaderStage{ std::move( hsResult._bytecode ), request._hull._entryPoint };
-                outStages._domain = RHICompiledShaderStage{ std::move( dsResult._bytecode ), request._domain._entryPoint };
-            }
             for ( RHICompiledShaderStage* pStage : { &outStages._vertex, &outStages._pixel, &outStages._geometry, &outStages._hull, &outStages._domain } )
             {
                 RHIShaderRequestInternal::recordRequiredFeatures( *pStage, targetFormat );
