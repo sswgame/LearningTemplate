@@ -160,6 +160,11 @@ namespace sw
         bool notifyQuit();
         /** @brief 지금 저장을 맡깁니다. 최소 간격과 정책은 무시하고 막기는 지킵니다. 맡겼으면 true 입니다. */
         [[nodiscard]] bool saveNow( AutosaveTrigger trigger, const hashed_string& label = hashed_string{} );
+        /**
+         * @brief 부르는 쪽이 같은 틱에 저장 델리게이트와 같은 목적으로 찍어 둔 상태 @p stateBytes(그 진행의 플레이 시간 @p playTime)로 지금 저장을 맡깁니다. 규칙은 `saveNow` 와 같다.
+         * @details 같은 상태를 한 번 더 찍지 않으려는 자리다 — 넷 세션 앞의 되돌아올 자리와 미니게임 앞의 덮인 씬 세이브가 이미 같은 봉투를 찍는다.
+         */
+        [[nodiscard]] bool saveCaptured( AutosaveTrigger trigger, const hashed_string& label, vector<uint8>&& stateBytes, float64 playTime );
 
         /** @brief 막기 문이 막혀 있으면 true 입니다 — 요청은 기다린다. 막기는 문(`SaveLock::block`)에 범위형으로 건다. */
         bool isBlocked() const;
@@ -198,8 +203,12 @@ namespace sw
         bool isTriggerEnabled( AutosaveTrigger trigger ) const;
         /** @brief 저장 · 슬롯 기록 읽기 · 되돌리기 중 하나가 아직 끝나지 않아 새 저장을 맡길 수 없으면 true 입니다. */
         bool isBusy() const;
-        /** @brief 상태를 만들어 다음 슬롯에 쓰기를 맡기고, 바로 뒤에 슬롯 기록 쓰기를 맡깁니다. */
+        /** @brief 저장소와 슬롯이 섰으면 true 입니다(`initialize` 를 지났다). */
+        bool isStoreReady() const;
+        /** @brief 저장 델리게이트로 상태를 만들어 `submitSave` 로 맡깁니다. */
         bool performSave( AutosaveTrigger trigger, const hashed_string& label );
+        /** @brief 상태 @p stateBytes 를 다음 슬롯에 쓰기를 맡기고, 바로 뒤에 슬롯 기록 쓰기를 맡깁니다. */
+        bool submitSave( AutosaveTrigger trigger, const hashed_string& label, vector<uint8>&& stateBytes, float64 playTime );
         /** @brief 슬롯 기록 읽기를 모두 맡깁니다. */
         void scanSlots();
         /** @brief @p pSlot 의 상태 슬롯 읽기를 맡깁니다. */

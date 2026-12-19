@@ -146,6 +146,45 @@ SW_TEST_CASE( GameStateSnapshotTest, EnvelopeRoundTrips )
     SW_EXPECT_TRUE( saveInfo->_savedTime > UnixMilliseconds{ 0 } );
 }
 
+/**
+ * @brief [GameStateSnapshotTest] 머리의 칸 스택만 바꾼 봉투는 그 칸 스택으로 바로 쓴 봉투와 같은 바이트다 — 나머지(섹션 · 플레이 시간 · 저장 시각)는 그대로 옮긴다
+ * @details 미니게임 앞의 자동 저장 · 넷 세션 앞 저장이 씬을 다시 직렬화하지 않고 이 바꾸기로 봉투를 만든다(`GameStateSnapshot::replaceMinigameSection`).
+ */
+SW_TEST_CASE( GameStateSnapshotTest, ReplacedMinigameSectionMatchesDirectWrite )
+{
+    GameStateSnapshot   snapshot;
+    const vector<uint8> withStack = captureEmptyEnvelope( snapshot );
+    vector<uint8>       directEmpty;
+    snapshot.beginCapture();
+    SW_REQUIRE_TRUE( snapshot.writeEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, 12.5, vector<uint8>{}, directEmpty ) );
+
+    vector<uint8> replacedEmpty;
+    SW_REQUIRE_TRUE( GameStateSnapshot::replaceMinigameSection( withStack, vector<uint8>{}, replacedEmpty ) );
+    SW_EXPECT_TRUE( replacedEmpty == directEmpty );
+    vector<uint8> replacedBack;
+    SW_REQUIRE_TRUE( GameStateSnapshot::replaceMinigameSection( replacedEmpty, makeMinigameBytes(), replacedBack ) );
+    SW_EXPECT_TRUE( replacedBack == withStack );
+
+    // 세이브는 저장 시각을 싣는다 — 바꾼 봉투도 같은 시각 · 플레이 시간이고 칸 스택만 다르다.
+    vector<uint8> saveBytes;
+    snapshot.beginCapture();
+    SW_REQUIRE_TRUE( snapshot.writeEnvelope( SerializePurpose::SaveGame, nullptr, nullptr, 12.5, vector<uint8>{}, saveBytes ) );
+    vector<uint8> saveWithStack;
+    SW_REQUIRE_TRUE( GameStateSnapshot::replaceMinigameSection( saveBytes, makeMinigameBytes(), saveWithStack ) );
+    const optional<GameStateSnapshot::SaveInfo> before = GameStateSnapshot::readSaveInfo( saveBytes.data(), static_cast<uint32>( saveBytes.size() ) );
+    const optional<GameStateSnapshot::SaveInfo> after  = GameStateSnapshot::readSaveInfo( saveWithStack.data(), static_cast<uint32>( saveWithStack.size() ) );
+    SW_REQUIRE_TRUE( before.has_value() && after.has_value() );
+    SW_EXPECT_TRUE( after->_minigameBytes == makeMinigameBytes() );
+    SW_EXPECT_TRUE( after->_savedTime == before->_savedTime );
+    SW_EXPECT_NEAR( before->_playTime, after->_playTime, 1.0e-9 );
+
+    vector<uint8> foreign = withStack;
+    foreign[0]            = static_cast<uint8>( foreign[0] ^ 0xFFu );
+    vector<uint8> notWritten;
+    SW_EXPECT_LOG( "Format.HeadRefused" );
+    SW_EXPECT_FALSE( GameStateSnapshot::replaceMinigameSection( foreign, vector<uint8>{}, notWritten ) );
+}
+
 /** @brief [GameStateSnapshotTest] 머리가 없거나 판이 다른 버퍼는 이유를 대며 거절한다 — 옛 형식 리더를 두지 않는다 */
 SW_TEST_CASE( GameStateSnapshotTest, RejectsForeignHeaderAndOtherVersion )
 {

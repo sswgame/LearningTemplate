@@ -40,7 +40,9 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameMatchmaking.h"
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
+#include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
 #include "Game/Framework/Runtime/Base/Save/IGameStateHost.h"
+#include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -346,9 +348,6 @@ namespace sw
             outReturnPoint = MinigameEntranceReturn{};
             return true;
         }
-        // 들어가기 직전에 저장을 한 번 맡긴다 — 저장을 막는 미니게임이면 바깥 진행의 마지막 좋은 저장이 여기 남는다. 정책이 없는 게임은 자동 저장이 없다.
-        if ( AutosaveController* const pAutosave = game::findSubsystem<AutosaveController>() )
-            (void)pAutosave->saveNow( AutosaveTrigger::AreaChanged, definition._name ); // 맡기지 못했으면(쓰는 중 · 막힘 — 쌓인 진입) 마지막 저장이 그대로 남는다
         MinigameSuspendedScene suspended;
         suspended._scenePath    = pScene->getSourcePath();
         suspended._bServerWorld = pScene->getObjectManager()->getSubsystem<SceneNetLinkSubsystem>().isServerWorld() ? SW_TRUE : SW_FALSE;
@@ -364,8 +363,27 @@ namespace sw
             SW_LOG_ERROR_ID( "MinigameSubsystem.SceneNotCapturedForSave", "Minigame '%#': the active scene could not be captured for saves - nothing is entered", pName );
             return false;
         }
+        // 들어가기 직전에 저장을 한 번 맡긴다 — 저장을 막는 미니게임이면 바깥 진행의 마지막 좋은 저장이 여기 남는다. 정책이 없는 게임은 자동 저장이 없다.
+        // 맡기지 못했으면(쓰는 중 · 막힘 — 쌓인 진입) 마지막 저장이 그대로 남는다.
+        if ( AutosaveController* const pAutosave = game::findSubsystem<AutosaveController>() )
+            saveBeforeEntering( *pAutosave, definition._name, suspended._saveSnapshot );
         outReturnPoint = std::move( suspended );
         return true;
+    }
+
+    void MinigameSubsystem::saveBeforeEntering( AutosaveController& autosave, const hashed_string& label, const vector<uint8>& sceneSave ) const
+    {
+        if ( sceneSave.empty() )
+        {
+            (void)autosave.saveNow( AutosaveTrigger::AreaChanged, label );
+            return;
+        }
+        vector<uint8> stackBytes;
+        writeSaveState( stackBytes );
+        vector<uint8> stateBytes;
+        if ( GameStateSnapshot::replaceMinigameSection( sceneSave, stackBytes, stateBytes ) == false )
+            return; // 방금 찍은 봉투다 — 머리를 읽지 못한 까닭은 머리 읽기가 남겼다
+        (void)autosave.saveCaptured( AutosaveTrigger::AreaChanged, label, std::move( stateBytes ), _gameScope.get<SaveGameSubsystem>().getPlayTime() );
     }
 
     bool MinigameSubsystem::enter( string_view name, const optional<SubLevelPlacement>& placement )

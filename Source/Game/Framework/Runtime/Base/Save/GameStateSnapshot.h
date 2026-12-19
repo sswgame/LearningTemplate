@@ -96,6 +96,12 @@ namespace sw
          * @return 빠진 단계 · 단계 실패면 오류를 남기고 false 입니다. 머리가 없거나 새 판인 바이트는 true 다(읽기가 까닭을 남기고 거절한다).
          */
         [[nodiscard]] static bool upgradeEnvelope( vector<uint8>& inoutBytes );
+        /**
+         * @brief 봉투 @p envelope 의 머리에 실린 미니게임 칸 스택만 @p minigameBytes 로 바꾼 봉투를 @p outBytes 에 씁니다. 머리를 읽지 못하면 false 입니다(까닭은 머리 읽기가 남긴다).
+         * @details 같은 틱에 같은 목적으로 찍는 두 봉투는 칸 스택만 다르다 — 미니게임에 들어가기 직전의 자동 저장(바깥 칸 스택)과 덮인 씬의 세이브 사본(빈 칸 스택)이다.
+         *          씬을 두 번 직렬화하지 않고 하나를 찍어 머리만 바꾼다. 섹션 바이트 · 플레이 시간 · 저장 시각은 그대로 옮긴다.
+         */
+        [[nodiscard]] static bool replaceMinigameSection( const vector<uint8>& envelope, const vector<uint8>& minigameBytes, vector<uint8>& outBytes );
         /** @brief 봉투 머리에 실린 이 세이브의 정보입니다(불러올 씬 · 미니게임 칸 · 불러오기 목록 · 이어 하기의 플레이 시간). */
         struct SaveInfo
         {

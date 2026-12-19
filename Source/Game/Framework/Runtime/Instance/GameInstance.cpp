@@ -572,13 +572,16 @@ namespace sw
         const bool                  bInOwnWorld   = pSceneManager != nullptr && pSceneManager->getActiveScene() != nullptr && pSceneManager->isWorldPlaying() && _saveLock.isBlocked() == false;
         if ( bInOwnWorld == false )
             return; // 첫 씬 앞(실행 인자)이거나 저장할 수 없는 자리다(타이틀 · 씬을 여는 중 · 연출)
-        if ( _pAutosave != nullptr )
-            (void)_pAutosave->saveNow( AutosaveTrigger::AreaChanged ); // 맡기지 못했으면(쓰는 중) 마지막 저장이 남는다 — 미니게임에 들어가기 전과 같다
         if ( captureSnapshot( SerializePurpose::SaveGame, _preSessionSave ) == false )
         {
             _preSessionSave.clear();
             SW_LOG_ERROR_ID( "GameInstance.PreSessionNotCaptured", "The world before the net session could not be captured (see the messages above) - losing the server returns to the title or entrance scene" );
+            return; // 자동 저장도 같은 봉투를 찍으므로 같은 까닭으로 진다 — 마지막 저장이 남는다
         }
+        // 자동 저장은 방금 찍은 봉투를 그대로 맡긴다 — 저장 델리게이트도 같은 목적(`captureSnapshot( SaveGame )`)으로 찍어 같은 씬을 두 번 직렬화했다.
+        // 맡기지 못했으면(쓰는 중) 마지막 저장이 남는다 — 미니게임에 들어가기 전과 같다.
+        if ( _pAutosave != nullptr )
+            (void)_pAutosave->saveCaptured( AutosaveTrigger::AreaChanged, hashed_string{}, vector<uint8>( _preSessionSave ), getSubsystem<SaveGameSubsystem>().getPlayTime() );
     }
 
     void GameInstance::leaveServerWorld()
@@ -654,7 +657,10 @@ namespace sw
         const auto capture = [this, purpose, &minigameBytes, &outBytes]()
         {
             _stateSnapshot.beginCapture();
-            onBeforeStateSerialize();
+            {
+                SW_PROFILE_SCOPE( "GT.StateCapture.hook" );
+                onBeforeStateSerialize();
+            }
             return _stateSnapshot.writeEnvelope( purpose, getStateTypeInfo(), static_cast<const GameInstance*>( this )->getStateInstance(), getSubsystem<SaveGameSubsystem>().getPlayTime(),
                                                  minigameBytes, outBytes );
         };
