@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
@@ -39,14 +40,27 @@ namespace sw
 
             static float3 toRadians( const float3& degrees ) { return degrees * MathUtil::kDegreeToRadian; }
 
+            /** @brief 노드 문제를 적습니다. 출처 id 는 노드 id 의 해시이고(편집 모델이 그래프 노드를 찾는다), 뒤 문제가 이 노드에 붙지 않게 출처를 되돌립니다. */
+            static void addNodeError( ValidationContext& context, const hashed_string& nodeID, const utf8* pIssueID, string_view message )
+            {
+                context.setSource( static_cast<uint64>( nodeID.getHash() ), context.getSourceLabel() );
+                context.addError( pIssueID, "%#", message );
+                context.setSource( 0, context.getSourceLabel() );
+            }
+
+            /** @brief 무버가 따르는 스플라인입니다. 대상에 없으면 회로 주인의 것입니다. */
+            static const SplineComponent* findMoverSpline( const GameObject& target, const GameObject* pOwner )
+            {
+                const SplineComponent* pSpline = target.getComponent<SplineComponent>();
+                return pSpline == nullptr && pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : pSpline;
+            }
+
             /** @brief 무버는 대상(없으면 회로 주인)의 스플라인에서 @p distance 위치로 옮깁니다. `faceForward` 면 진행 방향으로 돌립니다. */
             static void applyMover( const Gimmick& circuit, GimmickParamSlot faceForward, GameObject& target, const GameObject* pOwner, SceneComponent* pScene,
                                     const GimmickRestPose& pose, float32 distance )
             {
-                const SplineComponent* pSpline = target.getComponent<SplineComponent>();
-                if ( pSpline == nullptr && pOwner != nullptr )
-                    pSpline = pOwner->getComponent<SplineComponent>();
-                const bool bSplineUnavailable = pScene == nullptr || pSpline == nullptr || pSpline->getWorldPath().isValid() == false;
+                const SplineComponent* pSpline            = findMoverSpline( target, pOwner );
+                const bool             bSplineUnavailable = pScene == nullptr || pSpline == nullptr || pSpline->getWorldPath().isValid() == false;
                 if ( bSplineUnavailable )
                     return;
                 const SplineSample sample = pSpline->getWorldPath().sampleAtDistance( distance );
@@ -198,9 +212,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax512> error;
             error.appendFormat( "Logic circuit node '%#' (%#) does not declare %# '%#' that the component reads", _circuit.getNodeID( node ).c_str(), _circuit.getKind( node )._name.c_str(),
                                 pWhat, pName );
-            _issues.setSource( static_cast<uint64>( _circuit.getNodeID( node ).getHash() ), _issues.getSourceLabel() );
-            _issues.addError( "GimmickComponent.ParamUndeclared", "%#", error.view() );
-            _issues.setSource( 0, _issues.getSourceLabel() );
+            GimmickComponentInternal::addNodeError( _issues, _circuit.getNodeID( node ), "GimmickComponent.ParamUndeclared", error.view() );
             bBound = false;
         };
         for ( int32 node = 0; node < _circuit.getNodeCount(); ++node )
@@ -395,10 +407,8 @@ namespace sw
 
     GameObject* GimmickComponent::resolveTarget( GameObjectManager& manager, int32 node ) const
     {
-        const size_t index = static_cast<size_t>( node );
-        if ( index < _listNodeTarget.size() && _listNodeTarget[index].isValid() )
-            return manager.resolveGameObject( _listNodeTarget[index] );
-        return getOwner();
+        // 매니저가 쓰기 가능하므로 const 판이 낸 오브젝트를 풀어도 된다
+        return const_cast<GameObject*>( resolveTarget( static_cast<const GameObjectManager&>( manager ), node ) );
     }
 
     void GimmickComponent::resolveNodeBindings()
@@ -447,15 +457,11 @@ namespace sw
                 error.appendFormat( "Logic circuit node '%#' (%#) needs a GimmickTriggerComponent on '%#'", _circuit.getNodeID( node ).c_str(), _circuit.getKind( node )._name.c_str(),
                                     pTarget->getName().c_str() );
                 SW_LOG_ERROR_ID( "GimmickComponent.TriggerMissing", "%#", error.view() );
-                _issues.setSource( static_cast<uint64>( _circuit.getNodeID( node ).getHash() ), _issues.getSourceLabel() );
-                _issues.addError( "GimmickComponent.TriggerMissing", "%#", error.view() );
-                _issues.setSource( 0, _issues.getSourceLabel() );
+                GimmickComponentInternal::addNodeError( _issues, _circuit.getNodeID( node ), "GimmickComponent.TriggerMissing", error.view() );
             }
             if ( binding == Binding::Mover )
             {
-                const SplineComponent* pSpline = pTarget->getComponent<SplineComponent>();
-                if ( pSpline == nullptr && pOwner != nullptr )
-                    pSpline = pOwner->getComponent<SplineComponent>();
+                const SplineComponent* pSpline = GimmickComponentInternal::findMoverSpline( *pTarget, pOwner );
                 if ( pSpline != nullptr && pSpline->getWorldPath().isValid() )
                     _circuit.setPathLength( node, pSpline->getWorldPath().getLength() );
             }
@@ -560,11 +566,6 @@ namespace sw
                     break;
                 }
                 case Binding::Damage:
-                {
-                    if ( pTrigger != nullptr )
-                        _circuit.addTriggerImpulse( node, readTriggerImpulse( *pTrigger, binding, bFirstStep ) );
-                    break;
-                }
                 case Binding::Interaction:
                 {
                     if ( pTrigger != nullptr )
@@ -794,7 +795,7 @@ namespace sw
         if ( _circuit.isBuilt() == false )
             return;
         // 압력판 무게 사본은 스텝이 없는 틱에도 매 틱 뒤에 받는다 — 스텝 간격이 프레임보다 길어도 사본이 한 프레임 넘게 묵지 않는다.
-        if ( std::find( _listBinding.begin(), _listBinding.end(), Binding::PressurePlate ) != _listBinding.end() )
+        if ( VectorUtil::contains( _listBinding, Binding::PressurePlate ) )
         {
             context.deferPostTickOnComponent( *this, []( GimmickComponent& self, GameObjectManager& sceneManager )
             { self.refreshPlateWeights( sceneManager ); } );

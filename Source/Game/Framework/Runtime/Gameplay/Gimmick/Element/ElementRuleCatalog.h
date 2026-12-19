@@ -74,10 +74,16 @@ namespace sw
     /** @brief 재질 하나입니다. 플래그 비트와 이름 붙은 수치(다 타는 스텝 수 등)를 담습니다. */
     struct SW_GAME_API ElementMaterialDef
     {
-        hashed_string         _id{};
-        vector<hashed_string> _listParamName{};
-        vector<int32>         _listParamValue{};
-        uint32                _flags{ 0 };
+        /** @brief 이름 붙은 수치 하나입니다. */
+        struct Param
+        {
+            hashed_string _name{};
+            int32         _value{ 0 };
+        };
+
+        hashed_string _id{};
+        vector<Param> _listParam{};
+        uint32        _flags{ 0 };
 
         /** @brief 이름에 해당하는 수치입니다. 이 재질이 적지 않은 이름이면 비어 있습니다(부르는 쪽이 그 뜻을 정한다). */
         [[nodiscard]] optional<int32> getParam( const hashed_string& name ) const;

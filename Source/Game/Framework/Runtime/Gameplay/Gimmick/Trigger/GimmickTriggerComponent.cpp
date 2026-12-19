@@ -16,20 +16,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        void addAtomic( atomic<float32>& inoutValue, float32 amount )
-        {
-            float32 expected = inoutValue.load( std::memory_order_relaxed );
-            while ( inoutValue.compare_exchange_weak( expected, expected + amount ) == false )
-            {
-            }
-        }
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     GimmickTriggerComponent::GimmickTriggerComponent()
         : _bCountTriggers{ SW_FALSE }
         , _pendingDamage{ 0.0f }
@@ -121,12 +107,12 @@ namespace sw
     void GimmickTriggerComponent::applyDamage( float32 amount )
     {
         if ( amount > 0.0f )
-            addAtomic( _pendingDamage, amount );
+            (void)_pendingDamage.fetch_add( amount );
     }
 
     void GimmickTriggerComponent::notifyUsed()
     {
-        addAtomic( _pendingUse, 1.0f );
+        (void)_pendingUse.fetch_add( 1.0f );
     }
 
     float32 GimmickTriggerComponent::consumeDamage()
@@ -154,12 +140,12 @@ namespace sw
 
     void GimmickTriggerComponent::acknowledgeDamage( const GimmickTriggerImpulse& read )
     {
-        addAtomic( _pendingDamage, -read._pending );
+        (void)_pendingDamage.fetch_add( -read._pending );
     }
 
     void GimmickTriggerComponent::acknowledgeUses( const GimmickTriggerImpulse& read )
     {
-        addAtomic( _pendingUse, -read._pending );
+        (void)_pendingUse.fetch_add( -read._pending );
         _seenCompletedCount.store( read._completedCount, std::memory_order_relaxed );
     }
 } // namespace sw

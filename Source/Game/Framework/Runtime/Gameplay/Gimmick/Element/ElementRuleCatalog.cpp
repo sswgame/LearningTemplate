@@ -39,12 +39,8 @@ namespace sw
 {
     optional<int32> ElementMaterialDef::getParam( const hashed_string& name ) const
     {
-        for ( size_t index = 0; index < _listParamName.size(); ++index )
-        {
-            if ( _listParamName[index] == name )
-                return _listParamValue[index];
-        }
-        return nullopt;
+        const Param* pParam = VectorUtil::findBy<&Param::_name>( _listParam, name );
+        return pParam != nullptr ? optional<int32>{ pParam->_value } : nullopt;
     }
 
     void ElementRuleCatalog::clear()
@@ -89,17 +85,14 @@ namespace sw
     {
         if ( material < 0 || material >= static_cast<int32>( _listMaterial.size() ) )
             return;
-        ElementMaterialDef& def = _listMaterial[static_cast<size_t>( material )];
-        for ( size_t index = 0; index < def._listParamName.size(); ++index )
+        vector<ElementMaterialDef::Param>& listParam = _listMaterial[static_cast<size_t>( material )]._listParam;
+        ElementMaterialDef::Param*         pParam    = VectorUtil::findBy<&ElementMaterialDef::Param::_name>( listParam, name );
+        if ( pParam == nullptr )
         {
-            if ( def._listParamName[index] == name )
-            {
-                def._listParamValue[index] = value;
-                return;
-            }
+            pParam        = &listParam.emplace_back();
+            pParam->_name = name;
         }
-        def._listParamName.push_back( name );
-        def._listParamValue.push_back( value );
+        pParam->_value = value;
     }
 
     optional<int32> ElementRuleCatalog::addStatus( const hashed_string& id, ElementStatusKind kind, int32 steps )

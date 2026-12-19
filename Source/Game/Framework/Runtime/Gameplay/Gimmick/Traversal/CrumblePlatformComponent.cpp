@@ -38,11 +38,10 @@ namespace sw
         ~CrumblePlatformComponent() override = default;
 
         void onTick( TickContext& context ) override;
-        /** @brief 한 스텝(60 Hz)을 진행합니다. 테스트와 롤백 재시뮬레이션에 씁니다. */
-        void stepOnce();
 
-        CrumbleState getState() const { return _state; }
-        void         setDelays( Duration crumbleDelay, Duration respawnDelay );
+    private:
+        /** @brief 한 스텝(60 Hz)을 진행합니다. */
+        void stepOnce();
 
     private:
         PROPERTY( Category = "Crumble", DisplayName = "Crumble Delay", Min = 0.0, Units = s )
@@ -59,12 +58,6 @@ namespace sw
         : _crumbleDelay{ Duration::fromMilliseconds( 500 ) }
         , _respawnDelay{ Duration::fromSeconds( 3 ) }
     {
-    }
-
-    void CrumblePlatformComponent::setDelays( Duration crumbleDelay, Duration respawnDelay )
-    {
-        _crumbleDelay = crumbleDelay;
-        _respawnDelay = respawnDelay;
     }
 
     void CrumblePlatformComponent::onTick( TickContext& context )

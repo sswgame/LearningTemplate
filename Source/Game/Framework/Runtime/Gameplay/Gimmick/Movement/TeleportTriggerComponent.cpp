@@ -58,8 +58,7 @@ namespace sw
         }
         for ( const GameObjectHandle& arrived : _listArrival )
         {
-            const bool bPending     = VectorUtil::containsIf( _listPendingArrival, [arrived]( const PendingArrival& pending )
-                { return pending._object == arrived; } );
+            const bool bPending     = VectorUtil::containsBy<&PendingArrival::_object>( _listPendingArrival, arrived );
             const bool bNewMeasured = bPending == false && isMeasuredByDistance( arrived );
             if ( bNewMeasured && isInsideByDistance( arrived ) == false )
                 listOutside.push_back( arrived );
@@ -94,8 +93,7 @@ namespace sw
     void TeleportTriggerComponent::removeArrival( GameObjectHandle object )
     {
         (void)VectorUtil::removeSingleSwap( _listArrival, object );
-        VectorUtil::removeIf( _listPendingArrival, [object]( const PendingArrival& pending )
-        { return pending._object == object; } );
+        VectorUtil::removeSingleBy<&PendingArrival::_object>( _listPendingArrival, object ); // 기다림은 도착마다 하나다
     }
 
     bool TeleportTriggerComponent::onVolumeActivated( const GameObject& activator )
@@ -103,8 +101,7 @@ namespace sw
         const GameObjectHandle handle = activator.getHandle();
         if ( VectorUtil::contains( _listArrival, handle ) )
         {
-            VectorUtil::removeIf( _listPendingArrival, [handle]( const PendingArrival& pending )
-            { return pending._object == handle; } );
+            VectorUtil::removeSingleBy<&PendingArrival::_object>( _listPendingArrival, handle );
             return false; // 이 볼륨으로 도착해 아직 나가지 않았다 — 되돌려 보내지 않는다
         }
         GameObjectManager* const    pManager     = findMutableManager();

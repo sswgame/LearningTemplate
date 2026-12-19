@@ -550,18 +550,6 @@ namespace sw
         return _listParam[slot._index]._flag;
     }
 
-    string GimmickDef::describeSource() const
-    {
-        return getSourceName().empty() ? string( "<gimmick>" ) : getSourceName();
-    }
-
-    string GimmickDef::describeNode( const GimmickNodeDef& node ) const
-    {
-        StringBuilder<constant::buffer::kMax512> text;
-        text.appendFormat( "%#: node '%#' (%#)", describeSource(), node._id.c_str(), node._kind.c_str() );
-        return string( text.view() );
-    }
-
     void Gimmick::saveState( GimmickState& outState ) const
     {
         outState._stepIndex   = _stepIndex;

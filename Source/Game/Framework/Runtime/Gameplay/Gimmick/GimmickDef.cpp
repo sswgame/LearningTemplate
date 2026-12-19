@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -32,28 +33,31 @@ namespace sw
 {
     void GimmickNodeDef::setParam( const hashed_string& name, string_view text )
     {
-        for ( GimmickParamDef& param : _listParam )
+        GimmickParamDef* pParam = VectorUtil::findBy<&GimmickParamDef::_name>( _listParam, name );
+        if ( pParam == nullptr )
         {
-            if ( param._name == name )
-            {
-                param._text = string( text );
-                return;
-            }
+            pParam        = &_listParam.emplace_back();
+            pParam->_name = name;
         }
-        GimmickParamDef param;
-        param._name = name;
-        param._text = string( text );
-        _listParam.push_back( param );
+        pParam->_text = string( text );
+    }
+
+    string GimmickDef::describeSource() const
+    {
+        return getSourceName().empty() ? string( "<gimmick>" ) : getSourceName();
+    }
+
+    string GimmickDef::describeNode( const GimmickNodeDef& node ) const
+    {
+        StringBuilder<constant::buffer::kMax512> text;
+        text.appendFormat( "%#: node '%#' (%#)", describeSource(), node._id.c_str(), node._kind.c_str() );
+        return string( text.view() );
     }
 
     const string* GimmickNodeDef::findParam( const hashed_string& name ) const
     {
-        for ( const GimmickParamDef& param : _listParam )
-        {
-            if ( param._name == name )
-                return &param._text;
-        }
-        return nullptr;
+        const GimmickParamDef* pParam = VectorUtil::findBy<&GimmickParamDef::_name>( _listParam, name );
+        return pParam != nullptr ? &pParam->_text : nullptr;
     }
 
     bool GimmickDef::loadFromAsset( const AssetID& assetID )

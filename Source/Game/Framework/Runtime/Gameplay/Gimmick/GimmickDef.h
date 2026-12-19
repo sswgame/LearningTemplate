@@ -100,8 +100,6 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `GimmickDef.cpp` 의 줄이 로더를 더한다). */
         static constexpr AssetTypeDef kAssetType{ "GimmickDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
-        /** @brief 기본 고정 스텝(초)입니다. 60 Hz 입니다. */
-
         /** @brief XML 텍스트를 읽습니다. 테스트와 에디터에서 씁니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
         /** @brief 다른 데이터 안에 든 `<Gimmick>` 원소를 빈 정의에 읽습니다(던전 카탈로그의 장치 회로). 형식이 깨졌으면 false 이고 이름의 뜻은 `Gimmick::validate` 가 봅니다. */
@@ -142,7 +140,6 @@ namespace sw
         [[nodiscard]] bool loadNode( const XMLNode& element, ValidationContext& context );
         [[nodiscard]] bool loadWire( const XMLNode& element, ValidationContext& context );
 
-    public:
     private:
         vector<GimmickNodeDef> _listNode{};
         vector<GimmickWireDef> _listWire{};
