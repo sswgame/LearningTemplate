@@ -111,11 +111,11 @@ uint computeClipCellIndex( VoxelJob job, uint local )
 void restoreCell( VoxelJob job, uint2 staticOffset, uint local )
 {
     const uint cellIndex = computeClipCellIndex( job, local );
-    const uint bit       = 1u << ( cellIndex & 31u );
+    const uint bit       = 1u << ( cellIndex & ( SW_VOXEL_CELLS_PER_WORD - 1u ) );
     uint       occupancy = 0u;
-    InterlockedOr( g_VoxelRW[staticOffset.x + ( cellIndex >> 5u )], 0u, occupancy );
-    InterlockedAnd( g_VoxelRW[job._wordOffset + ( cellIndex >> 5u )], ~bit );
-    InterlockedOr( g_VoxelRW[job._wordOffset + ( cellIndex >> 5u )], occupancy & bit );
+    InterlockedOr( g_VoxelRW[staticOffset.x + ( cellIndex >> SW_VOXEL_WORD_SHIFT )], 0u, occupancy );
+    InterlockedAnd( g_VoxelRW[job._wordOffset + ( cellIndex >> SW_VOXEL_WORD_SHIFT )], ~bit );
+    InterlockedOr( g_VoxelRW[job._wordOffset + ( cellIndex >> SW_VOXEL_WORD_SHIFT )], occupancy & bit );
     if ( job._emissionOffset != kNoEmission && staticOffset.y != kNoEmission )
     {
         uint rank = 0u;
@@ -129,7 +129,7 @@ void restoreCell( VoxelJob job, uint2 staticOffset, uint local )
 void clearCell( VoxelJob job, uint local )
 {
     const uint cellIndex = computeClipCellIndex( job, local );
-    InterlockedAnd( g_VoxelRW[job._wordOffset + ( cellIndex >> 5u )], ~( 1u << ( cellIndex & 31u ) ) );
+    InterlockedAnd( g_VoxelRW[job._wordOffset + ( cellIndex >> SW_VOXEL_WORD_SHIFT )], ~( 1u << ( cellIndex & ( SW_VOXEL_CELLS_PER_WORD - 1u ) ) ) );
     if ( job._emissionOffset != kNoEmission )
         InterlockedAnd( g_VoxelRW[job._emissionOffset + cellIndex], 0u );
 }
@@ -247,7 +247,7 @@ void paintTriangle( VoxelJob job, float4x4 world, uint triangleIndex, uint slice
                 if ( overlapsTriangleBox( center, halfSize, a, b, c, n ) )
                 {
                     const uint cellIndex = computeCellIndex( job, fromProjectedCell( int3( columnU, columnV, layer ), axis ) );
-                    InterlockedOr( g_VoxelRW[job._wordOffset + ( cellIndex >> 5u )], 1u << ( cellIndex & 31u ) );
+                    InterlockedOr( g_VoxelRW[job._wordOffset + ( cellIndex >> SW_VOXEL_WORD_SHIFT )], 1u << ( cellIndex & ( SW_VOXEL_CELLS_PER_WORD - 1u ) ) );
                     if ( job._emissionRank != 0u && job._emissionOffset != kNoEmission )
                         InterlockedMax( g_VoxelRW[job._emissionOffset + cellIndex], job._emissionRank );
                 }

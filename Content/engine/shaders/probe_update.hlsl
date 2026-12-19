@@ -82,7 +82,7 @@ bool isVoxelOccupied( VoxelGrid grid, int3 cell )
     if ( any( cell < int3( 0, 0, 0 ) ) || any( cell >= (int3)grid._dimension ) )
         return false;
     const uint index = ( (uint)cell.z * grid._dimension.y + (uint)cell.y ) * grid._dimension.x + (uint)cell.x;
-    return ( ( g_ProbeVoxels[grid._wordOffset + ( index >> 5u )] >> ( index & 31u ) ) & 1u ) != 0u;
+    return ( ( g_ProbeVoxels[grid._wordOffset + ( index >> SW_VOXEL_WORD_SHIFT )] >> ( index & ( SW_VOXEL_CELLS_PER_WORD - 1u ) ) ) & 1u ) != 0u;
 }
 
 /** @brief 광선이 처음 만나는 켜진 칸입니다. CPU 기준 구현(테스트 SceneVoxelReference::traceRay)과 같은 식이다(식을 고치면 두 곳을 함께 고친다). */

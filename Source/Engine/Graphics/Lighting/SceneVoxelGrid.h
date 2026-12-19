@@ -12,6 +12,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
+#include "binding_slots.hlsli"
+
 namespace sw
 {
     /** @brief 점유 복셀 격자의 모양입니다. 파일 형식은 없다(씬의 메시에서 그때그때 만든다). */
@@ -19,8 +21,9 @@ namespace sw
     {
         /// @brief 축마다 칸 수의 상한입니다. 상자가 크면 칸 크기를 키워서 맞춘다(`make`) — 비트 격자는 최대 128³ = 256 KiB 다.
         static constexpr uint32 kMaxCellsPerAxis = 128;
-        /// @brief 점유 단어 하나가 담는 칸 수입니다(scene_voxelize.hlsl · probe_update.hlsl 의 `>> 5`).
-        static constexpr uint32 kCellsPerWord = 32;
+        /// @brief 점유 단어 하나가 담는 칸 수입니다(셰이더와 같은 `SW_VOXEL_CELLS_PER_WORD`, 단어 번호는 `>> SW_VOXEL_WORD_SHIFT`).
+        static constexpr uint32 kCellsPerWord = SW_VOXEL_CELLS_PER_WORD;
+        static_assert( ( 1u << SW_VOXEL_WORD_SHIFT ) == kCellsPerWord, "단어 번호 시프트는 단어당 칸 수의 log2 다" );
 
         float3  _origin{};         ///< 가장 낮은 모서리의 월드 위치
         float32 _cellSize{ 1.0f }; ///< 칸 한 변의 길이(m)

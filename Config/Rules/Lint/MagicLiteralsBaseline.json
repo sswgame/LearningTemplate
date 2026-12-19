@@ -313,7 +313,7 @@
     "Source/Engine/Environment/Water/BuoyancyComponent.cpp": {"float": 4},
     "Source/Engine/Graphics/2D/Render2DSettings.cpp": {"hex": 1},
     "Source/Engine/Graphics/2D/SlicedSpriteDef.cpp": {"integer": 1},
-    "Source/Engine/Graphics/Lighting/ReflectionProbeAsset.cpp": {"float": 3, "hex": 8},
+    "Source/Engine/Graphics/Lighting/ReflectionProbeAsset.cpp": {"float": 2, "hex": 8},
     "Source/Engine/Graphics/Material/MaterialPacking.cpp": {"integer": 10},
     "Source/Engine/Graphics/Material/MaterialRenderProxy.h": {"integer": 1},
     "Source/Engine/Graphics/Material/MaterialXML.cpp": {"hex": 1},

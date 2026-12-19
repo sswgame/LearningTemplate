@@ -580,6 +580,9 @@
 #define SW_VOXEL_PARALLEL_EPSILON 1.0e-8f // 방향 성분 · 외적 길이 제곱이 이보다 작으면 축과 평행으로 본다
 #define SW_VOXEL_OVERLAP_SLACK    1.0e-4f // 상자를 살짝 키우는 비율 — 면에 정확히 닿는 삼각형이 이웃 칸에서 빠지지 않게
 #define SW_VOXEL_LAYER_SLACK      1.0e-2f // 평면이 지나는 층을 고를 때의 여유(칸 크기 비율)
+// 점유 비트 한 단어(uint)의 칸 수와 단어 번호 시프트(C++ SceneVoxelGrid::kCellsPerWord). 칸 번호의 아래 SHIFT 비트가 단어 안 비트 위치다.
+#define SW_VOXEL_CELLS_PER_WORD 32u
+#define SW_VOXEL_WORD_SHIFT     5u
 // 실시간 프로브 갱신의 입력 행 배치(probe_update.hlsl · C++ RealtimeProbeUpdater) — 머리 행 1 + 하늘 SH 행 7 뒤에 볼륨마다 행 여덟.
 #define SW_PROBE_UPDATE_HEADER_ROW_COUNT 8u
 #define SW_PROBE_UPDATE_VOLUME_ROW_COUNT 8u
