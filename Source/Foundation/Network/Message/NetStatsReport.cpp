@@ -80,18 +80,24 @@ namespace sw
                 return left._kind < right._kind;
             }
 
-            /** @brief `<종류>:<수>:<바이트>` 하나를 읽습니다. */
-            [[nodiscard]] static bool tryParseKindEntry( string_view text, NetStatsKindEntry& outEntry )
+            /** @brief `<머리>:<수>:<바이트>` 하나를 머리 글과 두 수로 나눕니다(종류 칸 · 복제 칸이 같은 꼴이다). 콜론이 둘이 아니거나 수가 아니면 false 입니다. */
+            [[nodiscard]] static bool tryParseCountedItem( string_view text, string_view& outHead, uint64& outCount, uint64& outBytes )
             {
                 const size_t firstColon  = text.find( ':' );
                 const size_t secondColon = firstColon == string_view::npos ? string_view::npos : text.find( ':', firstColon + 1 );
                 if ( secondColon == string_view::npos )
                     return false;
-                int32      kind   = 0;
-                const bool bValid = StringUtil::parseInt( text.substr( 0, firstColon ), kind ) &&
-                                    StringUtil::parseUint64( text.substr( firstColon + 1, secondColon - firstColon - 1 ), outEntry._messageCount ) &&
-                                    StringUtil::parseUint64( text.substr( secondColon + 1 ), outEntry._byteCount );
-                const bool bInvalidEntry = bValid == false || kind < 0 || NetMessageKindStatsTable::kKindCount <= kind;
+                outHead = text.substr( 0, firstColon );
+                return StringUtil::parseUint64( text.substr( firstColon + 1, secondColon - firstColon - 1 ), outCount ) && StringUtil::parseUint64( text.substr( secondColon + 1 ), outBytes );
+            }
+
+            /** @brief `<종류>:<수>:<바이트>` 하나를 읽습니다. */
+            [[nodiscard]] static bool tryParseKindEntry( string_view text, NetStatsKindEntry& outEntry )
+            {
+                string_view kindText;
+                int32       kind          = 0;
+                const bool  bValid        = tryParseCountedItem( text, kindText, outEntry._messageCount, outEntry._byteCount ) && StringUtil::parseInt( kindText, kind );
+                const bool  bInvalidEntry = bValid == false || kind < 0 || NetMessageKindStatsTable::kKindCount <= kind;
                 if ( bInvalidEntry )
                     return false;
                 outEntry._kind = static_cast<uint8>( kind );
@@ -121,7 +127,7 @@ namespace sw
                     const NetMessageKindStats& entry = stats.get( static_cast<uint8>( kind ) );
                     if ( entry._messageCount == 0 )
                         continue;
-                    outListEntry.push_back( NetStatsKindEntry{ entry._messageCount, entry._byteCount, static_cast<uint8>( kind ) } );
+                    outListEntry.push_back( NetStatsKindEntry{ entry, static_cast<uint8>( kind ) } );
                 }
                 VectorUtil::sort( outListEntry, &isLargerKind );
                 if ( outListEntry.size() > static_cast<size_t>( NetStatsReport::kMaxKindEntry ) )
@@ -164,15 +170,12 @@ namespace sw
                 bool bValid = true;
                 StringUtil::forEachToken( value, ",", [&outListEntry, &bValid]( string_view token ) -> bool
                 {
-                    const size_t         firstColon  = token.find( ':' );
-                    const size_t         secondColon = firstColon == string_view::npos ? string_view::npos : token.find( ':', firstColon + 1 );
+                    string_view          name;
                     NetStatsReplicaEntry entry;
-                    bValid = secondColon != string_view::npos && NetStatsReport::isValidReplicaName( token.substr( 0, firstColon ) ) &&
-                             StringUtil::parseUint64( token.substr( firstColon + 1, secondColon - firstColon - 1 ), entry._updateCount ) &&
-                             StringUtil::parseUint64( token.substr( secondColon + 1 ), entry._byteCount );
+                    bValid = tryParseCountedItem( token, name, entry._updateCount, entry._byteCount ) && NetStatsReport::isValidReplicaName( name );
                     if ( bValid )
                     {
-                        entry._name = string( token.substr( 0, firstColon ) );
+                        entry._name = string( name );
                         outListEntry.push_back( std::move( entry ) );
                     }
                     return bValid;

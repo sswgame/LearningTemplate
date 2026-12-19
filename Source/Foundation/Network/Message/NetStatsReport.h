@@ -57,11 +57,9 @@ namespace sw
 namespace sw
 {
     /** @brief 메시지 종류 하나의 셈입니다(보고 줄의 `kinds=`(받은 쪽) · `sentKinds=`(보낸 쪽) 칸 한 항목). */
-    struct NetStatsKindEntry
+    struct NetStatsKindEntry : NetMessageKindStats
     {
-        uint64 _messageCount{ 0 };
-        uint64 _byteCount{ 0 };
-        uint8  _kind{ 0 };
+        uint8 _kind{ 0 };
     };
 } // namespace sw
 
