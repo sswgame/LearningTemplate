@@ -70,7 +70,7 @@ Windows: `py -3 -m Scripts scenario-bisect <체인> <단계> [--preset Ninja-Deb
 2. `run_cdb_command` 로 읽기 명령만 쓴다: `!analyze -v` → `.ecxr` → `kb` · `~*k`(모든 스레드) · `lm`(모듈 판) · `!locks`. 외부 실행 · 확장 읽기 · 파일 쓰기(`.shell` · `.load*` · `.dump`)는 훅 `no-debugger-escape` 가 막는다.
 3. 스택의 심볼은 CodeGraph 로 원문 · 호출처를 읽고, 끝나면 `close_cdb_session`.
 
-도구는 메인 세션 · `implementer` · `survey`(general-purpose)에 있다. `scout` · `mechanical` 에는 없다. Linux · Android 는 덤프가 없다. 로그 폴더의 크래시 문맥 · 보고 글(`CrashHandler::writeContextFile` · `writeReport`)과 그 안의 심볼 열쇠(`SymbolKey`)로 본다.
+도구는 메인 세션 · `implementer` · `survey`(`surveyor`)에 있다. `scout` · `mechanical` 에는 없다. Linux · Android 는 덤프가 없다. 로그 폴더의 크래시 문맥 · 보고 글(`CrashHandler::writeContextFile` · `writeReport`)과 그 안의 심볼 열쇠(`SymbolKey`)로 본다.
 
 ## 7. GPU 캡처 읽기(RenderDoc)
 

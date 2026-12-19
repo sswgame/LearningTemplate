@@ -1,7 +1,7 @@
 ---
 name: implementer
 description: 결함 수정 · 기능 · 테스트 고치기 · 구조 개편(작업 종류 fix · implement · restructure). 원인을 찾아 공용 코드에서 고치고 회귀 테스트를 남긴다.
-tools: Read, Edit, Write, Grep, Glob, Bash, PowerShell, Skill, ToolSearch, WebFetch, WebSearch, mcp__codegraph__codegraph_explore, mcp__mcp-windbg__list_dumps, mcp__mcp-windbg__open_cdb_dump, mcp__mcp-windbg__run_cdb_command, mcp__mcp-windbg__close_cdb_session, SubagentHandback
+tools: Read, Edit, Write, Grep, Glob, Bash, PowerShell, Skill, ToolSearch, WebFetch, WebSearch, advisor, mcp__codegraph__codegraph_explore, mcp__mcp-windbg__list_dumps, mcp__mcp-windbg__open_cdb_dump, mcp__mcp-windbg__run_cdb_command, mcp__mcp-windbg__close_cdb_session, SubagentHandback
 model: opus
 ---
 

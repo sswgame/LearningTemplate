@@ -48,7 +48,7 @@
 | 결함 | `superpowers:systematic-debugging`(가설 → 증거) · `test-driven-development`(회귀 테스트) · `engineering:debug`(보충) · 크래시 덤프는 MCP `mcp-windbg`(`scenario-debug` 6 절) |
 | 완료 보고 · 리뷰 | 보고 전 `superpowers:verification-before-completion` · 변경분 `/code-review` · 보안 변경분 `/security-review` · `engineering:code-review`(보충) · 받은 지적은 `superpowers:receiving-code-review` · 하루 요약을 청하면 `engineering:standup` |
 | 설계 · 계획 · 테스트 설계 | `superpowers:brainstorming` · `writing-plans` · `engineering:system-design` · `architecture` · `testing-strategy` |
-| 영역 점검 · 구조 정리 | `engineering:tech-debt` · 서브시스템 지도 `code-graph:code-graph`(HTML 은 스크래치패드) · 병합 뒤 폴더별 단일화는 `code-simplifier`(작업 종류 restructure) · `/simplify` |
+| 영역 점검 · 구조 정리 | `engineering:tech-debt` · 서브시스템 지도 `code-graph:code-graph`(HTML 은 스크래치패드) · 병합 뒤 폴더별 단일화는 `code-simplifier`(작업 종류 simplify) · `/simplify` |
 | 맡길 때 | `feature-dev:code-explorer`(find) · `code-reviewer`(review) · `code-architect`(plan). 나눌지 판단은 `superpowers:dispatching-parallel-agents`, 띄움은 `agent-dispatch` |
 | C++ 정의 · 참조 · 진단 보충 | `LSP`(clangd) · `getDiagnostics` 는 메인 폴더 세션에서 CodeGraph 가 못 주는 매크로 · 템플릿 · 오버로드 확인에만 쓴다. 워크트리 작업자 도구에는 없다(clangd 는 메인 폴더 하나만 색인한다, Serena 를 접은 이유와 같다) |
 | 결과 공유 | `claude-artifacts`(guide 먼저, 비공개로 올리고 공개는 사용자가 한다) · `dataviz` |

@@ -63,7 +63,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Skill|Read|Bash|Shell|PowerShell|mcp__codegraph__.*|MCP:.*",
+        "matcher": "Skill|Read|Bash|Shell|PowerShell|advisor|mcp__codegraph__.*|MCP:.*",
         "hooks": [
           {
             "type": "command",

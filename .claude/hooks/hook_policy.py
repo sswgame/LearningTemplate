@@ -688,6 +688,10 @@ def validate_agent_prompt(tool_input: dict, rules: dict, editor_types: tuple[str
         wrong.append(f"effort {tool_input.get('effort')} → {' | '.join(kind['efforts'])}")
     if wrong:
         return f"작업 종류 {name} 에 맞지 않는 호출: " + ", ".join(wrong) + " (.claude/hooks/HookRules.json _agentPrompt.kinds)."
+    # 낮은 모델(sonnet · haiku)은 판단이 필요 없게 입력이 정해진 일에만 쓴다 — 그 증거 문구를 지시문에 요구한다(`requiredByModel`).
+    unmet = [item["name"] for item in kind.get("requiredByModel", {}).get(tool_input.get("model"), []) if not any(search_text(pattern, prompt) for pattern in item["anyOf"])]
+    if unmet:
+        return f"작업 종류 {name} 를 {tool_input.get('model')} 로 띄우려면 지시문에 있어야 한다: " + " · ".join(unmet) + " — 아니면 한 등급 위 모델로 띄운다(.claude/hooks/HookRules.json _agentPrompt.kinds)."
     if kind["edits"]:
         if subagent_type not in editor_types:
             return f"작업 종류 {name} 는 코드를 고친다 — 작업 규칙을 주입받는 에이전트({' | '.join(editor_types)})로만 띄운다(.claude/hooks/HookRules.json _subagentStart.editors)."

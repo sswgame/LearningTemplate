@@ -644,7 +644,47 @@ class AgentDispatchTest(unittest.TestCase):
     def test_single_file_fix_takes_the_middle_model(self):
         call = {"subagent_type": "implementer", "model": "sonnet", "effort": "medium", "prompt": "작업 종류: fix\n대상 파일 A.cpp. 완료 조건: 테스트 통과."}
         self.assertIsNone(self.check(call, self.rules))
-        self.assertIn("model", self.check({**call, "prompt": call["prompt"].replace("fix", "implement")}, self.rules))
+        # sonnet 은 implement 에서도 받되 한 폴더 안의 일이라는 증거 문구가 있어야 한다
+        as_implement = {**call, "prompt": call["prompt"].replace("fix", "implement")}
+        self.assertIn("한 폴더 안", self.check(as_implement, self.rules))
+        self.assertIsNone(self.check({**as_implement, "prompt": as_implement["prompt"] + " 범위: 한 폴더 안."}, self.rules))
+        self.assertIn("model", self.check({**as_implement, "model": "haiku", "prompt": as_implement["prompt"] + " 한 폴더 안."}, self.rules))
+
+    def test_lower_models_need_the_required_prompt_text(self):
+        """haiku · sonnet 으로 낮춘 종류는 입력이 정해진 일이라는 증거 문구를 지시문에 요구한다(사용자 2026-12-19: 성능을 지키며 haiku 를 넓힌다)."""
+        fix = {"subagent_type": "implementer", "model": "haiku", "effort": "medium", "prompt": "작업 종류: fix\n대상 파일 A.cpp. 완료 조건: 테스트 통과."}
+        self.assertIn("옛 글", self.check(fix, self.rules))
+        spec = " 옛 글: `old` 를 새 글: `new` 로 바꾼다."
+        self.assertIsNone(self.check({**fix, "prompt": fix["prompt"] + spec}, self.rules))
+        survey = {"subagent_type": "surveyor", "model": "haiku", "effort": "medium", "prompt": "작업 종류: survey\n전수 조사."}
+        self.assertIn("세는 명령", self.check(survey, self.rules))
+        self.assertIsNone(self.check({**survey, "prompt": survey["prompt"] + " 세는 명령: rg -c X. 보고에 남은 수 / 전체 수."}, self.rules))
+        self.assertIsNone(self.check({**survey, "model": "sonnet"}, self.rules))   # sonnet 은 증거 문구 없이 받는다
+        review = {"subagent_type": "code-reviewer", "model": "sonnet", "effort": "high", "prompt": "작업 종류: review\n이 변경을 본다."}
+        self.assertIn("한 파일", self.check(review, self.rules))
+        self.assertIsNone(self.check({**review, "prompt": review["prompt"] + " 기계적 개명 한 파일."}, self.rules))
+        self.assertIsNone(self.check({**review, "model": "opus"}, self.rules))
+
+    def test_simplify_kind_is_split_from_the_conflict_kind(self):
+        call = {"subagent_type": "code-simplifier:code-simplifier", "model": "opus", "effort": "medium", "prompt": "작업 종류: simplify\n범위: Source/Engine/Audio 폴더. 완료 조건: 같은 일의 사본 0."}
+        self.assertIsNone(self.check(call, self.rules))
+        as_restructure = {**call, "prompt": call["prompt"].replace("simplify", "restructure")}
+        self.assertIn("subagent_type", self.check(as_restructure, self.rules))   # 충돌 풀기 종류에서 빠졌다
+        self.assertIn("effort", self.check({**call, "effort": "xhigh"}, self.rules))
+
+    def test_worker_tools_are_wired_and_marked(self):
+        """작업자는 advisor 를 두 시점에 부르라는 주입 글을 받고, 그 에이전트 정의에 도구가 있고, 호출은 표지로 남는다."""
+        editors = self.start["editors"]
+        self.assertTrue(any("advisor" in line for line in editors["context"]))
+        agents = Path(__file__).resolve().parents[1] / "agents"
+        for name in ("implementer", "code-reviewer"):
+            text = (agents / f"{name}.md").read_text(encoding="utf-8")
+            self.assertRegex(text, r"(?m)^tools:.*\badvisor\b", name)
+        with open(hook_policy.RULES_PATH, encoding="utf-8") as file:
+            table = json.load(file)
+        self.assertIn({"marker": "advisor", "tool": "^advisor$"}, table["_markers"])
+        settings = json.loads((Path(__file__).resolve().parents[1] / "settings.json").read_text(encoding="utf-8"))
+        self.assertIn("advisor", settings["hooks"]["PostToolUse"][0]["matcher"].split("|"))
 
     def test_fixed_output_constraint_is_refused(self):
         common = "작업 종류: implement\n대상 파일 A.cpp. 완료 조건: 테스트 통과."
@@ -785,7 +825,7 @@ class HookRegistrationTest(unittest.TestCase):
         for event in ("PreToolUse", "PostToolUse"):   # `.*` 없이 서버 이름만 적은 매처는 정확한 이름으로 비교돼 아무 도구에도 맞지 않는다
             for entry in self.hooks[event]:
                 self.assertFalse("mcp__" in entry["matcher"] and re.fullmatch(r"[A-Za-z0-9_\- ,|]*", entry["matcher"]), entry["matcher"])
-        marker_tools = ("Skill", "Read", "Bash", "PowerShell", "mcp__codegraph__codegraph_explore", "mcp__codegraph__codegraph_callers")
+        marker_tools = ("Skill", "Read", "Bash", "PowerShell", "advisor", "mcp__codegraph__codegraph_explore", "mcp__codegraph__codegraph_callers")
         for tool in marker_tools:
             self.assertTrue(self.is_covered("PostToolUse", tool), tool)
         for entry in self.table["_markers"]:   # 새 표지 도구는 위 목록과 매처에 함께 올린다

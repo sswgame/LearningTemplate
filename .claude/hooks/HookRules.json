@@ -19,7 +19,7 @@
     "_comment": "하위 에이전트를 띄우거나 재개할 때 문맥 맨 앞에 넣는 글(사용자 2026-12-11 \"하위 에이전트들도 모두 적용\"). 강제는 _rules 가 하고, 여기는 거절되기 전에 알린다. 넣는 글은 10,000 자를 넘으면 앞머리만 전해진다(훅 문서 \"JSON output\") — test_tool_policy 가 길이를 본다.",
     "context": [
       "[저장소 필수] 하위 에이전트도 아래를 지킨다. 훅이 어긴 호출을 거절한다.",
-      "1. 코드 · 주석 · 커밋 메시지 · .md 를 쓰기 전에 Skill 도구로 ponytail 을 부른다(Skill 도구가 없는 플러그인 에이전트는 건너뛴다).",
+      "1. 코드 · 주석 · 커밋 메시지 · .md 를 쓰기 전에 Skill 도구로 ponytail 을 부른다(Skill 도구가 없는 플러그인 에이전트는 `.claude/skills/<이름>/SKILL.md` 를 Read 해 같은 본문을 얻는다 — 아래 4 번의 스킬도 같다).",
       "2. Source · Test 코드는 CodeGraph MCP(`mcp__codegraph__codegraph_explore`)가 보이면 먼저 사용한다. MCP가 제공되지 않으면 로컬 `codegraph query` · `callers` · `impact` 명령으로 심볼과 영향 범위를 찾는다. 주석 · 문구 검색은 필요한 범위에서만 ripgrep을 쓴다.",
       "3. 셸의 grep · sed · cat · find 로 파일을 읽지 않는다. Read · Glob · Grep 도구를 쓴다.",
       "4. 온라인 · 서버 · 보안 코드는 security-and-hardening, 외부 API 는 source-driven-development, 옮기기 · 이름 바꾸기는 deprecation-and-migration, 병합 · 점검은 code-review-and-quality, 시나리오 실패 · 크래시 덤프(.dmp)는 scenario-debug, 검증 · push 는 preflight, Linux 는 linux-verify 스킬을 먼저 부른다.",
@@ -44,7 +44,8 @@
         "- 남은 것은 커밋 본문 끝에 적는다(같은 결함이 있는 다른 위치 · 필요했지만 만들지 않은 공용 형식도 함께). 새 결함 후보는 이 갈래에서 바로 검사해 고치거나 근거를 적고, NEXT 줄이나 새 워크트리로 옮기지 않는다.",
         "- 같은 일의 정본은 docs/agents/CommonStructures.md 에서 먼저 찾는다. 있으면 쓰거나 넓히고 옆에 새로 만들지 않는다.",
         "- 따로 둘 근거는 둘뿐이다(합치면 성능이 숫자로 떨어짐 · 형식으로 막던 결함을 옮길 수 없음). 고칠 양 · '지금은 둘뿐' · 출력 · 바이트 · 칸이 바뀜은 근거가 아니다.",
-        "- 맡은 범위 · 완료 조건은 지시문이 정한다. 도는 동안 띄운 쪽이 요구를 덧붙이지 않으므로, 범위 밖의 일은 고치지 말고 커밋 본문 끝에 적는다."
+        "- 맡은 범위 · 완료 조건은 지시문이 정한다. 도는 동안 띄운 쪽이 요구를 덧붙이지 않으므로, 범위 밖의 일은 고치지 말고 커밋 본문 끝에 적는다.",
+        "- 도구 목록에 `advisor` 가 있으면 두 번 부른다: 첫 고침 전(접근을 정하기 전)과 커밋 · 보고 전. 부르면 전체 기록이 넘어가므로 그 밖에는 막혔을 때만 부른다. 조언과 내가 모은 증거가 어긋나면 조용히 바꾸지 말고 한 번 더 불러 어긋남을 묻는다."
       ],
       "required": [
         { "name": "C++ 표준(C++17 — concept · consteval 금지)", "anyOf": ["C\\+\\+17"] },
@@ -58,7 +59,8 @@
         { "name": "남은 것 · 같은 결함이 있는 다른 위치 · 만들지 않은 공용 형식은 커밋 본문 끝에", "anyOf": ["남은 것[^\\n]{0,40}커밋 본문", "커밋 본문[^\\n]{0,40}남은 것"] },
         { "name": "같은 일의 정본은 CommonStructures 에서 먼저 찾는다", "anyOf": ["CommonStructures"] },
         { "name": "따로 둘 근거는 둘뿐이다", "anyOf": ["따로 둘 근거"] },
-        { "name": "보고 본문은 파일에, 돌려주는 것은 5 줄 이내", "anyOf": ["5 줄 이내"] }
+        { "name": "보고 본문은 파일에, 돌려주는 것은 5 줄 이내", "anyOf": ["5 줄 이내"] },
+        { "name": "advisor 는 첫 고침 전과 커밋 · 보고 전에 부른다", "anyOf": ["advisor[^\\n]{0,40}두 번"] }
       ]
     }
   },
@@ -72,7 +74,8 @@
     "kinds": {
       "find": { "_comment": "파일 · 심볼 위치, 짧은 사실 질문, 한 흐름의 실행 경로 추적 — 결론만 5 줄 이내로 받는다(쓰기 도구 없음. feature-dev:code-explorer 도 Write 가 없어 여기에 둔다)", "subagentTypes": ["scout", "feature-dev:code-explorer"], "models": ["haiku", "sonnet"], "efforts": ["low", "medium"], "edits": false },
       "web": { "_comment": "공식 문서 · 웹 페이지 읽기", "subagentTypes": ["web-fetch"], "models": ["haiku", "sonnet"], "efforts": ["low"], "edits": false },
-      "survey": { "_comment": "전수조사 · 후보 목록 · 크래시 덤프 읽기(mcp-windbg)를 scratchpad 보고서로(코드를 고치지 않는다). 보고서 파일을 써야 해서 쓰기 도구가 없는 scout · Explore · feature-dev:code-explorer 는 받지 않는다", "subagentTypes": ["general-purpose"], "models": ["sonnet"], "efforts": ["medium", "high"], "edits": false },
+      "survey": { "_comment": "전수조사 · 후보 목록 · 크래시 덤프 읽기(mcp-windbg)를 scratchpad 보고서로(코드를 고치지 않는다). 보고서 파일을 써야 해서 쓰기 도구가 없는 scout · Explore · feature-dev:code-explorer 는 받지 않는다", "subagentTypes": ["surveyor"], "models": ["sonnet", "haiku"], "efforts": ["medium", "high"], "edits": false,
+        "requiredByModel": { "haiku": [ { "name": "haiku 조사는 세는 명령이 정해진 일만(지시문에 `세는 명령` 과 `남은 수 / 전체 수` 를 적는다)", "anyOf": ["세는 명령[\\s\\S]{0,400}남은 수 ?/ ?전체 수"] } ] } },
       "mechanical": { "_comment": "표 · 스크립트로 되는 이전 · 개명 · 주석 다듬기 · 문서 정리", "subagentTypes": ["mechanical"], "models": ["sonnet"], "efforts": ["medium"], "edits": true },
       "script-run": {
         "_comment": "정해진 명령 차례만 돌리고 결과를 옮긴다(rename-symbol --reapply · 치환 스크립트 다시 돌리기 · --ratchet · 보고 집계). 판단 · 손 편집 · 충돌 풀기는 하지 않는다 — 결과가 기대와 다르면 멈추고 보고한다. 결과 diff 검토는 sonnet 이상 몫(2026-11-27 사용자 \"haiku 등도 사용하는게 나은 부분\").",
@@ -83,10 +86,20 @@
           { "name": "스크립트 밖의 손 편집 금지", "anyOf": ["손 편집[^\\n]{0,10}(금지|하지 않)"] }
         ]
       },
-      "fix": { "_comment": "한 파일 안에서 끝나는 단순 결함 수정(사용자 2026-12-12 \"한 파일짜리 단순 결함 수정은 sonnet 도 허용\"). 여러 파일 · 층에 걸치면 implement", "subagentTypes": ["implementer"], "models": ["sonnet"], "efforts": ["medium"], "edits": true },
-      "implement": { "_comment": "기능 · 결함 수정, 테스트 고치기", "subagentTypes": ["implementer", "code-simplifier:code-simplifier"], "models": ["opus"], "efforts": ["medium", "high"], "edits": true },
-      "restructure": { "_comment": "구조 개편, 여러 갈래 통합 · 충돌 풀기, 엔진 비교 설계, 병합 뒤 폴더별 단일화 · 공통화(code-simplifier)", "subagentTypes": ["implementer", "integrator", "code-simplifier:code-simplifier"], "models": ["opus"], "efforts": ["high", "xhigh"], "edits": true },
-      "review": { "_comment": "통합 전 독립 검토", "subagentTypes": ["code-reviewer", "feature-dev:code-reviewer"], "models": ["opus"], "efforts": ["high"], "edits": false },
+      "fix": { "_comment": "한 파일 안에서 끝나는 단순 결함 수정(사용자 2026-12-12 \"한 파일짜리 단순 결함 수정은 sonnet 도 허용\"). 여러 파일 · 층에 걸치면 implement", "subagentTypes": ["implementer"], "models": ["sonnet", "haiku"], "efforts": ["medium"], "edits": true,
+        "requiredByModel": { "haiku": [ { "name": "haiku 고침은 띄운 쪽이 바꿈을 정해 준 일만(지시문에 `옛 글` 과 `새 글` 을 적는다)", "anyOf": ["옛 글[\\s\\S]{0,600}새 글"] } ] } },
+      "implement": {
+        "_comment": "기능 · 결함 수정, 테스트 고치기. 한 폴더 안에서 끝나는 일은 sonnet(사용자 2026-12-19 advisor 와 함께 쓰는 등급), 여러 층 · 폴더에 걸치면 opus",
+        "subagentTypes": ["implementer"], "models": ["opus", "sonnet"], "efforts": ["medium", "high"], "edits": true,
+        "requiredByModel": { "sonnet": [ { "name": "sonnet 은 한 폴더 안에서 끝나는 일만(범위에 `한 폴더 안` 이라고 적는다)", "anyOf": ["한 폴더 안"] } ] }
+      },
+      "simplify": { "_comment": "병합 뒤 닿은 폴더 하나의 단일화 · 공통화(code-simplifier). 충돌 풀기 · 엔진 비교 설계(restructure)보다 범위가 한 폴더로 좁다", "subagentTypes": ["code-simplifier:code-simplifier"], "models": ["opus"], "efforts": ["medium", "high"], "edits": true },
+      "restructure": { "_comment": "구조 개편, 여러 갈래 통합 · 충돌 풀기, 엔진 비교 설계(폴더별 단일화는 simplify)", "subagentTypes": ["implementer", "integrator"], "models": ["opus"], "efforts": ["high", "xhigh"], "edits": true },
+      "review": {
+        "_comment": "통합 전 독립 검토. 한 파일 · 기계적 변경은 sonnet 도 받는다(사용자 2026-12-19). 여러 파일 · 보안 · 온라인 서버는 opus",
+        "subagentTypes": ["code-reviewer", "feature-dev:code-reviewer"], "models": ["opus", "sonnet"], "efforts": ["high"], "edits": false,
+        "requiredByModel": { "sonnet": [ { "name": "sonnet 검토는 한 파일 · 기계적 변경만(지시문에 `한 파일` 또는 `기계적` 이라고 적는다)", "anyOf": ["한 파일", "기계적"] } ] }
+      },
       "plan": { "_comment": "구현 계획 · 설계 대안", "subagentTypes": ["Plan", "feature-dev:code-architect"], "models": ["opus"], "efforts": ["high"], "edits": false }
     },
     "_requiredComment": "고치는 종류의 지시문에 있어야 할 것 — 그 띄움에만 있는 것뿐이다. 모든 작업자에게 같은 규칙(C++17 · 빌드 금지 · 커밋 양식 …)은 _subagentStart.editors 가 주입한다(사용자 2026-12-12: 상용구를 지시문에서 뺀다). 맡기기 전에 범위 · 완료 조건을 정하고, 도는 작업자에게 요구를 덧붙이지 않는다.",
@@ -114,6 +127,10 @@
       "marker": "doc:{1}",
       "tool": "^Read$",
       "path": "/docs/agents/(\\w+)\\.md$"
+    },
+    {
+      "marker": "advisor",
+      "tool": "^advisor$"
     }
   ],
   "_rules": [
