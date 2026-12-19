@@ -224,9 +224,7 @@ namespace sw
 
     void AdventureGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        if ( deltaTime <= 0.0f )
-            return;
+        const float32                       deltaTime         = frameTime.count();
         const AdventureRegionCatalog* const pRegions          = findRegions();
         GameStateComponent* const           pState            = GameStateComponent::findOnOwner( *this );
         QuestLogComponent* const            pQuestLog         = findOnPlayerState<QuestLogComponent>();

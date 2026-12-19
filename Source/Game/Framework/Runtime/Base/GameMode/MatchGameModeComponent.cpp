@@ -60,9 +60,6 @@ namespace sw
 
     void MatchGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        if ( deltaTime <= 0.0f )
-            return;
         if ( isMatchEnded() == false )
         {
             updateMatch( frameTime );

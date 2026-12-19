@@ -203,7 +203,7 @@ namespace sw
     void ActionPlatformerGameModeComponent::updateGame( GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();
-        if ( deltaTime <= 0.0f || _run.getState() != ActionStageState::Playing )
+        if ( _run.getState() != ActionStageState::Playing )
             return;
         // 죽어 있는 동안 몸은 멈춘다 — 흐름이 다시 세울 때까지 입력 · 몸을 진행하지 않는다.
         if ( _respawn.isDead() )

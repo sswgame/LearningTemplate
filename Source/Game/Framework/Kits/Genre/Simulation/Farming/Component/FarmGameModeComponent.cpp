@@ -115,8 +115,6 @@ namespace sw
     void FarmGameModeComponent::updateGame( GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();
-        if ( deltaTime <= 0.0f )
-            return;
 
         // 농부는 폰의 의도대로 움직인다. 누가 냈는지(플레이어 또는 자동 농부)는 모른다. 빙의는 틱이 끝난 뒤 플러시가 스위치에 맞춘다.
         const PawnComponent* pFarmerPawn = findFarmerPawn();
