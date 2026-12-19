@@ -48,17 +48,6 @@ namespace sw
         /// @brief 소실 때 한 번에 보고할 표지의 수입니다(Vulkan 은 파이프라인 단계마다 하나씩 돌려준다).
         static constexpr uint32 kMaxReported = 8;
 
-        /** @brief 이 실행이 브레드크럼을 쓰는지입니다 — 장치를 만들 때 정한 기동 값(`_rhi._gpuBreadcrumbs` · `-rhi-breadcrumbs`). 백엔드는 `IRHIDevice::isGPUBreadcrumbsEnabled` 를 본다(DRED 는 `_rhi._dred`). */
-        [[nodiscard]] static bool isEnabled();
-
-        /**
-         * @brief 패스 이름을 표에 올리고(처음이면) id 를 돌려줍니다. 같은 이름은 늘 같은 id 입니다. 꺼져 있거나 표가 찼으면 0 입니다.
-         */
-        [[nodiscard]] static uint32 registerPass( string_view name );
-
-        /** @brief id 의 이름을 @p pOutName 에 씁니다(할당 없음). 없는 id 면 false 입니다. */
-        [[nodiscard]] static bool resolve( uint32 id, utf8* pOutName, uint32 capacity );
-
         /// @brief 끝 표지의 비트입니다 — 패스 끝에서 `id | kEndMarkerBit` 을 쓴다. 이름 표의 id 는 `kMaxName` 이하라 겹치지 않는다.
         static constexpr uint32 kEndMarkerBit = 0x80000000u;
 
@@ -100,9 +89,6 @@ namespace sw
             }
             return filled;
         }
-
-        /** @brief CPU 가 마지막으로 기록한 패스의 id 입니다(0 = 없음). GPU 표지를 못 쓰는 백엔드의 소실 보고가 이것을 읽습니다. */
-        [[nodiscard]] static uint32 getLastRecordedID();
 
         /**
          * @brief 디바이스 소실을 보고합니다 — 오류 로그 한 줄, 크래시 문맥(`gpu_last_pass` · `gpu_lost_backend`), 크래시 빵부스러기(`CrashBreadcrumbRing`)에 마지막 패스 이름을 싣습니다.

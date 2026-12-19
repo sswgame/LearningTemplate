@@ -801,7 +801,7 @@ namespace sw
             deviceDesc._bValidationLayer = switches->_bValidationLayer;
             deviceDesc._bDRED            = switches->_bDRED;
             _bGPUBreadcrumbs             = switches->_bGPUBreadcrumbs ? SW_TRUE : SW_FALSE;
-            // 패스 표 쪽(`GPUBreadcrumbs::registerPass`)도 같은 기동 값을 본다. 서비스 범위가 없는 실행은 표가 없어 표지를 남기지 않는다.
+            // 패스 표 쪽(`GPUBreadcrumbs::beginPass`)도 같은 기동 값을 본다. 서비스 범위가 없는 실행은 표가 없어 표지를 남기지 않는다.
             if ( GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>() )
                 pLog->setEnabledAtDeviceCreation( switches->_bGPUBreadcrumbs );
             SW_LOG_INFO_ID( "RHI.DiagnosticSwitches",

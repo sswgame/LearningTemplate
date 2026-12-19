@@ -139,29 +139,28 @@ namespace sw
             {
             }
 
-        protected:
-            bool isEnabledInternal() const override { return _owner.isEnabled(); }
-            void logTextInternal( uint64 objectID, const hashed_string& category, const AbsolutePosition& position, string_view text, const float4& color ) override
+            bool isEnabled() const override { return _owner.isEnabled(); }
+            void logText( uint64 objectID, const hashed_string& category, const AbsolutePosition& position, string_view text, const float4& color ) override
             {
                 _owner.logText( objectID, category, position, text, color );
             }
-            void logLineInternal( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note ) override
+            void logLine( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note ) override
             {
                 _owner.logLine( objectID, category, from, to, color, note );
             }
-            void logSphereInternal( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, float32 radius, const float4& color, string_view note ) override
+            void logSphere( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, float32 radius, const float4& color, string_view note ) override
             {
                 _owner.logSphere( objectID, category, center, radius, color, note );
             }
-            void logBoxInternal( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, const float3& halfExtent, const float4& color, string_view note ) override
+            void logBox( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, const float3& halfExtent, const float4& color, string_view note ) override
             {
                 _owner.logBox( objectID, category, center, halfExtent, color, note );
             }
-            void logArrowInternal( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note ) override
+            void logArrow( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note ) override
             {
                 _owner.logArrow( objectID, category, from, to, color, note );
             }
-            void endFrameInternal() override { _owner.endFrame(); }
+            void endFrame() override { _owner.endFrame(); }
 
         private:
             VisualLoggerSubsystem& _owner;

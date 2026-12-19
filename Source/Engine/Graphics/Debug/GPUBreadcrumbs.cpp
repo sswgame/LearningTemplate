@@ -6,7 +6,6 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
@@ -45,35 +44,16 @@ namespace sw
         return true;
     }
 
-    bool GPUBreadcrumbs::isEnabled()
-    {
-        const GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>();
-        return pLog != nullptr && pLog->isEnabled(); // 서비스 범위가 없는 도구 · 테스트는 표지를 남기지 않는다
-    }
-
-    uint32 GPUBreadcrumbs::registerPass( string_view name )
-    {
-        if ( isEnabled() == false || name.empty() )
-            return 0;
-        GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>();
-        return pLog != nullptr ? pLog->registerPass( name ) : 0; // 서비스 범위가 없는 도구 · 테스트는 표지를 남기지 않는다
-    }
-
-    bool GPUBreadcrumbs::resolve( uint32 id, utf8* pOutName, uint32 capacity )
-    {
-        if ( pOutName == nullptr || capacity == 0 )
-            return false;
-        pOutName[0]                           = '\0';
-        GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>();
-        return pLog != nullptr && pLog->resolve( id, pOutName, capacity );
-    }
-
     uint32 GPUBreadcrumbs::beginPass( IRHIPassCommandList& commands, string_view passName )
     {
-        const uint32 id = registerPass( passName );
+        GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>();
+        // 서비스 범위가 없는 도구 · 테스트는 표지를 남기지 않는다
+        if ( pLog == nullptr || pLog->isEnabled() == false )
+            return 0;
+        const uint32 id = passName.empty() ? 0 : pLog->registerPass( passName );
         if ( id == 0 )
             return 0;
-        engine::findSubsystem<GPUBreadcrumbLogSubsystem>()->recordRecorded( id ); // id 가 0 이 아니면 표가 있다(`registerPass`)
+        pLog->recordRecorded( id );
         commands.writeBreadcrumb( id );
         return id;
     }
@@ -112,14 +92,24 @@ namespace sw
         return report;
     }
 
-    uint32 GPUBreadcrumbs::getLastRecordedID()
+    namespace GPUBreadcrumbsInternal
     {
-        const GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>();
-        return pLog != nullptr ? pLog->getLastRecordedID() : 0;
-    }
+        /// @brief 소실 보고 한 줄을 크래시 빵부스러기에 싣고, @p bSetContext 면 문맥 @p key 에 패스 이름을 적는다. 처리기가 없으면(엔진 없는 도구) 로그만 남는다.
+        void addCrashPass( CrashHandler* pCrashHandler, string_view lineFormat, const utf8* pBackendName, const utf8* pName, CrashContextKey key, bool bSetContext )
+        {
+            if ( pCrashHandler == nullptr )
+                return;
+            utf8 arrLine[constant::buffer::kMax256];
+            formatTruncated( arrLine, sizeof( arrLine ), lineFormat, pBackendName, pName );
+            pCrashHandler->addBreadcrumb( arrLine );
+            if ( bSetContext )
+                pCrashHandler->setContextValue( key, pName );
+        }
+    } // namespace GPUBreadcrumbsInternal
 
     void GPUBreadcrumbs::reportDeviceLost( const utf8* pBackend, const uint32* pGPUID, uint32 gpuCount )
     {
+        using GPUBreadcrumbsInternal::addCrashPass;
         // 보고 여부는 이 실행(서비스 범위)의 것이다. 표가 없으면(엔진 없는 도구) 막을 상태가 없어 늘 보고한다 — 이름은 풀지 못한다.
         GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>();
         if ( pLog != nullptr && pLog->claimLostReport() == false )
@@ -127,24 +117,20 @@ namespace sw
         const utf8* pBackendName = pBackend != nullptr ? pBackend : "unknown";
         // 크래시 문맥 · 빵부스러기는 엔진 서비스의 처리기에 남긴다. 엔진 없는 도구면 처리기가 없다 — 로그만 남는다.
         CrashHandler* const pCrashHandler = engine::findSubsystem<CrashHandler>();
-        utf8                arrLine[constant::buffer::kMax256];
         utf8                arrName[constant::buffer::kMax64];
+        const auto          resolveName = [pLog, &arrName]( uint32 id )
+        { return pLog != nullptr && pLog->resolve( id, arrName, sizeof( arrName ) ); };
 
         // GPU 가 닿은 표지 - 끝난 패스와 돌던 패스로 갈라 이름으로 푼다. 쓰지 못한 백엔드는 없다.
         const Report report   = parse( pGPUID, gpuCount );
         uint32       reported = 0;
         if ( report._lastCompletedID != 0 )
         {
-            if ( resolve( report._lastCompletedID, arrName, sizeof( arrName ) ) )
+            if ( resolveName( report._lastCompletedID ) )
             {
                 ++reported;
                 SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostLastCompleted", "Device lost (%#): the last pass the GPU completed was '%#' (breadcrumb %#)", pBackendName, arrName, report._lastCompletedID );
-                formatTruncated( arrLine, sizeof( arrLine ), "gpu device lost (%#) - GPU last completed pass '%#'", pBackendName, arrName );
-                if ( pCrashHandler != nullptr )
-                {
-                    pCrashHandler->addBreadcrumb( arrLine );
-                    pCrashHandler->setContextValue( CrashContextKey::GPULastCompletedPass, arrName );
-                }
+                addCrashPass( pCrashHandler, "gpu device lost (%#) - GPU last completed pass '%#'", pBackendName, arrName, CrashContextKey::GPULastCompletedPass, true );
             }
             else
             {
@@ -154,35 +140,24 @@ namespace sw
         for ( uint32 index = 0; index < report._inFlightCount; ++index )
         {
             const uint32 id = report._arrInFlightID[index];
-            if ( resolve( id, arrName, sizeof( arrName ) ) == false )
+            if ( resolveName( id ) == false )
             {
                 SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostGPUBreadcrumb", "Device lost (%#): the GPU breadcrumb %# is not in the pass name table", pBackendName, id );
                 continue;
             }
             ++reported;
             SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostGPULast", "Device lost (%#): the GPU was running the pass '%#' (breadcrumb %#, started but not completed)", pBackendName, arrName, id );
-            formatTruncated( arrLine, sizeof( arrLine ), "gpu device lost (%#) - GPU was running pass '%#'", pBackendName, arrName );
             // 크래시 문맥은 키 하나에 값 하나다 - 첫 "돌던 패스" 를 마지막 패스(원인 후보)로 싣는다. 모두 빵부스러기에 남는다.
-            if ( pCrashHandler != nullptr )
-            {
-                pCrashHandler->addBreadcrumb( arrLine );
-                if ( index == 0 )
-                    pCrashHandler->setContextValue( CrashContextKey::GPULastPass, arrName );
-            }
+            addCrashPass( pCrashHandler, "gpu device lost (%#) - GPU was running pass '%#'", pBackendName, arrName, CrashContextKey::GPULastPass, index == 0 );
         }
         if ( reported == 0 )
             SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostBackendLeaves", "Device lost (%#): this backend leaves no GPU-side breadcrumb (or none was written)", pBackendName );
 
         // CPU 가 마지막으로 기록한 패스 - GPU 표지가 없는 백엔드의 유일한 단서이고, 있는 백엔드에는 "어디까지 기록했나" 의 비교 기준이다.
-        if ( resolve( getLastRecordedID(), arrName, sizeof( arrName ) ) )
+        if ( pLog != nullptr && resolveName( pLog->getLastRecordedID() ) )
         {
             SW_LOG_ERROR_ID( "GPUBreadcrumbs.DeviceLostLastPass", "Device lost (%#): the last pass recorded on the CPU was '%#'", pBackendName, arrName );
-            formatTruncated( arrLine, sizeof( arrLine ), "gpu device lost (%#) - last pass recorded on the CPU '%#'", pBackendName, arrName );
-            if ( pCrashHandler != nullptr )
-            {
-                pCrashHandler->addBreadcrumb( arrLine );
-                pCrashHandler->setContextValue( CrashContextKey::GPULastRecordedPass, arrName );
-            }
+            addCrashPass( pCrashHandler, "gpu device lost (%#) - last pass recorded on the CPU '%#'", pBackendName, arrName, CrashContextKey::GPULastRecordedPass, true );
         }
         if ( pCrashHandler != nullptr )
             pCrashHandler->setContextValue( CrashContextKey::GPULostBackend, pBackendName );
@@ -202,12 +177,10 @@ namespace sw
         if ( passName.empty() )
             return;
         _breadcrumbID = GPUBreadcrumbs::beginPass( _commands, passName );
-        // 이벤트 표지는 끝이 0 인 글을 받는다 — 이름을 고정 칸에 옮긴다(넘으면 자른다).
-        utf8         arrName[constant::buffer::kMax64];
-        const size_t copyLength = passName.size() < sizeof( arrName ) - 1 ? passName.size() : sizeof( arrName ) - 1;
-        Memory::copy( arrName, passName.data(), copyLength );
-        arrName[copyLength] = '\0';
-        _commands.beginEventMarker( arrName );
+        // 이벤트 표지는 끝이 0 인 글을 받는다 — 이름을 고정 칸에 옮긴다(넘으면 UTF-8 글자 경계에서 자른다).
+        fixed_string<constant::buffer::kMax64> eventName;
+        eventName.assignTruncated( passName );
+        _commands.beginEventMarker( eventName.c_str() );
         _bEventOpen         = SW_TRUE;
         _timestampBeginSlot = timestampBeginSlot;
         if ( _timestampBeginSlot != kNoTimestamp )

@@ -182,8 +182,9 @@ namespace sw
 
 /**
  * @brief 메시지 id 하나의 서식을 표에 올립니다(.cpp 의 파일 범위, `namespace sw` 안). @p tag 는 정적 이름을 만드는 식별자입니다.
- * @details 예: `SW_GPU_MESSAGE_FORMAT( presentPixel, SW_GPU_MESSAGE_ID_PRESENT_PIXEL, LogLevel::Info, "present pixel color %# %# %#",
- *          GPUMessageArgument::Float, GPUMessageArgument::Float, GPUMessageArgument::Float, GPUMessageArgument::None, "present_output.hlsli" );`
+ * @details 쓰는 인자 칸의 종류를 끝에 칸 순서대로 적는다(1 ~ `SW_GPU_MESSAGE_ARG_COUNT` 개). 적지 않은 칸은 `GPUMessageArgument::None` 이다.
+ *          예: `SW_GPU_MESSAGE_FORMAT( presentPixel, SW_GPU_MESSAGE_ID_PRESENT_PIXEL, LogLevel::Info, "present pixel color %# %# %#", "present_output.hlsli",
+ *          GPUMessageArgument::Float, GPUMessageArgument::Float, GPUMessageArgument::Float );`
  */
-#define SW_GPU_MESSAGE_FORMAT( tag, id, severity, pFormat, argument0, argument1, argument2, arg3, pSource ) \
-    SW_STATIC_REGISTRATION( gpuMessageFormat, ::sw::GPUMessageFormat, ::sw::GPUMessageFormatRegistrar, tag, id, severity, pFormat, { argument0, argument1, argument2, arg3 }, pSource )
+#define SW_GPU_MESSAGE_FORMAT( tag, id, severity, pFormat, pSource, ... ) \
+    SW_STATIC_REGISTRATION( gpuMessageFormat, ::sw::GPUMessageFormat, ::sw::GPUMessageFormatRegistrar, tag, id, severity, pFormat, { __VA_ARGS__ }, pSource )
