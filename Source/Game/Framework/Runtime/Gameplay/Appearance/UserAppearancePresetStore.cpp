@@ -183,9 +183,4 @@ namespace sw
         StringUtil::assignBytes( outBytes, *text );
         return true;
     }
-
-    bool UserAppearancePresetStore::readBytes( const uint8* pData, size_t size )
-    {
-        return loadFromDetachedText( string_view( reinterpret_cast<const utf8*>( pData ), size ) );
-    }
 } // namespace sw

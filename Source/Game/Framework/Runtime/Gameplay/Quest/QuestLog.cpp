@@ -146,8 +146,7 @@ namespace sw
         pEntered->_stageTime       = 0.0f;
         pEntered->_bAwaitingChoice = SW_FALSE;
         pEntered->_listCount.assign( pStage->_listObjective.size(), 0 );
-        const bool bHasReward = pStage->_reward._items.isEmpty() == false || pStage->_reward._values.isEmpty() == false || pStage->_reward._listAction.empty() == false;
-        pushEvent( QuestEvent::Kind::StageEntered, *pEntered, nullopt, 0, bHasReward ? &pStage->_reward : nullptr );
+        pushEvent( QuestEvent::Kind::StageEntered, *pEntered, nullopt, 0, pStage->_reward.isEmpty() ? nullptr : &pStage->_reward );
         for ( const GameActionCall& call : pStage->_reward._listAction )
         {
             ActionContext context;
@@ -173,21 +172,7 @@ namespace sw
             pushEvent( QuestEvent::Kind::Completed, progress );
             return;
         }
-        bool bHasRequired = false;
-        for ( const QuestObjective& objective : pStage->_listObjective )
-        {
-            bHasRequired = bHasRequired || objective._bOptional == SW_FALSE;
-        }
-        if ( bHasRequired )
-            return;
-        if ( pStage->_listBranch.empty() == false )
-        {
-            progress._bAwaitingChoice = SW_TRUE;
-            pushEvent( QuestEvent::Kind::AwaitingChoice, progress );
-            return;
-        }
-        if ( pStage->_nextStage.empty() == false )
-            enterStage( questID, quest, pStage->_nextStage, depth + 1 );
+        tryAdvance( progress, depth + 1 ); // 필수 목표가 없는 단계는 들어서자마자 넘어간다(목표 수는 1 이상이라 새 단계의 필수 목표는 아직 끝나지 않았다)
     }
 
     void QuestLog::reconcileWithDefinition( QuestProgress& inoutProgress, const QuestDef& quest )
@@ -212,7 +197,7 @@ namespace sw
             inoutProgress._bAwaitingChoice = SW_FALSE;
     }
 
-    void QuestLog::tryAdvance( QuestProgress& progress )
+    void QuestLog::tryAdvance( QuestProgress& progress, int32 depth )
     {
         const QuestDef*   pQuest = _pCatalog->find( progress._questID );
         const QuestStage* pStage = pQuest != nullptr ? pQuest->findStage( progress._stageID ) : nullptr;
@@ -231,7 +216,7 @@ namespace sw
             return;
         }
         if ( pStage->_nextStage.empty() == false )
-            enterStage( progress._questID, *pQuest, pStage->_nextStage, 0 );
+            enterStage( progress._questID, *pQuest, pStage->_nextStage, depth );
     }
 
     int32 QuestLog::applyNotify( const hashed_string& questID, const hashed_string& kind, const hashed_string& target, const TagID tag, int32 value, bool bAbsolute )
@@ -268,7 +253,7 @@ namespace sw
                     pushEvent( QuestEvent::Kind::ObjectiveDone, progress, static_cast<int32>( index ), after );
             }
             if ( bChanged )
-                tryAdvance( progress );
+                tryAdvance( progress, 0 );
         }
         return advancedCount;
     }
@@ -304,15 +289,11 @@ namespace sw
         const QuestStage* pStage = pQuest != nullptr ? pQuest->findStage( pProgress->_stageID ) : nullptr;
         if ( pStage == nullptr )
             return false;
-        for ( const QuestBranch& branch : pStage->_listBranch )
-        {
-            if ( branch._choice == choice )
-            {
-                enterStage( questID, *pQuest, branch._nextStage, 0 );
-                return true;
-            }
-        }
-        return false;
+        const QuestBranch* pBranch = VectorUtil::findBy<&QuestBranch::_choice>( pStage->_listBranch, choice );
+        if ( pBranch == nullptr )
+            return false;
+        enterStage( questID, *pQuest, pBranch->_nextStage, 0 );
+        return true;
     }
 
     bool QuestLog::fail( const hashed_string& questID )
@@ -387,17 +368,10 @@ namespace sw
 
     void QuestLog::validateRead( ValidationContext& context ) const
     {
-        for ( size_t index = 0; index < _listProgress.size(); ++index )
-        {
-            const hashed_string& questID = _listProgress[index]._questID;
-            if ( questID.empty() )
-                context.addError( "퀘스트 일지에 id 없는 진행이 있다" );
-            for ( size_t previous = 0; previous < index; ++previous )
-            {
-                if ( _listProgress[previous]._questID == questID )
-                    context.addError( "퀘스트 일지에 같은 퀘스트가 둘 있다" );
-            }
-        }
+        if ( VectorUtil::containsBy<&QuestProgress::_questID>( _listProgress, hashed_string{} ) )
+            context.addError( "퀘스트 일지에 id 없는 진행이 있다" );
+        if ( VectorUtil::findDuplicateBy<&QuestProgress::_questID>( _listProgress ) != nullptr )
+            context.addError( "퀘스트 일지에 같은 퀘스트가 둘 있다" );
     }
 
     void QuestLog::finishStateRead()

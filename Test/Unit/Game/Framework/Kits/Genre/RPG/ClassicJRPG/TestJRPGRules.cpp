@@ -917,7 +917,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRefusals )
     SW_EXPECT_TRUE( refuses( []( sw::JRPGMember& hero, sw::JRPGMember& )
     {
         sw::ExperienceCurve longer;
-        (void)longer.setFormula( 100.0f, 0.0f, 0.0f, 99 );
+        (void)longer.setFormula( sw::ExperienceCurveParams{ 100.0f, 0.0f, 0.0f, 99 } );
         hero._level.setLevel( longer, 50 ); // 이 카탈로그의 최고는 30
     } ) );
 

@@ -28,13 +28,12 @@ namespace sw
         const bool bBehindCurrent = pCurrent != nullptr && def._order <= pCurrent->_order;
         if ( _bForwardOnly == SW_TRUE && bBehindCurrent )
             return CheckpointActivation::Behind;
-        for ( size_t index = 0; index < _listActivated.size(); ++index )
+        const optional<int32> activatedIndex = VectorUtil::findIndexBy<&CheckpointRecord::_id, int32>( _listActivated, def._id );
+        if ( activatedIndex.has_value() )
         {
-            if ( _listActivated[index]._id != def._id )
-                continue;
             if ( def._bReusable == false )
                 return CheckpointActivation::Spent;
-            _currentIndex = static_cast<int32>( index );
+            _currentIndex = *activatedIndex;
             return CheckpointActivation::Reused;
         }
         CheckpointRecord record;
@@ -56,11 +55,6 @@ namespace sw
     const CheckpointRecord* CheckpointState::getCurrent() const
     {
         return 0 <= _currentIndex && _currentIndex < static_cast<int32>( _listActivated.size() ) ? &_listActivated[static_cast<size_t>( _currentIndex )] : nullptr;
-    }
-
-    const CheckpointRecord* CheckpointState::find( const hashed_string& id ) const
-    {
-        return VectorUtil::findBy<&CheckpointRecord::_id>( _listActivated, id );
     }
 
     bool CheckpointState::isConsistent() const

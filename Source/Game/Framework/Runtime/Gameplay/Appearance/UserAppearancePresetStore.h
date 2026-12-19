@@ -11,7 +11,6 @@
 
 #include "Engine/Base/FormatDesc.h"
 
-#include "Game/Framework/Runtime/Base/Save/SaveGame.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -72,7 +71,7 @@ namespace sw
      *        세이브와 공유가 같은 코드이고 콘텐츠가 바뀌어도 읽힙니다. 펼칠 때 `AppearanceSelection::applySelection` 이 지워진 것을 보고합니다.
      * @details 현재 판이 아닌 파일은 읽지 않는다. 이 콘텐츠가 풀지 못하는 코드도 목록에 남고 그대로 다시 써진다(`decodePreset` 만 까닭과 함께 실패한다).
      */
-    class SW_GAME_API UserAppearancePresetStore : public SaveGame
+    class SW_GAME_API UserAppearancePresetStore
     {
     public:
         static constexpr FormatDesc kFormat{ "UAPP" };
@@ -95,9 +94,8 @@ namespace sw
         /** @brief 즐겨찾기만 저장한 순서대로 모읍니다. */
         void collectFavorites( vector<const UserAppearancePresetRecord*>& outListPreset ) const;
 
-        [[nodiscard]] const FormatDesc& getFormat() const override { return kFormat; }
-        [[nodiscard]] bool              writeBytes( vector<uint8>& outBytes ) const override;
-        [[nodiscard]] bool              readBytes( const uint8* pData, size_t size ) override;
+        /** @brief 로컬 저장 슬롯의 본문 바이트(프리셋 파일 글)를 씁니다. 글을 만들지 못하면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool writeBytes( vector<uint8>& outBytes ) const;
         /** @brief 프리셋 파일 글을 만듭니다. 이름 · 코드에 잘못된 UTF-8 이 있으면 오류입니다(`JSONSerializer::serialize`). */
         [[nodiscard]] expected<string> saveToText() const;
         /** @brief 텍스트에서 읽습니다. JSON 이 아니거나 판이 지금과 다르면 false 이고 목록은 그대로입니다. */

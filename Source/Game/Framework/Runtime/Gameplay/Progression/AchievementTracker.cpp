@@ -30,7 +30,6 @@ namespace sw
         , _statSubscription{}
         , _unlockMulticast{}
         , _pCatalog{ nullptr }
-        , _pStats{ nullptr }
         , _pPlatform{ nullptr }
     {
     }
@@ -47,7 +46,6 @@ namespace sw
             }
         }
         _pCatalog         = &catalog;
-        _pStats           = &stats;
         _pPlatform        = &platform;
         _statSubscription = stats.registerChangeListener( SW_DELEGATE_METHOD( PlayerStats::ChangeDelegate, &AchievementTracker::onStatChanged, this ) );
         return true;
@@ -58,7 +56,6 @@ namespace sw
         _statSubscription.reset();
         _listUnlocked.clear();
         _pCatalog  = nullptr;
-        _pStats    = nullptr;
         _pPlatform = nullptr;
     }
 
@@ -115,36 +112,26 @@ namespace sw
         io.header( Internal::kStateFormat );
         if ( io.isOk() == false )
             return;
-        uint32 unlockedCount = static_cast<uint32>( _listUnlocked.size() );
-        io.count( sizeof( uint32 ), unlockedCount );
-        if ( io.isOk() == false )
-            return;
         if ( io.isWriting() )
         {
-            for ( hashed_string achievementID : _listUnlocked )
-            {
-                io.value( achievementID );
-            }
-            io.end();
+            io.list( _listUnlocked );
             return;
         }
         // 사본에 받아 끝까지 맞으면 바꾼다 - 깨진 파일이 푼 업적을 반쯤 지우지 않는다. 정의가 사라진 업적은 통계와 같이 경고하고 버린다(`PlayerStats::serializeState`).
-        vector<hashed_string> listUnlocked;
-        for ( uint32 index = 0; index < unlockedCount; ++index )
+        vector<hashed_string> listRead;
+        io.list( listRead );
+        io.end();
+        if ( io.isOk() == false )
+            return;
+        _listUnlocked.clear();
+        for ( const hashed_string& achievementID : listRead )
         {
-            hashed_string achievementID;
-            io.value( achievementID );
-            if ( io.isOk() == false )
-                return;
             if ( _pCatalog == nullptr || _pCatalog->findAchievement( achievementID ) == nullptr )
             {
                 SW_LOG_WARNING_ID( "AchievementTracker.SavedAchievementNoDefinition", "Saved achievement '%#' has no definition any more - dropped", achievementID.c_str() );
                 continue;
             }
-            VectorUtil::addUnique( listUnlocked, achievementID );
+            VectorUtil::addUnique( _listUnlocked, achievementID );
         }
-        io.end();
-        if ( io.isOk() )
-            _listUnlocked = std::move( listUnlocked );
     }
 } // namespace sw

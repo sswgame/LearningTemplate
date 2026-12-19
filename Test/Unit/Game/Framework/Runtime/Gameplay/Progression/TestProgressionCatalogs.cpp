@@ -1,19 +1,14 @@
 // ProgressionCatalogsTest — 통계 · 경험치 곡선 · 날씨 표의 칸 읽기(스키마: StatDef · ExperienceCurveParams · ExperienceLevelParams · WeatherDef), 평판 변화량의 범위.
-// PlayerStatsSlotTest — 통계는 로컬 저장 슬롯으로 저장하고, 깨진 슬롯 파일은 직전 세대로 읽는다(nogpu).
 #include "pch.h"
 
-#include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackend.h"
-#include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
 
 #include <cmath>
 
@@ -52,40 +47,6 @@ SW_TEST_CASE( ProgressionCatalogsTest, StatCatalogRefusesDuplicateIDs )
                                                        "stats" ) );
     }
     SW_EXPECT_TRUE( catalog.getAchievements().empty() );
-}
-
-/** @brief [PlayerStatsSlotTest] 통계를 슬롯에 두 번 쓰고 지금 파일을 깨뜨리면 첫 세대 값으로 읽는다(경로를 받는 쓰기는 봉투가 없어 깨진 파일을 잡지 못했다) */
-SW_TEST_CASE( PlayerStatsSlotTest, CorruptSlotLoadsThePreviousGeneration )
-{
-    using Contract = test::LocalStoreContract;
-    StatCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/></StatCatalog>)", "stats" ) );
-    const hashed_string kills( "kills" );
-    PlayerStats         stats;
-    stats.initialize( catalog );
-
-    test::LocalStoreSealParts      seal;
-    const AbsolutePath             root  = test::makeScratchPath( "player_stats_slot" );
-    unique_ptr<ThreadedLocalStore> store = make_unique<ThreadedLocalStore>( make_unique<FileLocalStoreBackend>( root ), seal.makeSealContext() );
-    LocalStoreCompletion           completion;
-    SW_REQUIRE_TRUE( stats.increment( kills, 3 ) );
-    SW_REQUIRE_TRUE( Contract::waitCompletion( *store, stats.saveToSlot( *store, "profile/stats" ), completion ) );
-    SW_REQUIRE_TRUE( completion._result == LocalStoreResult::Ok );
-    SW_REQUIRE_TRUE( stats.increment( kills, 4 ) );
-    SW_REQUIRE_TRUE( Contract::waitCompletion( *store, stats.saveToSlot( *store, "profile/stats" ), completion ) );
-    SW_REQUIRE_TRUE( completion._result == LocalStoreResult::Ok );
-    store.reset(); // 쓰기를 마친 뒤 파일을 직접 깨뜨린다(전원 차단 · 장치 결함)
-
-    const uint8 arrGarbage[4] = { 0xDE, 0xAD, 0xBE, 0xEF };
-    SW_REQUIRE_TRUE( FileUtil::writeFile( FileLocalStoreBackend{ root }.makeSlotPath( "profile/stats" ), arrGarbage, sizeof( arrGarbage ) ).has_value() );
-    store = make_unique<ThreadedLocalStore>( make_unique<FileLocalStoreBackend>( root ), seal.makeSealContext() );
-    stats.reset();
-    {
-        SW_EXPECT_LOG( "LocalStore.ReadPreviousGeneration" );
-        SW_REQUIRE_TRUE( Contract::waitCompletion( *store, store->submitRead( "profile/stats", LocalStoreSeal::None ), completion ) );
-    }
-    SW_REQUIRE_TRUE( stats.loadFromCompletion( completion ) );
-    SW_EXPECT_EQUAL( int64( 3 ), stats.getCount( kills ) );
 }
 
 /** @brief [ProgressionCatalogsTest] 통계는 유한하지 않은 값을 거절한다(첫 NaN 이 기록을 막고 저장 파일을 읽을 수 없게 했다), 큰 기록은 정수로 바꿀 때 int64 끝에서 자른다 */
@@ -135,11 +96,11 @@ SW_TEST_CASE( ProgressionCatalogsTest, ExperienceCurveRefusesOverflowingFormula 
 {
     ExperienceCurve curve;
     SW_EXPECT_LOG( "LevelProgress.ExperienceCurveFormulaOverflow" );
-    SW_EXPECT_FALSE( curve.setFormula( 1.0e30f, 2.0f, 0.0f, 10 ) );
+    SW_EXPECT_FALSE( curve.setFormula( ExperienceCurveParams{ 1.0e30f, 2.0f, 0.0f, 10 } ) );
     SW_EXPECT_LOG( "LevelProgress.ExperienceCurveFormulaOverflow" );
-    SW_EXPECT_FALSE( curve.setFormula( 1.0e18f, 0.0f, 0.0f, 99 ) ); // 레벨마다는 int64 에 들지만 98 번 더하면 넘친다
+    SW_EXPECT_FALSE( curve.setFormula( ExperienceCurveParams{ 1.0e18f, 0.0f, 0.0f, 99 } ) ); // 레벨마다는 int64 에 들지만 98 번 더하면 넘친다
 
-    SW_REQUIRE_TRUE( curve.setFormula( 100.0f, 1.0f, 0.0f, 5 ) );
+    SW_REQUIRE_TRUE( curve.setFormula( ExperienceCurveParams{ 100.0f, 1.0f, 0.0f, 5 } ) );
     LevelProgress progress;
     progress.setLevel( curve, 2 );
     SW_EXPECT_EQUAL( 3, progress.addXP( curve, MathUtil::kMaxInt64 ) );

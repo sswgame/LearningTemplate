@@ -7,7 +7,6 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Module/ModuleSharedAssetCache.h"
-#include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -15,7 +14,6 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -241,24 +239,6 @@ namespace sw
             mapValue[id] = value;
         }
         _mapValue = std::move( mapValue );
-    }
-
-    uint64 PlayerStats::saveToSlot( ILocalStore& store, string_view slot ) const
-    {
-        Archive archive;
-        writeState( archive );
-        LocalStoreWriteParams params;
-        params._formatVersion = PlayerStatsInternal::kStateFormat._version;
-        return store.submitWrite( slot, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ), params );
-    }
-
-    bool PlayerStats::loadFromCompletion( const LocalStoreCompletion& completion )
-    {
-        if ( completion._operation != LocalStoreOperation::Read || completion._result != LocalStoreResult::Ok )
-            return false;
-        // 판은 상태 바이트의 머리(`STAT`)가 다시 본다. 봉투의 판은 나열 · 진단용이다.
-        Archive archive( completion._bytes.data(), completion._bytes.size() );
-        return readState( archive );
     }
 } // namespace sw
 

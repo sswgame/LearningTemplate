@@ -84,9 +84,7 @@ namespace sw
         void reset();
 
         /** @brief 지금 부활 지점입니다. 켠 것이 없으면 nullptr 입니다. */
-        const CheckpointRecord* getCurrent() const;
-        /** @brief 켠 체크포인트를 id 로 찾습니다. */
-        const CheckpointRecord*         find( const hashed_string& id ) const;
+        const CheckpointRecord*         getCurrent() const;
         const vector<CheckpointRecord>& getActivated() const { return _listActivated; }
         int32                           getCurrentIndex() const { return _currentIndex; }
 
