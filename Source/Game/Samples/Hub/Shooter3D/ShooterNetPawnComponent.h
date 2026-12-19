@@ -43,8 +43,8 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
+#include "Game/Framework/Runtime/Character/Movement/PawnFloorPlacement.h"
 #include "Game/Samples/Hub/HubNetIDs.h"
-#include "Game/Samples/Hub/PawnFloorPlacement.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 
