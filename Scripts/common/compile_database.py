@@ -117,12 +117,16 @@ def is_unity_entry(entry: dict) -> bool:
 
 
 def expand_entry(entry: dict) -> list[str]:
-    """컴파일 DB 항목이 담은 원본 파일들(본 트리 경로) — 묶음 TU 면 담은 파일, 아니면 자기 자신."""
+    """
+    컴파일 DB 항목이 담은 원본 파일들(본 트리 경로) — 묶음 TU 면 담은 파일, 아니면 자기 자신.
+    묶음 파일이 없으면 RuntimeError 다(구성이 쓰다 말았거나 빌드 폴더를 지웠다). 빈 목록을 돌려주면 그 묶음의 원본이 말없이 빠진다.
+    """
     file_path = entry["file"].replace("\\", "/")
     if not is_unity_entry(entry):
         return [file_path]
-    text = Path(file_path).read_text(encoding="utf-8", errors="replace") if Path(file_path).is_file() else ""
-    return [included.replace("\\", "/") for included in QUOTED_INCLUDE.findall(text)]
+    if not Path(file_path).is_file():
+        raise RuntimeError(f"유니티 묶음 파일 {file_path} 가 없다 — 그 프리셋을 다시 구성한 뒤 돌린다")
+    return [included.replace("\\", "/") for included in QUOTED_INCLUDE.findall(Path(file_path).read_text(encoding="utf-8", errors="replace"))]
 
 
 def split_unity_entry(entry: dict) -> list[dict]:
@@ -143,11 +147,8 @@ def split_unity_entry(entry: dict) -> list[dict]:
 def expand_unity_entries(list_entry: list[dict]) -> list[dict]:
     """
     유니티 묶음 항목을 원본 하나씩의 항목으로 펼친 DB(`split_unity_entry`, 묶음 항목은 빠진다). 원본마다 항목은 하나이고, 개별 항목이 있으면 그것을 남긴다.
-    묶음 파일이 없으면 그 묶음의 원본이 말없이 빠지므로 RuntimeError 로 멈춘다(구성이 쓰다 말았거나 빌드 폴더를 지웠다).
+    묶음 파일이 없으면 RuntimeError(`expand_entry`).
     """
-    list_missing = sorted(entry["file"] for entry in list_entry if is_unity_entry(entry) and not Path(entry["file"]).is_file())
-    if list_missing:
-        raise RuntimeError(f"유니티 묶음 파일 {len(list_missing)} 개가 없다(첫째 {list_missing[0]}) — 그 프리셋을 다시 구성한 뒤 돌린다")
     map_entry: dict[str, dict] = {}
     for entry in sorted(list_entry, key=is_unity_entry):   # 안정 정렬이라 개별 항목이 먼저 자리를 잡는다(그 파일을 따로 짓는 명령이다)
         for split in split_unity_entry(entry):
