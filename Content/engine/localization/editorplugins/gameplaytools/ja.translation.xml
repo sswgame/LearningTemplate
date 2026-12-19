@@ -115,9 +115,6 @@
 		       sourceHash="95f7ac7b7dfcb564" />
 		<entry key="EdPlugin.ClearTarget" text="ターゲットを解除" sourceHash="d18a85c948654d57" />
 		<entry key="EdPlugin.ClickANodeToEditIt" text="ノードをクリックして編集" sourceHash="3300dd9449098b38" />
-		<entry key="EdPlugin.CouldNotReadTheCircuitProperties"
-		       text="回路のプロパティを読み込めません"
-		       sourceHash="1c1a7612abb5be0a" />
 		<entry key="EdPlugin.CouldNotWriteTheCircuitProperties"
 		       text="回路のプロパティを書き込めません"
 		       sourceHash="a91c7f3096de09a1" />

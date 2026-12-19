@@ -9,6 +9,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
@@ -149,7 +150,7 @@ namespace sw::editor
                 // 프리셋 순서대로(합친 결과의 순서), 이 자리가 더한 모듈은 끝에 — 뺀 모듈도 줄로 남겨 되돌릴 수 있게 한다.
                 const auto drawRow = [&]( const hashed_string& name, const ZoneModuleDef* pMerged, bool bInPreset )
                 {
-                    const ZoneModuleDef*   pOverride = ZoneModuleOriginClassifier::findOverride( listOverride, name );
+                    const ZoneModuleDef*   pOverride = VectorUtil::findBy<&ZoneModuleDef::_name>( listOverride, name );
                     const ZoneModuleOrigin origin    = ZoneModuleOriginClassifier::classify( pOverride, bInPreset );
                     const EditorIDScope    idScope( name.c_str() );
                     {

@@ -82,10 +82,8 @@ namespace sw::editor
         _nodeGraph.shutdown();
     }
 
-    void GimmickGraphPanel::onReloaded( GimmickSync sync, const hashed_string& selectedID, bool bLoadFailed )
+    void GimmickGraphPanel::onReloaded( GimmickSync sync, const hashed_string& selectedID )
     {
-        if ( bLoadFailed )
-            _statusText = SW_LOCKEY( "EdPlugin", "CouldNotReadTheCircuitProperties" );
         // 자리는 컴포넌트에 실려 왔다 — 다음 그리기에서 캔버스에 넣는다(주석 상자도).
         for ( GimmickGraphNode& node : _model.getMutableNodes() )
         {
@@ -140,10 +138,9 @@ namespace sw::editor
 
     void GimmickGraphPanel::drawContent()
     {
-        bool                   bLoadFailed   = false;
         const optional<uint32> selectedIndex = _model.findNodeIndex( _selectedNode );
         const hashed_string    selectedID    = selectedIndex.has_value() ? _model.getNodes()[*selectedIndex]._id : hashed_string{};
-        const GimmickSync      sync          = _session.sync( _model, _signature, bLoadFailed );
+        const GimmickSync      sync          = _session.sync( _model, _signature );
         if ( sync == GimmickSync::NoCircuit )
         {
             _model.clear();
@@ -152,7 +149,7 @@ namespace sw::editor
             return;
         }
         if ( sync != GimmickSync::Unchanged )
-            onReloaded( sync, selectedID, bLoadFailed );
+            onReloaded( sync, selectedID );
         if ( sync == GimmickSync::OwnerChanged )
             _nodeGraph.requestContentFit();
 
@@ -230,9 +227,8 @@ namespace sw::editor
         }
         for ( const GimmickGraphWire& wire : _model.getWires() )
         {
-            // 모델이 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다.
-            const GimmickNodeKind* pFromKind = _model.findKind( _model.getNodes()[_model.findNodeIndex( wire._fromNode ).value()] );
-            const GimmickNodeKind* pToKind   = _model.findKind( _model.getNodes()[_model.findNodeIndex( wire._toNode ).value()] );
+            const GimmickNodeKind* pFromKind = _model.findKindByGraphID( wire._fromNode );
+            const GimmickNodeKind* pToKind   = _model.findKindByGraphID( wire._toNode );
             if ( pFromKind == nullptr || pToKind == nullptr )
                 continue;
             const optional<uint32> outPort = pFromKind->findOutput( hashed_string( wire._fromPort ) );
@@ -305,10 +301,7 @@ namespace sw::editor
 
     bool GimmickGraphPanel::findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const
     {
-        const optional<uint32> nodeIndex = _model.findNodeIndex( GimmickGraphPanelInternal::decodeNode( pinID ) );
-        if ( nodeIndex.has_value() == false )
-            return false;
-        const GimmickNodeKind* pKind = _model.findKind( _model.getNodes()[*nodeIndex] );
+        const GimmickNodeKind* pKind = _model.findKindByGraphID( GimmickGraphPanelInternal::decodeNode( pinID ) );
         if ( pKind == nullptr )
             return false;
         const bool   bOutput = GimmickGraphPanelInternal::isOutputPin( pinID );
@@ -330,8 +323,7 @@ namespace sw::editor
             const uint32 wireNode = bOutput ? wire._fromNode : wire._toNode;
             if ( wireNode != nodeID )
                 continue;
-            const optional<uint32> nodeIndex = _model.findNodeIndex( nodeID );
-            const GimmickNodeKind* pKind     = nodeIndex.has_value() ? _model.findKind( _model.getNodes()[*nodeIndex] ) : nullptr;
+            const GimmickNodeKind* pKind = _model.findKindByGraphID( nodeID );
             if ( pKind == nullptr )
                 continue;
             const optional<uint32> wirePort = bOutput ? pKind->findOutput( hashed_string( wire._fromPort ) ) : pKind->findInput( hashed_string( wire._toPort ) );
@@ -350,10 +342,8 @@ namespace sw::editor
         {
             const uint32           fromNode  = GimmickGraphPanelInternal::decodeNode( fromPin );
             const uint32           toNode    = GimmickGraphPanelInternal::decodeNode( toPin );
-            const optional<uint32> fromIndex = _model.findNodeIndex( fromNode );
-            const optional<uint32> toIndex   = _model.findNodeIndex( toNode );
-            const GimmickNodeKind* pFromKind = fromIndex.has_value() ? _model.findKind( _model.getNodes()[*fromIndex] ) : nullptr;
-            const GimmickNodeKind* pToKind   = toIndex.has_value() ? _model.findKind( _model.getNodes()[*toIndex] ) : nullptr;
+            const GimmickNodeKind* pFromKind = _model.findKindByGraphID( fromNode );
+            const GimmickNodeKind* pToKind   = _model.findKindByGraphID( toNode );
             if ( pFromKind != nullptr && pToKind != nullptr )
             {
                 const size_t fromPort = static_cast<size_t>( GimmickGraphPanelInternal::decodePort( fromPin ) );
@@ -487,46 +477,8 @@ namespace sw::editor
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Wires" ) );
 
         // 캔버스에서 핀을 끌어 이어도 되고, 아래 폼으로 이을 수도 있다
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "From" ), "From##gimmickWireFrom" ), _formFrom._label.empty() ? SW_LOCKEY( "EdPlugin", "OutputPortPlaceholder" ) : _formFrom._label.c_str() ) )
-        {
-            for ( const GimmickGraphNode& node : _model.getNodes() )
-            {
-                const GimmickNodeKind* pKind = _model.findKind( node );
-                if ( pKind == nullptr )
-                    continue;
-                for ( const hashed_string& port : pKind->_listOutput )
-                {
-                    StringBuilder<constant::buffer::kMax128> labelBuilder;
-                    labelBuilder.appendFormat( "%#.%#", node._id.c_str(), port.c_str() );
-                    const string label( labelBuilder.view() );
-                    if ( EditorWidgets::drawSelectable( { label.c_str(), label == _formFrom._label } ) )
-                        _formFrom = PortChoice{ label, port.c_str(), node._graphID };
-                    if ( EditorAutomationMarks::isEnabled() )
-                        EditorAutomationMarks::recordFormat( "gimmick.wire.from.%#", label );
-                }
-            }
-        }
-        EditorAutomationMarks::record( "gimmick.wire.from" );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "To" ), "To##gimmickWireTo" ), _formTo._label.empty() ? SW_LOCKEY( "EdPlugin", "InputPortPlaceholder" ) : _formTo._label.c_str() ) )
-        {
-            for ( const GimmickGraphNode& node : _model.getNodes() )
-            {
-                const GimmickNodeKind* pKind = _model.findKind( node );
-                if ( pKind == nullptr )
-                    continue;
-                for ( const hashed_string& port : pKind->_listInput )
-                {
-                    StringBuilder<constant::buffer::kMax128> labelBuilder;
-                    labelBuilder.appendFormat( "%#.%#", node._id.c_str(), port.c_str() );
-                    const string label( labelBuilder.view() );
-                    if ( EditorWidgets::drawSelectable( { label.c_str(), label == _formTo._label } ) )
-                        _formTo = PortChoice{ label, port.c_str(), node._graphID };
-                    if ( EditorAutomationMarks::isEnabled() )
-                        EditorAutomationMarks::recordFormat( "gimmick.wire.to.%#", label );
-                }
-            }
-        }
-        EditorAutomationMarks::record( "gimmick.wire.to" );
+        drawPortCombo( true, _formFrom );
+        drawPortCombo( false, _formTo );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _formFrom._label.empty() || _formTo._label.empty() );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Connect" ) } ) )
@@ -561,6 +513,34 @@ namespace sw::editor
             removal._listLinkID.push_back( removeWireID );
             editRemove( removal );
         }
+    }
+
+    void GimmickGraphPanel::drawPortCombo( bool bOutput, PortChoice& inoutChoice )
+    {
+        const EditorIconLabel label        = bOutput ? EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "From" ), "From##gimmickWireFrom" )
+                                                     : EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "To" ), "To##gimmickWireTo" );
+        const utf8*           pPlaceholder = bOutput ? SW_LOCKEY( "EdPlugin", "OutputPortPlaceholder" ) : SW_LOCKEY( "EdPlugin", "InputPortPlaceholder" );
+        const utf8*           pMark        = bOutput ? "gimmick.wire.from" : "gimmick.wire.to";
+        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( label, inoutChoice._label.empty() ? pPlaceholder : inoutChoice._label.c_str() ) )
+        {
+            for ( const GimmickGraphNode& node : _model.getNodes() )
+            {
+                const GimmickNodeKind* pKind = _model.findKind( node );
+                if ( pKind == nullptr )
+                    continue;
+                for ( const hashed_string& port : bOutput ? pKind->_listOutput : pKind->_listInput )
+                {
+                    StringBuilder<constant::buffer::kMax128> labelBuilder;
+                    labelBuilder.appendFormat( "%#.%#", node._id.c_str(), port.c_str() );
+                    const string portLabel( labelBuilder.view() );
+                    if ( EditorWidgets::drawSelectable( { portLabel.c_str(), portLabel == inoutChoice._label } ) )
+                        inoutChoice = PortChoice{ portLabel, port.c_str(), node._graphID };
+                    if ( EditorAutomationMarks::isEnabled() )
+                        EditorAutomationMarks::recordFormat( "%#.%#", pMark, portLabel );
+                }
+            }
+        }
+        EditorAutomationMarks::record( pMark );
     }
 
     void GimmickGraphPanel::drawIssueSection()

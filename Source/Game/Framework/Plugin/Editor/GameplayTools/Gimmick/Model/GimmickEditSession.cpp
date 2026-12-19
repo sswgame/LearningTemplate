@@ -3,6 +3,7 @@
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickEditSession.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Log/FatalFormat.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
@@ -26,12 +27,26 @@ namespace sw::editor
          */
         struct GimmickGraphBridge
         {
-            /** @brief 컴포넌트가 저장한 목록으로 @p outModel 을 채웁니다. 리플렉션에서 속성을 못 찾으면 false 입니다. */
-            [[nodiscard]] static bool load( const GimmickComponent& component, GimmickGraphEditModel& outModel );
-            /** @brief 모델의 목록을 컴포넌트에 쓰고 회로를 다시 짓습니다. 속성을 못 찾으면 false 이고 컴포넌트는 그대로입니다. */
-            [[nodiscard]] static bool apply( GimmickComponent& component, const GimmickGraphEditModel& model );
-            /** @brief 컴포넌트가 저장한 내용의 서명입니다(`GimmickGraphEditModel::computeSignature` 와 같은 값). 읽지 못하면 0 입니다. 에디터가 바깥 변경(되돌리기 · 인스펙터)을 알아볼 때 부릅니다. */
-            static uint64 computeSignature( const GimmickComponent& component );
+            /** @brief 컴포넌트의 저장 목록 넷(비공개 PROPERTY)입니다. */
+            struct Lists
+            {
+                vector<GimmickNodeDesc>*  _pListNode{ nullptr };
+                vector<GameObjectHandle>* _pListTarget{ nullptr };
+                vector<GimmickWireDesc>*  _pListWire{ nullptr };
+                vector<GraphCommentBox>*  _pListComment{ nullptr };
+            };
+
+            /**
+             * @brief 저장 목록 넷을 리플렉션으로 찾습니다(`TypeInfo::requireProperty`). 이름 · 형식이 어긋나면 코드 결함이라 멈춘다.
+             * @details 읽기만 하는 `load` 도 이것을 지나므로 컴포넌트를 const 없이 받는다.
+             */
+            static Lists requireLists( GimmickComponent& component );
+            /** @brief 컴포넌트가 저장한 목록으로 @p outModel 을 채웁니다. 컴포넌트는 읽기만 한다. */
+            static void load( GimmickComponent& component, GimmickGraphEditModel& outModel );
+            /** @brief 모델의 목록을 컴포넌트에 쓰고 회로를 다시 짓습니다. */
+            static void apply( GimmickComponent& component, const GimmickGraphEditModel& model );
+            /** @brief 컴포넌트가 저장한 내용의 서명입니다(`GimmickGraphEditModel::computeSignature` 와 같은 값). 에디터가 바깥 변경(되돌리기 · 인스펙터)을 알아볼 때 부릅니다. */
+            static uint64 computeSignature( GimmickComponent& component );
         };
     } // namespace
 } // namespace sw::editor
@@ -62,9 +77,8 @@ namespace sw::editor
         };
     } // namespace
 
-    GimmickSync GimmickEditSession::sync( GimmickGraphEditModel& outModel, uint64 signature, bool& outLoadFailed )
+    GimmickSync GimmickEditSession::sync( GimmickGraphEditModel& outModel, uint64 signature )
     {
-        outLoadFailed = false;
         // 선택에 회로가 없으면 보던 회로를 이어서 본다 - 대상 오브젝트를 고르려고 다른 오브젝트를 고른 경우다
         GimmickComponent* pCircuit = GimmickEditSessionInternal::findSelectedCircuit();
         if ( pCircuit == nullptr )
@@ -85,11 +99,7 @@ namespace sw::editor
             return result;
 
         _ownerHandle = handle;
-        if ( GimmickGraphBridge::load( *pCircuit, outModel ) == false )
-        {
-            outModel.clear();
-            outLoadFailed = true;
-        }
+        GimmickGraphBridge::load( *pCircuit, outModel );
         return result;
     }
 
@@ -122,71 +132,47 @@ namespace sw::editor
             return false;
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         return transaction.modify( pCircuit->getOwner(), pLabel, [pCircuit, &model]()
-        { return GimmickGraphBridge::apply( *pCircuit, model ); } );
-    }
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    namespace
-    {
-        /** @brief 컴포넌트 타입에서 PROPERTY 하나를 찾습니다. 상속분도 봅니다. */
-        const PropertyInfo* findProperty( const GimmickComponent& component, const utf8* pName )
         {
-            const TypeInfo* pType = component.getTypeInfo();
-            return pType != nullptr ? pType->findPropertyInHierarchy( hashed_string( pName ) ) : nullptr;
-        }
-    } // namespace
+            GimmickGraphBridge::apply( *pCircuit, model );
+            return true;
+        } );
+    }
 } // namespace sw::editor
 
 namespace sw::editor
 {
-    bool GimmickGraphBridge::load( const GimmickComponent& component, GimmickGraphEditModel& outModel )
+    GimmickGraphBridge::Lists GimmickGraphBridge::requireLists( GimmickComponent& component )
     {
-        const PropertyInfo* pNode            = findProperty( component, "_listNode" );
-        const PropertyInfo* pTarget          = findProperty( component, "_listNodeTarget" );
-        const PropertyInfo* pWire            = findProperty( component, "_listWire" );
-        const PropertyInfo* pComment         = findProperty( component, "_listComment" );
-        const bool          bMissingProperty = pNode == nullptr || pTarget == nullptr || pWire == nullptr || pComment == nullptr;
-        if ( bMissingProperty )
-            return false;
-        const vector<GimmickNodeDesc>*  pListNode            = pNode->getValuePointer<vector<GimmickNodeDesc>>( static_cast<const void*>( &component ) );
-        const vector<GameObjectHandle>* pListTarget          = pTarget->getValuePointer<vector<GameObjectHandle>>( static_cast<const void*>( &component ) );
-        const vector<GimmickWireDesc>*  pListWire            = pWire->getValuePointer<vector<GimmickWireDesc>>( static_cast<const void*>( &component ) );
-        const vector<GraphCommentBox>*  pListComment         = pComment->getValuePointer<vector<GraphCommentBox>>( static_cast<const void*>( &component ) );
-        const bool                      bMissingValuePointer = pListNode == nullptr || pListTarget == nullptr || pListWire == nullptr || pListComment == nullptr;
-        if ( bMissingValuePointer )
-            return false;
-        outModel.populate( *pListNode, *pListTarget, *pListWire, *pListComment );
-        return true;
+        const TypeInfo& type      = *component.getTypeInfo();
+        void* const     pInstance = &component;
+        Lists           lists;
+        lists._pListNode         = type.requireProperty( hashed_string( "_listNode" ) ).getValuePointer<vector<GimmickNodeDesc>>( pInstance );
+        lists._pListTarget       = type.requireProperty( hashed_string( "_listNodeTarget" ) ).getValuePointer<vector<GameObjectHandle>>( pInstance );
+        lists._pListWire         = type.requireProperty( hashed_string( "_listWire" ) ).getValuePointer<vector<GimmickWireDesc>>( pInstance );
+        lists._pListComment      = type.requireProperty( hashed_string( "_listComment" ) ).getValuePointer<vector<GraphCommentBox>>( pInstance );
+        const bool bTypeMismatch = lists._pListNode == nullptr || lists._pListTarget == nullptr || lists._pListWire == nullptr || lists._pListComment == nullptr;
+        if ( bTypeMismatch )
+            reportFatalError( "GimmickComponent 의 저장 목록 형식이 편집기가 아는 형식과 다르다" );
+        return lists;
     }
 
-    uint64 GimmickGraphBridge::computeSignature( const GimmickComponent& component )
+    void GimmickGraphBridge::load( GimmickComponent& component, GimmickGraphEditModel& outModel )
+    {
+        const Lists lists = requireLists( component );
+        outModel.populate( *lists._pListNode, *lists._pListTarget, *lists._pListWire, *lists._pListComment );
+    }
+
+    uint64 GimmickGraphBridge::computeSignature( GimmickComponent& component )
     {
         GimmickGraphEditModel scratch( game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() );
-        if ( load( component, scratch ) == false )
-            return 0;
+        load( component, scratch );
         return scratch.computeSignature();
     }
 
-    bool GimmickGraphBridge::apply( GimmickComponent& component, const GimmickGraphEditModel& model )
+    void GimmickGraphBridge::apply( GimmickComponent& component, const GimmickGraphEditModel& model )
     {
-        const PropertyInfo* pNode            = findProperty( component, "_listNode" );
-        const PropertyInfo* pTarget          = findProperty( component, "_listNodeTarget" );
-        const PropertyInfo* pWire            = findProperty( component, "_listWire" );
-        const PropertyInfo* pComment         = findProperty( component, "_listComment" );
-        const bool          bMissingProperty = pNode == nullptr || pTarget == nullptr || pWire == nullptr || pComment == nullptr;
-        if ( bMissingProperty )
-            return false;
-        vector<GimmickNodeDesc>*  pListNode            = pNode->getValuePointer<vector<GimmickNodeDesc>>( static_cast<void*>( &component ) );
-        vector<GameObjectHandle>* pListTarget          = pTarget->getValuePointer<vector<GameObjectHandle>>( static_cast<void*>( &component ) );
-        vector<GimmickWireDesc>*  pListWire            = pWire->getValuePointer<vector<GimmickWireDesc>>( static_cast<void*>( &component ) );
-        vector<GraphCommentBox>*  pListComment         = pComment->getValuePointer<vector<GraphCommentBox>>( static_cast<void*>( &component ) );
-        const bool                bMissingValuePointer = pListNode == nullptr || pListTarget == nullptr || pListWire == nullptr || pListComment == nullptr;
-        if ( bMissingValuePointer )
-            return false;
-        model.exportTo( *pListNode, *pListTarget, *pListWire, *pListComment );
+        const Lists lists = requireLists( component );
+        model.exportTo( *lists._pListNode, *lists._pListTarget, *lists._pListWire, *lists._pListComment );
         component.onPropertyChanged( hashed_string( "_listNode" ) ); // 인스펙터가 속성을 고쳤을 때와 같은 알림 - 회로를 다시 짓는다
-        return true;
     }
 } // namespace sw::editor

@@ -67,6 +67,8 @@ namespace sw::editor
         void drawNode( const BehaviorTreeEditNode& node, bool bActive );
         void drawSidePanel();
         void drawInspector( BehaviorTreeEditNode& node );
+        /** @brief 노드 매개변수 구조체 하나를 칸 그리드로 그립니다. 편집은 `onGridEdited` 로 모인다. */
+        void drawParamsGrid( InstancedStruct& params );
         void drawIssueList();
         /** @brief 칸 그리드가 값을 고쳤습니다. 인스펙터가 한 번의 편집으로 알립니다. */
         void onGridEdited( const PropertyInfo& prop );

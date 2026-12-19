@@ -61,7 +61,7 @@ namespace sw::editor
          * @brief 회로를 다시 읽은 뒤 창 상태(캔버스 자리 · 고른 노드 · 폼 · 문제)를 맞춥니다.
          * @param selectedID 읽기 전에 고른 노드의 이름입니다. 그래프 번호는 읽을 때마다 1 부터 다시 매기므로 같은 회로면 이름으로 다시 찾고, 다른 오브젝트의 회로면 고름을 푼다.
          */
-        void onReloaded( GimmickSync sync, const hashed_string& selectedID, bool bLoadFailed );
+        void onReloaded( GimmickSync sync, const hashed_string& selectedID );
         void refreshIssues();
         /** @brief 캔버스의 노드 자리를 모델에 싣고, 커밋하지 않은 배치(노드 자리 · 주석)가 있으면 마우스를 놓았을 때 한 편집으로 남깁니다. */
         void commitLayoutWhenReleased();
@@ -69,12 +69,14 @@ namespace sw::editor
         void drawComments();
 
         // 그리기
-        void               drawToolbar();
-        void               drawCanvasArea();
-        void               drawNode( const GimmickGraphNode& node );
-        void               drawSidePanel();
-        void               drawNodeInspector();
-        void               drawWireSection();
+        void drawToolbar();
+        void drawCanvasArea();
+        void drawNode( const GimmickGraphNode& node );
+        void drawSidePanel();
+        void drawNodeInspector();
+        void drawWireSection();
+        /** @brief 배선 폼의 포트 콤보입니다. @p bOutput 이면 출력 포트(From), 아니면 입력 포트(To) 목록이고 고르면 @p inoutChoice 를 바꾼다. */
+        void               drawPortCombo( bool bOutput, PortChoice& inoutChoice );
         void               drawIssueSection();
         void               handleCanvasInteractions();
         [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;

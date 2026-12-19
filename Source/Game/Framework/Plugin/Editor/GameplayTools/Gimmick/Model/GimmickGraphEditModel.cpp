@@ -35,6 +35,13 @@ namespace sw::editor
             static constexpr float32 kRowHeight   = 150.0f;
 
             static bool isSamePort( string_view lhs, string_view rhs ) { return StringUtil::equals( lhs, rhs, TextCase::IgnoreCase ); }
+
+            /** @brief 매개변수 이름 목록에서 @p name 의 자리입니다(대소문자 무시). */
+            static optional<size_t> findParamIndex( const vector<string>& listName, string_view name )
+            {
+                return VectorUtil::findIndexIf( listName, [name]( const string& paramName )
+                { return StringUtil::equals( paramName, name, TextCase::IgnoreCase ); } );
+            }
         };
     } // namespace
 } // namespace sw::editor
@@ -192,6 +199,12 @@ namespace sw::editor
         return _pRegistry->findKind( node._kind );
     }
 
+    const GimmickNodeKind* GimmickGraphEditModel::findKindByGraphID( uint32 graphID ) const
+    {
+        const GimmickGraphNode* pNode = VectorUtil::findBy<&GimmickGraphNode::_graphID>( _listNode, graphID );
+        return pNode != nullptr ? findKind( *pNode ) : nullptr;
+    }
+
     string GimmickGraphEditModel::makeUniqueID( const hashed_string& kind ) const
     {
         string base = kind.c_str();
@@ -241,12 +254,8 @@ namespace sw::editor
         }
         const auto mapID = [&listSource, &listNew]( uint32 graphID )
         {
-            for ( size_t index = 0; index < listSource.size(); ++index )
-            {
-                if ( listSource[index] == graphID )
-                    return listNew[index];
-            }
-            return kNoGraphID;
+            const optional<size_t> index = VectorUtil::findIndex( listSource, graphID );
+            return index.has_value() ? listNew[*index] : kNoGraphID;
         };
         const vector<GimmickGraphWire> listWire = _listWire; // addWire 가 목록을 늘린다
         for ( const GimmickGraphWire& wire : listWire )
@@ -268,12 +277,8 @@ namespace sw::editor
         if ( index.has_value() == false )
             return false;
         VectorUtil::removeAt( _listNode, *index );
-        for ( size_t wireIndex = _listWire.size(); wireIndex > 0; --wireIndex )
-        {
-            const GimmickGraphWire& wire = _listWire[wireIndex - 1];
-            if ( wire._fromNode == graphID || wire._toNode == graphID )
-                VectorUtil::removeAt( _listWire, wireIndex - 1 );
-        }
+        VectorUtil::removeIf( _listWire, [graphID]( const GimmickGraphWire& wire )
+        { return wire._fromNode == graphID || wire._toNode == graphID; } );
         return true;
     }
 
@@ -300,25 +305,17 @@ namespace sw::editor
         vector<string>    listName;
         vector<string>    listValue;
         parseParams( node._params, listName, listValue );
-        int32 found = -1;
-        for ( size_t paramIndex = 0; paramIndex < listName.size(); ++paramIndex )
-        {
-            if ( StringUtil::equals( listName[paramIndex], name, TextCase::IgnoreCase ) )
-            {
-                found = static_cast<int32>( paramIndex );
-                break;
-            }
-        }
+        const optional<size_t> found = GimmickGraphEditModelInternal::findParamIndex( listName, name );
         if ( value.empty() )
         {
-            if ( found < 0 )
+            if ( found.has_value() == false )
                 return true;
-            VectorUtil::removeAt( listName, found );
-            VectorUtil::removeAt( listValue, found );
+            VectorUtil::removeAt( listName, *found );
+            VectorUtil::removeAt( listValue, *found );
         }
-        else if ( found >= 0 )
+        else if ( found.has_value() )
         {
-            listValue[static_cast<size_t>( found )] = string( value );
+            listValue[*found] = string( value );
         }
         else
         {
@@ -441,12 +438,8 @@ namespace sw::editor
         vector<string> listName;
         vector<string> listValue;
         parseParams( params, listName, listValue );
-        for ( size_t index = 0; index < listName.size(); ++index )
-        {
-            if ( StringUtil::equals( listName[index], name, TextCase::IgnoreCase ) )
-                return listValue[index];
-        }
-        return string();
+        const optional<size_t> found = GimmickGraphEditModelInternal::findParamIndex( listName, name );
+        return found.has_value() ? listValue[*found] : string();
     }
 
     void GimmickGraphEditModel::parseParams( string_view params, vector<string>& outListName, vector<string>& outListValue )
@@ -478,23 +471,16 @@ namespace sw::editor
     {
         outDef.clear();
         outDef.setSourceName( "GimmickGraph" );
+        vector<string_view> listBadPair;
         for ( const GimmickGraphNode& node : _listNode )
         {
-            GimmickNodeDef& nodeDef = outDef.addNode( node._id, node._kind );
-            // 컴포넌트의 `makeDef` 와 같은 규칙: "name=value; name=value", 이름 없는 조각은 오류, 따옴표 값은 푼다
-            string unquoted;
-            for ( const string_view pair : InstancedStructText::splitList( node._params, ';' ) )
+            listBadPair.clear();
+            outDef.addNode( node._id, node._kind ).addParamsText( node._params, listBadPair );
+            for ( const string_view pair : listBadPair )
             {
-                string_view name;
-                string_view value;
-                if ( StringUtil::trySplitKeyValue( pair, name, value ) == false || InstancedStructText::unquote( value, unquoted ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> message;
-                    message.appendFormat( "node '%#' has a parameter without name=value: '%#'", node._id.c_str(), pair );
-                    GimmickGraphEditModelInternal::addIssue( context, node._graphID, message.view() );
-                    continue;
-                }
-                nodeDef.setParam( hashed_string( name ), unquoted );
+                StringBuilder<constant::buffer::kMax256> message;
+                message.appendFormat( "node '%#' has a parameter without name=value: '%#'", node._id.c_str(), pair );
+                GimmickGraphEditModelInternal::addIssue( context, node._graphID, message.view() );
             }
         }
         for ( const GimmickGraphWire& wire : _listWire )
@@ -516,15 +502,10 @@ namespace sw::editor
         for ( const ValidationIssue& issue : circuitIssues.getIssues() )
         {
             // 회로 검증은 노드 id 의 해시를 출처로 적는다(0 은 회로 전체) — 그래프 번호로 바꾼다.
-            uint32 nodeGraphID = kNoGraphID;
-            for ( const GimmickGraphNode& node : _listNode )
-            {
-                if ( issue._sourceID != 0 && node._id.getHash() == issue._sourceID )
-                {
-                    nodeGraphID = node._graphID;
-                    break;
-                }
-            }
+            const GimmickGraphNode* pNode       = issue._sourceID != 0 ? VectorUtil::findIf( _listNode, [&issue]( const GimmickGraphNode& node )
+                  { return node._id.getHash() == issue._sourceID; } )
+                                                                       : nullptr;
+            const uint32            nodeGraphID = pNode != nullptr ? pNode->_graphID : kNoGraphID;
             GimmickGraphEditModelInternal::addIssue( context, nodeGraphID, issue._message );
         }
         for ( const GimmickWireDesc& orphan : _listOrphanWire )
@@ -551,12 +532,12 @@ namespace sw::editor
 
     float2 GimmickGraphEditModel::computeNewNodePosition() const
     {
-        constexpr float32 kRowHeight = 150.0f;
-        float32           lowestY    = -kRowHeight;
+        using Internal  = GimmickGraphEditModelInternal;
+        float32 lowestY = -Internal::kRowHeight;
         for ( const GimmickGraphNode& node : _listNode )
         {
             lowestY = node._position._y > lowestY ? node._position._y : lowestY;
         }
-        return float2{ 0.0f, lowestY + kRowHeight };
+        return float2{ 0.0f, lowestY + Internal::kRowHeight };
     }
 } // namespace sw::editor

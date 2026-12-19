@@ -130,6 +130,7 @@ namespace sw::editor
         [[nodiscard]] optional<uint32>  findNodeIndexByID( const hashed_string& id ) const; ///< 없으면 비어 있습니다
         [[nodiscard]] optional<uint32>  findWireIndex( uint32 wireGraphID ) const;          ///< 없으면 비어 있습니다
         const GimmickNodeKind*          findKind( const GimmickGraphNode& node ) const;
+        const GimmickNodeKind*          findKindByGraphID( uint32 graphID ) const; ///< 노드가 없거나 종류를 모르면 nullptr 입니다
         /** @brief 매개변수 값입니다. 적혀 있지 않으면 빈 문자열입니다. */
         static string readParam( string_view params, string_view name );
         /** @brief "a=1; b=2" 를 이름과 값 쌍으로 나눕니다. 이름 없는 조각은 건너뜁니다. */

@@ -154,11 +154,7 @@ namespace sw::editor
     {
         BehaviorTreeEditNode* pParent = find( node._parent );
         if ( pParent != nullptr )
-        {
-            const uint32 id = node._id;
-            VectorUtil::removeIf( pParent->_listChild, [id]( uint32 childID )
-            { return childID == id; } );
-        }
+            VectorUtil::removeValue( pParent->_listChild, node._id );
         node._parent = kNoNode;
     }
 
@@ -531,13 +527,10 @@ namespace sw::editor
         const BehaviorTreeEditNode* pParent = pNode != nullptr ? find( pNode->_parent ) : nullptr;
         if ( pParent == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "The root cannot be duplicated - a tree has one root" } );
-        const uint32 parentID = pParent->_id;
-        int32        index    = 0;
-        while ( pParent->_listChild[static_cast<size_t>( index )] != id )
-        {
-            ++index;
-        }
-        return graftText( parentID, writeSubtree( id ), index + 1 );
+        const optional<int32> index = VectorUtil::findIndex<int32>( pParent->_listChild, id );
+        if ( index.has_value() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "The node is missing from its parent's child list" } );
+        return graftText( pParent->_id, writeSubtree( id ), *index + 1 );
     }
 
     string BehaviorTreeEditModel::write() const

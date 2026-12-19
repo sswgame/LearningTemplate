@@ -551,7 +551,6 @@
     "Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp": {"float": 1, "integer": 1},
     "Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp": {"float": 1},
     "Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphSelfTests.cpp": {"float": 6},
-    "Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.cpp": {"minus-one": 1},
     "Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/Model/ScheduleDebugViewModel.cpp": {"integer": 2},
     "Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp": {"float": 3},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/MeshModifiersPanel.cpp": {"float": 16},
