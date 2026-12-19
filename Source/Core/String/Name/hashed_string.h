@@ -320,26 +320,6 @@ namespace sw
 
     using hashed_string = basic_hashed_string<utf8>;
 
-    using NameHash = decltype( hashed_string::computeHash( {} ) ); ///< 이름 해시 형식(`hashed_string::hash_type` 은 비공개라 반환 형식으로 받는다). 미리 구한 해시로 찾는 표의 키다
-
-    /**
-     * @brief 글자 리터럴 이름과 컴파일 때 구한 이름 해시입니다. 형식이 붙은 이름 키(`BlackboardKey` · `AnimationParameterKey`)가 상속해 생성자를 물려받는다.
-     * @details 쓰는 쪽은 `static constexpr` 상수로 한 번 선언하고, 찾을 때 이름을 intern 하지 않는다(`hashed_string::computeHash` 와 `getHash` 는 같은 값이다).
-     *          리터럴만 받으므로 `_pName` 은 프로그램 내내 산다. 언리얼 `FName` 상수 · 유니티 `Animator.StringToHash` 로 미리 구한 id 자리다.
-     */
-    struct HashedNameLiteral
-    {
-        const utf8* _pName;
-        NameHash    _hash;
-
-        template <size_t N>
-        constexpr HashedNameLiteral( const utf8 ( &name )[N] ) noexcept
-            : _pName{ name }
-            , _hash{ hashed_string::computeHash( std::basic_string_view<utf8>{ name, N - 1 } ) }
-        {
-        }
-    };
-
     // ------------------------------------------------------------------------------
     // 2) intern 테이블. Engine.dll(Core OBJECT)만 소유하고, 모든 모듈은 이 export 만 쓴다.
     // ------------------------------------------------------------------------------
@@ -402,6 +382,26 @@ namespace sw
     SW_API bool hashed_string::matchesWrittenName( std::basic_string_view<utf8> written, std::basic_string_view<utf8> canonical );
     template <>
     SW_API bool hashed_string::findCaseVariantPair( std::basic_string_view<utf8>* pName, size_t count, std::basic_string_view<utf8>& outFirst, std::basic_string_view<utf8>& outSecond );
+
+    using NameHash = decltype( hashed_string::computeHash( {} ) ); ///< 이름 해시 형식(`hashed_string::hash_type` 은 비공개라 반환 형식으로 받는다). 미리 구한 해시로 찾는 표의 키다
+
+    /**
+     * @brief 글자 리터럴 이름과 컴파일 때 구한 이름 해시입니다. 형식이 붙은 이름 키(`BlackboardKey` · `AnimationParameterKey`)가 상속해 생성자를 물려받는다.
+     * @details 쓰는 쪽은 `static constexpr` 상수로 한 번 선언하고, 찾을 때 이름을 intern 하지 않는다(`hashed_string::computeHash` 와 `getHash` 는 같은 값이다).
+     *          리터럴만 받으므로 `_pName` 은 프로그램 내내 산다. 언리얼 `FName` 상수 · 유니티 `Animator.StringToHash` 로 미리 구한 id 자리다.
+     */
+    struct HashedNameLiteral
+    {
+        const utf8* _pName;
+        NameHash    _hash;
+
+        template <size_t N>
+        constexpr HashedNameLiteral( const utf8 ( &name )[N] ) noexcept
+            : _pName{ name }
+            , _hash{ hashed_string::computeHash( std::basic_string_view<utf8>{ name, N - 1 } ) }
+        {
+        }
+    };
 } // namespace sw
 
 namespace sw

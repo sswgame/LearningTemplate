@@ -27,7 +27,7 @@ namespace sw
 
         /**
          * @brief 값을 냅니다(한 번, 아무 스레드).
-         * @details 유한하지 않은 값(NaN · 무한)은 잰 값이 아니라 Missing 으로 둔다. NaN 은 어떤 상한 비교(`value > limit`)도 거짓이라 Ready 로 두면 판정이 통과로 읽는다.
+         * @details 유한하지 않은 값(NaN · 무한)은 잰 값이 아니라 `Failed` 로 둔다. NaN 은 어떤 상한 비교(`value > limit`)도 거짓이라 Ready 로 두면 판정이 통과로 읽는다.
          */
         void publish( float64 value );
         /** @brief 값을 낼 수 없었음(읽기 실패 등, 까닭은 내는 쪽이 로그로 남긴다)을 알립니다(한 번, 아무 스레드). */
