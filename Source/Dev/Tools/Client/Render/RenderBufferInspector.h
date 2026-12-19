@@ -33,7 +33,7 @@ namespace sw
          * @param psoCache 컴퓨트 PSO 의 리플렉션 — 버퍼를 거는 셰이더의 원소 배치를 싣는다(`RHIComputeBindingLog`).
          * @param context 프레임 그래프 실행 문맥 — 버퍼의 마지막 접근(복사 뒤 되돌릴 상태)을 읽는다.
          */
-        void service( IRHICommandList& cmd, IRHIDevice* pDevice, const RenderGraphImportedResourceTable& table, const RenderGraphExecutionContext& context, RenderPSOCache& psoCache, RenderDebugRegistrySubsystem& registry );
+        void update( IRHICommandList& cmd, IRHIDevice* pDevice, const RenderGraphImportedResourceTable& table, const RenderGraphExecutionContext& context, RenderPSOCache& psoCache, RenderDebugRegistrySubsystem& registry );
         /** @brief 읽기 버퍼를 놓습니다(렌더러가 장치 자원을 놓을 때). 여러 번 불러도 된다. */
         void release();
 

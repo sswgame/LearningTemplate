@@ -25,7 +25,7 @@ namespace sw
         struct PrefabCookerInternal
         {
             /** @brief 상태 @p state 를 @p scratch 의 새 오브젝트에 읽습니다. 빈 상태는 짓지 않고 true 입니다. */
-            [[nodiscard]] static bool buildState( GameObjectManager& scratch, const PrefabAsset& state )
+            [[nodiscard]] static bool instantiateState( GameObjectManager& scratch, const PrefabAsset& state )
             {
                 if ( StringUtil::trim( state.getStateData() ).empty() )
                     return true;
@@ -57,12 +57,12 @@ namespace sw
         // 중첩 노드는 `PrefabCache::flattenNestedInstances` 가 순환을 막으며 원본의 중첩까지 뒤 노드로 펼쳐 두었다 — 여기서 다시 따라가지 않는다.
         // 노드는 펼친 상태 글로 짓는다. 쿠킹 변환이 자산을 고치면 스폰 원형이 버려진다(`PrefabAsset::discardSpawnTemplate`).
         GameObjectManager scratch;
-        if ( PrefabCookerInternal::buildState( scratch, asset ) == false )
+        if ( PrefabCookerInternal::instantiateState( scratch, asset ) == false )
             return false;
         for ( const PrefabInstanceNode& node : asset.getNestedInstances() )
         {
             PrefabAsset nodeState;
-            const bool  bNodeBuilt = node.isResolved() && nodeState.setNameAndState( node._name, node._resolvedStateXML, SerializeFormat::XML ) && PrefabCookerInternal::buildState( scratch, nodeState );
+            const bool  bNodeBuilt = node.isResolved() && nodeState.setNameAndState( node._name, node._resolvedStateXML, SerializeFormat::XML ) && PrefabCookerInternal::instantiateState( scratch, nodeState );
             if ( bNodeBuilt == false )
                 return false;
         }

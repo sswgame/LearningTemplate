@@ -23,7 +23,7 @@ namespace sw
 {
     namespace
     {
-        struct GameStateDevCommandsInternalDev
+        struct GameStateComponentDevCommandsInternal
         {
             /** @brief 활성 씬에서 열린 월드 상태(씬에 하나)입니다. 없으면 까닭을 담은 실패입니다. */
             static expected<GameStateComponent*, DevCommandFailure> findGameState()
@@ -64,5 +64,5 @@ namespace sw
 
     // 지갑 · 가방 명령(`cheat.money` · `cheat.give`)은 `PlayerStateDevCommands.cpp`에 있다.
     SW_DEV_COMMAND( CheatWeather, "cheat.weather", "cheat.weather <weatherID> [duration]", "Switch the session state's weather now, without the transition (duration in game seconds; none picks from the definition)",
-                    &GameStateDevCommandsInternalDev::runWeather );
+                    &GameStateComponentDevCommandsInternal::runWeather );
 } // namespace sw

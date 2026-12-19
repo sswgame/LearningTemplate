@@ -20,7 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct SceneAudioWatchesInternal
+        struct AudioWatchesInternal
         {
             /** @brief 활성 씬 오디오의 오디오 엔진입니다. 씬이나 엔진이 없으면 nullptr 입니다. */
             [[nodiscard]] static const AudioEngine* findEngine( const GameObjectManager* pManager )
@@ -117,16 +117,16 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( audioReverbIntensity, "Audio.ReverbIntensity", "Intensity the reverb zones put on the mix snapshot named key (0..1)", &SceneAudioWatchesInternal::tryGetReverbIntensity, false, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( audioEmitterDistance, "Audio.EmitterDistance", "Distance from the listener to where the target emitter sounds (m); 0 inside an ambient volume", &SceneAudioWatchesInternal::tryGetEmitterDistance, true,
+    SW_AUTOMATION_QUERY_WATCH( audioReverbIntensity, "Audio.ReverbIntensity", "Intensity the reverb zones put on the mix snapshot named key (0..1)", &AudioWatchesInternal::tryGetReverbIntensity, false, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( audioEmitterDistance, "Audio.EmitterDistance", "Distance from the listener to where the target emitter sounds (m); 0 inside an ambient volume", &AudioWatchesInternal::tryGetEmitterDistance, true,
                                false, Simulation );
     // 오디오 스레드가 명령을 옮겨야 값이 바뀐다 — 벽시계 시한으로 기다린다.
-    SW_AUTOMATION_WALL_WATCH( audioInstanceCount, "Audio.InstanceCount", "Sound event instances alive in the audio engine", &SceneAudioWatchesInternal::tryGetInstanceCount, &SceneAudioWatchesInternal::getAudioActivity, Simulation );
-    SW_AUTOMATION_WALL_WATCH( audioRenderedSeconds, "Audio.RenderedSeconds", "Seconds the audio engine rendered since it started, paused sounds included", &SceneAudioWatchesInternal::tryGetRenderedSeconds, &SceneAudioWatchesInternal::getAudioActivity, Simulation );
+    SW_AUTOMATION_WALL_WATCH( audioInstanceCount, "Audio.InstanceCount", "Sound event instances alive in the audio engine", &AudioWatchesInternal::tryGetInstanceCount, &AudioWatchesInternal::getAudioActivity, Simulation );
+    SW_AUTOMATION_WALL_WATCH( audioRenderedSeconds, "Audio.RenderedSeconds", "Seconds the audio engine rendered since it started, paused sounds included", &AudioWatchesInternal::tryGetRenderedSeconds, &AudioWatchesInternal::getAudioActivity, Simulation );
     // 장치 콜백의 할당 · 잠금은 감시 값이 아니라 단언이다(`AudioRenderThread::read` 의 실시간 구간).
-    SW_AUTOMATION_WATCH( audioOutputUnderruns, "Audio.OutputUnderruns", "Underruns (xruns, glitches) the output device reported since the stream opened", &SceneAudioWatchesInternal::tryGetOutputUnderruns, Simulation );
-    SW_AUTOMATION_WATCH( audioRetireOverflows, "Audio.RetireOverflows", "Commands whose shared objects the audio thread freed itself because the retire queue was full", &SceneAudioWatchesInternal::tryGetRetireOverflows, Simulation );
+    SW_AUTOMATION_WATCH( audioOutputUnderruns, "Audio.OutputUnderruns", "Underruns (xruns, glitches) the output device reported since the stream opened", &AudioWatchesInternal::tryGetOutputUnderruns, Simulation );
+    SW_AUTOMATION_WATCH( audioRetireOverflows, "Audio.RetireOverflows", "Commands whose shared objects the audio thread freed itself because the retire queue was full", &AudioWatchesInternal::tryGetRetireOverflows, Simulation );
     // 디코드 결과는 워커가 넣는다 — 같은 까닭으로 벽시계 시한이다.
-    SW_AUTOMATION_WALL_WATCH( audioClipCacheBytes, "Audio.ClipCacheBytes", "Decoded bytes held by the audio clip cache", &SceneAudioWatchesInternal::tryGetClipCacheBytes,
-                              &readValueAsActivity<&SceneAudioWatchesInternal::tryGetClipCacheBytes>, Simulation );
+    SW_AUTOMATION_WALL_WATCH( audioClipCacheBytes, "Audio.ClipCacheBytes", "Decoded bytes held by the audio clip cache", &AudioWatchesInternal::tryGetClipCacheBytes,
+                              &readValueAsActivity<&AudioWatchesInternal::tryGetClipCacheBytes>, Simulation );
 } // namespace sw

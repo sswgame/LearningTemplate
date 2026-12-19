@@ -29,7 +29,7 @@ namespace sw
     {
     public:
         /** @brief 도착한 그림을 견주어 로그로 남기고, 요청이 있으면 검사 하나를 @p cmd 에 기록합니다. 프레임 업로드 단계 바로 뒤(렌더 패스 · 병렬 기록 밖)에 부른다. */
-        void service( IRHICommandList& cmd, IRHIDevice& device, RenderDebugRegistrySubsystem& registry );
+        void update( IRHICommandList& cmd, IRHIDevice& device, RenderDebugRegistrySubsystem& registry );
         /** @brief 자원을 놓습니다(렌더러가 장치 자원을 놓을 때). 여러 번 불러도 된다. */
         void release( IRHIDevice* pDevice );
 

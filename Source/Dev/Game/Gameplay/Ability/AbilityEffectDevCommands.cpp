@@ -20,7 +20,7 @@ namespace sw
     namespace
     {
         /** @brief 시험 조작(읽기 전용 디버거와 나눈다) — 이펙트를 대상에 건다. 건 길은 `devcommand` 로 적혀 디버거가 구별한다. */
-        struct AbilityTestCommandsInternal
+        struct AbilityEffectDevCommandsInternal
         {
             /** @brief `ability.apply <이펙트 id>` — `debug.target` 의 AbilitySystemComponent(없으면 첫 것)에 건다. 거부되면 까닭이 디버거 기록에 남는다. */
             static DevCommandResult runApply( const SceneIterationKey& key, const vector<string>& listArgument )
@@ -70,7 +70,7 @@ namespace sw
 
     SW_DEV_SCENE_COMMAND( AbilityApply, "ability.apply", "ability.apply <effect id>",
                           "Apply an effect from the catalog to the debug target's ability component (test control; the ability debugger shows it as from devcommand)",
-                          &AbilityTestCommandsInternal::runApply );
+                          &AbilityEffectDevCommandsInternal::runApply );
     SW_DEV_SCENE_COMMAND( AbilityActivate, "ability.activate", "ability.activate <ability id>",
-                          "Activate a granted ability on the debug target's ability component through its activation checks (test control)", &AbilityTestCommandsInternal::runActivate );
+                          "Activate a granted ability on the debug target's ability component through its activation checks (test control)", &AbilityEffectDevCommandsInternal::runActivate );
 } // namespace sw

@@ -33,7 +33,7 @@ namespace sw
          * @details 프리셋마다 스크린샷을 찍으려면(시나리오 골든) 키를 누르지 않고 시점을 골라야 한다. 예전에는 테스트용 변수(`-gv_cameraPreset`)를 시작 때 컴포넌트가 읽었다 —
          *          묻는 쪽이 부르는 명령으로 바꿔 런타임 시작 경로에서 개발 분기를 뺐다(배포본에는 등록되지 않는다). 받은 디렉터가 하나도 없으면 오류다 — 틀린 화면으로 골든을 뜨지 않는다.
          */
-        struct CameraPresetDevCommandInternal
+        struct CameraDirectorDevCommandsInternal
         {
             static DevCommandResult runPreset( const vector<string>& listArgument )
             {
@@ -65,5 +65,5 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( CameraPreset, "camera.preset", "camera.preset <id>", "Cut every camera director of the active scene (capture cameras excluded) that has this preset to it",
-                    &CameraPresetDevCommandInternal::runPreset );
+                    &CameraDirectorDevCommandsInternal::runPreset );
 } // namespace sw

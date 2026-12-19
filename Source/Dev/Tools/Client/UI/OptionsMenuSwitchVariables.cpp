@@ -17,7 +17,7 @@ namespace sw
 
     namespace
     {
-        struct OptionsMenuSwitchInternal
+        struct OptionsMenuSwitchVariablesInternal
         {
             /** @brief 화면 스위치: `gv_uiOptionsMenu` 를 따라 옵션 메뉴를 열고 닫습니다. 열 수 없으면(설정 서비스 없음) 스위치를 내려 프레임마다 다시 시도하지 않는다. */
             static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
@@ -30,5 +30,5 @@ namespace sw
         };
     } // namespace
 
-    SW_UI_SCREEN_SWITCH( OptionsMenu, "OptionsMenu", 2, &OptionsMenuSwitchInternal::syncSwitch );
+    SW_UI_SCREEN_SWITCH( OptionsMenu, "OptionsMenu", 2, &OptionsMenuSwitchVariablesInternal::syncSwitch );
 } // namespace sw

@@ -20,7 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct FrameDebuggerCommandsInternal
+        struct FrameDebuggerDevCommandsInternal
         {
             /** @brief 지금 멈춤 지점을 한 줄로 적습니다(기록에 있으면 그 드로우의 PSO · 인덱스 · 묶음 수까지). */
             static string describeStop( const RenderDebugRegistrySubsystem& registry )
@@ -85,5 +85,5 @@ namespace sw
 
     SW_DEV_COMMAND( FrameDebug, "framedebug", "framedebug on | off | next | prev | <pass> <draw>",
                     "Frame debugger: draw the main view only up to one scene draw (later draws and passes are skipped) and record every draw with its PSO bindings",
-                    &FrameDebuggerCommandsInternal::runFrameDebug );
+                    &FrameDebuggerDevCommandsInternal::runFrameDebug );
 } // namespace sw

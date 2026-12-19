@@ -42,7 +42,7 @@ namespace sw
         static optional<Difference> findDifference( MeshVertexFormat format, uint32 vertexCount, const uint8* pExpected, const uint8* pActual );
 
         /** @brief 도착한 사본을 견주어 로그로 남기고, 요청이 있으면 지금 장면의 메시를 되읽는 복사를 @p cmd 에 넣습니다. 프레임 업로드 단계 바로 뒤(렌더 패스 밖)에 부른다. */
-        void service( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene, RenderDebugRegistrySubsystem& registry );
+        void update( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene, RenderDebugRegistrySubsystem& registry );
         /** @brief 버퍼를 놓습니다(렌더러가 장치 자원을 놓을 때). 여러 번 불러도 된다. */
         void release( IRHIDevice* pDevice );
 

@@ -20,7 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct LightComponentValidationInternal
+        struct LightDataValidatorsInternal
         {
             static void validateLightProbeVolume( const void* pInstance, ValidationContext& context )
             {
@@ -60,8 +60,8 @@ namespace sw
 } // namespace sw
 
 SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorRegistrar, LightProbeVolumeProbeData, "LightProbeVolumeComponent._probeDataPath",
-                        &::sw::findStaticType<::sw::LightProbeVolumeComponent>, "_probeDataPath", &::sw::LightComponentValidationInternal::validateLightProbeVolume );
+                        &::sw::findStaticType<::sw::LightProbeVolumeComponent>, "_probeDataPath", &::sw::LightDataValidatorsInternal::validateLightProbeVolume );
 SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorRegistrar, PointLightRadius, "PointLightComponent._radius", &::sw::findStaticType<::sw::PointLightComponent>,
-                        "_radius", &::sw::LightComponentValidationInternal::validatePointLightRadius );
+                        "_radius", &::sw::LightDataValidatorsInternal::validatePointLightRadius );
 SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorRegistrar, ReflectionProbeProbeData, "ReflectionProbeComponent._probeDataPath",
-                        &::sw::findStaticType<::sw::ReflectionProbeComponent>, "_probeDataPath", &::sw::LightComponentValidationInternal::validateReflectionProbe );
+                        &::sw::findStaticType<::sw::ReflectionProbeComponent>, "_probeDataPath", &::sw::LightDataValidatorsInternal::validateReflectionProbe );

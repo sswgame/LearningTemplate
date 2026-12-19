@@ -25,7 +25,7 @@ namespace sw
          * @details `py -3 -m Scripts serialization-compat-check` 가 출시 스냅숏과 견준다 — 배치를 바꾸고 판을 올리지 않은 것을 출시 뒤 기계가 잡는다. 글은 읽기가 보는
          *          배치 해시의 정규 글 그대로다(`StateIO::describeReflectedLayout`). 실을 수 없는 칸의 오류는 검증 테스트가 따로 보므로 여기서는 버린다.
          */
-        struct StateLayoutDumpInternal
+        struct StateLayoutDumpCommandletsInternal
         {
             static bool isRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( CommandLineArgument::WRITE_STATE_LAYOUTS ); }
 
@@ -64,5 +64,5 @@ namespace sw
         };
     } // namespace
 
-    SW_COMMANDLET( stateLayouts, "StateLayouts", CommandletPriority::kStateLayouts, Any, Direct, Any, &StateLayoutDumpInternal::isRequested, &StateLayoutDumpInternal::run );
+    SW_COMMANDLET( stateLayouts, "StateLayouts", CommandletPriority::kStateLayouts, Any, Direct, Any, &StateLayoutDumpCommandletsInternal::isRequested, &StateLayoutDumpCommandletsInternal::run );
 } // namespace sw

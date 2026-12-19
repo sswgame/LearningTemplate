@@ -213,7 +213,7 @@ namespace sw
         expect( Internal::isPixel( listByte, Internal::kReturnColumn, Internal::kReturnPixel ), "return column: the draw read a stale buffer or stale root constants" );
     }
 
-    void RHIContractCheck::service( IRHICommandList& cmd, IRHIDevice& device, RenderDebugRegistrySubsystem& registry )
+    void RHIContractCheck::update( IRHICommandList& cmd, IRHIDevice& device, RenderDebugRegistrySubsystem& registry )
     {
         if ( _step == Step::Recorded && device.getFrameNumber() > _recordedFrame )
         {

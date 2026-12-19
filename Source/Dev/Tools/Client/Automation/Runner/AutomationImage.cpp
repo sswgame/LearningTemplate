@@ -14,7 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct AutomationImageMetricInternal
+        struct AutomationImageInternal
         {
             /** @brief PPM 헤더의 다음 수를 읽습니다(공백과 `#` 주석은 건너뜁니다). */
             [[nodiscard]] static bool readHeaderNumber( const uint8* pData, size_t size, size_t& inOutCursor, uint32& outValue )
@@ -95,7 +95,7 @@ namespace sw
         vector<uint8> bytes;
         if ( FileUtil::readFile( path, bytes ).has_value() == false )
             return unexpected( Error{ ErrorKind::NotFound, "could not read the image file", path.str() } );
-        const expected<AutomationImageMetricInternal::PpmLayout> layout = AutomationImageMetricInternal::readLayout( bytes.data(), bytes.size() );
+        const expected<AutomationImageInternal::PpmLayout> layout = AutomationImageInternal::readLayout( bytes.data(), bytes.size() );
         if ( layout.has_value() == false )
             return unexpected( layout.error() );
         // 읽은 버퍼를 그대로 화소 칸으로 넘긴다 — 사진 하나(수 MB)를 두 벌 들지 않는다.
@@ -110,7 +110,7 @@ namespace sw
 
     expected<AutomationImage> AutomationImage::parsePpm( const uint8* pData, size_t size )
     {
-        const expected<AutomationImageMetricInternal::PpmLayout> layout = AutomationImageMetricInternal::readLayout( pData, size );
+        const expected<AutomationImageInternal::PpmLayout> layout = AutomationImageInternal::readLayout( pData, size );
         if ( layout.has_value() == false )
             return unexpected( layout.error() );
         AutomationImage image;

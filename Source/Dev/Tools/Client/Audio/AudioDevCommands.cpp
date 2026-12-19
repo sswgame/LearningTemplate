@@ -17,7 +17,7 @@ namespace sw
          * @brief 개발 명령 `audio.post <event>` — 읽은 이벤트 라이브러리의 소리 이벤트를 화면 소리(2D)로 냅니다.
          * @details 대사 음성의 자막(이벤트의 자막 키 → 자막 서비스)과 믹스를 시나리오 · 콘솔에서 게임 코드 없이 확인한다(언리얼 콘솔 `PlaySoundCue` 자리). 배포본에는 등록되지 않는다.
          */
-        struct AudioCommandsInternal
+        struct AudioDevCommandsInternal
         {
             static DevCommandResult runPost( const vector<string>& listArgument )
             {
@@ -35,5 +35,5 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( AudioPost, "audio.post", "audio.post <event>", "Post a sound event of the loaded event library as a 2D sound (dialogue lines with subtitles, mix checks)",
-                    &AudioCommandsInternal::runPost );
+                    &AudioDevCommandsInternal::runPost );
 } // namespace sw

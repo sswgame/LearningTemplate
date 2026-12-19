@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct PhysicsNameSourceInternal
+        struct PhysicsNameSourcesInternal
         {
             /** @brief 물리 설정 파일을 읽습니다(기동이 한 번 부른다). 못 읽으면 오류를 남기고 nullptr 이라 기동이 멈춘다(기본 표를 지어내지 않는다). */
             static shared_ptr<const PhysicsSettings> loadSettingsFromFile()
@@ -37,7 +37,7 @@ namespace sw
                 const PhysicsSubsystem* pSystem = engine::findSubsystem<PhysicsSubsystem>();
                 if ( pSystem != nullptr && pSystem->isInitialized() )
                     return pSystem->getSettings();
-                return EngineStartupSettings<PhysicsSettings, &PhysicsNameSourceInternal::loadSettingsFromFile>::get();
+                return EngineStartupSettings<PhysicsSettings, &PhysicsNameSourcesInternal::loadSettingsFromFile>::get();
             }
 
             /** @brief 프로필 표입니다. 런타임 레이어 번호(`PhysicsSettings::findLayerIndex`)가 닿는 앞 `kMaxLayerCount` 개만 낸다. */
@@ -54,9 +54,9 @@ namespace sw
 } // namespace sw
 
 SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, CollisionProfile, "CollisionProfile",
-                        "collision profiles (physicssettings.xml)", "no body is created", ::sw::PropertyNameEmpty::Error, &::sw::PhysicsNameSourceInternal::collectProfileNames );
+                        "collision profiles (physicssettings.xml)", "no body is created", ::sw::PropertyNameEmpty::Error, &::sw::PhysicsNameSourcesInternal::collectProfileNames );
 SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, CollisionChannel, "CollisionChannel",
-                        "collision channels (physicssettings.xml)", "the channel is ignored", ::sw::PropertyNameEmpty::Error, &::sw::PhysicsNameSourceInternal::collectChannelNames );
+                        "collision channels (physicssettings.xml)", "the channel is ignored", ::sw::PropertyNameEmpty::Error, &::sw::PhysicsNameSourcesInternal::collectChannelNames );
 // 빈 재질 이름은 설정의 `_defaultMaterial`(셰이프는 바디의 재질)이다.
 SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, PhysicsMaterial, "PhysicsMaterial",
-                        "physics materials (physicssettings.xml)", "no shape or body is created", ::sw::PropertyNameEmpty::Allowed, &::sw::PhysicsNameSourceInternal::collectMaterialNames );
+                        "physics materials (physicssettings.xml)", "no shape or body is created", ::sw::PropertyNameEmpty::Allowed, &::sw::PhysicsNameSourcesInternal::collectMaterialNames );

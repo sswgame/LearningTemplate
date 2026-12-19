@@ -18,7 +18,7 @@ namespace sw
     namespace
     {
         /** @brief 게임 네트워크 세션의 개발 명령(`net.*`)입니다. */
-        struct NetSessionCommandsInternal
+        struct NetSessionDevCommandsInternal
         {
             /** @brief `net.traffic` 이 한 번에 보낼 수 있는 메시지 상한(신뢰 창 `NetConnection::kReliableWindow` 를 넘으면 보내기가 거절된다). */
             static constexpr int32 kMaxTrafficMessageCount = 200;
@@ -122,12 +122,12 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( NetStatus, "net.status", "net.status", "Show the game net session role, port and connection count", &NetSessionCommandsInternal::runStatus );
+    SW_DEV_COMMAND( NetStatus, "net.status", "net.status", "Show the game net session role, port and connection count", &NetSessionDevCommandsInternal::runStatus );
     SW_DEV_COMMAND( NetDisconnect, "net.disconnect", "net.disconnect", "Drop every connection of the net session (a client stays disconnected until net.reconnect)",
-                    &NetSessionCommandsInternal::runDisconnect );
-    SW_DEV_COMMAND( NetReconnect, "net.reconnect", "net.reconnect", "Connect a disconnected client to its server again", &NetSessionCommandsInternal::runReconnect );
+                    &NetSessionDevCommandsInternal::runDisconnect );
+    SW_DEV_COMMAND( NetReconnect, "net.reconnect", "net.reconnect", "Connect a disconnected client to its server again", &NetSessionDevCommandsInternal::runReconnect );
     SW_DEV_COMMAND( NetTraffic, "net.traffic", "net.traffic <messages> [<bytes>]", "Send that many reliable messages (1 to 1024 bytes) to every peer (load to watch resends)",
-                    &NetSessionCommandsInternal::runTraffic );
+                    &NetSessionDevCommandsInternal::runTraffic );
     SW_DEV_COMMAND( NetStats, "net.stats", "net.stats", "Show the net session's connection and traffic numbers in one line (packets, bytes per second, RTT, loss, message kinds)",
-                    &NetSessionCommandsInternal::runStats );
+                    &NetSessionDevCommandsInternal::runStats );
 } // namespace sw

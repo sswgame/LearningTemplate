@@ -51,7 +51,7 @@ SW_TEST_CASE( ScenarioFilesTest, WallScaleRejectsNonPositiveValues )
     SW_EXPECT_FALSE( variables.setValueFromString( "gv_scenarioWallScale", "0" ) );
     SW_EXPECT_FALSE( variables.setValueFromString( "gv_scenarioWallScale", "-1" ) );
     SW_EXPECT_FALSE( variables.setValueFromString( "gv_scenarioWallScale", "nan" ) );
-    SW_EXPECT_TRUE( AutomationRunner::scaleWall( Duration::fromSeconds( 1 ) ) > Duration::zero() );
+    SW_EXPECT_TRUE( AutomationRunner::scaleWallTime( Duration::fromSeconds( 1 ) ) > Duration::zero() );
 }
 
 // 개발 명령 줄의 `{gv_…}` 은 그 전역 변수의 값이다 - 실행마다 다른 주소를 시나리오에 적지 않는다. 없는 변수 · 안 닫힌 자리는 오류다.
@@ -331,7 +331,7 @@ SW_TEST_CASE( ScenarioFilesTest, EngineStepsDeclareTheirTraits )
     expectLog._listAttribute.push_back( { "count", "0" } );
     SW_EXPECT_TRUE( find( "ExpectLog" )->_pDeclaredLog( expectLog ) == nullptr ); // count="0" 은 선언이 아니다
     expectLog._listAttribute.back()._value = "1";
-    const string* pID = find( "ExpectLog" )->_pDeclaredLog( expectLog );
+    const string* pID                      = find( "ExpectLog" )->_pDeclaredLog( expectLog );
     SW_REQUIRE_TRUE( pID != nullptr );
     SW_EXPECT_EQUAL( string( "Test.Declared" ), *pID );
 

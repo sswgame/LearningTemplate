@@ -113,7 +113,7 @@ namespace sw::editor
     void EditorStatusViewModel::reloadShaders()
     {
         if ( ShaderRecompiler* const pRecompiler = EditorStatusViewModelInternal::findShaderRecompiler() )
-            pRecompiler->triggerReloadAll(); // 다음 프레임 끝에 묶음이 돈다(Ctrl+F8 과 같은 길)
+            pRecompiler->queueReloadAll(); // 다음 프레임 끝에 묶음이 돈다(Ctrl+F8 과 같은 길)
     }
 
     void EditorStatusViewModel::dismissNotification( string_view key )

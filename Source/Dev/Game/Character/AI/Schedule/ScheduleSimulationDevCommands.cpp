@@ -25,7 +25,7 @@ namespace sw
 {
     namespace
     {
-        struct ScheduleTraceCommandDevInternal
+        struct ScheduleSimulationDevCommandsInternal
         {
             /**
              * @brief `schedule.trace <npc id | *>`: 살아 있는 일정 시스템마다 그 NPC 의 "왜 여기 있나" 와 오늘 시간표를 답합니다(개발 명령 — 배포본에는 등록되지 않는다).
@@ -64,5 +64,5 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( ScheduleTrace, "schedule.trace", "schedule.trace <npc id | *>", "Reply the why-am-I-here trace and today's timeline of this schedule NPC (* = all)",
-                    &ScheduleTraceCommandDevInternal::runTrace );
+                    &ScheduleSimulationDevCommandsInternal::runTrace );
 } // namespace sw

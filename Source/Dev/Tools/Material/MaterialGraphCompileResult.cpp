@@ -30,7 +30,7 @@ namespace sw
 {
     namespace
     {
-        struct MaterialGraphCompilerInternal
+        struct MaterialGraphCompileResultInternal
         {
             /** @brief 줄 안의 빈칸(공백 · 탭)입니다. */
             static bool isBlank( utf8 character ) { return character == ' ' || character == '\t'; }
@@ -1461,7 +1461,7 @@ namespace sw
     bool MaterialGraphCompileResult::compile( const MaterialGraphDef& graph, string_view sourceName, MaterialGraphCompileResult& outResult )
     {
         outResult = MaterialGraphCompileResult{};
-        MaterialGraphCompilerInternal::Session session;
+        MaterialGraphCompileResultInternal::Session session;
         // 문턱값 칸은 늘 있다 — `alphaMode="Mask"` 는 자식 머티리얼이 적는 칸이고 셰이더는 그때도 같아야 한다(pbr_lit 과 같다).
         MaterialGraphField cutoff;
         cutoff._name         = string( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ) );
@@ -1471,9 +1471,9 @@ namespace sw
         session._listField.push_back( std::move( cutoff ) );
 
         session._bPostProcess = isPostProcessGraph( graph );
-        vector<MaterialGraphCompilerInternal::NamedValue> listUnused;
-        const bool                                        bEmitted    = session.emitGraph( graph, {}, {}, true, listUnused );
-        const vector<const MaterialGraphVaryingDecl*>     listVarying = session.makeUsedVaryingList();
+        vector<MaterialGraphCompileResultInternal::NamedValue> listUnused;
+        const bool                                             bEmitted    = session.emitGraph( graph, {}, {}, true, listUnused );
+        const vector<const MaterialGraphVaryingDecl*>          listVarying = session.makeUsedVaryingList();
         // 후처리 뼈대에는 정점 단계가 없다(풀스크린 삼각형) — 보간 칸을 읽는 식은 그 그래프에서 컴파일되지 않는다.
         if ( session._bPostProcess && listVarying.empty() == false )
         {
@@ -1486,9 +1486,9 @@ namespace sw
         if ( bEmitted == false || outResult._listIssue.empty() == false )
             return false;
         // 셰이딩 모델 Hair 의 칸(hair_shading.hlsli 의 큐티클 이동 · 다중 산란, 가닥 축) — 그래프 핀이 아니라 머티리얼 칸이라 다른 그래프의 생성물이 바뀌지 않는다.
-        const MaterialGraphCompilerInternal::ShadingModelEntry& shadingModel = *session._pShadingModel;
+        const MaterialGraphCompileResultInternal::ShadingModelEntry& shadingModel = *session._pShadingModel;
         if ( shadingModel._id == ShadingModelID::Hair )
-            MaterialGraphCompilerInternal::appendHairProperties( outResult._listField );
+            MaterialGraphCompileResultInternal::appendHairProperties( outResult._listField );
 
         string& hlsl = outResult._hlsl;
         hlsl.append( "// clang-format off\n// Generated from " ).append( sourceName ).append( " by MaterialGraphCompiler - edit the graph, not this file.\n" );
@@ -1505,7 +1505,7 @@ namespace sw
             ids.appendFormat( "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n", static_cast<uint32>( shadingModel._id ), static_cast<uint32>( shadingModel._coatID ) );
             hlsl.append( ids.view() );
         }
-        hlsl.append( "#include \"lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( MaterialGraphCompilerInternal::Session::makeFieldLines( outResult._listField ) ).append( "}\nSW_MATERIAL_END\n\n" );
+        hlsl.append( "#include \"lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( MaterialGraphCompileResultInternal::Session::makeFieldLines( outResult._listField ) ).append( "}\nSW_MATERIAL_END\n\n" );
         // 겹 모델 · Unlit 의 발광은 뼈대의 발광 훅(기본 PBR 전용)이 아니라 조명 · 셰이딩 훅이 더한다(material_graph_main.hlsli).
         const bool bSkeletonEmissiveHook = shadingModel._id == ShadingModelID::DefaultLit || shadingModel._id == ShadingModelID::Hair;
         if ( session._bEmissive && bSkeletonEmissiveHook )
@@ -1581,7 +1581,7 @@ namespace sw
         string text;
         text.append( "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Generated from " ).append( sourceName ).append( " by MaterialGraphCompiler - edit the graph; change values in a child material with _base. -->\n" );
         // 표면 모델은 셰이더 뼈대의 조명 훅과 짝이다(material_graph.hlsli). 후처리는 조명이 없고, Hair 는 포워드 전용을 모델이 낸다. 겹 모델은 셰이딩 훅이 번호를 고르는 Lit 이다.
-        const bool  bLayered      = ( MaterialGraphCompilerInternal::kLayeredModelBits & MaterialGraphCompilerInternal::makeModelBit( result._shadingModel ) ) != 0;
+        const bool  bLayered      = ( MaterialGraphCompileResultInternal::kLayeredModelBits & MaterialGraphCompileResultInternal::makeModelBit( result._shadingModel ) ) != 0;
         const utf8* pSurfaceModel = "Lit";
         if ( result._bPostProcess || result._shadingModel == ShadingModelID::Unlit )
             pSurfaceModel = "Unlit";
@@ -1599,7 +1599,7 @@ namespace sw
             if ( field._assetPath.empty() == false )
                 text.append( " assetPath=\"" ).append( AssetIndex::makeIndexedReferenceText( field._assetPath ) ).append( "\"" );
             if ( field._propertyType == MaterialPropertyKind::Range )
-                text.append( " min=\"" ).append( MaterialGraphCompilerInternal::formatPlainFloat( field._min ) ).append( "\" max=\"" ).append( MaterialGraphCompilerInternal::formatPlainFloat( field._max ) ).append( "\"" );
+                text.append( " min=\"" ).append( MaterialGraphCompileResultInternal::formatPlainFloat( field._min ) ).append( "\" max=\"" ).append( MaterialGraphCompileResultInternal::formatPlainFloat( field._max ) ).append( "\"" );
             if ( field._propertyType == MaterialPropertyKind::Color )
                 text.append( " bHdr=\"0\" bSrgb=\"1\"" );
             if ( field._propertyType == MaterialPropertyKind::Texture2D )
@@ -1634,7 +1634,7 @@ namespace sw
             MaterialGraphDef subgraph;
             if ( subgraph.loadFromAsset( node._subgraph.id() ) == false )
                 return false;
-            using Session = MaterialGraphCompilerInternal::Session;
+            using Session = MaterialGraphCompileResultInternal::Session;
             for ( Session::SubgraphPin& input : Session::collectSubgraphPins( subgraph, MaterialGraphNodeRole::GraphInput ) )
             {
                 outListInput.push_back( std::move( input._pin ) );
@@ -1647,22 +1647,22 @@ namespace sw
         }
         if ( pKind->getRole() == MaterialGraphNodeRole::GraphInput )
         {
-            outListOutput.push_back( MaterialGraphPinInfo{ string{ "Out" }, MaterialGraphNodeRegistry::parseValueType( MaterialGraphCompilerInternal::Session::readSettingText( *pKind, node, "Type" ) ) } );
+            outListOutput.push_back( MaterialGraphPinInfo{ string{ "Out" }, MaterialGraphNodeRegistry::parseValueType( MaterialGraphCompileResultInternal::Session::readSettingText( *pKind, node, "Type" ) ) } );
             return true;
         }
         if ( pKind->getRole() == MaterialGraphNodeRole::Custom )
         {
             // 선언이 틀렸으면 입력 핀 없이 그린다 — 문제는 컴파일이 노드에 붙인다.
-            const string                 inputsText = MaterialGraphCompilerInternal::Session::readSettingText( *pKind, node, "Inputs" );
+            const string                 inputsText = MaterialGraphCompileResultInternal::Session::readSettingText( *pKind, node, "Inputs" );
             vector<MaterialGraphPinDecl> listPin;
-            if ( MaterialGraphCompilerInternal::findCustomPinProblem( inputsText, listPin ) == nullptr )
+            if ( MaterialGraphCompileResultInternal::findCustomPinProblem( inputsText, listPin ) == nullptr )
             {
                 for ( const MaterialGraphPinDecl& pin : listPin )
                 {
                     outListInput.push_back( MaterialGraphPinInfo{ string{ pin._name }, pin._type } );
                 }
             }
-            outListOutput.push_back( MaterialGraphPinInfo{ string{ "Out" }, MaterialGraphNodeRegistry::parseValueType( MaterialGraphCompilerInternal::Session::readSettingText( *pKind, node, "Output" ) ) } );
+            outListOutput.push_back( MaterialGraphPinInfo{ string{ "Out" }, MaterialGraphNodeRegistry::parseValueType( MaterialGraphCompileResultInternal::Session::readSettingText( *pKind, node, "Output" ) ) } );
             return true;
         }
         for ( uint32 index = 0; index < pKind->getInputCount(); ++index )

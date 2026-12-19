@@ -233,7 +233,7 @@ namespace sw
     void DebugDrawQueueSubsystem::drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
         ScopedLock<mutex> lock{ _mutex };
-        pushLineLocked( from, to, color, durationSeconds, registerCategoryLocked( category ) );
+        addLineLocked( from, to, color, durationSeconds, registerCategoryLocked( category ) );
     }
 
     void DebugDrawQueueSubsystem::drawSphere( const float3& center, float32 radius, const float4& color, Duration durationSeconds, const hashed_string& category )
@@ -282,7 +282,7 @@ namespace sw
                                          center - arrEdge[0] + arrEdge[1] };
             for ( uint32 cornerIndex = 0; cornerIndex < 4; ++cornerIndex )
             {
-                pushLineLocked( arrCorner[cornerIndex], arrCorner[( cornerIndex + 1 ) % 4], color, durationSeconds, resolvedCategory );
+                addLineLocked( arrCorner[cornerIndex], arrCorner[( cornerIndex + 1 ) % 4], color, durationSeconds, resolvedCategory );
             }
             return;
         }
@@ -302,7 +302,7 @@ namespace sw
             {
                 const uint32 otherIndex = cornerIndex | bit;
                 if ( otherIndex != cornerIndex )
-                    pushLineLocked( arrCorner[cornerIndex], arrCorner[otherIndex], color, durationSeconds, resolvedCategory );
+                    addLineLocked( arrCorner[cornerIndex], arrCorner[otherIndex], color, durationSeconds, resolvedCategory );
             }
         }
     }
@@ -326,11 +326,11 @@ namespace sw
 
         ScopedLock<mutex>   lock{ _mutex };
         const hashed_string resolvedCategory = registerCategoryLocked( category );
-        pushLineLocked( from, to, color, durationSeconds, resolvedCategory );
-        pushLineLocked( to, headBase + sideA * headWidth, color, durationSeconds, resolvedCategory );
-        pushLineLocked( to, headBase - sideA * headWidth, color, durationSeconds, resolvedCategory );
-        pushLineLocked( to, headBase + sideB * headWidth, color, durationSeconds, resolvedCategory );
-        pushLineLocked( to, headBase - sideB * headWidth, color, durationSeconds, resolvedCategory );
+        addLineLocked( from, to, color, durationSeconds, resolvedCategory );
+        addLineLocked( to, headBase + sideA * headWidth, color, durationSeconds, resolvedCategory );
+        addLineLocked( to, headBase - sideA * headWidth, color, durationSeconds, resolvedCategory );
+        addLineLocked( to, headBase + sideB * headWidth, color, durationSeconds, resolvedCategory );
+        addLineLocked( to, headBase - sideB * headWidth, color, durationSeconds, resolvedCategory );
     }
 
     void DebugDrawQueueSubsystem::drawText( const float3& position, string_view text, const float4& color, Duration durationSeconds, const hashed_string& category )
@@ -422,7 +422,7 @@ namespace sw
         return resolved;
     }
 
-    void DebugDrawQueueSubsystem::pushLineLocked( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )
+    void DebugDrawQueueSubsystem::addLineLocked( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )
     {
         if ( ( to - from ).getLength() <= DebugDrawQueueSubsystemInternal::kDegenerateLength )
             return;

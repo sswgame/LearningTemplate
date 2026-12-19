@@ -116,7 +116,7 @@ namespace sw
         [[nodiscard]] bool runAfterReload( string_view moduleName );
 
         /** @brief 해당 모듈(과 그것에 의존하는 모듈)의 리로드를 예약합니다. 게임 스레드(`update` 를 부르는 스레드)에서 부릅니다. */
-        void triggerReload( string_view moduleName );
+        void queueReload( string_view moduleName );
 
         /**
          * @brief 파일 변경을 확인하고 예약된 리로드를 실행합니다.
@@ -168,7 +168,7 @@ namespace sw
          *          Windows 는 import 테이블 첫 항목이 가리키는 라이브러리로, 리눅스는 모듈마다 박힌 다이제스트 상수(`sw_moduleEngineABIDigest_<이름>`,
          *          `sw_register_dynamic_module` 이 넣는다)의 주소로 판단한다.
          */
-        bool verifyModuleBindings() const;
+        bool validateModuleBindings() const;
 
         /** @brief 로드된 모듈의 핸들을 반환합니다. */
         DynamicLibraryView getModuleHandle( string_view moduleName ) const;
@@ -285,8 +285,8 @@ namespace sw
         void clearRecords();
         /** @brief 등록된 모듈의 의존 목록 표입니다(`ModuleDependencyOrder` 의 입력이며 종료 · 연쇄 리로드 때만 만든다). */
         [[nodiscard]] ModuleDependencyOrder::DependsOnMap makeDependsOnMap() const;
-        /** @brief @p moduleRecord 의 의존이 지금 라이브러리에 바인딩됐으면 true 입니다(`verifyModuleBindings` 의 모듈 하나). */
-        [[nodiscard]] bool verifyBindings( string_view moduleName, const ModuleRecord& moduleRecord ) const;
+        /** @brief @p moduleRecord 의 의존이 지금 라이브러리에 바인딩됐으면 true 입니다(`validateModuleBindings` 의 모듈 하나). */
+        [[nodiscard]] bool validateBindings( string_view moduleName, const ModuleRecord& moduleRecord ) const;
 
         /** @brief 이 프로세스가 돌린 빌드의 끝을 게임 스레드에서 처리합니다. 실패면 기다리던 변경을 버리고, 성공이면 그 빌드가 다시 쓴 모듈을 예약한다. */
         void applyFinishedBuild( const ModuleBuildPoll& build );

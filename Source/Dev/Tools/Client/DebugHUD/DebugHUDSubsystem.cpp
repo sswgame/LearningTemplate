@@ -59,7 +59,7 @@ namespace sw
 {
     namespace
     {
-        struct DebugHUDInternal
+        struct DebugHUDSubsystemInternal
         {
             /** @brief 기동 단계 범위의 HUD 입니다. 개발 명령 `hud` 와 감시 값이 찾는다. 엔진 밖이거나 HUD 가 없으면(UI 없는 실행) nullptr 입니다. */
             static DebugHUDSubsystem* findEngineHUD() { return engine::findSubsystem<DebugHUDSubsystem>(); }
@@ -184,7 +184,7 @@ namespace sw
 
             static DevCommandResult runCommand( const vector<string>& listArgument )
             {
-                DebugHUDSubsystem* pHUD = DebugHUDInternal::findEngineHUD();
+                DebugHUDSubsystem* pHUD = DebugHUDSubsystemInternal::findEngineHUD();
                 if ( pHUD == nullptr )
                     return DevCommandFailure::make( "no debug HUD in this run (no runtime UI)" );
                 bool bShown = pHUD->isShown() == false;
@@ -221,7 +221,7 @@ namespace sw
                         return DevCommandFailure::invalidArguments();
                     pHUD->setOpacity( opacity );
                     fixed_string<constant::buffer::kMax64> reply;
-                    reply.assignFormatTruncated( "debug HUD opacity %#", DebugHUDInternal::makeFloatText( DebugHUDSubsystem::getOpacity() ) );
+                    reply.assignFormatTruncated( "debug HUD opacity %#", DebugHUDSubsystemInternal::makeFloatText( DebugHUDSubsystem::getOpacity() ) );
                     return DevCommandReply::ok( string( reply.view() ) );
                 }
                 return runSectionCommand( *pHUD, listArgument );
@@ -251,7 +251,7 @@ namespace sw
             [[nodiscard]] static bool readCorner( const GameObjectManager* pManager, AutomationWatchValue& outValue )
             {
                 (void)pManager;
-                const DebugHUDSubsystem* pHUD   = DebugHUDInternal::findEngineHUD();
+                const DebugHUDSubsystem* pHUD   = DebugHUDSubsystemInternal::findEngineHUD();
                 UICorner                 corner = UICorner::TopLeft;
                 if ( pHUD == nullptr || pHUD->tryGetArrangedCorner( corner ) == false )
                     return false;
@@ -287,7 +287,7 @@ namespace sw
             {
                 (void)context;
                 (void)availableSize;
-                return float2{ DebugHUDInternal::kGraphWidth, DebugHUDInternal::kGraphHeight };
+                return float2{ DebugHUDSubsystemInternal::kGraphWidth, DebugHUDSubsystemInternal::kGraphHeight };
             }
 
             void paint( CanvasPainter& painter, const UIPaintContext& context ) const override
@@ -295,12 +295,12 @@ namespace sw
                 (void)context;
                 const float2& size = getGeometry()._size;
                 CanvasBrush   background{};
-                background._color = DebugHUDInternal::kGraphBackground;
+                background._color = DebugHUDSubsystemInternal::kGraphBackground;
                 painter.fillRect( float2{}, size, background );
                 if ( _listValue.empty() )
                     return;
                 CanvasBrush bar{};
-                bar._color             = DebugHUDInternal::kGraphColor;
+                bar._color             = DebugHUDSubsystemInternal::kGraphColor;
                 const float32 barWidth = size._x / static_cast<float32>( _listValue.size() );
                 for ( size_t index = 0; index < _listValue.size(); ++index )
                 {
@@ -331,7 +331,7 @@ namespace sw
                 , _seenRevision{ constant::invalid_index::kUint64 }
                 , _panel{ std::move( panel ) }
                 , _column{ std::move( column ) }
-                , _sinceRefresh{ DebugHUDInternal::kRefreshInterval }
+                , _sinceRefresh{ DebugHUDSubsystemInternal::kRefreshInterval }
                 , _seenOpacity{ -1.0f }
                 , _seenCorner{ constant::invalid_index::kInt32 }
                 , _seenStateGeneration{ 0 }
@@ -345,7 +345,7 @@ namespace sw
                 unique_ptr<CanvasPanel> root  = make_unique<CanvasPanel>();
                 unique_ptr<BorderPanel> panel = make_unique<BorderPanel>();
                 panel->setName( hashed_string( DebugHUDSubsystem::kPanelName ) );
-                panel->setBackground( UIBrush::makeSolid( DebugHUDInternal::kPanelColor, 6.0f ) );
+                panel->setBackground( UIBrush::makeSolid( DebugHUDSubsystemInternal::kPanelColor, 6.0f ) );
                 panel->setContentPadding( float4{ 10.0f, 8.0f, 10.0f, 8.0f } );
                 unique_ptr<BoxPanel> column = make_unique<BoxPanel>();
                 column->setName( hashed_string( "DebugHUDColumn" ) );
@@ -375,7 +375,7 @@ namespace sw
                 const uint8                      drawMode        = readDrawMode();
                 const uint32                     stateGeneration = gv_debugHUDSections.getGeneration(); // 글 사본은 바뀐 때만 — 섹션 판정(`isSectionShown`)이 읽는다
                 const bool                       bListChanged    = registry.getRevision() != _seenRevision || stateGeneration != _seenStateGeneration || drawMode != _seenDrawMode;
-                if ( bListChanged == false && _sinceRefresh < DebugHUDInternal::kRefreshInterval )
+                if ( bListChanged == false && _sinceRefresh < DebugHUDSubsystemInternal::kRefreshInterval )
                     return;
                 _sinceRefresh        = Duration::zero();
                 _seenRevision        = registry.getRevision();
@@ -415,7 +415,7 @@ namespace sw
             /** @brief 그리기 갈래(비트 0 사용자 켜짐, 비트 1 실행 상태)입니다. 바뀌면 섹션 목록을 바로 다시 짓는다. */
             static uint8 readDrawMode()
             {
-                const DebugHUDSubsystem* pHUD = DebugHUDInternal::findEngineHUD();
+                const DebugHUDSubsystem* pHUD = DebugHUDSubsystemInternal::findEngineHUD();
                 if ( pHUD == nullptr )
                     return 0;
                 return static_cast<uint8>( ( pHUD->isShown() ? 1u : 0u ) | ( pHUD->isRunStatusShown() ? 2u : 0u ) );
@@ -430,7 +430,7 @@ namespace sw
                 Widget* pPanel = getTree().findWidgetByID( _panel );
                 if ( pPanel == nullptr )
                     return;
-                DebugHUDInternal::applyCorner( *pPanel, static_cast<UICorner>( corner ) );
+                DebugHUDSubsystemInternal::applyCorner( *pPanel, static_cast<UICorner>( corner ) );
                 pPanel->setOpacity( opacity );
                 _seenCorner  = corner;
                 _seenOpacity = opacity;
@@ -440,7 +440,7 @@ namespace sw
             {
                 SW_PROFILE_SCOPE( "GT.DebugHUDSubsystem.Sections" );
                 _listShownScratch.clear();
-                const DebugHUDSubsystem* pHUD = DebugHUDInternal::findEngineHUD();
+                const DebugHUDSubsystem* pHUD = DebugHUDSubsystemInternal::findEngineHUD();
                 for ( const DebugHUDSectionRegistration* pRegistration : engine::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
                 {
                     if ( pHUD != nullptr && pHUD->shouldDrawSection( *pRegistration ) )
@@ -479,10 +479,10 @@ namespace sw
                 for ( const DebugHUDSectionRegistration* pRegistration : _listShownScratch )
                 {
                     unique_ptr<BoxPanel> box = make_unique<BoxPanel>();
-                    box->setName( hashed_string( DebugHUDInternal::makeSectionWidgetName( pRegistration->_pName ) ) );
+                    box->setName( hashed_string( DebugHUDSubsystemInternal::makeSectionWidgetName( pRegistration->_pName ) ) );
                     box->setOrientation( UIOrientation::Vertical );
                     box->setSpacing( 2.0f );
-                    (void)box->addChild( DebugHUDInternal::makeText( pRegistration->_pTitle, DebugHUDInternal::kTitleFontSize, DebugHUDInternal::kTitleColor ) );
+                    (void)box->addChild( DebugHUDSubsystemInternal::makeText( pRegistration->_pTitle, DebugHUDSubsystemInternal::kTitleFontSize, DebugHUDSubsystemInternal::kTitleColor ) );
                     _listView.push_back( SectionView{ string( pRegistration->_pName ), box->getID(), WidgetID{}, 0, static_cast<uint8>( pRegistration->isUserSection() ? SW_TRUE : SW_FALSE ) } );
                     (void)pColumn->addChild( std::move( box ) );
                 }
@@ -499,7 +499,7 @@ namespace sw
                 if ( bReshaped )
                 {
                     pBox->clearChildren();
-                    (void)pBox->addChild( DebugHUDInternal::makeText( registration._pTitle, DebugHUDInternal::kTitleFontSize, DebugHUDInternal::kTitleColor ) );
+                    (void)pBox->addChild( DebugHUDSubsystemInternal::makeText( registration._pTitle, DebugHUDSubsystemInternal::kTitleFontSize, DebugHUDSubsystemInternal::kTitleColor ) );
                     view._graph = WidgetID{};
                     if ( bHasGraph )
                     {
@@ -510,12 +510,12 @@ namespace sw
                     for ( uint32 index = 0; index < _writer.getLineCount(); ++index )
                     {
                         unique_ptr<BoxPanel>   row   = make_unique<BoxPanel>();
-                        unique_ptr<TextWidget> label = DebugHUDInternal::makeText( {}, DebugHUDInternal::kLineFontSize, DebugHUDInternal::kLabelColor );
+                        unique_ptr<TextWidget> label = DebugHUDSubsystemInternal::makeText( {}, DebugHUDSubsystemInternal::kLineFontSize, DebugHUDSubsystemInternal::kLabelColor );
                         WidgetLayoutSlot       slot  = label->getLayoutSlot();
-                        slot._widthOverride          = DebugHUDInternal::kLabelWidth;
+                        slot._widthOverride          = DebugHUDSubsystemInternal::kLabelWidth;
                         label->setLayoutSlot( slot );
                         (void)row->addChild( std::move( label ) );
-                        (void)row->addChild( DebugHUDInternal::makeText( {}, DebugHUDInternal::kLineFontSize, DebugHUDInternal::kValueColor ) );
+                        (void)row->addChild( DebugHUDSubsystemInternal::makeText( {}, DebugHUDSubsystemInternal::kLineFontSize, DebugHUDSubsystemInternal::kValueColor ) );
                         (void)pBox->addChild( std::move( row ) );
                     }
                     view._lineCount = _writer.getLineCount();
@@ -541,7 +541,7 @@ namespace sw
                     if ( pValue != nullptr )
                     {
                         pValue->setText( line._value );
-                        pValue->setColor( line._style == DebugHUDLineStyle::Warning ? DebugHUDInternal::kWarningColor : DebugHUDInternal::kValueColor );
+                        pValue->setColor( line._style == DebugHUDLineStyle::Warning ? DebugHUDSubsystemInternal::kWarningColor : DebugHUDSubsystemInternal::kValueColor );
                     }
                 }
             }
@@ -583,7 +583,7 @@ namespace sw
                 const DebugHUDRegistrySubsystem& registry = engine::getSubsystem<DebugHUDRegistrySubsystem>();
                 if ( registry.getRevision() != _seenRevision )
                     rebuildCheckBoxes();
-                DebugHUDSubsystem* pHUD = DebugHUDInternal::findEngineHUD();
+                DebugHUDSubsystem* pHUD = DebugHUDSubsystemInternal::findEngineHUD();
                 for ( size_t index = 0; index < _listSectionName.size(); ++index )
                 {
                     const DebugHUDSectionRegistration* pRegistration = registry.findSection( _listSectionName[index] );
@@ -628,12 +628,12 @@ namespace sw
                     if ( pRegistration->isUserSection() == false )
                         continue; // 실행이 켜는 섹션 — 체크 상자로 켜고 끄지 않는다
                     unique_ptr<CheckBoxWidget> checkBox = make_unique<CheckBoxWidget>();
-                    checkBox->setName( hashed_string( DebugHUDInternal::makeSectionWidgetName( pRegistration->_pName ) ) );
+                    checkBox->setName( hashed_string( DebugHUDSubsystemInternal::makeSectionWidgetName( pRegistration->_pName ) ) );
                     const bool bShown = DebugHUDSubsystem::isSectionShown( *pRegistration );
                     checkBox->setChecked( bShown );
                     fixed_string<constant::buffer::kMax256> label;
                     label.assignFormatTruncated( "%#  -  %#", pRegistration->_pName, pRegistration->_pTitle );
-                    (void)checkBox->addChild( DebugHUDInternal::makeText( label.view(), DebugHUDInternal::kLineFontSize + 2.0f, DebugHUDInternal::kValueColor ) );
+                    (void)checkBox->addChild( DebugHUDSubsystemInternal::makeText( label.view(), DebugHUDSubsystemInternal::kLineFontSize + 2.0f, DebugHUDSubsystemInternal::kValueColor ) );
                     _listSectionName.push_back( string( pRegistration->_pName ) );
                     _listCheckBox.push_back( checkBox->getID() );
                     _listLastChecked.push_back( bShown ? SW_TRUE : SW_FALSE );
@@ -653,15 +653,15 @@ namespace sw
 namespace sw
 {
     SW_DEV_COMMAND( debugHUD, "hud", "hud [on|off|list|window] | hud <section> [on|off] | hud corner <topLeft|topRight|bottomLeft|bottomRight> | hud opacity <0.2..1>",
-                    "Show or hide the debug HUD and its sections (Ctrl+F3 toggles it)", &DebugHUDInternal::runCommand );
+                    "Show or hide the debug HUD and its sections (Ctrl+F3 toggles it)", &DebugHUDSubsystemInternal::runCommand );
 
-    SW_AUTOMATION_WATCH( debugHUDShown, "DebugHUDSubsystem.Shown", "1 while the debug HUD screen is open", &DebugHUDInternal::readHUD<&DebugHUDInternal::readShown>, Simulation );
-    SW_AUTOMATION_WATCH( debugHUDWindowOpen, "DebugHUDSubsystem.WindowOpen", "1 while the debug HUD settings window is open", &DebugHUDInternal::readHUD<&DebugHUDInternal::readWindowOpen>, Simulation );
+    SW_AUTOMATION_WATCH( debugHUDShown, "DebugHUDSubsystem.Shown", "1 while the debug HUD screen is open", &DebugHUDSubsystemInternal::readHUD<&DebugHUDSubsystemInternal::readShown>, Simulation );
+    SW_AUTOMATION_WATCH( debugHUDWindowOpen, "DebugHUDSubsystem.WindowOpen", "1 while the debug HUD settings window is open", &DebugHUDSubsystemInternal::readHUD<&DebugHUDSubsystemInternal::readWindowOpen>, Simulation );
     SW_AUTOMATION_WATCH( debugHUDCorner, "DebugHUDSubsystem.Corner", "UICorner name of the corner the HUD panel was laid out in",
-                         &DebugHUDInternal::readCorner, Simulation );
-    SW_AUTOMATION_WATCH( debugHUDSectionCount, "DebugHUDSubsystem.SectionCount", "Sections the debug HUD screen draws right now", &DebugHUDInternal::readHUD<&DebugHUDInternal::readSectionCount>, Simulation );
+                         &DebugHUDSubsystemInternal::readCorner, Simulation );
+    SW_AUTOMATION_WATCH( debugHUDSectionCount, "DebugHUDSubsystem.SectionCount", "Sections the debug HUD screen draws right now", &DebugHUDSubsystemInternal::readHUD<&DebugHUDSubsystemInternal::readSectionCount>, Simulation );
     SW_AUTOMATION_WATCH( debugHUDSectionShown, "DebugHUDSubsystem.SectionShown", "1 while the debug HUD draws the section named by gv_debugHUDWatchSection",
-                         &DebugHUDInternal::readHUD<&DebugHUDInternal::readSectionShown>, Simulation );
+                         &DebugHUDSubsystemInternal::readHUD<&DebugHUDSubsystemInternal::readSectionShown>, Simulation );
 } // namespace sw
 
 namespace sw
@@ -796,7 +796,7 @@ namespace sw
 
     UICorner DebugHUDSubsystem::getCorner()
     {
-        return DebugHUDInternal::clampCorner( gv_debugHUDCorner );
+        return DebugHUDSubsystemInternal::clampCorner( gv_debugHUDCorner );
     }
 
     void DebugHUDSubsystem::setCorner( UICorner corner )
@@ -812,7 +812,7 @@ namespace sw
     void DebugHUDSubsystem::setOpacity( float32 opacity )
     {
         const float32 clamped = MathUtil::clamp( opacity, kMinOpacity, kMaxOpacity );
-        writeSetting( kOpacitySetting, DebugHUDInternal::makeFloatText( clamped ) );
+        writeSetting( kOpacitySetting, DebugHUDSubsystemInternal::makeFloatText( clamped ) );
     }
 
     bool DebugHUDSubsystem::openWindow()
@@ -877,7 +877,7 @@ namespace sw
         for ( uint32 index = 0; index < kEnumCount<UICorner>; ++index )
         {
             const bool bDigit = text.size() == 1 && text[0] == static_cast<utf8>( '0' + index );
-            if ( bDigit || StringUtil::equals( text, DebugHUDInternal::kArrCornerName[static_cast<UICorner>( index )], TextCase::IgnoreCase ) )
+            if ( bDigit || StringUtil::equals( text, DebugHUDSubsystemInternal::kArrCornerName[static_cast<UICorner>( index )], TextCase::IgnoreCase ) )
             {
                 outCorner = static_cast<UICorner>( index );
                 return true;
@@ -888,8 +888,8 @@ namespace sw
 
     const utf8* DebugHUDSubsystem::getCornerName( UICorner corner )
     {
-        const uint32 index = static_cast<uint32>( DebugHUDInternal::clampCorner( static_cast<int32>( corner ) ) );
-        return DebugHUDInternal::kArrCornerName[static_cast<UICorner>( index )];
+        const uint32 index = static_cast<uint32>( DebugHUDSubsystemInternal::clampCorner( static_cast<int32>( corner ) ) );
+        return DebugHUDSubsystemInternal::kArrCornerName[static_cast<UICorner>( index )];
     }
 
     void DebugHUDSubsystem::writeSetting( const SettingTarget& setting, string_view value )

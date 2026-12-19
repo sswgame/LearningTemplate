@@ -24,7 +24,7 @@ namespace sw
 {
     namespace
     {
-        struct AutomationGoldenInternal
+        struct AutomationGoldenUtilInternal
         {
             static constexpr string_view kImageExtension = ".ppm";
             static constexpr string_view kMetaExtension  = ".golden.json";
@@ -146,13 +146,13 @@ namespace sw
     string AutomationGoldenUtil::makeGoldenID( string_view folderID, string_view scenarioName, string_view goldenName, string_view backendTag, string_view platformTag )
     {
         StringBuilder<constant::buffer::kMax1024> id;
-        id.appendFormat( "%#/%#.%#.%#%#%#", folderID, scenarioName, goldenName, backendTag, platformTag, AutomationGoldenInternal::kImageExtension );
+        id.appendFormat( "%#/%#.%#.%#%#%#", folderID, scenarioName, goldenName, backendTag, platformTag, AutomationGoldenUtilInternal::kImageExtension );
         return string( id.view() );
     }
 
     string AutomationGoldenUtil::makeMetaID( string_view goldenID )
     {
-        using Internal = AutomationGoldenInternal;
+        using Internal = AutomationGoldenUtilInternal;
         SW_ASSERT( StringUtil::endsWith( goldenID, Internal::kImageExtension ) );
         string id( goldenID.substr( 0, goldenID.size() - Internal::kImageExtension.size() ) );
         id += Internal::kMetaExtension;
@@ -162,7 +162,7 @@ namespace sw
     string AutomationGoldenUtil::makeMetaText( const AutomationGoldenMeta& meta )
     {
         string     text;
-        JSONWriter writer( text, AutomationGoldenInternal::kMetaIndent );
+        JSONWriter writer( text, AutomationGoldenUtilInternal::kMetaIndent );
         writer.beginObject();
         writer.key( "scenario" );
         writer.valueString( meta._scenarioID );

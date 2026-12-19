@@ -18,7 +18,7 @@ namespace sw
 {
     namespace
     {
-        struct AutosaveWatchesDevInternal
+        struct AutosaveControllerWatchesInternal
         {
             /** @brief 이번 실행에서 끝난 자동 저장 수입니다. 자동 저장이 없는 게임이면 값이 없습니다. */
             [[nodiscard]] static bool tryGetSaveCount( const GameObjectManager* pManager, float64& outValue )
@@ -47,6 +47,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( autosaveSaveCount, "Autosave.SaveCount", "Autosaves this run finished", &AutosaveWatchesDevInternal::tryGetSaveCount, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( autosaveLastCheckpoint, "Autosave.LastCheckpoint", "Name of the last checkpoint reached", &AutosaveWatchesDevInternal::tryGetLastCheckpoint, false, false, Simulation );
+    SW_AUTOMATION_WATCH( autosaveSaveCount, "Autosave.SaveCount", "Autosaves this run finished", &AutosaveControllerWatchesInternal::tryGetSaveCount, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( autosaveLastCheckpoint, "Autosave.LastCheckpoint", "Name of the last checkpoint reached", &AutosaveControllerWatchesInternal::tryGetLastCheckpoint, false, false, Simulation );
 } // namespace sw

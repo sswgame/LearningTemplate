@@ -56,14 +56,14 @@ namespace sw
 
             void recordAfterFrameUploads( IRHICommandList& cmd, IRHIDevice& device, const GPUScene& scene, RenderDebugRegistrySubsystem& registry ) override
             {
-                _meshVertexCheck.service( cmd, device, scene, registry );
-                _rhiContractCheck.service( cmd, device, registry );
-                serviceBindlessStorm( device );
+                _meshVertexCheck.update( cmd, device, scene, registry );
+                _rhiContractCheck.update( cmd, device, registry );
+                updateBindlessStorm( device );
             }
             void recordAfterFrameGraph( IRHICommandList& cmd, IRHIDevice* pDevice, const RenderGraphImportedResourceTable& table, const RenderGraphExecutionContext& context, RenderPSOCache& psoCache,
                                         RenderDebugRegistrySubsystem& registry ) override
             {
-                _bufferInspector.service( cmd, pDevice, table, context, psoCache, registry );
+                _bufferInspector.update( cmd, pDevice, table, context, psoCache, registry );
             }
             bool initializeNanCheck( IRHIDevice* pDevice ) override { return _nanCheck.initialize( pDevice ); }
             bool isNanCheckActive() const override { return _nanCheck.isActive(); }
@@ -174,7 +174,7 @@ namespace sw
                 RenderTargetRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderTargetRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return;
-                serviceRenderTargetRead( device, *pRegistry );
+                updateRenderTargetRead( device, *pRegistry );
                 if ( GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>() )
                     dumpPixelAttachments( device, *pInspector, *pRegistry );
             }
@@ -214,7 +214,7 @@ namespace sw
             };
 
             /** @brief 렌더 타깃 창의 CPU 읽기 요청을 처리합니다 — 기다리지 않는 전송이라 끝남은 이후 프레임이 폴링한다. 읽는 중이면 새 요청은 우편함에 둔 채 이 읽기부터 끝낸다. */
-            void serviceRenderTargetRead( IRHIDevice& device, RenderTargetRegistrySubsystem& registry )
+            void updateRenderTargetRead( IRHIDevice& device, RenderTargetRegistrySubsystem& registry )
             {
                 if ( _pPendingTargetRead == nullptr )
                 {
@@ -333,7 +333,7 @@ namespace sw
              * @details 텍스처 캐시가 로드 · 내림마다 번호를 받고 놓는 길(`registerBindlessTexture` · `unregisterBindlessTexture`)을 같은 잠금 아래에서 돌려
              *          공간별 최고 생존 수(`RT.Bindless.peakTextures`)와 잠금 대기(`RT.Bindless.lockWait`)를 잰다. 프레임 업로드 단계 바로 뒤(병렬 기록 밖)에 부른다.
              */
-            void serviceBindlessStorm( IRHIDevice& device )
+            void updateBindlessStorm( IRHIDevice& device )
             {
                 for ( const RHITextureSRVIndex index : _listStormIndex )
                 {

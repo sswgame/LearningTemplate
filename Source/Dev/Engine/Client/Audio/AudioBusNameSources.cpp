@@ -16,7 +16,7 @@ namespace sw
 {
     namespace
     {
-        struct AudioBusNameSourceInternal
+        struct AudioBusNameSourcesInternal
         {
             /** @brief 기본 믹서 그래프를 읽습니다(기동이 한 번 부른다). 못 읽으면 오류를 남기고 nullptr 이라 기동이 멈춘다(기본 표를 지어내지 않는다). */
             static shared_ptr<const AudioMixerDef> loadMixerFromFile()
@@ -32,11 +32,11 @@ namespace sw
 
             static void collectBusNames( vector<hashed_string>& outListName )
             {
-                PropertyNameSource::collectDefNames( EngineStartupSettings<AudioMixerDef, &AudioBusNameSourceInternal::loadMixerFromFile>::get()._listBus, outListName );
+                PropertyNameSource::collectDefNames( EngineStartupSettings<AudioMixerDef, &AudioBusNameSourcesInternal::loadMixerFromFile>::get()._listBus, outListName );
             }
         };
     } // namespace
 } // namespace sw
 
 SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, AudioBus, "AudioBus", "audio buses (default.audiomixer.xml)",
-                        "the sound does not play", ::sw::PropertyNameEmpty::Allowed, &::sw::AudioBusNameSourceInternal::collectBusNames ); // 빈 버스는 sfx 다(`AudioEngine::resolveBusIndex`)
+                        "the sound does not play", ::sw::PropertyNameEmpty::Allowed, &::sw::AudioBusNameSourcesInternal::collectBusNames ); // 빈 버스는 sfx 다(`AudioEngine::resolveBusIndex`)

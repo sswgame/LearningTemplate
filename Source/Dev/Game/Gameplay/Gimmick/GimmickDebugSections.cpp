@@ -29,7 +29,7 @@ namespace sw
     namespace
     {
         /** @brief 런타임 기믹 디버거(HUD 섹션 `circuit`)입니다. 대상은 `debug.target`, 없으면 활성 씬의 첫 회로입니다. */
-        struct GimmickDebugSectionInternal
+        struct GimmickDebugSectionsInternal
         {
             static constexpr int32 kSectionOrder = 220; ///< 디버그 HUD 의 섹션 차례
 
@@ -53,5 +53,5 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( circuit, "circuit", "Logic circuit", GimmickDebugSectionInternal::kSectionOrder, DebugHUDSectionFlag::kNone, &GimmickDebugSectionInternal::writeGimmick );
+    SW_DEBUG_HUD_SECTION( circuit, "circuit", "Logic circuit", GimmickDebugSectionsInternal::kSectionOrder, DebugHUDSectionFlag::kNone, &GimmickDebugSectionsInternal::writeGimmick );
 } // namespace sw

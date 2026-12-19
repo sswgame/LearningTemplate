@@ -19,7 +19,7 @@ namespace sw
 
     namespace
     {
-        struct CrashInjectionInternal
+        struct CrashInjectorInternal
         {
             /** @brief 생성자에서 순수 가상 함수를 (한 단계 건너) 부르는 기반 클래스입니다(`CrashInjectionKind::PureVirtualCall`). */
             struct PureVirtualCallerBase
@@ -87,14 +87,14 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "CrashInjection.OverflowingStackThread", "[CrashTest] overflowing the stack of this thread" );
                 volatile bool bStop = false;
-                CrashInjectionInternal::overflowStack( 0, bStop );
+                CrashInjectorInternal::overflowStack( 0, bStop );
                 break;
             }
             case CrashInjectionKind::WorkerStackOverflow:
             {
                 SW_LOG_ERROR_ID( "CrashInjection.OverflowingStackNewThread", "[CrashTest] overflowing the stack of a new thread" );
                 // `sw::thread` 진입점이 크래시 스택을 까는지 본다. 스레드 함수는 따로 깔지 않는다.
-                sw::thread worker( DevToolsThreadAccess::getKey(), "CrashInjectorWorker", &CrashInjectionInternal::overflowStackOnWorker );
+                sw::thread worker( DevToolsThreadAccess::getKey(), "CrashInjectorWorker", &CrashInjectorInternal::overflowStackOnWorker );
                 worker.join();
                 break;
             }
@@ -106,7 +106,7 @@ namespace sw
             case CrashInjectionKind::PureVirtualCall:
             {
                 SW_LOG_ERROR_ID( "CrashInjection.CallingPureVirtualFunction", "[CrashTest] calling a pure virtual function during construction" );
-                CrashInjectionInternal::PureVirtualCaller caller;
+                CrashInjectorInternal::PureVirtualCaller caller;
                 break;
             }
             case CrashInjectionKind::AssertFailure:
@@ -120,7 +120,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "CrashInjection.WritingThroughNullPointer2", "[CrashTest] writing through a null pointer while another thread holds stderr" );
                 atomic<bool> bStderrHeld{ false };
-                std::thread  holder( &CrashInjectionInternal::holdStderrForever, &bStderrHeld );
+                std::thread  holder( &CrashInjectorInternal::holdStderrForever, &bStderrHeld );
                 holder.detach();
                 while ( bStderrHeld.load() == false )
                 {

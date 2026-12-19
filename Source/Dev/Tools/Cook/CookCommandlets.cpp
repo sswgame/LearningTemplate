@@ -330,7 +330,7 @@ namespace sw
                 vector<RHIBackend>         listFormat;
                 const bool                 bCommandLineBackend = collectShaderTargets( commandLine, listFormat );
                 IShaderCookProvider* const pService            = requireShaderCookProvider( "--verify-shaders" );
-                const bool                 bAllCurrent         = pService != nullptr && pService->verifyCookedShaders( cookedDir, listFormat );
+                const bool                 bAllCurrent         = pService != nullptr && pService->validateCookedShaders( cookedDir, listFormat );
                 if ( bAllCurrent )
                     SW_LOG_INFO_ID( "Headless.CookedShaderBinariesMatch", "Cooked shader binaries in '%#' match their sources for %#", cookedDir.str(), bCommandLineBackend ? "the command-line backends" : "every backend" );
                 return bAllCurrent;

@@ -19,7 +19,7 @@ namespace sw
 {
     namespace
     {
-        struct TerrainComponentValidationInternal
+        struct TerrainDataValidatorsInternal
         {
             static void validatePlacement( const void* pInstance, ValidationContext& context )
             {
@@ -37,4 +37,4 @@ namespace sw
 } // namespace sw
 
 SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorRegistrar, TerrainPlacement, "TerrainComponent._size", &::sw::findStaticType<::sw::TerrainComponent>, "_size",
-                        &::sw::TerrainComponentValidationInternal::validatePlacement );
+                        &::sw::TerrainDataValidatorsInternal::validatePlacement );

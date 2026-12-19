@@ -99,7 +99,7 @@ namespace sw
                 const ModuleHotReloadManager* pManager = findManager();
                 if ( pManager == nullptr )
                     return false;
-                outValue = pManager->verifyModuleBindings() ? 1.0 : 0.0;
+                outValue = pManager->validateModuleBindings() ? 1.0 : 0.0;
                 return true;
             }
         };
@@ -209,7 +209,7 @@ namespace sw
     void ModuleHotReloadController::requestReload( const utf8* pModuleName )
     {
         if ( _pState->_moduleHotReloadManager != nullptr )
-            _pState->_moduleHotReloadManager->triggerReload( pModuleName );
+            _pState->_moduleHotReloadManager->queueReload( pModuleName );
     }
 
     void ModuleHotReloadController::pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, HostKind hostKind )
@@ -245,7 +245,7 @@ namespace sw
             return false;
         _pState->_reloadTargetCount = pManager->getFinishedReloadCount() + 1;
         _pState->_requestKind       = ReloadRequestKind::Reload;
-        pManager->triggerReload( pModuleName );
+        pManager->queueReload( pModuleName );
         return true;
     }
 

@@ -26,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        struct ShopScreenDevInternal
+        struct ShopScreenWatchesInternal
         {
             /** @brief 맨 위의 상점 화면입니다(닫는 중 제외). 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
             static const ShopScreen* findTopShop( AutomationWatchValue& outValue )
@@ -76,8 +76,8 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( shopPurchaseCount, "Shop.PurchaseCount", "Finished purchases (succeeded or failed) of the open shop screen", &ShopScreenDevInternal::tryGetPurchaseCount, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( shopLastStatus, "Shop.LastStatus", "Status name of the last purchase of the open shop screen (ShopPurchaseStatus); none before the first", &ShopScreenDevInternal::tryGetLastStatus,
+    SW_AUTOMATION_QUERY_WATCH( shopPurchaseCount, "Shop.PurchaseCount", "Finished purchases (succeeded or failed) of the open shop screen", &ShopScreenWatchesInternal::tryGetPurchaseCount, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( shopLastStatus, "Shop.LastStatus", "Status name of the last purchase of the open shop screen (ShopPurchaseStatus); none before the first", &ShopScreenWatchesInternal::tryGetLastStatus,
                                false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( shopBusy, "Shop.Busy", "1 while the open shop screen waits for a purchase confirmation or answer", &ShopScreenDevInternal::tryGetBusy, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( shopBusy, "Shop.Busy", "1 while the open shop screen waits for a purchase confirmation or answer", &ShopScreenWatchesInternal::tryGetBusy, false, false, Simulation );
 } // namespace sw

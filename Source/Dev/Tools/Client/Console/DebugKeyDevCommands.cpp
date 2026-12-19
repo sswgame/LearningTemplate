@@ -16,7 +16,7 @@ namespace sw
     namespace
     {
         /** @brief 디버그 키 다시 묶기 개발 명령(`debugkeys.*`)입니다. */
-        struct DebugKeyCommandsInternal
+        struct DebugKeyDevCommandsInternal
         {
             /** @brief 디버그 키 맵이 선 엔진의 디버그 키 액션입니다(서비스 범위의 서브시스템이다). 없으면 까닭을 담은 실패입니다. */
             static expected<DebugKeyActionsSubsystem*, DevCommandFailure> findDebugKeyActions()
@@ -90,7 +90,7 @@ namespace sw
 
     SW_DEV_COMMAND( DebugKeysRebind, "debugkeys.rebind", "debugkeys.rebind <action> <slot> [index]",
                     "Rebind a debug key (console toggle, shader reload ...) for this player, e.g. debugkeys.rebind DevConsoleToggle Key.F2 - kept in debugkeys.xml next to usersettings.json",
-                    &DebugKeyCommandsInternal::runRebind );
+                    &DebugKeyDevCommandsInternal::runRebind );
     SW_DEV_COMMAND( DebugKeysRebindReset, "debugkeys.rebind.reset", "debugkeys.rebind.reset [action]", "Put one debug key action (or all) back to the default key and update the user file",
-                    &DebugKeyCommandsInternal::runReset );
+                    &DebugKeyDevCommandsInternal::runReset );
 } // namespace sw

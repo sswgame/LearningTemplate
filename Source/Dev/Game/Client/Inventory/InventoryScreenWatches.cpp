@@ -32,7 +32,7 @@ namespace sw
 {
     namespace
     {
-        struct InventoryScreenWatchInternal
+        struct InventoryScreenWatchesInternal
         {
             static const InventoryScreen* findTopInventory( AutomationWatchValue& outValue )
             {
@@ -93,10 +93,10 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( inventoryHeldSlot, "Inventory.HeldSlot", "Bag slot the open inventory screen holds (picked, waiting for a place); -1 without one",
-                               &InventoryScreenWatchInternal::tryGetHeldSlot, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( inventoryMenuSlot, "Inventory.MenuSlot", "Bag slot whose action menu the open inventory screen shows; -1 when closed", &InventoryScreenWatchInternal::tryGetMenuSlot, false,
+                               &InventoryScreenWatchesInternal::tryGetHeldSlot, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( inventoryMenuSlot, "Inventory.MenuSlot", "Bag slot whose action menu the open inventory screen shows; -1 when closed", &InventoryScreenWatchesInternal::tryGetMenuSlot, false,
                                false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( inventoryLastResult, "Inventory.LastResult", "Result name of the last command of the open inventory screen (InventoryCommandResult); none before the first",
-                               &InventoryScreenWatchInternal::tryGetLastResult, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( inventoryFilter, "Inventory.Filter", "Item category the open inventory screen filters by; all when none", &InventoryScreenWatchInternal::tryGetFilter, false, false, Simulation );
+                               &InventoryScreenWatchesInternal::tryGetLastResult, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( inventoryFilter, "Inventory.Filter", "Item category the open inventory screen filters by; all when none", &InventoryScreenWatchesInternal::tryGetFilter, false, false, Simulation );
 } // namespace sw

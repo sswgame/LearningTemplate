@@ -222,7 +222,7 @@ namespace sw
          * @brief 단언 대화상자의 구현과 감시 값입니다(대화형 에디터 실행의 단언 대화상자, Windows 검사 구성. 언리얼의 ensure 대화상자에 해당한다).
          * @details 단언 한 번에 저장하지 않은 편집을 잃지 않게 사람이 지켜보는 실행에서만 건다. 무인 실행(`CommandLine::isAutomatedRun`)과 테스트는 기존처럼 멈춘다.
          */
-        struct AssertDialogInternal
+        struct DevToolsClientInternal
         {
 #if defined( SW_DO_CHECKS ) && defined( SW_PLATFORM_WINDOWS )
             /** @brief 단언을 사용자에게 묻습니다. 디버거가 붙어 있으면 묻지 않고 멈춥니다. 개발자가 그 위치를 직접 보려는 것이기 때문입니다. */
@@ -278,13 +278,13 @@ namespace sw
 #if defined( SW_DO_CHECKS ) && defined( SW_PLATFORM_WINDOWS )
             // 다시 불려도(호스트 모듈을 다시 세움) 이미 건 주인이면 다시 걸지 않는다 — 대화상자 칸은 하나라 둘째 등록은 단언이다.
             if ( s_assertDialogRegistration.isActive() == false && isInteractiveEditorRun( commandLine ) )
-                s_assertDialogRegistration = internal::registerAssertDialog( &AssertDialogInternal::showAssertDialog );
+                s_assertDialogRegistration = internal::registerAssertDialog( &DevToolsClientInternal::showAssertDialog );
 #endif
         }
     } // namespace
 
     SW_AUTOMATION_WATCH( appAssertDialogInstalled, "App.AssertDialogInstalled", "1 when the interactive assert dialog is installed (editor runs a person watches; never in automated runs)",
-                         &AssertDialogInternal::readAssertDialogInstalled, Simulation );
+                         &DevToolsClientInternal::readAssertDialogInstalled, Simulation );
 
     namespace
     {
@@ -450,7 +450,7 @@ namespace sw
                     pRecompiler->update();
                     if ( engine::getSubsystem<DebugKeyActionsSubsystem>().wasActionTriggered( DebugKeyAction::ReloadShaders ) )
                     {
-                        pRecompiler->triggerReloadAll();
+                        pRecompiler->queueReloadAll();
                         SW_LOG_INFO_ID( "DevTools.ForceShaderReload", "%#: force shader reload", InputMapDefaults::kReloadShadersAction );
                     }
                 }
