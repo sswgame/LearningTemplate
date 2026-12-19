@@ -111,7 +111,7 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 | 머티리얼 칸 형식 | `float` · `float4` · `uint`(텍스처 번호)만 |
 
 - 식에는 `PixelContext` 칸(`context._uv` 등)과 `SurfaceFunction::*`(`material_functions.hlsli`) 같은 공용 함수만 쓴다. 식 안에 `|` 를 쓰지 않는다(비트 연산은 함수로 감싼 `.hlsli` 를 더한다).
-- **C++ 등록은 엔진 안에만.** 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 키트 · 게임 등록을 보지 못한다(테스트 `EveryRegisteredKindParses` · `EverySnippetExpands`). 게임 · 키트의 노드 종류는 팩 안 `*.matnodes.xml` 의 `MaterialGraphNodeDecl`(`_name` · `_category` · `_inputs` · `_outputs` · `_settings` 는 위 표와 같은 글, `_include` 는 식이 부르는 함수의 `.hlsli`)로 더한다. 팩 노드 선언은 쿠킹과 그래프 창이 읽는 동안 등록표에 오른다. 엔진 이름과 겹치거나 식에 `;` · `{` · `}` · `#` · 주석 · 줄바꿈이 있으면 거절된다(`MaterialGraph.PackKindRejected`).
+- **C++ 등록은 엔진 안에만.** 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 키트 · 게임 등록을 보지 못한다(테스트 `EveryRegisteredKindParses` · `EverySnippetExpands`). 게임 · 키트의 노드 종류는 팩 안 `*.matnodes.xml` 의 `MaterialGraphNodeKindDef`(`_name` · `_category` · `_inputs` · `_outputs` · `_settings` 는 위 표와 같은 글, `_include` 는 식이 부르는 함수의 `.hlsli`)로 더한다. 팩 노드 선언은 쿠킹과 그래프 창이 읽는 동안 등록표에 오른다. 엔진 이름과 겹치거나 식에 `;` · `{` · `}` · `#` · 주석 · 줄바꿈이 있으면 거절된다(`MaterialGraph.PackKindRejected`).
 
 ### 손으로 쓴 HLSL
 

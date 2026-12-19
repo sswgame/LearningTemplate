@@ -52,7 +52,7 @@ namespace sw
     /** @brief 선언 하나와 그 글을 가리키는 등록입니다. 종류가 선언보다 먼저 사라져야 해 선언을 앞에 둔다. */
     struct MaterialGraphNodeLibrary::Entry
     {
-        MaterialGraphNodeDecl             _decl;
+        MaterialGraphNodeKindDef          _decl;
         string                            _source;
         unique_ptr<MaterialGraphNodeKind> _pKind;
     };
@@ -106,20 +106,20 @@ namespace sw
     {
         using Internal = MaterialGraphNodeLibraryInternal;
         bool bAllAdded = true;
-        for ( const MaterialGraphNodeDecl& decl : def._listKind )
+        for ( const MaterialGraphNodeKindDef& decl : def._listKind )
         {
             // 다른 소유자(편집기 창)가 같은 파일을 먼저 읽었다 — 그 등록을 쓴다.
             // shortcut: 그 사이 파일을 고쳤으면 먼저 읽은 선언이 남고, 먼저 읽은 창을 닫으면 그 종류가 내려간다. 창이 문서를 다시 열 때(loadAll) 새로 읽는다.
             const MaterialGraphNodeKind* pExisting = MaterialGraphNodeRegistry::find( decl._name );
             if ( pExisting != nullptr && pExisting->getSourceFile() == sourceID )
                 continue;
-            unique_ptr<Entry> pEntry            = make_unique<Entry>();
-            pEntry->_decl                       = decl;
-            pEntry->_source                     = string{ sourceID };
-            const MaterialGraphNodeDecl& stored = pEntry->_decl;
-            pEntry->_pKind                      = make_unique<MaterialGraphNodeKind>( stored._name.c_str(), stored._category.c_str(), stored._inputs.c_str(), stored._outputs.c_str(), stored._settings.c_str(), "",
-                                                                                      MaterialGraphNodeRole::Snippet, stored._include.c_str(), pEntry->_source.c_str() );
-            const utf8* pProblem                = pEntry->_pKind->getProblem();
+            unique_ptr<Entry> pEntry               = make_unique<Entry>();
+            pEntry->_decl                          = decl;
+            pEntry->_source                        = string{ sourceID };
+            const MaterialGraphNodeKindDef& stored = pEntry->_decl;
+            pEntry->_pKind                         = make_unique<MaterialGraphNodeKind>( stored._name.c_str(), stored._category.c_str(), stored._inputs.c_str(), stored._outputs.c_str(), stored._settings.c_str(), "",
+                                                                                         MaterialGraphNodeRole::Snippet, stored._include.c_str(), pEntry->_source.c_str() );
+            const utf8* pProblem                   = pEntry->_pKind->getProblem();
             if ( pProblem == nullptr && StringUtil::isIdentifier( decl._name ) == false )
                 pProblem = "the kind name is not an identifier";
             if ( pProblem == nullptr && pEntry->_pKind->getOutputCount() == 0 )

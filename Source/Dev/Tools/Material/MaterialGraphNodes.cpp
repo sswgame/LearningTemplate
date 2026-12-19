@@ -39,14 +39,14 @@ namespace sw
     SW_MATERIAL_GRAPH_NODE( ScreenPosition, "Input", "", "Pixel:float2=context._position.xy|UV:float2=$Pixel * g_SourceTexel.xy", "" );
     // 눈의 월드 위치(언리얼 CameraPositionWS). 직교 카메라에서도 눈 자리라 시선 방향은 CameraVector 를 쓴다.
     SW_MATERIAL_GRAPH_NODE( CameraPosition, "Input", "", "Out:float3=g_ViewPosition.xyz", "" );
-    // 정점 단계 입력. 노드 식이 `context._user.<칸>` 을 읽으면 컴파일러가 그 보간 칸과 정점 식을 생성물에 적는다(MaterialGraphVaryingDecl). 표 차례가 시맨틱 차례다.
-    static constexpr MaterialGraphVaryingDecl kArrVarying[] = {
+    // 정점 단계 입력. 노드 식이 `context._user.<칸>` 을 읽으면 컴파일러가 그 보간 칸과 정점 식을 생성물에 적는다(MaterialGraphVaryingInfo). 표 차례가 시맨틱 차례다.
+    static constexpr MaterialGraphVaryingInfo kArrVarying[] = {
         { "_objectPosition", "nointerpolation float3", "context._instance._world[3].xyz" }, // 행 벡터 규약이라 넷째 행이 이동이다
         { "_localPosition",  "float3",                 "context._localPosition" },          // 모프 · 스킨이 끝난 로컬 위치
         { "_localNormal",    "float3",                 "context._localNormal" },
     };
     static_assert( SW_COUNT_OF( kArrVarying ) <= MaterialGraphNodeRegistry::kMaxVarying, "material graph varyings exceed TEXCOORD8..TEXCOORD14" );
-    span<const MaterialGraphVaryingDecl> MaterialGraphNodeRegistry::getVaryingTable()
+    span<const MaterialGraphVaryingInfo> MaterialGraphNodeRegistry::getVaryingTable()
     {
         return kArrVarying;
     }

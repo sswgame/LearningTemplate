@@ -392,7 +392,7 @@ namespace sw::editor
         const bool bColorParameter = pKind->getParameterPropertyType() == MaterialPropertyKind::Color;
         for ( uint32 index = 0; index < pKind->getSettingCount(); ++index )
         {
-            const MaterialGraphSettingDecl& decl = pKind->getSetting( index );
+            const MaterialGraphSettingInfo& decl = pKind->getSetting( index );
             const string                    name{ decl._name };
             drawValueRow( nodeIndex, name.c_str(), decl._type, decl._default, bColorParameter );
         }
@@ -408,7 +408,7 @@ namespace sw::editor
         // 잇지 않은 입력 핀의 상수 — 언리얼 노드의 인라인 값과 같은 자리다.
         for ( uint32 slot = 0; slot < pKind->getInputCount(); ++slot )
         {
-            const MaterialGraphPinDecl& pin = pKind->getInput( slot );
+            const MaterialGraphInputInfo& pin = pKind->getInput( slot );
             if ( node.findLink( pin._name ) != nullptr )
                 continue;
             const string name{ pin._name };

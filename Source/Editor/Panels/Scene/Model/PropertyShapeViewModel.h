@@ -88,10 +88,10 @@ namespace sw::editor
     };
 
     /**
-     * @struct PropertyShapeDecl
+     * @struct PropertyShapeInfo
      * @brief 프로퍼티 하나의 모양 선언입니다(`Shape=` 메타를 읽은 것). 프로퍼티 포인터는 그 프레임에만 쓴다 — 핫 리로드가 타입을 다시 올리면 낡는다.
      */
-    struct SW_EDITOR_API PropertyShapeDecl
+    struct SW_EDITOR_API PropertyShapeInfo
     {
         const PropertyInfo*    _pProperty{ nullptr };              ///< 값 프로퍼티(반지름 · 반 크기 · 반각 · 방향)
         const PropertyInfo*    _pRangeProperty{ nullptr };         ///< 둘째 값 프로퍼티(`ShapeRange=` — 원뿔 길이 · 캡슐 반 높이). 다른 모양은 nullptr
@@ -113,7 +113,7 @@ namespace sw::editor
          *         `|` 로 여럿 적은 모양에 `ShapeSelector` 가 없음 · 적은 모양과 같은 이름의 열거자가 없음 · 고르는 열거와 함께 쓴 `ShapeOrigin`) 그 오류입니다 — 앞에서 읽은 선언은 남는다.
          *         폴백으로 그리지 않는다: 틀린 선언은 그 타입의 모양 전부를 막고 오류를 남긴다.
          */
-        static expected<void> collect( const TypeInfo& type, vector<PropertyShapeDecl>& outListDecl );
+        static expected<void> collect( const TypeInfo& type, vector<PropertyShapeInfo>& outListDecl );
         /**
          * @brief 인스턴스 @p pInstance 의 지금 값으로 틀 @p frame(컴포넌트의 월드 자세 — `ShapeAxes=World` 면 축을 월드 축으로 바꾼다) 위의 모양 값을 만듭니다.
          * @details 저장 → 월드 배율은 `_scaleRule` 이 틀의 배율(`PropertyShapeFrame::_scale`)에서 정한다.
@@ -207,14 +207,14 @@ namespace sw::editor
         PropertyShapeHandleViewState                              _state;
         vector<PropertyShapeHandleCommand>                        _listCommand;                ///< 이번 프레임에 낸 명령(재사용 버퍼)
         vector<const TypeInfo*>                                   _listReportedType;           ///< 틀린 선언을 이미 알린 타입 — 프레임마다 같은 오류를 쌓지 않는다
-        unordered_map<const TypeInfo*, vector<PropertyShapeDecl>> _mapDeclaration;             ///< 타입마다 모은 선언 — 메타데이터를 프레임마다 다시 풀지 않는다(타입 표 세대가 바뀌면 비운다)
+        unordered_map<const TypeInfo*, vector<PropertyShapeInfo>> _mapDeclaration;             ///< 타입마다 모은 선언 — 메타데이터를 프레임마다 다시 풀지 않는다(타입 표 세대가 바뀌면 비운다)
         uint32                                                    _declarationGeneration{ 0 }; ///< `_mapDeclaration` 을 모은 타입 표 세대(`TypeRegistry::getGeneration`)
         uint32                                                    _drawnHandleCount{ 0 };      ///< 지난 프레임에 그린 손잡이 수(감시 값 `Editor.PropertyShapeHandleCount`)
 
         /** @brief 지금 에디터 범위의 손잡이 도구입니다. */
         static PropertyShapeHandleSession& get();
         /** @brief 타입 @p type 의 선언을 @p outListDecl 에 모읍니다(먼저 비운다). 틀렸으면 비우고, 그 타입의 첫 오류만 로그로 남긴다. */
-        void collectDeclarations( const TypeInfo& type, vector<PropertyShapeDecl>& outListDecl );
+        void collectDeclarations( const TypeInfo& type, vector<PropertyShapeInfo>& outListDecl );
         /**
          * @brief 인스턴스 @p pInstance(타입 @p type)의 선언형 모양 손잡이를 틀 @p frame 위에 모아 @p outListHandle 뒤에 붙입니다(`_componentID` 는 @p componentID).
          * @details 깊이 0 선언과 구조체 시퀀스 원소의 선언을 함께 돈다. 씬 밖 대상(래그돌 미리보기의 바디)이 쓴다. 쓰기는 `PropertyShapeHandleViewModel::applyDragTo`.

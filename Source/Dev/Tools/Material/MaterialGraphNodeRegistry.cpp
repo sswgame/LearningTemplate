@@ -74,7 +74,7 @@ namespace sw
                 _pProblem = "too many inputs or an input without name:type";
                 break;
             }
-            if ( MaterialGraphNodeRegistry::parsePinDecl( entry, _arrInput[_inputCount++] ) == false )
+            if ( MaterialGraphNodeRegistry::parseInputInfo( entry, _arrInput[_inputCount++] ) == false )
                 _pProblem = "an input has an unknown type";
         }
         text = pOutputs;
@@ -85,7 +85,7 @@ namespace sw
                 _pProblem = "too many outputs or an output without name:type";
                 break;
             }
-            _arrOutput[_outputCount++] = MaterialGraphOutputDecl{ name, rest, MaterialGraphNodeRegistry::parseValueType( type ) };
+            _arrOutput[_outputCount++] = MaterialGraphOutputInfo{ name, rest, MaterialGraphNodeRegistry::parseValueType( type ) };
             if ( _arrOutput[_outputCount - 1]._type == MaterialGraphValueKind::Invalid )
                 _pProblem = "an output has an unknown type";
         }
@@ -97,7 +97,7 @@ namespace sw
                 _pProblem = "too many settings or a setting without name:type";
                 break;
             }
-            _arrSetting[_settingCount++] = MaterialGraphSettingDecl{ name, rest, MaterialGraphNodeRegistry::parseValueType( type ) };
+            _arrSetting[_settingCount++] = MaterialGraphSettingInfo{ name, rest, MaterialGraphNodeRegistry::parseValueType( type ) };
             if ( _arrSetting[_settingCount - 1]._type == MaterialGraphValueKind::Invalid )
                 _pProblem = "a setting has an unknown type";
         }
@@ -125,13 +125,13 @@ namespace sw
 
     optional<uint32> MaterialGraphNodeKind::findInputIndex( string_view name ) const
     {
-        return VectorUtil::findIndexBy<&MaterialGraphPinDecl::_name, uint32>( span<const MaterialGraphPinDecl>{ _arrInput, _inputCount }, name );
+        return VectorUtil::findIndexBy<&MaterialGraphInputInfo::_name, uint32>( span<const MaterialGraphInputInfo>{ _arrInput, _inputCount }, name );
     }
 
-    const MaterialGraphSettingDecl* MaterialGraphNodeKind::findSetting( string_view name ) const
+    const MaterialGraphSettingInfo* MaterialGraphNodeKind::findSetting( string_view name ) const
     {
-        const span<const MaterialGraphSettingDecl> listSetting{ _arrSetting, _settingCount };
-        return VectorUtil::findBy<&MaterialGraphSettingDecl::_name>( listSetting, name );
+        const span<const MaterialGraphSettingInfo> listSetting{ _arrSetting, _settingCount };
+        return VectorUtil::findBy<&MaterialGraphSettingInfo::_name>( listSetting, name );
     }
 
     void MaterialGraphNodeRegistry::collectKinds( vector<const MaterialGraphNodeKind*>& outListKind )
@@ -156,7 +156,7 @@ namespace sw
         }
     }
 
-    bool MaterialGraphNodeRegistry::parsePinDecl( string_view entry, MaterialGraphPinDecl& outPin )
+    bool MaterialGraphNodeRegistry::parseInputInfo( string_view entry, MaterialGraphInputInfo& outPin )
     {
         string_view name;
         string_view type;
@@ -165,7 +165,7 @@ namespace sw
             return false;
         const bool        bRequired = type.empty() == false && type.back() == '!';
         const string_view plainType = bRequired ? type.substr( 0, type.size() - 1 ) : type;
-        outPin                      = MaterialGraphPinDecl{ name, rest, parseValueType( plainType ), bRequired };
+        outPin                      = MaterialGraphInputInfo{ name, rest, parseValueType( plainType ), bRequired };
         return outPin._type != MaterialGraphValueKind::Invalid;
     }
 
