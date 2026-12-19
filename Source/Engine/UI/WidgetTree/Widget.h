@@ -34,6 +34,7 @@ namespace sw
     struct UIPaintContext;
     struct UIStyleTransitionState;
     struct WidgetPaintCache;
+    struct WidgetStyle;
 
     class CanvasPainter;
     class PanelWidget;
@@ -263,6 +264,11 @@ namespace sw
          *          서술자 표(`WidgetStyle::readComponents`)로 읽는다 — 위젯은 성분 배치를 알지 않는다. 수치가 아닌 필드는 false 입니다.
          */
         [[nodiscard]] bool tryGetOwnStyleField( UIStyleField field, uint32 styleStates, float32 ( &outArr )[4] ) const; // 4 = WidgetStyle::kComponentCount(이 헤더는 WidgetStyle.h 를 끌지 않는다. 길이가 다르면 넘기는 자리에서 컴파일이 멈춘다)
+        /**
+         * @brief 지금 상태(`computeStyleStates`)의 자기 필드(`fillOwnStyle`)에 계산된 스타일이 정한 필드를 덮은 겉모습입니다. 칠하기 · 배치는 이 하나를 읽는다.
+         * @details "스타일이 정했으면 그 값, 아니면 내 칸" 을 필드마다 다시 적지 않게 한다 — 자기 값 목록은 `fillOwnStyle` 한 곳이다. 계산된 스타일이 없으면 자기 필드 그대로다.
+         */
+        WidgetStyle computeEffectiveStyle() const;
         /**
          * @brief 이 위젯이 상태 @p styleStates(`UIStyleState` 비트)에서 자기 필드로 그리는 겉모습을 @p outStyle 에 씁니다(`outStyle.set<UIStyleField::X>( 값 )` 으로만).
          * @details 기본은 불투명도(스타일 값이 곱해지는 값이라 1)만 쓴다. 위젯 타입마다 자기가 그리는 필드(`BorderPanel` 의 배경 브러시, `TextWidget` 의 색 등)를

@@ -119,6 +119,7 @@ namespace sw
     void TextWidget::fillOwnStyle( uint32 styleStates, UIOwnStyle& outStyle ) const
     {
         Widget::fillOwnStyle( styleStates, outStyle );
+        outStyle.set<UIStyleField::Font>( _style._font ); // 수치가 아니라 전환은 읽지 않는다. 겉모습(`computeEffectiveStyle`)의 글꼴 기본값이다
         outStyle.set<UIStyleField::TextColor>( _color );
         outStyle.set<UIStyleField::TextOutlineColor>( _outlineColor );
         outStyle.set<UIStyleField::TextOutlineWidth>( _outlineWidth );
@@ -196,15 +197,11 @@ namespace sw
         invalidate( TextWidgetInternal::kTextDirty );
     }
 
-    TextLayoutStyle TextWidget::makeLayoutStyle( float32 textScale ) const
+    TextLayoutStyle TextWidget::makeLayoutStyle( const WidgetStyle& effective, float32 textScale ) const
     {
-        TextLayoutStyle        style  = _style;
-        const UIComputedStyle* pStyle = getComputedStyle();
-        if ( pStyle != nullptr && pStyle->has( UIStyleField::Font ) )
-            style._font = pStyle->_value._font;
-        if ( pStyle != nullptr && pStyle->has( UIStyleField::FontSize ) )
-            style._fontSize = pStyle->_value._fontSize;
-        style._fontSize           = UIScaleSettings::computeScaledFontSize( style._fontSize, textScale );
+        TextLayoutStyle style     = _style;
+        style._font               = effective._font;
+        style._fontSize           = UIScaleSettings::computeScaledFontSize( effective._fontSize, textScale );
         style._paragraphDirection = getResolvedFlowDirection();
         return style;
     }
@@ -237,7 +234,7 @@ namespace sw
         // 줄 바꿈이면 가용 너비 안에서 측정한다(무한이면 한 줄). 줄 바꿈이 아니면 늘 한 줄이다.
         const bool    bBounded = UILayoutPass::isUnbounded( availableSize._x ) == false && availableSize._x > 0.0f;
         const float32 maxWidth = _style._bWrap && bBounded ? availableSize._x : 0.0f;
-        return context._pTextLayout->measure( getPlainText(), makeLayoutStyle( context._textScale ), maxWidth, getSpans() );
+        return context._pTextLayout->measure( getPlainText(), makeLayoutStyle( computeEffectiveStyle(), context._textScale ), maxWidth, getSpans() );
     }
 
     void TextWidget::paint( CanvasPainter& painter, const UIPaintContext& context ) const
@@ -246,7 +243,8 @@ namespace sw
         if ( bNothingToPaintText )
             return;
         resolveDisplayText( context._pLocalization, context._textRevision, context._pActionGlyphs );
-        const TextLayoutStyle  style        = makeLayoutStyle( context._textScale );
+        const WidgetStyle      effective    = computeEffectiveStyle();
+        const TextLayoutStyle  style        = makeLayoutStyle( effective, context._textScale );
         const float32          width        = getGeometry()._size._x;
         const bool             bRTL         = style._paragraphDirection == TextDirection::RightToLeft;
         const UIComputedStyle* pStyle       = getComputedStyle();
@@ -264,12 +262,10 @@ namespace sw
             _bLayoutValid   = true;
         }
 
-        // 텍스트 필드는 계산된 스타일이 정했으면(물려받은 것 포함) 그 값을, 아니면 자기 필드 값을 쓴다.
-        const bool       bHasStyle = pStyle != nullptr;
-        const float4     color     = bHasStyle && pStyle->has( UIStyleField::TextColor ) ? pStyle->_value._textColor : _color;
+        const float4&    color = effective._textColor;
         CanvasGlyphStyle glyphStyle{};
-        glyphStyle._outlineColor = bHasStyle && pStyle->has( UIStyleField::TextOutlineColor ) ? pStyle->_value._textOutlineColor : _outlineColor;
-        glyphStyle._outlineWidth = bHasStyle && pStyle->has( UIStyleField::TextOutlineWidth ) ? pStyle->_value._textOutlineWidth : _outlineWidth;
+        glyphStyle._outlineColor = effective._textOutlineColor;
+        glyphStyle._outlineWidth = effective._textOutlineWidth;
         for ( const LaidOutGlyph& glyph : _layoutCache._listGlyph )
         {
             glyphStyle._fontSize    = glyph._fontSize;

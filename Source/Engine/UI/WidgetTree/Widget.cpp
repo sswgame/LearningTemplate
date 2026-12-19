@@ -2,6 +2,7 @@
 
 #include "Engine/UI/WidgetTree/Widget.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/FatalFormat.h"
 #include "Core/Math/MathUtil.h"
 
@@ -244,6 +245,22 @@ namespace sw
             return false;
         own.getValue().readComponents( field, outArr );
         return true;
+    }
+
+    WidgetStyle Widget::computeEffectiveStyle() const
+    {
+        UIOwnStyle own{};
+        fillOwnStyle( computeStyleStates(), own );
+        WidgetStyle            style  = own.getValue();
+        const UIComputedStyle* pStyle = getComputedStyle();
+        if ( pStyle == nullptr )
+            return style;
+        for ( const UIStyleField field : EnumRange<UIStyleField>{} )
+        {
+            if ( pStyle->has( field ) )
+                style.copyFieldFrom( pStyle->_value, field );
+        }
+        return style;
     }
 
     void Widget::fillOwnStyle( [[maybe_unused]] uint32 styleStates, UIOwnStyle& outStyle ) const

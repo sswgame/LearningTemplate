@@ -61,24 +61,22 @@ namespace sw
 
     float4 BorderPanel::computeEffectivePadding() const
     {
-        const UIComputedStyle* pStyle = getComputedStyle();
-        return pStyle != nullptr && pStyle->has( UIStyleField::Padding ) ? pStyle->_value._padding : _contentPadding;
+        return computeEffectiveStyle()._padding;
     }
 
     UIBrush BorderPanel::computeEffectiveBrush() const
     {
-        UIBrush                brush  = getBackgroundBrush();
-        const UIComputedStyle* pStyle = getComputedStyle();
-        if ( pStyle == nullptr )
-            return brush;
-        if ( pStyle->has( UIStyleField::BackgroundColor ) )
-            brush._color = pStyle->_value._backgroundColor;
-        if ( pStyle->has( UIStyleField::CornerRadius ) )
-            brush._cornerRadius = pStyle->_value._cornerRadius;
-        if ( pStyle->has( UIStyleField::BorderWidth ) )
-            brush._borderWidth = pStyle->_value._borderWidth;
-        if ( pStyle->has( UIStyleField::BorderColor ) )
-            brush._borderColor = pStyle->_value._borderColor;
+        return makeBrush( computeEffectiveStyle() );
+    }
+
+    UIBrush BorderPanel::makeBrush( const WidgetStyle& style ) const
+    {
+        // 상태 브러시의 나머지 칸(이미지 등)은 그대로 두고, 자기 값과 스타일이 함께 정하는 칸만 겉모습에서 옮긴다.
+        UIBrush brush       = getBackgroundBrush();
+        brush._color        = style._backgroundColor;
+        brush._cornerRadius = style._cornerRadius;
+        brush._borderWidth  = style._borderWidth;
+        brush._borderColor  = style._borderColor;
         return brush;
     }
 
@@ -111,15 +109,11 @@ namespace sw
     void BorderPanel::paint( CanvasPainter& painter, const UIPaintContext& context ) const
     {
         (void)context;
-        const float2&          size        = getGeometry()._size;
-        const UIBrush          brush       = computeEffectiveBrush();
-        const UIComputedStyle* pStyle      = getComputedStyle();
-        const bool             bHasStyle   = pStyle != nullptr;
-        const float4           shadowColor = bHasStyle && pStyle->has( UIStyleField::ShadowColor ) ? pStyle->_value._shadowColor : _shadowColor;
-        const float32          shadowBlur  = bHasStyle && pStyle->has( UIStyleField::ShadowBlur ) ? pStyle->_value._shadowBlur : _shadowBlur;
-        const float2           shadowShift = bHasStyle && pStyle->has( UIStyleField::ShadowOffset ) ? pStyle->_value._shadowOffset : _shadowOffset;
-        if ( shadowColor._w > 0.0f )
-            painter.drawShadow( float2{}, size, brush._cornerRadius, shadowColor, shadowBlur, shadowShift );
+        const float2&     size  = getGeometry()._size;
+        const WidgetStyle style = computeEffectiveStyle();
+        const UIBrush     brush = makeBrush( style );
+        if ( style._shadowColor._w > 0.0f )
+            painter.drawShadow( float2{}, size, brush._cornerRadius, style._shadowColor, style._shadowBlur, style._shadowOffset );
         if ( brush.isInvisible() == false )
             painter.fillRect( float2{}, size, brush.makeCanvasBrush() );
     }

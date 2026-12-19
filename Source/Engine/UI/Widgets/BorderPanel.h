@@ -38,7 +38,7 @@ namespace sw
         const float4& getContentPadding() const { return _contentPadding; }
         /** @brief 그림자(색, 흐림, 밀림)를 바꿉니다. 알파가 0 이면 그리지 않습니다. kPaint 입니다. */
         void setShadow( const float4& color, float32 blur, const float2& offset );
-        /** @brief 지금 쓰는 안쪽 여백입니다. 계산된 스타일이 `_padding` 을 정했으면 그 값이고, 아니면 자기 필드 값입니다. */
+        /** @brief 지금 쓰는 안쪽 여백입니다(`computeEffectiveStyle` 의 `_padding` — 스타일이 정했으면 그 값, 아니면 자기 필드 값). */
         float4 computeEffectivePadding() const;
         /** @brief 지금 칠할 배경입니다. 상태 브러시(`getBackgroundBrush`) 위에 계산된 스타일이 정한 필드(배경색, 모서리, 테두리)를 덧씌웁니다. */
         UIBrush computeEffectiveBrush() const;
@@ -53,6 +53,10 @@ namespace sw
         virtual const UIBrush& selectBackgroundBrush( [[maybe_unused]] uint32 styleStates ) const { return _background; }
         /** @brief 상태 @p styleStates 의 배경 브러시 색 · 모서리 · 테두리, 여백, 그림자를 자기 값으로 씁니다(스타일 전환의 "한쪽만 정한 필드"). */
         void fillOwnStyle( uint32 styleStates, UIOwnStyle& outStyle ) const override;
+
+    private:
+        /** @brief 상태 브러시에 겉모습 @p style(`computeEffectiveStyle`)의 배경색 · 모서리 · 테두리를 옮긴 브러시입니다. */
+        UIBrush makeBrush( const WidgetStyle& style ) const;
 
     private:
         PROPERTY( DisplayName = "Background" )
