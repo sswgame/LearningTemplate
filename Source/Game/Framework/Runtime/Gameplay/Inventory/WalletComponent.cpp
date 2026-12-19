@@ -36,8 +36,7 @@ namespace sw
     optional<int64> WalletComponent::findSoleDefaultBalance() const
     {
         // 반사 감시 값은 번호가 가장 작은 지갑을 고른다. 플레이어가 둘이면 그 하나를 조용히 읽지 않게 씬의 열린 지갑을 다시 찾는다.
-        const GameObject* const      pOwner  = getOwner();
-        const WalletComponent* const pWallet = pOwner != nullptr ? PlayerComponentUtil::findOpen<WalletComponent>( pOwner->getManager() ) : nullptr;
+        const WalletComponent* const pWallet = PlayerComponentUtil::findOpen<WalletComponent>( findManager() );
         if ( pWallet == nullptr )
             return nullopt;
         return pWallet->getWallet().getBalance( Wallet::getDefaultCurrency() );

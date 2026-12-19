@@ -209,10 +209,7 @@ namespace sw
             const string_view name = pName->view();
             writer.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
         }
-        writer.writeFloat( _value._number._x );
-        writer.writeFloat( _value._number._y );
-        writer.writeFloat( _value._number._z );
-        writer.writeFloat( _value._number._w );
+        writer.writeFloat4( _value._number );
         return true;
     }
 
@@ -230,10 +227,7 @@ namespace sw
                 return false;
             *pName = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
         }
-        loaded._value._number._x = reader.readFiniteFloat();
-        loaded._value._number._y = reader.readFiniteFloat();
-        loaded._value._number._z = reader.readFiniteFloat();
-        loaded._value._number._w = reader.readFiniteFloat();
+        loaded._value._number = reader.readFiniteFloat4();
         if ( reader.hasFailed() || kind > static_cast<uint32>( InventoryCommandKind::Buy ) )
             return false;
         loaded._kind = static_cast<InventoryCommandKind>( kind );

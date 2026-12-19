@@ -109,10 +109,9 @@ namespace sw
              * @brief 클라이언트가 예측하는 월드의 서버 틱 @p serverTick 을 씬에 알린다 — 틱 함수 바닥(`InterpToMovementComponent`)이 자기 서브틱에서 그 자리를 읽는다(바닥을 돌지 않는다).
              *        조종 시스템이 없는 씬이면 바닥도 움직이지 않으므로 알릴 곳이 없다. 서버의 바닥은 월드의 서버 시계를 바로 본다.
              */
-            static void publishServerTick( const GameObject* pOwner, int64 serverTick )
+            static void publishServerTick( const GameObjectManager* pManager, int64 serverTick )
             {
-                const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
-                ControlSystem*           pControl = pManager != nullptr ? ControlSystem::find( *pManager ) : nullptr;
+                ControlSystem* pControl = pManager != nullptr ? ControlSystem::find( *pManager ) : nullptr;
                 if ( pControl != nullptr )
                     pControl->publishServerTick( serverTick );
             }
@@ -723,7 +722,7 @@ namespace sw
         // 예측하는 이 입력 틱의 바닥은 서버가 정해 준 차이만큼 앞의 틱이다(소유자 상태) — 서버가 그 명령을 푸는 바닥과 같고, 보이는 바닥도 그 틱을 따른다.
         const optional<int64> floorTick = findDisplayFloorTick();
         if ( floorTick.has_value() )
-            ShooterNetPawnComponentInternal::publishServerTick( getOwner(), *floorTick * static_cast<int64>( _stride ) );
+            ShooterNetPawnComponentInternal::publishServerTick( findManager(), *floorTick * static_cast<int64>( _stride ) );
         computeFloorSteps( gameMode, floorTick, _listFloorScratch );
         const ControlIntent intent = takeNetIntent( movement );
         // 입력 하나의 상한을 넘는 주장은 다음 입력 틱에 싣는다. 주장의 걸음은 휘두른 입력 틱이다.

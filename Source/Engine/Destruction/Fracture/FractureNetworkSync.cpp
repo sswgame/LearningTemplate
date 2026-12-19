@@ -57,9 +57,7 @@ namespace sw
             writer.writeBits( pose._bGone == SW_TRUE ? 1u : 0u, 1 );
             if ( pose._bGone == SW_TRUE )
                 continue;
-            writer.writeFloat( pose._position._x );
-            writer.writeFloat( pose._position._y );
-            writer.writeFloat( pose._position._z );
+            writer.writeFloat3( pose._position );
             writer.writeFloat( pose._rotation._x );
             writer.writeFloat( pose._rotation._y );
             writer.writeFloat( pose._rotation._z );
@@ -92,9 +90,7 @@ namespace sw
             if ( pose._bGone == SW_FALSE )
             {
                 // 유한하지 않은 값은 읽기가 넘침으로 표시한다 — 아래에서 자세가 잘린 것으로 거절된다.
-                pose._position._x  = reader.readFiniteFloat();
-                pose._position._y  = reader.readFiniteFloat();
-                pose._position._z  = reader.readFiniteFloat();
+                pose._position     = reader.readFiniteFloat3();
                 pose._rotation._x  = reader.readFiniteFloat();
                 pose._rotation._y  = reader.readFiniteFloat();
                 pose._rotation._z  = reader.readFiniteFloat();

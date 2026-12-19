@@ -5,6 +5,7 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/Serialization/VarIntUtil.h"
@@ -183,6 +184,21 @@ namespace sw
     void BitWriter::writeFloat( float32 value )
     {
         writeBits( BitUtil::floatToBits( value ), 32 );
+    }
+
+    void BitWriter::writeFloat3( const float3& value )
+    {
+        writeFloat( value._x );
+        writeFloat( value._y );
+        writeFloat( value._z );
+    }
+
+    void BitWriter::writeFloat4( const float4& value )
+    {
+        writeFloat( value._x );
+        writeFloat( value._y );
+        writeFloat( value._z );
+        writeFloat( value._w );
     }
 
     void BitWriter::writeVarUint( uint64 value )
@@ -369,6 +385,25 @@ namespace sw
             _bOverflow = SW_TRUE; // 쓰는 쪽은 유한한 값만 보내므로 깨진(또는 꾸민) 데이터다
             return 0.0f;
         }
+        return value;
+    }
+
+    float3 BitReader::readFiniteFloat3()
+    {
+        float3 value{};
+        value._x = readFiniteFloat();
+        value._y = readFiniteFloat();
+        value._z = readFiniteFloat();
+        return value;
+    }
+
+    float4 BitReader::readFiniteFloat4()
+    {
+        float4 value{};
+        value._x = readFiniteFloat();
+        value._y = readFiniteFloat();
+        value._z = readFiniteFloat();
+        value._w = readFiniteFloat();
         return value;
     }
 

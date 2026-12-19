@@ -17,6 +17,8 @@
 namespace sw
 {
     class SecretBuffer;
+    struct float3;
+    struct float4;
 
     /**
      * @struct BitMath
@@ -107,6 +109,10 @@ namespace sw
         [[nodiscard]] bool writeInt( int64 value, int64 minValue, int64 maxValue );
         void               writeUint32( uint32 value ) { writeBits( value, 32 ); }
         void               writeFloat( float32 value );
+        /** @brief 성분 셋(x, y, z)을 차례로 `writeFloat` 로 씁니다. 받는 쪽은 `readFiniteFloat3` 다. */
+        void writeFloat3( const float3& value );
+        /** @brief 성분 넷(x, y, z, w)을 차례로 `writeFloat` 로 씁니다. 받는 쪽은 `readFiniteFloat4` 다. */
+        void writeFloat4( const float4& value );
         /** @brief 작은 수일수록 짧게(7 비트씩) 씁니다. */
         void writeVarUint( uint64 value );
         void writeVarInt( int64 value );
@@ -192,6 +198,10 @@ namespace sw
          *         (NaN 은 비교가 모두 거짓이라 `x > 0` 같은 뒤의 검사를 빠져나가 상태에 퍼진다).
          */
         [[nodiscard]] float32 readFiniteFloat();
+        /** @brief `writeFloat3` 로 쓴 값을 성분마다 `readFiniteFloat` 로 읽습니다. 실패 규칙도 같다(성분 하나라도 깨지면 `hasFailed`). */
+        [[nodiscard]] float3 readFiniteFloat3();
+        /** @brief `writeFloat4` 로 쓴 값을 성분마다 `readFiniteFloat` 로 읽습니다. 실패 규칙은 `readFiniteFloat3` 와 같다. */
+        [[nodiscard]] float4 readFiniteFloat4();
         /**
          * @brief `writeFloat` 로 쓴 32 비트를 검사 없이 그대로 읽습니다(NaN · 무한대 포함). 비트가 모자라면 0 이고 `hasFailed` 가 섭니다.
          * @details 쓴 비트와 같은 비트가 필요한 곳(범위 없는 `LayoutSerializer` 필드, 범위를 따로 보는 `LayoutFieldCodec::readBoundedFloat32`)만 씁니다.
