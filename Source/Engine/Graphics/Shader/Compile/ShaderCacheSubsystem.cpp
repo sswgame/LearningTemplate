@@ -230,15 +230,20 @@ namespace sw
             if ( pOperation != nullptr )
                 return ShaderHandle{ std::move( pOperation ) };
             // 인메모리 적중도 로드 단계가 본다 — 적중인지는 소스 해시를 구해야 알고, 그 계산(파일 읽기)은 잠금 밖에서 한다.
-            // 엔진 설정 사본을 요청에 싣는다 — 로드 워커는 설정을 직접 읽지 않는다(제자리 덮기의 울타리는 렌더 스레드만 기다린다).
-            ShaderCompileDesc loadDesc = desc;
-            if ( loadDesc._enginePolicy.has_value() == false )
-                loadDesc._enginePolicy = _enginePolicy;
-            pOperation            = sw::make_shared<ShaderLoadOperation>( this, loadDesc, cacheKey, _replaceCount );
+            pOperation            = sw::make_shared<ShaderLoadOperation>( this, makeLoadDescLocked( desc ), cacheKey, _replaceCount );
             _mapLoading[cacheKey] = pOperation;
         }
         AssetLoadOperation::startLoad( pOperation, placement );
         return ShaderHandle{ std::move( pOperation ) };
+    }
+
+    ShaderCompileDesc ShaderCacheSubsystem::makeLoadDescLocked( const ShaderCompileDesc& desc ) const
+    {
+        // 로드 워커는 설정을 직접 읽지 않는다(제자리 덮기의 울타리는 렌더 스레드만 기다린다). 실행 중 컴파일의 적중 판정도 이 사본이 없으면 늘 빗나간다.
+        ShaderCompileDesc loadDesc = desc;
+        if ( loadDesc._enginePolicy.has_value() == false )
+            loadDesc._enginePolicy = _enginePolicy;
+        return loadDesc;
     }
 
     void ShaderCacheSubsystem::runOnLoadThread( const Delegate<void()>& body )
@@ -280,10 +285,7 @@ namespace sw
                 if ( iter != _mapCache.end() )
                 {
                     pCached     = iter->second._pResult;
-                    currentDesc = desc;
-                    // 로드 작업이 싣는 것과 같은 엔진 설정 사본으로 판정한다(`requestWith`) — 없으면 실행 중 컴파일의 판정이 늘 빗나간다.
-                    if ( currentDesc._enginePolicy.has_value() == false )
-                        currentDesc._enginePolicy = _enginePolicy;
+                    currentDesc = makeLoadDescLocked( desc );
                 }
             }
             if ( pCached != nullptr && getProvider().isCurrent( *pCached, currentDesc ) )
