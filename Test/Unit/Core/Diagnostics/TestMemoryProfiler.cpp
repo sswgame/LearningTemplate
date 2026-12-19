@@ -109,7 +109,7 @@ SW_TEST_CASE( MemoryProfilerTest, TotalAllocationCountSurvivesFrees )
     SW_EXPECT_EQUAL( uint64( 3 ), profiler.getTotalAllocationCount() - totalBefore );
     SW_EXPECT_EQUAL( uint64( 0 ), profiler.getStats( MemoryTag::EngineMisc )._currentAllocationCount );
 
-    const vector<CallStackAllocInfo> listByChurn = profiler.getTopCallStacks( TopCallStackOrder::TotalCount );
+    const vector<CallStackAllocationStats> listByChurn = profiler.getTopCallStacks( TopCallStackOrder::TotalCount );
     SW_REQUIRE_FALSE( listByChurn.empty() );
     SW_EXPECT_EQUAL( uint64( 3 ), listByChurn.front()._totalCount );
     SW_EXPECT_EQUAL( uint64( 0 ), listByChurn.front()._currentCount );
@@ -177,8 +177,8 @@ SW_TEST_CASE( MemoryProfilerTest, TopCallStackQueryDoesNotDriftLiveCounters )
     size_t          lastBytes = 0;
     for ( uint32 repeat = 0; repeat < 64; ++repeat )
     {
-        const sw::vector<CallStackAllocInfo> listTop = pProfiler->getTopCallStacks();
-        lastBytes                                    = listTop.capacity() * sizeof( CallStackAllocInfo );
+        const sw::vector<CallStackAllocationStats> listTop = pProfiler->getTopCallStacks();
+        lastBytes                                          = listTop.capacity() * sizeof( CallStackAllocationStats );
     }
     const uint64 after = pProfiler->getStats( tag )._currentAllocatedBytes;
 

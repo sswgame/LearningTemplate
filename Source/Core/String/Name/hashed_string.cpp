@@ -214,16 +214,16 @@ namespace sw
         return result;
     }
 
-    hashed_string::InternedIndex hashed_string::helper( const value_type* str, const size_type length ) noexcept
+    hashed_string::InternedIndex hashed_string::intern( const value_type* str, const size_type length ) noexcept
     {
         if ( str == nullptr || length == 0 )
             return {};
-        return helper( str, length, computeHash( { str, length } ) );
+        return intern( str, length, computeHash( { str, length } ) );
     }
 
-    hashed_string::InternedIndex hashed_string::helper( const value_type* str, const size_type length, const hash_type hash ) noexcept
+    hashed_string::InternedIndex hashed_string::intern( const value_type* str, const size_type length, const hash_type hash ) noexcept
     {
-        return helper_internal( getPoolStorage(), str, length, hash );
+        return internInStorage( getPoolStorage(), str, length, hash );
     }
 
     /**
@@ -233,7 +233,7 @@ namespace sw
      *          (FName 에서 DisplayIndex 가 다른 철자를, ComparisonIndex 가 같은 이름을 가리키는 것과 같다).
      *          미리 정의된 이름을 적재하는 동안에는 @p storage 가 아직 전역 풀이 아니라서 엔트리를 @p storage 에서 찾는다.
      */
-    hashed_string::InternedIndex hashed_string::helper_internal( HashedStringPoolStorage& storage, const value_type* str, size_type length, const hash_type hash ) noexcept
+    hashed_string::InternedIndex hashed_string::internInStorage( HashedStringPoolStorage& storage, const value_type* str, size_type length, const hash_type hash ) noexcept
     {
         if ( str == nullptr || length == 0 )
             return {};

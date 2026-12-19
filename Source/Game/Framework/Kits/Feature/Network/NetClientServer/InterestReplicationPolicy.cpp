@@ -72,7 +72,7 @@ namespace sw
 
     void InterestReplicationPolicy::setObserver( int32 connectionID, const AbsolutePosition& center )
     {
-        Observer* const pObserver = _observerTable.acquire( connectionID, []( Observer& ) {} );
+        Observer* const pObserver = _observerTable.getOrCreate( connectionID, []( Observer& ) {} );
         if ( pObserver != nullptr )
             pObserver->_center = center._value;
     }

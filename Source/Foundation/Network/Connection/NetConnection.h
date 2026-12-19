@@ -316,9 +316,9 @@ namespace sw
         void recordFlow( NetChannelKind channel, uint64 wireIndex, const uint8* pData, size_t size, NetFlowDirection direction ) const;
 
         /** @brief 다시 쓸 메시지 버퍼 하나를 꺼냅니다. 없으면 빈 버퍼입니다(처음 쓸 때 할당한다). */
-        SecretBuffer acquireBuffer();
+        SecretBuffer allocateBuffer();
         /** @brief 다 쓴 메시지 버퍼를 지워 다시 쓸 줄에 넣습니다. 용량이 없거나 조각 하나보다 크거나(모은 큰 메시지) 줄이 차면 지우고 놓습니다. @p buffer 는 빈다. */
-        void recycleBuffer( SecretBuffer& buffer );
+        void freeBuffer( SecretBuffer& buffer );
 
         /** @brief 패킷 @p sent 에 실은 전달 통지를 @p result 로 판정합니다. 이미 판정했으면 아무것도 하지 않습니다. */
         void     completeNotifications( SentPacket& sent, NetDeliveryResult result );

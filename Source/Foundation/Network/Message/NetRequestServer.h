@@ -162,7 +162,7 @@ namespace sw
         void             sendResponse( StreamConnectionHandle handle, uint64 requestID, NetRequestStatus status, const uint8* pBody, int32 bodySize );
         void             evictIdempotencyLocked( MonotonicNanoseconds now ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 멱등 기억 하나를 지우고 전체 · 주인 몫에서 뺍니다. */
-        void eraseIdempotencyLocked( unordered_map<ScopeKey, IdempotencyEntry>::iterator found ) SW_REQUIRES_LOCK( _mutex );
+        void removeIdempotencyLocked( unordered_map<ScopeKey, IdempotencyEntry>::iterator found ) SW_REQUIRES_LOCK( _mutex );
         /** @brief `_mapInFlight` 에서 뺀 처리 중 기록의 요청 번호 칸을 지우고 연결의 처리 중 수에서 뺍니다. */
         void            releaseInFlightLocked( const InFlight& inFlight ) SW_REQUIRES_LOCK( _mutex );
         static OwnerKey makeOwnerKey( const ScopeKey& scope ) { return OwnerKey{ scope._owner, scope._bConnectionScope }; }

@@ -161,7 +161,7 @@ namespace sw
     class SW_API CommandLine final
     {
         /** @brief 인자 하나의 현재 값 · 저장 타입 견본 · 파싱 여부입니다. */
-        struct ArgumentInfo
+        struct ArgumentRecord
         {
             /** @brief 목록 타입(`vector<string>` · `vector<CommandLineDiskPath>`)은 같은 인자를 되풀이해 적은 값을 적은 순서대로 모은다. 나머지는 마지막 값이 남는다. */
             using Value = std::variant<int32, bool, float32, string, CommandLineDiskPath, vector<string>, vector<CommandLineDiskPath>>;
@@ -179,7 +179,7 @@ namespace sw
              * @details 헤더에 둡니다. `addArgument` 가 템플릿이라 호출하는 쪽 TU 에서 이 생성자를 찾기 때문입니다. .cpp 에 두면
              *          Engine.dll 에서 내보내야만 링크됩니다.
              */
-            ArgumentInfo()
+            ArgumentRecord()
                 : _value{}
                 , _valueSample{}
                 , _minValue{ std::numeric_limits<int32>::min() }
@@ -361,7 +361,7 @@ namespace sw
         /**
          * @brief 인자를 추가합니다.
          * @tparam T 저장 타입. 값을 반드시 적어야 하는지도 이것으로 정해집니다. `bool` 이면 `-key` 만 적을 수 있고(그때
-         *         true), 나머지는 `-key=value` 를 요구합니다(`ArgumentInfo::isFlagArgument`).
+         *         true), 나머지는 `-key=value` 를 요구합니다(`ArgumentRecord::isFlagArgument`).
          * @param listAlias 이 인자를 부르는 이름들. 하나라도 이미 쓰이고 있으면 아무것도 넣지 않습니다.
          * @param valueSample 저장 타입을 정하는 견본 값(값 자체는 쓰이지 않는다 — 주지 않은 인자는 `getArgument` 가 false). 목록 타입이면 되풀이한 값을 모은다.
          * @param valueForm 값을 다음 인자로도 받는지입니다. bool 인자는 다음 인자를 값으로 가져가지 않는다.
@@ -422,16 +422,16 @@ namespace sw
         bool parseArgumentLine( string_view argumentLine, const string* pNextArgument, const AbsolutePath& baseFolder );
 
         /** @brief 등록된 명령줄 철자로 인자를 찾습니다. 없으면 nullptr 입니다. */
-        const ArgumentInfo* findArgument( string_view key ) const;
+        const ArgumentRecord* findArgument( string_view key ) const;
 
         /** @brief 열거값을 `_listArgument` 인덱스로 바로 씁니다(initialize 가 그 일치를 보장합니다). */
-        const ArgumentInfo* findArgument( CommandLineArgument argument ) const;
+        const ArgumentRecord* findArgument( CommandLineArgument argument ) const;
 
         /** @brief 인자 값을 등록된 기본값의 타입에 맞춰 변환해 넣습니다. 변환하지 못하면 `ErrorKind::InvalidArgument`(대상은 받은 값)이고 값을 바꾸지 않는다. */
-        [[nodiscard]] static expected<void> trySetValue( ArgumentInfo& argument, string_view newValue, const AbsolutePath& baseFolder );
+        [[nodiscard]] static expected<void> trySetValue( ArgumentRecord& argument, string_view newValue, const AbsolutePath& baseFolder );
 
         /** @brief 도움말 한 줄(철자들과 값 모양)을 @p inoutText 에 붙입니다. */
-        static void appendUsageLine( string& inoutText, const std::initializer_list<string_view>& listAlias, const ArgumentInfo& argument );
+        static void appendUsageLine( string& inoutText, const std::initializer_list<string_view>& listAlias, const ArgumentRecord& argument );
 
         /**
          * @brief 파싱된 값(없으면 기본값)을 요청한 타입으로 꺼냅니다.
@@ -439,10 +439,10 @@ namespace sw
          *          한 번만 꺼냅니다.
          */
         template <typename T>
-        [[nodiscard]] static bool readValue( const ArgumentInfo& argument, T& outValue );
+        [[nodiscard]] static bool readValue( const ArgumentRecord& argument, T& outValue );
 
     private:
-        vector<ArgumentInfo> _listArgument;
+        vector<ArgumentRecord> _listArgument;
         /** @brief 명령줄 철자 → `_listArgument` 인덱스입니다. 기본 해시가 transparent 라 string_view 로 할당 없이 조회됩니다. */
         unordered_map<string, uint32> _mapArgument;
         /** @brief 등록된 인자가 없어 보류해 둔 `gv_` 키 → 값입니다. 모듈이 나중에 선언할 때 꺼내 씁니다. */
@@ -462,13 +462,13 @@ namespace sw
     };
 
     template <typename T>
-    bool CommandLine::readValue( const ArgumentInfo& argument, T& outValue )
+    bool CommandLine::readValue( const ArgumentRecord& argument, T& outValue )
     {
         static_assert( std::is_same_v<T, bool> || std::is_integral_v<T> || std::is_floating_point_v<T> || std::is_same_v<T, string> || std::is_same_v<T, string_view> || std::is_same_v<T, AbsolutePath> ||
                            std::is_same_v<T, vector<string>> || std::is_same_v<T, vector<AbsolutePath>>,
                        "커맨드라인 값은 bool·정수·부동소수·string·string_view·AbsolutePath(디스크 경로 인자)·vector<string>·vector<AbsolutePath>(목록 인자) 로만 꺼낼 수 있습니다" );
 
-        const ArgumentInfo::Value* pTargetValue{ nullptr };
+        const ArgumentRecord::Value* pTargetValue{ nullptr };
         if ( argument._bParsed != SW_FALSE )
             pTargetValue = &argument._value;
         else
@@ -552,7 +552,7 @@ namespace sw
     template <typename T>
     bool CommandLine::getArgument( string_view key, T& outValue ) const
     {
-        const ArgumentInfo* pArgument = findArgument( key );
+        const ArgumentRecord* pArgument = findArgument( key );
         if ( pArgument == nullptr )
             return false;
 
@@ -562,7 +562,7 @@ namespace sw
     template <typename T>
     bool CommandLine::getArgument( const CommandLineArgument argument, T& outValue ) const
     {
-        const ArgumentInfo* pArgument = findArgument( argument );
+        const ArgumentRecord* pArgument = findArgument( argument );
         if ( pArgument == nullptr )
             return false;
 
@@ -583,7 +583,7 @@ namespace sw
             }
         }
 
-        ArgumentInfo argument{};
+        ArgumentRecord argument{};
         argument._valueSample    = std::move( valueSample );
         argument._bSeparateValue = valueForm == CommandLineValueForm::JoinedOrSeparate ? SW_TRUE : SW_FALSE;
 

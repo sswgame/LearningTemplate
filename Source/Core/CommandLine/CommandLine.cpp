@@ -89,7 +89,7 @@ namespace sw
 
         for ( const CommandLineArgumentRange& range : kArrCommandLineArgumentRange )
         {
-            ArgumentInfo& argument = _listArgument[static_cast<size_t>( range._argument )];
+            ArgumentRecord& argument = _listArgument[static_cast<size_t>( range._argument )];
             SW_LOG_ASSERT( std::holds_alternative<int32>( argument._valueSample ) && range._minValue <= range._maxValue, "A range row needs an int32 argument and Min <= Max: %#",
                            getArgumentSpelling( range._argument ) );
             argument._minValue = range._minValue;
@@ -107,7 +107,7 @@ namespace sw
         // 표는 범위를 보는 `findArgument` 로 읽는다. `initialize` 전(빈 표)에 불러도 줄을 건너뛸 뿐 범위 밖을 읽지 않는다(LoadBot 의 오류 경로가 그렇게 부른다).
         string text{ "Usage: <executable> [-argument | -argument=value] ...\n" };
 #define SW_REGISTER_ARGUMENT( name, usage, valueSample, ... )                                      \
-    if ( const ArgumentInfo* pArgument = findArgument( CommandLineArgument::name );                \
+    if ( const ArgumentRecord* pArgument = findArgument( CommandLineArgument::name );              \
          pArgument != nullptr && _buildPolicy.isUsageAccepted( CommandLineArgumentUsage::usage ) ) \
         appendUsageLine( text, { __VA_ARGS__ }, *pArgument );
 #include "Core/Predefined/ArgumentList.xxx"
@@ -117,7 +117,7 @@ namespace sw
         return text;
     }
 
-    void CommandLine::appendUsageLine( string& inoutText, const std::initializer_list<string_view>& listAlias, const ArgumentInfo& argument )
+    void CommandLine::appendUsageLine( string& inoutText, const std::initializer_list<string_view>& listAlias, const ArgumentRecord& argument )
     {
         const utf8* pValueShape = "";
         if ( std::holds_alternative<int32>( argument._valueSample ) )
@@ -290,7 +290,7 @@ namespace sw
     // 2. '=' 가 있으면 키와 값으로 나눈다(없으면 bool 플래그로 본다)
     // 3. 키 앞의 하이픈('-', '--')을 떼어 순수한 키 이름을 얻는다
     // 4. 이종 조회로 _mapArgument 에서 인자 인덱스를 O(1) 로 찾는다
-    // 5. 찾은 ArgumentInfo 에 타입에 맞게 값을 넣는다
+    // 5. 찾은 ArgumentRecord 에 타입에 맞게 값을 넣는다
     // ============================================================================
     bool CommandLine::parseArgumentLine( string_view argumentLine, const string* pNextArgument, const AbsolutePath& baseFolder )
     {
@@ -331,7 +331,7 @@ namespace sw
             return false;
         }
 
-        ArgumentInfo& argument = _listArgument[iter->second];
+        ArgumentRecord& argument = _listArgument[iter->second];
 
         // `JoinedOrSeparate` 인자를 `=` 없이 적었으면 다음 인자가 값이다(clang 의 `-o <파일>`). 그 글은 키로 다시 읽지 않는다.
         bool       bConsumedNext        = false;
@@ -372,7 +372,7 @@ namespace sw
         return bConsumedNext;
     }
 
-    const CommandLine::ArgumentInfo* CommandLine::findArgument( string_view key ) const
+    const CommandLine::ArgumentRecord* CommandLine::findArgument( string_view key ) const
     {
         SW_LOG_ASSERT( key.empty() == false, "The given value must not be empty" );
 
@@ -383,7 +383,7 @@ namespace sw
         return &_listArgument[iter->second];
     }
 
-    const CommandLine::ArgumentInfo* CommandLine::findArgument( const CommandLineArgument argument ) const
+    const CommandLine::ArgumentRecord* CommandLine::findArgument( const CommandLineArgument argument ) const
     {
         // ArgumentList.xxx 한 줄이 열거 멤버 하나와 _listArgument 원소 하나를 같은 순서로 만든다(initialize 가 줄마다
         // 그 일치를 assert 한다). 그래서 이름을 만들어 해시할 필요가 없다. Count 나 initialize 이전의 조회는 여기서
@@ -397,13 +397,13 @@ namespace sw
 
     bool CommandLine::isArgumentProvided( string_view key ) const
     {
-        const ArgumentInfo* pArgument = findArgument( key );
+        const ArgumentRecord* pArgument = findArgument( key );
         return pArgument != nullptr && pArgument->_bParsed != SW_FALSE;
     }
 
     bool CommandLine::isArgumentProvided( const CommandLineArgument argument ) const
     {
-        const ArgumentInfo* pArgument = findArgument( argument );
+        const ArgumentRecord* pArgument = findArgument( argument );
         return pArgument != nullptr && pArgument->_bParsed != SW_FALSE;
     }
 
@@ -449,7 +449,7 @@ namespace sw
      * StringUtil::parse* 로 임시 문자열을 할당하지 않고 바로 변환합니다. 변환에 실패하면 0 이 조용히 들어가지 않도록
      * 경고를 남깁니다. `-W=abc` 가 아무 말 없이 폭 0 이 되면 창이 왜 뜨지 않는지 알 길이 없기 때문입니다.
      */
-    expected<void> CommandLine::trySetValue( ArgumentInfo& argument, string_view newValue, const AbsolutePath& baseFolder )
+    expected<void> CommandLine::trySetValue( ArgumentRecord& argument, string_view newValue, const AbsolutePath& baseFolder )
     {
         if ( std::holds_alternative<bool>( argument._valueSample ) )
         {

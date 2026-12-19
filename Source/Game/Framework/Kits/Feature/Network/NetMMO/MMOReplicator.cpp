@@ -215,7 +215,7 @@ namespace sw
 
     void MMOReplicator::setObserver( int32 connectionID, uint32 netObjectID )
     {
-        Observer* const pObserver = _observerTable.acquire( connectionID, [this]( Observer& observer )
+        Observer* const pObserver = _observerTable.getOrCreate( connectionID, [this]( Observer& observer )
         {
             observer._updateResult.initialize( static_cast<int32>( NetMMOMessage::kMaxUnconfirmedTicks ) );
             observer._streamingRadius = _cellLoadingRadius;
@@ -377,7 +377,7 @@ namespace sw
 
     void MMOReplicator::updateObserverRange( uint32 start, uint32 end )
     {
-        ObserverScratch& scratch = _observerScratch.acquire( _parallel );
+        ObserverScratch& scratch = _observerScratch.getCurrent( _parallel );
         for ( uint32 index = start; index < end; ++index )
         {
             Observer& observer = _pRangeObserver[index];

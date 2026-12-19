@@ -65,12 +65,12 @@ namespace sw::editor
     /** @brief Memory 탭이 한 프레임 그릴 값입니다. 프로파일러에 닿지 않는다(MVVM 계약). */
     struct ProfilerMemoryViewState
     {
-        vector<ProfilerMemoryTagRow> _listTag;      ///< 한 번도 할당하지 않은 태그는 빼고, Unknown 은 늘 든다(태그 없는 진입점의 할당량)
-        vector<CallStackAllocInfo>   _listTopStack; ///< `gatherTopCallStacks` 가 채운다(세부 추적 섹션을 펼쳤을 때만)
-        uint64                       _liveBytes{ 0 };
-        uint8                        _bTracking{ SW_FALSE };
-        uint8                        _bDetailedTracking{ SW_FALSE };
-        uint8                        _bLeakWindowOpen{ SW_FALSE };
+        vector<ProfilerMemoryTagRow>     _listTag;      ///< 한 번도 할당하지 않은 태그는 빼고, Unknown 은 늘 든다(태그 없는 진입점의 할당량)
+        vector<CallStackAllocationStats> _listTopStack; ///< `gatherTopCallStacks` 가 채운다(세부 추적 섹션을 펼쳤을 때만)
+        uint64                           _liveBytes{ 0 };
+        uint8                            _bTracking{ SW_FALSE };
+        uint8                            _bDetailedTracking{ SW_FALSE };
+        uint8                            _bLeakWindowOpen{ SW_FALSE };
     };
 
     /**

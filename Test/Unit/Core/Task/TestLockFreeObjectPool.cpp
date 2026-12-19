@@ -45,7 +45,7 @@ namespace
 
 /**
  * @brief [LockFreeObjectPoolTest] 다른 블록이 나가 있는 동안의 이중 반납도 잡는다 — 같은 블록이 두 번 나가지 않는다
- * @details 이중 반납을 가려내지 못하면 같은 블록이 빈 슬롯 스택에 두 번 들고 소멸자도 두 번 돈다. 그 뒤 두 `acquire` 가 같은 메모리를 받는다.
+ * @details 이중 반납을 가려내지 못하면 같은 블록이 빈 슬롯 스택에 두 번 들고 소멸자도 두 번 돈다. 그 뒤 두 `allocate` 가 같은 메모리를 받는다.
  *          Debug 의 `SW_LOG_ASSERT` 는 단언 가로채기 안에서 세어지고 그 뒤의 방어 경로가 돈다.
  */
 SW_TEST_CASE( LockFreeObjectPoolTest, CatchesDoubleReleaseWhileOthersAreOut )
@@ -55,20 +55,20 @@ SW_TEST_CASE( LockFreeObjectPoolTest, CatchesDoubleReleaseWhileOthersAreOut )
     PoolLifeProbe::s_liveCount = 0;
     {
         sw::LockFreeObjectPool<PoolLifeProbe, 4> pool;
-        PoolLifeProbe*                           pFirst  = pool.acquire();
-        PoolLifeProbe*                           pSecond = pool.acquire();
+        PoolLifeProbe*                           pFirst  = pool.allocate();
+        PoolLifeProbe*                           pSecond = pool.allocate();
         SW_REQUIRE_NOT_NULL( pFirst );
         SW_REQUIRE_NOT_NULL( pSecond );
         PoolLifeProbe* pAlias = pFirst;
 
-        pool.release( pFirst );
-        pool.release( pAlias ); // 이중 반납 — 단언 로그를 남기고 거절한다
+        pool.free( pFirst );
+        pool.free( pAlias ); // 이중 반납 — 단언 로그를 남기고 거절한다
         SW_EXPECT_NULL( pAlias );
         SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
         SW_EXPECT_EQUAL( 1, PoolLifeProbe::s_liveCount ); // 소멸자는 한 번만
 
         // 남은 셋은 모두 다른 블록이고, 넷째는 없다(같은 블록이 자유 목록에 두 번 들었다면 넷째가 나온다).
-        PoolLifeProbe* arrTaken[4]{ pool.acquire(), pool.acquire(), pool.acquire(), pool.acquire() };
+        PoolLifeProbe* arrTaken[4]{ pool.allocate(), pool.allocate(), pool.allocate(), pool.allocate() };
         SW_EXPECT_NOT_NULL( arrTaken[0] );
         SW_EXPECT_NOT_NULL( arrTaken[1] );
         SW_EXPECT_NOT_NULL( arrTaken[2] );
@@ -78,9 +78,9 @@ SW_TEST_CASE( LockFreeObjectPoolTest, CatchesDoubleReleaseWhileOthersAreOut )
 
         for ( PoolLifeProbe*& pTaken : arrTaken )
         {
-            pool.release( pTaken );
+            pool.free( pTaken );
         }
-        pool.release( pSecond );
+        pool.free( pSecond );
     }
     SW_EXPECT_EQUAL( 0, PoolLifeProbe::s_liveCount );
     if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
@@ -97,24 +97,24 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Lifecycle )
     SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
     SW_EXPECT_EQUAL( 16u, pool.getAvailableCount() );
 
-    PooledTestStruct* object1 = pool.acquire( 42, sw::string( "Hello Pool" ) );
+    PooledTestStruct* object1 = pool.allocate( 42, sw::string( "Hello Pool" ) );
     SW_REQUIRE_NOT_NULL( object1 );
     SW_EXPECT_EQUAL( 42, object1->_id );
     SW_EXPECT_EQUAL( sw::string( "Hello Pool" ), object1->_message );
     SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
     SW_EXPECT_EQUAL( 15u, pool.getAvailableCount() );
 
-    PooledTestStruct* object2 = pool.acquire( 100, sw::string( "Second Object" ) );
+    PooledTestStruct* object2 = pool.allocate( 100, sw::string( "Second Object" ) );
     SW_REQUIRE_NOT_NULL( object2 );
     SW_EXPECT_EQUAL( 2u, pool.getActiveCount() );
     SW_EXPECT_EQUAL( 14u, pool.getAvailableCount() );
 
-    pool.release( object1 );
+    pool.free( object1 );
     SW_EXPECT_NULL( object1 );
     SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
     SW_EXPECT_EQUAL( 15u, pool.getAvailableCount() );
 
-    pool.release( object2 );
+    pool.free( object2 );
     SW_EXPECT_NULL( object2 );
     SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
     SW_EXPECT_EQUAL( 16u, pool.getAvailableCount() );
@@ -131,7 +131,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ExhaustionAndReacquire )
     int32* items[kPoolCap]{};
     for ( uint32 itemIndex = 0; itemIndex < kPoolCap; ++itemIndex )
     {
-        items[itemIndex] = pool.acquire( static_cast<int32>( itemIndex * 10 ) );
+        items[itemIndex] = pool.allocate( static_cast<int32>( itemIndex * 10 ) );
         SW_REQUIRE_NOT_NULL( items[itemIndex] );
         SW_EXPECT_EQUAL( static_cast<int32>( itemIndex * 10 ), *items[itemIndex] );
     }
@@ -140,16 +140,16 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ExhaustionAndReacquire )
     SW_EXPECT_EQUAL( 0u, pool.getAvailableCount() );
 
     // 용량 초과 시 nullptr 반환 검증
-    int32* overflow = pool.acquire( 999 );
+    int32* overflow = pool.allocate( 999 );
     SW_EXPECT_NULL( overflow );
 
     // 하나 반납 후 즉시 재획득 가능 검증
-    pool.release( items[1] );
+    pool.free( items[1] );
     SW_EXPECT_NULL( items[1] );
     SW_EXPECT_EQUAL( kPoolCap - 1u, pool.getActiveCount() );
     SW_EXPECT_EQUAL( 1u, pool.getAvailableCount() );
 
-    items[1] = pool.acquire( 777 );
+    items[1] = pool.allocate( 777 );
     SW_REQUIRE_NOT_NULL( items[1] );
     SW_EXPECT_EQUAL( 777, *items[1] );
     SW_EXPECT_EQUAL( kPoolCap, pool.getActiveCount() );
@@ -157,7 +157,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ExhaustionAndReacquire )
     // 전체 반납
     for ( uint32 itemIndex = 0; itemIndex < kPoolCap; ++itemIndex )
     {
-        pool.release( items[itemIndex] );
+        pool.free( items[itemIndex] );
         SW_EXPECT_NULL( items[itemIndex] );
     }
 
@@ -166,7 +166,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ExhaustionAndReacquire )
 }
 
 /**
- * @brief [LockFreeObjectPoolTest] LockFreeObjectPool 멀티스레드 동시 acquire/release 검증
+ * @brief [LockFreeObjectPoolTest] LockFreeObjectPool 멀티스레드 동시 allocate/free 검증
  */
 SW_TEST_CASE( LockFreeObjectPoolTest, Concurrent )
 {
@@ -184,13 +184,13 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Concurrent )
         {
             for ( int32 iter = 0; iter < kIterations; ++iter )
             {
-                int32* pointer = pool.acquire( threadIndex * 1000 + iter );
+                int32* pointer = pool.allocate( threadIndex * 1000 + iter );
                 if ( pointer != nullptr )
                 {
                     SW_EXPECT_EQUAL( threadIndex * 1000 + iter, *pointer );
                     successfulAcquires.fetch_add( 1, std::memory_order_relaxed );
                     std::this_thread::yield();
-                    pool.release( pointer );
+                    pool.free( pointer );
                     SW_EXPECT_NULL( pointer );
                 }
                 else
@@ -232,9 +232,9 @@ SW_TEST_CASE( LockFreeObjectPoolTest, LosesNoBlockUnderContention )
         {
             for ( int32 iter = 0; iter < kIterations; ++iter )
             {
-                int32* pValue = pool.acquire( iter );
+                int32* pValue = pool.allocate( iter );
                 if ( pValue != nullptr )
-                    pool.release( pValue );
+                    pool.free( pValue );
             }
         } );
     }
@@ -249,7 +249,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, LosesNoBlockUnderContention )
     sw::vector<int32*> listTaken;
     for ( uint32 takeIndex = 0; takeIndex < kCapacity; ++takeIndex )
     {
-        int32* pValue = pool.acquire( static_cast<int32>( takeIndex ) );
+        int32* pValue = pool.allocate( static_cast<int32>( takeIndex ) );
         if ( pValue != nullptr )
             listTaken.push_back( pValue );
     }
@@ -258,7 +258,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, LosesNoBlockUnderContention )
 
     for ( int32*& pValue : listTaken )
     {
-        pool.release( pValue );
+        pool.free( pValue );
     }
 }
 
@@ -278,10 +278,10 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ConcurrentReleaseOfEveryBlockKeepsAllBlock
         sw::vector<int32*> listTaken;
         for ( uint32 takeIndex = 0; takeIndex < kCapacity; ++takeIndex )
         {
-            listTaken.push_back( pool.acquire( static_cast<int32>( takeIndex ) ) );
+            listTaken.push_back( pool.allocate( static_cast<int32>( takeIndex ) ) );
             SW_REQUIRE_NOT_NULL( listTaken.back() );
         }
-        SW_REQUIRE_TRUE( pool.acquire( -1 ) == nullptr );
+        SW_REQUIRE_TRUE( pool.allocate( -1 ) == nullptr );
 
         // 작업 스레드는 목록을 읽기만 한다. const 로 넘겨야 const 판 operator[] 가 불려 경합 검사가 동시 읽기를 쓰기 겹침으로 보지 않는다
         const sw::vector<int32*>& listShared = listTaken;
@@ -293,7 +293,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ConcurrentReleaseOfEveryBlockKeepsAllBlock
                 for ( uint32 takeIndex = threadIndex; takeIndex < kCapacity; takeIndex += kThreads )
                 {
                     int32* pValue = listShared[takeIndex];
-                    pool.release( pValue );
+                    pool.free( pValue );
                 }
             } );
         }
@@ -307,7 +307,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ConcurrentReleaseOfEveryBlockKeepsAllBlock
     sw::vector<int32*> listAgain;
     for ( uint32 takeIndex = 0; takeIndex < kCapacity; ++takeIndex )
     {
-        int32* pValue = pool.acquire( 0 );
+        int32* pValue = pool.allocate( 0 );
         SW_REQUIRE_NOT_NULL( pValue );
         for ( const int32* pTaken : listAgain )
         {
@@ -317,13 +317,13 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ConcurrentReleaseOfEveryBlockKeepsAllBlock
     }
     for ( int32*& pValue : listAgain )
     {
-        pool.release( pValue );
+        pool.free( pValue );
     }
 }
 
 /**
  * @brief [LockFreeObjectPoolTest] 풀은 자기 블록만 자기 것이라고 말한다
- * @details `release` 가 남의 포인터를 기다리지 않고 가려내는 근거다. 남의 포인터를 "자리가 안 난다" 는
+ * @details `free` 가 남의 포인터를 기다리지 않고 가려내는 근거다. 남의 포인터를 "자리가 안 난다" 는
  *          증상으로 알아내면 그 증상이 경합 중인 정상 반납과 구별되지 않아, 코어가 적은 CI 에서 진짜 반납이
  *          그 단언에 걸려 프로세스가 죽는다. 범위와 간격은 기다릴 필요 없이 확정된다.
  */
@@ -339,11 +339,11 @@ SW_TEST_CASE( LockFreeObjectPoolTest, OwnsOnlyItsOwnBlocks )
     int64 stackValue{ 7 };
     SW_EXPECT_FALSE_MSG( pool.isOwnerOf( &stackValue ), "스택 변수를 자기 블록이라고 말했다" );
 
-    int64* pMine = pool.acquire( 1 );
+    int64* pMine = pool.allocate( 1 );
     SW_REQUIRE_NOT_NULL( pMine );
     SW_EXPECT_TRUE_MSG( pool.isOwnerOf( pMine ), "자기가 내준 블록을 자기 것이 아니라고 말했다" );
 
-    int64* pTheirs = other.acquire( 2 );
+    int64* pTheirs = other.allocate( 2 );
     SW_REQUIRE_NOT_NULL( pTheirs );
     SW_EXPECT_FALSE_MSG( pool.isOwnerOf( pTheirs ), "다른 풀의 블록을 자기 것이라고 말했다" );
     SW_EXPECT_FALSE_MSG( other.isOwnerOf( pMine ), "다른 풀의 블록을 자기 것이라고 말했다" );
@@ -352,8 +352,8 @@ SW_TEST_CASE( LockFreeObjectPoolTest, OwnsOnlyItsOwnBlocks )
     const int64* pInterior = reinterpret_cast<const int64*>( reinterpret_cast<const uint8*>( pMine ) + 1 );
     SW_EXPECT_FALSE_MSG( pool.isOwnerOf( pInterior ), "블록 중간을 가리키는 포인터를 자기 블록이라고 말했다" );
 
-    pool.release( pMine );
-    other.release( pTheirs );
+    pool.free( pMine );
+    other.free( pTheirs );
 }
 
 SW_TEST_FILE_END()

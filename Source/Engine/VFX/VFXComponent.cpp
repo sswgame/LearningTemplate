@@ -656,7 +656,7 @@ namespace sw
                 continue;
             }
             // 아무도 쥐지 않은 배열이다 — 지난 배열은 렌더 스레드가 아직 읽고 있을 수 있다.
-            shared_ptr<vector<GPUParticle>> pListParticle = _listParticlePool[emitterIndex].acquire();
+            shared_ptr<vector<GPUParticle>> pListParticle = _listParticlePool[emitterIndex].allocate();
             simulation.writeParticles( *pListParticle );
             writeMeshEntries( emitterIndex, pListParticle.get() );
             _listPublished[emitterIndex] = std::move( pListParticle );

@@ -96,16 +96,16 @@ namespace sw
 
         /** @brief 문자열을 length 만큼 intern 하고 그 인덱스를 가집니다. */
         hashed_string( const value_type* pStr, const size_type length ) noexcept
-            : hashed_string{ helper( pStr, length ) } {}
+            : hashed_string{ intern( pStr, length ) } {}
 
         /** @brief string_view 를 intern 하고 그 인덱스를 가집니다. */
         explicit hashed_string( const std::basic_string_view<value_type> sv ) noexcept
-            : hashed_string{ helper( sv.data(), static_cast<size_type>( sv.size() ) ) } {}
+            : hashed_string{ intern( sv.data(), static_cast<size_type>( sv.size() ) ) } {}
 
         /** @brief 배열 버퍼를 intern 하고 그 인덱스를 가집니다. */
         template <size_t U>
         explicit hashed_string( const array<value_type, U>& scopedString ) noexcept
-            : hashed_string{ helper( scopedString.data() ) } {}
+            : hashed_string{ intern( scopedString.data() ) } {}
 
         /**
          * @brief 리터럴 배열을 intern 하고 그 인덱스를 가집니다. 암시적 변환이라 `isActionDown( "Jump" )` 처럼 쓸 수 있습니다.
@@ -116,11 +116,11 @@ namespace sw
          */
         template <size_type U>
         hashed_string( const value_type ( &str )[U] ) noexcept
-            : hashed_string{ helper( str ) } {}
+            : hashed_string{ intern( str ) } {}
 
         /** @brief 널 종료 문자열을 intern 하고 그 인덱스를 가집니다. */
         explicit hashed_string( const value_type* pStr ) noexcept
-            : hashed_string{ helper( pStr ) } {}
+            : hashed_string{ intern( pStr ) } {}
 
         /**
          * @brief intern 된 문자 수(널 제외)입니다. 락 없이 O(1) 로 조회합니다.
@@ -179,7 +179,7 @@ namespace sw
 
         /**
          * @brief 비어 있는지 반환합니다. 비교 인덱스만 봅니다.
-         * @details 길이 0 인 엔트리는 None 하나다 — 빈 글 · "none" 철자는 intern 이 None 을 돌려주고(`helper_internal`) 엔트리를 더하지 않는다. 그래서 표를 읽지 않는다.
+         * @details 길이 0 인 엔트리는 None 하나다 — 빈 글 · "none" 철자는 intern 이 None 을 돌려주고(`internInStorage`) 엔트리를 더하지 않는다. 그래서 표를 읽지 않는다.
          */
         bool empty() const noexcept { return _comparisonIndex == static_cast<uint32>( PredefinedNameType::NameType_None ); }
 
@@ -255,33 +255,33 @@ namespace sw
         /**
          * @brief 널 종료 문자열의 intern 인덱스를 구합니다. 길이와 해시를 부르는 자리에서 구한다.
          * @details 리터럴 생성(`hashed_string( "Jump" )`)이 이 길을 탄다. 글이 보이는 인라인 문맥이라 컴파일러가 길이 · FNV 해시를 상수로 접을 수 있다.
-         *          intern 몸통(`helper_internal`)은 커서 인라인되지 않으므로 해시를 그 안에서 구하면 접지 못한다.
+         *          intern 몸통(`internInStorage`)은 커서 인라인되지 않으므로 해시를 그 안에서 구하면 접지 못한다.
          */
-        SW_INLINE static InternedIndex helper( const value_type* pStr ) noexcept
+        SW_INLINE static InternedIndex intern( const value_type* pStr ) noexcept
         {
             if ( pStr == nullptr )
                 return {};
             const size_type length = static_cast<size_type>( std::char_traits<value_type>::length( pStr ) );
             if ( length == 0 )
                 return {};
-            return helper( pStr, length, computeHash( { pStr, length } ) );
+            return intern( pStr, length, computeHash( { pStr, length } ) );
         }
 
         /** @brief 전역 intern 테이블에서 인덱스를 찾거나 넣습니다. */
-        static InternedIndex helper( const value_type* pStr, size_type length ) noexcept;
+        static InternedIndex intern( const value_type* pStr, size_type length ) noexcept;
 
         /** @brief 해시 @p hash(`computeHash` 의 값)를 이미 구한 글로 전역 intern 테이블에서 인덱스를 찾거나 넣습니다. */
-        static InternedIndex helper( const value_type* pStr, size_type length, hash_type hash ) noexcept;
+        static InternedIndex intern( const value_type* pStr, size_type length, hash_type hash ) noexcept;
 
         /** @brief 지정한 intern 테이블에 넣고 그 인덱스를 가집니다(미리 정의된 이름용). */
         hashed_string( HashedStringPoolStorage& storage, const value_type* pStr ) noexcept
-            : hashed_string{ helper_internal( storage, pStr, StringUtil::strlen( pStr ), computeHash( pStr ) ) } {}
+            : hashed_string{ internInStorage( storage, pStr, StringUtil::strlen( pStr ), computeHash( pStr ) ) } {}
 
         /**
          * @brief @p storage 표에서 찾거나 사본을 넣어 인덱스를 반환합니다. 새 철자면 표시 엔트리를 더하고, 새 이름이면 그 엔트리가 비교 엔트리도 됩니다.
          * @param hash @p pStr 의 `computeHash` 값입니다(부르는 쪽이 구한다).
          */
-        static InternedIndex helper_internal( HashedStringPoolStorage& storage, const value_type* pStr, size_type length, hash_type hash ) noexcept;
+        static InternedIndex internInStorage( HashedStringPoolStorage& storage, const value_type* pStr, size_type length, hash_type hash ) noexcept;
 
     private:
         uint32 _comparisonIndex; ///< 대소문자를 무시한 이름의 엔트리(같음 비교, 해시, 미리 정의된 이름에 쓴다).

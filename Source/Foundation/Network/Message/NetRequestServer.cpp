@@ -333,7 +333,7 @@ namespace sw
             {
                 // 다시 시도할 결과다 — 기다리던 같은 키 요청은 이 응답을 받고, 키는 비워 다음 재시도를 처리기가 다시 받는다.
                 listWaiter.swap( foundEntry->second._listWaiter );
-                eraseIdempotencyLocked( foundEntry );
+                removeIdempotencyLocked( foundEntry );
             }
             else if ( bRemembered )
             {
@@ -409,7 +409,7 @@ namespace sw
                 // 시한에 기억 수명을 더한 때까지 답이 없다 — 처리기가 토큰을 잃었다. 키와 처리 중 수를 놓는다(늦은 `respond` 는 false).
                 ++abandonedCount;
                 if ( foundEntry != _mapIdempotency.end() )
-                    eraseIdempotencyLocked( foundEntry );
+                    removeIdempotencyLocked( foundEntry );
                 const InFlight abandoned = inFlight;
                 iterator                 = _mapInFlight.erase( iterator ); // 지우기가 끝 칸을 당겨 오므로 돌려받은 자리에서 잇는다
                 releaseInFlightLocked( abandoned );
@@ -427,7 +427,7 @@ namespace sw
         }
     }
 
-    void NetRequestServer::eraseIdempotencyLocked( unordered_map<ScopeKey, IdempotencyEntry>::iterator found )
+    void NetRequestServer::removeIdempotencyLocked( unordered_map<ScopeKey, IdempotencyEntry>::iterator found )
     {
         const int64 bodyBytes = static_cast<int64>( found->second._body.size() );
         _idempotencyBodyBytes -= bodyBytes;
@@ -460,7 +460,7 @@ namespace sw
             const auto found                  = _mapIdempotency.find( _listExpiry.front().first );
             const bool bExpiredEntryCompleted = found != _mapIdempotency.end() && found->second._bDone == SW_TRUE && found->second._expireTime == _listExpiry.front().second;
             if ( bExpiredEntryCompleted )
-                eraseIdempotencyLocked( found );
+                removeIdempotencyLocked( found );
             _listExpiry.pop_front();
         }
     }

@@ -52,7 +52,7 @@ namespace sw
      * @class NetConnectionTable
      * @brief 연결 번호(엔드포인트 슬롯이라 `NetEndpointDesc::_maxConnections` 아래)를 첨자로 연결마다 상태 @p TState 하나를 드는 표입니다.
      * @details `ReplicationServer` 의 클라이언트와 `MMOReplicator` · `InterestReplicationPolicy` 의 관찰자가 쓴다. 범위 · 켜짐 검사와 늘리기를 이 한 곳에서 한다.
-     *          켤 때 채울 처음 값(판정 링 · 입력 버퍼 크기)은 `acquire` 의 @p activate 로 받고, 끌 때 할 일(보이던 복제 객체 깨우기)은 부르는 쪽이 `reset` 앞에 `find` 로 한다.
+     *          켤 때 채울 처음 값(판정 링 · 입력 버퍼 크기)은 `getOrCreate` 의 @p activate 로 받고, 끌 때 할 일(보이던 복제 객체 깨우기)은 부르는 쪽이 `reset` 앞에 `find` 로 한다.
      *          @p TState 는 `uint8 _bActive` 칸을 두고, 꺼진 칸은 기본값이다. 언리얼 `UNetDriver::ClientConnections` 의 연결마다 상태 자리다.
      */
     template <typename TState>
@@ -74,7 +74,7 @@ namespace sw
          * @return 음수 번호면 nullptr 입니다(연결이 아니다).
          */
         template <typename FActivate>
-        TState* acquire( int32 connectionID, FActivate&& activate )
+        TState* getOrCreate( int32 connectionID, FActivate&& activate )
         {
             if ( connectionID < 0 )
                 return nullptr;
@@ -98,7 +98,7 @@ namespace sw
         }
         void clear() { _listSlot.clear(); }
 
-        /** @brief 모든 칸입니다(첨자가 연결 번호, 꺼진 칸 포함). 틱마다 훑기와 나눠 실행이 쓴다. 칸 수는 `acquire` 만 바꾼다. */
+        /** @brief 모든 칸입니다(첨자가 연결 번호, 꺼진 칸 포함). 틱마다 훑기와 나눠 실행이 쓴다. 칸 수는 `getOrCreate` 만 바꾼다. */
         vector<TState>&       getSlots() { return _listSlot; }
         const vector<TState>& getSlots() const { return _listSlot; }
 

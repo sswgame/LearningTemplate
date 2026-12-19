@@ -74,7 +74,7 @@ namespace sw
 
     ReplicationServer::ClientState& ReplicationServer::acquireClient( int32 connectionID )
     {
-        ClientState* const pClient = _clientTable.acquire( connectionID, [this]( ClientState& client )
+        ClientState* const pClient = _clientTable.getOrCreate( connectionID, [this]( ClientState& client )
         {
             client._listSent.initialize( _settings._historySize ); // 범위(2 이상 · 1 이상)는 `initialize` 가 봤다
             client._input.initialize( _settings._inputBufferSize, NetClientServerMessage::kInputFormat, NetInputWindowMode::FollowNewest );
@@ -190,7 +190,7 @@ namespace sw
 
     void ReplicationServer::sendSnapshotRange( uint32 start, uint32 end )
     {
-        SnapshotScratch& scratch = _snapshotScratch.acquire( _parallel );
+        SnapshotScratch& scratch = _snapshotScratch.getCurrent( _parallel );
         for ( uint32 index = start; index < end; ++index )
         {
             sendSnapshot( _pRangeConnection[index], *_ppRangeClient[index], scratch );

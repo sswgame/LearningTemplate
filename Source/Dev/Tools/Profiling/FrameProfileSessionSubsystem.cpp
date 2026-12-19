@@ -425,14 +425,14 @@ namespace sw
 
         if ( gv_profileAllocSites > 0 )
         {
-            const vector<CallStackAllocInfo> listSite = pMemory->getTopCallStacks( TopCallStackOrder::TotalCount );
-            const size_t                     shown    = MathUtil::min<size_t>( listSite.size(), static_cast<size_t>( gv_profileAllocSites ) );
+            const vector<CallStackAllocationStats> listSite = pMemory->getTopCallStacks( TopCallStackOrder::TotalCount );
+            const size_t                           shown    = MathUtil::min<size_t>( listSite.size(), static_cast<size_t>( gv_profileAllocSites ) );
             SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.TopAllocationSitesCount", "[Profile] Top %# allocation sites (by count in the measure window, of %# sites):", shown, listSite.size() );
             for ( size_t index = 0; index < shown; ++index )
             {
-                const CallStackAllocInfo& site       = listSite[index];
-                const uint64              countX10   = ( site._totalCount * 10 ) / frames;
-                const uint64              bytesFrame = site._totalBytes / frames;
+                const CallStackAllocationStats& site       = listSite[index];
+                const uint64                    countX10   = ( site._totalCount * 10 ) / frames;
+                const uint64                    bytesFrame = site._totalBytes / frames;
                 SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.FrameBFrameTotal", "[Profile]  #%#  %#.%# /frame  %# B/frame  (total %#)", index + 1, countX10 / 10, countX10 % 10,
                                 bytesFrame, site._totalCount );
                 SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.CallSite", "%#", CallStackCapture::symbolize( site._stack ).c_str() );

@@ -310,7 +310,7 @@ namespace sw
 namespace sw
 {
     /** @brief 콜 스택별 현재 할당량입니다. */
-    struct CallStackAllocInfo
+    struct CallStackAllocationStats
     {
         CallStack _stack;
         uint64    _currentBytes{ 0 };
@@ -455,7 +455,7 @@ namespace sw
         MemoryLeakWindow& getLeakWindow() { return _leakWindow; }
 
         /** @brief 콜 스택별 집계를 @p order 기준 내림차순으로 정렬해 반환합니다(세부 추적이 켜져 있을 때만 채워집니다). */
-        vector<CallStackAllocInfo> getTopCallStacks( TopCallStackOrder order = TopCallStackOrder::LiveBytes ) const;
+        vector<CallStackAllocationStats> getTopCallStacks( TopCallStackOrder order = TopCallStackOrder::LiveBytes ) const;
 
     private:
         /**
@@ -481,8 +481,8 @@ namespace sw
         Memory::AllocationTrackerSubscription _trackerRegistration; ///< 할당기에 건 등록. 엔진 기록기가 먼저 걸린 뒤의 지역 프로파일러(테스트)는 빈 토큰이다
 
         // 콜 스택 세부 추적용 — 할당 때 `_bDetailedTrackingEnabled` 가 true 였던 블록만 올라간다(해제는 블록 헤더의 해시로 내린다)
-        mutable mutex                                                    _stackMapMutex;
-        unordered_map<uint64, CallStackAllocInfo> _mapCallStackAllocInfo SW_GUARDED_BY( _stackMapMutex );
+        mutable mutex                                                      _stackMapMutex;
+        unordered_map<uint64, CallStackAllocationStats> _mapCallStackStats SW_GUARDED_BY( _stackMapMutex );
 
         SW_SUBSYSTEM_SLOT( MemoryProfiler, Optional, HostOnly );
     };

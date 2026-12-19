@@ -565,7 +565,7 @@ namespace sw
          * @details 만들기만 하고 제출하지 않은 채 버려진 태스크(큐에 한 번도 들어가지 않았다)는 취소된 태스크로 완료 처리한 뒤 돌려줍니다
          *          (안 그러면 활성 수 · 부모의 자식 수 · 후속이 영영 풀리지 않아 `waitAll` 과 종료가 멈춥니다).
          */
-        void deallocateNode( TaskNode* pNode );
+        void freeTaskNode( TaskNode* pNode );
 
         // --- 병렬 그룹 ---
         /** @brief `emplaceParallel` · `emplaceParallelBlock` 의 공통 본체입니다. 부모 노드 하나 + 풀 그룹 하나 + 티켓으로 이루어집니다. */
