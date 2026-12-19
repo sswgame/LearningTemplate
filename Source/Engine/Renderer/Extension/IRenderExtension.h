@@ -18,6 +18,7 @@
  *          모듈 코드는 렌더 스레드(병렬 기록 워커)에서 돈다. `ExtensionPassContext` 는 커맨드 리스트 · 풀 · 상태를 내주지 않고 검사한 연산(풀스크린 · 요소 그리기)만 연다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
@@ -201,18 +202,7 @@ namespace sw
 
     private:
         /** @brief 같은 이름의 앞 요청을 대체하거나 새로 더합니다(@p texture 의 이름은 이미 첨부 이름이다). */
-        void storeTexture( const ExtensionTextureDesc& texture )
-        {
-            for ( ExtensionTextureDesc& existing : _listTexture )
-            {
-                if ( existing._name == texture._name )
-                {
-                    existing = texture;
-                    return;
-                }
-            }
-            _listTexture.push_back( texture );
-        }
+        void storeTexture( const ExtensionTextureDesc& texture ) { VectorUtil::upsertBy<&ExtensionTextureDesc::_name>( _listTexture, texture ); }
 
     private:
         vector<Entry>                _listEntry;

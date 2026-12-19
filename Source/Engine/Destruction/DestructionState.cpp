@@ -601,6 +601,7 @@ namespace sw
             builder.add( bAnchored );
         }
         builder.add( _eventCount );
+        builder.add( _groupIDAllocator.getNextValue() ); // 스냅숏이 싣는 다음 그룹 번호다 — 어긋나면 다음 분리부터 그룹 id 가 갈린다
         for ( const DestructionGroup& group : _listGroup )
         {
             builder.add( group._id );
