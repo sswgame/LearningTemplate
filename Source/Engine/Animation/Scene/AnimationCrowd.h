@@ -93,7 +93,7 @@ namespace sw
 
         PROPERTY( Name = "variations_per_clip", Required, Min = 1 )
         uint32 _variationsPerClip{ 4 }; ///< 클립 하나를 몇 개의 위상으로 나눌지 정한다(많을수록 덜 똑같아 보이지만 묶음과 평가가 늘어난다)
-        PROPERTY( Required, Min = 0.0, Units = s )
+        PROPERTY( Name = "bucketKeep", Required, Min = 0.0, Units = s )
         Duration _bucketKeep{ Duration::fromSeconds( 2 ) }; ///< 멤버가 없는 묶음을 이 시간(초)이 지난 뒤 지운다(상태가 오가며 메시를 다시 만들지 않게 하려는 것이다)
         PROPERTY( Name = "vertex_animation_frames_per_second", Required, Min = 0.001 )
         float32 _vertexAnimationFramesPerSecond{ 15.0f }; ///< VAT 를 베이크할 프레임 레이트
