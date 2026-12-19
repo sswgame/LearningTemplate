@@ -76,8 +76,10 @@ namespace sw
                 return float3{ static_cast<float32>( coord._x ), static_cast<float32>( coord._y ), static_cast<float32>( coord._z ) };
             }
 
-            static void fillVolume( const VoxelWorld& world, int32 chunkX, int32 chunkZ, VoxelMesherVolume& outVolume )
+            /** @brief 청크와 테두리의 블록을 채우고, 청크 안에서 공기가 아닌 블록의 가장 높은 y 에 1 을 더한 높이를 돌려줍니다(없으면 0). 그 위는 면이 없어 메싱이 건너뜁니다. */
+            static int32 fillVolume( const VoxelWorld& world, int32 chunkX, int32 chunkZ, VoxelMesherVolume& outVolume )
             {
+                int32 solidHeight = 0;
                 outVolume._arrBlock.fill( kVoxelAirBlock );
                 for ( int32 localZ = -kBorder; localZ < kVoxelChunkSize + kBorder; ++localZ )
                 {
@@ -91,13 +93,17 @@ namespace sw
                             continue;
                         const int32 sourceX = localX - neighborX * kVoxelChunkSize;
                         const int32 sourceZ = localZ - neighborZ * kVoxelChunkSize;
+                        const bool  bInside = neighborX == 0 && neighborZ == 0;
                         for ( int32 y = 0; y < kVoxelChunkHeight; ++y )
                         {
-                            outVolume._arrBlock[static_cast<size_t>( VoxelMesherVolume::computeIndex( localX, y, localZ ) )] =
-                                pChunk->_listBlock[VoxelChunk::computeLocalIndex( sourceX, y, sourceZ )];
+                            const VoxelBlockIndex block                                                                      = pChunk->_listBlock[VoxelChunk::computeLocalIndex( sourceX, y, sourceZ )];
+                            outVolume._arrBlock[static_cast<size_t>( VoxelMesherVolume::computeIndex( localX, y, localZ ) )] = block;
+                            if ( bInside && block != kVoxelAirBlock )
+                                solidHeight = MathUtil::max( solidHeight, y + 1 );
                         }
                     }
                 }
+                return solidHeight;
             }
 
             static void fillBlockTable( const VoxelBlockCatalog& catalog, VoxelMesherBlockTable& outTable )
@@ -212,15 +218,18 @@ namespace sw
             }
 
             /** @brief 한 방향의 면을 평면마다 마스크로 모아 합칩니다. 고른 그늘의 칸은 u 로 먼저 늘이고 v 로 줄째 늘입니다. */
-            static void meshFaceDirection( const VoxelBlockCatalog& catalog, const VoxelMesherVolume& volume, const VoxelMesherBlockTable& table, VoxelFace face,
+            static void meshFaceDirection( const VoxelBlockCatalog& catalog, const VoxelMesherVolume& volume, const VoxelMesherBlockTable& table, VoxelFace face, int32 solidHeight,
                                            VoxelChunkMesh& outMesh )
             {
-                const VoxelFaceFrame&                                                     frame  = kArrFaceFrame[static_cast<int32>( face )];
-                const VoxelCoord                                                          normal = getVoxelFaceOffset( face );
-                const int32                                                               sizeU  = kArrAxisSize[frame._axisU];
-                const int32                                                               sizeV  = kArrAxisSize[frame._axisV];
+                const VoxelFaceFrame& frame  = kArrFaceFrame[static_cast<int32>( face )];
+                const VoxelCoord      normal = getVoxelFaceOffset( face );
+                // y 축(1)은 가장 높은 블록까지만 훑는다 — 그 위는 모두 공기라 면이 없다.
+                const auto axisExtent = [solidHeight]( int32 axisIndex )
+                { return axisIndex == 1 ? solidHeight : kArrAxisSize[axisIndex]; };
+                const int32                                                               sizeU = axisExtent( frame._axisU );
+                const int32                                                               sizeV = axisExtent( frame._axisV );
                 array<uint32, static_cast<size_t>( kVoxelChunkSize * kVoxelChunkHeight )> arrMask;
-                for ( int32 slice = 0; slice < kArrAxisSize[frame._normalAxis]; ++slice )
+                for ( int32 slice = 0; slice < axisExtent( frame._normalAxis ); ++slice )
                 {
                     bool bAnyFace = false;
                     for ( int32 v = 0; v < sizeV; ++v )
@@ -318,12 +327,14 @@ namespace sw
         if ( pCatalog == nullptr || world.findChunk( chunkX, chunkZ ) == nullptr )
             return;
         VoxelMesherVolume volume;
-        VoxelMesherInternal::fillVolume( world, chunkX, chunkZ, volume );
+        const int32       solidHeight = VoxelMesherInternal::fillVolume( world, chunkX, chunkZ, volume );
+        if ( solidHeight == 0 )
+            return; // 청크 안이 모두 공기다
         VoxelMesherBlockTable table;
         VoxelMesherInternal::fillBlockTable( *pCatalog, table );
         for ( int32 faceIndex = 0; faceIndex < kVoxelFaceCount; ++faceIndex )
         {
-            VoxelMesherInternal::meshFaceDirection( *pCatalog, volume, table, static_cast<VoxelFace>( faceIndex ), outMesh );
+            VoxelMesherInternal::meshFaceDirection( *pCatalog, volume, table, static_cast<VoxelFace>( faceIndex ), solidHeight, outMesh );
         }
         SW_PROFILE_COUNT( "GT.VoxelMesher.vertices", outMesh._listOpaqueVertex.size() + outMesh._listTranslucentVertex.size() );
     }
