@@ -36,7 +36,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( Required )
         CatalogKey<ItemDef> _item{};
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
