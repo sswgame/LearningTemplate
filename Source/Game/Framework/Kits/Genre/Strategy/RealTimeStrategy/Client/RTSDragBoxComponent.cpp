@@ -52,7 +52,7 @@ namespace sw
         pMesh->setVisible( bShown );
         if ( bShown == false )
             return;
-        pMesh->setLocalPosition( context.getManager().getWorldOrigin().toLocal( center ) ); // 끌기 자리는 RTS 월드의 절대 자리다
+        pMesh->setZeroOriginPosition( center ); // 끌기 자리는 RTS 월드의 절대 자리다
         pMesh->setLocalScale( scale );
     }
 } // namespace sw

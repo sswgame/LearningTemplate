@@ -144,7 +144,7 @@ namespace sw
         { highlight.showOutline( manager ); } );
         if ( bHasTarget == false )
             return;
-        pMesh->setLocalPosition( context.getManager().getWorldOrigin().toLocal( _targetCenter ) );
+        pMesh->setZeroOriginPosition( _targetCenter );
         const int32 level = static_cast<int32>( MathUtil::clamp( pPlayer->getBreakProgress(), 0.0f, 0.99f ) * static_cast<float32>( kLevelCount ) );
         if ( level != _level && _arrLevelLook[level] != nullptr )
         {

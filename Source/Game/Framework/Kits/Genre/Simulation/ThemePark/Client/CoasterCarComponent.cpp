@@ -37,7 +37,7 @@ namespace sw
         if ( pTrain == nullptr )
             return;
         const CoasterTrackFrame frame = pTrain->getCarFrame( static_cast<uint32>( _carIndex ), _carSpacing );
-        pMesh->setLocalPosition( findManager()->getWorldOrigin().toLocal( frame._position ) );
+        pMesh->setZeroOriginPosition( frame._position );
         pMesh->setLocalRotation( OrientationUtil::computeEulerFromForwardUp( frame._forward, frame._up ) );
     }
 } // namespace sw

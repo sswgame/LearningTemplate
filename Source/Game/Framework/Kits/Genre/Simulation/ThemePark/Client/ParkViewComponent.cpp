@@ -50,7 +50,7 @@ namespace sw
                 MeshComponent* pMesh = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
                 if ( pMesh == nullptr )
                     return nullptr;
-                pMesh->setLocalPosition( pObject->getManager()->getWorldOrigin().toLocal( position ) );
+                pMesh->setZeroOriginPosition( position );
                 pMesh->setLocalRotation( rotation );
                 return pMesh;
             }

@@ -223,7 +223,7 @@ namespace sw
             _listGroundObject.push_back( pBox->getHandle() );
         if ( pMesh == nullptr )
             return;
-        pMesh->setLocalPosition( manager.getWorldOrigin().toLocal( center ) );
+        pMesh->setZeroOriginPosition( center );
         pMesh->setLocalScale( scale );
         if ( _tintCache.apply( *pMesh, color ) == false )
             SW_LOG_ERROR_ONCE_ID( "CityView.GroundWithoutMaterial", "[City]: prefab '%#' has a mesh without a material - it keeps the prefab colour", _groundPrefab.c_str() );
@@ -237,7 +237,7 @@ namespace sw
         if ( pMesh != nullptr )
         {
             const float3 center{ static_cast<float32>( tile._x ) + CityViewComponentInternal::kHalfCell, 0.0f, static_cast<float32>( tile._y ) + CityViewComponentInternal::kHalfCell };
-            pMesh->setLocalPosition( manager.getWorldOrigin().toLocal( center + pMesh->getLocalPosition() ) );
+            pMesh->setZeroOriginPosition( center + pMesh->getLocalPosition() );
             if ( _tintCache.apply( *pMesh, _roadColor ) == false )
                 SW_LOG_ERROR_ONCE_ID( "CityView.RoadWithoutMaterial", "[City]: prefab '%#' has a mesh without a material - it keeps the prefab colour", _roadPrefab.c_str() );
         }

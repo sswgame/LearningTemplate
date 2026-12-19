@@ -178,7 +178,7 @@ namespace sw
                 manager.destroyGameObject( pObject );
             return GameObjectHandle{};
         }
-        pMesh->setLocalPosition( manager.getWorldOrigin().toLocal( float3{ static_cast<float32>( chunkX * kVoxelChunkSize ), 0.0f, static_cast<float32>( chunkZ * kVoxelChunkSize ) } ) );
+        pMesh->setZeroOriginPosition( float3{ static_cast<float32>( chunkX * kVoxelChunkSize ), 0.0f, static_cast<float32>( chunkZ * kVoxelChunkSize ) } );
         pChunk->assignChunk( director.getOwner()->getHandle(), chunkX, chunkZ );
         return pObject->getHandle();
     }

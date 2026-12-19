@@ -57,7 +57,7 @@ namespace sw
     {
         MeshComponent* pMesh = findSiblingComponent<MeshComponent>();
         if ( pMesh != nullptr )
-            pMesh->setLocalPosition( findManager()->getWorldOrigin().toLocal( position + float3{ 0.0f, _visualLift, 0.0f } ) ); // 탄은 절대 자리다
+            pMesh->setZeroOriginPosition( position + float3{ 0.0f, _visualLift, 0.0f } ); // 탄은 절대 자리다
     }
 
     void ArenaProjectileComponent::setMeshVisible( bool bVisible ) const

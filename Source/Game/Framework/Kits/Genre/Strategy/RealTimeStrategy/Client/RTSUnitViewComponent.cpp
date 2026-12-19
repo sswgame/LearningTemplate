@@ -130,7 +130,7 @@ namespace sw
         if ( bMovingUnit && moveX * moveX + moveZ * moveZ > MathUtil::kEpsilon )
             _yaw = MathUtil::atan2( moveX, moveZ );
         _lastPosition = position;
-        pMesh->setLocalPosition( context.getManager().getWorldOrigin().toLocal( position ) ); // RTS 월드는 절대 자리다
+        pMesh->setZeroOriginPosition( position ); // RTS 월드는 절대 자리다
         pMesh->setLocalScale( scale );
         pMesh->setLocalRotation( float3{ 0.0f, _yaw, 0.0f } );
         const RTSCommandInputComponent* const pCommandInput = pDirectorObject->getTickSafeComponent<RTSCommandInputComponent>(); // 사람 명령이 없는 디렉터에는 없다

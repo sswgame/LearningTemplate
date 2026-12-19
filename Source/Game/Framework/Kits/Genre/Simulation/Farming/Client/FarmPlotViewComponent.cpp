@@ -163,7 +163,7 @@ namespace sw
         MeshComponent* const pMesh = pView->getComponent<MeshComponent>();
         if ( pMesh != nullptr )
         {
-            pMesh->setLocalPosition( manager.getWorldOrigin().toLocal( center ) ); // 밭 자리는 절대 자리다
+            pMesh->setZeroOriginPosition( center ); // 밭 자리는 절대 자리다
             const float4& color = look == kTileLookReady ? _readyColor : look == kTileLookWatered ? _wateredColor
                                                                    : look == kTileLookTilled      ? _tilledColor
                                                                                                   : _grassColor;
