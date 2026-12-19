@@ -199,15 +199,24 @@ namespace sw
                 return sw::make_shared<const ShaderSourceResolver>( std::move( *resolver ) );
             }
 
-            /** @brief 요청 @p requestDesc 를 풉니다. 풀지 못하면 로그를 남기고 까닭이 오류입니다. @p pSession 은 묶음의 표다(없으면 디스크를 본다). */
-            [[nodiscard]] static expected<CompileSetup> makeCompileSetup( const ShaderCompileDesc& requestDesc, ShaderCompileSession* pSession )
+            /** @brief `makeCompileSetup` 가 풀지 못한 까닭을 로그로 남길지입니다. 조용한 쪽은 DDC 적중만 보는 빠른 길이 쓴다 — 못 풀면 느린 길이 같은 까닭을 한 번 남긴다. */
+            enum class SetupLog : uint8
             {
+                Report,
+                Quiet,
+            };
+
+            /** @brief 요청 @p requestDesc 를 풉니다. 풀지 못하면 까닭이 오류이고 @p log 가 Report 면 로그도 남깁니다. @p pSession 은 묶음의 표다(없으면 디스크를 본다). */
+            [[nodiscard]] static expected<CompileSetup> makeCompileSetup( const ShaderCompileDesc& requestDesc, ShaderCompileSession* pSession, SetupLog log )
+            {
+                const bool bReport = log == SetupLog::Report;
                 // 엔진 설정 값은 요청이 실어 온 사본만 쓴다 — 컴파일 워커에서 불려 설정을 직접 읽으면 제자리 덮기와 겹친다.
                 if ( requestDesc._enginePolicy.has_value() == false )
                 {
                     const Error error{ ErrorKind::InvalidArgument, "The shader compile request carries no engine policy (ShaderCompileDesc::_enginePolicy) - the requester captures it",
                                        requestDesc._source.str() };
-                    SW_LOG_ERROR_ID( "ShaderCompiler.EnginePolicyMissing", "%#", error );
+                    if ( bReport )
+                        SW_LOG_ERROR_ID( "ShaderCompiler.EnginePolicyMissing", "%#", error );
                     return unexpected( error );
                 }
                 // 소스는 에셋 경로 하나로 푼다(`ShaderSourceResolver`) - 절대 경로 · 작업 폴더로 추측하지 않는다.
@@ -220,19 +229,22 @@ namespace sw
                 const expected<ShaderCompileInput>&                  input  = *pInput;
                 if ( input.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "ShaderCompiler.SourceUnresolved", "%#", input.error() );
+                    if ( bReport )
+                        SW_LOG_ERROR_ID( "ShaderCompiler.SourceUnresolved", "%#", input.error() );
                     return unexpected( input.error() );
                 }
                 const expected<DerivedDataCache>& cache = getDerivedDataCache();
                 if ( cache.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "ShaderCompiler.DerivedDataUnavailable", "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData): %#", cache.error() );
+                    if ( bReport )
+                        SW_LOG_ERROR_ID( "ShaderCompiler.DerivedDataUnavailable", "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData): %#", cache.error() );
                     return unexpected( Error{ ErrorKind::ExternalFailure, "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData)", cache.error() } );
                 }
                 const expected<uint64> sourceHash = ContentHash::computeFile( input->_source );
                 if ( sourceHash.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "ShaderCompiler.SourceUnreadable", "%#", sourceHash.error() );
+                    if ( bReport )
+                        SW_LOG_ERROR_ID( "ShaderCompiler.SourceUnreadable", "%#", sourceHash.error() );
                     return unexpected( sourceHash.error() );
                 }
                 CompileAction action  = makeCompileAction( desc, *sourceHash );
@@ -710,7 +722,7 @@ namespace sw
                 {
                     for ( uint32 index = start; index < end; ++index )
                     {
-                        expected<CompileSetup> opened = makeCompileSetup( _listDesc[_slotRequest[index]], &_session );
+                        expected<CompileSetup> opened = makeCompileSetup( _listDesc[_slotRequest[index]], &_session, SetupLog::Report );
                         if ( opened.has_value() )
                         {
                             opened->_bWriteRecord = _recordScope == ShaderRecordScope::Request;
@@ -1109,20 +1121,32 @@ namespace sw
         return listHash;
     }
 
-    bool ShaderCompiler::isResultCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& requestDesc )
+    bool ShaderCompiler::isResultCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& requestDesc, ShaderCompileSession& session )
     {
         using Internal = ShaderCompilerInternal;
         if ( result._record._listInput.empty() || requestDesc._enginePolicy.has_value() == false )
             return false;
         // 소스 내용은 동작 키에만 들고 기록의 입력이 따로 본다 — 여기서는 작업 키의 값만 있으면 된다.
-        return result._record.isFresh( Internal::makeCompileAction( Internal::makeFullDesc( requestDesc ), 0 )._jobDesc );
+        return session.isRecordFresh( result._record, Internal::makeCompileAction( Internal::makeFullDesc( requestDesc ), 0 )._jobDesc );
     }
 
-    ShaderCompileResult ShaderCompiler::compileHLSL( const ShaderCompileDesc& requestDesc, ShaderCompileClaims* pClaims )
+    ShaderCompileResult ShaderCompiler::compileHLSL( const ShaderCompileDesc& requestDesc, ShaderCompileClaims* pClaims, ShaderCompileSession* pSession )
     {
         using Internal = ShaderCompilerInternal;
-        ShaderCompileResult              result{};
-        expected<Internal::CompileSetup> opened = Internal::makeCompileSetup( requestDesc, nullptr );
+        ShaderCompileResult result{};
+        // 빠른 길: 세션의 표로 DDC 적중만 본다. 소스 풀기 · include 읽기 · 입력 해시가 세션에서 한 번씩이라 같은 헤더를 쓰는 요청마다 되풀이하지 않는다.
+        // 못 풀거나 빗나가면 아래 느린 길이 디스크를 새로 보고 컴파일한다 — 컴파일 결과의 기록은 세션이 든 낡은 include 글이 아니라 지금 파일로 쓴다.
+        if ( pSession != nullptr )
+        {
+            expected<Internal::CompileSetup> quick = Internal::makeCompileSetup( requestDesc, pSession, Internal::SetupLog::Quiet );
+            if ( quick.has_value() && Internal::findCached( *quick, pSession, result ) )
+            {
+                result._bSuccess = true;
+                return result;
+            }
+            result = ShaderCompileResult{};
+        }
+        expected<Internal::CompileSetup> opened = Internal::makeCompileSetup( requestDesc, nullptr, Internal::SetupLog::Report );
         if ( opened.has_value() == false )
         {
             Internal::setError( opened.error(), result );

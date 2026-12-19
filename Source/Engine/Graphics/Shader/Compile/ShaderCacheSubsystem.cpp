@@ -130,7 +130,7 @@ namespace sw
         // 디버그 코드젠도 여기(기동 스레드)서 한 번 뜬다 — 컴파일 워커는 공급자가 든 사본만 본다.
         _bLiveDebugCodegen      = RenderDiagnostics::get()._bShaderDebugCodegen == SW_TRUE ? SW_TRUE : SW_FALSE;
         const bool bInitialized = AssetIO::getContentSource() == ContentSource::Cooked ? initializeWithProvider( make_unique<CookedShaderBytecodeProvider>() )
-                                                                                       : initializeWithProvider( make_unique<LiveShaderBytecodeProvider>( isLiveDebugCodegen() ) );
+                                                                                       : initializeWithProvider( make_unique<LiveShaderBytecodeProvider>( isLiveDebugCodegen(), LiveShaderBytecodeProvider::kSessionWindow ) );
         if ( bInitialized == false )
             return false;
         // 셰이더에 들어가는 설정 값은 여기(기동 스레드)와 다시 읽기 알림(게임 스레드)에서만 뜬다 — 컴파일 워커는 요청에 실린 사본만 본다.
@@ -242,8 +242,7 @@ namespace sw
     {
         // 로드 워커는 설정을 직접 읽지 않는다(제자리 덮기의 울타리는 렌더 스레드만 기다린다). 실행 중 컴파일의 적중 판정도 이 사본이 없으면 늘 빗나간다.
         ShaderCompileDesc loadDesc = desc;
-        if ( loadDesc._enginePolicy.has_value() == false )
-            loadDesc._enginePolicy = _enginePolicy;
+        loadDesc._enginePolicy     = _enginePolicy;
         return loadDesc;
     }
 

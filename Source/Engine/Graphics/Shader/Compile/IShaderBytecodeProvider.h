@@ -6,17 +6,20 @@
  *          상용 엔진: 언리얼은 쿠킹된 빌드가 `FShaderCodeLibrary`(셰이더 라이브러리)에서, 에디터가 셰이더 컴파일 매니저 · DDC 에서 바이트코드를 얻는다.
  */
 #pragma once
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
 namespace sw
 {
     class ShaderCacheSubsystem;
+    class ShaderCompileSession;
     struct ShaderReflectionData;
 
     /**
@@ -60,20 +63,44 @@ namespace sw
      * @class LiveShaderBytecodeProvider
      * @brief 소스 정책(개발 실행)입니다. 바이트코드는 실행 중 컴파일(컴파일러가 셰이더 DDC 를 먼저 본다), 리플렉션은 그 바이트코드에서 만든다 — 쿠킹본을 읽지 않는다.
      * @details 메모리 캐시 항목은 그 컴파일의 기록(`CookRecord`)이 새것일 때만 맞다(`ShaderCompiler::isResultCurrent`) — 파일을 고치면 다음 요청이 다시 컴파일한다.
+     *          새것인지 보려고 기록의 include 를 하나씩 찾고 도장을 보는 일(적중 한 번에 약 1 ms)과 DDC 적중 로드가 소스 · 헤더를 다시 읽는 일을 요청마다 하지 않도록,
+     *          요청들이 입력의 지금 해시 · 풀린 소스를 세션(`ShaderCompileSession`) 하나로 함께 본다. 세션은 시간 창(`kSessionWindow`)이 지나거나 이 프로세스가 파일을 쓰면(`ContentHash::getWriteSerial`)
+     *          새로 짓는다 — 이 프로세스의 쓰기(재컴파일 · 저장)는 바로 보이고, 바깥 편집기가 고친 헤더는 한 창 안에 보인다(핫 리로드의 파일 감시는 이 길과 따로 재컴파일한다).
+     *          언리얼 셰이더 컴파일의 include 글 캐시 · 유니티 캐싱 전처리기가 한 묶음 동안 파일을 한 번만 읽는 것과 같은 자리다.
      */
     class LiveShaderBytecodeProvider final : public IShaderBytecodeProvider
     {
     public:
-        /** @brief @p bDebugCodegen 은 기동에서 뜬 디버그 코드젠 깃발입니다(`ShaderCacheSubsystem::isLiveDebugCodegen`) — 컴파일 워커가 진단 정책을 직접 읽지 않는다. */
-        explicit LiveShaderBytecodeProvider( bool bDebugCodegen );
+        /**
+         * @brief 세션을 새로 짓는 간격입니다. 바깥 도구가 고친 헤더가 메모리 적중 판정에 보이기까지의 상한이다(이 프로세스가 쓴 파일은 곧바로 보인다).
+         * @note shortcut: 바깥 편집기의 헤더 수정은 최대 한 창 늦게 보인다(그 사이 적중은 옛 바이트코드), 파일 감시 없이 시각 비교만 한다 — 셰이더 핫 리로드의 재컴파일이 이 창과 무관하게 느껴져야 하면 감시 이벤트로 세션을 버린다.
+         */
+        static constexpr Duration kSessionWindow = Duration::fromMilliseconds( 500 );
+
+        /**
+         * @brief @p bDebugCodegen 은 기동에서 뜬 디버그 코드젠 깃발입니다(`ShaderCacheSubsystem::isLiveDebugCodegen`) — 컴파일 워커가 진단 정책을 직접 읽지 않는다.
+         * @param sessionWindow 세션을 새로 짓는 간격입니다(운영은 `kSessionWindow`, 테스트는 시계에 기대지 않게 아주 길거나 0 으로 정한다).
+         */
+        LiveShaderBytecodeProvider( bool bDebugCodegen, Duration sessionWindow );
         ~LiveShaderBytecodeProvider() override;
         [[nodiscard]] ShaderCompileResult                    load( const ShaderCompileDesc& desc ) const override;
         [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override;
         [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override;
 
     private:
-        unique_ptr<ShaderCompileClaims> _pClaims; ///< 글이 같은 요청이 동시에 오면 한 스레드만 컴파일한다(여러 로드 워커가 부른다)
-        mutable mutex                   _reflectionMutex;
+        /** @brief 지금 쓸 세션입니다. 낡았으면 새로 짓는다(받은 쪽이 쥐는 동안 다른 스레드가 갈아도 안전하다). */
+        [[nodiscard]] shared_ptr<ShaderCompileSession> acquireSession() const SW_EXCLUDES_LOCK( _sessionMutex );
+        /** @brief 지금 든 세션이 @p writeSerial 시점 이후로 낡지 않았으면 true 입니다. */
+        [[nodiscard]] bool isSessionUsable( uint64 writeSerial ) const SW_REQUIRES_LOCK( _sessionMutex );
+
+    private:
+        unique_ptr<ShaderCompileClaims>                    _pClaims; ///< 글이 같은 요청이 동시에 오면 한 스레드만 컴파일한다(여러 로드 워커가 부른다)
+        const Duration                                     _sessionWindow;
+        mutable mutex                                      _sessionMutex;
+        mutable shared_ptr<ShaderCompileSession> _pSession SW_GUARDED_BY( _sessionMutex );
+        mutable Stopwatch _sessionAge                      SW_GUARDED_BY( _sessionMutex ); ///< 세션을 지은 뒤 지난 시간
+        mutable uint64 _sessionWriteSerial                 SW_GUARDED_BY( _sessionMutex ); ///< 세션을 지을 때의 `ContentHash::getWriteSerial`
+        mutable mutex                                      _reflectionMutex;
         /**
          * @brief 바이트코드 해시(`CookRecord::_outputHash`) → 그 바이트코드의 리플렉션입니다. 머티리얼마다 같은 셰이더를 다시 리플렉션하지 않는다.
          * @details 바이트 내용으로 찾으므로 소스를 고쳐 다시 컴파일하면 다른 칸을 본다(낡은 값을 줄 길이 없다). 백엔드마다 바이트코드가 달라 형식은 키에 넣지 않는다.

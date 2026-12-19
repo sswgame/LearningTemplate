@@ -5,9 +5,13 @@
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/File/ByteRange.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/ContentHash.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompileClaims.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCompileSession.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
@@ -89,8 +93,13 @@ namespace sw
         return nullptr;
     }
 
-    LiveShaderBytecodeProvider::LiveShaderBytecodeProvider( bool bDebugCodegen )
+    LiveShaderBytecodeProvider::LiveShaderBytecodeProvider( bool bDebugCodegen, Duration sessionWindow )
         : _pClaims{ make_unique<ShaderCompileClaims>() }
+        , _sessionWindow{ sessionWindow }
+        , _sessionMutex{}
+        , _pSession{}
+        , _sessionAge{}
+        , _sessionWriteSerial{ 0 }
         , _reflectionMutex{}
         , _mapReflectionByBytecode{}
         , _bDebugCodegen{ static_cast<uint8>( bDebugCodegen ? SW_TRUE : SW_FALSE ) }
@@ -99,15 +108,42 @@ namespace sw
 
     LiveShaderBytecodeProvider::~LiveShaderBytecodeProvider() = default;
 
+    bool LiveShaderBytecodeProvider::isSessionUsable( uint64 writeSerial ) const
+    {
+        return _pSession != nullptr && _sessionWriteSerial == writeSerial && _sessionAge.getElapsed() < _sessionWindow;
+    }
+
+    shared_ptr<ShaderCompileSession> LiveShaderBytecodeProvider::acquireSession() const
+    {
+        // 쓰기 횟수는 세션을 짓기 전에 읽는다 — 그 뒤의 쓰기는 다음 호출이 낡음으로 본다.
+        const uint64 writeSerial = ContentHash::getWriteSerial();
+        {
+            ScopedLock<mutex> lock{ _sessionMutex };
+            if ( isSessionUsable( writeSerial ) )
+                return _pSession;
+        }
+        // 세션을 짓는 일은 소스 루트를 풀어(실패하면 로그) 잠금 밖에서 한다. 두 스레드가 함께 지으면 먼저 넣은 쪽을 쓴다.
+        shared_ptr<ShaderCompileSession> pFresh = sw::make_shared<ShaderCompileSession>( engine::getSubsystem<AssetPaths>() );
+        ScopedLock<mutex>                lock{ _sessionMutex };
+        if ( isSessionUsable( writeSerial ) )
+            return _pSession;
+        _pSession           = std::move( pFresh );
+        _sessionWriteSerial = writeSerial;
+        _sessionAge.restart();
+        return _pSession;
+    }
+
     ShaderCompileResult LiveShaderBytecodeProvider::load( const ShaderCompileDesc& desc ) const
     {
         // 컴파일러가 셰이더 DDC(`DerivedDataCache` 의 `Shader` 버킷)를 먼저 본다(언리얼 에디터의 DDC). 코드젠은 기동에서 뜬 진단 정책 사본이 정한다(makeLiveCompileDesc).
-        return ShaderCompiler::compileHLSL( ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ), _pClaims.get() );
+        const shared_ptr<ShaderCompileSession> pSession = acquireSession();
+        return ShaderCompiler::compileHLSL( ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ), _pClaims.get(), pSession.get() );
     }
 
     bool LiveShaderBytecodeProvider::isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const
     {
-        return ShaderCompiler::isResultCurrent( result, ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ) );
+        const shared_ptr<ShaderCompileSession> pSession = acquireSession();
+        return ShaderCompiler::isResultCurrent( result, ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ), *pSession );
     }
 
     shared_ptr<const ShaderReflectionData> LiveShaderBytecodeProvider::acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const

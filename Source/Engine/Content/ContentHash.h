@@ -67,6 +67,11 @@ namespace sw
         static bool isStatStable( const FileStat& fileStat );
         /** @brief 캐시를 비웁니다(수동 리로드의 "전부 다시 본다"). 이 프로세스의 쓰기는 쓰기 관찰자가 이미 받으므로 테스트가 부를 일은 없다. */
         static void clearCache();
+        /**
+         * @brief 이 프로세스가 파일을 쓴 횟수입니다(쓰기 관찰자가 센다). 값이 그대로면 이 프로세스가 쓴 파일은 없다 — 입력 해시를 한동안 기억해 두는 쪽(`ShaderCompileSession`)이 기억을 버릴 때를 정한다.
+         * @details 바깥 도구(git · 외부 편집기)의 쓰기는 보지 못한다. 그 몫은 기억하는 쪽의 시간 창이 막는다.
+         */
+        [[nodiscard]] static uint64 getWriteSerial();
     };
 } // namespace sw
 
@@ -112,6 +117,8 @@ namespace sw
         uint64 getHashedByteCount() const { return _hashedByteCount.load(); }
         /** @brief `ContentHash::clearCache` 의 본문입니다. */
         void clear() SW_EXCLUDES_LOCK( _mutex );
+        /** @brief `ContentHash::getWriteSerial` 의 본문입니다. */
+        [[nodiscard]] uint64 getWriteSerial() const SW_EXCLUDES_LOCK( _mutex );
         /** @brief 이 프로세스가 @p filePath 를 바꿨습니다 — 그 항목을 "자기 쓰기" 표로 바꿉니다(아무 스레드, 쓰기 관찰자 `_writeObserver` 가 부른다). */
         void recordOwnWrite( const AbsolutePath& filePath ) SW_EXCLUDES_LOCK( _mutex );
 

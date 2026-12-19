@@ -98,6 +98,11 @@ namespace sw
     {
         engine::getSubsystem<ContentHashCacheSubsystem>().clear();
     }
+
+    uint64 ContentHash::getWriteSerial()
+    {
+        return engine::getSubsystem<ContentHashCacheSubsystem>().getWriteSerial();
+    }
 } // namespace sw
 
 namespace sw
@@ -167,6 +172,12 @@ namespace sw
         if ( bOwnWriteBetween == false )
             _mapEntry[key] = Entry{ fileStat, *hash, serialSeen };
         return hash;
+    }
+
+    uint64 ContentHashCacheSubsystem::getWriteSerial() const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return _writeSerial;
     }
 
     void ContentHashCacheSubsystem::recordOwnWrite( const AbsolutePath& filePath )
