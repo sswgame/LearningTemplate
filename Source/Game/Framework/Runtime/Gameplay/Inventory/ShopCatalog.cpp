@@ -194,14 +194,6 @@ namespace sw
         return true;
     }
 
-    void ShopManager::addRefusedCategory( const hashed_string& shopID, const hashed_string& category )
-    {
-        ShopState* pRuntime            = findRuntimeMutable( shopID );
-        const bool bAddRefusedCategory = pRuntime != nullptr && category.empty() == false && VectorUtil::contains( pRuntime->_listExtraRefused, category ) == false;
-        if ( bAddRefusedCategory )
-            pRuntime->_listExtraRefused.push_back( category );
-    }
-
     ShopResult ShopManager::evaluateBuy( const hashed_string& shopID, const hashed_string& itemID, int32 count, const Wallet& wallet,
                                          const Inventory& inventory ) const
     {
