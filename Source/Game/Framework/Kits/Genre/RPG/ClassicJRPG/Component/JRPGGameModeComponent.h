@@ -243,10 +243,6 @@ namespace sw
         hashed_string _classChangeSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Rest Sound" )
         hashed_string _restSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
-        hashed_string _wonSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
-        hashed_string _lostSound;
 
         BoundAssetRef<JRPGCatalog> _pCatalog;
         BoundAssetRef<ItemCatalog> _pItemCatalog;

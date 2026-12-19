@@ -43,7 +43,6 @@ namespace sw
         ~ConquestGameModeComponent() override;
 
         void               serializeGameState( StateIO& io ) override;
-        void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
 
         // ---- 명령(게임 스레드) ----
@@ -93,8 +92,6 @@ namespace sw
         CatalogKey<ConquestSiteDef> _startSite{};
         PROPERTY( Category = "Start", DisplayName = "Trained Unit", Required, Tooltip = "Unit the training command trains" )
         CatalogKey<ConquestUnitDef> _trainUnit{};
-        PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Money for taking every site", Min = 0 )
-        int32 _winReward{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "ConquestEventKind Sounds", Tooltip = "Sound event per ConquestEventKind; an empty value is silent (every key must be written)" )
         EnumArray<ConquestEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Order Sound" )

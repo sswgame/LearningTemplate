@@ -4,7 +4,7 @@
  * @details 키트 세 갈래의 가운데다: 규칙(키트 루트, 엔진 시계 · 렌더를 모른다)을 들고 씬과 잇는다. 입력 · 모습 · HUD 는 클라이언트 모듈
  *          (`Game_Client_Fighting` 의 `FightingViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다 — 전용 서버는 그 모듈을 짓지 않는다.
  *          캐릭터 수치는 카탈로그(`FighterCatalog`), 대전 규칙 · 컴퓨터 상대의 손놀림은 씬 데이터다. 대전이 끝나면 `_resultHold` 뒤 미니게임을 끝낸다(디렉터 계약 ③) —
- *          이기면 결과 값 `money`(`_victoryMoney`)를 내보낸다. 자동 플레이면 플레이어 쪽도 컴퓨터가 쥔다.
+ *          이기면 결과 값 `money`(`_winReward`)를 내보낸다. 자동 플레이면 플레이어 쪽도 컴퓨터가 쥔다.
  *          장르 완결 루프 시나리오: `game/fighting/automation/fighting_slice.scenario.xml`.
  */
 #pragma once
@@ -99,8 +99,6 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
-        /** @brief 이겼으면 결과 값 `money`(`_victoryMoney`)를 냅니다. 지거나 비기면 넘길 값이 없다. */
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     private:
         /** @brief 씬 데이터의 두 캐릭터를 카탈로그에서 찾아 대전을 엽니다. 없거나 규칙이 범위 밖이면 오류를 남기고 false 입니다. */
@@ -129,14 +127,8 @@ namespace sw
         float32 _cpuAttackChance{ 0.6f };
         PROPERTY( Category = "Computer", DisplayName = "Seed", Tooltip = "Seed of the computer decisions (not 0)", Min = 1 )
         uint32 _seed{ 7 };
-        PROPERTY( Category = "Result", DisplayName = "Victory Money", Tooltip = "Result value 'money' reported on victory", Min = 0 )
-        int32 _victoryMoney{ 30 };
         PROPERTY( Required, Category = "Sound", DisplayName = "FightingEventKind Sounds", Tooltip = "Sound event per FightingEventKind; an empty value is silent (every key must be written)" )
         EnumArray<FightingEventKind, hashed_string> _arrEventSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
-        hashed_string _wonSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
-        hashed_string _lostSound;
 
         BoundAssetRef<FighterCatalog> _pCatalog;
         PROPERTY( CustomState )

@@ -453,12 +453,12 @@ namespace sw
         if ( result == MatchResult::Ongoing )
             return;
         finishMatch( result );
-        getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "Scavenger.Ended", "[Scavenger] %# - credits %#", result == MatchResult::Win ? "quota met" : "quota missed", getCredits() );
     }
 
     void ScavengerGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
+        MatchGameModeComponent::collectMinigameResult( outListValue );
         if ( _pCatalog != nullptr )
             addMoneyResult( outListValue, _expedition.getCredits() - _pCatalog->getQuotaSettings()._startCredits );
     }

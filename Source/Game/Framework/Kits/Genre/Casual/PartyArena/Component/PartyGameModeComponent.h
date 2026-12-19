@@ -62,7 +62,6 @@ namespace sw
         ~PartyGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
         // ---- 명령(게임 스레드) ----
         /** @brief 사람의 이번 프레임 입력입니다(눌림은 다음 고정 걸음까지 남는다 — `TrampolineArena::setInput`). 입력을 받지 않는 때(`isAcceptingInput`)면 false 입니다. */
@@ -116,8 +115,6 @@ namespace sw
         Duration _intermission{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Match", DisplayName = "Seed" )
         uint32 _seed{ GameRandom::kDefaultSeed };
-        PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Money for winning the series", Min = 0 )
-        int32 _winReward{ 0 };
         PROPERTY( Category = "Arena", DisplayName = "Arena Settings" )
         TrampolineRules _arenaSettings{};
         PROPERTY( Required, Category = "Sound", DisplayName = "TrampolineEventKind Sounds", Tooltip = "Sound event per TrampolineEventKind; an empty value is silent (every key must be written)" )
@@ -128,10 +125,6 @@ namespace sw
         hashed_string _itemSpawnedSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Item Expired Sound" )
         hashed_string _itemExpiredSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
-        hashed_string _wonSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
-        hashed_string _lostSound;
 
         BoundAssetRef<PartyRoundSeries> _pCatalog;
         BoundAssetRef<PartyItemSpawner> _pItems;       ///< 아이템 없는 판이면 비었다

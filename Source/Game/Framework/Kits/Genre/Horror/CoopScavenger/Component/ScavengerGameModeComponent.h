@@ -240,10 +240,6 @@ namespace sw
         hashed_string _boughtSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Refused Sound" )
         hashed_string _refusedSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
-        hashed_string _wonSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
-        hashed_string _lostSound;
 
         BoundAssetRef<ScavengerCatalog>  _pCatalog;
         BoundAssetRef<SpawnTable>        _pThreatTable;

@@ -176,10 +176,6 @@ namespace sw
         hashed_string _openSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Close Sound" )
         hashed_string _closeSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
-        hashed_string _wonSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
-        hashed_string _lostSound;
 
         BoundAssetRef<RestaurantCatalog> _pCatalog;
         BoundAssetRef<RecipeCatalog>     _pRecipes;

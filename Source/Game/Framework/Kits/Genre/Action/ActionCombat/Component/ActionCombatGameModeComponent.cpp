@@ -123,6 +123,7 @@ namespace sw
 
     void ActionCombatGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
+        MatchGameModeComponent::collectMinigameResult( outListValue );
         if ( getMatchResult() != MatchResult::Win || _victoryHeal <= 0 )
             return;
         outListValue.push_back( MinigameResultValue{ hashed_string( ActionCombatGameModeComponentInternal::kHealValue ), _victoryHeal } );

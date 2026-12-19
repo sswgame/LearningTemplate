@@ -52,6 +52,12 @@ namespace sw
         return "";
     }
 
+    void MatchGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    {
+        if ( _matchResult == MatchResult::Win )
+            addMoneyResult( outListValue, _winReward );
+    }
+
     void MatchGameModeComponent::updateGame( GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();
@@ -75,6 +81,7 @@ namespace sw
         SW_ASSERT( result != MatchResult::Ongoing && isMatchEnded() == false );
         _matchResult    = result;
         _resultHoldLeft = _resultHold.toSecondsFloat32();
+        getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
         if ( _resultHold <= Duration::zero() )
             finishMinigame();
     }

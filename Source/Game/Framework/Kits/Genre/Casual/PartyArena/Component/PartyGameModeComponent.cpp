@@ -176,7 +176,6 @@ namespace sw
         _winner = winner;
         _phase  = PartyGamePhase::Finished;
         finishMatch( _winner == kLocalPlayer ? MatchResult::Win : MatchResult::Lose );
-        getSoundQueue().queueEvent( _winner == kLocalPlayer ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "PartyArena.Finished", "[PartyArena] the series is over - winner %#", _winner );
     }
 
@@ -242,12 +241,6 @@ namespace sw
                 return; // 끝난 판에는 걸음이 오지 않는다(`finishMatch`)
             }
         }
-    }
-
-    void PartyGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        if ( _phase == PartyGamePhase::Finished && _winner == kLocalPlayer )
-            addMoneyResult( outListValue, _winReward );
     }
 
     void PartyGameModeComponent::serializeGameState( StateIO& io )

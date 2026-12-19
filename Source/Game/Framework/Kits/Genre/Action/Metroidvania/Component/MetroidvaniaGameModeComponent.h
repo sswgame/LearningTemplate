@@ -267,8 +267,6 @@ namespace sw
         hashed_string _pickupSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Fast Travel Sound" )
         hashed_string _fastTravelSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
-        hashed_string _wonSound;
 
         BoundAssetRef<MetroidvaniaCatalog> _pCatalog;
         BoundAssetRef<ItemCatalog>         _pItemCatalog; ///< 부적(`MetroidvaniaTrinket` 조각, 게임 범위의 아이템 카탈로그)

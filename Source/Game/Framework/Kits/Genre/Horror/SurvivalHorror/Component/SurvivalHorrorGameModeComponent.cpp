@@ -366,14 +366,7 @@ namespace sw
         if ( bLost == false && _session.getCurrentArea() != _stage._goalArea )
             return;
         finishMatch( bLost ? MatchResult::Lose : MatchResult::Win );
-        getSoundQueue().queueEvent( bLost ? _lostSound : _wonSound );
         SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", bLost ? "died" : "got out", getHealth(), getSanity() );
-    }
-
-    void SurvivalHorrorGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        if ( getMatchResult() == MatchResult::Win )
-            addMoneyResult( outListValue, _winReward );
     }
 
     bool SurvivalHorrorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

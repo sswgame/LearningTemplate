@@ -123,10 +123,6 @@ namespace sw
         hashed_string _checkPassedSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Check Failed Sound" )
         hashed_string _checkFailedSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
-        hashed_string _wonSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
-        hashed_string _lostSound;
 
         BoundAssetRef<AsymmetricHorrorRulesCatalog> _pCatalog;
         PROPERTY( CustomState )

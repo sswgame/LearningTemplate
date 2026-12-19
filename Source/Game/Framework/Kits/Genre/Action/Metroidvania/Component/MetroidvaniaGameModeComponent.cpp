@@ -403,7 +403,6 @@ namespace sw
         if ( _flags.hasFlag( _goalFlag ) == false )
             return;
         finishMatch( MatchResult::Win );
-        getSoundQueue().queueEvent( _wonSound );
         SW_LOG_INFO_ID( "Metroidvania.Won", "[Metroidvania] '%#' is set - won with %# currency, completion %# percent", _goalFlag.getString(), getCurrency(), _mapState.computeCompletionPercent() );
     }
 
@@ -449,6 +448,7 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
+        MatchGameModeComponent::collectMinigameResult( outListValue );
         addMoneyResult( outListValue, getCurrency() );
     }
 

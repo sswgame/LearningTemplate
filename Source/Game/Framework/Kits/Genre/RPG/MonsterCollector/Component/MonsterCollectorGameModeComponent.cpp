@@ -284,7 +284,6 @@ namespace sw
     void MonsterCollectorGameModeComponent::finishGame( MatchResult result )
     {
         finishMatch( result );
-        getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
         if ( result == MatchResult::Win )
             SW_LOG_INFO_ID( "MonsterCollector.Victory", "[MonsterCollector] %# monsters caught in %# battles", _captureCount, _battleCount );
         else
@@ -300,6 +299,7 @@ namespace sw
 
     void MonsterCollectorGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
+        MatchGameModeComponent::collectMinigameResult( outListValue );
         if ( getMatchResult() != MatchResult::Lose )
             addMoneyResult( outListValue, static_cast<int64>( _captureCount ) * _captureReward );
     }

@@ -45,6 +45,8 @@ namespace sw
         MatchResult getMatchResult() const { return _matchResult; }
         /** @brief @p result 의 미니게임 결과 이름(`kWinResult` 등)입니다. 보상 표가 이 이름으로 찾는다. `Ongoing` 은 빈 이름입니다. */
         static const utf8* findResultName( MatchResult result );
+        /** @brief 이긴 판이면 결과 값 `money`(`_winReward`)를 냅니다. 다른 값을 더 내는 파생은 재정의하고 이 함수를 먼저 부른다. */
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         /** @brief 결과를 보이지 않고 바로 끝내는 디렉터면 @p resultHoldSeconds 를 0 으로 엽니다. */
@@ -54,7 +56,7 @@ namespace sw
         virtual void updateMatch( GameSeconds frameTime ) = 0;
         /**
          * @brief 디렉터 계약 ③ — 판을 결과 @p result 로 끝냅니다(`Ongoing` 은 받지 않는다). `_resultHold` 뒤 미니게임을 결과 이름(`findResultName`)으로 끝내며, 0 이면 지금 끝낸다.
-         * @details 판마다 한 번이다. 넘길 값은 미니게임을 끝낼 때 `collectMinigameResult` 가 모은다.
+         * @details 판마다 한 번이다. 이기면 `_wonSound`, 그 밖(지기 · 비기기 · 도망)은 `_lostSound` 를 쌓는다. 넘길 값은 미니게임을 끝낼 때 `collectMinigameResult` 가 모은다.
          *          결과는 열거 하나다 — 키트가 Phase 열거에 Victory/Defeat 를 섞거나 승패 불 둘을 들지 않는다(언리얼 `AGameModeBase::HasMatchEnded` 처럼 베이스가 쥔다).
          */
         void finishMatch( MatchResult result );
@@ -72,6 +74,13 @@ namespace sw
     private:
         PROPERTY( Category = "Match", DisplayName = "Result Hold", Tooltip = "Seconds the result stays on screen before the minigame finishes", Min = 0.0, Units = s )
         Duration _resultHold;
+        PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Result value 'money' reported on victory (0 reports nothing)", Min = 0 )
+        int32 _winReward{ 0 };
+        // 판 끝 소리를 내지 않는 디렉터(전략 · 리듬 · 슈터)가 있어 Required 가 아니다. 빈 값은 데이터가 정한 소리 없음이다(`GameSoundQueue::queueEvent` 계약).
+        PROPERTY( Category = "Sound", DisplayName = "Won Sound", Tooltip = "Sound event when the match ends in a win (empty is silent)" )
+        hashed_string _wonSound{};
+        PROPERTY( Category = "Sound", DisplayName = "Lost Sound", Tooltip = "Sound event when the match ends in a loss, a draw or a flight (empty is silent)" )
+        hashed_string _lostSound{};
 
         PROPERTY( RuntimeState )
         MatchResult _matchResult{ MatchResult::Ongoing }; ///< 판의 결과(도는 판은 `Ongoing`)

@@ -290,10 +290,6 @@ namespace sw
         hashed_string _potionSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Brew Sound" )
         hashed_string _brewSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
-        hashed_string _wonSound;
-        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
-        hashed_string _lostSound;
 
         BoundAssetRef<MonsterHuntCatalog> _pCatalog;
         BoundAssetRef<ElementChart>       _pChart;
