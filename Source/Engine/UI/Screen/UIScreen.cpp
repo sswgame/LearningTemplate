@@ -24,8 +24,6 @@ namespace sw
         , _styleResolver{}
         , _bindingManager{}
         , _animationPlayer{ _tree }
-        , _mapCommandToHandler{}
-        , _commandIDAllocator{}
         , _pUISystem{ nullptr }
         , _handle{ kInvalidUIScreenHandle }
         , _lastFocused{ kInvalidWidgetID }
@@ -112,30 +110,16 @@ namespace sw
 
     Subscription UIScreen::registerCommand( const hashed_string& command, const UICommandDelegate& handler )
     {
-        const uint64 id               = _commandIDAllocator.allocate();
-        _mapCommandToHandler[command] = CommandEntry{ handler, id };
-        return _subscriptions.issue( id );
-    }
-
-    void UIScreen::releaseSubscription( uint64 id )
-    {
-        // 명령은 화면마다 몇 개뿐이다. 교체된 옛 구독이면 같은 번호가 없어 할 일이 없다.
-        for ( auto iter = _mapCommandToHandler.begin(); iter != _mapCommandToHandler.end(); ++iter )
-        {
-            if ( iter->second._id != id )
-                continue;
-            _mapCommandToHandler.erase( iter );
-            return;
-        }
+        return _commandRegistry.addOverride( make_unique<UICommandDelegate>( handler ), "UI screen command", command.view() );
     }
 
     bool UIScreen::onCommand( const hashed_string& command, Widget& source )
     {
-        const auto iter = _mapCommandToHandler.find( command );
-        if ( iter == _mapCommandToHandler.end() || iter->second._handler.isBound() == false )
+        const UICommandDelegate* pHandler = _commandRegistry.findByName( command.view() );
+        if ( pHandler == nullptr || pHandler->isBound() == false )
             return false;
         // 처리 함수가 이 표를 고쳐도(명령 안에서 등록 · 해제) 돌고 있는 함수가 사라지지 않게 사본을 부른다(UIGlobalCommandRegistrySubsystem 와 같다).
-        const UICommandDelegate handler = iter->second._handler;
+        const UICommandDelegate handler = *pHandler;
         handler( command, source );
         return true;
     }

@@ -5,13 +5,11 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/SubscriptionList.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Presentation/UILayer.h"
@@ -120,7 +118,8 @@ namespace sw
 
         /**
          * @brief 명령 @p command 를 받을 함수를 등록하고 그 구독을 돌려줍니다. 구독이 사라지면 해제합니다. 같은 명령에 다시 등록하면 교체합니다.
-         * @details 교체된 옛 구독은 놓아도 새 등록을 지우지 않습니다. 화면이 먼저 닫히면 구독은 무효가 됩니다.
+         * @details 전역 명령 표(`UIGlobalCommandRegistrySubsystem`)와 같은 `RegistrationList::addOverride` 다 — 교체된 옛 구독을 놓으면 그 그림자만 버리고,
+         *          새 구독이 먼저 풀리면 아직 쥔 옛 등록이 돌아온다. 화면이 먼저 닫히면 구독은 무효가 됩니다.
          */
         [[nodiscard]] Subscription registerCommand( const hashed_string& command, const UICommandDelegate& handler );
 
@@ -161,38 +160,26 @@ namespace sw
         friend class UIInputRouter;     // 포커스 복원이 `_lastFocused` 를 읽는다
         friend class UIThemeSubsystem;  // 스타일 세트를 짓는다
 
-        /** @brief 명령 처리 함수와 그 등록 구독 번호입니다. */
-        struct CommandEntry
-        {
-            UICommandDelegate _handler{};
-            uint64            _id{ 0 };
-        };
-
-        /** @brief 명령 등록 구독 @p id 가 풀렸습니다. 그 명령의 지금 등록이 이 구독이면 해제합니다. */
-        void releaseSubscription( uint64 id );
+    private:
+        WidgetTree                   _tree;
+        UIScreenDef                  _desc;
+        string                       _documentPath;     ///< 생성한 문서입니다(코드로 만들었으면 빈 문자열).
+        AssetTagSet                  _assetTagOverride; ///< 문서 변형의 태그(`getAssetTagOverride`). 비면 엔진 판
+        vector<UIBindingDef>         _listBinding;      ///< 문서에서 분리한 바인딩 식입니다.
+        vector<string>               _listStyleSheet;   ///< 문서와 조각이 지정한 스타일 시트입니다.
+        unique_ptr<UIStyleResolver>  _styleResolver;    ///< 테마, 문서 시트 순서의 스타일 세트입니다(UISubsystem 이 설정합니다).
+        unique_ptr<UIBindingManager> _bindingManager;   ///< 바인딩 식을 해석한 것입니다(뷰모델, 설정과 위젯 필드를 연결합니다).
+        UIAnimationPlayer            _animationPlayer;  ///< 문서 애니메이션과 코드 트윈 재생기입니다(트리를 가리키므로 `_tree` 뒤에 생성합니다).
+        UISubsystem*                 _pUISystem;        ///< 이 화면을 올린 시스템입니다(올리기 전에는 nullptr).
+        UIScreenHandle               _handle;
+        WidgetID                     _lastFocused; ///< 다른 화면에 덮일 때의 포커스 위젯입니다. 다시 활성이 되면 돌려줍니다.
+        uint32                       _pushOrder;   ///< 같은 레이어 안의 쌓인 순서입니다(클수록 위).
+        uint8                        _bClosing;
+        uint8                        _bHiddenByLayer;            ///< 레이어 가시성 요청이 숨기는 중이다(`UISubsystem` 이 적는다)
+        uint8                        _bReportsUnhandledCommands; ///< 처리하지 않은 명령을 경고로 남긴다(`setReportsUnhandledCommands`)
 
     private:
-        WidgetTree                                 _tree;
-        UIScreenDef                                _desc;
-        string                                     _documentPath;     ///< 생성한 문서입니다(코드로 만들었으면 빈 문자열).
-        AssetTagSet                                _assetTagOverride; ///< 문서 변형의 태그(`getAssetTagOverride`). 비면 엔진 판
-        vector<UIBindingDef>                       _listBinding;      ///< 문서에서 분리한 바인딩 식입니다.
-        vector<string>                             _listStyleSheet;   ///< 문서와 조각이 지정한 스타일 시트입니다.
-        unique_ptr<UIStyleResolver>                _styleResolver;    ///< 테마, 문서 시트 순서의 스타일 세트입니다(UISubsystem 이 설정합니다).
-        unique_ptr<UIBindingManager>               _bindingManager;   ///< 바인딩 식을 해석한 것입니다(뷰모델, 설정과 위젯 필드를 연결합니다).
-        UIAnimationPlayer                          _animationPlayer;  ///< 문서 애니메이션과 코드 트윈 재생기입니다(트리를 가리키므로 `_tree` 뒤에 생성합니다).
-        unordered_map<hashed_string, CommandEntry> _mapCommandToHandler;
-        IDAllocator<uint64>                        _commandIDAllocator; ///< 명령 등록 구독 번호
-        UISubsystem*                               _pUISystem;          ///< 이 화면을 올린 시스템입니다(올리기 전에는 nullptr).
-        UIScreenHandle                             _handle;
-        WidgetID                                   _lastFocused; ///< 다른 화면에 덮일 때의 포커스 위젯입니다. 다시 활성이 되면 돌려줍니다.
-        uint32                                     _pushOrder;   ///< 같은 레이어 안의 쌓인 순서입니다(클수록 위).
-        uint8                                      _bClosing;
-        uint8                                      _bHiddenByLayer;            ///< 레이어 가시성 요청이 숨기는 중이다(`UISubsystem` 이 적는다)
-        uint8                                      _bReportsUnhandledCommands; ///< 처리하지 않은 명령을 경고로 남긴다(`setReportsUnhandledCommands`)
-
-    private:
-        /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &UIScreen::releaseSubscription, this ) };
+        /** @brief 명령 → 처리 함수입니다(`registerCommand`). 맨 끝 멤버라 먼저 사라져 남은 등록 구독을 무효화한다. */
+        RegistrationList<UICommandDelegate> _commandRegistry{ "UIScreen commands", RegistrationOrder::Insertion, true, TextCase::IgnoreCase };
     };
 } // namespace sw
