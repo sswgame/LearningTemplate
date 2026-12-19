@@ -262,7 +262,7 @@ namespace sw
             }
 
             /** @brief 식별자 글을 FunctionNetRole 로 읽습니다. 소스 철자를 읽는 일은 파서만 한다(런타임 헤더에는 열거와 `toString` 만 둔다). */
-            [[nodiscard]] static bool tryParseFunctionNetRole( const string_view spelling, FunctionNetRole& outRole ) noexcept
+            [[nodiscard]] static constexpr bool tryParseFunctionNetRole( const string_view spelling, FunctionNetRole& outRole ) noexcept
             {
 #define REGISTER_FUNCTION_NET_ROLE( Name ) \
     if ( spelling == #Name )               \
@@ -277,7 +277,7 @@ namespace sw
             }
 
             /** @brief 식별자 글을 ContainerKind 로 읽습니다(`REFLECT_CONTAINER( Map )`). */
-            [[nodiscard]] static bool tryParseContainerKind( const string_view spelling, ContainerKind& outKind ) noexcept
+            [[nodiscard]] static constexpr bool tryParseContainerKind( const string_view spelling, ContainerKind& outKind ) noexcept
             {
 #define REGISTER_CONTAINER_KIND( Name ) \
     if ( spelling == #Name )            \
@@ -289,6 +289,18 @@ namespace sw
 
 #undef REGISTER_CONTAINER_KIND
                 return false;
+            }
+
+            /** @brief @p spelling 을 읽으면 @p expected 가 되는지 봅니다(아래 static_assert 의 자체 검사). */
+            static constexpr bool isParsedAs( const string_view spelling, const FunctionNetRole expected ) noexcept
+            {
+                FunctionNetRole role = FunctionNetRole::Local;
+                return tryParseFunctionNetRole( spelling, role ) && role == expected;
+            }
+            static constexpr bool isParsedAs( const string_view spelling, const ContainerKind expected ) noexcept
+            {
+                ContainerKind kind = ContainerKind::None;
+                return tryParseContainerKind( spelling, kind ) && kind == expected;
             }
 
             /** @brief 줄기를 적지 않은 `REFLECT_CONTAINER` 의 래퍼 줄기입니다(MapWrapper · VectorWrapper). */
@@ -398,6 +410,12 @@ namespace sw
                 return listTerm.empty() == false;
             }
         };
+
+        // 철자 읽기는 표(.xxx)가 정한다. 맞는 철자는 그 값으로, 모르는 철자는 실패로 읽는지 파서 빌드가 본다.
+        static_assert( AnnotationLookupInternal::isParsedAs( "Server", FunctionNetRole::Server ) && AnnotationLookupInternal::isParsedAs( "Client", FunctionNetRole::Client ) );
+        static_assert( AnnotationLookupInternal::isParsedAs( "InvalidRole", FunctionNetRole::Local ) == false );
+        static_assert( AnnotationLookupInternal::isParsedAs( "Sequence", ContainerKind::Sequence ) && AnnotationLookupInternal::isParsedAs( "Map", ContainerKind::Map ) );
+        static_assert( AnnotationLookupInternal::isParsedAs( "InvalidKind", ContainerKind::None ) == false );
 
         // ------------------------------------------------------------------------------
         // 필드 표 — PredefinedAnnotationField.xxx 를 스코프마다 한 번씩 전개한다.

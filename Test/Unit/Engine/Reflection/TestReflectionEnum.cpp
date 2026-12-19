@@ -121,7 +121,7 @@ SW_TEST_CASE( ReflectionEnumFlagTest, GeneratedOperatorsWithRegistryAndEnumUtil 
 }
 
 /**
- * @brief [ReflectionSchemaNamesTest] ContainerKind · FunctionNetRole 이름 변환(소스 철자 읽기는 반사 코드 생성기 픽스처 테스트가 본다)
+ * @brief [ReflectionSchemaNamesTest] ContainerKind · FunctionNetRole 이름 변환(소스 철자 읽기는 파서 빌드의 static_assert 가 본다, AnnotationLookup.cpp)
  */
 SW_TEST_CASE( ReflectionSchemaNamesTest, ContainerKindAndNetRoleNames )
 {
