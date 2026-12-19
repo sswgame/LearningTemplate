@@ -126,7 +126,6 @@ namespace sw
      */
     struct ShaderTargetFormatInfo
     {
-        RHIBackend         _backend;
         ShaderCompilerTool _tool;
         const utf8*        _pExtension; ///< 쿠킹 바이너리 확장자. SPIR-V 둘은 같아야 한다
         uint8              _bSpirv : 1; ///< 리플렉션 · 바인딩 검사가 SPIR-V 를 읽는다(WGSL 꾸러미는 안의 SPIR-V 를 꺼내 읽는다 — `WebGPUShaderContainer::findSpirv`)
@@ -137,34 +136,20 @@ namespace sw
     /** @brief 형식 표입니다. 새 대상(WebGPU 의 SPIR-V → WGSL)은 여기와 컴파일러 표에 한 줄씩이다(언리얼 `IShaderFormat` 자리, 기억). 행 타입 안에는 자기 타입의 constexpr 배열을 둘 수 없어 표 타입이 따로다. */
     struct ShaderTargetFormatTable
     {
-        static constexpr ShaderTargetFormatInfo kArrRow[] = {
-            {RHIBackend::DirectX11, ShaderCompilerTool::Fxc, ".dxbc", 0, 1}, // DXBC(d3dcompiler)
-            {RHIBackend::DirectX12, ShaderCompilerTool::Dxc, ".dxil", 0, 0}, // DXIL
-            {   RHIBackend::Vulkan, ShaderCompilerTool::Dxc,  ".spv", 1, 0}, // Vulkan 1.2 SPIR-V(dxc -spirv)
-            {   RHIBackend::OpenGL, ShaderCompilerTool::Dxc,  ".spv", 1, 0}, // OpenGL SPIR-V(dxc -spirv)
-            {   RHIBackend::WebGPU, ShaderCompilerTool::Dxc, ".wgsl", 1, 1}, // WGSL — dxc -spirv 의 SPIR-V 를 Tint 가 옮기고 둘을 한 꾸러미에 담는다(`WebGPUShaderContainer`)
-        };
+        static constexpr auto kArrRow = makeKeyedEnumTable<RHIBackend, ShaderTargetFormatInfo>( {
+            {RHIBackend::DirectX11, { ShaderCompilerTool::Fxc, ".dxbc", 0, 1 }}, // DXBC(d3dcompiler)
+            {RHIBackend::DirectX12, { ShaderCompilerTool::Dxc, ".dxil", 0, 0 }}, // DXIL
+            {   RHIBackend::Vulkan,  { ShaderCompilerTool::Dxc, ".spv", 1, 0 }}, // Vulkan 1.2 SPIR-V(dxc -spirv)
+            {   RHIBackend::OpenGL,  { ShaderCompilerTool::Dxc, ".spv", 1, 0 }}, // OpenGL SPIR-V(dxc -spirv)
+            {   RHIBackend::WebGPU, { ShaderCompilerTool::Dxc, ".wgsl", 1, 1 }}, // WGSL — dxc -spirv 의 SPIR-V 를 Tint 가 옮기고 둘을 한 꾸러미에 담는다(`WebGPUShaderContainer`)
+        } );
 
         /** @brief 백엔드의 행입니다. `Count` 이상이면 nullptr 입니다. */
         static constexpr const ShaderTargetFormatInfo* find( RHIBackend backend ) noexcept
         {
-            return backend < RHIBackend::Count ? &kArrRow[static_cast<size_t>( backend )] : nullptr;
-        }
-
-        /** @brief 행이 열거 순서로 하나씩 있는지 봅니다. */
-        static constexpr bool isInEnumOrder() noexcept
-        {
-            size_t index = 0;
-            for ( const ShaderTargetFormatInfo& row : kArrRow )
-            {
-                if ( static_cast<size_t>( row._backend ) != index )
-                    return false;
-                ++index;
-            }
-            return index == kEnumCount<RHIBackend>;
+            return backend < RHIBackend::Count ? &kArrRow[backend] : nullptr;
         }
     };
-    static_assert( ShaderTargetFormatTable::isInEnumOrder(), "ShaderTargetFormatTable needs one row per RHIBackend, in enumerator order" );
 
     /**
      * @struct ShaderMacroDefine
@@ -186,6 +171,26 @@ namespace sw
             string_view value = "1";
             (void)StringUtil::trySplitKeyValue( define, name, value );
             return ShaderMacroDefine{ string( name ), string( value.empty() ? string_view( "1" ) : value ) };
+        }
+
+        /** @brief 글 목록(`string` · `string_view`)의 @p firstIndex 부터를 `parse` 로 풀어 @p outListDefine 뒤에 더합니다. 빈 글은 건너뛴다. */
+        template <typename TText>
+        static void appendParsed( const vector<TText>& listText, vector<ShaderMacroDefine>& outListDefine, size_t firstIndex = 0 )
+        {
+            for ( size_t index = firstIndex; index < listText.size(); ++index )
+            {
+                if ( listText[index].empty() == false )
+                    outListDefine.push_back( parse( listText[index] ) );
+            }
+        }
+
+        /** @brief `NAME=VALUE` 한 글입니다. 캐시 키 · 요청 기록 · 로그가 같은 꼴로 적는다. */
+        [[nodiscard]] string makeText() const
+        {
+            string text = _name;
+            text += '=';
+            text += _value;
+            return text;
         }
     };
 } // namespace sw

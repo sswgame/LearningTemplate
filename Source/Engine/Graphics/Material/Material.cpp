@@ -590,10 +590,7 @@ namespace sw
         desc._entryPoint   = ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint;
         desc._stage        = ShaderStage::Pixel;
         desc._targetFormat = targetFormat;
-        for ( const string& define : getShaderLayoutDefines() )
-        {
-            desc._listDefine.push_back( ShaderMacroDefine::parse( define ) );
-        }
+        ShaderMacroDefine::appendParsed( getShaderLayoutDefines(), desc._listDefine );
         ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
         if ( shaderCache.getReflection( desc, outReflection ) == false )
             return false;

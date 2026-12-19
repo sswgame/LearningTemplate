@@ -81,9 +81,7 @@ namespace sw
         {
             if ( defineList.empty() == false )
                 defineList += ' ';
-            defineList += define._name;
-            defineList += '=';
-            defineList += define._value;
+            defineList += define.makeText();
         }
         SW_LOG_ERROR_ID( "ShaderCacheSubsystem.ReflectionManifestNoEntry", "The reflection manifest has no entry for '%#' (%#, define: %#) - the shader must be re-cooked.", desc._source.c_str(), missingKey.c_str(), defineList.c_str() );
         return false;

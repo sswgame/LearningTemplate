@@ -130,6 +130,7 @@ SW_TEST_CASE( ShaderRequestLogTest, RejectsWrongHeaderOrBadLineWithoutPartialAdd
     noKey += "\nvk\tps\tengine/shaders/canvas.hlsl\tPSMain\n";
     SW_EXPECT_FALSE( requestLog.mergeText( noKey ).has_value() );
     SW_EXPECT_FALSE( requestLog.mergeText( "SW shader request log 0\n" ).has_value() );
+    SW_EXPECT_FALSE( requestLog.mergeText( "SW shader request log 1\nvk\tps\tengine/shaders/canvas.hlsl\tPSMain\n" ).has_value() ); // 의존 키가 없던 옛 판
     SW_EXPECT_FALSE( requestLog.mergeText( "" ).has_value() );
     SW_EXPECT_EQUAL( size_t( 1 ), requestLog.size() );
 }
@@ -182,7 +183,7 @@ SW_TEST_CASE( ShaderRequestLogTest, RemoveMissingSourcesSkipsGoneSources )
 /**
  * @brief [ShaderRequestLogTest] 주 소스는 그대로이고 include 만 바뀐 뒤 진 요청은 낡은 요청이고, 의존 입력이 기록 때와 같은데 진 요청은 실패다
  * @details 의존 키는 주 소스와 연 include 의 내용 해시로 셈한다(`CookRecord::_key`). 주 소스만 보던 판정은 include 를 바꾼 묶음의 옛 define 조합을 실패로 셌다.
- *          같은 요청을 여러 파일이 다른 키로 적었으면 하나라도 맞으면 낡지 않았다. 옛 형식(키 없음)의 요청은 진 컴파일이 모두 낡음이다.
+ *          같은 요청을 여러 파일이 다른 키로 적었으면 하나라도 맞으면 낡지 않았다.
  */
 SW_TEST_CASE( ShaderRequestLogTest, IncludeOnlyChangeIsStale )
 {
@@ -205,13 +206,6 @@ SW_TEST_CASE( ShaderRequestLogTest, IncludeOnlyChangeIsStale )
     SW_REQUIRE_TRUE( reread.mergeText( newer.makeText() ).has_value() );
     SW_EXPECT_FALSE( reread.isStale( desc, includeKey ) );
     SW_EXPECT_EQUAL( size_t( 1 ), reread.size() );
-
-    string legacy{ ShaderRequestLog::kLegacyHeaderLine };
-    legacy += "\ndx12\tps\tengine/shaders/forward_lit.hlsl\tPSMain\n";
-    ShaderRequestLog legacyLog;
-    SW_REQUIRE_TRUE( legacyLog.mergeText( legacy ).has_value() );
-    SW_EXPECT_EQUAL( size_t( 1 ), legacyLog.size() );
-    SW_EXPECT_TRUE( legacyLog.isStale( desc, recordedKey ) );
 }
 
 SW_TEST_FILE_END()

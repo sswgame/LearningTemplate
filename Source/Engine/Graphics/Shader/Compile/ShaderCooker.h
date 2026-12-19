@@ -150,9 +150,6 @@ namespace sw
         // "무엇을 쿠킹할지"와 "모두 쿠킹"은 여기 없다. 파이프라인 XML 과 패스 종류를 아는 렌더러의 정책이라 `Renderer/Cook/ShaderBatchCooker` 에 있다.
         // 산출물이 최신인지는 컴파일의 쿠킹 기록(`ShaderCompiler::findCurrentBytecodeHashes`) 하나로 본다 — 최신이면 컴파일은 DDC 적중이라 쿠커가 따로 판정하지 않는다.
 
-        /** @brief 셰이더 파일의 스템을 소문자로 반환합니다. 쿠킹된 파일 이름의 앞부분입니다(`computeBinaryFileName` 의 짝). */
-        static string getStemLower( string_view filePath );
-
         /** @brief 매크로 퍼뮤테이션(문자열 목록)으로 64비트 해시를 계산합니다(퍼뮤테이션이 없으면 0). `makeCompileDefines` 로 푼 뒤 define 판과 같은 해시다(머티리얼 퍼뮤테이션 해시도 이 값에 렌더 칸을 섞는다). */
         static uint64 computePermutationHash( const vector<string>& listPermutation );
 

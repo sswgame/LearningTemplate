@@ -139,6 +139,8 @@ namespace sw
 
         /** @brief 후보 @p candidate 를 처음이면 디스크에서 읽고, 다음부터는 표에서 줍니다. 없는 파일도 기억합니다. */
         [[nodiscard]] shared_ptr<const File> read( const DiskPath& candidate );
+        /** @brief 후보 하나를 디스크에서 읽어 작업 입력 값과 함께 줍니다(표 없이). 입력 값을 지으므로 쿠킹 작업 안에서만 부른다. */
+        [[nodiscard]] static File readFromDisk( const DiskPath& candidate );
 
     private:
         mutex                                         _mutex;

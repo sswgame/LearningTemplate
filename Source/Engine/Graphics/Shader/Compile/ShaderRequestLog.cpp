@@ -29,17 +29,6 @@ namespace sw
             /** @brief define 앞의 고정 칸 수(형식 · 스테이지 · 소스 · 진입점)입니다. */
             static constexpr size_t kFixedFieldCount = 4;
 
-            /** @brief 형식 폴더 이름(`dx12` …)의 형식입니다. 모르면 빈 값입니다. */
-            static optional<RHIBackend> findFormat( string_view folder )
-            {
-                for ( const RHIBackend format : EnumRange<RHIBackend>{} )
-                {
-                    if ( ShaderCooker::getSubfolderForFormat( format ) == folder )
-                        return format;
-                }
-                return nullopt;
-            }
-
             /** @brief 스테이지 태그(`vs` …)의 스테이지입니다. 모르면 빈 값입니다. */
             static optional<ShaderStage> findStage( string_view tag )
             {
@@ -86,7 +75,7 @@ namespace sw
         line.append( desc._source.str() ).append( Internal::kFieldSeparator ).append( desc._entryPoint );
         for ( const ShaderMacroDefine& define : desc._listDefine )
         {
-            line.append( Internal::kFieldSeparator ).append( define._name ).append( '=' ).append( define._value );
+            line.append( Internal::kFieldSeparator ).append( define.makeText() );
         }
         return string( line.view() );
     }
@@ -98,20 +87,17 @@ namespace sw
         const bool                bWellSized = listField.size() >= Internal::kFixedFieldCount;
         if ( bWellSized == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line needs <format>\\t<stage>\\t<source>\\t<entry>[\\t<define>...]", line } );
-        const optional<RHIBackend>  format       = Internal::findFormat( listField[0] );
+        const RHIBackend            format       = ShaderCooker::getFormatForSubfolder( listField[0] );
         const optional<ShaderStage> stage        = Internal::findStage( listField[1] );
-        const bool                  bKnownTarget = format.has_value() && stage.has_value();
+        const bool                  bKnownTarget = format != RHIBackend::Count && stage.has_value();
         if ( bKnownTarget == false || listField[2].empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line has an unknown format, an unknown stage or no source", line } );
         ShaderCompileDesc desc{};
-        desc._targetFormat = *format;
+        desc._targetFormat = format;
         desc._stage        = *stage;
         desc._source       = ShaderSourceID{ listField[2] };
         desc._entryPoint   = string( listField[3] );
-        for ( size_t index = Internal::kFixedFieldCount; index < listField.size(); ++index )
-        {
-            desc._listDefine.push_back( ShaderMacroDefine::parse( listField[index] ) );
-        }
+        ShaderMacroDefine::appendParsed( listField, desc._listDefine, Internal::kFixedFieldCount );
         return desc;
     }
 
@@ -147,34 +133,27 @@ namespace sw
         vector<string> listLine;
         vector<uint64> listDependencyKey;
         bool           bHeaderSeen = false;
-        bool           bLegacy     = false;
         expected<void> parsed      = {};
         StringUtil::forEachLine( text, [&]( string_view line )
         {
             if ( bHeaderSeen == false )
             {
                 bHeaderSeen = true;
-                bLegacy     = line == string_view( kLegacyHeaderLine );
-                if ( line != string_view( kHeaderLine ) && bLegacy == false )
+                if ( line != string_view( kHeaderLine ) )
                     parsed = unexpected( Error{ ErrorKind::InvalidArgument, "a shader request log starts with its header line", line } );
                 return parsed.has_value();
             }
             if ( line.empty() )
                 return true;
-            string_view requestLine   = line;
-            uint64      dependencyKey = 0; // 옛 형식은 의존 키를 모른다 — 진 컴파일은 낡은 요청이다
-            if ( bLegacy == false )
+            uint64            dependencyKey = 0;
+            const size_t      mark          = line.rfind( Internal::kDependencyMark );
+            const string_view keyHex        = mark == string_view::npos ? string_view{} : line.substr( mark + Internal::kDependencyMark.size() );
+            if ( keyHex.size() != CharUtil::kMaxHexDigitCount || CharUtil::tryParseHexFixed( keyHex, dependencyKey ) == false )
             {
-                const size_t      mark   = line.rfind( Internal::kDependencyMark );
-                const string_view keyHex = mark == string_view::npos ? string_view{} : line.substr( mark + Internal::kDependencyMark.size() );
-                if ( keyHex.size() != CharUtil::kMaxHexDigitCount || CharUtil::tryParseHexFixed( keyHex, dependencyKey ) == false )
-                {
-                    parsed = unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line ends with \\t#<dependency key hex16>", line } );
-                    return false;
-                }
-                requestLine = line.substr( 0, mark );
+                parsed = unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line ends with \\t#<dependency key hex16>", line } );
+                return false;
             }
-            const expected<ShaderCompileDesc> desc = parseLine( requestLine );
+            const expected<ShaderCompileDesc> desc = parseLine( line.substr( 0, mark ) );
             if ( desc.has_value() == false )
             {
                 parsed = unexpected( desc.error() );

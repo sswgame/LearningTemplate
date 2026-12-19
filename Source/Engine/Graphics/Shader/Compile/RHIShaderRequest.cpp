@@ -121,18 +121,9 @@ namespace sw
         // define 은 모든 스테이지에 같이 붙는다. 퍼뮤테이션은 파이프라인 단위다.
         for ( ShaderCompileDesc* pStage : request.listStages() )
         {
-            appendDefines( *pStage, desc._listShaderDefine );
+            ShaderMacroDefine::appendParsed( desc._listShaderDefine, pStage->_listDefine );
         }
         return request;
-    }
-
-    void RHIShaderRequest::appendDefines( ShaderCompileDesc& inoutDesc, const vector<string>& listDefine )
-    {
-        for ( const string& define : listDefine )
-        {
-            if ( define.empty() == false )
-                inoutDesc._listDefine.push_back( ShaderMacroDefine::parse( define ) );
-        }
     }
 
     ShaderCompileDesc RHIShaderRequest::resolveCompute( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat )
@@ -142,7 +133,7 @@ namespace sw
         desc._entryPoint   = string( ShaderStageInfo::resolveEntryPoint( entryPoint, ShaderStage::Compute ) );
         desc._stage        = ShaderStage::Compute;
         desc._targetFormat = targetFormat;
-        appendDefines( desc, listDefine );
+        ShaderMacroDefine::appendParsed( listDefine, desc._listDefine );
         return desc;
     }
 

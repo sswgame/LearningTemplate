@@ -45,10 +45,8 @@ namespace sw
     public:
         /** @brief 기록 파일의 확장자입니다. 데우기가 폴더에서 이 확장자의 파일만 읽는다. */
         static constexpr const utf8* kFileExtension = ".shaderrequests";
-        /** @brief 기록 파일의 머리 줄(형식 판)입니다. 이것도 `kLegacyHeaderLine` 도 아니면 읽기가 오류다. */
+        /** @brief 기록 파일의 머리 줄(형식 판)입니다. 다른 머리 줄은 읽기 오류다(기록은 지난 실행의 캐시라 옛 판은 지우고 다시 모은다). */
         static constexpr const utf8* kHeaderLine = "SW shader request log 2";
-        /** @brief 의존 키가 없던 옛 형식의 머리 줄입니다. 요청은 읽되 의존 키를 모르므로(0) 진 컴파일은 낡은 요청으로 센다. */
-        static constexpr const utf8* kLegacyHeaderLine = "SW shader request log 1";
 
         ShaderRequestLog();
 

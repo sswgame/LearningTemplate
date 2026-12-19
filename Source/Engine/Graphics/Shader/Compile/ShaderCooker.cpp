@@ -34,13 +34,6 @@ namespace sw
         struct ShaderCookerInternal
         {
             static constexpr uint32 kPermutationHashHexDigits = 16; ///< 바이너리 이름에 적는 퍼뮤테이션 해시 자릿수 — 64 비트를 다 적는다
-
-            static string getStemLower( string_view filePath )
-            {
-                const string fileName{ PathText::getFileNamePart( filePath ) };
-                const string stem{ PathText::removeExtension( fileName ) };
-                return StringUtil::toLower( stem.c_str() );
-            }
         };
 
     } // namespace
@@ -48,11 +41,6 @@ namespace sw
 
 namespace sw
 {
-    string ShaderCooker::getStemLower( string_view filePath )
-    {
-        return ShaderCookerInternal::getStemLower( filePath );
-    }
-
     uint64 ShaderCooker::computePermutationHash( const vector<string>& listPermutation )
     {
         return computePermutationHash( makeCompileDefines( listPermutation ) );
@@ -62,11 +50,7 @@ namespace sw
     {
         vector<ShaderMacroDefine> listDefine;
         listDefine.reserve( listPermutation.size() );
-        for ( const string& permutationDefine : listPermutation )
-        {
-            if ( permutationDefine.empty() == false )
-                listDefine.push_back( ShaderMacroDefine::parse( permutationDefine ) );
-        }
+        ShaderMacroDefine::appendParsed( listPermutation, listDefine );
         return listDefine;
     }
 
@@ -94,11 +78,8 @@ namespace sw
         listCanonical.reserve( listDefine.size() );
         for ( const ShaderMacroDefine& define : listDefine )
         {
-            if ( define._name.empty() )
-                continue;
-            StringBuilder<constant::buffer::kMax128> defineBuilder;
-            defineBuilder.appendFormat( "%#=%#", define._name, define._value );
-            listCanonical.push_back( string( defineBuilder.view() ) );
+            if ( define._name.empty() == false )
+                listCanonical.push_back( define.makeText() );
         }
         VectorUtil::sort( listCanonical );
         return listCanonical;
@@ -140,7 +121,7 @@ namespace sw
         for ( size_t index = 0; index < listRequest.size(); ++index )
         {
             const ShaderCookRequest&                 request  = listRequest[index];
-            const string                             fileName = computeBinaryFileName( getStemLower( request._shaderPath ), request._stage, request._entryPoint, request._permutationHash, string_view{} );
+            const string                             fileName = computeBinaryFileName( ShaderSourceID{ request._shaderPath }.getStemLower(), request._stage, request._entryPoint, request._permutationHash, string_view{} );
             StringBuilder<constant::buffer::kMax256> keyBuilder;
             keyBuilder.append( PathText::normalizePath( request._shaderPath ).view() ).append( '\n' ).append( fileName );
             string         key           = string( keyBuilder.view() );
