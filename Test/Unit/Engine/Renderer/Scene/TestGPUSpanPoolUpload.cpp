@@ -447,4 +447,56 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceGroupsMorphDeltasByVertex )
     pool.release( &device );
 }
 
+/**
+ * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 한 갱신에 든 여러 원본은 제 구간에 제 차이 · 가중치를 채웁니다(원본별 병렬 채우기가 구간을 섞지 않는다)
+ * @details 원본 24 개(정점 4 개)가 모두 한 프레임에 들어온다. 원본 i 는 타깃 하나가 정점 i % 4 에 차이 하나(위치 x = 10 × (i + 1))를 건다.
+ *          인스턴스 표 줄 i 의 차이 시작 · 가중치 시작에서 원본 i 의 차이와 정점별 (상대 시작 · 수)를 읽는다. 원본 사이 칸이 겹치면 값이 섞인다.
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourcesFilledTogetherKeepTheirOwnRanges )
+{
+    ContentRecordingRHIDevice device;
+    const RHIUploadPhase      phase        = RHIUploadPhaseTestAccess::open( device );
+    constexpr uint32          kVertexCount = 4u;
+    constexpr uint32          kSourceCount = 24u;
+    vector<shared_ptr<Mesh>>  listOwned    = Util::makeMeshes( kSourceCount, kVertexCount );
+    vector<Mesh*>             listMesh;
+    vector<AnimationSkinSlotKey> listSlot;
+    vector<uint32>               listLOD;
+    for ( uint32 index = 0; index < kSourceCount; ++index )
+    {
+        Mesh& mesh = *listOwned[index];
+        SW_REQUIRE_TRUE( mesh.setSkin( vector<MeshSkinVertex>( kVertexCount ), MeshSkinBinding::makeIdentity( 2u ) ) );
+        vector<MeshMorphTarget> listTarget( 1 );
+        listTarget[0]._listDelta = { MeshMorphDelta{ index % kVertexCount, float3{ 10.0f * static_cast<float32>( index + 1u ), 0.0f, 0.0f }, float3{} } };
+        SW_REQUIRE_TRUE( mesh.setMorphTargets( std::move( listTarget ) ) );
+        listMesh.push_back( &mesh );
+        listSlot.push_back( AnimationSkinSlotKey{ index, 0u } );
+        listLOD.push_back( kInvalidPoolBase );
+    }
+
+    GPUMeshMorphPool pool;
+    pool.update( phase, vector<Mesh*>{}, listMesh, listSlot, listLOD, Util::kMaxPoolVertices );
+    const RHIBufferHandle restBuffer     = pool.getSkinRestBuffer()._buffer;
+    const RHIBufferHandle weightBuffer   = pool.getSkinWeightBuffer()._buffer;
+    const RHIBufferHandle instanceBuffer = pool.getSkinInstanceBuffer()._buffer;
+    SW_REQUIRE_TRUE( device.getContentBytes( instanceBuffer ) >= kSourceCount * sizeof( GPUSkinInstanceRow ) );
+    constexpr size_t kWeightStride = shaderslot::kSkinFloat4PerVertex * sizeof( float4 );
+    for ( uint32 index = 0; index < kSourceCount; ++index )
+    {
+        const GPUSkinInstanceRow row = device.read<GPUSkinInstanceRow>( instanceBuffer, index * sizeof( GPUSkinInstanceRow ) );
+        SW_REQUIRE_TRUE( device.getContentBytes( restBuffer ) >= ( static_cast<size_t>( row._deltaBase ) + 1u ) * sizeof( GPUMorphVertex ) );
+        const GPUMorphVertex delta = device.read<GPUMorphVertex>( restBuffer, static_cast<size_t>( row._deltaBase ) * sizeof( GPUMorphVertex ) );
+        SW_EXPECT_EQUAL( 10.0f * static_cast<float32>( index + 1u ), delta._position._x );
+        SW_REQUIRE_TRUE( device.getContentBytes( weightBuffer ) >= ( static_cast<size_t>( row._sourceBase ) + kVertexCount ) * kWeightStride );
+        const uint32 deltaVertex = index % kVertexCount;
+        for ( uint32 vertexIndex = 0; vertexIndex < kVertexCount; ++vertexIndex )
+        {
+            const float4 range = device.read<float4>( weightBuffer, ( static_cast<size_t>( row._sourceBase ) + vertexIndex ) * kWeightStride + 2u * sizeof( float4 ) );
+            SW_EXPECT_EQUAL( vertexIndex > deltaVertex ? 1.0f : 0.0f, range._x );
+            SW_EXPECT_EQUAL( vertexIndex == deltaVertex ? 1.0f : 0.0f, range._y );
+        }
+    }
+    pool.release( &device );
+}
+
 SW_TEST_FILE_END()
