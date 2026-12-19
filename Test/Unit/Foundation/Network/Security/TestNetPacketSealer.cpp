@@ -224,15 +224,15 @@ SW_TEST_CASE( NetPacketSealerTest, ProofTagBindsSecretSaltsKeyAndToken )
     uint8 arrToken[NetSecurityConstant::kMaxTokenSize]{};
     arrToken[0] = 0x42;
     uint8 arrTag[NetSecurityConstant::kAEADTagSize]{};
-    SW_REQUIRE_TRUE( NetPacketSealer::computeProofTag( provider, NetAEADAlgorithm::AES256Gcm, secret, 1, 2, arrPublic, arrToken, 8, arrTag ) );
-    SW_EXPECT_TRUE( NetPacketSealer::isProofTagValid( provider, NetAEADAlgorithm::AES256Gcm, secret, 1, 2, arrPublic, arrToken, 8, arrTag ) );
-    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, NetAEADAlgorithm::AES256Gcm, secret, 1, 3, arrPublic, arrToken, 8, arrTag ) );
-    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, NetAEADAlgorithm::AES256Gcm, secret, 1, 2, arrPublic, arrToken, 7, arrTag ) );
+    SW_REQUIRE_TRUE( NetPacketSealer::computeProofTag( provider, secret, 1, 2, arrPublic, arrToken, 8, arrTag ) );
+    SW_EXPECT_TRUE( NetPacketSealer::isProofTagValid( provider, secret, 1, 2, arrPublic, arrToken, 8, arrTag ) );
+    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, secret, 1, 3, arrPublic, arrToken, 8, arrTag ) );
+    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, secret, 1, 2, arrPublic, arrToken, 7, arrTag ) );
     NetSessionSecret otherSecret = secret;
     otherSecret._arrByte[0] ^= 0x01u;
-    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, NetAEADAlgorithm::AES256Gcm, otherSecret, 1, 2, arrPublic, arrToken, 8, arrTag ) );
+    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, otherSecret, 1, 2, arrPublic, arrToken, 8, arrTag ) );
     // 상한을 넘는 토큰은 AAD 를 만들지 않고 거절한다(스택 버퍼를 넘지 않는다).
-    SW_EXPECT_FALSE( NetPacketSealer::computeProofTag( provider, NetAEADAlgorithm::AES256Gcm, secret, 1, 2, arrPublic, arrToken, NetSecurityConstant::kMaxTokenSize + 1,
+    SW_EXPECT_FALSE( NetPacketSealer::computeProofTag( provider, secret, 1, 2, arrPublic, arrToken, NetSecurityConstant::kMaxTokenSize + 1,
                                                        arrTag ) );
 }
 

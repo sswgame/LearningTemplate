@@ -8,6 +8,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
@@ -19,6 +20,19 @@ namespace sw
     {
         struct NetPacketSealerInternal
         {
+            /** @brief 보안 머리에서 패킷 번호(8 바이트, 빅 엔디언)의 자리입니다 — 종류 1 바이트와 연결 값 4 바이트 뒤. */
+            static constexpr size_t kPacketNumberOffset = 1 + sizeof( uint32 );
+
+            /** @brief 유도한 세션 키로 보내기 · 받기 AEAD 를 만들고 받는 쪽 IV 를 옮깁니다. 둘 다 만들어졌으면 true 입니다. */
+            [[nodiscard]] static bool installAEAD( INetSecurityProvider& provider, NetAEADAlgorithm algorithm, const NetDirectionKeys& sendKeys, const NetDirectionKeys& receiveKeys,
+                                                   NetSlotSecurity& inoutSecurity )
+            {
+                inoutSecurity._sendAEAD      = provider.createAEAD( algorithm, sendKeys._arrKey );
+                inoutSecurity._receive._aead = provider.createAEAD( algorithm, receiveKeys._arrKey );
+                std::memcpy( inoutSecurity._receive._arrIv, receiveKeys._arrIv, sizeof( inoutSecurity._receive._arrIv ) );
+                return inoutSecurity._sendAEAD != nullptr && inoutSecurity._receive._aead != nullptr;
+            }
+
             /** @brief 키 확인 태그의 AAD입니다. 서버가 지정한 슬롯 번호(4바이트, 리틀 엔디언)와 서버 솔트(8바이트, 리틀 엔디언)를 이었습니다. */
             static void makeKeyConfirmAad( uint32 serverIndex, uint64 serverSalt, uint8* pOutAad )
             {
@@ -101,10 +115,7 @@ namespace sw
         uint8        arrHead[kSecureHeadSize]{};
         arrHead[0] = typeByte; // 종류 3비트와 0 5비트다. BitWriter 는 낮은 비트부터 쓰므로 받는 쪽의 readBits( 3 )과 peekPacketKind 이 그대로 읽는다.
         ByteOrderCodec::writeUint32( arrHead + 1, connectionToken );
-        for ( int32 index = 0; index < 8; ++index )
-        {
-            arrHead[5 + index] = static_cast<uint8>( packetNumber >> ( 56 - index * 8 ) );
-        }
+        ByteOrderCodec::writeUint64<ByteOrder::Big>( arrHead + NetPacketSealerInternal::kPacketNumberOffset, packetNumber );
         uint8 arrAad[kAadSize]{};
         NetPacketSealerInternal::makePacketAad( protocolID, arrHead, arrAad );
         uint8                   arrNonce[NetSecurityConstant::kAEADNonceSize]{};
@@ -123,11 +134,7 @@ namespace sw
     {
         if ( bodySize < kSecureHeadSize + NetSecurityConstant::kAEADTagSize || receive._aead == nullptr )
             return OpenResult::Malformed;
-        uint64 packetNumber = 0;
-        for ( int32 index = 0; index < 8; ++index )
-        {
-            packetNumber = ( packetNumber << 8 ) | pBody[5 + index];
-        }
+        const uint64 packetNumber = ByteReader( pBody + NetPacketSealerInternal::kPacketNumberOffset, sizeof( uint64 ) ).readUint64<ByteOrder::Big>();
         // 예약 번호는 키 확인 태그가 같은 방향 nonce 로 이미 썼다 — 데이터 패킷 번호로 받지 않는다.
         if ( packetNumber == NetSessionKeys::kKeyConfirmPacketNumber || receive._replayWindow.isAcceptable( packetNumber ) == false )
             return OpenResult::Replayed;
@@ -158,10 +165,7 @@ namespace sw
         outSecurity._keyPair.secureZero(); // 서버는 수락을 다시 보낼 때 쓰도록 공개 키만 남긴다.
         if ( bKeys == false )
             return false;
-        outSecurity._sendAEAD      = provider.createAEAD( algorithm, outSecurity._keys._serverToClient._arrKey );
-        outSecurity._receive._aead = provider.createAEAD( algorithm, outSecurity._keys._clientToServer._arrKey );
-        std::memcpy( outSecurity._receive._arrIv, outSecurity._keys._clientToServer._arrIv, sizeof( outSecurity._receive._arrIv ) );
-        return outSecurity._sendAEAD != nullptr && outSecurity._receive._aead != nullptr;
+        return NetPacketSealerInternal::installAEAD( provider, algorithm, outSecurity._keys._serverToClient, outSecurity._keys._clientToServer, outSecurity );
     }
 
     bool NetPacketSealer::deriveClientKeys( INetSecurityProvider& provider, NetAEADAlgorithm algorithm, const uint8* pServerPublicKey, const NetSessionSecret* pSecret,
@@ -173,10 +177,7 @@ namespace sw
         Memory::secureZero( arrShared, sizeof( arrShared ) );
         if ( bKeys == false )
             return false;
-        inoutSecurity._sendAEAD      = provider.createAEAD( algorithm, inoutSecurity._keys._clientToServer._arrKey );
-        inoutSecurity._receive._aead = provider.createAEAD( algorithm, inoutSecurity._keys._serverToClient._arrKey );
-        std::memcpy( inoutSecurity._receive._arrIv, inoutSecurity._keys._serverToClient._arrIv, sizeof( inoutSecurity._receive._arrIv ) );
-        return inoutSecurity._sendAEAD != nullptr && inoutSecurity._receive._aead != nullptr;
+        return NetPacketSealerInternal::installAEAD( provider, algorithm, inoutSecurity._keys._clientToServer, inoutSecurity._keys._serverToClient, inoutSecurity );
     }
 
     bool NetPacketSealer::sealKeyConfirmTag( NetSlotSecurity& security, uint32 serverIndex, uint64 serverSalt )
@@ -197,20 +198,19 @@ namespace sw
         return security._receive._aead != nullptr && security._receive._aead->open( arrNonce, arrAad, kKeyConfirmAadSize, pTag, NetSecurityConstant::kAEADTagSize, nullptr );
     }
 
-    bool NetPacketSealer::computeProofTag( INetSecurityProvider& provider, NetAEADAlgorithm algorithm, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt,
-                                           const uint8* pPublicKey, const uint8* pToken, int32 tokenSize, uint8* pOutTag )
+    bool NetPacketSealer::computeProofTag( INetSecurityProvider& provider, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt, const uint8* pPublicKey,
+                                           const uint8* pToken, int32 tokenSize, uint8* pOutTag )
     {
-        (void)algorithm; // 증명은 AEAD 가 아니라 PRF 다 — 알고리즘은 세션 봉인에만 쓴다
         uint8                 arrAad[kMaxProofAadSize]{};
         const optional<int32> aadSize = NetPacketSealerInternal::makeProofAad( clientSalt, serverSalt, pPublicKey, pToken, tokenSize, arrAad );
         return aadSize.has_value() && NetPacketSealerInternal::computeProof( provider, secret, arrAad, *aadSize, pOutTag );
     }
 
-    bool NetPacketSealer::isProofTagValid( INetSecurityProvider& provider, NetAEADAlgorithm algorithm, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt,
-                                           const uint8* pPublicKey, const uint8* pToken, int32 tokenSize, const uint8* pTag )
+    bool NetPacketSealer::isProofTagValid( INetSecurityProvider& provider, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt, const uint8* pPublicKey,
+                                           const uint8* pToken, int32 tokenSize, const uint8* pTag )
     {
         uint8 arrExpected[NetSecurityConstant::kAEADTagSize]{};
-        if ( computeProofTag( provider, algorithm, secret, clientSalt, serverSalt, pPublicKey, pToken, tokenSize, arrExpected ) == false )
+        if ( computeProofTag( provider, secret, clientSalt, serverSalt, pPublicKey, pToken, tokenSize, arrExpected ) == false )
             return false;
         return SecureUtil::equalsConstantTime( arrExpected, pTag, NetSecurityConstant::kAEADTagSize );
     }
@@ -227,12 +227,17 @@ namespace sw
 
     void NetReplayWindow::reset()
     {
+        clearBits();
+        _highest      = 0;
+        _bHasReceived = SW_FALSE;
+    }
+
+    void NetReplayWindow::clearBits()
+    {
         for ( uint64& word : _arrBit )
         {
             word = 0;
         }
-        _highest      = 0;
-        _bHasReceived = SW_FALSE;
     }
 
     bool NetReplayWindow::isMarked( uint64 packetNumber ) const
@@ -258,10 +263,7 @@ namespace sw
             const uint64 advance = _bHasReceived == SW_FALSE ? kWindowSize : packetNumber - _highest;
             if ( advance >= kWindowSize )
             {
-                for ( uint64& word : _arrBit )
-                {
-                    word = 0;
-                }
+                clearBits();
             }
             else
             {
@@ -343,10 +345,14 @@ namespace sw
 
     void NetSessionKeys::makeNonce( const uint8* pIv, uint64 packetNumber, uint8* pOutNonce )
     {
+        // IV 의 끝 8 바이트에 패킷 번호(빅 엔디언)를 XOR 한다(RFC 8446 5.3 의 nonce 꼴)
         std::memcpy( pOutNonce, pIv, NetSecurityConstant::kAEADNonceSize );
-        for ( int32 index = 0; index < 8; ++index )
+        uint8 arrNumber[sizeof( uint64 )]{};
+        ByteOrderCodec::writeUint64<ByteOrder::Big>( arrNumber, packetNumber );
+        uint8* const pTail = pOutNonce + NetSecurityConstant::kAEADNonceSize - sizeof( uint64 );
+        for ( size_t index = 0; index < sizeof( uint64 ); ++index )
         {
-            pOutNonce[NetSecurityConstant::kAEADNonceSize - 1 - index] ^= static_cast<uint8>( packetNumber >> ( index * 8 ) );
+            pTail[index] ^= arrNumber[index];
         }
     }
 } // namespace sw

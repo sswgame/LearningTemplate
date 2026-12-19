@@ -54,6 +54,8 @@ namespace sw
         static constexpr int32  kWordCount   = static_cast<int32>( kWindowSize / kBitsPerWord );
 
         bool isMarked( uint64 packetNumber ) const;
+        /** @brief 창의 비트를 모두 지웁니다(처음 받을 때 · 창 너비 넘게 앞으로 갈 때). */
+        void clearBits();
 
     private:
         uint64 _arrBit[kWordCount];
@@ -188,14 +190,14 @@ namespace sw
         [[nodiscard]] static bool isKeyConfirmTagValid( NetSlotSecurity& security, uint32 serverIndex, uint64 serverSalt, const uint8* pTag );
 
         /**
-         * @brief 토큰 결속의 증명 태그를 @p pOutTag 에 만듭니다. 세션 비밀로 유도한 키로 빈 데이터를 봉인한 태그이고,
-         *        AAD가 두 솔트, 클라이언트 공개 키, 토큰이라 다른 응답에 옮겨 붙일 수 없습니다. 실패하면 @p pOutTag 를 건드리지 않습니다.
+         * @brief 토큰 결속의 증명 태그를 @p pOutTag 에 만듭니다. 세션 비밀로 유도한 키의 HKDF-SHA256 출력(PRF)이고, 전사가 두 솔트,
+         *        클라이언트 공개 키, 토큰이라 다른 응답에 옮겨 붙일 수 없습니다. AEAD 가 아니라 세션 알고리즘을 받지 않는다. 실패하면 @p pOutTag 를 건드리지 않습니다.
          */
-        [[nodiscard]] static bool computeProofTag( INetSecurityProvider& provider, NetAEADAlgorithm algorithm, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt,
-                                                   const uint8* pPublicKey, const uint8* pToken, int32 tokenSize, uint8* pOutTag );
-        /** @brief 증명 태그를 검사합니다. */
-        [[nodiscard]] static bool isProofTagValid( INetSecurityProvider& provider, NetAEADAlgorithm algorithm, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt,
-                                                   const uint8* pPublicKey, const uint8* pToken, int32 tokenSize, const uint8* pTag );
+        [[nodiscard]] static bool computeProofTag( INetSecurityProvider& provider, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt, const uint8* pPublicKey,
+                                                   const uint8* pToken, int32 tokenSize, uint8* pOutTag );
+        /** @brief 증명 태그를 검사합니다(상수 시간 비교). */
+        [[nodiscard]] static bool isProofTagValid( INetSecurityProvider& provider, const NetSessionSecret& secret, uint64 clientSalt, uint64 serverSalt, const uint8* pPublicKey,
+                                                   const uint8* pToken, int32 tokenSize, const uint8* pTag );
 
     private:
         vector<uint8> _listSealScratch; ///< 봉인한 암호문과 태그.

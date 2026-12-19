@@ -455,7 +455,7 @@
     "Source/Foundation/Network/Connection/NetEndpoint.cpp": {"integer": 10},
     "Source/Foundation/Network/Connection/NetFlowLog.cpp": {"integer": 1},
     "Source/Foundation/Network/Message/NetRequestClient.h": {"integer": 1},
-    "Source/Foundation/Network/Security/NetPacketSealer.cpp": {"integer": 4},
+    "Source/Foundation/Network/Security/NetPacketSealer.cpp": {"integer": 3},
     "Source/Foundation/Network/Transport/LinuxKernel/EpollStreamTransport.cpp": {"integer": 2},
     "Source/Foundation/Network/Transport/NetEmulationTransport.cpp": {"float": 1},
     "Source/Foundation/Network/Transport/PlatformSocketUtil.cpp": {"integer": 2},
