@@ -36,6 +36,20 @@ namespace sw
         bool isEmpty() const { return _count <= 0; }
         /** @brief 겹치면 잃게 되는 인스턴스 상태가 있으면 true 입니다. */
         bool hasInstanceState() const { return _customization.isEmpty() == false || _listDetachedPart.empty() == false || _damage > 0.0f; }
+        /** @brief id · 개수 · 개체 상태가 모두 같으면 true 입니다. 칸을 더하면 이것과 `copyInstanceState` 를 함께 고친다(바깥에서 칸을 나열하지 않는다). */
+        bool isSameContent( const InventorySlot& other ) const
+        {
+            return _itemID == other._itemID && _count == other._count && _durability == other._durability && _damage == other._damage && _listDetachedPart == other._listDetachedPart &&
+                   _customization.isEquivalent( other._customization );
+        }
+        /** @brief id · 개수는 두고 개체 상태(내구도 · 피해 · 뗀 부품 · 꾸미기)만 @p source 에서 옮깁니다. */
+        void copyInstanceState( const InventorySlot& source )
+        {
+            _listDetachedPart = source._listDetachedPart;
+            _durability       = source._durability;
+            _damage           = source._damage;
+            _customization    = source._customization; // 슬롯이 지킨 값이라 판이 찍혀 있다
+        }
 
         /** @brief 아이템 인스턴스의 꾸미기 값(염색, 부착물, 변형)입니다. 뜻은 외형 스키마가 정하고, 값이 있으면 쓴 스키마 판이 찍혀 있다. */
         const CustomizationValueSet& getCustomization() const { return _customization; }
@@ -79,8 +93,6 @@ namespace sw
 
         /** @brief 슬롯 수나 최대 무게가 음수이면 오류를 남기고 false 입니다(조용히 0 으로 맞추지 않습니다). 카탈로그는 빌린다 — 아이템 정의가 없는 판은 줄 없는 카탈로그를 준다(겹침 수 1). */
         [[nodiscard]] bool initialize( const ItemCatalog& catalog, int32 slotCount, float32 maxWeight = 0.0f );
-        /** @brief 슬롯 수를 바꿉니다(가방 교체). 슬롯이 줄어서 넘치는 것은 @p outListOverflow 로 나오며, 바닥에 떨어뜨리는 데 씁니다. */
-        void resize( int32 slotCount, vector<InventorySlot>& outListOverflow );
         /** @brief 최대 무게가 음수이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool setMaxWeight( float32 maxWeight );
         /** @brief 칸 @p slot 의 꾸미기 값을 바꿉니다(읽은 세이브의 값을 지금 스키마 판으로 올린 것). 칸이 없거나 비었거나 판을 찍지 않은 값이면 false 입니다. */
@@ -90,6 +102,11 @@ namespace sw
         int32 addItem( const hashed_string& itemID, int32 count );
         /** @brief 슬롯 하나(내구도 포함)를 통째로 넣습니다. 모두 들어갔으면 true 입니다. */
         [[nodiscard]] bool addStack( const InventorySlot& stack );
+        /**
+         * @brief 조각을 모두 넣거나 하나도 넣지 않습니다(조각마다 `addStack`). 하나라도 자리가 없으면 넣기 전 가방으로 되돌리고 false 입니다.
+         * @details 결과 · 돌려줌 · 되산 조각처럼 여럿을 한 번에 받는 거래가 쓴다. 조각마다 따로 자리를 보면 앞 조각이 뒤 조각의 자리를 먹어 나머지가 버려진다.
+         */
+        [[nodiscard]] bool addStacks( const vector<InventorySlot>& listStack );
         /** @brief `addStack` 으로 넣고, 자리가 없으면 넘침 목록에 둡니다(버릴 수 없는 아이템 — 불러오기가 벗긴 장비). */
         void addStackOrOverflow( const InventorySlot& stack );
         /**
@@ -134,10 +151,10 @@ namespace sw
         float32              getMaxWeight() const { return _maxWeight; }
         int32                getSlotCount() const { return static_cast<int32>( _listSlot.size() ); }
         const InventorySlot& getSlot( int32 slot ) const { return _listSlot[static_cast<size_t>( slot )]; }
-        /** @brief 아이템별 개수를 값 목록에 추가합니다. 세이브와 거래 화면에 씁니다. */
-        void               fillItemStackList( ItemStackList& outItems ) const;
-        uint32             getRevision() const { return _revision; }
-        const ItemCatalog* getCatalog() const { return _pCatalog; }
+        /** @brief 범위 안이고 비지 않은 칸입니다. 아니면 nullptr 입니다(명령 · 거래가 받은 칸 번호를 거르는 한 곳). */
+        const InventorySlot* findFilledSlot( int32 slot ) const { return isValidSlot( slot ) && _listSlot[static_cast<size_t>( slot )].isEmpty() == false ? &_listSlot[static_cast<size_t>( slot )] : nullptr; }
+        uint32               getRevision() const { return _revision; }
+        const ItemCatalog*   getCatalog() const { return _pCatalog; }
 
         /**
          * @brief 최대 무게와 슬롯별 아이템, 개수, 내구도, 외형 피해, 꾸미기 값, 떨어진 부품을 씁니다. 카탈로그는 `initialize` 가 받은 것이므로 저장하지 않습니다.

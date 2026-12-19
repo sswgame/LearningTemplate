@@ -90,7 +90,6 @@ namespace sw
         , _bFlushScheduled{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     VoxelPlayerComponent::~VoxelPlayerComponent() = default;
@@ -405,8 +404,7 @@ namespace sw
     {
         _bFlushScheduled                   = SW_FALSE;
         const GameObjectManager* pManager  = findManager();
-        const GameObject*        pObject   = pManager != nullptr ? pManager->resolveGameObject( getGameMode() ) : nullptr;
-        VoxelGameModeComponent*  pGameMode = pObject != nullptr ? pObject->getComponent<VoxelGameModeComponent>() : nullptr;
+        VoxelGameModeComponent*  pGameMode = pManager != nullptr ? findMutableGameMode<VoxelGameModeComponent>( *pManager ) : nullptr;
         for ( const BlockEdit& edit : _listPendingEdit )
         {
             if ( pGameMode != nullptr )

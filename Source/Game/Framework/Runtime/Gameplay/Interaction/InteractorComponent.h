@@ -61,6 +61,8 @@ namespace sw
         SW_REGISTERED_COMPONENT( InteractorComponent );
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics;
+        /** @brief `_keepDistanceScale` 의 기본값입니다. 하는 쪽 없이 코드로 들어간 숨는 자리(`HidingSpotComponent`)도 이 배율로 걸어 나감을 판정한다. */
+        static constexpr float32 kDefaultKeepDistanceScale = 1.25f;
 
         InteractorComponent();
         ~InteractorComponent() override = default;
@@ -83,6 +85,7 @@ namespace sw
 
         const InteractionPrompt& getPrompt() const { return _prompt; }
         GameObjectHandle         getFocus() const { return _focus; }
+        float32                  getKeepDistanceScale() const { return _keepDistanceScale; }
         bool                     isInteracting() const { return _session.isActive(); }
         /** @brief 진행 중인 반응 단계가 지금 누를 때인지입니다(`InteractionSession::isReactionOpen`). */
         FUNCTION( Watch = "Interaction.ReactionOpen", Tooltip = "1 while the interactor's reaction step window is open" )
@@ -156,7 +159,7 @@ namespace sw
         PROPERTY( Category = "Interaction", DisplayName = "Line Of Sight", Tooltip = "Ask the physics world whether the target is visible" )
         uint8 _bUseLineOfSight : 1;
         PROPERTY( Category = "Interaction", DisplayName = "Keep Distance Scale", Tooltip = "A focused target stays focused until it is this many times its reach away (hysteresis)", Min = 1.0 )
-        float32 _keepDistanceScale{ 1.25f };
+        float32 _keepDistanceScale{ kDefaultKeepDistanceScale };
         PROPERTY( RuntimeState, HideInInspector )
         vector<GameObjectHandle> _listPairedRoleObject{}; ///< 쥔 페어드 세션의 역할(에셋 순서)마다 참가 오브젝트. 상태 코덱의 페어드 진행과 짝이다
 

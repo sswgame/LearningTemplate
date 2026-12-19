@@ -173,7 +173,6 @@ namespace sw
     struct OnlineHostMethod
     {
         static constexpr uint16 kHello = OnlineMethodRange::kHost + 1; ///< 스키마 해시 비교. 연결의 첫 요청(로그인 없이)
-        static constexpr uint16 kPing  = OnlineMethodRange::kHost + 2; ///< 서버 시각(ms). Hello 뒤에 로그인 없이 부른다
     };
 } // namespace sw
 

@@ -64,14 +64,11 @@ namespace sw
     {
         if ( acquireRequired( _shopsPath, _pShops ) == false )
             return false;
-        const AppearanceDatabase* pDatabase = game::findSubsystem<AppearanceDatabase>();
-        const ItemCatalog*        pItems    = pDatabase != nullptr ? pDatabase->getItemCatalog() : nullptr;
-        if ( pItems == nullptr || _pShops->find( _shopID ) == nullptr )
+        if ( initializeShop( _shop ) == false || _pShops->find( _shopID ) == nullptr )
         {
             SW_LOG_ERROR_ID( "InventoryShopDemo.NoItemsOrShop", "Inventory shop demo needs the item catalog (AppearanceDatabase) and the shop '%#' in %#", _shopID.c_str(), _shopsPath.c_str() );
             return false;
         }
-        _shop.initialize( *_pShops, *pItems );
         _currency = _shop.getCurrency( _shopID );
         _wallet.clear();
         if ( _startingGold > 0 )
@@ -79,9 +76,8 @@ namespace sw
         return true;
     }
 
-    void InventoryShopDemoComponent::updateGame( GameSeconds frameTime )
+    void InventoryShopDemoComponent::updateGame( GameSeconds /*frameTime*/ )
     {
-        (void)frameTime;
         _listShopEvent.clear();
         _shop.pollEvents( _listShopEvent );
         for ( const ShopEvent& event : _listShopEvent )
@@ -114,24 +110,26 @@ namespace sw
     void InventoryShopDemoComponent::serializeGameState( StateIO& io )
     {
         io.header( InventoryShopDemoInternal::kStateFormat ); // 지갑은 상태 칸이라 `reflectedAs` 가 싣는다
+        // 다시 읽힌 카탈로그면 새 판으로 읽는다
         if ( io.valueInitialized( _shop, [this]( ShopManager& shop )
-        {
-            const AppearanceDatabase* const pDatabase = game::findSubsystem<AppearanceDatabase>();
-            const ItemCatalog* const        pItems    = pDatabase != nullptr ? pDatabase->getItemCatalog() : nullptr;
-            if ( _pShops == nullptr || pItems == nullptr )
-                return false;
-            shop.initialize( *_pShops, *pItems ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
-            return true;
-        } ) == false )
+        { return initializeShop( shop ); } ) == false )
             return;
+    }
+
+    bool InventoryShopDemoComponent::initializeShop( ShopManager& outShop ) const
+    {
+        const AppearanceDatabase* const pDatabase = game::findSubsystem<AppearanceDatabase>();
+        const ItemCatalog* const        pItems    = pDatabase != nullptr ? pDatabase->getItemCatalog() : nullptr;
+        if ( _pShops == nullptr || pItems == nullptr )
+            return false;
+        outShop.initialize( *_pShops, *pItems );
+        return true;
     }
 
     CharacterEquipmentComponent* InventoryShopDemoComponent::findCharacter() const
     {
-        GameObjectManager* const     pManager   = findMutableManager();
-        GameObject*                  pObject    = pManager != nullptr ? pManager->findGameObjectByName( _characterName ) : nullptr;
-        CharacterEquipmentComponent* pCharacter = pObject != nullptr ? pObject->getComponent<CharacterEquipmentComponent>() : nullptr;
-        return pCharacter != nullptr && pCharacter->isStarted() ? pCharacter : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
+        return pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
     }
 
     void InventoryShopDemoComponent::CommandReceiverPort::receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted )

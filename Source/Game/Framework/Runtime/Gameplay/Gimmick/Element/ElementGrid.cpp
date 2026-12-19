@@ -393,19 +393,11 @@ namespace sw
 
     uint64 ElementGrid::computeStateHash() const
     {
+        // 저장 바이트를 해시한다 — 칸을 따로 나열하면 저장에 더한 칸(고정 스텝 남은 시간)이 해시에서 빠진다.
+        Archive archive;
+        writeState( archive );
         Hasher builder;
-        for ( const Cell& cell : _listCell )
-        {
-            builder.add( cell._material );
-            builder.add( cell._statusBits );
-            for ( const uint8 value : cell._arrStatusValue )
-            {
-                builder.add( value );
-            }
-        }
-        builder.add( _wind._x );
-        builder.add( _wind._y );
-        builder.add( _stepCount );
+        builder.add( archive.getData(), static_cast<size_t>( archive.getSize() ) );
         return builder.finish();
     }
 

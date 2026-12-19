@@ -94,7 +94,6 @@ namespace sw
         , _bFrameStale{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
         _graphPlayer.setPlayableSource( &_clipSource );
         _graphPlayer.setDefaultBlendSeconds( Duration::zero() );
     }

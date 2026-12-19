@@ -138,7 +138,6 @@ namespace sw
         , _bPhotoModeCut{ SW_FALSE }
         , _bResolvePending{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     CameraDirectorComponent::~CameraDirectorComponent() = default;

@@ -14,7 +14,6 @@
 namespace sw
 {
     struct InteractionCandidate;
-    class ILineOfSightQuery;
 
     class GameObjectManager;
 
@@ -40,10 +39,11 @@ namespace sw
         /** @brief 거리와 각만 보고 후보가 닿는지 판정합니다. 시야는 보지 않습니다. @p outDistance 는 공간에 맞춘 거리입니다. */
         static bool isInReach( const InteractionView& viewer, const InteractionCandidate& candidate, float32& outDistance );
         /**
-         * @brief 닿고(`isInReach`) 보이는 후보 중 우선도가 가장 높고, 같으면 가장 가까운 것의 번호입니다. 보이는지는 @p pLineOfSight 가 있고 후보가 시야를 요구할 때만 검사합니다.
+         * @brief 닿고(`isInReach`) 보이는 후보 중 우선도가 가장 높고, 같으면 가장 가까운 것의 번호입니다. 보이는지는 @p pLineOfSightScene 이 있고 후보가 시야를 요구할 때만
+         *        그 씬의 물리(`ScenePhysicsWorldQuery::hasLineOfSight`)로 검사합니다.
          * @details 시야 질의는 거리와 각을 통과한 후보에만 가까운 순으로 한다. 광선 검사가 비싸기 때문이다. 고를 후보가 없으면 비어 있다.
          */
-        static optional<int32> selectBest( const InteractionView& viewer, const vector<InteractionCandidate>& listCandidate, const ILineOfSightQuery* pLineOfSight );
+        static optional<int32> selectBest( const InteractionView& viewer, const vector<InteractionCandidate>& listCandidate, const GameObjectManager* pLineOfSightScene );
     };
 } // namespace sw
 
@@ -58,36 +58,5 @@ namespace sw
         float32 _maxAngle{ 0.0f }; ///< 라디안이며, 0 이면 검사하지 않는다
         int32   _priority{ 0 };    ///< 높을수록 먼저 고른다. 같으면 가까운 것을 고른다
         uint8   _bRequiresLineOfSight{ SW_TRUE };
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 눈에서 대상이 보이는지 묻는 인터페이스입니다. 물리 백엔드와 테스트용 가짜 구현이 있습니다. */
-    class ILineOfSightQuery
-    {
-    public:
-        ILineOfSightQuery()          = default;
-        virtual ~ILineOfSightQuery() = default;
-
-        ILineOfSightQuery( const ILineOfSightQuery& )            = default;
-        ILineOfSightQuery& operator=( const ILineOfSightQuery& ) = default;
-
-        virtual bool hasLineOfSight( const float3& from, const float3& to, uint64 viewerObjectID, uint64 targetObjectID ) const = 0;
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 월드 질의로 시야를 판정합니다. `WorldQuery` 를 씁니다(등록된 서비스, 없으면 씬의 물리). */
-    class SW_GAME_API WorldLineOfSightQuery final : public ILineOfSightQuery
-    {
-    public:
-        explicit WorldLineOfSightQuery( const GameObjectManager& manager );
-
-        bool hasLineOfSight( const float3& from, const float3& to, uint64 viewerObjectID, uint64 targetObjectID ) const override;
-
-    private:
-        const GameObjectManager& _manager;
     };
 } // namespace sw

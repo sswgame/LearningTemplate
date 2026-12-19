@@ -105,7 +105,7 @@ namespace sw
         vector<AccountID> _listAccountID{}; ///< BulkMail 에서 쓰며 12개 이하이다. 우편 하나가 쓰기 넷이라 감사와 멱등 기록까지 한 트랜잭션(64) 안에 들어간다
         PROPERTY( MaxCount = AdminProtocol::kMaxTextSize )
         string _displayName{}; ///< LookupAccount 에서 계정 id 대신 쓴다. 계정 키트의 이름 색인으로 찾으므로 접속하지 않은 계정도 찾는다
-        PROPERTY( MaxCount = ServiceAuditEntry::kMaxTextSize )
+        PROPERTY( MaxCount = ServiceAuditEntry::kMaxSubjectSize )
         string _subject{}; ///< ListAudit 의 주체 접두어이다(예: `acct.<16진>/`)
         PROPERTY()
         LedgerAssetID _assetID{}; ///< 자산 명령만 쓴다. 규칙 밖 글은 와이어 읽기가 거절한다(`LedgerAssetID::validateRead`)
@@ -288,13 +288,11 @@ namespace sw
         static constexpr int32           kMaxReportListCount = 10; ///< 신고 하나가 문맥 줄 20 개를 담아 커서 한 번에 열 개까지만 싣는다
         static constexpr int32           kMaxEventJSONSize   = 8192;
         static constexpr int32           kMaxLiveEventCount  = 64;
-        static constexpr int32           kMaxTextSize        = ServiceAuditEntry::kMaxTextSize; ///< 문구 상한이다(표시 이름 조회). 감사 줄의 상한이고 제재 사유의 상한과 같다(아래 static_assert)
+        static constexpr int32           kMaxTextSize        = 256; ///< 표시 이름 조회 문구의 상한이다. 감사 대상 · 제재 사유는 제 형식의 상수(`ServiceAuditEntry` · `ServiceSanctionState`)를 따른다
         static constexpr int32           kMaxMessageKeySize  = 64;
         static constexpr int32           kMaxEventIDSize     = 48;
 
         /** @brief 명령에 필요한 등급을 반환합니다. 제재는 종류에 따라 다릅니다. 모르는 메서드는 `Count` 이며 누구도 가질 수 없는 등급입니다. */
         static AdminRole getRequiredRole( uint16 method, ServiceSanctionKind sanctionKind );
     };
-
-    static_assert( AdminProtocol::kMaxTextSize == ServiceSanctionState::kMaxReasonCodeSize, "the admin text limit and the sanction reason limit are one wire value" );
 } // namespace sw

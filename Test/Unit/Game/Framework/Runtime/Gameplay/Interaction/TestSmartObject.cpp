@@ -77,38 +77,42 @@ namespace
     using Util = SmartObjectTestUtil;
 } // namespace
 
-/** @brief [SmartObjectTest] 한 쪽은 슬롯 하나만 차지하고, 남이 차지한 슬롯은 거절하며, 같은 슬롯을 다시 차지하면 그대로다. 범위 밖 · 빈 id 는 거절한다 */
+/** @brief [SmartObjectTest] 한 쪽은 슬롯 하나만 차지하고, 남이 차지한 슬롯은 거절하며, 같은 슬롯을 다시 차지하면 그대로다. 범위 밖은 거절한다 */
 SW_TEST_CASE( SmartObjectTest, SlotHoldsOneClaimant )
 {
-    SmartObjectSlots slots;
-    slots.initialize( Util::makeDefinition( "Bench" ) );
-    SW_EXPECT_EQUAL( 3, slots.countFree() );
-    SW_EXPECT_TRUE( slots.claim( 0, 11 ) );
-    SW_EXPECT_TRUE( slots.claim( 0, 11 ) );  // 멱등
-    SW_EXPECT_FALSE( slots.claim( 0, 22 ) ); // 남의 자리
-    SW_EXPECT_FALSE( slots.claim( 1, 11 ) ); // 이미 하나를 차지했다
-    SW_EXPECT_FALSE( slots.claim( 3, 22 ) );
-    SW_EXPECT_FALSE( slots.claim( -1, 22 ) );
-    SW_EXPECT_FALSE( slots.claim( 1, 0 ) ); // 0 은 빈 자리 표시다
-    SW_EXPECT_EQUAL( 2, slots.countFree() );
-    SW_EXPECT_TRUE( slots.release( 11 ) );
-    SW_EXPECT_FALSE( slots.release( 11 ) );
-    SW_EXPECT_TRUE( slots.claim( 0, 22 ) );
+    GameObjectManager     manager;
+    SmartObjectComponent* pSmart  = Util::makeObject( manager, "Bench", float3{} );
+    GameObject*           pFirst  = manager.createGameObject( hashed_string( "Anna" ) );
+    GameObject*           pSecond = manager.createGameObject( hashed_string( "Ben" ) );
+    SW_EXPECT_EQUAL( 3, pSmart->countFreeSlots() );
+    SW_EXPECT_TRUE( pSmart->claimSlot( *pFirst, 0 ) );
+    SW_EXPECT_TRUE( pSmart->claimSlot( *pFirst, 0 ) );   // 멱등
+    SW_EXPECT_FALSE( pSmart->claimSlot( *pSecond, 0 ) ); // 남의 자리
+    SW_EXPECT_FALSE( pSmart->claimSlot( *pFirst, 1 ) );  // 이미 하나를 차지했다
+    SW_EXPECT_FALSE( pSmart->claimSlot( *pSecond, 3 ) );
+    SW_EXPECT_FALSE( pSmart->claimSlot( *pSecond, -1 ) );
+    SW_EXPECT_EQUAL( 2, pSmart->countFreeSlots() );
+    SW_EXPECT_TRUE( pSmart->releaseSlot( *pFirst ) );
+    SW_EXPECT_FALSE( pSmart->releaseSlot( *pFirst ) );
+    SW_EXPECT_TRUE( pSmart->claimSlot( *pSecond, 0 ) );
 }
 
-/** @brief [SmartObjectTest] 찾기는 요구한 태그를 모두 가진 빈 슬롯 가운데 앞의 것이고, 다 차면 비어 있다 */
+/** @brief [SmartObjectTest] 빈 슬롯 차지는 요구한 태그를 모두 가진 빈 슬롯 가운데 앞의 것이고, 다 차면 비어 있다 */
 SW_TEST_CASE( SmartObjectTest, FreeSlotSearchFollowsTags )
 {
-    SmartObjectSlots slots;
-    slots.initialize( Util::makeDefinition( "Bench" ) );
-    SW_EXPECT_EQUAL( 2, slots.findFreeSlot( Util::makeTags( "Activity.Craft" ) ).value() );
-    SW_EXPECT_EQUAL( 0, slots.findFreeSlot( Util::makeTags( "Activity.Sit" ) ).value() );
-    SW_EXPECT_TRUE( slots.claim( 0, 11 ) );
-    SW_EXPECT_EQUAL( 1, slots.findFreeSlot( Util::makeTags( "Activity.Sit" ) ).value() );
-    SW_EXPECT_TRUE( slots.claim( 1, 22 ) );
-    SW_EXPECT_FALSE( slots.findFreeSlot( Util::makeTags( "Activity.Sit" ) ).has_value() ); // 만드는 자리는 남았지만 태그가 다르다
-    SW_EXPECT_EQUAL( 2, slots.findFreeSlot( TagContainer{} ).value() );
-    SW_EXPECT_EQUAL( 1, slots.findSlotOf( 22 ).value() );
+    GameObjectManager     manager;
+    SmartObjectComponent* pSmart   = Util::makeObject( manager, "Bench", float3{} );
+    GameObject*           pCrafter = manager.createGameObject( hashed_string( "Cora" ) );
+    GameObject*           pFirst   = manager.createGameObject( hashed_string( "Anna" ) );
+    GameObject*           pSecond  = manager.createGameObject( hashed_string( "Ben" ) );
+    GameObject*           pThird   = manager.createGameObject( hashed_string( "Carl" ) );
+    SW_EXPECT_EQUAL( 2, pSmart->claimFreeSlot( *pCrafter, Util::makeTags( "Activity.Craft" ) ).value() );
+    SW_EXPECT_TRUE( pSmart->releaseSlot( *pCrafter ) );
+    SW_EXPECT_EQUAL( 0, pSmart->claimFreeSlot( *pFirst, Util::makeTags( "Activity.Sit" ) ).value() );
+    SW_EXPECT_EQUAL( 1, pSmart->claimFreeSlot( *pSecond, Util::makeTags( "Activity.Sit" ) ).value() );
+    SW_EXPECT_FALSE( pSmart->claimFreeSlot( *pThird, Util::makeTags( "Activity.Sit" ) ).has_value() ); // 만드는 자리는 남았지만 태그가 다르다
+    SW_EXPECT_EQUAL( 2, pSmart->claimFreeSlot( *pThird, TagContainer{} ).value() );
+    SW_EXPECT_EQUAL( 1, pSmart->findSlotOf( *pSecond ).value() );
 }
 
 /** @brief [SmartObjectTest] 컴포넌트: 차지한 오브젝트가 사라지면 다음에 찾는 이가 그 자리를 얻고, 슬롯 자리는 오브젝트의 월드 자세를 따른다 */

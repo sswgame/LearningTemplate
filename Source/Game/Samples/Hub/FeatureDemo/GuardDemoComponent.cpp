@@ -115,7 +115,7 @@ namespace sw
 
         const AIPerceivedTarget* pSeen = _perception.findNearestSeen( eye );
         _seenTarget                    = findName( pSeen != nullptr ? pSeen->_id : 0 );
-        _heardTarget                   = findName( 0 );
+        _heardTarget                   = hashed_string{};
         for ( const AIPerceivedTarget& target : _perception.getTargets() )
         {
             if ( target._bHeard == SW_TRUE )
@@ -129,14 +129,21 @@ namespace sw
         refreshLockedTarget();
     }
 
+    bool GuardDemoComponent::readEyeAndCandidates( float3& outEye, float3& outForward, vector<LockOnCandidate>& outListCandidate ) const
+    {
+        if ( readEye( outEye, outForward ) == false )
+            return false;
+        gatherLockCandidates( outListCandidate );
+        return true;
+    }
+
     bool GuardDemoComponent::lockBest()
     {
-        float3 eye{};
-        float3 forward{};
-        if ( readEye( eye, forward ) == false )
-            return false;
+        float3                  eye{};
+        float3                  forward{};
         vector<LockOnCandidate> listCandidate;
-        gatherLockCandidates( listCandidate );
+        if ( readEyeAndCandidates( eye, forward, listCandidate ) == false )
+            return false;
         const bool bLocked = _lockOn.pickBest( eye, forward, listCandidate ) != 0;
         refreshLockedTarget();
         return bLocked;
@@ -144,12 +151,11 @@ namespace sw
 
     void GuardDemoComponent::cycleLock( int32 direction )
     {
-        float3 eye{};
-        float3 forward{};
-        if ( readEye( eye, forward ) == false )
-            return;
+        float3                  eye{};
+        float3                  forward{};
         vector<LockOnCandidate> listCandidate;
-        gatherLockCandidates( listCandidate );
+        if ( readEyeAndCandidates( eye, forward, listCandidate ) == false )
+            return;
         (void)_lockOn.cycle( eye, forward, listCandidate, direction ); // 그쪽에 없으면 그대로다
         refreshLockedTarget();
     }

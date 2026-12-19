@@ -40,7 +40,6 @@ namespace sw
         }
         [[nodiscard]] static bool encode( const TRecord& record, SecretBytes& outBytes )
         {
-            static_assert( ServiceRecordUtil::kMaxEncodedSize == static_cast<size_t>( IServiceStoreConnection::kMaxRecordSize ), "the record writer limit must be the store record limit" );
             (void)s_recordType;
             return ServiceRecordUtil::encode( record, outBytes );
         }

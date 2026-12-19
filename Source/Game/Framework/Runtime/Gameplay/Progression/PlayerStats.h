@@ -17,6 +17,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -24,9 +25,7 @@
 namespace sw
 {
     class Archive;
-    class ILocalStore;
     class XMLNode;
-    struct LocalStoreCompletion;
 
     /** @brief 통계가 값을 받는 방법입니다. 데이터(`kind`)에는 이름 그대로 적습니다. */
     ENUM()
@@ -94,7 +93,7 @@ namespace sw
     /**
      * @class StatCatalog
      * @brief `<StatCatalog><Stat id="enemies_killed" kind="Counter" name="Enemies" max="1000000"/><Achievement id="first_blood" stat="enemies_killed" threshold="1"/>…</StatCatalog>` 를 읽습니다.
-     * @details 알 수 없는 `kind` 는 오류이고 그 정의는 뺍니다. 같은 id 의 업적은 뒤의 것이 바꿉니다.
+     * @details 알 수 없는 `kind` 는 오류이고 그 정의는 뺍니다. 통계 · 업적의 id 가 겹치면 오류이고 파일째 거절합니다(`GameDataXML::addUnique`).
      */
     class SW_GAME_API StatCatalog : public XMLCatalog<StatCatalog>
     {
@@ -110,14 +109,11 @@ namespace sw
 
         StatCatalog();
 
-        /** @brief 코드로 정의를 추가합니다. 같은 id 가 있으면 교체합니다. */
-        void addStat( const StatDef& def );
+        const StatDef*         findStat( const hashed_string& id ) const { return _statCatalog.find( id ); }
+        const vector<StatDef>& getStats() const { return _statCatalog.getAll(); }
 
-        const StatDef*         findStat( const hashed_string& id ) const;
-        const vector<StatDef>& getStats() const { return _listStat; }
-
-        const AchievementDef*         findAchievement( const hashed_string& id ) const;
-        const vector<AchievementDef>& getAchievements() const { return _listAchievement; }
+        const AchievementDef*         findAchievement( const hashed_string& id ) const { return _achievementCatalog.find( id ); }
+        const vector<AchievementDef>& getAchievements() const { return _achievementCatalog.getAll(); }
 
     private:
         static constexpr const utf8* kXMLRootName = "StatCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -126,9 +122,8 @@ namespace sw
         [[nodiscard]] bool           loadAchievement( const XMLNode& node, ValidationContext& context );
 
     private:
-        vector<StatDef>                      _listStat;
-        unordered_map<hashed_string, uint32> _mapIndex;
-        vector<AchievementDef>               _listAchievement;
+        GameCatalog<StatDef>        _statCatalog;
+        GameCatalog<AchievementDef> _achievementCatalog;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<StatCatalog>::acquire` 로 한 벌을 받습니다. */
@@ -143,8 +138,8 @@ namespace sw
      * @details - 값은 `increment`(카운터), `submit`(최대와 최소로, 기록이 좋아질 때만 바뀜), `addTime`(시간)으로 바꾼다. 정의와 다른 종류로 부르면 경고를 남기고 무시한다.
      *            Steam 이 INT 통계에 FLOAT 를 넣으면 거절하는 것과 같다. 알 수 없는 id 도 경고를 남기고 무시한다.
      *          - 값이 실제로 바뀌면 등록한 듣는 쪽마다 `StatChange` 를 넘긴다. 업적, UI, 텔레메트리가 여기에 연결된다.
-     *          - 저장은 프로필과 함께 한다. `writeState` 와 `readState` 는 id 이름으로 쓰므로 정의 순서가 바뀌어도 맞고, 없어진 정의의 값은 경고를 남기고 버린다.
-     *            디스크로는 로컬 저장 슬롯(`saveToSlot` · `loadFromCompletion`)으로만 나간다. 읽기는 알림을 내지 않는다.
+     *          - 저장은 프로필과 함께 한다(`PlayerStatsSubsystem` 의 상태 바이트). `writeState` 와 `readState` 는 id 이름으로 쓰므로 정의 순서가 바뀌어도 맞고, 없어진 정의의 값은 경고를 남기고 버린다.
+     *            읽기는 알림을 내지 않는다.
      *          Steam 의 `ISteamUserStats`(INT, FLOAT, 최대 변화량), 언리얼 Online Stats, 유니티 게임 서비스 통계의 로컬 버전이다. 서버 동기화와 평균 비율은 없다.
      */
     class SW_GAME_API PlayerStats
@@ -181,13 +176,6 @@ namespace sw
 
         /** @brief `writeState` 가 쓴 바이트로 상태를 복원합니다. 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다. 카탈로그에 없는 id 의 값은 경고를 남기고 버립니다. */
         SW_DECLARE_STATE_IO();
-        /**
-         * @brief 로컬 저장 슬롯 @p slot 에 쓰기를 맡기고 요청 id 를 반환합니다(`SaveGame::saveToSlot` 과 같은 꼴).
-         * @details 디스크 경로는 받지 않는다. 언리얼 `SaveGameToSlot` · 유니티 `PlayerPrefs` 처럼 이름만 받아야 봉투 체크섬 · 직전 세대 · 내구 쓰기를 건너뛰는 길이 생기지 않는다.
-         */
-        uint64 saveToSlot( ILocalStore& store, string_view slot ) const;
-        /** @brief 읽기 완료에서 불러옵니다. 읽기가 실패했거나 형식 판이 다르거나 바이트가 깨졌으면 false 이고 상태는 그대로입니다. 알림은 내지 않습니다. */
-        [[nodiscard]] bool loadFromCompletion( const LocalStoreCompletion& completion );
 
     private:
         /** @brief 정의를 찾고 종류를 확인합니다. 맞지 않으면 경고를 남기고 nullptr 를 반환합니다. */

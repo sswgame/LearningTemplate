@@ -107,7 +107,6 @@ namespace sw
         , _markers{}
         , _hudViewModel{}
     {
-        setCanEverTick( true );
     }
 
     SurvivalHorrorAvatarComponent::~SurvivalHorrorAvatarComponent() = default;

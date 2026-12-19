@@ -107,6 +107,8 @@ namespace sw
         float3 computeFlowDirection( const float4x4& world, const float3& position ) const;
         /** @brief 모양을 감싸는 로컬 반 크기(퍼짐 포함)입니다 — 구 · 원기둥은 반지름을 x · z 에 둔다. 월드 경계 상자의 바탕이다. */
         float3 computeLocalHalfExtents() const;
+        /** @brief 로컬 반 크기 상자를 오너 월드 행렬 @p world 로 옮긴 경계 상자입니다(수평 범위 · 스트리밍 경계 · 후보 질의가 함께 쓴다). */
+        AABB computeWorldBounds( const float4x4& world ) const;
         /** @brief `sampleAt` 의 본문입니다 — 오너 월드 행렬 @p world 와 그 역 @p worldInverse 를 받는다(`updateZone` 이 프레임에 한 번 푼다). */
         [[nodiscard]] bool sampleInWorld( const float4x4& world, const float4x4& worldInverse, const float3& position, float32 bodyHeight, ZoneSample& outSample ) const;
 

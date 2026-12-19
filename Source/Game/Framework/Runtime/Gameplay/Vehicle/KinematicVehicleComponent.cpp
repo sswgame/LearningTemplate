@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -96,7 +97,6 @@ namespace sw
         , _bUsePhysicsGround{ SW_TRUE }
         , _bReady{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     KinematicVehicleComponent::~KinematicVehicleComponent() = default;
@@ -202,13 +202,11 @@ namespace sw
 
     KinematicVehicleInput KinematicVehicleComponent::toVehicleInput( const ControlIntent& intent, float32 vehicleYaw, optional<int32> driftIndex, optional<int32> boostIndex, optional<int32> jumpIndex )
     {
-        // 가고 싶은 월드 방향을 차 기준으로 바꾼다. 앞 성분은 페달, 옆 성분은 조향이다. 요가 0 이면 앞은 +Z 이고 오른쪽은 +X 이다.
-        const float3          worldMove = intent.computeWorldMove();
-        const float32         sinYaw    = MathUtil::sin( vehicleYaw );
-        const float32         cosYaw    = MathUtil::cos( vehicleYaw );
+        // 가고 싶은 월드 방향을 차 기준으로 바꾼다. 앞 성분은 페달, 옆 성분은 조향이다(배 · 바퀴 차와 같은 투영).
+        const float2          localMove = intent.computeLocalMove( OrientationUtil::computeLookDirection( vehicleYaw, 0.0f ) );
         KinematicVehicleInput input{};
-        input._throttle      = MathUtil::clamp( worldMove._x * sinYaw + worldMove._z * cosYaw, -1.0f, 1.0f );
-        input._steer         = MathUtil::clamp( worldMove._x * cosYaw - worldMove._z * sinYaw, -1.0f, 1.0f );
+        input._throttle      = localMove._y;
+        input._steer         = localMove._x;
         input._bDriftHeld    = intent.isDown( std::move( driftIndex ) ) ? SW_TRUE : SW_FALSE;
         input._bBoostPressed = intent.wasTriggered( std::move( boostIndex ) ) ? SW_TRUE : SW_FALSE;
         input._bJumpPressed  = intent.wasTriggered( std::move( jumpIndex ) ) ? SW_TRUE : SW_FALSE;

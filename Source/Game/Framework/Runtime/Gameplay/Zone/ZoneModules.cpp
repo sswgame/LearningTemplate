@@ -338,7 +338,7 @@ namespace sw
             void onSourceBegin( GameObjectManager& manager, const ZoneCompiledModule& module ) const override
             {
                 const GameplayContext     empty;
-                const hashed_string       area( module.getText( Area ).c_str() );
+                const hashed_string&      area     = module.getTextName( Area );
                 const float32             cost     = module.evaluateNumber( Cost, empty );
                 const bool                bBlocked = module.evaluateNumber( Blocked, empty ) != 0.0f;
                 SceneNavigationSubsystem& nav      = manager.getSubsystem<SceneNavigationSubsystem>();

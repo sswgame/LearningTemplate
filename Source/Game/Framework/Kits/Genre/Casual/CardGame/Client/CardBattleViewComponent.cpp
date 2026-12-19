@@ -39,7 +39,6 @@ namespace sw
         , _hudViewModel{ nullptr }
         , _pickEdge{}
     {
-        setCanEverTick( true );
     }
 
     CardBattleViewComponent::~CardBattleViewComponent() = default;

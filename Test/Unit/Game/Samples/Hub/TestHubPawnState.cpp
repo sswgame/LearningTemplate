@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
 #include "Game/Samples/Hub/HubPawnReplicationComponent.h"
@@ -38,10 +39,10 @@ SW_TEST_CASE( HubPawnStateTest, OwnerStateRoundTripsExactly )
 {
     const HubPawnState sent = makeRidingState();
     vector<uint8>      bytes;
-    SW_REQUIRE_TRUE( HubPawnReplicationComponent::writeState( sent, bytes ) );
+    SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( sent, bytes ) );
     SW_EXPECT_TRUE( static_cast<int32>( bytes.size() ) <= NetSnapshot::kMaxNetObjectBytes );
     HubPawnState received;
-    SW_REQUIRE_TRUE( HubPawnReplicationComponent::readState( bytes, received ) );
+    SW_REQUIRE_TRUE( ReplicatedLayout::readFullBytes( bytes, received ) );
     SW_EXPECT_TRUE( received._walk._motion._position == sent._walk._motion._position );
     SW_EXPECT_EQUAL( sent._walk._motion._verticalSpeed, received._walk._motion._verticalSpeed );
     SW_EXPECT_TRUE( received._walk._velocity == sent._walk._velocity );
@@ -58,15 +59,15 @@ SW_TEST_CASE( HubPawnStateTest, BrokenStatesAreRefused )
     vector<uint8> bytes;
     HubPawnState  broken              = makeRidingState();
     broken._walk._motion._position._x = std::numeric_limits<float32>::quiet_NaN();
-    SW_EXPECT_FALSE( HubPawnReplicationComponent::writeState( broken, bytes ) );
+    SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( broken, bytes ) );
     HubPawnState badMount = makeRidingState();
     badMount._mountNumber = static_cast<uint8>( HubPawnReplicationComponent::kMaxMount + 1u );
-    SW_EXPECT_FALSE( HubPawnReplicationComponent::writeState( badMount, bytes ) );
+    SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( badMount, bytes ) );
 
-    SW_REQUIRE_TRUE( HubPawnReplicationComponent::writeState( makeRidingState(), bytes ) );
+    SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( makeRidingState(), bytes ) );
     const vector<uint8> truncated( bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>( bytes.size() / 2 ) );
     HubPawnState        received;
-    SW_EXPECT_FALSE( HubPawnReplicationComponent::readState( truncated, received ) );
+    SW_EXPECT_FALSE( ReplicatedLayout::readFullBytes( truncated, received ) );
     SW_EXPECT_EQUAL( uint8{ 0 }, received._mountNumber ); // 실패하면 값을 바꾸지 않는다
 }
 

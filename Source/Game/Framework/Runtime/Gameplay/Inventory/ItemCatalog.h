@@ -96,7 +96,6 @@ namespace sw
         int32 _height{ 1 };
     };
 
-    /** @brief 아이템 한 종류입니다. 분류, 장비 슬롯, 태그는 문자열 id 이므로 장르마다 자유롭게 정합니다. */
     /** @brief 장착 조건(`<Requires …/>`)의 칸입니다. `set` · `equippedTag` · `characterTag` · `bodyShape` 중 정확히 하나를 적는다(읽기가 본다). 몸 모양은 이름 목록이라 손으로 푼다. */
     REFLECT()
     struct SW_GAME_API EquipmentRequiresParams
@@ -115,6 +114,7 @@ namespace sw
         string _bodyShape{}; ///< 몸 이름 목록 글이라 카탈로그가 손으로 푼다
     };
 
+    /** @brief 아이템 한 종류입니다. 분류, 장비 슬롯, 태그는 문자열 id 이므로 장르마다 자유롭게 정합니다. */
     REFLECT()
     struct SW_GAME_API ItemDef
     {

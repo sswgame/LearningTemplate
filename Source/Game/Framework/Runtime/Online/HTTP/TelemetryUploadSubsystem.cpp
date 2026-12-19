@@ -18,6 +18,20 @@ namespace sw
         struct TelemetryUploadSubsystemInternal
         {
             static constexpr const utf8* kTrustOption = "telemetryUploadTrustFile in gamesettings";
+
+            /** @brief @p endpoint 를 기동 때 한 번 읽고 @p client 를 띄워 그 호스트의 TLS 를 등록합니다. 업로더는 돌려준 주소만 쓴다. */
+            static expected<SecureURL> startClient( BlockingHTTPClient& client, const string& endpoint, string_view trustFile )
+            {
+                expected<SecureURL> endpointURL = SecureURL::parseFromConfig( endpoint );
+                if ( endpointURL.has_value() == false )
+                    return endpointURL;
+                if ( client.initialize() == false )
+                    return unexpected( Error{ ErrorKind::ExternalFailure, "the HTTP client could not start" } );
+                const expected<void> tls = client.registerHostTLS( *endpointURL, trustFile, kTrustOption );
+                if ( tls.has_value() == false )
+                    return unexpected( tls.error() );
+                return endpointURL;
+            }
         };
     } // namespace
 } // namespace sw
@@ -92,14 +106,9 @@ namespace sw
         SecretText apiKey;
         if ( _settings._telemetryUploadKeyEnvironment.empty() == false && SecretText::tryReadEnvironmentNonEmpty( _settings._telemetryUploadKeyEnvironment, apiKey ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the API key environment variable (telemetryUploadKeyEnvironment) is empty", _settings._telemetryUploadKeyEnvironment } );
-        const expected<SecureURL> endpointURL = SecureURL::parseFromConfig( endpoint ); // 기동 때 한 번 — 업로더는 담긴 주소만 쓴다
+        const expected<SecureURL> endpointURL = TelemetryUploadSubsystemInternal::startClient( _telemetryClient, endpoint, _settings._telemetryUploadTrustFile );
         if ( endpointURL.has_value() == false )
             return unexpected( endpointURL.error() );
-        if ( _telemetryClient.initialize() == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the HTTP client could not start" } );
-        expected<void> tls = _telemetryClient.registerHostTLS( *endpointURL, _settings._telemetryUploadTrustFile, TelemetryUploadSubsystemInternal::kTrustOption );
-        if ( tls.has_value() == false )
-            return tls;
         _pTelemetryUploader = make_unique<HTTPTelemetryUploader>( _telemetryClient, *endpointURL, apiKey );
         pTelemetry->setUploader( *_pTelemetryUploader );
         _pTelemetry = pTelemetry;
@@ -117,14 +126,9 @@ namespace sw
             SW_LOG_INFO_ID( "TelemetryUploadSubsystem.NoCrashReports", "[TelemetryUpload] this host bundles no crash reports - '%#' is not used", endpoint.c_str() );
             return {};
         }
-        const expected<SecureURL> endpointURL = SecureURL::parseFromConfig( endpoint );
+        const expected<SecureURL> endpointURL = TelemetryUploadSubsystemInternal::startClient( _crashClient, endpoint, _settings._telemetryUploadTrustFile );
         if ( endpointURL.has_value() == false )
             return unexpected( endpointURL.error() );
-        if ( _crashClient.initialize() == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the HTTP client could not start" } );
-        expected<void> tls = _crashClient.registerHostTLS( *endpointURL, _settings._telemetryUploadTrustFile, TelemetryUploadSubsystemInternal::kTrustOption );
-        if ( tls.has_value() == false )
-            return tls;
         _pCrashUploader = make_unique<HTTPCrashReportUploader>( _crashClient, *endpointURL );
         _crashWorker.start( GameFrameworkThreadAccess::getKey(), "CrashUpload", SW_DELEGATE_METHOD( DedicatedWorker<CrashUploadJob>::ProcessDelegate, &TelemetryUploadSubsystem::uploadCrashReports, this ) );
         CrashUploadJob job;

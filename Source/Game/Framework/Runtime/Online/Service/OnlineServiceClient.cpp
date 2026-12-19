@@ -47,8 +47,6 @@ namespace sw
         , _now{ 0 }
         , _nextConnectMs{ 0 }
         , _backoff{ ExponentialBackoff::createWithRandomSeed( OnlineServiceClientInternal::kFirstBackoff ) }
-        , _serverTime{ 0 }
-        , _remoteConfigHash{ 0 }
         , _schemaHash{ 0 }
         , _requestIDAllocator{}
         , _state{ OnlineClientState::Disconnected }
@@ -60,10 +58,8 @@ namespace sw
 
     OnlineClientService::~OnlineClientService()
     {
-        while ( _listRegisteredClient.empty() == false )
-        {
-            _listRegisteredClient.back()->unregisterClientService( this ); // 목록에서 자기를 지운다
-        }
+        if ( _pRegisteredClient != nullptr )
+            _pRegisteredClient->unregisterClientService( this );
     }
 
     OnlineServiceClient::~OnlineServiceClient()
@@ -71,8 +67,7 @@ namespace sw
         shutdown();
         for ( OnlineClientService* pService : _listService ) // 키트가 더 오래 살면 그 소멸자가 파괴된 이 객체를 부르지 않게 끊는다
         {
-            VectorUtil::removeIf( pService->_listRegisteredClient, [this]( const OnlineServiceClient* pClient )
-            { return pClient == this; } );
+            pService->_pRegisteredClient = nullptr;
         }
     }
 
@@ -84,23 +79,22 @@ namespace sw
     bool OnlineServiceClient::registerClientService( OnlineClientService* pService )
     {
         SW_ASSERT( pService != nullptr && _bInitialized == SW_FALSE );
-        for ( const OnlineClientService* pExisting : _listService )
-        {
-            if ( pExisting->getMethodRange() == pService->getMethodRange() )
-                return false;
-        }
+        const uint16 range       = pService->getMethodRange();
+        const bool   bRangeTaken = VectorUtil::containsBy<&OnlineClientService::getMethodRange>( _listService, range );
+        if ( bRangeTaken || pService->_pRegisteredClient != nullptr )
+            return false;
         _listService.push_back( pService );
-        pService->_listRegisteredClient.push_back( this );
-        pService->_registeredRange = pService->getMethodRange();
+        pService->_pRegisteredClient = this;
+        pService->_registeredRange   = range;
         return true;
     }
 
     void OnlineServiceClient::unregisterClientService( OnlineClientService* pService )
     {
-        VectorUtil::removeIf( pService->_listRegisteredClient, [this]( const OnlineServiceClient* pClient )
-        { return pClient == this; } );
-        if ( VectorUtil::removeSingle( _listService, pService ) == 0 )
+        if ( pService->_pRegisteredClient != this )
             return;
+        pService->_pRegisteredClient = nullptr;
+        (void)VectorUtil::removeSingle( _listService, pService );
         cancelRequests( pService->_registeredRange ); // 기반 소멸자에서 불리므로 getMethodRange(가상)는 부르지 않는다
     }
 
@@ -120,7 +114,7 @@ namespace sw
         }
         for ( auto pendingIt = _mapPendingCall.begin(); pendingIt != _mapPendingCall.end(); )
         {
-            if ( OnlineMethodRange::getRangeBase( pendingIt->second._call._method ) == methodRange )
+            if ( OnlineMethodRange::getRangeBase( pendingIt->second._method ) == methodRange )
                 pendingIt = _mapPendingCall.erase( pendingIt ); // 요청 클라이언트의 항목은 남는다 — 응답이 오면 onNetResponse 가 찾지 못해 버린다
             else
                 ++pendingIt;
@@ -234,16 +228,15 @@ namespace sw
         call._method           = method;
         call._kind             = params._kind;
         const uint64 requestID = call._requestID;
-        if ( _bInitialized == SW_FALSE || isStopped() )
+        if ( _bInitialized == SW_FALSE )
         {
-            const bool     bStopped = isStopped();
-            const uint16   stopCode = _state == OnlineClientState::VersionMismatch ? OnlineError::kVersionMismatch : OnlineError::kInvalidRequest;
-            OnlineResponse response;
-            response._requestID = requestID;
-            response._status    = bStopped ? NetRequestStatus::ApplicationError : NetRequestStatus::ConnectionLost;
-            response._errorCode = bStopped ? stopCode : OnlineError::kUnavailable;
-            if ( onResponse.isBound() )
-                onResponse( response );
+            deliverFailure( onResponse, requestID, NetRequestStatus::ConnectionLost, OnlineError::kUnavailable );
+            return requestID;
+        }
+        if ( isStopped() )
+        {
+            const uint16 stopCode = _state == OnlineClientState::VersionMismatch ? OnlineError::kVersionMismatch : OnlineError::kInvalidRequest;
+            deliverFailure( onResponse, requestID, NetRequestStatus::ApplicationError, stopCode );
             return requestID;
         }
         if ( _state != OnlineClientState::Ready || isHeld( call._kind ) )
@@ -253,17 +246,6 @@ namespace sw
         }
         sendQueuedCall( std::move( call ) );
         return requestID;
-    }
-
-    uint64 OnlineServiceClient::rejectRequest( uint16 errorCode, const OnlineResponseDelegate& onResponse )
-    {
-        OnlineResponse response;
-        response._requestID = _requestIDAllocator.allocate();
-        response._status    = NetRequestStatus::ApplicationError;
-        response._errorCode = errorCode;
-        if ( onResponse.isBound() )
-            onResponse( response );
-        return response._requestID;
     }
 
     void OnlineServiceClient::holdSessionRequests()
@@ -290,12 +272,7 @@ namespace sw
                     _listQueuedCall.push_back( std::move( call ) );
                     continue;
                 }
-                OnlineResponse response;
-                response._requestID = call._requestID;
-                response._status    = NetRequestStatus::ApplicationError;
-                response._errorCode = failureCode;
-                if ( call._onResponse.isBound() )
-                    call._onResponse( response );
+                deliverFailure( call._onResponse, call._requestID, NetRequestStatus::ApplicationError, failureCode );
             }
             _listDrainingCall.pop_back();
             return;
@@ -394,10 +371,10 @@ namespace sw
         _pSendingCall             = nullptr;
         if ( netRequestID == 0 )
             return;
-        PendingCall& pending = _mapPendingCall[netRequestID];
-        pending._call        = std::move( call ); // 몸(로그인 비밀번호 · 티켓)의 사본을 두지 않는다
+        QueuedCall& pending = _mapPendingCall[netRequestID];
+        pending             = std::move( call ); // 몸(로그인 비밀번호 · 티켓)의 사본을 두지 않는다
         if ( _settings._retryPolicy._maxRetryCount <= 0 )
-            pending._call._bodyBytes.secureZero(); // 다시 보내지 않으므로 몸을 쥐지 않는다
+            pending._bodyBytes.secureZero(); // 다시 보내지 않으므로 몸을 쥐지 않는다
     }
 
     void OnlineServiceClient::flushQueuedCalls()
@@ -431,14 +408,8 @@ namespace sw
         for ( size_t index = 0; index < listCall.size(); ++index )
         {
             const QueuedCall& call = listCall[index];
-            if ( call._bCancelled == SW_TRUE )
-                continue;
-            OnlineResponse response;
-            response._requestID = call._requestID;
-            response._status    = status;
-            response._errorCode = errorCode;
-            if ( call._onResponse.isBound() )
-                call._onResponse( response );
+            if ( call._bCancelled == SW_FALSE )
+                deliverFailure( call._onResponse, call._requestID, status, errorCode );
         }
         _listDrainingCall.pop_back();
     }
@@ -455,16 +426,7 @@ namespace sw
     {
         if ( response._status == NetRequestStatus::Ok )
         {
-            BitReader reader( response._pBody, response._bodySize );
-            _remoteConfigHash = reader.readVarUint();
-            _serverTime       = UnixMilliseconds{ reader.readVarInt() };
-            if ( reader.hasFailed() )
-            {
-                SW_LOG_ERROR_ID( "OnlineClient.HelloMalformed", "Online service Hello answer is malformed - the handshake failed" );
-                stopAfterHello( OnlineClientState::HandshakeFailed, OnlineError::kInvalidRequest );
-                return;
-            }
-            _state = OnlineClientState::Ready;
+            _state = OnlineClientState::Ready; // 답의 몸은 비어 있다. 스키마가 같다는 것만 알린다
             _backoff.reset();
             notifyServices( &OnlineClientService::onClientReady ); // 재접속 요청이 모은 요청보다 먼저 나간다
             flushQueuedCalls();
@@ -505,11 +467,11 @@ namespace sw
         const auto pendingIt = _mapPendingCall.find( response._requestID );
         if ( pendingIt != _mapPendingCall.end() )
         {
-            PendingCall pending = std::move( pendingIt->second );
+            QueuedCall pending = std::move( pendingIt->second );
             _mapPendingCall.erase( pendingIt );
-            if ( scheduleRetry( pending._call, response ) )
+            if ( scheduleRetry( pending, response ) )
                 return;
-            deliver( pending._call._onResponse, pending._call._requestID, response );
+            deliver( pending._onResponse, pending._requestID, response );
             return;
         }
         if ( _pSendingCall != nullptr ) // 보내지도 못했다(끊김 · 과부하) — sendRequest 안에서 불렸다
@@ -577,20 +539,28 @@ namespace sw
         onResponse( answer );
     }
 
+    void OnlineServiceClient::deliverFailure( const OnlineResponseDelegate& onResponse, uint64 requestID, NetRequestStatus status, uint16 errorCode )
+    {
+        if ( onResponse.isBound() == false )
+            return;
+        OnlineResponse response;
+        response._requestID = requestID;
+        response._status    = status;
+        response._errorCode = errorCode;
+        onResponse( response );
+    }
+
     void OnlineServiceClient::dispatchPush( const uint8* pBody, int32 bodySize )
     {
         if ( bodySize < 2 )
             return;
-        const uint16 kind  = ByteReader( pBody, static_cast<size_t>( bodySize ) ).readUint16();
-        const uint16 range = OnlineMethodRange::getRangeBase( kind );
-        for ( OnlineClientService* pService : _listService )
-        {
-            if ( pService->getMethodRange() != range )
-                continue;
-            BitReader reader( pBody + 2, bodySize - 2 );
-            pService->onServicePush( kind, reader ); // 하나만 부르고 곧 나간다 — 콜백이 목록을 바꿔도 순회를 잇지 않는다
+        const uint16         kind     = ByteReader( pBody, static_cast<size_t>( bodySize ) ).readUint16();
+        const uint16         range    = OnlineMethodRange::getRangeBase( kind );
+        OnlineClientService* pService = VectorUtil::findBy<&OnlineClientService::getMethodRange>( _listService, range );
+        if ( pService == nullptr )
             return;
-        }
+        BitReader reader( pBody + 2, bodySize - 2 );
+        pService->onServicePush( kind, reader );
     }
 
     void OnlineServiceClient::notifyServices( void ( OnlineClientService::*pNotify )( OnlineServiceClient& ) )

@@ -136,14 +136,21 @@ namespace sw
         }
     }
 
-    RespawnRequestResult RespawnFlow::resolveEntry( int32 entryIndex, const RespawnContext& context, RespawnCandidate& outCandidate ) const
+    RespawnRequestResult RespawnFlow::evaluateEntryAvailability( int32 entryIndex, const RespawnContext& context ) const
     {
         const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( entryIndex )];
         if ( entry._maxUses > 0 && _listUses[static_cast<size_t>( entryIndex )] >= entry._maxUses )
             return RespawnRequestResult::UsesExhausted;
         const bool bCannotAfford = entry._costAmount > 0 && ( context._pWallet == nullptr || context._pWallet->canAfford( entry._costCurrency, entry._costAmount ) == false );
-        if ( bCannotAfford )
-            return RespawnRequestResult::CannotAfford;
+        return bCannotAfford ? RespawnRequestResult::CannotAfford : RespawnRequestResult::Accepted;
+    }
+
+    RespawnRequestResult RespawnFlow::resolveEntry( int32 entryIndex, const RespawnContext& context, RespawnCandidate& outCandidate ) const
+    {
+        const RespawnRequestResult available = evaluateEntryAvailability( entryIndex, context );
+        if ( available != RespawnRequestResult::Accepted )
+            return available;
+        const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( entryIndex )];
         switch ( entry._kind )
         {
             case RespawnPolicyKind::LastCheckpoint:
@@ -220,12 +227,9 @@ namespace sw
             return result;
         }
         // 지점 고르기 — 횟수 · 비용은 고르기 항목의 것이다. 고를 수 있는 것은 켠 체크포인트와 내 팀 · 모든 팀 스폰 지점뿐이다.
-        const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( _choiceEntry )];
-        if ( entry._maxUses > 0 && _listUses[static_cast<size_t>( _choiceEntry )] >= entry._maxUses )
-            return RespawnRequestResult::UsesExhausted;
-        const bool bCannotAfford = entry._costAmount > 0 && ( context._pWallet == nullptr || context._pWallet->canAfford( entry._costCurrency, entry._costAmount ) == false );
-        if ( bCannotAfford )
-            return RespawnRequestResult::CannotAfford;
+        const RespawnRequestResult available = evaluateEntryAvailability( _choiceEntry, context );
+        if ( available != RespawnRequestResult::Accepted )
+            return available;
         for ( size_t index = 0; context._pCheckpoints != nullptr && index < context._pCheckpoints->getActivated().size(); ++index )
         {
             const CheckpointRecord& record = context._pCheckpoints->getActivated()[index];
@@ -277,15 +281,14 @@ namespace sw
 
     optional<RespawnSpawn> RespawnFlow::spawn( const RespawnContext& context )
     {
-        const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( _pendingEntry )];
         // 고른 뒤 자리가 준비되기를 기다리는 사이에 잔액이 줄었을 수 있다 — 외상으로 세우지 않고 다시 고른다.
-        const bool bCannotAfford = entry._costAmount > 0 && ( context._pWallet == nullptr || context._pWallet->canAfford( entry._costCurrency, entry._costAmount ) == false );
-        if ( bCannotAfford )
+        if ( evaluateEntryAvailability( _pendingEntry, context ) != RespawnRequestResult::Accepted )
         {
             clearPending();
             return nullopt;
         }
-        RespawnSpawn result;
+        const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( _pendingEntry )];
+        RespawnSpawn              result;
         result._pointID                = _pendingPointID;
         result._position               = _pendingPosition;
         result._yaw                    = _pendingYaw;

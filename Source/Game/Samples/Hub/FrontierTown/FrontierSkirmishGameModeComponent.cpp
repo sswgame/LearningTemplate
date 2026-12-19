@@ -19,9 +19,6 @@
 
 namespace sw
 {
-    class WalletComponent;
-    class GameStateComponent;
-
     /**
      * @class FrontierSkirmishGameModeComponent
      * @brief RTS 한 판입니다. 앞에 붙은 도시 디렉터(`CityGameModeComponent`)가 연 공유 상태를 빌리고, 새 판이면 시작 광물 · 일꾼 · 해병을 놓습니다.

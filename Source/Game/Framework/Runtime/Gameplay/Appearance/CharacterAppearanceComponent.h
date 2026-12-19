@@ -53,7 +53,6 @@ namespace sw
     struct FitResult;
 
     class AppearanceDatabase;
-    class CharacterAppearanceComponent;
     class Equipment;
     class FitPartDef;
     class FitTables;
@@ -352,7 +351,7 @@ namespace sw
         /** @brief 펼치고, 해석하고, 조립합니다. 게임 스레드의 틱 밖에서 실행합니다. */
         void assemble();
         /** @brief 몸 부품을 이 오브젝트의 유닛에 입힙니다. 몸 부품 번호를 반환하고, 없으면 -1 입니다. */
-        int32 applyBodyPart( SkeletalMeshComponent& body );
+        int32 applyBodyPart( GameObjectManager& manager, SkeletalMeshComponent& body );
         /**
          * @brief 해석의 체형 축 값(`ResolvedBoneProportion`, 주인이 빈 것)을 몸 부품의 체형 축 데이터(`bodyShapes`)로 풀어 본 비율(`_bodyProportion`)과 모프 가중치(`_listShapeMorph`)를 정합니다.
          * @details 축 값이 있는데 몸 부품에 `bodyShapes` 가 없거나 읽지 못하면, 또는 모르는 축 이름이 있으면 오류를 남깁니다(슬라이더가 조용히 아무것도 안 하지 않게). 몸의 포즈를 다시 만들게 표시합니다.
@@ -407,6 +406,8 @@ namespace sw
         void applyMaterialValues( GameObjectManager& manager, SkeletalMeshComponent& body );
         /** @brief 보임 여부를 몸과 부품에 적용합니다. 숨겼던 부품이 다시 보이면 그 리그 시뮬레이션을 다시 시작합니다(`restartPartDynamics`). */
         void applyVisibility( GameObjectManager& manager );
+        /** @brief `applyVisibility` 를 지금(틱 안이면 틱 뒤에) 부릅니다. 매니저가 없으면 하지 않는다(다음 조립이 보임을 적용한다). */
+        void requestApplyVisibility();
         /**
          * @brief 자기 리그(스프링 머리카락 · 망토)를 가진 부품의 시뮬레이션을 버려 다음 평가가 지금 포즈(새 바인드 포즈 · 체형)에서 다시 시작하게 합니다.
          * @details 교체 계약: 새 부품은 새 리그라 늘 처음부터 시작한다. 남긴 부품은 그 리그가 붙은 몸이 바뀌면(몸 메시 · 스켈레톤 · 본 비율) 머리 자리가 한 프레임에 옮겨져
@@ -438,10 +439,8 @@ namespace sw
         AnimationPoseAccess getProportionPoseAccess() const;
         void                runProportionPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context );
         void                onProportionTaskMeshDetached( SkeletalMeshComponent& unit );
-        /** @brief 유닛 번호에 해당하는 오브젝트입니다. 몸이면 이 오브젝트입니다. */
-        GameObject* findUnitObject( GameObjectManager& manager, uint32 unitIndex ) const;
-        /** @brief 읽기 판입니다 — 틱(애니메이션 알림의 소켓 변환)에서 부른다. */
-        const GameObject* findUnitObject( const GameObjectManager& manager, uint32 unitIndex ) const;
+        /** @brief 유닛 번호에 해당하는 오브젝트의 핸들입니다. 몸 · 합친 부품이면 이 오브젝트, 모르는 유닛이면 빈 핸들입니다. 부르는 쪽이 제 매니저(읽기 · 쓰기)로 푼다. */
+        GameObjectHandle findUnitHandle( uint32 unitIndex ) const;
         /** @brief 이번 조립의 외형 전개입니다. 미리보기 입히기면 선택을, 아니면 프리셋 id 를 펼칩니다. 펼치지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool expandSpec( const AppearanceDatabase& database, CharacterAppearanceSpec& outSpec ) const;
         /** @brief 외형 데이터가 다시 읽혔습니다(`AppearanceDatabase::registerReloaded`). 다시 조립을 예약합니다. */
@@ -478,6 +477,8 @@ namespace sw
         bool isMergedPart( const ResolvedPart& part, int32 partIndex ) const;
         /** @brief 합친 부품이 하나라도 있으면 true 입니다. */
         bool hasMergedParts() const;
+        /** @brief 부품 @p partIndex 가 합친 메시에 드는지(몸이거나 스폰한 합친 부품) 봅니다. */
+        bool isMergeMember( uint32 partIndex ) const;
         /** @brief 지금 상태로 `isMergedMeshAwaited` 를 묻습니다. */
         bool isAwaitingMergedMesh() const;
         /** @brief 부품 @p spawned 에 지금 상태로 `isFitAwaited` 를 묻습니다. */
@@ -500,6 +501,8 @@ namespace sw
          *        읽지 못하면 오류를 남기고 상태를 끕니다(말없이 다른 채널을 쓰지 않는다).
          */
         void rebuildSurfaceState( uint32 regionCount );
+        /** @brief 표면 상태를 끕니다 — 마스크 텍스처를 놓고 상태 · 읽은 채널 · 영역 수를 비운다(다음 `rebuildSurfaceState` 가 처음부터 만든다). */
+        void clearSurfaceState();
         /** @brief 표면 상태를 부품의 머티리얼에 올립니다(채널 스칼라 · 영역 벡터 · 마스크 텍스처). 상태 번호가 그대로면 @p bForce 가 아닌 한 올리지 않습니다. */
         void applySurface( GameObjectManager& manager, bool bForce );
         /** @brief 해석의 피부 층(과 같은 오브젝트의 몸 동작 컴포넌트가 든 번짐)을 굽고 몸 머티리얼에 겁니다(`SkinLayerBakeBinding` — 층 목록 열쇠가 그대로면 다시 굽지 않는다). */

@@ -3,6 +3,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -57,9 +58,9 @@ namespace sw
                     return effect == hashed_string( kEffectAmmo ) || effect == hashed_string( kEffectRepair );
                 return effect.empty() || effect == hashed_string( kEffectElite );
             }
-            /** @brief 플레이어 통계 id 입니다(`game/hub/data/hub.stats.xml`). */
-            /** @brief 매치 결과 이름과 처치 수 값 이름입니다(`minigames/shooter3d_match` 의 matchScore). */
-            static constexpr const utf8* kValueKills        = "kills";
+            /** @brief 처치 수 값 이름입니다(`minigames/shooter3d_match` 의 matchScore). */
+            static constexpr const utf8* kValueKills = "kills";
+            // 플레이어 통계 id 다(`game/hub/data/hub.stats.xml`).
             static constexpr const utf8* kStatEnemiesKilled = "enemies_killed";
             static constexpr const utf8* kStatBestWave      = "best_wave";
 
@@ -423,10 +424,9 @@ namespace sw
         if ( pManager == nullptr )
             return;
         // 씬에 놓인 벽과 엄폐물이다. 에디터에서 옮기면 충돌도 따라온다.
-        vector<ShooterArenaBox>& listBox = _listBox;
         for ( ShooterBlockerComponent* pBlocker : pManager->getComponentRegistry().getAll<ShooterBlockerComponent>() )
         {
-            listBox.push_back( pBlocker->computeBox() );
+            _listBox.push_back( pBlocker->computeBox() );
         }
     }
 
@@ -757,8 +757,7 @@ namespace sw
         ShooterEnemyComponent* pEnemy      = spawnEnemyObject( manager, kindIndex, seed, netObjectID );
         if ( pEnemy == nullptr )
         {
-            if ( request._spawnID != 0 && _bPacingReady == SW_TRUE )
-                (void)_director.notifyDespawned( request._spawnID ); // 스폰하지 못한 적의 예산 슬롯을 돌려준다.
+            returnSpawnSlot( request._spawnID );
             return;
         }
         GameObjectHandle handle = pEnemy->getOwner()->getHandle();
@@ -778,8 +777,7 @@ namespace sw
         {
             // 체력 설정이 거절됐다(이유는 HealthStateMachine 가 남겼다) — 올려서 대신 세우지 않고 정리한다.
             retireEnemy( manager, kindIndex, handle );
-            if ( request._spawnID != 0 && _bPacingReady == SW_TRUE )
-                (void)_director.notifyDespawned( request._spawnID );
+            returnSpawnSlot( request._spawnID );
             return;
         }
         EnemyRecord record;
@@ -842,9 +840,29 @@ namespace sw
             GameObjectHandle handle = pEnemy->getOwner()->getHandle();
             retireEnemy( manager, saved._kindIndex, handle );
         }
-        const bool bNotCounted = saved._spawnID != 0 && saved._bCounted == SW_FALSE;
-        if ( bNotCounted && _bPacingReady == SW_TRUE )
-            (void)_director.notifyDespawned( saved._spawnID );
+        if ( saved._bCounted == SW_FALSE )
+            returnSpawnSlot( saved._spawnID );
+    }
+
+    void ShooterGameModeComponent::returnSpawnSlot( uint32 spawnID )
+    {
+        if ( spawnID != 0 && _bPacingReady == SW_TRUE )
+            (void)_director.notifyDespawned( spawnID );
+    }
+
+    ShooterEnemyView& ShooterGameModeComponent::appendEnemyView( const EnemyRecord& record, const ShooterEnemyComponent& enemy, const AbsolutePosition& position, float32 yaw, ShooterEnemyPhase phase )
+    {
+        ShooterEnemyView& view = _listEnemyView.emplace_back();
+        view._object           = record._object;
+        view._position         = position;
+        view._radius           = enemy.getRadius();
+        view._height           = enemy.getHeight();
+        view._netObjectID      = record._netObjectID;
+        view._appearanceSeed   = record._appearanceSeed;
+        view._yaw              = yaw;
+        view._phase            = phase;
+        view._kindIndex        = record._kindIndex;
+        return view;
     }
 
     void ShooterGameModeComponent::retireEnemy( GameObjectManager& manager, uint8 kindIndex, GameObjectHandle& inoutHandle )
@@ -874,24 +892,14 @@ namespace sw
                              static_cast<int32>( _listEnemyKind.size() ) );
             return;
         }
-        const ShooterEnemyKind&       kind        = findKind( replica._kindIndex );
-        GameObject*                   pObject     = spawnPrefab( manager, kind._prefab, DerivedKey::make( kEnemySpawnKind, replica._netObjectID ), kind._preset.c_str(),
-                                                                 kind._pool ); // 이름은 서버 쪽과 같은 종류의 프리셋
-        ShooterEnemyComponent*        pEnemy      = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
-        CharacterAppearanceComponent* pAppearance = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;
+        // 이름 · 외형은 서버 쪽과 같은 종류의 프리셋 · 씨앗이다
+        ShooterEnemyComponent* pEnemy = spawnEnemyObject( manager, replica._kindIndex, replica._appearanceSeed, replica._netObjectID );
         if ( pEnemy == nullptr )
-        {
-            GameObjectHandle handle = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
-            if ( pObject != nullptr )
-                retireEnemy( manager, replica._kindIndex, handle );
             return;
-        }
-        if ( pAppearance != nullptr )
-            pAppearance->setPreset( kind._preset.key(), replica._appearanceSeed );
         pEnemy->launchReplica( getOwner()->getHandle(), replica._position, replica._yaw );
         pEnemy->setNetObjectID( replica._netObjectID );
         EnemyRecord record;
-        record._object         = pObject->getHandle();
+        record._object         = pEnemy->getOwner()->getHandle();
         record._netObjectID    = replica._netObjectID;
         record._appearanceSeed = replica._appearanceSeed;
         record._kindIndex      = replica._kindIndex;
@@ -927,17 +935,7 @@ namespace sw
             }
             ++enemyIndex;
             pEnemy->setReplicatedPose( pSample->_position, pSample->_velocity, pSample->_yaw, pSample->_phase );
-            ShooterEnemyView view;
-            view._object         = record._object;
-            view._position       = pSample->_position;
-            view._radius         = pEnemy->getRadius();
-            view._height         = pEnemy->getHeight();
-            view._netObjectID    = record._netObjectID;
-            view._appearanceSeed = record._appearanceSeed;
-            view._yaw            = pSample->_yaw;
-            view._phase          = pSample->_phase;
-            view._kindIndex      = record._kindIndex;
-            _listEnemyView.push_back( view );
+            (void)appendEnemyView( record, *pEnemy, pSample->_position, pSample->_yaw, pSample->_phase );
         }
         for ( const ShooterReplicatedEnemy& sample : _listReplicaSample )
         {
@@ -976,19 +974,16 @@ namespace sw
                 if ( pPlayerStats != nullptr && pPlayerStats->isActive() )
                     (void)pPlayerStats->getStats().increment( hashed_string( ShooterGameModeComponentInternal::kStatEnemiesKilled ) ); // 업적(`hub.stats.xml`)이 이 통계를 본다
                 if ( _bPacingReady == SW_TRUE )
-                {
                     (void)_director.getBuiltinIntensityModel().addSignal( hashed_string( "enemyKilled" ), 1.0f );
-                    if ( record._spawnID != 0 )
-                        (void)_director.notifyDespawned( record._spawnID );
-                }
+                returnSpawnSlot( record._spawnID );
                 getSoundQueue().queueEvent( _enemyDownSound, pManager->getWorldOrigin().toLocal( pEnemy->getPosition() ) );
             }
             const bool bGone = pEnemy == nullptr || pEnemy->isRemovable();
             if ( bGone )
             {
-                const bool bShouldNotifyDespawn = pEnemy == nullptr && _bPacingReady == SW_TRUE && record._spawnID != 0 && record._bCounted == SW_FALSE;
-                if ( bShouldNotifyDespawn )
-                    (void)_director.notifyDespawned( record._spawnID );
+                const bool bLostUncounted = pEnemy == nullptr && record._bCounted == SW_FALSE;
+                if ( bLostUncounted )
+                    returnSpawnSlot( record._spawnID );
                 // 종류의 풀에 돌려준다(래그돌 · 절단 · 애니메이터 · 떨어진 무기 · 빙의를 스폰 상태로) — 풀이 없으면 외형 부품을 쉬게 한 뒤 지운다.
                 retireEnemy( *pManager, record._kindIndex, record._object );
                 _listEnemy[enemyIndex] = _listEnemy.back();
@@ -998,17 +993,7 @@ namespace sw
             ++enemyIndex;
             if ( pEnemy->isAlive() == false )
                 continue;
-            ShooterEnemyView view;
-            view._object         = record._object;
-            view._position       = pEnemy->getPosition();
-            view._radius         = pEnemy->getRadius();
-            view._height         = pEnemy->getHeight();
-            view._netObjectID    = record._netObjectID;
-            view._appearanceSeed = record._appearanceSeed;
-            view._yaw            = pEnemy->getYaw();
-            view._phase          = pEnemy->getPhase();
-            view._kindIndex      = record._kindIndex;
-            _listEnemyView.push_back( view );
+            const ShooterEnemyView&        view     = appendEnemyView( record, *pEnemy, pEnemy->getPosition(), pEnemy->getYaw(), pEnemy->getPhase() );
             const ShooterPlayerView* const pNearest = findNearestPlayer( view._position );
             nearCount += pNearest != nullptr && ( view._position._value - pNearest->_feet._value ).getLength() < _nearEnemyDistance ? 1 : 0;
         }
@@ -1068,7 +1053,7 @@ namespace sw
         if ( pPlayer == nullptr )
             return;
         [[maybe_unused]] const WeaponState& weapon  = pPlayer->getCurrentWeapon();
-        [[maybe_unused]] const uint32       percent = pPlayer->getShotCount() > 0u ? pPlayer->getHitCount() * 100u / pPlayer->getShotCount() : 0u;
+        [[maybe_unused]] const int32        percent = MathUtil::roundToInt<int32>( pPlayer->computeShotAccuracy() * constant::ratio::kPercent<float64> );
         SW_LOG_INFO_ID( "ShooterGameMode.WaveIntensityKillsHP", "[Shooter] wave %# (%#, intensity %.2f) · kills %# · HP %# · %# %#/%# · skeletons %# · accuracy %#%%", getWave(), _director.getPhase().c_str(),
                         _director.getIntensity(), _killCount, static_cast<int32>( pPlayer->getHealth() ), weapon.getDef()._name.c_str(), weapon.getMagazineAmmo(),
                         weapon.getReserveAmmo(), static_cast<uint32>( _listEnemyView.size() ), percent );

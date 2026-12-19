@@ -58,7 +58,6 @@ namespace sw
         , _stats{}
         , _achievements{}
         , _unlockSubscription{}
-        , _pLocalPlatform{ nullptr }
     {
     }
 
@@ -96,12 +95,9 @@ namespace sw
             SW_LOG_ERROR_ID( "PlayerStatsSubsystem.PlatformStoreNotOpened", "Player stats: the local platform store in '%#' could not be opened: %#", folder.c_str(), store.error() );
             return SubsystemInitResult::Failed;
         }
-        unique_ptr<LocalPlatformServices> pLocal = make_unique<LocalPlatformServices>( std::move( *store ) );
-        _pLocalPlatform                          = pLocal.get();
-        _pPlatform                               = std::move( pLocal );
+        _pPlatform = make_unique<LocalPlatformServices>( std::move( *store ) );
         if ( openCatalog( *pCatalog ) == false )
         {
-            _pLocalPlatform = nullptr;
             _pPlatform.reset();
             return SubsystemInitResult::Failed; // 까닭은 추적기가 남겼다
         }
@@ -121,7 +117,6 @@ namespace sw
         _unlockSubscription.reset();
         _achievements.shutdown();
         _stats.shutdown();
-        _pLocalPlatform = nullptr;
         _pPlatform.reset();
         _catalog.reset();
     }

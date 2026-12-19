@@ -19,17 +19,8 @@ namespace sw
     {
         struct InventoryCommandInternal
         {
+            /** 범위만 본다 — 빈 칸은 `EmptySlot` 으로 따로 알린다(`Inventory::findFilledSlot` 은 둘을 가르지 않는다). */
             static bool isBagSlot( const Inventory& bag, int32 slot ) { return 0 <= slot && slot < bag.getSlotCount(); }
-
-            static bool hasEquipSlot( const Equipment& equipment, const hashed_string& name )
-            {
-                for ( const EquipmentSlot& slot : equipment.getSlots() )
-                {
-                    if ( slot._name == name )
-                        return true;
-                }
-                return false;
-            }
 
             static InventoryCommandResult toResult( EquipResult result )
             {
@@ -82,7 +73,7 @@ namespace sw
         }
         if ( _kind == InventoryCommandKind::Unequip )
         {
-            if ( Internal::hasEquipSlot( equipment, _equipSlot ) == false )
+            if ( equipment.hasSlot( _equipSlot ) == false )
                 return InventoryCommandResult::InvalidSlot;
             const InventorySlot* pWorn = equipment.findEquipped( _equipSlot );
             if ( pWorn == nullptr || pWorn->isEmpty() )
@@ -114,7 +105,7 @@ namespace sw
             case InventoryCommandKind::Equip:
             {
                 const hashed_string slot = _equipSlot.empty() ? equipment.findSlotFor( from._itemID ) : _equipSlot;
-                if ( slot.empty() || Internal::hasEquipSlot( equipment, slot ) == false )
+                if ( slot.empty() || equipment.hasSlot( slot ) == false )
                     return InventoryCommandResult::InvalidSlot;
                 return Internal::toResult( equipment.evaluateEquip( slot, from._itemID ) );
             }
@@ -218,10 +209,7 @@ namespace sw
             const string_view name = pName->view();
             writer.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
         }
-        writer.writeFloat( _value._number._x );
-        writer.writeFloat( _value._number._y );
-        writer.writeFloat( _value._number._z );
-        writer.writeFloat( _value._number._w );
+        writer.writeFloat4( _value._number );
         return true;
     }
 
@@ -239,10 +227,7 @@ namespace sw
                 return false;
             *pName = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
         }
-        loaded._value._number._x = reader.readFiniteFloat();
-        loaded._value._number._y = reader.readFiniteFloat();
-        loaded._value._number._z = reader.readFiniteFloat();
-        loaded._value._number._w = reader.readFiniteFloat();
+        loaded._value._number = reader.readFiniteFloat4();
         if ( reader.hasFailed() || kind > static_cast<uint32>( InventoryCommandKind::Buy ) )
             return false;
         loaded._kind = static_cast<InventoryCommandKind>( kind );

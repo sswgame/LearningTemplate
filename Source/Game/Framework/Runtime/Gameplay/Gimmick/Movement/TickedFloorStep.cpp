@@ -11,6 +11,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/InterpToMovementComponent.h"
 
+#include "Foundation/Network/Replication/NetClock.h"
+
 namespace sw
 {
     void TickedFloorOffset::update( uint32 serverTick, uint32 inputTick, int32& inoutOffset, uint8& inoutbKnown )
@@ -31,10 +33,15 @@ namespace sw
         return static_cast<int64>( inputTick ) + static_cast<int64>( offset );
     }
 
-    TickedFloorStep::TickedFloorStep( GameObjectManager& manager, float32 stepSeconds )
+    float64 TickedFloorOffset::toSeconds( float64 floorTick, uint32 stride )
+    {
+        return floorTick * ( static_cast<float64>( stride ) * static_cast<float64>( NetClock::kTickStep ) );
+    }
+
+    TickedFloorStep::TickedFloorStep( GameObjectManager& manager, uint32 stride )
         : _listFloor{}
         , _pScene{ manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D() }
-        , _stepSeconds{ static_cast<float64>( stepSeconds ) }
+        , _stepSeconds{ TickedFloorOffset::toSeconds( 1.0, stride ) }
     {
         if ( _pScene == nullptr )
             return;

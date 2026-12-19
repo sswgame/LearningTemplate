@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"

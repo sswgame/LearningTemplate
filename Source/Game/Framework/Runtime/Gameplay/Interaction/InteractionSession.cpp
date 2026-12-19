@@ -14,7 +14,6 @@ namespace sw
         : _pDef{}
         , _holdProgress{}
         , _eventBuffer{}
-        , _listHoldEvent{}
         , _participantID{ 0 }
         , _beginCount{ 0 }
         , _stepIndex{ 0 }
@@ -122,8 +121,7 @@ namespace sw
                     break;
                 }
                 _holdProgress.update( frameTime );
-                _listHoldEvent.clear();
-                _holdProgress.pollEvents( _listHoldEvent );
+                _holdProgress.discardEvents(); // 세션은 진행량 · 끝남만 읽는다(알림은 쌓이지 않게 버린다)
                 if ( _holdProgress.isCompleted() )
                     completeStep();
                 break;
@@ -207,13 +205,7 @@ namespace sw
         // 꺼내지 않은 이벤트(틱 뒤 취소가 넣은 Cancelled 같은 것)는 다음 틱이 처리한다. 빠뜨리면 복원 뒤 그 처리가 사라진다.
         vector<InteractionSessionEvent> listEvent;
         if ( io.isWriting() )
-        {
-            _eventBuffer.moveAllTo( listEvent );
-            for ( const InteractionSessionEvent event : listEvent )
-            {
-                _eventBuffer.push( event );
-            }
-        }
+            listEvent = _eventBuffer.getPending();
         io.list( listEvent, 1u, [&io]( InteractionSessionEvent& event )
         { io.enumValue( event, InteractionSessionEvent::Cancelled ); } );
         if ( io.isReading() )
@@ -224,7 +216,6 @@ namespace sw
             {
                 _eventBuffer.push( event );
             }
-            _listHoldEvent.clear();
             const bool bStepFits = _pDef != nullptr && 0 <= _stepIndex && _stepIndex < getStepCount();
             io.check( _state != InteractionSessionState::Active || bStepFits );
             // 꺼내지 않은 완료 · 취소 이벤트는 다음 틱이 정의의 효과를 건다. 끝나고 이벤트도 비운 세션만 정의 없이 받는다.

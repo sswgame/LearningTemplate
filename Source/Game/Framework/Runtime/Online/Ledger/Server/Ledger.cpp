@@ -176,16 +176,12 @@ namespace sw
                 vector<Delta> listDelta;
                 if ( collectDeltas( entry._listPosting, listDelta ) == false ) // 넣을 때(`stageTransfer`)와 같은 보유자 키 · 같은 순서다
                     return false;
-                const string* pLastHolderKey = nullptr;
-                for ( const Delta& delta : listDelta )
+                for ( const Delta* pDelta : collectHolderDeltas( listDelta ) )
                 {
-                    if ( pLastHolderKey != nullptr && *pLastHolderKey == delta._holderKey )
-                        continue;
-                    const optional<LedgerHistoryKey> historyKey = LedgerHistoryKey::tryMake( delta._holderKey, entry._time, journalKey );
+                    const optional<LedgerHistoryKey> historyKey = LedgerHistoryKey::tryMake( pDelta->_holderKey, entry._time, journalKey );
                     if ( historyKey.has_value() == false )
                         return false;
                     inoutTransaction.erase( Ledger::getHistoryTable(), historyKey->view() );
-                    pLastHolderKey = &delta._holderKey;
                 }
                 return true;
             }
@@ -303,6 +299,18 @@ namespace sw
                 return true;
             }
 
+            /** @brief 보유자마다 첫 순변화입니다. @p listDelta 는 보유자 키 순이다(`collectDeltas`). 보유자마다 한 줄인 묘비 조건 · 내역 색인이 쓴다. */
+            static vector<const Delta*> collectHolderDeltas( const vector<Delta>& listDelta )
+            {
+                vector<const Delta*> listHolderDelta;
+                for ( const Delta& delta : listDelta )
+                {
+                    if ( listHolderDelta.empty() || listHolderDelta.back()->_holderKey != delta._holderKey )
+                        listHolderDelta.push_back( &delta );
+                }
+                return listHolderDelta;
+            }
+
             static int64 computeCap( const LedgerTransferRequest& request, const LedgerHolder& holder, const LedgerAssetID& assetID )
             {
                 if ( assetID.getKind() == LedgerAssetKind::ItemInstance )
@@ -354,20 +362,17 @@ namespace sw
             /** @brief 계정 보유자마다 묘비가 없는지 읽고, 없어야 함을 @p inoutTransaction 의 조건으로 겁니다. 묘비가 있으면 `AccountDeleted` 입니다. */
             [[nodiscard]] static LedgerResult stageAliveAccounts( IServiceStoreConnection& connection, const vector<Delta>& listDelta, ServiceTransaction& inoutTransaction )
             {
-                const string* pLastHolderKey = nullptr;
-                for ( const Delta& delta : listDelta )
+                for ( const Delta* pDelta : collectHolderDeltas( listDelta ) )
                 {
-                    const bool bSkip = delta._holder._kind != LedgerHolderKind::Account || ( pLastHolderKey != nullptr && *pLastHolderKey == delta._holderKey );
-                    if ( bSkip )
+                    if ( pDelta->_holder._kind != LedgerHolderKind::Account )
                         continue;
-                    pLastHolderKey = &delta._holderKey;
                     ServiceRecord            tombstone;
-                    const ServiceStoreResult read = connection.readRecord( Ledger::getTombstoneTable(), delta._holderKey, tombstone );
+                    const ServiceStoreResult read = connection.readRecord( Ledger::getTombstoneTable(), pDelta->_holderKey, tombstone );
                     if ( read == ServiceStoreResult::Ok )
                         return LedgerResult::AccountDeleted;
                     if ( read != ServiceStoreResult::NotFound )
                         return LedgerResult::Unavailable;
-                    inoutTransaction.requireVersion( Ledger::getTombstoneTable(), delta._holderKey, ServiceRecord::kAbsentVersion ); // 읽은 뒤 선 묘비에 잔액을 만들지 않는다
+                    inoutTransaction.requireVersion( Ledger::getTombstoneTable(), pDelta->_holderKey, ServiceRecord::kAbsentVersion ); // 읽은 뒤 선 묘비에 잔액을 만들지 않는다
                 }
                 return LedgerResult::Ok;
             }
@@ -447,20 +452,15 @@ namespace sw
                              ServiceRecord::kAbsentVersion );
                 // 소각 분개(`burnAccount`)도 이 길을 지나 같은 TTL 색인 줄을 넣는다 - 기간 뒤 분개 쓸기가 이월 · 내역과 함께 지운다
                 pending.put( getJournalExpiryTable(), ServiceTTLRule::makeTTLIndexKey( request._time, request._journalKey ), ServiceRecord::kAnyVersion );
-                const string* pLastHolderKey = nullptr;
-                for ( const Delta& delta : listDelta )
+                for ( const Delta* pDelta : collectHolderDeltas( listDelta ) )
                 {
-                    const bool bSameHolder = pLastHolderKey != nullptr && *pLastHolderKey == delta._holderKey;
-                    if ( bSameHolder )
-                        continue;
-                    const optional<LedgerHistoryKey> historyKey = LedgerHistoryKey::tryMake( delta._holderKey, request._time, request._journalKey );
+                    const optional<LedgerHistoryKey> historyKey = LedgerHistoryKey::tryMake( pDelta->_holderKey, request._time, request._journalKey );
                     if ( historyKey.has_value() == false )
                     {
                         outResult._listHolderBalance.clear();
                         return finish( outResult, LedgerResult::Invalid );
                     }
                     pending.put( Ledger::getHistoryTable(), historyKey->view(), ServiceRecord::kAbsentVersion );
-                    pLastHolderKey = &delta._holderKey;
                 }
 
                 const size_t totalWriteCount = inoutTransaction.getWrites().size() + pending.getWrites().size();
@@ -469,7 +469,7 @@ namespace sw
                     outResult._listHolderBalance.clear();
                     return finish( outResult, LedgerResult::Invalid );
                 }
-                Ledger::appendWrites( pending, inoutTransaction );
+                inoutTransaction.append( pending );
                 return finish( outResult, LedgerResult::Ok );
             }
 
@@ -494,8 +494,6 @@ namespace sw
                         request.addPosting( account, LedgerHolder::makeSink(), balance._assetID, balance._amount );
                     else
                         request.addPosting( LedgerHolder::makeMint(), account, balance._assetID, -balance._amount ); // 빚은 메워 없앤다 — 거둘 사람이 없다
-                    if ( balance._assetID.getKind() == LedgerAssetKind::ItemInstance )
-                        outTransaction.erase( LedgerItemInstance::getStateTable(), balance._assetID.getText() ); // 소각한 아이템의 상태도 함께 지운다(`stageDestroy` 와 같다)
                 }
                 LedgerTransferResult result;
                 const LedgerResult   staged = stageTransfer( connection, request, TombstoneRule::Skip, outTransaction, result );
@@ -678,31 +676,21 @@ namespace sw
     ServiceStoreResult Ledger::addCarriedSupply( IServiceStoreConnection& connection, map<LedgerAssetID, LedgerSupplyStats>& inoutMapSupply, int32& outUnreadableCount )
     {
         outUnreadableCount = 0;
-        string cursor;
-        while ( true )
+        return ServiceRecordReader::visitAll( connection, getCarryTable(), "", LedgerInternal::kListPageSize, [&]( const ServiceRecord& record ) -> bool
         {
-            vector<ServiceRecord>    listRecord;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, getCarryTable(), "", cursor, LedgerInternal::kListPageSize, SortOrder::Ascending, listRecord )._result;
-            if ( listed != ServiceStoreResult::Ok )
-                return listed;
-            for ( const ServiceRecord& record : listRecord )
+            const optional<LedgerAssetID> carriedAssetID = LedgerAssetID::tryParse( record._key );
+            LedgerSupplyStats             carried{ carriedAssetID.value_or( LedgerAssetID{} ) };
+            if ( carriedAssetID.has_value() == false || LedgerInternal::decodeCarry( record, carried ) == false )
             {
-                const optional<LedgerAssetID> carriedAssetID = LedgerAssetID::tryParse( record._key );
-                LedgerSupplyStats             carried{ carriedAssetID.value_or( LedgerAssetID{} ) };
-                if ( carriedAssetID.has_value() == false || LedgerInternal::decodeCarry( record, carried ) == false )
-                {
-                    ++outUnreadableCount;
-                    continue;
-                }
-                LedgerSupplyStats& supply = inoutMapSupply[carried._assetID];
-                supply._assetID           = carried._assetID;
-                supply._issued += carried._issued;
-                supply._burned += carried._burned;
+                ++outUnreadableCount;
+                return true;
             }
-            if ( static_cast<int32>( listRecord.size() ) < LedgerInternal::kListPageSize )
-                return ServiceStoreResult::Ok;
-            cursor = listRecord.back()._key;
-        }
+            LedgerSupplyStats& supply = inoutMapSupply[carried._assetID];
+            supply._assetID           = carried._assetID;
+            supply._issued += carried._issued;
+            supply._burned += carried._burned;
+            return true;
+        } );
     }
 
     const ServiceIndexTable& Ledger::getHistoryTable()
@@ -888,11 +876,6 @@ namespace sw
             return read;
         outEntry._journalKey = string( journalKey );
         return LedgerInternal::decodeJournal( record, outEntry, nullptr ) ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
-    }
-
-    void Ledger::appendWrites( const ServiceTransaction& source, ServiceTransaction& inoutTarget )
-    {
-        inoutTarget.append( source );
     }
 
     bool Ledger::decodeBalanceRecord( const ServiceRecord& raw, int64& outAmount )

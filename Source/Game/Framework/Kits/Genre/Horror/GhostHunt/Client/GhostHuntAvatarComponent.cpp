@@ -123,7 +123,6 @@ namespace sw
         , _markers{}
         , _hudViewModel{}
     {
-        setCanEverTick( true );
     }
 
     GhostHuntAvatarComponent::~GhostHuntAvatarComponent() = default;

@@ -11,7 +11,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
-#include "Game/Framework/Runtime/World/Query/WorldQuery.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsWorldQuery.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"

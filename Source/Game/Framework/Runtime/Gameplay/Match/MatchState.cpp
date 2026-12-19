@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/MatchState.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
@@ -120,16 +121,12 @@ namespace sw
             return;
         const int32 source = *attacker;
         _listParticipant[static_cast<size_t>( source )]._damageDealt += amount;
-        vector<MatchParticipant::DamageRecord>& listDamage = _listParticipant[static_cast<size_t>( victim )]._listDamage;
-        for ( MatchParticipant::DamageRecord& record : listDamage )
-        {
-            if ( record._attacker == source )
-            {
-                record._time = getElapsed();
-                return;
-            }
-        }
-        listDamage.push_back( MatchParticipant::DamageRecord{ source, getElapsed() } );
+        vector<MatchDamageRecord>& listDamage = _listParticipant[static_cast<size_t>( victim )]._listDamage;
+        MatchDamageRecord*         pRecord    = VectorUtil::findBy<&MatchDamageRecord::_attacker>( listDamage, source );
+        if ( pRecord != nullptr )
+            pRecord->_time = getElapsed();
+        else
+            listDamage.push_back( MatchDamageRecord{ source, getElapsed() } );
     }
 
     void MatchState::reportKill( int32 victim, optional<int32> killer )
@@ -151,7 +148,7 @@ namespace sw
             if ( _settings._scorePerKill != 0 )
                 addScore( slayer._team, _settings._scorePerKill );
         }
-        for ( const MatchParticipant::DamageRecord& record : dead._listDamage )
+        for ( const MatchDamageRecord& record : dead._listDamage )
         {
             if ( killer == record._attacker || getElapsed() - record._time > _settings._assistWindow.toSecondsFloat32() )
                 continue;
@@ -331,11 +328,6 @@ namespace sw
         _eventBuffer.push( event );
     }
 
-    void MatchState::pollEvents( vector<MatchEvent>& outListEvent )
-    {
-        _eventBuffer.moveAllTo( outListEvent );
-    }
-
     void MatchState::serializeState( StateIO& io )
     {
         io.reflected( *this ); // 깃발 · 단계 열거자 · 승리 팀 하한은 칸이 지킨다. 부활 타이머(`Countdown`)는 값 형식의 상태 코덱으로 늦음까지 실린다
@@ -357,7 +349,7 @@ namespace sw
             // 팀 없는 참가자는 `addParticipant` 가 만들지 않는다. −1 을 받으면 `reportKill` 이 팀 목록 밖을 읽는다.
             if ( participant._team < 0 || participant._team >= teamCount )
                 context.addError( "match participant names a team outside the team list" );
-            for ( const MatchParticipant::DamageRecord& record : participant._listDamage )
+            for ( const MatchDamageRecord& record : participant._listDamage )
             {
                 // `reportKill` 이 이 번호로 참가자 목록을 그대로 찾는다. 범위 밖 번호는 목록 밖을 읽는다.
                 if ( record._attacker < 0 || record._attacker >= participantCount )

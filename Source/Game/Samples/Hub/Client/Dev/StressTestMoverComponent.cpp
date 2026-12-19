@@ -17,7 +17,6 @@ namespace sw
         , _bWritesTransform{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     void StressTestMoverComponent::setTarget( SceneComponent* pTarget, const float3& basePosition, float32 phase, bool bWritesTransform )

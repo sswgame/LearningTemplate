@@ -343,7 +343,7 @@ namespace sw
         const int32   index = _random.nextInt( 0, GhostEncounterInternal::kFleeDirectionCount - 1 );
         const float32 angle = static_cast<float32>( index ) * ( 360.0f / static_cast<float32>( GhostEncounterInternal::kFleeDirectionCount ) ) *
                               MathUtil::kDegreeToRadian;
-        ghost._fleeDirection = float3{ MathUtil::sin( angle ), 0.0f, MathUtil::cos( angle ) };
+        ghost._fleeDirection = OrientationUtil::computeLookDirection( angle, 0.0f );
     }
 
     void GhostEncounter::applySuctionDamage( GhostInstance& ghost, float32 damage )

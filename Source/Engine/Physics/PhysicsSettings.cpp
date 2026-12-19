@@ -85,8 +85,7 @@ namespace sw
         uint32 mask = 0;
         for ( const hashed_string& groundName : _listGroundQueryLayer )
         {
-            if ( const optional<uint8> layer = findLayerIndex( groundName ) )
-                mask |= 1u << *layer;
+            mask |= findLayerMask( groundName ).value_or( 0u );
         }
         return mask;
     }
@@ -100,6 +99,12 @@ namespace sw
                 return static_cast<uint8>( layerIndex );
         }
         return nullopt;
+    }
+
+    optional<uint32> PhysicsSettings::findLayerMask( const hashed_string& name ) const
+    {
+        const optional<uint8> layer = findLayerIndex( name );
+        return layer.has_value() ? optional<uint32>{ 1u << *layer } : nullopt;
     }
 
     const CollisionChannelDef* PhysicsSettings::findChannel( const hashed_string& name ) const

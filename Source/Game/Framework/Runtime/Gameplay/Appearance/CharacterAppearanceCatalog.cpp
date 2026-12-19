@@ -15,7 +15,6 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceXMLUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/EquipmentSetCatalog.h"
@@ -30,9 +29,10 @@ namespace sw
     {
         struct CharacterAppearanceInternal
         {
-            static constexpr const utf8* kArrValueAttribute[]     = { "name", "value", "min", "max", "color", "colors", "option", "options" };
+            // 목록 칸(`option` · `color` · `item`)은 하나도 여럿도 한 이름으로 적는다(`a,b` · `r g b a; r g b a`).
+            static constexpr const utf8* kArrValueAttribute[]     = { "name", "value", "min", "max", "color", "option" };
             static constexpr const utf8* kArrItemValueAttribute[] = { "name", "value", "color", "option" };
-            static constexpr const utf8* kArrEquipAttribute[]     = { "set", "slot", "item", "items", "visible", "state", "damage" };
+            static constexpr const utf8* kArrEquipAttribute[]     = { "set", "slot", "item", "visible", "state", "damage" };
             static constexpr const utf8* kArrSocketAttribute[]    = { "name", "parent", "offset", "rotation" };
 
             // 뽑기 키: 슬롯이나 매개변수 이름 해시와 섞어서 키마다 다른 난수열을 쓴다.
@@ -41,6 +41,9 @@ namespace sw
             static constexpr uint64 kKeyFace      = 0x2c64f3a9d05be813ull;
             static constexpr uint64 kKeyBody      = 0xe7a90c4b6612f3d5ull;
             static constexpr uint64 kKeySlot      = 0x9d3b5c7e1f2a4068ull;
+
+            /** @brief 64 비트 뽑기 키를 32 비트로 접습니다(위 절반을 섞어 아래 절반과 XOR 한다). */
+            static uint32 foldKey( uint64 keyHash ) { return static_cast<uint32>( keyHash ) ^ RandomMix::mix32( static_cast<uint32>( keyHash >> 32 ) ); }
 
             /** @brief ";" 로 나뉜 "r g b a" 색 목록을 읽습니다. 정확히 네 실수가 아닌 색은 @p context 에 오류를 더하고 목록에 넣지 않습니다. */
             static void readColors( string_view text, vector<float4>& outListColor, ValidationContext& context, const XMLSourceText& source )
@@ -61,9 +64,7 @@ namespace sw
                 CharacterAppearanceValueDef value;
                 AppearanceXMLUtil::readAttribute( node, "name", Requirement::Required, value._parameter, context, source );
                 AppearanceXMLUtil::readNameList( node, "option", value._listOption, context );
-                AppearanceXMLUtil::readNameList( node, "options", value._listOption, context );
                 readColors( node.getAttributeText( "color" ), value._listColor, context, source );
-                readColors( node.getAttributeText( "colors" ), value._listColor, context, source );
                 const bool bFixed = node.findAttribute( "value" ) != nullptr;
                 const bool bRange = node.findAttribute( "min" ) != nullptr && node.findAttribute( "max" ) != nullptr;
                 value._bHasNumber = bFixed || bRange ? SW_TRUE : SW_FALSE;
@@ -83,7 +84,7 @@ namespace sw
                 const bool  bInvalidValueShape = value._parameter.empty() || shapeCount != 1 || value._max < value._min;
                 if ( bInvalidValueShape )
                 {
-                    context.addError( "Appearance.PresetValueShape", "%#: preset '%#' <Value name='%#'> needs exactly one of value / min+max / option(s) / color(s)", source._path, inoutDef._id.c_str(), value._parameter.c_str() );
+                    context.addError( "Appearance.PresetValueShape", "%#: preset '%#' <Value name='%#'> needs exactly one of value / min+max / option / color", source._path, inoutDef._id.c_str(), value._parameter.c_str() );
                     return;
                 }
                 (void)GameDataXML::addUnique<&CharacterAppearanceValueDef::_parameter>( value, node, source, context, inoutDef._listValue, inoutDef._id.c_str() ); // 두 번 적은 값은 오류로 남는다
@@ -186,7 +187,6 @@ namespace sw
                 CharacterAppearanceSlotDef slot;
                 (void)XMLReadUtil::readAttribute( node, "slot", Requirement::Optional, context, slot._slot ); // 세트가 없으면 필수 — 아래에서 확인한다
                 AppearanceXMLUtil::readNameList( node, "item", slot._listItem, context );
-                AppearanceXMLUtil::readNameList( node, "items", slot._listItem, context );
                 slot._bClear = node.findAttribute( "item" ) != nullptr && slot._listItem.empty() ? SW_TRUE : SW_FALSE;
                 (void)XMLReadUtil::readAttribute( node, "visible", Requirement::Optional, context, slot._visibleVisual );
                 (void)XMLReadUtil::readAttribute( node, "state", Requirement::Optional, context, slot._state );
@@ -236,32 +236,30 @@ namespace sw
 
             // --- 쓰기 — 위 읽기와 같은 형식(이름 목록은 쉼표, 색은 공백으로 나눈 rgba, 색 목록은 ;) -----------------------------------------
 
-            static string formatColor( const float4& color )
+            /** @brief 실수들을 공백으로 나눈 글입니다(읽기의 "x y z" · "r g b a" 꼴). */
+            static string formatNumbers( std::initializer_list<float32> listValue )
             {
                 string text;
-                StringUtil::appendNumber( text, color._x );
-                text += ' ';
-                StringUtil::appendNumber( text, color._y );
-                text += ' ';
-                StringUtil::appendNumber( text, color._z );
-                text += ' ';
-                StringUtil::appendNumber( text, color._w );
+                for ( const float32 value : listValue )
+                {
+                    if ( text.empty() == false )
+                        text += ' ';
+                    StringUtil::appendNumber( text, value );
+                }
                 return text;
             }
 
-            static string joinNames( const vector<hashed_string>& listName )
-            {
-                string text;
-                StringUtil::appendJoined( text, listName, ",", []( const hashed_string& name )
-                { return name.c_str(); } );
-                return text;
-            }
+            static string formatColor( const float4& color ) { return formatNumbers( { color._x, color._y, color._z, color._w } ); }
 
             /** @brief 이름 목록 속성 — 비었으면 쓰지 않는다(읽기가 빈 목록을 "적지 않음" 으로 본다). */
             static void appendNameList( const XMLNode& node, const utf8* pAttribute, const vector<hashed_string>& listName )
             {
-                if ( listName.empty() == false )
-                    node.setAttribute( pAttribute, string_view( joinNames( listName ) ) );
+                if ( listName.empty() )
+                    return;
+                string text;
+                StringUtil::appendJoined( text, listName, ",", []( const hashed_string& name )
+                { return name.c_str(); } );
+                node.setAttribute( pAttribute, string_view( text ) );
             }
 
             static void appendName( const XMLNode& node, const utf8* pAttribute, const hashed_string& name )
@@ -283,19 +281,15 @@ namespace sw
                     node.setAttribute( "min", value._min );
                     node.setAttribute( "max", value._max );
                 }
-                else if ( value._listOption.size() == 1 )
-                {
-                    node.setAttribute( "option", value._listOption[0].c_str() );
-                }
                 else if ( value._listOption.empty() == false )
                 {
-                    node.setAttribute( "options", string_view( joinNames( value._listOption ) ) );
+                    appendNameList( node, "option", value._listOption );
                 }
                 else
                 {
                     string colors;
                     StringUtil::appendJoined( colors, value._listColor, "; ", &formatColor );
-                    node.setAttribute( value._listColor.size() == 1 ? "color" : "colors", string_view( colors ) );
+                    node.setAttribute( "color", string_view( colors ) );
                 }
             }
 
@@ -305,10 +299,8 @@ namespace sw
                 node.setAttribute( "slot", slot._slot.c_str() );
                 if ( slot._bClear == SW_TRUE )
                     node.setAttribute( "item", "" );
-                else if ( slot._listItem.size() == 1 )
-                    node.setAttribute( "item", slot._listItem[0].c_str() );
                 else
-                    appendNameList( node, "items", slot._listItem );
+                    appendNameList( node, "item", slot._listItem );
                 appendName( node, "visible", slot._visibleVisual );
                 appendName( node, "state", slot._state );
                 if ( slot._damage != 0.0f )
@@ -321,26 +313,12 @@ namespace sw
                 node.setAttribute( "name", socketOverride._name.c_str() );
                 appendNameList( node, "parent", socketOverride._placement._listSocket );
                 const float3& offset = socketOverride._placement._offset;
-                string        text;
                 if ( offset != float3::Zero )
-                {
-                    StringUtil::appendNumber( text, offset._x );
-                    text += ' ';
-                    StringUtil::appendNumber( text, offset._y );
-                    text += ' ';
-                    StringUtil::appendNumber( text, offset._z );
-                    node.setAttribute( "offset", string_view( text ) );
-                }
+                    node.setAttribute( "offset", string_view( formatNumbers( { offset._x, offset._y, offset._z } ) ) );
                 if ( socketOverride._placement._rotation != EulerAngles{} )
                 {
                     const PackedFloats degrees = PackedValueTraits<EulerAngles>::toFloats( socketOverride._placement._rotation ); // 다시 읽으면 같은 각인 가장 짧은 도
-                    text.clear();
-                    StringUtil::appendNumber( text, degrees._arrValue[0] );
-                    text += ' ';
-                    StringUtil::appendNumber( text, degrees._arrValue[1] );
-                    text += ' ';
-                    StringUtil::appendNumber( text, degrees._arrValue[2] );
-                    node.setAttribute( "rotation", string_view( text ) );
+                    node.setAttribute( "rotation", string_view( formatNumbers( { degrees._arrValue[0], degrees._arrValue[1], degrees._arrValue[2] } ) ) );
                 }
             }
 
@@ -469,14 +447,9 @@ namespace sw
         const ItemCatalog* pCatalog = equipment.getCatalog();
         for ( AppearanceSlotRequest& request : _listSlot )
         {
-            const EquipmentSlot* pEquipSlot = nullptr;
-            for ( const EquipmentSlot& equipSlot : equipment.getSlots() )
-            {
-                if ( equipSlot._name == request._slot )
-                    pEquipSlot = &equipSlot;
-            }
-            const bool bEmpty = pEquipSlot == nullptr || pEquipSlot->_item.isEmpty();
-            request._itemID   = bEmpty ? hashed_string{} : pEquipSlot->_item._itemID;
+            const EquipmentSlot* pEquipSlot = VectorUtil::findBy<&EquipmentSlot::_name>( equipment.getSlots(), request._slot );
+            const bool           bEmpty     = pEquipSlot == nullptr || pEquipSlot->_item.isEmpty();
+            request._itemID                 = bEmpty ? hashed_string{} : pEquipSlot->_item._itemID;
             if ( bEmpty )
             {
                 request._customization.clear();
@@ -500,13 +473,7 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
-        using Reader                           = XMLCatalogEntryReader<CharacterAppearanceDef>;
-        using Element                          = XMLCatalogElement<Reader>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&CharacterAppearanceInternal::readEntry>( "CharacterAppearance" ),
-        };
-        Reader reader{ _presetCatalog, source };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLCatalogEntryReader<CharacterAppearanceDef>::readRoot<&CharacterAppearanceInternal::readEntry>( _presetCatalog, root, "CharacterAppearance", context, source );
         return context.getIssues().size() == errorCountBefore;
     }
 
@@ -588,11 +555,8 @@ namespace sw
         outListChain.clear();
         for ( const CharacterAppearanceDef* pDef = findPreset( id ); pDef != nullptr; pDef = pDef->_parent.empty() ? nullptr : findPreset( pDef->_parent ) )
         {
-            for ( const CharacterAppearanceDef* pVisited : outListChain )
-            {
-                if ( pVisited == pDef )
-                    return false; // 순환
-            }
+            if ( VectorUtil::contains( outListChain, pDef ) )
+                return false; // 순환
             outListChain.push_back( pDef );
             if ( pDef->_parent.empty() == false && findPreset( pDef->_parent ) == nullptr )
                 return false; // 알 수 없는 부모
@@ -616,8 +580,7 @@ namespace sw
                 outMerged._schema = level._schema;
             if ( level._bodyProfile.empty() == false )
                 outMerged._bodyProfile = level._bodyProfile;
-            if ( level._listSkinLayer.empty() == false )
-                outMerged._listSkinLayer = level._listSkinLayer;
+            CharacterAppearanceInternal::replaceIfGiven( outMerged._listSkinLayer, level._listSkinLayer );
             CharacterAppearanceInternal::replaceIfGiven( outMerged._listBodyType, level._listBodyType );
             CharacterAppearanceInternal::replaceIfGiven( outMerged._listBodyShape, level._listBodyShape );
             CharacterAppearanceInternal::replaceIfGiven( outMerged._listFace, level._listFace );
@@ -629,45 +592,15 @@ namespace sw
             outMerged._listSet.insert( outMerged._listSet.end(), level._listSet.begin(), level._listSet.end() );
             for ( const CharacterAppearanceValueDef& value : level._listValue )
             {
-                bool bReplaced = false;
-                for ( CharacterAppearanceValueDef& existing : outMerged._listValue )
-                {
-                    if ( existing._parameter == value._parameter )
-                    {
-                        existing  = value;
-                        bReplaced = true;
-                    }
-                }
-                if ( bReplaced == false )
-                    outMerged._listValue.push_back( value );
+                VectorUtil::upsertBy<&CharacterAppearanceValueDef::_parameter>( outMerged._listValue, value );
             }
             for ( const CharacterAppearanceSlotDef& slot : level._listSlot )
             {
-                bool bReplaced = false;
-                for ( CharacterAppearanceSlotDef& existing : outMerged._listSlot )
-                {
-                    if ( existing._slot == slot._slot )
-                    {
-                        existing  = slot;
-                        bReplaced = true;
-                    }
-                }
-                if ( bReplaced == false )
-                    outMerged._listSlot.push_back( slot );
+                VectorUtil::upsertBy<&CharacterAppearanceSlotDef::_slot>( outMerged._listSlot, slot );
             }
             for ( const AppearanceSocketOverride& socketOverride : level._listSocketOverride )
             {
-                bool bReplaced = false;
-                for ( AppearanceSocketOverride& existing : outMerged._listSocketOverride )
-                {
-                    if ( existing._name == socketOverride._name )
-                    {
-                        existing  = socketOverride;
-                        bReplaced = true;
-                    }
-                }
-                if ( bReplaced == false )
-                    outMerged._listSocketOverride.push_back( socketOverride );
+                VectorUtil::upsertBy<&AppearanceSocketOverride::_name>( outMerged._listSocketOverride, socketOverride );
             }
         }
         return true;
@@ -677,13 +610,13 @@ namespace sw
     {
         if ( count <= 1 )
             return 0;
-        const uint32 key = static_cast<uint32>( keyHash ) ^ RandomMix::mix32( static_cast<uint32>( keyHash >> 32 ) );
+        const uint32 key = CharacterAppearanceInternal::foldKey( keyHash );
         return RandomMix::mix32( seed ^ RandomMix::mix32( key ) ) % count;
     }
 
     float32 CharacterAppearanceCatalog::pickUnit( uint32 seed, uint64 keyHash )
     {
-        const uint32 key = static_cast<uint32>( keyHash ) ^ RandomMix::mix32( static_cast<uint32>( keyHash >> 32 ) );
+        const uint32 key = CharacterAppearanceInternal::foldKey( keyHash );
         return RandomMix::toUnitFloat( RandomMix::mix32( seed ^ RandomMix::mix32( key ^ 0x68e31da4u ) ) );
     }
 

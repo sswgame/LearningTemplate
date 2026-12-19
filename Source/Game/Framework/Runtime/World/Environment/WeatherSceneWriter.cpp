@@ -193,10 +193,7 @@ namespace sw
     WeatherMaterialWriter::WeatherMaterialWriter()
         : _pCatalog{ nullptr }
         , _pCollection{}
-        , _listStartValue{}
-        , _listWritten{}
-        , _listUsable{}
-        , _listHasWritten{}
+        , _listSlotState{}
     {
     }
 
@@ -226,10 +223,7 @@ namespace sw
         if ( _pCollection == nullptr )
             return;
         _pCatalog = pCatalog;
-        _listStartValue.assign( listBinding.size(), float4{} );
-        _listWritten.assign( listBinding.size(), float4{} );
-        _listUsable.assign( listBinding.size(), SW_FALSE );
-        _listHasWritten.assign( listBinding.size(), SW_FALSE );
+        _listSlotState.assign( listBinding.size(), SlotState{} );
         for ( size_t index = 0; index < listBinding.size(); ++index )
         {
             const float4* pValue = _pCollection->findValue( listBinding[index]._parameter );
@@ -239,8 +233,8 @@ namespace sw
                                  pCatalog->getMaterialCollection().c_str() );
                 continue;
             }
-            _listStartValue[index] = *pValue;
-            _listUsable[index]     = SW_TRUE;
+            _listSlotState[index]._startValue = *pValue;
+            _listSlotState[index]._bUsable    = true;
         }
     }
 
@@ -249,17 +243,18 @@ namespace sw
         if ( _pCollection == nullptr || _pCatalog == nullptr )
             return;
         const vector<WeatherMaterialBinding>& listBinding = _pCatalog->getMaterialBindings();
-        for ( size_t index = 0; index < listBinding.size() && index < _listUsable.size(); ++index )
+        for ( size_t index = 0; index < listBinding.size() && index < _listSlotState.size(); ++index )
         {
-            if ( _listUsable[index] == SW_FALSE )
+            SlotState& slot = _listSlotState[index];
+            if ( slot._bUsable == false )
                 continue;
-            const float4 value      = computeValue( listBinding[index], _listStartValue[index], &weather );
-            const bool   bUnchanged = _listHasWritten[index] == SW_TRUE && value == _listWritten[index];
+            const float4 value      = computeValue( listBinding[index], slot._startValue, &weather );
+            const bool   bUnchanged = slot._bHasWritten && value == slot._written;
             if ( bUnchanged )
                 continue; // 날씨가 그대로다 — 그사이 개발 명령이 바꾼 값을 덮지 않는다
             (void)_pCollection->setValue( listBinding[index]._parameter, value );
-            _listWritten[index]    = value;
-            _listHasWritten[index] = SW_TRUE;
+            slot._written     = value;
+            slot._bHasWritten = true;
         }
     }
 
@@ -269,17 +264,15 @@ namespace sw
         if ( _pCollection != nullptr && _pCatalog != nullptr )
         {
             const vector<WeatherMaterialBinding>& listBinding = _pCatalog->getMaterialBindings();
-            for ( size_t index = 0; index < listBinding.size() && index < _listUsable.size(); ++index )
+            for ( size_t index = 0; index < listBinding.size() && index < _listSlotState.size(); ++index )
             {
-                if ( _listUsable[index] == SW_TRUE && _listHasWritten[index] == SW_TRUE )
-                    (void)_pCollection->setValue( listBinding[index]._parameter, _listStartValue[index] );
+                const SlotState& slot = _listSlotState[index];
+                if ( slot._bUsable && slot._bHasWritten )
+                    (void)_pCollection->setValue( listBinding[index]._parameter, slot._startValue );
             }
         }
         _pCollection.reset();
         _pCatalog = nullptr;
-        _listStartValue.clear();
-        _listWritten.clear();
-        _listUsable.clear();
-        _listHasWritten.clear();
+        _listSlotState.clear();
     }
 } // namespace sw

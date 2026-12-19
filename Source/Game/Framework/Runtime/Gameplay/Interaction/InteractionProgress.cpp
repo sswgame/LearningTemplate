@@ -14,8 +14,6 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
-#include <algorithm>
-
 namespace sw
 {
     float32 InteractionDesc::computeParticipantScale( int32 participantCount ) const
@@ -98,23 +96,18 @@ namespace sw
 
     bool InteractionProgress::leave( uint32 participantID )
     {
-        for ( size_t index = 0; index < _listParticipant.size(); ++index )
+        if ( VectorUtil::removeSingle( _listParticipant, participantID ) == 0 )
+            return false;
+        if ( _bSkillCheckPending == SW_TRUE && _skillCheckParticipant == participantID )
+            _bSkillCheckPending = SW_FALSE; // 떠난 사람의 체크는 취소한다
+        pushEvent( InteractionEvent::Kind::Left, participantID, _progress );
+        if ( _listParticipant.empty() && _bCompleted == SW_FALSE )
         {
-            if ( _listParticipant[index] != participantID )
-                continue;
-            _listParticipant.erase( _listParticipant.begin() + static_cast<ptrdiff_t>( index ) );
-            if ( _bSkillCheckPending == SW_TRUE && _skillCheckParticipant == participantID )
-                _bSkillCheckPending = SW_FALSE; // 떠난 사람의 체크는 취소한다
-            pushEvent( InteractionEvent::Kind::Left, participantID, _progress );
-            if ( _listParticipant.empty() && _bCompleted == SW_FALSE )
-            {
-                if ( _config._bResetOnInterrupt == SW_TRUE )
-                    _progress = 0.0f;
-                pushEvent( InteractionEvent::Kind::Interrupted, participantID, _progress );
-            }
-            return true;
+            if ( _config._bResetOnInterrupt == SW_TRUE )
+                _progress = 0.0f;
+            pushEvent( InteractionEvent::Kind::Interrupted, participantID, _progress );
         }
-        return false;
+        return true;
     }
 
     void InteractionProgress::addProgress( float32 delta )
@@ -233,14 +226,8 @@ namespace sw
         if ( _listParticipant.size() > static_cast<size_t>( _config._maxParticipants ) ) // 칸 사이 검사 — 상한은 규칙이다
             context.addError( "interaction holds more participants than its rules allow" );
         // `join` 은 같은 id 를 두 번 넣지 않고 `leave` · 완료는 체크를 거둔다. 어긋난 바이트는 한 사람을 두 몫으로 세거나 없는 사람의 체크에 벌점을 준다.
-        for ( size_t index = 0; index < _listParticipant.size(); ++index )
-        {
-            if ( std::find( _listParticipant.begin() + static_cast<ptrdiff_t>( index ) + 1, _listParticipant.end(), _listParticipant[index] ) != _listParticipant.end() )
-            {
-                context.addError( "interaction lists a participant twice" );
-                break;
-            }
-        }
+        if ( VectorUtil::findDuplicate( _listParticipant ) != nullptr )
+            context.addError( "interaction lists a participant twice" );
         const bool bCheckOwnerGone = _bCompleted != SW_FALSE || hasParticipant( _skillCheckParticipant ) == false;
         if ( _bSkillCheckPending != SW_FALSE && bCheckOwnerGone )
             context.addError( "interaction has a pending skill check for someone who is not interacting" );

@@ -107,7 +107,6 @@ namespace sw
         , _bAgentSent{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     void NavPathTestComponent::onRegister( GameObjectManager& manager )

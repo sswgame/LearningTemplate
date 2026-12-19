@@ -241,6 +241,28 @@ SW_TEST_CASE( InventoryTest, CustomizedItemNeverStacksWithPlainOnes )
 }
 
 /**
+ * @brief [InventoryTest] id · 수만 적은 조각(개발 명령 Give · 씬의 픽업)으로 넣은 닳는 아이템은 `addItem` 처럼 최대 내구도로 들어간다. 닳은 조각은 그 내구도 그대로다
+ */
+SW_TEST_CASE( InventoryTest, FreshDurableStackStartsAtMaxDurability )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::Inventory inventory;
+    SW_REQUIRE_TRUE( inventory.initialize( catalog, 2 ) );
+
+    sw::InventorySlot fresh;
+    fresh._itemID = kSword;
+    fresh._count  = 1;
+    SW_REQUIRE_TRUE( inventory.addStack( fresh ) );
+    SW_EXPECT_NEAR( 100.0f, inventory.getSlot( 0 )._durability, 0.0001f );
+
+    sw::InventorySlot worn = fresh;
+    worn._durability       = 40.0f;
+    SW_REQUIRE_TRUE( inventory.addStack( worn ) );
+    SW_EXPECT_NEAR( 40.0f, inventory.getSlot( 1 )._durability, 0.0001f );
+}
+
+/**
  * @brief [CraftingTest] 닳은 장비가 재료인 작업을 대기열에 넣었다 취소하면 같은 내구도로 돌아온다(새것이 되지 않는다, 감사 G-3). 저장 · 복원한 대기열도 같다
  */
 SW_TEST_CASE( CraftingTest, CancelReturnsWornInputWithSameDurability )
@@ -300,6 +322,33 @@ SW_TEST_CASE( CraftingTest, OutputCountThatOverflowsIsRejected )
     // 1000000 × 9999 는 int32 를 넘는다 — 결함이면 Ok 로 통과해 음수 개수를 넣으려 했다(아무것도 들어가지 않는다)
     SW_EXPECT_TRUE( crafter.evaluate( kRecipe, inventory, sw::hashed_string{}, 1, sw::Crafter::kMaxBatch ) == sw::CraftResult::InvalidCount );
     SW_EXPECT_TRUE( crafter.evaluate( kRecipe, inventory, sw::hashed_string{}, 1, 1 ) != sw::CraftResult::InvalidCount );
+}
+
+/**
+ * @brief [CraftingTest] 결과 줄이 둘인데 빈 칸이 하나뿐이면 `NoRoom` 이고 재료는 그대로다
+ * @details 결함: 결과 자리를 줄마다 따로 봐서 둘 다 통과한 뒤 둘째 결과(화살)가 버려졌다. 변이: `Inventory::addStacks` 대신 줄마다 `addItem` 하면 칼만 들어간다.
+ */
+SW_TEST_CASE( CraftingTest, OutputsThatDoNotAllFitAreRefused )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::RecipeCatalog recipes;
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog>
+        <Recipe id="Kit"><In item="stone" count="2"/><Out item="sword" count="1"/><Out item="arrow" count="1"/></Recipe>
+    </RecipeCatalog>)",
+                                                   "CraftingTest" ) );
+    const sw::hashed_string kRecipe{ "Kit" };
+    sw::Inventory           inventory;
+    SW_REQUIRE_TRUE( inventory.initialize( catalog, 2 ) );
+    SW_REQUIRE_EQUAL( 20, inventory.addItem( kArrow, 20 ) ); // 화살 칸은 가득 찼다
+    SW_REQUIRE_EQUAL( 2, inventory.addItem( kStone, 2 ) );   // 재료를 꺼내면 이 칸 하나만 빈다
+    sw::Crafter crafter;
+    crafter.initialize( recipes );
+
+    SW_EXPECT_TRUE( crafter.craft( kRecipe, inventory, sw::hashed_string{}, 1 ) == sw::CraftResult::NoRoom );
+    SW_EXPECT_EQUAL( 2, inventory.getItemCount( kStone ) );
+    SW_EXPECT_EQUAL( 20, inventory.getItemCount( kArrow ) );
+    SW_EXPECT_EQUAL( 0, inventory.getItemCount( kSword ) );
 }
 
 /**
@@ -569,6 +618,41 @@ SW_TEST_CASE( ShopTest, SellAboveBuyIsRejected )
 
     SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog><Shop id="fair" buyMultiplier="1" sellMultiplier="0.5" buybackLimit="0"/></ShopCatalog>)", "ShopTest" ) );
     SW_EXPECT_TRUE( shops.find( sw::hashed_string{ "fair" } ) != nullptr );
+}
+
+/**
+ * @brief [ShopTest] 진열 고정 단가가 되파는 값보다 싼 가게는 열지 않고, 그렇게 만드는 가격 배율도 거절한다
+ * @details 결함: 배율 비만 봐서 값 40 칼을 10 에 팔고 20 에 되사는 가게가 통과했다. 변이: `initialize` 의 검사를 지우면 `leak` 가게에서 칼을 산다.
+ */
+SW_TEST_CASE( ShopTest, StockPriceBelowSellPriceIsRefused )
+{
+    sw::ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="sword" maxStack="1" value="40"/></ItemCatalog>)", "ShopTest" ) );
+    sw::ShopCatalog shops;
+    SW_REQUIRE_TRUE( shops.loadFromDetachedText( R"(<ShopCatalog>
+  <Shop id="leak" buybackLimit="0"><Stock item="sword" price="10"/></Shop>
+  <Shop id="fair" buybackLimit="0"><Stock item="sword" price="30"/></Shop>
+</ShopCatalog>)",
+                                                 "ShopTest" ) );
+    const sw::hashed_string kLeak{ "leak" };
+    const sw::hashed_string kFair{ "fair" };
+    sw::ShopManager         shop;
+    SW_EXPECT_LOG( "Shop.StockBelowSellPrice" );
+    shop.initialize( shops, catalog ); // 되파는 값은 40 × 기본 sellMultiplier 0.5 = 20
+    SW_EXPECT_TRUE( shop.findRuntime( kLeak ) == nullptr );
+    SW_REQUIRE_TRUE( shop.findRuntime( kFair ) != nullptr );
+
+    sw::Inventory inventory;
+    SW_REQUIRE_TRUE( inventory.initialize( catalog, 2 ) );
+    sw::Wallet wallet;
+    wallet.setBalance( shop.getCurrency( kLeak ), 100 );
+    SW_EXPECT_TRUE( shop.buy( kLeak, kSword, 1, wallet, inventory ) == sw::ShopResult::UnknownShop );
+
+    // 30 × 0.6 = 18 < 20 — 할인 배율도 되팔기 값 아래로는 내리지 못한다
+    SW_EXPECT_LOG( "Shop.StockBelowSellPrice" );
+    SW_EXPECT_FALSE( shop.setPriceModifier( kFair, 0.6f, 1.0f ) );
+    SW_EXPECT_TRUE( shop.setPriceModifier( kFair, 0.7f, 1.0f ) ); // 21 >= 20
+    SW_EXPECT_EQUAL( 21, shop.computeBuyPrice( kFair, kSword ).value_or( 0 ) );
 }
 
 /**

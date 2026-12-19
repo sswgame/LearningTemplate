@@ -6,7 +6,7 @@
  *          창은 캐시에서 세므로 요청마다 캐시 왕복이 하나 붙고, 캐시가 세지 못하면 요청을 `kUnavailable` 로 거절한다(fail-closed). Hello 는 세지 않는다.
  *          언리얼 Online Services 의 인터페이스 그룹, gRPC 서버의 서비스 등록과 같은 구조이다.
  *
- *          - 서비스 스레드 하나(`tick` 을 부르는 스레드)에서 돈다. 서비스의 콜백은 모두 그 스레드에서 불린다.
+ *          - 서비스 스레드 하나(`update` 를 부르는 스레드)에서 돈다. 서비스의 콜백은 모두 그 스레드에서 불린다.
  *            계정과 연결의 테이블을 갖고 알림(`sendPush`)을 보낸다.
  *          - 캐시 앞과 서버 버스의 소비자는 호스트 하나이다.
  *            캐시 답과 채널 메시지는 `getCacheRouter()` 가 요청 id 와 채널로, 버스 메시지는 `subscribeServerBus` 한 서비스에 나눠 준다.
@@ -14,7 +14,7 @@
  *          - 메서드 영역이 겹치는 서비스는 `registerServerService` 가 거절한다.
  *          - GM 리슨(`_pAdminTransport`)을 주면 리슨이 둘이 된다. 호스트 안의 묶음 전송(`ListenerTransport`)이 연결 핸들에 리슨 번호를 섞어 두 전송을 전송 하나로 보이므로
  *            엔드포인트 · 요청 서버 · 계정 표는 하나다(GM 이 GM 포트에서 로그인해도 같은 계정 표). 서비스의 노출(`getExposure`)과 연결이 들어온 리슨이 맞지 않는 요청은
- *            없는 메서드와 같은 `kInvalidRequest` 로 답한다(영역이 있는지 드러내지 않는다). Hello · Ping 은 두 리슨 모두 받는다(OnlineKits I6).
+ *            없는 메서드와 같은 `kInvalidRequest` 로 답한다(영역이 있는지 드러내지 않는다). Hello 는 두 리슨 모두 받는다(OnlineKits I6).
  *          - Hello 는 다른 어떤 바이트보다 먼저 온라인 스키마 해시(`OnlineProtocolRegistry`)를 비교한다. 다르면 `kVersionMismatch` 와 서버 해시로 답하고 연결을 닫는다.
  *            해시는 `initialize` 때 한 번 정한다. 이 비교는 B 형식이 아니라 고정된 작은 형식이라 스키마가 바뀌어도 늘 읽힌다.
  *          - 수명 계약: 서비스는 빌려 쓴다. 호스트 `shutdown` 이 서비스마다 `onHostShutdown` 을 한 번 불러 호스트 포인터와 구독을 떼게 한다.
@@ -74,7 +74,7 @@ namespace sw
         AccountID              _accountID{ kInvalidAccountID }; ///< 로그인한 연결이면(`linkAccount` 로 붙인 주체)
         uint64                 _remoteKey{ 0 };                 ///< 원격 주소 해시(로그인 전 도배 제한 단위)
         LogTraceID             _traceID{};                      ///< 요청 추적 id(요청 머리 — 없으면 요청 서버가 만든다)
-        UnixMilliseconds       _now{ 0 };                       ///< 서버 벽시계(마지막 `tick` 의 시각)
+        UnixMilliseconds       _now{ 0 };                       ///< 서버 벽시계(마지막 `update` 의 시각)
         uint16                 _method{ 0 };
     };
 } // namespace sw
@@ -98,7 +98,7 @@ namespace sw
 {
     /**
      * @class IOnlineServerService
-     * @brief 메서드 영역 하나를 맡은 서비스입니다. 모든 콜백은 호스트 `tick` 스레드에서 불립니다.
+     * @brief 메서드 영역 하나를 맡은 서비스입니다. 모든 콜백은 호스트 `update` 스레드에서 불립니다.
      */
     class SW_GAME_API IOnlineServerService
     {
@@ -174,7 +174,7 @@ namespace sw
     struct OnlineServiceHostDesc
     {
         /**
-         * @brief `_ioThreadCount == 0` 이면 호스트 `tick` 이 전송을 돈다(루프백 테스트). `_maxConnectionsPerRemote`(1 이상) · `_handshakeTimeout`(0 보다 큼)는 필수다(온라인 서버 설정).
+         * @brief `_ioThreadCount == 0` 이면 호스트 `update` 가 전송을 돈다(루프백 테스트). `_maxConnectionsPerRemote`(1 이상) · `_handshakeTimeout`(0 보다 큼)는 필수다(온라인 서버 설정).
          * @details 핸드셰이크 기한은 Hello 까지 잰다 — 호스트가 Hello 를 받으면 `markHandshakeComplete` 를 부른다. 한 주소에서 많이 붙이는 부하 봇은 주소당 상한을 올린다.
          */
         StreamTransportDesc  _transportSettings{};
@@ -282,8 +282,8 @@ namespace sw
         /** @brief 이 프로세스에 붙은(로그인한) 모든 계정에 알림을 보내고 보낸 수를 반환합니다. 다른 서버는 각자 보내며, 서비스가 버스로 알립니다. */
         int32 sendPushToAll( uint16 kind, const BitWriter& body );
 
-        /** @brief 캐시 답과 채널 메시지를 나눠 주는 라우터입니다. 캐시가 없으면(서버 한 대) nullptr 이며, 호스트 `tick` 이 비웁니다. */
-        CacheStoreRouter* getCacheRouter();
+        /** @brief 캐시 답과 채널 메시지를 나눠 주는 라우터입니다(캐시는 `initialize` 가 요구한다). 호스트 `update` 가 비웁니다. */
+        CacheStoreRouter& getCacheRouter() { return _cacheRouter; }
         /**
          * @brief @p pService 가 @p topic 의 버스 메시지를 받게 하고, 그 구독을 돌려줍니다. 구독이 사라지면 끊고, 그 주제를 듣는 서비스가 없으면 버스 구독도 닫습니다.
          * @details 같은 주제를 둘이 구독해도 버스에는 한 번만 구독한다. 버스가 없거나(서버 한 대 · `initialize` 전) 같은 서비스가 같은 주제를 이미 구독했으면
@@ -308,7 +308,7 @@ namespace sw
         uint16 getAdminListenPort() const;
         int32  getConnectionCount() const { return static_cast<int32>( _mapConnection.size() ); }
 
-        // IStreamEndpointListener 구현과 요청 처리 함수(`NetRequestFunction`)다. 호스트 `tick` 안에서 불린다.
+        // IStreamEndpointListener 구현과 요청 처리 함수(`NetRequestFunction`)다. 호스트 `update` 안에서 불린다.
         void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override;
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
@@ -369,9 +369,11 @@ namespace sw
             return true;
         }
         IOnlineServerService* findService( uint16 method ) const;
-        bool                  sendPushToConnection( StreamConnectionHandle connection, uint16 kind, const BitWriter& body );
-        void                  dispatchServerBusMessage( const ServerBus& bus, const ServerBusMessage& message );
-        void                  notifyAccountLeft( AccountID accountID );
+        /** @brief 영역 @p range 의 메서드를 모두 요청 서버에 올립니다. 하나라도 겹치면 올린 것을 되돌리고 false 입니다. */
+        [[nodiscard]] bool registerMethodRange( uint16 range );
+        bool               sendPushToConnection( StreamConnectionHandle connection, uint16 kind, const BitWriter& body );
+        void               dispatchServerBusMessage( const ServerBus& bus, const ServerBusMessage& message );
+        void               notifyAccountLeft( AccountID accountID );
 
     private:
         OnlineServiceHostDesc                            _settings;

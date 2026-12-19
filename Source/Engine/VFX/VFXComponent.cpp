@@ -129,7 +129,6 @@ namespace sw
         , _bPlayOnBegin{ SW_TRUE }
         , _bPlaying{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     VFXComponent::~VFXComponent()

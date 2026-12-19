@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/HTTP/HTTP2Connection.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
@@ -550,10 +551,7 @@ namespace sw
 
     void HTTP2Connection::pushFailure( uint64 requestID, const utf8* pFailure )
     {
-        _responseBuffer.push( HTTPClientResponse{} );
-        HTTPClientResponse& response = _responseBuffer.getLast();
-        response._requestID          = requestID;
-        response.setTransportFailed( pFailure );
+        _responseBuffer.push( HTTPClientResponse::makeTransportFailed( requestID, pFailure ) );
     }
 
     expected<void> HTTP2Connection::failConnection( const utf8* pReason )
@@ -576,14 +574,8 @@ namespace sw
             failStream( streamID, pFailure, true, HTTP2ErrorCode::kCancel, outBytes );
             return; // 지운 뒤라 순회를 바로 끝낸다
         }
-        for ( size_t index = 0; index < _listQueued.size(); ++index )
-        {
-            if ( _listQueued[index]._requestID != requestID )
-                continue;
+        if ( VectorUtil::removeSingleBy<&Queued::_requestID>( _listQueued, requestID ) != 0 )
             pushFailure( requestID, pFailure );
-            _listQueued.erase( _listQueued.begin() + static_cast<ptrdiff_t>( index ) );
-            return;
-        }
     }
 
     void HTTP2Connection::failAll( const utf8* pFailure )

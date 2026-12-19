@@ -104,15 +104,14 @@ namespace sw
     {
         if ( _bIgnoreSpawnInside && holdSpawnedInside( target ) )
             return;
-        const GameObjectHandle handle = target.getHandle();
-        for ( OccupantRecord& occupancy : _listOccupancy )
+        const GameObjectHandle handle     = target.getHandle();
+        OccupantRecord* const  pOccupancy = VectorUtil::findBy<&OccupantRecord::_target>( _listOccupancy, handle );
+        if ( pOccupancy != nullptr )
         {
-            if ( occupancy._target != handle )
-                continue;
-            const float32 timeInside      = occupancy._sample._timeInside;
-            occupancy._sample             = sample;
-            occupancy._sample._timeInside = timeInside; // 시간은 여기서 센다(입력은 모른다)
-            occupancy._touchGeneration    = _generation;
+            const float32 timeInside        = pOccupancy->_sample._timeInside;
+            pOccupancy->_sample             = sample;
+            pOccupancy->_sample._timeInside = timeInside; // 시간은 여기서 센다(입력은 모른다)
+            pOccupancy->_touchGeneration    = _generation;
             return;
         }
         OccupantRecord created;
@@ -326,16 +325,10 @@ namespace sw
                     outListTarget.push_back( &occupant );
                     return;
                 }
-                const GameObjectHandle handle = occupant.getHandle();
-                for ( VehicleSeatComponent* pSeat : manager.getComponentRegistry().getAll<VehicleSeatComponent>() )
-                {
-                    GameObject* const pVehicle = pSeat->getOwner();
-                    if ( pSeat->getOccupant() == handle && pVehicle != nullptr )
-                    {
-                        outListTarget.push_back( pVehicle );
-                        break;
-                    }
-                }
+                VehicleSeatComponent* const pSeat    = VehicleSeatComponent::findSeatOf( manager, occupant.getHandle() );
+                GameObject* const           pVehicle = pSeat != nullptr ? pSeat->getOwner() : nullptr;
+                if ( pVehicle != nullptr )
+                    outListTarget.push_back( pVehicle );
                 return;
             }
             case ZoneTargetRole::Riders:
@@ -361,8 +354,7 @@ namespace sw
                     const bool        bOtherAlive = pObject != &occupant && pObject->isPendingDestroy() == false;
                     if ( bOtherAlive == false || ( ZoneTrackerInternal::findPosition( *pObject ) - center ).getLength() > radius )
                         continue;
-                    if ( std::find( outListTarget.begin(), outListTarget.end(), pObject ) == outListTarget.end() )
-                        outListTarget.push_back( pObject );
+                    VectorUtil::addUnique( outListTarget, pObject );
                 }
                 return;
             }

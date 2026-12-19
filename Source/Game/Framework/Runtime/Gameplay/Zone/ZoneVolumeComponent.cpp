@@ -26,13 +26,6 @@ namespace sw
         {
             static constexpr float32 kMinCellHalfSize = 0.01f; ///< 셀을 정하는 반 크기 하한(m) — 속성 하한(Half Extents Min)과 같고, 코드로 0 을 넣어도 셀이 0 이 되지 않게 한다
             static constexpr float32 kRigidBodyHeight = 1.0f;  ///< 강체의 잠긴 비율 분모(m) — 상자 · 통 · 파편 크기. 부피 정밀도는 바디의 부력 계산(밀도)이 맡는다
-
-            /** @brief 캐릭터 키(m)입니다 — 캡슐의 전체 높이. */
-            static float32 computeCharacterHeight( const CharacterControllerComponent& controller )
-            {
-                const PhysicsShapeDesc3D capsule = controller.getScaledCapsule();
-                return 2.0f * ( capsule._halfHeight + capsule._radius );
-            }
         };
     } // namespace
 
@@ -98,19 +91,26 @@ namespace sw
 
     float32 ZoneVolumeComponent::getHorizontalReach() const
     {
-        // 월드 경계 상자의 수평 반 크기 중 큰 쪽이다 — 회전 · 배율이 든다. 오너 트랜스폼이 없으면 로컬 반 크기다.
-        const float3 half = computeLocalHalfExtents();
+        // 월드 경계 상자의 수평 반 크기 중 큰 쪽이다 — 회전 · 배율이 든다. 오너가 없으면 로컬 반 크기다.
         if ( getOwner() == nullptr )
+        {
+            const float3 half = computeLocalHalfExtents();
             return MathUtil::max( half._x, half._z );
-        const AABB worldBox = AABB{ -half, half }.transformedBy( getWorldMatrix() );
+        }
+        const AABB worldBox = computeWorldBounds( getWorldMatrix() );
         return MathUtil::max( worldBox._max._x - worldBox._min._x, worldBox._max._z - worldBox._min._z ) * 0.5f;
     }
 
     bool ZoneVolumeComponent::computeStreamingBounds( AABB& outBox ) const
     {
-        const float3 half = computeLocalHalfExtents();
-        outBox            = AABB{ -half, half }.transformedBy( getWorldMatrix() );
+        outBox = computeWorldBounds( getWorldMatrix() );
         return true;
+    }
+
+    AABB ZoneVolumeComponent::computeWorldBounds( const float4x4& world ) const
+    {
+        const float3 half = computeLocalHalfExtents();
+        return AABB{ -half, half }.transformedBy( world );
     }
 
     float3 ZoneVolumeComponent::computeLocalHalfExtents() const
@@ -209,7 +209,7 @@ namespace sw
         // 모양은 오너 로컬 공간에서 잰다 — 회전 · 배율이 든다(언리얼 볼륨 브러시 · 유니티 트리거 콜라이더가 트랜스폼을 따르는 것과 같다).
         const float3  offset     = float3::transform( position, worldInverse );
         const float3  half       = _halfExtents + float3{ _growth, 0.0f, _growth }; // 퍼짐은 수평으로 — 독가스가 땅을 따라 번진다
-        const float32 horizontal = MathUtil::sqrt( offset._x * offset._x + offset._z * offset._z );
+        const float32 horizontal = offset.getHorizontal().getLength();
         float32       depth01    = 0.0f;
         float32       topLocal   = half._y;
         switch ( _shape )
@@ -249,7 +249,7 @@ namespace sw
         outSample._center           = pullCenter;
         outSample._flowDirection    = computeFlowDirection( world, position );
         outSample._zoneDepth01      = MathUtil::saturate( depth01 );
-        outSample._distanceToCenter = MathUtil::sqrt( toPull._x * toPull._x + toPull._z * toPull._z );
+        outSample._distanceToCenter = toPull.getHorizontal().getLength();
         outSample._immersion        = bodyHeight > 0.0f ? MathUtil::saturate( ( top._y - position._y ) / bodyHeight ) : 0.0f;
         outSample._contactNormalUp  = 1.0f;
         return true;
@@ -289,32 +289,21 @@ namespace sw
 
         // 안에 든 물리 개체를 고른다 — 캐릭터는 발, 움직이는 강체는 중심. 한 오브젝트에 둘이 있으면 캐릭터 쪽 하나다(거르기는 질의가 한다).
         _tracker.beginFrame();
-        const SceneComponent* const pScene = this;
-        float4x4                    world{};
-        float4x4                    worldInverse{}; // 후보마다 풀지 않고 프레임에 한 번
-        if ( pScene != nullptr )
-        {
-            // 후보는 회전 · 배율을 든 월드 경계 상자의 수평 사각형으로 받는다.
-            world                  = pScene->getWorldMatrix();
-            worldInverse           = world.inverse();
-            const float3  half     = computeLocalHalfExtents();
-            const AABB    worldBox = AABB{ -half, half }.transformedBy( world );
-            const float32 halfZ    = _shape == ZoneVolumeShape::Box ? _halfExtents._z : _halfExtents._x;
-            // 셀은 퍼짐을 뺀 반 크기의 두 배다 — 퍼지는 볼륨이 셀을 프레임마다 키워 색인을 다시 짓지 않게(셀은 성능만 바꾼다).
-            const float32 cellSize = MathUtil::max( MathUtil::max( _halfExtents._x, halfZ ), ZoneVolumeComponentInternal::kMinCellHalfSize ) * 2.0f;
-            ZoneOccupantIndex::queryCandidates( manager, cellSize, worldBox._min._x, worldBox._min._z, worldBox._max._x, worldBox._max._z, _listKeyScratch, _listCandidateScratch );
-        }
-        else
-        {
-            _listCandidateScratch.clear();
-        }
+        // 후보는 회전 · 배율을 든 월드 경계 상자의 수평 사각형으로 받는다.
+        const float4x4 world        = getWorldMatrix();
+        const float4x4 worldInverse = world.inverse(); // 후보마다 풀지 않고 프레임에 한 번
+        const AABB     worldBox     = computeWorldBounds( world );
+        const float32  halfZ        = _shape == ZoneVolumeShape::Box ? _halfExtents._z : _halfExtents._x;
+        // 셀은 퍼짐을 뺀 반 크기의 두 배다 — 퍼지는 볼륨이 셀을 프레임마다 키워 색인을 다시 짓지 않게(셀은 성능만 바꾼다).
+        const float32 cellSize = MathUtil::max( MathUtil::max( _halfExtents._x, halfZ ), ZoneVolumeComponentInternal::kMinCellHalfSize ) * 2.0f;
+        ZoneOccupantIndex::queryCandidates( manager, cellSize, worldBox._min._x, worldBox._min._z, worldBox._max._x, worldBox._max._z, _listKeyScratch, _listCandidateScratch );
         for ( const ZoneOccupantCandidate& candidate : _listCandidateScratch )
         {
             if ( candidate._pObject == pOwner )
                 continue;
             ZoneSample sample;
             const bool bInside = candidate._pController != nullptr
-                                   ? sampleInWorld( world, worldInverse, candidate._pController->getWorldPosition(), ZoneVolumeComponentInternal::computeCharacterHeight( *candidate._pController ), sample )
+                                   ? sampleInWorld( world, worldInverse, candidate._pController->getWorldPosition(), candidate._pController->getScaledCapsuleHeight(), sample )
                                    : sampleInWorld( world, worldInverse, candidate._pBody->getWorldPosition(), ZoneVolumeComponentInternal::kRigidBodyHeight, sample );
             if ( bInside )
                 _tracker.touch( *candidate._pObject, sample );

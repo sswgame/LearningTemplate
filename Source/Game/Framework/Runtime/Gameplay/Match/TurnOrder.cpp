@@ -81,41 +81,41 @@ namespace sw
         _listRoundQueue.clear();
     }
 
-    void TurnOrder::makeRoundQueue( vector<int32>& outListQueue, const vector<Combatant>& listCombatant, GameRandom& random ) const
+    void TurnOrder::makeRoundQueue()
     {
-        vector<Combatant> listSorted = listCombatant;
+        vector<Combatant> listSorted = _listCombatant;
         for ( Combatant& combatant : listSorted )
         {
-            combatant._tieBreak = random.nextUint();
+            combatant._tieBreak = _random.nextUint();
         }
         VectorUtil::sort( listSorted, Lexicographic<Descending<&Combatant::_priority, &Combatant::_speed>, Ascending<&Combatant::_tieBreak>>{} );
-        outListQueue.clear();
+        _listRoundQueue.clear();
         for ( const Combatant& combatant : listSorted )
         {
-            outListQueue.push_back( combatant._combatantID );
+            _listRoundQueue.push_back( combatant._combatantID );
         }
     }
 
-    int32 TurnOrder::popTimeline( vector<Combatant>& listCombatant )
+    int32 TurnOrder::popTimeline()
     {
         // 남은 시간 = 게이지 / 속도. 가장 이른 쪽이 차례, 그만큼 모두 흐른다. 같으면 먼저 넣은 쪽.
         size_t  bestIndex = 0;
         float32 bestTime  = MathUtil::kMaxFloat;
-        for ( size_t index = 0; index < listCombatant.size(); ++index )
+        for ( size_t index = 0; index < _listCombatant.size(); ++index )
         {
-            const float32 time = listCombatant[index]._gauge / listCombatant[index]._speed;
+            const float32 time = _listCombatant[index]._gauge / _listCombatant[index]._speed;
             if ( time < bestTime - 1.0e-5f )
             {
                 bestTime  = time;
                 bestIndex = index;
             }
         }
-        for ( Combatant& combatant : listCombatant )
+        for ( Combatant& combatant : _listCombatant )
         {
             combatant._gauge = MathUtil::max( 0.0f, combatant._gauge - bestTime * combatant._speed );
         }
-        listCombatant[bestIndex]._gauge = kTimelineThreshold;
-        return listCombatant[bestIndex]._combatantID;
+        _listCombatant[bestIndex]._gauge = kTimelineThreshold;
+        return _listCombatant[bestIndex]._combatantID;
     }
 
     optional<int32> TurnOrder::next()
@@ -123,10 +123,10 @@ namespace sw
         if ( _listCombatant.empty() )
             return nullopt;
         if ( _mode == TurnOrderMode::Timeline )
-            return popTimeline( _listCombatant );
+            return popTimeline();
         if ( _listRoundQueue.empty() )
         {
-            makeRoundQueue( _listRoundQueue, _listCombatant, _random );
+            makeRoundQueue();
             ++_round;
         }
         const int32 combatantID = _listRoundQueue.front();
@@ -137,25 +137,13 @@ namespace sw
     void TurnOrder::previewOrder( int32 count, vector<int32>& outListCombatant ) const
     {
         outListCombatant.clear();
-        if ( _listCombatant.empty() )
-            return;
-        if ( _mode == TurnOrderMode::Timeline )
+        TurnOrder preview = *this; // 사본에서 `next` 를 돌린다 — 미리 보기와 실제 차례가 같은 규칙을 탄다
+        for ( int32 index = 0; index < count; ++index )
         {
-            vector<Combatant> listCopy = _listCombatant;
-            for ( int32 index = 0; index < count; ++index )
-            {
-                outListCombatant.push_back( popTimeline( listCopy ) );
-            }
-            return;
-        }
-        vector<int32> listQueue = _listRoundQueue;
-        GameRandom    random    = _random;
-        while ( static_cast<int32>( outListCombatant.size() ) < count )
-        {
-            if ( listQueue.empty() )
-                makeRoundQueue( listQueue, _listCombatant, random );
-            outListCombatant.push_back( listQueue.front() );
-            listQueue.erase( listQueue.begin() );
+            const optional<int32> combatantID = preview.next();
+            if ( combatantID.has_value() == false )
+                return;
+            outListCombatant.push_back( *combatantID );
         }
     }
 

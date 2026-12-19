@@ -16,12 +16,7 @@ namespace sw
         struct EquipmentInternal
         {
             /** @brief 슬롯 상태가 같은지 비교합니다. 버전을 올릴지 판단하는 데 씁니다. */
-            static bool isSameSlot( const EquipmentSlot& lhs, const EquipmentSlot& rhs )
-            {
-                const InventorySlot& left  = lhs._item;
-                const InventorySlot& right = rhs._item;
-                return lhs._bSuppressed == rhs._bSuppressed && left._itemID == right._itemID && left._count == right._count && left._durability == right._durability && left._damage == right._damage && left._listDetachedPart == right._listDetachedPart && left.getCustomization().isEquivalent( right.getCustomization() );
-            }
+            static bool isSameSlot( const EquipmentSlot& lhs, const EquipmentSlot& rhs ) { return lhs._bSuppressed == rhs._bSuppressed && lhs._item.isSameContent( rhs._item ); }
 
             /** @brief 정리는 슬롯 수의 두 배 안에 끝난다. 넘으면 데이터에 순환이 있다는 뜻이다. 로드 단계에서 막지만 방어용으로 둔다. */
             static size_t computeSettleLimit( size_t slotCount ) { return slotCount * 2 + 2; }
@@ -243,10 +238,10 @@ namespace sw
 
     EquipResult Equipment::equipFromInventory( Inventory& inventory, int32 inventorySlot, const hashed_string& slot )
     {
-        const bool bInvalidInventorySlot = inventorySlot < 0 || inventorySlot >= inventory.getSlotCount() || inventory.getSlot( inventorySlot ).isEmpty();
-        if ( bInvalidInventorySlot )
+        const InventorySlot* pSource = inventory.findFilledSlot( inventorySlot );
+        if ( pSource == nullptr )
             return EquipResult::UnknownItem;
-        const InventorySlot source     = inventory.getSlot( inventorySlot );
+        const InventorySlot source     = *pSource;
         const hashed_string targetSlot = slot.empty() ? findSlotFor( source._itemID ) : slot;
         if ( targetSlot.empty() )
             return EquipResult::WrongSlot; // 그 아이템을 받는 슬롯이 없다
@@ -260,36 +255,28 @@ namespace sw
         const InventorySlot         taken           = inventory.takeFromSlot( inventorySlot, 1 );
         vector<InventorySlot>       listRemoved;
         (void)equip( targetSlot, taken, listRemoved );
-        for ( const InventorySlot& removed : listRemoved )
+        if ( inventory.addStacks( listRemoved ) == false )
         {
-            if ( inventory.addStack( removed ) == false )
-            {
-                inventory = inventoryBefore;
-                _listSlot = slotsBefore;
-                _revision = revisionBefore;
-                return EquipResult::InventoryFull;
-            }
+            inventory = inventoryBefore;
+            _listSlot = slotsBefore;
+            _revision = revisionBefore;
+            return EquipResult::InventoryFull;
         }
         return EquipResult::Ok;
     }
 
     bool Equipment::unequipToInventory( const hashed_string& slot, Inventory& inventory )
     {
-        const Inventory             inventoryBefore = inventory;
-        const vector<EquipmentSlot> slotsBefore     = _listSlot;
-        const uint32                revisionBefore  = _revision;
+        const vector<EquipmentSlot> slotsBefore    = _listSlot;
+        const uint32                revisionBefore = _revision;
         vector<InventorySlot>       listRemoved;
         if ( unequip( slot, listRemoved ) != EquipResult::Ok )
             return false;
-        for ( const InventorySlot& removed : listRemoved )
+        if ( inventory.addStacks( listRemoved ) == false ) // 넣지 못하면 가방은 그대로다 — 장비만 되돌린다
         {
-            if ( inventory.addStack( removed ) == false )
-            {
-                inventory = inventoryBefore;
-                _listSlot = slotsBefore;
-                _revision = revisionBefore;
-                return false;
-            }
+            _listSlot = slotsBefore;
+            _revision = revisionBefore;
+            return false;
         }
         return true;
     }
@@ -335,11 +322,7 @@ namespace sw
             return false;
         const int32           slotIndex = *foundSlot;
         vector<EquipmentSlot> listTrial = _listSlot;
-        InventorySlot&        target    = listTrial[static_cast<size_t>( slotIndex )]._item;
-        (void)target.setCustomization( item.getCustomization() ); // 슬롯이 지킨 값(판이 찍혀 있다)
-        target._listDetachedPart = item._listDetachedPart;
-        target._durability       = item._durability;
-        target._damage           = item._damage;
+        listTrial[static_cast<size_t>( slotIndex )]._item.copyInstanceState( item );
         commitSlots( std::move( listTrial ) );
         return true;
     }

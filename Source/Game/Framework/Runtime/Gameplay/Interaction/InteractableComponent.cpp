@@ -23,9 +23,7 @@ namespace sw
 {
     InteractableComponent::InteractableComponent()
         : _bEnabled{ SW_TRUE }
-        , _pOverrideDef{}
-        , _pCatalog{}
-        , _pDef{ nullptr }
+        , _pDef{}
         , _catalogReload{}
         , _appliedHighlight{}
         , _completed{}
@@ -83,12 +81,8 @@ namespace sw
     void InteractableComponent::findDefinition()
     {
         if ( _bHasOverride == SW_TRUE )
-        {
-            _pDef = _pOverrideDef.get();
             return;
-        }
-        _pDef = nullptr;
-        _pCatalog.reset();
+        _pDef.reset();
         _catalogReload.markSeen();
         if ( _interactionID.empty() )
             return;
@@ -97,10 +91,14 @@ namespace sw
             SW_LOG_ERROR_ID( "InteractableComponent.InteractionNoCatalogPath", "Interaction '%#' has no catalog path - set Catalog", _interactionID.c_str() );
             return;
         }
-        _pCatalog = SharedAssetCache<InteractionCatalog>::acquire( _catalogPath ).snapshot();
-        _pDef     = _pCatalog != nullptr ? _pCatalog->findInteraction( _interactionID.key() ) : nullptr;
-        if ( _pDef == nullptr )
+        const shared_ptr<const InteractionCatalog> pCatalog = SharedAssetCache<InteractionCatalog>::acquire( _catalogPath ).snapshot();
+        const InteractionDef*                      pDef     = pCatalog != nullptr ? pCatalog->findInteraction( _interactionID.key() ) : nullptr;
+        if ( pDef == nullptr )
+        {
             SW_LOG_ERROR_ID( "InteractableComponent.InteractionNot", "Interaction '%#' is not in %#", _interactionID.c_str(), _catalogPath.c_str() );
+            return;
+        }
+        _pDef = shared_ptr<const InteractionDef>{ pCatalog, pDef }; // 별칭 — 테이블을 함께 쥔다
     }
 
     void InteractableComponent::onRegister( GameObjectManager& manager )
@@ -174,23 +172,20 @@ namespace sw
 
     void InteractableComponent::setDefinition( const InteractionDef& def )
     {
-        _pOverrideDef = make_shared<const InteractionDef>( def ); // 진행 중인 세션은 앞 정의를 나눠 쥔 채 끝까지 읽는다
+        _pDef         = make_shared<const InteractionDef>( def ); // 진행 중인 세션은 앞 정의를 나눠 쥔 채 끝까지 읽는다
         _bHasOverride = SW_TRUE;
-        _pDef         = _pOverrideDef.get();
         syncSpatialExtent();
     }
 
     shared_ptr<const InteractionDef> InteractableComponent::shareDefinition() const
     {
         // 세션이 나눠 쥔다 — 대상이 진행 중에 사라져도 끝(취소 효과 · 시작 효과 지우기)까지 읽는다.
-        if ( _bHasOverride == SW_TRUE )
-            return _pOverrideDef;
-        return shared_ptr<const InteractionDef>{ _pCatalog, _pDef };
+        return _pDef;
     }
 
     const InteractionDef* InteractableComponent::getDefinition() const
     {
-        return _bHasOverride == SW_TRUE ? _pOverrideDef.get() : _pDef;
+        return _pDef.get();
     }
 
     optional<float32> InteractableComponent::findHeldMaxDistance() const
@@ -224,8 +219,8 @@ namespace sw
             return InteractionBlockReason::Cooldown;
         if ( interactor.getTags().hasAllTags( pDef->_requiredTags ) == false )
             return InteractionBlockReason::MissingRequiredTag;
-        if ( pDef->allowsInteractor( interactor.getTags() ) == false )
-            return InteractionBlockReason::ForbiddenTag; // 필수는 맞았으니 금지 태그다(판정은 allowsInteractor 하나 — 사유만 나눈다)
+        if ( interactor.getTags().hasAnyTag( pDef->_forbiddenTags ) )
+            return InteractionBlockReason::ForbiddenTag;
         return InteractionBlockReason::None;
     }
 

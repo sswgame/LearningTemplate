@@ -73,7 +73,7 @@ namespace sw
     };
 
     /**
-     * @brief 허브 규칙의 수치입니다(씬의 `HubSimulationComponent` 칸). 범위는 칸의 `PROPERTY( Min · Max )` 이고, 칸 사이의 관계(단계표 오름차순 · 놓을 것 수)는 `HubSimulation::initialize` 가 봅니다.
+     * @brief 허브 규칙의 수치입니다(씬의 `HubSimulationComponent` 칸). 범위는 칸의 `PROPERTY( Min · Max )` 이고, 칸 사이의 관계(단계표 오름차순 · 놓을 것 수)는 `validate` 가 봅니다.
      */
     REFLECT()
     struct HubRules
@@ -129,6 +129,10 @@ namespace sw
         PROPERTY( Required )
         vector<HubPlacement> _listPlacement{};
 
+        /** @brief 칸 사이의 관계(단계표 오름차순 · 놓을 것 수 · 자리가 경계 안)를 봅니다. 어긋난 것마다 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool validate() const;
+        /** @brief 점이 허브 경계 안인지 봅니다. 무한대 · NaN 은 밖입니다. */
+        bool isInside( float32 x, float32 z ) const;
         /** @brief 점을 허브 경계(XZ) 안으로 자릅니다. 폰의 걸음이 서버 · 예측에서 같은 이 함수로 경계를 지킨다. */
         AbsolutePosition clampInside( const AbsolutePosition& position ) const;
     };
@@ -234,8 +238,6 @@ namespace sw
 
         /** @brief @p placementID 가 그 갈래의 놓인 것인지 봅니다(살아 있는지와 상관없이) — 클라이언트가 지어낸 번호를 거르는 검증이 씁니다. */
         bool isPlacementOfKind( uint32 placementID, HubPlacementKind kind ) const;
-        /** @brief 점이 허브 경계 안인지 봅니다. 무한대 · NaN 은 밖입니다. */
-        bool isInsideHub( float32 x, float32 z ) const;
         /**
          * @brief 새 아바타가 설 시작 자리입니다 — 다른 아바타가 `_startClearance` 안에 없는 첫 자리, 다 찼으면 가장 가까운 아바타가 가장 먼 자리.
          * @details 언리얼 `AGameModeBase::ChoosePlayerStart` 의 자리(빈 `APlayerStart` 먼저)다. 물리로 막힌 자리는 폰을 세울 때 곁의 빈 자리로 비킨다(`CharacterControllerComponent::findFreeSpot`).

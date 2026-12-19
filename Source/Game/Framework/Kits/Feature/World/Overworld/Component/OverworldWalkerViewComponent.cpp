@@ -54,7 +54,6 @@ namespace sw
     OverworldWalkerViewComponent::OverworldWalkerViewComponent()
         : _playingAnimation{}
     {
-        setCanEverTick( true );
     }
 
     void OverworldWalkerViewComponent::onBeginPlay()

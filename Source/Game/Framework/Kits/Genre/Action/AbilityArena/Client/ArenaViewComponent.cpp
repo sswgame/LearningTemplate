@@ -86,7 +86,6 @@ namespace sw
         , _projectilePool{ string{}, 0, SpawnLifetime::Derived }
         , _nextProjectileID{ 0 }
     {
-        setCanEverTick( true );
     }
 
     ArenaViewComponent::~ArenaViewComponent() = default;

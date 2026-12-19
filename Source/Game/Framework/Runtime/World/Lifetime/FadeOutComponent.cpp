@@ -56,21 +56,6 @@ namespace sw
         applyAlphaToSprites();
     }
 
-    Duration FadeOutComponent::getDuration() const
-    {
-        return _duration;
-    }
-
-    float32 FadeOutComponent::getCurrentTimer() const
-    {
-        return _currentTimer;
-    }
-
-    float32 FadeOutComponent::getCurrentAlpha() const
-    {
-        return _currentAlpha;
-    }
-
     void FadeOutComponent::setCurrentAlpha( float32 alpha )
     {
         _currentAlpha = alpha;

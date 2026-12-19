@@ -291,6 +291,17 @@ namespace sw
             return 1;
         }
 
+        /** @brief 키 `Member` 가 @p element 의 키와 같은 첫 원소를 @p element 로 바꾸고, 없으면 끝에 덧붙입니다(덮어쓰기 병합 — 언리얼 `TMap::Add` 를 배열 순서로). 그 원소를 돌려줍니다. */
+        template <auto Member, typename TVector>
+        static typename TVector::value_type& upsertBy( TVector& list, const typename TVector::value_type& element )
+        {
+            const optional<size_t> index = findIndexBy<Member>( list, std::invoke( Member, element ) );
+            if ( index.has_value() )
+                return list[*index] = element;
+            list.push_back( element );
+            return list.back();
+        }
+
         /** @brief 키 `Member` 가 `value` 와 같은 원소가 있으면 true 입니다. */
         template <auto Member, typename TVector, typename TValue>
         [[nodiscard]] static bool containsBy( const TVector& list, const TValue& value )

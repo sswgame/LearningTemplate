@@ -75,7 +75,6 @@ namespace sw
         [[nodiscard]] bool requestMatch( const MinigameDefinition& definition ) override;
         [[nodiscard]] bool isLocalPlayer( const GameObject& activator ) const override;
 
-        void requestLogin( OnlineSessionSubsystem& session, string_view loginName, string_view password );
         // 허브 사람들 — 친구(소셜 키트)와 거래(거래 키트). 개발 명령은 `Dev/OnlinePeople.cpp` 다.
         /** @brief 친구 목록 모델입니다 — 게임이 게임 범위에 걸어 친구 화면(`social.friendlist`)이 빌린다. 세션의 친구 클라이언트가 서면 `update` 가 붙인다. */
         FriendList&       getFriends() { return _friends; }
@@ -146,7 +145,7 @@ namespace sw
         /** @brief 매치 서버에 붙었는지 봅니다 — 붙었으면 미니게임으로 들어가고, 붙지 못했으면 허브로 돌아갑니다. */
         void updateMatchConnect( OnlineSessionSubsystem& session );
         /** @brief 티켓이 왔습니다 — 씬의 링크를 떼고 티켓을 맡겨 둡니다(다음 `update` 가 연다). */
-        void onGameTicket( OnlineSessionSubsystem& session, const NetGameTicket& ticket );
+        void onGameTicket( const NetGameTicket& ticket );
         /** @brief 맡겨 둔 티켓으로 기다리던 세션(매치 · 허브)을 엽니다. */
         void openTicketSession( OnlineSessionSubsystem& session );
         /** @brief 티켓을 받지 못했습니다 — 매치 전이면 허브에 남고, 돌아오는 길이면 서버의 허브를 떠납니다. */

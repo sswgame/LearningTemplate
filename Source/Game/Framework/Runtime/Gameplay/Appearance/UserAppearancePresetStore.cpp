@@ -38,24 +38,14 @@ namespace sw
 {
     void UserAppearancePresetFile::validate( ValidationContext& context ) const
     {
-        // 프리셋은 몇 개라 둘씩 견준다.
         for ( size_t index = 0; index < _listPreset.size(); ++index )
         {
-            const string& name = _listPreset[index]._name;
-            if ( name.empty() )
-            {
+            if ( _listPreset[index]._name.empty() )
                 context.addError( "UserAppearancePresetStore.EmptyName", "%#번째 프리셋의 이름이 비었다", static_cast<uint32>( index ) );
-                continue;
-            }
-            for ( size_t laterIndex = index + 1; laterIndex < _listPreset.size(); ++laterIndex )
-            {
-                if ( _listPreset[laterIndex]._name == name )
-                {
-                    context.addError( "UserAppearancePresetStore.DuplicateName", "프리셋 이름 '%#' 이 두 번 있다", name.c_str() );
-                    break;
-                }
-            }
         }
+        const UserAppearancePresetRecord* pDuplicate = VectorUtil::findDuplicateBy<&UserAppearancePresetRecord::_name>( _listPreset );
+        if ( pDuplicate != nullptr )
+            context.addError( "UserAppearancePresetStore.DuplicateName", "프리셋 이름 '%#' 이 두 번 있다", pDuplicate->_name.c_str() );
     }
 
     UserAppearancePresetStore::UserAppearancePresetStore()
@@ -65,14 +55,12 @@ namespace sw
 
     UserAppearancePresetRecord* UserAppearancePresetStore::findMutablePreset( string_view name )
     {
-        return VectorUtil::findIf( _listPreset, [&]( UserAppearancePresetRecord& preset )
-        { return string_view( preset._name.c_str(), preset._name.size() ) == name; } );
+        return VectorUtil::findBy<&UserAppearancePresetRecord::_name>( _listPreset, string( name ) );
     }
 
     const UserAppearancePresetRecord* UserAppearancePresetStore::findPresetByName( string_view name ) const
     {
-        return VectorUtil::findIf( _listPreset, [&]( const UserAppearancePresetRecord& preset )
-        { return string_view( preset._name.c_str(), preset._name.size() ) == name; } );
+        return VectorUtil::findBy<&UserAppearancePresetRecord::_name>( _listPreset, string( name ) );
     }
 
     bool UserAppearancePresetStore::savePreset( string_view name, const AppearanceSelection& selection, const AppearanceDatabase& database )
@@ -101,15 +89,7 @@ namespace sw
 
     bool UserAppearancePresetStore::removePreset( string_view name )
     {
-        for ( size_t index = 0; index < _listPreset.size(); ++index )
-        {
-            if ( string_view( _listPreset[index]._name.c_str(), _listPreset[index]._name.size() ) == name )
-            {
-                _listPreset.erase( _listPreset.begin() + static_cast<ptrdiff_t>( index ) );
-                return true;
-            }
-        }
-        return false;
+        return VectorUtil::removeSingleBy<&UserAppearancePresetRecord::_name>( _listPreset, string( name ) ) > 0;
     }
 
     bool UserAppearancePresetStore::renamePreset( string_view fromName, string_view toName )
@@ -182,10 +162,5 @@ namespace sw
         }
         StringUtil::assignBytes( outBytes, *text );
         return true;
-    }
-
-    bool UserAppearancePresetStore::readBytes( const uint8* pData, size_t size )
-    {
-        return loadFromDetachedText( string_view( reinterpret_cast<const utf8*>( pData ), size ) );
     }
 } // namespace sw

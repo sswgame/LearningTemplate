@@ -82,9 +82,21 @@ namespace sw
             return _value.compare_exchange_strong( expected, desired, success, failure );
         }
 
+        /** @brief 더하고 바꾸기 전의 값을 반환합니다. 실수는 C++20 에야 `std::atomic::fetch_add` 가 있어 CAS 루프로 같은 뜻을 냅니다. */
         T fetch_add( T argument, std::memory_order order = std::memory_order_seq_cst ) noexcept
         {
-            return _value.fetch_add( argument, order );
+            if constexpr ( std::is_floating_point_v<T> )
+            {
+                T current = _value.load( std::memory_order_relaxed );
+                while ( _value.compare_exchange_weak( current, current + argument, order, std::memory_order_relaxed ) == false )
+                {
+                }
+                return current;
+            }
+            else
+            {
+                return _value.fetch_add( argument, order );
+            }
         }
 
         /**

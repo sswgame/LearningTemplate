@@ -24,7 +24,6 @@ namespace sw
         /** @brief 레코드를 값으로 짓습니다. 쓰지 못하면(선언 범위 밖) 오류 로그를 남기고 false 입니다 — 그 쓰기는 맡기지 않는다. */
         [[nodiscard]] bool makeValue( const TRecord& record, CacheValue& outValue ) const
         {
-            static_assert( ServiceRecordUtil::kMaxEncodedSize == static_cast<size_t>( ICacheStore::kMaxValueSize ), "a record the encoder accepts must fit a cache value" );
             SecretBytes bytes;
             if ( ServiceRecordUtil::encode( record, bytes ) == false )
                 return false;

@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectComponent.h"
 
 namespace sw
@@ -26,8 +27,6 @@ namespace sw
             {
                 return TagRegistry::requireNative( "Activity.Hide" );
             }
-            /** @brief 상호작용이 닿는 거리의 이 배율 밖이면 걸어 나간 것이다(진행 중 상호작용의 유지 배율과 같은 값 — `InteractorComponent`). */
-            static constexpr float32 kKeepDistanceScale = 1.25f;
         };
     } // namespace
 } // namespace sw
@@ -61,8 +60,7 @@ namespace sw
         const GameObjectHandle handle = who.getHandle();
         if ( VectorUtil::contains( _listOccupant, handle ) == false )
             return false;
-        VectorUtil::removeIf( _listOccupant, [handle]( const GameObjectHandle& occupant )
-        { return occupant == handle; } );
+        VectorUtil::removeValue( _listOccupant, handle );
         setCanEverTick( _listOccupant.empty() == false );
         if ( pSmart != nullptr )
             (void)pSmart->releaseSlot( who ); // 차지가 다른 길로 이미 풀렸을 수 있다 — 태그는 이 컴포넌트가 붙인 것이라 늘 뗀다
@@ -122,7 +120,10 @@ namespace sw
         const bool                         bBothPlaced   = pSpot != nullptr && pRoot != nullptr;
         if ( pDef == nullptr || bBothPlaced == false )
             return false; // 거리를 정한 상호작용이 없는 곳은 코드가 내보낸다
-        return float3::getDistance( pSpot->getWorldPosition(), pRoot->getWorldPosition() ) > pDef->_maxDistance * HidingSpotComponentInternal::kKeepDistanceScale;
+        // 상호작용이 닿는 거리의 유지 배율 밖이면 걸어 나간 것이다. 배율은 숨은 쪽의 하는 쪽 컴포넌트가 정한 초점 유지 배율과 같다.
+        const InteractorComponent* const pInteractor = who.getComponent<InteractorComponent>();
+        const float32                    keepScale   = pInteractor != nullptr ? pInteractor->getKeepDistanceScale() : InteractorComponent::kDefaultKeepDistanceScale;
+        return float3::getDistance( pSpot->getWorldPosition(), pRoot->getWorldPosition() ) > pDef->_maxDistance * keepScale;
     }
 
     void HidingSpotComponent::releaseGoneOccupants()
@@ -133,14 +134,9 @@ namespace sw
         {
             GameObject* const pWho = pManager != nullptr ? pManager->resolveGameObject( occupant ) : nullptr;
             if ( pWho == nullptr )
-            {
-                VectorUtil::removeIf( _listOccupant, [&occupant]( const GameObjectHandle& other )
-                { return other == occupant; } );
-            }
+                VectorUtil::removeValue( _listOccupant, occupant );
             else if ( hasWalkedAway( *pWho ) )
-            {
                 (void)exit( *pWho );
-            }
         }
         setCanEverTick( _listOccupant.empty() == false );
     }

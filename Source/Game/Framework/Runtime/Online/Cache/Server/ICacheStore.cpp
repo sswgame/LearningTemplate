@@ -168,8 +168,8 @@ namespace sw
     {
         if ( isValidKey( _key ) == false )
             return false;
-        const bool bValueFits = _value.size() <= static_cast<size_t>( ICacheStore::kMaxValueSize ) &&
-                                _expected.size() <= static_cast<size_t>( ICacheStore::kMaxValueSize );
+        const bool bValueFits = _value.size() <= static_cast<size_t>( OnlineLimit::kMaxRecordSize ) &&
+                                _expected.size() <= static_cast<size_t>( OnlineLimit::kMaxRecordSize );
         if ( bValueFits == false )
             return false;
         switch ( _operation )

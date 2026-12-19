@@ -56,7 +56,6 @@ namespace sw
 
     private:
         vector<unique_ptr<ITLSContext>> _listTLSContext; ///< `_client` 보다 오래 산다(먼저 선언)
-        vector<string>                  _listHost;       ///< TLS 컨텍스트를 등록한 호스트
         HTTPClient                      _client;
         const HTTPProtocolMode          _protocolMode;
     };

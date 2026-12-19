@@ -52,7 +52,6 @@ namespace sw
     PrecipitationComponent::PrecipitationComponent()
         : _writtenIntensity{ 0.0f }
     {
-        setCanEverTick( true );
     }
 
     void PrecipitationComponent::onTick( TickContext& context )

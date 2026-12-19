@@ -41,6 +41,22 @@ namespace sw
         return StringUtil::isTokenText( topic, kMaxTopicSize, "_." );
     }
 
+    bool IServerBusTransport::validateMessage( string_view topic, const uint8* pData, int32 size )
+    {
+        const bool bValid = isValidTopic( topic ) && 0 <= size && size <= kMaxMessageSize && ( size == 0 || pData != nullptr );
+        if ( bValid == false )
+            SW_LOG_WARNING_ID( "ServerBus.InvalidMessage", "Dropped a bus message: topic '%#' size %#", topic, size );
+        return bValid;
+    }
+
+    bool IServerBusTransport::validateSubscription( string_view topic )
+    {
+        if ( isValidTopic( topic ) )
+            return true;
+        SW_LOG_WARNING_ID( "ServerBus.InvalidTopic", "Ignored a bus subscription to an invalid topic '%#'", topic );
+        return false;
+    }
+
     const SerializeContext& MixedBuildCodec::getReadContext()
     {
         static const SerializeContext s_context = []()

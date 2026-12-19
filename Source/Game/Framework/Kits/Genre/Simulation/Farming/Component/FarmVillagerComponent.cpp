@@ -18,7 +18,6 @@ namespace sw
         , _listNeighbor{}
         , _bPlaced{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     void FarmVillagerComponent::assignVillager( GameObjectHandle gameMode, int32 npcIndex )

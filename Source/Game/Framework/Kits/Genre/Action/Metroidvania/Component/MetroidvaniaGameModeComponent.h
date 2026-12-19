@@ -210,9 +210,7 @@ namespace sw
         void            respawnPlayer();
         optional<int32> findSiteInReach() const;
         float2          findSitePosition( const hashed_string& siteID ) const;
-        /** @brief 자리 @p position 을 품은 방입니다. 어느 방도 아니면 nullptr 입니다. */
-        const AreaDef* findAreaAt( const float2& position ) const;
-        void           settle();
+        void            settle();
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Area Data", Tooltip = "Area graph of the rooms, rectangles in tile units (required)" )

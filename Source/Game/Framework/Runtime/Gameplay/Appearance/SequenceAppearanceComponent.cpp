@@ -17,10 +17,6 @@
 
 namespace sw
 {
-    struct SequenceFiredEvent;
-
-    class GameObjectManager;
-
     /**
      * @class SequenceAppearanceComponent
      * @brief 같은 오브젝트의 `SequencePlayerComponent` 가 알리는 외형 항목을 받아, 항목의 대상 오브젝트가 입은 외형 프리셋을 `_preset` 으로 바꿉니다.
@@ -42,13 +38,8 @@ namespace sw
         /** @brief 이벤트 델리게이트를 뗍니다. */
         void onEndPlay() override;
 
-        /** @brief 이벤트 항목 하나를 처리합니다. 외형 항목이 아니면 무시합니다. 시퀀스 플레이어가 부릅니다. */
+        /** @brief 외형 항목이면 대상 오브젝트의 외형 컴포넌트에 프리셋을 줍니다. 다른 항목은 무시합니다. 대상 · 외형 컴포넌트가 없으면 오류를 남깁니다. 시퀀스 플레이어가 부릅니다. */
         void handleSequenceEvent( const SequenceFiredEvent& event );
-        /**
-         * @brief 외형 항목 하나를 @p manager 의 씬에 적용합니다(대상 오브젝트의 외형 컴포넌트에 프리셋을 줍니다). 컴포넌트를 거치지 않고 테스트가 부릅니다.
-         * @return 외형 항목이 아니거나 대상 · 외형 컴포넌트를 찾지 못하면(오류를 남깁니다) false 입니다.
-         */
-        [[nodiscard]] static bool applyAppearanceItem( GameObjectManager& manager, const SequenceFiredEvent& event );
 
     private:
         Subscription _eventSubscription; ///< 시퀀스 플레이어의 이벤트 구독. 플레이어가 먼저 사라지면 무효가 된다
@@ -80,26 +71,19 @@ namespace sw
 
     void SequenceAppearanceComponent::handleSequenceEvent( const SequenceFiredEvent& event )
     {
-        GameObjectManager* pManager = findMutableManager();
-        if ( pManager != nullptr )
-            (void)applyAppearanceItem( *pManager, event ); // 실패는 안에서 오류로 남겼다
-    }
-
-    bool SequenceAppearanceComponent::applyAppearanceItem( GameObjectManager& manager, const SequenceFiredEvent& event )
-    {
-        const SequenceTrackItem& item = event._item;
-        if ( item._kind != SequenceItemKind::Appearance )
-            return false;
-        GameObject*                   pTarget     = manager.resolveGameObject( event._target );
+        const SequenceTrackItem& item     = event._item;
+        GameObjectManager*       pManager = findMutableManager();
+        if ( item._kind != SequenceItemKind::Appearance || pManager == nullptr )
+            return;
+        GameObject*                   pTarget     = pManager->resolveGameObject( event._target );
         CharacterAppearanceComponent* pAppearance = pTarget != nullptr ? pTarget->getComponent<CharacterAppearanceComponent>() : nullptr;
         if ( pAppearance == nullptr )
         {
             SW_LOG_ERROR_ID( "SequenceAppearance.SequenceItemWantsPreset", "Sequence item '%#' wants preset '%#' on binding %# but the object %#", item._name.c_str(), item._preset.c_str(), item._binding,
                              pTarget == nullptr ? "is not bound or no longer exists" : "has no CharacterAppearanceComponent" );
-            return false;
+            return;
         }
         pAppearance->setPreset( hashed_string{ item._preset.c_str() }, static_cast<uint32>( pAppearance->getSeed() ) );
-        return true;
     }
 } // namespace sw
 

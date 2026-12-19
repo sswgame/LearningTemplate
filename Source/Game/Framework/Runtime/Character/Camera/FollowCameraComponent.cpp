@@ -52,7 +52,6 @@ namespace sw
 
     FollowCameraComponent::FollowCameraComponent()
     {
-        setCanEverTick( true );
     }
 
     void FollowCameraComponent::onBeginPlay()

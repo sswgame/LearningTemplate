@@ -172,9 +172,8 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ShooterGameModeComponent );
 
-        /** @brief `ShooterEnemyView::_kindIndex` 의 정예 표시입니다. */
-        static constexpr uint32 kMaxFloor       = 8; ///< 씬에 둘 수 있는 움직이는 바닥 수(`ShooterPawnNetState::_floorNumber` 의 Max)
-        static constexpr uint8  kEliteKindIndex = 255;
+        static constexpr uint32 kMaxFloor       = 8;   ///< 씬에 둘 수 있는 움직이는 바닥 수(`ShooterPawnNetState::_floorNumber` 의 Max)
+        static constexpr uint8  kEliteKindIndex = 255; ///< `ShooterEnemyView::_kindIndex` 의 정예 표시
 
         /**
          * @brief 감독 프로필의 항목이 고르는 일(`effect`)이 모두 이 게임이 아는 낱말인지 봅니다(조우: 빈 글 · Elite, 보상: Ammo · Repair).
@@ -323,7 +322,11 @@ namespace sw
         void retireEnemy( GameObjectManager& manager, uint8 kindIndex, GameObjectHandle& inoutHandle );
         /** @brief 스냅샷의 적 하나를 복제 모습으로 세웁니다(네트 클라이언트, 틱 뒤). */
         void spawnReplicaEnemy( GameObjectManager& manager, const ShooterReplicatedEnemy& replica );
-        void updateEnemies();
+        /** @brief 감독 예산으로 스폰한 적(@p spawnID 가 0 이 아니다)의 슬롯을 감독에 돌려줍니다. 감독이 열리지 않았으면 아무것도 하지 않습니다. */
+        void returnSpawnSlot( uint32 spawnID );
+        /** @brief 이번 프레임 판 보기에 적 하나를 더합니다. 자리 · 요 · 단계는 서버 몸이면 몸에서, 복제 모습이면 받은 표본에서 온다. */
+        ShooterEnemyView& appendEnemyView( const EnemyRecord& record, const ShooterEnemyComponent& enemy, const AbsolutePosition& position, float32 yaw, ShooterEnemyPhase phase );
+        void              updateEnemies();
         /** @brief 받은 스냅샷에 맞춰 복제 모습을 옮기고 · 세울 것을 쌓고 · 사라진 것을 지우며 적 목록을 채웁니다(네트 클라이언트). */
         void updateReplicaEnemies();
         void updatePlayerView();

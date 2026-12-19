@@ -20,7 +20,7 @@ namespace sw
     /**
      * @class ConveyorComponent
      * @brief 컨베이어와 흐르는 물입니다. 같은 오브젝트의 트리거에 겹친 것을 `_velocity`(월드, m/s)로 옮깁니다. 틱 쓰기 큐를 거쳐 다른 오브젝트의 위치를 세터로 씁니다.
-     *        이동 몸이 스스로 움직이는 게임은 `getSurfaceVelocity` 를 읽어서 더하고 `_bMoveOccupants` 를 끕니다.
+     *        캐릭터 컨트롤러는 면 속도로 받는다(`CharacterControllerComponent::addSurfaceVelocity`).
      */
     REFLECT( Category = "Gimmick", DisplayName = "Conveyor", Tooltip = "Carries overlapping objects at a surface velocity" )
     class ConveyorComponent : public Component
@@ -33,30 +33,23 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
-        const float3& getSurfaceVelocity() const { return _velocity; }
-
     private:
         PROPERTY( Category = "Conveyor", DisplayName = "Velocity", Units = "m/s" )
         float3 _velocity{ 2.0f, 0.0f, 0.0f };
-        PROPERTY( Category = "Conveyor", DisplayName = "Move Occupants", Tooltip = "Move overlapping objects directly" )
-        uint8 _bMoveOccupants : 1;
 
         PROPERTY( Transient )
         float32 _pendingSeconds; ///< 틱이 쌓고 틱 뒤 옮기기가 쓰는 시간
     };
 
     ConveyorComponent::ConveyorComponent()
-        : _bMoveOccupants{ SW_TRUE }
-        , _pendingSeconds{ 0.0f }
+        : _pendingSeconds{ 0.0f }
     {
     }
 
     void ConveyorComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const GimmickTriggerComponent* pTrigger           = findSiblingComponent<GimmickTriggerComponent>();
-        const bool                     bNoOccupantsToMove = _bMoveOccupants == false || pTrigger == nullptr;
-        if ( bNoOccupantsToMove )
+        if ( findSiblingComponent<GimmickTriggerComponent>() == nullptr )
             return;
         // 겹친 것이 자기 틱에서 쓴 위치 위에 더한다. 틱 뒤의 게임 스레드에서 처리한다. 같은 틱에서 쓰면 그쪽의 쓰기와 순서가 정해지지 않기 때문이다.
         _pendingSeconds += context.getDeltaTime().count();

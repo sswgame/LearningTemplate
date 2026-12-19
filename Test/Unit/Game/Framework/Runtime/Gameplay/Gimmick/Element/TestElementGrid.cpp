@@ -179,14 +179,16 @@ SW_TEST_CASE( ElementGridTest, ElectricityFloodsAndCountsDown )
     SW_EXPECT_EQUAL( 0, grid.countStatus( rules._charged ) );
 }
 
-/** @brief [ElementGridTest] 시간은 고정 스텝으로 흐르고 나머지를 잇는다. 해시는 칸 · 바람 · 스텝 수를 모두 본다 */
+/** @brief [ElementGridTest] 시간은 고정 스텝으로 흐르고 나머지를 잇는다. 해시는 칸 · 바람 · 고정 스텝 남은 시간 · 스텝 수를 모두 본다 */
 SW_TEST_CASE( ElementGridTest, FixedStepAndHash )
 {
     const ElementGridTestTable rules;
     ElementGrid                grid;
     SW_REQUIRE_TRUE( rules.makeGrid( 3, 1, "Wood", grid ) );
+    const uint64 fresh = grid.computeStateHash();
     SW_EXPECT_EQUAL( 0, grid.update( GameSeconds{ 0.2f } ) );
     const uint64 still = grid.computeStateHash();
+    SW_EXPECT_NOT_EQUAL( fresh, still ); // 스텝은 돌지 않았지만 남은 시간이 다르면 다음 스텝 때가 다르다
     SW_EXPECT_EQUAL( 1, grid.update( GameSeconds{ 0.1f } ) );
     SW_EXPECT_EQUAL( 1u, grid.getStepCount() );
     const uint64 stepped = grid.computeStateHash();

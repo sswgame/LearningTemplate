@@ -66,7 +66,6 @@ namespace sw
         , _bCliffsSpawned{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     RTSBattlefieldViewComponent::~RTSBattlefieldViewComponent() = default;

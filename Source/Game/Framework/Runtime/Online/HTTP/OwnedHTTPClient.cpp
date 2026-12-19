@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Network/HTTPMessageParser.h"
@@ -16,7 +15,6 @@ namespace sw
 {
     OwnedHTTPClient::OwnedHTTPClient( const IClock& clock, HTTPProtocolMode protocolMode )
         : _listTLSContext{}
-        , _listHost{}
         , _client{ clock }
         , _protocolMode{ protocolMode }
     {
@@ -36,7 +34,6 @@ namespace sw
     {
         _client.shutdown(); // 클라이언트가 컨텍스트 빌림을 먼저 놓아야 지울 수 있다
         _listTLSContext.clear();
-        _listHost.clear();
     }
 
     expected<void> OwnedHTTPClient::registerHostTLS( const SecureURL& url, string_view trustFile, string_view trustOption )
@@ -53,7 +50,7 @@ namespace sw
             error.appendDetail( " - ALPN " ).appendDetail( HTTPClient::kHTTP2ProtocolID );
             return unexpected( error );
         }
-        if ( VectorUtil::contains( _listHost, address._host ) )
+        if ( _client.hasTLSContext( address._host ) )
             return {};
         if ( trustFile.empty() )
         {
@@ -71,7 +68,6 @@ namespace sw
             return unexpected( context.error() );
         _client.registerTLSContext( address._host, context->get() );
         _listTLSContext.push_back( std::move( *context ) );
-        _listHost.push_back( address._host );
         return {};
     }
 } // namespace sw

@@ -77,11 +77,11 @@ SW_TEST_CASE( PropScatterTest, PlacementIsDeterministic )
 {
     sw::PropScatterParams params;
     params._listModel = { makeTree( "common/models/tree_a.mesh" ), makeTree( "common/models/tree_b.mesh" ) };
-    params._regionMin = sw::float3{ -20.0f, 0.0f, -20.0f };
-    params._regionMax = sw::float3{ 20.0f, 0.0f, 20.0f };
-    params._spacing   = 8.0f;
-    params._seed      = 7u;
-    params._mode      = sw::PropScatterMode::Edge;
+    params._settings._regionMin = sw::float3{ -20.0f, 0.0f, -20.0f };
+    params._settings._regionMax = sw::float3{ 20.0f, 0.0f, 20.0f };
+    params._settings._spacing   = 8.0f;
+    params._settings._seed      = 7u;
+    params._settings._mode      = sw::PropScatterMode::Edge;
     sw::vector<sw::PropScatterPlacement> listFirst;
     sw::vector<sw::PropScatterPlacement> listSecond;
     sw::PropScatterPlacement::computePlacements( params, listFirst );
@@ -104,17 +104,17 @@ SW_TEST_CASE( PropScatterTest, TooManyPlacementsPlaceNothing )
     SW_EXPECT_LOG( "PropScatter.TooManyPlacements" );
     sw::PropScatterParams params;
     params._listModel = { makeTree( "common/models/tree_a.mesh" ) };
-    params._regionMin = sw::float3{ -1.0e6f, 0.0f, -1.0e6f };
-    params._regionMax = sw::float3{ 1.0e6f, 0.0f, 1.0e6f };
-    params._spacing   = 0.5f;
-    params._mode      = sw::PropScatterMode::Fill;
+    params._settings._regionMin = sw::float3{ -1.0e6f, 0.0f, -1.0e6f };
+    params._settings._regionMax = sw::float3{ 1.0e6f, 0.0f, 1.0e6f };
+    params._settings._spacing   = 0.5f;
+    params._settings._mode      = sw::PropScatterMode::Fill;
     sw::vector<sw::PropScatterPlacement> listPlacement;
     sw::PropScatterPlacement::computePlacements( params, listPlacement );
     SW_EXPECT_TRUE( listPlacement.empty() );
 
-    params._regionMin = sw::float3{ 0.0f, 0.0f, 0.0f };
-    params._regionMax = sw::float3{ std::numeric_limits<float32>::infinity(), 0.0f, 10.0f };
-    params._mode      = sw::PropScatterMode::Edge;
+    params._settings._regionMin = sw::float3{ 0.0f, 0.0f, 0.0f };
+    params._settings._regionMax = sw::float3{ std::numeric_limits<float32>::infinity(), 0.0f, 10.0f };
+    params._settings._mode      = sw::PropScatterMode::Edge;
     sw::PropScatterPlacement::computePlacements( params, listPlacement );
     SW_EXPECT_TRUE( listPlacement.empty() );
 }

@@ -567,16 +567,7 @@
 					<PropScatterComponent _localID="13818770567693632230" _componentName="PropScatterComponent"
 					                      _bActive="true"
 					                      _materialPath=""
-					                      _propName="ParkTree"
-					                      _regionMin="-100,0,-45"
-					                      _regionMax="140,0,265"
-					                      _spacing="9"
-					                      _alongJitter="3"
-					                      _inwardJitter="4"
-					                      _scaleMin="1.1"
-					                      _scaleMax="1.5"
-					                      _seed="2654435769"
-					                      _mode="Edge">
+					                      _propName="ParkTree">
 						<_listModel>
 							<PropScatterModel _meshID="guid:82be2f79f149f6c94f6e16d4ae33e5f4" _weight="0.25">
 								<_listSection>
@@ -609,6 +600,7 @@
 								</_listSection>
 							</PropScatterModel>
 						</_listModel>
+						<_settings _regionMin="-100,0,-45" _regionMax="140,0,265" _spacing="9" _alongJitter="3" _inwardJitter="4" _scaleMin="1.1" _scaleMax="1.5" _seed="2654435769" _mode="Edge" />
 						<_listSpawned />
 					</PropScatterComponent>
 				</_listComponent>

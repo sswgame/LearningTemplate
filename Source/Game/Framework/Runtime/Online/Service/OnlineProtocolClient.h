@@ -15,13 +15,13 @@
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
-#include "Game/Framework/Runtime/Online/Service/ServiceClientCallTable.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 
@@ -65,15 +65,21 @@ namespace sw
         uint64 call( const typename TMethod::Request& request, const OnlineReplyDelegate<TMethod>& onReply, const NetIdempotencyKey& key = NetIdempotencyKey{} )
         {
             const NetIdempotencyKey usedKey = TMethod::kRequiresIdempotencyKey && key.isValid() == false ? NetIdempotencyKey::create() : key;
+            const uint64            callID  = _requestIDAllocator.allocate();
             if ( _pClient == nullptr )
-                return failCall<TMethod>( onReply, usedKey, OnlineError::kUnavailable );
-            const PendingCall<TMethod> pending{ onReply, request, usedKey, _requestIDAllocator.allocate() };
-            OnlineRequestParams        params;
+                return failCall<TMethod>( callID, onReply, usedKey, OnlineError::kUnavailable );
+            BitWriter body = BitWriter::makeSecret(); // 요청에 비밀번호 · 티켓이 실린다
+            if ( TProtocol::MessageTypes::write( body, request ) == false )
+                return failCall<TMethod>( callID, onReply, usedKey, OnlineError::kInvalidRequest ); // 범위 밖 값 — 서버가 같은 본문을 거절한 것과 같은 결과다
+            // 표에 먼저 넣는다 — `sendRequest` 가 그 자리에서 실패(멈춤 · 끊김)를 알려도 응답이 이 호출을 찾는다
+            getTable<TMethod>().emplace( callID, PendingCall<TMethod>{ onReply, request, usedKey } );
+            OnlineRequestParams params;
             params._idempotencyKey = usedKey;
             params._kind           = TMethod::kAnonymous ? OnlineRequestKind::Anonymous : OnlineRequestKind::Session; // 세션 요청은 재접속 보류에 걸린다
-            (void)getTable<TMethod>().template sendMessage<typename TProtocol::MessageTypes>( *_pClient, TMethod::kID, request, params,
-                                                                                              SW_DELEGATE_METHOD( OnlineResponseDelegate, &OnlineProtocolClient::template onResponse<TMethod>, this ), pending );
-            return pending._requestID; // 응답은 pending._requestID 로 알린다
+            (void)_pClient->sendRequest( TMethod::kID, body, params,
+                                         SW_DELEGATE_LAMBDA( OnlineResponseDelegate, [this, callID]( const OnlineResponse& response )
+            { onResponse<TMethod>( callID, response ); } ) );
+            return callID;
         }
 
         /** @brief 본문이 없는 요청입니다. */
@@ -92,7 +98,10 @@ namespace sw
         }
 
     protected:
-        /** @brief 보내지 않고 바로 끝내는 응답(파생이 쌓는 답)의 번호입니다. `call` 이 돌려주는 번호와 같은 순서에서 나와 겹치지 않습니다. */
+        /**
+         * @brief 보내지 않고 바로 끝내는 응답(파생이 쌓는 답)의 번호입니다. `call` 이 돌려주는 번호와 같은 순서에서 나와 겹치지 않습니다.
+         * @details 호출 번호는 서비스 클라이언트의 요청 번호와 따로 센다 — 서비스 클라이언트가 없을 때(`initialize` 전)도 번호를 줘야 한다.
+         */
         uint64 allocateRequestID() { return _requestIDAllocator.allocate(); }
         /** @brief `initialize` 로 받은 서비스 클라이언트입니다. 전에는 nullptr 입니다. */
         OnlineServiceClient* getServiceClient() const { return _pClient; }
@@ -113,11 +122,11 @@ namespace sw
             OnlineReplyDelegate<TMethod> _onReply{};
             typename TMethod::Request    _request{};
             NetIdempotencyKey            _key{};
-            uint64                       _requestID{ 0 };
         };
 
+        /** @brief 호출 번호 → 기다리는 호출입니다. 서비스 클라이언트는 요청마다 콜백을 정확히 한 번 부르므로(끊김 · 시한도 실패 응답이다) 응답으로만 빈다. */
         template <typename TMethod>
-        using PendingTable = ServiceClientCallTable<PendingCall<TMethod>>;
+        using PendingTable = unordered_map<uint64, PendingCall<TMethod>>;
         using TableTuple   = typename TProtocol::Table::template MethodTuple<PendingTable>;
 
         struct PushVisitor
@@ -140,29 +149,32 @@ namespace sw
             return std::get<PendingTable<TMethod>>( _tables );
         }
 
-        /** @brief 서비스 클라이언트 없이(`initialize` 전) 부른 요청을 바로 콜백합니다. */
+        /** @brief 보내지 않은 호출(서비스 클라이언트 없음 · 쓰지 못한 본문)을 @p errorCode 로 바로 콜백합니다. */
         template <typename TMethod>
-        uint64 failCall( const OnlineReplyDelegate<TMethod>& onReply, const NetIdempotencyKey& key, uint16 errorCode )
+        uint64 failCall( uint64 callID, const OnlineReplyDelegate<TMethod>& onReply, const NetIdempotencyKey& key, uint16 errorCode )
         {
             OnlineResult<typename TMethod::Reply> result;
-            result._requestID      = _requestIDAllocator.allocate();
+            result._requestID      = callID;
             result._method         = TMethod::kID;
             result._idempotencyKey = key;
             result._errorCode      = errorCode;
             if ( onReply.isBound() )
                 onReply( result );
-            return result._requestID;
+            return callID;
         }
 
         template <typename TMethod>
-        void onResponse( const OnlineResponse& response )
+        void onResponse( uint64 callID, const OnlineResponse& response )
         {
-            using Reply = typename TMethod::Reply;
-            PendingCall<TMethod> pending;
-            if ( getTable<TMethod>().take( response._requestID, pending ) == false )
+            using Reply                      = typename TMethod::Reply;
+            PendingTable<TMethod>& table     = getTable<TMethod>();
+            const auto             pendingIt = table.find( callID );
+            if ( pendingIt == table.end() )
                 return;
+            PendingCall<TMethod> pending = std::move( pendingIt->second );
+            table.erase( pendingIt );
             OnlineResult<Reply> result;
-            result._requestID      = pending._requestID;
+            result._requestID      = callID;
             result._method         = TMethod::kID;
             result._idempotencyKey = pending._key;
             result._errorCode      = response._errorCode;

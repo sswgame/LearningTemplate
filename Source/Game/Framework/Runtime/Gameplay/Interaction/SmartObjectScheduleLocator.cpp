@@ -226,9 +226,7 @@ namespace sw
         for ( const ScheduleReservationSaveState& state : listReservation )
         {
             // 깨진 저장의 id(0 · 최댓값 · 겹침)는 버린다 — 까닭은 `ScheduleSpotLocator::restoreState` 와 같다.
-            const bool bBadID = state._id == 0 || state._id == std::numeric_limits<uint32>::max() ||
-                                VectorUtil::containsIf( _listReservation, [&state]( const Reservation& reservation )
-            { return reservation._id == state._id; } );
+            const bool bBadID = state._id == 0 || state._id == std::numeric_limits<uint32>::max() || VectorUtil::containsBy<&Reservation::_id>( _listReservation, state._id );
             if ( bBadID )
                 continue;
             Reservation reservation;

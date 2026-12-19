@@ -6,8 +6,10 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/TimePointFwd.h"
 
+#include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <limits>
@@ -28,17 +30,11 @@ namespace sw
     public:
         ServiceKeySegment() = default;
 
-        /** @brief @p text 가 비어 있지 않고 `[0-9a-z_-]` 만이면 그 글, 아니면 없음입니다. */
+        /** @brief @p text 가 비어 있지 않고 키 상한(`OnlineLimit::kMaxKeySize`) 안의 `[0-9a-z_-]` 만이면 그 글, 아니면 없음입니다. */
         [[nodiscard]] static optional<ServiceKeySegment> tryMake( string_view text )
         {
-            if ( text.empty() )
+            if ( StringUtil::isTokenText( text, OnlineLimit::kMaxKeySize, "_-" ) == false )
                 return nullopt;
-            for ( const utf8 c : text )
-            {
-                const bool bAllowed = ( '0' <= c && c <= '9' ) || ( 'a' <= c && c <= 'z' ) || c == '_' || c == '-';
-                if ( bAllowed == false )
-                    return nullopt;
-            }
             ServiceKeySegment segment;
             segment._text = string( text );
             return segment;

@@ -107,7 +107,7 @@ namespace sw
             }
             if ( write._table.empty() || isValidKey( write._key ) == false )
                 return false;
-            if ( write._bytes.size() > static_cast<size_t>( IServiceStoreConnection::kMaxRecordSize ) )
+            if ( write._bytes.size() > static_cast<size_t>( OnlineLimit::kMaxRecordSize ) )
                 return false;
             for ( size_t otherIndex = 0; otherIndex < writeIndex; ++otherIndex )
             {

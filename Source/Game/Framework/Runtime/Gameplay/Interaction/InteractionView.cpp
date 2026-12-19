@@ -6,7 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Runtime/World/Query/WorldQuery.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsWorldQuery.h"
 
 namespace sw
 {
@@ -39,16 +39,6 @@ namespace sw
 
 namespace sw
 {
-    WorldLineOfSightQuery::WorldLineOfSightQuery( const GameObjectManager& manager )
-        : _manager{ manager }
-    {
-    }
-
-    bool WorldLineOfSightQuery::hasLineOfSight( const float3& from, const float3& to, uint64 viewerObjectID, uint64 targetObjectID ) const
-    {
-        return WorldQuery::hasLineOfSight( _manager, from, to, viewerObjectID, targetObjectID );
-    }
-
     bool InteractionView::isInReach( const InteractionView& viewer, const InteractionCandidate& candidate, float32& outDistance )
     {
         using Internal      = InteractionSelectorInternal;
@@ -65,7 +55,7 @@ namespace sw
         return cosine >= MathUtil::cos( candidate._maxAngle );
     }
 
-    optional<int32> InteractionView::selectBest( const InteractionView& viewer, const vector<InteractionCandidate>& listCandidate, const ILineOfSightQuery* pLineOfSight )
+    optional<int32> InteractionView::selectBest( const InteractionView& viewer, const vector<InteractionCandidate>& listCandidate, const GameObjectManager* pLineOfSightScene )
     {
         using Internal = InteractionSelectorInternal;
         // 플레이어의 상호작용 고르기는 프레임마다 돈다 — 닿는 후보는 몇 개라 인라인 버퍼에 든다(넘치면 힙으로 간다).
@@ -87,8 +77,8 @@ namespace sw
         for ( const Internal::ReachableCandidate& reachable : listReachable )
         {
             const InteractionCandidate& candidate = listCandidate[static_cast<size_t>( reachable._index )];
-            const bool                  bVisible  = pLineOfSight == nullptr || candidate._bRequiresLineOfSight == SW_FALSE ||
-                                  pLineOfSight->hasLineOfSight( viewer._position, candidate._position, viewer._objectID, candidate._objectID );
+            const bool                  bVisible  = pLineOfSightScene == nullptr || candidate._bRequiresLineOfSight == SW_FALSE ||
+                                  ScenePhysicsWorldQuery{ *pLineOfSightScene }.hasLineOfSight( viewer._position, candidate._position, viewer._objectID, candidate._objectID );
             if ( bVisible )
                 return reachable._index;
         }

@@ -202,6 +202,7 @@ namespace sw
         RemoteCallClient               _remoteCalls;
         MMOClientView                  _view;
         vector<RemoteCallRejectedBody> _listRejectScratch;
+        vector<MMOClientEvent>         _listEventScratch;
         vector<Subscription>           _listSubscription;
         Subscription                   _targetSubscription; ///< 원격 호출 대상 `_agent` 의 등록
         uint8                          _bActive;

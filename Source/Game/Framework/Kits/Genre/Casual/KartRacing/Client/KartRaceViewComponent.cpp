@@ -110,7 +110,6 @@ namespace sw
         , _itemViews{}
         , _hudViewModel{ nullptr }
     {
-        setCanEverTick( true );
     }
 
     KartRaceViewComponent::~KartRaceViewComponent() = default;

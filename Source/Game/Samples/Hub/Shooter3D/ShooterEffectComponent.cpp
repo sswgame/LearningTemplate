@@ -13,7 +13,6 @@ namespace sw
         , _bShowing{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     void ShooterEffectComponent::activate( Duration lifetimeSeconds )

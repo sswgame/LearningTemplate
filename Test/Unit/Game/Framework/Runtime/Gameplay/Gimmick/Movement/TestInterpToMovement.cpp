@@ -202,13 +202,14 @@ SW_TEST_CASE( InterpToMovementTest, PathStaysAtItsAbsolutePlaceAfterOriginShift 
     },
         sw::Duration::fromSeconds( 1000 ), LoopMode::Loop );
     manager.beginPlay();
-    constexpr uint32 kTick = 60;
-    pPath->applyTick( kTick );
+    constexpr uint32 kTick   = 60;
+    const float64    seconds = static_cast<float64>( kTick ) * static_cast<float64>( constant::time::kDefaultFixedStepSeconds );
+    pPath->applySeconds( seconds );
     const float32 absoluteX = pRoot->getWorldPosition()._x;
     SW_EXPECT_NEAR( 10.0f + TickedMoverOrderRig::computeExpectedX( kTick ), absoluteX, 1.0e-4f );
 
     SW_REQUIRE_TRUE( scene.shiftWorldOrigin( double3{ 100.0, 0.0, 0.0 } ) );
-    pPath->applyTick( kTick );
+    pPath->applySeconds( seconds );
     SW_EXPECT_NEAR( absoluteX - 100.0f, pRoot->getWorldPosition()._x, 1.0e-3f );
 }
 

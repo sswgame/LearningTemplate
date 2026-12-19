@@ -207,6 +207,8 @@ namespace sw
          * @details 캡슐 크기로 질의 · 판정하는 코드는 속성(`getRadius` · `getHalfHeight`)이 아니라 이것을 읽는다(언리얼 `GetScaledCapsuleRadius` 와 같은 나눔).
          */
         PhysicsShapeDesc3D getScaledCapsule() const;
+        /** @brief 굽은 캡슐의 전체 높이(m, 발에서 머리까지)입니다(언리얼 `GetScaledCapsuleHalfHeight` 의 두 배 자리). */
+        float32 getScaledCapsuleHeight() const;
         /**
          * @brief 캡슐 키를 런타임에 @p meters 만큼 줄입니다(발은 그대로, 머리가 내려온다 — 지은 반 높이 칸 `_halfHeight` 는 바꾸지 않는다). 0 이면 원래 키입니다.
          * @details 언리얼 `Crouch` 가 캡슐 반 높이를 줄이고 기본값을 남기는 것과 같다 — 늪에 빠진 캐릭터 · 웅크림이 판정 캡슐을 낮춘다. 캐릭터는 다시 짓지 않고 다음 물리 프레임에 크기만 간다(`setCharacterSize`).

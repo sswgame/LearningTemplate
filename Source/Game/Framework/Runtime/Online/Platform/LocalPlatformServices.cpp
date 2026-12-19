@@ -14,10 +14,8 @@ namespace sw
         : _store{ std::move( store ) }
         , _listUnlocked{}
         , _mapStat{}
-        , _mapPresence{}
         , _bAchievementsDirty{ SW_FALSE }
         , _bStatsDirty{ SW_FALSE }
-        , _bPresenceDirty{ SW_FALSE }
         , _bAchievementsKept{ SW_TRUE }
         , _bStatsKept{ SW_TRUE }
         , _reserved{ 0 }
@@ -85,22 +83,6 @@ namespace sw
         return false;
     }
 
-    bool LocalPlatformServices::setRichPresence( string_view key, string_view value )
-    {
-        if ( isPlainKey( key ) == false || value.find_first_of( "\r\n" ) != string_view::npos )
-            return false;
-        _mapPresence[string( key )] = string( value );
-        _bPresenceDirty             = SW_TRUE;
-        return true;
-    }
-
-    bool LocalPlatformServices::requestAuthTicket( string_view identity, vector<uint8>& outTicket )
-    {
-        (void)identity;
-        outTicket.clear();
-        return false; // 로컬 플랫폼에는 서버가 확인할 계정이 없다(파일 설명)
-    }
-
     void LocalPlatformServices::update()
     {
         pollWriteCompletions();
@@ -118,11 +100,6 @@ namespace sw
         {
             writeKeyValueSlot( kStatsSlot, _mapStat );
             _bStatsDirty = SW_FALSE;
-        }
-        if ( _bPresenceDirty == SW_TRUE )
-        {
-            writeKeyValueSlot( kPresenceSlot, _mapPresence );
-            _bPresenceDirty = SW_FALSE;
         }
     }
 
@@ -256,7 +233,5 @@ namespace sw
             _bAchievementsDirty = SW_TRUE;
         else if ( completion._slot == kStatsSlot )
             _bStatsDirty = SW_TRUE;
-        else if ( completion._slot == kPresenceSlot )
-            _bPresenceDirty = SW_TRUE;
     }
 } // namespace sw

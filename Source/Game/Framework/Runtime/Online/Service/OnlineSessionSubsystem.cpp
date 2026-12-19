@@ -2,9 +2,11 @@
 
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/WallClock.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
@@ -25,25 +27,20 @@ namespace sw
     {
         struct OnlineSessionSubsystemInternal
         {
-            static constexpr const utf8* kPlatformText =
-#if defined( SW_PLATFORM_WINDOWS )
-                "windows";
-#elif defined( SW_PLATFORM_LINUX )
-                "linux";
-#elif defined( SW_PLATFORM_ANDROID )
-                "android";
-#elif defined( SW_PLATFORM_WEB )
-                "web";
-#else
-    #error "Unsupported platform"
-#endif
-
             static OnlineSessionInfo makeInfo( const GameSettings& settings )
             {
                 OnlineSessionInfo info;
                 info._gameBuild = settings._onlineGameBuild;
-                info._platform  = kPlatformText;
+                info._platform  = StringUtil::toLower( build::kPlatformName ); // 에셋 태그 `platform` 축과 같은 글(`Engine`)
                 return info;
+            }
+
+            /** @brief 요청 재시도 한도가 gamesettings 에 있는지 봅니다. 연결을 닫기 전에 부른다. */
+            static expected<void> validateRetryLimit( const GameSettings& settings )
+            {
+                if ( settings._onlineRequestRetryLimit < 0 )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "no request retry limit (onlineRequestRetryLimit in gamesettings)" } );
+                return {};
             }
         };
     } // namespace
@@ -59,7 +56,6 @@ namespace sw
         , _transport{}
         , _client{}
         , _listClient{}
-        , _bConnected{ SW_FALSE }
     {
     }
 
@@ -100,8 +96,9 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "no server address (onlineServerAddress in gamesettings)" } );
         if ( _settings._onlineGameBuild.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "no game build text (onlineGameBuild in gamesettings)" } );
-        if ( _settings._onlineRequestRetryLimit < 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no request retry limit (onlineRequestRetryLimit in gamesettings)" } );
+        expected<void> retryLimit = OnlineSessionSubsystemInternal::validateRetryLimit( _settings );
+        if ( retryLimit.has_value() == false )
+            return retryLimit;
         NetAddress serverAddress;
         if ( PlatformSocketUtil::resolveAddress( address, OnlineProtocolConstant::kDefaultPort, serverAddress ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the server address did not resolve", address } );
@@ -121,16 +118,15 @@ namespace sw
 
     expected<void> OnlineSessionSubsystem::connectTo( IStreamTransport* pTransport, const OnlineClientSecurity& security, const NetAddress& address )
     {
-        if ( _settings._onlineRequestRetryLimit < 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no request retry limit (onlineRequestRetryLimit in gamesettings)" } );
+        expected<void> retryLimit = OnlineSessionSubsystemInternal::validateRetryLimit( _settings );
+        if ( retryLimit.has_value() == false )
+            return retryLimit;
         _client.shutdown();
         OnlineServiceClientDesc settings{ security, OnlineRetryPolicy::make( _settings._onlineRequestRetryLimit ) };
         settings._transportSettings._ioThreadCount = 0; // `update` 가 전송을 돌린다
         settings._serverAddress                    = address;
         settings._gameBuild                        = _settings._onlineGameBuild;
-        expected<void> result                      = _client.initialize( pTransport, settings );
-        _bConnected                                = result.has_value() ? SW_TRUE : SW_FALSE;
-        return result;
+        return _client.initialize( pTransport, settings );
     }
 
     expected<void> OnlineSessionSubsystem::startLocalServer( string_view serverConfigPath )
@@ -140,8 +136,9 @@ namespace sw
         IOnlineLocalServerFactory* const pFactory = game::findSubsystem<IOnlineLocalServerFactory>();
         if ( pFactory == nullptr )
             return unexpected( Error{ ErrorKind::Unsupported, "this build target has no online server code (a Client target does not build Server/ folders)", build::kTargetName } );
-        if ( _settings._onlineRequestRetryLimit < 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no request retry limit (onlineRequestRetryLimit in gamesettings)" } );
+        expected<void> retryLimit = OnlineSessionSubsystemInternal::validateRetryLimit( _settings );
+        if ( retryLimit.has_value() == false )
+            return retryLimit;
         // 예외 - 서비스 시각의 뿌리다(`OnlineServerService` 와 같은 자리). 새 서버와 전송이 선 뒤에야 지금 연결을 닫는다 - 설정이 틀리거나 전송이 없으면 연결이 그대로다.
         unique_ptr<IStreamTransport> transport = StreamTransportFactory::createPlatformTransport();
         if ( transport == nullptr )
@@ -155,20 +152,9 @@ namespace sw
         return connectTo( _transport.get(), OnlineClientSecurity::plaintextLoopback(), NetAddress::makeLoopback( _localServer->getListenPort() ) );
     }
 
-    const string& OnlineSessionSubsystem::getHubServerID() const
-    {
-        return _settings._onlineHubServerID;
-    }
-
-    Duration OnlineSessionSubsystem::getHubReconnectTimeout() const
-    {
-        return _settings._onlineHubReconnect;
-    }
-
     void OnlineSessionSubsystem::disconnect()
     {
         _client.shutdown();
-        _bConnected = SW_FALSE;
         _transport.reset();
         _tlsContext.reset();
         _localServer.reset(); // 지우면 서버가 내려간다
@@ -176,13 +162,13 @@ namespace sw
 
     void OnlineSessionSubsystem::update()
     {
-        if ( _bConnected == SW_TRUE )
+        if ( _client.isInitialized() )
             updateAt( _clock.nowMilliseconds() );
     }
 
     void OnlineSessionSubsystem::updateAt( MonotonicMilliseconds now )
     {
-        if ( _bConnected == SW_FALSE )
+        if ( _client.isInitialized() == false )
             return;
         _client.update( now );
         if ( _localServer != nullptr )
@@ -196,11 +182,7 @@ namespace sw
 
     OnlineClientService* OnlineSessionSubsystem::findByType( uint64 typeHash ) const
     {
-        for ( const ClientEntry& entry : _listClient )
-        {
-            if ( entry._typeHash == typeHash )
-                return entry._client.get();
-        }
-        return nullptr;
+        const ClientEntry* pEntry = VectorUtil::findBy<&ClientEntry::_typeHash>( _listClient, typeHash );
+        return pEntry != nullptr ? pEntry->_client.get() : nullptr;
     }
 } // namespace sw

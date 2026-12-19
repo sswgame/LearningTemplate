@@ -9,24 +9,15 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
-#include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Automation/Watch/AutomationWatchValue.h"
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneDocument.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
-#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/Minigame/MinigameDefinition.h"
-#include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -110,23 +101,8 @@ namespace sw
 
     unique_ptr<INetSimSession> MeadowNetSimGame::createSession( NetSimWorld& world )
     {
-        GamePack packConfig{};
-        packConfig._packRoot = game::getSubsystem<const GameConfig>()._packRoot;
-        MinigameDefinition definition{};
-        if ( MinigameSubsystem::loadDefinitionFile( packConfig, kMinigame, definition ) == false )
-            return nullptr; // 이유는 읽기가 남겼다
-        const string& scenePath = definition._map.get();
-        SceneDocument document{};
-        if ( document.load( AssetID{ scenePath } ) == false )
-        {
-            SW_LOG_ERROR_ID( "MeadowNetSimGame.SceneNotLoaded", "Meadow net sim: the village scene '%#' could not be loaded - the world stays empty", scenePath );
-            return nullptr;
-        }
-        if ( world.getScene().instantiate( document ) == false )
-        {
-            SW_LOG_ERROR_ID( "MeadowNetSimGame.SceneNotInstantiated", "Meadow net sim: the village scene '%#' could not be instantiated - the world stays incomplete", scenePath );
-            return nullptr;
-        }
+        if ( world.instantiateMinigameMap( kMinigame ) == false )
+            return nullptr; // 이유는 월드가 남겼다
         return make_unique<MeadowNetSimSession>( world.getObjectManager() );
     }
 

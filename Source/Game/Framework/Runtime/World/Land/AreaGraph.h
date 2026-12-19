@@ -107,19 +107,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 지역 하나의 탐색 현황입니다. */
-    struct AreaRegionProgress
-    {
-        hashed_string _region{};
-        int32         _visitedCount{ 0 };
-        int32         _totalCount{ 0 };
-
-        float32 computeRatio() const { return _totalCount > 0 ? static_cast<float32>( _visitedCount ) / static_cast<float32>( _totalCount ) : 0.0f; }
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class AreaGraph
      * @brief `<AreaGraph>` 를 읽고 탐색 상태를 보관합니다.
@@ -184,15 +171,6 @@ namespace sw
         [[nodiscard]] bool findPath( const hashed_string& fromID, const hashed_string& toID, const GameFlags& flags, vector<hashed_string>& outListArea ) const;
         /** @brief 방문한 방을 모든 방으로 나눈 비율(0..1)입니다. */
         float32 computeExplorationRatio() const;
-        /** @brief 지역의 방문 비율(0..1)입니다. 없는 지역은 0 입니다. */
-        float32 computeRegionRatio( const hashed_string& region ) const;
-        /** @brief 지역마다의 현황입니다. 지역이 처음 나온 순서입니다. */
-        void collectRegionProgress( vector<AreaRegionProgress>& outListProgress ) const;
-        /**
-         * @brief 지금 막힌 문입니다. 방문한 방에서 아직 방문하지 않은 방으로 가는데 조건 때문에 지날 수 없는 연결이며, 다음 목표의 힌트로 씁니다.
-         * @details 포인터는 다음 읽기까지 유효합니다.
-         */
-        void collectLockedFrontier( const GameFlags& flags, vector<const AreaLink*>& outListLink ) const;
 
         /** @brief 세이브용으로 방문한 방 id 를 이름 순으로 반환합니다. */
         void fillVisitedAreas( vector<hashed_string>& outListArea ) const;

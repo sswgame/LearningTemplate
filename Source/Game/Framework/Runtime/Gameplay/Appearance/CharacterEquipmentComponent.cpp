@@ -195,8 +195,6 @@ namespace sw
         const InventoryCommandResult result            = command.apply( _bag, _equipment, listDropped );
         if ( _equipment.getRevision() != equipmentRevision )
             updateAppearance();
-        if ( listDropped.empty() )
-            return result;
         // 꺼낸 조각은 캐릭터 앞에 줍는 아이템으로 놓는다. 재생도 이 길을 지나 같은 픽업이 선다.
         constexpr float32           kDropForward = 1.0f; // 캐릭터 기준(m) 발 앞 한 걸음
         GameObjectManager* const    pManager     = getOwner()->getMutableManager();
@@ -210,6 +208,8 @@ namespace sw
             if ( pPickup == nullptr && addToBag( dropped ) == false )
                 SW_LOG_ERROR_ID( "CharacterEquipment.DroppedItemLost", "Dropped %# x%# could neither be placed in the world nor returned to the bag", dropped._itemID.c_str(), dropped._count );
         }
+        // 명령이 비운 칸으로 넘친 아이템(벗겨진 장비 · 줄어든 가방의 세이브)을 돌려받는다. 명령마다 한 번이라 플레이어가 칸을 비우면 꺼낼 수 있다.
+        (void)_bag.moveOverflowToSlots();
         return result;
     }
 
@@ -251,7 +251,7 @@ namespace sw
         if ( _bStarted == SW_FALSE || bSlotFilled == false )
             return false;
         const AppearanceDatabase*     pDatabase = game::findSubsystem<AppearanceDatabase>();
-        const CustomizationSchemaDef* pSchema   = pDatabase != nullptr ? findItemSchema( *pDatabase, pWorn->_itemID ) : nullptr;
+        const CustomizationSchemaDef* pSchema   = pDatabase != nullptr ? pDatabase->findItemSchema( pWorn->_itemID ) : nullptr;
         InventorySlot                 dyed      = *pWorn;
         CustomizationValueSet         values    = dyed.getCustomization();
         const bool                    bApplied  = pSchema != nullptr && pSchema->applyValue( value, false, values );
@@ -263,16 +263,16 @@ namespace sw
         return true;
     }
 
-    const CustomizationSchemaDef* CharacterEquipmentComponent::findItemSchema( const AppearanceDatabase& database, const hashed_string& itemID )
+    CharacterEquipmentComponent* CharacterEquipmentComponent::findStarted( GameObjectManager& manager, const hashed_string& objectName )
     {
-        const ItemDef*       pItem   = database.getItemCatalog() != nullptr ? database.getItemCatalog()->find( itemID ) : nullptr;
-        const ItemVisualDef* pVisual = pItem != nullptr ? database.getVisuals().findVisual( pItem->_visualID ) : nullptr;
-        return pVisual != nullptr ? database.getSchemas().findSchema( pVisual->_customization ) : nullptr;
+        GameObject*                  pObject    = manager.findGameObjectByName( objectName );
+        CharacterEquipmentComponent* pCharacter = pObject != nullptr ? pObject->getComponent<CharacterEquipmentComponent>() : nullptr;
+        return pCharacter != nullptr && pCharacter->isStarted() ? pCharacter : nullptr;
     }
 
     bool CharacterEquipmentComponent::upgradeSavedItem( const AppearanceDatabase& database, InventorySlot& inoutItem )
     {
-        const CustomizationSchemaDef* pSchema = findItemSchema( database, inoutItem._itemID );
+        const CustomizationSchemaDef* pSchema = database.findItemSchema( inoutItem._itemID );
         if ( pSchema == nullptr || inoutItem.getCustomization().isEmpty() )
             return true; // 스키마가 없는 아이템의 값은 그릴 때도 쓰이지 않는다
         CustomizationValueSet upgraded;

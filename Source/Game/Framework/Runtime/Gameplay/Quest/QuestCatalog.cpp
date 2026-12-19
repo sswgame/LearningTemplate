@@ -150,8 +150,7 @@ namespace sw
             if ( bDeadEnd )
                 context.addWarning( "QuestCatalog.QuestStageDeadEnd", "quest '%#' stage '%#' has no next stage and is neither complete nor fail - the quest stays active forever", pID, stage._id.c_str() );
             // 보상은 완료 단계에서만 준다. 앞 단계의 보상은 퀘스트를 포기 · 실패한 뒤 다시 받으면 다시 나간다(받은 단계 기록이 없다, 감사 G-4 보상 복제 길).
-            const bool bRewarded = stage._reward._items.isEmpty() == false || stage._reward._values.isEmpty() == false || stage._reward._listAction.empty() == false;
-            if ( bRewarded && stage._bComplete == false )
+            if ( stage._reward.isEmpty() == false && stage._bComplete == false )
             {
                 context.addError( "QuestCatalog.StageRewardBeforeComplete", "quest '%#' stage '%#' gives a reward but is not the complete stage - abandoning and taking the quest again would repeat it; move the reward to the complete stage", pID, stage._id.c_str() );
                 bValid = false;

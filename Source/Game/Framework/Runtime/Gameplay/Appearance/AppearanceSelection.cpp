@@ -27,16 +27,26 @@ namespace sw
             static constexpr int32  kKindBits      = 2;
             static constexpr int32  kColorBits     = 8;
             static constexpr int32  kDamageBits    = 8;
-            static constexpr int32  kFineBits      = 16; ///< 피부 층 이동 · 크기 · 회전(`SkinLayerValue::kFineSteps`)
+            static constexpr int32  kFineBits      = 16; ///< 피부 층 이동 · 크기 · 회전(`SkinLayerValue::encodeFine` 의 `unorm16`)
             static constexpr int32  kVersionBits   = 8;
             static constexpr uint32 kChecksumBytes = 4;
 
-            static hashed_string findByHash( uint32 hash, const vector<hashed_string>& listCandidate )
+            /**
+             * @brief @p listEntry 에서 이름의 저장 해시가 @p hash 인 이름입니다. 없으면 해시 자리 이름(`#1a2b3c4d`)입니다.
+             * @details 이름은 원소의 멤버 `Member` 이고, `Member` 를 주지 않으면 원소가 이름이다 — 정의 목록에서 이름 목록을 따로 만들지 않는다.
+             */
+            template <auto Member = nullptr, typename TList>
+            static hashed_string findByHash( uint32 hash, const TList& listEntry )
             {
-                for ( const hashed_string& candidate : listCandidate )
+                for ( const auto& entry : listEntry )
                 {
-                    if ( CustomizationSchemaDef::toSavedHash( candidate ) == hash )
-                        return candidate;
+                    const hashed_string* pName = nullptr;
+                    if constexpr ( std::is_null_pointer_v<decltype( Member )> )
+                        pName = &entry;
+                    else
+                        pName = &std::invoke( Member, entry );
+                    if ( CustomizationSchemaDef::toSavedHash( *pName ) == hash )
+                        return *pName;
                 }
                 return CustomizationSchemaDef::makeHashPlaceholder( hash );
             }
@@ -91,11 +101,6 @@ namespace sw
                 return database.findItemVisual( itemID );
             }
 
-            static const CustomizationSchemaDef* findVisualSchema( const AppearanceDatabase& database, const ItemVisualDef* pVisual )
-            {
-                return pVisual != nullptr ? database.getSchemas().findSchema( pVisual->_customization ) : nullptr;
-            }
-
             static void writeVarCount( BitWriter& writer, size_t count ) { writer.writeVarUint( static_cast<uint64>( count ) ); }
 
             /**
@@ -125,7 +130,7 @@ namespace sw
                     return migrateInPlaceResult;
                 for ( AppearanceSlotRequest& request : inoutSelection._listSlot )
                 {
-                    const CustomizationSchemaDef* pSchema = findVisualSchema( database, findShownVisual( database, request._itemID, request._visibleVisual ) );
+                    const CustomizationSchemaDef* pSchema = database.findVisualSchema( findShownVisual( database, request._itemID, request._visibleVisual ) );
                     expected<void>                result  = migrateInPlace( pSchema, request._customization, &listDropped );
                     if ( result.has_value() == false )
                         return result;
@@ -175,10 +180,10 @@ namespace sw
                     }
                     case CustomizationKind::Color:
                     {
-                        writer.writeBits( CustomizationParamDef::quantizeColorChannel( value._number._x ), kColorBits );
-                        writer.writeBits( CustomizationParamDef::quantizeColorChannel( value._number._y ), kColorBits );
-                        writer.writeBits( CustomizationParamDef::quantizeColorChannel( value._number._z ), kColorBits );
-                        writer.writeBits( CustomizationParamDef::quantizeColorChannel( value._number._w ), kColorBits );
+                        writeColorChannel( writer, value._number._x );
+                        writeColorChannel( writer, value._number._y );
+                        writeColorChannel( writer, value._number._z );
+                        writeColorChannel( writer, value._number._w );
                         break;
                     }
                     case CustomizationKind::Choice:
@@ -190,22 +195,30 @@ namespace sw
                 }
             }
 
+            /** @brief 스키마 판과 @p listParam 의 값(@p upgraded 에 없으면 지금 기본값)을 씁니다. 스키마가 없으면 판 0 이고 값도 없다 — 읽는 쪽은 빈 묶음의 판을 보지 않는다. */
+            static void writeParamValues( BitWriter& writer, const CustomizationSchemaDef* pSchema, const CustomizationValueSet& upgraded, const vector<const CustomizationParamDef*>& listParam )
+            {
+                writer.writeVarUint( pSchema != nullptr ? pSchema->getVersion() : 0u );
+                writeVarCount( writer, listParam.size() );
+                for ( const CustomizationParamDef* pParam : listParam )
+                {
+                    const CustomizationValue* pGiven = upgraded.findValue( pParam->_name );
+                    writeValue( writer, *pParam, pGiven != nullptr ? *pGiven : pParam->makeDefaultValue() );
+                }
+            }
+
             /** @brief 스키마가 아는 값만 씁니다(아이템 인스턴스 값 — 정한 값만 싣는다). 앞에 스키마 판을 쓴다. */
             static void writeValues( BitWriter& writer, const CustomizationValueSet& values, const CustomizationSchemaDef* pSchema )
             {
-                const CustomizationValueSet upgraded = migrateForWrite( pSchema, values );
-                writer.writeVarUint( pSchema != nullptr ? pSchema->getVersion() : 0u ); // 스키마가 없으면 값도 쓰지 않는다 — 읽는 쪽은 빈 묶음의 판을 보지 않는다
-                vector<const CustomizationValue*> listKnown;
+                const CustomizationValueSet          upgraded = migrateForWrite( pSchema, values );
+                vector<const CustomizationParamDef*> listParam;
                 for ( const CustomizationValue& value : upgraded.getValues() )
                 {
-                    if ( pSchema != nullptr && pSchema->findParameter( value._parameter ) != nullptr )
-                        listKnown.push_back( &value );
+                    const CustomizationParamDef* pParam = pSchema != nullptr ? pSchema->findParameter( value._parameter ) : nullptr;
+                    if ( pParam != nullptr )
+                        listParam.push_back( pParam );
                 }
-                writeVarCount( writer, listKnown.size() );
-                for ( const CustomizationValue* pValue : listKnown )
-                {
-                    writeValue( writer, *pSchema->findParameter( pValue->_parameter ), *pValue );
-                }
+                writeParamValues( writer, pSchema, upgraded, listParam );
             }
 
             /**
@@ -214,8 +227,6 @@ namespace sw
              */
             static void writeAllValues( BitWriter& writer, const AppearanceSelection& selection, const CustomizationSchemaDef* pSchema )
             {
-                const CustomizationValueSet upgraded = migrateForWrite( pSchema, selection._customization );
-                writer.writeVarUint( pSchema != nullptr ? pSchema->getVersion() : 0u ); // 스키마가 없으면 값도 쓰지 않는다 — 읽는 쪽은 빈 묶음의 판을 보지 않는다
                 vector<const CustomizationParamDef*> listParam;
                 if ( pSchema != nullptr )
                 {
@@ -225,13 +236,11 @@ namespace sw
                             listParam.push_back( &param );
                     }
                 }
-                writeVarCount( writer, listParam.size() );
-                for ( const CustomizationParamDef* pParam : listParam )
-                {
-                    const CustomizationValue* pGiven = upgraded.findValue( pParam->_name );
-                    writeValue( writer, *pParam, pGiven != nullptr ? *pGiven : pParam->makeDefaultValue() );
-                }
+                writeParamValues( writer, pSchema, migrateForWrite( pSchema, selection._customization ), listParam );
             }
+
+            static void    writeColorChannel( BitWriter& writer, float32 value ) { writer.writeBits( CustomizationParamDef::quantizeColorChannel( value ), kColorBits ); }
+            static float32 readColorChannel( BitReader& reader ) { return CustomizationParamDef::dequantizeColorChannel( reader.readBits( kColorBits ) ); }
 
             /**
              * @brief 값 묶음 하나를 읽습니다. 값은 쓴 스키마 판 그대로다 — 지금 스키마가 모르는 이름 · 종류는 해시 자리 이름(`#1a2b3c4d`)으로 두어
@@ -269,25 +278,17 @@ namespace sw
                         }
                         case CustomizationKind::Color:
                         {
-                            value._number._x = CustomizationParamDef::dequantizeColorChannel( reader.readBits( kColorBits ) );
-                            value._number._y = CustomizationParamDef::dequantizeColorChannel( reader.readBits( kColorBits ) );
-                            value._number._z = CustomizationParamDef::dequantizeColorChannel( reader.readBits( kColorBits ) );
-                            value._number._w = CustomizationParamDef::dequantizeColorChannel( reader.readBits( kColorBits ) );
+                            value._number._x = readColorChannel( reader );
+                            value._number._y = readColorChannel( reader );
+                            value._number._z = readColorChannel( reader );
+                            value._number._w = readColorChannel( reader );
                             break;
                         }
                         case CustomizationKind::Choice:
                         case CustomizationKind::Attachment:
                         {
                             const uint32 optionHash = reader.readUint32();
-                            value._option           = CustomizationSchemaDef::makeHashPlaceholder( optionHash );
-                            if ( pParam != nullptr )
-                            {
-                                for ( const CustomizationOptionDef& option : pParam->_listOption )
-                                {
-                                    if ( CustomizationSchemaDef::toSavedHash( option._name ) == optionHash )
-                                        value._option = option._name;
-                                }
-                            }
+                            value._option           = pParam != nullptr ? findByHash<&CustomizationOptionDef::_name>( optionHash, pParam->_listOption ) : CustomizationSchemaDef::makeHashPlaceholder( optionHash );
                             break;
                         }
                     }
@@ -350,7 +351,7 @@ namespace sw
                 for ( const CustomizationValue& value : values.getValues() )
                 {
                     const CustomizationParamDef* pParam      = pSchema != nullptr ? pSchema->findParameter( value._parameter ) : nullptr;
-                    const bool                   bOptionKind = pParam != nullptr && ( pParam->_kind == CustomizationKind::Choice || pParam->_kind == CustomizationKind::Attachment );
+                    const bool                   bOptionKind = pParam != nullptr && CustomizationParamDef::isOptionKind( pParam->_kind );
                     if ( pParam == nullptr )
                         addDropped( outReport, value._parameter );
                     else if ( bOptionKind && pParam->findOption( value._option ) == nullptr )
@@ -452,8 +453,7 @@ namespace sw
             }
             if ( selection.includesCategory( pParam->_category ) == false )
                 continue;
-            const bool bOptionKind = pParam->_kind == CustomizationKind::Choice || pParam->_kind == CustomizationKind::Attachment;
-            if ( bOptionKind && pParam->findOption( value._option ) == nullptr )
+            if ( CustomizationParamDef::isOptionKind( pParam->_kind ) && pParam->findOption( value._option ) == nullptr )
             {
                 Internal::addDropped( outReport, value._option );
                 continue;
@@ -520,7 +520,7 @@ namespace sw
                 accepted._visibleVisual = hashed_string{};
             }
             const ItemVisualDef*          pShown      = Internal::findShownVisual( database, accepted._itemID, accepted._visibleVisual );
-            const CustomizationSchemaDef* pItemSchema = Internal::findVisualSchema( database, pShown );
+            const CustomizationSchemaDef* pItemSchema = database.findVisualSchema( pShown );
             CustomizationValueSet         filtered;
             Internal::migrateOrDrop( pItemSchema, accepted._customization, outReport );
             Internal::filterItemValues( pItemSchema, accepted._customization, filtered, outReport );
@@ -652,18 +652,18 @@ namespace sw
                 writer.writeUint32( CustomizationSchemaDef::toSavedHash( part ) );
             }
             const ItemVisualDef* pShown = Internal::findShownVisual( database, request._itemID, request._visibleVisual );
-            Internal::writeValues( writer, request._customization, Internal::findVisualSchema( database, pShown ) );
+            Internal::writeValues( writer, request._customization, database.findVisualSchema( pShown ) );
         }
         // 피부 층. 격자는 `SkinLayerValue::quantize` 와 같다 — 받는 쪽의 굽기 결과가 보낸 쪽과 같다.
         Internal::writeVarCount( writer, selection._listSkinLayer.size() );
         for ( const SkinLayerValue& layer : selection._listSkinLayer )
         {
             writer.writeUint32( CustomizationSchemaDef::toSavedHash( layer._layer ) );
-            writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._r ), Internal::kColorBits );
-            writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._g ), Internal::kColorBits );
-            writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._b ), Internal::kColorBits );
-            writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._color._a ), Internal::kColorBits );
-            writer.writeBits( CustomizationParamDef::quantizeColorChannel( layer._opacity ), Internal::kColorBits );
+            Internal::writeColorChannel( writer, layer._color._r );
+            Internal::writeColorChannel( writer, layer._color._g );
+            Internal::writeColorChannel( writer, layer._color._b );
+            Internal::writeColorChannel( writer, layer._color._a );
+            Internal::writeColorChannel( writer, layer._opacity );
             writer.writeBits( SkinLayerValue::encodeFine( layer._offset._x, 0.0f, 1.0f ), Internal::kFineBits );
             writer.writeBits( SkinLayerValue::encodeFine( layer._offset._y, 0.0f, 1.0f ), Internal::kFineBits );
             writer.writeBits( SkinLayerValue::encodeFine( layer._scale._x, SkinLayerValue::kMinScale, SkinLayerValue::kMaxScale ), Internal::kFineBits );
@@ -679,16 +679,9 @@ namespace sw
         using Internal = AppearanceSelectionInternal;
         outSelection   = AppearanceSelection{};
 
-        vector<hashed_string> listPresetID;
-        for ( const CharacterAppearanceDef& preset : database.getPresets().getPresets() )
-        {
-            listPresetID.push_back( preset._id );
-        }
-        vector<hashed_string> listSchemaID;
         vector<hashed_string> listCategory{ hashed_string( AppearanceSelection::kLoadoutCategory ) };
         for ( const CustomizationSchemaDef& schema : database.getSchemas().getSchemas() )
         {
-            listSchemaID.push_back( schema._id );
             for ( const CustomizationParamDef& param : schema._listParameter )
             {
                 Internal::addName( listCategory, param._category );
@@ -698,9 +691,9 @@ namespace sw
         vector<hashed_string> listBodyName;
         Internal::collectBodyNames( database, listBodyName );
 
-        outSelection._basePresetID = Internal::findByHash( reader.readUint32(), listPresetID );
+        outSelection._basePresetID = Internal::findByHash<&CharacterAppearanceDef::_id>( reader.readUint32(), database.getPresets().getPresets() );
         outSelection._seed         = reader.readVarUint<uint32>();
-        outSelection._schema       = Internal::findByHash( reader.readUint32(), listSchemaID );
+        outSelection._schema       = Internal::findByHash<&CustomizationSchemaDef::_id>( reader.readUint32(), database.getSchemas().getSchemas() );
         outSelection._bodyType     = Internal::findByHash( reader.readUint32(), listBodyName );
         outSelection._bodyShape    = Internal::findByHash( reader.readUint32(), listBodyName );
         outSelection._face         = Internal::findByHash( reader.readUint32(), listBodyName );
@@ -714,67 +707,35 @@ namespace sw
         if ( Internal::readValues( reader, database.getSchemas().findSchema( outSelection._schema ), outSelection._customization ) == false )
             return false;
 
-        vector<hashed_string> listSlotName;
-        for ( const AppearanceSlotDef& slot : database.getSlotCatalog().getSlots() )
-        {
-            listSlotName.push_back( slot._name );
-        }
-        vector<hashed_string> listItemID;
-        if ( database.getItemCatalog() != nullptr )
-        {
-            for ( const ItemDef& item : database.getItemCatalog()->getAll() )
-            {
-                listItemID.push_back( item._id );
-            }
-        }
-        vector<hashed_string> listVisualID;
-        for ( const ItemVisualDef& visual : database.getVisuals().getVisuals() )
-        {
-            listVisualID.push_back( visual._id );
-        }
-        uint32 slotCount = 0;
+        const vector<ItemDef>  listNoItem;
+        const vector<ItemDef>& listItem  = database.getItemCatalog() != nullptr ? database.getItemCatalog()->getAll() : listNoItem;
+        uint32                 slotCount = 0;
         if ( Internal::readVarCount( reader, slotCount ) == false )
             return false;
         for ( uint32 index = 0; index < slotCount; ++index )
         {
             AppearanceSlotRequest request;
-            request._slot                = Internal::findByHash( reader.readUint32(), listSlotName );
-            request._itemID              = Internal::findByHash( reader.readUint32(), listItemID );
-            request._visibleVisual       = Internal::findByHash( reader.readUint32(), listVisualID );
-            const uint32 stateHash       = reader.readUint32();
-            request._damage              = unorm8::fromRaw( static_cast<uint8>( reader.readBits( Internal::kDamageBits ) ) ).toFloat();
-            request._bSuppressed         = reader.readBool() ? SW_TRUE : SW_FALSE;
-            request._bHiddenByPlayer     = reader.readBool() ? SW_TRUE : SW_FALSE;
-            const ItemVisualDef*  pShown = Internal::findShownVisual( database, request._itemID, request._visibleVisual );
-            vector<hashed_string> listStateName;
-            vector<hashed_string> listPartName;
-            if ( pShown != nullptr )
-            {
-                for ( const AppearanceStateDef& state : pShown->_listState )
-                {
-                    listStateName.push_back( state._name );
-                }
-                for ( const AppearancePartDef& part : pShown->_listPart )
-                {
-                    listPartName.push_back( part._name );
-                }
-            }
-            request._state     = Internal::findByHash( stateHash, listStateName );
-            uint32 detachCount = 0;
+            request._slot            = Internal::findByHash<&AppearanceSlotDef::_name>( reader.readUint32(), database.getSlotCatalog().getSlots() );
+            request._itemID          = Internal::findByHash<&ItemDef::_id>( reader.readUint32(), listItem );
+            request._visibleVisual   = Internal::findByHash<&ItemVisualDef::_id>( reader.readUint32(), database.getVisuals().getVisuals() );
+            const uint32 stateHash   = reader.readUint32();
+            request._damage          = unorm8::fromRaw( static_cast<uint8>( reader.readBits( Internal::kDamageBits ) ) ).toFloat();
+            request._bSuppressed     = reader.readBool() ? SW_TRUE : SW_FALSE;
+            request._bHiddenByPlayer = reader.readBool() ? SW_TRUE : SW_FALSE;
+            // 모르는 외형의 상태 · 부품은 해시 자리 이름으로 남는다.
+            const ItemVisualDef* pShown = Internal::findShownVisual( database, request._itemID, request._visibleVisual );
+            request._state              = pShown != nullptr ? Internal::findByHash<&AppearanceStateDef::_name>( stateHash, pShown->_listState ) : CustomizationSchemaDef::makeHashPlaceholder( stateHash );
+            uint32 detachCount          = 0;
             if ( Internal::readVarCount( reader, detachCount ) == false )
                 return false;
             for ( uint32 detachIndex = 0; detachIndex < detachCount; ++detachIndex )
             {
-                request._listDetachedPart.push_back( Internal::findByHash( reader.readUint32(), listPartName ) );
+                const uint32 partHash = reader.readUint32();
+                request._listDetachedPart.push_back( pShown != nullptr ? Internal::findByHash<&AppearancePartDef::_name>( partHash, pShown->_listPart ) : CustomizationSchemaDef::makeHashPlaceholder( partHash ) );
             }
-            if ( Internal::readValues( reader, Internal::findVisualSchema( database, pShown ), request._customization ) == false )
+            if ( Internal::readValues( reader, database.findVisualSchema( pShown ), request._customization ) == false )
                 return false;
             outSelection._listSlot.push_back( request );
-        }
-        vector<hashed_string> listLayerID;
-        for ( const SkinLayerDef& layer : database.getSkinLayers().getLayers() )
-        {
-            listLayerID.push_back( layer._id );
         }
         uint32 layerCount = 0;
         if ( Internal::readVarCount( reader, layerCount ) == false )
@@ -782,12 +743,12 @@ namespace sw
         for ( uint32 index = 0; index < layerCount; ++index )
         {
             SkinLayerValue layer;
-            layer._layer     = Internal::findByHash( reader.readUint32(), listLayerID );
-            layer._color._r  = CustomizationParamDef::dequantizeColorChannel( reader.readBits( Internal::kColorBits ) );
-            layer._color._g  = CustomizationParamDef::dequantizeColorChannel( reader.readBits( Internal::kColorBits ) );
-            layer._color._b  = CustomizationParamDef::dequantizeColorChannel( reader.readBits( Internal::kColorBits ) );
-            layer._color._a  = CustomizationParamDef::dequantizeColorChannel( reader.readBits( Internal::kColorBits ) );
-            layer._opacity   = CustomizationParamDef::dequantizeColorChannel( reader.readBits( Internal::kColorBits ) );
+            layer._layer     = Internal::findByHash<&SkinLayerDef::_id>( reader.readUint32(), database.getSkinLayers().getLayers() );
+            layer._color._r  = Internal::readColorChannel( reader );
+            layer._color._g  = Internal::readColorChannel( reader );
+            layer._color._b  = Internal::readColorChannel( reader );
+            layer._color._a  = Internal::readColorChannel( reader );
+            layer._opacity   = Internal::readColorChannel( reader );
             layer._offset._x = SkinLayerValue::decodeFine( reader.readBits( Internal::kFineBits ), 0.0f, 1.0f );
             layer._offset._y = SkinLayerValue::decodeFine( reader.readBits( Internal::kFineBits ), 0.0f, 1.0f );
             layer._scale._x  = SkinLayerValue::decodeFine( reader.readBits( Internal::kFineBits ), SkinLayerValue::kMinScale, SkinLayerValue::kMaxScale );

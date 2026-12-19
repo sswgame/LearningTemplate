@@ -193,6 +193,14 @@ namespace sw
         writeFloat( value._z );
     }
 
+    void BitWriter::writeFloat4( const float4& value )
+    {
+        writeFloat( value._x );
+        writeFloat( value._y );
+        writeFloat( value._z );
+        writeFloat( value._w );
+    }
+
     void BitWriter::writeVarUint( uint64 value )
     {
         (void)VarIntUtil::encodeVarUint64To( value, [this]( uint8 byte )
@@ -382,10 +390,21 @@ namespace sw
 
     float3 BitReader::readFiniteFloat3()
     {
-        const float32 x = readFiniteFloat();
-        const float32 y = readFiniteFloat();
-        const float32 z = readFiniteFloat();
-        return float3{ x, y, z };
+        float3 value{};
+        value._x = readFiniteFloat();
+        value._y = readFiniteFloat();
+        value._z = readFiniteFloat();
+        return value;
+    }
+
+    float4 BitReader::readFiniteFloat4()
+    {
+        float4 value{};
+        value._x = readFiniteFloat();
+        value._y = readFiniteFloat();
+        value._z = readFiniteFloat();
+        value._w = readFiniteFloat();
+        return value;
     }
 
     float32 BitReader::readFloatBits()

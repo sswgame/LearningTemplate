@@ -304,20 +304,12 @@ namespace sw
 
     void SocketSet::addSocket( const SocketDef& socket )
     {
-        SocketDef* pExisting = VectorUtil::findBy<&SocketDef::_name>( _listSocket, socket._name );
-        if ( pExisting != nullptr )
-            *pExisting = socket;
-        else
-            _listSocket.push_back( socket );
+        VectorUtil::upsertBy<&SocketDef::_name>( _listSocket, socket );
     }
 
     void SocketSet::addVirtualBone( const VirtualBoneDef& virtualBone )
     {
-        VirtualBoneDef* pExisting = VectorUtil::findBy<&VirtualBoneDef::_name>( _listVirtualBone, virtualBone._name );
-        if ( pExisting != nullptr )
-            *pExisting = virtualBone;
-        else
-            _listVirtualBone.push_back( virtualBone );
+        VectorUtil::upsertBy<&VirtualBoneDef::_name>( _listVirtualBone, virtualBone );
     }
 
     const SocketDef* SocketSet::findSocket( const hashed_string& name ) const

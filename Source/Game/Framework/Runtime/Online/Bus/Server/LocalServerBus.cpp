@@ -17,12 +17,8 @@ namespace sw
 
     void LocalServerBus::publish( string_view topic, const uint8* pData, int32 size )
     {
-        const bool bValid = isValidTopic( topic ) && 0 <= size && size <= kMaxMessageSize && ( size == 0 || pData != nullptr );
-        if ( bValid == false )
-        {
-            SW_LOG_WARNING_ID( "ServerBus.InvalidMessage", "Dropped a bus message: topic '%#' size %#", topic, size );
+        if ( validateMessage( topic, pData, size ) == false )
             return;
-        }
         const ServerBusMessage message( vector<uint8>( pData, pData + size ), string{ topic }, _serverID, _sequenceAllocator.allocate() );
         (void)_pHub->deliver( message.getTopic(), [&message]()
         { return message; } ); // 받는 버스마다 제 사본
@@ -30,11 +26,8 @@ namespace sw
 
     void LocalServerBus::subscribe( string_view topic )
     {
-        if ( isValidTopic( topic ) == false )
-        {
-            SW_LOG_WARNING_ID( "ServerBus.InvalidTopic", "Ignored a bus subscription to an invalid topic '%#'", topic );
+        if ( validateSubscription( topic ) == false )
             return;
-        }
         _pHub->subscribe( _inboxID, topic );
     }
 

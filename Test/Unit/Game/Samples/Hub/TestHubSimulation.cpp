@@ -126,8 +126,8 @@ SW_TEST_CASE( HubSimulationTest, GatherAndMoveFollowTheServerLimits )
     SW_EXPECT_TRUE( world.gatherHerb( avatarID, kNearHerbID ) == HubActionResult::TargetGone );
     world.update( 5.1f );
     SW_EXPECT_TRUE( world.gatherHerb( avatarID, kNearHerbID ) == HubActionResult::OutOfRange );
-    SW_EXPECT_FALSE( world.isInsideHub( 70.0f, 0.0f ) );
-    SW_EXPECT_FALSE( world.isInsideHub( std::numeric_limits<float32>::quiet_NaN(), 0.0f ) );
+    SW_EXPECT_FALSE( world.getRules().isInside( 70.0f, 0.0f ) );
+    SW_EXPECT_FALSE( world.getRules().isInside( std::numeric_limits<float32>::quiet_NaN(), 0.0f ) );
 }
 
 /** @brief [HubSimulationTest] 탄 동안의 속도 한도는 따로다 — 말의 질주(10 m/s)는 받고, 걷는 몸이 같은 거리를 가면 거절한다. 거절하면 자리는 그대로다. */

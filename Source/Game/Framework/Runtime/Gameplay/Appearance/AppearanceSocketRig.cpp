@@ -137,13 +137,8 @@ namespace sw
     bool AppearanceSocketRig::computePlacement( const AppearancePlacement& placement, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const
     {
         const SocketID socketID = _table.findFirstActiveSocket( vector_reference<const hashed_string>( placement._listSocket ) );
-        const SocketID target   = _table.resolveTarget( socketID );
-        if ( target == kInvalidSocketID )
-            return false;
-        outUnitIndex                        = _table.getSocketUnit( target );
-        const CharacterBoneArray& unitBones = outUnitIndex == kBodyUnit ? bodyBones : _rigidBones;
-        float4x4                  socketInUnit;
-        if ( _table.computeUnitTransform( target, unitBones, socketInUnit ) == false )
+        float4x4       socketInUnit;
+        if ( tryComputeSocketTransform( socketID, bodyBones, socketInUnit, outUnitIndex ) == false )
             return false;
         // 행벡터 규약이므로 배치 오프셋이 소켓 공간에서 먼저 적용된다.
         outInUnit = makePlacementTransform( placement ) * socketInUnit;
@@ -152,7 +147,12 @@ namespace sw
 
     bool AppearanceSocketRig::findSocketUnitTransform( const hashed_string& fullName, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const
     {
-        const SocketID target = _table.resolveTarget( _table.findSocket( fullName ) );
+        return tryComputeSocketTransform( _table.findSocket( fullName ), bodyBones, outInUnit, outUnitIndex );
+    }
+
+    bool AppearanceSocketRig::tryComputeSocketTransform( SocketID socketID, const CharacterBoneArray& bodyBones, float4x4& outInUnit, uint32& outUnitIndex ) const
+    {
+        const SocketID target = _table.resolveTarget( socketID );
         if ( target == kInvalidSocketID )
             return false;
         const uint32              unitIndex = _table.getSocketUnit( target );

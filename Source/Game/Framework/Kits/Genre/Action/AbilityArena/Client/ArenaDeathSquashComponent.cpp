@@ -15,7 +15,6 @@ namespace sw
     ArenaDeathSquashComponent::ArenaDeathSquashComponent()
         : _spawnScale{}
     {
-        setCanEverTick( true );
     }
 
     void ArenaDeathSquashComponent::onTick( TickContext& context )

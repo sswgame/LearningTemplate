@@ -108,8 +108,12 @@ namespace sw
         static void releaseGoneOccupant( GameObjectManager& manager, const GameObjectHandle& rider );
         /** @brief 탑승자가 앉은 좌석입니다. 없으면 nullptr 입니다. */
         static VehicleSeatComponent* findSeatOf( const PawnComponent& riderPawn );
+        /** @brief 오브젝트 @p rider 가 앉은 좌석입니다(폰이 없는 개체도 찾는다). 없으면 nullptr 입니다. */
+        static VehicleSeatComponent* findSeatOf( const GameObjectManager& manager, const GameObjectHandle& rider );
         /** @brief @p riderPawn 이 타는 거리 안에 있는 빈 좌석입니다. 운전석을 먼저 보고, 그다음은 가까운 순입니다. 없으면 nullptr 입니다. */
         static VehicleSeatComponent* findNearestFreeSeat( const PawnComponent& riderPawn );
+        /** @brief 탈것 오브젝트 @p pVehicle 의 운전석입니다(비었든 찼든). 운전석은 빙의를 넘기므로 탈것마다 하나다. 좌석 레지스트리에서 찾고 씬을 돌지 않습니다. 없으면 nullptr 입니다. */
+        static VehicleSeatComponent* findDriverSeat( const GameObjectManager& manager, const GameObject* pVehicle );
 
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( VehicleSeatComponent );
@@ -157,6 +161,8 @@ namespace sw
         void applyRideFeedback();
         /** @brief 이 좌석의 @p riderPawn 을 내립니다(`dismount` 의 몸 — 좌석을 찾지 않는다). 탑승자 오브젝트 · 매니저가 없으면 false 입니다. */
         [[nodiscard]] bool releaseRider( PawnComponent& riderPawn, bool bForced );
+        /** @brief 점유 기록(구독 · 탑승자 · 조종자 핸들)을 비웁니다. 내림 · 사라진 탑승자 정리가 함께 쓴다. */
+        void clearOccupancy();
         /**
          * @brief 되살아난 탑승을 다시 만듭니다 — 빙의 · 이동 멈춤 · 소켓 붙임 · 탑승 자세는 상태에 실리지 않는다. 앉히지 못하면 탈것에 매달린 채 두지 않고 하차 자리에 내려놓습니다.
          * @details 자동 빙의(`ControlSystem::autoPossess`)가 조종자에게 자기 폰을 쥐여 준 뒤에 부른다 — 그래야 탈 때처럼 조종자와 탈것의 앞 조종자(말 AI)를 다시 안다.

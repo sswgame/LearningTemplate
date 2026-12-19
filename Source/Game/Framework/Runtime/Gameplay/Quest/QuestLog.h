@@ -173,8 +173,8 @@ namespace sw
         void enterStage( hashed_string questID, const QuestDef& quest, const hashed_string& stageID, int32 depth );
         /** @brief 읽은 진행을 지금 데이터의 단계에 맞춥니다. 목표 표를 그 개수만큼 인덱스로 읽는 코드가 믿는 조건입니다. */
         static void reconcileWithDefinition( QuestProgress& inoutProgress, const QuestDef& quest );
-        /** @brief 지금 단계의 필수 목표를 다 했으면 다음 단계로 넘깁니다. */
-        void tryAdvance( QuestProgress& progress );
+        /** @brief 지금 단계의 필수 목표를 다 했으면 갈래 고르기를 기다리거나 다음 단계로 넘깁니다. @p depth 는 이어 넘어간 단계 수입니다(`kMaxChainedStages`). */
+        void tryAdvance( QuestProgress& progress, int32 depth );
         /** @brief @p tag 가 유효하면 태그 대상 목표를, 아니면 이름 @p target 대상 목표를 셉니다. @p questID 가 비어 있으면 모든 퀘스트, 아니면 그 퀘스트만 봅니다. */
         int32 applyNotify( const hashed_string& questID, const hashed_string& kind, const hashed_string& target, TagID tag, int32 value, bool bAbsolute );
         /** @brief 지금 단계에 @p matchObjective 가 고른 목표가 아직 다 세지 않은 채 남아 있으면 true 입니다(`isObjectiveOpen` · `isTagObjectiveOpen` 의 몸통). */

@@ -264,16 +264,16 @@ namespace sw
         float32                           _default{ 0.0f };
         CustomizationKind                 _kind{ CustomizationKind::Slider };
 
-        static constexpr uint32 kSliderSteps = 65535u;
-        static constexpr uint32 kColorSteps  = 255u;
-
+        /** @brief 항목을 고르는 종류(`Choice` · `Attachment`)면 true 입니다. 값은 항목 이름이다. */
+        static bool                   isOptionKind( CustomizationKind kind ) { return kind == CustomizationKind::Choice || kind == CustomizationKind::Attachment; }
         const CustomizationOptionDef* findOption( const hashed_string& option ) const;
         /** @brief 이 매개변수의 기본값입니다. */
         CustomizationValue makeDefaultValue() const;
-        /** @brief 슬라이더 값을 범위로 자르고 격자 번호로 바꿉니다. */
+        /** @brief 슬라이더 값을 범위로 자르고 16 비트 격자 번호(`unorm16`)로 바꿉니다. */
         uint32 quantizeSlider( float32 value ) const;
         /** @brief 격자 번호를 값으로 바꿉니다. */
-        float32        dequantizeSlider( uint32 step ) const;
+        float32 dequantizeSlider( uint32 step ) const;
+        /** @brief 색 채널 하나를 8 비트 격자 번호(`unorm8`)로 바꿉니다. */
         static uint32  quantizeColorChannel( float32 value );
         static float32 dequantizeColorChannel( uint32 step );
         /** @brief 색 @p color 를 견본 묶음에서 가장 가까운 색으로 맞춥니다(rgba 거리). 견본이 없으면 그대로입니다 — 염색 · 홍채 · 머리 색이 팔레트만 고르게 한다. */

@@ -1,11 +1,11 @@
 /**
  * @file OnlineProtocolRegistry.h
  * @brief 온라인 키트 프로토콜의 메시지 타입 목록, 등록 항목, 레지스트리입니다. 접속 핸드셰이크의 첫 필드인 온라인 스키마 해시가 여기서 나옵니다.
- * @details - 키트는 와이어에 싣는 메시지 타입을 `OnlineMessageTypes<...>` 하나에 적고(`XxxProtocol::MessageTypes`), 그 목록으로만 메시지를 쓰고 읽습니다.
+ * @details - 키트의 메시지 타입 목록(`XxxProtocol::MessageTypes`, `OnlineMessageTypes<...>`)은 프로토콜 표가 메서드 · 알림 서술자에서 끌어내고, 키트는 그 목록으로만 메시지를 쓰고 읽습니다.
  *            목록에 없는 타입을 이 길로 쓰거나 읽으면 컴파일이 멈춥니다. 이 길을 지나지 않는 본문은 셋입니다. 빈 본문(본문 없는 요청과 알림),
  *            `kRateLimited` 응답의 자세한 본문(varuint 기다릴 시간, `OnlineError`), 서버 버스 본문(자기 기술형 A, 주제 정의 `ServerBusTopic`. 배포 중 빌드가 섞이므로 B 가 아니다)입니다.
  *            버스에만 쓰는 타입은 이 목록에 넣지 않습니다. 넣으면 서버끼리만 쓰는 필드를 바꿀 때 클라이언트가 업데이트를 받습니다.
- *          - 키트는 Shared `.cpp` 의 이름 공간 범위 객체로 `OnlineProtocolEntry` 하나를 두고 메서드 표(`XxxMethod`, `OnlineMethodTable`)와 같은 목록을 넘깁니다.
+ *          - 키트는 Shared `.cpp` 의 이름 공간 범위 객체로 `OnlineProtocolEntry` 하나를 두고 프로토콜 표(`XxxProtocol::Table`, `OnlineProtocolTable`)를 넘깁니다.
  *            모듈을 올리면 레지스트리에 등록되고 내리면 제거됩니다. 그래서 메시지를 쓰는 목록과 해시에 섞는 목록이 같은 선언 하나이고,
  *            키트가 해시용 목록을 따로 적는 곳은 없습니다.
  *          - 키트 서비스(클라이언트 `OnlineClientService` · 서버 `IOnlineServerService`)는 `getProtocol` 로 이 항목을 돌려줘야 합니다.
@@ -16,10 +16,8 @@
  *            한쪽만 키트 모듈을 끄거나(`EditorModuleOverrides`) 핫 리로드로 바꾸면 그쪽 해시만 달라져 접속이 `kVersionMismatch` 로 거절됩니다. 의도한 동작입니다.
  *          - 메서드와 알림 번호는 메서드 테이블의 열거자 순서이고, 그 이름 순서가 해시에 섞입니다. 같은 타입을 받는 두 메서드(`TradeIDRequest` 를 받는 Lock 과 Cancel)의
  *            번호를 맞바꾸면 이름 순서가 바뀌어 해시가 달라지므로, 빌드가 다른 서버와 클라이언트는 접속 때 갈립니다.
- *          - 메시지마다 머리에 싣는 타입 스키마 해시(`LayoutSerializer::write`)는 메서드와 타입의 짝을 확인합니다. 테이블은 메서드의 이름과 번호만 담고 그 메서드가 받는 타입은
- *            담지 않으므로, 한 메서드가 받는 타입을 목록 안의 다른 타입으로 바꾼 빌드는 해시가 같습니다. 그 어긋남은 읽기가 `SchemaMismatch` 로 거절합니다.
- *          - 프로토콜 표(`OnlineProtocolTable`)로 선 키트는 메시지 목록을 따로 적지 않고 표의 메서드 · 알림 서술자에서 끌어냅니다. 그 해시는 메서드마다 (요청, 응답, 호출 규칙)을 차례로 섞으므로
- *            위 문단의 어긋남(받는 타입을 목록 안의 다른 타입으로 바꾼 빌드)도 접속에서 갈립니다.
+ *          - 프로토콜 표의 해시는 메서드마다 (요청, 응답, 호출 규칙)을 차례로 섞으므로 한 메서드가 받는 타입을 목록 안의 다른 타입으로 바꾼 빌드도 접속에서 갈립니다.
+ *            메시지마다 머리에 싣는 타입 스키마 해시(`LayoutSerializer::write`)는 같은 짝을 메시지 단위로 한 번 더 확인합니다(어긋나면 읽기가 `SchemaMismatch`).
  *          - 메시지 타입에 코덱이 없으면(적격이 아니면) 해시를 계산하는 기동 때 이유와 함께 프로세스가 멈춥니다(`LayoutSerializer::getSchemaHash`).
  *          언리얼 `FNetworkVersion::GetLocalNetworkVersion`(빌드에서 나온 값 하나를 접속 때 비교)에 해당합니다(기억에 의존).
  */
@@ -42,7 +40,7 @@
 namespace sw
 {
     /**
-     * @brief 키트 하나가 와이어에 싣는 메시지 타입 목록입니다. 메시지를 쓰고 읽는 길은 이것뿐이며, 같은 목록의 스키마 해시가 등록 항목에 섞입니다.
+     * @brief 키트 하나가 와이어에 싣는 메시지 타입 목록입니다. 메시지를 쓰고 읽는 길은 이것뿐이며, 목록을 낸 프로토콜 표의 해시가 등록 항목에 섞입니다.
      * @details 메시지는 스키마 결합형(B, `LayoutSerializer`)입니다. 타입은 `REFLECT` 와 `PROPERTY` 만 가지며, 범위와 길이는 `Min`, `Max`, `MaxCount` 로 적습니다.
      *          범위 밖 값은 잘라 쓰지 않고 쓰기가 실패합니다. 중첩 타입(목록의 원소, 필드 구조체)은 바깥 타입의 해시에 섞이므로 목록에 적지 않습니다.
      * @tparam TMessage 요청, 응답, 알림 본문의 최상위 타입들(클라이언트와 주고받는 것만 넣는다. 서버 버스 본문은 `ServerBusTopic`)
@@ -87,21 +85,6 @@ namespace sw
             else
             {
                 return LayoutSerializer::read( reader, inoutMessage );
-            }
-        }
-
-        /** @brief 목록 순서대로 타입마다의 스키마 해시를 섞습니다. 빈 목록은 0(메시지 없음)입니다. 코덱이 없는 타입이 있으면 이유와 함께 멈춥니다. */
-        static uint64 computeSchemaHash()
-        {
-            if constexpr ( sizeof...( TMessage ) == 0 )
-            {
-                return 0; // 아무것도 넣지 않은 Hasher 는 FNV 시작값이라 0 이 아니다 — 빈 목록의 뜻(메시지 없음)을 값으로 지킨다
-            }
-            else
-            {
-                Hasher hasher;
-                ( hasher.add( LayoutSerializer::getSchemaHash<TMessage>() ), ... );
-                return hasher.finish();
             }
         }
     };
@@ -220,14 +203,8 @@ namespace sw
 
         /**
          * @param pName 로그에 쓰는 이름(문자열 리터럴). 빌드 안에서 하나뿐이어야 하며, 없거나 겹치면 해시가 키트 목록과 어긋나므로 모든 구성에서 프로세스를 멈춥니다.
-         * 두 번째 인자는 키트의 메서드 표(`OnlineMethodTable` 을 상속한 `XxxMethod`)입니다. 영역과 이름 순서를 여기서 가져옵니다.
+         * 두 번째 인자는 키트의 프로토콜 표입니다. 영역, 이름 순서, 메서드와 타입의 짝을 여기서 가져옵니다.
          */
-        template <typename TMethodName, uint16 RangeBase, typename TPushName, typename... TMessage>
-        OnlineProtocolEntry( const utf8* pName, OnlineMethodTable<TMethodName, RangeBase, TPushName>, OnlineMessageTypes<TMessage...>, SourceLocation site = SourceLocation::current() )
-            : OnlineProtocolEntry( pName, RangeBase, &computeMethodHash<TMethodName, TPushName>, &OnlineMessageTypes<TMessage...>::computeSchemaHash, site )
-        {
-        }
-        /** @param pName 위와 같습니다. 두 번째 인자는 키트의 프로토콜 표입니다. 영역, 이름 순서, 메서드와 타입의 짝을 여기서 가져옵니다. */
         template <typename TMethodTable, typename TMethodList, typename TPushList, typename TErrorBodyList>
         OnlineProtocolEntry( const utf8* pName, OnlineProtocolTable<TMethodTable, TMethodList, TPushList, TErrorBodyList>, SourceLocation site = SourceLocation::current() )
             : OnlineProtocolEntry( pName, TMethodTable::kRangeBase, &computeMethodHash<typename TMethodTable::MethodName, typename TMethodTable::PushName>,

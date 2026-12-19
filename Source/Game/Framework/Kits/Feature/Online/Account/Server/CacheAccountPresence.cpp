@@ -57,12 +57,11 @@ namespace sw
 
     void CacheAccountPresence::attach( OnlineServiceHost* pHost, const OnlinePushRelayLog& relayLog )
     {
-        const bool bCannotAttachPresence = pHost == nullptr || pHost->getCacheRouter() == nullptr || pHost->getServerBus() == nullptr;
-        if ( bCannotAttachPresence )
+        if ( pHost == nullptr || pHost->getServerBus() == nullptr )
             return; // 서버가 한 대이므로 이 프로세스의 계정 디렉터리로 충분하다
         _pHost      = pHost;
         _pRelayLog  = &relayLog;
-        _replyOwner = pHost->getCacheRouter()->openReplyOwner();
+        _replyOwner = pHost->getCacheRouter().openReplyOwner();
         _serverID   = pHost->getServerBus()->getServerID();
         for ( const auto& [accountID, identity] : _mapAccountToIdentity )
         {
@@ -97,7 +96,7 @@ namespace sw
         {
             // 표시 이름이 바뀌었으면(연동) 이전 이름의 기록을 지운다. 내 것일 때만 지운다.
             const AccountIdentity& previous = identityIt->second;
-            _pHost->getCacheRouter()->submit( CacheRequest::makeCompareAndErase( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( previous._displayName ) }.view(), makeNameValue( previous ) ) );
+            _pHost->getCacheRouter().submit( CacheRequest::makeCompareAndErase( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( previous._displayName ) }.view(), makeNameValue( previous ) ) );
         }
         _mapAccountToIdentity[identity._accountID] = identity;
         if ( _pHost != nullptr )
@@ -114,9 +113,9 @@ namespace sw
         if ( _pHost == nullptr )
             return;
         // 내 것일 때만 지운다. 같은 계정이 다른 서버에 새로 접속했으면 그쪽 기록이 남는다.
-        CacheStoreRouter* pRouter = _pHost->getCacheRouter();
-        pRouter->submit( CacheRequest::makeCompareAndErase( PresenceAccountKey{ accountID }.view(), makeServerValue() ) );
-        pRouter->submit( CacheRequest::makeCompareAndErase( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( identity._displayName ) }.view(), makeNameValue( identity ) ) );
+        CacheStoreRouter& router = _pHost->getCacheRouter();
+        router.submit( CacheRequest::makeCompareAndErase( PresenceAccountKey{ accountID }.view(), makeServerValue() ) );
+        router.submit( CacheRequest::makeCompareAndErase( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( identity._displayName ) }.view(), makeNameValue( identity ) ) );
     }
 
     void CacheAccountPresence::update( UnixMilliseconds now )
@@ -166,7 +165,7 @@ namespace sw
     template <typename TComplete>
     void CacheAccountPresence::submitCache( const CacheRequest& request, TComplete&& complete )
     {
-        _pHost->getCacheRouter()->submit( request, _replyOwner, std::forward<TComplete>( complete ) );
+        _pHost->getCacheRouter().submit( request, _replyOwner, std::forward<TComplete>( complete ) );
     }
 
     uint64 CacheAccountPresence::submitFindByDisplayName( string_view displayName, const AccountPresenceDelegate& onFound, const Subscription& owner )
@@ -227,9 +226,9 @@ namespace sw
         if ( bRefresh == false )
         {
             // 새로 접속했으므로 다른 서버의 이전 기록을 덮는다. 새 로그인이 이긴다.
-            CacheStoreRouter* pRouter = _pHost->getCacheRouter();
-            pRouter->submit( CacheRequest::makeSet( accountKey.view(), serverBytes, _settings._ttl ) );
-            pRouter->submit( CacheRequest::makeSet( nameKey.view(), nameBytes, _settings._ttl ) );
+            CacheStoreRouter& router = _pHost->getCacheRouter();
+            router.submit( CacheRequest::makeSet( accountKey.view(), serverBytes, _settings._ttl ) );
+            router.submit( CacheRequest::makeSet( nameKey.view(), nameBytes, _settings._ttl ) );
             return;
         }
         // 비교가 어긋나면(키가 없거나 다른 서버의 값이다) "없을 때만" 다시 기록해서 다른 서버의 값은 덮지 않는다.
@@ -237,13 +236,13 @@ namespace sw
         {
             const AccountIdentity* pIdentity = findLostEntry( accountID, reply );
             if ( pIdentity != nullptr )
-                _pHost->getCacheRouter()->submit( CacheRequest::makeSet( PresenceAccountKey{ pIdentity->_accountID }.view(), makeServerValue(), _settings._ttl, CacheCondition::IfAbsent ) );
+                _pHost->getCacheRouter().submit( CacheRequest::makeSet( PresenceAccountKey{ pIdentity->_accountID }.view(), makeServerValue(), _settings._ttl, CacheCondition::IfAbsent ) );
         } );
         submitCache( CacheRequest::makeCompareAndSet( nameKey.view(), nameBytes, nameBytes, _settings._ttl ), [this, accountID = identity._accountID]( const CacheReply& reply )
         {
             const AccountIdentity* pIdentity = findLostEntry( accountID, reply );
             if ( pIdentity != nullptr )
-                _pHost->getCacheRouter()->submit( CacheRequest::makeSet( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( pIdentity->_displayName ) }.view(), makeNameValue( *pIdentity ), _settings._ttl, CacheCondition::IfAbsent ) );
+                _pHost->getCacheRouter().submit( CacheRequest::makeSet( PresenceNameKey{ CacheAccountPresenceInternal::hashDisplayName( pIdentity->_displayName ) }.view(), makeNameValue( *pIdentity ), _settings._ttl, CacheCondition::IfAbsent ) );
         } );
     }
 

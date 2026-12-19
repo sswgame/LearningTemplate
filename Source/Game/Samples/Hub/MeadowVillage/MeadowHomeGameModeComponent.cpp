@@ -24,7 +24,6 @@
 
 namespace sw
 {
-    class HousingPlotComponent;
     struct HousingPartDef;
 
     /** @struct MeadowBuildStep @brief 지을 부품 하나 — 부품 id 와 날 변환(부지 기준 XZ · 층 · 요)입니다. 스냅은 부지가 한다(씬 데이터). */

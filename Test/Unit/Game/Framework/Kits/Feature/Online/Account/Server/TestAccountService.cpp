@@ -97,7 +97,7 @@ namespace
             _accountService.initialize( &_loginLogic, makeAccountServiceSettings() );
             SW_EXPECT_TRUE( _pRig->_server._host.registerServerService( &_accountService ) );
             _pRig->_server.start();
-            _loginLogic.attachCache( _pRig->_server._host.getCacheRouter() ); // 시도 창 · nonce 는 호스트의 캐시에 센다. 호스트가 선 뒤에야 라우터가 있다
+            _loginLogic.attachCache( &_pRig->_server._host.getCacheRouter() ); // 시도 창 · nonce 는 호스트의 캐시에 센다
         }
 
         ~AccountServiceFixture()
@@ -177,7 +177,7 @@ namespace
         }
 
         /** @brief 맨 요청 하나를 보내고 답을 받습니다. 몸은 쓴 그대로 간다. */
-        RawResponseSink sendRaw( int32 index, uint16 method, const BitWriter& body, const NetRequestParams& requestParams = NetRequestParams{} )
+        RawResponseSink sendRaw( int32 index, uint16 method, const BitWriter& body, const OnlineRequestParams& requestParams = OnlineRequestParams{} )
         {
             RawResponseSink sink;
             (void)getClient( index ).sendRequest( method, body, requestParams, SW_DELEGATE_METHOD( OnlineResponseDelegate, &RawResponseSink::onResponse, &sink ) );
@@ -670,7 +670,7 @@ SW_TEST_CASE( AccountServiceTest, RetryableResultReachesTheServiceAgain )
     AccountServiceFixture rig;
     const int32           client    = rig.addClient();
     const AccountID       accountID = rig.registerAccount( client, "alice_01" );
-    NetRequestParams      requestParams;
+    OnlineRequestParams   requestParams;
     requestParams._idempotencyKey = NetIdempotencyKey::create();
     rig._pRig->_database.armFault( ServiceStoreFault::RejectRead );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), requestParams )._errorCode );

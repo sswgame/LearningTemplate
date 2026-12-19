@@ -17,7 +17,7 @@ namespace sw
     class Archive;
     class XMLNode;
 
-    /** @brief 경험치 곡선 공식(`<ExperienceCurve maxLevel base exponent linear>`)의 칸입니다. 곡선이 지금 값으로 채운 뒤 읽는다 — 적지 않은 칸은 생성자의 초기값이다. */
+    /** @brief 경험치 곡선 공식(`<ExperienceCurve maxLevel base exponent linear>`)의 칸입니다. 곡선이 지금 값으로 채운 뒤 읽는다 — 적지 않은 칸은 곡선 생성자의 초기값이다. */
     REFLECT()
     struct SW_GAME_API ExperienceCurveParams
     {
@@ -30,7 +30,10 @@ namespace sw
         PROPERTY()
         float32 _linear{ 0.0f };
         PROPERTY( Min = 1 )
-        int32 _maxLevel{ 1 };
+        int32 _maxLevel{ 1 }; ///< 표를 쓰면 표 길이 + 1 이다
+
+        /** @brief 공식 `base × L^exponent + linear × L` 입니다(반올림 전). */
+        float32 computeXP( int32 level ) const;
     };
 
     /** @brief 경험치 표의 한 줄(`<Level xp>`)입니다. */
@@ -54,8 +57,8 @@ namespace sw
     public:
         ExperienceCurve();
 
-        /** @brief 공식을 정합니다. @p base 가 음수이거나 @p maxLevel 이 1 미만이면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
-        [[nodiscard]] bool setFormula( float32 base, float32 exponent, float32 linear, int32 maxLevel );
+        /** @brief 공식을 정합니다. 밑이 음수이거나 최고 레벨이 1 미만이면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
+        [[nodiscard]] bool setFormula( const ExperienceCurveParams& params );
         void               setTable( const vector<int64>& listXPToNext );
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
         /** @brief 표(`<Level xp>`) 또는 공식 속성을 읽습니다. 깨진 값 · 범위 밖 값이면 오류를 남기고 곡선을 바꾸지 않은 채 false 입니다. */
@@ -67,14 +70,11 @@ namespace sw
         int64 computeTotalXP( int32 level ) const;
         /** @brief 누적 경험치 @p totalXP 로 닿은 레벨입니다(`computeTotalXP` 의 역, 최고 레벨에서 멈춘다). 누적만 저장하는 쪽(길드 · 몬스터)이 쓴다. */
         int32 computeLevel( int64 totalXP ) const;
-        int32 getMaxLevel() const { return _maxLevel; }
+        int32 getMaxLevel() const { return _params._maxLevel; }
 
     private:
-        vector<int64> _listXPToNext;
-        float32       _base;
-        float32       _exponent;
-        float32       _linear;
-        int32         _maxLevel;
+        vector<int64>         _listXPToNext;
+        ExperienceCurveParams _params;
     };
 } // namespace sw
 

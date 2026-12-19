@@ -6,6 +6,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
@@ -63,7 +64,7 @@ SW_TEST_CASE( CacheStoreTest, MalformedRequestsAreInvalidAndNotExecuted )
 
     CacheFixture rig;
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "Bad Key", makeValue( "v" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Invalid );
-    sw::vector<uint8> listHuge( static_cast<size_t>( sw::ICacheStore::kMaxValueSize ) + 1, 'x' );
+    sw::vector<uint8> listHuge( static_cast<size_t>( sw::OnlineLimit::kMaxRecordSize ) + 1, 'x' );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "big", sw::CacheStoreTestAccess::makeValue( listHuge ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeSet( "neg", makeValue( "v" ), sw::Duration::fromMilliseconds( -1 ) ) ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeIncrement( "neg", 1, sw::Duration::fromMilliseconds( -5 ) ) ) == sw::ServiceStoreResult::Invalid );

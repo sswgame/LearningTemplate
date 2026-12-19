@@ -26,18 +26,11 @@ namespace sw
 
         struct ServiceSchedulerInternal
         {
-            static constexpr Duration                kMinute         = Duration::fromSeconds( constant::time::kSecondsPerMinute );
-            static constexpr Duration                kDay            = Duration::fromSeconds( constant::time::kSecondsPerDay );
-            static constexpr int64                   kDaysPerWeek    = 7;
-            static constexpr int64                   kEpochWeekday   = 3; ///< 1970-01-01 은 목요일(ISO 월요일 = 0)
-            static constexpr int32                   kMaxJobIDSize   = 128;
-            static constexpr ServiceScheduleRunState kStateRunning   = ServiceScheduleRunState::Running;
-            static constexpr ServiceScheduleRunState kStateSucceeded = ServiceScheduleRunState::Succeeded;
-            static constexpr ServiceScheduleRunState kStateFailed    = ServiceScheduleRunState::Failed;
-
-            using RunRecord = ServiceScheduleRunRecord;
-
-            [[nodiscard]] static bool decode( const ServiceRecord& raw, RunRecord& outRecord ) { return ServiceScheduler::getTable().decode( raw, outRecord ); }
+            static constexpr Duration kMinute       = Duration::fromSeconds( constant::time::kSecondsPerMinute );
+            static constexpr Duration kDay          = Duration::fromSeconds( constant::time::kSecondsPerDay );
+            static constexpr int64    kDaysPerWeek  = 7;
+            static constexpr int64    kEpochWeekday = 3; ///< 1970-01-01 은 목요일(ISO 월요일 = 0)
+            static constexpr int32    kMaxJobIDSize = 128;
 
             static const ServiceIndexTable& getExpiryTable()
             {
@@ -46,10 +39,10 @@ namespace sw
             }
 
             /** @brief 차지 레코드의 기준 시각입니다 — 시작과 끝 중 늦은 쪽(끝나지 않은 레코드는 시작). */
-            static UnixMilliseconds computeRunTime( const RunRecord& record ) { return record._end > record._start ? record._end : record._start; }
+            static UnixMilliseconds computeRunTime( const ServiceScheduleRunRecord& record ) { return record._end > record._start ? record._end : record._start; }
 
             /** @brief 차지 레코드를 쓰고 그 기준 시각의 TTL 색인 줄을 함께 넣습니다. 차지 · 끝 쓰기가 모두 이 함수를 지난다 — 끝을 적으면 늦은 줄이 하나 더 생긴다. */
-            static void stageRun( ServiceTransaction& inoutTransaction, string_view key, const RunRecord& record, uint64 expectedVersion )
+            static void stageRun( ServiceTransaction& inoutTransaction, string_view key, const ServiceScheduleRunRecord& record, uint64 expectedVersion )
             {
                 inoutTransaction.put( ServiceScheduler::getTable(), key, record, expectedVersion );
                 inoutTransaction.put( getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( computeRunTime( record ), key ), ServiceRecord::kAnyVersion );
@@ -57,8 +50,8 @@ namespace sw
 
             [[nodiscard]] static bool readRunTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
-                RunRecord run;
-                if ( decode( record, run ) == false )
+                ServiceScheduleRunRecord run;
+                if ( ServiceScheduler::getTable().decode( record, run ) == false )
                     return false;
                 outTime = computeRunTime( run );
                 return true;
@@ -78,18 +71,18 @@ namespace sw
         const ServiceStoreResult    readResult = connection.readRecord( getTable(), key.view(), record );
         if ( ServiceStoreResultInfo::isReadAnswered( readResult ) == false )
             return attempt;
-        uint64 expectedVersion = ServiceRecord::kAbsentVersion;
+        uint64                   expectedVersion = ServiceRecord::kAbsentVersion;
+        ServiceScheduleRunRecord claim; // 이어받으면 읽은 레코드를 고쳐 쓴다 — 새 빌드가 더한 모르는 칸을 지우지 않는다
         if ( readResult == ServiceStoreResult::Ok )
         {
-            ServiceSchedulerInternal::RunRecord existing;
-            if ( ServiceSchedulerInternal::decode( record, existing ) == false )
+            if ( getTable().decode( record, claim ) == false )
                 return attempt; // 깨진 레코드 — 다시 보지 않으면 영영 안 돈다. 운영이 고칠 때까지 다시 해 본다
-            if ( existing._state != ServiceSchedulerInternal::kStateRunning )
+            if ( claim._state != ServiceScheduleRunState::Running )
             {
                 attempt._result = ClaimResult::Finished;
                 return attempt;
             }
-            const UnixMilliseconds leaseEnd = existing._start + lease;
+            const UnixMilliseconds leaseEnd = claim._start + lease;
             if ( now < leaseEnd )
             {
                 attempt._result  = ClaimResult::Busy;
@@ -98,7 +91,6 @@ namespace sw
             }
             expectedVersion = record._version; // 임대가 지났다 — 이어받는다
         }
-        ServiceSchedulerInternal::RunRecord claim;
         claim._serverID = serverID;
         claim._start    = now;
         ServiceTransaction transaction;
@@ -121,13 +113,22 @@ namespace sw
 
     ServiceStoreResult ServiceScheduler::writeFinish( IServiceStoreConnection& connection, const ScheduledRun& run, uint64 serverID, bool bSucceeded, UnixMilliseconds now )
     {
-        ServiceSchedulerInternal::RunRecord finished;
+        // 차지한 레코드를 고쳐 쓴다. 차지 시작 시각과 새 빌드가 더한 모르는 칸이 남는다.
+        const ServiceScheduleRunKey key{ run._jobID, run._occurrence };
+        ServiceRecord               record;
+        const ServiceStoreResult    readResult = connection.readRecord( getTable(), key.view(), record );
+        if ( readResult != ServiceStoreResult::Ok )
+            return readResult;
+        if ( record._version != run._runToken )
+            return ServiceStoreResult::Conflict; // 다른 서버가 이어받았다 — 쓰기의 기대 버전도 같은 판정을 낸다
+        ServiceScheduleRunRecord finished;
+        if ( getTable().decode( record, finished ) == false )
+            return ServiceStoreResult::Corrupt;
         finished._serverID = serverID;
-        finished._start    = now;
         finished._end      = now;
-        finished._state    = bSucceeded ? ServiceSchedulerInternal::kStateSucceeded : ServiceSchedulerInternal::kStateFailed;
+        finished._state    = bSucceeded ? ServiceScheduleRunState::Succeeded : ServiceScheduleRunState::Failed;
         ServiceTransaction transaction;
-        ServiceSchedulerInternal::stageRun( transaction, ServiceScheduleRunKey{ run._jobID, run._occurrence }.view(), finished, run._runToken );
+        ServiceSchedulerInternal::stageRun( transaction, key.view(), finished, run._runToken );
         return ServiceCommitRunner::commitOnce( connection, transaction );
     }
 } // namespace sw
@@ -137,7 +138,7 @@ namespace sw
     ServiceScheduler::ServiceScheduler()
         : _listJob{}
         , _serverID{ 0 }
-        , _lastTickMs{ 0 }
+        , _lastUpdateMs{ 0 }
         , _runTTL{}
         , _store{}
     {
@@ -197,7 +198,7 @@ namespace sw
     {
         if ( _store.hasStore() == false )
             return;
-        _lastTickMs = now;
+        _lastUpdateMs = now;
         for ( size_t jobIndex = 0; jobIndex < _listJob.size(); ++jobIndex )
         {
             Job& job = _listJob[jobIndex];
@@ -222,7 +223,7 @@ namespace sw
     {
         if ( _store.hasStore() == false )
             return;
-        _store.submit( [run, serverID = _serverID, bSucceeded, now = _lastTickMs]( IServiceStoreConnection& connection )
+        _store.submit( [run, serverID = _serverID, bSucceeded, now = _lastUpdateMs]( IServiceStoreConnection& connection )
         { return writeFinish( connection, run, serverID, bSucceeded, now ); },
                        [jobID = run._jobID]( ServiceStoreResult result, ServiceStoreCompletion completion )
         {
@@ -287,7 +288,7 @@ namespace sw
             case ScheduleKind::Daily:
                 return 0 <= definition._minuteOfDay && definition._minuteOfDay < constant::time::kMinutesPerDay;
             case ScheduleKind::Weekly:
-                return 0 <= definition._minuteOfDay && definition._minuteOfDay < constant::time::kMinutesPerDay && 0 <= definition._dayOfWeek && definition._dayOfWeek < 7;
+                return 0 <= definition._minuteOfDay && definition._minuteOfDay < constant::time::kMinutesPerDay && 0 <= definition._dayOfWeek && definition._dayOfWeek < ServiceSchedulerInternal::kDaysPerWeek;
             case ScheduleKind::Window:
                 return 0 <= definition._windowStart.count() && definition._windowStart < definition._windowEnd;
             case ScheduleKind::Interval:
@@ -336,7 +337,7 @@ namespace sw
             case ClaimResult::Retry:
             {
                 job._retryOccurrence = occurrence;
-                job._retryAt         = _lastTickMs + job._retryBackoff.takeDelay( kMaxRetryDelay ); // 서버마다 지터가 달라 살아난 저장소에 같은 순간 몰리지 않는다
+                job._retryAt         = _lastUpdateMs + job._retryBackoff.takeDelay( kMaxRetryDelay ); // 서버마다 지터가 달라 살아난 저장소에 같은 순간 몰리지 않는다
                 break;
             }
         }

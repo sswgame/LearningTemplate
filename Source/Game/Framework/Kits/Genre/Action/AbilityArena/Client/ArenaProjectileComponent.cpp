@@ -18,7 +18,6 @@ namespace sw
         , _bFinished{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     void ArenaProjectileComponent::assignProjectile( GameObjectHandle gameMode, uint32 projectileID, const float3& position )

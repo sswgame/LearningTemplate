@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
@@ -63,14 +64,16 @@ namespace sw
 
     void HTTPClient::shutdown()
     {
-        if ( _bInitialized.load( std::memory_order_acquire ) == false )
-            return;
-        _resolver.stop();       // 풀던 이름 하나는 해석기 시한까지 기다린다. 남은 이름은 풀지 않고 아래에서 끝낸다
-        _transport->shutdown(); // 열린 연결은 Shutdown 으로 닫히며 onStreamClosed 가 요청을 끝낸다
-        _transport.reset();
-        _settings.reset(); // initialize 가 한 번 정한다 — 다시 시작할 수 있게 비운다
-        _http2Settings.reset();
+        if ( _bInitialized.load( std::memory_order_acquire ) )
+        {
+            _resolver.stop();       // 풀던 이름 하나는 해석기 시한까지 기다린다. 남은 이름은 풀지 않고 아래에서 끝낸다
+            _transport->shutdown(); // 열린 연결은 Shutdown 으로 닫히며 onStreamClosed 가 요청을 끝낸다
+            _transport.reset();
+            _settings.reset(); // initialize 가 한 번 정한다 — 다시 시작할 수 있게 비운다
+            _http2Settings.reset();
+        }
         ScopedLock<mutex> lock{ _mutex };
+        _mapHostToTLSContext.clear(); // 빌린 컨텍스트다. 소유자가 이 뒤에 지우므로 다시 시작하면 새로 등록한다
         for ( auto& [sessionID, session] : _mapSession )
         {
             (void)sessionID;
@@ -87,6 +90,12 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _mapHostToTLSContext[string( host )] = pTLSContext;
+    }
+
+    bool HTTPClient::hasTLSContext( const string& host ) const
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return _mapHostToTLSContext.find( host ) != _mapHostToTLSContext.end();
     }
 
     uint64 HTTPClient::submitRequest( const HTTPClientRequest& request )
@@ -364,20 +373,19 @@ namespace sw
     {
         if ( session._http1RequestID == 0 )
             return;
-        HTTPClientResponse response;
-        response._requestID = session._http1RequestID;
-        session._mapDeadline.erase( session._http1RequestID );
+        const uint64 requestID = session._http1RequestID;
+        session._mapDeadline.erase( requestID );
         session._http1RequestID = 0; // 한 번만 — 닫힘 콜백이 다시 끝내지 않게
         if ( pFailure != nullptr )
         {
-            response.setTransportFailed( pFailure );
+            failImmediately( requestID, pFailure );
+            return;
         }
-        else
-        {
-            response.setStatusCode( session._parser.getStatusCode() );
-            response._listHeader = session._parser.getHeaders();
-            response._bodyBytes  = std::move( session._parser.getBody() );
-        }
+        HTTPClientResponse response;
+        response._requestID = requestID;
+        response.setStatusCode( session._parser.getStatusCode() );
+        response._listHeader = session._parser.getHeaders();
+        response._bodyBytes  = std::move( session._parser.getBody() );
         addDoneLocked( std::move( response ) );
     }
 
@@ -445,10 +453,7 @@ namespace sw
 
     void HTTPClient::failImmediately( uint64 requestID, const utf8* pFailure )
     {
-        HTTPClientResponse response;
-        response._requestID = requestID;
-        response.setTransportFailed( pFailure );
-        addDoneLocked( std::move( response ) );
+        addDoneLocked( HTTPClientResponse::makeTransportFailed( requestID, pFailure ) );
     }
 
     void HTTPClient::addDoneLocked( HTTPClientResponse&& response )
@@ -506,19 +511,12 @@ namespace sw
         bool bKept = true;
         for ( const uint64 requestID : listExpired )
         {
-            bool bWaiting = false;
-            for ( size_t index = 0; index < session._listWaiting.size(); ++index )
+            if ( VectorUtil::removeSingleBy<&Pending::_requestID>( session._listWaiting, requestID ) != 0 )
             {
-                if ( session._listWaiting[index]._requestID != requestID )
-                    continue;
-                session._listWaiting.erase( session._listWaiting.begin() + static_cast<ptrdiff_t>( index ) );
                 failImmediately( requestID, "timed out" );
                 session._mapDeadline.erase( requestID );
-                bWaiting = true;
-                break;
-            }
-            if ( bWaiting )
                 continue;
+            }
             if ( session._connection != nullptr )
             {
                 session._connection->cancel( requestID, "timed out", session._outBytes ); // 응답으로 모이고 아래 poll 가 회수한다(시한도 거기서 지운다)

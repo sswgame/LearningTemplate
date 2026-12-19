@@ -17,7 +17,7 @@
  *       <SmartObject id="Bench"><Slot id="Left" offset="-0.5 0 0" yaw="180.00041" tags="Activity.Sit"/></SmartObject>
  *     </Interactions>
  * @endcode
- *          단계가 없으면 `<Interaction>` 의 mode, prompt, duration, presses, decay, delayMin, delayMax, window 가 한 단계가 된다. 각도는 라디안으로 적는다(`maxAngle` 은 [0, π], `yaw` 는 [−2π, 2π]). 깨진 숫자와 범위 밖 값은 오류다(자르지 않는다).
+ *          단계가 없으면 `<Interaction>` 의 mode, prompt, duration, presses, decay, delayMin, delayMax, window 가 한 단계가 된다. 각도는 도로 적는다(`maxAngle` 은 [0, 180], `yaw` 는 [−360, 360]). 깨진 숫자와 범위 밖 값은 오류다(자르지 않는다).
  *          `pairedAnimation` 은 단계가 시작될 때 고를 페어드 애니메이션 세트(`;` 로 나눈 경로, 자리에 맞는 첫 세트)이고, 적으면 두 역할 이름이 필수이며
  *          `montage` 와 함께 쓰지 않는다(둘 다 하는 쪽의 애니메이터를 재생한다).
  *          알 수 없는 속성, 원소, 열거자 이름은 경고를 남기고 읽기에 실패한다(`ResourceDataSchemaTest`).
@@ -47,8 +47,6 @@
 namespace sw
 {
     class XMLNode;
-    template <typename TDef>
-    struct PropertyReadResult;
 
     /** @brief 단계 하나를 끝내는 입력 방식입니다. */
     ENUM()
@@ -140,9 +138,6 @@ namespace sw
         uint8 _bEndStartEffect : 1; ///< 끝(완료 · 취소)에 시작 효과를 지운다 — 지속형 상태 효과의 종료 규칙
 
         InteractionDef();
-
-        /** @brief 하는 쪽의 태그가 조건을 만족하면 true 입니다. */
-        bool allowsInteractor( const TagContainer& interactorTags ) const;
     };
 } // namespace sw
 
@@ -193,9 +188,6 @@ namespace sw
         /** @brief 이 데이터 종류입니다(등록은 `InteractionCatalog.cpp` 의 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<InteractionCatalog>` 는 경로 규칙으로 가른다. */
         static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "interactions", AssetPathRule{ {}, {}, ".interactions.xml" }, {} );
 
-        [[nodiscard]] expected<int32> addInteraction( const InteractionDef& def ) { return _interactionCatalog.tryAdd( def ); }
-        [[nodiscard]] expected<int32> addSmartObject( const SmartObjectDef& def ) { return _smartObjectCatalog.tryAdd( def ); }
-
         const InteractionDef*         findInteraction( const hashed_string& id ) const { return _interactionCatalog.find( id ); }
         const SmartObjectDef*         findSmartObject( const hashed_string& id ) const { return _smartObjectCatalog.find( id ); }
         const vector<InteractionDef>& getInteractions() const { return _interactionCatalog.getAll(); }
@@ -204,11 +196,9 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "Interactions"; ///< 루트 원소(`XMLCatalog`)
 
-        [[nodiscard]] bool                               loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool                               loadInteraction( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool                               loadSmartObject( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] PropertyReadResult<InteractionDef> readInteraction( const XMLNode& node, ValidationContext& context ) const;
-        [[nodiscard]] PropertyReadResult<SmartObjectDef> readSmartObject( const XMLNode& node, ValidationContext& context ) const;
+        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool loadInteraction( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadSmartObject( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<InteractionDef> _interactionCatalog{};

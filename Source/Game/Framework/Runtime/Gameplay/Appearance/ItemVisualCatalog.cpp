@@ -215,7 +215,9 @@ namespace sw
                     AppearancePartVariantDef variant = GameDataXML::readDef<AppearancePartVariantDef>( node, _source, context )._value;
                     readVariantChildren( node, _part, variant, context, _source, _visualID );
                     // 에셋 칸은 메시 변형(`<Variant>`)의 것이다 — 머티리얼 변형이 적으면 읽히고 쓰이지 않으므로 오류다.
-                    const bool bHasAsset = variant._meshAsset.empty() == false || variant._prefabAsset.empty() == false || variant._spriteAsset.empty() == false;
+                    bool bHasAsset = false;
+                    ItemVisualInternal::forEachAssetField( variant, [&bHasAsset]( const auto& field, AppearancePartKind )
+                    { bHasAsset = bHasAsset || field.empty() == false; } );
                     if ( bHasAsset )
                     {
                         context.addError( "Appearance.MaterialVariantAsset", "%#: visual '%#' part '%#' material variant '%#' cannot name an asset (mesh · prefab · sprite)", _source._path, _visualID.c_str(),
@@ -662,13 +664,7 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
-        using Reader                           = XMLCatalogEntryReader<ItemVisualDef>;
-        using Element                          = XMLCatalogElement<Reader>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&ItemVisualInternal::readEntry>( "ItemVisual" ),
-        };
-        Reader reader{ _visualCatalog, source };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLCatalogEntryReader<ItemVisualDef>::readRoot<&ItemVisualInternal::readEntry>( _visualCatalog, root, "ItemVisual", context, source );
         return context.getIssues().size() == errorCountBefore;
     }
 

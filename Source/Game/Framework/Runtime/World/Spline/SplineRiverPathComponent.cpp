@@ -16,11 +16,6 @@
 
 namespace sw
 {
-    class GameObjectManager;
-    class SplineComponent;
-    class SplinePath;
-    class WaterBodyComponent;
-
     /**
      * @class SplineRiverPathComponent
      * @brief 스플라인 곡선을 강 경로로 넘기는 어댑터. 물(`WaterBodyComponent`)과 스플라인(`SplineComponent`)이 같은 오브젝트에 있어야 한다.
@@ -55,15 +50,6 @@ namespace sw
          */
         static void sampleRiverPoints( const SplinePath& worldPath, const float3& waterWorldPosition, float32 spacing, vector<float3>& outListPoint );
 
-        float32 getSampleSpacing() const { return _sampleSpacing; }
-        void    setSampleSpacing( float32 spacing ) { _sampleSpacing = spacing; }
-
-    private:
-        /** @brief 같은 오브젝트의 물입니다. 없으면 nullptr 입니다. */
-        WaterBodyComponent* findWater() const;
-        /** @brief 같은 오브젝트의 스플라인입니다. 없으면 nullptr 입니다. */
-        SplineComponent* findSpline() const;
-
     private:
         PROPERTY( Category = "River", DisplayName = "Sample Spacing", Min = 0.1, Units = m, Tooltip = "Distance between river points taken from the spline" )
         float32 _sampleSpacing{ 2.0f };
@@ -87,7 +73,6 @@ namespace sw
         , _bReportedSourceMissing{ SW_FALSE }
         , _bReportedCurveUnusable{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     void SplineRiverPathComponent::onBeginPlay()
@@ -122,20 +107,10 @@ namespace sw
         (void)refreshRiverPath( false ); // 실패는 refreshRiverPath 가 오류로 남겼다
     }
 
-    WaterBodyComponent* SplineRiverPathComponent::findWater() const
-    {
-        return findSiblingComponent<WaterBodyComponent>();
-    }
-
-    SplineComponent* SplineRiverPathComponent::findSpline() const
-    {
-        return findSiblingComponent<SplineComponent>();
-    }
-
     bool SplineRiverPathComponent::refreshRiverPath( bool bForce )
     {
-        WaterBodyComponent* pWater     = findWater();
-        SplineComponent*    pSpline    = findSpline();
+        WaterBodyComponent* pWater     = findSiblingComponent<WaterBodyComponent>();
+        SplineComponent*    pSpline    = findSiblingComponent<SplineComponent>();
         const bool          bHasSource = pWater != nullptr && pSpline != nullptr;
         if ( bHasSource == false )
         {

@@ -180,7 +180,10 @@ namespace sw
     private:
         using Entry = ReputationEntry;
 
-        Entry& acquireEntry( const hashed_string& factionID );
+        Entry&            acquireEntry( const hashed_string& factionID );
+        const FactionDef* findFaction( const hashed_string& factionID ) const;
+        /** @brief @p tierIndex 단계의 이름입니다. 단계가 없으면 빈 이름입니다. */
+        static hashed_string getTierNameAt( const FactionDef* pFaction, const optional<int32>& tierIndex );
         /** @brief 값에 @p delta 를 더해 범위로 자르고 실제로 바뀐 양을 돌려줍니다. 64 비트로 셈해 int32 끝값의 변화도 넘치지 않는다. */
         int64 applyDelta( const hashed_string& factionID, int64 delta );
         /** @brief `getTierIndex` 의 계산입니다. 값 이하인 마지막 단계를 고르고, 그런 단계가 없으면 0(가장 낮은 단계)이며, 단계가 아예 없으면 없음입니다. */

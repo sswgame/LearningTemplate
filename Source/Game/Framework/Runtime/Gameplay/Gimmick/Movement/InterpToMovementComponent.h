@@ -22,6 +22,7 @@ namespace sw
      * @brief 플레이 시작 자리에서 경유점(`_listWaypoint`, 시작 자리 기준 오프셋)을 차례로 지나는 바닥입니다. 자리는 틱 번호의 순수 함수입니다(`computeOffset`).
      * @details 결정: 움직이는 바닥 위 캐릭터의 예측이 서버와 어긋나지 않으려면, 바닥이 "지금까지 쌓은 시간" 이 아니라 "이 틱의 자리" 로 정해져야 한다.
      *          쌓은 시간은 프레임 수 · 멈춤 · 접속 시점에 따라 갈라지지만, 틱의 함수는 같은 틱이면 어디서 다시 돌려도 같다(되감아 다시 시뮬레이션해도 같다).
+     *          틱 길이는 월드 서버 틱(`NetClock::kTickStep`) 하나다. 바닥마다 길이를 두면 서버(월드 시계)와 클라이언트(조종 틱)의 시각이 갈린다.
      *          틱은 씬의 서버 틱이다 — 서버는 월드의 서버 시계(`SceneNetLinkSubsystem::getServerClock`), 클라이언트와 혼자 하는 게임은 `ControlSystem::getServerTick`(조종 틱에 예측하는 쪽이 알린 차이를 더한 값). 조종 시스템이 없는 씬에서는 틱이 없으므로
      *          움직이지 않고 한 번 알린다(쌓은 시간으로 대신하지 않는다).
      *          자리는 서브틱(`kApplySubTickID`, DuringPhysics)에서 낸다. 씬에 서버 틱을 알리는 틱이 있으면(`ControlSystem::getServerTickSource`) 그것을 선행 조건으로 걸어
@@ -58,9 +59,7 @@ namespace sw
         static float32 computeTurn( Radians turnRate, float64 seconds );
         /** @brief 경로를 정합니다 — 코드로 바닥을 세우는 쪽(테스트 · 키트)이 플레이 시작 전에 부릅니다. 데이터로 세우는 씬은 속성을 씁니다. */
         void setPath( const vector<float3>& listWaypoint, Duration segment, LoopMode loopMode );
-        /** @brief 틱 @p tick 의 자세로 트랜스폼을 옮깁니다. */
-        void applyTick( uint32 tick ) { applySeconds( static_cast<float64>( tick ) * _tick.toSeconds() ); }
-        /** @brief 바닥 시각 @p seconds(틱 × 틱 길이, 두 틱 사이면 그리기)의 자세로 트랜스폼을 옮깁니다. 네트 걸음의 간격이 이 바닥의 틱 길이와 달라도 같은 시각이면 같은 자세다. */
+        /** @brief 바닥 시각 @p seconds(서버 틱 × `NetClock::kTickStep`, 두 틱 사이면 그리기)의 자세로 트랜스폼을 옮깁니다. */
         void applySeconds( float64 seconds );
         /** @brief 바닥 시각 @p seconds 의 자세입니다(씬 자리) — 시각의 순수 함수라 서버 · 예측 · 다시 돌리기 · 원격 표시가 같은 값을 얻습니다. 시작하지 않았으면 false 입니다. */
         [[nodiscard]] bool computePose( float64 seconds, float3& outPosition, quaternion& outRotation ) const;
@@ -75,8 +74,6 @@ namespace sw
         vector<float3> _listWaypoint{};
         PROPERTY( Category = "Path", DisplayName = "Segment Time", Min = 0.01, Tooltip = "Seconds between two waypoints", Units = s )
         Duration _segment{ Duration::fromSeconds( 2 ) };
-        PROPERTY( Category = "Path", DisplayName = "Tick Length", Min = 0.001, Tooltip = "Seconds per network tick (the fixed step)", Units = s )
-        Duration _tick{ Duration::fromSeconds( constant::time::kDefaultFixedStepSeconds ) };
         PROPERTY( Category = "Path", DisplayName = "Loop Mode", Tooltip = "Once stops at the last waypoint, Loop returns to the start, PingPong goes back along the path" )
         LoopMode _loopMode{ LoopMode::PingPong };
         PROPERTY( Category = "Path", DisplayName = "Turn Rate", Tooltip = "Yaw speed of a turntable (per second), a function of the tick like the path" )

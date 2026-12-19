@@ -15,7 +15,6 @@ namespace sw
     WesternHorseMountComponent::WesternHorseMountComponent()
         : _pHorse{ nullptr }
     {
-        setCanEverTick( true );
     }
 
     void WesternHorseMountComponent::onTick( TickContext& context )
@@ -78,16 +77,10 @@ namespace sw
 
     bool WesternHorseMountComponent::isRidden() const
     {
-        const GameObject*        pOwner   = getOwner();
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return false;
-        for ( const VehicleSeatComponent* pSeat : pManager->getComponentRegistry().getAll<VehicleSeatComponent>() )
-        {
-            const bool bOccupiedDriverSeat = pSeat != nullptr && pSeat->getOwner() == pOwner && pSeat->isDriverSeat() && pSeat->isFree() == false;
-            if ( bOccupiedDriverSeat )
-                return true;
-        }
-        return false;
+        const VehicleSeatComponent* pSeat = VehicleSeatComponent::findDriverSeat( *pManager, getOwner() );
+        return pSeat != nullptr && pSeat->isFree() == false;
     }
 } // namespace sw

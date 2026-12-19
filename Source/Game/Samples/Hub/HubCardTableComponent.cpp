@@ -153,7 +153,6 @@ namespace sw
         , _bStartTried{ SW_FALSE }
         , _bHUDShown{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     HubCardTableComponent::~HubCardTableComponent() = default;

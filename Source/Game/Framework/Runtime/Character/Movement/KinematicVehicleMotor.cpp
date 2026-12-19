@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -258,7 +259,7 @@ namespace sw
 
     float3 KinematicVehicleMotor::computeForward() const
     {
-        return float3{ MathUtil::sin( _yaw ), 0.0f, MathUtil::cos( _yaw ) };
+        return OrientationUtil::computeLookDirection( _yaw, 0.0f );
     }
 
     float32 KinematicVehicleMotor::computeSlopeSin() const

@@ -88,7 +88,6 @@ namespace sw
         , _bAutoPlay{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     GameModeComponent::~GameModeComponent() = default;

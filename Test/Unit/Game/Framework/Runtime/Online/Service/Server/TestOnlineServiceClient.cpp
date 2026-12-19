@@ -2,80 +2,33 @@
 
 #include "Core/Time/IClock.h"
 
-#include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
-#include "Game/Framework/Runtime/Online/Service/ServiceClientCallTable.h"
 
-#include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
-SW_TEST_FILE_BEGIN( TestServiceClientCallTable )
+SW_TEST_FILE_BEGIN( TestOnlineServiceClient )
 
-// ServiceClientCallTableTest — 클라이언트 호출 표와 서비스 클라이언트의 수명: 응답이 사용자 델리게이트를 한 번 찾는다. sendRequest 가 그 자리에서 실패를 알려도
-// (초기화 전 · 끊김 · 쓰지 못한 메시지) 델리게이트를 잃지 않는다. 키트와 서비스 클라이언트는 어느 순서로 파괴돼도 되고, 콜백 안에서 키트가 사라져도 순회가 깨지지 않는다(nogpu).
+// OnlineServiceClientTest — 서비스 클라이언트의 호출과 수명: 응답이 요청마다 제 델리게이트를 한 번 부른다. sendRequest 가 그 자리에서 실패를 알려도
+// (초기화 전 · 끊김) 델리게이트에 닿는다(키트 클라이언트 `OnlineProtocolClient::call` 이 표에 먼저 넣고 보내는 까닭). 키트와 서비스 클라이언트는 어느 순서로
+// 파괴돼도 되고, 콜백 안에서 키트가 사라져도 순회가 깨지지 않는다(nogpu).
 
 using namespace sw;
 
 namespace
 {
-    using DoneDelegate = Delegate<void( uint16 )>;
-
-    /** @brief 키트 클라이언트 모양 — 응답 공통 처리기가 표에서 사용자 델리게이트를 꺼낸다. */
-    struct CallTableClient
-    {
-        ServiceClientCallTable<DoneDelegate> _callTable;
-        OnlineServiceClient*                 _pClient{ nullptr };
-
-        uint64 send( uint16 method, const BitWriter& body, const DoneDelegate& onDone )
-        {
-            return _callTable.send( *_pClient, method, body, NetRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &CallTableClient::onResponse, this ), onDone );
-        }
-
-        void onResponse( const OnlineResponse& response )
-        {
-            DoneDelegate onDone;
-            if ( _callTable.take( response._requestID, onDone ) && onDone.isBound() )
-                onDone( response._errorCode );
-        }
-    };
-
     struct DoneRecorder
     {
         vector<uint16> _listErrorCode{};
 
-        void onDone( uint16 errorCode ) { _listErrorCode.push_back( errorCode ); }
-    };
-
-    /** @brief 보내는 중에 먼저 다른 id 의 응답을, 이어서 자기 응답을 바로 알리는 가짜 클라이언트입니다. */
-    struct ForeignFirstClient
-    {
-        ServiceClientCallTable<DoneDelegate>* _pTable{ nullptr };
-        uint64                                _nextRequestID{ 7 };
-        vector<uint64>                        _listUnmatchedID{};
-
-        uint64 peekNextRequestID() const { return _nextRequestID; }
-
-        uint64 sendRequest( uint16, int32, int32, const DoneDelegate& )
-        {
-            const uint64 requestID = _nextRequestID++;
-            for ( const uint64 respondID : { requestID + 100, requestID } )
-            {
-                DoneDelegate onDone;
-                if ( _pTable->take( respondID, onDone ) && onDone.isBound() )
-                    onDone( static_cast<uint16>( respondID ) );
-                else
-                    _listUnmatchedID.push_back( respondID );
-            }
-            return requestID;
-        }
+        void                   onResponse( const OnlineResponse& response ) { _listErrorCode.push_back( response._errorCode ); }
+        OnlineResponseDelegate makeDelegate() { return SW_DELEGATE_METHOD( OnlineResponseDelegate, &DoneRecorder::onResponse, this ); }
     };
 
     // 키트 항목이다. 항목은 만들면 레지스트리에 오르므로 이름 공간 범위에 둔다.
-    const OnlineProtocolEntry kKillerProtocol{ "ServiceClientCallTableTest.Killer", test::TestEmptyMethodTable<OnlineMethodRange::kGame + OnlineMethodRange::kSize>{}, OnlineMessageTypes<>{} };
-    const OnlineProtocolEntry kVictimProtocol{ "ServiceClientCallTableTest.Victim", test::TestEmptyMethodTable<OnlineMethodRange::kGame + 2 * OnlineMethodRange::kSize>{}, OnlineMessageTypes<>{} };
+    const OnlineProtocolEntry kKillerProtocol{ "OnlineServiceClientTest.Killer", test::TestEmptyProtocolTable<OnlineMethodRange::kGame + OnlineMethodRange::kSize>{} };
+    const OnlineProtocolEntry kVictimProtocol{ "OnlineServiceClientTest.Victim", test::TestEmptyProtocolTable<OnlineMethodRange::kGame + 2 * OnlineMethodRange::kSize>{} };
 
     /** @brief 수명 순서만 보는 빈 키트(테스트 로그인과 같은 영역). */
     class LifetimeClientService final : public OnlineClientService
@@ -142,10 +95,10 @@ namespace
 } // namespace
 
 /**
- * @brief [ServiceClientCallTableTest] 모은 요청을 실패로 알리는 중 응답 콜백이 키트를 파괴하면 남은 그 키트의 요청은 부르지 않는다
+ * @brief [OnlineServiceClientTest] 모은 요청을 실패로 알리는 중 응답 콜백이 키트를 파괴하면 남은 그 키트의 요청은 부르지 않는다
  * @details 예전에는 지역 목록으로 꺼낸 뒤라 cancelRequests 가 빈 멤버 목록만 훑어, 파괴된 키트의 델리게이트를 불렀다.
  */
-SW_TEST_CASE( ServiceClientCallTableTest, KitDestroyedWhileFailingQueuedCallsGetsNoMoreCalls )
+SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedWhileFailingQueuedCallsGetsNoMoreCalls )
 {
     LoopbackStreamNetwork                   network( 5u );
     unique_ptr<IStreamTransport>            transport = network.createTransport();
@@ -164,8 +117,8 @@ SW_TEST_CASE( ServiceClientCallTableTest, KitDestroyedWhileFailingQueuedCallsGet
     }
 
     const OnlineResponseDelegate onResponse = SW_DELEGATE_METHOD( OnlineResponseDelegate, &SelfDestroyingClientService::onResponse, kit.get() );
-    (void)client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, NetRequestParams{}, onResponse );
-    (void)client.sendRequest( OnlineMethodRange::kGame + 2, BitWriter{}, NetRequestParams{}, onResponse );
+    (void)client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, OnlineRequestParams{}, onResponse );
+    (void)client.sendRequest( OnlineMethodRange::kGame + 2, BitWriter{}, OnlineRequestParams{}, onResponse );
     client.shutdown(); // 첫 실패 알림이 키트를 파괴한다
 
     SW_EXPECT_EQUAL( responseCount, 1 );
@@ -173,10 +126,10 @@ SW_TEST_CASE( ServiceClientCallTableTest, KitDestroyedWhileFailingQueuedCallsGet
 }
 
 /**
- * @brief [ServiceClientCallTableTest] Ready 알림 중 한 키트가 다른 키트를 파괴해도 순회가 깨지지 않고 파괴된 키트는 알림을 받지 않는다
+ * @brief [OnlineServiceClientTest] Ready 알림 중 한 키트가 다른 키트를 파괴해도 순회가 깨지지 않고 파괴된 키트는 알림을 받지 않는다
  * @details 키트 소멸자가 서비스 목록에서 자기를 지우므로, 목록을 그대로 돌면 반복자가 무효가 된다.
  */
-SW_TEST_CASE( ServiceClientCallTableTest, KitDestroyedDuringReadyNotificationIsSkipped )
+SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedDuringReadyNotificationIsSkipped )
 {
     test::OnlineTestFixture                      rig;
     int32                                        readyCount = 0;
@@ -193,91 +146,64 @@ SW_TEST_CASE( ServiceClientCallTableTest, KitDestroyedDuringReadyNotificationIsS
     SW_EXPECT_TRUE( victim == nullptr );
 }
 
-SW_TEST_CASE( ServiceClientCallTableTest, ImmediateFailureInsideSendStillReachesTheDelegate )
+/** @brief [OnlineServiceClientTest] 초기화 전의 요청은 0 이 아닌 id 를 받고 sendRequest 안에서 kUnavailable 로 델리게이트에 닿는다 */
+SW_TEST_CASE( OnlineServiceClientTest, ImmediateFailureInsideSendStillReachesTheDelegate )
 {
-    OnlineServiceClient client; // 초기화 전 — sendRequest 가 그 자리에서 kUnavailable 을 알린다
-    CallTableClient     tableClient;
-    tableClient._pClient = &client;
-    DoneRecorder recorder;
-    const uint64 requestID = tableClient.send( OnlineMethodRange::kGame + 1, BitWriter{}, SW_DELEGATE_METHOD( DoneDelegate, &DoneRecorder::onDone, &recorder ) );
+    OnlineServiceClient client;
+    DoneRecorder        recorder;
+    const uint64        requestID = client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, OnlineRequestParams{}, recorder.makeDelegate() );
     SW_EXPECT_TRUE( requestID != 0 );
     SW_REQUIRE_EQUAL( recorder._listErrorCode.size(), size_t( 1 ) );
     SW_EXPECT_EQUAL( recorder._listErrorCode[0], OnlineError::kUnavailable );
-    SW_EXPECT_EQUAL( tableClient._callTable.getCount(), size_t( 0 ) ); // 남은 것 없음 — 늦게 오는 응답이 다른 델리게이트를 꺼내지 않는다
 }
 
-SW_TEST_CASE( ServiceClientCallTableTest, ResponsesFindTheirOwnDelegateOverLoopback )
+SW_TEST_CASE( OnlineServiceClientTest, ResponsesFindTheirOwnDelegateOverLoopback )
 {
     test::OnlineTestFixture rig;
     const int32             clientIndex = rig._clients.connect( rig._server._port, {} );
     test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
-    SW_REQUIRE_TRUE( rig._clients.getClient( clientIndex ).isReady() );
+    OnlineServiceClient& client = rig._clients.getClient( clientIndex );
+    SW_REQUIRE_TRUE( client.isReady() );
 
-    CallTableClient tableClient;
-    tableClient._pClient = &rig._clients.getClient( clientIndex );
     DoneRecorder goodRecorder;
     DoneRecorder badRecorder;
     BitWriter    goodBody;
     goodBody.writeVarUint( 42u );
     BitWriter badBody;
     badBody.writeVarUint( 0u ); // 계정 0 — 테스트 로그인이 거절한다
-    (void)tableClient.send( test::TestLoginLogic::kLoginMethod, badBody, SW_DELEGATE_METHOD( DoneDelegate, &DoneRecorder::onDone, &badRecorder ) );
-    (void)tableClient.send( test::TestLoginLogic::kLoginMethod, goodBody, SW_DELEGATE_METHOD( DoneDelegate, &DoneRecorder::onDone, &goodRecorder ) );
-    SW_EXPECT_EQUAL( tableClient._callTable.getCount(), size_t( 2 ) );
+    (void)client.sendRequest( test::TestLoginLogic::kLoginMethod, badBody, OnlineRequestParams{}, badRecorder.makeDelegate() );
+    (void)client.sendRequest( test::TestLoginLogic::kLoginMethod, goodBody, OnlineRequestParams{}, goodRecorder.makeDelegate() );
     test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 
     SW_REQUIRE_EQUAL( badRecorder._listErrorCode.size(), size_t( 1 ) );
     SW_EXPECT_EQUAL( badRecorder._listErrorCode[0], OnlineError::kInvalidRequest );
     SW_REQUIRE_EQUAL( goodRecorder._listErrorCode.size(), size_t( 1 ) );
     SW_EXPECT_EQUAL( goodRecorder._listErrorCode[0], OnlineError::kOk );
-    SW_EXPECT_EQUAL( tableClient._callTable.getCount(), size_t( 0 ) );
     StreamConnectionHandle connection;
     SW_EXPECT_TRUE( rig._server._host.findConnection( 42, connection ) );
 }
 
-/**
- * @brief [ServiceClientCallTableTest] 보내는 중에 온 다른 id 의 응답은 보내는 중인 델리게이트를 가져가지 않는다
- * @details 예전 표는 id 를 대조하지 않고 보내는 중이면 무엇이든 내줘, 늦게 온 다른 요청의 응답이 이 요청의 콜백을 불렀다.
- */
-SW_TEST_CASE( ServiceClientCallTableTest, ForeignResponseDuringSendDoesNotTakeTheSendingDelegate )
-{
-    ServiceClientCallTable<DoneDelegate> table;
-    ForeignFirstClient                   client;
-    client._pTable = &table;
-    DoneRecorder recorder;
-    const uint64 requestID = table.send( client, uint16( 1 ), int32( 0 ), int32( 0 ), DoneDelegate{}, SW_DELEGATE_METHOD( DoneDelegate, &DoneRecorder::onDone, &recorder ) );
-    SW_EXPECT_EQUAL( requestID, uint64( 7 ) );
-    SW_REQUIRE_EQUAL( recorder._listErrorCode.size(), size_t( 1 ) );
-    SW_EXPECT_EQUAL( recorder._listErrorCode[0], uint16( 7 ) );
-    SW_REQUIRE_EQUAL( client._listUnmatchedID.size(), size_t( 1 ) );
-    SW_EXPECT_EQUAL( client._listUnmatchedID[0], uint64( 107 ) );
-    SW_EXPECT_EQUAL( table.getCount(), size_t( 0 ) );
-}
-
-/** @brief [ServiceClientCallTableTest] 키트 클라이언트가 응답 전에 사라진 모양 — 보낸 요청의 델리게이트 주인을 지운 뒤 응답이 오면 버려지고, 서버는 처리했다 */
-SW_TEST_CASE( ServiceClientCallTableTest, CancelledRequestsDropTheirAnswersWithoutCallingTheOwner )
+/** @brief [OnlineServiceClientTest] 키트 클라이언트가 응답 전에 사라진 모양 — 보낸 요청의 델리게이트 주인을 지운 뒤 응답이 오면 버려지고, 서버는 처리했다 */
+SW_TEST_CASE( OnlineServiceClientTest, CancelledRequestsDropTheirAnswersWithoutCallingTheOwner )
 {
     test::OnlineTestFixture rig;
     const int32             clientIndex = rig._clients.connect( rig._server._port, {} );
     test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
     SW_REQUIRE_TRUE( rig._clients.getClient( clientIndex ).isReady() );
 
-    unique_ptr<CallTableClient> tableClient = make_unique<CallTableClient>();
-    tableClient->_pClient                   = &rig._clients.getClient( clientIndex );
-    DoneRecorder recorder;
-    BitWriter    body;
+    unique_ptr<DoneRecorder> recorder = make_unique<DoneRecorder>();
+    BitWriter                body;
     body.writeVarUint( 42u );
-    (void)tableClient->send( test::TestLoginLogic::kLoginMethod, body, SW_DELEGATE_METHOD( DoneDelegate, &DoneRecorder::onDone, &recorder ) );
+    (void)rig._clients.getClient( clientIndex ).sendRequest( test::TestLoginLogic::kLoginMethod, body, OnlineRequestParams{}, recorder->makeDelegate() );
     rig._clients.getClient( clientIndex ).cancelRequests( OnlineMethodRange::kGame );
-    tableClient.reset();
+    recorder.reset(); // 지운 주인을 부르면 ASan 이 잡는다
     test::updateAll( { &rig._server }, rig._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 
-    SW_EXPECT_EQUAL( recorder._listErrorCode.size(), size_t( 0 ) );
     StreamConnectionHandle connection;
     SW_EXPECT_TRUE( rig._server._host.findConnection( 42, connection ) ); // 서버는 처리했고 응답만 버려졌다
 }
 
-SW_TEST_CASE( ServiceClientCallTableTest, KitAndServiceClientMayBeDestroyedInEitherOrder )
+SW_TEST_CASE( OnlineServiceClientTest, KitAndServiceClientMayBeDestroyedInEitherOrder )
 {
     {
         OnlineServiceClient client;
@@ -297,35 +223,21 @@ SW_TEST_CASE( ServiceClientCallTableTest, KitAndServiceClientMayBeDestroyedInEit
     }
 }
 
-/**
- * @brief [ServiceClientCallTableTest] 쓰지 못한 메시지(범위 밖 값)는 보내지 않고 kInvalidRequest 응답으로 끝난다. 요청 id 는 0 이 아니고 보내는 함수 안에서 델리게이트에 닿는다
- */
-SW_TEST_CASE( ServiceClientCallTableTest, UnwritableMessageEndsAsInvalidRequestInsideSend )
+/** @brief [OnlineServiceClientTest] 키트 하나는 서비스 클라이언트 하나에만 오른다 — 둘째 등록은 거절한다 */
+SW_TEST_CASE( OnlineServiceClientTest, KitRegistersWithOneServiceClientOnly )
 {
-    OnlineServiceClient client;
-    CallTableClient     tableClient;
-    tableClient._pClient = &client;
-    DoneRecorder        recorder;
-    LedgerBalance       tooLong;
-    const PropertyInfo* pText = LedgerAssetID::StaticType()->findProperty( hashed_string( "_text" ) ); // 규칙 밖 id 는 `tryParse` 로 만들 수 없어 리플렉션 칸으로 넣는다
-    SW_REQUIRE_TRUE( pText != nullptr );
-    pText->setValue( &tooLong._assetID, string( LedgerConstant::kMaxAssetIDSize + 1, 'a' ) );
-    SW_EXPECT_LOG( "OnlineProtocol.MessageOutOfRange" ); // 범위 밖 값은 로그를 남기고 보내지 않는다
-    const uint64 requestID = tableClient._callTable.sendMessage<OnlineMessageTypes<LedgerBalance>>( client, OnlineMethodRange::kGame + 1, tooLong, NetRequestParams{},
-                                                                                                    SW_DELEGATE_METHOD( OnlineResponseDelegate, &CallTableClient::onResponse, &tableClient ),
-                                                                                                    SW_DELEGATE_METHOD( DoneDelegate, &DoneRecorder::onDone, &recorder ) );
-    SW_EXPECT_TRUE( requestID != 0 );
-    SW_REQUIRE_EQUAL( recorder._listErrorCode.size(), size_t( 1 ) );
-    SW_EXPECT_EQUAL( recorder._listErrorCode[0], OnlineError::kInvalidRequest );
-    SW_EXPECT_EQUAL( tableClient._callTable.getCount(), size_t( 0 ) );
-    SW_EXPECT_EQUAL( client.peekNextRequestID(), requestID + 1 ); // id 는 sendRequest 와 같은 순서에서 나온다
+    LifetimeClientService kit;
+    OnlineServiceClient   first;
+    OnlineServiceClient   second;
+    SW_EXPECT_TRUE( first.registerClientService( &kit ) );
+    SW_EXPECT_FALSE( second.registerClientService( &kit ) );
 }
 
 /**
- * @brief [ServiceClientCallTableTest] 평문 보안(`plaintextLoopback`)으로 루프백이 아닌 주소에 맺으려 하면 시작부터 거절한다
+ * @brief [OnlineServiceClientTest] 평문 보안(`plaintextLoopback`)으로 루프백이 아닌 주소에 맺으려 하면 시작부터 거절한다
  * @details 평문이 기계 밖으로 나가면 토큰 · 게임 데이터가 노출 · 변조된다 — 조용히 맺지도, TLS 로 바꾸지도 않는다.
  */
-SW_TEST_CASE( ServiceClientCallTableTest, PlaintextToANonLoopbackAddressIsRefused )
+SW_TEST_CASE( OnlineServiceClientTest, PlaintextToANonLoopbackAddressIsRefused )
 {
     LoopbackStreamNetwork        network( 5u );
     unique_ptr<IStreamTransport> transport = network.createTransport();

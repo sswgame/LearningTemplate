@@ -36,7 +36,6 @@ namespace sw
 
     RTSDragBoxComponent::RTSDragBoxComponent()
     {
-        setCanEverTick( true );
     }
 
     void RTSDragBoxComponent::onTick( TickContext& context )

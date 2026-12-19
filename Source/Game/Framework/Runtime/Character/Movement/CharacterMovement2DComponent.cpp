@@ -22,7 +22,6 @@ namespace sw
         , _teleport{}
         , _jumpIndex{}
     {
-        setCanEverTick( true );
     }
 
     void CharacterMovement2DComponent::onBeginPlay()

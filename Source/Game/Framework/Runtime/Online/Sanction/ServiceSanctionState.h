@@ -36,7 +36,7 @@ namespace sw
         REFLECT_BODY();
         static constexpr UnixMilliseconds kPermanent{ 0x7FFFFFFFFFFFFFFFll }; ///< 영구 정지의 끝 시각
 
-        static constexpr int32 kMaxReasonCodeSize = 256; ///< 관리자 프로토콜의 문구 상한(`AdminProtocol::kMaxTextSize`)과 같다
+        static constexpr int32 kMaxReasonCodeSize = 256; ///< 관리자 제재 요청(`AdminRequest::_reasonCode`)도 이 값을 상한으로 받는다
 
         PROPERTY( MaxCount = kMaxReasonCodeSize )
         string _reasonCode{}; ///< 표시용 사유 코드(로컬라이제이션 키). 가장 최근 것이다

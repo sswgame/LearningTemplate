@@ -17,6 +17,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
+#include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardClient.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxClient.h"
@@ -67,7 +68,7 @@ namespace sw
                     reply.appendFormat( "hub.online: %#", read.error() );
                     return DevCommandFailure::make( reply.view() );
                 }
-                pFlow->requestLogin( *pSession, loginName, password );
+                (void)pSession->get<AccountClient>().login( loginName, password );
                 return DevCommandReply::ok( "hub.online: login sent" );
             }
 

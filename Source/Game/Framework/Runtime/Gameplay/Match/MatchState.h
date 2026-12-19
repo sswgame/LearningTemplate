@@ -88,12 +88,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        using DamageRecord = MatchDamageRecord;
-
         PROPERTY()
         hashed_string _role{}; ///< "Killer", "Survivor", "Striker" 등. 게임이 정한다
         PROPERTY()
-        vector<DamageRecord> _listDamage{};
+        vector<MatchDamageRecord> _listDamage{};
         PROPERTY()
         Countdown _respawnTimer{};
         PROPERTY()
@@ -187,7 +185,6 @@ namespace sw
         int32                   getParticipantCount() const { return static_cast<int32>( _listParticipant.size() ); }
         /** @brief 살아 있거나 부활할 수 있는 팀원 수입니다. */
         int32 countStanding( int32 team ) const;
-        void  pollEvents( vector<MatchEvent>& outListEvent );
         /** @brief 쌓인 알림을 꺼내 돌려줍니다. 다음 `takeEvents` 까지 유효합니다(`EventBuffer::takeAll`). */
         [[nodiscard]] const vector<MatchEvent>& takeEvents() { return _eventBuffer.takeAll(); }
         /** @brief 쌓인 알림을 꺼내지 않고 버립니다. 상태를 읽은 뒤 처리기도 부른다. */

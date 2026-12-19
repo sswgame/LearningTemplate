@@ -46,7 +46,6 @@ namespace sw
         , _bApplyScheduled{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     VoxelChunkComponent::~VoxelChunkComponent() = default;
@@ -94,15 +93,7 @@ namespace sw
 
     MeshComponent* VoxelChunkComponent::findWaterMesh() const
     {
-        GameObject* pOwner = getOwner();
-        if ( pOwner == nullptr )
-            return nullptr;
-        MeshComponent* pFound = nullptr;
-        pOwner->forEachComponentOfType<MeshComponent>( [this, &pFound]( MeshComponent* pMesh )
-        {
-            if ( pFound == nullptr && pMesh->getComponentName() == _waterMeshName )
-                pFound = pMesh;
-        } );
-        return pFound;
+        const GameObject* pOwner = getOwner();
+        return pOwner != nullptr ? pOwner->findComponentByName<MeshComponent>( _waterMeshName ) : nullptr;
     }
 } // namespace sw

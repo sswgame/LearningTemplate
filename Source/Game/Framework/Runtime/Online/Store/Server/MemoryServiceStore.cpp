@@ -105,6 +105,14 @@ namespace sw
         const int32       maxCount   = query._maxCount;
         const Table&      entries    = tableIt->second;
         int32             addedCount = 0;
+        const auto        append     = [&]( const Table::value_type& item )
+        {
+            ServiceRecord& record = outListRecord.emplace_back();
+            record._key           = item.first;
+            accessBytes( record ) = item.second._bytes;
+            record._version       = item.second._version;
+            ++addedCount;
+        };
         if ( query._order == SortOrder::Ascending )
         {
             auto it = cursorKey.empty() ? entries.lower_bound( keyPrefix ) : entries.upper_bound( cursorKey );
@@ -112,11 +120,7 @@ namespace sw
             {
                 if ( StringUtil::startsWith( it->first, keyPrefix ) == false )
                     break;
-                ServiceRecord& record = outListRecord.emplace_back();
-                record._key           = it->first;
-                accessBytes( record ) = it->second._bytes;
-                record._version       = it->second._version;
-                ++addedCount;
+                append( *it );
             }
             return;
         }
@@ -128,11 +132,7 @@ namespace sw
             --it;
             if ( StringUtil::startsWith( it->first, keyPrefix ) == false )
                 break; // 범위 끝 아래에서 접두어가 아니면 접두어보다 작다
-            ServiceRecord& record = outListRecord.emplace_back();
-            record._key           = it->first;
-            accessBytes( record ) = it->second._bytes;
-            record._version       = it->second._version;
-            ++addedCount;
+            append( *it );
         }
     }
 

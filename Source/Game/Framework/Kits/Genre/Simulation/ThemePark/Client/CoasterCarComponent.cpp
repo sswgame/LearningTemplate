@@ -16,7 +16,6 @@ namespace sw
 {
     CoasterCarComponent::CoasterCarComponent()
     {
-        setCanEverTick( true );
     }
 
     void CoasterCarComponent::assignCar( GameObjectHandle gameMode, int32 coasterIndex, int32 carIndex )

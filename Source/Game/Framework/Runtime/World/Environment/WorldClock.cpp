@@ -15,17 +15,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        float32 smoothStep( float32 edge0, float32 edge1, float32 value )
-        {
-            if ( edge1 <= edge0 )
-                return value >= edge1 ? 1.0f : 0.0f;
-            return MathUtil::smoothstep( edge0, edge1, value );
-        }
-
-    } // namespace
-
     WorldClock::WorldClock()
         : _settings{}
         , _eventBuffer{}
@@ -130,19 +119,7 @@ namespace sw
 
     DayPhase WorldClock::getDayPhase() const
     {
-        return computePhase( getHour() );
-    }
-
-    float32 WorldClock::computeDaylight() const
-    {
-        const float32 hour = getHour();
-        return smoothStep( _settings._dawnHour, _settings._dayHour, hour ) *
-               ( 1.0f - smoothStep( _settings._duskHour, _settings._nightHour, hour ) );
-    }
-
-    float32 WorldClock::computeSunAngle() const
-    {
-        return ( getHour() - 6.0f ) * 15.0f;
+        return computePhaseAt( _settings, getHour() );
     }
 
     void WorldClock::update( float32 deltaTime )
@@ -154,8 +131,14 @@ namespace sw
 
     void WorldClock::advanceToHour( float32 hour )
     {
+        const bool bInvalid = MathUtil::isFinite( hour ) == false || hour < 0.0f || hour >= 24.0f; // `setTime` 과 같은 거절(NaN 은 두 비교를 모두 지난다)
+        if ( bInvalid )
+        {
+            SW_LOG_ERROR_ID( "WorldClock.RefusedAdvanceHour", "WorldClock: refused to advance to hour %# - the hour must be within [0, 24)", hour );
+            return;
+        }
         const float32 dayLength = _settings._dayLength.toSecondsFloat32(); // 시계 걸음(float)과 같은 자리에서 한 번 바꾼다
-        const float32 target    = MathUtil::clamp( hour, 0.0f, 23.9999f ) / 24.0f * dayLength;
+        const float32 target    = hour / 24.0f * dayLength;
         float32       gap       = static_cast<float32>( target - _secondOfDay );
         if ( gap <= 0.0f )
             gap += dayLength;
@@ -196,7 +179,7 @@ namespace sw
         float64 left = gameSeconds;
         while ( left > 0.0 )
         {
-            const DayPhase phaseBefore = computePhase( getHour() );
+            const DayPhase phaseBefore = getDayPhase();
             const float64  boundary    = static_cast<float64>( hour + 1 ) * secondsPerHour;
             const float64  toNextHour  = boundary - _secondOfDay;
             if ( left < toNextHour - 1.0e-6 )
@@ -224,7 +207,7 @@ namespace sw
                 }
                 _eventBuffer.push( WorldClockEvent{ hour, WorldClockEvent::Kind::HourChanged } );
             }
-            const DayPhase phaseAfter = computePhase( getHour() );
+            const DayPhase phaseAfter = getDayPhase();
             if ( phaseAfter != phaseBefore )
                 _eventBuffer.push( WorldClockEvent{ static_cast<int32>( phaseAfter ), WorldClockEvent::Kind::PhaseChanged } );
         }

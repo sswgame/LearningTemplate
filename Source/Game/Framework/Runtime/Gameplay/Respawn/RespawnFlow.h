@@ -160,8 +160,8 @@ namespace sw
 
         RespawnPhase        getPhase() const { return _phase; }
         bool                isDead() const { return _phase != RespawnPhase::Alive; }
-        float32             getDelayRemaining() const { return _delay._remaining > 0.0f ? _delay._remaining : 0.0f; }
-        float32             getChoiceRemaining() const { return _choice._remaining > 0.0f ? _choice._remaining : 0.0f; }
+        float32             getDelayRemaining() const { return _delay.getRemaining(); }
+        float32             getChoiceRemaining() const { return _choice.getRemaining(); }
         const float3&       getDeathPosition() const { return _deathPosition; }
         const RespawnRules& getRules() const { return _rules; }
         /** @brief 그 정책으로 부활한 횟수입니다(규칙에 없으면 0). */
@@ -176,6 +176,8 @@ namespace sw
         void validateRead( ValidationContext& context ) const;
 
     private:
+        /** @brief 항목 @p entryIndex 의 횟수와 비용을 봅니다. 둘 다 되면 `Accepted` 입니다. */
+        RespawnRequestResult evaluateEntryAvailability( int32 entryIndex, const RespawnContext& context ) const;
         /** @brief 항목 @p entryIndex 의 횟수 · 비용 · 자리를 봅니다. 자리를 내면 `Accepted` 와 @p outCandidate 입니다. */
         RespawnRequestResult resolveEntry( int32 entryIndex, const RespawnContext& context, RespawnCandidate& outCandidate ) const;
         /** @brief 저절로 시도할 정책을 `_cursor` 부터 차례로 봅니다. `PlayerChoice` 에 닿으면 고르기 단계로 바꿉니다. */

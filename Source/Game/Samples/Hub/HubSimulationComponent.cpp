@@ -24,7 +24,6 @@ namespace sw
         , _bRulesValid{ SW_FALSE }
         , _bLinkTried{ SW_FALSE }
     {
-        setCanEverTick( true );
         _interestGrid._cellSize      = 32.0f;
         _interestGrid._loadingRadius = 96.0f;
     }
@@ -39,8 +38,7 @@ namespace sw
     void HubSimulationComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        HubSimulation rulesCheck;
-        _bRulesValid = rulesCheck.initialize( _rules ) ? SW_TRUE : SW_FALSE;
+        _bRulesValid = _rules.validate() ? SW_TRUE : SW_FALSE;
         _bLinkTried  = SW_FALSE;
         tryStartLink();
     }

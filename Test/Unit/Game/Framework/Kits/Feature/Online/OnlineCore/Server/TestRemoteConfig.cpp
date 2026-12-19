@@ -1,15 +1,8 @@
 #include "pch.h"
 
-#include "Core/Serialization/BitWriter.h"
-#include "Core/String/fixed_string.h"
-
-#include "Engine/Base/FormatDesc.h"
-#include "Engine/Observability/MetricRegistry.h"
-
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
-#include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <limits>
 
@@ -17,8 +10,8 @@
 
 SW_TEST_FILE_BEGIN( TestRemoteConfig )
 
-// RemoteConfigTest — 원격 설정: 다시 읽기 뒤 값 · 해시, 출시 비율(0 · 10000 · 5000)과 계정마다 늘 같은 쪽, 클라이언트 묶음에 숨은 키 없음 · 잘린 묶음은 바꾸지 않음,
-// 낡은 판의 바꾸기는 Conflict(감사 줄 포함), 다시 읽기는 한 번에 하나, A/B 실험(변형 비중 규칙, 계정마다 같은 변형, 클라이언트도 같은 변형, 변형별 지표), 키 규칙 · 틀린 바꾸기 거절(nogpu).
+// RemoteConfigTest — 원격 설정: 다시 읽기 뒤 값 · 해시, 출시 비율(0 · 10000 · 5000)과 계정마다 늘 같은 쪽, 보이는 키만 해시에 듦,
+// 낡은 판의 바꾸기는 Conflict(감사 줄 포함), 다시 읽기는 한 번에 하나, A/B 실험 값의 변형 비중 규칙, 키 규칙 · 틀린 바꾸기 거절(nogpu).
 
 using namespace sw;
 
@@ -119,7 +112,7 @@ SW_TEST_CASE( RemoteConfigTest, RolloutIsDeterministicPerAccount )
     front.shutdown();
 }
 
-SW_TEST_CASE( RemoteConfigTest, ExperimentAssignsStableVariantsAndCountsThem )
+SW_TEST_CASE( RemoteConfigTest, ExperimentValuesFollowTheVariantRules )
 {
     vector<RemoteConfigVariant> listVariant;
     SW_EXPECT_TRUE( RemoteConfig::parseVariants( "control:5000;cheap_gems:5000", listVariant ) );
@@ -144,73 +137,27 @@ SW_TEST_CASE( RemoteConfigTest, ExperimentAssignsStableVariantsAndCountsThem )
     SW_EXPECT_LOG( "RemoteConfig.ChangeRejected" ); // 틀린 실험 값은 쓰기 전에 거절된다
     server.submitSet( front, "exp.broken", broken, makeAudit( 2 ) );
     (void)front.pollCompletions();
-    string variant;
-    SW_EXPECT_FALSE( server.findVariant( "exp.broken", 1, variant ) );
-    SW_EXPECT_FALSE( server.findVariant( "exp.missing", 1, variant ) );
-    int32 cheapCount = 0;
-    for ( uint64 accountID = 1; accountID <= 1000; ++accountID )
-    {
-        SW_REQUIRE_TRUE( server.findVariant( "exp.gem_price", accountID, variant ) );
-        cheapCount += variant == "cheap_gems" ? 1 : 0;
-    }
-    SW_EXPECT_TRUE( 450 <= cheapCount && cheapCount <= 550 );
-
-    BitWriter snapshot;
-    server.writeClientSnapshot( snapshot );
-    const vector<uint8> snapshotBytes = snapshot.releaseBytes();
-    RemoteConfig        client;
-    BitReader           reader( snapshotBytes.data(), static_cast<int32>( snapshotBytes.size() ) );
-    SW_REQUIRE_TRUE( client.readClientSnapshot( reader ) );
-    string clientVariant;
-    SW_REQUIRE_TRUE( server.findVariant( "exp.gem_price", 77, variant ) );
-    SW_REQUIRE_TRUE( client.findVariant( "exp.gem_price", 77, clientVariant ) );
-    SW_EXPECT_EQUAL( variant, clientVariant ); // 클라이언트도 같은 변형이다
-
-    MetricRegistry                registry;
-    RemoteConfigExperimentMetrics metrics{ registry };
-    SW_EXPECT_TRUE( metrics.recordExposure( server, "exp.gem_price", 77 ) );
-    SW_EXPECT_TRUE( metrics.recordEvent( server, "exp.gem_price", 77, "purchase" ) );
-    SW_EXPECT_FALSE( metrics.recordEvent( server, "exp.gem_price", 77, "Bad Event" ) );
-    SW_EXPECT_FALSE( metrics.recordExposure( server, "exp.missing", 77 ) );
-    string text;
-    registry.writePrometheusText( text );
-    SW_EXPECT_TRUE( text.find( "remote_config_experiment_total" ) != string::npos );
-    fixed_string<constant::buffer::kMax128> expectedLabel;
-    expectedLabel.assignFormatTruncated( "variant=\"%#\"", variant );
-    SW_EXPECT_TRUE( text.find( expectedLabel.view() ) != string::npos );
+    SW_EXPECT_EQUAL( 1, server.getValueCount() ); // 맞는 실험만 들어갔다
+    SW_EXPECT_EQUAL( 1, database.countRecords( RemoteConfig::getTable() ) );
     front.shutdown();
 }
 
-SW_TEST_CASE( RemoteConfigTest, ClientSnapshotCarriesOnlyVisibleKeys )
+/** @brief [RemoteConfigTest] 해시는 클라이언트에 보이는 키만 본다. 숨은 키를 바꿔도 그대로이고, 보이는 키의 값이 바뀌면 바뀐다 */
+SW_TEST_CASE( RemoteConfigTest, SnapshotHashCoversOnlyVisibleKeys )
 {
     MemoryServiceDatabase database;
     MemoryServiceStore    front{ &database };
     RemoteConfig          server;
     server.submitSet( front, "client.max_party", makeInteger( 4, true ), makeAudit( 1 ) );
+    (void)front.pollCompletions();
+    const uint64 visibleHash = server.getSnapshotHash();
     server.submitSet( front, "server.secret_rate", makeInteger( 99, false ), makeAudit( 2 ) );
     (void)front.pollCompletions();
     SW_REQUIRE_EQUAL( 2, server.getValueCount() );
-
-    BitWriter writer;
-    server.writeClientSnapshot( writer );
-    const vector<uint8> bytes = writer.releaseBytes();
-    BitReader           reader( bytes.data(), static_cast<int32>( bytes.size() ) );
-    RemoteConfig        client;
-    SW_REQUIRE_TRUE( client.readClientSnapshot( reader ) );
-    int64 value = 0;
-    SW_EXPECT_TRUE( client.findInteger( "client.max_party", value ) );
-    SW_EXPECT_FALSE( client.findInteger( "server.secret_rate", value ) );
-    SW_EXPECT_EQUAL( 1, client.getValueCount() );
-    SW_EXPECT_EQUAL( server.getSnapshotHash(), client.getSnapshotHash() ); // 해시는 보이는 묶음의 것
-
-    // 잘린 묶음은 거절하고 앞 값을 그대로 둔다
-    BitReader truncated( bytes.data(), static_cast<int32>( bytes.size() ) - 1 );
-    SW_EXPECT_FALSE( client.readClientSnapshot( truncated ) );
-    SW_EXPECT_EQUAL( 1, client.getValueCount() );
-    RemoteConfig broken;
-    BitReader    truncatedAgain( bytes.data(), static_cast<int32>( bytes.size() ) - 1 );
-    SW_EXPECT_FALSE( broken.readClientSnapshot( truncatedAgain ) );
-    SW_EXPECT_EQUAL( 0, broken.getValueCount() );
+    SW_EXPECT_EQUAL( visibleHash, server.getSnapshotHash() );
+    server.submitSet( front, "client.max_party", makeInteger( 5, true ), makeAudit( 3 ) );
+    (void)front.pollCompletions();
+    SW_EXPECT_NOT_EQUAL( visibleHash, server.getSnapshotHash() );
     front.shutdown();
 }
 
@@ -293,38 +240,6 @@ SW_TEST_CASE( RemoteConfigTest, InvalidKeysAndValuesAreRejectedBeforeTheWrite )
     SW_EXPECT_EQUAL( 0, database.countRecords( RemoteConfig::getTable() ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( ServiceAuditLog::getTable() ) );
     front.shutdown();
-}
-
-/** @brief [RemoteConfigTest] 클라이언트 묶음의 출시 비율은 int32 로 좁히기 전에 범위를 본다. 2^32 + 100 이 100 으로 잘려 들어오지 않는다 */
-SW_TEST_CASE( RemoteConfigTest, SnapshotRolloutIsCheckedBeforeNarrowing )
-{
-    const auto makeSnapshot = []( int64 rollout )
-    {
-        BitWriter writer;
-        FormatDesc{ "RCFW" }.writeVersion( writer ); // RemoteConfig.cpp 의 묶음 머리와 같다
-        writer.writeVarUint( uint64{ 1 } ); // 값 수
-        ServiceKeyUtil::writeString( writer, "feature.wide" );
-        writer.writeBits( static_cast<uint32>( RemoteConfigValueKind::Flag ), 3 );
-        writer.writeVarInt( 1 );
-        writer.writeUint32( 0 );
-        writer.writeUint32( 0 );
-        ServiceKeyUtil::writeString( writer, "" );
-        writer.writeVarInt( rollout );
-        writer.writeBool( true );
-        return writer.releaseBytes();
-    };
-
-    const vector<uint8> valid = makeSnapshot( 100 );
-    BitReader           validReader( valid.data(), static_cast<int32>( valid.size() ) );
-    RemoteConfig        client;
-    SW_REQUIRE_TRUE( client.readClientSnapshot( validReader ) ); // 손으로 지은 묶음 모양이 맞다
-    SW_EXPECT_EQUAL( 1, client.getValueCount() );
-
-    const vector<uint8> wrapped = makeSnapshot( ( int64{ 1 } << 32 ) + 100 );
-    BitReader           wrappedReader( wrapped.data(), static_cast<int32>( wrapped.size() ) );
-    RemoteConfig        refused;
-    SW_EXPECT_FALSE( refused.readClientSnapshot( wrappedReader ) );
-    SW_EXPECT_EQUAL( 0, refused.getValueCount() );
 }
 
 SW_TEST_FILE_END()

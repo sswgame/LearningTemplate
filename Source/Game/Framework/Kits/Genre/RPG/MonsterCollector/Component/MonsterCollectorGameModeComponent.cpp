@@ -67,7 +67,7 @@ namespace sw
             return false;
         _battle = MonsterBattle{};
         _encounterCounter.reset();
-        _encounterCounter.restartGrace(); // 첫 걸음에 조우하지 않는다
+        _encounterCounter.markEncounter(); // 유예를 걸어 첫 걸음에 조우하지 않는다
         _playerPosition     = _startPosition;
         _commandMove        = float2{ 0.0f, 0.0f };
         _remainingBallCount = _ballCount;
@@ -147,7 +147,7 @@ namespace sw
             return false;
         _storage.restoreParty();
         _remainingBallCount = MathUtil::max( _remainingBallCount, _ballCount );
-        _encounterCounter.restartGrace();
+        _encounterCounter.markEncounter();
         getSoundQueue().queueEvent( _restSound );
         SW_LOG_INFO_ID( "MonsterCollector.Rested", "[MonsterCollector] the party rested, %# balls", _remainingBallCount );
         return true;

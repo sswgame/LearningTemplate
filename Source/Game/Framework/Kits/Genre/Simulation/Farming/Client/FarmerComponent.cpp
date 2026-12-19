@@ -79,7 +79,6 @@ namespace sw
     FarmerComponent::FarmerComponent()
         : _lastToolUseCount{ 0 }
     {
-        setCanEverTick( true );
     }
 
     void FarmerComponent::onTick( TickContext& context )

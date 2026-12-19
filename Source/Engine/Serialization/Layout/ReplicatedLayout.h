@@ -71,6 +71,25 @@ namespace sw
             return LayoutReadResult::Ok;
         }
 
+        /** @brief @p object 하나만 `writeFull` 로 @p inoutBytes 에 씁니다(앞 내용은 비우고 블록은 다시 쓴다 — 복제 객체 상태 · 몸 상태 바이트). 범위 밖 값이면 false 입니다. */
+        template <typename T>
+        [[nodiscard]] static bool writeFullBytes( const T& object, vector<uint8>& inoutBytes )
+        {
+            BitWriter writer{ std::move( inoutBytes ) };
+            writer.clear();
+            const bool bWritten = writeFull( object, writer );
+            inoutBytes          = writer.releaseBytes();
+            return bWritten;
+        }
+
+        /** @brief `writeFullBytes` 가 쓴 바이트를 읽습니다. 깨졌거나 범위 밖이면 false 이고 @p inoutObject 는 그대로입니다. */
+        template <typename T>
+        [[nodiscard]] static bool readFullBytes( const vector<uint8>& bytes, T& inoutObject )
+        {
+            BitReader reader( bytes.data(), static_cast<int32>( bytes.size() ) );
+            return readFull( reader, inoutObject, nullptr ) == LayoutReadResult::Ok;
+        }
+
     private:
         template <typename T>
         static const LayoutSchema& requireSchema()

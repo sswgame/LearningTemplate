@@ -170,14 +170,9 @@ namespace sw
                     cameraYaw            = MathUtil::atan2( forward._x, forward._z );
                 }
                 // 1인칭 시점 총(플레이어 오브젝트의 카메라 자식). 1인칭이 아니어도 자리는 카메라를 따라간다.
-                float3              viewGun{};
-                const hashed_string viewGunName( "ViewWeapon" );
-                pPlayerObject->forEachComponentOfType<MeshComponent>( [&viewGun, &viewGunName]( MeshComponent* pMesh )
-                {
-                    if ( pMesh->getComponentName() == viewGunName )
-                        viewGun = pMesh->getWorldPosition();
-                } );
-                float3 enemy{};
+                const MeshComponent* pViewGun = pPlayerObject->findComponentByName<MeshComponent>( hashed_string( "ViewWeapon" ) );
+                const float3         viewGun  = pViewGun != nullptr ? pViewGun->getWorldPosition() : float3{};
+                float3               enemy{};
                 for ( uint32 enemyIndex = 0; enemyIndex < gameMode.getEnemyCount(); ++enemyIndex )
                 {
                     const GameObject*            pEnemy = manager.resolveGameObject( gameMode.getEnemyObject( enemyIndex ) );

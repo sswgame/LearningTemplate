@@ -98,9 +98,19 @@ namespace sw
         Entry* pEntry = VectorUtil::findBy<&Entry::_factionID>( _listEntry, factionID );
         if ( pEntry != nullptr )
             return *pEntry;
-        const FactionDef* pFaction = _pCatalog != nullptr ? _pCatalog->find( factionID ) : nullptr;
+        const FactionDef* pFaction = findFaction( factionID );
         _listEntry.push_back( Entry{ factionID, pFaction != nullptr ? pFaction->_startValue : 0 } );
         return _listEntry.back();
+    }
+
+    const FactionDef* ReputationState::findFaction( const hashed_string& factionID ) const
+    {
+        return _pCatalog != nullptr ? _pCatalog->find( factionID ) : nullptr;
+    }
+
+    hashed_string ReputationState::getTierNameAt( const FactionDef* pFaction, const optional<int32>& tierIndex )
+    {
+        return tierIndex.has_value() ? pFaction->_listTier[static_cast<size_t>( *tierIndex )]._name : hashed_string{};
     }
 
     optional<int32> ReputationState::computeTierIndex( const FactionDef* pFaction, int32 value )
@@ -118,7 +128,7 @@ namespace sw
 
     int64 ReputationState::applyDelta( const hashed_string& factionID, int64 delta )
     {
-        const FactionDef*     pFaction = _pCatalog != nullptr ? _pCatalog->find( factionID ) : nullptr;
+        const FactionDef*     pFaction = findFaction( factionID );
         Entry&                entry    = acquireEntry( factionID );
         const int32           minValue = pFaction != nullptr ? pFaction->_minValue : ReputationInternal::kUnknownMin;
         const int32           maxValue = pFaction != nullptr ? pFaction->_maxValue : ReputationInternal::kUnknownMax;
@@ -131,8 +141,8 @@ namespace sw
         {
             ReputationEvent event;
             event._factionID = factionID;
-            event._oldTier   = oldTier.has_value() ? pFaction->_listTier[static_cast<size_t>( *oldTier )]._name : hashed_string{};
-            event._newTier   = newTier.has_value() ? pFaction->_listTier[static_cast<size_t>( *newTier )]._name : hashed_string{};
+            event._oldTier   = getTierNameAt( pFaction, oldTier );
+            event._newTier   = getTierNameAt( pFaction, newTier );
             event._value     = entry._value;
             _eventBuffer.push( event );
         }
@@ -142,7 +152,7 @@ namespace sw
     int32 ReputationState::changeValue( const hashed_string& factionID, int32 delta )
     {
         const int64       changed  = applyDelta( factionID, delta );
-        const FactionDef* pFaction = _pCatalog != nullptr ? _pCatalog->find( factionID ) : nullptr;
+        const FactionDef* pFaction = findFaction( factionID );
         if ( pFaction != nullptr && changed != 0 )
         {
             for ( const ReputationLink& link : pFaction->_listLink )
@@ -179,20 +189,19 @@ namespace sw
         const Entry* pEntry = VectorUtil::findBy<&Entry::_factionID>( _listEntry, factionID );
         if ( pEntry != nullptr )
             return pEntry->_value;
-        const FactionDef* pFaction = _pCatalog != nullptr ? _pCatalog->find( factionID ) : nullptr;
+        const FactionDef* pFaction = findFaction( factionID );
         return pFaction != nullptr ? pFaction->_startValue : 0;
     }
 
     optional<int32> ReputationState::getTierIndex( const hashed_string& factionID ) const
     {
-        return computeTierIndex( _pCatalog != nullptr ? _pCatalog->find( factionID ) : nullptr, getValue( factionID ) );
+        return computeTierIndex( findFaction( factionID ), getValue( factionID ) );
     }
 
     hashed_string ReputationState::getTierName( const hashed_string& factionID ) const
     {
-        const FactionDef*     pFaction  = _pCatalog != nullptr ? _pCatalog->find( factionID ) : nullptr;
-        const optional<int32> tierIndex = computeTierIndex( pFaction, getValue( factionID ) );
-        return tierIndex.has_value() ? pFaction->_listTier[static_cast<size_t>( *tierIndex )]._name : hashed_string{};
+        const FactionDef* pFaction = findFaction( factionID );
+        return getTierNameAt( pFaction, computeTierIndex( pFaction, getValue( factionID ) ) );
     }
 
     void ReputationState::pollEvents( vector<ReputationEvent>& outListEvent )
@@ -207,18 +216,11 @@ namespace sw
 
     void ReputationState::validateRead( ValidationContext& context ) const
     {
-        for ( size_t index = 0; index < _listEntry.size(); ++index )
-        {
-            const Entry& entry = _listEntry[index];
-            if ( entry._factionID.empty() )
-                context.addError( "reputation holds a faction without an id" );
-            // 찾기(`acquireEntry` · `getValue`)는 앞의 것만 돌려준다 — 같은 세력이 둘이면 뒤의 값은 닿지 않는 채 저장에 남는다.
-            for ( size_t previous = 0; previous < index; ++previous )
-            {
-                if ( _listEntry[previous]._factionID == entry._factionID )
-                    context.addError( "평판에 같은 세력이 둘 있다" );
-            }
-        }
+        if ( VectorUtil::containsBy<&Entry::_factionID>( _listEntry, hashed_string{} ) )
+            context.addError( "reputation holds a faction without an id" );
+        // 찾기(`acquireEntry` · `getValue`)는 앞의 것만 돌려준다 — 같은 세력이 둘이면 뒤의 값은 닿지 않는 채 저장에 남는다.
+        if ( VectorUtil::findDuplicateBy<&Entry::_factionID>( _listEntry ) != nullptr )
+            context.addError( "평판에 같은 세력이 둘 있다" );
     }
 
     namespace

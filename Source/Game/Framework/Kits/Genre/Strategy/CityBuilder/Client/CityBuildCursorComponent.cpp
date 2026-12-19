@@ -42,7 +42,6 @@ namespace sw
 
     CityBuildCursorComponent::CityBuildCursorComponent()
     {
-        setCanEverTick( true );
     }
 
     void CityBuildCursorComponent::onTick( TickContext& context )

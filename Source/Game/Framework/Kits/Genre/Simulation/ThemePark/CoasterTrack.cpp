@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -26,7 +27,7 @@ namespace sw
             }
 
             /** @brief 요 @p heading(라디안)의 수평 앞쪽과 오른쪽을 반환합니다. */
-            static float3 getForwardOf( float32 heading ) { return float3{ MathUtil::sin( heading ), 0.0f, MathUtil::cos( heading ) }; }
+            static float3 getForwardOf( float32 heading ) { return OrientationUtil::computeLookDirection( heading, 0.0f ); }
             static float3 getRightOf( float32 heading ) { return float3{ MathUtil::cos( heading ), 0.0f, -MathUtil::sin( heading ) }; }
 
             static uint8 getFlagsOf( CoasterPieceKind type )

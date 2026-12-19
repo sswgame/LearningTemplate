@@ -68,7 +68,6 @@ namespace sw
         , _morningYaw{ Radians::fromRadians( -1.2f ) }
         , _eveningYaw{ Radians::fromRadians( 1.2f ) }
     {
-        setCanEverTick( true );
     }
 
     void DaylightComponent::onTick( TickContext& context )

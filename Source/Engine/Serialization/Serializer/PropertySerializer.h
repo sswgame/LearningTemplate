@@ -46,6 +46,13 @@ namespace sw
         /** @brief 한 인스턴스의 프로퍼티 값을 다른 인스턴스로 옮깁니다(같은 타입). 비트필드는 그 비트만, 컨테이너는 원소째 옮깁니다. 두 주소는 프로퍼티를 가진 객체의 주소입니다. */
         [[nodiscard]] SW_API static bool copyPropertyValue( const PropertyInfo& prop, ObjectAddress sourceInstance, MutableObjectAddress destinationInstance, const SerializeContext& context );
         /**
+         * @brief @p type 이 선언한 저작 칸(`PropertyMetadata::isAuthored` — Transient · RuntimeState 가 아닌 칸)을 같은 타입의 @p sourceInstance 에서 @p destinationInstance 로 옮깁니다. 기반 타입의 칸은 옮기지 않습니다.
+         * @details 실행 중에 세운 사본(서버가 접속마다 세운 몸)이 씬의 원본 설정을 받는 자리다(언리얼 `UEngine::CopyPropertiesForUnrelatedObjects` 의 같은 클래스 판).
+         *          설정 칸을 손으로 하나씩 적으면 새 설정이 컴파일 검사 없이 사본에서 빠진다.
+         * @return 옮기지 못한 칸이 있으면 false 입니다(나머지는 옮긴다).
+         */
+        [[nodiscard]] SW_API static bool copyAuthoredProperties( const TypeInfo& type, ObjectAddress sourceInstance, MutableObjectAddress destinationInstance );
+        /**
          * @brief 두 인스턴스의 프로퍼티 값이 같은지 확인합니다. 비트필드는 그 비트만 비교합니다. 두 주소는 프로퍼티를 가진 객체의 주소입니다.
          * @details 값 비교는 이 함수 하나다(diff · 프리팹 덮어쓰기 · 인스펙터의 기본값 · 혼합 값 표시) — 형식이 정한 길로 값을 바로 견주고, 처리기만 아는 값만 바이트로 옮겨 견준다.
          *          구조체 안의 칸은 @p context 의 저장 목적이 다루는 것만 본다. 옮길 수 없는 값(`canCarryProperty` 가 거짓)은 같은지 알 수 없어 다르다고 답한다.

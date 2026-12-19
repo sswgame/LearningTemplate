@@ -257,9 +257,7 @@ namespace sw
 
     string LedgerJournalKey::makeAccountScope( uint64 accountID )
     {
-        string scope{ "acct." };
-        ServiceKeyUtil::appendHex64( scope, accountID );
-        return scope;
+        return LedgerHolder::makeAccountKey( accountID ); // 계정 분개 범위는 그 계정의 보유자 키와 같은 글이다
     }
 
     string LedgerJournalKey::makeAdminScope( uint64 adminAccountID )
@@ -411,47 +409,11 @@ namespace sw
         }
     }
 
-    bool LedgerHolder::read( BitReader& reader, LedgerHolder& outHolder )
-    {
-        const uint64 kind = reader.readVarUint();
-        if ( kind >= static_cast<uint64>( LedgerHolderKind::Count ) )
-            return false;
-        outHolder       = LedgerHolder{};
-        outHolder._kind = static_cast<LedgerHolderKind>( kind );
-        if ( outHolder._kind == LedgerHolderKind::Account )
-        {
-            outHolder._accountID = reader.readVarUint();
-        }
-        else if ( outHolder._kind == LedgerHolderKind::Escrow )
-        {
-            if ( ServiceKeyUtil::readString( reader, LedgerConstant::kMaxStoredTextSize, outHolder._escrowDomain ) == false )
-                return false;
-            if ( ServiceKeyUtil::readString( reader, LedgerConstant::kMaxStoredTextSize, outHolder._escrowToken ) == false )
-                return false;
-        }
-        return reader.hasFailed() == false && outHolder.isValid();
-    }
-
     void LedgerPosting::write( BitWriter& outWriter, const LedgerPosting& posting )
     {
         LedgerHolder::write( outWriter, posting._from );
         LedgerHolder::write( outWriter, posting._to );
         ServiceKeyUtil::writeString( outWriter, posting._assetID.getText() );
         outWriter.writeVarInt( posting._amount );
-    }
-
-    bool LedgerPosting::read( BitReader& reader, LedgerPosting& outPosting )
-    {
-        if ( LedgerHolder::read( reader, outPosting._from ) == false || LedgerHolder::read( reader, outPosting._to ) == false )
-            return false;
-        string assetText;
-        if ( ServiceKeyUtil::readString( reader, LedgerConstant::kMaxAssetIDSize, assetText ) == false )
-            return false;
-        optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( assetText ); // 규칙 밖 id 는 받은 바이트의 손상이다
-        if ( assetID.has_value() == false )
-            return false;
-        outPosting._assetID = std::move( *assetID );
-        outPosting._amount  = reader.readVarInt();
-        return reader.hasFailed() == false;
     }
 } // namespace sw

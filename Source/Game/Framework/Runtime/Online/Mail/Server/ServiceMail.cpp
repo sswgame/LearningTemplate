@@ -102,20 +102,23 @@ namespace sw
 
     bool ServiceMail::isValidMessage( const ServiceMailMessage& message )
     {
-        const int32 attachmentCount = static_cast<int32>( message._listAttachment.size() );
-        const bool  bTextOk         = message._titleKey.size() <= static_cast<size_t>( ServiceMailConstant::kMaxTitleSize ) &&
-                             message._body.size() <= static_cast<size_t>( ServiceMailConstant::kMaxBodySize ) &&
-                             message._senderName.size() <= static_cast<size_t>( ServiceMailConstant::kMaxSenderNameSize );
         const bool bExpiryOk    = message._expires.count() == 0 || message._expires > message._created;
         const bool bFundingOk   = message._fundingHolder.isValid() && message._fundingHolder._kind != LedgerHolderKind::Sink;
         const bool bReturnOk    = message._expiryAction != ServiceMailExpiryAction::ReturnToSender || message._fundingHolder._kind == LedgerHolderKind::Account;
         const bool bRecipientOk = message._recipientAccountID != 0 && message._fundingHolder != LedgerHolder::makeAccount( message._recipientAccountID );
-        const bool bInvalidMail = bTextOk == false || bExpiryOk == false || bFundingOk == false || bReturnOk == false || bRecipientOk == false;
-        if ( bInvalidMail )
+        const bool bInvalidMail = bExpiryOk == false || bFundingOk == false || bReturnOk == false || bRecipientOk == false;
+        if ( bInvalidMail || LedgerHolder::isValidEscrowToken( message._idempotencyKey ) == false )
             return false;
-        if ( attachmentCount > ServiceMailConstant::kMaxAttachmentCount || LedgerHolder::isValidEscrowToken( message._idempotencyKey ) == false )
+        return isValidContent( message._titleKey, message._body, message._senderName, message._listAttachment );
+    }
+
+    bool ServiceMail::isValidContent( string_view titleKey, string_view body, string_view senderName, const vector<LedgerAssetAmount>& listAttachment )
+    {
+        const bool bTextOk = titleKey.size() <= static_cast<size_t>( ServiceMailConstant::kMaxTitleSize ) && body.size() <= static_cast<size_t>( ServiceMailConstant::kMaxBodySize ) &&
+                             senderName.size() <= static_cast<size_t>( ServiceMailConstant::kMaxSenderNameSize );
+        if ( bTextOk == false || static_cast<int32>( listAttachment.size() ) > ServiceMailConstant::kMaxAttachmentCount )
             return false;
-        for ( const LedgerAssetAmount& attachment : message._listAttachment )
+        for ( const LedgerAssetAmount& attachment : listAttachment )
         {
             if ( attachment._assetID.isEmpty() || LedgerItemInstance::isValidAmount( attachment._assetID.getText(), attachment._amount ) == false )
                 return false;
@@ -205,7 +208,7 @@ namespace sw
         const size_t totalWriteCount = inoutTransaction.getWrites().size() + pending.getWrites().size();
         if ( totalWriteCount > static_cast<size_t>( ServiceTransaction::kMaxWriteCount ) )
             return LedgerResult::Invalid;
-        Ledger::appendWrites( pending, inoutTransaction );
+        inoutTransaction.append( pending );
         outMailKey = mailKey;
         return LedgerResult::Ok;
     }
@@ -289,8 +292,9 @@ namespace sw
     ServiceMailStoreRecord ServiceMail::encodeRecord( const ServiceMailRecord& record )
     {
         ServiceMailStoreRecord stored;
-        stored._message = record._message;
-        stored._state   = record._state;
+        stored._message           = record._message;
+        stored._state             = record._state;
+        stored._unknownProperties = record._unknownProperties;
         return stored;
     }
 
@@ -304,8 +308,9 @@ namespace sw
                               message._instigatorKind != LedgerInstigatorKind::Count && message._fundingHolder.isValid();
         if ( bStateOk == false )
             return false; // 누구도 가질 수 없는 값 · 규칙 밖 보유자다
-        outRecord._message = std::move( stored._message );
-        outRecord._state   = stored._state;
+        outRecord._message           = std::move( stored._message );
+        outRecord._state             = stored._state;
+        outRecord._unknownProperties = std::move( stored._unknownProperties );
         return true;
     }
 } // namespace sw

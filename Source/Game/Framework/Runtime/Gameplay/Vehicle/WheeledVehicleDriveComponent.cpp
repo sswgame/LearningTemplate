@@ -19,7 +19,6 @@ namespace sw
     WheeledVehicleDriveComponent::WheeledVehicleDriveComponent()
         : _handBrakeIndex{}
     {
-        setCanEverTick( true );
     }
 
     void WheeledVehicleDriveComponent::onBeginPlay()

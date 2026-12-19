@@ -43,7 +43,6 @@ namespace sw
     {
         _inertia._mass                   = 500.0f;
         _inertia._rollingResistanceScale = 0.0f; // 표면은 걷는 이동 계수가 이미 줄인다
-        setCanEverTick( true );
     }
 
     void MountMovementComponent::onBeginPlay()
@@ -127,7 +126,7 @@ namespace sw
         {
             MountMoveState turned = state;
             advance( turned, pPawn->getIntent(), 0.0f, context.getDeltaTime().count(), turn );
-            slopeSin = -pController->getGroundNormal().dot( float3{ MathUtil::sin( turned._facingYaw ), 0.0f, MathUtil::cos( turned._facingYaw ) } );
+            slopeSin = -pController->getGroundNormal().dot( OrientationUtil::computeLookDirection( turned._facingYaw, 0.0f ) );
         }
         advance( state, pPawn->getIntent(), slopeSin, context.getDeltaTime().count(), turn );
         _gait         = state.getGait();
@@ -135,7 +134,7 @@ namespace sw
         _forwardSpeed = state._forwardSpeed;
 
         // 자기 요 방향으로 간다. 요가 0 이면 +Z 쪽이고 +X 쪽으로 돈다. 루트 모션이면 애니메이션이 옮긴다.
-        const float3    velocity          = float3{ MathUtil::sin( _facingYaw ), 0.0f, MathUtil::cos( _facingYaw ) } * _forwardSpeed;
+        const float3    velocity          = OrientationUtil::computeLookDirection( _facingYaw, 0.0f ) * _forwardSpeed;
         SceneComponent* pRoot             = pOwner->getPrimarySceneComponent();
         const bool      bMoveRootDirectly = pRoot != nullptr && _bUseRootMotion == false && _forwardSpeed != 0.0f;
         if ( pController != nullptr )
@@ -155,7 +154,7 @@ namespace sw
     {
         using Internal           = MountMovementComponentInternal;
         const float3  worldMove  = intent.computeWorldMove();
-        const float32 moveAmount = MathUtil::min( 1.0f, MathUtil::sqrt( worldMove._x * worldMove._x + worldMove._z * worldMove._z ) );
+        const float32 moveAmount = MathUtil::min( 1.0f, worldMove.getHorizontal().getLength() );
 
         // 걸음새: 요청에 질주 허용과 상한을 적용한다.
         MountGait gait = computeRequestedGait( moveAmount, intent.isDown( _sprintIndex ) );
@@ -255,7 +254,7 @@ namespace sw
         MountMoveState next = state;
         float32        turn = 0.0f;
         advance( next, intent, 0.0f, deltaTime, turn ); // 컨트롤러 없는 탈것이라 디딘 면을 모른다(경사 없음) — 틱과 같다
-        next._position += float3{ MathUtil::sin( next._facingYaw ), 0.0f, MathUtil::cos( next._facingYaw ) } * ( next._forwardSpeed * deltaTime );
+        next._position += OrientationUtil::computeLookDirection( next._facingYaw, 0.0f ) * ( next._forwardSpeed * deltaTime );
         return next;
     }
 } // namespace sw

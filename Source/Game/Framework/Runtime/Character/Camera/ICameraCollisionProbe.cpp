@@ -37,9 +37,9 @@ namespace sw
         uint32 layerMask = 0;
         for ( const hashed_string& layerID : listLayer )
         {
-            if ( const optional<uint8> layer = pSettings->findLayerIndex( layerID ) )
+            if ( const optional<uint32> layerBit = pSettings->findLayerMask( layerID ) )
             {
-                layerMask |= 1u << *layer;
+                layerMask |= *layerBit;
                 continue;
             }
             const string_view layerName( layerID.c_str() );

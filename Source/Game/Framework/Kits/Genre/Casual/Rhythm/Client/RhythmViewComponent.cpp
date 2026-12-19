@@ -127,7 +127,6 @@ namespace sw
         , _bMusicPaused{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     RhythmViewComponent::~RhythmViewComponent() = default;

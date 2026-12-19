@@ -5,7 +5,7 @@
  *          - I/O 스레드 없이 `updateAll` 로 돈다(결정적). 서버 여럿은 같은 데이터(`MemoryServiceDatabase` · `MemoryCacheDatabase` · `LocalServerBusHub`)를 나눠 쓴다.
  *          - 클라이언트는 공유 엔드포인트 모드(`OnlineServiceClient::initializeOnSharedEndpoint`) — 연결이 열리면 붙는다. `connect` 뒤 `updateAll` 한 번이면 Hello 까지 끝난다.
  *          - 내리는 순서는 실제 서버와 같다: 저장소 → 호스트 → 남은 저장소 완료 → 캐시.
- *          스위트 파일이 아니다. 서비스 틀 테스트(`ServiceClientCallTableTest`)와 키트 끝단 테스트(`ServerListTest`, 키트 DLL)가 include 한다.
+ *          스위트 파일이 아니다. 서비스 틀 테스트(`OnlineServiceClientTest`)와 키트 끝단 테스트(`ServerListTest`, 키트 DLL)가 include 한다.
  *          키트 서비스의 서버 쪽은 테스트가 가짜(`IOnlineServerService`)로 올려도 된다 — 키트의 프로토콜 항목만 같으면 클라이언트 창구를 그대로 지난다.
  */
 #pragma once
@@ -43,11 +43,15 @@ namespace sw::test
         Count,
     };
 
-    /** @brief @p RangeBase 영역의 빈 메서드 표입니다. 영역만 다른 항목 여럿을 만드는 호스트 · 레지스트리 테스트가 씁니다. */
+    /** @brief @p RangeBase 영역의 빈 메서드 표입니다. */
     template <uint16 RangeBase>
     struct TestEmptyMethodTable : OnlineMethodTable<TestNoMethodName, RangeBase, OnlineNoPushName>
     {
     };
+
+    /** @brief @p RangeBase 영역의 빈 프로토콜 표입니다. 영역만 다른 등록 항목 여럿을 만드는 호스트 · 레지스트리 테스트가 씁니다. */
+    template <uint16 RangeBase>
+    using TestEmptyProtocolTable = OnlineProtocolTable<TestEmptyMethodTable<RangeBase>, OnlineMethodList<>, OnlinePushList<>>;
 
     /**
      * @brief 테스트 로그인 서비스의 프로토콜 항목입니다(서버와 클라이언트가 같은 해시를 얻는다).
@@ -198,7 +202,7 @@ namespace sw::test
             , _requestClient{}
             , _listClient{}
             , _listHandle{}
-            , _loginClientService{}
+            , _listLoginClientService{}
         {
             StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
@@ -225,7 +229,7 @@ namespace sw::test
         int32 connect( uint16 port, std::initializer_list<OnlineClientService*> listService )
         {
             unique_ptr<OnlineServiceClient>& client = _listClient.emplace_back( make_unique<OnlineServiceClient>() );
-            SW_EXPECT_TRUE( client->registerClientService( &_loginClientService ) );
+            SW_EXPECT_TRUE( client->registerClientService( _listLoginClientService.emplace_back( make_unique<TestLoginClientService>() ).get() ) ); // 키트 하나는 클라이언트 하나에만 오른다
             for ( OnlineClientService* pService : listService )
             {
                 SW_EXPECT_TRUE( client->registerClientService( pService ) );
@@ -239,7 +243,7 @@ namespace sw::test
         {
             BitWriter body;
             body.writeVarUint( accountID );
-            (void)getClient( clientIndex ).sendRequest( TestLoginLogic::kLoginMethod, body, NetRequestParams{}, OnlineResponseDelegate{} );
+            (void)getClient( clientIndex ).sendRequest( TestLoginLogic::kLoginMethod, body, OnlineRequestParams{}, OnlineResponseDelegate{} );
         }
 
         /** @brief 연결을 끊습니다(서버는 계정이 떠났다고 본다). */
@@ -296,8 +300,8 @@ namespace sw::test
         StreamMessageEndpoint                   _endpoint;
         NetRequestClient                        _requestClient;
         vector<unique_ptr<OnlineServiceClient>> _listClient;
-        vector<StreamConnectionHandle>          _listHandle;
-        TestLoginClientService                  _loginClientService;
+        vector<StreamConnectionHandle>             _listHandle;
+        vector<unique_ptr<TestLoginClientService>> _listLoginClientService; ///< 클라이언트마다 하나. `_listClient` 뒤에 선언해 먼저 파괴된다(키트 소멸자가 제 클라이언트에서 내린다)
     };
 
     /**
@@ -415,8 +419,8 @@ namespace sw::test
         {
             _service._reply              = reply;
             _service._errorCode          = errorCode;
-            const int32      callsBefore = _service._callCount;
-            NetRequestParams params;
+            const int32         callsBefore = _service._callCount;
+            OnlineRequestParams params;
             params._idempotencyKey = key;
             (void)_rig._clients.getClient( _clientIndex ).sendRequest( method, BitWriter{}, params, OnlineResponseDelegate{} );
             updateAll( { &_rig._server }, _rig._clients, OnlineTestClock{ kNow } );

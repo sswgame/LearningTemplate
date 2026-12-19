@@ -10,6 +10,7 @@
 #include "Engine/Reflection/InstancedStruct.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Serialization/XML/XMLReadUtil.h"
 #include "Engine/VFX/VFXEffectDef.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -27,24 +28,14 @@ namespace sw
             /** @brief `"u v; u v; …"` 경로를 읽습니다. 점이 둘 미만이거나 숫자가 깨졌으면 false 입니다. */
             static bool readPath( string_view text, vector<float2>& outListPoint )
             {
-                bool bValid = true;
                 for ( const string_view pointText : InstancedStructText::splitList( text, ';' ) )
                 {
-                    float32 arrValue[2] = {};
-                    uint32  count       = 0;
-                    StringUtil::forEachToken( pointText, " ,", [&]( string_view number )
-                    {
-                        float32 value = 0.0f;
-                        if ( count < 2 && StringUtil::parseFloat( number, value ) )
-                            arrValue[count] = value;
-                        else
-                            bValid = false;
-                        ++count;
-                    } );
-                    bValid = bValid && count == 2;
-                    outListPoint.push_back( float2{ arrValue[0], arrValue[1] } );
+                    float2 point{};
+                    if ( XMLReadUtil::parseFloat2( pointText, point ) == false )
+                        return false;
+                    outListPoint.push_back( point );
                 }
-                return bValid && outListPoint.size() >= 2;
+                return outListPoint.size() >= 2;
             }
 
             static void readFluid( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, const XMLSourceText& source )
@@ -245,13 +236,7 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
-        using Reader                           = XMLCatalogEntryReader<CharacterBodyProfileDef>;
-        using Element                          = XMLCatalogElement<Reader>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&BodyProfileInternal::readEntry>( "BodyProfile" ),
-        };
-        Reader reader{ _profileCatalog, source };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLCatalogEntryReader<CharacterBodyProfileDef>::readRoot<&BodyProfileInternal::readEntry>( _profileCatalog, root, "BodyProfile", context, source );
         return context.getIssues().size() == errorCountBefore;
     }
 } // namespace sw

@@ -1,12 +1,7 @@
 #include "pch.h"
 
-#include "Core/Hash/Hash.h"
-
-#include "Engine/Serialization/Layout/LayoutSerializer.h"
-
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
-#include "Game/Framework/Runtime/Online/Mail/ServiceMailState.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 
@@ -57,7 +52,6 @@ SW_TEST_CASE( OnlineServiceTableTest, MethodRangeSplitsMethodAndPushHalves )
     SW_EXPECT_TRUE( sw::OnlineMethodRange::isMethod( 0x017F ) );
     SW_EXPECT_FALSE( sw::OnlineMethodRange::isMethod( 0x0180 ) );
     SW_EXPECT_TRUE( sw::OnlineMethodRange::isMethod( sw::OnlineHostMethod::kHello ) );
-    SW_EXPECT_TRUE( sw::OnlineMethodRange::isMethod( sw::OnlineHostMethod::kPing ) );
 }
 
 /**
@@ -114,19 +108,12 @@ SW_TEST_CASE( OnlineServiceTableTest, NameOrderHashSeesOrderAndListBoundaries )
 }
 
 /**
- * @brief [OnlineServiceTableTest] 메시지 타입 목록의 해시는 타입마다의 스키마 해시를 목록 순서대로 섞은 값이고, 타입이나 순서가 다르면 달라진다
- * @details 키트는 이 목록 하나로 메시지를 쓰고 읽으며 같은 목록이 등록 항목에 섞이므로, 와이어에 오르는 타입의 배치가 바뀌면 온라인 스키마 해시가 바뀐다.
+ * @brief [OnlineServiceTableTest] 메시지 타입 목록은 적힌 타입만 담고, 온라인 스키마 해시는 같은 빌드에서 같은 값이다
+ * @details 메서드마다의 타입 해시는 프로토콜 표가 섞는다(`OnlineProtocolTableTest`).
  */
-SW_TEST_CASE( OnlineServiceTableTest, MessageTypesHashFollowsTheTypesAndTheirOrder )
+SW_TEST_CASE( OnlineServiceTableTest, MessageTypesContainOnlyListedTypes )
 {
-    using Balance      = sw::OnlineMessageTypes<sw::LedgerBalance>;
-    using Attachment   = sw::OnlineMessageTypes<sw::LedgerAssetAmount>;
-    using Both         = sw::OnlineMessageTypes<sw::LedgerBalance, sw::LedgerAssetAmount>;
-    using BothReversed = sw::OnlineMessageTypes<sw::LedgerAssetAmount, sw::LedgerBalance>;
-    SW_EXPECT_EQUAL( sw::Hash::compute( sw::LayoutSerializer::getSchemaHash<sw::LedgerBalance>() ), Balance::computeSchemaHash() );
-    SW_EXPECT_NOT_EQUAL( Balance::computeSchemaHash(), Attachment::computeSchemaHash() ); // 필드가 같아도 타입 이름이 정규 문자열에 들어간다
-    SW_EXPECT_NOT_EQUAL( Both::computeSchemaHash(), BothReversed::computeSchemaHash() );
-    SW_EXPECT_EQUAL( uint64( 0 ), sw::OnlineMessageTypes<>::computeSchemaHash() );
+    using Both = sw::OnlineMessageTypes<sw::LedgerBalance, sw::LedgerAssetAmount>;
     SW_EXPECT_TRUE( Both::kContains<sw::LedgerBalance> );
     SW_EXPECT_FALSE( Both::kContains<sw::AccountIdentity> );
     SW_EXPECT_EQUAL( sw::OnlineProtocolRegistry::computeSchemaHash(), sw::OnlineProtocolRegistry::computeSchemaHash() );

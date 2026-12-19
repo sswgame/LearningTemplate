@@ -1,5 +1,5 @@
 // LedgerTypesTest — 원장 공유 타입의 순수 규칙: 글자 규칙(자산 id · 사유 · 에스크로 도메인 · 토큰 · 분개 키)의 경계, 보유자 키 · 같음 · 유효성,
-// 보유자 · 다리의 와이어 왕복과 깨진 몸 거절, 분개 키 만들기(멱등 키 · 바깥 토큰)와 그 결과가 원장이 받는 키인지. 원장 적용 자체는 원장 서버 쪽이 본다.
+// 다리 바이트(분개 내용 해시의 재료)가 칸마다 달라지는지, 분개 키 만들기(멱등 키 · 바깥 토큰)와 그 결과가 원장이 받는 키인지. 원장 적용 자체는 원장 서버 쪽이 본다.
 #include "pch.h"
 
 #include "Core/Serialization/BitWriter.h"
@@ -22,18 +22,12 @@ namespace
     {
         static sw::string repeat( int32 count, utf8 ch ) { return sw::string( static_cast<size_t>( count ), ch ); }
 
-        static BitReader makeReader( const BitWriter& writer ) { return BitReader( writer.getBytes().data(), writer.getByteCount() ); }
-
-        /** @brief @p holder 를 쓰고 다시 읽은 결과입니다. 읽기가 거절하면 비어 있습니다. */
-        static optional<LedgerHolder> roundTrip( const LedgerHolder& holder )
+        /** @brief 원장이 내용 해시에 넣는 @p posting 의 바이트입니다(`Ledger` 의 `computeContentHash`). */
+        static vector<uint8> makeBytes( const LedgerPosting& posting )
         {
             BitWriter writer;
-            LedgerHolder::write( writer, holder );
-            BitReader    reader = makeReader( writer );
-            LedgerHolder read;
-            if ( LedgerHolder::read( reader, read ) == false )
-                return nullopt;
-            return read;
+            LedgerPosting::write( writer, posting );
+            return writer.getBytes();
         }
     };
     using Util = LedgerTypesTestUtil;
@@ -228,68 +222,36 @@ SW_TEST_CASE( LedgerTypesTest, HolderValidityAndEqualityLookOnlyAtTheirKindPrope
     SW_EXPECT_TRUE( mintWithStray == LedgerHolder::makeMint() );
 }
 
-/** @brief [LedgerTypesTest] 보유자는 종류마다 왕복하고, 모르는 종류 · 무효 보유자 · 잘린 몸은 읽기가 거절한다 */
-SW_TEST_CASE( LedgerTypesTest, HolderWireRoundTripsAndRefusesBadBodies )
+/** @brief [LedgerTypesTest] 다리 바이트(분개 내용 해시의 재료)는 같은 다리에서 같고, 보유자 · 자산 · 금액의 칸이 하나만 달라도 달라진다 */
+SW_TEST_CASE( LedgerTypesTest, PostingBytesChangeWithEveryField )
 {
-    // 틀리면: 종류의 칸을 빠뜨려 쓰면 왕복 같음이, 종류 상한 · 유효성 · 넘침 검사를 빼면 해당 거절 단언이 진다.
-    const LedgerHolder listHolder[] = { LedgerHolder::makeAccount( 0x1234567890ull ), LedgerHolder::makeEscrow( "auction", "lot-7" ), LedgerHolder::makeMint(),
-                                        LedgerHolder::makeSink() };
-    for ( const LedgerHolder& holder : listHolder )
-    {
-        const optional<LedgerHolder> read = Util::roundTrip( holder );
-        SW_REQUIRE_TRUE( read.has_value() );
-        SW_EXPECT_TRUE( *read == holder );
-    }
-    {
-        BitWriter writer;
-        writer.writeVarUint( static_cast<uint64>( LedgerHolderKind::Count ) );
-        BitReader    reader = Util::makeReader( writer );
-        LedgerHolder read;
-        SW_EXPECT_FALSE( LedgerHolder::read( reader, read ) );
-    }
-    SW_EXPECT_FALSE( Util::roundTrip( LedgerHolder::makeAccount( 0 ) ).has_value() );
-    SW_EXPECT_FALSE( Util::roundTrip( LedgerHolder::makeEscrow( "Bad", "tok" ) ).has_value() );
-    {
-        BitWriter writer;
-        LedgerHolder::write( writer, LedgerHolder::makeEscrow( "auction", "lot-7" ) );
-        BitReader    reader( writer.getBytes().data(), 2 ); // 종류와 도메인 길이만 남긴다
-        LedgerHolder read;
-        SW_EXPECT_FALSE( LedgerHolder::read( reader, read ) );
-    }
-}
+    // 틀리면: 쓰기가 칸 하나(보유자 종류 · 계정 id · 에스크로 도메인 · 토큰 · 자산 · 금액 부호)를 빠뜨리면 다른 요청이 같은 멱등 내용으로 읽혀 그 줄의 단언이 진다.
+    LedgerPosting base;
+    base._from    = LedgerHolder::makeAccount( 7 );
+    base._to      = LedgerHolder::makeEscrow( "mail", "m1" );
+    base._assetID = *LedgerAssetID::tryParse( "cur.gold" );
+    base._amount  = 25;
+    const vector<uint8> baseBytes = Util::makeBytes( base );
+    SW_EXPECT_TRUE( Util::makeBytes( base ) == baseBytes );
 
-/** @brief [LedgerTypesTest] 다리는 왕복하고, 자산 id 가 상한을 넘거나 규칙 밖이면 읽기가 거절한다(바른 id 는 읽힌다) */
-SW_TEST_CASE( LedgerTypesTest, PostingWireRoundTripsAndCapsTheAssetID )
-{
-    // 틀리면: 금액 부호 · 자산 칸이 왕복에서 바뀌면 같음 단언이, 자산 상한 · 규칙을 읽기에서 보지 않으면 거절 단언이 진다.
-    LedgerPosting posting;
-    posting._from    = LedgerHolder::makeAccount( 7 );
-    posting._to      = LedgerHolder::makeEscrow( "mail", "m1" );
-    posting._assetID = *LedgerAssetID::tryParse( "cur.gold" );
-    posting._amount  = -25; // 음수도 그대로 싣는다(금액 규칙은 원장이 본다)
-    {
-        BitWriter writer;
-        LedgerPosting::write( writer, posting );
-        BitReader     reader = Util::makeReader( writer );
-        LedgerPosting read;
-        SW_REQUIRE_TRUE( LedgerPosting::read( reader, read ) );
-        SW_EXPECT_TRUE( read._from == posting._from );
-        SW_EXPECT_TRUE( read._to == posting._to );
-        SW_EXPECT_TRUE( posting._assetID == read._assetID );
-        SW_EXPECT_EQUAL( posting._amount, read._amount );
-    }
-    // 틀린 id 는 `tryParse` 로 만들 수 없어 리플렉션 칸으로 글을 넣어 쓴다(보낸 쪽이 손댄 바이트와 같은 꼴)
-    const PropertyInfo* pText = LedgerAssetID::StaticType()->findProperty( hashed_string( "_text" ) );
-    SW_REQUIRE_TRUE( pText != nullptr );
-    for ( const sw::string& bad : { Util::repeat( LedgerConstant::kMaxAssetIDSize + 1, 'a' ), sw::string( "Cur.gold" ), sw::string() } )
-    {
-        pText->setValue( &posting._assetID, bad );
-        BitWriter writer;
-        LedgerPosting::write( writer, posting );
-        BitReader     reader = Util::makeReader( writer );
-        LedgerPosting read;
-        SW_EXPECT_FALSE_MSG( LedgerPosting::read( reader, read ), bad.c_str() );
-    }
+    LedgerPosting otherKind = base;
+    otherKind._from         = LedgerHolder::makeMint();
+    LedgerPosting otherAccount = base;
+    otherAccount._from         = LedgerHolder::makeAccount( 8 );
+    LedgerPosting otherDomain = base;
+    otherDomain._to           = LedgerHolder::makeEscrow( "auction", "m1" );
+    LedgerPosting otherToken = base;
+    otherToken._to           = LedgerHolder::makeEscrow( "mail", "m2" );
+    LedgerPosting otherAsset = base;
+    otherAsset._assetID      = *LedgerAssetID::tryParse( "cur.gem" );
+    LedgerPosting negated = base;
+    negated._amount       = -25;
+    SW_EXPECT_FALSE( Util::makeBytes( otherKind ) == baseBytes );
+    SW_EXPECT_FALSE( Util::makeBytes( otherAccount ) == baseBytes );
+    SW_EXPECT_FALSE( Util::makeBytes( otherDomain ) == baseBytes );
+    SW_EXPECT_FALSE( Util::makeBytes( otherToken ) == baseBytes );
+    SW_EXPECT_FALSE( Util::makeBytes( otherAsset ) == baseBytes );
+    SW_EXPECT_FALSE( Util::makeBytes( negated ) == baseBytes );
 }
 
 /** @brief [LedgerTypesTest] 분개 키 만들기 — 멱등 키는 범위/16 진 32 자, 토큰은 범위/토큰 바이트의 16 진이고 범위 · 빈 토큰은 거절한다 */

@@ -35,7 +35,7 @@ namespace sw
     class WeatherCatalog;
 
     /**
-     * @brief 월드 상태를 여는 데 필요한 설정입니다. 플레이어별 설정(퀘스트 · 평판 · 아이템 카탈로그, 가방 슬롯 수)은 플레이어 상태 컴포넌트마다 연다(`PlayerComponentUtil::openOnOwner`).
+     * @brief 월드 상태를 여는 데 필요한 설정입니다. 플레이어별 설정(퀘스트 · 평판 · 아이템 카탈로그, 가방 슬롯 수)은 플레이어 상태 컴포넌트마다 연다(`PlayerComponentUtil::openOn`).
      * @details 숫자 필드의 범위는 `PROPERTY( Min )` 이고(시계 설정 안까지), 벗어나면 `GameStateComponent::initialize` 가 오류로 거절한다(`ConfigRangeUtil`).
      *          땅 크기를 조용히 고치지 않는다(폴백 금지 원칙). 날씨 카탈로그는 리플렉션 필드가 아니다.
      */

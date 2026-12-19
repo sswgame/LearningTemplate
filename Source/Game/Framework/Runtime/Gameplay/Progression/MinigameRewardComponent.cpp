@@ -100,62 +100,55 @@ namespace sw
 
     bool MinigameRewardComponent::applyResult( const MinigameResult& result )
     {
-        bool       bAllApplied = true;
-        const auto count       = [this, &bAllApplied]( bool bApplied )
-        {
-            if ( bApplied )
-                _appliedCount.add();
-            else
-                bAllApplied = false;
-        };
+        bool bAllApplied = true;
         for ( const MinigameResultValue& value : result._listValue )
         {
             bool bInTable = false;
-            for ( const MinigameRewardEffect& reward : _listReward )
+            // 표 넷이 같은 줄 고르기를 쓴다. @p apply 는 그 줄의 보상을 주고 주었는지를 돌려준다.
+            const auto applyRows = [this, &value, &bInTable, &bAllApplied]( const auto& listRow, const auto& apply )
             {
-                if ( reward._value != value._name )
-                    continue;
-                bInTable = true;
-                count( applyEffect( result, value, reward ) );
-            }
-            for ( const MinigameRewardCurrency& reward : _listCurrency )
-            {
-                if ( reward._value != value._name )
-                    continue;
-                bInTable                       = true;
-                WalletComponent* const pWallet = findOnPlayerState<WalletComponent>( result, value );
-                if ( pWallet != nullptr && value._amount > 0 )
+                for ( const auto& reward : listRow )
                 {
-                    pWallet->getWallet().add( reward._currency, value._amount );
+                    if ( reward._value != value._name )
+                        continue;
+                    bInTable = true;
+                    if ( apply( reward ) )
+                        _appliedCount.add();
+                    else
+                        bAllApplied = false;
                 }
-                else if ( pWallet != nullptr )
+            };
+            applyRows( _listReward, [&]( const MinigameRewardEffect& reward )
+            { return applyEffect( result, value, reward ); } );
+            applyRows( _listCurrency, [&]( const MinigameRewardCurrency& reward )
+            {
+                WalletComponent* const pWallet = findOnPlayerState<WalletComponent>( result, value );
+                if ( pWallet == nullptr )
+                    return false;
+                if ( value._amount <= 0 )
                 {
                     SW_LOG_ERROR_ID( "MinigameReward.AmountNotPositive", "Minigame '%#' result value '%#' is %# - a currency reward must be above 0", result._minigame.c_str(), value._name.c_str(),
                                      value._amount );
+                    return false;
                 }
-                count( pWallet != nullptr && value._amount > 0 );
-            }
+                pWallet->getWallet().add( reward._currency, value._amount );
+                return true;
+            } );
             const int32 amount = static_cast<int32>( MathUtil::clamp<int64>( value._amount, -MathUtil::kMaxInt32, MathUtil::kMaxInt32 ) );
-            for ( const MinigameRewardReputation& reward : _listReputation )
+            applyRows( _listReputation, [&]( const MinigameRewardReputation& reward )
             {
-                if ( reward._value != value._name )
-                    continue;
-                bInTable                               = true;
                 ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>( result, value );
                 if ( pReputation != nullptr )
                     (void)pReputation->getReputation().changeValue( reward._faction, amount ); // 바뀐 양은 세력 범위가 정한다
-                count( pReputation != nullptr );
-            }
-            for ( const MinigameRewardQuest& reward : _listQuest )
+                return pReputation != nullptr;
+            } );
+            applyRows( _listQuest, [&]( const MinigameRewardQuest& reward )
             {
-                if ( reward._value != value._name )
-                    continue;
-                bInTable                           = true;
                 QuestLogComponent* const pQuestLog = findOnPlayerState<QuestLogComponent>( result, value );
                 if ( pQuestLog != nullptr )
                     (void)pQuestLog->getQuestLog().notify( reward._kind, reward._target, amount ); // 그 목표를 세는 퀘스트가 없으면 0 이다
-                count( pQuestLog != nullptr );
-            }
+                return pQuestLog != nullptr;
+            } );
             if ( bInTable )
                 continue;
             SW_LOG_ERROR_ID( "MinigameReward.UnknownValue", "Minigame '%#' result value '%#' has no row in the reward tables of '%#' - add a row for it", result._minigame.c_str(),

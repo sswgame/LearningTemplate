@@ -15,16 +15,12 @@
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/Component/AdventureGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoomLook.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 #include "Game/Samples/Hub/Velmora/VelmoraEncounterGameModeComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class GameObjectManager;
-    class VelmoraEncounterGameModeComponent;
-
     /**
      * @class VelmoraEncounterViewComponent
      * @brief 공격 · 대시 누름을 프레임마다 전투 입력 명령으로 넘기고 열린 룸을 그립니다.
@@ -102,7 +98,7 @@ namespace sw
         {
             _roomLook.forEachSphere( encounter.getRoom(), [this, &manager]( const AbsolutePosition& position, float32 radius, const SRGBColor& color )
             { (void)_sphereViews.show( manager, _spherePrefab, position, float3{ radius * 2.0f }, 0.0f, color ); } );
-            const AdventureGameModeComponent* const pDirector = encounter.getRoom().isPlayerInvulnerable() ? PlayerComponentUtil::findOnOwner<AdventureGameModeComponent>( *this ) : nullptr;
+            const AdventureGameModeComponent* const pDirector = encounter.getRoom().isPlayerInvulnerable() ? findSiblingComponent<AdventureGameModeComponent>() : nullptr;
             if ( pDirector != nullptr )
             {
                 (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( pDirector->getPlayerPosition(), _invulnerableHeight ), float3{ _invulnerableRadius * 2.0f }, 0.0f,

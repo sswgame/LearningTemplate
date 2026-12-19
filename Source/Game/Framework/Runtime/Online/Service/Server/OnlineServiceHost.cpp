@@ -265,7 +265,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::ExternalFailure, "online service host could not set up its stream endpoint" } );
         }
         _requestServer.initialize( &_endpoint, settings._requestSettings );
-        if ( _requestServer.registerMethod( OnlineHostMethod::kHello, SW_DELEGATE_METHOD( NetRequestFunction, &OnlineServiceHost::onNetRequest, this ) ) == false || _requestServer.registerMethod( OnlineHostMethod::kPing, SW_DELEGATE_METHOD( NetRequestFunction, &OnlineServiceHost::onNetRequest, this ) ) == false )
+        if ( _requestServer.registerMethod( OnlineHostMethod::kHello, SW_DELEGATE_METHOD( NetRequestFunction, &OnlineServiceHost::onNetRequest, this ) ) == false )
         {
             releaseTransportSide();
             return unexpected( Error{ ErrorKind::AlreadyExists, "online service host methods are already registered" } );
@@ -278,10 +278,7 @@ namespace sw
                 releaseTransportSide();
                 return exposure;
             }
-            for ( uint16 offset = 0; offset < OnlineMethodRange::kMethodCount; ++offset )
-            {
-                (void)_requestServer.registerMethod( static_cast<uint16>( pService->getMethodRange() + offset ), SW_DELEGATE_METHOD( NetRequestFunction, &OnlineServiceHost::onNetRequest, this ) ); // registerServerService 가 겹침을 이미 봤다
-            }
+            (void)registerMethodRange( pService->getMethodRange() ); // registerServerService 가 겹침을 이미 봤다
         }
         if ( _listenerTransport->initialize( &_endpoint, settings._transportSettings ) == false || _listenerTransport->listen( settings._listenAddress ) == false )
         {
@@ -348,16 +345,13 @@ namespace sw
             SW_LOG_ERROR_ID( "OnlineHost.RangeNotABase", "Online service range %# is not a range base (a multiple of 0x100 above the host range)", static_cast<uint32>( range ) );
             return false;
         }
-        for ( const IOnlineServerService* pExisting : _listService )
+        if ( findService( range ) != nullptr )
         {
-            if ( pExisting->getMethodRange() == range )
-            {
-                // Reject: 부른 쪽(`IOnlineServerKit::registerServerService`)이 false 를 `AlreadyExists` 오류로 바꿔 서버 기동을 멈춘다. 언리얼 · Godot 의 클래스 등록처럼 먼저 것을 둔다.
-                StringBuilder<constant::buffer::kMax32> rangeName;
-                rangeName.appendFormat( "%#", static_cast<uint32>( range ) );
-                reportRegistrationRejected( RegistrationResult::DuplicateName, "Online service method range", rangeName.view(), nullptr, DuplicateNamePolicy::Reject );
-                return false;
-            }
+            // Reject: 부른 쪽(`IOnlineServerKit::registerServerService`)이 false 를 `AlreadyExists` 오류로 바꿔 서버 기동을 멈춘다. 언리얼 · Godot 의 클래스 등록처럼 먼저 것을 둔다.
+            StringBuilder<constant::buffer::kMax32> rangeName;
+            rangeName.appendFormat( "%#", static_cast<uint32>( range ) );
+            reportRegistrationRejected( RegistrationResult::DuplicateName, "Online service method range", rangeName.view(), nullptr, DuplicateNamePolicy::Reject );
+            return false;
         }
         if ( _bInitialized == SW_TRUE )
         {
@@ -367,18 +361,25 @@ namespace sw
                 SW_LOG_ERROR_ID( "OnlineHost.ExposureRefused", "%#", exposure.error() );
                 return false;
             }
-            for ( uint16 offset = 0; offset < OnlineMethodRange::kMethodCount; ++offset )
-            {
-                if ( _requestServer.registerMethod( static_cast<uint16>( range + offset ), SW_DELEGATE_METHOD( NetRequestFunction, &OnlineServiceHost::onNetRequest, this ) ) )
-                    continue;
-                for ( uint16 undo = 0; undo < offset; ++undo )
-                {
-                    _requestServer.unregisterMethod( static_cast<uint16>( range + undo ) );
-                }
+            if ( registerMethodRange( range ) == false )
                 return false;
-            }
         }
         _listService.push_back( pService );
+        return true;
+    }
+
+    bool OnlineServiceHost::registerMethodRange( uint16 range )
+    {
+        for ( uint16 offset = 0; offset < OnlineMethodRange::kMethodCount; ++offset )
+        {
+            if ( _requestServer.registerMethod( static_cast<uint16>( range + offset ), SW_DELEGATE_METHOD( NetRequestFunction, &OnlineServiceHost::onNetRequest, this ) ) )
+                continue;
+            for ( uint16 undo = 0; undo < offset; ++undo )
+            {
+                _requestServer.unregisterMethod( static_cast<uint16>( range + undo ) );
+            }
+            return false;
+        }
         return true;
     }
 
@@ -503,11 +504,6 @@ namespace sw
             sentCount += sendPushToConnection( connection, kind, body ) ? 1 : 0;
         }
         return sentCount;
-    }
-
-    CacheStoreRouter* OnlineServiceHost::getCacheRouter()
-    {
-        return _settings._pCacheStore != nullptr ? &_cacheRouter : nullptr;
     }
 
     Subscription OnlineServiceHost::subscribeServerBus( string_view topic, IOnlineServerService* pService )
@@ -680,13 +676,6 @@ namespace sw
             (void)respondError( context._token, windowReply.getError() ); // 캐시가 세지 못하면 받지 않는다(fail-closed)
             return;
         }
-        if ( method == OnlineHostMethod::kPing )
-        {
-            BitWriter body;
-            body.writeVarInt( _now.count() );
-            (void)respondOk( context._token, body, NetResponseRetention::Keep ); // 핑은 멱등 키 없이 온다
-            return;
-        }
         IOnlineServerService* pService = findService( method );
         const bool            bServed  = pService != nullptr && OnlineServiceHostInternal::isServedOn( pService->getExposure(), connection._bAdminListener == SW_TRUE );
         if ( bServed == false )
@@ -735,11 +724,8 @@ namespace sw
             return;
         }
         connection._bHelloDone = SW_TRUE;
-        _listenerTransport->markHandshakeComplete( context._token._handle ); // PROXY · WebSocket · TLS · Hello 를 모두 지났다 — 전송의 핸드셰이크 기한을 푼다
-        BitWriter answer;
-        answer.writeVarUint( _settings._pRemoteConfig != nullptr ? _settings._pRemoteConfig->getSnapshotHash() : 0 );
-        answer.writeVarInt( _now.count() );
-        (void)respondOk( context._token, answer, NetResponseRetention::Keep ); // Hello 는 멱등 키 없이 온다
+        _listenerTransport->markHandshakeComplete( context._token._handle );        // PROXY · WebSocket · TLS · Hello 를 모두 지났다 — 전송의 핸드셰이크 기한을 푼다
+        (void)respondOk( context._token, BitWriter{}, NetResponseRetention::Keep ); // 빈 답이다. Hello 는 멱등 키 없이 온다
     }
 
     void OnlineServiceHost::respondVersionMismatch( const NetRequestToken& token )

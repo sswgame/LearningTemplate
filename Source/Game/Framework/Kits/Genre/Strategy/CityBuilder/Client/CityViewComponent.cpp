@@ -59,7 +59,6 @@ namespace sw
         , _bTerrainSpawned{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     CityViewComponent::~CityViewComponent() = default;

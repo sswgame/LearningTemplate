@@ -36,21 +36,6 @@ namespace sw
         return true;
     }
 
-    bool GridInventory::growGrid( int32 width, int32 height )
-    {
-        const bool bSizeValid = _topology._width <= width && width <= kMaxSide && _topology._height <= height && height <= kMaxSide;
-        if ( bSizeValid == false )
-            return false;
-        _topology = GridTopology( width, height );
-        _listCell.assign( static_cast<size_t>( _topology.getCellCount() ), kNoInstance );
-        for ( const GridItem& item : _listItem )
-        {
-            fillItemCells( item, item._instanceID );
-        }
-        ++_revision;
-        return true;
-    }
-
     void GridInventory::clear()
     {
         _listItem.clear();
@@ -204,14 +189,6 @@ namespace sw
         fillItemCells( item, instanceID );
         ++_revision;
         return true;
-    }
-
-    bool GridInventory::rotateItem( uint32 instanceID )
-    {
-        const GridItem* pItem = findInstance( instanceID );
-        if ( pItem == nullptr )
-            return false;
-        return moveItem( instanceID, pItem->_x, pItem->_y, pItem->_bRotated == SW_FALSE );
     }
 
     optional<uint32> GridInventory::findInstanceAt( int32 x, int32 y ) const

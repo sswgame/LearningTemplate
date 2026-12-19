@@ -189,7 +189,6 @@ namespace sw
         , _loadedHeightfieldPath{}
         , _spatialEntry{}
     {
-        setCanEverTick( true );
     }
 
     TerrainComponent::~TerrainComponent()

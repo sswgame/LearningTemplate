@@ -125,6 +125,35 @@ SW_TEST_CASE( BitStreamTest, BitReaderRejectsNonFiniteFloatsAndTruncatedVarUint3
 }
 
 /**
+ * @brief [BitStreamTest] 벡터 쓰기 · 읽기는 성분마다 `writeFloat` · `readFiniteFloat` 와 같은 비트이고, 성분 하나라도 유한하지 않으면 실패다
+ */
+SW_TEST_CASE( BitStreamTest, VectorFloatsMatchComponentFloatsAndRejectNonFinite )
+{
+    BitWriter writer;
+    writer.writeFloat3( float3( 1.0f, -2.5f, 3.0f ) );
+    writer.writeFloat4( float4( 0.5f, 0.25f, -1.0f, 8.0f ) );
+    BitWriter components;
+    for ( const float32 value : { 1.0f, -2.5f, 3.0f, 0.5f, 0.25f, -1.0f, 8.0f } )
+    {
+        components.writeFloat( value );
+    }
+    SW_EXPECT_TRUE( writer.getBytes() == components.getBytes() );
+
+    BitReader    reader( writer.getBytes().data(), writer.getByteCount() );
+    const float3 vector3 = reader.readFiniteFloat3();
+    const float4 vector4 = reader.readFiniteFloat4();
+    SW_EXPECT_FALSE( reader.hasFailed() );
+    SW_EXPECT_TRUE( vector3 == float3( 1.0f, -2.5f, 3.0f ) ); // 성분 차례가 바뀌면 진다
+    SW_EXPECT_TRUE( vector4 == float4( 0.5f, 0.25f, -1.0f, 8.0f ) );
+
+    BitWriter nanWriter;
+    nanWriter.writeFloat3( float3( 1.0f, std::numeric_limits<float32>::quiet_NaN(), 3.0f ) );
+    BitReader nanReader( nanWriter.getBytes().data(), nanWriter.getByteCount() );
+    (void)nanReader.readFiniteFloat3(); // 실패 깃발을 보는 것이 목적이다 — 아래 단언이 본다
+    SW_EXPECT_TRUE( nanReader.hasFailed() );
+}
+
+/**
  * @brief [BitStreamTest] 한 번에 32 비트를 넘는 비트 수는 32 로 잘라 쓰거나 읽지 않고 실패로 남는다
  * @details 예전에는 `writeBits( value, 40 )` 이 32 비트를 쓰고 조용히 넘어갔다. 쓰는 쪽이 센 비트 수와 스트림이 어긋나 뒤의 모든 필드가 밀린다.
  */

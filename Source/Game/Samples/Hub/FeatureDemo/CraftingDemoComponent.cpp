@@ -10,7 +10,6 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -51,9 +50,8 @@ namespace sw
 
     CharacterEquipmentComponent* CraftingDemoComponent::findCharacter() const
     {
-        GameObject*                  pObject    = engine::findActiveObject( _characterName );
-        CharacterEquipmentComponent* pCharacter = pObject != nullptr ? pObject->getComponent<CharacterEquipmentComponent>() : nullptr;
-        return pCharacter != nullptr && pCharacter->isStarted() ? pCharacter : nullptr;
+        GameObjectManager* const pManager = findMutableManager();
+        return pManager != nullptr ? CharacterEquipmentComponent::findStarted( *pManager, _characterName ) : nullptr;
     }
 
     optional<CraftResult> CraftingDemoComponent::submitCommand( const InventoryCommand& command )

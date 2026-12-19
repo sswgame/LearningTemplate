@@ -11,7 +11,7 @@ namespace sw
     bool Ballistics::computeLaunchDirection( const float3& from, const float3& to, float32 speed, float32 gravityScale, bool bHighArc, float3& outDirection )
     {
         const float3  delta      = to - from;
-        const float32 horizontal = MathUtil::sqrt( delta._x * delta._x + delta._z * delta._z );
+        const float32 horizontal = delta.getHorizontal().getLength();
         const float32 gravity    = PhysicsSubsystem::getConfiguredGravityMagnitude() * gravityScale;
         if ( speed <= 0.0f )
             return false;

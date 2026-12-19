@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelAutoPlayControllerComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Spatial/GridTopology.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -62,8 +63,8 @@ namespace sw
         // 바라보기: 요(yaw)는 천천히 돌고 피치는 아래를 조금 봅니다. 그 방향의 점을 초점으로 두면 베이스 클래스가 조종 회전을 돌립니다.
         const float32 yaw   = getControlYaw() + deltaTime * ( cycle < cycleSeconds * 0.5f ? _turnRightRate : _turnLeftRate );
         const float32 pitch = _lookDownPitch.radians();
-        const float3  flat  = float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
-        const float3  look  = float3{ flat._x * MathUtil::cos( pitch ), MathUtil::sin( pitch ), flat._z * MathUtil::cos( pitch ) };
+        const float3  flat  = OrientationUtil::computeLookDirection( yaw, 0.0f );
+        const float3  look  = OrientationUtil::computeLookDirection( yaw, pitch );
         const float3  eye   = pPlayer->getBody().getEyePosition();
         const float3  feet  = pPlayer->getBody().getPosition();
         blackboard.set( Internal::kFocusPointKey, eye + look * _focusDistance );

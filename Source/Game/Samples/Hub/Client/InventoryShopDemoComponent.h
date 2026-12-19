@@ -62,6 +62,8 @@ namespace sw
         /** @brief 이 컴포넌트와 같은 오브젝트 관리자의 캐릭터 장비 컴포넌트입니다(시작했을 때만 — 재생 세계에서도 그 세계의 캐릭터를 찾는다). */
         CharacterEquipmentComponent* findCharacter() const;
         void                         closeScreens();
+        /** @brief @p outShop 을 가게 카탈로그와 아이템 표로 세웁니다. 둘 중 하나가 없으면 false 입니다. */
+        bool initializeShop( ShopManager& outShop ) const;
         /** @brief 가게 알림 @p kind 에 낼 소리 칸입니다. 되사기는 산 소리를 같이 쓴다. */
         const hashed_string& findSound( ShopEvent::Kind kind ) const;
 

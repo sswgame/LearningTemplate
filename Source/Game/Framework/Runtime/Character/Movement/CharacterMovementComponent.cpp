@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
@@ -10,6 +11,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -52,7 +54,6 @@ namespace sw
         , _bClimbing{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     void CharacterMovementComponent::onBeginPlay()
@@ -140,7 +141,7 @@ namespace sw
 
         // 몸 방향 — 조종 요, 또는 움직이는 쪽.
         float32       targetYaw   = inoutState._facingYaw;
-        const float32 movingSpeed = MathUtil::sqrt( inoutState._velocity._x * inoutState._velocity._x + inoutState._velocity._z * inoutState._velocity._z );
+        const float32 movingSpeed = inoutState._velocity.getHorizontal().getLength();
         if ( _facingMode == PawnFacingMode::ControlYaw )
             targetYaw = intent._controlYaw;
         else if ( movingSpeed > Internal::kMinFacingSpeed )
@@ -263,18 +264,9 @@ namespace sw
 
     void CharacterMovementComponent::copyTuning( const CharacterMovementComponent& source )
     {
-        _sprintButton      = source._sprintButton;
-        _jumpButton        = source._jumpButton;
-        _walkSpeed         = source._walkSpeed;
-        _sprintSpeed       = source._sprintSpeed;
-        _acceleration      = source._acceleration;
-        _deceleration      = source._deceleration;
-        _jumpSpeed         = source._jumpSpeed;
-        _swimSpeed         = source._swimSpeed;
-        _climbPushOffSpeed = source._climbPushOffSpeed;
-        _climbRelease      = source._climbRelease;
-        _turnRate          = source._turnRate;
-        _facingMode        = source._facingMode;
+        // 튜닝 칸은 선언이 정한다 — 새 칸도 서버가 세운 몸에 함께 실린다.
+        if ( PropertySerializer::copyAuthoredProperties( *StaticType(), ObjectAddress{ &source }, MutableObjectAddress{ this } ) == false )
+            SW_LOG_ERROR_ID( "CharacterMovement.TuningCopyFailed", "CharacterMovementComponent: 이동 설정 칸을 사본 몸에 옮기지 못했다" );
         resolveButtons();
     }
 } // namespace sw

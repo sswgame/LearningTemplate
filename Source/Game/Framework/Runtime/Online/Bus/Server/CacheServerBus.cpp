@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/Bus/Server/CacheServerBus.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Serialization/ByteReader.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
@@ -53,12 +54,8 @@ namespace sw
 
     void CacheServerBus::publish( string_view topic, const uint8* pData, int32 size )
     {
-        const bool bValid = isValidTopic( topic ) && 0 <= size && size <= kMaxMessageSize && ( size == 0 || pData != nullptr );
-        if ( bValid == false )
-        {
-            SW_LOG_WARNING_ID( "ServerBus.InvalidMessage", "Dropped a bus message: topic '%#' size %#", topic, size );
+        if ( validateMessage( topic, pData, size ) == false )
             return;
-        }
         if ( _pRouter == nullptr || _pRouter->getStore() == nullptr )
         {
             SW_LOG_WARNING_ID( "ServerBus.NoRouter", "Dropped a bus message on topic '%#' - the cache router is not initialized", topic );
@@ -76,16 +73,10 @@ namespace sw
 
     void CacheServerBus::subscribe( string_view topic )
     {
-        if ( isValidTopic( topic ) == false )
-        {
-            SW_LOG_WARNING_ID( "ServerBus.InvalidTopic", "Ignored a bus subscription to an invalid topic '%#'", topic );
+        if ( validateSubscription( topic ) == false )
             return;
-        }
-        for ( const TopicSubscription& subscription : _listSubscription )
-        {
-            if ( subscription._topic == topic )
-                return;
-        }
+        if ( VectorUtil::containsBy<&TopicSubscription::_topic>( _listSubscription, topic ) )
+            return;
         if ( _pRouter == nullptr )
         {
             SW_LOG_WARNING_ID( "ServerBus.NoRouter", "Bus subscription to '%#' failed - no cache router is bound", topic );
@@ -102,13 +93,7 @@ namespace sw
 
     void CacheServerBus::unsubscribe( string_view topic )
     {
-        for ( size_t index = 0; index < _listSubscription.size(); ++index )
-        {
-            if ( _listSubscription[index]._topic != topic )
-                continue;
-            _listSubscription.erase( _listSubscription.begin() + static_cast<ptrdiff_t>( index ) );
-            return;
-        }
+        VectorUtil::removeSingleBy<&TopicSubscription::_topic>( _listSubscription, topic );
     }
 
     int32 CacheServerBus::pollMessages( vector<ServerBusMessage>& outListMessage )

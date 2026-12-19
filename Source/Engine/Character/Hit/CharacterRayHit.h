@@ -24,6 +24,8 @@ namespace sw
     /** @brief 광선이 처음 맞은 것입니다. 2D 면 Z = 0 입니다. */
     struct SW_API CharacterRayHit
     {
+        static constexpr uint32 kAllLayers = 0xFFFFFFFFu; ///< 모든 레이어를 보는 `layerMask`
+
         const GameObject* _pObject{ nullptr }; ///< 맞은 바디의 오브젝트(사용자 값이 오브젝트 id 가 아니면 nullptr). 광선은 읽기라 const 매니저로 쏘므로 읽기 전용이다
         PhysicsBodyHandle _body{};
         float3            _point{};

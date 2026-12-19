@@ -49,25 +49,6 @@ namespace sw
         return true;
     }
 
-    void Inventory::resize( int32 slotCount, vector<InventorySlot>& outListOverflow )
-    {
-        outListOverflow.clear();
-        const size_t newCount = static_cast<size_t>( MathUtil::max( 0, slotCount ) );
-        if ( newCount < _listSlot.size() )
-        {
-            // 줄어드는 슬롯의 아이템은 남는 빈 슬롯으로 먼저 옮긴다.
-            vector<InventorySlot> listCut( _listSlot.begin() + static_cast<ptrdiff_t>( newCount ), _listSlot.end() );
-            _listSlot.resize( newCount );
-            for ( const InventorySlot& stack : listCut )
-            {
-                if ( stack.isEmpty() == false && placeInEmptySlot( stack ) == false )
-                    outListOverflow.push_back( stack );
-            }
-        }
-        _listSlot.resize( newCount );
-        ++_revision;
-    }
-
     bool Inventory::placeInEmptySlot( const InventorySlot& stack )
     {
         for ( InventorySlot& slot : _listSlot )
@@ -187,7 +168,9 @@ namespace sw
         const int32 neededSlots = stack._count / maxStack + ( stack._count % maxStack != 0 ? 1 : 0 );
         if ( computeWeightRoom( stack._itemID, stack._count ) < stack._count || countEmptySlots() < neededSlots )
             return false;
-        int32 left = stack._count;
+        // 내구도가 0 인 조각은 아이템 id · 수만 적어 새로 만든 것이다(다 닳은 칸은 `reduceSlotDurability` 가 지운다) — `addItem` 처럼 최대치로 넣는다.
+        const bool bFreshDurable = bNoDurability == false && stack._durability <= 0.0f;
+        int32      left          = stack._count;
         for ( InventorySlot& slot : _listSlot )
         {
             if ( left <= 0 )
@@ -196,9 +179,25 @@ namespace sw
                 continue;
             slot        = stack;
             slot._count = MathUtil::min( left, maxStack );
+            if ( bFreshDurable )
+                slot._durability = pDef->_maxDurability;
             left -= slot._count;
         }
         ++_revision;
+        return true;
+    }
+
+    bool Inventory::addStacks( const vector<InventorySlot>& listStack )
+    {
+        const Inventory before = *this;
+        for ( const InventorySlot& stack : listStack )
+        {
+            if ( addStack( stack ) == false )
+            {
+                *this = before;
+                return false;
+            }
+        }
         return true;
     }
 
@@ -243,8 +242,7 @@ namespace sw
 
     InventorySlot Inventory::takeFromSlot( int32 slot, int32 count )
     {
-        const bool bInvalidTakeRequest = isValidSlot( slot ) == false || count <= 0 || _listSlot[static_cast<size_t>( slot )].isEmpty();
-        if ( bInvalidTakeRequest )
+        if ( findFilledSlot( slot ) == nullptr || count <= 0 )
             return InventorySlot{};
         InventorySlot& source = _listSlot[static_cast<size_t>( slot )];
         InventorySlot  taken  = source;
@@ -345,7 +343,7 @@ namespace sw
             const int32 rhsRarity = pRhs != nullptr ? pRhs->_rarity : 0;
             if ( lhsRarity != rhsRarity )
                 return lhsRarity > rhsRarity;
-            return string_view( lhs._itemID.c_str() ) < string_view( rhs._itemID.c_str() );
+            return lhs._itemID.lexicalLess( rhs._itemID );
         } );
         for ( size_t index = 0; index < _listSlot.size(); ++index )
         {
@@ -448,15 +446,6 @@ namespace sw
         return weight;
     }
 
-    void Inventory::fillItemStackList( ItemStackList& outItems ) const
-    {
-        for ( const InventorySlot& slot : _listSlot )
-        {
-            if ( slot.isEmpty() == false )
-                outItems.addItem( slot._itemID, slot._count );
-        }
-    }
-
     void Inventory::serializeState( StateIO& io )
     {
         io.value( _maxWeight );
@@ -492,8 +481,7 @@ namespace sw
 
     bool Inventory::setSlotCustomization( int32 slot, const CustomizationValueSet& values )
     {
-        const bool bFilledSlot = isValidSlot( slot ) && _listSlot[static_cast<size_t>( slot )].isEmpty() == false;
-        if ( bFilledSlot == false || _listSlot[static_cast<size_t>( slot )].setCustomization( values ) == false )
+        if ( findFilledSlot( slot ) == nullptr || _listSlot[static_cast<size_t>( slot )].setCustomization( values ) == false )
             return false;
         ++_revision;
         return true;

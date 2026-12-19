@@ -30,7 +30,6 @@ namespace sw
         , _bStarted{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     HousingNetSessionComponent::~HousingNetSessionComponent() = default;

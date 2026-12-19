@@ -81,7 +81,7 @@ namespace sw
 
         /** @brief 계정 id 의 레코드 키입니다(`a` + 16자 16 진수 — 키 규칙 `[0-9a-z_./-]` 안). */
         static string makeRecordKey( uint64 accountID );
-        /** @brief 진행 표(`hub_profile`)입니다. */
+        /** @brief 진행 표(`kTableName`)입니다. */
         static const ServiceRecordTable<HubProfile>& getTable();
         /** @brief 견주기용 바이트입니다 — 표가 싣는 바이트 그대로(같으면 쓰지 않는다). 칸이 선언 범위 밖이면 false 이고 @p outBytes 는 비웁니다. */
         [[nodiscard]] static bool encodeRecord( const HubProfile& profile, vector<uint8>& outBytes );
@@ -135,8 +135,10 @@ namespace sw
             }
         };
 
-        /** @brief 지금 저장소입니다. 없으면 오류를 남기고 nullptr 입니다. */
-        ServiceStore* findStore( const utf8* pPurpose, uint64 accountID ) const;
+        /** @brief 지금 저장소입니다. 묶이지 않았으면 nullptr 입니다. */
+        ServiceStore* findBoundStore() const;
+        /** @brief 계정 @p accountID 의 일을 맡길 저장소입니다. 없으면 오류를 남기고 실패 완료(@p bWrite 갈래)를 다음 `poll` 에 넣은 뒤 nullptr 입니다. */
+        ServiceStore* findStoreOrPushFailure( const utf8* pPurpose, uint64 accountID, bool bWrite ) const;
         void          submitRead( uint64 accountID );
         void          submitWrite( uint64 accountID, AccountState& state, const HubProfile& profile, vector<uint8> bytes );
         /** @brief 쓰기가 남지 않은 계정의 기다리던 읽기 · 지우기를 처리합니다. 계정을 지웠으면 true 입니다. */

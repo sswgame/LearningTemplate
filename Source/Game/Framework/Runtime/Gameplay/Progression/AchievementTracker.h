@@ -65,7 +65,6 @@ namespace sw
         Subscription                                     _statSubscription;
         MulticastDelegate<void( const AchievementDef& )> _unlockMulticast;
         const StatCatalog*                               _pCatalog;
-        PlayerStats*                                     _pStats;
         IPlatformServices*                               _pPlatform;
     };
 } // namespace sw

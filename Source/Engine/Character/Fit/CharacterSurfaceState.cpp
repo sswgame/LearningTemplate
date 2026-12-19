@@ -54,11 +54,7 @@ namespace sw
 
     void SurfaceChannelTable::addChannel( const SurfaceChannelDef& channel )
     {
-        SurfaceChannelDef* pExisting = VectorUtil::findBy<&SurfaceChannelDef::_name>( _listChannel, channel._name );
-        if ( pExisting != nullptr )
-            *pExisting = channel;
-        else
-            _listChannel.push_back( channel );
+        VectorUtil::upsertBy<&SurfaceChannelDef::_name>( _listChannel, channel );
     }
 
     optional<uint32> SurfaceChannelTable::findChannelIndex( const hashed_string& name ) const

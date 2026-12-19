@@ -37,17 +37,6 @@ namespace sw
         {
             static constexpr uint32 kMaxHullPoint = 256; ///< 볼록 껍질 점 상한(넘으면 고르게 솎는다)
 
-            static MeshSkinVertex toMeshSkin( const SkinInfluence& influence )
-            {
-                MeshSkinVertex skin;
-                for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
-                {
-                    skin._arrJoint[slot]  = influence._arrJoint[slot];
-                    skin._arrWeight[slot] = influence._arrWeight[slot];
-                }
-                return skin;
-            }
-
             /** @brief 형상(인덱스)을 인덱스 없는 정점 목록으로 펼쳐 덧붙입니다(캡). 색은 흰색입니다. */
             static void appendUnindexed( const AppearanceGeometry& geometry, vector<MeshVertex>& inoutListVertex, vector<MeshSkinVertex>* pInOutListSkin )
             {
@@ -55,7 +44,7 @@ namespace sw
                 {
                     inoutListVertex.push_back( MeshVertex::make( geometry._listPosition[index], geometry._listNormal[index], geometry._listUV[index] ) );
                     if ( pInOutListSkin != nullptr )
-                        pInOutListSkin->push_back( geometry.isSkinned() ? toMeshSkin( geometry._listSkin[index] ) : MeshSkinVertex{} );
+                        pInOutListSkin->push_back( geometry.isSkinned() ? CharacterMeshUtil::toMeshSkin( geometry._listSkin[index] ) : MeshSkinVertex{} );
                 }
             }
 

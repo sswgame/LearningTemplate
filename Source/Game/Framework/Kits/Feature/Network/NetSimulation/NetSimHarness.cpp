@@ -7,11 +7,19 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Config/GameConfig.h"
 #include "Engine/Config/NetSendThrottleSettings.h"
+#include "Engine/Content/AssetID.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneDocument.h"
+
+#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameDefinition.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -130,6 +138,28 @@ namespace sw
     GameObjectManager& NetSimWorld::getObjectManager()
     {
         return *_pScene->getObjectManager();
+    }
+
+    bool NetSimWorld::instantiateMinigameMap( string_view minigame )
+    {
+        GamePack packConfig{};
+        packConfig._packRoot = game::getSubsystem<const GameConfig>()._packRoot;
+        MinigameDefinition definition{};
+        if ( MinigameSubsystem::loadDefinitionFile( packConfig, minigame, definition ) == false )
+            return false; // 이유는 읽기가 남겼다
+        const string& scenePath = definition._map.get();
+        SceneDocument document{};
+        if ( document.load( AssetID{ scenePath } ) == false )
+        {
+            SW_LOG_ERROR_ID( "NetSimHarness.MinigameMapNotLoaded", "넷 시뮬 월드 %#: 미니게임 '%#' 의 맵 '%#' 을 읽지 못했다 - 월드는 빈 채로 남는다", _worldIndex, minigame, scenePath );
+            return false;
+        }
+        if ( _pScene->instantiate( document ) == false )
+        {
+            SW_LOG_ERROR_ID( "NetSimHarness.MinigameMapNotInstantiated", "넷 시뮬 월드 %#: 미니게임 '%#' 의 맵 '%#' 을 풀지 못했다 - 월드는 덜 찬 채로 남는다", _worldIndex, minigame, scenePath );
+            return false;
+        }
+        return true;
     }
 
     void NetSimWorld::start( INetSimGame* pGame )

@@ -72,11 +72,13 @@ namespace sw
          *                      (어느 `https://` 연결이든 HTTP/2 가 될 수 있어 상한 없이 서지 않는다). 응답 본문 상한은 @p settings 의 값을 씁니다.
          */
         [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const HTTPClientDesc& settings, const HTTP2ConnectionDesc& http2Settings );
-        /** @brief 날아가던 요청은 전송 실패로 끝나고 다음 `pollResponses` 가 회수한다. */
+        /** @brief 날아가던 요청은 전송 실패로 끝나고 다음 `pollResponses` 가 회수한다. 등록한 TLS 컨텍스트도 놓는다(띄우기 전에 불러도). */
         void shutdown();
 
         /** @brief @p host 의 `https://` 요청에 쓸 TLS 컨텍스트를 등록합니다. 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
         void registerTLSContext( string_view host, ITLSContext* pTLSContext );
+        /** @brief @p host 에 TLS 컨텍스트를 등록했습니다(`registerTLSContext`). */
+        [[nodiscard]] bool hasTLSContext( const string& host ) const;
         /** @brief 요청을 맡깁니다. 0 이 아닌 요청 id 입니다(응답의 `_requestID`). 응답은 반드시 한 번 온다(실패도). */
         uint64 submitRequest( const HTTPClientRequest& request );
         /** @brief 전송을 돌리고(I/O 스레드가 없을 때) 이름 해석 · 시한을 봅니다. */

@@ -202,6 +202,8 @@ namespace sw
         /** @brief 위와 같되 쓰기 가능한 몸입니다 — 틱 밖 · 틱 뒤(`flushPending`)에서만 부른다(쓰기 가능한 매니저를 꺼낸다). */
         GameObject* findMutableBodyObject();
         uint32      getHitCount() const { return _hitCount; }
+        /** @brief 쏜 발 가운데 적을 맞힌 몫(0..1)입니다. 근접 적중은 빼고, 쏜 적이 없으면 0 입니다. */
+        float64 computeShotAccuracy() const;
         /** @brief 매치 서버가 알려 준 체력입니다(아직 받지 않았으면 -1). */
         FUNCTION( Watch = "Shooter.ServerHealth", Tooltip = "Health the match server last reported to the first shooter player (-1 before the first report)" )
         float32 getServerHealth() const { return _bServerHealth == SW_TRUE ? _serverHealth : -1.0f; }
@@ -281,6 +283,8 @@ namespace sw
         float32 computeEyeHeight() const;
         /** @brief 발사 · 근접의 눈 자리입니다(씬) — 예측 보정 오프셋이 없는 시뮬레이션 자리다. */
         float3 computeAimOrigin() const;
+        /** @brief 절대 발 자리 @p feet 위의 눈 자리입니다(씬). */
+        float3 computeEyeAbove( const AbsolutePosition& feet ) const;
         /** @brief 같은 오브젝트의 몸 이동입니다. 없으면 nullptr 입니다. */
         ShooterBodyMovementComponent* findMovement() const;
         /** @brief 방아쇠를 당깁니다. 눈에서 @p aimDirection 으로 쏘고, 반동은 @p camera 에 준다. */
@@ -296,6 +300,8 @@ namespace sw
         bool strikePlayer( ShooterPlayerComponent& inoutVictim, float32 damage );
         /** @brief 근접 창의 이번 프레임 칼날을 쓸어 맞힙니다(틱 뒤 · 게임 스레드). 클라이언트는 맞음을 서버에 주장합니다. */
         void resolveMelee( GameObjectManager& manager );
+        /** @brief 적을 맞힌 표시와 소리를 냅니다(사격 · 근접 · 서버가 인정한 맞음). */
+        void showEnemyHit();
         /**
          * @brief 총구의 월드 위치를 찾습니다. 1인칭이면 손에 든 총(무기 외형 소켓 에셋의 `Muzzle`), 아니면 몸 외형의 `MainHand.Muzzle` 입니다.
          * @return 소켓 · 외형 데이터가 없으면 무엇이 빠졌는지 오류를 남기고 false 입니다 — 다른 자리로 대신하지 않는다(탄도선 · 섬광을 내지 않는다).
@@ -435,8 +441,10 @@ namespace sw
         int32 _weaponIndex{ 0 };
         PROPERTY( RuntimeState, Watch = "Shooter.ShotCount", Tooltip = "Shots the first shooter player fired" )
         uint32 _shotCount{ 0 }; ///< 반동 방향과 한 방아쇠의 광선 묶음 번호도 이 수다
-        PROPERTY( RuntimeState, Watch = "Shooter.EnemyHitCount", Tooltip = "Shots of the first shooter player that hit an enemy" )
+        PROPERTY( RuntimeState, Watch = "Shooter.EnemyHitCount", Tooltip = "Hits of the first shooter player on an enemy (shots and melee)" )
         uint32 _hitCount{ 0 };
+        PROPERTY( RuntimeState )
+        uint32 _meleeHitCount{ 0 }; ///< `_hitCount` 가운데 근접 몫. 명중률은 총 발사만 센다
         PROPERTY( RuntimeState )
         uint32 _hitReactionCount{ 0 };
         PROPERTY( RuntimeState )

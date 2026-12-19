@@ -12,6 +12,7 @@
 #include "Engine/Behavior/AttributeName.h"
 #include "Engine/Behavior/ConditionRegistry.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityActions.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
@@ -53,40 +54,12 @@ namespace sw
                 return context.find<ZoneSampleSlot>();
             }
 
-            static float64 readDepth01( const GameplayContext& context, const EmptyParams& /*args*/ )
+            /** @brief 표본 칸 @p TField 하나를 읽는 조건입니다. 표본이 없으면 값이 없음(NaN)입니다. */
+            template <float32 ZoneSample::* TField>
+            static float64 readSampleField( const GameplayContext& context, const EmptyParams& /*args*/ )
             {
                 const ZoneSample* pSample = findSample( context );
-                return pSample != nullptr ? static_cast<float64>( pSample->_zoneDepth01 ) : std::nan( "" );
-            }
-
-            static float64 readDistanceToCenter( const GameplayContext& context, const EmptyParams& /*args*/ )
-            {
-                const ZoneSample* pSample = findSample( context );
-                return pSample != nullptr ? static_cast<float64>( pSample->_distanceToCenter ) : std::nan( "" );
-            }
-
-            static float64 readImmersion( const GameplayContext& context, const EmptyParams& /*args*/ )
-            {
-                const ZoneSample* pSample = findSample( context );
-                return pSample != nullptr ? static_cast<float64>( pSample->_immersion ) : std::nan( "" );
-            }
-
-            static float64 readTimeInside( const GameplayContext& context, const EmptyParams& /*args*/ )
-            {
-                const ZoneSample* pSample = findSample( context );
-                return pSample != nullptr ? static_cast<float64>( pSample->_timeInside ) : std::nan( "" );
-            }
-
-            static float64 readImpactSpeed( const GameplayContext& context, const EmptyParams& /*args*/ )
-            {
-                const ZoneSample* pSample = findSample( context );
-                return pSample != nullptr ? static_cast<float64>( pSample->_impactSpeed ) : std::nan( "" );
-            }
-
-            static float64 readContactNormal( const GameplayContext& context, const EmptyParams& /*args*/ )
-            {
-                const ZoneSample* pSample = findSample( context );
-                return pSample != nullptr ? static_cast<float64>( pSample->_contactNormalUp ) : std::nan( "" );
+                return pSample != nullptr ? static_cast<float64>( pSample->*TField ) : std::nan( "" );
             }
 
             static const GameObject* findScopeObject( const ZoneSample& sample, ZoneValueScope scope )
@@ -121,22 +94,6 @@ namespace sw
             static bool compileExpr( string_view text, const string& sourceName, ConditionExpr& outExpr )
             {
                 return ConditionExpr::compile( text, sourceName, outExpr, ConditionNameResolver::none() );
-            }
-
-            /** @brief `x,y,z` 를 읽습니다. 셋이 아니거나 수가 아니면 false 입니다. */
-            static bool parseVector( string_view text, float3& outVector )
-            {
-                const vector<string_view> listToken = StringUtil::split( text, ",", StringSplitParams{ true, false } );
-                float32                   arrValue[3]{};
-                if ( listToken.size() != 3 )
-                    return false;
-                for ( size_t index = 0; index < 3; ++index )
-                {
-                    if ( StringUtil::parseFloat( listToken[index], arrValue[index] ) == false )
-                        return false;
-                }
-                outVector = float3{ arrValue[0], arrValue[1], arrValue[2] };
-                return true;
             }
 
             /** @brief `;` 로 나눈 동작 목록을 읽고 카탈로그 참조를 봅니다. 하나라도 틀리면 false 입니다. */
@@ -207,7 +164,7 @@ namespace sw
                     }
                     case ZoneParamKind::Vector:
                     {
-                        if ( parseVector( text, outParam._vector ) )
+                        if ( XMLReadUtil::parseFloat3( text, outParam._vector ) )
                             return true;
                         SW_LOG_ERROR_ID( "Zone.VectorInvalid", "%#: '%#' is not x,y,z", sourceName, text );
                         return false;
@@ -281,14 +238,7 @@ namespace sw
                     bOk                = compileParam( ZoneParamInfo{ paramDef._name.c_str(), ZoneParamKind::Number }, paramDef._value, sourceName, pCatalog, param ) && bOk;
                     outModule._listParam.push_back( std::move( param ) );
                 }
-                const hashed_string radiusName( "radius" );
-                for ( size_t index = 0; index < outModule._listParam.size(); ++index )
-                {
-                    if ( outModule._listParam[index]._name != radiusName )
-                        continue;
-                    outModule._nearbyRadiusParam = static_cast<uint32>( index );
-                    break;
-                }
+                outModule._nearbyRadiusParam = VectorUtil::findIndexBy<&ZoneCompiledParam::_name, uint32>( outModule._listParam, hashed_string( "radius" ) );
                 // 근처 반경은 대상을 고르기 전에 대상 없는 문맥으로 평가한다(`ZoneTracker::resolveRoleTargets`) — 문맥을 읽는 식은 값이 없어 늘 기본값이 된다.
                 const bool bNearbyRadius = outModule._target == ZoneTargetRole::Nearby && outModule._nearbyRadiusParam.has_value();
                 if ( bNearbyRadius && outModule._listParam[*outModule._nearbyRadiusParam].usesContext() )
@@ -314,12 +264,12 @@ namespace sw
         };
     } // namespace
 
-    SW_CONDITION( zoneDepth01, EmptyParams, &ZoneModuleInternal::readDepth01 );
-    SW_CONDITION( distanceToCenter, EmptyParams, &ZoneModuleInternal::readDistanceToCenter );
-    SW_CONDITION( immersion, EmptyParams, &ZoneModuleInternal::readImmersion );
-    SW_CONDITION( timeInside, EmptyParams, &ZoneModuleInternal::readTimeInside );
-    SW_CONDITION( impactSpeed, EmptyParams, &ZoneModuleInternal::readImpactSpeed );
-    SW_CONDITION( contactNormal, EmptyParams, &ZoneModuleInternal::readContactNormal );
+    SW_CONDITION( zoneDepth01, EmptyParams, &ZoneModuleInternal::readSampleField<&ZoneSample::_zoneDepth01> );
+    SW_CONDITION( distanceToCenter, EmptyParams, &ZoneModuleInternal::readSampleField<&ZoneSample::_distanceToCenter> );
+    SW_CONDITION( immersion, EmptyParams, &ZoneModuleInternal::readSampleField<&ZoneSample::_immersion> );
+    SW_CONDITION( timeInside, EmptyParams, &ZoneModuleInternal::readSampleField<&ZoneSample::_timeInside> );
+    SW_CONDITION( impactSpeed, EmptyParams, &ZoneModuleInternal::readSampleField<&ZoneSample::_impactSpeed> );
+    SW_CONDITION( contactNormal, EmptyParams, &ZoneModuleInternal::readSampleField<&ZoneSample::_contactNormalUp> );
     SW_CONDITION( zoneAttribute, ZoneAttributeArgument, &ZoneModuleInternal::readAttribute );
 } // namespace sw
 

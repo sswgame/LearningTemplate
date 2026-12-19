@@ -27,7 +27,7 @@
 
   <!-- 외형 쇼케이스 — 어떤 컴포넌트도 가리키지 않아 무기 표와 이어지지 않는다(플레이어 무기가 아니라 이 외형이 든 장비다). -->
   <CharacterAppearance id="ShooterRogue" parent="Adventurer" body="body_rogue" tags="Faction.Player">
-    <Value name="OutfitDye" colors="1 1 1 1; 1 0.85 0.7 1"/>
+    <Value name="OutfitDye" color="1 1 1 1; 1 0.85 0.7 1"/>
     <Equip slot="Back" item="cape_rogue"/>
     <Equip slot="MainHand" item="scifi_pistol"/>
   </CharacterAppearance>
@@ -50,7 +50,7 @@
   <CharacterAppearance id="Trilobite" body="body_trilobite" tags="Race.Machine"/>
 
   <CharacterAppearance id="SkeletonBase" schema="Skeleton" bodyType="Male" bodyShape="Average" body="body_skeleton_minion" tags="Race.Undead">
-    <Value name="BoneTint" colors="1 1 1 1; 0.86 0.95 0.82 1; 1 0.86 0.8 1; 0.85 0.85 1 1"/>
+    <Value name="BoneTint" color="1 1 1 1; 0.86 0.95 0.82 1; 1 0.86 0.8 1; 0.85 0.85 1 1"/>
   </CharacterAppearance>
 
   <CharacterAppearance id="SkeletonMinion" parent="SkeletonBase">
@@ -79,19 +79,19 @@
 
   <!-- 씨앗마다 다른 해골 — 몸 · 두건 · 무기를 뽑는다. -->
   <CharacterAppearance id="SkeletonRaider" parent="SkeletonBase" body="body_skeleton_minion,body_skeleton_rogue,body_skeleton_warrior">
-    <Value name="Hood" options="Bare,Hooded"/>
+    <Value name="Hood" option="Bare,Hooded"/>
     <Equip slot="Back" item="cape_skeleton"/>
-    <Equip slot="MainHand" items="blade_skeleton,axe_skeleton"/>
+    <Equip slot="MainHand" item="blade_skeleton,axe_skeleton"/>
   </CharacterAppearance>
 
   <!-- 마을 사람 — 씨앗마다 머리 모양 · 옷을 뽑는다(허브 농장의 villager 프리팹이 NPC 번호를 씨앗으로 준다). 농부는 고정된 차림이다. -->
   <CharacterAppearance id="TownsfolkMale" schema="TownsfolkMale" bodyType="Male" bodyShape="Average" body="body_ubc_male" tags="Race.Human">
-    <Value name="Hair" options="SimpleParted,Buzzed,Bearded"/>
-    <Value name="Outfit" options="Peasant,Ranger"/>
+    <Value name="Hair" option="SimpleParted,Buzzed,Bearded"/>
+    <Value name="Outfit" option="Peasant,Ranger"/>
   </CharacterAppearance>
   <CharacterAppearance id="TownsfolkFemale" schema="TownsfolkFemale" bodyType="Female" bodyShape="Average" body="body_ubc_female" tags="Race.Human">
-    <Value name="Hair" options="Long,Buns,Buzzed"/>
-    <Value name="Outfit" options="Peasant,Ranger"/>
+    <Value name="Hair" option="Long,Buns,Buzzed"/>
+    <Value name="Outfit" option="Peasant,Ranger"/>
   </CharacterAppearance>
   <CharacterAppearance id="Farmer" parent="TownsfolkMale" tags="Faction.Player">
     <Value name="Hair" option="Bearded"/>

@@ -161,7 +161,7 @@ namespace sw
         [[nodiscard]] static ServiceRecordPage readDeletedAccounts( IServiceStoreConnection& connection, string_view cursorKey, int32 maxCount, vector<uint64>& outListAccountID );
         /**
          * @brief 소각 대기의 계정을 키 순으로 훑어 @p maxCount 개를 다 소각할 때까지 남은 잔액을 소각합니다. 다 소각한 계정은 대기에서 뺍니다.
-         * @details 분개 하나에 자산 `kMaxPostingCount` 개씩, 분개 키는 `acct.<16 진>/delete.<첫 자산>` 이다. 인스턴스 아이템은 상태 레코드(`item_state`)도 지운다.
+         * @details 분개 하나에 자산 `kMaxPostingCount` 개씩, 분개 키는 `acct.<16 진>/delete.<첫 자산>` 이다.
          *          커밋이 지면 다음 회차가 다시 읽어 남은 것만 소각하므로 두 번 소각하지 않는다.
          *          태우지 못한 항목(깨진 키 · 거절 · 이어진 충돌)은 대기에 남고 세지 않는다. 앞 @p maxCount 개만 읽으면 그런 항목이 쌓인 머리가 뒤 계정을 영영 막으므로 다음 쪽으로 넘어간다.
          * @return 저장소에 문제가 생기면 그 결과로 멈춥니다. 다 소각한 계정 수는 @p outBurnedCount 입니다.
@@ -248,8 +248,6 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult listHistory( IServiceStoreConnection& connection, const LedgerHolder& holder, string_view cursor, int32 maxCount,
                                                              vector<LedgerJournalEntry>& outListEntry, string& outNextCursor );
         [[nodiscard]] static ServiceStoreResult findJournal( IServiceStoreConnection& connection, string_view journalKey, LedgerJournalEntry& outEntry );
-        /** @brief @p source 의 쓰기를 @p inoutTarget 뒤에 그대로 붙입니다. 부분을 따로 만들어 상한을 본 뒤 합칠 때 쓰며, 우편 넣기와 구매 한도가 그 예입니다. */
-        static void appendWrites( const ServiceTransaction& source, ServiceTransaction& inoutTarget );
         /** @brief 잔액 레코드 바이트를 읽습니다. 검사와 테스트가 씁니다. */
         [[nodiscard]] static bool decodeBalanceRecord( const ServiceRecord& raw, int64& outAmount );
         /** @brief 잔액 키 `<보유자 키>/<자산 id>` 를 읽습니다. 보유자 키(`LedgerHolder::tryParseKey`)나 자산 id 가 규칙 밖이면 false 입니다. */

@@ -89,12 +89,12 @@ namespace sw
             listTerrain.push_back( terrain.key() );
         }
         CitySimulation& city = getMutableCity();
-        if ( findCatalog() == nullptr || city.initialize( *findCatalog(), tileMap._width, tileMap._height, _wallet ) == false )
+        if ( city.initialize( *findCatalog(), tileMap._width, tileMap._height, _wallet ) == false )
             return false; // 범위 밖 도시 설정은 도시가 오류를 남겼다
         if ( NileCityPlanner::paintTerrain( city, tileMap, listTerrain ) == false )
             return false; // 모자란 땅 · 레이어는 플래너가 남겼다
-        if ( _planner.reset( makeCityLayout(), AssetID{ _autoPlanPath.isSet() ? string_view{ _autoPlanPath.get() } : string_view{} } ) == false )
-            return false; // 자동 계획을 읽지 못했다 — 이유는 플래너가 남겼다
+        if ( resetPlanner( _planner ) == false )
+            return false;
         return beginCity();
     }
 
@@ -111,14 +111,9 @@ namespace sw
         return settings;
     }
 
-    NileCityLayout NileGameModeComponent::makeCityLayout() const
+    bool NileGameModeComponent::resetPlanner( NileCityPlanner& outPlanner ) const
     {
-        NileCityLayout layout;
-        layout._roadX             = _roadX;
-        layout._farmX             = _farmX;
-        layout._secondBlockPeople = _secondBlockPeople;
-        layout._thirdBlockPeople  = _thirdBlockPeople;
-        return layout;
+        return outPlanner.reset( _layout, AssetID{ _autoPlanPath.isSet() ? string_view{ _autoPlanPath.get() } : string_view{} } );
     }
 
     // ------------------------------------------------------------------------------
@@ -132,7 +127,7 @@ namespace sw
         const bool bCity = io.valueInitialized( getMutableCity(), [this]( CitySimulation& city )
         { return findCatalog() != nullptr && city.initialize( *findCatalog(), getCity().getWidth(), getCity().getHeight(), _wallet ); } );
         const bool bRead = bCity && io.valueInitialized( _planner, [this]( NileCityPlanner& planner )
-        { return planner.reset( makeCityLayout(), AssetID{ _autoPlanPath.isSet() ? string_view{ _autoPlanPath.get() } : string_view{} } ); } ); // 자동 계획을 읽지 못하면 이유는 플래너가 남겼다
+        { return resetPlanner( planner ); } );
         if ( bRead == false )
             return;
         if ( io.valueInitialized( _clock, [this]( WorldClock& clock )

@@ -37,7 +37,7 @@
 				</_requiredTags>
 				<_listOccupant />
 			</GimmickTriggerComponent>
-			<ConveyorComponent _localID="14897904656754166120" _componentName="ConveyorComponent" _bActive="true" _velocity="2,0,0" _bMoveOccupants="true" />
+			<ConveyorComponent _localID="14897904656754166120" _componentName="ConveyorComponent" _bActive="true" _velocity="2,0,0" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

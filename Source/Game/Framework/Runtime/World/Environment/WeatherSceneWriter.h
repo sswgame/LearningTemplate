@@ -108,11 +108,18 @@ namespace sw
         static float4 computeValue( const WeatherMaterialBinding& binding, const float4& fileValue, const WeatherState* pWeather );
 
     private:
-        const WeatherCatalog*                   _pCatalog;       ///< 연 카탈로그(판 상태가 쥔 판 — 판 상태가 이 쓰개보다 오래 산다)
-        shared_ptr<MaterialParameterCollection> _pCollection;    ///< 쓰는 묶음(열지 않았으면 nullptr)
-        vector<float4>                          _listStartValue; ///< 바인딩과 길이가 같다 — 연 때의 칸 값(빈 채널 · 되돌리기)
-        vector<float4>                          _listWritten;    ///< 바인딩과 길이가 같다 — 지난번에 쓴 값(바뀔 때만 쓴다)
-        vector<uint8>                           _listUsable;     ///< 바인딩과 길이가 같다 — 묶음에 있는 칸이면 SW_TRUE
-        vector<uint8>                           _listHasWritten; ///< 바인딩과 길이가 같다 — 한 번이라도 썼으면 SW_TRUE
+        /** @brief 머티리얼 바인딩 하나의 상태입니다. */
+        struct SlotState
+        {
+            float4 _startValue{};         ///< 연 때의 칸 값(빈 채널 · 되돌리기)
+            float4 _written{};            ///< 지난번에 쓴 값(바뀔 때만 쓴다)
+            bool   _bUsable{ false };     ///< 묶음에 있는 칸이다
+            bool   _bHasWritten{ false }; ///< 한 번이라도 썼다
+        };
+
+    private:
+        const WeatherCatalog*                   _pCatalog;      ///< 연 카탈로그(판 상태가 쥔 판 — 판 상태가 이 쓰개보다 오래 산다)
+        shared_ptr<MaterialParameterCollection> _pCollection;   ///< 쓰는 묶음(열지 않았으면 nullptr)
+        vector<SlotState>                       _listSlotState; ///< 머티리얼 바인딩과 길이가 같다
     };
 } // namespace sw

@@ -30,7 +30,6 @@ namespace sw
     SinkOffsetComponent::SinkOffsetComponent()
         : _listVisual{}
     {
-        setCanEverTick( true );
     }
 
     void SinkOffsetComponent::onTick( TickContext& context )

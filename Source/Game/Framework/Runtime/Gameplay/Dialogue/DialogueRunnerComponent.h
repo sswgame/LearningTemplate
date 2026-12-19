@@ -19,7 +19,6 @@
 
 namespace sw
 {
-    class DialogueGraphAsset;
     struct DialogueStepInput;
 
     class GameFlags;
@@ -97,17 +96,11 @@ namespace sw
 
         static constexpr int32 kMaxChainedNodes = 64; ///< 사람을 기다리지 않고 한 번에 지나가는 노드 수의 상한
 
-        using OnDialogueLineFunc     = OnDialogueLineDelegate;
-        using OnDialogueChoicesFunc  = OnDialogueChoicesDelegate;
-        using OnDialogueEventFunc    = OnDialogueEventDelegate;
-        using OnDialogueFinishedFunc = OnDialogueFinishedDelegate;
-
         DialogueRunnerComponent();
         ~DialogueRunnerComponent() override = default;
 
         void onBeginPlay() override;
         void onEndPlay() override;
-        void onTick( TickContext& context ) override;
         /** @brief 읽어 들인 `_graphPath` 로 그래프를 다시 엽니다. 플레이 전(에디터)에도 Start Dialogue 가 그 그래프를 돌립니다. */
         void onPostLoad() override;
         /** @brief `_graphPath` 가 바뀌면 그 그래프를 다시 엽니다. */
@@ -117,7 +110,6 @@ namespace sw
         SW_DEFERRED_STATE_RESTORE( _restore );
 
         [[nodiscard]] bool loadGraphFile( const AssetID& assetID );
-        [[nodiscard]] bool loadGraphFromDetachedText( string_view xmlContent );
         /** @brief 이미 만든 그래프를 씁니다. 코드로 만든 그래프나 에디터에서 넘긴 그래프를 받으며, 진행 중인 대화는 멈추지 않습니다. 틀린 조건 · 동작이 있으면 오류를 남기고 빈 그래프가 됩니다. */
         void setGraph( DialogueGraphAsset graph );
 
@@ -154,15 +146,14 @@ namespace sw
         const vector<string>& getCurrentChoices() const;
 
         // 대화 알림 칸은 칸마다 주인이 하나다(대화 UI) — 거는 쪽이 구독을 쥐고, 놓으면 칸이 빈다(이미 차 있으면 단언, `DelegateSlot`).
-        [[nodiscard]] Subscription registerOnDialogueLine( OnDialogueLineFunc func ) { return _onLine.bind( std::move( func ) ); }
-        [[nodiscard]] Subscription registerOnDialogueChoices( OnDialogueChoicesFunc func ) { return _onChoices.bind( std::move( func ) ); }
-        [[nodiscard]] Subscription registerOnDialogueEvent( OnDialogueEventFunc func ) { return _onEvent.bind( std::move( func ) ); }
-        [[nodiscard]] Subscription registerOnDialogueFinished( OnDialogueFinishedFunc func ) { return _onFinished.bind( std::move( func ) ); }
+        [[nodiscard]] Subscription registerOnDialogueLine( OnDialogueLineDelegate func ) { return _onLine.bind( std::move( func ) ); }
+        [[nodiscard]] Subscription registerOnDialogueChoices( OnDialogueChoicesDelegate func ) { return _onChoices.bind( std::move( func ) ); }
+        [[nodiscard]] Subscription registerOnDialogueEvent( OnDialogueEventDelegate func ) { return _onEvent.bind( std::move( func ) ); }
+        [[nodiscard]] Subscription registerOnDialogueFinished( OnDialogueFinishedDelegate func ) { return _onFinished.bind( std::move( func ) ); }
 
     private:
         /** @brief `_graph` 의 Branch · Action 노드를 컴파일합니다. 틀린 글이 하나라도 있으면(오류는 로그에 남는다) 그래프를 비우고 false 입니다. 대화가 틀린 분기를 타지 않게 로드에서 멈춘다. */
-        [[nodiscard]] bool          compileGraph();
-        const DialogueCompiledNode* findCompiled( uint32 nodeID ) const;
+        [[nodiscard]] bool compileGraph();
         /** @brief 노드 @p nodeID 를 평가할 문맥입니다. 씨앗은 (진행 번호, 노드)입니다. */
         GameplayContext makeWorld( uint32 nodeID ) const;
         /** @brief Branch 노드의 컴파일된 조건을 평가합니다. 플래그 저장소가 없으면 모든 이름이 0 입니다. */
@@ -182,6 +173,8 @@ namespace sw
         optional<uint32> findNextNode( uint32 nodeID, const DialogueStepInput& input ) const;
         /** @brief 상태를 Finished 로 두고 `_onFinished` 를 부릅니다. */
         void finishDialogue();
+        /** @brief `_onFinished` 를 사본으로 부릅니다. 핸들러가 안에서 구독을 놓아도 부르는 델리게이트는 산다. */
+        void notifyFinished();
         void executeAction( uint32 nodeID, string actionCommand );
         /**
          * @brief `_bPostSubtitles` 면 줄을 자막으로 보내고, `_onLine` 을 사본으로 부릅니다. 핸들러가 그 안에서 진행시켜도 안전합니다.
@@ -211,11 +204,11 @@ namespace sw
         PROPERTY( Transient )
         string _currentText;
         PROPERTY( Transient )
-        vector<string>                       _listCurrentChoice;
-        DelegateSlot<OnDialogueLineFunc>     _onLine;
-        DelegateSlot<OnDialogueChoicesFunc>  _onChoices;
-        DelegateSlot<OnDialogueEventFunc>    _onEvent;
-        DelegateSlot<OnDialogueFinishedFunc> _onFinished;
+        vector<string>                           _listCurrentChoice;
+        DelegateSlot<OnDialogueLineDelegate>     _onLine;
+        DelegateSlot<OnDialogueChoicesDelegate>  _onChoices;
+        DelegateSlot<OnDialogueEventDelegate>    _onEvent;
+        DelegateSlot<OnDialogueFinishedDelegate> _onFinished;
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 그래프를 열기 전에 받은 복원 바이트
         PROPERTY( RuntimeState )

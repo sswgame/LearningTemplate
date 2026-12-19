@@ -35,6 +35,17 @@ namespace sw
         void             linkGameMode( GameObjectHandle gameMode ) { _gameMode = gameMode; }
         GameObjectHandle getGameMode() const { return _gameMode; }
 
+        /**
+         * @brief 칸의 오브젝트에 붙은 @p TGameMode 를 @p manager 에서 쓰기로 찾습니다. 없으면 nullptr 입니다.
+         * @details 틱 밖(게임 스레드 · 서버 걸음 · 개발 명령)에서 게임 모드를 바꾸는 쪽이 쓴다. 틱 안의 읽기는 `findGameMode` 다(남 읽기의 길).
+         */
+        template <typename TGameMode, typename TManager>
+        TGameMode* findMutableGameMode( TManager& manager ) const
+        {
+            auto* pObject = manager.resolveGameObject( _gameMode );
+            return pObject != nullptr ? pObject->template getComponent<TGameMode>() : nullptr;
+        }
+
     protected:
         /**
          * @brief 칸의 오브젝트에 붙은 @p TGameMode 입니다. 오브젝트 · 매니저 · 게임 모드가 없으면 nullptr 입니다.

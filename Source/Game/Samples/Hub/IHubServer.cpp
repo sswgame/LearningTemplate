@@ -91,6 +91,7 @@ namespace sw
         , _remoteCalls{}
         , _view{ HubNetObjectType::kMMOTypes }
         , _listRejectScratch{}
+        , _listEventScratch{}
         , _listSubscription{}
         , _targetSubscription{}
         , _bActive{ SW_FALSE }
@@ -122,6 +123,10 @@ namespace sw
     {
         _listSubscription.clear();
         _targetSubscription.reset();
+        // 같은 링크를 새 세션에 다시 세우므로(매치 서버로 옮길 때) 앞 세션의 아바타 값 · 보이던 객체를 남기지 않는다
+        _agent = HubAvatarAgent{};
+        _view.onWorldOpened( 0 );
+        _listEventScratch.clear();
         _bActive = SW_FALSE;
     }
 
@@ -135,8 +140,8 @@ namespace sw
         {
             SW_LOG_WARNING_ID( "Hub.CallRejected", "[Hub] the server did not take call %# (%#)", notification._sequence, static_cast<int32>( notification._error ) );
         }
-        vector<MMOClientEvent> listEvent;
-        _view.pollEvents( listEvent ); // 보이는 목록은 `getView` 가 읽는다 — 알림은 쌓이지 않게 비운다
+        _listEventScratch.clear();
+        _view.pollEvents( _listEventScratch ); // 보이는 목록은 `getView` 가 읽는다. 알림은 쌓이지 않게 비운다
     }
 
     uint32 HubClientLink::callServerFunction( string_view functionName, const vector<ReflectedValue>& listArgument )

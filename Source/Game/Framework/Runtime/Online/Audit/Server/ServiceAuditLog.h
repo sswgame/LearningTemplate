@@ -8,7 +8,7 @@
  *          - 상한을 넘는 줄(전후 2 KiB, 메모 1 KiB)은 자르지 않는다. `stageEntry` 가 트랜잭션을 Invalid 로 만들어 효과까지 커밋되지 않게 한다.
  *          - 보존 기간 정리는 서버 런타임의 예약 작업(`ServiceTTLMonitor`)만 한다. 줄을 넣는 트랜잭션이 TTL 색인 `service_audit_expiry`(`<시각>/<감사 키>`)를 함께 넣어
  *            쓸기가 표 전체를 훑지 않고 기간이 지난 줄만 범위로 읽는다(`makeTTLRule`). 색인 키가 감사 키보다 17 바이트 길어 대상(subject)은 그만큼 짧아야 한다. 게임 코드에는 지우는 경로가 없다. 원장 이동은 분개 자체가 감사 기록이라 따로 적지 않는다.
- *          - 값은 BitStream 으로 버전 1, 문자열 여섯 개(instigator, action, subject, before, after, memo), 시각을 담는다.
+ *          - 값은 `ServiceAuditEntry` 의 반사 레코드다(판은 그 형식의 `REFLECT( Version )`, 이 빌드가 모르는 칸은 `_unknownProperties` 가 든다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -76,11 +76,6 @@ namespace sw
     };
 
     /**
-     * @struct ServiceAuditedWrite
-     * @brief 운영 표(라이브 이벤트 · 점검 · 공지)의 레코드 하나를 쓰거나 지우고 감사 줄을 같은 트랜잭션에 넣는 일입니다.
-     * @details 라이브 운영과 서버 디렉터리가 같은 작업 클래스(읽고 → 버전 조건으로 쓰기/지우기 → 감사 줄)를 따로 적었다. 저장소 스레드에서 `commit` 하나로 돈다.
-     */
-    /**
      * @class IServiceWriteGuard
      * @brief 운영 쓰기를 허락할지 같은 저장 일 안에서 봅니다(운영자 등급 등). 읽은 레코드는 저장소 입구의 읽기 집합이 커밋 조건으로 건다.
      * @details 등급 확인과 쓰기가 다른 저장 일이면 그 사이에 강등돼도 쓰기가 들어간다(감사 "다음 할 일" 5 번) — 확인을 쓰는 일 안으로 옮기는 자리다.
@@ -135,6 +130,11 @@ namespace sw
         uint16 _errorCode{ 0 };
     };
 
+    /**
+     * @struct ServiceAuditedWrite
+     * @brief 운영 표(라이브 이벤트 · 점검 · 공지)의 레코드 하나를 쓰거나 지우고 감사 줄을 같은 트랜잭션에 넣는 일입니다.
+     * @details 라이브 운영과 서버 디렉터리가 함께 쓴다(읽고 → 버전 조건으로 쓰기/지우기 → 감사 줄). 저장소 스레드에서 `commit` 하나로 돈다.
+     */
     struct SW_GAME_API ServiceAuditedWrite
     {
         shared_ptr<const IServiceWriteGuard> _pGuard{}; ///< 필수. 같은 일 안에서 허락을 본다(`ServiceOperator::_pGuard`)

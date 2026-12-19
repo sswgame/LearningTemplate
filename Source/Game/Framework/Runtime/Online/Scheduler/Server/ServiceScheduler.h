@@ -109,7 +109,7 @@ namespace sw
 {
     /**
      * @class ServiceScheduler
-     * @brief 서버 하나의 예약 작업 표입니다. 서비스 스레드 하나가 `tick` 한다.
+     * @brief 서버 하나의 예약 작업 표입니다. 서비스 스레드 하나가 `update` 한다.
      */
     class SW_GAME_API ServiceScheduler
     {
@@ -129,7 +129,7 @@ namespace sw
         [[nodiscard]] bool registerJob( const ScheduleDef& definition, const ScheduledJobFunction& function );
         /** @brief 회차가 된 작업을 저장소에서 차지해 보고, 차지한 것만 처리기를 부릅니다. 차지는 저장소 작업이라 결과는 다음 `pollCompletions` 에서 옵니다. */
         void update( UnixMilliseconds now );
-        /** @brief 처리기가 일을 마쳤음을 차지 레코드에 적습니다(끝 시각은 마지막 `tick` 시각. 임대가 지나 다른 서버가 이어받았으면 적지 않는다). */
+        /** @brief 처리기가 일을 마쳤음을 차지 레코드에 적습니다(끝 시각은 마지막 `update` 시각. 임대가 지나 다른 서버가 이어받았으면 적지 않는다). */
         void completeRun( const ScheduledRun& run, bool bSucceeded );
 
         /** @brief 저장소에 요청해 아직 회수하지 않은 작업의 수입니다. */
@@ -186,7 +186,7 @@ namespace sw
     private:
         vector<Job>         _listJob;
         uint64              _serverID;
-        UnixMilliseconds    _lastTickMs;
+        UnixMilliseconds    _lastUpdateMs;
         Duration            _runTTL; ///< 차지 레코드의 TTL. 구간 작업의 길이를 막는다
         ServiceStoreTracker _store;  ///< 저장소에 맡긴 일의 앞이다
     };

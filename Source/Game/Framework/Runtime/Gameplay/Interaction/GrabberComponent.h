@@ -1,9 +1,8 @@
 /**
  * @file GrabberComponent.h
  * @brief 집기, 던지기, 붙이기입니다. 물리 백엔드를 모르는 인터페이스(`IGrabPhysics`)와 그것을 쓰는 컴포넌트를 담습니다.
- * @details 게임이 `IGrabPhysics` 를 게임 서비스로 등록하면 그것을 쓰고, 없으면 강체 백엔드(`RigidBodyGrabPhysics`)를 쓴다. 이 백엔드는 강체를 키네마틱으로 손에 묶고, 놓을 때
- *          집기 전의 종류로 되돌리고 동적이면 속도를 준다. 강체가 없는 대상은 트랜스폼 폴백(`TransformGrabPhysics`)을 쓴다. 이 폴백은 쥐고 있는 쪽 씬 컴포넌트에 월드 위치를 유지한 채 붙이고, 놓으면 분리한다.
- *          속도를 받을 몸이 없어 놓은 자리에 남는다.
+ * @details 게임이 `IGrabPhysics` 를 게임 서비스로 등록하면 그것을 쓰고, 없으면 강체 백엔드(`RigidBodyGrabPhysics`)를 쓴다. 이 백엔드는 대상을 쥔 쪽 씬 컴포넌트에 붙이고 강체를 키네마틱으로 손에 묶으며,
+ *          놓을 때 분리해 집기 전의 종류로 되돌리고 동적이면 속도를 준다. 강체가 없는 대상은 속도를 받을 몸이 없어 놓은 자리에 남는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -45,30 +44,16 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 물리 없이 트랜스폼으로 붙이는 폴백입니다. */
-    class SW_GAME_API TransformGrabPhysics final : public IGrabPhysics
-    {
-    public:
-        [[nodiscard]] bool attach( GameObject& holder, GameObject& target, const float3& localOffset ) override;
-        void               release( GameObject& holder, GameObject& target, const float3& velocity, PhysicsBodyType bodyType ) override;
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class RigidBodyGrabPhysics
-     * @brief 강체를 키네마틱으로 손에 붙이고(트랜스폼을 따르며, 밀린 것이 속도를 받음), 놓을 때 집기 전의 종류로 되돌리며(유니티 XRI `wasKinematic` 자리) 동적이면 속도를 줍니다. 3D 강체와 2D 강체를 모두 지원합니다.
-     *        강체가 없는 대상은 트랜스폼 폴백(`TransformGrabPhysics`)과 같게 동작합니다. 서비스가 없을 때 `GrabberComponent` 가 쓰는 기본 백엔드입니다.
+     * @brief 대상을 쥔 쪽 씬 컴포넌트에 월드 위치를 유지한 채 붙이고, 강체는 키네마틱으로 둡니다(트랜스폼을 따르며, 밀린 것이 속도를 받음). 놓을 때 분리하고 집기 전의 종류로 되돌리며(유니티 XRI `wasKinematic` 자리)
+     *        동적이면 속도를 줍니다. 3D 강체와 2D 강체를 모두 지원하고, 강체가 없는 대상은 놓은 자리에 남습니다. 서비스가 없을 때 `GrabberComponent` 가 쓰는 기본 백엔드입니다.
      */
     class SW_GAME_API RigidBodyGrabPhysics final : public IGrabPhysics
     {
     public:
         [[nodiscard]] bool attach( GameObject& holder, GameObject& target, const float3& localOffset ) override;
         void               release( GameObject& holder, GameObject& target, const float3& velocity, PhysicsBodyType bodyType ) override;
-
-    private:
-        TransformGrabPhysics _transform;
     };
 } // namespace sw
 

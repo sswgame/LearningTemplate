@@ -43,7 +43,7 @@ namespace sw
         vector<uint16> _listPlayableCardID{}; ///< 지금 낼 수 있는 패(내 차례가 아니면 비었다)
         PROPERTY()
         uint16 _topCardID{ 0 }; ///< 버린 더미의 맨 위
-        PROPERTY( Min = 0, Max = 108 )
+        PROPERTY( Min = 0, Max = SheddingCardGame::kDeckCardCount )
         int32 _opponentCardCount{ 0 };
         PROPERTY( Min = 0, Max = 1 )
         int32 _currentSeat{ 0 };

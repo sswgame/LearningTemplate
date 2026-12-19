@@ -9,6 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
+#include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Reflection/IContainerWrapper.h"
@@ -137,6 +138,23 @@ namespace sw
         vector<uint8> bytes;
         return writePropertyBinary( prop, sourceInstance, bytes, context ) &&
                applyPropertyBinary( prop, destinationInstance, bytes.data(), bytes.size(), context ) == FieldReadResult::Read;
+    }
+
+    bool PropertySerializer::copyAuthoredProperties( const TypeInfo& type, ObjectAddress sourceInstance, MutableObjectAddress destinationInstance )
+    {
+        ReflectVisitParams params;
+        params._bWithBase = SW_FALSE;
+        const ReflectPropertyVisitor propertyVisitor{ params };
+        const SerializeContext&      context = SerializeContext::getDefault( SerializePurpose::Snapshot );
+        bool                         bCopied = true;
+        (void)propertyVisitor.visitProperties( type, sourceInstance.get(), [&]( const ReflectVisitConstField& field )
+        {
+            const PropertyMetadata& metadata = *field._property._metadata;
+            if ( metadata.isAuthored() && metadata.hasFlag( PropertyMetadataFlag::kHandRead ) == false ) // 손 읽기 칸은 이름만 선언하고 값이 없다
+                bCopied = copyPropertyValue( field._property, sourceInstance, destinationInstance, context ) && bCopied;
+            return ReflectVisitFlow::Continue;
+        } );
+        return bCopied;
     }
 
     bool PropertySerializer::writePropertyBinary( const PropertyInfo& prop, ObjectAddress instance, vector<uint8>& outBytes, const SerializeContext& context )

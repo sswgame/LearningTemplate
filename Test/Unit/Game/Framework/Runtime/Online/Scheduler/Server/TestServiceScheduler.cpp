@@ -9,7 +9,9 @@
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceTTLMonitor.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
@@ -342,6 +344,45 @@ SW_TEST_CASE( ServiceSchedulerTest, FailedRunIsFinished )
     SW_EXPECT_TRUE( rig._secondSink._listRun.empty() );
 }
 
+/**
+ * @brief [ServiceSchedulerTest] 끝 기록은 차지한 레코드를 고쳐 쓴다 - 차지 시작 시각과 새 빌드가 더한 모르는 칸이 남는다
+ * @details 결함: 끝 쓰기가 새 레코드를 지어 덮어 `_start` 가 끝 시각이 되고 `_unknownProperties` 가 지워졌다.
+ */
+SW_TEST_CASE( ServiceSchedulerTest, FinishKeepsClaimStartAndUnknownProperties )
+{
+    SchedulerFixture rig;
+    rig._first.update( kNow );
+    rig.poll();
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._firstSink._listRun.size() );
+
+    // 새 빌드가 차지 레코드에 칸을 더해 둔 것처럼 모르는 칸을 붙여 다시 쓴다(같은 버전 위).
+    vector<ServiceRecord> listRecord;
+    SW_REQUIRE_TRUE( ServiceRecordReader::readPage( rig._database, ServiceScheduler::getTable(), string_view{}, string_view{}, 10, SortOrder::Ascending, listRecord )._result == ServiceStoreResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRecord.size() );
+    ServiceScheduleRunRecord claimed;
+    SW_REQUIRE_TRUE( ServiceScheduler::getTable().decode( listRecord[0], claimed ) );
+    vector<uint8> fieldBytes;
+    ByteOrderCodec::appendUint32( fieldBytes, 7u );
+    claimed._unknownProperties._listField.push_back(
+        SchemaOrphanValue::makeBinary( {}, hashed_string( "_newerField" ).getHash(), 0, fieldBytes.data(), static_cast<uint32>( fieldBytes.size() ), kCurrentBinaryWireVersion ) );
+    ServiceTransaction rewrite;
+    rewrite.put( ServiceScheduler::getTable(), listRecord[0]._key, claimed, listRecord[0]._version );
+    ServiceCommitInfo info;
+    SW_REQUIRE_TRUE( ServiceCommitRunner::commitOnce( rig._database, rewrite, &info ) == ServiceStoreResult::Ok );
+    ScheduledRun run = rig._firstSink._listRun[0];
+    run._runToken    = info._commitVersion;
+
+    rig._first.update( kNow + Duration::fromSeconds( 30 ) ); // 끝 시각이 차지 시각과 달라지게
+    rig._first.completeRun( run, true );
+    rig.poll();
+    ServiceScheduleRunRecord finished;
+    SW_REQUIRE_TRUE( ServiceScheduler::getTable().read( rig._database, listRecord[0]._key, finished ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( finished._state == ServiceScheduleRunState::Succeeded );
+    SW_EXPECT_EQUAL( kNow.count(), finished._start.count() );
+    SW_EXPECT_EQUAL( ( kNow + Duration::fromSeconds( 30 ) ).count(), finished._end.count() );
+    SW_EXPECT_EQUAL( size_t( 1 ), finished._unknownProperties._listField.size() );
+}
+
 /** @brief [ServiceSchedulerTest] TTL: 회차마다 쌓이는 차지 레코드를 끝난 뒤 기간이 지나면 지운다. 레코드보다 긴 구간 작업은 등록을 거절한다(감사 O-9) */
 SW_TEST_CASE( ServiceSchedulerTest, RunRecordsExpireAndLongWindowsAreRefused )
 {
@@ -622,49 +663,6 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillRepeatsUntilRolloutWindowEnds )
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 40000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._backfilledCount ); // 판이 끝났다 - 창 뒤의 색인 없는 쓰기는 없다(옛 판 서버가 모두 내려갔다)
     SW_EXPECT_EQUAL( 1, rig.count() );
-}
-
-/** @brief [ServiceTTLTest] 색인 백필: 옛 꼴 진행 줄(`_state` 가 Done)은 끝난 판으로 읽힌다. 두 번 돌려도 줄 수가 같고, 다시 쓴 진행 줄에는 옛 칸이 남지 않는다 */
-SW_TEST_CASE( ServiceTTLTest, IndexBackfillReadsLegacyDoneState )
-{
-    TTLFixture rig;
-    rig.put( "a", kNow - Duration::fromMilliseconds( 10 ) );
-    rig.put( "b", kNow - Duration::fromMilliseconds( 20 ) );
-    rig.putIndex( kNow - Duration::fromMilliseconds( 10 ), "a" ); // 옛 빌드의 백필이 넣은 줄이다
-    rig.putIndex( kNow - Duration::fromMilliseconds( 20 ), "b" );
-    ServiceTTLRule rule   = rig.makeIndexRule( Duration::fromSeconds( 60 ) );
-    rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readLeadingTime>();
-    rule._backfillVersion = 0;
-
-    // 옛 빌드가 쓴 진행 줄: 끝남을 `_state` 칸에 열거자 이름 해시로 실었다. 지금 빌드에는 모르는 칸이다
-    ServiceBackfillRecord legacy;
-    legacy._activated = kNow - Duration::fromSeconds( 100 );
-    legacy._passStart = legacy._activated;
-    vector<uint8> stateBytes;
-    ByteOrderCodec::appendUint32( stateBytes, hashed_string( "Done" ).getHash() );
-    legacy._unknownProperties._listField.push_back(
-        SchemaOrphanValue::makeBinary( {}, hashed_string( "_state" ).getHash(), 0, stateBytes.data(), static_cast<uint32>( stateBytes.size() ), kCurrentBinaryWireVersion ) );
-    ServiceTransaction transaction;
-    transaction.put( ServiceTTLRule::getBackfillTable(), "ttl_test/", legacy, ServiceRecord::kAbsentVersion );
-    SW_REQUIRE_TRUE( rig._database.commit( transaction ) == ServiceStoreResult::Ok );
-
-    for ( int32 pass = 0; pass < 2; ++pass )
-    {
-        ServiceTTLSweepReport report;
-        SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
-        SW_EXPECT_EQUAL( 0, report._backfilledCount ); // 끝난 판이다 - 다시 훑지 않는다
-        SW_EXPECT_EQUAL( 2, rig.countIndex() );
-        SW_EXPECT_EQUAL( 2, rig.count() );
-    }
-
-    rule._backfillVersion = 1; // 판을 올리면 진행 줄을 다시 쓴다 - 새 꼴로만 쓴다
-    ServiceTTLSweepReport report;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 2, rig.countIndex() ); // 같은 키라 덮었다
-    ServiceBackfillRecord rewritten;
-    SW_REQUIRE_TRUE( ServiceTTLRule::getBackfillTable().read( rig._database, "ttl_test/", rewritten ) == ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( rewritten._unknownProperties.isEmpty() );
-    SW_EXPECT_TRUE( rewritten._bDone );
 }
 
 /**

@@ -152,7 +152,12 @@ namespace sw
     optional<int32> PawnComponent::findOwnerButton( const Component& component, const hashed_string& name )
     {
         const PawnComponent* const pPawn = name.empty() == false ? component.findSiblingComponent<PawnComponent>() : nullptr;
-        return pPawn != nullptr ? pPawn->findButton( name ) : nullopt;
+        if ( pPawn == nullptr )
+            return nullopt;
+        const optional<int32> button = pPawn->findButton( name );
+        if ( button.has_value() == false ) // 적은 이름이 스키마에 없으면 그 기능이 말없이 꺼진다 — 오타를 알린다
+            SW_LOG_ERROR_ID( "Pawn.ButtonUnknown", "'%#': 버튼 '%#' 이 폰의 입력 스키마에 없다 - 그 버튼을 쓰는 기능이 돌지 않는다", component.getOwner()->getName().c_str(), name.c_str() );
+        return button;
     }
 
     optional<int32> PawnComponent::findAnalog( const hashed_string& name ) const

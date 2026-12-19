@@ -98,12 +98,7 @@ namespace sw
 
     bool SequenceTriggerComponent::hasPlayOf( const GameObject& activator ) const
     {
-        for ( const SequenceTriggerPlay& play : _listPlay )
-        {
-            if ( play._activator == activator.getHandle() )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsBy<&SequenceTriggerPlay::_activator>( _listPlay, activator.getHandle() );
     }
 
     SequencePlayerComponent* SequenceTriggerComponent::preparePrivateDirector( GameObjectManager& manager, const SequencePlayerComponent& source )

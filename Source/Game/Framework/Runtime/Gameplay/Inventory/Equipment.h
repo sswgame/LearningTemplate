@@ -101,6 +101,7 @@ namespace sw
         bool                         isSuppressed( const hashed_string& slot ) const;
         void                         computeStats( StatBlock& outStats ) const;
         const vector<EquipmentSlot>& getSlots() const { return _listSlot; }
+        bool                         hasSlot( const hashed_string& slot ) const { return findSlotIndex( slot ).has_value(); }
         const ItemCatalog*           getCatalog() const { return _pCatalog; }
         const IEquipmentSetLookup*   getSetLookup() const { return _pSetLookup; }
         /** @brief 슬롯, 아이템, 숨김 상태가 바뀔 때마다 늘어납니다. 외형 해석이 이 값을 보고 다시 계산합니다. */

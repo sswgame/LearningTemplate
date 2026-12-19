@@ -173,9 +173,6 @@ SW_TEST_CASE( LocalPlatformServicesTest, RefusesTextThatReadsBackDifferently )
     SW_EXPECT_FALSE( platform->unlockAchievement( " padded" ) );
     SW_EXPECT_FALSE( platform->setStat( "kills=99", 1 ) );
     SW_EXPECT_FALSE( platform->setStat( "kills\r", 1 ) );
-    SW_EXPECT_FALSE( platform->setRichPresence( "status", "in town\nstats=1" ) );
-    SW_EXPECT_FALSE( platform->setRichPresence( "", "in town" ) );
-    SW_EXPECT_TRUE( platform->setRichPresence( "status", "level = 3" ) ); // 값의 `=` 는 첫 `=` 뒤라 그대로 읽힌다
     SW_EXPECT_TRUE( platform->getUnlockedAchievements().empty() );
 }
 
@@ -197,9 +194,6 @@ SW_TEST_CASE( LocalPlatformServicesTest, CloudFilesStayInTheFolder )
         SW_EXPECT_FALSE_MSG( platform->writeCloudFile( pName, bytes ), pName );
         SW_EXPECT_FALSE_MSG( platform->readCloudFile( pName, read ), pName );
     }
-    vector<uint8> ticket{ 1 };
-    SW_EXPECT_FALSE( platform->requestAuthTicket( "server", ticket ) );
-    SW_EXPECT_TRUE( ticket.empty() );
 }
 
 /** @brief [LocalPlatformServicesTest] 숫자가 아닌 통계는 0 이고, 이름 없는 줄 · 겹친 업적 줄은 건너뛴다 */

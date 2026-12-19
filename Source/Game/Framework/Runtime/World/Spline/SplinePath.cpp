@@ -208,7 +208,7 @@ namespace sw
         sample._distance        = wrapped;
         sample._position        = evaluate( parameter );
         const float3 derivative = evaluateDerivative( parameter );
-        sample._tangent         = derivative.getLengthSquared() > SplinePathInternal::kMinTangentLengthSq ? derivative.normalize() : float3{ 0.0f, 0.0f, 1.0f };
+        sample._tangent         = derivative.normalizeOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kEpsilon );
         return sample;
     }
 
@@ -232,7 +232,7 @@ namespace sw
         }
         best._position          = evaluate( bestParam );
         const float3 derivative = evaluateDerivative( bestParam );
-        best._tangent           = derivative.getLengthSquared() > SplinePathInternal::kMinTangentLengthSq ? derivative.normalize() : float3{ 0.0f, 0.0f, 1.0f };
+        best._tangent           = derivative.normalizeOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kEpsilon );
         return best;
     }
 
@@ -267,9 +267,7 @@ namespace sw
         const float3 gap          = queryOffset - queryChord * alpha;
         result._distanceSq        = gap.getLengthSquared();
         result._distance          = wrapDistance( from._distance + ( toDist - from._distance ) * alpha );
-        const float32 flatLength  = MathUtil::sqrt( chord._x * chord._x + chord._z * chord._z );
-        if ( flatLength >= SplinePathInternal::kMinFlatLength )
-            result._flatTangent = float3{ chord._x / flatLength, 0.0f, chord._z / flatLength };
+        result._flatTangent       = chord.getHorizontal().normalizeOr( result._flatTangent, SplinePathInternal::kMinFlatLength );
         if ( pOutParameter != nullptr )
             *pOutParameter = from._parameter + ( toParam - from._parameter ) * alpha;
         return result;
@@ -336,11 +334,7 @@ namespace sw
         result._spanAlpha           = span._alpha;
         result._distance            = wrapped;
         result._position            = float3::lerp( from._position, to._position, span._alpha );
-        const float32 deltaX        = to._position._x - from._position._x;
-        const float32 deltaZ        = to._position._z - from._position._z;
-        const float32 flatLength    = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
-        if ( flatLength >= SplinePathInternal::kMinFlatLength )
-            result._flatTangent = float3{ deltaX / flatLength, 0.0f, deltaZ / flatLength };
+        result._flatTangent         = ( to._position - from._position ).getHorizontal().normalizeOr( result._flatTangent, SplinePathInternal::kMinFlatLength );
         return result;
     }
 

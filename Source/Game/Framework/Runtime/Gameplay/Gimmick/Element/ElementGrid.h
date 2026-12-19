@@ -76,7 +76,7 @@ namespace sw
         int32 getStatusValue( const int2& cell, int32 status ) const;
         bool  hasFlag( const int2& cell, int32 flag ) const;
         int32 countStatus( int32 status ) const;
-        /** @brief 모든 셀 상태, 바람, 스텝 수를 합친 해시입니다. */
+        /** @brief 상태 바이트(`writeState` — 셀, 바람, 고정 스텝 남은 시간, 스텝 수)의 해시입니다. */
         uint64                    computeStateHash() const;
         int32                     getWidth() const { return _topology._width; }
         int32                     getHeight() const { return _topology._height; }

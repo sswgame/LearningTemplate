@@ -72,6 +72,16 @@ namespace sw
     {
         GameCatalog<TDef>&   _catalog;
         const XMLSourceText& _source;
+
+        /** @brief 원소 한 종류만 받는 루트 @p root 의 `<pName>` 마다 @p ReadEntry 로 읽어 @p outCatalog 에 더합니다. 다른 원소는 표가 오류로 남긴다. */
+        template <auto ReadEntry>
+        [[nodiscard]] static XMLElementReadResult readRoot( GameCatalog<TDef>& outCatalog, const XMLNode& root, const utf8* pName, ValidationContext& context, const XMLSourceText& source )
+        {
+            using Element                      = XMLCatalogElement<XMLCatalogEntryReader>;
+            const Element         arrElement[] = { Element::template of<ReadEntry>( pName ) };
+            XMLCatalogEntryReader reader{ outCatalog, source };
+            return XMLElementReadResult::readChildren( reader, root, context, arrElement, source );
+        }
     };
 
     template <typename TCatalog, size_t Count>

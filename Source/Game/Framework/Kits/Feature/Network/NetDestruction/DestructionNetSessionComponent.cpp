@@ -35,7 +35,6 @@ namespace sw
         : _session{}
         , _hashSubscription{}
     {
-        setCanEverTick( true );
     }
 
     void DestructionNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )

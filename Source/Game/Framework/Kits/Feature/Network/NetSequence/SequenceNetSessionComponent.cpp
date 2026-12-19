@@ -19,7 +19,6 @@ namespace sw
         , _routerSubscription{}
         , _bServer{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     void SequenceNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )

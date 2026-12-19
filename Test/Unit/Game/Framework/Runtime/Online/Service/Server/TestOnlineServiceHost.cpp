@@ -50,12 +50,12 @@ namespace
     using Internal = OnlineServiceHostTestInternal;
 
     // 가짜 키트의 프로토콜 항목이다. 항목은 만들면 레지스트리에 오르므로 이름 공간 범위에 둔다.
-    const OnlineProtocolEntry kProtocolA{ "OnlineServiceHostTest.A", test::TestEmptyMethodTable<Internal::kRangeA>{}, OnlineMessageTypes<>{} };
-    const OnlineProtocolEntry kProtocolB{ "OnlineServiceHostTest.B", test::TestEmptyMethodTable<Internal::kRangeB>{}, OnlineMessageTypes<>{} };
+    const OnlineProtocolEntry kProtocolA{ "OnlineServiceHostTest.A", test::TestEmptyProtocolTable<Internal::kRangeA>{} };
+    const OnlineProtocolEntry kProtocolB{ "OnlineServiceHostTest.B", test::TestEmptyProtocolTable<Internal::kRangeB>{} };
     // 영역 등록 거절용 항목이다(같은 영역 · 영역 기준이 아님 · 호스트 영역).
-    const OnlineProtocolEntry kSameRangeProtocol{ "OnlineServiceHostTest.SameRange", test::TestEmptyMethodTable<Internal::kRangeA>{}, OnlineMessageTypes<>{} };
-    const OnlineProtocolEntry kNotABaseProtocol{ "OnlineServiceHostTest.NotABase", test::TestEmptyMethodTable<Internal::kRangeA + 0x10>{}, OnlineMessageTypes<>{} };
-    const OnlineProtocolEntry kHostRangeProtocol{ "OnlineServiceHostTest.HostRange", test::TestEmptyMethodTable<OnlineMethodRange::kHost>{}, OnlineMessageTypes<>{} };
+    const OnlineProtocolEntry kSameRangeProtocol{ "OnlineServiceHostTest.SameRange", test::TestEmptyProtocolTable<Internal::kRangeA>{} };
+    const OnlineProtocolEntry kNotABaseProtocol{ "OnlineServiceHostTest.NotABase", test::TestEmptyProtocolTable<Internal::kRangeA + 0x10>{} };
+    const OnlineProtocolEntry kHostRangeProtocol{ "OnlineServiceHostTest.HostRange", test::TestEmptyProtocolTable<OnlineMethodRange::kHost>{} };
 
     /** @brief 가짜 서비스 — 받은 것을 모두 적는다. */
     class FakeOnlineService final : public IOnlineServerService
@@ -148,11 +148,11 @@ namespace
                 _listLateAnswer.push_back( host.respondOk( token, BitWriter{}, NetResponseRetention::Keep ) ? SW_TRUE : SW_FALSE );
             }
             _listLateToken.clear();
-            if ( _bReadCacheOnTick && host.getCacheRouter() != nullptr )
+            if ( _bReadCacheOnTick )
             {
                 _bReadCacheOnTick = SW_FALSE;
-                _cacheReplyOwner  = host.getCacheRouter()->openReplyOwner();
-                host.getCacheRouter()->submit( CacheRequest::makeGet( _cacheKeyToRead ),
+                _cacheReplyOwner  = host.getCacheRouter().openReplyOwner();
+                host.getCacheRouter().submit( CacheRequest::makeGet( _cacheKeyToRead ),
                                                _cacheReplyOwner, [this]( const CacheReply& reply )
                 { onCacheReply( reply ); } );
             }
@@ -324,7 +324,7 @@ namespace
         }
 
         /** @brief 요청 하나를 보내고 답이 올 때까지 돕니다. */
-        ResponseRecord call( ClientSide& client, uint16 method, uint64 value, const NetRequestParams& params = NetRequestParams{} )
+        ResponseRecord call( ClientSide& client, uint16 method, uint64 value, const OnlineRequestParams& params = OnlineRequestParams{} )
         {
             ResponseRecord record;
             BitWriter      body;
@@ -679,8 +679,7 @@ SW_TEST_CASE( OnlineServiceHostTest, SameSchemaHashConnects )
 SW_TEST_CASE( OnlineServiceHostTest, SchemaHashMismatchStopsTheClientWithoutReconnecting )
 {
     HostFixture               rig;
-    const OnlineProtocolEntry clientOnlyProtocol{ "OnlineServiceHostTest.ClientOnly", test::TestEmptyMethodTable<Internal::kRangeB + OnlineMethodRange::kSize>{},
-                                                  OnlineMessageTypes<>{} };
+    const OnlineProtocolEntry clientOnlyProtocol{ "OnlineServiceHostTest.ClientOnly", test::TestEmptyProtocolTable<Internal::kRangeB + OnlineMethodRange::kSize>{} };
     ClientSide                client( rig._network, rig.getPort() ); // 이 클라이언트의 해시에는 위 항목이 섞인다
     rig._listClient.push_back( &client );
     SW_EXPECT_LOG( "OnlineClient.SchemaMismatch" ); // 클라이언트가 업데이트가 필요하다고 알린다
@@ -819,7 +818,7 @@ SW_TEST_CASE( OnlineServiceHostTest, OversizedBodiesAndFloodsAreRefused )
     BitWriter      bigBody;
     vector<uint8>  bytes( static_cast<size_t>( OnlineLimit::kMaxRequestBodySize ) + 1, 7 );
     bigBody.writeBytes( bytes.data(), static_cast<int32>( bytes.size() ) );
-    (void)client._client.sendRequest( Internal::kRangeA + Internal::kEcho, bigBody, NetRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &oversized ) );
+    (void)client._client.sendRequest( Internal::kRangeA + Internal::kEcho, bigBody, OnlineRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &oversized ) );
     rig.step( 10 );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, oversized._errorCode );
 
@@ -848,7 +847,7 @@ SW_TEST_CASE( OnlineServiceHostTest, LateAnswersUseTheTokenAndAnswersAfterCloseA
     // 답하기 전에 연결이 닫히면 그 답은 버려진다.
     rig._serviceA._bHoldLateAnswers = SW_TRUE;
     ResponseRecord orphan;
-    (void)client._client.sendRequest( Internal::kRangeA + Internal::kLate, BitWriter{}, NetRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &orphan ) );
+    (void)client._client.sendRequest( Internal::kRangeA + Internal::kLate, BitWriter{}, OnlineRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &orphan ) );
     rig.step( 6 );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._serviceA._listLateToken.size() );
     const NetRequestToken held = rig._serviceA._listLateToken[0];
@@ -955,7 +954,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryWithTheSameIdempotencyKeyRunsTheHandle
     rig._listClient.push_back( &client );
     rig.step( 10 );
     (void)rig.call( client, Internal::kRangeA + Internal::kLogin, 11 );
-    NetRequestParams params;
+    OnlineRequestParams params;
     params._idempotencyKey = NetIdempotencyKey::create();
     const int32 before     = rig._serviceB._handledCount;
     SW_EXPECT_TRUE( rig.call( client, Internal::kRangeB + Internal::kCount, 0, params )._status == NetRequestStatus::Ok );
@@ -971,7 +970,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RetryableErrorIsNotRememberedForTheSameKey 
     rig._listClient.push_back( &client );
     rig.step( 10 );
     (void)rig.call( client, Internal::kRangeA + Internal::kLogin, 11 );
-    NetRequestParams params;
+    OnlineRequestParams params;
     params._idempotencyKey = NetIdempotencyKey::create();
     const int32 before     = rig._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0, params )._errorCode );
@@ -1004,7 +1003,7 @@ SW_TEST_CASE( OnlineServiceHostTest, CacheRepliesReachOnlyTheSubmittingService )
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._serviceB._listCacheReply.size() );
     SW_EXPECT_TRUE( sw::CacheStoreTestAccess::getBytes( rig._serviceA._listCacheReply[0] ) == vector<uint8>{ 1 } );
     SW_EXPECT_TRUE( ( sw::CacheStoreTestAccess::getBytes( rig._serviceB._listCacheReply[0] ) == vector<uint8>{ 2, 2 } ) );
-    SW_EXPECT_EQUAL( 0, rig._host.getCacheRouter()->getPendingCount() );
+    SW_EXPECT_EQUAL( 0, rig._host.getCacheRouter().getPendingCount() );
     writer.shutdown();
 }
 
@@ -1065,9 +1064,9 @@ SW_TEST_CASE( OnlineServiceHostTest, ShutdownTellsEveryServiceOnceAfterPendingCa
     settings._pServerBusReadLog    = &readLog;
     HostFixture        rig( settings );
     const Subscription subscription    = rig._host.subscribeServerBus( "sd.changed", &rig._serviceA );
-    const Subscription cacheReplyOwner = rig._host.getCacheRouter()->openReplyOwner();
-    rig._host.getCacheRouter()->submit( CacheRequest::makeGet( "never.pumped" ),
-                                        cacheReplyOwner, [&rig]( const CacheReply& reply )
+    const Subscription cacheReplyOwner = rig._host.getCacheRouter().openReplyOwner();
+    rig._host.getCacheRouter().submit( CacheRequest::makeGet( "never.pumped" ),
+                                       cacheReplyOwner, [&rig]( const CacheReply& reply )
     { rig._serviceA.onCacheReply( reply ); } );
     rig._host.shutdown();
     SW_EXPECT_EQUAL( 1, rig._serviceA._hostShutdownCount );
@@ -1094,7 +1093,7 @@ SW_TEST_CASE( OnlineServiceHostTest, SharedEndpointClientsEachHelloAndGetTheirOw
     {
         BitWriter body;
         body.writeVarUint( 100u + static_cast<uint64>( index ) );
-        (void)bots._arrClient[index].sendRequest( Internal::kRangeA + Internal::kLogin, body, NetRequestParams{},
+        (void)bots._arrClient[index].sendRequest( Internal::kRangeA + Internal::kLogin, body, OnlineRequestParams{},
                                                   SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &arrRecord[index] ) );
     }
     for ( int32 index = 0; index < 10; ++index )
@@ -1127,7 +1126,7 @@ SW_TEST_CASE( OnlineServiceHostTest, TraceIDReachesTheServiceLogContextWithTheAc
         ScopedLogContext scope( caller ); // 클라이언트 쪽 문맥 — 요청 머리에 실린다
         BitWriter        body;
         body.writeVarUint( 0u );
-        (void)client._client.sendRequest( Internal::kRangeA + Internal::kSecure, body, NetRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &record ) );
+        (void)client._client.sendRequest( Internal::kRangeA + Internal::kSecure, body, OnlineRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &record ) );
     }
     for ( int32 attempt = 0; attempt < 50 && record._bAnswered == false; ++attempt )
     {
@@ -1241,7 +1240,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientRetriesBusyWithBackoffUpToTheLimit )
     before                       = rig._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0 )._errorCode );
     SW_EXPECT_EQUAL( before + 1, rig._serviceB._handledCount ); // 멱등 키가 없으면 적용됐는지 모르므로 다시 보내지 않는다
-    NetRequestParams keyed;
+    OnlineRequestParams keyed;
     keyed._idempotencyKey = NetIdempotencyKey::create();
     before                = rig._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.call( client, Internal::kRangeB + Internal::kFail, 0, keyed )._errorCode );
