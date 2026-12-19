@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/RHI/RHIGraphicsStageShape.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"

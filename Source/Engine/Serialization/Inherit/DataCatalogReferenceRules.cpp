@@ -261,7 +261,7 @@ namespace sw
     /**
      * @class DataCatalogReferenceCacheSubsystem
      * @brief 마지막으로 푼 규칙 표와 그 글입니다. 카탈로그 하나를 읽을 때마다 표를 다시 풀면 미니게임 정의 수십 개를 읽는 허브 시작과 편집기 프레임이 할당 수만 번이 됐다.
-     * @details 글을 매번 읽는 것은 그대로다(쿠킹 작업의 입력 기록). 글이 같으면 푼 표를 나눠 주고, 다르면 다시 푼다. 칸이 없는 실행(테스트 · 쿠커 도구)은 늘 푼다.
+     * @details 글을 매번 읽는 것은 그대로다(쿠킹 작업의 입력 기록). 글이 같으면 푼 표를 나눠 주고, 다르면 다시 푼다. 칸이 없는 실행(엔진 서브시스템 없이 도는 도구)은 늘 푼다. 단위 테스트는 헤드리스 엔진 위에서 돌아 칸이 있다(`LoadSharesTheParsedTable`).
      */
     class DataCatalogReferenceCacheSubsystem final : public Subsystem
     {
