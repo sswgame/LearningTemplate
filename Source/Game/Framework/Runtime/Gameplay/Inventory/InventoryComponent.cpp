@@ -93,16 +93,12 @@ namespace sw
 
     ItemGrantResult InventoryComponent::ItemReceiverPort::receiveItem( const hashed_string& item, int32 count )
     {
-        Inventory& bag = getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory;
-        if ( bag.hasRoomFor( item, count ) == false )
-            return ItemGrantResult::NoRoom; // 열리기 전(슬롯 없음)도 자리가 없다
-        (void)bag.addItem( item, count );   // 자리를 먼저 봤으므로 모두 들어간다
-        return ItemGrantResult::Granted;
+        // 열리기 전 가방은 슬롯이 없어 자리가 없다.
+        return grantToBag( &getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory, item, count );
     }
 
     ItemGrantResult InventoryComponent::ItemReceiverPort::receiveStack( const InventorySlot& stack )
     {
-        Inventory& bag = getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory;
-        return bag.addStack( stack ) ? ItemGrantResult::Granted : ItemGrantResult::NoRoom;
+        return grantStackToBag( &getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory, stack );
     }
 } // namespace sw
