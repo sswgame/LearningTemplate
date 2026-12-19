@@ -262,7 +262,7 @@ namespace sw
         _assetReload.markSeen();
         _asset = _physicsAssetPath.acquire();
         if ( _physicsAssetPath.empty() == false && _asset == nullptr )
-            SW_LOG_ERROR_ID( "Ragdoll.PhysicsAssetCouldNot", "'%#': physics asset '%#' could not be loaded", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)", _physicsAssetPath.c_str() );
+            SW_LOG_ERROR_ID( "Ragdoll.PhysicsAssetCouldNot", "'%#': physics asset '%#' could not be loaded", getOwnerName().c_str(), _physicsAssetPath.c_str() );
         _bRebuild = true;
         requirePhysicsBones();
     }
@@ -466,7 +466,7 @@ namespace sw
         const optional<uint32> bodyIndex = ( boneIndex.has_value() && *boneIndex < _ragdoll._listBodyOfBone.size() ) ? _ragdoll._listBodyOfBone[*boneIndex] : nullopt;
         if ( bodyIndex.has_value() == false )
         {
-            SW_LOG_WARNING_ID( "Ragdoll.PartialRagdollRootBone", "'%#': partial ragdoll root bone '%#' has no body", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)",
+            SW_LOG_WARNING_ID( "Ragdoll.PartialRagdollRootBone", "'%#': partial ragdoll root bone '%#' has no body", getOwnerName().c_str(),
                                rootBone.c_str() );
             return;
         }

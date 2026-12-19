@@ -743,7 +743,7 @@ namespace sw
             _pProfile = SharedAssetCache<DestructionProfile>::acquire( profilePath );
         if ( _pProfile == nullptr )
         {
-            SW_LOG_ERROR_ID( "FractureComponent.DestructionProfileCouldNot", "'%#': destruction profile '%#' could not be read - the object stays intact", getOwner() != nullptr ? getOwner()->getName().c_str() : "?",
+            SW_LOG_ERROR_ID( "FractureComponent.DestructionProfileCouldNot", "'%#': destruction profile '%#' could not be read - the object stays intact", getOwnerName().c_str(),
                              profilePath.c_str() );
             _bFractureMissing = SW_TRUE;
             return false;
@@ -1565,7 +1565,7 @@ namespace sw
             return;
         if ( size > FractureNetworkSync::kMaxSnapshotBytes )
         {
-            SW_LOG_WARNING_ONCE_ID( "FractureComponent.SnapshotTooLarge", "'%#': fracture snapshot of %# bytes is over the %# byte limit - dropped", getOwner() != nullptr ? getOwner()->getName().c_str() : "?",
+            SW_LOG_WARNING_ONCE_ID( "FractureComponent.SnapshotTooLarge", "'%#': fracture snapshot of %# bytes is over the %# byte limit - dropped", getOwnerName().c_str(),
                                     size, FractureNetworkSync::kMaxSnapshotBytes );
             return;
         }
@@ -1580,7 +1580,7 @@ namespace sw
         if ( _pendingDamage.push( std::move( pending ) ) )
             return;
         SW_LOG_WARNING_ONCE_ID( "FractureComponent.PendingDamageFull", "'%#': %# fracture events are already waiting for the physics frame - the new one is dropped",
-                                getOwner() != nullptr ? getOwner()->getName().c_str() : "?", FractureNetworkSync::kMaxPendingDamage );
+                                getOwnerName().c_str(), FractureNetworkSync::kMaxPendingDamage );
     }
 
     void FractureBaseComponent::serializeState( StateIO& io )
@@ -1616,7 +1616,7 @@ namespace sw
         if ( _networkSync.queueDriveTarget( target ) )
             return;
         SW_LOG_WARNING_ONCE_ID( "FractureComponent.DriveTargetsFull", "'%#': %# group pose targets are already waiting for the physics frame - group %# is dropped",
-                                getOwner() != nullptr ? getOwner()->getName().c_str() : "?", FractureNetworkSync::kMaxDriveTargets, groupID );
+                                getOwnerName().c_str(), FractureNetworkSync::kMaxDriveTargets, groupID );
     }
 
     void FractureBaseComponent::applyDriveTargets()
@@ -1656,7 +1656,7 @@ namespace sw
     void FractureBaseComponent::applySnapshotNow( ScenePhysicsSubsystem& physics, const vector<uint8>& bytes )
     {
         _restoredSnapshotBytes.clear(); // 이 뒤로는 구조 상태가 곧 상태다(맞지 않는 바이트는 아래가 알리고 버린다)
-        const utf8*               pOwnerName = getOwner() != nullptr ? getOwner()->getName().c_str() : "?";
+        const utf8*               pOwnerName = getOwnerName().c_str();
         vector<uint8>             stateBytes;
         vector<FractureGroupPose> listPose;
         const ReadResult          result = FractureNetworkSync::readSnapshot( bytes, stateBytes, listPose );

@@ -100,7 +100,7 @@ namespace sw
         const expected<void>      fractured = PolygonFractureUtil::fracture( listBorder, settings, *asset );
         if ( fractured.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Fracture2DComponent.DFractureFailed", "'%#': 2D fracture failed: %#", getOwner() != nullptr ? getOwner()->getName().c_str() : "?", fractured.error() );
+            SW_LOG_ERROR_ID( "Fracture2DComponent.DFractureFailed", "'%#': 2D fracture failed: %#", getOwnerName().c_str(), fractured.error() );
             return;
         }
         _asset2D = std::move( asset );

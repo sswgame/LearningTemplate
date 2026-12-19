@@ -95,17 +95,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 길이(uint32)를 앞에 두고 바이트를 잇습니다. */
-            static void appendSection( vector<uint8>& inoutBytes, const uint8* pData, size_t dataSize )
-            {
-                const uint32 size    = static_cast<uint32>( dataSize );
-                const size_t oldSize = inoutBytes.size();
-                inoutBytes.resize( oldSize + sizeof( uint32 ) + size );
-                Memory::copy( inoutBytes.data() + oldSize, &size, sizeof( uint32 ) );
-                if ( size > 0 )
-                    Memory::copy( inoutBytes.data() + oldSize + sizeof( uint32 ), pData, size );
-            }
-
             /**
              * @brief 세이브 머리의 씬 정체 @p savedSceneID 가 지금 활성 씬과 같은지 봅니다. 아니면 까닭을 오류로 남기고 false 입니다.
              * @details 복원은 활성 씬을 비우고 채우므로, 다른 씬(타이틀 · 다른 맵) 위에서 풀면 그 씬에 다른 맵의 오브젝트가 선다. 언리얼 게임은 세이브에 맵 이름을 적고
@@ -684,11 +673,9 @@ namespace sw
 
         outBytes.clear();
 
-        // 게임오브젝트 개수를 맨 앞에 쓴다.
-        const uint32 count   = static_cast<uint32>( listValidObject.size() );
-        const size_t oldSize = outBytes.size();
-        outBytes.resize( oldSize + sizeof( uint32 ) );
-        Memory::copy( outBytes.data() + oldSize, &count, sizeof( uint32 ) );
+        // 게임오브젝트 개수를 맨 앞에 쓴다. 쓰개는 끝에 덧붙이므로 사이에 오브젝트 직렬화기가 쓴 바이트 뒤로 이어진다.
+        ByteWriter writer{ outBytes };
+        writer.writeUint32( static_cast<uint32>( listValidObject.size() ) );
 
         for ( GameObject* pSavedObject : listValidObject )
         {
@@ -702,8 +689,10 @@ namespace sw
             }
             // PROPERTY 밖 상태는 `beginCapture` 가 떠 둔 것이다.
             const auto stateIt = _mapCapturedState.find( pSavedObject->getObjectID() );
-            const bool bState  = stateIt != _mapCapturedState.end() && stateIt->second.empty() == false;
-            StateEnvelopeInternal::appendSection( outBytes, bState ? stateIt->second.data() : nullptr, bState ? stateIt->second.size() : 0 );
+            if ( stateIt != _mapCapturedState.end() )
+                writer.writeByteVector( stateIt->second );
+            else
+                writer.writeUint32( 0 ); // 빈 상태 섹션(길이 0)
         }
 
         return SceneObjectWrite::Written;
@@ -719,10 +708,8 @@ namespace sw
 
         GameObjectManager* const pObjectManager = &manager;
 
-        size_t offset = 0;
-        uint32 count  = 0;
-        Memory::copy( &count, pData + offset, sizeof( uint32 ) );
-        offset += sizeof( uint32 );
+        ByteReader   reader{ pData, size };
+        const uint32 count = reader.readUint32();
 
         vector<GameObject*> listRestoredObject;
 
@@ -732,7 +719,7 @@ namespace sw
         // 40억이면 이 한 줄이 수십 기가를 요구한다. `SceneDocument::readBinary` 가 같은 이유로
         // 같은 계산을 한다.
         constexpr size_t kMinBytesPerObject = sizeof( uint32 );
-        const size_t     maxPossibleObject  = ( size - offset ) / kMinBytesPerObject;
+        const size_t     maxPossibleObject  = reader.getRemainingByteCount() / kMinBytesPerObject;
         listRestoredObject.reserve( MathUtil::min( static_cast<size_t>( count ), maxPossibleObject ) );
 
         // 모든 게임오브젝트를 만들고 읽은 뒤에 묶음이 계층을 한 번에 잇는다.
@@ -747,21 +734,22 @@ namespace sw
         for ( uint32 objectIndex = 0; objectIndex < count; ++objectIndex )
         {
             ObjectIdentity identity;
-            const size_t   identityBytes = ObjectStateSerializer::readIdentity( pData + offset, size - offset, identity );
+            // 오브젝트 직렬화기는 바이트 자리를 받아 읽은 수를 돌려준다 — 지금 자리를 넘기고 읽은 만큼 건너뛴다.
+            const size_t identityBytes = ObjectStateSerializer::readIdentity( reader.readView( 0 ), reader.getRemainingByteCount(), identity );
             if ( identityBytes == 0 )
             {
                 SW_LOG_ERROR_ID( "GameStateSnapshot.FailedReadObjectIdentity", "Failed to read object identity at index %#", objectIndex );
                 bComplete = false;
                 break;
             }
-            offset += identityBytes;
+            (void)reader.readView( identityBytes );
 
             GameObject*       pSavedObject = bRestoreIdentity ? pObjectManager->createGameObjectWithID( hashed_string( GameObject::kDefaultName ), identity._objectID )
                                                               : pObjectManager->createGameObject();
             ObjectLoadContext context{ purpose, bRestoreIdentity ? &identity : nullptr };
             context._pBatch        = &batch;
             context._savedID       = identity._objectID;
-            const size_t readBytes = ObjectStateSerializer::load( pSavedObject, pData + offset, size - offset, context );
+            const size_t readBytes = ObjectStateSerializer::load( pSavedObject, reader.readView( 0 ), reader.getRemainingByteCount(), context );
             if ( readBytes == 0 )
             {
                 SW_LOG_ERROR_ID( "GameStateSnapshot.FailedLoadBinaryObject", "Failed to load binary object state at index %#", objectIndex );
@@ -771,20 +759,16 @@ namespace sw
             }
             listRestoredObject.push_back( pSavedObject );
             outMapObjectID[identity._objectID] = pSavedObject->getObjectID();
-            offset += readBytes;
-            uint32 stateSize{ 0 };
-            if ( size - offset >= sizeof( uint32 ) )
-                Memory::copy( &stateSize, pData + offset, sizeof( uint32 ) );
-            if ( size - offset < sizeof( uint32 ) || size - offset - sizeof( uint32 ) < stateSize )
+            (void)reader.readView( readBytes );
+            vector<uint8> state = reader.readByteVector();
+            if ( reader.hasFailed() )
             {
                 SW_LOG_ERROR_ID( "GameStateSnapshot.FailedReadComponentStates", "Failed to read component states at index %#", objectIndex );
                 bComplete = false;
                 break;
             }
-            offset += sizeof( uint32 );
-            if ( stateSize > 0 )
-                outListState.push_back( RestoredState{ pSavedObject->getObjectID(), vector<uint8>( pData + offset, pData + offset + stateSize ) } );
-            offset += stateSize;
+            if ( state.empty() == false )
+                outListState.push_back( RestoredState{ pSavedObject->getObjectID(), std::move( state ) } );
         }
 
         // 씬 계층 구조(부모와 소켓)를 한 번에 잇는다. 자식이 부모보다 먼저 읽혔어도 부모를 찾을 수 있다.

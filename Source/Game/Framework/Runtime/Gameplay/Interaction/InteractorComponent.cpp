@@ -686,6 +686,6 @@ namespace sw
         }
         _bPairedAbortOnCancel = SW_FALSE;
         SW_LOG_WARNING_ID( "Interactor.SavedPairedAnimationRefused", "'%#': the saved paired animation '%#' of the interaction was not resumed (result %#)",
-                           getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)", _pairedAnimationPath.c_str(), static_cast<uint32>( result ) );
+                           getOwnerName().c_str(), _pairedAnimationPath.c_str(), static_cast<uint32>( result ) );
     }
 } // namespace sw

@@ -111,7 +111,7 @@ namespace sw
             if ( spec._pDef->_id.empty() )
             {
                 // 카탈로그 밖(코드)에서 만든 정의는 다른 실행에서 다시 찾을 길이 없다 — 이펙트는 카탈로그 id 로만 싣는다.
-                SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectWithoutID", "Ability state of '%#': an active effect has no catalog id and is not saved", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+                SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectWithoutID", "Ability state of '%#': an active effect has no catalog id and is not saved", getOwnerName().c_str() );
                 continue;
             }
             SavedAbilityEffect saved;
@@ -135,7 +135,7 @@ namespace sw
             if ( ability.getDef()._id.empty() )
             {
                 // 다시 세울 때 부여된 어빌리티를 id 로 찾는다 — 카탈로그 밖(코드)에서 id 없이 준 어빌리티는 싣지 못한다.
-                SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedAbilityWithoutID", "Ability state of '%#': a running ability has no id and is not saved", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+                SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedAbilityWithoutID", "Ability state of '%#': a running ability has no id and is not saved", getOwnerName().c_str() );
                 continue;
             }
             SavedActiveAbility saved;
@@ -153,7 +153,7 @@ namespace sw
 
     bool AbilitySystemComponent::applySaveState( const AbilitySaveState& state )
     {
-        const hashed_string ownerName = getOwner() != nullptr ? getOwner()->getName() : hashed_string{ "?" };
+        const hashed_string ownerName = getOwnerName();
 
         // 1) 맞추기 — 아무것도 바꾸기 전에 끝낸다. 세이브의 값을 받을 자리가 없으면 조용히 건너뛰지 않고 통째로 거절한다.
         for ( const SavedAttributeValue& saved : state._listBaseValue )

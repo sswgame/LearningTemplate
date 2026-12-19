@@ -445,14 +445,14 @@ namespace sw
         _pRegionTable = SharedAssetCache<FitTables>::acquire( _regionTablePath.path() );
         if ( _pRegionTable == nullptr )
         {
-            SW_LOG_ERROR_ID( "SkeletalDismemberment.RegionTableCouldNot", "'%#': region table '%#' could not be loaded", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)", _regionTablePath.c_str() );
+            SW_LOG_ERROR_ID( "SkeletalDismemberment.RegionTableCouldNot", "'%#': region table '%#' could not be loaded", getOwnerName().c_str(), _regionTablePath.c_str() );
             return;
         }
         for ( const hashed_string& region : _listSeverableRegion )
         {
             if ( findRegionIndex( region ).has_value() == false )
             {
-                SW_LOG_ERROR_ID( "SkeletalDismemberment.SeverableRegionNot", "'%#': severable region '%#' is not in '%#'", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)", region.c_str(),
+                SW_LOG_ERROR_ID( "SkeletalDismemberment.SeverableRegionNot", "'%#': severable region '%#' is not in '%#'", getOwnerName().c_str(), region.c_str(),
                                  _regionTablePath.c_str() );
             }
         }

@@ -177,7 +177,7 @@ namespace sw
         if ( asset.loadFromAsset( AssetID{ _sequencePath } ) == false )
         {
             SW_LOG_WARNING_ID( "SequencePlayer.SequenceCouldNotLoaded", "Sequence '%#' could not be loaded - '%#' keeps its current sequence", _sequencePath.c_str(),
-                               getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+                               getOwnerName().c_str() );
             return;
         }
         setSequence( asset ); // 쥔 것(스폰 · 구간)은 지금 시퀀스의 항목 번호로 기억했으니 바꾸기 전에 끝낸다

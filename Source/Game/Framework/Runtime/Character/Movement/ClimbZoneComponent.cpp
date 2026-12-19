@@ -29,7 +29,7 @@ namespace sw
     {
         Component::onBeginPlay();
         if ( _axis.getLengthSquared() <= 0.0f )
-            SW_LOG_ERROR_ID( "ClimbZone.ZeroAxis", "Climb zone '%#' has a zero axis - nothing can climb it", getOwner() != nullptr ? getOwner()->getName().c_str() : "" );
+            SW_LOG_ERROR_ID( "ClimbZone.ZeroAxis", "Climb zone '%#' has a zero axis - nothing can climb it", getOwnerName().c_str() );
     }
 
     float3 ClimbZoneComponent::computeAxis() const

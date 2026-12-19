@@ -26,7 +26,7 @@ namespace sw
         const PawnComponent* pPawn  = findSiblingComponent<PawnComponent>();
         if ( pPawn == nullptr || pOwner->getComponent<SkeletalAnimatorComponent>() == nullptr )
         {
-            SW_LOG_ERROR_ID( "Emote.NoPawnOrAnimator", "Emotes of '%#' need a PawnComponent and a SkeletalAnimatorComponent on the same object", pOwner != nullptr ? pOwner->getName().c_str() : "" );
+            SW_LOG_ERROR_ID( "Emote.NoPawnOrAnimator", "Emotes of '%#' need a PawnComponent and a SkeletalAnimatorComponent on the same object", getOwnerName().c_str() );
             return;
         }
         _listButtonIndex.clear();

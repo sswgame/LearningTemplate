@@ -739,7 +739,7 @@ namespace sw
         if ( _pSkeletalMesh != nullptr )
             _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
         else
-            SW_LOG_WARNING_ID( "SkeletalAnimator.SkeletalAnimatorNoSkeletalMeshComponent", "'%#': skeletal animator has no SkeletalMeshComponent on its object", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)" );
+            SW_LOG_WARNING_ID( "SkeletalAnimator.SkeletalAnimatorNoSkeletalMeshComponent", "'%#': skeletal animator has no SkeletalMeshComponent on its object", getOwnerName().c_str() );
     }
 
     void SkeletalAnimatorComponent::loadGraph()

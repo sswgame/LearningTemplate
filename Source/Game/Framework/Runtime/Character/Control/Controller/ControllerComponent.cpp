@@ -129,7 +129,7 @@ namespace sw
     {
         if ( connectionID < 0 )
         {
-            SW_LOG_ERROR_ID( "Controller.InputConnectionNegative", "Controller '%#': connection id %# is not a connection - the input peer stays as it was", getOwner() != nullptr ? getOwner()->getName().c_str() : "?",
+            SW_LOG_ERROR_ID( "Controller.InputConnectionNegative", "Controller '%#': connection id %# is not a connection - the input peer stays as it was", getOwnerName().c_str(),
                              connectionID );
             return;
         }

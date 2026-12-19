@@ -31,7 +31,7 @@ namespace sw
     {
         Component::onBeginPlay();
         if ( _opacityOverLife._listKey.empty() )
-            SW_LOG_ERROR_ID( "PoseAfterimage.NoOpacityCurve", "Pose afterimage on '%#' has no opacity keys - afterimages stay invisible", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+            SW_LOG_ERROR_ID( "PoseAfterimage.NoOpacityCurve", "Pose afterimage on '%#' has no opacity keys - afterimages stay invisible", getOwnerName().c_str() );
         // 사본 풀은 시작할 때 꺼 둔 채 만든다 — 틱 안에서 오브젝트를 만들지 않는다.
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = findMutableManager();

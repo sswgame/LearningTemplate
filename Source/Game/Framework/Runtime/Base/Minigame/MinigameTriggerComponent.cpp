@@ -35,8 +35,7 @@ namespace sw
         MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
         if ( _minigame.empty() || pFlow == nullptr )
         {
-            const GameObject* const pOwner = getOwner();
-            SW_LOG_ERROR_ID( "MinigameTrigger.NothingToEnter", "Minigame trigger '%#' %# - nothing is entered", pOwner != nullptr ? pOwner->getName().c_str() : "?",
+            SW_LOG_ERROR_ID( "MinigameTrigger.NothingToEnter", "Minigame trigger '%#' %# - nothing is entered", getOwnerName().c_str(),
                              _minigame.empty() ? "has no minigame name" : "is in a world without a running game" );
             return false;
         }

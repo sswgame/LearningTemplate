@@ -112,7 +112,7 @@ namespace sw
         if ( _bTreePrepared == SW_TRUE )
             return _pBehaviorTree != nullptr;
         _bTreePrepared   = SW_TRUE;
-        const utf8* name = getOwner() != nullptr ? getOwner()->getName().c_str() : "?";
+        const utf8* name = getOwnerName().c_str();
         if ( _behaviorTree.empty() )
         {
             if ( _bTreeRequired == SW_TRUE )
@@ -247,7 +247,7 @@ namespace sw
         {
             _bWarnedDriveMode = SW_TRUE;
             SW_LOG_WARNING_ID( "AIControllerComponent.AIControllerSteersNavmesh", "AI controller '%#' steers a navmesh agent whose drive mode is not SteerOnly - the agent moves the body itself, the controller adds no move intent",
-                               getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+                               getOwnerName().c_str() );
         }
         if ( _bStopPending == SW_TRUE )
         {
