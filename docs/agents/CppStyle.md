@@ -27,23 +27,20 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 ### Layout and branches
 
 - 서식은 `.clang-format`(`py -3 -m Scripts format`). 함수 본문은 클래스 본문 안에서 정의할 때만 한 줄에 두고 그 밖은 줄을 바꾼다.
-- **Booleans**: `if ( _bValid == false )`, 부정 연산자 금지. 포인터는 `nullptr` 와 견준다. `uint8` 깃발은 `SW_TRUE` / `SW_FALSE`.
-- **Braces**: 한 줄 `if` 본문은 중괄호 없이, `if`/`else` 사슬은 한 갈래가 쓰면 모두 쓴다. 반복문은 항상 쓴다.
-- 열거 `switch` 는 열거자를 모두 처리하면 `default:` 를 두지 않는다(`-Werror=switch` · `covered-switch-default` 강제). 문장이 둘 이상인 `case` 는 중괄호를 쓰고, 그러면 본문 있는 모든 `case` 가 쓴다.
-- `if` 초기화 구문 금지. 불분명하거나 세 부분인 조건은 지역 변수로 이름을 붙인다(`if` · `while` 의 세 부분 이상은 `cpp-style` 규칙 29 강제). 범위 검사는 `kMin <= value && value <= kMax`.
+- `cpp-style` 이 강제하는 꼴(괄호는 규칙 번호): **Booleans** `x == false` · `p == nullptr`(15), **Braces** 한 줄 `if` 본문은 없이 · 사슬은 한 갈래가 쓰면 모두 · 반복문은 늘(17 · 21), 문장 둘 이상인 `case` 는 모든 `case` 가 중괄호(22), `if` 초기식 금지(19), 범위 검사 `kMin <= v && v <= kMax`(18), 세 부분 이상 조건은 지역 변수로(29). `uint8` 깃발은 `SW_TRUE` / `SW_FALSE`.
+- 열거 `switch` 는 열거자를 모두 처리하면 `default:` 를 두지 않는다(`-Werror=switch` · `covered-switch-default` 강제). 불분명한 조건도 지역 변수로 이름을 붙인다.
 
 ### Constructors and fields
 
 - 초기값은 한 곳에. 생성자가 있으면 모든 필드를 거기서 선언 순서대로, 중괄호로, 한 줄에 하나, 앞 쉼표로 초기화한다(반복자 쌍은 소괄호). 선언 기본값이 있는 필드는 초기화된 것으로 본다.
 - 헤더 기본값은 `PROPERTY` 상수, `= default` · inline 기본 생성자, 위임 생성자, 생성자 없는 형식에만(`cpp-style` 강제). 비트 필드 깃발 · 생성자 인자로 계산한 값 · 여러 생성자 중 하나에서 선언 기본값과 다른 상수는 생성자 목록에 둔다. 값을 정하지 않는 필드는 모든 생성자(복사 · 이동 포함)에서 값을 주거나 헤더 기본값을 준다(바이트 버퍼 제외).
-- **Bit packing**: 패딩이 최소가 되게 놓고 깃발은 `uint8 _bX : 1` 로 접근 구역마다 모은다(`cpp-style` 강제). 집합체(중괄호로 만들고 생성자 없음)는 C++17 비트 필드가 기본 멤버 초기값을 못 가져 `bool _bX{ false }`, 그 밖에 깃발이 있는 형식은 생성자를 쓴다. 생성자가 있는 형식의 `bool` 은 주소를 쓰거나 atomic 일 때만 `NOLINT(sw-bool-flag): <이유>` 와 함께.
-- 선언 순서: public 필드, 생성자, `initialize`/`shutdown`, `process`, getter/setter, private 함수, private 필드(`cpp-style` 강제).
+- **Bit packing**: 패딩이 최소가 되게 놓고 깃발은 `uint8 _bX : 1` 로 접근 구역마다 모은다(규칙 2 · 6). 집합체는 `bool _bX{ false }`, 주소를 쓰거나 atomic 인 칸은 `NOLINT(sw-bool-flag): <이유>`.
+- 선언 순서: public 필드, 생성자, `initialize`/`shutdown`, `process`, getter/setter, private 함수, private 필드(규칙 1).
 
 ### Types, strings, functions
 
 - `auto` 는 반복자 · 구조적 바인딩 · 비슷하게 복잡한 형식에만. 람다는 성능 이득이 있을 때만. `const` 는 공짜인 곳 어디든.
-- **Strings**: 서식은 `%#`(`operator+` 는 컴파일 강제로 막힘). 고정 버퍼 서식의 넘침은 인자 형식이 정한다(감싸는 서식 함수를 더하지 않는다). 인자가 수 · 글자 상수뿐인 글은 `fixed_string<constant::buffer::kMaxN>::assignFormat`(글 인자는 컴파일되지 않는다). 글 인자가 든 표시 · 로그 · 보고 글은 `*Truncated`(맨 버퍼는 `formatTruncated`, 잘라 표지를 붙인다), 잘리면 뜻이 바뀌는 글(키 · 경로 · id)은 `tryAssignFormat` · `try_assign` · `formatInto` 결과를 실패로 다루거나 `StringBuilder::appendFormat` · `string`(키 · 이름을 만드는 API 는 `StringBuilder` · `string` 만 받고 돌려준다). `fixed_string` 의 기본 대입 · 생성 · 이어 붙이기는 넘치면 멈춘다(코드가 한도를 정한 글만 넣는다, 데이터 글 표시는 `assignTruncated` · `appendTruncated`). 서식 글을 `string` 으로 돌려주는 도우미 금지. 글 안의 bool 은 `StringUtil::tryParseBool`.
-- **나누기**: 몸통은 `StringUtil::takeToken` 하나다. 할당 없이 돌 때는 `forEachToken` · `forEachLine`(경로 구간은 `PathRules::forEachComponent`, 조상 폴더는 `PathRules::forEachAncestorFolder`), 목록이 필요할 때만 `split`. 한 번 나누기는 `trySplitOnce`(키=값은 `trySplitKeyValue`), 잇기는 `StringUtil::join` · `appendJoined`. 손으로 `find` · `if ( index > 0 )` 루프를 짜지 않는다.
+- **Strings**: 서식은 `%#`(`operator+` 는 컴파일 강제로 막힘). 길이를 아는 글 · 잘려도 되는 표시 글 · 잘리면 안 되는 키 글에 쓸 함수와 나누기 · 잇기는 [CommonStructures](CommonStructures.md) "글" 절이 정본이다. 서식 글을 `string` 으로 돌려주는 도우미 금지. 글 안의 bool 은 `StringUtil::tryParseBool`.
 - **상속은 하나만**(`cpp-style` 강제). 인터페이스는 구현을 멤버로 들고 등록해 내놓는다(`SubsystemCollection::exposeMember`, `SW_MODULE_PART`). 능력은 참조를 든 별도 객체로, 빌드별 선택은 CMake 파일 선택으로.
 - 클래스는 제 상태 · 규칙이 있는 묶음으로만 나눈다. 크기만으로 파일을 나누지 않는다.
 - 벡터를 반복 중 `erase` 하지 않는다(표시 후 `VectorUtil::removeIf` · `removeAtSwap`). 중복 제거는 집합이나 `VectorUtil::sortUnique`, `push_back` 앞의 `contains` 금지.
@@ -93,7 +90,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 이유가 데이터를 싣는다 | `sw::expected<T, DomainError>` |
 
 - 분기는 `kind()` 로 하고 글로 하지 않는다. `message()` 는 고정된 영어 리터럴. 보고하는 자리에서 `SW_LOG_ERROR_ID` 로 남기고 맥락은 `prependDetail`.
-- 오류 글은 `%#` 에 `Error` 를 그대로 넘기고, 글이 필요하면 `toString( error )`, 감싸기는 `Error( kind, "문장", 안쪽 )` 이다. `message()` · `detail()` 를 펼쳐 넘기지 않는다(`code-patterns` `_errorText` 강제, [CommonStructures](CommonStructures.md)).
+- 오류를 글로 쓰기 · 감싸기는 [CommonStructures](CommonStructures.md) "글" 절의 `Error` 줄을 따른다(`code-patterns` `_errorText` 강제).
 - 이유를 출력 인자(`string& outError`)로 받지 않는다. 문제가 여럿인 검사는 호출자의 목록을 채우거나 보고서를 돌려준다. 성공 땐 글이고 실패 땐 이유인 응답도 `expected<string, E>`(`DevConsoleReply` · `DebugChannelReply`). 시나리오가 성공 여부로 판정하는 개발 명령은 성공을 `DevCommandReply::ok` 로만 만든다(`DevCommandResult`). 실패 경로에서도 쓰는 `string&` 출력을 가진 bool · 열거 결과와 `outReply` 를 받는 포인터 찾기는 이름과 무관하게 금지(`code-patterns` out-text-on-failure). 성공 때만 쓰는 값 출력(`readTextFile( …, string& outText )`)은 둔다.
 - "없음" 센티널 금지. 조회는 `sw::optional<uint32>`, 닫힌 슬롯 집합은 none 열거자가 있는 scoped enum. 저장 · 전송 형식만 `-1` 을 이름 붙여 `value_or`. 센티널에 이름을 붙여도 저장 · 복제 바이트는 바뀌지 않는다.
 - `std::optional` 금지. 필수 값에 `value_or` 폴백 금지([Constants](#constants)).
@@ -118,7 +115,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ## Includes and layers
 
-- 헤더는 전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`, `AbsolutePath` · `Duration` 은 `Core/CoreFwd.h`, `AssetID` 는 `Engine/Base/EngineFwd.h` — 이 셋을 손으로 `class X;` 로 적지 않는다)을 우선하고 ThirdParty 헤더를 include 하지 않는다. 예외: 그 폴더만 include 하는 백엔드 폴더(`Physics/Jolt`, `Graphics/RHI/<백엔드>`)의 헤더(언리얼 `Private/` 와 같다). include 한 헤더의 클래스를 포인터 · 참조 · 함수 선언의 인자 · 반환으로만 쓰면 `class X;` 로 바꾸고 include 는 `.cpp` 로 옮긴다(`cpp-style` 규칙 28 강제, 예외는 `CppStyle.json` 의 `_forwardDeclaration`). 다이어트한 헤더에는 fan-in 상한이 있고(`header-include-limits` 강제) 다이어트 커밋이 상한을 함께 둔다.
+- 헤더는 전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`, 공용 값 형식은 [CommonStructures](CommonStructures.md) "기본" 절의 Fwd 헤더)을 우선하고 ThirdParty 헤더를 include 하지 않는다. 예외: 그 폴더만 include 하는 백엔드 폴더(`Physics/Jolt`, `Graphics/RHI/<백엔드>`)의 헤더(언리얼 `Private/` 와 같다). include 한 헤더의 클래스를 포인터 · 참조 · 함수 선언의 인자 · 반환으로만 쓰면 `class X;` 로 바꾸고 include 는 `.cpp` 로 옮긴다(`cpp-style` 규칙 28 강제, 예외는 `CppStyle.json` 의 `_forwardDeclaration`). 다이어트한 헤더에는 fan-in 상한이 있고(`header-include-limits` 강제) 다이어트 커밋이 상한을 함께 둔다.
 - `.cpp` include 순서는 clang-format 이 강제한다. include 는 뿌리부터의 전체 경로이거나 같은 폴더의 이름만.
 - `StdHeaders.h` · `PlatformOSHeaders.h` 를 우선한다. 무겁고 드물게 쓰는 표준 헤더는 쓰는 곳에서 include. 플랫폼 include 는 나머지 뒤의 `#if SW_PLATFORM_…` 사슬 **하나**에 둔다.
 - **Layers**: 낮은 층은 위 층을 include 하지 않는다(`#error` 가드 · `layers` 강제). 표가 아니라 의존을 고치고, 위로 닿아야 하면 인터페이스나 함수 포인터로. `Log` 아래는 `SW_LOW_LEVEL_*` 로 보고한다.
