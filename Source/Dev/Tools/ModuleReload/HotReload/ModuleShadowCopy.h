@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
@@ -133,6 +134,8 @@ namespace sw
          * @brief 섀도 복사본과 그 디버그 심볼을 지웁니다(Windows 는 비었으면 복사본 폴더까지). 경로가 비면 아무것도 하지 않습니다.
          * @details 아직 매핑된 복사본은 지금 지울 수 없다. 남은 것은 종료의 `ModuleShadowCopy::removeCopies`, 그래도 남으면 실행 뿌리째 주인 정리가 거둔다.
          */
-        static void removeArtifacts( const AbsolutePath& shadowPath );
+        static void removeArtifacts( const AbsolutePath& shadowPath ) { removeArtifacts( span<const AbsolutePath>( &shadowPath, 1 ) ); }
+        /** @brief @p listShadowPath 의 복사본을 한 번에 지웁니다(파일은 목록째 작업 풀로 나눠 지우고, 비게 된 복사본 폴더는 이어서 지운다). 빈 경로는 건너뜁니다. */
+        static void removeArtifacts( span<const AbsolutePath> listShadowPath );
     };
 } // namespace sw

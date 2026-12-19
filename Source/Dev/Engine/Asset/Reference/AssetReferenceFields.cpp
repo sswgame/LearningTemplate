@@ -655,16 +655,10 @@ namespace sw
             if ( tagStart == string_view::npos )
                 break;
             const string_view rest = text.substr( tagStart );
-            if ( StringUtil::startsWith( rest, "<!--" ) )
-            {
-                const size_t commentEnd = text.find( "-->", tagStart + 4 );
-                cursor                  = commentEnd == string_view::npos ? text.size() : commentEnd + 3;
-                continue;
-            }
             if ( StringUtil::startsWith( rest, "<?" ) || StringUtil::startsWith( rest, "<!" ) )
             {
-                const size_t declarationEnd = text.find( '>', tagStart );
-                cursor                      = declarationEnd == string_view::npos ? text.size() : declarationEnd + 1;
+                const size_t markupEnd = XMLDocument::findMarkupEnd( text, tagStart );
+                cursor                 = markupEnd == string_view::npos ? text.size() : markupEnd;
                 continue;
             }
             const size_t closeAt  = XMLDocument::findTagEnd( text, tagStart );

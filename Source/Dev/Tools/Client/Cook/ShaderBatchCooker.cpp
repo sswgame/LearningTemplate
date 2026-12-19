@@ -40,6 +40,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/PathRemoval.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
@@ -268,20 +269,27 @@ namespace sw
                     SW_LOG_ERROR_ID( "ShaderCooker.CouldNotListBinaries", "옛 셰이더 바이너리를 지우려고 폴더를 훑지 못했다: %#", binFolder.str() );
                     return false;
                 }
-                bool bAllRemoved = true;
+                vector<AbsolutePath> listStale;
                 for ( const AbsolutePath& filePath : listFile )
                 {
                     const string fileName{ PathText::getFileNamePart( filePath.str() ) };
                     if ( fileName == ShaderReflectionLibrary::getManifestFileName() || manifest.find( fileName ) != manifest.end() )
                         continue;
-                    if ( FileUtil::removeFile( filePath ).has_value() )
+                    listStale.push_back( filePath );
+                }
+                // 옛 바이너리는 수천 개일 수 있어 한꺼번에 병렬로 지운다
+                vector<uint8> listRemoved;
+                ioRemovedCount += engine::removePaths( listStale, engine::PathRemoval::File, listRemoved );
+                bool bAllRemoved = true;
+                for ( size_t index = 0; index < listStale.size(); ++index )
+                {
+                    if ( listRemoved[index] == SW_TRUE )
                     {
-                        ++ioRemovedCount;
-                        SW_LOG_INFO_ID( "ShaderCooker.RemovedShaderBinaryNo", "Removed a shader binary no cook request makes: %#", filePath.str() );
+                        SW_LOG_INFO_ID( "ShaderCooker.RemovedShaderBinaryNo", "Removed a shader binary no cook request makes: %#", listStale[index].str() );
                     }
                     else
                     {
-                        SW_LOG_ERROR_ID( "ShaderCooker.CouldNotRemoveStale", "Could not remove the stale shader binary: %#", filePath.str() );
+                        SW_LOG_ERROR_ID( "ShaderCooker.CouldNotRemoveStale", "Could not remove the stale shader binary: %#", listStale[index].str() );
                         bAllRemoved = false;
                     }
                 }

@@ -18,6 +18,7 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/AssetPackIndex.h"
+#include "Engine/Base/PathRemoval.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackStorageSettings.h"
@@ -515,10 +516,12 @@ namespace sw
         }
         _listOverridePath.clear();
         _listLayerPath.clear();
-        for ( const AbsolutePath& builtPath : _listBuiltPackPath )
+        vector<uint8> listBuiltRemoved;
+        (void)engine::removePaths( _listBuiltPackPath, engine::PathRemoval::File, listBuiltRemoved );
+        for ( size_t index = 0; index < _listBuiltPackPath.size(); ++index )
         {
-            if ( FileUtil::removeFile( builtPath ).has_value() == false )
-                SW_LOG_WARNING_ID( "ModSession.BuiltPackKept", "The mod pack built for this session could not be removed: %#", builtPath.str() );
+            if ( listBuiltRemoved[index] == SW_FALSE )
+                SW_LOG_WARNING_ID( "ModSession.BuiltPackKept", "The mod pack built for this session could not be removed: %#", _listBuiltPackPath[index].str() );
         }
         _listBuiltPackPath.clear();
         _digest = ModSetDigest{};

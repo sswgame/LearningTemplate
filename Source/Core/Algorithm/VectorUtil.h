@@ -176,6 +176,18 @@ namespace sw
             return nullopt;
         }
 
+        /** @brief `predicate` 가 true 인 마지막 원소의 인덱스입니다. 없으면 빈 값입니다(언리얼 `TArray::FindLastByPredicate`). 나중에 올린 것이 이기는 목록(그림자 · 덮어쓰기)에서 쓴다. */
+        template <typename TIndex = size_t, typename TVector, typename TPredicate>
+        [[nodiscard]] static optional<TIndex> findLastIndexIf( const TVector& list, TPredicate predicate )
+        {
+            for ( size_t index = std::size( list ); index > 0; --index )
+            {
+                if ( predicate( list[index - 1] ) )
+                    return static_cast<TIndex>( index - 1 );
+            }
+            return nullopt;
+        }
+
         /**
          * @brief `value` 와 같은 첫 원소를 지우고 지운 개수(0 또는 1)를 돌려줍니다. 남은 원소의 순서는 지킵니다(언리얼 `TArray::RemoveSingle`).
          * @details 찾아서 지우는 `find` + `erase( it )` 손 코드를 대신합니다. 지운 개수는 알림이라 버려도 됩니다(`[[nodiscard]]` 가 아닙니다). 순서가 상관없으면 `removeSingleSwap` 이 원소를 덜 옮깁니다.

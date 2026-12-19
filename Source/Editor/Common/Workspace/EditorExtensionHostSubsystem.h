@@ -88,8 +88,8 @@ namespace sw::editor
             unique_ptr<EditorSubsystem>        _pSubsystem;
         };
 
-        /** @brief @p index 의 서브시스템을 범위에서 해제하고 종료한 뒤 소멸시킵니다. */
-        void releaseAt( size_t index );
+        /** @brief @p listEntry 를 뒤에서부터 범위에서 해제하고 종료한 뒤 소멸시켜 비웁니다(이 객체의 목록에서 먼저 뺀 몫만 받는다). */
+        void releaseBackToFront( vector<Entry>& listEntry );
 
     private:
         SubsystemCollection& _scope;

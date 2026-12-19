@@ -4,7 +4,7 @@
  * @details 두 가지를 본다. 1) 리플렉션 `AssetPath` 프로퍼티가 모두 칸 목록(`Config/Dev/AssetReferenceFields.generated.json`)에 있는지 — 새 경로 칸이 목록을 비켜 가면
  *          그 칸의 끊긴 경로를 아무도 못 잡는다. 2) `Content/` 의 글 에셋, 테스트 CMake, 설정 파일의 경로 칸이 모두 있는 것을 가리키는지(임포트 산출물도 `Content/` 에 그 파일이 있어야 한다)와
  *          설정 파일에 선언한 glob 패턴 칸(팩 쿠킹의 항상 담기 · 뺄 패턴)에 맞는 에셋이 있는지.
- *          커밋 전 검사(`Scripts/lint/asset_reference_scan.py`)와 같은 칸 목록 · 같은 규칙이다 — 그쪽은 스테이지만, 이쪽은 디스크의 트리(임포트 산출물 포함)를 본다.
+ *          커밋 전 검사(`Scripts/assets/asset_reference_scan.py`)와 같은 칸 목록 · 같은 규칙이다 — 그쪽은 스테이지만, 이쪽은 디스크의 트리(임포트 산출물 포함)를 본다.
  *          개발 도구라 에디터 모듈에 둔다(배포 엔진에는 검증 코드가 없다 — 언리얼 Data Validation 이 에디터 모듈인 것과 같다).
  * @note 모듈 전용입니다. `EditorTest` 는 이 파일을 넣지 않는다.
  */

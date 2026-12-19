@@ -922,6 +922,24 @@ namespace sw
         return string_view::npos;
     }
 
+    size_t XMLDocument::findMarkupEnd( string_view text, size_t markupStart )
+    {
+        const string_view rest        = text.substr( markupStart );
+        string_view       closing     = ">";
+        size_t            closingFrom = markupStart + 2;
+        if ( StringUtil::startsWith( rest, "<!--" ) )
+        {
+            closing     = "-->";
+            closingFrom = markupStart + 4; // `<!-->` 는 닫힌 주석이 아니다
+        }
+        else if ( StringUtil::startsWith( rest, "<?" ) )
+        {
+            closing = "?>";
+        }
+        const size_t closeAt = text.find( closing, closingFrom );
+        return closeAt == string_view::npos ? string_view::npos : closeAt + closing.size();
+    }
+
     XMLDocument::XMLDocument()
         : _impl{ make_unique<Impl>() }
     {

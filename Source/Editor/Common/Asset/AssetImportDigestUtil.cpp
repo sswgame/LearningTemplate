@@ -26,6 +26,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
+#include "Engine/Base/PathRemoval.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIDKey.h"
 #include "Engine/Content/AssetIndex.h"
@@ -998,16 +999,24 @@ namespace sw::editor
 
                 vector<AbsolutePath> listResult;
                 importer.collectImportedFiles( importedPath, listResult );
+                vector<AbsolutePath> listStaleResult;
                 for ( const AbsolutePath& result : listResult )
                 {
                     // 글 판정으로 된다: 이 판정은 지우지 않고 남길 것을 고를 뿐이고, 지울 목록은 임포터가 결과 경로에서 만든다.
                     const bool bInSideFolder = PathText::isPathUnderRoot( sideFolder.str(), PathText::normalizeSeparators( result.str() ), RootInclusion::IncludeRoot );
                     // 제 산출물이 아닌 파일(옆 폴더에 둔 손 에셋)은 원본이 사라져도 지우지 않는다 — 임포트가 묻지 않고 덮지 않는 것과 같은 규칙이다.
                     const bool bKept = isSharedStorePath( contentRoot, result.str() ) || isForeignFile( contentRoot, result ) || ( bSideInUse && bInSideFolder );
-                    if ( bKept || FileUtil::removeFile( result ).has_value() )
+                    if ( bKept == false )
+                        listStaleResult.push_back( result );
+                }
+                vector<uint8> listStaleRemoved;
+                (void)engine::removePaths( listStaleResult, engine::PathRemoval::File, listStaleRemoved );
+                for ( size_t index = 0; index < listStaleResult.size(); ++index )
+                {
+                    if ( listStaleRemoved[index] == SW_TRUE )
                         continue;
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
-                    problemBuilder.appendFormat( "%#: 원본이 사라진 결과를 지우지 못했습니다", result.str() );
+                    problemBuilder.appendFormat( "%#: 원본이 사라진 결과를 지우지 못했습니다", listStaleResult[index].str() );
                     inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
                 }
 
@@ -1273,15 +1282,47 @@ namespace sw::editor
 
     bool AssetImportDigestUtil::removeOverwriteTargets( const vector<AbsolutePath>& listTarget )
     {
-        bool bRemoved = true;
-        for ( const AbsolutePath& target : listTarget )
+        // 곁 `.meta` 를 먼저 한꺼번에 지우고, 지운 것의 본 파일만 한꺼번에 지운다(meta 가 남은 채 본 파일만 사라지지 않게)
+        vector<AbsolutePath> listMeta;
+        vector<size_t>       listMetaOwner;
+        for ( size_t index = 0; index < listTarget.size(); ++index )
         {
-            const AbsolutePath metaPath       = AssetMeta::makePath( target );
-            const bool         bMetaRemoved   = FileUtil::isRegularFile( metaPath ) == false || FileUtil::removeFile( metaPath ).has_value();
-            const bool         bTargetRemoved = bMetaRemoved && ( FileUtil::isRegularFile( target ) == false || FileUtil::removeFile( target ).has_value() );
-            if ( bTargetRemoved )
+            const AbsolutePath metaPath = AssetMeta::makePath( listTarget[index] );
+            if ( FileUtil::isRegularFile( metaPath ) == false )
                 continue;
-            SW_LOG_ERROR_ID( "AssetImportDigest.OverwriteTargetNotRemoved", "Could not remove '%#' to import over it", target.str() );
+            listMeta.push_back( metaPath );
+            listMetaOwner.push_back( index );
+        }
+        vector<uint8> listMetaRemoved;
+        (void)engine::removePaths( listMeta, engine::PathRemoval::File, listMetaRemoved );
+        vector<uint8> listOK( listTarget.size(), SW_TRUE ); // 지워야 할 것이 없거나 지웠으면 SW_TRUE
+        for ( size_t metaIndex = 0; metaIndex < listMeta.size(); ++metaIndex )
+        {
+            if ( listMetaRemoved[metaIndex] == SW_FALSE )
+                listOK[listMetaOwner[metaIndex]] = SW_FALSE;
+        }
+        vector<AbsolutePath> listFile;
+        vector<size_t>       listFileOwner;
+        for ( size_t index = 0; index < listTarget.size(); ++index )
+        {
+            if ( listOK[index] == SW_FALSE || FileUtil::isRegularFile( listTarget[index] ) == false )
+                continue;
+            listFile.push_back( listTarget[index] );
+            listFileOwner.push_back( index );
+        }
+        vector<uint8> listFileRemoved;
+        (void)engine::removePaths( listFile, engine::PathRemoval::File, listFileRemoved );
+        for ( size_t fileIndex = 0; fileIndex < listFile.size(); ++fileIndex )
+        {
+            if ( listFileRemoved[fileIndex] == SW_FALSE )
+                listOK[listFileOwner[fileIndex]] = SW_FALSE;
+        }
+        bool bRemoved = true;
+        for ( size_t index = 0; index < listTarget.size(); ++index )
+        {
+            if ( listOK[index] == SW_TRUE )
+                continue;
+            SW_LOG_ERROR_ID( "AssetImportDigest.OverwriteTargetNotRemoved", "Could not remove '%#' to import over it", listTarget[index].str() );
             bRemoved = false;
         }
         return bRemoved;

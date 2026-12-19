@@ -316,4 +316,19 @@ SW_TEST_CASE( XMLDocumentTest, FindTagEndSkipsQuotedCloseBrackets )
     SW_EXPECT_EQUAL( sw::string_view::npos, sw::XMLDocument::findTagEnd( R"(<a x="1>)", 0 ) );
 }
 
+SW_TEST_CASE( XMLDocumentTest, FindMarkupEndClosesEachMarkupByItsOwnTerminator )
+{
+    const sw::string_view declaration = "<?x a > b?><r/>";
+    SW_EXPECT_EQUAL( declaration.find( "<r/>" ), sw::XMLDocument::findMarkupEnd( declaration, 0 ) );
+
+    const sw::string_view comment = "<!-- a > b --><r/>";
+    SW_EXPECT_EQUAL( comment.find( "<r/>" ), sw::XMLDocument::findMarkupEnd( comment, 0 ) );
+
+    const sw::string_view declaration = "<!DOCTYPE r><r/>";
+    SW_EXPECT_EQUAL( declaration.find( "<r/>" ), sw::XMLDocument::findMarkupEnd( declaration, 0 ) );
+
+    SW_EXPECT_EQUAL( sw::string_view::npos, sw::XMLDocument::findMarkupEnd( "<?x >", 0 ) );
+    SW_EXPECT_EQUAL( sw::string_view::npos, sw::XMLDocument::findMarkupEnd( "<!-->", 0 ) );
+}
+
 SW_TEST_FILE_END()

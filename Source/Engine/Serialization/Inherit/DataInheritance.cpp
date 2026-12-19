@@ -50,15 +50,9 @@ namespace sw
                     const string_view rest = text.substr( offset );
                     if ( StringUtil::startsWith( rest, "<?" ) || StringUtil::startsWith( rest, "<!" ) )
                     {
-                        string_view closing = ">";
-                        if ( StringUtil::startsWith( rest, "<!--" ) )
-                            closing = "-->";
-                        else if ( StringUtil::startsWith( rest, "<?" ) )
-                            closing = "?>";
-                        const size_t end = text.find( closing, offset + 2 );
-                        if ( end == string_view::npos )
+                        offset = XMLDocument::findMarkupEnd( text, offset );
+                        if ( offset == string_view::npos )
                             return nullopt;
-                        offset = end + closing.size();
                         continue;
                     }
                     const size_t tagEnd = XMLDocument::findTagEnd( text, offset );

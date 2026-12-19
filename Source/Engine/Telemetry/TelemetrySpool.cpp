@@ -11,6 +11,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/PathRemoval.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 namespace sw
@@ -296,22 +297,27 @@ namespace sw
             totalBytes += byteCount;
         }
         // 지금 파일은 지우지 않는다 — 상한을 넘는 만큼 가장 오래된 닫힌 파일부터(보내지 못한 채) 버린다.
-        while ( _listClosedFile.empty() == false )
+        // 버릴 앞쪽 개수를 먼저 정한 뒤 한꺼번에 지우고 한 번에 목록에서 뺀다(맨 앞을 하나씩 빼면 개수의 제곱으로 옮긴다).
+        size_t dropCount = 0;
+        while ( dropCount < _listClosedFile.size() )
         {
-            const uint32 fileCount = static_cast<uint32>( _listClosedFile.size() ) + ( _currentFile.empty() ? 0u : 1u );
+            const uint32 fileCount = static_cast<uint32>( _listClosedFile.size() - dropCount ) + ( _currentFile.empty() ? 0u : 1u );
             const bool   bOver     = fileCount > settings._maxFiles || totalBytes > settings._maxTotalBytes;
             if ( bOver == false )
                 break;
-            const AbsolutePath oldest      = _listClosedFile.front();
-            uint64             oldestBytes = 0;
-            FileStat           oldestStat{};
-            if ( FileUtil::getFileStat( oldest, oldestStat ) ) // 그 사이 지워졌으면 뺄 것이 없다
+            uint64   oldestBytes = 0;
+            FileStat oldestStat{};
+            if ( FileUtil::getFileStat( _listClosedFile[dropCount], oldestStat ) ) // 그 사이 지워졌으면 뺄 것이 없다
                 oldestBytes = oldestStat._sizeBytes;
             totalBytes -= MathUtil::min( totalBytes, oldestBytes );
-            (void)FileUtil::removeFile( oldest ); // 실패는 removeFile 이 경고로 남긴다
-            _listClosedFile.erase( _listClosedFile.begin() );
-            ++_stats._droppedFiles;
+            ++dropCount;
         }
+        if ( dropCount == 0 )
+            return;
+        vector<uint8> listRemoved; // 실패는 removeFile 이 경고로 남긴다
+        (void)engine::removePaths( span<const AbsolutePath>( _listClosedFile.data(), dropCount ), engine::PathRemoval::File, listRemoved );
+        _listClosedFile.erase( _listClosedFile.begin(), _listClosedFile.begin() + dropCount );
+        _stats._droppedFiles += static_cast<uint32>( dropCount );
     }
 
     void TelemetrySpool::uploadClosedFiles( const TelemetrySpoolJob& job )
@@ -383,11 +389,10 @@ namespace sw
         vector<AbsolutePath> listFile = _listClosedFile;
         if ( _currentFile.empty() == false )
             listFile.push_back( _currentFile );
-        for ( const AbsolutePath& path : listFile )
-        {
-            if ( FileUtil::exists( path ) && FileUtil::removeFile( path ).has_value() )
-                ++_stats._removedFiles;
-        }
+        VectorUtil::removeIf( listFile, []( const AbsolutePath& path )
+        { return FileUtil::exists( path ) == false; } );
+        vector<uint8> listRemoved;
+        _stats._removedFiles += engine::removePaths( listFile, engine::PathRemoval::File, listRemoved );
         _listClosedFile.clear();
         if ( _currentFile.empty() == false )
             ++_fileIndex;

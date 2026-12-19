@@ -52,13 +52,15 @@ namespace sw
             ++batchEnd;
         }
 
+        vector<AbsolutePath> listShadowPath; // 라이브러리를 모두 내린 뒤(매핑이 풀린 뒤) 한 번에 지운다
         for ( size_t libraryIndex = batchEnd; libraryIndex > 0; --libraryIndex )
         {
             DeferredLibrary& deferredLibrary = _listLibrary[libraryIndex - 1];
             SW_LOG_INFO_ID( "ModuleHotReloadManager.UnloadingDeferredModuleImage", "Unloading deferred module image %# (batch %#, handle=%#)", deferredLibrary._moduleName, deferredLibrary._batchID, deferredLibrary._library.getView().getOSHandle() );
             deferredLibrary._library.reset();
-            ModuleShadowCopy::removeArtifacts( deferredLibrary._shadowPath );
+            listShadowPath.push_back( deferredLibrary._shadowPath );
         }
+        ModuleShadowCopy::removeArtifacts( listShadowPath );
         _listLibrary.erase( _listLibrary.begin(), _listLibrary.begin() + static_cast<std::ptrdiff_t>( batchEnd ) );
     }
 

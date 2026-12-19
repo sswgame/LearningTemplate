@@ -89,18 +89,16 @@ namespace sw
 
         void releaseSubscription( uint64 id ) override
         {
-            for ( size_t index = 0; index < _listEntry.size(); ++index )
-            {
-                if ( _listEntry[index]._id != id )
-                    continue;
-                VectorUtil::removeAt( _listEntry, index );
-                // 놓는 DLL 이 아직 올라 있을 때 그 코드의 객체를 지운다. 그 바깥은 뺀 것을 안쪽으로 참조하므로 함께 허물고, 안쪽은 남긴다.
-                tearDownFrom( id );
-                if ( index < _builtEntryCount )
-                    _builtEntryCount = index;
-                _bDirty = SW_TRUE;
+            const optional<size_t> found = VectorUtil::findIndexBy<&Entry::_id>( _listEntry, id );
+            if ( found.has_value() == false )
                 return;
-            }
+            const size_t index = *found;
+            VectorUtil::removeAt( _listEntry, index );
+            // 놓는 DLL 이 아직 올라 있을 때 그 코드의 객체를 지운다. 그 바깥은 뺀 것을 안쪽으로 참조하므로 함께 허물고, 안쪽은 남긴다.
+            tearDownFrom( id );
+            if ( index < _builtEntryCount )
+                _builtEntryCount = index;
+            _bDirty = SW_TRUE;
         }
 
     private:

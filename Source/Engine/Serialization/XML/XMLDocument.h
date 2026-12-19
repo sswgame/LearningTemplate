@@ -409,6 +409,11 @@ namespace sw
          *          값을 연 따옴표만 값을 닫는다(`"Bob's"` 의 `'` 는 따옴표가 아니다).
          */
         [[nodiscard]] static size_t findTagEnd( string_view text, size_t tagStart );
+        /**
+         * @brief 요소가 아닌 표시(`<?…?>` 선언 · `<!--…-->` 주석 · `<!…>`)가 @p markupStart(`<`)에서 시작할 때 그 표시가 끝난 다음 자리입니다. 닫히지 않으면 npos 입니다.
+         * @details 부르는 쪽이 `<?` 나 `<!` 로 시작하는지 먼저 본다. 선언 지시 안의 `>` 는 `?>` 가 닫기 전까지 표시의 일부다. 파이썬 `asset_reference_scan._find_markup_end` 가 같은 규칙이다.
+         */
+        [[nodiscard]] static size_t findMarkupEnd( string_view text, size_t markupStart );
 
         // ------------------------------------------------------------------------------
         // 3) 수명: 복사 금지, 이동 가능

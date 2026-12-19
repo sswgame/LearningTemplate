@@ -26,6 +26,7 @@
 #include "Engine/Asset/AssetPackIndex.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/PathRemoval.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Config/PackConfig.h"
@@ -1331,8 +1332,9 @@ namespace sw
                 const string                             baseName = PackCooker::makePackFileName( domain );
                 StringBuilder<constant::buffer::kMax256> prefixBuilder;
                 prefixBuilder.appendFormat( "%#.", string_view( baseName ).substr( 0, baseName.size() - string_view( ".pack" ).size() ) );
-                const string prefix( prefixBuilder.view() );
-                bool         bAllGone = true;
+                const string         prefix( prefixBuilder.view() );
+                vector<AbsolutePath> listStale;
+                vector<string>       listStaleName;
                 for ( const AbsolutePath& packPath : listPackFile )
                 {
                     const string_view fileName = PathText::getFileNamePart( packPath.str() );
@@ -1346,10 +1348,19 @@ namespace sw
                                            packPath.str(), domain, kCookedPackLedgerName );
                         continue;
                     }
-                    if ( FileUtil::removeFile( packPath ).has_value() )
+                    listStale.push_back( packPath );
+                    listStaleName.push_back( name );
+                }
+                // 갈라진 팩은 크고 여럿일 수 있어 한꺼번에 병렬로 지운다
+                vector<uint8> listRemoved;
+                (void)engine::removePaths( listStale, engine::PathRemoval::File, listRemoved );
+                bool bAllGone = true;
+                for ( size_t index = 0; index < listStale.size(); ++index )
+                {
+                    if ( listRemoved[index] == SW_TRUE )
                     {
-                        inoutSetLedger.erase( name );
-                        SW_LOG_INFO_ID( "PackCooker.PackCookRemovedSibling", "Pack cook: removed %# - %# is split into fewer packs now", packPath.str(), domain );
+                        inoutSetLedger.erase( listStaleName[index] );
+                        SW_LOG_INFO_ID( "PackCooker.PackCookRemovedSibling", "Pack cook: removed %# - %# is split into fewer packs now", listStale[index].str(), domain );
                     }
                     else
                     {
@@ -1493,10 +1504,18 @@ namespace sw
                 listOrphan.push_back( name );
         }
         std::sort( listOrphan.begin(), listOrphan.end() );
+        vector<AbsolutePath> listOrphanPack;
         for ( const string& name : listOrphan )
         {
-            const AbsolutePath packPath = packOutputDir.join( name );
-            if ( FileUtil::exists( packPath ) && FileUtil::removeFile( packPath ).has_value() == false )
+            listOrphanPack.push_back( packOutputDir.join( name ) );
+        }
+        vector<uint8> listPackRemoved; // 없는 팩은 지운 것으로 센다
+        (void)engine::removePaths( listOrphanPack, engine::PathRemoval::File, listPackRemoved );
+        for ( size_t index = 0; index < listOrphan.size(); ++index )
+        {
+            const string&       name     = listOrphan[index];
+            const AbsolutePath& packPath = listOrphanPack[index];
+            if ( listPackRemoved[index] == SW_FALSE )
             {
                 bAllGone = false;
                 continue;

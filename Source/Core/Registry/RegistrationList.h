@@ -398,15 +398,9 @@ namespace sw
         {
             if constexpr ( std::is_object_v<T> )
             {
-                for ( size_t index = 0; index < _listOwned.size(); ++index )
-                {
-                    if ( _listOwned[index].get() != static_cast<const void*>( pItem ) )
-                        continue;
-                    VectorUtil::removeAt( _listOwned, index );
-                    if ( _listOwned.empty() )
-                        _listOwned.shrink_to_fit();
-                    return;
-                }
+                const bool bRemoved = VectorUtil::removeSingleBy<&internal::RegistrationOwnedItem::get>( _listOwned, static_cast<const void*>( pItem ) ) != 0;
+                if ( bRemoved && _listOwned.empty() )
+                    _listOwned.shrink_to_fit();
             }
             else
             {
@@ -705,28 +699,24 @@ namespace sw
         /** @brief 그림자에 있던 항목을 버립니다(옛 이미지가 내려가며 뺐다). 있었으면 true 입니다. */
         bool dropShadow( const T* pItem )
         {
-            for ( size_t index = _listShadow.size(); index > 0; --index )
-            {
-                if ( _listShadow[index - 1]._pItem != pItem )
-                    continue;
-                VectorUtil::removeAt( _listShadow, index - 1 );
-                return true;
-            }
-            return false;
+            const optional<size_t> index = VectorUtil::findLastIndexIf( _listShadow, [pItem]( const ShadowEntry& shadow )
+            { return shadow._pItem == pItem; } );
+            if ( index.has_value() == false )
+                return false;
+            VectorUtil::removeAt( _listShadow, *index );
+            return true;
         }
 
         /** @brief 올라 있던 항목이 제거됐고 그 이름의 그림자가 있으면 가장 나중 것을 복원합니다(새 이미지가 취소돼 옛 등록이 돌아온다). */
         void restoreShadow( const string& name )
         {
-            for ( size_t index = _listShadow.size(); index > 0; --index )
-            {
-                if ( StringUtil::equals( string_view{ _listShadow[index - 1]._key._name }, string_view{ name }, _nameCase ) == false )
-                    continue;
-                ShadowEntry shadow = std::move( _listShadow[index - 1] );
-                VectorUtil::removeAt( _listShadow, index - 1 );
-                insertInOrder( shadow._pItem, std::move( shadow._key ) );
+            const optional<size_t> index = VectorUtil::findLastIndexIf( _listShadow, [&]( const ShadowEntry& shadow )
+            { return StringUtil::equals( string_view{ shadow._key._name }, string_view{ name }, _nameCase ); } );
+            if ( index.has_value() == false )
                 return;
-            }
+            ShadowEntry shadow = std::move( _listShadow[*index] );
+            VectorUtil::removeAt( _listShadow, *index );
+            insertInOrder( shadow._pItem, std::move( shadow._key ) );
         }
 
         /** @brief @p lhs 가 @p rhs 보다 앞이면 true 입니다(정렬 값, 같으면 이름). */
