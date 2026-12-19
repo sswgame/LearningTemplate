@@ -69,6 +69,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/AsyncLoadSlot.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -276,8 +277,8 @@ namespace sw
     private:
         using CellState = StreamingCellState;
 
-        /** @brief 워커와 나누는 읽기 결과입니다(정의는 .cpp). 워커가 씬 오브젝트를 채운 뒤 상태를 올리고, 게임 스레드는 상태를 본 뒤에만 씬 오브젝트를 가져간다. */
-        struct CellContentRead;
+        /** @brief 워커와 나누는 읽기 결과입니다. 워커가 씬 오브젝트를 채운 뒤 단계를 올리고, 게임 스레드는 단계를 본 뒤에만 씬 오브젝트를 가져간다. */
+        using CellContentRead = AsyncLoadSlot<vector<SceneDocument::SceneObjectNode>>;
 
         /** @brief 셀 하나 — 색인(좌표 · 레이어 · 쿠킹본 구간), 짓기를 기다리거나 떠 둔 씬 오브젝트, 올라 있으면 지은 오브젝트 id 목록입니다. */
         struct CellSlot

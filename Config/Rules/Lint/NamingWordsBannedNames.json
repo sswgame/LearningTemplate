@@ -8291,6 +8291,8 @@
     "makeMemberOwnerName": "joinScope — 범위 이름 잇기는 TypeSpelling::joinScope 하나다(파서 TypeMap 도 쓴다)",
     "computeQuantizedIndexCount": "tryComputeQuantizedIndexCount — bool 과 출력 인자로 답하는 함수는 try 로 시작한다(LayoutFieldCodec 를 제 헤더로 옮기며 드러남)",
     "isExemptMessage": "isRunnerMessage — 실행기 줄(kRunnerPrefix)인지 보는 함수다 — 게이트 면제 판정에 쓰이지 않는다(감사 109)",
+    "BlackboardKeyHash": "NameHash — 이름 해시 형식은 hashed_string.h 의 NameHash 하나다",
+    "AnimationParameterHash": "NameHash — 이름 해시 형식은 hashed_string.h 의 NameHash 하나다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

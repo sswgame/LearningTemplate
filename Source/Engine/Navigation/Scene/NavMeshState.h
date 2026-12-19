@@ -8,7 +8,7 @@
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/AsyncLoadSlot.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/AABB.h"
@@ -80,12 +80,8 @@ namespace sw
      */
     struct NavStreamTile
     {
-        /** @brief 워커가 채우는 읽기 결과입니다. `_bytes` 를 채운 뒤 `_state` 를 release 로 올린다(0 읽는 중 · 1 읽음 · 2 실패). */
-        struct Read
-        {
-            atomic<uint8> _state{ 0 };
-            vector<uint8> _bytes;
-        };
+        /** @brief 워커가 채우는 읽기 결과(쿠킹본 타일 바이트)입니다. */
+        using Read = AsyncLoadSlot<vector<uint8>>;
         int32                _tileX{ 0 };
         int32                _tileZ{ 0 };
         NavTileRange         _range{};

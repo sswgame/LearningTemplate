@@ -108,9 +108,9 @@ namespace sw
          * @details `Idle` → (`requestInitialize`) `Pending` → (게임 스레드의 `initializePending`) `Ready` | `Failed`. 디바이스가 사라지면 `Idle` 로 돌아갑니다.
          *          패킷 빌더는 `Ready` 가 아닌 머티리얼의 배치를 만들지 않습니다.
          */
-        AsyncLoadState getInitState() const { return static_cast<AsyncLoadState>( _initState.load( std::memory_order_acquire ) ); }
+        AsyncLoadState getInitState() const { return _initState.load( std::memory_order_acquire ); }
         /** @brief 초기화 상태를 정합니다. 초기화 결과는 `initialize` 가, 요청은 `MaterialCache::requestInitialize` 가 씁니다. */
-        void setInitState( AsyncLoadState state ) { _initState.store( static_cast<uint8>( state ), std::memory_order_release ); }
+        void setInitState( AsyncLoadState state ) { _initState.store( state, std::memory_order_release ); }
         /**
          * @brief 렌더 스레드에 건널 (프록시, 지금 값의 불변 사본)입니다(게임 스레드). 값(바이트, stride, 텍스처 슬롯)이 바뀐 뒤 처음 부를 때만 사본을 새로 만든다.
          * @details 장면 빌더가 프레임마다 배치 · 원소에 싣는다(`GPUMaterialRegistry::refreshMaterialBindings`). 사본은 불변이라 렌더 스레드가 잠금 없이 읽는다.
@@ -421,16 +421,16 @@ namespace sw
         uint64                                   _assetIDHash; /**< `getAssetIDHash` — `_assetPath` 와 함께 쓴다. */
         MaterialDef                              _desc;
         MaterialData                             _data;
-        atomic<uint8>                            _initState{ static_cast<uint8>( AsyncLoadState::Idle ) }; /**< `AsyncLoadState`. 캐시의 줄이 잠금 아래에서 읽는다. */
-        shared_ptr<MaterialRenderProxy>          _renderProxy;                                             /**< 렌더 스레드 쪽 객체(상수 버퍼). 렌더 스레드만 고친다. */
-        shared_ptr<const MaterialRenderSnapshot> _renderData;                                              /**< 마지막으로 만든 불변 사본(`getRenderBinding`). */
-        uint32                                   _renderDataGeneration;                                    /**< `_renderData` 를 만들 때의 `_bufferGeneration`. */
-        uint32                                   _elementStride;                                           /**< g_SwMaterials 원소 stride(리플렉션). 0이면 구조 버퍼 머티리얼이 아니다. */
-        MaterialRenderVersion                    _bufferGeneration;                                        /**< 렌더 값(바이트, stride, 텍스처 슬롯)이 바뀔 때마다 오른다(`bump` — 전역 번호도 오른다, `MaterialRenderVersion`). 인스턴스 복사본과 렌더 사본이 낡았는지 확인한다. */
-        uint32                                   _loadGeneration;                                          /**< `getLoadGeneration` */
-        uint32                                   _layoutGeneration;                                        /**< `getLayoutGeneration` */
-        uint32                                   _shaderLayoutCacheGeneration;                             /**< 레이아웃을 맞출 때의 ShaderReflectionLibrary 캐시 세대 */
-        RHIBackend                               _shaderLayoutBackend;                                     /**< 레이아웃을 맞춘 백엔드. `_bShaderLayoutSynced` 일 때만 의미가 있다. */
+        atomic<AsyncLoadState>                   _initState{ AsyncLoadState::Idle }; /**< 캐시의 줄이 잠금 아래에서 읽는다. */
+        shared_ptr<MaterialRenderProxy>          _renderProxy;                       /**< 렌더 스레드 쪽 객체(상수 버퍼). 렌더 스레드만 고친다. */
+        shared_ptr<const MaterialRenderSnapshot> _renderData;                        /**< 마지막으로 만든 불변 사본(`getRenderBinding`). */
+        uint32                                   _renderDataGeneration;              /**< `_renderData` 를 만들 때의 `_bufferGeneration`. */
+        uint32                                   _elementStride;                     /**< g_SwMaterials 원소 stride(리플렉션). 0이면 구조 버퍼 머티리얼이 아니다. */
+        MaterialRenderVersion                    _bufferGeneration;                  /**< 렌더 값(바이트, stride, 텍스처 슬롯)이 바뀔 때마다 오른다(`bump` — 전역 번호도 오른다, `MaterialRenderVersion`). 인스턴스 복사본과 렌더 사본이 낡았는지 확인한다. */
+        uint32                                   _loadGeneration;                    /**< `getLoadGeneration` */
+        uint32                                   _layoutGeneration;                  /**< `getLayoutGeneration` */
+        uint32                                   _shaderLayoutCacheGeneration;       /**< 레이아웃을 맞출 때의 ShaderReflectionLibrary 캐시 세대 */
+        RHIBackend                               _shaderLayoutBackend;               /**< 레이아웃을 맞춘 백엔드. `_bShaderLayoutSynced` 일 때만 의미가 있다. */
         IRHIDevice*                              _pRHIDevice;
         vector<string>                           _listAcquiredTexturePath; ///< resolveTextureAssets 가 해석한 요청 경로(프로퍼티의 assetPath)
         vector<TextureHandle>                    _listTextureLoad;         ///< 위와 같은 순서의 텍스처 로드(`TextureCache::request`). 준비되면 참조를, 실패하면 누락 체커를 가리키는 번호를 쥔다(R-6)

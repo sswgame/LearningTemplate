@@ -17,16 +17,16 @@ SW_TEST_CASE( AutomationDeferredValueTest, NonFiniteValueIsMissing )
 
     AutomationDeferredValue measured;
     measured.publish( 0.25 );
-    SW_EXPECT_TRUE( measured.findValue( value ) == AutomationDeferredValue::State::Ready );
+    SW_EXPECT_TRUE( measured.findValue( value ) == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( 0.25, value );
 
     AutomationDeferredValue notANumber;
     notANumber.publish( std::numeric_limits<float64>::quiet_NaN() );
-    SW_EXPECT_TRUE( notANumber.findValue( value ) == AutomationDeferredValue::State::Missing );
+    SW_EXPECT_TRUE( notANumber.findValue( value ) == AsyncLoadState::Failed );
 
     AutomationDeferredValue infinite;
     infinite.publish( std::numeric_limits<float64>::infinity() );
-    SW_EXPECT_TRUE( infinite.findValue( value ) == AutomationDeferredValue::State::Missing );
+    SW_EXPECT_TRUE( infinite.findValue( value ) == AsyncLoadState::Failed );
 }
 
 SW_TEST_FILE_END()

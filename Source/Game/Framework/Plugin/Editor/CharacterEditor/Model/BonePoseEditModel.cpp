@@ -184,8 +184,7 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::NotFound, "Bone has no override to mirror", bone.view() } );
         (void)_state.getEditRecorder().edit( "Mirror Bone", [this, &bone, &counterpart]()
         {
-            _override.addMirrorPair( bone, counterpart );
-            const bool bMirrored = _override.mirrorOverride( bone );
+            const bool bMirrored = _override.mirrorOverride( bone, counterpart );
             SW_ASSERT( bMirrored );
             (void)bMirrored;
             return true;

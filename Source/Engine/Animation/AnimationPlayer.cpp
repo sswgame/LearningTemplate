@@ -269,7 +269,7 @@ namespace sw
         return bValid;
     }
 
-    optional<uint32> AnimationParameterSet::findIndex( AnimationParameterHash hash, AnimationParameterKind kind ) const
+    optional<uint32> AnimationParameterSet::findIndex( NameHash hash, AnimationParameterKind kind ) const
     {
         for ( uint32 index = 0; index < static_cast<uint32>( _listEntry.size() ); ++index )
         {
@@ -285,7 +285,7 @@ namespace sw
         return VectorUtil::findBy<&AnimationParameterEntry::_name>( _listEntry, name );
     }
 
-    void AnimationParameterSet::store( AnimationParameterHash hash, const utf8* pName, AnimationParameterKind kind, float32 value )
+    void AnimationParameterSet::store( NameHash hash, const utf8* pName, AnimationParameterKind kind, float32 value )
     {
         if ( _bDeclared == SW_FALSE )
             return; // 그래프를 읽는 중이다 — 선언 뒤의 틱이 다시 쓴다
@@ -297,7 +297,7 @@ namespace sw
             _listEntry[*index]._value = value;
     }
 
-    float32 AnimationParameterSet::load( AnimationParameterHash hash, const utf8* pName, AnimationParameterKind kind ) const
+    float32 AnimationParameterSet::load( NameHash hash, const utf8* pName, AnimationParameterKind kind ) const
     {
         if ( _bDeclared == SW_FALSE )
             return 0.0f; // 그래프를 읽는 중이다 — 선언의 기본값도 아직 없다

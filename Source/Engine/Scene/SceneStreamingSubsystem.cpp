@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/File/ByteRange.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -33,13 +32,6 @@ namespace sw
     // 셀을 짓는 일은 파괴를 처리한 뒤(`DestroyPost`)다 — 이번 프레임에 내린 셀의 오브젝트와 겹치지 않고, 만든 오브젝트는 다음 프레임 병합에서 틱에 든다.
     // 셀 오브젝트를 지으며 자리를 놓으므로 Transform 은 쓰기다(쓰기가 지난 값 읽기를 덮는다 — 하위 레벨 · 데이터 레이어와 같은 선언).
     SW_SCENE_SUBSYSTEM( SceneStreamingSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{} ) )
-
-    /** @brief 워커가 채우는 읽기 결과입니다. 워커는 `_listNode` 를 채운 뒤 `_state` 를 release 로 올리고, 게임 스레드는 acquire 로 본 뒤에만 `_listNode` 를 가져간다. */
-    struct SceneStreamingSubsystem::CellContentRead
-    {
-        atomic<uint8>                          _state{ static_cast<uint8>( AsyncLoadState::Pending ) };
-        vector<SceneDocument::SceneObjectNode> _listNode;
-    };
 
     namespace
     {
@@ -887,9 +879,8 @@ namespace sw
         slot._readHandle        = AssetIO::readBinaryAssetAsync( AssetID{ _contentPath }, ByteRange{ slot._contentOffset, slot._contentSize }, computeBoundsPriority( slot._bounds ),
                                                                  SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pRead, sourcePath]( bool bSuccess, vector<uint8>& bytes )
                {
-            const bool           bParsed = bSuccess && SceneDocument::readStreamingCellContent( bytes.data(), bytes.size(), pRead->_listNode, sourcePath );
-            const AsyncLoadState state   = bParsed ? AsyncLoadState::Ready : AsyncLoadState::Failed;
-            pRead->_state.store( static_cast<uint8>( state ), std::memory_order_release );
+            const bool bParsed = bSuccess && SceneDocument::readStreamingCellContent( bytes.data(), bytes.size(), pRead->getValueToFill(), sourcePath );
+            pRead->publish( bParsed ? AsyncLoadState::Ready : AsyncLoadState::Failed );
         } ) );
         if ( slot._readHandle.isValid() == false )
         {
@@ -904,12 +895,12 @@ namespace sw
 
     void SceneStreamingSubsystem::collectCellContent( CellSlot& slot )
     {
-        const AsyncLoadState state = static_cast<AsyncLoadState>( slot._pRead->_state.load( std::memory_order_acquire ) );
+        const AsyncLoadState state = slot._pRead->getState();
         if ( state == AsyncLoadState::Pending )
             return;
         if ( state == AsyncLoadState::Ready )
         {
-            slot._listNode = std::move( slot._pRead->_listNode );
+            slot._listNode = std::move( slot._pRead->getValue() );
             setSlotState( slot, CellState::Ready );
         }
         else

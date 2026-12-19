@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Concurrency/AsyncLoadSlot.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
@@ -150,12 +151,8 @@ namespace sw
             static Payload takePayload( Entry& entry ) { return std::move( entry._texture ); }
         };
         using EntryTable = AssetRefCountTable<EntryPolicy>;
-        /** @brief 범위 읽기 하나의 결과입니다 — IO 완료(다른 스레드)가 바이트를 넣고 상태를 올린다. 렌더 스레드는 상태가 `Reading` 이 아닐 때만 바이트를 만진다. */
-        struct StreamingReadResult
-        {
-            atomic<uint8> _state{ static_cast<uint8>( AsyncLoadState::Pending ) };
-            vector<uint8> _bytes;
-        };
+        /** @brief 범위 읽기 하나의 결과입니다. IO 완료(다른 스레드)가 바이트를 넣고 단계를 올리고, 렌더 스레드는 단계가 `Pending` 이 아닐 때만 바이트를 만진다. */
+        using StreamingReadResult = AsyncLoadSlot<vector<uint8>>;
         /** @brief 읽는 중이거나 읽었고 제출을 기다리는 밉 요청입니다(`updateStreaming`). 바이트는 결과가 쥐고, 제출하거나 버릴 때 놓는다. */
         struct StreamingRead
         {
@@ -901,7 +898,7 @@ namespace sw
             SW_PROFILE_COUNT( ProfileKey::kTextureStreamingBytesInFlight.c_str(), _impl->_bytesInFlight );
             for ( size_t index = 0; index < _impl->_listReading.size(); )
             {
-                if ( _impl->_listReading[index]._pResult->_state.load( std::memory_order_acquire ) == static_cast<uint8>( AsyncLoadState::Pending ) )
+                if ( _impl->_listReading[index]._pResult->getState() == AsyncLoadState::Pending )
                 {
                     ++index;
                     continue;
@@ -934,7 +931,7 @@ namespace sw
                 pTexture = it->second._texture.get();
                 pLayout  = &it->second._mipLayout;
             }
-            const bool bReadFailed = read._pResult->_state.load( std::memory_order_acquire ) == static_cast<uint8>( AsyncLoadState::Failed );
+            const bool bReadFailed = read._pResult->getState() == AsyncLoadState::Failed;
             if ( bReadFailed || bDropped )
             {
                 if ( bReadFailed )
@@ -945,7 +942,7 @@ namespace sw
             }
             // 제출 수 상한과 프레임 업로드 바이트 예산(텍스처 · 버퍼 공용) 둘 다 본다. 결정적 실행은 예산을 풀고 수 상한만 따른다.
             const bool                bFrameFull = submitCount >= maxCount || ( bFinishThisFrame == false && pDevice->isUploadBudgetSpent() );
-            const Texture2DUploadStep step       = bFrameFull ? Texture2DUploadStep::Busy : pTexture->beginUploadMips( pDevice, *pLayout, read._request._firstMip, read._pResult->_bytes, _impl->_qualityMipDrop.load( std::memory_order_relaxed ), AsyncWait::Poll );
+            const Texture2DUploadStep step       = bFrameFull ? Texture2DUploadStep::Busy : pTexture->beginUploadMips( pDevice, *pLayout, read._request._firstMip, read._pResult->getValue(), _impl->_qualityMipDrop.load( std::memory_order_relaxed ), AsyncWait::Poll );
             if ( step == Texture2DUploadStep::Submitted )
             {
                 ++submitCount;
@@ -1065,9 +1062,8 @@ namespace sw
                                                                                                  SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pResult]( bool bSuccess, vector<uint8>& bytes )
                                    {
                 if ( bSuccess )
-                    pResult->_bytes.swap( bytes );
-                const AsyncLoadState state = bSuccess ? AsyncLoadState::Ready : AsyncLoadState::Failed;
-                pResult->_state.store( static_cast<uint8>( state ), std::memory_order_release );
+                    pResult->getValueToFill().swap( bytes );
+                pResult->publish( bSuccess ? AsyncLoadState::Ready : AsyncLoadState::Failed );
             } ) );
             if ( handle.isValid() == false )
             {
