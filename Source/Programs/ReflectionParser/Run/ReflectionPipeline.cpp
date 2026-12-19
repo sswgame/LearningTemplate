@@ -21,6 +21,7 @@
 #include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/CodeGenerator.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
+#include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/AstVisitor.h"
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
@@ -380,6 +381,19 @@ namespace sw
                 }
             }
 
+            /** @brief 켜진 애노테이션 플래그를 `  [이름]` 으로 씁니다. 이름은 필드 표(`PredefinedAnnotationField.xxx`)를 코드젠과 같이 돈다. 손 목록이면 새 키가 덤프에서 빠진다. */
+            template <typename TParsed>
+            static void appendAnnotationFlags( StringBuilder<constant::buffer::kMax8192>& out, const TParsed& parsed )
+            {
+                for ( const AnnotationOutput& output : { AnnotationOutput::collectRuntime( parsed ), AnnotationOutput::collectEditor( parsed ) } )
+                {
+                    for ( const string& flag : output._listFlag )
+                    {
+                        out.appendFormat( "  [%#]", flag );
+                    }
+                }
+            }
+
             /**
              * @brief `--dump` — @p header 에서 뽑은 것을 사람이 읽는 꼴로 표준 출력에 한 번에 씁니다.
              * @details "왜 이 프로퍼티가 인스펙터에 없나 · 왜 이 컴포넌트를 씬이 못 찾나" 를 묻는 자리다(파서가 무엇을 봤는지 보여 준다).
@@ -432,26 +446,7 @@ namespace sw
                             out.appendFormat( "  Default=\"%#\"", prop._defaultValue );
                         if ( prop._bAssetPath == SW_TRUE )
                             out.appendFormat( "  [asset %#]", prop._assetType.empty() ? "any" : prop._assetType.c_str() );
-                        const pair<uint8, const utf8*> arrFlag[] = {
-                            {       prop._bReadOnly,        "ReadOnly"},
-                            {      prop._bTransient,       "Transient"},
-                            {   prop._bXMLAttribute,    "XMLAttribute"},
-                            {    prop._bSkipIfEmpty,     "SkipIfEmpty"},
-                            {       prop._bRequired,        "Required"},
-                            {     prop._bInheritKey,      "InheritKey"},
-                            {prop._bHideInInspector, "HideInInspector"},
-                            {     prop._bReplicated,      "Replicated"},
-                            {       prop._bSaveGame,        "SaveGame"},
-                            {   prop._bRuntimeState,    "RuntimeState"},
-                            {         prop._bInterp,          "Interp"},
-                            {       prop._bColorHDR,        "ColorHDR"},
-                            {      prop._bMultiline,       "Multiline"},
-                        };
-                        for ( const auto& [bSet, pFlagName] : arrFlag )
-                        {
-                            if ( bSet == SW_TRUE )
-                                out.appendFormat( "  [%#]", pFlagName );
-                        }
+                        appendAnnotationFlags( out, prop );
                         if ( prop._bHasUIMinRange == SW_TRUE )
                             out.appendFormat( "  UIMin=%#", prop._uiMinRange );
                         if ( prop._bHasUIMaxRange == SW_TRUE )
@@ -479,10 +474,7 @@ namespace sw
                         out.appendFormat( ") -> %#", method._returnTypeName.empty() ? "void" : method._returnTypeName.c_str() );
                         if ( method._bStatic == SW_TRUE )
                             out.append( "  [static]" );
-                        if ( method._bCallInEditor == SW_TRUE )
-                            out.append( "  [CallInEditor]" );
-                        if ( method._bExec == SW_TRUE )
-                            out.append( "  [Exec]" );
+                        appendAnnotationFlags( out, method );
                         if ( method._editorPreview.empty() == false )
                             out.appendFormat( "  [EditorPreview=%#]", method._editorPreview );
                         if ( method._devCommand.empty() == false )
