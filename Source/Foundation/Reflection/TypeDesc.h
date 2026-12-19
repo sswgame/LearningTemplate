@@ -118,16 +118,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 2) 메서드 · 이벤트
     // ------------------------------------------------------------------------------
-    /** @brief 런타임 메서드 메타데이터의 켜진 플래그 비트입니다(`FunctionMetadata` 의 같은 이름 비트필드, 이름 약속은 `PropertyMetadataFlag`). */
-    struct FunctionMetadataFlag
-    {
-        static constexpr uint8 kReliable    = 1u << 0;
-        static constexpr uint8 kValidate    = 1u << 1;
-        static constexpr uint8 kConstructor = 1u << 2;
-        static constexpr uint8 kStatic      = 1u << 3;
-        static constexpr uint8 kConst       = 1u << 4;
-    };
-
     /** @brief 함수나 이벤트의 인자 하나입니다. */
     struct FunctionParameterDesc
     {
@@ -212,21 +202,8 @@ namespace sw
 namespace sw
 {
     // ------------------------------------------------------------------------------
-    // 3) 타입
+    // 3) 타입 — 플래그 비트(`TypeDescFlag`)는 `TypeInfo::_flags` 와 함께 쓰므로 `ReflectionFwd.h` 에 있다
     // ------------------------------------------------------------------------------
-    /** @brief 타입 서술자의 켜진 플래그 비트입니다. */
-    struct TypeDescFlag
-    {
-        static constexpr uint32 kAbstract                = 1u << 0;
-        static constexpr uint32 kStatic                  = 1u << 1;
-        static constexpr uint32 kPrimitive               = 1u << 2;
-        static constexpr uint32 kInterface               = 1u << 3;
-        static constexpr uint32 kOverridesTick           = 1u << 4;
-        static constexpr uint32 kOverridesSubTick        = 1u << 5;
-        static constexpr uint32 kOverridesSerializeState = 1u << 6;
-        static constexpr uint32 kRegisteredComponent     = 1u << 7; ///< 씬 레지스트리 목록을 가지는 컴포넌트(`SW_REGISTERED_COMPONENT`)
-        static constexpr uint32 kStateBytesRoot          = 1u << 8; ///< RuntimeState 칸을 상태 바이트로만 싣는 컴포넌트(`Component::kStateBytesRoot`)
-    };
 
     /** @brief 내보낸 인터페이스 한 줄(`REFLECT_INTERFACE( I, _port )`)입니다. */
     struct TypeInterfaceDesc

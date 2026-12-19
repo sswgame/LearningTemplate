@@ -109,36 +109,21 @@ namespace sw
     TypeInfo::TypeInfo( const TypeDesc& desc )
         : TypeInfo()
     {
-        const auto toFlag = [&desc]( const uint32 flag ) -> uint8
-        { return ( desc._flags & flag ) != 0 ? SW_TRUE : SW_FALSE; };
-        _name                 = hashed_string( desc._pName );
-        _fullyQualifiedName   = hashed_string( desc._pFullyQualifiedName );
-        _parentFQN            = hashed_string( desc._pParentFQN );
-        _moduleName           = hashed_string( desc._pModuleName );
-        _size                 = desc._size;
-        _alignment            = static_cast<uint8>( desc._alignment );
-        _destroyInstance      = desc._pDestroyInstance;
-        _addComponent         = desc._pAddComponent;
-        _pReadValidate        = desc._pReadValidate;
-        _pLayoutSchema        = desc._pLayoutSchema;
-        _bAbstract            = toFlag( TypeDescFlag::kAbstract );
-        _bStatic              = toFlag( TypeDescFlag::kStatic );
-        _bPrimitive           = toFlag( TypeDescFlag::kPrimitive );
-        _bInterface           = toFlag( TypeDescFlag::kInterface );
-        _bRegisteredComponent = toFlag( TypeDescFlag::kRegisteredComponent );
+        _name               = hashed_string( desc._pName );
+        _fullyQualifiedName = hashed_string( desc._pFullyQualifiedName );
+        _parentFQN          = hashed_string( desc._pParentFQN );
+        _moduleName         = hashed_string( desc._pModuleName );
+        _size               = desc._size;
+        _alignment          = static_cast<uint8>( desc._alignment );
+        _destroyInstance    = desc._pDestroyInstance;
+        _addComponent       = desc._pAddComponent;
+        _pReadValidate      = desc._pReadValidate;
+        _pLayoutSchema      = desc._pLayoutSchema;
+        _flags              = desc._flags;
 
-        // 적은 것이 없는 타입은 메타데이터 공유 기본값을 쓴다(힙 없음).
-        constexpr uint32 kMetadataFlags =
-            TypeDescFlag::kOverridesTick | TypeDescFlag::kOverridesSubTick | TypeDescFlag::kOverridesSerializeState | TypeDescFlag::kStateBytesRoot;
-        if ( ( desc._flags & kMetadataFlags ) != 0 || desc._version != 0 )
-        {
-            TypeMetadata& metadata             = _metadata.edit();
-            metadata._bOverridesTick           = toFlag( TypeDescFlag::kOverridesTick );
-            metadata._bOverridesSubTick        = toFlag( TypeDescFlag::kOverridesSubTick );
-            metadata._bOverridesSerializeState = toFlag( TypeDescFlag::kOverridesSerializeState );
-            metadata._bStateBytesRoot          = toFlag( TypeDescFlag::kStateBytesRoot );
-            metadata._version                  = desc._version;
-        }
+        // 판을 적지 않은 타입은 메타데이터 공유 기본값을 쓴다(힙 없음).
+        if ( desc._version != 0 )
+            _metadata.edit()._version = desc._version;
 
         for ( uint32 index = 0; index < desc._interfaceCount; ++index )
         {
@@ -235,14 +220,9 @@ namespace sw
         , _derived{}
         , _typeID{ 0 }
         , _contentGeneration{ 0 }
-        , _bAbstract{ SW_FALSE }
-        , _bStatic{ SW_FALSE }
-        , _bPrimitive{ SW_FALSE }
-        , _bInterface{ SW_FALSE }
-        , _bRegisteredComponent{ SW_FALSE }
-        , _reservedFlags{ 0 }
+        , _flags{ 0 }
         , _alignment{ alignof( std::max_align_t ) }
-        , _reservedPadding{ 0, 0 }
+        , _reservedPadding{ 0, 0, 0 }
     {
     }
 
@@ -325,7 +305,7 @@ namespace sw
             {
                 (void)pSnapshot->_interfaces.add( entry._interfaceName, entry._portOffset );
             }
-            if ( chain[level - 1]->_bRegisteredComponent == SW_TRUE )
+            if ( chain[level - 1]->hasFlag( TypeDescFlag::kRegisteredComponent ) )
                 pSnapshot->_listRegisteredComponentType.push_back( chain[level - 1]->_fullyQualifiedName );
         }
         _derived._inheritedProperties.publish( std::move( pSnapshot ) );
@@ -359,11 +339,7 @@ namespace sw
         _ownInterfaces        = other._ownInterfaces;
         _metadata             = std::forward<TSource>( source )._metadata;
         _typeID               = other._typeID;
-        _bAbstract            = other._bAbstract;
-        _bStatic              = other._bStatic;
-        _bPrimitive           = other._bPrimitive;
-        _bInterface           = other._bInterface;
-        _bRegisteredComponent = other._bRegisteredComponent;
+        _flags                = other._flags;
         invalidateDerivedCaches();
     }
 

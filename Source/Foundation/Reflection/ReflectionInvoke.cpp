@@ -103,7 +103,7 @@ namespace sw
             *pOutResult = ReflectedValue{};
         if ( function._invoker.isBound() == false )
             return ReflectCallResult::NotBound;
-        if ( pInstance == nullptr && function._metadata->_bStatic == SW_FALSE )
+        if ( pInstance == nullptr && function._metadata->hasFlag( FunctionMetadataFlag::kStatic ) == false )
             return ReflectCallResult::NullInstance;
 
         TaskArgs                args;

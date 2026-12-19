@@ -56,13 +56,7 @@ namespace sw
 
     void FunctionDesc::applyTo( FunctionMetadata& outMetadata ) const
     {
-        const auto toFlag = [this]( const uint8 flag ) -> uint8
-        { return ( _flags & flag ) != 0 ? SW_TRUE : SW_FALSE; };
-        outMetadata._bReliable         = toFlag( FunctionMetadataFlag::kReliable );
-        outMetadata._bValidate         = toFlag( FunctionMetadataFlag::kValidate );
-        outMetadata._bConstructor      = toFlag( FunctionMetadataFlag::kConstructor );
-        outMetadata._bStatic           = toFlag( FunctionMetadataFlag::kStatic );
-        outMetadata._bConst            = toFlag( FunctionMetadataFlag::kConst );
+        outMetadata._flags             = _flags;
         outMetadata._netRole           = _netRole;
         outMetadata._maxCallsPerSecond = _maxCallsPerSecond;
     }

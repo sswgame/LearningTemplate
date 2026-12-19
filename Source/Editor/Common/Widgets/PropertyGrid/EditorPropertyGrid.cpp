@@ -864,7 +864,7 @@ namespace sw::editor
         {
             pTypeInfo->forEachMethodWithBase( [this, &drawableCount, &hiddenCount]( const FunctionInfo& method )
             {
-                if ( method._metadata->_bConstructor != SW_FALSE )
+                if ( method._metadata->hasFlag( FunctionMetadataFlag::kConstructor ) )
                     return;
                 if ( isMethodListed( method ) )
                     ++drawableCount;
@@ -967,7 +967,7 @@ namespace sw::editor
     bool EditorPropertyGrid::isMethodListed( const FunctionInfo& method ) const
     {
         // 생성자 호출기는 초기화되지 않은 저장 공간(placement new)을 기대한다. 살아 있는 인스펙터 인스턴스에 호출하면 안전하지 않아 어느 보기에도 들지 않는다.
-        if ( method._metadata->_bConstructor != SW_FALSE )
+        if ( method._metadata->hasFlag( FunctionMetadataFlag::kConstructor ) )
             return false;
         return method._metadata->getEditor()._bCallInEditor != SW_FALSE || _bShowAllMethods == SW_TRUE;
     }

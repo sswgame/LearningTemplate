@@ -125,7 +125,7 @@ namespace sw
                         target._problem = makeProblem( "%# has no method %#", entry._typeName.c_str(), entry._memberName.c_str() );
                         return target;
                     }
-                    if ( target._pFunction->_metadata->_bStatic != SW_FALSE )
+                    if ( target._pFunction->_metadata->hasFlag( FunctionMetadataFlag::kStatic ) )
                         return target; // 정적 메서드는 인스턴스가 없다
                 }
                 if ( entry._bComponent && pObject == nullptr )

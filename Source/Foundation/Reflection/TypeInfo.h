@@ -386,20 +386,11 @@ namespace sw
          * @details 같은 FQN 을 다시 등록하면(핫 리로드) 주소는 그대로 두고 목록을 바꾸므로 이 값이 바뀐다 — 오래 든 프로퍼티 참조(`PropertyHandle`)가 낡았음을 안다.
          */
         uint32 _contentGeneration;
-        /** @brief `REFLECT( Abstract )` 이거나 C++ 추상 클래스입니다. 생성할 수 없습니다(`UCLASS( Abstract )` 에 해당). */
-        uint8 _bAbstract : 1;
-        /** @brief `REFLECT( Static )` 타입(함수 라이브러리)입니다. `FunctionMetadata::_bStatic` 과는 다릅니다. */
-        uint8 _bStatic : 1;
-        /** @brief 내장 스칼라나 문자열 타입입니다(int32, bool, sw::string 등). REFLECT 코드젠이 없습니다. */
-        uint8 _bPrimitive : 1;
-        /** @brief `REFLECT( Interface )` 형식입니다 — 상태 없는 계약(순수 가상 + vptr 하나, 생성 코드의 `static_assert` 가 지킨다). 만들 수 없고 컴포넌트가 포트 멤버로 내보낸다. */
-        uint8 _bInterface : 1;
-        /** @brief 씬 레지스트리(`ComponentRegistry`)의 자기 목록을 가지는 컴포넌트입니다(`SW_REGISTERED_COMPONENT` — 이 형식이 스스로 표시한 것만). */
-        uint8                  _bRegisteredComponent : 1;
-        [[maybe_unused]] uint8 _reservedFlags        : 3;
+        /** @brief 켜진 `TypeDescFlag` 비트입니다. 서술자(`TypeDesc::_flags`)를 그대로 옮긴다. */
+        uint32 _flags;
         /** @brief 인스턴스 정렬(`alignof`, 128 이하)입니다. `ReflectedInstance::create` 가 이 정렬로 블록을 잡는다(AVX 멤버 같은 큰 정렬을 어긋난 주소에 짓지 않게). */
         uint8                  _alignment;
-        [[maybe_unused]] uint8 _reservedPadding[2];
+        [[maybe_unused]] uint8 _reservedPadding[3];
 
         static constexpr uint8 kDerivedPODFastPath         = 1u << 0;
         static constexpr uint8 kDerivedHasSaveGameProperty = 1u << 1;
@@ -432,10 +423,13 @@ namespace sw
         bool isHiddenInMenu() const noexcept;
 
         /** @brief 팩토리나 `$ctor` 로 인스턴스를 만들 수 있으면 true 입니다. */
-        bool canConstruct() const noexcept { return _bAbstract == SW_FALSE && _bStatic == SW_FALSE && _bPrimitive == SW_FALSE; }
+        bool canConstruct() const noexcept { return hasFlag( TypeDescFlag::kAbstract | TypeDescFlag::kStatic | TypeDescFlag::kPrimitive ) == false; }
+
+        /** @brief @p flag(`TypeDescFlag` 비트를 OR 한 값)의 비트가 하나라도 켜졌으면 true 입니다. */
+        bool hasFlag( const uint32 flag ) const noexcept { return ( _flags & flag ) != 0; }
 
         /** @brief REFLECT 없이 등록된 내장 타입(int32, float32, …)이면 true 입니다. */
-        bool isPrimitive() const noexcept { return _bPrimitive != SW_FALSE; }
+        bool isPrimitive() const noexcept { return hasFlag( TypeDescFlag::kPrimitive ); }
 
         /**
          * @brief 저작 저장이 쓰는 칸(`PropertyMetadata::isAuthored`)의 상속 포함 배치 해시입니다(`computeDerivedFlags` 가 구한 값). 이름 · 형식(컨테이너면 원소 · 키까지)의 차례가 같으면 같다.
@@ -567,7 +561,7 @@ namespace sw
          */
         const vector<hashed_string>& getRegisteredComponentTypes() const;
         /** @brief `REFLECT( Interface )` 형식이면 true 입니다. */
-        bool isInterface() const noexcept { return _bInterface != SW_FALSE; }
+        bool isInterface() const noexcept { return hasFlag( TypeDescFlag::kInterface ); }
         /**
          * @brief 이름이나 별칭이 @p nameText 와 같은 이름인 프로퍼티를 상속 포함으로 찾습니다(`PropertyInfo::matchesNameText`). 없으면 nullptr 입니다.
          * @details XML · JSON 의 태그 · 속성 이름을 프로퍼티에 맞출 때 씁니다. `findProperty( hashed_string )` 처럼 대소문자를 무시하고, 철자가 갈렸으면 경고를 남깁니다.

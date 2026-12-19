@@ -21,7 +21,7 @@ namespace sw
     struct PropertyEditorMetadata;
     struct TypeEditorMetadata;
 
-    /// @brief `REFLECT()` 를 붙인 클래스와 구조체의 메타데이터입니다. 에디터 메타데이터를 가리키는 칸과 생성기가 모은 재정의 특성을 담습니다(틱 레인은 생성된 `SW_REGISTER_TICK_TYPE` 줄이 `TickBatchRegistrySubsystem` 에 싣는다).
+    /// @brief `REFLECT()` 를 붙인 클래스와 구조체의 메타데이터입니다. 에디터 메타데이터와 저장 판을 담습니다(재정의 특성은 `TypeInfo::_flags` 의 `TypeDescFlag` 비트).
     struct SW_API TypeMetadata
     {
         /** @brief 에디터 메타데이터(`PropertyEditorMetadata.h`)입니다. 타입을 등록할 때 `TypeRegistry` 가 붙이고, 없으면(배포 · 적은 것 없음) nullptr 입니다. 읽기는 `getEditor` 로. */
@@ -32,17 +32,6 @@ namespace sw
          *          이 값을 머리에 싣고, 옛 판은 이 타입에 등록한 패치 사슬(`SW_TYPE_VERSION_PATCH`)이 올린다.
          */
         uint32 _version;
-        /**
-         * @brief 이 타입(또는 조상)이 틱 함수 · 상태 함수를 가졌는지입니다. 생성 코드가 컴파일 타임 트레이트로 대입한다 — 엔진의 판정과 같은 답이다.
-         * @details `onTick` 은 `HasOnTickOverride_v`(주 틱을 켜는 판정과 같다), `onSubTick` 은 `HasOnSubTickOverride_v` 이고 컴포넌트만 켠다.
-         *          `serializeState` 는 `generated::HasSerializeState`(상태 해시 · 롤백 대상, W-R4)다. 일괄 틱 등록은 직접 선언 여부를 따로 컴파일에서 본다(`makeDeclaredTickEntry`).
-         *          `_bStateBytesRoot` 는 RuntimeState 칸을 상태 바이트로만 싣는 컴포넌트다(`Component::kStateBytesRoot`, 물려받은 것도 센다). 상태 칸 전수 테스트가 이것으로 컴포넌트를 고른다.
-         */
-        uint8                  _bOverridesTick           : 1;
-        uint8                  _bOverridesSubTick        : 1;
-        uint8                  _bOverridesSerializeState : 1;
-        uint8                  _bStateBytesRoot          : 1;
-        [[maybe_unused]] uint8 _reservedTraits           : 4;
 
         TypeMetadata() noexcept;
 
@@ -266,6 +255,16 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 런타임 메서드 메타데이터의 플래그 비트입니다(`FunctionMetadata::_flags` · `FunctionDesc::_flags`, 이름 약속은 `PropertyMetadataFlag`). */
+    struct FunctionMetadataFlag
+    {
+        static constexpr uint8 kReliable    = 1u << 0;
+        static constexpr uint8 kValidate    = 1u << 1;
+        static constexpr uint8 kConstructor = 1u << 2; ///< REFLECT 타입의 생성자 호출기다. objPtr 에 placement new 한다
+        static constexpr uint8 kStatic      = 1u << 3; ///< C++ static 멤버 함수(`TypeDescFlag::kStatic` 의 함수 라이브러리 타입과 다르다)
+        static constexpr uint8 kConst       = 1u << 4; ///< const 멤버 함수
+    };
+
     /// @brief `FUNCTION()` 에 적은 런타임 메타데이터입니다. NetRole, static, const 를 담습니다.
     struct SW_API FunctionMetadata
     {
@@ -275,17 +274,15 @@ namespace sw
          * @brief `MaxCallsPerSecond = N` — 원격 호출 서버가 연결마다 이 함수에 거는 초당 상한(`RemoteCallServer`). 0 은 적지 않았다는 뜻이다.
          * @details 적지 않은 함수는 연결 상한(`RemoteCallServerDesc`)만 받는다 — 함수 상한의 기본값이 아니라 "함수 상한 없음" 이라는 계약이다.
          */
-        uint32                 _maxCallsPerSecond;
-        FunctionNetRole        _netRole;
-        uint8                  _bReliable    : 1;
-        uint8                  _bValidate    : 1;
-        uint8                  _bConstructor : 1; ///< REFLECT 타입의 생성자 호출기다. objPtr 에 placement new 한다
-        uint8                  _bStatic      : 1; ///< C++ static 멤버 함수
-        uint8                  _bConst       : 1; ///< const 멤버 함수
-        [[maybe_unused]] uint8 _reserved     : 3;
+        uint32          _maxCallsPerSecond;
+        FunctionNetRole _netRole;
+        uint8           _flags; ///< 켜진 `FunctionMetadataFlag` 비트
 
         /** @brief 플래그를 끈 기본값으로 만듭니다. */
         FunctionMetadata() noexcept;
+
+        /** @brief @p flag(`FunctionMetadataFlag` 비트를 OR 한 값)의 비트가 하나라도 켜졌으면 true 입니다. */
+        bool hasFlag( const uint8 flag ) const noexcept { return ( _flags & flag ) != 0; }
 
         /** @brief 에디터 메타데이터입니다. 붙지 않았으면 기본값(`FunctionEditorMetadata::getDefault`)입니다. */
         const FunctionEditorMetadata& getEditor() const noexcept;

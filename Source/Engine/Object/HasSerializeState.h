@@ -32,7 +32,7 @@ namespace sw
 namespace sw::generated
 {
     /**
-     * @brief 형식에 `serializeState( StateIO& )` 가 있는지입니다 — `TypeMetadata::_bOverridesSerializeState` 가 된다(생성기가 이름 · 인자 수로 내리던 판정, `makeTypeDesc`).
+     * @brief 형식에 `serializeState( StateIO& )` 가 있는지입니다 — `TypeDescFlag::kOverridesSerializeState` 가 된다(생성기가 이름 · 인자 수로 내리던 판정, `makeTypeDesc`).
      * @details `StateIO` 는 불완전 형식으로 충분하다(참조로만 넘긴다) — 생성 단위마다 `StateIO.h` 를 끌지 않는다. 물려받은 것도 센다.
      */
     template <typename T, typename = void>

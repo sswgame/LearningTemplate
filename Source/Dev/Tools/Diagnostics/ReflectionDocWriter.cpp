@@ -169,7 +169,7 @@ namespace sw
         out.appendFormat( "## %#\n\n", type._fullyQualifiedName.c_str() );
         if ( type._parentFQN.empty() == false )
             out.appendFormat( "- 부모: `%#`\n", type._parentFQN.c_str() );
-        if ( type._bAbstract == SW_TRUE )
+        if ( type.hasFlag( TypeDescFlag::kAbstract ) )
             out.append( "- Abstract\n" );
         if ( type._addComponent != nullptr )
             out.append( "- 컴포넌트(이름으로 만들 수 있다)\n" );
@@ -207,7 +207,7 @@ namespace sw
         bool bFunctionHeader = false;
         for ( const FunctionInfo& function : type._listMethod )
         {
-            if ( function._metadata->_bConstructor == SW_TRUE )
+            if ( function._metadata->hasFlag( FunctionMetadataFlag::kConstructor ) )
                 continue;
             if ( bFunctionHeader == false )
             {

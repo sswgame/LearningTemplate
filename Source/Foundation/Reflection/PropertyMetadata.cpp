@@ -19,11 +19,6 @@ namespace sw
     TypeMetadata::TypeMetadata() noexcept
         : _pEditor{ nullptr }
         , _version{ 0 }
-        , _bOverridesTick{ SW_FALSE }
-        , _bOverridesSubTick{ SW_FALSE }
-        , _bOverridesSerializeState{ SW_FALSE }
-        , _bStateBytesRoot{ SW_FALSE }
-        , _reservedTraits{ 0 }
     {
     }
 
@@ -109,12 +104,7 @@ namespace sw
         : _pEditor{ nullptr }
         , _maxCallsPerSecond{ 0 }
         , _netRole{ FunctionNetRole::Local }
-        , _bReliable{ SW_FALSE }
-        , _bValidate{ SW_FALSE }
-        , _bConstructor{ SW_FALSE }
-        , _bStatic{ SW_FALSE }
-        , _bConst{ SW_FALSE }
-        , _reserved{ 0 }
+        , _flags{ 0 }
     {
     }
 
