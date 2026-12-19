@@ -21,7 +21,7 @@ namespace sw
                 AbsolutePath path;
                 if ( listArgument.empty() )
                 {
-                    path = RenderTargetImageFile::makeScreenshotPathNow();
+                    path = RenderTargetImageFile::reserveScreenshotPath();
                 }
                 else
                 {

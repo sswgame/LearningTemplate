@@ -196,18 +196,18 @@ SW_TEST_CASE( InputCommandBufferTest, ClearAndRingCapacity )
     SW_EXPECT_FALSE( buffer.isCompleted( Util::parse( "1" ), 1 ) );
 }
 
-/** @brief [InputCommandBufferTest] isPreferred 는 목록 순서와 무관하다: 단계 수가 같으면 방향 · 버튼을 더 적은 쪽이 이긴다(격투 키트가 기술 목록을 고를 때 쓰는 규칙) */
+/** @brief [InputCommandBufferTest] isHigherPriority 는 목록 순서와 무관하다: 단계 수가 같으면 방향 · 버튼을 더 적은 쪽이 이긴다(격투 키트가 기술 목록을 고를 때 쓰는 규칙) */
 SW_TEST_CASE( InputCommandBufferTest, PreferredIgnoresListOrder )
 {
     const InputCommand plain    = Util::parse( "1" );
     const InputCommand specific = Util::parse( "d/f+1" );
-    SW_EXPECT_TRUE( InputCommandBuffer::isPreferred( specific, plain ) );
-    SW_EXPECT_FALSE( InputCommandBuffer::isPreferred( plain, specific ) );
+    SW_EXPECT_TRUE( InputCommandBuffer::isHigherPriority( specific, plain ) );
+    SW_EXPECT_FALSE( InputCommandBuffer::isHigherPriority( plain, specific ) );
 
     InputCommand urgent = plain;
     urgent._priority    = 1;
-    SW_EXPECT_TRUE( InputCommandBuffer::isPreferred( urgent, specific ) );
-    SW_EXPECT_FALSE( InputCommandBuffer::isPreferred( specific, urgent ) );
+    SW_EXPECT_TRUE( InputCommandBuffer::isHigherPriority( urgent, specific ) );
+    SW_EXPECT_FALSE( InputCommandBuffer::isHigherPriority( specific, urgent ) );
 }
 
 SW_TEST_FILE_END()

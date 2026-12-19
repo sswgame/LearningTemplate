@@ -3,11 +3,12 @@
 // `pick` 의 비율은 자식마다 `_weight` 로 적는다. 봇 모듈(`OnlineLoadBotCore`)에 들어 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/Time/IClock.h"
+
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 #include "Programs/OnlineLoadBot/LoadBotSchedule.h"
 
-#include "Core/Time/IClock.h"
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
@@ -129,7 +130,7 @@ SW_TEST_CASE( LoadBotScheduleTest, StepKeepsActionParams )
     SW_REQUIRE_TRUE( scenario.has_value() );
     SW_REQUIRE_EQUAL( size_t( 3 ), scenario->_listStep.size() );
     const LoadBotWaitParams& wait = scenario->_listStep[0].getParams<LoadBotWaitParams>();
-    SW_EXPECT_TRUE( wait.getMaxWait() == Duration::fromMilliseconds( 10 ) );
+    SW_EXPECT_TRUE( wait.getEffectiveMaxWait() == Duration::fromMilliseconds( 10 ) );
     const LoadBotChatSendParams& send = scenario->_listStep[1].getParams<LoadBotChatSendParams>();
     SW_EXPECT_EQUAL( string( "lobby" ), send._channel );
     SW_EXPECT_EQUAL( string( "hi" ), send._text );

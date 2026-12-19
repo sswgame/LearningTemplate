@@ -93,8 +93,8 @@ namespace sw
             const string_view path = _text;
             if ( path.size() < component.size() || path.compare( 0, component.size(), component ) != 0 )
                 return false;
-            const bool bComponentEndsWithSeparator = component.empty() == false && PathRules::isSeparator( component.back() );
-            return path.size() == component.size() || bComponentEndsWithSeparator || PathRules::isSeparator( path[component.size()] );
+            const bool bComponentEndsWithSeparator = component.empty() == false && CharUtil::isPathSeparator( component.back() );
+            return path.size() == component.size() || bComponentEndsWithSeparator || CharUtil::isPathSeparator( path[component.size()] );
         }
 
     private:

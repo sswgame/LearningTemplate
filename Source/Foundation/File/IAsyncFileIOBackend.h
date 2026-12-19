@@ -97,7 +97,7 @@ namespace sw
         AsyncReadRequest();
 
         /** @brief OS 에 걸 다음 조각의 바이트입니다(남은 구간을 `constant::file::kMaxFileReadChunkBytes` 로 자른다). */
-        uint64 nextChunkBytes() const;
+        uint64 computeNextChunkBytes() const;
         /** @brief 방금 끝난 조각이 @p lastTransferredBytes 를 읽었을 때 이어 읽을 구간이 남았으면 true 입니다(0 바이트면 파일 끝이라 멈춘다). */
         bool hasMoreToRead( uint64 lastTransferredBytes ) const { return lastTransferredBytes > 0 && _bytesDone < _size; }
     };

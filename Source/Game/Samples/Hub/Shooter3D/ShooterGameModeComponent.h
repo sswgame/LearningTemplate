@@ -323,7 +323,7 @@ namespace sw
         /** @brief 스냅샷의 적 하나를 복제 모습으로 세웁니다(네트 클라이언트, 틱 뒤). */
         void spawnReplicaEnemy( GameObjectManager& manager, const ShooterReplicatedEnemy& replica );
         /** @brief 감독 예산으로 스폰한 적(@p spawnID 가 0 이 아니다)의 슬롯을 감독에 돌려줍니다. 감독이 열리지 않았으면 아무것도 하지 않습니다. */
-        void returnSpawnSlot( uint32 spawnID );
+        void releaseSpawnSlot( uint32 spawnID );
         /** @brief 이번 프레임 판 보기에 적 하나를 더합니다. 자리 · 요 · 단계는 서버 몸이면 몸에서, 복제 모습이면 받은 표본에서 온다. */
         ShooterEnemyView& appendEnemyView( const EnemyRecord& record, const ShooterEnemyComponent& enemy, const AbsolutePosition& position, float32 yaw, ShooterEnemyPhase phase );
         void              updateEnemies();

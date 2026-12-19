@@ -363,7 +363,7 @@ namespace sw
                     dataAddr = static_cast<uint64>( record.ExceptionInformation[1] );
                 }
                 utf8          arrModule[260]{};
-                const HMODULE hModule = static_cast<HMODULE>( DynamicLibrary::findImageBaseContaining( record.ExceptionAddress ) );
+                const HMODULE hModule = static_cast<HMODULE>( DynamicLibrary::findLibraryBaseContaining( record.ExceptionAddress ) );
                 uint64        offset  = 0;
                 const utf8*   pName   = "?";
                 utf16         arrWideModule[260]{};

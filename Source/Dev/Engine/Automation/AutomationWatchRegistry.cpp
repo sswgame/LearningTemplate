@@ -103,7 +103,7 @@ namespace sw
         }
     }
 
-    const AutomationWatchRegistration* AutomationWatchRegistry::findForStep( const AutomationStep& step )
+    const AutomationWatchRegistration* AutomationWatchRegistry::findRegistrationForStep( const AutomationStep& step )
     {
         const string* pWatch = step.findAttribute( "watch" );
         return pWatch != nullptr ? find( *pWatch ) : nullptr;

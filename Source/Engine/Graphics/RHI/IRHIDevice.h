@@ -929,7 +929,7 @@ namespace sw
          * @details 내용이 정해지지 않은 버퍼를 성공으로 내주지 않는다. 아직 추적 전이라 공용 해제 한 길(`releaseHandle`)로 놓는다(추적기는 모르는 키의 해제를 건너뛴다).
          *          `uploadInitialContent` 와 DX12 · Vulkan 의 기기 로컬 정점 · 인덱스 버퍼가 부른다.
          */
-        RHIBufferHandle finishInitialUpload( RHIBufferHandle buffer, bool bUploaded, uint32 sizeBytes, const utf8* pCaller );
+        RHIBufferHandle releaseIfUploadFailed( RHIBufferHandle buffer, bool bUploaded, uint32 sizeBytes, const utf8* pCaller );
         /**
          * @brief 방금 만든 버퍼의 할당 바이트입니다(추적기 — 모르면 `kRHIMemoryUnknownBytes`). 추적은 입구가 하므로 백엔드가 빠뜨릴 수 없다.
          * @details 기본은 `findBufferAccessBytesNative` 다(상수 버퍼 칸이 하나인 백엔드). 링 상수 버퍼로 칸이 여럿인 백엔드(DX12 · Vulkan)는 재정의한다.

@@ -273,7 +273,7 @@ namespace sw
         return ProcessRoots::get()._saved.join( kScreenshotFolderName ).join( fileName.view() );
     }
 
-    AbsolutePath RenderTargetImageFile::makeScreenshotPathNow()
+    AbsolutePath RenderTargetImageFile::reserveScreenshotPath()
     {
         // 같은 초의 두 번째 사진(같은 프로세스든 다른 프로세스든)이 앞 사진을 덮지 않게 이름을 먼저 잡는다(`-2` …).
         const AbsolutePath path = makeScreenshotPath( WallClock::getLocalCalendarNow() );

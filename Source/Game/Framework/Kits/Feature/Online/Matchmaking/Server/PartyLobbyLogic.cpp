@@ -454,7 +454,7 @@ namespace sw
         shutdown();
     }
 
-    bool PartyLobbyLogic::initialize( CacheStoreRouter* pRouter, uint64 serverID, const PartyLobbyPolicy& policy, int32 maxPartySize )
+    bool PartyLobbyLogic::initialize( CacheStoreRouter* pRouter, ServiceStore* pStore, uint64 serverID, const PartyLobbyPolicy& policy, int32 maxPartySize )
     {
         // 실패하면 라우터 없는 서비스로 남긴다. 값을 범위 안으로 맞춰 돌지 않는다.
         _inviteWindow.shutdown();
@@ -466,6 +466,7 @@ namespace sw
                              PartyLobbyLimit::kMaxPartySize );
             return false;
         }
+        _store.linkStore( pStore );
         _pRouter      = pRouter;
         _replyOwner   = pRouter != nullptr ? pRouter->openReplyOwner() : Subscription{};
         _serverID     = serverID;
@@ -486,12 +487,6 @@ namespace sw
         _inviteWindow.shutdown();
         _mapListIDToList.clear();
         _pRouter = nullptr;
-    }
-
-    void PartyLobbyLogic::linkBlockList( ServiceStore* pStore, const IAccountBlockList* pBlockList )
-    {
-        _store.linkStore( pStore );
-        _pBlockList = pBlockList;
     }
 
     int32 PartyLobbyLogic::getPendingCount() const

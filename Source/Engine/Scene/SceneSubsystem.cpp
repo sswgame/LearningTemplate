@@ -283,7 +283,7 @@ namespace sw
         if ( _bLoadInFlight.compare_exchange_strong( expected, true ) == false )
         {
             // 대기열은 한 자리다. 앞에 있던 요청은 여기서 밀려나므로 그 요청자에게 실패를 알린다.
-            dropQueuedRequest();
+            discardQueuedRequest();
 
             // 도는 로드가 다른 경로면 그 결과는 어차피 버린다(`updateTransitions` 의 대기열 처리) — 끝까지 짓지 않게 멈춘다. 멈춘 로드는 빈 결과를 내고
             // 그 뒤 대기열을 띄운다. 언리얼 `FlushAsyncLoading` 이 아니라 `CancelAsyncLoading` 자리다.
@@ -561,7 +561,7 @@ namespace sw
 
         _bLoadInFlight.store( false, std::memory_order_release );
         _chunkWaitPath.clear(); // 기다리던 씬의 약속은 아래에서 비운다
-        dropQueuedRequest();
+        discardQueuedRequest();
 
         if ( _asyncLoad != nullptr )
         {
@@ -573,7 +573,7 @@ namespace sw
         }
     }
 
-    void SceneSubsystem::dropQueuedRequest()
+    void SceneSubsystem::discardQueuedRequest()
     {
         if ( _queuedPath.empty() )
             return;
@@ -702,7 +702,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneSubsystem.SceneChunksFailedWhileWaiting", "Scene '%#' cannot be loaded - a pack chunk it needs could not be fetched or mounted", path );
             _bLoadInFlight.store( false, std::memory_order_release );
             _asyncLoad->_promise.setValue( SceneHandle{} );
-            dropQueuedRequest(); // 같은 경로의 대기열 요청도 같은 청크를 기다린다
+            discardQueuedRequest(); // 같은 경로의 대기열 요청도 같은 청크를 기다린다
             return;
         }
         dispatchLoad( path, std::move( _asyncLoad->_promise ), _inFlightKind );

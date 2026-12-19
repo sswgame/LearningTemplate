@@ -257,11 +257,11 @@ namespace sw
     {
         string path;
 #if defined( SW_PLATFORM_WINDOWS )
-        const HMODULE hModule = static_cast<HMODULE>( findImageBaseContaining( pAddress ) );
+        const HMODULE hModule = static_cast<HMODULE>( findLibraryBaseContaining( pAddress ) );
         if ( hModule == nullptr )
             return {};
         wstring modulePath;
-        if ( PlatformFileUtil::readModuleFilePath( hModule, modulePath ) == false )
+        if ( PlatformFileUtil::tryGetModuleFilePath( hModule, modulePath ) == false )
             return {};
         path = StringUtil::utf16ToUTF8( modulePath.c_str() );
 #elif defined( SW_PLATFORM_POSIX )
@@ -279,7 +279,7 @@ namespace sw
         return stem;
     }
 
-    void* DynamicLibrary::findImageBaseContaining( const void* pAddress )
+    void* DynamicLibrary::findLibraryBaseContaining( const void* pAddress )
     {
         if ( pAddress == nullptr )
             return nullptr;

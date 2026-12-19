@@ -157,7 +157,7 @@ namespace sw::editor
         if ( pManager == nullptr )
             return;
         vector<GameObject*> listObject;
-        editor::findObjectsByID( *pManager, listObjectID, listObject );
+        editor::collectObjectsByID( *pManager, listObjectID, listObject );
         editor::getMainSceneSelection().selectObjects( listObject );
     }
 

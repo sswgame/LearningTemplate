@@ -340,7 +340,7 @@ namespace sw
         }
 
         // 가위가 바뀌면 일괄이 끊긴다 — 지금 일괄과 같은 가위인지 본다.
-        const bool bSameScissor = _pDrawList->_listBatch.empty() == false && _pDrawList->_listBatch.back().hasScissor( scissor );
+        const bool bSameScissor = _pDrawList->_listBatch.empty() == false && _pDrawList->_listBatch.back().hasSameScissor( scissor );
         if ( bSameScissor == false )
         {
             CanvasBatch& batch = _pDrawList->_listBatch.emplace_back();

@@ -43,7 +43,7 @@ namespace sw
         // 새 프로필에 읽고 판정을 통과해야 옮긴다. 진 다시 읽기가 돌던 프로필을 지우지 않는다.
         return StagedRead::into( *this, [&assetID]( AIDirectorProfile& staged )
         {
-            return XMLReadUtil::readAssetDocument( assetID, "AIDirector", [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            return XMLReadUtil::loadAssetDocument( assetID, "AIDirector", [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
             { return staged.loadRoot( XMLCatalogRoot{ document, root }, context ); } );
         } );
     }
@@ -52,7 +52,7 @@ namespace sw
     {
         return StagedRead::into( *this, [&]( AIDirectorProfile& staged )
         {
-            return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "AIDirector", [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "AIDirector", [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
             { return staged.loadRoot( XMLCatalogRoot{ document, root }, context ); } );
         } );
     }

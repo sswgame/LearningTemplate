@@ -35,7 +35,7 @@ namespace sw
     void SPIRVOpenGLPatch::patchBuiltins( vector<uint8>& ioBytecode )
     {
         uint32* const pWord = reinterpret_cast<uint32*>( ioBytecode.data() );
-        (void)ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::countSPIRVWords( ioBytecode ), []( uint32* pInst, uint32 length, SPIRVOp opcode )
+        (void)ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::getValidSPIRVWordCount( ioBytecode ), []( uint32* pInst, uint32 length, SPIRVOp opcode )
         {
             uint32*    pValue             = nullptr;
             const bool bMemberBuiltIn     = opcode == SPIRVOp::MemberDecorate && length >= 5 && static_cast<SPIRVDecoration>( pInst[3] ) == SPIRVDecoration::BuiltIn;
@@ -57,7 +57,7 @@ namespace sw
     void SPIRVOpenGLPatch::patchFragmentOriginLowerLeft( vector<uint8>& ioBytecode )
     {
         uint32* const pWord = reinterpret_cast<uint32*>( ioBytecode.data() );
-        (void)ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::countSPIRVWords( ioBytecode ), []( uint32* pInst, uint32 length, SPIRVOp opcode )
+        (void)ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::getValidSPIRVWordCount( ioBytecode ), []( uint32* pInst, uint32 length, SPIRVOp opcode )
         {
             // OpExecutionMode <진입점> <모드>
             const bool bOriginUpperLeft = length >= 3 && static_cast<SPIRVExecutionMode>( pInst[2] ) == SPIRVExecutionMode::OriginUpperLeft;
@@ -72,7 +72,7 @@ namespace sw
         vector<std::pair<uint32, uint32>> listStruct; // (구조체 번호, 멤버 수)
         unordered_set<uint64>             setNamed;   // (구조체 번호 << 32) | 멤버
         size_t                            insertAt = 0;
-        const bool                        bWhole   = ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::countSPIRVWords( ioBytecode ), [&]( const uint32* pInst, uint32 length, SPIRVOp opcode )
+        const bool                        bWhole   = ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::getValidSPIRVWordCount( ioBytecode ), [&]( const uint32* pInst, uint32 length, SPIRVOp opcode )
                                  {
             if ( insertAt == 0 && SPIRVOpenGLPatchInternal::isPreambleOpcode( opcode ) == false )
                 insertAt = static_cast<size_t>( pInst - pWord );

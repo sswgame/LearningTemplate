@@ -447,7 +447,7 @@ namespace sw
          * @brief 주 출력을 쓰는 패스(Present · Canvas)의 끝 단계입니다. 스왑체인의 마지막 쓰기 패스면 캡처를 화면에 복사하고(미리 돌린 화면은 그리기가 이미 했다)
          *        출력에서 사진을 뜬 뒤, 개발 겹치기를 화면에 그립니다(`drawDevOverlay`).
          */
-        void finishSwapchainOutput( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target );
+        void copyCaptureAndDrawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target );
         /**
          * @brief XML 이 선언한 입력을 역할 이름으로 모두 바인딩합니다. 풀스크린 패스가 공통으로 씁니다.
          * @details 역할은 로드 시점에 해석해 둔다(`_listResolvedInput`). 여기서 바인딩하는 목록과 검증이 대조한 목록이 같으므로
@@ -471,7 +471,7 @@ namespace sw
          * @brief 첫 출력의 지난 기록을 이번 프레임에 읽을 수 있으면 셰이더 읽기로 옮기고 그 SRV 를 돌려줍니다(이름 바인딩 패스의 기록 칸).
          * @return 버리는 프레임 · 등록되지 않은 기록이면 무효 번호입니다 — 셰이더가 기록 없이 시작한다.
          */
-        RHITextureSRVIndex prepareOutputHistoryRead( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const;
+        RHITextureSRVIndex transitionOutputHistoryForRead( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const;
         /** @brief 이름 바인딩 풀스크린 패스(`RenderPassKind::Fullscreen`)를 그립니다 — 입력 · 출력 기록 · 값을 PassCB 끝 칸에 이름으로 걸고 첫 컬러 출력에 풀스크린 삼각형 하나를 그린다. */
         void executeFullscreenPass( const PassExecuteInput& input );
         /** @brief 패스 @p passDesc 의 첫 컬러 출력의 기록입니다(시간 누적 패스가 자기 지난 출력을 읽는다). 기록이 없으면 nullptr 입니다. */

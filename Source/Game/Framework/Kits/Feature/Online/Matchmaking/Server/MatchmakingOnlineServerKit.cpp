@@ -81,9 +81,9 @@ namespace sw
             {
                 if ( context._pRouter == nullptr )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "matchmaking needs a cache (authority leases and server lists)" } );
-                if ( _partyLobby.initialize( context._pRouter, context._serverID, _settings._partyLobby, _settings._maxPartySize ) == false )
+                if ( _partyLobby.initialize( context._pRouter, context._pStore, context._serverID, _settings._partyLobby, _settings._maxPartySize ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "matchmaking setting _maxPartySize is out of range (the party lobby service logged the range)" } );
-                _partyLobby.linkBlockList( context._pStore, interfaces.find<const IAccountBlockList>() ); // 친구 키트(초대의 차단 확인)
+                _partyLobby.setBlockList( interfaces.find<const IAccountBlockList>() ); // 친구 키트(초대의 차단 확인)
                 MatchQueueDependencies dependencies;
                 dependencies._pRouter            = context._pRouter;
                 dependencies._pBus               = context._pBus;

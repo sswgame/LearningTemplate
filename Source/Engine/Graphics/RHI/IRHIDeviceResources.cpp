@@ -213,10 +213,10 @@ namespace sw
         recordBufferKind( buffer, RHIBufferKind::Structured );
         if ( buffer == nullptr || desc._pInitialData == nullptr )
             return buffer;
-        return finishInitialUpload( buffer, updateBuffer( buffer, desc._pInitialData, desc._sizeBytes ) == RHISubmitResult::Accepted, desc._sizeBytes, "createBuffer" );
+        return releaseIfUploadFailed( buffer, updateBuffer( buffer, desc._pInitialData, desc._sizeBytes ) == RHISubmitResult::Accepted, desc._sizeBytes, "createBuffer" );
     }
 
-    RHIBufferHandle IRHIDevice::finishInitialUpload( RHIBufferHandle buffer, bool bUploaded, uint32 sizeBytes, const utf8* pCaller )
+    RHIBufferHandle IRHIDevice::releaseIfUploadFailed( RHIBufferHandle buffer, bool bUploaded, uint32 sizeBytes, const utf8* pCaller )
     {
         if ( bUploaded )
             return buffer;

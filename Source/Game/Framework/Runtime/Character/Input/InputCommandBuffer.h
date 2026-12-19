@@ -109,7 +109,7 @@ namespace sw
         /** @brief 이번 틱에 완성된 커맨드 가운데 우선도가 가장 높은 것을 반환합니다. 없으면 nullptr 입니다. */
         const InputCommand* findCompleted( const vector<InputCommand>& listCommand, int32 facing ) const;
         /** @brief 함께 완성된 두 커맨드 가운데 @p candidate 가 @p best 를 이기면 true 입니다. 규칙은 `InputCommand::_priority` 설명과 같고, 기술 목록을 따로 고르는 키트도 이 함수로 고릅니다. */
-        static bool isPreferred( const InputCommand& candidate, const InputCommand& best );
+        static bool isHigherPriority( const InputCommand& candidate, const InputCommand& best );
 
         /** @brief 지금 쌓인 프레임 수입니다. `push` 한 수이며 용량에서 멈춥니다. */
         int32             getFrameCount() const { return _count; }

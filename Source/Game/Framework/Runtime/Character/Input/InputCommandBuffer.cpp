@@ -294,13 +294,13 @@ namespace sw
         {
             if ( isCompleted( command, facing ) == false )
                 continue;
-            if ( pBest == nullptr || isPreferred( command, *pBest ) )
+            if ( pBest == nullptr || isHigherPriority( command, *pBest ) )
                 pBest = &command;
         }
         return pBest;
     }
 
-    bool InputCommandBuffer::isPreferred( const InputCommand& candidate, const InputCommand& best )
+    bool InputCommandBuffer::isHigherPriority( const InputCommand& candidate, const InputCommand& best )
     {
         if ( candidate._priority != best._priority )
             return candidate._priority > best._priority;

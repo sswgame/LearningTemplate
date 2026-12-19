@@ -102,16 +102,16 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
-     * @brief 잠그기가 없는 공급자입니다. 버전 관리가 없으면 아무것도 하지 않고(`makeNone`, 읽기 전용 표시는 파일 속성만으로 한다),
-     *        LFS 없이 git 만 있으면 바뀐 파일 · diff · 이력 · 되돌리기만 한다(`makeGit`, 작업 트리 질의는 git 만으로 된다).
+     * @brief 잠그기가 없는 공급자입니다. 버전 관리가 없으면 아무것도 하지 않고(`createNoneProvider`, 읽기 전용 표시는 파일 속성만으로 한다),
+     *        LFS 없이 git 만 있으면 바뀐 파일 · diff · 이력 · 되돌리기만 한다(`createGitProvider`, 작업 트리 질의는 git 만으로 된다).
      */
     class BasicSourceControlProvider final : public ISourceControlProvider
     {
     public:
         /** @brief 버전 관리가 없을 때의 공급자("None")입니다. */
-        static unique_ptr<ISourceControlProvider> makeNone() { return make_unique<BasicSourceControlProvider>( "None", false ); }
+        static unique_ptr<ISourceControlProvider> createNoneProvider() { return make_unique<BasicSourceControlProvider>( "None", false ); }
         /** @brief LFS 잠금 없이 git 만 있을 때의 공급자("Git")입니다. */
-        static unique_ptr<ISourceControlProvider> makeGit() { return make_unique<BasicSourceControlProvider>( "Git", true ); }
+        static unique_ptr<ISourceControlProvider> createGitProvider() { return make_unique<BasicSourceControlProvider>( "Git", true ); }
 
         BasicSourceControlProvider( const utf8* pName, bool bTracksChanges )
             : _pName{ pName }

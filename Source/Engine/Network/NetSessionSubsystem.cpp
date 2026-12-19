@@ -50,7 +50,7 @@ namespace sw
         {
             /**
              * @brief 샤드 배치가 열 수 있는 모양인가입니다. 틀리면 오류 로그와 false 입니다(다른 배치로 대신 열지 않는다).
-             * @details 클라이언트는 샤드 하나에 포트 나누기 · 스트림 포트가 없다. 서버 배치 규칙은 서버 설정 읽기와 같은 `ServerConfig::findShardLayoutError` 하나가 본다.
+             * @details 클라이언트는 샤드 하나에 포트 나누기 · 스트림 포트가 없다. 서버 배치 규칙은 서버 설정 읽기와 같은 `ServerConfig::validateShardLayout` 하나가 본다.
              */
             static bool isValidShardLayout( const NetSessionParams& params )
             {
@@ -60,8 +60,8 @@ namespace sw
                     SW_LOG_ERROR_ID( "NetSessionSubsystem.NetSessionClientShards", "클라이언트 세션은 샤드 하나만 열고 포트 나누기 · 스트림 포트가 없다(샤드 %# 개, 스트림 포트 %#)", params._shardCount, params._streamListenPort );
                     return false;
                 }
-                const utf8* pError = ServerConfig::findShardLayoutError( params._listenPort, params._shardCount, params._bShardsSharePort, params._streamListenPort, params._maxStreamConnectionsPerRemote,
-                                                                         params._streamHandshakeTimeout );
+                const utf8* pError = ServerConfig::validateShardLayout( params._listenPort, params._shardCount, params._bShardsSharePort, params._streamListenPort, params._maxStreamConnectionsPerRemote,
+                                                                        params._streamHandshakeTimeout );
                 if ( pError != nullptr )
                 {
                     SW_LOG_ERROR_ID( "NetSessionSubsystem.NetSessionShardLayout", "넷 세션 포트 %# 샤드 %# 개(스트림 포트 %#): %#", params._listenPort, params._shardCount, params._streamListenPort, pError );

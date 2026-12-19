@@ -559,12 +559,12 @@ namespace sw
 
     bool UserSettingsSchema::loadFromAsset( const AssetID& assetID )
     {
-        return XMLReadUtil::readAssetDocument( assetID, "UserSettingsSchema", *this, &UserSettingsSchema::loadRoot );
+        return XMLReadUtil::loadAssetDocument( assetID, "UserSettingsSchema", *this, &UserSettingsSchema::loadRoot );
     }
 
     bool UserSettingsSchema::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "UserSettingsSchema", *this, &UserSettingsSchema::loadRoot );
+        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "UserSettingsSchema", *this, &UserSettingsSchema::loadRoot );
     }
 
     bool UserSettingsSchema::loadRoot( const XMLNode& root, ValidationContext& context )

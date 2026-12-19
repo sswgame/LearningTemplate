@@ -107,7 +107,7 @@ namespace sw
     {
     }
 
-    uint64 AsyncReadRequest::nextChunkBytes() const
+    uint64 AsyncReadRequest::computeNextChunkBytes() const
     {
         const uint64 remaining = _size - _bytesDone;
         return remaining < constant::file::kMaxFileReadChunkBytes ? remaining : constant::file::kMaxFileReadChunkBytes;

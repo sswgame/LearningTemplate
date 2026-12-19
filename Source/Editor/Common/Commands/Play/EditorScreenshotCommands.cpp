@@ -68,7 +68,7 @@ namespace sw::editor
 {
     void EditorScreenshotCommands::captureGameView()
     {
-        EditorScreenshotCommandsInternal::request( RenderTargetImageFile::makeScreenshotPathNow().str(), nullptr );
+        EditorScreenshotCommandsInternal::request( RenderTargetImageFile::reserveScreenshotPath().str(), nullptr );
     }
 
     void EditorScreenshotCommands::captureSceneView()
@@ -80,7 +80,7 @@ namespace sw::editor
             editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotNoSceneView" ), NotificationKind::Warning } );
             return;
         }
-        EditorScreenshotCommandsInternal::request( RenderTargetImageFile::makeScreenshotPathNow().str(), renderTarget );
+        EditorScreenshotCommandsInternal::request( RenderTargetImageFile::reserveScreenshotPath().str(), renderTarget );
     }
 
     void EditorScreenshotCommands::captureFocusedView()

@@ -100,7 +100,7 @@ namespace sw
         uint8            _bScissor{ SW_FALSE }; ///< 0이면 대상 전체
 
         /** @brief 가위가 @p scissor 와 같은지입니다(비었으면 "가위 없음" 과 견준다). 가위가 다르면 일괄이 끊긴다. */
-        bool hasScissor( const optional<RHILogicalRect>& scissor ) const;
+        bool hasSameScissor( const optional<RHILogicalRect>& scissor ) const;
         /** @brief 두 일괄의 가위가 같은지입니다. */
         bool hasSameScissor( const CanvasBatch& other ) const;
         /** @brief @p texture 를 묶은 칸 번호입니다. 없으면 비어 있다. */

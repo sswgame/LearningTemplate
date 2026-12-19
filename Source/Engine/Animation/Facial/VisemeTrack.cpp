@@ -319,7 +319,7 @@ namespace sw
 
     bool VisemeTrack::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        return XMLReadUtil::readDetachedDocument( xml, sourceLabel, "VisemeTrack", *this, &VisemeTrack::loadFromRoot );
+        return XMLReadUtil::loadDetachedDocument( xml, sourceLabel, "VisemeTrack", *this, &VisemeTrack::loadFromRoot );
     }
 
     bool VisemeTrack::loadFromRoot( const XMLNode& root, ValidationContext& context )
@@ -367,7 +367,7 @@ namespace sw
 
     bool VisemeTrack::loadFromAsset( const AssetID& assetID )
     {
-        return XMLReadUtil::readAssetDocument( assetID, "VisemeTrack", *this, &VisemeTrack::loadFromRoot );
+        return XMLReadUtil::loadAssetDocument( assetID, "VisemeTrack", *this, &VisemeTrack::loadFromRoot );
     }
 
     string VisemeTrack::toXML() const

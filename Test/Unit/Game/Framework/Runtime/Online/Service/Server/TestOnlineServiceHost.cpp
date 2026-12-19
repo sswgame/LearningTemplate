@@ -153,7 +153,7 @@ namespace
                 _bReadCacheOnTick = SW_FALSE;
                 _cacheReplyOwner  = host.getCacheRouter().openReplyOwner();
                 host.getCacheRouter().submit( CacheRequest::makeGet( _cacheKeyToRead ),
-                                               _cacheReplyOwner, [this]( const CacheReply& reply )
+                                              _cacheReplyOwner, [this]( const CacheReply& reply )
                 { onCacheReply( reply ); } );
             }
         }
@@ -268,7 +268,7 @@ namespace
         unique_ptr<IStreamTransport> _adminTransport; ///< `bAdminListener` 일 때 GM 리슨의 전송
         FakeOnlineService            _serviceA;
         FakeOnlineService            _serviceB;
-        test::MemoryCacheRig                   _cache; ///< 설정이 캐시를 주지 않으면 쓴다. 호스트보다 먼저 만들어 나중에 사라진다
+        test::MemoryCacheRig         _cache; ///< 설정이 캐시를 주지 않으면 쓴다. 호스트보다 먼저 만들어 나중에 사라진다
         OnlineServiceHost            _host;
         vector<ClientSide*>          _listClient;
         test::OnlineTestClock        _clock;
@@ -771,7 +771,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
     unique_ptr<IStreamTransport> lateTransport  = network.createTransport();
     FakeOnlineService            adminService{ kProtocolB };
     adminService._exposure = OnlineServiceExposure::Admin;
-    test::MemoryCacheRig            cache;
+    test::MemoryCacheRig  cache;
     OnlineServiceHostDesc settings = HostFixture::makeSettings();
     settings._pCacheStore          = &cache._store;
     {
@@ -926,7 +926,7 @@ SW_TEST_CASE( OnlineServiceHostTest, PushFromAnAccountHonorsTheRecipientsBlockLi
     rig.step( 10 );
     (void)rig.call( first, Internal::kRangeA + Internal::kLogin, 1 );
     (void)rig.call( third, Internal::kRangeA + Internal::kLogin, 3 );
-    rig._host.setPushBlockList( &blockList );
+    rig._host.setBlockList( &blockList );
 
     BitWriter body;
     body.writeVarUint( 3u );
@@ -940,7 +940,7 @@ SW_TEST_CASE( OnlineServiceHostTest, PushFromAnAccountHonorsTheRecipientsBlockLi
     // 음성 대조: 막지 않은 사람 · 시스템 알림(보낸 계정 없음)은 간다. 목록을 떼면 막음을 보지 않는다.
     SW_EXPECT_TRUE( rig._host.sendPushFrom( 5, 1, Internal::kRangeA + 0x80, body ) );
     SW_EXPECT_TRUE( rig._host.sendPushFrom( kInvalidAccountID, 3, Internal::kRangeA + 0x80, body ) );
-    rig._host.setPushBlockList( nullptr );
+    rig._host.setBlockList( nullptr );
     SW_EXPECT_TRUE( rig._host.sendPushFrom( 2, 1, Internal::kRangeA + 0x80, body ) );
     rig.step( 6 );
     SW_EXPECT_EQUAL( size_t( 2 ), first._serviceA._listPushKind.size() );
@@ -1155,7 +1155,7 @@ SW_TEST_CASE( OnlineServiceHostTest, InitializeRefusesMissingCacheOrBurstBelowTw
 {
     LoopbackStreamNetwork        network{ 13u };
     unique_ptr<IStreamTransport> transport = network.createTransport();
-    test::MemoryCacheRig                   cache;
+    test::MemoryCacheRig         cache;
     {
         OnlineServiceHost host;
         SW_EXPECT_FALSE( host.initialize( transport.get(), HostFixture::makeSettings() ).has_value() ); // 캐시 없음

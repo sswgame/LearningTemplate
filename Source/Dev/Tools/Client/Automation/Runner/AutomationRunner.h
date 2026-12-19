@@ -328,7 +328,7 @@ namespace sw
          * @brief 읽은 시나리오로 실행을 엽니다(출력 폴더 · 벽시계 상한 · 건너뜀 · 사본 · 시작 안내 · 로그 붙잡기 · 행 감시). 두 시작 길(`startFromPath` · `startFromText`)이 같이 쓴다.
          * @return 건너뛰었거나 사본을 만들지 못했으면 false 입니다(그때는 이미 끝났다).
          */
-        [[nodiscard]] bool beginLoaded( string_view sourceText );
+        [[nodiscard]] bool startLoaded( string_view sourceText );
         /** @brief 시작 조건이 참이 된 프레임에서 단계마다 등록의 검사 · 준비(입력 단계는 가상 입력으로 옮긴다)를 돌리고 로그 수집을 시작합니다. 실패면 끝 이유 글(어느 단계인지 붙인 보고 줄)입니다 — 길이가 정해지지 않은 보고라 오류 형식이 글이다. */
         [[nodiscard]] expected<void, string> prepare();
         /**

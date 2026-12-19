@@ -167,7 +167,7 @@ namespace sw
         static constexpr size_t kSPIRVHeaderWords = 5;           ///< 모듈 머리 다섯 낱말(매직 · 판 · 생성기 · 번호 상한 · 예약)
 
         /** @brief 크기가 머리 이상 · 낱말 경계이고 매직이 맞으면 모듈의 낱말 수, 아니면 0 입니다. 리플렉션 · 기능 판정 · GL 패치가 함께 쓰는 머리 검사입니다. */
-        [[nodiscard]] static size_t countSPIRVWords( const vector<uint8>& bytecode );
+        [[nodiscard]] static size_t getValidSPIRVWordCount( const vector<uint8>& bytecode );
 
         /**
          * @brief 머리 뒤의 명령마다 @p visit( 명령 첫 낱말 포인터, 낱말 수, 연산 ) 을 부릅니다. @p TWord 는 `uint32`(고치는 쪽) 나 `const uint32` 입니다.

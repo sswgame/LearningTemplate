@@ -45,11 +45,11 @@ namespace sw
         }
         for ( auto& [requestID, pending] : mapPending )
         {
-            finish( requestID, std::move( pending ), NetRequestStatus::Cancelled, nullptr, 0 );
+            complete( requestID, std::move( pending ), NetRequestStatus::Cancelled, nullptr, 0 );
         }
     }
 
-    void NetRequestClient::finish( uint64 requestID, Pending&& pending, NetRequestStatus status, const uint8* pBody, int32 bodySize )
+    void NetRequestClient::complete( uint64 requestID, Pending&& pending, NetRequestStatus status, const uint8* pBody, int32 bodySize )
     {
         if ( pending._onResponse.isBound() == false )
             return;
@@ -113,7 +113,7 @@ namespace sw
         }
         if ( failure != NetRequestStatus::Ok )
         {
-            finish( requestID, std::move( failed ), failure, nullptr, 0 );
+            complete( requestID, std::move( failed ), failure, nullptr, 0 );
             return 0;
         }
         return requestID;
@@ -134,7 +134,7 @@ namespace sw
             _writer.writeVarUint( requestID );
             (void)_pEndpoint->sendFrame( pending._handle, StreamFrameKind::Cancel, _writer.getBytes().data(), _writer.getByteCount() );
         }
-        finish( requestID, std::move( pending ), NetRequestStatus::Cancelled, nullptr, 0 );
+        complete( requestID, std::move( pending ), NetRequestStatus::Cancelled, nullptr, 0 );
         return true;
     }
 
@@ -159,21 +159,21 @@ namespace sw
         const uint8* pPayload    = nullptr;
         int32        payloadSize = 0;
         NetRequestWire::findPayload( reader, pBody, bodySize, pPayload, payloadSize );
-        finish( requestID, std::move( pending ), status, pPayload, payloadSize );
+        complete( requestID, std::move( pending ), status, pPayload, payloadSize );
         return true;
     }
 
     template <typename TPredicate>
-    void NetRequestClient::finishWhere( TPredicate shouldFinish, NetRequestStatus status )
+    void NetRequestClient::completeWhere( TPredicate shouldComplete, NetRequestStatus status )
     {
-        vector<pair<uint64, Pending>> listFinished;
+        vector<pair<uint64, Pending>> listCompleted;
         {
             ScopedLock<mutex> lock{ _mutex };
             for ( auto iterator = _mapPending.begin(); iterator != _mapPending.end(); )
             {
-                if ( shouldFinish( iterator->second ) )
+                if ( shouldComplete( iterator->second ) )
                 {
-                    listFinished.emplace_back( iterator->first, std::move( iterator->second ) );
+                    listCompleted.emplace_back( iterator->first, std::move( iterator->second ) );
                     iterator = _mapPending.erase( iterator );
                 }
                 else
@@ -182,22 +182,22 @@ namespace sw
                 }
             }
         }
-        for ( auto& [requestID, pending] : listFinished )
+        for ( auto& [requestID, pending] : listCompleted )
         {
-            finish( requestID, std::move( pending ), status, nullptr, 0 );
+            complete( requestID, std::move( pending ), status, nullptr, 0 );
         }
     }
 
     void NetRequestClient::onConnectionClosed( StreamConnectionHandle handle )
     {
-        finishWhere( [handle]( const Pending& pending )
+        completeWhere( [handle]( const Pending& pending )
         { return pending._handle == handle; }, NetRequestStatus::ConnectionLost );
     }
 
     void NetRequestClient::update()
     {
         const MonotonicNanoseconds now = _pClock->now();
-        finishWhere( [now]( const Pending& pending )
+        completeWhere( [now]( const Pending& pending )
         { return pending._deadline <= now; }, NetRequestStatus::DeadlineExceeded );
     }
 

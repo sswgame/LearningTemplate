@@ -949,9 +949,9 @@ namespace sw
         /** @brief 이 패스가 입력을 RW 텍스처로 읽는지(UAV 읽기) 반환합니다. RW 칸 바인딩(`_inputBinding="Role"`)의 파이프라인 컴퓨트 패스다. 이름 바인딩은 셰이더 읽기 번호로 읽는다. */
         [[nodiscard]] bool usesUAVInputs() const;
         /** @brief 이 패스가 장치에 요구하는 능력입니다. 로드 검증이 파이프라인이 밝힌 능력과 맞대고, 렌더러는 밝힌 능력을 장치와 맞댄다. */
-        [[nodiscard]] RenderPassCapability findRequiredCapabilities() const;
-        /** @brief 장치 능력 @p caps 가 받는 패스 능력입니다. 능력과 장치 칸의 대응은 `findRequiredCapabilities` 와 같은 표 한 곳이다. */
-        [[nodiscard]] static RenderPassCapability findSupportedCapabilities( const RHICapabilities& caps );
+        [[nodiscard]] RenderPassCapability computeRequiredCapabilities() const;
+        /** @brief 장치 능력 @p caps 가 받는 패스 능력입니다. 능력과 장치 칸의 대응은 `computeRequiredCapabilities` 와 같은 표 한 곳이다. */
+        [[nodiscard]] static RenderPassCapability computeSupportedCapabilities( const RHICapabilities& caps );
         /** @brief 이 패스가 HDR 색을 톤맵하는지 반환합니다. Tonemap 이거나 퍼뮤테이션 `kPostTonemapDefine` 을 켠 Present(후처리 체인)입니다. */
         [[nodiscard]] bool usesTonemap() const;
         /**

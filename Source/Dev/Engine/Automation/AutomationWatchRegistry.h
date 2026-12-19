@@ -140,7 +140,7 @@ namespace sw
         static expected<TObject*> findIn( TManager* pManager, string_view target );
         /** @brief `findComponent*` 의 몸체입니다. 고른 결과 @p found 에서 컴포넌트를 꺼냅니다. */
         template <typename TComponent, typename TObject>
-        static expected<TComponent*> pickComponent( const expected<TObject*>& found, string_view target );
+        static expected<TComponent*> findComponentOnObject( const expected<TObject*>& found, string_view target );
         /** @brief 컴포넌트를 못 꺼낸 까닭입니다. 대상(`'X' T`)에 @p target 과 형식 이름을 적는다. */
         [[nodiscard]] static unexpected<Error> failComponent( const utf8* pMessage, string_view target, const TypeInfo* pType );
     };
@@ -161,6 +161,6 @@ namespace sw
         /** @brief 감시 값 하나를 읽습니다. 씬 감시 값은 `_pManager` 만 쓰고 수를 냅니다. 값이 없으면 false 입니다. */
         [[nodiscard]] SW_DEV_ENGINE_API static bool read( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue );
         /** @brief 단계의 `watch` 칸이 가리키는 등록입니다. 칸이 없거나 그 이름의 등록이 없으면 nullptr 입니다. */
-        [[nodiscard]] SW_DEV_ENGINE_API static const AutomationWatchRegistration* findForStep( const AutomationStep& step );
+        [[nodiscard]] SW_DEV_ENGINE_API static const AutomationWatchRegistration* findRegistrationForStep( const AutomationStep& step );
     };
 } // namespace sw

@@ -84,14 +84,14 @@ namespace sw
         AssetIndex replaceRebuilt( AssetIndex registry )
         {
             ScopedLock<shared_mutex> lock{ _mutex };
-            registry.applyRecorded( _registry );
+            registry.replayRecords( _registry );
             std::swap( _registry, registry );
             return registry;
         }
         void assign( const AssetGUID& guid, string_view assetID )
         {
             ScopedLock<shared_mutex> lock{ _mutex };
-            _registry.assignRecorded( guid, assetID );
+            _registry.assignAndRecord( guid, assetID );
         }
         /** @brief 옮겼으면 빈 결과, 옛 경로가 색인에 없으면 `NotFound`, 새 경로를 다른 GUID 가 쓰면 `AlreadyExists` 입니다. 로그는 잠금 밖에서 부르는 쪽이 남긴다. */
         expected<void> move( string_view oldAssetID, string_view newAssetID )
@@ -104,7 +104,7 @@ namespace sw
             const optional<AssetGUID> occupant = _registry.findGUID( newAssetID );
             if ( occupant.has_value() && *occupant != *guid )
                 return unexpected( Error{ ErrorKind::AlreadyExists, "another asset already has the new asset id", newAssetID } );
-            _registry.assignRecorded( *guid, newAssetID );
+            _registry.assignAndRecord( *guid, newAssetID );
             return {};
         }
 
@@ -170,7 +170,7 @@ namespace sw
         _mapPathToGUID.emplace( key, guid );
     }
 
-    void AssetIndex::assignRecorded( const AssetGUID& guid, string_view assetID )
+    void AssetIndex::assignAndRecord( const AssetGUID& guid, string_view assetID )
     {
         const auto current = _mapGUIDToPath.find( guid );
         if ( current != _mapGUIDToPath.end() && string_view{ current->second } == assetID )
@@ -179,7 +179,7 @@ namespace sw
         _listRecorded.push_back( AssetIndexEntry{ guid, string( assetID ) } );
     }
 
-    void AssetIndex::applyRecorded( AssetIndex& previous )
+    void AssetIndex::replayRecords( AssetIndex& previous )
     {
         for ( const AssetIndexEntry& entry : previous._listRecorded )
         {

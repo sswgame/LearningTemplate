@@ -44,7 +44,7 @@ namespace sw
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 틀린 원소가 하나라도 있으면 설정 전체를 읽지 못한 것으로 본다(반쪽 지도를 만들지 않는다).
         return StagedRead::into( outSettings, [&]( RunMapRules& staged )
         {
-            return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "RunMap", [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "RunMap", [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
             { return RunMapInternal::readRules( document, root, context, staged ); } );
         } );
     }

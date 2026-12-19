@@ -658,7 +658,7 @@ namespace sw
                     {
                         int32 position = constant::invalid_index::kInt32; // AT-SPI 규약: 부모가 없으면 -1
                         if ( target._bRoot == false )
-                            position = static_cast<int32>( findSnapshot()->findIndexInParent( target._node ) );
+                            position = static_cast<int32>( findSnapshot()->computeIndexInParent( target._node ) );
                         appendInt( &iter, position );
                     }
                     else if ( member == "GetAttributes" )

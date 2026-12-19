@@ -516,7 +516,7 @@ namespace sw
             _animationSet = SharedAssetCache<AnimationSet>::acquire( _animationSetPath ); // 못 읽으면 읽는 쪽이 오류를 남겼다 — 클립을 찾는 쪽도 이름마다 오류를 남긴다
     }
 
-    void SkeletalAnimatorComponent::readGraphAsset()
+    void SkeletalAnimatorComponent::loadGraphAssets()
     {
         refreshAnimationSet();
         _graph = AnimationGraphAsset{};
@@ -528,7 +528,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::loadGraphForBeginPlay()
     {
-        readGraphAsset();
+        loadGraphAssets();
         requestClipLoads();
         if ( _listClipLoad.empty() )
         {
@@ -744,7 +744,7 @@ namespace sw
         const bool bWasPending = _bClipsPending == SW_TRUE;
         _listClipLoad.clear();
         _bClipsPending = SW_FALSE;
-        readGraphAsset();
+        loadGraphAssets();
         applyGraphPlayables();
         if ( bWasPending )
             runDeferredPlayback();

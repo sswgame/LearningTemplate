@@ -194,7 +194,7 @@ namespace sw
          */
         [[nodiscard]] bool applyPlacements( uint32 nextPlacementID, vector<HousingPlacement> listPlacement );
         /** @brief id 오름차순 목록 @p listPlacement 에서 @p placementID 가 들 자리입니다(같은 id 가 있으면 그 자리, 없으면 끼울 자리). */
-        [[nodiscard]] static size_t findPlacementSlot( const vector<HousingPlacement>& listPlacement, uint32 placementID );
+        [[nodiscard]] static size_t computePlacementInsertIndex( const vector<HousingPlacement>& listPlacement, uint32 placementID );
 
         bool                            canUndo() const { return _editCursor > 0; }
         bool                            canRedo() const { return _editCursor < _listEdit.size(); }

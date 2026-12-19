@@ -702,7 +702,7 @@ namespace sw
         const utf8* const             pCaller   = "createBuffer(Vertex) · createBuffer(Index)";
         const RHICheckedBufferRegions regions   = RHICheckedBufferRegions::check( handle, sizeBytes, pData, sizeBytes, &region, 1, pCaller );
         const bool                    bUploaded = regions.isEmpty() == false && recordBufferCopies( regions, UploadOrder::BeforeFrame ) == RHISubmitResult::Accepted;
-        return finishInitialUpload( handle, bUploaded, sizeBytes, pCaller );
+        return releaseIfUploadFailed( handle, bUploaded, sizeBytes, pCaller );
     }
 
     RHIBufferHandle D3D12RHIDevice::createGPUVertexBufferResource( uint32 sizeBytes )

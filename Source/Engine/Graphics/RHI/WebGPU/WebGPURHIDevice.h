@@ -275,7 +275,7 @@ namespace sw
          * @brief 프레임 끝입니다. 받은 텍스처를 @p bPresent 면 표시하고 아니면 표면에서 버린 뒤, 텍스처와 뷰를 놓아 다음 프레임이 다시 받게 합니다.
          * @details 받다 실패한 창도 부른다. 놓기와 표면 정리를 한 함수로 묶어 표면에 지금 텍스처가 남은 채 놓는 길을 없앴다(남으면 다음 받기가 Error 다).
          */
-        void finishFrame( WGPUDevice device, bool bPresent );
+        void endFrame( WGPUDevice device, bool bPresent );
         /** @brief 표면을 놓습니다. */
         void destroy();
 
@@ -285,7 +285,7 @@ namespace sw
         RHIFormat         getRHIFormat() const { return _rhiFormat; }
 
     private:
-        /** @brief 받은 텍스처와 뷰 참조를 놓습니다. 표면 쪽 정리는 부르는 쪽(`finishFrame` · `destroy`)이 한다. */
+        /** @brief 받은 텍스처와 뷰 참조를 놓습니다. 표면 쪽 정리는 부르는 쪽(`endFrame` · `destroy`)이 한다. */
         void releaseCurrent();
 
     private:
@@ -407,7 +407,7 @@ namespace sw
         /** @brief 이번 프레임에 복사 도착지가 된 읽기 버퍼를 매핑합니다(제출 뒤). 매핑이 끝나야 그 프레임이 끝난 것으로 본다. */
         void mapQueuedReadbacks( uint64 frameSerial );
         /** @brief 메인 창과 가진 창 전부의 이번 프레임을 끝냅니다(@p bPresent 면 표시, 아니면 놓기만). */
-        void finishWindowFrames( bool bPresent );
+        void endWindowFrames( bool bPresent );
         /** @brief 완료 콜백 · 매핑 콜백을 처리합니다(네이티브는 이벤트를 돌리고, 브라우저는 이벤트 루프가 이미 불렀다). 해제 큐와 전송 워터마크를 올린다. */
         void processCompletions();
         /** @brief 앞에서부터 끝난 프레임을 거둬 완료 시리얼을 올립니다(`processCompletions`). */

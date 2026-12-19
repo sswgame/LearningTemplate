@@ -757,7 +757,7 @@ namespace sw
         ShooterEnemyComponent* pEnemy      = spawnEnemyObject( manager, kindIndex, seed, netObjectID );
         if ( pEnemy == nullptr )
         {
-            returnSpawnSlot( request._spawnID );
+            releaseSpawnSlot( request._spawnID );
             return;
         }
         GameObjectHandle handle = pEnemy->getOwner()->getHandle();
@@ -777,7 +777,7 @@ namespace sw
         {
             // 체력 설정이 거절됐다(이유는 HealthStateMachine 가 남겼다) — 올려서 대신 세우지 않고 정리한다.
             retireEnemy( manager, kindIndex, handle );
-            returnSpawnSlot( request._spawnID );
+            releaseSpawnSlot( request._spawnID );
             return;
         }
         EnemyRecord record;
@@ -841,10 +841,10 @@ namespace sw
             retireEnemy( manager, saved._kindIndex, handle );
         }
         if ( saved._bCounted == SW_FALSE )
-            returnSpawnSlot( saved._spawnID );
+            releaseSpawnSlot( saved._spawnID );
     }
 
-    void ShooterGameModeComponent::returnSpawnSlot( uint32 spawnID )
+    void ShooterGameModeComponent::releaseSpawnSlot( uint32 spawnID )
     {
         if ( spawnID != 0 && _bPacingReady == SW_TRUE )
             (void)_director.notifyDespawned( spawnID );
@@ -975,7 +975,7 @@ namespace sw
                     (void)pPlayerStats->getStats().increment( hashed_string( ShooterGameModeComponentInternal::kStatEnemiesKilled ) ); // 업적(`hub.stats.xml`)이 이 통계를 본다
                 if ( _bPacingReady == SW_TRUE )
                     (void)_director.getBuiltinIntensityModel().addSignal( hashed_string( "enemyKilled" ), 1.0f );
-                returnSpawnSlot( record._spawnID );
+                releaseSpawnSlot( record._spawnID );
                 getSoundQueue().queueEvent( _enemyDownSound, pManager->getWorldOrigin().toLocal( pEnemy->getPosition() ) );
             }
             const bool bGone = pEnemy == nullptr || pEnemy->isRemovable();
@@ -983,7 +983,7 @@ namespace sw
             {
                 const bool bLostUncounted = pEnemy == nullptr && record._bCounted == SW_FALSE;
                 if ( bLostUncounted )
-                    returnSpawnSlot( record._spawnID );
+                    releaseSpawnSlot( record._spawnID );
                 // 종류의 풀에 돌려준다(래그돌 · 절단 · 애니메이터 · 떨어진 무기 · 빙의를 스폰 상태로) — 풀이 없으면 외형 부품을 쉬게 한 뒤 지운다.
                 retireEnemy( *pManager, record._kindIndex, record._object );
                 _listEnemy[enemyIndex] = _listEnemy.back();

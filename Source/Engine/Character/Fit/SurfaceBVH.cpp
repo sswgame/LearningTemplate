@@ -114,7 +114,7 @@ namespace sw
         outC                   = surface._listPosition[surface._listIndex[first + 2]];
     }
 
-    bool SurfaceBVH::assignTriangles( vector_reference<const float3> listTriangle )
+    bool SurfaceBVH::rebuildFromTriangles( vector_reference<const float3> listTriangle )
     {
         const size_t vertexCount = listTriangle.size() - listTriangle.size() % 3;
         const bool   bSame       = _listSurface.size() == 1 && getTriangleCount() * size_t{ 3 } == vertexCount && _listSurface[0]._listPosition.size() == vertexCount &&

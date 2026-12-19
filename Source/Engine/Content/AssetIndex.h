@@ -134,9 +134,9 @@ namespace sw
         friend class AssetIndexSubsystem;
 
         /** @brief 건 뒤의 편집 한 줄을 적고 편집 기록에 남깁니다. 이미 그 줄이면 기록하지 않는다(파일 감시가 같은 줄을 거듭 적는다). */
-        void assignRecorded( const AssetGUID& guid, string_view assetID );
+        void assignAndRecord( const AssetGUID& guid, string_view assetID );
         /** @brief @p previous 의 편집 기록을 같은 차례로 이 색인에 다시 적고 그 기록을 넘겨받습니다(`installRebuilt`). */
-        void applyRecorded( AssetIndex& previous );
+        void replayRecords( AssetIndex& previous );
 
     private:
         unordered_map<AssetGUID, string>     _mapGUIDToPath;

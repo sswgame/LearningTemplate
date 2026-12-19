@@ -684,7 +684,7 @@ namespace sw
         return false;
     }
 
-    RHITextureSRVIndex FrameRecorder::prepareOutputHistoryRead( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const
+    RHITextureSRVIndex FrameRecorder::transitionOutputHistoryForRead( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const
     {
         // 출력의 지난 프레임 기록 — 이 패스가 복사 대상으로 쥔다(끝의 `copyOutputHistories`).
         const FrameViewHistory* pHistory = findReadablePassHistory( context, passDesc );
@@ -725,7 +725,7 @@ namespace sw
         const RenderGraphPassDesc::ResolvedAttachment& target = input._declaredColor[0];
         if ( target._historyResource.empty() == false )
         {
-            const RHITextureSRVIndex historySRV = prepareOutputHistoryRead( context, passDesc );
+            const RHITextureSRVIndex historySRV = transitionOutputHistoryForRead( context, passDesc );
             pushNamed( historySRV != kInvalidDescriptorIndex, historySRV );
         }
         for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._listResolvedInput )
@@ -777,7 +777,7 @@ namespace sw
             bindNamed( sourceInput._indexConstant, source._texture != nullptr ? source._srv : RHITextureSRVIndex{} );
         }
         if ( target._historyResource.empty() == false )
-            bindNamed( target._indexConstant, prepareOutputHistoryRead( context, passDesc ) );
+            bindNamed( target._indexConstant, transitionOutputHistoryForRead( context, passDesc ) );
         for ( const RenderPassValue& value : passDesc._listValue )
         {
             context._passValues.setFloat( value._resolvedConstant, value._resolvedValue );
@@ -1327,7 +1327,7 @@ namespace sw
                 context.endRenderPass();
             };
             drawTo( target );
-            // 미리 돌린 화면은 같은 그리기를 화면에 한 번 더 한다(`shouldDrawCaptureOnScreen`). 돌리지 않은 화면은 `finishSwapchainOutput` 이 복사한다.
+            // 미리 돌린 화면은 같은 그리기를 화면에 한 번 더 한다(`shouldDrawCaptureOnScreen`). 돌리지 않은 화면은 `copyCaptureAndDrawDevOverlay` 이 복사한다.
             if ( shouldDrawCaptureOnScreen( target ) )
                 drawTo( resolveScreenTarget( target ) );
         }
@@ -1338,7 +1338,7 @@ namespace sw
             if ( _pDevice->isDeviceLost() == false )
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.PresentSourceColorNo", "Present source color has no transient (its allocation failed) - the output is not drawn" );
         }
-        finishSwapchainOutput( context, passDesc, target ); // Canvas 패스가 없는 파이프라인은 Present 가 마지막 쓰기다
+        copyCaptureAndDrawDevOverlay( context, passDesc, target ); // Canvas 패스가 없는 파이프라인은 Present 가 마지막 쓰기다
     }
 
     void FrameRecorder::executeCanvasPass( const PassExecuteInput& input )
@@ -1358,7 +1358,7 @@ namespace sw
             if ( shouldDrawCaptureOnScreen( target ) )
                 drawCanvasTo( context, resolveScreenTarget( target ), list, quadBase, _state._canvasFrame._colorVisionMode );
         }
-        finishSwapchainOutput( context, input._passDesc, target );
+        copyCaptureAndDrawDevOverlay( context, input._passDesc, target );
     }
 
     void FrameRecorder::drawCanvasTo( FramePassContext& context, const PresentTarget& to, const CanvasDrawList& list, uint32 quadBase, uint32 colorVisionMode )
@@ -1371,7 +1371,7 @@ namespace sw
         context.endRenderPass();
     }
 
-    void FrameRecorder::finishSwapchainOutput( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target )
+    void FrameRecorder::copyCaptureAndDrawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target )
     {
         // 스왑체인의 마지막 쓰기 패스만 캡처를 화면에 낸다 — 미리 돌린 화면은 그리기가 이미 화면에 했고(`shouldDrawCaptureOnScreen`), 아니면 캡처를 화면으로 복사한다.
         const bool bLastWriter = isLastSwapchainWriter( passDesc );

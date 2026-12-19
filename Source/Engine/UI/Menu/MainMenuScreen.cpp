@@ -58,7 +58,7 @@ namespace sw
         if ( getUISystem() == nullptr )
             return;
         static const hashed_string s_quitName( UIGlobalCommandRegistrySubsystem::kQuitGame );
-        engine::getSubsystem<UIGlobalCommandRegistrySubsystem>().updateCommandButton( getTree(), s_quitName );
+        engine::getSubsystem<UIGlobalCommandRegistrySubsystem>().updateCommandButtonVisibility( getTree(), s_quitName );
     }
 
     void MainMenuScreen::onQuitConfirmed( UISubsystem& ui, UIScreenHandle menu, ConfirmDialogResult result )

@@ -110,7 +110,7 @@ namespace sw
 
     bool PathText::isAbsolutePath( string_view path )
     {
-        return PathRules::hasDrivePrefix( path ) || ( path.empty() == false && PathRules::isSeparator( path[0] ) );
+        return PathRules::hasDrivePrefix( path ) || ( path.empty() == false && CharUtil::isPathSeparator( path[0] ) );
     }
 
     PathKey PathText::normalizePath( string_view path )
@@ -200,7 +200,7 @@ namespace sw
         }
 
         string_view rel = relative;
-        while ( rel.empty() == false && PathRules::isSeparator( rel.front() ) )
+        while ( rel.empty() == false && CharUtil::isPathSeparator( rel.front() ) )
         {
             rel.remove_prefix( 1 );
         }
@@ -208,7 +208,7 @@ namespace sw
         string result{ PathRules::trimTrailingSlashes( root ) };
         if ( rel.empty() == false )
         {
-            if ( result.empty() == false && PathRules::isSeparator( result.back() ) == false )
+            if ( result.empty() == false && CharUtil::isPathSeparator( result.back() ) == false )
                 result.push_back( '/' );
             result.append( rel );
         }
@@ -239,7 +239,7 @@ namespace sw
         // 비교용 글은 구분자 · 대소문자만 접어 원래 글과 길이가 같다. 아래 부분은 원래 철자로 돌려준다.
         // 남은 루트(`/` · `C:/`)는 구분자로 끝나 그 뒤가 곧 아래 부분이다. 그 밖의 루트는 사이 구분자 하나를 건너뛴다.
         const string_view rootText               = PathRules::trimTrailingSlashes( root );
-        const bool        bRootEndsWithSeparator = PathRules::isSeparator( rootText.back() );
+        const bool        bRootEndsWithSeparator = CharUtil::isPathSeparator( rootText.back() );
         outRelative                              = normalizeSeparators( path.substr( rootText.size() + ( bRootEndsWithSeparator ? 0 : 1 ) ) );
         return true;
     }

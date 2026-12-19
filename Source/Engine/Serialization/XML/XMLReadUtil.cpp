@@ -246,7 +246,7 @@ namespace sw
         return false;
     }
 
-    bool XMLReadUtil::readAssetDocument( const AssetID& assetID, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead )
+    bool XMLReadUtil::loadAssetDocument( const AssetID& assetID, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead )
     {
         XMLDocument       document;
         XMLNode           root;
@@ -255,7 +255,7 @@ namespace sw
         return context.report() && bRead; // 알림은 늘 한 번 낸다(앞이 false 여도)
     }
 
-    bool XMLReadUtil::readDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead )
+    bool XMLReadUtil::loadDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead )
     {
         XMLDocument       document;
         XMLNode           root;

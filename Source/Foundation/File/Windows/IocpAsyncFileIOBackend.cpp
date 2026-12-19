@@ -189,7 +189,7 @@ namespace sw
         void issueRead( IocpReadOperation* pOperation )
         {
             AsyncReadRequest& request    = *pOperation->_pRequest;
-            const uint64      chunkBytes = request.nextChunkBytes();
+            const uint64      chunkBytes = request.computeNextChunkBytes();
             const uint64      position   = request._offset + request._bytesDone;
 
             Memory::set( &pOperation->_overlapped, 0, sizeof( pOperation->_overlapped ) );

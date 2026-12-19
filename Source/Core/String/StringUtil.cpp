@@ -1186,7 +1186,7 @@ namespace sw
         return decoded._codepoint;
     }
 
-    size_t StringUtil::findCodepointOffset( string_view text, uint32 count )
+    size_t StringUtil::getCodepointByteOffset( string_view text, uint32 count )
     {
         size_t offset = 0;
         for ( uint32 index = 0; index < count && offset < text.size(); ++index )

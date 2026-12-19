@@ -253,8 +253,8 @@ namespace sw
         }
         const uint32 base = _elementCountScratch;
         // 열쇠는 판의 주소다(다시 읽으면 새 객체라 열쇠가 바뀐다). 둘째 단어는 컴포넌트 판 번호와 섞이지 않게 고른 표지다. 주소는 `_listProfileSlotBuilt` 가 쥐어 다른 객체에 다시 쓰이지 않는다.
-        pushSource( static_cast<uint64>( reinterpret_cast<uintptr_t>( pProfile.get() ) ), GPULightBufferInternal::kLightProfileKeyTag, Source{ nullptr, nullptr, nullptr, 0, 0, pProfile.get() },
-                    computeLightProfileElementCount() );
+        appendSource( static_cast<uint64>( reinterpret_cast<uintptr_t>( pProfile.get() ) ), GPULightBufferInternal::kLightProfileKeyTag, Source{ nullptr, nullptr, nullptr, 0, 0, pProfile.get() },
+                      computeLightProfileElementCount() );
         _listProfileSlotScratch.push_back( LightProfileSlot{ std::move( pProfile ), base } );
         return static_cast<int32>( base );
     }
@@ -270,14 +270,14 @@ namespace sw
             return _ltcTableBaseScratch;
         _ltcTableBaseScratch = _elementCountScratch;
         // 표는 컴파일된 상수 하나라 열쇠도 상수다. 컴포넌트 번호가 될 수 없는 값(스카이 라이트 열쇠 바로 아래)으로 다른 원본과 섞이지 않게 한다.
-        pushSource( constant::invalid_index::kUint64 - 1u, 0, Source{ nullptr, nullptr, nullptr, 0, 1 }, computeLTCTableElementCount() );
+        appendSource( constant::invalid_index::kUint64 - 1u, 0, Source{ nullptr, nullptr, nullptr, 0, 1 }, computeLTCTableElementCount() );
         return _ltcTableBaseScratch;
     }
 
     uint32 LightProbeElementBuilder::appendBakedVolume( uint64 componentID, uint32 revision, const LightProbeGrid& grid )
     {
         const uint32 probeBase = _elementCountScratch / shaderslot::kLightProbeFloat4Count;
-        pushSource( componentID, revision, Source{ &grid, nullptr, nullptr, 0 }, static_cast<uint32>( grid._listProbe.size() ) * SH9Color::kGPUFloat4Count );
+        appendSource( componentID, revision, Source{ &grid, nullptr, nullptr, 0 }, static_cast<uint32>( grid._listProbe.size() ) * SH9Color::kGPUFloat4Count );
         return probeBase;
     }
 
@@ -294,14 +294,14 @@ namespace sw
         slot._probeBase      = _elementCountScratch / shaderslot::kLightProbeFloat4Count;
         slot._visibilityBase = _elementCountScratch + probeCount * shaderslot::kLightProbeFloat4Count;
         // 0 자리의 내용은 수만 정한다. 컴포넌트 번호 0 은 쓰이지 않는 번호라 베이크 원본과 섞이지 않는다.
-        pushSource( 0, probeCount, Source{ nullptr, nullptr, nullptr, probeCount }, computeRealtimeElementCount( probeCount ) );
+        appendSource( 0, probeCount, Source{ nullptr, nullptr, nullptr, probeCount }, computeRealtimeElementCount( probeCount ) );
         return slot;
     }
 
     uint32 LightProbeElementBuilder::appendReflectionProbe( uint64 componentID, uint32 revision, const ReflectionProbeAsset& data )
     {
         const uint32 firstTexel = _elementCountScratch;
-        pushSource( componentID, revision, Source{ nullptr, &data, nullptr, 0 }, static_cast<uint32>( data._listTexel.size() ) );
+        appendSource( componentID, revision, Source{ nullptr, &data, nullptr, 0 }, static_cast<uint32>( data._listTexel.size() ) );
         return firstTexel;
     }
 
@@ -310,10 +310,10 @@ namespace sw
         const ReflectionProbeAsset& reflection = data._reflection;
         _skyLight                              = float4{ static_cast<float32>( reflection._resolution ), static_cast<float32>( reflection._levelCount ), static_cast<float32>( _elementCountScratch ), 0.0f };
         // 컴포넌트 번호가 될 수 없는 값이 스카이 라이트의 열쇠다 — 다른 원본과 섞이지 않는다.
-        pushSource( constant::invalid_index::kUint64, data._revision, Source{ nullptr, nullptr, &data, 0 }, static_cast<uint32>( reflection._listTexel.size() ) + SH9Color::kGPUFloat4Count );
+        appendSource( constant::invalid_index::kUint64, data._revision, Source{ nullptr, nullptr, &data, 0 }, static_cast<uint32>( reflection._listTexel.size() ) + SH9Color::kGPUFloat4Count );
     }
 
-    void LightProbeElementBuilder::pushSource( uint64 keyA, uint64 keyB, const Source& source, uint32 elementCount )
+    void LightProbeElementBuilder::appendSource( uint64 keyA, uint64 keyB, const Source& source, uint32 elementCount )
     {
         _listKeyScratch.push_back( keyA );
         _listKeyScratch.push_back( keyB );

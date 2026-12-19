@@ -64,10 +64,10 @@ namespace sw
     {
         (void)now;
         const TicketParts parts = splitTicket( ticketBytes.revealText() );
-        return submitParts( parts._idToken, parts._nonce );
+        return submitVerificationByParts( parts._idToken, parts._nonce );
     }
 
-    uint64 OidcLoginProvider::submitParts( string_view idToken, string_view nonce )
+    uint64 OidcLoginProvider::submitVerificationByParts( string_view idToken, string_view nonce )
     {
         PendingTicket& pending  = _listPending.emplace_back();
         pending._token          = SecretText( idToken );

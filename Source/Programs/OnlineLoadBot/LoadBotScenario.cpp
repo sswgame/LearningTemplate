@@ -267,7 +267,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "the action has an unknown, missing or unreadable key (the log names it)", actionName } );
         // 음수 시간은 칸의 `Min = 0` 이 막는다. 두 칸에 걸린 규칙만 여기서 본다.
         const LoadBotWaitParams* pWait = std::get_if<LoadBotWaitParams>( &outStep._params );
-        if ( pWait != nullptr && pWait->getMaxWait() < pWait->_minWait )
+        if ( pWait != nullptr && pWait->getEffectiveMaxWait() < pWait->_minWait )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_maxWait 가 _minWait 보다 작다", actionName } );
         const string_view checkedText = findCheckedText( outStep._params );
         if ( isAllowedText( row, checkedText ) == false )

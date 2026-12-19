@@ -713,11 +713,11 @@ namespace sw
     {
         // 기본 문맥은 설정 없이 표만 빌리므로 빌린 문맥도 같은 꼴이다. 기본 문맥을 거치지 않고 표를 바로 가리킨다.
         SerializeContext derived{ purpose };
-        derived._pHandlerFallback = &getBuiltinHandlers();
+        derived._pHandlerFallback = &getBuiltinContext();
         return derived;
     }
 
-    const SerializeContext& SerializeContext::getBuiltinHandlers()
+    const SerializeContext& SerializeContext::getBuiltinContext()
     {
         static const SerializeContext s_builtinHandlers = []()
         {
@@ -786,7 +786,7 @@ namespace sw
 
     const SerializeContext& SerializeContext::getDefault( SerializePurpose purpose )
     {
-        // 목적마다 문맥 하나이고 처리기 표는 모두 `getBuiltinHandlers` 한 벌을 빌린다. 칸 순서가 열거 값 순서다 — 값을 더하면 아래 단언이 멈춘다.
+        // 목적마다 문맥 하나이고 처리기 표는 모두 `getBuiltinContext` 한 벌을 빌린다. 칸 순서가 열거 값 순서다 — 값을 더하면 아래 단언이 멈춘다.
         static_assert( static_cast<uint8>( SerializePurpose::SaveGame ) == 2, "목적마다 칸 하나" );
         static const SerializeContext s_arrContext[] = { deriveFromDefault( SerializePurpose::Authoring ), deriveFromDefault( SerializePurpose::Snapshot ),
                                                          deriveFromDefault( SerializePurpose::SaveGame ) };

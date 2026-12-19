@@ -26,7 +26,7 @@ namespace sw
         return pHandler != nullptr && pHandler->isBound();
     }
 
-    void UIGlobalCommandRegistrySubsystem::updateCommandButton( WidgetTree& tree, const hashed_string& command ) const
+    void UIGlobalCommandRegistrySubsystem::updateCommandButtonVisibility( WidgetTree& tree, const hashed_string& command ) const
     {
         Widget* pButton = tree.findWidgetByName( command );
         if ( pButton != nullptr )

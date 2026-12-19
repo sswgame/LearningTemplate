@@ -129,7 +129,7 @@ namespace sw
         /** @brief 엔진 서비스가 없으면(테스트 · 툴 · 쿠킹) 부른 스레드에서 읽어 끝냅니다. `_mutex` 를 쥔 채 부릅니다. */
         void completeOnCallingThreadLocked( const string& pathString ) SW_REQUIRES_LOCK( _mutex );
         /** @brief @p pathString 이 세대 @p generation 으로 아직 진행 중이면 그 칸입니다. 아니면(취소 · 다시 요청 · 끝남) nullptr 입니다. `_mutex` 를 쥔 채 부릅니다. */
-        PathState* findCurrentLocked( const string& pathString, uint64 generation ) SW_REQUIRES_LOCK( _mutex );
+        PathState* findActivePathStateLocked( const string& pathString, uint64 generation ) SW_REQUIRES_LOCK( _mutex );
         /**
          * @brief 결과를 기록하고 진행 상태를 지운 뒤 요청자 콜백을 완료 큐로 옮깁니다. IO 완료와 동기 폴백이 같은 경로를 씁니다. `_mutex` 를 쥔 채 부릅니다.
          * @param bytes 데이터 콜백에 넘길 바이트. 마지막 콜백이 가져가고 나머지는 사본을 받습니다.

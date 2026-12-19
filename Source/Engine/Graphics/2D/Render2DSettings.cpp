@@ -40,7 +40,7 @@ namespace sw
     {
         // 판정이 끝난 뒤에 옮긴다. 실패하면 설정은 그대로다.
         return StagedRead::into( *this, [&assetID]( Render2DSettings& loaded )
-        { return XMLReadUtil::readAssetDocument( assetID, "Render2DSettings", [&loaded]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return XMLReadUtil::loadAssetDocument( assetID, "Render2DSettings", [&loaded]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
           { return loaded.readRoot( root, context ); } ); } );
     }
 

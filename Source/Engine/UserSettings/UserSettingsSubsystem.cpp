@@ -138,7 +138,7 @@ namespace sw
     }
 
     template <typename Func>
-    bool UserSettingsSubsystem::forEachPresetMember( const ScalabilityPresetDef& preset, Func&& func ) const
+    bool UserSettingsSubsystem::visitPresetMembers( const ScalabilityPresetDef& preset, Func&& func ) const
     {
         bool bAllMatched = true;
         for ( const ScalabilityPresetValue& value : preset._listValue )
@@ -157,7 +157,7 @@ namespace sw
         const ScalabilityPresetDef* const pPreset = VectorUtil::findBy<&ScalabilityPresetDef::_name>( group._listPreset, presetName );
         if ( pPreset == nullptr )
             return;
-        (void)forEachPresetMember( *pPreset, [this]( uint32 memberIndex, const string& normalized )
+        (void)visitPresetMembers( *pPreset, [this]( uint32 memberIndex, const string& normalized )
         {
             SettingState& member = _listState[memberIndex];
             if ( member._committedValue == member._defaultValue )
@@ -233,8 +233,8 @@ namespace sw
         {
             state._committedValue = state._defaultValue;
             state._pendingValue.clear();
-            state._bPending  = false;
-            state._bRollback = false;
+            state._bPending     = false;
+            state._bUnconfirmed = false;
         }
         _carriedFile = UserSettingsFileContent{ {}, content._listForeignOwner };
         vector<uint8> listInFile( _listState.size(), 0 ); // 파일에 적혀 있던 설정 — 번들에 새로 묶인 설정을 가린다
@@ -284,7 +284,7 @@ namespace sw
         {
             const SettingState& state = _listState[settingIndex];
             // 확인 대기 중이면 기존 값을 쓴다. 확인 전에 꺼지면 다음 실행은 확인된 화면으로 뜬다.
-            const string& value = state._bRollback ? state._rollbackValue : state._committedValue;
+            const string& value = state._bUnconfirmed ? state._revertValue : state._committedValue;
             if ( value == state._defaultValue )
                 continue;
             listEntry.push_back( UserSettingsWriteEntry{ listSetting[settingIndex], value } );
@@ -627,10 +627,10 @@ namespace sw
             if ( bChanged && def._confirm > Duration::zero() )
             {
                 // 이미 확인 대기 중이면 처음의 기존 값을 유지한다. 두 번 바꾸고 시간이 다 되면 처음 화면으로 돌아가야 한다.
-                if ( state._bRollback == false )
+                if ( state._bUnconfirmed == false )
                 {
-                    state._rollbackValue = state._committedValue;
-                    state._bRollback     = true;
+                    state._revertValue  = state._committedValue;
+                    state._bUnconfirmed = true;
                 }
                 confirmDuration = confirmDuration > def._confirm ? confirmDuration : def._confirm;
             }
@@ -707,8 +707,8 @@ namespace sw
         _confirm.clear();
         for ( SettingState& state : _listState )
         {
-            state._bRollback = false;
-            state._rollbackValue.clear();
+            state._bUnconfirmed = false;
+            state._revertValue.clear();
         }
         (void)saveIfPathSet(); // 경로가 없으면 저장하지 않는 실행이며, 쓰기 실패는 saveUserFile 이 경고로 남긴다
         broadcast( {}, UserSettingEventKind::Confirmed );
@@ -719,25 +719,25 @@ namespace sw
         if ( _confirm.isActive() == false )
             return;
         _confirm.clear();
-        rollbackUnconfirmed();
+        revertUnconfirmedChanges();
     }
 
     void UserSettingsSubsystem::update( RealSeconds deltaTime )
     {
         if ( _confirm.update( deltaTime ) )
-            rollbackUnconfirmed();
+            revertUnconfirmedChanges();
     }
 
-    void UserSettingsSubsystem::rollbackUnconfirmed()
+    void UserSettingsSubsystem::revertUnconfirmedChanges()
     {
         for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
         {
             SettingState& state = _listState[settingIndex];
-            if ( state._bRollback == false )
+            if ( state._bUnconfirmed == false )
                 continue;
-            state._committedValue = state._rollbackValue;
-            state._rollbackValue.clear();
-            state._bRollback = false;
+            state._committedValue = state._revertValue;
+            state._revertValue.clear();
+            state._bUnconfirmed = false;
             (void)applyToTarget( settingIndex, state._committedValue, false ); // 확인 전 값으로 되돌린다. 대상이 없는 설정은 건너뛴다
         }
         SW_LOG_INFO_ID( "UserSettings.DisplayChangeNotConfirmed", "Display change was not confirmed - reverted" );
@@ -769,11 +769,11 @@ namespace sw
                 continue;
             const uint32  settingIndex = *settingFound;
             SettingState& state        = _listState[settingIndex];
-            const bool    bChanged     = state._committedValue != baseline._value || state._bPending || state._bRollback; // 보류한 `Immediate` 값은 이미 대상에 들어가 있다
+            const bool    bChanged     = state._committedValue != baseline._value || state._bPending || state._bUnconfirmed; // 보류한 `Immediate` 값은 이미 대상에 들어가 있다
             state._pendingValue.clear();
-            state._rollbackValue.clear();
-            state._bPending  = false;
-            state._bRollback = false;
+            state._revertValue.clear();
+            state._bPending     = false;
+            state._bUnconfirmed = false;
             if ( bChanged == false )
                 continue;
             state._committedValue     = baseline._value;
@@ -1045,7 +1045,7 @@ namespace sw
         string matchedPreset = group._customValue;
         for ( const ScalabilityPresetDef& preset : group._listPreset )
         {
-            const bool bMatches = forEachPresetMember( preset, [this, bCommitted]( uint32 memberIndex, const string& normalized )
+            const bool bMatches = visitPresetMembers( preset, [this, bCommitted]( uint32 memberIndex, const string& normalized )
             { return ( bCommitted ? _listState[memberIndex]._committedValue : getEffectiveValue( memberIndex ) ) == normalized; } );
             if ( bMatches )
             {
@@ -1065,7 +1065,7 @@ namespace sw
         const ScalabilityPresetDef* const pPreset = VectorUtil::findBy<&ScalabilityPresetDef::_name>( group._listPreset, presetName );
         if ( pPreset == nullptr )
             return;
-        (void)forEachPresetMember( *pPreset, [this, &listInFile]( uint32 memberIndex, const string& normalized )
+        (void)visitPresetMembers( *pPreset, [this, &listInFile]( uint32 memberIndex, const string& normalized )
         {
             if ( listInFile[memberIndex] == 0 ) // 파일에 없던 새 설정만 채운다
                 _listState[memberIndex]._committedValue = normalized;
@@ -1078,7 +1078,7 @@ namespace sw
         const ScalabilityPresetDef* const pPreset = VectorUtil::findBy<&ScalabilityPresetDef::_name>( group._listPreset, presetName );
         if ( pPreset == nullptr )
             return; // "custom" 은 프리셋이 없다. 묶인 설정은 그대로 둔다.
-        (void)forEachPresetMember( *pPreset, [this, bCommitted]( uint32 memberIndex, const string& normalized )
+        (void)visitPresetMembers( *pPreset, [this, bCommitted]( uint32 memberIndex, const string& normalized )
         {
             if ( bCommitted )
                 _listState[memberIndex]._committedValue = normalized;

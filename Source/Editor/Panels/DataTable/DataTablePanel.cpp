@@ -45,7 +45,7 @@ namespace sw::editor
     SW_AUTOMATION_WALL_WATCH( editorDataTableRecordCount, "Editor.DataTableRecordCount", "Records of the localization table the Data Table window holds (fails while it is closed or not loaded)",
                               (&EditorPanelWatch::readGetter<DataTablePanel, &DataTablePanel::tryGetLocalizationRecordCount>), nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorDataTableVisibleRecordCount, "Editor.DataTableVisibleRecordCount", "Localization rows the Data Table window drew after its search in the last frame",
-                              (&EditorPanelWatch::readGetter<DataTablePanel, &DataTablePanel::tryGetVisibleLocalizationCount>), nullptr, Simulation );
+                              (&EditorPanelWatch::readGetter<DataTablePanel, &DataTablePanel::tryGetVisibleLocalizationRecordCount>), nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorDataTableGameDataRowCount, "Editor.DataTableGameDataRowCount",
                               "Rows (elements under the root) of the game data table open in the Data Table window (fails while it is closed or no table is open)",
                               (&EditorPanelWatch::readGetter<DataTablePanel, &DataTablePanel::findGameDataRowCount>), nullptr, Simulation );
@@ -103,7 +103,7 @@ namespace sw::editor
         return true;
     }
 
-    bool DataTablePanel::tryGetVisibleLocalizationCount( uint32& outVisibleCount ) const
+    bool DataTablePanel::tryGetVisibleLocalizationRecordCount( uint32& outVisibleCount ) const
     {
         if ( _model.isLocalizationLoaded() == false )
             return false;

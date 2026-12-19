@@ -46,7 +46,7 @@ namespace
     {
         test::MemoryCacheRig  _cache;
         MemoryServiceDatabase _storeData;
-        MemoryServiceStore    _store; ///< 차단 읽기(`linkBlockList`)를 거는 테스트만 쓴다
+        MemoryServiceStore    _store; ///< 차단 읽기를 맡기는 저장소다. 차단 목록(`setBlockList`)을 거는 테스트만 읽는다
         PartyLobbyLogic       _service;
 
         explicit PartyFixture( int32 maxPartySize = 3 )
@@ -55,7 +55,7 @@ namespace
             , _store{ &_storeData }
             , _service{}
         {
-            SW_EXPECT_TRUE( _service.initialize( &_cache._router, 1, test::MatchmakingTestPolicy::makePartyLobby(), maxPartySize ) );
+            SW_EXPECT_TRUE( _service.initialize( &_cache._router, &_store, 1,test::MatchmakingTestPolicy::makePartyLobby(), maxPartySize ) );
         }
 
         ~PartyFixture()
@@ -180,7 +180,7 @@ namespace
             , _service{}
         {
             _router.initialize( _cache );
-            SW_EXPECT_TRUE( _service.initialize( &_router, 2, test::MatchmakingTestPolicy::makePartyLobby(), 3 ) );
+            SW_EXPECT_TRUE( _service.initialize( &_router, nullptr, 2,test::MatchmakingTestPolicy::makePartyLobby(), 3 ) );
         }
 
         ~SecondPartyServer()
@@ -218,8 +218,8 @@ SW_TEST_CASE( PartyLobbyLogicTest, RefusesBadMaxPartySize )
     SW_EXPECT_LOG( "PartyLobbyLogic.PartyLobbyLogicRefusedStartMax" );
     PartyFixture    rig;
     PartyLobbyLogic service;
-    SW_EXPECT_FALSE( service.initialize( &rig._cache._router, 2, test::MatchmakingTestPolicy::makePartyLobby(), PartyLobbyLimit::kMinPartySize - 1 ) );
-    SW_EXPECT_FALSE( service.initialize( &rig._cache._router, 2, test::MatchmakingTestPolicy::makePartyLobby(), PartyLobbyLimit::kMaxPartySize + 1 ) );
+    SW_EXPECT_FALSE( service.initialize( &rig._cache._router, nullptr, 2,test::MatchmakingTestPolicy::makePartyLobby(), PartyLobbyLimit::kMinPartySize - 1 ) );
+    SW_EXPECT_FALSE( service.initialize( &rig._cache._router, nullptr, 2,test::MatchmakingTestPolicy::makePartyLobby(), PartyLobbyLimit::kMaxPartySize + 1 ) );
 
     PartyFoundSink sink; // 시작하지 못한 서비스는 찾기에 Unavailable 로 답한다
     service.findPartyOfAccount( kAlice, 9, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &PartyFoundSink::onFound, &sink ) );
@@ -286,10 +286,10 @@ SW_TEST_CASE( PartyLobbyLogicTest, InvitesAreRefusedWhileCacheIsDown )
  */
 SW_TEST_CASE( PartyLobbyLogicTest, BlockedSenderDoesNotFillTheRecipientWindow )
 {
-    PartyFixture  rig;
+    PartyFixture               rig;
     test::FakeAccountBlockList blockList;
     blockList._listBlocked.push_back( { kDave, kAlice } ); // 데이브가 앨리스를 막았다. 방향이 있다
-    rig._service.linkBlockList( &rig._store, &blockList );
+    rig._service.setBlockList( &blockList );
     const uint64 alicePartyID = rig.makeParty( kAlice );
     const uint64 bobPartyID   = rig.makeParty( kBob );
     (void)rig.takeNotifications();
@@ -317,9 +317,9 @@ SW_TEST_CASE( PartyLobbyLogicTest, BlockedSenderDoesNotFillTheRecipientWindow )
 /** @brief [PartyLobbyLogicTest] 차단을 읽지 못하면 초대를 kUnavailable 로 거절한다 — 막음을 없는 것으로 읽지 않는다. 다시 읽히면 같은 초대가 Ok 다 */
 SW_TEST_CASE( PartyLobbyLogicTest, InviteIsRefusedWhenTheBlockListCannotBeRead )
 {
-    PartyFixture  rig;
+    PartyFixture               rig;
     test::FakeAccountBlockList blockList;
-    rig._service.linkBlockList( &rig._store, &blockList );
+    rig._service.setBlockList( &blockList );
     (void)rig.makeParty( kAlice );
     (void)rig.takeNotifications();
 

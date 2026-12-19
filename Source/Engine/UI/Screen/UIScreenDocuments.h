@@ -69,11 +69,11 @@ namespace sw
         /** @brief 화면 @p screen 만 쓸 테마를 @p theme(빈 이름이면 지금 테마)로 바꿉니다. 바뀌었으면 그 화면의 스타일 세트를 다시 짓고 true 입니다. */
         bool setThemeOverride( UIScreen& screen, const hashed_string& theme );
         /**
-         * @brief 스택 밖 화면 @p screen 을 바뀜 알림(문서 · 스타일 시트 · 위젯 겉모습 · 테마)이 도는 목록에 겁니다. 화면을 지우기 전에 `removeExternalScreen` 을 부릅니다.
+         * @brief 스택 밖 화면 @p screen 을 바뀜 알림(문서 · 스타일 시트 · 위젯 겉모습 · 테마)이 도는 목록에 겁니다. 화면을 지우기 전에 `unregisterExternalScreen` 을 부릅니다.
          * @details 오프스크린 화면(`UIOffscreenScreensSubsystem`)이 스택 화면과 같은 다시 맞추기를 받는다. 화면이 제 테마를 들므로 알림마다 되돌릴 일이 없다.
          */
-        void addExternalScreen( UIScreen& screen );
-        void removeExternalScreen( const UIScreen& screen );
+        void registerExternalScreen( UIScreen& screen );
+        void unregisterExternalScreen( const UIScreen& screen );
         /** @brief `bind` 가 건 테마 서비스입니다(화면 스타일 다시 짓기 · 사용자 설정 테마 따라가기는 여기에 직접 묻는다). */
         UIThemeSubsystem& getThemes() const { return *_pThemes; }
 
@@ -99,7 +99,7 @@ namespace sw
         UIScreenStack&            _screens;                        ///< 다시 읽기 알림이 도는 화면 스택(소유자의 것)
         UIDocumentCacheSubsystem* _pDocumentCache;                 ///< 문서 · 스타일 시트 캐시(`bind` 가 받는다)
         UIThemeSubsystem*         _pThemes;                        ///< 테마
-        vector<UIScreen*>         _listExternalScreen;             ///< 스택 밖 화면(`addExternalScreen`, 소유하지 않는다)
+        vector<UIScreen*>         _listExternalScreen;             ///< 스택 밖 화면(`registerExternalScreen`, 소유하지 않는다)
         Subscription              _documentReloadedSubscription;   ///< 문서의 다시 읽기 알림 구독
         Subscription              _styleSheetReloadedSubscription; ///< 스타일 시트의 다시 읽기 알림 구독
         Subscription              _widgetSkinChangedSubscription;  ///< 위젯 기본 겉모습이 바뀐 알림 구독

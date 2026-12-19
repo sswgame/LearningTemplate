@@ -38,7 +38,7 @@ namespace sw
          * @brief 삼각형 목록(정점 3 개씩) 하나를 부품 0 표면 하나로 두고 BVH 를 만듭니다. 지난번 목록과 한 바이트도 다르지 않으면 그대로 두고 false 입니다.
          * @details 해시가 아니라 값 비교라 충돌로 낡은 BVH 를 쓰는 일이 없다. 적용마다 같은 대상 메시를 넘기는 자리(메시 모디파이어 Conform)가 다시 짓지 않게 한다.
          */
-        bool assignTriangles( vector_reference<const float3> listTriangle );
+        bool rebuildFromTriangles( vector_reference<const float3> listTriangle );
 
         /** @brief 가장 가까운 교차를 찾습니다. @p partFilter 가 `kNoPart` 가 아니면 그 표면만 봅니다. */
         [[nodiscard]] bool findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, GeometryRayHit& outHit,

@@ -94,29 +94,29 @@ namespace sw
          *          실패할 때 쓰던 값을 두려면 바깥을 `StagedRead::into` 로 감싼다(판정이 끝난 뒤에 옮긴다).
          */
         template <typename TRead>
-        [[nodiscard]] static bool readAssetDocument( const AssetID& assetID, const utf8* pRootName, const TRead& fnRead )
+        [[nodiscard]] static bool loadAssetDocument( const AssetID& assetID, const utf8* pRootName, const TRead& fnRead )
         {
-            return readAssetDocument( assetID, pRootName, &fnRead, &XMLReadUtil::invokeDocumentRead<TRead> );
+            return loadAssetDocument( assetID, pRootName, &fnRead, &XMLReadUtil::invokeDocumentRead<TRead> );
         }
-        /** @brief `readAssetDocument` 의 떼어 낸 글 판입니다(테스트 · 에디터 미리 보기). @p sourceName 은 문맥의 출처 이름입니다. */
+        /** @brief `loadAssetDocument` 의 떼어 낸 글 판입니다(테스트 · 에디터 미리 보기). @p sourceName 은 문맥의 출처 이름입니다. */
         template <typename TRead>
-        [[nodiscard]] static bool readDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const TRead& fnRead )
+        [[nodiscard]] static bool loadDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const TRead& fnRead )
         {
-            return readDetachedDocument( xmlText, sourceName, pRootName, &fnRead, &XMLReadUtil::invokeDocumentRead<TRead> );
+            return loadDetachedDocument( xmlText, sourceName, pRootName, &fnRead, &XMLReadUtil::invokeDocumentRead<TRead> );
         }
-        /** @brief 루트만 보는 읽기 멤버 @p pfnReadRoot( root, context ) 를 @p owner 에 부르는 `readAssetDocument` 입니다. 에셋 판과 글 판이 같은 멤버를 넘긴다. */
+        /** @brief 루트만 보는 읽기 멤버 @p pfnReadRoot( root, context ) 를 @p owner 에 부르는 `loadAssetDocument` 입니다. 에셋 판과 글 판이 같은 멤버를 넘긴다. */
         template <typename TOwner>
-        [[nodiscard]] static bool readAssetDocument( const AssetID& assetID, const utf8* pRootName, TOwner& owner, bool ( TOwner::*pfnReadRoot )( const XMLNode&, ValidationContext& ) )
+        [[nodiscard]] static bool loadAssetDocument( const AssetID& assetID, const utf8* pRootName, TOwner& owner, bool ( TOwner::*pfnReadRoot )( const XMLNode&, ValidationContext& ) )
         {
-            return readAssetDocument( assetID, pRootName, [&owner, pfnReadRoot]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+            return loadAssetDocument( assetID, pRootName, [&owner, pfnReadRoot]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
             { return ( owner.*pfnReadRoot )( root, context ); } );
         }
-        /** @brief 루트만 보는 읽기 멤버를 넘기는 `readDetachedDocument` 입니다. */
+        /** @brief 루트만 보는 읽기 멤버를 넘기는 `loadDetachedDocument` 입니다. */
         template <typename TOwner>
-        [[nodiscard]] static bool readDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, TOwner& owner,
+        [[nodiscard]] static bool loadDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, TOwner& owner,
                                                         bool ( TOwner::*pfnReadRoot )( const XMLNode&, ValidationContext& ) )
         {
-            return readDetachedDocument( xmlText, sourceName, pRootName, [&owner, pfnReadRoot]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+            return loadDetachedDocument( xmlText, sourceName, pRootName, [&owner, pfnReadRoot]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
             { return ( owner.*pfnReadRoot )( root, context ); } );
         }
 
@@ -239,8 +239,8 @@ namespace sw
         {
             return ( *static_cast<const TRead*>( pRead ) )( document, root, context );
         }
-        [[nodiscard]] static bool readAssetDocument( const AssetID& assetID, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead );
-        [[nodiscard]] static bool readDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead );
+        [[nodiscard]] static bool loadAssetDocument( const AssetID& assetID, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead );
+        [[nodiscard]] static bool loadDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const void* pRead, DocumentReadFunction pfnRead );
     };
 
     // `readAttribute` 가 받는 형식이다(XMLReadUtil.cpp 가 인스턴스화한다).

@@ -162,7 +162,7 @@ namespace sw
         // 새 표에 읽고 판정을 통과해야 옮긴다. 진 다시 읽기가 쓰던 표를 지우지 않는다.
         return StagedRead::into( *this, [&assetID]( ElementRuleCatalog& staged )
         {
-            return XMLReadUtil::readAssetDocument( assetID, ElementRuleCatalogInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            return XMLReadUtil::loadAssetDocument( assetID, ElementRuleCatalogInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
             { return staged.loadRoot( XMLCatalogRoot{ document, root }, context ); } );
         } );
     }
@@ -171,7 +171,7 @@ namespace sw
     {
         return StagedRead::into( *this, [&]( ElementRuleCatalog& staged )
         {
-            return XMLReadUtil::readDetachedDocument( xmlText, sourceName, ElementRuleCatalogInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, ElementRuleCatalogInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
             { return staged.loadRoot( XMLCatalogRoot{ document, root }, context ); } );
         } );
     }

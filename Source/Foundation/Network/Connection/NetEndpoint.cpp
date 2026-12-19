@@ -420,7 +420,7 @@ namespace sw
 
     void NetEndpoint::sendFramed( const NetEndpointSlot& slot, uint32 headerID )
     {
-        // 보낼 배치의 바이트 뒤에 바로 만든다(헤더와 본문). 잠금을 푼 뒤 `flushTaken` 이 보낸다.
+        // 보낼 배치의 바이트 뒤에 바로 만든다(헤더와 본문). 잠금을 푼 뒤 `sendTakenBatch` 이 보낸다.
         writeFrame( _pendingBatch.addDatagram( slot, getFramedSize() ), headerID );
     }
 
@@ -431,7 +431,7 @@ namespace sw
             writeFrame( pPacket, headerID );
     }
 
-    void NetEndpoint::flushTaken( INetTransport* pTransport, const OutgoingBatch& batch, vector<FinishedConnect>& listFinished )
+    void NetEndpoint::sendTakenBatch( INetTransport* pTransport, const OutgoingBatch& batch, vector<FinishedConnect>& listFinished )
     {
         // 실패는 손실과 같다(재전송이 맡는다). 묶어서 보내면 UDP 소켓이 시스템 호출 한 번으로 보낸다(`INetTransport::sendBatch`).
         constexpr size_t kChunkSize = static_cast<size_t>( kReceiveBatchSize );
@@ -974,7 +974,7 @@ namespace sw
                 pTransport->markHandshakeComplete( remote );
             }
             // 3) 보내기와 비동기 연결 결과 전달(잠금 밖).
-            flushTaken( pTransport, _flushBatch, _listDeliver );
+            sendTakenBatch( pTransport, _flushBatch, _listDeliver );
         }
         _updateDepth.fetch_sub( 1, std::memory_order_acq_rel );
     }
@@ -1756,7 +1756,7 @@ namespace sw
             takePending( batch, listFinished );
             pTransport = _pTransport;
         }
-        flushTaken( pTransport, batch, listFinished );
+        sendTakenBatch( pTransport, batch, listFinished );
     }
 
     void NetEndpoint::disconnectAll()
@@ -1774,7 +1774,7 @@ namespace sw
             takePending( batch, listFinished );
             pTransport = _pTransport;
         }
-        flushTaken( pTransport, batch, listFinished );
+        sendTakenBatch( pTransport, batch, listFinished );
     }
 
     void NetEndpoint::releaseDisconnectedSlots( const vector<NetEndpointEvent>& listEvent )

@@ -41,7 +41,7 @@ namespace sw
     protected:
         /** @brief 차원 @p TDimension 씬에서 지금 관절 자리(Hinge 각 · Slider 거리 · Distance 길이)를 읽습니다. 씬 · 관절이 없으면 0 입니다. */
         template <typename TDimension>
-        float32 readJointPosition() const;
+        float32 getSceneJointPosition() const;
         /** @brief 모터 값을 적고, 관절이 있으면 바로 넣습니다. */
         template <typename TDimension>
         void applyMotor( PhysicsMotorMode mode, float32 target, float32 maxForce );

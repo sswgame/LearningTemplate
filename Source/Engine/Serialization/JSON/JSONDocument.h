@@ -339,7 +339,7 @@ namespace sw
     private:
         struct Impl;
         /** @brief 트리를 돌려줍니다. 이동으로 비었으면 새로 만든다. */
-        Impl& ensureImpl();
+        Impl& getOrCreateImpl();
         /** @brief `parse` · `tryParse` 의 본문입니다. @p bReport 가 false 면 실패 까닭을 적지도 로그로 남기지도 않는다. */
         [[nodiscard]] bool parseText( string_view jsonText, string_view sourceName, bool bReport );
         /** @brief 실패 까닭을 서식 @p pFormat 으로 적고 false 를 돌려줍니다. 실패 자리마다 `return setError( … );` 한 줄이다(`XMLDocument::setError` 와 같은 꼴). */

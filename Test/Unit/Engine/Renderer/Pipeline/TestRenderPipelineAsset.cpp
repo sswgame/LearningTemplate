@@ -375,7 +375,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, OptionalStagesFollowTheRules )
 
 /**
  * @brief [RenderPipelineAssetTest] 파이프라인이 밝힌 장치 능력을 백엔드 정적 능력 표마다 대조한다. 그 능력이 없는 백엔드만 거절하고, 밝히지 않았거나 남긴 능력은 로드 오류다
- * @details 변이: `findRequiredCapabilities` 가 지오메트리 진입점을 보지 않으면 마지막 묶음의 밝히지 않은 패스가 읽힌다. 대조가 지오메트리 칸을 빠뜨리면 WebGPU 줄이 진다.
+ * @details 변이: `computeRequiredCapabilities` 가 지오메트리 진입점을 보지 않으면 마지막 묶음의 밝히지 않은 패스가 읽힌다. 대조가 지오메트리 칸을 빠뜨리면 WebGPU 줄이 진다.
  *          엔진 파이프라인과 이름 바인딩 파이프라인(풀스크린 · 컴퓨트 — 에뮬은 머티리얼 칸 띠를 빌린다) 줄은 모든 백엔드에서 돌아야 한다.
  */
 SW_TEST_CASE( RenderPipelineAssetTest, RequiredCapabilitiesMatchBackendTables )
@@ -443,8 +443,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, RequiredCapabilitiesMatchBackendTables )
  */
 SW_TEST_CASE( RenderPipelineAssetTest, BackBufferClearColorIsAPipelineField )
 {
-    using Util                 = ComputePassTestUtil;
-    const string_view kRootEnd = "><_listAttachment>";
+    using Util                   = ComputePassTestUtil;
+    const string_view   kRootEnd = "><_listAttachment>";
     RenderPipelineAsset asset;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, Util::makeXML( Util::withShader(), "<item>A</item>", "<item>B</item>" ) ) );
     SW_EXPECT_NEAR( asset.getDesc()._backBufferClearColor._x, 0.12f, 0.0f );

@@ -34,7 +34,7 @@ namespace sw
             static BOOL WINAPI onConsoleControl( DWORD controlType )
             {
                 const bool                 bInterrupt = controlType == CTRL_C_EVENT || controlType == CTRL_BREAK_EVENT;
-                const uint32               earlier    = bInterrupt ? ShutdownSignal::countInterrupt() : 0u;
+                const uint32               earlier    = bInterrupt ? ShutdownSignal::recordInterrupt() : 0u;
                 const ShutdownSignalAction action =
                     ShutdownSignal::decideConsoleControl( static_cast<uint32>( controlType ), earlier, s_serviceMode.load( std::memory_order_relaxed ) != 0 );
                 if ( action._bPassToDefault || action._cause == ShutdownCause::None )

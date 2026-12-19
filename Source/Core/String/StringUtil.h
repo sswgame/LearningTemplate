@@ -154,7 +154,7 @@ namespace sw
         /** @brief @p text 가 올바른 글자 정확히 하나(그 밖의 바이트 없음)이면 그 코드 포인트를 @p outCodepoint 에 담고 true 입니다. 빈 글 · 두 글자 이상 · 잘못된 UTF-8 은 false 입니다. */
         [[nodiscard]] static bool tryDecodeSingleCodepoint( string_view text, uint32& outCodepoint );
         /** @brief 앞에서 글자 @p count 개가 차지하는 바이트 길이입니다. 글자가 모자라면 글 길이입니다. */
-        [[nodiscard]] static size_t findCodepointOffset( string_view text, uint32 count );
+        [[nodiscard]] static size_t getCodepointByteOffset( string_view text, uint32 count );
         /**
          * @brief UTF-8 글을 16 비트 코드 단위로 바꿉니다. 평면 밖 글자(이모지 등)는 @p plane 이 정한다. 잘못된 바이트는 U+FFFD 입니다.
          * @details `wchar_t` 너비와 상관없이 16 비트다. JNI `NewString`(Java 글은 UTF-16)은 `SurrogatePair` 로 받는다(`NewStringUTF` 는 수정 UTF-8 이라 4 바이트 글자를 잘못 읽는다).

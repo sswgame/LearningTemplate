@@ -165,7 +165,7 @@ namespace sw
         /** @brief IES 표 자리의 원소 수입니다(표 + 프로브 단위로 올린 덧칸). */
         [[nodiscard]] static uint32 computeLightProfileElementCount();
         /** @brief 원본 하나를 열쇠 두 단어(@p keyA · @p keyB)와 함께 이번 수집에 붙이고 원소 @p elementCount 개 자리를 잡습니다. */
-        void pushSource( uint64 keyA, uint64 keyB, const Source& source, uint32 elementCount );
+        void appendSource( uint64 keyA, uint64 keyB, const Source& source, uint32 elementCount );
         /** @brief 원본 목록을 펼쳐 새 묶음을 만듭니다. */
         void rebuildElements();
 

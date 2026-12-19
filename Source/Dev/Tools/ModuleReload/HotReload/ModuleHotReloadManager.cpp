@@ -69,7 +69,7 @@ namespace sw
                     const IMAGE_THUNK_DATA* pThunk = reinterpret_cast<const IMAGE_THUNK_DATA*>( pBase + pDesc->FirstThunk );
                     if ( pThunk->u1.Function == 0 )
                         return nullptr;
-                    return DynamicLibrary::findImageBaseContaining( reinterpret_cast<const void*>( pThunk->u1.Function ) );
+                    return DynamicLibrary::findLibraryBaseContaining( reinterpret_cast<const void*>( pThunk->u1.Function ) );
                 }
                 return nullptr;
             }
@@ -146,7 +146,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "ModuleHotReloadManager.FailedReadModuleFile", "Failed to read the module %# (locked)", modulePath.str() );
                     return false;
                 }
-                return ModuleShadowCopy::validateModuleImage( moduleName, modulePath.str(), bytes, "rebuild the engine and its modules together" );
+                return ModuleShadowCopy::validateModuleBytes( moduleName, modulePath.str(), bytes, "rebuild the engine and its modules together" );
             }
         };
     } // namespace

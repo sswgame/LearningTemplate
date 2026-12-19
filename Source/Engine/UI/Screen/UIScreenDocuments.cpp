@@ -167,12 +167,12 @@ namespace sw
         return true;
     }
 
-    void UIScreenDocuments::addExternalScreen( UIScreen& screen )
+    void UIScreenDocuments::registerExternalScreen( UIScreen& screen )
     {
         (void)VectorUtil::addUnique( _listExternalScreen, &screen );
     }
 
-    void UIScreenDocuments::removeExternalScreen( const UIScreen& screen )
+    void UIScreenDocuments::unregisterExternalScreen( const UIScreen& screen )
     {
         (void)VectorUtil::removeIf( _listExternalScreen, [&screen]( const UIScreen* pScreen )
         { return pScreen == &screen; } );

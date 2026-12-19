@@ -79,7 +79,7 @@ namespace sw
     void UIAccessibilitySubsystem::collectInteractiveScreens( const vector<unique_ptr<UIScreen>>& listScreen, vector<UIScreen*>& outListScreen )
     {
         outListScreen.clear();
-        const uint32 floor = UIScreenStack::getInputFloor( listScreen );
+        const uint32 floor = UIScreenStack::getInputBarrierIndex( listScreen );
         for ( uint32 index = static_cast<uint32>( listScreen.size() ); index > floor; --index )
         {
             UIScreen& screen = *listScreen[index - 1];

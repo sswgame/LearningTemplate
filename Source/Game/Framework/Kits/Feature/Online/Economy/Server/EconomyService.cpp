@@ -460,7 +460,7 @@ namespace sw
                         return;
                     }
                     if ( windowReply._result == SharedWindowResult::OverLimit )
-                        auditRedeemRefusal( accountID, now );
+                        auditRedeemRejection( accountID, now );
                     failCallByID( callID, windowReply.getError() );
                 } );
                 return;
@@ -505,7 +505,7 @@ namespace sw
         _mapTicketToCall[ticket] = EconomyReceiptCall{ callID, accountID }; // 지급 작업은 검증 결과가 오면 맡긴다(pollReceipts)
     }
 
-    void EconomyService::auditRedeemRefusal( AccountID accountID, UnixMilliseconds now )
+    void EconomyService::auditRedeemRejection( AccountID accountID, UnixMilliseconds now )
     {
         ServiceAuditEntry audit;
         audit._instigator = ServiceAuditLog::makeAccountInstigator( accountID );
