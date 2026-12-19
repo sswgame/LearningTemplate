@@ -4,7 +4,7 @@
 
 ## 0 층 격자
 
-최상위 폴더의 자리다(남은 이동은 `docs/NEXT.md` 0 절). 칸은 높이와 종류 두 축으로 정하고, 한 칸은 높이 · 종류가 모두 같거나 낮은 칸만 include 한다. 배포에는 Runtime 종류만 든다(언리얼 모듈 종류 Runtime · Developer · Editor, 층 Core → CoreUObject → Engine).
+최상위 폴더의 자리다. 칸은 높이와 종류 두 축으로 정하고, 한 칸은 높이 · 종류가 모두 같거나 낮은 칸만 include 한다. 배포에는 Runtime 종류만 든다(언리얼 모듈 종류 Runtime · Developer · Editor, 층 Core → CoreUObject → Engine).
 
 | 축 | 낮음 → 높음 |
 | --- | --- |
