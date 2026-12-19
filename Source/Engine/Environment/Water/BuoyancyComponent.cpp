@@ -50,7 +50,7 @@ namespace sw
         const RigidBodyComponent* pRigid = findSiblingComponent<RigidBodyComponent>();
         _rigidBody                       = pRigid != nullptr ? TComponentHandle<RigidBodyComponent>{ pRigid } : TComponentHandle<RigidBodyComponent>{};
         if ( pRigid == nullptr )
-            SW_LOG_ERROR_ID( "Buoyancy.RigidBodyMissing", "Buoyancy on '%#' needs a RigidBodyComponent on the same object - add it before this component", getOwner()->getName().c_str() );
+            SW_LOG_ERROR_ID( "Buoyancy.RigidBodyMissing", "Buoyancy on '%#' needs a RigidBodyComponent on the same object - add it before this component", getOwnerName().c_str() );
         registerFixedStep<&BuoyancyComponent::onPrePhysicsStep>( manager, FixedStepGroup::PreStep );
     }
 
@@ -62,7 +62,7 @@ namespace sw
         if ( isSimulated() == false )
             return;
         IPhysicsScene3D*          pScene   = physics.findScene3D();
-        const GameObjectManager*  pManager = getOwner()->getManager();
+        const GameObjectManager*  pManager = findManager();
         const RigidBodyComponent* pRigid   = pManager != nullptr ? pManager->resolveComponent( _rigidBody ) : nullptr;
         PhysicsBodyHandle         body{};
         float3                    bodyPosition{};
