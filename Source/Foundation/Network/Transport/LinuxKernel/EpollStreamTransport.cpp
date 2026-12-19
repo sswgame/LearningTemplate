@@ -920,8 +920,7 @@ namespace sw
             return false;
         const int32 reuse = 1; // TIME_WAIT 에 남은 이전 서버의 포트를 바로 다시 연다(SO_REUSEPORT 가 아니므로 다른 프로세스와 포트를 나누지 않는다).
         (void)setsockopt( fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof( reuse ) );
-        const int32               v6Only           = 0; // IPv6 리슨은 이중 스택이다(UDP 와 같다 — `PlatformSocketUtil::openUDPSocket`)
-        const bool                bDualStackFailed = bindAddress.isIpv6() && setsockopt( fd, IPPROTO_IPV6, IPV6_V6ONLY, &v6Only, sizeof( v6Only ) ) != 0;
+        const bool                bDualStackFailed = bindAddress.isIpv6() && PlatformSocketUtil::setDualStack( static_cast<uint64>( fd ) ) == false; // IPv6 리슨은 이중 스택이다(UDP 와 같다)
         const NativeSocketAddress local            = NativeSocketAddress::toNative( bindAddress );
         sockaddr_storage          bound{};
         socklen_t                 length             = sizeof( bound );

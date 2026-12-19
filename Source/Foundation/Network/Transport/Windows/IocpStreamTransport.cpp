@@ -103,11 +103,8 @@ namespace sw
                 return pFunction;
             }
 
-            static SOCKET openStreamSocket( NetAddressFamily family )
-            {
-                // 자식 프로세스(`Process::execute`)에 물려주지 않는다 — 만들 때 정해야 다른 스레드의 자식 띄우기와 겹치지 않는다(받기 소켓 · 리슨 · 건 연결 모두 여기서 연다)
-                return WSASocketW( NativeSocketAddress::toNativeFamily( family ), SOCK_STREAM, IPPROTO_TCP, nullptr, 0, WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT );
-            }
+            /** @brief 받기 소켓 · 리슨 · 건 연결을 모두 여기서 연다. `kInvalidSocket`(~0)은 `INVALID_SOCKET` 과 같은 값이다. */
+            static SOCKET openStreamSocket( NetAddressFamily family ) { return static_cast<SOCKET>( PlatformSocketUtil::openStreamSocket( family ) ); }
         };
 
         /**
@@ -880,8 +877,7 @@ namespace sw
             return false;
         const BOOL exclusive = TRUE; // 다른 프로세스가 같은 포트를 가로채지 못하게 한다.
         (void)setsockopt( listenSocket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, reinterpret_cast<const utf8*>( &exclusive ), sizeof( exclusive ) );
-        const DWORD               v6Only           = 0; // IPv6 리슨은 이중 스택이다(Windows 기본값은 켜짐, UDP 와 같다 — `PlatformSocketUtil::openUDPSocket`)
-        const bool                bDualStackFailed = bindAddress.isIpv6() && setsockopt( listenSocket, IPPROTO_IPV6, IPV6_V6ONLY, reinterpret_cast<const utf8*>( &v6Only ), sizeof( v6Only ) ) != 0;
+        const bool                bDualStackFailed = bindAddress.isIpv6() && PlatformSocketUtil::setDualStack( static_cast<uint64>( listenSocket ) ) == false; // IPv6 리슨은 이중 스택이다(UDP 와 같다)
         const NativeSocketAddress local            = NativeSocketAddress::toNative( bindAddress );
         sockaddr_storage          bound{};
         int32                     length    = sizeof( bound );
