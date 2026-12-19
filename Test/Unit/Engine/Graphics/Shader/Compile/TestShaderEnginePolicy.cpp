@@ -14,6 +14,8 @@
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestShaderEnginePolicy )
@@ -139,7 +141,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, BindlessIndexMacrosMatchDeclaration )
     {
         StringBuilder<constant::buffer::kMax64> macroName;
         macroName.appendFormat( "%#%#", shaderslot::emulated::kIndexMacroPrefix, static_cast<uint32>( role ) );
-        expectDeclared( macroName.view(), Source::EngineTexture, static_cast<uint32>( role ), shaderslot::emulated::kEngineTextureNames[role] );
+        expectDeclared( macroName.view(), Source::EngineTexture, static_cast<uint32>( role ), getEnumName( role ) );
     }
     for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
     {

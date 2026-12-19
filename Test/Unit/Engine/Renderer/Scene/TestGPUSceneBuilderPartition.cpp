@@ -193,11 +193,11 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MeshSwapKeepsOrderOnlyWhenFreshParti
  */
 SW_TEST_CASE( GPUSceneBuilderPartitionTest, InstanceFlagChangeIsPayloadOnly )
 {
-    const uint32 noShadow = GPUInstance::makeFlags( true, false, true, GPUInstance::kDefaultLayerMask, GPUInstance::kDefaultChannelMask );
+    const uint32 noShadow = GPUInstance::makeFlags( true, false, true, GPUInstance::kDefaultLayerMask, shaderslot::kLightingChannelDefaultMask );
     uint32       uploaded = 0;
     SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isPayloadOnlyChange( GPUInstance::kDefaultFlags, noShadow, uploaded ) );
     SW_EXPECT_EQUAL( noShadow, uploaded );
-    const uint32 layer5 = GPUInstance::makeFlags( true, true, true, 1u << 5, GPUInstance::kDefaultChannelMask );
+    const uint32 layer5 = GPUInstance::makeFlags( true, true, true, 1u << 5, shaderslot::kLightingChannelDefaultMask );
     SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isPayloadOnlyChange( GPUInstance::kDefaultFlags, layer5, uploaded ) );
     SW_EXPECT_EQUAL( layer5, uploaded );
 }

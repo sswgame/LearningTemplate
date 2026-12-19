@@ -60,13 +60,12 @@ SW_TEST_CASE( GPUInstanceFlagsTest, BitLayoutKeepsPassesBelowLayers )
     SW_EXPECT_EQUAL( 0u, ( empty | GPUInstance::kPassMask ) & channelBits );
     SW_EXPECT_EQUAL( 0u, channelBits & Util::kAllLayerBits );
     SW_EXPECT_TRUE( ( empty | GPUInstance::kPassMask ) < ( 1u << GPUInstance::kChannelShift ) );
-    SW_EXPECT_EQUAL( GPUInstance::kAllChannels, GPULightExtension::kLightingChannelAllMask ); // 인스턴스 채널 수가 빛 · G버퍼 채널 수와 같다
     SW_EXPECT_EQUAL( 32u, GPUInstance::kLayerShift + GPUInstance::kLayerCount );              // 레이어가 단어의 남은 비트를 다 쓴다
-    SW_EXPECT_EQUAL( GPUInstance::kDefaultFlags, GPUInstance::makeFlags( true, true, true, GPUInstance::kDefaultLayerMask, GPUInstance::kDefaultChannelMask ) );
+    SW_EXPECT_EQUAL( GPUInstance::kDefaultFlags, GPUInstance::makeFlags( true, true, true, GPUInstance::kDefaultLayerMask, shaderslot::kLightingChannelDefaultMask ) );
     SW_EXPECT_EQUAL( GPUInstance::kDefaultFlags, GPUInstance{}._instanceFlags );
     // 레이어 수 밖의 비트는 버린다 — 패스 비트 자리로 넘치지 않는다(민 뒤 32 비트를 넘는 비트는 사라진다).
-    SW_EXPECT_EQUAL( GPUInstance::makeFlags( false, false, false, GPUInstance::kAllLayers, GPUInstance::kDefaultChannelMask ), GPUInstance::makeFlags( false, false, false, 0xFFFFFFFFu, GPUInstance::kDefaultChannelMask ) );
-    SW_EXPECT_EQUAL( 0u, GPUInstance::makeFlags( false, false, false, 0xFFFFFFFFu, GPUInstance::kDefaultChannelMask ) & ( empty | GPUInstance::kPassMask ) );
+    SW_EXPECT_EQUAL( GPUInstance::makeFlags( false, false, false, GPUInstance::kAllLayers, shaderslot::kLightingChannelDefaultMask ), GPUInstance::makeFlags( false, false, false, 0xFFFFFFFFu, shaderslot::kLightingChannelDefaultMask ) );
+    SW_EXPECT_EQUAL( 0u, GPUInstance::makeFlags( false, false, false, 0xFFFFFFFFu, shaderslot::kLightingChannelDefaultMask ) & ( empty | GPUInstance::kPassMask ) );
 }
 
 /**
@@ -87,7 +86,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, RenderFlagsMapToInstanceBits )
     SW_EXPECT_EQUAL( GPUInstance::kDefaultFlags & ~static_cast<uint32>( GPUInstance::Flag::Capture ), GPUSceneBuilder::makeInstanceFlags( noCapture ) );
     PrimitiveRenderFlags layer5{};
     layer5._renderLayerMask = 1u << 5;
-    SW_EXPECT_EQUAL( GPUInstance::makeFlags( true, true, true, 1u << 5, GPUInstance::kDefaultChannelMask ), GPUSceneBuilder::makeInstanceFlags( layer5 ) );
+    SW_EXPECT_EQUAL( GPUInstance::makeFlags( true, true, true, 1u << 5, shaderslot::kLightingChannelDefaultMask ), GPUSceneBuilder::makeInstanceFlags( layer5 ) );
     PrimitiveRenderFlags channel2{};
     channel2._lightingChannels = 1u << 2;
     SW_EXPECT_EQUAL( GPUInstance::makeFlags( true, true, true, GPUInstance::kDefaultLayerMask, 1u << 2 ), GPUSceneBuilder::makeInstanceFlags( channel2 ) );
@@ -106,7 +105,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, RenderLayersAndLightingChannelsAreSeparateBi
     const uint32 channel0ShadowBits = GPUCullSlotVisibility::makeShadow( shaderslot::kLightingChannelDefaultMask ).getViewBits();
     SW_EXPECT_TRUE( GPUInstance::isVisibleInView( cameraLayer5Flags, GPUInstance::Flag::Shadow, channel0ShadowBits ) );
     SW_EXPECT_FALSE( GPUInstance::isVisibleInView( cameraLayer5Flags, GPUInstance::Flag::MainPass, GPUInstance::makeViewLayerBits( 1u ) ) );
-    SW_EXPECT_EQUAL( shaderslot::kLightingChannelDefaultMask, ( cameraLayer5Flags >> GPUInstance::kChannelShift ) & GPUInstance::kAllChannels ); // 셰이더 InstanceData::getLightingChannels
+    SW_EXPECT_EQUAL( shaderslot::kLightingChannelDefaultMask, ( cameraLayer5Flags >> GPUInstance::kChannelShift ) & shaderslot::kLightingChannelAllMask ); // 셰이더 InstanceData::getLightingChannels
 
     PrimitiveRenderFlags channel1{};
     channel1._lightingChannels = 1u << 1;
@@ -138,7 +137,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, InstanceBatchCarriesOwnerRenderFlags )
     hidden._renderLayerMask = 1u << 3;
     batch.setOwnerComponent( nullptr, hidden );
     SW_EXPECT_TRUE( batch.getRenderFlags() == hidden );
-    SW_EXPECT_EQUAL( GPUInstance::makeFlags( true, false, true, 1u << 3, GPUInstance::kDefaultChannelMask ), GPUSceneBuilder::makeInstanceFlags( batch.getRenderFlags() ) );
+    SW_EXPECT_EQUAL( GPUInstance::makeFlags( true, false, true, 1u << 3, shaderslot::kLightingChannelDefaultMask ), GPUSceneBuilder::makeInstanceFlags( batch.getRenderFlags() ) );
 }
 
 /**
@@ -189,8 +188,8 @@ SW_TEST_CASE( GPUInstanceFlagsTest, ParticleBatchFlagsFollowTheViewSlot )
  */
 SW_TEST_CASE( GPUInstanceFlagsTest, PassBitSelectsRows )
 {
-    const uint32 noShadow   = GPUInstance::makeFlags( true, false, true, GPUInstance::kDefaultLayerMask, GPUInstance::kDefaultChannelMask );
-    const uint32 shadowOnly = GPUInstance::makeFlags( false, true, false, GPUInstance::kDefaultLayerMask, GPUInstance::kDefaultChannelMask );
+    const uint32 noShadow   = GPUInstance::makeFlags( true, false, true, GPUInstance::kDefaultLayerMask, shaderslot::kLightingChannelDefaultMask );
+    const uint32 shadowOnly = GPUInstance::makeFlags( false, true, false, GPUInstance::kDefaultLayerMask, shaderslot::kLightingChannelDefaultMask );
     SW_EXPECT_TRUE( GPUInstance::isVisibleInView( noShadow, GPUInstance::Flag::MainPass, Util::kAllLayerBits ) );
     SW_EXPECT_FALSE( GPUInstance::isVisibleInView( noShadow, GPUInstance::Flag::Shadow, Util::kAllLayerBits ) );
     SW_EXPECT_TRUE( GPUInstance::isVisibleInView( noShadow, GPUInstance::Flag::Capture, Util::kAllLayerBits ) );
@@ -207,13 +206,13 @@ SW_TEST_CASE( GPUInstanceFlagsTest, PassBitSelectsRows )
  */
 SW_TEST_CASE( GPUInstanceFlagsTest, LayerMaskHidesFromCamera )
 {
-    const uint32 layer3    = GPUInstance::makeFlags( true, true, true, 1u << 3, GPUInstance::kDefaultChannelMask );
-    const uint32 layer0or3 = GPUInstance::makeFlags( true, true, true, 1u | ( 1u << 3 ), GPUInstance::kDefaultChannelMask );
+    const uint32 layer3    = GPUInstance::makeFlags( true, true, true, 1u << 3, shaderslot::kLightingChannelDefaultMask );
+    const uint32 layer0or3 = GPUInstance::makeFlags( true, true, true, 1u | ( 1u << 3 ), shaderslot::kLightingChannelDefaultMask );
     const uint32 camera0   = GPUInstance::makeViewLayerBits( 1u );
     SW_EXPECT_FALSE( GPUInstance::isVisibleInView( layer3, GPUInstance::Flag::MainPass, camera0 ) );
     SW_EXPECT_TRUE( GPUInstance::isVisibleInView( layer0or3, GPUInstance::Flag::MainPass, camera0 ) );
     SW_EXPECT_TRUE( GPUInstance::isVisibleInView( layer3, GPUInstance::Flag::MainPass, GPUInstance::makeViewLayerBits( 1u << 3 ) ) );
-    SW_EXPECT_FALSE( GPUInstance::isVisibleInView( GPUInstance::makeFlags( true, true, true, 0u, GPUInstance::kDefaultChannelMask ), GPUInstance::Flag::MainPass, Util::kAllLayerBits ) );
+    SW_EXPECT_FALSE( GPUInstance::isVisibleInView( GPUInstance::makeFlags( true, true, true, 0u, shaderslot::kLightingChannelDefaultMask ), GPUInstance::Flag::MainPass, Util::kAllLayerBits ) );
 }
 
 /**
@@ -242,8 +241,8 @@ SW_TEST_CASE( GPUInstanceFlagsTest, CullShaderChecksMaskBeforeFrustum )
  */
 SW_TEST_CASE( GPUInstanceFlagsTest, LightingChannelsMatchTheInstanceChannelBits )
 {
-    SW_EXPECT_EQUAL( GPUInstance::kDefaultChannelMask, GPULightExtension{}._lightingChannels );
-    SW_EXPECT_EQUAL( GPUInstance::kDefaultChannelMask, PrimitiveRenderFlags{}._lightingChannels );
+    SW_EXPECT_EQUAL( shaderslot::kLightingChannelDefaultMask, GPULightExtension{}._lightingChannels );
+    SW_EXPECT_EQUAL( shaderslot::kLightingChannelDefaultMask, PrimitiveRenderFlags{}._lightingChannels );
     SW_EXPECT_TRUE( GPULightExtension{}.isDefault() );
     SW_EXPECT_EQUAL( GPUInstance::kAllLayers, shaderslot::kInstanceLayerAllMask );
     SW_EXPECT_EQUAL( GPUInstance::kLayerCount, shaderslot::kInstanceLayerCount );
@@ -269,9 +268,9 @@ SW_TEST_CASE( GPUInstanceFlagsTest, CPUFilteredSlotListsMatchTheCullPredicate )
 {
     vector<GPUInstance> listInstance( 5 );
     listInstance[0]._instanceFlags = GPUInstance::kDefaultFlags;
-    listInstance[1]._instanceFlags = GPUInstance::makeFlags( true, false, true, GPUInstance::kDefaultLayerMask, GPUInstance::kDefaultChannelMask );  // 그림자 끔
-    listInstance[2]._instanceFlags = GPUInstance::makeFlags( false, true, false, GPUInstance::kDefaultLayerMask, GPUInstance::kDefaultChannelMask ); // 그림자만
-    listInstance[3]._instanceFlags = GPUInstance::makeFlags( true, true, true, 1u << 3, GPUInstance::kDefaultChannelMask );                          // 레이어 3
+    listInstance[1]._instanceFlags = GPUInstance::makeFlags( true, false, true, GPUInstance::kDefaultLayerMask, shaderslot::kLightingChannelDefaultMask );  // 그림자 끔
+    listInstance[2]._instanceFlags = GPUInstance::makeFlags( false, true, false, GPUInstance::kDefaultLayerMask, shaderslot::kLightingChannelDefaultMask ); // 그림자만
+    listInstance[3]._instanceFlags = GPUInstance::makeFlags( true, true, true, 1u << 3, shaderslot::kLightingChannelDefaultMask );                          // 레이어 3
     listInstance[4]._instanceFlags = GPUInstance::kDefaultFlags;
     const vector<uint32> listOrder{ 4u, 1u, 3u, 0u, 2u }; // 차례 → 칸
     vector<GPUMeshBatch> listBatch( 2 );
@@ -337,8 +336,8 @@ SW_TEST_CASE( GPUInstanceFlagsTest, DefaultSceneBuildsNoCPUFilteredList )
         SW_EXPECT_EQUAL( CPUFilteredSlotLists::kUnfiltered, key );
     }
     // 그림자 타일 · 빛의 기본 채널은 메시의 기본 채널과 같다. 채널을 정하지 않은 빛은 기본 메시의 그림자를 받는다.
-    SW_EXPECT_EQUAL( GPUInstance::kDefaultChannelMask, ShadowTileDraw{}._lightingChannels );
-    SW_EXPECT_EQUAL( GPUInstance::kDefaultChannelMask, LocalShadowLight{}._lightingChannels );
+    SW_EXPECT_EQUAL( shaderslot::kLightingChannelDefaultMask, ShadowTileDraw{}._lightingChannels );
+    SW_EXPECT_EQUAL( shaderslot::kLightingChannelDefaultMask, LocalShadowLight{}._lightingChannels );
 }
 
 /**
@@ -376,7 +375,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, FailedCPUFilteredUploadDrawsNothingInFiltere
 {
     vector<GPUInstance> listInstance( 2 );
     listInstance[0]._instanceFlags = GPUInstance::kDefaultFlags;
-    listInstance[1]._instanceFlags = GPUInstance::makeFlags( true, false, true, GPUInstance::kDefaultLayerMask, GPUInstance::kDefaultChannelMask ); // 그림자 끔
+    listInstance[1]._instanceFlags = GPUInstance::makeFlags( true, false, true, GPUInstance::kDefaultLayerMask, shaderslot::kLightingChannelDefaultMask ); // 그림자 끔
     vector<GPUMeshBatch> listBatch( 1 );
     listBatch[0]._instanceCount = 2;
     const vector<GPUCullSlotVisibility> listSlot{

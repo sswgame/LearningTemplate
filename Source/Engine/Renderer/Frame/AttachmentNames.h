@@ -33,7 +33,7 @@ namespace sw
 
         /**
          * @brief 엔진 텍스처 역할마다 셰이더가 보는 이름입니다(registerPassTexture 의 canonical 인자, 셰이더의 `g_<Role>Index`). 첨부 이름과 다를 수 있다.
-         * @details 이름 표는 `shaderslot::emulated::kEngineTextureNames` 하나다. 역할마다 필드를 두면 표와 어긋날 수 있어 표를 한 번 intern 해 역할로만 꺼낸다.
+         * @details 이름 표는 열거자 이름(`getEngineTextureRoleName`) 하나다. 역할마다 필드를 두면 표와 어긋날 수 있어 표를 한 번 intern 해 역할로만 꺼낸다.
          */
         EnumArray<EngineTextureRole, hashed_string> _arrEngineTexture{ makeEngineTextureNames() };
 
@@ -41,15 +41,8 @@ namespace sw
         const hashed_string& getEngineTexture( EngineTextureRole role ) const { return _arrEngineTexture[role]; }
 
     private:
-        static EnumArray<EngineTextureRole, hashed_string> makeEngineTextureNames()
-        {
-            EnumArray<EngineTextureRole, hashed_string> arrName{};
-            for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
-            {
-                arrName[role] = hashed_string( shaderslot::emulated::kEngineTextureNames[role] );
-            }
-            return arrName;
-        }
+        /** @brief 몸통은 AttachmentNames.cpp 다 — 역할 이름의 반사 헤더를 이 헤더를 include 하는 프레임 헤더들에 끌지 않는다. */
+        SW_API static EnumArray<EngineTextureRole, hashed_string> makeEngineTextureNames();
     };
 
     /**
@@ -65,7 +58,7 @@ namespace sw
     /**
      * @brief 엔진 상수 버퍼(FrameCB · ViewCB · PassCB) 필드 · 패스 자원 이름의 hashed_string 캐시입니다.
      * @details hashed_string 생성은 전역 문자열 레지스트리에 intern 하는 작업이다(FNV 해시, 샤드 공유락, 조회). 리터럴은 값이 고정이므로
-     *          (패스마다 쓰는 것도) 한 번만 만들어 다시 쓴다. 상수 필드는 `shaderslot::kEngineConstantNames` 를 한 번 intern 한 표에서
+     *          (패스마다 쓰는 것도) 한 번만 만들어 다시 쓴다. 상수 필드는 `shaderslot::kEngineConstants` 를 한 번 intern 한 표에서
      *          열거자로만 꺼낸다(필드마다 멤버를 두면 셰이더 표와 어긋날 수 있다).
      */
     struct EngineConstantNames
@@ -88,7 +81,7 @@ namespace sw
             EnumArray<EngineConstant, hashed_string> arrName{};
             for ( const EngineConstant constant : EnumRange<EngineConstant>{} )
             {
-                arrName[constant] = hashed_string( shaderslot::kEngineConstantNames[constant] );
+                arrName[constant] = hashed_string( shaderslot::kEngineConstants[constant]._pName );
             }
             return arrName;
         }

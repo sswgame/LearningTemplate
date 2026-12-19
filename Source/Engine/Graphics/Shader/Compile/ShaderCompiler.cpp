@@ -33,6 +33,7 @@
 #include "Engine/Graphics/Shader/Compile/ShaderReachableText.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceRecord.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <algorithm>
@@ -908,7 +909,7 @@ namespace sw
         for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
         {
             const uint32                            ordinal = static_cast<uint32>( role );
-            const utf8*                             pName   = shaderslot::emulated::kEngineTextureNames[role];
+            const utf8*                             pName   = getEnumName( role );
             ShaderMacroDefine                       slotDefine;
             StringBuilder<constant::buffer::kMax64> slotNameBuilder;
             slotNameBuilder.appendFormat( "%#%#", shaderslot::emulated::kSlotMacroPrefix, pName );

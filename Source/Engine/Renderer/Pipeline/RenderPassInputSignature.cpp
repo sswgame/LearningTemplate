@@ -7,6 +7,8 @@
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include <algorithm>
 
 namespace sw
@@ -53,14 +55,14 @@ namespace sw
 
     const utf8* getEngineTextureRoleName( EngineTextureRole role )
     {
-        return role < EngineTextureRole::Count ? shaderslot::emulated::kEngineTextureNames[role] : "Invalid";
+        return role < EngineTextureRole::Count ? getEnumName( role ) : "Invalid";
     }
 
     bool tryParseAttachmentRole( string_view roleName, EngineTextureRole& outRole )
     {
         for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
         {
-            if ( s_arrAttachmentRole[role] && roleName == shaderslot::emulated::kEngineTextureNames[role] )
+            if ( s_arrAttachmentRole[role] && roleName == getEnumName( role ) )
             {
                 outRole = role;
                 return true;

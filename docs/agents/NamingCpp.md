@@ -292,4 +292,4 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 
 - 전역 · cbuffer 멤버와 이름 · 시맨틱 · 외부 정의(`DX11` · `SW_PASS_*` · `MATERIAL_*`) · `binding_slots.hlsli` 매크로 · 셰이더 파일 이름 · 머티리얼 필드는 C++ 에서 **이름으로** 묶인다. 서식 때문에 바꾸지 않고, 컨테이너 · 복수 · 약어 규칙도 적용되지 않는다.
 - **하나를 개명하면 같은 커밋에서 C++ 도 바꾼다.** `ShaderBindingValidator::validate` 가 모르는 반사 이름을 건너뛰어 놓침이 조용하다.
-- **엔진 텍스처 인덱스는 한 표에서 나온다**: `g_<Name>Index` 는 `shaderslot::emulated::kEngineTextureNames`(`ShaderBindingSlots.h`)에만 더한다. PassCB 인덱스 필드를 손으로 쓰지 않는다 — 둘째 목록은 어긋나 에뮬레이션 백엔드가 마젠타로 그린다.
+- **엔진 텍스처 인덱스는 한 표에서 나온다**: `g_<Name>Index` 는 `EngineTextureRole`(`ShaderBindingSlots.h`, 이름은 열거자 이름)에만 더한다. PassCB 인덱스 필드를 손으로 쓰지 않는다 — 둘째 목록은 어긋나 에뮬레이션 백엔드가 마젠타로 그린다.

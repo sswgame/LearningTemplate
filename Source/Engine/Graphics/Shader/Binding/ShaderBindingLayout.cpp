@@ -11,21 +11,20 @@ namespace sw
 {
     namespace
     {
-        /** @brief (종류, space, register) 가 같은 바인딩을 한 슬롯으로 모읍니다. 스테이지마다 가시성만 더합니다. */
+        /** @brief (종류, space, register) 가 같은 바인딩을 스테이지를 넘어 한 슬롯으로 모읍니다. */
         class ShaderBindingSlotCollector
         {
         public:
             explicit ShaderBindingSlotCollector( vector<ShaderBindingSlot>& listSlot )
                 : _listSlot{ listSlot } {}
 
-            ShaderBindingSlot& touch( ShaderBindingKind kind, const hashed_string& name, uint32 space, uint32 reg, uint32 arrayCount, ShaderStageFlag visibility )
+            ShaderBindingSlot& touch( ShaderBindingKind kind, const hashed_string& name, uint32 space, uint32 reg, uint32 arrayCount )
             {
                 const uint64 key = ( static_cast<uint64>( kind ) << 48 ) ^ ( static_cast<uint64>( space ) << 24 ) ^ static_cast<uint64>( reg );
                 const auto   it  = _mapKeyToIndex.find( key );
                 if ( it != _mapKeyToIndex.end() )
                 {
                     ShaderBindingSlot& slot = _listSlot[it->second];
-                    slot._visibility        = static_cast<ShaderStageFlag>( static_cast<uint8>( slot._visibility ) | static_cast<uint8>( visibility ) );
                     if ( slot._name.getHash() == 0 )
                         slot._name = name;
                     return slot;
@@ -37,7 +36,6 @@ namespace sw
                 slot._space         = space;
                 slot._registerIndex = reg;
                 slot._arrayCount    = arrayCount;
-                slot._visibility    = visibility;
 
                 const uint32 index = static_cast<uint32>( _listSlot.size() );
                 _listSlot.push_back( std::move( slot ) );
@@ -46,12 +44,11 @@ namespace sw
             }
 
             /** @brief 1) 상수 버퍼: 멤버 오프셋까지 채운다. */
-            void collectConstantBuffers( const ShaderReflectionData& reflection, ShaderStageFlag visibility )
+            void collectConstantBuffers( const ShaderReflectionData& reflection )
             {
                 for ( const ShaderBufferInfo& cb : reflection._listConstantBuffer )
                 {
-                    ShaderBindingSlot& slot = touch( ShaderBindingKind::ConstantBuffer, hashed_string( static_cast<string_view>( cb._name ) ),
-                                                     cb._registerSpace, cb._bindPoint, 1, visibility );
+                    ShaderBindingSlot& slot = touch( ShaderBindingKind::ConstantBuffer, hashed_string( static_cast<string_view>( cb._name ) ), cb._registerSpace, cb._bindPoint, 1 );
                     if ( slot._listCbMember.empty() )
                     {
                         slot._listCbMember = cb._listVariable;
@@ -77,16 +74,16 @@ namespace sw
             }
 
             /** @brief 2) 텍스처, 샘플러, 버퍼 바인딩. */
-            void collectAssets( const ShaderReflectionData& reflection, ShaderStageFlag visibility )
+            void collectAssets( const ShaderReflectionData& reflection )
             {
                 for ( const ShaderReflectedBinding& res : reflection._listResource )
                 {
                     const ShaderBindingKind kind = res._kind;
                     if ( kind == ShaderBindingKind::Unknown )
                         continue;
-                    // CB 는 위에서 이미 멤버 정보까지 등록했으므로 가시성만 갱신한다.
+                    // CB 는 위에서 이미 멤버 정보까지 등록했으므로 같은 슬롯에 합쳐진다.
                     const uint32 arrayCount = kind == ShaderBindingKind::ConstantBuffer ? 1u : res._bindCount;
-                    touch( kind, hashed_string( static_cast<string_view>( res._name ) ), res._registerSpace, res._bindPoint, arrayCount, visibility );
+                    touch( kind, hashed_string( static_cast<string_view>( res._name ) ), res._registerSpace, res._bindPoint, arrayCount );
                 }
             }
 
@@ -163,9 +160,8 @@ namespace sw
         {
             if ( pReflection == nullptr )
                 continue;
-            const ShaderStageFlag visibility = ShaderStageInfo::toFlag( stage );
-            collector.collectConstantBuffers( *pReflection, visibility );
-            collector.collectAssets( *pReflection, visibility );
+            collector.collectConstantBuffers( *pReflection );
+            collector.collectAssets( *pReflection );
         }
         // 원소 stride 는 모든 스테이지의 슬롯이 모인 뒤에 붙인다.
         for ( const auto& [stage, pReflection] : listStageReflection )

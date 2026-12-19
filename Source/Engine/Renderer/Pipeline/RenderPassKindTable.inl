@@ -155,7 +155,7 @@ namespace sw
             constexpr Row& compute()
             {
                 _info._execution             = Execution::EngineCompute;
-                _info._pComputeParameters    = TShader::kParameters;
+                _info._pComputeParameters    = TShader::kParameters.data();
                 _info._computeParameterCount = static_cast<uint32>( TShader::Count );
                 return *this;
             }

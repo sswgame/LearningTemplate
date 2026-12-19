@@ -26,7 +26,7 @@ namespace sw
     /// @brief 엔진 구조 버퍼 수입니다(`kEnumCount<EngineStructuredBuffer>` 와 같은지 ShaderBindingLayout.cpp 가 static_assert 로 본다).
     inline constexpr uint32 kEngineStructuredBufferCount = 14;
 
-    /// @brief 합쳐진 바인딩 슬롯 하나입니다(이름, 레지스터, 가시성, CB 멤버).
+    /// @brief 합쳐진 바인딩 슬롯 하나입니다(이름, 레지스터, CB 멤버). 백엔드는 모든 단계에 같은 레이아웃을 걸어 단계 가시성을 들지 않는다.
     struct ShaderBindingSlot
     {
         hashed_string              _name;
@@ -34,7 +34,6 @@ namespace sw
         uint32                     _space{ 0 };
         uint32                     _registerIndex{ 0 };
         uint32                     _arrayCount{ 1 };
-        ShaderStageFlag            _visibility{ ShaderStageFlag::None };
         vector<ShaderVariableInfo> _listCbMember; ///< kind==ConstantBuffer 일 때만 채웁니다
         uint32                     _cbTotalSize{ 0 };
         /**
