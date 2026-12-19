@@ -213,48 +213,24 @@ namespace sw
                         inoutValid = false;
                         continue;
                     }
-                    TileMapXMLData::Warp warp{};
-                    warp._tileX       = params._x;
-                    warp._tileY       = params._y;
-                    warp._targetMap   = std::move( params._map );
-                    warp._targetTileX = params._tx;
-                    warp._targetTileY = params._ty;
-                    warp._pairID      = std::move( params._pair );
-                    data._listWarp.push_back( std::move( warp ) );
+                    data._listWarp.push_back( std::move( params ) );
                 }
             }
 
             /** @brief `<cells>` 본문의 팔레트 번호 목록을 읽어 @p data 의 타일 셀에 채웁니다. 숫자가 아닌 글자나 팔레트 밖 번호, 셀 수가 안 맞는 목록은 false 입니다. */
             [[nodiscard]] static bool readTileCells( string_view cells, TileMapXMLData& data, size_t count, ValidationContext& context )
             {
-                data._listTileCell.reserve( count );
-                size_t cursor = 0;
-                while ( cursor < cells.size() )
+                // 데이터 레이어와 같은 정수 목록 읽기다(공백 · 쉼표 구분).
+                vector<int32> listValue;
+                if ( StringUtil::parseIntList( cells, XMLReadUtil::kListSeparators, listValue ) == false )
                 {
-                    while ( cursor < cells.size() )
-                    {
-                        const bool bBlank = cells[cursor] == ' ' || cells[cursor] == '\n' || cells[cursor] == '\r' || cells[cursor] == '\t';
-                        if ( bBlank == false )
-                            break;
-                        ++cursor;
-                    }
-                    const size_t start = cursor;
-                    while ( cursor < cells.size() && StringUtil::isDigitChar( cells[cursor] ) )
-                    {
-                        ++cursor;
-                    }
-                    if ( cursor == start )
-                    {
-                        if ( cursor < cells.size() )
-                        {
-                            context.addError( "TileMap.InvalidTileLayer", "<cells> holds something that is not a number" );
-                            return false;
-                        }
-                        break;
-                    }
-                    int32      value                = 0;
-                    const bool bInvalidPaletteIndex = StringUtil::parseInt( cells.substr( start, cursor - start ), value ) == false || value < 0 ||
-                                                      static_cast<size_t>( value ) > data._listPaletteName.size();
+                    context.addError( "TileMap.InvalidTileLayer", "<cells> holds something that is not a number" );
+                    return false;
+                }
+                data._listTileCell.reserve( count );
+                for ( const int32 value : listValue )
+                {
+                    const bool bInvalidPaletteIndex = value < 0 || static_cast<size_t>( value ) > data._listPaletteName.size();
                     if ( bInvalidPaletteIndex )
                     {
                         context.addError( "TileMap.InvalidTileLayer", "tile cell %# is outside the palette (%# names)", value, static_cast<uint32>( data._listPaletteName.size() ) );
@@ -394,7 +370,7 @@ namespace sw
                 const XMLNode warps = root.appendChild( "warps" );
                 for ( const TileMapXMLData::Warp& warp : data._listWarp )
                 {
-                    XMLFields::writeProperties( warps.appendChild( "warp" ), TileWarpParams{ warp._tileX, warp._tileY, warp._targetMap, warp._targetTileX, warp._targetTileY, warp._pairID } );
+                    XMLFields::writeProperties( warps.appendChild( "warp" ), warp );
                 }
             }
 

@@ -12,7 +12,6 @@
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetIndex.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLElementRow.h"
@@ -236,21 +235,12 @@ namespace sw
                 XMLSourceText   _source;
             };
 
-            /** @brief 루트의 `<Tile>` 하나를 내용에 더합니다. */
-            static bool readTile( ContentReader& reader, const XMLNode& node, ValidationContext& context )
+            /** @brief 루트의 `<Tile>`(@p bRuleTile 이 false) 또는 `<RuleTile>` 하나를 내용에 더합니다. */
+            template <bool bRuleTile>
+            static bool readBrush( ContentReader& reader, const XMLNode& node, ValidationContext& context )
             {
                 TileBrush brush{};
-                if ( parseBrush( node, false, reader._source, context, brush ) == false )
-                    return false;
-                reader._content._listBrush.push_back( std::move( brush ) );
-                return true;
-            }
-
-            /** @brief 루트의 `<RuleTile>` 하나를 내용에 더합니다. */
-            static bool readRuleTile( ContentReader& reader, const XMLNode& node, ValidationContext& context )
-            {
-                TileBrush brush{};
-                if ( parseBrush( node, true, reader._source, context, brush ) == false )
+                if ( parseBrush( node, bRuleTile, reader._source, context, brush ) == false )
                     return false;
                 reader._content._listBrush.push_back( std::move( brush ) );
                 return true;
@@ -353,32 +343,36 @@ namespace sw
     string TileSetContent::saveToString() const
     {
         using Internal = TileSetAssetInternal;
-        XMLDocument   doc;
-        const XMLNode root = doc.appendRoot( "TileSet" );
-        if ( _name.empty() == false )
-            root.appendAttribute( "name", string_view( _name ) );
-        root.appendAttribute( "atlas", string_view{ AssetIndex::makeIndexedReferenceText( _atlasPath ) } );
+        // 칸 이름 · 기본값 생략은 읽기와 같은 스키마(`TileSetRootParams` · `TileBrushParams` · `TileRuleParams`)가 정한다. 그림 칸은 손 읽기라 손으로 쓴다.
+        XMLDocument       doc;
+        const XMLNode     root = doc.appendRoot( "TileSet" );
+        TileSetRootParams rootParams;
+        rootParams._name = _name;
+        if ( _atlasPath.empty() == false )
+            rootParams._atlas = _atlasPath;
         if ( _normalAtlasPath.empty() == false )
-            root.appendAttribute( "normalAtlas", string_view{ AssetIndex::makeIndexedReferenceText( _normalAtlasPath ) } );
-        root.appendAttribute( "columns", _columnCount );
-        root.appendAttribute( "rows", _rowCount );
-        root.appendAttribute( "tileSize", _tileSize );
+            rootParams._normalAtlas = _normalAtlasPath;
+        rootParams._columns  = _columnCount;
+        rootParams._rows     = _rowCount;
+        rootParams._tileSize = _tileSize;
+        XMLFields::writeProperties( root, rootParams );
         for ( const TileBrush& brush : _listBrush )
         {
             // 규칙 타일인지는 규칙이 있는지다(`TileBrush::isRuleTile`) — 규칙이 하나도 없는 규칙 타일은 `validate` 가 내지 못하므로 그냥 타일로 쓴다.
-            const XMLNode node = root.appendChild( brush.isRuleTile() ? "RuleTile" : "Tile" );
-            node.appendAttribute( "name", brush._name.view() );
+            const XMLNode   node = root.appendChild( brush.isRuleTile() ? "RuleTile" : "Tile" );
+            TileBrushParams brushParams;
+            brushParams._name    = brush._name;
+            brushParams._bSolid  = brush._bSolid == SW_TRUE;
+            brushParams._navCost = brush._navCost;
+            brushParams._outside = brush._bOutsideIsSame == SW_TRUE ? "same" : "";
+            XMLFields::writeProperties( node, brushParams );
             Internal::writeVisual( node, brush._defaultVisual );
-            if ( brush._bSolid == SW_TRUE )
-                node.appendAttribute( "solid", "true" );
-            if ( brush._navCost != 1 )
-                node.appendAttribute( "navCost", static_cast<int32>( brush._navCost ) );
-            if ( brush._bOutsideIsSame == SW_TRUE )
-                node.appendAttribute( "outside", "same" );
             for ( const TileRule& rule : brush._listRule )
             {
-                const XMLNode ruleNode = node.appendChild( "Rule" );
-                ruleNode.appendAttribute( "pattern", string_view( Internal::makePattern( rule._arrNeighbor ) ) );
+                const XMLNode  ruleNode = node.appendChild( "Rule" );
+                TileRuleParams ruleParams;
+                ruleParams._pattern = Internal::makePattern( rule._arrNeighbor );
+                XMLFields::writeProperties( ruleNode, ruleParams );
                 Internal::writeVisual( ruleNode, rule._visual );
             }
         }
@@ -464,8 +458,8 @@ namespace sw
         using Reader                   = TileSetAssetInternal::ContentReader;
         using Row                      = XMLElementRow<Reader>;
         static constexpr Row kArrRow[] = {
-            Row::of<&TileSetAssetInternal::readTile>( "Tile" ),
-            Row::of<&TileSetAssetInternal::readRuleTile>( "RuleTile" ),
+            Row::of<&TileSetAssetInternal::readBrush<false>>( "Tile" ),
+            Row::of<&TileSetAssetInternal::readBrush<true>>( "RuleTile" ),
         };
         Reader reader{ loaded, XMLSourceText::of( doc ) };
         if ( XMLElementReadResult::readChildren( reader, root, context, kArrRow, reader._source ).isClean() == false )

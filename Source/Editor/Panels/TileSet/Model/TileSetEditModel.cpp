@@ -190,7 +190,6 @@ namespace sw::editor
         brush._name          = EditorNaming::makeUniqueInterned( bRuleTile ? "rule" : "tile", "", [this]( const hashed_string& candidate )
         { return _content.findBrush( candidate ).has_value(); } );
         brush._defaultVisual = TileSetEditModelInternal::makeCellVisual( 0 );
-        brush._navCost       = 1; // 읽기의 기본값 — 적지 않은 칸과 같은 값이다
         if ( bRuleTile )
         {
             TileRule rule{};
