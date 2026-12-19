@@ -79,7 +79,7 @@ namespace sw
     {
         inoutState._stateName = _graphPlayer.getCurrentStateName();
         inoutState._stateTime = getStateTime();
-        for ( const AnimationFiredNotify& notify : _listFiredNotify )
+        for ( const AnimationFiredNotify& notify : _notifyDispatch.getFired() )
         {
             inoutState._listNotify.push_back( notify._name );
         }
@@ -274,7 +274,7 @@ namespace sw
         , _listScratchSamplePose{}
         , _listScratchSamplePosePointer{}
         , _listScratchSampleWeight{}
-        , _listFiredNotify{}
+        , _notifyDispatch{}
         , _listActivePlayable{}
         , _listRootMotionModifier{}
         , _rootMotionModifierSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<IRootMotionModifier*>::ReleaseFunction, &SkeletalAnimatorComponent::releaseRootMotionModifier, this ) }
@@ -294,7 +294,6 @@ namespace sw
         , _sequencerOverrideIDAllocator{}
         , _rootMotionDelta{}
         , _phaseTaskLink{}
-        , _pNotifyListener{ nullptr }
         , _lastDeltaSeconds{ 0.0f }
         , _initialTime{ 0.0f }
         , _carryOverElapsed{ 0.0f }
@@ -1289,15 +1288,10 @@ namespace sw
 
     void SkeletalAnimatorComponent::dispatchNotifies()
     {
-        if ( _pNotifyListener == nullptr )
+        if ( _notifyDispatch.getListener() == nullptr )
             return;
         collectActivePlayables( _listActivePlayable );
-        AnimationNotifyFrame frame{};
-        frame._listFired          = vector_reference<const AnimationFiredNotify>{ _listFiredNotify.data(), _listFiredNotify.size() };
-        frame._listActivePlayable = vector_reference<const IAnimationPlayable* const>{ _listActivePlayable.data(), _listActivePlayable.size() };
-        frame._deltaSeconds       = _lastDeltaSeconds;
-        frame._bFromTick          = SW_FALSE;
-        _pNotifyListener->onAnimationNotifiesFired( frame );
+        _notifyDispatch.dispatch( vector_reference<const IAnimationPlayable* const>{ _listActivePlayable.data(), _listActivePlayable.size() }, _lastDeltaSeconds, false, false );
     }
 
     Subscription SkeletalAnimatorComponent::registerRootMotionModifier( IRootMotionModifier* pModifier )
@@ -1375,10 +1369,10 @@ namespace sw
                     layer._history.invalidate();
             }
         }
-        _listFiredNotify.clear();
+        vector<AnimationFiredNotify>* const pListFired = _notifyDispatch.beginFrame();
         updateLODFades( context._deltaSeconds );
         updateBlendSpaceWeights( _listBlendSpace, _graphPlayer.getPlayer() );
-        _graphPlayer.update( deltaSeconds, &_parameters, &_listFiredNotify );
+        _graphPlayer.update( deltaSeconds, &_parameters, pListFired );
         for ( LayerState& layer : _listGraphLayer )
         {
             if ( layer._pGraphLayer->_weightParameter.empty() == false )
@@ -1386,14 +1380,14 @@ namespace sw
             if ( layer._pLinkedGraph != nullptr )
             {
                 updateBlendSpaceWeights( layer._pLinkedGraph->_listBlendSpace, layer._pLinkedGraph->_player.getPlayer() );
-                layer._pLinkedGraph->_player.update( deltaSeconds, &_parameters, &_listFiredNotify );
+                layer._pLinkedGraph->_player.update( deltaSeconds, &_parameters, pListFired );
                 continue;
             }
-            layer._player.update( deltaSeconds, &_listFiredNotify );
+            layer._player.update( deltaSeconds, pListFired );
         }
         for ( LayerState& layer : _listLayer )
         {
-            layer._player.update( deltaSeconds, &_listFiredNotify );
+            layer._player.update( deltaSeconds, pListFired );
         }
 
         // 페이드가 다른 페이드로 끊기면 플레이어는 섞이던 한 칸을 버린다(최대 절반이 한 프레임에 사라져 튄다). 끊긴 순간의 포즈(지난 기본 포즈)를

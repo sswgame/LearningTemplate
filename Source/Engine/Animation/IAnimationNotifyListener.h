@@ -10,6 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/AnimationCore/IAnimationPlayable.h"
@@ -55,6 +56,43 @@ namespace sw
          * @return 처리기를 불렀으면 true, 그 이름의 항목이 없으면 false 입니다.
          */
         virtual bool processExternalNotify( const AnimationFiredNotify& fired ) = 0;
+    };
+
+    /**
+     * @class AnimationNotifyDispatch
+     * @brief 애니메이터(스켈레탈 · 스프라이트)가 드는 받는 쪽 칸과 한 프레임에 울린 알림 목록입니다. 모으고 넘기는 때(게임 스레드 마무리 · 틱 워커)는 애니메이터가 정한다.
+     */
+    class AnimationNotifyDispatch
+    {
+    public:
+        /** @brief 받는 쪽을 등록합니다(소유하지 않으며, nullptr 이면 해제합니다). */
+        void                      setListener( IAnimationNotifyListener* pListener ) { _pListener = pListener; }
+        IAnimationNotifyListener* getListener() const { return _pListener; }
+        /** @brief 목록을 비우고 이번 프레임에 울린 알림을 받을 목록을 돌려줍니다(재생기 `update` 에 넘긴다). */
+        vector<AnimationFiredNotify>* beginFrame()
+        {
+            _listFired.clear();
+            return &_listFired;
+        }
+        /** @brief 이번 프레임에 모은 알림입니다(다음 `beginFrame` 까지 유효). */
+        const vector<AnimationFiredNotify>& getFired() const { return _listFired; }
+        /** @brief 받는 쪽이 있으면 모은 알림과 재생 중인 @p listActivePlayable 을 한 프레임으로 넘깁니다. 플래그 뜻은 `AnimationNotifyFrame` 과 같다. */
+        void dispatch( vector_reference<const IAnimationPlayable* const> listActivePlayable, float32 deltaSeconds, bool bFromTick, bool bRestarted ) const
+        {
+            if ( _pListener == nullptr )
+                return;
+            AnimationNotifyFrame frame{};
+            frame._listFired          = vector_reference<const AnimationFiredNotify>{ _listFired.data(), _listFired.size() };
+            frame._listActivePlayable = listActivePlayable;
+            frame._deltaSeconds       = deltaSeconds;
+            frame._bFromTick          = bFromTick ? SW_TRUE : SW_FALSE;
+            frame._bRestarted         = bRestarted ? SW_TRUE : SW_FALSE;
+            _pListener->onAnimationNotifiesFired( frame );
+        }
+
+    private:
+        vector<AnimationFiredNotify> _listFired{};
+        IAnimationNotifyListener*    _pListener{ nullptr };
     };
 } // namespace sw
 

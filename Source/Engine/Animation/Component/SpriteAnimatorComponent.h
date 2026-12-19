@@ -11,6 +11,7 @@
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
+#include "Engine/Animation/IAnimationNotifyListener.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Object/Component/Component.h"
@@ -21,7 +22,6 @@
 namespace sw
 {
     class AnimationGraphAsset;
-    class IAnimationNotifyListener;
     class SpriteAnimatorComponent;
     class SpriteClipAsset;
     class SpriteComponent;
@@ -150,8 +150,8 @@ namespace sw
          * @brief 알림을 받는 쪽을 등록합니다(소유하지 않으며, nullptr 이면 해제합니다). 틱(워커)마다 지나간 구간 알림을 넘깁니다(`AnimationNotifyFrame::_bFromTick`).
          * @details 스프라이트는 재생 항목 하나를 구간마다 다시 쓰므로, 구간이 바뀐 틱에는 `_bRestarted` 를 켠다(받는 쪽이 이전 구간의 열린 알림을 닫는다).
          */
-        void                      setNotifyListener( IAnimationNotifyListener* pListener ) { _pNotifyListener = pListener; }
-        IAnimationNotifyListener* getNotifyListener() const { return _pNotifyListener; }
+        void                      setNotifyListener( IAnimationNotifyListener* pListener ) { _notifyDispatch.setListener( pListener ); }
+        IAnimationNotifyListener* getNotifyListener() const { return _notifyDispatch.getListener(); }
 
     private:
         void tryLoadAnimationGraph();
@@ -199,8 +199,7 @@ namespace sw
         PROPERTY( Transient )
         AnimationGraphPlayer _graphPlayer; ///< 시간, 반복, 끝, 다음 상태를 처리한다. 스켈레탈 애니메이터와 같은 코드다
         PROPERTY( Transient )
-        vector<AnimationFiredNotify> _listFiredNotify; ///< 이번 틱에 울린 알림(받는 쪽이 있을 때만 모은다)
-        IAnimationNotifyListener*    _pNotifyListener;
+        AnimationNotifyDispatch _notifyDispatch; ///< 받는 쪽과 이번 틱에 울린 알림(받는 쪽이 있을 때만 모은다)
         PROPERTY( Transient )
         SpriteAnimatorLODClient _lodClient;
         Subscription            _lodRegistration; ///< LOD 클라이언트 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
