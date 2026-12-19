@@ -1,12 +1,11 @@
 /**
  * @file AnnotationKey.h
  * @brief 리플렉션 어노테이션 키를 편집기 자동완성에 제공합니다.
- * @details 어노테이션 키는 `PredefinedAnnotationField.xxx`에서, 단위·넷 역할·컨테이너 종류는 각각 `ReflectUnit.h`,
- *          `PredefinedFunctionNetRole.xxx`, `PredefinedContainerKind.xxx`의 정본에서 가져옵니다.
+ * @details 어노테이션 키는 `PredefinedAnnotationField.xxx`에서, 넷 역할 · 컨테이너 종류는 각각 `PredefinedFunctionNetRole.xxx`,
+ *          `PredefinedContainerKind.xxx`의 정본에서 가져옵니다.
  *          이 파일은 `ReflectionIntellisense.h`에서만 포함하며, 빌드와 ReflectionParser는 읽지 않습니다.
  */
 #pragma once
-#include "Core/Base/TypeAliases.h"
 
 namespace sw::reflect::attr
 {
@@ -26,7 +25,6 @@ namespace sw::reflect::attr
 #define REGISTER_ANNOTATION_FIELD( Scope, Key, Member, Emit )        SW_ATTR_IN_##Scope( Key )
 #define REGISTER_ANNOTATION_FIELD_FN( Scope, Key, Member, Fn, Emit ) SW_ATTR_IN_##Scope( Key )
 #define SW_ATTR_MEMBER( Key )                                        static constexpr AnnotationKey Key{};
-#define SW_ATTR_NAME( Key )                                          #Key,
 #define SW_ATTR_SKIP( Key )
 
 namespace sw::reflect::attr
@@ -42,12 +40,6 @@ namespace sw::reflect::attr
 #include "Core/Predefined/PredefinedAnnotationField.xxx"
     };
 #undef SW_ATTR_IN_Reflect
-#define SW_ATTR_IN_Reflect SW_ATTR_NAME
-    inline constexpr const utf8* kArrReflectKey[] = {
-#include "Core/Predefined/PredefinedAnnotationField.xxx"
-        nullptr,
-    };
-#undef SW_ATTR_IN_Reflect
 #define SW_ATTR_IN_Reflect SW_ATTR_SKIP
 
 #undef SW_ATTR_IN_Enum
@@ -58,45 +50,14 @@ namespace sw::reflect::attr
 #include "Core/Predefined/PredefinedAnnotationField.xxx"
     };
 #undef SW_ATTR_IN_Enum
-#define SW_ATTR_IN_Enum SW_ATTR_NAME
-    inline constexpr const utf8* kArrEnumKey[] = {
-#include "Core/Predefined/PredefinedAnnotationField.xxx"
-        nullptr,
-    };
-#undef SW_ATTR_IN_Enum
 #define SW_ATTR_IN_Enum SW_ATTR_SKIP
 
 #undef SW_ATTR_IN_Property
 #define SW_ATTR_IN_Property SW_ATTR_MEMBER
-    /** @brief `PROPERTY( … )` 의 키입니다. 단위 철자(`Units = mm`)도 멤버로 둔다 — 값 자리에서 이름으로 풀린다(단위 표는 ReflectUnit.h 의 kArrReflectUnit). */
+    /** @brief `PROPERTY( … )` 의 키입니다. 단위 철자(`Units = mm`)는 멤버로 두지 않는다. 값 자리의 모르는 이름은 미뤄지고, 철자는 ReflectionParser 가 `kArrReflectUnit` 으로 검사한다. */
     struct PropertyKeys
     {
 #include "Core/Predefined/PredefinedAnnotationField.xxx"
-        static constexpr AnnotationKey mm{};
-        static constexpr AnnotationKey cm{};
-        static constexpr AnnotationKey m{};
-        static constexpr AnnotationKey km{};
-        static constexpr AnnotationKey deg{};
-        static constexpr AnnotationKey rad{};
-        static constexpr AnnotationKey ns{};
-        static constexpr AnnotationKey us{};
-        static constexpr AnnotationKey ms{};
-        static constexpr AnnotationKey s{};
-        static constexpr AnnotationKey min{};
-        static constexpr AnnotationKey h{};
-        static constexpr AnnotationKey percent{};
-        static constexpr AnnotationKey ratio{};
-        static constexpr AnnotationKey Hz{};
-        static constexpr AnnotationKey fps{};
-        static constexpr AnnotationKey g{};
-        static constexpr AnnotationKey kg{};
-        static constexpr AnnotationKey N{};
-    };
-#undef SW_ATTR_IN_Property
-#define SW_ATTR_IN_Property SW_ATTR_NAME
-    inline constexpr const utf8* kArrPropertyKey[] = {
-#include "Core/Predefined/PredefinedAnnotationField.xxx"
-        nullptr,
     };
 #undef SW_ATTR_IN_Property
 #define SW_ATTR_IN_Property SW_ATTR_SKIP
@@ -123,7 +84,6 @@ namespace sw::reflect::attr
 #undef REGISTER_ANNOTATION_FIELD
 #undef REGISTER_ANNOTATION_FIELD_FN
 #undef SW_ATTR_MEMBER
-#undef SW_ATTR_NAME
 #undef SW_ATTR_SKIP
 
 namespace sw::reflect::attr
