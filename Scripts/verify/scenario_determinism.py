@@ -49,7 +49,7 @@ def make_stage_runs(list_path: Sequence[str], target_index: int) -> tuple[list[s
 
 
 def list_output_folders(automation_dir: Path, scenario_name: str) -> set[Path]:
-    """시나리오 산출물 폴더들(`Saved/Automation/<이름>/<프로세스>…`) — 실행 하나에 하나씩 생긴다(`AutomationRunner::makeOutputDirectory`)."""
+    """시나리오 산출물 폴더들(`Saved/Automation/<이름>/<프로세스>…`) — 실행 하나에 하나씩 생긴다(`AutomationRunner` 의 `makeOutputFolder`)."""
     root = automation_dir / scenario_name
     return {path for path in root.iterdir() if path.is_dir() and not path.name.startswith("per-backend-")} if root.is_dir() else set()
 

@@ -87,7 +87,7 @@ FILE_REFLECTED_TYPES_LIST = "ReflectedTypes.list"
 # 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generators/asset_reference_field_list.py 가 모은다
 FILE_ASSET_REFERENCE_FIELD_LIST = "AssetReferenceFields.list"
 # 리플렉션 생성 계약: 파서(`sw::config`) · CMake(`SW_*`)가 이 표 하나를 쓴다(JSON `emit` · 파서 기본값 · CMake 글자에 나눠 두지 않는다).
-# 자리 표시자는 "스탬프 없음" 하나로 알아본다 — CMake 가 자리 표시자를 심을 때 스탬프(`<.gen.cpp><kExtReflectionStamp>`)를 지운다.
+# 자리 표시자는 "스탬프 없음" 하나로 알아본다 — CMake 가 자리 표시자를 심을 때 스탬프(`<.gen.cpp><kExtReflectionManifest>`)를 지운다.
 EXT_REFLECTION_GEN_CPP = ".gen.cpp"
 # 헤더마다의 개발 전용 단위 — 에디터 메타데이터(표시 · 편집 필드)를 채워 올린다. 배포 구성은 짓지 않는다(`sw_add_reflection_step`, 언리얼 WITH_METADATA 자리)
 EXT_REFLECTION_GEN_META_CPP = ".gen.meta.cpp"
