@@ -126,11 +126,7 @@ namespace sw
         const uint32 ticket = _cursor.fetch_add( 1, std::memory_order_relaxed );
 
         // 다음 프레임 예약(`reserveForRecording`)의 바닥값. 단조 증가라 한 번 커진 용량은 줄지 않는다.
-        uint32 previousHigh = _highWater.load( std::memory_order_relaxed );
-        while ( previousHigh < ticket + 1 &&
-                _highWater.compare_exchange_weak( previousHigh, ticket + 1, std::memory_order_relaxed, std::memory_order_relaxed ) == false )
-        {
-        }
+        (void)_highWater.fetch_max( ticket + 1, std::memory_order_relaxed );
 
         // 분배는 위의 atomic 커서가 하므로 락이 필요 없다. 다만 const 로 읽어야 한다. 비-const 접근은
         // "쓰기"로 취급되어, 서로 다른 슬롯을 읽기만 하는 드로우 둘도 레이스로 잡힌다.

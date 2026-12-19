@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Asset/Image/TextureMipLayout.h"
 #include "Engine/Base/EngineSubsystems.h"

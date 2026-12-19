@@ -53,16 +53,7 @@ namespace sw
             {
                 for ( const uint32 index : geometry._listIndex )
                 {
-                    MeshVertex vertex{};
-                    vertex.setPosition( geometry._listPosition[index] );
-                    vertex.setNormal( geometry._listNormal[index] );
-                    vertex._arrUV[0] = geometry._listUV[index]._x;
-                    vertex._arrUV[1] = geometry._listUV[index]._y;
-                    for ( float32& channel : vertex._arrColor )
-                    {
-                        channel = 1.0f;
-                    }
-                    inoutListVertex.push_back( vertex );
+                    inoutListVertex.push_back( MeshVertex::make( geometry._listPosition[index], geometry._listNormal[index], geometry._listUV[index] ) );
                     if ( pInOutListSkin != nullptr )
                         pInOutListSkin->push_back( geometry.isSkinned() ? toMeshSkin( geometry._listSkin[index] ) : MeshSkinVertex{} );
                 }

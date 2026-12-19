@@ -78,9 +78,8 @@ namespace
         /** @brief 레지스트리가 내는 선언의 패스 이름들(등록 순서)입니다. */
         static vector<string> collectPassNames( const RenderExtensionRegistrySubsystem& registry )
         {
-            ExtensionPassBuilder builder;
-            registry.copyDeclarations( builder );
-            vector<string> listName;
+            const ExtensionPassBuilder builder = registry.copyDeclarations();
+            vector<string>             listName;
             for ( const ExtensionPassBuilder::Entry& entry : builder.getEntries() )
             {
                 listName.push_back( entry._params._name );
@@ -129,9 +128,8 @@ SW_TEST_CASE( RenderExtensionRegistryTest, DeclarationIsTakenOnceAtRegistration 
     const Subscription               registration = registry.subscribeExtension( &extension );
     SW_REQUIRE_TRUE( registration.isActive() );
     SW_EXPECT_EQUAL( 1u, extension._declareCount );
-    ExtensionPassBuilder builder;
-    registry.copyDeclarations( builder );
-    registry.copyDeclarations( builder );
+    (void)registry.copyDeclarations();
+    const ExtensionPassBuilder builder = registry.copyDeclarations();
     SW_EXPECT_EQUAL( 1u, extension._declareCount );
     SW_REQUIRE_EQUAL( size_t{ 1 }, builder.getEntries().size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, builder.getTextures().size() );

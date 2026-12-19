@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/array.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -22,8 +23,6 @@
 
 namespace sw
 {
-    struct RHITextureDesc;
-
     /**
      * @brief GPU 메모리 추적기의 항목입니다. 자원이 무엇에 쓰이는지로 나눕니다.
      * @details 보고 · 에디터 패널의 이름은 열거자 이름이다(`getEnumName`).
@@ -37,11 +36,8 @@ namespace sw
         Buffer,        ///< 상수, 구조화, 정점, 인덱스 버퍼
         Staging,       ///< 업로드 스테이징: 디바이스가 가진 업로드 힙 · 링(DX12 · Vulkan · GL), DX11 은 업로드마다 만들어 전송이 끝나면 놓는 STAGING 텍스처
         Descriptor,    ///< 셰이더 가시 디스크립터 힙과 디스크립터 풀
-        MaxKinds
+        Count
     };
-
-    /** @brief 추적기 항목 수입니다(`MaxKinds` 를 뺀 값의 개수). */
-    inline constexpr uint32 kRHIMemoryKindCount = static_cast<uint32>( RHIMemoryKind::MaxKinds );
 
     /** @brief `recordAllocation` 에 넘기는 "크기를 모름" 값입니다. 그 자원은 바이트가 아니라 "크기 모름" 항목으로 셉니다. */
     inline constexpr uint64 kRHIMemoryUnknownBytes = 0;
@@ -65,11 +61,8 @@ namespace sw
         Buffer,       ///< `RHIBufferHandle`
         Texture,      ///< `RHITextureHandle`
         DeviceObject, ///< 핸들이 없는 디바이스 내부 객체(스테이징 링, 디스크립터 힙, 풀). 네이티브 객체 주소로 구분한다.
-        MaxSpaces
+        Count
     };
-
-    /** @brief 키 공간 수입니다. */
-    inline constexpr uint32 kRHIMemoryKeySpaceCount = static_cast<uint32>( RHIMemoryKeySpace::MaxSpaces );
 
     /** @brief 추적기의 키입니다. 만들 때 준 키를 해제할 때 그대로 줍니다. */
     struct RHIMemoryKey
@@ -197,7 +190,7 @@ namespace sw
     {
     public:
         /**
-         * @brief 텍스처 서술이 어느 항목에 속하는지 정합니다. 네 백엔드가 이 판정 하나를 씁니다.
+         * @brief 텍스처 서술이 어느 항목에 속하는지 정합니다. 다섯 백엔드가 이 판정 하나를 씁니다.
          * @details 트랜지언트 풀이 만든 것(`_bIsTransient`)이 먼저이고, 렌더 타깃, 깊이, UAV 면 RenderTarget, 나머지는 Texture 다.
          */
         static RHIMemoryKind classifyTexture( const RHITextureDesc& desc );
@@ -227,7 +220,7 @@ namespace sw
          */
         void recordAllocation( const RHIMemoryKey& key, RHIMemoryKind kind, uint64 bytes );
         /**
-         * @brief 텍스처 하나를 서술 @p desc 의 항목(`classifyTexture`) · 모양과 함께 올립니다. 네 백엔드가 텍스처를 만드는 곳에서 이것 하나를 부른다.
+         * @brief 텍스처 하나를 서술 @p desc 의 항목(`classifyTexture`) · 모양과 함께 올립니다. 다섯 백엔드가 텍스처를 만드는 곳에서 이것 하나를 부른다.
          * @details 모양은 자원 목록(`collectResources`)이 그대로 내준다 — 백엔드마다 서술을 다시 읽어 맞추지 않게 공통 면을 여기 하나로 둔다.
          */
         void recordTexture( RHITextureHandle textureHandle, const RHITextureDesc& desc, uint64 bytes );
@@ -246,7 +239,7 @@ namespace sw
         /** @brief 모든 항목의 바이트 합입니다(크기 모름 항목 제외). */
         uint64 getTrackedBytes() const;
         /** @brief 항목을 바이트가 큰 순서로 늘어놓습니다(같으면 enum 순서). 보고와 에디터 패널이 같은 순서를 씁니다. */
-        array<RHIMemoryKind, kRHIMemoryKindCount> makeKindOrderByLiveBytes() const;
+        array<RHIMemoryKind, kEnumCount<RHIMemoryKind>> makeKindOrderByLiveBytes() const;
 
         /** @brief 이 추적기의 바이트 기준입니다. */
         RHIMemorySizeBasis getSizeBasis() const { return _sizeBasis; }
@@ -284,8 +277,8 @@ namespace sw
 
     private:
         mutable mutex                    _mutex;
-        unordered_map<uint64, LiveEntry> _arrMapIDToEntry[kRHIMemoryKeySpaceCount] SW_GUARDED_BY( _mutex );
-        RHIMemoryKindStats               _arrStat[kRHIMemoryKindCount] SW_GUARDED_BY( _mutex );
+        unordered_map<uint64, LiveEntry> _arrMapIDToEntry[kEnumCount<RHIMemoryKeySpace>] SW_GUARDED_BY( _mutex );
+        RHIMemoryKindStats               _arrStat[kEnumCount<RHIMemoryKind>] SW_GUARDED_BY( _mutex );
         RHIMemoryBudget _driverBudget    SW_GUARDED_BY( _mutex );
         RHIMemorySizeBasis               _sizeBasis;
     };

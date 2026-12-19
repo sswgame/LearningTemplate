@@ -12,8 +12,6 @@
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 
-#include "Engine/Graphics/RHI/RHIMinimal.h"
-
 struct ImDrawData;
 
 namespace sw

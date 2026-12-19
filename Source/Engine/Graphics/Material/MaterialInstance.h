@@ -130,8 +130,6 @@ namespace sw
         uint64 getPreviousPermutationHash() const;
         /** @brief 파라미터가 오버라이드됐으면 true 입니다. */
         bool isParameterOverridden( hashed_string name ) const;
-        /** @brief 리플렉션과 파라미터를 대조합니다. */
-        bool validateParametersWithReflection( const ShaderReflectionData& reflectionData ) const;
 
     private:
         /**
@@ -185,6 +183,8 @@ namespace sw
         /** @brief 부모의 @p name 칸이 정적 종류(키워드를 내는 칸)면 오류를 남기고 true 입니다 — 값 API 가 거절한다. */
         bool rejectStaticValue( hashed_string name ) const;
         /** @brief 이름의 값 덮어쓰기입니다. 없으면 nullptr 입니다. */
+        const ValueOverride* findValueOverride( hashed_string name ) const;
+        /** @brief 이름의 값 덮어쓰기입니다(고칠 수 있는 판). 없으면 nullptr 입니다. */
         ValueOverride* findValueOverride( hashed_string name );
         /** @brief float 덮어쓰기를 씁니다. 같은 모양의 같은 값(비트)이면 사본을 낡게 하지 않는다 — 틱마다 값을 쓰는 물 · 식생이 값이 그대로일 때 사본을 다시 만들지 않는다. */
         void assignFloats( hashed_string name, ValueKind kind, const float32* pValue, uint32 count );
@@ -253,14 +253,11 @@ namespace sw
         /** @brief 텍스처 덮어쓰기를 빌린 디바이스입니다. 반환할 때 씁니다(디바이스가 죽으면 clearRHI 가 비웁니다). */
         IRHIDevice* _pTextureDevice;
 
-        mutable vector<string> _listCachedDefine;
-        mutable uint64         _cachedPermutationHash;
-        mutable uint64         _previousPermutationHash; ///< 정의를 다시 만들기 직전의 `_cachedPermutationHash`
-        mutable uint64         _parentPermutationHash;
-        mutable uint32         _parentLoadGeneration; ///< 정의를 만들 때의 부모 `getLoadGeneration()`. 다르면 부모를 다시 읽은 것이라 정의를 다시 만든다
-        mutable uint8          _bDefinesDirty : 1;
-        uint8                  _bRebuildAll   : 1; ///< 값 하나가 아니라 목록 · 텍스처가 바뀌었다 — 다음 사본은 부모 바이트에서 통째로 짓는다
-        [[maybe_unused]] uint8 _instReserved  : 6;
+        mutable MaterialDefineCache _defineCache;
+        mutable uint64              _parentPermutationHash;
+        mutable uint32              _parentLoadGeneration; ///< 정의를 만들 때의 부모 `getLoadGeneration()`. 다르면 부모를 다시 읽은 것이라 정의를 다시 만든다
+        uint8                       _bRebuildAll  : 1;     ///< 값 하나가 아니라 목록 · 텍스처가 바뀌었다 — 다음 사본은 부모 바이트에서 통째로 짓는다
+        [[maybe_unused]] uint8      _instReserved : 7;
 
         /** @brief 디바이스 수명 통보를 받아 위 `releaseRHI` · `clearRHI` 로 넘긴다(상속 대신 멤버 — 이 헤더가 RHI 를 include 하지 않는다). 마지막 멤버라 먼저 사라진다. */
         unique_ptr<RHIRenderResourceHook<MaterialInstance>> _renderResourceHook;

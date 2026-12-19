@@ -35,6 +35,9 @@ namespace sw
 {
     class IRHIDevice;
 
+    /** @brief 구간 풀(정점 · 모프 · 스킨 · VAT)에서 자리를 받지 못한 항목의 시작 값입니다. 셰이더의 kInvalidIndex 와 같아 그 배치는 변형 · 풀 없이 다룬다. */
+    inline constexpr uint32 kInvalidPoolBase = constant::invalid_index::kUint32;
+
     /**
      * @class GPUSpanPool
      * @brief 키마다 구간 `TPolicy::kSpanCount` 개를 할당기 `TPolicy::kAllocatorCount` 개에서 내주고, 프레임 집합에 맞춰 들이고 내보냅니다.
@@ -48,10 +51,7 @@ namespace sw
 
         static constexpr uint32 kSpanCount      = TPolicy::kSpanCount;
         static constexpr uint32 kAllocatorCount = TPolicy::kAllocatorCount;
-        /** @brief 구간을 받지 못한 항목의 시작 값입니다. */
-        static constexpr uint32 kInvalidBase = constant::invalid_index::kUint32;
-
-        /** @brief 풀에 든 키 하나의 기록입니다. 첫 구간의 시작이 `kInvalidBase` 면 자리를 받지 못했다(예산 · 상한). */
+        /** @brief 풀에 든 키 하나의 기록입니다. 첫 구간의 시작이 `kInvalidPoolBase` 면 자리를 받지 못했다(예산 · 상한). */
         struct Entry
         {
             Payload _payload{};
@@ -59,7 +59,7 @@ namespace sw
             uint32  _markCount{ 0 };         ///< 이번 갱신에서 이 키를 표시한 수(같은 스킨 원본 · 정점 애니메이션 테이블을 나눠 쓰는 메시 수)
             uint32  _arrBase[kSpanCount]{};  ///< 구간 시작. 크기 0 인 구간은 할당하지 않고 0 이다
             uint32  _arrCount[kSpanCount]{}; ///< 구간 크기(그 할당기의 단위)
-            bool    isPlaced() const { return _arrBase[0] != kInvalidBase; }
+            bool    isPlaced() const { return _arrBase[0] != kInvalidPoolBase; }
         };
 
         /**
@@ -95,7 +95,7 @@ namespace sw
                 entry._markCount  = 1;
                 for ( uint32 span = 0; span < kSpanCount; ++span )
                 {
-                    entry._arrBase[span]  = kInvalidBase;
+                    entry._arrBase[span]  = kInvalidPoolBase;
                     entry._arrCount[span] = arrCount[span];
                 }
                 _listAdded.push_back( key );
@@ -307,7 +307,7 @@ namespace sw
         {
             for ( uint32& base : inoutEntry._arrBase )
             {
-                base = kInvalidBase;
+                base = kInvalidPoolBase;
             }
         }
 

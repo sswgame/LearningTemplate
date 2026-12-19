@@ -21,6 +21,7 @@
 #include "Engine/Graphics/RHI/Transfer/RHITextureTransferUtil.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
+#include "Engine/Graphics/RHI/Vulkan/VulkanResultCheck.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -37,6 +38,32 @@ namespace sw
             const VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::requireImageUse( oldLayout ), VulkanRHIBarrier::requireImageUse( newLayout ) );
             const VkImageMemoryBarrier         barrier    = VulkanRHIBarrier::makeImageBarrier( image, oldLayout, newLayout, aspect, transition );
             vkCmdPipelineBarrier( cmd, transition._sourceStages, transition._destinationStages, 0, 0, nullptr, 0, nullptr, 1, &barrier );
+        }
+
+        /**
+         * @brief @p stageDesc 의 SPIR-V 로 셰이더 모듈을 만들어 @p outModule 에 들리고 파이프라인 스테이지 서술을 채웁니다. 진입점 글은 @p stageDesc 가 들고 있어야 한다.
+         * @return 못 만들면 @p pStageName · @p pLabel 로 `VulkanRHIDevice.CreateShaderModuleFailed` 를 남기고 false 입니다(빈 모듈로 파이프라인을 만들면 검증 오류 · 드라이버 크래시가 된다).
+         */
+        bool createShaderStage( VkDevice device, VkShaderStageFlagBits stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, const utf8* pLabel,
+                                VulkanOwned<VkShaderModule>& outModule, VkPipelineShaderStageCreateInfo& outStage )
+        {
+            VkShaderModuleCreateInfo moduleInfo{};
+            moduleInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+            moduleInfo.codeSize = stageDesc._bytecode.size();
+            moduleInfo.pCode    = reinterpret_cast<const uint32*>( stageDesc._bytecode.data() );
+            VkShaderModule shaderModule{ VK_NULL_HANDLE };
+            if ( isVkSuccess( vkCreateShaderModule( device, &moduleInfo, nullptr, &shaderModule ), "vkCreateShaderModule" ) == false || shaderModule == VK_NULL_HANDLE )
+            {
+                SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateShaderModuleFailed", "vkCreateShaderModule 이 %# 셰이더 '%#' 에서 실패했다", pStageName, pLabel );
+                return false;
+            }
+            outModule.attach( device, shaderModule );
+            outStage        = VkPipelineShaderStageCreateInfo{};
+            outStage.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+            outStage.stage  = stage;
+            outStage.module = shaderModule;
+            outStage.pName  = stageDesc._entryPoint.c_str();
+            return true;
         }
 
         /** @brief 큐 패밀리 소유권 이전 한쪽(`VulkanRHIBarrier::makeImageRelease` · `makeImageAcquire`)을 @p cmd 에 기록합니다. 1.2 의 레거시 배리어다. */
@@ -85,8 +112,8 @@ namespace sw
                 // TRANSFER_SRC: 어느 구조 버퍼든 비동기 되읽기(`copyBufferToReadback`)의 원본이 될 수 있다 — IRHICommandList 계약이 원본을 가리지 않는다(다른 백엔드는 복사 원본 제한이 없다).
                 constexpr uint32 usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT |
                                          VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
-                // 구조 버퍼는 GPU 가 읽고 쓴다(인스턴스 · 컬링 · 라이트 그리드). 기기 로컬이고, 갱신은 늘 스테이징 복사다(`updateBufferRegions`). 곱은 32비트에 담긴다(앞단이 봤다).
-                return uploadInitialContent( createVulkanBuffer( static_cast<uint64>( desc._elementSize ) * desc._elementCount, usage, 0, VulkanBufferMemory::DeviceLocal, "StructuredBuffer" ), desc );
+                // 구조 버퍼는 GPU 가 읽고 쓴다(인스턴스 · 컬링 · 라이트 그리드). 기기 로컬이고, 갱신은 늘 스테이징 복사다(`updateBufferRegions`).
+                return uploadInitialContent( createVulkanBuffer( desc._sizeBytes, usage, 0, VulkanBufferMemory::DeviceLocal, "StructuredBuffer" ), desc );
             }
             case RHIBufferKind::Vertex:
             {
@@ -112,37 +139,10 @@ namespace sw
             case RHIBufferKind::Readback:
             {
                 // 읽기 버퍼는 CPU 가 맵해 읽는다 — 호스트 보임이다.
-                return createVulkanBuffer( static_cast<uint64>( desc._elementSize ) * desc._elementCount, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 0, VulkanBufferMemory::HostRead, "ReadbackBuffer" );
+                return createVulkanBuffer( desc._sizeBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 0, VulkanBufferMemory::HostRead, "ReadbackBuffer" );
             }
         }
         return nullptr;
-    }
-
-    void VulkanRHIDevice::writeConstantBuffer( const RHICheckedBufferWrite& write )
-    {
-        const RHIBufferHandle buffer = write.getBuffer();
-        const void* const     pData  = write.getData();
-        const uint32          size   = write.getSize();
-        // 이번 프레임 칸에 쓰고, 나머지 칸은 링이 그 칸으로 돌아올 때 채운다(`RHIConstantBufferMirror` — 값이 바뀔 때만 쓰는 머티리얼 버퍼가
-        // 세 프레임 중 두 프레임을 옛 값으로 그리던 것). 링 상수버퍼가 아니면(칸 크기가 없다) 버퍼 앞에 그대로 쓴다.
-        // 디스크립터는 여기서 손대지 않는다. 드로우 직전 슬롯 세트를 쓸 때(flushBindings) 이번 프레임 칸의 오프셋을 넣는다.
-        VulkanRHIDevice::VulkanBufferRecord* const pRecord = resolveAllocatedBuffer( buffer );
-        if ( pRecord == nullptr || pRecord->_cbSlotSize == 0 )
-        {
-            // 호스트가 보는 버퍼만 곧바로 쓴다(할당이 매핑해 둔다). 기기 로컬 버퍼에 온 쓰기는 부르는 쪽의 결함이다. 크기는 입구가 봤다.
-            const bool bWritable = pRecord != nullptr && pRecord->_memory._pMapped != nullptr;
-            SW_ASSERT( bWritable && "updateConstantBuffer needs a host visible buffer" );
-            if ( bWritable )
-            {
-                Memory::copy( pRecord->_memory._pMapped, pData, size );
-                _memoryAllocator.flush( pRecord->_memory, 0, size );
-            }
-            return;
-        }
-        SW_PROFILE_COUNT( "RT.Bind.constantBufferWrites", 1 );
-        _constantBufferMirror.write( buffer, 0, getFrameSlot() % constant::render::kMaxFrameCountInFlight, pData, size,
-                                     [this]( RHIBufferHandle target, uint32 slot, uint32 offset, const void* pBytes, uint32 byteCount )
-        { writeConstantBufferSlot( target, slot, offset, pBytes, byteCount ); } );
     }
 
     uint64 VulkanRHIDevice::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
@@ -156,7 +156,8 @@ namespace sw
 
     void VulkanRHIDevice::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
     {
-        // 페이지는 링 상수 버퍼다 — 이번 프레임 칸의 구간 오프셋에 쓰고 나머지 칸은 미러가 같은 오프셋에 채운다.
+        // 상수 버퍼 · 페이지는 모두 링이다(createBufferNative 가 칸 크기를 적는다). 이번 프레임 칸의 구간 오프셋에 쓰고 나머지 칸은 미러가 같은 오프셋에 채운다.
+        // 디스크립터는 여기서 손대지 않는다. 드로우 직전 슬롯 세트를 쓸 때(flushBindings) 이번 프레임 칸의 오프셋을 넣는다.
         const VulkanRHIDevice::VulkanBufferRecord* const pRecord = resolveAllocatedBuffer( write.getBuffer() );
         if ( pRecord == nullptr || pRecord->_cbSlotSize == 0 )
             return;
@@ -240,15 +241,10 @@ namespace sw
         // 조각을 모두 한 스테이징에 모아 배리어 한 쌍 · 복사 한 번으로 끝낸다. 조각마다 부르면
         // 스테이징 확보와 제출이 그만큼 되풀이된다(DX12 에서 호출당 ~3.3 us).
         // `vkCmdCopyBuffer` 는 영역 배열을 그대로 받으므로 여기서는 나눌 이유가 아예 없다.
-        constexpr uint32     kCopyAlignment = 4;
         vector<VkBufferCopy> listRegion;
         listRegion.reserve( regionCount );
-        // 조각마다 버퍼 안이어도 합은 32 비트를 넘을 수 있다(겹친 조각). 64 비트로 더한다.
-        uint64 totalSize = 0;
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
-        {
-            totalSize += MathUtil::align( static_cast<uint64>( regions.getRegion( regionIndex )._sizeBytes ), uint64{ kCopyAlignment } );
-        }
+        // 조각 크기는 정렬 단위의 배수다(`RHICheckedBufferRegions::check`). 합은 64 비트다 — 겹친 조각이면 32 비트를 넘을 수 있다.
+        const uint64 totalSize = regions.getTotalBytes();
         if ( totalSize == 0 )
             return RHISubmitResult::Accepted;
 
@@ -277,22 +273,15 @@ namespace sw
             return RHISubmitResult::Busy;
 
         const VulkanAllocation& staging = _arrStructuredUploadSlot[getFrameSlot()]._memory;
-        uint64                  cursor{ stagingOffset };
+        regions.packTo( staging._pMapped + stagingOffset );
+        uint64 cursor{ stagingOffset };
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
-
-            Memory::copy( staging._pMapped + cursor, regions.getRegionSource( regionIndex ), region._sizeBytes );
-
-            VkBufferCopy vkRegion{};
-            vkRegion.srcOffset = cursor;
-            vkRegion.dstOffset = region._destinationOffset;
-            vkRegion.size      = region._sizeBytes;
-            listRegion.push_back( vkRegion );
-
-            cursor += MathUtil::align( static_cast<uint64>( region._sizeBytes ), uint64{ kCopyAlignment } );
+            listRegion.push_back( VkBufferCopy{ cursor, region._destinationOffset, region._sizeBytes } );
+            cursor += region._sizeBytes;
         }
         if ( listRegion.empty() )
             return RHISubmitResult::Accepted;
@@ -322,15 +311,7 @@ namespace sw
             return nullptr;
         // 첫 내용은 업로드 커맨드버퍼로 간다(링 스테이징에 나눠 쓰고 CPU 대기 없음). 다음 그래픽스 제출이 그 버퍼를 제출 배열 맨 앞에 두므로,
         // 새 버퍼를 읽는 어느 그리기(이 호출 뒤에 기록된다)보다 먼저 실행된다 — 렌더 스레드 · 워커 · 프레임 밖 모두 같은 길이다.
-        if ( recordUploadCopy( pData, sizeBytes, handle, 0 ) == false )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.DeviceLocalUploadFailed", "Failed to record a %#-byte device-local upload", sizeBytes );
-            RHIReleasedResource released;
-            if ( destroyBufferNative( handle, released ) )
-                enqueueGPURelease( released._release ); // 아직 추적기에 오르지 않았다(입구가 만든 뒤에 올린다)
-            return nullptr;
-        }
-        return handle;
+        return finishInitialUpload( handle, recordUploadCopy( pData, sizeBytes, handle, 0 ), sizeBytes, "createBuffer(Vertex) · createBuffer(Index)" );
     }
 
     bool VulkanRHIDevice::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
@@ -447,14 +428,9 @@ namespace sw
     {
         // 메모리 종류는 힙에 놓일 첨부(렌더 타깃 · 샘플 — `TransientAttachmentPool::allocatePlaced`)의 이미지가 받는 종류에서 고른다. 놓을 때 그 이미지의 memoryTypeBits 가
         // 이 종류를 받는지 다시 본다(VUID-VkBindImageMemoryInfo-memory-01612) — 받지 않으면 그 첨부는 만들지 않는다.
-        constexpr uint32 kProbeExtent = 64; // 메모리 종류만 묻는 이미지다 — 크기는 종류에 상관없다
-        RHITextureDesc   probeDesc{};
-        probeDesc._width             = kProbeExtent;
-        probeDesc._height            = kProbeExtent;
-        probeDesc._format            = RHIFormat::R8G8B8A8_UNORM;
-        probeDesc._bIsRenderTarget   = SW_TRUE;
-        probeDesc._bIsShaderResource = SW_TRUE;
-        VkImageCreateInfo imageInfo{};
+        constexpr uint32     kProbeExtent = 64; // 메모리 종류만 묻는 이미지다 — 크기는 종류에 상관없다
+        const RHITextureDesc probeDesc    = RHITextureDesc::makeColorTarget( kProbeExtent, kProbeExtent, RHIFormat::R8G8B8A8_UNORM );
+        VkImageCreateInfo    imageInfo{};
         if ( populateImageCreateInfo( probeDesc, imageInfo ) == false )
             return nullptr;
         const optional<VkMemoryRequirements> probeRequirements = _memoryAllocator.queryImageRequirements( imageInfo, "vkCreateImage (transient heap probe)" );
@@ -467,28 +443,26 @@ namespace sw
         if ( _memoryAllocator.allocateHeap( requirements, "TransientHeap", pHeap->_memory ) == false )
             return nullptr;
         pHeap->_pOwner = &_memoryAllocator;
-        const RHITransientHeapHandle handle{ _transientHeapAllocator.allocate() };
-        _mapTransientHeap.emplace( handle, std::move( pHeap ) );
-        return handle;
+        return _transientHeaps.add( std::move( pHeap ) );
     }
 
     bool VulkanRHIDevice::destroyTransientHeapNative( RHITransientHeapHandle heap )
     {
         // 그 위의 placed 텍스처가 각자 힙 참조를 든다 — 핸들 표에서만 지운다. 마지막 텍스처의 해제 대리자가 (펜스 뒤) 놓일 때 메모리가 풀린다.
-        return _mapTransientHeap.erase( heap ) != 0;
+        return _transientHeaps.erase( heap );
     }
 
     RHITextureHandle VulkanRHIDevice::createTextureNative( const RHITextureDesc& desc )
     {
         if ( desc._placement._heap == nullptr )
             return createTextureResource( desc, nullptr, 0 );
-        const auto it = _mapTransientHeap.find( desc._placement._heap );
-        if ( it == _mapTransientHeap.end() )
+        const shared_ptr<VulkanRHIDevice::VulkanHeapMemory>* const pHeap = _transientHeaps.find( desc._placement._heap );
+        if ( pHeap == nullptr )
         {
             SW_LOG_ERROR_ID( "VulkanRHIDevice.PlacedTextureNoHeap", "createTexture: transient heap %# does not exist", desc._placement._heap.getPacked() );
             return nullptr;
         }
-        return createTextureResource( desc, it->second, desc._placement._offsetBytes );
+        return createTextureResource( desc, *pHeap, desc._placement._offsetBytes );
     }
 
     RHITextureHandle VulkanRHIDevice::createTextureResource( const RHITextureDesc& desc, const shared_ptr<VulkanRHIDevice::VulkanHeapMemory>& pHeap, uint64 offsetBytes )
@@ -503,15 +477,13 @@ namespace sw
         record._width       = desc._width;
         record._height      = desc._height;
         record._format      = static_cast<uint32>( format );
-        record._rhiFormat   = static_cast<uint32>( desc._format );
+        record._info        = RHITextureInfo::fromDesc( desc );
         record._mipLevels   = imageInfo.mipLevels;
         record._arrayLayers = desc._arraySize;
         record._dimension   = desc._dimension;
         record._layout.initialize( static_cast<uint16>( imageInfo.mipLevels ), static_cast<uint16>( desc._arraySize ), static_cast<uint32>( VK_IMAGE_LAYOUT_UNDEFINED ) );
-        record._bRenderTarget    = desc._bIsRenderTarget ? 1 : 0;
-        record._bDepthStencil    = desc._bIsDepthStencil ? 1 : 0;
-        record._bShaderResource  = desc._bIsShaderResource;
-        record._bUnorderedAccess = desc._bIsUnorderedAccess;
+        record._bRenderTarget = desc._bIsRenderTarget ? 1 : 0;
+        record._bDepthStencil = desc._bIsDepthStencil ? 1 : 0;
 
         uint64 allocationBytes{ 0 };
         if ( pHeap != nullptr )
@@ -553,7 +525,7 @@ namespace sw
         viewInfo.subresourceRange.layerCount     = desc._arraySize;
 
         VkImageView imageView{ VK_NULL_HANDLE };
-        if ( vkCreateImageView( _device.get(), &viewInfo, nullptr, &imageView ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateImageView( _device.get(), &viewInfo, nullptr, &imageView ), "vkCreateImageView" ) == false )
         {
             _memoryAllocator.destroyImage( record._image, record._memory );
             SW_LOG_ERROR_ID( "VulkanRHIDevice.FailedCreateVkImageViewTexture", "Failed to create the VkImageView for a texture." );
@@ -590,7 +562,7 @@ namespace sw
                 sliceInfo.subresourceRange.baseArrayLayer = slice;
                 sliceInfo.subresourceRange.layerCount     = 1;
                 VkImageView sliceView{ VK_NULL_HANDLE };
-                if ( vkCreateImageView( _device.get(), &sliceInfo, nullptr, &sliceView ) != VK_SUCCESS )
+                if ( isVkSuccess( vkCreateImageView( _device.get(), &sliceInfo, nullptr, &sliceView ), "vkCreateImageView" ) == false )
                 {
                     SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateTextureSliceViewCreation", "createTexture: slice view %# creation failed", slice );
                     break;
@@ -608,18 +580,19 @@ namespace sw
 
     // 전송(RHIAsyncUploads U6): 소스를 업로드 링에 복사하고, 전송 작업 하나에 기록해 펜스와 함께 낸 뒤 기다리지 않고 티켓을 준다. 완료는 pollTransfer 가 펜스로 본다.
     // 길이 유지(긴 함수 정리 기준): 검사 · 링 복사 · 기록 · 제출 · 레코드 갱신의 순서가 곧 의미라 나누지 않는다.
+    bool VulkanRHIDevice::pollTextureTransferReadyNative()
+    {
+        // 잃은 장치의 큐는 제출을 받지 못하고 펜스는 끝나지 않는다.
+        const bool bDeviceReady = _device.isValid() && _graphicsQueue != VK_NULL_HANDLE;
+        return bDeviceReady && _objects._transferCommandPool.get() != VK_NULL_HANDLE && isDeviceLost() == false;
+    }
+
     RHITransferSubmit VulkanRHIDevice::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
-        const RHITextureHandle                texture                   = upload.getTexture();
-        VulkanRHIDevice::VulkanTextureRecord* pRecord                   = resolveTexture( texture );
-        const bool                            bTextureUploadUnavailable = pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE || _device.isValid() == false ||
-                                               _graphicsQueue == VK_NULL_HANDLE || _objects._transferCommandPool.get() == VK_NULL_HANDLE || isDeviceLost();
-        if ( bTextureUploadUnavailable )
-        {
-            // 장치를 잃었으면 진입에서 Rejected 다(계약 2) — 잃은 장치의 큐는 제출을 받지 못하고 펜스는 끝나지 않는다.
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.SubmitTextureUploadTextureDeviceNot", "submitTextureUpload: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle                texture = upload.getTexture();
+        VulkanRHIDevice::VulkanTextureRecord* pRecord = resolveTexture( texture );
+        if ( pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
         // 형식(깊이 거절) · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
         const RHIFormat format   = upload.getInfo()._format;
         const uint32    mipCount = upload.getMipCount();
@@ -699,16 +672,11 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 전체 업로드와 같은 순서(검사 · 링 복사 · 기록 · 제출 · 레코드 갱신)라 나누지 않는다.
     RHITransferSubmit VulkanRHIDevice::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
-        const RHITextureHandle                texture                         = upload.getTexture();
-        const RHITextureRegionUploadDesc&     desc                            = upload.getRegion();
-        VulkanRHIDevice::VulkanTextureRecord* pRecord                         = resolveTexture( texture );
-        const bool                            bTextureRegionUploadUnavailable = pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE || _device.isValid() == false ||
-                                                     _graphicsQueue == VK_NULL_HANDLE || _objects._transferCommandPool.get() == VK_NULL_HANDLE || isDeviceLost();
-        if ( bTextureRegionUploadUnavailable )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.SubmitTextureRegionUploadTextureMissingDepth", "submitTextureRegionUpload: texture %# is missing, or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle                texture = upload.getTexture();
+        const RHITextureRegionUploadDesc&     desc    = upload.getRegion();
+        VulkanRHIDevice::VulkanTextureRecord* pRecord = resolveTexture( texture );
+        if ( pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
         // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload).
         const RHIFormat format   = upload.getInfo()._format;
         const uint32    rowBytes = upload.getRowBytes();
@@ -814,16 +782,11 @@ namespace sw
     {
         // 여기의 실패는 모두 소리를 낸다(형제인 submitTextureUpload 와 같다). 리드백은 오프스크린 렌더 문제가
         // 드러나는 경로라 "거절인데 이유가 없다" 가 곧 긴 추적이 된다. 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback).
-        const RHITextureHandle                texture                     = checked.getTexture();
-        const RHITextureMipSpan&              outLayout                   = checked.getLayout();
-        VulkanRHIDevice::VulkanTextureRecord* pRecord                     = resolveTexture( texture );
-        const bool                            bTextureReadbackUnavailable = pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE || _device.isValid() == false ||
-                                                 _graphicsQueue == VK_NULL_HANDLE || _objects._transferCommandPool.get() == VK_NULL_HANDLE || isDeviceLost();
-        if ( bTextureReadbackUnavailable )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.SubmitTextureReadbackTextureDeviceNot", "submitTextureReadback: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle                texture   = checked.getTexture();
+        const RHITextureMipSpan&              outLayout = checked.getLayout();
+        VulkanRHIDevice::VulkanTextureRecord* pRecord   = resolveTexture( texture );
+        if ( pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
         // 깊이는 깊이 aspect 만 복사한다(텍셀마다 4 바이트). D24 는 아래 24비트가 깊이라 가져갈 때 0..1 float32 로 바꾸고, D32 계열은 이미 float32 다(kRHIDepthReadbackFormat).
         const uint32    mip          = checked.getMip();
         const uint32    arraySlice   = checked.getArraySlice();
@@ -957,16 +920,7 @@ namespace sw
         const VulkanRHIDevice::VulkanTextureRecord* const pRecord = resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_views._imageView.isValid() == false )
             return false;
-        outInfo._format               = pRecord->_bDepthStencil != SW_FALSE ? constant::render::kDepthStencilFormat : static_cast<RHIFormat>( pRecord->_rhiFormat );
-        outInfo._width                = pRecord->_width;
-        outInfo._height               = pRecord->_height;
-        outInfo._mipLevels            = pRecord->_mipLevels;
-        outInfo._arraySize            = pRecord->_arrayLayers;
-        outInfo._bRenderTarget        = pRecord->_bRenderTarget != SW_FALSE && pRecord->_bDepthStencil == SW_FALSE ? SW_TRUE : SW_FALSE;
-        outInfo._bDepthStencil        = pRecord->_bDepthStencil;
-        outInfo._dimension            = pRecord->_dimension;
-        outInfo._bShaderResource      = pRecord->_bShaderResource;
-        outInfo._bUnorderedAccess     = pRecord->_bUnorderedAccess;
+        outInfo                       = pRecord->_info;
         outInfo._bFirstUploadComplete = _transferSerials.isFirstUploadComplete( pRecord->_transferSerials ) ? SW_TRUE : SW_FALSE;
         return true;
     }
@@ -1182,87 +1136,30 @@ namespace sw
             return nullptr;
         }
 
-        VkShaderModuleCreateInfo vsInfo{};
-        vsInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-        vsInfo.codeSize = vsStage._bytecode.size();
-        vsInfo.pCode    = reinterpret_cast<const uint32*>( vsStage._bytecode.data() );
-        // 모듈을 못 만들면 PSO 도 만들지 않는다(핸들 0). 결과를 보지 않으면 빈 모듈로 파이프라인을 만들려다 검증 오류 · 드라이버 크래시가 된다.
-        VkShaderModule vertShaderModule{ VK_NULL_HANDLE };
-        if ( vkCreateShaderModule( _device.get(), &vsInfo, nullptr, &vertShaderModule ) != VK_SUCCESS || vertShaderModule == VK_NULL_HANDLE )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateVkCreateShaderModuleFailedVertex", "createPipelineState: vkCreateShaderModule failed for the vertex shader '%#'", desc._vertexShaderPath );
-            return nullptr;
-        }
         // 스테이지 모듈(정점 · 픽셀 · 지오메트리 · 헐 · 도메인)은 여기 담는다. 파이프라인을 만든 뒤든 중간에 돌아가든 이 함수가 끝날 때 놓인다.
-        VulkanOwned<VkShaderModule> arrOwnedModule[5];
-        uint32                      ownedModuleCount{ 0 };
-        arrOwnedModule[ownedModuleCount++].attach( _device.get(), vertShaderModule );
-
-        VkShaderModule fragShaderModule{ VK_NULL_HANDLE };
-        if ( bHasPixelShader )
-        {
-            VkShaderModuleCreateInfo psInfo{};
-            psInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-            psInfo.codeSize = psStage._bytecode.size();
-            psInfo.pCode    = reinterpret_cast<const uint32*>( psStage._bytecode.data() );
-            if ( vkCreateShaderModule( _device.get(), &psInfo, nullptr, &fragShaderModule ) != VK_SUCCESS || fragShaderModule == VK_NULL_HANDLE )
-            {
-                SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateVkCreateShaderModuleFailedPixel", "createPipelineState: vkCreateShaderModule failed for the pixel shader '%#'", desc._pixelShaderPath );
-                return nullptr;
-            }
-            arrOwnedModule[ownedModuleCount++].attach( _device.get(), fragShaderModule );
-        }
-
-        VkPipelineShaderStageCreateInfo vertShaderStageInfo{};
-        vertShaderStageInfo.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-        vertShaderStageInfo.stage  = VK_SHADER_STAGE_VERTEX_BIT;
-        vertShaderStageInfo.module = vertShaderModule;
-        // 컴파일에 쓴 진입점과 같은 이름이어야 한다. "VSMain" 으로 박으면 파이프라인 XML 이 다른 진입점을 쓰는 순간
-        // Vulkan 만 파이프라인 생성에 실패한다(desc 는 이 함수가 끝날 때까지 살아 있다).
-        vertShaderStageInfo.pName = vsStage._entryPoint.c_str();
-
-        VkPipelineShaderStageCreateInfo fragShaderStageInfo{};
-        if ( bHasPixelShader )
-        {
-            fragShaderStageInfo.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-            fragShaderStageInfo.stage  = VK_SHADER_STAGE_FRAGMENT_BIT;
-            fragShaderStageInfo.module = fragShaderModule;
-            fragShaderStageInfo.pName  = psStage._entryPoint.c_str();
-        }
-
-        // 선택 스테이지(지오메트리 · 헐 · 도메인). 진입점 글은 `stages` 가 이 함수 끝까지 들고 있다. 장치 기능이 없는 스테이지는 앞단이 기동 능력으로 이미 거절했다.
+        // 모듈을 하나라도 못 만들면 PSO 도 만들지 않는다(핸들 0). 진입점은 컴파일에 쓴 이름이다("VSMain" 으로 박으면 다른 진입점을 쓰는 XML 에서 Vulkan 만 실패한다).
+        // 선택 스테이지는 장치 기능이 없으면 앞단이 기동 능력으로 이미 거절했다.
+        VulkanOwned<VkShaderModule>     arrOwnedModule[5];
         VkPipelineShaderStageCreateInfo arrShaderStage[5]{};
         uint32                          shaderStageCount{ 0 };
-        arrShaderStage[shaderStageCount++] = vertShaderStageInfo;
-        if ( bHasPixelShader )
-            arrShaderStage[shaderStageCount++] = fragShaderStageInfo;
-        const auto addOptionalStage = [&]( VkShaderStageFlagBits stage, const RHICompiledShaderStage& stageDesc )
+        const auto                      addStage = [&]( VkShaderStageFlagBits stage, const RHICompiledShaderStage& stageDesc, const utf8* pStageName, const string& path )
         {
-            VkShaderModuleCreateInfo moduleInfo{};
-            moduleInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-            moduleInfo.codeSize = stageDesc._bytecode.size();
-            moduleInfo.pCode    = reinterpret_cast<const uint32*>( stageDesc._bytecode.data() );
-            VkShaderModule shaderModule{ VK_NULL_HANDLE };
-            if ( vkCreateShaderModule( _device.get(), &moduleInfo, nullptr, &shaderModule ) != VK_SUCCESS )
-                return false;
-            arrOwnedModule[ownedModuleCount++].attach( _device.get(), shaderModule );
-            VkPipelineShaderStageCreateInfo& stageInfo = arrShaderStage[shaderStageCount++];
-            stageInfo.sType                            = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-            stageInfo.stage                            = stage;
-            stageInfo.module                           = shaderModule;
-            stageInfo.pName                            = stageDesc._entryPoint.c_str();
-            return true;
+            const bool bCreated = createShaderStage( _device.get(), stage, stageDesc, pStageName, path.c_str(), arrOwnedModule[shaderStageCount], arrShaderStage[shaderStageCount] );
+            shaderStageCount += bCreated ? 1u : 0u;
+            return bCreated;
         };
-        bool bOptionalReady = true;
-        if ( stages._bHasGeometryShader != SW_FALSE )
-            bOptionalReady = addOptionalStage( VK_SHADER_STAGE_GEOMETRY_BIT, stages._geometry );
-        if ( bOptionalReady && stages._bHasTessellation != SW_FALSE )
-            bOptionalReady = addOptionalStage( VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT, stages._hull ) && addOptionalStage( VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT, stages._domain );
-        if ( bOptionalReady == false )
+        bool bStagesReady = addStage( VK_SHADER_STAGE_VERTEX_BIT, vsStage, "vertex", desc._vertexShaderPath );
+        if ( bStagesReady && bHasPixelShader )
+            bStagesReady = addStage( VK_SHADER_STAGE_FRAGMENT_BIT, psStage, "pixel", desc._pixelShaderPath );
+        if ( bStagesReady && stages._bHasGeometryShader != SW_FALSE )
+            bStagesReady = addStage( VK_SHADER_STAGE_GEOMETRY_BIT, stages._geometry, "geometry", desc._vertexShaderPath );
+        if ( bStagesReady && stages._bHasTessellation != SW_FALSE )
         {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateOptionalStageFailed", "createPipelineState: vkCreateShaderModule failed for an optional stage (%#)", desc._vertexShaderPath.c_str() );
-            return nullptr;
+            bStagesReady = addStage( VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT, stages._hull, "hull", desc._vertexShaderPath ) &&
+                           addStage( VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT, stages._domain, "domain", desc._vertexShaderPath );
         }
+        if ( bStagesReady == false )
+            return nullptr;
 
         VkPipelineVertexInputStateCreateInfo vertexInputInfo{};
         vertexInputInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
@@ -1374,7 +1271,7 @@ namespace sw
         colorBlending.pAttachments    = blendCount > 0 ? arrColorBlendAttachment : nullptr;
 
         // 이 PSO 의 첨부 형식으로 만든 렌더 패스다. 못 만들면 스왑체인 렌더 패스로 대신하지 않는다 — 형식이 달라 그릴 때 호환되지 않는 PSO 가 조용히 선다.
-        const VkRenderPass pipelineRp = ensurePipelineRenderPass( desc );
+        const VkRenderPass pipelineRp = ensurePipelineRenderPass( desc, blendCount );
         if ( pipelineRp == VK_NULL_HANDLE )
         {
             SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateNoRenderPass", "createPipelineState: could not create the render pass for the PSO's attachment formats '%#'", desc._vertexShaderPath );
@@ -1448,28 +1345,12 @@ namespace sw
 
     RHIPipelineStateHandle VulkanRHIDevice::createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label )
     {
-        const string_view        shaderPath = label;
-        VkShaderModuleCreateInfo csInfo{};
-        csInfo.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-        csInfo.codeSize = computeStage._bytecode.size();
-        csInfo.pCode    = reinterpret_cast<const uint32*>( computeStage._bytecode.data() );
-        // 핸들을 초기화하고 결과를 검사한다. 실패를 그냥 쓰면 쓰레기 값을 파이프라인 생성에 넘긴다.
-        VkShaderModule compShaderModule{ VK_NULL_HANDLE };
-        if ( vkCreateShaderModule( _device.get(), &csInfo, nullptr, &compShaderModule ) != VK_SUCCESS ||
-             compShaderModule == VK_NULL_HANDLE )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateComputePipelineStateVkCreateShaderModuleFailed", "createComputePipelineState: vkCreateShaderModule failed" );
-            return nullptr;
-        }
+        const string_view shaderPath = label;
         // 모듈은 파이프라인을 만든 뒤 이 함수가 끝날 때 놓인다.
-        VulkanOwned<VkShaderModule> ownedShaderModule;
-        ownedShaderModule.attach( _device.get(), compShaderModule );
-
+        VulkanOwned<VkShaderModule>     ownedShaderModule;
         VkPipelineShaderStageCreateInfo compShaderStageInfo{};
-        compShaderStageInfo.sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-        compShaderStageInfo.stage  = VK_SHADER_STAGE_COMPUTE_BIT;
-        compShaderStageInfo.module = compShaderModule;
-        compShaderStageInfo.pName  = computeStage._entryPoint.c_str();
+        if ( createShaderStage( _device.get(), VK_SHADER_STAGE_COMPUTE_BIT, computeStage, "compute", string{ shaderPath }.c_str(), ownedShaderModule, compShaderStageInfo ) == false )
+            return nullptr;
 
         VkComputePipelineCreateInfo pipelineInfo{};
         pipelineInfo.sType  = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
@@ -1477,7 +1358,7 @@ namespace sw
         pipelineInfo.stage  = compShaderStageInfo;
 
         VkPipeline newPipeline{ VK_NULL_HANDLE };
-        if ( vkCreateComputePipelines( _device.get(), _objects._pipelineCache.get(), 1, &pipelineInfo, nullptr, &newPipeline ) != VK_SUCCESS )
+        if ( isVkSuccess( vkCreateComputePipelines( _device.get(), _objects._pipelineCache.get(), 1, &pipelineInfo, nullptr, &newPipeline ), "vkCreateComputePipelines" ) == false )
             newPipeline = VK_NULL_HANDLE;
 
         if ( newPipeline == VK_NULL_HANDLE )

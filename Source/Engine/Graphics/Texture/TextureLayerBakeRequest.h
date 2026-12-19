@@ -17,7 +17,7 @@
 
 namespace sw
 {
-    enum class RHIFormat : uint32; // RHIEnums.h — 서술 함수 선언만 쓰므로 열거 헤더를 끌어오지 않는다(TextureCache.h 가 이 헤더를 포함한다)
+    enum class RHIFormat : uint32; // GraphicsCore/RHIFormat.h — 서술 함수 선언만 쓰므로 열거 헤더를 끌어오지 않는다(TextureCache.h 가 이 헤더를 포함한다)
     struct RHIPipelineStateDesc;
 
     /** @brief 층 하나입니다(값 — 경로는 텍스처 캐시의 경로). */

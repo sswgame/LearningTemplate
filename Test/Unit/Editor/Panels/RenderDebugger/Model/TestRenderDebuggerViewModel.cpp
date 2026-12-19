@@ -190,7 +190,7 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, GraphTabRequestsCaptureAndBufferTabRe
     (void)viewModel.gather( sources );
 
     viewModel.selectTab( RenderDebuggerTab::RenderGraph );
-    SW_REQUIRE_TRUE( registry.takeGraphCaptureRequest() );
+    SW_REQUIRE_TRUE( registry.getGraphCaptureRequest().take() );
     registry.publishGraphs( { makeThreePassSnapshot() } );
     const RenderDebuggerState& state = viewModel.gather( sources );
     SW_EXPECT_EQUAL( size_t{ 3 }, state._graphLayout._listNode.size() );
@@ -198,7 +198,7 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, GraphTabRequestsCaptureAndBufferTabRe
     SW_EXPECT_TRUE( state._listPassMilliseconds[0] < 0.0f );
 
     viewModel.selectTab( RenderDebuggerTab::Buffers );
-    SW_REQUIRE_TRUE( registry.takeBufferListRequest() );
+    SW_REQUIRE_TRUE( registry.getBufferListRequest().take() );
     registry.publishBufferList( {
         RenderBufferEntry{ "OcclusionTiles", 0, 4, 2, {} }
     } );

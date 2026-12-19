@@ -164,11 +164,11 @@ namespace sw
          *          리플렉션을 얻지 못한 시도도 "맞춰 봤다" 로 기록한다. 매 프레임 같은 오류를 내지 않기 위해서다.
          */
         bool isShaderLayoutSynced( RHIBackend backend, const MaterialRenderInputs& inputs ) const;
-        /** @brief 프로퍼티를 패킹 CB 에 다시 씁니다. */
-        bool rebuildPackedBuffer();
+        /** @brief 리플렉션 전의 오프셋(없으면 HLSL 규칙으로 차례대로 쌓은 값)으로 프로퍼티를 패킹 CB 에 다시 씁니다. 못 쓴 값은 그 칸만 0 으로 남는다. */
+        void rebuildPackedBuffer();
         /**
-         * @brief 프로퍼티의 오프셋과 크기대로 바이트 버퍼를 다시 채웁니다. 리플렉션 동기화의 두 분기가 같은 경로를 씁니다.
-         * @param minimumByteSize 셰이더가 선언한 크기입니다. 프로퍼티가 그 밖으로 나가면 그만큼 늘리고, 끝은 256 으로 정렬합니다.
+         * @brief 프로퍼티의 오프셋과 크기대로 바이트 버퍼를 다시 채웁니다. 리플렉션 동기화와 `rebuildPackedBuffer` 가 같은 경로를 씁니다.
+         * @param minimumByteSize 셰이더가 선언한 크기입니다. 프로퍼티가 그 밖으로 나가면 그만큼 늘리고, 끝은 상수 버퍼 정렬(`kConstantBufferAlignment`)로 맞춥니다.
          */
         void packPropertiesIntoBytes( uint32 minimumByteSize );
         /** @brief 한 프로퍼티를 `_defaultValue` 로 되돌립니다. */
@@ -178,14 +178,9 @@ namespace sw
          */
         bool packTextureIntoBuffer( const MaterialParameterHandle& handle, uint32 shaderTextureIndex, vector<uint8>& inoutBuffer ) const;
 
-        /**
-         * @brief POD 바이너리 데이터를 대상 버퍼의 프로퍼티 오프셋에 바로 씁니다.
-         */
-        bool packRawDataIntoBuffer( hashed_string name, const void* pData, uint32 byteSize, vector<uint8>& inoutBuffer ) const;
-
         /** @brief 이름으로 찾은 프로퍼티 값을 텍스트로 설정합니다. 렌더 스레드는 다음 스냅샷의 사본으로 받는다. */
         bool setParameter( hashed_string name, string_view value );
-        /** @brief 텍스처 프로퍼티에 셰이더가 읽는 값(네이티브 bindless 는 SRV 번호, 에뮬은 칸 서수)을 설정합니다. */
+        /** @brief 텍스처 프로퍼티에 셰이더가 읽는 값(네이티브 bindless 는 SRV 번호, 에뮬은 칸 서수)을 설정합니다. 저작 값(`_value`)은 바꾸지 않아 저장에 번호가 들지 않는다. 텍스처 프로퍼티가 아니면 false 입니다. */
         bool setTextureParameter( hashed_string name, uint32 shaderTextureIndex );
         /**
          * @brief Texture2D 프로퍼티 중 assetPath 가 있는 것을 TextureCache 에서 빌려 SRV 인덱스를 패킹합니다.
@@ -200,13 +195,14 @@ namespace sw
         /** @brief 담은 텍스처 가운데 색 공간 알림을 기다리는 렌더 타깃이 있으면 true 입니다(`Texture2D::isAwaitingColorSpace`). 완료 감시(`MaterialCompletionWatch`)가 묻는다. */
         [[nodiscard]] bool hasTextureAwaitingColorSpace() const;
         /**
-         * @brief 머티리얼 텍스처의 백엔드 SRV 인덱스를 서수 순서로 반환합니다. 서수는 텍스처 프로퍼티의 차례(빈 칸 포함)이고 빈 칸은 kInvalidDescriptorIndex 다.
+         * @brief 머티리얼 텍스처의 백엔드 SRV 인덱스를 서수 순서로 @p pOutSRV 의 [0, @p slotCount) 에 씁니다. 서수는 텍스처 프로퍼티의 차례(빈 칸 포함)이고 빈 칸 · 없는 칸은 kInvalidDescriptorIndex 다.
+         *        머티리얼 사본과 인스턴스 사본(`MaterialInstance::fillTextureSlots`)이 같이 쓴다.
          * @details 네이티브 bindless 가 없는 백엔드(DX11, GL, WebGPU)에서 엔진이 이 순서대로 t16..t31 에 바인딩한다.
          *          그 백엔드에서 MaterialCB 에 실리는 값은 SRV 인덱스가 아니라 이 배열의 서수다. 셰이더 변형은 그 칸 수(`getTextureSlotCount`)만 선언한다(웹).
          */
-        const vector<RHITextureSRVIndex>& getMaterialTextureSRVs() const { return _listMaterialTextureSRV; }
+        void copyTextureSRVs( RHITextureSRVIndex* pOutSRV, uint32 slotCount ) const;
         /**
-         * @brief 텍스처 프로퍼티 `name` 이 슬롯 목록(`getMaterialTextureSRVs`)의 몇 번째인지 반환합니다. 텍스처가 비어 있는 프로퍼티도 자리를 가진다.
+         * @brief 텍스처 프로퍼티 `name` 이 슬롯 목록(`copyTextureSRVs`)의 몇 번째인지 반환합니다. 텍스처가 비어 있는 프로퍼티도 자리를 가진다.
          *        그런 텍스처 프로퍼티가 없으면(또는 텍스처를 아직 풀지 않았으면) 비어 있습니다.
          * @details 인스턴스가 같은 프로퍼티의 텍스처를 덮어쓸 때 같은 슬롯을 쓰려고 묻는다(`MaterialInstance::findTextureSlot`).
          */
@@ -219,8 +215,6 @@ namespace sw
          *          변형 define 을 모두 넣지 않는 것은 품질 상한이 레이아웃을 흔들고 겹 엽 조합의 G버퍼 #error 가 리플렉션을 막기 때문이다(그 조합은 TestMaterialLibrary 가 데이터로 본다).
          */
         vector<string> getShaderLayoutDefines() const;
-        /** @brief 쿠킹 · 미리 만들기가 모든 조합을 다루는 런타임 스위치(`bShaderFeature="0"`) 수의 상한입니다. 조합이 2^n 이라 넘으면 에셋 상태만 쿠킹하고 오류로 알린다. */
-        static constexpr uint32 kMaxRuntimeStaticSwitchCount = 4;
         /**
          * @brief 런타임 스위치(`bShaderFeature="0"`)를 켜거나 끕니다. 바꿨거나 이미 그 상태면 true 입니다.
          * @details 선언하지 않은 이름과 에셋 상태만 쿠킹되는 스위치(`bShaderFeature="1"`)는 모든 빌드에서 오류로 거절한다 — 받으면 Dev 는 실시간 컴파일이 가리고
@@ -245,8 +239,6 @@ namespace sw
         MaterialQualityLevel getQualityLevel() const { return _qualityLevel; }
         /** @brief 셰이더 LOD 상한입니다(`setQualityCap`). */
         uint32 getMaxShaderLOD() const { return _maxShaderLOD; }
-        /** @brief float32 파라미터를 설정합니다. */
-        bool setScalarParameter( hashed_string name, float32 value );
 
         /** @brief 디스크립터를 반환합니다. */
         const MaterialDef& getDesc() const { return _desc; }
@@ -286,8 +278,11 @@ namespace sw
         const MaterialProperty* findProperty( hashed_string name ) const;
         /** @brief 이름으로 프로퍼티를 찾습니다. */
         MaterialProperty* findProperty( hashed_string name );
-        /** @brief 프로퍼티의 원시 데이터를 반환합니다. */
-        const void* getParameterData( string_view name ) const;
+        /**
+         * @brief 프로퍼티의 원시 데이터를 반환합니다. 없거나 [오프셋, 오프셋 + @p sizeBytes) 가 바이트 밖이면 nullptr 입니다.
+         * @details 레이아웃 오류로 바이트를 비운 머티리얼(`discardBytesAfterLayoutError`)도 `Ready` 로 남아 크기를 보지 않으면 빈 벡터 밖을 읽는다(`getScalarParameter` 와 같은 검사).
+         */
+        const void* getParameterData( string_view name, uint32 sizeBytes ) const;
         /** @brief 캐시된 셰이더 define 을 반환합니다. */
         const vector<string>& getCachedShaderDefines() const;
         /**
@@ -416,6 +411,19 @@ namespace sw
             uint8                                   _bFailed{ SW_FALSE };    ///< 묶음 · 이름이 틀렸다. 오류는 한 번 남겼고 파일의 값으로 그린다
         };
 
+        /** @brief 텍스처 프로퍼티 칸 하나입니다. 이름 · SRV · 요청 · 빌린 대신 텍스처가 한 칸에 같이 다닌다(차례를 맞춰야 하는 나란한 목록을 두지 않는다). */
+        struct TextureSlot
+        {
+            hashed_string      _name{};                         ///< 프로퍼티 이름(인스턴스가 같은 칸을 덮어쓴다)
+            RHITextureSRVIndex _srv{ kInvalidDescriptorIndex }; ///< 백엔드 SRV 인덱스(에뮬 백엔드의 칸 바인딩용). 빈 칸은 kInvalidDescriptorIndex
+            string             _acquiredPath{};                 ///< 요청한 경로(프로퍼티의 assetPath). 빈 칸이면 비어 있다
+            TextureHandle      _load{};                         ///< 텍스처 로드(`TextureCache::request`). 준비되면 참조를, 실패하면 누락 체커를 가리키는 번호를 쥔다(R-6)
+            string             _borrowedPath{};                 ///< 대신 빌린 경로(`acquire` · `release` 짝) — 로드가 번호를 내지 못했으면 누락 텍스처, 아니면 빈 문자열
+
+            /** @brief 제 텍스처 로드를 쥔 칸이면(빈 칸도, 대신 빌린 칸도 아니면) true 입니다. */
+            bool hasOwnLoad() const { return _load.isValid() && _borrowedPath.empty(); }
+        };
+
         /** @brief initialize 가 받은 에셋 경로입니다. 디바이스가 바뀌면 이 경로만으로 스스로 복원합니다. */
         string                                   _assetPath;
         uint64                                   _assetIDHash; /**< `getAssetIDHash` — `_assetPath` 와 함께 쓴다. */
@@ -432,26 +440,18 @@ namespace sw
         uint32                                   _shaderLayoutCacheGeneration;       /**< 레이아웃을 맞출 때의 ShaderReflectionLibrary 캐시 세대 */
         RHIBackend                               _shaderLayoutBackend;               /**< 레이아웃을 맞춘 백엔드. `_bShaderLayoutSynced` 일 때만 의미가 있다. */
         IRHIDevice*                              _pRHIDevice;
-        vector<string>                           _listAcquiredTexturePath; ///< resolveTextureAssets 가 해석한 요청 경로(프로퍼티의 assetPath)
-        vector<TextureHandle>                    _listTextureLoad;         ///< 위와 같은 순서의 텍스처 로드(`TextureCache::request`). 준비되면 참조를, 실패하면 누락 체커를 가리키는 번호를 쥔다(R-6)
-        vector<string>                           _listBorrowedTexturePath; ///< 위와 같은 순서로 대신 빌린 경로(`acquire` · `release` 짝) — 로드가 번호를 내지 못했으면 누락 텍스처, 아니면 빈 문자열
-        vector<uint32>                           _listTextureLoadOrdinal;  ///< 위와 같은 순서의 텍스처 칸 서수(`_listMaterialTextureSRV` · `_listMaterialTextureName` 의 자리)
-        vector<RHITextureSRVIndex>               _listMaterialTextureSRV;  ///< 위 경로와 같은 순서의 백엔드 SRV 인덱스(에뮬레이션 백엔드의 슬롯 바인딩용)
-        vector<hashed_string>                    _listMaterialTextureName; ///< 위와 같은 순서의 프로퍼티 이름(인스턴스가 같은 슬롯을 덮어쓴다)
-        vector<CollectionBinding>                _listCollectionBinding;   ///< 묶음을 가리키는 프로퍼티(`MaterialParameterCollection`)
-        vector<hashed_string>                    _listPropertyName;        ///< `_data._listProperty` 와 같은 순서의 이름. `findProperty` 가 프로퍼티마다 intern 하지 않고 정수로 비교한다
+        vector<TextureSlot>                      _listTextureSlot;       ///< 텍스처 프로퍼티 칸(자리 = 서수, 빈 칸 포함). `resolveTextureAssets` 가 채우고 `releaseTextureAssets` 가 비운다
+        vector<CollectionBinding>                _listCollectionBinding; ///< 묶음을 가리키는 프로퍼티(`MaterialParameterCollection`)
+        vector<hashed_string>                    _listPropertyName;      ///< `_data._listProperty` 와 같은 순서의 이름. `findProperty` 가 프로퍼티마다 intern 하지 않고 정수로 비교한다
 
-        mutable vector<string> _listCachedDefine;
-        mutable uint64         _cachedPermutationHash;
-        mutable uint64         _previousPermutationHash; ///< define 을 다시 만들기 직전의 `_cachedPermutationHash`(`getPreviousPermutationHash`)
-        mutable uint64         _cachedShaderPathHash;
-        MaterialQualityLevel   _qualityLevel; ///< `setQualityCap`
-        uint32                 _maxShaderLOD; ///< `setQualityCap`
-        mutable uint8          _bDefinesDirty        : 1;
-        mutable uint8          _bShaderPathHashDirty : 1;
-        uint8                  _bShaderLayoutSynced  : 1; /**< ensureShaderLayout 이 맞췄다(백엔드와 캐시 세대와 함께 본다). 다시 로드하면 풀린다. */
-        uint8                  _bAwaitingColorSpace  : 1; /**< 색 공간 알림을 기다리는 렌더 타깃을 담았다. `syncTextureDisplaySignals` 가 표지를 다시 정할 때까지 켜져 있다. */
-        [[maybe_unused]] uint8 _reservedMaterial     : 4;
+        mutable MaterialDefineCache _defineCache;
+        mutable uint64              _cachedShaderPathHash;
+        MaterialQualityLevel        _qualityLevel; ///< `setQualityCap`
+        uint32                      _maxShaderLOD; ///< `setQualityCap`
+        mutable uint8               _bShaderPathHashDirty : 1;
+        uint8                       _bShaderLayoutSynced  : 1; /**< ensureShaderLayout 이 맞췄다(백엔드와 캐시 세대와 함께 본다). 다시 로드하면 풀린다. */
+        uint8                       _bAwaitingColorSpace  : 1; /**< 색 공간 알림을 기다리는 렌더 타깃을 담았다. `syncTextureDisplaySignals` 가 표지를 다시 정할 때까지 켜져 있다. */
+        [[maybe_unused]] uint8      _reservedMaterial     : 5;
 
         /** @brief 디바이스 수명 통보를 받아 위 `releaseRHI` · `clearRHI` · `initRHI` 로 넘긴다(상속 대신 멤버 — 이 헤더가 RHI 를 include 하지 않는다). 마지막 멤버라 먼저 사라진다. */
         unique_ptr<RHIRenderResourceHook<Material>> _renderResourceHook;

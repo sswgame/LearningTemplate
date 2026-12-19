@@ -286,8 +286,6 @@ namespace sw
         }
         /** @brief LOD 단계 전환의 크로스페이드 시간(초)입니다. 0 이면 크로스페이드가 없다(`GPUSceneSnapshot::_lodCrossfade`). */
         Duration getLODCrossfadeSeconds() const { return _snapshot._lodCrossfade; }
-        /** @brief 스냅샷에 LOD 그룹이 하나라도 있으면 true 입니다. */
-        bool hasLODGroups() const { return _snapshot.hasLODGroups(); }
         /** @brief 불투명 배치에 있는 강조 방식 비트의 합입니다(`GPUSceneSnapshot::_highlightStyleMask`). 강조 패스가 자기 비트가 없으면 렌더 패스를 열지 않는다. */
         uint8 getHighlightStyleMask() const { return _snapshot._highlightStyleMask; }
         /** @brief 가시 목록의 칸 수입니다(`GPUSceneSnapshot::getVisibleSlotCount`). */
@@ -359,21 +357,14 @@ namespace sw
         /** @brief 정적 그림자 세대입니다(`GPUSceneSnapshot::_staticShadowGeneration`). 그림자 캐시가 캐시 층을 다시 그릴지 정한다. */
         uint64 getStaticShadowGeneration() const { return _snapshot._staticShadowGeneration; }
 
-        /** @brief 인스턴스 버퍼 핸들을 반환합니다. */
-        RHIBufferHandle getInstanceBuffer() const { return _instances._buffer; }
-        /** @brief 인스턴스 구조 버퍼(핸들 · 크기)입니다 — 프레임 그래프 표가 크기와 함께 등록한다(`RenderGraphImportedResourceTable::registerBuffer`). */
-        const RHIStructuredBuffer& getInstanceStructuredBuffer() const { return _instances; }
-        /** @brief 인스턴스 SRV 인덱스를 반환합니다. */
-        RHIBufferSRVIndex getInstanceSRV() const { return _instances._srv; }
         /**
-         * @brief 인스턴스 버퍼의 UAV 인덱스입니다. 컴퓨트가 월드 행렬을 고쳐 쓰는 경로입니다.
-         * @details instance_animation.hlsl 이 인스턴스마다 다른 각속도로 회전을 더한다. 백엔드가 구조 버퍼 UAV 를
-         *          만들지 못하면 kInvalidDescriptorIndex 이고, 그러면 애니메이션 패스가 통째로 생략된다(그리기는 그대로).
+         * @brief 칸 순 인스턴스 구조 버퍼입니다(핸들 · SRV · 크기). 프레임 그래프 표가 크기와 함께 등록한다(`RenderGraphImportedResourceTable::registerBuffer`).
+         * @details `_uav` 는 instance_animation.hlsl 이 월드 행렬에 회전을 더하는 경로다. 백엔드가 구조 버퍼 UAV 를 만들지 못하면
+         *          kInvalidDescriptorIndex 이고, 그러면 애니메이션 패스가 통째로 생략된다(그리기는 그대로).
          */
-        RHIUnorderedAccessIndex getInstanceUAV() const { return _instances._uav; }
+        const RHIStructuredBuffer& getInstanceBuffer() const { return _instances; }
         /** @brief 컬링 슬롯들의 구간입니다. 뷰 번호 n 의 시점이 슬롯 2n, 그림자가 2n + 1 이다(`kCullSlotsPerView`, 주 시점이 뷰 0 번). */
         const GPUCullLayout& getCullLayout() const { return _cullLayout; }
-        uint32               getCullViewCount() const { return _cullLayout._slotCount; }
         /** @brief 모든 슬롯의 간접 인자입니다(원시 버퍼, 원소 `RHIDrawIndexedIndirectCommand`, 슬롯 구간 `GPUCullLayout::getArgsBase`). */
         const RHIStructuredBuffer& getCullArgs() const { return _cullArgs; }
         /** @brief 모든 슬롯의 가시 목록입니다(원소 `uint32`, 슬롯 구간 `GPUCullLayout::getVisibleBase`). */
@@ -408,10 +399,8 @@ namespace sw
          */
         static void collectCPUFilteredSlotLists( const vector<GPUInstance>& listInstance, const vector<uint32>* pListOrder, uint32 orderCount, vector_reference<const GPUMeshBatch> listBatch,
                                                  vector_reference<const GPUCullSlotVisibility> listSlot, CPUFilteredSlotLists& outLists );
-        /** @brief 배치 테이블 버퍼의 SRV 를 반환합니다(컬링 컴퓨트 t1, 그래픽스 t9 g_SwBatches). */
-        RHIBufferSRVIndex getBatchInfoSRV() const { return _batchInfo._srv; }
-        /** @brief 배치 테이블 버퍼 핸들을 반환합니다. */
-        RHIBufferHandle getBatchInfoBuffer() const { return _batchInfo._buffer; }
+        /** @brief 배치 테이블 구조 버퍼입니다. SRV 는 컬링 컴퓨트 t1 · 그래픽스 t9 g_SwBatches 가 읽는다. */
+        const RHIStructuredBuffer& getBatchInfoBuffer() const { return _batchInfo; }
         /**
          * @brief 이어 그리는 배치를 간접 인자 압축 구간으로 나눕니다 — 구간마다 컬링 뒤 살아남은 인자만 앞으로 모아 개수 버퍼로 그린다(gpu_cull.hlsl `SW_CULL_COMPACT_ARGS`).
          * @details 구간은 어느 패스에서도 함께 그리거나 함께 거르는 배치만 잇는다(같은 정점 버퍼 · 머티리얼 묶음 · 셰이더 변형 · 그림자 정적 여부, 불투명과 투명은 가른다). 패스가 더 잘게 나누면
@@ -480,8 +469,6 @@ namespace sw
          *          한다. 둘이 어긋나면 개수 0짜리 인자로 그리거나(빈 화면), 갱신되지 않은 목록을 읽는다.
          */
         bool isIndirectCountGPUFilled() const { return _bGPUFillsIndirectCounts != SW_FALSE; }
-        /** @brief 메인 뷰의 간접 인자 버퍼를 반환합니다. 뷰를 가리지 않는 검사(upload 의 재업로드 판정과 반환값)에 씁니다. */
-        RHIBufferHandle getIndirectArgsBuffer() const { return _cullArgs._buffer; }
         /** @brief 간접 커맨드 개수를 반환합니다. */
         uint32 getIndirectCommandCount() const { return _indirectCommandCount; }
         /** @brief 인스턴스 버퍼가 GPU 에 올라갔는지 반환합니다. */
@@ -594,6 +581,11 @@ namespace sw
         void advanceMotionHistory();
         /** @brief 지난 월드 행렬 버퍼를 올립니다. 내용이 지난번 올린 것과 같으면(모두 멈춘 씬의 두 번째 프레임부터) 올리지 않는다. */
         void uploadMotionHistory( const RHIUploadPhase& phase );
+        /**
+         * @brief 칸 순 버퍼 @p buffer 에 바뀐 칸(@p dirty)만 구간으로 흩어 올리고 바뀐 칸을 비웁니다. 버퍼를 다시 만들었거나(세대가 @p generationBefore 와 다르다)
+         *        구간이 너무 많으면 @p count 칸 전체를 올리고, 제출이 받아들여지지 않으면 다음 업로드가 전체를 올리게 둡니다. 인스턴스 버퍼와 지난 월드 버퍼가 함께 쓴다.
+         */
+        void uploadDirtySlots( const RHIUploadPhase& phase, GPUSceneDirtySlots& dirty, RHIStructuredBuffer& buffer, const void* pData, uint32 stride, uint32 count, uint64 generationBefore );
         /** @brief 배치의 퍼뮤테이션에 화면 왜곡 · 굴절 define 이 있는지 다시 봅니다(CPU 내용이 바뀐 스냅샷을 적용할 때). */
         void refreshScreenEffectBatches();
 
@@ -621,11 +613,6 @@ namespace sw
         vector<RHIBufferCopyRegion> _listScratchCopyRegion;
         /// @brief 바뀐 칸을 모은 구간입니다(스크래치).
         vector<GPUInstanceDirtyRange> _listScratchSlotRun;
-        /**
-         * @brief 바뀐 칸 구간이 이보다 많으면 칸 순 버퍼 전체를 올립니다. 구간은 한 번의 호출로 올라가지만(`uploadRegions`) 고르게 흩어진 변경은 통째로가 단순하고 싸다
-         *        (빌더의 차례 구간 상한 `GPUSceneBuilder::kMaxDirtyInstanceRange` 와 같은 값).
-         */
-        static constexpr uint32 kMaxInstanceScatterRunCount = 256;
 
         /**
          * @brief 칸 순 인스턴스 버퍼(`_instances`)의 CPU 사본과 바뀐 칸입니다. 원소 번호가 GPUScene 칸이고, 그리는 순서는 `_instanceOrder` 가 정한다.

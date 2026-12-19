@@ -267,7 +267,6 @@ namespace sw
         , _currentView{ nullptr }
         , _format{ WGPUTextureFormat_Undefined }
         , _rhiFormat{ RHIFormat::R8G8B8A8_UNORM }
-        , _rotation{}
         , _bConfigured{ SW_FALSE }
         , _bVSync{ SW_TRUE }
         , _bAcquireTried{ SW_FALSE }
@@ -610,6 +609,7 @@ namespace sw
                 case RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing:
                 case RHIDeviceFeature::VulkanMemoryModel:
                 case RHIDeviceFeature::BufferDeviceAddress:
+                case RHIDeviceFeature::Count:
                 {
                     return false;
                 }
@@ -873,30 +873,34 @@ namespace sw
         if ( record._depthSampleTexture == nullptr )
             return;
         const WGPUTexture       copy      = record._depthSampleTexture;
-        vector<WGPUTextureView> listView  = std::move( record._listDepthCopyTarget );
-        vector<WGPUTextureView> listRead  = std::move( record._listDepthReadView );
+        vector<WGPUTextureView> listView  = std::move( record._listDepthReadView ); // 읽기 뷰 → 복사 대상 뷰 차례로 놓는다
         vector<WGPUBindGroup>   listGroup = std::move( record._listDepthCopyGroup );
-        record._depthSampleTexture        = nullptr;
-        enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [copy, listView, listRead, listGroup]()
+        for ( const WGPUTextureView view : record._listDepthCopyTarget )
+        {
+            listView.push_back( view );
+        }
+        record._listDepthCopyTarget.clear();
+        record._depthSampleTexture = nullptr;
+        enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [copy, listView, listGroup]()
         {
             for ( const WGPUBindGroup group : listGroup )
             {
                 if ( group != nullptr )
                     wgpuBindGroupRelease( group );
             }
-            for ( const WGPUTextureView view : listRead )
-            {
-                if ( view != nullptr )
-                    wgpuTextureViewRelease( view );
-            }
-            for ( const WGPUTextureView view : listView )
-            {
-                if ( view != nullptr )
-                    wgpuTextureViewRelease( view );
-            }
-            wgpuTextureDestroy( copy );
-            wgpuTextureRelease( copy );
+            releaseTextureObjects( copy, listView );
         } ) );
+    }
+
+    void WebGPURHIDevice::releaseTextureObjects( WGPUTexture texture, const vector<WGPUTextureView>& listView )
+    {
+        for ( const WGPUTextureView view : listView )
+        {
+            if ( view != nullptr )
+                wgpuTextureViewRelease( view );
+        }
+        wgpuTextureDestroy( texture );
+        wgpuTextureRelease( texture );
     }
 
     // ------------------------------------------------------------------------------
@@ -1132,16 +1136,6 @@ namespace sw
         _liveCommandLists.detachAll();
     }
 
-    void WebGPURHIDevice::registerCommandList( WebGPURHICommandContext* pList )
-    {
-        _liveCommandLists.add( pList );
-    }
-
-    void WebGPURHIDevice::unregisterCommandList( WebGPURHICommandContext* pList )
-    {
-        _liveCommandLists.remove( pList );
-    }
-
     bool WebGPURHIDevice::resizeInternal( RHILogicalExtent extent )
     {
         // 표면 구성은 GPU 를 기다리지 않는다. 앞 프레임이 쓰던 표면 텍스처는 구현이 끝날 때까지 살린다(명세).
@@ -1198,12 +1192,6 @@ namespace sw
     bool WebGPURHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
     {
         return _bindless.isLive( space, index );
-    }
-
-    RHIBindlessResourceEntry WebGPURHIDevice::findBindless( const WebGPUBindlessTable& table, RHIDescriptorIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return table.get( index );
     }
 
     uint64 WebGPURHIDevice::findBindlessChangeSerial() const
@@ -1423,12 +1411,7 @@ namespace sw
                     wgpuCommandBufferRelease( buffer );
             }
             _listPendingCommandBuffer.clear();
-            _swapChain.finishFrame( _device, false );
-            for ( const unique_ptr<WebGPURHISwapChain>& pSwapChain : _windowSwapChains.getOwnedList() )
-            {
-                pSwapChain->finishFrame( _device, false );
-            }
-            _windowSwapChains.clearFrame();
+            finishWindowFrames( false );
             return;
         }
         resolveTimestamps(); // 프레임 인코더는 이 프레임의 마지막 세그먼트다 — 앞서 낸 리스트의 시각까지 모두 풀린다
@@ -1450,6 +1433,12 @@ namespace sw
         mapTimestampReadback( pFence ); // 위 매핑 수 기록 뒤에 더한다(`mapQueuedReadbacks` 는 수를 덮어 적는다)
 
         // 메인 창은 이번 프레임에 백버퍼를 쓴 패스 · 복사가 받았을 때만 표시한다(`useSwapChain`). 받지 않은 창은 놓기만 한다.
+        finishWindowFrames( bPresent );
+        (void)_frameFenceRing.markSubmitted();
+    }
+
+    void WebGPURHIDevice::finishWindowFrames( bool bPresent )
+    {
         // 받다 실패한 창도 다음 프레임에 다시 받게 가진 창 전부를 끝낸다(`WebGPURHISwapChain::acquire` 는 프레임에 한 번만 묻는다).
         _swapChain.finishFrame( _device, bPresent );
         for ( const unique_ptr<WebGPURHISwapChain>& pSwapChain : _windowSwapChains.getOwnedList() )
@@ -1457,7 +1446,6 @@ namespace sw
             pSwapChain->finishFrame( _device, bPresent );
         }
         _windowSwapChains.clearFrame();
-        (void)_frameFenceRing.markSubmitted();
     }
 
     void WebGPURHIDevice::mapQueuedReadbacks( uint64 frameSerial )

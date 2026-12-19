@@ -1,27 +1,52 @@
 #include "pch.h"
 
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Graphics/Lighting/ShadingMath.h"
 #include "Engine/Renderer/Lighting/ShadowFilter.h"
 
-#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestShadowFilter )
 
-// PCSS 커널 크기 식(셰이더 lighting.hlsli 의 Shadow::sampleCascade · LightData::sampleLocalShadow 와 같은 식)을 GPU 없이 본다. 픽셀은 시나리오 game.testbed.shadow_pcss 가 본다.
+// PCSS 커널 크기 식(셰이더 lighting.hlsli 의 Shadow::sampleCascade · LightData::sampleLocalShadow)을 셰이더와 같은 글(shading_math.hlsli `ShadingMath`)로 본다. 픽셀은 시나리오 game.testbed.shadow_pcss 가 본다.
+
+namespace
+{
+    /** @brief PCSS 커널 식을 셰이더와 같은 글로 부르고, 하한 · 상한은 셰이더 상수와 같은 `ShadowFilter` 의 값을 넣습니다. */
+    struct ShadowKernel
+    {
+        static constexpr sw::float32 kMinKernelRadiusTexels = sw::ShadowFilter::kMinKernelRadiusTexels;
+        static constexpr sw::float32 kMaxKernelRadiusTexels = sw::ShadowFilter::kMaxKernelRadiusTexels;
+
+        /** @brief 방향광 커널 반지름(텍셀)입니다(`Shadow::sampleCascade`). 깊이는 NDC, @p cascadeScale 은 기준 볼륨 폭 / 캐스케이드 폭이다. */
+        static sw::float32 computeDirectionalKernelRadius( sw::float32 receiverDepth, sw::float32 blockerDepth, sw::float32 penumbraScale, sw::float32 cascadeScale )
+        {
+            return sw::shadermath::ShadingMath::computeDirectionalShadowKernelRadius( receiverDepth, blockerDepth, penumbraScale, cascadeScale, kMinKernelRadiusTexels, kMaxKernelRadiusTexels );
+        }
+
+        /** @brief 점광 · 스폿 커널 반지름(텍셀)입니다(`LightData::sampleLocalShadow`). */
+        static sw::float32 computeLocalKernelRadius( sw::float32 receiverDistance, sw::float32 blockerDistance, sw::float32 sourceRadius, sw::float32 texelAngle )
+        {
+            return sw::shadermath::ShadingMath::computeLocalShadowKernelRadius( receiverDistance, blockerDistance, sourceRadius, texelAngle, kMinKernelRadiusTexels, kMaxKernelRadiusTexels );
+        }
+    };
+} // namespace
 
 /**
- * @brief [ShadowFilterTest] 범위 밖 필터 값은 단언으로 알리고(검사 구성), 범위 안 값은 그대로 고른다
- * @details 변이: 단언을 빼고 조용히 3x3 PCF 로 바꾸면 가로챈 단언 수가 0 이다.
+ * @brief [ShadowFilterTest] 필터 변수는 `ShadowFilterMode` 밖의 값을 거절하고 지금 값을 둔다 — 읽는 쪽(FrameRecorder)은 검사 없이 형 변환한다
+ * @details 변이: 변수를 범위 없는 정의로 되돌리면 7 이 들어간다.
  */
-SW_TEST_CASE( ShadowFilterTest, OutOfRangeModeAsserts )
+SW_TEST_CASE( ShadowFilterTest, VariableRejectsOutOfRangeMode )
 {
-    SW_EXPECT_TRUE( sw::ShadowFilter::getActiveMode( 1 ) == sw::ShadowFilterMode::Pcss );
-    SW_EXPECT_LOG( "ShadowFilter.InvalidMode" );
-    sw::test::ScopedAssertCapture capture;
-    (void)sw::ShadowFilter::getActiveMode( 7 );
-    SW_EXPECT_EQUAL( sw::test::ScopedAssertCapture::kAssertsAreActive ? 1u : 0u, capture.getCount() );
+    sw::GlobalVariableInfo* pVariable = sw::engine::getSubsystem<sw::GlobalVariableManager>().findVariable( "gv_shadowFilter" );
+    SW_REQUIRE_NOT_NULL( pVariable );
+    const sw::int32 before = pVariable->getValue<sw::int32>();
+    SW_EXPECT_FALSE( pVariable->setValue<sw::int32>( static_cast<sw::int32>( sw::ShadowFilterMode::Count ) ) );
+    SW_EXPECT_FALSE( pVariable->setValue<sw::int32>( -1 ) );
+    SW_EXPECT_EQUAL( before, pVariable->getValue<sw::int32>() );
 }
 
 /**
@@ -42,7 +67,7 @@ SW_TEST_CASE( ShadowFilterTest, DirectionalPenumbraScaleFollowsSourceAngle )
  */
 SW_TEST_CASE( ShadowFilterTest, DirectionalKernelGrowsWithBlockerDistanceAndClamps )
 {
-    using Filter           = sw::ShadowFilter;
+    using Filter           = ShadowKernel;
     const float32 touching = Filter::computeDirectionalKernelRadius( 0.50f, 0.49f, 200.0f, 1.0f );
     const float32 distant  = Filter::computeDirectionalKernelRadius( 0.50f, 0.45f, 200.0f, 1.0f );
     const float32 zoomed   = Filter::computeDirectionalKernelRadius( 0.50f, 0.49f, 200.0f, 2.0f );
@@ -60,7 +85,7 @@ SW_TEST_CASE( ShadowFilterTest, DirectionalKernelGrowsWithBlockerDistanceAndClam
  */
 SW_TEST_CASE( ShadowFilterTest, LocalKernelFollowsSimilarTriangles )
 {
-    using Filter               = sw::ShadowFilter;
+    using Filter               = ShadowKernel;
     const float32 texelAngle   = 0.002f; // 거리 1 m 에서 텍셀 2 mm
     const float32 sourceRadius = 0.01f;
     // 받는 면 4 m, 가리개 2 m: 반폭 = 0.01 · (4 − 2) / 2 = 0.01 m, 받는 면 텍셀 = 0.008 m → 1.25 텍셀.
@@ -78,11 +103,11 @@ SW_TEST_CASE( ShadowFilterTest, LinearizePerspectiveDepthInvertsProjection )
 {
     const float32 nearPlane = 0.05f;
     const float32 farPlane  = 6.0f;
-    SW_EXPECT_NEAR( sw::ShadowFilter::linearizePerspectiveDepth( 0.0f, nearPlane, farPlane ), nearPlane, 1e-5f );
-    SW_EXPECT_NEAR( sw::ShadowFilter::linearizePerspectiveDepth( 1.0f, nearPlane, farPlane ), farPlane, 1e-3f );
+    SW_EXPECT_NEAR( sw::shadermath::ShadingMath::linearizePerspectiveDepth( 0.0f, nearPlane, farPlane ), nearPlane, 1e-5f );
+    SW_EXPECT_NEAR( sw::shadermath::ShadingMath::linearizePerspectiveDepth( 1.0f, nearPlane, farPlane ), farPlane, 1e-3f );
     const float32 viewDepth = 2.5f;
     const float32 ndc       = farPlane / ( farPlane - nearPlane ) * ( 1.0f - nearPlane / viewDepth );
-    SW_EXPECT_NEAR( sw::ShadowFilter::linearizePerspectiveDepth( ndc, nearPlane, farPlane ), viewDepth, 1e-3f );
+    SW_EXPECT_NEAR( sw::shadermath::ShadingMath::linearizePerspectiveDepth( ndc, nearPlane, farPlane ), viewDepth, 1e-3f );
 }
 
 /**

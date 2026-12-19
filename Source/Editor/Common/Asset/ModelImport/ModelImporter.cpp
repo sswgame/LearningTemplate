@@ -56,7 +56,6 @@
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Graphics/RHI/RHIMinimal.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"

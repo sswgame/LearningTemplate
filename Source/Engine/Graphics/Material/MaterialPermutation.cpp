@@ -106,10 +106,10 @@ namespace sw
     {
         if ( define.empty() )
             return;
-        const string_view name = define.substr( 0, define.find( '=' ) );
+        const string_view name = getDefineName( define );
         for ( string& existing : inoutListDefine )
         {
-            if ( string_view( existing ).substr( 0, string_view( existing ).find( '=' ) ) == name )
+            if ( getDefineName( existing ) == name )
             {
                 existing = string( define );
                 return;
@@ -121,7 +121,7 @@ namespace sw
     bool MaterialPermutation::hasDefineName( const vector<string>& listDefine, string_view name )
     {
         return name.empty() == false && VectorUtil::containsIf( listDefine, [name]( const string& define )
-        { return string_view( define ).substr( 0, string_view( define ).find( '=' ) ) == name; } );
+        { return getDefineName( define ) == name; } );
     }
 
     string MaterialPermutation::makeTextureCountDefine( uint32 count )

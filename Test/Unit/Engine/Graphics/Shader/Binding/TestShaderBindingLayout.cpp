@@ -100,9 +100,9 @@ SW_TEST_CASE( ShaderBindingLayoutTest, EmptyInputsMakeEmptyLayout )
 }
 
 /**
- * @brief [ShaderBindingLayoutTest] (종류, space, register) 가 같으면 스테이지를 넘어 한 슬롯이고 가시성만 합쳐진다
+ * @brief [ShaderBindingLayoutTest] (종류, space, register) 가 같으면 스테이지를 넘어 한 슬롯이다
  */
-SW_TEST_CASE( ShaderBindingLayoutTest, SameLocationMergesVisibility )
+SW_TEST_CASE( ShaderBindingLayoutTest, SameLocationMergesAcrossStages )
 {
     using Util = ShaderBindingLayoutTestUtil;
     ShaderReflectionData vertex;
@@ -115,9 +115,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, SameLocationMergesVisibility )
     listStage.push_back( { ShaderStage::Pixel, &pixel } );
     const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
 
-    SW_REQUIRE_EQUAL( size_t{ 1 }, layout.getSlots().size() );
-    const uint8 expected = static_cast<uint8>( static_cast<uint8>( ShaderStageFlag::Vertex ) | static_cast<uint8>( ShaderStageFlag::Pixel ) );
-    SW_EXPECT_EQUAL( expected, static_cast<uint8>( layout.getSlots()[0]._visibility ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, layout.getSlots().size() );
 }
 
 /**

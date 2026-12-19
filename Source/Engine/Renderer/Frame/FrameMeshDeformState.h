@@ -58,5 +58,10 @@ namespace sw
         unordered_set<const Mesh*> _setScratchSeenMesh{};
         /// @brief 진단(`-gv_meshMorphDebugMode=SkipDispatch`)으로 변형 컴퓨트를 건너뛰었는지 여부입니다 — 스킨 결과가 없어 칸 표를 걸지 않는다.
         uint8 _bDeformDispatchSkipped{ SW_FALSE };
+
+        /** @brief 세 디스패치 상수 버퍼를 만듭니다. 만들지 못한 버퍼는 `isValid()` 가 걸러 그 디스패치만 꺼지고(그리기는 산다), 꺼진 이유는 여기서 한 번 알린다. */
+        void createConstantBuffers( IRHIDevice* pDevice );
+        /** @brief 세 디스패치 상수 버퍼를 놓습니다. 디바이스가 없으면 핸들만 잊는다. */
+        void releaseConstantBuffers( IRHIDevice* pDevice );
     };
 } // namespace sw

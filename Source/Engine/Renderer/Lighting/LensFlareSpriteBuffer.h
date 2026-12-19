@@ -3,7 +3,7 @@
  * @brief 빛마다의 렌즈 플레어(`LensFlareAsset`)를 이번 프레임 주 시점의 스프라이트로 펼쳐 구조 버퍼에 올립니다. 렌즈 플레어 패스(lens_flare.hlsl)가 읽습니다.
  * @details 흐름: 게임 스레드의 수집기가 플레어를 단 빛마다 `LensFlareRequest` 를 패킷에 싣는다(`RenderPacketSceneCollector::collectLensFlares`). 렌더 스레드는 기록 전에
  *          `prepare` 로 빛을 주 시점에 투영하고(화면 밖 · 카메라 뒤는 뺀다), 가장자리 감쇠를 곱해 원소마다 스프라이트 하나를 만든다. 가림은 GPU 가 본다 — 픽셀 셰이더가
- *          빛 자리 둘레의 장면 깊이 표본 중 가리지 않은 몫을 곱한다(`computeVisibility` 와 같은 식). 블룸 기반 고스트(화면 전체 효과)와 별개의 패스다.
+ *          빛 자리 둘레의 장면 깊이 표본 중 가리지 않은 몫을 곱한다(lens_flare.hlsl `computeVisibility`). 블룸 기반 고스트(화면 전체 효과)와 별개의 패스다.
  *          스프라이트 형식은 셰이더와 같은 선언이다(lens_flare_sprite.hlsli, float4 넷).
  */
 #pragma once
@@ -53,9 +53,6 @@ namespace sw
     class SW_API LensFlareSpriteBuffer
     {
     public:
-        /// @brief 가림 판정의 깊이 여유 — 빛 깊이보다 이만큼 앞의 표본까지는 가리지 않은 것으로 본다(셰이더 kLensFlareDepthBias 와 같다).
-        static constexpr float32 kDepthBias = SW_LENS_FLARE_DEPTH_BIAS;
-
         /**
          * @brief 빛을 뷰-투영으로 투영합니다. 결과는 NDC xy 와 장치 깊이(방향광 1)입니다.
          * @return 카메라 뒤이거나 화면(NDC [-1, 1]²) 밖 · 깊이 범위 밖이면 false — 그 빛은 플레어가 없다.
@@ -65,8 +62,6 @@ namespace sw
         [[nodiscard]] static float32 computeEdgeFade( const float2& ndc, float32 edgeFade );
         /** @brief 원소의 NDC 가운데입니다 — 빛(0)에서 화면 가운데(1)를 지나는 축 위의 자리. */
         [[nodiscard]] static float2 computeElementCenter( const float2& lightNdc, float32 axisPosition );
-        /** @brief 깊이 표본 중 빛을 가리지 않은 몫(0 ~ 1)입니다 — 표본 깊이가 빛 깊이 - 여유 이상이면 가리지 않는다. 셰이더의 같은 이름 함수와 같은 식이다. */
-        [[nodiscard]] static float32 computeVisibility( const float32* pSampleDepth, uint32 sampleCount, float32 lightDepth );
         /**
          * @brief 요청들을 스프라이트로 펼칩니다(빛마다 원소 수만큼, 화면 밖 · 카메라 뒤 · 감쇠 0 인 빛은 뺀다).
          * @param aspect 주 시점의 가로 / 세로 — 크기(화면 높이 비율)를 NDC 로 옮긴다
@@ -91,6 +86,5 @@ namespace sw
         vector<LensFlareSprite>    _listSpriteScratch;
         vector<LensFlareDrawRange> _listRange;
         uint32                     _spriteCount{ 0 };
-        uint8                      _bReportedFailure{ SW_FALSE };
     };
 } // namespace sw

@@ -87,11 +87,11 @@ SW_TEST_CASE( RenderGraphTest, RenderGraphInfersOnlyChangedBarriers )
     SW_EXPECT_EQUAL( 1u, countFor( blurBuffer ) );
     SW_EXPECT_EQUAL( 1u, countFor( uiBuffer ) );
 
-    // 첫 전이는 Undefined 에서 시작하고, 그다음이 쓰기 → 읽기다.
+    // 첫 전이는 앞 접근 없이 시작하고, 그다음이 쓰기 → 읽기다.
     SW_REQUIRE_TRUE( listIssuedBarrier.size() >= 2 );
     SW_EXPECT_TRUE( listIssuedBarrier[0]._resource == colorBuffer );
-    SW_EXPECT_TRUE( listIssuedBarrier[0]._before == RenderGraphResourceState::Undefined );
-    SW_EXPECT_TRUE( listIssuedBarrier[0]._after == RenderGraphResourceState::Write );
+    SW_EXPECT_FALSE( listIssuedBarrier[0]._before.has_value() );
+    SW_EXPECT_TRUE( isRenderGraphWriteAccess( listIssuedBarrier[0]._access ) );
 
     // 두 번째 프레임: 똑같이 나와야 한다. 그래프는 프레임 시작에 일부러 잊는다 — 전이는 그래프 밖에서도 일어나므로
     // 지난 프레임의 믿음을 이어 가면 필요한 배리어를 건너뛴다. 버는 것은 한 프레임 안의 중복이다.
@@ -563,27 +563,6 @@ SW_TEST_CASE( RenderGraphTest, ExecuteOnQueuesPlacesForksAndJoins )
     SW_EXPECT_EQUAL( uint32( 2 ), static_cast<test::FakeRHICommandList*>( pAsync.get() )->_endCount );
 }
 
-/**
- * @brief [RenderGraphTest] DOT 내보내기는 패스가 읽는 자원 → 패스, 패스 → 쓰는 자원의 간선을 모두 적는다 — Graphviz 가 그대로 그리는 글이다
- * @details 컴파일 전에도 지금 넣은 패스 구성을 낸다(패스가 왜 그 순서인지 볼 때 쓴다 — 언리얼 RDG 그래프 덤프와 같은 자리).
- */
-SW_TEST_CASE( RenderGraphTest, ExportToDotListsEveryResourceEdge )
-{
-    RenderGraph graph;
-    graph.addPass( hashed_string( "Shadow" ), {}, { hashed_string( "ShadowMap" ) } );
-    graph.addPass( hashed_string( "Lighting" ), { hashed_string( "ShadowMap" ) }, { hashed_string( "SceneColor" ) } );
-
-    const string dot = graph.exportToDot();
-    SW_EXPECT_TRUE( dot.find( "digraph RenderGraph {" ) == 0 );
-    SW_EXPECT_TRUE( dot.find( "\"Shadow\" -> \"ShadowMap\";" ) != string::npos );
-    SW_EXPECT_TRUE( dot.find( "\"ShadowMap\" -> \"Lighting\";" ) != string::npos );
-    SW_EXPECT_TRUE( dot.find( "\"Lighting\" -> \"SceneColor\";" ) != string::npos );
-    SW_EXPECT_TRUE( dot.find( "\"SceneColor\" -> " ) == string::npos ); // 아무도 읽지 않는 자원에서 나가는 간선은 없다
-
-    RenderGraph empty;
-    SW_EXPECT_EQUAL( string( "digraph RenderGraph {\n}\n" ), empty.exportToDot() );
-}
-
 namespace
 {
     /** @brief 레벨 콜백이 받은 배리어를 모두 모으게 합니다. */
@@ -638,7 +617,7 @@ SW_TEST_CASE( RenderGraphTest, AccessHandlesInferBufferTransitions )
     SW_EXPECT_TRUE( listCulled[0]._access == RenderGraphAccess::UnorderedAccess );
     SW_EXPECT_TRUE( listCulled[0]._viewable == RenderGraphViewableKind::Buffer );
     SW_EXPECT_TRUE( listCulled[1]._access == RenderGraphAccess::ShaderRead );
-    SW_EXPECT_TRUE( listCulled[1]._before == RenderGraphResourceState::Write );
+    SW_EXPECT_TRUE( listCulled[1]._before == RenderGraphAccess::UnorderedAccess );
     const vector<RenderGraphBarrier> listArgs = findBarriersFor( listBarrier, args );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listArgs.size() );
     SW_EXPECT_TRUE( listArgs[1]._access == RenderGraphAccess::IndirectArgs );
@@ -690,7 +669,7 @@ SW_TEST_CASE( RenderGraphTest, ImportedResourceStartsInItsInitialAccess )
     SW_EXPECT_EQUAL( size_t{ 0 }, findBarriersFor( listBarrier, grid ).size() ); // 이미 그 접근
     const vector<RenderGraphBarrier> listArgs = findBarriersFor( listBarrier, args );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listArgs.size() );
-    SW_EXPECT_TRUE( listArgs[0]._before == RenderGraphResourceState::Read );
+    SW_EXPECT_TRUE( listArgs[0]._before == RenderGraphAccess::ShaderRead );
     SW_EXPECT_TRUE( listArgs[0]._access == RenderGraphAccess::IndirectArgs );
     SW_EXPECT_TRUE( listArgs[1]._access == RenderGraphAccess::ShaderRead ); // 끝에 들인 접근으로 되돌린다
     SW_EXPECT_TRUE( context.findAccess( grid ) == RenderGraphAccess::ShaderRead );

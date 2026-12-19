@@ -133,6 +133,24 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, SuspendedPassClosesSilentlyBeforeOther
 }
 
 /**
+ * @brief [RHIRenderPassInterruptTest] 패스를 연 채 리스트를 닫으면 기반이 그 패스를 닫는다. 다음 기록의 드로우가 패스를 열지 않고 통과하지 않는다.
+ * @details 변이: `endCommandList` 가 열린 패스를 닫지 않으면(옛 DX11 · GL) 패스가 열린 채 남아 첫 단언이 진다.
+ */
+SW_TEST_CASE( RHIRenderPassInterruptTest, CloseCommandListEndsOpenPass )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    SW_EXPECT_LOG( "RHI.DrawSkippedNoRenderPass" );
+
+    context.beginRenderPass( backBufferPass() );
+    (void)context.closeCommandList();
+    SW_EXPECT_FALSE( context.isRenderPassOpen() );
+    SW_EXPECT_EQUAL( 1u, context._endNativeCount );
+    context.draw( 3, 0 );
+    SW_EXPECT_EQUAL( 0u, context._drawNativeCount );
+}
+
+/**
  * @brief [RHIRenderPassInterruptTest] 백엔드가 패스 안에 기록할 수 있다고 답한 일(DX11 · GL 의 전이)은 열어 둔 패스를 끊지 않고, 답하지 않은 일(디스패치)만 끊는다. 열린 논리 패스는 어느 일이든 알리고 닫는다.
  * @details 변이: 판정을 보지 않고 늘 닫으면 전이 뒤 네이티브 끝이 생겨 첫 단언이, 판정을 디스패치에도 적용하면 둘째 단언이, 논리 패스까지 판정으로 넘기면 끊김 알림이 없어 진다.
  */

@@ -7,10 +7,15 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Graphics/RHI/RHIMinimal.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 #include "Engine/Object/Component/CameraComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    struct RHITextureMipSpan;
+} // namespace sw
 
 namespace sw::editor
 {

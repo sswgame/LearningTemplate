@@ -104,7 +104,7 @@ namespace
             for ( const EngineConstant constant : EnumRange<EngineConstant>{} )
             {
                 if ( EngineConstantInfo::getBuffer( constant ) == buffer )
-                    addElementMember( info, shaderslot::kEngineConstantNames[constant], kFloat4, 0 );
+                    addElementMember( info, shaderslot::kEngineConstants[constant]._pName, kFloat4, 0 );
             }
             reflection._listConstantBuffer.push_back( info );
             return reflection._listConstantBuffer.back();
@@ -322,7 +322,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EngineConstantBufferHoldsEveryEngineFi
             continue;
         for ( size_t index = 0; index < buffer._listVariable.size(); ++index )
         {
-            if ( buffer._listVariable[index]._name == shaderslot::kEngineConstantNames[EngineConstant::ShadowCascade2] )
+            if ( buffer._listVariable[index]._name == shaderslot::kEngineConstants[EngineConstant::ShadowCascade2]._pName )
             {
                 buffer._listVariable.erase( buffer._listVariable.begin() + static_cast<ptrdiff_t>( index ) );
                 break;
@@ -345,13 +345,13 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EngineFieldInWrongBufferIsReported )
     ShaderReflectionData reflection;
     Util::addEngineBuffer( reflection, EngineConstantBuffer::Pass );
     ShaderBufferInfo& view = Util::addEngineBuffer( reflection, EngineConstantBuffer::View );
-    Util::addElementMember( view, shaderslot::kEngineConstantNames[EngineConstant::Flags], Util::kUint, 0 );
+    Util::addElementMember( view, shaderslot::kEngineConstants[EngineConstant::Flags]._pName, Util::kUint, 0 );
     Util::addElementMember( view, "g_SceneDepthIndex", Util::kUint, 0 ); // 레지스트리 번호 칸은 패스가 등록해 PassCB 에만 둔다
     SW_EXPECT_EQUAL( 2u, ShaderBindingValidatorIssue::validate( reflection, RHIBackend::DirectX12, "", "Test" ) );
 }
 
 /**
- * @brief [ShaderBindingValidatorTest] 엔진 상수 표(kEngineConstantNames)의 이름마다 binding.hlsli 의 그 버퍼(`EngineConstantInfo::getBuffer`) 선언 안에 그 필드가 있다.
+ * @brief [ShaderBindingValidatorTest] 엔진 상수 표(kEngineConstants)의 이름마다 binding.hlsli 의 그 버퍼(`EngineConstantInfo::getBuffer`) 선언 안에 그 필드가 있다.
  *        루트 상수 블록 · 다른 cbuffer · 주석에 있는 이름은 세지 않는다
  * @details 굽기의 계약 검사(validateEngineConstants)도 같은 어긋남을 잡지만 셰이더를 모두 구운 뒤 바이너리마다 낸다. 셰이더 글과 표를 여기서 대조해 굽기 전에 멈춘다.
  */
@@ -377,7 +377,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EngineConstantNamesAreDeclaredInTheirB
 
     for ( const EngineConstant field : EnumRange<EngineConstant>{} )
     {
-        const utf8* const                       pName  = shaderslot::kEngineConstantNames[field];
+        const utf8* const                       pName  = shaderslot::kEngineConstants[field]._pName;
         const EngineConstantBuffer              buffer = EngineConstantInfo::getBuffer( field );
         fixed_string<constant::buffer::kMax128> message;
         message.assignFormatTruncated( "binding.hlsli %# 에 %# 필드가 없다", shaderslot::kEngineConstantBuffers[buffer]._pName, pName );

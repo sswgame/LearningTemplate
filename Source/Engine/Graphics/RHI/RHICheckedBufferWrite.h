@@ -73,6 +73,11 @@ namespace sw
         const uint8* getRegionSource( uint32 index ) const { return _pBaseSource + _pRegions[index]._sourceOffset; }
         /** @brief 조각 크기의 합(바이트)입니다. 프레임 업로드 예산(`IRHIDevice::chargeUploadBytes`)이 센다. */
         uint64 getTotalBytes() const { return _totalBytes; }
+        /**
+         * @brief 조각 원본을 @p pDestination 에 차례로 빈틈없이 모읍니다(`getTotalBytes` 바이트). 조각은 앞 조각 크기의 합 자리에 놓인다.
+         * @details 크기가 `kRHIBufferCopyAlignment` 의 배수라(`check`) 그 자리도 정렬된다. 스테이징 하나에 모아 한 번에 복사하는 백엔드 · 미룬 갱신 줄이 쓴다.
+         */
+        void packTo( uint8* pDestination ) const;
 
     private:
         RHICheckedBufferRegions() = default;
@@ -133,6 +138,8 @@ namespace sw
          */
         [[nodiscard]] static RHICheckedBufferCopy check( RHIBufferHandle destination, uint64 destinationBytes, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceBytes, uint64 sourceOffset,
                                                          uint64 sizeBytes, const utf8* pCaller );
+        /** @brief 검사를 지난 되읽기 복사를 두 버퍼 앞(오프셋 0)의 구간 복사로 옮깁니다. 크기는 이미 정렬 배수이고 두 버퍼 안이다. */
+        [[nodiscard]] static RHICheckedBufferCopy fromReadback( const RHICheckedBufferReadback& readback );
 
         bool            isEmpty() const { return _sizeBytes == 0; }
         RHIBufferHandle getDestination() const { return _destination; }
@@ -160,8 +167,8 @@ namespace sw
     class SW_API RHICheckedUAVBarrier
     {
     public:
-        /** @brief @p buffer 가 @p pFactory 에서 @p allowed 종류면 배리어를 만듭니다. 핸들 0 · 놓은 핸들 · 다른 종류는 팩터리가 알리고, 팩터리가 없으면 그냥 빈 배리어입니다. */
-        [[nodiscard]] static RHICheckedUAVBarrier check( const IRHIDevice* pFactory, RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller );
+        /** @brief @p buffer 가 @p pDevice 에서 @p allowed 종류면 배리어를 만듭니다. 핸들 0 · 놓은 핸들 · 다른 종류는 장치가 알리고, 장치가 없으면 그냥 빈 배리어입니다. */
+        [[nodiscard]] static RHICheckedUAVBarrier check( const IRHIDevice* pDevice, RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller );
 
         bool            isEmpty() const { return _buffer == nullptr; }
         RHIBufferHandle getBuffer() const { return _buffer; }

@@ -4,20 +4,16 @@
  * 그룹 하나가 타일 하나(SW_DEFERRED_TILE_SIZE² px)다. 픽셀마다 G버퍼 알베도 알파의 셰이딩 모델 번호를 그룹 공유 비트에 OR 하고, 첫 스레드가 비트로 종류를 골라
  * (deferred_tile_class.hlsli) 그 종류의 간접 인자 인스턴스 수를 하나 올려 받은 자리에 타일 좌표(x | y << 16)를 적는다 — 그리지 않은 타일(번호가 모두 NONE)은 어느 목록에도 들지 않는다.
  * 조명 패스가 종류마다 drawIndirect 한 번으로 그 목록의 타일 사각형만 그린다(deferred_lighting.hlsl VSTile).
- * 간접 인자는 같은 PSO 의 지우기 디스패치(g_TileMode = 0, 그룹 하나)가 먼저 초기화한다(gpu_cull 의 되돌리기 커널과 같은 모양).
+ * 간접 인자는 같은 PSO 의 지우기 디스패치(루트 상수 `_mode` = 0, 그룹 하나)가 먼저 초기화한다(gpu_cull 의 되돌리기 커널과 같은 모양).
  * 알베도는 네이티브 bindless 면 번호로, 에뮬 백엔드(DX11 · GL · WebGPU)면 GBufferAlbedo 칸으로 읽는다(C++ 이 `bindComputeTextureParameter` 로 건다).
  * C++: FrameRecorder::executeTiledLighting — 조명 패스의 렌더 패스를 열기 전.
  */
 #include "binding.hlsli"
 #include "deferred_tile_class.hlsli"
-
+#include "root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
-    uint g_TileAlbedoIndex; // G버퍼 알베도의 bindless SRV 번호(에뮬은 0 — 칸으로 읽는다)
-    uint g_TileWidth;       // 뷰 사각형 크기(px) — 자동 렌더 배율이면 첨부보다 작다
-    uint g_TileHeight;
-    uint g_TileCapacity; // 종류 하나의 타일 목록 칸 수(풀 크기의 타일 수) — 종류 c 의 목록은 c × 칸 수에서 시작한다
-    uint g_TileMode;     // 0 간접 인자 지우기 · 1 분류
+    DeferredTileRootConstants g_Root;
 };
 SW_ROOT_CONSTANTS_END
 
@@ -42,7 +38,7 @@ uint selectTileClass( uint modelMask )
 SW_NUMTHREADS( SW_DEFERRED_TILE_SIZE, SW_DEFERRED_TILE_SIZE, 1 )
 void CSMain( uint3 groupID : SV_GroupID, uint3 dispatchThreadID : SV_DispatchThreadID, uint groupIndex : SV_GroupIndex )
 {
-    if ( SW_ROOT( g_TileMode ) == kDeferredTileModeClear )
+    if ( SW_ROOT( g_Root )._mode == kDeferredTileModeClear )
     {
         if ( groupIndex < SW_DEFERRED_TILE_CLASS_COUNT )
             g_DeferredTileArgsRW.Store4( groupIndex * kDeferredTileArgsStride, uint4( SW_DEFERRED_TILE_VERTEX_COUNT, 0u, 0u, 0u ) );
@@ -51,10 +47,10 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 dispatchThreadID : SV_DispatchThr
     if ( groupIndex == 0u )
         gs_TileModelMask = 0u;
     GroupMemoryBarrierWithGroupSync();
-    const bool bInside = dispatchThreadID.x < SW_ROOT( g_TileWidth ) && dispatchThreadID.y < SW_ROOT( g_TileHeight );
+    const bool bInside = dispatchThreadID.x < SW_ROOT( g_Root )._width && dispatchThreadID.y < SW_ROOT( g_Root )._height;
     if ( bInside )
     {
-        const uint shadingModel = SurfaceOutput::decodeShadingModel( Bindless::loadEngineTexel( SW_ROOT( g_TileAlbedoIndex ), SW_EMU_SLOT_GBufferAlbedo, int2( dispatchThreadID.xy ) ).a );
+        const uint shadingModel = SurfaceOutput::decodeShadingModel( Bindless::loadEngineTexel( SW_ROOT( g_Root )._albedoIndex, SW_EMU_SLOT_GBufferAlbedo, int2( dispatchThreadID.xy ) ).a );
         if ( shadingModel != SW_SHADING_MODEL_ID_NONE )
             InterlockedOr( gs_TileModelMask, 1u << min( shadingModel, 31u ) );
     }
@@ -64,5 +60,5 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 dispatchThreadID : SV_DispatchThr
     const uint tileClass = selectTileClass( gs_TileModelMask );
     uint       slot      = 0u;
     g_DeferredTileArgsRW.InterlockedAdd( tileClass * kDeferredTileArgsStride + kDeferredTileArgsInstanceCountOffset, 1u, slot );
-    g_DeferredTileListRW[tileClass * SW_ROOT( g_TileCapacity ) + slot] = groupID.x | ( groupID.y << 16u );
+    g_DeferredTileListRW[tileClass * SW_ROOT( g_Root )._capacity + slot] = groupID.x | ( groupID.y << 16u );
 }

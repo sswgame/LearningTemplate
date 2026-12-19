@@ -2,6 +2,8 @@
 
 #include "Engine/Renderer/Frame/View/TemporalJitterSequence.h"
 
+#include "Core/Math/MathUtil.h"
+
 namespace sw
 {
     namespace
@@ -64,10 +66,8 @@ namespace sw
     {
         if ( renderScale >= 1.0f || renderScale <= 0.0f )
             return kSampleCount;
-        const float32 phases      = static_cast<float32>( kSampleCount ) / ( renderScale * renderScale );
-        const uint32  wholePhases = static_cast<uint32>( phases );
-        const uint32  count       = static_cast<float32>( wholePhases ) < phases ? wholePhases + 1u : wholePhases;
-        return count < kSampleCount ? kSampleCount : ( count > kMaxSampleCount ? kMaxSampleCount : count );
+        const uint32 count = static_cast<uint32>( MathUtil::ceil( static_cast<float32>( kSampleCount ) / ( renderScale * renderScale ) ) );
+        return MathUtil::clamp( count, kSampleCount, kMaxSampleCount );
     }
 
     float4x4 TemporalJitterSequence::applyToViewProjection( const float4x4& viewProj, const float2& ndcOffset )

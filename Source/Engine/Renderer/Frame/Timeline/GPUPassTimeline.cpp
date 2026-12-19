@@ -36,13 +36,12 @@ namespace sw
         _pProfiler        = pProfiler;
         _computeScopeSlot = FrameProfilerSubsystem::kInvalidSlot;
         _frameScopeSlot   = FrameProfilerSubsystem::kInvalidSlot;
-        for ( PassScope& scope : _listPassScope )
+        for ( vector<PassScope>* pList : { &_listPassScope, &_listFramePassScope } )
         {
-            scope._profilerSlot = FrameProfilerSubsystem::kInvalidSlot;
-        }
-        for ( PassScope& scope : _listFramePassScope )
-        {
-            scope._profilerSlot = FrameProfilerSubsystem::kInvalidSlot;
+            for ( PassScope& scope : *pList )
+            {
+                scope._profilerSlot = FrameProfilerSubsystem::kInvalidSlot;
+            }
         }
     }
 
@@ -51,36 +50,20 @@ namespace sw
         return _pProfiler != nullptr && _pProfiler->isEnabled();
     }
 
-    uint32 GPUPassTimeline::getOrCreateScopeSlot( size_t passIndex, const hashed_string& passName )
+    uint32 GPUPassTimeline::getOrCreateSlot( vector<PassScope>& list, size_t index, const hashed_string& passName, [[maybe_unused]] const utf8* pCategory,
+                                             [[maybe_unused]] uint32 line )
     {
-        if ( passIndex >= _listPassScope.size() )
-            _listPassScope.resize( passIndex + 1 );
-        PassScope& scope = _listPassScope[passIndex];
+        if ( index >= list.size() )
+            list.resize( index + 1 );
+        PassScope& scope = list[index];
         if ( scope._profilerSlot != FrameProfilerSubsystem::kInvalidSlot && scope._passName == passName )
             return scope._profilerSlot;
 
         scope._passName     = passName;
         scope._profilerSlot = _pProfiler->registerScope( GPUTimingRow::makePassScopeName( passName.view() ).c_str(), &ProfileStatGroup::kGPUPass );
 #if SW_PROFILER_BACKEND_COMPILED
-        // Tracy GPU 타임라인에는 패스 이름 그대로 보인다(GPU 줄이라 구분 라벨이 필요 없다). 줄 번호는 패스 번호다.
-        scope._pZoneSite = ProfilerBackend::registerZoneSite( passName.c_str(), "GPU pass", "Engine/Renderer", static_cast<uint32>( passIndex ) );
-#endif
-        return scope._profilerSlot;
-    }
-
-    uint32 GPUPassTimeline::getOrCreateFrameScopeSlot( size_t framePassIndex, const hashed_string& passName )
-    {
-        if ( framePassIndex >= _listFramePassScope.size() )
-            _listFramePassScope.resize( framePassIndex + 1 );
-        PassScope& scope = _listFramePassScope[framePassIndex];
-        if ( scope._profilerSlot != FrameProfilerSubsystem::kInvalidSlot && scope._passName == passName )
-            return scope._profilerSlot;
-        scope._passName     = passName;
-        scope._profilerSlot = _pProfiler->registerScope( GPUTimingRow::makePassScopeName( passName.view() ).c_str(), &ProfileStatGroup::kGPUPass );
-#if SW_PROFILER_BACKEND_COMPILED
-        // Tracy 에서는 프레임 그래프 구간의 자식으로 보인다(`GPUTimelineExporter::exportFrame`). 줄 번호는 뷰 패스 칸 뒤의 프레임 패스 번호다.
-        scope._pZoneSite = ProfilerBackend::registerZoneSite( passName.c_str(), "GPU frame pass", "Engine/Renderer",
-                                                              GPUTimestampSlotLayout::kTimedPassCapacity + static_cast<uint32>( framePassIndex ) );
+        // Tracy GPU 타임라인에는 패스 이름 그대로 보인다(GPU 줄이라 구분 라벨이 필요 없다).
+        scope._pZoneSite = ProfilerBackend::registerZoneSite( passName.c_str(), pCategory, "Engine/Renderer", line );
 #endif
         return scope._profilerSlot;
     }
@@ -127,8 +110,10 @@ namespace sw
         {
             if ( passIndex >= GPUTimestampSlotLayout::kTimedPassCapacity )
                 break;
-            const size_t  beginSlot = passIndex * 2;
-            const float32 endMicro  = reportSpan( getOrCreateScopeSlot( passIndex, listPass[passIndex]._name ), beginSlot, beginSlot + 1 );
+            const size_t beginSlot = passIndex * 2;
+            // 줄 번호는 패스 번호다.
+            const uint32  slot     = getOrCreateSlot( _listPassScope, passIndex, listPass[passIndex]._name, "GPU pass", static_cast<uint32>( passIndex ) );
+            const float32 endMicro = reportSpan( slot, beginSlot, beginSlot + 1 );
             if ( endMicro > lastEndMicro )
                 lastEndMicro = endMicro;
         }
@@ -138,7 +123,10 @@ namespace sw
             const uint32 beginSlot = GPUTimestampSlotLayout::findFramePassSlot( framePassIndex );
             if ( beginSlot == constant::invalid_index::kUint32 )
                 break;
-            std::ignore = reportSpan( getOrCreateFrameScopeSlot( framePassIndex, listFramePass[framePassIndex]._name ), beginSlot, beginSlot + 1u );
+            // Tracy 에서는 프레임 그래프 구간의 자식으로 보인다(`GPUTimelineExporter::exportFrame`). 줄 번호는 뷰 패스 칸 뒤의 프레임 패스 번호다.
+            const uint32 slot = getOrCreateSlot( _listFramePassScope, framePassIndex, listFramePass[framePassIndex]._name, "GPU frame pass",
+                                                 GPUTimestampSlotLayout::kTimedPassCapacity + static_cast<uint32>( framePassIndex ) );
+            std::ignore       = reportSpan( slot, beginSlot, beginSlot + 1u );
         }
 
         // 패스 밖의 GPU 시간. 프레임 합계는 프레임의 첫 명령부터 마지막 패스 끝까지다. 패스 합과의
@@ -200,16 +188,16 @@ namespace sw
         if ( s_pFrameSite == nullptr || s_pComputeSite == nullptr )
             return;
 
-        _listPassSite.clear();
-        for ( const PassScope& scope : _listPassScope )
+        auto collectSites = []( const vector<PassScope>& listScope, vector<const ProfileZoneSite*>& listSite )
         {
-            _listPassSite.push_back( scope._pZoneSite );
-        }
-        _listFramePassSite.clear();
-        for ( const PassScope& scope : _listFramePassScope )
-        {
-            _listFramePassSite.push_back( scope._pZoneSite );
-        }
+            listSite.clear();
+            for ( const PassScope& scope : listScope )
+            {
+                listSite.push_back( scope._pZoneSite );
+            }
+        };
+        collectSites( _listPassScope, _listPassSite );
+        collectSites( _listFramePassScope, _listFramePassSite );
         std::ignore = _exporter.exportFrame( *pBackend, frame, *s_pFrameSite, *s_pComputeSite, _listPassSite, _listFramePassSite );
 #endif
     }

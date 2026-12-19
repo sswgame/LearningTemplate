@@ -7,6 +7,10 @@
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
+#include <algorithm>
+
 namespace sw
 {
     namespace
@@ -51,20 +55,25 @@ namespace sw
 
     const utf8* getEngineTextureRoleName( EngineTextureRole role )
     {
-        return role < EngineTextureRole::Count ? shaderslot::emulated::kEngineTextureNames[role] : "Invalid";
+        return role < EngineTextureRole::Count ? getEnumName( role ) : "Invalid";
     }
 
     bool tryParseAttachmentRole( string_view roleName, EngineTextureRole& outRole )
     {
         for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
         {
-            if ( s_arrAttachmentRole[role] && roleName == shaderslot::emulated::kEngineTextureNames[role] )
+            if ( s_arrAttachmentRole[role] && roleName == getEnumName( role ) )
             {
                 outRole = role;
                 return true;
             }
         }
         return false;
+    }
+
+    bool isAttachmentRole( EngineTextureRole role )
+    {
+        return role < EngineTextureRole::Count && s_arrAttachmentRole[role];
     }
 
     bool tryParseRoleIndexVariable( string_view variableName, EngineTextureRole& outRole )
@@ -89,17 +98,14 @@ namespace sw
 
     bool RenderPassInputSignature::hasRole( EngineTextureRole role ) const
     {
-        for ( uint32 index = 0; index < _requiredCount; ++index )
-        {
-            if ( _arrRequired[index] == role )
-                return true;
-        }
-        for ( uint32 index = 0; index < _optionalCount; ++index )
-        {
-            if ( _arrOptional[index] == role )
-                return true;
-        }
-        return false;
+        const EngineTextureRole* const pOptionalEnd = _arrOptional + _optionalCount;
+        return isRequired( role ) || std::find( _arrOptional, pOptionalEnd, role ) != pOptionalEnd;
+    }
+
+    bool RenderPassInputSignature::isRequired( EngineTextureRole role ) const
+    {
+        const EngineTextureRole* const pRequiredEnd = _arrRequired + _requiredCount;
+        return std::find( _arrRequired, pRequiredEnd, role ) != pRequiredEnd;
     }
 
     const RenderPassInputSignature* RenderPassInputSignature::find( RenderPassKind type )

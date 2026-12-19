@@ -49,7 +49,7 @@ namespace sw
          * @details 아틀라스 업로드를 미러에 반영하고(소비한 업로드는 @p inoutFrame 에서 비웁니다), 페이지 텍스처를 만들거나(없으면) 바뀐 구간의 업로드를 내고
          *          (GPU 완료를 기다리지 않는다 — 새 페이지는 첫 업로드가 끝난 이후 프레임부터 그려진다),
          *          사각형 버퍼를 갱신합니다. 주 출력 다음에 렌더 텍스처 대상들을 이어 한 버퍼에 담아(같은 프레임에 버퍼를 두 번 갱신하지 않게) 갱신하고, 대상마다 시작 위치는
-         *          `getTargetQuadBase` 로 얻습니다. 프로파일 항목은 RT.Canvas.Upload 입니다.
+         *          `CanvasQuadBuffer::getTargetQuadBase` 로 얻습니다. 프로파일 항목은 RT.Canvas.Upload 입니다.
          *          그 앞에 렌더 텍스처 대상을 `TextureCache` 에서 빌리고(위젯이 그리기 크기를 바꾸면 다시 만듭니다) 목록에서 사라진 대상은 돌려줍니다.
          *          대상 포맷의 캔버스 PSO 가 셋업(@p psoCache, `FramePSOManager::collectOutputPSOJobs`)에 없으면 그 대상은 처음 빌릴 때 오류로 거절하고 그리지 않습니다.
          */
@@ -61,7 +61,7 @@ namespace sw
         void acceptAtlasUploads( vector<GlyphAtlasUpload>& inoutListUpload, GlyphAtlas* pSource );
         /**
          * @brief 목록 하나를 지금 열린 렌더 패스에 그립니다. 일괄마다 가위, 루트 상수(시작, 텍스처 넷, 대상 크기, 색각 보정, 회전 수), `drawInstanced( 6, n )` 을 기록합니다.
-         * @param quadBase       사각형 버퍼에서 이 목록이 시작하는 위치(주 출력 0, 대상은 `getTargetQuadBase`)
+         * @param quadBase       사각형 버퍼에서 이 목록이 시작하는 위치(주 출력 0, 대상은 `CanvasQuadBuffer::getTargetQuadBase`)
          * @param pso            대상 포맷의 캔버스 PSO
          * @param target         대상의 회전과 논리 픽셀 크기(셰이더의 NDC 변환 · 가위). 미리 돌린 백버퍼면 셰이더가 클립 위치를, 여기서 가위를 돌린다. 텍스처 대상은 Identity 다
          * @param colorVisionMode 색각 보정 방식(`CanvasFrameData::_colorVisionMode`, 주 출력만 쓰고 렌더 텍스처 대상은 0)
@@ -79,7 +79,7 @@ namespace sw
         /**
          * @brief 화면 마커 투영 컴퓨트(`canvas_marker.hlsl`)를 기록합니다. 마커 입력(`CanvasFrameData::_listMarker`)이 있는 프레임에만 돌고, 렌더 패스 밖(프레임 그래프)에서 부릅니다 —
          *        `prepareFrame` 이 사각형 버퍼에 올린 앵커 원소 중 켜진 마커의 것을 화면 좌표 · 배율로 덮어쓰고, 캔버스 그리기(셰이더 읽기)를 위해 읽기 상태로 돌려놓는다.
-         * @param instanceBuffer GPUScene 인스턴스 버퍼와 그 SRV 입니다(`GPUScene::getInstanceBuffer` · `getInstanceSRV`). 인스턴스 칸을 읽는 마커가 있으면 읽기 상태로 전환해 바인딩한다. 없으면 @p placeholderSRV 를 건다(읽지 않는다).
+         * @param instanceBuffer GPUScene 인스턴스 버퍼와 그 SRV 입니다(`GPUScene::getInstanceBuffer` 의 `_buffer` · `_srv`). 인스턴스 칸을 읽는 마커가 있으면 읽기 상태로 전환해 바인딩한다. 없으면 @p placeholderSRV 를 건다(읽지 않는다).
          * @param pipeline `RenderPassKind::CanvasMarker` 의 엔진 컴퓨트 PSO 입니다. 비면(셰이더가 쿠킹되지 않았거나 컴퓨트 능력이 없는 백엔드) 오류를 한 번 남기고 아무것도 하지 않습니다 —
          *        그 마커는 CPU 가 앵커 배율을 0 으로 올렸으므로 그려지지 않는다(CPU 투영으로 대신하지 않는다).
          * @param bShowInstanceSlots 보기 모드 `MarkerSlots` 입니다 — 참이면 컴퓨트가 앵커의 네 번째 값에 인스턴스 칸 유무 코드를 써 캔버스가 마커 위젯을 칠한다.
@@ -95,8 +95,6 @@ namespace sw
         uint32 getMarkerCount() const { return _markers.getMarkerCount(); }
         /** @brief 마지막 `prepareFrame` 에서 개발 겹치기 사각형이 버퍼에서 시작하는 위치입니다. */
         uint32 getDevOverlayQuadBase() const { return _quadBuffer.getDevOverlayQuadBase(); }
-        /** @brief 마지막 `prepareFrame` 에서 대상 @p targetIndex 의 사각형이 버퍼에서 시작하는 위치입니다. */
-        uint32 getTargetQuadBase( uint32 targetIndex ) const { return _quadBuffer.getTargetQuadBase( targetIndex ); }
         /**
          * @brief GPU 자원을 해제합니다(디바이스가 없으면 핸들만 잊습니다). 아틀라스 미러는 남깁니다. 다음 `prepareFrame` 이 다시 업로드합니다.
          * @details 경로로 빌린 이미지와 렌더 텍스처 대상은 캐시에 돌려줍니다(다음 `prepareFrame` 이 다시 빌립니다).

@@ -218,11 +218,9 @@ namespace sw
 
     bool NavMeshAsset::loadFromAsset( const AssetID& assetID )
     {
-        const string_view assetPath = assetID.view();
-        vector<uint8>     bytes;
-        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
-            return false;
-        return readBytes( bytes.data(), bytes.size(), assetPath );
+        // 못 읽은 것은 부르는 쪽이 제 문맥으로 알린다(nullptr).
+        return AssetIO::readWholeBinaryAsset( assetID, nullptr, [this, &assetID]( const vector<uint8>& bytes )
+        { return readBytes( bytes.data(), bytes.size(), assetID.view() ); } );
     }
 
     bool NavMeshAsset::loadHeadFromAsset( const AssetID& assetID )

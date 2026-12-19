@@ -21,6 +21,7 @@
 namespace sw
 {
     struct RHIAttachmentOps;
+    struct RHICapabilities;
     struct ShaderSourceAsset;
     struct EngineDefaultAssets;
     struct RenderPassShaderSelection;
@@ -821,7 +822,7 @@ namespace sw
         /**
          * @brief 이 패스가 도는 최소 후처리 품질(`gv_postQuality`, 사용자 설정 graphics.postQuality 의 선택지 순번 0 낮음 ~ 3 최고)입니다. 0 이면 늘 돕니다.
          * @details 품질이 이보다 낮으면 후처리를 끈 뷰와 같이 건너뛴다(원본을 넘기거나 기본 클리어 — SSAO 는 가림 없음). 그래서 건너뛸 수 있는 타입
-         *          (`RenderPassTraitFlag::kSkipsWithoutPostProcess`)만 0 보다 큰 값을 받는다(검증이 막는다). 언리얼 sg.PostProcessQuality 에 해당한다.
+         *          (`RenderPassKindInfo::shouldSkipWithoutPostProcess`)만 0 보다 큰 값을 받는다(검증이 막는다). 언리얼 sg.PostProcessQuality 에 해당한다.
          */
         PROPERTY()
         int32 _minPostQuality{ 0 };
@@ -949,6 +950,8 @@ namespace sw
         [[nodiscard]] bool usesUAVInputs() const;
         /** @brief 이 패스가 장치에 요구하는 능력입니다. 로드 검증이 파이프라인이 밝힌 능력과 맞대고, 렌더러는 밝힌 능력을 장치와 맞댄다. */
         [[nodiscard]] RenderPassCapability findRequiredCapabilities() const;
+        /** @brief 장치 능력 @p caps 가 받는 패스 능력입니다. 능력과 장치 칸의 대응은 `findRequiredCapabilities` 와 같은 표 한 곳이다. */
+        [[nodiscard]] static RenderPassCapability findSupportedCapabilities( const RHICapabilities& caps );
         /** @brief 이 패스가 HDR 색을 톤맵하는지 반환합니다. Tonemap 이거나 퍼뮤테이션 `kPostTonemapDefine` 을 켠 Present(후처리 체인)입니다. */
         [[nodiscard]] bool usesTonemap() const;
         /**

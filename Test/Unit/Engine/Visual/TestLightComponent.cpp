@@ -78,17 +78,17 @@ SW_TEST_CASE( LightComponentTest, WriteGPULightCarriesTheShadowSettings )
 SW_TEST_CASE( LightComponentTest, LightingChannelsStayWithinTheDeferredBits )
 {
     SW_EXPECT_EQUAL( 8u, SW_SHADING_MODEL_ID_BITS + GPULightExtension::kLightingChannelCount ); // 알베도 알파 8 비트 = 번호 + 받는 쪽 채널
-    SW_EXPECT_EQUAL( 0xFu, GPULightExtension::kLightingChannelAllMask );
+    SW_EXPECT_EQUAL( 0xFu, shaderslot::kLightingChannelAllMask );
 
     GameObjectManager    manager;
     PointLightComponent* pPoint = manager.createGameObject( hashed_string( "Point" ) )->addComponent<PointLightComponent>();
     SW_REQUIRE_NOT_NULL( pPoint );
-    SW_EXPECT_TRUE( pPoint->setLightingChannels( GPULightExtension::kLightingChannelAllMask ) );
-    SW_EXPECT_EQUAL( GPULightExtension::kLightingChannelAllMask, pPoint->getLightingChannels() );
+    SW_EXPECT_TRUE( pPoint->setLightingChannels( shaderslot::kLightingChannelAllMask ) );
+    SW_EXPECT_EQUAL( shaderslot::kLightingChannelAllMask, pPoint->getLightingChannels() );
 
     SW_EXPECT_LOG( "LightComponent.LightingChannelOutOfRange" );
     SW_EXPECT_FALSE( pPoint->setLightingChannels( 1u << GPULightExtension::kLightingChannelCount ) );
-    SW_EXPECT_EQUAL( GPULightExtension::kLightingChannelAllMask, pPoint->getLightingChannels() ); // 거절한 값은 쓰지 않는다
+    SW_EXPECT_EQUAL( shaderslot::kLightingChannelAllMask, pPoint->getLightingChannels() ); // 거절한 값은 쓰지 않는다
 
     // 씬 파일을 읽은 것처럼 칸에 채널 0 + 레이어 4 를 바로 쓰면, 로드 검사가 오류를 남기고 채널 0 만 남긴다(그림자 거르기와 GPU 원소가 같은 값을 읽는다).
     const PropertyInfo* pChannels = LightComponent::StaticType()->findProperty( hashed_string( "_lightingChannels" ) );

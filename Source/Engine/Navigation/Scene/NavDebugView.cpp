@@ -49,14 +49,7 @@ namespace sw
 
             static MeshVertex makeVertex( const float3& position, const float4& color )
             {
-                MeshVertex vertex{};
-                vertex.setPosition( position );
-                vertex._arrNormal[1] = 1.0f;
-                vertex._arrColor[0]  = color._x;
-                vertex._arrColor[1]  = color._y;
-                vertex._arrColor[2]  = color._z;
-                vertex._arrColor[3]  = color._w;
-                return vertex;
+                return MeshVertex::make( position, float3{ 0.0f, 1.0f, 0.0f }, float2{}, color );
             }
 
             /** @brief 두 점을 잇는 폭 0.12 m 띠(위를 보는 사각형 둘 — 양면)를 더합니다. */

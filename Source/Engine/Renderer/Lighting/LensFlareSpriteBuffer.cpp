@@ -3,6 +3,7 @@
 #include "Engine/Renderer/Lighting/LensFlareSpriteBuffer.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -50,18 +51,6 @@ namespace sw
     float2 LensFlareSpriteBuffer::computeElementCenter( const float2& lightNdc, float32 axisPosition )
     {
         return lightNdc * ( 1.0f - axisPosition );
-    }
-
-    float32 LensFlareSpriteBuffer::computeVisibility( const float32* pSampleDepth, uint32 sampleCount, float32 lightDepth )
-    {
-        if ( pSampleDepth == nullptr || sampleCount == 0 )
-            return 0.0f;
-        uint32 visibleCount = 0;
-        for ( uint32 sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex )
-        {
-            visibleCount += pSampleDepth[sampleIndex] >= lightDepth - kDepthBias ? 1u : 0u;
-        }
-        return static_cast<float32>( visibleCount ) / static_cast<float32>( sampleCount );
     }
 
     void LensFlareSpriteBuffer::computeSprites( const vector<LensFlareRequest>& listRequest, const float4x4& viewProj, float32 aspect, vector<LensFlareSprite>& outListSprite,
@@ -124,15 +113,12 @@ namespace sw
         computeSprites( listRequest, viewProj, aspect, _listSpriteScratch, _listRange );
         if ( _listSpriteScratch.empty() )
             return;
-        constexpr RHIBufferUsage kReadUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        const uint32             stride     = static_cast<uint32>( sizeof( LensFlareSprite ) );
-        const uint32             count      = static_cast<uint32>( _listSpriteScratch.size() );
-        if ( _buffer.ensureCapacity( pDevice, stride, count, kReadUsage, true, false, nullptr ) == false )
+        const uint32 stride = static_cast<uint32>( sizeof( LensFlareSprite ) );
+        const uint32 count  = static_cast<uint32>( _listSpriteScratch.size() );
+        if ( _buffer.ensureCapacity( pDevice, stride, count, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             // 다른 모양으로 대신 그리지 않는다 — 이번 프레임의 플레어가 빠지고 까닭은 한 번만 남긴다.
-            if ( _bReportedFailure == SW_FALSE )
-                SW_LOG_ERROR_ID( "LensFlareSpriteBuffer.CreateFailed", "Failed to create the lens flare sprite buffer (%# sprites) - lens flares are not drawn", count );
-            _bReportedFailure = SW_TRUE;
+            SW_LOG_ERROR_ONCE_ID( "LensFlareSpriteBuffer.CreateFailed", "Failed to create the lens flare sprite buffer (%# sprites) - lens flares are not drawn", count );
             _listRange.clear();
             return;
         }

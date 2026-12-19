@@ -77,11 +77,7 @@ namespace sw
 
     private:
         vector<Entry>   _listEntry;
-        vector<uint32>  _listScratchDue;         ///< 때가 된 후보 번호
-        vector<float64> _listScratchOverdue;     ///< 그 후보의 늦은 정도(처음 보는 뷰는 아주 크다)
-        vector<uint64>  _listScratchRenderCount; ///< 그 후보가 지금까지 그려진 횟수
-        vector<uint32>  _listScratchOrder;       ///< 예산을 채우는 순서(늦은 정도가 큰 것부터)
-        vector<float64> _listScratchListOverdue; ///< 후보마다의 늦은 정도(자리 고르기 — 아직 때가 아니면 음수)
-        vector<uint32>  _listScratchListOrder;   ///< 자리를 주는 순서
+        vector<float64> _listScratchListOverdue; ///< 후보마다의 늦은 정도(처음 보는 뷰는 아주 크다, 아직 때가 아니면 음수)
+        vector<uint32>  _listScratchListOrder;   ///< 자리를 주고 예산을 채우는 순서
     };
 } // namespace sw

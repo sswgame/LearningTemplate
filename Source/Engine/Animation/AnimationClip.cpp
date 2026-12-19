@@ -359,14 +359,8 @@ namespace sw
 
     bool AnimationClip::loadFromAsset( const AssetID& assetID )
     {
-        const string_view path = assetID.view();
-        vector<uint8>     bytes;
-        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
-        {
-            SW_LOG_ERROR_ID( "AnimationClip.AnimationClipCouldNot", "Animation clip '%#' could not be read", path );
-            return false;
-        }
-        return readFromBytes( bytes.data(), bytes.size(), path );
+        return AssetIO::readWholeBinaryAsset( assetID, "애니메이션 클립", [this, &assetID]( const vector<uint8>& bytes )
+        { return readFromBytes( bytes.data(), bytes.size(), assetID.view() ); } );
     }
 } // namespace sw
 

@@ -19,6 +19,7 @@
 #include "Engine/Renderer/Graph/RenderGraphImportedResourceTable.h"
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
+#include "Engine/Renderer/Scene/GPUTransparentSorter.h"
 #include "Engine/VFX/VFXEffectDef.h"
 
 #include "vfx_simulate.hlsli"
@@ -99,14 +100,24 @@ namespace sw
                 pRow[2]            = z;
                 pRow[3]            = w;
             }
+            /** @brief 실수 넷을 비트 그대로 `setRow` 합니다. 0.0f 의 비트는 0 이라 빈 칸도 0.0f 로 적는다. */
+            static void setFloatRow( vector<uint32>& inoutListWord, size_t sectionFirstWord, uint32 row, float32 x, float32 y, float32 z, float32 w )
+            {
+                setRow( inoutListWord, sectionFirstWord, row, BitUtil::floatToBits( x ), BitUtil::floatToBits( y ), BitUtil::floatToBits( z ), BitUtil::floatToBits( w ) );
+            }
+            /** @brief 실수 넷을 비트 그대로 `appendRow` 합니다. */
+            static void appendFloatRow( vector<uint32>& inoutListWord, float32 x, float32 y, float32 z, float32 w )
+            {
+                appendRow( inoutListWord, BitUtil::floatToBits( x ), BitUtil::floatToBits( y ), BitUtil::floatToBits( z ), BitUtil::floatToBits( w ) );
+            }
 
             /** @brief 행 @p firstRow 부터 행렬 @p matrix 의 행 넷(행벡터 규약 — _11.._14 가 첫 행)을 씁니다. */
             static void setMatrixRows( vector<uint32>& inoutListWord, size_t sectionFirstWord, uint32 firstRow, const float4x4& matrix )
             {
-                setRow( inoutListWord, sectionFirstWord, firstRow, BitUtil::floatToBits( matrix._11 ), BitUtil::floatToBits( matrix._12 ), BitUtil::floatToBits( matrix._13 ), BitUtil::floatToBits( matrix._14 ) );
-                setRow( inoutListWord, sectionFirstWord, firstRow + 1u, BitUtil::floatToBits( matrix._21 ), BitUtil::floatToBits( matrix._22 ), BitUtil::floatToBits( matrix._23 ), BitUtil::floatToBits( matrix._24 ) );
-                setRow( inoutListWord, sectionFirstWord, firstRow + 2u, BitUtil::floatToBits( matrix._31 ), BitUtil::floatToBits( matrix._32 ), BitUtil::floatToBits( matrix._33 ), BitUtil::floatToBits( matrix._34 ) );
-                setRow( inoutListWord, sectionFirstWord, firstRow + 3u, BitUtil::floatToBits( matrix._41 ), BitUtil::floatToBits( matrix._42 ), BitUtil::floatToBits( matrix._43 ), BitUtil::floatToBits( matrix._44 ) );
+                setFloatRow( inoutListWord, sectionFirstWord, firstRow, matrix._11, matrix._12, matrix._13, matrix._14 );
+                setFloatRow( inoutListWord, sectionFirstWord, firstRow + 1u, matrix._21, matrix._22, matrix._23, matrix._24 );
+                setFloatRow( inoutListWord, sectionFirstWord, firstRow + 2u, matrix._31, matrix._32, matrix._33, matrix._34 );
+                setFloatRow( inoutListWord, sectionFirstWord, firstRow + 3u, matrix._41, matrix._42, matrix._43, matrix._44 );
             }
 
             /** @brief 커브 키 하나의 구간 모양 단어 둘(상수, 직선)입니다. 둘 다 0 이면 에르미트다 — 열거자를 더하면 이 switch 가 빌드를 멈춘다. */
@@ -149,7 +160,7 @@ namespace sw
                     uint32 constantWord = 0;
                     uint32 linearWord   = 0;
                     computeInterpolationWords( key._interpolation, constantWord, linearWord );
-                    appendRow( inoutListWord, BitUtil::floatToBits( key._time ), BitUtil::floatToBits( key._value ), BitUtil::floatToBits( key._arriveTangent ), BitUtil::floatToBits( key._leaveTangent ) );
+                    appendFloatRow( inoutListWord, key._time, key._value, key._arriveTangent, key._leaveTangent );
                     appendRow( inoutListWord, constantWord, linearWord, 0u, 0u );
                 }
                 return firstRow;
@@ -205,6 +216,13 @@ namespace sw
     {
     }
 
+    void VFXGPUSimulation::EmitterState::releaseBuffers( IRHIDevice* pDevice )
+    {
+        _stateBuffer.release( pDevice );
+        _particleBuffer.release( pDevice );
+        _argsBuffer.release( pDevice );
+    }
+
     VFXGPUSimulation::VFXGPUSimulation()
         : _mapState{}
         , _listDispatch{}
@@ -221,10 +239,16 @@ namespace sw
         , _orderBuffer{}
         , _pendingStepCount{ 0 }
         , _readSlotCount{ 0 }
-        , _bPipelineMissingLogged{ SW_FALSE }
-        , _bMeshPipelineMissingLogged{ SW_FALSE }
-        , _bLightOverflowLogged{ SW_FALSE }
     {
+    }
+
+    void VFXGPUSimulation::writeWorldColumns( const float4x4& world, uint32* pOutWord )
+    {
+        const float32 arrWord[kWorldColumnWordCount] = { world._11, world._21, world._31, world._41, world._12, world._22, world._32, world._42, world._13, world._23, world._33, world._43 };
+        for ( uint32 wordIndex = 0; wordIndex < kWorldColumnWordCount; ++wordIndex )
+        {
+            pOutWord[wordIndex] = BitUtil::floatToBits( arrWord[wordIndex] );
+        }
     }
 
     VFXGPUSimulation::~VFXGPUSimulation() = default;
@@ -307,7 +331,9 @@ namespace sw
         {
             bAnyGPUBatch = bAnyGPUBatch || batch.findGPURequest() != nullptr;
         }
-        reportMissingSimulationPipeline( bAnyGPUBatch );
+        // 대신 CPU 로 그리지 않는다 — 시뮬레이션 대상은 데이터와 빌드가 정했고, 바꿔 그리면 CPU 와 GPU 를 비교하는 화면이 거짓이 된다.
+        if ( bAnyGPUBatch && input._bSimulationPipelineReady == false )
+            SW_LOG_ERROR_ONCE_ID( "VFXGPUSimulation.VFXSimulationComputePSO", "The VFX simulation compute PSO is missing - GPU-simulated emitters are not drawn" );
 
         assignParticleLights( listBatch, listMeshEmitter );
 
@@ -324,17 +350,6 @@ namespace sw
         uploadParamBuffer( phase, listBatch );
     }
 
-    void VFXGPUSimulation::reportMissingSimulationPipeline( bool bAnyGPUBatch )
-    {
-        const bool bReportMissingPipeline = bAnyGPUBatch && _frameInput._bSimulationPipelineReady == false && _bPipelineMissingLogged == false;
-        if ( bReportMissingPipeline )
-        {
-            // 대신 CPU 로 그리지 않는다 — 시뮬레이션 대상은 데이터와 빌드가 정했고, 바꿔 그리면 CPU 와 GPU 를 비교하는 화면이 거짓이 된다.
-            SW_LOG_ERROR_ID( "VFXGPUSimulation.VFXSimulationComputePSO", "The VFX simulation compute PSO is missing - GPU-simulated emitters are not drawn" );
-            _bPipelineMissingLogged = SW_TRUE;
-        }
-    }
-
     void VFXGPUSimulation::assignParticleLights( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter )
     {
         // 파티클 라이트 — 라이트 버퍼가 GPU 구간을 받은 프레임에만 쓴다. 범위는 렌더러가 구간 크기를 정할 때와 같은 함수로 얻는다(어긋나면 쓰지 않는다).
@@ -349,11 +364,10 @@ namespace sw
                                  _frameInput._lightSlotCount );
                 _listLightRange.clear();
             }
-            else if ( assignment._overflowEmitterCount > 0 && _bLightOverflowLogged == false )
+            else if ( assignment._overflowEmitterCount > 0 )
             {
-                _bLightOverflowLogged = SW_TRUE;
-                SW_LOG_ERROR_ID( "VFXGPUSimulation.VFXEmittersAskedMore", "%# VFX emitters asked for more particle light slots than the GPU section holds (%#) - they have no lights", assignment._overflowEmitterCount,
-                                 GPULightBuffer::kMaxGPULight );
+                SW_LOG_ERROR_ONCE_ID( "VFXGPUSimulation.VFXEmittersAskedMore", "%# VFX emitters asked for more particle light slots than the GPU section holds (%#) - they have no lights", assignment._overflowEmitterCount,
+                                      GPULightBuffer::kMaxGPULight );
             }
         }
     }
@@ -388,10 +402,7 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "VFXGPUSimulation.VFXParticleSortPSO", "The VFX particle sort compute PSO is missing - sorted GPU emitters draw unsorted" );
             return;
         }
-        constexpr RHIBufferUsage kOrderUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
-        const bool               bOrderReady = _orderBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), MathUtil::max( 1u, gpuOrderCount ), kOrderUsage, true, true, nullptr ) &&
-                                 _orderBuffer._uav != kInvalidDescriptorIndex && _orderBuffer._srv != kInvalidDescriptorIndex;
-        if ( bOrderReady == false )
+        if ( _orderBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), MathUtil::max( 1u, gpuOrderCount ), kRHIStructuredReadWriteUsage, true, true, nullptr ) == false )
         {
             SW_LOG_ERROR_ONCE_ID( "VFXGPUSimulation.FailedCreateOrderBuffer", "Failed to create the GPU particle order buffer (%# entries) - sorted GPU emitters draw unsorted", gpuOrderCount );
             return;
@@ -408,15 +419,13 @@ namespace sw
                 continue;
             }
             const uint32 paramRow = static_cast<uint32>( _listParamWord.size() / Internal::kWordsPerRow );
-            const bool   bUseAxis = job._axis.getLengthSquared() > MathUtil::kEpsilon;
+            const bool   bUseAxis = GPUTransparentSorter::usesAxis( job._axis ); // 깊이 식은 셰이더가 메시 투명 후보와 같게 적는다
             Internal::appendRow( _listParamWord, job._orderFirst, static_cast<uint32>( job._sortMode ), 0u, 0u );
-            // 방출기 행렬의 열 0..2(행벡터 규약 — 셰이더가 dot( float4( 로컬, 1 ), 열 ) 로 월드 좌표를 얻는다, particle.hlsl 과 같다).
-            const float4x4& world = listBatch[job._batchIndex]._world;
-            Internal::appendRow( _listParamWord, BitUtil::floatToBits( world._11 ), BitUtil::floatToBits( world._21 ), BitUtil::floatToBits( world._31 ), BitUtil::floatToBits( world._41 ) );
-            Internal::appendRow( _listParamWord, BitUtil::floatToBits( world._12 ), BitUtil::floatToBits( world._22 ), BitUtil::floatToBits( world._32 ), BitUtil::floatToBits( world._42 ) );
-            Internal::appendRow( _listParamWord, BitUtil::floatToBits( world._13 ), BitUtil::floatToBits( world._23 ), BitUtil::floatToBits( world._33 ), BitUtil::floatToBits( world._43 ) );
+            const size_t columnFirst = _listParamWord.size();
+            _listParamWord.resize( columnFirst + kWorldColumnWordCount );
+            writeWorldColumns( listBatch[job._batchIndex]._world, _listParamWord.data() + columnFirst );
             Internal::appendRow( _listParamWord, BitUtil::floatToBits( job._eye._x ), BitUtil::floatToBits( job._eye._y ), BitUtil::floatToBits( job._eye._z ), bUseAxis ? 1u : 0u );
-            Internal::appendRow( _listParamWord, BitUtil::floatToBits( job._axis._x ), BitUtil::floatToBits( job._axis._y ), BitUtil::floatToBits( job._axis._z ), 0u );
+            Internal::appendFloatRow( _listParamWord, job._axis._x, job._axis._y, job._axis._z, 0.0f );
             assignReadSlot( *pState );
             SortDispatch& dispatch            = _listSortDispatch.emplace_back();
             dispatch._pState                  = pState;
@@ -433,13 +442,9 @@ namespace sw
     void VFXGPUSimulation::prepareMeshEmitters( IRHIDevice& device, const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter )
     {
         // 메시 방출기 — 인스턴스 버퍼 UAV 와 쓰기 PSO 가 있어야 그린다(없으면 한 번 알리고 그리지 않는다).
-        const bool bMeshReady         = _frameInput._bMeshPipelineReady && _frameInput._instanceUAV != kInvalidDescriptorIndex && _frameInput._instanceBuffer != nullptr;
-        const bool bReportMissingMesh = listMeshEmitter.empty() == false && bMeshReady == false && _bMeshPipelineMissingLogged == false;
-        if ( bReportMissingMesh )
-        {
-            SW_LOG_ERROR_ID( "VFXGPUSimulation.GPUMeshParticlesNeed", "GPU mesh particles need the VFX mesh instance PSO and a GPUScene instance UAV - GPU mesh emitters are not drawn" );
-            _bMeshPipelineMissingLogged = SW_TRUE;
-        }
+        const bool bMeshReady = _frameInput._bMeshPipelineReady && _frameInput._instanceUAV != kInvalidDescriptorIndex && _frameInput._instanceBuffer != nullptr;
+        if ( listMeshEmitter.empty() == false && bMeshReady == false )
+            SW_LOG_ERROR_ONCE_ID( "VFXGPUSimulation.GPUMeshParticlesNeed", "GPU mesh particles need the VFX mesh instance PSO and a GPUScene instance UAV - GPU mesh emitters are not drawn" );
         for ( size_t meshIndex = 0; meshIndex < listMeshEmitter.size(); ++meshIndex )
         {
             const GPUVFXMeshEmitter& emitter       = listMeshEmitter[meshIndex];
@@ -469,10 +474,7 @@ namespace sw
         }
         for ( const uint64 runID : _listScratchStaleRunID )
         {
-            EmitterState& state = *_mapState.find( runID )->second;
-            state._stateBuffer.release( &device );
-            state._particleBuffer.release( &device );
-            state._argsBuffer.release( &device );
+            _mapState.find( runID )->second->releaseBuffers( &device );
             _mapState.erase( runID );
         }
     }
@@ -486,24 +488,24 @@ namespace sw
             return;
         const uint32 rowCount = static_cast<uint32>( _listParamWord.size() / Internal::kWordsPerRow );
         if ( _paramBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ) * Internal::kWordsPerRow, rowCount,
-                                          RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
+                                          kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "VFXGPUSimulation.FailedCreateVFXSimulation", "Failed to create the VFX simulation parameter buffer (%# rows) - GPU-simulated emitters are not drawn", rowCount );
-            _listDispatch.clear();
-            _listMeshDispatch.clear();
-            _listSortDispatch.clear();
-            _listBatchDrawSource.assign( listBatch.size(), nullptr );
-            _listBatchSorted.assign( listBatch.size(), SW_FALSE );
+            dropFrameDispatches( listBatch.size() );
             return;
         }
         // 프레임마다 통째로 올린다. 못 올렸으면 이번 프레임은 디스패치하지 않는다(낡은 인자로 돌리지 않는다).
-        if ( _paramBuffer.upload( phase, _listParamWord.data(), static_cast<uint32>( _listParamWord.size() * sizeof( uint32 ) ) ) == RHISubmitResult::Accepted )
-            return;
+        if ( _paramBuffer.upload( phase, _listParamWord.data(), static_cast<uint32>( _listParamWord.size() * sizeof( uint32 ) ) ) != RHISubmitResult::Accepted )
+            dropFrameDispatches( listBatch.size() );
+    }
+
+    void VFXGPUSimulation::dropFrameDispatches( size_t batchCount )
+    {
         _listDispatch.clear();
         _listMeshDispatch.clear();
         _listSortDispatch.clear();
-        _listBatchDrawSource.assign( listBatch.size(), nullptr );
-        _listBatchSorted.assign( listBatch.size(), SW_FALSE );
+        _listBatchDrawSource.assign( batchCount, nullptr );
+        _listBatchSorted.assign( batchCount, SW_FALSE );
     }
 
     VFXGPUSimulation::EmitterState* VFXGPUSimulation::prepareEmitterState( IRHIDevice& device, const VFXGPUEmitterRequest& request )
@@ -520,22 +522,19 @@ namespace sw
         EmitterState& state = *found->second;
         state._bSeen        = SW_TRUE;
 
-        const VFXEmitterDef&     def         = state._clock.getDef();
-        constexpr RHIBufferUsage kStateUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
+        const VFXEmitterDef&     def = state._clock.getDef();
         constexpr RHIBufferUsage kArgsUsage =
             RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw | RHIBufferUsage::ShaderResource;
         // 고정 단어 뒤에 빈 인스턴스 칸 스택 · 살아 있는 칸 목록(풀 크기씩 — 셰이더가 재생 시작에 채운다), 다중 그룹 경로는 그 뒤에 그룹마다 한 칸(생존 수 · 시작 위치)이 더 든다.
         const uint32   argsWordCount = SW_VFX_ARGS_WORD_GROUP_FIRST( def._maxParticles ) + ( VFXGPUSimulationInternal::usesMultiGroup( def ) ? getGroupCount( def ) : 0u );
         vector<uint32> listInitialArgs( argsWordCount, 0u );
-        listInitialArgs[0]       = SW_VFX_PARTICLE_VERTEX_COUNT;
-        const uint32 stateCount  = def._maxParticles * Internal::kStateHalfCount;
-        const bool   bStateReady = state._stateBuffer.ensureCapacity( &device, Internal::kStateStride, stateCount, kStateUsage, false, true, nullptr ) &&
-                                 state._stateBuffer._uav != kInvalidDescriptorIndex;
-        const bool bParticleReady = state._particleBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( GPUParticle ) ), def._maxParticles, kStateUsage, true, true, nullptr ) &&
-                                    state._particleBuffer._uav != kInvalidDescriptorIndex && state._particleBuffer._srv != kInvalidDescriptorIndex;
+        listInitialArgs[0]      = SW_VFX_PARTICLE_VERTEX_COUNT;
+        const uint32 stateCount = def._maxParticles * Internal::kStateHalfCount;
+        // ensureCapacity 가 true 면 요청한 뷰(SRV · UAV)가 모두 있다.
+        const bool bStateReady    = state._stateBuffer.ensureCapacity( &device, Internal::kStateStride, stateCount, kRHIStructuredReadWriteUsage, false, true, nullptr );
+        const bool bParticleReady = state._particleBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( GPUParticle ) ), def._maxParticles, kRHIStructuredReadWriteUsage, true, true, nullptr );
         // 인자 버퍼는 메시 인스턴스 쓰기가 살아 있는 수를 읽으므로 SRV 도 둔다.
-        const bool bArgsReady = state._argsBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), argsWordCount, kArgsUsage, true, true, listInitialArgs.data() ) &&
-                                state._argsBuffer._uav != kInvalidDescriptorIndex && state._argsBuffer._srv != kInvalidDescriptorIndex;
+        const bool bArgsReady    = state._argsBuffer.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), argsWordCount, kArgsUsage, true, true, listInitialArgs.data() );
         const bool bBuffersReady = bStateReady && bParticleReady && bArgsReady;
         if ( bBuffersReady == false )
         {
@@ -599,17 +598,13 @@ namespace sw
                           Internal::highWord( RandomMix::kGoldenRatio64 ) );
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_MIXER, Internal::lowWord( RandomMix::kSplitMixMultiplier0 ), Internal::highWord( RandomMix::kSplitMixMultiplier0 ),
                           Internal::lowWord( RandomMix::kSplitMixMultiplier1 ), Internal::highWord( RandomMix::kSplitMixMultiplier1 ) );
-        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_VELOCITY_MIN, BitUtil::floatToBits( def._velocityMin._x ), BitUtil::floatToBits( def._velocityMin._y ),
-                          BitUtil::floatToBits( def._velocityMin._z ), BitUtil::floatToBits( def._lifetimeMin.toSecondsFloat32() ) );
-        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_VELOCITY_MAX, BitUtil::floatToBits( def._velocityMax._x ), BitUtil::floatToBits( def._velocityMax._y ),
-                          BitUtil::floatToBits( def._velocityMax._z ), BitUtil::floatToBits( def._lifetimeMax.toSecondsFloat32() ) );
-        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_GRAVITY, BitUtil::floatToBits( def._gravity._x ), BitUtil::floatToBits( def._gravity._y ), BitUtil::floatToBits( def._gravity._z ),
-                          BitUtil::floatToBits( stepTime ) );
-        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_COLLISION, BitUtil::floatToBits( def._collision._restitution ), BitUtil::floatToBits( def._collision._friction ),
-                          BitUtil::floatToBits( VFXCollisionDef::kSurfaceSkin ),
-                          BitUtil::floatToBits( Internal::usesRainOcclusionDepth( def._collision ) ? Internal::kRainOcclusionThickness : def._collision._depthThickness ) );
+        Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_VELOCITY_MIN, def._velocityMin._x, def._velocityMin._y, def._velocityMin._z, def._lifetimeMin.toSecondsFloat32() );
+        Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_VELOCITY_MAX, def._velocityMax._x, def._velocityMax._y, def._velocityMax._z, def._lifetimeMax.toSecondsFloat32() );
+        Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_GRAVITY, def._gravity._x, def._gravity._y, def._gravity._z, stepTime );
+        Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_COLLISION, def._collision._restitution, def._collision._friction, VFXCollisionDef::kSurfaceSkin,
+                               Internal::usesRainOcclusionDepth( def._collision ) ? Internal::kRainOcclusionThickness : def._collision._depthThickness );
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_INFO, depth._width, depth._height, historyIndex, 0u );
-        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_EYE, BitUtil::floatToBits( depth._eye._x ), BitUtil::floatToBits( depth._eye._y ), BitUtil::floatToBits( depth._eye._z ), 0u );
+        Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_EYE, depth._eye._x, depth._eye._y, depth._eye._z, 0.0f );
         Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_WORLD, world );
         Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_INVERSE_WORLD, world.inverse() );
         Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_DEPTH_VIEW_PROJ, depth._viewProj );
@@ -623,21 +618,17 @@ namespace sw
         }
         // 사용자 값 — 렌더 출력에 곱한다(`VFXCPUSimulation::writeParticles` 와 같은 식).
         const VFXEmitterUserValues& userValues = request._userValues;
-        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_USER_TINT, BitUtil::floatToBits( userValues._tint._x ), BitUtil::floatToBits( userValues._tint._y ),
-                          BitUtil::floatToBits( userValues._tint._z ), BitUtil::floatToBits( userValues._tint._w ) );
-        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_USER_SIZE, BitUtil::floatToBits( userValues._sizeScale ), 0u, 0u, 0u );
+        Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_USER_TINT, userValues._tint._x, userValues._tint._y, userValues._tint._z, userValues._tint._w );
+        Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_USER_SIZE, userValues._sizeScale, 0.0f, 0.0f, 0.0f );
         const VFXSpawnShapeDef& shape = def._shape;
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_SPAWN_SHAPE, BitUtil::floatToBits( shape._halfExtents._x ), BitUtil::floatToBits( shape._halfExtents._y ),
                           BitUtil::floatToBits( shape._halfExtents._z ), static_cast<uint32>( shape._type ) );
         // 새 입자를 시뮬레이션 공간으로(`VFXCPUSimulation::spawnParticles` 와 같은 식).
         Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_EMITTER_TO_SIMULATION, request._emitterToSimulation );
-        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_SPAWN_RADIUS, BitUtil::floatToBits( shape._radius ), BitUtil::floatToBits( shape._radiusThickness ),
-                          BitUtil::floatToBits( shape._coneAngle ), BitUtil::floatToBits( shape._outwardSpeed ) );
+        Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_SPAWN_RADIUS, shape._radius, shape._radiusThickness, shape._coneAngle, shape._outwardSpeed );
         const VFXRotationDef& rotation = def._rotation;
-        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_ROTATION, BitUtil::floatToBits( rotation._angleMin ), BitUtil::floatToBits( rotation._angleMax ),
-                          BitUtil::floatToBits( rotation._angularVelocityMin ), BitUtil::floatToBits( rotation._angularVelocityMax ) );
-        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_FORCE, BitUtil::floatToBits( def._force._drag ), BitUtil::floatToBits( def._force._turbulenceStrength ),
-                          BitUtil::floatToBits( def._force._turbulenceFrequency ), 0u );
+        Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_ROTATION, rotation._angleMin, rotation._angleMax, rotation._angularVelocityMin, rotation._angularVelocityMax );
+        Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_FORCE, def._force._drag, def._force._turbulenceStrength, def._force._turbulenceFrequency, 0.0f );
         static_assert( static_cast<uint32>( VFXSpawnShape::Box ) == SW_VFX_SPAWN_SHAPE_BOX && static_cast<uint32>( VFXSpawnShape::Sphere ) == SW_VFX_SPAWN_SHAPE_SPHERE &&
                            static_cast<uint32>( VFXSpawnShape::Cone ) == SW_VFX_SPAWN_SHAPE_CONE && static_cast<uint32>( VFXSpawnShape::Circle ) == SW_VFX_SPAWN_SHAPE_CIRCLE,
                        "VFXSpawnShape values must match SW_VFX_SPAWN_SHAPE_* in vfx_simulate.hlsli" );
@@ -793,16 +784,13 @@ namespace sw
 
     void VFXGPUSimulation::recordEmitterPasses( const RenderGraphPassContext& context, const Dispatch& dispatch ) const
     {
-        IRHIPassCommandList& cmd   = *context.getCommandList();
-        const EmitterState&  state = *dispatch._pState;
-        const uint32         slot  = state._frameSlot;
-        // 루트 상수 둘: 매개변수 구간의 첫 행, 패스 번호 | 단계 번호 << SW_VFX_PASS_STEP_SHIFT(vfx_simulate.hlsl).
-        const auto recordPass = [&]( uint32 pass, uint32 stepIndex, uint32 groupCount )
+        IRHIPassCommandList& cmd        = *context.getCommandList();
+        const EmitterState&  state      = *dispatch._pState;
+        const uint32         slot       = state._frameSlot;
+        const auto           recordPass = [&]( uint32 pass, uint32 stepIndex, uint32 groupCount )
         {
-            const uint32 arrRoot[2]{ dispatch._paramRow, pass | ( stepIndex << SW_VFX_PASS_STEP_SHIFT ) };
-            static_assert( sizeof( arrRoot ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/vfx_simulate.hlsl", shaderslot::cbname::kRootConstants ),
-                           "vfx_simulate.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
-            cmd.setComputeRootConstants( 2, arrRoot, 0 );
+            const shadermath::VFXSimulateRootConstants root{ dispatch._paramRow, pass | ( stepIndex << SW_VFX_PASS_STEP_SHIFT ) };
+            cmd.setComputeRootConstants( sizeof( root ) / sizeof( uint32 ), &root, 0 );
             cmd.dispatchCompute( groupCount, 1, 1 );
         };
         if ( VFXGPUSimulationInternal::usesMultiGroup( state._clock.getDef() ) == false )
@@ -946,9 +934,7 @@ namespace sw
         for ( auto& [runID, pState] : _mapState )
         {
             (void)runID;
-            pState->_stateBuffer.release( pDevice );
-            pState->_particleBuffer.release( pDevice );
-            pState->_argsBuffer.release( pDevice );
+            pState->releaseBuffers( pDevice );
         }
         _mapState.clear();
         _paramBuffer.release( pDevice );

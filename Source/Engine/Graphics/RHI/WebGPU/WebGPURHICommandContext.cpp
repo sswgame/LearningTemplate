@@ -73,13 +73,13 @@ namespace sw
         , _reserved{ 0 }
     {
         if ( _bOwnEncoder != SW_FALSE && _pDevice != nullptr )
-            _pDevice->registerCommandList( this );
+            _pDevice->_liveCommandLists.add( this );
     }
 
     WebGPURHICommandContext::~WebGPURHICommandContext()
     {
         if ( _bOwnEncoder != SW_FALSE && _pDevice != nullptr )
-            _pDevice->unregisterCommandList( this );
+            _pDevice->_liveCommandLists.remove( this );
         detachFromDevice();
     }
 
@@ -140,7 +140,6 @@ namespace sw
     {
         if ( _bOwnEncoder == SW_FALSE || _ownEncoder == nullptr )
             return;
-        endRenderPass();
         endComputePass();
         WGPUCommandBufferDescriptor desc{};
         _finishedCommandBuffer = wgpuCommandEncoderFinish( _ownEncoder, &desc );
@@ -189,8 +188,7 @@ namespace sw
         uint32                        colorCount = 0;
         if ( beginInfo._bBindColor != SW_FALSE )
         {
-            const uint32 bindCount = MathUtil::min( beginInfo._colorTargetCount > 0 ? beginInfo._colorTargetCount : 1u, kMaxColorAttachments );
-            for ( uint32 attachment = 0; attachment < bindCount; ++attachment )
+            for ( uint32 attachment = 0; attachment < beginInfo.getBoundColorCount(); ++attachment )
             {
                 WGPUTextureView        view   = nullptr;
                 const RHITextureHandle handle = beginInfo._arrColorTarget[attachment];
@@ -320,7 +318,7 @@ namespace sw
 
     WGPUTextureView WebGPURHICommandContext::resolveSampledView( uint32 slot, RHIDescriptorIndex index ) const
     {
-        const RHIBindlessResourceEntry entry    = _pDevice->findBindless( _pDevice->_bindless._texture, index );
+        const RHIBindlessResourceEntry entry    = _pDevice->_bindless.findTexture( RHITextureSRVIndex{ index } );
         const WebGPUTextureRecord*     pTexture = entry._texture != nullptr ? _pDevice->findTexture( entry._texture ) : nullptr;
         if ( pTexture == nullptr )
         {
@@ -375,7 +373,7 @@ namespace sw
             {
                 const uint32                   slot  = binding - wgpu::kUShift;
                 const RHIDescriptorIndex       index = slot < RHIShaderSlots::kUnorderedAccessCount ? slots.get( RHIShaderSlotKind::UnorderedAccess, slot ) : kInvalidDescriptorIndex;
-                const RHIBindlessResourceEntry entry = _pDevice->findBindless( _pDevice->_bindless._uav, index );
+                const RHIBindlessResourceEntry entry = _pDevice->_bindless.findUAV( RHIUnorderedAccessIndex{ index } );
                 if ( entry._texture != nullptr )
                 {
                     const WebGPUTextureRecord* pTexture = _pDevice->findTexture( entry._texture );
@@ -415,7 +413,7 @@ namespace sw
                     listEntry.push_back( Internal::makeTextureEntry( binding, resolveSampledView( slot, index ) ) );
                     continue;
                 }
-                const RHIBindlessResourceEntry entry   = _pDevice->findBindless( _pDevice->_bindless._buffer, index );
+                const RHIBindlessResourceEntry entry   = _pDevice->_bindless.findBuffer( RHIBufferSRVIndex{ index } );
                 const WebGPUBufferRecord*      pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
                 if ( pBuffer == nullptr && index != kInvalidDescriptorIndex )
                     diagnostics.reportDescriptorNotRegistered( "t", slot, index );
@@ -448,7 +446,7 @@ namespace sw
             else
             {
                 const RHIDescriptorIndex       index   = slot < RHIShaderSlots::kConstantBufferCount ? slots.get( RHIShaderSlotKind::ConstantBuffer, slot ) : kInvalidDescriptorIndex;
-                const RHIBindlessResourceEntry entry   = _pDevice->findBindless( _pDevice->_bindless._buffer, index );
+                const RHIBindlessResourceEntry entry   = _pDevice->_bindless.findBuffer( RHIBufferSRVIndex{ index } );
                 const WebGPUBufferRecord*      pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
                 if ( pBuffer == nullptr )
                 {
@@ -498,10 +496,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool WebGPURHICommandContext::prepareDraw()
     {
-        const WebGPUPipelineRecord* pPipeline = _pDevice->_pipelines.get( _bindings._graphicsPSO );
-        // 백엔드 계약(다섯 백엔드 같음): 등록된 그래픽스 PSO 없이 그리면 오류로 멈춘다(부르는 쪽의 결함).
-        if ( pPipeline == nullptr || pPipeline->_renderPipeline == nullptr )
-            reportFatalError( "WebGPU draw without a registered graphics PSO (handle %#)", _bindings._graphicsPSO.getPacked() );
+        const WebGPUPipelineRecord* pPipeline =
+            requirePipeline( _pDevice->_pipelines.get( _bindings._graphicsPSO ), RHIBindPoint::Graphics, []( const WebGPUPipelineRecord& record )
+        { return record._renderPipeline != nullptr; } );
         if ( _state._boundRenderPSO != _bindings._graphicsPSO )
         {
             wgpuRenderPassEncoderSetPipeline( _state._renderPass, pPipeline->_renderPipeline );
@@ -537,57 +534,41 @@ namespace sw
         } );
     }
 
-    void WebGPURHICommandContext::drawNative( uint32 vertexCount, uint32 startVertex )
-    {
-        drawInstancedNative( vertexCount, 1, startVertex, 0 );
-    }
-
     void WebGPURHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = _state._renderPass == nullptr || vertexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw || prepareDraw() == false )
+        if ( _state._renderPass == nullptr || prepareDraw() == false )
             return;
         wgpuRenderPassEncoderDraw( _state._renderPass, vertexCount, instanceCount, startVertex, startInstance );
     }
 
     void WebGPURHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = _state._renderPass == nullptr || indexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw || prepareDraw() == false )
+        if ( _state._renderPass == nullptr || prepareDraw() == false )
             return;
         if ( prepareIndexBuffer() == false )
             return;
         wgpuRenderPassEncoderDrawIndexed( _state._renderPass, indexCount, instanceCount, startIndex, baseVertex, startInstance );
     }
 
-    void WebGPURHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
+    void WebGPURHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed )
     {
         // 멀티 드로우 · count 버퍼가 없다(`_bMultiDrawIndirect` 거짓) — 인자마다 한 번씩 낸다(DX11 의 루프와 같다). count 버퍼를 넘긴 호출은 능력을 무시한 결함이다.
         if ( args.getCountBuffer() != nullptr )
-            reportFatalError( "WebGPU drawIndirect with a count buffer - the backend reports no multi-draw-indirect" );
+            reportFatalError( "WebGPU %# 에 개수 버퍼가 왔다 - 이 백엔드는 멀티 드로우 간접을 알리지 않았다", bIndexed ? "drawIndexedIndirect" : "drawIndirect" );
         const WebGPUBufferRecord* pArgs     = _pDevice->findBuffer( args.getArgumentBuffer() );
         const bool                bNoTarget = _state._renderPass == nullptr || pArgs == nullptr;
         if ( bNoTarget || prepareDraw() == false )
             return;
+        if ( bIndexed && prepareIndexBuffer() == false )
+            return;
+        const uint64 stride = bIndexed ? sizeof( RHIDrawIndexedIndirectCommand ) : sizeof( RHIDrawIndirectCommand );
         for ( uint32 drawIndex = 0; drawIndex < args.getCommandCount(); ++drawIndex )
         {
-            wgpuRenderPassEncoderDrawIndirect( _state._renderPass, pArgs->_buffer, args.getArgumentOffset() + drawIndex * sizeof( RHIDrawIndirectCommand ) );
-        }
-    }
-
-    void WebGPURHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
-    {
-        if ( args.getCountBuffer() != nullptr )
-            reportFatalError( "WebGPU drawIndexedIndirect with a count buffer - the backend reports no multi-draw-indirect" );
-        const WebGPUBufferRecord* pArgs     = _pDevice->findBuffer( args.getArgumentBuffer() );
-        const bool                bNoTarget = _state._renderPass == nullptr || pArgs == nullptr;
-        if ( bNoTarget || prepareDraw() == false )
-            return;
-        if ( prepareIndexBuffer() == false )
-            return;
-        for ( uint32 drawIndex = 0; drawIndex < args.getCommandCount(); ++drawIndex )
-        {
-            wgpuRenderPassEncoderDrawIndexedIndirect( _state._renderPass, pArgs->_buffer, args.getArgumentOffset() + drawIndex * sizeof( RHIDrawIndexedIndirectCommand ) );
+            const uint64 offset = args.getArgumentOffset() + drawIndex * stride;
+            if ( bIndexed )
+                wgpuRenderPassEncoderDrawIndexedIndirect( _state._renderPass, pArgs->_buffer, offset );
+            else
+                wgpuRenderPassEncoderDrawIndirect( _state._renderPass, pArgs->_buffer, offset );
         }
     }
 
@@ -596,9 +577,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     WGPUComputePassEncoder WebGPURHICommandContext::prepareDispatch()
     {
-        const WebGPUPipelineRecord* pPipeline = _pDevice != nullptr ? _pDevice->_pipelines.get( _bindings._computePSO ) : nullptr;
-        if ( pPipeline == nullptr || pPipeline->_computePipeline == nullptr )
-            reportFatalError( "WebGPU dispatch without a registered compute PSO (handle %#)", _bindings._computePSO.getPacked() );
+        const WebGPUPipelineRecord* pPipeline =
+            requirePipeline( _pDevice->_pipelines.get( _bindings._computePSO ), RHIBindPoint::Compute, []( const WebGPUPipelineRecord& record )
+        { return record._computePipeline != nullptr; } );
         const WGPUComputePassEncoder pass = ensureComputePass();
         if ( pass == nullptr )
             return nullptr;

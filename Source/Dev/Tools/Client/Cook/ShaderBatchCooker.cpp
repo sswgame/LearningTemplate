@@ -47,6 +47,7 @@
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
 #include "Engine/Graphics/Shader/Compile/ShaderBackendRunResult.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
@@ -572,7 +573,7 @@ namespace sw
                     if ( removeUnlistedFiles( manifestFolder, manifest, ioState._summary._removedCount ) == false )
                         ++ioState._summary._failedCount;
                 }
-                ShaderReflectionLibrary::clearCache();
+                engine::getSubsystem<ShaderCacheSubsystem>().getReflectionManifests().clear();
             }
 
             /**

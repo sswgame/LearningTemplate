@@ -17,15 +17,7 @@ namespace sw
     }
 
     ShadowCache::ShadowCache()
-        : _mapCached{}
-        , _mapNextCached{}
-        , _listAction{}
-        , _layerPool{}
-        , _staticGeneration{ 0 }
-        , _atlasResolution{ 0 }
-        , _layerResolution{ 0 }
-        , _layerFormat{ RHIFormat::Unknown }
-        , _bNeedsRebuild{ SW_FALSE }
+        : _bNeedsRebuild{ SW_FALSE }
         , _bUsesLayer{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -104,10 +96,7 @@ namespace sw
 
     void ShadowCache::invalidate()
     {
-        for ( auto& entry : _mapCached )
-        {
-            entry.second._bValid = SW_FALSE;
-        }
+        markIncomplete();
         _bNeedsRebuild = SW_FALSE;
         _bUsesLayer    = SW_FALSE;
     }

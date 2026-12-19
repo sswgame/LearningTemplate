@@ -76,7 +76,5 @@ namespace sw
          * @param viewMode 이 뷰의 보기 모드(씬 뷰 툴바, `FrameRenderer::getSceneViewMode`).
          */
         static void appendViewportView( CameraComponent& camera, const ViewportTarget& target, RenderViewMode viewMode, uint32 maxExtraViewCount, vector<RenderViewRequest>& inoutListView );
-        /** @brief 화면 사각형 뷰(분할 화면, PiP)를 뺍니다. 주 출력이 게임 화면이 아닐 때(씬 뷰만 그리는 프레임) 씁니다. */
-        static void removeScreenRectViews( vector<RenderViewRequest>& inoutListView );
     };
 } // namespace sw

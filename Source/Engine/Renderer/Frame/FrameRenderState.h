@@ -235,11 +235,8 @@ namespace sw
         struct FrameDecalDraw
         {
             GPUDecal           _element{};
-            RHITextureSRVIndex _arrTextureSRV[shaderslot::kMaterialTextureCount] = {
-                kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
-                kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
-                kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex };
-            uint32 _renderLayerMask{ 1u }; ///< 데칼의 렌더 레이어(`DecalDrawData::_renderLayerMask`). 뷰의 레이어와 겹쳐야 그 뷰에 그린다
+            RHITextureSRVIndex _arrTextureSRV[shaderslot::kMaterialTextureCount]{}; ///< 기본값이 무효 번호다
+            uint32             _renderLayerMask{ 1u };                              ///< 데칼의 렌더 레이어(`DecalDrawData::_renderLayerMask`). 뷰의 레이어와 겹쳐야 그 뷰에 그린다
 
             /** @brief 뷰 레이어 @p viewLayerMask(`RenderViewSettings::_renderLayerMask`)와 겹치면 true 입니다. */
             bool isInLayers( uint32 viewLayerMask ) const { return ( _renderLayerMask & viewLayerMask ) != 0; }

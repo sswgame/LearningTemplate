@@ -81,7 +81,7 @@ namespace sw
         {
             RenderFramePacket   _packet;
             SceneCaptureRequest _request;
-            SceneCaptureResult* _pResult{ nullptr }; ///< 마지막 장이면 읽어 담을 곳, 아니면 nullptr
+            SceneCaptureResult* _pResult{ nullptr }; ///< 읽어 담을 곳. `capture` 내내 가리키고 끝나면 nullptr 이다(읽을 장은 `_bReadNow` 가 정한다)
             bool                _bSucceeded{ false };
             bool                _bReadNow{ false };      ///< 이 장을 다 그렸으면 읽는다(씬 쪽 남은 일이 0 이다 — 렌더 쪽은 렌더 스레드가 그린 뒤 본다)
             uint32              _pendingPSOBatches{ 0 }; ///< (렌더 스레드가 적는다) 이 장에서 PSO 를 만드는 중이라 건너뛴 묶음 수 — 0 보다 크면 셰이더가 컴파일되는 중이다

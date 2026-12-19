@@ -91,13 +91,6 @@ namespace sw
             ComputeShaderBindings _computeBindings{};
         };
 
-        /** @brief 등록된 PSO 하나와 그 바인딩 레이아웃입니다. `collectLayouts` 가 반환합니다. */
-        struct RegisteredLayout
-        {
-            RHIPipelineStateHandle     _pso{ 0 };
-            const ShaderBindingLayout* _pLayout{ nullptr };
-        };
-
         RenderPSOCache();
         ~RenderPSOCache();
 
@@ -125,8 +118,6 @@ namespace sw
          * @brief 컴퓨트 PSO 의 @p slot(@p bUAV 면 u 슬롯, 아니면 t 슬롯)이 선언한 구조 버퍼 슬롯입니다. 모르는 PSO · 구조 버퍼가 아닌 슬롯이면 nullptr 입니다(버퍼 보기가 원소 형식을 읽는다).
          */
         const ShaderBindingSlot* findComputeBufferSlot( RHIPipelineStateHandle pso, uint32 slot, bool bUAV ) const;
-        /** @brief 등록된 (PSO, 레이아웃) 모두를 복사해 반환합니다. 셋업에서 폴백 버퍼 stride 를 모을 때 씁니다. */
-        void collectLayouts( vector<RegisteredLayout>& outListLayout ) const;
 
         // ------------------------------------------------------------------------------
         // 2) 엔진 패스 PSO 와 출력 포맷별 PSO. Present 와 Canvas 처럼 주 출력에 그리는 패스는 대상 포맷마다 PSO 가 다르다
@@ -197,11 +188,9 @@ namespace sw
          * @brief 빌더가 끝낸 결과를 캐시에 합칩니다(`Building` → `Ready` · `Failed`, 레이아웃 등록 포함). 렌더 스레드가 셋업 구간(기록 전)에만 부릅니다.
          * @details 저장소는 렌더러(주 화면 · 미리보기)가 함께 쓰고 렌더러마다 두 번 부른다 — 예산은 장치 프레임에 하나라 부른 횟수만큼 늘지 않는다(`IRHIDevice::getFrameNumber`).
          * @param placement `CallingThread` 면 먼저 줄의 작업을 이 프레임에 남은 예산(@p budgetMicroseconds — 0 이거나 결정적 실행이면 전부, `FrameTimeBudget`) 안에서 이 스레드가 만듭니다.
-         * @return 이번에 `Ready` 로 합친 항목 수입니다. 레이아웃을 보는 쪽은 이 수가 아니라 `getLayoutSerial` 로 안다 — 다른 렌더러의 호출이 먼저 합쳤을 수 있다.
+         * @return 이번에 `Ready` 로 합친 항목 수입니다. 저장소를 함께 쓰는 다른 렌더러의 호출이 먼저 합쳤으면 0 일 수 있다.
          */
         uint32 pollMaterialPSOBuilds( IRHIDevice* pDevice, ExecutionPlacement placement, uint32 budgetMicroseconds );
-        /** @brief 레이아웃을 등록할 때마다 오르는 번호입니다. 저장소를 함께 쓰는 렌더러마다 자기가 본 번호와 견줘 새 레이아웃을 안다(`FramePSOManager` 의 폴백 원소). */
-        [[nodiscard]] uint64 getLayoutSerial() const;
         /** @brief 빌더 줄에 있거나 만드는 중인 작업 수입니다(계측). */
         [[nodiscard]] uint32 getPendingMaterialPSOBuilds() const;
 
@@ -233,6 +222,6 @@ namespace sw
 
     private:
         struct Impl;
-        unique_ptr<Impl> _impl; ///< 저장소 표 · 잠금 · 레이아웃 캐시 · 변형 빌더(이 파일만 안다 — 언리얼 `TPimplPtr`)
+        unique_ptr<Impl> _impl; ///< 저장소 표 · 잠금 · 레이아웃 캐시 · 변형 빌더(이 파일만 안다 — 언리얼 `TPimplPtr`). 데이터만 숨기고 공개 함수 몸통은 바깥 클래스에 한 번 적는다
     };
 } // namespace sw

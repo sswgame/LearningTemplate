@@ -40,6 +40,8 @@ namespace sw
         }
         /** @brief 핸들을 잊습니다. 죽은 디바이스의 것을 destroy 하면 해제 후 사용이므로, 잊는 것이 옳을 때 씁니다. */
         void clear() { attach( nullptr, RHIBufferHandle{ 0 } ); }
+        /** @brief 살아 있는 디바이스면 핸들을 반환하고(`IRHIDevice::releaseHandle`), 아니면 버린 뒤 비웁니다. */
+        void release();
     };
 } // namespace sw
 

@@ -28,6 +28,16 @@ namespace sw
     {
         struct GPUSceneInternal
         {
+            /** @brief 풀 밖 메시 @p mesh 의 자기 정점 · 인덱스 버퍼(렌더 프록시)를 배치 값 @p inoutBinding 에 겁니다. 프록시가 만들어져 있어야 한다. */
+            static void bindMeshBuffers( GPUMeshBatchBinding& inoutBinding, const Mesh& mesh )
+            {
+                const MeshRenderData& renderData = mesh.getRenderData();
+                inoutBinding._vertexBuffer       = renderData.getVertexBuffer();
+                inoutBinding._attributeOffset    = mesh.getAttributeStreamOffset();
+                inoutBinding._indexBuffer        = renderData.getIndexBuffer();
+                inoutBinding._indexStride        = renderData.getIndexStride();
+            }
+
             /**
              * @brief 배치마다 머리 원소의 프록시에 사본을 올리고(바뀐 것만), 그 상수 버퍼 인덱스와 텍스처 슬롯을 배치에 덧씁니다.
              * @details 머티리얼의 GPU 자원은 렌더 스레드만 만든다 — 게임 스레드는 불변 사본만 실어 보낸다(`MaterialRenderProxy`). 원소 업로드(g_SwMaterials)는
@@ -117,7 +127,7 @@ namespace sw
             // VAT 메시는 모프 풀이 아니라 VAT 풀이 판정한다(assignVertexAnimationBases).
             const Mesh* pMesh        = batch._mesh.get();
             const bool  bNeedsDeform = pMesh != nullptr && pMesh->findVertexAnimation() == nullptr && pMesh->hasSkin() == false && pMesh->isGPUMorphEnabled();
-            gpu._bDeformRefused      = ( bNeedsDeform && meshBase == GPUMeshMorphPool::kInvalidBase ) ? SW_TRUE : SW_FALSE;
+            gpu._bDeformRefused      = ( bNeedsDeform && meshBase == kInvalidPoolBase ) ? SW_TRUE : SW_FALSE;
         }
     }
 
@@ -136,7 +146,7 @@ namespace sw
             const Mesh*                pMesh       = batch._mesh.get();
             const MeshVertexAnimation* pAnimation  = ( pMesh != nullptr ) ? pMesh->findVertexAnimation() : nullptr;
             const bool                 bNeedsTable = pAnimation != nullptr && pAnimation->isEmpty() == false;
-            if ( bNeedsTable && base == GPUVertexAnimationPool::kInvalidBase )
+            if ( bNeedsTable && base == kInvalidPoolBase )
                 gpu._bDeformRefused = SW_TRUE;
         }
     }
@@ -166,7 +176,7 @@ namespace sw
         // 컬링 컴퓨트가 개수를 InterlockedAdd 로 만드는 동안 개수는 매 프레임 0 으로 되돌아가야 하는데, 그 일은 GPU 가 컬링 바로 앞에서 한다
         // (RenderPassKind::IndirectArgsReset — FramePassRecorder::dispatchCullGroup). 그 커널이 없으면 GPU 가 개수를 맡지 않는다(usesGPUGeneratedCommands).
         // 배치 표 · 간접 인자는 스냅샷이 그대로여도 풀 오프셋이 바뀌면(_bBatchTablesDirty) 다시 올린다.
-        const bool bCPUDirty    = _snapshot._bCPUDirty != SW_FALSE || _instances._buffer == nullptr || getIndirectArgsBuffer() == nullptr;
+        const bool bCPUDirty    = _snapshot._bCPUDirty != SW_FALSE || _instances._buffer == nullptr || _cullArgs._buffer == nullptr;
         const bool bTablesClean = _bBatchTablesDirty == SW_FALSE && _bCPUFilteredListsDirty == SW_FALSE;
         if ( bCPUDirty == false && bTablesClean )
             return true;
@@ -204,7 +214,7 @@ namespace sw
         // 표 · 간접 인자를 못 올렸으면 더티로 남겨 다음 호출이 다시 낸다. 표는 프레임마다 다시 짓는 작은 값이라 `Rejected`(버퍼 생성 실패 포함)도 다시 낸다.
         _bBatchTablesDirty = tablesResult != RHISubmitResult::Accepted ? SW_TRUE : SW_FALSE;
 
-        return _instances._buffer != nullptr && getIndirectArgsBuffer() != nullptr;
+        return _instances._buffer != nullptr && _cullArgs._buffer != nullptr;
     }
 
     void GPUScene::updateVertexPool( IRHIDevice* pDevice, uint32 meshPoolMaxVertices )
@@ -250,7 +260,7 @@ namespace sw
             const MeshVertexFormat             format    = batch._mesh != nullptr ? batch._mesh->getVertexFormat() : MeshVertexFormat::Packed;
             const GPUMeshVertexPool&           pool      = _arrVertexPool[static_cast<size_t>( format )];
             const GPUMeshVertexPool::Placement placement = pool.getPlacementOf( batch._mesh.get() );
-            if ( placement._baseVertex != GPUMeshVertexPool::kInvalidBase && pool.getVertexBuffer() != nullptr )
+            if ( placement._baseVertex != kInvalidPoolBase && pool.getVertexBuffer() != nullptr )
             {
                 gpu._vertexBuffer    = pool.getVertexBuffer();
                 gpu._attributeOffset = pool.getAttributeOffset();
@@ -269,28 +279,11 @@ namespace sw
                 continue;
             // 만드는 쪽은 하나다 — 게임 스레드가 넘기기 전에 만든 스냅샷이면(동적 메시 밖) 여기서 다시 만들지 않는다. 없으면 그 쪽이 실패했다(그쪽이 이미 알렸다).
             const bool bCreatedBeforeHandoff = _snapshot._bMeshesCreatedBeforeHandoff == SW_TRUE && batch._mesh->isDynamic() == false;
-            if ( bCreatedBeforeHandoff )
-            {
-                if ( batch._mesh->getRenderData().isRHIValid() )
-                {
-                    gpu._vertexBuffer    = batch._mesh->getRenderData().getVertexBuffer();
-                    gpu._attributeOffset = batch._mesh->getAttributeStreamOffset();
-                    gpu._indexBuffer     = batch._mesh->getRenderData().getIndexBuffer();
-                    gpu._indexStride     = batch._mesh->getRenderData().getIndexStride();
-                }
-                else
-                {
-                    SW_LOG_ERROR_ONCE_ID( "GPUScene.MeshNotCreatedBeforeHandoff", "A mesh in the snapshot has no vertex buffer although the upload queue owns its creation - it is not drawn" );
-                }
-                continue;
-            }
-            if ( batch._mesh->getRenderData().initRHI( pDevice ) )
-            {
-                gpu._vertexBuffer    = batch._mesh->getRenderData().getVertexBuffer();
-                gpu._attributeOffset = batch._mesh->getAttributeStreamOffset();
-                gpu._indexBuffer     = batch._mesh->getRenderData().getIndexBuffer();
-                gpu._indexStride     = batch._mesh->getRenderData().getIndexStride();
-            }
+            const bool bReady                = bCreatedBeforeHandoff ? batch._mesh->getRenderData().isRHIValid() : batch._mesh->getRenderData().initRHI( pDevice );
+            if ( bReady )
+                GPUSceneInternal::bindMeshBuffers( gpu, *batch._mesh );
+            else if ( bCreatedBeforeHandoff )
+                SW_LOG_ERROR_ONCE_ID( "GPUScene.MeshNotCreatedBeforeHandoff", "A mesh in the snapshot has no vertex buffer although the upload queue owns its creation - it is not drawn" );
         }
     }
 
@@ -317,8 +310,6 @@ namespace sw
         IRHIDevice* const pDevice = &phase.getDevice();
         // UnorderedAccess 를 함께 요구한다. instance_animation 컴퓨트가 월드 행렬을 고쳐 쓴다. 못 만드는
         // 백엔드 · 드라이버면 슬롯이 SRV 전용으로 한 번 더 시도해 그리기는 그대로 살린다.
-        constexpr RHIBufferUsage kInstanceUsage =
-            RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
         constexpr uint32           kStride    = static_cast<uint32>( sizeof( GPUInstance ) );
         const vector<GPUInstance>& listSlot   = _slotBuffer.getSlots();
         const uint32               slotCount  = static_cast<uint32>( listSlot.size() );
@@ -327,45 +318,20 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.GPUScene.instanceBuffer" );
             // 칸 순 버퍼다 — 원소 번호가 GPUScene 칸이다. 새로 만든 버퍼에는 아직 아무것도 없으므로 전체를 올린다(핸들이 바뀌었으면 다시 만들어진 것이다).
             const uint64 generationBefore = _instances._generation; // 다시 만들었는지는 핸들이 아니라 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다
-            if ( _instances.ensureCapacity( pDevice, kStride, slotCount, kInstanceUsage, true, true, nullptr ) )
-            {
-                if ( _instances._generation != generationBefore )
-                    _slotBuffer.markFullUpload();
-                RHISubmitResult result = RHISubmitResult::Accepted;
-                if ( _slotBuffer.collectRuns( kMaxInstanceScatterRunCount, _listScratchSlotRun ) )
-                {
-                    // 바뀐 칸만 흩어 올린다 — 한 번의 호출이다(구간마다 부르면 스테이징 확보 · 제출이 되풀이된다).
-                    _listScratchCopyRegion.clear();
-                    _listScratchCopyRegion.reserve( _listScratchSlotRun.size() );
-                    for ( const GPUInstanceDirtyRange& run : _listScratchSlotRun )
-                    {
-                        _listScratchCopyRegion.push_back( RHIBufferCopyRegion{ run._start * kStride, run._start * kStride, run._count * kStride } );
-                    }
-                    result = _instances.uploadRegions( phase, listSlot.data(), listSlot.size() * sizeof( listSlot[0] ), _listScratchCopyRegion );
-                }
-                else
-                {
-                    result = _instances.upload( phase, listSlot.data(), slotCount * kStride );
-                }
-                _slotBuffer.clearPending();
-                // 못 올린 칸은 어느 것인지 따로 들지 않는다. 다음 프레임에 통째로 다시 낸다(Busy 는 드물다).
-                if ( result != RHISubmitResult::Accepted )
-                    _slotBuffer.markFullUpload();
-            }
+            if ( _instances.ensureCapacity( pDevice, kStride, slotCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) )
+                uploadDirtySlots( phase, _slotBuffer.getDirtySlots(), _instances, listSlot.data(), kStride, slotCount, generationBefore );
         }
         uploadInstanceOrder( phase );
 
         // 가시 인스턴스 ID 버퍼. 컬링 컴퓨트가 살아남은 인스턴스의 원본 인덱스를 배치 구간에 압축해
         // 넣고(언리얼 FInstanceCullingContext 의 InstanceIDBuffer), 정점 셰이더가 그 순서로 읽는다.
         // 목록은 절두체에 종속이라 슬롯마다 자기 구간이 있다(`GPUCullLayout`).
-        constexpr RHIBufferUsage kVisibleUsage =
-            RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
         // 가시 목록은 인스턴스 수가 아니라 가시 구간의 합만큼이다(LOD 그룹의 낮은 단계 배치가 구간을 더 가진다). 슬롯마다 그 두 배와 블록 칸을 더 잡아 컬링이 차례를 지키며 압축한다.
         SW_PROFILE_SCOPE( "RT.GPUScene.visibleBuffers" );
         _cullLayout._visiblePerSlot = GPUCullLayout::computeVisiblePerSlot( _snapshot.getVisibleSlotCount(), static_cast<uint32>( _snapshot.getAllBatches().size() ) );
         // 인스턴스가 0 이면 버퍼를 놓는 것이라 false 가 맞다.
         const uint32 visibleCount   = _cullLayout.getVisibleCount();
-        const bool   bVisibleBuffer = _cullVisible.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), visibleCount, kVisibleUsage, true, true, nullptr );
+        const bool   bVisibleBuffer = _cullVisible.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), visibleCount, kRHIStructuredReadWriteUsage, true, true, nullptr );
         if ( bVisibleBuffer == false && visibleCount > 0 )
             SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedCreateVisibleInstance", "Failed to create the visible instance buffer (%# slots over %# cull slots)", visibleCount, _cullLayout._slotCount );
         // 가시 목록 항목은 아래 24비트가 인스턴스 번호(칸)다(다음 3비트는 LOD 단계, 위쪽 5비트는 크로스페이드 코드 — instance_data.hlsli `kVisibleEntryIDMask`).
@@ -394,10 +360,9 @@ namespace sw
             }
             pListOrder = &_listScratchIdentityOrder;
         }
-        SW_ASSERT( pListOrder->size() == orderCount ); // 빌더가 차례(인스턴스)마다 칸 하나를 싣는다
-        constexpr RHIBufferUsage kOrderUsage      = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        const uint64             generationBefore = _instanceOrder._generation; // 다시 만들었는지는 핸들이 아니라 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다
-        if ( _instanceOrder.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), orderCount, kOrderUsage, true, false, nullptr ) == false )
+        SW_ASSERT( pListOrder->size() == orderCount );              // 빌더가 차례(인스턴스)마다 칸 하나를 싣는다
+        const uint64 generationBefore = _instanceOrder._generation; // 다시 만들었는지는 핸들이 아니라 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다
+        if ( _instanceOrder.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), orderCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             if ( orderCount > 0 )
                 SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedCreateInstanceOrder", "Failed to create the instance order buffer (%# entries) - scene meshes are not drawn", orderCount );
@@ -412,9 +377,9 @@ namespace sw
         if ( _instanceOrder._generation == generationBefore && bOtherListUploaded )
         {
             constexpr uint32 kOrderMergeGap = 64u; // 원소 64 개(256 바이트) 이하 사이는 붙인다 — 조각마다 복사 명령이 하나 더 나간다
-            RHIStructuredBuffer::collectChangedRegions( pUploaded->data(), static_cast<uint32>( pUploaded->size() ), pListOrder->data(), orderCount,
-                                                        static_cast<uint32>( sizeof( uint32 ) ), kOrderMergeGap, _listScratchCopyRegion );
-            result = _instanceOrder.uploadRegions( phase, pListOrder->data(), pListOrder->size() * sizeof( uint32 ), _listScratchCopyRegion );
+            uint32           uploadedBytes  = 0;
+            result                          = _instanceOrder.uploadChangedRegions( phase, pUploaded->data(), static_cast<uint32>( pUploaded->size() ), pListOrder->data(), orderCount, kOrderMergeGap, nullptr,
+                                                                                   _listScratchCopyRegion, uploadedBytes );
         }
         else
         {
@@ -522,39 +487,47 @@ namespace sw
     {
         IRHIDevice* const pDevice = &phase.getDevice();
         SW_PROFILE_SCOPE( "RT.GPUScene.motionHistoryUpload" );
-        constexpr RHIBufferUsage kPreviousWorldUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        constexpr uint32         kStride             = static_cast<uint32>( sizeof( float4x4 ) );
-        const vector<float4x4>&  listPreviousWorld   = _motionHistory.getPreviousWorlds();
-        GPUSceneDirtySlots&      dirty               = _motionHistory.getDirtySlots();
-        const uint32             count               = static_cast<uint32>( listPreviousWorld.size() );
-        const uint64             generationBefore    = _previousInstanceWorlds._generation; // 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다
-        if ( _previousInstanceWorlds.ensureCapacity( pDevice, kStride, count, kPreviousWorldUsage, true, false, nullptr ) == false )
+        constexpr uint32        kStride           = static_cast<uint32>( sizeof( float4x4 ) );
+        const vector<float4x4>& listPreviousWorld = _motionHistory.getPreviousWorlds();
+        const uint32            count             = static_cast<uint32>( listPreviousWorld.size() );
+        const uint64            generationBefore  = _previousInstanceWorlds._generation; // 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다
+        if ( _previousInstanceWorlds.ensureCapacity( pDevice, kStride, count, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             if ( count > 0 )
                 SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedCreatePrevInstanceWorld", "Failed to create the previous instance world buffer (%# instances) - objects get camera-only velocity", count );
             _previousInstanceWorldCount = 0;
             return;
         }
-        if ( _previousInstanceWorlds._generation != generationBefore )
+        uploadDirtySlots( phase, _motionHistory.getDirtySlots(), _previousInstanceWorlds, listPreviousWorld.data(), kStride, count, generationBefore );
+        _previousInstanceWorldCount = count;
+    }
+
+    void GPUScene::uploadDirtySlots( const RHIUploadPhase& phase, GPUSceneDirtySlots& dirty, RHIStructuredBuffer& buffer, const void* pData, uint32 stride, uint32 count,
+                                     uint64 generationBefore )
+    {
+        // 새로 만든 버퍼에는 아직 아무것도 없으므로 전체를 올린다. 다시 만들었는지는 핸들이 아니라 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다.
+        if ( buffer._generation != generationBefore )
             dirty.markFullUpload();
         RHISubmitResult result = RHISubmitResult::Accepted;
-        if ( dirty.collectRuns( kMaxInstanceScatterRunCount, _listScratchSlotRun ) )
+        if ( dirty.collectRuns( GPUInstanceDirtyRange::kMaxRunCount, _listScratchSlotRun ) )
         {
+            // 바뀐 칸만 흩어 올린다 — 한 번의 호출이다(구간마다 부르면 스테이징 확보 · 제출이 되풀이된다).
             _listScratchCopyRegion.clear();
+            _listScratchCopyRegion.reserve( _listScratchSlotRun.size() );
             for ( const GPUInstanceDirtyRange& run : _listScratchSlotRun )
             {
-                _listScratchCopyRegion.push_back( RHIBufferCopyRegion{ run._start * kStride, run._start * kStride, run._count * kStride } );
+                _listScratchCopyRegion.push_back( RHIBufferCopyRegion{ run._start * stride, run._start * stride, run._count * stride } );
             }
-            result = _previousInstanceWorlds.uploadRegions( phase, listPreviousWorld.data(), listPreviousWorld.size() * sizeof( listPreviousWorld[0] ), _listScratchCopyRegion );
+            result = buffer.uploadRegions( phase, pData, static_cast<uint64>( count ) * stride, _listScratchCopyRegion );
         }
         else
         {
-            result = _previousInstanceWorlds.upload( phase, listPreviousWorld.data(), count * kStride );
+            result = buffer.upload( phase, pData, count * stride );
         }
         dirty.clear();
+        // 못 올린 칸은 어느 것인지 따로 들지 않는다. 다음 프레임에 통째로 다시 낸다(Busy 는 드물다).
         if ( result != RHISubmitResult::Accepted )
-            dirty.markFullUpload(); // 다음 프레임에 통째로 다시 낸다
-        _previousInstanceWorldCount = count;
+            dirty.markFullUpload();
     }
 
     RHISubmitResult GPUScene::uploadBatchTable( const RHIUploadPhase& phase, uint32 argsCount )
@@ -616,9 +589,8 @@ namespace sw
             _listScratchBatchInfo[argumentIndex]._compactHead  = argumentIndex < compactEnd ? compactHead : constant::invalid_index::kUint32;
             _listScratchBatchInfo[argumentIndex]._compactCount = _listCompactSegmentCount[argumentIndex];
         }
-        constexpr RHIBufferUsage kBatchInfoUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
         // 배치 표는 부를 때마다 통째로 올린다.
-        if ( _batchInfo.ensureCapacity( pDevice, static_cast<uint32>( sizeof( GPUBatchInfo ) ), argsCount, kBatchInfoUsage, true, false, nullptr ) == false )
+        if ( _batchInfo.ensureCapacity( pDevice, static_cast<uint32>( sizeof( GPUBatchInfo ) ), argsCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
             return RHISubmitResult::Rejected;
         return _batchInfo.upload( phase, _listScratchBatchInfo.data(), argsCount * static_cast<uint32>( sizeof( GPUBatchInfo ) ) );
     }
@@ -902,9 +874,8 @@ namespace sw
                                      _cpuFiltered );
         if ( _cpuFiltered._listEntry.empty() )
             return;
-        constexpr RHIBufferUsage kListUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        const uint32             count      = static_cast<uint32>( _cpuFiltered._listEntry.size() );
-        const bool               bUploaded  = _cpuFilteredList.ensureCapacity( &phase.getDevice(), static_cast<uint32>( sizeof( uint32 ) ), count, kListUsage, true, false, nullptr ) &&
+        const uint32 count     = static_cast<uint32>( _cpuFiltered._listEntry.size() );
+        const bool   bUploaded = _cpuFilteredList.ensureCapacity( &phase.getDevice(), static_cast<uint32>( sizeof( uint32 ) ), count, kRHIStructuredReadUsage, true, false, nullptr ) &&
                                _cpuFilteredList.upload( phase, _cpuFiltered._listEntry.data(), count * static_cast<uint32>( sizeof( uint32 ) ) ) == RHISubmitResult::Accepted;
         if ( bUploaded )
             return;
@@ -938,12 +909,16 @@ namespace sw
         {
             gpu._materialBuffer = nullptr;
             gpu._materialSRV    = kInvalidDescriptorIndex;
+            gpu._vertexBuffer   = nullptr; // 아래에서 풀을 놓는다. 다음 upload 가 다시 정한다
+            gpu._indexBuffer    = nullptr;
+            gpu._baseVertex     = 0;
+            gpu._firstIndex     = 0;
         }
         // 슬롯이 뷰 등록 해제와 버퍼 파괴를 순서까지 맞춰 처리한다. 손으로 풀어 쓰면 뷰 하나를 빠뜨려도 컴파일은 통과한다.
         _instances.release( pDevice );
         _instanceOrder.release( pDevice );
-        _slotBuffer.markFullUpload();           // 버퍼를 다시 만들면 전체를 올린다
-        _bInstanceOrderUploadPending = SW_TRUE; // 차례 목록도 다시 올린다
+        _slotBuffer.getDirtySlots().markFullUpload(); // 버퍼를 다시 만들면 전체를 올린다
+        _bInstanceOrderUploadPending = SW_TRUE;       // 차례 목록도 다시 올린다
         _pUploadedInstanceOrder.reset();
         _batchInfo.release( pDevice );
         _previousInstanceWorlds.release( pDevice );
@@ -955,13 +930,6 @@ namespace sw
         }
         _instanceSlotStream.release( pDevice );
         _instanceSlotStreamCapacity = 0;
-        for ( GPUMeshBatchBinding& gpu : _listBatchBinding )
-        {
-            gpu._vertexBuffer = nullptr; // 풀을 놓았다. 다음 upload 가 다시 정한다
-            gpu._indexBuffer  = nullptr;
-            gpu._baseVertex   = 0;
-            gpu._firstIndex   = 0;
-        }
         _cullVisible.release( pDevice );
         _cullLODState.release( pDevice );
         _cullArgs.release( pDevice );
@@ -1041,7 +1009,7 @@ namespace sw
         const bool   bFits            = ( gpu._slot._buffer != nullptr ) && ( gpu._slot._elementSize == stride ) && ( gpu._slot._capacityElements >= elementCount );
         const uint32 capacityElements = bFits ? gpu._slot._capacityElements : MathUtil::max( elementCount * 2u, 16u );
         const bool   bRecreate        = ( bFits == false );
-        if ( gpu._slot.ensureCapacity( pDevice, stride, capacityElements, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
+        if ( gpu._slot.ensureCapacity( pDevice, stride, capacityElements, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedCreateMaterialData", "Failed to create the material data buffer (%#, stride %#, %# elements).", group._shaderPath.c_str(), stride, elementCount );
             return RHISubmitResult::Rejected;

@@ -67,8 +67,6 @@ namespace sw
         [[nodiscard]] const DevCounter&   getDeviceRecreateCount() const override { return _deviceRecreateCount; }
         [[nodiscard]] const DevCounter&   getFailedBackendChangeCount() const override { return _failedBackendChangeCount; }
 
-        /** @brief 마지막으로 적용한 화면 출력입니다(능력에 맞춘 값 — 주 패킷이 싣는다). 아직 적용하지 않았으면 기본값(SDR)입니다. */
-        const DisplayOutputDesc& getAppliedDisplayOutput() const { return _appliedDisplayOutput; }
         /** @brief 마지막 요청이 HDR 이었는데 백엔드 · 모니터가 받지 않아 SDR 로 떨어졌으면 true 입니다(감시 값 `Display.SDRFallback`). */
         bool isDisplayOutputFallenBackToSDR() const { return _displayRequest._colorSpace != RHIColorSpace::SRGBNonLinear && _appliedDisplayOutput._colorSpace == RHIColorSpace::SRGBNonLinear; }
 

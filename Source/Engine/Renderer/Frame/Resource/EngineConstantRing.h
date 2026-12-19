@@ -140,7 +140,7 @@ namespace sw
         /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다(destroy 를 부르면 해제 후 사용입니다). */
         void clear();
 
-        /** @brief 프레임 시작: 다음 덩어리 묶음으로 넘어가고 커서를 0 번 슬롯으로 되돌리며 고갈 경고 래치를 해제합니다. 뷰 · 프레임 표도 비운다(슬롯이 되감겼다). */
+        /** @brief 프레임 시작: 다음 덩어리 묶음으로 넘어가고 커서를 0 번 슬롯으로 되돌립니다. 뷰 · 프레임 표도 비운다(슬롯이 되감겼다). */
         void beginFrame();
         /** @brief 뷰 하나의 기록을 시작합니다. 뷰 표를 비워 이 뷰의 첫 패스가 제 ViewCB 를 올리게 한다(렌더 스레드, 기록 밖). */
         void beginView() { _viewTable.reset(); }
@@ -188,10 +188,10 @@ namespace sw
 
     private:
         FrameSlots                _arrFrameSlots[constant::render::kMaxFrameCountInFlight];
-        IRHIDevice*               _pDevice{ nullptr };     ///< `initialize` 의 장치. 기록 중 늘리기 · `reserveForRecording` 이 쓴다
-        uint32                    _frameSlotsCount{ 1 };   ///< 돌려 쓰는 묶음 수(구간 쓰기가 그 자리에 가는 백엔드만 비행 중 프레임 수)
-        uint32                    _currentFrameSlots{ 0 }; ///< 이번 프레임의 묶음
-        uint8                     _bMeasuredFrame : 1;     ///< 앞 프레임이 슬롯을 받았다(`beginFrame` 이 최고 수위로 정한다)
+        IRHIDevice*               _pDevice;            ///< `initialize` 의 장치. 기록 중 늘리기 · `reserveForRecording` 이 쓴다
+        uint32                    _frameSlotsCount;    ///< 돌려 쓰는 묶음 수(구간 쓰기가 그 자리에 가는 백엔드만 비행 중 프레임 수)
+        uint32                    _currentFrameSlots;  ///< 이번 프레임의 묶음
+        uint8                     _bMeasuredFrame : 1; ///< 앞 프레임이 슬롯을 받았다(`beginFrame` 이 최고 수위로 정한다)
         atomic<uint32>            _cursor;
         atomic<uint32>            _highWater;
         SharedConstantBufferTable _viewTable;

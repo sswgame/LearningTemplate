@@ -39,17 +39,10 @@ namespace sw
             static void makeSpans( float32 length, float32 borderStart, float32 borderEnd, bool bTiled, bool bFlipUV, vector<Span>& outListSpan )
             {
                 outListSpan.clear();
-                const float32 half = length * 0.5f;
-                // 크기가 테두리 합보다 작으면 테두리를 비율대로 줄인다. 모서리 텍스처는 그대로 다 보인다(유니티와 같음).
+                const float32 half       = length * 0.5f;
                 float32       worldStart = borderStart;
                 float32       worldEnd   = borderEnd;
-                const float32 borderSum  = borderStart + borderEnd;
-                if ( borderSum > length && borderSum > 0.0f )
-                {
-                    const float32 scale = length / borderSum;
-                    worldStart *= scale;
-                    worldEnd *= scale;
-                }
+                SlicedSpriteDef::fitBordersToLength( length, worldStart, worldEnd );
 
                 float32 cursor = -half;
                 if ( worldStart > 0.0f )
@@ -103,7 +96,7 @@ namespace sw
 
             /**
              * @brief 사각형 하나를 삼각형 둘로 붙입니다. @p mirror 가 -1 이면 X 를 거울에 비춘 뒷면입니다.
-             * @details 감김은 `createSpriteQuad` 와 같다. 앞면은 (왼아래, 오른위, 오른아래), (왼아래, 왼위, 오른위) 순서이다. X 를 뒤집으면 감김이 뒤집혀 노멀이 +Z 가 된다.
+             * @details 감김은 내장 도형 "Sprite"(`PrimitiveMeshBuilder.cpp` 의 `buildSpriteQuad`)와 같다. 앞면은 (왼아래, 오른위, 오른아래), (왼아래, 왼위, 오른위) 순서이다. X 를 뒤집으면 감김이 뒤집혀 노멀이 +Z 가 된다.
              */
             static void appendQuad( const Span& column, const Span& row, float32 mirror, vector<MeshVertex>& outListVertex )
             {
@@ -160,6 +153,16 @@ namespace sw
         Memory::copy( &arrWord[2], &_border, sizeof( float32 ) * 4 );
         arrWord[6] = _bTiled;
         return static_cast<size_t>( Hash::compute( arrWord, sizeof( arrWord ) ) ); // 프로세스 안 캐시 키라 값이 달라도 된다
+    }
+
+    void SlicedSpriteDef::fitBordersToLength( float32 length, float32& inoutStart, float32& inoutEnd )
+    {
+        const float32 borderSum = inoutStart + inoutEnd;
+        if ( borderSum <= length || borderSum <= 0.0f )
+            return;
+        const float32 scale = length / borderSum;
+        inoutStart *= scale;
+        inoutEnd *= scale;
     }
 
     void SlicedSpriteDef::makeSlicedVertices( const SlicedSpriteDef& desc, vector<MeshVertex>& outListVertex )

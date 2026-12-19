@@ -100,19 +100,6 @@ namespace sw
                 }
                 return bClean;
             }
-
-            /**
-             * @brief 셰이더 `#include` 가 자기 폴더 다음으로 찾는 도메인 종류(`engine`, `common` 순)를 돌려줍니다(`<도메인>/shaders`).
-             * @return @p listPriority 에 두 종류 중 하나라도 없으면 오류를 남기고 false 입니다.
-             */
-            static bool collectIncludeRootDomains( const vector<string>& listPriority, vector<string>& outListDomain )
-            {
-                outListDomain.clear();
-                if ( ShaderSourceInternal::validatePriority( listPriority ) == false )
-                    return false;
-                outListDomain.assign( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
-                return true;
-            }
         };
     } // namespace
 } // namespace sw
@@ -215,18 +202,24 @@ namespace sw
                 return iter->second;
         }
         // 디스크는 잠금 밖에서 읽는다 — 두 워커가 함께 읽어도 먼저 넣은 것을 둘 다 쓴다.
-        sw::shared_ptr<File> pFile = sw::make_shared<File>();
+        sw::shared_ptr<File> pFile = sw::make_shared<File>( readFromDisk( candidate ) );
+        ScopedLock<mutex>    lock{ _mutex };
+        return _mapFile.emplace( candidate.str(), std::move( pFile ) ).first->second;
+    }
+
+    ShaderIncludeCache::File ShaderIncludeCache::readFromDisk( const DiskPath& candidate )
+    {
+        File file;
         if ( FileUtil::isRegularFile( candidate ) == false )
         {
-            pFile->_input = CookJob::makeDiskInput( candidate, nullopt );
+            file._input = CookJob::makeDiskInput( candidate, nullopt );
         }
-        else if ( FileUtil::readFile( candidate, pFile->_bytes ).has_value() ) // 실패 로그는 readFile 이 남긴다
+        else if ( FileUtil::readFile( candidate, file._bytes ).has_value() ) // 실패 로그는 readFile 이 남긴다
         {
-            pFile->_input     = CookJob::makeDiskInput( candidate, ContentHash::computeBytes( pFile->_bytes ) );
-            pFile->_bReadable = pFile->_input.has_value() ? SW_TRUE : SW_FALSE;
+            file._input     = CookJob::makeDiskInput( candidate, ContentHash::computeBytes( file._bytes ) );
+            file._bReadable = file._input.has_value() ? SW_TRUE : SW_FALSE;
         }
-        ScopedLock<mutex> lock{ _mutex };
-        return _mapFile.emplace( candidate.str(), std::move( pFile ) ).first->second;
+        return file;
     }
 
     ShaderIncludeResolver::ShaderIncludeResolver( vector<ShaderIncludeRootDomain> listRootDomain, shared_ptr<ShaderIncludeCache> pCache )
@@ -253,24 +246,20 @@ namespace sw
     {
         outBytes.clear();
         CookJob* const pJob = CookJob::findCurrent();
-        if ( _pCache != nullptr && pJob != nullptr )
+        if ( pJob == nullptr )
         {
-            const shared_ptr<const ShaderIncludeCache::File> pFile = _pCache->read( candidate );
-            if ( pFile->_input.has_value() )
-                pJob->recordInput( *pFile->_input );
-            if ( pFile->_bReadable == SW_FALSE )
+            // 작업 밖(엔진 범위 없는 도구 · 테스트)은 입력 값을 짓지 않는다. 쿠킹 세션 안이면 `recordDiskReadInput` 이 읽기를 거절한다.
+            if ( FileUtil::isRegularFile( candidate ) == false || FileUtil::readFile( candidate, outBytes ).has_value() == false )
                 return nullopt;
-            outBytes = pFile->_bytes;
-            return candidate;
+            return CookJob::recordDiskReadInput( candidate, outBytes.data(), outBytes.size() ) ? optional<DiskPath>{ candidate } : nullopt;
         }
-        if ( FileUtil::isRegularFile( candidate ) == false )
-        {
-            CookJob::recordMissingDiskRead( candidate ); // 작업이 없으면 적지 않는다
+        const shared_ptr<const ShaderIncludeCache::File> pFile = _pCache != nullptr ? _pCache->read( candidate )
+                                                                                    : shared_ptr<const ShaderIncludeCache::File>( sw::make_shared<ShaderIncludeCache::File>( ShaderIncludeCache::readFromDisk( candidate ) ) );
+        if ( pFile->_input.has_value() )
+            pJob->recordInput( *pFile->_input );
+        if ( pFile->_bReadable == SW_FALSE )
             return nullopt;
-        }
-        // 실패 로그는 readFile 이, 입력으로 적지 못한 까닭은 작업이 남긴다.
-        if ( FileUtil::readFile( candidate, outBytes ).has_value() == false || CookJob::recordDiskReadInput( candidate, outBytes.data(), outBytes.size() ) == false )
-            return nullopt;
+        outBytes = pFile->_bytes;
         return candidate;
     }
 
@@ -287,19 +276,20 @@ namespace sw
 
     optional<ShaderSourceResolver> ShaderSourceResolver::make( const AssetPaths& assetPaths, shared_ptr<ShaderIncludeCache> pCache )
     {
-        vector<string> listDomain;
-        if ( ShaderSourceInternal::collectIncludeRootDomains( assetPaths.getSearchPriority(), listDomain ) == false )
+        if ( ShaderSourceInternal::validatePriority( assetPaths.getSearchPriority() ) == false )
             return nullopt; // 오류는 위 함수가 남겼다
+        // 셰이더 `#include` 가 자기 폴더 다음으로 찾는 도메인 종류(`engine`, `common` 순)의 `<도메인>/shaders` 다.
         vector<ShaderIncludeRootDomain> listRootDomain;
-        for ( string& domain : listDomain )
+        for ( const utf8* pDomain : constant::path::kArrSharedPack )
         {
+            const string             domain{ pDomain };
             const optional<DiskPath> folder = assetPaths.toDiskPath( PathText::joinPath( domain, constant::path::kShaderFolder ) );
             if ( folder.has_value() == false || FileUtil::isFolder( *folder ) == false )
             {
                 SW_LOG_ERROR_ID( "ShaderSource.ShaderIncludeRootNo", "Shader include root '%#/%#' has no folder on disk - the engine headers cannot be found", domain, constant::path::kShaderFolder );
                 return nullopt;
             }
-            listRootDomain.push_back( ShaderIncludeRootDomain{ std::move( domain ), *folder } );
+            listRootDomain.push_back( ShaderIncludeRootDomain{ domain, *folder } );
         }
         return ShaderSourceResolver{
             assetPaths, ShaderIncludeResolver{ std::move( listRootDomain ), std::move( pCache ) }

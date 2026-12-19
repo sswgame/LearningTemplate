@@ -21,8 +21,6 @@ namespace sw
     {
         struct GPUMeshMorphPoolInternal
         {
-            static constexpr RHIBufferUsage kReadUsage  = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-            static constexpr RHIBufferUsage kWriteUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
             /// @brief 버퍼 원소는 float4 / uint4 다. 셰이더 선언과 stride 가 같아야 DX11 이 SRV 를 받는다.
             static constexpr uint32 kElementStride = static_cast<uint32>( sizeof( float4 ) );
 
@@ -38,6 +36,28 @@ namespace sw
                 return restVertex;
             }
 
+            /** @brief 모프 메시 @p mesh 의 레스트 정점(LOD 0)을 @p pOut 부터 정점 수만큼 씁니다. 레스트 노멀의 w 는 칸 번호 + 1 이다 — 컴퓨트가 프로그램 버퍼의 칸 표에서 그 메시의 변형 프로그램을 찾는다(updateDeformPrograms). */
+            static void writeRestVertices( const Mesh& mesh, uint32 slot, GPUMorphVertex* pOut )
+            {
+                const float32 slotTag = static_cast<float32>( slot + 1u ); // float 로 정확한 정수(2^24 미만) - 비트 재해석은 비정규 수로 지워질 수 있다
+                for ( const MeshVertex& vertex : mesh.getCPUView().getVertices() )
+                {
+                    GPUMorphVertex restVertex = makeRestVertex( vertex );
+                    restVertex._normal._w     = slotTag;
+                    *pOut                     = restVertex;
+                    ++pOut;
+                }
+            }
+
+            /** @brief 스킨 정점 하나의 가중치 원소 셋(가중치 · 본 번호 · 모프 차이 구간 시작과 수)을 @p outList 끝에 붙입니다(mesh_skin.hlsl 와 같은 차례). */
+            static void appendSkinWeight( const MeshSkinVertex& skin, uint32 deltaStart, uint32 deltaCount, vector<float4>& outList )
+            {
+                outList.push_back( float4{ skin._arrWeight[0], skin._arrWeight[1], skin._arrWeight[2], skin._arrWeight[3] } );
+                outList.push_back( float4{ static_cast<float32>( skin._arrJoint[0] ), static_cast<float32>( skin._arrJoint[1] ), static_cast<float32>( skin._arrJoint[2] ),
+                                           static_cast<float32>( skin._arrJoint[3] ) } );
+                outList.push_back( float4{ static_cast<float32>( deltaStart ), static_cast<float32>( deltaCount ), 0.0f, 0.0f } );
+            }
+
             /** @brief 내용을 담아 용량을 맞추고 올립니다. 결과는 마지막 갱신의 것이다(놓았거나 만들지 못했으면 `Accepted` · `Rejected`). */
             [[nodiscard]] static RHISubmitResult uploadAll( const RHIUploadPhase& phase, RHIStructuredBuffer& slot, const void* pData, uint32 elementCount )
             {
@@ -49,7 +69,7 @@ namespace sw
                 }
                 // 못 만들면 오류다 — 그 버퍼를 읽는 구간은 디스패치되지 않고(isDispatchable · isSkinDispatchable) 그 메시들은 그리지 않는다(getBaseOf).
                 // 첫 내용은 넘기지 않는다. 바로 아래에서 올리므로 넘기면 같은 내용을 두 번 올린다.
-                if ( slot.ensureCapacity( pDevice, kElementStride, elementCount, kReadUsage, true, false, nullptr ) == false )
+                if ( slot.ensureCapacity( pDevice, kElementStride, elementCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
                 {
                     SW_LOG_ERROR_ID( "GPUMeshMorphPool.CouldNotCreateMesh", "Could not create a mesh deform buffer (%# float4) - the meshes that need it are not drawn", elementCount );
                     return RHISubmitResult::Rejected;
@@ -70,19 +90,19 @@ namespace sw
     uint32 GPUMeshMorphPool::getBaseOf( const Mesh* pMesh ) const
     {
         // 결과 구간은 디스패치가 채울 때만 내준다. 버퍼를 못 만들어 디스패치되지 않는 구간을 내주면 정점 셰이더가 비어 있는 결과를 읽는다 —
-        // kInvalidBase 를 받은 배치는 그리지 않는다(GPUMeshBatchBinding::_bDeformRefused). 레스트 포즈로 대신 그리지 않는다.
+        // kInvalidPoolBase 를 받은 배치는 그리지 않는다(GPUMeshBatchBinding::_bDeformRefused). 레스트 포즈로 대신 그리지 않는다.
         if ( pMesh == nullptr )
-            return kInvalidBase;
+            return kInvalidPoolBase;
         const MorphEntry* const pEntry = _morphSpans.find( pMesh->getContentID() );
         if ( pEntry != nullptr && pEntry->isPlaced() )
-            return isDispatchable() ? pEntry->_arrBase[0] : kInvalidBase;
-        return kInvalidBase;
+            return isDispatchable() ? pEntry->_arrBase[0] : kInvalidPoolBase;
+        return kInvalidPoolBase;
     }
 
     uint32 GPUMeshMorphPool::getSkinResultStartOf( uint32 skinSlot ) const
     {
-        const bool bResult = skinSlot < _listSkinResultOffset.size() && isSkinDispatchable() && _listSkinResultOffset[skinSlot]._resultStart != kInvalidBase;
-        return bResult ? _listSkinResultOffset[skinSlot]._resultStart + getSkinCurrentShift() : kInvalidBase;
+        const bool bResult = skinSlot < _listSkinResultOffset.size() && isSkinDispatchable() && _listSkinResultOffset[skinSlot]._resultStart != kInvalidPoolBase;
+        return bResult ? _listSkinResultOffset[skinSlot]._resultStart + getSkinCurrentShift() : kInvalidPoolBase;
     }
 
     void GPUMeshMorphPool::advanceSkinHistory()
@@ -98,25 +118,6 @@ namespace sw
     {
         return getSkinVertexCount() > 0 && _skinBoneCount > 0 && _morph._uav != kInvalidDescriptorIndex && _skinRest._srv != kInvalidDescriptorIndex &&
                _skinWeight._srv != kInvalidDescriptorIndex && _skinInstance._srv != kInvalidDescriptorIndex && _skinPalette._srv != kInvalidDescriptorIndex;
-    }
-
-    void GPUMeshMorphPool::update( const RHIUploadPhase& phase, const vector<Mesh*>& listMesh, uint32 maxVertexCount )
-    {
-        update( phase, listMesh, vector<Mesh*>{}, vector<AnimationSkinSlotKey>{}, vector<uint32>{}, maxVertexCount );
-    }
-
-    bool GPUMeshMorphPool::isSameList( const vector<Mesh*>& listMesh, const vector<IdentityToken>& listBuiltContentID )
-    {
-        // 주소가 아니라 내용 토큰을 본다 — 지워진 자리의 새 메시 · 정점을 바꾼 메시는 토큰이 다르다(토큰은 살아 있는 메시 하나의 것이다).
-        if ( listBuiltContentID.size() != listMesh.size() )
-            return false;
-        for ( size_t index = 0; index < listMesh.size(); ++index )
-        {
-            const Mesh* pMesh = listMesh[index];
-            if ( pMesh == nullptr || listBuiltContentID[index] != pMesh->getContentID() )
-                return false;
-        }
-        return true;
     }
 
     void GPUMeshMorphPool::rebuildSkinSources( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh )
@@ -136,7 +137,7 @@ namespace sw
             {
                 arrCount[kSkinDeltaSpan] += static_cast<uint32>( target._listDelta.size() );
             }
-            SkinSourceEntry& source = _skinSources.mark( pMesh->getSkinDataID(), arrCount );
+            SkinSourceEntry& source = _skinSources.mark( pMesh->getContentID(), arrCount );
             source._payload._pMesh  = pMesh;
         }
         const bool bChanged = _skinSources.sweep( []( const SkinSourceEntry& ) {} );
@@ -253,19 +254,12 @@ namespace sw
         const vector<MeshSkinVertex>& listSkin = mesh.getSkinVertices();
         for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
         {
-            const MeshSkinVertex& skin = listSkin[vertexIndex];
-            _listScratchSkinWeight.push_back( float4{ skin._arrWeight[0], skin._arrWeight[1], skin._arrWeight[2], skin._arrWeight[3] } );
-            _listScratchSkinWeight.push_back( float4{ static_cast<float32>( skin._arrJoint[0] ), static_cast<float32>( skin._arrJoint[1] ), static_cast<float32>( skin._arrJoint[2] ),
-                                                      static_cast<float32>( skin._arrJoint[3] ) } );
-            _listScratchSkinWeight.push_back( float4{ static_cast<float32>( listVertexDeltaStart[vertexIndex] ), static_cast<float32>( listVertexDeltaCount[vertexIndex] ), 0.0f, 0.0f } );
+            GPUMeshMorphPoolInternal::appendSkinWeight( listSkin[vertexIndex], listVertexDeltaStart[vertexIndex], listVertexDeltaCount[vertexIndex], _listScratchSkinWeight );
         }
         // 낮은 단계의 스킨 — 모프와 LOD 는 같이 둘 수 없어(`Mesh::setLODs`) 차이 구간이 없다(시작 0 · 수 0).
         for ( const MeshSkinVertex& skin : mesh.getLODSkinVertices() )
         {
-            _listScratchSkinWeight.push_back( float4{ skin._arrWeight[0], skin._arrWeight[1], skin._arrWeight[2], skin._arrWeight[3] } );
-            _listScratchSkinWeight.push_back( float4{ static_cast<float32>( skin._arrJoint[0] ), static_cast<float32>( skin._arrJoint[1] ), static_cast<float32>( skin._arrJoint[2] ),
-                                                      static_cast<float32>( skin._arrJoint[3] ) } );
-            _listScratchSkinWeight.push_back( float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+            GPUMeshMorphPoolInternal::appendSkinWeight( skin, 0u, 0u, _listScratchSkinWeight );
         }
     }
 
@@ -273,12 +267,11 @@ namespace sw
     {
         if ( _listScratchSkinRestRegion.empty() )
             return;
-        IRHIDevice* pFactory = pDevice;
-        recordUploadResult( pFactory->updateBufferRegions( _skinRest._buffer, _listScratchSkinRest.data(), _listScratchSkinRest.size() * sizeof( _listScratchSkinRest[0] ), _listScratchSkinRestRegion.data(),
-                                                           static_cast<uint32>( _listScratchSkinRestRegion.size() ) ) );
-        recordUploadResult( pFactory->updateBufferRegions( _skinWeight._buffer, _listScratchSkinWeight.data(), _listScratchSkinWeight.size() * sizeof( _listScratchSkinWeight[0] ),
-                                                           _listScratchSkinWeightRegion.data(),
-                                                           static_cast<uint32>( _listScratchSkinWeightRegion.size() ) ) );
+        recordUploadResult( pDevice->updateBufferRegions( _skinRest._buffer, _listScratchSkinRest.data(), _listScratchSkinRest.size() * sizeof( _listScratchSkinRest[0] ), _listScratchSkinRestRegion.data(),
+                                                          static_cast<uint32>( _listScratchSkinRestRegion.size() ) ) );
+        recordUploadResult( pDevice->updateBufferRegions( _skinWeight._buffer, _listScratchSkinWeight.data(), _listScratchSkinWeight.size() * sizeof( _listScratchSkinWeight[0] ),
+                                                          _listScratchSkinWeightRegion.data(),
+                                                          static_cast<uint32>( _listScratchSkinWeightRegion.size() ) ) );
     }
 
     void GPUMeshMorphPool::recordUploadResult( RHISubmitResult result )
@@ -302,9 +295,9 @@ namespace sw
             _skinRest.release( pDevice );
             _skinWeight.release( pDevice );
             const bool bCreated = _skinRest.ensureCapacity( pDevice, GPUMeshMorphPoolInternal::kElementStride, restCapacity * shaderslot::kMorphFloat4PerVertex,
-                                                            GPUMeshMorphPoolInternal::kReadUsage, true, false, nullptr ) &&
+                                                            kRHIStructuredReadUsage, true, false, nullptr ) &&
                                   _skinWeight.ensureCapacity( pDevice, GPUMeshMorphPoolInternal::kElementStride, weightCapacity * shaderslot::kSkinFloat4PerVertex,
-                                                              GPUMeshMorphPoolInternal::kReadUsage, true, false, nullptr );
+                                                              kRHIStructuredReadUsage, true, false, nullptr );
             if ( bCreated )
                 return true;
             // 못 만들면 오류다 — 그 버퍼를 읽는 구간은 디스패치되지 않고(isSkinDispatchable) 스킨 메시들은 그리지 않는다(getBaseOf).
@@ -325,7 +318,7 @@ namespace sw
         } );
         if ( _skinRest.isValid() == false )
             return;
-        // 상한 초과는 오류다 — 그 원본은 풀에 없고(그 인스턴스는 getBaseOf = kInvalidBase) 그 배치는 그리지 않는다(바인드 포즈로 대신 그리지 않는다).
+        // 상한 초과는 오류다 — 그 원본은 풀에 없고(그 인스턴스는 getBaseOf = kInvalidPoolBase) 그 배치는 그리지 않는다(바인드 포즈로 대신 그리지 않는다).
         if ( unplacedCount > 0 )
             SW_LOG_ERROR_ID( "GPUMeshMorphPool.SkinSourceBufferLimit", "Skin source buffer limit exceeded (%# elements) - the remaining skinned meshes are not drawn", kMaxSkinSourceElements );
         flushSkinSourceUpload( pDevice );
@@ -349,18 +342,14 @@ namespace sw
         // 모프 구간은 바뀐 메시만 올린다. 레스트 포즈 · 스킨 가중치는 변하지 않으므로 한 번만 올린다 — 매 프레임 올리면 이 클래스가 없애려던
         // 바로 그 비용(정점 재업로드)을 다시 치르게 된다.
         const bool bMorphChanged = updateMorphMeshes( phase, listMorphMesh, bRepack );
-        const bool bSameSkin     = isSameList( listSkinMesh, _listBuiltSkinContentID ) && listSkinSlot == _listBuiltSkinSlot && listSkinLOD == _listBuiltSkinLOD;
+        const bool bSameSkin     = Mesh::isSameContentList( listSkinMesh, _listBuiltSkinContentID ) && listSkinSlot == _listBuiltSkinSlot && listSkinLOD == _listBuiltSkinLOD;
         if ( bMorphChanged == false && bSameSkin )
             return;
 
         _listBuiltSkinSlot  = listSkinSlot;
         _listBuiltSkinLOD   = listSkinLOD;
         _bSkinLayoutChanged = SW_TRUE; // 결과 자리나 칸의 주인(세대)이 바뀐다 — 지난 벌은 이 배치의 지난 프레임이 아니다
-        _listBuiltSkinContentID.clear();
-        for ( const Mesh* pMesh : listSkinMesh )
-        {
-            _listBuiltSkinContentID.push_back( pMesh != nullptr ? pMesh->getContentID() : IdentityToken{} );
-        }
+        Mesh::collectContentIDs( listSkinMesh, _listBuiltSkinContentID );
 
         // 스킨 구간은 모프 용량 뒤에서 시작한다 — 모프 메시가 들고 나도 용량이 그대로면 스킨 인스턴스의 시작이 그대로다.
         _skinVertexBase = _morphSpans.getAllocator( 0 ).getCapacity();
@@ -399,23 +388,23 @@ namespace sw
             const uint32            skinSlot  = listSkinSlot[skinIndex]._slot;
             const MorphEntry* const pMorph    = ( pMesh != nullptr ) ? _morphSpans.find( pMesh->getContentID() ) : nullptr;
             const bool              bInMorph  = pMorph != nullptr && pMorph->isPlaced();
-            const bool              bSeenSlot = skinSlot < _listSkinResultOffset.size() && _listSkinResultOffset[skinSlot]._resultStart != kInvalidBase;
-            const bool              bSkipMesh = pMesh == nullptr || pMesh->hasSkin() == false || pMesh->getVertexCount() == 0 || bInMorph || bSeenSlot || skinSlot == kInvalidBase;
+            const bool              bSeenSlot = skinSlot < _listSkinResultOffset.size() && _listSkinResultOffset[skinSlot]._resultStart != kInvalidPoolBase;
+            const bool              bSkipMesh = pMesh == nullptr || pMesh->hasSkin() == false || pMesh->getVertexCount() == 0 || bInMorph || bSeenSlot || skinSlot == kInvalidPoolBase;
             if ( bSkipMesh )
                 continue;
-            const SkinSourceEntry* const pSource = _skinSources.find( pMesh->getSkinDataID() );
+            const SkinSourceEntry* const pSource = _skinSources.find( pMesh->getContentID() );
             if ( pSource == nullptr || pSource->isPlaced() == false )
                 continue; // 원본이 상한을 넘어 풀에 못 들어갔다(오류는 갱신에서 남겼다)
             // 칸이 그리는 단계 하나만 변형한다 — LOD 0 은 [0, 정점 수), 낮은 단계 k 는 그 단계의 정점 흐름 범위, 무효(군중 묶음)는 모든 단계다.
             const uint32           lodIndex   = listSkinLOD[skinIndex];
             const vector<MeshLOD>& listLOD    = pMesh->getLODs();
-            const bool             bAllLevels = lodIndex == kInvalidBase;
+            const bool             bAllLevels = lodIndex == kInvalidPoolBase;
             const MeshLOD*         pLower     = ( bAllLevels == false && lodIndex > 0 && listLOD.empty() == false ) ? &listLOD[MathUtil::min( static_cast<size_t>( lodIndex ), listLOD.size() ) - 1] : nullptr;
             const uint32           first      = pLower != nullptr ? pLower->_firstVertex : 0u;
             const uint32           count      = pLower != nullptr ? pLower->_vertexCount : ( bAllLevels ? pMesh->getDrawVertexCount() : pMesh->getVertexCount() );
             if ( _skinVertexBase + resultOffset + count > _maxVertexCount )
             {
-                // 상한 초과는 오류다. 이 메시는 풀에 없고(getBaseOf = kInvalidBase) 그 배치는 그리지 않는다(바인드 포즈로 대신 그리지 않는다). 오류는 아래에서 모아 한 줄로 남긴다.
+                // 상한 초과는 오류다. 이 메시는 풀에 없고(getBaseOf = kInvalidPoolBase) 그 배치는 그리지 않는다(바인드 포즈로 대신 그리지 않는다). 오류는 아래에서 모아 한 줄로 남긴다.
                 ++droppedCount;
                 droppedVertexCount += count;
                 continue;
@@ -470,20 +459,20 @@ namespace sw
         IRHIDevice* const pDevice = &phase.getDevice();
         // 결과는 컴퓨트가 채우므로 초기값이 필요 없어 구간이 바뀌어도 올릴 것이 없다(용량만 맞춘다). 스킨 구간은 두 벌이다(지난 프레임 결과, 머리말 참고).
         const bool bMorphBuffer = _morph.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), getResultVertexCapacity() * shaderslot::kMorphResultWordsPerVertex,
-                                                         GPUMeshMorphPoolInternal::kWriteUsage, true, true, nullptr );
+                                                         kRHIStructuredReadWriteUsage, true, true, nullptr );
         recordUploadResult( GPUMeshMorphPoolInternal::uploadAll( phase, _skinInstance, _listSkinRow.data(), static_cast<uint32>( _listSkinRow.size() ) * shaderslot::kSkinUint4PerInstance ) );
         // 칸 표 — 원소가 uint2 라 셰이더 선언(StructuredBuffer<uint2>)과 같은 stride 로 만든다. 못 만들면 표가 걸리지 않아 스킨 메시는 그리지 않는다(셰이더가 NaN 위치로 버린다).
         const uint32 skinResultOffsetCount = static_cast<uint32>( _listSkinResultOffset.size() );
         if ( skinResultOffsetCount == 0 )
             _skinResultOffsets.release( pDevice );
-        else if ( _skinResultOffsets.ensureCapacity( pDevice, static_cast<uint32>( sizeof( GPUSkinResultOffset ) ), skinResultOffsetCount, GPUMeshMorphPoolInternal::kReadUsage, true, false, nullptr ) == false )
+        else if ( _skinResultOffsets.ensureCapacity( pDevice, static_cast<uint32>( sizeof( GPUSkinResultOffset ) ), skinResultOffsetCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
             SW_LOG_ERROR_ID( "GPUMeshMorphPool.FailedCreateSkinResultOffset", "Failed to create the skin slot table (%# slots) - skinned meshes are not drawn", skinResultOffsetCount );
         else
             recordUploadResult( _skinResultOffsets.upload( phase, _listSkinResultOffset.data(), skinResultOffsetCount * static_cast<uint32>( sizeof( GPUSkinResultOffset ) ) ) );
         if ( _skinBoneCount > 0 )
         {
             if ( _skinPalette.ensureCapacity( pDevice, GPUMeshMorphPoolInternal::kElementStride, _skinBoneCount * shaderslot::kSkinFloat4PerBone + ( _skinFrameValueCount + 3u ) / 4u,
-                                              GPUMeshMorphPoolInternal::kReadUsage, true, false, nullptr ) == false )
+                                              kRHIStructuredReadUsage, true, false, nullptr ) == false )
                 SW_LOG_ERROR_ID( "GPUMeshMorphPool.FailedCreateSkinPalette", "Failed to create the skin palette buffer (%# bones) - skinned meshes are not drawn", _skinBoneCount );
         }
         else
@@ -491,7 +480,7 @@ namespace sw
             _skinPalette.release( pDevice );
         }
 
-        // 버퍼나 UAV 를 못 받으면(장치 메모리 부족 · 드라이버 거절) 디스패치가 돌지 않고 getBaseOf 가 kInvalidBase 를 내 변형 메시는 그리지 않는다.
+        // 버퍼나 UAV 를 못 받으면(장치 메모리 부족 · 드라이버 거절) 디스패치가 돌지 않고 getBaseOf 가 kInvalidPoolBase 를 내 변형 메시는 그리지 않는다.
         // 레스트 포즈로 대신 그리지 않는다. 백엔드가 GPU 변형을 아예 못 하면 능력 질의(_bGPUMeshMorph)가 풀을 만들지 않는다 — 그쪽은 실패가 아니다.
         if ( bMorphBuffer == false )
             SW_LOG_ERROR_ID( "GPUMeshMorphPool.FailedCreateMorphResult", "Failed to create the morph result buffer (%# vertices) - deformed meshes are not drawn", _vertexCount );
@@ -516,7 +505,7 @@ namespace sw
         // 쓸기: 이번 목록에 없는 메시의 칸을 돌려준다(구간은 구간 풀이 펜스 뒤에 돌려받는다). 메시는 따라가지 않는다.
         const auto onRemove = [this]( const MorphEntry& entry )
         {
-            if ( entry._payload._slot != kInvalidBase )
+            if ( entry._payload._slot != kInvalidPoolBase )
                 (void)_freeMorphSlot.release( _listPoolMorph, entry._payload._slot ); // 비우기 전 값(메시)은 쓰지 않는다
         };
         const bool bChanged = _morphSpans.sweep( onRemove );
@@ -552,7 +541,7 @@ namespace sw
         const bool bPlaced = _morphSpans.placeAdded( [this]( const IdentityToken&, MorphEntry& entry )
         {
             const Mesh* const pMesh = entry._payload._pMesh;
-            if ( entry._payload._slot == kInvalidBase )
+            if ( entry._payload._slot == kInvalidPoolBase )
                 entry._payload._slot = _freeMorphSlot.allocate( _listPoolMorph, pMesh );
             RHIBufferCopyRegion region{};
             region._sourceOffset      = static_cast<uint32>( _listScratchRest.size() * sizeof( GPUMorphVertex ) );
@@ -583,26 +572,19 @@ namespace sw
         {
             if ( bPlaced == false )
             {
-                // 상한 초과는 오류다. 이 메시는 풀에 넣지 않는다 — `getBaseOf` 가 kInvalidBase 를 반환하고 그 배치는 그리지 않는다(레스트 포즈로 대신 그리지 않는다).
-                if ( entry._payload._slot != kInvalidBase )
+                // 상한 초과는 오류다. 이 메시는 풀에 넣지 않는다 — `getBaseOf` 가 kInvalidPoolBase 를 반환하고 그 배치는 그리지 않는다(레스트 포즈로 대신 그리지 않는다).
+                if ( entry._payload._slot != kInvalidPoolBase )
                 {
                     (void)_freeMorphSlot.release( _listPoolMorph, entry._payload._slot ); // 비우기 전 값(메시)은 쓰지 않는다
-                    entry._payload._slot = kInvalidBase;
+                    entry._payload._slot = kInvalidPoolBase;
                 }
                 return;
             }
             // 맵의 메시는 모두 이번 update 에서 본 것이라 살아 있다(못 본 것은 쓸기에서 지웠다).
             const Mesh* const pMesh = entry._payload._pMesh;
-            if ( entry._payload._slot == kInvalidBase )
+            if ( entry._payload._slot == kInvalidPoolBase )
                 entry._payload._slot = _freeMorphSlot.allocate( _listPoolMorph, pMesh );
-            const vector<MeshVertex>& listVertex = pMesh->getCPUView().getVertices();
-            const float32             slotTag    = static_cast<float32>( entry._payload._slot + 1u ); // float 로 정확한 정수(2^24 미만) - 비트 재해석은 비정규 수로 지워질 수 있다
-            for ( uint32 vertexIndex = 0; vertexIndex < entry._arrCount[0]; ++vertexIndex )
-            {
-                GPUMorphVertex restVertex                                                = GPUMeshMorphPoolInternal::makeRestVertex( listVertex[vertexIndex] );
-                restVertex._normal._w                                                    = slotTag;
-                _listScratchRest[static_cast<size_t>( entry._arrBase[0] ) + vertexIndex] = restVertex;
-            }
+            GPUMeshMorphPoolInternal::writeRestVertices( *pMesh, entry._payload._slot, _listScratchRest.data() + entry._arrBase[0] );
         } );
         if ( unplacedCount > 0 )
             SW_LOG_ERROR_ID( "GPUMeshMorphPool.MeshDeformPoolLimit2", "Mesh deform pool limit exceeded (%# vertices) - the remaining morph meshes are not drawn", _maxVertexCount );
@@ -615,14 +597,9 @@ namespace sw
 
     void GPUMeshMorphPool::appendRestVertices( const Mesh& mesh, uint32 slot )
     {
-        // 레스트 노멀의 w 는 칸 번호 + 1 이다 - 컴퓨트가 프로그램 버퍼의 칸 표에서 그 메시의 변형 프로그램을 찾는다(updateDeformPrograms).
-        const float32 slotTag = static_cast<float32>( slot + 1u ); // float 로 정확한 정수(2^24 미만) - 비트 재해석은 비정규 수로 지워질 수 있다
-        for ( const MeshVertex& vertex : mesh.getCPUView().getVertices() )
-        {
-            GPUMorphVertex restVertex = GPUMeshMorphPoolInternal::makeRestVertex( vertex );
-            restVertex._normal._w     = slotTag;
-            _listScratchRest.push_back( restVertex );
-        }
+        const size_t first = _listScratchRest.size();
+        _listScratchRest.resize( first + mesh.getVertexCount() );
+        GPUMeshMorphPoolInternal::writeRestVertices( mesh, slot, _listScratchRest.data() + first );
     }
 
     void GPUMeshMorphPool::updateDeformPrograms( const RHIUploadPhase& phase )
@@ -681,7 +658,7 @@ namespace sw
             return;
 
         // 칸 → 팔레트 항목 표를 한 번 짓는다 — 인스턴스마다 목록을 훑으면 캐릭터 천 명에서 백만 번 비교다.
-        _listScratchPaletteIndex.assign( _listSkinResultOffset.size(), kInvalidBase );
+        _listScratchPaletteIndex.assign( _listSkinResultOffset.size(), kInvalidPoolBase );
         for ( uint32 paletteIndex = 0; paletteIndex < static_cast<uint32>( listPalette.size() ); ++paletteIndex )
         {
             const uint32 skinSlot = listPalette[paletteIndex]._skinSlot._slot;
@@ -698,7 +675,7 @@ namespace sw
             const uint32          boneBase        = _listSkinRow[skinIndex]._paletteBase;
             const uint32          boneCount       = pMesh->getSkinBoneCount();
             const uint32          found           = _listScratchPaletteIndex[_listSkinSlot[skinIndex]];
-            const GPUSkinPalette* pFound          = ( found != kInvalidBase ) ? &listPalette[found] : nullptr;
+            const GPUSkinPalette* pFound          = ( found != kInvalidPoolBase ) ? &listPalette[found] : nullptr;
             const bool            bDualQuaternion = pFound != nullptr && pFound->_bDualQuaternion != 0;
             for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
             {

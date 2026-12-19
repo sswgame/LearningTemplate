@@ -1206,4 +1206,15 @@ SW_TEST_CASE( MathTest, LookRotationTurnsForwardOntoTheDirection )
     SW_EXPECT_NEAR( 1.0f, lookUp.rotateVector( float3::Forward ).dot( float3::Up ), 1e-5 );
 }
 
+/** @brief [MathTest] float4x4::getRow 는 행 우선 배치의 한 행, getColumn 은 같은 열 번호의 성분 넷이다 */
+SW_TEST_CASE( MathTest, MatrixRowAndColumnFollowRowMajorLayout )
+{
+    const float4x4 matrix{ 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f, 8.0f, 9.0f, 10.0f, 11.0f, 12.0f, 13.0f, 14.0f, 15.0f, 16.0f };
+    SW_EXPECT_TRUE( matrix.getRow( 0 ) == float4( 1.0f, 2.0f, 3.0f, 4.0f ) );
+    SW_EXPECT_TRUE( matrix.getRow( 3 ) == float4( 13.0f, 14.0f, 15.0f, 16.0f ) );
+    SW_EXPECT_TRUE( matrix.getColumn( 0 ) == float4( 1.0f, 5.0f, 9.0f, 13.0f ) );
+    SW_EXPECT_TRUE( matrix.getColumn( 2 ) == float4( 3.0f, 7.0f, 11.0f, 15.0f ) );
+    SW_EXPECT_TRUE( matrix.getColumn( 1 ) == matrix.transpose().getRow( 1 ) );
+}
+
 SW_TEST_FILE_END()

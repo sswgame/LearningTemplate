@@ -19,7 +19,7 @@ namespace sw
 {
     /**
      * @class GPUSceneSlotBuffer
-     * @brief 칸 순 인스턴스 배열의 CPU 사본입니다. 스냅샷마다 `apply` 로 맞추고, 바뀐 칸을 `collectRuns` 로 구간에 모아 올린 뒤 `clearPending` 합니다.
+     * @brief 칸 순 인스턴스 배열의 CPU 사본입니다. 스냅샷마다 `apply` 로 맞추고, 바뀐 칸(`getDirtySlots`)을 구간에 모아 올린 뒤 비웁니다.
      * @details 올리지 못한 바뀐 칸은 다음 `apply` 뒤에도 남는다(올릴 때까지 쌓인다). 버퍼를 새로 만들었으면 `markFullUpload` 로 전체를 올리게 한다.
      */
     class SW_API GPUSceneSlotBuffer
@@ -38,15 +38,8 @@ namespace sw
         void apply( const vector<GPUInstance>& listSlotInstance, const vector<GPUInstanceDirtyRange>& listDirtyRange, bool bAllDirty );
         /** @brief 칸 순 사본입니다. 원소 번호가 GPUScene 칸입니다. */
         const vector<GPUInstance>& getSlots() const { return _listSlot; }
-        /** @brief 다음 업로드가 전체를 올리게 합니다(버퍼를 새로 만들어 GPU 내용을 모른다). */
-        void markFullUpload() { _dirty.markFullUpload(); }
-        /**
-         * @brief 바뀐 칸을 이어진 구간으로 모아 @p outListRun 에 담습니다(칸 오름차순).
-         * @return 전체를 올려야 하거나(`isFullUploadPending`) 구간이 @p maxRunCount 를 넘으면 false — 부르는 쪽이 사본 전체를 올린다.
-         */
-        [[nodiscard]] bool collectRuns( uint32 maxRunCount, vector<GPUInstanceDirtyRange>& outListRun ) { return _dirty.collectRuns( maxRunCount, outListRun ); }
-        /** @brief 올렸다고 기록합니다(바뀐 칸 · 전체 표시를 비운다). */
-        void clearPending() { _dirty.clear(); }
+        /** @brief 올리지 않은 바뀐 칸입니다. 올린 쪽이 `collectRuns` 로 구간을 모으고 `clear` 하며, 버퍼를 새로 만들면 `markFullUpload` 한다(움직임 기록 `GPUInstanceMotionHistory::getDirtySlots` 와 같은 창구). */
+        GPUSceneDirtySlots& getDirtySlots() { return _dirty; }
         /** @brief 지난번 호출 뒤 `apply` 가 바꾼 칸을 @p outListSlot 에 넘기고 비웁니다(움직임 기록이 그 칸만 본다 — 같은 칸이 되풀이될 수 있다). 업로드 여부와 무관하다. */
         void takeChangedSlots( vector<uint32>& outListSlot );
         /** @brief 사본과 기록을 모두 버립니다(씬을 비울 때). 다음 `apply` 뒤 업로드는 전체다. */

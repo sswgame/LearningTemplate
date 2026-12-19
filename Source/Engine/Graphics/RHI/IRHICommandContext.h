@@ -1,6 +1,6 @@
 /**
  * @file IRHICommandContext.h
- * @brief 커맨드 컨텍스트 — 네 백엔드가 같은 렌더 패스 규칙으로 기록하는 기반입니다. 백엔드는 네이티브 동작(`...Native`)만 구현합니다.
+ * @brief 커맨드 컨텍스트 — 다섯 백엔드가 같은 렌더 패스 규칙으로 기록하는 기반입니다. 백엔드는 네이티브 동작(`...Native`)만 구현합니다.
  */
 #pragma once
 #include "Engine/Graphics/RHI/IRHICommandList.h"
@@ -44,7 +44,7 @@ namespace sw
 
     /**
      * @class IRHICommandContext
-     * @brief 곧바로 기록하는 커맨드 컨텍스트입니다. 렌더 패스의 규칙을 네 백엔드가 이 한 곳에서 같이 지킵니다.
+     * @brief 곧바로 기록하는 커맨드 컨텍스트입니다. 렌더 패스의 규칙을 다섯 백엔드가 이 한 곳에서 같이 지킵니다.
      * @details 규칙(언리얼 RHI 의 렌더 패스 · Vulkan 과 같은 모양):
      *          - 패스는 겹치지 않는다. `beginRenderPass` 는 열린 패스를 먼저 닫는다.
      *          - 패스 밖의 일(텍스처 · 버퍼 상태 전이, 블릿, 되읽기 복사, UAV 배리어, 컴퓨트 PSO · 디스패치)은 열린 패스를 먼저 닫는다 — Vulkan · D3D12 네이티브
@@ -180,6 +180,21 @@ namespace sw
          */
         [[nodiscard]] bool isRecordable( const utf8* pOperation ) const;
         /**
+         * @brief 드로우 · 디스패치가 걸 PSO 레코드 @p pRecord 를 그대로 돌려줍니다. 등록된 PSO 가 아니면(레코드가 없거나 @p isBuilt 가 거짓) 오류로 멈춘다.
+         * @details 백엔드 계약(백엔드 전부 같음): 앞 PSO · 기본 상태로 대신 그리지 않고 조용히 건너뛰지도 않는다. PSO 가 0 이면 부르는 쪽이 드로우를 건너뛰는 것이
+         *          렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · PSO 를 걸지 않은 드로우 · 컴퓨트 PSO 를 그래픽스로 건 것).
+         * @param isBuilt 레코드에 @p point 의 네이티브 객체(그래픽스 셰이더 · 컴퓨트 셰이더)가 있는지 봅니다.
+         */
+        template <typename TRecord, typename TIsBuilt>
+        [[nodiscard]] const TRecord* requirePipeline( const TRecord* pRecord, RHIBindPoint point, TIsBuilt&& isBuilt ) const
+        {
+            if ( pRecord == nullptr || isBuilt( *pRecord ) == false )
+                reportMissingPipeline( point );
+            return pRecord;
+        }
+        /** @brief `requirePipeline` 의 오류입니다(백엔드 이름 · 드로우/디스패치 · 핸들). */
+        [[noreturn]] void reportMissingPipeline( RHIBindPoint point ) const;
+        /**
          * @brief 네이티브 패스를 엽니다. 열린 패스는 기반이 이미 닫았고 뷰포트 · 가위는 기반이 이어서 건다. 상태 전이는 여기서 패스를 열기 전에 끝낸다.
          * @param outTargetExtent 첫 첨부(그 밉)의 크기입니다. 패스 크기는 이것과 @p beginInfo 의 크기 중 작은 쪽이다(`computePassExtent`).
          */
@@ -191,13 +206,15 @@ namespace sw
         /** @brief 열린 패스의 가위를 겁니다. 패스 크기 안으로 이미 잘랐습니다. */
         virtual void setScissorRectNative( const RHIScissorRect& rect ) = 0;
         /** @brief 열린 네이티브 패스를 닫습니다. 기반이 열린 패스가 있을 때만 부른다. 패스는 `isRecordable` 을 지나야 열리므로 스트림이 있다(뷰포트 · 가위도 같다). */
-        virtual void endRenderPassNative()                                                                                                            = 0;
-        virtual void drawNative( uint32 vertexCount, uint32 startVertex )                                                                             = 0;
+        virtual void endRenderPassNative() = 0;
+        /** @brief 드로우의 백엔드 몸통입니다. 개수가 0 인 드로우는 기반이 거르므로 오지 않는다. 인스턴스 없는 `draw` 도 인스턴스 1 개로 여기 온다. */
         virtual void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )                        = 0;
         virtual void drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance ) = 0;
-        /** @brief 간접 드로우의 백엔드 몸통입니다. 인자 · 개수 버퍼의 범위 · 정렬은 `validateIndirectArgs` 가 보았으니 백엔드는 다시 보지 않는다. */
-        virtual void drawIndirectNative( const RHICheckedIndirectArgs& args )                                              = 0;
-        virtual void drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )                                       = 0;
+        /**
+         * @brief 간접 드로우의 백엔드 몸통입니다(@p bIndexed 면 인덱스 판). 인자 · 개수 버퍼의 범위 · 정렬은 `validateIndirectArgs` 가 보았으니 백엔드는 다시 보지 않는다.
+         * @details 두 판은 부르는 API 와 인자 크기만 다르다. 개수 버퍼 · 멀티 드로우가 있는 백엔드는 길을 `RHIIndirectDrawPathInfo::select` 로 고른다.
+         */
+        virtual void drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed )                               = 0;
         virtual void dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) = 0;
         /** @brief 간접 디스패치의 백엔드 몸통입니다. 커맨드는 하나이고 개수 버퍼는 없다. */
         virtual void dispatchIndirectNative( const RHICheckedIndirectArgs& args ) = 0;
@@ -210,8 +227,11 @@ namespace sw
         virtual void blitTextureNative( const RHICheckedTextureBlit& blit ) = 0;
         /** @brief 버퍼 전이의 백엔드 몸통입니다. 단일 전이(`transitionBuffer`)도 원소 하나로 여기 온다. */
         virtual void transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count ) = 0;
-        /** @brief `copyBufferToReadback` 의 백엔드 몸통입니다(렌더 패스는 닫혀 있고 핸들 · 크기는 검사를 지났다 — `getCopyBytes` 를 그대로 옮긴다). */
-        virtual void copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) = 0;
+        /**
+         * @brief `copyBufferToReadback` 의 백엔드 몸통입니다(렌더 패스는 닫혀 있고 핸들 · 크기는 검사를 지났다 — `getCopyBytes` 를 그대로 옮긴다).
+         * @details 기본은 오프셋 0 의 구간 복사(`copyBufferRegionNative`)다. 되읽기에 따로 할 일이 있는 백엔드(Vulkan 호스트 배리어 · WebGPU 맵 해제)만 재정의한다.
+         */
+        virtual void copyBufferToReadbackNative( const RHICheckedBufferReadback& copy );
         /** @brief 버퍼의 바이트 크기입니다. 모르는(놓은) 핸들이면 0 입니다. 복사의 범위 검사(`copyBufferRegion` · `copyBufferToReadback`)가 백엔드마다 갈리지 않게 여기서 묻는다. */
         virtual uint64 findBufferBytes( RHIBufferHandle buffer ) const = 0;
         /** @brief `copyBufferRegion` 의 백엔드 몸통입니다(렌더 패스는 닫혀 있다). 범위 · 정렬 · 같은 버퍼는 검사를 지났으니 백엔드는 다시 보지 않는다. */
@@ -224,8 +244,11 @@ namespace sw
         virtual void fullBarrierNative() = 0;
         /** @brief `beginTextureAlias` 의 백엔드 몸통입니다(핸들 0 은 기반이 걸렀고 렌더 패스는 닫혀 있다). 겹쳐 놓기가 없는 백엔드는 할 일이 없다. */
         virtual void beginTextureAliasNative( RHITextureHandle texture ) { (void)texture; }
-        /** @brief 버퍼의 이번 프레임 슬롯(DX11 은 이 리스트의 판)에 씁니다. 두 번째 쓰기 진단과 범위(쓰기 칸 하나) 검사는 기반이 이미 했다. */
-        virtual void updateConstantBufferNative( const RHICheckedBufferWrite& write ) = 0;
+        /**
+         * @brief 버퍼의 이번 프레임 슬롯(DX11 은 이 리스트의 판)에 씁니다. 두 번째 쓰기 진단과 범위(쓰기 칸 하나) 검사는 기반이 이미 했다.
+         * @details 기본은 오프셋 0 의 구간 쓰기(`IRHIDevice::writeConstantBufferSliceNative`)다. 커맨드 스트림이 버퍼 판을 갖는 백엔드(DX11 · WebGPU)만 재정의한다.
+         */
+        virtual void updateConstantBufferNative( const RHICheckedBufferWrite& write );
         /** @brief 네이티브 기록을 닫습니다. 열어 둔 네이티브 패스는 기반이 이미 닫았다. 리스트가 없는 문맥(프레임 스트림)은 할 일이 없다. */
         virtual void endCommandListNative() {}
         /**

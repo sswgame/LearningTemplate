@@ -118,8 +118,7 @@ namespace sw
          * @return 만들 수 없으면(초기화 전 · 크기 0) 0 입니다.
          */
         RHIBufferHandle createGlBuffer( const OpenGLBufferCreateDesc& desc );
-        /** @brief 빈 OpenGL 디바이스를 만듭니다. */
-        /** @brief @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
+        /** @brief 빈 OpenGL 디바이스를 만듭니다. @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
         explicit OpenGLRHIDevice( uint32 deviceGeneration );
         /** @brief 컨텍스트와 GL 객체를 정리합니다. */
         ~OpenGLRHIDevice() override;
@@ -186,14 +185,10 @@ namespace sw
         [[nodiscard]] bool queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
 
         /** @brief 장치 손실 흉내입니다. GL 은 문맥을 일부러 잃을 API 가 없어 DX11 처럼 첫 손실을 본 뒤의 상태(전송 거절 · 대기 멈춤)만 만든다 — GPU 는 살아 있다. */
-        bool debugRemoveDevice() override;
-        /** @brief 장치 손실 표시를 든 전송 시리얼입니다(`IRHIDevice::isDeviceLost` 가 읽는다). */
+        bool debugRemoveDevice() override { return simulateDeviceLost( _bInitialized != SW_FALSE ); }
 
         /** @brief 백엔드 타입(OpenGL)을 반환합니다. */
         RHIBackend getBackendType() const override { return RHIBackend::OpenGL; }
-
-        /** @brief VS 가 GPUScene 인스턴스 버퍼를 SSBO(g_SwInstances, t4)로 읽을 수 있어 true 입니다(glBindBufferBase). */
-        bool supportsInstancedSceneDraw() const override { return true; }
 
         /** @brief 정적 능력 테이블에 블릿의 채널 순서 바꾸기와, 컨텍스트가 준 개수 버퍼 그리기 함수의 유무를 더합니다. */
         RHICapabilities getCapabilities() const override;
@@ -251,7 +246,23 @@ namespace sw
             uint8* _pMapped{ nullptr }; ///< 영속 매핑 주소. 버퍼가 없으면 nullptr
             uint32 _buffer{ 0 };        ///< GL 버퍼 이름. 0 이면 없다
         };
-        struct OpenGLTextureRecord;
+        /**
+         * @brief 영속 매핑한 전송 링 하나(업로드 또는 되읽기)와 그 단독 버퍼입니다. 두 방향이 같은 몸통을 쓴다(DX12 · Vulkan 의 `createStagingRing` 자리).
+         * @details 업로드 구간은 전송 시리얼이 워터마크를 지나면, 되읽기 구간은 `takeTextureReadback`(`free`) · `discardTextureReadback`(`markSubmitted`)으로 돌아온다.
+         */
+        struct OpenGLTransferRing
+        {
+            RHIStagingAllocator      _allocator;
+            OpenGLSoloTransferBuffer _solo;               ///< 링보다 큰 한 장의 일회성 버퍼. 컨텍스트를 쥔 스레드만 만들고 지운다
+            uint8*                   _pMapped{ nullptr }; ///< 링의 영속 매핑 주소(COHERENT). 링이 없으면 nullptr
+            uint32                   _buffer{ 0 };        ///< 링 PBO 이름. 0 이면 링이 없다(GL 4.4 미만) — 전송은 Rejected 다
+            uint32                   _mapFlags{ 0 };      ///< 링 · 단독 버퍼의 저장소 · 매핑 플래그
+
+            /** @brief 구간 @p span 의 바이트 주소입니다(단독 구간이면 단독 버퍼의 시작). */
+            [[nodiscard]] uint8* getBytes( const RHIStagingSpan& span ) const { return span.isSolo() ? _solo._pMapped : _pMapped + span.getOffsetBytes(); }
+            /** @brief 구간 @p span 을 담은 GL 버퍼 이름입니다(`GL_PIXEL_UNPACK_BUFFER` · `GL_PIXEL_PACK_BUFFER` 로 건다). */
+            [[nodiscard]] uint32 getBuffer( const RHIStagingSpan& span ) const { return span.isSolo() ? _solo._buffer : _buffer; }
+        };
 
         /// @brief GLuint 텍스처와 타깃, 포맷입니다.
         struct OpenGLTextureRecord
@@ -266,12 +277,11 @@ namespace sw
             uint32              _target{ 0x0DE1 };    ///< GL_TEXTURE_2D, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_CUBE_MAP 중 하나
             uint32              _arraySize{ 1 };      ///< 면 수(배열 원소, 큐브 면)
             RHITextureDimension _dimension{ RHITextureDimension::Texture2D };
+            RHITextureInfo      _info{}; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). `describeTextureNative` 가 그대로 돌려준다
             /// 이 텍스처에 마지막으로 제출한 쓰기 전송(업로드)의 시리얼입니다. 0 이면 전송한 적이 없습니다. bindless 등록이 이 전송이 끝났는지 확인합니다(`RHITransferSerials::isFirstUploadComplete`).
             RHITextureTransferSerials _transferSerials;
-            uint8                     _bDepthStencil   : 1;
-            uint8                     _bShaderResource : 1;
-            uint8                     _bUAV            : 1;
-            [[maybe_unused]] uint8    _reserved        : 5;
+            uint8                     _bDepthStencil : 1;
+            [[maybe_unused]] uint8    _reserved      : 7;
         };
 
         /// @brief MRT FBO 캐시 키입니다.
@@ -313,23 +323,6 @@ namespace sw
                 return hash;
             }
         };
-
-        /// @brief bindless 텍스처 인덱스 하나입니다(인덱스는 목록 위치이고 값은 텍스처 핸들입니다).
-        struct BindlessTextureRecord
-        {
-            RHITextureHandle _texture{ 0 };
-
-            /** @brief `RHIBindlessRegistry` 가 "이 칸이 비었는가" 를 묻는 데 씁니다. */
-            bool operator==( const BindlessTextureRecord& other ) const { return _texture == other._texture; }
-            bool operator!=( const BindlessTextureRecord& other ) const { return ( *this == other ) == false; }
-            /** @brief 텍스처를 부술 때 이 칸을 찾는 주인입니다. */
-            RHIBindlessOwner getBindlessOwner() const { return RHIBindlessOwner{ 0, _texture }; }
-        };
-
-        /** @brief 번호가 가리키는 버퍼 · UAV · 텍스처를 공유 잠금 아래에서 읽습니다(빈 칸이면 빈 값). UAV 칸의 `_texture` 는 RW 텍스처(이미지 유닛)이고, 버퍼 칸의 구간은 `glBindBufferRange` 로 건다(크기 0 이면 `glBindBufferBase`). */
-        RHIBindlessResourceEntry findBindlessBuffer( RHIBufferSRVIndex index ) const;
-        RHIBindlessResourceEntry findBindlessUAV( RHIUnorderedAccessIndex index ) const;
-        RHITextureHandle         findBindlessTexture( RHITextureSRVIndex index ) const;
 
         /// @brief 프로그램과 래스터, 블렌드, 깊이 상태입니다.
         struct OpenGLPipelineStateRecord
@@ -394,68 +387,45 @@ namespace sw
          */
         [[nodiscard]] bool tryRetireFinishedTransfers();
         /**
-         * @brief 업로드 스테이징 링(영속 매핑 PBO)을 만듭니다. 초기화 끝에 컨텍스트를 쥔 채 부릅니다.
-         * @param soloMaxBytes 링보다 큰 업로드 한 장을 일회성 버퍼로 받는 상한입니다(`RHIStagingAllocator::initialize`).
-         * @return `GL_ARB_buffer_storage`(GL 4.4)가 없어 링을 만들지 않았어도 true 입니다(그때 업로드는 모두 `Rejected`). 용량 설정이 0 이거나 GL 이 버퍼를 만들지 못하면 false 입니다.
-         */
-        /**
          * @brief 4.6 핵심 함수를 문맥이 확장으로 내주면 glad 의 같은 칸에 넣습니다.
          * @details glad 는 문맥 판이 4.6 일 때만 4.6 함수를 채운다. Mesa llvmpipe 처럼 4.5 문맥에 같은 기능을
          *          확장으로 내주는 드라이버에서는 칸이 비어 기능이 없는 것으로 보인다. 확장 목록을 훑는 김에 GL_KHR_shader_subgroup 의 웨이브 능력도 묻는다.
          */
         void loadCore46Extensions();
 
-        [[nodiscard]] bool initializeStagingRing( uint64 capacityBytes, uint64 soloMaxBytes );
-        /** @brief 링의 매핑을 풀고 버퍼를 지웁니다. 컨텍스트를 쥔 채, 전송이 모두 끝난 뒤(`waitIdle` 다음) 부릅니다. */
-        void shutdownStagingRing();
         /**
-         * @brief 업로드 바이트 @p sizeBytes 를 담을 링 구간을 잡습니다. 컨텍스트가 없어도 부를 수 있습니다(복사는 컨텍스트 밖에서 한다).
+         * @brief 전송 링 @p ring(저장소 · 매핑 플래그 @p mapFlags 의 영속 매핑 PBO)을 만듭니다. 초기화 끝에 컨텍스트를 쥔 채 부릅니다.
+         * @param soloMaxBytes 링보다 큰 한 장을 일회성 버퍼로 받는 상한입니다(`RHIStagingAllocator::initialize`).
+         * @param pSettingName 용량 설정 칸 이름(로그용)
+         * @return `GL_ARB_buffer_storage`(GL 4.4)가 없어 링을 만들지 않았어도 true 입니다(그때 그 방향 전송은 모두 `Rejected`). 용량 설정이 0 이거나 GL 이 버퍼를 만들지 못하면 false 입니다.
+         */
+        [[nodiscard]] bool initializeTransferRing( OpenGLTransferRing& ring, uint64 capacityBytes, uint64 soloMaxBytes, uint32 mapFlags, const utf8* pSettingName );
+        /** @brief 링의 매핑을 풀고 버퍼를 지웁니다. 컨텍스트를 쥔 채, 전송이 모두 끝난 뒤(`waitIdle` 다음) 부릅니다. */
+        void shutdownTransferRing( OpenGLTransferRing& ring );
+        /**
+         * @brief 바이트 @p sizeBytes 를 담을 링 구간을 잡습니다. 컨텍스트가 없어도 부를 수 있습니다(복사는 컨텍스트 밖에서 한다).
          * @details 링이 차 있으면 끝난 펜스를 한 번 모아(컨텍스트를 잠깐 빌린다) 다시 시도한다 — 프레임을 돌리지 않는 동기 대기(`submitWhileBusy`)도 링을 비우게 한다(계약 7).
+         *          되읽기 구간은 GPU 완료가 아니라 CPU 가 다 읽었을 때 돌아오고, 버린 읽기의 구간만 펜스가 지나면 돌아온다.
          *          링보다 큰 한 장은 할당기가 단독 구간을 내주면 그 크기의 일회성 영속 매핑 버퍼를 만든다(`attachSoloBuffer`, 컨텍스트를 잠깐 빌린다).
          * @return 잡았으면 `Accepted`, 지금 차 있으면 `Busy`, 링이 없거나 링과 단독 상한을 모두 넘거나 장치를 잃었으면 이유를 로그로 남기고 `Rejected` 입니다
          *         (옮기고 놓고 남기는 일은 `RHIStagingAllocator::completeAllocation` 한 곳).
          */
-        [[nodiscard]] RHISubmitResult allocateStagingSpan( uint64 sizeBytes, const utf8* pCaller, RHIStagingSpan& outSpan );
-        /**
-         * @brief 텍스처 되읽기 링(`GL_MAP_READ_BIT` 영속 매핑 PBO)을 만듭니다. 초기화 끝에 컨텍스트를 쥔 채 부릅니다.
-         * @param soloMaxBytes 링보다 큰 읽기 한 장을 일회성 버퍼로 받는 상한입니다(`RHIStagingAllocator::initialize`).
-         * @return `GL_ARB_buffer_storage`(GL 4.4)가 없어 링을 만들지 않았어도 true 입니다(그때 되읽기는 모두 `Rejected`). 용량 설정이 0 이거나 GL 이 버퍼를 만들지 못하면 false 입니다.
-         */
-        [[nodiscard]] bool initializeReadbackRing( uint64 capacityBytes, uint64 soloMaxBytes );
-        /** @brief 되읽기 링의 버퍼를 지웁니다. `shutdownStagingRing` 과 같은 때에 부릅니다. 가져가지 않은 되읽기의 구간은 버려진다. */
-        void shutdownReadbackRing();
+        [[nodiscard]] RHISubmitResult allocateStagingSpan( OpenGLTransferRing& ring, uint64 sizeBytes, const utf8* pCaller, RHIStagingSpan& outSpan );
         /**
          * @brief 영속 매핑 링 버퍼 하나를 만들고 매핑합니다(`glBufferStorage` + `glMapBufferRange`, 저장소 플래그 = @p mapFlags).
          * @return 매핑 주소입니다. 만들거나 매핑하지 못하면 버퍼를 지우고 nullptr 이며 @p outBuffer 는 0 입니다.
          */
         [[nodiscard]] uint8* createPersistentRingBuffer( uint64 capacityBytes, uint32 mapFlags, uint32& outBuffer );
         /**
-         * @brief 되읽기 바이트 @p sizeBytes 를 담을 링 구간을 잡습니다. 컨텍스트가 없어도 부를 수 있습니다.
-         * @details 되읽기 구간은 GPU 완료가 아니라 CPU 가 다 읽었을 때(`takeTextureReadback`) 돌아온다. 버린 읽기의 구간만 펜스가 지나면 돌아오므로, 차 있으면 펜스를 한 번 모은 뒤 다시 본다.
-         *          링보다 큰 한 장은 업로드와 같이 단독 구간과 일회성 버퍼로 받는다.
-         * @return 잡았으면 `Accepted`, 앞선 되읽기를 아직 가져가지 않아 차 있으면 `Busy`, 링이 없거나 링과 단독 상한을 모두 넘거나 장치를 잃었으면 이유를 로그로 남기고 `Rejected` 입니다
-         *         (옮기는 곳은 업로드와 같은 `RHIStagingAllocator::completeAllocation`).
-         */
-        [[nodiscard]] RHISubmitResult allocateReadbackSpan( uint64 sizeBytes, RHIStagingSpan& outSpan );
-        /**
          * @brief 할당기가 내준 단독 구간 @p span 에 그 크기의 영속 매핑 버퍼를 만들어 붙입니다. 컨텍스트를 빌린다(이미 쥐었으면 그대로).
          * @details 앞선 단독 구간의 버퍼가 아직 남아 있으면(할당기는 이미 돌려받았다) 먼저 지운다. 만든 버퍼는 메모리 추적기의 Staging 에 올린다.
          * @return 붙였으면 `Accepted`. 컨텍스트를 얻지 못하면 `Busy`, 버퍼를 만들지 못하면 `Rejected` 이고 두 경우 모두 구간을 할당기에 돌려준다.
          */
-        [[nodiscard]] RHISubmitResult attachSoloBuffer( RHIStagingAllocator& ring, OpenGLSoloTransferBuffer& rSolo, RHIStagingSpan& span, uint32 mapFlags,
-                                                        const utf8* pCaller );
+        [[nodiscard]] RHISubmitResult attachSoloBuffer( OpenGLTransferRing& ring, RHIStagingSpan& span, const utf8* pCaller );
         /** @brief 단독 버퍼를 지우고 메모리 추적기에서 내립니다. 컨텍스트를 쥔 채 부릅니다. 버퍼가 없으면 아무것도 하지 않습니다. */
         void deleteSoloBuffer( OpenGLSoloTransferBuffer& rSolo );
         /** @brief 할당기가 단독 구간을 돌려받았으면 그 버퍼를 지웁니다. 컨텍스트를 쥔 채 `retireFinishedTransfers` 가 부릅니다. */
-        void deleteIdleSoloBuffer( RHIStagingAllocator& ring, OpenGLSoloTransferBuffer& rSolo, uint64 completedSerial );
-        /** @brief 업로드 구간 @p span 의 바이트를 쓸 매핑 주소입니다(단독 구간이면 단독 버퍼의 시작). */
-        [[nodiscard]] uint8* getStagingBytes( const RHIStagingSpan& span ) const;
-        /** @brief 업로드 구간 @p span 을 담은 GL 버퍼 이름입니다(`GL_PIXEL_UNPACK_BUFFER` 로 건다). */
-        [[nodiscard]] uint32 getStagingBuffer( const RHIStagingSpan& span ) const;
-        /** @brief 되읽기 구간 @p span 의 바이트를 읽을 매핑 주소입니다(단독 구간이면 단독 버퍼의 시작). */
-        [[nodiscard]] const uint8* getReadbackBytes( const RHIStagingSpan& span ) const;
-        /** @brief 되읽기 구간 @p span 을 담은 GL 버퍼 이름입니다(`GL_PIXEL_PACK_BUFFER` 로 건다). */
-        [[nodiscard]] uint32 getReadbackBuffer( const RHIStagingSpan& span ) const;
+        void deleteIdleSoloBuffer( OpenGLTransferRing& ring, uint64 completedSerial );
 
         /** @brief 컴퓨트 루트 상수 UBO 를 확보합니다. */
         [[nodiscard]] bool ensureRootConstantUbo( RHIBindPoint point );
@@ -493,12 +463,10 @@ namespace sw
         // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
         // ------------------------------------------------------------------------------
     public:
-        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
-        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
-        [[nodiscard]] bool     destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
-        RHIBufferHandle        createBufferNative( const RHIBufferDesc& desc ) override;
-        /** @brief 기록 경로의 상수 버퍼 쓰기입니다(커맨드 컨텍스트만 부른다 — 두 번째 쓰기 진단은 `IRHICommandContext::updateConstantBuffer` 가 했다). */
-        void                            writeConstantBuffer( const RHICheckedBufferWrite& write );
+        RHIPipelineStateHandle          createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
+        RHIPipelineStateHandle          createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
+        [[nodiscard]] bool              destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
+        RHIBufferHandle                 createBufferNative( const RHIBufferDesc& desc ) override;
         [[nodiscard]] uint64            findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
         void                            writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
         [[nodiscard]] RHISubmitResult   updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
@@ -507,6 +475,7 @@ namespace sw
         RHITextureHandle                createTextureNative( const RHITextureDesc& desc ) override;
         void                            setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;
         [[nodiscard]] bool              destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
+        [[nodiscard]] bool              pollTextureTransferReadyNative() override;
         [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
@@ -517,8 +486,6 @@ namespace sw
         [[nodiscard]] bool              rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
         RHITextureSRVIndex              reserveBindlessTextureIndexNative() override;
         [[nodiscard]] bool              activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
-        [[nodiscard]] uint64            findAllocationBytesNative( RHIBufferHandle buffer ) const override;
-        [[nodiscard]] uint64            findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const override;
         [[nodiscard]] bool              describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override;
         [[nodiscard]] bool              unregisterBindlessTextureNative( RHITextureSRVIndex index ) override;
         RHIBufferSRVIndex               registerBindlessBufferSRVNative( RHIBufferHandle buffer ) override;
@@ -532,7 +499,6 @@ namespace sw
         /** @brief 프로그램을 링크하고, 실패하면 로그와 함께 지웁니다. 그래픽스와 컴퓨트가 같은 경로를 씁니다. */
         static bool linkProgram( uint32 program, const utf8* pLabel );
 
-    private:
     private:
         /** @brief 플랫폼 GL 컨텍스트(WGL, GLX)입니다. 생성, 바인딩, 프레젠트, VSync 를 모두 여기가 압니다. */
         unique_ptr<IOpenGLPlatformContext> _platformContext;
@@ -582,7 +548,8 @@ namespace sw
         OpenGLRecordingState _recordingState;
 
         /// @brief 세 번호 공간과 그 잠금입니다. GL 은 번호를 기록 때 이름으로 풀므로 비운 번호는 바로 다시 쓴다(`RHIBindlessReuse::Immediately`).
-        RHIBindlessState<BindlessTextureRecord, RHIBindlessResourceEntry, RHIBindlessResourceEntry> _bindless;
+        ///        UAV 칸의 `_texture` 는 RW 텍스처(이미지 유닛)이고, 버퍼 칸의 구간은 `glBindBufferRange` 로 건다(크기 0 이면 `glBindBufferBase`).
+        RHIBindlessState<RHITextureHandle, RHIBindlessResourceEntry, RHIBindlessResourceEntry, RHIBindlessTextureOwnerOf> _bindless;
 
         SlotHandleTable<OpenGLTextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle> _gpuTextures;
         unordered_map<CompositeFboKey, uint32>                                                             _mapCompositeFbo;
@@ -603,26 +570,14 @@ namespace sw
         RHITransferFenceQueue<void*> _transferQueue;
         /// @brief 아직 가져가지 않은 텍스처 읽기가 결과를 받는 되읽기 링 구간입니다. 바이트는 펜스가 지난 뒤 `takeTextureReadback` 이 컨텍스트 밖에서 복사한다.
         RHIPendingReadbackTable<RHIStagingSpan> _readbackTable;
-        /// @brief 업로드 스테이징 링의 구간 할당기입니다. 구간은 전송 시리얼이 워터마크를 지나면 돌아옵니다(`_transferSerials`).
-        RHIStagingAllocator _stagingRing;
-        /// @brief 링의 영속 매핑 주소입니다(`GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT`). 어느 스레드에서나 할당기가 내준 구간에만 씁니다. 링이 없으면 nullptr 입니다.
-        uint8* _pStagingRingMapped;
-        /// @brief 텍스처 되읽기 링의 구간 할당기입니다. 구간은 시리얼이 아니라 `takeTextureReadback`(`free`) · `discardTextureReadback`(`markSubmitted`)으로 돌아옵니다.
-        RHIStagingAllocator _readbackRing;
-        /// @brief 되읽기 링의 영속 매핑 주소입니다(`GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT`). 펜스가 지난 구간만 읽습니다. 링이 없으면 nullptr 입니다.
-        const uint8* _pReadbackRingMapped;
-        /// @brief 업로드 링보다 큰 한 장의 일회성 버퍼입니다. 컨텍스트를 쥔 스레드만 만들고 지우며, 할당기가 단독 구간을 내준 동안은 바뀌지 않는다.
-        OpenGLSoloTransferBuffer _stagingSolo;
-        /// @brief 되읽기 링보다 큰 한 장의 일회성 버퍼입니다. 규칙은 `_stagingSolo` 와 같다.
-        OpenGLSoloTransferBuffer _readbackSolo;
+        OpenGLTransferRing                      _stagingRing;  ///< 업로드 링(`GL_MAP_WRITE_BIT`). 어느 스레드에서나 할당기가 내준 구간에만 쓴다
+        OpenGLTransferRing                      _readbackRing; ///< 텍스처 되읽기 링(`GL_MAP_READ_BIT`). 펜스가 지난 구간만 읽는다
 
         sw::unique_ptr<OpenGLRHICommandContext> _frameStreamContext;
 
         // 8바이트보다 작은 필드는 끝에 모은다. 큰 필드 사이에 끼면 필드마다 패딩이 생긴다.
         uint32 _arrRootConstantUbo[RHIRecordingBindings::kBindPointCount];
-        uint32 _stagingRingBuffer;  ///< 스테이징 링 PBO 이름. 0 이면 링이 없다(GL 4.4 미만) — 업로드는 Rejected 다
-        uint32 _readbackRingBuffer; ///< 되읽기 링 PBO 이름. 0 이면 링이 없다(GL 4.4 미만) — 텍스처 되읽기는 Rejected 다
-        int8   _lastVsync;          ///< -1이면 아직 정하지 않았고, 0/1은 마지막으로 적용한 값이다.
+        int8   _lastVsync; ///< -1이면 아직 정하지 않았고, 0/1은 마지막으로 적용한 값이다.
         /// @brief 기동이 glGet 으로 물은 한도(`RHICapabilities::_limits`)입니다. 기동 전에는 하한이다.
         RHIDeviceLimits _deviceLimits{};
         /// @brief 쿼리 묶음을 다 만들었다. 컨텍스트를 쥔 스레드가 만들고(release) 다른 스레드의 `getTimestampSlotCount` 가 읽는다(acquire).

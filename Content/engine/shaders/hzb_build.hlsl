@@ -7,15 +7,10 @@
 #define SW_RW_SLOT0_GL_FORMAT "r32f" // 슬롯 0 은 R32F 깊이 사본이다 — GL 은 묶은 포맷과 선언 포맷이 같아야 읽는다
 #include "binding.hlsli"
 #include "hzb.hlsli"
-
+#include "root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
-    uint g_HZBDepthIndex; // 깊이 사본의 RW 텍스처 번호(네이티브) · RW 슬롯 서수(에뮬 — 0)
-    uint g_HZBDepthWidth; // 피라미드를 짓는 깊이 사각형(px) — 자동 렌더 배율이면 텍스처보다 작다
-    uint g_HZBDepthHeight;
-    uint g_HZBMip;         // 이 디스패치가 짓는 밉
-    uint g_HZBTileColumns; // 가림 타일 격자(0 이면 타일을 쓰지 않는다 — 프레임 처음 짓기만 쓴다)
-    uint g_HZBTileRows;
+    HZBBuildRootConstants g_Root;
 };
 SW_ROOT_CONSTANTS_END
 
@@ -29,8 +24,8 @@ SW_NUMTHREADS( 8, 8, 1 )
 void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
 {
     const uint2 texel     = dispatchThreadID.xy;
-    const uint2 depthSize = uint2( SW_ROOT( g_HZBDepthWidth ), SW_ROOT( g_HZBDepthHeight ) );
-    const uint  mip       = SW_ROOT( g_HZBMip );
+    const uint2 depthSize = uint2( SW_ROOT( g_Root )._depthWidth, SW_ROOT( g_Root )._depthHeight );
+    const uint  mip       = SW_ROOT( g_Root )._mip;
     const uint2 size      = HZB::computeMipSize( depthSize, mip );
     const bool  bInMip    = texel.x < size.x && texel.y < size.y;
     float2      minMax    = float2( 1.0f, 0.0f );
@@ -41,7 +36,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
             SW_UNROLL for ( uint corner = 0u; corner < 4u; ++corner )
             {
                 const uint2 pixel = min( texel * 2u + uint2( corner & 1u, corner >> 1u ), depthSize - uint2( 1u, 1u ) );
-                const float depth = Bindless::loadRwTexture2D( SW_ROOT( g_HZBDepthIndex ), pixel ).x;
+                const float depth = Bindless::loadRwTexture2D( SW_ROOT( g_Root )._depthIndex, pixel ).x;
                 minMax            = float2( min( minMax.x, depth ), max( minMax.y, depth ) );
             }
         }
@@ -59,7 +54,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
         g_HZBRW[HZB::computeMipOffset( depthSize, mip ) + texel.y * size.x + texel.x] = minMax;
     }
     // 타일 격자는 텍스처 크기에서, 밉은 사각형 크기에서 나온다 — 사각형 밖 타일은 아무것도 가리지 않는다(깊이 1 — 컬링 자리표와 같은 값).
-    const bool bTile = mip == kTileMip && texel.x < SW_ROOT( g_HZBTileColumns ) && texel.y < SW_ROOT( g_HZBTileRows );
+    const bool bTile = mip == kTileMip && texel.x < SW_ROOT( g_Root )._tileColumns && texel.y < SW_ROOT( g_Root )._tileRows;
     if ( bTile )
-        g_OcclusionTilesRW[texel.y * SW_ROOT( g_HZBTileColumns ) + texel.x] = bInMip ? minMax.y : 1.0f;
+        g_OcclusionTilesRW[texel.y * SW_ROOT( g_Root )._tileColumns + texel.x] = bInMip ? minMax.y : 1.0f;
 }

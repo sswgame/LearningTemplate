@@ -44,8 +44,9 @@ namespace sw
 
     /**
      * @brief 멤버 성분 하나의 수 종류입니다(벡터 · 행렬 · 배열은 그 성분의 종류). 리플렉터가 형식 정보(D3D `D3D_SHADER_VARIABLE_TYPE` · SPIR-V `OpTypeFloat` 등)에서 바로 낸다.
-     * @details 4 바이트 칸 하나로 읽을 수 없는 성분(64 · 16 비트, 구조체)은 `Unknown` 이다.
+     * @details 4 바이트 칸 하나로 읽을 수 없는 성분(64 · 16 비트, 구조체)은 `Unknown` 이다. 형식 글(`ShaderVariableInfo::describeType`)은 열거자 이름을 반사로 읽는다.
      */
+    ENUM()
     enum class ShaderScalarKind : uint8
     {
         Unknown = 0,
@@ -152,6 +153,14 @@ namespace sw
          *          Vulkan 은 블록이 푸시 상수라 `_pushConstantBytes` 를, 나머지 백엔드는 상수 버퍼 흉내인 CB 목록을 읽는다. 쓰지 않는 블록을 컴파일러가 지운 셰이더는 0 이다.
          */
         [[nodiscard]] uint32 findRootConstantBytes() const;
+
+        /**
+         * @brief SPIR-V 바인딩 번호(종류별 시프트 + 레지스터)를 레지스터 번호로 되돌리고 읽기 · 쓰기 구조버퍼를 번호 띠로 가릅니다. DX 는 그대로입니다.
+         * @details 바인더 · 머티리얼 패커 · 버퍼 보기는 DX 와 같은 레지스터 번호를 본다(`IRHIPassCommandList::bindStructuredBuffer`).
+         *          WebGPU 는 그룹 0 의 b · t · s · u 띠를 모두 빼고 `reflect` 가 부른다. Vulkan(t 16.. · u 32..) · GL(u 16.. · 이미지 유닛)은 구조버퍼 · RW 텍스처만 고치고,
+         *          계약 검사(`ShaderBindingValidatorIssue`)가 네이티브 번호를 본 뒤 레이아웃 캐시가 부른다.
+         */
+        void toRegisterNumbers( RHIBackend targetFormat );
 
         /**
          * @brief 바이트코드에서 리플렉션 데이터를 뽑습니다(DXC · FXC · SPIR-V · WebGPU 꾸러미).

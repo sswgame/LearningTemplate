@@ -98,11 +98,9 @@ namespace sw
         void                     setViewportNative( const RHIViewport& viewport ) override;
         void                     setScissorRectNative( const RHIScissorRect& rect ) override;
         void                     endRenderPassNative() override;
-        void                     drawNative( uint32 vertexCount, uint32 startVertex ) override;
         void                     drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) override;
         void                     drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance ) override;
-        void                     drawIndirectNative( const RHICheckedIndirectArgs& args ) override;
-        void                     drawIndexedIndirectNative( const RHICheckedIndirectArgs& args ) override;
+        void                     drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed ) override;
         void                     dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) override;
         void                     dispatchIndirectNative( const RHICheckedIndirectArgs& args ) override;
         /**

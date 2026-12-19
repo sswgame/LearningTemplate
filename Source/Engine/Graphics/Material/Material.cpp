@@ -56,6 +56,13 @@ namespace sw
                 return MathUtil::min( count, shaderslot::kMaterialTextureCount );
             }
 
+            /** @brief 리플렉션에서 이름이 @p name 이고 칸이 있는 묶음을 찾습니다. 머티리얼 스키마는 GPUScene 원소(`g_SwMaterials`)가 먼저, 그다음 `MaterialCB` 다. */
+            static const ShaderBufferInfo* findSchemaBuffer( const vector<ShaderBufferInfo>& listBuffer, string_view name )
+            {
+                return VectorUtil::findIf( listBuffer, [name]( const ShaderBufferInfo& buffer )
+                { return buffer._name == name && buffer._listVariable.empty() == false; } );
+            }
+
             /**
              * @brief 런타임 스위치 조합마다의 define 목록입니다(지금 상태가 0 번, 같은 목록은 한 번 — `Material::collectRuntimeSwitchVariants` 의 본문).
              * @details 정의 · 프로퍼티를 값으로 받는다. 읽기(`Material::loadComposed`)가 옮기기 전의 새 정의로 기능 조합을 판정한다.
@@ -67,22 +74,16 @@ namespace sw
                 vector<string> listBaseDefine;
                 Material::computeShaderDefines( desc, listProperty, desc._permutations, qualityLevel, maxShaderLOD, listBaseDefine );
                 outListDefine.push_back( std::move( listBaseDefine ) );
-                vector<size_t>                      listRuntimeSwitch;
-                const vector<MaterialStaticSwitch>& listSwitch = desc._permutations._listStaticSwitch;
-                for ( size_t switchIndex = 0; switchIndex < listSwitch.size(); ++switchIndex )
-                {
-                    if ( listSwitch[switchIndex]._bShaderFeature == SW_FALSE )
-                        listRuntimeSwitch.push_back( switchIndex );
-                }
-                if ( listRuntimeSwitch.empty() )
-                    return;
-                if ( listRuntimeSwitch.size() > Material::kMaxRuntimeStaticSwitchCount )
+                vector<size_t> listRuntimeSwitch;
+                if ( desc._permutations.collectCookedRuntimeSwitches( listRuntimeSwitch ) == false )
                 {
                     SW_LOG_ERROR_ID( "Material.RuntimeStaticSwitchLimit",
                                      "Material '%#' has %# runtime static switches (bShaderFeature=\"0\") - only %# get every combination cooked and pre-built; the asset state alone is used",
-                                     desc._name.c_str(), listRuntimeSwitch.size(), Material::kMaxRuntimeStaticSwitchCount );
+                                     desc._name.c_str(), listRuntimeSwitch.size(), MaterialPermutationDef::kMaxRuntimeStaticSwitchCount );
                     return;
                 }
+                if ( listRuntimeSwitch.empty() )
+                    return;
                 MaterialPermutationDef variantDesc = desc._permutations;
                 vector<string>         listDefine;
                 const uint32           comboCount = 1u << static_cast<uint32>( listRuntimeSwitch.size() );
@@ -116,17 +117,40 @@ namespace sw
     {
     }
 
-    MaterialStaticSwitch::MaterialStaticSwitch() noexcept
-        : _bEnabled{ SW_FALSE }
-        , _bShaderFeature{ SW_TRUE }
-        , _reserved{ 0 }
-    {
-    }
-
     bool MaterialPermutationDef::hasAlwaysDefine( string_view define ) const
     {
         return VectorUtil::containsIf( _listAlwaysDefine, [define]( const string& item )
         { return string_view( item ) == define; } );
+    }
+
+    bool MaterialPermutationDef::collectCookedRuntimeSwitches( vector<size_t>& outListIndex ) const
+    {
+        outListIndex.clear();
+        for ( size_t switchIndex = 0; switchIndex < _listStaticSwitch.size(); ++switchIndex )
+        {
+            if ( _listStaticSwitch[switchIndex]._bShaderFeature == SW_FALSE )
+                outListIndex.push_back( switchIndex );
+        }
+        return outListIndex.size() <= kMaxRuntimeStaticSwitchCount;
+    }
+
+    bool MaterialPermutationDef::hasEnabledCookedRuntimeSwitch() const
+    {
+        vector<size_t> listRuntimeSwitch;
+        if ( collectCookedRuntimeSwitches( listRuntimeSwitch ) == false )
+            return false;
+        for ( const size_t switchIndex : listRuntimeSwitch )
+        {
+            if ( _listStaticSwitch[switchIndex]._bEnabled != SW_FALSE )
+                return true;
+        }
+        return false;
+    }
+
+    const MaterialStaticSwitch* MaterialPermutationDef::findSwitch( hashed_string name, bool bMatchKeyword ) const
+    {
+        return VectorUtil::findIf( _listStaticSwitch, [name, bMatchKeyword]( const MaterialStaticSwitch& entry )
+        { return hashed_string( entry._name.c_str() ) == name || ( bMatchKeyword && hashed_string( entry._keyword.c_str() ) == name ); } );
     }
 
     bool MaterialPassFilter::shouldDraw( const vector<string>* pListMaterialDefine ) const
@@ -168,21 +192,13 @@ namespace sw
         , _shaderLayoutCacheGeneration{ 0 }
         , _shaderLayoutBackend{}
         , _pRHIDevice{ nullptr }
-        , _listAcquiredTexturePath{}
-        , _listTextureLoad{}
-        , _listBorrowedTexturePath{}
-        , _listTextureLoadOrdinal{}
-        , _listMaterialTextureSRV{}
-        , _listMaterialTextureName{}
+        , _listTextureSlot{}
         , _listCollectionBinding{}
         , _listPropertyName{}
-        , _listCachedDefine{}
-        , _cachedPermutationHash{ 0 }
-        , _previousPermutationHash{ 0 }
+        , _defineCache{}
         , _cachedShaderPathHash{ 0 }
         , _qualityLevel{ MaterialQualityLevel::Epic }
         , _maxShaderLOD{ MaterialPermutation::kNoShaderLODCap }
-        , _bDefinesDirty{ SW_TRUE }
         , _bShaderPathHashDirty{ SW_TRUE }
         , _bShaderLayoutSynced{ SW_FALSE }
         , _bAwaitingColorSpace{ SW_FALSE }
@@ -221,7 +237,7 @@ namespace sw
         _assetIDHash = assetRelativePath.empty() ? 0u : Hash::compute( assetRelativePath, TextCase::IgnoreCase );
 
         // 못 읽은 머티리얼은 빈 값으로 올리지 않고 실패한다. 대신 그릴 것(마젠타 `missingmaterial`)은 부르는 쪽 한 곳이 정한다(`MeshComponent::resolveMaterialAsset`).
-        AssetLoadScope loadScope( "Material", assetRelativePath );
+        AssetLoadScope loadScope( kAssetType.getNameText(), assetRelativePath );
         if ( loadFromAsset( assetID ) == false )
         {
             SW_LOG_ERROR_ID( "Material.MaterialFileCouldNot", "Material file '%#' could not be loaded", assetRelativePath );
@@ -265,15 +281,11 @@ namespace sw
         const bool    bNativeBindless = pRHI->supportsNativeBindlessSampling();
         TextureCache& textures        = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
         uint32        nextOrdinal     = 0;
-        auto          recordSlot      = [this]( uint32 slot, const string& name, RHITextureSRVIndex srv )
+        auto          slotAt          = [this]( uint32 ordinal ) -> TextureSlot&
         {
-            if ( _listMaterialTextureSRV.size() <= slot )
-            {
-                _listMaterialTextureSRV.resize( slot + 1u, kInvalidDescriptorIndex );
-                _listMaterialTextureName.resize( slot + 1u );
-            }
-            _listMaterialTextureSRV[slot]  = srv;
-            _listMaterialTextureName[slot] = hashed_string( name.c_str() );
+            if ( _listTextureSlot.size() <= ordinal )
+                _listTextureSlot.resize( ordinal + 1u );
+            return _listTextureSlot[ordinal];
         };
         for ( const MaterialProperty& prop : _data._listProperty )
         {
@@ -282,7 +294,7 @@ namespace sw
             const uint32 ordinal = nextOrdinal++;
             if ( prop._assetPath.empty() )
             {
-                recordSlot( ordinal, prop._name, kInvalidDescriptorIndex ); // 빈 칸도 자리를 가진다 — 인스턴스가 이 서수로 덮어쓴다
+                slotAt( ordinal ) = TextureSlot{ hashed_string( prop._name.c_str() ) }; // 빈 칸도 자리를 가진다 — 인스턴스가 이 서수로 덮어쓴다
                 // 텍스처가 붙지 않은 필드는 머티리얼 데이터에 kInvalidDescriptorIndex 로 실려 셰이더로 간다(`BindlessIndexCheck::TraceAbsent` 면 자리를 남긴다).
                 IBindlessIndexValidator* const pValidator = pRHI->findBindlessIndexValidator();
                 if ( pValidator != nullptr && pValidator->isEnabled() )
@@ -324,11 +336,7 @@ namespace sw
             const Texture2D* const pLoadedTexture = load.isValid() && borrowedPath.empty() ? load.getOperation()->getTexture() : nullptr;
             if ( Texture2D::isAwaitingColorSpace( prop._assetPath, pLoadedTexture ) )
                 _bAwaitingColorSpace = SW_TRUE;
-            _listAcquiredTexturePath.push_back( prop._assetPath );
-            _listTextureLoad.push_back( std::move( load ) );
-            _listBorrowedTexturePath.push_back( std::move( borrowedPath ) );
-            _listTextureLoadOrdinal.push_back( ordinal );
-            recordSlot( ordinal, prop._name, srv );
+            slotAt( ordinal ) = TextureSlot{ hashed_string( prop._name.c_str() ), srv, prop._assetPath, std::move( load ), std::move( borrowedPath ) };
             setTextureParameter( hashed_string( prop._name.c_str() ), Texture2D::getMaterialTextureIndex( *pRHI, srv, ordinal, pLoadedTexture ) );
         }
         MaterialCache* const pCache = MaterialCache::findBound();
@@ -342,11 +350,9 @@ namespace sw
 
     bool Material::hasTextureAwaitingColorSpace() const
     {
-        for ( size_t index = 0; index < _listTextureLoad.size(); ++index )
+        for ( const TextureSlot& slot : _listTextureSlot )
         {
-            const TextureHandle& load        = _listTextureLoad[index];
-            const bool           bOwnTexture = load.isValid() && _listBorrowedTexturePath[index].empty();
-            if ( bOwnTexture && Texture2D::isAwaitingColorSpace( _listAcquiredTexturePath[index], load.getOperation()->getTexture() ) )
+            if ( slot.hasOwnLoad() && Texture2D::isAwaitingColorSpace( slot._acquiredPath, slot._load.getOperation()->getTexture() ) )
                 return true;
         }
         return false;
@@ -357,16 +363,15 @@ namespace sw
         if ( _bAwaitingColorSpace == SW_FALSE || _pRHIDevice == nullptr )
             return;
         _bAwaitingColorSpace = hasTextureAwaitingColorSpace() ? SW_TRUE : SW_FALSE;
-        for ( size_t index = 0; index < _listTextureLoad.size(); ++index )
+        for ( uint32 ordinal = 0; ordinal < static_cast<uint32>( _listTextureSlot.size() ); ++ordinal )
         {
-            const TextureHandle& load = _listTextureLoad[index];
-            if ( load.isValid() == false || _listBorrowedTexturePath[index].empty() == false )
+            const TextureSlot& slot = _listTextureSlot[ordinal];
+            if ( slot.hasOwnLoad() == false )
                 continue;
-            const uint32            ordinal     = _listTextureLoadOrdinal[index];
-            const uint32            shaderIndex = Texture2D::getMaterialTextureIndex( *_pRHIDevice, _listMaterialTextureSRV[ordinal], ordinal, load.getOperation()->getTexture() );
-            const MaterialProperty* pProp       = findProperty( _listMaterialTextureName[ordinal] );
+            const uint32            shaderIndex = Texture2D::getMaterialTextureIndex( *_pRHIDevice, slot._srv, ordinal, slot._load.getOperation()->getTexture() );
+            const MaterialProperty* pProp       = findProperty( slot._name );
             if ( pProp != nullptr && pProp->_textureIndex != shaderIndex )
-                (void)setTextureParameter( _listMaterialTextureName[ordinal], shaderIndex ); // 세대가 올라 인스턴스 사본도 다시 짓는다
+                (void)setTextureParameter( slot._name, shaderIndex ); // 세대가 올라 인스턴스 사본도 다시 짓는다
         }
     }
 
@@ -377,7 +382,15 @@ namespace sw
 
     optional<uint32> Material::findTextureSlot( hashed_string name ) const
     {
-        return VectorUtil::findIndex<uint32>( _listMaterialTextureName, name );
+        return VectorUtil::findIndexBy<&TextureSlot::_name, uint32>( _listTextureSlot, name );
+    }
+
+    void Material::copyTextureSRVs( RHITextureSRVIndex* pOutSRV, uint32 slotCount ) const
+    {
+        for ( uint32 ordinal = 0; ordinal < slotCount; ++ordinal )
+        {
+            pOutSRV[ordinal] = ordinal < _listTextureSlot.size() ? _listTextureSlot[ordinal]._srv : kInvalidDescriptorIndex;
+        }
     }
 
     void Material::collectTexturePaths( vector<string>& outListPath ) const
@@ -391,33 +404,23 @@ namespace sw
 
     void Material::releaseTextureAssets()
     {
-        if ( _listAcquiredTexturePath.empty() )
+        if ( VectorUtil::containsIf( _listTextureSlot, []( const TextureSlot& slot )
+        { return slot._acquiredPath.empty() == false; } ) == false )
             return;
-        if ( engine::isEveryEngineSubsystemBound() )
+        TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
+        for ( const TextureSlot& slot : _listTextureSlot )
         {
-            TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
-            for ( const string& path : _listBorrowedTexturePath )
-            {
-                if ( path.empty() == false )
-                    textures.release( path );
-            }
+            if ( pTextures != nullptr && slot._borrowedPath.empty() == false )
+                pTextures->release( slot._borrowedPath );
         }
-        _listAcquiredTexturePath.clear();
-        _listTextureLoad.clear(); // 진짜 텍스처의 참조는 핸들이 쥐었다 — 놓으면 캐시에 돌려준다
-        _listBorrowedTexturePath.clear();
-        _listTextureLoadOrdinal.clear();
+        _listTextureSlot.clear();        // 진짜 텍스처의 참조는 칸의 핸들이 쥐었다 — 놓으면 캐시에 돌려준다
         _bAwaitingColorSpace = SW_FALSE; // 지켜보기는 남아도 기다릴 텍스처가 없어 다음 물음에서 끝난다
-        _listMaterialTextureSRV.clear();
-        _listMaterialTextureName.clear();
-        _bufferGeneration.bump( this ); // 슬롯 목록이 비었다 — 놓은 텍스처의 SRV 를 렌더 사본에 남기지 않는다
+        _bufferGeneration.bump( this );  // 슬롯 목록이 비었다 — 놓은 텍스처의 SRV 를 렌더 사본에 남기지 않는다
         for ( MaterialProperty& prop : _data._listProperty )
         {
             if ( MaterialPacking::isTextureType( prop._type ) == false || prop._assetPath.empty() )
                 continue;
-            // _value 도 비운다. setTextureParameter 가 인덱스를 문자열로도 남기므로, 그대로 두면
-            // 다음 패킹이 이미 해제된 인덱스를 숫자 오버라이드로 복원한다.
-            prop._textureIndex = kInvalidDescriptorIndex;
-            prop._value.clear();
+            prop._textureIndex = kInvalidDescriptorIndex; // 놓은 텍스처의 번호를 다음 패킹이 쓰지 않게 한다. 저작 값(`_value`)은 그대로다
         }
     }
 
@@ -541,11 +544,7 @@ namespace sw
             shared_ptr<MaterialRenderSnapshot> data = sw::make_shared<MaterialRenderSnapshot>();
             data->_bytes                            = _data._bytes;
             data->_elementStride                    = _elementStride;
-            const size_t slotCount                  = MathUtil::min( _listMaterialTextureSRV.size(), static_cast<size_t>( shaderslot::kMaterialTextureCount ) );
-            for ( size_t slot = 0; slot < slotCount; ++slot )
-            {
-                data->_arrTextureSRV[slot] = _listMaterialTextureSRV[slot];
-            }
+            copyTextureSRVs( data->_arrTextureSRV, shaderslot::kMaterialTextureCount );
             _renderData           = std::move( data );
             _renderDataGeneration = _bufferGeneration.get();
         }
@@ -591,10 +590,7 @@ namespace sw
         desc._entryPoint   = ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint;
         desc._stage        = ShaderStage::Pixel;
         desc._targetFormat = targetFormat;
-        for ( const string& define : getShaderLayoutDefines() )
-        {
-            desc._listDefine.push_back( ShaderMacroDefine::parse( define ) );
-        }
+        ShaderMacroDefine::appendParsed( getShaderLayoutDefines(), desc._listDefine );
         ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
         if ( shaderCache.getReflection( desc, outReflection ) == false )
             return false;
@@ -619,17 +615,7 @@ namespace sw
 
     bool Material::hasMaterialSchema( const ShaderReflectionData& reflectionData )
     {
-        for ( const ShaderBufferInfo& element : reflectionData._listStructuredElement )
-        {
-            if ( element._name == shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials] && element._listVariable.empty() == false )
-                return true;
-        }
-        for ( const ShaderBufferInfo& cb : reflectionData._listConstantBuffer )
-        {
-            if ( cb._name == shaderslot::cbname::kMaterial && cb._listVariable.empty() == false )
-                return true;
-        }
-        return false;
+        return MaterialInternal::findSchemaBuffer( reflectionData._listStructuredElement, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials] ) != nullptr || MaterialInternal::findSchemaBuffer( reflectionData._listConstantBuffer, shaderslot::cbname::kMaterial ) != nullptr;
     }
 
     bool Material::syncPropertiesFromReflection( const ShaderReflectionData& reflectionData )
@@ -638,28 +624,10 @@ namespace sw
             return true;
 
         // 스키마 우선순위: GPUScene 머티리얼 데이터(g_SwMaterials 구조버퍼 원소) → MaterialCB. 둘 다 없으면 아래에서 경고하고 끝낸다.
-        const ShaderBufferInfo* pSchemaCb = nullptr;
-        for ( const ShaderBufferInfo& element : reflectionData._listStructuredElement )
-        {
-            if ( element._name == shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials] && element._listVariable.empty() == false )
-            {
-                pSchemaCb      = &element;
-                _elementStride = element._totalSize;
-                break;
-            }
-        }
+        const ShaderBufferInfo* pSchemaCb = MaterialInternal::findSchemaBuffer( reflectionData._listStructuredElement, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials] );
+        _elementStride                    = pSchemaCb != nullptr ? pSchemaCb->_totalSize : 0;
         if ( pSchemaCb == nullptr )
-        {
-            _elementStride = 0;
-            for ( const ShaderBufferInfo& cb : reflectionData._listConstantBuffer )
-            {
-                if ( cb._name == shaderslot::cbname::kMaterial && cb._listVariable.empty() == false )
-                {
-                    pSchemaCb = &cb;
-                    break;
-                }
-            }
-        }
+            pSchemaCb = MaterialInternal::findSchemaBuffer( reflectionData._listConstantBuffer, shaderslot::cbname::kMaterial );
         // 주의: "멤버가 있는 첫 상수버퍼" 로 폴백하지 않는다 — PassCB 를 머티리얼 레이아웃으로 착각해 조용히 엉뚱한
         // 오프셋에 값을 써 넣는다. 모든 셰이더가 SW_MATERIAL_BEGIN/END(g_SwMaterials) 아니면 MaterialCB 를 선언하므로,
         // 못 찾으면 조용히 틀리지 않고 알린다.
@@ -776,16 +744,22 @@ namespace sw
             MaterialPacking::packPropertyIntoBuffer( prop, _data._bytes );
         }
 
-        const uint32 alignedTotal = MathUtil::align( static_cast<uint32>( _data._bytes.size() ), 256u );
-        _data._bytes.resize( alignedTotal, 0 );
+        _data._bytes.resize( MathUtil::align( static_cast<uint32>( _data._bytes.size() ), constant::render::kConstantBufferAlignment ), 0 );
         ++_layoutGeneration;
         _bufferGeneration.bump( this );
     }
 
-    bool Material::rebuildPackedBuffer()
+    void Material::rebuildPackedBuffer()
     {
-        _data._bytes.clear();
+        // 리플렉션이 오프셋을 준 재질은 그 값을 그대로 쓰고, 하나도 없을 때만 HLSL 규칙으로 차례대로 쌓는다.
+        bool bSequential{ true };
+        for ( const MaterialProperty& prop : _data._listProperty )
+        {
+            if ( MaterialPacking::isNonBufferType( prop._type ) == false && prop._offset != 0 )
+                bSequential = false;
+        }
 
+        uint32 currentOffset{ 0 };
         for ( MaterialProperty& prop : _data._listProperty )
         {
             if ( MaterialPacking::isNonBufferType( prop._type ) )
@@ -794,67 +768,20 @@ namespace sw
                 prop._size   = 0;
                 continue;
             }
-
             if ( prop._shaderType == MaterialPropertyKind::Unknown )
                 prop._shaderType = MaterialPacking::getDefaultShaderTypeFor( prop._type );
-
-            // 이 순회는 비버퍼 타입을 0 으로 되돌리고 셰이더 타입을 채우는 것까지다. 오프셋 패킹은 아래 두 번째 순회가 한다.
-        }
-
-        bool anyExplicitOffset{ false };
-        for ( const MaterialProperty& prop : _data._listProperty )
-        {
-            if ( MaterialPacking::isNonBufferType( prop._type ) == false && prop._offset != 0 )
+            if ( prop._size == 0 )
+                prop._size = MaterialPacking::computePackedSizeOf( prop._shaderType );
+            if ( prop._size == 0 )
+                prop._size = sizeof( uint32 ); // 크기를 모르는 칸은 셰이더의 한 칸(4 바이트)으로 둔다
+            if ( bSequential )
             {
-                anyExplicitOffset = true;
-                break;
-            }
-        }
-        // 리플렉션이 오프셋을 준 재질은 그 값을 그대로 쓰고, 하나도 없을 때만 HLSL 규칙으로
-        // 순서대로 쌓는다.
-        const bool useSequential = ( anyExplicitOffset == false );
-
-        uint32 currentOffset{ 0 };
-        uint32 maxEnd{ 0 };
-        for ( MaterialProperty& prop : _data._listProperty )
-        {
-            if ( MaterialPacking::isNonBufferType( prop._type ) )
-                continue;
-
-            if ( prop._shaderType == MaterialPropertyKind::Unknown )
-                prop._shaderType = MaterialPacking::getDefaultShaderTypeFor( prop._type );
-
-            uint32 packSize = MaterialPacking::computePackedSizeOf( prop._shaderType );
-            if ( prop._size != 0 )
-                packSize = prop._size;
-            if ( packSize == 0 )
-                packSize = 4;
-            prop._size = packSize;
-
-            if ( useSequential )
-            {
-                currentOffset = MaterialPacking::alignOffset( currentOffset, packSize );
+                currentOffset = MaterialPacking::alignOffset( currentOffset, prop._size );
                 prop._offset  = currentOffset;
-                currentOffset += packSize;
+                currentOffset += prop._size;
             }
-
-            maxEnd = MathUtil::max( maxEnd, prop._offset + prop._size );
         }
-
-        _data._bytes.assign( maxEnd, 0 );
-        bool bAllPacked{ true };
-        for ( MaterialProperty& prop : _data._listProperty )
-        {
-            if ( MaterialPacking::packPropertyIntoBuffer( prop, _data._bytes ) == false )
-                bAllPacked = false;
-        }
-
-        const uint32 alignedTotal = MathUtil::align( static_cast<uint32>( _data._bytes.size() ), 256u );
-        if ( alignedTotal > _data._bytes.size() )
-            _data._bytes.resize( alignedTotal, 0 );
-        ++_layoutGeneration;
-        _bufferGeneration.bump( this );
-        return bAllPacked;
+        packPropertiesIntoBytes( 0 );
     }
 
     bool Material::resetParameterToDefault( hashed_string name )
@@ -879,23 +806,6 @@ namespace sw
         return true;
     }
 
-    bool Material::packRawDataIntoBuffer( hashed_string name, const void* pData, uint32 byteSize, vector<uint8>& inoutBuffer ) const
-    {
-        if ( pData == nullptr || byteSize == 0 )
-            return false;
-
-        const MaterialProperty* pProp = findProperty( name );
-        if ( pProp == nullptr || MaterialPacking::isNonBufferType( pProp->_type ) )
-            return false;
-
-        const uint32 copySize = MathUtil::min( pProp->_size != 0 ? pProp->_size : byteSize, byteSize );
-        if ( inoutBuffer.size() < pProp->_offset + copySize )
-            inoutBuffer.resize( pProp->_offset + copySize, 0 );
-
-        Memory::copy( inoutBuffer.data() + pProp->_offset, pData, copySize );
-        return true;
-    }
-
     bool Material::setParameter( hashed_string name, string_view value )
     {
         MaterialProperty* prop = findProperty( name );
@@ -912,10 +822,7 @@ namespace sw
         _bufferGeneration.bump( this );
 
         if ( prop->_type == MaterialPropertyKind::Keyword || prop->_type == MaterialPropertyKind::Bool )
-        {
-            _bDefinesDirty = SW_TRUE;
-            MaterialPermutation::recordPermutationChange( this ); // 키워드 · 불 프로퍼티는 define 이다 — 이 머티리얼을 쓰는 칸이 해시를 다시 구한다
-        }
+            _defineCache.markChanged( this ); // 키워드 · 불 프로퍼티는 define 이다 — 이 머티리얼을 쓰는 칸이 해시를 다시 구한다
 
         return true;
     }
@@ -925,10 +832,10 @@ namespace sw
         MaterialProperty* pProp = findProperty( name );
         if ( pProp == nullptr )
             return false;
-        if ( MaterialPacking::isTextureType( pProp->_type ) == false && pProp->_shaderType != MaterialPropertyKind::Uint )
+        if ( MaterialPacking::isTextureType( pProp->_type ) == false )
             return false;
+        // 실행 중의 번호는 `_textureIndex` 에만 둔다(패킹이 먼저 읽는다). `_value` 는 저작 값이라 저장(`saveToString`)이 그대로 쓴다 — 번호를 섞지 않는다.
         pProp->_textureIndex = shaderTextureIndex;
-        pProp->_value        = to_string( shaderTextureIndex );
         if ( MaterialPacking::packPropertyIntoBuffer( *pProp, _data._bytes ) == false )
             return false;
         _bufferGeneration.bump( this );
@@ -937,38 +844,24 @@ namespace sw
 
     bool Material::setStaticSwitch( hashed_string name, bool bEnabled )
     {
-        for ( MaterialStaticSwitch& ss : _desc._permutations._listStaticSwitch )
+        MaterialStaticSwitch* pSwitch = _desc._permutations.findSwitch( name, true );
+        if ( pSwitch == nullptr )
         {
-            if ( hashed_string( ss._name.c_str() ) != name && hashed_string( ss._keyword.c_str() ) != name )
-                continue;
-            if ( ss._bShaderFeature != SW_FALSE )
-            {
-                SW_LOG_ERROR_ID( "Material.StaticSwitchNotRuntime", "Material '%#': static switch '%#' is a shader feature (bShaderFeature=\"1\") - only its asset state is cooked, so it cannot change at runtime (declare it bShaderFeature=\"0\")",
-                                 _desc._name.c_str(), name.c_str() );
-                return false;
-            }
-            if ( ss._bEnabled != ( bEnabled ? 1 : 0 ) )
-            {
-                ss._bEnabled   = bEnabled ? 1 : 0;
-                _bDefinesDirty = SW_TRUE;
-                MaterialPermutation::recordPermutationChange( this );
-            }
-            return true;
+            SW_LOG_ERROR_ID( "Material.StaticSwitchUnknown", "Material '%#' has no static switch '%#' - only declared runtime switches (bShaderFeature=\"0\") can change", _desc._name.c_str(),
+                             name.c_str() );
+            return false;
         }
-        SW_LOG_ERROR_ID( "Material.StaticSwitchUnknown", "Material '%#' has no static switch '%#' - only declared runtime switches (bShaderFeature=\"0\") can change", _desc._name.c_str(),
-                         name.c_str() );
-        return false;
-    }
-
-    bool Material::setScalarParameter( hashed_string name, float32 value )
-    {
-        MaterialProperty* pProp = findProperty( name );
-        if ( pProp == nullptr )
+        if ( pSwitch->_bShaderFeature != SW_FALSE )
+        {
+            SW_LOG_ERROR_ID( "Material.StaticSwitchNotRuntime", "Material '%#': static switch '%#' is a shader feature (bShaderFeature=\"1\") - only its asset state is cooked, so it cannot change at runtime (declare it bShaderFeature=\"0\")",
+                             _desc._name.c_str(), name.c_str() );
             return false;
-        pProp->_value = to_string( value );
-        if ( MaterialPacking::packPropertyIntoBuffer( *pProp, _data._bytes ) == false )
-            return false;
-        _bufferGeneration.bump( this );
+        }
+        if ( pSwitch->_bEnabled != ( bEnabled ? 1 : 0 ) )
+        {
+            pSwitch->_bEnabled = bEnabled ? 1 : 0;
+            _defineCache.markChanged( this );
+        }
         return true;
     }
 
@@ -1005,22 +898,15 @@ namespace sw
 
     MaterialProperty* Material::findProperty( hashed_string name )
     {
-        for ( size_t index = 0; index < _listPropertyName.size(); ++index )
-        {
-            if ( _listPropertyName[index] == name )
-                return &_data._listProperty[index];
-        }
-        return nullptr;
+        return const_cast<MaterialProperty*>( static_cast<const Material*>( this )->findProperty( name ) );
     }
 
-    const void* Material::getParameterData( string_view name ) const
+    const void* Material::getParameterData( string_view name, uint32 sizeBytes ) const
     {
-        for ( const MaterialProperty& prop : _data._listProperty )
-        {
-            if ( prop._name == name && MaterialPacking::isNonBufferType( prop._type ) == false )
-                return _data._bytes.data() + prop._offset;
-        }
-        return nullptr;
+        const MaterialProperty* pProp = findProperty( hashed_string( name ) );
+        if ( pProp == nullptr || MaterialPacking::isNonBufferType( pProp->_type ) )
+            return nullptr;
+        return static_cast<size_t>( pProp->_offset ) + sizeBytes <= _data._bytes.size() ? _data._bytes.data() + pProp->_offset : nullptr;
     }
 
     bool Material::isKeywordEnabled( string_view keyword ) const
@@ -1035,14 +921,12 @@ namespace sw
 
     const vector<string>& Material::getCachedShaderDefines() const
     {
-        if ( _bDefinesDirty != SW_FALSE )
+        _defineCache.refresh( [this]( vector<string>& outListDefine ) -> uint64
         {
-            computeShaderDefines( _desc, _data._listProperty, _desc._permutations, _qualityLevel, _maxShaderLOD, _listCachedDefine );
-            _previousPermutationHash = _cachedPermutationHash; // 처음 만들 때는 0 이다(직전 변형이 없다)
-            _cachedPermutationHash   = computePermutationHash( _listCachedDefine );
-            _bDefinesDirty           = SW_FALSE;
-        }
-        return _listCachedDefine;
+            computeShaderDefines( _desc, _data._listProperty, _desc._permutations, _qualityLevel, _maxShaderLOD, outListDefine );
+            return computePermutationHash( outListDefine );
+        } );
+        return _defineCache._listDefine;
     }
 
     uint64 Material::computePermutationHash( const vector<string>& listDefine ) const
@@ -1123,27 +1007,21 @@ namespace sw
     {
         if ( _qualityLevel == level && _maxShaderLOD == maxShaderLOD )
             return;
-        _qualityLevel  = level;
-        _maxShaderLOD  = maxShaderLOD;
-        _bDefinesDirty = SW_TRUE;
-        MaterialPermutation::recordPermutationChange( this );
+        _qualityLevel = level;
+        _maxShaderLOD = maxShaderLOD;
+        _defineCache.markChanged( this );
     }
 
     void Material::computeBaseShaderDefines( vector<string>& outListDefine ) const
     {
-        MaterialPermutationDef baseDesc     = _desc._permutations;
-        uint32                 runtimeCount = 0;
-        for ( const MaterialStaticSwitch& entry : baseDesc._listStaticSwitch )
-        {
-            runtimeCount += entry._bShaderFeature == SW_FALSE ? 1u : 0u;
-        }
+        MaterialPermutationDef baseDesc = _desc._permutations;
+        vector<size_t>         listRuntimeSwitch;
         // 상한을 넘은 머티리얼은 끈 조합이 쿠킹되지 않는다(`collectRuntimeSwitchVariants`) — 에셋 상태를 기본으로 둔다.
-        if ( runtimeCount <= kMaxRuntimeStaticSwitchCount )
+        if ( baseDesc.collectCookedRuntimeSwitches( listRuntimeSwitch ) )
         {
-            for ( MaterialStaticSwitch& entry : baseDesc._listStaticSwitch )
+            for ( const size_t switchIndex : listRuntimeSwitch )
             {
-                if ( entry._bShaderFeature == SW_FALSE )
-                    entry._bEnabled = 0;
+                baseDesc._listStaticSwitch[switchIndex]._bEnabled = 0;
             }
         }
         computeShaderDefines( _desc, _data._listProperty, baseDesc, _qualityLevel, _maxShaderLOD, outListDefine );
@@ -1165,9 +1043,8 @@ namespace sw
 
     uint64 Material::getPreviousPermutationHash() const
     {
-        if ( _bDefinesDirty != SW_FALSE )
-            getCachedShaderDefines();
-        return _previousPermutationHash;
+        getCachedShaderDefines();
+        return _defineCache._previousHash;
     }
 
     uint64 Material::getShaderPathHash() const
@@ -1182,23 +1059,17 @@ namespace sw
 
     uint64 Material::getPermutationHash() const
     {
-        if ( _bDefinesDirty != SW_FALSE )
-            getCachedShaderDefines();
-        return _cachedPermutationHash;
+        getCachedShaderDefines();
+        return _defineCache._hash;
     }
 
     bool Material::getScalarParameter( hashed_string name, float32& outValue ) const
     {
-        for ( const MaterialProperty& prop : _data._listProperty )
-        {
-            if ( hashed_string( prop._name.c_str() ) != name )
-                continue;
-            if ( prop._offset + 4 > _data._bytes.size() )
-                return false;
-            Memory::copy( &outValue, _data._bytes.data() + prop._offset, 4 );
-            return true;
-        }
-        return false;
+        const MaterialProperty* pProp = findProperty( name );
+        if ( pProp == nullptr || pProp->_offset + sizeof( float32 ) > _data._bytes.size() )
+            return false;
+        Memory::copy( &outValue, _data._bytes.data() + pProp->_offset, sizeof( float32 ) );
+        return true;
     }
 
     bool Material::loadFromAsset( const AssetID& assetID )
@@ -1443,10 +1314,9 @@ namespace sw
             return false;
         setShaderPath( rootParams._shaderPath.path() );
 
-        _bDefinesDirty = SW_TRUE;
         ++_loadGeneration; // 인스턴스의 정의 캐시가 다시 만든다 — 부모 해시가 같아도 덮은 칸의 뜻이 바뀌었을 수 있다
         // 다시 읽기(에디터 미리보기 · 머티리얼 패널)는 같은 객체를 제자리에서 바꾼다 — 셰이더 · define 이 달라졌을 수 있다. 주인을 적어 장면 빌더가 이 머티리얼을 쓰는 칸만 다시 모은다.
-        MaterialPermutation::recordPermutationChange( this );
+        _defineCache.markChanged( this );
         applyProperties( std::move( listProperty ) );
         return true;
     }

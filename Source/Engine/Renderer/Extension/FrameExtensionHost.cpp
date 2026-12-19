@@ -57,11 +57,13 @@ namespace sw
     {
     }
 
-    void FrameExtensionHost::logFailureOnce( string_view key, const char* pReason, string_view detail )
+    void FrameExtensionHost::logFailureOnce( const utf8* pKind, string_view name, const char* pReason )
     {
+        StringBuilder<constant::buffer::kMax256> key;
+        key.appendFormat( "%#:%#:%#", pKind, name, pReason );
         RenderExtensionRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderExtensionRegistrySubsystem>();
-        if ( pRegistry == nullptr || pRegistry->recordFailureOnce( key ) )
-            SW_LOG_ERROR_ID( "RenderExtension.Failed", "Extension render: %# '%#'", pReason, detail );
+        if ( pRegistry == nullptr || pRegistry->recordFailureOnce( key.view() ) )
+            SW_LOG_ERROR_ID( "RenderExtension.Failed", "Extension render: %# '%#'", pReason, name );
     }
 
     const Mesh* FrameExtensionHost::findMesh( const hashed_string& meshID ) const
@@ -82,9 +84,8 @@ namespace sw
         // (언리얼 SceneViewExtension 의 IsActiveThisFrame). 선언한 파이프라인에서 목록에 빠진 셰이더는 아래 2) 가 오류로 알린다(쿠킹되지 않는다).
         if ( _pipeline.getDesc()._listExtensionShader.empty() )
             return false;
-        const ExtensionFrameInfo frameInfo{ outputWidth, outputHeight };
-        ExtensionPassBuilder     builder;
-        registry.copyDeclarations( builder ); // 등록 때 받은 선언이다 — 프레임마다 바뀌는 것은 실행 콜백과 프록시 요소뿐이다
+        const ExtensionFrameInfo      frameInfo{ outputWidth, outputHeight };
+        const ExtensionPassBuilder    builder = registry.copyDeclarations(); // 등록 때 받은 선언이다 — 프레임마다 바뀌는 것은 실행 콜백과 프록시 요소뿐이다
         ExtensionDrawCollector        collector;
         vector<IExtensionSceneProxy*> listProxy;
         registry.copyProxies( listProxy );
@@ -116,32 +117,26 @@ namespace sw
         {
             const ExtensionPassBuilder::Entry& entry  = listEntry[entryIndex];
             const ExtensionPassParams&         params = entry._params;
-            auto                               fail   = [&]( const char* pReason )
-            {
-                StringBuilder<constant::buffer::kMax256> failureKey;
-                failureKey.appendFormat( "pass:%#:%#", params._name, pReason );
-                logFailureOnce( failureKey.view(), pReason, params._name );
-            };
             if ( params._name.empty() )
             {
-                fail( "pass has no name" );
+                logFailureOnce( "pass", params._name, "pass has no name" );
                 continue;
             }
             const PassDeclarationCheck& check = findPassCheck( entryIndex, params );
             if ( VectorUtil::containsIf( listAccepted, [&]( const AcceptedPass& existing )
             { return existing._pass._graphName == check._graphName; } ) )
             {
-                fail( "pass name is declared twice" );
+                logFailureOnce( "pass", params._name, "pass name is declared twice" );
                 continue;
             }
             if ( entry._execute.isBound() == false )
             {
-                fail( "pass has no execute callback" );
+                logFailureOnce( "pass", params._name, "pass has no execute callback" );
                 continue;
             }
             if ( check._pFailure != nullptr )
             {
-                fail( check._pFailure );
+                logFailureOnce( "pass", params._name, check._pFailure );
                 continue;
             }
 
@@ -176,10 +171,7 @@ namespace sw
                 pass._pso = _psoManager.getOrCreateGlobalPSO( params._program.makePSODesc( accepted._colorFormat, params._depthAttachment.empty() == false ), "extension program" );
                 if ( pass._pso == nullptr )
                 {
-                    const char* const                        pReason = "pass program PSO could not be created";
-                    StringBuilder<constant::buffer::kMax256> failureKey;
-                    failureKey.appendFormat( "pass:%#:%#", params._name, pReason );
-                    logFailureOnce( failureKey.view(), pReason, params._name );
+                    logFailureOnce( "pass", params._name, "pass program PSO could not be created" );
                     continue;
                 }
             }
@@ -229,13 +221,11 @@ namespace sw
         // 파이프라인 XML 의 첨부를 먼저 보고, 없으면 이번 프레임의 임시 텍스처 요청을 본다.
         if ( name.empty() )
             return false;
-        for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
+        const RenderPassAttachment* pAttachment = _pipeline.getDesc().findAttachment( name );
+        if ( pAttachment != nullptr )
         {
-            if ( attachment._name == name )
-            {
-                outFormat = attachment._format;
-                return true;
-            }
+            outFormat = pAttachment->_format;
+            return true;
         }
         for ( const ExtensionTextureDesc& texture : _listTexture )
         {
@@ -377,18 +367,14 @@ namespace sw
             _mapMeshLoad.erase( loadIt );
             if ( pMesh == nullptr )
             {
-                StringBuilder<constant::buffer::kMax256> failureKey;
-                failureKey.appendFormat( "mesh:%#", meshID.view() );
-                logFailureOnce( failureKey.view(), "draw element mesh could not be loaded - the element is not drawn", meshID.view() );
+                logFailureOnce( "mesh", meshID.view(), "draw element mesh could not be loaded - the element is not drawn" );
                 return nullptr;
             }
             _mapMesh.insert_or_assign( meshID, pMesh );
         }
         if ( pMesh->getRenderData().initRHI( _pDevice ) == false )
         {
-            StringBuilder<constant::buffer::kMax256> failureKey;
-            failureKey.appendFormat( "meshgpu:%#", meshID.view() );
-            logFailureOnce( failureKey.view(), "draw element mesh could not be uploaded - the element is not drawn", meshID.view() );
+            logFailureOnce( "meshgpu", meshID.view(), "draw element mesh could not be uploaded - the element is not drawn" );
             return nullptr;
         }
         return pMesh.get();

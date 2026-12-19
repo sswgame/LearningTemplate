@@ -29,6 +29,8 @@ namespace sw
 
     /** @brief 첨부 역할 이름(`getEngineTextureRoleName` 의 문자열, Invalid · 프레임이 거는 칸 제외)을 역할로 읽습니다. 모르는 이름이면 false 입니다. */
     [[nodiscard]] SW_API bool tryParseAttachmentRole( string_view roleName, EngineTextureRole& outRole );
+    /** @brief 첨부가 맡을 수 있는 역할(`tryParseAttachmentRole` 이 받는 역할)이면 true 입니다. 칸 밖 값은 false 입니다. */
+    [[nodiscard]] SW_API bool isAttachmentRole( EngineTextureRole role );
     /**
      * @brief 셰이더 상수가 엔진 텍스처의 bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)이고 첨부가 그 역할을 맡을 수 있으면 역할을 읽습니다. 아니면 false 입니다.
      * @details 런타임 PSO 검사(`FramePSOManager`)와 쿠커(`ShaderBatchCooker`)가 같은 선언으로 셰이더 리플렉션을 읽는다.
@@ -51,6 +53,23 @@ namespace sw
 
         /** @brief 이 역할을 읽는지(필수 또는 선택) 확인합니다. */
         bool hasRole( EngineTextureRole role ) const;
+        /** @brief 이 역할이 필수 입력인지 확인합니다. */
+        bool isRequired( EngineTextureRole role ) const;
+
+        /** @brief 필수 · 선택 역할의 비트 집합입니다(비트 = 역할 값). 표의 계약은 칸 역할만 적어 64 비트 안이다(표 검사가 상수 평가에서 부른다). */
+        constexpr uint64 getRoleMask() const
+        {
+            uint64 mask = 0;
+            for ( uint32 index = 0; index < _requiredCount; ++index )
+            {
+                mask |= uint64{ 1 } << static_cast<uint32>( _arrRequired[index] );
+            }
+            for ( uint32 index = 0; index < _optionalCount; ++index )
+            {
+                mask |= uint64{ 1 } << static_cast<uint32>( _arrOptional[index] );
+            }
+            return mask;
+        }
 
         /**
          * @brief 풀스크린 패스 타입의 입력 계약을 반환합니다(`RenderPassKindInfo` 의 항목). 메시 패스(Shadow, GBuffer, ForwardOpaque, Transparent …)는 nullptr 입니다.

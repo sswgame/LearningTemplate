@@ -10,19 +10,18 @@ namespace sw
 {
     optional<HZBScreenRect> HZBScreenRect::projectBox( const float4x4& viewProj, const float3& center, const float3& extent )
     {
-        const float4x4& m = viewProj;
-        HZBScreenRect   rect{ 1.0f, 1.0f, 0.0f, 0.0f, 1.0f };
+        HZBScreenRect rect{ 1.0f, 1.0f, 0.0f, 0.0f, 1.0f };
         for ( uint32 corner = 0; corner < 8; ++corner )
         {
-            const float32 x     = center._x + ( ( corner & 1u ) != 0u ? extent._x : -extent._x );
-            const float32 y     = center._y + ( ( corner & 2u ) != 0u ? extent._y : -extent._y );
-            const float32 z     = center._z + ( ( corner & 4u ) != 0u ? extent._z : -extent._z );
-            const float32 clipW = x * m._14 + y * m._24 + z * m._34 + m._44;
-            if ( clipW <= kMinClipW )
+            const float32 x    = center._x + ( ( corner & 1u ) != 0u ? extent._x : -extent._x );
+            const float32 y    = center._y + ( ( corner & 2u ) != 0u ? extent._y : -extent._y );
+            const float32 z    = center._z + ( ( corner & 4u ) != 0u ? extent._z : -extent._z );
+            const float4  clip = float4::transform( float4{ x, y, z, 1.0f }, viewProj );
+            if ( clip._w <= kMinClipW )
                 return nullopt;
-            const float32 ndcX = ( x * m._11 + y * m._21 + z * m._31 + m._41 ) / clipW;
-            const float32 ndcY = ( x * m._12 + y * m._22 + z * m._32 + m._42 ) / clipW;
-            const float32 ndcZ = ( x * m._13 + y * m._23 + z * m._33 + m._43 ) / clipW;
+            const float32 ndcX = clip._x / clip._w;
+            const float32 ndcY = clip._y / clip._w;
+            const float32 ndcZ = clip._z / clip._w;
             const float32 u    = ndcX * 0.5f + 0.5f;
             const float32 v    = ndcY * -0.5f + 0.5f;
             rect._minU         = MathUtil::min( rect._minU, u );

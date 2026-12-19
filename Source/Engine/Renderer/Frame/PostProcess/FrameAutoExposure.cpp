@@ -40,22 +40,6 @@ namespace sw
     {
         struct FrameAutoExposureInternal
         {
-            /// 측정 셰이더의 루트 상수입니다 — auto_exposure.hlsl 의 `SwRootConstants` 와 같은 순서 · 크기다.
-            struct RootConstants
-            {
-                uint32  _source{ 0 };  ///< HDR 원본의 bindless 번호(네이티브). 에뮬은 엔진 텍스처 슬롯 0
-                uint32  _history{ 0 }; ///< 지난 칸의 bindless 번호(네이티브). 에뮬은 AutoExposure 칸
-                float32 _minEv{ 0.0f };
-                float32 _maxEv{ 0.0f };
-                float32 _rateUp{ 1.0f };
-                float32 _rateDown{ 1.0f };
-                uint32  _sourceWidth{ 0 }; ///< 원본에서 뷰 사각형이 덮는 크기(px) — 사각형 밖(자동 렌더 배율로 그리지 않은 곳)을 재지 않는다
-                uint32  _sourceHeight{ 0 };
-                uint32  _output{ kInvalidDescriptorIndex }; ///< 이번 칸의 RW 번호(히스토그램 컴퓨트). 풀스크린은 쓰지 않는다
-            };
-            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/auto_exposure.hlsl", shaderslot::cbname::kRootConstants ),
-                           "auto_exposure.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
-
             /** @brief 지수 적응에서 @p deltaSeconds 동안 목표로 다가가는 비율(1 - e^(-속도 · dt))입니다. 기록을 버리는 프레임은 1(측정값 그대로)입니다. */
             static float32 computeAdaptRate( float32 speed, float32 deltaSeconds, bool bReset )
             {
@@ -71,63 +55,13 @@ namespace sw
     {
     }
 
-    uint32 FrameAutoExposure::computeHistogramBin( float32 luminance, float32 logMin, float32 logMax, uint32 binCount )
-    {
-        if ( binCount == 0 )
-            return 0;
-        return static_cast<uint32>( shadermath::TemporalMath::computeHistogramBin( luminance, logMin, logMax, static_cast<float32>( binCount ) ) );
-    }
-
-    float32 FrameAutoExposure::computeHistogramPercentileMeanLog( vector_reference<const uint32> listBinCount, float32 logMin, float32 logMax, float32 lowPercent, float32 highPercent )
-    {
-        // 칸마다의 식은 셰이더와 같은 파일(temporal_math.hlsli)이고, 고리는 auto_exposure.hlsl 의 `SW_AUTO_EXPOSURE_PERCENTILE_MEAN_LOG` 와 같은 모양이다.
-        using shadermath::TemporalMath;
-        const float32 binCount = static_cast<float32>( listBinCount.size() );
-        float32       total    = 0.0f;
-        for ( const uint32 count : listBinCount )
-        {
-            total += static_cast<float32>( count );
-        }
-        if ( total <= 0.0f )
-            return 0.5f * ( logMin + logMax );
-        const float32 lowCount     = TemporalMath::computeHistogramLowCount( total, lowPercent );
-        const float32 highCount    = TemporalMath::computeHistogramHighCount( total, lowPercent, highPercent );
-        float32       sumLog       = 0.0f;
-        float32       sumWeight    = 0.0f;
-        float32       cumulative   = 0.0f;
-        float32       lowBinCenter = 0.5f * ( logMin + logMax ); // 남는 몫이 없을 때 — 아래 경계가 든 칸의 가운데
-        bool          bLowBinFound = false;
-        for ( size_t bin = 0; bin < listBinCount.size(); ++bin )
-        {
-            const float32 count  = static_cast<float32>( listBinCount[bin] );
-            const float32 start  = cumulative;
-            const float32 end    = cumulative + count;
-            const float32 center = TemporalMath::computeHistogramBinCenterLog( static_cast<float32>( bin ), logMin, logMax, binCount );
-            const float32 kept   = TemporalMath::computeHistogramKeptCount( start, end, lowCount, highCount );
-            sumLog += kept * center;
-            sumWeight += kept;
-            const bool bReachesLow = count > 0.0f && end >= lowCount;
-            if ( bLowBinFound == false && bReachesLow )
-            {
-                lowBinCenter = center;
-                bLowBinFound = true;
-            }
-            cumulative = end;
-        }
-        return sumWeight > 0.0f ? sumLog / sumWeight : lowBinCenter;
-    }
-
     void FrameAutoExposure::ensureAutoExposureHistory( FrameViewTarget& view )
     {
         const bool bNotNeeded = _pDevice == nullptr || _pipeline.findTonemapPass() == nullptr || view._autoExposureHistory.isValid();
         if ( bNotNeeded )
             return;
-        RHITextureDesc desc{};
-        desc._width             = 1;
-        desc._height            = 1;
-        desc._format            = RenderPassKindInfo::find( RenderPassKind::AutoExposure ).getColorFormats()[0]; // 측정 PSO 와 같은 포맷 한 곳(R 지금 EV · G 목표 EV)
-        desc._bIsRenderTarget   = SW_TRUE;
-        desc._bIsShaderResource = SW_TRUE;
+        // 측정 PSO 와 같은 포맷 한 곳(R 지금 EV · G 목표 EV)
+        RHITextureDesc desc = RHITextureDesc::makeColorTarget( 1, 1, RenderPassKindInfo::find( RenderPassKind::AutoExposure ).getColorFormats()[0] );
         // 히스토그램 컴퓨트가 도는 백엔드(PSO 를 만드는 조건과 같다 — 컴퓨트)는 같은 칸에 RW 로도 쓴다. 풀스크린 길은 RT 로 쓴다.
         const bool bHistogramCompute = _pDevice->getCapabilities()._bCompute != SW_FALSE;
         desc._bIsUnorderedAccess     = bHistogramCompute ? SW_TRUE : SW_FALSE;
@@ -183,18 +117,17 @@ namespace sw
 
     void FrameAutoExposure::readBackAdaptation( FrameViewTarget& view ) const
     {
-        IRHIDevice* const pFactory = _pDevice;
-        if ( pFactory == nullptr )
+        if ( _pDevice == nullptr )
             return;
         if ( view._exposureReadbackTicket.isValid() )
         {
-            const AsyncLoadState status = pFactory->pollTransfer( view._exposureReadbackTicket );
+            const AsyncLoadState status = _pDevice->pollTransfer( view._exposureReadbackTicket );
             if ( status == AsyncLoadState::Pending )
                 return;
             vector<uint8> listByte;
-            const bool    bTaken = status == AsyncLoadState::Ready && pFactory->takeTextureReadback( view._exposureReadbackTicket, listByte );
+            const bool    bTaken = status == AsyncLoadState::Ready && _pDevice->takeTextureReadback( view._exposureReadbackTicket, listByte );
             if ( bTaken == false )
-                pFactory->discardTextureReadback( view._exposureReadbackTicket );
+                _pDevice->discardTextureReadback( view._exposureReadbackTicket );
             float32 arrEv[2]{};
             if ( bTaken && listByte.size() >= sizeof( arrEv ) )
             {
@@ -208,7 +141,7 @@ namespace sw
         if ( view._autoExposureHistory.hasContent() == false )
             return;
         RHITextureMipSpan       layout{};
-        const RHITransferSubmit submit = pFactory->submitTextureReadback( view._autoExposureHistory.getCurrent()._texture, 0, 0, layout );
+        const RHITransferSubmit submit = _pDevice->submitTextureReadback( view._autoExposureHistory.getCurrent()._texture, 0, 0, layout );
         if ( submit.isAccepted() )
             view._exposureReadbackTicket = submit._ticket; // `Busy`(스테이징이 찼다)면 다음 프레임에 다시 낸다
     }
@@ -227,11 +160,11 @@ namespace sw
         if ( source._texture == nullptr )
             return;
 
-        const RHITextureSlot&                    current  = view._autoExposureHistory.getCurrent();
-        const RHITextureSlot&                    previous = view._autoExposureHistory.getPrevious();
-        const RHITextureHandle                   target   = current._texture;
-        IRHIPassCommandList&                     cmd      = *context._pCmd;
-        FrameAutoExposureInternal::RootConstants constants{};
+        const RHITextureSlot&                 current  = view._autoExposureHistory.getCurrent();
+        const RHITextureSlot&                 previous = view._autoExposureHistory.getPrevious();
+        const RHITextureHandle                target   = current._texture;
+        IRHIPassCommandList&                  cmd      = *context._pCmd;
+        shadermath::AutoExposureRootConstants constants{};
         // 원본 · 지난 칸 · 이번 칸의 번호는 PSO 뒤에 거는 호출(`bindComputeTextureParameter` · `bindComputeRWTexture` · `bindTextureParameter`)이 정한다.
         constants._minEv        = view._autoExposureParams._x;
         constants._maxEv        = view._autoExposureParams._y;

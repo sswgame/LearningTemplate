@@ -80,7 +80,6 @@ namespace sw
         , _status{ FrameRendererStatus::Uninitialized }
         , _bCallbacksBound{ SW_FALSE }
         , _bPassResourcesReady{ SW_FALSE }
-        , _bLightGridPSOMissingLogged{ SW_FALSE }
         , _viewMode{ RenderViewMode::Lit }
         , _sceneViewMode{ RenderViewMode::Lit }
         , _supportedViewModeMask{ ~0u }
@@ -260,8 +259,7 @@ namespace sw
         _state._frameGraph.clear();
         // 패스 실행의 그래프 실행 상태(이름별 리소스 상태)와 프레임 리스트도 이 디바이스의 것이다.
         _passExecutor.clearDevice();
-        _state._frameContext._pCmd = nullptr;
-        _pDevice                   = nullptr;
+        _pDevice = nullptr;
         // 다음 디바이스(백엔드 교체)는 새 GPU 컨텍스트를 연다. 같은 주소에 새 디바이스가 생겨도 옛 시계 기준을 쓰지 않도록 버린다.
         _state._gpuPassTimeline.clearDevice();
         _state._gpuFrameClock.clearDevice();
@@ -499,7 +497,7 @@ namespace sw
             if ( pRenderDebug != nullptr )
             {
                 pRenderDebug->beginFrame( _state._graph.getExecutionOrder() );
-                if ( pRenderDebug->takeGraphCaptureRequest() )
+                if ( pRenderDebug->getGraphCaptureRequest().take() )
                     pRenderDebug->publishGraphs( { RenderGraphSnapshot::build( _state._graph, "view" ), RenderGraphSnapshot::build( _state._frameGraph, "frame" ) } );
             }
 #endif
@@ -512,7 +510,7 @@ namespace sw
 #endif
         // 건너뛴 프레임 뒤의 따라잡기 — GPU 입자가 다 따라잡았으면 이 패킷이 실은 건너뛴 번호까지 끝났다고 적는다(캡처 준비가 본다).
         if ( _host._pSimulationOnly != nullptr )
-            _host._pSimulationOnly->reportDrawnFrame( packet._simulationOnlySerial, _state._particleRenderer.getPendingGPUStepCount() );
+            _host._pSimulationOnly->reportDrawnFrame( packet._simulationOnlySerial, _state._particleRenderer.getGPUSimulation().getPendingStepCount() );
         return bDrew;
     }
 
@@ -579,13 +577,8 @@ namespace sw
             (void)textures.completePendingLoads( pDevice, FrameCountLimit::fromCount( streamingConfig._uploadsPerFrame ) );
         // 아래쪽 밉만 올린 텍스처의 위쪽 밉을 프레임 예산 안에서 업로드한다(밉 스트리밍). 옛 자원은 게임 스레드가 해제한다(`Engine`).
         // 결정적 실행도 풀 예산은 지킨다(예산은 장면 내용으로만 정해져 결정적이다) — 풀리는 것은 프레임당 제출 수뿐이다.
-        TextureStreamingBudget streamingBudget;
-        streamingBudget._poolBytes                  = static_cast<uint64>( streamingConfig._poolMegabytes ) * constant::memory::kBytesPerMegabyte;
-        streamingBudget._maxBytesInFlight           = static_cast<uint64>( streamingConfig._maxMegabytesInFlight ) * constant::memory::kBytesPerMegabyte;
-        streamingBudget._viewHeightPixels           = viewHeightPixels;
-        streamingBudget._idleFramesBeforeRelease    = streamingConfig._idleFramesBeforeRelease;
-        streamingBudget._minFramesBetweenChanges    = streamingConfig._minFramesBetweenChanges;
-        streamingBudget._promoteBudgetMarginPercent = streamingConfig._promoteBudgetMarginPercent;
+        const TextureStreamingBudget streamingBudget{ static_cast<uint64>( streamingConfig._poolMegabytes ) * constant::memory::kBytesPerMegabyte,
+                                                      static_cast<uint64>( streamingConfig._maxMegabytesInFlight ) * constant::memory::kBytesPerMegabyte, viewHeightPixels, streamingConfig };
         (void)textures.updateStreaming( pDevice, streamingBudget, FrameCountLimit::fromCount( streamingConfig._upgradesPerFrame ) );
     }
 
@@ -603,6 +596,7 @@ namespace sw
         }
         if ( _pDevice == nullptr )
             return;
+        _state._listDecalUploadScratch.clear();
         for ( const DecalDrawData& decal : _state._listFrameDecal )
         {
             // 텍스처를 적었는데 아직 읽는 중이면 이 프레임은 그 데칼을 빼고 그린다(흰색 · 평평한 노멀로 대신 그리지 않는다).
@@ -630,23 +624,13 @@ namespace sw
                 draw._element._normalTexture = Texture2D::getMaterialTextureIndex( *_pDevice, pNormal->getSRV(), 1, pNormal );
             }
             _state._listFrameDecalDraw.push_back( draw );
-        }
-        uploadFrameDecals( phase );
-    }
-
-    void FrameRenderer::uploadFrameDecals( const RHIUploadPhase& phase )
-    {
-        // 데칼 원소는 객체 빈도 데이터라 패스 상수(그리기마다 슬롯)가 아니라 구조 버퍼 하나로 프레임에 한 번 올린다 — Decal 패스는 인스턴스 그리기로 읽는다(유니티 URP 데칼 인스턴싱과 같은 꼴).
-        const uint32 decalCount = static_cast<uint32>( _state._listFrameDecalDraw.size() );
-        if ( decalCount == 0 || _pDevice == nullptr )
-            return;
-        _state._listDecalUploadScratch.clear();
-        for ( const FrameRenderState::FrameDecalDraw& draw : _state._listFrameDecalDraw )
-        {
             _state._listDecalUploadScratch.push_back( draw._element );
         }
-        constexpr RHIBufferUsage kDecalUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        if ( _state._decalBuffer.ensureCapacity( _pDevice, static_cast<uint32>( sizeof( FrameRenderState::GPUDecal ) ), decalCount, kDecalUsage, true, false, nullptr ) == false )
+        // 데칼 원소는 객체 빈도 데이터라 패스 상수(그리기마다 슬롯)가 아니라 구조 버퍼 하나로 프레임에 한 번 올린다 — Decal 패스는 인스턴스 그리기로 읽는다(유니티 URP 데칼 인스턴싱과 같은 꼴).
+        const uint32 decalCount = static_cast<uint32>( _state._listFrameDecalDraw.size() );
+        if ( decalCount == 0 )
+            return;
+        if ( _state._decalBuffer.ensureCapacity( _pDevice, static_cast<uint32>( sizeof( FrameRenderState::GPUDecal ) ), decalCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             // ensureCapacity 가 크기와 usage 를 오류로 남겼다 — 원소 없이 그리지 않는다(Decal 패스가 버퍼가 없으면 데칼을 건너뛴다).
             _state._listFrameDecalDraw.clear();
@@ -705,10 +689,9 @@ namespace sw
             element._screenRect                          = float4{ rectMin._x, rectMin._y, rectMax._x, rectMax._y };
         }
         // 볼륨이 없어도 원소 하나짜리 버퍼를 둔다 — froxel 주입 PSO 가 늘 t11 을 선언하므로 걸 것이 있어야 한다(수가 0 이라 셰이더는 읽지 않는다).
-        const uint32             count        = static_cast<uint32>( _state._listLocalFogVolumeUploadScratch.size() );
-        constexpr RHIBufferUsage kVolumeUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        constexpr uint32         kStride      = static_cast<uint32>( sizeof( FrameRenderState::GPULocalFogVolume ) );
-        if ( _state._localFogVolumeBuffer.ensureCapacity( _pDevice, kStride, MathUtil::max( count, 1u ), kVolumeUsage, true, false, nullptr ) == false )
+        const uint32     count   = static_cast<uint32>( _state._listLocalFogVolumeUploadScratch.size() );
+        constexpr uint32 kStride = static_cast<uint32>( sizeof( FrameRenderState::GPULocalFogVolume ) );
+        if ( _state._localFogVolumeBuffer.ensureCapacity( _pDevice, kStride, MathUtil::max( count, 1u ), kRHIStructuredReadUsage, true, false, nullptr ) == false )
             return; // ensureCapacity 가 오류를 남겼다 — 지역 볼륨 없이 그린다
         if ( count == 0 )
             return;
@@ -754,11 +737,7 @@ namespace sw
         // GPU 생산자는 컴퓨트 PSO 가 있어야 한다. 없으면 그리드 버퍼를 채울 쪽이 없다 — 채우지 않은 버퍼를 읽게 두지 않고 그리드 없이 그린다(그림은 같고 비용만 다르다).
         if ( _psoManager.getEnginePSO( RenderPassKind::LightGrid ) != nullptr )
             return LightGridProducer::GPU;
-        if ( _bLightGridPSOMissingLogged == SW_FALSE )
-        {
-            _bLightGridPSOMissingLogged = SW_TRUE;
-            SW_LOG_ERROR_ID( "FrameRenderer.LightGridComputePSO", "The light grid compute PSO (%#) is missing - every pixel walks every light", engine::getSubsystem<EngineDefaultAssets>()._shaderLightGrid.c_str() );
-        }
+        SW_LOG_ERROR_ONCE_ID( "FrameRenderer.LightGridComputePSO", "The light grid compute PSO (%#) is missing - every pixel walks every light", engine::getSubsystem<EngineDefaultAssets>()._shaderLightGrid.c_str() );
         return LightGridProducer::None;
     }
 
@@ -770,7 +749,7 @@ namespace sw
     void FrameRenderer::prepareFrameUploads( const RHIUploadPhase& phase )
     {
         uploadGPUScene( phase );
-        // 라이트 버퍼 · 실시간 프로브를 뷰가 정해진 뒤, 기록 전에 갖춘다(기능 표의 차례 — FrameFeatureTable.cpp).
+        // 라이트 버퍼 · 실시간 프로브를 뷰가 정해진 뒤, 기록 전에 갖춘다(기능 표의 차례 — FrameRendererFeatureHooks.cpp).
         runFrameFeaturePhase( FrameFeaturePhase::BeginRenderFrame, phase );
         // 추가 뷰의 투명 순서(스냅샷)를 뷰 자원에 옮긴다. 컬링과 정렬 디스패치, 기록보다 먼저 한다.
         for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._listView.size(); ++viewIndex )
@@ -1045,14 +1024,7 @@ namespace sw
         }
         resetEngineCbRing();
 
-        // 만들지 못한 상수버퍼는 `isValid()` 가 걸러 그 디스패치만 꺼진다(그리기는 산다). 꺼진 이유는 여기서 한 번 알린다.
-        ComputeConstantBufferRow arrComputeCb[_s_kComputeConstantBufferCount]{};
-        collectComputeConstantBuffers( arrComputeCb );
-        for ( const ComputeConstantBufferRow& row : arrComputeCb )
-        {
-            if ( row._pSlot->create( _pDevice, row._byteSize ) == false )
-                SW_LOG_ERROR_ID( "FrameRenderer.FailedCreateConstantBuffer", "Failed to create the %# constant buffer - its compute dispatch is skipped", row._pUsage );
-        }
+        _state._deform.createConstantBuffers( _pDevice );
 
         // 패스 실행의 상주 자원(assert 링 · NaN 감시 · 컬링 자리표)을 PSO 보다 먼저 만든다 — assert 변형 PSO 는 assert 링 없이는 돌릴 수 없다.
         _passExecutor.ensureResources();
@@ -1067,16 +1039,6 @@ namespace sw
                         _psoManager.getEnginePSO( RenderPassKind::Shadow ).getPacked(), _psoManager.getEnginePSO( RenderPassKind::ForwardOpaque ).getPacked(),
                         _psoManager.getEnginePSO( RenderPassKind::Transparent ).getPacked(), _psoManager.getEnginePSO( RenderPassKind::Lighting ).getPacked(),
                         _psoManager.getEnginePSO( RenderPassKind::Bloom ).getPacked(), _psoManager.getEnginePSO( RenderPassKind::Outline ).getPacked() );
-    }
-
-    void FrameRenderer::collectComputeConstantBuffers( ComputeConstantBufferRow ( &outArrRow )[_s_kComputeConstantBufferCount] )
-    {
-        uint32 rowIndex{ 0 };
-        outArrRow[rowIndex++] = { &_state._deform._instanceAnimationCb, sizeof( GPUAnimationParams ), "instance animation" };
-        outArrRow[rowIndex++] = { &_state._deform._meshMorphCb, sizeof( GPUMorphParams ), "mesh morph" };
-        outArrRow[rowIndex++] = { &_state._deform._meshSkinCb, sizeof( GPUSkinParams ), "mesh skin" };
-        SW_LOG_ASSERT( rowIndex == _s_kComputeConstantBufferCount, "compute constant buffer table has %# rows, expected %#", rowIndex,
-                       _s_kComputeConstantBufferCount );
     }
 
     void FrameRenderer::createFeaturePSOs()
@@ -1108,12 +1070,7 @@ namespace sw
         _state._engineCbRing.release( _pDevice );
         _state._frameContext._passCb      = RHIBufferSlice{};
         _state._frameContext._passCbIndex = kInvalidDescriptorIndex;
-        ComputeConstantBufferRow arrComputeCb[_s_kComputeConstantBufferCount]{};
-        collectComputeConstantBuffers( arrComputeCb );
-        for ( const ComputeConstantBufferRow& row : arrComputeCb )
-        {
-            row._pSlot->release( _pDevice );
-        }
+        _state._deform.releaseConstantBuffers( _pDevice );
         // 뷰마다의 컬링 · 정렬 상수버퍼도 이 디바이스의 것이다(다음 프레임의 prepareExtraViews 가 다시 만든다).
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
@@ -1608,7 +1565,7 @@ namespace sw
         view._shadowCullInput.setViewProjection( view._shadow._cullViewProj );
         view._shadowCullInput._position = request._position;
         // 정수 업스케일(화면 사각형 뷰)이면 사각형 픽셀 / 배율(내림)이다. 렌더 텍스처 · 호스트 타깃은 자기 크기에 그대로 그린다.
-        const float32 scale  = MathUtil::clamp( view._settings._resolutionScale, 0.1f, 2.0f );
+        const float32 scale  = MathUtil::clamp( view._settings._resolutionScale, CameraRenderOutput::kMinResolutionScale, CameraRenderOutput::kMaxResolutionScale );
         const uint32  zoom   = view._outputKind == RenderViewOutputKind::ScreenRect ? view._settings._upscaleZoom : 0u;
         const uint32  width  = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( view._outputWidth ), scale, zoom );
         const uint32  height = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( view._outputHeight ), scale, zoom );
@@ -1718,11 +1675,7 @@ namespace sw
 
     void FrameRenderer::applyViewTransparentOrder( const RHIUploadPhase& phase, FrameViewTarget& view )
     {
-        view._bHasTransparentRank = SW_FALSE;
-        view._bUsesViewSlotStream = SW_FALSE;
-        view._listTransparentBatchOrder.clear();
-        view._listParticleSlot.clear();
-        view._bHasParticleOrder               = SW_FALSE;
+        view.clearTransparentOrder();
         const GPUViewTransparentOrder* pOrder = _state._gpuScene.findViewTransparentOrder( view._viewID );
         // 배치 순서와 입자 자리는 한 쌍이다 — 입자 자리(`_drawPosition`)는 그 순서 안의 번호라, 뷰의 순서에 주 시점의 자리를 섞으면 입자가 엉뚱한 배치 사이에 끼인다.
         // 그래서 둘 다 이 뷰의 것을 쓰거나 둘 다 주 시점의 것을 쓴다. 빌더는 입자마다 자리를 싣는다(`computeViewTransparentOrders`) — 수가 다르면 계약 위반이다.
@@ -1784,11 +1737,7 @@ namespace sw
         view._transparentRank.release( _pDevice );
         view._instanceSlotStream.release( _pDevice );
         view._listInstanceSlot.clear();
-        view._listTransparentBatchOrder.clear();
-        view._listParticleSlot.clear();
-        view._bHasParticleOrder   = SW_FALSE;
-        view._bHasTransparentRank = SW_FALSE;
-        view._bUsesViewSlotStream = SW_FALSE;
+        view.clearTransparentOrder();
     }
 
     uint32 FrameRenderer::collectFrameViewModeMask() const
@@ -1831,7 +1780,7 @@ namespace sw
         if ( supportsViewMode( viewMode ) )
             return true;
         SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNotSupported", "%#: view mode %# needs a device capability (wireframe fill) or a pass and input this pipeline '%#' does not have - the mode is not applied", pCaller,
-                         RenderViewModeInfo::find( viewMode )._pName, _pipeline._path );
+                         getEnumName( viewMode ), _pipeline._path );
         return false;
     }
 
@@ -1845,7 +1794,7 @@ namespace sw
             return;
 
         // 바뀔 때만 남긴다. 뷰 모드는 화면 전체를 바꾸는 상태다. 로그가 없으면 "왜 와이어프레임인가" 를 화면만 보고 되짚어야 한다.
-        SW_LOG_INFO_ID( "FrameRenderer.MainOutputViewMode", "Main output view mode: %#", RenderViewModeInfo::find( viewMode )._pName );
+        SW_LOG_INFO_ID( "FrameRenderer.MainOutputViewMode", "Main output view mode: %#", getEnumName( viewMode ) );
     }
 
     RenderViewMode FrameRenderer::getViewMode() const
@@ -1861,7 +1810,7 @@ namespace sw
         _sceneViewMode.set( viewMode );
         if ( previous == viewMode )
             return;
-        SW_LOG_INFO_ID( "FrameRenderer.SceneViewMode", "Scene view mode: %#", RenderViewModeInfo::find( viewMode )._pName );
+        SW_LOG_INFO_ID( "FrameRenderer.SceneViewMode", "Scene view mode: %#", getEnumName( viewMode ) );
     }
 
     RenderViewMode FrameRenderer::getSceneViewMode() const

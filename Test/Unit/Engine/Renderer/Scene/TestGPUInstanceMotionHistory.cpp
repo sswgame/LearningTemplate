@@ -202,19 +202,19 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, SkinResultHistorySwapsHalves )
 {
     GPUMeshMorphPool pool; // 디바이스 없이 장부만 본다(스킨 정점이 없어 벌의 이동은 0 이고 유효 여부만 갈린다)
     pool.advanceSkinHistory();
-    SW_EXPECT_EQUAL( GPUMeshMorphPool::kInvalidBase, pool.getSkinPreviousShift() ); // 처음 — 배치가 막 생겼다
+    SW_EXPECT_EQUAL( kInvalidPoolBase, pool.getSkinPreviousShift() ); // 처음 — 배치가 막 생겼다
     pool.markSkinDispatched();
     pool.advanceSkinHistory();
-    SW_EXPECT_TRUE( pool.getSkinPreviousShift() != GPUMeshMorphPool::kInvalidBase ); // 지난 프레임에 쓴 벌이 지난 위치다
+    SW_EXPECT_TRUE( pool.getSkinPreviousShift() != kInvalidPoolBase ); // 지난 프레임에 쓴 벌이 지난 위치다
     pool.advanceSkinHistory();                                                       // 이번 프레임은 디스패치하지 않았다
-    SW_EXPECT_EQUAL( GPUMeshMorphPool::kInvalidBase, pool.getSkinPreviousShift() );
+    SW_EXPECT_EQUAL( kInvalidPoolBase, pool.getSkinPreviousShift() );
     pool.markSkinDispatched();
     pool.advanceSkinHistory();
-    SW_EXPECT_TRUE( pool.getSkinPreviousShift() != GPUMeshMorphPool::kInvalidBase );
+    SW_EXPECT_TRUE( pool.getSkinPreviousShift() != kInvalidPoolBase );
     pool.release( nullptr ); // 비우면 배치가 바뀐 것이다
     pool.markSkinDispatched();
     pool.advanceSkinHistory();
-    SW_EXPECT_EQUAL( GPUMeshMorphPool::kInvalidBase, pool.getSkinPreviousShift() );
+    SW_EXPECT_EQUAL( kInvalidPoolBase, pool.getSkinPreviousShift() );
 }
 
 SW_TEST_FILE_END()

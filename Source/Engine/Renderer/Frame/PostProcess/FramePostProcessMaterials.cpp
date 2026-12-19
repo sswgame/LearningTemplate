@@ -36,7 +36,7 @@ namespace sw
         ElementBuffer& element = _mapElementBuffer[materialPath];
         element._lastUsedFrame = _frame;
         const bool bFits       = element._buffer.isValid() && element._buffer._elementSize == stride;
-        if ( bFits == false && element._buffer.ensureCapacity( _pDevice, stride, 1u, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
+        if ( bFits == false && element._buffer.ensureCapacity( _pDevice, stride, 1u, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FramePostProcessMaterials.CouldNotCreateElement", "Could not create the element buffer of post process material '%#' (stride %#) - it is not drawn", materialPath.c_str(), stride );
             return nullptr;
@@ -120,12 +120,9 @@ namespace sw
         const RenderPassAttachment* pOutput = findOutputAttachment( location );
         if ( pOutput == nullptr )
             return;
-        RHITextureDesc desc{};
-        desc._width             = view._transientPool.getExtent( pOutput->_resolutionSpace, true );
-        desc._height            = view._transientPool.getExtent( pOutput->_resolutionSpace, false );
-        desc._format            = pOutput->_format;
-        desc._bIsRenderTarget   = SW_TRUE; // 블릿 대상이다
-        desc._bIsShaderResource = SW_TRUE;
+        // 블릿 대상이라 렌더 타깃이다
+        const RHITextureDesc desc = RHITextureDesc::makeColorTarget( view._transientPool.getExtent( pOutput->_resolutionSpace, true ),
+                                                                     view._transientPool.getExtent( pOutput->_resolutionSpace, false ), pOutput->_format );
         if ( chain.ensure( *_pDevice, desc, "PostProcessChain" ) == RHITextureEnsureResult::Failed )
         {
             SW_LOG_ERROR_ONCE_ID( "FramePostProcessMaterials.FailedCreateChain", "Failed to create the post process chain copy (%#x%#) - later materials at the same location read the original", desc._width,
@@ -146,11 +143,9 @@ namespace sw
             const bool bOtherPass = pass._type != RenderPassKind::PostProcessMaterial || pass._blendableLocation != location;
             if ( bOtherPass || pass._listResolvedColorOutput.empty() )
                 continue;
-            for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
-            {
-                if ( attachment._name == pass._listResolvedColorOutput[0]._attachment )
-                    return &attachment;
-            }
+            const RenderPassAttachment* pAttachment = _pipeline.getDesc().findAttachment( pass._listResolvedColorOutput[0]._attachment );
+            if ( pAttachment != nullptr )
+                return pAttachment;
         }
         return nullptr;
     }

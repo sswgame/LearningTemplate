@@ -165,14 +165,9 @@ namespace sw
         , _hull{}
         , _domain{}
         , _compute{}
-        , _numRenderTargets{ 1 }
         , _consumedAttributeMask{ 0 }
         , _vertexSlotMask{ 0 }
         , _bHasVertexShader{ SW_FALSE }
-        , _bHasPixelShader{ SW_FALSE }
-        , _bDepthOnly{ SW_FALSE }
-        , _bHasGeometryShader{ SW_FALSE }
-        , _bHasTessellation{ SW_FALSE }
         , _bHasComputeShader{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -218,10 +213,14 @@ namespace sw
         recordBufferKind( buffer, RHIBufferKind::Structured );
         if ( buffer == nullptr || desc._pInitialData == nullptr )
             return buffer;
-        if ( updateBuffer( buffer, desc._pInitialData, desc._sizeBytes ) == RHISubmitResult::Accepted )
+        return finishInitialUpload( buffer, updateBuffer( buffer, desc._pInitialData, desc._sizeBytes ) == RHISubmitResult::Accepted, desc._sizeBytes, "createBuffer" );
+    }
+
+    RHIBufferHandle IRHIDevice::finishInitialUpload( RHIBufferHandle buffer, bool bUploaded, uint32 sizeBytes, const utf8* pCaller )
+    {
+        if ( bUploaded )
             return buffer;
-        // 내용이 정해지지 않은 버퍼를 성공으로 내주지 않는다. 아직 추적 전이라 공용 해제 한 길로 놓는다(추적기는 모르는 키의 해제를 건너뛴다).
-        SW_LOG_ERROR_ID( "RHI.BufferInitialContentFailed", "createBuffer: could not upload the initial %# bytes of buffer %#; the buffer is released and creation fails", desc._sizeBytes,
+        SW_LOG_ERROR_ID( "RHI.BufferInitialContentFailed", "%#: could not upload the initial %# bytes of buffer %#; the buffer is released and creation fails", pCaller, sizeBytes,
                          buffer.getPacked() );
         releaseHandle( buffer );
         return RHIBufferHandle{ 0 };
@@ -233,6 +232,16 @@ namespace sw
         if ( buffer != nullptr && _bResourceFrontBound != SW_FALSE )
             getMemoryTracker().recordAllocation( RHIMemoryKey::makeBuffer( buffer ), RHIMemoryKind::Buffer, findAllocationBytesNative( buffer ) );
         return buffer;
+    }
+
+    uint64 IRHIDevice::findAllocationBytesNative( RHIBufferHandle buffer ) const
+    {
+        return findBufferAccessBytesNative( buffer ); // 모르는 핸들의 0 은 `kRHIMemoryUnknownBytes` 와 같다
+    }
+
+    uint64 IRHIDevice::findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& desc ) const
+    {
+        return RHIMemoryTracker::computeTextureLogicalBytes( desc );
     }
 
     RHITextureHandle IRHIDevice::trackCreated( RHITextureHandle texture, const RHITextureDesc& desc )
@@ -273,12 +282,14 @@ namespace sw
                 return bValid ? recordContent( trackCreated( createBufferNative( desc ), RHIBufferKind::Structured ), desc._pInitialData ) : RHIBufferHandle{ 0 };
             }
             case RHIBufferKind::Vertex:
+            case RHIBufferKind::Index:
             {
-                if ( Internal::isValidContent( desc._pInitialData, sizeBytes, "createBuffer(Vertex)" ) == false )
+                const utf8* const pCaller = desc._kind == RHIBufferKind::Vertex ? "createBuffer(Vertex)" : "createBuffer(Index)";
+                if ( Internal::isValidContent( desc._pInitialData, sizeBytes, pCaller ) == false )
                     return RHIBufferHandle{ 0 };
-                const RHIBufferHandle buffer = Internal::createWithAlignedContent( desc._pInitialData, sizeBytes, "createBuffer(Vertex)", [this, &desc]( const void* pContent, uint32 contentBytes )
+                const RHIBufferHandle buffer = Internal::createWithAlignedContent( desc._pInitialData, sizeBytes, pCaller, [this, &desc]( const void* pContent, uint32 contentBytes )
                 { return createBufferNative( Internal::withContent( desc, pContent, contentBytes ) ); } );
-                return recordContent( trackCreated( buffer, RHIBufferKind::Vertex ), desc._pInitialData );
+                return recordContent( trackCreated( buffer, desc._kind ), desc._pInitialData );
             }
             case RHIBufferKind::GPUVertex:
             {
@@ -286,14 +297,6 @@ namespace sw
                     return RHIBufferHandle{ 0 };
                 const uint32 alignedBytes = Internal::alignBufferBytes( sizeBytes, "createBuffer(GPUVertex)" );
                 return alignedBytes != 0 ? trackCreated( createBufferNative( Internal::withContent( desc, nullptr, alignedBytes ) ), RHIBufferKind::GPUVertex ) : RHIBufferHandle{ 0 };
-            }
-            case RHIBufferKind::Index:
-            {
-                if ( Internal::isValidContent( desc._pInitialData, sizeBytes, "createBuffer(Index)" ) == false )
-                    return RHIBufferHandle{ 0 };
-                const RHIBufferHandle buffer = Internal::createWithAlignedContent( desc._pInitialData, sizeBytes, "createBuffer(Index)", [this, &desc]( const void* pContent, uint32 contentBytes )
-                { return createBufferNative( Internal::withContent( desc, pContent, contentBytes ) ); } );
-                return recordContent( trackCreated( buffer, RHIBufferKind::Index ), desc._pInitialData );
             }
             case RHIBufferKind::Readback:
             {
@@ -658,12 +661,12 @@ namespace sw
         QueuedBufferUpload upload;
         upload._buffer = regions.getBuffer();
         upload._bytes.resize( static_cast<size_t>( regions.getTotalBytes() ) );
+        regions.packTo( upload._bytes.data() );
         upload._listRegion.reserve( regions.getRegionCount() );
         uint32 cursor = 0;
         for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
-            Memory::copy( upload._bytes.data() + cursor, regions.getRegionSource( regionIndex ), region._sizeBytes );
             upload._listRegion.push_back( RHIBufferCopyRegion{ cursor, region._destinationOffset, region._sizeBytes } );
             cursor += region._sizeBytes;
         }
@@ -713,7 +716,7 @@ namespace sw
 
     RHITransferSubmit IRHIDevice::submitTextureUpload( RHITextureHandle texture, const RHITextureUploadDesc& desc )
     {
-        if ( acceptTextureUpload( texture, "submitTextureUpload" ) == false )
+        if ( acceptTextureTransfer( texture, "submitTextureUpload" ) == false || acceptTextureUpload( texture, "submitTextureUpload" ) == false )
             return RHITransferSubmit::rejected();
         RHITextureInfo                info{};
         const RHICheckedTextureUpload upload = RHICheckedTextureUpload::check( texture, describeTexture( texture, info ) ? &info : nullptr, desc, "submitTextureUpload" );
@@ -722,11 +725,19 @@ namespace sw
 
     RHITransferSubmit IRHIDevice::submitTextureRegionUpload( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
     {
-        if ( acceptTextureUpload( texture, "submitTextureRegionUpload" ) == false )
+        if ( acceptTextureTransfer( texture, "submitTextureRegionUpload" ) == false || acceptTextureUpload( texture, "submitTextureRegionUpload" ) == false )
             return RHITransferSubmit::rejected();
         RHITextureInfo                      info{};
         const RHICheckedTextureRegionUpload upload = RHICheckedTextureRegionUpload::check( texture, describeTexture( texture, info ) ? &info : nullptr, desc, "submitTextureRegionUpload" );
         return upload.isEmpty() ? RHITransferSubmit::rejected() : recordUploadedTexture( texture, upload.getSizeBytes(), submitTextureRegionUploadNative( upload ) );
+    }
+
+    bool IRHIDevice::acceptTextureTransfer( RHITextureHandle texture, const utf8* pWhat )
+    {
+        if ( pollTextureTransferReadyNative() )
+            return true;
+        SW_LOG_ERROR_ID( "RHI.TextureTransferDeviceNotUsable", "%#: 장치나 큐를 쓸 수 없다(초기화 전이거나 잃음). 텍스처 %# 를 전송하지 않는다", pWhat, texture.getPacked() );
+        return false;
     }
 
     bool IRHIDevice::acceptTextureUpload( RHITextureHandle texture, const utf8* pWhat )
@@ -761,6 +772,8 @@ namespace sw
 
     RHITransferSubmit IRHIDevice::submitTextureReadback( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
     {
+        if ( acceptTextureTransfer( texture, "submitTextureReadback" ) == false )
+            return RHITransferSubmit::rejected();
         if ( _bResourceFrontBound != SW_FALSE && acceptTextureReadback( texture, "submitTextureReadback" ) == false )
             return RHITransferSubmit::rejected();
         RHITextureInfo                  info{};

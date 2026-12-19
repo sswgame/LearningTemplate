@@ -68,10 +68,7 @@ namespace sw
             return false;
 
         if ( disableDXGIWindowChanges( swapChain1.Get(), _pHWnd ) == false )
-        {
-            SW_LOG_ERROR_ID( "D3D12.WindowAssociationFailed", "IDXGIFactory::MakeWindowAssociation failed - DXGI would take Alt+Enter into exclusive fullscreen where tearing Present fails" );
-            return false;
-        }
+            return false; // 이유는 안에서 남겼다
         Microsoft::WRL::ComPtr<IDXGISwapChain3> swapChain3;
         swapChain1.As( &swapChain3 );
         attachNative( swapChain3.Get(), swapChainFlags );

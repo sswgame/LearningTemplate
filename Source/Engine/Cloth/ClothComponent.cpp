@@ -14,27 +14,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 천 메시 정점 하나입니다. 칸 이름으로 채운다(정점 형식에 칸이 늘어도 그대로 맞는다). 색은 1 — 머티리얼 색이 그대로 보인다. */
-        MeshVertex makeClothRenderVertex( const float3& position, const float3& normal, float32 u, float32 v )
-        {
-            MeshVertex vertex{};
-            vertex.setPosition( position );
-            vertex.setNormal( normal );
-            vertex._arrUV[0]    = u;
-            vertex._arrUV[1]    = v;
-            vertex._arrColor[0] = 1.0f;
-            vertex._arrColor[1] = 1.0f;
-            vertex._arrColor[2] = 1.0f;
-            vertex._arrColor[3] = 1.0f;
-            return vertex;
-        }
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     ClothComponent::ClothComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Body }
         , _listVertex{}
@@ -442,7 +421,7 @@ namespace sw
                         const float32 u       = static_cast<float32>( index % _columnCount ) * uStep;
                         const size_t  gridRow = index / _columnCount;
                         const float32 v       = static_cast<float32>( gridRow ) * vStep;
-                        outListVertex.push_back( makeClothRenderVertex( listPosition[index], listNormal[index] * arrFaceSign[face], u, v ) );
+                        outListVertex.push_back( MeshVertex::make( listPosition[index], listNormal[index] * arrFaceSign[face], float2{ u, v } ) );
                     }
                 }
             }

@@ -127,11 +127,14 @@ namespace sw
         // getLiveDevice() 는 널을 반환하고 반환 호출로 들어가지 않는다.
         // 마지막 소유는 게임 스레드가 아무 때나 놓는다(지형 LOD 교체, 씬 교체). 렌더 스레드가 프레임을 기록하는 동안이면 반환을 그 프레임 뒤로
         // 미룬다. 팩터리를 직접 부르면 기록이 읽는 백엔드 테이블(DX11 버퍼 SRV, 기록 상태에 바인딩된 정점 버퍼)을 기록과 동시에 바꾸게 된다.
-        if ( IRHIDevice* pLiveDevice = _vertex.getLiveDevice() )
-            pLiveDevice->releaseHandle( _vertex._buffer );
-        if ( IRHIDevice* pLiveDevice = _index.getLiveDevice() )
-            pLiveDevice->releaseHandle( _index._buffer );
-        _vertex.clear();
-        _index.clear();
+        _vertex.release();
+        _index.release();
+    }
+
+    void RHIDeviceBuffer::release()
+    {
+        if ( IRHIDevice* pLiveDevice = getLiveDevice() )
+            pLiveDevice->releaseHandle( _buffer );
+        clear();
     }
 } // namespace sw

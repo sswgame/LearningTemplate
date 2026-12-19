@@ -66,15 +66,12 @@ namespace sw
             static GPULight makeMatrixElement( const float4x4& matrix )
             {
                 GPULight element{};
-                element._positionRadius = float4{ matrix._11, matrix._12, matrix._13, matrix._14 };
-                element._colorIntensity = float4{ matrix._21, matrix._22, matrix._23, matrix._24 };
-                element._directionType  = float4{ matrix._31, matrix._32, matrix._33, matrix._34 };
-                element._params         = float4{ matrix._41, matrix._42, matrix._43, matrix._44 };
+                element._positionRadius = matrix.getRow( 0 );
+                element._colorIntensity = matrix.getRow( 1 );
+                element._directionType  = matrix.getRow( 2 );
+                element._params         = matrix.getRow( 3 );
                 return element;
             }
-
-            /** @brief 원소의 빛 종류입니다(`_directionType.w`). */
-            static uint32 getLightType( const GPULight& light ) { return MathUtil::roundToInt<uint32>( light._directionType._w ); }
 
             /** @brief 칸을 나눠 줄 차례 하나 — 우선순위와 빛 원소 번호입니다. */
             struct PriorityEntry
@@ -118,10 +115,10 @@ namespace sw
 
     ShadowAtlasCell ShadowAtlasLayout::getCascadeCell( uint32 cascadeIndex ) const
     {
+        const uint32 tile = getCascadeTileResolution();
         if ( _cascadeCount <= 1 )
-            return ShadowAtlasCell{ 0u, 0u, _atlasResolution };
-        const uint32 half = _atlasResolution / 2u;
-        return ShadowAtlasCell{ ( cascadeIndex & 1u ) * half, ( cascadeIndex >> 1u ) * half, half };
+            return ShadowAtlasCell{ 0u, 0u, tile };
+        return ShadowAtlasCell{ ( cascadeIndex & 1u ) * tile, ( cascadeIndex >> 1u ) * tile, tile };
     }
 } // namespace sw
 
@@ -350,7 +347,7 @@ namespace sw
         {
             if ( shadowLight._lightIndex >= inoutListLight.size() )
                 continue;
-            const uint32 lightType = Internal::getLightType( inoutListLight[shadowLight._lightIndex] );
+            const uint32 lightType = inoutListLight[shadowLight._lightIndex].getLightType();
             if ( LightKindTable::hasAbility( lightType, LightAbility::LocalShadow ) == false )
                 continue;
             const float32 priority = pPriorityViewProj != nullptr ? computeLocalShadowPriority( inoutListLight[shadowLight._lightIndex], *pPriorityViewProj ) : 0.0f;
@@ -363,7 +360,7 @@ namespace sw
         listRequest.reserve( listOrder.size() );
         for ( const Internal::PriorityEntry& entry : listOrder )
         {
-            const bool   bPoint  = Internal::getLightType( inoutListLight[entry._lightIndex] ) == shaderslot::kLightTypePoint;
+            const bool   bPoint  = inoutListLight[entry._lightIndex].getLightType() == shaderslot::kLightTypePoint;
             const uint32 desired = pPriorityViewProj != nullptr ? computeLocalShadowDesiredSize( entry._priority, *pPriorityViewProj, atlasResolution ) : atlasResolution;
             listRequest.push_back( LocalShadowRequest{ entry._lightID, bPoint ? shaderslot::kPointShadowFaceCount : 1u, desired } );
         }
@@ -374,7 +371,7 @@ namespace sw
             const Internal::PriorityEntry& entry      = listOrder[requestIndex];
             const uint32                   lightIndex = entry._lightIndex;
             GPULight&                      light      = inoutListLight[lightIndex];
-            const bool                     bSpot      = Internal::getLightType( light ) == shaderslot::kLightTypeSpot;
+            const bool                     bSpot      = light.getLightType() == shaderslot::kLightTypeSpot;
             const uint32                   tileCount  = listRequest[requestIndex]._faceCount;
             const uint32                   firstCell  = inoutLocalAtlas.getFirstCell( requestIndex );
             // 칸이 모자라면 이 빛은 그림자 없이 비춘다. 뒤의 작은 빛은 아직 들어갈 수 있다(할당기가 계속 본다).
@@ -481,7 +478,7 @@ namespace sw
             for ( uint32 lightIndex = 0; lightIndex < static_cast<uint32>( inoutListLight.size() ); ++lightIndex )
             {
                 GPULight&    light        = inoutListLight[lightIndex];
-                const uint32 lightType    = Internal::getLightType( light );
+                const uint32 lightType    = light.getLightType();
                 const bool   bDirectional = lightType == shaderslot::kLightTypeDirectional;
                 const bool   bReceives    = LightKindTable::hasAbility( lightType, LightAbility::ContactShadow ); // lighting.hlsli computeShadow 가 같은 마스크를 본다
                 if ( bReceives == false || bDirectional != ( pass == 0 ) )

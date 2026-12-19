@@ -40,6 +40,20 @@ namespace sw
     {
         static_cast<FrameViewState&>( *this ) = FrameViewState{};
     }
+
+    TransientAttachmentPool::Attachment FrameViewTarget::findSceneDepth() const
+    {
+        return _transientPool.find( attachmentNames()._sceneDepth );
+    }
+
+    void FrameViewTarget::clearTransparentOrder()
+    {
+        _listTransparentBatchOrder.clear();
+        _listParticleSlot.clear();
+        _bHasParticleOrder   = SW_FALSE;
+        _bHasTransparentRank = SW_FALSE;
+        _bUsesViewSlotStream = SW_FALSE;
+    }
 } // namespace sw
 
 namespace sw
@@ -98,43 +112,43 @@ namespace sw
             }
 
             /** @brief 파이프라인이 선언한 첨부 가운데 @p name 의 자리입니다. 선언되지 않은 이름(Swapchain)이면 비어 있습니다. */
-            static optional<size_t> findAttachmentIndex( const vector<RenderPassAttachment>& listAttachment, const hashed_string& name )
+            static optional<size_t> findAttachmentIndex( const RenderPipelineDesc& pipelineDesc, const hashed_string& name )
             {
-                return VectorUtil::findIndexBy<&RenderPassAttachment::_name>( listAttachment, name );
+                return VectorUtil::findIndexBy<&RenderPassAttachment::_name>( pipelineDesc._listAttachment, name );
             }
 
             /** @brief @p name 을 이번 프레임에 "읽힌다" 로 적습니다. 플래그는 선언한 첨부 자리마다 하나다(선언 밖 이름은 적지 않는다). */
-            static void markNeeded( const vector<RenderPassAttachment>& listAttachment, const hashed_string& name, vector<uint8>& outListNeeded )
+            static void markNeeded( const RenderPipelineDesc& pipelineDesc, const hashed_string& name, vector<uint8>& outListNeeded )
             {
-                const optional<size_t> index = findAttachmentIndex( listAttachment, name );
+                const optional<size_t> index = findAttachmentIndex( pipelineDesc, name );
                 if ( index.has_value() && *index < outListNeeded.size() )
                     outListNeeded[*index] = SW_TRUE;
             }
 
             /** @brief @p name 이 이번 프레임에 "읽힌다" 로 적혀 있으면 true 입니다. */
-            static bool isNeeded( const vector<RenderPassAttachment>& listAttachment, const hashed_string& name, const vector<uint8>& listNeeded )
+            static bool isNeeded( const RenderPipelineDesc& pipelineDesc, const hashed_string& name, const vector<uint8>& listNeeded )
             {
-                const optional<size_t> index = findAttachmentIndex( listAttachment, name );
+                const optional<size_t> index = findAttachmentIndex( pipelineDesc, name );
                 return index.has_value() && *index < listNeeded.size() && listNeeded[*index] == SW_TRUE;
             }
 
             /** @brief 도는 패스가 읽는 첨부를 "읽힌다" 로 적습니다. @p bIncludeOutputs 면 쓰는 첨부도 적는다(늘 도는 패스는 앞 판을 불러 이어 그릴 수 있다). */
-            static void markReads( const vector<RenderPassAttachment>& listAttachment, const RenderGraphPassDesc& pass, bool bIncludeOutputs, vector<uint8>& outListNeeded,
+            static void markReads( const RenderPipelineDesc& pipelineDesc, const RenderGraphPassDesc& pass, bool bIncludeOutputs, vector<uint8>& outListNeeded,
                                    bool bSkipSceneCopyInputs = false )
             {
                 for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                 {
                     if ( bSkipSceneCopyInputs && isSceneCopyInput( input ) )
                         continue;
-                    markNeeded( listAttachment, input._attachment, outListNeeded );
+                    markNeeded( pipelineDesc, input._attachment, outListNeeded );
                 }
                 if ( pass._depthAttachment.empty() == false )
-                    markNeeded( listAttachment, pass._depthAttachment, outListNeeded );
+                    markNeeded( pipelineDesc, pass._depthAttachment, outListNeeded );
                 if ( bIncludeOutputs == false )
                     return;
                 for ( const hashed_string& output : pass._listOutput )
                 {
-                    markNeeded( listAttachment, output, outListNeeded );
+                    markNeeded( pipelineDesc, output, outListNeeded );
                 }
             }
 
@@ -175,7 +189,7 @@ namespace sw
 
             /**
              * @brief 패스가 이번 뷰에서 할 일이 있으면 true 입니다 — 판정은 이 하나다(언리얼 `ShouldRender<기능>` · `Is<효과>Enabled(View)` 처럼 긍정형).
-             * @details 꺼진 효과(`kSkipsWithoutPostProcess` — 후처리를 끈 뷰 · 품질 · DOF · 모션 블러 · 접촉 그림자 · 후처리 머티리얼)와 그릴 것이 없는 덧그리는 패스(SSR · 왜곡)가 false 다.
+             * @details 꺼진 효과(`shouldSkipWithoutPostProcess` —후처리를 끈 뷰 · 품질 · DOF · 모션 블러 · 접촉 그림자 · 후처리 머티리얼)와 그릴 것이 없는 덧그리는 패스(SSR · 왜곡)가 false 다.
              *          결과를 어떻게 쓰는지는 패스 성격이 정한다 — 고를 수 있는 효과는 출력이 원본을 가리키거나(`kBypassesToSource`) 없고, 덧그리는 패스는 출력이 그대로다. 둘 다 실행 입구가 기록하지 않는다.
              *          예전에는 같은 뜻을 `isEffectOff`(꺼짐)와 `shouldRenderPass`(그림)가 반대 극성으로 따로 말했다.
              * @param bMotionStill 기록을 버리는 프레임(컷. 언리얼도 컷에서 모션 블러를 끈다)이거나, 이번 뷰-투영이 지난번 것과 같고 물체도 움직이지 않아 화면 속도가 모두 0 이다.
@@ -187,155 +201,122 @@ namespace sw
                 const bool                bPostOff = settings.usesPostProcess() == false || pass._minPostQuality > frameSettings._postQuality;
                 if ( info.shouldSkipWithoutPostProcess() && bPostOff )
                     return false;
+                SW_ASSERT( info.isViewPass() ); // 뷰 그래프에는 뷰 패스 종류만 온다(로드 검증 `RenderPipelineAsset::validate`)
                 const RenderViewModeInfo& viewModeInfo = RenderViewModeInfo::find( settings._viewMode );
-                const bool                bShowsScene  = viewModeInfo.usesSceneEffects();
-                const PassViewRule        rule         = findPassViewRule( pass._type );
-                SW_ASSERT( rule != nullptr ); // 뷰 그래프에는 뷰 패스 종류만 온다(로드 검증 `RenderPipelineAsset::validate`)
-                return rule( PassViewRuleInput{ pass, settings, frameSettings, sceneState, viewModeInfo, bMotionStill, bShowsScene } );
-            }
-
-            /** @brief 뷰 켜짐 규칙 하나가 읽는 값입니다. `isPassEnabledInView` 가 패스마다 한 번 채운다. */
-            struct PassViewRuleInput
-            {
-                const RenderGraphPassDesc&                    _pass;
-                const RenderViewSettings&                     _settings;
-                const RenderFrameSettings&                    _frameSettings;
-                const FrameViewResources::ViewPassSceneState& _sceneState;
-                const RenderViewModeInfo&                     _viewModeInfo;
-                bool                                          _bMotionStill;
-                bool                                          _bShowsScene; ///< 값 보기 · 와이어프레임이 아니라 장면 색을 그리는 뷰다
-            };
-            /** @brief 패스 종류 하나의 뷰 켜짐 규칙입니다(종류 → 규칙 표의 칸). */
-            using PassViewRule = bool ( * )( const PassViewRuleInput& );
-
-            static bool isAlwaysEnabled( const PassViewRuleInput& ) { return true; }
-            static bool isDepthOfFieldEnabled( const PassViewRuleInput& in )
-            {
-                // 설정 층이 끔 · 핀홀(조리개 0) · 직교는 꺼짐
-                return in._frameSettings._bDepthOfField != SW_FALSE && in._settings._depthOfField.hasDepthOfField() && in._settings._projectionScaleY > 0.0f;
-            }
-            static bool isMotionBlurEnabled( const PassViewRuleInput& in ) { return in._frameSettings._bMotionBlur != SW_FALSE && in._bMotionStill == false; }
-            /** @brief 꺼지면 출력이 원본을 가리키고 지터도 멈춘다(FrameRecorder::applyViewProjection). */
-            static bool isTAAEnabled( const PassViewRuleInput& in ) { return in._frameSettings._antiAliasing == AntiAliasingMethod::TAA; }
-            /** @brief 접촉 그림자를 켠 빛이 없는 프레임은 마스크가 모두 1 이다. */
-            static bool isContactShadowEnabled( const PassViewRuleInput& in ) { return in._sceneState._bContactShadows == SW_TRUE; }
-            /**
-             * @brief 점광 · 스폿 아틀라스 패스는 타일이 없으면 지우지도 않는다. 그 프레임엔 그림자 칸을 받은 빛(params.x)이 없어 조명이 아틀라스를 읽지 않으니 내용은 상관없다.
-             */
-            static bool isShadowEnabled( const PassViewRuleInput& in )
-            {
-                return in._pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap || in._sceneState._bLocalShadows == SW_TRUE;
-            }
-            /** @brief 이 자리에 읽기를 마친 블렌더블이 없으면 꺼지고 출력이 원본을 가리킨다. */
-            static bool isPostProcessMaterialEnabled( const PassViewRuleInput& in ) { return in._settings.shouldDrawPostProcessMaterial( in._pass._blendableLocation ); }
-            static bool isScreenSpaceReflectionEnabled( const PassViewRuleInput& in )
-            {
-                return in._settings.usesPostProcess() && in._settings._postProcess._screenSpaceReflectionIntensity > 0.0f;
-            }
-            static bool isDistortionEnabled( const PassViewRuleInput& in ) { return in._bShowsScene && in._sceneState._bDistortionBatches == SW_TRUE; }
-            /** @brief 와이어프레임(겹침 아님)은 선만 그린다. 면 깊이를 먼저 쓰면 뒤 선이 가려지고 앞 선이 면 깊이와 다투어 끊긴다(프리패스 없는 파이프라인과 같은 그림으로). */
-            static bool isDepthPrepassEnabled( const PassViewRuleInput& in ) { return in._viewModeInfo._bWireframe == false || in._viewModeInfo._bOverlay; }
-            /** @brief 하늘 패스와 같은 판정이다(값 보기는 하늘을 그리지 않는다). */
-            static bool isVolumetricCloudsEnabled( const PassViewRuleInput& in ) { return in._bShowsScene && in._sceneState._bVolumetricClouds == SW_TRUE; }
-            /** @brief 대기 모드가 아니면 읽는 쪽(하늘 · 안개)이 LUT 를 보지 않는다. */
-            static bool isSkyAtmosphereEnabled( const PassViewRuleInput& in ) { return in._bShowsScene && in._sceneState._bSkyAtmosphere == SW_TRUE; }
-            static bool isCloudShadowEnabled( const PassViewRuleInput& in ) { return isVolumetricCloudsEnabled( in ) && in._frameSettings._bCloudShadows != SW_FALSE; }
-            /** @brief 안개 패스와 같은 판정이다(값 보기는 안개를 그리지 않는다). */
-            static bool isVolumetricFogEnabled( const PassViewRuleInput& in ) { return in._bShowsScene && in._sceneState._bVolumetricFog == SW_TRUE; }
-            /** @brief 값 보기는 데칼을 덮지 않는다. 꺼지면 출력이 없어 베이스 패스가 DBuffer 를 걸지 않는다. */
-            static bool isDecalEnabled( const PassViewRuleInput& in ) { return in._bShowsScene && in._sceneState._bDecals == SW_TRUE; }
-
-            /** @brief 종류 → 뷰 켜짐 규칙 표입니다. 뷰 패스 종류만 칸이 있다. */
-            struct PassViewRuleTable
-            {
-                PassViewRule _arrRule[kRenderPassKindCount]{};
-                bool         _bValid{ true }; ///< 뷰 패스 종류마다 규칙이 한 줄씩 있고 다른 종류는 칸이 비었다
-            };
-
-            /**
-             * @brief 표를 짓습니다. 뷰 패스 종류를 더하면 여기에 줄을 더해야 컴파일된다(`findPassViewRule` 의 static_assert).
-             * @details 늘 켜진 종류도 줄을 둔다. 규칙을 정하지 않은 종류가 기본값으로 늘 켜진 채 지나가지 않게 하려는 것이다.
-             */
-            static constexpr PassViewRuleTable makePassViewRules()
-            {
-                struct Row
+                const bool                bShowsScene  = viewModeInfo.usesSceneEffects(); // 값 보기 · 와이어프레임이 아니라 장면 색을 그리는 뷰다
+                // 하늘 패스와 같은 판정이다(값 보기는 하늘을 그리지 않는다).
+                const bool bShowsClouds = bShowsScene && sceneState._bVolumetricClouds == SW_TRUE;
+                // 종류마다 case 를 둔다. `default` 가 없어 종류를 더하면 -Werror=switch 가 여기서 멈춘다. 늘 켜진 종류도 적는다(규칙을 정하지 않은 종류가 늘 켜진 채 지나가지 않게).
+                switch ( pass._type )
                 {
-                    RenderPassKind _type;
-                    PassViewRule   _rule;
-                };
-                // clang-format off
-                const Row arrRow[] = {
-                    { RenderPassKind::Shadow,                &isShadowEnabled },
-                    { RenderPassKind::DepthPrepass,          &isDepthPrepassEnabled },
-                    { RenderPassKind::ForwardOpaque,         &isAlwaysEnabled },
-                    { RenderPassKind::GBuffer,               &isAlwaysEnabled },
-                    { RenderPassKind::Lighting,              &isAlwaysEnabled },
-                    { RenderPassKind::Transparent,           &isAlwaysEnabled },
-                    { RenderPassKind::SSAO,                  &isAlwaysEnabled },
-                    { RenderPassKind::ContactShadow,         &isContactShadowEnabled },
-                    { RenderPassKind::Bloom,                 &isAlwaysEnabled },
-                    { RenderPassKind::BloomDownsample,       &isAlwaysEnabled },
-                    { RenderPassKind::BloomUpsample,         &isAlwaysEnabled },
-                    { RenderPassKind::Outline,               &isAlwaysEnabled },
-                    { RenderPassKind::TAA,                   &isTAAEnabled },
-                    { RenderPassKind::Tonemap,               &isAlwaysEnabled },
-                    { RenderPassKind::Present,               &isAlwaysEnabled },
-                    { RenderPassKind::MeshOutline,           &isAlwaysEnabled },
-                    { RenderPassKind::Sky,                   &isAlwaysEnabled },
-                    { RenderPassKind::Canvas,                &isAlwaysEnabled },
-                    { RenderPassKind::ForwardOnlyOpaque,     &isAlwaysEnabled },
-                    { RenderPassKind::DepthOfField,          &isDepthOfFieldEnabled },
-                    { RenderPassKind::HighlightOutline,      &isAlwaysEnabled },
-                    { RenderPassKind::HighlightSense,        &isAlwaysEnabled },
-                    { RenderPassKind::HighlightOccludedMask, &isAlwaysEnabled },
-                    { RenderPassKind::HighlightOccluded,     &isAlwaysEnabled },
-                    { RenderPassKind::Fog,                   &isAlwaysEnabled },
-                    { RenderPassKind::SceneColorCopy,        &isAlwaysEnabled },
-                    { RenderPassKind::SceneDepthCopy,        &isAlwaysEnabled },
-                    { RenderPassKind::Distortion,            &isDistortionEnabled },
-                    { RenderPassKind::DistortionApply,       &isDistortionEnabled },
-                    { RenderPassKind::ScreenSpaceReflection, &isScreenSpaceReflectionEnabled },
-                    { RenderPassKind::MotionBlur,            &isMotionBlurEnabled },
-                    { RenderPassKind::MotionBlurTileMax,     &isMotionBlurEnabled },
-                    { RenderPassKind::MotionBlurNeighborMax, &isMotionBlurEnabled },
-                    { RenderPassKind::ScreenSpaceGI,         &isAlwaysEnabled },
-                    { RenderPassKind::LensFlare,             &isAlwaysEnabled },
-                    { RenderPassKind::Decal,                 &isDecalEnabled },
-                    { RenderPassKind::PostProcessMaterial,   &isPostProcessMaterialEnabled },
-                    { RenderPassKind::VolumetricClouds,      &isVolumetricCloudsEnabled },
-                    { RenderPassKind::SkyTransmittanceLUT,   &isSkyAtmosphereEnabled },
-                    { RenderPassKind::SkyMultiScatteringLUT, &isSkyAtmosphereEnabled },
-                    { RenderPassKind::SkyViewLUT,            &isSkyAtmosphereEnabled },
-                    { RenderPassKind::SkyAerialPerspective,  &isSkyAtmosphereEnabled },
-                    { RenderPassKind::CloudShadow,           &isCloudShadowEnabled },
-                    { RenderPassKind::VolumetricFog,         &isVolumetricFogEnabled },
-                    { RenderPassKind::VolumetricFogIntegrate,&isVolumetricFogEnabled },
-                    { RenderPassKind::LateOcclusion,         &isAlwaysEnabled },
-                    { RenderPassKind::Compute,               &isAlwaysEnabled },
-                    { RenderPassKind::Fullscreen,            &isAlwaysEnabled },
-                };
-                // clang-format on
-                PassViewRuleTable table{};
-                for ( const Row& row : arrRow )
-                {
-                    PassViewRule& cell = table._arrRule[static_cast<uint32>( row._type )];
-                    table._bValid      = table._bValid && cell == nullptr && row._rule != nullptr;
-                    cell               = row._rule;
+                    case RenderPassKind::ForwardOpaque:
+                    case RenderPassKind::GBuffer:
+                    case RenderPassKind::Lighting:
+                    case RenderPassKind::Transparent:
+                    case RenderPassKind::SSAO:
+                    case RenderPassKind::Bloom:
+                    case RenderPassKind::BloomDownsample:
+                    case RenderPassKind::BloomUpsample:
+                    case RenderPassKind::Outline:
+                    case RenderPassKind::Tonemap:
+                    case RenderPassKind::Present:
+                    case RenderPassKind::MeshOutline:
+                    case RenderPassKind::Sky:
+                    case RenderPassKind::Canvas:
+                    case RenderPassKind::ForwardOnlyOpaque:
+                    case RenderPassKind::HighlightOutline:
+                    case RenderPassKind::HighlightSense:
+                    case RenderPassKind::HighlightOccludedMask:
+                    case RenderPassKind::HighlightOccluded:
+                    case RenderPassKind::Fog:
+                    case RenderPassKind::SceneColorCopy:
+                    case RenderPassKind::SceneDepthCopy:
+                    case RenderPassKind::ScreenSpaceGI:
+                    case RenderPassKind::LensFlare:
+                    case RenderPassKind::LateOcclusion:
+                    case RenderPassKind::Compute:
+                    case RenderPassKind::Fullscreen:
+                        return true;
+                    case RenderPassKind::Shadow:
+                        // 점광 · 스폿 아틀라스 패스는 타일이 없으면 지우지도 않는다. 그 프레임엔 그림자 칸을 받은 빛(params.x)이 없어 조명이 아틀라스를 읽지 않으니 내용은 상관없다.
+                        return pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap || sceneState._bLocalShadows == SW_TRUE;
+                    case RenderPassKind::DepthPrepass:
+                        // 와이어프레임(겹침 아님)은 선만 그린다. 면 깊이를 먼저 쓰면 뒤 선이 가려지고 앞 선이 면 깊이와 다투어 끊긴다(프리패스 없는 파이프라인과 같은 그림으로).
+                        return viewModeInfo._bWireframe == false || viewModeInfo._bOverlay;
+                    case RenderPassKind::ContactShadow:
+                        // 접촉 그림자를 켠 빛이 없는 프레임은 마스크가 모두 1 이다.
+                        return sceneState._bContactShadows == SW_TRUE;
+                    case RenderPassKind::TAA:
+                        // 꺼지면 출력이 원본을 가리키고 지터도 멈춘다(FrameRecorder::applyViewProjection).
+                        return frameSettings._antiAliasing == AntiAliasingMethod::TAA;
+                    case RenderPassKind::DepthOfField:
+                        // 설정 층이 끔 · 핀홀(조리개 0) · 직교는 꺼짐
+                        return frameSettings._bDepthOfField != SW_FALSE && settings._depthOfField.hasDepthOfField() && settings._projectionScaleY > 0.0f;
+                    case RenderPassKind::MotionBlur:
+                    case RenderPassKind::MotionBlurTileMax:
+                    case RenderPassKind::MotionBlurNeighborMax:
+                        return frameSettings._bMotionBlur != SW_FALSE && bMotionStill == false;
+                    case RenderPassKind::Distortion:
+                    case RenderPassKind::DistortionApply:
+                        return bShowsScene && sceneState._bDistortionBatches == SW_TRUE;
+                    case RenderPassKind::ScreenSpaceReflection:
+                        return settings.usesPostProcess() && settings._postProcess._screenSpaceReflectionIntensity > 0.0f;
+                    case RenderPassKind::Decal:
+                        // 값 보기는 데칼을 덮지 않는다. 꺼지면 출력이 없어 베이스 패스가 DBuffer 를 걸지 않는다.
+                        return bShowsScene && sceneState._bDecals == SW_TRUE;
+                    case RenderPassKind::PostProcessMaterial:
+                        // 이 자리에 읽기를 마친 블렌더블이 없으면 꺼지고 출력이 원본을 가리킨다.
+                        return settings.shouldDrawPostProcessMaterial( pass._blendableLocation );
+                    case RenderPassKind::VolumetricClouds:
+                        return bShowsClouds;
+                    case RenderPassKind::CloudShadow:
+                        return bShowsClouds && frameSettings._bCloudShadows != SW_FALSE;
+                    case RenderPassKind::SkyTransmittanceLUT:
+                    case RenderPassKind::SkyMultiScatteringLUT:
+                    case RenderPassKind::SkyViewLUT:
+                    case RenderPassKind::SkyAerialPerspective:
+                        // 대기 모드가 아니면 읽는 쪽(하늘 · 안개)이 LUT 를 보지 않는다.
+                        return bShowsScene && sceneState._bSkyAtmosphere == SW_TRUE;
+                    case RenderPassKind::VolumetricFog:
+                    case RenderPassKind::VolumetricFogIntegrate:
+                        // 안개 패스와 같은 판정이다(값 보기는 안개를 그리지 않는다).
+                        return bShowsScene && sceneState._bVolumetricFog == SW_TRUE;
+                    // 뷰 패스가 아닌 종류(프레임 패스 · 내부 슬롯)는 뷰 그래프에 오지 않는다.
+                    case RenderPassKind::Invalid:
+                    case RenderPassKind::ForwardOpaqueNoDepthWrite:
+                    case RenderPassKind::GPUCull:
+                    case RenderPassKind::InstanceAnimation:
+                    case RenderPassKind::InstanceSort:
+                    case RenderPassKind::InstanceSortMultiPass:
+                    case RenderPassKind::MeshMorph:
+                    case RenderPassKind::MeshSkin:
+                    case RenderPassKind::LightGrid:
+                    case RenderPassKind::VFXSimulation:
+                    case RenderPassKind::VFXMeshInstance:
+                    case RenderPassKind::VFXParticleSort:
+                    case RenderPassKind::DepthHistory:
+                    case RenderPassKind::AutoExposure:
+                    case RenderPassKind::UpscaleEasu:
+                    case RenderPassKind::UpscaleRcas:
+                    case RenderPassKind::HZBBuild:
+                    case RenderPassKind::SceneVoxelize:
+                    case RenderPassKind::ProbeUpdate:
+                    case RenderPassKind::CanvasMarker:
+                    case RenderPassKind::ShadowCacheRestore:
+                    case RenderPassKind::NanCheck:
+                    case RenderPassKind::IndirectArgsReset:
+                    case RenderPassKind::VisibleInstanceBlockOffsets:
+                    case RenderPassKind::VisibleInstanceCompact:
+                    case RenderPassKind::IndirectArgsCompact:
+                    case RenderPassKind::DeferredTileClassify:
+                    case RenderPassKind::AutoExposureHistogram:
+                    case RenderPassKind::DisplayEncodeHDR10:
+                    case RenderPassKind::DisplayEncodeScRGB:
+                    case RenderPassKind::DisplayCompositeUI:
+                    case RenderPassKind::Count:
+                        break;
                 }
-                for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
-                {
-                    const bool bViewPass = RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) ).isViewPass();
-                    table._bValid        = table._bValid && ( table._arrRule[index] != nullptr ) == bViewPass;
-                }
-                return table;
-            }
-
-            /** @brief 종류 @p type 의 뷰 켜짐 규칙입니다(배열 칸 하나). 뷰 패스 종류가 아니면 nullptr 입니다. */
-            static PassViewRule findPassViewRule( RenderPassKind type )
-            {
-                static constexpr PassViewRuleTable kTable = makePassViewRules();
-                static_assert( kTable._bValid, "뷰 패스 종류마다 켜짐 규칙이 한 줄씩 있어야 하고 다른 종류는 줄이 없어야 한다(makePassViewRules)" );
-                return kTable._arrRule[static_cast<uint32>( RenderPassKindInfo::find( type ).getType() )];
+                return false;
             }
 
             /**
@@ -356,11 +337,6 @@ namespace sw
             }
         };
     } // namespace
-
-    bool FrameViewResources::hasPassViewRule( RenderPassKind type )
-    {
-        return FrameViewResourcesInternal::findPassViewRule( type ) != nullptr;
-    }
 
     FrameViewResources::FrameViewResources( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const RenderFrameSettings& frameSettings, FrameAutoExposure& autoExposure,
                                             FrameUpscale& upscale )
@@ -430,7 +406,7 @@ namespace sw
         const bool bNoPlacedTextures = _pDevice == nullptr || _pDevice->getCapabilities()._bPlacedTextures == SW_FALSE;
         if ( bNoPlacedTextures || aliasPlan._listPlaceable.size() < 2 )
             return;
-        IRHIDevice&                         factory = *_pDevice;
+        IRHIDevice&                         device = *_pDevice;
         vector<RenderGraphMemoryItem>       listItem;
         vector<const RenderPassAttachment*> listAttachment;
         for ( const RenderGraphAliasCandidate& candidate : aliasPlan._listPlaceable )
@@ -438,18 +414,13 @@ namespace sw
             // 이번 프레임에 쓰지 않는 첨부(빠진 패스의 출력)는 나중에 그 패스가 처음 돌 때 자기 텍스처로 만든다 — 힙 계획에 넣지 않는다.
             if ( VectorUtil::contains( _listScratchWrittenAttachment, candidate._name ) == false )
                 continue;
-            const RenderPassAttachment* pAttachment = nullptr;
-            for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
-            {
-                if ( attachment._name == candidate._name )
-                    pAttachment = &attachment;
-            }
+            const RenderPassAttachment* pAttachment = _pipeline.getDesc().findAttachment( candidate._name );
             if ( pAttachment == nullptr || RHIFormatInfo::isDepth( pAttachment->_format ) )
                 continue;
             const RHITextureDesc desc = TransientAttachmentPool::makeTextureDesc(
                 pAttachment->_format, false, pAttachment->getOps(), TransientAttachmentPool::computeScaledExtent( pool.getExtent( pAttachment->_resolutionSpace, true ), pAttachment->_resolutionDivisor ),
                 TransientAttachmentPool::computeScaledExtent( pool.getExtent( pAttachment->_resolutionSpace, false ), pAttachment->_resolutionDivisor ), false );
-            const RHITextureAllocationInfo info = factory.getTextureAllocationInfo( desc );
+            const RHITextureAllocationInfo info = device.getTextureAllocationInfo( desc );
             if ( info._sizeBytes == 0 )
                 continue;
             listItem.push_back( RenderGraphMemoryItem{ candidate._name, info._sizeBytes, info._alignment, candidate._firstLevel, candidate._lastLevel } );
@@ -472,16 +443,12 @@ namespace sw
     {
         if ( _pDevice == nullptr || view._depthHistory.isValid() )
             return;
-        const TransientAttachmentPool::Attachment depth = view._transientPool.find( attachmentNames()._sceneDepth );
+        const TransientAttachmentPool::Attachment depth = view.findSceneDepth();
         if ( depth._texture == nullptr )
             return; // 장면 깊이가 없는 파이프라인(2D) — 옮길 깊이가 없다
 
-        RHITextureDesc historyDesc{};
-        historyDesc._width              = depth._width;
-        historyDesc._height             = depth._height;
-        historyDesc._format             = RenderPassKindInfo::find( RenderPassKind::DepthHistory ).getColorFormats()[0]; // 복사 PSO 와 같은 포맷 한 곳
-        historyDesc._bIsRenderTarget    = SW_TRUE;
-        historyDesc._bIsShaderResource  = SW_TRUE;
+        // 복사 PSO 와 같은 포맷 한 곳
+        RHITextureDesc historyDesc      = RHITextureDesc::makeColorTarget( depth._width, depth._height, RenderPassKindInfo::find( RenderPassKind::DepthHistory ).getColorFormats()[0] );
         historyDesc._bIsUnorderedAccess = SW_TRUE;
         if ( view._depthHistory.ensure( *_pDevice, historyDesc, "DepthHistory" ) == RHITextureEnsureResult::Failed )
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateDepthHistory", "Failed to create the depth history (%#x%#, R32 float RT + UAV) - GPU particles do not collide with the scene depth", depth._width, depth._height );
@@ -499,13 +466,8 @@ namespace sw
         if ( _pDevice == nullptr || history.isValid() )
             return;
         // 기록은 출력의 복사본이다 — 크기(시간 업스케일의 TAA 는 출력 공간) · 형식이 같아야 한다(CopyResource).
-        const TransientAttachmentPool::Attachment output = pool.find( outputName );
-        RHITextureDesc                            historyDesc{};
-        historyDesc._width             = output._width;
-        historyDesc._height            = output._height;
-        historyDesc._format            = output._format;
-        historyDesc._bIsRenderTarget   = SW_TRUE;
-        historyDesc._bIsShaderResource = SW_TRUE;
+        const TransientAttachmentPool::Attachment output      = pool.find( outputName );
+        const RHITextureDesc                      historyDesc = RHITextureDesc::makeColorTarget( output._width, output._height, output._format );
         if ( output._texture == nullptr || history.ensure( *_pDevice, historyDesc, pDebugName ) == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateOutputHistory", "Failed to create '%#' (%#x%#, copy of '%#') - that pass does not accumulate on this view", pDebugName, output._width, output._height,
@@ -552,18 +514,17 @@ namespace sw
         const bool bNotNeeded = _pDevice == nullptr || view._depthHistory.isValid() == false || ( view._hzb.isValid() && view._occlusionTiles.isValid() );
         if ( bNotNeeded )
             return;
-        const TransientAttachmentPool::Attachment depth = view._transientPool.find( attachmentNames()._sceneDepth );
+        const TransientAttachmentPool::Attachment depth = view.findSceneDepth();
         // 만들지 못한 크기는 다시 묻지 않는다. 첨부가 새로 생길 때마다 이 함수가 불려 같은 할당 실패와 오류가 되풀이된다.
         const RenderViewRect depthExtent{ depth._width, depth._height };
         if ( depth._texture == nullptr || view._hzbCreate.canAttempt( depthExtent ) == false )
             return;
         // 피라미드는 풀(텍스처) 크기의 배치로 만든다 — 자동 렌더 배율의 사각형은 그보다 작아 늘 들어간다(`HZBOcclusion::record` 가 확인한다).
-        constexpr RHIBufferUsage kUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
-        const HZBLayout          layout = HZBLayout::make( depth._width, depth._height );
-        view._occlusionColumns          = MathUtil::divideAndRoundUp( depth._width, FrameRendererUtil::kOcclusionTileSize );
-        view._occlusionRows             = MathUtil::divideAndRoundUp( depth._height, FrameRendererUtil::kOcclusionTileSize );
-        const bool bCreated             = view._hzb.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), layout._texelCount, kUsage, true, true, nullptr ) &&
-                              view._occlusionTiles.ensureCapacity( _pDevice, sizeof( float32 ), view._occlusionColumns * view._occlusionRows, kUsage, true, true, nullptr );
+        const HZBLayout layout = HZBLayout::make( depth._width, depth._height );
+        view._occlusionColumns = MathUtil::divideAndRoundUp( depth._width, FrameRendererUtil::kOcclusionTileSize );
+        view._occlusionRows    = MathUtil::divideAndRoundUp( depth._height, FrameRendererUtil::kOcclusionTileSize );
+        const bool bCreated    = view._hzb.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), layout._texelCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) &&
+                              view._occlusionTiles.ensureCapacity( _pDevice, sizeof( float32 ), view._occlusionColumns * view._occlusionRows, kRHIStructuredReadWriteUsage, true, true, nullptr );
         if ( bCreated == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateHZB",
@@ -598,21 +559,9 @@ namespace sw
         view._bOcclusionTilesThisFrame = SW_FALSE;
         view._bHZBValid                = SW_FALSE;
         view._listPassCacheValid.clear(); // 남은 출력도 풀과 함께 놓인다
+        // 아래 release 는 모두 장치가 없으면 핸들만 잊는다. 장치가 사라졌으면 HZB 를 만들던 재시도 기록도 버린다.
         if ( _pDevice == nullptr )
-        {
-            view._hzb            = RHIStructuredBuffer{};
-            view._occlusionTiles = RHIStructuredBuffer{};
             view._hzbCreate.reset();
-            view._deferredTileCapacity = 0;
-            view._transientPool.clear();
-            for ( FrameAttachmentHistory& attachmentHistory : view._listAttachmentHistory )
-            {
-                attachmentHistory._history.release( nullptr );
-            }
-            view._depthHistory.release( nullptr );
-            view._bLastFrameDepthValid = SW_FALSE;
-            return;
-        }
 
         // HZB · 가림 타일은 깊이 히스토리 크기를, 디퍼드 조명 타일 수는 G버퍼 크기를 따른다.
         view._hzb.release( _pDevice );
@@ -638,20 +587,20 @@ namespace sw
         const bool bNewPool = pool.isEmpty();
         if ( bNewPool )
             placeTransients( pool, aliasPlan );
-        const vector<RenderPassAttachment>& listAttachment = _pipeline.getDesc()._listAttachment;
-        bool                                bAllocated     = bNewPool && pool.isEmpty() == false;
+        const RenderPipelineDesc& pipelineDesc = _pipeline.getDesc();
+        bool                      bAllocated   = bNewPool && pool.isEmpty() == false;
         // 앨리어싱 계획의 별칭은 주인의 텍스처를 함께 쓴다(레벨 수명이 겹치지 않고 서술이 같다) — 주인을 먼저 만든다. 주인이 이번 프레임에 없으면 자기 텍스처로 만든다.
         for ( const bool bAliasTurn : { false, true } )
         {
             for ( const hashed_string& name : _listScratchWrittenAttachment )
             {
                 const hashed_string    aliasOwner = aliasPlan.findOwner( name );
-                const optional<size_t> index      = FrameViewResourcesInternal::findAttachmentIndex( listAttachment, name );
+                const optional<size_t> index      = FrameViewResourcesInternal::findAttachmentIndex( pipelineDesc, name );
                 // 선언 밖 이름(Swapchain)은 첨부가 아니다. 선언하지 않은 입출력은 파이프라인 로드가 거절한다 — 코드가 이름으로 포맷 · 클리어 색을 짐작해 첨부를 더 만드는 길이 없다.
                 const bool bNotThisTurn = index.has_value() == false || aliasOwner.empty() == bAliasTurn || pool.contains( name );
                 if ( bNotThisTurn )
                     continue;
-                const RenderPassAttachment& attachment = listAttachment[*index];
+                const RenderPassAttachment& attachment = pipelineDesc._listAttachment[*index];
                 if ( bAliasTurn && pool.allocateAlias( name, aliasOwner, attachment.getOps() ) )
                 {
                     bAllocated = true;
@@ -726,14 +675,14 @@ namespace sw
         using Internal           = FrameViewResourcesInternal;
         const bool bObjectMotion = sceneState._bObjectMotion == SW_TRUE;
         // 모션 블러의 속도는 카메라(지난 뷰-투영과의 차이)와 물체(화면 속도)다. 컷이거나 둘 다 서 있으면 모든 픽셀이 원본이다(motion_blur.hlsl).
-        const bool                          bCameraStill   = Memory::compare( &view._previousViewProj, &viewProj, sizeof( float4x4 ) ) == 0;
-        const bool                          bMotionStill   = view._bHistoryReset == SW_TRUE || ( bCameraStill && bObjectMotion == false );
-        const vector<RenderGraphPassDesc>&  listPass       = _pipeline.getGraphPass();
-        const vector<RenderPassAttachment>& listAttachment = _pipeline.getDesc()._listAttachment;
-        TransientAttachmentPool&            pool           = view._transientPool;
+        const bool                         bCameraStill = Memory::compare( &view._previousViewProj, &viewProj, sizeof( float4x4 ) ) == 0;
+        const bool                         bMotionStill = view._bHistoryReset == SW_TRUE || ( bCameraStill && bObjectMotion == false );
+        const vector<RenderGraphPassDesc>& listPass     = _pipeline.getGraphPass();
+        const RenderPipelineDesc&          pipelineDesc = _pipeline.getDesc();
+        TransientAttachmentPool&           pool         = view._transientPool;
         // 선언한 첨부 자리마다 "이번 프레임에 읽힌다" 하나 — 크기가 같으면 할당하지 않는다(프레임마다 · 뷰마다 부른다).
         vector<uint8>& listNeeded = _listScratchNeededAttachment;
-        listNeeded.assign( listAttachment.size(), SW_FALSE );
+        listNeeded.assign( pipelineDesc._listAttachment.size(), SW_FALSE );
         view._listPassDisabled.assign( listPass.size(), SW_FALSE );
         _listScratchWrittenAttachment.clear();
         bool bForwardSet = false;
@@ -753,15 +702,15 @@ namespace sw
         {
             for ( const ExtensionPassRead& read : extension._params._listRead )
             {
-                Internal::markNeeded( listAttachment, read._attachment, listNeeded );
+                Internal::markNeeded( pipelineDesc, read._attachment, listNeeded );
             }
             for ( const hashed_string& write : extension._params._listWrite )
             {
-                Internal::markNeeded( listAttachment, write, listNeeded );
+                Internal::markNeeded( pipelineDesc, write, listNeeded );
                 Internal::addWritten( write, _listScratchWrittenAttachment );
             }
             if ( extension._depthTarget.empty() == false )
-                Internal::markNeeded( listAttachment, extension._depthTarget, listNeeded );
+                Internal::markNeeded( pipelineDesc, extension._depthTarget, listNeeded );
             Internal::addWritten( extension._depthTarget, _listScratchWrittenAttachment );
         }
         // 패스를 빼는 규칙(꺼진 효과 · 숨은 배치 종류 · 출력을 읽는 쪽 없음)은 이 고르기 하나에서 돈다(언리얼 RDG pass culling 자리). 숨은 종류가 없을 때의 "읽힌다" 를
@@ -799,13 +748,13 @@ namespace sw
                     if ( bKindHidden )
                     {
                         ++result._visibilitySkippedCount;
-                        Internal::markReads( listAttachment, pass, true, listNeededIfVisible, bSkipCopies );
+                        Internal::markReads( pipelineDesc, pass, true, listNeededIfVisible, bSkipCopies );
                     }
                     continue;
                 }
                 markOutputHistories( pass );
-                Internal::markReads( listAttachment, pass, true, listNeeded, bSkipCopies || ( bTransparent && bRefractionHidden ) );
-                Internal::markReads( listAttachment, pass, true, listNeededIfVisible, bSkipCopies );
+                Internal::markReads( pipelineDesc, pass, true, listNeeded, bSkipCopies || ( bTransparent && bRefractionHidden ) );
+                Internal::markReads( pipelineDesc, pass, true, listNeededIfVisible, bSkipCopies );
                 Internal::addWrites( pass, _listScratchWrittenAttachment );
                 continue;
             }
@@ -813,7 +762,7 @@ namespace sw
             const auto isOutputNeeded = [&]( const vector<uint8>& listFlag )
             {
                 return VectorUtil::containsIf( pass._listResolvedColorOutput, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
-                { return Internal::isNeeded( listAttachment, output._attachment, listFlag ); } );
+                { return Internal::isNeeded( pipelineDesc, output._attachment, listFlag ); } );
             };
             const bool           bOutputNeeded          = isOutputNeeded( listNeeded );
             const bool           bOutputNeededIfVisible = isOutputNeeded( listNeededIfVisible );
@@ -823,16 +772,16 @@ namespace sw
             // 숨은 종류가 없었다면 돌았을 패스다 — 그때의 읽기를 그림자 표에 적는다.
             const bool bRunsIfVisible = bEffectOff == false && ( bOutputNeededIfVisible || bConsumed == false );
             if ( bRunsIfVisible )
-                Internal::markReads( listAttachment, pass, false, listNeededIfVisible );
+                Internal::markReads( pipelineDesc, pass, false, listNeededIfVisible );
             if ( bForwards )
             {
                 // 꺼진 효과의 출력은 원본을 가리킨다 — 출력을 읽는 쪽이 원본을 읽는다.
                 bForwardSet                       = pool.forward( pass._listResolvedColorOutput[0]._attachment, *pSource ) || bForwardSet;
                 view._listPassDisabled[passIndex] = SW_TRUE;
                 if ( bOutputNeeded )
-                    Internal::markNeeded( listAttachment, *pSource, listNeeded );
+                    Internal::markNeeded( pipelineDesc, *pSource, listNeeded );
                 if ( bOutputNeededIfVisible )
-                    Internal::markNeeded( listAttachment, *pSource, listNeededIfVisible );
+                    Internal::markNeeded( pipelineDesc, *pSource, listNeededIfVisible );
                 result._visibilitySkippedCount += bKindHidden ? 1u : 0u;
                 continue;
             }
@@ -864,7 +813,7 @@ namespace sw
             {
                 bForwardSet = pool.stopForward( output._attachment ) || bForwardSet;
             }
-            Internal::markReads( listAttachment, pass, false, listNeeded );
+            Internal::markReads( pipelineDesc, pass, false, listNeeded );
             Internal::addWrites( pass, _listScratchWrittenAttachment );
         }
         // 구웠거나 남은 내용을 읽은 패스만 이번 값으로 맞다. 빠진 패스의 첨부는 곧 놓일 수 있어 칸이 내린 채다(다시 켜지는 프레임에 굽는다).

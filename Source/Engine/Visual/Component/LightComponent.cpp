@@ -118,7 +118,7 @@ namespace sw
 
     bool LightComponent::setLightingChannels( uint32 channels )
     {
-        if ( ( channels & ~GPULightExtension::kLightingChannelAllMask ) != 0u )
+        if ( ( channels & ~shaderslot::kLightingChannelAllMask ) != 0u )
         {
             SW_LOG_ERROR_ID( "LightComponent.LightingChannelOutOfRange", "light '%#': lighting channels 0x%# use bits beyond the %# channels (0..%#) the deferred G-buffer carries",
                              getOwner() != nullptr ? getOwner()->getName().c_str() : "", Fmt( channels, Format().hex() ), GPULightExtension::kLightingChannelCount,
@@ -145,12 +145,12 @@ namespace sw
 
     void LightComponent::dropOutOfRangeLightingChannels()
     {
-        if ( ( _lightingChannels & ~GPULightExtension::kLightingChannelAllMask ) == 0u )
+        if ( ( _lightingChannels & ~shaderslot::kLightingChannelAllMask ) == 0u )
             return;
         SW_LOG_ERROR_ID( "LightComponent.LightingChannelOutOfRange", "light '%#': lighting channels 0x%# use bits beyond the %# channels (0..%#) the deferred G-buffer carries",
                          getOwner() != nullptr ? getOwner()->getName().c_str() : "", Fmt( _lightingChannels, Format().hex() ), GPULightExtension::kLightingChannelCount,
                          GPULightExtension::kLightingChannelCount - 1u );
-        _lightingChannels &= GPULightExtension::kLightingChannelAllMask; // 오류는 남겼다. 그림자 거르기 · 조명이 같은 값을 읽게 밖 비트를 뗀다
+        _lightingChannels &= shaderslot::kLightingChannelAllMask; // 오류는 남겼다. 그림자 거르기 · 조명이 같은 값을 읽게 밖 비트를 뗀다
     }
 
     void LightComponent::setLocalLightDirection( const float3& localDirection )

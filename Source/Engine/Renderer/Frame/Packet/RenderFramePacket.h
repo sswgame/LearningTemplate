@@ -20,6 +20,7 @@
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/Renderer/Lighting/LensFlareSpriteBuffer.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
+#include "Engine/Text/GlyphAtlas.h"
 #include "Engine/Visual/Component/DecalComponent.h"
 
 namespace sw
@@ -69,93 +70,93 @@ namespace sw
     /// @brief 게임 스레드 → 렌더 스레드로 넘기는 한 프레임 스냅샷입니다.
     struct RenderFramePacket
     {
-        GPUSceneSnapshot _gpuScene; ///< GT 가 만든 것 모두. 소유권도 함께 실린다(GPUSceneSnapshot 참고)
+        GPUSceneSnapshot _gpuScene{}; ///< GT 가 만든 것 모두. 소유권도 함께 실린다(GPUSceneSnapshot 참고)
         /** @brief 이 프레임의 렌더 설정 사본입니다 — 게임 스레드가 패킷을 짓기 시작할 때 뜬다(`RenderPacketBuilder::beginPacket`). 렌더 쪽은 전역 변수 대신 이것을 읽는다. 화면 밖 패킷은 주 패킷의 것을 받는다. */
-        RenderFrameSettings _settings;
-        float4              _clearColor;
+        RenderFrameSettings _settings{};
+        float4              _clearColor{ 0.12f, 0.15f, 0.18f, 1.0f };
         /** @brief 주 시점의 눈 위치입니다. `_bHasViewProj` 가 0 이면 값이 없다(0 벡터) — 기본 카메라 위치로 채우지 않는다(그 패킷은 그리지 않는다). */
-        float3   _cameraPosition;
-        float4x4 _viewProj;
+        float3   _cameraPosition{};
+        float4x4 _viewProj{};
         /**
          * @brief 이 프레임의 그림자 배치입니다. 아틀라스 슬롯, 주 시점의 방향광 캐스케이드(`_mainView`), 점광과 스폿 타일 및 그 라이트 버퍼 원소를 담습니다.
          * @details 주 시점 그림자는 그림자 빛이 없어도 유효합니다(그림자 없는 뷰). 씬을 그리지 않은 프레임만 비어 있고 렌더러가 그림자 없는 뷰로 둡니다. 렌더러가 맞바꾸기로 받습니다(저장소가 돕니다).
          */
-        FrameShadowData _shadow;
+        FrameShadowData _shadow{};
         /** @brief xyz = 빛이 나아가는 방향, w = 세기입니다. */
-        float4 _lightDirIntensity;
+        float4 _lightDirIntensity{};
         /** @brief rgb = 빛 색, a = 환경광입니다. */
-        float4 _lightColorAmbient;
+        float4 _lightColorAmbient{};
         /**
          * @brief 이 프레임의 모든 라이트(방향광 + 점광)입니다. 값으로 싣습니다.
          * @details 렌더 스레드는 씬을 볼 수 없으므로 라이트도 패킷으로만 옵니다.
          *          위의 `_light*` 셋은 키라이트 하나로, 그림자 행렬과 앰비언트가 거기서 나옵니다.
          *          라이트 목록이 비어도 키라이트 하나로 그리는 폴백 경로이기도 합니다.
          */
-        vector<GPULight> _listLight;
+        vector<GPULight> _listLight{};
         /**
          * @brief 라이트 프로브 볼륨들의 SH9 원소 · 반사 프로브 텍셀입니다(`LightProbeElementBuilder`). 볼륨 원소는 `_listLight` 에 있고 이 묶음의 첫 프로브를 가리킵니다.
          * @details 불변 공유 값이다 — 내용이 그대로면 프레임마다 같은 포인터라 렌더 스레드가 다시 올리지 않는다. 없으면 nullptr 입니다.
          */
-        shared_ptr<const vector<float4>> _pLightProbe;
+        shared_ptr<const vector<float4>> _pLightProbe{};
         /** @brief 쿠키(빛 텍스처)를 쓰는 빛들입니다(`collectSceneLights`). 렌더러가 쿠키 아틀라스 칸을 나눠 `_listLight` 원소의 `_extra.w` 에 적습니다. */
-        vector<GPULightCookie> _listLightCookie;
+        vector<GPULightCookie> _listLightCookie{};
         /** @brief 실시간으로 갱신할 라이트 프로브 볼륨들의 요청입니다(`collectSceneLights`). 볼륨 원소는 `_listLight` 에 있고 복셀 격자는 공유 포인터로 실린다(렌더 스레드는 읽기만 한다). */
-        vector<RealtimeProbeRequest> _listRealtimeProbe;
+        vector<RealtimeProbeRequest> _listRealtimeProbe{};
         /** @brief 렌즈 플레어를 단 빛들입니다(`RenderPacketSceneCollector::collectLensFlares`). 렌더 스레드가 주 시점에 투영해 스프라이트로 펼친다. */
-        vector<LensFlareRequest> _listLensFlare;
-        /** @brief 씬의 데칼(`DecalComponent`)입니다 — 그리는 차례(`_sortOrder`, 같으면 등록 순서)로 정렬해 싣는다(`RenderPacketSceneCollector::collectDecals`). */
-        vector<DecalDrawData> _listDecal;
+        vector<LensFlareRequest> _listLensFlare{};
+        /** @brief 씬의 데칼(`DecalComponent`)입니다 — 그리는 차례(`_sortOrder`, 같으면 등록 순서)로 정렬해 싣는다(`RenderPacketSceneCollector::collectLights`). */
+        vector<DecalDrawData> _listDecal{};
         /** @brief 씬의 하늘(`SkyComponent`)입니다. `_bHasSky` 가 0 이면 값이 없고 스카이 패스가 그리지 않는다(배경은 SceneColor 클리어 색). */
-        SkyGradient _sky;
+        SkyGradient _sky{};
         /**
          * @brief 씬의 스카이 라이트가 프로브 버퍼(`_pLightProbe`)에서 차지한 자리입니다(`LightProbeElementBuilder::getSkyLight` → PassCB `g_SkyLight`).
          *        하늘이 없거나 거르지 못했으면 모두 0 이다 — 그 장면의 환경광은 앰비언트 색이다.
          */
-        float4 _skyLight;
+        float4 _skyLight{};
         /** @brief 씬의 안개(`FogComponent`, 카메라가 물속이면 물속 안개로 덮은 값)입니다. `_bHasFog` 가 0 이면 값이 없고 안개 패스가 그리지 않는다. */
-        FogSettings _fog;
-        /** @brief 씬의 지역 안개 볼륨(`LocalFogVolumeComponent`)입니다 — 등록 순서(`RenderPacketSceneCollector::collectLocalFogVolumes`). 볼륨 안개가 켜진 프레임만 froxel 주입이 읽는다. */
-        vector<LocalFogVolumeDrawData> _listLocalFogVolume;
+        FogSettings _fog{};
+        /** @brief 씬의 지역 안개 볼륨(`LocalFogVolumeComponent`)입니다 — 등록 순서(`RenderPacketSceneCollector::collectLights`). 볼륨 안개가 켜진 프레임만 froxel 주입이 읽는다. */
+        vector<LocalFogVolumeDrawData> _listLocalFogVolume{};
         /** @brief 씬의 마스크 볼륨(`MaskVolumeComponent::collectGPUElements`) 원소입니다. 렌더러가 라이트 버퍼의 그림자 타일 뒤에 붙인다(binding_slots.hlsli 10 절 SW_MASK_*). */
-        vector<GPULight> _listMaskVolume;
+        vector<GPULight> _listMaskVolume{};
         /** @brief 씬의 표면 변형 층(`SurfaceDeformSubsystem`)입니다. 핸들이 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
-        SurfaceDeformBinding _surfaceDeform;
+        SurfaceDeformBinding _surfaceDeform{};
         /** @brief 씬의 비 가림 맵 값(`RainOcclusionComponent`)입니다. 해상도가 0 이면 맵이 없다(컴포넌트 없음 · 품질이 껐다). */
-        RainOcclusionSettings _rainOcclusion;
+        RainOcclusionSettings _rainOcclusion{};
         /** @brief 이 프레임의 전역 머티리얼 값(날씨 · 환경 시간)입니다(`SceneEnvironmentSubsystem::collectMaterialGlobals` → PassCB `g_MaterialGlobal*`). */
-        MaterialGlobals _materialGlobals;
+        MaterialGlobals _materialGlobals{};
         /** @brief 이번 프레임의 추가 뷰(CCTV, 백미러, 분할 화면, PiP)입니다. 쉬는 뷰도 실립니다(`RenderViewRequest::_bRender`). */
-        vector<RenderViewRequest> _listView;
+        vector<RenderViewRequest> _listView{};
         /**
          * @brief 화면 2D(UI, 월드 글자) 그리기 목록입니다. 렌더 스레드가 위젯을 볼 수 없으므로 이것만 넘어갑니다. 글리프 아틀라스 업로드는 차분이라 `_deltas` 에 있다.
          * @details 렌더러가 자기 것과 바꿔치기로 받습니다(`FrameRenderer::executePacket`). 저장소가 돌아 다음 프레임에 다시 쓰입니다.
          */
-        CanvasFrameData _canvas;
+        CanvasFrameData _canvas{};
         /** @brief 주 시점의 출력 사각형, 해상도 배율, 끌 기능, 컷 표시입니다. */
-        RenderViewSettings _mainView;
+        RenderViewSettings _mainView{};
         /** @brief 비지 않으면 이 패킷을 그린 뒤 화면에 나간 이미지를 그 경로에 씁니다(자동화 시나리오의 `<Screenshot>`). 쓰지 못하고 사라지거나 덮이면 의무가 스스로 "쓰지 못함" 을 알린다. */
-        PacketScreenshotClaim _screenshot;
+        PacketScreenshotClaim _screenshot{};
         /**
          * @brief 이번 프레임에 그릴 미리보기 씬 패킷입니다(앞 `_scenePreviewCount` 개만 유효). 패킷마다 씬 하나, 스냅샷 하나, 출력 타깃 하나입니다.
          * @details 저장소는 남깁니다. 링을 돌며 다시 채우므로 미리보기 패킷의 스냅샷과 라이트 목록이 프레임마다 새로 할당되지 않습니다.
          *          렌더 스레드는 씬 키(`_sceneKey`)마다 따로 둔 렌더러로 그립니다(`OffscreenSceneRenderers`). 미리보기 패킷 안의 이 목록은 항상 비어 있습니다.
          */
-        vector<unique_ptr<RenderFramePacket>> _listScenePreview;
-        uint32                                _scenePreviewCount;
+        vector<unique_ptr<RenderFramePacket>> _listScenePreview{};
+        uint32                                _scenePreviewCount{ 0 };
         /** @brief 일회성 차분 · 알림입니다. 렌더 스레드가 받는 즉시 통째로 옮긴다(`RenderFramePacketDeltas`). 미리보기 패킷의 것은 늘 비어 있다. */
-        RenderFramePacketDeltas _deltas;
+        RenderFramePacketDeltas _deltas{};
         /** @brief 이 패킷을 그리는 렌더러를 고르는 씬 키입니다. 활성 씬(주 패킷), 미리보기 씬, 화면 밖 캡처(`OffscreenSceneRenderers::allocateCaptureSceneKey`) 가운데 하나입니다. */
-        SceneKey         _sceneKey;
-        RHITextureHandle _outputRenderTarget; ///< 주 출력의 오프스크린 RT(에디터 게임 뷰, 씬 뷰만 보일 때는 씬 뷰). 0 = 백버퍼 경로
+        SceneKey         _sceneKey{};
+        RHITextureHandle _outputRenderTarget{ 0 }; ///< 주 출력의 오프스크린 RT(에디터 게임 뷰, 씬 뷰만 보일 때는 씬 뷰). 0 = 백버퍼 경로
         /// @brief 그래프가 끝난 뒤 읽을 주 시점 첨부입니다(장면 캡처의 `readbackTransient`). 그 첨부의 마지막 쓰기를 버리지 않는다(언리얼 RDG `QueueTextureExtraction`). 비면 없다.
-        hashed_string _extractedAttachment;
-        uint32        _viewportWidth;  ///< 주 출력의 픽셀 너비 — 백버퍼 경로도 스왑체인 크기로 풀어 싣는다(0 은 정말 빈 화면, 최소화)
-        uint32        _viewportHeight; ///< 주 출력의 픽셀 높이(너비와 같은 규칙)
-        uint64        _frameIndex;
+        hashed_string _extractedAttachment{};
+        uint32        _viewportWidth{ 0 };  ///< 주 출력의 픽셀 너비 — 백버퍼 경로도 스왑체인 크기로 풀어 싣는다(0 은 정말 빈 화면, 최소화)
+        uint32        _viewportHeight{ 0 }; ///< 주 출력의 픽셀 높이(너비와 같은 규칙)
+        uint64        _frameIndex{ 0 };
         /** @brief 이 패킷을 그리는가입니다. `SimulationOnly` 면 렌더 스레드가 상태(업로드)만 받고 기록 · Present · 사진을 하지 않는다(`SimulationOnlyFrameCounterSubsystem`). */
-        FrameDrawMode _drawMode;
+        FrameDrawMode _drawMode{ FrameDrawMode::Draw };
         /** @brief 짓는 때까지 그리지 않은 프레임의 번호(`SimulationOnlyFrameCounterSubsystem::getLastSkippedSerial`)입니다 — 그린 패킷이 끝나면 따라잡기를 이 번호까지 적는다. */
-        uint64 _simulationOnlySerial;
+        uint64 _simulationOnlySerial{ 0 };
         /** @brief `_viewProj` · `_cameraPosition` 가 카메라에서 온 주 시점이면 1 입니다. 0 인 패킷은 그리지 않습니다(`FrameRenderer::executePacket` — 기본 카메라로 대신 그리지 않는다). `setMainView` 로만 켭니다. */
         uint8 _bHasViewProj : 1;
         uint8 _bValid       : 1;
@@ -170,44 +171,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved           : 2;
 
         RenderFramePacket()
-            : _gpuScene{}
-            , _settings{}
-            , _clearColor{ 0.12f, 0.15f, 0.18f, 1.0f }
-            , _cameraPosition{}
-            , _viewProj{}
-            , _shadow{}
-            , _lightDirIntensity{}
-            , _lightColorAmbient{}
-            , _listLight{}
-            , _pLightProbe{}
-            , _listLightCookie{}
-            , _listRealtimeProbe{}
-            , _listLensFlare{}
-            , _listDecal{}
-            , _sky{}
-            , _skyLight{}
-            , _fog{}
-            , _listLocalFogVolume{}
-            , _listMaskVolume{}
-            , _surfaceDeform{}
-            , _rainOcclusion{}
-            , _materialGlobals{}
-            , _listView{}
-            , _canvas{}
-            , _mainView{}
-            , _screenshot{}
-            , _listScenePreview{}
-            , _scenePreviewCount{ 0 }
-            , _deltas{}
-            , _sceneKey{}
-            , _outputRenderTarget{ 0 }
-            , _extractedAttachment{}
-            , _viewportWidth{ 0 }
-            , _viewportHeight{ 0 }
-            , _frameIndex{ 0 }
-            , _drawMode{ FrameDrawMode::Draw }
-            , _simulationOnlySerial{ 0 }
-            , _bHasViewProj{ SW_FALSE }
+            : _bHasViewProj{ SW_FALSE }
             , _bValid{ SW_FALSE }
             , _bHasLight{ SW_FALSE }
             , _bHasSky{ SW_FALSE }

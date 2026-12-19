@@ -231,7 +231,7 @@ namespace sw
         uint8 _bPeriodicDraw{ SW_FALSE };     ///< 지난번과 이번에 그린 프레임이 모두 건너뛴 프레임 뒤다(갱신 주기를 낮춘 뷰). 누적이 쌓이지 않아 사진 앞 정착이 기다리지 않는다
         uint8 _bUpscaleThisFrame{ SW_FALSE }; ///< 이번 프레임에 Present 가 FSR 1(EASU + RCAS)로 키운다(`prepareUpscale`)
         uint8 _bDrawPending{ SW_FALSE };      ///< 스케줄러가 그리라고 한 뒤 아직 그리지 못했다(렌더 텍스처 · 컬링 버퍼 대기) — `acceptDrawRequest` · `isDrawPending`
-        /// @brief 사각형 배율의 하한입니다(풀 배율 `_resolutionScale` 의 하한과 같다).
+        /// @brief 자동 렌더 배율이 줄이는 사각형 배율의 하한입니다. 카메라 풀 배율(`CameraRenderOutput::kMinResolutionScale`)과는 따로 정하는 값이다.
         static constexpr float32 kMinRectScale = 0.1f;
         /// @brief 이번 프레임 그리는 사각형입니다(`updateViewRect`) — 렌더 공간(장면 패스). 풀이 없으면 0 이다.
         RenderViewRect _rect{};
@@ -257,6 +257,10 @@ namespace sw
          * @details GPU 자원은 놓지 않는다. 부르는 쪽이 먼저 놓는다(`FrameRenderer::discardViewTargets`). 풀도 그쪽이 비운다.
          */
         void resetState();
+        /** @brief 이 뷰의 장면 깊이 첨부(`AttachmentNames::_sceneDepth`)입니다. 파이프라인이 두지 않았으면 텍스처가 빈 값입니다. */
+        TransientAttachmentPool::Attachment findSceneDepth() const;
+        /** @brief 이번 프레임의 뷰 투명 순서(배치 순서 · 입자 자리 · 순번 표 · 슬롯 스트림 깃발)를 비웁니다. 버퍼는 놓지 않는다(`FrameRenderer::releaseViewTransparentOrder`). */
+        void clearTransparentOrder();
 
         /**
          * @brief 이번 프레임 시간 누적 기록을 시작합니다 — 기록을 버릴지(`_bHistoryReset`)를 정하고 그렸다고 표시합니다.
@@ -359,7 +363,7 @@ namespace sw
         {
             _previousRect       = _rect;
             _previousRectScale  = computeRectScale();
-            const float32 scale = rectScale < kMinRectScale ? kMinRectScale : ( rectScale > 1.0f ? 1.0f : rectScale );
+            const float32 scale = MathUtil::clamp( rectScale, kMinRectScale, 1.0f );
             _rect._width        = scaleExtentToRect( _transientPool.getWidth(), scale );
             _rect._height       = scaleExtentToRect( _transientPool.getHeight(), scale );
             // 출력 공간도 같은 배율로 줄인다 — 자동 렌더 배율이 두 공간에 같은 비율로 들어 렌더 공간 첨부(깊이 · 속도)를 출력 공간 패스가 같은 UV 로 읽는다.
@@ -370,7 +374,7 @@ namespace sw
         static uint32 scaleExtentToRect( uint32 poolExtent, float32 scale )
         {
             const uint32 scaled = MathUtil::roundToInt<uint32>( static_cast<float32>( poolExtent ) * scale );
-            return poolExtent == 0 ? 0u : ( scaled < 1u ? 1u : ( scaled > poolExtent ? poolExtent : scaled ) );
+            return poolExtent == 0 ? 0u : MathUtil::clamp( scaled, 1u, poolExtent );
         }
         /** @brief 이번 사각형 / 풀 배율입니다. 풀이나 사각형이 없으면 1 입니다. */
         float2 computeRectScale() const
@@ -384,10 +388,6 @@ namespace sw
             return float2{ static_cast<float32>( _rect._width ) / static_cast<float32>( poolW ), static_cast<float32>( _rect._height ) / static_cast<float32>( poolH ) };
         }
         /**
-         * @brief 첨부 한 축(@p attachmentExtent)에서 사각형이 덮는 픽셀 수입니다. 풀 크기를 따르지 않는 첨부(그림자 맵)나 사각형이 풀 전체면 그대로입니다.
-         * @details 나눗수 첨부(반해상도)는 비율로 올림한다 — 사각형 가장자리 픽셀이 빠지지 않게.
-         */
-        /**
          * @brief 지난 프레임 첨부 한 축(@p attachmentExtent, 깊이 히스토리)에서 지난 프레임이 실제로 그린 사각형 픽셀 수입니다(`_previousRect` 그대로. 배율로 다시 셈하지 않아 1 픽셀도 어긋나지 않는다).
          * @details 깊이 히스토리를 읽는 쪽(가림 타일 · 컬링의 가림 판정 · GPU 입자 깊이 충돌)은 화면 UV 에 이 크기를 곱해 텍셀을 고른다 — 사각형 밖 옛 깊이를 읽지 않는다.
          *          지난 사각형이 없으면(처음 그리는 프레임) 첨부 전체이고, 첨부보다 크지 않다.
@@ -397,6 +397,10 @@ namespace sw
             const uint32 previous = bHorizontal ? _previousRect._width : _previousRect._height;
             return previous == 0 || previous > attachmentExtent ? attachmentExtent : previous;
         }
+        /**
+         * @brief 첨부 한 축(@p attachmentExtent)에서 사각형이 덮는 픽셀 수입니다. 풀 크기를 따르지 않는 첨부(그림자 맵)나 사각형이 풀 전체면 그대로입니다.
+         * @details 나눗수 첨부(반해상도)는 비율로 올림한다 — 사각형 가장자리 픽셀이 빠지지 않게.
+         */
         uint32 scaleToRect( uint32 attachmentExtent, bool bViewSized, RenderResolutionSpace space, bool bHorizontal ) const
         {
             const RenderViewRect& spaceRect  = space == RenderResolutionSpace::Output ? _outputRect : _rect;

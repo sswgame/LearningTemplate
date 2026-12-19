@@ -280,7 +280,7 @@ namespace sw
         if ( _gpuBuffers.take( buffer, owned ) == false )
             return false;
 
-        _bindless.releaseBufferIndices( buffer );
+        _bindless.releaseOwnedBy( buffer );
 
         outReleased._release = RHIReleaseQueue::makeKeepAlive( std::move( owned ) );
         return true;
@@ -332,22 +332,17 @@ namespace sw
         return true;
     }
 
+    bool D3D11RHIDevice::pollTextureTransferReadyNative()
+    {
+        return _device != nullptr && _immediateContext.isValid() && pollDeviceLost() == false;
+    }
+
     RHITransferSubmit D3D11RHIDevice::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
-        const RHITextureHandle         texture               = upload.getTexture();
-        D3D11RHIDevice::TextureRecord* pRecord               = resolveTexture( texture );
-        const bool                     bTextureNotUploadable = pRecord == nullptr || pRecord->_texture == nullptr || _immediateContext.isValid() == false;
-        if ( bTextureNotUploadable )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureUploadTextureDeviceContext", "submitTextureUpload: texture %# or the device context is not usable", texture.getPacked() );
+        const RHITextureHandle         texture = upload.getTexture();
+        D3D11RHIDevice::TextureRecord* pRecord = resolveTexture( texture );
+        if ( pRecord == nullptr || pRecord->_texture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
-        // 장치를 잃은 뒤에는 전송이 끝나지 않아 스테이징 예산도 돌아오지 않는다 — Busy 를 영원히 되풀이하지 않게 진입에서 거절한다(계약 2).
-        if ( pollDeviceLost() )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureUploadDeviceLost", "submitTextureUpload: the device was lost" );
-            return RHITransferSubmit::rejected();
-        }
 
         // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload).
         const RHITextureInfo& info     = upload.getInfo();
@@ -386,20 +381,10 @@ namespace sw
 
     RHITransferSubmit D3D11RHIDevice::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
-        const RHITextureHandle         texture                     = upload.getTexture();
-        D3D11RHIDevice::TextureRecord* pRecord                     = resolveTexture( texture );
-        const bool                     bTextureRegionNotUploadable = pRecord == nullptr || pRecord->_texture == nullptr || _immediateContext.isValid() == false;
-        if ( bTextureRegionNotUploadable )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureRegionUploadTextureMissingDepth", "submitTextureRegionUpload: texture %# is missing or the device context is not usable", texture.getPacked() );
+        const RHITextureHandle         texture = upload.getTexture();
+        D3D11RHIDevice::TextureRecord* pRecord = resolveTexture( texture );
+        if ( pRecord == nullptr || pRecord->_texture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
-        // 장치를 잃은 뒤에는 전송이 끝나지 않아 스테이징 예산도 돌아오지 않는다 — Busy 를 영원히 되풀이하지 않게 진입에서 거절한다(계약 2).
-        if ( pollDeviceLost() )
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureRegionUploadDeviceLost", "submitTextureRegionUpload: the device was lost" );
-            return RHITransferSubmit::rejected();
-        }
 
         const RHITextureRegionUploadDesc& desc        = upload.getRegion();
         const uint32                      rowBytes    = upload.getRowBytes();
@@ -485,15 +470,11 @@ namespace sw
 
     RHITransferSubmit D3D11RHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
-        const RHITextureHandle         texture             = checked.getTexture();
-        const RHITextureMipSpan&       outLayout           = checked.getLayout();
-        D3D11RHIDevice::TextureRecord* pRecord             = resolveTexture( texture );
-        const bool                     bTextureNotReadable = pRecord == nullptr || pRecord->_texture == nullptr || _device == nullptr || _immediateContext.isValid() == false;
-        if ( bTextureNotReadable || pollDeviceLost() ) // 장치를 잃었으면 진입에서 Rejected 다(계약 2)
-        {
-            SW_LOG_ERROR_ID( "D3D11.SubmitTextureReadbackTextureDeviceNot", "submitTextureReadback: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle         texture   = checked.getTexture();
+        const RHITextureMipSpan&       outLayout = checked.getLayout();
+        D3D11RHIDevice::TextureRecord* pRecord   = resolveTexture( texture );
+        if ( pRecord == nullptr || pRecord->_texture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
 
         // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback).
         // 깊이는 typeless(R24G8)로 만들어져 있다. 같은 포맷의 스테이징으로 통째로 복사하고 가져갈 때 0..1 float32 로 바꾼다(kRHIDepthReadbackFormat).
@@ -586,6 +567,7 @@ namespace sw
         record._arraySize = desc._arraySize;
         record._mipLevels = textureDesc.MipLevels;
         record._dimension = desc._dimension;
+        record._info      = RHITextureInfo::fromDesc( desc );
         record._bDepth    = bDepth ? 1 : 0;
         record._reserved  = 0;
 
@@ -695,25 +677,10 @@ namespace sw
         if ( _gpuTextures.take( texture, owned ) == false )
             return false;
 
-        _bindless.releaseTextureIndices( texture ); // 텍스처 UAV 번호도 함께 놓는다
+        _bindless.releaseOwnedBy( texture ); // 텍스처 UAV 번호도 함께 놓는다. SRV 표만 놓으면 UAV 번호가 부순 텍스처의 뷰를 쥔 채 남는다.
 
         outReleased._release = RHIReleaseQueue::makeKeepAlive( std::move( owned ) );
         return true;
-    }
-
-    uint64 D3D11RHIDevice::findAllocationBytesNative( RHIBufferHandle buffer ) const
-    {
-        ID3D11Buffer* const pResource = resolveBuffer( buffer );
-        if ( pResource == nullptr )
-            return kRHIMemoryUnknownBytes;
-        D3D11_BUFFER_DESC bufferDesc{};
-        pResource->GetDesc( &bufferDesc );
-        return bufferDesc.ByteWidth;
-    }
-
-    uint64 D3D11RHIDevice::findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& desc ) const
-    {
-        return RHIMemoryTracker::computeTextureLogicalBytes( desc );
     }
 
     bool D3D11RHIDevice::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
@@ -721,19 +688,7 @@ namespace sw
         const D3D11RHIDevice::TextureRecord* const pRecord = resolveTexture( texture );
         if ( pRecord == nullptr || pRecord->_texture == nullptr )
             return false;
-        D3D11_TEXTURE2D_DESC textureDesc{};
-        pRecord->_texture->GetDesc( &textureDesc );
-        // 깊이는 typeless 로 만들어 DXGI 역변환이 Unknown 을 준다. 레코드 깃발로 되돌린다.
-        outInfo._format               = pRecord->_bDepth != SW_FALSE ? constant::render::kDepthStencilFormat : DXGIFormatRow::fromNative( textureDesc.Format );
-        outInfo._width                = pRecord->_width;
-        outInfo._height               = pRecord->_height;
-        outInfo._mipLevels            = pRecord->_mipLevels;
-        outInfo._arraySize            = pRecord->_arraySize;
-        outInfo._dimension            = pRecord->_dimension;
-        outInfo._bRenderTarget        = ( textureDesc.BindFlags & D3D11_BIND_RENDER_TARGET ) != 0 ? SW_TRUE : SW_FALSE;
-        outInfo._bDepthStencil        = pRecord->_bDepth;
-        outInfo._bShaderResource      = pRecord->_srv != nullptr ? SW_TRUE : SW_FALSE;
-        outInfo._bUnorderedAccess     = ( textureDesc.BindFlags & D3D11_BIND_UNORDERED_ACCESS ) != 0 ? SW_TRUE : SW_FALSE;
+        outInfo                       = pRecord->_info;
         outInfo._bFirstUploadComplete = _transferSerials.isFirstUploadComplete( pRecord->_transferSerials ) ? SW_TRUE : SW_FALSE;
         return true;
     }
@@ -892,13 +847,7 @@ namespace sw
 
         const RenderState&    renderState = desc._renderState;
         D3D11_RASTERIZER_DESC rasterizerDesc{};
-        rasterizerDesc.FillMode              = ( renderState._fillMode == FillMode::Wireframe ) ? D3D11_FILL_WIREFRAME : D3D11_FILL_SOLID;
-        rasterizerDesc.CullMode              = ( renderState._cullMode == CullMode::Front ) ? D3D11_CULL_FRONT : ( ( renderState._cullMode == CullMode::Back ) ? D3D11_CULL_BACK : D3D11_CULL_NONE );
-        rasterizerDesc.FrontCounterClockwise = renderState._frontFace == FrontFace::CounterClockwise ? TRUE : FALSE;
-        rasterizerDesc.DepthClipEnable       = renderState._bEnableDepthClip != SW_FALSE ? TRUE : FALSE;
-        // 깊이 바이어스 — 다른 백엔드와 같은 상수 · 기울기 두 칸이다(FixedRenderState::_depthBias).
-        rasterizerDesc.DepthBias            = renderState._depthBias;
-        rasterizerDesc.SlopeScaledDepthBias = renderState._slopeScaledDepthBias;
+        RHIDxRenderState::fillRasterizer( renderState, rasterizerDesc );
         // 가위는 항상 켠다. 뷰포트를 바인딩하는 곳(setViewport, beginRenderPass, beginFrame)이 가위도 뷰포트 전체로 함께 바인딩하므로
         // setScissorRect 를 부르지 않은 드로우는 지금과 같다(언리얼 D3D11 래스터라이저 상태와 같은 방식).
         rasterizerDesc.ScissorEnable = TRUE;
@@ -916,35 +865,12 @@ namespace sw
             const BlendTargetState unusedTarget{};
             for ( uint32 targetIndex = 0; targetIndex < D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT; ++targetIndex )
             {
-                // 쓰지 않는 칸도 유효한 계수여야 한다(0 은 D3D11_BLEND 값이 아니다).
-                const BlendTargetState&         source = targetIndex < kMaxColorAttachments ? renderState._arrBlendTarget[targetIndex] : unusedTarget;
-                D3D11_RENDER_TARGET_BLEND_DESC& target = blendDesc.RenderTarget[targetIndex];
-                target.RenderTargetWriteMask           = static_cast<UINT8>( source._colorWriteMask ); // 비트가 같다(ColorWriteMask)
-                target.BlendEnable                     = source._bEnableBlend != SW_FALSE ? TRUE : FALSE;
-                target.SrcBlend                        = RHIDxRenderState::toBlend<D3D11_BLEND>( source._sourceColor );
-                target.DestBlend                       = RHIDxRenderState::toBlend<D3D11_BLEND>( source._destinationColor );
-                target.BlendOp                         = RHIDxRenderState::toBlendOp<D3D11_BLEND_OP>( source._colorOp );
-                target.SrcBlendAlpha                   = RHIDxRenderState::toBlend<D3D11_BLEND>( source._sourceAlpha );
-                target.DestBlendAlpha                  = RHIDxRenderState::toBlend<D3D11_BLEND>( source._destinationAlpha );
-                target.BlendOpAlpha                    = RHIDxRenderState::toBlendOp<D3D11_BLEND_OP>( source._alphaOp );
+                RHIDxRenderState::fillBlendTarget( targetIndex < kMaxColorAttachments ? renderState._arrBlendTarget[targetIndex] : unusedTarget, blendDesc.RenderTarget[targetIndex] );
             }
             D3D11_DEPTH_STENCIL_DESC dsDesc{};
-            dsDesc.DepthEnable                  = ( renderState._bEnableDepthTest != SW_FALSE ) ? TRUE : FALSE;
-            dsDesc.DepthWriteMask               = ( renderState._bEnableDepthWrite != SW_FALSE ) ? D3D11_DEPTH_WRITE_MASK_ALL : D3D11_DEPTH_WRITE_MASK_ZERO;
-            dsDesc.DepthFunc                    = RHIDxRenderState::toCompare<D3D11_COMPARISON_FUNC>( renderState._depthCompare );
-            dsDesc.StencilEnable                = renderState._bEnableStencil != SW_FALSE ? TRUE : FALSE;
-            dsDesc.StencilReadMask              = renderState._stencilReadMask;
-            dsDesc.StencilWriteMask             = renderState._stencilWriteMask;
-            dsDesc.FrontFace.StencilFailOp      = RHIDxRenderState::toStencilOp<D3D11_STENCIL_OP>( renderState._stencilFrontFail );
-            dsDesc.FrontFace.StencilDepthFailOp = RHIDxRenderState::toStencilOp<D3D11_STENCIL_OP>( renderState._stencilFrontDepthFail );
-            dsDesc.FrontFace.StencilPassOp      = RHIDxRenderState::toStencilOp<D3D11_STENCIL_OP>( renderState._stencilFrontPass );
-            dsDesc.FrontFace.StencilFunc        = RHIDxRenderState::toCompare<D3D11_COMPARISON_FUNC>( renderState._stencilFrontCompare );
-            dsDesc.BackFace.StencilFailOp       = RHIDxRenderState::toStencilOp<D3D11_STENCIL_OP>( renderState._stencilBackFail );
-            dsDesc.BackFace.StencilDepthFailOp  = RHIDxRenderState::toStencilOp<D3D11_STENCIL_OP>( renderState._stencilBackDepthFail );
-            dsDesc.BackFace.StencilPassOp       = RHIDxRenderState::toStencilOp<D3D11_STENCIL_OP>( renderState._stencilBackPass );
-            dsDesc.BackFace.StencilFunc         = RHIDxRenderState::toCompare<D3D11_COMPARISON_FUNC>( renderState._stencilBackCompare );
-            pso._stencilRef                     = renderState._stencilRef;
-            const bool bStateFailed             = isHrSuccess( _device->CreateBlendState( &blendDesc, pso._blendState.GetAddressOf() ), "CreateBlendState" ) == false ||
+            RHIDxRenderState::fillDepthStencil( renderState, dsDesc );
+            pso._stencilRef         = renderState._stencilRef;
+            const bool bStateFailed = isHrSuccess( _device->CreateBlendState( &blendDesc, pso._blendState.GetAddressOf() ), "CreateBlendState" ) == false ||
                                       isHrSuccess( _device->CreateDepthStencilState( &dsDesc, pso._depthStencilState.GetAddressOf() ), "CreateDepthStencilState" ) == false;
             if ( bStateFailed )
             {

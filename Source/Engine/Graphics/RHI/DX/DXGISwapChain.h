@@ -246,9 +246,6 @@ namespace sw
         void setForcedHDROutput( bool bForced ) { _bForcedHDROutput = bForced ? SW_TRUE : SW_FALSE; }
         /** @brief 창이 놓인 모니터가 받는 출력을 다시 묻습니다(창이 다른 모니터로 옮겨졌을 때). */
         void refreshDisplayOutputSupport() { _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() ); }
-        /** @brief 백버퍼 이미지 크기입니다. 개발 강제 회전이면 논리 크기와 너비 · 높이가 맞바뀌고, DXGI 가 창에 맞춰 늘려 보인다. */
-        RHIPhysicalExtent getImageExtent() const { return _rotation.getPhysicalExtent(); }
-        RHILogicalExtent  getLogicalExtent() const override { return _rotation._logicalExtent; }
 
     protected:
         DXGISwapChain()           = default;
@@ -303,7 +300,7 @@ namespace sw
             const HRESULT   resizeHr = resizeBuffers( getImageExtent(), DXGIFormatRow::toNative( format ) );
             if ( FAILED( resizeHr ) )
             {
-                SW_LOG_ERROR_ID( "DXGI.ColorSpaceResizeBuffersFailed", "ResizeBuffers to %# failed (HRESULT 0x%#)", RHIFormatInfo::getName( format ), static_cast<uint32>( resizeHr ) );
+                SW_LOG_ERROR_ID( "DXGI.ColorSpaceResizeBuffersFailed", "ResizeBuffers to %# failed (HRESULT 0x%#)", getEnumName( format ), static_cast<uint32>( resizeHr ) );
                 return from;
             }
             if ( applyDXGIColorSpace( _swapChain.Get(), to, toMetadata, isForcedHDROutput() ) )
@@ -314,8 +311,6 @@ namespace sw
 
     private:
         Microsoft::WRL::ComPtr<TNative> _swapChain;
-        /// @brief 마지막 생성 · 크기 변경의 회전과 논리 크기입니다. 이미지 크기는 여기서만 나온다(`getImageExtent`).
-        RHISurfaceRotation _rotation{};
         /// @brief 생성할 때 쓴 DXGI 플래그입니다. `ResizeBuffers` 가 같은 값을 다시 넘겨야 하고, 티어링 플래그는 Present 플래그와 짝이다.
         uint32 _swapChainFlags{ 0 };
         /// @brief SDR 일 때의 백버퍼 포맷입니다(요청값 = 실제값). 지금 포맷은 색 공간과 함께 정한다(`getFormat`).

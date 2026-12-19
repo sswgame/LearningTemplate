@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
-#include "Engine/Content/CookJob.h"
 
 namespace sw
 {
@@ -55,16 +54,13 @@ namespace sw
 
     bool ShaderCompileSession::isRecordFresh( const CookRecord& record, const CookJobDesc& desc )
     {
-        return isEveryInputFresh( record._listInput ) && CookJob::computeKey( desc, record._listInput ) == record._key;
+        return isEveryInputFresh( record._listInput ) && record.isKeyCurrent( desc );
     }
 
     bool ShaderCompileSession::isEveryInputFresh( const vector<CookInput>& listInput )
     {
         const CookInput* const pChanged = VectorUtil::findIf( listInput, [this]( const CookInput& input )
-        {
-            const expected<optional<uint64>> hash = computeInputHash( input );
-            return hash.has_value() == false || *hash != input._contentHash; // 읽지 못한 입력은 바뀐 것이다
-        } );
+        { return input.isChangedFrom( computeInputHash( input ) ); } );
         return pChanged == nullptr;
     }
 

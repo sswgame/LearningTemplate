@@ -54,7 +54,6 @@ namespace sw
 
         /** @brief 지금 보관 중인 아틀라스 페이지 수입니다(미러 기준). */
         uint32 getPageCount() const { return static_cast<uint32>( _listPage.size() ); }
-        /** @brief 마지막 `uploadPages` 가 받아들여진 업로드 제출 수입니다(전체 페이지와 구간의 합이며 진단과 테스트용입니다. `Busy` 는 세지 않습니다). */
 
         /**
          * @brief 한 페이지의 구간 목록이 @p maxRegionCount 를 넘으면 그 경계 상자 하나로 바꿉니다(순수 함수이며 테스트가 직접 부릅니다).
@@ -88,13 +87,13 @@ namespace sw
          */
         void uploadPage( IRHIDevice& device, AtlasPage& page );
         /** @brief 페이지 텍스처가 없으면 만들고 첫 전체 업로드를 표시합니다. 만들지 못해 페이지를 멈췄으면 false 입니다. */
-        bool ensurePageTexture( IRHIDevice& factory, AtlasPage& page );
+        bool ensurePageTexture( IRHIDevice& device, AtlasPage& page );
         /** @brief 새 페이지의 첫 업로드가 끝났으면 bindless 로 등록합니다. 아직 끝나지 않았거나 페이지를 멈췄으면 false 이며 이번 프레임은 더 올리지 않습니다. */
-        bool registerPage( IRHIDevice& factory, AtlasPage& page );
+        bool registerPage( IRHIDevice& device, AtlasPage& page );
         /** @brief 페이지 전체를 올립니다(`Busy` 는 더티 상태를 두고 다음 프레임). */
-        void uploadWholePage( IRHIDevice& factory, AtlasPage& page );
+        void uploadWholePage( IRHIDevice& device, AtlasPage& page );
         /** @brief 더티 구간을 합쳐 잇달아 냅니다(`Busy` 에서 멈추고 나머지는 다음 프레임). */
-        void uploadRegions( IRHIDevice& factory, AtlasPage& page );
+        void uploadRegions( IRHIDevice& device, AtlasPage& page );
         /** @brief 페이지를 멈춥니다: 오류를 남기고, `release` 전까지 그리지도 올리지도 않습니다(폴백 없이 실패를 드러냅니다). */
         void failPage( AtlasPage& page, string_view reason );
         /** @brief 페이지의 GPU 텍스처 · SRV 를 물러날 목록으로 옮기고 페이지를 새 텍스처 전 상태로 되돌립니다(모양이 바뀌었다 — 다음 `uploadPages` 가 새로 만들고 전체를 올린다). */

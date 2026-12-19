@@ -30,7 +30,7 @@ namespace sw
     using shadermath::GPUSkinParams;
     using shadermath::GPUSortParams;
 
-    /** @brief FrameRenderer 의 번역 단위들이 함께 쓰는 헬퍼입니다(이름 상수는 `RenderPassNames.h`). */
+    /** @brief FrameRenderer 의 번역 단위들이 함께 쓰는 헬퍼입니다(첨부 이름은 `AttachmentNames.h`). */
     struct FrameRendererUtil
     {
         static constexpr uint32 kDefaultTransientSize = 1280;
@@ -82,24 +82,6 @@ namespace sw
         }
 
         /**
-         * @brief GPU 인스턴스 회전의 기준 각속도와 편차 폭(라디안/초)입니다.
-         * @details 편차가 기준보다 커야 인스턴스마다 속도가 확연히 갈린다. 폭이 기준보다 작으면
-         *          속도 차이가 눈에 띄지 않아 결국 "다 같은 속도" 로 보인다. 그것이 이 패스를 만든 이유다.
-         *          instance_animation.hlsl 이 시드 해시로 [기준, 기준+폭) 에서 속도를 고르고 방향도 정한다.
-         */
-        static constexpr float32 kGPUSpinBaseSpeed  = 0.35f;
-        static constexpr float32 kGPUSpinSpeedRange = 1.75f;
-
-        /**
-         * @brief GPU 메시 모프의 변형 크기(로컬 단위)와 공간 주파수입니다.
-         * @details 도형이 모두 단위 크기(반지름 0.5)라 진폭이 0.5 에 가까우면 원점을 지나 뒤집힌다.
-         *          주파수는 정점마다 위상을 어긋나게 하는 값이다. 0 이면 도형이 통째로 커졌다 작아질 뿐
-         *          형태가 변하지 않아, 모프가 실제로 적용되었는지 이미지로 구분할 수 없다.
-         */
-        static constexpr float32 kMeshMorphAmplitude = 0.12f;
-        static constexpr float32 kMeshMorphFrequency = 6.0f;
-
-        /**
          * @brief 디스패치 한 번이 거르는 슬롯 수의 상한입니다. 뷰 표(`GPUCullParams::_views`, scene_compute_params.hlsli)가 상수 버퍼라 GL 의 UBO 최소 상한(16 KB) 안에 든다.
          *        그림자 캐스케이드 · 점광 타일 · 비 가림이 보통 이 안에 든다. 넘으면 디스패치를 하나 더 낸다(`FramePassRecorder::dispatchCullAndSort`).
          */
@@ -110,22 +92,5 @@ namespace sw
         static constexpr uint32 kCullPhaseLate   = SW_CULL_PHASE_LATE;
         /// @brief 가림 타일 한 변(px)입니다. 타일마다 지난 장면 깊이의 최대를 하나 둔다 — HZB 의 16 px 밉(`HZBLayout::kTileMip`, hzb_build.hlsl)이 쓴다.
         static constexpr uint32 kOcclusionTileSize = 16;
-
-        /**
-         * @brief IEEE half(16비트) 한 채널을 [0,1] 로 자른 8비트 값으로 바꿉니다.
-         * @details HDR 첨부를 PPM 으로 덤프할 때만 쓴다. 톤매핑하지 않고 그냥 자른다. 이 덤프는
-         *          이미지를 예쁘게 보려는 것이 아니라 그 단계에 무엇이 들어 있나 를 보려는 것이다.
-         */
-        static uint8 halfToUnorm8( uint16 bits )
-        {
-            const half value = half::fromBits( bits );
-            if ( ( bits & 0x8000u ) != 0u )
-                return 0; // 음수(-0 · 음의 NaN 포함)는 0으로 자른다.
-            if ( value.isFinite() == false )
-                return 255; // Inf 나 NaN 은 눈에 띄게 흰색으로 둔다. unorm8::fromFloat 는 NaN 을 0 으로 만들어 따로 가른다.
-            return unorm8::fromFloat( value.toFloat() ).getRaw();
-        }
-
-        // 이름 목록에서 있는 첫 첨부를 고르던 도우미(`pickFirstExisting`)는 지웠다 — 선언 대신 이름으로 짐작하는 모양이라 다시 쓰지 못하게 했다.
     };
 } // namespace sw

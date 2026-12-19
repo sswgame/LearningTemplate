@@ -357,11 +357,9 @@ namespace sw
 
     const CookInput* CookRecord::findChangedInput() const
     {
-        return VectorUtil::findIf( _listInput, [&]( const CookInput& input )
-        {
-            const expected<optional<uint64>> current = input.computeCurrentHash();
-            return current.has_value() == false || *current != input._contentHash; // 읽지 못한 입력은 바뀐 것이다 — 다시 굽는 길이 읽기 실패를 알린다
-        } );
+        // 읽지 못한 입력은 바뀐 것이다 — 다시 굽는 길이 읽기 실패를 알린다.
+        return VectorUtil::findIf( _listInput, []( const CookInput& input )
+        { return input.isChangedFrom( input.computeCurrentHash() ); } );
     }
 
     void DerivedDataSettings::validate( ValidationContext& context ) const

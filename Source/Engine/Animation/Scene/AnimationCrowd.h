@@ -124,7 +124,7 @@ namespace sw
     struct AnimationCrowdBucketKey
     {
         const Skeleton*      _pSkeleton{ nullptr };
-        IdentityToken        _skinDataID{}; ///< 스킨 원본의 내용 토큰(`Mesh::getSkinDataID`) — 키가 들고 있어 지운 원본의 주소가 다른 원본과 같아 보이지 않는다
+        IdentityToken        _skinDataID{}; ///< 스킨 원본의 내용 토큰(`Mesh::getContentID`) — 키가 들고 있어 지운 원본의 주소가 다른 원본과 같아 보이지 않는다
         const AnimationClip* _pClip{ nullptr };
         float32              _playRate{ 1.0f };
         uint32               _variation{ 0 };

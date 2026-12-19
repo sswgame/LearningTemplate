@@ -50,17 +50,6 @@ namespace sw
     class D3D11RHICommandContext;
 
     /**
-     * @struct D3D11RecordingState
-     * @brief "지금 이 Deferred Context 에 무엇이 바인딩되어 있나" 를 나타냅니다. 기록 스트림마다 있어야 하는 상태입니다.
-     * @details D3D12 의 `D3D12RecordingState` 와 같은 역할이다. 리스트마다 자기 Deferred Context 를
-     *          소유하는데 이 캐시가 디바이스 전역이면 서로의 바인딩 캐시를 덮어써서, 병렬 기록에서 한 패스의
-     *          드로우가 다른 패스의 PSO 와 정점 버퍼로 나간다. 주의: 인자 둘짜리 컨텍스트 생성자는 디바이스의
-     *          것을 가리키므로 즉시 컨텍스트 전용이다. 리스트 생성자는 자기 상태(`D3D11RHICommandContext::_ownState`)를 쓴다.
-     * @note `OpenGLRecordingState` 는 반대로 디바이스가 소유하는 것이 맞다. GL 은 커맨드 버퍼가
-     *       없는 상태 머신이라 실제 상태가 하나뿐이다. 기준은 "리스트마다 하나" 가 아니라
-     *       "기록 스트림마다 하나" 다.
-     */
-    /**
      * @struct D3D11ConstantBufferBindings
      * @brief 스테이지 · 슬롯마다 지금 건 상수 버퍼와 첫 상수입니다(감사 R-4 — 페이지 구간 바인딩의 그림자).
      * @details 같은 (버퍼, 첫 상수)면 다시 걸지 않고, 같은 버퍼를 오프셋만 바꿔 걸 때만 빈 칸을 먼저 건다(`D3D11RHICommandContext::setConstantBuffer`).
@@ -79,6 +68,17 @@ namespace sw
         void invalidate() { *this = D3D11ConstantBufferBindings{}; }
     };
 
+    /**
+     * @struct D3D11RecordingState
+     * @brief "지금 이 Deferred Context 에 무엇이 바인딩되어 있나" 를 나타냅니다. 기록 스트림마다 있어야 하는 상태입니다.
+     * @details D3D12 의 `D3D12RecordingState` 와 같은 역할이다. 리스트마다 자기 Deferred Context 를
+     *          소유하는데 이 캐시가 디바이스 전역이면 서로의 바인딩 캐시를 덮어써서, 병렬 기록에서 한 패스의
+     *          드로우가 다른 패스의 PSO 와 정점 버퍼로 나간다. 주의: 인자 둘짜리 컨텍스트 생성자는 디바이스의
+     *          것을 가리키므로 즉시 컨텍스트 전용이다. 리스트 생성자는 자기 상태(`D3D11RHICommandContext::_ownState`)를 쓴다.
+     * @note `OpenGLRecordingState` 는 반대로 디바이스가 소유하는 것이 맞다. GL 은 커맨드 버퍼가
+     *       없는 상태 머신이라 실제 상태가 하나뿐이다. 기준은 "리스트마다 하나" 가 아니라
+     *       "기록 스트림마다 하나" 다.
+     */
     struct D3D11RecordingState
     {
         /**
@@ -127,8 +127,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) 수명: 디바이스, 스왑체인, 프레임
         // ------------------------------------------------------------------------------
-        /** @brief 빈 D3D11 디바이스를 만듭니다. */
-        /** @brief @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
+        /** @brief 빈 D3D11 디바이스를 만듭니다. @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
         explicit D3D11RHIDevice( uint32 deviceGeneration );
         /** @brief D3D11 자원을 해제합니다. */
         ~D3D11RHIDevice() override;
@@ -186,8 +185,7 @@ namespace sw
          * @brief 장치 제거를 흉내 냅니다(개발 명령 `rhi.removeDevice`). D3D11 에는 `RemoveDevice` 가 없어 첫 `DXGI_ERROR_DEVICE_REMOVED` 를 본 뒤의 상태(전송 손실 표시)만 만듭니다.
          * @details 그 뒤의 전송 제출은 진입에서 `Rejected` 이다. GPU 는 실제로 살아 있어 프레임 · 대기는 계속 돈다(Vulkan 과 같은 한계).
          */
-        bool debugRemoveDevice() override;
-        /** @brief 장치 손실 표시를 든 전송 시리얼입니다(`IRHIDevice::isDeviceLost` 가 읽는다). */
+        bool debugRemoveDevice() override { return simulateDeviceLost( _device != nullptr ); }
         /**
          * @brief 런타임에 장치 제거 이유(`GetDeviceRemovedReason`)를 묻고, 제거됐으면 전송 손실로 표시합니다(`RHITransferSerials::markLost`). 어느 스레드에서나 부릅니다.
          * @details DXGI_ERROR_DEVICE_REMOVED · DEVICE_RESET · DEVICE_HUNG 등 제거 이유가 실패인 모든 경우가 이 한 곳으로 표시된다 — 호출 결과를 보는 자리마다 따로 표시하면 빠뜨린 자리의 티켓이
@@ -217,9 +215,6 @@ namespace sw
         void          refreshDisplayOutputSupport() override { _swapChain.refreshDisplayOutputSupport(); }
 
         RHIPhysicalExtent getBackBufferImageExtent() const override { return _swapChain.getImageExtent(); }
-
-        /** @brief VS 가 GPUScene 인스턴스 버퍼를 구조 버퍼 SRV(g_SwInstances, t4)로 읽을 수 있어 true 입니다. */
-        bool supportsInstancedSceneDraw() const override { return true; }
 
         /** @brief 텍스처 · 버퍼 등록 표의 그 자리에 핸들이 있으면 true 입니다(DX11 은 인덱스를 슬롯 바인딩으로 흉내 낸다). */
         bool isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override;
@@ -257,11 +252,6 @@ namespace sw
 
         /** @brief 커맨드 리스트를 즉시 컨텍스트의 현재 위치에서 실행합니다(ExecuteCommandList). */
         void executeCommandListInternal( IRHICommandList* pCmdList ) override;
-
-        /** @brief 살아 있는 커맨드 리스트를 등록합니다(소유하지 않는 참조). */
-        void registerCommandList( D3D11RHICommandContext* pCmdList );
-        /** @brief 등록을 해제합니다. */
-        void unregisterCommandList( D3D11RHICommandContext* pCmdList );
 
     private:
         /**
@@ -331,6 +321,7 @@ namespace sw
             uint32                                                 _arraySize; ///< 면 수
             uint32                                                 _mipLevels; ///< 밉 수
             RHITextureDimension                                    _dimension;
+            RHITextureInfo                                         _info; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). `describeTextureNative` 가 그대로 돌려준다
             /// @brief 이 텍스처에 마지막으로 제출한 쓰기 전송(업로드)의 시리얼입니다. 0 이면 전송한 적이 없습니다. bindless 등록이 이 전송이 끝났는지 확인합니다(`RHITransferSerials::isFirstUploadComplete`).
             RHITextureTransferSerials _transferSerials;
             uint8                     _bDepth   : 1;
@@ -344,6 +335,7 @@ namespace sw
                 , _arraySize{ 1 }
                 , _mipLevels{ 1 }
                 , _dimension{ RHITextureDimension::Texture2D }
+                , _info{}
                 , _bDepth{ SW_FALSE }
                 , _reserved{ 0 } {}
 
@@ -366,9 +358,6 @@ namespace sw
                 return ( slice < _arraySize && viewIndex < _listSliceDSV.size() ) ? _listSliceDSV[viewIndex].Get() : nullptr;
             }
         };
-
-        /** @brief setComputeRootConstants 의 실제 용량(dword)입니다. 네 백엔드 공통 안전값은
-         *         shaderslot::kRootConstantDwords(DX12 와 Vulkan 의 루트 상수, 푸시 상수 크기)입니다. */
 
         /// @brief VS/PS 와 래스터, 블렌드, 깊이 상태 묶음입니다.
         struct D3D11PipelineStateRecord
@@ -473,23 +462,6 @@ namespace sw
         /** @brief 앞에서부터 끝난 전송을 풀로 돌려주고 워터마크를 올립니다. `GetData`(플래그 0)가 GPU 에 내보내되 기다리지 않습니다. */
         void retireFinishedTransfers( const D3D11ImmediateContext::ScopedLock& context );
 
-        // ------------------------------------------------------------------------------
-        // bindless 레지스트리 접근자. 락을 여기 한 곳에 모아 둔다.
-        // 커맨드 기록(병렬 가능)이 인덱스로 읽고, register/unregister 가 push_back 으로 재할당하므로
-        // 원시 vector 를 직접 인덱싱하면 기록 스레드가 쓰레기를 읽는다. 읽기는 공유 락이라 병렬
-        // 기록끼리는 서로를 막지 않는다.
-        // ------------------------------------------------------------------------------
-        /** @brief 인덱스의 버퍼 핸들입니다. 범위 밖이면 0 입니다. */
-        RHIBufferHandle bindlessBufferAt( RHIBufferSRVIndex index ) const;
-        /** @brief 인덱스의 버퍼와 구간입니다(구간 등록이 아니면 오프셋 · 크기 0 — 버퍼 전체). 범위 밖이면 빈 구간입니다. */
-        RHIBufferSlice bindlessBufferSliceAt( RHIBufferSRVIndex index ) const;
-        /** @brief 인덱스의 텍스처 핸들입니다. 범위 밖이면 0 입니다. */
-        RHITextureHandle bindlessTextureAt( RHITextureSRVIndex index ) const;
-        /** @brief 인덱스의 UAV 입니다(참조를 하나 올려 반환합니다). 범위 밖이면 nullptr 입니다. */
-        Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> bindlessUAVAt( RHIUnorderedAccessIndex index ) const;
-        /** @brief UAV 인덱스가 가리키는 원본 버퍼 핸들입니다(없으면 0). SRV/UAV 해저드를 해소할 때 씁니다. */
-        RHIBufferHandle uavSourceBufferAt( RHIUnorderedAccessIndex index ) const;
-
         /** @brief 즉시 컨텍스트의 네이티브 상태가 지워졌습니다 — 프레임 스트림이 건 것을 다시 걸게 합니다. */
         void invalidateFrameStreamState();
         /** @brief 이 기록 스트림 · 바인드 포인트의 루트 상수 CB 를 확보합니다(없으면 만듭니다). */
@@ -559,6 +531,7 @@ namespace sw
         RHITextureHandle                createTextureNative( const RHITextureDesc& desc ) override;
         void                            setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;
         [[nodiscard]] bool              destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
+        [[nodiscard]] bool              pollTextureTransferReadyNative() override;
         [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
@@ -569,8 +542,6 @@ namespace sw
         [[nodiscard]] bool              rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
         RHITextureSRVIndex              reserveBindlessTextureIndexNative() override;
         [[nodiscard]] bool              activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
-        [[nodiscard]] uint64            findAllocationBytesNative( RHIBufferHandle buffer ) const override;
-        [[nodiscard]] uint64            findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const override;
         [[nodiscard]] bool              describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override;
         [[nodiscard]] bool              unregisterBindlessTextureNative( RHITextureSRVIndex index ) override;
         RHIBufferSRVIndex               registerBindlessBufferSRVNative( RHIBufferHandle buffer ) override;
@@ -592,7 +563,6 @@ namespace sw
         /** @brief UAV 를 레지스트리에 넣고 인덱스를 반환합니다. 반납된 슬롯을 먼저 씁니다. 버퍼 UAV 와 텍스처 UAV 가 같은 경로를 씁니다. @p owner 는 원본 자원입니다(부술 때 이 번호를 놓는다). */
         RHIUnorderedAccessIndex registerUAVView( ID3D11UnorderedAccessView* pUAV, const RHIBindlessOwner& owner );
 
-    private:
     private:
         Microsoft::WRL::ComPtr<ID3D11Device>  _device;
         Microsoft::WRL::ComPtr<IDXGIAdapter3> _memoryAdapter; ///< 디바이스가 쓰는 어댑터. GPU 메모리 사용량과 예산을 질의하는 데 쓴다.

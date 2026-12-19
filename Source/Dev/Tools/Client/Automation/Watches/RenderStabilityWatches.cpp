@@ -14,7 +14,6 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
-#include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
 
 namespace sw
 {

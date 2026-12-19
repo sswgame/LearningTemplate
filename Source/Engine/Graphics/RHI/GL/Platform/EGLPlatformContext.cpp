@@ -116,18 +116,8 @@ namespace sw
         }
         _pEGLSurface = surface;
 
-        // 4.6 을 먼저 시도하고 낮은 버전으로 물러난다(GLX 와 같은 목록).
-        static const EGLint kArrVersions[][2] = {
-            {4, 6},
-            {4, 5},
-            {4, 3},
-            {4, 2},
-            {4, 1},
-            {4, 0},
-            {3, 3}
-        };
         EGLContext context{ EGL_NO_CONTEXT };
-        for ( const EGLint( &ver )[2] : kArrVersions )
+        for ( const int32( &ver )[2] : kArrContextVersion )
         {
             const EGLint arrContextAttrib[] = {
                 EGL_CONTEXT_MAJOR_VERSION, ver[0],
@@ -214,11 +204,6 @@ namespace sw
     {
         if ( _pEGLDisplay != nullptr )
             eglMakeCurrent( static_cast<EGLDisplay>( _pEGLDisplay ), EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT );
-    }
-
-    void EGLPlatformContext::reacquireForFrame()
-    {
-        // EGL 은 프레임 시작에 컨텍스트를 다시 바인딩하지 않는다(GLX 와 같다). Wayland 에디터는 멀티 뷰포트를 끄므로 DC 를 바꿔 놓는 쪽이 없다.
     }
 
     void EGLPlatformContext::resize( uint32 width, uint32 height )

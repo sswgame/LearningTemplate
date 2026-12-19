@@ -257,37 +257,6 @@ namespace sw
         return pRecord != nullptr ? pRecord->_srv.Get() : nullptr;
     }
 
-    RHIBufferHandle D3D11RHIDevice::bindlessBufferAt( RHIBufferSRVIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._buffer.get( index )._buffer;
-    }
-
-    RHIBufferSlice D3D11RHIDevice::bindlessBufferSliceAt( RHIBufferSRVIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        const RHIBindlessResourceEntry     entry = _bindless._buffer.get( index );
-        return RHIBufferSlice{ entry._buffer, entry._sliceOffset, entry._sliceSize };
-    }
-
-    RHITextureHandle D3D11RHIDevice::bindlessTextureAt( RHITextureSRVIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._texture.get( index );
-    }
-
-    Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> D3D11RHIDevice::bindlessUAVAt( RHIUnorderedAccessIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._uav.get( index )._uav;
-    }
-
-    RHIBufferHandle D3D11RHIDevice::uavSourceBufferAt( RHIUnorderedAccessIndex index ) const
-    {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindless._mutex };
-        return _bindless._uav.get( index )._source._buffer;
-    }
-
     RHIBufferHandle D3D11RHIDevice::storeBuffer( Microsoft::WRL::ComPtr<ID3D11Buffer> buffer, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> srv )
     {
         if ( buffer == nullptr )
@@ -847,16 +816,6 @@ namespace sw
         return _transferSerials.isLost() || pollDeviceRemoved();
     }
 
-    bool D3D11RHIDevice::debugRemoveDevice()
-    {
-        if ( _device == nullptr )
-            return false;
-        SW_LOG_WARNING_ID( "D3D11.MarkingD3D11DeviceLost", "Marking the D3D11 device lost on request (rhi.removeDevice) - D3D11 cannot remove a device, so this is the state after the first "
-                                                           "DXGI_ERROR_DEVICE_REMOVED: later transfer submits are rejected" );
-        reportDeviceLost( "rhi.removeDevice" ); // 이미 잃은 장치여도 같은 상태다
-        return true;
-    }
-
     void D3D11RHIDevice::reportQueryFailure( HRESULT hr, const utf8* pStage )
     {
         if ( pollDeviceRemoved() == false )
@@ -1048,7 +1007,7 @@ namespace sw
         ensureTimestampResources();
         collectTimestampsForSlot();
         const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-        // 이 칸을 쓰던 kMaxFrameCountInFlight 앞 프레임이 끝나야 기록을 시작한다(DX12 · Vulkan · GL 과 같은 자리). 프레임 끝에서 기다리면
+        // 이 칸을 쓰던 kMaxFrameCountInFlight 앞 프레임이 끝나야 기록을 시작한다(DX12 · Vulkan 과 같은 자리. GL 은 endFrame 의 `retireFrameOnGPU` 에서 기다린다). 프레임 끝에서 기다리면
         // 다음 프레임이 칸별 상수 구간(`EngineConstantRing`)에 NO_OVERWRITE 로 쓸 때 그 구간을 아직 읽는 GPU 프레임이 남는다.
         (void)_frameFenceRing.waitForRecordingSlot( [this, &context]( uint32 slot, uint64 busySerial )
         {
@@ -1248,16 +1207,6 @@ namespace sw
     {
         if ( _frameStreamContext != nullptr )
             _frameStreamContext->onNativeStateCleared();
-    }
-
-    void D3D11RHIDevice::registerCommandList( D3D11RHICommandContext* pCmdList )
-    {
-        _liveCommandLists.add( pCmdList );
-    }
-
-    void D3D11RHIDevice::unregisterCommandList( D3D11RHICommandContext* pCmdList )
-    {
-        _liveCommandLists.remove( pCmdList );
     }
 
     void D3D11RHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )

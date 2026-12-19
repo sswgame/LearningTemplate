@@ -8,10 +8,24 @@
 
 namespace sw
 {
-    void RHIContractValidator::recordConstantBufferWriteInternal( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics )
+    void RHIContractValidator::beginConstantBufferFrame()
     {
-        if ( buffer != nullptr && _constantBufferWrites.recordWrite( buffer, offset ) == false )
+        ScopedLock<mutex> lock{ _constantBufferMutex };
+        _setConstantBufferWrites.clear();
+    }
+
+    bool RHIContractValidator::recordConstantBufferWriteInternal( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics )
+    {
+        if ( buffer == nullptr )
+            return true;
+        bool bFirstWrite = false;
+        {
+            ScopedLock<mutex> lock{ _constantBufferMutex };
+            bFirstWrite = _setConstantBufferWrites.insert( RHIBufferOffsetKey{ buffer, offset } ).second;
+        }
+        if ( bFirstWrite == false )
             diagnostics.reportConstantBufferRewrite( buffer, offset );
+        return bFirstWrite;
     }
 
     void RHIContractValidator::recordBufferUploadInternal( RHIBufferHandle buffer, const utf8* pWhat )

@@ -114,6 +114,7 @@ namespace sw
         static constexpr uint32 kDXGIFormatR16G16B16A16Float = 10;
         static constexpr uint32 kDXGIFormatR32G32Float       = 16;
         static constexpr uint32 kDXGIFormatR8G8B8A8Unorm     = 28;
+        static constexpr uint32 kDXGIFormatR8G8B8A8UnormSRGB = 29;
         static constexpr uint32 kDXGIFormatR16G16Float       = 34;
         static constexpr uint32 kDXGIFormatR32Float          = 41;
         static constexpr uint32 kDXGIFormatR16Float          = 54;
@@ -153,7 +154,7 @@ namespace sw
                 {      kDXGIFormatR32G32Float,                     { 1, 1, 8, RHIFormat::R32G32_FLOAT, "R32G32_FLOAT" }},
                 {                          24,           { 1, 1, 4, RHIFormat::R10G10B10A2_UNORM, "R10G10B10A2_UNORM" }},
                 {    kDXGIFormatR8G8B8A8Unorm,                 { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM, "R8G8B8A8_UNORM" }},
-                {                          29,       { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM_SRGB, "R8G8B8A8_UNORM_SRGB" }},
+                {kDXGIFormatR8G8B8A8UnormSRGB,       { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM_SRGB, "R8G8B8A8_UNORM_SRGB" }},
                 {      kDXGIFormatR16G16Float,                     { 1, 1, 4, RHIFormat::R16G16_FLOAT, "R16G16_FLOAT" }},
                 {         kDXGIFormatR32Float,                           { 1, 1, 4, RHIFormat::R32_FLOAT, "R32_FLOAT" }},
                 {         kDXGIFormatR16Float,                             { 1, 1, 2, RHIFormat::Unknown, "R16_FLOAT" }}, // 대응 RHIFormat 이 없다

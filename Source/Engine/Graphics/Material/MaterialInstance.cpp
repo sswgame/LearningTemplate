@@ -17,7 +17,6 @@
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIRenderResource.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 
@@ -27,33 +26,6 @@ namespace sw
     {
         struct MaterialInstanceInternal
         {
-            /// @brief 리플렉션의 상수버퍼 변수 · 구조화 요소 변수 · 리소스 바인딩 중에 이름이 같은 것이 있는지 봅니다.
-            static bool reflectionHasParam( const ShaderReflectionData& reflectionData, hashed_string paramName )
-            {
-                for ( const ShaderBufferInfo& cb : reflectionData._listConstantBuffer )
-                {
-                    for ( const ShaderVariableInfo& var : cb._listVariable )
-                    {
-                        if ( hashed_string( var._name.c_str() ) == paramName )
-                            return true;
-                    }
-                }
-                for ( const ShaderBufferInfo& element : reflectionData._listStructuredElement )
-                {
-                    for ( const ShaderVariableInfo& var : element._listVariable )
-                    {
-                        if ( hashed_string( var._name.c_str() ) == paramName )
-                            return true;
-                    }
-                }
-                for ( const ShaderReflectedBinding& resourceBinding : reflectionData._listResource )
-                {
-                    if ( hashed_string( resourceBinding._name.c_str() ) == paramName )
-                        return true;
-                }
-                return false;
-            }
-
             /**
              * @brief 부모의 매개변수 모양(셰이더 타입)이 쓰려는 값의 모양과 맞는지 봅니다. 어긋나면 로그 id 와 함께 false 입니다.
              * @details float4 글("0.5 0 0 0")을 스칼라(Float/Range)에 쓰면 패킹이 못 읽는 글로 거절한다. 부모에 없는 이름은 다른 변형이 쓸 수 있어 통과시킨다.
@@ -94,19 +66,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 부모가 선언한 정적 스위치를 이름이나 켬 키워드로 찾습니다(`Material::setStaticSwitch` 와 같은 규칙). 부모가 없거나 없으면 nullptr 입니다. */
-            static const MaterialStaticSwitch* findSwitch( const Material* pParent, hashed_string name )
-            {
-                if ( pParent == nullptr )
-                    return nullptr;
-                for ( const MaterialStaticSwitch& entry : pParent->getPermutations()._listStaticSwitch )
-                {
-                    if ( hashed_string( entry._name.c_str() ) == name || hashed_string( entry._keyword.c_str() ) == name )
-                        return &entry;
-                }
-                return nullptr;
-            }
-
             /** @brief 덮어쓴 텍스처 @p load 가 쥔 텍스처입니다. 없거나 실패했으면 nullptr(표지 없음)입니다. */
             static const Texture2D* findLoadedTexture( const TextureHandle& load ) { return load.isValid() && load.hasFailed() == false ? load.getOperation()->getTexture() : nullptr; }
 
@@ -139,12 +98,9 @@ namespace sw
         , _overrideRevision{}
         , _renderDataOverrideRevision{ 0 }
         , _pTextureDevice{ nullptr }
-        , _listCachedDefine{}
-        , _cachedPermutationHash{ 0 }
-        , _previousPermutationHash{ 0 }
+        , _defineCache{}
         , _parentPermutationHash{ 0 }
         , _parentLoadGeneration{ 0 }
-        , _bDefinesDirty{ SW_TRUE }
         , _bRebuildAll{ SW_TRUE }
         , _instReserved{ 0 }
         , _renderResourceHook{ make_unique<RHIRenderResourceHook<MaterialInstance>>( *this ) }
@@ -314,6 +270,11 @@ namespace sw
         return _kind == ValueKind::Text ? _text : MaterialPacking::formatFloats( _arrValue, getFloatCount() );
     }
 
+    const MaterialInstance::ValueOverride* MaterialInstance::findValueOverride( hashed_string name ) const
+    {
+        return VectorUtil::findBy<&ValueOverride::_name>( _listValueOverride, name );
+    }
+
     MaterialInstance::ValueOverride* MaterialInstance::findValueOverride( hashed_string name )
     {
         return VectorUtil::findBy<&ValueOverride::_name>( _listValueOverride, name );
@@ -342,9 +303,10 @@ namespace sw
 
     bool MaterialInstance::syncTextureOverrides( IRHIDevice* pRHI )
     {
-        if ( _listTextureOverride.empty() || engine::isEveryEngineSubsystemBound() == false )
+        TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
+        if ( _listTextureOverride.empty() || pTextures == nullptr )
             return false;
-        TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+        TextureCache& textures = *pTextures;
         bool          bChanged{ false };
         // 디바이스가 바뀌었으면 옛 디바이스로 요청한 것을 놓고 새로 요청한다(옛 것이 이미 죽었으면 clearRHI 가 먼저 와서 비웠다).
         if ( _pTextureDevice != nullptr && _pTextureDevice != pRHI )
@@ -418,11 +380,7 @@ namespace sw
     {
         if ( pOutSlot == nullptr || _pParentMaterial == nullptr )
             return;
-        const vector<RHITextureSRVIndex>& listParentSRV = _pParentMaterial->getMaterialTextureSRVs();
-        for ( uint32 slot = 0; slot < slotCount; ++slot )
-        {
-            pOutSlot[slot] = slot < listParentSRV.size() ? listParentSRV[slot] : kInvalidDescriptorIndex;
-        }
+        _pParentMaterial->copyTextureSRVs( pOutSlot, slotCount );
         for ( const TextureOverride& texture : _listTextureOverride )
         {
             const RHITextureSRVIndex srv = texture.getStableSRV();
@@ -443,9 +401,8 @@ namespace sw
             texture._assetPath.clear();
         }
         _listKeywordOverride.clear();
-        _bDefinesDirty = SW_TRUE;
-        _bRebuildAll   = SW_TRUE;
-        MaterialPermutation::recordPermutationChange( this );
+        _bRebuildAll = SW_TRUE;
+        _defineCache.markChanged( this );
         markRenderDirty();
     }
 
@@ -461,7 +418,7 @@ namespace sw
 
     bool MaterialInstance::setRuntimeSwitch( hashed_string keyword, bool bEnabled )
     {
-        const MaterialStaticSwitch* pSwitch = MaterialInstanceInternal::findSwitch( _pParentMaterial, keyword );
+        const MaterialStaticSwitch* pSwitch = _pParentMaterial != nullptr ? _pParentMaterial->getPermutations().findSwitch( keyword, true ) : nullptr;
         if ( pSwitch == nullptr )
         {
             SW_LOG_ERROR_ID( "MaterialInstance.KeywordUnknown", "Material instance: the parent material '%#' declares no static switch '%#'", getParentName(), keyword.c_str() );
@@ -476,8 +433,7 @@ namespace sw
         // 덮어쓰기는 스위치 이름으로 든다 — 키워드로 켜도 이름으로 켜도 한 칸이다.
         if ( MaterialInstanceInternal::insertOrAssign( _listKeywordOverride, hashed_string( pSwitch->_name.c_str() ), bEnabled ) == false )
             return true; // 이미 그 상태다 — 퍼뮤테이션이 그대로다
-        _bDefinesDirty = SW_TRUE;
-        MaterialPermutation::recordPermutationChange( this );
+        _defineCache.markChanged( this );
         markRenderDirty();
         return true;
     }
@@ -564,8 +520,7 @@ namespace sw
         for ( const pair<hashed_string, bool>& keywordOverride : _listKeywordOverride )
         {
             const hashed_string&  name    = keywordOverride.first;
-            MaterialStaticSwitch* pSwitch = VectorUtil::findIf( permutations._listStaticSwitch, [&name]( const MaterialStaticSwitch& entry )
-            { return hashed_string( entry._name.c_str() ) == name; } );
+            MaterialStaticSwitch* pSwitch = permutations.findSwitch( name, false );
             if ( pSwitch == nullptr )
             {
                 // 켠 뒤 부모를 다시 읽어 스위치가 없어졌다 — 부모가 선언한 칸만 define 이 되어, 쿠킹하지 않은 define 글이 퍼뮤테이션에 섞이지 않는다.
@@ -579,13 +534,11 @@ namespace sw
 
     bool MaterialInstance::getParameter( hashed_string name, string& outValue ) const
     {
-        for ( const ValueOverride& valueOverride : _listValueOverride )
+        const ValueOverride* pOverride = findValueOverride( name );
+        if ( pOverride != nullptr )
         {
-            if ( valueOverride._name == name )
-            {
-                outValue = valueOverride.makeText();
-                return true;
-            }
+            outValue = pOverride->makeText();
+            return true;
         }
         if ( _pParentMaterial != nullptr )
         {
@@ -628,7 +581,7 @@ namespace sw
     const vector<string>& MaterialInstance::getCachedShaderDefines() const
     {
         refreshCachedDefines();
-        return _listCachedDefine;
+        return _defineCache._listDefine;
     }
 
     void MaterialInstance::refreshCachedDefines() const
@@ -640,40 +593,35 @@ namespace sw
         {
             _parentPermutationHash = currentParentHash;
             _parentLoadGeneration  = currentParentLoadGeneration;
-            _bDefinesDirty         = SW_TRUE;
+            _defineCache._bDirty   = true; // 부모가 바뀐 것은 부모가 이미 변경으로 적었다
         }
 
-        if ( _bDefinesDirty == SW_TRUE )
+        _defineCache.refresh( [this]( vector<string>& outListDefine ) -> uint64
         {
-            _previousPermutationHash = _cachedPermutationHash; // 처음 만들 때는 0 이다
-            if ( _pParentMaterial != nullptr )
+            if ( _pParentMaterial == nullptr )
             {
-                // 부모와 같은 정의 함수 · 해시 규칙이다 — 렌더 상태 · 그리기 순서는 부모의 것이라 다른 렌더 상태의 부모가 한 배치로 합쳐지지 않는다.
-                Material::computeShaderDefines( _pParentMaterial->getDesc(), _pParentMaterial->getProperties(), makePermutations(), _pParentMaterial->getQualityLevel(),
-                                                _pParentMaterial->getMaxShaderLOD(), _listCachedDefine );
-                _cachedPermutationHash = _pParentMaterial->computePermutationHash( _listCachedDefine );
-            }
-            else
-            {
-                _listCachedDefine.clear();
+                outListDefine.clear();
                 Hasher defineHasher;
-                defineHasher.addEach( _listCachedDefine, TextCase::Exact );
-                _cachedPermutationHash = defineHasher.finish();
+                defineHasher.addEach( outListDefine, TextCase::Exact );
+                return defineHasher.finish();
             }
-            _bDefinesDirty = SW_FALSE;
-        }
+            // 부모와 같은 정의 함수 · 해시 규칙이다 — 렌더 상태 · 그리기 순서는 부모의 것이라 다른 렌더 상태의 부모가 한 배치로 합쳐지지 않는다.
+            Material::computeShaderDefines( _pParentMaterial->getDesc(), _pParentMaterial->getProperties(), makePermutations(), _pParentMaterial->getQualityLevel(),
+                                            _pParentMaterial->getMaxShaderLOD(), outListDefine );
+            return _pParentMaterial->computePermutationHash( outListDefine );
+        } );
     }
 
     uint64 MaterialInstance::getPermutationHash() const
     {
         refreshCachedDefines();
-        return _cachedPermutationHash;
+        return _defineCache._hash;
     }
 
     uint64 MaterialInstance::getPreviousPermutationHash() const
     {
         refreshCachedDefines();
-        return _previousPermutationHash;
+        return _defineCache._previousHash;
     }
 
     bool MaterialInstance::isParameterOverridden( hashed_string name ) const
@@ -684,16 +632,6 @@ namespace sw
         { return texture._name == name && texture._assetPath.empty() == false; } );
         return bTextureSet || VectorUtil::containsIf( _listKeywordOverride, [&name]( const pair<hashed_string, bool>& entry )
         { return entry.first == name; } );
-    }
-
-    bool MaterialInstance::validateParametersWithReflection( const ShaderReflectionData& reflectionData ) const
-    {
-        for ( const ValueOverride& valueOverride : _listValueOverride )
-        {
-            if ( MaterialInstanceInternal::reflectionHasParam( reflectionData, valueOverride._name ) == false )
-                return false;
-        }
-        return true;
     }
 
 } // namespace sw

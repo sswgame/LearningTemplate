@@ -7,6 +7,7 @@
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
@@ -18,7 +19,6 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
-#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 
 SW_TEST_FILE_BEGIN( TestRHITransfer )
 
@@ -70,6 +70,7 @@ namespace
             return RHITransferSubmit::accepted( _submitCount, kFakeDeviceGeneration );
         }
 
+        bool              pollTextureTransferReadyNative() override { return true; }
         RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return submit(); }
         RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return submit(); }
         RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return submit(); }
@@ -516,6 +517,29 @@ SW_TEST_CASE( RHITransferTest, FenceQueueStopsAtTheSlowerOfTwoQueues )
     SW_EXPECT_TRUE( serials.isComplete( graphicsFirst ) );
     SW_EXPECT_EQUAL( copySecond, serials.getWatermark() );
     SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
+}
+
+/**
+ * @brief [RHITransferTest] 전송 작업 풀: 큐 종류별로 따로 돌려주고, 비면 false 이며 꺼낼 칸을 건드리지 않고, takeAll 이 두 쪽을 모두 비운다
+ * @details 변이: 복사 큐 쪽과 그 밖 쪽을 한 목록으로 두면 둘째 단언(복사 큐에서 꺼낸 값)이 7 대신 3 이다.
+ */
+SW_TEST_CASE( RHITransferTest, TransferJobPoolKeepsQueueKindsApart )
+{
+    RHITransferJobPool<uint32> pool;
+    pool.give( true, 7u );
+    pool.give( false, 3u ); // 한 목록이면 맨 뒤의 이것이 먼저 나온다
+
+    uint32 job{ 0 };
+    SW_EXPECT_TRUE( pool.tryTake( true, job ) );
+    SW_EXPECT_EQUAL( 7u, job );
+    SW_EXPECT_FALSE( pool.tryTake( true, job ) );
+    SW_EXPECT_EQUAL( 7u, job );
+
+    pool.give( true, 9u );
+    vector<uint32> listTaken;
+    pool.takeAll( listTaken );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listTaken.size() );
+    SW_EXPECT_FALSE( pool.tryTake( false, job ) );
 }
 
 /**

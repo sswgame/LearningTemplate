@@ -3,7 +3,6 @@
 #include "Engine/Graphics/Shader/Compile/WebGPUShaderContainer.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/TextCursor.h"
@@ -14,37 +13,22 @@ namespace sw
     {
         struct WebGPUShaderContainerInternal
         {
-            static void appendWord( vector<uint8>& ioBytes, uint32 value )
-            {
-                const size_t offset = ioBytes.size();
-                ioBytes.resize( offset + sizeof( value ) );
-                Memory::copy( ioBytes.data() + offset, &value, sizeof( value ) );
-            }
-
-            [[nodiscard]] static bool readWord( vector_reference<const uint8> bytes, size_t& ioOffset, uint32& outValue )
-            {
-                if ( sizeof( outValue ) > bytes.size() - ioOffset ) // 자리는 늘 안쪽이다 — 크기를 더하지 않고 뺀다(웹의 32 비트 size_t)
-                    return false;
-                Memory::copy( &outValue, bytes.data() + ioOffset, sizeof( outValue ) );
-                ioOffset += sizeof( outValue );
-                return true;
-            }
-
-            /** @brief 머리를 읽고 SPIR-V · WGSL 구간을 찾습니다. 크기가 꾸러미 밖이면 false 입니다. */
+            /** @brief 머리를 읽고 SPIR-V · WGSL 구간을 찾습니다. 크기가 꾸러미 밖이면 false 입니다(`skipBytes` 가 남은 바이트로 견준다). */
             [[nodiscard]] static bool locate( vector_reference<const uint8> bytes, vector_reference<const uint8>& outSpirv, vector_reference<const uint8>& outWgsl )
             {
                 ByteReader reader{ bytes.data(), bytes.size() };
                 if ( WebGPUShaderContainer::kFormat.check( reader ).has_value() == false )
                     return false;
-                size_t offset = FormatDesc::kHeadBytes;
-                uint32 size   = 0;
-                if ( readWord( bytes, offset, size ) == false || size > bytes.size() - offset )
+                const uint32 spirvSize   = reader.readUint32();
+                const size_t spirvOffset = reader.getOffset();
+                if ( reader.hasFailed() || reader.skipBytes( spirvSize ) == false )
                     return false;
-                outSpirv = bytes.subspan( offset, size );
-                offset += size;
-                if ( readWord( bytes, offset, size ) == false || size > bytes.size() - offset )
+                const uint32 wgslSize   = reader.readUint32();
+                const size_t wgslOffset = reader.getOffset();
+                if ( reader.hasFailed() || reader.skipBytes( wgslSize ) == false )
                     return false;
-                outWgsl = bytes.subspan( offset, size );
+                outSpirv = bytes.subspan( spirvOffset, spirvSize );
+                outWgsl  = bytes.subspan( wgslOffset, wgslSize );
                 return true;
             }
 
@@ -232,10 +216,11 @@ namespace sw
         outBytes.clear();
         outBytes.reserve( sizeof( uint32 ) * 4 + spirv.size() + wgsl.size() );
         kFormat.write( outBytes );
-        WebGPUShaderContainerInternal::appendWord( outBytes, static_cast<uint32>( spirv.size() ) );
-        outBytes.insert( outBytes.end(), spirv.begin(), spirv.end() );
-        WebGPUShaderContainerInternal::appendWord( outBytes, static_cast<uint32>( wgsl.size() ) );
-        outBytes.insert( outBytes.end(), wgsl.begin(), wgsl.end() );
+        ByteWriter writer{ outBytes };
+        writer.writeUint32( static_cast<uint32>( spirv.size() ) );
+        writer.writeBytes( spirv.data(), spirv.size() );
+        writer.writeUint32( static_cast<uint32>( wgsl.size() ) );
+        writer.writeBytes( reinterpret_cast<const uint8*>( wgsl.data() ), wgsl.size() );
     }
 
     bool WebGPUShaderContainer::findSpirv( vector_reference<const uint8> bytes, vector_reference<const uint8>& outSpirv )

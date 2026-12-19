@@ -8,6 +8,7 @@
 #include "Core/Log/LogOnce.h"
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
+#include "Engine/Graphics/RHI/Backend/RHIIndirectDrawPath.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
@@ -62,14 +63,14 @@ namespace sw
         _pState             = &_ownState;
         _pDescriptorPoolSet = _entry._pDescriptorPoolSet;
         if ( _pDevice != nullptr )
-            _pDevice->registerCommandList( this );
+            _pDevice->_liveCommandLists.add( this );
     }
 
     VulkanRHICommandContext::~VulkanRHICommandContext()
     {
         if ( _bCommandList == SW_FALSE || _pDevice == nullptr )
             return;
-        _pDevice->unregisterCommandList( this );
+        _pDevice->_liveCommandLists.remove( this );
         _pDevice->recycleCommandListEntryDeferred( std::move( _entry ) );
     }
 
@@ -157,8 +158,6 @@ namespace sw
     {
         if ( _bCommandList == SW_FALSE || _entry._buffer == VK_NULL_HANDLE )
             return;
-
-        endRenderPass(); // 패스는 리스트를 넘지 못한다. 공용 패스 상태와 함께 닫는다
         requireVk( vkEndCommandBuffer( _entry._buffer ), "vkEndCommandBuffer (command list)" );
     }
 
@@ -275,12 +274,11 @@ namespace sw
     {
         VkCommandBuffer cmd = commandBuffer();
 
-        const bool   bBindColor = beginInfo._bBindColor != SW_FALSE;
-        const uint32 colorCount = bBindColor ? ( beginInfo._colorTargetCount > 0 ? beginInfo._colorTargetCount : 1u ) : 0u;
+        const uint32 colorCount = beginInfo.getBoundColorCount();
         const bool   bHasDepth  = beginInfo._depthTarget != nullptr; // 둘 다 없는 패스는 공용 입구가 거절했다(`hasMissingTarget`)
 
         RHITextureHandle colorHandles[kMaxColorAttachments]{};
-        for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount && attachmentIndex < kMaxColorAttachments; ++attachmentIndex )
+        for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
         {
             colorHandles[attachmentIndex] = beginInfo._arrColorTarget[attachmentIndex];
         }
@@ -301,7 +299,7 @@ namespace sw
         if ( bUseComposite )
         {
             VulkanRHIRenderPassCache::CompositeKey key{};
-            key._colorCount = ( colorCount > kMaxColorAttachments ) ? kMaxColorAttachments : colorCount;
+            key._colorCount = colorCount;
             for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
             {
                 key._arrColor[colorIndex]        = colorHandles[colorIndex];
@@ -742,11 +740,9 @@ namespace sw
         VkCommandBuffer cmd = commandBuffer();
         if ( _pDevice->_objects._pipelineLayout.get() == VK_NULL_HANDLE )
             return false;
-        // 백엔드 계약(네 백엔드 같음): 등록된 그래픽스 PSO 없이 그리면 오류로 멈춘다. 기본 파이프라인으로 대신 그리지 않는다 — PSO 가 0 이면
-        // 부르는 쪽이 드로우를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · PSO 를 걸지 않은 드로우).
-        const VulkanRHIDevice::VulkanPipelineStateRecord* pRecord = _pDevice->_pipelineStates.get( _bindings._graphicsPSO );
-        if ( pRecord == nullptr || pRecord->_pipeline.get() == VK_NULL_HANDLE )
-            reportFatalError( "Vulkan draw without a registered graphics PSO (handle %#)", _bindings._graphicsPSO.getPacked() );
+        const VulkanRHIDevice::VulkanPipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.get( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
+                                                                                     []( const VulkanRHIDevice::VulkanPipelineStateRecord& record )
+        { return record._pipeline.isValid(); } );
         if ( _pState->_boundNativeGraphicsPSO != _bindings._graphicsPSO )
         {
             vkCmdBindPipeline( cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pRecord->_pipeline.get() );
@@ -771,11 +767,9 @@ namespace sw
 
     bool VulkanRHICommandContext::prepareDispatch()
     {
-        // 백엔드 계약(네 백엔드 같음): 등록된 컴퓨트 PSO 없이 디스패치하면 오류로 멈춘다. 앞 디스패치의 파이프라인으로 대신 돌지 않고 조용히 건너뛰지도 않는다 — PSO 가 0 이면
-        // 부르는 쪽이 디스패치를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · 컴퓨트 PSO 를 걸지 않은 디스패치).
-        const VulkanRHIDevice::VulkanPipelineStateRecord* pRecord = _pDevice->_pipelineStates.get( _bindings._computePSO );
-        if ( pRecord == nullptr || pRecord->_pipeline.get() == VK_NULL_HANDLE )
-            reportFatalError( "Vulkan dispatch without a registered compute PSO (handle %#)", _bindings._computePSO.getPacked() );
+        const VulkanRHIDevice::VulkanPipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.get( _bindings._computePSO ), RHIBindPoint::Compute,
+                                                                                     []( const VulkanRHIDevice::VulkanPipelineStateRecord& record )
+        { return record._pipeline.isValid(); } );
         if ( _pState->_boundNativeComputePSO != _bindings._computePSO )
         {
             vkCmdBindPipeline( commandBuffer(), VK_PIPELINE_BIND_POINT_COMPUTE, pRecord->_pipeline.get() );
@@ -784,23 +778,11 @@ namespace sw
         return flushBindings( RHIBindPoint::Compute );
     }
 
-    void VulkanRHICommandContext::drawNative( uint32 vertexCount, uint32 startVertex )
-    {
-        drawInstancedNative( vertexCount, 1, startVertex, 0 );
-    }
-
     void VulkanRHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
     {
-        const bool bEmptyDraw = vertexCount == 0 || instanceCount == 0;
-        if ( bEmptyDraw || prepareDraw( false ) == false )
+        if ( prepareDraw( false ) == false )
             return;
         vkCmdDraw( commandBuffer(), vertexCount, instanceCount, startVertex, startInstance );
-    }
-
-    void VulkanRHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
-    {
-        if ( _pDevice != nullptr )
-            _pDevice->writeConstantBuffer( write );
     }
 
     void VulkanRHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
@@ -838,23 +820,12 @@ namespace sw
 
     void VulkanRHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
     {
-        const bool bEmptyDraw = indexCount == 0 || instanceCount == 0;
-        if ( bEmptyDraw || prepareDraw( true ) == false )
+        if ( prepareDraw( true ) == false )
             return;
         vkCmdDrawIndexed( commandBuffer(), indexCount, instanceCount, startIndex, baseVertex, startInstance );
     }
 
-    void VulkanRHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
-    {
-        recordIndirectDraw( args, true );
-    }
-
-    void VulkanRHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
-    {
-        recordIndirectDraw( args, false );
-    }
-
-    void VulkanRHICommandContext::recordIndirectDraw( const RHICheckedIndirectArgs& args, bool bIndexed )
+    void VulkanRHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed )
     {
         static_assert( sizeof( VkDrawIndexedIndirectCommand ) == sizeof( RHIDrawIndexedIndirectCommand ), "the indexed indirect layout must match Vulkan's" );
         static_assert( sizeof( VkDrawIndirectCommand ) == sizeof( RHIDrawIndirectCommand ), "the indirect layout must match Vulkan's" );
@@ -862,9 +833,9 @@ namespace sw
         const RHIBufferHandle                      countBuffer = args.getCountBuffer();
         const VulkanRHIDevice::VulkanBufferRecord* pCount      = countBuffer != nullptr ? _pDevice->resolveAllocatedBuffer( countBuffer ) : nullptr;
         const uint32                               drawCount   = args.getCommandCount();
-        const IndirectDrawPath                     path        = selectIndirectDrawPath( countBuffer != nullptr, _pDevice->_bDrawIndirectCount != 0, pCount != nullptr && pCount->_buffer != VK_NULL_HANDLE,
-                                                                                         drawCount, _pDevice->_bMultiDrawIndirect != SW_FALSE );
-        if ( path == IndirectDrawPath::Drop )
+        const RHIIndirectDrawPath                  path        = RHIIndirectDrawPathInfo::select( countBuffer != nullptr, _pDevice->_bDrawIndirectCount != 0,
+                                                                                                  pCount != nullptr && pCount->_buffer != VK_NULL_HANDLE, _pDevice->_bMultiDrawIndirect != SW_FALSE );
+        if ( path == RHIIndirectDrawPath::Drop )
         {
             SW_LOG_ERROR_ONCE_ID( "Vulkan.IndirectCountBufferDestroyed", "Vulkan indirect draw: the count buffer %# is destroyed - the draw is dropped", countBuffer.getPacked() );
             return;
@@ -879,12 +850,12 @@ namespace sw
         const uint32                     stride  = static_cast<uint32>( bIndexed ? sizeof( VkDrawIndexedIndirectCommand ) : sizeof( VkDrawIndirectCommand ) );
         const uint32                     offset  = args.getArgumentOffset();
         VkCommandBuffer                  cmd     = commandBuffer();
-        if ( path == IndirectDrawPath::CountBuffer )
+        if ( path == RHIIndirectDrawPath::CountBuffer )
         {
             countFn( cmd, pArgs->_buffer, offset, pCount->_buffer, args.getCountOffset(), drawCount, stride );
             return;
         }
-        if ( path == IndirectDrawPath::MultiDraw )
+        if ( path == RHIIndirectDrawPath::MultiDraw )
         {
             drawFn( cmd, pArgs->_buffer, offset, drawCount, stride );
             return;

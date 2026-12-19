@@ -5,6 +5,7 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/Serialization/VarIntUtil.h"
@@ -183,6 +184,13 @@ namespace sw
     void BitWriter::writeFloat( float32 value )
     {
         writeBits( BitUtil::floatToBits( value ), 32 );
+    }
+
+    void BitWriter::writeFloat3( const float3& value )
+    {
+        writeFloat( value._x );
+        writeFloat( value._y );
+        writeFloat( value._z );
     }
 
     void BitWriter::writeVarUint( uint64 value )
@@ -370,6 +378,14 @@ namespace sw
             return 0.0f;
         }
         return value;
+    }
+
+    float3 BitReader::readFiniteFloat3()
+    {
+        const float32 x = readFiniteFloat();
+        const float32 y = readFiniteFloat();
+        const float32 z = readFiniteFloat();
+        return float3{ x, y, z };
     }
 
     float32 BitReader::readFloatBits()

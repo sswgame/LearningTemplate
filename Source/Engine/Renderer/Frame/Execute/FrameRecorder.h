@@ -32,6 +32,7 @@
 
 namespace sw
 {
+    struct CanvasDrawList;
     class FrameExtensionHost;
     struct ExtensionFramePass;
     struct FrameRenderState;
@@ -342,7 +343,6 @@ namespace sw
         void executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc );
         /** @brief 패스 종류 하나의 실행 함수입니다(종류 → 실행 함수 표의 칸). */
         using PassExecutor = void ( FrameRecorder::* )( const PassExecuteInput& );
-        struct PassExecutorTable; ///< FrameRecorderPasses.cpp — 뷰 패스 종류마다 칸 하나
         /** @brief 종류 @p type 의 실행 함수입니다(배열 칸 하나). 뷰 패스 종류가 아니면 nullptr 입니다. */
         static PassExecutor findPassExecutor( RenderPassKind type );
         /** @brief 그림자 패스입니다. 깊이 첨부의 역할이 그릴 타일을 고른다(ShadowMap 이면 방향광 캐스케이드, LocalShadowMap 이면 점광 · 스폿 타일). */
@@ -357,8 +357,7 @@ namespace sw
          * @brief @p targetName 하나에 풀스크린 삼각형을 그립니다. 열지 못하면 아무것도 하지 않습니다.
          * @param pNamedTextureSRV 이름 바인딩 패스가 머티리얼 칸 띠에 차례로 거는 SRV(`shaderslot::kMaterialTextureCount` 개, `bindForDraw` 의 머티리얼 칸 인자). 없으면 nullptr.
          */
-        void executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const float4& passClearColor,
-                                    const RHITextureSRVIndex* pNamedTextureSRV = nullptr );
+        void executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const RHITextureSRVIndex* pNamedTextureSRV = nullptr );
         /**
          * @brief 출력 위에 그리는 풀스크린 패스(안개 · 화면 공간 반사 · 왜곡 적용 · TAA)의 뼈대입니다. 선언 입력을 걸고 첫 컬러 출력을 열어 삼각형 하나를 그립니다.
          * @details PSO 가 없으면 입력도 걸지 않고 패스도 열지 않아 출력은 앞 패스의 그림 그대로다. `executeFullscreenInto` 는 PSO 가 없어도 첫 사용의 Clear 로 출력을 비우므로
@@ -391,6 +390,12 @@ namespace sw
         void executeTransparentPass( const PassExecuteInput& input );
         /** @brief 장면 색 사본입니다. 원본 색 입력을 선언한 컬러 출력으로 복사합니다(반투명 앞 — 물의 굴절이 읽는다). 셰이더 · PSO 가 없습니다. */
         void executeSceneColorCopyPass( const PassExecuteInput& input );
+        /** @brief 모듈 확장 패스의 읽기를 역할 이름으로 걸고 컬러(와 깊이) 타깃을 엽니다(`drawModuleFullscreen` · `drawExtensionElements`). 열지 못하면 false 입니다. */
+        bool beginExtensionPass( FramePassContext& context, const ExtensionFramePass& pass );
+        /** @brief 패스 자원 표를 비우고 패스 종류와 상관없는 프레임 자원(라이트 · 표면 변형 층 · 비 가림)을 겁니다 — XML 패스와 모듈 패스가 함께 부른다. */
+        void preparePassBindings( FramePassContext& context );
+        /** @brief 첨부 @p source 를 @p destination 으로 통째로 복사하고 대상을 이번 프레임에 칠한 것으로 적습니다. 둘 중 하나가 이번 프레임에 없으면 false 입니다. */
+        bool copyAttachment( FramePassContext& context, const hashed_string& source, const hashed_string& destination );
         /** @brief 인버티드 헐 외곽선입니다. 와이어프레임 · 표면 값 보기에서는 빠집니다. */
         void executeMeshOutlinePass( const PassExecuteInput& input );
         /** @brief 인스턴스 강조 패스(HighlightOutline · HighlightSense · 실루엣 HighlightOccludedMask · HighlightOccluded)를 실행합니다. 패스의 강조 방식이 있는 배치만 그리고, 그 안에서 그 방식의 인스턴스만 정점이 남습니다. */
@@ -405,8 +410,11 @@ namespace sw
         void executeFogPass( const PassExecuteInput& input );
         /** @brief 화면 왜곡 누적 — 왜곡 머티리얼의 반투명 배치가 오프셋을 선언한 출력에 더한다. 왜곡이 없는 뷰는 기록하지 않는다. */
         void executeDistortionPass( const PassExecuteInput& input );
-        /** @brief 화면 왜곡 적용 — 장면 색 사본을 오프셋만큼 비껴 읽어 장면 색에 쓴다. 왜곡이 없는 뷰는 기록하지 않는다(출력이 이미 맞다). */
-        void executeDistortionApplyPass( const PassExecuteInput& input );
+        /**
+         * @brief 출력 위에 그리는 패스(TAA · 화면 왜곡 적용)입니다. 이 뷰에서 빠진 패스(출력이 원본에 이어졌다 — 후처리를 끈 뷰의 TAA, 왜곡 없는 뷰)는 기록하지 않고,
+         *        아니면 패스 PSO 로 `executeFullscreenOverOutput` 를 탄다.
+         */
+        void executeOverOutputPass( const PassExecuteInput& input );
         /** @brief 화면 공간 반사 패스입니다 — 세기가 있는 후처리 뷰에서만 장면 색 위에 반사를 블렌드합니다. */
         void executeScreenSpaceReflectionPass( const PassExecuteInput& input );
         /**
@@ -422,8 +430,6 @@ namespace sw
         void executeDecalPass( const PassExecuteInput& input );
         /** @brief 렌즈 플레어 패스(`RenderPassKind::LensFlare`)를 실행합니다. 주 시점이 아니거나 스프라이트가 없으면 그리지 않습니다. 스프라이트는 `LensFlareSpriteBuffer` 가 기록 전에 올렸다. */
         void executeLensFlarePass( const PassExecuteInput& input );
-        /** @brief TAA 와 히스토리 갱신입니다. 후처리를 끈 뷰와 컷 프레임은 원본을 넘깁니다. */
-        void executeTAAPass( const PassExecuteInput& input );
         /** @brief 최종 출력(백버퍼 · 캡처 · 렌더 텍스처)으로의 블릿입니다. 화면 사각형 · 정수 업스케일 뷰포트를 적용합니다. */
         void executePresentPass( const PassExecuteInput& input );
         /** @brief 화면 2D 를 주 출력에 그립니다. 주 출력에 마지막으로 그리는 뷰만 그립니다. */
@@ -435,12 +441,21 @@ namespace sw
          *          화면에 나가지 않는 캡처(크기를 덮어쓴 출력)와 렌더 텍스처 · 호스트 타깃 뷰도 그리지 않는다. 언리얼이 디버그 캔버스를 하이레스 스크린샷 뒤 뷰포트에 그리는 순서와 같다.
          */
         void drawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target );
+        /** @brief 캔버스 목록 @p list 를 대상 @p to 에 기존 내용 위로(Load) 그립니다. PSO 는 대상 포맷의 캔버스 출력 PSO 이고, @p colorVisionMode 는 색각 보기(0 이면 끔)입니다. */
+        void drawCanvasTo( FramePassContext& context, const PresentTarget& to, const CanvasDrawList& list, uint32 quadBase, uint32 colorVisionMode );
+        /**
+         * @brief 주 출력을 쓰는 패스(Present · Canvas)의 끝 단계입니다. 스왑체인의 마지막 쓰기 패스면 캡처를 화면에 복사하고(미리 돌린 화면은 그리기가 이미 했다)
+         *        출력에서 사진을 뜬 뒤, 개발 겹치기를 화면에 그립니다(`drawDevOverlay`).
+         */
+        void finishSwapchainOutput( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target );
         /**
          * @brief XML 이 선언한 입력을 역할 이름으로 모두 바인딩합니다. 풀스크린 패스가 공통으로 씁니다.
          * @details 역할은 로드 시점에 해석해 둔다(`_listResolvedInput`). 여기서 바인딩하는 목록과 검증이 대조한 목록이 같으므로
          *          "선언은 했는데 바인딩되지 않는 입력" 이 생기지 않는다. 쇼 플래그로 끈 역할은 건너뛴다.
          */
         void registerDeclaredInputs( FramePassContext& context, const RenderGraphPassDesc& passDesc );
+        /** @brief 선언한 입력 가운데 역할이 @p listRole 에 든 것만 역할 이름으로 겁니다(빠진 패스의 출력은 `registerPassTexture` 가 거르고 셰이더는 그 역할의 기본값을 쓴다). */
+        void registerInputRoles( FramePassContext& context, const RenderGraphPassDesc& passDesc, std::initializer_list<EngineTextureRole> listRole );
         /** @brief 패스 @p passDesc 가 쓴 기록 첨부(`_history` 출력)를 기록 텍스처로 복사합니다 — 패스 종류와 상관없는 패스 끝 단계입니다(`executePass`). */
         void copyOutputHistories( FramePassContext& context, const RenderGraphPassDesc& passDesc );
         /**
@@ -450,6 +465,13 @@ namespace sw
         void bindOutputHistory( FramePassContext& context, const RenderGraphPassDesc& passDesc );
         /** @brief 이름 바인딩 컴퓨트 패스(`RenderPassInputBinding::Name`)를 돌립니다 — 루트 상수를 선언 차례로 채워 출력 크기만큼 디스패치한다(`executeComputePass` 가 부른다). */
         void executeNamedComputePass( const PassExecuteInput& input, const ComputePipeline& pipeline, const TransientAttachmentPool::Attachment& output );
+        /** @brief 컴퓨트로 그리는 패스(파이프라인 컴퓨트 · 일반 풀스크린의 컴퓨트 구현)의 PSO 와 RW 출력(첫 컬러 출력)을 찾습니다. 둘 중 하나가 없으면 오류를 한 번 남기고 false 입니다. */
+        [[nodiscard]] bool tryFindComputeOutput( const PassExecuteInput& input, ComputePipeline& outPipeline, TransientAttachmentPool::Attachment& outOutput );
+        /**
+         * @brief 첫 출력의 지난 기록을 이번 프레임에 읽을 수 있으면 셰이더 읽기로 옮기고 그 SRV 를 돌려줍니다(이름 바인딩 패스의 기록 칸).
+         * @return 버리는 프레임 · 등록되지 않은 기록이면 무효 번호입니다 — 셰이더가 기록 없이 시작한다.
+         */
+        RHITextureSRVIndex prepareOutputHistoryRead( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const;
         /** @brief 이름 바인딩 풀스크린 패스(`RenderPassKind::Fullscreen`)를 그립니다 — 입력 · 출력 기록 · 값을 PassCB 끝 칸에 이름으로 걸고 첫 컬러 출력에 풀스크린 삼각형 하나를 그린다. */
         void executeFullscreenPass( const PassExecuteInput& input );
         /** @brief 패스 @p passDesc 의 첫 컬러 출력의 기록입니다(시간 누적 패스가 자기 지난 출력을 읽는다). 기록이 없으면 nullptr 입니다. */
@@ -496,16 +518,14 @@ namespace sw
          * @details 아틀라스 렌더 패스를 열기 전에 부른다(다른 깊이 대상 · 상태 전환). 캐시를 쓰지 않는 프레임 · 복원 PSO 가 없을 때는 false 이고 그림자 패스는 지금처럼 다 그린다.
          */
         [[nodiscard]] bool prepareShadowCacheLayer( FramePassContext& context, const hashed_string& atlasName, bool bTransparentBatch );
-        /** @brief 컬러(및 깊이) 패스를 시작합니다. 열지 못하면 false 를 반환하며, 그때는 그리지도 닫지도 않습니다(`beginColorPassMrt` 도 같습니다). */
-        bool beginColorPass( FramePassContext& context, const hashed_string& colorName, const hashed_string& depthName, const float4& clearColor,
-                             RHIRenderPassLoadOp colorLoad, RHIRenderPassLoadOp depthLoad );
+        /** @brief 컬러(및 깊이) 패스를 시작합니다. 열지 못하면 false 를 반환하며, 그때는 그리지도 닫지도 않습니다(`beginColorPassMrt` 도 같습니다). 클리어 색은 타깃 첨부의 선언입니다. */
+        bool beginColorPass( FramePassContext& context, const hashed_string& colorName, const hashed_string& depthName, RHIRenderPassLoadOp colorLoad, RHIRenderPassLoadOp depthLoad );
         /**
-         * @brief MRT 컬러 패스를 시작합니다.
+         * @brief MRT 컬러 패스를 시작합니다. 타깃마다 클리어 색은 그 첨부의 선언입니다(`getTargetClearColor`).
          * @return 열었으면 true 입니다. 컬러 타깃 이름 중 이번 프레임에 없는 것이 있으면 열지 않고 false 를 반환하며 오류를 한 번 남깁니다.
          *         없는 첨부의 핸들 0 은 무효라 RHI 가 패스를 열지 않고 알리지만, 어느 첨부가 없는지는 여기서 알린다.
          */
-        bool beginColorPassMrt( FramePassContext& context, const hashed_string* pColorNames, const float4* pTargetClearColor,
-                                const RHIRenderPassLoadOp* pColorLoad, uint32 colorCount, const hashed_string& depthName,
+        bool beginColorPassMrt( FramePassContext& context, const hashed_string* pColorNames, const RHIRenderPassLoadOp* pColorLoad, uint32 colorCount, const hashed_string& depthName,
                                 RHIRenderPassLoadOp depthLoad );
         /** @brief 깊이 전용 패스를 시작합니다. */
         void beginDepthOnlyPass( FramePassContext& context, const hashed_string& depthName, RHIRenderPassLoadOp depthLoad );
@@ -659,6 +679,8 @@ namespace sw
         bool drawModuleFullscreen( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant );
         /** @brief `ExtensionPassContext::drawProxyElements` 의 몸체입니다. */
         bool drawExtensionElements( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant );
+        /** @brief 모듈 패스 그리기 둘의 앞머리입니다 — 프로그램 · 커맨드 리스트가 없거나 상수가 상한을 넘으면 키마다 한 번 알리고 false 입니다. */
+        static bool canDrawExtensionPass( const FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant );
 
         /**
          * @brief 그래프가 끝난 뒤 주 시점의 부동소수 컬러 패스 출력을 NaN · Inf 감시 컴퓨트로 훑게 합니다(`IRenderDebugChecks::recordNanCheck`). 꺼져 있으면(`-gv_nanCheck` 없음 · 에뮬 백엔드 · 개발 도구 없음) 아무것도 하지 않는다.
@@ -725,11 +747,18 @@ namespace sw
          * @details 패스 몸통은 텍스처를 옮길 수 없어(`IRHIPassCommandList`) 실행기가 몸통 앞에서 부른다(`onGraphPassExecute`). 개발 전용이다.
          */
         void prepareVisualizedAttachment( IRHICommandList& cmd ) const;
+        /**
+         * @brief 주 시점에서 `gpu.show` 가 고른 첨부를 찾습니다. 보기가 꺼졌거나 추가 뷰면 false 입니다.
+         * @details @p outTarget 은 이 뷰 풀의 첨부이고, 이름이 intern 되지 않았거나 풀에 없으면 텍스처가 빈 값입니다(부르는 쪽이 알린다).
+         */
+        [[nodiscard]] bool tryFindVisualizedTarget( string& outAttachment, hashed_string& outName, TransientAttachmentPool::Attachment& outTarget ) const;
         /** @brief 지금 그리는 뷰의 트랜지언트 풀입니다. */
         TransientAttachmentPool&       activePool() { return _pActiveView->_transientPool; }
         const TransientAttachmentPool& activePool() const { return _pActiveView->_transientPool; }
         /** @brief 지금 그리는 뷰가 추가 뷰면 true 입니다. */
         bool isRenderingExtraView() const { return _pActiveView != _pMainView; }
+        /** @brief 지금 그리는 뷰의 보기 모드가 장면 효과(하늘 · 안개 · 외곽선 · 렌즈 플레어)를 그리면 true 입니다(`RenderViewModeInfo::usesSceneEffects`). */
+        bool usesSceneEffects() const;
 
     private:
         IRHIDevice* const&         _pDevice; ///< 렌더러의 `_pDevice` 변수를 참조합니다(생성자 참고)
@@ -805,10 +834,6 @@ namespace sw
         uint32 _disabledInputRoleMask;
         /// @brief 지난 프레임에 그린 추가 뷰 수입니다.
         uint32 _lastRenderedExtraViewCount;
-        /// @brief 머티리얼 버퍼가 없어 그리지 않은 배치를 한 번만 알리기 위한 래치입니다. 드로우 경로이므로 프레임마다 로그를 찍으면 안 됩니다.
-        atomic<uint8> _bMaterialBufferMissingLogged;
-        /// @brief 컬러 타깃이 없어 패스를 건너뛴다는 것을 한 번만 알리기 위한 래치입니다. 패스 경로이므로 프레임마다 로그를 찍으면 안 됩니다.
-        atomic<uint8> _bMissingColorTargetLogged;
 
         // 아래는 패스 콜백 안에서 갱신되고, 패스 콜백은 같은 레벨끼리 병렬로 돈다(RenderGraph::executeParallel).
         // 비트필드로 두면 인접 비트를 쓰는 다른 패스와 같은 바이트를 read-modify-write 해서

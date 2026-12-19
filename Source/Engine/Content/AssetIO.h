@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -16,6 +17,9 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/ContentSource.h"
+
+#include <type_traits>
+#include <utility>
 
 namespace sw
 {
@@ -86,6 +90,29 @@ namespace sw
         [[nodiscard]] static bool readBinaryAsset( const AssetID& id, ByteRange range, vector<uint8>& outBytes );
 
         /**
+         * @brief 에셋 하나를 통째로 읽어 @p parse( 읽은 바이트 ) 에 넘깁니다. 바이너리 에셋 형식의 `loadFromAsset` 입구가 쓴다(XML 은 `XMLReadUtil::readAssetDocument`).
+         * @param pWhat 못 읽었을 때 알릴 종류 이름입니다(예: "애니메이션 클립"). 결과가 bool 이면 nullptr 일 때 알리지 않는다(있는지 떠보는 로더). `expected<void>` 면 오류 글에 싣는다.
+         * @return 못 읽으면 @p parse 를 부르지 않고 false(또는 NotFound 오류)다. 읽었으면 @p parse 의 결과다.
+         */
+        template <typename TParse>
+        [[nodiscard]] static auto readWholeBinaryAsset( const AssetID& id, const utf8* pWhat, TParse&& parse ) -> decltype( parse( std::declval<const vector<uint8>&>() ) )
+        {
+            using Result = decltype( parse( std::declval<const vector<uint8>&>() ) );
+            vector<uint8> bytes;
+            if constexpr ( std::is_same_v<Result, bool> )
+            {
+                if ( readWholeBinaryAssetOrReport( id, pWhat, bytes ) == false )
+                    return false;
+            }
+            else
+            {
+                if ( readWholeBinaryAssetOrReport( id, nullptr, bytes ) == false )
+                    return unexpected( makeUnreadableBinaryError( id, pWhat ) );
+            }
+            return parse( bytes );
+        }
+
+        /**
          * @brief 에셋의 @p range 를 비동기로 읽습니다(전체는 `ByteRange::whole()`, 텍스처 밉 · 셀 · 내비 타일은 구간). 찾는 순서는 `readBinaryAsset` 와 같고(낱개 파일 · 팩, OS 경로는 오류), 읽기는
          *        `engine::getSubsystem<AsyncFileIOSubsystem>()` 가 합니다. 팩 항목의 압축 해제 · CRC 는 완료를 받은 태스크 워커에서 합니다.
          * @details 찾는 일(낱개 파일의 존재 확인 · 팩 색인)은 부른 스레드에서 하고, 바이트 읽기만 IO 스레드로 갑니다. 낱개 파일은 `IContentFileSource::readAsync`,
@@ -115,5 +142,11 @@ namespace sw
          */
         [[nodiscard]] static AssetFolderListing collectAssets( const AssetID& folderID, string_view extension, vector<AssetID>& outListID );
         // VFS 팩 매니저는 `AssetManager` 가 소유하고 엔진 범위에 건다 — 이 입구는 `engine::findSubsystem<PackManager>()`(서비스 표의 칸)로 읽는다. 정적 칸을 두지 않는다.
+
+    private:
+        /** @brief 통째로 읽습니다. 못 읽었고 @p pWhat 이 있으면 오류 로그(`AssetIO.BinaryAssetUnreadable`)를 남긴다(`readWholeBinaryAsset` 몸통). */
+        [[nodiscard]] static bool readWholeBinaryAssetOrReport( const AssetID& id, const utf8* pWhat, vector<uint8>& outBytes );
+        /** @brief 못 읽은 바이너리 에셋의 NotFound 오류입니다(`readWholeBinaryAsset` 의 `expected` 갈래). */
+        [[nodiscard]] static Error makeUnreadableBinaryError( const AssetID& id, const utf8* pWhat );
     };
 } // namespace sw

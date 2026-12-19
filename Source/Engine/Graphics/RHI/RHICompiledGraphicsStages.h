@@ -13,6 +13,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
+#include "Engine/Graphics/RHI/RHIGraphicsStageShape.h"
 #include "Engine/Graphics/RHI/RHIThreadGroupSize.h"
 
 namespace sw
@@ -35,26 +36,21 @@ namespace sw
 
     /**
      * @struct RHICompiledGraphicsStages
-     * @brief 그래픽스 PSO 하나의 스테이지 바이트코드와, 앞단이 서술체에서 판정한 사실들입니다(`RHIShaderRequest::resolveGraphics` 와 같은 규칙).
+     * @brief 그래픽스 PSO 하나의 스테이지 바이트코드와, 앞단이 서술체에서 판정한 스테이지 구성(기반 `RHIGraphicsStageShape`, `RHIShaderRequest::resolveGraphics` 가 정한 값)입니다.
      */
-    struct SW_API RHICompiledGraphicsStages
+    struct SW_API RHICompiledGraphicsStages : RHIGraphicsStageShape
     {
         RHICompiledShaderStage _vertex;
-        RHICompiledShaderStage _pixel;                  ///< `_bHasPixelShader` 가 0 이면 비었다
-        RHICompiledShaderStage _geometry;               ///< `_bHasGeometryShader` 가 0 이면 비었다
-        RHICompiledShaderStage _hull;                   ///< `_bHasTessellation` 이 0 이면 비었다
-        RHICompiledShaderStage _domain;                 ///< `_bHasTessellation` 이 0 이면 비었다
-        RHICompiledShaderStage _compute;                ///< 서술체가 컴퓨트 경로를 들었을 때만(DX11 이 그래픽스 레코드에 함께 단다)
-        uint32                 _numRenderTargets;       ///< 파이프라인이 선언할 컬러 RT 수(뎁스 전용이면 0, 그 밖엔 1 이상)
-        uint32                 _consumedAttributeMask;  ///< 정점 셰이더가 실제로 읽는 정점 속성 비트(`RHIShaderRequest::computeConsumedVertexAttributeMask`)
-        uint32                 _vertexSlotMask;         ///< 그 속성이 읽는 정점 버퍼 슬롯 비트(`RHIShaderRequest::toVertexSlotMask`)
-        uint8                  _bHasVertexShader   : 1; ///< 서술체에 정점 경로가 있었다
-        uint8                  _bHasPixelShader    : 1;
-        uint8                  _bDepthOnly         : 1;
-        uint8                  _bHasGeometryShader : 1;
-        uint8                  _bHasTessellation   : 1;
-        uint8                  _bHasComputeShader  : 1;
-        [[maybe_unused]] uint8 _reserved           : 2;
+        RHICompiledShaderStage _pixel;                 ///< `_bHasPixelShader` 가 0 이면 비었다
+        RHICompiledShaderStage _geometry;              ///< `_bHasGeometryShader` 가 0 이면 비었다
+        RHICompiledShaderStage _hull;                  ///< `_bHasTessellation` 이 0 이면 비었다
+        RHICompiledShaderStage _domain;                ///< `_bHasTessellation` 이 0 이면 비었다
+        RHICompiledShaderStage _compute;               ///< 서술체가 컴퓨트 경로를 들었을 때만(DX11 이 그래픽스 레코드에 함께 단다)
+        uint32                 _consumedAttributeMask; ///< 정점 셰이더가 실제로 읽는 정점 속성 비트(`RHIShaderRequest::computeConsumedVertexAttributeMask`)
+        uint32                 _vertexSlotMask;        ///< 그 속성이 읽는 정점 버퍼 슬롯 비트(`RHIShaderRequest::toVertexSlotMask`)
+        uint8                  _bHasVertexShader  : 1; ///< 서술체에 정점 경로가 있었다
+        uint8                  _bHasComputeShader : 1;
+        [[maybe_unused]] uint8 _reserved          : 6;
 
         RHICompiledGraphicsStages() noexcept;
     };

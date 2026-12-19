@@ -81,8 +81,8 @@ namespace sw
          * @brief 렌더 스레드 프레임 끝(endFrame 뒤 — 그 프레임이 그린 내용이 들어 있다)입니다. 렌더 타깃 창의 CPU 읽기 요청과 `gpu.inspect` 의 첨부 값 덤프를 처리한다.
          * @details 렌더 타깃 읽기는 기다리지 않는 전송(다음 프레임들이 폴링), 픽셀 덤프는 개발 명령 한 번에 한 번 GPU 를 기다린다.
          */
-        virtual void serviceAfterFrameEnd( IRHIDevice& factory ) = 0;
-        /** @brief 진행 중인 렌더 타깃 읽기의 전송 티켓을 버립니다 — 팩토리보다 오래 살지 않게 렌더 스레드를 멈출 때 부른다. */
+        virtual void serviceAfterFrameEnd( IRHIDevice& device ) = 0;
+        /** @brief 진행 중인 렌더 타깃 읽기의 전송 티켓을 버립니다 — 장치보다 오래 살지 않게 렌더 스레드를 멈출 때 부른다. */
         virtual void discardRenderTargetRead() = 0;
         /** @brief 장치 자원을 놓습니다(렌더러가 장치 자원을 놓을 때). 여러 번 불러도 된다. */
         virtual void release( IRHIDevice* pDevice ) = 0;
@@ -95,7 +95,7 @@ namespace sw
         /** @brief 걸린 만들기 함수로 하나 만듭니다. 걸린 것이 없으면(배포 · 전용 서버) nullptr 입니다. */
         [[nodiscard]] static unique_ptr<IRenderDebugChecks> create();
         /** @brief 만들기 함수를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 것이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(이미지에 하나다). */
-        [[nodiscard]] static Subscription subscribe( const Factory* pFactory );
+        [[nodiscard]] static Subscription subscribe( const Factory* pDevice );
 
         /** @struct Registrar @brief 개발 도구가 정적 객체로 만들기 함수를 겁니다 — 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
         SW_DEFINE_STATIC_REGISTRAR( Registrar, const Factory*, &IRenderDebugChecks::subscribe );
@@ -118,13 +118,23 @@ namespace sw
         RenderDebugRegistrySubsystem( const RenderDebugRegistrySubsystem& )            = delete;
         RenderDebugRegistrySubsystem& operator=( const RenderDebugRegistrySubsystem& ) = delete;
 
+        /** @brief 아무 스레드가 켜고(`request`) 렌더 스레드가 다음 프레임에 한 번 꺼내는(`take`) 요청 하나입니다. 여러 번 켜도 한 번 처리한다. */
+        class RequestFlag
+        {
+        public:
+            void request() { _bRequested.store( SW_TRUE, std::memory_order_release ); }
+            /** @brief 요청이 있으면 꺼내고 true 입니다(렌더 스레드). */
+            [[nodiscard]] bool take() { return _bRequested.exchange( SW_FALSE, std::memory_order_acq_rel ) != SW_FALSE; }
+
+        private:
+            atomic<uint8> _bRequested{ SW_FALSE };
+        };
+
         // ------------------------------------------------------------------------------
         // 1) 렌더 그래프 사본
         // ------------------------------------------------------------------------------
-        /** @brief 다음 프레임에 그래프 사본을 만들어 달라고 요청합니다. */
-        void requestGraphCapture() { _bGraphCaptureRequested.store( SW_TRUE, std::memory_order_release ); }
-        /** @brief 요청이 있으면 꺼내고 true 입니다(렌더 스레드). */
-        [[nodiscard]] bool takeGraphCaptureRequest() { return _bGraphCaptureRequested.exchange( SW_FALSE, std::memory_order_acq_rel ) != SW_FALSE; }
+        /** @brief 다음 프레임에 그래프 사본을 만들어 달라는 요청입니다. */
+        RequestFlag& getGraphCaptureRequest() { return _graphCaptureRequest; }
         /** @brief 사본을 공개합니다(렌더 스레드). */
         void publishGraphs( vector<RenderGraphSnapshot> listGraph );
         /** @brief 공개할 때마다 느는 번호입니다(0 이면 아직 없다). */
@@ -181,10 +191,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 3) 그래프 밖 버퍼
         // ------------------------------------------------------------------------------
-        /** @brief 다음 프레임에 버퍼 목록을 공개해 달라고 요청합니다. */
-        void requestBufferList() { _bBufferListRequested.store( SW_TRUE, std::memory_order_release ); }
-        /** @brief 목록 요청이 있으면 꺼내고 true 입니다(렌더 스레드). */
-        [[nodiscard]] bool takeBufferListRequest() { return _bBufferListRequested.exchange( SW_FALSE, std::memory_order_acq_rel ) != SW_FALSE; }
+        /** @brief 다음 프레임에 버퍼 목록을 공개해 달라는 요청입니다. */
+        RequestFlag& getBufferListRequest() { return _bufferListRequest; }
         /** @brief 목록을 공개합니다(렌더 스레드). */
         void publishBufferList( vector<RenderBufferEntry> listEntry );
         /**
@@ -212,18 +220,14 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 4) 메시 정점 대조
         // ------------------------------------------------------------------------------
-        /** @brief 다음 프레임에 그리는 메시의 GPU 정점을 CPU 정점과 견주어 달라고 요청합니다(`MeshVertexCheck` — 결과는 로그). */
-        void requestMeshVertexCheck() { _bMeshVertexCheckRequested.store( SW_TRUE, std::memory_order_release ); }
-        /** @brief 대조 요청이 있으면 꺼내고 true 입니다(렌더 스레드). */
-        [[nodiscard]] bool takeMeshVertexCheckRequest() { return _bMeshVertexCheckRequested.exchange( SW_FALSE, std::memory_order_acq_rel ) != SW_FALSE; }
+        /** @brief 다음 프레임에 그리는 메시의 GPU 정점을 CPU 정점과 견주어 달라는 요청입니다(`MeshVertexCheck` — 결과는 로그). */
+        RequestFlag& getMeshVertexCheckRequest() { return _meshVertexCheckRequest; }
 
         // ------------------------------------------------------------------------------
         // 5) RHI 계약 검사
         // ------------------------------------------------------------------------------
-        /** @brief 다음 프레임에 RHI 공통 입구의 계약을 확인해 달라고 요청합니다(`RHIContractCheck` — 결과는 로그). */
-        void requestRHIContractCheck() { _bRHIContractCheckRequested.store( SW_TRUE, std::memory_order_release ); }
-        /** @brief 계약 검사 요청이 있으면 꺼내고 true 입니다(렌더 스레드). */
-        [[nodiscard]] bool takeRHIContractCheckRequest() { return _bRHIContractCheckRequested.exchange( SW_FALSE, std::memory_order_acq_rel ) != SW_FALSE; }
+        /** @brief 다음 프레임에 RHI 공통 입구의 계약을 확인해 달라는 요청입니다(`RHIContractCheck` — 결과는 로그). */
+        RequestFlag& getRHIContractCheckRequest() { return _rhiContractCheckRequest; }
 
     private:
         mutable mutex                          _mutex;
@@ -257,11 +261,11 @@ namespace sw
         atomic<uint64> _bufferListSerial{ 0 };
         atomic<uint32> _bufferContentSerial{ 0 };
         atomic<uint32> _statsWantedFrames{ 0 };
-        atomic<uint8>  _bGraphCaptureRequested{ SW_FALSE };
-        atomic<uint8>  _bMeshVertexCheckRequested{ SW_FALSE };
-        atomic<uint8>  _bRHIContractCheckRequested{ SW_FALSE };
-        atomic<uint8>  _bBufferListRequested{ SW_FALSE };
         atomic<uint8>  _bRecording{ SW_FALSE };
+        RequestFlag    _graphCaptureRequest;
+        RequestFlag    _meshVertexCheckRequest;
+        RequestFlag    _rhiContractCheckRequest;
+        RequestFlag    _bufferListRequest;
 
         SW_SUBSYSTEM_SLOT( RenderDebugRegistrySubsystem, Optional, HostOnly );
     };

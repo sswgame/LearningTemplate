@@ -32,6 +32,17 @@ namespace sw
         return write;
     }
 
+    void RHICheckedBufferRegions::packTo( uint8* pDestination ) const
+    {
+        uint64 cursor = 0;
+        for ( uint32 regionIndex = 0; regionIndex < _regionCount; ++regionIndex )
+        {
+            const uint32 sizeBytes = _pRegions[regionIndex]._sizeBytes;
+            Memory::copy( pDestination + cursor, getRegionSource( regionIndex ), sizeBytes );
+            cursor += sizeBytes;
+        }
+    }
+
     RHICheckedBufferRegions RHICheckedBufferRegions::check( RHIBufferHandle buffer, uint64 bufferBytes, const void* pBaseSource, uint64 sourceBytes, const RHIBufferCopyRegion* pRegions,
                                                             uint32 regionCount, const utf8* pCaller )
     {
@@ -102,6 +113,15 @@ namespace sw
         return copy;
     }
 
+    RHICheckedBufferCopy RHICheckedBufferCopy::fromReadback( const RHICheckedBufferReadback& readback )
+    {
+        RHICheckedBufferCopy copy{};
+        copy._destination = readback.getReadback();
+        copy._source      = readback.getSource();
+        copy._sizeBytes   = readback.getCopyBytes();
+        return copy;
+    }
+
     RHICheckedBufferCopy RHICheckedBufferCopy::check( RHIBufferHandle destination, uint64 destinationBytes, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceBytes, uint64 sourceOffset,
                                                       uint64 sizeBytes, const utf8* pCaller )
     {
@@ -132,10 +152,10 @@ namespace sw
         return copy;
     }
 
-    RHICheckedUAVBarrier RHICheckedUAVBarrier::check( const IRHIDevice* pFactory, RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller )
+    RHICheckedUAVBarrier RHICheckedUAVBarrier::check( const IRHIDevice* pDevice, RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller )
     {
         RHICheckedUAVBarrier barrier;
-        if ( pFactory != nullptr && pFactory->validateBufferKind( buffer, allowed, pCaller ) )
+        if ( pDevice != nullptr && pDevice->validateBufferKind( buffer, allowed, pCaller ) )
             barrier._buffer = buffer;
         return barrier;
     }

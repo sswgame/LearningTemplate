@@ -21,21 +21,6 @@ namespace sw
     {
         struct FractureAssetInternal
         {
-            static void writeFloat3( ByteWriter& writer, const float3& value )
-            {
-                writer.writeFloat32( value._x );
-                writer.writeFloat32( value._y );
-                writer.writeFloat32( value._z );
-            }
-
-            static float3 readFloat3( ByteReader& reader )
-            {
-                const float32 x = reader.readFloat32();
-                const float32 y = reader.readFloat32();
-                const float32 z = reader.readFloat32();
-                return float3{ x, y, z };
-            }
-
             /**
              * @brief 파일에 실린 정점 하나의 바이트 수입니다(위치 3 · 노멀 3 · UV 2 · 색 4 의 float32). `sizeof( MeshVertex )` 가 아니다.
              * @details 탄젠트는 싣지 않는다 — 조각 메시는 `Mesh::setVertices` 가 위치 · 노멀 · UV 로 구한다(`FractureRenderUnits`).
@@ -52,7 +37,7 @@ namespace sw
                 outGraph._leafCount = leafCount;
                 const bool bNodes   = reader.readList( outGraph._listNode, nodeCount, kStoredNodeBytes, [&]( FractureNode& node )
                   {
-                    node._centroid   = readFloat3( reader );
+                    node._centroid   = reader.readFloat3();
                     node._volume     = reader.readFloat32();
                     node._parent     = static_cast<int32>( reader.readUint32() );
                     node._firstChild = reader.readUint32();
@@ -74,8 +59,8 @@ namespace sw
             {
                 return reader.readList( outListPiece, leafCount, kStoredPieceBytes, [&]( FracturePiece& piece )
                 {
-                    piece._boundsMin      = readFloat3( reader );
-                    piece._boundsMax      = readFloat3( reader );
+                    piece._boundsMin      = reader.readFloat3();
+                    piece._boundsMax      = reader.readFloat3();
                     piece._firstVertex    = reader.readUint32();
                     piece._vertexCount    = reader.readUint32();
                     piece._firstHullPoint = reader.readUint32();
@@ -107,7 +92,7 @@ namespace sw
                 } );
                 return bVertices && reader.readPodList( inoutAsset._listTriangleSlot, vertexCount / 3 ) && reader.readList( inoutAsset._listHullPoint, hullCount, 3 * sizeof( float32 ), [&]( float3& point )
                 {
-                    point = readFloat3( reader );
+                    point = reader.readFloat3();
                 } );
             }
         };
@@ -215,11 +200,11 @@ namespace sw
         writer.writeUint32( static_cast<uint32>( _listVertex.size() ) );
         writer.writeUint32( static_cast<uint32>( _listHullPoint.size() ) );
         writer.writeUint64( _seed );
-        FractureAssetInternal::writeFloat3( writer, _boundsMin );
-        FractureAssetInternal::writeFloat3( writer, _boundsMax );
+        writer.writeFloat3( _boundsMin );
+        writer.writeFloat3( _boundsMax );
         for ( const FractureNode& node : _graph._listNode )
         {
-            FractureAssetInternal::writeFloat3( writer, node._centroid );
+            writer.writeFloat3( node._centroid );
             writer.writeFloat32( node._volume );
             writer.writeUint32( static_cast<uint32>( node._parent ) );
             writer.writeUint32( node._firstChild );
@@ -240,8 +225,8 @@ namespace sw
         }
         for ( const FracturePiece& piece : _listPiece )
         {
-            FractureAssetInternal::writeFloat3( writer, piece._boundsMin );
-            FractureAssetInternal::writeFloat3( writer, piece._boundsMax );
+            writer.writeFloat3( piece._boundsMin );
+            writer.writeFloat3( piece._boundsMax );
             writer.writeUint32( piece._firstVertex );
             writer.writeUint32( piece._vertexCount );
             writer.writeUint32( piece._firstHullPoint );
@@ -272,7 +257,7 @@ namespace sw
         }
         for ( const float3& point : _listHullPoint )
         {
-            FractureAssetInternal::writeFloat3( writer, point );
+            writer.writeFloat3( point );
         }
     }
 
@@ -290,8 +275,8 @@ namespace sw
             const uint32 vertexCount = reader.readUint32();
             const uint32 hullCount   = reader.readUint32();
             staged._seed             = reader.readUint64();
-            staged._boundsMin        = FractureAssetInternal::readFloat3( reader );
-            staged._boundsMax        = FractureAssetInternal::readFloat3( reader );
+            staged._boundsMin        = reader.readFloat3();
+            staged._boundsMax        = reader.readFloat3();
             if ( reader.hasFailed() )
             {
                 SW_LOG_ERROR_ID( "FractureAsset.FractureAssetTruncated", "Fracture asset is truncated or its header holds a non-finite value" );
@@ -324,10 +309,9 @@ namespace sw
 
     bool FractureAsset::loadFromAsset( const AssetID& assetID )
     {
-        vector<uint8> bytes;
-        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
-            return false;
-        return readFromBytes( bytes.data(), bytes.size() );
+        // 못 읽은 것은 부르는 쪽이 제 문맥으로 알린다(nullptr).
+        return AssetIO::readWholeBinaryAsset( assetID, nullptr, [this]( const vector<uint8>& bytes )
+        { return readFromBytes( bytes.data(), bytes.size() ); } );
     }
 
     string FractureAsset::makePathForMesh( string_view meshPath )

@@ -21,15 +21,13 @@ namespace sw
     {
         struct RHIContractCheckInternal
         {
-            static constexpr const utf8* kShaderPath    = "engine/shaders/rhi_contract.hlsl";
-            static constexpr uint32      kTargetWidth   = 5;
-            static constexpr uint32      kBytesPerPixel = 4;
-            static constexpr uint32      kColorDwords   = 4;
-            static_assert( kColorDwords * sizeof( uint32 ) == shaderslot::GPUStructSize::findBytes( kShaderPath, shaderslot::cbname::kRootConstants ),
-                           "rhi_contract.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
-            static constexpr uint32 kConstantBytes  = 256;
-            static constexpr uint32 kPastThePage    = 1u << 20; ///< 어느 백엔드의 상수 버퍼 하나보다도 뒤
-            static constexpr int32  kPixelTolerance = 1;        ///< 8 비트 반올림
+            static constexpr const utf8* kShaderPath     = "engine/shaders/rhi_contract.hlsl";
+            static constexpr uint32      kTargetWidth    = 5;
+            static constexpr uint32      kBytesPerPixel  = 4;
+            static constexpr uint32      kColorDwords    = sizeof( shadermath::RHIContractRootConstants ) / sizeof( uint32 );
+            static constexpr uint32      kConstantBytes  = 256;
+            static constexpr uint32      kPastThePage    = 1u << 20; ///< 어느 백엔드의 상수 버퍼 하나보다도 뒤
+            static constexpr int32       kPixelTolerance = 1;        ///< 8 비트 반올림
 
             static constexpr uint8   kFullByte = 255;
             static constexpr uint8   kPartByte = 64;
@@ -52,13 +50,7 @@ namespace sw
             /** @brief 검사 대상 하나의 서술입니다(RGBA8, 5x1). */
             static RHITextureDesc makeTargetDesc()
             {
-                RHITextureDesc desc{};
-                desc._width             = kTargetWidth;
-                desc._height            = 1;
-                desc._format            = RHIFormat::R8G8B8A8_UNORM;
-                desc._bIsRenderTarget   = SW_TRUE;
-                desc._bIsShaderResource = SW_TRUE;
-                return desc;
+                return RHITextureDesc::makeColorTarget( kTargetWidth, 1, RHIFormat::R8G8B8A8_UNORM );
             }
 
             /** @brief 검사 셰이더의 PSO 하나를 만듭니다(둘을 만들어 서로 다른 파이프라인으로 쓴다). */
@@ -71,7 +63,7 @@ namespace sw
 
             static bool createValues( IRHIDevice& device, const float4& value, RHIStructuredBuffer& outBuffer )
             {
-                return outBuffer.ensureCapacity( &device, sizeof( float4 ), 1, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, &value );
+                return outBuffer.ensureCapacity( &device, sizeof( float4 ), 1, kRHIStructuredReadUsage, true, false, &value );
             }
 
             /** @brief 한 픽셀 @p column 만 덮는 뷰포트입니다. */
@@ -246,7 +238,7 @@ namespace sw
             SW_LOG_INFO_ID( "RHIContractCheck.Done", "RHI contract on %#: %# of %# expectations failed", device.getBackendName(), _failureCount, _expectCount );
             release( &device );
         }
-        if ( _step != Step::Idle || registry.takeRHIContractCheckRequest() == false )
+        if ( _step != Step::Idle || registry.getRHIContractCheckRequest().take() == false )
             return;
         _expectCount  = 0;
         _failureCount = 0;

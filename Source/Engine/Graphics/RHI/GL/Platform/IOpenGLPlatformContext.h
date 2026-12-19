@@ -50,6 +50,19 @@ namespace sw
          * @details 드라이버는 디버그 컨텍스트에서만 메시지를 만들 의무가 있어, 컨텍스트 세 구현과 장치의 콜백 등록이 이 값 하나를 함께 본다.
          */
         static constexpr bool kDebugContext = build::kShipping == false;
+        /**
+         * @brief 코어 프로파일 컨텍스트를 만들 때 앞에서부터 시도하는 판(주, 부)입니다. WGL · GLX · EGL 이 같은 표를 본다.
+         * @details 4.6 을 먼저 시도하고 WSLg · Mesa 처럼 높은 판을 주지 않는 드라이버를 위해 3.3 까지 물러난다.
+         */
+        static constexpr int32 kArrContextVersion[][2] = {
+            {4, 6},
+            {4, 5},
+            {4, 3},
+            {4, 2},
+            {4, 1},
+            {4, 0},
+            {3, 3}
+        };
 
         /**
          * @brief 이 플랫폼 · 표면 종류의 구현을 만듭니다. 지원하지 않는 조합이면 이유를 로그로 남기고 nullptr 입니다.
@@ -90,11 +103,10 @@ namespace sw
         [[nodiscard]] virtual OpenGLProc findProc( const char* pName ) const = 0;
 
         /**
-         * @brief 프레임 시작에 컨텍스트를 되찾습니다. 필요 없는 플랫폼은 아무것도 하지 않습니다.
-         * @details WGL 은 ImGui 멀티 뷰포트가 DC 를 바꿔 놓을 수 있어 매 프레임 되찾아야 합니다.
-         *          GLX 는 아무것도 하지 않습니다. 되찾을지는 플랫폼이 정합니다.
+         * @brief 프레임 시작에 컨텍스트를 되찾습니다. 기본은 아무것도 하지 않습니다.
+         * @details WGL 은 다른 창(ImGui 멀티 뷰포트)이 DC 를 바꿔 놓을 수 있어 매 프레임 되찾는다. GLX 는 그럴 일이 없고, Wayland 에디터(EGL)는 멀티 뷰포트를 끈다.
          */
-        virtual void reacquireForFrame() = 0;
+        virtual void reacquireForFrame() {}
 
         /**
          * @brief 창 크기가 바뀌었음을 알립니다. 기본은 아무것도 하지 않습니다.

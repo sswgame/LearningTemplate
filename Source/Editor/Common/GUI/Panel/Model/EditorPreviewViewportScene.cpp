@@ -11,10 +11,10 @@
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Environment/Sky/SkyComponent.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Renderer/Capture/CaptureReadiness.h"
-#include "Engine/Renderer/RenderThread.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/DirectionalLightComponent.h"
@@ -226,7 +226,7 @@ namespace sw::editor
         const bool   bNotDrawn    = renderTarget == 0 || _submittedFrameCount == 0;
         if ( path.empty() || bNotDrawn )
             return 0;
-        return RenderThread::requestScreenshot( path, RHITextureHandle{ renderTarget }, RHIFormat::R8G8B8A8_UNORM );
+        return ScreenshotRequestQueueSubsystem::requestScreenshot( path, RHITextureHandle{ renderTarget }, RHIFormat::R8G8B8A8_UNORM );
     }
 
     uint32 EditorPreviewViewport::requestImagePNGBytes( string_view requestName ) const
@@ -235,17 +235,17 @@ namespace sw::editor
         const bool   bNotDrawn    = renderTarget == 0 || _submittedFrameCount == 0;
         if ( bNotDrawn )
             return 0;
-        return RenderThread::requestScreenshotPNGBytes( requestName, RHITextureHandle{ renderTarget }, RHIFormat::R8G8B8A8_UNORM );
+        return ScreenshotRequestQueueSubsystem::requestScreenshotPNGBytes( requestName, RHITextureHandle{ renderTarget }, RHIFormat::R8G8B8A8_UNORM );
     }
 
     bool EditorPreviewViewport::takeImagePNGBytes( uint32 ticket, vector<uint8>& outPNGBytes )
     {
-        return RenderThread::takeScreenshotPNGBytes( ticket, outPNGBytes );
+        return ScreenshotRequestQueueSubsystem::takeScreenshotPNGBytes( ticket, outPNGBytes );
     }
 
     ScreenshotTicketState EditorPreviewViewport::findImageFileResult( uint32 ticket )
     {
-        return RenderThread::findScreenshotResult( ticket );
+        return ScreenshotRequestQueueSubsystem::findScreenshotResult( ticket );
     }
 
     bool EditorPreviewViewport::hasFloor() const

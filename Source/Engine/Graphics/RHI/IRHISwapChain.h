@@ -31,8 +31,14 @@ namespace sw
 
         /**
          * @brief 백버퍼의 논리 크기(창 크기와 같은 방향의 픽셀)입니다. 마지막 생성 · 크기 변경의 값입니다.
-         * @details 창 크기와 대조하는 값이다(`IRHIDevice::resizeSwapChain`). 이미지 크기는 백엔드 안의 일이라 여기에 보이지 않는다(미리 돌린 Vulkan 이미지만 다르다).
+         * @details 창 크기와 대조하는 값이다(`IRHIDevice::resizeSwapChain`).
          */
-        virtual RHILogicalExtent getLogicalExtent() const = 0;
+        RHILogicalExtent getLogicalExtent() const { return _rotation._logicalExtent; }
+        /** @brief 백버퍼 이미지 크기입니다. 회전한 서피스(Vulkan 미리 돌리기 · DXGI 개발 강제 회전)면 논리 크기와 너비 · 높이가 맞바뀐다. */
+        RHIPhysicalExtent getImageExtent() const { return _rotation.getPhysicalExtent(); }
+
+    protected:
+        /// @brief 논리 크기와 회전입니다. 이미지 크기는 여기서만 나온다. 백엔드의 생성 · 크기 변경이 적는다.
+        RHISurfaceRotation _rotation{};
     };
 } // namespace sw

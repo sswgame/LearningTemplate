@@ -6,8 +6,6 @@
 
 #include "Engine/Graphics/View/PostProcessValues.h"
 
-#include "post_grade_math.hlsli"
-
 namespace sw
 {
     namespace
@@ -204,11 +202,5 @@ namespace sw
         constants._lut             = float4{ bLUT ? static_cast<float32>( lutSize ) : 0.0f, lutIntensity, bLUT && bBlend ? 1.0f - weight : 0.0f,
                                  bLUT && bBlend ? static_cast<float32>( blendLUTSize ) : 0.0f };
         return constants;
-    }
-
-    float2 PostGradeConstants::computeLUTUV( const float3& color, uint32 lutSize, uint32 slice )
-    {
-        const float32 size = static_cast<float32>( lutSize );
-        return float2{ shadermath::PostGradeMath::computeLUTU( color._x, size, static_cast<float32>( slice ) ), shadermath::PostGradeMath::computeLUTV( color._y, size ) };
     }
 } // namespace sw

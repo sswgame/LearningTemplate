@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Graphics/2D/SlicedSpriteDef.h"
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Text/FontSubsystem.h"
@@ -28,19 +29,13 @@ namespace sw
             };
 
             /**
-             * @brief 길이 @p length 를 여백 둘로 나눕니다 — 여백 합이 길이보다 크면 비율대로 줄입니다(SlicedSpriteDef 와 같은 규칙).
+             * @brief 길이 @p length 를 여백 둘로 나눕니다. 여백 합이 길이보다 크면 `SlicedSpriteDef::fitBordersToLength` 로 줄인다.
              * @param marginStart 시작 여백(UI 단위) · @param marginEnd 끝 여백 · @param uvFractionStart 시작 여백의 UV 비율 · @param uvFractionEnd 끝 여백의 UV 비율
              */
             static void makeSpans( float32 length, float32 marginStart, float32 marginEnd, float32 uvStart, float32 uvEnd, float32 uvFractionStart,
                                    float32 uvFractionEnd, SliceSpan ( &outArrSpan )[3] )
             {
-                const float32 marginSum = marginStart + marginEnd;
-                if ( marginSum > length && marginSum > 0.0f )
-                {
-                    const float32 scale = length / marginSum;
-                    marginStart *= scale;
-                    marginEnd *= scale;
-                }
+                SlicedSpriteDef::fitBordersToLength( length, marginStart, marginEnd );
                 const float32 uvRange   = uvEnd - uvStart;
                 const float32 uvCenter0 = uvStart + uvRange * uvFractionStart;
                 const float32 uvCenter1 = uvEnd - uvRange * uvFractionEnd;
@@ -80,13 +75,6 @@ namespace sw
 
 namespace sw
 {
-    CanvasTransform CanvasTransform::makeTranslation( const float2& offset )
-    {
-        CanvasTransform transform{};
-        transform._translation = offset;
-        return transform;
-    }
-
     float2 CanvasTransform::transformPoint( const float2& point ) const
     {
         return float2{ _axisX._x * point._x + _axisY._x * point._y + _translation._x, _axisX._y * point._x + _axisY._y * point._y + _translation._y };
@@ -255,8 +243,7 @@ namespace sw
         const float4 clipBounds = CanvasPainterInternal::computeBounds( bounds );
 
         ClipState state{};
-        state._bClipped = SW_TRUE;
-        state._bounds   = clipBounds;
+        state._bounds = clipBounds;
         if ( _listClip.empty() == false )
         {
             const ClipState& parent = _listClip.back();
@@ -333,11 +320,11 @@ namespace sw
             quad._borderColor._w *= _listOpacity.back();
         }
 
-        CanvasScissorRect scissor{};
-        bool              bHasScissor{ false };
+        optional<RHILogicalRect> scissor;
         if ( _listClip.empty() == false )
         {
-            if ( computeScissor( scissor, bHasScissor ) == false )
+            scissor = computeScissor();
+            if ( scissor.has_value() == false )
                 return;
             // 자르기 밖에 통째로 있는 사각형은 내지 않는다(가위가 어차피 버린다 — 사각형 버퍼 · 드로우만 아낀다).
             const float4 overlap = CanvasPainterInternal::intersect( CanvasPainterInternal::computeBounds( quad ), _listClip.back()._bounds );
@@ -353,15 +340,13 @@ namespace sw
         }
 
         // 가위가 바뀌면 일괄이 끊긴다 — 지금 일괄과 같은 가위인지 본다.
-        const bool bSameScissor = _pDrawList->_listBatch.empty() == false &&
-                                  ( _pDrawList->_listBatch.back()._bScissor == SW_TRUE ) == bHasScissor &&
-                                  ( bHasScissor == false || Memory::compare( &_pDrawList->_listBatch.back()._scissor, &scissor, sizeof( CanvasScissorRect ) ) == 0 );
+        const bool bSameScissor = _pDrawList->_listBatch.empty() == false && _pDrawList->_listBatch.back().hasScissor( scissor );
         if ( bSameScissor == false )
         {
             CanvasBatch& batch = _pDrawList->_listBatch.emplace_back();
             batch._firstQuad   = static_cast<uint32>( _pDrawList->_listQuad.size() );
-            batch._scissor     = scissor;
-            batch._bScissor    = bHasScissor ? SW_TRUE : SW_FALSE;
+            batch._scissor     = scissor.value_or( RHILogicalRect{} );
+            batch._bScissor    = scissor.has_value() ? SW_TRUE : SW_FALSE;
         }
         quad._textureSlot = selectBatch( pTexture ).value_or( CanvasQuad::kNoTextureSlot );
         quad._anchor      = _anchor;
@@ -372,19 +357,11 @@ namespace sw
     optional<uint32> CanvasPainter::selectBatch( const CanvasTextureRef* pTexture )
     {
         // appendQuad 가 가위가 같은 일괄을 이미 끝에 두었다. 여기서는 텍스처만 본다.
-        CanvasBatch& current = _pDrawList->_listBatch.back();
         if ( pTexture == nullptr )
             return nullopt;
-        for ( uint32 slot = 0; slot < current._textureCount; ++slot )
-        {
-            if ( current._arrTexture[slot].isEqual( *pTexture ) )
-                return slot;
-        }
-        if ( current._textureCount < CanvasBatch::kMaxTextureCount )
-        {
-            current._arrTexture[current._textureCount] = *pTexture;
-            return current._textureCount++;
-        }
+        const optional<uint32> slot = _pDrawList->_listBatch.back().addTexture( *pTexture );
+        if ( slot.has_value() )
+            return slot;
 
         // 텍스처 자리가 찼다 — 같은 가위로 새 일괄을 연다.
         CanvasBatch& next   = _pDrawList->_listBatch.emplace_back();
@@ -397,11 +374,8 @@ namespace sw
         return 0;
     }
 
-    bool CanvasPainter::computeScissor( CanvasScissorRect& outScissor, bool& outHasScissor ) const
+    optional<RHILogicalRect> CanvasPainter::computeScissor() const
     {
-        outHasScissor = false;
-        if ( _listClip.empty() || _listClip.back()._bClipped == SW_FALSE )
-            return true;
         const float4& bounds = _listClip.back()._bounds;
         float32       right  = MathUtil::ceil( bounds._z );
         float32       bottom = MathUtil::ceil( bounds._w );
@@ -412,13 +386,13 @@ namespace sw
         const float32 left = MathUtil::max( 0.0f, MathUtil::floor( bounds._x ) );
         const float32 top  = MathUtil::max( 0.0f, MathUtil::floor( bounds._y ) );
         if ( right <= left || bottom <= top )
-            return false;
-        outScissor._x      = static_cast<uint32>( left );
-        outScissor._y      = static_cast<uint32>( top );
-        outScissor._width  = static_cast<uint32>( right - left );
-        outScissor._height = static_cast<uint32>( bottom - top );
-        outHasScissor      = true;
-        return true;
+            return nullopt;
+        RHILogicalRect scissor{};
+        scissor._x      = static_cast<uint32>( left );
+        scissor._y      = static_cast<uint32>( top );
+        scissor._width  = static_cast<uint32>( right - left );
+        scissor._height = static_cast<uint32>( bottom - top );
+        return scissor;
     }
 
     void CanvasPainter::placeRect( const float2& position, const float2& size, CanvasQuad& outQuad ) const

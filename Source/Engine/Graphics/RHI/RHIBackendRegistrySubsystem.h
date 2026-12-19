@@ -26,13 +26,13 @@ namespace sw
     using RHIDeviceFactoryDelegate = Delegate<unique_ptr<IRHIDevice>( uint32 deviceGeneration )>;
 
     // ------------------------------------------------------------------------------
-    // 1) RHIBackendEntry: 백엔드 + 팩토리 + capability
+    // 1) RHIBackendEntry: 백엔드 + 팩토리 + 팩토리 코드를 담은 모듈
     // ------------------------------------------------------------------------------
     struct RHIBackendEntry
     {
         RHIBackend               _backend{};
         RHIDeviceFactoryDelegate _factory;
-        RHICapabilities          _caps{};
+        DynamicLibrary           _library{}; ///< 팩토리를 내준 MODULE 입니다. 정적으로 링크한 백엔드는 빈 값이다
     };
 } // namespace sw
 
@@ -80,8 +80,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 2) 등록, 조회, 생성
         // ------------------------------------------------------------------------------
-        /** @brief 백엔드 팩토리와 능력을 등록합니다. */
-        void registerBackend( RHIBackend backend, const RHIDeviceFactoryDelegate& factory, const RHICapabilities& caps );
+        /** @brief 백엔드 팩토리를 등록합니다. @p library 는 팩토리 코드를 담은 MODULE 이고 `unloadModules` 가 내린다(정적 백엔드는 빈 값). */
+        void registerBackend( RHIBackend backend, const RHIDeviceFactoryDelegate& factory, DynamicLibrary library );
         /** @brief 등록된 백엔드 항목을 찾습니다. */
         const RHIBackendEntry* findBackend( RHIBackend backend ) const;
 
@@ -114,15 +114,7 @@ namespace sw
         void unloadModules();
 
     private:
-        struct LoadedModule
-        {
-            RHIBackend     _backend{};
-            DynamicLibrary _library{};
-        };
-
-    private:
         vector<RHIBackendEntry> _listEntry;
-        vector<LoadedModule>    _listLoadedModule;
         uint32                  _lastDeviceGeneration; ///< `createDevice` 가 마지막으로 붙인 장치 세대(0 은 "세대 없음")
 
         SW_SUBSYSTEM_SLOT( RHIBackendRegistrySubsystem, Required, HostOnly );

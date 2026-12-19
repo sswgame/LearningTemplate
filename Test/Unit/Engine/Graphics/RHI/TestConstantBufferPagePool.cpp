@@ -10,14 +10,14 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/RHI/ConstantBufferPagePool.h"
+#include "Engine/Graphics/RHI/ConstantBufferPoolSlice.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
-#include "Engine/Graphics/RHI/ConstantBufferPoolSlice.h"
-#include "Engine/Graphics/RHI/RHITextureDesc.h"
 
 SW_TEST_FILE_BEGIN( TestConstantBufferPagePool )
 
@@ -76,6 +76,7 @@ namespace
         }
 
         RHISubmitResult        updateBufferRegionsNative( const RHICheckedBufferRegions& ) override { return RHISubmitResult::Accepted; }
+        bool                   pollTextureTransferReadyNative() override { return true; }
         RHITransferSubmit      submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
         RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }
@@ -151,7 +152,7 @@ namespace
 /**
  * @brief [ConstantBufferPagePoolTest] 쓸 때마다 새 구간을 받는다 — 같은 프레임의 두 번째 값이 첫 값의 구간을 덮지 않고, 놓은 칸 · 디스크립터는 그 프레임이 GPU 에서 끝난 뒤에 다시 쓴다
  * @details 예전 풀은 같은 구간을 덮어썼고 놓은 칸을 곧바로 다시 내줬다 — 이미 기록한 드로우가 새 값을 읽었다(DX12 · Vulkan · GL 프레임 칸 · WebGPU 큐 쓰기 · DX11 NO_OVERWRITE).
- *          변이: 옛 구간을 그대로 쓰면 둘째 단언이, 놓은 칸을 곧바로 돌려주면 넷째 쓰기가 첫 칸을 받아 단언과 쓰기 기록(`RHIConstantBufferWriteLog`)이 진다.
+ *          변이: 옛 구간을 그대로 쓰면 둘째 단언이, 놓은 칸을 곧바로 돌려주면 넷째 쓰기가 첫 칸을 받아 단언과 쓰기 기록(`RHIContractValidator::recordConstantBufferWrite`)이 진다.
  */
 SW_TEST_CASE( ConstantBufferPagePoolTest, EachWriteGetsItsOwnRangeUntilTheGPUIsDone )
 {

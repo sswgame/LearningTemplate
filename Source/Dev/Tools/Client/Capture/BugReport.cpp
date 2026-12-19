@@ -27,13 +27,13 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
-#include "Engine/Renderer/RenderThread.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
@@ -473,7 +473,7 @@ namespace sw
         }
 
         if ( inputs._bRequestScreenshot )
-            RenderThread::requestScreenshot( directory.join( kScreenshotFileName ) );
+            ScreenshotRequestQueueSubsystem::requestScreenshot( directory.join( kScreenshotFileName ) );
         if ( inputs._logFilePath.empty() == false && FileUtil::copyFile( inputs._logFilePath, directory.join( kLogFileName ) ).has_value() == false )
             SW_LOG_WARNING_ID( "BugReport.BugreportLogFileCould", "bugreport: the log file could not be copied" );
         if ( inputs._pFrameProfiler != nullptr )

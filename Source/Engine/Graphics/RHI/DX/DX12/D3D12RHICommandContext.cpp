@@ -4,10 +4,13 @@
 
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Log/LogOnce.h"
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
+#include "Engine/Graphics/RHI/Backend/RHIIndirectDrawPath.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIDevice.h"
 #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
+#include "Engine/Graphics/RHI/DX/RHIDxRenderState.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
@@ -42,14 +45,14 @@ namespace sw
         _pCommandList = _entry._list.Get();
         _pState       = &_ownState;
         if ( _pDevice != nullptr )
-            _pDevice->registerCommandList( this );
+            _pDevice->_liveCommandLists.add( this );
     }
 
     D3D12RHICommandContext::~D3D12RHICommandContext()
     {
         if ( _bCommandList == SW_FALSE || _pDevice == nullptr )
             return;
-        _pDevice->unregisterCommandList( this );
+        _pDevice->_liveCommandLists.remove( this );
         _pDevice->releaseOnlineBlocksDeferred( _ownState );
         _pDevice->recycleCommandListEntryDeferred( _entry );
     }
@@ -124,10 +127,7 @@ namespace sw
             return;
         // Close 실패는 기록 중 잘못된 명령이 있었다는 뜻이다. 그 리스트를 제출하면 장치가 제거되므로 이유와 함께 멈춘다.
         if ( _entry._list != nullptr )
-        {
-            endRenderPass(); // 네이티브 패스는 리스트를 넘지 못한다
             requireHr( _entry._list->Close(), "ID3D12GraphicsCommandList::Close (command list)" );
-        }
         // 이 리스트가 확정한 슬롯 테이블(온라인 블록)은 제출 뒤 GPU 가 읽는다. 얼로케이터처럼 펜스 뒤에 돌려준다.
         if ( _pDevice != nullptr )
             _pDevice->releaseOnlineBlocksDeferred( _ownState );
@@ -212,7 +212,7 @@ namespace sw
 
     D3D12_GPU_VIRTUAL_ADDRESS D3D12RHICommandContext::resolveBufferAddress( RHIDescriptorIndex index, bool bUAV, bool bConstantBuffer ) const
     {
-        const D3D12RHIDevice::BindlessReadSlot* const pSlot = _pDevice->findBindlessReadSlot( index, bUAV );
+        const RHIBindlessReadSlot* const pSlot = _pDevice->findBindlessReadSlot( index, bUAV );
         if ( pSlot == nullptr )
             return 0;
         D3D12_GPU_VIRTUAL_ADDRESS address = pSlot->getGPUAddress();
@@ -228,7 +228,7 @@ namespace sw
 
     D3D12_CPU_DESCRIPTOR_HANDLE D3D12RHICommandContext::resolveOfflineView( RHIDescriptorIndex index, bool bUAV ) const
     {
-        const D3D12RHIDevice::BindlessReadSlot* const pSlot = _pDevice->findBindlessReadSlot( index, bUAV );
+        const RHIBindlessReadSlot* const pSlot = _pDevice->findBindlessReadSlot( index, bUAV );
         if ( pSlot == nullptr )
             return D3D12_CPU_DESCRIPTOR_HANDLE{};
         return D3D12_CPU_DESCRIPTOR_HANDLE{ static_cast<SIZE_T>( pSlot->getOfflineView() ) };
@@ -383,11 +383,9 @@ namespace sw
 
     bool D3D12RHICommandContext::prepareDraw( bool bIndexed )
     {
-        // 백엔드 계약(네 백엔드 같음): 등록된 그래픽스 PSO 없이 그리면 오류로 멈춘다. 조용히 건너뛰거나 앞 PSO 로 그리지 않는다 — PSO 가 0 이면
-        // 부르는 쪽이 드로우를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · PSO 를 걸지 않은 드로우).
-        const D3D12RHIDevice::D3D12PipelineStateRecord* pRecord = _pDevice->_pipelineStates.get( _bindings._graphicsPSO );
-        if ( pRecord == nullptr || pRecord->_pso == nullptr )
-            reportFatalError( "D3D12 draw without a registered graphics PSO (handle %#)", _bindings._graphicsPSO.getPacked() );
+        const D3D12RHIDevice::D3D12PipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.get( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
+                                                                                   []( const D3D12RHIDevice::D3D12PipelineStateRecord& record )
+        { return record._pso != nullptr; } );
         // 루트 시그니처는 리스트가 열릴 때 이미 걸렸다(bindBindlessRootState). 루트 인자는 PSO 를 바꿔도 남는다.
         if ( _pState->_boundNativePSO != _bindings._graphicsPSO )
         {
@@ -405,11 +403,9 @@ namespace sw
 
     bool D3D12RHICommandContext::prepareDispatch()
     {
-        // 백엔드 계약(네 백엔드 같음): 등록된 컴퓨트 PSO 없이 디스패치하면 오류로 멈춘다. 앞 디스패치의 PSO 로 대신 돌지 않고 조용히 건너뛰지도 않는다 — PSO 가 0 이면
-        // 부르는 쪽이 디스패치를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · 컴퓨트 PSO 를 걸지 않은 디스패치).
-        const D3D12RHIDevice::D3D12PipelineStateRecord* pRecord = _pDevice->_pipelineStates.get( _bindings._computePSO );
-        if ( pRecord == nullptr || pRecord->_pso == nullptr )
-            reportFatalError( "D3D12 dispatch without a registered compute PSO (handle %#)", _bindings._computePSO.getPacked() );
+        const D3D12RHIDevice::D3D12PipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.get( _bindings._computePSO ), RHIBindPoint::Compute,
+                                                                                   []( const D3D12RHIDevice::D3D12PipelineStateRecord& record )
+        { return record._pso != nullptr; } );
         // 리스트의 PSO 는 하나다 — 컴퓨트를 걸면 다음 드로우가 그래픽스 PSO 를 다시 건다.
         if ( _pState->_boundNativePSO != _bindings._computePSO )
         {
@@ -465,7 +461,7 @@ namespace sw
         const D3D12_RESOURCE_STATES          newState    = toQueueState( requestedState );
         D3D12RHIDevice::TextureRecord* const pRecord     = _pDevice->findTextureRecord( texture );
         const bool                           bNoResource = pRecord == nullptr || pRecord->_resource == nullptr;
-        if ( bNoResource || pRecord->_bOffscreen == SW_FALSE )
+        if ( bNoResource )
             return 0;
         // 상태 확인과 상태 바꾸기가 한 덩어리여야 한다. RenderGraph::executeParallel 이 같은 레벨의 패스 콜백을 여러 스레드에서 돌리는데,
         // 둘이 같은 텍스처를 전이하면 둘 다 같은 "이전 상태" 를 보고 각자 배리어를 쏴서 두 번째가 before==after 가 된다(검증 오류 → 디바이스 제거).
@@ -500,7 +496,7 @@ namespace sw
     bool D3D12RHICommandContext::findTextureTransitionState( const RHITextureTransition& transition, D3D12_RESOURCE_STATES& outState ) const
     {
         const D3D12RHIDevice::TextureRecord* const pRecord = _pDevice->findTextureRecord( transition._texture );
-        if ( pRecord == nullptr || pRecord->_bOffscreen == SW_FALSE )
+        if ( pRecord == nullptr )
             return false;
         const bool bDepth = pRecord->_offscreen._bHasDSV != SW_FALSE;
         switch ( transition._state )
@@ -607,23 +603,11 @@ namespace sw
             transitionTexture( destination, D3D12_RESOURCE_STATE_RENDER_TARGET );
     }
 
-    void D3D12RHICommandContext::drawNative( uint32 vertexCount, uint32 startVertex )
-    {
-        drawInstancedNative( vertexCount, 1, startVertex, 0 );
-    }
-
     void D3D12RHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = vertexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw || prepareDraw( false ) == false )
+        if ( prepareDraw( false ) == false )
             return;
         commandListForRecord()->DrawInstanced( vertexCount, instanceCount, startVertex, startInstance );
-    }
-
-    void D3D12RHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
-    {
-        if ( _pDevice != nullptr )
-            _pDevice->writeConstantBuffer( write );
     }
 
     void D3D12RHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
@@ -635,64 +619,42 @@ namespace sw
 
     void D3D12RHICommandContext::setViewportNative( const RHIViewport& viewport )
     {
-        D3D12_VIEWPORT d3dViewport{};
-        d3dViewport.TopLeftX = viewport._x;
-        d3dViewport.TopLeftY = viewport._y;
-        d3dViewport.Width    = viewport._width;
-        d3dViewport.Height   = viewport._height;
-        d3dViewport.MinDepth = viewport._minDepth;
-        d3dViewport.MaxDepth = viewport._maxDepth;
+        const D3D12_VIEWPORT d3dViewport = RHIDxRenderState::toViewport<D3D12_VIEWPORT>( viewport );
         commandListForRecord()->RSSetViewports( 1, &d3dViewport );
     }
 
     void D3D12RHICommandContext::setScissorRectNative( const RHIScissorRect& rect )
     {
-        const D3D12_RECT scissor{ static_cast<LONG>( rect._x ), static_cast<LONG>( rect._y ), static_cast<LONG>( rect._x + rect._width ),
-                                  static_cast<LONG>( rect._y + rect._height ) };
+        const D3D12_RECT scissor = RHIDxRenderState::toRect( rect );
         commandListForRecord()->RSSetScissorRects( 1, &scissor );
     }
 
-    void D3D12RHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
+    void D3D12RHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed )
     {
-        if ( _pDevice->_drawCommandSignature == nullptr )
+        ID3D12CommandSignature* const pSignature = bIndexed ? _pDevice->_drawIndexedCommandSignature.Get() : _pDevice->_drawCommandSignature.Get();
+        ID3D12Resource* const         pArgs      = _pDevice->resolveBuffer( args.getArgumentBuffer() );
+        if ( pSignature == nullptr || pArgs == nullptr )
             return;
-
-        ID3D12Resource* pArgs = _pDevice->resolveBuffer( args.getArgumentBuffer() );
-        if ( pArgs == nullptr )
+        // 개수 버퍼가 있으면 GPU 가 적어 둔 개수를 쓴다(커맨드 수는 상한). ExecuteIndirect 는 둘을 같이 받는다. 준 개수 버퍼가 부서졌으면 상한만큼 그리지 않고 버린다.
+        const RHIBufferHandle     countBuffer    = args.getCountBuffer();
+        ID3D12Resource* const     pCountResource = countBuffer != nullptr ? _pDevice->resolveBuffer( countBuffer ) : nullptr;
+        const RHIIndirectDrawPath path           = RHIIndirectDrawPathInfo::select( countBuffer != nullptr, true, pCountResource != nullptr, true );
+        if ( path == RHIIndirectDrawPath::Drop )
+        {
+            SW_LOG_ERROR_ONCE_ID( "D3D12.IndirectCountBufferDestroyed", "D3D12 간접 드로우: 개수 버퍼 %# 가 부서져 드로우를 버린다", countBuffer.getPacked() );
             return;
-
-        if ( prepareDraw( false ) == false )
+        }
+        if ( prepareDraw( bIndexed ) == false )
             return;
-
-        // countBuffer 가 있으면 GPU 가 적어 둔 개수를 쓴다(커맨드 수는 상한). ExecuteIndirect 는 둘을 같이 받는다.
-        ID3D12Resource* pCountResource = ( args.getCountBuffer() != nullptr ) ? _pDevice->resolveBuffer( args.getCountBuffer() ) : nullptr;
-        commandListForRecord()->ExecuteIndirect( _pDevice->_drawCommandSignature.Get(), args.getCommandCount(), pArgs, args.getArgumentOffset(), pCountResource,
+        commandListForRecord()->ExecuteIndirect( pSignature, args.getCommandCount(), pArgs, args.getArgumentOffset(), pCountResource,
                                                  ( pCountResource != nullptr ) ? args.getCountOffset() : 0 );
     }
 
     void D3D12RHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = indexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw || prepareDraw( true ) == false )
-            return;
-        commandListForRecord()->DrawIndexedInstanced( indexCount, instanceCount, startIndex, baseVertex, startInstance );
-    }
-
-    void D3D12RHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
-    {
-        if ( _pDevice->_drawIndexedCommandSignature == nullptr )
-            return;
-
-        ID3D12Resource* pArgs = _pDevice->resolveBuffer( args.getArgumentBuffer() );
-        if ( pArgs == nullptr )
-            return;
-
         if ( prepareDraw( true ) == false )
             return;
-        // 개수 버퍼가 있으면 GPU 가 적어 둔 개수를 쓴다(커맨드 수는 상한). `drawIndirect` 와 같다.
-        ID3D12Resource* pCountResource = ( args.getCountBuffer() != nullptr ) ? _pDevice->resolveBuffer( args.getCountBuffer() ) : nullptr;
-        commandListForRecord()->ExecuteIndirect( _pDevice->_drawIndexedCommandSignature.Get(), args.getCommandCount(), pArgs, args.getArgumentOffset(), pCountResource,
-                                                 ( pCountResource != nullptr ) ? args.getCountOffset() : 0 );
+        commandListForRecord()->DrawIndexedInstanced( indexCount, instanceCount, startIndex, baseVertex, startInstance );
     }
 
     void D3D12RHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )
@@ -766,8 +728,7 @@ namespace sw
         const bool         bBackBuffer = bBindColor && beginInfo._arrColorTarget[0] == kRHIBackBufferTexture;
         D3D12RHISwapChain& swapChain   = bBackBuffer ? _pDevice->useSwapChain( beginInfo._pSwapChain ) : _pDevice->_swapChain;
         outTargetExtent                = swapChain.getImageExtent();
-        const uint32 colorBindCount    = ( beginInfo._colorTargetCount > 0 ) ? beginInfo._colorTargetCount : ( bBindColor ? 1u : 0u );
-        for ( uint32 attachmentIndex = 0; attachmentIndex < colorBindCount && attachmentIndex < kMaxColorAttachments; ++attachmentIndex )
+        for ( uint32 attachmentIndex = 0; attachmentIndex < beginInfo.getBoundColorCount(); ++attachmentIndex )
         {
             const RHITextureHandle      colorHandle = beginInfo._arrColorTarget[attachmentIndex];
             D3D12_CPU_DESCRIPTOR_HANDLE rtv{};
@@ -893,19 +854,16 @@ namespace sw
 
     void D3D12RHICommandContext::uavBarrierNative( const RHICheckedUAVBarrier& checked )
     {
-        ID3D12Resource* pResource = _pDevice->resolveBuffer( checked.getBuffer() );
-        if ( pResource == nullptr )
-            return;
-
-        D3D12_RESOURCE_BARRIER barrier{};
-        barrier.Type          = D3D12_RESOURCE_BARRIER_TYPE_UAV;
-        barrier.UAV.pResource = pResource;
-        commandListForRecord()->ResourceBarrier( 1, &barrier );
+        recordUAVBarrier( _pDevice->resolveBuffer( checked.getBuffer() ) );
     }
 
     void D3D12RHICommandContext::uavBarrierTextureNative( RHITextureHandle texture )
     {
-        ID3D12Resource* pResource = _pDevice->resolveTexture( texture );
+        recordUAVBarrier( _pDevice->resolveTexture( texture ) );
+    }
+
+    void D3D12RHICommandContext::recordUAVBarrier( ID3D12Resource* pResource )
+    {
         if ( pResource == nullptr )
             return;
         D3D12_RESOURCE_BARRIER barrier{};
@@ -970,16 +928,6 @@ namespace sw
             commandListForRecord()->ResourceBarrier( barrierCount, arrBarrier );
     }
 
-    void D3D12RHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
-    {
-        ID3D12Resource* pSource = _pDevice->resolveBuffer( copy.getSource() );
-        ID3D12Resource* pTarget = _pDevice->resolveBuffer( copy.getReadback() );
-        if ( pSource == nullptr || pTarget == nullptr )
-            return;
-        // 읽기 힙 버퍼는 만들 때부터 COPY_DEST 로 둔다(만든 곳 `createBuffer(Readback)`) — 배리어가 없다. 원본은 부르는 쪽이 COPY_SOURCE 로 옮겨 두었다.
-        commandListForRecord()->CopyBufferRegion( pTarget, 0, pSource, 0, copy.getCopyBytes() );
-    }
-
     uint64 D3D12RHICommandContext::findBufferBytes( RHIBufferHandle buffer ) const
     {
         ID3D12Resource* const pBuffer = _pDevice->resolveBuffer( buffer );
@@ -992,7 +940,7 @@ namespace sw
         ID3D12Resource* pTarget = _pDevice->resolveBuffer( copy.getDestination() );
         if ( pSource == nullptr || pTarget == nullptr )
             return;
-        // 원본은 COPY_SOURCE, 도착은 COPY_DEST 로 부르는 쪽이 옮겨 두었다(`transitionBuffers`).
+        // 원본은 COPY_SOURCE, 도착은 COPY_DEST 로 부르는 쪽이 옮겨 두었다(`transitionBuffers`). 읽기 힙 버퍼(되읽기 도착)는 만들 때부터 COPY_DEST 다(`createBuffer(Readback)`).
         commandListForRecord()->CopyBufferRegion( pTarget, copy.getDestinationOffset(), pSource, copy.getSourceOffset(), copy.getSizeBytes() );
     }
 

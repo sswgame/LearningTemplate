@@ -20,7 +20,7 @@
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/RHIMinimal.h"
+#include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Renderer/Capture/RenderTargetImageFile.h"
 
@@ -319,8 +319,8 @@ namespace sw::editor
 
         EditorUICaptureResult result{};
         result._job    = std::move( _renderedJob );
-        result._width  = _texture._width;
-        result._height = _texture._height;
+        result._width  = _texture._desc._width;
+        result._height = _texture._desc._height;
 
         // GPU 읽기만 이 스레드(디바이스 스레드)에서 한다. 풀기 · 뒤집기 · 마젠타 비율 · 쓰기는 워커의 일이다(`runWriteJob`).
         EditorUICaptureWrite write{};
@@ -355,12 +355,8 @@ namespace sw::editor
         const uint32 clampedHeight = height < EditorUICaptureSubsystemInternal::kMaxTextureSide ? height : EditorUICaptureSubsystemInternal::kMaxTextureSide;
 
         // ImGui 렌더러 백엔드의 파이프라인은 백버퍼 포맷으로 만들어져 있다. 같은 포맷이어야 Vulkan 렌더 패스가 호환되고 DX12 PSO 의 RTV 포맷이 맞는다.
-        RHITextureDesc desc{};
-        desc._width             = clampedWidth;
-        desc._height            = clampedHeight;
-        desc._format            = device.getUITargetFormat(); // 에디터 UI PSO 와 같은 포맷이어야 그 PSO 로 그린다
-        desc._bIsRenderTarget   = SW_TRUE;
-        desc._bIsShaderResource = SW_TRUE;
+        // 에디터 UI PSO 와 같은 포맷이어야 그 PSO 로 그린다
+        const RHITextureDesc desc = RHITextureDesc::makeColorTarget( clampedWidth, clampedHeight, device.getUITargetFormat() );
         if ( _texture.ensure( device, desc, "EditorUICaptureSubsystem" ) == RHITextureEnsureResult::Failed )
             SW_LOG_ERROR_ID( "EditorUICaptureSubsystem.EditorUICaptureTexture", "Editor UI capture texture (%#x%#) could not be created", clampedWidth, clampedHeight );
     }

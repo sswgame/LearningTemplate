@@ -103,13 +103,33 @@ namespace sw
      */
     struct SW_API ShaderCooker
     {
-        /** @brief 쿠킹한 셰이더 산출물의 접미사입니다(백엔드 바이너리 셋, 리플렉션 매니페스트). 쿠킹 스테이징에만 있다 — 소스 트리에 있으면 낡은 잔재라 팩에 넣지 않는다. */
+        /**
+         * @brief 쿠킹한 셰이더 산출물의 접미사입니다(형식 표 `ShaderTargetFormatTable` 의 바이너리 확장자 전부, 리플렉션 매니페스트). 쿠킹 스테이징에만 있다 — 소스 트리에 있으면 낡은 잔재라 팩에 넣지 않는다.
+         * @details 형식 표에 확장자를 더하면 여기에도 있어야 한다(`hasEveryTargetExtension` 이 컴파일에서 본다).
+         */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             {    ".dxil", AssetSuffixRole::Cooked},
             {    ".dxbc", AssetSuffixRole::Cooked},
             {     ".spv", AssetSuffixRole::Cooked},
+            {    ".wgsl", AssetSuffixRole::Cooked},
             {".manifest", AssetSuffixRole::Cooked}, // 파일은 `reflection.manifest` 하나다. 표는 점으로 시작하는 접미사만 받는다
         };
+
+        /** @brief 형식 표의 바이너리 확장자가 모두 `kArrAssetSuffix` 에 있으면 true 입니다. */
+        static constexpr bool hasEveryTargetExtension() noexcept
+        {
+            for ( const ShaderTargetFormatInfo& row : ShaderTargetFormatTable::kArrRow )
+            {
+                bool bFound = false;
+                for ( const AssetSuffix& suffix : kArrAssetSuffix )
+                {
+                    bFound = bFound || suffix._text == string_view( row._pExtension );
+                }
+                if ( bFound == false )
+                    return false;
+            }
+            return true;
+        }
 
         /** @brief 셰이더 바이너리 에셋 종류입니다(등록은 `ShaderCooker.cpp` 의 `SW_ASSET_TYPE`). 전용 서버 패키지가 빼는 묶음 `ShaderBinary` 다. */
         static constexpr AssetTypeDef kAssetType{ "ShaderBinary", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, "ShaderBinary" };
@@ -129,9 +149,6 @@ namespace sw
 
         // "무엇을 쿠킹할지"와 "모두 쿠킹"은 여기 없다. 파이프라인 XML 과 패스 종류를 아는 렌더러의 정책이라 `Renderer/Cook/ShaderBatchCooker` 에 있다.
         // 산출물이 최신인지는 컴파일의 쿠킹 기록(`ShaderCompiler::findCurrentBytecodeHashes`) 하나로 본다 — 최신이면 컴파일은 DDC 적중이라 쿠커가 따로 판정하지 않는다.
-
-        /** @brief 셰이더 파일의 스템을 소문자로 반환합니다. 쿠킹된 파일 이름의 앞부분입니다(`computeBinaryFileName` 의 짝). */
-        static string getStemLower( string_view filePath );
 
         /** @brief 매크로 퍼뮤테이션(문자열 목록)으로 64비트 해시를 계산합니다(퍼뮤테이션이 없으면 0). `makeCompileDefines` 로 푼 뒤 define 판과 같은 해시다(머티리얼 퍼뮤테이션 해시도 이 값에 렌더 칸을 섞는다). */
         static uint64 computePermutationHash( const vector<string>& listPermutation );
@@ -164,10 +181,11 @@ namespace sw
         /** @brief 타깃 포맷의 바이너리 서브폴더 이름(쿠킹 테이블의 `shader_folder`)입니다. 모르는 값(`Count` · 범위 밖)은 `reportFatalError` 입니다. */
         static string_view getSubfolderForFormat( RHIBackend format );
 
-        /** @brief 타깃 포맷에 해당하는 확장자(".dxbc", ".dxil", ".spv")를 반환합니다. 모르는 값은 `reportFatalError` 입니다. */
+        /** @brief 타깃 포맷에 해당하는 확장자(형식 표 `ShaderTargetFormatTable` 의 `_pExtension`)를 반환합니다. 모르는 값은 `reportFatalError` 입니다. */
         static string_view getExtensionForFormat( RHIBackend format );
 
-        /** @brief 쿠킹 테이블의 셰이더 폴더 이름(`dx11`, `dx12`, `vulkan`, `opengl`)으로 RHIBackend 를 역으로 구합니다. 모르면 Count 입니다. */
+        /** @brief 쿠킹 테이블의 셰이더 폴더 이름(`RHIBackendInfo::_pShaderFolder`)으로 RHIBackend 를 역으로 구합니다. 모르면 Count 입니다. */
         static RHIBackend getFormatForSubfolder( string_view subfolder );
     };
+    static_assert( ShaderCooker::hasEveryTargetExtension(), "ShaderCooker::kArrAssetSuffix needs every ShaderTargetFormatTable extension" );
 } // namespace sw

@@ -4,7 +4,7 @@
  * @details 기본 셰이더, PSO 상태, 패스 define, 그리는 대상(씬 메시, 풀스크린, 컴퓨트), 입력 계약이 여기 있습니다.
  *          엔진 PSO 등록(`FrameRenderer::ensurePassResources`), 셰이더 쿠킹 요청(`ShaderBatchCooker`), 패스 실행
  *          (`FrameRecorder::executePass`), 파이프라인 검증(`RenderPipelineAsset::validate`)이 모두 이 테이블을 enum 으로 읽습니다.
- *          패스 종류를 하나 추가하려면 enum 에 한 줄을 더하고 표(`RenderPassKindTable::makeRows`)에 줄 하나를 더합니다(뷰 패스면 실행기의 종류 → 함수 표 `FrameRecorder::PassExecutorTable` · 뷰 켜짐 규칙 표에, 프레임 패스면 `FramePassRecorder::PassExecutorTable` 에 줄을 더한다. 빠뜨리면 static_assert 가 멈춘다).
+ *          패스 종류를 하나 추가하려면 enum 에 한 줄을 더하고 표(`RenderPassKindTable::makeRows`)에 줄 하나를 더합니다(뷰 패스면 실행기의 종류 → 함수 표 `FrameRecorder::findPassExecutor` · 뷰 켜짐 규칙 표에, 프레임 패스면 `FramePassRecorder::findPassExecutor` 에 줄을 더한다. 빠뜨리면 static_assert 가 멈춘다).
  *          실행 칸을 이 표에 두지 않는 까닭: 이 표는 파이프라인 층(쿠커도 읽는다)이라 프레임 층 실행기의 멤버를 알면 층이 뒤집힌다.
  */
 #pragma once
@@ -32,6 +32,7 @@
 namespace sw
 {
     struct ComputeShaderParameterInfo;
+    struct ComputeShaderParameterTable;
     enum class ShaderStage : uint8; // ShaderCompiler.h — 스테이지 목록(`RenderPassShaderStage`)만 쓰므로 컴파일러 헤더를 끌어오지 않는다
     /**
      * @brief G버퍼 패스가 머티리얼 셰이더에 추가하는 define 입니다. 픽셀 출력 서명을 MRT 로 바꿉니다.
@@ -187,18 +188,13 @@ namespace sw
         static constexpr uint32 kAppliesViewMode       = BitUtil::bit( 7 );  ///< 뷰 모드(Unlit, Wireframe)를 받는다.
         static constexpr uint32 kGenericFullscreen     = BitUtil::bit( 8 );  ///< 선언한 입력을 역할로 바인딩하고 첫 출력에 풀스크린 삼각형 하나를 그린다.
         static constexpr uint32 kRequiresGPUCulling    = BitUtil::bit( 10 ); ///< 컴퓨트 PSO 를 `_bGPUCulling` 일 때만 만든다(아니면 `_bCompute`).
-        static constexpr uint32 kHasInputContract      = BitUtil::bit( 11 ); ///< `_inputContract` 가 이 패스의 입력을 검사한다.
+        static constexpr uint32 kHasInputContract      = BitUtil::bit( 11 ); ///< `_inputContract` 가 이 패스의 입력을 검사한다. 표의 `contract` 가 켠다.
         static constexpr uint32 kCullFront             = BitUtil::bit( 12 ); ///< PSO 기본값으로 앞면 컬링을 쓴다(인버티드 헐 외곽선). XML 은 None 으로만 바꿀 수 있다(Back 은 로드 오류 `PassCullFrontKind`).
-        /**
-         * @brief 후처리를 끈 뷰(CCTV, 표면 값 보기)와 품질(`_minPostQuality`)로 꺼지는 효과 패스다(SSAO, 블룸, 외곽선, 피사계 심도, 모션 블러)와 TAA 다. TAA 말고는 `kGenericFullscreen` 에만 붙는다.
-         * @details 꺼진 패스는 기록하지 않는다 — 어떻게 빠지는지는 `kBypassesToSource`(출력이 원본을 가리킨다) 또는 `kOmittedWhenOff`(출력이 없다) 가 정하고, 둘 중 하나가 꼭 붙는다.
-         *          조명과 톤맵은 효과가 아니라 이미지를 만드는 단계라 이 비트가 없다.
-         */
-        static constexpr uint32 kSkipsWithoutPostProcess = BitUtil::bit( 14 );
+        // 비트 14 도 비어 있다 — 꺼지는 효과인지는 빠지는 방법 깃발 둘(`kBypassesToSource` · `kOmittedWhenOff`)이 답한다(`RenderPassKindInfo::shouldSkipWithoutPostProcess`).
         /**
          * @brief 파이프라인이 선언한 컬러 출력에 그린다 — 선언이 없으면 로드가 실패한다(`RenderPipelineAsset::validate` 3-1).
          * @details 실행은 이름(SceneColor · TAAColor 등)으로 타깃을 짐작하지 않는다. 짐작하던 길은 없는 첨부의 핸들 0(그때는 백버퍼)을 열었다.
-         *          `kGenericFullscreen` 패스도 같은 규칙이다(표의 줄이 두 깃발을 함께 적는다).
+         *          `kGenericFullscreen` 패스도 같은 규칙이다(`RenderPassKindInfo::usesDeclaredColor` 가 두 깃발을 함께 본다).
          */
         static constexpr uint32 kDrawsDeclaredColor = BitUtil::bit( 15 );
         /**
@@ -395,9 +391,12 @@ namespace sw
         constexpr DataPath EngineDefaultAssets::* getDefaultShader() const { return _pDefaultShader; }
         /** @brief 패스가 셰이더에 더하는 define 입니다(XML 의 `_listPermutation` 뒤에 붙는다). nullptr 이면 없습니다. */
         constexpr const utf8* getPassDefine() const { return _pPassDefine; }
-        /** @brief 그리는 배치의 머티리얼 퍼뮤테이션에 있어야 하는 define 의 기본값입니다(서술의 `_requiredMaterialDefine` 이 덮는다). nullptr 이면 모든 배치를 그린다. */
+        /**
+         * @brief 그리는 배치의 머티리얼 퍼뮤테이션에 있어야 하는 define 의 기본값입니다. nullptr 이면 모든 배치를 그린다.
+         * @details 파이프라인 패스 서술의 `_requiredMaterialDefine` 이 덮는다(`RenderGraphPassDesc::_resolvedMaterialFilter`). 판정은 `MaterialPassFilter` 하나다(`getDefaultMaterialFilter`).
+         */
         constexpr const utf8* getRequiredMaterialDefine() const { return _pRequiredMaterialDefine; }
-        /** @brief 빼는 배치의 머티리얼 define 의 기본값입니다(G버퍼의 `MATERIAL_FORWARD_ONLY`). nullptr 이면 빼지 않는다. */
+        /** @brief 빼는 배치의 머티리얼 define 의 기본값입니다(G버퍼의 `MATERIAL_FORWARD_ONLY`, 서술의 `_excludedMaterialDefine` 이 덮는다). nullptr 이면 빼지 않는다. */
         constexpr const utf8* getExcludedMaterialDefine() const { return _pExcludedMaterialDefine; }
         /** @brief 고정 컬러 포맷(`getColorTargetCount` 개)입니다. nullptr 이면 패스가 선언한 출력의 포맷을 쓴다. */
         constexpr const RHIFormat* getColorFormats() const { return _pColorFormat; }
@@ -405,16 +404,24 @@ namespace sw
         constexpr RenderPassBlend getBlend() const { return _blend; }
         /** @brief 이 종류가 읽는 입력의 역할입니다. `hasInputContract` 일 때만 뜻이 있다. */
         constexpr const RenderPassInputSignature& getInputContract() const { return _inputContract; }
-        /** @brief 첫 출력의 지난 프레임 기록을 거는 엔진 칸의 기본 역할입니다(Invalid 면 없음 — 서술의 `_historyRole` 이 덮는다). */
+        /**
+         * @brief 첫 출력의 지난 프레임 기록을 거는 엔진 칸의 기본 역할입니다(Invalid 면 없음). 패스 서술의 `_historyRole` 이 덮는다(`RenderGraphPassDesc::_resolvedHistoryRole`).
+         * @details TAA · 볼륨 구름은 `GBufferAlbedo` 칸에 건다. 기록 전용 칸을 두면 에뮬 백엔드의 엔진 칸이 하나 는다. 서술 없이 표만으로 만드는 PSO 의 계약 검사도 이 값을 본다.
+         */
         constexpr EngineTextureRole getDefaultHistoryRole() const { return _defaultHistoryRole; }
         /** @brief 이 줄의 종류입니다(표의 칸 번호와 같다). */
         constexpr RenderPassKind getType() const { return _type; }
-        /** @brief 엔진 내부 슬롯이 대신 그리는 파이프라인 패스 종류입니다 — 컬러 출력 포맷을 그 패스의 선언에서 읽는다. Invalid 면 자기 선언을 쓴다. */
+        /**
+         * @brief 엔진 내부 슬롯이 대신 그리는 파이프라인 패스 종류입니다 — PSO 의 컬러 출력 포맷을 그 패스의 선언에서 읽는다. Invalid 면 자기 선언을 쓴다.
+         * @details 내부 슬롯(`ForwardOpaqueNoDepthWrite`)은 XML 에 나오지 않아 자기 선언이 없다. 선언 없이 만들면 포맷을 알 수 없어 장면 색이 HDR 일 때
+         *          PSO(RGBA8)와 렌더 타깃이 어긋났다(D3D12 ExecuteIndirect 검증 · Vulkan 렌더 패스 비호환). 셰이더 · 깊이 · 블렌드는 그대로 자기 표에서 정한다(쿠커와 같은 답).
+         */
         constexpr RenderPassKind getTargetSourceType() const { return _targetSourceType; }
-        /** @brief 컴퓨트 셰이더의 매개변수 표(`EngineComputeShaders.h` 의 `kParameters`)입니다. 줄 수는 `getComputeParameterCount` 다. */
-        constexpr const ComputeShaderParameterInfo* getComputeParameters() const { return _pComputeParameters; }
-        /** @brief `getComputeParameters` 의 줄 수입니다. */
-        constexpr uint32 getComputeParameterCount() const { return _computeParameterCount; }
+        /**
+         * @brief 컴퓨트 셰이더의 매개변수 표(`EngineComputeShaders.h` 의 `kParameters`)입니다. PSO 를 만들 때 리플렉션에 풀어 PSO 옆에 둔다(`ComputeShaderBindings::resolve`).
+         * @details 빈 표는 이름으로 거는 자원이 없는 셰이더(루트 상수 · bindless 만)다 — 셰이더가 자원을 선언하면 PSO 생성이 오류로 멈춘다. 정의는 표 뒤(형식이 그때 완전하다).
+         */
+        constexpr ComputeShaderParameterTable getComputeParameterTable() const;
         /** @brief 출력 선언이 없을 때의 컬러 RT 수입니다. */
         constexpr uint32 getColorTargetCount() const { return _colorTargetCount; }
         /** @brief 이 패스가 할 일이 있으려면 주 시점에 보여야 하는 배치 종류입니다(None 이면 보이는지와 상관없다). 뷰 패스 고르기가 본다(`FrameViewResources::applyViewPassSelection`). */
@@ -427,51 +434,37 @@ namespace sw
         constexpr RenderPassCacheInputs getCacheInputs() const { return _cacheInputs; }
 
         // 깃발(`RenderPassTraitFlag`)은 private 칸이고 아래 이름 있는 질의로만 읽는다 — 깃발을 직접 묻던 곳이 같은 질문을 서로 다른 깃발 조합으로 물어 갈라졌다.
-        /** @brief PSO 기본값으로 깊이 테스트를 쓰는지 반환합니다(XML 로 끌 수는 있어도 켤 수는 없다). */
+        // 깃발 하나를 읽는 질의의 뜻은 그 깃발 상수의 설명이다. 깃발 둘 이상에서 나오는 질의만 따로 적는다.
         constexpr bool usesDepthTest() const { return hasFlag( RenderPassTraitFlag::kDepthTest ); }
-        /** @brief PSO 기본값으로 깊이 쓰기를 하는지 반환합니다. 아니면 XML 이 깊이 쓰기를 켤 수 없다. */
         constexpr bool writesDepth() const { return hasFlag( RenderPassTraitFlag::kDepthWrite ); }
-        /** @brief 씬 메시 중 반투명 배치 목록을 그리는지(아니면 불투명 목록) 반환합니다. */
         constexpr bool usesTransparentBatch() const { return hasFlag( RenderPassTraitFlag::kDrawsTransparentBatch ); }
-        /** @brief 선언한 입력을 역할로 걸고 첫 출력에 풀스크린 삼각형 하나를 그리는 일반 실행인지 반환합니다. */
         constexpr bool isGenericFullscreen() const { return hasFlag( RenderPassTraitFlag::kGenericFullscreen ); }
-        /** @brief 컴퓨트 PSO 를 간접 인자 능력(`_bGPUCulling`)이 있을 때만 만드는지 반환합니다(아니면 `_bCompute`). */
         constexpr bool needsGPUCulling() const { return hasFlag( RenderPassTraitFlag::kRequiresGPUCulling ); }
-        /** @brief 셰이더가 웨이브 연산을 써서 웨이브 없는 장치에 다른 변형이 필요한지 반환합니다. */
         constexpr bool usesWaveOperations() const { return hasFlag( RenderPassTraitFlag::kUsesWaveOperations ); }
-        /** @brief 입력 계약(`_inputContract`)이 이 종류의 입력을 검사하는지 반환합니다. */
         constexpr bool hasInputContract() const { return hasFlag( RenderPassTraitFlag::kHasInputContract ); }
-        /** @brief PSO 기본값으로 앞면 컬링을 쓰는지 반환합니다(인버티드 헐 외곽선). */
         constexpr bool usesFrontCulling() const { return hasFlag( RenderPassTraitFlag::kCullFront ); }
-        /** @brief 후처리를 끈 뷰 · 품질로 꺼지는 효과 패스인지 반환합니다. */
-        constexpr bool shouldSkipWithoutPostProcess() const { return hasFlag( RenderPassTraitFlag::kSkipsWithoutPostProcess ); }
-        /** @brief 파이프라인이 선언한 컬러 출력에 그리는지 반환합니다(선언이 없으면 로드 오류). */
-        constexpr bool usesDeclaredColor() const { return hasFlag( RenderPassTraitFlag::kDrawsDeclaredColor ); }
-        /** @brief 셰이더가 파이프라인 XML 의 패스 퍼뮤테이션을 요구해 서술 없이 PSO 를 만들지 않는지 반환합니다. */
+        /**
+         * @brief 후처리를 끈 뷰(CCTV, 표면 값 보기)와 품질(`_minPostQuality`)로 꺼지는 효과 패스(SSAO, 블룸, 외곽선, 피사계 심도, 모션 블러, TAA)인지 반환합니다.
+         * @details 빠지는 방법(`kBypassesToSource` · `kOmittedWhenOff`)이 있는 패스가 곧 꺼지는 효과다. 조명과 톤맵은 이미지를 만드는 단계라 둘 다 없다.
+         */
+        constexpr bool shouldSkipWithoutPostProcess() const { return hasFlag( RenderPassTraitFlag::kBypassesToSource | RenderPassTraitFlag::kOmittedWhenOff ); }
+        /** @brief 파이프라인이 선언한 컬러 출력에 그리는지 반환합니다(선언이 없으면 로드 오류). 일반 풀스크린 패스는 늘 그렇다. */
+        constexpr bool usesDeclaredColor() const { return hasFlag( RenderPassTraitFlag::kDrawsDeclaredColor | RenderPassTraitFlag::kGenericFullscreen ); }
         constexpr bool needsPassDesc() const { return hasFlag( RenderPassTraitFlag::kRequiresPassDesc ); }
-        /** @brief 꺼진 뷰에서 기록하지 않고 출력 이름이 원본을 가리키는지 반환합니다. */
         constexpr bool shouldBypassToSource() const { return hasFlag( RenderPassTraitFlag::kBypassesToSource ); }
-        /** @brief 꺼진 뷰에서 기록하지 않고 출력이 없는지 반환합니다. */
         constexpr bool isOmittedWhenOff() const { return hasFlag( RenderPassTraitFlag::kOmittedWhenOff ); }
-        /** @brief 주 출력(Swapchain · 오프스크린 출력 · 캡처)에 그리는 출력 패스인지 반환합니다. PSO 는 대상 포맷마다 만든다. */
         constexpr bool isOutputPass() const { return hasFlag( RenderPassTraitFlag::kOutputPass ); }
-        /** @brief 셰이더가 메시지(`SW_GPU_PRINT` 등)를 가진 패스인지 반환합니다. */
         constexpr bool isGPUMessageTarget() const { return hasFlag( RenderPassTraitFlag::kGPUMessageTarget ); }
+        constexpr bool writesVelocity() const { return hasFlag( RenderPassTraitFlag::kWritesVelocity ); }
+        constexpr bool writesPixelDepth() const { return hasFlag( RenderPassTraitFlag::kWritesPixelDepth ); }
+        constexpr bool shouldCullWhenUnconsumed() const { return hasFlag( RenderPassTraitFlag::kCullWhenUnconsumed ); }
+        constexpr bool usesBoxVolume() const { return hasFlag( RenderPassTraitFlag::kDrawsBoxVolume ); }
         /** @brief 요청한 실행에서만 PSO 를 만드는 진단 패스인지 반환합니다(Shipping 은 정책이 늘 기본값이라 PSO 도 디스패치도 없다). */
         constexpr bool isDiagnostic() const { return _pDiagnosticRequest != nullptr; }
-        /** @brief 화면 속도(Velocity 역할 출력)를 쓸 수 있는 불투명 지오메트리 패스인지 반환합니다. */
-        constexpr bool writesVelocity() const { return hasFlag( RenderPassTraitFlag::kWritesVelocity ); }
-        /** @brief 컬러 출력 없이 픽셀 스테이지가 깊이를 쓰는지 반환합니다(그림자 캐시 복원). */
-        constexpr bool writesPixelDepth() const { return hasFlag( RenderPassTraitFlag::kWritesPixelDepth ); }
-        /** @brief 출력을 읽는 패스가 이번 뷰에 모두 쉬면 빠지는 생산 패스인지 반환합니다. */
-        constexpr bool shouldCullWhenUnconsumed() const { return hasFlag( RenderPassTraitFlag::kCullWhenUnconsumed ); }
-        /** @brief 풀스크린 삼각형 대신 그리기마다 상자 볼륨을 그리는지 반환합니다(DBuffer 데칼). */
-        constexpr bool usesBoxVolume() const { return hasFlag( RenderPassTraitFlag::kDrawsBoxVolume ); }
 
         // 아래 판정은 드로우 루프 · 머티리얼 PSO 변형(`FramePSOManager`) · 셰이더 쿠커(`ShaderCookRequestCollector`)가 같은 답을 보려고 이 표 하나에 둔다.
         // @p pListMaterialDefine 은 배치 머티리얼의 define 목록이고, nullptr 이면 머티리얼이 없는 배치다.
 
-        /** @brief 뎁스만 쓰는 패스 종류인지 반환합니다. 출력 선언이 없을 때 컬러 RT 수를 정하는 기본값(0)의 근거입니다. */
         constexpr bool isDepthOnly() const { return hasFlag( RenderPassTraitFlag::kDepthOnly ); }
 
         /**
@@ -634,15 +627,7 @@ namespace sw
         {
             if ( hasFlag( RenderPassTraitFlag::kHasInputContract ) == false )
                 return kAnyRoleMask;
-            uint64 mask = 0;
-            for ( uint32 index = 0; index < _inputContract._requiredCount; ++index )
-            {
-                mask |= uint64{ 1 } << static_cast<uint32>( _inputContract._arrRequired[index] );
-            }
-            for ( uint32 index = 0; index < _inputContract._optionalCount; ++index )
-            {
-                mask |= uint64{ 1 } << static_cast<uint32>( _inputContract._arrOptional[index] );
-            }
+            uint64 mask = _inputContract.getRoleMask();
             if ( historyRole != EngineTextureRole::Invalid )
                 mask |= uint64{ 1 } << static_cast<uint32>( historyRole );
             return mask;
@@ -653,53 +638,24 @@ namespace sw
         RenderPassScope     _scope{ RenderPassScope::Unset };            ///< XML 의 어디에 적는지입니다(표가 줄마다 적는다)
         uint32              _flags{ 0 };                                 ///< `RenderPassTraitFlag` 의 합입니다(표가 정한다)
         uint32              _engineResourceMask{ 0 };                    ///< 쓰는 엔진 자원(`RenderPassEngineResource` 비트)입니다(표가 정한다)
-        /** @brief 파이프라인 XML 이 `_shaderPath` 를 적지 않았을 때 쓰는 셰이더입니다(EngineDefaultAssets 의 항목). nullptr 이면 엔진 PSO 가 없습니다. */
-        DataPath EngineDefaultAssets::* _pDefaultShader{ nullptr };
-        /** @brief 패스가 셰이더에 추가하는 define 입니다. 파이프라인 XML 의 `_listPermutation` 뒤에 붙습니다. nullptr 이면 없습니다. */
-        const utf8* _pPassDefine{ nullptr };
-        /**
-         * @brief 이 패스가 그리는 배치의 머티리얼 퍼뮤테이션에 있어야 하는 define 의 기본값입니다. nullptr 이면 모든 배치를 그립니다.
-         * @details 파이프라인 패스 서술의 `_requiredMaterialDefine` 이 덮는다(`RenderGraphPassDesc::_resolvedMaterialFilter`). 판정은 `MaterialPassFilter` 하나다(`getDefaultMaterialFilter`).
-         */
-        const utf8* _pRequiredMaterialDefine{ nullptr };
-        /** @brief 이 패스가 빼는 배치의 머티리얼 define 의 기본값입니다(G버퍼의 `MATERIAL_FORWARD_ONLY`). nullptr 이면 빼지 않습니다. 서술의 `_excludedMaterialDefine` 이 덮는다. */
-        const utf8* _pExcludedMaterialDefine{ nullptr };
-        /** @brief 고정 컬러 포맷(`_colorTargetCount` 개)입니다. nullptr 이면 패스가 선언한 출력의 포맷을 씁니다. */
-        const RHIFormat* _pColorFormat{ nullptr };
-        /** @brief PSO 기본 블렌드입니다(패스 서술이 있으면 그 값이 우선한다). */
-        RenderPassBlend _blend{ RenderPassBlend::None };
-        /** @brief 이 패스 타입이 읽는 입력의 역할입니다. `kHasInputContract` 일 때만 의미가 있습니다. */
-        RenderPassInputSignature _inputContract{};
-        /**
-         * @brief 첫 출력의 지난 프레임 기록을 거는 엔진 칸의 기본 역할입니다(Invalid 면 없음). 패스 서술의 `_historyRole` 이 덮는다(`RenderGraphPassDesc::_resolvedHistoryRole`).
-         * @details TAA · 볼륨 구름은 `GBufferAlbedo` 칸에 건다. 기록 전용 칸을 두면 에뮬 백엔드의 엔진 칸이 하나 는다. 서술 없이 표만으로 만드는 PSO 의 계약 검사도 이 값을 본다.
-         */
-        EngineTextureRole _defaultHistoryRole{ EngineTextureRole::Invalid };
-        /** @brief 테이블의 항목 순서를 검사하는 용도입니다. 항목 번호가 이 값입니다. */
-        RenderPassKind _type{ RenderPassKind::Invalid };
-        /**
-         * @brief 엔진 내부 슬롯이 대신 그리는 파이프라인 패스 타입입니다 — PSO 의 컬러 출력 포맷을 그 패스의 선언에서 읽습니다. Invalid 면 자기 선언을 씁니다.
-         * @details 내부 슬롯(`ForwardOpaqueNoDepthWrite`)은 XML 에 나오지 않아 자기 선언이 없다. 선언 없이 만들면 포맷을 알 수 없어 장면 색이 HDR 일 때
-         *          PSO(RGBA8)와 렌더 타깃이 어긋났다(D3D12 ExecuteIndirect 검증 · Vulkan 렌더 패스 비호환). 셰이더 · 깊이 · 블렌드는 그대로 자기 표에서 정한다(쿠커와 같은 답).
-         */
-        RenderPassKind _targetSourceType{ RenderPassKind::Invalid };
-        /**
-         * @brief 컴퓨트 패스 셰이더의 매개변수 표(`EngineComputeShaders.h` 의 `kParameters`)입니다. PSO 를 만들 때 리플렉션에 풀어 PSO 옆에 둔다(`ComputeShaderBindings::resolve`).
-         * @details 빈 표는 이름으로 거는 자원이 없는 셰이더(루트 상수 · bindless 만)다 — 셰이더가 자원을 선언하면 PSO 생성이 오류로 멈춘다.
-         */
+        // 칸의 뜻은 같은 이름의 getter 에 적는다.
+        DataPath EngineDefaultAssets::*   _pDefaultShader{ nullptr };
+        const utf8*                       _pPassDefine{ nullptr };
+        const utf8*                       _pRequiredMaterialDefine{ nullptr };
+        const utf8*                       _pExcludedMaterialDefine{ nullptr };
+        const RHIFormat*                  _pColorFormat{ nullptr };
+        RenderPassBlend                   _blend{ RenderPassBlend::None };
+        RenderPassInputSignature          _inputContract{};
+        EngineTextureRole                 _defaultHistoryRole{ EngineTextureRole::Invalid };
+        RenderPassKind                    _type{ RenderPassKind::Invalid };
+        RenderPassKind                    _targetSourceType{ RenderPassKind::Invalid };
         const ComputeShaderParameterInfo* _pComputeParameters{ nullptr };
-        /** @brief `_pComputeParameters` 의 줄 수입니다. */
-        uint32 _computeParameterCount{ 0 };
-        /** @brief 출력 선언이 없을 때의 컬러 RT 수입니다. */
-        uint32 _colorTargetCount{ 1 };
-        /** @brief 이 패스가 할 일이 있으려면 주 시점에 보여야 하는 배치 종류입니다(`getRequiredVisibleBatches`). */
-        RenderPassVisibility _requiredVisibleBatches{ RenderPassVisibility::None };
-        /** @brief 지난 프레임 출력을 다시 읽어도 되는지 정하는 프레임 값입니다(`getCacheInputs`). */
-        RenderPassCacheInputs _cacheInputs{ RenderPassCacheInputs::None };
-        /** @brief 이 진단 패스를 켜는 진단 정책 칸입니다(`isDiagnosticRequested`). nullptr 이면 진단 패스가 아니다. */
-        uint8 RenderDiagnosticsPolicy::* _pDiagnosticRequest{ nullptr };
-        /** @brief 이 패스가 그리는 인스턴스 강조 방식의 비트입니다(`getHighlightStyleMask`). 강조 패스가 아니면 0 입니다. */
-        uint8 _highlightStyleMask{ 0 };
+        uint32                            _computeParameterCount{ 0 };
+        uint32                            _colorTargetCount{ 1 };
+        RenderPassVisibility              _requiredVisibleBatches{ RenderPassVisibility::None };
+        RenderPassCacheInputs             _cacheInputs{ RenderPassCacheInputs::None };
+        uint8 RenderDiagnosticsPolicy::* _pDiagnosticRequest{ nullptr }; ///< nullptr 이면 진단 패스가 아니다
+        uint8                            _highlightStyleMask{ 0 };
     };
 } // namespace sw
 
@@ -718,49 +674,10 @@ namespace sw
         return kRenderPassKindTable._arrRow[index];
     }
 
-    /**
-     * @struct RenderPassExecutorTable
-     * @brief 종류 → 실행 함수 표입니다. 실행기(뷰 패스 `FrameRecorder` · 프레임 패스 `FramePassRecorder`)가 컴파일 때 짓고 static_assert 로 `_bValid` 를 본다.
-     * @details 이 표는 실행기 멤버를 모른다. 칸 형식은 실행기가 정하고, 어느 종류가 칸을 가져야 하는지는 종류 표의 범위(`isViewPass` · `isFramePass`)가 정한다.
-     */
-    template <typename TExecutor>
-    struct RenderPassExecutorTable
+    constexpr ComputeShaderParameterTable RenderPassKindInfo::getComputeParameterTable() const
     {
-        struct Row
-        {
-            RenderPassKind _type;
-            TExecutor      _executor;
-        };
-
-        TExecutor _arrExecutor[kRenderPassKindCount]{};
-        bool      _bValid{ true }; ///< 줄마다 빈 칸에 실행 함수 하나를 넣었고, 칸이 있는 종류가 `requireExactly` 의 종류와 같다
-
-        /** @brief 줄마다 칸 하나를 채웁니다. 이미 찬 칸 · 빈 실행 함수는 `_bValid` 를 끈다. */
-        template <size_t TRowCount>
-        constexpr void addRows( const Row ( &arrRow )[TRowCount] )
-        {
-            for ( const Row& row : arrRow )
-            {
-                TExecutor& cell = _arrExecutor[static_cast<uint32>( row._type )];
-                _bValid         = _bValid && cell == nullptr && row._executor != nullptr;
-                cell            = row._executor;
-            }
-        }
-
-        /** @brief @p isOwned 가 참인 종류만 칸이 있어야 합니다. 어긋나면 `_bValid` 를 끈다. */
-        template <typename TIsOwned>
-        constexpr void requireExactly( TIsOwned isOwned )
-        {
-            for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
-            {
-                const bool bOwned = isOwned( RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) ) );
-                _bValid           = _bValid && ( _arrExecutor[index] != nullptr ) == bOwned;
-            }
-        }
-
-        /** @brief @p type 의 실행 함수입니다. 칸이 없으면 nullptr 입니다. */
-        constexpr TExecutor find( RenderPassKind type ) const { return _arrExecutor[static_cast<uint32>( RenderPassKindInfo::find( type ).getType() )]; }
-    };
+        return ComputeShaderParameterTable{ _pComputeParameters, _computeParameterCount };
+    }
 
     /**
      * @struct RenderPassShaderSelection

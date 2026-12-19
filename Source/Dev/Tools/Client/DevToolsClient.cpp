@@ -357,8 +357,8 @@ namespace sw
                 if ( pSubsystem == nullptr )
                     return;
                 const float32 forced = static_cast<float32>( gv_autoRenderScaleForce );
-                pSubsystem->getPacketBuilder().setForcedAutoRenderScale( forced > 0.0f ? forced : 0.0f );
-                pSubsystem->getPacketBuilder().setForcedThermalStatus( gv_thermalStatusForce );
+                pSubsystem->getPacketBuilder().getViewSetup().setForcedAutoRenderScale( forced > 0.0f ? forced : 0.0f );
+                pSubsystem->getPacketBuilder().getViewSetup().setForcedThermalStatus( gv_thermalStatusForce );
             }
 
 #if defined( SW_PLATFORM_WINDOWS )

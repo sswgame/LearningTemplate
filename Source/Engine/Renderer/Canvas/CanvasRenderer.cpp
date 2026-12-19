@@ -2,8 +2,6 @@
 
 #include "Engine/Renderer/Canvas/CanvasRenderer.h"
 
-#include "Core/Math/BitUtil.h"
-
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -20,18 +18,7 @@ namespace sw
     {
         struct CanvasRendererInternal
         {
-            /** @brief 루트 상수 칸입니다 — canvas.hlsl 의 SwRootConstants 순서(시작 · 텍스처 넷 · 대상 너비 · 높이 · 색각 보정 · 선형 칸 비트 · 회전 수). */
-            static constexpr uint32 kRootQuadBase      = 0;
-            static constexpr uint32 kRootTexture0      = 1;
-            static constexpr uint32 kRootTargetWidth   = kRootTexture0 + shaderslot::kCanvasTextureCount;
-            static constexpr uint32 kRootTargetHeight  = kRootTargetWidth + 1;
-            static constexpr uint32 kRootColorVision   = kRootTargetHeight + 1;
-            static constexpr uint32 kRootLinearMask    = kRootColorVision + 1; ///< 칸마다 한 비트: 샘플이 선형인 이미지(`Texture2D::isSampledLinear`, 셰이더가 감마 공간으로 다시 부호화)
-            static constexpr uint32 kRootQuarterTurns  = kRootLinearMask + 1;  ///< 미리 돌린 백버퍼의 회전 수(`RHISurfaceRotation::getQuarterTurns`)
-            static constexpr uint32 kRootConstantCount = kRootQuarterTurns + 1;
-            static_assert( shaderslot::kCanvasTextureCount <= std::numeric_limits<uint32>::digits, "canvas linear mask holds one bit per texture slot" );
-            static_assert( kRootConstantCount * sizeof( uint32 ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/canvas.hlsl", shaderslot::cbname::kRootConstants ),
-                           "canvas.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
+            static_assert( shaderslot::kCanvasTextureCount == std::extent_v<decltype( shadermath::CanvasRootConstants::_textures )>, "루트 상수의 일괄 텍스처 칸 수가 캔버스 텍스처 칸 수와 같아야 한다" );
 
             /** @brief 사각형 하나의 정점 수입니다 — canvas.hlsl 이 SV_VertexID 로 모서리 여섯을 만든다(정점 입력이 없는 PSO 라 정점 버퍼를 걸지 않는다). */
             static constexpr uint32 kVerticesPerQuad = 6;
@@ -106,15 +93,14 @@ namespace sw
         {
             if ( batch._quadCount == 0 )
                 continue;
-            const CanvasScissorRect& scissor = batch._scissor;
-            cmd.setScissorRect( batch._bScissor == SW_TRUE ? target.mapLogicalRect( RHILogicalRect{ scissor._x, scissor._y, scissor._width, scissor._height } ) : wholeTarget );
+            cmd.setScissorRect( batch._bScissor == SW_TRUE ? target.mapLogicalRect( batch._scissor ) : wholeTarget );
 
-            uint32 arrRoot[CanvasRendererInternal::kRootConstantCount]{};
-            arrRoot[CanvasRendererInternal::kRootQuadBase]     = quadBase + batch._firstQuad;
-            arrRoot[CanvasRendererInternal::kRootTargetWidth]  = BitUtil::floatToBits( static_cast<float32>( targetWidth ) );
-            arrRoot[CanvasRendererInternal::kRootTargetHeight] = BitUtil::floatToBits( static_cast<float32>( targetHeight ) );
-            arrRoot[CanvasRendererInternal::kRootColorVision]  = colorVisionMode;
-            arrRoot[CanvasRendererInternal::kRootQuarterTurns] = target.getQuarterTurns();
+            shadermath::CanvasRootConstants root{};
+            root._quadBase     = quadBase + batch._firstQuad;
+            root._targetWidth  = static_cast<float32>( targetWidth );
+            root._targetHeight = static_cast<float32>( targetHeight );
+            root._colorVision  = colorVisionMode;
+            root._quarterTurns = target.getQuarterTurns();
             for ( uint32 slot = 0; slot < shaderslot::kCanvasTextureCount; ++slot )
             {
                 RHITextureSRVIndex srv = kInvalidDescriptorIndex;
@@ -122,17 +108,17 @@ namespace sw
                     srv = findTextureSRV( batch._arrTexture[slot] );
                 if ( srv == kInvalidDescriptorIndex )
                 {
-                    arrRoot[CanvasRendererInternal::kRootTexture0 + slot] = constant::invalid_index::kUint32;
+                    root._textures[slot] = constant::invalid_index::kUint32;
                     continue;
                 }
                 // 네이티브는 전역 번호, 에뮬은 머티리얼 칸의 서수(MaterialTexture::sampleIndex 가 고른다). 캔버스는 감마 공간이라 표지 없이 아래 선형 칸 표로 고친다.
-                arrRoot[CanvasRendererInternal::kRootTexture0 + slot] = cmd.bindTextureParameter( RHITextureParameter::materialSlot( slot ), srv );
+                root._textures[slot] = cmd.bindTextureParameter( RHITextureParameter::materialSlot( slot ), srv );
                 // 글리프 아틀라스 페이지는 신호 값 그대로라 텍스처 객체 · 경로 이미지만 본다(sRGB 형식 · 선형 렌더 텍스처는 미니맵 같은 카메라 출력).
                 const Texture2D* pImage = findImageTexture( batch._arrTexture[slot] );
                 if ( pImage != nullptr && pImage->isSampledLinear() )
-                    arrRoot[CanvasRendererInternal::kRootLinearMask] |= 1u << slot;
+                    root._linearMask |= 1u << slot;
             }
-            cmd.setGraphicsRootConstants( CanvasRendererInternal::kRootConstantCount, arrRoot, 0 );
+            cmd.setGraphicsRootConstants( sizeof( root ) / sizeof( uint32 ), &root, 0 );
             // 시작 인스턴스는 0 — D3D 는 SV_InstanceID 에 시작 인스턴스를 더하지 않는다. 시작 사각형은 루트 상수로 간다.
             cmd.drawInstanced( CanvasRendererInternal::kVerticesPerQuad, batch._quadCount, 0, 0 );
             ++drawnBatchCount;
@@ -174,8 +160,8 @@ namespace sw
             if ( bInvalidCanvasTarget )
                 continue;
             cmd.beginRenderPass( RHIRenderPassBeginInfo::color( texture, RHIRenderPassLoadOp::Clear, target._clearColor ).setExtent( RHIPhysicalExtent{ width, height } ) );
-            (void)drawList( cmd, target._list, getTargetQuadBase( targetIndex ), pso, RHISurfaceRotation{
-                                                                                          RHISurfaceTransform::Identity, RHILogicalExtent{ width, height }
+            (void)drawList( cmd, target._list, _quadBuffer.getTargetQuadBase( targetIndex ), pso, RHISurfaceRotation{
+                                                                                                      RHISurfaceTransform::Identity, RHILogicalExtent{ width, height }
             } );
             cmd.endRenderPass();
             // 그린 텍스처는 셰이더가 읽는다(머티리얼 · 에디터 ImGui 이미지) — 카메라 렌더 텍스처 출력과 같이 읽기 상태로 둔다(Vulkan 레이아웃).

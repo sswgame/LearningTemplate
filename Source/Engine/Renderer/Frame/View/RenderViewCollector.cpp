@@ -2,7 +2,6 @@
 
 #include "Engine/Renderer/Frame/View/RenderViewCollector.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -47,16 +46,8 @@ namespace sw
     {
         struct RenderViewCollectorInternal
         {
-            /// 정수 업스케일 배율의 상한입니다(`CameraRenderOutput::_upscaleZoom` 의 Max 와 같다 — 넘는 값은 데이터 오류라 자른다).
-            static constexpr uint32 kMaxUpscaleZoom = 16;
             /// 백만 픽셀 단위 예산을 픽셀 수로 바꾸는 비율입니다.
             static constexpr float64 kPixelsPerMegapixel = 1.0e6;
-            /**
-             * @brief 카메라 하나의 뷰 설정입니다 — 출력 설정, 후처리 값, 피사계 심도 렌즈 값, 컷 표시(읽고 지운다).
-             * @details 세 뷰(주 시점 · 추가 뷰 · 호스트 뷰)가 모두 이 함수로 만든다. 카메라에서 뷰로 가는 값이 늘면 여기 한 곳에만 더한다.
-             *          해상도 배율(`_resolutionScale`)은 일부러 옮기지 않는다 — Present 가 출력 크기로 업샘플하는 화면 출력 뷰만 `applyScreenRenderScale` 로 넣고,
-             *          업샘플이 없는 뷰(렌더 텍스처 · 호스트 타깃)는 1 이어야 하며 아니면 `hasUnitResolutionScale` 이 거절한다.
-             */
             /**
              * @brief 카메라 자신의 후처리 값 위에 카메라가 선 자리의 후처리 볼륨들을 우선순위 순으로 섞은 값입니다(`PostProcessVolumeComponent::resolveAt`).
              * @details 언리얼은 볼륨을 섞은 뒤 카메라 값을 덮지만 여기서는 카메라 값이 바탕이다 — 카메라 값은 프리셋 · 포즈 블렌드가 쓰는 샷의 룩이고, 볼륨은 장소의 룩이다.
@@ -69,6 +60,12 @@ namespace sw
                 return PostProcessVolumeComponent::resolveAt( pManager->getComponentRegistry(), camera.getWorldPosition(), camera.getPostProcess() );
             }
 
+            /**
+             * @brief 카메라 하나의 뷰 설정입니다 — 출력 설정, 후처리 값, 피사계 심도 렌즈 값, 컷 표시(읽고 지운다).
+             * @details 세 뷰(주 시점 · 추가 뷰 · 호스트 뷰)가 모두 이 함수로 만든다. 카메라에서 뷰로 가는 값이 늘면 여기 한 곳에만 더한다.
+             *          해상도 배율(`_resolutionScale`)은 일부러 옮기지 않는다 — Present 가 출력 크기로 업샘플하는 화면 출력 뷰만 `applyScreenRenderScale` 로 넣고,
+             *          업샘플이 없는 뷰(렌더 텍스처 · 호스트 타깃)는 1 이어야 하며 아니면 `hasUnitResolutionScale` 이 거절한다.
+             */
             static RenderViewSettings makeSettings( CameraComponent& camera )
             {
                 const CameraRenderOutput& output = camera.getRenderOutput();
@@ -79,7 +76,7 @@ namespace sw
                 settings._occlusionHole    = camera.getOcclusionHole();
                 const bool bPerspective    = camera.isOrthographic() == false && camera.getFieldOfViewY() > 0.0f;
                 settings._projectionScaleY = bPerspective ? 1.0f / MathUtil::tan( camera.getFieldOfViewY() * 0.5f ) : 0.0f;
-                settings._upscaleZoom      = static_cast<uint8>( MathUtil::min( output._upscaleZoom, kMaxUpscaleZoom ) );
+                settings._upscaleZoom      = static_cast<uint8>( MathUtil::min( output._upscaleZoom, CameraRenderOutput::kMaxUpscaleZoom ) );
                 settings._bShadows         = output._bShadows ? SW_TRUE : SW_FALSE;
                 settings._bPostProcess     = output._bPostProcess ? SW_TRUE : SW_FALSE;
                 settings._renderLayerMask  = output._renderLayerMask;
@@ -94,7 +91,7 @@ namespace sw
              */
             static float32 applyScreenRenderScale( float32 cameraScale )
             {
-                return MathUtil::clamp( cameraScale * static_cast<float32>( gv_renderScale ), 0.1f, 2.0f );
+                return MathUtil::clamp( cameraScale * static_cast<float32>( gv_renderScale ), CameraRenderOutput::kMinResolutionScale, CameraRenderOutput::kMaxResolutionScale );
             }
 
             /**
@@ -108,6 +105,30 @@ namespace sw
                     return true;
                 SW_LOG_ERROR_ID( "RenderViewCollector.CameraResolutionScaleView", "Camera %# has resolution scale %# on a %# view, which has no present upsample - the view is not drawn (use 1)", camera.getComponentID(), scale, viewKind );
                 return false;
+            }
+
+            /**
+             * @brief 그리는 크기 @p width x @p height 의 화면비입니다. 크기가 0 이면 16:9 입니다.
+             * @details 정수 업스케일(@p zoom > 0)이면 실제로 그리는 크기(크기 / 배율의 내림)의 비율이다. 키운 뒤에도 픽셀이 정사각이다.
+             */
+            static float32 computeDrawnAspect( float32 width, float32 height, uint32 zoom )
+            {
+                const bool bIntegerUpscale = zoom > 0 && width > 0.0f && height > 0.0f;
+                if ( bIntegerUpscale )
+                {
+                    width  = static_cast<float32>( FrameRendererUtil::computeViewPoolExtent( width, 1.0f, zoom ) );
+                    height = static_cast<float32>( FrameRendererUtil::computeViewPoolExtent( height, 1.0f, zoom ) );
+                }
+                return ( width > 0.0f && height > 0.0f ) ? width / height : ( 16.0f / 9.0f );
+            }
+
+            /** @brief 카메라 @p camera 의 뷰 번호 · 투영(화면비 @p aspect) · 위치 · 투명 정렬 축을 @p request 에 채웁니다(추가 뷰 · 호스트 뷰가 함께 쓴다). */
+            static void fillCameraView( RenderViewRequest& request, CameraComponent& camera, float32 aspect )
+            {
+                request._viewID              = camera.getComponentID();
+                request._viewProj            = camera.getViewProjectionMatrix( aspect );
+                request._position            = camera.getCameraPosition();
+                request._transparentSortAxis = engine::getSubsystem<Render2DSettings>().computeTransparentSortAxis( camera.isOrthographic(), camera.getCameraForward() );
             }
 
             /**
@@ -161,16 +182,8 @@ namespace sw
 
     float32 RenderViewCollector::computeAspect( const RenderViewSettings& settings, uint32 outputWidth, uint32 outputHeight )
     {
-        float32 width  = static_cast<float32>( outputWidth ) * settings._screenRect._z;
-        float32 height = static_cast<float32>( outputHeight ) * settings._screenRect._w;
-        // 정수 업스케일이면 실제로 그리는 크기(사각형 / 배율의 내림)의 비율이다. 키운 뒤에도 픽셀이 정사각이다.
-        const bool bIntegerUpscale = settings._upscaleZoom > 0 && width > 0.0f && height > 0.0f;
-        if ( bIntegerUpscale )
-        {
-            width  = static_cast<float32>( FrameRendererUtil::computeViewPoolExtent( width, 1.0f, settings._upscaleZoom ) );
-            height = static_cast<float32>( FrameRendererUtil::computeViewPoolExtent( height, 1.0f, settings._upscaleZoom ) );
-        }
-        return ( width > 0.0f && height > 0.0f ) ? width / height : ( 16.0f / 9.0f );
+        return RenderViewCollectorInternal::computeDrawnAspect( static_cast<float32>( outputWidth ) * settings._screenRect._z, static_cast<float32>( outputHeight ) * settings._screenRect._w,
+                                                                settings._upscaleZoom );
     }
 
     uint32 RenderViewCollector::getMaxExtraViewCount()
@@ -207,7 +220,6 @@ namespace sw
                 continue;
             RenderViewRequest request;
             request._settings = RenderViewCollectorInternal::makeSettings( *pCamera );
-            request._viewID   = pCamera->getComponentID();
             if ( output._target == CameraOutputTarget::RenderTexture )
             {
                 if ( output._renderTexture.empty() )
@@ -231,15 +243,10 @@ namespace sw
                 request._outputWidth               = MathUtil::max( 1u, MathUtil::roundToInt<uint32>( static_cast<float32>( outputWidth ) * output._screenRect._z ) );
                 request._outputHeight              = MathUtil::max( 1u, MathUtil::roundToInt<uint32>( static_cast<float32>( outputHeight ) * output._screenRect._w ) );
             }
-            // 정수 업스케일이면 실제로 그리는 크기(사각형 / 배율의 내림)의 비율이다(주 시점의 computeAspect 와 같은 규칙).
-            const uint32  zoom        = request._settings._upscaleZoom;
-            const float32 drawnWidth  = static_cast<float32>( FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputWidth ), 1.0f, zoom ) );
-            const float32 drawnHeight = static_cast<float32>( FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputHeight ), 1.0f, zoom ) );
-            const float32 aspect      = drawnWidth / drawnHeight;
-            request._viewProj         = pCamera->getViewProjectionMatrix( aspect );
+            const uint32  zoom   = request._settings._upscaleZoom;
+            const float32 aspect = RenderViewCollectorInternal::computeDrawnAspect( static_cast<float32>( request._outputWidth ), static_cast<float32>( request._outputHeight ), zoom );
+            RenderViewCollectorInternal::fillCameraView( request, *pCamera, aspect );
             pCamera->setDrawnAspect( aspect ); // 게임 쪽이 같은 비로 투영하게 적는다(대기 뷰 LOD)
-            request._position            = pCamera->getCameraPosition();
-            request._transparentSortAxis = engine::getSubsystem<Render2DSettings>().computeTransparentSortAxis( pCamera->isOrthographic(), pCamera->getCameraForward() );
 
             RenderViewScheduler::Candidate& candidate = listCandidate.emplace_back();
             candidate._viewID                         = request._viewID;
@@ -309,24 +316,15 @@ namespace sw
         request._settings             = RenderViewCollectorInternal::makeSettings( camera );
         request._settings._screenRect = float4{ 0.0f, 0.0f, 1.0f, 1.0f };
         request._settings._viewMode   = viewMode;
-        request._viewID               = camera.getComponentID();
         request._outputKind           = RenderViewOutputKind::ViewportTarget;
         request._viewportTarget       = target._renderTarget;
         request._outputWidth          = target._width;
         request._outputHeight         = target._height;
-        request._viewProj             = camera.getViewProjectionMatrix( static_cast<float32>( target._width ) / static_cast<float32>( target._height ) );
-        request._position             = camera.getCameraPosition();
-        request._transparentSortAxis  = engine::getSubsystem<Render2DSettings>().computeTransparentSortAxis( camera.isOrthographic(), camera.getCameraForward() );
         request._bRender              = SW_TRUE;
+        RenderViewCollectorInternal::fillCameraView( request, camera, static_cast<float32>( target._width ) / static_cast<float32>( target._height ) );
         if ( inoutListView.size() >= maxExtraViewCount )
             inoutListView.back() = request;
         else
             inoutListView.push_back( request );
-    }
-
-    void RenderViewCollector::removeScreenRectViews( vector<RenderViewRequest>& inoutListView )
-    {
-        VectorUtil::removeIf( inoutListView, []( const RenderViewRequest& request )
-        { return request._outputKind == RenderViewOutputKind::ScreenRect; } );
     }
 } // namespace sw

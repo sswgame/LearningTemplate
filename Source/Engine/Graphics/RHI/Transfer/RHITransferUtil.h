@@ -48,7 +48,7 @@ namespace sw
 
         /**
          * @brief 폴링 함수 `poll()`(`AsyncLoadState` 를 돌려주는 호출 가능한 것)가 `Pending` 을 벗어날 때까지 되풀이합니다.
-         * @details 템플릿인 까닭은 가짜 폴링으로 시간 초과와 `Failed` 경로를 디바이스 없이 시험하기 위해서다. 실제 호출은 팩토리를 받는 오버로드가 한다.
+         * @details 템플릿인 까닭은 가짜 폴링으로 시간 초과와 `Failed` 경로를 디바이스 없이 시험하기 위해서다. 실제 호출은 장치를 받는 오버로드가 한다.
          * @return `Ready`, `Failed`, 또는 시간이 다 되면 오류를 남기고 `TimedOut` 입니다.
          */
         template <typename PollFn>
@@ -96,19 +96,19 @@ namespace sw
         }
 
         /** @brief 티켓이 `Ready` 가 될 때까지 기다립니다. `Failed` 이거나 시간이 다 되면 false 입니다. 무효 티켓도 false 입니다. */
-        [[nodiscard]] static bool waitForTransfer( IRHIDevice& factory, RHITransferTicket ticket );
+        [[nodiscard]] static bool waitForTransfer( IRHIDevice& device, RHITransferTicket ticket );
 
         /** @brief `submitTextureUpload` 를 제출하고 끝날 때까지 기다립니다. 거절, 실패, 시간 초과면 false 입니다. */
-        [[nodiscard]] static bool uploadTexture2DAndWait( IRHIDevice& factory, RHITextureHandle texture, const RHITextureUploadDesc& desc );
+        [[nodiscard]] static bool uploadTexture2DAndWait( IRHIDevice& device, RHITextureHandle texture, const RHITextureUploadDesc& desc );
 
         /** @brief `submitTextureRegionUpload` 를 제출하고 끝날 때까지 기다립니다. 거절, 실패, 시간 초과면 false 입니다. */
-        [[nodiscard]] static bool uploadTexture2DRegionAndWait( IRHIDevice& factory, RHITextureHandle texture, const RHITextureRegionUploadDesc& desc );
+        [[nodiscard]] static bool uploadTexture2DRegionAndWait( IRHIDevice& device, RHITextureHandle texture, const RHITextureRegionUploadDesc& desc );
 
         /**
          * @brief `submitTextureReadback` 을 제출하고 끝날 때까지 기다린 뒤 결과를 가져옵니다. 거절, 실패, 시간 초과면 false 입니다.
          * @details 실패나 시간 초과로 돌아갈 때는 읽기 티켓을 버려(`PendingReadback` 의 소멸자) 백엔드가 쥔 스테이징이 새지 않는다.
          */
-        [[nodiscard]] static bool readbackTexture2DAndWait( IRHIDevice& factory, RHITextureHandle texture, uint32 mip, uint32 arraySlice, vector<uint8>& outBytes,
+        [[nodiscard]] static bool readbackTexture2DAndWait( IRHIDevice& device, RHITextureHandle texture, uint32 mip, uint32 arraySlice, vector<uint8>& outBytes,
                                                             RHITextureMipSpan& outLayout );
 
         /**
@@ -132,22 +132,22 @@ namespace sw
          *          쥔 동안은 이 스레드가 제출하는 `...AndWait`(업로드 · 읽기)를 부르면 Debug 에서 단언이 걸린다. 쥔 티켓들이 스테이징의 남은 자리를 다 차지하면 그 제출이
          *          `Busy` 로 10 초를 기다리다 시간 초과가 되기 때문이다. 한 스레드에서 만들고 그 스레드에서 놓는다.
          *          한계: 다른 스레드가 쥔 티켓과 `PendingReadback` 에 넣지 않은 날 티켓은 세지 못한다(이유만: 그 수는 백엔드의 표에 있어 이 헬퍼가 볼 수 없다).
-         *          팩토리(장치)보다 오래 살면 안 된다. 백엔드를 바꾸기 전에 비운다(옛 티켓은 장치 세대 때문에 새 장치에서 `Failed` 이지만, 팩토리 포인터는 지켜 주지 못한다).
+         *          장치보다 오래 살면 안 된다. 백엔드를 바꾸기 전에 비운다(옛 티켓은 장치 세대 때문에 새 장치에서 `Failed` 이지만, 장치 포인터는 지켜 주지 못한다).
          */
         class SW_API PendingReadback
         {
         public:
             /** @brief 비어 있는 소유자입니다. */
             PendingReadback() noexcept
-                : _pFactory{ nullptr }
+                : _pDevice{ nullptr }
                 , _ticket{}
                 , _pHeldSlot{ nullptr }
             {
             }
 
             /** @brief `submitTextureReadback` 이 `Accepted` 로 돌려준 티켓을 넘겨받습니다. 유효한 티켓이면 이 스레드의 쥔 티켓 수를 하나 올립니다. */
-            PendingReadback( IRHIDevice& factory, RHITransferTicket ticket ) noexcept
-                : _pFactory{ &factory }
+            PendingReadback( IRHIDevice& device, RHITransferTicket ticket ) noexcept
+                : _pDevice{ &device }
                 , _ticket{ ticket }
                 , _pHeldSlot{ ticket.isValid() ? acquireHeldSlot() : nullptr }
             {
@@ -159,13 +159,11 @@ namespace sw
             PendingReadback& operator=( const PendingReadback& ) = delete;
 
             PendingReadback( PendingReadback&& other ) noexcept
-                : _pFactory{ other._pFactory }
+                : _pDevice{ other._pDevice }
                 , _ticket{ other._ticket }
                 , _pHeldSlot{ other._pHeldSlot }
             {
-                other._pFactory  = nullptr;
-                other._ticket    = RHITransferTicket{};
-                other._pHeldSlot = nullptr;
+                other.clear();
             }
 
             PendingReadback& operator=( PendingReadback&& other ) noexcept
@@ -173,18 +171,16 @@ namespace sw
                 if ( this != &other )
                 {
                     discard();
-                    _pFactory        = other._pFactory;
-                    _ticket          = other._ticket;
-                    _pHeldSlot       = other._pHeldSlot;
-                    other._pFactory  = nullptr;
-                    other._ticket    = RHITransferTicket{};
-                    other._pHeldSlot = nullptr;
+                    _pDevice   = other._pDevice;
+                    _ticket    = other._ticket;
+                    _pHeldSlot = other._pHeldSlot;
+                    other.clear();
                 }
                 return *this;
             }
 
             /** @brief 티켓을 들고 있으면 true 입니다. */
-            [[nodiscard]] bool isValid() const noexcept { return _pFactory != nullptr && _ticket.isValid(); }
+            [[nodiscard]] bool isValid() const noexcept { return _pDevice != nullptr && _ticket.isValid(); }
 
             /** @brief 들고 있는 티켓입니다. */
             [[nodiscard]] RHITransferTicket getTicket() const noexcept { return _ticket; }
@@ -192,7 +188,7 @@ namespace sw
             /** @brief 진행 상태를 묻습니다. 비어 있으면 `Failed` 입니다. */
             [[nodiscard]] AsyncLoadState poll() const
             {
-                return isValid() ? _pFactory->pollTransfer( _ticket ) : AsyncLoadState::Failed;
+                return isValid() ? _pDevice->pollTransfer( _ticket ) : AsyncLoadState::Failed;
             }
 
             /** @brief 완료된 결과를 가져옵니다. 성공하면 티켓을 놓고(소멸자가 버리지 않는다), 실패하면 계속 들고 있어 호출자가 다시 시도하거나 버리게 둡니다. */
@@ -200,12 +196,10 @@ namespace sw
             {
                 if ( isValid() == false )
                     return false;
-                if ( _pFactory->takeTextureReadback( _ticket, outBytes ) == false )
+                if ( _pDevice->takeTextureReadback( _ticket, outBytes ) == false )
                     return false;
                 releaseHeldSlot( _pHeldSlot );
-                _pFactory  = nullptr;
-                _ticket    = RHITransferTicket{};
-                _pHeldSlot = nullptr;
+                clear();
                 return true;
             }
 
@@ -213,15 +207,22 @@ namespace sw
             void discard() noexcept
             {
                 if ( isValid() )
-                    _pFactory->discardTextureReadback( _ticket );
+                    _pDevice->discardTextureReadback( _ticket );
                 releaseHeldSlot( _pHeldSlot );
-                _pFactory  = nullptr;
+                clear();
+            }
+
+        private:
+            /** @brief 티켓 · 계수 칸을 놓지 않고 비웁니다(옮겨 간 쪽 · 이미 놓은 쪽). */
+            void clear() noexcept
+            {
+                _pDevice   = nullptr;
                 _ticket    = RHITransferTicket{};
                 _pHeldSlot = nullptr;
             }
 
         private:
-            IRHIDevice*       _pFactory;
+            IRHIDevice*       _pDevice;
             RHITransferTicket _ticket;
             void*             _pHeldSlot; ///< 쥔 티켓 수를 올린 스레드의 계수 칸입니다(그 스레드에서만 놓을 수 있다). 비어 있으면 nullptr 입니다.
         };
@@ -235,6 +236,9 @@ namespace sw
         static void assertBlockingAllowed();
         /** @brief `assertBlockingAllowed` 에 더해, 이 스레드가 `PendingReadback` 을 쥐고 있어도 Debug 에서 단언이 걸립니다(제출하는 `...AndWait` 진입에서 부릅니다). */
         static void assertNoHeldReadbackBeforeSubmit();
+        /** @brief 업로드 제출 @p submit 을 `Busy` 가 아닐 때까지 되풀이하고 끝날 때까지 기다립니다(`uploadTexture2D…AndWait` 의 몸통). 이 파일에서만 쓴다. */
+        template <typename SubmitFn>
+        [[nodiscard]] static bool submitUploadAndWait( IRHIDevice& device, SubmitFn&& submit );
         /** @brief 이 스레드의 쥔 읽기 티켓 수를 올리고 그 계수 칸을 돌려줍니다. */
         static void* acquireHeldSlot() noexcept;
         /** @brief `acquireHeldSlot` 의 칸을 놓습니다. 다른 스레드에서 놓으면 단언이 걸리고 아무것도 하지 않습니다. nullptr 이면 아무 일도 하지 않습니다. */

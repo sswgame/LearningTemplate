@@ -263,7 +263,6 @@ namespace sw
         uint32                        _totalProbes{ 0 };
         uint32                        _arrVoxelThreadCount[kVoxelDispatchCount]{};
         uint8                         _bActive{ SW_FALSE };
-        uint8                         _bReportedUnavailable{ SW_FALSE };
         uint8                         _bPaintPending{ SW_FALSE }; ///< 짠 칠하기를 아직 기록하지 않았다
     };
 } // namespace sw

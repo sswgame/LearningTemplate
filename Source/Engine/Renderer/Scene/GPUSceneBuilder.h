@@ -145,8 +145,6 @@ namespace sw
          *          그 뷰의 배치 순서 안에 자리를 준다(`GPUViewTransparentOrder::_listParticleSlot`). 메시 투명이 없으면 입자 자리만 싣는다.
          */
         void computeViewTransparentOrders( const vector<RenderViewRequest>& listView );
-        /** @brief 투명 정렬의 깊이 축입니다. 영벡터면 거리를 씁니다. */
-        const float3& getTransparentSortAxis() const { return _transparentSorter.getAxis(); }
         /**
          * @brief 스냅샷(GT 에서 RT 로 넘어가는 모든 데이터)을 outSnapshot 으로 복사합니다. GPU 쪽 데이터는 타입상 담을 수 없습니다.
          * @details GT 가 프레임마다 RenderFramePacket 에 담을 때 쓴다. 부른 뒤 dirty 플래그는 소비된 것으로 보고
@@ -179,13 +177,9 @@ namespace sw
          * @details 켜면 LOD 그룹 후보가 디더 변형으로 그려져(`DrawCandidate::_bLODDither`) 배치를 다시 나눈다. 값은 스냅샷이 RT 로 실어 나른다(`GPUSceneSnapshot::_lodCrossfade`).
          */
         void setGPUInstanceLODCrossfadeSeconds( Duration fadeTime );
-        /** @brief GPU 인스턴스 LOD 를 쓸 수 있도록 정했으면 true 입니다(`setGPUInstanceLODEnabled`). */
-        bool isGPUInstanceLODEnabled() const { return _bGPUInstanceLODEnabled == SW_TRUE; }
         /** @brief 불투명 배치를 셰이더 퍼뮤테이션 단위로 묶고 있으면 true 입니다(`setMergeBatchesAcrossMaterials`). */
         bool shouldMergeBatchesAcrossMaterials() const { return _bMergeAcrossMaterials == SW_TRUE; }
 
-        /** @brief 칸 순 인스턴스 목록을 반환합니다(원소 번호 = 후보 번호, 실리지 않은 칸은 구멍). */
-        const vector<GPUInstance>& getInstances() const { return _snapshot.getInstances(); }
         /**
          * @brief 렌더 프리미티브 번호(`PrimitiveComponent::getPrimitiveIndex`)가 지금 스냅샷에서 차지한 불투명 인스턴스 칸을 돌려줍니다. 없으면 비어 있습니다.
          * @details 화면 마커 투영 컴퓨트가 GPUScene 인스턴스 변환을 읽는 대응입니다(`CanvasMarkerRecord::_instanceSlot`). 이번 프레임 수집(`populateFromScene`) 뒤 · 다음 수집 전에만 쓴다.
@@ -193,28 +187,6 @@ namespace sw
          *          투명 꼬리는 프레임마다 다시 정렬되어 칸이 흔들리므로 풀지 않는다(그 마커는 월드 점을 쓴다).
          */
         optional<uint32> findOpaqueInstanceSlot( uint32 primitiveIndex ) const;
-        /** @brief 불투명 배치 구간을 반환합니다. */
-        vector_reference<const GPUMeshBatch> getOpaqueBatches() const { return _snapshot.getOpaqueBatches(); }
-        /** @brief 투명 배치 구간을 반환합니다. */
-        vector_reference<const GPUMeshBatch> getTransparentBatches() const { return _snapshot.getTransparentBatches(); }
-        /** @brief 방출기마다의 입자 그리기(주 시점에서 먼 것부터)를 반환합니다. */
-        const vector<GPUParticleBatch>& getParticleBatches() const { return _snapshot._listParticleBatch; }
-        /** @brief 주 시점에서 입자 그리기의 메시 투명 배치 사이 자리(`getParticleBatches` 와 같은 순서)를 반환합니다. */
-        const vector<GPUTransparentParticleSlot>& getParticleSlots() const { return _snapshot._listParticleSlot; }
-        /** @brief GPU 로 시뮬레이션하는 메시 방출기들(배치 항목마다의 인스턴스 칸)을 반환합니다. */
-        const vector<GPUVFXMeshEmitter>& getVFXMeshEmitters() const { return _snapshot._listVFXMeshEmitter; }
-        /** @brief 마지막 `computeViewTransparentOrders` 가 만든 추가 뷰마다의 투명 순서입니다. */
-        const vector<GPUViewTransparentOrder>& getViewTransparentOrders() const { return _snapshot._listViewTransparentOrder; }
-        /** @brief 셰이더 타입별 머티리얼 데이터 그룹(CPU 스냅샷)을 반환합니다. */
-        const vector<GPUMaterialGroup>& getMaterialGroups() const { return _snapshot.getMaterialGroups(); }
-        /** @brief 퍼뮤테이션 하나를 반환합니다. 인덱스가 없으면 nullptr 입니다. */
-        const GPUShaderPermutation* findShaderPermutation( uint32 index ) const
-        {
-            const vector<GPUShaderPermutation>* pList = _snapshot._pListShaderPermutation.get();
-            return ( pList != nullptr && index < pList->size() ) ? &( *pList )[index] : nullptr;
-        }
-        /** @brief 마지막 populateFromScene 이 CPU 스냅샷을 바꿨으면 true 를 반환합니다. 내보내면 다시 false 가 됩니다. */
-        bool isCPUSnapshotDirty() const { return _snapshot._bCPUDirty != SW_FALSE; }
 
     private:
         /** @brief 이번 프레임 수집의 입력입니다(레지스트리 목록과 지난 프레임과의 같음 여부). `populateMeshesFromScene` 이 한 번 정합니다. */
@@ -434,6 +406,8 @@ namespace sw
             uint64 _materialOrder{ 0 };
             /** @brief 메시의 에셋 id 해시입니다(`Mesh::getSourceAssetHash`). 메시 포인터에서 나온 값이라 비교 · 해시에는 넣지 않는다. */
             uint64 _meshOrder{ 0 };
+            /** @brief 키의 메시를 바꾸고 메시 순서(`_meshOrder`)를 함께 맞춥니다. 메시 바꾸기가 키를 고치는 길은 이것뿐입니다. */
+            void setMesh( Mesh* pMesh );
             /** @brief 메시, 머티리얼, 인스턴스, 퍼뮤테이션, 컬 반전이 같은지 비교합니다. */
             bool operator==( const SortKey& other ) const
             {
@@ -509,15 +483,14 @@ namespace sw
                 const auto it = _mapKeyToBatch.find( key );
                 return it != _mapKeyToBatch.end() ? it->second : constant::invalid_index::kUint32;
             }
-            /** @brief 배치 @p batchIndex 의 키 메시를 바꿉니다(`swapSingleInstanceBatchMeshes`). 맵도 새 키로 옮깁니다. @p meshOrder 는 새 메시의 에셋 해시입니다. */
-            void replaceMesh( uint32 batchIndex, Mesh* pMesh, uint64 meshOrder )
+            /** @brief 배치 @p batchIndex 의 키 메시를 바꿉니다(`swapSingleInstanceBatchMeshes`). 맵도 새 키로 옮깁니다. */
+            void replaceMesh( uint32 batchIndex, Mesh* pMesh )
             {
                 SortKey&   key = _listKey[batchIndex];
                 const auto it  = _mapKeyToBatch.find( key );
                 if ( it != _mapKeyToBatch.end() && it->second == batchIndex )
                     _mapKeyToBatch.erase( it );
-                key._pMesh     = pMesh;
-                key._meshOrder = meshOrder;
+                key.setMesh( pMesh );
                 if ( pMesh != nullptr )
                     _mapKeyToBatch.emplace( key, batchIndex );
             }
@@ -572,15 +545,6 @@ namespace sw
             }
         };
         /**
-         * @brief 부분 업로드로 나눌 구간 수의 상한입니다. 넘으면 전체를 올립니다.
-         *
-         * @details 구간들은 한 번의 호출로 올라가므로(`updateBufferRegions`) 비용이 구간
-         *          수에 비례하지 않는다. 그래도 상한을 두는 이유는 두 가지다. 구간 목록 자체가 스냅샷에
-         *          실려 복사되고, 변경이 배열 전체에 고르게 흩어졌다면 통째로 올리는 것이 단순하고 싸다.
-         */
-        static constexpr size_t kMaxDirtyInstanceRange = 256;
-
-        /**
          * @struct InstanceRefreshChunk
          * @brief 전체 제자리 갱신을 청크로 나눠 돌릴 때 청크 하나의 결과입니다.
          * @details 청크는 인스턴스 슬롯의 연속 구간이라 더티 구간(run)도 청크 안에서 만들고, 끝난 뒤
@@ -595,7 +559,7 @@ namespace sw
             uint8                 _bFailed{ SW_FALSE };
             uint8                 _bTooManyRun{ SW_FALSE };
             uint8                 _bHighlightChanged{ SW_FALSE }; ///< 강조 값이 바뀐 칸이 있었다(배치 강조 비트를 다시 센다)
-            GPUInstanceDirtyRange _arrRun[kMaxDirtyInstanceRange];
+            GPUInstanceDirtyRange _arrRun[GPUInstanceDirtyRange::kMaxRunCount];
         };
         // 투명 꼬리를 자르는 위치(불투명 인스턴스 수 · 원소 항목 수)는 따로 들지 않는다. 경계는 스냅샷의 불투명 배치 수 하나이고
         // 나머지는 그 배치에서 끌어낸다(`GPUSceneSnapshot::getOpaqueInstanceCount`, `BatchElementTable::truncateToBatches`).
@@ -654,10 +618,10 @@ namespace sw
         /** @brief 키 @p key 의 머티리얼 · 메시 · 인스턴스 중 지난 나누기에서 순위가 차례를 가른 주소가 있으면 true 입니다(`_setRankTieAddress`). */
         bool isRankTieKey( const SortKey& key ) const
         {
-            const auto isTied = [this]( const void* pAddress )
-            { return _setRankTieAddress.find( pAddress ) != _setRankTieAddress.end(); };
-            return _setRankTieAddress.empty() == false && ( isTied( key._pMaterial ) || isTied( key._pMesh ) || isTied( key._pInstance ) );
+            return _setRankTieAddress.empty() == false && ( isRankTieAddress( key._pMaterial ) || isRankTieAddress( key._pMesh ) || isRankTieAddress( key._pInstance ) );
         }
+        /** @brief 주소 @p pAddress(머티리얼 · 메시 · 인스턴스)가 지난 나누기에서 순위로 차례를 갈랐으면 true 입니다(`_setRankTieAddress`). */
+        bool isRankTieAddress( const void* pAddress ) const { return _setRankTieAddress.find( pAddress ) != _setRankTieAddress.end(); }
         /** @brief 더티 칸만 제자리에서 다시 채웁니다(더하기 · 지우기 · 실릴지 바뀜도 그 칸만 고친다). 칸이 번호 공간 밖이면 되돌리고 `_bPartialDone == false` 입니다. */
         [[nodiscard]] MeshCollectResult collectDirtyCandidatesInPlace( const MeshCollectInput& input );
         /** @brief 모든 슬롯을 다시 채우고(임계값을 넘으면 병렬) 지난 프레임과 칸마다 비교한 뒤 칸 표를 새로 씁니다(후보 번호 = 칸 번호). */
@@ -748,6 +712,12 @@ namespace sw
         uint32 resolveTailSortLayer( uint32 tailIndex, uint32 defaultSortKey ) const;
         /** @brief 투명 꼬리 원소 @p tailIndex 의 그리기 순서(띠 · 차례)를 @p inoutKey 에 씁니다. */
         void writeTailDrawOrder( uint32 tailIndex, GPUTransparentSortKey& inoutKey ) const;
+        /**
+         * @brief 투명 꼬리 원소 @p tailIndex(꼬리 시작 @p tailBase 기준)의 정렬 키를 시점 @p eye · 축 @p axis 로 만듭니다(바운드 중심 → 레이어 → 깊이 → 띠 · 차례).
+         * @details 주 뷰의 머리 키와 추가 뷰의 꼬리 키가 같은 규칙을 쓴다. 후보 번호 칸에는 @p orderIndex 를 넣는다. @p listInstance 는 발행본(칸 순)이다.
+         */
+        GPUTransparentSortKey makeTailSortKey( uint32 tailBase, uint32 tailIndex, const vector<GPUInstance>& listInstance, const float3& eye, const float3& axis, uint32 defaultSortKey,
+                                               uint32 orderIndex ) const;
         /** @brief 후보 머티리얼의 반투명 그리기 순서(띠 · 차례)를 @p inoutKey 에 씁니다(머티리얼이 없으면 보통 띠 · 차례 0). */
         static void writeCandidateDrawOrder( const DrawCandidate& candidate, GPUTransparentSortKey& inoutKey );
         /** @brief 후보 머티리얼의 그리기 순서입니다(머티리얼이 없으면 0). 후보에 칸을 두지 않는다 — 퍼뮤테이션 해시에 섞여 있어 바뀌면 후보가 달라진다. */
@@ -817,6 +787,8 @@ namespace sw
         [[nodiscard]] bool collectPermutationDirtySlots( uint64 sinceGeneration, uint64 untilGeneration );
         /** @brief 후보에서 GPU 인스턴스 페이로드(월드, 바운드, 블렌드, 시드, 스프라이트 프레임과 색)를 채웁니다. 배치와 머티리얼 인덱스는 건드리지 않습니다. */
         static void fillPayload( const DrawCandidate& candidate, GPUInstance& outInstance );
+        /** @brief 후보 @p candidateIndex 의 raw 를 채웁니다(`fillPayload` + 칸에 들어온 차례). 전체 · 더티 칸 갈래가 같이 쓴다. */
+        void fillScratchRaw( uint32 candidateIndex );
         /**
          * @brief 월드 행렬만 바뀐 프리미티브(`_listTransformDirtyPrimitive`)의 후보에 트랜스폼 저장소의 행렬과 바운드 중심을 옮깁니다.
          * @details 컴포넌트, 메시, 머티리얼은 읽지 않는다. 부분 수집 안에서만 부르고, 후보 슬롯은 지난 프레임 것 그대로다

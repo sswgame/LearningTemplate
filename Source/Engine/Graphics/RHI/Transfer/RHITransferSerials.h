@@ -1,6 +1,6 @@
 /**
  * @file RHITransferSerials.h
- * @brief 전송 티켓의 시리얼 발급, 완료 워터마크, 티켓 판정, 읽기 결과 보관을 네 백엔드가 같이 씁니다.
+ * @brief 전송 티켓의 시리얼 발급, 완료 워터마크, 티켓 판정, 읽기 결과 보관을 다섯 백엔드가 같이 씁니다.
  * @details 백엔드마다 다른 것은 "GPU 가 끝냈는지 어떻게 아는가"(DX11 이벤트 쿼리, GL 펜스, DX12 프레임 펜스, Vulkan 전송 작업 펜스)뿐이고, 시리얼을 매기는 규칙과
  *          `Ready` 의 뜻(연속으로 끝난 시리얼의 끝 이하)은 여기 한 곳이 정한다. 그래서 백엔드가 서로 다른 완료 의미를 갖는 일이 생기지 않는다.
  */
@@ -11,6 +11,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/vector.h"
 
 #include "Engine/Graphics/RHI/RHITransferTicket.h"
 
@@ -23,7 +24,7 @@ namespace sw
 {
     /**
      * @struct RHITextureTransferSerials
-     * @brief 텍스처 하나에 낸 전송의 시리얼입니다 — 쓰기 전송(업로드)의 첫 · 마지막 시리얼과 마지막 되읽기 시리얼. 네 백엔드의 텍스처 기록이 하나씩 든다.
+     * @brief 텍스처 하나에 낸 전송의 시리얼입니다 — 쓰기 전송(업로드)의 첫 · 마지막 시리얼과 마지막 되읽기 시리얼. 다섯 백엔드의 텍스처 기록이 하나씩 든다.
      * @details 첫 시리얼은 bindless 등록 관문(`RHITransferSerials::isFirstUploadComplete`)이, 마지막 시리얼은 전송 중 파괴 미루기(전송 계약 6)가 본다.
      *          등록은 첫 업로드가 끝나야 받는다 — 주인이 업로드 결과(성공 · 실패)를 확인하기 전에 텍스처를 내보내지 않게 하는 관문이다. 그 뒤의 구간 갱신
      *          (글리프 아틀라스, CPU 텍스처의 구간 쓰기)은 뒤에 낸 프레임보다 먼저 실행되므로(전송 계약 3(b)) 이미 내보낸 텍스처를 다른 쪽(에디터 UI)이 등록하는 것을
@@ -226,6 +227,60 @@ namespace sw
         RHITransferSerials&     _serials;
         mutable mutex           _mutex;
         deque<Entry> _listEntry SW_GUARDED_BY( _mutex );
+    };
+
+    /**
+     * @class RHITransferJobPool
+     * @brief 펜스를 지나 놀고 있는 전송 작업(커맨드 리스트 · 버퍼 묶음)을 큐 종류(복사 큐 · 그 밖)별로 모아 다시 씁니다. DX12 · Vulkan 이 같이 씁니다.
+     * @details 자기 뮤텍스는 잎(leaf)이다 — `give` 는 `RHITransferFenceQueue::retireDone` 의 회수 콜백 안에서도 부른다.
+     */
+    template <typename Job>
+    class RHITransferJobPool
+    {
+    public:
+        RHITransferJobPool()                                       = default;
+        RHITransferJobPool( const RHITransferJobPool& )            = delete;
+        RHITransferJobPool& operator=( const RHITransferJobPool& ) = delete;
+
+        /** @brief @p bCopyQueue 쪽에서 놀던 작업 하나를 @p outJob 으로 꺼냅니다. 없으면 false 이고 @p outJob 은 그대로입니다. */
+        [[nodiscard]] bool tryTake( bool bCopyQueue, Job& outJob )
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            vector<Job>&      listFree = bCopyQueue ? _listFreeCopy : _listFree;
+            if ( listFree.empty() )
+                return false;
+            outJob = std::move( listFree.back() );
+            listFree.pop_back();
+            return true;
+        }
+
+        /** @brief 끝난 작업을 @p bCopyQueue 쪽에 돌려놓습니다. */
+        void give( bool bCopyQueue, Job&& job )
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            ( bCopyQueue ? _listFreeCopy : _listFree ).push_back( std::move( job ) );
+        }
+
+        /** @brief 놀던 작업을 모두 @p outList 뒤로 옮깁니다(종료). 네이티브 해제가 잠금 밖에서 하도록 목록으로 돌려준다. */
+        void takeAll( vector<Job>& outList )
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            for ( Job& job : _listFree )
+            {
+                outList.push_back( std::move( job ) );
+            }
+            for ( Job& job : _listFreeCopy )
+            {
+                outList.push_back( std::move( job ) );
+            }
+            _listFree.clear();
+            _listFreeCopy.clear();
+        }
+
+    private:
+        mutex                     _mutex;
+        vector<Job> _listFree     SW_GUARDED_BY( _mutex );
+        vector<Job> _listFreeCopy SW_GUARDED_BY( _mutex ); ///< 복사 큐 작업
     };
 } // namespace sw
 

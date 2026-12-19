@@ -36,6 +36,36 @@
 namespace sw
 {
     SW_GLOBAL_VARIABLE( float32, gv_lodCrossfadeSeconds, 0.25f, "GPU 인스턴스 LOD 단계 전환의 상보 디더 크로스페이드 시간(초) — 0 이하면 크로스페이드 없이 바로 바꾼다" );
+
+    namespace
+    {
+        struct RenderPacketSceneCollectorInternal
+        {
+            /** @brief 켜진 @p TComponent 마다 그리기 값(`writeDrawData`)을 등록 순서로 @p outList 에 싣습니다(데칼 · 지역 안개 볼륨). */
+            template <typename TComponent, typename TData>
+            static void collectDrawData( const Scene& scene, vector<TData>& outList )
+            {
+                outList.clear();
+                const GameObjectManager* pObjects = scene.getObjectManager();
+                if ( pObjects == nullptr )
+                    return;
+                for ( const TComponent* pComponent : pObjects->getComponentRegistry().getAll<TComponent>() )
+                {
+                    if ( pComponent == nullptr || pComponent->isActiveInHierarchy() == false )
+                        continue;
+                    pComponent->writeDrawData( outList.emplace_back() );
+                }
+            }
+
+            /** @brief 시점 @p viewPosition 의 안개를 싣습니다. 시점이 물속이면 물의 안개가 컴포넌트의 값을 덮는다(환경 칸 `SceneEnvironmentSubsystem` 의 기본 원천). */
+            static void collectFog( RenderFramePacket& packet, const Scene& scene, const float3& viewPosition )
+            {
+                const GameObjectManager* pObjects = scene.getObjectManager();
+                const bool               bHasFog  = pObjects != nullptr && pObjects->getSubsystem<SceneEnvironmentSubsystem>().findFog( viewPosition, packet._fog );
+                packet._bHasFog                   = bHasFog ? SW_TRUE : SW_FALSE;
+            }
+        };
+    } // namespace
 } // namespace sw
 
 namespace sw
@@ -119,8 +149,12 @@ namespace sw
         packet._pLightProbe = _lightProbeElement.getElements();
         packet._skyLight    = _lightProbeElement.getSkyLight();
         collectLensFlares( packet, activeScene );
-        collectDecals( packet, activeScene );
-        collectLocalFogVolumes( packet, activeScene );
+        RenderPacketSceneCollectorInternal::collectDrawData<DecalComponent>( activeScene, packet._listDecal );
+        // 겹친 데칼은 차례가 큰 것이 위다(언리얼 Sort Order). 같은 차례는 등록 순서(안정 정렬).
+        VectorUtil::sort<SortStability::Stable>( packet._listDecal, []( const DecalDrawData& left, const DecalDrawData& right )
+        { return left._sortOrder < right._sortOrder; } );
+        // 지역 안개 볼륨은 등록 순서다. 상한 · 화면 거르기는 렌더 스레드가 한다(`FrameRenderer::uploadLocalFogVolumes`).
+        RenderPacketSceneCollectorInternal::collectDrawData<LocalFogVolumeComponent>( activeScene, packet._listLocalFogVolume );
         // 마스크 볼륨 — 라이트 버퍼 꼬리로 가서 효과의 픽셀이 읽는다(water.hlsl 등).
         if ( pActiveObjects != nullptr )
             MaskVolumeComponent::collectGPUElements( *pActiveObjects, packet._listMaskVolume );
@@ -179,43 +213,9 @@ namespace sw
         }
     }
 
-    void RenderPacketSceneCollector::collectDecals( RenderFramePacket& packet, const Scene& activeScene )
-    {
-        packet._listDecal.clear();
-        const GameObjectManager* pObjects = activeScene.getObjectManager();
-        if ( pObjects == nullptr )
-            return;
-        for ( const DecalComponent* pDecal : pObjects->getComponentRegistry().getAll<DecalComponent>() )
-        {
-            if ( pDecal == nullptr || pDecal->isActiveInHierarchy() == false )
-                continue;
-            DecalDrawData& data = packet._listDecal.emplace_back();
-            pDecal->writeDrawData( data );
-        }
-        // 겹친 데칼은 차례가 큰 것이 위다(언리얼 Sort Order). 같은 차례는 등록 순서(안정 정렬).
-        VectorUtil::sort<SortStability::Stable>( packet._listDecal, []( const DecalDrawData& left, const DecalDrawData& right )
-        { return left._sortOrder < right._sortOrder; } );
-    }
-
-    void RenderPacketSceneCollector::collectLocalFogVolumes( RenderFramePacket& packet, const Scene& activeScene )
-    {
-        packet._listLocalFogVolume.clear();
-        const GameObjectManager* pObjects = activeScene.getObjectManager();
-        if ( pObjects == nullptr )
-            return;
-        for ( const LocalFogVolumeComponent* pVolume : pObjects->getComponentRegistry().getAll<LocalFogVolumeComponent>() )
-        {
-            if ( pVolume == nullptr || pVolume->isActiveInHierarchy() == false )
-                continue;
-            pVolume->writeDrawData( packet._listLocalFogVolume.emplace_back() );
-        }
-    }
-
     void RenderPacketSceneCollector::applyMainCamera( RenderFramePacket& packet, Scene& activeScene, CameraComponent& camera )
     {
-        // 안개도 씬이 갖는다. 카메라가 물속이면 물의 안개가 컴포넌트의 값을 덮는다(환경 칸 `SceneEnvironmentSubsystem` 의 기본 원천).
-        const GameObjectManager* pActiveObjects = activeScene.getObjectManager();
-        packet._bHasFog                         = ( pActiveObjects != nullptr && pActiveObjects->getSubsystem<SceneEnvironmentSubsystem>().findFog( camera.getCameraPosition(), packet._fog ) ) ? SW_TRUE : SW_FALSE;
+        RenderPacketSceneCollectorInternal::collectFog( packet, activeScene, camera.getCameraPosition() );
         // 투명 정렬의 깊이 — 직교 카메라는 시선 축(같은 Z 의 스프라이트가 카메라를 따라 앞뒤가 바뀌지 않게), 원근은 거리(render2d.xml).
         _gpuSceneBuilder->setTransparentSortAxis( engine::getSubsystem<Render2DSettings>().computeTransparentSortAxis( camera.isOrthographic(), camera.getCameraForward() ) );
     }
@@ -271,9 +271,8 @@ namespace sw
         outPacket._mainView           = view._settings;
         outPacket.setMainView( view._viewProj, view._cameraPosition );
         // 주 화면과 같은 단계다(`RenderPacketBuilder::populateScene`). 안개는 카메라 컴포넌트가 아니라 시점 위치로 고른다.
-        const RenderPacketKeyLights lights   = collectLights( outPacket, scene );
-        const GameObjectManager*    pObjects = scene.getObjectManager();
-        outPacket._bHasFog                   = ( pObjects != nullptr && pObjects->getSubsystem<SceneEnvironmentSubsystem>().findFog( outPacket._cameraPosition, outPacket._fog ) ) ? SW_TRUE : SW_FALSE;
+        const RenderPacketKeyLights lights = collectLights( outPacket, scene );
+        RenderPacketSceneCollectorInternal::collectFog( outPacket, scene, outPacket._cameraPosition );
         populateShadows( outPacket, lights );
         updateLODViews( outPacket, scene );
         _gpuSceneBuilder->setGPUInstanceLODEnabled( false );

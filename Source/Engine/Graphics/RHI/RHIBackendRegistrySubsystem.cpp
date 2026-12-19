@@ -72,7 +72,6 @@ namespace sw
 
     RHIBackendRegistrySubsystem::RHIBackendRegistrySubsystem()
         : _listEntry{}
-        , _listLoadedModule{}
         , _lastDeviceGeneration{ 0 }
     {
         // 정적으로 링크한 백엔드(배포)는 스스로 올랐다 — 동적 모듈 구성은 비어 있고 `createDevice` 가 필요할 때 모듈을 올린다.
@@ -83,22 +82,22 @@ namespace sw
             {
                 return sw::unique_ptr<IRHIDevice>{ pCreate( deviceGeneration ) };
             } ),
-                             RHIAvailability::query( pRegistrar->_backend ) );
+                             DynamicLibrary{} );
         }
     }
 
-    void RHIBackendRegistrySubsystem::registerBackend( RHIBackend backend, const RHIDeviceFactoryDelegate& factory, const RHICapabilities& caps )
+    void RHIBackendRegistrySubsystem::registerBackend( RHIBackend backend, const RHIDeviceFactoryDelegate& factory, DynamicLibrary library )
     {
         for ( RHIBackendEntry& entry : _listEntry )
         {
             if ( entry._backend == backend )
             {
                 entry._factory = factory;
-                entry._caps    = caps;
+                entry._library = std::move( library );
                 return;
             }
         }
-        _listEntry.push_back( RHIBackendEntry{ backend, factory, caps } );
+        _listEntry.push_back( RHIBackendEntry{ backend, factory, std::move( library ) } );
     }
 
     const RHIBackendEntry* RHIBackendRegistrySubsystem::findBackend( RHIBackend backend ) const
@@ -185,8 +184,7 @@ namespace sw
             return sw::unique_ptr<IRHIDevice>{ pfnCreate( deviceGeneration ) };
         } );
 
-        registerBackend( backend, factory, RHIAvailability::query( backend ) );
-        _listLoadedModule.push_back( LoadedModule{ backend, std::move( library ) } );
+        registerBackend( backend, factory, std::move( library ) );
 
         SW_LOG_INFO_ID( "RHIBackendRegistrySubsystem.LoadedModuleBackend", "Loaded module %# for backend %#", modulePath, RHI::getBackendTypeName( backend ) );
         return true;
@@ -197,29 +195,16 @@ namespace sw
     void RHIBackendRegistrySubsystem::unloadModules()
     {
 #if SW_WITH_DYNAMIC_MODULES // 배포 빌드는 백엔드가 정적이라 내릴 DLL 이 없다
-        if ( _listLoadedModule.empty() )
-            return;
-
         // FreeLibrary 전에 팩토리를 지운다. 그래야 create() 가 내려간 코드로 들어가지 않는다.
         // 이 팩토리가 만든 디바이스는 이미 파괴돼 있어야 한다(RHI::shutdown 참고).
-        for ( const LoadedModule& module : _listLoadedModule )
-        {
-            for ( RHIBackendEntry& entry : _listEntry )
-            {
-                if ( entry._backend == module._backend )
-                {
-                    entry._factory = {};
-                    break;
-                }
-            }
-        }
-
         // 언로드하지 못하면(다른 코드가 아직 그 이미지의 이벤트 채널을 구독한다) 프로세스 끝까지 남아 있을 뿐이다. 이유는 경고로 남는다.
-        for ( LoadedModule& module : _listLoadedModule )
+        for ( RHIBackendEntry& entry : _listEntry )
         {
-            (void)module._library.unloadModule();
+            if ( entry._library.isValid() == false )
+                continue;
+            entry._factory = {};
+            (void)entry._library.unloadModule();
         }
-        _listLoadedModule.clear();
 #endif
     }
 

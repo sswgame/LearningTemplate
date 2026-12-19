@@ -3,23 +3,10 @@
 #include "Engine/Renderer/Canvas/CanvasQuadBuffer.h"
 
 #include "Core/Hash/RandomMix.h"
-#include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
-
-namespace sw
-{
-    namespace
-    {
-        struct CanvasQuadBufferInternal
-        {
-            /** @brief 사각형 버퍼가 모자라면 이 배율로 키운다(프레임마다 조금씩 늘 때 다시 만들기를 줄인다). */
-            static constexpr float32 kQuadBufferGrowth = 1.5f;
-        };
-    } // namespace
-} // namespace sw
 
 namespace sw
 {
@@ -69,7 +56,7 @@ namespace sw
             _quadBuffer.release( &device );
             _uploadedRevision = 0;
         }
-        const RHIBufferUsage quadUsage = bNeedsUAV ? ( RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess ) : RHIBufferUsage::ShaderResource;
+        const RHIBufferUsage quadUsage = bNeedsUAV ? kRHIStructuredReadWriteUsage : RHIBufferUsage::ShaderResource;
         signature                      = signature == 0 ? 1 : signature;
         const bool bSameContent        = bKnown && signature == _uploadedRevision && quadCount == _uploadedQuadCount && _quadBuffer.isValid();
         if ( bSameContent )
@@ -90,16 +77,12 @@ namespace sw
             }
             pQuads = _listQuadScratch.data();
         }
-        if ( _quadBuffer._capacityElements < quadCount || _quadBuffer.isValid() == false )
+        // 모자라면 `ensureCapacity` 가 1.5 배로 키워 다시 만든다(프레임마다 조금씩 늘 때 다시 만들기를 줄인다).
+        if ( _quadBuffer.ensureCapacity( &device, sizeof( CanvasQuad ), quadCount, quadUsage, true, bNeedsUAV, nullptr ) == false )
         {
-            const uint32 capacity = MathUtil::max( quadCount, static_cast<uint32>( static_cast<float32>( _quadBuffer._capacityElements ) * CanvasQuadBufferInternal::kQuadBufferGrowth ) );
-            _quadBuffer.release( &device );
-            if ( _quadBuffer.ensureCapacity( &device, sizeof( CanvasQuad ), capacity, quadUsage, true, bNeedsUAV, nullptr ) == false )
-            {
-                SW_LOG_ERROR_ID( "Canvas.FailedCreateCanvasQuad", "Failed to create the canvas quad buffer (%# quads) - the canvas is not drawn", capacity );
-                _uploadedRevision = 0;
-                return;
-            }
+            SW_LOG_ERROR_ID( "Canvas.FailedCreateCanvasQuad", "Failed to create the canvas quad buffer (%# quads) - the canvas is not drawn", quadCount );
+            _uploadedRevision = 0;
+            return;
         }
         const uint32 anchorBytes = anchorCount * static_cast<uint32>( sizeof( CanvasQuad ) );
         const bool   bUploaded   = _quadBuffer.upload( phase, pQuads, ( quadCount - anchorCount ) * static_cast<uint32>( sizeof( CanvasQuad ) ), anchorBytes ) == RHISubmitResult::Accepted;

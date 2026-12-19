@@ -23,7 +23,7 @@
  *
  * [스키닝]
  * 결과 버퍼는 두 구간이다. [모프 메시][스킨 인스턴스] 순서이며, 모프 컴퓨트(mesh_morph.hlsl)는 앞 구간을, 스키닝 컴퓨트(mesh_skin.hlsl)는 뒤 구간을
- * 쓴다. 스킨 데이터는 원본(`Mesh::getSkinDataID` 가 같은 메시들)마다 한 번만 올라간다. 레스트 정점(`_skinRest`)과 정점마다 가중치와
+ * 쓴다. 스킨 데이터는 원본(`Mesh::getContentID` 가 같은 메시들)마다 한 번만 올라간다. 레스트 정점(`_skinRest`)과 정점마다 가중치와
  * 본 번호(`_skinWeight`, float4 둘)가 그것이다. 스킨 인스턴스(그리는 메시 객체이며 캐릭터, 군중 묶음, 사본이 해당한다)는 결과 구간, 원본 구간, 정점 수,
  * 팔레트 시작을 인스턴스 테이블(`_skinInstance`, uint4 둘)에 한 줄씩 가지고, 팔레트(`_skinPalette`, 본 하나가 float4 셋)는 프레임마다 올라간다.
  * 컴퓨트는 디스패치 하나로 스킨 구간 전체를 돌며 정점마다 인스턴스를 이분 탐색해 찾는다. 그래서 같은 캐릭터의 사본이 여럿이어도 레스트와
@@ -138,7 +138,7 @@ namespace sw
     /**
      * @struct GPUSkinResultOffset
      * @brief 스킨 칸 표(`g_SwSkinResultOffsets`, uint2)의 한 칸입니다 — 결과 시작과 변형한 단계의 첫 정점(정점 흐름 번호)입니다. 정점 셰이더는 `시작 + (번호 - 첫 정점)` 을 읽는다.
-     * @details 둘을 한 값(시작 - 첫 정점)으로 접지 않는다 — 부호 없는 뺄셈이 무효 값(`kInvalidBase`)과 우연히 같아질 수 있다.
+     * @details 둘을 한 값(시작 - 첫 정점)으로 접지 않는다 — 부호 없는 뺄셈이 무효 값(`kInvalidPoolBase`)과 우연히 같아질 수 있다.
      */
     struct GPUSkinResultOffset
     {
@@ -154,31 +154,23 @@ namespace sw
     class SW_API GPUMeshMorphPool
     {
     public:
-        /** @brief 풀에 들어가지 못한 메시가 받는 값입니다. 셰이더의 폴백 조건과 같은 의미입니다. */
-        static constexpr uint32 kInvalidBase = constant::invalid_index::kUint32;
-
         GPUMeshMorphPool()                                     = default;
         ~GPUMeshMorphPool()                                    = default;
         GPUMeshMorphPool( const GPUMeshMorphPool& )            = delete;
         GPUMeshMorphPool& operator=( const GPUMeshMorphPool& ) = delete;
 
         /**
-         * @brief 이번 프레임에 모프할 메시 목록을 받아 풀을 맞춥니다(스킨드 메시 없음). 프레임마다 한 번 부릅니다.
-         * @details 목록이 지난 프레임과 같으면 아무것도 하지 않는다. 바뀌면 들어온 메시의 레스트만 올린다.
-         *          예산(@p maxVertexCount, `RenderSettings::_meshDeformPoolMaxVertices`)을 넘는 메시는 들어가지 못하고 오류를 남기며 그리지 않는다(레스트 포즈로 대신 그리지 않는다, GPUMeshBatchBinding::_bDeformRefused).
-         *          언리얼 스킨 캐시가 가득 차면 일반 경로로 되돌리는 것과 같다.
-         * @param listMesh 소유하지 않는 포인터들입니다. 스냅샷 배치가 소유권을 가지고 있는 동안에만 유효합니다.
-         */
-        void update( const RHIUploadPhase& phase, const vector<Mesh*>& listMesh, uint32 maxVertexCount );
-        /**
          * @brief 모프 메시와 스킨드 메시를 함께 받아 풀을 맞춥니다. 모프가 앞 구간, 스킨 인스턴스가 뒤 구간입니다. 프레임마다 한 번 부릅니다
          *        (돌려받은 모프 구간의 대기 번호가 이 호출 수입니다).
          * @details 세 가지를 따로 본다. 모프 집합이 바뀌면 들어온 모프 메시의 레스트만, 스킨 원본(스킨 데이터 번호) 집합이 바뀌면 원본 레스트와 가중치를,
-         *          스킨 인스턴스 목록이 바뀌면 인스턴스 테이블만 다시 올린다. 결과 버퍼는 컴퓨트가 프레임마다 채우므로 배치가 바뀌어도 올릴 것이 없다.
+         *          스킨 인스턴스 목록이 바뀌면 인스턴스 테이블만 다시 올린다. 셋 다 지난 프레임과 같으면 아무것도 하지 않는다. 결과 버퍼는 컴퓨트가 프레임마다 채우므로 배치가 바뀌어도 올릴 것이 없다.
+         *          예산(@p maxVertexCount, `RenderSettings::_meshDeformPoolMaxVertices`)을 넘는 메시는 들어가지 못하고 오류를 남기며 그리지 않는다(레스트 포즈로 대신 그리지 않는다,
+         *          GPUMeshBatchBinding::_bDeformRefused). 언리얼 스킨 캐시가 가득 차면 일반 경로로 되돌리는 것과 같다.
          *          스킨 인스턴스는 칸(@p listSkinSlot: `AnimationSkinSlotKey`, @p listSkinMesh 와 같은 순서)마다 하나다. 지난 벌은 번호와 세대가 모두 같을 때만 믿는다 —
          *          같은 프레임에 놓고 다시 받은 번호(같은 메시 · 같은 단계)는 세대가 달라 새 주인이 옛 주인의 지난 결과를 모션 벡터로 읽지 않는다. 결과 시작은 칸 → 시작 표(`getSkinResultOffsetBuffer`)로 정점 셰이더에 간다 —
          *          같은 메시를 그리는 캐릭터들이 메시 사본 없이 저마다의 결과를 읽는다. 칸마다 그리는 LOD 단계 하나만 변형한다(@p listSkinLOD, 무효면 모든 단계) —
          *          표의 시작은 그 단계 첫 정점만큼 앞당긴 값이라(부호 없는 덧셈으로 감긴다) 정점 셰이더의 정점 흐름 번호를 그대로 더한다. 낮은 단계는 모프를 걸지 않는다.
+         * @param listMorphMesh · listSkinMesh 소유하지 않는 포인터들입니다. 스냅샷 배치가 소유권을 가지고 있는 동안에만 유효합니다.
          */
         void update( const RHIUploadPhase& phase, const vector<Mesh*>& listMorphMesh, const vector<Mesh*>& listSkinMesh, const vector<AnimationSkinSlotKey>& listSkinSlot,
                      const vector<uint32>& listSkinLOD, uint32 maxVertexCount );
@@ -195,13 +187,13 @@ namespace sw
         void uploadSkinPalettes( const RHIUploadPhase& phase, const vector<GPUSkinPalette>& listPalette, const vector<float4>* pListRow,
                                  const vector<float32>* pListMorphWeight = nullptr );
 
-        /** @brief 모프 메시의 풀 시작 오프셋(정점 단위)을 반환합니다. 풀에 없으면 `kInvalidBase` 입니다. 스킨 결과는 칸마다라 칸 표(`getSkinResultOffsetBuffer`)로 찾는다. */
+        /** @brief 모프 메시의 풀 시작 오프셋(정점 단위)을 반환합니다. 풀에 없으면 `kInvalidPoolBase` 입니다. 스킨 결과는 칸마다라 칸 표(`getSkinResultOffsetBuffer`)로 찾는다. */
         uint32 getBaseOf( const Mesh* pMesh ) const;
-        /** @brief 스킨 칸 → 결과 시작 표입니다(칸 하나가 `GPUSkinResultOffset`, 못 든 칸은 시작이 `kInvalidBase`). 정점 셰이더가 t14(g_SwSkinResultOffsets)로 읽는다. 스킨 인스턴스가 없으면 비어 있습니다. */
+        /** @brief 스킨 칸 → 결과 시작 표입니다(칸 하나가 `GPUSkinResultOffset`, 못 든 칸은 시작이 `kInvalidPoolBase`). 정점 셰이더가 t14(g_SwSkinResultOffsets)로 읽는다. 스킨 인스턴스가 없으면 비어 있습니다. */
         const RHIStructuredBuffer& getSkinResultOffsetBuffer() const { return _skinResultOffsets; }
         /** @brief 칸 표의 칸 수(가장 큰 칸 + 1)입니다. */
         uint32 getSkinResultOffsetCount() const { return static_cast<uint32>( _listSkinResultOffset.size() ); }
-        /** @brief 칸의 결과 시작입니다(진단 · 테스트 — 이번 프레임에 쓰는 벌). 없는 칸이거나 디스패치할 수 없으면 `kInvalidBase` 입니다. */
+        /** @brief 칸의 결과 시작입니다(진단 · 테스트 — 이번 프레임에 쓰는 벌). 없는 칸이거나 디스패치할 수 없으면 `kInvalidPoolBase` 입니다. */
         uint32 getSkinResultStartOf( uint32 skinSlot ) const;
         /**
          * @brief 스킨 결과의 쓰는 벌을 바꿉니다. 프레임마다 한 번, `update` · `uploadSkinPalettes` 뒤 · 스키닝 디스패치 앞에 부릅니다.
@@ -212,8 +204,8 @@ namespace sw
         void markSkinDispatched() { _bSkinDispatchedSinceAdvance = SW_TRUE; }
         /** @brief 이번 프레임에 쓰는 벌의 이동(정점) — 칸 표의 결과 시작(앞 벌 기준)에 더한다. 스키닝 컴퓨트의 시작도 이만큼 옮긴다. */
         uint32 getSkinCurrentShift() const { return _skinParity * getSkinVertexCount(); }
-        /** @brief 지난 프레임 결과가 든 벌의 이동(정점)입니다. 기록이 없으면(배치가 바뀜 · 디스패치 없었음) `kInvalidBase` 이고 셰이더는 이번 위치를 지난 위치로 쓴다. */
-        uint32 getSkinPreviousShift() const { return _bSkinHistoryValid != SW_FALSE ? ( 1u - _skinParity ) * getSkinVertexCount() : kInvalidBase; }
+        /** @brief 지난 프레임 결과가 든 벌의 이동(정점)입니다. 기록이 없으면(배치가 바뀜 · 디스패치 없었음) `kInvalidPoolBase` 이고 셰이더는 이번 위치를 지난 위치로 쓴다. */
+        uint32 getSkinPreviousShift() const { return _bSkinHistoryValid != SW_FALSE ? ( 1u - _skinParity ) * getSkinVertexCount() : kInvalidPoolBase; }
 
         /** @brief 결과 버퍼입니다. 정점 셰이더가 SRV 로 읽습니다. */
         const RHIStructuredBuffer& getMorphBuffer() const { return _morph; }
@@ -264,8 +256,8 @@ namespace sw
             using Key = IdentityToken;
             struct Payload
             {
-                const Mesh* _pMesh{ nullptr };     ///< 이번 `update` 에서 본 메시(그 호출 동안만 따라간다 — 쓸기가 못 본 항목을 지운다)
-                uint32      _slot{ kInvalidBase }; ///< 칸 번호(`_listPoolMorph` 의 자리). 레스트 노멀의 w 가 이 번호 + 1 이다
+                const Mesh* _pMesh{ nullptr };         ///< 이번 `update` 에서 본 메시(그 호출 동안만 따라간다 — 쓸기가 못 본 항목을 지운다)
+                uint32      _slot{ kInvalidPoolBase }; ///< 칸 번호(`_listPoolMorph` 의 자리). 레스트 노멀의 w 가 이 번호 + 1 이다
             };
             static constexpr uint32 kSpanCount      = 1u;
             static constexpr uint32 kAllocatorCount = 1u;
@@ -298,8 +290,6 @@ namespace sw
         static constexpr uint32 kMaxSkinSourceElements = 16u * 1024u * 1024u;
         static constexpr uint32 kMinSkinSourceElements = 4u * 1024u;
 
-        /** @brief 목록이 지난 update 와 같은지(메시마다 내용 토큰) 확인합니다. */
-        static bool isSameList( const vector<Mesh*>& listMesh, const vector<IdentityToken>& listBuiltContentID );
         /** @brief 스킨 원본 집합을 맞춥니다. 새로 들어온 원본의 구간만 올리고, 나간 원본의 구간은 미뤄 돌려받습니다. */
         void rebuildSkinSources( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh );
         /** @brief 원본의 레스트 · 차이 · 가중치를 올릴 조각으로 모읍니다(`flushSkinSourceUpload` 가 올립니다). */
@@ -349,7 +339,7 @@ namespace sw
         vector<uint64> _listDeformProgramGeneration;
         /// @brief 프로그램 버퍼를 모으는 버퍼입니다(바뀐 프레임에만 쓴다).
         vector<float4> _listScratchDeformProgram;
-        /// @brief 스킨 칸 → 결과 시작 · 단계 첫 정점입니다. 칸 번호가 자리이고 결과가 없는 칸은 시작이 `kInvalidBase` 다. `_skinResultOffsets` 에 그대로 올린다. 모프 메시는 `_morphSpans` 에 있습니다.
+        /// @brief 스킨 칸 → 결과 시작 · 단계 첫 정점입니다. 칸 번호가 자리이고 결과가 없는 칸은 시작이 `kInvalidPoolBase` 다. `_skinResultOffsets` 에 그대로 올린다. 모프 메시는 `_morphSpans` 에 있습니다.
         vector<GPUSkinResultOffset> _listSkinResultOffset;
         /// @brief 지난 update 의 스킨 메시 · 칸 목록과 내용 번호입니다(받은 그대로이며 풀에 들어가지 못한 것도 포함합니다).
         vector<AnimationSkinSlotKey> _listBuiltSkinSlot;

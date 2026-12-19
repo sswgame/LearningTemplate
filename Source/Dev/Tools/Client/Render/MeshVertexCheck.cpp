@@ -155,7 +155,7 @@ namespace sw
         using Internal         = MeshVertexCheckInternal;
         const uint32 wordCount = static_cast<uint32>( _listExpected.size() ) * 2u / Internal::kWordBytes;
         const bool   bReady    = wordCount > 0 &&
-                            _probeBuffer.ensureCapacity( &device, Internal::kWordBytes, wordCount, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) &&
+                            _probeBuffer.ensureCapacity( &device, Internal::kWordBytes, wordCount, kRHIStructuredReadUsage, true, false, nullptr ) &&
                             _readback.initialize( &device, Internal::kWordBytes, wordCount );
         if ( bReady == false )
             return;
@@ -220,7 +220,7 @@ namespace sw
             report( device, listByte );
             release( &device );
         }
-        if ( registry.takeMeshVertexCheckRequest() == false )
+        if ( registry.getMeshVertexCheckRequest().take() == false )
             return;
         collectMeshes( scene );
         recordCopies( cmd, device, scene );

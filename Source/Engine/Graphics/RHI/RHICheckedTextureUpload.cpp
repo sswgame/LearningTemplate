@@ -9,36 +9,8 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct RHICheckedTextureUploadInternal
-        {
-            static constexpr uint64 kMaxUint32 = ~uint32{ 0 };
-
-            /** @brief 밉 @p mip 의 크기 · 블록 행 바이트를 넘침 없이 셉니다. 32 비트를 넘으면 false 입니다. */
-            static bool computeMip( const RHIFormatBlockInfo& block, uint32 width, uint32 height, uint32 mip, RHITextureMipSpan& outSpan )
-            {
-                const uint32 mipWidth  = MathUtil::max( width >> mip, 1u );
-                const uint32 mipHeight = MathUtil::max( height >> mip, 1u );
-                uint64       rowBytes  = 0;
-                uint64       sizeBytes = 0;
-                const bool   bFits     = ByteReader::tryMultiplyCounts( { MathUtil::divideAndRoundUp( mipWidth, block._blockWidth ), block._blockBytes }, rowBytes ) &&
-                                   ByteReader::tryMultiplyCounts( { rowBytes, MathUtil::divideAndRoundUp( mipHeight, block._blockHeight ) }, sizeBytes ) && sizeBytes <= kMaxUint32;
-                if ( bFits == false )
-                    return false;
-                outSpan._rowBytes  = static_cast<uint32>( rowBytes );
-                outSpan._sizeBytes = static_cast<uint32>( sizeBytes );
-                outSpan._width     = mipWidth;
-                outSpan._height    = mipHeight;
-                outSpan._mip       = mip;
-                return true;
-            }
-        };
-    } // namespace
-
     RHICheckedTextureUpload RHICheckedTextureUpload::check( RHITextureHandle texture, const RHITextureInfo* pInfo, const RHITextureUploadDesc& desc, const utf8* pCaller )
     {
-        using Internal = RHICheckedTextureUploadInternal;
         RHICheckedTextureUpload upload;
         if ( pInfo == nullptr )
         {
@@ -70,7 +42,7 @@ namespace sw
         for ( uint32 mip = 0; mip < mipCount; ++mip )
         {
             RHITextureMipSpan& span = upload._arrMip[mip];
-            if ( Internal::computeMip( block, pInfo->_width, pInfo->_height, mip, span ) == false || offset + span._sizeBytes > desc._sizeBytes )
+            if ( RHITextureMipSpan::tryComputeBlockLayout( block, pInfo->_width, pInfo->_height, mip, span ) == false || offset + span._sizeBytes > desc._sizeBytes )
             {
                 SW_LOG_ERROR_ID( "RHI.TextureUploadRejected", "%#: %# bytes do not hold mip %# of the %#x%# texture %# (format %#, %# mips)", pCaller, desc._sizeBytes, mip, pInfo->_width, pInfo->_height,
                                  texture.getPacked(), static_cast<uint32>( pInfo->_format ), mipCount );
@@ -122,7 +94,7 @@ namespace sw
         uint64     rowBytes  = 0;
         uint64     sizeBytes = 0;
         const bool bFits     = ByteReader::tryMultiplyCounts( { desc._width, bytesPerPixel }, rowBytes ) && ByteReader::tryMultiplyCounts( { rowBytes, desc._height }, sizeBytes ) &&
-                           sizeBytes <= RHICheckedTextureUploadInternal::kMaxUint32;
+                           sizeBytes <= std::numeric_limits<uint32>::max();
         const bool bSourceTooSmall = desc._pData == nullptr || desc._sizeBytes < sizeBytes;
         if ( bFits == false || bSourceTooSmall )
         {
@@ -152,10 +124,8 @@ namespace sw
             return readback;
         }
         // 깊이는 백엔드가 고른 네이티브 형식(D24S8 · D32 · typeless)과 상관없이 깊이 성분만 float32 로 낸다.
-        const RHIFormat          layoutFormat = pInfo->_bDepthStencil != SW_FALSE ? kRHIDepthReadbackFormat : pInfo->_format;
-        const RHIFormatBlockInfo block        = RHIFormatInfo::getBlockInfo( layoutFormat );
-        const bool               bNoTexels    = block._blockBytes == 0 || pInfo->_width == 0 || pInfo->_height == 0;
-        if ( bNoTexels || RHICheckedTextureUploadInternal::computeMip( block, pInfo->_width, pInfo->_height, mip, readback._layout ) == false )
+        const RHIFormat layoutFormat = pInfo->_bDepthStencil != SW_FALSE ? kRHIDepthReadbackFormat : pInfo->_format;
+        if ( RHITextureMipSpan::computeLayout( layoutFormat, pInfo->_width, pInfo->_height, mip, readback._layout ) == false )
         {
             SW_LOG_ERROR_ID( "RHI.TextureReadbackRejected", "%#: format %# (%#x%# mip %#) of texture %# has no readable layout", pCaller, static_cast<uint32>( pInfo->_format ), pInfo->_width,
                              pInfo->_height, mip, texture.getPacked() );

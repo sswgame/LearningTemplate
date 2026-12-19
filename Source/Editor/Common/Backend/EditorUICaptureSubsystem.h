@@ -30,8 +30,9 @@
 
 #include "Editor/Common/EditorSubsystem.h"
 
-#include "Engine/Graphics/RHI/RHIMinimal.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
+#include "Engine/GraphicsCore/RHIFormat.h"
 
 struct ImDrawData;
 

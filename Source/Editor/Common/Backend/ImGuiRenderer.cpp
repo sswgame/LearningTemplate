@@ -8,7 +8,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
-#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -46,22 +45,19 @@ namespace sw::editor
             static constexpr const utf8* kShaderPath = "editor/shaders/imgui.hlsl";
             /** @brief ImDrawVert 하나가 차지하는 uint 칸 수입니다(셰이더 `kImGuiVertexWords`). */
             static constexpr uint32 kVertexWords = 5u;
-            /** @brief 루트 상수 칸 — 셰이더 `SW_ROOT_CONSTANTS_BEGIN` 블록의 순서와 같다. */
-            enum RootConstant : uint32
+            /** @brief 루트 상수입니다. 셰이더 `SW_ROOT_CONSTANTS_BEGIN` 블록의 배치를 그대로 옮긴다. */
+            struct RootConstants
             {
-                kRootVertexBase = 0,
-                kRootIndexBase,
-                kRootTexture,
-                kRootScaleX,
-                kRootScaleY,
-                kRootOffsetX,
-                kRootOffsetY,
-                kRootLinearTexel,  ///< 1 이면 샘플이 선형이라 셰이더가 다시 부호화한다(`Texture2D::isSampledLinear`)
-                kRootQuarterTurns, ///< 열린 패스가 미리 돌린 스왑체인 이미지면 시계 방향 90 도 회전 수(`RHISurfaceRotation::getQuarterTurns`), 텍스처 · 보조 창은 0
-                kRootConstantCount,
+                uint32  _vertexBase;
+                uint32  _indexBase;
+                uint32  _texture;
+                float32 _scaleX;
+                float32 _scaleY;
+                float32 _offsetX;
+                float32 _offsetY;
+                uint32  _linearTexel;  ///< 1 이면 샘플이 선형이라 셰이더가 다시 부호화한다(`Texture2D::isSampledLinear`)
+                uint32  _quarterTurns; ///< 열린 패스가 미리 돌린 스왑체인 이미지면 시계 방향 90 도 회전 수(`RHISurfaceRotation::getQuarterTurns`), 텍스처 · 보조 창은 0
             };
-            /** @brief 버퍼가 모자라면 이 배율로 키운다(창이 커지며 프레임마다 조금씩 늘 때 다시 만들기를 줄인다). */
-            static constexpr float32 kBufferGrowth = 1.5f;
             /**
              * @brief `ImTextureStatus_WantDestroy` 텍스처를 파괴하기 전에 기다릴 ImGui 프레임 수입니다.
              * @details 렌더 스레드가 그리는 스냅샷(최대 `kMaxFrameCountInFlight` 장)이 옛 아틀라스를 아직 그릴 수 있다. 파괴 연산은 그 뒤에 내고, GPU 사용은 백엔드의 해제(번호 · 텍스처)가 기다린다.
@@ -70,7 +66,7 @@ namespace sw::editor
 
             static_assert( sizeof( ImDrawVert ) == kVertexWords * sizeof( uint32 ), "ImDrawVert must be pos float2 + uv float2 + col uint (imgui.hlsl)" );
             static_assert( sizeof( ImDrawIdx ) == 2u, "imgui.hlsl reads 16-bit indices, two per uint" );
-            static_assert( kRootConstantCount * sizeof( uint32 ) == shaderslot::GPUStructSize::findBytes( kShaderPath, shaderslot::cbname::kRootConstants ),
+            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( kShaderPath, shaderslot::cbname::kRootConstants ),
                            "imgui.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
 
             /** @brief ImGui 텍스처 ID ↔ 칸 번호(0 은 ImGui 의 무효 ID 라 하나를 더한다). */
@@ -444,16 +440,12 @@ namespace sw::editor
         if ( _listWord.empty() )
             return;
         const uint32 wordCount = static_cast<uint32>( _listWord.size() );
-        if ( _wordBuffer.isValid() == false || _wordBuffer._capacityElements < wordCount )
+        // 모자라면 `ensureCapacity` 가 1.5 배로 키워 다시 만든다(창이 커지며 프레임마다 조금씩 늘 때 다시 만들기를 줄인다).
+        if ( _wordBuffer.ensureCapacity( &device, sizeof( uint32 ), wordCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
         {
-            const uint32 capacity = MathUtil::max( wordCount, static_cast<uint32>( static_cast<float32>( _wordBuffer._capacityElements ) * Internal::kBufferGrowth ) );
-            _wordBuffer.release( &device );
-            if ( _wordBuffer.ensureCapacity( &device, sizeof( uint32 ), capacity, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
-            {
-                SW_LOG_ERROR_ONCE_ID( "ImGuiRenderer.BufferFailed", "Failed to create the editor UI buffer (%# words) - the editor UI is not drawn", capacity );
-                _mapListBase.clear();
-                return;
-            }
+            SW_LOG_ERROR_ONCE_ID( "ImGuiRenderer.BufferFailed", "Failed to create the editor UI buffer (%# words) - the editor UI is not drawn", wordCount );
+            _mapListBase.clear();
+            return;
         }
         (void)_wordBuffer.upload( phase, _listWord.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
     }
@@ -473,17 +465,15 @@ namespace sw::editor
         pCmd->bindStructuredBuffer( _wordBuffer._srv, shaderslot::kPassBuffer ); // setPipelineState 가 슬롯 상태를 비운다 — PSO 뒤에 건다
 
         // 화면 좌표(DisplayPos 기준) → NDC. y 는 아래가 + 다(ImGui 와 RHI 의 화면 규약이 같다 — GL 은 클립 원점으로 맞춘다).
-        uint32        arrRoot[Internal::kRootConstantCount]{};
-        const float32 scaleX            = 2.0f / drawData.DisplaySize.x;
-        const float32 scaleY            = -2.0f / drawData.DisplaySize.y;
-        arrRoot[Internal::kRootScaleX]  = BitUtil::floatToBits( scaleX );
-        arrRoot[Internal::kRootScaleY]  = BitUtil::floatToBits( scaleY );
-        arrRoot[Internal::kRootOffsetX] = BitUtil::floatToBits( -1.0f - drawData.DisplayPos.x * scaleX );
-        arrRoot[Internal::kRootOffsetY] = BitUtil::floatToBits( 1.0f - drawData.DisplayPos.y * scaleY );
+        Internal::RootConstants root{};
+        root._scaleX  = 2.0f / drawData.DisplaySize.x;
+        root._scaleY  = -2.0f / drawData.DisplaySize.y;
+        root._offsetX = -1.0f - drawData.DisplayPos.x * root._scaleX;
+        root._offsetY = 1.0f - drawData.DisplayPos.y * root._scaleY;
         // 렌더 스레드가 화면 대상으로 연 패스면 미리 돌린 이미지일 수 있다 — 게임 Canvas 와 같이 클립 위치는 셰이더가, 가위는 mapLogicalRect 가 돌린다.
         // 가위를 돌리는 크기는 열린 패스의 것이다. UI 스레드가 뜬 DisplaySize 는 창 크기가 바뀐 프레임에 대상과 어긋난다.
-        const RHISurfaceRotation target      = pCmd->getOpenPassSurfaceRotation();
-        arrRoot[Internal::kRootQuarterTurns] = target.getQuarterTurns();
+        const RHISurfaceRotation target = pCmd->getOpenPassSurfaceRotation();
+        root._quarterTurns              = target.getQuarterTurns();
 
         RHITextureSRVIndex boundSRV{ kInvalidDescriptorIndex };              // 에뮬 백엔드의 t16 — 명령 대부분이 글꼴 아틀라스 하나라 바뀔 때만 다시 건다
         uint32             textureIndex{ constant::invalid_index::kUint32 }; // 건 텍스처의 셰이더 번호(`bindTextureParameter`)
@@ -527,15 +517,15 @@ namespace sw::editor
 
                 pCmd->setScissorRect( target.mapLogicalRect( RHILogicalRect{ static_cast<uint32>( clipMinX ), static_cast<uint32>( clipMinY ),
                                                                              static_cast<uint32>( clipMaxX - clipMinX ), static_cast<uint32>( clipMaxY - clipMinY ) } ) );
-                arrRoot[Internal::kRootVertexBase] = it->second._vertexWord + cmd.VtxOffset * Internal::kVertexWords;
-                arrRoot[Internal::kRootIndexBase]  = it->second._indexHalf + cmd.IdxOffset;
+                root._vertexBase = it->second._vertexWord + cmd.VtxOffset * Internal::kVertexWords;
+                root._indexBase  = it->second._indexHalf + cmd.IdxOffset;
                 // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수(MaterialTexture::sampleIndexTexture 가 고른다). 같은 텍스처를 이어 그리면 다시 걸지 않는다.
                 if ( srv != boundSRV )
                     textureIndex = pCmd->bindTextureParameter( RHITextureParameter::materialSlot( 0 ), srv );
-                boundSRV                            = srv;
-                arrRoot[Internal::kRootTexture]     = textureIndex;
-                arrRoot[Internal::kRootLinearTexel] = texture._bLinearTexel ? 1u : 0u;
-                pCmd->setGraphicsRootConstants( Internal::kRootConstantCount, arrRoot, 0 );
+                boundSRV          = srv;
+                root._texture     = textureIndex;
+                root._linearTexel = texture._bLinearTexel ? 1u : 0u;
+                pCmd->setGraphicsRootConstants( sizeof( root ) / sizeof( uint32 ), &root, 0 );
                 // 명령 하나 = 드로우 하나(인덱스 하나 = 정점 하나, 셰이더 VSMain) — 시작 위치는 루트 상수로 넘겨 SV_VertexID 는 0 부터다.
                 pCmd->drawInstanced( cmd.ElemCount, 1, 0, 0 );
             }

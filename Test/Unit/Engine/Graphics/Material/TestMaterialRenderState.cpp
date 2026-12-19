@@ -247,6 +247,23 @@ SW_TEST_CASE( MaterialRenderStateTest, PropertiesSurviveSaving )
     SW_EXPECT_EQUAL( -2, reloaded->getRenderQueue() );
     SW_EXPECT_EQUAL( material->getRenderStateOverride().computeHash(), reloaded->getRenderStateOverride().computeHash() );
     SW_EXPECT_EQUAL( material->getPermutationHash(), reloaded->getPermutationHash() );
+    SW_EXPECT_TRUE( saved.find( "_listBlendTarget" ) == string::npos ); // 프리셋의 블렌드는 프리셋 이름으로만 쓴다
+}
+
+/** @brief [MaterialRenderStateTest] 타깃마다 적은 블렌드는 덮어쓰기의 칸에서 다시 쓰여 저장 뒤에도 같다 */
+SW_TEST_CASE( MaterialRenderStateTest, BlendTargetListSurvivesSaving )
+{
+    shared_ptr<Material> material = Material::create();
+    SW_REQUIRE_TRUE( RenderStateTestUtil::load( *material, "alphaMode=\"Opaque\"",
+                                                "<_listBlendTarget><BlendTargetState colorWriteMask=\"RGB\"/><BlendTargetState colorWriteMask=\"R\"/></_listBlendTarget>" ) );
+    SW_EXPECT_EQUAL( 2, static_cast<int32>( material->getRenderStateOverride()._blendTargetCount ) );
+    const string saved = material->saveToString();
+    SW_EXPECT_TRUE( saved.find( "_listBlendTarget" ) != string::npos );
+
+    shared_ptr<Material> reloaded = Material::create();
+    SW_REQUIRE_TRUE( reloaded->loadFromDetachedText( saved ) );
+    SW_EXPECT_EQUAL( 2, static_cast<int32>( reloaded->getRenderStateOverride()._blendTargetCount ) );
+    SW_EXPECT_EQUAL( material->getRenderStateOverride().computeHash(), reloaded->getRenderStateOverride().computeHash() );
 }
 
 /** @brief [MaterialRenderStateTest] 받아 줄 수 없는 머티리얼 조합은 읽기 오류다 */
@@ -410,6 +427,19 @@ SW_TEST_CASE( MaterialRenderStateTest, TextureCountAboveEmulatedSlotsIsLoadError
     };
     SW_EXPECT_TRUE( RenderStateTestUtil::load( *Material::create(), "", makeTextures( shaderslot::kMaterialTextureCount ) ) );
     SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "", makeTextures( shaderslot::kMaterialTextureCount + 1 ) ) );
+}
+
+/**
+ * @brief [MaterialRenderStateTest] 실행 중에 담은 텍스처 번호는 저장한 글에 들지 않는다 — 저작 값 칸(`value`)은 파일의 값 그대로다.
+ * @details 변이: setTextureParameter 가 번호를 `_value` 에도 적으면 저장한 글에 value="777" 이 들어 단언이 진다.
+ */
+SW_TEST_CASE( MaterialRenderStateTest, RuntimeTextureIndexStaysOutOfSavedText )
+{
+    shared_ptr<Material> material = Material::create();
+    SW_REQUIRE_TRUE( RenderStateTestUtil::load( *material, "", "<_properties><item name=\"_albedoMap\" type=\"Texture2D\"/></_properties>" ) );
+    SW_REQUIRE_TRUE( material->setTextureParameter( hashed_string( "_albedoMap" ), 777u ) );
+    const string saved = material->saveToString();
+    SW_EXPECT_TRUE( saved.find( "777" ) == string::npos );
 }
 
 /**

@@ -95,9 +95,9 @@ namespace sw
             {
                 for ( const float4x4& matrix : listPalette )
                 {
-                    *pRow++ = float4{ matrix._11, matrix._21, matrix._31, matrix._41 };
-                    *pRow++ = float4{ matrix._12, matrix._22, matrix._32, matrix._42 };
-                    *pRow++ = float4{ matrix._13, matrix._23, matrix._33, matrix._43 };
+                    *pRow++ = matrix.getColumn( 0 );
+                    *pRow++ = matrix.getColumn( 1 );
+                    *pRow++ = matrix.getColumn( 2 );
                 }
             }
 #if defined( SW_DO_CHECKS )
@@ -174,26 +174,10 @@ namespace sw
             }
 
             /**
-             * @brief 인스턴스 페이로드(월드, 바운드, 블렌드, 시드, 스프라이트 프레임과 색)가 raw 와 비트 단위로 다른지 확인합니다.
-             * @details 엡실론 비교는 매 프레임 엡실론 미만으로 움직이는 물체를 영원히 "안 바뀜" 으로 보고 화면에
-             *          오차를 누적시킨다(DrawCandidate::operator== 와 같은 이유). 전체 갱신과 부분 갱신이 같은 판정을 쓴다.
+             * @brief raw 의 페이로드를 인스턴스에 옮깁니다. `_meshBatchIndex` 와 `_materialIndex` 는 그대로 둡니다. 배치 구성이 같을 때만 부릅니다.
+             * @details 바뀜 판정은 옮긴 뒤 인스턴스 전체를 발행본과 비트 단위로 견준다(칸 목록을 두 번 적지 않게). 엡실론 비교는 매 프레임 엡실론 미만으로
+             *          움직이는 물체를 영원히 "안 바뀜" 으로 보고 화면에 오차를 누적시킨다(DrawCandidate::operator== 와 같은 이유).
              */
-            static bool isPayloadChanged( const GPUInstance& instance, const GPUInstance& raw )
-            {
-                return Memory::compare( &instance._world, &raw._world, sizeof( instance._world ) ) != 0 ||
-                       Memory::compare( &instance._boundsCenter, &raw._boundsCenter, sizeof( instance._boundsCenter ) ) != 0 ||
-                       Memory::compare( &instance._boundsRadius, &raw._boundsRadius, sizeof( instance._boundsRadius ) ) != 0 ||
-                       instance._cameraFade != raw._cameraFade || instance._spinSeed != raw._spinSeed ||
-                       Memory::compare( &instance._sprite, &raw._sprite, sizeof( instance._sprite ) ) != 0 ||
-                       Memory::compare( &instance._customData0, &raw._customData0, sizeof( instance._customData0 ) ) != 0 ||
-                       Memory::compare( &instance._customData1, &raw._customData1, sizeof( instance._customData1 ) ) != 0 || instance._highlight != raw._highlight ||
-                       instance._skinSlot != raw._skinSlot || instance.getMotionKey() != raw.getMotionKey() ||
-                       instance._instanceFlags != raw._instanceFlags ||
-                       Memory::compare( &instance._vertexAnimationPhase, &raw._vertexAnimationPhase, sizeof( instance._vertexAnimationPhase ) ) != 0 ||
-                       Memory::compare( &instance._appearance, &raw._appearance, sizeof( instance._appearance ) ) != 0 || instance._slotSerial != raw._slotSerial;
-            }
-
-            /** @brief raw 의 페이로드를 인스턴스에 옮깁니다. `_meshBatchIndex` 와 `_materialIndex` 는 그대로 둡니다. 배치 구성이 같을 때만 부릅니다. */
             static void copyPayload( const GPUInstance& raw, GPUInstance& outInstance )
             {
                 outInstance._world        = raw._world;
@@ -422,10 +406,9 @@ namespace sw
             GPUMeshBatch&        batch      = listBatch[batchIndex];
             batch._mesh                     = candidate._mesh; // 소유권은 후보의 것을 함께 싣는다(`emitBatch` 와 같다)
             if ( batchIndex < _opaqueBatchKey.size() )
-                _opaqueBatchKey.replaceMesh( batchIndex, candidate._mesh.get(), candidate._mesh->getSourceAssetHash() );
-            batch._indexCount                             = candidate._sectionIndexCount > 0 ? candidate._sectionIndexCount : candidate._mesh->getIndexCount();
-            _listScratchOpaqueEntry[slot]._key._pMesh     = candidate._mesh.get();
-            _listScratchOpaqueEntry[slot]._key._meshOrder = candidate._mesh->getSourceAssetHash();
+                _opaqueBatchKey.replaceMesh( batchIndex, candidate._mesh.get() );
+            batch._indexCount = candidate._sectionIndexCount > 0 ? candidate._sectionIndexCount : candidate._mesh->getIndexCount();
+            _listScratchOpaqueEntry[slot]._key.setMesh( candidate._mesh.get() );
         }
         SW_PROFILE_COUNT( "GT.GPUScene.build.meshSwapCount", _listMeshSwapCandidate.size() );
         return true;
@@ -436,17 +419,13 @@ namespace sw
         // 항목 키에 후보의 지금 메시를 얹는다. 바꾸지 않는 항목은 그대로이고, 함께 바꾸는 이웃은 바뀐 뒤 키로 견준다.
         auto keyAfterSwap = [this]( size_t index )
         {
-            SortKey key    = _listScratchOpaqueEntry[index]._key;
-            Mesh*   pNew   = _listScratchCandidate[_listScratchOpaqueEntry[index]._sourceIndex]._mesh.get();
-            key._pMesh     = pNew;
-            key._meshOrder = pNew != nullptr ? pNew->getSourceAssetHash() : 0u;
+            SortKey key = _listScratchOpaqueEntry[index]._key;
+            key.setMesh( _listScratchCandidate[_listScratchOpaqueEntry[index]._sourceIndex]._mesh.get() );
             return key;
         };
         const SortKey& oldKey = _listScratchOpaqueEntry[entryIndex]._key;
         const SortKey  newKey = keyAfterSwap( entryIndex );
-        const auto     isTied = [this]( const void* pAddress )
-        { return _setRankTieAddress.find( pAddress ) != _setRankTieAddress.end(); };
-        if ( isTied( oldKey._pMesh ) || isTied( newKey._pMesh ) )
+        if ( isRankTieAddress( oldKey._pMesh ) || isRankTieAddress( newKey._pMesh ) )
             return false;
         // 머티리얼이 다른 이웃은 머티리얼 값 · 순위가 차례를 정해 메시와 무관하다. 같은 머티리얼 안은 메시 에셋 → 구간 값 순이라 이웃만 보면 된다.
         if ( entryIndex > 0 )
@@ -462,6 +441,12 @@ namespace sw
                 return false;
         }
         return true;
+    }
+
+    void GPUSceneBuilder::SortKey::setMesh( Mesh* pMesh )
+    {
+        _pMesh     = pMesh;
+        _meshOrder = pMesh != nullptr ? pMesh->getSourceAssetHash() : 0u;
     }
 
     GPUSceneBuilder::SortKey GPUSceneBuilder::makeOpaqueSortKey( const DrawCandidate& candidate )
@@ -486,13 +471,8 @@ namespace sw
     {
         if ( ioTooManyRuns )
             return;
-        vector<GPUInstanceDirtyRange>& listRange = _snapshot._listDirtyInstanceRange;
-        if ( listRange.empty() == false && listRange.back()._start + listRange.back()._count == slot )
-            ++listRange.back()._count;
-        else if ( listRange.size() >= kMaxDirtyInstanceRange )
+        if ( GPUInstanceDirtyRange::appendSlot( _snapshot._listDirtyInstanceRange, slot, GPUInstanceDirtyRange::kMaxRunCount ) == false )
             ioTooManyRuns = true;
-        else
-            listRange.push_back( GPUInstanceDirtyRange{ slot, 1u } );
     }
 
     // 길이 유지(긴 함수 정리 기준): 확인 → 칸 쓰기 → 차례 다시 쓰기 → 꼬리 순서가 한 덩어리다 — 확인을 모두 마친 뒤에야 고치기 시작해야 실패가 아무것도 남기지 않는다.
@@ -629,11 +609,10 @@ namespace sw
                 ++_snapshot._spinInstanceCount;
             pendingJob[enter._slot] = instance;
         }
-        VectorUtil::sort( _listScratchDirtySlot );
-        for ( size_t index = 0; index < _listScratchDirtySlot.size(); ++index )
+        VectorUtil::sortUnique( _listScratchDirtySlot ); // 키가 바뀐 후보는 빠짐 · 들어옴 둘 다다
+        for ( const uint32 slot : _listScratchDirtySlot )
         {
-            if ( index == 0 || _listScratchDirtySlot[index] != _listScratchDirtySlot[index - 1] ) // 키가 바뀐 후보는 빠짐 · 들어옴 둘 다다
-                appendDirtySlot( _listScratchDirtySlot[index], bTooManyRuns );
+            appendDirtySlot( slot, bTooManyRuns );
         }
 
         // 3) 차례 다시 쓰기 — 배치 순서는 그대로 두고 배치마다 남은 구성원 뒤에 들어온 구성원을 붙인다. 배치 표의 차례 · 가시 구간과 원소 표를 함께 다시 쓴다.
@@ -686,10 +665,10 @@ namespace sw
     uint32 GPUSceneBuilder::makeInstanceFlags( const PrimitiveRenderFlags& renderFlags )
     {
         // 채널 밖 비트는 어느 빛과도 겹칠 수 없다. 조용히 빛을 잃지 않게 알리고 버린다(빛 쪽은 LightComponent 가 같은 범위로 거절한다).
-        if ( ( renderFlags._lightingChannels & ~GPUInstance::kAllChannels ) != 0u )
+        if ( ( renderFlags._lightingChannels & ~shaderslot::kLightingChannelAllMask ) != 0u )
         {
             SW_LOG_ERROR_ONCE_ID( "PrimitiveRenderFlags.LightingChannelOutOfRange", "Primitive lighting channels 0x%# use bits outside the channel mask 0x%# the deferred G-buffer carries - the extra bits are dropped",
-                                  Fmt( renderFlags._lightingChannels, Format().hex() ), Fmt( GPUInstance::kAllChannels, Format().hex() ) );
+                                  Fmt( renderFlags._lightingChannels, Format().hex() ), Fmt( shaderslot::kLightingChannelAllMask, Format().hex() ) );
         }
         return GPUInstance::makeFlags( renderFlags._bRenderInMainPass, renderFlags._bCastShadow, renderFlags._bRenderInCapture, renderFlags._renderLayerMask, renderFlags._lightingChannels );
     }
@@ -907,6 +886,13 @@ namespace sw
         candidate._permutationHash = GPUMaterialRegistry::computePermutationHashFor( candidate._material.get(), candidate._instance.get(), candidate.usesAppearanceDither() );
     }
 
+    void GPUSceneBuilder::fillScratchRaw( uint32 candidateIndex )
+    {
+        GPUInstance& raw = _listScratchRaw[candidateIndex];
+        fillPayload( _listScratchCandidate[candidateIndex], raw );
+        raw._slotSerial = candidateIndex < _listSlotSerial.size() ? _listSlotSerial[candidateIndex] : 0u;
+    }
+
     void GPUSceneBuilder::fillPayload( const DrawCandidate& candidate, GPUInstance& outInstance )
     {
         outInstance._world        = candidate._world;
@@ -975,16 +961,15 @@ namespace sw
 
     void GPUSceneBuilder::moveTransformSlotsWithoutCandidate( uint32 meshCount )
     {
-        size_t keptCount = 0;
-        for ( const uint32 slot : _listTransformDirtyPrimitive )
+        // 후보가 없는 칸은 트랜스폼 목록에서 빼고 더티 목록으로 옮긴다(remove_if 는 원소마다 서술을 한 번 부른다).
+        VectorUtil::removeIf( _listTransformDirtyPrimitive, [this, meshCount]( const uint32 slot )
         {
             const uint32 candidateIndex = ( slot < meshCount ) ? _listPrimitiveToCandidate[slot] : kInvalidCandidateIndex;
             if ( candidateIndex < _lastCandidateCount )
-                _listTransformDirtyPrimitive[keptCount++] = slot;
-            else
-                _listDirtyPrimitive.push_back( slot );
-        }
-        _listTransformDirtyPrimitive.resize( keptCount );
+                return false;
+            _listDirtyPrimitive.push_back( slot );
+            return true;
+        } );
     }
 
     void GPUSceneBuilder::populateFromScene( Scene* pScene, const float3& cameraPosition )
@@ -1520,16 +1505,14 @@ namespace sw
                 const uint32 candidateIndex = _listPrimitiveToCandidate[slot];
                 if ( candidateIndex >= count )
                     continue;
-                fillPayload( _listScratchCandidate[candidateIndex], _listScratchRaw[candidateIndex] );
-                _listScratchRaw[candidateIndex]._slotSerial = candidateIndex < _listSlotSerial.size() ? _listSlotSerial[candidateIndex] : 0u;
+                fillScratchRaw( candidateIndex );
             }
         }
         else
         {
             for ( uint32 candidateIndex = 0; candidateIndex < count; ++candidateIndex )
             {
-                fillPayload( _listScratchCandidate[candidateIndex], _listScratchRaw[candidateIndex] );
-                _listScratchRaw[candidateIndex]._slotSerial = candidateIndex < _listSlotSerial.size() ? _listSlotSerial[candidateIndex] : 0u;
+                fillScratchRaw( candidateIndex );
             }
         }
 
@@ -1903,18 +1886,19 @@ namespace sw
         {
             const GPUMeshBatch& batch          = listBatch[batchIndex];
             const bool          bInsideTheTail = tailBase <= batch._instanceBase && batch._instanceBase < tailBase + tailCount;
-            if ( bInsideTheTail == false )
-            {
-                outListKey[batchIndex]          = GPUTransparentSortKey{};
-                outListKey[batchIndex]._sortKey = GPUTransparentSorter::kNoBatchHeadLayer;
-                continue;
-            }
-            const uint32 tailIndex = batch._instanceBase - tailBase;
-            const uint32 slot      = _listInstanceSourceIndex[batch._instanceBase];
-            const float3 center    = slot < pInstance->size() ? ( *pInstance )[slot]._boundsCenter : float3{};
-            outListKey[batchIndex] = GPUTransparentSorter::makeTransparentSortKey( resolveTailSortLayer( tailIndex, defaultSortKey ), center, cameraPosition, _transparentSorter.getAxis(), batchIndex );
-            writeTailDrawOrder( tailIndex, outListKey[batchIndex] );
+            outListKey[batchIndex]             = bInsideTheTail ? makeTailSortKey( tailBase, batch._instanceBase - tailBase, *pInstance, cameraPosition, _transparentSorter.getAxis(), defaultSortKey, batchIndex )
+                                                                : GPUTransparentSorter::makeNoBatchHeadKey();
         }
+    }
+
+    GPUTransparentSortKey GPUSceneBuilder::makeTailSortKey( uint32 tailBase, uint32 tailIndex, const vector<GPUInstance>& listInstance, const float3& eye, const float3& axis,
+                                                            uint32 defaultSortKey, uint32 orderIndex ) const
+    {
+        const uint32          slot   = _listInstanceSourceIndex[tailBase + tailIndex];
+        const float3          center = slot < listInstance.size() ? listInstance[slot]._boundsCenter : float3{};
+        GPUTransparentSortKey key    = GPUTransparentSorter::makeTransparentSortKey( resolveTailSortLayer( tailIndex, defaultSortKey ), center, eye, axis, orderIndex );
+        writeTailDrawOrder( tailIndex, key );
+        return key;
     }
 
     void GPUSceneBuilder::writeTailDrawOrder( uint32 tailIndex, GPUTransparentSortKey& inoutKey ) const
@@ -2018,11 +2002,7 @@ namespace sw
             vector<GPUTransparentSortKey>& listViewSortKey = _transparentSorter.resizeViewKeys( tailCount );
             for ( uint32 tailIndex = 0; tailIndex < tailCount; ++tailIndex )
             {
-                const uint32 slot          = _listInstanceSourceIndex[tailBase + tailIndex];
-                const float3 center        = slot < pInstance->size() ? ( *pInstance )[slot]._boundsCenter : float3{};
-                listViewSortKey[tailIndex] = GPUTransparentSorter::makeTransparentSortKey( resolveTailSortLayer( tailIndex, defaultSortKey ), center, view._position,
-                                                                                           view._transparentSortAxis, tailIndex );
-                writeTailDrawOrder( tailIndex, listViewSortKey[tailIndex] );
+                listViewSortKey[tailIndex] = makeTailSortKey( tailBase, tailIndex, *pInstance, view._position, view._transparentSortAxis, defaultSortKey, tailIndex );
             }
             _snapshot._listViewTransparentOrder.push_back( _transparentSorter.computeViewOrder( view._viewID, tailBase, listBatch, listParticleKey ) );
             assignParticleOrders( _snapshot._listViewTransparentOrder.back()._listParticleSlot, view._position, view._transparentSortAxis );
@@ -2191,7 +2171,7 @@ namespace sw
                 ioTooManyRuns = true;
             totalRunCount += chunk._runCount;
         }
-        if ( ioTooManyRuns == false && totalRunCount > kMaxDirtyInstanceRange )
+        if ( ioTooManyRuns == false && totalRunCount > GPUInstanceDirtyRange::kMaxRunCount )
             ioTooManyRuns = true;
         if ( ioTooManyRuns )
             return true;
@@ -2223,22 +2203,15 @@ namespace sw
                 continue;
             if ( Memory::compare( &pendingJob[slot], &listPublishedInstance[slot], sizeof( GPUInstance ) ) == 0 )
                 continue;
-            vector<GPUInstanceDirtyRange>& listRange = _snapshot._listDirtyInstanceRange;
-            if ( listRange.empty() == false && listRange.back()._start + listRange.back()._count == slot )
-                ++listRange.back()._count;
-            else if ( listRange.size() >= kMaxDirtyInstanceRange )
-                ioTooManyRuns = true;
-            else
-                listRange.push_back( GPUInstanceDirtyRange{ slot, 1u } );
+            appendDirtySlot( slot, ioTooManyRuns );
         }
     }
 
     bool GPUSceneBuilder::refreshDirtyInstances( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool& ioTooManyRuns, const uint8* pSkipFlag )
     {
         // 부분 훑기는 더티 목록 순서라 직렬 루프다. 회전 인스턴스 수는 증감으로 유지한다. 인스턴스 배열은 칸 순이라 후보 번호가 곧 원소 번호다.
-        vector<GPUInstance>& pendingJob    = acquireInstanceWriteSlot();
-        const uint32         rawCount      = static_cast<uint32>( _listScratchRaw.size() );
-        size_t               lastDirtySlot = static_cast<size_t>( -1 );
+        vector<GPUInstance>& pendingJob = acquireInstanceWriteSlot();
+        const uint32         rawCount   = static_cast<uint32>( _listScratchRaw.size() );
         for ( const uint32 primitiveSlot : _listDirtyPrimitive )
         {
             if ( primitiveSlot >= _listPrimitiveToCandidate.size() )
@@ -2261,10 +2234,10 @@ namespace sw
                 return false; // 배치에 실렸다는 표와 발행본이 어긋났다 — 다시 나눈다
             GPUInstance&       instance         = pendingJob[slot];
             const GPUInstance& raw              = _listScratchRaw[slot];
-            const bool         bChanged         = GPUSceneBuilderInternal::isPayloadChanged( previous, raw );
             const uint32       previousSpinSeed = previous._spinSeed;
             instance                            = previous;
             GPUSceneBuilderInternal::copyPayload( raw, instance );
+            const bool bChanged = Memory::compare( &instance, &previous, sizeof( GPUInstance ) ) != 0;
             if ( instance._highlight != previous._highlight )
                 _bBatchHighlightStale = SW_TRUE;
             const bool bSpinSeedRemoved = previousSpinSeed != 0 && instance._spinSeed == 0 && _snapshot._spinInstanceCount > 0;
@@ -2273,16 +2246,9 @@ namespace sw
             else if ( previousSpinSeed == 0 && instance._spinSeed != 0 )
                 ++_snapshot._spinInstanceCount;
 
-            if ( bChanged == false || ioTooManyRuns )
-                continue;
-
-            if ( lastDirtySlot + 1 == slot && _snapshot._listDirtyInstanceRange.empty() == false )
-                ++_snapshot._listDirtyInstanceRange.back()._count;
-            else if ( _snapshot._listDirtyInstanceRange.size() >= kMaxDirtyInstanceRange )
-                ioTooManyRuns = true;
-            else
-                _snapshot._listDirtyInstanceRange.push_back( GPUInstanceDirtyRange{ static_cast<uint32>( slot ), 1 } );
-            lastDirtySlot = slot;
+            // 목록은 구성원 고치기가 미리 채웠을 수 있다. 이어짐은 `appendDirtySlot` 이 끝 구간으로만 본다.
+            if ( bChanged )
+                appendDirtySlot( static_cast<uint32>( slot ), ioTooManyRuns );
         }
         return true;
     }
@@ -2290,7 +2256,6 @@ namespace sw
     void GPUSceneBuilder::refreshInstanceChunk( GPUInstance* pInstance, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, uint32 skipBatchFrom,
                                                 InstanceRefreshChunk& chunk )
     {
-        uint32 lastDirtySlot = 0xFFFFFFFFu;
         for ( uint32 slot = chunk._start; slot < chunk._end; ++slot )
         {
             // 칸 순이다. 구멍(실리지 않은 칸)은 그대로 두고, 꼬리를 다시 만드는 프레임의 투명 칸은 꼬리 재방출이 쓴다(배치 키가 같아 두 집합이 지난 발행과 같다).
@@ -2311,10 +2276,10 @@ namespace sw
 
             // 배치 구성이 같으므로 _meshBatchIndex 와 _materialIndex 는 그대로다. 바뀐 것은
             // 트랜스폼과 바운드, 회전 시드, 스프라이트 프레임과 색뿐이다. 판정과 복사는 직렬 루프와 같은 헬퍼다.
-            const GPUInstance& raw      = pRaw[slot];
-            const bool         bChanged = GPUSceneBuilderInternal::isPayloadChanged( previous, raw );
-            instance                    = previous;
+            const GPUInstance& raw = pRaw[slot];
+            instance               = previous;
             GPUSceneBuilderInternal::copyPayload( raw, instance );
+            const bool bChanged = Memory::compare( &instance, &previous, sizeof( GPUInstance ) ) != 0;
             if ( instance._spinSeed != 0 )
                 ++chunk._spinCount;
             if ( instance._highlight != previous._highlight )
@@ -2323,13 +2288,14 @@ namespace sw
             if ( bChanged == false || chunk._bTooManyRun != SW_FALSE )
                 continue;
 
-            if ( lastDirtySlot + 1 == slot && chunk._runCount > 0 )
+            // 이어짐은 `GPUInstanceDirtyRange::appendSlot` 처럼 끝 구간의 끝으로만 본다(고정 배열이라 그 함수를 못 쓴다).
+            const bool bContinuesRun = chunk._runCount > 0 && chunk._arrRun[chunk._runCount - 1]._start + chunk._arrRun[chunk._runCount - 1]._count == slot;
+            if ( bContinuesRun )
                 ++chunk._arrRun[chunk._runCount - 1]._count;
-            else if ( chunk._runCount >= kMaxDirtyInstanceRange )
+            else if ( chunk._runCount >= GPUInstanceDirtyRange::kMaxRunCount )
                 chunk._bTooManyRun = SW_TRUE;
             else
                 chunk._arrRun[chunk._runCount++] = GPUInstanceDirtyRange{ slot, 1 };
-            lastDirtySlot = slot;
         }
     }
 

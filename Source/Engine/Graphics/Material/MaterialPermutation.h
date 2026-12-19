@@ -105,31 +105,42 @@ namespace sw
         [[nodiscard]] bool        operator!=( const MaterialPassFilter& other ) const { return ( *this == other ) == false; }
     };
 
-    /// @brief 정적 스위치입니다(켜면 셰이더 define 이 추가됩니다).
+    /**
+     * @brief 정적 스위치입니다(켜면 셰이더 define 이 추가됩니다). 기본은 꺼진 스위치다.
+     * @details PROPERTY 가 `.material` 의 `<_staticSwitches><item …/>` 칸이다(`MaterialXML::parsePermutationNode`). 이름은 필수다 — 자식 머티리얼이 이름으로 합친다(`makeInheritanceSchema`).
+     */
+    REFLECT()
     struct SW_API MaterialStaticSwitch
     {
-        string _name;
-        string _keyword;
-        string _keywordOff;
+        REFLECT_BODY();
 
-        uint8 _bEnabled : 1;
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY()
+        string _keyword{};
+        PROPERTY()
+        string _keywordOff{};
+        PROPERTY( Name = "bEnabled" )
+        bool _bEnabled{ false };
         /**
-         * @brief 1 이면 에셋이 정한 상태만 쿠킹합니다(유니티 shader_feature). 0 이면 런타임에 바꿀 수 있는 스위치이므로 켠 상태와 끈 상태를 모두 쿠킹합니다(multi_compile).
-         * @details Shipping 에는 실시간 컴파일이 없다. 1 인 스위치를 코드가 `setStaticSwitch` 로 바꾸면 그 변형은 Dev 에서만 그려진다.
+         * @brief 참이면 에셋이 정한 상태만 쿠킹합니다(유니티 shader_feature). 거짓이면 런타임에 바꿀 수 있는 스위치이므로 켠 상태와 끈 상태를 모두 쿠킹합니다(multi_compile).
+         * @details Shipping 에는 실시간 컴파일이 없다. 참인 스위치를 코드가 `setStaticSwitch` 로 바꾸면 그 변형은 Dev 에서만 그려진다.
          */
-        uint8                  _bShaderFeature : 1;
-        [[maybe_unused]] uint8 _reserved       : 6;
-
-        /** @brief 꺼진 스위치로 만듭니다. */
-        MaterialStaticSwitch() noexcept;
+        PROPERTY( Name = "bShaderFeature" )
+        bool _bShaderFeature{ true };
     };
 
-    /// @brief 멀티 컴파일 키워드 목록입니다.
-    struct MaterialMultiCompile
+    /// @brief 멀티 컴파일 키워드 목록입니다. PROPERTY 가 `<_multiCompiles><item name selected>` 칸이고, 선택지는 자식 목록 `_options` 로 따로 읽고 쓴다.
+    REFLECT()
+    struct SW_API MaterialMultiCompile
     {
-        string         _name;
-        string         _selected;
-        vector<string> _listOption;
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY()
+        string         _selected{};
+        vector<string> _listOption{};
     };
 
     /** @brief 머티리얼 퍼뮤테이션 define 목록(용도 · 품질 · 키워드)과 그 해시, 퍼뮤테이션이 바뀐 세대를 담당합니다. */
@@ -170,6 +181,8 @@ namespace sw
 
         /** @brief define 목록에 이름 @p name 의 define(`NAME` 또는 `NAME=VALUE` — `mergeDefine` 과 같은 이름 규칙)이 있으면 true 입니다. */
         [[nodiscard]] static bool hasDefineName( const vector<string>& listDefine, string_view name );
+        /** @brief define 의 이름 부분(`NAME=VALUE` 의 `=` 앞, `=` 가 없으면 통째)입니다. 같은 이름 규칙을 쓰는 곳은 이것만 부른다. */
+        [[nodiscard]] static string_view getDefineName( string_view define ) { return define.substr( 0, define.find( '=' ) ); }
 
         /** @brief `MATERIAL_TEXTURE_COUNT=<count>` define 입니다(`kMaterialTextureCountDefine`). */
         static string makeTextureCountDefine( uint32 count );
@@ -196,5 +209,36 @@ namespace sw
         static void appendSurfaceModelDefines( MaterialSurfaceModel model, vector<string>& outListDefine );
         /** @brief G버퍼에 칸이 없어 포워드로만 그리는 표면 모델이면 true 입니다(`Toon` · `Hair` · `CustomLit`). */
         [[nodiscard]] static bool isForwardOnlySurfaceModel( MaterialSurfaceModel model );
+    };
+
+    /**
+     * @struct MaterialDefineCache
+     * @brief 머티리얼 · 인스턴스가 드는 define 목록 캐시와 그 퍼뮤테이션 해시입니다. 다시 만들 때 직전 해시를 남긴다(`getPreviousPermutationHash`).
+     * @details define 을 바꾸는 설정은 `markChanged` 하나로 더럽히고 변경을 적는다. 둘을 따로 적던 자리마다 한쪽을 빠뜨릴 수 있었다.
+     */
+    struct MaterialDefineCache
+    {
+        vector<string> _listDefine;
+        uint64         _hash{ 0 };
+        uint64         _previousHash{ 0 }; ///< 다시 만들기 직전의 `_hash`. 처음 만들 때는 0 이다(직전 변형이 없다)
+        bool           _bDirty{ true };
+
+        /** @brief define 이 바뀌었다. 다음 물음에서 다시 만들고, @p pOwner 를 퍼뮤테이션 변경으로 적는다(`MaterialPermutation::recordPermutationChange`). */
+        void markChanged( const void* pOwner )
+        {
+            _bDirty = true;
+            MaterialPermutation::recordPermutationChange( pOwner );
+        }
+
+        /** @brief 더러우면 @p build 로 목록을 다시 채우고 그 해시를 받습니다(`uint64 build( vector<string>& outListDefine )`). */
+        template <typename TBuild>
+        void refresh( TBuild&& build )
+        {
+            if ( _bDirty == false )
+                return;
+            _previousHash = _hash;
+            _hash         = build( _listDefine );
+            _bDirty       = false;
+        }
     };
 } // namespace sw

@@ -14,8 +14,6 @@ namespace sw
     {
         struct ShaderReflectionSPIRVInternal
         {
-            static constexpr size_t kHeaderBytes = 20; ///< 모듈 머리 다섯 낱말(매직 · 판 · 생성기 · 번호 상한 · 예약)
-
             struct SPIRVType
             {
                 enum class Kind : uint8
@@ -67,9 +65,10 @@ namespace sw
                 unordered_map<uint32, unordered_map<uint32, string>> _mapMemberName;
                 unordered_map<uint32, uint32>                        _mapBinding;
                 unordered_map<uint32, uint32>                        _mapDescriptorSet;
-                unordered_map<uint32, uint32>                        _mapLocation; ///< OpDecorate Location. 정점 입력 변수
-                RHIThreadGroupSize                                   _groupSize{}; ///< OpExecutionMode LocalSize(컴퓨트)
-                SPIRVExecutionModel                                  _executionModel{ static_cast<SPIRVExecutionModel>( static_cast<uint32>( constant::invalid_index::kUint32 ) ) };
+                unordered_map<uint32, uint32>                        _mapLocation;        ///< OpDecorate Location. 정점 입력 변수
+                RHIThreadGroupSize                                   _groupSize{};        ///< OpExecutionMode LocalSize(컴퓨트)
+                vector<SPIRVExecutionModel>                          _listExecutionModel; ///< OpEntryPoint 마다 하나(기능 판정은 진입점을 모두 본다)
+                vector<SPIRVCapability>                              _listCapability;     ///< OpCapability 마다 하나
                 unordered_map<uint32, uint32>                        _mapArrayStride;
                 unordered_map<uint32, uint32>                        _mapConstantValue;      ///< OpConstant(32비트 정수). 배열 길이 해석용
                 unordered_set<uint32>                                _uniqueBufferBlockType; ///< BufferBlock 데코레이션이 붙은 구조체 타입 id
@@ -103,6 +102,23 @@ namespace sw
                         break;
                     }
                     return typeID;
+                }
+
+                /**
+                 * @brief 변수가 저장 버퍼(SSBO)이면 true 입니다. 리플렉션의 종류 가르기와 기능 판정의 쓰기 추적이 함께 쓴다.
+                 * @details SSBO 는 SPIR-V 버전에 따라 두 가지로 표현된다. StorageBuffer 저장 클래스(1.4+ / Vulkan 1.1+ 타깃)이거나, 구식으로는 Uniform 저장 클래스에
+                 *          구조체 타입이 BufferBlock 으로 장식된다. 둘 다 봐야 한다. 앞쪽만 보면 GL 용 SPIR-V 의 StructuredBuffer 가 상수버퍼로 분류돼, 바인더가 그것을
+                 *          CB 슬롯으로 걸고 bindStructuredBuffer 는 부르지 않는다(GL 에서 인스턴스 행렬이 모두 0 으로 읽혀 메시가 하나도 안 그려진다).
+                 */
+                bool isStorageBuffer( const SPIRVVariable& var ) const
+                {
+                    if ( var._storageClass == SPIRVStorageClass::StorageBuffer )
+                        return true;
+                    if ( var._storageClass != SPIRVStorageClass::Uniform )
+                        return false;
+                    bool         bIsArray{ false };
+                    const uint32 blockTypeID = resolveBlockStruct( var._typeID, bIsArray );
+                    return blockTypeID != 0 && _uniqueBufferBlockType.find( blockTypeID ) != _uniqueBufferBlockType.end();
                 }
 
                 /** @brief 그 id 가 구조체 타입이면 그 타입입니다. 아니면 nullptr 입니다. */
@@ -147,6 +163,30 @@ namespace sw
                     }
                 }
 
+                /**
+                 * @brief 블록 구조체의 멤버를 CB 멤버 표에 넣습니다. 블록이 구조체 하나만 감쌌으면 한 겹 벗깁니다. 블록이 구조체가 아니면 false 입니다.
+                 * @details 엔진 cbuffer 는 맨 필드지만, `cbuffer { name_t x; }` 처럼 구조체 하나로 감싼 블록(두 언어 공유 선언의 상수 버퍼 · 루트 상수)은 블록 멤버가
+                 *          구조체 하나다. 엔진 · 머티리얼 패커는 필드 이름으로, 루트 상수 검사는 마지막 필드 끝으로 보므로 한 겹 벗긴다(DX 리플렉터와 같은 규칙).
+                 */
+                bool appendBlockMembers( uint32 blockTypeID, ShaderBufferInfo& outBuffer )
+                {
+                    const SPIRVType* pBlock = findStructType( blockTypeID );
+                    if ( pBlock == nullptr )
+                        return false;
+                    const auto&  listMember = pBlock->_listMemberTypeID;
+                    const uint32 innerID    = ( listMember.size() == 1 && findStructType( listMember[0] ) != nullptr ) ? listMember[0] : 0;
+                    if ( innerID == 0 )
+                    {
+                        appendStructMembers( blockTypeID, 0, outBuffer );
+                        return true;
+                    }
+                    const auto&  offsetMap  = _mapMemberOffset[blockTypeID];
+                    const auto   offIt      = offsetMap.find( 0u ); // 키가 uint32 다. 부호 있는 리터럴이면 이종 키 오버로드로 샌다
+                    const uint32 baseOffset = ( offIt != offsetMap.end() ) ? offIt->second : 0;
+                    appendStructMembers( innerID, baseOffset, outBuffer );
+                    return true;
+                }
+
                 /** @brief 진짜 cbuffer(Uniform 저장 클래스) 하나를 CB 레이아웃(멤버 오프셋 포함)으로 냅니다. */
                 void appendConstantBuffer( const BindingSlot& slot, uint32 blockTypeID, ShaderReflectionData& outData )
                 {
@@ -155,28 +195,8 @@ namespace sw
                     bufferInfo._registerSpace = slot._space;
                     bufferInfo._bindPoint     = slot._bindPoint;
                     bufferInfo._totalSize     = 0;
-
-                    const SPIRVType* pBlock = findStructType( blockTypeID );
-                    if ( pBlock != nullptr )
-                    {
-                        // 엔진 cbuffer 는 맨 필드지만, `cbuffer { name_t x; }` 처럼 구조체 하나로 감싼 cbuffer 는 블록 멤버가
-                        // 구조체 하나다. 엔진과 머티리얼 패커는 필드 이름으로 찾으므로 한 겹 벗긴다(DX 리플렉터와 같은 규칙).
-                        const auto&  listMember = pBlock->_listMemberTypeID;
-                        const uint32 innerID    = ( listMember.size() == 1 && findStructType( listMember[0] ) != nullptr ) ? listMember[0] : 0;
-                        if ( innerID != 0 )
-                        {
-                            const auto&  offsetMap  = _mapMemberOffset[blockTypeID];
-                            const auto   offIt      = offsetMap.find( 0u ); // 키가 uint32 다. 부호 있는 리터럴이면 이종 키 오버로드로 샌다
-                            const uint32 baseOffset = ( offIt != offsetMap.end() ) ? offIt->second : 0;
-                            appendStructMembers( innerID, baseOffset, bufferInfo );
-                        }
-                        else
-                        {
-                            appendStructMembers( blockTypeID, 0, bufferInfo );
-                        }
+                    if ( appendBlockMembers( blockTypeID, bufferInfo ) )
                         bufferInfo._totalSize = MathUtil::align( bufferInfo._totalSize, 256u );
-                    }
-
                     outData._listConstantBuffer.push_back( std::move( bufferInfo ) );
                 }
 
@@ -283,7 +303,7 @@ namespace sw
                             continue;
                         bool             bIsArray{ false };
                         ShaderBufferInfo block{};
-                        appendStructMembers( resolveBlockStruct( var._typeID, bIsArray ), 0, block );
+                        (void)appendBlockMembers( resolveBlockStruct( var._typeID, bIsArray ), block );
                         endBytes = MathUtil::max( endBytes, block._totalSize ); // 블록 크기를 올리기 전이라 멤버 offset + size 의 최댓값이다
                     }
                     return endBytes;
@@ -331,13 +351,7 @@ namespace sw
                     bool         bIsArray{ false };
                     const uint32 blockTypeID = resolveBlockStruct( var._typeID, bIsArray );
 
-                    // SSBO 는 SPIR-V 버전에 따라 두 가지로 표현된다. StorageBuffer 저장 클래스(1.4+ / Vulkan 1.1+
-                    // 타깃)이거나, 구식으로는 Uniform 저장 클래스에 구조체 타입이 BufferBlock 으로 데코레이션된다.
-                    // 둘 다 봐야 한다. 앞쪽만 보면 GL 용 SPIR-V 의 StructuredBuffer 가 상수버퍼로 분류돼, 바인더가 그것을 CB 슬롯으로
-                    // 걸고 bindStructuredBuffer 는 부르지 않는다(GL 에서 인스턴스 행렬이 모두 0 으로 읽혀 메시가 하나도 안 그려진다).
-                    const bool bBufferBlock = var._storageClass == SPIRVStorageClass::Uniform && blockTypeID != 0 &&
-                                              _uniqueBufferBlockType.find( blockTypeID ) != _uniqueBufferBlockType.end();
-                    const bool bIsStorageBuffer = var._storageClass == SPIRVStorageClass::StorageBuffer || bBufferBlock;
+                    const bool bIsStorageBuffer = isStorageBuffer( var );
 
                     // 진짜 cbuffer(Uniform storage class)만 "CB 레이아웃(멤버 오프셋 포함)" 으로 채운다.
                     // StructuredBuffer/RWStructuredBuffer(StorageBuffer storage class)는 구조체 원소 타입을 똑같은
@@ -426,21 +440,15 @@ namespace sw
                         return;
                     }
                     case SPIRVType::Kind::Int:
-                    {
-                        outVariable._size   = spirvType._width / 8;
-                        outVariable._scalar = spirvType._width == kCellScalarBits ? ShaderScalarKind::Int : ShaderScalarKind::Unknown;
-                        return;
-                    }
                     case SPIRVType::Kind::Uint:
-                    {
-                        outVariable._size   = spirvType._width / 8;
-                        outVariable._scalar = spirvType._width == kCellScalarBits ? ShaderScalarKind::Uint : ShaderScalarKind::Unknown;
-                        return;
-                    }
                     case SPIRVType::Kind::Float:
                     {
-                        outVariable._size   = spirvType._width / 8;
-                        outVariable._scalar = spirvType._width == kCellScalarBits ? ShaderScalarKind::Float : ShaderScalarKind::Unknown;
+                        // 셀 너비(32 비트)가 아닌 수는 크기만 남기고 종류는 모른다.
+                        const ShaderScalarKind scalar = spirvType._kind == SPIRVType::Kind::Float ? ShaderScalarKind::Float
+                                                      : spirvType._kind == SPIRVType::Kind::Int   ? ShaderScalarKind::Int
+                                                                                                  : ShaderScalarKind::Uint;
+                        outVariable._size             = spirvType._width / 8;
+                        outVariable._scalar           = spirvType._width == kCellScalarBits ? scalar : ShaderScalarKind::Unknown;
                         return;
                     }
                     case SPIRVType::Kind::Vector:
@@ -485,7 +493,11 @@ namespace sw
                 const bool bLocalSizeMode = opcode == SPIRVOp::ExecutionMode && wordCount >= 6 && static_cast<SPIRVExecutionMode>( pInst[2] ) == SPIRVExecutionMode::LocalSize;
                 if ( opcode == SPIRVOp::EntryPoint && wordCount >= 3 )
                 {
-                    module._executionModel = static_cast<SPIRVExecutionModel>( pInst[1] );
+                    module._listExecutionModel.push_back( static_cast<SPIRVExecutionModel>( pInst[1] ) );
+                }
+                else if ( opcode == SPIRVOp::Capability && wordCount >= 2 )
+                {
+                    module._listCapability.push_back( static_cast<SPIRVCapability>( pInst[1] ) );
                 }
                 else if ( bLocalSizeMode )
                 {
@@ -679,22 +691,14 @@ namespace sw
                 return false;
             }
 
-            /** @brief 헤더(5 워드) 뒤의 명령어를 모두 훑어 표를 채웁니다. 길이가 깨진 명령어에서 멈춥니다. */
+            /** @brief 머리 뒤의 명령어를 모두 훑어 표를 채웁니다. 길이가 깨진 명령어에서 멈춥니다(그 앞까지의 표로 리플렉션한다). */
             static void parseModule( const uint32* pWords, size_t wordCount, SPIRVModule& outModule )
             {
-                size_t offset = 5;
-                while ( offset < wordCount )
+                (void)ShaderReflectionUtil::forEachSPIRVInstruction( pWords, wordCount, [&outModule]( const uint32* pInst, uint32 count, SPIRVOp opcode )
                 {
-                    const uint32 first = pWords[offset];
-                    // SPIR-V 명령어 헤더: 상위 16비트 = WordCount, 하위 16비트 = Opcode (스펙 2.3 "Physical Layout").
-                    const uint32  instructionWordCount = first >> 16;
-                    const SPIRVOp opcode               = static_cast<SPIRVOp>( first & 0xFFFFu );
-                    if ( instructionWordCount == 0 || offset + instructionWordCount > wordCount )
-                        break;
-                    if ( parseAnnotation( pWords + offset, instructionWordCount, opcode, outModule ) == false )
-                        parseTypeOrValue( pWords + offset, instructionWordCount, opcode, outModule );
-                    offset += instructionWordCount;
-                }
+                    if ( parseAnnotation( pInst, count, opcode, outModule ) == false )
+                        parseTypeOrValue( pInst, count, opcode, outModule );
+                } );
 
                 // ArrayStride 데코레이션은 타입 정의 앞에 온다. 지금 붙인다.
                 for ( const auto& [typeID, stride] : outModule._mapArrayStride )
@@ -704,6 +708,43 @@ namespace sw
                         it->second._arrayStride = stride;
                 }
             }
+
+            /**
+             * @brief 저장 자원 쓰기 · 원자 연산이 있으면 true 입니다(`findSPIRVDeviceFeatures` 의 (2)).
+             * @details 저장 버퍼 변수(`SPIRVModule::isStorageBuffer`)에서 시작해 그 안을 가리키는 포인터(접근 사슬 · 복사)와 스토리지 이미지 텍셀을 따라간다.
+             *          변수 선언은 함수 몸통보다 앞에 오므로 표를 먼저 채우고 명령을 한 번 훑는다.
+             */
+            static bool hasStorageWrite( const uint32* pWords, size_t wordCount, const SPIRVModule& module )
+            {
+                unordered_set<uint32> uniqueStoragePointer; ///< 저장 자원(StorageBuffer · BufferBlock · 이미지 텍셀)을 가리키는 값 id
+                for ( const auto& [id, var] : module._mapVariable )
+                {
+                    if ( module.isStorageBuffer( var ) )
+                        uniqueStoragePointer.insert( id );
+                }
+                const auto isStorage = [&uniqueStoragePointer]( uint32 id )
+                { return uniqueStoragePointer.find( id ) != uniqueStoragePointer.end(); };
+
+                bool bStores = false;
+                (void)ShaderReflectionUtil::forEachSPIRVInstruction( pWords, wordCount, [&]( const uint32* pInst, uint32 count, SPIRVOp op )
+                {
+                    const bool bDerivedPointer = ( op == SPIRVOp::AccessChain || op == SPIRVOp::InBoundsAccessChain || op == SPIRVOp::PtrAccessChain || op == SPIRVOp::CopyObject ) && count >= 4;
+                    const bool bPointerStore   = ( op == SPIRVOp::Store || op == SPIRVOp::AtomicStore || op == SPIRVOp::AtomicFlagClear ) && count >= 2;
+                    const bool bAtomic         = op == SPIRVOp::AtomicLoad || ( SPIRVOp::AtomicExchange <= op && op <= SPIRVOp::AtomicXor ) || op == SPIRVOp::AtomicFlagTestAndSet ||
+                                         op == SPIRVOp::AtomicFMinEXT || op == SPIRVOp::AtomicFMaxEXT || op == SPIRVOp::AtomicFAddEXT;
+                    if ( bDerivedPointer && isStorage( pInst[3] ) )
+                        uniqueStoragePointer.insert( pInst[2] ); // (결과 타입, 결과, 바탕, …) — 저장 자원 안을 가리키는 포인터도 저장 자원이다
+                    else if ( op == SPIRVOp::ImageTexelPointer && count >= 3 )
+                        uniqueStoragePointer.insert( pInst[2] ); // 스토리지 이미지 텍셀 — 원자 연산만 받는다
+                    else if ( op == SPIRVOp::ImageWrite )
+                        bStores = true;
+                    else if ( bPointerStore )
+                        bStores = bStores || isStorage( pInst[1] ); // (포인터, …)
+                    else if ( bAtomic && count >= 4 )
+                        bStores = bStores || isStorage( pInst[3] ); // (결과 타입, 결과, 포인터, …)
+                } );
+                return bStores;
+            }
         };
     } // namespace
 } // namespace sw
@@ -712,17 +753,13 @@ namespace sw
 {
     expected<ShaderReflectionData> ShaderReflectionUtil::reflectSPIRV( const vector<uint8>& bytecode )
     {
-        using Internal = ShaderReflectionSPIRVInternal;
-        if ( bytecode.size() < ShaderReflectionSPIRVInternal::kHeaderBytes || ( bytecode.size() % 4 ) != 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "SPIR-V bytecode size invalid" } );
-
-        const uint32* pWords    = reinterpret_cast<const uint32*>( bytecode.data() );
-        const size_t  wordCount = bytecode.size() / 4;
-        if ( pWords[0] != ShaderReflectionUtil::kSPIRVMagic )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "not a SPIR-V module (bad magic)" } );
+        using Internal         = ShaderReflectionSPIRVInternal;
+        const size_t wordCount = countSPIRVWords( bytecode );
+        if ( wordCount == 0 )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "not a SPIR-V module (size or magic)" } );
 
         Internal::SPIRVModule module;
-        Internal::parseModule( pWords, wordCount, module );
+        Internal::parseModule( reinterpret_cast<const uint32*>( bytecode.data() ), wordCount, module );
 
         ShaderReflectionData data{};
         for ( const auto& [id, var] : module._mapVariable )
@@ -732,7 +769,7 @@ namespace sw
                 continue; // 푸시 상수 · 입출력 변수. 바인딩 자리가 없다
             module.reflectBoundVariable( id, var, bindingIt->second, data );
         }
-        if ( module._executionModel == SPIRVExecutionModel::Vertex )
+        if ( VectorUtil::contains( module._listExecutionModel, SPIRVExecutionModel::Vertex ) )
             module.appendVertexInputs( data );
         data._groupSize         = module._groupSize;
         data._groupSharedBytes  = module.computeGroupSharedBytes();
@@ -743,116 +780,39 @@ namespace sw
         return data;
     }
 
+    size_t ShaderReflectionUtil::countSPIRVWords( const vector<uint8>& bytecode )
+    {
+        const bool bShaped = bytecode.size() >= kSPIRVHeaderWords * sizeof( uint32 ) && ( bytecode.size() % sizeof( uint32 ) ) == 0;
+        if ( bShaped == false || reinterpret_cast<const uint32*>( bytecode.data() )[0] != kSPIRVMagic )
+            return 0;
+        return bytecode.size() / sizeof( uint32 );
+    }
+
     RHIDeviceFeatureMask ShaderReflectionUtil::findSPIRVDeviceFeatures( const vector<uint8>& bytecode )
     {
-        if ( bytecode.size() < ShaderReflectionSPIRVInternal::kHeaderBytes || ( bytecode.size() % 4 ) != 0 )
+        using Internal         = ShaderReflectionSPIRVInternal;
+        const size_t wordCount = countSPIRVWords( bytecode );
+        if ( wordCount == 0 )
             return 0;
-        const uint32* pWords    = reinterpret_cast<const uint32*>( bytecode.data() );
-        const size_t  wordCount = bytecode.size() / 4;
-        if ( pWords[0] != ShaderReflectionUtil::kSPIRVMagic )
-            return 0;
+        const uint32* const   pWords = reinterpret_cast<const uint32*>( bytecode.data() );
+        Internal::SPIRVModule module;
+        Internal::parseModule( pWords, wordCount, module );
 
-        RHIDeviceFeatureMask          features = 0;
-        bool                          bStores  = false;
-        vector<SPIRVExecutionModel>   listExecutionModel;
-        unordered_set<uint32>         uniqueBufferBlock;    ///< BufferBlock 장식이 붙은 구조체(SPIR-V 1.3 이하의 SSBO)
-        unordered_map<uint32, uint32> mapUniformPointee;    ///< Uniform 저장 클래스 포인터 타입 → 가리키는 타입
-        unordered_map<uint32, uint32> mapArrayElement;      ///< 배열 타입 → 원소 타입
-        unordered_set<uint32>         uniqueStoragePointer; ///< 저장 자원(StorageBuffer · BufferBlock · 이미지 텍셀)을 가리키는 값 id
-        const auto                    isStorage = [&uniqueStoragePointer]( uint32 id )
-        { return uniqueStoragePointer.find( id ) != uniqueStoragePointer.end(); };
-
-        size_t offset = 5;
-        while ( offset < wordCount )
+        RHIDeviceFeatureMask features = 0;
+        for ( const SPIRVCapability capability : module._listCapability )
         {
-            const uint32* const pInst = pWords + offset;
-            const uint32        count = pInst[0] >> 16; // 명령어 첫 낱말: 상위 16 비트 = 낱말 수, 하위 16 비트 = 연산(명세 2.3 "Physical Layout")
-            const SPIRVOp       op    = static_cast<SPIRVOp>( pInst[0] & 0xFFFFu );
-            if ( count == 0 || offset + count > wordCount )
-                break;
-            offset += count;
-
             RHIDeviceFeature feature{};
-            // 사슬의 조건은 모두 낱말 수를 먼저 보고 그 안의 낱말만 읽는 싼 비교라 사슬 앞에서 이름을 붙인다.
-            const bool bCapability     = op == SPIRVOp::Capability && count >= 2;
-            const bool bBufferBlock    = op == SPIRVOp::Decorate && count >= 3 && static_cast<SPIRVDecoration>( pInst[2] ) == SPIRVDecoration::BufferBlock;
-            const bool bUniformPointer = op == SPIRVOp::TypePointer && count >= 4 && static_cast<SPIRVStorageClass>( pInst[2] ) == SPIRVStorageClass::Uniform;
-            const bool bArrayType      = ( op == SPIRVOp::TypeArray && count >= 4 ) || ( op == SPIRVOp::TypeRuntimeArray && count >= 3 );
-            const bool bDerivedPointer = ( op == SPIRVOp::AccessChain || op == SPIRVOp::InBoundsAccessChain || op == SPIRVOp::PtrAccessChain || op == SPIRVOp::CopyObject ) && count >= 4;
-            const bool bPointerStore   = ( op == SPIRVOp::Store || op == SPIRVOp::AtomicStore || op == SPIRVOp::AtomicFlagClear ) && count >= 2;
-            if ( bCapability && ShaderReflectionSPIRVInternal::findCapabilityFeature( static_cast<SPIRVCapability>( pInst[1] ), feature ) )
-            {
+            if ( Internal::findCapabilityFeature( capability, feature ) )
                 features |= RHIDeviceFeatureTable::makeBit( feature );
-            }
-            else if ( op == SPIRVOp::EntryPoint && count >= 3 )
-            {
-                listExecutionModel.push_back( static_cast<SPIRVExecutionModel>( pInst[1] ) );
-            }
-            else if ( bBufferBlock )
-            {
-                uniqueBufferBlock.insert( pInst[1] );
-            }
-            else if ( bUniformPointer )
-            {
-                mapUniformPointee[pInst[1]] = pInst[3];
-            }
-            else if ( bArrayType )
-            {
-                mapArrayElement[pInst[1]] = pInst[2];
-            }
-            else if ( op == SPIRVOp::Variable && count >= 4 )
-            {
-                // (결과 타입, 결과, 저장 클래스). Uniform 은 배열(bindless)을 벗긴 블록이 BufferBlock 이면 SSBO 다.
-                const SPIRVStorageClass storageClass = static_cast<SPIRVStorageClass>( pInst[3] );
-                bool                    bStorage     = storageClass == SPIRVStorageClass::StorageBuffer;
-                if ( bStorage == false && storageClass == SPIRVStorageClass::Uniform )
-                {
-                    const auto pointeeIt = mapUniformPointee.find( pInst[1] );
-                    uint32     typeID    = pointeeIt != mapUniformPointee.end() ? pointeeIt->second : 0u;
-                    for ( auto arrayIt = mapArrayElement.find( typeID ); arrayIt != mapArrayElement.end(); arrayIt = mapArrayElement.find( typeID ) )
-                    {
-                        typeID = arrayIt->second;
-                    }
-                    bStorage = uniqueBufferBlock.find( typeID ) != uniqueBufferBlock.end();
-                }
-                if ( bStorage )
-                    uniqueStoragePointer.insert( pInst[2] );
-            }
-            else if ( bDerivedPointer )
-            {
-                if ( isStorage( pInst[3] ) ) // (결과 타입, 결과, 바탕, …) — 저장 자원 안을 가리키는 포인터도 저장 자원이다
-                    uniqueStoragePointer.insert( pInst[2] );
-            }
-            else if ( op == SPIRVOp::ImageTexelPointer && count >= 3 )
-            {
-                uniqueStoragePointer.insert( pInst[2] ); // 스토리지 이미지 텍셀 — 원자 연산만 받는다
-            }
-            else if ( op == SPIRVOp::ImageWrite )
-            {
-                bStores = true;
-            }
-            else if ( bPointerStore )
-            {
-                bStores = bStores || isStorage( pInst[1] ); // (포인터, …)
-            }
-            else
-            {
-                const bool bAtomic = op == SPIRVOp::AtomicLoad || ( SPIRVOp::AtomicExchange <= op && op <= SPIRVOp::AtomicXor ) || op == SPIRVOp::AtomicFlagTestAndSet ||
-                                     op == SPIRVOp::AtomicFMinEXT || op == SPIRVOp::AtomicFMaxEXT || op == SPIRVOp::AtomicFAddEXT;
-                if ( bAtomic && count >= 4 )
-                    bStores = bStores || isStorage( pInst[3] ); // (결과 타입, 결과, 포인터, …)
-            }
         }
-
-        if ( bStores )
+        if ( Internal::hasStorageWrite( pWords, wordCount, module ) == false )
+            return features;
+        for ( const SPIRVExecutionModel model : module._listExecutionModel )
         {
-            for ( const SPIRVExecutionModel model : listExecutionModel )
-            {
-                if ( model <= SPIRVExecutionModel::Geometry ) // 정점(0) · 테셀레이션 제어(1) · 평가(2) · 지오메트리(3)
-                    features |= RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::VertexPipelineStores );
-                else if ( model == SPIRVExecutionModel::Fragment )
-                    features |= RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::FragmentStores );
-            }
+            if ( model <= SPIRVExecutionModel::Geometry ) // 정점(0) · 테셀레이션 제어(1) · 평가(2) · 지오메트리(3)
+                features |= RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::VertexPipelineStores );
+            else if ( model == SPIRVExecutionModel::Fragment )
+                features |= RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::FragmentStores );
         }
         return features;
     }

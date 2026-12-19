@@ -3,7 +3,6 @@
 #include "Engine/Renderer/VFX/VFXParticleRenderer.h"
 
 #include "Core/Log/LogOnce.h"
-#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -25,17 +24,8 @@ namespace sw
     {
         struct VFXParticleRendererInternal
         {
-            /** @brief 루트 상수 칸입니다. particle.hlsl 의 SwRootConstants 순서(그리기 기록 번호 · 텍스처 · 플래그 · 기록 수 · 방출기 행렬의 열 0..2)다. 크기 배율은 셰이더가 열에서 구한다. */
-            static constexpr uint32 kRootDraw          = 0;
-            static constexpr uint32 kRootTexture       = 1;
-            static constexpr uint32 kRootFlags         = 2;
-            static constexpr uint32 kRootDrawCount     = 3;
-            static constexpr uint32 kRootColumn0       = 4;
-            static constexpr uint32 kColumnCount       = 3;
-            static constexpr uint32 kFloatsPerColumn   = 4;
-            static constexpr uint32 kRootConstantCount = kRootColumn0 + kColumnCount * kFloatsPerColumn;
-            static_assert( kRootConstantCount * sizeof( uint32 ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/particle.hlsl", shaderslot::cbname::kRootConstants ),
-                           "particle.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
+            static_assert( sizeof( shadermath::ParticleRootConstants::_worldColumn ) == VFXGPUSimulation::kWorldColumnWordCount * sizeof( uint32 ),
+                           "루트 상수의 열 칸이 writeWorldColumns 가 쓰는 단어 수와 같아야 한다" );
             /** @brief 플래그 칸의 비트입니다(particle.hlsl 의 kParticleFlag* 와 같다). 비트 2 · 3 은 정렬, 위 비트는 순서 구간이다. */
             static constexpr uint32 kFlagAdditive  = 1u << 0;
             static constexpr uint32 kFlagRibbon    = 1u << 1;
@@ -57,19 +47,6 @@ namespace sw
 
             /** @brief GPU 방출기의 버퍼 안 시작 위치 자리표입니다 — 자기 렌더 입력 버퍼를 0 부터 읽는다. */
             static constexpr uint32 kNoSharedBase = constant::invalid_index::kUint32;
-
-            /** @brief 입자 버퍼가 모자라면 이 배율로 키운다(입자 수가 프레임마다 조금씩 늘 때 다시 만들기를 줄인다). */
-            static constexpr float32 kParticleBufferGrowth = 1.5f;
-
-            /** @brief 프레임마다 통째로 올리는 구조 버퍼가 @p count 원소를 담게 합니다. 모자라면 `kParticleBufferGrowth` 배로 다시 만든다. 못 만들면 false 다. */
-            static bool ensureUploadBuffer( IRHIDevice& device, RHIStructuredBuffer& buffer, uint32 stride, uint32 count )
-            {
-                if ( buffer._capacityElements >= count && buffer.isValid() )
-                    return true;
-                const uint32 capacity = MathUtil::max( count, static_cast<uint32>( static_cast<float32>( buffer._capacityElements ) * kParticleBufferGrowth ) );
-                buffer.release( &device );
-                return buffer.ensureCapacity( &device, stride, capacity, RHIBufferUsage::ShaderResource, true, false, nullptr );
-            }
 
             /** @brief 방출기 하나의 그리기 기록입니다. 입자 구간은 부르는 쪽이 정했다. */
             static DrawData makeDrawData( const GPUParticleBatch& batch, uint32 particleBase, uint32 particleCount )
@@ -140,7 +117,7 @@ namespace sw
         // 2) 순서 목록 — 정렬 모드가 있는 방출기의 구간들(게임 스레드가 뷰마다 만들었다). 비어도 한 칸을 올려 슬롯을 늘 건다.
         using Internal          = VFXParticleRendererInternal;
         const uint32 orderCount = MathUtil::max( 1u, static_cast<uint32>( listParticleOrder.size() ) );
-        if ( Internal::ensureUploadBuffer( device, _orderBuffer, sizeof( uint32 ), orderCount ) == false )
+        if ( _orderBuffer.ensureCapacity( &device, sizeof( uint32 ), orderCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "VFXParticleRenderer.FailedCreateOrderBuffer", "Failed to create the particle order buffer (%# entries) - particles are not drawn", orderCount );
             return;
@@ -170,7 +147,7 @@ namespace sw
                 _listUploadScratch.insert( _listUploadScratch.end(), pListParticle->begin(), pListParticle->end() );
         }
         const uint32 drawCount = static_cast<uint32>( listBatch.size() );
-        if ( Internal::ensureUploadBuffer( device, _drawBuffer, sizeof( Internal::DrawData ), drawCount ) == false )
+        if ( _drawBuffer.ensureCapacity( &device, sizeof( Internal::DrawData ), drawCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "VFXParticleRenderer.FailedCreateDrawBuffer", "Failed to create the particle draw record buffer (%# emitters) - particles are not drawn", drawCount );
             return;
@@ -185,7 +162,7 @@ namespace sw
         const uint32 particleCount = static_cast<uint32>( _listUploadScratch.size() );
         if ( particleCount == 0 )
             return;
-        if ( Internal::ensureUploadBuffer( device, _particleBuffer, sizeof( GPUParticle ), particleCount ) == false )
+        if ( _particleBuffer.ensureCapacity( &device, sizeof( GPUParticle ), particleCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "VFXParticleRenderer.FailedCreateParticleBuffer", "Failed to create the particle buffer (%# particles) - particles are not drawn", particleCount );
             return;
@@ -236,11 +213,11 @@ namespace sw
                 boundParticles = particleSRV;
             }
 
-            uint32 arrRoot[Root::kRootConstantCount]{};
-            arrRoot[Root::kRootDraw]      = batchIndex;
-            arrRoot[Root::kRootDrawCount] = static_cast<uint32>( listBatch.size() );
-            arrRoot[Root::kRootFlags]     = ( batch._bAdditive == SW_TRUE ? Root::kFlagAdditive : 0u ) | ( batch._bRibbon == SW_TRUE ? Root::kFlagRibbon : 0u ) |
-                                        ( static_cast<uint32>( batch._sprite._alignment ) << kRootFlagAlignmentShift );
+            shadermath::ParticleRootConstants root{};
+            root._draw      = batchIndex;
+            root._drawCount = static_cast<uint32>( listBatch.size() );
+            root._flags     = ( batch._bAdditive == SW_TRUE ? Root::kFlagAdditive : 0u ) | ( batch._bRibbon == SW_TRUE ? Root::kFlagRibbon : 0u ) |
+                          ( static_cast<uint32>( batch._sprite._alignment ) << kRootFlagAlignmentShift );
             // 정렬하는 방출기는 이 뷰의 순서 구간을 싣는다(첫 칸 + 1, 0 = 순서 없음). CPU 방출기는 게임 스레드가 정렬한 목록, GPU 방출기는 컴퓨트가 이번 프레임에 쓴 버퍼다
             // (정렬 일이 기록되지 않은 GPU 방출기는 옛 칸을 읽지 않게 순서 없이 그린다).
             const bool              bHasOrder = slot._order._first != constant::invalid_index::kUint32;
@@ -252,26 +229,13 @@ namespace sw
                 boundOrder = orderSRV;
             }
             if ( bOrdered && slot._order._first <= Root::kMaxOrderFirst )
-                arrRoot[Root::kRootFlags] |= ( slot._order._first + 1u ) << kRootFlagOrderShift;
+                root._flags |= ( slot._order._first + 1u ) << kRootFlagOrderShift;
             else if ( bOrdered )
                 SW_LOG_ERROR_ONCE_ID( "VFXParticleRenderer.OrderRangeTooFar", "Particle order list is too long for the root flags (%# entries) - an emitter draws unsorted", slot._order._first );
             // 입자 구간(시작 · 수)은 그리기 기록에 있다(prepareFrame). 셰이더가 그 밖의 입자를 읽지 않는다(particle.hlsl loadParticle).
-            arrRoot[Root::kRootTexture] = Texture2D::bindMaterialTexture( cmd, srv, 0, _textures.findReady( batch._texturePath ) ); // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수
-            // 행벡터 규약의 열 c = (_1c, _2c, _3c, _4c) — 셰이더가 dot( float4( 로컬, 1 ), 열 ) 로 월드 좌표 c 를 얻는다.
-            const float4x4& world                                                 = batch._world;
-            const float32   arrColumn[Root::kColumnCount][Root::kFloatsPerColumn] = {
-                {world._11, world._21, world._31, world._41},
-                {world._12, world._22, world._32, world._42},
-                {world._13, world._23, world._33, world._43}
-            };
-            for ( uint32 column = 0; column < Root::kColumnCount; ++column )
-            {
-                for ( uint32 row = 0; row < Root::kFloatsPerColumn; ++row )
-                {
-                    arrRoot[Root::kRootColumn0 + column * Root::kFloatsPerColumn + row] = BitUtil::floatToBits( arrColumn[column][row] );
-                }
-            }
-            cmd.setGraphicsRootConstants( Root::kRootConstantCount, arrRoot, 0 );
+            root._texture = Texture2D::bindMaterialTexture( cmd, srv, 0, _textures.findReady( batch._texturePath ) ); // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수
+            VFXGPUSimulation::writeWorldColumns( batch._world, &root._worldColumn[0][0] );
+            cmd.setGraphicsRootConstants( sizeof( root ) / sizeof( uint32 ), &root, 0 );
             ++drawnBatchCount;
             if ( bGPUBatch )
             {

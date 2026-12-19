@@ -32,6 +32,8 @@
 namespace sw
 {
     class AssetPaths;
+    class ByteReader;
+    class ByteWriter;
 
     /** @brief 쿠킹 출력 하나를 베이크 · 쓰는 함수(쿠커의 `cookFile` 함수 · 씬 곁 출력 쓰기)가 알리는 결과입니다. */
     enum class CookOutputResult : uint8
@@ -58,6 +60,7 @@ namespace sw
         Asset,    ///< 에셋 하나의 내용(`_source` 는 에셋 id - 다시 풀 때 검색 순서로 이긴 파일). 없으면 해시 없음
         DiskFile, ///< 콘텐츠 루트 밖 디스크 파일 하나의 내용(`_source` 는 절대 경로). 없으면 해시 없음
         Listing,  ///< 폴더(`_source`, 절대 경로) 아래(하위 폴더 포함) 확장자(`_extension`)가 같은 파일의 상대 경로 목록. 폴더가 없으면 해시 없음
+        Count     // 이진 기록 읽기(`CookInput::read`)의 범위 검사 끝
     };
 
     /** @struct CookInput @brief 작업이 읽은 입력 하나(종류 · 출처와 그때의 내용 해시)입니다. */
@@ -89,6 +92,15 @@ namespace sw
          * @return 있는데 읽지 못하면(잠금 · 권한 · 도중에 멈춘 폴더 순회) 오류입니다 — 없음으로 접으면 "없던 입력" 기록과 같아져 낡은 결과를 새것으로 본다. 부르는 쪽은 오류를 "바뀌었다" 로 다룬다.
          */
         [[nodiscard]] SW_API expected<optional<uint64>> computeCurrentHash() const;
+        /** @brief 지금 해시 @p currentHash(`computeCurrentHash` 의 값이나 그 캐시)가 기록과 다르면 true 입니다. 읽지 못한 입력(오류)은 바뀐 것으로 본다. */
+        bool isChangedFrom( const expected<optional<uint64>>& currentHash ) const { return currentHash.has_value() == false || *currentHash != _contentHash; }
+
+        /** @brief 이진 기록(셰이더 소스 기록) 한 줄의 최소 바이트입니다(종류 1 + 글 길이 둘 8 + 해시 있음 1 + 해시 8). */
+        static constexpr size_t kMinBinaryBytes = 18;
+        /** @brief 이진 기록 한 줄을 씁니다. 찾지 못한 입력은 해시가 없다 — 해시 0 은 값이라 있음 바이트를 따로 적는다. */
+        SW_API void write( ByteWriter& writer ) const;
+        /** @brief `write` 가 쓴 한 줄을 읽습니다. 모르는 종류 · 깨진 값이면 false 입니다. */
+        [[nodiscard]] SW_API bool read( ByteReader& reader );
     };
 } // namespace sw
 

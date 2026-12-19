@@ -24,15 +24,13 @@ namespace sw
     ENUM()
     enum class ShaderStage : uint8
     {
-        Vertex,        ///< 버텍스 셰이더 (VS)
-        Pixel,         ///< 픽셀/프래그먼트 셰이더 (PS/FS)
-        Compute,       ///< 컴퓨트 셰이더 (CS)
-        Geometry,      ///< 지오메트리 셰이더 (GS)
-        Hull,          ///< 헐/테셀레이션 제어 셰이더 (HS/TCS)
-        Domain,        ///< 도메인/테셀레이션 평가 셰이더 (DS/TES)
-        Mesh,          ///< 메시 셰이더 (MS)
-        Amplification, ///< 앰플리피케이션/태스크 셰이더 (AS/TS)
-        Count
+        Vertex,   ///< 버텍스 셰이더 (VS)
+        Pixel,    ///< 픽셀/프래그먼트 셰이더 (PS/FS)
+        Compute,  ///< 컴퓨트 셰이더 (CS)
+        Geometry, ///< 지오메트리 셰이더 (GS)
+        Hull,     ///< 헐/테셀레이션 제어 셰이더 (HS/TCS)
+        Domain,   ///< 도메인/테셀레이션 평가 셰이더 (DS/TES)
+        Count     // 메시 · 앰플리피케이션 단계는 메시 셰이더 PSO 를 들일 때 표와 함께 더한다
     };
 
     /**
@@ -42,17 +40,15 @@ namespace sw
     ENUM( Flags )
     enum class ShaderStageFlag : uint8
     {
-        None          = 0,
-        Vertex        = BitUtil::bit( 0 ),
-        Pixel         = BitUtil::bit( 1 ),
-        Compute       = BitUtil::bit( 2 ),
-        Geometry      = BitUtil::bit( 3 ),
-        Hull          = BitUtil::bit( 4 ),
-        Domain        = BitUtil::bit( 5 ),
-        Mesh          = BitUtil::bit( 6 ),
-        Amplification = BitUtil::bit( 7 ),
+        None     = 0,
+        Vertex   = BitUtil::bit( 0 ),
+        Pixel    = BitUtil::bit( 1 ),
+        Compute  = BitUtil::bit( 2 ),
+        Geometry = BitUtil::bit( 3 ),
+        Hull     = BitUtil::bit( 4 ),
+        Domain   = BitUtil::bit( 5 ),
 
-        AllGraphics = Vertex | Pixel | Geometry | Hull | Domain | Mesh | Amplification,
+        AllGraphics = Vertex | Pixel | Geometry | Hull | Domain,
         All         = AllGraphics | Compute
     };
 
@@ -93,22 +89,18 @@ namespace sw
     inline const ShaderStageInfo& ShaderStageInfo::find( ShaderStage stage ) noexcept
     {
         static constexpr auto kArrInfo = makeKeyedEnumTable<ShaderStage, ShaderStageInfo>( {
-            {       ShaderStage::Vertex,       { "vs", "VSMain", "vs_5_0", "vs_6_6", "SW_SHADER_STAGE_VERTEX" }},
+            {  ShaderStage::Vertex,   { "vs", "VSMain", "vs_5_0", "vs_6_6", "SW_SHADER_STAGE_VERTEX" }},
             // Vertex
-            {        ShaderStage::Pixel,        { "ps", "PSMain", "ps_5_0", "ps_6_6", "SW_SHADER_STAGE_PIXEL" }},
+            {   ShaderStage::Pixel,    { "ps", "PSMain", "ps_5_0", "ps_6_6", "SW_SHADER_STAGE_PIXEL" }},
             // Pixel
-            {      ShaderStage::Compute,      { "cs", "CSMain", "cs_5_0", "cs_6_6", "SW_SHADER_STAGE_COMPUTE" }},
+            { ShaderStage::Compute,  { "cs", "CSMain", "cs_5_0", "cs_6_6", "SW_SHADER_STAGE_COMPUTE" }},
             // Compute
-            {     ShaderStage::Geometry,     { "gs", "GSMain", "gs_5_0", "gs_6_6", "SW_SHADER_STAGE_GEOMETRY" }},
+            {ShaderStage::Geometry, { "gs", "GSMain", "gs_5_0", "gs_6_6", "SW_SHADER_STAGE_GEOMETRY" }},
             // Geometry
-            {         ShaderStage::Hull,         { "hs", "HSMain", "hs_5_0", "hs_6_6", "SW_SHADER_STAGE_HULL" }},
+            {    ShaderStage::Hull,     { "hs", "HSMain", "hs_5_0", "hs_6_6", "SW_SHADER_STAGE_HULL" }},
             // Hull
-            {       ShaderStage::Domain,       { "ds", "DSMain", "ds_5_0", "ds_6_6", "SW_SHADER_STAGE_DOMAIN" }},
+            {  ShaderStage::Domain,   { "ds", "DSMain", "ds_5_0", "ds_6_6", "SW_SHADER_STAGE_DOMAIN" }},
             // Domain
-            {         ShaderStage::Mesh,          { "ms", "MSMain", nullptr, "ms_6_6", "SW_SHADER_STAGE_MESH" }},
-            // Mesh. SM5 에는 없다
-            {ShaderStage::Amplification, { "as", "ASMain", nullptr, "as_6_6", "SW_SHADER_STAGE_AMPLIFICATION" }},
-            // Amplification. SM5 에는 없다
         } );
         return kArrInfo[( stage < ShaderStage::Count ) ? stage : ShaderStage::Vertex];
     }
@@ -121,12 +113,11 @@ namespace sw
     };
 
     /**
-     * @brief 백엔드 하나가 읽는 셰이더 바이트코드의 공통 사실입니다. DXC 인자 · 후처리는 컴파일러 안의 표(`ShaderCompilerInternal::kArrDxcTargetRow`)가 같은 순서로 든다.
+     * @brief 백엔드 하나가 읽는 셰이더 바이트코드의 공통 사실입니다. DXC 인자 · 후처리는 컴파일러 백엔드의 표(`ShaderCompilerBackendInternal::getDxcTargetRow`, ShaderBackendRunResult.cpp)가 같은 순서로 든다.
      * @details 컴파일 대상은 백엔드 그대로다(`RHIBackend`) — 백엔드마다 바이트코드가 하나라 대상 형식 열거를 따로 두지 않는다. 한 백엔드가 여러 형식을 읽게 되면(언리얼 `EShaderPlatform`) 그때 나눈다.
      */
     struct ShaderTargetFormatInfo
     {
-        RHIBackend         _backend;
         ShaderCompilerTool _tool;
         const utf8*        _pExtension; ///< 쿠킹 바이너리 확장자. SPIR-V 둘은 같아야 한다
         uint8              _bSpirv : 1; ///< 리플렉션 · 바인딩 검사가 SPIR-V 를 읽는다(WGSL 꾸러미는 안의 SPIR-V 를 꺼내 읽는다 — `WebGPUShaderContainer::findSpirv`)
@@ -137,34 +128,20 @@ namespace sw
     /** @brief 형식 표입니다. 새 대상(WebGPU 의 SPIR-V → WGSL)은 여기와 컴파일러 표에 한 줄씩이다(언리얼 `IShaderFormat` 자리, 기억). 행 타입 안에는 자기 타입의 constexpr 배열을 둘 수 없어 표 타입이 따로다. */
     struct ShaderTargetFormatTable
     {
-        static constexpr ShaderTargetFormatInfo kArrRow[] = {
-            {RHIBackend::DirectX11, ShaderCompilerTool::Fxc, ".dxbc", 0, 1}, // DXBC(d3dcompiler)
-            {RHIBackend::DirectX12, ShaderCompilerTool::Dxc, ".dxil", 0, 0}, // DXIL
-            {   RHIBackend::Vulkan, ShaderCompilerTool::Dxc,  ".spv", 1, 0}, // Vulkan 1.2 SPIR-V(dxc -spirv)
-            {   RHIBackend::OpenGL, ShaderCompilerTool::Dxc,  ".spv", 1, 0}, // OpenGL SPIR-V(dxc -spirv)
-            {   RHIBackend::WebGPU, ShaderCompilerTool::Dxc, ".wgsl", 1, 1}, // WGSL — dxc -spirv 의 SPIR-V 를 Tint 가 옮기고 둘을 한 꾸러미에 담는다(`WebGPUShaderContainer`)
-        };
+        static constexpr auto kArrRow = makeKeyedEnumTable<RHIBackend, ShaderTargetFormatInfo>( {
+            {RHIBackend::DirectX11, { ShaderCompilerTool::Fxc, ".dxbc", 0, 1 }}, // DXBC(d3dcompiler)
+            {RHIBackend::DirectX12, { ShaderCompilerTool::Dxc, ".dxil", 0, 0 }}, // DXIL
+            {   RHIBackend::Vulkan,  { ShaderCompilerTool::Dxc, ".spv", 1, 0 }}, // Vulkan 1.2 SPIR-V(dxc -spirv)
+            {   RHIBackend::OpenGL,  { ShaderCompilerTool::Dxc, ".spv", 1, 0 }}, // OpenGL SPIR-V(dxc -spirv)
+            {   RHIBackend::WebGPU, { ShaderCompilerTool::Dxc, ".wgsl", 1, 1 }}, // WGSL — dxc -spirv 의 SPIR-V 를 Tint 가 옮기고 둘을 한 꾸러미에 담는다(`WebGPUShaderContainer`)
+        } );
 
         /** @brief 백엔드의 행입니다. `Count` 이상이면 nullptr 입니다. */
         static constexpr const ShaderTargetFormatInfo* find( RHIBackend backend ) noexcept
         {
-            return backend < RHIBackend::Count ? &kArrRow[static_cast<size_t>( backend )] : nullptr;
-        }
-
-        /** @brief 행이 열거 순서로 하나씩 있는지 봅니다. */
-        static constexpr bool isInEnumOrder() noexcept
-        {
-            size_t index = 0;
-            for ( const ShaderTargetFormatInfo& row : kArrRow )
-            {
-                if ( static_cast<size_t>( row._backend ) != index )
-                    return false;
-                ++index;
-            }
-            return index == kEnumCount<RHIBackend>;
+            return backend < RHIBackend::Count ? &kArrRow[backend] : nullptr;
         }
     };
-    static_assert( ShaderTargetFormatTable::isInEnumOrder(), "ShaderTargetFormatTable needs one row per RHIBackend, in enumerator order" );
 
     /**
      * @struct ShaderMacroDefine
@@ -187,6 +164,26 @@ namespace sw
             (void)StringUtil::trySplitKeyValue( define, name, value );
             return ShaderMacroDefine{ string( name ), string( value.empty() ? string_view( "1" ) : value ) };
         }
+
+        /** @brief 글 목록(`string` · `string_view`)의 @p firstIndex 부터를 `parse` 로 풀어 @p outListDefine 뒤에 더합니다. 빈 글은 건너뛴다. */
+        template <typename TText>
+        static void appendParsed( const vector<TText>& listText, vector<ShaderMacroDefine>& outListDefine, size_t firstIndex = 0 )
+        {
+            for ( size_t index = firstIndex; index < listText.size(); ++index )
+            {
+                if ( listText[index].empty() == false )
+                    outListDefine.push_back( parse( listText[index] ) );
+            }
+        }
+
+        /** @brief `NAME=VALUE` 한 글입니다. 캐시 키 · 요청 기록 · 로그가 같은 꼴로 적는다. */
+        [[nodiscard]] string makeText() const
+        {
+            string text = _name;
+            text += '=';
+            text += _value;
+            return text;
+        }
     };
 } // namespace sw
 
@@ -200,18 +197,25 @@ namespace sw
      */
     struct ShaderEnginePolicy
     {
-        float32 _taaHistoryWeight;            ///< `SW_TAA_HISTORY_WEIGHT` — `EngineConfig::_render._taaHistoryWeight`
-        float32 _probeNormalBias;             ///< `SW_PROBE_NORMAL_BIAS` — `EngineConfig::_render._probeVisibility._normalBias`
-        float32 _probeViewBias;               ///< `SW_PROBE_VIEW_BIAS` — `_probeVisibility._viewBias`
-        float32 _probeBackfaceFloor;          ///< `SW_PROBE_BACKFACE_FLOOR` — `_probeVisibility._backfaceFloor`
-        float32 _probeChebyshevExponent;      ///< `SW_PROBE_CHEBYSHEV_EXPONENT` — `_probeVisibility._chebyshevExponent`
-        float32 _taaMinHistoryWeight;         ///< `SW_TAA_MIN_HISTORY_WEIGHT` — `_render._taaMinHistoryWeight`
-        float32 _taaVarianceClipGamma;        ///< `SW_TAA_VARIANCE_CLIP_GAMMA` — `_render._taaVarianceClipGamma`
-        float32 _taaVelocityRejectPixels;     ///< `SW_TAA_VELOCITY_REJECT_PIXELS` — `_render._taaVelocityRejectPixels`
-        float32 _autoExposureLowPercent;      ///< `SW_AUTO_EXPOSURE_LOW_PERCENT` — `_render._autoExposureLowPercent`
-        float32 _autoExposureHighPercent;     ///< `SW_AUTO_EXPOSURE_HIGH_PERCENT` — `_render._autoExposureHighPercent`
-        float32 _autoExposureHistogramLogMin; ///< `SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MIN` — `_render._autoExposureHistogramLogMin`
-        float32 _autoExposureHistogramLogMax; ///< `SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MAX` — `_render._autoExposureHistogramLogMax`
+        /** @brief 사본의 값 하나입니다. 매크로 이름과 읽는 설정 칸은 ShaderCompiler.cpp 의 정책 표 한 줄이다(`capture` · `appendEngineDefines` 가 같은 표를 돈다). */
+        enum class Value : uint8
+        {
+            TaaHistoryWeight,
+            ProbeNormalBias,
+            ProbeViewBias,
+            ProbeBackfaceFloor,
+            ProbeChebyshevExponent,
+            TaaMinHistoryWeight,
+            TaaVarianceClipGamma,
+            TaaVelocityRejectPixels,
+            AutoExposureLowPercent,
+            AutoExposureHighPercent,
+            AutoExposureHistogramLogMin,
+            AutoExposureHistogramLogMax,
+            Count
+        };
+
+        EnumArray<Value, float32> _arrValue;
 
         /** @brief 엔진 설정에서 사본을 뜹니다. 설정 덮기와 겹치지 않는 스레드(게임 스레드 · 렌더 스레드)에서만 부른다. */
         [[nodiscard]] SW_API static ShaderEnginePolicy capture();

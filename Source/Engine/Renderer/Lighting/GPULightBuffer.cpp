@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Frustum.h"
 #include "Core/Math/MathUtil.h"
@@ -39,11 +40,49 @@ namespace sw
 
     namespace
     {
-        constexpr RHIBufferUsage kLightBufferUsage        = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        constexpr RHIBufferUsage kLightBufferUsageWithUAV = kLightBufferUsage | RHIBufferUsage::UnorderedAccess;
 
         struct GPULightBufferInternal
         {
+            /**
+             * @brief @p bWantsUAV 면 UAV 가 있는 버퍼로 잡아 보고, 백엔드가 거절하면 UAV 없이 다시 잡습니다. 거절은 @p inoutUAVDenied 에 남아 다음부터 UAV 를 요청하지 않는다(다시 잡아도 같다).
+             * @param outDeniedNow 이번에 처음 거절됐으면 true 다. 부르는 쪽이 자기 오류 글을 남긴다.
+             * @return 버퍼를 잡았으면 true 입니다.
+             */
+            [[nodiscard]] static bool tryEnsureCapacityPreferUAV( IRHIDevice* pDevice, RHIStructuredBuffer& buffer, uint32 stride, uint32 count, bool bWantsUAV, uint8& inoutUAVDenied,
+                                                                  bool& outDeniedNow )
+            {
+                const bool bUAV   = bWantsUAV && inoutUAVDenied == SW_FALSE;
+                const bool bReady = buffer.ensureCapacity( pDevice, stride, count, bUAV ? kRHIStructuredReadWriteUsage : kRHIStructuredReadUsage, true, bUAV, nullptr );
+                outDeniedNow      = bReady == false && bUAV;
+                if ( outDeniedNow == false )
+                    return bReady;
+                inoutUAVDenied = SW_TRUE;
+                return buffer.ensureCapacity( pDevice, stride, count, kRHIStructuredReadUsage, true, false, nullptr );
+            }
+
+            /** @brief SH9 프로브 하나의 GPU 원소(`SH9Color::kGPUFloat4Count` 개)를 붙입니다. */
+            static void appendSH9( const SH9Color& probe, vector<float4>& inoutListElement )
+            {
+                float4 arrElement[SH9Color::kGPUFloat4Count];
+                probe.makeGPUElement( arrElement );
+                inoutListElement.insert( inoutListElement.end(), arrElement, arrElement + SH9Color::kGPUFloat4Count );
+            }
+
+            /** @brief 옥타헤드럴 텍셀을 텍셀마다 float4 하나(rgb, a 는 0)로 붙입니다. */
+            static void appendTexels( const vector<float3>& listTexel, vector<float4>& inoutListElement )
+            {
+                for ( const float3& texel : listTexel )
+                {
+                    inoutListElement.push_back( float4{ texel._x, texel._y, texel._z, 0.0f } );
+                }
+            }
+
+            /** @brief 그리드를 만들지 못한 이유를 남깁니다. 프로세스에서 한 번이다(어느 이유든). */
+            static void reportGridFailure( const utf8* pReason, uint32 viewIndex )
+            {
+                SW_LOG_ERROR_ONCE_ID( "GPULightBuffer.LightGridViewView", "Light grid for view %# %# - that view walks every light", viewIndex, pReason );
+            }
+
             /// @brief 빛 고르기(`cullLightsToLimit`)의 카메라 깊이 하한 — 반경의 이 비율이다. 카메라가 빛 구 안이면 값이 끝없이 커지지 않는다(그림자 칸 우선순위와 같은 식).
             static constexpr float32 kCullMinDepthFraction = 0.1f;
             /// @brief IES 프로필 원본 열쇠의 둘째 단어입니다. 첫 단어가 판의 주소라 컴포넌트 번호와 같아지더라도 판 번호가 이 값일 일은 없다.
@@ -214,11 +253,9 @@ namespace sw
         }
         const uint32 base = _elementCountScratch;
         // 열쇠는 판의 주소다(다시 읽으면 새 객체라 열쇠가 바뀐다). 둘째 단어는 컴포넌트 판 번호와 섞이지 않게 고른 표지다. 주소는 `_listProfileSlotBuilt` 가 쥐어 다른 객체에 다시 쓰이지 않는다.
-        _listKeyScratch.push_back( static_cast<uint64>( reinterpret_cast<uintptr_t>( pProfile.get() ) ) );
-        _listKeyScratch.push_back( GPULightBufferInternal::kLightProfileKeyTag );
-        _listSourceScratch.push_back( Source{ nullptr, nullptr, nullptr, 0, 0, pProfile.get() } );
+        pushSource( static_cast<uint64>( reinterpret_cast<uintptr_t>( pProfile.get() ) ), GPULightBufferInternal::kLightProfileKeyTag, Source{ nullptr, nullptr, nullptr, 0, 0, pProfile.get() },
+                    computeLightProfileElementCount() );
         _listProfileSlotScratch.push_back( LightProfileSlot{ std::move( pProfile ), base } );
-        _elementCountScratch += computeLightProfileElementCount();
         return static_cast<int32>( base );
     }
 
@@ -233,20 +270,14 @@ namespace sw
             return _ltcTableBaseScratch;
         _ltcTableBaseScratch = _elementCountScratch;
         // 표는 컴파일된 상수 하나라 열쇠도 상수다. 컴포넌트 번호가 될 수 없는 값(스카이 라이트 열쇠 바로 아래)으로 다른 원본과 섞이지 않게 한다.
-        _listKeyScratch.push_back( constant::invalid_index::kUint64 - 1u );
-        _listKeyScratch.push_back( 0 );
-        _listSourceScratch.push_back( Source{ nullptr, nullptr, nullptr, 0, 1 } );
-        _elementCountScratch += computeLTCTableElementCount();
+        pushSource( constant::invalid_index::kUint64 - 1u, 0, Source{ nullptr, nullptr, nullptr, 0, 1 }, computeLTCTableElementCount() );
         return _ltcTableBaseScratch;
     }
 
     uint32 LightProbeElementBuilder::appendBakedVolume( uint64 componentID, uint32 revision, const LightProbeGrid& grid )
     {
         const uint32 probeBase = _elementCountScratch / shaderslot::kLightProbeFloat4Count;
-        _listKeyScratch.push_back( componentID );
-        _listKeyScratch.push_back( revision );
-        _listSourceScratch.push_back( Source{ &grid, nullptr, nullptr, 0 } );
-        _elementCountScratch += static_cast<uint32>( grid._listProbe.size() ) * SH9Color::kGPUFloat4Count;
+        pushSource( componentID, revision, Source{ &grid, nullptr, nullptr, 0 }, static_cast<uint32>( grid._listProbe.size() ) * SH9Color::kGPUFloat4Count );
         return probeBase;
     }
 
@@ -263,20 +294,14 @@ namespace sw
         slot._probeBase      = _elementCountScratch / shaderslot::kLightProbeFloat4Count;
         slot._visibilityBase = _elementCountScratch + probeCount * shaderslot::kLightProbeFloat4Count;
         // 0 자리의 내용은 수만 정한다. 컴포넌트 번호 0 은 쓰이지 않는 번호라 베이크 원본과 섞이지 않는다.
-        _listKeyScratch.push_back( 0 );
-        _listKeyScratch.push_back( probeCount );
-        _listSourceScratch.push_back( Source{ nullptr, nullptr, nullptr, probeCount } );
-        _elementCountScratch += computeRealtimeElementCount( probeCount );
+        pushSource( 0, probeCount, Source{ nullptr, nullptr, nullptr, probeCount }, computeRealtimeElementCount( probeCount ) );
         return slot;
     }
 
     uint32 LightProbeElementBuilder::appendReflectionProbe( uint64 componentID, uint32 revision, const ReflectionProbeAsset& data )
     {
         const uint32 firstTexel = _elementCountScratch;
-        _listKeyScratch.push_back( componentID );
-        _listKeyScratch.push_back( revision );
-        _listSourceScratch.push_back( Source{ nullptr, &data, nullptr, 0 } );
-        _elementCountScratch += static_cast<uint32>( data._listTexel.size() );
+        pushSource( componentID, revision, Source{ nullptr, &data, nullptr, 0 }, static_cast<uint32>( data._listTexel.size() ) );
         return firstTexel;
     }
 
@@ -285,11 +310,15 @@ namespace sw
         const ReflectionProbeAsset& reflection = data._reflection;
         _skyLight                              = float4{ static_cast<float32>( reflection._resolution ), static_cast<float32>( reflection._levelCount ), static_cast<float32>( _elementCountScratch ), 0.0f };
         // 컴포넌트 번호가 될 수 없는 값이 스카이 라이트의 열쇠다 — 다른 원본과 섞이지 않는다.
-        const uint64 skyLightKey = constant::invalid_index::kUint64;
-        _listKeyScratch.push_back( skyLightKey );
-        _listKeyScratch.push_back( data._revision );
-        _listSourceScratch.push_back( Source{ nullptr, nullptr, &data, 0 } );
-        _elementCountScratch += static_cast<uint32>( reflection._listTexel.size() ) + SH9Color::kGPUFloat4Count;
+        pushSource( constant::invalid_index::kUint64, data._revision, Source{ nullptr, nullptr, &data, 0 }, static_cast<uint32>( reflection._listTexel.size() ) + SH9Color::kGPUFloat4Count );
+    }
+
+    void LightProbeElementBuilder::pushSource( uint64 keyA, uint64 keyB, const Source& source, uint32 elementCount )
+    {
+        _listKeyScratch.push_back( keyA );
+        _listKeyScratch.push_back( keyB );
+        _listSourceScratch.push_back( source );
+        _elementCountScratch += elementCount;
     }
 
     void LightProbeElementBuilder::finish()
@@ -322,28 +351,18 @@ namespace sw
             {
                 for ( const SH9Color& probe : source._pGrid->_listProbe )
                 {
-                    float4 arrElement[SH9Color::kGPUFloat4Count];
-                    probe.makeGPUElement( arrElement );
-                    pElements->insert( pElements->end(), arrElement, arrElement + SH9Color::kGPUFloat4Count );
+                    GPULightBufferInternal::appendSH9( probe, *pElements );
                 }
             }
             else if ( source._pReflection != nullptr )
             {
-                for ( const float3& texel : source._pReflection->_listTexel )
-                {
-                    pElements->push_back( float4{ texel._x, texel._y, texel._z, 0.0f } );
-                }
+                GPULightBufferInternal::appendTexels( source._pReflection->_listTexel, *pElements );
             }
             else if ( source._pSkyLight != nullptr )
             {
                 // 텍셀(반사 프로브와 같은 차례) 뒤에 SH9 원소 — 셰이더 SkyLight 가 첫 원소 + 한 변² × 단계 수에서 SH9 를 읽는다.
-                for ( const float3& texel : source._pSkyLight->_reflection._listTexel )
-                {
-                    pElements->push_back( float4{ texel._x, texel._y, texel._z, 0.0f } );
-                }
-                float4 arrElement[SH9Color::kGPUFloat4Count];
-                source._pSkyLight->_ambient.makeGPUElement( arrElement );
-                pElements->insert( pElements->end(), arrElement, arrElement + SH9Color::kGPUFloat4Count );
+                GPULightBufferInternal::appendTexels( source._pSkyLight->_reflection._listTexel, *pElements );
+                GPULightBufferInternal::appendSH9( source._pSkyLight->_ambient, *pElements );
             }
             else if ( source._pProfile != nullptr )
             {
@@ -508,8 +527,13 @@ namespace sw
 
         // CPU 라이트와 GPU 구간이 프레임 상한을 나눠 쓴다. 넘치면 CPU 라이트를 뷰 컬링 · 중요도로 골라 줄인다(GPU 구간은 방출기가 이미 상한 안에서 요청했다).
         _gpuLightCount = selectGPULightSlotCount( producer, requestedGPULightSlotCount );
-        if ( requestedGPULightSlotCount > 0 && _gpuLightCount == 0 )
-            reportGPULightRefused( requestedGPULightSlotCount );
+        // 대신 생산자를 GPU 로 바꾸지 않는다 — 생산자는 진단 정책(`RenderDiagnosticsPolicy::_lightGridProducer`)이 정했다. 요청한 방출기의 빛만 그리지 않는다.
+        const bool bRefused = requestedGPULightSlotCount > 0 && _gpuLightCount == 0;
+        if ( bRefused )
+        {
+            SW_LOG_ERROR_ONCE_ID( "GPULightBuffer.GPUParticleLightsSlots", "GPU particle lights (%# slots) need the GPU light grid producer (light culling GPU) - the lights are not drawn",
+                                  requestedGPULightSlotCount );
+        }
         const uint32 cpuCount = limitCPULightCount( listGridViewProj );
         _cpuCount             = cpuCount;
         _count                = cpuCount + _gpuLightCount;
@@ -553,12 +577,8 @@ namespace sw
         // 이미 줄인 목록(같은 프레임에 update 를 다시 불렀다)은 넘지 않으므로 번호 표를 그대로 둔다 — 표는 populate 가 비운다.
         if ( _listLightScratch.size() <= cpuLimit )
             return static_cast<uint32>( _listLightScratch.size() );
-        if ( _bWarnedOverflow == SW_FALSE )
-        {
-            _bWarnedOverflow = SW_TRUE;
-            SW_LOG_WARNING_ID( "GPULightBuffer.LightCountExceedsLimit", "The light count %# exceeds the limit (%#, excluding %# GPU slots) - lights outside the views and the least important are dropped.",
-                               static_cast<uint64>( _listLightScratch.size() ), shaderslot::kMaxFrameLight, _gpuLightCount );
-        }
+        SW_LOG_WARNING_ONCE_ID( "GPULightBuffer.LightCountExceedsLimit", "The light count %# exceeds the limit (%#, excluding %# GPU slots) - lights outside the views and the least important are dropped.",
+                                static_cast<uint64>( _listLightScratch.size() ), shaderslot::kMaxFrameLight, _gpuLightCount );
         return cullLightsToLimit( _listLightScratch, cpuLimit, listViewProj, _listSourceToUploaded );
     }
 
@@ -593,13 +613,13 @@ namespace sw
             uint32 end = first + 1u;
             while ( end < sourceCount )
             {
-                const uint32 tailType = MathUtil::roundToInt<uint32>( inoutListLight[end]._directionType._w );
+                const uint32 tailType = inoutListLight[end].getLightType();
                 if ( tailType != shaderslot::kLightTypeFreeform2DEdge && tailType != shaderslot::kLightTypeExtension )
                     break;
                 ++end;
             }
             const GPULight& head      = inoutListLight[first];
-            const uint32    lightType = MathUtil::roundToInt<uint32>( head._directionType._w );
+            const uint32    lightType = head.getLightType();
             float32         importance{ kAfterLights };
             const bool      bLightHead = lightType != shaderslot::kLightTypeShadow2D && lightType != shaderslot::kLightTypeFreeform2DEdge && lightType != shaderslot::kLightTypeExtension;
             if ( lightType == shaderslot::kLightTypeDirectional || lightType == shaderslot::kLightTypeGlobal2D )
@@ -696,16 +716,10 @@ namespace sw
         _listUploadScratch.insert( _listUploadScratch.end(), _listMaskScratch.begin(), _listMaskScratch.end() );
 
         const uint32 totalCount = static_cast<uint32>( _listUploadScratch.size() );
-        // 백엔드가 UAV 를 거절한 버퍼는 다시 잡아도 같으니 한 번만 해 보고, 그 뒤로는 UAV 없이 잡는다(GPU 구간은 죽은 라이트로 남는다).
-        const bool   bNeedsUAV = _gpuLightCount > 0 && _bUAVDenied == SW_FALSE;
-        const uint32 stride    = static_cast<uint32>( sizeof( GPULight ) );
-        bool         bReady    = _buffer.ensureCapacity( pDevice, stride, totalCount, bNeedsUAV ? kLightBufferUsageWithUAV : kLightBufferUsage, true, bNeedsUAV, nullptr );
-        if ( bReady == false && bNeedsUAV )
-        {
-            _bUAVDenied = SW_TRUE;
+        bool         bDeniedNow = false;
+        const bool   bReady     = GPULightBufferInternal::tryEnsureCapacityPreferUAV( pDevice, _buffer, static_cast<uint32>( sizeof( GPULight ) ), totalCount, _gpuLightCount > 0, _bUAVDenied, bDeniedNow );
+        if ( bDeniedNow )
             SW_LOG_ERROR_ID( "GPULightBuffer.LightBufferNoUAV", "Light buffer has no UAV - GPU particle lights stay dead" );
-            bReady = _buffer.ensureCapacity( pDevice, stride, totalCount, kLightBufferUsage, true, false, nullptr );
-        }
         if ( bReady == false )
         {
             _count         = 0;
@@ -737,13 +751,10 @@ namespace sw
         }
         else
         {
-            RHIStructuredBuffer::collectChangedRegions( _listUploadedLight.data(), static_cast<uint32>( _listUploadedLight.size() ), _listUploadScratch.data(), totalCount, kStride,
-                                                        kMergeGapLights, _listScratchRegion );
-            // 죽은 라이트 칸은 두 배열에서 같은 값이라 위 비교가 고르지 않는다 — 겹치지 않는 조각으로 따로 더한다.
-            if ( _gpuLightCount > 0 )
-                _listScratchRegion.push_back( RHIBufferCopyRegion{ cpuCount * kStride, cpuCount * kStride, _gpuLightCount * kStride } );
-            result        = _buffer.uploadRegions( phase, _listUploadScratch.data(), static_cast<uint64>( totalCount ) * kStride, _listScratchRegion );
-            uploadedBytes = RHIStructuredBuffer::sumRegionBytes( _listScratchRegion );
+            // 죽은 라이트 칸은 두 배열에서 같은 값이라 비교가 고르지 않는다 — 겹치지 않는 조각으로 따로 더한다.
+            const RHIBufferCopyRegion deadLights{ cpuCount * kStride, cpuCount * kStride, _gpuLightCount * kStride };
+            result = _buffer.uploadChangedRegions( phase, _listUploadedLight.data(), static_cast<uint32>( _listUploadedLight.size() ), _listUploadScratch.data(), totalCount, kMergeGapLights,
+                                                   &deadLights, _listScratchRegion, uploadedBytes );
         }
         SW_PROFILE_COUNT( "RT.Light.uploadBytes", uploadedBytes );
         _listUploadedLight.swap( _listUploadScratch );
@@ -779,11 +790,11 @@ namespace sw
                                  _uploadedProbeBufferGeneration == _probeBuffer._generation;
         if ( bComparable )
         {
-            constexpr uint32 kMergeGapProbeElements = 16; // SH9 프로브 하나가 원소 아홉이다 — 이웃 프로브 하나 정도의 사이는 붙인다
-            RHIStructuredBuffer::collectChangedRegions( _pUploadedProbeElements->data(), probeElementCount, listProbeElement.data(), probeElementCount, probeStride,
-                                                        kMergeGapProbeElements, _listScratchRegion );
-            const RHISubmitResult result = _probeBuffer.uploadRegions( phase, listProbeElement.data(), listProbeElement.size() * sizeof( float4 ), _listScratchRegion );
-            SW_PROFILE_COUNT( "RT.LightProbe.uploadBytes", RHIStructuredBuffer::sumRegionBytes( _listScratchRegion ) );
+            constexpr uint32        kMergeGapProbeElements = 16; // SH9 프로브 하나가 원소 아홉이다 — 이웃 프로브 하나 정도의 사이는 붙인다
+            [[maybe_unused]] uint32 uploadedBytes          = 0;
+            const RHISubmitResult   result                 = _probeBuffer.uploadChangedRegions( phase, _pUploadedProbeElements->data(), probeElementCount, listProbeElement.data(), probeElementCount,
+                                                                                                kMergeGapProbeElements, nullptr, _listScratchRegion, uploadedBytes );
+            SW_PROFILE_COUNT( "RT.LightProbe.uploadBytes", uploadedBytes );
             _probeElementCount = probeElementCount;
             // 못 올렸으면 올린 묶음을 잊는다. 다음 프레임이 통째로 다시 낸다.
             if ( result == RHISubmitResult::Accepted )
@@ -794,15 +805,10 @@ namespace sw
         }
         _pUploadedProbeElements.reset();
         SW_PROFILE_COUNT( "RT.LightProbe.uploadBytes", probeElementCount * probeStride );
-        // 라이트 버퍼와 같다: UAV 거절은 한 번만 해 보고 그 뒤로는 UAV 없이 잡는다.
-        const bool bProbeUAV = bWritable && _bProbeUAVDenied == SW_FALSE;
-        bool       bReady    = _probeBuffer.ensureCapacity( pDevice, probeStride, probeElementCount, bProbeUAV ? kLightBufferUsageWithUAV : kLightBufferUsage, true, bProbeUAV, nullptr );
-        if ( bReady == false && bProbeUAV )
-        {
-            _bProbeUAVDenied = SW_TRUE;
+        bool       bDeniedNow = false;
+        const bool bReady     = GPULightBufferInternal::tryEnsureCapacityPreferUAV( pDevice, _probeBuffer, probeStride, probeElementCount, bWritable, _bProbeUAVDenied, bDeniedNow );
+        if ( bDeniedNow )
             SW_LOG_ERROR_ID( "GPULightBuffer.LightProbeBufferNo", "Light probe buffer has no UAV - realtime probe volumes stay black" );
-            bReady = _probeBuffer.ensureCapacity( pDevice, probeStride, probeElementCount, kLightBufferUsage, true, false, nullptr );
-        }
         if ( bReady )
         {
             const bool bUploaded = _probeBuffer.upload( phase, listProbeElement.data(), probeElementCount * probeStride ) == RHISubmitResult::Accepted;
@@ -831,7 +837,7 @@ namespace sw
             SW_ASSERT( _listUploadedLight.size() >= _cpuCount );
             if ( grid.populate( listGridViewProj[viewIndex], _listUploadedLight.data(), _cpuCount ) == false )
             {
-                reportGridFailure( "has no usable projection (near/far plane)", viewIndex );
+                GPULightBufferInternal::reportGridFailure( "has no usable projection (near/far plane)", viewIndex );
                 continue;
             }
             _listGridBase[viewIndex] = static_cast<uint32>( _listGridWordScratch.size() );
@@ -840,11 +846,10 @@ namespace sw
         if ( _listGridWordScratch.empty() )
             return;
 
-        constexpr RHIBufferUsage kUsage    = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        const uint32             wordCount = static_cast<uint32>( _listGridWordScratch.size() );
-        if ( _cpuGridBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), wordCount, kUsage, true, false, nullptr ) == false )
+        const uint32 wordCount = static_cast<uint32>( _listGridWordScratch.size() );
+        if ( _cpuGridBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), wordCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
-            reportGridFailure( "could not allocate the CPU grid buffer", 0 );
+            GPULightBufferInternal::reportGridFailure( "could not allocate the CPU grid buffer", 0 );
             _listGridBase.assign( listGridViewProj.size(), constant::invalid_index::kUint32 );
             return;
         }
@@ -866,17 +871,17 @@ namespace sw
             const float4x4&  viewProj = listGridViewProj[viewIndex];
             if ( LightGrid::computeSlicing( viewProj, slicing ) == false )
             {
-                reportGridFailure( "has no usable projection (near/far plane)", viewIndex );
+                GPULightBufferInternal::reportGridFailure( "has no usable projection (near/far plane)", viewIndex );
                 continue;
             }
             const uint32 gridBase = gridViewCount * grid::kGPUWordsPerView;
             const uint32 arrCount[4]{ _count, gridBase, 0u, 0u };
             float4       counts{};
             Memory::copy( &counts, arrCount, sizeof( counts ) );
-            _listGridViewScratch.push_back( float4{ viewProj._11, viewProj._12, viewProj._13, viewProj._14 } );
-            _listGridViewScratch.push_back( float4{ viewProj._21, viewProj._22, viewProj._23, viewProj._24 } );
-            _listGridViewScratch.push_back( float4{ viewProj._31, viewProj._32, viewProj._33, viewProj._34 } );
-            _listGridViewScratch.push_back( float4{ viewProj._41, viewProj._42, viewProj._43, viewProj._44 } );
+            for ( uint32 rowIndex = 0; rowIndex < 4; ++rowIndex )
+            {
+                _listGridViewScratch.push_back( viewProj.getRow( rowIndex ) );
+            }
             _listGridViewScratch.push_back( float4{ slicing._nearDepth, slicing._sliceScale, slicing._bPerspective == SW_TRUE ? 1.0f : 0.0f, 0.0f } );
             _listGridViewScratch.push_back( counts );
             _listGridBase[viewIndex] = gridBase;
@@ -886,38 +891,18 @@ namespace sw
         if ( gridViewCount == 0 )
             return;
 
-        constexpr RHIBufferUsage kViewUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        constexpr RHIBufferUsage kGridUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
-        const uint32             viewCount  = static_cast<uint32>( _listGridViewScratch.size() );
-        const bool               bViewReady = _gpuGridViewBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( float4 ) ), viewCount, kViewUsage, true, false, nullptr );
-        const bool               bGridReady = _gpuGridBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), gridViewCount * grid::kGPUWordsPerView, kGridUsage, true, true, nullptr ) &&
-                                _gpuGridBuffer._uav != kInvalidDescriptorIndex;
+        const uint32 viewCount  = static_cast<uint32>( _listGridViewScratch.size() );
+        const bool   bViewReady = _gpuGridViewBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( float4 ) ), viewCount, kRHIStructuredReadUsage, true, false, nullptr );
+        const bool   bGridReady = _gpuGridBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), gridViewCount * grid::kGPUWordsPerView, kRHIStructuredReadWriteUsage, true, true, nullptr );
         if ( bViewReady == false || bGridReady == false )
         {
-            reportGridFailure( "could not allocate the GPU grid buffers (UAV)", 0 );
+            GPULightBufferInternal::reportGridFailure( "could not allocate the GPU grid buffers (UAV)", 0 );
             _listGridBase.assign( listGridViewProj.size(), constant::invalid_index::kUint32 );
             return;
         }
         (void)_gpuGridViewBuffer.upload( phase, _listGridViewScratch.data(), viewCount * static_cast<uint32>( sizeof( float4 ) ) ); // 프레임마다 통째로 올린다
         _gpuGridViewCount = gridViewCount;
         _gridProducer     = LightGridProducer::GPU;
-    }
-
-    void GPULightBuffer::reportGridFailure( const utf8* pReason, uint32 viewIndex )
-    {
-        if ( _bWarnedGrid == SW_TRUE )
-            return;
-        _bWarnedGrid = SW_TRUE;
-        SW_LOG_ERROR_ID( "GPULightBuffer.LightGridViewView", "Light grid for view %# %# - that view walks every light", viewIndex, pReason );
-    }
-
-    void GPULightBuffer::reportGPULightRefused( uint32 requestedSlotCount )
-    {
-        if ( _bWarnedGPULightRefused == SW_TRUE )
-            return;
-        _bWarnedGPULightRefused = SW_TRUE;
-        // 대신 생산자를 GPU 로 바꾸지 않는다 — 생산자는 진단 정책(`RenderDiagnosticsPolicy::_lightGridProducer`)이 정했다. 요청한 방출기의 빛만 그리지 않는다.
-        SW_LOG_ERROR_ID( "GPULightBuffer.GPUParticleLightsSlots", "GPU particle lights (%# slots) need the GPU light grid producer (light culling GPU) - the lights are not drawn", requestedSlotCount );
     }
 
     const RHIStructuredBuffer* GPULightBuffer::findProbeBuffer() const
@@ -954,6 +939,7 @@ namespace sw
         _gpuLightCount     = 0;
         _maskVolumeCount   = 0;
         _bUAVDenied        = SW_FALSE;
+        _bProbeUAVDenied   = SW_FALSE; // 거절은 그 장치의 답이다 — 장치를 바꾸면 다시 해 본다
         _gpuGridViewCount  = 0;
         _gridProducer      = LightGridProducer::None;
         _listGridBase.clear();

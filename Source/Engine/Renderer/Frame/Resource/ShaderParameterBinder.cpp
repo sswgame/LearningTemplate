@@ -250,33 +250,30 @@ namespace sw
             {
                 // 이 함수는 드로우마다 불린다. 리터럴이라도 hashed_string 을 여기서 만들면 드로우마다
                 // 전역 레지스트리 intern(FNV + 샤드 뮤텍스)이 붙는다. 함수 지역 static 으로 한 번만 만든다.
+                // 엔진 버퍼 이름은 열거 차례(Pass · View · Frame)다. 레지스터는 아래에서 kEngineConstantBuffers 가 준다.
                 static const hashed_string s_materialCbName{ shaderslot::cbname::kMaterial };
-                static const hashed_string s_passCbName{ shaderslot::cbname::kPass };
-                static const hashed_string s_viewCbName{ shaderslot::cbname::kView };
-                static const hashed_string s_frameCbName{ shaderslot::cbname::kFrame };
-                struct ReservedConstantBuffer
+                static const hashed_string s_arrEngineCbName[] = { hashed_string{ shaderslot::cbname::kPass }, hashed_string{ shaderslot::cbname::kView },
+                                                                   hashed_string{ shaderslot::cbname::kFrame } };
+                static_assert( SW_COUNT_OF( s_arrEngineCbName ) == kEnumCount<EngineConstantBuffer>, "엔진 상수 버퍼마다 이름이 하나씩 있어야 한다" );
+                auto bindReserved = [&]( const ShaderBindingSlot& slot, RHIBufferSRVIndex index, uint32 registerSlot )
                 {
-                    const hashed_string& _name;
-                    RHIBufferSRVIndex    _index;
-                    uint32               _slot;
-                };
-                const ReservedConstantBuffer arrReserved[] = {
-                    {s_materialCbName,                materialCb, shaderslot::kMaterialConstantBuffer},
-                    {    s_passCbName,  engineBuffers._passIndex,     shaderslot::kPassConstantBuffer},
-                    {    s_viewCbName,  engineBuffers._viewIndex,     shaderslot::kViewConstantBuffer},
-                    {   s_frameCbName, engineBuffers._frameIndex,    shaderslot::kFrameConstantBuffer},
+                    validateIndex( pIndexCheck, bCheckIndex, index, slot._name );
+                    if ( index != kInvalidDescriptorIndex )
+                        cmd.bindConstantBuffer( index, registerSlot );
                 };
                 for ( const ShaderBindingSlot& slot : layout.getSlots() )
                 {
                     if ( slot._kind != ShaderBindingKind::ConstantBuffer )
                         continue;
-                    for ( const ReservedConstantBuffer& reserved : arrReserved )
+                    if ( slot._name == s_materialCbName )
                     {
-                        if ( slot._name != reserved._name )
-                            continue;
-                        validateIndex( pIndexCheck, bCheckIndex, reserved._index, slot._name );
-                        if ( reserved._index != kInvalidDescriptorIndex )
-                            cmd.bindConstantBuffer( reserved._index, reserved._slot );
+                        bindReserved( slot, materialCb, shaderslot::kMaterialConstantBuffer );
+                        continue;
+                    }
+                    for ( const EngineConstantBuffer buffer : EnumRange<EngineConstantBuffer>{} )
+                    {
+                        if ( slot._name == s_arrEngineCbName[static_cast<uint32>( buffer )] )
+                            bindReserved( slot, engineBuffers._arrIndex[buffer], shaderslot::kEngineConstantBuffers[buffer]._slot );
                     }
                 }
             }

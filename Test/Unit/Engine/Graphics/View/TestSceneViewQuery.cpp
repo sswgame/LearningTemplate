@@ -45,9 +45,8 @@ SW_TEST_CASE( SceneViewQueryTest, FrustumTestsAndScreenSizeMatchLODView )
         float3{-1.0f, -1.0f, -30.0f},
         float3{ 1.0f,  1.0f, -25.0f}
     } ) );
-    SW_EXPECT_NEAR( 0.1f, query.computeScreenSize( float3{ 0.0f, 0.0f, 0.0f }, 1.0f ), 1.0e-4f );
-    SW_EXPECT_EQUAL( LODView::computeScreenSize( query._view, float3{ 3.0f, 1.0f, 5.0f }, 2.0f ), query.computeScreenSize( float3{ 3.0f, 1.0f, 5.0f }, 2.0f ) );
-    SW_EXPECT_EQUAL( 0.0f, query.computeScreenSize( float3{ 0.0f, 0.0f, -30.0f }, 1.0f ) );
+    SW_EXPECT_NEAR( 0.1f, LODView::computeScreenSize( query._view, float3{ 0.0f, 0.0f, 0.0f }, 1.0f ), 1.0e-4f );
+    SW_EXPECT_EQUAL( 0.0f, LODView::computeScreenSize( query._view, float3{ 0.0f, 0.0f, -30.0f }, 1.0f ) );
 }
 
 /** @brief [SceneViewQueryTest] 월드 → 화면: 시선 위의 점은 화면 가운데, 위쪽 가장자리 점은 y = 0(왼쪽 위 원점), 카메라 뒤는 실패한다 */
@@ -56,12 +55,12 @@ SW_TEST_CASE( SceneViewQueryTest, WorldToScreenUsesTopLeftOrigin )
     const SceneViewQuery query = makePerspectiveQuery();
     const float2         screenSize{ kWidth, kHeight };
     float2               screen{};
-    SW_REQUIRE_TRUE( query.worldToScreen( float3{ 0.0f, 0.0f, 5.0f }, screenSize, screen ) );
+    SW_REQUIRE_TRUE( SceneViewQuery::projectWorldToScreen( query._view._viewProj,float3{ 0.0f, 0.0f, 5.0f }, screenSize, screen ) );
     SW_EXPECT_NEAR( kWidth * 0.5f, screen._x, 1.0e-2f );
     SW_EXPECT_NEAR( kHeight * 0.5f, screen._y, 1.0e-2f );
-    SW_REQUIRE_TRUE( query.worldToScreen( float3{ 0.0f, 10.0f, 0.0f }, screenSize, screen ) ); // 거리 10, 시야각 90° 의 위쪽 끝
+    SW_REQUIRE_TRUE( SceneViewQuery::projectWorldToScreen( query._view._viewProj,float3{ 0.0f, 10.0f, 0.0f }, screenSize, screen ) ); // 거리 10, 시야각 90° 의 위쪽 끝
     SW_EXPECT_NEAR( 0.0f, screen._y, 1.0e-2f );
-    SW_EXPECT_FALSE( query.worldToScreen( float3{ 0.0f, 0.0f, -15.0f }, screenSize, screen ) );
+    SW_EXPECT_FALSE( SceneViewQuery::projectWorldToScreen( query._view._viewProj,float3{ 0.0f, 0.0f, -15.0f }, screenSize, screen ) );
 }
 
 /** @brief [SceneViewQueryTest] 화면 → 광선: 투영한 화면 점의 광선은 그 월드 점을 지난다. 화면 크기가 비면 실패한다 */
@@ -71,7 +70,7 @@ SW_TEST_CASE( SceneViewQueryTest, ScreenRayPassesProjectedPoint )
     const float2         screenSize{ kWidth, kHeight };
     const float3         target{ 3.0f, -2.0f, 7.0f };
     float2               screen{};
-    SW_REQUIRE_TRUE( query.worldToScreen( target, screenSize, screen ) );
+    SW_REQUIRE_TRUE( SceneViewQuery::projectWorldToScreen( query._view._viewProj,target, screenSize, screen ) );
     Ray ray{};
     SW_REQUIRE_TRUE( query.screenToWorldRay( screen, screenSize, ray ) );
     const float32 t = ( target._z - ray._origin._z ) / ray._direction._z;
@@ -90,8 +89,8 @@ SW_TEST_CASE( SceneViewQueryTest, OrthographicRaysAreParallel )
     SW_EXPECT_NEAR( 1.0f, ray._direction._z, 1.0e-5f );
     float2 nearScreen{};
     float2 farScreen{};
-    SW_REQUIRE_TRUE( query.worldToScreen( float3{ 5.0f, 2.5f, 2.0f }, screenSize, nearScreen ) );
-    SW_REQUIRE_TRUE( query.worldToScreen( float3{ 5.0f, 2.5f, 90.0f }, screenSize, farScreen ) );
+    SW_REQUIRE_TRUE( SceneViewQuery::projectWorldToScreen( query._view._viewProj,float3{ 5.0f, 2.5f, 2.0f }, screenSize, nearScreen ) );
+    SW_REQUIRE_TRUE( SceneViewQuery::projectWorldToScreen( query._view._viewProj,float3{ 5.0f, 2.5f, 90.0f }, screenSize, farScreen ) );
     SW_EXPECT_NEAR( nearScreen._x, farScreen._x, 1.0e-3f );
     SW_EXPECT_NEAR( kWidth * 0.75f, nearScreen._x, 1.0e-2f );
     SW_EXPECT_NEAR( kHeight * 0.25f, nearScreen._y, 1.0e-2f );

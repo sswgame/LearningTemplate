@@ -10,13 +10,13 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Math/DisplayEncoding.h"
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
+#include "Engine/Renderer/Lighting/ShadowFilter.h"
 
 #include <limits>
 
@@ -30,10 +30,6 @@ namespace sw
         {
             /// 그림자 맵 한 변의 상한 — 밉 상한을 넘는 한 변은 첨부를 만들지 못한다.
             static constexpr int32 kMaxShadowMapResolution = static_cast<int32>( 1u << ( constant::render::kMaxTextureMipCount - 1 ) );
-            /// HDR 출력 휘도의 범위(nits) — `DisplayOutputDesc` 의 PROPERTY 범위와 같다(콘솔 · 명령줄 값도 이 범위로 거른다). 최대 휘도의 상한은 PQ 가 나타내는 끝(`DisplayEncoding::kPQMaxNits`)이다.
-            static constexpr float32 kMinPaperWhiteNits   = 80.0f;
-            static constexpr float32 kMaxPaperWhiteNits   = 500.0f;
-            static constexpr float32 kMinMaxLuminanceNits = 100.0f;
         };
 
         // --- 렌더 품질 · 성능 설정(그림은 같거나 품질만 다르다 — 배포에도 있다). 진단 · 비교 스위치는 개발 도구가 사본을 덮는다(`SW_RENDER_FRAME_SETTINGS_OVERRIDE`) ---
@@ -62,7 +58,8 @@ namespace sw
         SW_GLOBAL_VARIABLE( int32, gv_upscaler, kDefaultSettings._upscaler, "업스케일 필터 0 선형 1 FSR 1 — 렌더 배율 뷰를 Present 가 키울 때 (사용자 설정 graphics.upscaler)" );
         SW_GLOBAL_VARIABLE_RANGE( int32, gv_shadowMapResolution, static_cast<int32>( kDefaultSettings._shadowMapResolution ), "그림자 맵 한 변 텍셀 수 (사용자 설정 graphics.shadowQuality 의 targetValue)", 1,
                                   RenderFrameSettingsInternal::kMaxShadowMapResolution );
-        SW_GLOBAL_VARIABLE( int32, gv_shadowFilter, kDefaultSettings._shadowFilter, "그림자 필터 0 PCF 3x3 1 PCSS — 원천 크기로 반그림자 폭을 바꾼다 (사용자 설정 graphics.shadowFilter)" );
+        SW_GLOBAL_VARIABLE_RANGE( int32, gv_shadowFilter, kDefaultSettings._shadowFilter, "그림자 필터 0 PCF 3x3 1 PCSS — 원천 크기로 반그림자 폭을 바꾼다 (사용자 설정 graphics.shadowFilter)", 0,
+                                  static_cast<int32>( ShadowFilterMode::Count ) - 1 );
         SW_GLOBAL_VARIABLE( int32, gv_postQuality, kDefaultSettings._postQuality, "후처리 품질 0~3 — 패스의 _minPostQuality 보다 낮으면 건너뛴다 (사용자 설정 graphics.postQuality)" );
         SW_GLOBAL_VARIABLE( bool, gv_motionBlur, kDefaultSettings._bMotionBlur != SW_FALSE, "모션 블러 (사용자 설정 graphics.motionBlur, MotionBlur 패스가 읽는다)" );
         SW_GLOBAL_VARIABLE( AntiAliasingMethod, gv_antiAliasing, kDefaultSettings._antiAliasing, "안티에일리어싱 None · FXAA · TAA — TAA 패스가 없는 파이프라인은 TAA 를 FXAA 로 그린다 (사용자 설정 graphics.antiAliasing)" );
@@ -72,9 +69,9 @@ namespace sw
          */
         SW_GLOBAL_VARIABLE( RHIColorSpace, gv_displayOutput, kDefaultSettings._displayOutput._colorSpace, "화면 출력 색 공간 SRGBNonLinear(SDR) · HDR10ST2084(HDR10) · ExtendedSRGBLinear(scRGB) — 받지 않는 모니터는 SDR (사용자 설정 display.hdr)" );
         SW_GLOBAL_VARIABLE_RANGE( float32, gv_displayPaperWhite, kDefaultSettings._displayOutput._paperWhiteNits, "HDR 출력의 종이 흰색(nits) — 장면 흰색 · UI 의 휘도 (사용자 설정 display.hdrPaperWhite)",
-                                  RenderFrameSettingsInternal::kMinPaperWhiteNits, RenderFrameSettingsInternal::kMaxPaperWhiteNits );
+                                  DisplayOutputDesc::kMinPaperWhiteNits, DisplayOutputDesc::kMaxPaperWhiteNits );
         SW_GLOBAL_VARIABLE_RANGE( float32, gv_displayMaxLuminance, kDefaultSettings._displayOutput._maxLuminanceNits, "HDR 출력의 최대 휘도(nits) — 톤 곡선이 닿는 휘도 (사용자 설정 display.hdrMaxLuminance)",
-                                  RenderFrameSettingsInternal::kMinMaxLuminanceNits, DisplayEncoding::kPQMaxNits );
+                                  DisplayOutputDesc::kMinMaxLuminanceNits, DisplayOutputDesc::kMaxMaxLuminanceNits );
 
         /** @brief 붙은 덮는 함수입니다(이미지에 하나 — 둘째는 거절). 걸기 · 떼기는 정적 초기화 · 종료 때, 부르기는 게임 스레드(`capture`)만. */
         SW_DEFINE_REGISTRATION_SLOT( getOverrideSlot, void( RenderFrameSettings& ), "RenderFrameSettingsOverride" )

@@ -3,7 +3,7 @@
  * @brief 주 렌더러가 올린 값의 자동화 감시 값입니다: 자동 렌더 배율 · 뷰 사각형 · 풀, 2 단계 HZB 가림, PSO 대신 그리기, 패스 빼기, 대기 LUT 굽기, 컬링 통계,
  *        추가 뷰 수집(`RenderView.*`), 볼륨 안개(`Render.FogVolumeState`), GPU 시간(`GPU.FrameMs`), GPU 메시 입자(`VFX.GPUMesh*`).
  * @details 시나리오 · 통합 측정만 읽는 값이라 렌더러 TU 가 아니라 이 파일에 둔다. 값은 렌더 스레드 · 패킷 빌더가 원자값으로 올린 것이다(`FrameRenderer::getPublished*` ·
- *          `RenderPacketBuilder::getLast*`). 렌더러가 없는 실행(서버 · 테스트)에는 값이 없다. 정착 조건 블록은 `RenderStabilityWatches.cpp` 에 있다.
+ *          `RenderPacketViewSetup::getLast*`). 렌더러가 없는 실행(서버 · 테스트)에는 값이 없다. 정착 조건 블록은 `RenderStabilityWatches.cpp` 에 있다.
  */
 #include "pch.h"
 
@@ -47,14 +47,14 @@ namespace sw
                 return true;
             }
 
-            /** @brief 주 렌더러의 패킷 빌더가 지난 수집에서 남긴 값 하나(`RenderPacketBuilder` 의 getter @p kGetter)를 읽습니다. */
+            /** @brief 주 렌더러의 패킷 빌더 뷰 설정이 지난 수집에서 남긴 값 하나(`RenderPacketViewSetup` 의 getter @p kGetter)를 읽습니다. */
             template <auto kGetter>
             [[nodiscard]] static bool tryGetPacketValue( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
-                outValue = toWatchNumber( ( pSubsystem->getPacketBuilder().*kGetter )() );
+                outValue = toWatchNumber( ( pSubsystem->getPacketBuilder().getViewSetup().*kGetter )() );
                 return true;
             }
 
@@ -207,7 +207,7 @@ namespace sw
                          "Frames since start where the GPU drew a batch kind whose passes were left out that frame (cumulative, must stay 0)",
                          &RendererWatchesInternal::tryGetPassVisibility<&PassVisibilityReadback::getHiddenDrawnFrames>, Render );
     SW_AUTOMATION_WATCH( renderAutoRenderScale, "Render.AutoRenderScale", "Auto render scale applied to the main view last frame (1 = off; gv_autoRenderScaleForce pins it)",
-                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketBuilder::getLastAutoRenderScale>, Render );
+                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastAutoRenderScale>, Render );
     SW_AUTOMATION_WATCH( renderViewRectWidth, "Render.ViewRectWidth", "Width (px) of the rectangle the main view drew inside its pool last frame",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedViewRectWidth>, Render );
     SW_AUTOMATION_WATCH( renderViewRectHeight, "Render.ViewRectHeight", "Height (px) of the rectangle the main view drew inside its pool last frame",
@@ -224,9 +224,9 @@ namespace sw
     SW_AUTOMATION_WATCH( renderOcclusionLatePhase, "Render.OcclusionLatePhase", "1 when the main view recorded the two-phase late occlusion cull last frame (after the depth prepass)",
                          &RendererWatchesInternal::tryGetPublished<&FrameRenderer::getPublishedOcclusionLatePhase>, Render );
     SW_AUTOMATION_WATCH( renderViewOverflowCount, "RenderView.OverflowCount", "Extra views that got no view slot last frame (more cameras than EngineConfig _render._maxExtraViewCount)",
-                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketBuilder::getLastOverflowViewCount>, Render );
+                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastOverflowViewCount>, Render );
     SW_AUTOMATION_WATCH( renderViewHiddenCount, "RenderView.HiddenCount", "Extra views the visibility test rested last frame (monitor off screen, behind a wall or too small)",
-                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketBuilder::getLastHiddenViewCount>, Render );
+                         &RendererWatchesInternal::tryGetPacketValue<&RenderPacketViewSetup::getLastHiddenViewCount>, Render );
     SW_AUTOMATION_WATCH( renderFogVolumeState, "Render.FogVolumeState", "FogVolumeState name of the main view volumetric fog last frame (Active when it ran)", &RendererWatchesInternal::tryGetFogVolumeState,
                          Render );
     SW_AUTOMATION_WATCH( gpuFrameMs, "GPU.FrameMs", "GPU time of the last measured frame in milliseconds (0 while the profiler is off - gpu.timings on)", &RendererWatchesInternal::tryGetGPUFrameMilliseconds,

@@ -114,6 +114,17 @@ namespace sw
         return phase.getDevice().updateBufferRegions( _buffer, pBaseSource, sourceBytes, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
     }
 
+    RHISubmitResult RHIStructuredBuffer::uploadChangedRegions( const RHIUploadPhase& phase, const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount,
+                                                               uint32 mergeGapElements, const RHIBufferCopyRegion* pAlwaysRegion, vector<RHIBufferCopyRegion>& scratchListRegion,
+                                                               uint32& outUploadedBytes ) const
+    {
+        collectChangedRegions( pPrevious, previousCount, pCurrent, currentCount, _elementSize, mergeGapElements, scratchListRegion );
+        if ( pAlwaysRegion != nullptr && pAlwaysRegion->_sizeBytes > 0 )
+            scratchListRegion.push_back( *pAlwaysRegion );
+        outUploadedBytes = sumRegionBytes( scratchListRegion );
+        return uploadRegions( phase, pCurrent, static_cast<uint64>( currentCount ) * _elementSize, scratchListRegion );
+    }
+
     uint32 RHIStructuredBuffer::sumRegionBytes( const vector<RHIBufferCopyRegion>& listRegion )
     {
         uint32 byteCount = 0;

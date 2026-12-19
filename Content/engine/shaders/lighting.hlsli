@@ -272,7 +272,7 @@ static float Shadow::filterAtlas( uint atlasIndex, uint atlasSlot, float2 uv, fl
     return lit * ( 1.0f / 9.0f );
 }
 
-/** @brief 그림자 필터 품질이 PCSS 인지입니다(g_ShadowFilter.x — C++ ShadowFilter::getActiveMode). 0 이면 위의 3x3 PCF 그대로다. */
+/** @brief 그림자 필터 품질이 PCSS 인지입니다(g_ShadowFilter.x — C++ ShadowFilterMode). 0 이면 위의 3x3 PCF 그대로다. */
 static bool Shadow::usesSoftFilter()
 {
     return g_ShadowFilter.x > 0.5f;
@@ -850,7 +850,7 @@ float4 LightData::sampleReflectionProbe( float3 worldPosition, float3 reflectDir
     float3       radiance   = float3( 0.0f, 0.0f, 0.0f );
     if ( bUsable )
     {
-        // 시차 보정: 표면에서 반사 방향으로 상자 벽에 닿는 점을 찾고, 찍은 위치에서 그 점을 보는 방향으로 읽는다(언리얼 Box Reflection Capture 와 같다). C++ `ReflectionProbeAsset::computeParallaxDirection` 과 같은 식이다.
+        // 시차 보정: 표면에서 반사 방향으로 상자 벽에 닿는 점을 찾고, 찍은 위치에서 그 점을 보는 방향으로 읽는다(언리얼 Box Reflection Capture 와 같다). CPU 기준 구현은 테스트 TestReflectionProbeAsset 에 있다.
         const float3 safeDirection = float3( abs( reflectDirection.x ) < 1e-5f ? 1e-5f : reflectDirection.x, abs( reflectDirection.y ) < 1e-5f ? 1e-5f : reflectDirection.y,
                                              abs( reflectDirection.z ) < 1e-5f ? 1e-5f : reflectDirection.z );
         const float3 toMax       = ( _positionRadius.xyz + halfExtent - worldPosition ) / safeDirection;

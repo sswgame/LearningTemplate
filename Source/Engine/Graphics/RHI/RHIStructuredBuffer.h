@@ -90,6 +90,15 @@ namespace sw
          */
         static void collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride, uint32 mergeGapElements,
                                            vector<RHIBufferCopyRegion>& outListRegion );
+        /**
+         * @brief 지난번에 올린 배열과 이번 배열을 버퍼 원소 크기 단위로 견주어 바뀐 구간만 올립니다(`collectChangedRegions` 뒤 `uploadRegions`). 결과는 `uploadRegions` 와 같다.
+         * @param pAlwaysRegion 두 배열이 같아도 올릴 조각입니다(GPU 가 덮어써 견줄 수 없는 칸). 없거나 0 바이트면 더하지 않는다.
+         * @param scratchListRegion 조각을 모으는 임시 목록입니다(앞 내용은 지운다).
+         * @param outUploadedBytes 올린 조각의 바이트 합입니다(업로드 계측).
+         */
+        [[nodiscard]] RHISubmitResult uploadChangedRegions( const RHIUploadPhase& phase, const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount,
+                                                            uint32 mergeGapElements, const RHIBufferCopyRegion* pAlwaysRegion, vector<RHIBufferCopyRegion>& scratchListRegion,
+                                                            uint32& outUploadedBytes ) const;
 
         /** @brief 뷰를 등록 해제하고 버퍼를 지웁니다. 여러 번 불러도 안전합니다. */
         void release( IRHIDevice* pDevice );

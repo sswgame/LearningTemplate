@@ -28,27 +28,6 @@ namespace sw
         }
     } // namespace
 
-    namespace
-    {
-        /**
-         * @brief 켜 둔 런타임 스위치(`bShaderFeature="0"`)가 있으면 true 입니다. 그런 머티리얼만 지금 조합과 다른 기본 변형을 가진다(`Material::computeBaseShaderDefines`).
-         * @details 런타임 스위치가 상한을 넘으면 기본 변형이 에셋 상태 그대로라 false 다(같은 해시를 찾을 때마다 목록을 베끼지 않게).
-         */
-        bool hasEnabledRuntimeSwitch( const Material& material )
-        {
-            uint32 runtimeCount{ 0 };
-            bool   bEnabled{ false };
-            for ( const MaterialStaticSwitch& entry : material.getPermutations()._listStaticSwitch )
-            {
-                if ( entry._bShaderFeature != SW_FALSE )
-                    continue;
-                ++runtimeCount;
-                bEnabled = bEnabled || entry._bEnabled != SW_FALSE;
-            }
-            return bEnabled && runtimeCount <= Material::kMaxRuntimeStaticSwitchCount;
-        }
-    } // namespace
-
     uint64 GPUMaterialRegistry::computePermutationHashFor( const Material* pMaterial, const MaterialInstance* pInstance, bool bAppearanceDither )
     {
         if ( pMaterial == nullptr )
@@ -127,7 +106,7 @@ namespace sw
             const uint32 index        = it->second;
             const bool   bBaseMissing = inoutSnapshot._pListShaderPermutation != nullptr && index < inoutSnapshot._pListShaderPermutation->size() &&
                                       ( *inoutSnapshot._pListShaderPermutation )[index]._basePermutation == kInvalidShaderPermutation;
-            if ( bBaseMissing && hasEnabledRuntimeSwitch( *pMaterial ) )
+            if ( bBaseMissing && pMaterial->getPermutations().hasEnabledCookedRuntimeSwitch() )
             {
                 shared_ptr<vector<GPUShaderPermutation>> pList     = make_shared<vector<GPUShaderPermutation>>( *inoutSnapshot._pListShaderPermutation );
                 const uint32                             baseIndex = addBasePermutation( *pMaterial, hash, *pList );
@@ -220,11 +199,9 @@ namespace sw
             // 그룹 목록은 새 원소가 생길 때만 고친다(공유 중이면 이때 베낀다 — `GPUSceneSnapshot::editMaterialGroups`).
             GPUMaterialGroup& group = inoutSnapshot.editMaterialGroups()[groupIndex];
             elementIndex            = state._freeEntry.allocate( group._listEntry, GPUMaterialElement{ key, MaterialRenderBinding{} } );
-            if ( elementIndex >= state._listEntryLastUsedBuild.size() )
-                state._listEntryLastUsedBuild.resize( elementIndex + 1 );
-            if ( elementIndex >= state._listEntryOwner.size() )
-                state._listEntryOwner.resize( elementIndex + 1 );
-            state._listEntryOwner[elementIndex] = MaterialElementOwner{ material, instance }; // 소유가 키(생포인터)를 살려 둔다 — 회수 전에는 키가 가리키는 것이 사라지지 않는다
+            if ( elementIndex >= state._listEntryRecord.size() )
+                state._listEntryRecord.resize( elementIndex + 1 );
+            state._listEntryRecord[elementIndex] = ElementRecord{ material, instance, 0 }; // 소유가 키(생포인터)를 살려 둔다 — 회수 전에는 키가 가리키는 것이 사라지지 않는다
             state._mapEntryToIndex.emplace( key, elementIndex );
             // 새 원소의 사본은 비었다 — 이번 맞추기가 이 원소를 맞춘다. 주인 → 원소 표에도 올려 값이 바뀌면 이 원소만 다시 맞춘다.
             const ElementRef ref{ groupIndex, elementIndex };
@@ -233,10 +210,10 @@ namespace sw
             if ( pInstance != nullptr )
                 _mapOwnerToElement[static_cast<const void*>( pInstance )].push_back( ref );
         }
-        state._listEntryLastUsedBuild[elementIndex] = _buildCounter;
-        state._lastKey                              = key;
-        state._lastIndex                            = elementIndex;
-        state._bHasLast                             = SW_TRUE;
+        state._listEntryRecord[elementIndex]._lastUsedBuild = _buildCounter;
+        state._lastKey                                      = key;
+        state._lastIndex                                    = elementIndex;
+        state._bHasLast                                     = SW_TRUE;
         return elementIndex;
     }
 
@@ -255,8 +232,8 @@ namespace sw
             for ( uint32 entry = range._start; entry < range._start + range._count && entry < listBatchElementIndex.size(); ++entry )
             {
                 const uint32 elementIndex = listBatchElementIndex[entry];
-                if ( elementIndex < state._listEntryLastUsedBuild.size() )
-                    state._listEntryLastUsedBuild[elementIndex] = _buildCounter;
+                if ( elementIndex < state._listEntryRecord.size() )
+                    state._listEntryRecord[elementIndex]._lastUsedBuild = _buildCounter;
             }
         }
     }
@@ -280,7 +257,7 @@ namespace sw
                 const GPUMaterialElementKey key = inoutSnapshot.getMaterialGroups()[groupIndex]._listEntry[index]._key;
                 if ( key._pMaterial == nullptr )
                     continue;
-                if ( index < state._listEntryLastUsedBuild.size() && state._listEntryLastUsedBuild[index] >= staleBefore )
+                if ( index < state._listEntryRecord.size() && state._listEntryRecord[index]._lastUsedBuild >= staleBefore )
                     continue;
 
                 state._mapEntryToIndex.erase( key );
@@ -291,8 +268,8 @@ namespace sw
                 // 슬롯은 비워 두고 프리리스트로 돌린다. 뒤 원소를 당겨오면 그들의 인덱스가 바뀌어
                 // 이미 인스턴스에 기록된 materialIndex 가 엉뚱한 머티리얼을 가리킨다.
                 inoutSnapshot.editMaterialGroups()[groupIndex]._listEntry[index] = GPUMaterialElement{};
-                if ( index < state._listEntryOwner.size() )
-                    state._listEntryOwner[index] = MaterialElementOwner{};
+                if ( index < state._listEntryRecord.size() )
+                    state._listEntryRecord[index] = ElementRecord{};
                 state._freeEntry.push( index );
                 state._bHasLast = SW_FALSE;
             }
@@ -315,12 +292,12 @@ namespace sw
         if ( ref._group >= _listMaterialGroupState.size() || ref._group >= inoutSnapshot.getMaterialGroups().size() )
             return false;
         const MaterialGroupState& state = _listMaterialGroupState[ref._group];
-        if ( ref._index >= state._listEntryOwner.size() || ref._index >= inoutSnapshot.getMaterialGroups()[ref._group]._listEntry.size() )
+        if ( ref._index >= state._listEntryRecord.size() || ref._index >= inoutSnapshot.getMaterialGroups()[ref._group]._listEntry.size() )
             return false;
-        const MaterialElementOwner& owner = state._listEntryOwner[ref._index];
-        if ( owner._material == nullptr )
+        const ElementRecord& record = state._listEntryRecord[ref._index];
+        if ( record._material == nullptr )
             return false; // 회수된 칸이다
-        MaterialRenderBinding        binding = ( owner._instance != nullptr ) ? owner._instance->getRenderBinding( inputs ) : owner._material->getRenderBinding( inputs );
+        MaterialRenderBinding        binding = ( record._instance != nullptr ) ? record._instance->getRenderBinding( inputs ) : record._material->getRenderBinding( inputs );
         const MaterialRenderBinding& current = inoutSnapshot.getMaterialGroups()[ref._group]._listEntry[ref._index]._binding;
         if ( binding._proxy == current._proxy && binding._data == current._data )
             return false;
@@ -376,7 +353,7 @@ namespace sw
             SW_PROFILE_COUNT( "GT.Material.refreshBindingsAll", 1 );
             for ( uint32 groupIndex = 0; groupIndex < _listMaterialGroupState.size(); ++groupIndex )
             {
-                const uint32 entryCount = static_cast<uint32>( _listMaterialGroupState[groupIndex]._listEntryOwner.size() );
+                const uint32 entryCount = static_cast<uint32>( _listMaterialGroupState[groupIndex]._listEntryRecord.size() );
                 for ( uint32 index = 0; index < entryCount; ++index )
                 {
                     ++visitCount;

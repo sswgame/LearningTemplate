@@ -2,6 +2,8 @@
 
 #include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestRHIDeviceFeatureTable )
@@ -24,7 +26,7 @@ SW_TEST_CASE( RHIDeviceFeatureTableTest, MissingRequiredFeatureRejectsDevice )
                                                          [&enabledCount]( RHIDeviceFeature )
     { ++enabledCount; }, enabled );
     SW_EXPECT_FALSE( bAccepted );
-    SW_EXPECT_EQUAL( static_cast<uint32>( SW_COUNT_OF( RHIDeviceFeatureTable::kRules ) ) - 1u, enabledCount ); // 나머지는 모두 켰다
+    SW_EXPECT_EQUAL( static_cast<uint32>( kEnumCount<RHIDeviceFeature> ) - 1u, enabledCount ); // 나머지는 모두 켰다
     SW_EXPECT_EQUAL( RHIDeviceFeatureMask{ 0 }, enabled & RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::IndirectFirstInstance ) );
 }
 
@@ -78,17 +80,14 @@ SW_TEST_CASE( RHIDeviceFeatureTableTest, HighFeatureBitsAreChecked )
 }
 
 /**
- * @brief [RHIDeviceFeatureTableTest] 표 줄은 열거자마다 하나씩 열거자 순서로 있다
- * @details Vulkan 의 열거자 키 표(`findFeatureSlot`)는 열거자 수를 이 표의 줄 수로 센다. 변이: 중간 열거자의 줄을 빠뜨리거나 줄 순서를 바꾸면 반복 단언이 진다.
+ * @brief [RHIDeviceFeatureTableTest] 필수 기능은 둘뿐이고, 오류 줄의 기능 이름은 리플렉션 이름이다
+ * @details 변이: 필수 마스크에 선택 기능을 더하면 첫 단언이, 열거형에서 `ENUM()` 을 빼면 이름 단언이 진다.
  */
-SW_TEST_CASE( RHIDeviceFeatureTableTest, RowsCoverEveryFeatureInOrder )
+SW_TEST_CASE( RHIDeviceFeatureTableTest, RequiredMaskAndNames )
 {
-    constexpr size_t kRowCount = SW_COUNT_OF( RHIDeviceFeatureTable::kRules );
-    for ( size_t index = 0; index < kRowCount; ++index )
-    {
-        SW_EXPECT_EQUAL( index, static_cast<size_t>( RHIDeviceFeatureTable::kRules[index]._feature ) );
-    }
-    SW_EXPECT_EQUAL( kRowCount - 1u, static_cast<size_t>( RHIDeviceFeature::BufferDeviceAddress ) );
+    SW_EXPECT_EQUAL( RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::IndirectFirstInstance ) | RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::Float32Filterable ),
+                     RHIDeviceFeatureTable::kRequiredMask );
+    SW_EXPECT_EQUAL( string( "BufferDeviceAddress" ), string( getEnumName( RHIDeviceFeature::BufferDeviceAddress ) ) );
 }
 
 SW_TEST_FILE_END()

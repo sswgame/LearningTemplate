@@ -54,19 +54,19 @@ namespace sw
     {
         if ( pDevice == nullptr || _mapAttachment.find( name ) != _mapAttachment.end() )
             return false;
-        IRHIDevice& factory = *pDevice;
+        IRHIDevice& device = *pDevice;
         if ( _heap == nullptr )
-            _heap = factory.createTransientHeap( RHIResourceCreateKey{}, heapBytes );
+            _heap = device.createTransientHeap( RHIResourceCreateKey{}, heapBytes );
         if ( _heap == nullptr )
             return false;
         RHITextureDesc desc           = makeTextureDesc( format, false, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
                                                          computeScaledExtent( getExtent( space, false ), resolutionDivisor ), false );
         desc._placement               = RHITexturePlacement{ _heap, offsetBytes };
-        const RHITextureHandle handle = factory.createTexture( RHIResourceCreateKey{}, desc );
+        const RHITextureHandle handle = device.createTexture( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
             return false;
-        factory.setTextureDebugName( handle, name.c_str() );
-        const RHITextureSRVIndex srv = factory.registerBindlessTexture( handle );
+        device.setTextureDebugName( handle, name.c_str() );
+        const RHITextureSRVIndex srv = device.registerBindlessTexture( handle );
         Attachment               attachment{ handle, srv, kInvalidDescriptorIndex, desc._width, desc._height, format, ops };
         attachment._bPlaced    = 1;
         attachment._bViewSized = 1;
@@ -145,19 +145,19 @@ namespace sw
             return false;
         if ( _mapAttachment.find( name ) != _mapAttachment.end() )
             return true;
-        IRHIDevice&    factory        = *pDevice;
+        IRHIDevice&    device         = *pDevice;
         RHITextureDesc desc           = makeTextureDesc( format, bDepth, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
                                                          computeScaledExtent( getExtent( space, false ), resolutionDivisor ), false );
         desc._bIsShaderResource       = SW_FALSE;
         desc._bIsMemoryless           = SW_TRUE;
-        const RHITextureHandle handle = factory.createTexture( RHIResourceCreateKey{}, desc );
+        const RHITextureHandle handle = device.createTexture( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
         {
-            if ( factory.isDeviceLost() == false )
+            if ( device.isDeviceLost() == false )
                 SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateMemoryless", "Failed to allocate the memoryless attachment '%#'", name.c_str() );
             return false;
         }
-        factory.setTextureDebugName( handle, name.c_str() );
+        device.setTextureDebugName( handle, name.c_str() );
         Attachment attachment{ handle, kInvalidDescriptorIndex, kInvalidDescriptorIndex, desc._width, desc._height, format, ops };
         attachment._bViewSized  = 1;
         attachment._bMemoryless = 1;
@@ -167,7 +167,7 @@ namespace sw
         RHITextureDesc committed     = desc;
         committed._bIsShaderResource = SW_TRUE;
         committed._bIsMemoryless     = SW_FALSE;
-        SW_PROFILE_COUNT( "RT.Frame.memorylessBytes", factory.getTextureAllocationInfo( committed )._sizeBytes );
+        SW_PROFILE_COUNT( "RT.Frame.memorylessBytes", device.getTextureAllocationInfo( committed )._sizeBytes );
         return true;
     }
 

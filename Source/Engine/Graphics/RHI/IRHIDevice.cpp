@@ -197,22 +197,34 @@ namespace sw
         return RHIAvailability::query( getBackendType() ); // 정적 테이블 — 런타임에 갈리는 능력은 백엔드가 override 한다
     }
 
+    namespace
+    {
+        struct IRHIDeviceInternal
+        {
+            /** @brief 비동기 컴퓨트 큐가 없는 백엔드에 그 큐를 부른 호출 쪽 결함을 한 번 알립니다. 세 입구(목록 만들기 · 제출 · 기다리기)가 같은 결함이라 알림도 한 번이다. */
+            static void reportAsyncComputeUnsupported( const utf8* pBackendName )
+            {
+                SW_LOG_ERROR_ONCE_ID( "RHI.AsyncComputeUnsupported", "%# has no async compute queue (_bAsyncCompute is false) - the caller must check the capability", pBackendName );
+            }
+        };
+    } // namespace
+
     // 비동기 컴퓨트 큐가 없는 백엔드(능력 `_bAsyncCompute` 가 거짓)의 길이다. 부르는 쪽이 능력을 먼저 물으므로 여기 오면 호출 쪽 결함이다 — 그래픽스 큐로 대신 내지 않는다.
     unique_ptr<IRHICommandList> IRHIDevice::createAsyncComputeCommandList()
     {
-        SW_LOG_ERROR_ONCE_ID( "RHI.AsyncComputeUnsupported", "%# has no async compute queue (_bAsyncCompute is false) - the caller must check the capability", getBackendName() );
+        IRHIDeviceInternal::reportAsyncComputeUnsupported( getBackendName() );
         return nullptr;
     }
 
     RHIQueueSyncPoint IRHIDevice::submitAsyncComputeInternal( [[maybe_unused]] IRHICommandList* pCmdList )
     {
-        SW_LOG_ERROR_ONCE_ID( "RHI.AsyncComputeUnsupported", "%# has no async compute queue (_bAsyncCompute is false) - the caller must check the capability", getBackendName() );
+        IRHIDeviceInternal::reportAsyncComputeUnsupported( getBackendName() );
         return RHIQueueSyncPoint{};
     }
 
     void IRHIDevice::waitForAsyncCompute( [[maybe_unused]] RHIQueueSyncPoint point )
     {
-        SW_LOG_ERROR_ONCE_ID( "RHI.AsyncComputeUnsupported", "%# has no async compute queue (_bAsyncCompute is false) - the caller must check the capability", getBackendName() );
+        IRHIDeviceInternal::reportAsyncComputeUnsupported( getBackendName() );
     }
 
     void IRHIDevice::reportBarrierDuringRecording( [[maybe_unused]] const utf8* pWhat ) const
@@ -451,6 +463,16 @@ namespace sw
         reportDeviceFaultInternal();
     }
 
+    bool IRHIDevice::simulateDeviceLost( bool bHasDevice )
+    {
+        if ( bHasDevice == false )
+            return false;
+        SW_LOG_WARNING_ID( "RHI.SimulatedDeviceLost", "%# 장치를 요청대로 잃은 상태로 표시한다(rhi.removeDevice). 이 백엔드는 장치를 지울 수 없어 첫 손실 결과를 본 뒤와 같은 상태이고, 이후 전송 제출은 거절된다",
+                           getBackendName() );
+        reportDeviceLost( "rhi.removeDevice" ); // 이미 잃은 장치여도 같은 상태다
+        return true;
+    }
+
     void IRHIDevice::reportGPUWaitFailure( const utf8* pWhat, RHIFenceWaitResult result )
     {
         const utf8* const pWaitName = pWhat != nullptr ? pWhat : "GPU wait";
@@ -620,20 +642,7 @@ namespace sw
 
     void IRHIDevice::flushDeferredHandleReleases()
     {
-        RHIRetireList<RHIDeferredHandleQueue::Entry> listTaken;
-        {
-            ScopedLock<mutex> lock{ _pDeferredHandleQueue->_mutex };
-            if ( _pDeferredHandleQueue->_listHandle.isEmpty() )
-                return;
-            listTaken.swap( _pDeferredHandleQueue->_listHandle );
-        }
-        vector<RHIDeferredHandleQueue::Entry> listHandle;
-        listTaken.extractAll( listHandle );
-        activateReservedBindlessTextures(); // 예약한 번호를 먼저 살린다 — 해제할 번호가 아직 살지 않았으면 놓지 못한다
-        for ( const RHIDeferredHandleQueue::Entry& entry : listHandle )
-        {
-            releaseNow( entry._kind, entry._handle );
-        }
+        releaseRetiredHandles( std::numeric_limits<uint64>::max() );
     }
 
     void IRHIDevice::notifyRenderFrameQueued()
@@ -649,13 +658,12 @@ namespace sw
         while ( current < queuedFrameCount && _pDeferredHandleQueue->_retiredFrameCount.compare_exchange_weak( current, current + 1, std::memory_order_acq_rel ) == false )
         {
         }
-        releaseRetiredHandles();
+        releaseRetiredHandles( _pDeferredHandleQueue->_retiredFrameCount.load( std::memory_order_acquire ) );
     }
 
-    void IRHIDevice::releaseRetiredHandles()
+    void IRHIDevice::releaseRetiredHandles( uint64 retiredFrameCount )
     {
         // 기한이 지난 것만 꺼낸다. 아직 끝나지 않은 프레임(또는 짓는 중인 패킷)이 읽을 수 있는 것은 남긴다.
-        const uint64                          retiredFrameCount = _pDeferredHandleQueue->_retiredFrameCount.load( std::memory_order_acquire );
         vector<RHIDeferredHandleQueue::Entry> listDue;
         {
             ScopedLock<mutex> lock{ _pDeferredHandleQueue->_mutex };
@@ -793,7 +801,7 @@ namespace sw
             deviceDesc._bValidationLayer = switches->_bValidationLayer;
             deviceDesc._bDRED            = switches->_bDRED;
             _bGPUBreadcrumbs             = switches->_bGPUBreadcrumbs ? SW_TRUE : SW_FALSE;
-            // 패스 표 쪽(`GPUBreadcrumbs::registerPass`)도 같은 기동 값을 본다. 서비스 범위가 없는 실행은 표가 없어 표지를 남기지 않는다.
+            // 패스 표 쪽(`GPUBreadcrumbs::beginPass`)도 같은 기동 값을 본다. 서비스 범위가 없는 실행은 표가 없어 표지를 남기지 않는다.
             if ( GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>() )
                 pLog->setEnabledAtDeviceCreation( switches->_bGPUBreadcrumbs );
             SW_LOG_INFO_ID( "RHI.DiagnosticSwitches",
@@ -926,7 +934,7 @@ namespace sw
                              getEnumName( getBackBufferColorSpace() ) );
             return false;
         }
-        SW_LOG_INFO_ID( "RHI.BackBufferColorSpace", "Back buffer color space: %# (format %#)", getEnumName( getBackBufferColorSpace() ), RHIFormatInfo::getName( getBackBufferFormat() ) );
+        SW_LOG_INFO_ID( "RHI.BackBufferColorSpace", "Back buffer color space: %# (format %#)", getEnumName( getBackBufferColorSpace() ), getEnumName( getBackBufferFormat() ) );
         return true;
     }
 

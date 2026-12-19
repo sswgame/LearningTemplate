@@ -396,6 +396,10 @@ namespace sw
         quaternion getRotationLossy() const noexcept;
         /** @brief 이동(마지막 행)을 반환합니다. */
         float3 getTranslation() const noexcept;
+        /** @brief @p rowIndex 행(0 ~ 3)입니다. 행 넷을 버퍼 원소 넷으로 올리는 자리(셰이더가 `float4x4( 행 넷 )` 으로 되돌린다)가 쓴다. */
+        float4 getRow( uint32 rowIndex ) const noexcept { return float4{ data()[rowIndex * 4u], data()[rowIndex * 4u + 1u], data()[rowIndex * 4u + 2u], data()[rowIndex * 4u + 3u] }; }
+        /** @brief @p columnIndex 열(0 ~ 3)입니다. 전치해 3x4 로 올리는 자리(아핀 행렬의 넷째 열은 늘 0 0 0 1)가 쓴다. */
+        float4 getColumn( uint32 columnIndex ) const noexcept { return float4{ data()[columnIndex], data()[columnIndex + 4u], data()[columnIndex + 2u * 4u], data()[columnIndex + 3u * 4u] }; }
 
         /** @brief 회전과 이동은 그대로 두고 스케일만 바꿉니다. */
         void setScale( const float3& scale ) noexcept;

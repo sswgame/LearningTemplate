@@ -2,6 +2,8 @@
 
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestGLTextureUnitLimits )
@@ -42,8 +44,8 @@ SW_TEST_CASE( GLTextureUnitLimitsTest, EmulatedSlotsFollowTheRoleOrder )
     SW_EXPECT_EQUAL( shaderslot::kEngineTexture0, shaderslot::emulated::getSlot( EngineTextureRole::ShadowMap ) );
     SW_EXPECT_EQUAL( shaderslot::kEngineTexture0 + 1u, shaderslot::emulated::getSlot( EngineTextureRole::SourceColor ) );
     SW_EXPECT_EQUAL( shaderslot::kEngineTexture0 + shaderslot::kEngineTextureCount - 1u, shaderslot::emulated::getSlot( EngineTextureRole::FogVolume ) );
-    SW_EXPECT_TRUE( string_view{ shaderslot::emulated::kEngineTextureNames[EngineTextureRole::SourceColor] } == "SourceColor" );
-    SW_EXPECT_TRUE( string_view{ shaderslot::emulated::kEngineTextureNames[EngineTextureRole::SurfaceDeform] } == "SurfaceDeform" );
+    SW_EXPECT_TRUE( string_view{ getEnumName( EngineTextureRole::SourceColor ) } == "SourceColor" );
+    SW_EXPECT_TRUE( string_view{ getEnumName( EngineTextureRole::SurfaceDeform ) } == "SurfaceDeform" );
 }
 
 SW_TEST_CASE( GLTextureUnitLimitsTest, FragmentBelowBudgetFails )

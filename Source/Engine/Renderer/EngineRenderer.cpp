@@ -156,7 +156,7 @@ namespace sw
         _pRenderThread->pollPackets();
         // 추가 뷰 갱신 주기도 처음부터 — 이 프레임의 패킷이 모든 뷰를 그리라고 싣는다(버린 뷰가 앞 단계에서 흐른 시간에 따라 늦게 다시 그려지지 않게).
         if ( _pPacketBuilder != nullptr )
-            _pPacketBuilder->restartViewSchedule();
+            _pPacketBuilder->getViewSetup().restartViewSchedule();
         RenderThread* const pRenderThread = _pRenderThread;
         _pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pRenderThread]( IRHIDevice& )
         {

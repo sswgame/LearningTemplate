@@ -23,27 +23,19 @@ SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwParticleOrder, SW_SLOT_PARTICLE_ORDER_SR
 // 입자 셰이더는 머티리얼 데이터 버퍼(g_SwMaterials)를 쓰지 않아 그 칸(t5)에 그리기 기록을 건다.
 SW_DECLARE_STRUCTURED_BUFFER( ParticleDrawData, g_SwParticleDraws, SW_SLOT_MATERIAL_BUFFER );
 
-// 칸 순서는 C++ VFXParticleRenderer 의 kRoot* 와 같다. 스칼라만 둔다 — float4 를 두면 DX12 루트 상수 · Vulkan 푸시 상수 · UBO 에뮬의 채움 규칙이 갈린다.
+// 선언은 C++ VFXParticleRenderer 와 함께 쓴다. 벡터 칸(열 셋)은 16 바이트 경계에서 시작해 DX12 루트 상수 · Vulkan 푸시 상수 · UBO 에뮬의 채움 규칙이 같다.
+#include "root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
-    uint  g_SwParticleDraw;      // 이 방출기의 그리기 기록 번호(g_SwParticleDraws)
-    uint  g_SwParticleTexture;   // DX12/Vulkan 은 bindless 전역 번호, DX11/GL 은 서수 0(머티리얼 텍스처 슬롯 t16)
-    uint  g_SwParticleFlags;     // 비트 0 · 1 은 kParticleFlag*, 비트 2 · 3 은 정렬(kParticleAlignment*), 위 비트는 순서 구간의 첫 칸 + 1(0 = 순서 없음, kParticleOrderShift)
-    uint  g_SwParticleDrawCount; // 그리기 기록 수 — 기록 번호를 그 안으로 자른다(SW_MATERIAL 의 클램프와 같은 까닭)
-    float g_SwParticleColumn0X;  // 방출기 행렬(행벡터 규약)의 열 0..2 — 월드 = dot( float4( 로컬, 1 ), 열 )
-    float g_SwParticleColumn0Y;
-    float g_SwParticleColumn0Z;
-    float g_SwParticleColumn0W;
-    float g_SwParticleColumn1X;
-    float g_SwParticleColumn1Y;
-    float g_SwParticleColumn1Z;
-    float g_SwParticleColumn1W;
-    float g_SwParticleColumn2X;
-    float g_SwParticleColumn2Y;
-    float g_SwParticleColumn2Z;
-    float g_SwParticleColumn2W;
+    ParticleRootConstants g_Root;
 };
 SW_ROOT_CONSTANTS_END
+
+// 방출기 행렬의 열 @p index(0..2). C++ 가 실수 비트로 싣는다.
+float4 loadWorldColumn( uint index )
+{
+    return asfloat( SW_ROOT( g_Root )._worldColumn[index] );
+}
 
 static const uint kParticleFlagAdditive   = 1u;                          // 더하기 — 알파를 0 으로 낸다
 static const uint kParticleFlagRibbon     = 2u;                          // 띠 — 인스턴스가 이웃 입자 둘을 잇는 마디다
@@ -58,20 +50,20 @@ static const uint kParticleAlignmentHorizontal      = SW_PARTICLE_ALIGNMENT_HORI
 // 이 방출기의 그리기 기록. 번호는 기록 수 안으로 자른다(잘못된 번호가 백엔드마다 다른 범위 밖 결과를 내지 않게).
 ParticleDrawData loadDraw()
 {
-    const uint drawCount = SW_ROOT( g_SwParticleDrawCount );
-    return g_SwParticleDraws[drawCount == 0u ? 0u : min( SW_ROOT( g_SwParticleDraw ), drawCount - 1u )];
+    const uint drawCount = SW_ROOT( g_Root )._drawCount;
+    return g_SwParticleDraws[drawCount == 0u ? 0u : min( SW_ROOT( g_Root )._draw, drawCount - 1u )];
 }
 
 uint getAlignment()
 {
-    return ( SW_ROOT( g_SwParticleFlags ) >> kParticleAlignmentShift ) & kParticleAlignmentMask;
+    return ( SW_ROOT( g_Root )._flags >> kParticleAlignmentShift ) & kParticleAlignmentMask;
 }
 
 // 인스턴스 번호 → 이 방출기 구간 안의 입자 번호. 순서 구간이 있으면 그 구간의 칸을, 없으면 인스턴스 번호를 그대로 쓴다.
 // 순서 구간은 방출기 입자 수만큼이라 인스턴스 번호가 입자 수 안일 때만 읽는다 — 밖이면 그 번호를 그대로 돌려 loadParticle 이 거른다.
 uint resolveParticleIndex( ParticleDrawData draw, uint instanceId )
 {
-    const uint orderStart = SW_ROOT( g_SwParticleFlags ) >> kParticleOrderShift;
+    const uint orderStart = SW_ROOT( g_Root )._flags >> kParticleOrderShift;
     uint       particle   = instanceId;
     if ( orderStart != 0u && instanceId < draw._particleCount )
         particle = g_SwParticleOrder[orderStart - 1u + instanceId];
@@ -96,9 +88,12 @@ GPUParticle loadParticle( ParticleDrawData draw, uint local )
 // 루트 상수 16 칸이 다 차서 배율을 칸으로 받지 않고 열에서 다시 구한다.
 float computeEmitterSizeScale()
 {
-    const float3 axisX = float3( SW_ROOT( g_SwParticleColumn0X ), SW_ROOT( g_SwParticleColumn1X ), SW_ROOT( g_SwParticleColumn2X ) );
-    const float3 axisY = float3( SW_ROOT( g_SwParticleColumn0Y ), SW_ROOT( g_SwParticleColumn1Y ), SW_ROOT( g_SwParticleColumn2Y ) );
-    const float3 axisZ = float3( SW_ROOT( g_SwParticleColumn0Z ), SW_ROOT( g_SwParticleColumn1Z ), SW_ROOT( g_SwParticleColumn2Z ) );
+    const float4 column0 = loadWorldColumn( 0u );
+    const float4 column1 = loadWorldColumn( 1u );
+    const float4 column2 = loadWorldColumn( 2u );
+    const float3 axisX   = float3( column0.x, column1.x, column2.x );
+    const float3 axisY   = float3( column0.y, column1.y, column2.y );
+    const float3 axisZ   = float3( column0.z, column1.z, column2.z );
     return sqrt( max( dot( axisX, axisX ), max( dot( axisY, axisY ), dot( axisZ, axisZ ) ) ) );
 }
 
@@ -131,17 +126,13 @@ float3 unprojectNdc( float2 ndc, float deviceDepth )
 float3 toWorld( float3 localPosition )
 {
     const float4 local = float4( localPosition, 1.0f );
-    return float3( dot( local, float4( SW_ROOT( g_SwParticleColumn0X ), SW_ROOT( g_SwParticleColumn0Y ), SW_ROOT( g_SwParticleColumn0Z ), SW_ROOT( g_SwParticleColumn0W ) ) ),
-                   dot( local, float4( SW_ROOT( g_SwParticleColumn1X ), SW_ROOT( g_SwParticleColumn1Y ), SW_ROOT( g_SwParticleColumn1Z ), SW_ROOT( g_SwParticleColumn1W ) ) ),
-                   dot( local, float4( SW_ROOT( g_SwParticleColumn2X ), SW_ROOT( g_SwParticleColumn2Y ), SW_ROOT( g_SwParticleColumn2Z ), SW_ROOT( g_SwParticleColumn2W ) ) ) );
+    return float3( dot( local, loadWorldColumn( 0u ) ), dot( local, loadWorldColumn( 1u ) ), dot( local, loadWorldColumn( 2u ) ) );
 }
 
 // 시뮬레이션 공간 방향을 월드로 옮긴다(이동 없이 열 셋의 xyz).
 float3 toWorldDirection( float3 localDirection )
 {
-    return float3( dot( localDirection, float3( SW_ROOT( g_SwParticleColumn0X ), SW_ROOT( g_SwParticleColumn0Y ), SW_ROOT( g_SwParticleColumn0Z ) ) ),
-                   dot( localDirection, float3( SW_ROOT( g_SwParticleColumn1X ), SW_ROOT( g_SwParticleColumn1Y ), SW_ROOT( g_SwParticleColumn1Z ) ) ),
-                   dot( localDirection, float3( SW_ROOT( g_SwParticleColumn2X ), SW_ROOT( g_SwParticleColumn2Y ), SW_ROOT( g_SwParticleColumn2Z ) ) ) );
+    return float3( dot( localDirection, loadWorldColumn( 0u ).xyz ), dot( localDirection, loadWorldColumn( 1u ).xyz ), dot( localDirection, loadWorldColumn( 2u ).xyz ) );
 }
 
 // 플립북(서브 UV) — 사각형 UV(0..1)를 이번 프레임 칸으로 줄이고, 다음 칸까지의 UV 차와 섞기 비율을 함께 낸다(언리얼 SubUV · 유니티 Texture Sheet Animation).
@@ -269,7 +260,7 @@ PSInput billboardVertex( ParticleDrawData draw, uint vertexID, uint instanceId )
 PSInput VSMain( uint vertexID : SV_VertexID, uint instanceId : SV_InstanceID )
 {
     const ParticleDrawData draw = loadDraw();
-    if ( ( SW_ROOT( g_SwParticleFlags ) & kParticleFlagRibbon ) != 0u )
+    if ( ( SW_ROOT( g_Root )._flags & kParticleFlagRibbon ) != 0u )
         return ribbonVertex( draw, vertexID, instanceId );
     return billboardVertex( draw, vertexID, instanceId );
 }
@@ -292,13 +283,13 @@ float computeSoftFade( float4 pixelPosition, float3 worldPosition, float fadeDis
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
-    const uint textureIndex = SW_ROOT( g_SwParticleTexture );
+    const uint textureIndex = SW_ROOT( g_Root )._texture;
     float4     sampled      = MaterialTexture::sampleIndex( textureIndex, input._uv );
     SW_BRANCH if ( input._subImage.z > 0.0f )
         sampled = lerp( sampled, MaterialTexture::sampleIndex( textureIndex, input._uv + input._subImage.xy ), input._subImage.z );
     float4 color = input._color * sampled;
     color.a *= computeSoftFade( input._position, input._worldPosition, input._subImage.w );
     // 더하기 블렌드는 알파를 0 으로 내 색만 더한다 — 페이드는 rgb × a 로 이미 들어 있다.
-    const float alpha = ( ( SW_ROOT( g_SwParticleFlags ) & kParticleFlagAdditive ) != 0u ) ? 0.0f : color.a;
+    const float alpha = ( ( SW_ROOT( g_Root )._flags & kParticleFlagAdditive ) != 0u ) ? 0.0f : color.a;
     return float4( color.rgb * color.a, alpha );
 }

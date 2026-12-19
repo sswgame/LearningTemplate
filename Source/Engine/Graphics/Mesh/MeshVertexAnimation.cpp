@@ -4,9 +4,11 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
@@ -24,15 +26,6 @@ namespace sw
             static constexpr size_t kHeaderSize     = 52;
             static constexpr uint32 kFlagLoop       = 1u;
             static constexpr uint32 kFlagAnchorRoot = 2u;
-
-            /** @brief 값 하나를 리틀 엔디언 그대로 덧붙입니다(엔진은 리틀 엔디언만 생성한다). */
-            template <typename T>
-            static void appendValue( vector<uint8>& outBytes, const T& value )
-            {
-                const size_t offset = outBytes.size();
-                outBytes.resize( offset + sizeof( T ) );
-                Memory::copy( outBytes.data() + offset, &value, sizeof( T ) );
-            }
         };
     } // namespace
 } // namespace sw
@@ -50,15 +43,13 @@ namespace sw
             *this = MeshVertexAnimation{}; // 짓기다(읽기가 아님). 부르는 쪽이 이미 바꾼 프레임 수를 남기면 비어 보이지 않은 채 빈 표를 읽는다.
             return false;
         }
-        float3 minimum = listPosition[0];
-        float3 maximum = listPosition[0];
+        AABB bounds = AABB::empty();
         for ( const float3& position : listPosition )
         {
-            minimum = float3{ MathUtil::min( minimum._x, position._x ), MathUtil::min( minimum._y, position._y ), MathUtil::min( minimum._z, position._z ) };
-            maximum = float3{ MathUtil::max( maximum._x, position._x ), MathUtil::max( maximum._y, position._y ), MathUtil::max( maximum._z, position._z ) };
+            bounds = bounds.unionWith( position );
         }
-        _boundsCenter     = float3{ ( minimum._x + maximum._x ) * 0.5f, ( minimum._y + maximum._y ) * 0.5f, ( minimum._z + maximum._z ) * 0.5f };
-        _boundsHalfExtent = float3{ ( maximum._x - minimum._x ) * 0.5f, ( maximum._y - minimum._y ) * 0.5f, ( maximum._z - minimum._z ) * 0.5f };
+        _boundsCenter     = bounds.getCenter();
+        _boundsHalfExtent = bounds.getExtents();
         // 한 축의 크기가 0 이면 정규화 값은 0 이고 풀면 중심이다(0 으로 나누지 않는다).
         const float32 invX = _boundsHalfExtent._x > 0.0f ? 1.0f / _boundsHalfExtent._x : 0.0f;
         const float32 invY = _boundsHalfExtent._y > 0.0f ? 1.0f / _boundsHalfExtent._y : 0.0f;
@@ -118,17 +109,17 @@ namespace sw
         kFormat.write( outBytes );
         const uint32 flags = ( _loopMode == LoopMode::Loop ? MeshVertexAnimationInternal::kFlagLoop : 0u ) |
                              ( _bAnchorRootMotion == SW_TRUE ? MeshVertexAnimationInternal::kFlagAnchorRoot : 0u );
-        MeshVertexAnimationInternal::appendValue( outBytes, _frameCount );
-        MeshVertexAnimationInternal::appendValue( outBytes, _vertexCount );
-        MeshVertexAnimationInternal::appendValue( outBytes, _framesPerSecond );
-        MeshVertexAnimationInternal::appendValue( outBytes, _duration.toSecondsFloat32() ); // 파일은 float 초다
-        MeshVertexAnimationInternal::appendValue( outBytes, flags );
-        MeshVertexAnimationInternal::appendValue( outBytes, _boundsCenter._x );
-        MeshVertexAnimationInternal::appendValue( outBytes, _boundsCenter._y );
-        MeshVertexAnimationInternal::appendValue( outBytes, _boundsCenter._z );
-        MeshVertexAnimationInternal::appendValue( outBytes, _boundsHalfExtent._x );
-        MeshVertexAnimationInternal::appendValue( outBytes, _boundsHalfExtent._y );
-        MeshVertexAnimationInternal::appendValue( outBytes, _boundsHalfExtent._z );
+        ByteOrderCodec::appendUint32( outBytes, _frameCount );
+        ByteOrderCodec::appendUint32( outBytes, _vertexCount );
+        ByteOrderCodec::appendFloat32( outBytes, _framesPerSecond );
+        ByteOrderCodec::appendFloat32( outBytes, _duration.toSecondsFloat32() ); // 파일은 float 초다
+        ByteOrderCodec::appendUint32( outBytes, flags );
+        for ( const float3& value : { _boundsCenter, _boundsHalfExtent } )
+        {
+            ByteOrderCodec::appendFloat32( outBytes, value._x );
+            ByteOrderCodec::appendFloat32( outBytes, value._y );
+            ByteOrderCodec::appendFloat32( outBytes, value._z );
+        }
         const size_t offset = outBytes.size();
         outBytes.resize( offset + _listFrameVertex.size() * sizeof( MeshVertexAnimationElement ) );
         if ( _listFrameVertex.empty() == false )
@@ -187,14 +178,8 @@ namespace sw
 
     bool MeshVertexAnimation::loadFromAsset( const AssetID& assetID )
     {
-        const string_view path = assetID.view();
-        vector<uint8>     bytes;
-        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
-        {
-            SW_LOG_ERROR_ID( "MeshVertexAnimation.VertexAnimationCouldNot", "Vertex animation '%#' could not be read", path );
-            return false;
-        }
-        return readFromBytes( bytes.data(), bytes.size(), path );
+        return AssetIO::readWholeBinaryAsset( assetID, "정점 애니메이션", [this, &assetID]( const vector<uint8>& bytes )
+        { return readFromBytes( bytes.data(), bytes.size(), assetID.view() ); } );
     }
 
     string MeshVertexAnimation::makeCookedPath( string_view meshPath, const hashed_string& clipName )

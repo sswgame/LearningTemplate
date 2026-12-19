@@ -29,12 +29,12 @@ namespace
             Unused,
             Count
         };
-        static constexpr ComputeShaderParameterInfo kParameters[Count] = {
-            { Input,            "g_Input", ComputeShaderParameterKind::Buffer},
-            { Extra,            "g_Extra", ComputeShaderParameterKind::Buffer},
-            {Output,         "g_OutputRW",    ComputeShaderParameterKind::UAV},
-            {Unused, "g_NotInThisVariant",    ComputeShaderParameterKind::UAV},
-        };
+        static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( {
+            { Input, { "g_Input", ComputeShaderParameterKind::Buffer } },
+            { Extra, { "g_Extra", ComputeShaderParameterKind::Buffer } },
+            { Output, { "g_OutputRW",    ComputeShaderParameterKind::UAV } },
+            { Unused, { "g_NotInThisVariant",    ComputeShaderParameterKind::UAV } },
+        } );
     };
 
     struct ComputeShaderParametersTestUtil
@@ -101,7 +101,6 @@ SW_TEST_CASE( ComputeShaderParametersTest, UndeclaredShaderResourceFailsResolve 
     ComputeShaderBindings     bindings;
     SW_EXPECT_LOG( "ComputeShaderBindings.UndeclaredParameter" );
     SW_EXPECT_FALSE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", bindings ) );
-    SW_EXPECT_FALSE( bindings.isResolvedFor( TestComputeShader::kParameters ) );
 }
 
 /**
@@ -122,7 +121,6 @@ SW_TEST_CASE( ComputeShaderParametersTest, EmulatedRwSlotsOutsideTheTableResolve
     const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
     ComputeShaderBindings     bindings;
     SW_EXPECT_TRUE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", bindings ) );
-    SW_EXPECT_TRUE( bindings.isResolvedFor( TestComputeShader::kParameters ) );
 }
 
 /** @brief [ComputeShaderParametersTest] 표의 한 서수에 이름이 같은 자원 둘(RW 버퍼 u2, RW 텍스처 u5)이 오면 풀지 않는다. 변이: 검사를 빼면 뒤 레지스터가 앞을 덮고 풀린다. */

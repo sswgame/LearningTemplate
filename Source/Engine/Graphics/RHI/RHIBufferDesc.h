@@ -11,6 +11,11 @@
 
 namespace sw
 {
+    /** @brief 셰이더가 읽기만 하는 구조 버퍼의 용도입니다. */
+    inline constexpr RHIBufferUsage kRHIStructuredReadUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
+    /** @brief 컴퓨트가 쓰고 셰이더가 읽는 구조 버퍼의 용도입니다. */
+    inline constexpr RHIBufferUsage kRHIStructuredReadWriteUsage = kRHIStructuredReadUsage | RHIBufferUsage::UnorderedAccess;
+
     /**
      * @brief 버퍼의 종류입니다. `IRHIDevice::createBuffer` 가 서술(`RHIBufferDesc::_kind`)로 받아 백엔드 생성을 고르고 만들 때 적는다(`IRHIDevice::trackCreated`).
      *        복사 · 간접 인자 · 되읽기 입구는 백엔드를 묻지 않고 적힌 값으로 거절한다.

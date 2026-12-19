@@ -10,6 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Engine/Graphics/RHI/RHIGraphicsStageShape.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
 namespace sw
@@ -22,23 +23,15 @@ namespace sw
 
     /**
      * @struct RHIGraphicsShaderRequest
-     * @brief 그래픽스 파이프라인 하나가 컴파일해야 할 스테이지와, 그 판정에 쓴 사실들입니다.
+     * @brief 그래픽스 파이프라인 하나가 컴파일해야 할 스테이지와, 그 판정에 쓴 사실들(기반 `RHIGraphicsStageShape`)입니다.
      */
-    struct SW_API RHIGraphicsShaderRequest
+    struct SW_API RHIGraphicsShaderRequest : RHIGraphicsStageShape
     {
-        ShaderCompileDesc      _vertex;                 /**< 정점 스테이지 요청. 진입점 기본값과 define 이 채워져 있음 */
-        ShaderCompileDesc      _pixel;                  /**< 픽셀 스테이지 요청. `_bHasPixelShader` 가 0 이면 쓰지 않음 */
-        ShaderCompileDesc      _geometry;               /**< 지오메트리 스테이지 요청. `_bHasGeometryShader` 가 0 이면 쓰지 않는다 */
-        ShaderCompileDesc      _hull;                   /**< 헐 스테이지 요청. `_bHasTessellation` 이 0 이면 쓰지 않는다 */
-        ShaderCompileDesc      _domain;                 /**< 도메인 스테이지 요청 */
-        uint32                 _numRenderTargets;       /**< 파이프라인이 선언할 컬러 RT 수 (뎁스 전용이면 0, 그 밖엔 1 이상) */
-        uint8                  _bHasPixelShader    : 1; /**< 픽셀 스테이지를 붙이는가 */
-        uint8                  _bDepthOnly         : 1; /**< 뎁스만 쓰는 파이프라인인가 (RT 0 개 + 뎁스 테스트) */
-        uint8                  _bHasGeometryShader : 1; /**< 지오메트리 스테이지를 붙이는가 */
-        uint8                  _bHasTessellation   : 1; /**< 헐 · 도메인 스테이지를 붙이는가 */
-        [[maybe_unused]] uint8 _reserved           : 4;
-
-        RHIGraphicsShaderRequest() noexcept;
+        ShaderCompileDesc _vertex;   /**< 정점 스테이지 요청. 진입점 기본값과 define 이 채워져 있음 */
+        ShaderCompileDesc _pixel;    /**< 픽셀 스테이지 요청. `_bHasPixelShader` 가 0 이면 쓰지 않음 */
+        ShaderCompileDesc _geometry; /**< 지오메트리 스테이지 요청. `_bHasGeometryShader` 가 0 이면 쓰지 않는다 */
+        ShaderCompileDesc _hull;     /**< 헐 스테이지 요청. `_bHasTessellation` 이 0 이면 쓰지 않는다 */
+        ShaderCompileDesc _domain;   /**< 도메인 스테이지 요청 */
 
         /** @brief 붙는 스테이지 요청을 VS · PS · GS · HS · DS 차례로 줍니다. 붙는지 판정은 여기 하나라 define 붙이기 · 셰이더 데우기가 PSO 생성과 같은 스테이지를 본다. */
         [[nodiscard]] vector<ShaderCompileDesc*> listStages();
@@ -58,11 +51,8 @@ namespace sw
          */
         static RHIGraphicsShaderRequest resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat );
 
-        /** @brief 매크로 목록("NAME" 또는 "NAME=VALUE")을 컴파일 요청의 define 에 붙입니다. 컴퓨트 요청(`resolveCompute`)과 그래픽스의 각 스테이지(`resolveGraphics`)가 씁니다. */
-        static void appendDefines( ShaderCompileDesc& inoutDesc, const vector<string>& listDefine );
-
         /**
-         * @brief 컴퓨트 셰이더 하나의 컴파일 요청을 짓습니다(진입점이 비면 CSMain, define 은 `appendDefines`).
+         * @brief 컴퓨트 셰이더 하나의 컴파일 요청을 짓습니다(진입점이 비면 CSMain, define 은 `ShaderMacroDefine::appendParsed`).
          * @details 네 백엔드의 컴퓨트 PSO 생성과 셋업의 셰이더 데우기(`FramePSOManager::createPassPSOS`)가 같은 함수로 지어 셰이더 캐시 키가 같다 — 데운 것을 생성이 적중한다.
          */
         static ShaderCompileDesc resolveCompute( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat );
@@ -74,14 +64,6 @@ namespace sw
 
         /** @brief 셰이더 캐시에서 바이트코드를 얻습니다(출처는 캐시가 기동 때 고른 공급자 — 쿠킹본 또는 실행 중 컴파일). 컴파일러를 직접 부르지 않는다. */
         static ShaderCompileResult compile( const ShaderCompileDesc& desc );
-
-        /**
-         * @brief 그래픽스 요청의 정점 스테이지와 (있으면) 픽셀 스테이지를 컴파일합니다. DX12, GL, Vulkan 이 같이 씁니다.
-         * @return 정점 스테이지가 성공했고 픽셀 스테이지는 없거나 성공했으면 true 입니다. 실패한 쪽의 메시지는 그 결과에 남습니다.
-         */
-        /** @brief 선택 스테이지(지오메트리 · 헐 · 도메인) 중 요청에 있는 것을 컴파일합니다. 없는 스테이지는 건드리지 않습니다. 하나라도 실패하면 false 입니다. */
-        [[nodiscard]] static bool compileOptionalStages( const RHIGraphicsShaderRequest& request, ShaderCompileResult& outGeometry, ShaderCompileResult& outHull, ShaderCompileResult& outDomain );
-        [[nodiscard]] static bool compileGraphics( const RHIGraphicsShaderRequest& request, ShaderCompileResult& outVertex, ShaderCompileResult& outPixel );
 
         /**
          * @brief PSO 앞단의 본문입니다 — 서술체를 해석하고, 기동 능력(@p capabilities)에 없는 선택 스테이지면 거절하고, 모든 스테이지를 컴파일하고, 정점 리플렉션으로 속성 마스크를 채웁니다.

@@ -3,8 +3,9 @@
 #include "Engine/Renderer/VFX/VFXParticleOrder.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+
+#include "Engine/Renderer/Scene/GPUTransparentSorter.h"
 
 namespace sw
 {
@@ -93,15 +94,13 @@ namespace sw
                                                         VFXParticleSortScratch& scratch, vector<uint32>& outListOrder )
     {
         using Internal = VFXParticleOrderInternal;
-        // 깊이 규칙은 메시 투명 후보와 같다(GPUTransparentSorter::makeTransparentSortKey) — 축이 있으면 축 위의 거리, 없으면 눈까지의 거리 제곱.
         // 먼 것부터 — 키를 뒤집어 오름차순으로 정렬한다. 같은 깊이는 번호 순(안정 정렬)이라 프레임마다 깜빡이지 않는다.
-        const bool bUseAxis = axis.getLengthSquared() > MathUtil::kEpsilon;
         scratch._listKey.resize( listParticle.size() ); // 모든 칸을 아래에서 덮어쓴다
         for ( size_t particleIndex = 0; particleIndex < listParticle.size(); ++particleIndex )
         {
             const float4& positionSize      = listParticle[particleIndex]._positionSize;
             const float3  position          = float3::transform( float3{ positionSize._x, positionSize._y, positionSize._z }, world );
-            const float32 depth             = bUseAxis ? ( position - eye ).dot( axis ) : float3::getDistanceSquared( position, eye );
+            const float32 depth             = GPUTransparentSorter::computeDepth( position, eye, axis );
             scratch._listKey[particleIndex] = ~Internal::makeOrderedBits( depth );
         }
         const VFXParticleOrder range = Internal::appendIdentity( listParticle.size(), outListOrder );

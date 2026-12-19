@@ -77,20 +77,18 @@ namespace sw
         static constexpr uint32 kAllLayers  = SW_INSTANCE_LAYER_ALL_MASK; // 레이어가 단어의 남은 비트를 다 쓴다(아래 static_assert)
         /// @brief 메시의 기본 레이어(레이어 0)입니다. 유니티 renderingLayerMask 의 기본값과 같다.
         static constexpr uint32 kDefaultLayerMask = SW_INSTANCE_LAYER_DEFAULT_MASK;
-        /// @brief 받는 쪽 조명 채널이 놓이는 비트 자리와 모든 채널 · 기본 채널(채널 0)입니다. 빛의 기본 조명 채널(`LightComponent::_lightingChannels`)과 같은 값이다.
-        static constexpr uint32 kChannelShift       = SW_INSTANCE_CHANNEL_SHIFT;
-        static constexpr uint32 kAllChannels        = SW_LIGHTING_CHANNEL_ALL_MASK;
-        static constexpr uint32 kDefaultChannelMask = SW_LIGHTING_CHANNEL_DEFAULT_MASK;
+        /// @brief 받는 쪽 조명 채널이 놓이는 비트 자리입니다. 채널 마스크는 빛과 같은 `shaderslot::kLightingChannelAllMask` · `kLightingChannelDefaultMask` 다.
+        static constexpr uint32 kChannelShift = SW_INSTANCE_CHANNEL_SHIFT;
         static_assert( kAllLayers == ~0u >> kLayerShift, "SW_INSTANCE_LAYER_ALL_MASK must fill the word above the pass bits" );
         static constexpr uint32 kPassMask     = static_cast<uint32>( Flag::MainPass ) | static_cast<uint32>( Flag::Shadow ) | static_cast<uint32>( Flag::Capture );
-        static constexpr uint32 kDefaultFlags = kPassMask | ( kDefaultChannelMask << kChannelShift ) | ( kDefaultLayerMask << kLayerShift );
+        static constexpr uint32 kDefaultFlags = kPassMask | ( shaderslot::kLightingChannelDefaultMask << kChannelShift ) | ( kDefaultLayerMask << kLayerShift );
         static_assert( kDefaultFlags == SW_INSTANCE_FLAG_DEFAULT, "SW_INSTANCE_FLAG_DEFAULT (binding_slots.hlsli) must be every pass bit plus channel 0 and layer 0" );
-        static_assert( ( ( kPassMask | static_cast<uint32>( Flag::Empty ) ) >> kChannelShift ) == 0u && ( ( kAllChannels << kChannelShift ) >> kLayerShift ) == 0u &&
+        static_assert( ( ( kPassMask | static_cast<uint32>( Flag::Empty ) ) >> kChannelShift ) == 0u && ( ( shaderslot::kLightingChannelAllMask << kChannelShift ) >> kLayerShift ) == 0u &&
                            kLayerShift + kLayerCount == sizeof( uint32 ) * CHAR_BIT,
                        "instance pass bits sit below the lighting channel bits, which sit below the layer bits filling the rest of the word" );
 
         /**
-         * @brief 패스 · 레이어 · 조명 채널 값에서 C++ 가 올리는 플래그를 만듭니다(빈 칸 비트는 GPU 가 쓴다). 레이어는 아래 `kLayerCount` 비트, 채널은 `kAllChannels` 비트만 쓴다.
+         * @brief 패스 · 레이어 · 조명 채널 값에서 C++ 가 올리는 플래그를 만듭니다(빈 칸 비트는 GPU 가 쓴다). 레이어는 아래 `kLayerCount` 비트, 채널은 `shaderslot::kLightingChannelAllMask` 비트만 쓴다.
          * @details 카메라가 고르는 레이어와 빛이 고르는 채널은 다른 비트라 하나만 바꿔도 다른 쪽 판정이 움직이지 않는다.
          */
         static constexpr uint32 makeFlags( bool bMainPass, bool bShadow, bool bCapture, uint32 layerMask, uint32 lightingChannels )
@@ -101,7 +99,7 @@ namespace sw
         /** @brief 카메라 · 캡처 컬링 행의 레이어 비트입니다(`GPUCullView::_visibility.y`, 인스턴스 플래그 자리로 민 카메라 마스크). */
         static constexpr uint32 makeViewLayerBits( uint32 viewLayerMask ) { return ( viewLayerMask & kAllLayers ) << kLayerShift; }
         /** @brief 조명 채널 비트를 인스턴스 플래그 자리로 민 값입니다. 그림자 컬링 행의 `_visibility.y` 가 빛의 채널을 이 꼴로 든다. */
-        static constexpr uint32 makeLightingChannelBits( uint32 lightingChannels ) { return ( lightingChannels & kAllChannels ) << kChannelShift; }
+        static constexpr uint32 makeLightingChannelBits( uint32 lightingChannels ) { return ( lightingChannels & shaderslot::kLightingChannelAllMask ) << kChannelShift; }
         /**
          * @brief 플래그 @p instanceFlags 의 인스턴스가 패스 @p viewPass · 행 비트 @p viewBits(`makeViewLayerBits` 또는 `makeLightingChannelBits`)의 행에서 세어지는지입니다. gpu_cull.hlsl 의 빈 칸 · 패스 · 레이어 판정과 같은 식이다.
          * @details 컬링이 없는 길(`GPUScene::collectCPUFilteredSlotLists`)이 이 함수로 슬롯 목록을 걸러 두 길이 같은 인스턴스를 그린다. 셰이더 식이 바뀌면 이 함수와 단위 테스트(TestGPUInstanceFlags)를 함께 고친다.
@@ -192,13 +190,13 @@ namespace sw
          */
         uint8 _highlightStyleMask{ 0 };
         /** @brief 머티리얼 데이터 그룹(셰이더 타입) 인덱스입니다(`GPUSceneSnapshot::getMaterialGroups`). 없으면 kInvalidMaterialGroup 입니다. */
-        uint32 _materialGroup{ 0xFFFFFFFFu };
+        uint32 _materialGroup{ kInvalidMaterialGroup };
         /**
          * @brief 이 배치를 그릴 셰이더 퍼뮤테이션입니다. `_pListShaderPermutation` 의 인덱스이며 `GPUScene::findShaderPermutation` 으로 찾습니다.
          * @details 없으면 kInvalidShaderPermutation 이고, 그때는 패스가 자기 PSO 로 그린다. 배치 키에 이 퍼뮤테이션
          *          해시가 들어가므로, 한 배치의 인스턴스는 반드시 모두 같은 셰이더다.
          */
-        uint32 _shaderPermutation{ 0xFFFFFFFFu };
+        uint32 _shaderPermutation{ kInvalidShaderPermutation };
         /**
          * @brief 이 배치가 그릴 인스턴스 칸을 가질 수 있으면 true 입니다(가시 구간이 비지 않았다).
          * @details CPU 인스턴스 수(`_instanceCount`)가 아니라 이것으로 거른다. LOD 그룹의 낮은 단계 배치는 인스턴스를 가지지 않지만(`_instanceCount` 0) 컬링이 채우는 구간이 있다.
@@ -312,8 +310,33 @@ namespace sw
     /** @brief 인스턴스 배열에서 바뀐 구간 `[_start, _start + _count)` 입니다. */
     struct GPUInstanceDirtyRange
     {
+        /**
+         * @brief 부분 업로드로 나눌 구간 수의 상한입니다. 넘으면 전체를 올립니다. 빌더의 바뀐 구간 목록과 GPUScene 의 칸 버퍼 업로드가 함께 쓴다.
+         * @details 구간들은 한 번의 호출로 올라가므로(`updateBufferRegions`) 비용이 구간 수에 비례하지 않는다. 그래도 상한을 두는 이유는 두 가지다.
+         *          구간 목록 자체가 스냅샷에 실려 복사되고, 변경이 배열 전체에 고르게 흩어졌다면 통째로 올리는 것이 단순하고 싸다.
+         */
+        static constexpr uint32 kMaxRunCount = 256;
+
         uint32 _start{ 0 };
         uint32 _count{ 0 };
+
+        /**
+         * @brief 칸 @p slot 을 @p inoutListRun 의 끝 구간에 잇거나 새 구간으로 붙입니다.
+         * @details 이어짐은 끝 구간의 끝으로만 판정한다. 따로 든 "직전 칸" 값으로 판정하면 미리 차 있던 목록과 어긋난다.
+         * @return 새 구간이 필요한데 이미 @p maxRunCount 개면 false 이고 목록은 그대로입니다.
+         */
+        [[nodiscard]] static bool appendSlot( vector<GPUInstanceDirtyRange>& inoutListRun, uint32 slot, uint32 maxRunCount )
+        {
+            if ( inoutListRun.empty() == false && inoutListRun.back()._start + inoutListRun.back()._count == slot )
+            {
+                ++inoutListRun.back()._count;
+                return true;
+            }
+            if ( inoutListRun.size() >= maxRunCount )
+                return false;
+            inoutListRun.push_back( GPUInstanceDirtyRange{ slot, 1u } );
+            return true;
+        }
     };
 } // namespace sw
 

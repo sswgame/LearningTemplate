@@ -2,7 +2,6 @@
 #include "pch.h"
 
 #include "Core/Math/BitUtil.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -151,9 +150,7 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, EveryChunkRoundTrips )
     const vector<uint8> bytes = XTestUtil::makeBytes( data );
 
     MeshAssetData read{};
-    float32       boundingRadius = 0.0f;
-    SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read, &boundingRadius ) );
-    SW_EXPECT_NEAR( MathUtil::sqrt( 2.0f ), boundingRadius, 1.0e-5f );
+    SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
     SW_REQUIRE_EQUAL( size_t{ XTestUtil::kVertexCount }, read._listVertex.size() );
     SW_EXPECT_NEAR( 1.0f, read._listVertex[2]._arrPosition[1], 0.0f );
     SW_EXPECT_NEAR( 1.0f, read._listVertex[2]._arrUV[0], 1.0e-4f );
@@ -288,16 +285,42 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, CraftedCountsAreRefused )
     XTestUtil::expectRefused( levelVertexCount );
 }
 
-/** @brief [MeshAssetFormatBytesTest] 같은 덩어리가 두 번 오면 앞의 내용을 조용히 덮거나 잇지 않고 거절한다 */
+/** @brief [MeshAssetFormatBytesTest] 어느 덩어리든 두 번 오면 앞의 내용을 조용히 덮거나 잇지 않고 거절한다(`LSKN` · `SSRC` 는 내용 검사만으로는 두 번째를 받았다) */
 SW_TEST_CASE( MeshAssetFormatBytesTest, RepeatedChunkIsRefused )
 {
-    SW_EXPECT_LOG( "MeshAssetFormat.MeshAssetMalformedSection" );
+    SW_EXPECT_LOG( "MeshAssetFormat.MeshAssetRepeatedChunk" );
     MeshAssetData data = XTestUtil::makeQuad();
-    XTestUtil::addSection( data );
-    vector<uint8>       bytes = XTestUtil::makeBytes( data );
-    const vector<uint8> chunk( bytes.begin() + static_cast<ptrdiff_t>( XTestUtil::kFirstChunkOffset ), bytes.end() );
-    bytes.insert( bytes.end(), chunk.begin(), chunk.end() );
-    XTestUtil::expectRefused( bytes );
+    data._listSection.push_back( MeshSection{ hashed_string( "wood" ), 0, 3, MeshPersonVisibility::Both, hashed_string( "Wood" ), hashed_string( "Table" ) } );
+    XTestUtil::addMorph( data );
+    XTestUtil::addLOD( data );
+    data._skinBinding._listInverseBind.resize( 1 );
+    data._listSkinVertex.resize( XTestUtil::kVertexCount );
+    data._listLOD[0]._listSkinVertex.resize( XTestUtil::kVertexCount );
+    data._colorEncoding = MeshVertexColorEncoding::Float32;
+    const vector<uint8> bytes = XTestUtil::makeBytes( data );
+
+    // 덩어리 없는 같은 메시의 길이가 첫 덩어리 자리다(LOD 정점이 기본 정점과 같아 UV 경계도 같다).
+    MeshAssetData withoutChunk = data;
+    withoutChunk._listSection.clear();
+    withoutChunk._listMorphTarget.clear();
+    withoutChunk._listLOD.clear();
+    withoutChunk._colorEncoding = MeshVertexColorEncoding::Unorm8;
+    size_t offset               = XTestUtil::makeBytes( withoutChunk ).size();
+
+    uint32 chunkCount = 0;
+    while ( offset + 2 * sizeof( uint32 ) <= bytes.size() )
+    {
+        uint32 contentLength = 0;
+        Memory::copy( &contentLength, bytes.data() + offset + sizeof( uint32 ), sizeof( uint32 ) );
+        const size_t chunkEnd = offset + 2 * sizeof( uint32 ) + contentLength;
+        SW_REQUIRE_TRUE( chunkEnd <= bytes.size() );
+        vector<uint8> repeated = bytes;
+        repeated.insert( repeated.end(), bytes.begin() + static_cast<ptrdiff_t>( offset ), bytes.begin() + static_cast<ptrdiff_t>( chunkEnd ) );
+        XTestUtil::expectRefused( repeated );
+        ++chunkCount;
+        offset = chunkEnd;
+    }
+    SW_EXPECT_EQUAL( 6u, chunkCount ); // MRPH · SECT · SSRC · LODS · LSKN · DCOL
 }
 
 /** @brief [MeshAssetFormatBytesTest] NaN · 무한대는 어느 칸에서든 거절한다 — 위치 · 경계 반지름 · UV 경계 */

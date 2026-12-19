@@ -79,16 +79,12 @@ namespace sw
         /** @brief 앨리어싱 배리어(앞 리소스를 특정하지 않는다)를 기록합니다 — 힙에 겹쳐 놓은 텍스처의 프레임 첫 쓰기 앞. */
         void beginTextureAliasNative( RHITextureHandle texture ) override;
         /** @brief 텍스처 전이를 `ResourceBarrier` 한 번으로 냅니다(배열 크기만큼씩). */
-        void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
-        void drawNative( uint32 vertexCount, uint32 startVertex ) override;
-        void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) override;
-        /** @brief 버퍼의 이번 프레임 슬롯에 씁니다. 이 백엔드의 커맨드 스트림은 버퍼 버전을 갖지 않습니다. */
-        void                     updateConstantBufferNative( const RHICheckedBufferWrite& write ) override;
+        void                     transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
+        void                     drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) override;
         void                     dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) override;
         void                     setViewportNative( const RHIViewport& viewport ) override;
         void                     setScissorRectNative( const RHIScissorRect& rect ) override;
-        void                     drawIndirectNative( const RHICheckedIndirectArgs& args ) override;
-        void                     drawIndexedIndirectNative( const RHICheckedIndirectArgs& args ) override;
+        void                     drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed ) override;
         void                     drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance ) override;
         void                     dispatchIndirectNative( const RHICheckedIndirectArgs& args ) override;
         void                     beginEventMarker( const utf8* pName ) override;
@@ -99,7 +95,6 @@ namespace sw
         RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent ) override;
         void                     endRenderPassNative() override;
         void                     transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count ) override;
-        void                     copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
         uint64                   findBufferBytes( RHIBufferHandle buffer ) const override;
         void                     copyBufferRegionNative( const RHICheckedBufferCopy& copy ) override;
         void                     uavBarrierNative( const RHICheckedUAVBarrier& barrier ) override;
@@ -109,7 +104,7 @@ namespace sw
     private:
         /**
          * @brief 등록된 bindless 인덱스의 버퍼 GPU 주소입니다. 루트 CBV 에 그대로 바인딩합니다(t 와 u 는 슬롯 테이블이라 이 경로를 쓰지 않습니다).
-         * @details 락 없이 고정 크기 읽기 표를 봅니다(`D3D12RHIDevice::BindlessReadSlot`).
+         * @details 락 없이 고정 크기 읽기 표를 봅니다(`RHIBindlessReadSlot`).
          * @param bUAV true 면 UAV 레지스트리, false 면 SRV/CBV 레지스트리입니다.
          * @param bConstantBuffer true 면 링 상수버퍼의 이번 프레임 슬롯 오프셋을 더합니다.
          * @return 인덱스가 범위 밖이거나 슬롯이 비어 있으면 0 입니다.
@@ -129,11 +124,11 @@ namespace sw
         [[nodiscard]] bool writeSlotTable( const D3D12_CPU_DESCRIPTOR_HANDLE* pSlots, uint32 count, D3D12_CPU_DESCRIPTOR_HANDLE nullView, D3D12_GPU_DESCRIPTOR_HANDLE& outTable );
         /** @brief 이 리스트의 온라인 블록에서 count 개를 bump 할당합니다. 블록이 차면 디바이스에서 하나 더 빌립니다. */
         bool allocateOnlineDescriptors( uint32 count, uint32& outBase );
-        /** @brief PSO 가 읽는(@p layout) 정점 버퍼 슬롯(메시 · 인스턴스 슬롯 스트림)만 바인딩합니다. 읽는 슬롯에 버퍼가 없거나 설정한 버퍼가 파괴됐으면 알리고 false 를 반환하며, 부르는 쪽은 드로우를 버립니다(네 백엔드가 같습니다). */
+        /** @brief PSO 가 읽는(@p layout) 정점 버퍼 슬롯(메시 · 인스턴스 슬롯 스트림)만 바인딩합니다. 읽는 슬롯에 버퍼가 없거나 설정한 버퍼가 파괴됐으면 알리고 false 를 반환하며, 부르는 쪽은 드로우를 버립니다(다섯 백엔드가 같습니다). */
         [[nodiscard]] bool bindMeshVertexBufferForDraw( const RHIVertexLayout& layout );
-        /** @brief 디스패치 하나의 준비입니다: 컴퓨트 PSO · 슬롯 · 루트 상수. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약이고 네 백엔드가 같습니다). */
+        /** @brief 디스패치 하나의 준비입니다: 컴퓨트 PSO · 슬롯 · 루트 상수. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약이고 다섯 백엔드가 같습니다). */
         [[nodiscard]] bool prepareDispatch();
-        /** @brief 건 인덱스 버퍼를 겁니다. 걸지 않았거나 부서졌으면 알리고 false 이며 부르는 쪽은 드로우를 버립니다(네 백엔드가 같다 — `RHIBufferBinding::bindForDraw`). */
+        /** @brief 건 인덱스 버퍼를 겁니다. 걸지 않았거나 부서졌으면 알리고 false 이며 부르는 쪽은 드로우를 버립니다(다섯 백엔드가 같다 — `RHIBufferBinding::bindForDraw`). */
         [[nodiscard]] bool bindIndexBufferForDraw();
         /** @brief @p texture 의 @p range 를 @p newState 로 옮기는 배리어를 바로 냅니다. */
         void transitionTexture( RHITextureHandle texture, D3D12_RESOURCE_STATES newState, const RHISubresourceRange& range = RHISubresourceRange{} );
@@ -144,6 +139,8 @@ namespace sw
         uint32 appendTextureBarriers( RHITextureHandle texture, D3D12_RESOURCE_STATES requestedState, const RHISubresourceRange& range );
         /** @brief 모은 배리어를 한 번에 내고 비웁니다. */
         void flushBarrierScratch();
+        /** @brief @p pResource 의 UAV 배리어를 냅니다(버퍼 · 텍스처 공용). nullptr 이면(풀지 못한 핸들) 아무것도 내지 않는다. */
+        void recordUAVBarrier( ID3D12Resource* pResource );
         /** @brief 묶음 원소 하나가 옮길 D3D12 상태입니다. 그 상태로 옮길 텍스처가 아니면(추적하지 않거나 첨부가 없으면) false 다. */
         [[nodiscard]] bool findTextureTransitionState( const RHITextureTransition& transition, D3D12_RESOURCE_STATES& outState ) const;
         /**

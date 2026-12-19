@@ -13,6 +13,23 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct PostProcessValuesInternal
+        {
+            /** @brief @p pValue 가 @p value 칸이면 반을 넘을 때 @p targetValue 로 바꾸고 true 입니다(섞을 수 없는 칸). 다른 칸이면 손대지 않고 false 입니다. */
+            template <typename T>
+            static bool switchAtHalf( const void* pValue, T& value, const T& targetValue, float32 alpha )
+            {
+                if ( pValue != &value )
+                    return false;
+                if ( alpha >= 0.5f )
+                    value = targetValue;
+                return true;
+            }
+        };
+    } // namespace
+
     PostProcessOverrides::PostProcessOverrides()
         : _bExposureCompensation{ SW_FALSE }
         , _bBloomScale{ SW_FALSE }
@@ -235,20 +252,10 @@ namespace sw
                 blendColorGradingLUT( inoutValues, target._colorGradingLUT, alpha );
                 continue;
             }
-            // 먼지 마스크 경로는 섞을 수 없다 — 절반에서 바꾼다(언리얼도 먼지 텍스처는 섞지 않고 바꾼다).
-            if ( pValue == &inoutValues._bloomDirtMask )
-            {
-                if ( alpha >= 0.5f )
-                    inoutValues._bloomDirtMask = target._bloomDirtMask;
+            // 먼지 마스크 경로와 톤 곡선 종류는 섞을 수 없어 절반에서 바꾼다(언리얼도 먼지 텍스처는 섞지 않고 바꾼다).
+            const bool bSwitched = PostProcessValuesInternal::switchAtHalf( pValue, inoutValues._bloomDirtMask, target._bloomDirtMask, alpha ) || PostProcessValuesInternal::switchAtHalf( pValue, inoutValues._toneCurve, target._toneCurve, alpha );
+            if ( bSwitched )
                 continue;
-            }
-            // 톤 곡선은 종류라 섞을 수 없다. 먼지 마스크처럼 절반에서 바꾼다.
-            if ( pValue == &inoutValues._toneCurve )
-            {
-                if ( alpha >= 0.5f )
-                    inoutValues._toneCurve = target._toneCurve;
-                continue;
-            }
             // 섞는 함수는 from 을 값으로 읽은 뒤 쓴다 — from 과 결과가 같은 주소여도 된다.
             const bool bBlended = PropertyRoleUtil::applyInterpolated( prop, MutableObjectAddress( &inoutValues ), ValueAddress( pValue ), ValueAddress( prop.getRawPointer( static_cast<const void*>( &target ) ) ), alpha );
             SW_ASSERT( bBlended ); // 섞을 수 없는 칸은 위에서 주소로 골라 따로 다룬다 — 새 칸 형식이면 여기에 줄을 더한다

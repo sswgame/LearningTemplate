@@ -215,4 +215,36 @@ SW_TEST_CASE( MeshSkinBindingTest, FailedGeometryDropsSkinSectionsAndMorphs )
     SW_EXPECT_FALSE( mesh->hasSkin() );
 }
 
+/**
+ * @brief [MeshSkinBindingTest] 성공한 기하 설정도 정점 수가 바뀌면 스킨 · 모프를, 인덱스 수가 바뀌면 구간을 떼고, 수가 같으면 두는지 검증(옛 번호가 새 기하 밖을 가리키지 않는다)
+ */
+SW_TEST_CASE( MeshSkinBindingTest, ResizedGeometryDropsStaleSkinSectionsAndMorphs )
+{
+    using Util            = MeshSkinBindingTestUtil;
+    shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( mesh->replaceContent( Util::makeData() ) );
+    MeshSection section{};
+    section._name       = hashed_string( "Body" );
+    section._indexCount = 3;
+    SW_REQUIRE_TRUE( mesh->setSections( vector<MeshSection>{ section } ) );
+    MeshMorphTarget target{};
+    target._listDelta.push_back( MeshMorphDelta{ 2u, float3{ 1.0f, 0.0f, 0.0f }, float3{} } );
+    SW_REQUIRE_TRUE( mesh->setMorphTargets( vector<MeshMorphTarget>{ target } ) );
+
+    // 같은 수의 정점 · 인덱스는 값만 고친 갱신이다 — 스킨 · 구간 · 모프가 그대로다.
+    SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( vector<MeshVertex>( 3 ), vector<uint32>{ 0, 1, 2 } ) );
+    SW_EXPECT_TRUE( mesh->hasSkin() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), mesh->getSections().size() );
+    SW_EXPECT_EQUAL( 1u, mesh->getMorphTargetCount() );
+
+    // 정점 셋 · 인덱스 여섯으로 바꾸면 구간만 떼고(인덱스 수가 바뀜), 정점을 넷으로 바꾸면 스킨 · 모프도 뗀다.
+    SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( vector<MeshVertex>( 3 ), vector<uint32>{ 0, 1, 2, 2, 1, 0 } ) );
+    SW_EXPECT_TRUE( mesh->getSections().empty() );
+    SW_EXPECT_TRUE( mesh->hasSkin() );
+    SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( vector<MeshVertex>( 4 ), vector<uint32>{ 0, 1, 2, 2, 1, 3 } ) );
+    SW_EXPECT_FALSE( mesh->hasSkin() );
+    SW_EXPECT_EQUAL( 0u, mesh->getSkinBoneCount() );
+    SW_EXPECT_EQUAL( 0u, mesh->getMorphTargetCount() );
+}
+
 SW_TEST_FILE_END()

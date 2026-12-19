@@ -22,13 +22,6 @@ namespace sw
                                                     SPIRVOp::ExecutionMode, SPIRVOp::Capability, SPIRVOp::ModuleProcessed, SPIRVOp::ExecutionModeID };
                 return VectorUtil::contains( arrPreamble, opcode );
             }
-
-            /** @brief 매직이 맞고 단어로 나뉘는 모듈이면 단어 수, 아니면 0 입니다. */
-            static size_t countWords( const vector<uint8>& bytecode )
-            {
-                const bool bShaped = bytecode.size() >= 20 && ( bytecode.size() % 4 ) == 0;
-                return bShaped && reinterpret_cast<const uint32*>( bytecode.data() )[0] == ShaderReflectionUtil::kSPIRVMagic ? bytecode.size() / 4 : 0;
-            }
         };
     } // namespace
 
@@ -41,75 +34,55 @@ namespace sw
 
     void SPIRVOpenGLPatch::patchBuiltins( vector<uint8>& ioBytecode )
     {
-        const size_t wordCount = SPIRVOpenGLPatchInternal::countWords( ioBytecode );
-        uint32*      pWord     = reinterpret_cast<uint32*>( ioBytecode.data() );
-        size_t       offset    = 5;
-        while ( offset < wordCount )
+        uint32* const pWord = reinterpret_cast<uint32*>( ioBytecode.data() );
+        (void)ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::countSPIRVWords( ioBytecode ), []( uint32* pInst, uint32 length, SPIRVOp opcode )
         {
-            const SPIRVOp opcode = static_cast<SPIRVOp>( pWord[offset] & 0xFFFFu );
-            const uint32  length = pWord[offset] >> 16;
-            if ( length == 0 || offset + length > wordCount )
-                break;
             uint32*    pValue             = nullptr;
-            const bool bMemberBuiltIn     = opcode == SPIRVOp::MemberDecorate && length >= 5 && static_cast<SPIRVDecoration>( pWord[offset + 3] ) == SPIRVDecoration::BuiltIn;
-            const bool bBuiltInDecoration = opcode == SPIRVOp::Decorate && length >= 4 && static_cast<SPIRVDecoration>( pWord[offset + 2] ) == SPIRVDecoration::BuiltIn;
+            const bool bMemberBuiltIn     = opcode == SPIRVOp::MemberDecorate && length >= 5 && static_cast<SPIRVDecoration>( pInst[3] ) == SPIRVDecoration::BuiltIn;
+            const bool bBuiltInDecoration = opcode == SPIRVOp::Decorate && length >= 4 && static_cast<SPIRVDecoration>( pInst[2] ) == SPIRVDecoration::BuiltIn;
             if ( bBuiltInDecoration )
-                pValue = &pWord[offset + 3];
+                pValue = &pInst[3];
             else if ( bMemberBuiltIn )
-                pValue = &pWord[offset + 4];
-            if ( pValue != nullptr )
-            {
-                const SPIRVBuiltIn builtIn = static_cast<SPIRVBuiltIn>( *pValue );
-                if ( builtIn == SPIRVBuiltIn::InstanceIndex )
-                    *pValue = static_cast<uint32>( SPIRVBuiltIn::InstanceID );
-                else if ( builtIn == SPIRVBuiltIn::VertexIndex )
-                    *pValue = static_cast<uint32>( SPIRVBuiltIn::VertexID );
-            }
-            offset += length;
-        }
+                pValue = &pInst[4];
+            if ( pValue == nullptr )
+                return;
+            const SPIRVBuiltIn builtIn = static_cast<SPIRVBuiltIn>( *pValue );
+            if ( builtIn == SPIRVBuiltIn::InstanceIndex )
+                *pValue = static_cast<uint32>( SPIRVBuiltIn::InstanceID );
+            else if ( builtIn == SPIRVBuiltIn::VertexIndex )
+                *pValue = static_cast<uint32>( SPIRVBuiltIn::VertexID );
+        } );
     }
 
     void SPIRVOpenGLPatch::patchFragmentOriginLowerLeft( vector<uint8>& ioBytecode )
     {
-        const size_t wordCount = SPIRVOpenGLPatchInternal::countWords( ioBytecode );
-        uint32*      pWord     = reinterpret_cast<uint32*>( ioBytecode.data() );
-        size_t       offset    = 5;
-        while ( offset < wordCount )
+        uint32* const pWord = reinterpret_cast<uint32*>( ioBytecode.data() );
+        (void)ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::countSPIRVWords( ioBytecode ), []( uint32* pInst, uint32 length, SPIRVOp opcode )
         {
-            const SPIRVOp opcode = static_cast<SPIRVOp>( pWord[offset] & 0xFFFFu );
-            const uint32  length = pWord[offset] >> 16;
-            if ( length == 0 || offset + length > wordCount )
-                return;
             // OpExecutionMode <진입점> <모드>
-            const bool bOriginUpperLeft = length >= 3 && static_cast<SPIRVExecutionMode>( pWord[offset + 2] ) == SPIRVExecutionMode::OriginUpperLeft;
+            const bool bOriginUpperLeft = length >= 3 && static_cast<SPIRVExecutionMode>( pInst[2] ) == SPIRVExecutionMode::OriginUpperLeft;
             if ( opcode == SPIRVOp::ExecutionMode && bOriginUpperLeft )
-                pWord[offset + 2] = static_cast<uint32>( SPIRVExecutionMode::OriginLowerLeft );
-            offset += length;
-        }
+                pInst[2] = static_cast<uint32>( SPIRVExecutionMode::OriginLowerLeft );
+        } );
     }
 
     void SPIRVOpenGLPatch::nameStructMembers( vector<uint8>& ioBytecode )
     {
-        const size_t                      wordCount = SPIRVOpenGLPatchInternal::countWords( ioBytecode );
-        const uint32*                     pWord     = reinterpret_cast<const uint32*>( ioBytecode.data() );
+        const uint32* const               pWord = reinterpret_cast<const uint32*>( ioBytecode.data() );
         vector<std::pair<uint32, uint32>> listStruct; // (구조체 번호, 멤버 수)
         unordered_set<uint64>             setNamed;   // (구조체 번호 << 32) | 멤버
         size_t                            insertAt = 0;
-        size_t                            offset   = 5;
-        while ( offset < wordCount )
-        {
-            const SPIRVOp opcode = static_cast<SPIRVOp>( pWord[offset] & 0xFFFFu );
-            const uint32  length = pWord[offset] >> 16;
-            if ( length == 0 || offset + length > wordCount )
-                return; // 깨진 모듈은 건드리지 않는다
+        const bool                        bWhole   = ShaderReflectionUtil::forEachSPIRVInstruction( pWord, ShaderReflectionUtil::countSPIRVWords( ioBytecode ), [&]( const uint32* pInst, uint32 length, SPIRVOp opcode )
+                                 {
             if ( insertAt == 0 && SPIRVOpenGLPatchInternal::isPreambleOpcode( opcode ) == false )
-                insertAt = offset;
+                insertAt = static_cast<size_t>( pInst - pWord );
             if ( opcode == SPIRVOp::TypeStruct && length >= 2 )
-                listStruct.emplace_back( pWord[offset + 1], length - 2u );
+                listStruct.emplace_back( pInst[1], length - 2u );
             if ( opcode == SPIRVOp::MemberName && length >= 4 )
-                setNamed.insert( ( static_cast<uint64>( pWord[offset + 1] ) << 32 ) | pWord[offset + 2] );
-            offset += length;
-        }
+                setNamed.insert( ( static_cast<uint64>( pInst[1] ) << 32 ) | pInst[2] );
+        } );
+        if ( bWhole == false )
+            return; // 깨진 모듈은 건드리지 않는다
         vector<uint32> listInsert;
         for ( const auto& [structID, memberCount] : listStruct )
         {

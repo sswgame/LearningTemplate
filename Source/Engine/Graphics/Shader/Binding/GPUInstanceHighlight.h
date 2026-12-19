@@ -34,12 +34,10 @@ namespace sw
         {
             if ( style == InstanceHighlightStyle::None )
                 return 0u;
-            const uint32  red     = static_cast<uint32>( unorm8::fromFloat( color._x ).getRaw() );
-            const uint32  green   = static_cast<uint32>( unorm8::fromFloat( color._y ).getRaw() );
-            const uint32  blue    = static_cast<uint32>( unorm8::fromFloat( color._z ).getRaw() );
+            const uint32  rgb     = PackUtil::packUnorm8x4( float4{ color, 0.0f } );             // 알파 바이트는 0 이고 방식 · 불투명도가 덮는다
             const float32 clamped = opacity > 0.0f ? ( opacity < 1.0f ? opacity : 1.0f ) : 0.0f; // NaN 은 0 이다
             const uint32  alpha   = MathUtil::roundToInt<uint32>( clamped * static_cast<float32>( kOpacityMax ) );
-            return red | ( green << 8 ) | ( blue << 16 ) | ( static_cast<uint32>( style ) << kStyleShift ) | ( alpha << kOpacityShift );
+            return rgb | ( static_cast<uint32>( style ) << kStyleShift ) | ( alpha << kOpacityShift );
         }
         /** @brief 강조 하나를 담습니다(렌더러의 인스턴스 수집이 부른다). */
         static uint32 pack( const InstanceHighlight& highlight ) { return pack( highlight._style, highlight._color, highlight._opacity ); }

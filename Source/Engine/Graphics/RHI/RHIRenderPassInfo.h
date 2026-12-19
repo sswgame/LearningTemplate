@@ -60,6 +60,16 @@ namespace sw
 
         /** @brief 기본값(타깃 없음, 로드 동작 Clear, 저장 동작 Store, 깊이 클리어 1.0)으로 만듭니다. */
         RHIRenderPassInfo() noexcept;
+
+        /** @brief 거는 컬러 타깃 수입니다. 컬러를 걸지 않으면 0, 컬러 수 0 에 컬러를 걸면 0 번 하나(백엔드 전부 같은 규칙), 상한은 `kMaxColorAttachments` 다. */
+        [[nodiscard]] uint32 getBoundColorCount() const
+        {
+            if ( _bBindColor == SW_FALSE )
+                return 0;
+            if ( _colorTargetCount == 0 )
+                return 1;
+            return _colorTargetCount < kMaxColorAttachments ? _colorTargetCount : kMaxColorAttachments;
+        }
     };
 
     /** @brief 렌더 패스의 컬러 첨부 하나입니다(`RHIRenderPassBeginInfo::colors`). */

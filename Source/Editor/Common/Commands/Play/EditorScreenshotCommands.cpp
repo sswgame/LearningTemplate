@@ -11,8 +11,7 @@
 
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Renderer/Capture/ScreenshotLocalTime.h"
-#include "Engine/Renderer/RenderThread.h"
+#include "Engine/Renderer/Capture/RenderTargetImageFile.h"
 
 namespace sw::editor
 {
@@ -23,7 +22,7 @@ namespace sw::editor
             /** @brief 결과를 기다리는 요청 하나입니다. */
             struct PendingCapture
             {
-                uint32 _ticket{ 0 }; ///< `RenderThread::requestScreenshot` 의 표
+                uint32 _ticket{ 0 }; ///< `ScreenshotRequestQueueSubsystem::requestScreenshot` 의 표
                 string _path{};      ///< 그 요청의 파일 경로(알림이 보인다)
             };
 
@@ -44,7 +43,7 @@ namespace sw::editor
                 // 제 표의 결과만 읽는다 — 같은 실행의 다른 요청(시작 인자 사진 · 미리보기 창)과 섞이지 않는다.
                 PendingCapture pending;
                 pending._path   = absolutePath->str();
-                pending._ticket = RenderThread::requestScreenshot( *absolutePath, sourceTexture, RHIFormat::R8G8B8A8_UNORM );
+                pending._ticket = ScreenshotRequestQueueSubsystem::requestScreenshot( *absolutePath, sourceTexture, RHIFormat::R8G8B8A8_UNORM );
                 if ( pending._ticket != 0 )
                     getState()._listPending.push_back( std::move( pending ) );
             }
@@ -69,7 +68,7 @@ namespace sw::editor
 {
     void EditorScreenshotCommands::captureGameView()
     {
-        EditorScreenshotCommandsInternal::request( ScreenshotLocalTime::makeDefaultPathNow().str(), nullptr );
+        EditorScreenshotCommandsInternal::request( RenderTargetImageFile::makeScreenshotPathNow().str(), nullptr );
     }
 
     void EditorScreenshotCommands::captureSceneView()
@@ -81,7 +80,7 @@ namespace sw::editor
             editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotNoSceneView" ), NotificationKind::Warning } );
             return;
         }
-        EditorScreenshotCommandsInternal::request( ScreenshotLocalTime::makeDefaultPathNow().str(), renderTarget );
+        EditorScreenshotCommandsInternal::request( RenderTargetImageFile::makeScreenshotPathNow().str(), renderTarget );
     }
 
     void EditorScreenshotCommands::captureFocusedView()
@@ -102,7 +101,7 @@ namespace sw::editor
         using Internal = EditorScreenshotCommandsInternal;
         VectorUtil::removeIf( Internal::getState()._listPending, []( const Internal::PendingCapture& pending )
         {
-            const ScreenshotTicketState state = RenderThread::findScreenshotResult( pending._ticket );
+            const ScreenshotTicketState state = ScreenshotRequestQueueSubsystem::findScreenshotResult( pending._ticket );
             if ( state == ScreenshotTicketState::Pending )
                 return false;
             Internal::notify( state, pending._path );

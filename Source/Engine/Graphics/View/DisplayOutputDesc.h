@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/DisplayEncoding.h"
 
 #include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 
@@ -24,11 +25,17 @@ namespace sw
     {
         REFLECT_BODY();
 
+        /// @brief 휘도 칸의 범위(nits)입니다. 편집 범위(PROPERTY)와 콘솔 · 명령줄 변수(`gv_displayPaperWhite` · `gv_displayMaxLuminance`)가 함께 쓴다. 최대 휘도의 상한은 PQ 가 나타내는 끝이다.
+        static constexpr float32 kMinPaperWhiteNits   = 80.0f;
+        static constexpr float32 kMaxPaperWhiteNits   = 500.0f;
+        static constexpr float32 kMinMaxLuminanceNits = 100.0f;
+        static constexpr float32 kMaxMaxLuminanceNits = DisplayEncoding::kPQMaxNits;
+
         PROPERTY( Tooltip = "Output color space: SRGBNonLinear (SDR), HDR10ST2084 (HDR10 PQ) or ExtendedSRGBLinear (scRGB)" )
         RHIColorSpace _colorSpace{ RHIColorSpace::SRGBNonLinear };
-        PROPERTY( Min = 80.0, Max = 500.0, Units = nits, Tooltip = "Luminance of scene white and of the UI in HDR" )
+        PROPERTY( Min = DisplayOutputDesc::kMinPaperWhiteNits, Max = DisplayOutputDesc::kMaxPaperWhiteNits, Units = nits, Tooltip = "Luminance of scene white and of the UI in HDR" )
         float32 _paperWhiteNits{ 200.0f };
-        PROPERTY( Min = 100.0, Max = 10000.0, Tooltip = "Peak luminance (nits) the tone curve maps to in HDR" )
+        PROPERTY( Min = DisplayOutputDesc::kMinMaxLuminanceNits, Max = DisplayOutputDesc::kMaxMaxLuminanceNits, Tooltip = "Peak luminance (nits) the tone curve maps to in HDR" )
         float32 _maxLuminanceNits{ 1000.0f };
 
         /**

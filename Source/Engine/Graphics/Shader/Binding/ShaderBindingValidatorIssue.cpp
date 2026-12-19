@@ -75,17 +75,18 @@ namespace sw
                 const utf8* _pLetter;        ///< HLSL 레지스터 글자(b · t · u · s)
                 uint32      _dx12SlotLimit;  ///< DX12 space0 루트 시그니처의 슬롯 수. 0 이면 검사하지 않는다
                 uint32      _vulkanKindMask; ///< Vulkan 세트 0 의 이 범위가 받는 종류 비트
+                uint32      _vulkanShift;    ///< Vulkan 세트 0 에서 이 범위가 시작하는 binding(`shaderslot::vk::kBShift` 등). 범위가 없으면 0
             };
 
             // SPIR-V 는 읽기/쓰기 구조버퍼를 구분하지 않으므로 t/u 범위 모두 StorageBuffer 를 받습니다. 표 초기화가 클래스 안이라 makeKindBit 대신 시프트를 그대로 쓴다.
             static constexpr uint32 kStorageKindMask = ( 1u << static_cast<uint32>( ShaderBindingKind::StructuredBuffer ) ) | ( 1u << static_cast<uint32>( ShaderBindingKind::RwStructuredBuffer ) );
 
             static constexpr auto kArrRegisterClassRow = makeKeyedEnumTable<RegisterClass, RegisterClassRow>( {
-                { RegisterClass::ConstantBuffer, { "b", shaderslot::kConstantBufferSlotCount, 1u << static_cast<uint32>( ShaderBindingKind::ConstantBuffer ) }},
-                { RegisterClass::ShaderResource,                                                          { "t", shaderslot::kSRVSlotCount, kStorageKindMask }},
-                {RegisterClass::UnorderedAccess,                                                   { "u", shaderslot::kComputeUAVSlotCount, kStorageKindMask }},
-                {        RegisterClass::Sampler,                                                                   { "s", shaderslot::kStaticSamplerCount, 0 }},
-                {          RegisterClass::Other,                                                                                                 { "?", 0, 0 }},
+                { RegisterClass::ConstantBuffer, { "b", shaderslot::kConstantBufferSlotCount, 1u << static_cast<uint32>( ShaderBindingKind::ConstantBuffer ), shaderslot::vk::kBShift }},
+                { RegisterClass::ShaderResource,                                                          { "t", shaderslot::kSRVSlotCount, kStorageKindMask, shaderslot::vk::kTShift }},
+                {RegisterClass::UnorderedAccess,                                                   { "u", shaderslot::kComputeUAVSlotCount, kStorageKindMask, shaderslot::vk::kUShift }},
+                {        RegisterClass::Sampler,                                                                                         { "s", shaderslot::kStaticSamplerCount, 0, 0 }},
+                {          RegisterClass::Other,                                                                                                                       { "?", 0, 0, 0 }},
             } );
 
             static constexpr auto kArrGlNamespaceName = makeKeyedEnumTable<GlNamespace, const utf8*>( {
@@ -108,14 +109,14 @@ namespace sw
             }
 
             /**
-             * @brief 엔진 상수 버퍼 @p buffer 의 필드 이름을 C++ 가 그 버퍼의 값으로 채우는지 반환합니다. `kEngineConstantNames` 의 이름 가운데 `EngineConstantInfo::getBuffer` 가 @p buffer 인 것과,
+             * @brief 엔진 상수 버퍼 @p buffer 의 필드 이름을 C++ 가 그 버퍼의 값으로 채우는지 반환합니다. `kEngineConstants` 의 이름 가운데 `EngineConstantInfo::getBuffer` 가 @p buffer 인 것과,
              *        바인더가 레지스트리 번호로 채우는 bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)이 그렇다. 번호는 패스가 등록하므로 번호 칸은 PassCB 에만 둔다.
              */
             static bool isEngineBufferField( string_view name, EngineConstantBuffer buffer )
             {
                 for ( const EngineConstant constant : EnumRange<EngineConstant>{} )
                 {
-                    if ( name == shaderslot::kEngineConstantNames[constant] )
+                    if ( name == shaderslot::kEngineConstants[constant]._pName )
                         return EngineConstantInfo::getBuffer( constant ) == buffer;
                 }
                 shaderslot::BindlessIndexField indexField{};
@@ -169,19 +170,11 @@ namespace sw
             /// @brief Vulkan 세트 0 의 레지스터 범위가 이 종류를 받는지 반환합니다(`RegisterClassRow::_vulkanKindMask`).
             static bool vulkanRangeAcceptsKind( RegisterClass rangeClass, ShaderBindingKind kind ) { return ( kArrRegisterClassRow[rangeClass]._vulkanKindMask & makeKindBit( kind ) ) != 0; }
 
-            struct ReflectedBinding
-            {
-                string            _name;
-                ShaderBindingKind _kind{ ShaderBindingKind::Unknown };
-                uint32            _space{ 0 };
-                uint32            _bindPoint{ 0 };
-                uint32            _bindCount{ kUnknownCount }; ///< 리소스 목록에서 왔으면 배열 크기(무제한=0), CB 목록만 있으면 모름
-
-                static constexpr uint32 kUnknownCount = constant::invalid_index::kUint32;
-            };
+            /// @brief CB 목록에서만 온 줄의 `ShaderReflectedBinding::_bindCount` 입니다(배열 크기를 모름). 리소스 목록에서 온 줄은 배열 크기(무제한=0)다.
+            static constexpr uint32 kUnknownCount = constant::invalid_index::kUint32;
 
             /// @brief CB 목록과 리소스 목록을 (이름, 종류)로 중복 없이 합칩니다. DX 리플렉션은 cbuffer 를 양쪽에 다 넣습니다.
-            static void collect( const ShaderReflectionData& reflection, vector<ReflectedBinding>& outList )
+            static void collect( const ShaderReflectionData& reflection, vector<ShaderReflectedBinding>& outList )
             {
                 // 리소스 목록이 바인딩 위치의 1차 출처다(cbuffer 도 여기 들어 있다). CB 목록은 그 다음이다. 리플렉터가
                 // CB 쪽 bindPoint 를 못 채우는 경우가 있다(DXIL, move 뒤 이름 비교).
@@ -192,24 +185,24 @@ namespace sw
                 }
                 for ( const ShaderBufferInfo& cb : reflection._listConstantBuffer )
                 {
-                    pushUnique( outList, cb._name, ShaderBindingKind::ConstantBuffer, cb._registerSpace, cb._bindPoint, ReflectedBinding::kUnknownCount );
+                    pushUnique( outList, cb._name, ShaderBindingKind::ConstantBuffer, cb._registerSpace, cb._bindPoint, kUnknownCount );
                 }
             }
 
             /// @brief 같은 (이름, 종류)가 이미 있으면 넣지 않습니다.
-            static void pushUnique( vector<ReflectedBinding>& outList, const string& name, ShaderBindingKind kind, uint32 space, uint32 bindPoint, uint32 bindCount )
+            static void pushUnique( vector<ShaderReflectedBinding>& outList, const string& name, ShaderBindingKind kind, uint32 space, uint32 bindPoint, uint32 bindCount )
             {
-                for ( const ReflectedBinding& reflected : outList )
+                for ( const ShaderReflectedBinding& reflected : outList )
                 {
                     if ( reflected._name == name && reflected._kind == kind )
                         return;
                 }
-                ReflectedBinding reflected{};
-                reflected._name      = name;
-                reflected._kind      = kind;
-                reflected._space     = space;
-                reflected._bindPoint = bindPoint;
-                reflected._bindCount = bindCount;
+                ShaderReflectedBinding reflected{};
+                reflected._name          = name;
+                reflected._kind          = kind;
+                reflected._registerSpace = space;
+                reflected._bindPoint     = bindPoint;
+                reflected._bindCount     = bindCount;
                 outList.push_back( std::move( reflected ) );
             }
 
@@ -269,86 +262,65 @@ namespace sw
             return at( 0, shift + reg );
         }
 
+        /// @brief 슬롯 리소스(b# · t# · u# 버퍼) 하나를 더합니다. DX11 · DX12 는 (space 0, @p reg), Vulkan 은 종류의 범위 시프트를 더한 세트 0 binding,
+        ///        GL 은 u# 만 SSBO `SW_GL_UAV_BINDING0 + #` 이고 나머지는 @p reg 그대로입니다.
+        void addSlot( vector<ShaderReservedBinding>& list, string name, ShaderBindingKind kind, uint32 reg )
+        {
+            using Internal         = ShaderBindingValidatorInternal;
+            const uint32 vkShift   = Internal::kArrRegisterClassRow[Internal::getRegisterClassOf( kind )]._vulkanShift;
+            const uint32 glBinding = kind == ShaderBindingKind::RwStructuredBuffer ? shaderslot::gl::kUAVBinding0 + reg : reg;
+            addReserved( list, std::move( name ), kind, slotAt( 0, reg ), slotAt( 0, reg ), slotAt( vkShift, reg ), slotAt( 0, glBinding ) );
+        }
+
         /// @brief 계약 표를 짓습니다. 값은 모두 shaderslot 에서 옵니다. 백엔드가 선언하지 않는 자리는 none() 입니다. 줄마다 리소스 하나인 등록 목록이라 나누지 않는다.
         vector<ShaderReservedBinding> buildReservedBindings()
         {
-            namespace vk = shaderslot::vk;
             vector<ShaderReservedBinding> list;
-            // 슬롯 리소스는 DX11 · DX12 · GL 이 (space 0, register) 로 같고, Vulkan 만 세트 0 의 시프트된 binding 이다.
-
             // 상수버퍼: b0 PassCB · b3 ViewCB · b4 FrameCB · b1 MaterialCB · 컴퓨트 b0
-            addReserved( list, shaderslot::cbname::kPass, ShaderBindingKind::ConstantBuffer,
-                         slotAt( 0, shaderslot::kPassConstantBuffer ), slotAt( 0, shaderslot::kPassConstantBuffer ), slotAt( vk::kBShift, shaderslot::kPassConstantBuffer ), slotAt( 0, shaderslot::kPassConstantBuffer ) );
-            addReserved( list, shaderslot::cbname::kView, ShaderBindingKind::ConstantBuffer,
-                         slotAt( 0, shaderslot::kViewConstantBuffer ), slotAt( 0, shaderslot::kViewConstantBuffer ), slotAt( vk::kBShift, shaderslot::kViewConstantBuffer ), slotAt( 0, shaderslot::kViewConstantBuffer ) );
-            addReserved( list, shaderslot::cbname::kFrame, ShaderBindingKind::ConstantBuffer,
-                         slotAt( 0, shaderslot::kFrameConstantBuffer ), slotAt( 0, shaderslot::kFrameConstantBuffer ), slotAt( vk::kBShift, shaderslot::kFrameConstantBuffer ), slotAt( 0, shaderslot::kFrameConstantBuffer ) );
-            addReserved( list, shaderslot::cbname::kMaterial, ShaderBindingKind::ConstantBuffer,
-                         slotAt( 0, shaderslot::kMaterialConstantBuffer ), slotAt( 0, shaderslot::kMaterialConstantBuffer ), slotAt( vk::kBShift, shaderslot::kMaterialConstantBuffer ), slotAt( 0, shaderslot::kMaterialConstantBuffer ) );
-            addReserved( list, shaderslot::cbname::kCull, ShaderBindingKind::ConstantBuffer,
-                         slotAt( 0, shaderslot::kComputeConstantBuffer ), slotAt( 0, shaderslot::kComputeConstantBuffer ), slotAt( vk::kBShift, shaderslot::kComputeConstantBuffer ), slotAt( 0, shaderslot::kComputeConstantBuffer ) );
-            addReserved( list, shaderslot::cbname::kSort, ShaderBindingKind::ConstantBuffer,
-                         slotAt( 0, shaderslot::kComputeConstantBuffer ), slotAt( 0, shaderslot::kComputeConstantBuffer ), slotAt( vk::kBShift, shaderslot::kComputeConstantBuffer ), slotAt( 0, shaderslot::kComputeConstantBuffer ) );
-            addReserved( list, shaderslot::cbname::kAnimation, ShaderBindingKind::ConstantBuffer,
-                         slotAt( 0, shaderslot::kComputeConstantBuffer ), slotAt( 0, shaderslot::kComputeConstantBuffer ), slotAt( vk::kBShift, shaderslot::kComputeConstantBuffer ), slotAt( 0, shaderslot::kComputeConstantBuffer ) );
+            addSlot( list, shaderslot::cbname::kPass, ShaderBindingKind::ConstantBuffer, shaderslot::kPassConstantBuffer );
+            addSlot( list, shaderslot::cbname::kView, ShaderBindingKind::ConstantBuffer, shaderslot::kViewConstantBuffer );
+            addSlot( list, shaderslot::cbname::kFrame, ShaderBindingKind::ConstantBuffer, shaderslot::kFrameConstantBuffer );
+            addSlot( list, shaderslot::cbname::kMaterial, ShaderBindingKind::ConstantBuffer, shaderslot::kMaterialConstantBuffer );
+            addSlot( list, shaderslot::cbname::kCull, ShaderBindingKind::ConstantBuffer, shaderslot::kComputeConstantBuffer );
+            addSlot( list, shaderslot::cbname::kSort, ShaderBindingKind::ConstantBuffer, shaderslot::kComputeConstantBuffer );
+            addSlot( list, shaderslot::cbname::kAnimation, ShaderBindingKind::ConstantBuffer, shaderslot::kComputeConstantBuffer );
             // 루트/푸시 상수 블록: DX12 b0 space2, DX11 · GL b2 에뮬. Vulkan 은 푸시 상수라 바인딩 자리가 없다(리플렉션에 안 나온다).
             addReserved( list, shaderslot::cbname::kRootConstants, ShaderBindingKind::ConstantBuffer,
                          slotAt( 0, shaderslot::kRootConstantEmulationSlot ), at( shaderslot::kRootConstantSpace, shaderslot::kRootConstantRegister ), none(), slotAt( 0, shaderslot::kRootConstantEmulationSlot ) );
-            // GPUScene 버퍼: 인스턴스 t4, 머티리얼 데이터 t5 (네 백엔드 공통)
-            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Instances], ShaderBindingKind::StructuredBuffer,
-                         slotAt( 0, shaderslot::kInstanceBuffer ), slotAt( 0, shaderslot::kInstanceBuffer ), slotAt( vk::kTShift, shaderslot::kInstanceBuffer ), slotAt( 0, shaderslot::kInstanceBuffer ) );
-            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials], ShaderBindingKind::StructuredBuffer,
-                         slotAt( 0, shaderslot::kMaterialBuffer ), slotAt( 0, shaderslot::kMaterialBuffer ), slotAt( vk::kTShift, shaderslot::kMaterialBuffer ), slotAt( 0, shaderslot::kMaterialBuffer ) );
-            // 컬링이 만든 가시 인스턴스 ID 목록: 그래픽스 t6 (네 백엔드 공통).
-            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::VisibleInstanceIDs], ShaderBindingKind::StructuredBuffer,
-                         slotAt( 0, shaderslot::kVisibleInstanceBuffer ), slotAt( 0, shaderslot::kVisibleInstanceBuffer ),
-                         slotAt( vk::kTShift, shaderslot::kVisibleInstanceBuffer ), slotAt( 0, shaderslot::kVisibleInstanceBuffer ) );
-            // GPU 가 변형한 정점 풀 t7 · 씬 라이트 목록 t8 (네 백엔드 공통).
-            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::MorphVertices], ShaderBindingKind::StructuredBuffer,
-                         slotAt( 0, shaderslot::kMorphVertexBuffer ), slotAt( 0, shaderslot::kMorphVertexBuffer ), slotAt( vk::kTShift, shaderslot::kMorphVertexBuffer ), slotAt( 0, shaderslot::kMorphVertexBuffer ) );
-            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Lights], ShaderBindingKind::StructuredBuffer,
-                         slotAt( 0, shaderslot::kLightBuffer ), slotAt( 0, shaderslot::kLightBuffer ), slotAt( vk::kTShift, shaderslot::kLightBuffer ), slotAt( 0, shaderslot::kLightBuffer ) );
-            // 씬 배치 표: 그래픽스 t9 (네 백엔드 공통). 정점 셰이더가 자기 배치 번호로 읽는다.
-            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Batches], ShaderBindingKind::StructuredBuffer,
-                         slotAt( 0, shaderslot::kBatchBuffer ), slotAt( 0, shaderslot::kBatchBuffer ), slotAt( vk::kTShift, shaderslot::kBatchBuffer ), slotAt( 0, shaderslot::kBatchBuffer ) );
-            // 정점 애니메이션(VAT) 표: 그래픽스 t10 (네 백엔드 공통). 먼 군중의 정점 셰이더가 인스턴스 시각으로 읽는다.
-            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::VertexAnimation], ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kVertexAnimationBuffer ),
-                         slotAt( 0, shaderslot::kVertexAnimationBuffer ), slotAt( vk::kTShift, shaderslot::kVertexAnimationBuffer ), slotAt( 0, shaderslot::kVertexAnimationBuffer ) );
+            // 엔진 구조 버퍼(네 백엔드 공통): 인스턴스 t4 · 머티리얼 데이터 t5 · 가시 인스턴스 ID t6 · 변형 정점 t7 · 라이트 t8 · 배치 표 t9 · VAT t10.
+            const auto addEngineBuffer = [&list]( EngineStructuredBuffer buffer, uint32 reg )
+            { addSlot( list, shaderslot::kEngineStructuredBufferNames[buffer], ShaderBindingKind::StructuredBuffer, reg ); };
+            addEngineBuffer( EngineStructuredBuffer::Instances, shaderslot::kInstanceBuffer );
+            addEngineBuffer( EngineStructuredBuffer::Materials, shaderslot::kMaterialBuffer );
+            addEngineBuffer( EngineStructuredBuffer::VisibleInstanceIDs, shaderslot::kVisibleInstanceBuffer );
+            addEngineBuffer( EngineStructuredBuffer::MorphVertices, shaderslot::kMorphVertexBuffer );
+            addEngineBuffer( EngineStructuredBuffer::Lights, shaderslot::kLightBuffer );
+            addEngineBuffer( EngineStructuredBuffer::Batches, shaderslot::kBatchBuffer );
+            addEngineBuffer( EngineStructuredBuffer::VertexAnimation, shaderslot::kVertexAnimationBuffer );
             // 패스 전용 버퍼 t11 (네 백엔드 공통): 캔버스 사각형(canvas.hlsl) · 입자(particle.hlsl). 정점 · 픽셀 셰이더가 (루트 상수의 시작 + SV_InstanceID) 번째를 읽는다.
             // 그림자 패스의 타일 표도 같은 칸이다(binding.hlsli — 인스턴스의 컬링 슬롯으로 원소를 고른다).
-            addReserved( list, shaderslot::resname::kCanvasQuads, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ),
-                         slotAt( vk::kTShift, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ) );
-            addReserved( list, shaderslot::resname::kParticles, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ),
-                         slotAt( vk::kTShift, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ) );
-            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::ShadowTiles], ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ),
-                         slotAt( vk::kTShift, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ) );
+            addSlot( list, shaderslot::resname::kCanvasQuads, ShaderBindingKind::StructuredBuffer, shaderslot::kPassBuffer );
+            addSlot( list, shaderslot::resname::kParticles, ShaderBindingKind::StructuredBuffer, shaderslot::kPassBuffer );
+            addEngineBuffer( EngineStructuredBuffer::ShadowTiles, shaderslot::kPassBuffer );
             // 입자 순서 목록 t3 (네 백엔드 공통 — 비어 있던 t0..t3 의 칸): 입자 정점 셰이더가 (루트 상수의 구간 + SV_InstanceID) 번째 칸에서 입자 번호를 읽는다.
-            addReserved( list, shaderslot::resname::kParticleOrder, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kParticleOrderBuffer ),
-                         slotAt( 0, shaderslot::kParticleOrderBuffer ), slotAt( vk::kTShift, shaderslot::kParticleOrderBuffer ), slotAt( 0, shaderslot::kParticleOrderBuffer ) );
-            // 라이트 그리드 t12 (네 백엔드 공통): 조명 식의 커서(lighting.hlsli LightGrid::loadWord)가 읽는다.
-            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::LightGrid], ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kLightGridBuffer ), slotAt( 0, shaderslot::kLightGridBuffer ),
-                         slotAt( vk::kTShift, shaderslot::kLightGridBuffer ), slotAt( 0, shaderslot::kLightGridBuffer ) );
-            // 라이트 프로브 t13 (네 백엔드 공통): 조명 식이 프로브 볼륨 원소를 만나면 읽는다(lighting.hlsli LightProbe::load).
-            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::LightProbes], ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kLightProbeBuffer ), slotAt( 0, shaderslot::kLightProbeBuffer ),
-                         slotAt( vk::kTShift, shaderslot::kLightProbeBuffer ), slotAt( 0, shaderslot::kLightProbeBuffer ) );
-            // 스킨 칸 표 t14 (네 백엔드 공통): 정점 셰이더가 인스턴스의 스킨 칸으로 결과 시작을 읽는다(binding.hlsli MorphPool::loadSkinResultOffset).
-            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::SkinResultOffsets], ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kSkinResultOffsetBuffer ), slotAt( 0, shaderslot::kSkinResultOffsetBuffer ),
-                         slotAt( vk::kTShift, shaderslot::kSkinResultOffsetBuffer ), slotAt( 0, shaderslot::kSkinResultOffsetBuffer ) );
-            // 지난 월드 행렬 t15 (네 백엔드 공통): 화면 속도를 쓰는 지오메트리 패스의 정점 셰이더가 인스턴스 번호로 읽는다(binding.hlsli InstanceData::loadPreviousWorld).
-            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::PreviousInstanceWorlds], ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPreviousInstanceWorldBuffer ),
-                         slotAt( 0, shaderslot::kPreviousInstanceWorldBuffer ), slotAt( vk::kTShift, shaderslot::kPreviousInstanceWorldBuffer ), slotAt( 0, shaderslot::kPreviousInstanceWorldBuffer ) );
-            // light_grid 컴퓨트: 라이트 t0 · 뷰 정보 t1 읽기, 그리드 u0 쓰기. GL 의 u# 은 SSBO SW_GL_UAV_BINDING0 + #.
-            addReserved( list, LightGridShader::kParameters[LightGridShader::Lights]._pName, ShaderBindingKind::StructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kTShift, 0 ), slotAt( 0, 0 ) );
-            addReserved( list, LightGridShader::kParameters[LightGridShader::Views]._pName, ShaderBindingKind::StructuredBuffer, slotAt( 0, 1 ), slotAt( 0, 1 ), slotAt( vk::kTShift, 1 ), slotAt( 0, 1 ) );
-            addReserved( list, LightGridShader::kParameters[LightGridShader::Grid]._pName, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kUShift, 0 ), slotAt( 0, shaderslot::gl::kUAVBinding0 ) );
-            // gpu_cull 컴퓨트: t0/t1 읽기, u0/u1 쓰기. GL 의 u# 은 SSBO SW_GL_UAV_BINDING0 + #.
-            addReserved( list, GPUCullShader::kParameters[GPUCullShader::Instances]._pName, ShaderBindingKind::StructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kTShift, 0 ), slotAt( 0, 0 ) );
-            addReserved( list, GPUCullShader::kParameters[GPUCullShader::BatchInfo]._pName, ShaderBindingKind::StructuredBuffer, slotAt( 0, 1 ), slotAt( 0, 1 ), slotAt( vk::kTShift, 1 ), slotAt( 0, 1 ) );
-            addReserved( list, GPUCullShader::kParameters[GPUCullShader::IndirectArgs]._pName, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kUShift, 0 ), slotAt( 0, shaderslot::gl::kUAVBinding0 ) );
-            addReserved( list, GPUCullShader::kParameters[GPUCullShader::VisibleInstanceIDs]._pName, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 1 ), slotAt( 0, 1 ), slotAt( vk::kUShift, 1 ), slotAt( 0, shaderslot::gl::kUAVBinding0 + 1 ) );
-            addReserved( list, GPUCullShader::kParameters[GPUCullShader::LODState]._pName, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 2 ), slotAt( 0, 2 ), slotAt( vk::kUShift, 2 ), slotAt( 0, shaderslot::gl::kUAVBinding0 + 2 ) );
+            addSlot( list, shaderslot::resname::kParticleOrder, ShaderBindingKind::StructuredBuffer, shaderslot::kParticleOrderBuffer );
+            // 라이트 그리드 t12 · 라이트 프로브 t13 · 스킨 칸 표 t14 · 지난 월드 행렬 t15 (네 백엔드 공통).
+            addEngineBuffer( EngineStructuredBuffer::LightGrid, shaderslot::kLightGridBuffer );
+            addEngineBuffer( EngineStructuredBuffer::LightProbes, shaderslot::kLightProbeBuffer );
+            addEngineBuffer( EngineStructuredBuffer::SkinResultOffsets, shaderslot::kSkinResultOffsetBuffer );
+            addEngineBuffer( EngineStructuredBuffer::PreviousInstanceWorlds, shaderslot::kPreviousInstanceWorldBuffer );
+            // light_grid 컴퓨트: 라이트 t0 · 뷰 정보 t1 읽기, 그리드 u0 쓰기.
+            addSlot( list, LightGridShader::kParameters[LightGridShader::Lights]._pName, ShaderBindingKind::StructuredBuffer, 0 );
+            addSlot( list, LightGridShader::kParameters[LightGridShader::Views]._pName, ShaderBindingKind::StructuredBuffer, 1 );
+            addSlot( list, LightGridShader::kParameters[LightGridShader::Grid]._pName, ShaderBindingKind::RwStructuredBuffer, 0 );
+            // gpu_cull 컴퓨트: t0/t1 읽기, u0..u2 쓰기.
+            addSlot( list, GPUCullShader::kParameters[GPUCullShader::Instances]._pName, ShaderBindingKind::StructuredBuffer, 0 );
+            addSlot( list, GPUCullShader::kParameters[GPUCullShader::BatchInfo]._pName, ShaderBindingKind::StructuredBuffer, 1 );
+            addSlot( list, GPUCullShader::kParameters[GPUCullShader::IndirectArgs]._pName, ShaderBindingKind::RwStructuredBuffer, 0 );
+            addSlot( list, GPUCullShader::kParameters[GPUCullShader::VisibleInstanceIDs]._pName, ShaderBindingKind::RwStructuredBuffer, 1 );
+            addSlot( list, GPUCullShader::kParameters[GPUCullShader::LODState]._pName, ShaderBindingKind::RwStructuredBuffer, 2 );
             // instance_animation 컴퓨트: 인스턴스 버퍼를 u0 으로 고쳐 쓴다.
-            addReserved( list, InstanceAnimationShader::kParameters[InstanceAnimationShader::Instances]._pName, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kUShift, 0 ), slotAt( 0, shaderslot::gl::kUAVBinding0 ) );
+            addSlot( list, InstanceAnimationShader::kParameters[InstanceAnimationShader::Instances]._pName, ShaderBindingKind::RwStructuredBuffer, 0 );
             // 엔진 텍스처 칸 t32.. / 머티리얼 텍스처 t16..t31: 에뮬 백엔드(DX11 · GL)만. Vulkan · DX12 는 선언 자체가 없어야 한다.
             // 엔진 텍스처 칸의 GL binding 은 레지스터 번호 그대로다(머티리얼 칸과 같다). 짝 샘플러는 계약에 없다 —
             // DX11 은 정적 세트로 읽고, GL 은 결합 샘플러라 리플렉션에 샘플러 이름이 따로 나오지 않는다(binding.hlsli).
@@ -361,7 +333,7 @@ namespace sw
             {
                 const uint32 reg = shaderslot::emulated::getSlot( slot );
                 // 짝 샘플러 이름은 계약에 없다 — 셰이더가 머티리얼 칸을 짝 샘플러 없이 선언하고(binding.hlsli `SW_DECLARE_TEXTURE2D`),
-                // DX11 은 정적 세트의 머티리얼 샘플러로, GL 은 유닛에 건 머티리얼 샘플러 객체로 읽는다(OpenGLRHIDeviceInit).
+                // DX11 은 정적 세트의 머티리얼 샘플러로, GL 은 유닛에 건 머티리얼 샘플러 객체로 읽는다(`OpenGLRHIDevice::initializeInternal`).
                 addReserved( list, string( shaderslot::emulated::kMaterialTextureNames[slot] ), ShaderBindingKind::Texture, slotAt( 0, reg ), none(), none(), slotAt( 0, reg ) );
             }
             // 컴퓨트 RW 텍스처 슬롯 u5..u7: 에뮬 백엔드만. GL 은 이미지 유닛(SSBO 와 다른 이름공간).
@@ -436,10 +408,10 @@ namespace sw
             }
 
             /** @brief 1) 예약 리소스: 종류와 위치가 이 백엔드 계약과 같은가. */
-            void validateReservedBindings( const vector<Internal::ReflectedBinding>& listReflected )
+            void validateReservedBindings( const vector<ShaderReflectedBinding>& listReflected )
             {
                 const utf8* pLocationFormat = _bVulkan ? "set/binding" : "space/register";
-                for ( const Internal::ReflectedBinding& reflected : listReflected )
+                for ( const ShaderReflectedBinding& reflected : listReflected )
                 {
                     const ShaderReservedBinding* pReserved{ nullptr };
                     for ( const ShaderReservedBinding& reserved : reservedBindings() )
@@ -467,15 +439,15 @@ namespace sw
                     if ( expected._bDeclared == false )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "이 백엔드 계약에는 없는 예약 리소스가 선언돼 있습니다 (리플렉션 %#)", Internal::formatLocation( pLocationFormat, reflected._space, reflected._bindPoint ) );
+                        textBuilder.appendFormat( "이 백엔드 계약에는 없는 예약 리소스가 선언돼 있습니다 (리플렉션 %#)", Internal::formatLocation( pLocationFormat, reflected._registerSpace, reflected._bindPoint ) );
                         report( reflected._name, string( textBuilder.view() ) );
                         continue;
                     }
-                    if ( reflected._bindPoint != expected._bind || reflected._space != expected._space )
+                    if ( reflected._bindPoint != expected._bind || reflected._registerSpace != expected._space )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
                         textBuilder.appendFormat( "위치가 계약과 다릅니다 — 기대 %#, 리플렉션 %#", Internal::formatLocation( pLocationFormat, expected._space, expected._bind ),
-                                                  Internal::formatLocation( pLocationFormat, reflected._space, reflected._bindPoint ) );
+                                                  Internal::formatLocation( pLocationFormat, reflected._registerSpace, reflected._bindPoint ) );
                         report( reflected._name, string( textBuilder.view() ) );
                     }
                 }
@@ -487,7 +459,7 @@ namespace sw
              *          그 칸은 예약 검사를 비켜 가므로 자리로 다시 본다. SPIR-V(Vulkan · GL · WebGPU)는 결합 샘플러의 이름 보고가 백엔드마다 달라 보지 않는다 —
              *          Windows 쿠킹은 DX11 · DX12 를 늘 굽기 때문에 어긋남은 거기서 걸린다.
              */
-            void validateUnnamedReservedLocation( const Internal::ReflectedBinding& reflected, const utf8* pLocationFormat )
+            void validateUnnamedReservedLocation( const ShaderReflectedBinding& reflected, const utf8* pLocationFormat )
             {
                 const bool bTextureOrSampler = reflected._kind == ShaderBindingKind::Texture || reflected._kind == ShaderBindingKind::Sampler;
                 if ( bTextureOrSampler == false || Internal::isSPIRV( _targetFormat ) )
@@ -495,19 +467,19 @@ namespace sw
                 for ( const ShaderReservedBinding& reserved : reservedBindings() )
                 {
                     const ShaderReservedLocation& expected      = findExpectedLocation( reserved );
-                    const bool                    bSameLocation = reserved._kind == reflected._kind && expected._bDeclared && expected._bind == reflected._bindPoint && expected._space == reflected._space;
+                    const bool                    bSameLocation = reserved._kind == reflected._kind && expected._bDeclared && expected._bind == reflected._bindPoint && expected._space == reflected._registerSpace;
                     if ( bSameLocation == false )
                         continue;
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "예약 자리 %# 는 %# 의 자리인데 계약 표에 없는 이름이 차지합니다 (셰이더 선언과 C++ 칸 이름 표가 어긋났다)",
-                                              Internal::formatLocation( pLocationFormat, reflected._space, reflected._bindPoint ), reserved._name );
+                                              Internal::formatLocation( pLocationFormat, reflected._registerSpace, reflected._bindPoint ), reserved._name );
                     report( reflected._name, string( textBuilder.view() ) );
                     return;
                 }
             }
 
             /**
-             * @brief 엔진 상수 버퍼(PassCB · ViewCB · FrameCB)를 읽는 셰이더라면 엔진 표(`shaderslot::kEngineConstantNames` · `EngineConstantInfo::getBuffer`)와 그 버퍼의 필드가 양쪽으로 맞는지 봅니다.
+             * @brief 엔진 상수 버퍼(PassCB · ViewCB · FrameCB)를 읽는 셰이더라면 엔진 표(`shaderslot::kEngineConstants` · `EngineConstantInfo::getBuffer`)와 그 버퍼의 필드가 양쪽으로 맞는지 봅니다.
              * @details 바인더는 버퍼에 없는 이름을 건너뛰고, 아무도 채우지 않는 필드는 0 으로 남는다. 그래서 이 버퍼에 드는 표의 이름이 모두 필드로 있는지와,
              *          필드마다 C++ 가 이 버퍼의 값으로 채우는지(`isEngineBufferField`)를 함께 본다. 다른 버퍼에 들어야 할 칸이 여기 있으면 그 칸은 뷰 · 프레임마다 한 번
              *          (또는 패스마다) 올라가 C++ 가 쓰는 때와 어긋난다. 풀스크린 패스가 덧붙인 칸(PassCB 만)은 표지 `kPassUserParamsBegin` 의 오프셋부터이고
@@ -527,7 +499,7 @@ namespace sw
                     {
                         if ( EngineConstantInfo::getBuffer( constant ) != engineBuffer )
                             continue;
-                        const string_view name( shaderslot::kEngineConstantNames[constant] );
+                        const string_view name( shaderslot::kEngineConstants[constant]._pName );
                         bool              bFound = false;
                         for ( const ShaderVariableInfo& variable : buffer._listVariable )
                         {
@@ -541,7 +513,7 @@ namespace sw
                             continue;
                         StringBuilder<constant::buffer::kMax256> textBuilder;
                         textBuilder.appendFormat( "%# 에 엔진 상수 필드 %# 가 없습니다 (binding.hlsli 의 선언 자리와 EngineConstantInfo::getBuffer 가 어긋났다)", buffer._name,
-                                                  shaderslot::kEngineConstantNames[constant] );
+                                                  shaderslot::kEngineConstants[constant]._pName );
                         report( buffer._name, string( textBuilder.view() ) );
                     }
 
@@ -556,7 +528,7 @@ namespace sw
                         if ( variable._offset >= userParamsOffset || Internal::isEngineBufferField( string_view( variable._name ), engineBuffer ) )
                             continue;
                         StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "%# 필드 %# 를 C++ 가 이 버퍼의 값으로 채우지 않습니다 (EngineConstant 와 shaderslot::kEngineConstantNames 에 더하고 EngineConstantInfo::getBuffer 를 선언 자리와 맞추거나, "
+                        textBuilder.appendFormat( "%# 필드 %# 를 C++ 가 이 버퍼의 값으로 채우지 않습니다 (EngineConstant 와 shaderslot::kEngineConstants 에 더하고 EngineConstantInfo::getBuffer 를 선언 자리와 맞추거나, "
                                                   "풀스크린 패스 칸이면 SW_PASS_CB_USER_PARAMS 에 둔다)",
                                                   buffer._name, variable._name );
                         report( buffer._name, string( textBuilder.view() ) );
@@ -565,7 +537,7 @@ namespace sw
             }
 
             /** @brief DX12 space0 슬롯 하나가 루트 시그니처의 슬롯 수 안인지 봅니다. */
-            void validateDx12SlotLimit( const Internal::ReflectedBinding& reflected )
+            void validateDx12SlotLimit( const ShaderReflectedBinding& reflected )
             {
                 const Internal::RegisterClass registerClass = Internal::getRegisterClassOf( reflected._kind );
                 const uint32                  limit         = Internal::kArrRegisterClassRow[registerClass]._dx12SlotLimit;
@@ -578,21 +550,21 @@ namespace sw
             }
 
             /** @brief 3) DX12: space0 = 슬롯(CB 는 루트 CBV, t · u 는 디스크립터 테이블, 그리고 정적 샘플러), space1 = 텍스처 배열(t0, 무제한), space2 = 루트 상수(b0). 그 밖은 루트 시그니처에 없다. */
-            void validateDx12Space( const Internal::ReflectedBinding& reflected )
+            void validateDx12Space( const ShaderReflectedBinding& reflected )
             {
                 namespace bindless = shaderslot::bindless;
-                if ( reflected._space == 0 )
+                if ( reflected._registerSpace == 0 )
                 {
                     validateDx12SlotLimit( reflected );
                 }
-                else if ( reflected._space == bindless::kTextureSpace )
+                else if ( reflected._registerSpace == bindless::kTextureSpace )
                 {
                     const bool bKindOk                     = ( reflected._kind == ShaderBindingKind::Texture || reflected._kind == ShaderBindingKind::RwTexture );
-                    const bool bViolatesUnboundedArrayRule = bKindOk == false || reflected._bindPoint != 0 || ( reflected._bindCount != Internal::ReflectedBinding::kUnknownCount && reflected._bindCount != 0 );
+                    const bool bViolatesUnboundedArrayRule = bKindOk == false || reflected._bindPoint != 0 || ( reflected._bindCount != Internal::kUnknownCount && reflected._bindCount != 0 );
                     if ( bViolatesUnboundedArrayRule )
                         report( reflected._name, "space1 은 무제한 텍스처 배열(t0 / u0, []) 전용입니다" );
                 }
-                else if ( reflected._space == shaderslot::kRootConstantSpace )
+                else if ( reflected._registerSpace == shaderslot::kRootConstantSpace )
                 {
                     if ( reflected._kind != ShaderBindingKind::ConstantBuffer || reflected._bindPoint != shaderslot::kRootConstantRegister )
                         report( reflected._name, "space2 는 루트 상수(b0) 전용입니다" );
@@ -600,17 +572,17 @@ namespace sw
                 else
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "%#%# 을 참조합니다", string( "루트 시그니처에 없는 register space " ), reflected._space );
+                    textBuilder.appendFormat( "%#%# 을 참조합니다", string( "루트 시그니처에 없는 register space " ), reflected._registerSpace );
                     report( reflected._name, string( textBuilder.view() ) );
                 }
             }
 
             /** @brief 3) Vulkan: 세트 0 은 종류별 시프트 범위, 세트 1 은 텍스처 배열 · 샘플러 · RW 텍스처 배열 전용이다. 그 밖의 세트는 파이프라인 레이아웃에 없다. */
-            void validateVulkanSet( const Internal::ReflectedBinding& reflected )
+            void validateVulkanSet( const ShaderReflectedBinding& reflected )
             {
                 namespace bindless = shaderslot::bindless;
                 namespace vk       = shaderslot::vk;
-                if ( reflected._space == 0 )
+                if ( reflected._registerSpace == 0 )
                 {
                     const Internal::RegisterClass rangeClass = Internal::getVulkanRangeClassOf( reflected._bindPoint );
                     if ( rangeClass == Internal::RegisterClass::Other )
@@ -626,7 +598,7 @@ namespace sw
                         report( reflected._name, string( textBuilder.view() ) );
                     }
                 }
-                else if ( reflected._space == bindless::kVkTextureSet )
+                else if ( reflected._registerSpace == bindless::kVkTextureSet )
                 {
                     const bool bArray                  = ( reflected._bindPoint == bindless::kVkTextureBinding ) && ( reflected._kind == ShaderBindingKind::Texture || reflected._kind == ShaderBindingKind::Sampler );
                     const bool bSampler                = ( reflected._bindPoint == bindless::kVkSamplerBinding || reflected._bindPoint == bindless::kVkShadowSamplerBinding ) && reflected._kind == ShaderBindingKind::Sampler;
@@ -638,18 +610,18 @@ namespace sw
                 else
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "%#%# 을 참조합니다 (세트는 0·1)", string( "파이프라인 레이아웃에 없는 descriptor set " ), reflected._space );
+                    textBuilder.appendFormat( "%#%# 을 참조합니다 (세트는 0·1)", string( "파이프라인 레이아웃에 없는 descriptor set " ), reflected._registerSpace );
                     report( reflected._name, string( textBuilder.view() ) );
                 }
             }
 
             /** @brief 2) 리소스 @p indexA 가 뒤의 리소스와 같은 자리를 차지하는지 봅니다(백엔드마다 이름공간이 다르다). */
-            void validateCollisionsAfter( const vector<Internal::ReflectedBinding>& listReflected, size_t indexA )
+            void validateCollisionsAfter( const vector<ShaderReflectedBinding>& listReflected, size_t indexA )
             {
-                const Internal::ReflectedBinding& reflectedA = listReflected[indexA];
+                const ShaderReflectedBinding& reflectedA = listReflected[indexA];
                 for ( size_t indexB = indexA + 1; indexB < listReflected.size(); ++indexB )
                 {
-                    const Internal::ReflectedBinding& reflectedB = listReflected[indexB];
+                    const ShaderReflectedBinding& reflectedB = listReflected[indexB];
                     if ( reflectedA._bindPoint != reflectedB._bindPoint )
                         continue;
 
@@ -657,8 +629,8 @@ namespace sw
                     string where;
                     if ( _bVulkan )
                     {
-                        bCollide = ( reflectedA._space == reflectedB._space );
-                        where    = Internal::formatLocation( "set/binding", reflectedA._space, reflectedA._bindPoint );
+                        bCollide = ( reflectedA._registerSpace == reflectedB._registerSpace );
+                        where    = Internal::formatLocation( "set/binding", reflectedA._registerSpace, reflectedA._bindPoint );
                     }
                     else if ( _bOpenGl )
                     {
@@ -671,9 +643,9 @@ namespace sw
                     else
                     {
                         const Internal::RegisterClass registerClassA = Internal::getRegisterClassOf( reflectedA._kind );
-                        bCollide                                     = ( reflectedA._space == reflectedB._space && registerClassA != Internal::RegisterClass::Other && registerClassA == Internal::getRegisterClassOf( reflectedB._kind ) );
+                        bCollide                                     = ( reflectedA._registerSpace == reflectedB._registerSpace && registerClassA != Internal::RegisterClass::Other && registerClassA == Internal::getRegisterClassOf( reflectedB._kind ) );
                         StringBuilder<constant::buffer::kMax256> whereBuilder;
-                        whereBuilder.appendFormat( "%#%# space%#", string( Internal::registerClassLetter( registerClassA ) ), reflectedA._bindPoint, reflectedA._space );
+                        whereBuilder.appendFormat( "%#%# space%#", string( Internal::registerClassLetter( registerClassA ) ), reflectedA._bindPoint, reflectedA._registerSpace );
                         where = string( whereBuilder.view() );
                     }
                     if ( bCollide )
@@ -686,19 +658,19 @@ namespace sw
             }
 
             /** @brief 2 · 3) 리소스마다 백엔드 자리 규칙(DX12 space / Vulkan set · 범위 / GL set 0)을 보고 뒤 리소스와의 충돌을 봅니다. */
-            void validateSlotRulesAndCollisions( const vector<Internal::ReflectedBinding>& listReflected )
+            void validateSlotRulesAndCollisions( const vector<ShaderReflectedBinding>& listReflected )
             {
                 for ( size_t indexA = 0; indexA < listReflected.size(); ++indexA )
                 {
-                    const Internal::ReflectedBinding& reflectedA = listReflected[indexA];
+                    const ShaderReflectedBinding& reflectedA = listReflected[indexA];
                     if ( _bDx12 && reflectedA._kind != ShaderBindingKind::Unknown )
                         validateDx12Space( reflectedA );
                     if ( _bVulkan && reflectedA._kind != ShaderBindingKind::Unknown )
                         validateVulkanSet( reflectedA );
-                    if ( _bOpenGl && reflectedA._space != 0 )
+                    if ( _bOpenGl && reflectedA._registerSpace != 0 )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "OpenGL 은 descriptor set 을 무시하는데 set %# 로 선언돼 있습니다 — binding %# 하나로 취급됩니다", reflectedA._space, reflectedA._bindPoint );
+                        textBuilder.appendFormat( "OpenGL 은 descriptor set 을 무시하는데 set %# 로 선언돼 있습니다 — binding %# 하나로 취급됩니다", reflectedA._registerSpace, reflectedA._bindPoint );
                         report( reflectedA._name, string( textBuilder.view() ) );
                     }
                     validateMessageSlot( reflectedA );
@@ -710,13 +682,13 @@ namespace sw
              * @brief 쓰기 슬롯 u4 는 셰이더 메시지 링(g_GPUMessageRW) 전용이고, 그 링은 u4 에만 놓인다(컴퓨트 · 그래픽스 단계 모두).
              * @details SPIR-V 는 RW 구조버퍼도 StorageBuffer(읽기 구조버퍼와 같은 종류)로 보고하므로 종류로 거르면 Vulkan · GL 에서 이 검사가 돌지 않는다 — 스토리지 버퍼는 모두 본다.
              */
-            void validateMessageSlot( const Internal::ReflectedBinding& reflected )
+            void validateMessageSlot( const ShaderReflectedBinding& reflected )
             {
                 // SPIR-V 의 StorageBuffer 는 읽기 · 쓰기를 모른다(Vulkan · GL) — 다만 WebGPU 리플렉션은 띠로 정확히 가른 이름을 준다(`reflectWebGPU`).
                 const bool bAmbiguousStorage = Internal::isSPIRV( _targetFormat ) && _targetFormat != RHIBackend::WebGPU;
                 const bool bWritableKind     = Internal::getRegisterClassOf( reflected._kind ) == Internal::RegisterClass::UnorderedAccess ||
                                            ( bAmbiguousStorage && reflected._kind == ShaderBindingKind::StructuredBuffer );
-                if ( reflected._space != 0 || bWritableKind == false )
+                if ( reflected._registerSpace != 0 || bWritableKind == false )
                     return;
                 const uint32 bindOffset   = _bVulkan ? shaderslot::vk::kUShift : ( _bOpenGl ? shaderslot::gl::kUAVBinding0 : 0u );
                 const bool   bMessageName = reflected._name == shaderslot::resname::kGPUMessageRing;
@@ -725,11 +697,6 @@ namespace sw
                     report( reflected._name, "쓰기 슬롯 u4 는 셰이더 메시지 링(g_GPUMessageRW) 전용이고 그 링은 u4 에만 놓입니다" );
             }
 
-            /**
-             * @brief 5) 정점 입력: 시맨틱이 정점 레이아웃 표(constant::render::getMeshVertexAttributes)에 있고, Vulkan · GL 은 location 까지 같은가.
-             * @details DX 는 시맨틱 이름으로 묶어 순서가 달라도 맞지만, 두 백엔드는 선언 순서가 location 이라 중간 속성을
-             *          빼먹으면 그 뒤가 한 칸씩 당겨진다(색을 읽으려다 노멀을 읽는다). 픽셀로는 늦게 드러난다.
-             */
             /**
              * @brief 4) 구조체 버퍼 원소: 엔진이 모든 백엔드에 같은 바이트(DX 의 촘촘한 배치, `-fvk-use-dx-layout`)를 올리므로 그 배치가 GL 의 std430 과도 같아야 한다.
              * @details GL 은 SPIR-V 를 그대로 받는데(ARB_gl_spirv) 규격이 Offset · ArrayStride 가 std430 을 지키라고 한다 — 어긋나면 드라이버마다 다르게 읽는다(NVIDIA 는
@@ -790,7 +757,7 @@ namespace sw
             }
 
             /**
-             * @brief 루트 상수 블록의 크기가 이 셰이더의 표 줄(`shaderslot::kGPUStructSizes` 의 (셰이더, SwRootConstants))과 같은가. C++ 구조체는 같은 줄을 static_assert 로 본다.
+             * @brief 루트 상수 블록의 크기가 이 셰이더의 표 줄(`shaderslot::kGPUStructSizes` 의 (셰이더, SwRootConstants))과 같은가. 줄은 공유 구조체(root_constant_blocks.hlsli)의 sizeof 거나, 숫자면 C++ 형식이 static_assert 로 본다.
              * @details 블록은 셰이더마다 내용이 달라 셰이더 경로로 줄을 찾는다. 줄이 없는 셰이더(데이터로 블록을 정하는 패스 · 머티리얼 셰이더)는 개발 구성의 드로우별 검사
              *          (`RHIRootConstants::consumeForDraw`)가 본다. 크기는 cbuffer 의 16 바이트 올림을 빼고 마지막 멤버의 끝까지다(C++ 가 쓰는 칸 수와 같은 단위).
              */
@@ -804,7 +771,7 @@ namespace sw
                 if ( bytes == pRow->_bytes )
                     return;
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "루트 상수 %# 바이트가 C++ 크기 표의 %# 바이트와 다릅니다(shaderslot::kGPUStructSizes 의 %# 줄과 그 C++ 구조체의 static_assert 를 함께 고칠 것)", bytes, pRow->_bytes,
+                textBuilder.appendFormat( "루트 상수 %# 바이트가 C++ 크기 표의 %# 바이트와 다릅니다(%# 의 블록을 root_constant_blocks.hlsli 의 구조체로 선언하거나, shaderslot::kGPUStructSizes 의 숫자 줄과 C++ static_assert 를 함께 고칠 것)", bytes, pRow->_bytes,
                                           shader );
                 report( string( shaderslot::cbname::kRootConstants ), string( textBuilder.view() ) );
             }
@@ -845,19 +812,19 @@ namespace sw
              * @details 단위는 텍스처 바인딩 자리 하나다 — GL 은 결합 샘플러라 같은 binding 의 텍스처 · 샘플러가 한 단위이고, 배열은 원소마다 한 단위다.
              *          넘어도 DXC 는 컴파일하고 드라이버마다 결과가 갈린다(Mesa 는 링크 실패, NVIDIA 는 통과) — 그래서 쿠킹이 모든 드라이버의 한도로 멈춘다.
              */
-            void validateStageTextureUnitLimit( const vector<Internal::ReflectedBinding>& listReflected )
+            void validateStageTextureUnitLimit( const vector<ShaderReflectedBinding>& listReflected )
             {
                 const optional<uint32> limit = ShaderBindingValidatorIssue::findStageTextureUnitLimit( _targetFormat );
                 if ( limit.has_value() == false )
                     return;
                 const bool     bCombined = Internal::isSPIRV( _targetFormat );
                 vector<uint32> listUnit;
-                for ( const Internal::ReflectedBinding& reflected : listReflected )
+                for ( const ShaderReflectedBinding& reflected : listReflected )
                 {
                     const bool bTextureUnit = reflected._kind == ShaderBindingKind::Texture || ( bCombined && reflected._kind == ShaderBindingKind::Sampler );
                     if ( bTextureUnit == false )
                         continue;
-                    const bool   bKnownArray = reflected._bindCount != Internal::ReflectedBinding::kUnknownCount && reflected._bindCount > 1;
+                    const bool   bKnownArray = reflected._bindCount != Internal::kUnknownCount && reflected._bindCount > 1;
                     const uint32 count       = bKnownArray ? reflected._bindCount : 1u;
                     for ( uint32 element = 0; element < count; ++element )
                     {
@@ -877,17 +844,17 @@ namespace sw
              * @brief 7) 단계 하나가 쓰는 저장 버퍼(읽기 · 쓰기 구조 버퍼, 바이트 주소 버퍼) 수가 형식 한도(`Config/Engine/CookContract.json` 의 stage_storage_buffer_limit) 안인가.
              * @details WebGPU 는 read-only storage 도 maxStorageBuffersPerShaderStage 로 센다. 장치가 어댑터에 그 값을 요구하므로, 넘는 바이너리는 기본 한도만 주는 기기에서 파이프라인을 못 만든다.
              */
-            void validateStageStorageBufferLimit( const vector<Internal::ReflectedBinding>& listReflected )
+            void validateStageStorageBufferLimit( const vector<ShaderReflectedBinding>& listReflected )
             {
                 const optional<uint32> limit = ShaderBindingValidatorIssue::findStageStorageBufferLimit( _targetFormat );
                 if ( limit.has_value() == false )
                     return;
                 uint32 count = 0;
-                for ( const Internal::ReflectedBinding& reflected : listReflected )
+                for ( const ShaderReflectedBinding& reflected : listReflected )
                 {
                     if ( reflected._kind != ShaderBindingKind::StructuredBuffer && reflected._kind != ShaderBindingKind::RwStructuredBuffer )
                         continue;
-                    const bool bKnownArray = reflected._bindCount != Internal::ReflectedBinding::kUnknownCount && reflected._bindCount > 1;
+                    const bool bKnownArray = reflected._bindCount != Internal::kUnknownCount && reflected._bindCount > 1;
                     count += bKnownArray ? reflected._bindCount : 1u;
                 }
                 if ( count <= *limit )
@@ -898,6 +865,11 @@ namespace sw
                 report( "", string( textBuilder.view() ) );
             }
 
+            /**
+             * @brief 5) 정점 입력: 시맨틱이 정점 레이아웃 표(constant::render::getMeshVertexAttributes)에 있고, Vulkan · GL 은 location 까지 같은가.
+             * @details DX 는 시맨틱 이름으로 묶어 순서가 달라도 맞지만, 두 백엔드는 선언 순서가 location 이라 중간 속성을
+             *          빼먹으면 그 뒤가 한 칸씩 당겨진다(색을 읽으려다 노멀을 읽는다). 픽셀로는 늦게 드러난다.
+             */
             void validateVertexInputs( const ShaderReflectionData& reflection )
             {
                 for ( const ShaderVertexInputInfo& input : reflection._listVertexInput )
@@ -940,7 +912,7 @@ namespace sw
     uint32 ShaderBindingValidatorIssue::validate( const ShaderReflectionData& reflection, RHIBackend targetFormat, string_view shaderSource, string_view shaderLabel,
                                                   vector<ShaderBindingValidatorIssue>* pOutIssue )
     {
-        vector<ShaderBindingValidatorInternal::ReflectedBinding> listReflected;
+        vector<ShaderReflectedBinding> listReflected;
         ShaderBindingValidatorInternal::collect( reflection, listReflected );
 
         ShaderBindingRuleChecks checks{};

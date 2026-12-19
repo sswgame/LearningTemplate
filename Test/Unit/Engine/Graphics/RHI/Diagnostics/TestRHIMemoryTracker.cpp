@@ -75,7 +75,7 @@ SW_TEST_CASE( RHIMemoryTrackerTest, FreeSubtractsWhatTheSameKeyAdded )
 
     tracker.recordFree( RHIMemoryKey::makeDeviceObject( &poolStandIn ) );
     tracker.recordFree( RHIMemoryKey::makeBuffer( RHIBufferHandle{ kSharedHandle } ) );
-    for ( uint32 kindIndex = 0; kindIndex < kRHIMemoryKindCount; ++kindIndex )
+    for ( uint32 kindIndex = 0; kindIndex < kEnumCount<RHIMemoryKind>; ++kindIndex )
     {
         const RHIMemoryKindStats stats = tracker.getStats( static_cast<RHIMemoryKind>( kindIndex ) );
         SW_EXPECT_EQUAL( 0ull, stats._liveBytes );
@@ -142,7 +142,7 @@ SW_TEST_CASE( RHIMemoryTrackerTest, TextureDescPicksTheKindAndLogicalSize )
  */
 SW_TEST_CASE( RHIMemoryTrackerTest, KindNamesAndOrderByLiveBytes )
 {
-    for ( uint32 kindIndex = 0; kindIndex < kRHIMemoryKindCount; ++kindIndex )
+    for ( uint32 kindIndex = 0; kindIndex < kEnumCount<RHIMemoryKind>; ++kindIndex )
     {
         SW_EXPECT_TRUE( string_view( getEnumName( static_cast<RHIMemoryKind>( kindIndex ) ) ) != EnumNameCache::kUnknownName );
     }
@@ -152,7 +152,7 @@ SW_TEST_CASE( RHIMemoryTrackerTest, KindNamesAndOrderByLiveBytes )
     tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 1 } ), RHIMemoryKind::Buffer, 10 );
     tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 1 } ), RHIMemoryKind::TransientPool, 30 );
     tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 2 } ), RHIMemoryKind::Texture, 20 );
-    const array<RHIMemoryKind, kRHIMemoryKindCount> arrOrder = tracker.makeKindOrderByLiveBytes();
+    const array<RHIMemoryKind, kEnumCount<RHIMemoryKind>> arrOrder = tracker.makeKindOrderByLiveBytes();
     SW_EXPECT_TRUE( arrOrder[0] == RHIMemoryKind::TransientPool );
     SW_EXPECT_TRUE( arrOrder[1] == RHIMemoryKind::Texture );
     SW_EXPECT_TRUE( arrOrder[2] == RHIMemoryKind::Buffer );
@@ -266,14 +266,8 @@ SW_TEST_CASE( RHIMemoryTrackerTest, ReportPrintsUsedKindsAndUnknownDriverValues 
 SW_TEST_CASE( RHIMemoryTrackerTest, CollectResourcesListsShapeAndLabel )
 {
     RHIMemoryTracker tracker;
-    RHITextureDesc   target{};
-    target._width            = 128;
-    target._height           = 64;
-    target._mipLevels        = 1;
-    target._arraySize        = 1;
-    target._format           = RHIFormat::R16G16B16A16_FLOAT;
-    target._bIsRenderTarget  = SW_TRUE;
-    constexpr uint64 kHandle = 7;
+    const RHITextureDesc target  = RHITextureDesc::makeColorTarget( 128, 64, RHIFormat::R16G16B16A16_FLOAT );
+    constexpr uint64     kHandle = 7;
     tracker.recordTexture( RHITextureHandle{ kHandle }, target, 65536 );
     tracker.setLabel( RHIMemoryKey::makeTexture( RHITextureHandle{ kHandle } ), "SceneColor" );
     tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 3 } ), RHIMemoryKind::Buffer, 256 );

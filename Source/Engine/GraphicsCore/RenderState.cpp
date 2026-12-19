@@ -24,35 +24,23 @@ namespace sw
                 return Memory::compare( &lhs, &rhs, sizeof( T ) ) == 0;
             }
 
-            // 아래 fold 함수가 접는 형식의 크기다. 칸을 더하면 크기가 바뀌어 구조체 뒤 static_assert 가 멈춘다. fold 함수에 그 칸을 더한 뒤 이 값을 고친다.
-            static constexpr size_t kFoldedFixedStateBytes   = 24;
-            static constexpr size_t kFoldedBlendTargetBytes  = 8;
-            static constexpr size_t kFoldedOverrideTailBytes = 4; ///< `_blendTargetCount` 와 `_arrReserved`
-
-            /** @brief 실수 칸(`_slopeScaledDepthBias`)을 뺀 칸을 접습니다. 실수 칸은 값이면 값 `add`, 비트 마스크면 비트로 부르는 쪽이 넣는다. */
-            static void foldFixedExceptFloat( Hasher& hasher, const FixedRenderState& state ) noexcept
+            /** @brief 패딩 없는 형식(헤더의 static_assert)의 바이트를 접습니다. 칸을 더해도 따라온다. */
+            template <typename T>
+            static void foldBytes( Hasher& hasher, const T& value ) noexcept
             {
-                hasher.add( state._depthBias ).add( state._cullMode ).add( state._fillMode ).add( state._frontFace ).add( state._depthCompare );
-                hasher.add( static_cast<uint8>( state._bEnableDepthTest ) ).add( static_cast<uint8>( state._bEnableDepthWrite ) );
-                hasher.add( static_cast<uint8>( state._bEnableDepthClip ) ).add( static_cast<uint8>( state._bEnableStencil ) );
-                hasher.add( state._stencilRef ).add( state._stencilReadMask ).add( state._stencilWriteMask );
-                hasher.add( state._stencilFrontFail ).add( state._stencilFrontDepthFail ).add( state._stencilFrontPass ).add( state._stencilFrontCompare );
-                hasher.add( state._stencilBackFail ).add( state._stencilBackDepthFail ).add( state._stencilBackPass ).add( state._stencilBackCompare );
+                hasher.add( reinterpret_cast<const uint8*>( &value ), sizeof( T ) );
             }
 
-            static void foldBlendTargets( Hasher& hasher, const BlendTargetState ( &arrTarget )[kMaxColorAttachments] ) noexcept
+            /** @brief 값 상태를 바이트로 접습니다. 실수 칸(`_slopeScaledDepthBias`)만 값 `add` 와 같은 규칙으로 -0 · NaN 을 맞춘 사본을 접는다. */
+            static void foldValueBytes( Hasher& hasher, FixedRenderState state ) noexcept
             {
-                for ( const BlendTargetState& target : arrTarget )
-                {
-                    hasher.add( target._sourceColor ).add( target._destinationColor ).add( target._colorOp ).add( target._sourceAlpha ).add( target._destinationAlpha ).add( target._alphaOp );
-                    hasher.add( target._colorWriteMask ).add( static_cast<uint8>( target._bEnableBlend ) );
-                }
+                if ( state._slopeScaledDepthBias == 0.0f )
+                    state._slopeScaledDepthBias = 0.0f;
+                if ( std::isnan( state._slopeScaledDepthBias ) )
+                    state._slopeScaledDepthBias = std::numeric_limits<float32>::quiet_NaN();
+                foldBytes( hasher, state );
             }
         };
-        static_assert( sizeof( FixedRenderState ) == RenderStateInternal::kFoldedFixedStateBytes, "a FixedRenderState field changed - fold it in RenderStateInternal::foldFixedExceptFloat" );
-        static_assert( sizeof( BlendTargetState ) == RenderStateInternal::kFoldedBlendTargetBytes, "a BlendTargetState field changed - fold it in RenderStateInternal::foldBlendTargets" );
-        static_assert( sizeof( RenderStateOverride ) == sizeof( FixedRenderState ) * 2 + sizeof( BlendTargetState ) * kMaxColorAttachments + RenderStateInternal::kFoldedOverrideTailBytes,
-                       "a RenderStateOverride field changed - fold it in RenderStateOverride::computeHash" );
     } // namespace
 
     BlendTargetState::BlendTargetState() noexcept
@@ -129,9 +117,8 @@ namespace sw
     uint64 RenderState::computeHash() const noexcept
     {
         Hasher hasher;
-        RenderStateInternal::foldFixedExceptFloat( hasher, *this );
-        hasher.add( _slopeScaledDepthBias );
-        RenderStateInternal::foldBlendTargets( hasher, _arrBlendTarget );
+        RenderStateInternal::foldValueBytes( hasher, *this );
+        RenderStateInternal::foldBytes( hasher, _arrBlendTarget );
         return hasher.finish();
     }
 
@@ -268,13 +255,9 @@ namespace sw
     {
         // 쓰지 않는 블렌드 칸은 기본값이라(읽을 때 그 칸만 채운다) 모두 접어도 같은 값은 같은 해시다.
         Hasher hasher;
-        RenderStateInternal::foldFixedExceptFloat( hasher, _values );
-        hasher.add( _values._slopeScaledDepthBias );
-        RenderStateInternal::foldFixedExceptFloat( hasher, _mask );
-        uint32 slopeMaskBits{}; // 마스크의 실수 칸은 비트 마스크라 -0 · NaN 으로 맞추면 다른 마스크가 겹친다
-        Memory::copy( &slopeMaskBits, &_mask._slopeScaledDepthBias, sizeof( slopeMaskBits ) );
-        hasher.add( slopeMaskBits );
-        RenderStateInternal::foldBlendTargets( hasher, _arrBlendTarget );
+        RenderStateInternal::foldValueBytes( hasher, _values );
+        RenderStateInternal::foldBytes( hasher, _mask ); // 마스크의 실수 칸은 비트 마스크라 -0 · NaN 으로 맞추면 다른 마스크가 겹친다
+        RenderStateInternal::foldBytes( hasher, _arrBlendTarget );
         return hasher.add( _blendTargetCount ).finish();
     }
 } // namespace sw

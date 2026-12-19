@@ -7,9 +7,44 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 
 namespace sw
 {
+    uint32 ScreenshotRequestQueueSubsystem::requestScreenshot( const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat )
+    {
+        ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>(); // 렌더러를 짓지 않는 호스트(전용 서버)에는 없다
+        if ( pMailbox == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ScreenshotRequestQueueSubsystem.ScreenshotNotRequestedHost", "Screenshot '%#' was not requested - this host has no screenshot mailbox (no renderer)", filePath.str() );
+            return 0;
+        }
+        return pMailbox->requestFile( filePath, sourceTexture, sourceFormat );
+    }
+
+    ScreenshotTicketState ScreenshotRequestQueueSubsystem::findScreenshotResult( uint32 ticket )
+    {
+        const ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
+        return pMailbox != nullptr ? pMailbox->findResult( ticket ) : ScreenshotTicketState::Unknown;
+    }
+
+    uint32 ScreenshotRequestQueueSubsystem::requestScreenshotPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat )
+    {
+        ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
+        if ( pMailbox == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ScreenshotRequestQueueSubsystem.ScreenshotBytesNotRequestedHost", "Screenshot byte request '%#' was not requested - this host has no screenshot mailbox (no renderer)", requestName );
+            return 0;
+        }
+        return pMailbox->requestPNGBytes( requestName, sourceTexture, sourceFormat );
+    }
+
+    bool ScreenshotRequestQueueSubsystem::takeScreenshotPNGBytes( uint32 ticket, vector<uint8>& outPNGBytes )
+    {
+        ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
+        return pMailbox != nullptr && pMailbox->takePNGBytes( ticket, outPNGBytes ); // 우편함이 없으면 받은 사진이 없다
+    }
+
     uint32 ScreenshotRequestQueueSubsystem::requestFile( const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat )
     {
         const ScopedDeferredLog deferredLog;
@@ -57,20 +92,11 @@ namespace sw
         return true;
     }
 
-    void ScreenshotRequestQueueSubsystem::reportCompleted( uint32 ticket, bool bWritten )
+    void ScreenshotRequestQueueSubsystem::reportCompleted( uint32 ticket, bool bWritten, vector<uint8> pngBytes )
     {
         {
             const ScopedLock<mutex> lock{ _mutex };
-            _arrResult[ticket % kResultHistoryCount] = TicketResult{ ticket, bWritten, {} };
-        }
-        _completedSerial.fetch_add( 1, std::memory_order_acq_rel );
-    }
-
-    void ScreenshotRequestQueueSubsystem::reportCompletedPNGBytes( uint32 ticket, bool bEncoded, vector<uint8> pngBytes )
-    {
-        {
-            const ScopedLock<mutex> lock{ _mutex };
-            _arrResult[ticket % kResultHistoryCount] = TicketResult{ ticket, bEncoded, bEncoded ? std::move( pngBytes ) : vector<uint8>{} };
+            _arrResult[ticket % kResultHistoryCount] = TicketResult{ ticket, bWritten, bWritten ? std::move( pngBytes ) : vector<uint8>{} };
         }
         _completedSerial.fetch_add( 1, std::memory_order_acq_rel );
     }

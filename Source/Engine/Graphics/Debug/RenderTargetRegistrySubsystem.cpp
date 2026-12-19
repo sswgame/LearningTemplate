@@ -37,50 +37,14 @@ namespace sw
         return bDepth || RHIFormatInfo::getBytesPerPixel( format ) != 0;
     }
 
-    namespace
-    {
-        /** @brief 형식 하나에서 읽어 보이는 채널 수입니다. 0 이면 풀지 않는다(깊이 배치가 아닌 D24 · Unknown · 블록 압축). */
-        constexpr auto kArrReadbackChannelCount = makeKeyedEnumTable<RHIFormat, uint32>( {
-            {       RHIFormat::R8G8B8A8_UNORM, 4},
-            {       RHIFormat::B8G8R8A8_UNORM, 4},
-            {   RHIFormat::R16G16B16A16_FLOAT, 4},
-            {    RHIFormat::D24_UNORM_S8_UINT, 0},
-            {      RHIFormat::R32G32B32_FLOAT, 3},
-            {         RHIFormat::R32G32_FLOAT, 2},
-            {            RHIFormat::R32_FLOAT, 1},
-            {              RHIFormat::Unknown, 0},
-            {            RHIFormat::BC1_UNORM, 0},
-            {            RHIFormat::BC2_UNORM, 0},
-            {            RHIFormat::BC3_UNORM, 0},
-            {            RHIFormat::BC4_UNORM, 0},
-            {            RHIFormat::BC5_UNORM, 0},
-            {            RHIFormat::BC7_UNORM, 0},
-            {            RHIFormat::BC6H_UF16, 0},
-            {             RHIFormat::R8_UNORM, 1},
-            {         RHIFormat::R16G16_SNORM, 3}, // 옥타헤드럴 법선을 방향 색(xyz * 0.5 + 0.5)으로 풀어 보이므로 보이는 채널은 RGB 셋이다
-            {       RHIFormat::ASTC_4x4_UNORM, 0},
-            {     RHIFormat::ETC2_RGBA8_UNORM, 0},
-            {        RHIFormat::EAC_R11_UNORM, 0},
-            {       RHIFormat::EAC_RG11_UNORM, 0},
-            {   RHIFormat::R32G32B32A32_FLOAT, 4},
-            {         RHIFormat::R16G16_FLOAT, 2},
-            {    RHIFormat::R10G10B10A2_UNORM, 4},
-            {  RHIFormat::R8G8B8A8_UNORM_SRGB, 4},
-            {  RHIFormat::B8G8R8A8_UNORM_SRGB, 4},
-            {       RHIFormat::BC1_UNORM_SRGB, 0},
-            {       RHIFormat::BC2_UNORM_SRGB, 0},
-            {       RHIFormat::BC3_UNORM_SRGB, 0},
-            {       RHIFormat::BC7_UNORM_SRGB, 0},
-            {  RHIFormat::ASTC_4x4_UNORM_SRGB, 0},
-            {RHIFormat::ETC2_RGBA8_UNORM_SRGB, 0},
-        } );
-    } // namespace
-
     uint32 RenderTargetReadback::getChannelCount( RHIFormat format, bool bDepth )
     {
         if ( bDepth )
             return 1;
-        return format < RHIFormat::Count ? kArrReadbackChannelCount[format] : 0;
+        if ( isDecodableFormat( format, false ) == false )
+            return 0; // 깊이 배치가 아닌 D24 · Unknown · 블록 압축은 풀지 않는다
+        // 옥타헤드럴 법선(두 채널)을 방향 색(xyz * 0.5 + 0.5)으로 풀어 보이므로 보이는 채널은 RGB 셋이다(`readPixel`).
+        return format == RHIFormat::R16G16_SNORM ? 3 : RHIFormatInfo::getChannelCount( format );
     }
 
     bool RenderTargetReadback::readPixel( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, uint32 x, uint32 y,

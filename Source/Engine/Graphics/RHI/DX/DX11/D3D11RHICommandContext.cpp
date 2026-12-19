@@ -9,6 +9,7 @@
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHIDevice.h"
+#include "Engine/Graphics/RHI/DX/RHIDxRenderState.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"
@@ -56,13 +57,13 @@ namespace sw
         _pState   = &_ownState;
         initializeConstantBufferBinding();
         if ( _pDevice != nullptr && _deferredContext != nullptr )
-            _pDevice->registerCommandList( this );
+            _pDevice->_liveCommandLists.add( this );
     }
 
     D3D11RHICommandContext::~D3D11RHICommandContext()
     {
         if ( _pDevice != nullptr && _deferredContext != nullptr )
-            _pDevice->unregisterCommandList( this );
+            _pDevice->_liveCommandLists.remove( this );
     }
 
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> D3D11RHICommandContext::createDeferredContext( D3D11RHIDevice* pDevice )
@@ -187,11 +188,9 @@ namespace sw
 
     void D3D11RHICommandContext::bindComputePipelineForDispatch()
     {
-        // 백엔드 계약(네 백엔드 같음): 등록된 컴퓨트 PSO 없이 디스패치하면 오류로 멈춘다. 앞 디스패치의 셰이더로 대신 돌지 않고 조용히 건너뛰지도 않는다 — PSO 가 0 이면
-        // 부르는 쪽이 디스패치를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · 컴퓨트 PSO 를 걸지 않은 디스패치).
-        const D3D11RHIDevice::D3D11PipelineStateRecord* pRecord = _pDevice->_pipelineStates.get( _bindings._computePSO );
-        if ( pRecord == nullptr || pRecord->_cs == nullptr )
-            reportFatalError( "D3D11 dispatch without a registered compute PSO (handle %#)", _bindings._computePSO.getPacked() );
+        const D3D11RHIDevice::D3D11PipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.get( _bindings._computePSO ), RHIBindPoint::Compute,
+                                                                                   []( const D3D11RHIDevice::D3D11PipelineStateRecord& record )
+        { return record._cs != nullptr; } );
         syncNativeState();
         if ( _pState->_boundNativeComputePSO != _bindings._computePSO )
         {
@@ -211,8 +210,7 @@ namespace sw
         outTargetExtent                     = swapChain.getImageExtent();
         if ( beginInfo._bBindColor != SW_FALSE )
         {
-            const uint32 colorBindCount = beginInfo._colorTargetCount > 0 ? beginInfo._colorTargetCount : 1u;
-            for ( uint32 attachmentIndex = 0; attachmentIndex < colorBindCount && attachmentIndex < kMaxColorAttachments; ++attachmentIndex )
+            for ( uint32 attachmentIndex = 0; attachmentIndex < beginInfo.getBoundColorCount(); ++attachmentIndex )
             {
                 const RHITextureHandle  colorHandle = beginInfo._arrColorTarget[attachmentIndex];
                 ID3D11RenderTargetView* pRTV{ nullptr };
@@ -271,7 +269,7 @@ namespace sw
 
     /**
      * @brief D3D11 에는 끝낼 렌더 패스가 없습니다. 비어 있는 것이 맞습니다.
-     * @details 패스 규칙(열림 상태, 패스 밖 일 전에 닫기, 패스 없는 드로우 버리기)은 `IRHICommandContext` 가 네 백엔드에 같이 지킨다 — 여기는 네이티브로 할 일만 한다.
+     * @details 패스 규칙(열림 상태, 패스 밖 일 전에 닫기, 패스 없는 드로우 버리기)은 `IRHICommandContext` 가 다섯 백엔드에 같이 지킨다 — 여기는 네이티브로 할 일만 한다.
      *          Vulkan · DX12 는 네이티브 패스를 닫고, GL 은 기본 프레임버퍼와 `glClipControl` 을 되돌린다. D3D11 은 즉시 모드라 패스 객체가 없고 렌더 타깃도 그대로 둔다.
      *          끝난 타깃을 컴퓨트 UAV 로 거는 해저드는 `bindComputeUAV` 가 RT 를 떼서 막는다.
      */
@@ -364,17 +362,6 @@ namespace sw
         }
     }
 
-    void D3D11RHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
-    {
-        ID3D11Buffer* pSource        = _pDevice->resolveBuffer( copy.getSource() );
-        ID3D11Buffer* pTarget        = _pDevice->resolveBuffer( copy.getReadback() );
-        const bool    bNothingToCopy = pSource == nullptr || pTarget == nullptr;
-        if ( bNothingToCopy )
-            return;
-        const D3D11_BOX region{ 0, 0, 0, copy.getCopyBytes(), 1, 1 };
-        _pContext->CopySubresourceRegion( pTarget, 0, 0, 0, 0, pSource, 0, &region );
-    }
-
     uint64 D3D11RHICommandContext::findBufferBytes( RHIBufferHandle buffer ) const
     {
         ID3D11Buffer* const pBuffer = _pDevice->resolveBuffer( buffer );
@@ -433,7 +420,7 @@ namespace sw
             if ( other >= RHIShaderSlots::kUnorderedAccessCount )
                 continue;
             const RHIDescriptorIndex otherIndex  = slots.get( RHIShaderSlotKind::UnorderedAccess, other );
-            const bool               bSameBuffer = otherIndex != kInvalidDescriptorIndex && _pDevice->uavSourceBufferAt( RHIUnorderedAccessIndex{ otherIndex } ) == buffer;
+            const bool               bSameBuffer = otherIndex != kInvalidDescriptorIndex && _pDevice->_bindless.findUAV( RHIUnorderedAccessIndex{ otherIndex } )._source._buffer == buffer;
             if ( bSameBuffer == false )
                 continue; // 이번 디스패치가 그 칸에 다른 것을 건다(아직 내지 않은 칸)
             if ( ( pendingMask & ( uint64{ 1 } << other ) ) != 0 )
@@ -473,20 +460,17 @@ namespace sw
             const uint64 pendingUAVMask = slots._arrDirtyMask[static_cast<uint32>( RHIShaderSlotKind::UnorderedAccess )];
             slots.flush( RHIShaderSlotKind::UnorderedAccess, [&]( uint32 slot, RHIDescriptorIndex index )
             {
-                Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> uav;
-                if ( index != kInvalidDescriptorIndex )
-                {
-                    uav = _pDevice->bindlessUAVAt( RHIUnorderedAccessIndex{ index } );
-                    if ( uav == nullptr )
-                        diagnostics.reportDescriptorNotRegistered( "u", slot, index );
-                }
-                ID3D11UnorderedAccessView* pUAV = uav.Get();
+                // 빈 번호 · 놓인 번호는 빈 칸이 온다. 뷰와 원본 버퍼를 한 번의 잠금으로 함께 읽는다.
+                const D3D11RHIDevice::UAVEntry entry = _pDevice->_bindless.findUAV( RHIUnorderedAccessIndex{ index } );
+                if ( index != kInvalidDescriptorIndex && entry._uav == nullptr )
+                    diagnostics.reportDescriptorNotRegistered( "u", slot, index );
+                ID3D11UnorderedAccessView* pUAV = entry._uav.Get();
                 if ( bCompute == false )
                 {
                     setGraphicsUnorderedAccess( slot, pUAV );
                     return;
                 }
-                setComputeUnorderedAccess( slot, pUAV, pUAV != nullptr ? _pDevice->uavSourceBufferAt( RHIUnorderedAccessIndex{ index } ) : RHIBufferHandle{ 0 }, pendingUAVMask );
+                setComputeUnorderedAccess( slot, pUAV, pUAV != nullptr ? entry._source._buffer : RHIBufferHandle{ 0 }, pendingUAVMask );
             } );
         }
         if ( slots.isDirty( RHIShaderSlotKind::ShaderResource ) == false )
@@ -503,7 +487,7 @@ namespace sw
                 }
                 else
                 {
-                    texture                                            = _pDevice->bindlessTextureAt( RHITextureSRVIndex{ index } );
+                    texture                                            = _pDevice->_bindless.findTexture( RHITextureSRVIndex{ index } );
                     const D3D11RHIDevice::TextureRecord* const pRecord = texture != nullptr ? _pDevice->resolveTexture( texture ) : nullptr;
                     pSRV                                               = pRecord != nullptr ? pRecord->_srv.Get() : nullptr;
                 }
@@ -543,11 +527,9 @@ namespace sw
 
     bool D3D11RHICommandContext::bindGraphicsPipelineForDraw()
     {
-        const D3D11RHIDevice::D3D11PipelineStateRecord* pPSO = _pDevice->_pipelineStates.get( _bindings._graphicsPSO );
-        // 백엔드 계약(네 백엔드 같음): 등록된 그래픽스 PSO 없이 그리면 오류로 멈춘다. 기본 상태로 대신 그리지 않는다 — PSO 가 0 이면 부르는 쪽이
-        // 드로우를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · 컴퓨트 PSO 를 그래픽스로 건 것).
-        if ( pPSO == nullptr || pPSO->_vs == nullptr )
-            reportFatalError( "D3D11 draw without a registered graphics PSO (handle %#)", _bindings._graphicsPSO.getPacked() );
+        const D3D11RHIDevice::D3D11PipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.get( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
+                                                                                []( const D3D11RHIDevice::D3D11PipelineStateRecord& record )
+        { return record._vs != nullptr; } );
 
         // PSO 가 읽는 슬롯에만 버퍼를 건다(정점 입력이 없는 셰이더는 레이아웃이 비어 아무 슬롯도 읽지 않는다). 건 버퍼가 부서졌으면(세대가 달라 풀리지 않는다)
         // 드로우를 버린다 — IASetVertexBuffers 를 건너뛰면 직전 드로우의 버퍼로 그린다.
@@ -604,20 +586,8 @@ namespace sw
         issue( *_pContext );
     }
 
-    void D3D11RHICommandContext::drawNative( uint32 vertexCount, uint32 startVertex )
-    {
-        if ( vertexCount == 0 )
-            return;
-        drawWith<false>( [&]( ID3D11DeviceContext& context )
-        { context.Draw( vertexCount, startVertex ); } );
-    }
-
     void D3D11RHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = vertexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw )
-            return;
-
         drawWith<false>( [&]( ID3D11DeviceContext& context )
         { context.DrawInstanced( vertexCount, instanceCount, startVertex, startInstance ); } );
     }
@@ -657,9 +627,10 @@ namespace sw
 
     void D3D11RHICommandContext::bindConstantBufferAt( RHIDescriptorIndex index, uint32 slot, RHIBindPoint point )
     {
-        const bool           bBound = index != kInvalidDescriptorIndex;
-        const RHIBufferSlice source = bBound ? _pDevice->bindlessBufferSliceAt( RHIBufferSRVIndex{ index } ) : RHIBufferSlice{};
-        ID3D11Buffer* const  pCb    = bBound ? _pDevice->resolveBuffer( source._buffer ) : nullptr;
+        const bool                     bBound = index != kInvalidDescriptorIndex;
+        const RHIBindlessResourceEntry entry  = bBound ? _pDevice->_bindless.findBuffer( RHIBufferSRVIndex{ index } ) : RHIBindlessResourceEntry{};
+        const RHIBufferSlice           source{ entry._buffer, entry._sliceOffset, entry._sliceSize };
+        ID3D11Buffer* const            pCb = bBound ? _pDevice->resolveBuffer( source._buffer ) : nullptr;
         if ( bBound && pCb == nullptr )
             _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "b", slot, index );
         // 상수 버퍼 페이지의 구간이면 첫 상수 · 상수 수(16 B 단위, 16 의 배수)로 건다(D3D11.1).
@@ -740,7 +711,7 @@ namespace sw
     ID3D11ShaderResourceView* D3D11RHICommandContext::findBindlessBufferSRV( RHIBufferSRVIndex index ) const
     {
         // 레지스트리는 공유 락으로 읽고(범위 밖이면 핸들 0), SRV 는 버퍼 레코드에서 락 없이 읽는다(핸들 0 은 nullptr).
-        return _pDevice->resolveBufferSRV( _pDevice->bindlessBufferAt( index ) );
+        return _pDevice->resolveBufferSRV( _pDevice->_bindless.findBuffer( index )._buffer );
     }
 
     void D3D11RHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
@@ -751,21 +722,14 @@ namespace sw
 
     void D3D11RHICommandContext::setViewportNative( const RHIViewport& viewport )
     {
-        D3D11_VIEWPORT d3dvp{};
-        d3dvp.TopLeftX = viewport._x;
-        d3dvp.TopLeftY = viewport._y;
-        d3dvp.Width    = viewport._width;
-        d3dvp.Height   = viewport._height;
-        d3dvp.MinDepth = viewport._minDepth;
-        d3dvp.MaxDepth = viewport._maxDepth;
-        _pContext->RSSetViewports( 1, &d3dvp );
+        const D3D11_VIEWPORT d3dViewport = RHIDxRenderState::toViewport<D3D11_VIEWPORT>( viewport );
+        _pContext->RSSetViewports( 1, &d3dViewport );
     }
 
     void D3D11RHICommandContext::setScissorRectNative( const RHIScissorRect& rect )
     {
         // 래스터라이저 상태가 가위를 늘 켜 둔다(PSO).
-        const D3D11_RECT scissor{ static_cast<LONG>( rect._x ), static_cast<LONG>( rect._y ), static_cast<LONG>( rect._x + rect._width ),
-                                  static_cast<LONG>( rect._y + rect._height ) };
+        const D3D11_RECT scissor = RHIDxRenderState::toRect( rect );
         _pContext->RSSetScissorRects( 1, &scissor );
     }
 
@@ -800,22 +764,29 @@ namespace sw
         }
     }
 
-    void D3D11RHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
+    void D3D11RHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed )
     {
-        // D3D11 에는 멀티 드로우도 countBuffer 도 없다. 커맨드마다 한 번씩 부른다.
-        // (countBuffer 는 GPU 가 정한 개수라 CPU 가 읽을 수 없으므로 커맨드 수를 상한으로 그대로 쓴다.)
-
+        // D3D11 에는 멀티 드로우도 개수 버퍼도 없다. 커맨드마다 한 번씩 부른다.
+        // (개수 버퍼는 GPU 가 정한 개수라 CPU 가 읽을 수 없으므로 커맨드 수를 상한으로 그대로 쓴다.)
         ID3D11Buffer* pArgumentBuffer = _pDevice->resolveBuffer( args.getArgumentBuffer() );
         if ( pArgumentBuffer == nullptr )
             return;
-
-        drawWith<false>( [&]( ID3D11DeviceContext& context )
+        const auto drawEach = [&]( ID3D11DeviceContext& context )
         {
+            const uint32 stride = static_cast<uint32>( bIndexed ? sizeof( RHIDrawIndexedIndirectCommand ) : sizeof( RHIDrawIndirectCommand ) );
             for ( uint32 commandIndex = 0; commandIndex < args.getCommandCount(); ++commandIndex )
             {
-                context.DrawInstancedIndirect( pArgumentBuffer, args.getArgumentOffset() + commandIndex * static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ) );
+                const uint32 offset = args.getArgumentOffset() + commandIndex * stride;
+                if ( bIndexed )
+                    context.DrawIndexedInstancedIndirect( pArgumentBuffer, offset );
+                else
+                    context.DrawInstancedIndirect( pArgumentBuffer, offset );
             }
-        } );
+        };
+        if ( bIndexed )
+            drawWith<true>( drawEach );
+        else
+            drawWith<false>( drawEach );
     }
 
     bool D3D11RHICommandContext::bindIndexBufferForDraw()
@@ -832,28 +803,8 @@ namespace sw
 
     void D3D11RHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
     {
-        const bool bNothingToDraw = indexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw )
-            return;
         drawWith<true>( [&]( ID3D11DeviceContext& context )
         { context.DrawIndexedInstanced( indexCount, instanceCount, startIndex, baseVertex, startInstance ); } );
-    }
-
-    void D3D11RHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
-    {
-        // D3D11 에는 멀티 드로우도 개수 버퍼도 없다. 커맨드마다 한 번씩 부른다(`drawIndirect` 와 같다).
-
-        ID3D11Buffer* pArgumentBuffer = _pDevice->resolveBuffer( args.getArgumentBuffer() );
-        if ( pArgumentBuffer == nullptr )
-            return;
-
-        drawWith<true>( [&]( ID3D11DeviceContext& context )
-        {
-            for ( uint32 commandIndex = 0; commandIndex < args.getCommandCount(); ++commandIndex )
-            {
-                context.DrawIndexedInstancedIndirect( pArgumentBuffer, args.getArgumentOffset() + commandIndex * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
-            }
-        } );
     }
 
     void D3D11RHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )
@@ -953,7 +904,7 @@ namespace sw
 
     void D3D11RHICommandContext::beginEventMarker( const utf8* pName )
     {
-        if ( pName == nullptr )
+        if ( pName == nullptr || isRecordable( "beginEventMarker" ) == false )
             return;
         ID3DUserDefinedAnnotation* pAnnotation = getAnnotation();
         if ( pAnnotation != nullptr )
@@ -970,6 +921,8 @@ namespace sw
 
     void D3D11RHICommandContext::endEventMarker()
     {
+        if ( isRecordable( "endEventMarker" ) == false )
+            return;
         ID3DUserDefinedAnnotation* pAnnotation = getAnnotation();
         if ( pAnnotation != nullptr )
             pAnnotation->EndEvent();

@@ -20,7 +20,7 @@ namespace sw
      * @brief acquire / present 결과 중 프레임 루프가 실제로 분기하는 네 가지입니다.
      * @details `VkResult` 를 그대로 내보내지 않는 이유는 두 가지입니다. 헤더에 Vulkan 열거형을 노출하지
      *          않으려는 것이 하나고(`VulkanRHIHandle.h` 참고), 40여 개 결과 코드 중 프레임 루프가
-     *          정말 구분하는 것은 이 넷뿐이라는 것이 다른 하나입니다.
+     *          정말 구분하는 것은 아래 값들뿐이라는 것이 다른 하나입니다.
      */
     enum class VulkanSwapChainStatus : uint8
     {
@@ -115,6 +115,8 @@ namespace sw
 
         /** @brief 프레임버퍼, 이미지 뷰, 스왑체인을 파괴합니다(서피스는 남습니다). 물려줄 옛 스왑체인(`retireForRecreate`)도 놓는다. 논리 장치보다 먼저 부릅니다. */
         void destroy();
+        /** @brief `destroy` 에 더해 렌더 패스 · 세마포어 · 서피스까지 놓습니다(창을 닫거나 서피스를 다시 만들 때). */
+        void destroyAll();
 
         /**
          * @brief 다시 만들기 전에 프레임버퍼 · 이미지 뷰를 놓고 스왑체인 핸들은 다음 `create` 의 `oldSwapchain` 으로 물려줍니다(R-8).
@@ -169,10 +171,6 @@ namespace sw
 
         uint32 getImageIndex() const { return _imageIndex; }
         uint32 getImageCount() const { return static_cast<uint32>( _listImage.size() ); }
-        /** @brief 실제 스왑체인 이미지 크기입니다(프레임버퍼 · 렌더 영역 · 기본 뷰포트 · 블릿). 회전한 서피스면 논리 크기와 맞바뀐다. */
-        RHIPhysicalExtent getImageExtent() const { return _rotation.getPhysicalExtent(); }
-        /** @brief 논리 크기(사용자가 보는 방향)입니다. 창 크기와 대조하고 다시 만들 때 요청 크기로 쓴다. 돌리지 않으면 이미지 크기와 같다. */
-        RHILogicalExtent getLogicalExtent() const override { return _rotation._logicalExtent; }
         /** @brief 엔진이 이미지를 미리 돌려 써야 하는 각도입니다(만들 때 서피스의 `currentTransform`, `create`). */
         RHISurfaceTransform getSurfaceTransform() const { return _rotation._transform; }
         /** @brief VkFormat 값입니다. 헤더에서 Vulkan 열거형을 쓰지 않으려고 uint32 로 보관합니다. */
@@ -244,9 +242,7 @@ namespace sw
         uint32                    _renderPassImageFormat; ///< 두 렌더 패스를 만든 이미지 포맷(VkFormat)
 
         uint32 _imageFormat;
-        /// @brief 스왑체인의 preTransform(엔진 값, Identity 면 엔진이 돌리지 않는다)과 서피스의 currentExtent(논리 크기)입니다. 이미지 크기는 여기서 구한다(다른 백엔드와 같은 칸 하나).
-        RHISurfaceRotation _rotation;
-        uint32             _imageIndex;
+        uint32 _imageIndex;
         /// @brief 만들 때 서피스가 보고한 회전(VkSurfaceTransformFlagBitsKHR 값, `hasSurfaceChanged` 가 지금 값과 대조한다).
         uint32 _createdTransform;
 

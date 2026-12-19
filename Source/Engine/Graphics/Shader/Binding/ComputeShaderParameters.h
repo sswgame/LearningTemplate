@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 
 #include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
@@ -30,24 +31,11 @@ namespace sw
         UAV,            ///< `RWStructuredBuffer` · `RWByteAddressBuffer` · `RWTexture2D` (u#)
     };
 
-    /** @brief 셰이더 형식의 매개변수 표 한 줄입니다. `_ordinal` 은 그 형식의 `Parameter` 값이고 줄 번호와 같아야 한다(`isTableOrdered`). */
+    /** @brief 셰이더 형식의 매개변수 표 한 줄입니다. 표는 그 형식의 `Parameter` 를 열쇠로 `makeKeyedEnumTable` 이 짓는다(줄 순서가 어긋나면 컴파일이 멈춘다). */
     struct ComputeShaderParameterInfo
     {
-        uint8                      _ordinal;
         const utf8*                _pName; ///< 셰이더의 선언 이름(리플렉션 이름)
         ComputeShaderParameterKind _kind;
-
-        /** @brief 표의 줄 번호와 서수가 같은지입니다. 셰이더 형식마다 `static_assert` 로 검사한다(서수로 값을 넣는 자리가 다른 줄을 채우지 않게). */
-        template <size_t N>
-        [[nodiscard]] static constexpr bool isTableOrdered( const ComputeShaderParameterInfo ( &arrInfo )[N] )
-        {
-            for ( size_t index = 0; index < N; ++index )
-            {
-                if ( arrInfo[index]._ordinal != index )
-                    return false;
-            }
-            return true;
-        }
     };
 
     /** @brief 셰이더 형식 하나의 매개변수 표입니다(그 형식의 `kParameters`). 표가 없는 셰이더(루트 상수 · bindless 만 읽는다)는 빈 표입니다. */
@@ -62,10 +50,10 @@ namespace sw
             , _count{ count }
         {
         }
-        template <size_t N>
-        constexpr ComputeShaderParameterTable( const ComputeShaderParameterInfo ( &arrInfo )[N] )
-            : _pInfo{ arrInfo }
-            , _count{ static_cast<uint32>( N ) }
+        template <typename E>
+        constexpr ComputeShaderParameterTable( const EnumArray<E, ComputeShaderParameterInfo>& arrInfo )
+            : _pInfo{ arrInfo.data() }
+            , _count{ static_cast<uint32>( arrInfo.size() ) }
         {
         }
     };
@@ -90,9 +78,6 @@ namespace sw
          * @param label 오류에 남길 셰이더 경로입니다.
          */
         [[nodiscard]] static bool resolve( const ShaderBindingLayout& layout, const ComputeShaderParameterTable& table, string_view label, ComputeShaderBindings& outBindings );
-
-        /** @brief 이 표로 풀었는지입니다(셰이더 형식과 PSO 가 맞는지 기록이 본다). */
-        bool isResolvedFor( const ComputeShaderParameterInfo* pInfo ) const { return _pInfo == pInfo; }
 
     private:
         /**
@@ -125,7 +110,7 @@ namespace sw
     /**
      * @class ComputeShaderParameters
      * @brief 셰이더 형식 @p TShader 의 매개변수 값입니다 — 서수로 채우고 `apply` 가 PSO 를 걸고 풀어 둔 번호로 겁니다.
-     * @details @p TShader 는 `enum Parameter : uint8 { …, Count }` 와 `static constexpr ComputeShaderParameterInfo kParameters[Count]` 를 둔다.
+     * @details @p TShader 는 `enum Parameter : uint8 { …, Count }` 와 `static constexpr auto kParameters = makeKeyedEnumTable<Parameter, ComputeShaderParameterInfo>( … )` 를 둔다.
      *          채우지 않은 서수는 걸지 않는다(셰이더가 그 칸을 읽지 않는 실행 · 자리표가 필요 없는 칸).
      */
     template <class TShader>
@@ -134,7 +119,6 @@ namespace sw
     public:
         using Parameter = typename TShader::Parameter;
         static_assert( TShader::Count <= ComputeShaderBindings::kMaxParameters, "compute shader parameter table is larger than ComputeShaderBindings::kMaxParameters" );
-        static_assert( ComputeShaderParameterInfo::isTableOrdered( TShader::kParameters ), "kParameters rows must follow the Parameter order" );
 
         ComputeShaderParameters()
         {
@@ -163,7 +147,7 @@ namespace sw
          */
         [[nodiscard]] bool apply( IRHIPassCommandList& commands, const ComputePipeline& pipeline ) const
         {
-            return pipeline._bindings.apply( commands, pipeline._pso, TShader::kParameters, _arrValue );
+            return pipeline._bindings.apply( commands, pipeline._pso, TShader::kParameters.data(), _arrValue );
         }
 
     private:

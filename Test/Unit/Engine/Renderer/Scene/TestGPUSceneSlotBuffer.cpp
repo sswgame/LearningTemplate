@@ -37,8 +37,8 @@ namespace
         /** @brief 바뀐 칸 구간을 모으고 올렸다고 기록합니다. */
         static bool takeRuns( GPUSceneSlotBuffer& buffer, vector<GPUInstanceDirtyRange>& outListRun )
         {
-            const bool bScatter = buffer.collectRuns( 16u, outListRun );
-            buffer.clearPending();
+            const bool bScatter = buffer.getDirtySlots().collectRuns( 16u, outListRun );
+            buffer.getDirtySlots().clear();
             return bScatter;
         }
     };
@@ -151,6 +151,27 @@ SW_TEST_CASE( GPUSceneSlotBufferTest, ReusedSlotWithNewSerialIsReuploaded )
     SW_REQUIRE_EQUAL( size_t( 1 ), listRun.size() );
     SW_EXPECT_EQUAL( 1u, listRun[0]._start );
     SW_EXPECT_EQUAL( 2u, buffer.getSlots()[1]._slotSerial );
+}
+
+/**
+ * @brief [GPUSceneSlotBufferTest] 미리 찬 구간 목록에 칸 0 을 붙이면 새 구간이 되고, 끝 구간에 맞닿은 칸만 그 구간을 늘린다
+ * @details 빌더의 더티 갱신이 "직전 칸 = -1" 로 이어짐을 판정해, 구성원 고치기가 채운 목록 뒤의 칸 0 변경을 끝 구간에 잘못 셈해 빠뜨렸다.
+ */
+SW_TEST_CASE( GPUSceneSlotBufferTest, AppendSlotJudgesContinuityByLastRunEnd )
+{
+    vector<GPUInstanceDirtyRange> listRun{ GPUInstanceDirtyRange{ 5u, 1u } };
+    SW_REQUIRE_TRUE( GPUInstanceDirtyRange::appendSlot( listRun, 0u, 16u ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listRun.size() );
+    SW_EXPECT_EQUAL( 1u, listRun[0]._count );
+    SW_EXPECT_EQUAL( 0u, listRun[1]._start );
+    SW_EXPECT_EQUAL( 1u, listRun[1]._count );
+
+    SW_REQUIRE_TRUE( GPUInstanceDirtyRange::appendSlot( listRun, 1u, 16u ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listRun.size() );
+    SW_EXPECT_EQUAL( 2u, listRun[1]._count );
+
+    SW_EXPECT_FALSE( GPUInstanceDirtyRange::appendSlot( listRun, 9u, 2u ) ); // 새 구간이 필요한데 상한이다
+    SW_EXPECT_EQUAL( size_t( 2 ), listRun.size() );
 }
 
 SW_TEST_FILE_END()

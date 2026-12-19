@@ -255,7 +255,7 @@ namespace sw::editor
         const EditorTabScope tabBar = EditorWidgets::beginTabBar( "##memorySheets" );
         if ( tabBar.isOpen() == false )
             return;
-        for ( uint32 sheetIndex = 0; sheetIndex < kMemorySheetCount; ++sheetIndex )
+        for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetKind>; ++sheetIndex )
         {
             const MemorySheetKind kind  = static_cast<MemorySheetKind>( sheetIndex );
             const utf8*           pName = MemorySheetSchema::find( kind )._pName;

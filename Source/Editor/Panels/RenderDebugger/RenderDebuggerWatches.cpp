@@ -9,7 +9,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Panels/RenderDebugger/RenderDebuggerPanel.h"
 
-#include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
+#include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
 
 namespace sw::editor
 {

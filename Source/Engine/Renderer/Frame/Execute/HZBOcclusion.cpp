@@ -29,57 +29,14 @@ namespace sw
 {
     namespace
     {
-        struct HZBOcclusionInternal
-        {
-            /// hzb_build.hlsl 의 루트 상수입니다 — `SwRootConstants` 와 같은 순서 · 크기다.
-            struct RootConstants
-            {
-                uint32 _depthIndex{ 0 }; ///< 깊이 사본의 RW 텍스처 번호(네이티브). 에뮬은 RW 슬롯 0 의 서수 0
-                uint32 _depthWidth{ 0 };
-                uint32 _depthHeight{ 0 };
-                uint32 _mip{ 0 };
-                uint32 _tileColumns{ 0 }; ///< 0 이면 가림 타일을 쓰지 않는다
-                uint32 _tileRows{ 0 };
-            };
-            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/hzb_build.hlsl", shaderslot::cbname::kRootConstants ),
-                           "hzb_build.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
-
-            /// 짓기 스레드 그룹 한 변입니다(hzb_build.hlsl 의 numthreads 와 같다).
-        };
         static_assert( ( 1u << ( HZBLayout::kTileMip + 1u ) ) == FrameRendererUtil::kOcclusionTileSize, "16 px 밉의 텍셀 하나가 가림 타일 한 변이어야 한다(hzb_build.hlsl kTileMip)" );
-
-        /** @brief 프레임 패스의 배리어 — 앞뒤 전이는 그래프 레벨 콜백이 냈고, 밉 사이는 선언한 UAV 핸들로 기다린다. */
-        struct HZBGraphBarriers
-        {
-            const RenderGraphPassContext& _context;
-            uint32                        _viewSlot;
-
-            void begin() const {}
-            void betweenMips() const { _context.uavBarrier( HZBOcclusion::getPyramidUAV(), _viewSlot ); }
-            void end() const {}
-        };
-
-        /** @brief 뷰 그래프 패스 안의 배리어 — 앞 UAV 는 레벨 콜백이 냈고(부르는 패스가 `ViewGraphResource::hzb` · `occlusionTiles` 를 UAV 로 선언했다), 밉 사이는 선언한 UAV 핸들로 기다리고, 끝에 같은 패스가 읽는 셰이더 읽기로 옮긴다. */
-        struct HZBViewPassBarriers
-        {
-            const RenderGraphPassContext& _context;
-
-            void begin() const {}
-            void betweenMips() const { _context.uavBarrier( ViewGraphResource::hzb() ); }
-            void end() const
-            {
-                // 컬링(t2) · 화면 공간 반사(t11)가 같은 패스 안에서 읽는다. 쓰기가 끝났음을 알린다(빠지면 DX12 · Vulkan 에서 지난 피라미드를 읽는다).
-                _context.transition( ViewGraphResource::hzb(), RenderGraphAccess::ShaderRead );
-                _context.transition( ViewGraphResource::occlusionTiles(), RenderGraphAccess::ShaderRead );
-            }
-        };
     } // namespace
 
     void HZBOcclusion::ensurePlaceholder( IRHIDevice* pDevice )
     {
         // 컬링 디스패치의 t2 자리표 — 가림을 보지 않는 슬롯도 빈 슬롯으로 디스패치하지 않는다(DX12 는 빈 디스크립터를 읽으면 폴트). 깊이 1 은 아무것도 가리지 않는다.
         constexpr float32 kFarDepth[2] = { 1.0f, 1.0f };
-        if ( _placeholder.ensureCapacity( pDevice, sizeof( kFarDepth ), 1, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, kFarDepth ) == false )
+        if ( _placeholder.ensureCapacity( pDevice, sizeof( kFarDepth ), 1, kRHIStructuredReadUsage, true, false, kFarDepth ) == false )
             SW_LOG_ERROR_ID( "HZBOcclusion.FailedCreatePlaceholder", "Failed to create the HZB placeholder - GPU culling binds no buffer at t2" );
     }
 
@@ -90,61 +47,29 @@ namespace sw
         _mailbox.clear();
     }
 
-    RenderGraphBufferUAV HZBOcclusion::getPyramidUAV()
-    {
-        static const hashed_string kName( "HZB" ); // 한 번만 intern 한다(전역 문자열 표의 뮤텍스를 프레임마다 잡지 않는다)
-        return RenderGraphBufferUAV{ kName };
-    }
-
-    RenderGraphBufferUAV HZBOcclusion::getTilesUAV()
-    {
-        static const hashed_string kName( "OcclusionTiles" );
-        return RenderGraphBufferUAV{ kName };
-    }
-
     void HZBOcclusion::registerFrameResources( RenderGraphImportedResourceTable& table, uint32 viewSlot, const FrameViewTarget& target )
     {
         if ( target._hzb.isValid() == false || target._occlusionTiles.isValid() == false )
             return;
         // 프레임 시작의 상태는 셰이더 읽기다(지난 프레임 컬링 · 반사가 읽었다) — 아니어도 첫 사용(짓기, UAV)이 달라 전이는 늘 나간다.
-        table.registerBuffer( getPyramidUAV()._name, viewSlot, target._hzb, RenderGraphAccess::ShaderRead );
-        table.registerBuffer( getTilesUAV()._name, viewSlot, target._occlusionTiles, RenderGraphAccess::ShaderRead );
+        table.registerBuffer( ViewGraphResource::hzb()._name, viewSlot, target._hzb, RenderGraphAccess::ShaderRead );
+        table.registerBuffer( ViewGraphResource::occlusionTiles()._name, viewSlot, target._occlusionTiles, RenderGraphAccess::ShaderRead );
     }
 
     bool HZBOcclusion::record( const RenderGraphPassContext& graphContext, uint32 viewSlot, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight,
                                const float4x4& viewProj, bool bWriteTiles, FrameViewTarget& target ) const
     {
+        target._bHZBValid = SW_FALSE;
         // 버퍼가 없는 뷰는 등록하지 않았다(`registerFrameResources`) 짓지 않는다. 있는데 선언 · 등록이 없으면 그래프가 전이를 내지 않았으므로 짓지 않는다(오류는 문맥이 남겼다).
-        // 파이프라인 XML 의 `HZBBuild` 가 두 이름을 출력으로 적어야 한다.
-        const bool bHasBuffers = target._hzb.isValid() && target._occlusionTiles.isValid();
-        const bool bDeclared   = bHasBuffers && graphContext.getBuffer( getPyramidUAV(), viewSlot ) != nullptr && graphContext.getBuffer( getTilesUAV(), viewSlot ) != nullptr;
+        // 프레임 패스는 파이프라인 XML 의 `HZBBuild` 가, 뷰 패스는 부르는 패스 종류가 두 이름을 UAV 로 선언한다.
+        const RenderGraphBufferUAV pyramid     = ViewGraphResource::hzb();
+        const bool                 bHasBuffers = target._hzb.isValid() && target._occlusionTiles.isValid();
+        const bool                 bDeclared   = bHasBuffers && graphContext.getBuffer( pyramid, viewSlot ) != nullptr && graphContext.getBuffer( ViewGraphResource::occlusionTiles(), viewSlot ) != nullptr;
         if ( graphContext.getCommandList() == nullptr || bDeclared == false )
-        {
-            target._bHZBValid = SW_FALSE;
             return false;
-        }
-        return recordPyramid( *graphContext.getCommandList(), pipeline, depthWidth, depthHeight, viewProj, bWriteTiles, target, HZBGraphBarriers{ graphContext, viewSlot } );
-    }
-
-    bool HZBOcclusion::recordInViewPass( const RenderGraphPassContext& graphContext, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight,
-                                         const float4x4& viewProj, FrameViewTarget& target ) const
-    {
-        if ( graphContext.getCommandList() == nullptr )
-        {
-            target._bHZBValid = SW_FALSE;
-            return false;
-        }
-        return recordPyramid( *graphContext.getCommandList(), pipeline, depthWidth, depthHeight, viewProj, false, target, HZBViewPassBarriers{ graphContext } );
-    }
-
-    template <typename Barriers>
-    bool HZBOcclusion::recordPyramid( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight, const float4x4& viewProj,
-                                      bool bWriteTiles, FrameViewTarget& target, const Barriers& barriers ) const
-    {
-        using Internal         = HZBOcclusionInternal;
-        target._bHZBValid      = SW_FALSE;
-        const HZBLayout layout = HZBLayout::make( depthWidth, depthHeight );
-        const bool      bReady = pipeline.isValid() && target._hzb.isValid() && target._occlusionTiles.isValid() && target._depthHistory.isValid();
+        IRHIPassCommandList& cmd    = *graphContext.getCommandList();
+        const HZBLayout      layout = HZBLayout::make( depthWidth, depthHeight );
+        const bool           bReady = pipeline.isValid() && target._depthHistory.isValid();
         if ( bReady == false || layout._mipCount == 0 )
             return false;
         if ( layout._texelCount > target._hzb._capacityElements )
@@ -155,17 +80,13 @@ namespace sw
             return false;
         }
 
-        // 깊이 사본은 방금 RT 로 썼고 복사 풀스크린이 끝에 RW 텍스처 상태로 넘겨 두었다(`FramePassRecorder::recordDepthHistory` · `recordCurrentDepthHZB` — 짓는 세 자리 모두 그 복사 뒤다).
-        barriers.begin();
+        // 깊이 사본은 방금 RT 로 썼고 복사 풀스크린이 끝에 RW 텍스처 상태로 넘겨 두었다(`FramePassRecorder::recordDepthHistory` · `recordSceneDepthHZB` — 짓는 세 자리 모두 그 복사 뒤다).
         ComputeShaderParameters<HZBBuildShader> parameters;
         parameters.set( HZBBuildShader::HZB, target._hzb._uav );
         parameters.set( HZBBuildShader::TileDepths, target._occlusionTiles._uav );
         if ( parameters.apply( cmd, pipeline ) == false )
-        {
-            barriers.end();
             return false;
-        }
-        Internal::RootConstants constants{};
+        shadermath::HZBBuildRootConstants constants{};
         constants._depthIndex  = cmd.bindComputeRWTexture( HZBBuildShader::kDepthHistorySlot, target._depthHistory._uav );
         constants._depthWidth  = depthWidth;
         constants._depthHeight = depthHeight;
@@ -175,7 +96,7 @@ namespace sw
         {
             // 밉 m 은 밉 m-1 을 읽는다 — 앞 디스패치의 쓰기가 끝나야 한다(같은 버퍼라 상태 전이로는 알 수 없다).
             if ( mip > 0 )
-                barriers.betweenMips();
+                graphContext.uavBarrier( pyramid, viewSlot );
             constants._mip               = mip;
             const HZBLayout::Mip& level  = layout._arrMip[mip];
             const bool            bTiles = mip == HZBLayout::kTileMip && constants._tileColumns > 0;
@@ -184,7 +105,6 @@ namespace sw
             cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
             cmd.dispatchThreads( countX, countY, 1 );
         }
-        barriers.end();
         target._hzbLayout   = layout;
         target._hzbViewProj = viewProj;
         target._bHZBValid   = SW_TRUE;

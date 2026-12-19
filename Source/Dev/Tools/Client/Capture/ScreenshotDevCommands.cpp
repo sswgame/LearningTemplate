@@ -5,8 +5,8 @@
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Renderer/Capture/ScreenshotLocalTime.h"
-#include "Engine/Renderer/RenderThread.h"
+#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
+#include "Engine/Renderer/Capture/RenderTargetImageFile.h"
 
 namespace sw
 {
@@ -21,7 +21,7 @@ namespace sw
                 AbsolutePath path;
                 if ( listArgument.empty() )
                 {
-                    path = ScreenshotLocalTime::makeDefaultPathNow();
+                    path = RenderTargetImageFile::makeScreenshotPathNow();
                 }
                 else
                 {
@@ -32,7 +32,7 @@ namespace sw
                 }
                 if ( path.empty() )
                     return DevCommandFailure::make( "screenshot: could not reserve a file name (see the log)" );
-                RenderThread::requestScreenshot( path );
+                ScreenshotRequestQueueSubsystem::requestScreenshot( path );
                 StringBuilder<constant::buffer::kMax512> reply;
                 reply.appendFormat( "screenshot requested: %#", path.str() );
                 return DevCommandReply::ok( string( reply.view() ) );

@@ -19,12 +19,6 @@
 
 namespace sw
 {
-    static_assert( static_cast<uint32>( LightKind::Directional ) == shaderslot::kLightTypeDirectional && static_cast<uint32>( LightKind::Point ) == shaderslot::kLightTypePoint &&
-                       static_cast<uint32>( LightKind::Spot ) == shaderslot::kLightTypeSpot && static_cast<uint32>( LightKind::Point2D ) == shaderslot::kLightTypePoint2D &&
-                       static_cast<uint32>( LightKind::Global2D ) == shaderslot::kLightTypeGlobal2D && static_cast<uint32>( LightKind::Freeform2D ) == shaderslot::kLightTypeFreeform2D &&
-                       static_cast<uint32>( LightKind::Rect ) == shaderslot::kLightTypeRect && static_cast<uint32>( LightKind::Count ) == shaderslot::kLightTypeCount,
-                   "LightKind 는 셰이더의 빛 종류 값(binding_slots.hlsli SW_LIGHT_TYPE_*)과 같아야 한다" );
-
     /**
      * @brief 빛 종류가 받는 처리 하나입니다. 종류마다 어느 처리를 받는지는 `LightKindTable` 한 곳이 정하고, 빛을 종류로 거르는 곳(C++ · 셰이더)은 모두 그 표를 읽는다.
      * @details 셰이더는 처리마다 종류 비트 마스크 `SW_LIGHT_KIND_<처리>_MASK` 를 받는다(`ShaderCompiler::appendEngineDefines`, 셰이더 쪽은 light_data.hlsli LightKindMask).
@@ -124,6 +118,8 @@ namespace sw
      */
     struct GPULight : shadermath::LightData
     {
+        /** @brief 빛 종류입니다(`_directionType.w`, `shaderslot::kLightType*`). */
+        [[nodiscard]] uint32 getLightType() const { return MathUtil::roundToInt<uint32>( _directionType._w ); }
     };
     static_assert( sizeof( GPULight ) == sizeof( shadermath::LightData ), "GPULight 는 칸을 더하지 않는다 — 칸은 light_data.hlsli 에 적는다" );
 
@@ -140,12 +136,11 @@ namespace sw
          * 조명 채널은 `kLightingChannelCount` 개다. 디퍼드 G버퍼가 받는 쪽 비트를 이만큼만 싣고(shading_model_ids.hlsli SW_LIGHTING_CHANNEL_COUNT), 인스턴스 플래그의 4..7 비트가 같은 수다.
          * 빛이 이 밖의 비트를 가지면 아무것도 비추지 못하므로 빛 쪽이 설정 · 로드에서 거절한다(`LightComponent::setLightingChannels`).
          */
-        static constexpr uint32 kLightingChannelCount   = SW_LIGHTING_CHANNEL_COUNT;
-        static constexpr uint32 kLightingChannelAllMask = ( 1u << kLightingChannelCount ) - 1u;
-        static_assert( kLightingChannelAllMask == shaderslot::kLightingChannelAllMask && SW_INSTANCE_CHANNEL_SHIFT + kLightingChannelCount == SW_INSTANCE_LAYER_SHIFT,
+        static constexpr uint32 kLightingChannelCount = SW_LIGHTING_CHANNEL_COUNT;
+        static_assert( shaderslot::kLightingChannelAllMask == ( 1u << kLightingChannelCount ) - 1u && SW_INSTANCE_CHANNEL_SHIFT + kLightingChannelCount == SW_INSTANCE_LAYER_SHIFT,
                        "SW_LIGHTING_CHANNEL_ALL_MASK and the instance channel bits (binding_slots.hlsli) must hold SW_LIGHTING_CHANNEL_COUNT channels below the render layers" );
 
-        uint32 _lightingChannels{ shaderslot::kLightingChannelDefaultMask }; ///< 조명 채널 비트(받는 쪽 채널과 겹치면 비춘다). `kLightingChannelAllMask` 안이다
+        uint32 _lightingChannels{ shaderslot::kLightingChannelDefaultMask }; ///< 조명 채널 비트(받는 쪽 채널과 겹치면 비춘다). `shaderslot::kLightingChannelAllMask` 안이다
         int32  _profileBase{ shaderslot::kLightNoProfile };                  ///< IES 프로필 표의 첫 원소(프로브 버퍼 t13). `kLightNoProfile` 이면 프로필이 없다
         float3 _forwardAxis{ 0.0f, 0.0f, 1.0f };                             ///< 빛의 로컬 +Z(월드) — 점광 쿠키의 방향 틀 · IES 수직각 0°
         float3 _cookieAxis{ 1.0f, 0.0f, 0.0f };                              ///< 빛의 로컬 +X(월드, 빛 축과 직각인 단위 벡터) — 쿠키 +U · IES 수평각 0°
@@ -158,7 +153,7 @@ namespace sw
         GPULight makeElement() const
         {
             GPULight element{};
-            element._positionRadius = float4{ static_cast<float32>( _lightingChannels & kLightingChannelAllMask ), static_cast<float32>( _profileBase ), 0.0f, 0.0f };
+            element._positionRadius = float4{ static_cast<float32>( _lightingChannels & shaderslot::kLightingChannelAllMask ), static_cast<float32>( _profileBase ), 0.0f, 0.0f };
             element._colorIntensity = float4{ _forwardAxis._x, _forwardAxis._y, _forwardAxis._z, 0.0f };
             element._directionType  = float4{ _cookieAxis._x, _cookieAxis._y, _cookieAxis._z, static_cast<float32>( shaderslot::kLightTypeExtension ) };
             element._extra          = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLightNoCookieCell ) };
@@ -170,8 +165,7 @@ namespace sw
         /** @brief 빛 원소 @p head 가 확장 원소를 가리키면 true 입니다. 확장을 받지 않는 종류(2D 빛 — `_extra.w` 가 쿠키 칸)는 false 다. */
         static bool hasLink( const GPULight& head )
         {
-            const uint32 lightType = MathUtil::roundToInt<uint32>( head._directionType._w );
-            return LightKindTable::hasAbility( lightType, LightAbility::Extension ) && head._extra._w > 0.5f;
+            return LightKindTable::hasAbility( head.getLightType(), LightAbility::Extension ) && head._extra._w > 0.5f;
         }
     };
 } // namespace sw

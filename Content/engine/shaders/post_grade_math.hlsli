@@ -1,6 +1,6 @@
 /**
  * post_grade_math.hlsli — 컬러 그레이딩 LUT 띠(가로 N² × 세로 N)의 텍셀 중심 UV 식. 셰이더 `CameraGrade::computeLUTUV`(post_grade.hlsli)와
- * C++ `PostGradeConstants::computeLUTUV` 가 **같은 파일**을 읽는다(shading_math.hlsli 와 같은 길 — 단위 테스트가 셰이더가 아닌 사본을 재지 않게).
+ * C++ 단위 테스트(TestPostGradeConstants)가 **같은 파일**을 읽는다(shading_math.hlsli 와 같은 길 — 테스트가 셰이더가 아닌 사본을 재지 않게).
  * 인자 · 반환은 스칼라뿐이라 UV 두 성분을 따로 낸다.
  */
 

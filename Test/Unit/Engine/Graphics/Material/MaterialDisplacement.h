@@ -1,7 +1,7 @@
 /**
  * @file MaterialDisplacement.h
  * @brief 머티리얼 변위(`MATERIAL_DISPLACEMENT`)의 테셀레이션 계수 · 변위 식입니다. 스칼라 식은 셰이더 `Displacement` 와 같은 글 `displacement_math.hlsli` 를 부릅니다.
- * @details 테스트가 성질(틈 없음 · 상한 · 거리)을 셰이더와 같은 식에서 잰다. 여기 남은 것은 벡터 조립(길이 · 외적 · 정규화)뿐이다.
+ * @details 테스트가 성질(틈 없음 · 상한 · 거리)을 셰이더와 같은 식에서 잰다. 여기 남은 것은 벡터 조립(길이 · 외적 · 정규화)뿐이고 제품 코드는 부르지 않는다.
  *          언리얼(Nanite 이전의 테셀레이션 · 지금의 Nanite 변위)도 변 계수를 변의 두 끝점만으로 정해 이웃 패치가 같은 값을 낸다(기억에 의존한 비교).
  */
 #pragma once

@@ -24,10 +24,6 @@
 
 namespace sw
 {
-} // namespace sw
-
-namespace sw
-{
     RHISubsystem::RHISubsystem()
         : _rhi{ nullptr }
         , _initResult{ RHIInitResult::NotStarted }

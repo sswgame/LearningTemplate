@@ -35,9 +35,6 @@ namespace sw
             static constexpr uint32 kFloatsPerPosition = 3;
             static_assert( kFloatsPerPosition * sizeof( float32 ) == constant::render::kMeshPositionStride, "위치 버퍼는 정점 버퍼의 위치 흐름과 같은 모양이다" );
 
-            static constexpr RHIBufferUsage kReadUsage  = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-            static constexpr RHIBufferUsage kWriteUsage = kReadUsage | RHIBufferUsage::UnorderedAccess;
-
             /// 부동소수로 실은 정수(원소의 칸 수 · 번호)를 되돌립니다.
             static uint32 toCount( float32 value ) { return MathUtil::roundToInt<uint32>( MathUtil::max( value, 0.0f ) ); }
         };
@@ -295,7 +292,7 @@ namespace sw
         for ( size_t lightIndex = 0; lightIndex < lightCount; ++lightIndex )
         {
             const GPULight& light     = lights[lightIndex];
-            const uint32    lightType = RealtimeProbeUpdaterInternal::toCount( light._directionType._w );
+            const uint32    lightType = light.getLightType();
             if ( LightKindTable::hasAbility( lightType, LightAbility::RealtimeProbe ) == false )
                 continue; // 광선이 닿은 면을 비추지 않는다(처리 표 — probe_update.hlsl computeIncidence 가 같은 마스크를 본다)
             rows.push_back( light._positionRadius );
@@ -317,11 +314,8 @@ namespace sw
         const bool bProbeWritable = lightBuffer.getProbeUAV() != kInvalidDescriptorIndex;
         if ( bPipelineReady == false || bProbeWritable == false )
         {
-            if ( _bReportedUnavailable == SW_FALSE )
-            {
-                _bReportedUnavailable = SW_TRUE;
-                SW_LOG_ERROR_ID( "RealtimeProbeUpdater.RealtimeLightProbesCannot", "Realtime light probes cannot update (%#) - the realtime volumes stay black", bPipelineReady ? "the probe buffer has no UAV" : "a probe update or scene voxelize compute PSO is missing" );
-            }
+            SW_LOG_ERROR_ONCE_ID( "RealtimeProbeUpdater.RealtimeLightProbesCannot", "Realtime light probes cannot update (%#) - the realtime volumes stay black",
+                                  bPipelineReady ? "the probe buffer has no UAV" : "a probe update or scene voxelize compute PSO is missing" );
             return;
         }
 
@@ -341,7 +335,7 @@ namespace sw
         if ( bHistoryGrew || _historyBuffer.isValid() == false )
         {
             vector<float4> zeros( layout._totalHistoryElements, float4{} );
-            if ( _historyBuffer.ensureCapacity( pDevice, float4Stride, layout._totalHistoryElements, Internal::kWriteUsage, true, true, zeros.data() ) == false || _historyBuffer._uav == kInvalidDescriptorIndex )
+            if ( _historyBuffer.ensureCapacity( pDevice, float4Stride, layout._totalHistoryElements, kRHIStructuredReadWriteUsage, true, true, zeros.data() ) == false )
             {
                 SW_LOG_ERROR_ID( "RealtimeProbeUpdater.FailedCreateProbeHistory", "Failed to create the probe history buffer (%# elements) - realtime light probes do not update", layout._totalHistoryElements );
                 _historyAllocator.clear(); // 다음 프레임에 모든 볼륨이 새로 시작한다
@@ -377,7 +371,7 @@ namespace sw
         const SH9Color skyColor = projectSky( sky, bHasSky );
         _listRowScratch         = makeParamRows( listRequest, layout, listWarmup, skyColor, _frameCounter, lightBuffer.getGPULightBase() );
         const uint32 rowCount   = static_cast<uint32>( _listRowScratch.size() );
-        if ( _paramBuffer.ensureCapacity( pDevice, float4Stride, rowCount, Internal::kReadUsage, true, false, nullptr ) == false )
+        if ( _paramBuffer.ensureCapacity( pDevice, float4Stride, rowCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "RealtimeProbeUpdater.FailedCreateProbeUpdate", "Failed to create the probe update parameter buffer - realtime light probes do not update" );
             return;
@@ -410,7 +404,7 @@ namespace sw
         _listPendingCopy.clear();
 
         const uint64 previousGeneration = _voxelBuffer._generation;
-        const bool   bVoxelReady        = _voxelBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), layout._totalVoxelWords, Internal::kWriteUsage, true, true, nullptr );
+        const bool   bVoxelReady        = _voxelBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), layout._totalVoxelWords, kRHIStructuredReadWriteUsage, true, true, nullptr );
         if ( bVoxelReady == false || _voxelBuffer._uav == kInvalidDescriptorIndex )
         {
             SW_LOG_ERROR_ID( "RealtimeProbeUpdater.FailedCreateVoxelBuffer", "Failed to create the voxel buffer (%# words) - realtime light probes do not update", layout._totalVoxelWords );
@@ -463,14 +457,14 @@ namespace sw
         bool                        bJobsReady                  = true;
         for ( uint32 dispatchIndex = 0; dispatchIndex < kVoxelDispatchCount; ++dispatchIndex )
         {
-            bJobsReady = bJobsReady && _arrVoxelJobBuffer[dispatchIndex].ensureCapacity( pDevice, float4Stride, static_cast<uint32>( arrRow[dispatchIndex]->size() ), Internal::kReadUsage, true, false, nullptr );
+            bJobsReady = bJobsReady && _arrVoxelJobBuffer[dispatchIndex].ensureCapacity( pDevice, float4Stride, static_cast<uint32>( arrRow[dispatchIndex]->size() ), kRHIStructuredReadUsage, true, false, nullptr );
         }
         // 칠할 메시가 없어도 셰이더의 t1 · t2 는 빈 슬롯으로 두지 않는다(DX12 는 빈 디스크립터를 읽으면 폴트).
         const uint32 positionCount = MathUtil::max( plan._vertexCount, 1u ) * Internal::kFloatsPerPosition;
         const uint32 indexCount    = MathUtil::max( plan._indexCount, 1u );
         const bool   bMeshReady    = bJobsReady &&
-                                _voxelPositionBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( float32 ) ), positionCount, Internal::kReadUsage, true, false, nullptr ) &&
-                                _voxelIndexBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), indexCount, Internal::kReadUsage, true, false, nullptr );
+                                _voxelPositionBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( float32 ) ), positionCount, kRHIStructuredReadUsage, true, false, nullptr ) &&
+                                _voxelIndexBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), indexCount, kRHIStructuredReadUsage, true, false, nullptr );
         if ( bMeshReady == false )
             return false;
         // 하나라도 못 올리면(`Busy`) false 다. 부르는 쪽이 칠한 기록을 지워 다음 프레임에 모두 새로 칠한다.

@@ -84,7 +84,7 @@ namespace sw
 
     /**
      * @enum FrameFeaturePhase
-     * @brief 렌더러 기능 표(`FrameRenderer::FeatureHooks`, FrameFeatureTable.cpp)가 도는 단계입니다. 렌더러는 단계마다 표를 차례대로 돈다.
+     * @brief 렌더러 기능 표(`FrameRenderer::FeatureHooks`, FrameRendererFeatureHooks.cpp)가 도는 단계입니다. 렌더러는 단계마다 표를 차례대로 돈다.
      * @details 단계 이름은 언리얼 `FSceneViewExtension` 의 단계(BeginRenderViewFamily · PreRenderViewFamily_RenderThread)와 Godot RenderingServer 의 frame_pre_draw 자리를 따른다.
      *          모듈 확장(`IRenderExtension` · `FrameExtensionHost`)은 모듈이 내려갈 수 있는 상자 안 계약(커맨드 리스트를 주지 않는다)이라 엔진 기능은 이 표를 쓴다.
      */
@@ -420,25 +420,16 @@ namespace sw
     private:
         friend struct FrameRendererTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다(`Test/Unit/Engine/Renderer/Frame/FrameRendererTestAccess.h`)
 
-        /** @brief 컴퓨트 디스패치 상수 버퍼 한 항목입니다. 생성(`ensurePassResources`)과 해제(`releasePassResources`)가 같은 테이블을 돕니다. */
-        struct ComputeConstantBufferRow
-        {
-            RHIConstantBuffer* _pSlot{ nullptr };
-            uint32             _byteSize{ 0 };
-            const utf8*        _pUsage{ nullptr };
-        };
-        /// @brief 컴퓨트 상수 버퍼 수입니다(인스턴스 애니메이션 · 메시 모프 · 메시 스킨). 컬링 · 정렬의 것은 뷰가 가집니다(`ensureViewCullBuffers`).
-        static constexpr uint32 _s_kComputeConstantBufferCount = 3;
         // ------------------------------------------------------------------------------
         // 4) 셋업: 패스 자원, 트랜지언트, 추가 뷰, 프레임 상수(기록 전)
         // ------------------------------------------------------------------------------
         /** @brief @p pipeline 으로 그래프 · 패스 자원 · 트랜지언트를 다시 짓습니다(`selectPipeline`). 읽지 못한 파이프라인이거나 패스가 없으면 false 입니다. */
         [[nodiscard]] bool rebuildPipeline( const RenderPipelineRequest& pipeline );
-        /** @brief 패스용 상주 GPU 자원을 확보합니다. 패스 CB 링, 컴퓨트 CB 테이블, 엔진 PSO, Present 변형이 해당합니다. */
+        /** @brief 패스용 상주 GPU 자원을 확보합니다. 패스 CB 링, 정점 변형 컴퓨트 CB(`FrameMeshDeformState::createConstantBuffers`), 엔진 PSO, Present 변형이 해당합니다. */
         void ensurePassResources();
         /** @brief 기능 표의 셋업 단계(기능 PSO 짓기 · 셰이더 데우기)를 돕니다. 패스 PSO 를 만든 뒤에 부른다. */
         void createFeaturePSOs();
-        /** @brief 렌더러 기능 표(라이트 버퍼 · 안개 · 프로브 · 캔버스 · 입자 …)입니다. 기능은 단계마다 훅을 걸고 차례 의존을 줄에 적는다(FrameFeatureTable.cpp). */
+        /** @brief 렌더러 기능 표(라이트 버퍼 · 안개 · 프로브 · 캔버스 · 입자 …)입니다. 기능은 단계마다 훅을 걸고, 기능끼리의 차례는 한 훅 안의 호출 순서로 적는다(FrameRendererFeatureHooks.cpp). */
         struct FeatureHooks;
         /** @brief 셋업 · 해제 단계 @p phase 의 훅을 기능 표의 줄 차례대로 부릅니다. 해제 단계 말고는 @p pDevice 가 없으면 아무것도 하지 않는다. */
         void runFeaturePhase( FrameFeaturePhase phase, IRHIDevice* pDevice );
@@ -450,8 +441,6 @@ namespace sw
          *          셰이더 핫 리로드처럼 패스 자원만 다시 만드는 경로에서는 이 자원이 다시 만들어지지 않기 때문이다.
          */
         void releasePassResources();
-        /** @brief 컴퓨트 상수 버퍼 테이블을 채웁니다. 새 컴퓨트 상수 버퍼는 여기에 한 줄만 추가하면 됩니다. 생성과 해제를 따로 적지 않습니다. */
-        void collectComputeConstantBuffers( ComputeConstantBufferRow ( &outArrRow )[_s_kComputeConstantBufferCount] );
         /** @brief 프레임을 시작할 때마다 엔진 상수 링 커서를 되감고 시드를 0번 슬롯에 맞춥니다. */
         void resetEngineCbRing();
         /** @brief 이번 프레임의 출력 크기(`_state._outputWidth` · `_outputHeight`)를 정합니다 — 덮어쓴 크기가 있으면(0 이 아니면) 그 값, 없으면 백버퍼입니다. */
@@ -557,12 +546,10 @@ namespace sw
          */
         void updateLightBuffer( const RHIUploadPhase& phase );
         /**
-         * @brief (셋업) 이번 프레임 데칼의 텍스처를 풀어(`_pathTextures` — 읽는 중이면 그 데칼은 빠진다) 그리기 목록(`_listFrameDecalDraw`)을 만듭니다.
-         * @details 데칼이 있는데 파이프라인에 Decal 패스가 없으면(포워드) 한 번 경고한다 — 덮을 G버퍼가 없다.
+         * @brief (셋업) 이번 프레임 데칼의 텍스처를 풀어(`_pathTextures` — 읽는 중이면 그 데칼은 빠진다) 그리기 목록(`_listFrameDecalDraw`)을 만들고, 원소를 데칼 구조 버퍼(`FrameRenderState::_decalBuffer`)에 한 번 올립니다.
+         * @details 데칼이 있는데 파이프라인에 Decal 패스가 없으면(포워드) 한 번 경고한다 — 덮을 G버퍼가 없다. 버퍼를 못 만들거나 못 올리면 그리기 목록을 비운다.
          */
         void prepareFrameDecals( const RHIUploadPhase& phase );
-        /** @brief (셋업) 그리기 목록의 데칼 원소를 데칼 구조 버퍼(`FrameRenderState::_decalBuffer`)에 한 번 올립니다. 버퍼를 못 만들면 그리기 목록을 비운다. */
-        void uploadFrameDecals( const RHIUploadPhase& phase );
         /**
          * @brief (셋업) 이번 프레임 지역 안개 볼륨 가운데 주 시점 화면에 걸린 것을 상한(`VolumetricFogSettings::_maxLocalVolumeCount`)까지 구조 버퍼(`FrameRenderState::_localFogVolumeBuffer`)에 올립니다.
          * @details 볼륨 안개가 돌지 않는 프레임은 올리지 않는다. 올린 수는 froxel 주입 상수(`FrameFog::setLocalVolumeCount`)로 간다 — 0 이면 셰이더가 버퍼를 읽지 않는다.
@@ -590,7 +577,7 @@ namespace sw
         FrameRenderState    _state;
         RenderPipelineAsset _pipelineResource;
         /**
-         * @brief 이 렌더러의 PSO(엔진 패스 · 출력 · 머티리얼 변형 · 입자 · 폴백 버퍼)를 만들고 찾는 관리자입니다. 미리보기 씬 렌더러는 주 렌더러의 저장소를 빌린다(`shareCache`).
+         * @brief 이 렌더러의 PSO(엔진 패스 · 출력 · 머티리얼 변형 · 입자)를 만들고 찾는 관리자입니다. 미리보기 씬 렌더러는 주 렌더러의 저장소를 빌린다(`shareCache`).
          * @details `_pipelineResource` · `_gpuScene` 을 참조로 읽으므로 그 둘보다 뒤에 선언한다. 언리얼이 PSO 조립을 메시 패스 프로세서 · PSO 캐시로 렌더러 밖에 두는 것과 같다.
          */
         FramePSOManager _psoManager;
@@ -639,9 +626,8 @@ namespace sw
         // 아래는 8바이트보다 작은 필드다. 사이에 끼면 패딩이 생기므로 큰 것부터 두고 작은 것을 끝에 모은다.
         atomic<FrameRendererStatus> _status;                                              ///< 렌더 스레드가 파이프라인을 고칠 때 쓰고, 게임 스레드의 화면 출력 적용(`EngineRenderer::applyDisplayOutput`)이 읽는다
         RHIFormat                   _passResourcesBackBufferFormat{ RHIFormat::Unknown }; ///< 출력 패스 PSO 를 만든 백버퍼 형식 — 바뀌면 `ensurePassResources` 가 빠진 변형을 더한다
-        uint8                       _bCallbacksBound            : 1;
-        uint8                       _bPassResourcesReady        : 1;
-        uint8                       _bLightGridPSOMissingLogged : 1; ///< 라이트 그리드 컴퓨트 PSO 가 없다는 것을 한 번만 알리는 래치다(셋업 단계에서만 쓴다)
+        uint8                       _bCallbacksBound     : 1;
+        uint8                       _bPassResourcesReady : 1;
         /**
          * @brief 주 출력의 보기 모드입니다.
          * @details 게임 스레드(패킷)와 직접 경로가 프레임 시작에 읽어 뷰 설정에 싣고, 드로우는 뷰 설정만 본다. 쓰는 쪽이 다른 스레드이므로 atomic 이다.

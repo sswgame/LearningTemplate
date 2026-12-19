@@ -1,5 +1,5 @@
 // LensFlareTest — 렌즈 플레어 스프라이트의 투영 · 가장자리 감쇠 · 축 위 자리 · 가림 몫과, 빛 하나가 원소 수만큼의 스프라이트로 펼쳐지는지(nogpu).
-// 뷰-투영은 단위 행렬이다 — 월드 xy 가 곧 NDC 이고 z 가 깊이, w 는 1(점) · 0(방향)이다. GPU 의 가림(lens_flare.hlsl)은 같은 식의 C++ 짝으로 본다.
+// 뷰-투영은 단위 행렬이다 — 월드 xy 가 곧 NDC 이고 z 가 깊이, w 는 1(점) · 0(방향)이다. GPU 의 가림(lens_flare.hlsl)은 이 파일의 CPU 기준 구현으로 본다.
 #include "pch.h"
 
 #include "Core/Math/MatrixMath.h"
@@ -18,6 +18,20 @@ namespace
 {
     struct LensFlareTestUtil
     {
+        /** @brief 가림 깊이 여유입니다(셰이더 kLensFlareDepthBias 와 같은 값). */
+        static constexpr float32 kDepthBias = SW_LENS_FLARE_DEPTH_BIAS;
+
+        /** @brief 깊이 표본 중 빛을 가리지 않은 몫입니다. lens_flare.hlsl `computeVisibility` 의 CPU 기준 구현이고, 셰이더 식을 고치면 여기도 고친다. */
+        static float32 computeVisibility( const float32* pSampleDepth, uint32 sampleCount, float32 lightDepth )
+        {
+            uint32 visibleCount = 0;
+            for ( uint32 sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex )
+            {
+                visibleCount += pSampleDepth[sampleIndex] >= lightDepth - kDepthBias ? 1u : 0u;
+            }
+            return static_cast<float32>( visibleCount ) / static_cast<float32>( sampleCount );
+        }
+
         /** @brief 원소 둘(빛 자리의 빛무리 · 가운데 너머 고스트)인 플레어입니다. */
         static shared_ptr<const LensFlareAsset> makeAsset( float32 edgeFade )
         {
@@ -108,14 +122,14 @@ SW_TEST_CASE( LensFlareTest, ElementCenterFollowsLightAxis )
 SW_TEST_CASE( LensFlareTest, VisibilityCountsUnoccludedSamples )
 {
     const float32 arrHalf[4]{ 0.2f, 0.9f, 0.9f, 0.2f };
-    SW_EXPECT_NEAR( 0.5f, LensFlareSpriteBuffer::computeVisibility( arrHalf, 4, 0.5f ), 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, LensFlareTestUtil::computeVisibility( arrHalf, 4, 0.5f ), 1e-6f );
     const float32 arrSky[3]{ 1.0f, 1.0f, 1.0f };
-    SW_EXPECT_NEAR( 1.0f, LensFlareSpriteBuffer::computeVisibility( arrSky, 3, 1.0f ), 0.0f );
+    SW_EXPECT_NEAR( 1.0f, LensFlareTestUtil::computeVisibility( arrSky, 3, 1.0f ), 0.0f );
     const float32 arrBlocked[2]{ 0.3f, 0.3f };
-    SW_EXPECT_NEAR( 0.0f, LensFlareSpriteBuffer::computeVisibility( arrBlocked, 2, 0.6f ), 0.0f );
+    SW_EXPECT_NEAR( 0.0f, LensFlareTestUtil::computeVisibility( arrBlocked, 2, 0.6f ), 0.0f );
     // 빛 자리의 표면(같은 깊이)은 가리지 않는다 — 여유 안이다.
-    const float32 arrSame[1]{ 0.5f - LensFlareSpriteBuffer::kDepthBias * 0.5f };
-    SW_EXPECT_NEAR( 1.0f, LensFlareSpriteBuffer::computeVisibility( arrSame, 1, 0.5f ), 0.0f );
+    const float32 arrSame[1]{ 0.5f - LensFlareTestUtil::kDepthBias * 0.5f };
+    SW_EXPECT_NEAR( 1.0f, LensFlareTestUtil::computeVisibility( arrSame, 1, 0.5f ), 0.0f );
 }
 
 /** @brief [LensFlareTest] 화면 안 빛 하나는 원소 수만큼의 스프라이트가 되고(색 = 빛 × 원소, 크기는 화면비로 가로를 줄인다), 화면 밖 빛은 스프라이트가 없다 */

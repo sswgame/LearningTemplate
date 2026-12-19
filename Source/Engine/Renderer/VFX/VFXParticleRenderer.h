@@ -97,11 +97,6 @@ namespace sw
         /** @brief 입자 PSO 입니다. 투명 패스 PSO 가 없거나 만들지 못했으면 0 입니다. */
         [[nodiscard]] RHIPipelineStateHandle findPSO( const FramePSOManager& psoManager ) const;
 
-        /** @brief 이번 프레임 GPU 메시 방출기의 되읽기 출처입니다(`VFXGPUSimulation::collectMeshProbeSources`). */
-        void collectGPUMeshProbeSources( vector<VFXGPUSimulation::MeshProbeSource>& outListSource ) const { _gpuSimulation.collectMeshProbeSources( outListSource ); }
-        /** @brief GPU 방출기가 이번 프레임 디스패치 뒤에도 남긴 단계 수의 최댓값입니다(`VFXGPUSimulation::getPendingStepCount` — 따라잡는 중). */
-        uint64 getPendingGPUStepCount() const { return _gpuSimulation.getPendingStepCount(); }
-
     private:
         vector<GPUParticle> _listUploadScratch; ///< 모든 방출기의 입자를 이어 붙인 사본
         vector<uint32>      _listBatchBase;     ///< 방출기마다 공유 버퍼 안 시작 위치(GPU 방출기는 자리표)

@@ -155,26 +155,6 @@ namespace sw
          */
         void setPresentInterval( uint32 interval ) { _presentInterval.store( interval, std::memory_order_release ); }
 
-        /**
-         * @brief 다음에 그리는 프레임의 이미지를 @p filePath 에 씁니다. 확장자가 `.png` 면 PNG, 아니면 PPM 입니다. 어느 스레드에서 불러도 됩니다.
-         * @details @p sourceTexture 가 0이면 화면에 나간 이미지(Present 결과이며, 에디터면 주 출력으로 게임 뷰가 보이면 게임 뷰, 아니면 씬 뷰)를 읽고,
-         *          아니면 그 렌더 타깃(포맷 @p sourceFormat)을 읽습니다. 주 출력이 아닌 에디터 씬 뷰가 그 경우입니다.
-         *          Present 캡처는 켠 프레임에 아직 비어 있을 수 있어서, 캡처를 켜고 한 프레임을 더 그린 뒤 `endFrame` 다음에 읽습니다.
-         *          요청은 렌더 스레드 하나가 받은 차례로 처리합니다(엔진 범위의 우편함 서비스 `ScreenshotRequestQueueSubsystem` — 우편함이 없는 호스트에서는 오류로 알리고 버립니다).
-         * @return 이 요청의 표입니다 — 결과는 `findScreenshotResult` 로 읽는다(다른 쪽의 요청과 섞이지 않는다). 우편함이 없으면 0(`Unknown`)입니다.
-         */
-        static uint32 requestScreenshot( const AbsolutePath& filePath, RHITextureHandle sourceTexture = nullptr, RHIFormat sourceFormat = RHIFormat::R8G8B8A8_UNORM );
-        /** @brief 표 @p ticket 의 요청 상태입니다(`requestScreenshot` 의 반환). 우편함이 없으면 `Unknown` 입니다. */
-        [[nodiscard]] static ScreenshotTicketState findScreenshotResult( uint32 ticket );
-        /**
-         * @brief 렌더 타깃 @p sourceTexture(포맷 @p sourceFormat)를 읽어 PNG 바이트로 받을 요청을 넣고 그 표를 돌려줍니다 — 파일을 거치지 않는다. 파일 요청과 같은 줄 · 같은 표다.
-         * @details 끝은 `findScreenshotResult( 표 )` 가 알리고, 결과는 `takeScreenshotPNGBytes( 표, … )` 로 받는다(언리얼 `FScreenshotRequest` 의 전역 마지막 결과 대신 요청 핸들 하나로 묻는다).
-         * @return 우편함이 없거나 @p requestName 이 비면 오류를 남기고 0(표 없음)입니다.
-         */
-        [[nodiscard]] static uint32 requestScreenshotPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat );
-        /** @brief 바이트 요청 표 @p ticket 이 성공했으면 PNG 바이트를 @p outPNGBytes 로 옮기고 true 입니다(한 번만 받는다). */
-        [[nodiscard]] static bool takeScreenshotPNGBytes( uint32 ticket, vector<uint8>& outPNGBytes );
-
     private:
         /** @brief 렌더 스레드 루프입니다. 패킷을 꺼내 executePacket 합니다. */
         void threadMain();
@@ -184,6 +164,11 @@ namespace sw
         [[nodiscard]] bool runCommand( const RenderCommandDelegate& command );
         /** @brief 실행 스레드가 잡은 컨텍스트를 놓습니다(패킷 · 명령 하나가 끝날 때). */
         void releaseContextAfterJob();
+        /** @brief 멈출 때 붙은 객체를 놓습니다 — 남은 렌더 타깃 읽기 · 맡긴 명령을 버리고 디바이스 · 렌더러 포인터와 컨텍스트 표시를 비운다. */
+        void releaseBoundObjects();
+        /** @brief 훅 세터 넷의 몸통입니다 — 받은 패킷을 다 끝낸 뒤 패킷 실행 역할을 빌려 @p pSlot 의 훅을 바꾼다. */
+        template <typename T>
+        void replaceHook( T RenderThread::* pSlot, T hook );
         /**
          * @brief 씬 렌더부터 present 훅, Present 까지의 프레임 본문입니다.
          * @details 남은 본문은 프레임 단계의 순서(컨텍스트 → beginFrame → 게임 뷰 → 미리보기 → 백버퍼 → 훅 → Present → 촬영)가 곧 의미라 더 나누지 않는다.

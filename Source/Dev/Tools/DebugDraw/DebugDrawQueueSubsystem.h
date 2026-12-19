@@ -170,29 +170,28 @@ namespace sw
             {
             }
 
-        protected:
-            void drawLineInternal( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category ) override
+            void drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category ) override
             {
                 _owner.drawLine( from, to, color, durationSeconds, category );
             }
-            void drawSphereInternal( const float3& center, float32 radius, const float4& color, Duration durationSeconds, const hashed_string& category ) override
+            void drawSphere( const float3& center, float32 radius, const float4& color, Duration durationSeconds, const hashed_string& category ) override
             {
                 _owner.drawSphere( center, radius, color, durationSeconds, category );
             }
-            void drawBoxInternal( const float3& center, const float3& halfExtent, const float4& color, Duration durationSeconds, const hashed_string& category ) override
+            void drawBox( const float3& center, const float3& halfExtent, const float4& color, Duration durationSeconds, const hashed_string& category ) override
             {
                 _owner.drawBox( center, halfExtent, color, durationSeconds, category );
             }
-            void drawArrowInternal( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category ) override
+            void drawArrow( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category ) override
             {
                 _owner.drawArrow( from, to, color, durationSeconds, category );
             }
-            void drawTextInternal( const float3& position, string_view text, const float4& color, Duration durationSeconds, const hashed_string& category ) override
+            void drawText( const float3& position, string_view text, const float4& color, Duration durationSeconds, const hashed_string& category ) override
             {
                 _owner.drawText( position, text, color, durationSeconds, category );
             }
-            void endFrameInternal( GameSeconds deltaTime ) override { _owner.endFrame( deltaTime ); }
-            void shiftOriginInternal( const float3& delta ) override { _owner.shiftOrigin( delta ); }
+            void endFrame( GameSeconds deltaTime ) override { _owner.endFrame( deltaTime ); }
+            void shiftOrigin( const float3& delta ) override { _owner.shiftOrigin( delta ); }
 
         private:
             DebugDrawQueueSubsystem& _owner;

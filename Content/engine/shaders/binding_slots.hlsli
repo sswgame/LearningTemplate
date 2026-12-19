@@ -64,7 +64,7 @@
 //   FrameCB b4: 프레임마다 한 번 올린다(키 라이트 · 하늘 · 안개 · 전역 머티리얼 값). 모든 뷰 · 패스가 같은 슬롯을 건다.
 //   ViewCB  b3: 뷰마다 한 번 올린다(뷰-투영 · 지터 · 방향광 캐스케이드 · 카메라 후처리). 그 뷰의 패스가 같은 슬롯을 건다.
 //   PassCB  b0: 패스마다 올린다(패스 플래그 · 엔진 텍스처 번호 · 구조 버퍼 수 · 풀스크린 패스 칸). 드로우마다 바뀌는 값은 루트 상수 · 인스턴스 버퍼에 있다.
-// 칸이 어느 버퍼에 드는지는 binding.hlsli 의 선언 자리가 정하고, C++ 표(EngineConstantInfo::getBuffer)와 굽기 검사가 대조한다.
+// 칸이 어느 버퍼에 드는지는 binding.hlsli 의 선언 자리가 정하고, C++ 표(shaderslot::kEngineConstants)와 굽기 검사가 대조한다.
 #define SW_SLOT_PASS_CB     0
 #define SW_SLOT_MATERIAL_CB 1
 #define SW_SLOT_VIEW_CB     3
@@ -87,7 +87,7 @@
 
 // 엔진 텍스처 칸(에뮬 — DX11 · GL 만). 패스가 이름으로 거는 엔진 텍스처(PassCB g_<이름>Index — 풀스크린 입력 · G버퍼 · 깊이 · 그림자 맵 · 사본 · 쿠키 · 노출)는
 // **역할 하나가 칸 하나**다 — 칸을 나눠 쓰면 한 패스가 같은 칸의 두 역할을 함께 읽을 때 하나가 빠지고, 선언 밖에서 거는 텍스처(쿠키 · 노출)는
-// 로드 검증으로도 막을 수 없었다. 칸 순서는 C++ 표 shaderslot::emulated::kEngineTextureNames 하나가 정한다(컴파일러가 SW_EMU_SLOT_<이름> 으로 넣는다).
+// 로드 검증으로도 막을 수 없었다. 칸 순서는 C++ 열거 EngineTextureRole 하나가 정한다(컴파일러가 SW_EMU_SLOT_<이름> 으로 넣는다).
 // HLSL 레지스터는 DX11 t32..(SRV 128 칸 — t 띠 · 머티리얼 칸 위), GL 텍스처 유닛은 레지스터 번호 그대로 32..(머티리얼 16..31 과 같은 규칙 —
 // 유닛 번호는 결합 유닛 수 안이면 되고 프래그먼트 한도 32 는 한 셰이더가 실제로 쓰는 유닛 수에 걸린다). 레지스터는 리터럴이라 칸마다 적는다.
 // DX11 은 샘플러 슬롯이 16 개뿐이라 짝이 없고 셰이더가 정적 세트의 엔진 텍스처 샘플러로 읽는다. GL 텍스처 유닛은 레지스터 번호 그대로이고 엔진이 그 유닛에 엔진 텍스처 샘플러를 건다.
@@ -567,6 +567,7 @@
 #define SW_CANVAS_MARKER_ROW_LIMITS          6u
 #define SW_CANVAS_MARKER_ROW_FIRST_MARKER    8u
 #define SW_CANVAS_MARKER_ROW_COUNT           3u
+#define SW_CANVAS_MARKER_FLAG_CLAMP          0x1u        // 화면 밖이면 가장자리에 붙인다(CanvasMarkerFlag::Clamp)
 #define SW_CANVAS_MARKER_FLAG_ACTIVE         0x80000000u // 마커 비트의 켜짐 비트(CanvasMarkerFlag 위)
 // 점유 복셀 칠하기의 일 배치(scene_voxelize.hlsl · C++ SceneVoxelizer) — 일 하나의 행 수, 머리 행의 일 종류, 발광 칸이 없는 격자의 발광 단어 번호(probe_update.hlsl 도 읽는다).
 #define SW_VOXEL_JOB_ROW_COUNT    9u
@@ -579,6 +580,20 @@
 #define SW_VOXEL_PARALLEL_EPSILON 1.0e-8f // 방향 성분 · 외적 길이 제곱이 이보다 작으면 축과 평행으로 본다
 #define SW_VOXEL_OVERLAP_SLACK    1.0e-4f // 상자를 살짝 키우는 비율 — 면에 정확히 닿는 삼각형이 이웃 칸에서 빠지지 않게
 #define SW_VOXEL_LAYER_SLACK      1.0e-2f // 평면이 지나는 층을 고를 때의 여유(칸 크기 비율)
+// 톤맵 · Present 패스의 PassCB g_DisplayOutput 번호 — w 는 보기 모드가 고른 화면 버퍼(C++ RenderViewScreenBuffer, post_grade.hlsli), y 는 톤 곡선(C++ ToneCurve, display_encode.hlsli).
+// C++ 열거와 같은 값인지는 값을 쓰는 FrameRecorder.cpp 의 static_assert 가 본다.
+#define SW_SCREEN_BUFFER_NONE                  0u
+#define SW_SCREEN_BUFFER_AMBIENT_OCCLUSION     1u
+#define SW_SCREEN_BUFFER_VELOCITY              2u
+#define SW_SCREEN_BUFFER_PRE_TONEMAP_HDR_COLOR 3u
+#define SW_SCREEN_BUFFER_EXPOSURE_FALSE_COLOR  4u
+#define SW_TONE_CURVE_REINHARD                 0u
+#define SW_TONE_CURVE_ACES                     1u
+#define SW_TONE_CURVE_AGX                      2u
+#define SW_TONE_CURVE_LUT                      3u
+// 점유 비트 한 단어(uint)의 칸 수와 단어 번호 시프트(C++ SceneVoxelGrid::kCellsPerWord). 칸 번호의 아래 SHIFT 비트가 단어 안 비트 위치다.
+#define SW_VOXEL_CELLS_PER_WORD 32u
+#define SW_VOXEL_WORD_SHIFT     5u
 // 실시간 프로브 갱신의 입력 행 배치(probe_update.hlsl · C++ RealtimeProbeUpdater) — 머리 행 1 + 하늘 SH 행 7 뒤에 볼륨마다 행 여덟.
 #define SW_PROBE_UPDATE_HEADER_ROW_COUNT 8u
 #define SW_PROBE_UPDATE_VOLUME_ROW_COUNT 8u
@@ -591,7 +606,7 @@
 // 셰이더와 그 CPU 짝(굽기 · 기준 구현 · 같은 판정)이 같은 식을 돌려야 맞는 값이다. 짝은 줄마다 적는다.
 // 가림 판정의 클립 w 하한(gpu_cull.hlsl · C++ HZBScreenRect::projectBox) — 이보다 작으면 카메라 뒤 · 눈 가까이로 본다.
 #define SW_OCCLUSION_MIN_CLIP_W 1.0e-4f
-// 디퍼드 타일 분류 컴퓨트의 일 종류(deferred_tile_classify.hlsl g_TileMode · C++ FrameRecorderPasses).
+// 디퍼드 타일 분류 컴퓨트의 일 종류(deferred_tile_classify.hlsl 루트 상수 `_mode` · C++ FrameRecorderPasses).
 #define SW_DEFERRED_TILE_MODE_CLEAR    0u
 #define SW_DEFERRED_TILE_MODE_CLASSIFY 1u
 // 이음매 정점 탄젠트 w 의 부호화(common.hlsli · C++ MeshVertex). 크기는 (1 + 변 묶음) / 배율이고, 문턱보다 작으면(0 은 아니다) 이음매 정점이다.
@@ -602,7 +617,7 @@
 #define SW_FOG_SMALL_EXPONENT 1.0e-3f
 // 표면 거칠기 하한(lighting.hlsli · C++ ReflectionProbeAsset 프리필터). 거칠기 0 의 GGX 는 점 하나라 나눗셈이 터진다(필라멘트 하한).
 #define SW_SURFACE_MIN_ROUGHNESS 0.045f
-// 머리카락 셰이딩(hair_shading.hlsli · C++ HairSurface 기준 구현)의 F0 와 거칠기 하한.
+// 머리카락 셰이딩(hair_shading.hlsli · C++ HairSurface)의 F0 와 거칠기 하한.
 #define SW_HAIR_F0            0.04652f
 #define SW_HAIR_MIN_ROUGHNESS 0.05f
 // 임포스터 프레임 바탕축(impostor.hlsl · C++ MeshImpostor 굽기) — 오른쪽 축이 이보다 짧으면 방향이 거의 수직이라 +X 로 둔다.
@@ -655,7 +670,7 @@
 // numthreads 와 groupshared 배열 크기에 들어가 접미 없는 정수다.
 #define SW_GPU_SORT_GROUP_ELEMENTS 512
 #define SW_GPU_SORT_GROUP_THREADS  256
-// 다단 정렬의 단계 종류(instance_sort.hlsl SW_SORT_MULTI_PASS 의 g_SortStage · C++ GPUSortStageKind).
+// 다단 정렬의 단계 종류(instance_sort.hlsl SW_SORT_MULTI_PASS 의 루트 상수 `_stage` · C++ GPUSortStageKind).
 #define SW_SORT_STAGE_BLOCK    0u
 #define SW_SORT_STAGE_FLIP     1u
 #define SW_SORT_STAGE_DISTANCE 2u

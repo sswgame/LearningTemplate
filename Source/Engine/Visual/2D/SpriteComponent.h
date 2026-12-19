@@ -145,7 +145,7 @@ namespace sw
         void validateMaterial( ValidationContext& context ) const;
 
     protected:
-        /** @brief 양면 스프라이트 사각형입니다(`PrimitiveMeshBuilder::createSpriteQuad`. 어느 쪽에서 봐도 텍스처가 뒤집히지 않습니다). */
+        /** @brief 양면 스프라이트 사각형입니다(내장 도형 "Sprite". 어느 쪽에서 봐도 텍스처가 뒤집히지 않습니다). */
         string_view getDefaultMeshID() const override { return "Sprite"; }
 
     private:

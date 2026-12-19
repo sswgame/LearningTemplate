@@ -26,7 +26,6 @@ namespace sw
         {
             static constexpr FormatDesc kFormat{ "SWMS", MeshAssetFormat::kVersion };
 
-            /** @brief 파일 머리의 매직(`SWMS`)입니다. */
             /** @brief 정점 플래그의 비트 0 입니다 — 바이탄젠트 부호가 -1 이면 켭니다(탄젠트 w). */
             static constexpr uint32 kFlagBitangentNegative = 1u;
             /** @brief 정점 플래그의 비트 1 입니다 — 이음매 정점이면 켭니다(`MeshVertex::isOnSeam`). */
@@ -137,6 +136,21 @@ namespace sw
             static constexpr uint8 kArrDataColorChunk[4] = { 'D', 'C', 'O', 'L' };
             /** @brief float 정점 색 하나의 바이트 수입니다(float32 넷). */
             static constexpr uint32 kDataColorSize = 4 * 4;
+            /** @brief 선택 덩어리의 이름표입니다. 번호는 `readOptionalChunks` 가 이미 읽은 덩어리를 적는 비트 자리다. */
+            static constexpr const uint8* kArrOptionalChunkName[] = { kArrMorphChunk, kArrSectionChunk, kArrSectionSourceChunk, kArrLODChunk,
+                                                                      kArrLODSkinChunk, kArrImpostorChunk, kArrDataColorChunk };
+            static constexpr uint32       kOptionalChunkCount     = static_cast<uint32>( SW_COUNT_OF( kArrOptionalChunkName ) );
+
+            /** @brief 덩어리 이름 @p pChunkName 의 `kArrOptionalChunkName` 번호입니다. 모르는 이름이면 `kOptionalChunkCount` 입니다. */
+            static uint32 findOptionalChunk( const uint8* pChunkName )
+            {
+                for ( uint32 chunkIndex = 0; chunkIndex < kOptionalChunkCount; ++chunkIndex )
+                {
+                    if ( Memory::compare( pChunkName, kArrOptionalChunkName[chunkIndex], 4 ) == 0 )
+                        return chunkIndex;
+                }
+                return kOptionalChunkCount;
+            }
 
             /** @brief 기본 정점과 LOD 단계 정점의 수입니다(`DCOL` 덩어리가 싣는 색의 수). */
             static size_t countAllVertices( const vector<MeshVertex>& listVertex, const vector<MeshLODLevel>& listLevel )
@@ -406,9 +420,7 @@ namespace sw
                 ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listSection.size() ) );
                 for ( const MeshSection& section : listSection )
                 {
-                    const string_view name = section._name.c_str();
-                    ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( name.size() ) );
-                    outBytes.insert( outBytes.end(), reinterpret_cast<const uint8*>( name.data() ), reinterpret_cast<const uint8*>( name.data() ) + name.size() );
+                    appendString( outBytes, section._name.c_str() );
                     ByteOrderCodec::appendUint32( outBytes, section._firstIndex );
                     ByteOrderCodec::appendUint32( outBytes, section._indexCount );
                     ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( section._personVisibility ) );
@@ -442,6 +454,16 @@ namespace sw
                 finishChunk( outBytes, lengthOffset );
             }
 
+            /** @brief `writeString` 이 쓴 이름 하나를 @p outName 에 읽습니다. 바이트가 모자라면 false 입니다. */
+            [[nodiscard]] static bool readName( ByteReader& chunk, hashed_string& outName )
+            {
+                const string_view name = chunk.readStringView();
+                if ( chunk.hasFailed() )
+                    return false;
+                outName = hashed_string( string( name ) );
+                return true;
+            }
+
             /** @brief 구간 날 이름 덩어리를 읽습니다. 구간 덩어리 뒤에 와야 하고 구간 수가 같아야 합니다. */
             [[nodiscard]] static bool readSectionSourceChunk( ByteReader& chunk, vector<MeshSection>& inoutListSection )
             {
@@ -449,14 +471,8 @@ namespace sw
                     return false;
                 for ( MeshSection& section : inoutListSection )
                 {
-                    string_view material;
-                    string_view node;
-                    material = chunk.readStringView();
-                    node     = chunk.readStringView();
-                    if ( chunk.hasFailed() )
+                    if ( readName( chunk, section._sourceMaterial ) == false || readName( chunk, section._sourceNode ) == false )
                         return false;
-                    section._sourceMaterial = hashed_string( string( material ) );
-                    section._sourceNode     = hashed_string( string( node ) );
                 }
                 return chunk.isFullyRead();
             }
@@ -466,11 +482,8 @@ namespace sw
             {
                 const bool bRead = chunk.readCountedList( outListSection, sizeof( uint32 ) * 4, [&]( MeshSection& section ) -> bool
                 {
-                    string_view name;
-                    name = chunk.readStringView();
-                    if ( chunk.hasFailed() )
+                    if ( readName( chunk, section._name ) == false )
                         return false;
-                    section._name              = hashed_string( string( name ) );
                     section._firstIndex        = chunk.readUint32();
                     section._indexCount        = chunk.readUint32();
                     const uint32 visibility    = chunk.readUint32();
@@ -489,7 +502,10 @@ namespace sw
             static_assert( MeshAssetFormat::kHeaderSize == 28 + sizeof( UVBounds ), "kHeaderSize must hold the fixed fields and the UV bounds" );
             static_assert( MeshAssetFormat::kSkinVertexSize == 4 * sizeof( uint16 ) + 4 * sizeof( float32 ), "kSkinVertexSize must match the skin layout" );
 
-            /** @brief 원점에서 가장 먼 정점까지의 거리입니다(`Mesh::getBoundingRadius` 와 같은 정의). */
+            /**
+             * @brief 머리 칸에 적는 원점에서 가장 먼 정점까지의 거리입니다. `Mesh::getBoundingRadius` 는 상자 중심 기준이라 이 값과 다르고, 런타임은 이 칸을 읽지 않는다.
+             * @details 칸을 지우면 머리 배치가 바뀌어 모든 `.mesh` 를 다시 임포트해야 하므로 형식을 다시 바꿀 때 함께 지운다.
+             */
             static float32 computeBoundingRadius( const vector<MeshVertex>& listVertex )
             {
                 float32 maxLengthSquared = 0.0f;
@@ -593,16 +609,37 @@ namespace sw
                 } );
             }
 
+            /** @brief 모프 타깃 덩어리(`MRPH`)를 씁니다 — 타깃 수, 타깃마다 이름 · 차이 수 · 차이(정점 번호, 위치 · 노멀 차이). 타깃이 없으면 쓰지 않습니다. */
+            static void appendMorphChunk( vector<uint8>& outBytes, const vector<MeshMorphTarget>& listTarget )
+            {
+                if ( listTarget.empty() )
+                    return;
+                const size_t lengthOffset = beginChunk( outBytes, kArrMorphChunk );
+                ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listTarget.size() ) );
+                for ( const MeshMorphTarget& target : listTarget )
+                {
+                    appendString( outBytes, target._name.c_str() );
+                    ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( target._listDelta.size() ) );
+                    for ( const MeshMorphDelta& delta : target._listDelta )
+                    {
+                        ByteOrderCodec::appendUint32( outBytes, delta._vertexIndex );
+                        const float32 arrValue[6] = { delta._position._x, delta._position._y, delta._position._z, delta._normal._x, delta._normal._y, delta._normal._z };
+                        for ( const float32 value : arrValue )
+                        {
+                            ByteOrderCodec::appendFloat32( outBytes, value );
+                        }
+                    }
+                }
+                finishChunk( outBytes, lengthOffset );
+            }
+
             /** @brief 모프 타깃 덩어리 본문을 읽습니다. 길이 · 정점 번호가 맞지 않거나 본문을 다 쓰지 않으면 false 입니다. */
             [[nodiscard]] static bool readMorphChunk( ByteReader& chunk, uint32 vertexCount, vector<MeshMorphTarget>& outListTarget )
             {
                 const bool bRead = chunk.readCountedList( outListTarget, sizeof( uint32 ) * 2, [&]( MeshMorphTarget& target ) -> bool
                 {
-                    string_view name;
-                    name = chunk.readStringView();
-                    if ( chunk.hasFailed() )
+                    if ( readName( chunk, target._name ) == false )
                         return false;
-                    target._name = hashed_string( string( name ) );
                     return chunk.readCountedList( target._listDelta, kMorphDeltaSize, [&]( MeshMorphDelta& delta ) -> bool
                     {
                         delta._vertexIndex = chunk.readUint32();
@@ -621,6 +658,7 @@ namespace sw
             /** @brief 정점 · 스킨 뒤의 선택 덩어리를 모두 읽습니다. 모르는 이름 · 길이가 맞지 않는 덩어리 · 같은 덩어리가 두 번 오면 깨진 파일로 보고 false 입니다. */
             [[nodiscard]] static bool readOptionalChunks( ByteReader& reader, uint32 vertexCount, uint32 indexCount, const UVBounds& uvBounds, MeshAssetData& ioData )
             {
+                uint32 readChunkBits = 0u; // 이미 읽은 덩어리(`kArrOptionalChunkName` 번호의 비트). 두 번째 덩어리가 앞의 내용을 덮지 않게 여기서 한 번 거른다
                 while ( reader.getRemainingByteCount() > 0 )
                 {
                     const uint8* pChunkName = nullptr;
@@ -630,26 +668,33 @@ namespace sw
                         SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetTruncatedChunk", "Mesh asset has a truncated chunk header" );
                         return false;
                     }
-                    const bool   bMorph      = Memory::compare( pChunkName, kArrMorphChunk, 4 ) == 0;
-                    const bool   bSection    = Memory::compare( pChunkName, kArrSectionChunk, 4 ) == 0;
-                    const bool   bSource     = Memory::compare( pChunkName, kArrSectionSourceChunk, 4 ) == 0;
-                    const bool   bLOD        = Memory::compare( pChunkName, kArrLODChunk, 4 ) == 0;
-                    const bool   bLODSkin    = Memory::compare( pChunkName, kArrLODSkinChunk, 4 ) == 0;
-                    const bool   bImpostor   = Memory::compare( pChunkName, kArrImpostorChunk, 4 ) == 0;
-                    const bool   bDataColor  = Memory::compare( pChunkName, kArrDataColorChunk, 4 ) == 0;
+                    const uint32 chunkIndex  = findOptionalChunk( pChunkName );
                     const uint32 chunkLength = reader.readUint32();
-                    const bool   bKnownChunk = bMorph || bSection || bSource || bLOD || bLODSkin || bImpostor || bDataColor;
+                    const bool   bKnownChunk = chunkIndex < kOptionalChunkCount;
                     const uint8* pChunk      = bKnownChunk ? reader.readView( chunkLength ) : nullptr;
                     if ( bKnownChunk == false || reader.hasFailed() )
                     {
                         SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetUnknownTruncated", "Mesh asset has an unknown or truncated chunk" );
                         return false;
                     }
-                    ByteReader chunk{ pChunk, chunkLength };
+                    const uint32 chunkBit = 1u << chunkIndex;
+                    if ( ( readChunkBits & chunkBit ) != 0u )
+                    {
+                        SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetRepeatedChunk", "메시 에셋에 같은 덩어리 '%#' 가 두 번 있다", string_view( reinterpret_cast<const char*>( pChunkName ), 4 ) );
+                        return false;
+                    }
+                    readChunkBits |= chunkBit;
+                    const uint8* pKnownName = kArrOptionalChunkName[chunkIndex];
+                    const bool   bSection   = pKnownName == kArrSectionChunk;
+                    const bool   bSource    = pKnownName == kArrSectionSourceChunk;
+                    const bool   bLOD       = pKnownName == kArrLODChunk;
+                    const bool   bLODSkin   = pKnownName == kArrLODSkinChunk;
+                    const bool   bImpostor  = pKnownName == kArrImpostorChunk;
+                    const bool   bDataColor = pKnownName == kArrDataColorChunk;
+                    ByteReader   chunk{ pChunk, chunkLength };
                     if ( bImpostor )
                     {
-                        const bool bFirstFullChunk = ioData._impostor._framesPerAxis == 0u && chunkLength == kImpostorChunkSize;
-                        if ( bFirstFullChunk == false || readImpostorChunk( chunk, ioData._impostor ) == false )
+                        if ( chunkLength != kImpostorChunkSize || readImpostorChunk( chunk, ioData._impostor ) == false )
                         {
                             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedImpostor", "Mesh asset has a malformed impostor chunk" );
                             return false;
@@ -658,7 +703,7 @@ namespace sw
                     }
                     if ( bDataColor )
                     {
-                        if ( ioData._colorEncoding == MeshVertexColorEncoding::Float32 || readDataColorChunk( chunk, chunkLength, ioData ) == false )
+                        if ( readDataColorChunk( chunk, chunkLength, ioData ) == false )
                         {
                             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedDataColor", "Mesh asset has a malformed float vertex color chunk (it must follow the LOD chunk and hold every vertex)" );
                             return false;
@@ -668,7 +713,7 @@ namespace sw
                     if ( bLOD )
                     {
                         // float 색 덩어리는 LOD 정점까지 덮으므로 LOD 덩어리가 먼저 온다.
-                        const bool bOutOfOrder = ioData._listLOD.empty() == false || ioData._colorEncoding == MeshVertexColorEncoding::Float32;
+                        const bool bOutOfOrder = ioData._colorEncoding == MeshVertexColorEncoding::Float32;
                         if ( bOutOfOrder || readLODChunk( chunk, uvBounds, ioData._listLOD ) == false )
                         {
                             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedLOD", "Mesh asset has a malformed LOD chunk" );
@@ -696,14 +741,14 @@ namespace sw
                     }
                     if ( bSection )
                     {
-                        if ( ioData._listSection.empty() == false || readSectionChunk( chunk, indexCount, ioData._listSection ) == false )
+                        if ( readSectionChunk( chunk, indexCount, ioData._listSection ) == false )
                         {
                             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedSection", "Mesh asset has a malformed section chunk" );
                             return false;
                         }
                         continue;
                     }
-                    if ( ioData._listMorphTarget.empty() == false || readMorphChunk( chunk, vertexCount, ioData._listMorphTarget ) == false )
+                    if ( readMorphChunk( chunk, vertexCount, ioData._listMorphTarget ) == false )
                     {
                         SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedMorph", "Mesh asset has a malformed morph target chunk" );
                         return false;
@@ -742,54 +787,12 @@ namespace sw
         MeshAssetFormatInternal::appendVertices( outBytes, data._listVertex, data._listIndex, uvBounds );
         if ( bSkin )
         {
-            for ( const MeshSkinVertex& skin : data._listSkinVertex )
-            {
-                for ( const uint16 joint : skin._arrJoint )
-                {
-                    ByteOrderCodec::appendUint16( outBytes, joint );
-                }
-                for ( const float32 weight : skin._arrWeight )
-                {
-                    ByteOrderCodec::appendFloat32( outBytes, weight );
-                }
-            }
+            MeshAssetFormatInternal::appendSkinVertices( outBytes, data._listSkinVertex );
             MeshAssetFormatInternal::appendSkinBinding( outBytes, data._skinBinding );
         }
         MeshAssetFormatInternal::appendIndices( outBytes, data._listIndex, static_cast<uint32>( data._listVertex.size() ) );
-        // 선택 덩어리 — 모프 타깃(있을 때). 길이는 내용을 다 쓴 뒤 채운다.
-        if ( data._listMorphTarget.empty() == false )
-        {
-            for ( const uint8 letter : MeshAssetFormatInternal::kArrMorphChunk )
-            {
-                outBytes.push_back( letter );
-            }
-            const size_t lengthOffset = outBytes.size();
-            ByteOrderCodec::appendUint32( outBytes, 0u );
-            const size_t contentStart = outBytes.size();
-            ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( data._listMorphTarget.size() ) );
-            for ( const MeshMorphTarget& target : data._listMorphTarget )
-            {
-                const string_view name = target._name.c_str();
-                ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( name.size() ) );
-                outBytes.insert( outBytes.end(), reinterpret_cast<const uint8*>( name.data() ), reinterpret_cast<const uint8*>( name.data() ) + name.size() );
-                ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( target._listDelta.size() ) );
-                for ( const MeshMorphDelta& delta : target._listDelta )
-                {
-                    ByteOrderCodec::appendUint32( outBytes, delta._vertexIndex );
-                    const float32 arrValue[6] = { delta._position._x, delta._position._y, delta._position._z, delta._normal._x, delta._normal._y, delta._normal._z };
-                    for ( const float32 value : arrValue )
-                    {
-                        ByteOrderCodec::appendFloat32( outBytes, value );
-                    }
-                }
-            }
-            const uint32 contentLength = static_cast<uint32>( outBytes.size() - contentStart );
-            for ( uint32 byteIndex = 0; byteIndex < 4; ++byteIndex )
-            {
-                outBytes[lengthOffset + byteIndex] = static_cast<uint8>( ( contentLength >> ( byteIndex * 8 ) ) & 0xFFu );
-            }
-        }
-        // 선택 덩어리 — 구간(있을 때), 낮은 상세 단계(있을 때).
+        // 선택 덩어리 — 저마다 내용이 있을 때만 쓴다.
+        MeshAssetFormatInternal::appendMorphChunk( outBytes, data._listMorphTarget );
         MeshAssetFormatInternal::appendSectionChunk( outBytes, data._listSection );
         MeshAssetFormatInternal::appendSectionSourceChunk( outBytes, data._listSection );
         MeshAssetFormatInternal::appendLODChunk( outBytes, data._listLOD, uvBounds );
@@ -798,7 +801,7 @@ namespace sw
         MeshAssetFormatInternal::appendDataColorChunk( outBytes, data );
     }
 
-    bool MeshAssetFormat::readFromBytes( const uint8* pData, size_t size, MeshAssetData& outData, float32* pOutBoundingRadius )
+    bool MeshAssetFormat::readFromBytes( const uint8* pData, size_t size, MeshAssetData& outData )
     {
         using Internal = MeshAssetFormatInternal;
         outData        = MeshAssetData{};
@@ -865,8 +868,6 @@ namespace sw
             outData = MeshAssetData{};
             return false;
         }
-        if ( pOutBoundingRadius != nullptr )
-            *pOutBoundingRadius = boundingRadius;
         return true;
     }
 
@@ -880,10 +881,9 @@ namespace sw
     bool MeshAssetFormat::loadFromAsset( const AssetID& assetID, MeshAssetData& outData )
     {
         outData = MeshAssetData{};
-        vector<uint8> bytes;
-        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
-            return false;
-        return readFromBytes( bytes.data(), bytes.size(), outData );
+        // 못 읽은 것은 부르는 쪽이 제 문맥으로 알린다(nullptr).
+        return AssetIO::readWholeBinaryAsset( assetID, nullptr, [&outData]( const vector<uint8>& bytes )
+        { return readFromBytes( bytes.data(), bytes.size(), outData ); } );
     }
 
 } // namespace sw

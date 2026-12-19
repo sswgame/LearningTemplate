@@ -1,6 +1,6 @@
 /**
  * @file RHIGeometryBindings.h
- * @brief 커맨드 컨텍스트가 건 지오메트리 버퍼(정점 슬롯들과 인덱스 버퍼)와 PSO 의 정점 레이아웃입니다. 네 백엔드가 같은 칸 · 같은 규칙으로 들고 드로우 때 겁니다.
+ * @brief 커맨드 컨텍스트가 건 지오메트리 버퍼(정점 슬롯들과 인덱스 버퍼)와 PSO 의 정점 레이아웃입니다. 다섯 백엔드가 같은 칸 · 같은 규칙으로 들고 드로우 때 겁니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -17,7 +17,7 @@ namespace sw
     /**
      * @struct RHIVertexLayout
      * @brief PSO 의 정점 레이아웃 — 셰이더가 읽는 정점 버퍼 슬롯(`RHIShaderRequest::toVertexSlotMask`)과 입력 레이아웃을 지은 메시 정점 형식입니다.
-     * @details 네 백엔드의 PSO 기록이 하나씩 들고 드로우 때 `RHIGeometryBindings::bindVertexBuffersForDraw` 에 넘긴다. 정점 입력이 없는 셰이더는 슬롯이 비어 아무것도 걸지 않는다
+     * @details 다섯 백엔드의 PSO 기록이 하나씩 들고 드로우 때 `RHIGeometryBindings::bindVertexBuffersForDraw` 에 넘긴다. 정점 입력이 없는 셰이더는 슬롯이 비어 아무것도 걸지 않는다
      *          (언리얼의 빈 정점 선언 · Godot 의 빈 정점 포맷).
      */
     struct RHIVertexLayout

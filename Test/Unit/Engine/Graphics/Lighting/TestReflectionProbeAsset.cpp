@@ -52,6 +52,24 @@ namespace
 
         static void patchUint32( vector<uint8>& inoutBytes, size_t offset, uint32 value ) { Memory::copy( inoutBytes.data() + offset, &value, sizeof( value ) ); }
 
+        /**
+         * @brief 시차 보정의 CPU 기준 구현입니다(셰이더 `LightData::sampleReflectionProbe`, lighting.hlsli). 제품 코드는 부르지 않고 셰이더 식을 고치면 여기도 고친다.
+         * @details 상자 안의 @p worldPosition 에서 반사 방향으로 상자 벽에 닿는 점을 찍은 위치에서 보는 방향(길이 1)이다.
+         */
+        static float3 computeParallaxDirection( const float3& worldPosition, const float3& reflectDirection, const float3& boxCenter, const float3& boxHalfExtent, const float3& capturePosition )
+        {
+            const auto computeAxisExit = []( float32 position, float32 direction, float32 center, float32 halfExtent )
+            {
+                const float32 safe = MathUtil::abs( direction ) < 1e-5f ? 1e-5f : direction;
+                return MathUtil::max( ( center + halfExtent - position ) / safe, ( center - halfExtent - position ) / safe );
+            };
+            const float32 exitX       = computeAxisExit( worldPosition._x, reflectDirection._x, boxCenter._x, boxHalfExtent._x );
+            const float32 exitY       = computeAxisExit( worldPosition._y, reflectDirection._y, boxCenter._y, boxHalfExtent._y );
+            const float32 exitZ       = computeAxisExit( worldPosition._z, reflectDirection._z, boxCenter._z, boxHalfExtent._z );
+            const float32 hitDistance = MathUtil::min( exitX, MathUtil::min( exitY, exitZ ) );
+            return ( worldPosition + reflectDirection * hitDistance - capturePosition ).normalize();
+        }
+
         /** @brief 잘못된 바이트를 읽으면 false · 이유이고, 앞서 든 내용이 그대로 남아야 합니다(새 값에 읽고 성공할 때만 옮긴다). */
         static void expectRejected( const vector<uint8>& listByte )
         {
@@ -575,11 +593,12 @@ SW_TEST_CASE( ReflectionProbeAssetTest, ParallaxDirectionPointsAtTheBoxHit )
     const float3 half{ 5.0f, 5.0f, 5.0f };
     const float3 up{ 0.0f, 1.0f, 0.0f };
 
-    SW_EXPECT_TRUE( Util::isNear( up, ReflectionProbeAsset::computeParallaxDirection( center, up, center, half, center ), 0.0001f ) );
+    using TestUtil = ReflectionProbeAssetTestUtil;
+    SW_EXPECT_TRUE( Util::isNear( up, TestUtil::computeParallaxDirection( center, up, center, half, center ), 0.0001f ) );
 
     // (4, 0, 0) 에서 위로 쏘면 (4, 5, 0) 에 닿는다 — 가운데에서 보면 위가 아니라 비스듬하다.
     const float3 expected = float3{ 4.0f, 5.0f, 0.0f }.normalize();
-    SW_EXPECT_TRUE( Util::isNear( expected, ReflectionProbeAsset::computeParallaxDirection( float3{ 4.0f, 0.0f, 0.0f }, up, center, half, center ), 0.0001f ) );
+    SW_EXPECT_TRUE( Util::isNear( expected, TestUtil::computeParallaxDirection( float3{ 4.0f, 0.0f, 0.0f }, up, center, half, center ), 0.0001f ) );
 }
 
 /** @brief [ReflectionProbeAssetTest] 원본 밉은 2×2 입체각 가중 평균이고, 한 변이 홀수가 되면 멈추며, 밉 0 이 없거나 밉 수가 0 이면 거절한다 */

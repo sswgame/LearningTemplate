@@ -48,21 +48,18 @@ namespace sw
         bool isSphereInFrustum( const float3& center, float32 radius ) const { return _view._frustum.overlapsSphere( center, radius ); }
         /** @brief 월드 상자가 절두체에 걸치면 true 입니다(GPU 컬링 `isBoxVisible` 과 같은 식). 가림은 보지 않습니다. */
         bool isBoxInFrustum( const AABB& box ) const { return _view._frustum.overlapsBox( box._min, box._max ); }
-        /** @brief 경계 구의 화면 크기(지름 / 화면 높이)입니다. 절두체 밖이면 0 — LOD · 추가 뷰 보임과 같은 식(`LODView::computeScreenSize`)입니다. */
-        float32 computeScreenSize( const float3& center, float32 radius ) const { return LODView::computeScreenSize( _view, center, radius ); }
+        // 화면 크기는 `LODView::computeScreenSize( _view, … )`, 월드 → 화면은 `projectWorldToScreen( _view._viewProj, … )` 를 바로 부른다.
 
-        /** @brief 월드 점의 화면 좌표입니다. 카메라 뒤(클립 w ≤ `kSegmentNearW`)면 false 입니다. 화면 밖 점은 true 이고 좌표가 [0, 크기] 밖입니다. */
-        [[nodiscard]] bool worldToScreen( const float3& world, const float2& screenSize, float2& outScreen ) const
-        {
-            return projectWorldToScreen( _view._viewProj, world, screenSize, outScreen );
-        }
         /** @brief 화면 점을 지나는 광선입니다(시작점은 가까운 면 위, 방향은 단위). 화면 크기가 비었거나 역투영이 퇴화하면 false 입니다. */
         [[nodiscard]] bool screenToWorldRay( const float2& screenPoint, const float2& screenSize, Ray& outRay ) const
         {
             return unprojectScreenToRay( _inverseViewProj, screenPoint, screenSize, outRay );
         }
 
-        /** @brief `worldToScreen` 의 몸통입니다(행렬만 가진 쪽 — 마커 · 디버그 그리기 · 에디터 기즈모). 화면 사각형의 왼쪽 위가 @p screenOrigin 입니다. */
+        /**
+         * @brief 월드 점의 화면 좌표입니다(마커 · 디버그 그리기 · 에디터 기즈모도 쓴다). 화면 사각형의 왼쪽 위가 @p screenOrigin 입니다.
+         * @return 카메라 뒤(클립 w ≤ `kSegmentNearW`)면 false 입니다. 화면 밖 점은 true 이고 좌표가 화면 사각형 밖입니다.
+         */
         [[nodiscard]] static bool projectWorldToScreen( const float4x4& viewProj, const float3& world, const float2& screenOrigin, const float2& screenSize, float2& outScreen );
         /** @brief `projectWorldToScreen` 을 원점 (0, 0) 의 화면에 합니다. */
         [[nodiscard]] static bool projectWorldToScreen( const float4x4& viewProj, const float3& world, const float2& screenSize, float2& outScreen );

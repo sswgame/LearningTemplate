@@ -34,7 +34,7 @@ namespace sw
      * @class ShaderRequestLog
      * @brief 셰이더 컴파일 요청의 기록입니다 — 캐시 칸을 다시 만들 수 있는 값(소스 · 진입점 · 스테이지 · define · 대상 형식)을 줄 하나로 적는다.
      * @details 요청 줄은 `<형식 폴더>\t<스테이지 태그>\t<소스>\t<진입점>[\t<NAME=VALUE>…]`(형식 폴더는 `ShaderCooker::getSubfolderForFormat`, 태그는 `ShaderStageInfo::_pTag`)이고
-     *          줄 글 자체가 중복 판정의 키다. define 순서는 그대로 둔다 — 셰이더 DDC 키가 define 을 적힌 순서로 섞는다. 파일은 머리 줄 하나 뒤에 줄을 정렬해 적는다(같은 요청 집합이면 같은 글).
+     *          줄 글 자체가 중복 판정의 키다. define 은 적힌 순서로 둔다. 셰이더 DDC 키(`makeCompileAction`)는 정렬해 섞으므로 순서만 다른 두 줄은 같은 칸을 데운다. 파일은 머리 줄 하나 뒤에 줄을 정렬해 적는다(같은 요청 집합이면 같은 글).
      *          파일의 줄은 요청 줄 뒤에 `\t#<의존 키 hex16>` 을 붙인다. 의존 키는 성공한 컴파일의 `CookRecord::_key`(주 소스 · 연 include · 없던 후보의 내용 해시와 작업 설정)다.
      *          셰이더 DDC 가 낡음을 판정하는 그 값이라 따로 해시를 셈하지 않는다.
      *          엔진 설정 사본 · 디버그 코드젠은 적지 않는다 — 데우는 쪽이 자기 사본과 최적화 코드젠(쿠킹 · 실시간 기본과 같은 바이트)으로 컴파일한다.
@@ -45,10 +45,8 @@ namespace sw
     public:
         /** @brief 기록 파일의 확장자입니다. 데우기가 폴더에서 이 확장자의 파일만 읽는다. */
         static constexpr const utf8* kFileExtension = ".shaderrequests";
-        /** @brief 기록 파일의 머리 줄(형식 판)입니다. 이것도 `kLegacyHeaderLine` 도 아니면 읽기가 오류다. */
+        /** @brief 기록 파일의 머리 줄(형식 판)입니다. 다른 머리 줄은 읽기 오류다(기록은 지난 실행의 캐시라 옛 판은 지우고 다시 모은다). */
         static constexpr const utf8* kHeaderLine = "SW shader request log 2";
-        /** @brief 의존 키가 없던 옛 형식의 머리 줄입니다. 요청은 읽되 의존 키를 모르므로(0) 진 컴파일은 낡은 요청으로 센다. */
-        static constexpr const utf8* kLegacyHeaderLine = "SW shader request log 1";
 
         ShaderRequestLog();
 

@@ -5,21 +5,23 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
+#include "binding_slots.hlsli"
+
 namespace sw
 {
     /**
-     * @brief 빛 종류입니다(게임 코드가 GPU 칸 상수 `shaderslot::kLightType*` 를 모르고 빛을 종류별로 찾는다). 값은 셰이더의 종류 값과 같다(`GPULight.h` 의 static_assert).
+     * @brief 빛 종류입니다(게임 코드가 GPU 칸 상수 `shaderslot::kLightType*` 를 모르고 빛을 종류별로 찾는다). 값은 셰이더의 종류 값(binding_slots.hlsli `SW_LIGHT_TYPE_*`)이다.
      * @details 컴포넌트 레지스트리의 칸 번호가 이 값이다(`LightComponent::getRegistryIndex`). 종류를 더하면 능력 표(`LightKindTable`)의 줄 수가 모자라 컴파일이 멈춘다.
      */
     enum class LightKind : uint8
     {
-        Directional = 0,
-        Point,
-        Spot,
-        Point2D,
-        Global2D,
-        Freeform2D,
-        Rect,
-        Count,
+        Directional = SW_LIGHT_TYPE_DIRECTIONAL,
+        Point       = SW_LIGHT_TYPE_POINT,
+        Spot        = SW_LIGHT_TYPE_SPOT,
+        Point2D     = SW_LIGHT_TYPE_POINT2D,
+        Global2D    = SW_LIGHT_TYPE_GLOBAL2D,
+        Freeform2D  = SW_LIGHT_TYPE_FREEFORM2D,
+        Rect        = SW_LIGHT_TYPE_RECT,
+        Count       = SW_LIGHT_TYPE_COUNT,
     };
 } // namespace sw

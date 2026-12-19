@@ -24,10 +24,6 @@ namespace sw
 {
     RenderViewScheduler::RenderViewScheduler()
         : _listEntry{}
-        , _listScratchDue{}
-        , _listScratchOverdue{}
-        , _listScratchRenderCount{}
-        , _listScratchOrder{}
         , _listScratchListOverdue{}
         , _listScratchListOrder{}
     {
@@ -52,9 +48,6 @@ namespace sw
         {
             entry._bSeen = SW_FALSE;
         }
-        _listScratchDue.clear();
-        _listScratchOverdue.clear();
-        _listScratchRenderCount.clear();
 
         // 후보마다 늦은 정도를 먼저 구하고(기록도 이때 본 것으로 적는다), 자리를 보이는 것 → 늦은 것 → 덜 그린 것 순으로 준다.
         _listScratchListOverdue.resize( candidateCount );
@@ -89,49 +82,34 @@ namespace sw
             pOutListed[_listScratchListOrder[order]] = SW_TRUE;
         }
 
-        for ( uint32 index = 0; index < candidateCount; ++index )
+        // 자리 순서(보이는 것 → 늦은 것 → 덜 그린 것)가 곧 예산을 채우는 순서다. 가장 늦은 것부터 예산이 찰 때까지 고르고,
+        // 뽑지 못한 뷰는 시각이 그대로라 다음 프레임에 더 늦은 채로 다시 겨룬다.
+        uint32 budgetedCount = 0;
+        uint64 pixelCount    = 0;
+        bool   bBudgetFull   = false;
+        for ( uint32 order = 0; order < listedCount; ++order )
         {
+            const uint32     index     = _listScratchListOrder[order];
             const Candidate& candidate = pCandidate[index];
-            if ( pOutListed[index] == SW_FALSE || candidate._bVisible == SW_FALSE )
-                continue;
-            const float64 overdue = _listScratchListOverdue[index];
-            if ( overdue + RenderViewSchedulerInternal::kTimeSlack < 0.0 )
+            if ( candidate._bVisible == SW_FALSE )
+                break; // 보이는 뷰가 앞에 모여 있다
+            if ( _listScratchListOverdue[index] + RenderViewSchedulerInternal::kTimeSlack < 0.0 )
                 continue; // 아직 때가 아니다
-            const Entry& entry = getOrCreateEntry( candidate._viewID );
             if ( candidate._bBudgeted == SW_FALSE )
             {
                 pOutRender[index] = SW_TRUE;
                 ++chosenCount;
                 continue;
             }
-            _listScratchDue.push_back( index );
-            _listScratchOverdue.push_back( overdue );
-            _listScratchRenderCount.push_back( entry._renderCount );
-        }
-
-        // 가장 늦은 것부터 예산이 찰 때까지. 뽑지 못한 뷰는 시각이 그대로라 다음 프레임에 더 늦은 채로 다시 겨룬다.
-        _listScratchOrder.resize( _listScratchDue.size() );
-        for ( uint32 order = 0; order < static_cast<uint32>( _listScratchOrder.size() ); ++order )
-        {
-            _listScratchOrder[order] = order;
-        }
-        VectorUtil::sort<SortStability::Stable>( _listScratchOrder, [this]( uint32 lhs, uint32 rhs )
-        {
-            if ( _listScratchOverdue[lhs] != _listScratchOverdue[rhs] )
-                return _listScratchOverdue[lhs] > _listScratchOverdue[rhs];
-            return _listScratchRenderCount[lhs] < _listScratchRenderCount[rhs];
-        } );
-        uint32 budgetedCount = 0;
-        uint64 pixelCount    = 0;
-        for ( const uint32 order : _listScratchOrder )
-        {
-            const uint32 index         = _listScratchDue[order];
-            const uint64 nextPixel     = pixelCount + pCandidate[index]._pixelCount;
-            const bool   bCountFull    = budget._maxViewCount > 0 && budgetedCount >= budget._maxViewCount;
-            const bool   bPixelOver    = budget._maxPixelCount > 0 && budgetedCount > 0 && nextPixel > budget._maxPixelCount;
-            const bool   bBudgetIsFull = bCountFull || bPixelOver;
-            if ( bBudgetIsFull )
-                break; // 건너뛰어 작은 뷰로 채우지 않는다 — 큰 뷰가 굶는다
+            // 예산이 찬 뒤에도 돌기는 계속한다 — 뒤의 예산 면제 뷰(화면 사각형)는 그려야 한다.
+            if ( bBudgetFull )
+                continue;
+            const uint64 nextPixel  = pixelCount + candidate._pixelCount;
+            const bool   bCountFull = budget._maxViewCount > 0 && budgetedCount >= budget._maxViewCount;
+            const bool   bPixelOver = budget._maxPixelCount > 0 && budgetedCount > 0 && nextPixel > budget._maxPixelCount;
+            bBudgetFull             = bCountFull || bPixelOver;
+            if ( bBudgetFull )
+                continue; // 건너뛰어 작은 뷰로 채우지 않는다 — 큰 뷰가 굶는다
             pOutRender[index] = SW_TRUE;
             pixelCount        = nextPixel;
             ++budgetedCount;

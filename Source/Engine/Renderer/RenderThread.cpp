@@ -31,7 +31,6 @@
 #include "Engine/Renderer/Frame/OffscreenSceneRenderers.h"
 #include "Engine/Renderer/Frame/PostProcess/FrameFog.h"
 #include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
-#include "Engine/Renderer/Frame/View/RenderPresentCounter.h"
 
 namespace sw
 {
@@ -49,7 +48,7 @@ namespace sw
             static constexpr uint32 kPresentCaptureWaitFrames = 1;
             /**
              * @brief 스크린샷 우편함 서비스입니다. 렌더러를 짓지 않는 호스트(전용 서버)와 서비스 범위가 서지 않은 곳에는 없어 nullptr 입니다.
-             * @details 없으면 요청을 받을 곳이 없다 — 정적 창구는 요청을 오류로 알리고 버리며, 읽는 창구는 "아직 아무것도 처리하지 않았다" 로 답한다.
+             * @details 없으면 꺼낼 요청도, 결과를 알릴 곳도 없다(요청 창구 `ScreenshotRequestQueueSubsystem::requestScreenshot` 이 요청을 오류로 알리고 버린다).
              */
             static ScreenshotRequestQueueSubsystem* findMailbox() { return engine::findSubsystem<ScreenshotRequestQueueSubsystem>(); }
 
@@ -84,7 +83,7 @@ namespace sw
                 if ( bEncoded == false )
                     SW_LOG_WARNING_ID( "Screenshot.BytesNotEncoded", "Screenshot byte request '%#' was not encoded", write._name.c_str() );
                 if ( write._pMailbox != nullptr )
-                    write._pMailbox->reportCompletedPNGBytes( write._ticket, bEncoded, std::move( pngBytes ) );
+                    write._pMailbox->reportCompleted( write._ticket, bEncoded, std::move( pngBytes ) );
             }
 
             /** @brief 워커 잡 본문입니다. 풀어 쓰고(실패는 쓰는 쪽이 경로와 함께 Error 로 남긴다) 처리했음을 알린다 - 기다리는 쪽은 처리 수로 끝을 알고, 그때 파일은 다 써졌다. */
@@ -111,6 +110,12 @@ namespace sw
                 if ( write._pMailbox != nullptr )
                     write._pMailbox->reportCompleted( write._ticket, bWritten );
                 --*write._pInFlight;
+            }
+
+            /** @brief 사진 한 장의 쓰기를 워커 잡 @p pTaskName 으로 냅니다(패킷 사진 · 실행 중 요청). */
+            static void submitWrite( const utf8* pTaskName, const shared_ptr<ScreenshotFileWrite>& pWrite )
+            {
+                engine::getSubsystem<TaskSubsystem>().emplaceTask( pTaskName, SW_DELEGATE_FUNCTION( TaskArgsDelegate, runScreenshotFileWrite ), MakeTaskArgs( pWrite ) ).submit();
             }
 
             /** @brief 컨텍스트가 스레드에 묶이는 디바이스(DX11, GL)면 이 스레드에서 컨텍스트를 뗍니다. 묶이지 않는 디바이스는 할 일이 없습니다. */
@@ -227,12 +232,7 @@ namespace sw
     {
         if ( _bRunning.exchange( false, std::memory_order_acq_rel ) == false )
         {
-            discardPendingRenderTargetRead(); // 인라인 제출은 호출한 스레드가 읽기를 이었다 — 티켓이 팩토리보다 오래 살지 않게 한다
-            _queuedCommand.clear();           // 아래 멈춤과 같은 까닭
-            _pDevice             = nullptr;
-            _pFrameRenderer      = nullptr;
-            _pOffscreenRenderers = nullptr;
-            _bContextBound       = false;
+            releaseBoundObjects(); // 인라인 제출은 호출한 스레드가 읽기를 이었다
             return;
         }
         {
@@ -250,17 +250,22 @@ namespace sw
             if ( std::this_thread::get_id() != _thread.get_id() )
                 _thread.join();
         }
-        discardPendingRenderTargetRead(); // 스레드가 끝난 뒤, 디바이스를 놓기 전에
+        if ( _pDevice != nullptr )
+            _pDevice->setRenderThreadFlush( nullptr, nullptr, std::thread::id{} ); // 스레드가 끝났다 — 장치 대기가 기다릴 렌더 스레드가 없다
+        releaseBoundObjects();
+        SW_LOG_TRACE_ID( "RenderThread.Stopped", "Stopped" );
+    }
+
+    void RenderThread::releaseBoundObjects()
+    {
+        discardPendingRenderTargetRead(); // 디바이스를 놓기 전에 — 티켓이 팩토리보다 오래 살지 않게 한다
         // 남은 명령은 그것을 넣은 쪽(`this` 를 잡은 서브시스템 · 렌더러)을 가리키고, 그쪽은 이 뒤에 내려간다. 다음 시작으로 넘기지 않는다.
         // 다시 서는 서브시스템은 초기화에서 지금 값(고른 파이프라인 · 셰이더 캐시)을 처음부터 읽는다.
         _queuedCommand.clear();
-        if ( _pDevice != nullptr )
-            _pDevice->setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
         _pDevice             = nullptr;
         _pFrameRenderer      = nullptr;
         _pOffscreenRenderers = nullptr;
         _bContextBound       = false;
-        SW_LOG_TRACE_ID( "RenderThread.Stopped", "Stopped" );
     }
 
     void RenderThread::submit( RenderFramePacket& packet )
@@ -281,11 +286,7 @@ namespace sw
 
             if ( bShouldRunWorker )
             {
-                if ( _bContextBound )
-                {
-                    RenderThreadInternal::unbindGraphicsContext( _pDevice );
-                    _bContextBound = false;
-                }
+                releaseContextAfterJob(); // 인라인 제출이 이 스레드에 잡은 컨텍스트를 워커에 넘긴다
                 if ( start( pSavedDevice, pSavedFrameRenderer, pSavedOffscreenRenderers ) == false )
                 {
                     // 거절한 요청을 되돌린다 — 남겨 두면 프레임마다 다시 켜려다 같은 오류를 낸다. 이번 프레임은 아래 인라인 제출로 간다.
@@ -354,46 +355,39 @@ namespace sw
         { return _stop.isStopRequested() || _tail.load( std::memory_order_acquire ) == _head.load( std::memory_order_acquire ); } );
     }
 
-    void RenderThread::setPrepareHook( PrepareHookDelegate hook )
+    template <typename T>
+    void RenderThread::replaceHook( T RenderThread::* pSlot, T hook )
     {
         pollPackets(); // 받은 패킷이 이 훅을 다 부른 뒤에 바꾼다(헤더의 훅 세터 설명)
         const ScopedThreadRoleBorrow borrow{ _packetThread };
-        _prepareHook = std::move( hook );
+        this->*pSlot = std::move( hook );
+    }
+
+    void RenderThread::setPrepareHook( PrepareHookDelegate hook )
+    {
+        replaceHook( &RenderThread::_prepareHook, std::move( hook ) );
     }
 
     void RenderThread::setPresentHook( PresentHookDelegate hook )
     {
-        pollPackets();
-        const ScopedThreadRoleBorrow borrow{ _packetThread };
-        _presentHook = std::move( hook );
+        replaceHook( &RenderThread::_presentHook, std::move( hook ) );
     }
 
     void RenderThread::setPostPresentHook( PresentHookDelegate hook )
     {
-        pollPackets();
-        const ScopedThreadRoleBorrow borrow{ _packetThread };
-        _postPresentHook = std::move( hook );
+        replaceHook( &RenderThread::_postPresentHook, std::move( hook ) );
     }
 
     void RenderThread::setBeginFrameHook( BeginFrameHookDelegate hook )
     {
-        pollPackets();
-        const ScopedThreadRoleBorrow borrow{ _packetThread };
-        _beginFrameHook = std::move( hook );
+        replaceHook( &RenderThread::_beginFrameHook, std::move( hook ) );
     }
 
     void RenderThread::waitIdle( RHIWaitIdleReason reason )
     {
         if ( _bRunning.load( std::memory_order_acquire ) == false )
             return;
-
-        if ( std::this_thread::get_id() != _thread.get_id() )
-        {
-            UniqueLock<mutex> lock{ _mutex };
-            _cvIdle.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )
-            { return _stop.isStopRequested() || _tail.load( std::memory_order_acquire ) == _head.load( std::memory_order_acquire ); } );
-        }
-
+        pollPackets(); // 렌더 스레드 자신이 부르면 곧바로 돌아온다
         if ( _pDevice != nullptr )
             _pDevice->waitIdle( reason );
     }
@@ -785,9 +779,7 @@ namespace sw
             {
                 pWrite->_layout._pData    = nullptr;
                 pWrite->_packetScreenshot = std::move( screenshot );
-                engine::getSubsystem<TaskSubsystem>()
-                    .emplaceTask( "PacketScreenshotWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, RenderThreadInternal::runScreenshotFileWrite ), MakeTaskArgs( pWrite ) )
-                    .submit();
+                RenderThreadInternal::submitWrite( "PacketScreenshotWrite", pWrite );
             }
         }
 
@@ -869,40 +861,6 @@ namespace sw
         return false;
     }
 
-    uint32 RenderThread::requestScreenshot( const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat )
-    {
-        ScreenshotRequestQueueSubsystem* const pMailbox = RenderThreadInternal::findMailbox();
-        if ( pMailbox == nullptr )
-        {
-            SW_LOG_ERROR_ID( "RenderThread.ScreenshotNotRequestedHost", "Screenshot '%#' was not requested - this host has no screenshot mailbox (no renderer)", filePath.str() );
-            return 0;
-        }
-        return pMailbox->requestFile( filePath, sourceTexture, sourceFormat );
-    }
-
-    ScreenshotTicketState RenderThread::findScreenshotResult( uint32 ticket )
-    {
-        const ScreenshotRequestQueueSubsystem* const pMailbox = RenderThreadInternal::findMailbox();
-        return pMailbox != nullptr ? pMailbox->findResult( ticket ) : ScreenshotTicketState::Unknown;
-    }
-
-    uint32 RenderThread::requestScreenshotPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat )
-    {
-        ScreenshotRequestQueueSubsystem* const pMailbox = RenderThreadInternal::findMailbox();
-        if ( pMailbox == nullptr )
-        {
-            SW_LOG_ERROR_ID( "RenderThread.ScreenshotBytesNotRequestedHost", "Screenshot byte request '%#' was not requested - this host has no screenshot mailbox (no renderer)", requestName );
-            return 0;
-        }
-        return pMailbox->requestPNGBytes( requestName, sourceTexture, sourceFormat );
-    }
-
-    bool RenderThread::takeScreenshotPNGBytes( uint32 ticket, vector<uint8>& outPNGBytes )
-    {
-        ScreenshotRequestQueueSubsystem* const pMailbox = RenderThreadInternal::findMailbox();
-        return pMailbox != nullptr && pMailbox->takePNGBytes( ticket, outPNGBytes ); // 우편함이 없으면 받은 사진이 없다
-    }
-
     void RenderThread::takeScreenshotRequest()
     {
         // 앞 요청을 워커가 쓰는 중이면 꺼내지 않는다 - 표의 결과가 요청 순서대로 나오게(끝 차단 `hasUnfinishedRequest` 가 받은 수와 처리 수를 견준다).
@@ -946,18 +904,13 @@ namespace sw
         if ( bRead )
         {
             (void)_pRequestedScreenshotWritesInFlight->fetch_add( 1 ); // 제출 전에 센다 - 다음 프레임의 `takeScreenshotRequest` 가 쓰는 중임을 놓치지 않는다
-            engine::getSubsystem<TaskSubsystem>()
-                .emplaceTask( "RequestedScreenshotWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, RenderThreadInternal::runScreenshotFileWrite ), MakeTaskArgs( pWrite ) )
-                .submit();
+            RenderThreadInternal::submitWrite( "RequestedScreenshotWrite", pWrite );
             return;
         }
         SW_LOG_WARNING_ID( "Screenshot.NotWritten", "Screenshot was not written: %#", pWrite->_name.c_str() );
         if ( pWrite->_pMailbox == nullptr )
             return; // 우편함이 먼저 내려갔으면 알릴 곳이 없다
-        if ( pWrite->_output == ScreenshotOutput::PNGBytes )
-            pWrite->_pMailbox->reportCompletedPNGBytes( pWrite->_ticket, false, {} );
-        else
-            pWrite->_pMailbox->reportCompleted( pWrite->_ticket, false );
+        pWrite->_pMailbox->reportCompleted( pWrite->_ticket, false );
     }
 
     void RenderThread::discardPendingRenderTargetRead()

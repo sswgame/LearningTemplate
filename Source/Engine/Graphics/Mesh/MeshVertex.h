@@ -55,12 +55,27 @@ namespace sw
         /**
          * @brief 탄젠트 (X, Y, Z)와 바이탄젠트 부호(W 의 부호)입니다. 노멀 맵이 탄젠트 공간을 세울 때 씁니다(glTF · MikkTSpace 규약 — 바이탄젠트 = cross( N, T ) × W).
          * @details 위치 · 노멀 · UV 에서 나오는 값이라 손으로 채우지 않는다. `Mesh::setVertices` 가 `Mesh::computeTangents` 로 구하고,
-         *          `.mesh` 는 임포트 때 구한 값을 싣는다(`Mesh::setVerticesWithTangents`). 노멀과 같은 함정 — 셰이더가 다른 값에서 지어내지 않는다.
+         *          `.mesh` 는 임포트 때 구한 값을 싣는다(`Mesh::setGeometryWithTangents`). 노멀과 같은 함정 — 셰이더가 다른 값에서 지어내지 않는다.
          *          W 의 크기는 이음매 표시다 — 이음매 정점(같은 위치에 노멀이나 UV 가 다른 정점이 있거나 이음매 변의 끝)이면 `makeSeamTangentW`, 아니면 1 이다. 부호만 손잡이이므로 읽는 쪽은 부호로만 쓴다.
          *          변 묶음은 변이 이음매인지 두 끝점만으로 가르게 하는 비트다(`Mesh::refineSeamEdges`). 고르지 않은 메시(런타임 생성)는 모든 비트라 두 끝이 이음매인 변을 모두 이음매로 본다.
          *          변위(material_displacement.hlsli)가 이음매에서 높이를 눌러 틈을 막는다.
          */
         float32 _arrTangent[4];
+
+        /**
+         * @brief 위치 · 노멀 · UV · 색으로 정점을 짓습니다. 탄젠트는 0 이다 — `Mesh::setVertices` 가 위치 · 노멀 · UV 로 구한다.
+         * @details 정점을 짓는 쪽(도형 · 지형 · 천 · 파괴 · 임포트)이 칸을 하나씩 채우지 않는 한 길이다. 색 기본은 흰색(머티리얼 색이 그대로 보인다).
+         */
+        [[nodiscard]] static MeshVertex make( const float3& position, const float3& normal, const float2& uv, const float4& color = float4{ 1.0f, 1.0f, 1.0f, 1.0f } )
+        {
+            return MeshVertex{
+                { position._x, position._y, position._z },
+                { normal._x, normal._y, normal._z },
+                { uv._x, uv._y },
+                { color._x, color._y, color._z, color._w },
+                { 0.0f, 0.0f, 0.0f, 0.0f }
+            };
+        }
 
         // 칸은 배열 그대로 둔다(정점 스트림 · meshopt 가 stride 로 읽는 배치). 벡터로 읽고 쓰는 길은 아래 넷이다.
         [[nodiscard]] float3 getPosition() const { return float3{ _arrPosition[0], _arrPosition[1], _arrPosition[2] }; }

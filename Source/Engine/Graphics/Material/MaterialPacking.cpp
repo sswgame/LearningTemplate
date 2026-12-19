@@ -23,50 +23,25 @@ namespace sw
     {
         struct MaterialPackingInternal
         {
-            struct PropertyTypeDesc
+            /** @brief 종류의 별칭(유니티 · 언리얼 이름)입니다. 정식 이름 · 크기는 `kArrKindRow` 가 든다. */
+            struct PropertyTypeAlias
             {
                 const utf8*          _pName;
                 MaterialPropertyKind _type;
-                uint32               _size; ///< 셰이더 · CB 타입으로 쓸 때의 패킹 크기(0 = CB 에 안 들어감)
             };
 
-            inline static const PropertyTypeDesc s_PropertyTypes[] = {
-                {         "Float",          MaterialPropertyKind::Float,  4},
-                {        "Float2",         MaterialPropertyKind::Float2,  8},
-                {        "Float3",         MaterialPropertyKind::Float3, 12},
-                {        "Float4",         MaterialPropertyKind::Float4, 16},
-                {      "Float4x4",       MaterialPropertyKind::Float4x4, 64},
-                {          "Uint",           MaterialPropertyKind::Uint,  4},
-                {         "Uint2",          MaterialPropertyKind::Uint2,  8},
-                {         "Uint3",          MaterialPropertyKind::Uint3, 12},
-                {         "Uint4",          MaterialPropertyKind::Uint4, 16},
-                {           "Int",            MaterialPropertyKind::Int,  4},
-                {          "Int2",           MaterialPropertyKind::Int2,  8},
-                {          "Int3",           MaterialPropertyKind::Int3, 12},
-                {          "Int4",           MaterialPropertyKind::Int4, 16},
-                {          "Bool",           MaterialPropertyKind::Bool,  4},
-                {         "Range",          MaterialPropertyKind::Range,  4},
-                {         "Color",          MaterialPropertyKind::Color, 16},
-                {          "Enum",           MaterialPropertyKind::Enum,  4},
-                {       "BitFlag",        MaterialPropertyKind::BitFlag,  4},
-                {   "ChannelMask",    MaterialPropertyKind::ChannelMask,  4},
-                {     "Texture2D",      MaterialPropertyKind::Texture2D,  4},
-                {   "TextureCube",    MaterialPropertyKind::TextureCube,  4},
-                {     "Texture3D",      MaterialPropertyKind::Texture3D,  4},
-                {"Texture2DArray", MaterialPropertyKind::Texture2DArray,  4},
-                {       "Keyword",        MaterialPropertyKind::Keyword,  0},
-                // 별칭(Unity · Unreal 이름)
-                {        "Scalar",          MaterialPropertyKind::Float,  4},
-                {        "Vector",         MaterialPropertyKind::Float4, 16},
-                {       "Vector2",         MaterialPropertyKind::Float2,  8},
-                {       "Vector3",         MaterialPropertyKind::Float3, 12},
-                {       "Vector4",         MaterialPropertyKind::Float4, 16},
-                {        "Matrix",       MaterialPropertyKind::Float4x4, 64},
-                {       "Integer",            MaterialPropertyKind::Int,  4},
-                {        "Toggle",           MaterialPropertyKind::Bool,  4},
-                {  "StaticSwitch",        MaterialPropertyKind::Keyword,  0},
-                {       "Cubemap",    MaterialPropertyKind::TextureCube,  4},
-                {        "Volume",      MaterialPropertyKind::Texture3D,  4},
+            static constexpr PropertyTypeAlias kArrPropertyTypeAlias[] = {
+                {      "Scalar",       MaterialPropertyKind::Float},
+                {      "Vector",      MaterialPropertyKind::Float4},
+                {     "Vector2",      MaterialPropertyKind::Float2},
+                {     "Vector3",      MaterialPropertyKind::Float3},
+                {     "Vector4",      MaterialPropertyKind::Float4},
+                {      "Matrix",    MaterialPropertyKind::Float4x4},
+                {     "Integer",         MaterialPropertyKind::Int},
+                {      "Toggle",        MaterialPropertyKind::Bool},
+                {"StaticSwitch",     MaterialPropertyKind::Keyword},
+                {     "Cubemap", MaterialPropertyKind::TextureCube},
+                {      "Volume",   MaterialPropertyKind::Texture3D},
             };
 
             static bool equalsName( string_view value, const utf8* pExpected )
@@ -249,12 +224,13 @@ namespace sw
                 if ( bInvalidPackArguments )
                     return false;
 
-                const bool       bFloatPackedType = shaderType == MaterialPropertyKind::Float || shaderType == MaterialPropertyKind::Float2 || shaderType == MaterialPropertyKind::Float3 || shaderType == MaterialPropertyKind::Float4 || shaderType == MaterialPropertyKind::Float4x4 || shaderType == MaterialPropertyKind::Range || shaderType == MaterialPropertyKind::Color;
-                const bool       bUintPackedType  = shaderType == MaterialPropertyKind::Uint || shaderType == MaterialPropertyKind::Uint2 || shaderType == MaterialPropertyKind::Uint3 || shaderType == MaterialPropertyKind::Uint4;
-                const bool       bIntPackedType   = shaderType == MaterialPropertyKind::Int || shaderType == MaterialPropertyKind::Int2 || shaderType == MaterialPropertyKind::Int3 || shaderType == MaterialPropertyKind::Int4;
-                constexpr uint32 kMaxWords        = 16; // Float4x4
-                const uint32     count            = need / 4;
-                const bool       bKnownType       = bFloatPackedType || bUintPackedType || bIntPackedType;
+                // 성분 종류는 종류 표의 칸이다(셰이더 타입은 `getDefaultShaderTypeFor` · 리플렉션이 정해 늘 수 칸 종류다).
+                const ShaderScalarKind scalar           = kArrKindRow[shaderType]._scalar;
+                const bool             bFloatPackedType = scalar == ShaderScalarKind::Float;
+                const bool             bUintPackedType  = scalar == ShaderScalarKind::Uint;
+                constexpr uint32       kMaxWords        = 16; // Float4x4
+                const uint32           count            = need / 4;
+                const bool             bKnownType       = bFloatPackedType || bUintPackedType || scalar == ShaderScalarKind::Int;
                 if ( bKnownType == false || count > kMaxWords )
                     return false;
 
@@ -415,42 +391,44 @@ namespace sw
             }
 
             /**
-             * @brief 종류 하나의 기본 셰이더 타입(리플렉션 전 `getDefaultShaderTypeFor`), 셰이더 타입으로 쓸 때 성분의 수 종류,
-             *        글을 그대로 `writeNumericValue` 로 넘기는지(불리언 · 열거 · 채널 · 텍스처 · Range 는 글을 저마다 읽는다)입니다.
+             * @brief 종류 하나의 정식 이름(`.material` 의 type 글), 셰이더 · CB 칸으로 쓸 때의 패킹 크기(0 = CB 에 안 들어감), 기본 셰이더 타입(리플렉션 전 `getDefaultShaderTypeFor`),
+             *        셰이더 타입으로 쓸 때 성분의 수 종류, 글을 그대로 `writeNumericValue` 로 넘기는지(불리언 · 열거 · 채널 · 텍스처 · Range 는 글을 저마다 읽는다)입니다.
              */
             struct KindRow
             {
+                const utf8*          _pName;
+                uint32               _size;
                 MaterialPropertyKind _defaultShaderType;
                 ShaderScalarKind     _scalar;
                 uint8                _bNumeric : 1;
             };
 
             static constexpr auto kArrKindRow = makeKeyedEnumTable<MaterialPropertyKind, KindRow>( {
-                {         MaterialPropertyKind::Float,     { MaterialPropertyKind::Float, ShaderScalarKind::Float, 1 }},
-                {        MaterialPropertyKind::Float2,    { MaterialPropertyKind::Float2, ShaderScalarKind::Float, 1 }},
-                {        MaterialPropertyKind::Float3,    { MaterialPropertyKind::Float3, ShaderScalarKind::Float, 1 }},
-                {        MaterialPropertyKind::Float4,    { MaterialPropertyKind::Float4, ShaderScalarKind::Float, 1 }},
-                {      MaterialPropertyKind::Float4x4,  { MaterialPropertyKind::Float4x4, ShaderScalarKind::Float, 1 }},
-                {          MaterialPropertyKind::Uint,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 1 }},
-                {         MaterialPropertyKind::Uint2,      { MaterialPropertyKind::Uint2, ShaderScalarKind::Uint, 1 }},
-                {         MaterialPropertyKind::Uint3,      { MaterialPropertyKind::Uint3, ShaderScalarKind::Uint, 1 }},
-                {         MaterialPropertyKind::Uint4,      { MaterialPropertyKind::Uint4, ShaderScalarKind::Uint, 1 }},
-                {           MaterialPropertyKind::Int,         { MaterialPropertyKind::Int, ShaderScalarKind::Int, 1 }},
-                {          MaterialPropertyKind::Int2,        { MaterialPropertyKind::Int2, ShaderScalarKind::Int, 1 }},
-                {          MaterialPropertyKind::Int3,        { MaterialPropertyKind::Int3, ShaderScalarKind::Int, 1 }},
-                {          MaterialPropertyKind::Int4,        { MaterialPropertyKind::Int4, ShaderScalarKind::Int, 1 }},
-                {          MaterialPropertyKind::Bool,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
-                {         MaterialPropertyKind::Range,     { MaterialPropertyKind::Float, ShaderScalarKind::Float, 0 }},
-                {         MaterialPropertyKind::Color,    { MaterialPropertyKind::Float4, ShaderScalarKind::Float, 1 }},
-                {          MaterialPropertyKind::Enum,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
-                {       MaterialPropertyKind::BitFlag,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
-                {   MaterialPropertyKind::ChannelMask,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
-                {     MaterialPropertyKind::Texture2D,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
-                {   MaterialPropertyKind::TextureCube,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
-                {     MaterialPropertyKind::Texture3D,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
-                {MaterialPropertyKind::Texture2DArray,       { MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
-                {       MaterialPropertyKind::Keyword, { MaterialPropertyKind::Unknown, ShaderScalarKind::Unknown, 0 }},
-                {       MaterialPropertyKind::Unknown, { MaterialPropertyKind::Unknown, ShaderScalarKind::Unknown, 0 }},
+                {         MaterialPropertyKind::Float,        { "Float", 4, MaterialPropertyKind::Float, ShaderScalarKind::Float, 1 }},
+                {        MaterialPropertyKind::Float2,      { "Float2", 8, MaterialPropertyKind::Float2, ShaderScalarKind::Float, 1 }},
+                {        MaterialPropertyKind::Float3,     { "Float3", 12, MaterialPropertyKind::Float3, ShaderScalarKind::Float, 1 }},
+                {        MaterialPropertyKind::Float4,     { "Float4", 16, MaterialPropertyKind::Float4, ShaderScalarKind::Float, 1 }},
+                {      MaterialPropertyKind::Float4x4, { "Float4x4", 64, MaterialPropertyKind::Float4x4, ShaderScalarKind::Float, 1 }},
+                {          MaterialPropertyKind::Uint,           { "Uint", 4, MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 1 }},
+                {         MaterialPropertyKind::Uint2,         { "Uint2", 8, MaterialPropertyKind::Uint2, ShaderScalarKind::Uint, 1 }},
+                {         MaterialPropertyKind::Uint3,        { "Uint3", 12, MaterialPropertyKind::Uint3, ShaderScalarKind::Uint, 1 }},
+                {         MaterialPropertyKind::Uint4,        { "Uint4", 16, MaterialPropertyKind::Uint4, ShaderScalarKind::Uint, 1 }},
+                {           MaterialPropertyKind::Int,              { "Int", 4, MaterialPropertyKind::Int, ShaderScalarKind::Int, 1 }},
+                {          MaterialPropertyKind::Int2,            { "Int2", 8, MaterialPropertyKind::Int2, ShaderScalarKind::Int, 1 }},
+                {          MaterialPropertyKind::Int3,           { "Int3", 12, MaterialPropertyKind::Int3, ShaderScalarKind::Int, 1 }},
+                {          MaterialPropertyKind::Int4,           { "Int4", 16, MaterialPropertyKind::Int4, ShaderScalarKind::Int, 1 }},
+                {          MaterialPropertyKind::Bool,           { "Bool", 4, MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {         MaterialPropertyKind::Range,        { "Range", 4, MaterialPropertyKind::Float, ShaderScalarKind::Float, 0 }},
+                {         MaterialPropertyKind::Color,      { "Color", 16, MaterialPropertyKind::Float4, ShaderScalarKind::Float, 1 }},
+                {          MaterialPropertyKind::Enum,           { "Enum", 4, MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {       MaterialPropertyKind::BitFlag,        { "BitFlag", 4, MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {   MaterialPropertyKind::ChannelMask,    { "ChannelMask", 4, MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {     MaterialPropertyKind::Texture2D,      { "Texture2D", 4, MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {   MaterialPropertyKind::TextureCube,    { "TextureCube", 4, MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {     MaterialPropertyKind::Texture3D,      { "Texture3D", 4, MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {MaterialPropertyKind::Texture2DArray, { "Texture2DArray", 4, MaterialPropertyKind::Uint, ShaderScalarKind::Uint, 0 }},
+                {       MaterialPropertyKind::Keyword,  { "Keyword", 0, MaterialPropertyKind::Unknown, ShaderScalarKind::Unknown, 0 }},
+                {       MaterialPropertyKind::Unknown,  { "Unknown", 0, MaterialPropertyKind::Unknown, ShaderScalarKind::Unknown, 0 }},
             } );
 
             static bool isNumericPropertyType( MaterialPropertyKind type ) { return type < MaterialPropertyKind::Count && kArrKindRow[type]._bNumeric != 0; }
@@ -519,39 +497,29 @@ namespace sw
 {
     MaterialPropertyKind MaterialPacking::stringToType( string_view str, uint32& outSize )
     {
-        for ( const MaterialPackingInternal::PropertyTypeDesc& desc : MaterialPackingInternal::s_PropertyTypes )
+        MaterialPropertyKind type = MaterialPropertyKind::Unknown;
+        for ( const MaterialPropertyKind kind : EnumRange<MaterialPropertyKind>() )
         {
-            if ( MaterialPackingInternal::equalsName( str, desc._pName ) )
-            {
-                outSize = desc._size;
-                return desc._type;
-            }
+            if ( kind != MaterialPropertyKind::Unknown && MaterialPackingInternal::equalsName( str, MaterialPackingInternal::kArrKindRow[kind]._pName ) )
+                type = kind;
         }
-        outSize = 0;
-        return MaterialPropertyKind::Unknown;
+        for ( const MaterialPackingInternal::PropertyTypeAlias& alias : MaterialPackingInternal::kArrPropertyTypeAlias )
+        {
+            if ( MaterialPackingInternal::equalsName( str, alias._pName ) )
+                type = alias._type;
+        }
+        outSize = computePackedSizeOf( type );
+        return type;
     }
 
     const utf8* MaterialPacking::typeToString( MaterialPropertyKind type )
     {
-        for ( const MaterialPackingInternal::PropertyTypeDesc& desc : MaterialPackingInternal::s_PropertyTypes )
-        {
-            if ( desc._type == type )
-                return desc._pName;
-        }
-        return "Unknown";
+        return type < MaterialPropertyKind::Count ? MaterialPackingInternal::kArrKindRow[type]._pName : "Unknown";
     }
 
     uint32 MaterialPacking::computePackedSizeOf( MaterialPropertyKind type )
     {
-        uint32 size{ 0 };
-        MaterialPacking::stringToType( MaterialPacking::typeToString( type ), size );
-        // 알려진 enum 값이면 표에서 처음 맞는 항목의 크기를 쓴다
-        for ( const MaterialPackingInternal::PropertyTypeDesc& desc : MaterialPackingInternal::s_PropertyTypes )
-        {
-            if ( desc._type == type )
-                return desc._size;
-        }
-        return size;
+        return type < MaterialPropertyKind::Count ? MaterialPackingInternal::kArrKindRow[type]._size : 0u;
     }
 
     bool MaterialPacking::isTextureType( MaterialPropertyKind type )
@@ -680,7 +648,7 @@ namespace sw
             case MaterialPropertyKind::Count:
                 return false;
         }
-        return MaterialPackingInternal::writeNumericValue( pDestination, packSize, prop._type, shaderType, value, MaterialPackingInternal::isSRGBColor( prop ) );
+        return false;
     }
 
     bool MaterialPacking::packFloatsIntoBuffer( const MaterialProperty& prop, const float32* pValue, uint32 count, vector<uint8>& buffer )

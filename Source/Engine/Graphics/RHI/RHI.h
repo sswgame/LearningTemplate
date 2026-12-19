@@ -113,14 +113,11 @@ namespace sw
         RHIBackend getCommittedBackend() const { return _committedRHIBackend; }
 
         // ------------------------------------------------------------------------------
-        // 2) 표시 이름, 플랫폼 기본 — 디바이스 생성은 서비스 `RHIBackendRegistrySubsystem::createDevice` 가 맡는다(정적 창구를 두지 않는다)
+        // 2) 표시 이름 — 플랫폼 기본은 `RHIAvailability::getPlatformDefaultBackend`, 디바이스 생성은 서비스 `RHIBackendRegistrySubsystem::createDevice` 가 맡는다(정적 창구를 두지 않는다)
         // ------------------------------------------------------------------------------
 
         /** @brief 백엔드 열거형의 표시용 이름을 반환합니다. */
         static const utf8* getBackendTypeName( RHIBackend backend );
-
-        /** @brief 현재 OS 의 기본 RHI 백엔드를 반환합니다(Windows 는 DX12, Linux 는 Vulkan, 그 밖에는 OpenGL). */
-        static RHIBackend getDefaultPlatformBackend();
 
         // ------------------------------------------------------------------------------
         // 3) 조회 — initialize 이후
@@ -143,6 +140,13 @@ namespace sw
         DecoratorSlot<IBindlessIndexValidator>& getBindlessIndexValidatorSlot() { return _bindlessIndexValidator; }
         /** @brief 검사 칸에 더하고 뺀 것을 사슬에 들입니다. 바뀐 것이 있으면 렌더 스레드를 비운 뒤 다시 짓는다(기록 워커가 사슬을 읽는다). 렌더러가 게임 스레드에서 패킷을 짓기 전에 부른다(`EngineRenderer::submitFrame`). */
         void applyBindlessIndexValidatorChanges();
+
+    private:
+        /**
+         * @brief @p backend 의 장치를 만들어 표면 · VSync · bindless 검사 칸을 붙이고 초기화합니다. `initialize` 와 `recreateDevice` 가 함께 쓴다.
+         * @return 성공이면 Succeeded, 만들지 못했으면 Failed, 초기화가 졌으면 장치가 알린 결과이고 그때 `_device` 는 비었다.
+         */
+        RHIInitResult startDevice( RHIBackend backend );
 
     private:
         BindlessIndexValidatorBase             _bindlessIndexValidatorBase;

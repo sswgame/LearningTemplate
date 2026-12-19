@@ -140,6 +140,14 @@ namespace sw
             static constexpr const utf8* kFxcBackendMacro = "DX11";
             /** @brief 웨이브 연산이 없는 형식(`ShaderTargetFormatInfo::_bNoWaveOperations`)에 컴파일러가 늘 넣는 능력 매크로입니다(값은 1). 셰이더는 API 이름 대신 이 매크로로 가른다. */
             static constexpr const utf8* kNoWaveOperationsMacro = "SW_NO_WAVE_OPS";
+
+            /** @brief 켜는 매크로 @p pMacro 의 `NAME=1` 글입니다. DXC 인자와 FXC 명령줄 인자가 같은 상수에서 짓는다. */
+            static string makeEnabledDefine( const utf8* pMacro )
+            {
+                string define{ pMacro };
+                define.append( "=1" );
+                return define;
+            }
             /** @brief Tint(SPIR-V → WGSL)에 주는 인자입니다. 출력 · 입력 파일은 부르는 쪽이 뒤에 붙인다. */
             static constexpr const utf8* kArrTintArgument[] = { "--format", "wgsl", "--allow-non-uniform-derivatives", "true" };
 
@@ -323,59 +331,85 @@ namespace sw
                 return pCreateInstance;
             }
 
+            /**
+             * @brief SPIR-V 타깃 하나의 DXC 인자(타깃 판 · HLSL 판 · 레지스터 종류별 시프트)입니다. 타깃마다 정적 하나를 만들어 넣는 글이 정적 수명이다.
+             * @details 세 타깃 모두 `-fvk-use-dx-layout` 으로 cbuffer · StructuredBuffer 를 DX 와 같은 규칙으로 패킹한다. 머티리얼 데이터 원소(g_SwMaterials)를
+             *          엔진이 한 레이아웃으로 채우므로 백엔드마다 stride · 오프셋이 달라지면 안 된다(std430 은 float3 을 16 정렬).
+             */
+            struct SpirvArguments
+            {
+                static constexpr uint32 kNoShift            = ~0u; ///< 그 레지스터 종류는 시프트 인자를 넣지 않는다
+                static constexpr uint32 kRegisterClassCount = 4;   ///< b · t · s · u
+
+                wstring _targetEnv;
+                wstring _arrShift[kRegisterClassCount];
+                LPCWSTR _pHLSLVersion = nullptr; ///< `-HV` 값. 없으면 nullptr
+
+                static SpirvArguments make( string_view targetEnv, const uint32 ( &arrShift )[kRegisterClassCount], LPCWSTR pHLSLVersion )
+                {
+                    SpirvArguments                         arguments;
+                    fixed_string<constant::buffer::kMax64> text;
+                    text.assignFormat( "-fspv-target-env=%#", targetEnv );
+                    arguments._targetEnv = StringUtil::utf8ToUTF16( text.c_str() );
+                    for ( uint32 index = 0; index < kRegisterClassCount; ++index )
+                    {
+                        if ( arrShift[index] != kNoShift )
+                            arguments._arrShift[index] = StringUtil::utf8ToUTF16( to_string( arrShift[index] ).c_str() );
+                    }
+                    arguments._pHLSLVersion = pHLSLVersion;
+                    return arguments;
+                }
+
+                void appendTo( vector<LPCWSTR>& listArgument ) const
+                {
+                    static constexpr LPCWSTR kArrShiftOption[kRegisterClassCount] = { L"-fvk-b-shift", L"-fvk-t-shift", L"-fvk-s-shift", L"-fvk-u-shift" };
+                    listArgument.push_back( L"-spirv" );
+                    listArgument.push_back( _targetEnv.c_str() );
+                    listArgument.push_back( L"-fvk-use-dx-position-w" );
+                    listArgument.push_back( L"-fvk-use-dx-layout" );
+                    if ( _pHLSLVersion != nullptr )
+                    {
+                        listArgument.push_back( L"-HV" );
+                        listArgument.push_back( _pHLSLVersion );
+                    }
+                    for ( uint32 index = 0; index < kRegisterClassCount; ++index )
+                    {
+                        if ( _arrShift[index].empty() )
+                            continue;
+                        listArgument.push_back( kArrShiftOption[index] );
+                        listArgument.push_back( _arrShift[index].c_str() );
+                        listArgument.push_back( L"0" );
+                    }
+                }
+            };
+
             /** @brief Vulkan SPIR-V 인자입니다. */
             static void appendSpirvVulkanArguments( vector<LPCWSTR>& listArgument )
             {
                 // 타깃 버전은 디바이스가 요구하는 최소 버전과 같은 값이다(constant::render::kVulkanRequiredMajor · kVulkanRequiredMinor). 이 타깃(1.2)에서 DXC 는 HLSL `discard` 를
                 // OpKill 로 낸다 — 셰이더는 미분 읽기를 다 마친 뒤 버린다(binding.hlsli 8-1 절).
-                static const wstring s_targetEnv = []()
-                {
-                    fixed_string<constant::buffer::kMax64> text;
-                    text.assignFormat( "-fspv-target-env=vulkan%#.%#", constant::render::kVulkanRequiredMajor, constant::render::kVulkanRequiredMinor );
-                    return StringUtil::utf8ToUTF16( text.c_str() );
-                }();
-                listArgument.push_back( L"-spirv" );
-                listArgument.push_back( s_targetEnv.c_str() );
-                listArgument.push_back( L"-fvk-use-dx-position-w" );
-                // cbuffer · StructuredBuffer 를 DX 와 같은 규칙으로 패킹한다. 머티리얼 데이터 원소(g_SwMaterials)를
-                // 엔진이 한 레이아웃으로 채우므로 백엔드마다 stride · 오프셋이 달라지면 안 된다(std430 은 float3 을 16 정렬).
-                listArgument.push_back( L"-fvk-use-dx-layout" );
                 // 세트 0 의 binding = 레지스터 종류별 시프트 + 번호(binding_slots.hlsli 6). 셰이더는 register(b#/t#/u#) 만
                 // 쓰고 [[vk::binding]] 을 적지 않는다. 파이프라인 레이아웃(VulkanRHIDevice.cpp)이 같은 값으로 만든다.
-                static const wstring s_bShift = StringUtil::utf8ToUTF16( to_string( shaderslot::vk::kBShift ).c_str() );
-                static const wstring s_tShift = StringUtil::utf8ToUTF16( to_string( shaderslot::vk::kTShift ).c_str() );
-                static const wstring s_uShift = StringUtil::utf8ToUTF16( to_string( shaderslot::vk::kUShift ).c_str() );
-                listArgument.push_back( L"-fvk-b-shift" );
-                listArgument.push_back( s_bShift.c_str() );
-                listArgument.push_back( L"0" );
-                listArgument.push_back( L"-fvk-t-shift" );
-                listArgument.push_back( s_tShift.c_str() );
-                listArgument.push_back( L"0" );
-                listArgument.push_back( L"-fvk-u-shift" );
-                listArgument.push_back( s_uShift.c_str() );
-                listArgument.push_back( L"0" );
+                static const SpirvArguments s_arguments = []()
+                {
+                    namespace vk = shaderslot::vk;
+                    fixed_string<constant::buffer::kMax32> targetEnv;
+                    targetEnv.assignFormat( "vulkan%#.%#", constant::render::kVulkanRequiredMajor, constant::render::kVulkanRequiredMinor );
+                    return SpirvArguments::make( targetEnv.view(), { vk::kBShift, vk::kTShift, SpirvArguments::kNoShift, vk::kUShift }, nullptr );
+                }();
+                s_arguments.appendTo( listArgument );
             }
 
             /** @brief OpenGL SPIR-V 인자입니다. */
             static void appendSpirvOpenGLArguments( vector<LPCWSTR>& listArgument )
             {
-                listArgument.push_back( L"-spirv" );
-                listArgument.push_back( L"-fspv-target-env=vulkan1.1" );
-                listArgument.push_back( L"-fvk-use-dx-position-w" );
-                listArgument.push_back( L"-fvk-use-dx-layout" ); // Vulkan 과 같은 이유. 네 백엔드 원소 레이아웃 일치
-                // `&&` · `||` · 삼항을 분기 없이 양쪽을 평가하는 식으로 낸다(HLSL 2018 — DX11 의 FXC 와 같은 뜻이고, 두 백엔드는 같은 에뮬 갈래를 읽는다). HLSL 2021 의 단락 평가는
+                // `-HV 2018`: `&&` · `||` · 삼항을 분기 없이 양쪽을 평가하는 식으로 낸다(DX11 의 FXC 와 같은 뜻이고, 두 백엔드는 같은 에뮬 갈래를 읽는다). HLSL 2021 의 단락 평가는
                 // 루프 조건 · 분기 안에 블록을 더하고, NVIDIA GL(ARB_gl_spirv)이 그 모양을 되풀이해 잘못 컴파일했다(scene_voxelize 의 루프 탈출을 지워 GPU 정지, 그림자 칸 분기).
-                listArgument.push_back( L"-HV" );
-                listArgument.push_back( L"2018" );
-                listArgument.push_back( L"-fvk-b-shift" );
-                listArgument.push_back( L"16" );
-                listArgument.push_back( L"0" );
                 // GL 의 u# → SSBO binding 은 계약(SW_GL_UAV_BINDING0)이 정한다. common.hlsli 의 OPENGL 용
-                // RW 버퍼 매크로가 명시 binding 을 두지 않아 이 시프트가 적용된다. b/t 는 명시 binding 이라 시프트와 무관하다.
-                static const wstring s_uavShift = StringUtil::utf8ToUTF16( to_string( shaderslot::gl::kUAVBinding0 ).c_str() );
-                listArgument.push_back( L"-fvk-u-shift" );
-                listArgument.push_back( s_uavShift.c_str() );
-                listArgument.push_back( L"0" );
+                // RW 버퍼 매크로가 명시 binding 을 두지 않아 이 시프트가 적용된다. b/t 는 명시 binding 이라 시프트와 무관하다(b 의 16 은 옛 값 그대로 둬 도구 지문을 바꾸지 않는다).
+                static constexpr uint32     kGlBShift   = 16;
+                static const SpirvArguments s_arguments = SpirvArguments::make( "vulkan1.1", { kGlBShift, SpirvArguments::kNoShift, SpirvArguments::kNoShift, shaderslot::gl::kUAVBinding0 }, L"2018" );
+                s_arguments.appendTo( listArgument );
             }
 
             /**
@@ -385,26 +419,9 @@ namespace sw
             static void appendSpirvWebGPUArguments( vector<LPCWSTR>& listArgument )
             {
                 namespace wgpu = shaderslot::wgpu;
-                listArgument.push_back( L"-spirv" );
-                listArgument.push_back( L"-fspv-target-env=vulkan1.1" ); // Tint 의 SPIR-V 입력이 받는 판(기억) — 1.2 의 기능은 쓰지 않는다
-                listArgument.push_back( L"-fvk-use-dx-position-w" );
-                listArgument.push_back( L"-fvk-use-dx-layout" ); // 다른 백엔드와 같은 원소 레이아웃(머티리얼 데이터를 한 벌로 채운다)
-                static const wstring s_bShift      = StringUtil::utf8ToUTF16( to_string( wgpu::kBShift ).c_str() );
-                static const wstring s_tShift      = StringUtil::utf8ToUTF16( to_string( wgpu::kTShift ).c_str() );
-                static const wstring s_sShift      = StringUtil::utf8ToUTF16( to_string( wgpu::kSShift ).c_str() );
-                static const wstring s_uShift      = StringUtil::utf8ToUTF16( to_string( wgpu::kUShift ).c_str() );
-                const LPCWSTR        arrShift[][2] = {
-                    {L"-fvk-b-shift", s_bShift.c_str()},
-                    {L"-fvk-t-shift", s_tShift.c_str()},
-                    {L"-fvk-s-shift", s_sShift.c_str()},
-                    {L"-fvk-u-shift", s_uShift.c_str()},
-                };
-                for ( const auto& shift : arrShift )
-                {
-                    listArgument.push_back( shift[0] );
-                    listArgument.push_back( shift[1] );
-                    listArgument.push_back( L"0" );
-                }
+                // 타깃 판은 Tint 의 SPIR-V 입력이 받는 판(기억)이다 — 1.2 의 기능은 쓰지 않는다.
+                static const SpirvArguments s_arguments = SpirvArguments::make( "vulkan1.1", { wgpu::kBShift, wgpu::kTShift, wgpu::kSShift, wgpu::kUShift }, nullptr );
+                s_arguments.appendTo( listArgument );
             }
 
             /** @brief GL 패치를 후처리 표의 모양(실패를 알리는 함수)으로 부릅니다. 패치는 실패하지 않는다. */
@@ -446,16 +463,12 @@ namespace sw
                 if ( FileUtil::writeFile( spirvPath, inoutBytecode.data(), inoutBytecode.size() ).has_value() == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the SPIR-V for Tint", spirvPath.str() } );
                 string         toolOutput;
-                const auto     onOutput = SW_DELEGATE_LAMBDA( ProcessOutputDelegate, [&toolOutput]( string_view line )
-                    {
+                const auto     onOutput         = SW_DELEGATE_LAMBDA( ProcessOutputDelegate, [&toolOutput]( string_view line )
+                            {
                     toolOutput += line;
                     toolOutput += '\n'; // 경고 목록은 줄마다 가른다
                 } );
-                vector<string> listTintArgument;
-                for ( const utf8* pArgument : kArrTintArgument )
-                {
-                    listTintArgument.push_back( pArgument );
-                }
+                vector<string> listTintArgument = ShaderBackendCall::makeTintArguments();
                 listTintArgument.push_back( "-o" );
                 listTintArgument.push_back( wgslPath.str() );
                 listTintArgument.push_back( spirvPath.str() );
@@ -524,14 +537,16 @@ namespace sw
                 }
                 if ( ShaderTargetFormatTable::find( desc._targetFormat )->_bNoWaveOperations != 0 )
                 {
+                    // 요청 define 의 같은 이름은 makeRequestDefines 가 뺀다.
+                    static const wstring s_noWaveOperations = StringUtil::utf8ToUTF16( makeEnabledDefine( kNoWaveOperationsMacro ).c_str() );
                     listArgument.push_back( L"-D" );
-                    listArgument.push_back( L"SW_NO_WAVE_OPS=1" ); // kNoWaveOperationsMacro. 요청 define 의 같은 이름은 makeRequestDefines 가 뺀다
+                    listArgument.push_back( s_noWaveOperations.c_str() );
                 }
                 if ( desc._stage == ShaderStage::Compute )
                 {
-                    // 컴퓨트에서만 선언되는 자원(RW 텍스처 배열 · 슬롯, binding.hlsli "텍스처 읽기" 절)의 스위치.
+                    static const wstring s_computeStage = StringUtil::utf8ToUTF16( makeEnabledDefine( kComputeStageMacro ).c_str() );
                     listArgument.push_back( L"-D" );
-                    listArgument.push_back( L"SW_STAGE_COMPUTE=1" );
+                    listArgument.push_back( s_computeStage.c_str() );
                 }
             }
 
@@ -742,10 +757,8 @@ namespace sw
             {
                 if ( pMacro == nullptr )
                     continue;
-                string define{ pMacro };
-                define.append( "=1" );
                 listArgument.push_back( "/D" );
-                listArgument.push_back( std::move( define ) );
+                listArgument.push_back( Internal::makeEnabledDefine( pMacro ) );
             }
 #endif
             return listArgument;

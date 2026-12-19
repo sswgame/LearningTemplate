@@ -7,9 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/SlotHandleTable.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
@@ -25,6 +23,7 @@
 #include "Engine/Graphics/RHI/Backend/RHISwapChainManager.h"
 #include "Engine/Graphics/RHI/Backend/RHITimestampRing.h"
 #include "Engine/Graphics/RHI/Backend/RHITrackedState.h"
+#include "Engine/Graphics/RHI/Backend/RHITransientHeapTable.h" // IDAllocator · unordered_map 도 이 헤더가 준다
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHISwapChain.h"
 #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/DX/RHIDxResultCheck.h"
@@ -171,8 +170,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) 수명: 디바이스, 큐, 스왑체인, 프레임
         // ------------------------------------------------------------------------------
-        /** @brief 빈 D3D12 디바이스를 만듭니다. */
-        /** @brief @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
+        /** @brief 빈 D3D12 디바이스를 만듭니다. @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
         explicit D3D12RHIDevice( uint32 deviceGeneration );
         /** @brief D3D12 자원과 펜스를 해제합니다. */
         ~D3D12RHIDevice() override;
@@ -198,8 +196,7 @@ namespace sw
 
         bool isFrameStarted() const override { return _frameStreamState._bRecording != SW_FALSE; } // 제거된 장치의 beginFrame 은 리스트를 열지 못한다
         /** @brief `ID3D12Device5::RemoveDevice` 로 장치를 제거합니다. 이후 펜스는 끝난 값(UINT64_MAX)을 돌려주고 호출은 DXGI_ERROR_DEVICE_REMOVED 로 실패한다. */
-        bool debugRemoveDevice() override;
-        /** @brief 장치 손실 표시를 든 전송 시리얼입니다(`IRHIDevice::isDeviceLost` 가 읽는다). */
+        bool   debugRemoveDevice() override;
         uint32 readLastBreadcrumbs( uint32* pOutID, uint32 capacity ) override;
         /** @brief DRED 자동 브레드크럼 · 페이지 폴트 할당을 로그로 남깁니다(손실 보고가 처음 한 번 부른다). */
         void   reportDeviceFaultInternal() override;
@@ -251,11 +248,11 @@ namespace sw
 
         RHIPhysicalExtent getBackBufferImageExtent() const override { return _swapChain.getImageExtent(); }
 
-        /** @brief 루트 시그니처의 무제한 텍스처 배열 테이블(t0 space1)로 g_SwBindlessTex2D[] 를 샘플링합니다. SM6.6 힙 인덱싱이 아닙니다. */
-        bool supportsNativeBindlessSampling() const override { return _bBindlessRootSignature != SW_FALSE; }
-
-        /** @brief VS 가 슬롯 테이블의 t4(g_SwInstances)에서 인스턴스를 읽을 수 있으면 true 입니다(루트 시그니처가 만들어졌을 때). */
-        bool supportsInstancedSceneDraw() const override { return _bBindlessRootSignature != SW_FALSE; }
+        /**
+         * @brief 루트 시그니처의 무제한 텍스처 배열 테이블(t0 space1)로 g_SwBindlessTex2D[] 를 샘플링합니다. SM6.6 힙 인덱싱이 아닙니다.
+         * @details 늘 참이다 — 루트 시그니처를 만들지 못하면 `createGlobalResources` 가 실패해 장치가 초기화되지 않는다.
+         */
+        bool supportsNativeBindlessSampling() const override { return true; }
 
         /** @brief 힙 슬롯 @p index 에 그 종류(텍스처 · 버퍼)의 뷰가 등록돼 있으면 true 입니다. 텍스처와 버퍼는 힙 하나를 나눠 쓴다. */
         bool isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override;
@@ -267,7 +264,7 @@ namespace sw
         RHICapabilities getCapabilities() const override
         {
             RHICapabilities caps          = RHIAvailability::query( RHIBackend::DirectX12 );
-            caps._bNativeBindless         = _bBindlessRootSignature != SW_FALSE ? 1u : 0u;
+            caps._bNativeBindless         = 1u;
             caps._bWaveOperations         = _bWaveOperations;
             caps._bGPUBreadcrumbs         = _arrBreadcrumb[0]._address != 0 ? SW_TRUE : SW_FALSE;
             caps._bAsyncCompute           = _computeQueue != nullptr ? SW_TRUE : SW_FALSE;
@@ -282,11 +279,6 @@ namespace sw
         const utf8* getBackendName() const override { return "Direct3D 12"; }
         /** @brief 독립 커맨드 리스트를 만듭니다. */
         unique_ptr<IRHICommandList> createCommandList() override;
-
-        /** @brief 살아 있는 커맨드 리스트를 등록합니다(소유하지 않는 참조). */
-        void registerCommandList( D3D12RHICommandContext* pCmdList );
-        /** @brief 등록을 해제합니다. */
-        void unregisterCommandList( D3D12RHICommandContext* pCmdList );
 
         /** @brief 프레임을 엽니다. 링 슬롯이 풀릴 때까지 기다리고 프레임 스트림 리스트를 엽니다. 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
         void beginFrameInternal() override;
@@ -386,23 +378,21 @@ namespace sw
             vector<D3D12_CPU_DESCRIPTOR_HANDLE> _listExtraDSVHandle;
             uint32                              _arraySize{ 1 };
             RHITextureDimension                 _dimension{ RHITextureDimension::Texture2D };
-            uint8                               _bHasRTV          : 1;
-            uint8                               _bHasDSV          : 1;
-            uint8                               _bShaderResource  : 1; ///< `RHITextureDesc::_bIsShaderResource` — SRV 를 막지 않는 리소스라 깃발에서 되읽을 수 없다
-            uint8                               _bUnorderedAccess : 1;
-            [[maybe_unused]] uint8              _reserved         : 4;
+            RHITextureInfo                      _info{}; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). `describeTextureNative` 가 그대로 돌려준다
+            uint8                               _bHasRTV  : 1;
+            uint8                               _bHasDSV  : 1;
+            [[maybe_unused]] uint8              _reserved : 6;
         };
 
         /// @brief 텍스처 · 버퍼 레코드의 추적 상태입니다(`RHITrackedState` — Vulkan 이미지 레이아웃과 같은 형식).
         using TrackedState = RHITrackedState<D3D12_RESOURCE_STATES>;
 
-        /// @brief 텍스처 핸들 테이블의 칸입니다. 오프스크린(RTV · DSV 를 가진) 텍스처만 상태를 추적한다 — 나머지는 COMMON 에서 암묵 승격된다.
+        /// @brief 텍스처 핸들 테이블의 칸입니다. 표에 오르는 길은 `createTextureResource` 하나이고, 핸들을 돌려주기 전에 뷰 · 상태를 붙인다.
         struct TextureRecord
         {
             Microsoft::WRL::ComPtr<ID3D12Resource>            _resource;
-            OffscreenTextureRecord                            _offscreen{}; ///< `_bOffscreen` 일 때만 뜻이 있다
-            RHITrackedSubresourceState<D3D12_RESOURCE_STATES> _state;       ///< 서브리소스(밉 × 면) 단위 상태(R-10) — 오프스크린만 추적한다
-            uint8                                             _bOffscreen{ SW_FALSE };
+            OffscreenTextureRecord                            _offscreen{}; ///< 뷰 · 서술(만든 뒤에는 바뀌지 않는다)
+            RHITrackedSubresourceState<D3D12_RESOURCE_STATES> _state;       ///< 서브리소스(밉 × 면) 단위 상태(R-10)
         };
 
         /// @brief 버퍼 핸들 테이블의 칸입니다. 구조 버퍼(`createBuffer(Structured)`)만 상태를 추적한다.
@@ -477,10 +467,6 @@ namespace sw
             /** @brief 자원을 부술 때 이 칸을 찾는 주인입니다(`RHIBindlessRegistry::releaseBuffer` · `releaseTexture`). */
             RHIBindlessOwner getBindlessOwner() const { return _entry.getBindlessOwner(); }
         };
-
-        /// @brief bindless 번호 한 칸의 등록표 · 기록 경로가 락 없이 읽는 값입니다(공용 형식 — `RHIBindlessReadSlot`).
-        using BindlessReadRegistry = RHIBindlessReadRegistry;
-        using BindlessReadSlot     = RHIBindlessReadSlot;
 
         // 버퍼 갱신(updateBufferRegions) 전용 프레임 링 슬롯. 매 호출마다 업로드 힙과 커맨드 리스트를
         // 새로 만들지 않도록 재사용한다. 이 슬롯은 acquireRecordingSlot() 이 이미 보장한 프레임 링 안전성에
@@ -617,9 +603,9 @@ namespace sw
         /** @brief 오프스크린 레코드를 찾아 @p slice 면의 뷰와 함께 복사합니다. 오프스크린 레코드가 없으면 false 입니다(락 없음 — 레코드는 만든 뒤 바뀌지 않는다). */
         [[nodiscard]] bool findOffscreenTargetView( RHITextureHandle texture, uint32 slice, uint32 mip, OffscreenTargetView& outView );
         /** @brief bindless 번호 @p index 의 기록 경로 값을 쓰고 마지막에 등록표를 공개합니다. `_bindlessMutex` 배타 락 아래에서 부릅니다. */
-        void publishBindlessReadSlot( RHIDescriptorIndex index, BindlessReadRegistry registry, const BindlessResourceRecord& record );
+        void publishBindlessReadSlot( RHIDescriptorIndex index, RHIBindlessReadRegistry registry, const BindlessResourceRecord& record );
         /** @brief 번호 @p index 가 고른 등록표(@p bUAV)에 살아 있으면 그 읽기 칸을, 아니면 nullptr 를 줍니다(락 없음 — 기록 경로의 바인딩이 부른다). */
-        const BindlessReadSlot* findBindlessReadSlot( RHIDescriptorIndex index, bool bUAV ) const;
+        const RHIBindlessReadSlot* findBindlessReadSlot( RHIDescriptorIndex index, bool bUAV ) const;
         /** @brief 걸지 않은 b 슬롯이 읽는 0 버퍼의 주소입니다. */
         D3D12_GPU_VIRTUAL_ADDRESS getNullConstantBufferAddress() const { return _nullConstantBuffer != nullptr ? _nullConstantBuffer->GetGPUVirtualAddress() : 0; }
         /** @brief bindless 번호 @p index 를 기록 경로에서 비웁니다(값은 번호가 다시 나갈 때까지 남긴다). `_bindlessMutex` 배타 락 아래에서 부릅니다. */
@@ -687,6 +673,8 @@ namespace sw
         void submitFrameJobNow();
         /** @brief 프레임 스트림의 새 조각을 열고 바인딩 캐시 · 뷰포트 · 시저를 다시 깝니다(`executeCommandList` · `submitFrameJobNow` 가 함께 쓴다). */
         void openNextFrameSegment();
+        /** @brief 지금 프레임 리스트에 백버퍼 전체 뷰포트 · 시저를 겁니다(`beginFrameInternal` · `openNextFrameSegment`). */
+        void setFullBackBufferViewport();
         /**
          * @brief 링 상수 버퍼의 `slot` 슬롯에 씁니다. 미러의 잠금 안에서 부릅니다(파괴가 같은 잠금 안에서 레코드를 거둔다 — `RHIConstantBufferMirror::remove`).
          * @details 만들 때 크기를 넘는 쓰기는 자른다. 그대로 복사하면 다음 슬롯(다음 프레임의 값)까지 덮어쓴다.
@@ -834,12 +822,10 @@ namespace sw
         // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
         // ------------------------------------------------------------------------------
     public:
-        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
-        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
-        [[nodiscard]] bool     destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
-        RHIBufferHandle        createBufferNative( const RHIBufferDesc& desc ) override;
-        /** @brief 기록 경로의 상수 버퍼 쓰기입니다(커맨드 컨텍스트만 부른다 — 두 번째 쓰기 진단은 `IRHICommandContext::updateConstantBuffer` 가 했다). */
-        void                            writeConstantBuffer( const RHICheckedBufferWrite& write );
+        RHIPipelineStateHandle          createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
+        RHIPipelineStateHandle          createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
+        [[nodiscard]] bool              destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
+        RHIBufferHandle                 createBufferNative( const RHIBufferDesc& desc ) override;
         [[nodiscard]] uint64            findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
         void                            writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
         [[nodiscard]] RHISubmitResult   updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
@@ -851,6 +837,7 @@ namespace sw
         [[nodiscard]] bool              destroyTransientHeapNative( RHITransientHeapHandle heap ) override;
         void                            setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;
         [[nodiscard]] bool              destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
+        [[nodiscard]] bool              pollTextureTransferReadyNative() override;
         [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
         [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
@@ -920,28 +907,17 @@ namespace sw
         static D3D12_SHADER_RESOURCE_VIEW_DESC makeBindlessTextureDesc( ID3D12Resource* pResource );
 
         /**
-         * @brief 어느 bindless 레지스트리인지 나타냅니다. 힙 인덱스 공간은 하나지만 기록은 둘로 나뉩니다.
-         * @details 둘이 같은 번호 발급기를 쓰므로(`_bindlessIndexAllocator`) 인덱스는 섞이지 않습니다.
-         *          나뉘는 것은 그 슬롯이 무엇을 보관했는지뿐입니다.
-         */
-        enum class BindlessRegistry : uint8
-        {
-            ShaderResource, ///< SRV/CBV 레지스트리입니다.
-            UnorderedAccess ///< UAV 레지스트리입니다.
-        };
-
-        /**
          * @brief 레지스트리의 슬롯 하나를 비우고 인덱스를 펜스 뒤 회수에 맡깁니다.
          * @details 이미 빈 슬롯을 다시 돌려주면 같은 인덱스가 두 리소스에 발급됩니다. 그 검사를 SRV/CBV 쪽과
          *          UAV 쪽이 같이 씁니다. 산 칸이 아니면 false 입니다(입구가 알린다).
          */
-        [[nodiscard]] bool releaseBindlessRecord( BindlessRegistry registry, RHIDescriptorIndex index );
+        [[nodiscard]] bool releaseBindlessRecord( RHIBindlessReadRegistry registry, RHIDescriptorIndex index );
         /**
          * @brief 레지스트리의 슬롯 `index` 에 리소스, 핸들 쌍, 원래 핸들(버퍼나 텍스처 하나, 다른 쪽은 0)을 기록합니다. 슬롯이 모자라면 늘립니다.
          * @details 다섯 등록 경로(텍스처 SRV, 구조 버퍼 SRV, CBV, 버퍼 UAV, 텍스처 UAV)가 같이 씁니다.
          *          인덱스를 집은 잠금 안에서 부릅니다. @p link 는 번호가 자원의 것인가(등록) · 받은 쪽의 것인가(예약)다(`RHIBindlessLink`).
          */
-        void writeBindlessRecord( BindlessRegistry registry, RHIDescriptorIndex index, ID3D12Resource* pResource, const BindlessHandleSet& handle,
+        void writeBindlessRecord( RHIBindlessReadRegistry registry, RHIDescriptorIndex index, ID3D12Resource* pResource, const BindlessHandleSet& handle,
                                   RHIBufferHandle buffer, RHITextureHandle texture, RHIBindlessLink link, uint32 sliceOffset = 0 );
 
         /** @brief 인덱스를 GPU 펜스 뒤에 프리리스트로 돌려보냅니다. 실행 중인 리스트가 새 리소스를 읽지 않게 합니다. */
@@ -970,9 +946,8 @@ namespace sw
         [[nodiscard]] bool openUploadList( uint32 slotIndex );
 
     private:
-        /// @brief 트랜지언트 힙(`createTransientHeap`)입니다. 핸들을 놓아도 그 위의 placed 텍스처가 각자 힙을 붙든다(`SetPrivateDataInterface`). 생성 · 파괴는 셋업 스레드다.
-        unordered_map<RHITransientHeapHandle, Microsoft::WRL::ComPtr<D3D12MA::Allocation>> _mapTransientHeap;
-        IDAllocator<uint64>                                                                _transientHeapAllocator; ///< 힙 핸들의 packed 값
+        /// @brief 트랜지언트 힙(`createTransientHeap`)입니다. 핸들을 놓아도 그 위의 placed 텍스처가 각자 힙을 붙든다(`SetPrivateDataInterface`).
+        RHITransientHeapTable<Microsoft::WRL::ComPtr<D3D12MA::Allocation>> _transientHeaps;
 
     private:
         /// @brief 구조 버퍼 복사 리스트(`StructuredUploadSlot`)의 기록과, 프레임 리스트 제출 · 프레임 펜스 Signal 과 값 올리기를 지킵니다. 열어 두는 동안 잠급니다.
@@ -1089,11 +1064,10 @@ namespace sw
         /// @brief 다른 창(`createSwapChain`)과 이 프레임에 그린 창입니다(`endFrame` 이 표시한 뒤 비운다).
         RHISwapChainManager<D3D12RHISwapChain> _windowSwapChains;
 
-        uint8                  _bBindlessRootSignature : 1; ///< 루트 시그니처(텍스처 배열 테이블 포함)를 만드는 데 성공했다. 네이티브 bindless 텍스처 샘플링이 가능하다.
-        uint8                  _bValidationLayer       : 1; ///< 디버그 레이어를 켰다(`RHIDeviceDesc::_bValidationLayer`, 배포가 아닌 구성). 장치를 만들 때 한 번 정한다
-        uint8                  _bDRED                  : 1; ///< DRED 를 켰다(`RHIDeviceDesc::_bDRED`). 장치를 만들 때 한 번 정한다 — 배포 구성의 소실 보고가 이것을 본다
-        uint8                  _bWaveOperations        : 1; ///< 드라이버가 SM6.0 웨이브 연산을 준다(`D3D12_FEATURE_DATA_D3D12_OPTIONS1::WaveOps`)
-        [[maybe_unused]] uint8 _reservedPassFlags      : 4;
+        uint8                  _bValidationLayer  : 1; ///< 디버그 레이어를 켰다(`RHIDeviceDesc::_bValidationLayer`, 배포가 아닌 구성). 장치를 만들 때 한 번 정한다
+        uint8                  _bDRED             : 1; ///< DRED 를 켰다(`RHIDeviceDesc::_bDRED`). 장치를 만들 때 한 번 정한다 — 배포 구성의 소실 보고가 이것을 본다
+        uint8                  _bWaveOperations   : 1; ///< 드라이버가 SM6.0 웨이브 연산을 준다(`D3D12_FEATURE_DATA_D3D12_OPTIONS1::WaveOps`)
+        [[maybe_unused]] uint8 _reservedPassFlags : 5;
         /// @brief 디바이스 제거(DEVICE_HUNG/REMOVED) 상태를 이미 한 번 로그로 남겼으면 true 입니다. 매
         /// 프레임 flushDebugMessages() 가 똑같은 검증 메시지 수십 줄을 끝없이 반복 출력하는 것을 막습니다.
         /// 렌더 스레드 · 기록 워커(리스트 생성) · PSO 생성이 함께 읽고 쓰므로 atomic 입니다(비트필드면 옆 비트와 한 바이트를 고쳐 쓴다).
@@ -1132,8 +1106,8 @@ namespace sw
         RHIBindlessIndexAllocator                   _bindlessIndexAllocator;
         RHIBindlessRegistry<BindlessResourceRecord> _srvRegistry; ///< SRV/CBV 표(`_bindlessIndexAllocator` 를 나눈다)
         RHIBindlessRegistry<BindlessResourceRecord> _uavRegistry; ///< UAV 표(`_bindlessIndexAllocator` 를 나눈다)
-        /// @brief 기록 경로가 락 없이 읽는 번호별 값입니다(`BindlessReadSlot`). 쓰기는 `_bindlessMutex` 배타 락 아래 `publishBindlessReadSlot` · `retireBindlessReadSlot` 만 한다.
-        FixedCountArray<BindlessReadSlot, kBindlessDescriptorCapacity> _arrBindlessReadSlot;
+        /// @brief 기록 경로가 락 없이 읽는 번호별 값입니다(`RHIBindlessReadSlot`). 쓰기는 `_bindlessMutex` 배타 락 아래 `publishBindlessReadSlot` · `retireBindlessReadSlot` 만 한다.
+        FixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity> _arrBindlessReadSlot;
 
         UINT _rtvDescriptorSize;
         UINT _cbvDescriptorSize;
@@ -1160,10 +1134,8 @@ namespace sw
         /// @brief 업로드 스테이징 링입니다(`_rhi._stagingRingMegabytes`).
         D3D12StagingRing _uploadRing;
         D3D12StagingRing _readbackRing; ///< 텍스처 되읽기 도착지(READBACK 힙). 예전에는 되읽기마다 읽기 버퍼를 새로 만들었다
-        /// @brief 놀고 있는 전송 작업 목록입니다. 펜스 줄의 회수 콜백 안에서도 잡는 잎 락(`_transferJobMutex`)이 지킵니다.
-        mutex                                             _transferJobMutex;
-        vector<D3D12TransferJob> _listFreeTransferJob     SW_GUARDED_BY( _transferJobMutex );
-        vector<D3D12TransferJob> _listFreeCopyTransferJob SW_GUARDED_BY( _transferJobMutex ); ///< 복사 큐 작업(COPY 얼로케이터 · 리스트)
+        /// @brief 놀고 있는 전송 작업입니다(복사 큐 쪽은 COPY 얼로케이터 · 리스트).
+        RHITransferJobPool<D3D12TransferJob> _transferJobPool;
         /// @brief 텍스처 핸들에서 마지막 전송(업로드 또는 읽기 원본)의 시리얼을 찾는 표를 지킵니다(DX12 텍스처는 레코드 없이 리소스 포인터만 들고 있다).
         mutable mutex _textureTransferMutex;
         /// @brief 텍스처 핸들에서 마지막 전송의 시리얼을 찾는 표입니다. `_textureTransferMutex` 가 지킵니다.

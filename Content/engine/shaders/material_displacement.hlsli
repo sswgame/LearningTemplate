@@ -12,7 +12,7 @@
  * 머티리얼 칸(셰이더의 SW_MATERIAL 구조체에 이 이름이 있어야 한다 — 없으면 컴파일이 멈춘다):
  *   _displacementMap(텍스처 번호, R 채널 높이 0 ~ 1) · _displacementScale(m) · _displacementMidLevel(변위 0 인 높이) · _tessellationDensity(각 1 rad 당 분할 수) ·
  *   _tessellationMaxFactor(변 계수 상한, 64 이하) · _normalMap(노멀 맵 번호 — 없으면 kInvalidIndex)
- * 식의 C++ 짝은 `MaterialDisplacement`(MaterialDisplacement.h)이고 단위 테스트가 성질을 지킨다 — 한쪽을 고치면 다른 쪽도 고친다.
+ * 식의 CPU 기준 구현은 테스트 `Test/Unit/Engine/Graphics/Material/MaterialDisplacement.h` 이고 단위 테스트가 성질을 지킨다 — 한쪽을 고치면 다른 쪽도 고친다.
  *
  * 뷰 깊이는 늘 카메라의 뷰-투영(g_ViewProj)에서 읽는다 — 그림자 패스도 같은 값이라 그림자와 본 패스가 같은 계수 · 같은 변위로 같은 윤곽을 그린다.
  * 높이는 정점 간격에 맞춘 밉으로 읽는다 — 도메인에는 화면 미분이 없어, 정점이 담지 못하는 주파수를 걸러 먼 표면의 읽기가 흩어지지 않는다.

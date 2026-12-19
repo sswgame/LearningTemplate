@@ -217,7 +217,7 @@ namespace sw
         Internal::appendNamedRow( table, "CPU Live (MB)", formatMegabytes( static_cast<float64>( snapshot._cpuLiveBytes ) ) );
         Internal::appendNamedRow( table, "GPU Live (bytes)", to_string( snapshot._gpuLiveBytes ) );
         Internal::appendNamedRow( table, "GPU Live (MB)", formatMegabytes( static_cast<float64>( snapshot._gpuLiveBytes ) ) );
-        for ( uint32 sheetIndex = 0; sheetIndex < kMemorySheetCount; ++sheetIndex )
+        for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetKind>; ++sheetIndex )
         {
             const MemorySheetKind                   kind = static_cast<MemorySheetKind>( sheetIndex );
             fixed_string<constant::buffer::kMax128> name;
@@ -263,7 +263,7 @@ namespace sw
         if ( summary.has_value() == false )
             return unexpected( summary.error() );
         result._listFile.push_back( std::move( *summary ) );
-        for ( uint32 sheetIndex = 0; sheetIndex < kMemorySheetCount; ++sheetIndex )
+        for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetKind>; ++sheetIndex )
         {
             const MemorySheetKind                    kind = static_cast<MemorySheetKind>( sheetIndex );
             StringBuilder<constant::buffer::kMax128> fileName;

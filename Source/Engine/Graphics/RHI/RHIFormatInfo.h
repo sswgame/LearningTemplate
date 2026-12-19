@@ -32,28 +32,26 @@ namespace sw
 {
     /**
      * @brief RHIFormat 하나의 공통 사실입니다. `RHIFormatInfoTable` 이 유일한 원본입니다.
-     * @details 포맷 값으로 묻는 조회 · 판정(블록 · 렌더 가능 · 깊이 · 실수 · 이름)도 이 형식의 정적 함수다. 언리얼 `GPixelFormats` 조회 · `IsBlockCompressedFormat` 자리다.
+     * @details 포맷 값으로 묻는 조회 · 판정(블록 · 렌더 가능 · 깊이 · 실수)도 이 형식의 정적 함수다. 언리얼 `GPixelFormats` 조회 · `IsBlockCompressedFormat` 자리다.
      *          표가 이 형식 뒤에 있어 몸통은 표 뒤에 둔다.
      */
     struct RHIFormatInfo
     {
         RHIFormatBlockInfo _block;
-        uint8              _bRenderable : 1;                      ///< 렌더 타깃 · 깊이 첨부로 만들 수 있다. 네 백엔드가 모두 보장하는 포맷만이다(블록 압축 · Unknown 은 안 된다. R32G32B32_FLOAT 는 D3D11 · D3D12 · Vulkan 모두 선택 사항이라 뺀다)
+        uint8              _channelCount;                         ///< 저장 채널 수(깊이 · 스텐실도 센다). Unknown 은 0 이다
+        uint8              _bRenderable : 1;                      ///< 렌더 타깃 · 깊이 첨부로 만들 수 있다. 다섯 백엔드가 모두 보장하는 포맷만이다(블록 압축 · Unknown 은 안 된다. R32G32B32_FLOAT 는 D3D11 · D3D12 · Vulkan 모두 선택 사항이라 뺀다)
         uint8              _bDepth      : 1;                      ///< 깊이 포맷이다
         uint8              _bFloatTexel : 1;                      ///< 텍셀이 비압축 실수다(NaN 검사가 훑을 수 있다)
         uint8              _bSRGB       : 1;                      ///< 샘플러가 sRGB 에서 선형으로 풀어 읽는다. 렌더 타깃으로 만들지 않는다(출력 sRGB 인코딩은 쓰지 않는다)
         RHIFormat          _colorSpacePair{ RHIFormat::Unknown }; ///< 같은 바이트의 다른 색 공간 형식(선형 ↔ sRGB). 짝이 없으면 Unknown 이다
 
-        /** @brief 포맷의 이름입니다. 파이프라인 XML 이 쓰는 이름(리플렉션된 열거자 이름)이고, 모르는 값은 `Unknown` 입니다(`getEnumName`). 렌더 타깃 목록 · 진단 표시가 읽고, 리플렉션 헤더를 RHI 헤더로 끌어들이지 않으려고 TU 안에서 부른다. */
-        [[nodiscard]] SW_API static const utf8* getName( RHIFormat format );
-
-        /** @brief 포맷의 블록 정보를 반환합니다. 네 백엔드가 밉 크기와 행 바이트를 같은 규칙으로 계산하게 하는 유일한 원본입니다. */
+        /** @brief 포맷의 블록 정보를 반환합니다. 다섯 백엔드가 밉 크기와 행 바이트를 같은 규칙으로 계산하게 하는 유일한 원본입니다. */
         [[nodiscard]] static constexpr RHIFormatBlockInfo getBlockInfo( RHIFormat format );
 
         /** @brief 블록 압축 포맷인지 확인합니다. */
         [[nodiscard]] static constexpr bool isBlockCompressed( RHIFormat format );
 
-        /** @brief 렌더 타깃(컬러 첨부) 또는 깊이 첨부로 만들 수 있는 포맷인지 확인합니다. 네 백엔드가 모두 보장하는 포맷만 true 입니다. */
+        /** @brief 렌더 타깃(컬러 첨부) 또는 깊이 첨부로 만들 수 있는 포맷인지 확인합니다. 다섯 백엔드가 모두 보장하는 포맷만 true 입니다. */
         [[nodiscard]] static constexpr bool isRenderable( RHIFormat format );
 
         /** @brief 깊이 포맷인지 확인합니다. */
@@ -64,6 +62,9 @@ namespace sw
 
         /** @brief 비압축 컬러 포맷의 픽셀당 바이트를 반환합니다. 압축, 깊이, Unknown 은 0 입니다. */
         [[nodiscard]] static constexpr uint32 getBytesPerPixel( RHIFormat format );
+
+        /** @brief 저장 채널 수입니다(블록 압축도 풀린 텍셀의 채널 수). Unknown 은 0 입니다. */
+        [[nodiscard]] static constexpr uint32 getChannelCount( RHIFormat format );
 
         /** @brief 샘플러가 sRGB 에서 선형으로 풀어 읽는 형식인지 확인합니다. */
         [[nodiscard]] static constexpr bool isSRGB( RHIFormat format );
@@ -105,40 +106,40 @@ namespace sw
     /** @brief 형식 공통 표입니다. 값 번호가 곧 행 번호입니다(`RHIFormat` 은 기존 번호를 바꾸지 않는다). */
     struct RHIFormatInfoTable
     {
-        // 칸: 블록, 렌더 가능, 깊이, 실수, sRGB, 색 공간 짝(적지 않으면 Unknown).
+        // 칸: 블록, 채널 수, 렌더 가능, 깊이, 실수, sRGB, 색 공간 짝(적지 않으면 Unknown).
         static constexpr auto kArrRow = makeKeyedEnumTable<RHIFormat, RHIFormatInfo>( {
-            {       RHIFormat::R8G8B8A8_UNORM,    { { 1, 1, 4 }, 1, 0, 0, 0, RHIFormat::R8G8B8A8_UNORM_SRGB }},
-            {       RHIFormat::B8G8R8A8_UNORM,    { { 1, 1, 4 }, 1, 0, 0, 0, RHIFormat::B8G8R8A8_UNORM_SRGB }},
-            {   RHIFormat::R16G16B16A16_FLOAT,                                    { { 1, 1, 8 }, 1, 0, 1, 0 }},
-            {    RHIFormat::D24_UNORM_S8_UINT,                                    { { 1, 1, 0 }, 1, 1, 0, 0 }},
-            {      RHIFormat::R32G32B32_FLOAT,                                   { { 1, 1, 12 }, 0, 0, 1, 0 }},
-            {         RHIFormat::R32G32_FLOAT,                                    { { 1, 1, 8 }, 1, 0, 1, 0 }},
-            {            RHIFormat::R32_FLOAT,                                    { { 1, 1, 4 }, 1, 0, 1, 0 }},
-            {              RHIFormat::Unknown,                                    { { 1, 1, 0 }, 0, 0, 0, 0 }},
-            {            RHIFormat::BC1_UNORM,         { { 4, 4, 8 }, 0, 0, 0, 0, RHIFormat::BC1_UNORM_SRGB }},
-            {            RHIFormat::BC2_UNORM,        { { 4, 4, 16 }, 0, 0, 0, 0, RHIFormat::BC2_UNORM_SRGB }},
-            {            RHIFormat::BC3_UNORM,        { { 4, 4, 16 }, 0, 0, 0, 0, RHIFormat::BC3_UNORM_SRGB }},
-            {            RHIFormat::BC4_UNORM,                                    { { 4, 4, 8 }, 0, 0, 0, 0 }},
-            {            RHIFormat::BC5_UNORM,                                   { { 4, 4, 16 }, 0, 0, 0, 0 }},
-            {            RHIFormat::BC7_UNORM,        { { 4, 4, 16 }, 0, 0, 0, 0, RHIFormat::BC7_UNORM_SRGB }},
-            {            RHIFormat::BC6H_UF16,                                   { { 4, 4, 16 }, 0, 0, 0, 0 }},
-            {             RHIFormat::R8_UNORM,                                    { { 1, 1, 1 }, 1, 0, 0, 0 }},
-            {         RHIFormat::R16G16_SNORM,                                    { { 1, 1, 4 }, 1, 0, 0, 0 }},
-            {       RHIFormat::ASTC_4x4_UNORM,   { { 4, 4, 16 }, 0, 0, 0, 0, RHIFormat::ASTC_4x4_UNORM_SRGB }},
-            {     RHIFormat::ETC2_RGBA8_UNORM, { { 4, 4, 16 }, 0, 0, 0, 0, RHIFormat::ETC2_RGBA8_UNORM_SRGB }},
-            {        RHIFormat::EAC_R11_UNORM,                                    { { 4, 4, 8 }, 0, 0, 0, 0 }},
-            {       RHIFormat::EAC_RG11_UNORM,                                   { { 4, 4, 16 }, 0, 0, 0, 0 }},
-            {   RHIFormat::R32G32B32A32_FLOAT,                                   { { 1, 1, 16 }, 0, 0, 1, 0 }},
-            {         RHIFormat::R16G16_FLOAT,                                    { { 1, 1, 4 }, 1, 0, 1, 0 }},
-            {    RHIFormat::R10G10B10A2_UNORM,                                    { { 1, 1, 4 }, 1, 0, 0, 0 }},
-            {  RHIFormat::R8G8B8A8_UNORM_SRGB,         { { 1, 1, 4 }, 0, 0, 0, 1, RHIFormat::R8G8B8A8_UNORM }},
-            {  RHIFormat::B8G8R8A8_UNORM_SRGB,         { { 1, 1, 4 }, 0, 0, 0, 1, RHIFormat::B8G8R8A8_UNORM }},
-            {       RHIFormat::BC1_UNORM_SRGB,              { { 4, 4, 8 }, 0, 0, 0, 1, RHIFormat::BC1_UNORM }},
-            {       RHIFormat::BC2_UNORM_SRGB,             { { 4, 4, 16 }, 0, 0, 0, 1, RHIFormat::BC2_UNORM }},
-            {       RHIFormat::BC3_UNORM_SRGB,             { { 4, 4, 16 }, 0, 0, 0, 1, RHIFormat::BC3_UNORM }},
-            {       RHIFormat::BC7_UNORM_SRGB,             { { 4, 4, 16 }, 0, 0, 0, 1, RHIFormat::BC7_UNORM }},
-            {  RHIFormat::ASTC_4x4_UNORM_SRGB,        { { 4, 4, 16 }, 0, 0, 0, 1, RHIFormat::ASTC_4x4_UNORM }},
-            {RHIFormat::ETC2_RGBA8_UNORM_SRGB,      { { 4, 4, 16 }, 0, 0, 0, 1, RHIFormat::ETC2_RGBA8_UNORM }},
+            {       RHIFormat::R8G8B8A8_UNORM,    { { 1, 1, 4 }, 4, 1, 0, 0, 0, RHIFormat::R8G8B8A8_UNORM_SRGB }},
+            {       RHIFormat::B8G8R8A8_UNORM,    { { 1, 1, 4 }, 4, 1, 0, 0, 0, RHIFormat::B8G8R8A8_UNORM_SRGB }},
+            {   RHIFormat::R16G16B16A16_FLOAT,                                    { { 1, 1, 8 }, 4, 1, 0, 1, 0 }},
+            {    RHIFormat::D24_UNORM_S8_UINT,                                    { { 1, 1, 0 }, 2, 1, 1, 0, 0 }},
+            {      RHIFormat::R32G32B32_FLOAT,                                   { { 1, 1, 12 }, 3, 0, 0, 1, 0 }},
+            {         RHIFormat::R32G32_FLOAT,                                    { { 1, 1, 8 }, 2, 1, 0, 1, 0 }},
+            {            RHIFormat::R32_FLOAT,                                    { { 1, 1, 4 }, 1, 1, 0, 1, 0 }},
+            {              RHIFormat::Unknown,                                    { { 1, 1, 0 }, 0, 0, 0, 0, 0 }},
+            {            RHIFormat::BC1_UNORM,         { { 4, 4, 8 }, 4, 0, 0, 0, 0, RHIFormat::BC1_UNORM_SRGB }},
+            {            RHIFormat::BC2_UNORM,        { { 4, 4, 16 }, 4, 0, 0, 0, 0, RHIFormat::BC2_UNORM_SRGB }},
+            {            RHIFormat::BC3_UNORM,        { { 4, 4, 16 }, 4, 0, 0, 0, 0, RHIFormat::BC3_UNORM_SRGB }},
+            {            RHIFormat::BC4_UNORM,                                    { { 4, 4, 8 }, 1, 0, 0, 0, 0 }},
+            {            RHIFormat::BC5_UNORM,                                   { { 4, 4, 16 }, 2, 0, 0, 0, 0 }},
+            {            RHIFormat::BC7_UNORM,        { { 4, 4, 16 }, 4, 0, 0, 0, 0, RHIFormat::BC7_UNORM_SRGB }},
+            {            RHIFormat::BC6H_UF16,                                   { { 4, 4, 16 }, 3, 0, 0, 0, 0 }},
+            {             RHIFormat::R8_UNORM,                                    { { 1, 1, 1 }, 1, 1, 0, 0, 0 }},
+            {         RHIFormat::R16G16_SNORM,                                    { { 1, 1, 4 }, 2, 1, 0, 0, 0 }},
+            {       RHIFormat::ASTC_4x4_UNORM,   { { 4, 4, 16 }, 4, 0, 0, 0, 0, RHIFormat::ASTC_4x4_UNORM_SRGB }},
+            {     RHIFormat::ETC2_RGBA8_UNORM, { { 4, 4, 16 }, 4, 0, 0, 0, 0, RHIFormat::ETC2_RGBA8_UNORM_SRGB }},
+            {        RHIFormat::EAC_R11_UNORM,                                    { { 4, 4, 8 }, 1, 0, 0, 0, 0 }},
+            {       RHIFormat::EAC_RG11_UNORM,                                   { { 4, 4, 16 }, 2, 0, 0, 0, 0 }},
+            {   RHIFormat::R32G32B32A32_FLOAT,                                   { { 1, 1, 16 }, 4, 0, 0, 1, 0 }},
+            {         RHIFormat::R16G16_FLOAT,                                    { { 1, 1, 4 }, 2, 1, 0, 1, 0 }},
+            {    RHIFormat::R10G10B10A2_UNORM,                                    { { 1, 1, 4 }, 4, 1, 0, 0, 0 }},
+            {  RHIFormat::R8G8B8A8_UNORM_SRGB,         { { 1, 1, 4 }, 4, 0, 0, 0, 1, RHIFormat::R8G8B8A8_UNORM }},
+            {  RHIFormat::B8G8R8A8_UNORM_SRGB,         { { 1, 1, 4 }, 4, 0, 0, 0, 1, RHIFormat::B8G8R8A8_UNORM }},
+            {       RHIFormat::BC1_UNORM_SRGB,              { { 4, 4, 8 }, 4, 0, 0, 0, 1, RHIFormat::BC1_UNORM }},
+            {       RHIFormat::BC2_UNORM_SRGB,             { { 4, 4, 16 }, 4, 0, 0, 0, 1, RHIFormat::BC2_UNORM }},
+            {       RHIFormat::BC3_UNORM_SRGB,             { { 4, 4, 16 }, 4, 0, 0, 0, 1, RHIFormat::BC3_UNORM }},
+            {       RHIFormat::BC7_UNORM_SRGB,             { { 4, 4, 16 }, 4, 0, 0, 0, 1, RHIFormat::BC7_UNORM }},
+            {  RHIFormat::ASTC_4x4_UNORM_SRGB,        { { 4, 4, 16 }, 4, 0, 0, 0, 1, RHIFormat::ASTC_4x4_UNORM }},
+            {RHIFormat::ETC2_RGBA8_UNORM_SRGB,      { { 4, 4, 16 }, 4, 0, 0, 0, 1, RHIFormat::ETC2_RGBA8_UNORM }},
         } );
 
         /** @brief 짝이 있는 줄은 서로를 가리키고, 한쪽만 sRGB 이며, 블록이 같은지입니다. */
@@ -203,6 +204,11 @@ namespace sw
     {
         const RHIFormatBlockInfo info = getBlockInfo( format );
         return info._blockWidth == 1 ? info._blockBytes : 0;
+    }
+
+    constexpr uint32 RHIFormatInfo::getChannelCount( RHIFormat format )
+    {
+        return RHIFormatInfoTable::find( format )._channelCount;
     }
 
     constexpr bool RHIFormatInfo::isSRGB( RHIFormat format )

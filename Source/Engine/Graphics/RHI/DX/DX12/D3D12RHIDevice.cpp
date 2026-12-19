@@ -97,7 +97,6 @@ namespace sw
         , _constantBufferMirror{}
         , _pipelineStates{ _frameFenceRing }
         , _swapChain{}
-        , _bBindlessRootSignature{ SW_FALSE }
         , _bValidationLayer{ SW_FALSE }
         , _bDRED{ SW_FALSE }
         , _bWaveOperations{ SW_FALSE }
@@ -111,7 +110,7 @@ namespace sw
         , _bindlessIndexAllocator{ kBindlessDescriptorCapacity, kNullTextureBindlessIndex + 1 }
         , _srvRegistry{ _bindlessIndexAllocator }
         , _uavRegistry{ _bindlessIndexAllocator }
-        , _arrBindlessReadSlot{ makeFixedCountArray<BindlessReadSlot, kBindlessDescriptorCapacity>() }
+        , _arrBindlessReadSlot{ makeFixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity>() }
         , _rtvDescriptorSize{ 0 }
         , _cbvDescriptorSize{ 0 }
         , _commandListEntryCreated{ 0 }
@@ -124,9 +123,7 @@ namespace sw
         , _transferFenceQueue{ _transferSerials }
         , _uploadRing{}
         , _readbackRing{}
-        , _transferJobMutex{}
-        , _listFreeTransferJob{}
-        , _listFreeCopyTransferJob{}
+        , _transferJobPool{}
         , _textureTransferMutex{}
         , _mapTextureTransferMarks{}
         , _readbackTable{}
@@ -185,7 +182,7 @@ namespace sw
             pList->ResourceBarrier( 1, &barrier );
         };
         const TextureRecord* const pRecord = _gpuTextures.get( texture );
-        if ( pRecord == nullptr || pRecord->_bOffscreen == SW_FALSE )
+        if ( pRecord == nullptr )
         {
             emit( D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES, D3D12_RESOURCE_STATE_COMMON );
             return;
@@ -196,7 +193,7 @@ namespace sw
     bool D3D12RHIDevice::findOffscreenTargetView( RHITextureHandle texture, uint32 slice, uint32 mip, OffscreenTargetView& outView )
     {
         const TextureRecord* const pTextureRecord = _gpuTextures.get( texture );
-        if ( pTextureRecord == nullptr || pTextureRecord->_bOffscreen == SW_FALSE )
+        if ( pTextureRecord == nullptr )
             return false;
 
         const OffscreenTextureRecord& record = pTextureRecord->_offscreen;
@@ -952,8 +949,7 @@ namespace sw
             return false;
         markInitPhase( "swapchain" );
 
-        _bBindlessRootSignature = SW_FALSE;
-        _frameStreamState       = D3D12RecordingState{};
+        _frameStreamState = D3D12RecordingState{};
 
         // 메인 스왑체인 백버퍼의 RTV 힙이다(디바이스가 소유한다 — resize 가 같은 힙에 다시 만든다). 오프스크린 RTV · DSV 는 쪽 목록(`acquireOffscreenView`)이다.
         D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc{};
@@ -1116,18 +1112,12 @@ namespace sw
     {
         if ( pOutID == nullptr || capacity == 0 )
             return 0;
-        // 큐마다 [0] 시작 표지 · [1] 끝 표지 — 그래픽스 다음 컴퓨트. 0 인 칸(아직 쓰지 않음)은 싣지 않는다. 푸는 일은 GPUBreadcrumbs::parse 가 한다.
+        // 큐마다 [0] 시작 표지 · [1] 끝 표지 — 그래픽스 다음 컴퓨트. 푸는 일은 GPUBreadcrumbs::parse 가 한다.
         uint32 filled = 0;
         for ( const BreadcrumbTrack& track : _arrBreadcrumb )
         {
-            if ( track._pMapped == nullptr )
-                continue;
-            for ( uint32 slot = 0; slot < kBreadcrumbSlotCount && filled < capacity; ++slot )
-            {
-                const uint32 marker = track._pMapped[slot];
-                if ( marker != 0 )
-                    pOutID[filled++] = marker;
-            }
+            if ( track._pMapped != nullptr )
+                filled = GPUBreadcrumbs::appendFilledMarkers( track._pMapped, kBreadcrumbSlotCount, pOutID, filled, capacity );
         }
         return filled;
     }
@@ -1365,7 +1355,6 @@ namespace sw
             _listFreeComputeCmdListEntry.clear();
         }
         _frameStreamState._bRecording = SW_FALSE;
-        _bBindlessRootSignature       = SW_FALSE;
         // 전송 작업 · 스테이징 링 · 전송을 기다리던 해제는 큐와 펜스를 놓기 전에 정리한다(GPU 는 종료 2단계에서 쉬었다).
         shutdownTransfers();
         _fence.Reset();
@@ -1556,16 +1545,6 @@ namespace sw
         return list;
     }
 
-    void D3D12RHIDevice::registerCommandList( D3D12RHICommandContext* pCmdList )
-    {
-        _liveCommandLists.add( pCmdList );
-    }
-
-    void D3D12RHIDevice::unregisterCommandList( D3D12RHICommandContext* pCmdList )
-    {
-        _liveCommandLists.remove( pCmdList );
-    }
-
     ID3D12GraphicsCommandList* D3D12RHIDevice::beginNextFrameSegment()
     {
         D3D12CommandListEntry entry = acquireCommandListEntry();
@@ -1658,17 +1637,23 @@ namespace sw
         _frameStreamState._bRecording = SW_TRUE;
         _frameStreamContext->rebindCommandList( pNextSegment );
         _frameStreamContext->beginRecording();
+        setFullBackBufferViewport();
+    }
 
-        const RHIPhysicalExtent image = _swapChain.getImageExtent();
+    void D3D12RHIDevice::setFullBackBufferViewport()
+    {
+        constexpr float32       kMinDepth = 0.0f;
+        constexpr float32       kMaxDepth = 1.0f;
+        const RHIPhysicalExtent image     = _swapChain.getImageExtent();
         D3D12_VIEWPORT          viewport{};
         viewport.Width    = static_cast<float32>( image._width );
         viewport.Height   = static_cast<float32>( image._height );
-        viewport.MinDepth = 0.0f;
-        viewport.MaxDepth = 1.0f;
-        pNextSegment->RSSetViewports( 1, &viewport );
+        viewport.MinDepth = kMinDepth;
+        viewport.MaxDepth = kMaxDepth;
+        _pActiveFrameList->RSSetViewports( 1, &viewport );
 
         D3D12_RECT scissor{ 0, 0, static_cast<LONG>( image._width ), static_cast<LONG>( image._height ) };
-        pNextSegment->RSSetScissorRects( 1, &scissor );
+        _pActiveFrameList->RSSetScissorRects( 1, &scissor );
     }
 
     void D3D12RHIDevice::submitPendingIfImmediate()
@@ -1765,7 +1750,7 @@ namespace sw
             return;
         // 프레임 제출은 모두 이 함수를 거친다 — 여기서 복사 큐를 기다리면 뒤에 실행할 프레임 리스트가 복사 큐의 첫 업로드를 앞지르지 않는다.
         waitForCopyQueue();
-        SW_PROFILE_SCOPE( "RT.Upload.flush" ); // Vulkan 의 `RT.Upload.waitIdle` 과 견주는 자리(여기는 기다리지 않고 제출만 한다)
+        SW_PROFILE_SCOPE( "RT.Upload.flush" ); // 기다리지 않고 제출만 한다
         if ( _openUploadSlotIndex.has_value() == false )
             return;
         StructuredUploadSlot& slot = _arrStructuredUploadSlot[*_openUploadSlotIndex];
@@ -2227,24 +2212,7 @@ namespace sw
         // 백버퍼 바인딩(RENDER_TARGET 배리어 + OMSetRenderTargets + Clear)은 여기서 하지 않는다.
         // beginFrame 은 프레임 수명주기 전용이고, 백버퍼 타깃팅은 RenderThread 가 여는 beginRenderPass(`kRHIBackBufferTexture`) 가
         // 배리어까지 포함해 명시적으로 한다. 뷰포트/시저는 기본값으로 남긴다.
-
-        constexpr float32 kDefaultViewportX        = 0.0f;
-        constexpr float32 kDefaultViewportY        = 0.0f;
-        constexpr float32 kDefaultViewportMinDepth = 0.0f;
-        constexpr float32 kDefaultViewportMaxDepth = 1.0f;
-
-        const RHIPhysicalExtent image = _swapChain.getImageExtent();
-        D3D12_VIEWPORT          viewport{};
-        viewport.Width    = static_cast<float32>( image._width );
-        viewport.Height   = static_cast<float32>( image._height );
-        viewport.MinDepth = kDefaultViewportMinDepth;
-        viewport.MaxDepth = kDefaultViewportMaxDepth;
-        viewport.TopLeftX = kDefaultViewportX;
-        viewport.TopLeftY = kDefaultViewportY;
-        _pActiveFrameList->RSSetViewports( 1, &viewport );
-
-        D3D12_RECT scissorRect{ 0, 0, static_cast<LONG>( image._width ), static_cast<LONG>( image._height ) };
-        _pActiveFrameList->RSSetScissorRects( 1, &scissorRect );
+        setFullBackBufferViewport();
     }
 
     // 길이를 나누지 않는다: 닫기 · 타임스탬프 해석 · 제출 · 펜스 · Present 의 프레임 끝 순서가 곧 뜻이고,
@@ -2561,7 +2529,6 @@ namespace sw
 
         Microsoft::WRL::ComPtr<ID3DBlob> signatureBlob;
         Microsoft::WRL::ComPtr<ID3DBlob> errorBlob;
-        _bBindlessRootSignature = SW_FALSE;
         if ( FAILED( D3D12SerializeRootSignature( &rootSigDesc, D3D_ROOT_SIGNATURE_VERSION_1_0, &signatureBlob, &errorBlob ) ) )
         {
             if ( errorBlob )
@@ -2573,8 +2540,7 @@ namespace sw
             SW_LOG_ERROR_ID( "D3D12.CreateRootSignatureFailed", "CreateRootSignature failed." );
             return false;
         }
-        _rootSignatureHash      = Hash::compute( static_cast<const uint8*>( signatureBlob->GetBufferPointer() ), signatureBlob->GetBufferSize() );
-        _bBindlessRootSignature = SW_TRUE;
+        _rootSignatureHash = Hash::compute( static_cast<const uint8*>( signatureBlob->GetBufferPointer() ), signatureBlob->GetBufferSize() );
 
         D3D12_INDIRECT_ARGUMENT_DESC drawArgument{};
         drawArgument.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW;
@@ -2616,7 +2582,7 @@ namespace sw
         return true;
     }
 
-    void D3D12RHIDevice::publishBindlessReadSlot( RHIDescriptorIndex index, BindlessReadRegistry registry, const BindlessResourceRecord& record )
+    void D3D12RHIDevice::publishBindlessReadSlot( RHIDescriptorIndex index, RHIBindlessReadRegistry registry, const BindlessResourceRecord& record )
     {
         if ( index >= kBindlessDescriptorCapacity )
             reportFatalError( "D3D12: bindless index %# is outside the read table (%#)", index.getValue(), kBindlessDescriptorCapacity );
@@ -2627,13 +2593,13 @@ namespace sw
                                                    pBuffer != nullptr ? pBuffer->_constantAlignedSize : 0u, entry._texture != nullptr );
     }
 
-    const D3D12RHIDevice::BindlessReadSlot* D3D12RHIDevice::findBindlessReadSlot( RHIDescriptorIndex index, bool bUAV ) const
+    const RHIBindlessReadSlot* D3D12RHIDevice::findBindlessReadSlot( RHIDescriptorIndex index, bool bUAV ) const
     {
         if ( index >= kBindlessDescriptorCapacity )
             return nullptr;
-        // 락이 없다 — 표는 크기가 고정이고 `_registry` 를 acquire 로 본 뒤에만 값을 읽는다(`D3D12RHIDevice::BindlessReadSlot`).
-        const BindlessReadSlot& slot = _arrBindlessReadSlot.get()[index];
-        return slot.isIn( bUAV ? BindlessReadRegistry::UnorderedAccess : BindlessReadRegistry::ShaderResource ) ? &slot : nullptr;
+        // 락이 없다 — 표는 크기가 고정이고 `_registry` 를 acquire 로 본 뒤에만 값을 읽는다(`RHIBindlessReadSlot`).
+        const RHIBindlessReadSlot& slot = _arrBindlessReadSlot.get()[index];
+        return slot.isIn( bUAV ? RHIBindlessReadRegistry::UnorderedAccess : RHIBindlessReadRegistry::ShaderResource ) ? &slot : nullptr;
     }
 
     void D3D12RHIDevice::retireBindlessReadSlot( RHIDescriptorIndex index )
@@ -2668,9 +2634,8 @@ namespace sw
         // 전송을 기다리던 해제를 프레임 해제 큐로 넘기고 바로 비운다 — 네이티브 디바이스가 사라진 뒤의 소멸자에 맡기지 않는다(종료 3 · 4단계가 넣은 해제는 부를 단계가 없다).
         abandonReleases();
         {
-            ScopedLock<mutex> jobLock{ _transferJobMutex };
-            _listFreeTransferJob.clear();
-            _listFreeCopyTransferJob.clear();
+            vector<D3D12TransferJob> listFreeJob;
+            _transferJobPool.takeAll( listFreeJob ); // ComPtr 를 놓는다
         }
         {
             ScopedLock<mutex> lock{ _textureTransferMutex };
@@ -2740,17 +2705,7 @@ namespace sw
     bool D3D12RHIDevice::beginTransferJob( D3D12TransferJob& outJob, D3D12_COMMAND_LIST_TYPE type )
     {
         outJob = D3D12TransferJob{};
-        {
-            ScopedLock<mutex>         jobLock{ _transferJobMutex };
-            vector<D3D12TransferJob>& listFree = type == D3D12_COMMAND_LIST_TYPE_COPY ? _listFreeCopyTransferJob : _listFreeTransferJob;
-            if ( listFree.empty() == false )
-            {
-                outJob = std::move( listFree.back() );
-                listFree.pop_back();
-            }
-        }
-
-        if ( outJob._list == nullptr )
+        if ( _transferJobPool.tryTake( type == D3D12_COMMAND_LIST_TYPE_COPY, outJob ) == false )
         {
             // 새 리스트는 열린 채로 만들어진다 — 바로 기록한다.
             outJob._type              = type;
@@ -2832,9 +2787,9 @@ namespace sw
 
     void D3D12RHIDevice::recycleTransferJob( D3D12TransferJob&& job )
     {
-        job._fenceValue = 0;
-        ScopedLock<mutex> jobLock{ _transferJobMutex };
-        ( job._type == D3D12_COMMAND_LIST_TYPE_COPY ? _listFreeCopyTransferJob : _listFreeTransferJob ).push_back( std::move( job ) );
+        job._fenceValue       = 0;
+        const bool bCopyQueue = job._type == D3D12_COMMAND_LIST_TYPE_COPY;
+        _transferJobPool.give( bCopyQueue, std::move( job ) );
     }
 
     bool D3D12RHIDevice::shouldUploadOnCopyQueue( RHITextureHandle texture )
@@ -2842,12 +2797,11 @@ namespace sw
         if ( _copyQueue == nullptr )
             return false;
         // 복사 큐는 COMMON 상태의 리소스만 받는다(배리어 없이 암시적 승격 · 감쇠). 만든 텍스처는 모두 추적 상태가 있고 전체 COMMON 에서 출발한다(createTextureResource).
-        // 추적 상태가 없는 텍스처는 COMMON 에서 출발한다고 본다(recordTextureStateDetour).
         const TextureRecord* const pRecord = _gpuTextures.get( texture );
         if ( pRecord == nullptr || findTextureTransferSerial( texture ) != 0 )
             return false;
         D3D12_RESOURCE_STATES state{ D3D12_RESOURCE_STATE_COMMON };
-        return pRecord->_bOffscreen == SW_FALSE || ( pRecord->_state.tryLoadWhole( state ) && state == D3D12_RESOURCE_STATE_COMMON );
+        return pRecord->_state.tryLoadWhole( state ) && state == D3D12_RESOURCE_STATE_COMMON;
     }
 
     void D3D12RHIDevice::waitForCopyQueue()

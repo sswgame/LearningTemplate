@@ -2,7 +2,7 @@
  * @file StartupCaptureSubsystem.h
  * @brief 시작 인자 사진(`-gv_screenshot` 과 그 짝들)을 찍고, `-gv_screenshotQuit` 이면 요청한 사진(게임 뷰 · 에디터 UI)을 모두 찍은 뒤 앱을 끝내는 개발 서브시스템입니다.
  * @details 예전에는 렌더 스레드 · 엔진 루프 · 렌더 패킷이 이 개발 기능의 칸(대기 프레임 수 · 자리 잡음 판정 · 종료 장부)을 들고 있었다 — 배포본에도 실렸다.
- *          지금은 개발 도구 클라이언트(`DevToolsClient`)가 기동 확장으로 세우고 프레임 끝 훅에서 돌린다. 사진은 런타임의 실행 중 요청 창구(`RenderThread::requestScreenshot`,
+ *          지금은 개발 도구 클라이언트(`DevToolsClient`)가 기동 확장으로 세우고 프레임 끝 훅에서 돌린다. 사진은 런타임의 실행 중 요청 창구(`ScreenshotRequestQueueSubsystem::requestScreenshot`,
  *          개발 명령 screenshot · 에디터 버튼과 같은 길)로 한 장씩 맡긴다. 언리얼 자동화 스크린샷(`-AutomationScreenshot`)이 개발 모듈에 있는 것과 같은 자리다.
  */
 #pragma once
@@ -72,7 +72,7 @@ namespace sw
         atomic<uint32>       _finishedMask;          ///< 끝을 알린 종류
         atomic<uint32>       _failedMask;            ///< 한 장이라도 쓰지 못한 종류
         string               _pendingPath;           ///< 맡기고 결과를 기다리는 장의 경로(비면 맡긴 장이 없다)
-        uint32               _pendingTicket;         ///< 맡긴 장의 표(`RenderThread::requestScreenshot`) — 그 표의 결과만 읽는다
+        uint32               _pendingTicket;         ///< 맡긴 장의 표(`ScreenshotRequestQueueSubsystem::requestScreenshot`) — 그 표의 결과만 읽는다
         uint32               _frameCounter;          ///< 첫 장까지 센 프레임(자리 잡음을 기다리면 자리 잡은 프레임부터 센다)
         uint32               _shotCount;             ///< 맡긴 장 수
         MonotonicNanoseconds _waitStart;             ///< 처음 본 단조 시각(`_bGameViewStarted` 뒤에만 뜻이 있다) — 자리 잡음 기다림의 시한을 잰다

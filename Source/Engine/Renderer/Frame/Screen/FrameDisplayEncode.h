@@ -62,8 +62,8 @@ namespace sw
          */
         float32 getToneShoulder() const;
         /** @brief 두 RT 의 크기(화면 크기)입니다. HDR 출력이 아니면 0 이다. */
-        uint32 getWidth() const { return _sceneTarget._width; }
-        uint32 getHeight() const { return _sceneTarget._height; }
+        uint32 getWidth() const { return _sceneTarget._desc._width; }
+        uint32 getHeight() const { return _sceneTarget._desc._height; }
         /** @brief 장면 출력 RT 의 포맷입니다(렌더 타깃 목록이 적는다). */
         static RHIFormat getSceneFormat();
 
@@ -78,6 +78,8 @@ namespace sw
         [[nodiscard]] RHITextureEnsureResult ensureTarget( RHITextureSlot& target, RHIFormat format, uint32 width, uint32 height, const utf8* pDebugName ) const;
         /** @brief 원본 @p srv 를 읽는 풀스크린 한 장을 @p pso 로 그립니다(열린 렌더 패스 안). @p quarterTurns 는 미리 돌린 백버퍼에 쓸 때의 회전 수다(fullscreen.hlsli). */
         void drawFullscreen( IRHICommandList& cmd, RHIPipelineStateHandle pso, RHITextureSRVIndex srv, float32 scale, uint32 quarterTurns ) const;
+        /** @brief RT 하나를 검정(알파 @p alpha)으로 비웁니다(렌더 타깃 상태로 옮긴 뒤). */
+        void clearTarget( IRHICommandList& cmd, const RHITextureSlot& target, float32 alpha ) const;
 
     private:
         IRHIDevice* const&     _pDevice; ///< 렌더러의 `_pDevice` 변수를 참조합니다

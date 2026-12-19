@@ -73,7 +73,7 @@ namespace sw
                 {          "Types",  kArrTypeColumn,  static_cast<uint32>( SW_COUNT_OF( kArrTypeColumn ) ), 3,               0},
                 {         "Caches", kArrCacheColumn, static_cast<uint32>( SW_COUNT_OF( kArrCacheColumn ) ), 1, kMemoryNoColumn},
             };
-            static_assert( SW_COUNT_OF( kArrSchema ) == kMemorySheetCount, "kArrSchema needs one schema per MemorySheetKind" );
+            static_assert( SW_COUNT_OF( kArrSchema ) == kEnumCount<MemorySheetKind>, "kArrSchema needs one schema per MemorySheetKind" );
 
             /** @brief 전송 글의 첫 줄입니다(판이 바뀌면 숫자를 올린다). */
             static constexpr string_view kTextMagic = "swmem 1";
@@ -182,13 +182,13 @@ namespace sw
     const MemorySheetSchema& MemorySheetSchema::find( MemorySheetKind kind )
     {
         const uint32 index = static_cast<uint32>( kind );
-        SW_ASSERT( index < kMemorySheetCount );
-        return MemorySnapshotInternal::kArrSchema[index < kMemorySheetCount ? index : 0];
+        SW_ASSERT( index < kEnumCount<MemorySheetKind> );
+        return MemorySnapshotInternal::kArrSchema[index < kEnumCount<MemorySheetKind> ? index : 0];
     }
 
     bool MemorySheetSchema::findKind( string_view name, MemorySheetKind& outKind )
     {
-        for ( uint32 index = 0; index < kMemorySheetCount; ++index )
+        for ( uint32 index = 0; index < kEnumCount<MemorySheetKind>; ++index )
         {
             if ( name == MemorySnapshotInternal::kArrSchema[index]._pName )
             {
@@ -209,7 +209,7 @@ namespace sw
         text.append( "\ngpu\t" );
         MemorySnapshotInternal::appendEscaped( text, _gpuDescription );
         text.appendFormat( "\ncpu\t%#\ngpubytes\t%#\n", _cpuLiveBytes, _gpuLiveBytes );
-        for ( uint32 sheetIndex = 0; sheetIndex < kMemorySheetCount; ++sheetIndex )
+        for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetKind>; ++sheetIndex )
         {
             const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[sheetIndex];
             const MemorySheet&       sheet  = _arrSheet[sheetIndex];
@@ -251,7 +251,7 @@ namespace sw
             return false;
 
         vector<string_view> listField;
-        for ( uint32 sheetIndex = 0; sheetIndex < kMemorySheetCount; ++sheetIndex )
+        for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetKind>; ++sheetIndex )
         {
             const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[sheetIndex];
             if ( StringUtil::takeLine( text, offset, line ) == false )

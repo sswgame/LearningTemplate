@@ -5,8 +5,10 @@
 #pragma once
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/Macros.h"
-#include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
+
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
 {
@@ -16,6 +18,7 @@ namespace sw
      *          PSO 공용 입구가 켠 기능(`RHICapabilities::_deviceFeatures`)과 대조한다. 짝은 Vulkan 명세 부록 "SPIR-V Capabilities" 표다
      *          (https://docs.vulkan.org/spec/latest/appendices/spirvenv.html).
      */
+    ENUM()
     enum class RHIDeviceFeature : uint8
     {
         IndirectFirstInstance,           ///< 간접 인자의 첫 인스턴스(GPU 장면이 `_startInstanceLocation` 에 배치 시작을 적는다) — Vulkan `drawIndirectFirstInstance`, WebGPU `indirect-first-instance`
@@ -66,18 +69,12 @@ namespace sw
         StorageTexelBufferArrayNonUniformIndexing, ///< SPIR-V StorageTexelBufferArrayNonUniformIndexing — `shaderStorageTexelBufferArrayNonUniformIndexing`
         VulkanMemoryModel,                         ///< SPIR-V VulkanMemoryModel · VulkanMemoryModelDeviceScope — `vulkanMemoryModel` 과 `vulkanMemoryModelDeviceScope` 가 둘 다 있을 때만 함께 켠다(하나만 켜면 Device 범위 원자 연산을 쓰는 셰이더가 모두 거절된다)
         BufferDeviceAddress,                       ///< SPIR-V PhysicalStorageBufferAddresses — `bufferDeviceAddress`
+        Count
     };
 
     /** @brief 기능 비트의 합입니다(`RHIDeviceFeatureTable::makeBit`). */
     using RHIDeviceFeatureMask = uint64;
-
-    /** @brief 표의 한 줄입니다. 필수(`Required`) 기능이 없으면 장치를 만들지 않고(대체 길 없음), 선택(`Optional`) 기능은 있으면 켜고 없으면 그 기능을 요구하는 자원 생성이 거절한다. */
-    struct RHIDeviceFeatureRule
-    {
-        RHIDeviceFeature _feature;
-        Requirement      _need;
-        const utf8*      _pName;
-    };
+    static_assert( kEnumCount<RHIDeviceFeature> <= sizeof( RHIDeviceFeatureMask ) * 8u, "RHIDeviceFeatureMask holds one bit per feature" );
 
     /**
      * @class RHIDeviceFeatureTable
@@ -90,59 +87,14 @@ namespace sw
         /** @brief 기능 하나의 비트입니다. */
         [[nodiscard]] static constexpr RHIDeviceFeatureMask makeBit( RHIDeviceFeature feature ) { return EnumUtil::bit<RHIDeviceFeatureMask>( feature ); }
 
-        static constexpr RHIDeviceFeatureRule kRules[] = {
-            {                    RHIDeviceFeature::IndirectFirstInstance, Requirement::Required,                     "IndirectFirstInstance"},
-            {                        RHIDeviceFeature::Float32Filterable, Requirement::Required,                         "Float32Filterable"},
-            {                         RHIDeviceFeature::IndependentBlend, Requirement::Optional,                          "IndependentBlend"},
-            {                           RHIDeviceFeature::ShaderGeometry, Requirement::Optional,                            "ShaderGeometry"},
-            {                       RHIDeviceFeature::ShaderTessellation, Requirement::Optional,                        "ShaderTessellation"},
-            {                          RHIDeviceFeature::ShaderPointSize, Requirement::Optional,                           "ShaderPointSize"},
-            {                            RHIDeviceFeature::ShaderFloat64, Requirement::Optional,                             "ShaderFloat64"},
-            {                              RHIDeviceFeature::ShaderInt64, Requirement::Optional,                               "ShaderInt64"},
-            {                              RHIDeviceFeature::ShaderInt16, Requirement::Optional,                               "ShaderInt16"},
-            {                       RHIDeviceFeature::ShaderClipDistance, Requirement::Optional,                        "ShaderClipDistance"},
-            {                       RHIDeviceFeature::ShaderCullDistance, Requirement::Optional,                        "ShaderCullDistance"},
-            {                         RHIDeviceFeature::ShaderSampleRate, Requirement::Optional,                          "ShaderSampleRate"},
-            {                     RHIDeviceFeature::ShaderImageCubeArray, Requirement::Optional,                      "ShaderImageCubeArray"},
-            {                RHIDeviceFeature::ShaderImageGatherExtended, Requirement::Optional,                 "ShaderImageGatherExtended"},
-            {                     RHIDeviceFeature::ShaderResourceMinLOD, Requirement::Optional,                      "ShaderResourceMinLOD"},
-            {            RHIDeviceFeature::ShaderStorageImageMultisample, Requirement::Optional,             "ShaderStorageImageMultisample"},
-            {           RHIDeviceFeature::ShaderStorageImageReadNoFormat, Requirement::Optional,            "ShaderStorageImageReadNoFormat"},
-            {          RHIDeviceFeature::ShaderStorageImageWriteNoFormat, Requirement::Optional,           "ShaderStorageImageWriteNoFormat"},
-            {                      RHIDeviceFeature::ShaderMultiViewport, Requirement::Optional,                       "ShaderMultiViewport"},
-            {                     RHIDeviceFeature::VertexPipelineStores, Requirement::Optional,                      "VertexPipelineStores"},
-            {                           RHIDeviceFeature::FragmentStores, Requirement::Optional,                            "FragmentStores"},
-            {                     RHIDeviceFeature::ShaderDrawParameters, Requirement::Optional,                      "ShaderDrawParameters"},
-            {                 RHIDeviceFeature::StorageBuffer16BitAccess, Requirement::Optional,                  "StorageBuffer16BitAccess"},
-            {       RHIDeviceFeature::UniformAndStorageBuffer16BitAccess, Requirement::Optional,        "UniformAndStorageBuffer16BitAccess"},
-            {                    RHIDeviceFeature::StoragePushConstant16, Requirement::Optional,                     "StoragePushConstant16"},
-            {                     RHIDeviceFeature::StorageInputOutput16, Requirement::Optional,                      "StorageInputOutput16"},
-            {                          RHIDeviceFeature::ShaderMultiview, Requirement::Optional,                           "ShaderMultiview"},
-            {            RHIDeviceFeature::VariablePointersStorageBuffer, Requirement::Optional,             "VariablePointersStorageBuffer"},
-            {                         RHIDeviceFeature::VariablePointers, Requirement::Optional,                          "VariablePointers"},
-            {                            RHIDeviceFeature::ShaderFloat16, Requirement::Optional,                             "ShaderFloat16"},
-            {                               RHIDeviceFeature::ShaderInt8, Requirement::Optional,                                "ShaderInt8"},
-            {                  RHIDeviceFeature::StorageBuffer8BitAccess, Requirement::Optional,                   "StorageBuffer8BitAccess"},
-            {        RHIDeviceFeature::UniformAndStorageBuffer8BitAccess, Requirement::Optional,         "UniformAndStorageBuffer8BitAccess"},
-            {                     RHIDeviceFeature::StoragePushConstant8, Requirement::Optional,                      "StoragePushConstant8"},
-            {                       RHIDeviceFeature::ShaderInt64Atomics, Requirement::Optional,                        "ShaderInt64Atomics"},
-            {                        RHIDeviceFeature::ShaderOutputLayer, Requirement::Optional,                         "ShaderOutputLayer"},
-            {                RHIDeviceFeature::ShaderOutputViewportIndex, Requirement::Optional,                 "ShaderOutputViewportIndex"},
-            // bindless 세트가 쓰는 것은 장치 고르기가 이미 요구한다(`VulkanRHIDevice::isBindlessCapable`). 표는 셰이더가 선언한 capability 와 켠 기능을 맞춘다.
-            {                   RHIDeviceFeature::RuntimeDescriptorArray, Requirement::Optional,                    "RuntimeDescriptorArray"},
-            {     RHIDeviceFeature::UniformBufferArrayNonUniformIndexing, Requirement::Optional,      "UniformBufferArrayNonUniformIndexing"},
-            {      RHIDeviceFeature::SampledImageArrayNonUniformIndexing, Requirement::Optional,       "SampledImageArrayNonUniformIndexing"},
-            {     RHIDeviceFeature::StorageBufferArrayNonUniformIndexing, Requirement::Optional,      "StorageBufferArrayNonUniformIndexing"},
-            {      RHIDeviceFeature::StorageImageArrayNonUniformIndexing, Requirement::Optional,       "StorageImageArrayNonUniformIndexing"},
-            {RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing, Requirement::Optional, "UniformTexelBufferArrayNonUniformIndexing"},
-            {RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing, Requirement::Optional, "StorageTexelBufferArrayNonUniformIndexing"},
-            {                        RHIDeviceFeature::VulkanMemoryModel, Requirement::Optional,                         "VulkanMemoryModel"},
-            {                      RHIDeviceFeature::BufferDeviceAddress, Requirement::Optional,                       "BufferDeviceAddress"},
-        };
-        static_assert( SW_COUNT_OF( kRules ) <= sizeof( RHIDeviceFeatureMask ) * 8u, "RHIDeviceFeatureMask holds one bit per rule" );
+        /**
+         * @brief 필수 기능입니다. 없으면 장치를 만들지 않는다(대체 길 없음). 나머지는 선택이라 있으면 켜고, 없으면 그 기능을 요구하는 자원 생성이 거절한다.
+         * @details bindless 세트가 쓰는 기능은 장치 고르기가 이미 요구한다(`VulkanRHIDevice::isBindlessCapable`). 표는 셰이더가 선언한 capability 와 켠 기능을 맞춘다.
+         */
+        static constexpr RHIDeviceFeatureMask kRequiredMask = makeBit( RHIDeviceFeature::IndirectFirstInstance ) | makeBit( RHIDeviceFeature::Float32Filterable );
 
         /**
-         * @brief 표를 차례로 대조합니다. @p fnHas( feature ) 가 장치에 있다고 답한 기능은 @p fnEnable( feature ) 로 켜게 한다.
+         * @brief 열거자를 차례로 대조합니다. @p fnHas( feature ) 가 장치에 있다고 답한 기능은 @p fnEnable( feature ) 로 켜게 한다.
          * @param outEnabled 켠 기능의 비트입니다(`RHICapabilities::_deviceFeatures` 로 싣는다).
          * @return 필수 기능이 하나라도 없으면 @p pBackend 와 기능 이름으로 오류를 남기고 false 입니다(남은 기능도 끝까지 보고 모두 알린다).
          */
@@ -151,17 +103,17 @@ namespace sw
         {
             bool bAllRequired = true;
             outEnabled        = 0;
-            for ( const RHIDeviceFeatureRule& rule : kRules )
+            for ( const RHIDeviceFeature feature : EnumRange<RHIDeviceFeature>{} )
             {
-                if ( fnHas( rule._feature ) )
+                if ( fnHas( feature ) )
                 {
-                    fnEnable( rule._feature );
-                    outEnabled |= RHIDeviceFeatureTable::makeBit( rule._feature );
+                    fnEnable( feature );
+                    outEnabled |= makeBit( feature );
                     continue;
                 }
-                if ( rule._need == Requirement::Required )
+                if ( ( kRequiredMask & makeBit( feature ) ) != 0 )
                 {
-                    reportMissing( pBackend, rule._pName );
+                    reportMissing( pBackend, feature );
                     bAllRequired = false;
                 }
             }
@@ -176,6 +128,6 @@ namespace sw
         [[nodiscard]] static bool validateEnabled( RHIDeviceFeatureMask required, RHIDeviceFeatureMask enabled, const utf8* pCaller, const utf8* pWhat );
 
     private:
-        static void reportMissing( const utf8* pBackend, const utf8* pFeature );
+        static void reportMissing( const utf8* pBackend, RHIDeviceFeature feature );
     };
 } // namespace sw

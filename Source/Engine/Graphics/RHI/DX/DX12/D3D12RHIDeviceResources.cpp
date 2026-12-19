@@ -69,7 +69,7 @@ namespace sw
 
     void D3D12RHIDevice::releaseTransientHeaps()
     {
-        _mapTransientHeap.clear();
+        _transientHeaps.clear();
     }
 
     RHIBufferHandle D3D12RHIDevice::createBufferNative( const RHIBufferDesc& desc )
@@ -135,20 +135,6 @@ namespace sw
         return handle;
     }
 
-    void D3D12RHIDevice::writeConstantBuffer( const RHICheckedBufferWrite& write )
-    {
-        const RHIBufferHandle buffer = write.getBuffer();
-        // 이번 프레임 칸에 쓰고, 나머지 칸은 링이 그 칸으로 돌아올 때 채운다(`RHIConstantBufferMirror` — 값이 바뀔 때만 쓰는 머티리얼 버퍼가
-        // 세 프레임 중 두 프레임을 옛 값으로 그리지 않게). 레코드는 등록표 잠금 없이 찾고, 부수기와는 미러의 칸 잠금이 가른다(`destroyBufferNative`).
-        const D3D12RHIDevice::BufferRecord* const pRecord = findBufferRecord( buffer );
-        if ( pRecord == nullptr || pRecord->_pConstantMapped == nullptr )
-            return;
-        SW_PROFILE_COUNT( "RT.Bind.constantBufferWrites", 1 );
-        _constantBufferMirror.write( buffer, 0, _frameFenceRing.getRecordingSlot(), write.getData(), write.getSize(),
-                                     [this]( RHIBufferHandle target, uint32 slot, uint32 offset, const void* pBytes, uint32 byteCount )
-        { writeConstantBufferSlot( target, slot, offset, pBytes, byteCount ); } );
-    }
-
     uint64 D3D12RHIDevice::findBufferAccessBytesNative( RHIBufferHandle buffer ) const
     {
         // 링 상수 버퍼의 쓰기 칸은 프레임 칸 하나다(리소스 폭은 칸 × 프레임 수).
@@ -160,7 +146,8 @@ namespace sw
 
     void D3D12RHIDevice::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
     {
-        // 버퍼 갱신과 같은 길이되 이번 프레임 칸의 구간 오프셋에 쓴다(나머지 칸은 미러가 같은 오프셋에 채운다).
+        // 이번 프레임 칸의 구간 오프셋에 쓰고, 나머지 칸은 링이 그 칸으로 돌아올 때 미러가 같은 오프셋에 채운다(`RHIConstantBufferMirror` — 값이 바뀔 때만 쓰는
+        // 머티리얼 버퍼가 세 프레임 중 두 프레임을 옛 값으로 그리지 않게). 레코드는 등록표 잠금 없이 찾고, 부수기와는 미러의 칸 잠금이 가른다(`destroyBufferNative`).
         const D3D12RHIDevice::BufferRecord* const pRecord = findBufferRecord( write.getBuffer() );
         if ( pRecord == nullptr || pRecord->_pConstantMapped == nullptr )
             return;
@@ -355,12 +342,8 @@ namespace sw
 
         // 조각을 모두 한 스테이징에 모아 한 번만 제출한다. 조각마다 부르면 스테이징 확보와 큐
         // 제출이 그만큼 되풀이돼 비용이 구간 수에 선형으로 붙는다(호출당 ~3.3 us).
-        constexpr uint32 kCopyAlignment = 4;
-        uint64           totalSize      = 0; // 조각마다 버퍼 안이어도 합은 32비트를 넘을 수 있다(넘치면 작은 스테이징에 큰 복사가 된다)
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
-        {
-            totalSize += MathUtil::align( regions.getRegion( regionIndex )._sizeBytes, kCopyAlignment );
-        }
+        // 조각 크기는 정렬 단위의 배수다(`RHICheckedBufferRegions::check`). 합은 64 비트다 — 조각마다 버퍼 안이어도 합은 32 비트를 넘을 수 있다.
+        const uint64 totalSize = regions.getTotalBytes();
         if ( totalSize == 0 )
             return RHISubmitResult::Accepted;
 
@@ -370,15 +353,7 @@ namespace sw
         if ( acquireUploadStaging( totalSize, constant::render::kConstantBufferAlignment, slotIndex, stagingOffset, pMapped ) == false )
             return RHISubmitResult::Busy; // 스테이징 힙을 못 만들었다(메모리). 장치 · 큐가 없는 경우는 위에서 걸렀다
 
-        uint64 cursor{ stagingOffset };
-        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
-        {
-            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
-            if ( region._sizeBytes == 0 )
-                continue;
-            Memory::copy( static_cast<uint8*>( pMapped ) + cursor, regions.getRegionSource( regionIndex ), region._sizeBytes );
-            cursor += MathUtil::align( region._sizeBytes, kCopyAlignment );
-        }
+        regions.packTo( static_cast<uint8*>( pMapped ) + stagingOffset );
 
         D3D12RHIDevice::StructuredUploadSlot& slot  = _arrStructuredUploadSlot[slotIndex];
         ID3D12GraphicsCommandList*            pList = _pActiveFrameList;
@@ -413,14 +388,14 @@ namespace sw
             pList->ResourceBarrier( 1, &toCopyDestination );
         }
 
-        cursor = stagingOffset;
+        uint64 cursor{ stagingOffset };
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
             pList->CopyBufferRegion( pDestinationResource, region._destinationOffset, slot._uploadHeap.Get(), cursor, region._sizeBytes );
-            cursor += MathUtil::align( region._sizeBytes, kCopyAlignment );
+            cursor += region._sizeBytes;
         }
 
         // 올린 뒤에는 셰이더 읽기 상태로 둔다. 주의: UAV 로 끝내면 그래픽스가 SRV 로만 읽는 버퍼(배치 정보 · 머티리얼 데이터 · 라이트, 회전
@@ -441,17 +416,18 @@ namespace sw
     }
 
     // 길이를 나누지 않는다: 서브리소스 · 풋프린트 · 스테이징 복사 · 상태 전이의 순서가 곧 뜻이다.
+    bool D3D12RHIDevice::pollTextureTransferReadyNative()
+    {
+        // 잃었으면 Rejected 다. Accepted 를 주고 폴링에서야 Failed 가 되면 호출자가 잃은 장치에 올린 줄 알고 기다린다.
+        return _device != nullptr && _commandQueue != nullptr && pollDeviceLost() == false;
+    }
+
     RHITransferSubmit D3D12RHIDevice::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
-        const RHITextureHandle texture                   = upload.getTexture();
-        ID3D12Resource*        pTexture                  = resolveTexture( texture );
-        const bool             bTextureUploadUnavailable = pTexture == nullptr || _device == nullptr || _commandQueue == nullptr || pollDeviceLost();
-        if ( bTextureUploadUnavailable )
-        {
-            // 장치를 잃었으면 진입에서 Rejected 다(계약 2) — Accepted 를 주고 폴링에서야 Failed 가 되면 호출자가 잃은 장치에 올린 줄 알고 기다린다.
-            SW_LOG_ERROR_ID( "D3D12RHIDevice.SubmitTextureUploadTextureDeviceNot", "submitTextureUpload: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle texture  = upload.getTexture();
+        ID3D12Resource*        pTexture = resolveTexture( texture );
+        if ( pTexture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
 
         // 프레임 제출 락(`_uploadSlotMutex`)은 잡지 않는다 — 풋프린트 계산, 소스 복사, 리스트 기록은 호출 스레드의 일이고 큐에 내는 순간만 전송 제출 락이 직렬화한다.
         // 형식 · 면 · 밉 · 바이트는 공용 입구가 봤다(RHICheckedTextureUpload). 서브리소스 번호 = 밉 + 면 × 밉 수(D3D12CalcSubresource 와 같은 순서).
@@ -527,15 +503,11 @@ namespace sw
 
     RHITransferSubmit D3D12RHIDevice::submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload )
     {
-        const RHITextureHandle            texture                         = upload.getTexture();
-        const RHITextureRegionUploadDesc& desc                            = upload.getRegion();
-        ID3D12Resource*                   pTexture                        = resolveTexture( texture );
-        const bool                        bTextureRegionUploadUnavailable = pTexture == nullptr || _device == nullptr || _commandQueue == nullptr || pollDeviceLost();
-        if ( bTextureRegionUploadUnavailable )
-        {
-            SW_LOG_ERROR_ID( "D3D12RHIDevice.SubmitTextureRegionUploadTextureDeviceNot", "submitTextureRegionUpload: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle            texture  = upload.getTexture();
+        const RHITextureRegionUploadDesc& desc     = upload.getRegion();
+        ID3D12Resource*                   pTexture = resolveTexture( texture );
+        if ( pTexture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
 
         const D3D12_RESOURCE_DESC resourceDesc = pTexture->GetDesc();
         const uint32              rowBytes     = upload.getRowBytes(); // 형식 · 범위 · 바이트는 공용 입구가 봤다(RHICheckedTextureRegionUpload)
@@ -646,15 +618,11 @@ namespace sw
 
     RHITransferSubmit D3D12RHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
     {
-        const RHITextureHandle   texture                     = checked.getTexture();
-        const RHITextureMipSpan& outLayout                   = checked.getLayout();
-        ID3D12Resource*          pTexture                    = resolveTexture( texture );
-        const bool               bTextureReadbackUnavailable = pTexture == nullptr || _device == nullptr || _commandQueue == nullptr || pollDeviceLost();
-        if ( bTextureReadbackUnavailable )
-        {
-            SW_LOG_ERROR_ID( "D3D12RHIDevice.SubmitTextureReadbackTextureDeviceNot", "submitTextureReadback: texture %# or the device is not usable (uninitialized or lost)", texture.getPacked() );
+        const RHITextureHandle   texture   = checked.getTexture();
+        const RHITextureMipSpan& outLayout = checked.getLayout();
+        ID3D12Resource*          pTexture  = resolveTexture( texture );
+        if ( pTexture == nullptr ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
-        }
 
         // 읽기 힙 버퍼 생성, 풋프린트 계산, 리스트 기록은 호출 스레드의 일이다 — 프레임 제출 락(`_uploadSlotMutex`)을 잡지 않는다.
         // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback).
@@ -731,14 +699,10 @@ namespace sw
             pRecord->_uploadReadState = readState; // 핸들을 돌려주기 전이라 락 없이 쓴다
         // 새 버퍼의 첫 내용은 제출 맨 앞에 실행된다 — 어느 스레드 · 어느 자리에서 만들어도 이 버퍼를 쓰는 기록보다 먼저다(Vulkan `uploadDeviceLocal` 과 같다).
         const RHIBufferCopyRegion     region{ 0, 0, sizeBytes };
-        const RHICheckedBufferRegions regions = RHICheckedBufferRegions::check( handle, sizeBytes, pData, sizeBytes, &region, 1, "createBuffer(Vertex) · createBuffer(Index)" );
-        if ( regions.isEmpty() == false && recordBufferCopies( regions, UploadOrder::BeforeFrame ) == RHISubmitResult::Accepted )
-            return handle;
-        // 내용이 정해지지 않은 정점 · 인덱스 버퍼를 성공으로 내주지 않는다. 아직 추적 전이라 공용 해제 한 길로 놓는다(`IRHIDevice::uploadInitialContent` 와 같다).
-        SW_LOG_ERROR_ID( "D3D12RHIDevice.InitialContentFailed", "createBuffer(Vertex) · createBuffer(Index): could not upload the initial %# bytes of buffer %#; the buffer is released and creation fails",
-                         sizeBytes, handle.getPacked() );
-        releaseHandle( handle );
-        return nullptr;
+        const utf8* const             pCaller   = "createBuffer(Vertex) · createBuffer(Index)";
+        const RHICheckedBufferRegions regions   = RHICheckedBufferRegions::check( handle, sizeBytes, pData, sizeBytes, &region, 1, pCaller );
+        const bool                    bUploaded = regions.isEmpty() == false && recordBufferCopies( regions, UploadOrder::BeforeFrame ) == RHISubmitResult::Accepted;
+        return finishInitialUpload( handle, bUploaded, sizeBytes, pCaller );
     }
 
     RHIBufferHandle D3D12RHIDevice::createGPUVertexBufferResource( uint32 sizeBytes )
@@ -827,13 +791,13 @@ namespace sw
     {
         if ( desc._placement._heap == nullptr )
             return createTextureResource( desc, nullptr, 0 );
-        const auto it = _mapTransientHeap.find( desc._placement._heap );
-        if ( it == _mapTransientHeap.end() )
+        const Microsoft::WRL::ComPtr<D3D12MA::Allocation>* const pHeap = _transientHeaps.find( desc._placement._heap );
+        if ( pHeap == nullptr )
         {
             SW_LOG_ERROR_ID( "D3D12RHIDevice.PlacedTextureNoHeap", "createTexture: transient heap %# does not exist", desc._placement._heap.getPacked() );
             return nullptr;
         }
-        return createTextureResource( desc, it->second.Get(), desc._placement._offsetBytes );
+        return createTextureResource( desc, pHeap->Get(), desc._placement._offsetBytes );
     }
 
     RHITextureAllocationInfo D3D12RHIDevice::getTextureAllocationInfoNative( const RHITextureDesc& desc )
@@ -860,15 +824,13 @@ namespace sw
         if ( isHrSuccess( _allocator->AllocateMemory( &allocationDesc, &allocationInfo, heap.GetAddressOf() ), "D3D12MA::Allocator::AllocateMemory (transient heap)" ) == false )
             return nullptr;
         heap->SetName( L"TransientHeap" );
-        const RHITransientHeapHandle handle{ _transientHeapAllocator.allocate() };
-        _mapTransientHeap.emplace( handle, std::move( heap ) );
-        return handle;
+        return _transientHeaps.add( std::move( heap ) );
     }
 
     bool D3D12RHIDevice::destroyTransientHeapNative( RHITransientHeapHandle heap )
     {
         // 그 위의 placed 텍스처가 각자 힙을 붙든다 — 핸들 표에서만 지운다. 마지막 텍스처가 (해제 큐가 GPU 를 기다린 뒤) 놓일 때 힙이 사라진다.
-        return _mapTransientHeap.erase( heap ) != 0;
+        return _transientHeaps.erase( heap );
     }
 
     RHITextureHandle D3D12RHIDevice::createTextureResource( const RHITextureDesc& desc, D3D12MA::Allocation* pHeap, uint64 offsetBytes )
@@ -912,17 +874,16 @@ namespace sw
         const RHITextureHandle                 handle  = storeTexture( texture );
         ID3D12Resource*                        pNative = resolveTexture( handle );
         D3D12RHIDevice::OffscreenTextureRecord record{};
-        record._format           = bDepth ? dsvFormat : colorFormat;
-        record._width            = desc._width;
-        record._height           = desc._height;
-        record._arraySize        = desc._arraySize;
-        record._dimension        = desc._dimension;
-        record._bHasRTV          = SW_FALSE;
-        record._bHasDSV          = SW_FALSE;
-        record._bShaderResource  = desc._bIsShaderResource;
-        record._bUnorderedAccess = desc._bIsUnorderedAccess;
-        record._reserved         = 0;
-        const bool bSliced       = desc._dimension != RHITextureDimension::Texture2D;
+        record._format     = bDepth ? dsvFormat : colorFormat;
+        record._width      = desc._width;
+        record._height     = desc._height;
+        record._arraySize  = desc._arraySize;
+        record._dimension  = desc._dimension;
+        record._bHasRTV    = SW_FALSE;
+        record._bHasDSV    = SW_FALSE;
+        record._info       = RHITextureInfo::fromDesc( desc );
+        record._reserved   = 0;
+        const bool bSliced = desc._dimension != RHITextureDimension::Texture2D;
 
         // RTV · DSV 칸 발급기만 잠근다. 오프스크린 레코드는 핸들 테이블 칸에 들어가고, 핸들을 돌려주기 전이라 기록 워커가 그 칸을 아직 모른다.
         // 칸은 쪽 목록이라 상한이 없다. 쪽을 만들지 못하면(힙 메모리 부족) 뷰 없는 텍스처를 유효 핸들로 내보내지 않고 생성 실패다(R-11 — 예전엔 128 · 64 칸을 넘으면 로그 뒤 뷰 없이 나갔다).
@@ -1028,8 +989,7 @@ namespace sw
         D3D12RHIDevice::TextureRecord* const pTextureRecord = findTextureRecord( handle );
         if ( pTextureRecord == nullptr )
             reportFatalError( "D3D12: texture handle %# vanished while it was being created", handle.getPacked() );
-        pTextureRecord->_offscreen  = std::move( record );
-        pTextureRecord->_bOffscreen = SW_TRUE;
+        pTextureRecord->_offscreen = std::move( record );
         pTextureRecord->_state.initialize( static_cast<uint16>( mipLevels ), static_cast<uint16>( desc._arraySize ), D3D12_RESOURCE_STATE_COMMON );
         return handle;
     }
@@ -1041,8 +1001,8 @@ namespace sw
         D3D12RHIDevice::TextureRecord taken{};
         if ( _gpuTextures.take( texture, taken ) == false )
             return false;
-        if ( taken._bOffscreen != SW_FALSE )
         {
+            // 뷰를 붙이기 전의 레코드(뷰 생성 실패)는 칸이 비어 돌려줄 것이 없다(`releaseOffscreenViews` 는 `_bHasRTV` · `_bHasDSV` · 추가 목록만 본다).
             ScopedLock<mutex> offscreenLock{ _offscreenViewMutex };
             releaseOffscreenViews( taken._offscreen );
         }
@@ -1109,21 +1069,10 @@ namespace sw
     bool D3D12RHIDevice::describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const
     {
         const D3D12RHIDevice::TextureRecord* const pRecord = findTextureRecord( texture );
-        if ( pRecord == nullptr || pRecord->_bOffscreen == SW_FALSE )
+        if ( pRecord == nullptr )
             return false;
-        // 레코드는 요청 형식을 든다. 깊이는 리소스가 typeless 라 DXGI 로 되돌리지 못한다.
-        const D3D12RHIDevice::OffscreenTextureRecord& record = pRecord->_offscreen;
-        outInfo._format                                      = record._bHasDSV != SW_FALSE ? constant::render::kDepthStencilFormat : DXGIFormatRow::fromNative( record._format );
-        outInfo._width                                       = record._width;
-        outInfo._height                                      = record._height;
-        outInfo._mipLevels                                   = record._mipLevels;
-        outInfo._arraySize                                   = record._arraySize;
-        outInfo._bRenderTarget                               = record._bHasRTV;
-        outInfo._bDepthStencil                               = record._bHasDSV;
-        outInfo._dimension                                   = pRecord->_offscreen._dimension;
-        outInfo._bShaderResource                             = pRecord->_offscreen._bShaderResource;
-        outInfo._bUnorderedAccess                            = pRecord->_offscreen._bUnorderedAccess;
-        outInfo._bFirstUploadComplete                        = isTextureFirstUploadComplete( texture ) ? SW_TRUE : SW_FALSE;
+        outInfo                       = pRecord->_offscreen._info;
+        outInfo._bFirstUploadComplete = isTextureFirstUploadComplete( texture ) ? SW_TRUE : SW_FALSE;
         return true;
     }
 
@@ -1155,7 +1104,7 @@ namespace sw
         _device->CreateShaderResourceView( pResource, &srvDesc, handle._cpu );
         _device->CreateShaderResourceView( pResource, &srvDesc, handle._offline );
 
-        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, nullptr, texture, RHIBindlessLink::Owned );
+        writeBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index, pResource, handle, nullptr, texture, RHIBindlessLink::Owned );
         return RHITextureSRVIndex{ index };
     }
 
@@ -1191,7 +1140,7 @@ namespace sw
             _device->CreateShaderResourceView( pResource, &srvDesc, handle._cpu );
             _device->CreateShaderResourceView( pResource, &srvDesc, handle._offline );
 
-            writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
+            writeBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
             return RHIBufferSRVIndex{ index };
         }
 
@@ -1209,7 +1158,7 @@ namespace sw
             }
         }
 
-        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
+        writeBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
         return RHIBufferSRVIndex{ index };
     }
 
@@ -1223,13 +1172,13 @@ namespace sw
         const RHIDescriptorIndex     index = acquireBindlessIndex( lock );
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
-        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, bindlessHandlesAt( index ), slice._buffer, nullptr, RHIBindlessLink::Owned, slice._offset );
+        writeBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index, pResource, bindlessHandlesAt( index ), slice._buffer, nullptr, RHIBindlessLink::Owned, slice._offset );
         return RHIBufferSRVIndex{ index };
     }
 
     bool D3D12RHIDevice::unregisterBindlessResourceNative( RHIBufferSRVIndex index )
     {
-        return releaseBindlessRecord( BindlessRegistry::ShaderResource, index );
+        return releaseBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index );
     }
 
     bool D3D12RHIDevice::rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
@@ -1252,7 +1201,7 @@ namespace sw
         record._entry._texture = texture;
         if ( _srvRegistry.rebind( index, record ) == false )
             return false;
-        publishBindlessReadSlot( index, D3D12RHIDevice::BindlessReadRegistry::ShaderResource, record );
+        publishBindlessReadSlot( index, RHIBindlessReadRegistry::ShaderResource, record );
         _bindlessRingMirror.recordRewrite( index );
         return true;
     }
@@ -1278,20 +1227,20 @@ namespace sw
         const BindlessHandleSet handle = bindlessHandlesAt( index );
         _device->CreateShaderResourceView( pResource, &srvDesc, handle._cpu );
         _device->CreateShaderResourceView( pResource, &srvDesc, handle._offline );
-        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, nullptr, texture, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽의 것이다
+        writeBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index, pResource, handle, nullptr, texture, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽의 것이다
         return true;
     }
 
     bool D3D12RHIDevice::unregisterBindlessTextureNative( RHITextureSRVIndex index )
     {
         // DX12 는 텍스처와 버퍼가 같은 셰이더 가시 힙을 나눠 쓰므로 인덱스 공간이 하나다.
-        return releaseBindlessRecord( BindlessRegistry::ShaderResource, index );
+        return releaseBindlessRecord( RHIBindlessReadRegistry::ShaderResource, index );
     }
 
-    bool D3D12RHIDevice::releaseBindlessRecord( BindlessRegistry registry, RHIDescriptorIndex index )
+    bool D3D12RHIDevice::releaseBindlessRecord( RHIBindlessReadRegistry registry, RHIDescriptorIndex index )
     {
         UniqueLock<RHIBindlessMutex>                                 lock{ _bindlessMutex };
-        RHIBindlessRegistry<D3D12RHIDevice::BindlessResourceRecord>& target = registry == BindlessRegistry::UnorderedAccess ? _uavRegistry : _srvRegistry;
+        RHIBindlessRegistry<D3D12RHIDevice::BindlessResourceRecord>& target = registry == RHIBindlessReadRegistry::UnorderedAccess ? _uavRegistry : _srvRegistry;
         // 이미 빈 슬롯을 다시 프리리스트에 넣으면 같은 인덱스가 두 리소스에 발급된다 — 등록표가 거절한다.
         if ( target.release( index, RHIBindlessReuse::AfterFence ) == false )
             return false;
@@ -1300,11 +1249,11 @@ namespace sw
         return true;
     }
 
-    void D3D12RHIDevice::writeBindlessRecord( BindlessRegistry registry, RHIDescriptorIndex index, ID3D12Resource* pResource,
+    void D3D12RHIDevice::writeBindlessRecord( RHIBindlessReadRegistry registry, RHIDescriptorIndex index, ID3D12Resource* pResource,
                                               const BindlessHandleSet& handle, RHIBufferHandle buffer, RHITextureHandle texture, RHIBindlessLink link, uint32 sliceOffset )
     {
         RHIBindlessRegistry<D3D12RHIDevice::BindlessResourceRecord>& target =
-            ( registry == BindlessRegistry::UnorderedAccess ) ? _uavRegistry : _srvRegistry;
+            ( registry == RHIBindlessReadRegistry::UnorderedAccess ) ? _uavRegistry : _srvRegistry;
         D3D12RHIDevice::BindlessResourceRecord record{ pResource, handle._cpu, handle._offline };
         record._entry._buffer      = buffer;
         record._entry._texture     = texture;
@@ -1312,7 +1261,7 @@ namespace sw
         // 번호는 `acquireBindlessIndex` 가 발급기에서 받았다 — 산 칸이면 발급기를 거치지 않은 번호라 멈춘다.
         if ( target.assign( index, record, link ) == false )
             reportFatalError( "D3D12: bindless index %# was written twice without a release", index.getValue() );
-        publishBindlessReadSlot( index, registry == BindlessRegistry::UnorderedAccess ? D3D12RHIDevice::BindlessReadRegistry::UnorderedAccess : D3D12RHIDevice::BindlessReadRegistry::ShaderResource,
+        publishBindlessReadSlot( index, registry,
                                  record );
         // 새 번호는 모든 링 사본에 바로 쓴다 — 펜스 뒤에야 다시 나간 번호라 진행 중 프레임이 읽지 않는다(R-6).
         copyBindlessDescriptorToAllRingSlots( index );
@@ -1368,7 +1317,7 @@ namespace sw
         _device->CreateUnorderedAccessView( pResource, nullptr, &uavDesc, handle._cpu );
         _device->CreateUnorderedAccessView( pResource, nullptr, &uavDesc, handle._offline );
 
-        writeBindlessRecord( BindlessRegistry::UnorderedAccess, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
+        writeBindlessRecord( RHIBindlessReadRegistry::UnorderedAccess, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
         return RHIUnorderedAccessIndex{ index };
     }
 
@@ -1394,13 +1343,13 @@ namespace sw
         _device->CreateUnorderedAccessView( pResource, nullptr, &uavDesc, handle._cpu );
         _device->CreateUnorderedAccessView( pResource, nullptr, &uavDesc, handle._offline );
 
-        writeBindlessRecord( BindlessRegistry::UnorderedAccess, index, pResource, handle, nullptr, texture, RHIBindlessLink::Owned );
+        writeBindlessRecord( RHIBindlessReadRegistry::UnorderedAccess, index, pResource, handle, nullptr, texture, RHIBindlessLink::Owned );
         return RHIUnorderedAccessIndex{ index };
     }
 
     bool D3D12RHIDevice::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )
     {
-        return releaseBindlessRecord( BindlessRegistry::UnorderedAccess, index );
+        return releaseBindlessRecord( RHIBindlessReadRegistry::UnorderedAccess, index );
     }
 
     RHIPipelineStateHandle D3D12RHIDevice::createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages )
@@ -1431,77 +1380,39 @@ namespace sw
             if ( bHasPixelShader )
                 psoDesc.PS = { stages._pixel._bytecode.data(), stages._pixel._bytecode.size() };
             const RenderState& renderState = desc._renderState;
-            // 다른 백엔드와 같이 채우기 모드를 읽는다. SOLID 로 고정하면 Wireframe 요청이 DX12 에서만 조용히 솔리드가 된다.
-            psoDesc.RasterizerState.FillMode              = ( renderState._fillMode == FillMode::Wireframe )
-                                                              ? D3D12_FILL_MODE_WIREFRAME
-                                                              : D3D12_FILL_MODE_SOLID;
-            psoDesc.RasterizerState.CullMode              = ( renderState._cullMode == CullMode::Front )
-                                                              ? D3D12_CULL_MODE_FRONT
-                                                              : ( ( renderState._cullMode == CullMode::Back ) ? D3D12_CULL_MODE_BACK : D3D12_CULL_MODE_NONE );
-            psoDesc.RasterizerState.FrontCounterClockwise = renderState._frontFace == FrontFace::CounterClockwise ? TRUE : FALSE;
-            // 기본은 가까운 · 먼 평면에서 자른다 — DX11(DepthClipEnable) · Vulkan(depthClampEnable 끔) · GL(GL_DEPTH_CLAMP 끔)과 같다. 0 으로 두면 DX12 만 평면 밖 기하를 깊이 1 로 눌러 그린다
-            // (psoDesc{} 의 기본값이 FALSE 다). 시야 거리 설정(gv_viewDistanceScale)이 먼 평면을 당겨도 DX12 에서만 먼 기하가 남았다(useroptions distance 0.307, 나머지 0.665).
-            psoDesc.RasterizerState.DepthClipEnable = renderState._bEnableDepthClip != SW_FALSE ? TRUE : FALSE;
-            // 깊이 바이어스 — 다른 백엔드와 같은 상수 · 기울기 두 칸이다(FixedRenderState::_depthBias).
-            psoDesc.RasterizerState.DepthBias            = renderState._depthBias;
-            psoDesc.RasterizerState.SlopeScaledDepthBias = renderState._slopeScaledDepthBias;
-            psoDesc.SampleMask                           = MathUtil::kMaxUInt32;
-            psoDesc.PrimitiveTopologyType                = stages._bHasTessellation != SW_FALSE ? D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH : D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+            // 채우기 · 컬 · 깊이 자르기는 DX11 과 같은 함수로 옮긴다. psoDesc{} 의 0 기본값(깊이 자르기 끔)이 남으면 DX12 만 먼 평면 밖 기하를 깊이 1 로 눌러 그렸다.
+            RHIDxRenderState::fillRasterizer( renderState, psoDesc.RasterizerState );
+            psoDesc.SampleMask            = MathUtil::kMaxUInt32;
+            psoDesc.PrimitiveTopologyType = stages._bHasTessellation != SW_FALSE ? D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH : D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
             // 뎁스 전용은 RT 가 0 개다. 1 로 두고 R8G8B8A8 을 선언하면 실제로는 DSV 만 바인딩되는 것과 어긋난다.
             psoDesc.NumRenderTargets = stages._numRenderTargets;
             if ( psoDesc.NumRenderTargets > 8 )
                 psoDesc.NumRenderTargets = 8;
             psoDesc.BlendState.IndependentBlendEnable = TRUE; // 꺼 두면 0 번 값이 모든 타깃에 간다
-            // 쓰지 않는 칸도 유효한 계수여야 한다(0 은 D3D12_BLEND 값이 아니다). 쓰기 마스크는 0 이다 — 타깃이 없다.
-            for ( D3D12_RENDER_TARGET_BLEND_DESC& unusedTarget : psoDesc.BlendState.RenderTarget )
+            // 쓰지 않는 칸도 기본 상태로 채운다(0 은 D3D12_BLEND 값이 아니다). 쓰기 마스크는 0 이다 — 타깃이 없다.
+            const BlendTargetState unusedTarget{};
+            for ( UINT targetIndex = 0; targetIndex < D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT; ++targetIndex )
             {
-                unusedTarget.SrcBlend       = D3D12_BLEND_ONE;
-                unusedTarget.DestBlend      = D3D12_BLEND_ZERO;
-                unusedTarget.BlendOp        = D3D12_BLEND_OP_ADD;
-                unusedTarget.SrcBlendAlpha  = D3D12_BLEND_ONE;
-                unusedTarget.DestBlendAlpha = D3D12_BLEND_ZERO;
-                unusedTarget.BlendOpAlpha   = D3D12_BLEND_OP_ADD;
-                unusedTarget.LogicOp        = D3D12_LOGIC_OP_NOOP;
+                D3D12_RENDER_TARGET_BLEND_DESC& target = psoDesc.BlendState.RenderTarget[targetIndex];
+                const bool                      bUsed  = targetIndex < psoDesc.NumRenderTargets;
+                RHIDxRenderState::fillBlendTarget( bUsed ? renderState._arrBlendTarget[targetIndex < kMaxColorAttachments ? targetIndex : 0u] : unusedTarget, target );
+                target.LogicOp = D3D12_LOGIC_OP_NOOP;
+                if ( bUsed )
+                    psoDesc.RTVFormats[targetIndex] = DXGIFormatRow::toNative( desc._arrRTVFormat[targetIndex] );
+                else
+                    target.RenderTargetWriteMask = 0;
             }
-            for ( UINT rtvIndex = 0; rtvIndex < psoDesc.NumRenderTargets; ++rtvIndex )
-            {
-                auto&                   rtBlend = psoDesc.BlendState.RenderTarget[rtvIndex];
-                const BlendTargetState& source  = renderState._arrBlendTarget[rtvIndex < kMaxColorAttachments ? rtvIndex : 0u];
-                rtBlend.RenderTargetWriteMask   = static_cast<UINT8>( source._colorWriteMask ); // 비트가 같다(ColorWriteMask)
-                psoDesc.RTVFormats[rtvIndex]    = DXGIFormatRow::toNative( desc._arrRTVFormat[rtvIndex] );
-                rtBlend.BlendEnable             = source._bEnableBlend != SW_FALSE ? TRUE : FALSE;
-                rtBlend.SrcBlend                = RHIDxRenderState::toBlend<D3D12_BLEND>( source._sourceColor );
-                rtBlend.DestBlend               = RHIDxRenderState::toBlend<D3D12_BLEND>( source._destinationColor );
-                rtBlend.BlendOp                 = RHIDxRenderState::toBlendOp<D3D12_BLEND_OP>( source._colorOp );
-                rtBlend.SrcBlendAlpha           = RHIDxRenderState::toBlend<D3D12_BLEND>( source._sourceAlpha );
-                rtBlend.DestBlendAlpha          = RHIDxRenderState::toBlend<D3D12_BLEND>( source._destinationAlpha );
-                rtBlend.BlendOpAlpha            = RHIDxRenderState::toBlendOp<D3D12_BLEND_OP>( source._alphaOp );
-            }
+            // 스텐실 참조 값은 PSO 밖의 상태다 — 레코드에 두고 PSO 를 걸 때 함께 건다.
+            RHIDxRenderState::fillDepthStencil( renderState, psoDesc.DepthStencilState );
             if ( renderState._bEnableDepthTest != SW_FALSE )
             {
-                psoDesc.DepthStencilState.DepthEnable    = TRUE;
-                psoDesc.DepthStencilState.DepthWriteMask = ( renderState._bEnableDepthWrite != SW_FALSE )
-                                                             ? D3D12_DEPTH_WRITE_MASK_ALL
-                                                             : D3D12_DEPTH_WRITE_MASK_ZERO;
-                psoDesc.DepthStencilState.DepthFunc      = RHIDxRenderState::toCompare<D3D12_COMPARISON_FUNC>( renderState._depthCompare );
-                psoDesc.DSVFormat                        = DXGIFormatRow::toNative( desc._depthStencilFormat );
-                // 스텐실 참조 값은 PSO 밖의 상태다 — 레코드에 두고 PSO 를 걸 때 함께 건다.
-                psoDesc.DepthStencilState.StencilEnable                = renderState._bEnableStencil != SW_FALSE ? TRUE : FALSE;
-                psoDesc.DepthStencilState.StencilReadMask              = renderState._stencilReadMask;
-                psoDesc.DepthStencilState.StencilWriteMask             = renderState._stencilWriteMask;
-                psoDesc.DepthStencilState.FrontFace.StencilFailOp      = RHIDxRenderState::toStencilOp<D3D12_STENCIL_OP>( renderState._stencilFrontFail );
-                psoDesc.DepthStencilState.FrontFace.StencilDepthFailOp = RHIDxRenderState::toStencilOp<D3D12_STENCIL_OP>( renderState._stencilFrontDepthFail );
-                psoDesc.DepthStencilState.FrontFace.StencilPassOp      = RHIDxRenderState::toStencilOp<D3D12_STENCIL_OP>( renderState._stencilFrontPass );
-                psoDesc.DepthStencilState.FrontFace.StencilFunc        = RHIDxRenderState::toCompare<D3D12_COMPARISON_FUNC>( renderState._stencilFrontCompare );
-                psoDesc.DepthStencilState.BackFace.StencilFailOp       = RHIDxRenderState::toStencilOp<D3D12_STENCIL_OP>( renderState._stencilBackFail );
-                psoDesc.DepthStencilState.BackFace.StencilDepthFailOp  = RHIDxRenderState::toStencilOp<D3D12_STENCIL_OP>( renderState._stencilBackDepthFail );
-                psoDesc.DepthStencilState.BackFace.StencilPassOp       = RHIDxRenderState::toStencilOp<D3D12_STENCIL_OP>( renderState._stencilBackPass );
-                psoDesc.DepthStencilState.BackFace.StencilFunc         = RHIDxRenderState::toCompare<D3D12_COMPARISON_FUNC>( renderState._stencilBackCompare );
+                psoDesc.DSVFormat = DXGIFormatRow::toNative( desc._depthStencilFormat );
             }
             else
             {
-                psoDesc.DepthStencilState.DepthEnable    = FALSE;
+                // 깊이 타깃이 없는 패스다. DSV 형식이 없으니 깊이 쓰기 · 스텐실도 끈다.
                 psoDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+                psoDesc.DepthStencilState.StencilEnable  = FALSE;
                 psoDesc.DSVFormat                        = DXGI_FORMAT_UNKNOWN;
             }
             psoDesc.SampleDesc.Count = 1;

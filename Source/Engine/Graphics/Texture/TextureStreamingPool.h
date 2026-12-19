@@ -59,8 +59,6 @@ namespace sw
         void abandonChange() { _pending = TextureStreamingReservation{}; }
         /** @brief 지금 텍스처 크기로 쥔 바이트입니다. */
         uint64 getBytes() const { return _current.getBytes(); }
-        /** @brief 바꾸는 동안 함께 쥔 새 크기의 바이트입니다(바꾸지 않을 때 0). */
-        uint64 getPendingBytes() const { return _pending.getBytes(); }
 
     private:
         TextureStreamingReservation _current;

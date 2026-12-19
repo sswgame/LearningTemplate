@@ -10,6 +10,7 @@
 
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
 
 namespace sw::editor
 {

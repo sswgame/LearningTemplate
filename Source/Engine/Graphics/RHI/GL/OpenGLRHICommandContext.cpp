@@ -3,8 +3,10 @@
 #include "Engine/Graphics/RHI/GL/OpenGLRHICommandContext.h"
 
 #include "Core/Container/EnumArray.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Graphics/RHI/Backend/RHIIndirectDrawPath.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -157,6 +159,9 @@ namespace sw
             }
         };
 
+        /** @brief 디스패치(직접 · 간접) 뒤 이미지 스토어 결과를 이후 샘플링 · 읽기 · 업로드가 보게 하는 비트입니다. SSBO 는 transitionBuffer 가 따로 막는다. */
+        constexpr GLbitfield kAfterDispatchBarrierBits = GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT;
+
         /** @brief 버퍼를 이 상태로 옮길 때 기다릴 `glMemoryBarrier` 비트입니다. 0 이면 배리어를 내지 않는다. */
         constexpr auto kArrBufferStateBarrier = makeKeyedEnumTable<RHIBufferState, GLbitfield>( {
             {          RHIBufferState::Common,                                                                  0},
@@ -298,9 +303,9 @@ namespace sw
 
         const bool       bBindColor = beginInfo._bBindColor != SW_FALSE;
         const bool       bHasDepth  = beginInfo._depthTarget != nullptr;
-        const uint32     colorCount = bBindColor ? ( beginInfo._colorTargetCount > 0 ? beginInfo._colorTargetCount : 1u ) : 0u;
+        const uint32     colorCount = beginInfo.getBoundColorCount();
         RHITextureHandle colorHandles[kMaxColorAttachments]{};
-        for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount && attachmentIndex < kMaxColorAttachments; ++attachmentIndex )
+        for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount; ++attachmentIndex )
         {
             colorHandles[attachmentIndex] = beginInfo._arrColorTarget[attachmentIndex];
         }
@@ -491,20 +496,6 @@ namespace sw
         }
     }
 
-    void OpenGLRHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
-    {
-        const GLuint sourceName = _pDevice->resolveGlBuffer( copy.getSource() );
-        const GLuint targetName = _pDevice->resolveGlBuffer( copy.getReadback() );
-        if ( sourceName == 0 || targetName == 0 )
-            return;
-        // 복사용 바인딩 지점을 쓴다 — SSBO · 인다이렉트 바인딩을 건드리지 않는다.
-        glBindBuffer( GL_COPY_READ_BUFFER, sourceName );
-        glBindBuffer( GL_COPY_WRITE_BUFFER, targetName );
-        glCopyBufferSubData( GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, 0, static_cast<GLsizeiptr>( copy.getCopyBytes() ) );
-        glBindBuffer( GL_COPY_READ_BUFFER, 0 );
-        glBindBuffer( GL_COPY_WRITE_BUFFER, 0 );
-    }
-
     uint64 OpenGLRHICommandContext::findBufferBytes( RHIBufferHandle buffer ) const
     {
         return _pDevice->resolveGlBufferSize( buffer );
@@ -585,7 +576,7 @@ namespace sw
         // u5..u7 은 이미지 유닛(SW_GL_IMAGE_UNIT0 + 서수), 그 앞은 SSBO `kUAVBinding0 + slot`(= `-fvk-u-shift`)이다. GL 의 번호는 단계를 가리지 않아 그래픽스도 같은 자리다.
         const bool                     bImageSlot = slot >= shaderslot::kComputeTextureUAV0;
         const bool                     bBound     = index != kInvalidDescriptorIndex;
-        const RHIBindlessResourceEntry record     = bBound ? _pDevice->findBindlessUAV( RHIUnorderedAccessIndex{ index } ) : RHIBindlessResourceEntry{};
+        const RHIBindlessResourceEntry record     = bBound ? _pDevice->_bindless.findUAV( RHIUnorderedAccessIndex{ index } ) : RHIBindlessResourceEntry{};
         if ( bImageSlot )
         {
             const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = record._texture != nullptr ? _pDevice->resolveTexture( record._texture ) : nullptr;
@@ -611,14 +602,14 @@ namespace sw
         if ( slot < RHIShaderSlots::kBufferResourceCount )
         {
             // HLSL t# 는 시프트 없이 그대로 GL SSBO 바인딩 # 이다(common.hlsli SW_GL_BINDING).
-            const RHIBufferHandle buffer = bBound ? _pDevice->findBindlessBuffer( RHIBufferSRVIndex{ index } )._buffer : RHIBufferHandle{ 0 };
+            const RHIBufferHandle buffer = bBound ? _pDevice->_bindless.findBuffer( RHIBufferSRVIndex{ index } )._buffer : RHIBufferHandle{ 0 };
             const GLuint          ssbo   = buffer != nullptr ? _pDevice->resolveGlBuffer( buffer ) : 0;
             if ( bBound && ssbo == 0 )
                 _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "t", slot, index );
             glBindBufferBase( GL_SHADER_STORAGE_BUFFER, slot, ssbo );
             return;
         }
-        const RHITextureHandle                            texture = bBound ? _pDevice->findBindlessTexture( RHITextureSRVIndex{ index } ) : RHITextureHandle{ 0 };
+        const RHITextureHandle                            texture = bBound ? _pDevice->_bindless.findTexture( RHITextureSRVIndex{ index } ) : RHITextureHandle{ 0 };
         const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = texture != nullptr ? _pDevice->resolveTexture( texture ) : nullptr;
         const GLuint                                      name    = pRecord != nullptr ? pRecord->_texture : 0;
         if ( bBound && name == 0 )
@@ -645,7 +636,7 @@ namespace sw
         // 정상인 채로 메시가 하나도 그려지지 않는다.
         // 확인 방법: 쿠킹된 .spv 의 OpDecorate 를 읽으면 `PassCB DescriptorSet 0 Binding 0` 이 그대로 보인다.
         const bool                     bBound = index != kInvalidDescriptorIndex;
-        const RHIBindlessResourceEntry record = bBound ? _pDevice->findBindlessBuffer( RHIBufferSRVIndex{ index } ) : RHIBindlessResourceEntry{};
+        const RHIBindlessResourceEntry record = bBound ? _pDevice->_bindless.findBuffer( RHIBufferSRVIndex{ index } ) : RHIBindlessResourceEntry{};
         const GLuint                   ubo    = record._buffer != nullptr ? _pDevice->resolveGlBuffer( record._buffer ) : 0;
         if ( bBound && ubo == 0 )
             _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "b", slot, index );
@@ -714,12 +705,10 @@ namespace sw
 
     void OpenGLRHICommandContext::bindDrawPipeline( uint32& outMode )
     {
-        // 백엔드 계약(네 백엔드 같음): 등록된 그래픽스 PSO 없이 그리면 오류로 멈춘다. 기본 프로그램으로 대신 그리지 않는다 — PSO 가 0 이면
-        // 부르는 쪽이 드로우를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · PSO 를 걸지 않은 드로우).
-        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = _pDevice->_pipelineStates.get( _bindings._graphicsPSO );
-        if ( pPSO == nullptr || pPSO->_program == 0 )
-            reportFatalError( "GL draw without a registered graphics PSO (handle %#)", _bindings._graphicsPSO.getPacked() );
-        outMode = kArrGlPrimitive[pPSO->_topology];
+        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.get( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
+                                                                                  []( const OpenGLRHIDevice::OpenGLPipelineStateRecord& record )
+        { return record._program != 0; } );
+        outMode                                                = kArrGlPrimitive[pPSO->_topology];
         if ( outMode == GL_PATCHES )
             glPatchParameteri( GL_PATCH_VERTICES, 3 );
         glUseProgram( pPSO->_program ); // 디스패치가 프로그램을 바꾼다 — 드로우마다 건다
@@ -733,37 +722,10 @@ namespace sw
 
     uint32 OpenGLRHICommandContext::resolveComputeProgram() const
     {
-        // 백엔드 계약(네 백엔드 같음): 등록된 컴퓨트 PSO 없이 디스패치하면 오류로 멈춘다. 조용히 건너뛰지 않고 그래픽스 프로그램으로도 돌지 않는다 — PSO 가 0 이면
-        // 부르는 쪽이 디스패치를 건너뛰는 것이 렌더러의 규칙이라, 여기 닿은 것은 부르는 쪽의 결함이다(지운 핸들 · 컴퓨트 PSO 를 걸지 않은 디스패치).
-        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = _pDevice->_pipelineStates.get( _bindings._computePSO );
-        if ( pPSO == nullptr || pPSO->_program == 0 )
-            reportFatalError( "GL dispatch without a registered compute PSO (handle %#)", _bindings._computePSO.getPacked() );
+        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.get( _bindings._computePSO ), RHIBindPoint::Compute,
+                                                                                  []( const OpenGLRHIDevice::OpenGLPipelineStateRecord& record )
+        { return record._program != 0; } );
         return pPSO->_program;
-    }
-
-    void OpenGLRHICommandContext::drawArrays( uint32 vertexCount, uint32 instanceCount, uint32 startVertex )
-    {
-        const bool bNothingToDraw = vertexCount == 0 || instanceCount == 0;
-        if ( bNothingToDraw )
-            return;
-
-        GLenum mode{ GL_TRIANGLES };
-        bindDrawPipeline( mode );
-        if ( bindVertexInputsForDraw() == false )
-            return;
-
-        if ( instanceCount == 1 )
-            glDrawArrays( mode, static_cast<GLint>( startVertex ), static_cast<GLsizei>( vertexCount ) );
-        else
-            glDrawArraysInstanced( mode, static_cast<GLint>( startVertex ), static_cast<GLsizei>( vertexCount ), static_cast<GLsizei>( instanceCount ) );
-
-        glBindVertexArray( 0 );
-        glBindBuffer( GL_ARRAY_BUFFER, 0 );
-    }
-
-    void OpenGLRHICommandContext::drawNative( uint32 vertexCount, uint32 startVertex )
-    {
-        drawArrays( vertexCount, 1, startVertex );
     }
 
     void OpenGLRHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
@@ -771,13 +733,19 @@ namespace sw
         // startInstance 는 무시한다(GL 3.1 호환 glDrawArraysInstanced 에는 시작 인스턴스 인자가 없다).
         // 인스턴스 자리가 필요한 씬 드로우는 drawIndirect 와 인스턴스 슬롯 스트림을 쓴다.
         (void)startInstance;
-        drawArrays( vertexCount, instanceCount, startVertex );
-    }
+        GLenum mode{ GL_TRIANGLES };
+        bindDrawPipeline( mode );
+        if ( bindVertexInputsForDraw() == false )
+            return;
 
-    void OpenGLRHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
-    {
-        if ( _pDevice != nullptr )
-            _pDevice->writeConstantBuffer( write );
+        // 메시 VAO 가 없으면 디바이스 기본 VAO 로 그린다. 인스턴스가 하나면 glDrawArrays(언리얼 OpenGL RHI `RHIDrawPrimitive` 와 같은 분기).
+        if ( instanceCount == 1 )
+            glDrawArrays( mode, static_cast<GLint>( startVertex ), static_cast<GLsizei>( vertexCount ) );
+        else
+            glDrawArraysInstanced( mode, static_cast<GLint>( startVertex ), static_cast<GLsizei>( vertexCount ), static_cast<GLsizei>( instanceCount ) );
+
+        glBindVertexArray( 0 );
+        glBindBuffer( GL_ARRAY_BUFFER, 0 );
     }
 
     void OpenGLRHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )
@@ -788,8 +756,7 @@ namespace sw
         glUseProgram( resolveComputeProgram() );
         flushBindings( RHIBindPoint::Compute );
         glDispatchCompute( threadGroupCountX, threadGroupCountY, threadGroupCountZ );
-        // 이미지 스토어 결과를 이후 샘플링 · 읽기 · 업로드가 보도록 한다. SSBO 는 transitionBuffer 가 따로 막는다.
-        glMemoryBarrier( GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT );
+        glMemoryBarrier( kAfterDispatchBarrierBits );
     }
 
     void OpenGLRHICommandContext::setViewportNative( const RHIViewport& viewport )
@@ -818,51 +785,81 @@ namespace sw
         _pDevice->_recordingState._bScissorEnabled = SW_TRUE;
     }
 
-    void OpenGLRHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
+    void OpenGLRHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed )
     {
         const uint32          argumentBufferOffset = args.getArgumentOffset();
         const uint32          drawCount            = args.getCommandCount();
         const RHIBufferHandle countBuffer          = args.getCountBuffer();
-        const uint32          countBufferOffset    = args.getCountOffset();
-
+        const GLuint          argumentBuffer       = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
+        const GLuint          countName            = countBuffer != nullptr ? _pDevice->resolveGlBuffer( countBuffer ) : 0;
+        // 개수 버퍼(4.6) → 멀티(4.3) → 하나씩. 준 개수 버퍼가 부서졌으면 걸린 GL_PARAMETER_BUFFER 없이 부르지 않고 버린다.
+        const bool                bCountSupported = bIndexed ? glad_glMultiDrawElementsIndirectCount != nullptr : glad_glMultiDrawArraysIndirectCount != nullptr;
+        const bool                bMultiDraw      = bIndexed ? glad_glMultiDrawElementsIndirect != nullptr : glad_glMultiDrawArraysIndirect != nullptr;
+        const RHIIndirectDrawPath path            = RHIIndirectDrawPathInfo::select( countBuffer != nullptr, bCountSupported, countName != 0, bMultiDraw );
+        if ( path == RHIIndirectDrawPath::Drop )
+        {
+            SW_LOG_ERROR_ONCE_ID( "OpenGL.IndirectCountBufferDestroyed", "OpenGL 간접 드로우: 개수 버퍼 %# 가 부서져 드로우를 버린다", countBuffer.getPacked() );
+            return;
+        }
+        if ( argumentBuffer == 0 )
+            return;
+        // 메시를 걸지 않은 간접 드로우(GPU 입자 — SV_VertexID 로 정점을 만든다)는 정점 입력이 없는 PSO 라 빈 VAO 로 그린다(drawInstancedNative 와 같다).
         GLenum mode{ GL_TRIANGLES };
-        bindDrawPipeline( mode );
-
-        // 메시를 걸지 않은 간접 드로우(GPU 입자 — SV_VertexID 로 정점을 만든다)는 정점 입력이 없는 PSO 라 빈 VAO 로 그린다(drawArrays 와 같다).
-        const GLuint argumentBuffer = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
-        if ( argumentBuffer == 0 || bindVertexInputsForDraw() == false )
+        GLenum indexType{ GL_UNSIGNED_INT };
+        bool   bBound = false;
+        if ( bIndexed )
+        {
+            bBound = bindIndexedMeshForDraw( mode, indexType );
+        }
+        else
+        {
+            bindDrawPipeline( mode );
+            bBound = bindVertexInputsForDraw();
+        }
+        if ( bBound == false )
             return;
         glBindBuffer( GL_DRAW_INDIRECT_BUFFER, argumentBuffer );
 
-        constexpr GLsizei stride  = sizeof( RHIDrawIndirectCommand );
-        const void*       pOffset = reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset ) );
-
-        if ( countBuffer != nullptr && glad_glMultiDrawArraysIndirectCount != nullptr )
+        const GLsizei stride  = static_cast<GLsizei>( bIndexed ? sizeof( RHIDrawIndexedIndirectCommand ) : sizeof( RHIDrawIndirectCommand ) );
+        const void*   pOffset = reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset ) );
+        if ( path == RHIIndirectDrawPath::CountBuffer )
         {
-            const GLuint count = _pDevice->resolveGlBuffer( countBuffer );
-            if ( count != 0 )
-                glBindBuffer( GL_PARAMETER_BUFFER, count );
-            glMultiDrawArraysIndirectCount( mode, pOffset, static_cast<GLintptr>( countBufferOffset ),
-                                            static_cast<GLsizei>( drawCount ), stride );
+            glBindBuffer( GL_PARAMETER_BUFFER, countName );
+            const GLintptr countOffset = static_cast<GLintptr>( args.getCountOffset() );
+            if ( bIndexed )
+                glMultiDrawElementsIndirectCount( mode, indexType, pOffset, countOffset, static_cast<GLsizei>( drawCount ), stride );
+            else
+                glMultiDrawArraysIndirectCount( mode, pOffset, countOffset, static_cast<GLsizei>( drawCount ), stride );
             glBindBuffer( GL_PARAMETER_BUFFER, 0 );
         }
-        else if ( drawCount > 1 && glad_glMultiDrawArraysIndirect != nullptr )
+        else if ( path == RHIIndirectDrawPath::MultiDraw )
         {
-            glMultiDrawArraysIndirect( mode, pOffset, static_cast<GLsizei>( drawCount ), stride );
+            if ( bIndexed )
+                glMultiDrawElementsIndirect( mode, indexType, pOffset, static_cast<GLsizei>( drawCount ), stride );
+            else
+                glMultiDrawArraysIndirect( mode, pOffset, static_cast<GLsizei>( drawCount ), stride );
         }
-        else if ( glad_glDrawArraysIndirect != nullptr )
+        else
         {
             for ( uint32 commandIndex = 0; commandIndex < drawCount; ++commandIndex )
             {
-                const void* pCmdOffset =
-                    reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset + commandIndex * stride ) );
-                glDrawArraysIndirect( mode, pCmdOffset );
+                const void* pCmdOffset = reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset + commandIndex * stride ) );
+                if ( bIndexed )
+                    glDrawElementsIndirect( mode, indexType, pCmdOffset );
+                else
+                    glDrawArraysIndirect( mode, pCmdOffset );
             }
         }
-
         glBindBuffer( GL_DRAW_INDIRECT_BUFFER, 0 );
-        glBindVertexArray( 0 );
-        glBindBuffer( GL_ARRAY_BUFFER, 0 );
+        if ( bIndexed )
+        {
+            unbindIndexedMesh();
+        }
+        else
+        {
+            glBindVertexArray( 0 );
+            glBindBuffer( GL_ARRAY_BUFFER, 0 );
+        }
     }
 
     bool OpenGLRHICommandContext::bindIndexedMeshForDraw( uint32& outMode, uint32& outIndexType )
@@ -899,10 +896,9 @@ namespace sw
     {
         // startInstance 는 drawInstanced 와 같이 무시한다(인스턴스 자리가 필요한 씬 드로우는 인스턴스 슬롯 스트림을 쓴다).
         (void)startInstance;
-        const bool bNothingToDraw = indexCount == 0 || instanceCount == 0;
-        GLenum     mode{ GL_TRIANGLES };
-        GLenum     indexType{ GL_UNSIGNED_INT };
-        if ( bNothingToDraw || bindIndexedMeshForDraw( mode, indexType ) == false )
+        GLenum mode{ GL_TRIANGLES };
+        GLenum indexType{ GL_UNSIGNED_INT };
+        if ( bindIndexedMeshForDraw( mode, indexType ) == false )
             return;
         const uint32 indexBytes = ( indexType == GL_UNSIGNED_SHORT ) ? 2u : 4u;
         const void*  pOffset    = reinterpret_cast<const void*>( static_cast<uintptr_t>( _bindings._geometry._index._offset + startIndex * indexBytes ) );
@@ -910,43 +906,6 @@ namespace sw
         unbindIndexedMesh();
     }
 
-    void OpenGLRHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
-    {
-        const uint32          argumentBufferOffset = args.getArgumentOffset();
-        const uint32          drawCount            = args.getCommandCount();
-        const RHIBufferHandle countBuffer          = args.getCountBuffer();
-        const uint32          countBufferOffset    = args.getCountOffset();
-        const GLuint          argumentBuffer       = _pDevice->resolveGlBuffer( args.getArgumentBuffer() );
-        GLenum                mode{ GL_TRIANGLES };
-        GLenum                indexType{ GL_UNSIGNED_INT };
-        if ( argumentBuffer == 0 || bindIndexedMeshForDraw( mode, indexType ) == false )
-            return;
-        glBindBuffer( GL_DRAW_INDIRECT_BUFFER, argumentBuffer );
-        constexpr GLsizei stride  = sizeof( RHIDrawIndexedIndirectCommand );
-        const void*       pOffset = reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset ) );
-        // drawIndirect 와 같은 순서 — 개수 버퍼(4.6) → 멀티(4.3) → 하나씩.
-        if ( countBuffer != nullptr && glad_glMultiDrawElementsIndirectCount != nullptr )
-        {
-            const GLuint count = _pDevice->resolveGlBuffer( countBuffer );
-            if ( count != 0 )
-                glBindBuffer( GL_PARAMETER_BUFFER, count );
-            glMultiDrawElementsIndirectCount( mode, indexType, pOffset, static_cast<GLintptr>( countBufferOffset ), static_cast<GLsizei>( drawCount ), stride );
-            glBindBuffer( GL_PARAMETER_BUFFER, 0 );
-        }
-        else if ( drawCount > 1 && glad_glMultiDrawElementsIndirect != nullptr )
-        {
-            glMultiDrawElementsIndirect( mode, indexType, pOffset, static_cast<GLsizei>( drawCount ), stride );
-        }
-        else if ( glad_glDrawElementsIndirect != nullptr )
-        {
-            for ( uint32 commandIndex = 0; commandIndex < drawCount; ++commandIndex )
-            {
-                glDrawElementsIndirect( mode, indexType, reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset + commandIndex * stride ) ) );
-            }
-        }
-        glBindBuffer( GL_DRAW_INDIRECT_BUFFER, 0 );
-        unbindIndexedMesh();
-    }
     void OpenGLRHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )
     {
         const uint32 argumentBufferOffset = args.getArgumentOffset();
@@ -961,7 +920,7 @@ namespace sw
         if ( glad_glDispatchComputeIndirect != nullptr )
             glDispatchComputeIndirect( static_cast<GLintptr>( argumentBufferOffset ) );
         glBindBuffer( GL_DISPATCH_INDIRECT_BUFFER, 0 );
-        glMemoryBarrier( GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT );
+        glMemoryBarrier( kAfterDispatchBarrierBits );
     }
 
     void OpenGLRHICommandContext::transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count )

@@ -56,25 +56,22 @@ namespace sw
             node._execute( passContext );
         }
 
-        RHIClosedCommandList recordRenderPass( RenderGraphNode* pNode, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList, bool bAlreadyBegun, RenderGraph::PassBarrierFn pfnPassBarrier )
+        /** @brief 병렬 레벨의 패스 하나를 제 리스트에 기록해 닫습니다. 엔트리는 몸통이 묶인 노드만, 리스트는 `prepareParallelCommandLists` 가 모두 마련한 것만 담는다(`collectLevelPasses`). */
+        RHIClosedCommandList recordRenderPass( RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList& cmdList, bool bAlreadyBegun, RenderGraph::PassBarrierFn pfnPassBarrier )
         {
-            const bool bNodeNotRecordable = pNode == nullptr || pCmdList == nullptr || pNode->_execute.isBound() == false;
-            if ( bNodeNotRecordable )
-                return pCmdList != nullptr && bAlreadyBegun ? pCmdList->closeCommandList() : RHIClosedCommandList{}; // 레벨 배리어는 이미 이 리스트에 있다
-
             // 레벨의 첫 리스트는 렌더 스레드가 이미 열어 배리어를 앞머리에 기록해 뒀다. 이어서 기록한다.
             if ( bAlreadyBegun == false )
-                pCmdList->beginCommandList();
-            recordPassBody( *pNode, listAccess, pCmdList, pfnPassBarrier );
-            return pCmdList->closeCommandList();
+                cmdList.beginCommandList();
+            recordPassBody( node, listAccess, &cmdList, pfnPassBarrier );
+            return cmdList.closeCommandList();
         }
 
         /**
-         * @brief `RenderGraph::compile` 의 단계들입니다. 활성 노드 사이의 의존 간선을 모으고, Kahn 위상 정렬을 레벨 단위로 돌리고, 순환이면 이름으로 알립니다.
+         * @brief `RenderGraph::compile` 의 단계들입니다. 노드 사이의 의존 간선을 모으고, Kahn 위상 정렬을 레벨 단위로 돌리고, 순환이면 이름으로 알립니다.
          */
         struct RenderGraphCompileInternal
         {
-            /** @brief 생산자에서 소비자로 향하는 인접 목록과 활성 노드 기준 진입 차수입니다. */
+            /** @brief 생산자에서 소비자로 향하는 인접 목록과 노드별 진입 차수입니다. */
             struct DependencyGraph
             {
                 unordered_map<size_t, vector<size_t>> _adjacency;
@@ -94,12 +91,12 @@ namespace sw
             };
 
             /** @brief 간선을 모읍니다 — 1) 같은 리소스의 쓰기 사슬(WAW), 2) 읽기와 그 생산자(RAW), 3) 그 읽기와 생산자 다음 쓰기(WAR). */
-            static void collectDependencyEdges( const vector<RenderGraphNode>& listNode, const vector<size_t>& listActiveIndex,
-                                                const unordered_map<hashed_string, RenderGraphResourceKind>& mapResourceKind, DependencyGraph& outGraph )
+            static void collectDependencyEdges( const vector<RenderGraphNode>& listNode, const unordered_map<hashed_string, RenderGraphResourceKind>& mapResourceKind,
+                                                DependencyGraph& outGraph )
             {
-                // 1. 리소스마다 그것을 쓰는 패스를 활성 등록 순서대로 모두 모은다.
+                // 1. 리소스마다 그것을 쓰는 패스를 등록 순서대로 모두 모은다.
                 unordered_map<hashed_string, vector<size_t>> mapResourceWriter;
-                for ( size_t nodeIndex : listActiveIndex )
+                for ( size_t nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
                 {
                     for ( const hashed_string& output : listNode[nodeIndex]._listOutput )
                     {
@@ -107,9 +104,9 @@ namespace sw
                     }
                 }
 
-                outGraph._adjacency.reserve( listActiveIndex.size() );
-                outGraph._mapInDegree.reserve( listActiveIndex.size() );
-                for ( size_t nodeIndex : listActiveIndex )
+                outGraph._adjacency.reserve( listNode.size() );
+                outGraph._mapInDegree.reserve( listNode.size() );
+                for ( size_t nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
                 {
                     outGraph._mapInDegree[nodeIndex] = 0;
                 }
@@ -124,7 +121,7 @@ namespace sw
                 }
 
                 // 3. 입력을 읽는 소비자마다 맞는 생산자를 찾는다.
-                for ( size_t consumerIndex : listActiveIndex )
+                for ( size_t consumerIndex = 0; consumerIndex < listNode.size(); ++consumerIndex )
                 {
                     for ( const hashed_string& input : listNode[consumerIndex]._listInput )
                     {
@@ -175,17 +172,17 @@ namespace sw
              * @brief Kahn 위상 정렬을 BFS 레벨 단위로 묶어 처리합니다.
              * @details 같은 레벨에 들어온 노드들은 서로 입출력 의존이 없어(동시에 in-degree 가 0이 됨) 안전하게 병렬 기록할 수 있다.
              */
-            static void scheduleLevels( const vector<RenderGraphNode>& listNode, const vector<size_t>& listActiveIndex, DependencyGraph& graph,
-                                        vector<hashed_string>& outListOrder, vector<vector<hashed_string>>& outListLevel )
+            static void scheduleLevels( const vector<RenderGraphNode>& listNode, DependencyGraph& graph, vector<hashed_string>& outListOrder,
+                                        vector<vector<hashed_string>>& outListLevel )
             {
                 deque<size_t> queueReady;
-                for ( size_t nodeIndex : listActiveIndex )
+                for ( size_t nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
                 {
                     if ( graph._mapInDegree[nodeIndex] == 0 )
                         queueReady.push_back( nodeIndex );
                 }
 
-                outListOrder.reserve( listActiveIndex.size() );
+                outListOrder.reserve( listNode.size() );
                 while ( queueReady.empty() == false )
                 {
                     const size_t           levelSize = queueReady.size();
@@ -259,7 +256,7 @@ namespace sw
         RHIClosedCommandList       _closed{};                  ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
         RenderGraph::PassBarrierFn _pfnPassBarrier{ nullptr }; ///< 패스 앞에 부른다(`RenderGraph::setPassBarrier`)
 
-        void record() { _closed = recordRenderPass( _pNode, *_pListAccess, _pPassCommandList, _bAlreadyBegun, _pfnPassBarrier ); }
+        void record() { _closed = recordRenderPass( *_pNode, *_pListAccess, *_pPassCommandList, _bAlreadyBegun, _pfnPassBarrier ); }
     };
 } // namespace sw
 
@@ -328,6 +325,16 @@ namespace sw
             pReuse->_idleRuns  = 0;
             return *pReuse;
         }
+
+        /** @brief 칸을 모두 놓습니다(칸을 만든 디바이스로). 요청 목록과 디바이스는 그대로다. */
+        void releaseSlots()
+        {
+            for ( Slot& slot : _listSlot )
+            {
+                slot._buffer.release( _pDevice );
+            }
+            _listSlot.clear();
+        }
     };
 
     RenderGraph::RenderGraph()
@@ -336,23 +343,15 @@ namespace sw
     {
     }
 
-    RenderGraph::~RenderGraph()                                   = default;
-    RenderGraph::RenderGraph( RenderGraph&& ) noexcept            = default;
-    RenderGraph& RenderGraph::operator=( RenderGraph&& ) noexcept = default;
+    RenderGraph::~RenderGraph() = default;
 
     void RenderGraph::releaseDeviceResources()
     {
-        if ( _pParallelScratch == nullptr )
-            return;
         _pParallelScratch->_listNodeCommandList.clear();
         _pParallelScratch->_pReturnCommandList.reset();
         _pParallelScratch->_listPassEntry.clear();
         _pParallelScratch->_pCommandListDevice = nullptr;
-        for ( BufferPool::Slot& slot : _pBufferPool->_listSlot )
-        {
-            slot._buffer.release( _pBufferPool->_pDevice );
-        }
-        _pBufferPool->_listSlot.clear();
+        _pBufferPool->releaseSlots();
         _pBufferPool->_listRequest.clear();
         _pBufferPool->_pDevice = nullptr;
     }
@@ -431,17 +430,26 @@ namespace sw
         return handle;
     }
 
+    /** @brief 패스 문맥의 선언 검사를 거친 표 항목 찾기입니다. 항목 형식이 표의 안쪽 형식이라 헤더에 둘 수 없어 friend 로 둔다. */
+    struct RenderGraphPassContextInternal
+    {
+        /** @brief 선언한 접근이면 표 항목입니다. 선언하지 않았거나 표에 없으면 `findDeclaredHandle` 이 오류를 남기고 nullptr 입니다. */
+        static const RenderGraphImportedResourceTable::Entry* findDeclaredEntry( const RenderGraphPassContext& context, const RenderGraphResourceAccess& access, uint32 slot )
+        {
+            const bool bFound = context.findDeclaredHandle( access, slot ) != 0;
+            return bFound ? context._pResourceTable->findEntry( access._resource, slot ) : nullptr;
+        }
+    };
+
     RHIBufferSRVIndex RenderGraphPassContext::findDeclaredSRV( const RenderGraphResourceAccess& access, uint32 slot ) const
     {
-        const bool                                           bFound = findDeclaredHandle( access, slot ) != 0;
-        const RenderGraphImportedResourceTable::Entry* const pEntry = bFound ? _pResourceTable->findEntry( access._resource, slot ) : nullptr;
+        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphPassContextInternal::findDeclaredEntry( *this, access, slot );
         return pEntry != nullptr ? pEntry->_srv : kInvalidDescriptorIndex;
     }
 
     RHIUnorderedAccessIndex RenderGraphPassContext::getBufferUAV( RenderGraphBufferUAV handle, uint32 slot ) const
     {
-        const bool                                           bFound = findDeclaredHandle( handle, slot ) != 0;
-        const RenderGraphImportedResourceTable::Entry* const pEntry = bFound ? _pResourceTable->findEntry( handle._name, slot ) : nullptr;
+        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphPassContextInternal::findDeclaredEntry( *this, handle, slot );
         return pEntry != nullptr ? pEntry->_uav : kInvalidDescriptorIndex;
     }
 
@@ -610,11 +618,7 @@ namespace sw
         BufferPool& pool = *_pBufferPool;
         if ( pool._pDevice != &device )
         {
-            for ( BufferPool::Slot& slot : pool._listSlot )
-            {
-                slot._buffer.release( pool._pDevice );
-            }
-            pool._listSlot.clear();
+            pool.releaseSlots();
             pool._pDevice = &device;
         }
         for ( BufferPool::Slot& slot : pool._listSlot )
@@ -759,10 +763,28 @@ namespace sw
         _listPlan.push_back( std::move( plan ) );
     }
 
-    void RenderGraph::collectReturnBarriers( RenderGraphExecutionContext& context )
+    void RenderGraph::clearLevelBarriers()
     {
         _listLevelBarrier.clear();
         _mapLevelBarrierIndex.clear();
+    }
+
+    void RenderGraph::recordPassSerial( RenderGraphExecutionContext& context, RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pList )
+    {
+        // 직렬 경로도 병렬과 같은 배리어 추론을 쓴다. 상태만 기록하고 배리어를 내지 않으면 전이가 패스 콜백 안 여기저기에서 즉흥적으로 일어난다.
+        clearLevelBarriers();
+        appendPassBarriers( context, node, listAccess );
+        issueBarriers( pList );
+        // 패스 문맥은 병렬 실행과 같은 함수가 만든다(`recordPassBody`) — 리스트를 빠뜨린 사본을 두지 않는다.
+        if ( node._execute.isBound() == false )
+            return;
+        recordPassBody( node, listAccess, pList, _pfnPassBarrier );
+        applyExitAccesses( context, node, listAccess );
+    }
+
+    void RenderGraph::collectReturnBarriers( RenderGraphExecutionContext& context )
+    {
+        clearLevelBarriers();
         for ( const RenderGraphResourceAccess& imported : _listImportedResource )
         {
             const optional<RenderGraphAccess> lastAccess = context.findAccess( imported._resource );
@@ -777,33 +799,16 @@ namespace sw
     bool RenderGraph::compile()
     {
         using Internal = RenderGraphCompileInternal;
-        _listCompiledExecutionOrder.clear();
-        _listCompiledLevel.clear();
-        _listQueueStep.clear();
-        _listFinalJoinBatch.clear();
-        _asyncBatchCount = 0;
-        _listPlan.clear();
-        _activePlanIndex = 0;
-
+        resetCompiledState();
         if ( _listNode.empty() )
             return false;
 
-        // 활성(컬링되지 않은) 노드 인덱스
-        vector<size_t> listActiveIndex;
-        listActiveIndex.reserve( _listNode.size() );
-        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
-        {
-            listActiveIndex.push_back( nodeIndex );
-        }
-        if ( listActiveIndex.empty() )
-            return false;
-
         Internal::DependencyGraph graph;
-        Internal::collectDependencyEdges( _listNode, listActiveIndex, _mapResourceKind, graph );
-        Internal::scheduleLevels( _listNode, listActiveIndex, graph, _listCompiledExecutionOrder, _listCompiledLevel );
-        if ( _listCompiledExecutionOrder.size() != listActiveIndex.size() )
+        Internal::collectDependencyEdges( _listNode, _mapResourceKind, graph );
+        Internal::scheduleLevels( _listNode, graph, _listCompiledExecutionOrder, _listCompiledLevel );
+        if ( _listCompiledExecutionOrder.size() != _listNode.size() )
         {
-            Internal::reportCycle( _listNode, graph, _listCompiledExecutionOrder.size(), listActiveIndex.size() );
+            Internal::reportCycle( _listNode, graph, _listCompiledExecutionOrder.size(), _listNode.size() );
             _listCompiledExecutionOrder.clear();
             _listCompiledLevel.clear();
             return false;
@@ -997,17 +1002,7 @@ namespace sw
 
             IRHICommandList* const pList = step._queue == RHIQueueKind::Graphics ? &graphicsList : pAsyncList;
             if ( pPass != nullptr )
-            {
-                _listLevelBarrier.clear();
-                _mapLevelBarrierIndex.clear();
-                appendPassBarriers( context, node, pPass->_listAccess );
-                issueBarriers( pList );
-                if ( node._execute.isBound() )
-                {
-                    recordPassBody( node, pPass->_listAccess, pList, _pfnPassBarrier );
-                    applyExitAccesses( context, node, pPass->_listAccess );
-                }
-            }
+                recordPassSerial( context, node, pPass->_listAccess, pList );
 
             if ( step._queue == RHIQueueKind::AsyncCompute && step._bEndsBatch != 0 )
             {
@@ -1039,21 +1034,7 @@ namespace sw
         {
             for ( const PlanPass& pass : listLevelPass )
             {
-                RenderGraphNode& node = _listNode[pass._nodeIndex];
-                // 직렬 경로도 같은 추론을 쓴다. 상태만 기록하고 배리어를 내지 않으면 전이가 패스 콜백 안 여기저기에서
-                // 즉흥적으로 일어난다. 경로가 둘이면 한쪽에만 수정이 들어간다.
-                // 배리어는 이 패스가 기록하는 것과 같은 리스트에 들어가야 한다(레벨처럼 앞으로 몰 수 없다).
-                _listLevelBarrier.clear();
-                _mapLevelBarrierIndex.clear();
-                appendPassBarriers( context, node, pass._listAccess );
-                issueBarriers( pCmdList );
-
-                // 패스 문맥은 병렬 · 큐 실행과 같은 함수가 만든다 — 직렬만 리스트를 빠뜨리던 사본(`uavBarrier` · `transition` 이 조용히 무동작)을 두지 않는다.
-                if ( node._execute.isBound() )
-                {
-                    recordPassBody( node, pass._listAccess, pCmdList, _pfnPassBarrier );
-                    applyExitAccesses( context, node, pass._listAccess );
-                }
+                recordPassSerial( context, _listNode[pass._nodeIndex], pass._listAccess, pCmdList );
             }
         }
         collectReturnBarriers( context );
@@ -1157,8 +1138,6 @@ namespace sw
     {
         // 엔트리 목록과 노드별 커맨드 리스트는 프레임을 넘어 다시 쓴다(`ParallelScratch`, 완전한 타입은 이 파일에만 있다).
         // 패스마다 프레임마다 새로 만들면 래퍼 하나에 백엔드 할당까지 프레임당 패스 수의 몇 배가 된다.
-        if ( _pParallelScratch == nullptr )
-            _pParallelScratch = make_unique<ParallelScratch>();
         if ( _pParallelScratch->_pCommandListDevice != &device )
         {
             // 지난 디바이스의 리스트만 버린다 — 그래프가 만든 버퍼는 이번 실행 앞에서 `allocateBuffers` 가 이 디바이스로 마련해 표에 적었다(디바이스가 바뀌면 그쪽이 다시 만든다).
@@ -1215,8 +1194,7 @@ namespace sw
         vector<ParallelPassEntry>& listPassEntry = scratch._listPassEntry;
         listPassEntry.clear();
         listPassEntry.reserve( listLevelPass.size() );
-        _listLevelBarrier.clear();
-        _mapLevelBarrierIndex.clear();
+        clearLevelBarriers();
 
         for ( const PlanPass& pass : listLevelPass )
         {
@@ -1287,9 +1265,6 @@ namespace sw
         }
     }
 
-    /**
-     * @brief 그래프 구성을 Mermaid 다이어그램 텍스트로 내보냅니다.
-     */
     string RenderGraph::describeCompiledOrder() const
     {
         if ( _listCompiledLevel.empty() )
@@ -1308,67 +1283,21 @@ namespace sw
             out.appendFormat( "  level %#\n", static_cast<uint32>( levelIndex ) );
             for ( const hashed_string& passName : _listCompiledLevel[levelIndex] )
             {
-                const auto nodeIt = std::find_if( _listNode.begin(), _listNode.end(), [&passName]( const RenderGraphNode& node )
-                { return node._name == passName; } );
+                const RenderGraphNode* pNode = findNode( passName );
                 out.appendFormat( "    %#", passName.c_str() );
-                if ( nodeIt == _listNode.end() )
+                if ( pNode == nullptr )
                 {
                     out.append( "\n" );
                     continue;
                 }
                 out.append( "  reads [" );
-                appendNames( nodeIt->_listInput );
+                appendNames( pNode->_listInput );
                 out.append( "] writes [" );
-                appendNames( nodeIt->_listOutput );
+                appendNames( pNode->_listOutput );
                 out.append( "]\n" );
             }
         }
-        // 컬링된 패스도 적는다. "왜 이 패스가 안 도나" 의 답이다.
         return string( out.c_str() );
-    }
-
-    string RenderGraph::exportToMermaid() const
-    {
-        StringBuilder<constant::buffer::kMax4096> builder;
-        builder.append( "graph TD\n" );
-        for ( const RenderGraphNode& node : _listNode )
-        {
-            const utf8* pPassLabel = node._name.c_str();
-
-            for ( const hashed_string& input : node._listInput )
-            {
-                builder.appendFormat( "    %# --> %#\n", input.c_str(), pPassLabel );
-            }
-            for ( const hashed_string& output : node._listOutput )
-            {
-                builder.appendFormat( "    %# --> %#\n", pPassLabel, output.c_str() );
-            }
-        }
-        return string( builder.view() );
-    }
-
-    /**
-     * @brief 그래프 의존 관계를 Graphviz DOT 다이어그램 서식으로 내보냅니다.
-     */
-    string RenderGraph::exportToDot() const
-    {
-        StringBuilder<constant::buffer::kMax4096> builder;
-        builder.append( "digraph RenderGraph {\n" );
-        for ( const RenderGraphNode& node : _listNode )
-        {
-            const utf8* pPassName = node._name.c_str();
-
-            for ( const hashed_string& input : node._listInput )
-            {
-                builder.appendFormat( "    \"%#\" -> \"%#\";\n", input.c_str(), pPassName );
-            }
-            for ( const hashed_string& output : node._listOutput )
-            {
-                builder.appendFormat( "    \"%#\" -> \"%#\";\n", pPassName, output.c_str() );
-            }
-        }
-        builder.append( "}\n" );
-        return string( builder.view() );
     }
 
     void RenderGraph::appendPassBarriers( RenderGraphExecutionContext& context, const RenderGraphNode& node, const vector<RenderGraphResourceAccess>& listAccess )
@@ -1385,33 +1314,27 @@ namespace sw
     {
         // 같은 자원을 여러 패스가 요구하면 한 번만 낸다(SceneDepth 처럼 여러 패스가 읽는 자원이 레벨마다 읽기 전이를
         // 여러 번 받지 않게 한다).
-        const RenderGraphExecutionContext::TrackedAccess before = context.transitionTo( access._resource, access._access );
-        const bool                                       bKnown = before._state != RenderGraphResourceState::Undefined;
+        const optional<RenderGraphAccess> before = context.transitionTo( access._resource, access._access );
         // UAV 쓰기 뒤의 UAV 읽기 · 쓰기는 상태가 그대로라도 앞 쓰기를 기다린다(UAV 배리어). UAV 읽기끼리는 기다릴 것이 없다(이미 그 상태 — 아래 같음 판정).
         const bool bUAVAfter   = access._access == RenderGraphAccess::UnorderedAccess || access._access == RenderGraphAccess::UnorderedAccessRead;
-        const bool bUAVChain   = bKnown && before._access == RenderGraphAccess::UnorderedAccess && bUAVAfter;
-        const bool bSameAccess = bKnown && before._access == access._access;
+        const bool bUAVChain   = before == RenderGraphAccess::UnorderedAccess && bUAVAfter;
+        const bool bSameAccess = before == access._access;
         if ( bSameAccess && bUAVChain == false )
             return; // 이미 그 상태다. 낼 배리어가 없다.
 
-        const RenderGraphResourceState after = isRenderGraphWriteAccess( access._access ) ? RenderGraphResourceState::Write : RenderGraphResourceState::Read;
-        const auto                     it    = _mapLevelBarrierIndex.find( access._resource );
+        const auto it = _mapLevelBarrierIndex.find( access._resource );
         if ( it != _mapLevelBarrierIndex.end() )
         {
             // 같은 레벨에서 읽기와 쓰기를 함께 요구하는 일은 compile() 이 갈라 놓아 생기지 않는다.
             // 그래도 들어오면 더 강한 쪽(쓰기)을 남긴다.
-            if ( after == RenderGraphResourceState::Write )
-            {
-                _listLevelBarrier[it->second]._after  = after;
+            if ( isRenderGraphWriteAccess( access._access ) )
                 _listLevelBarrier[it->second]._access = access._access;
-            }
             return;
         }
 
         RenderGraphBarrier barrier{};
         barrier._resource    = access._resource;
-        barrier._before      = before._state;
-        barrier._after       = after;
+        barrier._before      = before;
         barrier._access      = access._access;
         barrier._viewable    = access._viewable;
         barrier._queue       = queue;
@@ -1551,12 +1474,17 @@ namespace sw
         _listImportedResource.clear();
         releaseDeviceResources();
         _listNode.clear();
-        _listCompiledExecutionOrder.clear();
-        _listCompiledLevel.clear();
+        resetCompiledState();
         _mapNameToIndex.clear();
         _listResourceLifetime.clear();
         _mapResourceLifetimeIndex.clear();
         _mapResourceKind.clear();
+    }
+
+    void RenderGraph::resetCompiledState()
+    {
+        _listCompiledExecutionOrder.clear();
+        _listCompiledLevel.clear();
         _listQueueStep.clear();
         _listFinalJoinBatch.clear();
         _asyncBatchCount = 0;

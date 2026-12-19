@@ -46,17 +46,16 @@ namespace sw
 
     void GPUVertexAnimationPool::repack( const RHIUploadPhase& phase )
     {
-        IRHIDevice* const        pDevice                                 = &phase.getDevice();
-        constexpr RHIBufferUsage kUsage                                  = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
-        constexpr uint32         arrMinimum[SpanPolicy::kAllocatorCount] = { kMinWordCount };
-        constexpr uint32         arrMaximum[SpanPolicy::kAllocatorCount] = { kMaxWordCount };
+        IRHIDevice* const pDevice                                 = &phase.getDevice();
+        constexpr uint32  arrMinimum[SpanPolicy::kAllocatorCount] = { kMinWordCount };
+        constexpr uint32  arrMaximum[SpanPolicy::kAllocatorCount] = { kMaxWordCount };
         // 늘 새 버퍼로 다시 만든다(옛 버퍼는 장치가 프레임 지연으로 놓는다 — 정점 풀 · 모프 풀과 같은 규칙). 크기가 맞는다고 옛 버퍼를 그대로 쓰면 펜스를 기다리던
         // 반납 구간을 0 번부터 바로 덮는다. 평소 길(`placeAdded`)은 그 구간을 펜스가 지난 뒤에만 다시 쓴다. 못 만들면(장치 메모리 부족) 테이블 없이 번호만 나가지 않게
         // 구간 풀이 모든 자리를 지운다. 그 배치들은 그리지 않고, 다음 rebuild 가 다시 시도한다.
         const auto create = [&]( const uint32( &arrCapacity )[SpanPolicy::kAllocatorCount] )
         {
             _table.release( pDevice );
-            if ( _table.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), arrCapacity[0], kUsage, true, false, nullptr ) )
+            if ( _table.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), arrCapacity[0], kRHIStructuredReadUsage, true, false, nullptr ) )
                 return true;
             SW_LOG_ERROR_ID( "GPUVertexAnimationPool.CouldNotCreateVertex", "Could not create the vertex animation table (%# words) - meshes with vertex animation are not drawn", arrCapacity[0] );
             _listBuiltContentID.clear();
@@ -77,18 +76,9 @@ namespace sw
         IRHIDevice* const pDevice = &phase.getDevice();
         // 테이블은 베이크하고 나면 변하지 않는다. 목록(메시마다 내용 토큰 — 주소가 아니다)이 같고 `Busy` 로 미룬 업로드가 없으면 아무것도 하지 않는다.
         const bool bUploadRetry = _uploadRetry.consumeRetry();
-        bool       bSame        = _listBuiltContentID.size() == listMesh.size();
-        for ( size_t index = 0; bSame && index < listMesh.size(); ++index )
-        {
-            bSame = listMesh[index] != nullptr && _listBuiltContentID[index] == listMesh[index]->getContentID();
-        }
-        if ( bSame && bUploadRetry == false )
+        if ( Mesh::isSameContentList( listMesh, _listBuiltContentID ) && bUploadRetry == false )
             return;
-        _listBuiltContentID.clear();
-        for ( const Mesh* pMesh : listMesh )
-        {
-            _listBuiltContentID.push_back( pMesh != nullptr ? pMesh->getContentID() : IdentityToken{} );
-        }
+        Mesh::collectContentIDs( listMesh, _listBuiltContentID );
 
         // 반납한 구간은 이번 펜스 값을 GPU 가 끝낸 뒤에야 다시 내준다(앞 프레임이 아직 읽는 구간을 덮어쓰지 않는다).
         _spans.beginUpdate( *pDevice );
@@ -100,7 +90,7 @@ namespace sw
             const size_t needed = shaderslot::kVertexAnimationHeaderWords + pAnimation->_listFrameVertex.size() * shaderslot::kVertexAnimationWordsPerElement;
             if ( needed > kMaxWordCount )
             {
-                // 상한 초과는 오류다 — 이 메시는 풀에 없고(getBaseOf = kInvalidBase) 그 배치는 그리지 않는다(바인드 포즈로 대신 그리지 않는다, GPUMeshBatchBinding::_bDeformRefused).
+                // 상한 초과는 오류다 — 이 메시는 풀에 없고(getBaseOf = kInvalidPoolBase) 그 배치는 그리지 않는다(바인드 포즈로 대신 그리지 않는다, GPUMeshBatchBinding::_bDeformRefused).
                 SW_LOG_ERROR_ID( "GPUVertexAnimationPool.VertexAnimationPoolLimit", "Vertex animation pool limit exceeded (%# words, table needs %#) - that mesh is not drawn", kMaxWordCount, static_cast<uint32>( needed ) );
                 continue;
             }
@@ -132,9 +122,9 @@ namespace sw
     {
         const MeshVertexAnimation* pAnimation = ( pMesh != nullptr ) ? pMesh->findVertexAnimation() : nullptr;
         if ( pAnimation == nullptr )
-            return kInvalidBase;
+            return kInvalidPoolBase;
         const Entry* const pEntry = _spans.find( pAnimation->_contentID );
-        return ( pEntry != nullptr && pEntry->isPlaced() ) ? pEntry->_arrBase[0] : kInvalidBase;
+        return ( pEntry != nullptr && pEntry->isPlaced() ) ? pEntry->_arrBase[0] : kInvalidPoolBase;
     }
 
     void GPUVertexAnimationPool::release( IRHIDevice* pDevice )

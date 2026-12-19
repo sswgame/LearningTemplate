@@ -250,12 +250,7 @@ SW_TEST_CASE( FrameViewTargetTest, HistoryWithoutTextureIsNotReadable )
 
     test::FakeRHIDevice device;
     device._nextTexture = 1;
-    RHITextureDesc desc{};
-    desc._width             = 16;
-    desc._height            = 16;
-    desc._format            = RHIFormat::R16G16B16A16_FLOAT;
-    desc._bIsRenderTarget   = SW_TRUE;
-    desc._bIsShaderResource = SW_TRUE;
+    const RHITextureDesc desc = RHITextureDesc::makeColorTarget( 16, 16, RHIFormat::R16G16B16A16_FLOAT );
     SW_REQUIRE_TRUE( history.ensure( device, desc, "History" ) );
     SW_EXPECT_FALSE( history.isReadable() ); // 새 텍스처는 내용이 없어 이번 프레임은 버린다
     history.markWritten();

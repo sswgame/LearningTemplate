@@ -88,8 +88,8 @@ namespace sw
 
         /** @brief 대기 중인 프록시 갱신을 올린 순서대로 적용하고 비웁니다. */
         void applyPendingProxyUpdates();
-        /** @brief 등록된 확장들의 선언(등록 순서)을 @p outBuilder 에 채웁니다. 실행 콜백은 `RenderScope` 가 살아 있는 동안만 부르고 그 안에서 놓습니다. */
-        void copyDeclarations( ExtensionPassBuilder& outBuilder ) const;
+        /** @brief 등록된 확장들의 선언(등록 순서)을 한 빌더로 복사해 돌려줍니다. 실행 콜백은 `RenderScope` 가 살아 있는 동안만 부르고 그 안에서 놓습니다(돌려받은 빌더가 사라질 때). */
+        [[nodiscard]] ExtensionPassBuilder copyDeclarations() const;
         /** @brief 등록된 프록시 포인터를 번호 순서로 복사합니다(`RenderScope` 가 살아 있는 동안 유효하다). */
         void copyProxies( vector<IExtensionSceneProxy*>& outList ) const;
         /** @brief 그릴 수 없는 모듈 패스 · 요소의 오류를 키마다 한 번만 남기게 합니다. 처음이면 true 입니다. 키는 호출한 쪽이 정한 글입니다. */

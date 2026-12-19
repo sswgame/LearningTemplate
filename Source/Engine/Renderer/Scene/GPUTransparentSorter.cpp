@@ -6,6 +6,22 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct GPUTransparentSorterInternal
+        {
+            /** @brief 배치가 꼬리 [tailBase, tailBase + tailCount) 안에 온전히 들면 꼬리 번호 구간 [outBegin, outEnd) 를 채우고 true 입니다. */
+            static bool tryFindTailRange( const GPUMeshBatch& batch, uint32 tailBase, uint32 tailCount, uint32& outBegin, uint32& outEnd )
+            {
+                if ( tailBase > batch._instanceBase || batch._instanceBase + batch._instanceCount > tailBase + tailCount )
+                    return false;
+                outBegin = batch._instanceBase - tailBase;
+                outEnd   = outBegin + batch._instanceCount;
+                return true;
+            }
+        };
+    } // namespace
+
     vector<GPUTransparentSortKey>& GPUTransparentSorter::resizeKeys( size_t count )
     {
         _listKey.resize( count );
@@ -94,12 +110,10 @@ namespace sw
         listBatchFirstRank.assign( listBatch.size(), MathUtil::kMaxUInt32 );
         for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( listBatch.size() ); ++batchIndex )
         {
-            const GPUMeshBatch& batch          = listBatch[batchIndex];
-            const bool          bInsideTheTail = tailBase <= batch._instanceBase && batch._instanceBase + batch._instanceCount <= tailBase + tailCount;
-            if ( bInsideTheTail == false )
+            uint32 begin = 0;
+            uint32 end   = 0;
+            if ( GPUTransparentSorterInternal::tryFindTailRange( listBatch[batchIndex], tailBase, tailCount, begin, end ) == false )
                 continue;
-            const uint32 begin = batch._instanceBase - tailBase;
-            const uint32 end   = begin + batch._instanceCount;
             for ( uint32 tailIndex = begin; tailIndex < end; ++tailIndex )
             {
                 listBatchFirstRank[batchIndex] = MathUtil::min( listBatchFirstRank[batchIndex], ( *listRank )[tailIndex] );
@@ -125,9 +139,7 @@ namespace sw
                     _listViewBatchHeadKey[position] = _listViewKey[firstRank];
                     continue;
                 }
-                GPUTransparentSortKey& noKey = _listViewBatchHeadKey[position];
-                noKey                        = GPUTransparentSortKey{};
-                noKey._sortKey               = kNoBatchHeadLayer;
+                _listViewBatchHeadKey[position] = makeNoBatchHeadKey();
             }
             placeParticles( vector_reference<const GPUTransparentSortKey>( _listViewBatchHeadKey ), listParticleKey, order._listParticleSlot );
         }
@@ -145,11 +157,10 @@ namespace sw
         }
         for ( const GPUMeshBatch& batch : listBatch )
         {
-            const bool bInsideTheTail = tailBase <= batch._instanceBase && batch._instanceBase + batch._instanceCount <= tailBase + tailCount;
-            if ( bInsideTheTail == false )
+            uint32 begin = 0;
+            uint32 end   = 0;
+            if ( GPUTransparentSorterInternal::tryFindTailRange( batch, tailBase, tailCount, begin, end ) == false )
                 continue;
-            const uint32 begin = batch._instanceBase - tailBase;
-            const uint32 end   = begin + batch._instanceCount;
             VectorUtil::sortRange( outListTailSlot.begin() + begin, outListTailSlot.begin() + end,
                                    [&listRank, tailBase]( uint32 slotA, uint32 slotB )
             { return listRank[slotA - tailBase] < listRank[slotB - tailBase]; } );

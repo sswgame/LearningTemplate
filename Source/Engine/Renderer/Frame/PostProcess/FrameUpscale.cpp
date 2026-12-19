@@ -34,22 +34,6 @@ namespace sw
         {
             /// `gv_upscaler` 의 FSR 1 선택지 순번입니다(engine.settings.xml 의 graphics.upscaler — off 0, spatial 1).
             static constexpr int32 kUpscalerSpatial = 1;
-
-            /// fsr1.hlsl 의 루트 상수입니다 — `SwRootConstants` 와 같은 순서 · 크기다.
-            struct RootConstants
-            {
-                uint32  _source{ 0 };
-                float32 _inputWidth{ 0.0f };
-                float32 _inputHeight{ 0.0f };
-                float32 _outputWidth{ 0.0f };
-                float32 _outputHeight{ 0.0f };
-                float32 _inputTextureWidth{ 0.0f }; ///< EASU: 원본 텍스처 전체 크기(게더 UV) — 입력 크기는 그 안의 뷰 사각형이다
-                float32 _inputTextureHeight{ 0.0f };
-                float32 _sharpness{ 0.0f };
-                uint32  _quarterTurns{ 0 }; ///< RCAS 가 미리 돌린 백버퍼에 쓸 때의 회전 수(fullscreen.hlsli). EASU 는 0
-            };
-            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/fsr1.hlsl", shaderslot::cbname::kRootConstants ),
-                           "fsr1.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
         };
     } // namespace
 
@@ -69,21 +53,19 @@ namespace sw
 
     void FrameUpscale::prepareUpscale( FrameViewTarget& view, uint32 viewportWidth, uint32 viewportHeight )
     {
-        using Internal                                  = FrameUpscaleInternal;
-        view._bUpscaleThisFrame                         = SW_FALSE;
-        const TransientAttachmentPool& pool             = view._transientPool;
-        const bool                     bSpatial         = _frameSettings._upscaler == Internal::kUpscalerSpatial;
-        const bool                     bSmaller         = view._outputRect._width < viewportWidth || view._outputRect._height < viewportHeight; // Present 원본(출력 공간)의 사각형이 화면보다 작다(풀 배율 · 자동 렌더 배율)
-        const bool                     bCandidate       = _pDevice != nullptr && bSpatial && bSmaller && view._settings._upscaleZoom == 0 && pool.hasSize();
-        const RenderGraphPassDesc*     pTonemap         = _pipeline.findTonemapPass();
-        const bool                     bPostChain       = pTonemap != nullptr && pTonemap->_type == RenderPassKind::Present;
-        const bool                     bReportPostChain = bCandidate && bPostChain && _bUpscalePostChainLogged == SW_FALSE;
-        if ( bReportPostChain )
+        using Internal                            = FrameUpscaleInternal;
+        view._bUpscaleThisFrame                   = SW_FALSE;
+        const TransientAttachmentPool& pool       = view._transientPool;
+        const bool                     bSpatial   = _frameSettings._upscaler == Internal::kUpscalerSpatial;
+        const bool                     bSmaller   = view._outputRect._width < viewportWidth || view._outputRect._height < viewportHeight; // Present 원본(출력 공간)의 사각형이 화면보다 작다(풀 배율 · 자동 렌더 배율)
+        const bool                     bCandidate = _pDevice != nullptr && bSpatial && bSmaller && view._settings._upscaleZoom == 0 && pool.hasSize();
+        const RenderGraphPassDesc*     pTonemap   = _pipeline.findTonemapPass();
+        const bool                     bPostChain = pTonemap != nullptr && pTonemap->_type == RenderPassKind::Present;
+        // 이 파이프라인은 Present 가 톤맵까지 한다 — 키울 톤맵한 중간 그림이 없다(EASU 는 톤맵한 색을 받는다). 데이터(파이프라인)와 설정이 맞지 않는 것을 알린다.
+        if ( bCandidate && bPostChain )
         {
-            // 이 파이프라인은 Present 가 톤맵까지 한다 — 키울 톤맵한 중간 그림이 없다(EASU 는 톤맵한 색을 받는다). 데이터(파이프라인)와 설정이 맞지 않는 것을 알린다.
-            SW_LOG_ERROR_ID( "FrameUpscale.PipelineTonemapsPresentPass", "Pipeline '%#' tonemaps in its Present pass - FSR 1 needs a tonemapped image to upscale, so this view is upscaled linearly",
-                             _pipeline.getDesc()._name.c_str() );
-            _bUpscalePostChainLogged = SW_TRUE;
+            SW_LOG_ERROR_ONCE_ID( "FrameUpscale.PipelineTonemapsPresentPass", "Pipeline '%#' tonemaps in its Present pass - FSR 1 needs a tonemapped image to upscale, so this view is upscaled linearly",
+                                  _pipeline.getDesc()._name.c_str() );
         }
         const bool bUpscale = bCandidate && bPostChain == false && _psoManager.getEnginePSO( RenderPassKind::UpscaleEasu ) != nullptr;
         if ( bUpscale == false )
@@ -91,12 +73,8 @@ namespace sw
             releaseUpscaleIntermediate( view );
             return;
         }
-        RHITextureDesc desc{};
-        desc._width             = viewportWidth;
-        desc._height            = viewportHeight;
-        desc._format            = RenderPassKindInfo::find( RenderPassKind::UpscaleEasu ).getColorFormats()[0]; // EASU PSO 와 같은 포맷 한 곳
-        desc._bIsRenderTarget   = SW_TRUE;
-        desc._bIsShaderResource = SW_TRUE;
+        // EASU PSO 와 같은 포맷 한 곳
+        const RHITextureDesc desc = RHITextureDesc::makeColorTarget( viewportWidth, viewportHeight, RenderPassKindInfo::find( RenderPassKind::UpscaleEasu ).getColorFormats()[0] );
         if ( view._upscaleIntermediate.ensure( *_pDevice, desc, "UpscaleIntermediate" ) == RHITextureEnsureResult::Failed )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameUpscale.FailedCreateFSRIntermediate", "Failed to create the FSR 1 intermediate (%#x%#, RGBA8 RT) - this view is upscaled linearly", viewportWidth, viewportHeight );
@@ -116,17 +94,17 @@ namespace sw
         // 원본은 Present 의 입력 선언이, 중간 RT 는 이 패스의 렌더 타깃 선언(`ViewGraphResource::upscaleIntermediate` — 키우는 뷰만 등록)이 레벨 콜백에서 옮겼다.
         IRHIPassCommandList& cmd = *context._pCmd;
         context.beginRenderPass( RHIRenderPassBeginInfo::color( view._upscaleIntermediate._texture, RHIRenderPassLoadOp::DontCare )
-                                     .setExtent( RHIPhysicalExtent{ view._upscaleIntermediate._width, view._upscaleIntermediate._height } ) );
+                                     .setExtent( RHIPhysicalExtent{ view._upscaleIntermediate._desc._width, view._upscaleIntermediate._desc._height } ) );
         context.setPipeline( _psoManager.getEnginePSO( RenderPassKind::UpscaleEasu ) );
         // 원본 — 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor 칸(fsr1.hlsl 이 같은 이름으로 읽는다). PSO 뒤에 건다(setPipelineState 가 슬롯 상태를 비운다).
-        FrameUpscaleInternal::RootConstants constants{};
+        shadermath::FSRRootConstants constants{};
         constants._source             = cmd.bindTextureParameter( EngineTextureRole::SourceColor, source._srv );
         constants._inputWidth         = static_cast<float32>( view.scaleToRect( source, true ) );
         constants._inputHeight        = static_cast<float32>( view.scaleToRect( source, false ) );
         constants._inputTextureWidth  = static_cast<float32>( source._width );
         constants._inputTextureHeight = static_cast<float32>( source._height );
-        constants._outputWidth        = static_cast<float32>( view._upscaleIntermediate._width );
-        constants._outputHeight       = static_cast<float32>( view._upscaleIntermediate._height );
+        constants._outputWidth        = static_cast<float32>( view._upscaleIntermediate._desc._width );
+        constants._outputHeight       = static_cast<float32>( view._upscaleIntermediate._desc._height );
         cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         cmd.draw( 3, 0 );
         cmd.endRenderPass();
@@ -140,10 +118,10 @@ namespace sw
         const RHIPipelineStateHandle pso = _psoManager.findOutputPSO( RenderPassKind::UpscaleRcas, targetFormat ); // 셋업에 없으면 멈춘다
         IRHIPassCommandList&         cmd = *context._pCmd;
         context.setPipeline( pso );
-        FrameUpscaleInternal::RootConstants constants{};
+        shadermath::FSRRootConstants constants{};
         constants._source       = cmd.bindTextureParameter( EngineTextureRole::SourceColor, view._upscaleIntermediate._srv );
-        constants._outputWidth  = static_cast<float32>( view._upscaleIntermediate._width ); // 픽셀 = 정점 UV × 중간 RT 크기(SV_Position 은 GL 기본 프레임버퍼에서 원점이 다르다)
-        constants._outputHeight = static_cast<float32>( view._upscaleIntermediate._height );
+        constants._outputWidth  = static_cast<float32>( view._upscaleIntermediate._desc._width ); // 픽셀 = 정점 UV × 중간 RT 크기(SV_Position 은 GL 기본 프레임버퍼에서 원점이 다르다)
+        constants._outputHeight = static_cast<float32>( view._upscaleIntermediate._desc._height );
         constants._sharpness    = _frameSettings._upscalerSharpness; // 사본을 뜰 때 0 아래를 잘랐다
         // 픽셀은 uv × 중간 RT 크기라 RCAS 픽셀 단계는 회전을 모른다. 정점 단계만 클립 위치를 돌린다(fullscreen.hlsli).
         constants._quarterTurns = quarterTurns;

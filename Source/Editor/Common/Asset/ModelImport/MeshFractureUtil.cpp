@@ -285,17 +285,8 @@ namespace sw::editor
                     cap._tag = tag;
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        const uint32  pointIndex = listIndex[index + corner];
-                        const float3& point      = listPoint3[pointIndex];
-                        MeshVertex&   vertex     = cap._arrVertex[corner];
-                        vertex.setPosition( point );
-                        vertex.setNormal( normal );
-                        vertex._arrUV[0]    = listPoint2[pointIndex]._x * fractureSettings._interiorUvScale;
-                        vertex._arrUV[1]    = listPoint2[pointIndex]._y * fractureSettings._interiorUvScale;
-                        vertex._arrColor[0] = interiorColor._x;
-                        vertex._arrColor[1] = interiorColor._y;
-                        vertex._arrColor[2] = interiorColor._z;
-                        vertex._arrColor[3] = interiorColor._w;
+                        const uint32 pointIndex = listIndex[index + corner];
+                        cap._arrVertex[corner]  = MeshVertex::make( listPoint3[pointIndex], normal, listPoint2[pointIndex] * fractureSettings._interiorUvScale, interiorColor );
                     }
                     // 넓이가 0 에 가까워도 남긴다. 일직선 세 점의 삼각형이 빠지면 옆면과의 이음이 끊긴다. 같은 점이 겹친 것만 뺀다.
                     if ( hasDistinctCorners( cap ) )
@@ -528,14 +519,7 @@ namespace sw::editor
                 const float3 normal = CharacterGeometryUtil::makeUnitOr( ( b - a ).cross( c - a ), float3{ 0.0f, 1.0f, 0.0f } );
                 for ( const float3* pPoint : { &a, &b, &c } )
                 {
-                    MeshVertex vertex{};
-                    vertex.setPosition( *pPoint );
-                    vertex.setNormal( normal );
-                    for ( float32& channel : vertex._arrColor )
-                    {
-                        channel = 1.0f;
-                    }
-                    inoutList.push_back( vertex );
+                    inoutList.push_back( MeshVertex::make( *pPoint, normal, float2{} ) );
                 }
             }
 

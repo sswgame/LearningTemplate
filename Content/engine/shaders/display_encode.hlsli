@@ -39,11 +39,11 @@ static const float kDisplayPQMaxNits = SW_DISPLAY_PQ_MAX_NITS;
 /// scRGB 의 1.0 이 뜻하는 휘도(nits) — C++ `DisplayEncoding::kScRGBReferenceNits`.
 static const float kDisplayScRGBReferenceNits = SW_DISPLAY_SCRGB_REFERENCE_NITS;
 
-/// 톤 곡선 번호(PassCB `g_DisplayOutput.y`) — C++ `ToneCurve`(PostProcessValues.h)와 같은 차례다.
-static const uint kToneCurveReinhard = 0u;
-static const uint kToneCurveACES     = 1u;
-static const uint kToneCurveAgx      = 2u;
-static const uint kToneCurveLUT      = 3u; // 곡선 단계는 Reinhard 와 같은 x / (x + 어깨) 로 담기만 하고, 뒤의 CameraGrade::applyLUT 가 선형 출력을 준다(Tony McMapface 의 입력 꼴)
+/// 톤 곡선 번호(PassCB `g_DisplayOutput.y`). 값은 binding_slots.hlsli `SW_TONE_CURVE_*`(C++ `ToneCurve`).
+static const uint kToneCurveReinhard = SW_TONE_CURVE_REINHARD;
+static const uint kToneCurveACES     = SW_TONE_CURVE_ACES;
+static const uint kToneCurveAgx      = SW_TONE_CURVE_AGX;
+static const uint kToneCurveLUT      = SW_TONE_CURVE_LUT; // 곡선 단계는 Reinhard 와 같은 x / (x + 어깨) 로 담기만 하고, 뒤의 CameraGrade::applyLUT 가 선형 출력을 준다(Tony McMapface 의 입력 꼴)
 
 /** @brief ACES 필름 곡선 근사입니다(Krzysztof Narkowicz 2015 "ACES Filmic Tone Mapping Curve" 의 공개 피팅). 결과는 선형이라 sRGB 로 부호화해 신호를 만든다. */
 static float3 DisplayEncode::applyACESFit( float3 x )

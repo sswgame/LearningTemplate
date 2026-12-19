@@ -7,6 +7,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -33,7 +34,7 @@ namespace sw
     } // namespace
 
     // EngineConfig 로드 실패 시에도 WindowSettings::_defaultRHI(cpp 기본값)와 같은 백엔드로 기동하도록 맞춥니다.
-    // 이 플랫폼에서 쓸 수 없으면 RHI::initialize 가 경고(RHI.ConfiguredBackendUnavailable)를 남기고 getDefaultPlatformBackend() 로 내려간다.
+    // 이 플랫폼에서 쓸 수 없으면 RHI::initialize 가 경고(RHI.ConfiguredBackendUnavailable)를 남기고 RHIAvailability::getPlatformDefaultBackend() 로 내려간다.
     SW_GLOBAL_VARIABLE( RHIBackend, gv_rhiBackend, RHIBackend::SW_RHI_BACKEND_DEFAULT, "Current RHI Backend" );
 
     RHIPipelineStateDesc::RHIPipelineStateDesc() noexcept
@@ -103,21 +104,29 @@ namespace sw
 
     bool RHITextureMipSpan::computeLayout( RHIFormat format, uint32 width, uint32 height, uint32 mip, RHITextureMipSpan& outSpan )
     {
-        const RHIFormatBlockInfo info                = RHIFormatInfo::getBlockInfo( format );
-        const bool               bInvalidBlockLayout = info._blockBytes == 0 || width == 0 || height == 0;
+        return tryComputeBlockLayout( RHIFormatInfo::getBlockInfo( format ), width, height, mip, outSpan );
+    }
+
+    bool RHITextureMipSpan::tryComputeBlockLayout( const RHIFormatBlockInfo& block, uint32 width, uint32 height, uint32 mip, RHITextureMipSpan& outSpan )
+    {
+        const bool bInvalidBlockLayout = block._blockBytes == 0 || width == 0 || height == 0;
         if ( bInvalidBlockLayout )
             return false;
-        const uint32 mipWidth  = ( width >> mip ) > 0 ? ( width >> mip ) : 1u;
-        const uint32 mipHeight = ( height >> mip ) > 0 ? ( height >> mip ) : 1u;
-        const uint32 blocksX   = MathUtil::divideAndRoundUp( mipWidth, info._blockWidth );
-        const uint32 blocksY   = MathUtil::divideAndRoundUp( mipHeight, info._blockHeight );
-        outSpan._pData         = nullptr;
-        outSpan._offsetBytes   = 0;
-        outSpan._rowBytes      = blocksX * info._blockBytes;
-        outSpan._sizeBytes     = outSpan._rowBytes * blocksY;
-        outSpan._width         = mipWidth;
-        outSpan._height        = mipHeight;
-        outSpan._mip           = mip;
+        const uint32 mipWidth  = MathUtil::max( width >> mip, 1u );
+        const uint32 mipHeight = MathUtil::max( height >> mip, 1u );
+        uint64       rowBytes  = 0;
+        uint64       sizeBytes = 0;
+        const bool   bFits     = ByteReader::tryMultiplyCounts( { MathUtil::divideAndRoundUp( mipWidth, block._blockWidth ), block._blockBytes }, rowBytes ) &&
+                           ByteReader::tryMultiplyCounts( { rowBytes, MathUtil::divideAndRoundUp( mipHeight, block._blockHeight ) }, sizeBytes ) && sizeBytes <= std::numeric_limits<uint32>::max();
+        if ( bFits == false )
+            return false;
+        outSpan._pData       = nullptr;
+        outSpan._offsetBytes = 0;
+        outSpan._rowBytes    = static_cast<uint32>( rowBytes );
+        outSpan._sizeBytes   = static_cast<uint32>( sizeBytes );
+        outSpan._width       = mipWidth;
+        outSpan._height      = mipHeight;
+        outSpan._mip         = mip;
         return true;
     }
 
@@ -141,6 +150,17 @@ namespace sw
         , _arrReserved{ 0 }
         , _placement{}
     {
+    }
+
+    RHITextureDesc RHITextureDesc::makeColorTarget( uint32 width, uint32 height, RHIFormat format ) noexcept
+    {
+        RHITextureDesc desc{};
+        desc._width             = width;
+        desc._height            = height;
+        desc._format            = format;
+        desc._bIsRenderTarget   = SW_TRUE;
+        desc._bIsShaderResource = SW_TRUE;
+        return desc;
     }
 
     RHITextureInfo RHITextureInfo::fromDesc( const RHITextureDesc& desc )
@@ -333,7 +353,7 @@ namespace sw
         else if ( RHIAvailability::isAvailable( currentBackend ) == false )
         {
             // 설정 · 사용자 설정이 고른 백엔드(지난 실행의 선택일 수 있다)가 이 빌드에 없다 - 기동은 하되 말없이 바꾸지 않는다(언리얼도 지원하는 RHI 로 내려가며 로그를 남긴다).
-            const RHIBackend platformBackend = getDefaultPlatformBackend();
+            const RHIBackend platformBackend = RHIAvailability::getPlatformDefaultBackend();
 #if defined( SW_PLATFORM_LINUX )
             // 설정 파일은 플랫폼 공용이고 기본값이 Direct3D 다 - 리눅스에서 그것을 못 쓰는 것은 고칠 일이 아니다.
             if ( currentBackend == RHIBackend::DirectX11 || currentBackend == RHIBackend::DirectX12 )
@@ -360,27 +380,11 @@ namespace sw
         gv_rhiBackend = currentBackend;
         SW_LOG_INFO_ID( "RHI.InitializingRHIBackend", "Initializing RHI with backend: %#", getBackendTypeName( currentBackend ) );
 
-        _device = engine::getSubsystem<RHIBackendRegistrySubsystem>().createDevice( currentBackend );
-        if ( _device == nullptr )
-        {
-            SW_LOG_ERROR_ID( "RHI.FailedCreateRHIDevice", "Failed to create RHI Device!" );
+        _initResult = startDevice( currentBackend );
+        if ( _initResult != RHIInitResult::Succeeded )
             return false;
-        }
-
-        _device->setRenderSurface( _pSurface );
-        _device->setVSync( _bVSync == SW_TRUE );
-        _device->setBindlessIndexValidatorSlot( &_bindlessIndexValidator ); // 렌더 스레드가 서기 전 — 붙은 검사는 백엔드를 바꿔도 그대로다
-
-        if ( _device->initialize() == false )
-        {
-            SW_LOG_ERROR_ID( "RHI.FailedInitializeRHIDevice", "Failed to initialize RHI Device!" );
-            _initResult = _device->getInitResult();
-            _device.reset();
-            return false;
-        }
 
         SW_LOG_INFO_ID( "RHI.RHIInitializedSuccessfully", "RHI initialized successfully." );
-        _initResult          = RHIInitResult::Succeeded;
         _committedRHIBackend = currentBackend;
         _pendingRHIBackend   = currentBackend;
         return true;
@@ -403,6 +407,29 @@ namespace sw
         if ( bRequiresRecreate == false || pSurface == nullptr )
             return true;
         return pSurface->recreateSurface();
+    }
+
+    RHIInitResult RHI::startDevice( RHIBackend backend )
+    {
+        _device = engine::getSubsystem<RHIBackendRegistrySubsystem>().createDevice( backend );
+        if ( _device == nullptr )
+        {
+            SW_LOG_ERROR_ID( "RHI.FailedCreateRHIDevice", "Failed to create RHI Device!" );
+            return RHIInitResult::Failed;
+        }
+
+        _device->setRenderSurface( _pSurface );
+        _device->setVSync( _bVSync == SW_TRUE );
+        _device->setBindlessIndexValidatorSlot( &_bindlessIndexValidator ); // 렌더 스레드가 서기 전 — 붙은 검사는 백엔드를 바꿔도 그대로다
+
+        if ( _device->initialize() == false )
+        {
+            SW_LOG_ERROR_ID( "RHI.FailedInitializeRHIDevice", "Failed to initialize RHI Device!" );
+            const RHIInitResult result = _device->getInitResult();
+            _device.reset();
+            return result;
+        }
+        return RHIInitResult::Succeeded;
     }
 
     bool RHI::recreateDevice( RHIBackend backend )
@@ -431,19 +458,8 @@ namespace sw
         }
 
         gv_rhiBackend = backend;
-        _device       = engine::getSubsystem<RHIBackendRegistrySubsystem>().createDevice( backend );
-        if ( _device == nullptr )
+        if ( startDevice( backend ) != RHIInitResult::Succeeded )
             return false;
-
-        _device->setRenderSurface( _pSurface );
-        _device->setVSync( _bVSync == SW_TRUE );
-        _device->setBindlessIndexValidatorSlot( &_bindlessIndexValidator ); // 렌더 스레드가 서기 전 — 붙은 검사는 백엔드를 바꿔도 그대로다
-
-        if ( _device->initialize() == false )
-        {
-            _device.reset();
-            return false;
-        }
 
         SW_LOG_INFO_ID( "RHI.SoftRecreatedDevice", "Soft-recreated device: %#", getBackendTypeName( backend ) );
         _committedRHIBackend = backend;
@@ -517,10 +533,5 @@ namespace sw
     {
         const RHIBackendInfo* pInfo = RHIBackendInfoTable::find( backend );
         return pInfo != nullptr ? pInfo->_pName : "Unknown";
-    }
-
-    RHIBackend RHI::getDefaultPlatformBackend()
-    {
-        return RHIAvailability::getPlatformDefaultBackend();
     }
 } // namespace sw

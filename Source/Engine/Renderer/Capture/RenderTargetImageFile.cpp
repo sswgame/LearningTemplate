@@ -3,13 +3,15 @@
 #include "Engine/Renderer/Capture/RenderTargetImageFile.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/WallClock.h"
 
 #include "Engine/Asset/Image/ImageFileWriter.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Renderer/Frame/FrameRendererUtil.h"
 
 namespace sw
 {
@@ -35,6 +37,21 @@ namespace sw
                 pOut[2] = pIn[2];
             }
             return FileUtil::writeFile( outFilePath, outBytes.data(), outBytes.size() ).has_value();
+        }
+
+        /**
+         * @brief IEEE half(16비트) 한 채널을 [0,1] 로 자른 8비트 값으로 바꿉니다.
+         * @details 톤매핑하지 않고 자른다 — 덤프는 그 단계에 무엇이 들어 있는지 보려는 것이다.
+         */
+        uint8 halfToUnorm8( uint16 bits )
+        {
+            constexpr uint16 kHalfSignBit = static_cast<uint16>( 1u << 15u );
+            const half       value        = half::fromBits( bits );
+            if ( ( bits & kHalfSignBit ) != 0u )
+                return 0; // 음수(-0 · 음의 NaN 포함)는 0으로 자른다.
+            if ( value.isFinite() == false )
+                return unorm8::fromFloat( 1.0f ).getRaw(); // Inf 나 NaN 은 눈에 띄게 흰색으로 둔다. unorm8::fromFloat 는 NaN 을 0 으로 만들어 따로 가른다.
+            return unorm8::fromFloat( value.toFloat() ).getRaw();
         }
 
         /** @brief 형식 하나를 RGBA8 로 푸는 방법입니다. */
@@ -183,7 +200,7 @@ namespace sw
                         Memory::copy( arrHalf, pPixel, sizeof( arrHalf ) );
                         for ( uint32 channel = 0; channel < 3; ++channel )
                         {
-                            pOut[channel] = FrameRendererUtil::halfToUnorm8( arrHalf[channel] );
+                            pOut[channel] = halfToUnorm8( arrHalf[channel] );
                         }
                         break;
                     }
@@ -245,5 +262,21 @@ namespace sw
         }
         SW_LOG_INFO_ID( "FrameRenderer.Screenshot", "Screenshot: %#×%# -> %#", width, height, string( outFilePath.str() ).c_str() );
         return true;
+    }
+
+    AbsolutePath RenderTargetImageFile::makeScreenshotPath( const LocalCalendarTime& localTime )
+    {
+        utf8 arrFileName[LocalCalendarTime::kFileNameTextLength + 1];
+        localTime.writeFileNameText( arrFileName );
+        StringBuilder<constant::buffer::kMax32> fileName;
+        fileName.appendFormat( "%#.png", arrFileName );
+        return ProcessRoots::get()._saved.join( kScreenshotFolderName ).join( fileName.view() );
+    }
+
+    AbsolutePath RenderTargetImageFile::makeScreenshotPathNow()
+    {
+        // 같은 초의 두 번째 사진(같은 프로세스든 다른 프로세스든)이 앞 사진을 덮지 않게 이름을 먼저 잡는다(`-2` …).
+        const AbsolutePath path = makeScreenshotPath( WallClock::getLocalCalendarNow() );
+        return FileUtil::reserveUniquePath( path.removeExtension(), PathText::getExtension( path.str() ), FileEntryKind::File );
     }
 } // namespace sw

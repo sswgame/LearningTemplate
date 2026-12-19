@@ -96,13 +96,7 @@ namespace sw
                 const RHIFormat partnerFormat   = exchangeFormat != RHIFormat::Unknown ? exchangeFormat : constant::render::kBackBufferFormat;
                 _format                         = RHICheckedTextureBlit::findCopyableFormat( constant::render::kBackBufferFormat, partnerFormat, bChannelSwizzle );
                 _bChannelSwizzle                = bChannelSwizzle ? SW_TRUE : SW_FALSE;
-                RHITextureDesc captureDesc{};
-                captureDesc._width             = width;
-                captureDesc._height            = height;
-                captureDesc._format            = _format;
-                captureDesc._bIsRenderTarget   = SW_TRUE;
-                captureDesc._bIsShaderResource = SW_TRUE;
-                if ( _texture.ensure( *_pDevice, captureDesc, "PresentCapture" ) == RHITextureEnsureResult::Failed )
+                if ( _texture.ensure( *_pDevice, RHITextureDesc::makeColorTarget( width, height, _format ), "PresentCapture" ) == RHITextureEnsureResult::Failed )
                     SW_LOG_ERROR_ID( "FrameRenderer.PresentCaptureTexture", "Present capture texture (%#x%#) could not be created - the present is not captured", width, height );
             }
 
@@ -124,12 +118,7 @@ namespace sw
                     return;
                 // 사본은 스왑체인 이미지와 크기 · 형식이 같아야 복사된다(`RHICheckedTextureBlit`). 회전 중이면 이미지 크기는 논리 크기와 너비 · 높이가 맞바뀐다.
                 const RHIPhysicalExtent image = _pDevice->getSurfaceRotation().getPhysicalExtent();
-                RHITextureDesc          desc{};
-                desc._width             = image._width;
-                desc._height            = image._height;
-                desc._format            = _pDevice->getBackBufferFormat();
-                desc._bIsRenderTarget   = SW_TRUE;
-                desc._bIsShaderResource = SW_TRUE;
+                const RHITextureDesc    desc  = RHITextureDesc::makeColorTarget( image._width, image._height, _pDevice->getBackBufferFormat() );
                 if ( _backBufferCopy.ensure( *_pDevice, desc, "BackBufferCopy" ) == RHITextureEnsureResult::Failed )
                 {
                     SW_LOG_ERROR_ID( "FrameRenderer.BackBufferCopyTexture", "Back buffer copy texture (%#x%#) could not be created - the swap chain image is not captured", image._width,
@@ -181,15 +170,8 @@ namespace sw
                                      string( attachmentName ).c_str() );
                     return false;
                 }
-                outFormat = RHIFormat::R8G8B8A8_UNORM;
-                for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
-                {
-                    if ( attachment._name == name )
-                    {
-                        outFormat = attachment._format;
-                        break;
-                    }
-                }
+                const RenderPassAttachment* pAttachment = _pipeline.getDesc().findAttachment( name );
+                outFormat                               = pAttachment != nullptr ? pAttachment->_format : RHIFormat::R8G8B8A8_UNORM;
                 if ( readbackOrLog( texture, attachmentName, outBytes, outLayout ) == false )
                     return false;
                 // 깊이 첨부는 네 백엔드 모두 텍셀마다 0..1 float32 하나로 읽힌다(스텐실 없음). 선언 포맷(D24S8)을 그대로 넘기면 바이트를 색으로 잘못 푼다.
@@ -227,7 +209,7 @@ namespace sw
             bool matchesOutput( uint32 width, uint32 height, RHIFormat format )
             {
                 // 캡처는 출력 크기와 `ensurePresent` 가 출력 RT 형식에 맞춰 고른 형식이다. 같은 형식이거나, 장치가 채널 순서를 바꿔 옮긴다.
-                const bool bSameSize   = _texture._width == width && _texture._height == height;
+                const bool bSameSize   = _texture._desc._width == width && _texture._desc._height == height;
                 const bool bSameFormat = RHICheckedTextureBlit::isFormatPairAllowed( format, _format, _bChannelSwizzle != SW_FALSE );
                 if ( bSameSize && bSameFormat )
                     return true;
@@ -238,7 +220,7 @@ namespace sw
                 {
                     SW_LOG_WARNING_ID( "FrameRenderer.PresentCaptureSkippedOutput",
                                        "Present capture skipped - the output render target (%#x%#, format %#) does not match the capture (%#x%#, format %#)", width, height,
-                                       static_cast<uint32>( format ), _texture._width, _texture._height, static_cast<uint32>( _format ) );
+                                       static_cast<uint32>( format ), _texture._desc._width, _texture._desc._height, static_cast<uint32>( _format ) );
                 }
                 return false;
             }

@@ -11,9 +11,10 @@
 
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -21,18 +22,6 @@ namespace sw
     {
         struct FrameDisplayEncodeInternal
         {
-            /// display_encode.hlsl 의 루트 상수입니다 — `SwRootConstants` 와 같은 순서 · 크기다.
-            struct RootConstants
-            {
-                uint32  _source{ 0 };
-                float32 _sourceWidth{ 0.0f };
-                float32 _sourceHeight{ 0.0f };
-                float32 _scale{ 1.0f };
-                uint32  _quarterTurns{ 0 }; ///< 미리 돌린 백버퍼에 쓸 때의 회전 수(fullscreen.hlsli)
-            };
-            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/display_encode.hlsl", shaderslot::cbname::kRootConstants ),
-                           "display_encode.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
-
             /// 장면 출력 RT 의 포맷 — `RenderPassKind::DisplayCompositeUI` · scRGB 인코딩의 고정 포맷과 같다(RenderPassKindInfo.cpp).
             static constexpr RHIFormat kSceneFormat = RHIFormat::R16G16B16A16_FLOAT;
             /// SDR 화면이 신호를 보이는 감마의 역 — display_encode.hlsli `kDisplaySignalGamma` 와 같은 정의다.
@@ -115,24 +104,21 @@ namespace sw
         if ( _bClearPending == SW_FALSE )
             return;
         _bClearPending = SW_FALSE;
-        cmd.prepareTextureForRenderTarget( _sceneTarget._texture );
-        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _sceneTarget._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
-        cmd.prepareTextureForRenderTarget( _uiTarget._texture );
-        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _uiTarget._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 0.0f } ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
+        clearTarget( cmd, _sceneTarget, 1.0f );
+        clearTarget( cmd, _uiTarget, 0.0f );
+    }
+
+    void FrameDisplayEncode::clearTarget( IRHICommandList& cmd, const RHITextureSlot& target, float32 alpha ) const
+    {
+        cmd.prepareTextureForRenderTarget( target._texture );
+        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( target._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, alpha } ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
     }
 
     RHITextureEnsureResult FrameDisplayEncode::ensureTarget( RHITextureSlot& target, RHIFormat format, uint32 width, uint32 height, const utf8* pDebugName ) const
     {
-        RHITextureDesc desc{};
-        desc._width             = width;
-        desc._height            = height;
-        desc._format            = format;
-        desc._bIsRenderTarget   = SW_TRUE;
-        desc._bIsShaderResource = SW_TRUE;
-
-        const RHITextureEnsureResult result = target.ensure( *_pDevice, desc, pDebugName );
+        const RHITextureEnsureResult result = target.ensure( *_pDevice, RHITextureDesc::makeColorTarget( width, height, format ), pDebugName );
         if ( result == RHITextureEnsureResult::Failed )
-            reportFatalError( "Failed to create the HDR display target %# (%#x%#, format %#) - the HDR back buffer cannot be presented", pDebugName, width, height, RHIFormatInfo::getName( format ) );
+            reportFatalError( "Failed to create the HDR display target %# (%#x%#, format %#) - the HDR back buffer cannot be presented", pDebugName, width, height, getEnumName( format ) );
         return result;
     }
 
@@ -180,14 +166,13 @@ namespace sw
         cmd.endRenderPass();
         cmd.prepareTextureForRenderTarget( _sceneTarget._texture );
         // 3) UI RT 를 비운다 — 다음 프레임의 화면 쓰기(Canvas · 렌더 스레드 UI)는 Load 로 열고, 아무도 쓰지 않은 프레임은 투명한 UI 를 합성한다.
-        cmd.prepareTextureForRenderTarget( _uiTarget._texture );
-        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _uiTarget._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 0.0f } ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
+        clearTarget( cmd, _uiTarget, 0.0f );
     }
 
     void FrameDisplayEncode::drawFullscreen( IRHICommandList& cmd, RHIPipelineStateHandle pso, RHITextureSRVIndex srv, float32 scale, uint32 quarterTurns ) const
     {
         cmd.setPipelineState( pso );
-        FrameDisplayEncodeInternal::RootConstants constants{};
+        shadermath::DisplayEncodeRootConstants constants{};
         constants._source       = cmd.bindTextureParameter( EngineTextureRole::SourceColor, srv );
         constants._sourceWidth  = static_cast<float32>( getWidth() );
         constants._sourceHeight = static_cast<float32>( getHeight() );

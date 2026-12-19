@@ -4,6 +4,8 @@
 
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"
 
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestRenderTargetViewParams )

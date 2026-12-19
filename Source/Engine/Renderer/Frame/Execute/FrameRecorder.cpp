@@ -74,6 +74,13 @@
 
 namespace sw
 {
+    // PassCB g_DisplayOutput 의 y(톤 곡선) · w(화면 버퍼)는 열거 값 그대로 간다 — 셰이더 번호(binding_slots.hlsli)와 어긋나면 여기서 컴파일이 멈춘다.
+    static_assert( static_cast<uint32>( RenderViewScreenBuffer::None ) == SW_SCREEN_BUFFER_NONE && static_cast<uint32>( RenderViewScreenBuffer::AmbientOcclusion ) == SW_SCREEN_BUFFER_AMBIENT_OCCLUSION );
+    static_assert( static_cast<uint32>( RenderViewScreenBuffer::Velocity ) == SW_SCREEN_BUFFER_VELOCITY && static_cast<uint32>( RenderViewScreenBuffer::PreTonemapHDRColor ) == SW_SCREEN_BUFFER_PRE_TONEMAP_HDR_COLOR );
+    static_assert( static_cast<uint32>( RenderViewScreenBuffer::ExposureFalseColor ) == SW_SCREEN_BUFFER_EXPOSURE_FALSE_COLOR );
+    static_assert( static_cast<uint32>( ToneCurve::Reinhard ) == SW_TONE_CURVE_REINHARD && static_cast<uint32>( ToneCurve::ACES ) == SW_TONE_CURVE_ACES );
+    static_assert( static_cast<uint32>( ToneCurve::Agx ) == SW_TONE_CURVE_AGX && static_cast<uint32>( ToneCurve::LUT ) == SW_TONE_CURVE_LUT );
+
     namespace
     {
         /// 블룸 세기(y) · 무릎(z)의 고정 값입니다. 문턱(x) · 산란(w)은 뷰의 후처리 값이 채운다.
@@ -145,8 +152,6 @@ namespace sw
         , _baseFallbackPSOBatchCount{ 0 }
         , _disabledInputRoleMask{ 0 }
         , _lastRenderedExtraViewCount{ 0 }
-        , _bMaterialBufferMissingLogged{ 0 }
-        , _bMissingColorTargetLogged{ 0 }
         , _bHasExecutedDepthPrepass{ 0 }
     {
         _pDebugChecks = IRenderDebugChecks::create(); // 개발 도구가 등록한 만들기 함수가 없으면(배포 · 전용 서버) 비어 있다
@@ -204,8 +209,6 @@ namespace sw
 
         _pCommandOwnerDevice = pDevice;
         _pCmd                = _frameCommand.get();
-        // 패스 컨텍스트 시드도 같은 리스트를 가리키게 한다(직렬 경로가 이것을 쓴다).
-        _state._frameContext._pCmd = _pCmd;
 
         if ( _pCmd == nullptr )
         {
@@ -468,7 +471,7 @@ namespace sw
         {
             context._passValues.setFloat4( names.get( EngineConstant::ShadowCascade0, cascadeIndex ), shadow._arrCascade[cascadeIndex] );
         }
-        context._passValues.setFloat4( names.get( EngineConstant::ShadowFilter ), ShadowFilter::makeShaderParams( ShadowFilter::getActiveMode( _state._settings._shadowFilter ), shadow._directionalPenumbraScale ) );
+        context._passValues.setFloat4( names.get( EngineConstant::ShadowFilter ), ShadowFilter::makeShaderParams( static_cast<ShadowFilterMode>( _state._settings._shadowFilter ), shadow._directionalPenumbraScale ) );
         // 접촉 그림자 채널은 프레임 공통이다(빛 목록이 프레임 공통이다) — 추가 뷰도 같은 값이다. 채널의 값은 목록 번호라 올라간 버퍼의 번호로 옮긴다
         // (상한을 넘은 프레임은 빛을 골라 줄여 번호가 당겨진다 — 빠진 빛의 채널은 빈 채널 -1).
         const float4& sourceLights                                            = _state._frameShadow._contactShadowLights;
@@ -638,11 +641,9 @@ namespace sw
         {
             if ( pass._type != type || pass._listResolvedColorOutput.empty() )
                 continue;
-            for ( const RenderPassAttachment& attachment : _pipelineResource.getDesc()._listAttachment )
-            {
-                if ( attachment._name == pass._listResolvedColorOutput[0]._attachment )
-                    return attachment._resolutionSpace;
-            }
+            const RenderPassAttachment* pAttachment = _pipelineResource.getDesc().findAttachment( pass._listResolvedColorOutput[0]._attachment );
+            if ( pAttachment != nullptr )
+                return pAttachment->_resolutionSpace;
         }
         return RenderResolutionSpace::Render;
     }
@@ -659,7 +660,7 @@ namespace sw
         // 주 시점의 기록 첨부(TAA · 볼륨 구름 · 볼륨 안개)가 새로 시작하면 렌더러의 지터 위상도 첫 표본부터다. 그 전에 흐른 프레임 수(앞 씬 · 대기)가 그림을 바꾸지 않는다.
         // 쉬던 패스가 다시 도는 프레임도 기록을 버리므로 여기에 든다. 기록 첨부가 쌓이지 않는 주 시점은 원점을 옮기지 않는다(옮기면 추가 뷰의 지터가 한 표본에 묶인다).
         // 추가 뷰는 원점을 옮기지 않고 같은 위상을 따른다. 늦게 생긴 뷰도 주 시점과 같은 프레임에 바퀴 처음에 닿아 사진 앞 정착이 모두를 함께 기다릴 수 있다.
-        if ( &view == _pMainView && view.hasRestartedAttachmentHistory() )
+        if ( &view == &_state.getMainView() && view.hasRestartedAttachmentHistory() )
             _state._temporalJitter.restart();
         // 지터는 렌더 공간 픽셀이다. 시간 업스케일이면 출력 픽셀마다 표본이 모이게 바퀴를 늘린다(`TemporalJitterSequence::computePhaseCount`).
         // 디더 문턱 오프셋도 이번 표본 번호로 정한다. TAA 가 없는 뷰는 0 이라 문턱이 고정이다.
@@ -771,27 +772,35 @@ namespace sw
     void FrameRecorder::prepareVisualizedAttachment( IRHICommandList& cmd ) const
     {
         // 개발 보기 `gpu.show <첨부>` — Present 가 선언하지 않은 첨부를 읽는다. 앞 레벨이 쓴 첨부라 같은 레벨의 다른 패스가 그것을 쓰지 않는다(쓰기 사슬).
-        const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
-        string                                  attachment;
-        const bool                              bNoInspector = isRenderingExtraView() || pInspector == nullptr;
-        if ( bNoInspector || pInspector->findVisualizedAttachment( attachment ) == false )
+        string                              attachment;
+        hashed_string                       name;
+        TransientAttachmentPool::Attachment target;
+        if ( tryFindVisualizedTarget( attachment, name, target ) == false )
             return;
-        const hashed_string                       name   = hashed_string::findInterned( attachment );
-        const TransientAttachmentPool::Attachment target = name.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( name );
         if ( target._texture != nullptr && target._bMemoryless == 0 ) // 메모리 없는 첨부는 셰이더 읽기 상태가 없다(아래 등록이 알린다)
             cmd.prepareTextureForShaderRead( target._texture );
     }
 
+    bool FrameRecorder::tryFindVisualizedTarget( string& outAttachment, hashed_string& outName, TransientAttachmentPool::Attachment& outTarget ) const
+    {
+        // 주 시점만 바꾼다 — 추가 뷰(CCTV · 렌더 텍스처)는 제 원본을 그대로 낸다.
+        const GPUPixelInspectorSubsystem* const pInspector   = _state._pPixelInspector;
+        const bool                              bNoInspector = isRenderingExtraView() || pInspector == nullptr;
+        if ( bNoInspector || pInspector->findVisualizedAttachment( outAttachment ) == false )
+            return false;
+        outName   = hashed_string::findInterned( outAttachment );
+        outTarget = outName.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( outName );
+        return true;
+    }
+
     void FrameRecorder::registerVisualizedAttachment( FramePassContext& context )
     {
-        // 주 시점만 바꾼다 — 추가 뷰(CCTV · 렌더 텍스처)는 제 원본을 그대로 낸다. 없는 이름이면 원본을 그대로 둔다(개발 명령이 이미 이름을 알렸다).
-        const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
-        string                                  attachment;
-        const bool                              bNoInspector = isRenderingExtraView() || pInspector == nullptr;
-        if ( bNoInspector || pInspector->findVisualizedAttachment( attachment ) == false )
+        // 없는 이름이면 원본을 그대로 둔다(개발 명령이 이미 이름을 알렸다).
+        string                              attachment;
+        hashed_string                       name;
+        TransientAttachmentPool::Attachment target;
+        if ( tryFindVisualizedTarget( attachment, name, target ) == false )
             return;
-        const hashed_string                       name   = hashed_string::findInterned( attachment );
-        const TransientAttachmentPool::Attachment target = name.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( name );
         if ( target._texture == nullptr )
         {
             SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMissing", "gpu.show: attachment '%#' is not allocated in this view - showing the normal output", attachment.c_str() );
@@ -825,26 +834,7 @@ namespace sw
             if ( VectorUtil::contains( pass._listOutput, getSwapchainOutputName() ) )
                 _pLastSwapchainWriter = &pass;
         }
-        // 패스 종류가 쓰는 엔진 자원은 그래프보다 오래 산다(뷰가 가진 텍스처 · 프레임 그래프 버퍼의 이 뷰 칸) — 수명은 그래프 전체이고 "쓰지 않고 읽는다" 경고가 없다.
-        const RenderGraphResourceAccess arrEngineResource[] = {
-            ViewGraphResource::autoExposureHistory(),
-            ViewGraphResource::autoExposureTarget(),
-            ViewGraphResource::upscaleIntermediate(),
-            ViewGraphResource::shadowCacheLayer(),
-            ViewGraphResource::postProcessChainBeforeTonemap(),
-            ViewGraphResource::postProcessChainAfterTonemap(),
-            ViewGraphResource::depthHistory(),
-            ViewGraphResource::hzb(),
-            ViewGraphResource::occlusionTiles(),
-            ViewGraphResource::cullArgs(),
-            ViewGraphResource::cullVisibleInstances(),
-            ViewGraphResource::cullLODState(),
-            ViewGraphResource::occludedOrders(),
-        };
-        for ( const RenderGraphResourceAccess& resource : arrEngineResource )
-        {
-            _state._graph.declareResource( resource._resource, RenderGraphResourceKind::Persistent );
-        }
+        ViewGraphResource::declarePersistentResources( _state._graph );
         // 기록 첨부의 기록(`<첨부>History`)도 그래프보다 오래 산다 — 쓰는 패스가 끝에 복사하고 다음 프레임이 읽는다.
         for ( const RenderGraphPassDesc& pass : listPass )
         {
@@ -1215,7 +1205,7 @@ namespace sw
                     else if ( const optional<RHIBufferState> state = findRenderGraphBufferState( barrier._access ) )
                     {
                         // 그래프가 만든 버퍼의 첫 쓰기 — 앞 이름(앞 뷰의 그래프)이 같은 버퍼를 UAV 로 남겼으면 상태 전이가 없다. 그 쓰기를 기다린다.
-                        const bool bFirstUAVWrite = barrier._before == RenderGraphResourceState::Undefined && barrier._access == RenderGraphAccess::UnorderedAccess;
+                        const bool bFirstUAVWrite = barrier._before.has_value() == false && barrier._access == RenderGraphAccess::UnorderedAccess;
                         if ( entry._bGraphOwned && bFirstUAVWrite )
                         {
                             cmd.uavBarrier( entry.getBuffer() );
@@ -1400,10 +1390,9 @@ namespace sw
         if ( isPassKindEnabledInView( RenderPassKind::Lighting ) && isTiledLightingReady( view ) )
         {
             constexpr RHIBufferUsage kArgsUsage = RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw | RHIBufferUsage::ShaderResource;
-            constexpr RHIBufferUsage kListUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
             _state._graph.createBuffer( ViewGraphResource::deferredTileArgs()._name, RenderGraphBufferDesc{ static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ), kDeferredTileClassCount, kArgsUsage } );
             _state._graph.createBuffer( ViewGraphResource::deferredTileList()._name,
-                                        RenderGraphBufferDesc{ static_cast<uint32>( sizeof( uint32 ) ), kDeferredTileClassCount * view._deferredTileCapacity, kListUsage } );
+                                        RenderGraphBufferDesc{ static_cast<uint32>( sizeof( uint32 ) ), kDeferredTileClassCount * view._deferredTileCapacity, kRHIStructuredReadWriteUsage } );
         }
         if ( _pDevice != nullptr )
             _state._graph.allocateBuffers( *_pDevice, _viewResourceTable );

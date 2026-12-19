@@ -57,18 +57,9 @@ namespace sw
 
         /** @brief 패킷을 낼 수 있는지(기동 단계 `FrameRenderer` 가 섰는지) 반환합니다. */
         bool isInitialized() const;
-        /** @brief 마지막 프레임에 보임 판정으로 쉰 추가 뷰 수입니다(`RenderPacketViewSetup::getLastHiddenViewCount` — 감시 값 `RenderView.HiddenCount`). */
-        uint32 getLastHiddenViewCount() const { return _views.getLastHiddenViewCount(); }
-        /** @brief 마지막 프레임에 자리를 얻지 못한 추가 뷰 수입니다(`RenderPacketViewSetup::getLastOverflowViewCount` — 감시 값 `RenderView.OverflowCount`). */
-        uint32 getLastOverflowViewCount() const { return _views.getLastOverflowViewCount(); }
-        /** @brief 마지막 프레임의 자동 렌더 배율입니다(`RenderPacketViewSetup::getLastAutoRenderScale` — 감시 값 `Render.AutoRenderScale`). */
-        float32 getLastAutoRenderScale() const { return _views.getLastAutoRenderScale(); }
-        /** @brief 자동 렌더 배율을 고정합니다(0 = 풂, 개발 도구 전용 창구 — `RenderPacketViewSetup::setForcedAutoRenderScale`). */
-        void setForcedAutoRenderScale( float32 scale ) { _views.setForcedAutoRenderScale( scale ); }
-        /** @brief 자동 렌더 배율이 볼 열 상태를 고정합니다(Unknown = 풂, 개발 도구 전용 창구 — `RenderPacketViewSetup::setForcedThermalStatus`). */
-        void setForcedThermalStatus( ThermalStatus status ) { _views.setForcedThermalStatus( status ); }
-        /** @brief 추가 뷰 갱신 주기를 처음부터 셉니다(`RenderPacketViewSetup::restartViewSchedule` — 렌더러가 뷰 대상을 버릴 때 `EngineRenderer::discardViewTargets`). */
-        void restartViewSchedule() { _views.restartViewSchedule(); }
+        /** @brief 주 시점 · 자동 렌더 배율 · 추가 뷰 일정입니다. 감시 값(`RenderView.HiddenCount` 등) · 개발 도구의 고정 값 · 뷰 대상을 버릴 때의 일정 재시작이 여기로 간다. */
+        RenderPacketViewSetup&       getViewSetup() { return _views; }
+        const RenderPacketViewSetup& getViewSetup() const { return _views; }
         /** @brief 씬 스냅샷 빌더가 머티리얼이 달라도 배치를 합치는지 반환합니다(없으면 false). 백엔드 교체 뒤 로그가 읽습니다. */
         bool shouldMergeBatchesAcrossMaterials() const;
 

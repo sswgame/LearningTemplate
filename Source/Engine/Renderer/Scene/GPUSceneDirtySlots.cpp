@@ -12,13 +12,8 @@ namespace sw
         _listFlag.resize( slotCount, 0u );
         if ( slotCount >= oldCount )
             return;
-        size_t keptCount = 0;
-        for ( const uint32 slot : _listSlot )
-        {
-            if ( slot < slotCount )
-                _listSlot[keptCount++] = slot;
-        }
-        _listSlot.resize( keptCount );
+        VectorUtil::removeIf( _listSlot, [slotCount]( const uint32 slot )
+        { return slot >= slotCount; } );
     }
 
     void GPUSceneDirtySlots::mark( uint32 slot )
@@ -37,18 +32,11 @@ namespace sw
         VectorUtil::sort( _listSlot );
         for ( const uint32 slot : _listSlot )
         {
-            const bool bContinuesRun = outListRun.empty() == false && outListRun.back()._start + outListRun.back()._count == slot;
-            if ( bContinuesRun )
-            {
-                ++outListRun.back()._count;
-                continue;
-            }
-            if ( outListRun.size() >= maxRunCount )
+            if ( GPUInstanceDirtyRange::appendSlot( outListRun, slot, maxRunCount ) == false )
             {
                 outListRun.clear();
                 return false;
             }
-            outListRun.push_back( GPUInstanceDirtyRange{ slot, 1u } );
         }
         return true;
     }
