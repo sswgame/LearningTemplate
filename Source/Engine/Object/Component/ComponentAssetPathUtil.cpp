@@ -28,7 +28,7 @@ namespace sw
         {
             static const hashed_string& getDataPathType()
             {
-                static const hashed_string s_dataPathType( "DataPath" );
+                static const hashed_string s_dataPathType( DataPath::kTypeName );
                 return s_dataPathType;
             }
 

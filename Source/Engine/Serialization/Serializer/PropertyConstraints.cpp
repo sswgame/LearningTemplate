@@ -7,6 +7,10 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Serialization/Compose/AssetTags.h"
+#include "Engine/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Serialization/Reference/DataPath.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
@@ -209,11 +213,11 @@ namespace sw
         static const hashed_string kArrNameType[] = { hashed_string( PredefinedNameType::NameType_hashed_string ), hashed_string( PredefinedNameType::NameType_TagID ),
                                                       hashed_string( "FlagName" ),
                                                       hashed_string( "AttributeName" ),
-                                                      hashed_string( "AssetTagName" ),
-                                                      hashed_string( "DataPath" ),
+                                                      hashed_string( AssetTagName::kTypeName ),
+                                                      hashed_string( DataPath::kTypeName ),
                                                       hashed_string( "AssetID" ),
-                                                      hashed_string( "CatalogKey" ),
-                                                      hashed_string( "AssetRef" ) };
+                                                      hashed_string( CatalogKeyBase::kTypeName ),
+                                                      hashed_string( AssetRefBase::kTypeName ) };
         return VectorUtil::contains( kArrNameType, typeName );
     }
 
