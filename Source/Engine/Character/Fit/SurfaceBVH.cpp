@@ -47,7 +47,6 @@ namespace sw
         , _listSurface{}
         , _listTriangleSurface{}
         , _listTriangleLocal{}
-        , _listScratchHandle{}
     {
     }
 
@@ -141,15 +140,6 @@ namespace sw
         return true;
     }
 
-    bool SurfaceBVH::findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, GeometryRayHit& outHit, uint16 partFilter ) const
-    {
-        const optional<GeometryRayHit> hit = findNearestHit( origin, direction, maxDistance, _listScratchHandle, partFilter );
-        if ( hit.has_value() == false )
-            return false;
-        outHit = *hit;
-        return true;
-    }
-
     optional<GeometryRayHit> SurfaceBVH::findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
                                                          uint16 partFilter ) const
     {
@@ -206,15 +196,6 @@ namespace sw
             outListHit.push_back( SurfaceBVHInternal::makeRayHit( triangleHit, a, b, c, _listTriangleLocal[globalTriangle], surface._part ) );
         }
         VectorUtil::sort( outListHit, SurfaceBVHInternal::HitDistanceLess{} );
-    }
-
-    bool SurfaceBVH::findClosestPoint( const float3& point, float32 maxDistance, GeometryClosestPoint& outClosest, uint16 partFilter ) const
-    {
-        const optional<GeometryClosestPoint> closest = findClosestPoint( point, maxDistance, _listScratchHandle, partFilter );
-        if ( closest.has_value() == false )
-            return false;
-        outClosest = *closest;
-        return true;
     }
 
     optional<GeometryClosestPoint> SurfaceBVH::findClosestPoint( const float3& point, float32 maxDistance, vector<SlotHandle>& inoutListScratch, uint16 partFilter ) const

@@ -180,9 +180,25 @@ namespace sw
     }
 
     // 정점 목록은 reserve 하지 않는다. 입력마다 `reserve( size() + n )` 하면 그 크기만큼만 잡아 입력 수에 대해 제곱으로 옮겨 쓴다(push_back 은 두 배씩 자란다).
+    bool NavMeshGeometry::appendPoints( const void* pFirstPoint, uint32 pointCount, uint32 stride, const float4x4& world, const utf8* pWhat )
+    {
+        if ( NavMeshGeometryInternal::canIndexVertices( _listVertex.size(), pointCount ) == false )
+            return false;
+        // 정점마다가 아니라 행렬의 이동을 절대로 옮긴다. 원점을 옮긴 씬도 쿠킹(원점 0)과 같은 정점이 나와 타일의 입력 해시가 맞는다.
+        const float4x4 absoluteWorld = _worldOrigin.isZero() ? world : _worldOrigin.toAbsolute( world );
+        const size_t   base          = _listVertex.size();
+        const uint8*   pBytes        = static_cast<const uint8*>( pFirstPoint );
+        for ( uint32 pointIndex = 0; pointIndex < pointCount; ++pointIndex )
+        {
+            float3 localPoint{};
+            Memory::copy( &localPoint, pBytes + static_cast<size_t>( pointIndex ) * stride, sizeof( float3 ) );
+            _listVertex.push_back( float3::transform( localPoint, absoluteWorld ) );
+        }
+        return commitVerticesFrom( base, pWhat );
+    }
+
     bool NavMeshGeometry::addTriangles( const void* pFirstPoint, uint32 pointCount, uint32 stride, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area )
     {
-        using Internal                   = NavMeshGeometryInternal;
         const bool bInvalidTriangleInput = pFirstPoint == nullptr || pIndex == nullptr || pointCount == 0 || indexCount < 3 || stride < sizeof( float3 );
         if ( bInvalidTriangleInput )
             return false;
@@ -195,21 +211,9 @@ namespace sw
                 return false;
             }
         }
-        if ( Internal::canIndexVertices( _listVertex.size(), pointCount ) == false )
+        const uint32 base32 = static_cast<uint32>( _listVertex.size() );
+        if ( appendPoints( pFirstPoint, pointCount, stride, world, "triangles" ) == false )
             return false;
-        // 정점마다가 아니라 행렬의 이동을 절대로 옮긴다. 원점을 옮긴 씬도 쿠킹(원점 0)과 같은 정점이 나와 타일의 입력 해시가 맞는다.
-        const float4x4 absoluteWorld = _worldOrigin.isZero() ? world : _worldOrigin.toAbsolute( world );
-        const size_t   base          = _listVertex.size();
-        const uint8*   pBytes        = static_cast<const uint8*>( pFirstPoint );
-        for ( uint32 pointIndex = 0; pointIndex < pointCount; ++pointIndex )
-        {
-            float3 localPoint{};
-            Memory::copy( &localPoint, pBytes + static_cast<size_t>( pointIndex ) * stride, sizeof( float3 ) );
-            _listVertex.push_back( float3::transform( localPoint, absoluteWorld ) );
-        }
-        if ( commitVerticesFrom( base, "triangles" ) == false )
-            return false;
-        const uint32 base32 = static_cast<uint32>( base );
         for ( uint32 indexIndex = 0; indexIndex < usedIndexCount; indexIndex += 3 )
         {
             _listIndex.push_back( base32 + pIndex[indexIndex + 0] );
@@ -222,25 +226,13 @@ namespace sw
 
     bool NavMeshGeometry::addTriangleList( const void* pFirstPosition, uint32 vertexCount, uint32 stride, const float4x4& world, uint8 area )
     {
-        using Internal                  = NavMeshGeometryInternal;
         const bool bInvalidTriangleList = pFirstPosition == nullptr || vertexCount < 3 || stride < sizeof( float3 );
         if ( bInvalidTriangleList )
             return false;
         const uint32 usable = vertexCount - vertexCount % 3;
-        if ( Internal::canIndexVertices( _listVertex.size(), usable ) == false )
+        const uint32 base32 = static_cast<uint32>( _listVertex.size() );
+        if ( appendPoints( pFirstPosition, usable, stride, world, "triangle list" ) == false )
             return false;
-        const float4x4 absoluteWorld = _worldOrigin.isZero() ? world : _worldOrigin.toAbsolute( world );
-        const size_t   base          = _listVertex.size();
-        const uint8*   pBytes        = static_cast<const uint8*>( pFirstPosition );
-        for ( uint32 vertexIndex = 0; vertexIndex < usable; ++vertexIndex )
-        {
-            float3 localPoint{};
-            Memory::copy( &localPoint, pBytes + static_cast<size_t>( vertexIndex ) * stride, sizeof( float3 ) );
-            _listVertex.push_back( float3::transform( localPoint, absoluteWorld ) );
-        }
-        if ( commitVerticesFrom( base, "triangle list" ) == false )
-            return false;
-        const uint32 base32 = static_cast<uint32>( base );
         for ( uint32 vertexIndex = 0; vertexIndex < usable; vertexIndex += 3 )
         {
             _listIndex.push_back( base32 + vertexIndex );

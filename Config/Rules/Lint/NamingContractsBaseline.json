@@ -136,7 +136,6 @@
     "Source/Engine/Audio/AudioSubsystem.h": {"try-out": 2},
     "Source/Engine/Audio/Graph/AudioGraphDef.h": {"try-out": 1},
     "Source/Engine/Behavior/ConditionExpr.cpp": {"mutable-query": 1},
-    "Source/Engine/Character/Fit/SurfaceBVH.h": {"try-out": 2},
     "Source/Engine/Character/Hit/RagdollComponent.cpp": {"try-out": 1},
     "Source/Engine/Character/PoseModifier/PoseModifierComponent.h": {"try-out": 2},
     "Source/Engine/Character/Socket/ResolvedSocketTable.h": {"try-out": 4},

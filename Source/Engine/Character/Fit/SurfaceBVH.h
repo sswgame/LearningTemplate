@@ -18,8 +18,8 @@ namespace sw
 {
     /**
      * @brief 삼각형 표면 BVH 입니다. 표면(부품)마다 위치와 인덱스를 복사해서 가지고, 삼각형 하나가 잎 하나입니다.
-     * @details 스크래치를 받지 않는 질의는 후보 목록을 멤버 스크래치에 받으므로 한 스레드만 묻습니다. 여러 스레드가 함께 묻는 자리(메시 모디파이어 Conform)는
-     *          스레드마다 후보 버퍼를 넘기는 오버로드를 씁니다. 위치가 바뀌면(`setSurfacePositions`) `build` 를 다시 부릅니다.
+     * @details 질의는 후보 목록을 부르는 쪽의 스크래치(`inoutListScratch`)에 받고 상태를 바꾸지 않아, 스크래치만 다르면 여러 스레드가 함께 묻습니다(피팅 연산 · 메시 모디파이어 Conform).
+     *          위치가 바뀌면(`setSurfacePositions`) `build` 를 다시 부릅니다.
      */
     class SW_API SurfaceBVH
     {
@@ -40,19 +40,13 @@ namespace sw
          */
         bool rebuildFromTriangles( vector_reference<const float3> listTriangle );
 
-        /** @brief 가장 가까운 교차를 찾습니다. @p partFilter 가 `kNoPart` 가 아니면 그 표면만 봅니다. */
-        [[nodiscard]] bool findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, GeometryRayHit& outHit,
-                                           uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
-        /** @brief `findNearestHit` 와 같되 후보를 @p inoutListScratch 에 받습니다. 상태를 바꾸지 않아 스크래치만 다르면 여러 스레드가 함께 묻습니다. 없으면 비었습니다. */
+        /** @brief 가장 가까운 교차를 찾습니다. @p partFilter 가 `kNoPart` 가 아니면 그 표면만 봅니다. 없으면 비었습니다. */
         [[nodiscard]] optional<GeometryRayHit> findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
                                                                uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
-        /** @brief 모든 교차를 거리 순으로 채웁니다(비우고 채움). 후보는 @p inoutListScratch 에 받아 스크래치만 다르면 여러 스레드가 함께 묻습니다. */
+        /** @brief 모든 교차를 거리 순으로 채웁니다(비우고 채움). */
         void collectHits( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch, vector<GeometryRayHit>& outListHit,
                           uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
-        /** @brief @p maxDistance 안에서 가장 가까운 표면 점을 찾습니다. */
-        [[nodiscard]] bool findClosestPoint( const float3& point, float32 maxDistance, GeometryClosestPoint& outClosest,
-                                             uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
-        /** @brief `findClosestPoint` 와 같되 후보를 @p inoutListScratch 에 받습니다(여러 스레드 질의용). 없으면 비었습니다. */
+        /** @brief @p maxDistance 안에서 가장 가까운 표면 점을 찾습니다. 없으면 비었습니다. */
         [[nodiscard]] optional<GeometryClosestPoint> findClosestPoint( const float3& point, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
                                                                        uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
 
@@ -72,10 +66,9 @@ namespace sw
         void getTriangle( uint32 globalTriangle, float3& outA, float3& outB, float3& outC ) const;
 
     private:
-        BVHTree3D                  _tree;
-        vector<Surface>            _listSurface;
-        vector<uint32>             _listTriangleSurface; /**< 전역 삼각형에서 표면 번호로 가는 매핑이다. */
-        vector<uint32>             _listTriangleLocal;   /**< 전역 삼각형에서 표면 안 삼각형 번호로 가는 매핑이다. */
-        mutable vector<SlotHandle> _listScratchHandle;   /**< 질의 후보를 담는 스크래치 버퍼다. */
+        BVHTree3D       _tree;
+        vector<Surface> _listSurface;
+        vector<uint32>  _listTriangleSurface; /**< 전역 삼각형에서 표면 번호로 가는 매핑이다. */
+        vector<uint32>  _listTriangleLocal;   /**< 전역 삼각형에서 표면 안 삼각형 번호로 가는 매핑이다. */
     };
 } // namespace sw

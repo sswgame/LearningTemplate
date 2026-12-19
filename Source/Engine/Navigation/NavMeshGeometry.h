@@ -147,6 +147,8 @@ namespace sw
          * @details 비유한 점이 경계에 들어가면 색인 · 타일 격자의 칸 수가 정수로 바뀌는 자리에서 UB 다. 더하는 길(삼각형 · 목록 · 높이장)이 모두 이것을 지난다.
          */
         [[nodiscard]] bool commitVerticesFrom( size_t base, const utf8* pWhat );
+        /** @brief @p pFirstPoint 부터 @p stride 바이트씩 건너 위치(float3) @p pointCount 개를 @p world 로 옮겨 붙이고 `commitVerticesFrom` 으로 맺습니다. 번호 상한을 넘으면 붙이지 않고 false 입니다(삼각형 · 목록이 함께 지난다). */
+        [[nodiscard]] bool appendPoints( const void* pFirstPoint, uint32 pointCount, uint32 stride, const float4x4& world, const utf8* pWhat );
 
     private:
         vector<float3>          _listVertex;

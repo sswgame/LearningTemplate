@@ -35,20 +35,21 @@ namespace sw
                                      vector<SurfaceBinding>& outListBinding )
     {
         outListBinding.assign( listPoint.size(), SurfaceBinding{} );
+        vector<SlotHandle> listScratch;
         for ( size_t pointIndex = 0; pointIndex < listPoint.size(); ++pointIndex )
         {
-            GeometryClosestPoint closest;
-            if ( sourceBVH.findClosestPoint( listPoint[pointIndex], maxDistance, closest ) == false )
+            const optional<GeometryClosestPoint> closest = sourceBVH.findClosestPoint( listPoint[pointIndex], maxDistance, listScratch );
+            if ( closest.has_value() == false )
                 continue;
             SurfaceBinding& binding = outListBinding[pointIndex];
-            binding._triangle       = closest._triangle;
-            binding._baryU          = closest._baryU;
-            binding._baryV          = closest._baryV;
-            const uint32 indexA     = source.getCornerVertexIndex( closest._triangle, 0 );
-            const uint32 indexB     = source.getCornerVertexIndex( closest._triangle, 1 );
-            const uint32 indexC     = source.getCornerVertexIndex( closest._triangle, 2 );
-            const float3 normal     = SurfaceTransferInternal::computeInterpolatedNormal( source, indexA, indexB, indexC, closest._baryU, closest._baryV );
-            binding._normalOffset   = ( listPoint[pointIndex] - closest._point ).dot( normal );
+            binding._triangle       = closest->_triangle;
+            binding._baryU          = closest->_baryU;
+            binding._baryV          = closest->_baryV;
+            const uint32 indexA     = source.getCornerVertexIndex( closest->_triangle, 0 );
+            const uint32 indexB     = source.getCornerVertexIndex( closest->_triangle, 1 );
+            const uint32 indexC     = source.getCornerVertexIndex( closest->_triangle, 2 );
+            const float3 normal     = SurfaceTransferInternal::computeInterpolatedNormal( source, indexA, indexB, indexC, closest->_baryU, closest->_baryV );
+            binding._normalOffset   = ( listPoint[pointIndex] - closest->_point ).dot( normal );
             binding._bBound         = SW_TRUE;
         }
     }
