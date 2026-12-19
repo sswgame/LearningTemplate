@@ -17,6 +17,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -94,7 +95,7 @@ namespace sw
     /**
      * @class StatCatalog
      * @brief `<StatCatalog><Stat id="enemies_killed" kind="Counter" name="Enemies" max="1000000"/><Achievement id="first_blood" stat="enemies_killed" threshold="1"/>…</StatCatalog>` 를 읽습니다.
-     * @details 알 수 없는 `kind` 는 오류이고 그 정의는 뺍니다. 같은 id 의 업적은 뒤의 것이 바꿉니다.
+     * @details 알 수 없는 `kind` 는 오류이고 그 정의는 뺍니다. 통계 · 업적의 id 가 겹치면 오류이고 파일째 거절합니다(`GameDataXML::addUnique`).
      */
     class SW_GAME_API StatCatalog : public XMLCatalog<StatCatalog>
     {
@@ -110,14 +111,11 @@ namespace sw
 
         StatCatalog();
 
-        /** @brief 코드로 정의를 추가합니다. 같은 id 가 있으면 교체합니다. */
-        void addStat( const StatDef& def );
+        const StatDef*         findStat( const hashed_string& id ) const { return _statCatalog.find( id ); }
+        const vector<StatDef>& getStats() const { return _statCatalog.getAll(); }
 
-        const StatDef*         findStat( const hashed_string& id ) const;
-        const vector<StatDef>& getStats() const { return _listStat; }
-
-        const AchievementDef*         findAchievement( const hashed_string& id ) const;
-        const vector<AchievementDef>& getAchievements() const { return _listAchievement; }
+        const AchievementDef*         findAchievement( const hashed_string& id ) const { return _achievementCatalog.find( id ); }
+        const vector<AchievementDef>& getAchievements() const { return _achievementCatalog.getAll(); }
 
     private:
         static constexpr const utf8* kXMLRootName = "StatCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -126,9 +124,8 @@ namespace sw
         [[nodiscard]] bool           loadAchievement( const XMLNode& node, ValidationContext& context );
 
     private:
-        vector<StatDef>                      _listStat;
-        unordered_map<hashed_string, uint32> _mapIndex;
-        vector<AchievementDef>               _listAchievement;
+        GameCatalog<StatDef>        _statCatalog;
+        GameCatalog<AchievementDef> _achievementCatalog;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<StatCatalog>::acquire` 로 한 벌을 받습니다. */

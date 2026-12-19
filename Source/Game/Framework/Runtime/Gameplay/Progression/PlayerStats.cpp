@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -14,6 +13,7 @@
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 
@@ -36,35 +36,9 @@ namespace sw
     // 카탈로그
     // ------------------------------------------------------------------------------
     StatCatalog::StatCatalog()
-        : _listStat{}
-        , _mapIndex{}
-        , _listAchievement{}
+        : _statCatalog{}
+        , _achievementCatalog{}
     {
-    }
-
-    void StatCatalog::addStat( const StatDef& def )
-    {
-        if ( def._id.empty() )
-            return;
-        const auto mapIter = _mapIndex.find( def._id );
-        if ( mapIter != _mapIndex.end() )
-        {
-            _listStat[mapIter->second] = def;
-            return;
-        }
-        _mapIndex[def._id] = static_cast<uint32>( _listStat.size() );
-        _listStat.push_back( def );
-    }
-
-    const StatDef* StatCatalog::findStat( const hashed_string& id ) const
-    {
-        const auto mapIter = _mapIndex.find( id );
-        return mapIter != _mapIndex.end() ? &_listStat[mapIter->second] : nullptr;
-    }
-
-    const AchievementDef* StatCatalog::findAchievement( const hashed_string& id ) const
-    {
-        return VectorUtil::findBy<&AchievementDef::_id>( _listAchievement, id );
     }
 
     XMLElementReadResult StatCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -79,15 +53,13 @@ namespace sw
 
     bool StatCatalog::loadStat( const XMLNode& node, ValidationContext& context )
     {
-
         // 칸 · 종류 이름 · 상한 >= 0 은 StatDef 의 PROPERTY 가 본다. 틀린 통계는 넣지 않는다(자르지 않는다).
         auto [def, bDefRead] = XMLFields::readProperties<StatDef>( node, context );
         if ( bDefRead == false )
             return false;
         if ( def._name.empty() )
             def._name = def._id.c_str();
-        addStat( def );
-        return true;
+        return GameDataXML::addUnique( def, context, _statCatalog );
     }
 
     bool StatCatalog::loadAchievement( const XMLNode& node, ValidationContext& context )
@@ -98,16 +70,7 @@ namespace sw
             return false;
         if ( def._name.empty() )
             def._name = def._id.c_str();
-        for ( AchievementDef& existing : _listAchievement )
-        {
-            if ( existing._id == def._id )
-            {
-                existing = def;
-                return true;
-            }
-        }
-        _listAchievement.push_back( def );
-        return true;
+        return GameDataXML::addUnique( def, context, _achievementCatalog );
     }
 
     // ------------------------------------------------------------------------------

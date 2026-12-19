@@ -36,6 +36,24 @@ SW_TEST_CASE( ProgressionCatalogsTest, StatReadsKindNameAndMax )
     SW_EXPECT_TRUE( pBest->_name == "Best Score" );
 }
 
+/** @brief [ProgressionCatalogsTest] 통계 · 업적의 id 가 겹치면 뒤의 것이 앞의 것을 덮지 않고 파일째 거절한다(오타 하나로 정의가 말없이 바뀌었다) */
+SW_TEST_CASE( ProgressionCatalogsTest, StatCatalogRefusesDuplicateIDs )
+{
+    StatCatalog catalog;
+    {
+        SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/><Stat id="kills" kind="Max"/></StatCatalog>)", "stats" ) );
+    }
+    SW_EXPECT_TRUE( catalog.getStats().empty() );
+    {
+        SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/>
+            <Achievement id="first" stat="kills" threshold="1"/><Achievement id="first" stat="kills" threshold="9"/></StatCatalog>)",
+                                                       "stats" ) );
+    }
+    SW_EXPECT_TRUE( catalog.getAchievements().empty() );
+}
+
 /** @brief [PlayerStatsSlotTest] 통계를 슬롯에 두 번 쓰고 지금 파일을 깨뜨리면 첫 세대 값으로 읽는다(경로를 받는 쓰기는 봉투가 없어 깨진 파일을 잡지 못했다) */
 SW_TEST_CASE( PlayerStatsSlotTest, CorruptSlotLoadsThePreviousGeneration )
 {
