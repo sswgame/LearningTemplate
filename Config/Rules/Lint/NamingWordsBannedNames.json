@@ -8490,6 +8490,10 @@
     "EditorCurveTestComponent": "EditorPropertyTestComponent — 인스펙터 편집기 시나리오의 테스트 프로퍼티는 컴포넌트 하나가 든다",
     "EditorSceneReferenceTestComponent": "EditorPropertyTestComponent — 인스펙터 편집기 시나리오의 테스트 프로퍼티는 컴포넌트 하나가 든다",
     "TypedHandleTestComponent": "EditorPropertyTestComponent — 인스펙터 편집기 시나리오의 테스트 프로퍼티는 컴포넌트 하나가 든다",
+    "getProbeResultCount": "NavWanderComponent::getAsyncPathResultCount — Probe 는 라이트 · 리플렉션 프로브(와 카메라 충돌 · 운영 상태 프로브)만(NamingCpp)",
+    "testbedNavWanderProbeResults": "testbedNavWanderAsyncPathResults(감시 값 TestbedNav.WanderAsyncPathResults) — Probe 는 라이트 · 리플렉션 프로브만(NamingCpp)",
+    "_probeResultCount": "_asyncPathResultCount — Probe 는 라이트 · 리플렉션 프로브만(NamingCpp)",
+    "_probeInterval": "NavWanderSettings::_asyncPathInterval — 떠돌이 · 스포너가 같이 적던 떠돌기 칸은 설정 구조체 하나다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
