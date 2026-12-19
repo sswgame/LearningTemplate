@@ -26,7 +26,8 @@
       "5. 자동 요약이나 재개 뒤에는 스킬을 다시 부르고 규칙 문서를 다시 읽는다.",
       "6. 한계가 있는 지름길은 `shortcut: <한계>, <언제 올릴지>` 주석을 달고, 보고 끝에 건너뛴 것 · 확인하지 못한 것 · 위험을 한두 줄로 적는다.",
       "7. 보고 본문은 지시문이 준 파일(없으면 scratchpad `reports/<갈래>.md`)에 쓰고, 돌려주는 것은 5 줄 이내다(find · web 은 파일 없이 5 줄). 중간 보고는 실패로 사용자 결정이 필요할 때만 한다. 셀 수 있는 일(위반 · 호출처 · 파일)은 세는 명령과 `남은 수 / 전체 수` 를 보고에 적는다.",
-      "8. 고칠 경로에 맞는 규칙 문서를 먼저 Read 한다(C++ → CppStyle, Python · CMake · HLSL → NamingCpp, 에디터 → EditorUI, 렌더 → Rendering, Android · 웹 → Platform, 테스트 · 시나리오 → Testing, 새 파일 → FolderLayout, 모두 docs/agents/). 큰 문서는 `## ` 제목을 Grep 해 맡은 절만 읽어도 된다. 표는 AGENTS.md 다."
+      "8. 고칠 경로에 맞는 규칙 문서를 먼저 Read 한다(C++ → CppStyle, Python · CMake · HLSL → NamingCpp, 에디터 → EditorUI, 렌더 → Rendering, Android · 웹 → Platform, 테스트 · 시나리오 → Testing, 새 파일 → FolderLayout, 모두 docs/agents/). 큰 문서는 `## ` 제목을 Grep 해 맡은 절만 읽어도 된다. 표는 AGENTS.md 다.",
+      "9. 도구 목록에 `advisor` 가 있으면 두 번 부른다: 접근을 정하기 전(고치는 작업자는 첫 고침 전)과 커밋 · 보고 전. 부르면 전체 기록이 넘어가므로 그 밖에는 막혔을 때만 부른다. 조언과 내가 모은 증거가 어긋나면 조용히 바꾸지 말고 한 번 더 불러 어긋남을 묻는다."
     ],
     "editors": {
       "_comment": "코드를 고치는 작업자(agentTypes)에게 context 뒤에 더 넣는 작업 규칙. 지시문마다 붙이던 상용구를 여기 한 곳에 둔다(사용자 2026-12-12). 작업 종류 표에서 edits 인 종류는 agentTypes 의 에이전트로만 띄울 수 있고, context 가 required 의 정규식을 모두 담는지 test_tool_policy 가 본다.",
@@ -44,8 +45,7 @@
         "- 남은 것은 커밋 본문 끝에 적는다(같은 결함이 있는 다른 위치 · 필요했지만 만들지 않은 공용 형식도 함께). 새 결함 후보는 이 갈래에서 바로 검사해 고치거나 근거를 적고, NEXT 줄이나 새 워크트리로 옮기지 않는다.",
         "- 같은 일의 정본은 docs/agents/CommonStructures.md 에서 먼저 찾는다. 있으면 쓰거나 넓히고 옆에 새로 만들지 않는다.",
         "- 따로 둘 근거는 둘뿐이다(합치면 성능이 숫자로 떨어짐 · 형식으로 막던 결함을 옮길 수 없음). 고칠 양 · '지금은 둘뿐' · 출력 · 바이트 · 칸이 바뀜은 근거가 아니다.",
-        "- 맡은 범위 · 완료 조건은 지시문이 정한다. 도는 동안 띄운 쪽이 요구를 덧붙이지 않으므로, 범위 밖의 일은 고치지 말고 커밋 본문 끝에 적는다.",
-        "- 도구 목록에 `advisor` 가 있으면 두 번 부른다: 첫 고침 전(접근을 정하기 전)과 커밋 · 보고 전. 부르면 전체 기록이 넘어가므로 그 밖에는 막혔을 때만 부른다. 조언과 내가 모은 증거가 어긋나면 조용히 바꾸지 말고 한 번 더 불러 어긋남을 묻는다."
+        "- 맡은 범위 · 완료 조건은 지시문이 정한다. 도는 동안 띄운 쪽이 요구를 덧붙이지 않으므로, 범위 밖의 일은 고치지 말고 커밋 본문 끝에 적는다."
       ],
       "required": [
         { "name": "C++ 표준(C++17 — concept · consteval 금지)", "anyOf": ["C\\+\\+17"] },
@@ -561,6 +561,24 @@
         "never"
       ],
       "hint": "린트 기준선(MagicLiterals · NamingWords · FolderLayout Baseline.json)은 손으로 고치지 않는다 — 내리는 것은 `py -3 -m Scripts lint <규칙> --ratchet`, 올리는 것은 통합에서만 `--accept <파일 · 폴더…>`(docs/agents/CppStyle.md \"Constants\" 의 래칫)."
+    },
+    {
+      "name": "no-agent-write-local-rules",
+      "tools": [
+        "Edit",
+        "Write",
+        "NotebookEdit",
+        "Bash",
+        "PowerShell",
+        "Monitor"
+      ],
+      "_comment": "git 밖 덮어쓰기 파일(hook_policy.py 의 LOCAL_RULES_PATH)은 규칙을 끄므로 사람만 손으로 만든다. 셸은 쓰기 꼴(리다이렉트 · Set-Content · cp · rm …)을 가리지 않고 이름이 나오면 건다(읽기는 Read 로 한다). shortcut: 변수로 조립한 경로 · 스크립트 파일 안의 쓰기는 못 본다, 그런 우회가 나오면 덮어쓰기 파일을 저장소 밖 사용자 폴더로 옮긴다.",
+      "path": "(?i)/HookRules\\.local\\.json$",
+      "shell": "(?i)HookRules\\.local\\.json",
+      "requiresAny": [
+        "never"
+      ],
+      "hint": "HookRules.local.json(규칙 하나를 끄는 실험 설정)은 에이전트가 만들거나 고치거나 지우지 않는다. 필요하면 사람에게 그 파일 내용(`{\"disableRule\": \"<규칙 이름>\"}`)을 알리고 사람이 손으로 만든다."
     },
     {
       "name": "no-per-folder-constants-header",

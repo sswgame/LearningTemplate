@@ -547,27 +547,75 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertNotIn("perf-skill-before-perf-work", self.find_refusal("Bash", {"command": "git commit -q -F msg.txt"}))
 
 
+class LocalOverrideTest(unittest.TestCase):
+    """git 밖 덮어쓰기 파일(LOCAL_RULES_PATH)은 금지가 아닌 규칙 하나만 끈다. 꼴이 틀리면 모든 도구 호출을 거절로 닫는다(파일 하나로 훅 전체가 꺼지지 않게)."""
+
+    def setUp(self):
+        folder = tempfile.mkdtemp()
+        self.saved = (hook_policy.STATE_DIR, hook_policy.LOCAL_RULES_PATH)
+        hook_policy.STATE_DIR = os.path.join(folder, "state")   # 사례마다 새 규칙 캐시. 앞 사례의 캐시가 덮어쓰기 파일 없음으로 판정해 둔 것을 쓰지 않게
+        hook_policy.LOCAL_RULES_PATH = os.path.join(folder, "HookRules.local.json")
+
+    def tearDown(self):
+        hook_policy.STATE_DIR, hook_policy.LOCAL_RULES_PATH = self.saved
+
+    def write_override(self, data: bytes):
+        Path(hook_policy.LOCAL_RULES_PATH).write_bytes(data)
+
+    def run_main(self, payload: dict):
+        """진입점을 이 프로세스에서 돌린다(패치한 경로가 subprocess 로는 넘어가지 않는다). (종료 코드, 낸 JSON 이나 None)."""
+        import io
+        saved = (sys.stdin, sys.stdout, sys.stderr)
+        sys.stdin = io.TextIOWrapper(io.BytesIO(json.dumps({"session_id": "local", **payload}).encode()))
+        sys.stdout, sys.stderr = io.TextIOWrapper(io.BytesIO()), io.StringIO()
+        try:
+            code = hook_policy.main()
+            written = sys.stdout.buffer.getvalue()
+        finally:
+            sys.stdin, sys.stdout, sys.stderr = saved
+        return code, (json.loads(written) if written else None)
+
+    def test_named_rule_is_the_only_one_skipped(self):
+        before = [rule["name"] for rule in hook_policy.RuleTable.build_cache()["table"]["_rules"]]
+        self.write_override('\ufeff{"disableRule": "ponytail-before-writing"}'.encode())   # PowerShell 이 붙이는 BOM 도 읽는다
+        table = hook_policy.RuleTable.build_cache()["table"]
+        self.assertEqual([name for name in before if name != "ponytail-before-writing"], [rule["name"] for rule in table["_rules"]])
+        self.assertIsNone(self.run_main({"hook_event_name": "PreToolUse", "tool_name": "Edit", "tool_input": {"file_path": "D:/P/docs/NEXT.md"}})[1])
+        context = self.run_main({"hook_event_name": "SubagentStart", "agent_id": "a", "agent_type": "scout"})[1]["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("규칙 ponytail-before-writing 을 껐다", context)
+
+    def test_broken_override_refuses_every_tool_call(self):
+        cases = {b"{ broken": "", b"": "", b'{"disableRules": ["ponytail-before-writing"]}': "꼴은", b'{"disableRule": ["a", "b"]}': "꼴은",
+                 b'{"disableRule": "no-such-rule"}': "HookRules.json 에 없다", b'{"disableRule": "no-git-stash"}': "금지(never)",
+                 b'{"disableRule": "no-agent-write-local-rules"}': "금지(never)", b"\xff\xfe{}": ""}
+        for data, words in cases.items():
+            self.write_override(data)
+            code, output = self.run_main({"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {"file_path": "D:/P/docs/NEXT.md"}})
+            self.assertEqual((code, output["hookSpecificOutput"]["permissionDecision"]), (0, "deny"), data)
+            self.assertIn(words, output["hookSpecificOutput"]["permissionDecisionReason"], data)
+        os.remove(hook_policy.LOCAL_RULES_PATH)   # 고치거나 지우면 바로 풀린다(깨진 표는 캐시에 남지 않는다)
+        self.assertEqual(self.run_main({"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {"file_path": "D:/P/docs/NEXT.md"}}), (0, None))
+
+    def test_agents_cannot_write_the_override_file(self):
+        def refusal(tool, tool_input):
+            decision = hook_policy.ToolPolicy({"hook_event_name": "PreToolUse", "session_id": "t", "tool_name": tool, "tool_input": tool_input}).on_pre_tool_use()
+            return decision["hookSpecificOutput"]["permissionDecisionReason"] if decision else ""
+
+        for tool, tool_input in (("Skill", {"skill": "ponytail"}), ("Read", {"file_path": "D:/P/docs/agents/FolderLayout.md"})):   # 앞선 규칙(글 쓰기 · 새 파일)을 채운다
+            hook_policy.ToolPolicy({"hook_event_name": "PostToolUse", "session_id": "t", "tool_name": tool, "tool_input": tool_input}).on_post_tool_use()
+        for tool, tool_input in (("Write", {"file_path": "D:\\P\\.claude\\hooks\\HookRules.local.json"}), ("Edit", {"file_path": "D:/P/.claude/hooks/hookrules.local.json"}),
+                                 ("Bash", {"command": "echo '{}' > .claude/hooks/HookRules.local.json"}), ("Bash", {"command": "cp a.json .claude/hooks/HookRules.lo''cal.json"}),
+                                 ("PowerShell", {"command": "'{}' | Out-File .claude\\hooks\\HookRules.local.json"}),
+                                 ("PowerShell", {"command": "Set-Content -Path .claude/hooks/HookRules.local.json -Value '{}'"})):
+            self.assertIn("no-agent-write-local-rules", refusal(tool, tool_input), (tool, tool_input))
+        self.assertNotIn("no-agent-write-local-rules", refusal("Write", {"file_path": "D:/P/.claude/hooks/HookRules.json"}))
+
+
 class RuleTableHeadTest(unittest.TestCase):
     """훅 규칙 표도 저장소 표와 같은 머리(`_comment` + `_` 접두 camelCase 칸 키)다. 훅은 표준 라이브러리만 쓰므로 머리 확인은 이 테스트가 한다."""
 
     def test_hook_tables_have_the_table_head(self):
         require_table(Path(__file__).with_name("HookRules.json"))
-
-
-    def test_local_override_skips_only_the_named_rule(self):
-        """git 밖 덮어쓰기 파일은 이름을 적은 규칙만 끈다. 파일이 없으면 표 그대로다."""
-        import tempfile
-        before = hook_policy.RuleTable.build_cache()["table"]["_rules"]
-        with tempfile.TemporaryDirectory() as folder:
-            local = os.path.join(folder, "HookRules.local.json")
-            Path(local).write_text('{"disableRules": ["ponytail-before-writing"]}', encoding="utf-8")
-            saved, hook_policy.LOCAL_RULES_PATH = hook_policy.LOCAL_RULES_PATH, local
-            try:
-                after = hook_policy.RuleTable.build_cache()["table"]["_rules"]
-            finally:
-                hook_policy.LOCAL_RULES_PATH = saved
-        self.assertEqual([rule["name"] for rule in before if rule["name"] not in {"ponytail-before-writing"}], [rule["name"] for rule in after])
-        self.assertEqual(len(before) - 1, len(after))
 
     def test_rules_point_at_existing_skills_and_scripts(self):
         """없는 스킬 · 스크립트를 가리키는 규칙은 영영 안 걸리거나(스크립트) 영영 못 푼다(스킬)."""
@@ -700,9 +748,8 @@ class AgentDispatchTest(unittest.TestCase):
         self.assertIn("effort", self.check({**call, "effort": "xhigh"}, self.rules))
 
     def test_worker_tools_are_wired_and_marked(self):
-        """작업자는 advisor 를 두 시점에 부르라는 주입 글을 받고, 그 에이전트 정의에 도구가 있고, 호출은 표지로 남는다."""
-        editors = self.start["editors"]
-        self.assertTrue(any("advisor" in line for line in editors["context"]))
+        """advisor 를 두 시점에 부르라는 글은 모든 에이전트가 받는 주입 글에 있다(검토 작업자 code-reviewer 는 editors 밖이다). 그 에이전트 정의에 도구가 있고, 호출은 표지로 남는다."""
+        self.assertTrue(any("advisor" in line for line in self.start["context"]))
         agents = Path(__file__).resolve().parents[1] / "agents"
         for name in ("implementer", "code-reviewer"):
             text = (agents / f"{name}.md").read_text(encoding="utf-8")

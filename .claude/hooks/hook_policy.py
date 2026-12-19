@@ -31,7 +31,8 @@ import time
 STATE_DIR = os.path.join(os.path.abspath(next((os.environ[name] for name in ("TMPDIR", "TEMP", "TMP") if os.environ.get(name)), "/tmp")), "claude-toolgate")
 HOOK_DIR = os.path.dirname(os.path.abspath(__file__))   # pathlib 은 glob · fnmatch 까지 들여 훅마다 10 ms 넘게 든다
 RULES_PATH = os.path.join(HOOK_DIR, "HookRules.json")
-# git 밖 실험용 덮어쓰기: `{"disableRules": ["규칙 이름"]}`. 이름 있는 규칙만 끈다(스킬 효과 측정처럼 한 규칙 없이 돌려 볼 때). 작업자는 .claude 를 못 고친다.
+# git 밖 실험용 덮어쓰기: `{"disableRule": "규칙 이름"}`. 금지(never)가 아닌 규칙 하나만 끈다(스킬 효과 측정처럼 한 규칙 없이 돌려 볼 때).
+# 사람만 손으로 만든다(규칙 no-agent-write-local-rules). 이 훅 폴더를 쓰는 모든 세션 · 작업자에 걸리니 견주기는 워크트리별 세션이나 차례로 돌린다.
 LOCAL_RULES_PATH = os.path.join(HOOK_DIR, "HookRules.local.json")
 PROJECT_ROOT = os.path.dirname(os.path.dirname(HOOK_DIR))
 IDENTIFIER = r"[A-Za-z_][A-Za-z0-9_]*"
@@ -134,6 +135,24 @@ class RuleTable:
         except OSError:
             os.remove(temporary)   # 다른 훅이 읽는 중이면 이번엔 두지 않는다. 다음 호출이 다시 짓는다
 
+    @staticmethod
+    def read_local_override(json, rules: list) -> str:
+        """덮어쓰기 파일이 끄는 규칙 이름입니다. 꼴이 틀렸거나 없는 이름 · 금지 규칙이면 ValueError 로 멈춘다(main 이 PreToolUse 를 모두 거절한다)."""
+        try:
+            with open(LOCAL_RULES_PATH, encoding="utf-8-sig") as stream:   # PowerShell `>` · Out-File 은 BOM 을 붙여 쓴다
+                override = json.load(stream)
+        except OSError as error:
+            raise ValueError(f"{LOCAL_RULES_PATH} 를 읽지 못한다({error})") from error
+        name = override.get("disableRule") if isinstance(override, dict) and set(override) == {"disableRule"} else None
+        if not isinstance(name, str):
+            raise ValueError(f'{LOCAL_RULES_PATH} 의 꼴은 {{"disableRule": "<규칙 이름>"}} 하나다')
+        rule = next((rule for rule in rules if rule["name"] == name), None)
+        if rule is None:
+            raise ValueError(f"{LOCAL_RULES_PATH} 가 끄려는 규칙 {name} 이 HookRules.json 에 없다")
+        if "never" in rule["requiresAny"]:
+            raise ValueError(f"{LOCAL_RULES_PATH} 가 끄려는 규칙 {name} 은 금지(never) 규칙이라 끌 수 없다")
+        return name
+
     @classmethod
     def build_cache(cls) -> dict:
         """규칙 표를 읽고 쓰는 정규식을 모두 컴파일해 그 인자를 모은다. 표 · 칸이 없으면 멈춘다(폴백 없음)."""
@@ -142,10 +161,10 @@ class RuleTable:
         stats = [cls.file_stat(os.path.abspath(__file__)), cls.file_stat(RULES_PATH), cls.file_stat(LOCAL_RULES_PATH)]
         with open(RULES_PATH, encoding="utf-8") as stream:
             table = json.load(stream)
-        if stats[2][2]:
-            with open(LOCAL_RULES_PATH, encoding="utf-8") as stream:
-                disabled = set(json.load(stream)["disableRules"])
-            table["_rules"] = [rule for rule in table["_rules"] if rule["name"] not in disabled]
+        if stats[2][1]:
+            disabled = cls.read_local_override(json, table["_rules"])
+            table["_rules"] = [rule for rule in table["_rules"] if rule["name"] != disabled]
+            table["_localDisabledRule"] = disabled
         rules, markers = table["_rules"], table["_markers"]
         stems = {}
         for rule in rules:
@@ -613,6 +632,9 @@ class ToolPolicy:
         self.clear_skill_markers()
         start = self._table.table["_subagentStart"]
         lines = start["context"] + (start["editors"]["context"] if self._payload.get("agent_type") in start["editors"]["agentTypes"] else [])
+        disabled = self._table.table.get("_localDisabledRule")
+        if disabled:
+            lines = lines + [f"[로컬 덮어쓰기] 이 폴더의 {LOCAL_RULES_PATH} 가 규칙 {disabled} 을 껐다(사람이 만든 실험 설정)."]
         return {"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": "\n".join(lines)}}
 
     def find_rule_refusal(self) -> str | None:
@@ -791,7 +813,15 @@ def main() -> int:
         # 읽지 못한 입력 · 맡지 않는 사건을 조용히 지나치면 훅이 꺼진 줄 모른다. 막지 않는 오류(종료 코드 1)로 기록에 알림을 남긴다.
         sys.stderr.write(f"hook_policy: 입력을 읽지 못했거나 맡지 않는 사건이다({error!r})\n")
         return 1
-    output = handler(payload)
+    try:
+        output = handler(payload)
+    except Exception as error:
+        # 규칙 표 · 덮어쓰기 파일이 깨져도 종료 코드 1 로 넘기면 Claude Code 가 호출을 지나 보내 모든 규칙이 꺼진다. 도구 호출은 거절로 닫는다(fail closed).
+        if event_name != "PreToolUse":
+            sys.stderr.write(f"hook_policy: {event_name} 을 처리하지 못했다({error!r})\n")
+            return 1
+        output = {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                         "permissionDecisionReason": f"[도구 정책] 훅이 규칙을 읽지 못해 모든 도구 호출을 거절한다: {error}. 사람이 그 파일을 고치거나 지운다."}}
     if output is not None:
         sys.stdout.buffer.write(dump_json(output).encode("utf-8"))
     return 0
