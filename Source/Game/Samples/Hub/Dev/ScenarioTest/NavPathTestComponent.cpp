@@ -16,7 +16,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Samples/Hub/Dev/ScenarioTest/NavCancelLeakCheck.h"
+#include "Game/Samples/Hub/Dev/ScenarioTest/NavAsyncPathTestState.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -48,7 +48,7 @@ namespace sw
         FUNCTION( Watch = "TestbedNav.TestResultCount", Tooltip = "Async path results the probe on target received" )
         uint32 getResultCount() const { return _resultCount; }
         FUNCTION( Watch = "TestbedNav.TestCancelLeaks", Tooltip = "Cancelled async path queries of the probe on target that still delivered a result (must stay 0)" )
-        uint32 getCancelLeakCount() const { return _cancelCheck.getLeakCount(); }
+        uint32 getCancelLeakCount() const { return _asyncPathTest.getLeakCount(); }
 
     private:
         /** @brief 결과를 받고(첫 완전 경로면 에이전트를 보낸다), 버리기 시험을 한 칸 진행하고, 기다리는 질의가 없으면 새로 냅니다. */
@@ -58,17 +58,12 @@ namespace sw
         PROPERTY( Category = "Probe", DisplayName = "Target", Tooltip = "Name of the object the probe asks a path to" )
         hashed_string _target{};
 
-        SceneNavigationSubsystem* _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
         PROPERTY( Transient )
         float3 _origin; ///< 플레이를 시작한 자리 — 에이전트가 움직여도 질의는 여기서 낸다
         PROPERTY( Transient )
-        NavPathTicket _probe;
-        PROPERTY( Transient )
-        NavCancelLeakCheck _cancelCheck;
+        NavAsyncPathTestState _asyncPathTest; ///< 등록한 씬의 내비게이션(등록 동안), 결과를 기다리는 질의, 버리기 확인
         PROPERTY( Transient )
         float32 _lastPathLength;
-        PROPERTY( Transient )
-        uint32 _requestCount;
         PROPERTY( Transient )
         uint32 _resultCount;
         PROPERTY( Transient )
@@ -98,12 +93,9 @@ namespace sw
     } // namespace
 
     NavPathTestComponent::NavPathTestComponent()
-        : _pSceneNavigation{ nullptr }
-        , _origin{}
-        , _probe{}
-        , _cancelCheck{}
+        : _origin{}
+        , _asyncPathTest{}
         , _lastPathLength{ -1.0f }
-        , _requestCount{ 0 }
         , _resultCount{ 0 }
         , _bAgentSent{ SW_FALSE }
         , _reserved{ 0 }
@@ -113,12 +105,12 @@ namespace sw
     void NavPathTestComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _pSceneNavigation = &manager.getSubsystem<SceneNavigationSubsystem>();
+        _asyncPathTest.setNavigation( &manager.getSubsystem<SceneNavigationSubsystem>() );
     }
 
     void NavPathTestComponent::onUnregister( GameObjectManager& manager )
     {
-        _pSceneNavigation = nullptr;
+        _asyncPathTest.setNavigation( nullptr );
         Component::onUnregister( manager );
     }
 
@@ -131,16 +123,14 @@ namespace sw
 
     void NavPathTestComponent::onEndPlay()
     {
-        // 요청자가 사라진다 — 줄에 남은 질의를 버린다. 씬의 내비게이션보다 먼저 놓는다.
-        _probe.cancel();
-        _cancelCheck.cancel();
+        _asyncPathTest.cancel();
         Component::onEndPlay();
     }
 
     void NavPathTestComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _pSceneNavigation != nullptr )
+        if ( _asyncPathTest.hasNavigation() )
             updateProbe();
     }
 
@@ -154,23 +144,19 @@ namespace sw
         NavMeshAgentComponent* pAgent    = findSiblingComponent<NavMeshAgentComponent>();
         const hashed_string    agentType = pAgent != nullptr ? pAgent->getAgentType() : hashed_string{};
         NavPath                path;
-        _cancelCheck.update( *_pSceneNavigation );
-        if ( _probe.isValid() )
+        const PathRequestState state = _asyncPathTest.takeResult( path );
+        if ( state == PathRequestState::Pending )
+            return;
+        if ( state == PathRequestState::Ready )
         {
-            const PathRequestState state = _pSceneNavigation->takePathResult( _probe, path );
-            if ( state == PathRequestState::Pending )
-                return;
-            if ( state == PathRequestState::Ready )
+            ++_resultCount;
+            _lastPathLength = path._status == NavPathStatus::Failed ? -1.0f : path.computeLength();
+            // 첫 완전 경로가 오면 같은 오브젝트의 에이전트를 보낸다(요청 → 결과 → 도착). 끝점은 대상 자리를 내비메시에 붙인 곳이다.
+            const bool bSendAgent = _bAgentSent == SW_FALSE && pAgent != nullptr && path._status == NavPathStatus::Complete && path._listPoint.empty() == false;
+            if ( bSendAgent )
             {
-                ++_resultCount;
-                _lastPathLength = path._status == NavPathStatus::Failed ? -1.0f : path.computeLength();
-                // 첫 완전 경로가 오면 같은 오브젝트의 에이전트를 보낸다(요청 → 결과 → 도착). 끝점은 대상 자리를 내비메시에 붙인 곳이다.
-                const bool bSendAgent = _bAgentSent == SW_FALSE && pAgent != nullptr && path._status == NavPathStatus::Complete && path._listPoint.empty() == false;
-                if ( bSendAgent )
-                {
-                    pAgent->setDestination( path._listPoint.back() );
-                    _bAgentSent = SW_TRUE;
-                }
+                pAgent->setDestination( path._listPoint.back() );
+                _bAgentSent = SW_TRUE;
             }
         }
         // 대상은 이름으로 찾는다 — 틱 동안 구조가 얼어 있어 읽기만 한다.
@@ -179,12 +165,7 @@ namespace sw
         const SceneComponent*    pTargetScene = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         if ( pTargetScene == nullptr )
             return;
-        const float3 end = pTargetScene->getWorldPosition();
-        _probe           = _pSceneNavigation->requestPath( agentType, _origin, end );
-        ++_requestCount;
-        // 버리기 시험은 하나 걸러 낸다.
-        if ( ( _requestCount % 2u ) == 0 )
-            _cancelCheck.request( *_pSceneNavigation, agentType, _origin, end );
+        _asyncPathTest.request( agentType, _origin, pTargetScene->getWorldPosition() );
     }
 
     SW_AUTOMATION_QUERY_WATCH( testbedNavTestPathLength, "TestbedNav.TestPathLength", "Length (m) of the last async navmesh path the probe on target received; absent before the first",

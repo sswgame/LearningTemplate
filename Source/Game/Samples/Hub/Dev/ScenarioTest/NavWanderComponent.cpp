@@ -45,9 +45,7 @@ namespace sw
 {
     NavWanderComponent::NavWanderComponent()
         : _random{}
-        , _pSceneNavigation{ nullptr }
-        , _probe{}
-        , _cancelCheck{}
+        , _asyncPathTest{}
         , _retargetCount{ 0 }
         , _arrivalCount{ 0 }
         , _probeResultCount{ 0 }
@@ -66,12 +64,12 @@ namespace sw
     void NavWanderComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _pSceneNavigation = &manager.getSubsystem<SceneNavigationSubsystem>();
+        _asyncPathTest.setNavigation( &manager.getSubsystem<SceneNavigationSubsystem>() );
     }
 
     void NavWanderComponent::onUnregister( GameObjectManager& manager )
     {
-        _pSceneNavigation = nullptr;
+        _asyncPathTest.setNavigation( nullptr );
         Component::onUnregister( manager );
     }
 
@@ -83,9 +81,7 @@ namespace sw
 
     void NavWanderComponent::onEndPlay()
     {
-        // 요청자가 사라진다 — 줄에 남은 질의를 버린다(언리얼 `AbortAsyncFindPathRequest`). 씬의 내비게이션보다 먼저 놓는다.
-        _probe.cancel();
-        _cancelCheck.cancel();
+        _asyncPathTest.cancel();
         Component::onEndPlay();
     }
 
@@ -93,26 +89,17 @@ namespace sw
     {
         Component::onTick( context );
         NavMeshAgentComponent* pAgent = findSiblingComponent<NavMeshAgentComponent>();
-        if ( pAgent == nullptr || _pSceneNavigation == nullptr )
+        if ( pAgent == nullptr || _asyncPathTest.hasNavigation() == false )
             return;
-        collectProbeResults();
+        NavPath path;
+        if ( _asyncPathTest.takeResult( path ) == PathRequestState::Ready )
+            ++_probeResultCount;
         const NavMoveStatus status = pAgent->getMoveStatus();
         if ( status == NavMoveStatus::Moving )
             return;
         if ( status == NavMoveStatus::Arrived )
             ++_arrivalCount;
         retarget( *pAgent );
-    }
-
-    void NavWanderComponent::collectProbeResults()
-    {
-        _cancelCheck.update( *_pSceneNavigation );
-        if ( _probe.isValid() == false )
-            return;
-        NavPath                path;
-        const PathRequestState state = _pSceneNavigation->takePathResult( _probe, path );
-        if ( state == PathRequestState::Ready )
-            ++_probeResultCount;
     }
 
     void NavWanderComponent::retarget( NavMeshAgentComponent& agent )
@@ -128,13 +115,9 @@ namespace sw
         const float3  destination{ MathUtil::clamp( from._x + offsetX, minX, maxX ), from._y, MathUtil::clamp( from._z + offsetZ, minZ, maxZ ) };
         agent.setDestination( destination );
         ++_retargetCount;
-        const bool bProbeDue = _probeInterval > 0 && ( _retargetCount % _probeInterval ) == 0 && _probe.isValid() == false;
-        if ( bProbeDue == false )
-            return;
-        _probe = _pSceneNavigation->requestPath( agent.getAgentType(), from, destination );
-        // 버리기 시험은 하나 걸러 낸다.
-        if ( ( ( _retargetCount / _probeInterval ) % 2u ) == 0 )
-            _cancelCheck.request( *_pSceneNavigation, agent.getAgentType(), from, destination );
+        const bool bProbeDue = _probeInterval > 0 && ( _retargetCount % _probeInterval ) == 0 && _asyncPathTest.isWaiting() == false;
+        if ( bProbeDue )
+            _asyncPathTest.request( agent.getAgentType(), from, destination );
     }
 
     SW_AUTOMATION_WATCH( testbedNavWanderArrivals, "TestbedNav.WanderArrivals", "Destinations the wandering navmesh agents reached so far (all wanderers)",

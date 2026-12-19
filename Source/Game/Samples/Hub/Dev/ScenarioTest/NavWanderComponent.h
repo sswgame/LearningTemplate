@@ -13,7 +13,7 @@
 #include "Engine/Navigation/Scene/NavPathSolver.h"
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Samples/Hub/Dev/ScenarioTest/NavCancelLeakCheck.h"
+#include "Game/Samples/Hub/Dev/ScenarioTest/NavAsyncPathTestState.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -46,11 +46,9 @@ namespace sw
 
         uint32 getArrivalCount() const { return _arrivalCount; }
         uint32 getProbeResultCount() const { return _probeResultCount; }
-        uint32 getCancelLeakCount() const { return _cancelCheck.getLeakCount(); }
+        uint32 getCancelLeakCount() const { return _asyncPathTest.getLeakCount(); }
 
     private:
-        /** @brief 지난 프레임에 낸 질의의 결과를 받고, 버리기 시험(내기 → 다음 프레임 버리기 → 그다음 프레임 확인)을 한 칸 진행합니다. */
-        void collectProbeResults();
         /** @brief 지금 자리 둘레의 새 목적지를 겁니다(집 상자 안). 간격이 되면 그 경로를 비동기로 함께 묻습니다. */
         void retarget( NavMeshAgentComponent& agent );
 
@@ -67,12 +65,9 @@ namespace sw
         uint32 _probeInterval{ 4 };
 
         PROPERTY( Transient )
-        DeterministicRandom32     _random;
-        SceneNavigationSubsystem* _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
+        DeterministicRandom32 _random;
         PROPERTY( Transient )
-        NavPathTicket _probe; ///< 결과를 기다리는 질의
-        PROPERTY( Transient )
-        NavCancelLeakCheck _cancelCheck;
+        NavAsyncPathTestState _asyncPathTest; ///< 등록한 씬의 내비게이션(등록 동안), 결과를 기다리는 질의, 버리기 확인
         PROPERTY( Transient )
         uint32 _retargetCount;
         PROPERTY( Transient )
