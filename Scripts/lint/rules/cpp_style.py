@@ -62,12 +62,12 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 23. 엔진 시설이 있는 표준 · C 함수(`docs/agents/CppStyle.md` Existing facilities · Locks): `std::function` · `std::chrono` 시계 · `getenv` · `atoi` 류 · `std::abort` · `std::` 잠금.
    std 헤더 include 를 막을 수 없어 형식으로 못 막는다. 시설 자신의 구현 파일(잠금 원시 · 시계 · 환경 읽기 · 치명 보고 · 일부러 죽는 개발 기능)은
    `Config/Rules/Lint/CppStyle.json` 의 `_facilityOwner`(경로 → 까닭)에 둔다.
-24. Existing facilities 의 Never 목록(`docs/agents/CppStyle.md`): `printf` · `assert` · `rand` · `system` · `dlopen` 류 · `sscanf` · `std::async` · `malloc` 류 · raw `new`.
+24. Existing facilities 표의 "쓰지 않는 것" 열(`docs/agents/CppStyle.md`): `printf` · `assert` · `rand` · `system` · `dlopen` 류 · `sscanf` · `std::async` · `malloc` 류 · raw `new`.
    규칙 23 과 같은 정규식 · 같은 `_facilityOwner` 를 쓴다(로거 · 공유 라이브러리 · CRT 메모리 백엔드가 시설 자신이다). 주석 · 문자열 · 멤버 호출(`x.rand()`)은 보지 않는다.
-25. `std::` 컨테이너 금지(`docs/agents/CppStyle.md` Existing facilities "Never `std::` containers"): `Core/Container/` 의 sw 형식을 쓴다. std 구성(`SW_ENABLE_STL_CONTAINER`)에서
+25. `std::` 컨테이너 금지(`docs/agents/CppStyle.md` Existing facilities 의 컨테이너 줄): `Core/Container/` 의 sw 형식을 쓴다. std 구성(`SW_ENABLE_STL_CONTAINER`)에서
    sw 이름이 std 형식 별칭이라 std 이름을 직접 써도 컴파일러가 막지 않는다. 여러 스레드가 동시에 만지는 고정 버퍼는 레이스 탐지기를 피해 C 배열로 둔다.
    sw 컨테이너 헤더 자신과 STL · 서드파티 상호 운용 자리는 `_facilityOwner` 에 둔다.
-26. `std::optional` 과 손으로 쓴 split 반복(`docs/agents/CppStyle.md` Errors "No `std::optional`", Existing facilities "never hand split loops"): `sw::optional`,
+26. `std::optional` 과 손으로 쓴 split 반복(`docs/agents/CppStyle.md` Errors 의 `std::optional` 금지, CommonStructures.md "글" 의 나누기 줄): `sw::optional`,
    `StringUtil::split` · `forEachToken` · `forEachLine` 을 쓴다. split 판정은 좁은 꼴 하나다 — 반복문 안에서 글자 구분자를 find 로 찾고
    `substr( start, end - start )` 로 자른 뒤 `start = end + 1` 로 넘어간다. 시작 변수가 몸통 안에서 새로 서는 한 번짜리 토큰 읽기는 뺀다.
 27. 머리 주석의 `@file` 은 실제 파일 이름이다(끝이 맞는 경로도 받는다). 파일을 옮기거나 나눌 때 머리를 그대로 두어 194 곳이 옛 이름을 적고 있었다.
