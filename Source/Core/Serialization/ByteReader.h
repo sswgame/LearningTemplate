@@ -119,7 +119,16 @@ namespace sw
             }
             Memory::copy( _bytes.data() + offset, &value, sizeof( T ) );
         }
-        void reserve( size_t additionalByteCount ) { _bytes.reserve( _bytes.size() + additionalByteCount ); }
+        /**
+         * @brief @p additionalByteCount 바이트를 더 담게 합니다. 모자라면 지금 용량의 두 배와 필요한 양 중 큰 쪽을 잡는다.
+         * @details 앞 내용이 있는 버퍼(중첩 직렬화가 같은 버퍼에 이어 쓴다)에 부를 때마다 꼭 맞게 잡으면 매번 통째로 옮겨 제곱이 된다(Rust `Vec::reserve` 와 같은 규칙).
+         */
+        void reserve( size_t additionalByteCount )
+        {
+            const size_t required = _bytes.size() + additionalByteCount;
+            if ( required > _bytes.capacity() )
+                _bytes.reserve( MathUtil::max( required, _bytes.capacity() * 2 ) );
+        }
 
         /** @brief 지금까지 버퍼에 있는 바이트 수입니다(이 객체가 만들기 전부터 있던 바이트 포함). */
         size_t getByteCount() const { return _bytes.size(); }

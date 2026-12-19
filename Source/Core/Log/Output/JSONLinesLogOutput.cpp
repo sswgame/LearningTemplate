@@ -96,8 +96,10 @@ namespace sw
 
     void JSONLinesLogOutput::appendLine( string& outLine, const JSONLogFields& params )
     {
-        // 한 번에 잡아 줄 하나가 칸마다 다시 할당하지 않게 한다(이스케이프로 는 몫은 고정 몫 어림이 덮는다).
-        outLine.reserve( outLine.size() + params._message.size() + params._file.size() + params._time.size() + JSONLinesInternal::kFixedFieldReserve );
+        // 빈 글에 쓸 때만 한 번에 잡아 줄 하나가 칸마다 다시 할당하지 않게 한다(이스케이프로 는 몫은 고정 몫 어림이 덮는다).
+        // 이미 찬 글에 `size() + n` 으로 꼭 맞게 잡으면 줄을 이어 붙일 때마다 통째로 옮겨 제곱이 된다 — 그때는 append 의 1.5 배 늘리기에 맡긴다.
+        if ( outLine.empty() )
+            outLine.reserve( params._message.size() + params._file.size() + params._time.size() + JSONLinesInternal::kFixedFieldReserve );
         outLine.append( "{\"time\":\"" );
         StringUtil::appendJSONEscaped( outLine, params._time );
         outLine.append( "\",\"ts\":" );

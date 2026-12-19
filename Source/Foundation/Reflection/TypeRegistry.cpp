@@ -192,7 +192,6 @@ namespace sw
             template <typename TMap, typename TTypePointer>
             static void appendAliveTypes( const TMap& mapType, vector<TTypePointer>& outListType )
             {
-                outListType.reserve( outListType.size() + mapType.size() );
                 for ( const auto& [fqn, pInfo] : mapType )
                 {
                     (void)fqn;

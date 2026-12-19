@@ -34,7 +34,6 @@ namespace sw
 
     void PercentUtil::appendEncoded( string& inoutText, string_view text, KeepPredicate isKept )
     {
-        inoutText.reserve( inoutText.size() + text.size() );
         PercentUtilInternal::forEachEncoded( text, isKept, [&inoutText]( const utf8* pRun, size_t size )
         { inoutText.append( pRun, size ); } );
     }

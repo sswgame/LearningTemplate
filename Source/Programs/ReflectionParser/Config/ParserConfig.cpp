@@ -487,8 +487,9 @@ namespace sw
 
     vector<string> ParserConfig::makeArgs( const vector<string>& listIncludePath ) const
     {
-        vector<string> listArgument = _listBaseArgument;
-        listArgument.reserve( listArgument.size() + listIncludePath.size() + _listForceInclude.size() * 2 );
+        vector<string> listArgument;
+        listArgument.reserve( _listBaseArgument.size() + listIncludePath.size() + _listForceInclude.size() * 2 );
+        listArgument.insert( listArgument.end(), _listBaseArgument.begin(), _listBaseArgument.end() );
         for ( const string& includePath : listIncludePath )
         {
             StringBuilder<constant::buffer::kMax1024> argument;

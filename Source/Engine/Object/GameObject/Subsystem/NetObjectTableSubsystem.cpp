@@ -112,7 +112,6 @@ namespace sw
         { return left._netID < right._netID; };
         VectorUtil::sort( listNew, byNetID );
         const size_t oldCount = _listScene.size();
-        _listScene.reserve( oldCount + listNew.size() );
         for ( const Entry& entry : listNew )
         {
             _listScene.push_back( entry );

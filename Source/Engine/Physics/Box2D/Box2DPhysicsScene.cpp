@@ -756,7 +756,6 @@ namespace sw
     void Box2DPhysicsScene::createValidBodies( span<const PhysicsBodyDesc2D> listDesc, vector<PhysicsBodyHandle>& outListBody )
     {
         // Box2D 는 바디를 넣을 때 넓은 단계 트리를 항상 고치므로 배치 경로가 따로 없다. 하나씩 만든다.
-        outListBody.reserve( outListBody.size() + listDesc.size() );
         for ( const PhysicsBodyDesc2D& desc : listDesc )
         {
             outListBody.push_back( createValidBody( desc ) ); // 공통 입구(`createBodies`)가 서술마다 검증했다
