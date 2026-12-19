@@ -10,7 +10,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Config/ParserParams.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 #include "sw/config/ConfigConstants.h"

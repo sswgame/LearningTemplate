@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Programs/ReflectionParser/Config/ParserParams.h"
-
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
