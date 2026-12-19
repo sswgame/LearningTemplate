@@ -49,21 +49,7 @@ namespace sw
 {
     float32 AnimationClipCurve::evaluate( float32 time ) const
     {
-        if ( _listKey.empty() )
-            return 0.0f;
-        if ( time <= _listKey.front()._time )
-            return _listKey.front()._value;
-        for ( size_t keyIndex = 1; keyIndex < _listKey.size(); ++keyIndex )
-        {
-            const AnimationClipCurveKey& next = _listKey[keyIndex];
-            if ( time > next._time )
-                continue;
-            const AnimationClipCurveKey& previous = _listKey[keyIndex - 1];
-            const float32                span     = next._time - previous._time;
-            const float32                alpha    = span > 0.0f ? ( time - previous._time ) / span : 1.0f;
-            return MathUtil::lerp( previous._value, next._value, alpha );
-        }
-        return _listKey.back()._value;
+        return _listKey.empty() ? 0.0f : MathUtil::lerpKeys( _listKey, time );
     }
 
     AnimationClip::AnimationClip()

@@ -413,6 +413,19 @@ SW_TEST_CASE( MathTest, MathUtilFunctionsFull )
     float32 lerped = sw::MathUtil::lerp( 0.0f, 100.0f, 0.5f );
     SW_EXPECT_NEAR( 50.0f, lerped, 1e-4f );
 
+    // 키 목록: 앞 · 뒤 바깥은 끝 키, 사이는 직선, 같은 시각 키가 둘이면 그 시각에는 앞 키
+    struct Key
+    {
+        float32 _time;
+        float32 _value;
+    };
+    const sw::vector<Key> listKey{ Key{ 0.0f, 0.0f }, Key{ 1.0f, 10.0f }, Key{ 1.0f, 20.0f }, Key{ 3.0f, 0.0f } };
+    SW_EXPECT_EQUAL( 0.0f, sw::MathUtil::lerpKeys( listKey, -1.0f ) );
+    SW_EXPECT_NEAR( 5.0f, sw::MathUtil::lerpKeys( listKey, 0.5f ), 1e-4f );
+    SW_EXPECT_EQUAL( 10.0f, sw::MathUtil::lerpKeys( listKey, 1.0f ) );
+    SW_EXPECT_NEAR( 10.0f, sw::MathUtil::lerpKeys( listKey, 2.0f ), 1e-4f );
+    SW_EXPECT_EQUAL( 0.0f, sw::MathUtil::lerpKeys( listKey, 5.0f ) );
+
     float32 invLerp = sw::MathUtil::inverseLerp( 10.0f, 20.0f, 15.0f );
     SW_EXPECT_NEAR( 0.5f, invLerp, 1e-4f );
 

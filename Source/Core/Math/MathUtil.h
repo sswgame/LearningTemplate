@@ -458,6 +458,27 @@ namespace sw
         }
 
         /**
+         * @brief 시각 오름차순 키(`_time` · `_value`) 목록의 @p time 값입니다. 키 사이는 직선이고 바깥은 끝 키 값입니다.
+         * @details 목록이 비면 안 된다 — 빈 목록의 뜻(0, 진행 그대로)은 부르는 쪽이 정한다. 블렌드 곡선의 `Custom` 키와 클립 커브가 이것 하나를 쓴다.
+         */
+        template <typename TKeyList>
+        static float32 lerpKeys( const TKeyList& listKey, float32 time )
+        {
+            if ( time <= listKey.front()._time )
+                return listKey.front()._value;
+            for ( size_t index = 1; index < listKey.size(); ++index )
+            {
+                const auto& next = listKey[index];
+                if ( time > next._time )
+                    continue;
+                const auto&   previous = listKey[index - 1];
+                const float32 span     = next._time - previous._time;
+                return span > 0.0f ? lerp( previous._value, next._value, ( time - previous._time ) / span ) : next._value;
+            }
+            return listKey.back()._value;
+        }
+
+        /**
          * @brief 선형 보간의 차이 꼴 `x + ( y - x ) * a` 입니다(언리얼 `FMath::Lerp` · HLSL `lerp` 와 같은 식). @p a 가 0 이면 정확히 @p x 이고, 1 이면 @p y 와 한 비트쯤 다를 수 있습니다.
          * @details `lerp` 와 비트가 다르다. 결과를 저장 · 비교하는 곳(노이즈 · 파티클 스폰 · 메시 칠)은 이미 쓰던 식을 이름으로 고른다 — 두 식을 지역 사본으로 다시 적지 않는다.
          */
