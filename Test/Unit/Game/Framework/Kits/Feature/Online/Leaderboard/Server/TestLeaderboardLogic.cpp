@@ -972,6 +972,7 @@ SW_TEST_CASE( LeaderboardLogicTest, SchedulerSettlesEndedSeasonOnce )
     rig.poll();
     SW_EXPECT_EQUAL( hashBefore, world._database.computeContentHash() );
 
+    SW_EXPECT_LOG( "ServiceScheduler.CouldNotRecordEnd" ); // 차지한 적 없는 회차라 끝을 적지 못한다
     ScheduledRun brokenRun;
     brokenRun._jobID = "lb.settle.nope.00000001"; // 없는 보드는 정산하지 않고 회차를 실패로 돌려준다
     rig._service.onScheduledRun( brokenRun );

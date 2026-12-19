@@ -433,6 +433,7 @@ SW_TEST_CASE( HousingReplicationTest, LostSnapshotRequestIsSentAgain )
     HousingNetRig::placeFloor( client._pPlot->_layout, 0.5f, 0.5f );
     HousingNetRig::placeFloor( rig._pServerPlot->_layout, 0.5f, 0.5f );
     SW_EXPECT_LOG( "HousingReplication.DeltaRefused" );
+    SW_EXPECT_LOG( "HousingLayout.SavedPlacementIDInvalid" ); // 갈린 목록에 델타를 얹으면 배치 검사가 까닭을 남기고 거절한다
     client._peers._listRejected.push_back( 0 );
     rig.update();
     SW_EXPECT_EQUAL( uint64{ 0 }, stats._snapshotRequestCount ); // 보내지 못했다

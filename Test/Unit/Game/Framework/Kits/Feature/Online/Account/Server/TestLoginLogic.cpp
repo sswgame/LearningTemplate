@@ -655,12 +655,12 @@ SW_TEST_CASE( LoginLogicTest, LoginIsBusyWhenTheHashQueueIsFull )
     {
         rig._service.login( LoginCredential{ "alice", "password123" }, AccountClientInfo{}, kClientKey + tag, kNow, tag );
     }
-    for ( int32 hop = 0; hop < 5; ++hop )
-    {
-        (void)rig._router.poll(); // 주소 짧은 창 → 긴 창 → (이름, 주소) 쌍 창 → 주소 창 → 계정 창의 답이 와야 해시 줄에 맡긴다
-    }
     vector<LoginCompletion> listImmediate;
-    rig._service.takeCompletions( listImmediate );
+    for ( int32 hop = 0; hop < 20 && listImmediate.empty(); ++hop )
+    {
+        (void)rig._router.poll(); // 속도 창(주소 · 이름 · 계정)의 답이 차례로 와야 해시 줄에 맡긴다 — 단계 수에 기대지 않고 즉시 답이 날 때까지 돈다
+        rig._service.takeCompletions( listImmediate );
+    }
     SW_REQUIRE_EQUAL( size_t( 1 ), listImmediate.size() );
     SW_EXPECT_EQUAL( uint64( 103 ), listImmediate[0]._requestTag );
     SW_EXPECT_TRUE( listImmediate[0]._result.hasError( OnlineError::kBusy ) );

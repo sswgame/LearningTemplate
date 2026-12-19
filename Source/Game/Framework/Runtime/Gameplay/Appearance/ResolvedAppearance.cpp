@@ -766,7 +766,7 @@ namespace sw
                 }
                 for ( const hashed_string& dropped : listDropped )
                 {
-                    addTrace( out, AppearanceTraceStep::Customization, owner, "'%#' is not in schema '%#' - dropped", dropped.c_str(), schema._id.c_str() );
+                    addTrace( out, AppearanceTraceStep::Customization, dropped, "'%#' is not in schema '%#' - dropped (owner '%#')", dropped.c_str(), schema._id.c_str(), owner.c_str() );
                 }
                 return normalized;
             }
