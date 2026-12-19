@@ -6,7 +6,7 @@
  *          - 충돌(Impact): 시작 사건의 충격량이 문턱 이상이고 같은 짝의 지난 충돌에서 반복 억제 시간이 지났으면 한 번 낸다.
  *          - 끌림(Slide) · 구름(Roll): 유지 사건에서 접점의 미끄러짐 속도(접선 성분)와 몸의 접선 속도를 본다. 몸이 가는데 접점이 거의 서 있으면(각속도 × 반경 ≈ 속도) 구름,
  *            아니면 미끄러짐이 문턱 이상일 때 끌림이다. 접촉 하나에 반복 소리 하나를 쥐고(동시 상한), 속도를 소리 파라미터로 넘겨 음량 · 음높이를 움직이고, 끝 사건에 놓는다.
- *            유지 사건은 opt-in 이라 끌림 · 구름을 낼 몸에 `RigidBodyReactionComponent` 를 붙인다(언리얼 bNotifyRigidBodyCollision 자리).
+ *            유지 사건은 opt-in 이라 끌림 · 구름을 낼 강체의 `_bNotifyContactStay` 를 켠다(언리얼 bNotifyRigidBodyCollision · Godot contact_monitor 처럼 몸의 깃발).
  *          언리얼 Physical Material + OnComponentHit/Rigid Body 충돌 이벤트, 유니티 OnCollisionEnter/Stay 의 relativeVelocity 로 게임마다 손으로 짜던 일을 데이터 한 벌로 둔다.
  *          반응 줄은 두 표면 가운데 A 쪽을 먼저 보고(표 조회 해시 한 번), 그 사건의 줄이 없을 때만 B 쪽을 본다. 문턱 · 억제 · 상한은 `EngineConfig::_rigidBodyReaction` 이다.
  *          보이고 들리는 것뿐이라 전용 서버(`build::kWithClientCode` 가 거짓)는 돌지 않는다.

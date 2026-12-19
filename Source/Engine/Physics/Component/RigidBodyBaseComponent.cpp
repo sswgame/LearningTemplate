@@ -616,7 +616,40 @@ namespace sw
         , _bContinuous{ SW_FALSE }
         , _bLockRotation{ SW_FALSE }
         , _bInterpolate{ SW_TRUE }
+        , _bNotifyContactStay{ SW_FALSE }
     {
+    }
+
+    void RigidBodyBaseComponent::onRegister( GameObjectManager& manager )
+    {
+        PhysicsComponent::onRegister( manager );
+        applyContactStayListener();
+    }
+
+    void RigidBodyBaseComponent::onUnregister( GameObjectManager& manager )
+    {
+        _contactStaySubscription.reset();
+        PhysicsComponent::onUnregister( manager );
+    }
+
+    void RigidBodyBaseComponent::onPropertyChanged( hashed_string propertyName )
+    {
+        PhysicsComponent::onPropertyChanged( propertyName );
+        static const hashed_string s_notifyContactStayName( "_bNotifyContactStay" );
+        if ( propertyName == s_notifyContactStayName )
+            applyContactStayListener();
+    }
+
+    void RigidBodyBaseComponent::applyContactStayListener()
+    {
+        _contactStaySubscription.reset();
+        ScenePhysicsSubsystem* pPhysics = getScenePhysics();
+        if ( pPhysics == nullptr || _bNotifyContactStay == SW_FALSE )
+            return;
+        // 유지 사건을 켜는 몫만 한다. 끌림 · 구름은 표면 반응 시스템이 같은 프레임 사건 목록에서 모든 몸을 한 차례로 판정한다(몸마다 부르지 않는다).
+        ContactStayListener listener;
+        listener._pOnCollisionStay = []( Component& /*self*/, const CollisionInfo& /*collision*/ ) {};
+        _contactStaySubscription   = pPhysics->registerContactStayListener( *this, listener );
     }
 
     void RigidBodyBaseComponent::setLayer( const hashed_string& layer )
