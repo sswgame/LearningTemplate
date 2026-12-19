@@ -7,6 +7,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Math/Color.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
@@ -614,6 +615,50 @@ namespace sw
                 }
             }
 
+            /**
+             * @brief Number 갈래 값 하나에 유한한 float64 를 그 타입이 담는 범위로 잘라 씁니다. 정수는 반올림한 뒤 자릅니다. NaN · 무한대 · Number 갈래가 아니면 쓰지 않고 false 입니다.
+             * @details 범위 밖 float64 를 그대로 캐스트하면 정의되지 않은 동작이다. int64 · uint64 의 max 는 float64 로 바꾸면 2^63 · 2^64 로 올라가므로 상한은 `>=` 로 비교하고 max 를 직접 넣는다.
+             */
+            template <typename T>
+            [[nodiscard]] static bool writeNumberClampedAs( void* pValue, const float64 value )
+            {
+                if constexpr ( getReflectBuiltinClass<T>() != ReflectBuiltinClass::Number )
+                {
+                    (void)pValue;
+                    (void)value;
+                    return false;
+                }
+                else
+                {
+                    if ( std::isfinite( value ) == false )
+                        return false;
+                    T& field = *static_cast<T*>( pValue );
+                    if constexpr ( kIsPackedValue<T> )
+                    {
+                        using Traits = PackedValueTraits<T>;
+                        PackedFloats floats{};
+                        floats._arrValue[0] = static_cast<float32>( MathUtil::clamp( value, static_cast<float64>( Traits::kRangeMin ), static_cast<float64>( Traits::kRangeMax ) ) );
+                        field               = Traits::fromFloats( floats );
+                    }
+                    else if constexpr ( std::is_integral_v<T> )
+                    {
+                        const float64 rounded = std::round( value );
+                        if ( rounded >= static_cast<float64>( std::numeric_limits<T>::max() ) )
+                            field = std::numeric_limits<T>::max();
+                        else if ( rounded <= static_cast<float64>( std::numeric_limits<T>::lowest() ) )
+                            field = std::numeric_limits<T>::lowest();
+                        else
+                            field = static_cast<T>( rounded );
+                    }
+                    else
+                    {
+                        const float64 limit = static_cast<float64>( std::numeric_limits<T>::max() );
+                        field               = static_cast<T>( MathUtil::clamp( value, -limit, limit ) );
+                    }
+                    return true;
+                }
+            }
+
             /** @brief 정수 · bool 값 하나를 int64 로 읽습니다. 실수 · 압축 타입은 읽지 않습니다(소수부를 조용히 버리지 않게). */
             template <typename T>
             [[nodiscard]] static bool readIntegerAs( const void* pValue, int64& outValue )
@@ -647,6 +692,7 @@ namespace sw
                 ReadNumberFn        _pReadNumber;
                 ReadIntegerFn       _pReadInteger;
                 WriteNumberFn       _pWriteNumber;
+                WriteNumberFn       _pWriteNumberClamped;
                 ReflectBuiltinClass _class;
                 uint8               _componentCount; ///< `ReflectBuiltinInfo::getBuiltinComponentCount`
                 uint8               _bInteger : 1;   ///< `ReflectBuiltinInfo::isBuiltinInteger`
@@ -656,7 +702,7 @@ namespace sw
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, ... )             \
     { &ReflectSourceValue::readBuiltin<CppType>, &ReflectSourceValue::convertToBuiltin<CppType>, \
       &formatBuiltin<CppType>, &readNumberAs<CppType>,                                           \
-      &readIntegerAs<CppType>, &writeNumberAs<CppType>,                                          \
+      &readIntegerAs<CppType>, &writeNumberAs<CppType>, &writeNumberClampedAs<CppType>,          \
       getReflectBuiltinClass<CppType>(), static_cast<uint8>( SW_BUILTIN_LAYOUT_COUNT_##Layout ), static_cast<uint8>( std::is_integral_v<CppType> ? SW_TRUE : SW_FALSE ) },
 #include "Foundation/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
@@ -752,6 +798,12 @@ namespace sw
     {
         const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findReadableRow( builtinIndex, pValue );
         return pRow != nullptr && pRow->_pWriteNumber( pValue, value );
+    }
+
+    bool ReflectBuiltinInfo::writeNumberClamped( const ReflectBuiltinIndex builtinIndex, void* pValue, const float64 value )
+    {
+        const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findReadableRow( builtinIndex, pValue );
+        return pRow != nullptr && pRow->_pWriteNumberClamped( pValue, value );
     }
 
     string ReflectBuiltinInfo::formatBuiltin( const ReflectBuiltinIndex builtinIndex, const void* pValue )
