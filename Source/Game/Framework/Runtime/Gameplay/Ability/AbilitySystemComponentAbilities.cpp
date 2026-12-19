@@ -320,13 +320,18 @@ namespace sw
         const TComponentHandle<AbilitySystemComponent> targetHandle{ pTarget };
         if ( pManager == nullptr )
             return;
-        // 사건 자료 사본은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        const shared_ptr<const AbilityEventData> pPayload = sw::make_shared<const AbilityEventData>( payload );
-        pManager->executeOrDeferPostTickOnScene( [targetHandle, eventTag, pPayload]( GameObjectManager& sceneManager )
+        /** @brief 틱 뒤에 넘길 사건 태그와 자료 사본입니다 — 대상 핸들과 따로 캡처하면 델리게이트 인라인 버퍼(40 B)를 넘어 공유 상태 하나로 붙잡는다. */
+        struct DeferredEvent
+        {
+            TagID            _eventTag;
+            AbilityEventData _payload;
+        };
+        const shared_ptr<const DeferredEvent> pEvent = sw::make_shared<const DeferredEvent>( DeferredEvent{ eventTag, payload } );
+        pManager->executeOrDeferPostTickOnScene( [targetHandle, pEvent]( GameObjectManager& sceneManager )
         {
             AbilitySystemComponent* pResolved = sceneManager.resolveComponent( targetHandle );
             if ( pResolved != nullptr )
-                (void)pResolved->handleGameplayEvent( eventTag, *pPayload );
+                (void)pResolved->handleGameplayEvent( pEvent->_eventTag, pEvent->_payload );
         } );
     }
 
