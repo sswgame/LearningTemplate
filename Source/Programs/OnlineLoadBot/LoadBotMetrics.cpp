@@ -342,3 +342,5 @@ namespace sw
         return static_cast<int64>( std::unique( listMatchID.begin(), listMatchID.end() ) - listMatchID.begin() );
     }
 } // namespace sw
+
+#include "LoadBotMetrics.cpp.gen.inl"
