@@ -282,7 +282,7 @@ namespace sw::editor
 
     bool EditorShortcutMap::isShortcutModified( string_view action ) const
     {
-        return _map.isActionRemapped( hashed_string( string( action ).c_str() ) );
+        return _map.isActionRemapped( hashed_string( action ) );
     }
 
     uint32 EditorShortcutMap::countModifiedShortcuts() const

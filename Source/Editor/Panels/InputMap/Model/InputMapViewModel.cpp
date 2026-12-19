@@ -371,7 +371,7 @@ namespace sw::editor
 
     bool InputMapViewModel::canCreateAction( string_view name ) const
     {
-        return name.empty() == false && _pInputMap->hasAction( hashed_string( string( name ).c_str() ) ) == false;
+        return name.empty() == false && _pInputMap->hasAction( hashed_string( name ) ) == false;
     }
 
     bool InputMapViewModel::createAction( string_view name, InputActionValueType valueType )
@@ -379,7 +379,7 @@ namespace sw::editor
         // 있는 이름을 다시 만들면 엔진은 그 액션을 돌려준다. 그대로 두면 아무것도 만들지 않고 "만들었다" 고 입력칸을 비운다.
         if ( canCreateAction( name ) == false )
             return false;
-        _pInputMap->createAction( sw::hashed_string( string( name ).c_str() ), valueType );
+        _pInputMap->createAction( hashed_string( name ), valueType );
         _selectedAction = name; // 만들자마자 바인딩을 더할 수 있게 고른다
         return recordEdit( true );
     }
@@ -395,14 +395,14 @@ namespace sw::editor
 
     bool InputMapViewModel::canCreateLayer( string_view name ) const
     {
-        return name.empty() == false && _pInputMap->hasLayer( hashed_string( string( name ).c_str() ) ) == false;
+        return name.empty() == false && _pInputMap->hasLayer( hashed_string( name ) ) == false;
     }
 
     bool InputMapViewModel::createLayer( string_view name, int32 priority )
     {
         if ( canCreateLayer( name ) == false )
             return false;
-        _pInputMap->registerLayer( hashed_string( string( name ).c_str() ), priority );
+        _pInputMap->registerLayer( hashed_string( name ), priority );
         return recordEdit( true );
     }
 
