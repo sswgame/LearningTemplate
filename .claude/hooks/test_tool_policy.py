@@ -119,8 +119,7 @@ class ToolPolicyTest(unittest.TestCase):
     def test_editor_ui_needs_ponytail(self):
         target = {"file_path": "D:/P/Source/Editor/Panels/X.cpp"}
         self.assertIn("ponytail", self.pre("Edit", target)["hookSpecificOutput"]["permissionDecisionReason"])
-        self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
-        self.post("Skill", {"skill": "humanizer"})
+        self.post("Skill", {"skill": "ponytail"})
         self.assertIn("doc-cppstyle-before-cpp", self.pre("Edit", target)["hookSpecificOutput"]["permissionDecisionReason"])
         self.read_docs("CppStyle")
         self.assertIn("doc-editorui-before-editor", self.pre("Edit", target)["hookSpecificOutput"]["permissionDecisionReason"])
@@ -128,15 +127,18 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertIsNone(self.pre("Edit", target))
 
     def test_comments_and_commits_need_the_writing_skill(self):
-        self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
+        """코드 편집 · 주석 · .md · 커밋 메시지는 스킬 하나(ponytail, 글 버릇 목록 포함)를 요구한다. 같은 끝 이름의 플러그인 스킬은 저장소 규칙을 풀지 않는다."""
         self.read_docs("CppStyle")
-        self.assertIn("humanizer", self.pre("Edit", {"file_path": "D:/P/Source/Core/A.h"})["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIn("ponytail-before-writing", self.find_refusal("Edit", {"file_path": "D:/P/Source/Core/A.h"}))
         self.assertIsNotNone(self.pre("Bash", {"command": "git commit -q -F msg.txt"}))
         self.assertIsNotNone(self.pre("Bash", {"command": "git -C D:/P/LT-wt/x commit -m a"}))
         self.assertIsNone(self.pre("Bash", {"command": "git commit-tree abc"}))
-        self.assertIn("humanizer", self.pre("Edit", {"file_path": "D:/P/docs/NEXT.md"})["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIn("ponytail-before-writing", self.find_refusal("Edit", {"file_path": "D:/P/docs/NEXT.md"}))
         self.assertIsNone(self.pre("Write", {"file_path": "C:/Users/u/AppData/Local/Temp/claude/x/scratchpad/reports/a.md"}))   # 저장소 밖 .md 는 걸리지 않는다
-        self.post("Skill", {"skill": "humanizer"})
+        self.post("Skill", {"skill": "humanizer:humanizer"})   # 플러그인 판(영어 목록)은 저장소 판이 아니다
+        self.post("Skill", {"skill": "superpowers:ponytail"})
+        self.assertIn("ponytail-before-writing", self.find_refusal("Bash", {"command": "git commit -q -F msg.txt"}))
+        self.post("Skill", {"skill": "ponytail"})
         self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/Source/Core/A.h"}))
         self.assertIsNone(self.pre("Bash", {"command": "git commit -q -F msg.txt"}))
 
@@ -144,7 +146,6 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertIsNotNone(self.pre("Bash", {"command": "git push origin abc:main"}))
         self.assertIsNotNone(self.pre("Bash", {"command": "bash Scripts/verify/preflight.sh --dry-run"}))
         self.assertIsNone(self.pre("Bash", {"command": "git status"}))
-        self.post("Skill", {"skill": "humanizer"})
         self.post("Skill", {"skill": "ponytail"})
         self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/docs/NEXT.md"}))
 
@@ -161,8 +162,7 @@ class ToolPolicyTest(unittest.TestCase):
         """요약 · 재개 뒤에는 스킬을 다시 부르고, 하위 에이전트는 시작 때 써야 할 것을 받는다."""
         target = {"file_path": "D:/P/Scripts/a.py"}
         for event in ("PreCompact", "SubagentStart"):
-            self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
-            self.post("Skill", {"skill": "humanizer"})
+            self.post("Skill", {"skill": "ponytail"})
             self.read_docs("NamingCpp")
             self.assertIsNone(self.pre("Edit", target))
             policy = hook_policy.ToolPolicy({"hook_event_name": event, "session_id": "t"})
@@ -237,6 +237,13 @@ class ToolPolicyTest(unittest.TestCase):
         self.read_docs("Integration")
         self.assertIn("preflight-before-verify-instruction", self.pre("SendMessage", {"message": "gpu-release 를 항목 전체로 다시 돌려 주세요"})["hookSpecificOutput"]["permissionDecisionReason"])
         self.assertIsNone(self.pre("SendMessage", {"message": "w-notes 를 w-integ 에 병합해 주세요"}))
+        # 다시 돌리라는 지시가 아닌 병합 지시문: 낱말 '검증' · 'preflight' · 'lint --all' 만으로는 걸지 않는다(2026-12-19)
+        for message in ("w-a 를 합치고 py -3 -m Scripts lint --all 을 통과시킨다. 검증은 검증 담당이 한다", "preflight 는 돌리지 않는다. 빌드 · cmake · ctest 를 돌리지 않는다",
+                        "w-integ-ready 갱신"):
+            self.assertIsNone(self.pre("SendMessage", {"message": message}), message)
+        for message in ("bash Scripts/verify/preflight.sh --no-linux 로 검증", "py -3 -m Scripts preflight --from cpu", "체인 editor 를 다시 돌려 주세요",
+                        "cd build/Ninja-Release && ctest -R Net 을 재실행"):
+            self.assertIn("preflight-before-verify-instruction", self.find_refusal("SendMessage", {"message": message}), message)
         self.post("Skill", {"skill": "agent-dispatch"})
         self.assertIn("preflight-before-verify-instruction", self.pre("Agent", {"prompt": "작업 종류: script-run\ngpu-release 를 다시 돌려 주세요"})["hookSpecificOutput"]["permissionDecisionReason"])
         self.post("Skill", {"skill": "preflight"})
@@ -259,10 +266,8 @@ class ToolPolicyTest(unittest.TestCase):
     def test_skills_cover_rule_files_and_auth_code(self):
         """ponytail 은 규칙 문서 · 훅 편집 앞에서도, security-and-hardening 은 온라인 폴더 밖의 인증 · 통신 파일 앞에서도 요구된다(2026-12-12 사용자: 남은 빈틈을 다 막아라)."""
         for path in ("D:/P/docs/agents/CppStyle.md", "D:/P/.claude/hooks/HookRules.json", "D:/P/CLAUDE.md"):
-            self.assertIn("ponytail-before-editing-code", self.pre("Edit", {"file_path": path})["hookSpecificOutput"]["permissionDecisionReason"], path)
+            self.assertIn("ponytail-before-writing", self.pre("Edit", {"file_path": path})["hookSpecificOutput"]["permissionDecisionReason"], path)
         self.post("Skill", {"skill": "ponytail"})
-        self.post("Skill", {"skill": "humanizer"})
-        self.post("Skill", {"skill": "scenario-debug"})
         self.read_docs("CppStyle", "NamingCpp", "Testing")
         for path in ("D:/P/Source/Engine/Network/NetConnection.cpp", "D:/P/Source/Foundation/Network/Http/HttpClient.cpp", "D:/P/Source/Engine/UserSettings/LoginTokenStore.cpp",
                      "D:/P/Scripts/online/receipt_check.py", "D:/P/Test/Unit/Engine/Telemetry/TestCrashUploadAuth.cpp",
@@ -281,18 +286,21 @@ class ToolPolicyTest(unittest.TestCase):
         self.post("Skill", {"skill": "security-and-hardening"})
         self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/Source/Engine/Network/NetConnection.cpp"}))
 
-    def test_merge_doc_and_debug_skill_are_forced(self):
-        """검증 · push · 병합 · 작업자 띄우기는 Integration.md 를 읽은 뒤에만, 코드 · 설정 편집은 scenario-debug 뒤에만 된다(2026-12-12 사용자 지적: 문서 · 스킬 누락)."""
+    def test_merge_doc_is_forced_and_debug_skill_is_not_asked_per_edit(self):
+        """검증 · push · 병합 · 작업자 띄우기는 Integration.md 를 읽은 뒤에만 된다(2026-12-12 사용자 지적: 문서 · 스킬 누락). 읽기만 하는 종류는 묻지 않는다.
+        코드 · 설정 편집 앞에는 scenario-debug(10KB)를 요구하지 않는다. 일반 결함 차례는 편집 앞에 이미 요구되는 ponytail 에 있다(2026-12-19)."""
         self.post("Skill", {"skill": "preflight"})
         self.post("Skill", {"skill": "ponytail"})
-        self.post("Skill", {"skill": "humanizer"})
         self.read_docs("NamingCpp")
         for command in ("git push origin abc:main", "git worktree add -b w-x D:/LT-wt/x main", "bash Scripts/verify/preflight.sh --no-linux > p.log 2>&1"):
             self.assertIn("doc-integration-before-integrating", self.pre("Bash", {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
         self.assertIn("doc-integration-before-agent", self.pre("SendMessage", {"message": "w-notes 를 병합해 주세요"})["hookSpecificOutput"]["permissionDecisionReason"])
-        self.assertIn("scenario-debug-before-fixing", self.pre("Edit", {"file_path": "D:/P/Scripts/verify/preflight_run.py"})["hookSpecificOutput"]["permissionDecisionReason"])
+        self.post("Skill", {"skill": "agent-dispatch"})
+        for kind in ("find", "web", "survey"):
+            self.assertNotIn("doc-integration-before-agent", self.find_refusal("Agent", {"prompt": f"작업 종류: {kind}\nX 를 찾는다"}), kind)
+        self.assertIn("doc-integration-before-agent", self.find_refusal("Agent", {"prompt": "작업 종류: implement\n범위 A. 완료 조건 B"}))
+        self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/Scripts/verify/preflight_run.py"}))
         self.read_docs("Integration")
-        self.post("Skill", {"skill": "scenario-debug"})
         self.assertIsNone(self.pre("SendMessage", {"message": "w-notes 를 병합해 주세요"}))
         self.assertIsNone(self.pre("Bash", {"command": "git worktree add -b w-x D:/LT-wt/x main"}))
 
@@ -326,12 +334,23 @@ class ToolPolicyTest(unittest.TestCase):
         """셸로 파일을 읽거나 찾는 명령은 거절하고, 실행 결과를 거르는 파이프 · Git 하위 명령 · 코드 인텔리전스 CLI 는 둔다(사용자 결정 2026-11-27)."""
         for tool, command in (("Bash", "grep -rn foo Source"), ("Bash", "cd x && cat a.h"), ("Bash", "git grep -n foo"), ("Bash", "git -C D:/P grep foo"),
                               ("Bash", "sed -i 's/a/b/' Source/A.h"), ("Bash", "ls; find . -name '*.h'"), ("Bash", "ls | xargs grep foo"),
-                              ("Bash", "cat > msg.txt <<'EOF'\nx\nEOF"), ("PowerShell", "Select-String -Path a.h -Pattern x"), ("Monitor", "awk '{print}' a.log")):
+                              ("Bash", "cat > msg.txt <<'EOF'\nx\nEOF"), ("PowerShell", "Select-String -Path a.h -Pattern x"), ("Monitor", "awk '{print}' a.log"),
+                              ("PowerShell", "Get-Content Source/A.h | Select-String x"), ("PowerShell", "$t = Get-Content a.h; $t"), ("PowerShell", "ls; Get-Content a.h"),
+                              ("PowerShell", "Get-ChildItem *.h | ForEach-Object { Get-Content $_ }"), ("PowerShell", "(Get-Content a.h).Count"),
+                              # 파이프 뒤라도 파일을 읽는 꼴: 목록을 받은 Get-Content · Select-String, -Path 를 준 Select-String
+                              ("PowerShell", "ls Source/*.h | Get-Content"), ("PowerShell", "Get-ChildItem Source -Filter *.h | Get-Content"),
+                              ("PowerShell", "Get-ChildItem -Recurse Source -Filter *.h | Select-String Foo"), ("PowerShell", "gci Source | Select-String Foo"),
+                              ("PowerShell", "py x | Select-String -Path Source/A.h -Pattern y"), ("PowerShell", "py x | Select-String -LiteralPath a.h y")):
             self.assertIn("no-shell-code-exploration", self.pre(tool, {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
         self.post("Skill", {"skill": "preflight"})
         for command in ("ctest -R foo | grep Passed", "git log --grep stash", "git cat-file -p HEAD", "git gc", "codegraph query Foo",
                         "cmake --build --preset Ninja-Release 2>&1 | tail -3 | sed -n 1p"):
             self.assertIsNone(self.pre("Bash", {"command": command}), command)
+        # 실행 결과를 PowerShell 로 거르는 것은 `| grep` 과 같다(2026-12-19)
+        for command in ("py -3 -m Scripts lint 2>&1 | Select-String 'error'", "git log --oneline | Select-String fix | Select-Object -First 5",
+                        "Get-Process | Where-Object { $_.Name -match 'App' }", "py -3 tool.py | Out-String | Select-String -Pattern x",
+                        "git ls-files | Select-String x", "git log | Select-String x", "git ls-files Source | Select-String -Pattern 'Foo'"):
+            self.assertIsNone(self.pre("PowerShell", {"command": command}), command)
 
     def test_text_search_needs_symbol_tool_first(self):
         self.assertIn("code-intel-before-grep", self.pre("Grep", {"pattern": "Foo", "path": "D:/P/Source/Engine"})["hookSpecificOutput"]["permissionDecisionReason"])
@@ -390,8 +409,7 @@ class ToolPolicyTest(unittest.TestCase):
     def test_any_of_requirement(self):
         target = {"file_path": "D:/P/Source/Engine/Graphics/RHI/Vulkan/V.cpp"}
         self.read_docs("CppStyle", "Rendering")
-        self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
-        self.post("Skill", {"skill": "humanizer"})
+        self.post("Skill", {"skill": "ponytail"})
         self.assertIsNotNone(self.pre("Edit", target))
         self.post("mcp__plugin_context7_context7__query-docs", {})
         self.assertIsNotNone(self.pre("Edit", target))
@@ -410,8 +428,7 @@ class ToolPolicyTest(unittest.TestCase):
             "no-banned-header-name": [("Write", {"file_path": "D:/P/Source/Engine/Audio/AudioTypes.h"}), ("Write", {"file_path": "D:/P/Source/Engine/X/LiveReloadWatch.h"})],
             "no-per-folder-constants-header": [("Write", {"file_path": "D:/P/Source/Engine/Audio/AudioConstants.h"})],
         }
-        self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
-        self.post("Skill", {"skill": "humanizer"})
+        self.post("Skill", {"skill": "ponytail"})
         self.read_docs("CppStyle", "FolderLayout", "Rendering", "NamingCpp")
         for name, calls in refused.items():
             for tool, tool_input in calls:
@@ -432,8 +449,7 @@ class ToolPolicyTest(unittest.TestCase):
 
     def test_rule_documents_are_required_by_path(self):
         """경로로 정해지는 규칙 문서(AGENTS.md 표)는 그 경로를 고치기 전에 Read 해야 한다. 절만 읽어도 되고, 자동 요약 뒤에는 다시 읽는다(사용자 2026-12-12)."""
-        self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
-        self.post("Skill", {"skill": "humanizer"})
+        self.post("Skill", {"skill": "ponytail"})
         for tool_input, rule in (({"file_path": "D:/P/Source/Core/A.h"}, "doc-cppstyle-before-cpp"), ({"file_path": "D:/P/Scripts/lint/a.py"}, "doc-naming-before-scripts"),
                                  ({"file_path": "D:/P/Content/shaders/a.hlsl"}, "doc-naming-before-scripts"), ({"file_path": "D:/P/Test/Unit/Core/TestA.cpp"}, "doc-cppstyle-before-cpp"),
                                  ({"file_path": "D:/P/Content/engine/automation/editor/uicapture.scenario.xml"}, "doc-testing-before-tests")):
@@ -446,8 +462,7 @@ class ToolPolicyTest(unittest.TestCase):
             self.assertIsNone(self.pre(tool, {"file_path": path}), path)
         self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/docs/NEXT.md"}))   # 문서 표에 없는 경로
         hook_policy.ToolPolicy({"hook_event_name": "PreCompact", "session_id": "t"}).clear_skill_markers()
-        self.post("Skill", {"skill": "ponytail"}); self.post("Skill", {"skill": "scenario-debug"})
-        self.post("Skill", {"skill": "humanizer"})
+        self.post("Skill", {"skill": "ponytail"})
         self.assertIn("doc-cppstyle-before-cpp", self.pre("Edit", {"file_path": "D:/P/Source/Core/A.h"})["hookSpecificOutput"]["permissionDecisionReason"])
 
     def test_debugger_escape_is_refused(self):
@@ -506,6 +521,29 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertIsNotNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))   # 인자에 적힌 글은 표지를 남기지 않는다
         self.post("Bash", {"command": "cd D:/P && codegraph callers Foo | head -5"})
         self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))
+
+    def test_plugin_agents_without_graph_tools_can_read_source(self):
+        """feature-dev 에이전트는 CodeGraph · Skill 도구가 없어 표지를 남길 수 없다 — 읽기 규칙에서 빼고, 다른 에이전트는 그대로 막는다."""
+        def pre(agent_type, tool, tool_input):
+            return hook_policy.ToolPolicy({"hook_event_name": "PreToolUse", "session_id": "t", "agent_id": "a", "agent_type": agent_type,
+                                           "tool_name": tool, "tool_input": tool_input}).on_pre_tool_use()
+
+        for agent_type in ("feature-dev:code-explorer", "feature-dev:code-architect", "feature-dev:code-reviewer"):
+            for tool, tool_input in (("Read", {"file_path": "D:/P/Source/Engine/A.h"}), ("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}),
+                                     ("Glob", {"pattern": "**/*.cpp", "path": "D:/P/Source/Game"})):
+                self.assertIsNone(pre(agent_type, tool, tool_input), (agent_type, tool))
+        self.assertIsNotNone(pre("general-purpose", "Read", {"file_path": "D:/P/Source/Engine/A.h"}))
+
+    def test_rules_without_other_cases_refuse_their_paths(self):
+        """거절 사례가 없던 규칙(perf · platform · rendering)도 제 경로 · 명령에서 건다. 커밋 메시지는 파일로 넘기므로 성능 규칙에 걸리지 않는다."""
+        self.post("Skill", {"skill": "ponytail"})
+        self.post("Skill", {"skill": "source-driven-development"})
+        self.read_docs("CppStyle")
+        self.assertIn("doc-platform-before-platform", self.find_refusal("Edit", {"file_path": "D:/P/Source/Engine/Platform/Android/AndroidInput.cpp"}))
+        self.assertIn("doc-rendering-before-render", self.find_refusal("Edit", {"file_path": "D:/P/Source/Engine/Renderer/Pipeline/Pass.cpp"}))
+        for command in ("build/Ninja-Release/Bin/App.exe -gv_profileFrames=300", "ctest -R Benchmark"):
+            self.assertIn("perf-skill-before-perf-work", self.find_refusal("Bash", {"command": command}), command)
+        self.assertNotIn("perf-skill-before-perf-work", self.find_refusal("Bash", {"command": "git commit -q -F msg.txt"}))
 
 
 class RuleTableHeadTest(unittest.TestCase):
@@ -662,8 +700,7 @@ class HookEntryTest(unittest.TestCase):
     def test_markers_survive_until_the_context_resets(self):
         target = {"hook_event_name": "PreToolUse", "session_id": "entry-reset", "tool_name": "Edit", "tool_input": {"file_path": "D:/P/docs/NEXT.md"}}
         self.assertIn("ponytail", self.read_output(target)["hookSpecificOutput"]["permissionDecisionReason"])
-        for skill in ("ponytail", "humanizer"):
-            self.assertIsNone(self.read_output({"hook_event_name": "PostToolUse", "session_id": "entry-reset", "tool_name": "Skill", "tool_input": {"skill": skill}}))
+        self.assertIsNone(self.read_output({"hook_event_name": "PostToolUse", "session_id": "entry-reset", "tool_name": "Skill", "tool_input": {"skill": "ponytail"}}))
         self.assertIsNone(self.read_output(target))
         self.assertIsNone(self.read_output({"hook_event_name": "preCompact", "session_id": "entry-reset", "trigger": "auto"}))
         self.assertIn("ponytail", self.read_output(target)["hookSpecificOutput"]["permissionDecisionReason"])

@@ -1,6 +1,6 @@
 ---
 name: source-driven-development
-description: Grounds every implementation decision in official documentation. Use when you want to verify an approach against the official docs before implementing it, or when you want authoritative, source-cited code free from outdated patterns. Use when building with any framework or library where correctness matters.
+description: 외부 API(Vulkan · D3D11/12 · OpenGL · WebGPU · Android NDK · Emscripten)와 서드파티 라이브러리를 쓰는 코드를 그 판의 공식 문서에 맞추고 출처를 남긴다. RHI 백엔드 · Platform/Android · Platform/Web 을 고치기 전(훅이 요구), vcpkg 의존의 정해진 사용법이 정확성에 닿을 때 쓴다.
 ---
 
 # 출처 기반 개발
@@ -34,7 +34,7 @@ description: Grounds every implementation decision in official documentation. Us
 
 ### 2. 공식 문서 가져오기
 
-기능에 해당하는 쪽만 가져온다. 홈페이지 · 전체 문서가 아니다.
+기능에 해당하는 쪽만 가져온다. 홈페이지 · 전체 문서가 아니다. 도구는 WebFetch · WebSearch(메인 세션 · `implementer`)이고, 그 도구가 없는 작업자는 `web` 종류로 맡긴다. context7 MCP 가 켜진 세션이면 서드파티 라이브러리 문서는 그것을 먼저 쓴다(켜는 것은 외부 연동이라 사용자가 정한다).
 
 | 우선 | 출처 | 예 |
 | --- | --- | --- |
