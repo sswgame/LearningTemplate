@@ -92,6 +92,12 @@ namespace sw
         return false;
     }
 
+    bool TagContainer::hasTagOrAncestor( TagID tag ) const
+    {
+        return VectorUtil::containsIf( _listTag, [tag]( const TagID& parent )
+        { return tag.isSubtagOf( parent ); } );
+    }
+
     bool TagContainer::matchesTags( const TagContainer& required, const TagContainer& forbidden ) const
     {
         if ( hasAllTags( required ) == false )

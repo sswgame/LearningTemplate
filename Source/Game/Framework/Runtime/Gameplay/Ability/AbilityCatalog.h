@@ -3,7 +3,6 @@
  * @brief id 로 찾는 이펙트, 어빌리티, 어빌리티 세트의 정의(`AbilityCatalog`, 공유 데이터)와 이름으로 클래스를 만드는 레지스트리(`AbilityClassRegistry`, 게임 코드)입니다.
  */
 #pragma once
-#include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -46,6 +45,27 @@ namespace sw
     using AttributeSetFactoryFunc = unique_ptr<AttributeSet> ( * )();
     /** @brief XML `<Execution class="...">` 노드로 실행 계산을 만드는 함수입니다(`AbilityCatalog::registerExecutionClass`). */
     using ExecutionFactoryFunc = shared_ptr<const IGameplayEffectExecution> ( * )( const XMLNode& node );
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 게임플레이 큐 하나가 무엇을 보여 줄지입니다(언리얼 `AbilityPresentationManager` 의 큐 태그 → 큐 노티파이에 해당). XML `<AbilityPresentation tag=… prefab=… sound=… shake=…/>`.
+     * @details 큐 태그의 가장 가까운 조상 정의가 맡는다("AbilityPresentation.Hit.Fire" 정의가 없으면 "AbilityPresentation.Hit"). 프리팹은 대상 자리에 스폰하고 소리는 그 자리에서 내며, 흔들림은 그 자리에서 씬의 흔들림 채널로 낸다
+     *          (카메라가 받는다 — 언리얼 GameplayCue 노티파이의 카메라 셰이크). 셋 다 비어 있는 정의는 로드 오류다. 큐는 연출 전용이라 서버(클라이언트 코드 없음)에서는 실행하지 않는다.
+     */
+    struct AbilityPresentationDef
+    {
+        TagID         _cueTag{};
+        hashed_string _prefab{};               ///< 대상 자리에 스폰할 프리팹 에셋 경로(빈 이름이면 없음)
+        hashed_string _soundEvent{};           ///< 대상 자리에서 낼 오디오 이벤트(빈 이름이면 없음)
+        float3        _offset{};               ///< 대상 자리에서 더할 월드 오프셋
+        uint8         _bOnRemoved{ SW_FALSE }; ///< 해제(`Removed`) 순간에도 낼지 여부. 기본은 걸림 · 실행 순간만
+        float32       _shake{ 0.0f };          ///< 카메라 흔들림의 크기(m, 0 이면 없음)
+        Duration      _shakeDuration{};        ///< 흔들림의 길이
+        float32       _shakeRadius{ 0.0f };    ///< 흔들림이 사라지는 반경(m, 0 이면 거리와 무관)
+        uint8         _bPositional{ SW_TRUE }; ///< 소리를 대상 자리에서 낼지, 아니면 2D 로 낼지(`GameSound::postEvent` 의 위치 인자)
+    };
 } // namespace sw
 
 namespace sw
@@ -163,17 +183,17 @@ namespace sw
         PROPERTY( Units = m )
         float3 _offset{};
         PROPERTY()
-        bool _bOnRemoved{ false };
+        bool _bOnRemoved{ AbilityPresentationDef{}._bOnRemoved != SW_FALSE };
         PROPERTY()
-        bool _bPositional{ true };
+        bool _bPositional{ AbilityPresentationDef{}._bPositional != SW_FALSE };
         /** @brief 카메라 흔들림의 크기(m)입니다. 0 이면 흔들지 않는다. 적으면 `_shakeDuration` 도 적는다. */
         PROPERTY( Min = 0, Units = m )
-        float32 _shake{ 0.0f };
+        float32 _shake{ AbilityPresentationDef{}._shake };
         PROPERTY( Min = 0, Units = s )
-        Duration _shakeDuration{};
+        Duration _shakeDuration{ AbilityPresentationDef{}._shakeDuration };
         /** @brief 흔들림이 거리로 약해져 사라지는 반경(m)입니다. 0 이면 거리와 무관하다. */
         PROPERTY( Min = 0, Units = m )
-        float32 _shakeRadius{ 0.0f };
+        float32 _shakeRadius{ AbilityPresentationDef{}._shakeRadius };
     };
 
     /** @brief 어빌리티(`<Ability id class cost cooldown retrigger activateOnGranted>`)의 칸입니다. */
@@ -260,7 +280,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _level{ 1 };
         PROPERTY( Name = "input", Min = -1 )
-        int32 _inputID{ constant::invalid_index::kInt32 }; ///< `AbilitySystemComponent::kNoInputID` 와 같은 값
+        int32 _inputID{ AbilitySpecHandle::kNoInputID };
     };
 } // namespace sw
 
@@ -292,27 +312,6 @@ namespace sw
         vector<AbilitySetAbilityEntry>      _listAbility{};
         vector<AbilitySetEffectEntry>       _listEffect{};
         TagContainer                        _looseTags{};
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @brief 게임플레이 큐 하나가 무엇을 보여 줄지입니다(언리얼 `AbilityPresentationManager` 의 큐 태그 → 큐 노티파이에 해당). XML `<AbilityPresentation tag=… prefab=… sound=… shake=…/>`.
-     * @details 큐 태그의 가장 가까운 조상 정의가 맡는다("AbilityPresentation.Hit.Fire" 정의가 없으면 "AbilityPresentation.Hit"). 프리팹은 대상 자리에 스폰하고 소리는 그 자리에서 내며, 흔들림은 그 자리에서 씬의 흔들림 채널로 낸다
-     *          (카메라가 받는다 — 언리얼 GameplayCue 노티파이의 카메라 셰이크). 셋 다 비어 있는 정의는 로드 오류다. 큐는 연출 전용이라 서버(클라이언트 코드 없음)에서는 실행하지 않는다.
-     */
-    struct AbilityPresentationDef
-    {
-        TagID         _cueTag{};
-        hashed_string _prefab{};               ///< 대상 자리에 스폰할 프리팹 에셋 경로(빈 이름이면 없음)
-        hashed_string _soundEvent{};           ///< 대상 자리에서 낼 오디오 이벤트(빈 이름이면 없음)
-        float3        _offset{};               ///< 대상 자리에서 더할 월드 오프셋
-        uint8         _bOnRemoved{ SW_FALSE }; ///< 해제(`Removed`) 순간에도 낼지 여부. 기본은 걸림 · 실행 순간만
-        float32       _shake{ 0.0f };          ///< 카메라 흔들림의 크기(m, 0 이면 없음)
-        Duration      _shakeDuration{};        ///< 흔들림의 길이
-        float32       _shakeRadius{ 0.0f };    ///< 흔들림이 사라지는 반경(m, 0 이면 거리와 무관)
-        uint8         _bPositional{ SW_TRUE }; ///< 소리를 대상 자리에서 낼지, 아니면 2D 로 낼지(`GameSound::postEvent` 의 위치 인자)
     };
 } // namespace sw
 
@@ -445,9 +444,9 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "AbilityCatalog";
 
     private:
-        /** @brief `<AbilityCatalog>` 루트 하나를 읽습니다. 읽은 정의 수를 반환합니다. */
         /** @brief 실행 계산 클래스를 이름으로 등록합니다(생성자가 기본 어휘를 올린다). */
-        void                 registerExecutionClass( const hashed_string& className, ExecutionFactoryFunc factory );
+        void registerExecutionClass( const hashed_string& className, ExecutionFactoryFunc factory );
+        /** @brief `<AbilityCatalog>` 루트 하나를 읽습니다. 읽은 정의 수를 반환합니다. */
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool   loadEffect( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool   loadAbility( const XMLNode& node, ValidationContext& context );
@@ -461,8 +460,6 @@ namespace sw
         [[nodiscard]] bool readAbilitySet( const XMLNode& node, ValidationContext& context, AbilitySetDef& outDef ) const;
         /** @brief `<AbilityPresentation>` 하나를 읽습니다. */
         [[nodiscard]] static bool readCue( const XMLNode& node, ValidationContext& context, AbilityPresentationDef& outDef );
-        /** @brief 이펙트 id 로 정의를 찾습니다. id 가 비어 있으면 nullptr 이고, 정의가 없으면 경고를 남기고 nullptr 입니다. */
-        shared_ptr<const AbilityEffectDef> resolveEffectReference( const utf8* pEffectID, const utf8* pOwnerID, string_view sourceName ) const;
 
     private:
         /** @brief 이펙트 한 줄입니다. 정의는 공유 포인터로 준다(카탈로그를 다시 읽어도 쥔 쪽의 정의가 산다). */

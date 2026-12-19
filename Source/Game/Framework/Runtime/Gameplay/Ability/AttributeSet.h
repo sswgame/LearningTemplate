@@ -85,7 +85,7 @@ namespace sw
 
         /**
          * @brief 어트리뷰트를 추가합니다. 이미 있으면 base 와 current 를 @p baseValue 로 되돌립니다.
-         * @details 컴포넌트에 붙이기 전에 부른다. 붙인 뒤에 추가할 때는 `AbilitySystemComponent::defineAttribute` 를 쓴다. 이 함수는 집계와 알림을 거친다.
+         * @details 컴포넌트에 붙이기 전에 부른다. 이 함수는 집계와 알림을 거치지 않으므로, 붙인 뒤에 값을 바꿀 때는 `AbilitySystemComponent::setAttributeBaseValue` 를 쓴다.
          */
         void defineAttribute( const hashed_string& name, float32 baseValue );
         /** @brief 값을 데이터가 정해야 하는 어트리뷰트 가운데 아직 정하지 않은(`defineAttribute`) 이름들입니다. 남아 있으면 컴포넌트가 이 세트를 붙이지 않는다. */

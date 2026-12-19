@@ -60,6 +60,9 @@ namespace sw
         /** @brief other 의 태그 중 하나라도 포함하는지 검사합니다. */
         bool hasAnyTag( const TagContainer& other ) const;
 
+        /** @brief @p tag 가 이 집합의 태그 하나와 같거나 그 하위면 true 입니다(트리거 태그 맞추기, 언리얼 `FGameplayTag::MatchesAny`). `hasTag` 는 반대로 집합 쪽이 하위인지 본다. */
+        bool hasTagOrAncestor( TagID tag ) const;
+
         /** @brief required 는 모두 포함하고 forbidden 은 하나도 없는지 검사합니다. */
         bool matchesTags( const TagContainer& required, const TagContainer& forbidden ) const;
 

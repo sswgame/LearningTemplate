@@ -105,7 +105,7 @@ namespace
 
         ActiveEffectHandle apply( const shared_ptr<AbilityEffectDef>& pDef, int32 level = 1 ) const { return _pAbilities->applyGameplayEffectSpecToSelf( _pAbilities->makeOutgoingSpec( pDef, level ) ); }
 
-        ProbeAbility& give( const AbilityDef& config = {}, int32 inputID = AbilitySystemComponent::kNoInputID ) const
+        ProbeAbility& give( const AbilityDef& config = {}, int32 inputID = AbilitySpecHandle::kNoInputID ) const
         {
             unique_ptr<ProbeAbility> pAbility = make_unique<ProbeAbility>();
             ProbeAbility&            ability  = *pAbility;
@@ -798,7 +798,7 @@ SW_TEST_CASE( AbilityTest, InputPressActivatesAndReleaseIsDelivered )
     ProbeAbility& ability = rig.give( AbilityDef{}, 3 );
     rig._pAbilities->abilityInputPressed( 9 );
     SW_EXPECT_EQUAL( 0u, ability._activatedCount );
-    rig._pAbilities->abilityInputPressed( AbilitySystemComponent::kNoInputID );
+    rig._pAbilities->abilityInputPressed( AbilitySpecHandle::kNoInputID );
     rig._pAbilities->abilityInputPressed( 3 );
     SW_EXPECT_EQUAL( 1u, ability._activatedCount );
     SW_EXPECT_TRUE( ability.isInputPressed() );

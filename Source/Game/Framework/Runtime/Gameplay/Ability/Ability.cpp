@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -395,12 +396,8 @@ namespace sw
     {
         if ( _taskTickDepth > 0 )
             return;
-        for ( size_t taskIndex = _listTask.size(); taskIndex > 0; --taskIndex )
-        {
-            const unique_ptr<AbilityTask>& pTask = _listTask[taskIndex - 1];
-            if ( pTask == nullptr || pTask->isFinished() )
-                _listTask.erase( _listTask.begin() + static_cast<ptrdiff_t>( taskIndex - 1 ) );
-        }
+        VectorUtil::removeIf( _listTask, []( const unique_ptr<AbilityTask>& pTask )
+        { return pTask == nullptr || pTask->isFinished(); } );
     }
 
     void Ability::endAllTasks()

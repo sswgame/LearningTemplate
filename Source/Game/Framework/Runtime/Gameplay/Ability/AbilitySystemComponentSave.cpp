@@ -16,8 +16,6 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySaveState.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
-#include <algorithm>
-
 /**
  * @file AbilitySystemComponentSave.cpp
  * @brief 어빌리티 컴포넌트의 런타임 상태를 상태 스냅샷(세이브 · 핫 리로드)에 싣고 되돌리는 일을 구현합니다.
@@ -33,15 +31,6 @@ namespace sw
 
         struct AbilityComponentSaveInternal
         {
-            static void subtractTags( vector<SavedAbilityTag>& listCount, const TagContainer& tags )
-            {
-                for ( const TagID& tag : tags.getTags() )
-                {
-                    if ( SavedAbilityTag* pEntry = VectorUtil::findBy<&SavedAbilityTag::_tag>( listCount, tag ) )
-                        --pEntry->_count;
-                }
-            }
-
             /** @brief 상태를 적용하기 전의 current 하나입니다 — 적용 뒤 바뀐 것만 알린다. */
             struct PreviousValue
             {
@@ -92,10 +81,11 @@ namespace sw
             }
         }
 
-        vector<SavedAbilityTag> listTagCount;
+        // 이펙트 밖 몫 — 가진 개수에서 다시 걸 때 붙는 몫을 뺀다.
+        TagCountContainer looseTagCounts;
         for ( const TagID& tag : _ownedTagCounts.getTags().getTags() )
         {
-            listTagCount.push_back( SavedAbilityTag{ tag, _ownedTagCounts.getCount( tag ) } );
+            looseTagCounts.updateCount( tag, _ownedTagCounts.getCount( tag ) );
         }
 
         for ( const unique_ptr<ActiveGameplayEffect>& pActiveEffect : _activeEffects )
@@ -104,7 +94,7 @@ namespace sw
             if ( activeEffect._bPendingRemove == SW_TRUE )
                 continue;
             if ( activeEffect._bInhibited == SW_FALSE )
-                AbilityComponentSaveInternal::subtractTags( listTagCount, activeEffect._grantedTags ); // 다시 걸 때 붙는다
+                looseTagCounts.updateCounts( activeEffect._grantedTags, TagCountContainer::kRevokeDelta ); // 다시 걸 때 붙는다
             const AbilityEffectSpec& spec = activeEffect._spec;
             if ( spec._context._bTransientOwner == SW_TRUE )
                 continue;
@@ -131,7 +121,7 @@ namespace sw
             if ( pSpec->_bPendingRemove == SW_TRUE || pSpec->_pAbility->isActive() == false )
                 continue;
             Ability& ability = *pSpec->_pAbility;
-            AbilityComponentSaveInternal::subtractTags( listTagCount, ability.getDef()._activationOwnedTags );
+            looseTagCounts.updateCounts( ability.getDef()._activationOwnedTags, TagCountContainer::kRevokeDelta );
             if ( ability.getDef()._id.empty() )
             {
                 // 다시 세울 때 부여된 어빌리티를 id 로 찾는다 — 카탈로그 밖(코드)에서 id 없이 준 어빌리티는 싣지 못한다.
@@ -144,10 +134,9 @@ namespace sw
             ability.captureActivation( saved._activationBytes );
             outState._listActiveAbility.push_back( std::move( saved ) );
         }
-        for ( const SavedAbilityTag& entry : listTagCount )
+        for ( const TagID& tag : looseTagCounts.getTags().getTags() )
         {
-            if ( entry._count > 0 )
-                outState._listLooseTag.push_back( entry );
+            outState._listLooseTag.push_back( SavedAbilityTag{ tag, looseTagCounts.getCount( tag ) } );
         }
     }
 
@@ -192,8 +181,7 @@ namespace sw
             // 스택 수는 모디파이어 · 주기 실행에 곱해진다. 쌓지 않는 이펙트는 1, 쌓는 이펙트는 상한까지이고 대상에 하나뿐이다(다시 걸 때 앞의 것만 찾는다).
             const bool  bAggregate   = pDef->_stackingPolicy == EffectStackingPolicy::AggregateByTarget;
             const int32 maxStack     = bAggregate ? pDef->_stackLimit : 1;
-            const bool  bSecondStack = bAggregate && std::any_of( listDef.begin(), listDef.end(), [&pDef]( const shared_ptr<const AbilityEffectDef>& pSeen )
-             { return pSeen == pDef; } );
+            const bool  bSecondStack = bAggregate && VectorUtil::contains( listDef, pDef );
             if ( saved._stackCount > maxStack || bSecondStack )
             {
                 SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedEffectStackOutOfRange", "'%#' 의 어빌리티 상태: 이펙트 '%#' 의 스택 %# 가 상한 %# 를 넘거나 쌓는 이펙트가 둘 실렸다 - 거절한다", ownerName.c_str(), saved._spec._effectID.c_str(),
@@ -229,20 +217,13 @@ namespace sw
         _bRestoringState = SW_TRUE;
         {
             const ScopedListLock lock{ *this };
-            const size_t         effectCount = _activeEffects.size();
-            for ( size_t effectIndex = 0; effectIndex < effectCount; ++effectIndex )
-            {
-                // 해제 큐 · 알림을 낸다 — 버프 아이콘 · 걸린 동안의 연출이 지금 상태를 따라가야 한다.
-                removeActiveEffectInternal( *_activeEffects[effectIndex], AbilityEffectLogKind::RemovedExplicitly );
-            }
+            // 해제 큐 · 알림을 낸다 — 버프 아이콘 · 걸린 동안의 연출이 지금 상태를 따라가야 한다.
+            (void)removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, []( const ActiveGameplayEffect& )
+            { return true; } );
 
             // 이제 가진 태그는 이펙트 밖 몫뿐이다 — 세이브의 개수로 맞춘다(세트의 태그도 세이브에 들어 있어 두 번 붙지 않는다).
-            vector<TagID> listOwned = _ownedTagCounts.getTags().getTags(); // 고치는 동안 목록이 바뀌므로 사본으로 돈다
-            for ( const TagID& tag : listOwned )
-            {
-                if ( VectorUtil::containsBy<&SavedAbilityTag::_tag>( listTarget, tag ) == false )
-                    _ownedTagCounts.updateCount( tag, -_ownedTagCounts.getCount( tag ) );
-            }
+            _ownedTagCounts.removeIf( [&listTarget]( TagID tag )
+            { return VectorUtil::containsBy<&SavedAbilityTag::_tag>( listTarget, tag ) == false; } );
             for ( const SavedAbilityTag& target : listTarget )
             {
                 const int32 delta = target._count - _ownedTagCounts.getCount( target._tag );

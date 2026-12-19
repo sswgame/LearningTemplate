@@ -50,6 +50,23 @@ namespace sw
         void updateCount( TagID tag, int32 delta );
         /** @brief 집합의 태그마다 `updateCount` 를 부릅니다. */
         void updateCounts( const TagContainer& tags, int32 delta );
+        /** @brief @p shouldRemove 가 true 인 태그를 개수째 거둡니다(사라짐 알림을 보낸다). 알림이 집합을 바꿔도 되게 목록 사본으로 돈다. */
+        template <typename TPredicate>
+        void removeIf( TPredicate shouldRemove )
+        {
+            const vector<TagID> listTag = _tags.getTags();
+            for ( const TagID tag : listTag )
+            {
+                if ( shouldRemove( tag ) )
+                    updateCount( tag, -getCount( tag ) );
+            }
+        }
+        /** @brief 모든 태그를 개수째 거둡니다(사라짐 알림을 보낸다). */
+        void removeAll()
+        {
+            removeIf( []( TagID )
+            { return true; } );
+        }
 
         /** @brief 태그가 새로 생기거나(개수 0 → 1) 사라질 때(1 → 0) 부를 델리게이트를 겁니다. 인자는 태그와 새 개수입니다. 돌려준 구독이 사라지면 풉니다. */
         [[nodiscard]] Subscription registerChanged( const TagChangedDelegate& delegate );
