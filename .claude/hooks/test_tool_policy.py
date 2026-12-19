@@ -708,11 +708,10 @@ class AgentDispatchTest(unittest.TestCase):
     def test_single_file_fix_takes_the_middle_model(self):
         call = {"subagent_type": "implementer", "model": "sonnet", "effort": "medium", "prompt": "작업 종류: fix\n대상 파일 A.cpp. 완료 조건: 테스트 통과."}
         self.assertIsNone(self.check(call, self.rules))
-        # sonnet 은 implement 에서도 받되 한 폴더 안의 일이라는 증거 문구가 있어야 한다
+        # sonnet 은 implement 에서도 증거 문구 없이 받는다(여러 층이어도 advisor 가 받친다, 사용자 2026-12-20). haiku 는 받지 않는다
         as_implement = {**call, "prompt": call["prompt"].replace("fix", "implement")}
-        self.assertIn("한 폴더 안", self.check(as_implement, self.rules))
-        self.assertIsNone(self.check({**as_implement, "prompt": as_implement["prompt"] + " 범위: 한 폴더 안."}, self.rules))
-        self.assertIn("model", self.check({**as_implement, "model": "haiku", "prompt": as_implement["prompt"] + " 한 폴더 안."}, self.rules))
+        self.assertIsNone(self.check(as_implement, self.rules))
+        self.assertIn("model", self.check({**as_implement, "model": "haiku"}, self.rules))
 
     def test_lower_models_need_the_required_prompt_text(self):
         """haiku · sonnet 으로 낮춘 종류는 입력이 정해진 일이라는 증거 문구를 지시문에 요구한다(사용자 2026-12-19: 성능을 지키며 haiku 를 넓힌다)."""
