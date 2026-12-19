@@ -161,7 +161,7 @@ namespace sw
         using Internal                = NetEmulationInternal;
         NetEmulationConditions parsed = base;
         optional<Error>        failure;
-        StringUtil::forEachToken( text, " 	", [&parsed, &failure]( string_view token ) -> bool
+        StringUtil::forEachToken( text, " \t", [&parsed, &failure]( string_view token ) -> bool
         {
             string_view key;
             string_view valueText;
@@ -327,12 +327,12 @@ namespace sw
             ++_stats._sentCount;
             return _pInner->send( to, pData, size );
         }
-        if ( nextRandom() < conditions._lossRate )
+        if ( _random.nextFloat() < conditions._lossRate )
         {
             ++_stats._droppedCount;
             return true; // 손실은 보내는 쪽이 모른다
         }
-        const bool  bDuplicate = nextRandom() < conditions._duplicateRate;
+        const bool  bDuplicate = _random.nextFloat() < conditions._duplicateRate;
         const int32 copyCount  = bDuplicate ? 2 : 1;
         _stats._duplicatedCount += bDuplicate ? 1u : 0u;
         for ( int32 copy = 0; copy < copyCount; ++copy )
@@ -343,12 +343,9 @@ namespace sw
                 ++_stats._queueDropCount;
                 continue;
             }
-            Duration delay = conditions._latency + conditions._jitter.scaledBy( static_cast<float64>( nextRandom() * 2.0f - 1.0f ) );
-            if ( nextRandom() < conditions._reorderRate )
-            {
-                delay += conditions._reorderDelay;
-                ++_stats._reorderedCount;
-            }
+            bool           bReordered = false;
+            const Duration delay      = drawDelayLocked( conditions, bReordered );
+            _stats._reorderedCount += bReordered ? 1u : 0u;
             MonotonicNanoseconds departTime = _time;
             if ( conditions._bandwidthBytesPerSecond > 0 )
             {
@@ -357,16 +354,16 @@ namespace sw
                 link._busyUntil = departTime + Duration::fromSeconds( size ) / conditions._bandwidthBytesPerSecond;
                 departTime      = link._busyUntil;
             }
-            Pending pending;
+            Delayed pending;
             pending._buffer.assign( pData, static_cast<size_t>( size ) );
-            if ( conditions._corruptRate > 0.0f && nextRandom() < conditions._corruptRate )
+            if ( conditions._corruptRate > 0.0f && _random.nextFloat() < conditions._corruptRate )
             {
                 // 한 바이트를 뒤집는다 — 받는 쪽 체크섬이 걸러야 한다. 깨짐 난수는 켰을 때만 뽑아 다른 조건의 수열을 바꾸지 않는다.
-                const int32 index = MathUtil::min( size - 1, static_cast<int32>( nextRandom() * static_cast<float32>( size ) ) );
+                const int32 index = MathUtil::min( size - 1, static_cast<int32>( _random.nextFloat() * static_cast<float32>( size ) ) );
                 pending._buffer.data()[index] ^= NetEmulationInternal::kCorruptMask;
                 ++_stats._corruptedCount;
             }
-            pending._to          = to;
+            pending._address     = to;
             pending._deliverTime = departTime + MathUtil::max( Duration::zero(), delay );
             pending._order       = _order++;
             link._queuedBytes += static_cast<uint64>( size );
@@ -389,7 +386,7 @@ namespace sw
         size_t dueIndex = _listIncoming.size();
         for ( size_t index = 0; index < _listIncoming.size(); ++index )
         {
-            const Incoming& incoming = _listIncoming[index];
+            const Delayed& incoming = _listIncoming[index];
             if ( incoming._deliverTime > _time )
                 continue;
             const bool bEarlier = dueIndex == _listIncoming.size() || incoming._deliverTime < _listIncoming[dueIndex]._deliverTime ||
@@ -399,8 +396,8 @@ namespace sw
         }
         if ( dueIndex == _listIncoming.size() )
             return false;
-        Incoming& due = _listIncoming[dueIndex];
-        outFrom       = due._from;
+        Delayed& due = _listIncoming[dueIndex];
+        outFrom      = due._address;
         outBuffer.swap( due._buffer );
         VectorUtil::removeAt( _listIncoming, dueIndex );
         return true;
@@ -413,20 +410,19 @@ namespace sw
         while ( _pInner->receive( from, _receivedBytes ) )
         {
             const bool bOutage = _time < _outageUntil;
-            if ( bOutage || nextRandom() < conditions._lossRate )
+            if ( bOutage || _random.nextFloat() < conditions._lossRate )
             {
                 ++( bOutage ? _stats._outageDroppedCount : _stats._incomingDroppedCount );
                 _receivedBytes.secureZero(); // 버린 데이터그램을 다음 받기까지 들고 있지 않는다
                 continue;
             }
-            Duration delay = conditions._latency + conditions._jitter.scaledBy( static_cast<float64>( nextRandom() * 2.0f - 1.0f ) );
-            if ( nextRandom() < conditions._reorderRate )
-                delay += conditions._reorderDelay;
-            Incoming& incoming    = _listIncoming.emplace_back();
-            incoming._buffer      = std::move( _receivedBytes );
-            incoming._from        = from;
-            incoming._deliverTime = _time + MathUtil::max( Duration::zero(), delay );
-            incoming._order       = _order++;
+            bool           bReordered = false; // 받는 쪽 뒤바꿈은 `_incomingDelayedCount` 로만 센다
+            const Duration delay      = drawDelayLocked( conditions, bReordered );
+            Delayed&       incoming   = _listIncoming.emplace_back();
+            incoming._buffer          = std::move( _receivedBytes );
+            incoming._address         = from;
+            incoming._deliverTime     = _time + MathUtil::max( Duration::zero(), delay );
+            incoming._order           = _order++;
             _stats._incomingDelayedCount += delay > Duration::zero() ? 1u : 0u;
         }
     }
@@ -438,28 +434,28 @@ namespace sw
 
     void NetEmulationTransport::update( MonotonicNanoseconds now )
     {
-        vector<Pending> listDue;
+        vector<Delayed> listDue;
         {
             ScopedLock<mutex> lock{ _mutex };
             _time = MathUtil::max( _time, now );
             // 때가 된 것을 전할 때 · 보낸 순서로 넘긴다.
-            const auto dueEnd = std::partition( _listPending.begin(), _listPending.end(), [this]( const Pending& pending ) SW_REQUIRES_LOCK( _mutex )
+            const auto dueEnd = std::partition( _listPending.begin(), _listPending.end(), [this]( const Delayed& pending ) SW_REQUIRES_LOCK( _mutex )
             { return pending._deliverTime <= _time; } );
             listDue.assign( std::make_move_iterator( _listPending.begin() ), std::make_move_iterator( dueEnd ) );
             _listPending.erase( _listPending.begin(), dueEnd );
-            VectorUtil::sort( listDue, Ascending<&Pending::_deliverTime, &Pending::_order>{} );
-            for ( const Pending& pending : listDue )
+            VectorUtil::sort( listDue, Ascending<&Delayed::_deliverTime, &Delayed::_order>{} );
+            for ( const Delayed& pending : listDue )
             {
-                LinkState& link   = getOrCreateLink( pending._to );
+                LinkState& link   = getOrCreateLink( pending._address );
                 link._queuedBytes = link._queuedBytes >= pending._buffer.size() ? link._queuedBytes - pending._buffer.size() : 0;
                 ++_stats._sentCount;
             }
         }
         if ( _pInner == nullptr )
             return;
-        for ( const Pending& pending : listDue )
+        for ( const Delayed& pending : listDue )
         {
-            (void)_pInner->send( pending._to, pending._buffer.data(), static_cast<int32>( pending._buffer.size() ) ); // 안쪽 실패는 손실과 같다
+            (void)_pInner->send( pending._address, pending._buffer.data(), static_cast<int32>( pending._buffer.size() ) ); // 안쪽 실패는 손실과 같다
         }
         _pInner->update( now );
     }
@@ -470,11 +466,11 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             // 엔드포인트 스레드는 자기 기한까지만 잔다 — 늦춘 패킷의 때를 넘겨 자면 흉내 낸 지연에 잠든 시간이 더해진다. 시각은 마지막 `update` 기준이다.
-            for ( const Pending& pending : _listPending )
+            for ( const Delayed& pending : _listPending )
             {
                 wait = MathUtil::min( wait, pending._deliverTime - _time );
             }
-            for ( const Incoming& incoming : _listIncoming )
+            for ( const Delayed& incoming : _listIncoming )
             {
                 wait = MathUtil::min( wait, incoming._deliverTime - _time );
             }
@@ -528,8 +524,12 @@ namespace sw
         return _listLink.back();
     }
 
-    float32 NetEmulationTransport::nextRandom()
+    Duration NetEmulationTransport::drawDelayLocked( const NetEmulationConditions& conditions, bool& outReordered )
     {
-        return _random.nextFloat();
+        Duration delay = conditions._latency + conditions._jitter.scaledBy( static_cast<float64>( _random.nextFloat() * 2.0f - 1.0f ) );
+        outReordered   = _random.nextFloat() < conditions._reorderRate;
+        if ( outReordered )
+            delay += conditions._reorderDelay;
+        return delay;
     }
 } // namespace sw

@@ -162,11 +162,11 @@ namespace sw
         uint64 getQueuedBytes() const;
 
     private:
-        /** @brief 보내는 쪽 조건으로 늦춘 패킷 하나입니다. 늦춘 데이터그램은 지우는 버퍼에 둔다(로그인 토큰 · 비밀번호가 실린 프레임이 지나간다). */
-        struct Pending
+        /** @brief 조건으로 늦춘 패킷 하나입니다(보내기 · 받기 같은 꼴). 늦춘 데이터그램은 지우는 버퍼에 둔다(로그인 토큰 · 비밀번호가 실린 프레임이 지나간다). */
+        struct Delayed
         {
             SecretBuffer         _buffer{};
-            NetAddress           _to{};
+            NetAddress           _address{}; ///< 보내기는 받을 곳, 받기는 보낸 곳
             MonotonicNanoseconds _deliverTime{};
             uint64               _order{ 0 };
         };
@@ -180,25 +180,17 @@ namespace sw
             uint8                  _bOverride{ SW_FALSE };
         };
 
-        /** @brief 받는 쪽 조건으로 늦춘 패킷 하나입니다. */
-        struct Incoming
-        {
-            SecretBuffer         _buffer{};
-            NetAddress           _from{};
-            MonotonicNanoseconds _deliverTime{};
-            uint64               _order{ 0 };
-        };
-
         LinkState& getOrCreateLink( const NetAddress& to );
-        float32    nextRandom() SW_REQUIRES_LOCK( _mutex );
+        /** @brief 지연 + 흔들림, 순서 뒤바꿈이면 그 지연을 더한 값입니다(음수일 수 있다 — 부르는 쪽이 0 으로 자른다). 뒤바꿨으면 @p outReordered 가 참이다. */
+        Duration drawDelayLocked( const NetEmulationConditions& conditions, bool& outReordered ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 부릅니다. 안쪽 전송에서 받은 것을 받는 쪽 조건으로 큐에 넣습니다. */
         void pullIncomingLocked() SW_REQUIRES_LOCK( _mutex );
 
     private:
         mutable mutex                              _mutex;
-        INetTransport* const                       _pInner; ///< 생성 때 정하고 바뀌지 않는다(const — 잠금 없이 읽는다)
-        vector<Pending> _listPending               SW_GUARDED_BY( _mutex );
-        vector<Incoming> _listIncoming             SW_GUARDED_BY( _mutex ); ///< 받는 쪽 조건으로 늦춘 패킷(도착 순서)
+        INetTransport* const                       _pInner;                 ///< 생성 때 정하고 바뀌지 않는다(const — 잠금 없이 읽는다)
+        vector<Delayed> _listPending               SW_GUARDED_BY( _mutex ); ///< 보내는 쪽 조건으로 늦춘 패킷
+        vector<Delayed> _listIncoming              SW_GUARDED_BY( _mutex ); ///< 받는 쪽 조건으로 늦춘 패킷(도착 순서)
         SecretBuffer                               _receivedBytes;
         vector<LinkState>                          _listLink;
         NetEmulationConditions                     _defaultConditions;
