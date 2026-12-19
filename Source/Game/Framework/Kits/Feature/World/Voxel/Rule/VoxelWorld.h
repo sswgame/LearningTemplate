@@ -79,7 +79,11 @@ namespace sw
         /** @brief 빌린 카탈로그만 @p catalog 로 바꿉니다. 블록 번호는 이어 읽는 `readState` 가 id 로 다시 짝짓는다 — 읽기 앞에서만 부르고, 읽기가 거절하면 앞 카탈로그로 되돌린다. */
         void relinkCatalog( const VoxelBlockCatalog& catalog ) { _pCatalog = &catalog; }
         /** @brief 저장본이 없는 청크를 채울 생성 훅을 정합니다. 훅 없이 저장본도 없는 청크는 올리지 않습니다(`loadChunk` 가 오류). */
-        void setChunkGenerator( VoxelChunkGenerator generator ) { _generator = std::move( generator ); }
+        void setChunkGenerator( VoxelChunkGenerator generator )
+        {
+            _generator        = std::move( generator );
+            _bResidencyStable = SW_FALSE; // 생성 훅이 없어 못 올린 청크를 다시 시도한다
+        }
         /**
          * @brief 공유 땅을 빌립니다. 복셀 땅은 이 키트의 것이므로 월드 발자국(X × Z 블록, 막힘) 전체를 한 번에 얻습니다. 블록 (0, 0) 이 땅의 @p origin 셀에 해당합니다.
          * @return 그 위치에 다른 키트의 땅이 있으면 false 를 반환하고 아무것도 얻지 않습니다. `initialize` 뒤에 호출합니다.
@@ -171,5 +175,9 @@ namespace sw
         int32                                        _chunkCountX;
         int32                                        _chunkCountZ;
         uint32                                       _lastRevision; ///< 마지막으로 준 청크 판 번호. 월드를 다시 열어도(`initialize`) 이어 센다 — 앞 판에서 지은 뷰가 새 청크를 같은 판으로 보지 않게
+        int32                                        _stableCenterX;
+        int32                                        _stableCenterZ;
+        int32                                        _stableRadius;
+        uint8                                        _bResidencyStable; ///< 마지막 `updateResidency` 가 (가운데, 반경) 안을 모두 올려 두었고 그 뒤 올림 · 내림 · 생성 훅 변경이 없다 — 같은 인자의 다음 호출은 할 일이 없다
     };
 } // namespace sw

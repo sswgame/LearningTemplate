@@ -31,7 +31,8 @@ namespace sw
             array<VoxelBlockIndex, static_cast<size_t>( kSizeXZ* kSizeY* kSizeXZ )> _arrBlock;
 
             static constexpr int32 computeIndex( int32 localX, int32 y, int32 localZ ) { return ( ( y + 1 ) * kSizeXZ + ( localZ + 1 ) ) * kSizeXZ + ( localX + 1 ); }
-            VoxelBlockIndex        get( const VoxelCoord& local ) const { return _arrBlock[static_cast<size_t>( computeIndex( local._x, local._y, local._z ) )]; }
+            /** @brief 축(0 X, 1 Y, 2 Z)을 한 칸 가는 인덱스 걸음입니다. */
+            static constexpr int32 computeAxisStride( int32 axisIndex ) { return axisIndex == 0 ? 1 : ( axisIndex == 1 ? kSizeXZ * kSizeXZ : kSizeXZ ); }
         };
 
         /** @brief 블록 번호마다 미리 찾은 정의와 성질입니다. 메싱 안에서 카탈로그를 다시 찾지 않습니다. */
@@ -62,7 +63,6 @@ namespace sw
             static constexpr int32  kBorder           = 1;                     // 지역 배열이 청크 밖으로 읽는 테두리 폭
 
             static int32& axis( VoxelCoord& coord, int32 axisIndex ) { return axisIndex == 0 ? coord._x : ( axisIndex == 1 ? coord._y : coord._z ); }
-            static int32  axis( const VoxelCoord& coord, int32 axisIndex ) { return axisIndex == 0 ? coord._x : ( axisIndex == 1 ? coord._y : coord._z ); }
 
             static VoxelCoord unit( int32 axisIndex, int32 length )
             {
@@ -79,28 +79,41 @@ namespace sw
             /** @brief 청크와 테두리의 블록을 채우고, 청크 안에서 공기가 아닌 블록의 가장 높은 y 에 1 을 더한 높이를 돌려줍니다(없으면 0). 그 위는 면이 없어 메싱이 건너뜁니다. */
             static int32 fillVolume( const VoxelWorld& world, int32 chunkX, int32 chunkZ, VoxelMesherVolume& outVolume )
             {
+                // 이웃 청크 아홉 개를 한 번만 찾는다([z + 1][x + 1]). 없는 청크(월드 밖 · 올라오지 않음)는 공기다.
+                const VoxelChunk* arrChunk[3][3];
+                for ( int32 offsetZ = -kBorder; offsetZ <= kBorder; ++offsetZ )
+                {
+                    for ( int32 offsetX = -kBorder; offsetX <= kBorder; ++offsetX )
+                    {
+                        arrChunk[offsetZ + kBorder][offsetX + kBorder] = world.findChunk( chunkX + offsetX, chunkZ + offsetZ );
+                    }
+                }
                 int32 solidHeight = 0;
                 outVolume._arrBlock.fill( kVoxelAirBlock );
-                for ( int32 localZ = -kBorder; localZ < kVoxelChunkSize + kBorder; ++localZ )
+                // y 바깥, z, x 안쪽 — 볼륨과 청크 모두 x 줄이 이어져 있어 한 줄(16칸)을 이어서 옮긴다.
+                for ( int32 y = 0; y < kVoxelChunkHeight; ++y )
                 {
-                    for ( int32 localX = -kBorder; localX < kVoxelChunkSize + kBorder; ++localX )
+                    for ( int32 localZ = -kBorder; localZ < kVoxelChunkSize + kBorder; ++localZ )
                     {
-                        // 이웃 청크 칸이면 그 청크의 기둥을 읽는다. 없는 청크(월드 밖 · 올라오지 않음)는 공기다.
-                        const int32       neighborX = localX < 0 ? -kBorder : ( localX >= kVoxelChunkSize ? kBorder : 0 );
-                        const int32       neighborZ = localZ < 0 ? -kBorder : ( localZ >= kVoxelChunkSize ? kBorder : 0 );
-                        const VoxelChunk* pChunk    = world.findChunk( chunkX + neighborX, chunkZ + neighborZ );
-                        if ( pChunk == nullptr )
+                        const int32              neighborZ = localZ < 0 ? -kBorder : ( localZ >= kVoxelChunkSize ? kBorder : 0 );
+                        const int32              sourceZ   = localZ - neighborZ * kVoxelChunkSize;
+                        const VoxelChunk* const* arrRow    = arrChunk[neighborZ + kBorder];
+                        VoxelBlockIndex* const   pRow      = outVolume._arrBlock.data() + VoxelMesherVolume::computeIndex( -kBorder, y, localZ ); // x = -1 칸
+                        if ( arrRow[0] != nullptr )
+                            pRow[0] = arrRow[0]->_listBlock[VoxelChunk::computeLocalIndex( kVoxelChunkSize - 1, y, sourceZ )];
+                        if ( arrRow[2] != nullptr )
+                            pRow[kVoxelChunkSize + kBorder] = arrRow[2]->_listBlock[VoxelChunk::computeLocalIndex( 0, y, sourceZ )];
+                        if ( arrRow[1] == nullptr )
                             continue;
-                        const int32 sourceX = localX - neighborX * kVoxelChunkSize;
-                        const int32 sourceZ = localZ - neighborZ * kVoxelChunkSize;
-                        const bool  bInside = neighborX == 0 && neighborZ == 0;
-                        for ( int32 y = 0; y < kVoxelChunkHeight; ++y )
+                        const VoxelBlockIndex* const pSource = arrRow[1]->_listBlock.data() + VoxelChunk::computeLocalIndex( 0, y, sourceZ );
+                        bool                         bSolid  = false;
+                        for ( int32 localX = 0; localX < kVoxelChunkSize; ++localX )
                         {
-                            const VoxelBlockIndex block                                                                      = pChunk->_listBlock[VoxelChunk::computeLocalIndex( sourceX, y, sourceZ )];
-                            outVolume._arrBlock[static_cast<size_t>( VoxelMesherVolume::computeIndex( localX, y, localZ ) )] = block;
-                            if ( bInside && block != kVoxelAirBlock )
-                                solidHeight = MathUtil::max( solidHeight, y + 1 );
+                            pRow[localX + kBorder] = pSource[localX];
+                            bSolid                 = bSolid || pSource[localX] != kVoxelAirBlock;
                         }
+                        if ( bSolid && neighborZ == 0 )
+                            solidHeight = y + 1; // y 가 오름차순이라 마지막으로 찾은 줄이 가장 높다
                     }
                 }
                 return solidHeight;
@@ -135,10 +148,9 @@ namespace sw
             }
 
             /** @brief 면 하나의 마스크 칸을 만듭니다. 불투명 블록만 꼭짓점 그늘을 셉니다(반투명은 모두 트인 3). */
-            static uint32 makeMaskCell( const VoxelMesherVolume& volume, const VoxelMesherBlockTable& table, VoxelBlockIndex block, const VoxelFaceFrame& frame,
-                                        const VoxelCoord& front )
+            static uint32 makeMaskCell( const VoxelBlockIndex* pFront, const VoxelMesherBlockTable& table, VoxelBlockIndex block, int32 strideU, int32 strideV )
             {
-                // 꼭짓점 0~3은 (u, v) 의 (0,0), (1,0), (1,1), (0,1) 에 해당한다.
+                // 꼭짓점 0~3은 (u, v) 의 (0,0), (1,0), (1,1), (0,1) 에 해당한다. pFront 는 면 바로 앞 칸이다.
                 constexpr int32 kArrCornerU[4] = { 0, 1, 1, 0 };
                 constexpr int32 kArrCornerV[4] = { 0, 0, 1, 1 };
                 uint32          occlusionBits  = kOcclusionAllOpen;
@@ -147,10 +159,9 @@ namespace sw
                     occlusionBits = 0;
                     for ( int32 cornerIndex = 0; cornerIndex < 4; ++cornerIndex )
                     {
-                        const VoxelCoord sideU = unit( frame._axisU, kArrCornerU[cornerIndex] * 2 - 1 );
-                        const VoxelCoord sideV = unit( frame._axisV, kArrCornerV[cornerIndex] * 2 - 1 );
-                        const int32      level = computeOcclusion( table._arrOpaque[volume.get( front + sideU )], table._arrOpaque[volume.get( front + sideV )],
-                                                                   table._arrOpaque[volume.get( front + sideU + sideV )] );
+                        const int32 sideU = ( kArrCornerU[cornerIndex] * 2 - 1 ) * strideU;
+                        const int32 sideV = ( kArrCornerV[cornerIndex] * 2 - 1 ) * strideV;
+                        const int32 level = computeOcclusion( table._arrOpaque[pFront[sideU]], table._arrOpaque[pFront[sideV]], table._arrOpaque[pFront[sideU + sideV]] );
                         occlusionBits |= static_cast<uint32>( level ) << ( cornerIndex * 2 );
                     }
                 }
@@ -223,6 +234,12 @@ namespace sw
             {
                 const VoxelFaceFrame& frame  = kArrFaceFrame[static_cast<int32>( face )];
                 const VoxelCoord      normal = getVoxelFaceOffset( face );
+                // 면마다 축별 인덱스 걸음을 한 번 정해 칸마다 좌표 덧셈 · 축 분기를 하지 않는다.
+                const int32                  strideU     = VoxelMesherVolume::computeAxisStride( frame._axisU );
+                const int32                  strideV     = VoxelMesherVolume::computeAxisStride( frame._axisV );
+                const int32                  strideSlice = VoxelMesherVolume::computeAxisStride( frame._normalAxis );
+                const int32                  normalStep  = strideSlice * ( normal._x + normal._y + normal._z ); // 노멀은 축 단위 벡터다
+                const VoxelBlockIndex* const pOrigin     = volume._arrBlock.data() + VoxelMesherVolume::computeIndex( 0, 0, 0 );
                 // y 축(1)은 가장 높은 블록까지만 훑는다 — 그 위는 모두 공기라 면이 없다.
                 const auto axisExtent = [solidHeight]( int32 axisIndex )
                 { return axisIndex == 1 ? solidHeight : kArrAxisSize[axisIndex]; };
@@ -236,12 +253,12 @@ namespace sw
                     {
                         for ( int32 u = 0; u < sizeU; ++u )
                         {
-                            const VoxelCoord      local    = unit( frame._normalAxis, slice ) + unit( frame._axisU, u ) + unit( frame._axisV, v );
-                            const VoxelBlockIndex block    = volume.get( local );
-                            uint32&               cell     = arrMask[static_cast<size_t>( v * sizeU + u )];
-                            const bool            bVisible = table._arrDef[block] != nullptr && isFaceVisible( table, block, volume.get( local + normal ) );
-                            cell                           = bVisible ? makeMaskCell( volume, table, block, frame, local + normal ) : 0u;
-                            bAnyFace                       = bAnyFace || bVisible;
+                            const VoxelBlockIndex* const pBlock   = pOrigin + slice * strideSlice + u * strideU + v * strideV;
+                            const VoxelBlockIndex        block    = *pBlock;
+                            uint32&                      cell     = arrMask[static_cast<size_t>( v * sizeU + u )];
+                            const bool                   bVisible = table._arrDef[block] != nullptr && isFaceVisible( table, block, pBlock[normalStep] );
+                            cell                                  = bVisible ? makeMaskCell( pBlock + normalStep, table, block, strideU, strideV ) : 0u;
+                            bAnyFace                              = bAnyFace || bVisible;
                         }
                     }
                     if ( bAnyFace == false )

@@ -419,6 +419,10 @@ SW_TEST_CASE( VoxelWorldTest, ResidencyLoadsOnlyTheRadiusNearestFirst )
     SW_EXPECT_TRUE( world.getBlock( 7 * kVoxelChunkSize, 0, 4 * kVoxelChunkSize ) == kVoxelAirBlock );
     SW_EXPECT_FALSE( world.setBlock( 7 * kVoxelChunkSize, 5, 4 * kVoxelChunkSize, rig._stone ) );
     SW_EXPECT_EQUAL( uint32( 0 ), world.updateResidency( 4, 4, 2, 100 ) ); // 바뀐 것이 없다
+    // 같은 인자의 호출을 건너뛰어도, 밖에서 청크를 내리면 다음 호출이 다시 올린다
+    world.unloadChunk( 5, 5 );
+    SW_EXPECT_EQUAL( uint32( 1 ), world.updateResidency( 4, 4, 2, 100 ) );
+    SW_EXPECT_TRUE( world.isChunkResident( 5, 5 ) );
 
     // 가운데가 옮겨 가면 밖의 청크는 내려간다(바뀌지 않았으니 저장본은 없다)
     (void)world.updateResidency( 0, 0, 1, 100 );

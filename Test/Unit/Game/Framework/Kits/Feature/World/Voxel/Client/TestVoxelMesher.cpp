@@ -73,6 +73,96 @@ namespace
 
     struct VoxelMesherTestUtil
     {
+        /** @brief 씨앗 없는 흩뿌림 — 기둥 · 구멍 · 유리가 섞여 그늘이 고르지 않은 면과 청크 경계 면이 생긴다. */
+        static void fillScatterScene( VoxelMesherFixture& rig )
+        {
+            for ( int32 z = 0; z < rig._world.getSizeZ(); ++z )
+            {
+                for ( int32 x = 0; x < rig._world.getSizeX(); ++x )
+                {
+                    SW_REQUIRE_TRUE( rig._world.setBlock( x, 2, z, rig._stone ) );
+                    const uint32 hash = ( static_cast<uint32>( x ) * 73856093u ) ^ ( static_cast<uint32>( z ) * 19349663u );
+                    if ( hash % 7u == 0u )
+                        SW_REQUIRE_TRUE( rig._world.setBlock( x, 3, z, rig._stone ) );
+                    if ( hash % 11u == 0u )
+                        SW_REQUIRE_TRUE( rig._world.setBlock( x, 2, z, kVoxelAirBlock ) );
+                    if ( hash % 13u == 0u )
+                        SW_REQUIRE_TRUE( rig._world.setBlock( x, 4, z, rig._glass ) );
+                }
+            }
+        }
+
+        static int32   getAxis( const VoxelCoord& coord, int32 axisIndex ) { return axisIndex == 0 ? coord._x : ( axisIndex == 1 ? coord._y : coord._z ); }
+        static float32 getAxis( const float3& position, int32 axisIndex ) { return axisIndex == 0 ? position._x : ( axisIndex == 1 ? position._y : position._z ); }
+
+        /**
+         * @brief 블록 한 칸짜리 불투명 사각형의 정점 색을 월드 블록에서 따로 계산한 꼭짓점 그늘과 견줘 어긋난 정점 수를 돌려줍니다.
+         *        메셔가 볼륨을 어떻게 읽든(좌표 덧셈 · 인덱스 걸음) 그늘이 같아야 한다는 기준이다. 합친 면과 반투명 면은 건너뛰고 본 사각형 수를 @p outCheckedQuads 에 더한다.
+         */
+        static uint32 countWrongOcclusion( const VoxelWorld& world, int32 chunkX, int32 chunkZ, const vector<MeshBuildVertex>& listVertex, uint32& outCheckedQuads )
+        {
+            const VoxelBlockCatalog& catalog    = *world.getCatalog();
+            const auto               isOpaqueAt = [&world, &catalog]( const VoxelCoord& coord )
+            {
+                const VoxelBlockIndex block = world.getBlock( coord );
+                return block != kVoxelAirBlock && catalog.isOpaque( block );
+            };
+            uint32 wrongCount = 0;
+            for ( size_t first = 0; first + 6 <= listVertex.size(); first += 6 )
+            {
+                float3 minPosition = listVertex[first]._position;
+                float3 maxPosition = minPosition;
+                for ( size_t index = first; index < first + 6; ++index )
+                {
+                    const float3& position = listVertex[index]._position;
+                    minPosition            = float3{ MathUtil::min( minPosition._x, position._x ), MathUtil::min( minPosition._y, position._y ), MathUtil::min( minPosition._z, position._z ) };
+                    maxPosition            = float3{ MathUtil::max( maxPosition._x, position._x ), MathUtil::max( maxPosition._y, position._y ), MathUtil::max( maxPosition._z, position._z ) };
+                }
+                const int32 face = findFace( listVertex[first]._normal );
+                if ( face < 0 )
+                {
+                    ++wrongCount;
+                    continue;
+                }
+                const VoxelCoord normal       = getVoxelFaceOffset( static_cast<VoxelFace>( face ) );
+                bool             bSingleBlock = true;
+                for ( int32 axisIndex = 0; axisIndex < 3; ++axisIndex )
+                {
+                    if ( getAxis( normal, axisIndex ) == 0 && getAxis( maxPosition, axisIndex ) - getAxis( minPosition, axisIndex ) != 1.0f )
+                        bSingleBlock = false;
+                }
+                const VoxelCoord cell{ chunkX * kVoxelChunkSize + static_cast<int32>( minPosition._x ) - ( normal._x > 0 ? 1 : 0 ), static_cast<int32>( minPosition._y ) - ( normal._y > 0 ? 1 : 0 ),
+                                       chunkZ * kVoxelChunkSize + static_cast<int32>( minPosition._z ) - ( normal._z > 0 ? 1 : 0 ) };
+                if ( bSingleBlock == false || isOpaqueAt( cell ) == false )
+                    continue;
+                ++outCheckedQuads;
+                const VoxelCoord front = cell + normal;
+                for ( size_t index = first; index < first + 6; ++index )
+                {
+                    const MeshBuildVertex& vertex = listVertex[index];
+                    VoxelCoord             arrSide[2]{};
+                    int32                  sideCount = 0;
+                    for ( int32 axisIndex = 0; axisIndex < 3; ++axisIndex )
+                    {
+                        if ( getAxis( normal, axisIndex ) != 0 )
+                            continue;
+                        const int32 sign = getAxis( vertex._position, axisIndex ) > getAxis( minPosition, axisIndex ) ? 1 : -1;
+                        VoxelCoord& step = arrSide[sideCount++];
+                        ( axisIndex == 0 ? step._x : ( axisIndex == 1 ? step._y : step._z ) ) = sign;
+                    }
+                    const int32   side1      = isOpaqueAt( front + arrSide[0] ) ? 1 : 0;
+                    const int32   side2      = isOpaqueAt( front + arrSide[1] ) ? 1 : 0;
+                    const int32   corner     = isOpaqueAt( front + arrSide[0] + arrSide[1] ) ? 1 : 0;
+                    const int32   level      = ( side1 != 0 && side2 != 0 ) ? 0 : 3 - ( side1 + side2 + corner );
+                    const float32 expected   = VoxelMesher::getFaceShade( static_cast<VoxelFace>( face ) ) * VoxelMesher::getOcclusionShade( level );
+                    const float32 difference = vertex._color._x - expected;
+                    if ( difference > 1.0e-5f || difference < -1.0e-5f )
+                        ++wrongCount;
+                }
+            }
+            return wrongCount;
+        }
+
         /** @brief 블록마다 여섯 면을 따로 보던 옛 메셔의 드러난 면 집합입니다(정본 규칙: 공기 옆 · 불투명이 아닌 다른 블록 옆이면 드러난다). */
         static set<VoxelFaceCell> collectExpectedFaces( const VoxelWorld& world, int32 chunkX, int32 chunkZ )
         {
@@ -192,21 +282,7 @@ namespace
 SW_TEST_CASE( VoxelMesherTest, GreedyMeshCoversTheSameFacesAsPerBlockFaces )
 {
     VoxelMesherFixture rig;
-    for ( int32 z = 0; z < rig._world.getSizeZ(); ++z )
-    {
-        for ( int32 x = 0; x < rig._world.getSizeX(); ++x )
-        {
-            SW_REQUIRE_TRUE( rig._world.setBlock( x, 2, z, rig._stone ) );
-            // 씨앗 없는 흩뿌림 — 기둥 · 구멍 · 유리가 섞여 그늘이 고르지 않은 면과 청크 경계 면이 생긴다
-            const uint32 hash = ( static_cast<uint32>( x ) * 73856093u ) ^ ( static_cast<uint32>( z ) * 19349663u );
-            if ( hash % 7u == 0u )
-                SW_REQUIRE_TRUE( rig._world.setBlock( x, 3, z, rig._stone ) );
-            if ( hash % 11u == 0u )
-                SW_REQUIRE_TRUE( rig._world.setBlock( x, 2, z, kVoxelAirBlock ) );
-            if ( hash % 13u == 0u )
-                SW_REQUIRE_TRUE( rig._world.setBlock( x, 4, z, rig._glass ) );
-        }
-    }
+    VoxelMesherTestUtil::fillScatterScene( rig );
     for ( int32 chunkZ = 0; chunkZ < 2; ++chunkZ )
     {
         for ( int32 chunkX = 0; chunkX < 2; ++chunkX )
@@ -223,6 +299,26 @@ SW_TEST_CASE( VoxelMesherTest, GreedyMeshCoversTheSameFacesAsPerBlockFaces )
             SW_EXPECT_TRUE( quadCount < setExpected.size() ); // 합친 면이 있다
         }
     }
+}
+
+// 한 칸짜리 불투명 면의 꼭짓점 그늘은 월드 블록에서 따로 센 값과 같다 — 청크 경계 · 여섯 방향 모두(볼륨을 읽는 방식이 바뀌어도 출력이 같다는 기준).
+SW_TEST_CASE( VoxelMesherTest, VertexOcclusionMatchesIndependentCount )
+{
+    VoxelMesherFixture rig;
+    VoxelMesherTestUtil::fillScatterScene( rig );
+    uint32 checkedQuads = 0;
+    uint32 wrongCount   = 0;
+    for ( int32 chunkZ = 0; chunkZ < 2; ++chunkZ )
+    {
+        for ( int32 chunkX = 0; chunkX < 2; ++chunkX )
+        {
+            VoxelChunkMesh mesh;
+            VoxelMesher::fillChunkMesh( rig._world, chunkX, chunkZ, mesh );
+            wrongCount += VoxelMesherTestUtil::countWrongOcclusion( rig._world, chunkX, chunkZ, mesh._listOpaqueVertex, checkedQuads );
+        }
+    }
+    SW_EXPECT_TRUE( checkedQuads > 100u ); // 흩뿌린 장면에 그늘이 고르지 않은 한 칸 면이 충분히 있다
+    SW_EXPECT_EQUAL( uint32( 0 ), wrongCount );
 }
 
 // 고른 그늘의 평평한 바닥은 면마다 사각형 하나다 — 블록마다 면을 내면 윗면 256 · 아랫면 256 · 월드 끝 옆면 32 개다.

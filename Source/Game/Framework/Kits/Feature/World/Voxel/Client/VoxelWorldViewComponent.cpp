@@ -43,12 +43,6 @@ namespace sw
     class VoxelWorldViewComponent : public GameModeViewComponent
     {
     private:
-        /** @brief 청크가 그릴 범위의 가운데에서 떨어진 체비쇼프 거리입니다. */
-        static int32 computeDistance( const VoxelGameModeComponent& director, int32 chunkX, int32 chunkZ )
-        {
-            return MathUtil::max( MathUtil::abs( chunkX - director.getCenterChunkX() ), MathUtil::abs( chunkZ - director.getCenterChunkZ() ) );
-        }
-
         /** @brief 월드 안 청크의 뷰 슬롯 번호(z × 청크 수 X + x)입니다. */
         static size_t computeChunkIndex( const VoxelWorld& world, int32 chunkX, int32 chunkZ ) { return MathUtil::multiplySize( chunkZ, world.getChunkCountX() ) + static_cast<size_t>( chunkX ); }
 
@@ -140,10 +134,10 @@ namespace sw
         {
             for ( int32 chunkZ = centerZ - ring; chunkZ <= centerZ + ring; ++chunkZ )
             {
-                for ( int32 chunkX = centerX - ring; chunkX <= centerX + ring; ++chunkX )
+                const int32 stepX = MathUtil::abs( chunkZ - centerZ ) == ring ? 1 : 2 * ring; // 링 위의 칸만(가운데 줄은 양 끝)
+                for ( int32 chunkX = centerX - ring; chunkX <= centerX + ring; chunkX += stepX )
                 {
-                    const bool              bOnRing = computeDistance( director, chunkX, chunkZ ) == ring;
-                    const VoxelChunk* const pChunk  = bOnRing ? world.findChunk( chunkX, chunkZ ) : nullptr;
+                    const VoxelChunk* const pChunk = world.findChunk( chunkX, chunkZ );
                     if ( pChunk == nullptr )
                         continue;
                     VoxelChunkComponent* const pViewChunk = findChunk( manager, listSlot[computeChunkIndex( world, chunkX, chunkZ )]._object ); // 올라온 청크는 위에서 보였다
