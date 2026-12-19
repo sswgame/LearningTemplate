@@ -25,19 +25,6 @@ namespace sw
 
 namespace sw
 {
-    namespace
-    {
-        struct ServiceAuditLogInternal
-        {
-            static constexpr int32 kMaxInstigatorSize = 128;
-            static constexpr int32 kMaxActionSize     = 64;
-            static constexpr int32 kMaxSubjectSize    = 128;
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     const ServiceRecordTable<ServiceAuditEntry>& ServiceAuditLog::getTable()
     {
         static const ServiceRecordTable<ServiceAuditEntry> s_table{ "service_audit" };
@@ -88,15 +75,15 @@ namespace sw
 
     bool ServiceAuditLog::isValidEntry( const ServiceAuditEntry& entry )
     {
-        const bool bSizes = entry._instigator.empty() == false && entry._instigator.size() <= static_cast<size_t>( ServiceAuditLogInternal::kMaxInstigatorSize ) &&
-                            entry._action.size() <= static_cast<size_t>( ServiceAuditLogInternal::kMaxActionSize ) &&
-                            entry._subject.size() <= static_cast<size_t>( ServiceAuditLogInternal::kMaxSubjectSize ) &&
+        const bool bSizes = entry._instigator.empty() == false && entry._instigator.size() <= static_cast<size_t>( ServiceAuditEntry::kMaxInstigatorSize ) &&
+                            entry._action.size() <= static_cast<size_t>( ServiceAuditEntry::kMaxActionSize ) &&
+                            entry._subject.size() <= static_cast<size_t>( ServiceAuditEntry::kMaxSubjectSize ) &&
                             entry._before.size() <= static_cast<size_t>( ServiceAuditEntry::kMaxStateSize ) &&
                             entry._after.size() <= static_cast<size_t>( ServiceAuditEntry::kMaxStateSize ) &&
                             entry._memo.size() <= static_cast<size_t>( ServiceAuditEntry::kMaxMemoSize );
         if ( bSizes == false || entry._time < UnixMilliseconds{} )
             return false;
-        if ( StringUtil::isTokenText( entry._action, ServiceAuditLogInternal::kMaxActionSize, "_." ) == false ) // 길이 상한은 위 bSizes 와 같은 값이다 — 여기서 더 걸리는 것은 빈 글 · 글자뿐
+        if ( StringUtil::isTokenText( entry._action, ServiceAuditEntry::kMaxActionSize, "_." ) == false ) // 길이 상한은 위 bSizes 와 같은 값이다 — 여기서 더 걸리는 것은 빈 글 · 글자뿐
             return false;
         return ServiceTransaction::isValidKey( entry._subject ); // subject 는 키 앞부분이다
     }

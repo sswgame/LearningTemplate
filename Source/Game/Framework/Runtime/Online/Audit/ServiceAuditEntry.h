@@ -17,22 +17,24 @@ namespace sw
 {
     /**
      * @brief 감사 줄 하나입니다.
-     * @details 관리자 감사 목록 응답에 스키마 결합형으로 실립니다. 앞의 셋은 관리자 프로토콜의 문구 상한(256)이고, 뒤의 셋은 아래 상수와 같은 값입니다.
+     * @details 관리자 감사 목록 응답에 스키마 결합형으로 실립니다. 칸 상한은 아래 상수 한 벌이고, 쓰기 검사(`ServiceAuditLog::isValidEntry`)와 읽기 상한이 같은 값을 쓴다.
      *          감사 표(`ServiceAuditLog::getTable`)의 레코드 형식이기도 하다(판은 이 형식의 `REFLECT( Version )`).
      */
     REFLECT()
     struct SW_GAME_API ServiceAuditEntry
     {
         REFLECT_BODY();
-        static constexpr int32 kMaxTextSize  = 256;  ///< `_instigator` · `_action` · `_subject`. 관리자 프로토콜의 문구 상한(`AdminProtocol::kMaxTextSize`)과 같다
-        static constexpr int32 kMaxStateSize = 2048; ///< `_before` · `_after`
-        static constexpr int32 kMaxMemoSize  = 1024;
+        static constexpr int32 kMaxInstigatorSize = 128;
+        static constexpr int32 kMaxActionSize     = 64;
+        static constexpr int32 kMaxSubjectSize    = 128;  ///< 키 앞부분이라 TTL 색인 키(감사 키 + 17 바이트)까지 키 상한에 들어가야 한다
+        static constexpr int32 kMaxStateSize      = 2048; ///< `_before` · `_after`
+        static constexpr int32 kMaxMemoSize       = 1024;
 
-        PROPERTY( MaxCount = kMaxTextSize )
+        PROPERTY( MaxCount = kMaxInstigatorSize )
         string _instigator{}; ///< `acct.<16 진>`, `gm.<16 진>`, `system` — `ServiceAuditLog::makeAccountInstigator` · `makeOperatorInstigator` · `kSystemInstigator` 로 만든다
-        PROPERTY( MaxCount = kMaxTextSize )
+        PROPERTY( MaxCount = kMaxActionSize )
         string _action{}; ///< 동작 코드 `[0-9a-z_.]`. 예: "trade.settle", "admin.sanction", "account.link"
-        PROPERTY( MaxCount = kMaxTextSize )
+        PROPERTY( MaxCount = kMaxSubjectSize )
         string _subject{}; ///< 대상. 키의 앞부분이며 키 규칙을 따른다
         PROPERTY( MaxCount = kMaxStateSize )
         string _before{}; ///< 전 상태(짧은 JSON 또는 요약)

@@ -80,7 +80,7 @@ namespace sw
     };
 
     // 휘발성 저장 호출의 결과는 영속 저장소와 같은 `ServiceStoreResult` 다. 뜻도 같다(NotFound = 키 · 멤버 없음, Conflict = 조건 어긋남, Invalid = 키 규칙 · 상한 · 점수 범위 위반).
-    // `Corrupt` 는 레코드 표 읽기(`CacheRecordTable::read`)가 값을 풀지 못할 때만 낸다.
+    // 깨진 레코드 값은 `Corrupt` 가 아니다. 레코드 표 읽기(`CacheRecordTable::decode`)가 없는 것으로 보고 false 를 돌려준다(캐시는 다시 만든다).
 } // namespace sw
 
 namespace sw

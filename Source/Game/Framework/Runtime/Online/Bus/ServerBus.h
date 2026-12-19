@@ -97,6 +97,12 @@ namespace sw
 
         /** @brief 주제 규칙(`[0-9a-z_.]`, 1..200 B)을 지키는가입니다. */
         static bool isValidTopic( string_view topic );
+
+    protected:
+        /** @brief 발행할 메시지가 주제 규칙과 크기 상한을 지키는가입니다. 어기면 경고를 남기고 false 다(구현이 버린다). */
+        [[nodiscard]] static bool validateMessage( string_view topic, const uint8* pData, int32 size );
+        /** @brief 구독할 주제가 규칙을 지키는가입니다. 어기면 경고를 남기고 false 다(구현이 무시한다). */
+        [[nodiscard]] static bool validateSubscription( string_view topic );
     };
 } // namespace sw
 

@@ -141,6 +141,14 @@ namespace sw
             _failureText = string( failureText );
             _statusCode  = 0;
         }
+        /** @brief 응답 없이 끝난 요청 @p requestID 의 응답입니다(HTTP/1.1 · HTTP/2 경로가 함께 쓴다). */
+        [[nodiscard]] static HTTPClientResponse makeTransportFailed( uint64 requestID, string_view failureText )
+        {
+            HTTPClientResponse response;
+            response._requestID = requestID;
+            response.setTransportFailed( failureText );
+            return response;
+        }
 
         HTTPResponseKind getKind() const;
         bool             isSuccess() const { return getKind() == HTTPResponseKind::Success; }
