@@ -253,7 +253,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyRefusesFileWithoutDigest )
     SW_EXPECT_EQUAL( content.size(), bytes.size() );
     SW_EXPECT_FALSE( ModuleShadowCopy::shouldRejectDelayImports( "NotAModule", original.str(), bytes ) ); // PE 가 아니면 지연 import 표도 없다
 
-    ModuleShadowCopy::removeArtifacts( {} );
+    ModuleShadowCopy::removeArtifacts( AbsolutePath{} );
     SW_EXPECT_TRUE( FileUtil::exists( original ) );
     ModuleShadowCopy::removeArtifacts( original );
     SW_EXPECT_FALSE( FileUtil::exists( original ) );

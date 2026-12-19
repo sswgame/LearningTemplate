@@ -166,13 +166,8 @@ def _extract_xml(text: str, config: FieldConfig) -> list[Reference]:
             _append_tokens(text, cursor, text_end, list_open_field[-1], config, get_line_of, out)
         if tag_start < 0:
             break
-        if text.startswith("<!--", tag_start):
-            comment_end = text.find("-->", tag_start + 4)
-            cursor = length if comment_end < 0 else comment_end + 3
-            continue
         if text.startswith("<?", tag_start) or text.startswith("<!", tag_start):
-            tag_end = text.find(">", tag_start)
-            cursor = length if tag_end < 0 else tag_end + 1
+            cursor = _find_markup_end(text, tag_start)
             continue
         tag_end = _find_tag_end(text, tag_start)
         tag = text[tag_start:tag_end]
@@ -194,6 +189,17 @@ def _extract_xml(text: str, config: FieldConfig) -> list[Reference]:
                 list_open_field.append(name if name in config.set_field else list_open_field[-1])
         cursor = tag_end
     return out
+
+
+def _find_markup_end(text: str, markup_start: int) -> int:
+    """`<?…?>` 선언 · `<!--…-->` 주석 · `<!…>` 가 끝난 다음 자리입니다. 닫히지 않으면 글 끝입니다(C++ `XMLDocument::findMarkupEnd` 와 같은 규칙)."""
+    closing, closing_from = ">", markup_start + 2
+    if text.startswith("<!--", markup_start):
+        closing, closing_from = "-->", markup_start + 4
+    elif text.startswith("<?", markup_start):
+        closing = "?>"
+    close_at = text.find(closing, closing_from)
+    return len(text) if close_at < 0 else close_at + len(closing)
 
 
 def _find_tag_end(text: str, tag_start: int) -> int:

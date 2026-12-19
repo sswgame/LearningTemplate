@@ -30,6 +30,8 @@ namespace sw
          * @details 재기는 시작하지 않는다. 일을 할 때 `start` 를 부른다.
          */
         [[nodiscard]] static FrameTimeBudget fromDuration( Duration budget ) noexcept;
+        /** @brief 마이크로초 정수로 든 설정 · 전역 변수(`_addToWorldBudgetMicroseconds` · `gv_*Microseconds`)의 예산입니다. 나머지는 `fromDuration` 과 같습니다. */
+        [[nodiscard]] static FrameTimeBudget fromMicroseconds( int64 microseconds ) noexcept;
 
         /** @brief 예산이 없으면(0 이하 · 결정적 실행) true 입니다. */
         [[nodiscard]] bool isUnlimited() const noexcept { return _budgetNanoseconds <= 0; }

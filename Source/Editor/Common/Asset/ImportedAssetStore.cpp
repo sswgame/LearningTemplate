@@ -22,6 +22,7 @@
 
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Base/PathRemoval.h"
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Material/Material.h"
@@ -260,22 +261,24 @@ namespace sw::editor
                     setReferenced.insert( string( PathText::getFileNamePart( reference ) ) );
                 }
             }
+            vector<AbsolutePath> listUnreferenced;
             for ( const AbsolutePath& stored : listStored )
             {
                 const string fileName{ PathText::getFileNamePart( stored.str() ) }; // 이름 나누기는 `/` · `\` 를 함께 본다
                 if ( setReferenced.find( fileName ) != setReferenced.end() )
                     continue;
                 // 키가 내용 해시라 파일 이름만으로 가른다. 저장소 안 파일끼리는 가리키지 않는다.
-                if ( FileUtil::removeFile( stored ).has_value() )
-                {
-                    ++removedCount;
-                }
-                else
-                {
-                    StringBuilder<constant::buffer::kMax512> problemBuilder;
-                    problemBuilder.appendFormat( "%#: could not remove the unreferenced shared result", stored.str() );
-                    inoutListProblem.push_back( string( problemBuilder.view() ) );
-                }
+                listUnreferenced.push_back( stored );
+            }
+            vector<uint8> listRemoved;
+            removedCount += engine::removePaths( listUnreferenced, engine::PathRemoval::File, listRemoved );
+            for ( size_t index = 0; index < listUnreferenced.size(); ++index )
+            {
+                if ( listRemoved[index] == SW_TRUE )
+                    continue;
+                StringBuilder<constant::buffer::kMax512> problemBuilder;
+                problemBuilder.appendFormat( "%#: could not remove the unreferenced shared result", listUnreferenced[index].str() );
+                inoutListProblem.push_back( string( problemBuilder.view() ) );
             }
         }
         return removedCount;

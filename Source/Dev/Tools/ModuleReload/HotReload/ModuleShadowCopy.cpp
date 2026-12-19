@@ -15,6 +15,7 @@
 #include "Dev/Tools/ModuleReload/HotReload/ModuleLibraryPatch.h"
 
 #include "Engine/Base/Module/EngineABIDigest.h"
+#include "Engine/Base/PathRemoval.h"
 
 namespace sw
 {
@@ -223,20 +224,33 @@ namespace sw
         return true;
     }
 
-    void ModuleShadowCopy::removeArtifacts( const AbsolutePath& shadowPath )
+    void ModuleShadowCopy::removeArtifacts( span<const AbsolutePath> listShadowPath )
     {
-        if ( shadowPath.empty() )
-            return;
+        vector<AbsolutePath> listFile;
+        for ( const AbsolutePath& shadowPath : listShadowPath )
+        {
+            if ( shadowPath.empty() )
+                continue;
+            listFile.push_back( shadowPath );
+            listFile.push_back( getDebugSymbolPath( shadowPath ) );
+        }
         // 아직 매핑된 그림자 사본은 지금 지울 수 없다. 남은 것은 종료의 ModuleShadowCopy::removeCopies, 그다음은 실행 뿌리째 주인 정리가 거둔다.
-        (void)FileUtil::tryRemoveFile( shadowPath );
-        (void)FileUtil::tryRemoveFile( getDebugSymbolPath( shadowPath ) );
+        vector<uint8> listRemoved;
+        (void)engine::removePaths( listFile, engine::PathRemoval::QuietFile, listRemoved );
 #if defined( SW_PLATFORM_WINDOWS )
         // Windows 복사본은 제 폴더(`<모듈>_<번호>/<세대 이름>.dll`)에 있다 — 비었으면 폴더도 지운다(아직 매핑된 것이 남으면 종료 정리 · 주인 정리가 거둔다).
-        const AbsolutePath   parentFolderPath = shadowPath.getParent();
-        vector<AbsolutePath> listLeftFile;
-        const bool           bCopyFolderEmpty = FileUtil::isPathUnderFolder( getCopyFolder(), parentFolderPath ) && FileUtil::collectFiles( parentFolderPath, "", listLeftFile, ScanDepth::TopOnly ) && listLeftFile.empty();
-        if ( bCopyFolderEmpty )
-            (void)FileUtil::removeFolder( parentFolderPath );
+        vector<AbsolutePath> listEmptyFolder;
+        for ( const AbsolutePath& shadowPath : listShadowPath )
+        {
+            if ( shadowPath.empty() )
+                continue;
+            const AbsolutePath   parentFolderPath = shadowPath.getParent();
+            vector<AbsolutePath> listLeftFile;
+            const bool           bCopyFolderEmpty = FileUtil::isPathUnderFolder( getCopyFolder(), parentFolderPath ) && FileUtil::collectFiles( parentFolderPath, "", listLeftFile, ScanDepth::TopOnly ) && listLeftFile.empty();
+            if ( bCopyFolderEmpty )
+                listEmptyFolder.push_back( parentFolderPath );
+        }
+        (void)engine::removePaths( listEmptyFolder, engine::PathRemoval::Folder, listRemoved );
 #endif
     }
 
@@ -284,29 +298,44 @@ namespace sw
         vector<AbsolutePath> listFolder;
         (void)FileUtil::collectFolders( rootFolderPath, listFolder, ScanDepth::TopOnly ); // 폴더가 없는 자리(리눅스)도 있다 — 파일 정리는 그대로 한다
 
-        uint32 removedCount{ 0 };
-        for ( const AbsolutePath& filePath : listFile )
-        {
-            // 아직 올려 둔 사본은 지워지지 않는다(예상된 실패 — 알리지 않는다).
-            if ( FileUtil::tryRemoveFile( filePath ) )
-                ++removedCount;
-        }
-
-        // Windows 복사본은 제 폴더(`<모듈>_<번호>/<세대 이름>.dll`)에 있다 — 안의 파일을 다 지웠을 때만 폴더를 지운다(아직 매핑된 사본은 남는다).
+        // 바닥 파일 뒤에 폴더 안 파일을 이어 붙여 한 번에 지운다(모듈마다 둘~셋이라 하나씩 지우면 종료가 모듈 수만큼 기다린다).
+        // 아직 올려 둔 사본은 지워지지 않는다(예상된 실패 — 알리지 않는다).
+        const size_t         topFileCount = listFile.size();
+        vector<AbsolutePath> listScannedFolder;
+        vector<size_t>       listFileEnd; // listScannedFolder[k] 의 파일은 listFile 의 [이전 끝, listFileEnd[k]) 이다
         for ( const AbsolutePath& folderPath : listFolder )
         {
             vector<AbsolutePath> listCopyFile;
             if ( FileUtil::collectFiles( folderPath, "", listCopyFile, ScanDepth::TopOnly ) == false )
                 continue;
-            bool bEmptied{ true };
-            for ( const AbsolutePath& copyFilePath : listCopyFile )
-            {
-                if ( FileUtil::tryRemoveFile( copyFilePath ) == false )
-                    bEmptied = false;
-            }
-            if ( bEmptied && FileUtil::removeFolder( folderPath ).has_value() )
-                ++removedCount;
+            listFile.insert( listFile.end(), listCopyFile.begin(), listCopyFile.end() );
+            listScannedFolder.push_back( folderPath );
+            listFileEnd.push_back( listFile.size() );
         }
+        vector<uint8> listRemoved;
+        (void)engine::removePaths( listFile, engine::PathRemoval::QuietFile, listRemoved );
+
+        uint32 removedCount{ 0 };
+        for ( size_t index = 0; index < topFileCount; ++index )
+        {
+            removedCount += listRemoved[index] == SW_TRUE ? 1u : 0u;
+        }
+        // Windows 복사본은 제 폴더(`<모듈>_<번호>/<세대 이름>.dll`)에 있다 — 안의 파일을 다 지웠을 때만 폴더를 지운다(아직 매핑된 사본은 남는다).
+        vector<AbsolutePath> listEmptiedFolder;
+        size_t               fileBegin = topFileCount;
+        for ( size_t folderIndex = 0; folderIndex < listScannedFolder.size(); ++folderIndex )
+        {
+            bool bEmptied{ true };
+            for ( size_t index = fileBegin; index < listFileEnd[folderIndex]; ++index )
+            {
+                bEmptied = bEmptied && listRemoved[index] == SW_TRUE;
+            }
+            if ( bEmptied )
+                listEmptiedFolder.push_back( listScannedFolder[folderIndex] );
+            fileBegin = listFileEnd[folderIndex];
+        }
+        vector<uint8> listFolderRemoved;
+        removedCount += engine::removePaths( listEmptiedFolder, engine::PathRemoval::Folder, listFolderRemoved );
         return removedCount;
     }
 } // namespace sw

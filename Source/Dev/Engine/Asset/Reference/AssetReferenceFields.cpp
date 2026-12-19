@@ -1,6 +1,6 @@
 /**
  * @file AssetReferenceFields.cpp
- * @brief 에셋 참조 칸 목록의 읽기 · 뽑기 · 있음 판정 · 고쳐 쓰기를 구현합니다. 뽑기는 `Scripts/lint/asset_reference_scan.py` 의 `_extract*` 와 같은 규칙이다.
+ * @brief 에셋 참조 칸 목록의 읽기 · 뽑기 · 있음 판정 · 고쳐 쓰기를 구현합니다. 뽑기는 `Scripts/assets/asset_reference_scan.py` 의 `_extract*` 와 같은 규칙이다.
  */
 #include "pch.h"
 
@@ -100,30 +100,6 @@ namespace sw
             {
                 const auto itNext = std::upper_bound( listLineStart.begin(), listLineStart.end(), offset );
                 return static_cast<uint32>( itNext - listLineStart.begin() );
-            }
-
-            /** @brief `>` 다음 자리입니다. 따옴표 안의 `>` 는 건너뛴다. */
-            static size_t findTagEnd( string_view text, size_t tagStart )
-            {
-                utf8 quote = '\0';
-                for ( size_t index = tagStart + 1; index < text.size(); ++index )
-                {
-                    const utf8 character = text[index];
-                    if ( quote != '\0' )
-                    {
-                        if ( character == quote )
-                            quote = '\0';
-                    }
-                    else if ( character == '"' || character == '\'' )
-                    {
-                        quote = character;
-                    }
-                    else if ( character == '>' )
-                    {
-                        return index + 1;
-                    }
-                }
-                return text.size();
             }
 
             /** @brief JSON 문자열 `"…"` 의 내용 끝(닫는 따옴표 자리)입니다. 닫히지 않으면 npos. */
@@ -679,19 +655,14 @@ namespace sw
             if ( tagStart == string_view::npos )
                 break;
             const string_view rest = text.substr( tagStart );
-            if ( StringUtil::startsWith( rest, "<!--" ) )
-            {
-                const size_t commentEnd = text.find( "-->", tagStart + 4 );
-                cursor                  = commentEnd == string_view::npos ? text.size() : commentEnd + 3;
-                continue;
-            }
             if ( StringUtil::startsWith( rest, "<?" ) || StringUtil::startsWith( rest, "<!" ) )
             {
-                const size_t declarationEnd = text.find( '>', tagStart );
-                cursor                      = declarationEnd == string_view::npos ? text.size() : declarationEnd + 1;
+                const size_t markupEnd = XMLDocument::findMarkupEnd( text, tagStart );
+                cursor                 = markupEnd == string_view::npos ? text.size() : markupEnd;
                 continue;
             }
-            const size_t tagEnd   = AssetReferenceFieldsInternal::findTagEnd( text, tagStart );
+            const size_t closeAt  = XMLDocument::findTagEnd( text, tagStart );
+            const size_t tagEnd   = closeAt == string_view::npos ? text.size() : closeAt + 1; // `>` 다음 자리(Scripts/assets/asset_reference_scan.py `_find_tag_end` 와 같다)
             const bool   bClosing = tagStart + 1 < text.size() && text[tagStart + 1] == '/';
             size_t       position = tagStart + ( bClosing ? 2 : 1 );
             while ( position < tagEnd && CharUtil::isSpace( text[position] ) )

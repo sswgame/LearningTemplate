@@ -28,6 +28,7 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 #include "Dev/Tools/DevToolsThreadAccess.h"
 
+#include "Engine/Base/PathRemoval.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -704,11 +705,14 @@ namespace sw
             else
                 pChild->_reportPath = insertBackendSuffix( params._reportPath, backend );
             // 앞 실행이 같은 경로에 남긴 단계 보고를 지운다 — 이번에 돌지 않은 단계의 낡은 기록을 견주지 않게. 없으면 지울 것이 없다(결과는 보지 않는다).
-            const size_t stageCountOfChild = AutomationScenarioChain::splitList( scenarioList ).size();
+            const size_t         stageCountOfChild = AutomationScenarioChain::splitList( scenarioList ).size();
+            vector<AbsolutePath> listStaleReport;
             for ( size_t stage = 0; stage < stageCountOfChild; ++stage )
             {
-                (void)FileUtil::removeFile( AutomationScenarioChain::makeStageReportPath( pChild->_reportPath, stage, stageCountOfChild ) );
+                listStaleReport.push_back( AutomationScenarioChain::makeStageReportPath( pChild->_reportPath, stage, stageCountOfChild ) );
             }
+            vector<uint8> listReportRemoved;
+            (void)engine::removePaths( listStaleReport, engine::PathRemoval::File, listReportRemoved );
 
             vector<string>                            listArgument;
             StringBuilder<constant::buffer::kMax1024> argument;

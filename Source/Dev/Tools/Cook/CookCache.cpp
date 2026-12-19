@@ -13,6 +13,7 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/PathRemoval.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
@@ -264,7 +265,8 @@ namespace sw
         // 기록 폴더가 아직 없으면 지울 옛 출력도 없다. 도중에 멈춘 목록이면 지울 것을 빠뜨리므로 실패로 센다(경로는 collectFiles 가 알린다).
         if ( FileUtil::isFolder( recordRoot ) && FileUtil::collectFiles( recordRoot, kRecordSuffix, listRecord, ScanDepth::Recursive ) == false )
             ++outFailedCount;
-        uint32 removedCount = 0;
+        vector<string>       listOutputID;
+        vector<AbsolutePath> listOutputPath;
         for ( const AbsolutePath& recordPath : listRecord )
         {
             const string normalized = PathText::normalizeSeparators( recordPath.str() );
@@ -276,14 +278,20 @@ namespace sw
             const AbsolutePath outputPath = cookedDir.join( outputID );
             if ( FileUtil::isRegularFile( outputPath ) == false ) // 팩 기록처럼 쿠킹 폴더에 출력이 없는 것은 이 정리의 몫이 아니다
                 continue;
-            if ( FileUtil::removeFile( outputPath ).has_value() )
+            listOutputID.push_back( outputID );
+            listOutputPath.push_back( outputPath );
+        }
+        vector<uint8> listRemoved;
+        const uint32  removedCount = engine::removePaths( listOutputPath, engine::PathRemoval::File, listRemoved );
+        for ( size_t index = 0; index < listOutputPath.size(); ++index )
+        {
+            if ( listRemoved[index] == SW_TRUE )
             {
-                SW_LOG_INFO_ID( "CookCache.CookRemovedNoCooker", "Cook: removed '%#' - no cooker requested it this run (its source is gone or is no longer cooked)", outputID );
-                ++removedCount;
+                SW_LOG_INFO_ID( "CookCache.CookRemovedNoCooker", "Cook: removed '%#' - no cooker requested it this run (its source is gone or is no longer cooked)", listOutputID[index] );
             }
             else
             {
-                SW_LOG_ERROR_ID( "CookCache.CookCouldNotRemove", "Cook: could not remove the unrequested output '%#'", outputPath.str() );
+                SW_LOG_ERROR_ID( "CookCache.CookCouldNotRemove", "Cook: could not remove the unrequested output '%#'", listOutputPath[index].str() );
                 ++outFailedCount;
             }
         }

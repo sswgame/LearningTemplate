@@ -19,7 +19,7 @@ SW_TEST_CASE( FrameTimeBudgetTest, ZeroAndDefaultAreUnlimited )
     SW_EXPECT_TRUE( unset.isUnlimited() );
     SW_EXPECT_FALSE( unset.isExhausted() );
 
-    FrameTimeBudget zero = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( 0 ) );
+    FrameTimeBudget zero = FrameTimeBudget::fromMicroseconds( 0 );
     zero.start();
     zero.stop();
     SW_EXPECT_TRUE( zero.isUnlimited() );

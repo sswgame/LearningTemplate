@@ -14,6 +14,7 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/PathRemoval.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Telemetry/ICrashReportUploader.h"
 #include "Engine/UserSettings/HardwareDetectionResult.h"
@@ -498,6 +499,7 @@ namespace sw
             listByTime.push_back( { bRead ? crashTime : 0u, folder } );
         }
         VectorUtil::sort( listByTime );
+        vector<AbsolutePath> listClaimed;
         for ( size_t index = 0; index + kMaxReports < listByTime.size(); ++index )
         {
             // 같은 폴더를 쓰는 다른 프로세스(서버 · 클라이언트를 함께 띄운 실행)도 같은 묶음을 정리한다 — 이름을 옮긴 하나만 지운다. 옮기지 못했으면 남이 지우는 중이거나 읽는 중이다(다음 정리가 다시 본다).
@@ -507,8 +509,10 @@ namespace sw
             claimedName.appendFormat( "removing_%#", reportName );
             const AbsolutePath claimed = report.getParent().join( claimedName.view() );
             if ( FileUtil::renamePath( report, claimed ).has_value() )
-                (void)FileUtil::removeFolder( claimed ); // 실패는 removeFolder 가 경고로 남긴다
+                listClaimed.push_back( claimed );
         }
+        vector<uint8> listRemoved; // 실패는 removeFolder 가 경고로 남긴다
+        (void)engine::removePaths( listClaimed, engine::PathRemoval::Folder, listRemoved );
     }
 
     void CrashReportSubsystem::collectReports( vector<CrashReportSummary>& outListReport ) const

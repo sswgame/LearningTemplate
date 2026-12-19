@@ -168,26 +168,7 @@ namespace sw
         inline constexpr size_t kXMLWrapColumn = 120;
 
         /**
-         * @brief 시작 태그의 끝(따옴표 밖의 첫 `>`) 위치입니다. 없으면 npos 입니다.
-         * @details 접는 것은 시작 태그의 속성뿐이다. 그 뒤는 요소 텍스트인데, pugixml 은 텍스트 안의 `"` 를 이스케이프하지 않는다 —
-         *          줄 끝까지 따옴표를 세면 `<item>The "Fire" and "Ice" …</item>` 같은 텍스트 속 공백에서 줄을 접게 되고, 읽을 때는
-         *          양 끝만 다듬으므로 그 줄바꿈 · 들여쓰기가 값에 영영 남는다(씬 · 직렬화한 문자열 목록 · 맵 값이 모두 이 길로 저장된다).
-         */
-        size_t findStartTagEnd( string_view line, size_t from )
-        {
-            bool bInQuotes = false;
-            for ( size_t charIndex = from; charIndex < line.size(); ++charIndex )
-            {
-                if ( line[charIndex] == '"' )
-                    bInQuotes = bInQuotes == false;
-                else if ( line[charIndex] == '>' && bInQuotes == false )
-                    return charIndex;
-            }
-            return string_view::npos;
-        }
-
-        /**
-         * @brief 한 줄에 담긴 속성들의 끝 위치를 모읍니다. 부르는 쪽이 줄을 시작 태그까지 잘라 넘깁니다(`findStartTagEnd`).
+         * @brief 한 줄에 담긴 속성들의 끝 위치를 모읍니다. 부르는 쪽이 줄을 시작 태그까지 잘라 넘깁니다(`XMLDocument::findTagEnd`).
          * @details 속성 값 안에도 공백이 있으므로 따옴표 밖의 공백만 경계로 셉니다. 값 안의 따옴표는
          *          XML 이 `&quot;` 로 이스케이프하므로 따옴표 쌍만 세면 안전합니다 — 속성 안에서는. 요소 텍스트의 따옴표는
          *          이스케이프되지 않으므로 거기까지 세면 안 됩니다.
@@ -254,9 +235,11 @@ namespace sw
                     boundPosition = line.find( bInRawText ? kRawTextEnd : kRawTextBegin, boundPosition );
                 }
                 const size_t firstSpace = line.find( ' ', indentLength );
-                const size_t tagEnd     = bOpenTag ? findStartTagEnd( line, indentLength ) : string_view::npos;
+                const size_t tagEnd     = bOpenTag ? XMLDocument::findTagEnd( line, indentLength ) : string_view::npos;
 
-                // 속성은 시작 태그 안에서만 찾는다(`findStartTagEnd` 설명). 태그 이름 뒤 첫 공백이 태그 밖이면 속성이 없는 요소다.
+                // 속성은 시작 태그 안에서만 찾는다. 그 뒤는 요소 텍스트이고 pugixml 은 텍스트 안의 `"` 를 이스케이프하지 않는다 —
+                // 줄 끝까지 따옴표를 세면 `<item>The "Fire" and "Ice" …</item>` 같은 텍스트 속 공백에서 줄을 접고, 읽을 때는 양 끝만 다듬으므로
+                // 그 줄바꿈 · 들여쓰기가 값에 영영 남는다. 태그 이름 뒤 첫 공백이 태그 밖이면 속성이 없는 요소다.
                 listAttributeEnd.clear();
                 const bool bWrapAttributes = line.size() > kXMLWrapColumn && bOpenTag && firstSpace != string_view::npos && tagEnd != string_view::npos && firstSpace < tagEnd;
                 if ( bWrapAttributes )
@@ -914,6 +897,47 @@ namespace sw
     bool XMLDocument::isDocumentPath( string_view path )
     {
         return StringUtil::endsWith( path, kFileSuffix, TextCase::IgnoreCase );
+    }
+
+    size_t XMLDocument::findTagEnd( string_view text, size_t tagStart )
+    {
+        utf8 quote = '\0';
+        for ( size_t index = tagStart + 1; index < text.size(); ++index )
+        {
+            const utf8 character = text[index];
+            if ( quote != '\0' )
+            {
+                if ( character == quote )
+                    quote = '\0';
+            }
+            else if ( character == '"' || character == '\'' )
+            {
+                quote = character;
+            }
+            else if ( character == '>' )
+            {
+                return index;
+            }
+        }
+        return string_view::npos;
+    }
+
+    size_t XMLDocument::findMarkupEnd( string_view text, size_t markupStart )
+    {
+        const string_view rest        = text.substr( markupStart );
+        string_view       closing     = ">";
+        size_t            closingFrom = markupStart + 2;
+        if ( StringUtil::startsWith( rest, "<!--" ) )
+        {
+            closing     = "-->";
+            closingFrom = markupStart + 4; // `<!-->` 는 닫힌 주석이 아니다
+        }
+        else if ( StringUtil::startsWith( rest, "<?" ) )
+        {
+            closing = "?>";
+        }
+        const size_t closeAt = text.find( closing, closingFrom );
+        return closeAt == string_view::npos ? string_view::npos : closeAt + closing.size();
     }
 
     XMLDocument::XMLDocument()

@@ -29,6 +29,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
+#include "Engine/Base/PathRemoval.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
@@ -756,14 +757,17 @@ namespace sw::editor
         }
         vector<AbsolutePath> listSessionFolder;
         (void)FileUtil::collectFolders( root, listSessionFolder, ScanDepth::TopOnly ); // 루트가 없으면 지울 것도 없다
-        bool bAllRemoved = true;
+        vector<AbsolutePath> listOwnedFolder;
         for ( const AbsolutePath& sessionFolder : listSessionFolder )
         {
             string ownerID;
             // 넘겨받은 폴더는 주인 기록을 이 세션 id 로 고쳐 썼다
             if ( readOwner( sessionFolder, ownerID ) && ownerID == _sessionID )
-                bAllRemoved = FileUtil::removeFolder( sessionFolder ).has_value() && bAllRemoved;
+                listOwnedFolder.push_back( sessionFolder );
         }
+        // 종료 때 세션 폴더(스냅샷 여러 개)를 한꺼번에 병렬로 지운다
+        vector<uint8> listRemoved;
+        const bool    bAllRemoved = engine::removePaths( listOwnedFolder, engine::PathRemoval::Folder, listRemoved ) == listOwnedFolder.size();
         // 못 지운 폴더가 있으면 기록을 둔다. 기록 없이 남은 폴더는 주인이 끝난 세션이라 아무도 거두지 않는다. 다음 기동이 이 기록으로 넘겨받는다.
         if ( bAllRemoved == false )
             return;

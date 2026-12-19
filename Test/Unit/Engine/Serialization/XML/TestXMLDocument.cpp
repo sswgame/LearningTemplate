@@ -301,4 +301,34 @@ SW_TEST_CASE( XMLDocumentTest, NameAttributesRejectTheEmptyNameSpelling )
     SW_EXPECT_EQUAL( sw::string( "Xml.EmptyNameSpelled" ), sw::string( context.getIssues()[1]._pLogID ) );
 }
 
+/**
+ * @brief [XMLDocumentTest] 태그 끝 찾기는 두 따옴표 안의 `>` 를 건너뛰고, 값을 연 따옴표만 값을 닫으며, 닫히지 않은 태그는 npos 다
+ * @details 사본 셋(줄 접기 · 루트 태그 읽기 · 참조 뽑기)을 합친 정본이다. 줄 접기 사본은 `"` 만 보았다(pugixml 출력만 받아 차이가 드러나지 않았다).
+ */
+SW_TEST_CASE( XMLDocumentTest, FindTagEndSkipsQuotedCloseBrackets )
+{
+    const sw::string_view text = R"(<a x="1>2" y='3>4' z="Bob's">tail)";
+    SW_EXPECT_EQUAL( text.find( ">tail" ), sw::XMLDocument::findTagEnd( text, 0 ) );
+
+    const sw::string_view nested = "pre <b/>";
+    SW_EXPECT_EQUAL( nested.size() - 1, sw::XMLDocument::findTagEnd( nested, nested.find( '<' ) ) );
+
+    SW_EXPECT_EQUAL( sw::string_view::npos, sw::XMLDocument::findTagEnd( R"(<a x="1>)", 0 ) );
+}
+
+SW_TEST_CASE( XMLDocumentTest, FindMarkupEndClosesEachMarkupByItsOwnTerminator )
+{
+    const sw::string_view declaration = "<?x a > b?><r/>";
+    SW_EXPECT_EQUAL( declaration.find( "<r/>" ), sw::XMLDocument::findMarkupEnd( declaration, 0 ) );
+
+    const sw::string_view comment = "<!-- a > b --><r/>";
+    SW_EXPECT_EQUAL( comment.find( "<r/>" ), sw::XMLDocument::findMarkupEnd( comment, 0 ) );
+
+    const sw::string_view declaration = "<!DOCTYPE r><r/>";
+    SW_EXPECT_EQUAL( declaration.find( "<r/>" ), sw::XMLDocument::findMarkupEnd( declaration, 0 ) );
+
+    SW_EXPECT_EQUAL( sw::string_view::npos, sw::XMLDocument::findMarkupEnd( "<?x >", 0 ) );
+    SW_EXPECT_EQUAL( sw::string_view::npos, sw::XMLDocument::findMarkupEnd( "<!-->", 0 ) );
+}
+
 SW_TEST_FILE_END()

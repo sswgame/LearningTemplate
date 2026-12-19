@@ -499,7 +499,7 @@ namespace sw
     {
         // 셀을 가까운 순으로 시간 예산 안에서 씬 오브젝트 단위로 짓는다(언리얼 AddToWorld 시간 예산). 짓는 중인 셀을 먼저 잇고(반쯤 지은 셀이 쌓이지 않게) 그다음 내용이 온 셀을 시작한다.
         // 씬 오브젝트 하나는 예산과 상관없이 짓는다(씬 오브젝트 하나가 예산보다 커도 멈추지 않게). 결정적 실행이면 예산이 무제한이라 끝까지 짓는다.
-        FrameTimeBudget budget = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( static_cast<int64>( _settings._addToWorldBudgetMicroseconds ) ) );
+        FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( _settings._addToWorldBudgetMicroseconds );
         budget.start();
         bool bProgressed = false;
         for ( const CellState pass : { CellState::Building, CellState::Ready } )

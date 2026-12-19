@@ -265,7 +265,7 @@ SW_TEST_CASE( RenderPSOCacheTest, CallerBuildKeepsUrgentThenLowSubmitOrder )
     listOrder.clear();
     for ( uint32 call = 0; call < listExpected.size() && builder.getPendingCount() > 0; ++call )
     {
-        FrameTimeBudget budget = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( 1 ) );
+        FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( 1 );
         SW_EXPECT_TRUE( builder.buildOnCaller( budget ) > 0u );
         appendResultOrder( builder, listOrder );
     }

@@ -50,38 +50,16 @@ namespace sw
                     const string_view rest = text.substr( offset );
                     if ( StringUtil::startsWith( rest, "<?" ) || StringUtil::startsWith( rest, "<!" ) )
                     {
-                        string_view closing = ">";
-                        if ( StringUtil::startsWith( rest, "<!--" ) )
-                            closing = "-->";
-                        else if ( StringUtil::startsWith( rest, "<?" ) )
-                            closing = "?>";
-                        const size_t end = text.find( closing, offset + 2 );
-                        if ( end == string_view::npos )
+                        offset = XMLDocument::findMarkupEnd( text, offset );
+                        if ( offset == string_view::npos )
                             return nullopt;
-                        offset = end + closing.size();
                         continue;
                     }
-                    utf8 quote = 0;
-                    for ( size_t index = offset + 1; index < text.size(); ++index )
-                    {
-                        const utf8 character = text[index];
-                        if ( quote != 0 )
-                        {
-                            if ( character == quote )
-                                quote = 0;
-                            continue;
-                        }
-                        if ( character == '"' || character == '\'' )
-                        {
-                            quote = character;
-                            continue;
-                        }
-                        if ( character != '>' )
-                            continue;
-                        const size_t end = text[index - 1] == '/' ? index - 1 : index;
-                        return text.substr( offset, end - offset );
-                    }
-                    return nullopt;
+                    const size_t tagEnd = XMLDocument::findTagEnd( text, offset );
+                    if ( tagEnd == string_view::npos )
+                        return nullopt;
+                    const size_t end = text[tagEnd - 1] == '/' ? tagEnd - 1 : tagEnd;
+                    return text.substr( offset, end - offset );
                 }
             }
 

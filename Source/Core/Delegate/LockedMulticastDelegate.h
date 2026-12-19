@@ -140,8 +140,7 @@ namespace sw
             vector<shared_ptr<Snapshot>> listPending;
             {
                 ScopedLock<mutex> lock{ _mutex };
-                if ( const optional<size_t> index = VectorUtil::findIndexBy<&Entry::_id>( _listEntry, id ) )
-                    VectorUtil::removeAt( _listEntry, *index ); // 안쪽 구독의 소멸이 항목을 뺀다
+                VectorUtil::removeSingleBy<&Entry::_id>( _listEntry, id ); // 안쪽 구독의 소멸이 항목을 뺀다
                 rebuildSnapshot();
                 if ( isInBroadcastOnThisThread() == false ) // 이 출처를 방송 중인 스레드는 자기를 기다리게 되므로 기다리지 않는다
                     listPending = _listRetired;

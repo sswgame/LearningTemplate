@@ -15,6 +15,8 @@
 #include "Editor/Common/Asset/EditorAssetWriteAccess.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 
+#include "Engine/Base/PathRemoval.h"
+
 namespace sw::editor
 {
     namespace
@@ -95,12 +97,10 @@ namespace sw::editor
                     }
                     case EditorFileTransaction::StepKind::Fill:
                     {
-                        bool bRemoved = true;
-                        for ( const AbsolutePath& created : collectFilled( step ) )
-                        {
-                            bRemoved = FileUtil::removeFile( created ).has_value() && bRemoved;
-                        }
-                        return bRemoved;
+                        // 임포트 한 번이 만든 파일이 여럿일 수 있어 한꺼번에 병렬로 지운다
+                        const vector<AbsolutePath> listCreated = collectFilled( step );
+                        vector<uint8>              listRemoved;
+                        return engine::removePaths( listCreated, engine::PathRemoval::File, listRemoved ) == listCreated.size();
                     }
                 }
                 return false;

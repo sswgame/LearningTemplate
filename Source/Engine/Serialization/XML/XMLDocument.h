@@ -403,6 +403,17 @@ namespace sw
 
         /** @brief @p path 가 글 XML 문서 파일이면 true 입니다(대소문자 무시). 쿠커가 글을 읽어 볼 후보를 고를 때 씁니다. */
         [[nodiscard]] static bool isDocumentPath( string_view path );
+        /**
+         * @brief 원문 @p text 의 @p tagStart(`<`)에서 시작하는 태그를 닫는 `>` 자리입니다. 닫히지 않으면 npos 입니다.
+         * @details 파서 없이 글을 훑는 곳(저장 줄 접기 · 루트 태그만 읽기 · 참조 뽑기)이 함께 쓴다. 따옴표(`"` · `'`) 안의 `>` 는 속성 값이라 건너뛰고,
+         *          값을 연 따옴표만 값을 닫는다(`"Bob's"` 의 `'` 는 따옴표가 아니다).
+         */
+        [[nodiscard]] static size_t findTagEnd( string_view text, size_t tagStart );
+        /**
+         * @brief 요소가 아닌 표시(`<?…?>` 선언 · `<!--…-->` 주석 · `<!…>`)가 @p markupStart(`<`)에서 시작할 때 그 표시가 끝난 다음 자리입니다. 닫히지 않으면 npos 입니다.
+         * @details 부르는 쪽이 `<?` 나 `<!` 로 시작하는지 먼저 본다. 선언 지시 안의 `>` 는 `?>` 가 닫기 전까지 표시의 일부다. 파이썬 `asset_reference_scan._find_markup_end` 가 같은 규칙이다.
+         */
+        [[nodiscard]] static size_t findMarkupEnd( string_view text, size_t markupStart );
 
         // ------------------------------------------------------------------------------
         // 3) 수명: 복사 금지, 이동 가능

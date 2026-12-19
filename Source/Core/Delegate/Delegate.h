@@ -595,17 +595,13 @@ namespace sw
             if ( _broadcastDepth > 0 )
             {
                 // 아직 붙지 않은 항목은 순회가 부르지 않으므로 바로 지운다
-                if ( const optional<size_t> pendingIndex = VectorUtil::findIndexBy<&DelegateEntry::_id>( _listPendingAdd, id ) )
-                {
-                    VectorUtil::removeAt( _listPendingAdd, *pendingIndex );
+                if ( VectorUtil::removeSingleBy<&DelegateEntry::_id>( _listPendingAdd, id ) != 0 )
                     return;
-                }
                 if ( DelegateEntry* pEntry = VectorUtil::findBy<&DelegateEntry::_id>( _listDelegate, id ) )
                     markRemoved( *pEntry );
                 return;
             }
-            if ( const optional<size_t> index = VectorUtil::findIndexBy<&DelegateEntry::_id>( _listDelegate, id ) )
-                VectorUtil::removeAt( _listDelegate, *index );
+            VectorUtil::removeSingleBy<&DelegateEntry::_id>( _listDelegate, id );
         }
 
     private:
