@@ -7,9 +7,12 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/Duration.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskHandle.h"
 
+#include "Engine/Base/FrameTimeBudget.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -45,6 +48,28 @@ namespace
         key._passPSO         = RHIPipelineStateHandle{ 1 };
         key._permutationHash = permutationHash;
         return key;
+    }
+
+    /** @brief 미리 만들기 1 · 급한 2 · 미리 만들기 3 · 급한 4 를 부른 스레드 길로 넣습니다(퍼뮤테이션 해시가 넣은 번호다). */
+    void submitUrgentAndLowJobs(MaterialPSOBuilder& builder, IRHIDevice& device )
+    {
+        const Priority arrPriority[] = { Priority::Low, Priority::High, Priority::Low, Priority::High };
+        for ( uint64 index = 0; index < SW_COUNT_OF( arrPriority ); ++index )
+        {
+            builder.submit( &device, MaterialPSOBuilder::Job{ makeVariantKey( index + 1 ), makeGraphicsDesc( "shaders/forward.hlsl" ) }, arrPriority[index], ExecutionPlacement::CallingThread );
+        }
+    }
+
+    /** @brief 결과의 퍼뮤테이션 해시를 차례대로 덧붙입니다. 실패 결과라 레이아웃이 없어야 합니다. */
+    void appendResultOrder( MaterialPSOBuilder& builder, vector<uint64>& inOutListOrder )
+    {
+        vector<MaterialPSOBuilder::Result> listResult;
+        builder.takeResults( listResult );
+        for ( const MaterialPSOBuilder::Result& result : listResult )
+        {
+            SW_EXPECT_TRUE( result._pLayout == nullptr );
+            inOutListOrder.push_back( result._key._permutationHash );
+        }
     }
 } // namespace
 
@@ -212,6 +237,40 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, DiscardsVariantsQueuedBeforeReloa
     SW_EXPECT_EQUAL( 0u, cache.pollMaterialPSOBuilds( &device, ExecutionPlacement::CallingThread, 0u ) );
     SW_EXPECT_TRUE( cache.findMaterialPSOState( makeVariantKey( 7 ) ) == RenderPSOCache::MaterialPSOState::Absent );
     SW_EXPECT_TRUE( cache.beginMaterialPSO( makeVariantKey( 7 ) ) );
+}
+
+/**
+ * @brief [RenderPSOCacheTest] 부른 스레드의 생성은 급한 줄 → 미리 만들기 줄의 넣은 차례로 결과를 낸다 — 예산이 없어 한 번에 꺼내도, 예산으로 여러 번에 나눠도 같다
+ * @details 가짜 장치는 앞단을 묶지 않아 생성이 실패 결과로 끝난다(차례만 본다). 변이: 한 번에 꺼낼 때 미리 만들기 줄을 먼저 옮기면 첫 묶음이 진다.
+ *          레이아웃 병렬 구간이 끝난 차례로 결과를 붙이면 차례가 흔들려 진다. 만드는 중 수를 덜 빼면 남은 수 단언이 진다.
+ */
+SW_TEST_CASE( RenderPSOCacheTest, CallerBuildKeepsUrgentThenLowSubmitOrder )
+{
+    SW_EXPECT_LOG( "RHI.PipelineFrontUnbound" );
+    test::FakeRHIDevice      device;
+    ShaderBindingLayoutCache layoutCache;
+    MaterialPSOBuilder       builder{ layoutCache };
+    const vector<uint64>     listExpected{ 2, 4, 1, 3 };
+
+    submitUrgentAndLowJobs( builder, device );
+    FrameTimeBudget unlimited{};
+    SW_EXPECT_EQUAL( 4u, builder.buildOnCaller( unlimited ) );
+    SW_EXPECT_EQUAL( 0u, builder.getPendingCount() );
+    vector<uint64> listOrder;
+    appendResultOrder( builder, listOrder );
+    SW_EXPECT_TRUE( listOrder == listExpected );
+
+    // 1 us 예산은 부를 때마다 하나 이상 만들고 끊긴다 — 몇 개씩 끊기든 모은 차례는 같아야 한다.
+    submitUrgentAndLowJobs( builder, device );
+    listOrder.clear();
+    for ( uint32 call = 0; call < listExpected.size() && builder.getPendingCount() > 0; ++call )
+    {
+        FrameTimeBudget budget = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( 1 ) );
+        SW_EXPECT_TRUE( builder.buildOnCaller( budget ) > 0u );
+        appendResultOrder( builder, listOrder );
+    }
+    SW_EXPECT_EQUAL( 0u, builder.getPendingCount() );
+    SW_EXPECT_TRUE( listOrder == listExpected );
 }
 
 SW_TEST_FILE_END()

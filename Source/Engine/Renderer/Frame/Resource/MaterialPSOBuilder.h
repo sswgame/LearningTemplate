@@ -9,6 +9,9 @@
  *          언리얼의 PSO 비동기 컴파일 스레드와 같은 모양입니다. 스레드는 집의 전용 스레드 큐(`DedicatedWorker`)이고, 줄(급한 줄 · 미리 만들기 줄)은
  *          `buildOnCaller` 와 나눠 쓰므로 여기 둔다 — 전용 스레드에는 "하나 꺼내 만들어라" 신호만 넣는다. TaskSubsystem 워커에 두지 않는 이유: 드라이버가
  *          직렬이라 생성 하나가 워커를 수 ms 막는다.
+ *          바인딩 레이아웃(셰이더 리플렉션)은 PSO 를 만든 쪽이 함께 구해 결과에 싣는다 — 가져가는 렌더 스레드는 표에 잇기만 한다. 렌더 스레드에서 구하면
+ *          리플렉션마다 디스크 금지 범위(`DiskIOForbiddenScope`)라 셰이더 로드 스레드를 동기로 기다렸다. `buildOnCaller` 는 이미 프레임이 기다리는 자리라
+ *          레이아웃을 작업 풀(`engine::parallelFor`)로 나눈다. PSO 생성 자체는 핸들 칸 번호가 만드는 차례를 따르므로 나누지 않는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -25,7 +28,10 @@ namespace sw
 {
     class FrameTimeBudget;
     class IRHIDevice;
+    class ShaderBindingLayout;
+    class ShaderBindingLayoutCache;
     enum class ExecutionPlacement : uint8;
+    enum class RHIBackend : uint32;
     enum class RenderViewMode : uint8;
     enum class Priority : uint8;
 
@@ -71,14 +77,16 @@ namespace sw
         /** @brief 만든 결과입니다. `_pso` 가 비면 실패입니다. 가져간 쪽이 소유합니다. */
         struct Result
         {
-            MaterialPSOKey       _key{};
-            RHIPipelineStateDesc _desc{};
-            RHIPipelineState     _pso{};
-            uint64               _generation{ 0 };
-            bool                 _bDiscarded{ false };
+            MaterialPSOKey             _key{};
+            RHIPipelineStateDesc       _desc{};
+            RHIPipelineState           _pso{};
+            const ShaderBindingLayout* _pLayout{ nullptr }; ///< `_pso` 의 바인딩 레이아웃(만든 쪽이 구한다). `_pso` 가 비면 nullptr 이다
+            uint64                     _generation{ 0 };
+            bool                       _bDiscarded{ false };
         };
 
-        MaterialPSOBuilder() = default;
+        /** @brief 레이아웃을 @p layoutCache 에서 구합니다. 캐시는 빌더보다 오래 삽니다(둘 다 `RenderPSOCache` 가 소유한다). */
+        explicit MaterialPSOBuilder( ShaderBindingLayoutCache& layoutCache );
         /** @brief 전용 스레드를 멈추고 합류합니다(남은 결과의 PSO 는 버립니다 — 디바이스가 살아 있다면 먼저 `shutdown` 을 부릅니다). */
         ~MaterialPSOBuilder();
 
@@ -101,6 +109,7 @@ namespace sw
         void takeResults( vector<Result>& outListResult );
         /**
          * @brief 줄의 작업을 부른 스레드에서 만듭니다. 급한 것부터 @p budget 이 다 찰 때까지 하고(쓴 시간은 @p budget 에 더한다), 줄이 있으면 최소 하나는 만듭니다(무제한이면 전부).
+         * @details PSO 는 꺼낸 차례로 이 스레드가 만들고, 레이아웃은 그 뒤 작업 풀이 나눠 구한다. 결과는 꺼낸 차례 그대로 완료 목록에 붙는다.
          * @return 이번에 끝낸 작업 수입니다(결과는 `takeResults` 로 가져옵니다).
          */
         uint32 buildOnCaller( FrameTimeBudget& budget );
@@ -117,9 +126,17 @@ namespace sw
         void buildOneOnWorker( uint8& signal, bool bStopping );
         /** @brief 급한 줄 먼저 하나 꺼냅니다. 없으면 false 입니다. 꺼낸 작업은 만드는 중으로 셉니다(`_inFlight`). */
         bool popJob( Job& outJob, IRHIDevice*& outDevice );
-        void pushResult( Job&& job, RHIPipelineState&& pso );
+        /** @brief 줄의 작업을 급한 줄 → 미리 만들기 줄 차례로 모두 @p outListJob 뒤에 옮깁니다. 꺼낸 수만큼 만드는 중으로 셉니다. 꺼낸 것이 없으면 false 입니다. */
+        bool popAllJobs( vector<Job>& outListJob, IRHIDevice*& outDevice );
+        /** @brief 만든 PSO 의 레이아웃을 구해 싣습니다. 실패한 결과는 그대로 둡니다. 여러 스레드가 서로 다른 결과로 함께 부릅니다(캐시는 스레드 안전). */
+        void resolveLayout( Result& result, RHIBackend backend ) const;
+        /** @brief 결과를 받은 차례로 완료 목록에 붙이고 만드는 중에서 뺍니다. */
+        void pushResults( vector<Result>& listResult );
 
     private:
+        ShaderBindingLayoutCache&  _layoutCache;
+        vector<Job>                _listCallerJob;    ///< `buildOnCaller` 가 꺼낸 작업(부른 스레드만 쓴다, 용량 재사용)
+        vector<Result>             _listCallerResult; ///< `buildOnCaller` 가 만든 결과(부른 스레드만 쓴다, 용량 재사용)
         mutable mutex              _mutex;
         vector<Job> _listUrgent    SW_GUARDED_BY( _mutex );
         vector<Job> _listLow       SW_GUARDED_BY( _mutex );

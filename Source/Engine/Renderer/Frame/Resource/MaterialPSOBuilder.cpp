@@ -11,13 +11,41 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct MaterialPSOBuilderInternal
+        {
+            /** @brief @p job 의 PSO 를 만들어 결과로 돌려줍니다(레이아웃은 아직 없다). 실패도 결과다 — 가져간 쪽이 실패 항목으로 적는다. */
+            static MaterialPSOBuilder::Result build( MaterialPSOBuilder::Job&& job, IRHIDevice& device )
+            {
+                RHIPipelineState pso;
+                (void)pso.createGraphics( device, job._desc );
+                return MaterialPSOBuilder::Result{ job._key, std::move( job._desc ), std::move( pso ), nullptr, job._generation };
+            }
+        };
+    } // namespace
+
     uint64 MaterialPSOKey::computeHash() const noexcept
     {
         const uint64 axes = ( static_cast<uint64>( _viewMode ) << 16 ) | ( static_cast<uint64>( _vertexFormat ) << 8 ) | _bReverseCulling;
         return Hash::compute<HashAlgorithm::Local>( _passPSO.getPacked(), _permutationHash, axes );
+    }
+
+    MaterialPSOBuilder::MaterialPSOBuilder( ShaderBindingLayoutCache& layoutCache )
+        : _layoutCache{ layoutCache }
+        , _listCallerJob{}
+        , _listCallerResult{}
+        , _mutex{}
+        , _listUrgent{}
+        , _listLow{}
+        , _listResult{}
+        , _worker{}
+    {
     }
 
     MaterialPSOBuilder::~MaterialPSOBuilder()
@@ -56,11 +84,41 @@ namespace sw
         return true;
     }
 
-    void MaterialPSOBuilder::pushResult( Job&& job, RHIPipelineState&& pso )
+    bool MaterialPSOBuilder::popAllJobs( vector<Job>& outListJob, IRHIDevice*& outDevice )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _listResult.push_back( Result{ job._key, std::move( job._desc ), std::move( pso ), job._generation } );
-        --_inFlight;
+        const size_t      count = _listUrgent.size() + _listLow.size();
+        if ( count == 0 || _pDevice == nullptr )
+            return false;
+        outDevice = _pDevice;
+        for ( vector<Job>* pList : { &_listUrgent, &_listLow } )
+        {
+            for ( Job& job : *pList )
+            {
+                outListJob.push_back( std::move( job ) );
+            }
+            pList->clear();
+        }
+        _inFlight += static_cast<uint32>( count );
+        return true;
+    }
+
+    void MaterialPSOBuilder::resolveLayout( Result& result, const RHIBackend backend ) const
+    {
+        if ( result._pso.isValid() )
+            result._pLayout = &_layoutCache.getOrCreate( result._desc, backend );
+    }
+
+    void MaterialPSOBuilder::pushResults( vector<Result>& listResult )
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        for ( Result& result : listResult )
+        {
+            _listResult.push_back( std::move( result ) );
+        }
+        SW_ASSERT( listResult.size() <= _inFlight );
+        _inFlight -= static_cast<uint32>( listResult.size() );
+        listResult.clear();
     }
 
     void MaterialPSOBuilder::buildOneOnWorker( [[maybe_unused]] uint8& signal, const bool bStopping )
@@ -71,9 +129,10 @@ namespace sw
         IRHIDevice* pDevice{ nullptr };
         if ( popJob( job, pDevice ) == false )
             return;
-        RHIPipelineState pso;
-        (void)pso.createGraphics( *pDevice, job._desc ); // 실패도 결과다 — 가져간 쪽이 실패 항목으로 적는다
-        pushResult( std::move( job ), std::move( pso ) );
+        vector<Result> listResult;
+        listResult.push_back( MaterialPSOBuilderInternal::build( std::move( job ), *pDevice ) );
+        resolveLayout( listResult.front(), pDevice->getBackendType() );
+        pushResults( listResult );
     }
 
     void MaterialPSOBuilder::discardPending()
@@ -98,17 +157,42 @@ namespace sw
     uint32 MaterialPSOBuilder::buildOnCaller( FrameTimeBudget& budget )
     {
         budget.start();
-        uint32      builtCount{ 0 };
-        Job         job;
-        IRHIDevice* pDevice{ nullptr };
-        while ( popJob( job, pDevice ) )
+        IRHIDevice*     pDevice{ nullptr };
+        vector<Result>& listBuilt = _listCallerResult;
+        if ( budget.isUnlimited() )
         {
-            RHIPipelineState pso;
-            (void)pso.createGraphics( *pDevice, job._desc ); // 실패도 결과다 — 가져간 쪽이 실패 항목으로 적는다
-            pushResult( std::move( job ), std::move( pso ) );
-            ++builtCount;
-            if ( budget.isExhausted() )
-                break;
+            // 줄을 한 번에 꺼낸다 — 하나씩 꺼내면 앞에서 지울 때마다 뒤 작업을 당겨 드레인이 작업 수의 제곱이 된다.
+            if ( popAllJobs( _listCallerJob, pDevice ) )
+            {
+                SW_PROFILE_SCOPE( "RT.PSO.create" );
+                for ( Job& job : _listCallerJob )
+                {
+                    listBuilt.push_back( MaterialPSOBuilderInternal::build( std::move( job ), *pDevice ) );
+                }
+                _listCallerJob.clear();
+            }
+        }
+        else
+        {
+            Job job;
+            while ( popJob( job, pDevice ) )
+            {
+                SW_PROFILE_SCOPE( "RT.PSO.create" );
+                listBuilt.push_back( MaterialPSOBuilderInternal::build( std::move( job ), *pDevice ) );
+                if ( budget.isExhausted() )
+                    break;
+            }
+        }
+        const uint32 builtCount = static_cast<uint32>( listBuilt.size() );
+        if ( builtCount > 0 )
+        {
+            // 레이아웃은 결과마다 독립이다: 본문은 제 결과의 서술을 읽고 제 결과의 `_pLayout` 만 쓴다(공유 쓰기는 캐시 안의 잠금). 프레임이 이미 이 자리를 기다리므로
+            // 풀 워커를 수 ms 막아도 잃는 것이 없다. PSO 생성은 위에서 꺼낸 차례로 했다 — 핸들 칸 번호가 만드는 차례를 따르기 때문이다.
+            SW_PROFILE_SCOPE( "RT.PSO.layouts" );
+            const RHIBackend backend = pDevice->getBackendType();
+            engine::parallelFor( span<Result>( listBuilt ), ParallelSchedule::byCost(), [this, backend]( uint32, Result& result )
+            { resolveLayout( result, backend ); } );
+            pushResults( listBuilt );
         }
         budget.stop();
         return builtCount;
