@@ -383,7 +383,8 @@ namespace sw
                 maxCalls.appendFormat( "%#u", method._maxCallsPerSecond );
             else
                 maxCalls.appendFormat( "static_cast<::uint32>( %# )", method._maxCallsPerSecondName );
-            emit.linef( "%#, %#, %#", CodeEmit::flagExpr( output._listFlag, "FunctionMetadataFlag" ), toCppExpr( output._netRole ), maxCalls.view() );
+            emit.linef( "%#, %#, %#", CodeEmit::flagExpr( output._listFlag, "FunctionMetadataFlag" ), CodeEmit::enumeratorExpr( "sw::FunctionNetRole", toString( output._netRole ) ),
+                        maxCalls.view() );
             emit.pop();
             emit.line( "}," );
         }

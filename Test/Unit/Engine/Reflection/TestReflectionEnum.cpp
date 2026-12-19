@@ -121,33 +121,14 @@ SW_TEST_CASE( ReflectionEnumFlagTest, GeneratedOperatorsWithRegistryAndEnumUtil 
 }
 
 /**
- * @brief [ReflectionSchemaNamesTest] ContainerKind · FunctionNetRole 이름 변환과 파싱
+ * @brief [ReflectionSchemaNamesTest] ContainerKind · FunctionNetRole 이름 변환(소스 철자 읽기는 반사 코드 생성기 픽스처 테스트가 본다)
  */
 SW_TEST_CASE( ReflectionSchemaNamesTest, ContainerKindAndNetRoleNames )
 {
-    sw::ContainerKind parsedKind = sw::ContainerKind::None;
-    SW_EXPECT_TRUE( sw::tryParseContainerKind( "Sequence", parsedKind ) );
-    SW_EXPECT_TRUE( parsedKind == sw::ContainerKind::Sequence );
-    SW_EXPECT_TRUE( sw::tryParseContainerKind( "Map", parsedKind ) );
-    SW_EXPECT_TRUE( parsedKind == sw::ContainerKind::Map );
-    SW_EXPECT_FALSE( sw::tryParseContainerKind( "InvalidKind", parsedKind ) );
-
     SW_EXPECT_EQUAL( sw::string( "Sequence" ), sw::string( sw::toString( sw::ContainerKind::Sequence ) ) );
     SW_EXPECT_EQUAL( sw::string( "Map" ), sw::string( sw::toString( sw::ContainerKind::Map ) ) );
-    SW_EXPECT_EQUAL( sw::string( "sw::ContainerKind::Sequence" ), sw::string( sw::toCppExpr( sw::ContainerKind::Sequence ) ) );
-    SW_EXPECT_EQUAL( sw::string( "Vector" ), sw::string( sw::defaultContainerWrapperStem( sw::ContainerKind::Sequence ) ) );
-    SW_EXPECT_EQUAL( sw::string( "Map" ), sw::string( sw::defaultContainerWrapperStem( sw::ContainerKind::Map ) ) );
-
-    sw::FunctionNetRole parsedRole = sw::FunctionNetRole::Local;
-    SW_EXPECT_TRUE( sw::tryParseFunctionNetRole( "Server", parsedRole ) );
-    SW_EXPECT_TRUE( parsedRole == sw::FunctionNetRole::Server );
-    SW_EXPECT_TRUE( sw::tryParseFunctionNetRole( "Client", parsedRole ) );
-    SW_EXPECT_TRUE( parsedRole == sw::FunctionNetRole::Client );
-    SW_EXPECT_FALSE( sw::tryParseFunctionNetRole( "InvalidRole", parsedRole ) );
-
     SW_EXPECT_EQUAL( sw::string( "Server" ), sw::string( sw::toString( sw::FunctionNetRole::Server ) ) );
     SW_EXPECT_EQUAL( sw::string( "Client" ), sw::string( sw::toString( sw::FunctionNetRole::Client ) ) );
-    SW_EXPECT_EQUAL( sw::string( "sw::FunctionNetRole::Server" ), sw::string( sw::toCppExpr( sw::FunctionNetRole::Server ) ) );
 }
 
 /**

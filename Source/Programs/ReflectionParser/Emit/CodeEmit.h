@@ -179,6 +179,14 @@ namespace sw
             return b.toString();
         }
 
+        /** @brief 열거자를 생성 코드의 식(`sw::ContainerKind::Map`)으로 씁니다. 열거자 글은 그 열거의 `toString` 이 준다(런타임 헤더에 식 변환을 따로 두지 않는다). */
+        static string enumeratorExpr( const string_view qualifiedEnumName, const string_view enumeratorName )
+        {
+            StringBuilder<constant::buffer::kMax128> b;
+            b.appendFormat( "%#::%#", qualifiedEnumName, enumeratorName );
+            return string( b.view() );
+        }
+
         /** @brief 집합체 칸(식, 엔진 쪽 기본값) 목록을 초기화 목록 글로 잇습니다. 뒤에서부터 기본값과 같은 칸은 뺀다 — 모두 기본값이면 빈 글입니다. */
         static string cellList( std::initializer_list<pair<string, string_view>> listCell )
         {

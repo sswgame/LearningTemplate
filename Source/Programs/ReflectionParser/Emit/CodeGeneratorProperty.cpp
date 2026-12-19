@@ -20,6 +20,15 @@ namespace sw
     {
         struct CodeGeneratorPropertyInternal
         {
+            /** @brief 생성 코드에 넣을 `sw::ContainerKind::X` 식입니다. */
+            static string makeContainerKindExpr( const ContainerKind kind ) { return CodeEmit::enumeratorExpr( "sw::ContainerKind", toString( kind ) ); }
+
+            /** @brief 바깥 컨테이너에서 한 겹 벗길 멤버 이름(mapped_type / value_type)입니다. */
+            static const utf8* getElementTypeMember( const ContainerKind outerKind ) noexcept
+            {
+                return ( outerKind == ContainerKind::Map ) ? constant::reflection::kMappedType : constant::reflection::kValueType;
+            }
+
             /**
              * @brief `Min` · `Max` 글이 이 타입의 필드 하나(`_halfSize`, `-_halfSize`)이면 그 필드와 부호를 찾습니다.
              * @return 그 필드입니다. 숫자 · 성분 목록 · 이 타입에 없는 이름(바깥 타입의 필드)이면 nullptr 입니다. 그 꼴은 레이아웃 스키마만 씁니다.
@@ -234,7 +243,7 @@ namespace sw
         const ParsedContainerNode& root        = prop._container;
         const string               wrapperType = makeWrapperType( root._containerType, 0 );
         vector<Level>              listLevel;
-        listLevel.push_back( Level{ toCppExpr( root._containerKind ), root._typeName, _session._typeNameMap.normalize( root._elementTypeName ),
+        listLevel.push_back( Level{ CodeGeneratorPropertyInternal::makeContainerKindExpr( root._containerKind ), root._typeName, _session._typeNameMap.normalize( root._elementTypeName ),
                                     _session._typeNameMap.normalize( root._keyTypeName ), wrapperType } );
         const ParsedContainerNode* node         = root._elementNested.get();
         ContainerKind              previousKind = root._containerKind;
@@ -242,9 +251,10 @@ namespace sw
         // 깊이 한도는 두지 않는다 — 단계마다 앞 단계의 원소 형식 별칭(`NestC<프로퍼티>_<깊이>`)을 잇는 반복이라 몇 겹이든 같다. 예전 한도(3)는 넘는 단계를 조용히 잘랐다.
         while ( node != nullptr && node->_bIsContainer )
         {
-            emit.linef( "using NestC%#_%# = typename NestC%#_%#::%#;", propIndex, depth, propIndex, depth - 1, containerElementTypeMember( previousKind ) );
+            emit.linef( "using NestC%#_%# = typename NestC%#_%#::%#;", propIndex, depth, propIndex, depth - 1,
+                        CodeGeneratorPropertyInternal::getElementTypeMember( previousKind ) );
             // 안쪽 단계의 키 이름은 정규화하지 않는다(예전 출력과 같다).
-            listLevel.push_back( Level{ toCppExpr( node->_containerKind ), node->_typeName, _session._typeNameMap.normalize( node->_elementTypeName ), node->_keyTypeName,
+            listLevel.push_back( Level{ CodeGeneratorPropertyInternal::makeContainerKindExpr( node->_containerKind ), node->_typeName, _session._typeNameMap.normalize( node->_elementTypeName ), node->_keyTypeName,
                                         makeWrapperType( node->_containerType, depth ) } );
             previousKind = node->_containerKind;
             node         = node->_elementNested.get();
@@ -269,14 +279,14 @@ namespace sw
         const ContainerTypeRule*                 pRule = _session._containerTypeMap.findByWrapperStem( root._containerType );
         if ( pRule != nullptr )
         {
-            wrapper.appendFormat( "ContainerWrapperOf<%#>::getChecked<%#, %#, %#>()", wrapperType, toCppExpr( pRule->_kind ), pRule->_bState == SW_TRUE ? "true" : "false",
+            wrapper.appendFormat( "ContainerWrapperOf<%#>::getChecked<%#, %#, %#>()", wrapperType, CodeGeneratorPropertyInternal::makeContainerKindExpr( pRule->_kind ), pRule->_bState == SW_TRUE ? "true" : "false",
                                   pRule->_bFixed == SW_TRUE ? "true" : "false" );
         }
         else
         {
-            wrapper.appendFormat( "ContainerWrapperOf<%#>::getOfKind<%#>()", wrapperType, toCppExpr( root._containerKind ) );
+            wrapper.appendFormat( "ContainerWrapperOf<%#>::getOfKind<%#>()", wrapperType, CodeGeneratorPropertyInternal::makeContainerKindExpr( root._containerKind ) );
         }
-        emit.linef( "static constexpr PropertyContainerDesc kContainer%#{ %#, %#, %#, %#, &kNested%#_0 };", propIndex, toCppExpr( root._containerKind ),
+        emit.linef( "static constexpr PropertyContainerDesc kContainer%#{ %#, %#, %#, %#, &kNested%#_0 };", propIndex, CodeGeneratorPropertyInternal::makeContainerKindExpr( root._containerKind ),
                     CodeEmit::quotedOrNull( _session._typeNameMap.normalize( root._elementTypeName ) ), CodeEmit::quotedOrNull( _session._typeNameMap.normalize( root._keyTypeName ) ),
                     wrapper.view(), propIndex );
         StringBuilder<constant::buffer::kMax64> address;
