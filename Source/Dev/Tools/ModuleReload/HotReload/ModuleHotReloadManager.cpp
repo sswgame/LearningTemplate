@@ -69,9 +69,7 @@ namespace sw
                     const IMAGE_THUNK_DATA* pThunk = reinterpret_cast<const IMAGE_THUNK_DATA*>( pBase + pDesc->FirstThunk );
                     if ( pThunk->u1.Function == 0 )
                         return nullptr;
-                    HMODULE hBound = nullptr;
-                    GetModuleHandleExW( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCWSTR>( pThunk->u1.Function ), &hBound );
-                    return hBound;
+                    return DynamicLibrary::findImageBaseContaining( reinterpret_cast<const void*>( pThunk->u1.Function ) );
                 }
                 return nullptr;
             }

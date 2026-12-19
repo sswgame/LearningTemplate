@@ -123,6 +123,11 @@ namespace sw
         /** @brief 주소 @p pAddress 를 담은 이미지의 모듈 이름(접두어 · 확장자 없는 파일 이름)입니다. 실행 파일이면 그 이름이고, 찾지 못하면 비어 있습니다. */
         [[nodiscard]] static string findImageNameContaining( const void* pAddress );
         /**
+         * @brief 주소 @p pAddress 를 담은 로드된 이미지의 기준 주소입니다(Windows 는 모듈 핸들과 같다). 참조 수는 바꾸지 않고, 찾지 못하면 nullptr 입니다.
+         * @details 주소로 모듈을 찾는 Windows 호출(`GetModuleHandleExW( FROM_ADDRESS )`)은 이 함수와 `pinLibraryContaining` 에만 둔다. 할당하지 않아 크래시 보고에서도 부른다.
+         */
+        [[nodiscard]] static void* findImageBaseContaining( const void* pAddress );
+        /**
          * @brief 로드된 이미지의 기준 주소 @p pBase 가 가리키는 PE NT 머리(`IMAGE_NT_HEADERS`)를 반환합니다. DOS · NT 서명이 맞지 않거나 Windows 가 아니면 nullptr 입니다.
          * @details PE 머리를 읽는 식은 이 함수 한 곳에만 둔다. 부르는 쪽이 `IMAGE_NT_HEADERS` 로 형변환해 import · 디버그 디렉터리를 읽는다.
          */

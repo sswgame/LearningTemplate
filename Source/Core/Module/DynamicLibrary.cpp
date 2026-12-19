@@ -257,8 +257,8 @@ namespace sw
     {
         string path;
 #if defined( SW_PLATFORM_WINDOWS )
-        HMODULE hModule = nullptr;
-        if ( GetModuleHandleExW( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>( pAddress ), &hModule ) == FALSE )
+        const HMODULE hModule = static_cast<HMODULE>( findImageBaseContaining( pAddress ) );
+        if ( hModule == nullptr )
             return {};
         wstring modulePath;
         if ( PlatformFileUtil::readModuleFilePath( hModule, modulePath ) == false )
@@ -277,6 +277,26 @@ namespace sw
         if ( prefix.empty() == false && StringUtil::startsWith( stem, prefix ) )
             stem.erase( 0, prefix.size() );
         return stem;
+    }
+
+    void* DynamicLibrary::findImageBaseContaining( const void* pAddress )
+    {
+        if ( pAddress == nullptr )
+            return nullptr;
+#if defined( SW_PLATFORM_WINDOWS )
+        // 참조 수를 늘리지 않는다(찾기만 한다, 고정은 pinLibraryContaining). Windows 의 모듈 핸들은 이미지의 기준 주소다.
+        HMODULE hModule = nullptr;
+        if ( GetModuleHandleExW( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>( pAddress ), &hModule ) == FALSE )
+            return nullptr;
+        return hModule;
+#elif defined( SW_PLATFORM_POSIX )
+        Dl_info info{};
+        if ( dladdr( pAddress, &info ) == 0 )
+            return nullptr;
+        return info.dli_fbase;
+#else
+    #error "Unsupported platform"
+#endif
     }
 
     // 배포 실행 파일도 제 빌드 ID 를 읽는다(`ModuleBuildID`) — 동적 모듈 블록 밖에 둔다.

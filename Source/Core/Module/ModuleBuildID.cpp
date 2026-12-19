@@ -111,12 +111,7 @@ namespace sw
         using Internal = ModuleBuildIDInternal;
         ModuleBuildID result;
 #if defined( SW_PLATFORM_WINDOWS )
-        HMODULE hModule = nullptr;
-        if ( pAddressInside == nullptr )
-            hModule = GetModuleHandleW( nullptr );
-        else if ( GetModuleHandleExW( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>( pAddressInside ),
-                                      &hModule ) == FALSE )
-            return result;
+        const HMODULE hModule = ( pAddressInside == nullptr ) ? GetModuleHandleW( nullptr ) : static_cast<HMODULE>( DynamicLibrary::findImageBaseContaining( pAddressInside ) );
         if ( hModule == nullptr )
             return result;
         wstring modulePath;

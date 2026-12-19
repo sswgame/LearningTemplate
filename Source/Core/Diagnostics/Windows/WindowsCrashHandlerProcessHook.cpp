@@ -362,13 +362,13 @@ namespace sw
                     pAccess  = record.ExceptionInformation[0] == 0 ? "read" : ( record.ExceptionInformation[0] == 1 ? "write" : "execute" );
                     dataAddr = static_cast<uint64>( record.ExceptionInformation[1] );
                 }
-                utf8        arrModule[260]{};
-                HMODULE     hModule = nullptr;
-                uint64      offset  = 0;
-                const utf8* pName   = "?";
-                utf16       arrWideModule[260]{};
-                const bool  bModuleResolved =
-                    GetModuleHandleExW( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>( record.ExceptionAddress ), &hModule ) &&
+                utf8          arrModule[260]{};
+                const HMODULE hModule = static_cast<HMODULE>( DynamicLibrary::findImageBaseContaining( record.ExceptionAddress ) );
+                uint64        offset  = 0;
+                const utf8*   pName   = "?";
+                utf16         arrWideModule[260]{};
+                const bool    bModuleResolved =
+                    hModule != nullptr &&
                     GetModuleFileNameW( hModule, arrWideModule, static_cast<DWORD>( sizeof( arrWideModule ) / sizeof( arrWideModule[0] ) ) ) > 0 &&
                     WideCharToMultiByte( CP_UTF8, 0, arrWideModule, -1, arrModule, static_cast<int32>( sizeof( arrModule ) - 1 ), nullptr, nullptr ) > 0;
                 if ( bModuleResolved )
