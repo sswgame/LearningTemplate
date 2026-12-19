@@ -10,7 +10,6 @@
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
-#include "Programs/ReflectionParser/Parse/ContainerTreeBuilder.h"
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
 #include "Programs/ReflectionParser/Parse/DeclarationValidator.h"
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
@@ -627,7 +626,7 @@ namespace sw
         }
 
         const ParserSession& session   = *_pSession;
-        const CXType         fieldType = ContainerTreeBuilder::resolvePropertyAlias( clang_getCursorType( cursor ), session ); // 사용자 별칭은 벗긴다
+        const CXType         fieldType = PropertyResolver::resolvePropertyAlias( clang_getCursorType( cursor ), session ); // 사용자 별칭은 벗긴다
         ParsedPropertyInfo   prop;
         prop._memberName = CursorReader::getCursorSpelling( cursor );
         prop._name       = prop._memberName;
@@ -643,7 +642,7 @@ namespace sw
         }
         // 템플릿 인자 안의 별칭까지 벗긴 이름이다. 별칭이 없으면 `fieldType` 의 표기 그대로다.
         string resolvedSpelling;
-        (void)ContainerTreeBuilder::tryResolveAliasSpelling( clang_getCursorType( cursor ), session, resolvedSpelling ); // 벗겼든 아니든 표기를 쓴다
+        (void)PropertyResolver::tryResolveAliasSpelling( clang_getCursorType( cursor ), session, resolvedSpelling ); // 벗겼든 아니든 표기를 쓴다
         prop._typeName = session._typeNameMap.normalize( resolvedSpelling );
         if ( clang_Cursor_isBitField( cursor ) != 0 )
         {
@@ -674,7 +673,7 @@ namespace sw
         const bool bHasLiteralDefault = bNameCheckSkipped == false && CursorReader::hasStringLiteralDefault( cursor, prop._memberName );
         if ( bHasLiteralDefault && CursorReader::isNameFieldType( clang_getCursorType( cursor ) ) )
             prop._bHasNameLiteralDefault = SW_TRUE;
-        if ( ContainerTreeBuilder::fillContainerDetails( prop, fieldType, session ) == false )
+        if ( PropertyResolver::fillContainerDetails( prop, fieldType, session ) == false )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYContainerType", CursorReader::makeSourceSite( cursor ), "PROPERTY() '%#' - its container type could not be read (see above).", owner );
             _bHasError = SW_TRUE;
@@ -720,7 +719,7 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        if ( ContainerTreeBuilder::fillContainerDetails( prop, valueType, session ) == false || prop._container._bIsContainer == SW_TRUE )
+        if ( PropertyResolver::fillContainerDetails( prop, valueType, session ) == false || prop._container._bIsContainer == SW_TRUE )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMethodReturns", CursorReader::makeSourceSite( cursor ),
                                     "PROPERTY() on method '%#' returns a container. Accessor properties support single values only.", owner );

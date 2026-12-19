@@ -218,7 +218,7 @@ namespace sw
         const bool bContainerMarker = marker._pDesc == &annotation::kReflectContainer;
 
         // 클래스 템플릿은 FQN 에 인자가 없어 offsetof / TypeRegistrar<T> 가 성립하지 않는다. 경고로 건너뛰면 적은 REFLECT 가 조용히 사라진다 — 생성 오류다.
-        // REFLECT_CONTAINER 는 클래스 템플릿에 적는다(칸 형식에서 `ContainerTreeBuilder` 가 읽는다).
+        // REFLECT_CONTAINER 는 클래스 템플릿에 적는다(칸 형식에서 `PropertyResolver` 가 읽는다).
         if ( kind == CXCursor_ClassTemplate || kind == CXCursor_ClassTemplatePartialSpecialization )
         {
             if ( bReflectMarker )
