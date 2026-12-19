@@ -331,6 +331,26 @@ namespace sw
         }
 
         /**
+         * @brief 컴포넌트 이름이 @p componentName 인 타입 T(파생 포함)의 첫 컴포넌트를 찾습니다. 같은 형식이 여럿 붙은 오브젝트(총 메시 · 물 메시)가 이름으로 고른다.
+         * @details `getComponent` 와 같이 병렬 틱 안의 남 읽기를 검사 구성에서 멈춘다.
+         * @return 없거나 삭제 예정이면 nullptr 입니다.
+         */
+        template <typename T>
+        T* findComponentByName( const hashed_string& componentName ) const
+        {
+#if defined( SW_DO_CHECKS )
+            assertParallelTickRead();
+#endif
+            T* pFound = nullptr;
+            forEachComponentOfType<T>( [&componentName, &pFound]( T* pComponent )
+            {
+                if ( pFound == nullptr && pComponent->getComponentName() == componentName )
+                    pFound = pComponent;
+            } );
+            return pFound;
+        }
+
+        /**
          * @brief 틱 중에 바뀌지 않는 형식(`T::kTickReadSafe`) T 의 첫 컴포넌트를 찾습니다 — 병렬 틱 안의 남 읽기 길입니다(틱 본문은 `TickContext::readOther`).
          * @details 형식이 안전함을 컴파일 시간에 보므로 병렬 틱 검사를 하지 않는다. 결과는 const 다 — 남의 컴포넌트에 쓰는 것은 틱 뒤 작업이다.
          * @return 없거나 삭제 예정이면 nullptr 입니다.

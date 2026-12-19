@@ -295,6 +295,11 @@ namespace sw
 
         Scene&             getScene() { return *_pScene; }
         GameObjectManager& getObjectManager();
+        /**
+         * @brief 미니게임 @p minigame 의 정의 파일에 적힌 맵을 이 월드의 씬에 풀어 넣습니다(게임의 `createSession` 이 월드 내용을 만들 때).
+         * @return 정의 · 맵을 읽고 풀었으면 true. 아니면 이유를 남기고 false 다(월드는 비거나 덜 찬 채로 남는다).
+         */
+        [[nodiscard]] bool instantiateMinigameMap( string_view minigame );
         /** @brief 키트가 보내고 연결을 묻는 창구입니다(게임 세션의 `NetSessionSubsystem::getPeers` 와 같은 모양). 호스트 자체(연결 · 진행)는 하니스만 다룬다. */
         INetPeers&        getPeers() { return _host; }
         NetMessageRouter& getRouter() { return _router; }

@@ -229,6 +229,8 @@ namespace sw
 
         /** @brief 충돌 프로필 이름의 레이어 번호(프로필 차례)를 찾습니다. */
         [[nodiscard]] optional<uint8> findLayerIndex( const hashed_string& name ) const;
+        /** @brief 충돌 프로필 이름의 질의 비트(`1 << 레이어 번호`)입니다. 레이어 마스크를 받는 질의에 넘긴다. 없는 이름이면 값이 없다. */
+        [[nodiscard]] optional<uint32> findLayerMask( const hashed_string& name ) const;
         /** @brief 채널을 찾습니다. 없으면 nullptr 입니다. */
         const CollisionChannelDef* findChannel( const hashed_string& name ) const;
         /** @brief 프로필 @p profile 이 채널 @p channel 에 주는 응답입니다(적지 않았으면 채널 기본 응답, 모르는 채널이면 무시). */

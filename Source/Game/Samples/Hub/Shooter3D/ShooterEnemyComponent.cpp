@@ -120,15 +120,10 @@ namespace sw
 
     void ShooterEnemyComponent::finishLaunch( GameObjectHandle gameMode )
     {
-        _gameMode              = gameMode;
-        _bLaunched             = SW_TRUE;
-        GameObject*     pOwner = getOwner();
-        SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
-        if ( pScene != nullptr )
-        {
-            pScene->setZeroOriginPosition( _position );
-            pScene->setLocalRotation( float3{ 0.0f, _yaw, 0.0f } );
-        }
+        _gameMode          = gameMode;
+        _bLaunched         = SW_TRUE;
+        GameObject* pOwner = getOwner();
+        placeInScene();
         IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), true );
         // 걷기는 몸 이동(플레이어와 같은 코드)이 의도로 한다 — 빠르기는 웨이브마다 달라 걷기 빠르기로 넣는다. 내비메시 에이전트(SteerOnly)는 속도만 낸다:
         // 최고 속도가 걷기 빠르기와 같아야 AI 조종자가 낸 이동 축(속도 / 최고 속도)이 그 빠르기로 걷는다.
@@ -159,15 +154,10 @@ namespace sw
         _bLaunched       = SW_TRUE;
         _bReplica        = SW_TRUE;
         enterPhase( ShooterEnemyPhase::Rising );
-        GameObject*     pOwner = getOwner();
-        SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        GameObject* pOwner = getOwner();
         if ( pOwner != nullptr )
             pOwner->setTransient( true ); // 서버의 적을 비춘 모습이다 — 받은 복제에서 다시 세운다
-        if ( pScene != nullptr )
-        {
-            pScene->setZeroOriginPosition( _position );
-            pScene->setLocalRotation( float3{ 0.0f, _yaw, 0.0f } );
-        }
+        placeInScene();
         PawnComponent* pPawn = findSiblingComponent<PawnComponent>();
         if ( pPawn != nullptr )
         {
@@ -219,18 +209,8 @@ namespace sw
     void ShooterEnemyComponent::updateReplica( float32 step )
     {
         _phaseTime += step;
-        const float32 speed    = float3{ _replicaVelocity._x, 0.0f, _replicaVelocity._z }.getLength();
-        float32       moveCode = ShooterAnimationParameter::kMoveIdle;
-        if ( speed > _walkClipSpeed )
-            moveCode = speed >= _runSpeed ? ShooterAnimationParameter::kMoveRun : ShooterAnimationParameter::kMoveWalk;
-        GameObject*     pOwner = getOwner();
-        SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
-        if ( pScene != nullptr )
-        {
-            pScene->setZeroOriginPosition( _position );
-            pScene->setLocalRotation( float3{ 0.0f, _yaw, 0.0f } );
-        }
-        updateAnimator( moveCode );
+        placeInScene();
+        updateAnimator( _replicaVelocity.getHorizontal().getLength() );
     }
 
     bool ShooterEnemyComponent::applyDamage( float32 amount )
@@ -390,8 +370,8 @@ namespace sw
         }
 
         // 쫓는 동안만 걷는다(일어남 · 휘두름 · 움찔 · 쓰러짐은 제자리) — 플레이어와 같은 몸 이동.
-        float32                       moveCode  = ShooterAnimationParameter::kMoveIdle;
-        ShooterBodyMovementComponent* pMovement = pOwner->getComponent<ShooterBodyMovementComponent>();
+        float32                       horizontalSpeed = 0.0f;
+        ShooterBodyMovementComponent* pMovement       = pOwner->getComponent<ShooterBodyMovementComponent>();
         if ( pMovement != nullptr )
         {
             if ( _phase == ShooterEnemyPhase::Chasing )
@@ -399,30 +379,35 @@ namespace sw
             else if ( _bodySuspension.isActive() == false )
                 _bodySuspension = pMovement->suspend();
             (void)pMovement->stepMovement( pGameMode->getBoxes(), pGameMode->getFloorSteps(), step );
-            _position              = pMovement->getFeetPosition()._value;
-            const float3& velocity = pMovement->getMoveVelocity();
-            const float32 speed    = velocity.getHorizontal().getLength();
-            if ( speed > _walkClipSpeed )
-                moveCode = speed >= _runSpeed ? ShooterAnimationParameter::kMoveRun : ShooterAnimationParameter::kMoveWalk;
+            _position       = pMovement->getFeetPosition()._value;
+            horizontalSpeed = pMovement->getMoveVelocity().getHorizontal().getLength();
         }
         // 몸을 조종 요 쪽으로 돌린다(일어나는 중 · 움찔 · 쓰러지는 중은 그대로).
         const bool bTurning = _phase == ShooterEnemyPhase::Chasing || _phase == ShooterEnemyPhase::Attacking;
         if ( bTurning )
             _yaw = OrientationUtil::turnTowardAngle( _yaw, controlYaw, _turnRate * step );
-        SceneComponent* pScene = pOwner->getPrimarySceneComponent();
-        if ( pScene != nullptr )
-        {
-            pScene->setZeroOriginPosition( _position );
-            pScene->setLocalRotation( float3{ 0.0f, _yaw, 0.0f } );
-        }
-        updateAnimator( moveCode );
+        placeInScene();
+        updateAnimator( horizontalSpeed );
     }
 
-    void ShooterEnemyComponent::updateAnimator( float32 moveCode )
+    void ShooterEnemyComponent::placeInScene()
+    {
+        GameObject*     pOwner = getOwner();
+        SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        if ( pScene == nullptr )
+            return;
+        pScene->setZeroOriginPosition( _position );
+        pScene->setLocalRotation( float3{ 0.0f, _yaw, 0.0f } );
+    }
+
+    void ShooterEnemyComponent::updateAnimator( float32 horizontalSpeed )
     {
         SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
         if ( pAnimator == nullptr )
             return;
+        float32 moveCode = ShooterAnimationParameter::kMoveIdle;
+        if ( horizontalSpeed > _walkClipSpeed )
+            moveCode = horizontalSpeed >= _runSpeed ? ShooterAnimationParameter::kMoveRun : ShooterAnimationParameter::kMoveWalk;
         AnimationParameterSet& parameters = pAnimator->getParameters();
         parameters.set( ShooterAnimationParameter::kMove, moveCode );
         parameters.set( ShooterAnimationParameter::kDead, isDead() );

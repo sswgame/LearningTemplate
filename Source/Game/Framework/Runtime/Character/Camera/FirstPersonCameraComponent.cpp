@@ -177,16 +177,10 @@ namespace sw
 
     MeshComponent* FirstPersonCameraComponent::findViewModel() const
     {
-        GameObject* pOwner = getOwner();
+        const GameObject* pOwner = getOwner();
         if ( pOwner == nullptr || _viewModelName.empty() )
             return nullptr;
-        MeshComponent* pFound = nullptr;
-        pOwner->forEachComponentOfType<MeshComponent>( [this, &pFound]( MeshComponent* pMesh )
-        {
-            if ( pFound == nullptr && pMesh->getComponentName() == _viewModelName )
-                pFound = pMesh;
-        } );
-        return pFound;
+        return pOwner->findComponentByName<MeshComponent>( _viewModelName );
     }
 } // namespace sw
 

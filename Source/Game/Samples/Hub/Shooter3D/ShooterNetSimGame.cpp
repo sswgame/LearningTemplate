@@ -17,20 +17,12 @@
 
 #include "Engine/Automation/Watch/AutomationWatchValue.h"
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Content/AssetID.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneDocument.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimGameRegistry.h"
 #include "Game/Framework/Kits/Feature/Network/NetSimulation/NetSimHarness.h"
-#include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/Minigame/MinigameDefinition.h"
-#include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
@@ -153,23 +145,8 @@ namespace sw
 
     unique_ptr<INetSimSession> ShooterNetSimGame::createSession( NetSimWorld& world )
     {
-        GamePack packConfig{};
-        packConfig._packRoot = game::getSubsystem<const GameConfig>()._packRoot;
-        MinigameDefinition definition{};
-        if ( MinigameSubsystem::loadDefinitionFile( packConfig, kMinigame, definition ) == false )
-            return nullptr; // 이유는 읽기가 남겼다
-        const string& scenePath = definition._map.get();
-        SceneDocument document{};
-        if ( document.load( AssetID{ scenePath } ) == false )
-        {
-            SW_LOG_ERROR_ID( "ShooterNetSimGame.ShooterNetSimArena", "Shooter net sim: the arena scene '%#' could not be loaded - the world stays empty", scenePath );
-            return nullptr;
-        }
-        if ( world.getScene().instantiate( document ) == false )
-        {
-            SW_LOG_ERROR_ID( "ShooterNetSimGame.ShooterNetSimArena2", "Shooter net sim: the arena scene '%#' could not be instantiated - the world stays incomplete", scenePath );
-            return nullptr;
-        }
+        if ( world.instantiateMinigameMap( kMinigame ) == false )
+            return nullptr; // 이유는 월드가 남겼다
         GameObjectManager&     manager    = world.getObjectManager();
         const GameObjectHandle pawnObject = findPawnObject( manager );
         if ( manager.resolveGameObject( pawnObject ) == nullptr )

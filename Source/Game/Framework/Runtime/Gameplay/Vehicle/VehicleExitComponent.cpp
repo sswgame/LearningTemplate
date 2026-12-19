@@ -78,18 +78,13 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
             return; // 접속한 클라이언트에서는 서버의 탈것이 내린다
-        // 이 탈것의 운전석을 좌석 레지스트리에서 찾는다. 씬 전체를 순회하지 않는다.
-        for ( VehicleSeatComponent* pSeat : pManager->getComponentRegistry().getAll<VehicleSeatComponent>() )
-        {
-            const bool bSkipSeat = pSeat == nullptr || pSeat->getOwner() != pOwner || pSeat->isDriverSeat() == false || pSeat->isFree();
-            if ( bSkipSeat )
-                continue;
-            GameObject*    pRider     = pManager->resolveGameObject( pSeat->getOccupant() );
-            PawnComponent* pRiderPawn = pRider != nullptr ? pRider->getComponent<PawnComponent>() : nullptr;
-            if ( pRiderPawn != nullptr )
-                (void)VehicleSeatComponent::dismount( *pRiderPawn, false );
+        const VehicleSeatComponent* pSeat = VehicleSeatComponent::findDriverSeat( *pManager, pOwner );
+        if ( pSeat == nullptr || pSeat->isFree() )
             return;
-        }
+        GameObject*    pRider     = pManager->resolveGameObject( pSeat->getOccupant() );
+        PawnComponent* pRiderPawn = pRider != nullptr ? pRider->getComponent<PawnComponent>() : nullptr;
+        if ( pRiderPawn != nullptr )
+            (void)VehicleSeatComponent::dismount( *pRiderPawn, false );
     }
 } // namespace sw
 

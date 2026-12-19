@@ -421,7 +421,6 @@
     "Source/Game/Samples/Hub/Online/HubOnlineFlow.h": {"failing-require": 1},
     "Source/Game/Samples/Hub/Shooter3D/ShooterAvatarComponent.h": {"mutable-query": 1},
     "Source/Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h": {"try-out": 1},
-    "Source/Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.cpp": {"try-out": 1},
     "Source/Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h": {"try-out": 1},
     "Source/Programs/ReflectionParser/Emit/CodeGenerator.h": {"try-out": 1},
     "Source/Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaValueEmitter.cpp": {"try-out": 1},

@@ -285,6 +285,17 @@ namespace sw
         return nullptr;
     }
 
+    VehicleSeatComponent* VehicleSeatComponent::findDriverSeat( const GameObjectManager& manager, const GameObject* pVehicle )
+    {
+        for ( VehicleSeatComponent* pSeat : manager.getComponentRegistry().getAll<VehicleSeatComponent>() )
+        {
+            const bool bOwnDriverSeat = pSeat != nullptr && pSeat->getOwner() == pVehicle && pSeat->isDriverSeat();
+            if ( bOwnDriverSeat )
+                return pSeat;
+        }
+        return nullptr;
+    }
+
     VehicleSeatComponent* VehicleSeatComponent::findNearestFreeSeat( const PawnComponent& riderPawn )
     {
         const GameObject*        pRider     = riderPawn.getOwner();

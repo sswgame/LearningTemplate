@@ -129,20 +129,6 @@ namespace sw
                 manager.getSubsystem<SurfaceReactionSubsystem>().spawnDecal( reaction, surfacePoint, surfaceNormal );
             }
 
-            /** @brief 같은 오브젝트에서 컴포넌트 이름이 @p pName 인 T 를 반환합니다. 없으면 nullptr 입니다. */
-            template <typename T>
-            static T* findNamed( const GameObject& owner, const utf8* pName )
-            {
-                const hashed_string name( pName );
-                T*                  pFound = nullptr;
-                owner.forEachComponentOfType<T>( [&name, &pFound]( T* pComponent )
-                {
-                    if ( pFound == nullptr && pComponent->getComponentName() == name )
-                        pFound = pComponent;
-                } );
-                return pFound;
-            }
-
             /** @brief 아이템의 외형에서 소켓 에셋을 가진 첫 부품의 소켓 에셋을 반환합니다(무기의 총구). 없으면 빈 이름입니다. */
             static hashed_string findItemSocketSet( const AppearanceDatabase& database, const hashed_string& itemID )
             {
@@ -159,15 +145,11 @@ namespace sw
                 return hashed_string{};
             }
 
-            /** @brief 물리 설정 표에서 레이어 이름의 질의 비트입니다. 표가 없거나 이름이 없으면 false 입니다. */
-            [[nodiscard]] static bool findLayerMask( const GameObjectManager& manager, const hashed_string& layer, uint32& outMask )
+            /** @brief 씬 물리 설정 표에서 레이어 이름의 질의 비트입니다. 표가 없거나 이름이 없으면 값이 없습니다. */
+            [[nodiscard]] static optional<uint32> findLayerMask( const GameObjectManager& manager, const hashed_string& layer )
             {
-                const PhysicsSettings* pSettings  = manager.getSubsystem<ScenePhysicsSubsystem>().findSettings();
-                const optional<uint8>  layerIndex = pSettings != nullptr ? pSettings->findLayerIndex( layer ) : optional<uint8>{};
-                if ( layerIndex.has_value() == false )
-                    return false;
-                outMask = 1u << *layerIndex;
-                return true;
+                const PhysicsSettings* pSettings = manager.getSubsystem<ScenePhysicsSubsystem>().findSettings();
+                return pSettings != nullptr ? pSettings->findLayerMask( layer ) : nullopt;
             }
         };
     } // namespace
@@ -752,9 +734,9 @@ namespace sw
         using Internal = ShooterPlayerComponentInternal;
         if ( _listPendingShot.empty() )
             return;
-        uint32     hitboxMask = 0;
-        const bool bHasMask   = Internal::findLayerMask( manager, _hitboxLayer, hitboxMask );
-        if ( bHasMask == false )
+        const optional<uint32> foundHitboxMask = Internal::findLayerMask( manager, _hitboxLayer );
+        const uint32           hitboxMask      = foundHitboxMask.value_or( 0u );
+        if ( foundHitboxMask.has_value() == false )
             SW_LOG_ERROR_ID( "ShooterPlayer.HitboxLayerNotPhysics", "Hitbox layer '%#' is not in the physics settings - shots cannot hit enemies", _hitboxLayer.c_str() );
         GameObject*                              pOwner        = getOwner();
         const uint64                             ownerID       = pOwner != nullptr ? pOwner->getObjectID() : 0;
@@ -903,8 +885,8 @@ namespace sw
         GameObject* pOwner = getOwner();
         if ( _listPendingSwing.empty() || pOwner == nullptr )
             return;
-        uint32 hitboxMask = 0;
-        if ( Internal::findLayerMask( manager, _hitboxLayer, hitboxMask ) == false )
+        const optional<uint32> foundHitboxMask = Internal::findLayerMask( manager, _hitboxLayer );
+        if ( foundHitboxMask.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShooterPlayer.MeleeHitboxLayerNotPhysics", "Hitbox layer '%#' is not in the physics settings - melee cannot hit enemies", _hitboxLayer.c_str() );
             _bMeleeActive = SW_FALSE;
@@ -925,7 +907,7 @@ namespace sw
             params._radius    = _meleeRadius;
             params._damage    = _meleeDamage;
             params._impulse   = _meleeImpulse;
-            params._layerMask = hitboxMask;
+            params._layerMask = *foundHitboxMask;
             params._step      = swing._step;
             vector<MeleeHit> listHit;
             const uint32     hitCount = MeleeHit::sweep( *pOwner, _listMeleePrevious, _listMeleeCurrent, params, bPredicted ? MeleeHitAuthority::Predicted : MeleeHitAuthority::Authority, _listMeleeHitTarget, listHit );
@@ -987,7 +969,7 @@ namespace sw
         }
         // 1인칭에서는 손에 든 총(카메라 자식)과 그 무기의 총구 소켓을 쓴다. 무기 외형(itemvisuals.xml)의 소켓 에셋이 Muzzle 을 가져야 한다.
         const GameObject*         pOwner      = getOwner();
-        const MeshComponent*      pViewWeapon = pOwner != nullptr ? Internal::findNamed<MeshComponent>( *pOwner, Internal::kViewWeaponName ) : nullptr;
+        const MeshComponent*      pViewWeapon = pOwner != nullptr ? pOwner->findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) ) : nullptr;
         const AppearanceDatabase* pDatabase   = game::findSubsystem<AppearanceDatabase>();
         const hashed_string       socketPath  = pDatabase != nullptr ? Internal::findItemSocketSet( *pDatabase, getWeaponItem( _weaponIndex ) ) : hashed_string{};
         const SocketSet*          pSockets    = socketPath.empty() ? nullptr : _weaponSockets.findSocketSet( socketPath );
@@ -1298,7 +1280,7 @@ namespace sw
             return;
         const GameObject* const pPart     = pManager->resolveGameObject( pLook->findSlotPartObject( hashed_string( "MainHand" ) ) );
         const MeshComponent*    pPartMesh = pPart != nullptr ? pPart->getComponent<MeshComponent>() : nullptr;
-        MeshComponent* const    pView     = Internal::findNamed<MeshComponent>( *pOwner, Internal::kViewWeaponName );
+        MeshComponent* const    pView     = pOwner->findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) );
         const bool              bBothMesh = pPartMesh != nullptr && pView != nullptr;
         if ( bBothMesh == false || pPartMesh->getMeshID().empty() )
             return; // 아직 조립 전이다 — 다음 틱에 다시 본다
@@ -1318,7 +1300,7 @@ namespace sw
         using Internal         = ShooterPlayerComponentInternal;
         _bViewModeDirty        = SW_FALSE;
         GameObject*    pOwner  = getOwner();
-        MeshComponent* pWeapon = pOwner != nullptr ? Internal::findNamed<MeshComponent>( *pOwner, Internal::kViewWeaponName ) : nullptr;
+        MeshComponent* pWeapon = pOwner != nullptr ? pOwner->findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) ) : nullptr;
         if ( pWeapon != nullptr )
             pWeapon->setVisible( _bFirstPerson == SW_TRUE );
         // 1인칭에서는 머리만 숨긴다(눈이 머리 안에 있다). 몸 · 다리는 보이고, 몸 무기 대신 시점 무기가 보인다(`ShooterAvatarComponent::setFirstPerson`).

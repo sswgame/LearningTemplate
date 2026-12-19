@@ -112,6 +112,8 @@ namespace sw
         static VehicleSeatComponent* findSeatOf( const GameObjectManager& manager, const GameObjectHandle& rider );
         /** @brief @p riderPawn 이 타는 거리 안에 있는 빈 좌석입니다. 운전석을 먼저 보고, 그다음은 가까운 순입니다. 없으면 nullptr 입니다. */
         static VehicleSeatComponent* findNearestFreeSeat( const PawnComponent& riderPawn );
+        /** @brief 탈것 오브젝트 @p pVehicle 의 운전석입니다(비었든 찼든). 운전석은 빙의를 넘기므로 탈것마다 하나다. 좌석 레지스트리에서 찾고 씬을 돌지 않습니다. 없으면 nullptr 입니다. */
+        static VehicleSeatComponent* findDriverSeat( const GameObjectManager& manager, const GameObject* pVehicle );
 
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( VehicleSeatComponent );

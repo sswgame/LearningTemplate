@@ -293,12 +293,7 @@ namespace sw
         { return pawn._bSeen == SW_FALSE; } );
         for ( const HubAvatarSession& session : _listSession )
         {
-            bool bStanding = false;
-            for ( const ServerPawn& pawn : _listServerPawn )
-            {
-                bStanding = bStanding || pawn._avatarID == session._avatarID;
-            }
-            if ( bStanding )
+            if ( VectorUtil::containsBy<&ServerPawn::_avatarID>( _listServerPawn, session._avatarID ) )
                 continue;
             spawnServerPawn( manager, hub, session );
             return; // 프레임마다 하나 — 막 세운 폰의 캡슐은 이번 물리 프레임에 서므로, 다음 폰은 그것을 보고 빈 자리를 고른다
@@ -354,12 +349,11 @@ namespace sw
             MountMovementComponent* pMount      = findMount( manager, mountNumber );
             if ( pMount == nullptr )
                 continue;
-            bool bRidden = false;
-            for ( const ServerPawn& pawn : _listServerPawn )
+            const bool bRidden = VectorUtil::containsIf( _listServerPawn, [&]( const ServerPawn& pawn )
             {
                 const GameObject* pObject = manager.resolveGameObject( pawn._object );
-                bRidden                   = bRidden || ( pObject != nullptr && findMountNumber( manager, *pObject ) == mountNumber );
-            }
+                return pObject != nullptr && findMountNumber( manager, *pObject ) == mountNumber;
+            } );
             if ( pMount->isNetDriven() != bRidden )
                 (void)pMount->setNetDriven( bRidden ); // 켤 수 없는 탈것이면 오류를 남기고 틱이 그대로 몬다
         }
@@ -595,16 +589,12 @@ namespace sw
         SceneComponent* const pRoot = pawnObject.getPrimarySceneComponent();
         if ( pRoot != nullptr )
             pRoot->teleportTo( pMount->getState()._position );
-        for ( VehicleSeatComponent* pSeat : manager.getComponentRegistry().getAll<VehicleSeatComponent>() )
-        {
-            const bool bSeatOfMount = pSeat != nullptr && pSeat->getOwner() == pMount->getOwner();
-            if ( bSeatOfMount == false || pSeat->isDriverSeat() == false )
-                continue;
-            const MountResult result = VehicleSeatComponent::mount( *pPawn, *pSeat );
-            if ( result != MountResult::Mounted )
-                SW_LOG_ERROR_ID( "Hub.LocalMountFailed", "[Hub] the server mounted horse %# but this client could not (result %#)", static_cast<uint32>( mountNumber ), static_cast<int32>( result ) );
+        VehicleSeatComponent* const pSeat = VehicleSeatComponent::findDriverSeat( manager, pMount->getOwner() );
+        if ( pSeat == nullptr )
             return;
-        }
+        const MountResult result = VehicleSeatComponent::mount( *pPawn, *pSeat );
+        if ( result != MountResult::Mounted )
+            SW_LOG_ERROR_ID( "Hub.LocalMountFailed", "[Hub] the server mounted horse %# but this client could not (result %#)", static_cast<uint32>( mountNumber ), static_cast<int32>( result ) );
     }
 
     void HubPawnReplicationComponent::collectPendingTriggers( const PawnComponent& controlledPawn, uint32 pawnNetObjectID )
@@ -751,22 +741,22 @@ namespace sw
         HubPawnState        next     = local;
         const bool          bOwnPawn = input._pawnNetObjectID == makePawnNetObjectID( avatarID, state._mountNumber );
         const ControlIntent intent   = bOwnPawn ? input._intent : input._intent.makeLookOnly();
-        if ( state._mountNumber != 0 )
+        const bool          bRiding  = state._mountNumber != 0;
+        if ( bRiding )
         {
             const MountMovementComponent* const pMount = findMount( manager, state._mountNumber );
             if ( pMount != nullptr )
                 next._ride = pMount->simulate( local._ride, intent, getTickDeltaTime() );
-            next                 = toAbsoluteState( origin, next );
-            next._ride._position = hub.getRules().clampInside( AbsolutePosition{ next._ride._position } )._value;
-            if ( floorTick.has_value() && _pFloorStep != nullptr )
-                _pFloorStep->endTick( *floorTick );
-            return next;
         }
-        CharacterMovementComponent* const pMovement = pawnObject.getComponent<CharacterMovementComponent>();
-        if ( pMovement != nullptr )
-            next._walk = pMovement->simulate( local._walk, intent, getTickDeltaTime(), pass );
-        next                         = toAbsoluteState( origin, next );
-        next._walk._motion._position = hub.getRules().clampInside( AbsolutePosition{ next._walk._motion._position } )._value;
+        else
+        {
+            CharacterMovementComponent* const pMovement = pawnObject.getComponent<CharacterMovementComponent>();
+            if ( pMovement != nullptr )
+                next._walk = pMovement->simulate( local._walk, intent, getTickDeltaTime(), pass );
+        }
+        next                  = toAbsoluteState( origin, next );
+        float3& movedPosition = bRiding ? next._ride._position : next._walk._motion._position;
+        movedPosition         = hub.getRules().clampInside( AbsolutePosition{ movedPosition } )._value;
         if ( floorTick.has_value() && _pFloorStep != nullptr )
             _pFloorStep->endTick( *floorTick );
         return next;
@@ -922,17 +912,13 @@ namespace sw
 
     uint8 HubPawnReplicationComponent::findMountNumber( const GameObjectManager& manager, const GameObject& pawnObject ) const
     {
+        const VehicleSeatComponent* const pSeat = VehicleSeatComponent::findSeatOf( manager, pawnObject.getHandle() );
+        if ( pSeat == nullptr || pSeat->isDriverSeat() == false )
+            return 0;
         for ( size_t mountIndex = 0; mountIndex < _listMount.size(); ++mountIndex )
         {
-            const GameObject* pMountObject = manager.resolveGameObject( _listMount[mountIndex] );
-            if ( pMountObject == nullptr )
-                continue;
-            for ( const VehicleSeatComponent* pSeat : manager.getComponentRegistry().getAll<VehicleSeatComponent>() )
-            {
-                const bool bDriving = pSeat != nullptr && pSeat->getOwner() == pMountObject && pSeat->isDriverSeat() && pSeat->getOccupant() == pawnObject.getHandle();
-                if ( bDriving )
-                    return static_cast<uint8>( mountIndex + 1u );
-            }
+            if ( manager.resolveGameObject( _listMount[mountIndex] ) == pSeat->getOwner() )
+                return static_cast<uint8>( mountIndex + 1u );
         }
         return 0;
     }
