@@ -24,6 +24,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
+#include "Core/Log/ScopedDeferredLog.h"
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Graphics/RHI/ConstantBufferSlotAllocator.h"
@@ -75,7 +76,8 @@ namespace sw
         template <typename TMake>
         Entry findOrMake( uint64 layoutHash, TMake&& make )
         {
-            ScopedLock<mutex> lock{ _mutex };
+            const ScopedDeferredLog deferredLog; // @p make 의 GL 쓰기가 드라이버 디버그 콜백으로 로그를 남긴다 — 잠금을 놓은 뒤에 쓴다
+            ScopedLock<mutex>       lock{ _mutex };
             for ( uint32 index = 0; index < _entryCount; ++index )
             {
                 if ( _arrEntry[index]._layoutHash == layoutHash )
