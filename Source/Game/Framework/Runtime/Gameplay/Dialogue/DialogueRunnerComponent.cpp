@@ -60,9 +60,8 @@ namespace sw
 
     void DialogueRunnerComponent::serializeState( StateIO& io )
     {
-        const bool bNothingToWrite = io.isWriting() && ( _restore.writeHeldBytes( io ) || _restore.isOpen() == false );
-        if ( bNothingToWrite )
-            return; // 들고 있던 바이트를 썼거나 아직 열지 않았다(빈 판을 실으면 다음 열기가 새 판 대신 복원이 된다)
+        if ( _restore.writeBeforeOpen( io ) )
+            return;
         io.reflected( *this );
         if ( io.isWriting() )
             return;
