@@ -49,7 +49,7 @@ namespace sw::editor
         SequenceDebuggerViewState _viewState; ///< 프레임마다 다시 채운다
     };
 
-    SW_EDITOR_PANEL( SequenceDebuggerPanel, SequenceDebuggerPanel::kPanelID, EditorPanelCategory::Tool, 1005 );
+    SW_EDITOR_PANEL( SequenceDebuggerPanel, SequenceDebuggerPanel::kPanelID, EditorPanelCategory::Tool, SequenceDebugger );
     SequenceDebuggerPanel::SequenceDebuggerPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _viewModel{}

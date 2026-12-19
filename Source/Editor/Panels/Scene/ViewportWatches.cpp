@@ -11,6 +11,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
+#include "Editor/Common/Workspace/View/EditorViewRect.h"
 #include "Editor/Panels/Scene/Model/GameViewModel.h"
 #include "Editor/Panels/Scene/Model/SceneViewModel.h"
 #include "Editor/Panels/Scene/SceneViewPanel.h"
@@ -46,13 +47,25 @@ namespace sw::editor
             return stats._frame.has_value() && ImGui::GetFrameCount() - *stats._frame <= 1 ? &stats : nullptr;
         }
 
-        /** @brief 물리 셰이프 시각화가 지난 프레임에 그린 선분 수입니다. 씬 뷰 패널이 없으면 값을 내지 않습니다. */
-        [[nodiscard]] bool tryGetPhysicsShapeSegments( const GameObjectManager* /*pManager*/, float64& outValue )
+        /** @brief 씬 뷰 클라이언트의 인자 없는 const 게터 @p TGetter 값입니다. 씬 뷰 패널이 없으면 값을 내지 않습니다. */
+        template <auto TGetter>
+        [[nodiscard]] bool tryGetSceneView( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             const EditorViewportClient* pClient = findSceneViewClient();
             if ( pClient == nullptr )
                 return false;
-            outValue = static_cast<float64>( pClient->getVisualizerStats()._shape._physicsSegmentCount );
+            EditorPanelWatch::write( ( pClient->*TGetter )(), outValue );
+            return true;
+        }
+
+        /** @brief 물리 셰이프 · 내비메시 시각화가 지난 프레임에 그린 양의 칸 @p TField 입니다. 씬 뷰 패널이 없으면 값을 내지 않습니다. */
+        template <auto TField>
+        [[nodiscard]] bool tryGetShapeVisualizer( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        {
+            const EditorViewportClient* pClient = findSceneViewClient();
+            if ( pClient == nullptr )
+                return false;
+            EditorPanelWatch::write( pClient->getVisualizerStats()._shape.*TField, outValue );
             return true;
         }
 
@@ -73,40 +86,14 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 마지막 고스트 · 놓기가 찾은 표면입니다(`EditorPlacementSurface` 이름). */
-        [[nodiscard]] bool tryGetPlacementSurface( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        /** @brief 애셋 배치 기록의 칸 @p TField 입니다(열거는 이름). 씬 뷰 패널이 없으면 값을 내지 않습니다. */
+        template <auto TField>
+        [[nodiscard]] bool tryGetPlacementStat( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             const EditorPlacementStats* pStats = findPlacementStats();
             if ( pStats == nullptr )
                 return false;
-            outValue.setEnum( pStats->_surface );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetPlacedCount( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const EditorPlacementStats* pStats = findPlacementStats();
-            if ( pStats == nullptr )
-                return false;
-            outValue = static_cast<float64>( pStats->_placedCount );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetPlacementRefusedCount( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const EditorPlacementStats* pStats = findPlacementStats();
-            if ( pStats == nullptr )
-                return false;
-            outValue = static_cast<float64>( pStats->_refusedCount );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetPlacementOpenedCount( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const EditorPlacementStats* pStats = findPlacementStats();
-            if ( pStats == nullptr )
-                return false;
-            outValue = static_cast<float64>( pStats->_openedCount );
+            EditorPanelWatch::write( pStats->*TField, outValue );
             return true;
         }
 
@@ -139,106 +126,36 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 내비메시 시각화가 지난 프레임에 그린 선분 수입니다. 씬 뷰 패널이 없으면 값을 내지 않습니다. */
-        [[nodiscard]] bool tryGetNavMeshSegments( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const EditorViewportClient* pClient = findSceneViewClient();
-            if ( pClient == nullptr )
-                return false;
-            outValue = static_cast<float64>( pClient->getVisualizerStats()._shape._navMeshSegmentCount );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetGridStep( const GameObjectManager* /*pManager*/, float64& outValue )
+        /** @brief 격자가 이번 · 지난 프레임에 그린 결과의 칸 @p TField 입니다. 그리지 않았으면 값을 내지 않습니다(`findRecentGridStats`). */
+        template <auto TField>
+        [[nodiscard]] bool tryGetRecentGrid( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             const EditorGridStats* pStats = findRecentGridStats();
             if ( pStats == nullptr )
                 return false;
-            outValue = static_cast<float64>( pStats->_step );
+            EditorPanelWatch::write( pStats->*TField, outValue );
             return true;
         }
 
-        [[nodiscard]] bool tryGetGridMajorLines( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const EditorGridStats* pStats = findRecentGridStats();
-            if ( pStats == nullptr )
-                return false;
-            outValue = static_cast<float64>( pStats->_majorLineCount );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetGridMisplacedMajorLines( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const EditorGridStats* pStats = findRecentGridStats();
-            if ( pStats == nullptr )
-                return false;
-            outValue = static_cast<float64>( pStats->_misplacedMajorCount );
-            return true;
-        }
-
-        /** @brief 씬 뷰 카메라가 오빗 중심에서 떨어진 거리(m)입니다. 휠 돌리가 줄인다. */
-        [[nodiscard]] bool tryGetSceneViewOrbitDistance( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const EditorViewportClient* pClient = findSceneViewClient();
-            if ( pClient == nullptr )
-                return false;
-            outValue = pClient->getCameraOrbitDistance();
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetSceneViewCameraX( const GameObjectManager* /*pManager*/, float64& outValue )
+        /** @brief 뷰 모델의 카메라 위치 읽기 @p TFind(`bool( float3& )`)가 낸 위치의 축 @p TAxis 입니다. */
+        template <auto TFind, auto TAxis>
+        [[nodiscard]] bool tryGetCameraAxis( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             float3 position{};
-            if ( SceneViewModel::findCameraPosition( position ) == false )
+            if ( TFind( position ) == false )
                 return false;
-            outValue = static_cast<float64>( position._x );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetSceneViewCameraY( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            float3 position{};
-            if ( SceneViewModel::findCameraPosition( position ) == false )
-                return false;
-            outValue = static_cast<float64>( position._y );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetGameViewCameraX( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            float3 position{};
-            if ( GameViewModel::findCameraPosition( position ) == false )
-                return false;
-            outValue = static_cast<float64>( position._x );
-            return true;
-        }
-
-        [[nodiscard]] bool tryGetGameViewCameraY( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            float3 position{};
-            if ( GameViewModel::findCameraPosition( position ) == false )
-                return false;
-            outValue = static_cast<float64>( position._y );
+            EditorPanelWatch::write( position.*TAxis, outValue );
             return true;
         }
 
         /** @brief 이번 UI 프레임에 셸이 호스트에 그 뷰의 렌더 타깃을 알렸는지 확인합니다. `ImGuiEditor::getSceneViewport` 와 `getGameViewport` 가 쓰는 판정과 같습니다. */
-        [[nodiscard]] bool tryGetViewRequested( EditorViewKind kind, float64& outValue )
+        template <EditorViewKind TKind>
+        [[nodiscard]] bool tryGetViewRequested( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             if ( isWatchEditorActive( __func__ ) == false )
                 return false;
-            outValue = EditorViewSurface::isViewRequested( kind ) ? 1.0 : 0.0;
+            EditorPanelWatch::write( EditorViewSurface::isViewRequested( TKind ), outValue );
             return true;
-        }
-
-        [[nodiscard]] bool tryGetSceneViewRequested( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            return tryGetViewRequested( EditorViewKind::Scene, outValue );
-        }
-
-        [[nodiscard]] bool tryGetGameViewRequested( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            return tryGetViewRequested( EditorViewKind::Game, outValue );
         }
 
         /** @brief 이번 UI 프레임에 Scene 패널이 씬 뷰를 그렸는지 확인합니다. 앞 탭으로 보이는 경우입니다. 두 뷰가 모두 가려져도 `Editor.SceneViewRequested` 는 1 입니다. */
@@ -272,16 +189,6 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 씬 뷰가 직교 보기면 1 입니다. */
-        [[nodiscard]] bool tryGetSceneViewOrthographic( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const EditorViewportClient* pClient = findSceneViewClient();
-            if ( pClient == nullptr )
-                return false;
-            outValue = pClient->isOrthographicView() ? 1.0 : 0.0;
-            return true;
-        }
-
         /** @brief 씬 뷰 기즈모의 크기 스냅 간격입니다. 스냅이 꺼져 있으면 0 입니다. */
         [[nodiscard]] bool tryGetScaleSnapStep( const GameObjectManager* /*pManager*/, float64& outValue )
         {
@@ -290,16 +197,6 @@ namespace sw::editor
                 return false;
             const EditorViewportOverlayBars& overlayBars = pClient->getOverlayBars();
             outValue                                     = overlayBars._bScaleSnap ? static_cast<float64>( overlayBars._scaleSnapValue ) : 0.0;
-            return true;
-        }
-
-        /** @brief 씬 뷰를 최대화했으면 1 입니다. */
-        [[nodiscard]] bool tryGetSceneViewMaximized( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const EditorViewportClient* pClient = findSceneViewClient();
-            if ( pClient == nullptr )
-                return false;
-            outValue = pClient->isMaximized() ? 1.0 : 0.0;
             return true;
         }
 
@@ -355,25 +252,15 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 바의 왼쪽 위 X 입니다. 뷰포트 왼쪽 기준 픽셀이며 지난 프레임 값입니다. */
-        [[nodiscard]] bool tryGetOverlayX( const GameObjectManager* /*pManager*/, float64& outValue )
+        /** @brief 바 왼쪽 위의 축 @p TAxis 입니다. 뷰포트 왼쪽 · 위쪽 기준 픽셀이며 지난 프레임 값입니다. 씬 뷰가 없으면 값을 내지 않습니다. */
+        template <auto TAxis>
+        [[nodiscard]] bool tryGetOverlayPosition( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             EditorOverlayBarState           state{};
             const EditorOverlayBarInstance* pInstance = nullptr;
             if ( findWatchedOverlay( state, pInstance ) == false || pInstance == nullptr )
                 return false;
-            outValue = static_cast<float64>( pInstance->_lastPosition._x );
-            return true;
-        }
-
-        /** @brief 바의 왼쪽 위 Y 입니다. 뷰포트 위쪽 기준 픽셀이며 지난 프레임 값입니다. */
-        [[nodiscard]] bool tryGetOverlayY( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            EditorOverlayBarState           state{};
-            const EditorOverlayBarInstance* pInstance = nullptr;
-            if ( findWatchedOverlay( state, pInstance ) == false || pInstance == nullptr )
-                return false;
-            outValue = static_cast<float64>( pInstance->_lastPosition._y );
+            EditorPanelWatch::write( pInstance->_lastPosition.*TAxis, outValue );
             return true;
         }
 
@@ -408,51 +295,43 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 씬 뷰(툴바)나 주 출력(게임 뷰)의 보기 모드(`RenderViewMode` 이름)를 읽습니다. 렌더러가 없으면 false 입니다. */
-        [[nodiscard]] bool tryGetViewMode( bool bSceneView, AutomationWatchValue& outValue )
+        /** @brief 뷰 @p TKind(씬 뷰는 툴바, 게임 뷰는 주 출력)의 보기 모드(`RenderViewMode` 이름)를 읽습니다. 렌더러가 없으면 false 입니다. */
+        template <EditorViewKind TKind>
+        [[nodiscard]] bool tryGetViewMode( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            RenderViewMode mode   = RenderViewMode::Lit;
-            const bool     bFound = bSceneView ? SceneViewModel::findViewMode( mode ) : GameViewModel::findViewMode( mode );
-            if ( bFound == false )
+            RenderViewMode mode = RenderViewMode::Lit;
+            if ( SceneViewModel::findViewMode( TKind, mode ) == false )
                 return false;
             outValue.setEnum( mode );
             return true;
         }
-
-        [[nodiscard]] bool tryGetSceneViewMode( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
-        {
-            return tryGetViewMode( true, outValue );
-        }
-
-        [[nodiscard]] bool tryGetGameViewMode( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
-        {
-            return tryGetViewMode( false, outValue );
-        }
     } // namespace
 
     SW_AUTOMATION_WATCH( editorGridStep, "Editor.GridStep", "Fine line spacing of the viewport grid in meters (1, 10 or 100)",
-                         &tryGetGridStep, Simulation );
+                         &tryGetRecentGrid<&EditorGridStats::_step>, Simulation );
     SW_AUTOMATION_WATCH( editorGridMajorLines, "Editor.GridMajorLines", "Major lines the viewport grid drew in the last frame",
-                         &tryGetGridMajorLines, Render );
+                         &tryGetRecentGrid<&EditorGridStats::_majorLineCount>, Render );
     SW_AUTOMATION_WATCH( editorGridMisplacedMajorLines, "Editor.GridMisplacedMajorLines",
                          "Major grid lines drawn off a world multiple of 5 x spacing (0 unless major lines slide with the camera)",
-                         &tryGetGridMisplacedMajorLines, Render );
+                         &tryGetRecentGrid<&EditorGridStats::_misplacedMajorCount>, Render );
     SW_AUTOMATION_WATCH( editorPhysicsShapeSegments, "Editor.PhysicsShapeSegments", "Line segments the physics_shapes visualizer drew in the last frame",
-                         &tryGetPhysicsShapeSegments, Render );
+                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_physicsSegmentCount>, Render );
     SW_AUTOMATION_WATCH( editorNavMeshSegments, "Editor.NavMeshSegments", "Line segments the navmesh visualizer drew in the last frame",
-                         &tryGetNavMeshSegments, Render );
-    SW_AUTOMATION_WATCH( editorSceneViewCameraX, "Editor.SceneViewCameraX", "Scene view (editor) camera world X", &tryGetSceneViewCameraX, Simulation );
-    SW_AUTOMATION_WATCH( editorSceneViewCameraY, "Editor.SceneViewCameraY", "Scene view (editor) camera world Y", &tryGetSceneViewCameraY, Simulation );
+                         &tryGetShapeVisualizer<&EditorShapeVisualizerStats::_navMeshSegmentCount>, Render );
+    SW_AUTOMATION_WATCH( editorSceneViewCameraX, "Editor.SceneViewCameraX", "Scene view (editor) camera world X",
+                         (&tryGetCameraAxis<&SceneViewModel::findCameraPosition, &float3::_x>), Simulation );
+    SW_AUTOMATION_WATCH( editorSceneViewCameraY, "Editor.SceneViewCameraY", "Scene view (editor) camera world Y",
+                         (&tryGetCameraAxis<&SceneViewModel::findCameraPosition, &float3::_y>), Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewOrbitDistance, "Editor.SceneViewOrbitDistance",
-                         "Distance in meters from the scene view camera to its orbit center (wheel dolly shrinks it)", &tryGetSceneViewOrbitDistance, Simulation );
+                         "Distance in meters from the scene view camera to its orbit center (wheel dolly shrinks it)", &tryGetSceneView<&EditorViewportClient::getCameraOrbitDistance>, Simulation );
     SW_AUTOMATION_WATCH( editorGameViewCameraX, "Editor.GameViewCameraX", "Game view camera (the active scene's game camera) world X",
-                         &tryGetGameViewCameraX, Simulation );
+                         (&tryGetCameraAxis<&GameViewModel::findCameraPosition, &float3::_x>), Simulation );
     SW_AUTOMATION_WATCH( editorGameViewCameraY, "Editor.GameViewCameraY", "Game view camera (the active scene's game camera) world Y",
-                         &tryGetGameViewCameraY, Simulation );
+                         (&tryGetCameraAxis<&GameViewModel::findCameraPosition, &float3::_y>), Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewRequested, "Editor.SceneViewRequested", "1 when the editor asked the host to render the scene view this frame",
-                         &tryGetSceneViewRequested, Simulation );
+                         &tryGetViewRequested<EditorViewKind::Scene>, Simulation );
     SW_AUTOMATION_WATCH( editorGameViewRequested, "Editor.GameViewRequested", "1 when the editor asked the host to render the game view this frame (0 while its panel is hidden)",
-                         &tryGetGameViewRequested, Simulation );
+                         &tryGetViewRequested<EditorViewKind::Game>, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewDrawn, "Editor.SceneViewDrawn", "1 when the Scene panel drew the scene view this UI frame (its tab is in front)",
                          &tryGetSceneViewDrawn, Render );
     SW_AUTOMATION_WATCH( editorVisualizerOn, "Editor.VisualizerOn", "1 when the scene view shows the visualizer named by gv_editorWatchVisualizer",
@@ -461,10 +340,10 @@ namespace sw::editor
                          "Icon code point the scene view billboard of the object named by gv_editorWatchObject drew last frame (0 when not drawn or not one glyph)",
                          &tryGetBillboardIcon, Render );
     SW_AUTOMATION_WATCH( editorSceneViewOrthographic, "Editor.SceneViewOrthographic", "1 when the scene view uses an orthographic axis view",
-                         &tryGetSceneViewOrthographic, Simulation );
+                         &tryGetSceneView<&EditorViewportClient::isOrthographicView>, Simulation );
     SW_AUTOMATION_WATCH( editorScaleSnapStep, "Editor.ScaleSnapStep", "Scene view gizmo scale snap step (0 while scale snap is off)", &tryGetScaleSnapStep, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewMaximized, "Editor.SceneViewMaximized", "1 while the scene view is maximized (Shift+Space)",
-                         &tryGetSceneViewMaximized, Simulation );
+                         &tryGetSceneView<&EditorViewportClient::isMaximized>, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewHUDSections, "Editor.SceneViewHUDSections", "Debug HUD sections the scene view HUD box drew (0 when the box is off)",
                          &tryGetSceneViewHUDSections, Simulation );
     SW_AUTOMATION_WATCH( editorHoveredObject, "Editor.HoveredObject",
@@ -474,26 +353,30 @@ namespace sw::editor
                          &tryGetSelectionOutlineBoxes, Render );
     SW_AUTOMATION_WATCH( editorOverlayDock, "Editor.OverlayDock", "EditorOverlayDock name of the docked side of the scene view overlay bar gv_editorWatchOverlay",
                          &tryGetOverlayDock, Simulation );
-    SW_AUTOMATION_WATCH( editorOverlayX, "Editor.OverlayX", "Left of the overlay bar gv_editorWatchOverlay, pixels from the scene view's left", &tryGetOverlayX, Simulation );
-    SW_AUTOMATION_WATCH( editorOverlayY, "Editor.OverlayY", "Top of the overlay bar gv_editorWatchOverlay, pixels from the scene view's top", &tryGetOverlayY, Simulation );
+    SW_AUTOMATION_WATCH( editorOverlayX, "Editor.OverlayX", "Left of the overlay bar gv_editorWatchOverlay, pixels from the scene view's left",
+                         &tryGetOverlayPosition<&float2::_x>, Simulation );
+    SW_AUTOMATION_WATCH( editorOverlayY, "Editor.OverlayY", "Top of the overlay bar gv_editorWatchOverlay, pixels from the scene view's top",
+                         &tryGetOverlayPosition<&float2::_y>, Simulation );
     SW_AUTOMATION_WATCH( editorOverlayVertical, "Editor.OverlayVertical", "1 when the overlay bar gv_editorWatchOverlay stacks its items vertically (docked left or right)",
                          &tryGetOverlayVertical, Simulation );
     SW_AUTOMATION_WATCH( editorOverlayFlags, "Editor.OverlayFlags", "Overlay bar gv_editorWatchOverlay: 1 when visible, plus 10 when collapsed",
                          &tryGetOverlayFlags, Simulation );
     SW_AUTOMATION_WATCH( editorGizmoOperation, "Editor.GizmoOperation", "GizmoOperation name of the scene view gizmo", &tryGetGizmoOperation, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewMode, "Editor.SceneViewMode", "RenderViewMode name of the scene view",
-                         &tryGetSceneViewMode, Simulation );
+                         &tryGetViewMode<EditorViewKind::Scene>, Simulation );
     SW_AUTOMATION_WATCH( editorGameViewMode, "Editor.GameViewMode", "RenderViewMode name of the main output (game view) - stays Lit while the scene view changes",
-                         &tryGetGameViewMode, Simulation );
+                         &tryGetViewMode<EditorViewKind::Game>, Simulation );
     SW_AUTOMATION_WATCH( editorPlacementGhostShown, "Editor.PlacementGhostShown", "1 while an asset dragged over the scene view draws its placement ghost",
                          &tryGetPlacementGhostShown, Simulation );
     SW_AUTOMATION_WATCH( editorPlacementSurface, "Editor.PlacementSurface",
-                         "EditorPlacementSurface name of the surface the last placement ghost or drop found (None: nothing is placed)", &tryGetPlacementSurface, Simulation );
-    SW_AUTOMATION_WATCH( editorPlacedCount, "Editor.PlacedCount", "Assets the scene view placed on a surface this session", &tryGetPlacedCount, Simulation );
+                         "EditorPlacementSurface name of the surface the last placement ghost or drop found (None: nothing is placed)",
+                         &tryGetPlacementStat<&EditorPlacementStats::_surface>, Simulation );
+    SW_AUTOMATION_WATCH( editorPlacedCount, "Editor.PlacedCount", "Assets the scene view placed on a surface this session",
+                         &tryGetPlacementStat<&EditorPlacementStats::_placedCount>, Simulation );
     SW_AUTOMATION_WATCH( editorPlacementRefusedCount, "Editor.PlacementRefusedCount", "Asset drops the scene view refused because no surface was under the cursor",
-                         &tryGetPlacementRefusedCount, Simulation );
+                         &tryGetPlacementStat<&EditorPlacementStats::_refusedCount>, Simulation );
     SW_AUTOMATION_WATCH( editorPlacementOpenedCount, "Editor.PlacementOpenedCount", "Asset drops on the scene view that opened the asset because its type cannot be placed",
-                         &tryGetPlacementOpenedCount, Simulation );
+                         &tryGetPlacementStat<&EditorPlacementStats::_openedCount>, Simulation );
     SW_AUTOMATION_WATCH( editorPlacementY, "Editor.PlacementY", "Height (m) of the last asset the scene view placed (no value before the first)", &tryGetPlacementY, Simulation );
     SW_AUTOMATION_WATCH( editorPlacementYaw, "Editor.PlacementYaw", "Rotation (degrees) the rotate keys gave the asset being dragged over the scene view (0 after the drag ends)", &tryGetPlacementYaw, Simulation );
     SW_AUTOMATION_WATCH( editorSelectedYaw, "Editor.SelectedYaw", "Local yaw (degrees) of the first object selected in the main scene", &tryGetSelectedYaw, Simulation );

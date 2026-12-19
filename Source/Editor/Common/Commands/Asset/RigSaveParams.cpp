@@ -14,10 +14,12 @@
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Rig/RigNode.h"
+#include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Character/PoseModifier/PoseModifierComponent.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 namespace sw::editor
@@ -41,15 +43,47 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "RigDebugPanel.RigFileCouldNot", "Rig file '%#' could not be written", writePath->c_str() );
             }
 
-            /** @brief @p list 에 `name` 이 @p name 인 줄이 있으면 true 입니다. */
-            static bool hasNamedItem( const XMLNode& list, const hashed_string& name )
+            /**
+             * @brief 줄 칸 @p pField 의 속성 이름입니다. 읽기(`RigAsset::parseTarget` · `RigNode::parseCommon`)가 쓰는 PROPERTY(RigNodeParams.h) 하나에서 받는다.
+             * @details 목록 이름(targets · nodes)은 읽기도 손으로 읽는 키라 글 그대로 둔다.
+             */
+            template <typename TParams, typename TField>
+            static string getKey( TField TParams::* pField )
+            {
+                const TParams params{};
+                return XMLFields::getFieldAttributeName( params, params.*pField );
+            }
+
+            /** @brief @p list 에 이름 칸 @p nameKey 가 @p name 인 줄이 있으면 true 입니다. */
+            static bool hasNamedItem( const XMLNode& list, const string& nameKey, const hashed_string& name )
             {
                 for ( const XMLNode item : list.children() )
                 {
-                    if ( hashed_string( string_view{ item.getAttributeText( "name" ) } ) == name )
+                    if ( hashed_string( string_view{ item.getAttributeText( nameKey.c_str() ) } ) == name )
                         return true;
                 }
                 return false;
+            }
+
+            /**
+             * @brief @p list 에서 이름이 @p name 인 줄마다 @p write( 줄, bOverride ) 를 부릅니다. 변형(@p bVariant)인데 줄이 없으면 덮어쓰기 줄을 먼저 더한다.
+             * @return 그 이름의 줄이 하나도 없으면 false 입니다.
+             */
+            template <typename TWrite>
+            static bool writeNamedItem( XMLNode list, bool bVariant, const string& nameKey, const hashed_string& name, TWrite&& write )
+            {
+                const bool bOverride = bVariant && hasNamedItem( list, nameKey, name ) == false; // 물려받은 값을 덮으므로 모든 칸을 적는다
+                if ( bOverride )
+                    list.appendChild( kXMLItemTag ).setAttribute( nameKey.c_str(), name.view() ); // 물려받은 줄을 고친다 — 덮어쓰기 줄
+                bool bFound = false;
+                for ( const XMLNode item : list.children() )
+                {
+                    if ( hashed_string( string_view{ item.getAttributeText( nameKey.c_str() ) } ) != name )
+                        continue;
+                    bFound = true;
+                    write( item, bOverride );
+                }
+                return bFound;
             }
         };
     } // namespace
@@ -79,27 +113,22 @@ namespace sw::editor
             targets = root.appendChild( "targets" );
         for ( const RigTargetSaveParams& params : saveParams._listTarget )
         {
-            bool       bFound    = false;
-            const bool bOverride = bVariant && RigFileRewriteInternal::hasNamedItem( targets, params._name ) == false; // 물려받은 값을 덮으므로 모든 칸을 적는다
-            if ( bOverride )
-                targets.appendChild( "item" ).setAttribute( "name", params._name.view() ); // 물려받은 대상을 고친다 — 덮어쓰기 줄
-            for ( const XMLNode target : targets.children() )
+            const bool bFound = RigFileRewriteInternal::writeNamedItem( targets, bVariant, RigFileRewriteInternal::getKey( &RigTargetParams::_name ), params._name,
+                                                                        [&params]( XMLNode& target, bool bOverride )
             {
-                const bool bNamed = hashed_string( string_view{ target.getAttributeText( "name" ) } ) == params._name;
-                if ( bNamed == false )
-                    continue;
-                bFound = true;
+                const string translationKey = RigFileRewriteInternal::getKey( &RigTargetParams::_translation );
+                const string rotationKey    = RigFileRewriteInternal::getKey( &RigTargetParams::_rotation );
                 // 읽기(`XMLReadUtil::readAttribute` 의 float3 · quaternion)와 같은 배치로 쓴다. 회전은 도 단위 [피치, 요, 롤].
                 const float3 degrees           = params._rotation.getEulerAngles() * MathUtil::kRadianToDegree;
                 const bool   bHasTranslation   = params._translation.getLengthSquared() > 0.0f;
                 const bool   bHasRotation      = degrees.getLengthSquared() > 0.0f;
-                const bool   bWriteTranslation = bHasTranslation || bOverride || target.findAttribute( "translation" ) != nullptr;
-                const bool   bWriteRotation    = bHasRotation || bOverride || target.findAttribute( "rotation" ) != nullptr;
+                const bool   bWriteTranslation = bHasTranslation || bOverride || target.findAttribute( translationKey.c_str() ) != nullptr;
+                const bool   bWriteRotation    = bHasRotation || bOverride || target.findAttribute( rotationKey.c_str() ) != nullptr;
                 if ( bWriteTranslation )
-                    target.setAttribute( "translation", string_view{ XMLReadUtil::makeFloatListText( &params._translation._x, 3 ) } );
+                    target.setAttribute( translationKey.c_str(), string_view{ XMLReadUtil::makeFloatListText( &params._translation._x, 3 ) } );
                 if ( bWriteRotation )
-                    target.setAttribute( "rotation", string_view{ XMLReadUtil::makeFloatListText( &degrees._x, 3 ) } );
-            }
+                    target.setAttribute( rotationKey.c_str(), string_view{ XMLReadUtil::makeFloatListText( &degrees._x, 3 ) } );
+            } );
             if ( bFound == false )
             {
                 SW_LOG_ERROR_ID( "RigFileRewrite.RigTargetNotFile", "Rig '%#': target '%#' is not in the file, rig settings not saved", sourceLabel, params._name.c_str() );
@@ -108,21 +137,15 @@ namespace sw::editor
         }
         for ( const RigNodeSaveParams& params : saveParams._listNode )
         {
-            bool       bFound    = false;
-            const bool bOverride = bVariant && RigFileRewriteInternal::hasNamedItem( nodes, params._name ) == false; // 물려받은 값을 덮으므로 모든 칸을 적는다
-            if ( bOverride )
-                nodes.appendChild( "item" ).setAttribute( "name", params._name.view() ); // 물려받은 노드를 고친다 — 덮어쓰기 줄
-            for ( const XMLNode node : nodes.children() )
+            const bool bFound = RigFileRewriteInternal::writeNamedItem( nodes, bVariant, RigFileRewriteInternal::getKey( &RigNodeCommonParams::_name ), params._name,
+                                                                        [&params]( XMLNode& node, bool bOverride )
             {
-                const bool bNamed = hashed_string( string_view{ node.getAttributeText( "name" ) } ) == params._name;
-                if ( bNamed == false )
-                    continue;
-                bFound = true;
-                node.setAttribute( "weight", params._weight );
-                const bool bWriteEnabled = params._bEnabled == false || bOverride || node.findAttribute( "enabled" ) != nullptr;
+                const string enabledKey = RigFileRewriteInternal::getKey( &RigNodeCommonParams::_bEnabled );
+                node.setAttribute( RigFileRewriteInternal::getKey( &RigNodeCommonParams::_weight ).c_str(), params._weight );
+                const bool bWriteEnabled = params._bEnabled == false || bOverride || node.findAttribute( enabledKey.c_str() ) != nullptr;
                 if ( bWriteEnabled )
-                    node.setAttribute( "enabled", string_view{ params._bEnabled ? "true" : "false" } );
-            }
+                    node.setAttribute( enabledKey.c_str(), string_view{ params._bEnabled ? "true" : "false" } );
+            } );
             if ( bFound == false )
             {
                 SW_LOG_ERROR_ID( "RigFileRewrite.RigNodeNotFile", "Rig '%#': node '%#' is not in the file, rig settings not saved", sourceLabel, params._name.c_str() );

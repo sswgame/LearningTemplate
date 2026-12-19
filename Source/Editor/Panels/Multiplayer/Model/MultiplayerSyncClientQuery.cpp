@@ -11,9 +11,9 @@
 namespace sw::editor
 {
     MultiplayerSyncClientQuery::MultiplayerSyncClientQuery()
-        : _arrPendingProcess{ -1, -1 }
+        : _arrPendingProcess{}
         , _arrPendingReportCount{}
-        , _arrObjectPendingProcess{ -1, -1 }
+        , _arrObjectPendingProcess{}
         , _arrObjectPendingCount{}
         , _arrObjectTick{}
         , _arrObjectList{}
@@ -22,7 +22,12 @@ namespace sw::editor
         , _errorText{}
         , _bObjectRequest{ SW_FALSE }
     {
-        static_assert( EditorStateHashCompare::kSourceCount == 2, "the pending client tables are initialized for two sources" );
+        // 칸 수가 바뀌어도 모든 칸이 "기다리지 않음(-1)" 으로 시작한다.
+        for ( int32 sourceIndex = 0; sourceIndex < EditorStateHashCompare::kSourceCount; ++sourceIndex )
+        {
+            _arrPendingProcess[sourceIndex]       = -1;
+            _arrObjectPendingProcess[sourceIndex] = -1;
+        }
     }
 
     bool MultiplayerSyncClientQuery::requestClientHistory( IEditorNetPlayProcesses& processes, const EditorStateHashCompare& compare, int32 sourceIndex, int32 processIndex )

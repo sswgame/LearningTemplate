@@ -19,7 +19,6 @@
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Scene/Scene.h"
 
 namespace sw::editor
@@ -138,18 +137,6 @@ namespace sw::editor
         if ( pCamera == nullptr )
             return false;
         outPosition = pCamera->getWorldPosition();
-        return true;
-    }
-
-    bool GameViewModel::findViewMode( RenderViewMode& outMode )
-    {
-        const FrameRenderer* pRenderer = editor::findSubsystem<FrameRenderer>();
-        if ( pRenderer == nullptr ) // 필수 서비스: 없으면 버그
-        {
-            SW_LOG_ERROR_ID( "GameViewModel.ViewModeFrameRenderer", "[Scenario] view mode watch: FrameRenderer is missing" );
-            return false;
-        }
-        outMode = pRenderer->getViewMode();
         return true;
     }
 } // namespace sw::editor

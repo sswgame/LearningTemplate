@@ -221,13 +221,10 @@ namespace sw::editor
         , _mapAppliedContentHash{}
         , _cascadeReloadCount{ 0 }
         , _pImportJob{ make_unique<EditorAssetImportJob>() }
-        , _listQueuedImport{}
-        , _listRunningImport{}
-        , _listDeferredFile{}
+        , _queuedImport{}
+        , _runningImport{}
+        , _deferredFile{}
         , _listOverwriteQuestion{}
-        , _uniqueSetQueuedImportKey{}
-        , _uniqueSetRunningImportKey{}
-        , _uniqueSetDeferredFile{}
         , _bImportInFlight{ SW_FALSE }
         , _bChangedPathsUnknown{ SW_FALSE }
         , _bFenceWaiting{ SW_FALSE }
@@ -240,12 +237,10 @@ namespace sw::editor
         , _scratchContentWatch{}
         , _listSiblingRootWatch{}
         , _contentChangeSerial{ 0 }
-        , _listChangedPath{}
-        , _uniqueSetChangedPath{}
+        , _changedPath{}
         , _pIdentityRules{}
         , _pIdentityJob{ make_unique<EditorBackgroundJob<AssetIdentityReadInput, vector<AssetIndexEntry>>>() }
-        , _listPendingIdentity{}
-        , _uniqueSetPendingIdentity{}
+        , _pendingIdentity{}
         , _fencePrepareCount{ AutomationScratchWorkspace::getPrepareCount() }
         , _fenceArmedCount{ 0 }
         , _fenceDeadline{}
@@ -343,15 +338,15 @@ namespace sw::editor
     {
         // 끝내지 못한 것을 먼저 적는다 — 아래 취소가 도는 원본의 나머지를 건너뛴다(끝난 원본을 다시 올려도 내용 해시가 같아 할 일이 없다).
         vector<string> listPendingPath;
-        for ( const EditorAssetImportItem& request : _listRunningImport )
+        for ( const EditorAssetImportItem& request : _runningImport )
         {
             VectorUtil::addUnique( listPendingPath, request._relativePath );
         }
-        for ( const EditorAssetImportItem& request : _listQueuedImport )
+        for ( const EditorAssetImportItem& request : _queuedImport )
         {
             VectorUtil::addUnique( listPendingPath, request._relativePath );
         }
-        for ( const string& deferredPath : _listDeferredFile )
+        for ( const string& deferredPath : _deferredFile )
         {
             VectorUtil::addUnique( listPendingPath, deferredPath );
         }
@@ -369,12 +364,9 @@ namespace sw::editor
             (void)_pImportJob->waitAndTake( discarded ); // 결과는 버린다 — 끝나는 순간 돌아온다(1 ms 잠자기 폴링을 대신한다)
         }
         pollIdentityJob( true );
-        _listQueuedImport.clear();
-        _listRunningImport.clear();
-        _uniqueSetQueuedImportKey.clear();
-        _uniqueSetRunningImportKey.clear();
-        _listDeferredFile.clear();
-        _uniqueSetDeferredFile.clear();
+        _queuedImport.clear();
+        _runningImport.clear();
+        _deferredFile.clear();
         _bImportInFlight = SW_FALSE;
 
         _assetWatch.reset();
@@ -439,13 +431,12 @@ namespace sw::editor
                 queueIdentityRead( assetID );
             if ( _bChangedPathsUnknown )
                 continue;
-            if ( _listChangedPath.size() >= kMaxTrackedChangedPaths )
+            if ( _changedPath.size() >= kMaxTrackedChangedPaths )
             {
                 _bChangedPathsUnknown = SW_TRUE;
                 continue;
             }
-            if ( _uniqueSetChangedPath.insert( assetID ).second )
-                _listChangedPath.push_back( assetID );
+            (void)_changedPath.add( assetID );
         }
     }
 
@@ -456,8 +447,7 @@ namespace sw::editor
         // 원본 곁의 서술이 바뀌면 정체성은 원본의 것이다.
         const bool   bSidecar = StringUtil::endsWith( assetID, AssetMeta::kExtension );
         const string targetID = bSidecar ? assetID.substr( 0, assetID.size() - AssetMeta::kExtension.size() ) : assetID;
-        if ( _uniqueSetPendingIdentity.insert( targetID ).second )
-            _listPendingIdentity.push_back( targetID );
+        (void)_pendingIdentity.add( targetID );
     }
 
     void AssetHotReloadSubsystem::pollIdentityJob( bool bFlush )
@@ -466,19 +456,17 @@ namespace sw::editor
         const EditorJobPoll     poll = bFlush ? _pIdentityJob->waitAndTake( listRecord ) : _pIdentityJob->take( listRecord );
         if ( poll == EditorJobPoll::Running && bFlush == false )
             return;
-        if ( _pIdentityRules != nullptr && _listPendingIdentity.empty() == false )
+        if ( _pIdentityRules != nullptr && _pendingIdentity.empty() == false )
         {
             AssetIdentityReadInput input{};
             input._pRules = _pIdentityRules;
-            input._listRead.reserve( _listPendingIdentity.size() );
+            input._listRead.reserve( _pendingIdentity.size() );
             const AbsolutePath& contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath();
-            for ( string& targetID : _listPendingIdentity )
+            for ( string& targetID : _pendingIdentity.takeAll() )
             {
                 AbsolutePath absPath = AssetPaths::joinContentPath( contentRoot, targetID ); // 글 잇기만 한다 — 디스크는 워커가 본다
                 input._listRead.push_back( AssetIdentityRead{ std::move( absPath ), std::move( targetID ) } );
             }
-            _listPendingIdentity.clear();
-            _uniqueSetPendingIdentity.clear();
             if ( bFlush )
                 AssetIdentityReadInput::readAll( input, listRecord ); // 종료 길이라 프레임이 없다 — 다음 인스턴스가 이어받지 않으므로 여기서 읽는다
             else
@@ -493,19 +481,17 @@ namespace sw::editor
     bool AssetHotReloadSubsystem::takeChangedPaths( vector<string>& outListPath )
     {
         outListPath.clear();
-        const bool bKnown = _bChangedPathsUnknown == false;
+        const bool     bKnown      = _bChangedPathsUnknown == false;
+        vector<string> listChanged = _changedPath.takeAll();
         if ( bKnown )
-            outListPath = std::move( _listChangedPath );
-        _listChangedPath.clear();
-        _uniqueSetChangedPath.clear();
+            outListPath = std::move( listChanged );
         _bChangedPathsUnknown = SW_FALSE;
         return bKnown;
     }
 
     void AssetHotReloadSubsystem::discardChangedPaths()
     {
-        _listChangedPath.clear();
-        _uniqueSetChangedPath.clear();
+        _changedPath.clear();
         _bChangedPathsUnknown = SW_FALSE;
     }
 
@@ -586,8 +572,7 @@ namespace sw::editor
         // 임포트가 도는 동안 그 밖의 파일은 미룬다 — 임포트 결과는 여러 파일이라, 쓰는 도중에 읽으면 반쯤 쓴 DDS 나 옆 폴더가 비어 있는 메시를 읽는다.
         if ( isImportBusy() )
         {
-            if ( _uniqueSetDeferredFile.insert( relPath ).second )
-                _listDeferredFile.push_back( std::move( relPath ) );
+            (void)_deferredFile.add( relPath );
             return;
         }
         handleChangedFile( relPath );
@@ -720,10 +705,9 @@ namespace sw::editor
 
         // 같은 원본을 지금 임포트하는 중이면 그 잡이 읽은 내용은 낡았다 — 다음 원본 전에 멈추게 하고 이 원본은 아래에서 다시 올린다.
         // (진행 중인 원본 하나는 끝까지 간다. 그 결과 파일은 임포트가 모두 끝날 때까지 읽히지 않는다 — `onAssetFileChanged` 의 미룸.)
-        if ( _bImportInFlight && ContainerUtil::contains( _uniqueSetRunningImportKey, key ) )
+        if ( _bImportInFlight && _runningImport.contains( key ) )
             _pImportJob->cancel();
-        if ( _uniqueSetQueuedImportKey.insert( key ).second )
-            _listQueuedImport.push_back( EditorAssetImportItem{ path, pfnImport } );
+        (void)_queuedImport.add( EditorAssetImportItem{ path, pfnImport }, key );
     }
 
     void AssetHotReloadSubsystem::pollImportJob()
@@ -738,13 +722,12 @@ namespace sw::editor
         }
         else if ( _bImportInFlight )
         {
-            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.AssetImportJobLost", "Asset import job lost its result - dropping the %# running source(s)", _listRunningImport.size() );
-            _listRunningImport.clear();
-            _uniqueSetRunningImportKey.clear();
+            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.AssetImportJobLost", "Asset import job lost its result - dropping the %# running source(s)", _runningImport.size() );
+            _runningImport.clear();
             _bImportInFlight = SW_FALSE;
         }
 
-        if ( _listQueuedImport.empty() == false )
+        if ( _queuedImport.empty() == false )
             startQueuedImport();
         else if ( _bImportInFlight == false )
             flushDeferredFiles();
@@ -752,7 +735,7 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::startQueuedImport()
     {
-        vector<EditorAssetImportItem> listItem    = _listQueuedImport;
+        vector<EditorAssetImportItem> listItem    = _queuedImport.getList();
         const size_t                  sourceCount = listItem.size();
         // 경로 상태 · 작업 시스템은 여기(에디터 스레드)서 찾아 워커에 넘긴다 — 워커는 에디터 서비스 범위를 읽지 않는다.
         if ( _pImportJob->request( std::move( listItem ), editor::getSubsystem<AssetPaths>(), editor::findSubsystem<TaskSubsystem>() ) == false )
@@ -760,10 +743,8 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.AssetImportJobStill", "Asset import job is still running - %# source(s) wait for the next frame", sourceCount );
             return;
         }
-        _listRunningImport = std::move( _listQueuedImport );
-        _listQueuedImport.clear();
-        _uniqueSetRunningImportKey = std::move( _uniqueSetQueuedImportKey );
-        _uniqueSetQueuedImportKey.clear();
+        _runningImport = std::move( _queuedImport );
+        _queuedImport.clear();
         _bImportInFlight = SW_TRUE;
         SW_LOG_INFO_ID( "AssetHotReloadSubsystem.AssetImportStartedChanged", "Asset import started: %# changed source(s)", sourceCount );
     }
@@ -779,19 +760,19 @@ namespace sw::editor
             {
                 // 취소로 건너뛴 원본 — 다시 올린다(그 사이 같은 원본이 또 올라왔으면 합쳐진다).
                 ++skippedCount;
-                if ( index < _listRunningImport.size() )
-                    requestSourceImport( _listRunningImport[index]._relativePath, _listRunningImport[index]._pfnImport );
+                if ( index < _runningImport.size() )
+                    requestSourceImport( _runningImport[index]._relativePath, _runningImport[index]._pfnImport );
                 continue;
             }
-            if ( index < _listRunningImport.size() && _listRunningImport[index]._pfnImport == nullptr )
+            if ( index < _runningImport.size() && _runningImport[index]._pfnImport == nullptr )
                 continue; // 바뀐 입력(역참조만 찾았다)은 원본 임포트로 세지 않는다
             ++_finishedImportCount;
             // 손 에셋을 덮게 되어 멈춘 원본 — 사람이 있는 실행이면 확인 창이 묻는다. 자동 실행은 잡이 남긴 오류 로그가 실패 보고다.
-            const bool bAskOverwrite = itemResult._listOverwriteTarget.empty() == false && index < _listRunningImport.size() && getSubsystem<CommandLine>().isAutomatedRun() == false &&
+            const bool bAskOverwrite = itemResult._listOverwriteTarget.empty() == false && index < _runningImport.size() && getSubsystem<CommandLine>().isAutomatedRun() == false &&
                                        VectorUtil::containsIf( _listOverwriteQuestion, [&itemResult]( const OverwriteQuestion& question )
             { return question._item._relativePath == itemResult._relativePath; } ) == false;
             if ( bAskOverwrite )
-                _listOverwriteQuestion.push_back( OverwriteQuestion{ _listRunningImport[index], itemResult._listOverwriteTarget } );
+                _listOverwriteQuestion.push_back( OverwriteQuestion{ _runningImport[index], itemResult._listOverwriteTarget } );
             if ( itemResult._bHandled == false )
             {
                 // 임포터가 원본으로 보지 않은 파일 — 옛 길처럼 캐시가 다시 읽는다. 표가 임포터를 달아 둔 파일에서만 일어난다.
@@ -801,8 +782,7 @@ namespace sw::editor
             }
         }
         SW_LOG_INFO_ID( "AssetHotReloadSubsystem.AssetImportFinishedSource", "Asset import finished: %# source(s)%#", result._listItem.size() - skippedCount, result._bCanceled ? " (canceled; the rest runs again)" : "" );
-        _listRunningImport.clear();
-        _uniqueSetRunningImportKey.clear();
+        _runningImport.clear();
         // 바뀐 파일을 입력으로 적은 원본 — 그 원본의 임포터로 다음 잡에 올린다(대조가 입력 바이트로 어긋남을 잡는다).
         for ( const string& dependent : result._listDependent )
         {
@@ -839,11 +819,9 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::flushDeferredFiles()
     {
-        if ( _listDeferredFile.empty() )
+        if ( _deferredFile.empty() )
             return;
-        vector<string> listFile = std::move( _listDeferredFile );
-        _listDeferredFile.clear();
-        _uniqueSetDeferredFile.clear();
+        const vector<string> listFile = _deferredFile.takeAll();
         for ( const string& relativePath : listFile )
         {
             handleChangedFile( relativePath );
@@ -879,8 +857,7 @@ namespace sw::editor
         const Duration     elapsed = stopwatch.getElapsed();
         if ( result == ReloadResult::Reloaded )
         {
-            Scene*             pScene   = getActiveScene();
-            GameObjectManager* pObjects = ( pScene != nullptr ) ? pScene->getObjectManager() : nullptr;
+            GameObjectManager* pObjects = getActiveObjectManager();
             if ( pObjects != nullptr )
                 (void)notifyAssetUsers( *pObjects, relativePath );
             // 미리보기 씬(프리팹 · 머티리얼 · 캐릭터 창)도 같은 에셋을 쓴다 — 빼면 게임 뷰는 새것, 열린 편집기는 옛것을 보인다.

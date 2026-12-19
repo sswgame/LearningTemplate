@@ -140,8 +140,7 @@ namespace sw::editor
         /** @brief 모델이 문서 dirty 를 바꿀 때 부릅니다(패널의 dirty 가 원본 하나다). */
         void setDocumentDirty( bool bDirty );
         /** @brief 렌더 텍스처를 ImGui 텍스처로 등록합니다(핸들이 바뀌면 다시). */
-        void syncTexture();
-        void releaseTexture();
+        void releaseTexture() { _image.release(); }
         void drawToolbar();
         void drawLanguageCombo();
         void drawInteractionBar( UIScreen& screen );
@@ -183,8 +182,7 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax64> _treeFilter;          ///< 위젯 목록 검색어
         string                                 _slotDragBaseline;    ///< 슬롯 손잡이를 끌기 시작할 때의 `_slot` 텍스트
         string                                 _slotFieldBaseline;   ///< Slot 필드 컨트롤을 끌기 시작할 때의 `_slot` 텍스트
-        void*                                  _pTextureID;          ///< ImGui 텍스처 id(이 패널 소유)
-        RHITextureHandle                       _texture;             ///< 그 id 의 RHI 텍스처
+        EditorViewImageSlot                    _image;               ///< 미리보기 화면의 ImGui 등록(이 패널 소유)
         optional<uint32>                       _slotDragOrdinal;     ///< 슬롯 손잡이를 끄는 위젯의 문서 순서 번호(고른 위젯이 없으면 비어 있다)
         EditorTimelineState                    _animationTimeline;   ///< 애니메이션 시간 막대(`EditorTimeline` 눈금자)의 입력 칸 상태
         bool                                   _bShowLayout;         ///< 레이아웃 사각형을 겹쳐 그린다 NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
@@ -192,7 +190,7 @@ namespace sw::editor
         uint8                                  _bLayoutDragging : 1; ///< 상자 · 격자 옮기기 손잡이를 끄는 중인지
     };
 
-    SW_EDITOR_PANEL( UIPreviewPanel, UIPreviewPanel::kPanelID, EditorPanelCategory::Tool, 950 );
+    SW_EDITOR_PANEL( UIPreviewPanel, UIPreviewPanel::kPanelID, EditorPanelCategory::Tool, UIPreview );
 
     // 열린 패널이 문서를 그린 프레임의 값이다(`findWatchValues`). 고른 위젯의 칸은 고른 것이 없으면 값이 없다(`findSelectedWatchValues`).
     SW_AUTOMATION_PANEL_FIELD_WATCH( editorUIPreviewWidgetCount, "Editor.UIPreviewWidgetCount", "Widgets in the UI Preview tree (no value while the panel is closed or has no document)",
@@ -247,8 +245,7 @@ namespace sw::editor
         , _treeFilter{}
         , _slotDragBaseline{}
         , _slotFieldBaseline{}
-        , _pTextureID{ nullptr }
-        , _texture{ 0 }
+        , _image{ EditorViewImageUse::Canvas }
         , _slotDragOrdinal{}
         , _animationTimeline{}
         , _bShowLayout{ true }
@@ -278,25 +275,6 @@ namespace sw::editor
     {
         releaseTexture();
         _model.shutdown();
-    }
-
-    void UIPreviewPanel::releaseTexture()
-    {
-        if ( _pTextureID == nullptr )
-            return;
-        EditorViewSurface::unregisterImage( _pTextureID );
-        _pTextureID = nullptr;
-        _texture    = nullptr;
-    }
-
-    void UIPreviewPanel::syncTexture()
-    {
-        const RHITextureHandle texture = _model.findTargetTexture();
-        if ( texture == _texture && _pTextureID != nullptr )
-            return;
-        releaseTexture();
-        _pTextureID = EditorViewSurface::registerImage( texture ); // 렌더 스레드가 아직 만들지 않았으면 nullptr(다음 프레임)
-        _texture    = _pTextureID != nullptr ? texture : RHITextureHandle{ 0 };
     }
 
     bool UIPreviewPanel::canSaveDocument() const
@@ -490,21 +468,17 @@ namespace sw::editor
                 }
             }
         }
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Play" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EdTip", "PlayTheChosenAnimationFromTheStart" ) ) ) )
             _model.playAnimation( player );
         EditorAutomationMarks::record( "uipreview.animation.play" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlayTheChosenAnimationFromTheStart" ) );
         const utf8* pPauseLabel = _model.isAnimationPaused() ? SW_LOCKEY( "EdText", "Resume" ) : SW_LOCKEY( "EdButton", "Pause" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pPauseLabel ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.isAnimationActive( player ) == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( pPauseLabel, "uipreviewpause" ) } ) ) // 글이 Pause · Resume 으로 바뀌어도 같은 단추다
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( pPauseLabel, "uipreviewpause" ) } ) ) // 글이 Pause · Resume 으로 바뀌어도 같은 단추다
                 _model.togglePauseAnimation( player );
         }
         EditorAutomationMarks::record( "uipreview.animation.pause" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Stop" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
             _model.stopAnimation( player );
         EditorAutomationMarks::record( "uipreview.animation.stop" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Loop" ) ) );
@@ -800,32 +774,15 @@ namespace sw::editor
             { return EditorWidgets::dragScalar( id, ImGuiDataType_U16, &s._columnSpan, 0.1f, &kOneSpan ); } );
         }
 
-        /** @brief 앵커 프리셋(UMG 의 앵커 드롭다운)입니다. 앵커만 바꾸고 위젯은 제자리에 둡니다. 지금 앵커와 맞는 프리셋이 없으면 빈 항목입니다. */
+        /** @brief 앵커 프리셋(UMG 의 앵커 드롭다운)입니다. 앵커만 바꾸고 위젯은 제자리에 둡니다. 지금 앵커와 맞는 프리셋이 없으면 모르는 값으로 보입니다. */
         void drawAnchorPreset()
         {
             field( "anchorpreset", SW_LOCKEY( "EditorUIPreview", "SlotAnchorPreset" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             {
-                const utf8* const arrPresetName[] = {
-                    SW_LOCKEY( "EditorUIPreview", "AnchorTopLeft" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorTopCenter" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorTopRight" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorCenterLeft" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorCenter" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorCenterRight" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorBottomLeft" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorBottomCenter" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorBottomRight" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorStretchHorizontal" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorStretchVertical" ),
-                    SW_LOCKEY( "EditorUIPreview", "AnchorStretchAll" ),
-                };
-                constexpr int32 kPresetCount = static_cast<int32>( UIPreviewAnchorPreset::Count );
-                static_assert( sizeof( arrPresetName ) / sizeof( arrPresetName[0] ) == static_cast<size_t>( kPresetCount ), "anchor preset name count" );
-                const UIPreviewAnchorPreset current = UIPreviewLogic::findAnchorPreset( s );
-                int32                       picked  = current == UIPreviewAnchorPreset::Count ? -1 : static_cast<int32>( current );
-                if ( EditorWidgets::combo( id, &picked, arrPresetName, kPresetCount ) == false || picked < 0 )
+                UIPreviewAnchorPreset picked = UIPreviewLogic::findAnchorPreset( s );
+                if ( EditorWidgets::comboEnum( id, picked ) == false )
                     return false;
-                return UIPreviewLogic::applyAnchorPreset( s, static_cast<UIPreviewAnchorPreset>( picked ), UIPreviewLogic::makeParentLocalRect( _widget ), _widget.getParent()->getGeometry()._size );
+                return UIPreviewLogic::applyAnchorPreset( s, picked, UIPreviewLogic::makeParentLocalRect( _widget ), _widget.getParent()->getGeometry()._size );
             } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotAnchorPresetTip" ) );
         }
@@ -986,7 +943,7 @@ namespace sw::editor
                                                  TextArgumentList().addText( "width", width.c_str() ).addText( "height", height.c_str() ).addText( "scale", scale.c_str() ) );
             ImGui::TextDisabled( "%s", hint.c_str() );
         }
-        if ( _pTextureID == nullptr )
+        if ( _image.getTextureID() == nullptr )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorUIPreview", "WaitingForTexture" ) );
             return;
@@ -995,7 +952,7 @@ namespace sw::editor
         const float2 drawSize = UIPreviewLogic::fitImage( viewport._physicalSize, float2{ avail.x, avail.y } );
         const ImVec2 cursor   = ImGui::GetCursorScreenPos();
         const float2 origin{ cursor.x, cursor.y };
-        EditorWidgets::image( _pTextureID, EditorSize::measured( drawSize._x, drawSize._y ) );
+        EditorWidgets::image( _image.getTextureID(), EditorSize::measured( drawSize._x, drawSize._y ) );
         const bool bImageHovered = ImGui::IsItemHovered();
         EditorAutomationMarks::record( "uipreview.image" );
         string draggedType;
@@ -1069,7 +1026,7 @@ namespace sw::editor
         drawToolbar();
         _model.syncPreview( getLoadedAssetPath() ); // 렌더 텍스처를 바꾸면 그 전에 releaseTexture 를 부른다
         _model.syncLanguage();
-        syncTexture();
+        _image.sync( _model.findTargetTexture() );
         UIScreen* pScreen = _model.findPreviewScreen();
         if ( pScreen != nullptr )
         {
@@ -1105,6 +1062,6 @@ namespace sw::editor
         }
         ImGui::SameLine();
         drawImage( *pScreen );
-        _model.updateWatchValues( pScreen, isDocumentDirty(), _pTextureID != nullptr );
+        _model.updateWatchValues( pScreen, isDocumentDirty(), _image.getTextureID() != nullptr );
     }
 } // namespace sw::editor

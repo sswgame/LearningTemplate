@@ -40,7 +40,7 @@ namespace sw::editor
 
                 // 상단 툴바: 실행 취소 · 다시 실행 · 기록 지우기. 글 단추("Undo (Ctrl+Z)")는 좁은 도크에서 잘려 아이콘 + 툴팁으로 둔다(언리얼 Undo History · 유니티 툴바와 같은 모양).
                 // 막힌 단추는 왜 막혔는지 툴팁에 쓴다.
-                if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##HistoryToolbar" ) )
+                if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
                 {
                     EditorButtonDesc undoButton{ EditorButtonShape::Icon, "##historyUndo", false, SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EditorScene", "HistoryUndo" ) };
                     undoButton._pDisabledReason = bCanUndo ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToUndo" );
@@ -147,7 +147,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( HistoryPanel, HistoryPanel::kPanelID, EditorPanelCategory::Tool, 700 );
+    SW_EDITOR_PANEL( HistoryPanel, HistoryPanel::kPanelID, EditorPanelCategory::Tool, History );
 
     HistoryPanel::HistoryPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다

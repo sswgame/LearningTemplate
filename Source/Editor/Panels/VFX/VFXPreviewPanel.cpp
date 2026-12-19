@@ -96,7 +96,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( VFXPreviewPanel, VFXPreviewPanel::kPanelID, EditorPanelCategory::Tool, 1310 );
+    SW_EDITOR_PANEL( VFXPreviewPanel, VFXPreviewPanel::kPanelID, EditorPanelCategory::Tool, VFXPreview );
     SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewParticleCount, "Editor.VFXPreviewParticleCount",
                                "Particles the effect in the VFX Preview panel spawned this run, CPU and GPU emitters alike (fails while the panel is closed or has no preview scene)",
                                VFXPreviewPanel, &VFXPreviewPanel::findPreviewSpawnedParticleCount, Render );
@@ -203,16 +203,12 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", getLoadedAssetPath().c_str() );
         if ( drawDocumentFileButton( EditorDocumentFileAction::Reload, "vfx", SW_LOCKEY( "EdTip", "ReadTheEffectFileAgainAfterSaving" ) ) )
             _model.requestResync(); // 다시 읽은 효과를 미리보기에 다시 건다
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Restart" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Restart" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "Restart" ), SW_LOCKEY( "EdTip", "PlayTheEffectAgainFromTheStart" ) ) ) )
             _model.restartSubject( getPreviewScene() );
         EditorAutomationMarks::record( "vfx.restart" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlayTheEffectAgainFromTheStart" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Stop" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EdTip", "StopAndClearTheParticles" ) ) ) )
             _model.stopSubject( getPreviewScene() );
         EditorAutomationMarks::record( "vfx.stop" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "StopAndClearTheParticles" ) );
         ImGui::SameLine();
         // GPU 방출기의 살아 있는 입자는 GPU 버퍼에만 있다 — 이번 재생에서 만든 수(일정)와 CPU 방출기의 살아 있는 수를 따로 보인다.
         VFXPreviewSubjectStats stats;

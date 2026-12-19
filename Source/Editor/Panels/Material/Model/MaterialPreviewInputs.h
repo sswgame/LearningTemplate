@@ -24,6 +24,9 @@ namespace sw::editor
         float32 _roughness{ 0.5f };
         float32 _metallic{ 0.0f };
 
+        /** @brief 값 글의 실수를 가르는 글자입니다(`"1 0 0 1"` · `"1,0,0,1"`). */
+        static constexpr string_view kSeparators{ ", \t" };
+
         // 머티리얼 패널의 구 미리보기를 셈합니다.
         // GPU 미리보기 창(로드맵 9 의 다중 월드 툴 창)이 오기 전까지 임시로 쓰는 것입니다. 셰이더 코드는 보지 않고 관례 이름의 값만 읽어
         /**
@@ -34,8 +37,10 @@ namespace sw::editor
         template <uint32 N>
         [[nodiscard]] static bool parseFloats( string_view text, float32 ( &outArrValue )[N] )
         {
-            return StringUtil::parseExactFloats( text, ", \t", outArrValue, N );
+            return StringUtil::parseExactFloats( text, kSeparators, outArrValue, N );
         }
+        /** @brief 값 글을 실수 @p count 개(1..4)로 읽습니다. @p bColor 면 `parseColor` 처럼 알파를 적지 않은 RGB 도 읽는다. 못 읽으면 false 이고 @p outArrValue 은 그대로다. */
+        [[nodiscard]] static bool parseValue( string_view text, uint32 count, bool bColor, float32 ( &outArrValue )[4] );
         /**
          * @brief 색 값(RGB 또는 RGBA)을 읽습니다. 알파를 적지 않은 글은 알파 1 이다 — 엔진이 색을 묶는 규칙(`MaterialPacking`)과 같은 형식이다.
          * @details 셋도 넷도 아니거나 숫자가 아닌 토큰이 있으면 false 이고 @p outArrValue 은 그대로다.

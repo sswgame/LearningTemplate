@@ -65,14 +65,6 @@ namespace sw::editor
         EditorSourceControlSubsystem( const EditorSourceControlSubsystem& )            = delete;
         EditorSourceControlSubsystem& operator=( const EditorSourceControlSubsystem& ) = delete;
 
-        /**
-         * @brief 지금 에디터 범위의 버전 관리입니다. 에디터 범위가 없으면(감시 값 · 개발 명령이 컨텍스트 없이 불릴 때) nullptr 입니다.
-         * @details 변경 목록 창 View 가 쓰는 길이다 — View 는 작업 공간 헤더(`EditorSubsystems.h`)를 보지 않는다(`EditorCommandSubsystem::findInEditorScope` 와 같은 모양).
-         */
-        [[nodiscard]] static EditorSourceControlSubsystem* findInEditorScope();
-        /** @brief 지금 에디터 범위의 버전 관리입니다. 에디터가 서 있을 때(그리기 · 단추)만 부른다 — 없으면 멈춘다. */
-        [[nodiscard]] static EditorSourceControlSubsystem& getInEditorScope();
-
         /** @brief 공급자를 확인하고 잠금 목록을 읽기 시작합니다. 비동기로 실행합니다. */
         void initialize();
         /** @brief 에디터 프레임마다 호출합니다. 끝난 작업을 반영하고 다음 작업을 시작합니다. */
@@ -142,6 +134,8 @@ namespace sw::editor
 
         void applyResult( const PendingOperation& operation, const optional<int32>& exitCode, bool bLaunched, const vector<string>& listLine );
         void enqueue( SourceControlOperation operation, string_view repositoryPath );
+        /** @brief 공급자가 @p bSupported 이고 경로가 있으면 @p operation 을 줄에 넣고 true 입니다(diff · 이력 · 잠금 · 풀기 요청의 같은 조건). */
+        bool enqueuePath( bool bSupported, SourceControlOperation operation, string_view repositoryPath );
 
     private:
         string                             _repositoryRoot;

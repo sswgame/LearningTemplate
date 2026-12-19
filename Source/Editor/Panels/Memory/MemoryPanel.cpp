@@ -40,10 +40,7 @@ namespace sw::editor
             /** @brief 칸 안에서 글을 오른쪽 끝에 맞춥니다(숫자 칸 — 자릿수가 같은 오른쪽 끝에 선다). */
             static void textRightAligned( const string& text )
             {
-                const float32 width = ImGui::CalcTextSize( text.c_str() ).x;
-                const float32 room  = ImGui::GetContentRegionAvail().x;
-                if ( room > width )
-                    ImGui::SetCursorPosX( ImGui::GetCursorPosX() + room - width );
+                EditorChrome::alignNextRight( ImGui::CalcTextSize( text.c_str() ).x );
                 ImGui::TextUnformatted( text.c_str() );
             }
 
@@ -51,12 +48,7 @@ namespace sw::editor
             static void drawStatusText( const string& text, MemoryDiffStatus status, bool bRightAligned )
             {
                 if ( bRightAligned )
-                {
-                    const float32 width = ImGui::CalcTextSize( text.c_str() ).x;
-                    const float32 room  = ImGui::GetContentRegionAvail().x;
-                    if ( room > width )
-                        ImGui::SetCursorPosX( ImGui::GetCursorPosX() + room - width );
-                }
+                    EditorChrome::alignNextRight( ImGui::CalcTextSize( text.c_str() ).x );
                 switch ( status )
                 {
                     case MemoryDiffStatus::New:
@@ -81,7 +73,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( MemoryPanel, MemoryPanel::kPanelID, EditorPanelCategory::Tool, MemoryPanel::kMenuOrder );
+    SW_EDITOR_PANEL( MemoryPanel, MemoryPanel::kPanelID, EditorPanelCategory::Tool, Memory );
 
     MemoryPanel::MemoryPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다
@@ -117,29 +109,23 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "CaptureTip" ) );
 
         const utf8* pRemote = SW_LOCKEY( "EditorMemory", "CaptureRemote" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pRemote ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bRemoteAvailable == SW_FALSE );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pRemote } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, pRemote, SW_LOCKEY( "EditorMemory", "CaptureRemoteTip" ) ) ) )
                 _viewModel.captureRemote();
         }
         EditorAutomationMarks::record( "memory.captureRemote" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "CaptureRemoteTip" ) );
 
         if ( _viewState._listSnapshotLabel.empty() )
             return;
 
         // 보는 스냅숏 · 비교 앞 — 범위를 고르는 칸은 왼쪽, 내보내기는 오른쪽(scope 왼쪽 · utility 오른쪽).
         EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kComboColumns );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##memorySnapshot", _viewState._listSnapshotLabel[static_cast<size_t>( _viewState._currentIndex )].c_str() ) )
-        {
-            for ( int32 index = 0; index < static_cast<int32>( _viewState._listSnapshotLabel.size() ); ++index )
-            {
-                const EditorIDScope idScope( index );
-                if ( EditorWidgets::drawSelectable( { _viewState._listSnapshotLabel[static_cast<size_t>( index )].c_str(), index == _viewState._currentIndex } ) )
-                    _viewModel.selectSnapshot( index );
-            }
-        }
+        const auto getSnapshotLabel = [this]( uint32 index )
+        { return _viewState._listSnapshotLabel[index].c_str(); };
+        uint32 snapshotIndex = static_cast<uint32>( _viewState._currentIndex );
+        if ( EditorWidgets::comboIndex( "##memorySnapshot", getSnapshotLabel( snapshotIndex ), static_cast<uint32>( _viewState._listSnapshotLabel.size() ), getSnapshotLabel, snapshotIndex ) )
+            _viewModel.selectSnapshot( static_cast<int32>( snapshotIndex ) );
         EditorAutomationMarks::record( "memory.snapshot" );
 
         ImGui::SameLine();
@@ -163,10 +149,9 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "CompareWithTip" ) );
 
         const utf8* pPrevious = SW_LOCKEY( "EditorMemory", "ComparePrevious" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pPrevious ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._currentIndex <= 0 );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pPrevious } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, pPrevious } ) )
                 _viewModel.compareWithPrevious();
         }
         EditorAutomationMarks::record( "memory.comparePrevious" );
@@ -175,16 +160,13 @@ namespace sw::editor
         const utf8* pExportSnapshot = SW_LOCKEY( "EditorMemory", "ExportSnapshot" );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bExportPending != SW_FALSE );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pExportTable ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pExportTable } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, pExportTable } ) )
                 _viewModel.exportTable();
             EditorAutomationMarks::record( "memory.exportTable" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pExportSnapshot ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pExportSnapshot } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, pExportSnapshot, SW_LOCKEY( "EditorMemory", "ExportTip" ) ) ) )
                 _viewModel.exportSnapshot();
             EditorAutomationMarks::record( "memory.exportSnapshot" );
         }
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "ExportTip" ) );
     }
 
     void MemoryPanel::drawSummary()
@@ -258,10 +240,7 @@ namespace sw::editor
             const bool bWarning = row._fragmentation >= MemoryPanelInternal::kFragmentationWarning;
             if ( bWarning )
             {
-                const float32 width = ImGui::CalcTextSize( row._fragmentationText.c_str() ).x;
-                const float32 room  = ImGui::GetContentRegionAvail().x;
-                if ( room > width )
-                    ImGui::SetCursorPosX( ImGui::GetCursorPosX() + room - width );
+                EditorChrome::alignNextRight( ImGui::CalcTextSize( row._fragmentationText.c_str() ).x );
                 EditorThemeUtil::textWarning( row._fragmentationText.c_str() );
             }
             else
@@ -300,24 +279,19 @@ namespace sw::editor
         {
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kKindFilterColumns );
-            if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##memoryKindFilter", _viewState._listFilterOption[_viewState._filterIndex].c_str() ) )
-            {
-                for ( uint32 index = 0; index < static_cast<uint32>( _viewState._listFilterOption.size() ); ++index )
-                {
-                    const EditorIDScope idScope( static_cast<int32>( index ) );
-                    if ( EditorWidgets::drawSelectable( { _viewState._listFilterOption[index].c_str(), index == _viewState._filterIndex } ) )
-                        _viewModel.setFilterIndex( index );
-                }
-            }
+            const auto getFilterLabel = [this]( uint32 index )
+            { return _viewState._listFilterOption[index].c_str(); };
+            uint32 filterIndex = _viewState._filterIndex;
+            if ( EditorWidgets::comboIndex( "##memoryKindFilter", getFilterLabel( filterIndex ), static_cast<uint32>( _viewState._listFilterOption.size() ), getFilterLabel, filterIndex ) )
+                _viewModel.setFilterIndex( filterIndex );
             EditorAutomationMarks::record( "memory.kindFilter" );
         }
         if ( _viewState._sheet == MemorySheetKind::Assets )
         {
             const utf8* pReveal = SW_LOCKEY( "EditorMemory", "ShowInContentBrowser" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pReveal ) );
             {
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _selectedAssetPath.empty() );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), pReveal ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), pReveal ) } ) )
                     revealSelectedAsset();
             }
             EditorAutomationMarks::record( "memory.reveal" );
@@ -400,7 +374,7 @@ namespace sw::editor
 
     void MemoryPanel::revealSelectedAsset()
     {
-        EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorScope();
+        EditorPanelRegistrySubsystem* pPanels = findInEditorScope<EditorPanelRegistrySubsystem>();
         if ( pPanels == nullptr || pPanels->setPanelOpen<ContentBrowserPanel>( true ) == false )
             return;
         ContentBrowserPanel* pBrowser = pPanels->findPanel<ContentBrowserPanel>();

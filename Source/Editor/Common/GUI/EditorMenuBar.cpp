@@ -63,25 +63,22 @@ namespace sw::editor
     {
         if ( const EditorMenuScope menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Panel" ), "Panel" ) ) )
         {
+            // 핵심 패널과 도구 패널은 같은 토글 항목이고 범주로만 나뉜다.
+            const auto drawPanelToggles = []( bool bCore )
+            {
+                for ( const EditorPanelEntry& entry : getInEditorScope<EditorPanelRegistrySubsystem>().getPanels() )
+                {
+                    if ( entry._pInstance == nullptr || ( entry._category == EditorPanelCategory::Core ) != bCore )
+                        continue;
+                    const bool bOpen = entry._pInstance->isOpen();
+                    if ( EditorWidgets::drawMenuItem( { entry._title.c_str(), bOpen } ) )
+                        entry._pInstance->setOpen( bOpen == false );
+                }
+            };
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Panels" ) );
-            for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorScope().getPanels() )
-            {
-                if ( entry._pInstance == nullptr || entry._category != EditorPanelCategory::Core )
-                    continue;
-                const bool bOpen = entry._pInstance->isOpen();
-                if ( EditorWidgets::drawMenuItem( { entry._title.c_str(), bOpen } ) )
-                    entry._pInstance->setOpen( bOpen == false );
-            }
-
+            drawPanelToggles( true );
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Tools" ) );
-            for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorScope().getPanels() )
-            {
-                if ( entry._pInstance == nullptr || entry._category == EditorPanelCategory::Core )
-                    continue;
-                const bool bOpen = entry._pInstance->isOpen();
-                if ( EditorWidgets::drawMenuItem( { entry._title.c_str(), bOpen } ) )
-                    entry._pInstance->setOpen( bOpen == false );
-            }
+            drawPanelToggles( false );
 
             ImGui::Separator();
             if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Layout" ), SW_LOCKEY( "EdButton", "ResetDefaultLayout" ), "Reset Default Layout" ) } ) )
@@ -99,7 +96,7 @@ namespace sw::editor
 
         EditorMenuBarUIState& uiState    = EditorMenuBarViewModel::editUIState();
         string&               layoutName = uiState._layoutName;
-        ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldWideEm" ) );
+        ImGui::SetNextItemWidth( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldWideEm" ) ) );
         const bool bEnter = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##LayoutName" ), SW_LOCKEY( "EdCommon", "LayoutNameHint" ), layoutName, ImGuiInputTextFlags_EnterReturnsTrue );
         ImGui::SameLine();
         const bool bSaveRequested = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || bEnter;
@@ -123,7 +120,7 @@ namespace sw::editor
             const EditorIDScope idScope( name.c_str() );
             if ( EditorWidgets::drawMenuItem( { name.c_str() } ) )
                 (void)dockLayout.requestLoadNamedLayout( name ); // 파일이 사라졌으면 경고만 남긴다
-            ImGui::SameLine( ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "MenuTrailingIconEm" ) );
+            ImGui::SameLine( ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "MenuTrailingIconEm" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Close" ) } ) )
             {
                 if ( EditorMenuBarViewModel::removeLayout( name ) == false )
@@ -257,7 +254,7 @@ namespace sw::editor
         vector<EditorPanelOpenRequest> listRequest;
         if ( EditorMenuBarViewModel::takeOpenPanelRequests( listRequest ) == false )
             return;
-        const EditorPanelRegistrySubsystem& panelManager = EditorPanelRegistrySubsystem::getInEditorScope();
+        const EditorPanelRegistrySubsystem& panelManager = getInEditorScope<EditorPanelRegistrySubsystem>();
         for ( const EditorPanelOpenRequest& request : listRequest )
         {
             EditorPanel* pPanel = request._documentKind.isUnknown() == false ? panelManager.findDocumentPanel( request._documentKind ) : panelManager.findPanelByID( request._panelID );

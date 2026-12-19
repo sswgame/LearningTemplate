@@ -91,10 +91,8 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorStateHashCompare::loadFromChannel( int32 sourceIndex, const NetAddress& remote, string_view token )
+    bool EditorStateHashCompare::requestOnce( const NetAddress& remote, string_view token, string_view commandLine, string& outBody )
     {
-        if ( validateSourceIndex( sourceIndex ) == false )
-            return false;
         DebugChannelClient client;
         if ( client.connect( remote, token, kChannelTimeout ) == false )
         {
@@ -103,22 +101,33 @@ namespace sw::editor
             _lastError = string( errorBuilder.view() );
             return false;
         }
+        DebugChannelReply reply = client.request( commandLine, kChannelTimeout );
+        client.disconnect();
+        if ( reply.has_value() == false )
+        {
+            // 서버가 이력을 켜지 않았거나 그 이름의 줄이 없으면 명령이 그 이유를 오류로 답한다.
+            const string_view                        command = commandLine.substr( 0, commandLine.find( ' ' ) );
+            StringBuilder<constant::buffer::kMax256> errorBuilder;
+            errorBuilder.appendFormat( "no %# answer from %#: %#", command, remote.toString(), reply.error() );
+            _lastError = string( errorBuilder.view() );
+            return false;
+        }
+        outBody = std::move( *reply );
+        return true;
+    }
+
+    bool EditorStateHashCompare::loadFromChannel( int32 sourceIndex, const NetAddress& remote, string_view token )
+    {
+        if ( validateSourceIndex( sourceIndex ) == false )
+            return false;
         const bool                               bSceneChannel = _hashChannel == StateHashHistorySubsystem::kSceneChannelName;
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "state.hashes 0 %#", kMaxRequestedTicks );
         if ( bSceneChannel == false )
             textBuilder.appendFormat( " %#", _hashChannel );
-        DebugChannelReply reply = client.request( textBuilder.view(), kChannelTimeout );
-        client.disconnect();
-        if ( reply.has_value() == false )
-        {
-            // 서버가 이력을 켜지 않았거나 그 이름의 줄이 없으면 `state.hashes` 가 그 이유를 오류로 답한다.
-            StringBuilder<constant::buffer::kMax256> errorBuilder;
-            errorBuilder.appendFormat( "no state.hashes answer from %#: %#", remote.toString(), reply.error() );
-            _lastError = string( errorBuilder.view() );
+        string body;
+        if ( requestOnce( remote, token, textBuilder.view(), body ) == false )
             return false;
-        }
-        const string&                            body = *reply;
         StringBuilder<constant::buffer::kMax256> labelBuilder;
         if ( bSceneChannel )
             labelBuilder.append( remote.toString() );
@@ -142,24 +151,9 @@ namespace sw::editor
             _lastError = string( lastErrorBuilder.view() );
             return false;
         }
-        DebugChannelClient client;
-        if ( client.connect( origin._remote, origin._token.reveal(), kChannelTimeout ) == false )
-        {
-            StringBuilder<constant::buffer::kMax256> errorBuilder;
-            errorBuilder.appendFormat( "could not connect to the debug channel at %#", origin._remote.toString() );
-            _lastError = string( errorBuilder.view() );
+        string text;
+        if ( requestOnce( origin._remote, origin._token.reveal(), "state.objects", text ) == false )
             return false;
-        }
-        DebugChannelReply reply = client.request( "state.objects", kChannelTimeout );
-        client.disconnect();
-        if ( reply.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax256> errorBuilder;
-            errorBuilder.appendFormat( "no state.objects answer from %#: %#", origin._remote.toString(), reply.error() );
-            _lastError = string( errorBuilder.view() );
-            return false;
-        }
-        const string& text = *reply;
         if ( SceneObjectHash::parseTickedObjectReport( text, outTick, outListObject ) == false )
         {
             _lastError = "an answer is not a ticked object hash list (tick <n>, then <hex hash> <name> per line)";
@@ -194,20 +188,6 @@ namespace sw::editor
     bool EditorStateHashCompare::hasChannelOrigin( int32 sourceIndex ) const
     {
         return 0 <= sourceIndex && sourceIndex < kSourceCount && _arrChannel[sourceIndex]._bValid;
-    }
-
-    bool EditorStateHashCompare::compareObjectReports( string_view leftText, string_view rightText )
-    {
-        vector<SceneObjectHash> listLeft;
-        vector<SceneObjectHash> listRight;
-        uint64                  leftTick  = 0;
-        uint64                  rightTick = 0;
-        if ( SceneObjectHash::parseTickedObjectReport( leftText, leftTick, listLeft ) == false || SceneObjectHash::parseTickedObjectReport( rightText, rightTick, listRight ) == false )
-        {
-            _lastError = "an answer is not a ticked object hash list (tick <n>, then <hex hash> <name> per line)";
-            return false;
-        }
-        return compareObjects( leftTick, listLeft, rightTick, listRight );
     }
 
     bool EditorStateHashCompare::compareObjects( uint64 leftTick, const vector<SceneObjectHash>& listLeft, uint64 rightTick, const vector<SceneObjectHash>& listRight )

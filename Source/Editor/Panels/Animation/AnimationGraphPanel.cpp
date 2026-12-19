@@ -47,10 +47,6 @@ namespace sw::editor
          */
         struct AnimationGraphPanelInternal
         {
-            static constexpr Color kCurrentStateText{ 0.4f, 0.9f, 0.5f, 1.0f };
-            /** @brief 조건이 있는 전이 · 조건 없는 전이 링크 색입니다. */
-            static constexpr Color kConditionedLink{ 1.0f, 0.75f, 0.3f, 1.0f };
-            static constexpr Color kPlainLink{ 1.0f, 1.0f, 1.0f, 1.0f };
 
             /** @brief 노드 더하기 메뉴의 클립 상태 이름입니다(이름 = 클립). 포즈 노드 종류는 이 뒤에 등록 순서로 붙는다. */
             static constexpr const utf8* kArrClipStateName[] = { "Idle", "Walk", "Attack" };
@@ -103,14 +99,13 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( AnimationGraphPanel, AnimationGraphPanel::kPanelID, EditorPanelCategory::Tool, 1100 );
+    SW_EDITOR_PANEL( AnimationGraphPanel, AnimationGraphPanel::kPanelID, EditorPanelCategory::Tool, AnimationGraph );
 
     AnimationGraphPanel::AnimationGraphPanel()
         : EditorGraphDocumentPanel{ EditorAssetType{ AnimationGraphAsset::kAssetType }, "Move Animation Graph Nodes", &ed::SetCurrentEditor }
         , _preview{}
         , _layerEditor{}
         , _parameterEditor{}
-        , _nameEditBuffer{}
         , _nameDraft{}
         , _listPoseTypeName{}
         , _poseDraft{}
@@ -185,7 +180,7 @@ namespace sw::editor
 
     void AnimationGraphPanel::drawAnimationToolbar()
     {
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##AnimationGraphToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             // 상태 종류마다 단추 하나씩이던 줄을 메뉴 하나로(언리얼 AnimBP 상태 기계 · 유니티 Animator 의 "상태 만들기" 메뉴).
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAddNode" ), "AddNode" ) } ) )
@@ -210,30 +205,20 @@ namespace sw::editor
                     EditorWidgets::drawTooltip( bClipState ? arrClipTip[kind._kindID] : SW_LOCKEY( "EditorAnimationGraph", "AddPoseNodeTip" ) );
                 }
             }
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "LinkSelected" ) ) );
             // 고른 노드 둘(고른 순서)을 잇는다 — 캔버스에서 노드를 누르고 Ctrl 로 둘째를 고른다.
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "LinkSelected" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "LinkSelected" ), SW_LOCKEY( "EditorAnimationGraph", "LinkSelectedTip" ) ) ) )
                 linkSelectedNodes();
             EditorAutomationMarks::record( "animationGraph.linkSelected" );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LinkSelectedTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Load" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ), SW_LOCKEY( "EditorAnimationGraph", "LoadTip" ) ) ) )
                 reloadDocument();
             EditorAutomationMarks::record( "animationGraph.load" );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LoadTip" ) );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "animationGraph", SW_LOCKEY( "EditorAnimationGraph", "SaveTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Play" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EditorAnimationGraph", "PlayTip" ) ) ) )
                 _preview.play( _graph, getLoadedAssetPath() );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PlayTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Advance" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Advance" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "Advance" ), SW_LOCKEY( "EditorAnimationGraph", "AdvanceTip" ) ) ) )
                 _preview.advance( _graph, getLoadedAssetPath() );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "AdvanceTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Stop" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EditorAnimationGraph", "StopTip" ) ) ) )
                 _preview.stop();
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StopTip" ) );
 
             ImGui::SameLine();
             if ( _preview.getCurrentStateName().empty() == false )
@@ -282,7 +267,7 @@ namespace sw::editor
             const ed::NodeId nodeID = EditorNodeGraphID::toNodeID( node._id );
             _nodeGraph.beginNode( node._id );
             if ( _preview.isCurrentState( node._name ) )
-                ImGui::TextColored( EditorColorUtil::toImVec4( AnimationGraphPanelInternal::kCurrentStateText ), "%s", node._name.c_str() );
+                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "%s", node._name.c_str() );
             else
                 ImGui::TextUnformatted( node._name.c_str() );
             if ( EditorAutomationMarks::isEnabled() )
@@ -319,7 +304,7 @@ namespace sw::editor
         {
             // 조건이 있는 전이는 굵게 · 다른 색으로(조건 없는 "끝나면 다음" 과 구별).
             const bool   bConditioned = link._condition != AnimationConditionKind::None;
-            const ImVec4 color        = EditorColorUtil::toImVec4( bConditioned ? AnimationGraphPanelInternal::kConditionedLink : AnimationGraphPanelInternal::kPlainLink );
+            const ImVec4 color        = EditorColorUtil::toImVec4( bConditioned ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "Text" ) );
             ed::Link( EditorNodeGraphID::toLinkID( link._id ), EditorNodeGraphID::toPinID( AnimationGraphPanelInternal::pinOut( link._fromNode ) ), EditorNodeGraphID::toPinID( AnimationGraphPanelInternal::pinIn( link._toNode ) ), color,
                       bConditioned ? 2.5f : 1.5f );
         }
@@ -676,17 +661,15 @@ namespace sw::editor
             return;
 
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "State" ) );
-        if ( ImGui::IsAnyItemActive() == false )
-            _nameEditBuffer = pNode->_name;
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Clip" ) );
         ImGui::SameLine();
-        EditorWidth::fill().applyToNextItem();
-        EditorWidgets::drawTextField( "##stateName", _nameEditBuffer );
+        string     stateName;
+        const bool bStateNameCommitted = EditorWidgets::drawCommittedText( "##stateName", _nameDraft, string_view( pNode->_name ), stateName );
         EditorAutomationMarks::record( "animationGraph.state.name" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateClipTip" ) );
-        const bool bStateNameCommitted = ImGui::IsItemDeactivatedAfterEdit() && _nameEditBuffer.empty() == false && _nameEditBuffer != pNode->_name;
-        if ( bStateNameCommitted && AnimationGraphEditModel::renameState( _graph, pNode->_name, getDocumentEditRecorder(), _nameEditBuffer ) == false )
-            _nameEditBuffer = pNode->_name; // 다른 상태가 쓰는 이름이다 — 칸을 지금 이름으로 되돌린다
+        // 빈 이름 · 다른 상태가 쓰는 이름은 넣지 않는다 — 칸은 다음 그리기에 지금 이름을 보인다.
+        if ( bStateNameCommitted && stateName.empty() == false )
+            (void)AnimationGraphEditModel::renameState( _graph, pNode->_name, getDocumentEditRecorder(), stateName );
         ImGui::TextUnformatted( "Loop" );
         ImGui::SameLine();
         EditorWidth::fill().applyToNextItem();
@@ -722,19 +705,11 @@ namespace sw::editor
 
     bool AnimationGraphPanel::drawNameField( const utf8* pID, hashed_string& inoutName )
     {
-        // 칸마다 버퍼를 두지 않는다 — 한 번에 하나만 친다. 치는 칸 · 떠나는 칸은 초안, 나머지는 값을 그대로 보인다.
-        const uint32 fieldID = ImGui::GetID( pID );
-        string&      text    = _nameDraft.prepare( fieldID, inoutName.view() );
-        (void)EditorWidgets::drawTextField( pID, text, EditorWidth::fill() );
-        if ( ImGui::IsItemActivated() )
-            _nameDraft.onActivated( fieldID, text );
-        if ( ImGui::IsItemDeactivated() == false )
+        string committed;
+        if ( EditorWidgets::drawCommittedText( pID, _nameDraft, inoutName.view(), committed ) == false )
             return false;
-        const bool bCommitted = ImGui::IsItemDeactivatedAfterEdit() && text != inoutName.view();
-        if ( bCommitted )
-            inoutName = hashed_string( text.c_str() );
-        _nameDraft.onDeactivated( fieldID );
-        return bCommitted;
+        inoutName = hashed_string( committed.c_str() );
+        return true;
     }
 
     void AnimationGraphPanel::drawPoseNodeInspector( GraphNode& node )
@@ -817,7 +792,7 @@ namespace sw::editor
             }
             if ( removeIndex < edited._listSection.size() )
             {
-                edited._listSection.erase( edited._listSection.begin() + static_cast<ptrdiff_t>( removeIndex ) );
+                VectorUtil::removeAt( edited._listSection, removeIndex );
                 bEdited = true;
             }
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorAnimationGraph", "PoseNodeAddSection" ) } ) )

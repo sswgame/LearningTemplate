@@ -69,6 +69,9 @@ namespace sw::editor
             /** @brief 명령 인자 @p id 가 작업 도메인 아래 id 이고 `..` 로 올라가지 않으면 true 입니다(`asset.*Scratch` 명령의 문지기). */
             [[nodiscard]] static bool isScratchArgument( string_view id ) { return AssetPaths::isUnderDomain( id, getScratchDomain() ) && PathText::hasParentComponent( id ) == false; }
 
+            /** @brief 정규화한 id @p key 가 가져오기 그릇(`getImportTempFolder`) 아래이고 `..` 로 올라가지 않으면 true 입니다(`asset.import` · `asset.replaceContent` 의 문지기). */
+            [[nodiscard]] static bool isImportArgument( const PathKey& key ) { return key.isAtOrUnderComponent( getImportTempFolder() ) && PathText::hasParentComponent( key.view() ) == false; }
+
             /** @brief `asset.snapshotScratch` 가 붙잡은 사본 파일의 글입니다(id → 글). 에디터 범위의 상태 저장소가 소유한다. */
             struct ScratchSnapshotState
             {
@@ -457,9 +460,8 @@ namespace sw::editor
              */
             [[nodiscard]] static expected<AbsolutePath> resolveImportFolder( const string& folderID )
             {
-                const PathKey folderKey        = PathText::normalizePath( folderID );
-                const bool    bOutsideTempArea = folderKey.isAtOrUnderComponent( getImportTempFolder() ) == false || folderKey.view().find( ".." ) != string_view::npos; // 에셋 id 끼리(소문자)
-                if ( bOutsideTempArea )
+                const PathKey folderKey = PathText::normalizePath( folderID );
+                if ( isImportArgument( folderKey ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "imports go under the temporary asset folder", getImportTempFolder() }.appendDetail( "/: " ).appendDetail( folderID ) );
                 // 작업 도메인은 실행 뿌리 아래다(`AssetPaths::getScratchFolderPath`) — 콘텐츠 루트에 id 를 붙이지 않고 도메인 규칙으로 푼다.
                 const optional<AbsolutePath> folder = EditorAssetFileCommands::makeOperationPath( folderKey.str() );
@@ -506,7 +508,7 @@ namespace sw::editor
                 const AbsolutePath& sourcePath = *readSourcePath;
                 const PathKey       targetKey  = PathText::normalizePath( listArgument[0] );
                 const string        targetID   = targetKey.str();
-                if ( targetKey.isAtOrUnderComponent( getImportTempFolder() ) == false || targetID.find( ".." ) != string::npos )
+                if ( isImportArgument( targetKey ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "asset.replaceContent takes a target under %#/", getImportTempFolder() );

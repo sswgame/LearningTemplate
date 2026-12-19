@@ -151,8 +151,7 @@ namespace sw::editor
         if ( _document.hasExternalChange() )
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "A socket file was changed on disk while this window has unsaved edits." );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "ReloadFromDiskDiscardEdits" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ReloadFromDiskDiscardEdits" ) } ) && _document.reloadSocketFile( getLoadedAssetPath() ) == false )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ReloadFromDiskDiscardEdits" ) } ) && _document.reloadSocketFile( getLoadedAssetPath() ) == false )
                 SW_LOG_WARNING_ID( "CharacterEditorPanel.CharacterEditorSocketFile", "Character Editor: the socket file '%#' could not be reloaded - the edits stay", getLoadedAssetPath().c_str() ); // 까닭은 상태 줄에 남았다
         }
         ImGui::Separator();
@@ -285,11 +284,10 @@ namespace sw::editor
         EditorAutomationMarks::record( "charactereditor.clip" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( "Loop##PreviewClip" ) );
         EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Loop" ), "Loop##PreviewClip" ), &_bClipLoop } );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Play##PreviewClip" ) );
         const hashed_string& clip = _document.getSelectedClip();
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( clip.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Play" ), "Play##PreviewClip" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Play" ), "Play##PreviewClip" ) } ) )
             {
                 if ( playPreviewClip() )
                     _document.clearStatus();
@@ -298,8 +296,7 @@ namespace sw::editor
             }
             EditorAutomationMarks::record( "charactereditor.playClip" );
         }
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Stop##PreviewClip" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Stop" ), "Stop##PreviewClip" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Stop" ), "Stop##PreviewClip" ) } ) )
             stopPreviewClip();
     }
 
@@ -308,8 +305,7 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
         CharacterEditorPaths& paths = _document.editPaths();
         (void)EditorWidgets::drawAssetPathField( "##SocketPath", paths._socketPath, "sockets file", SocketSet::kExtension, nullptr ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Load" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Load" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Load" ) } ) )
         {
             // 연 문서면 다시 읽고, 다른 파일이면 포커스로 넘겨 문서 바꾸기 길(미저장 확인 · 열린 경로는 기반)로 연다.
             const string_view fieldPath( paths._socketPath.c_str() );
@@ -325,8 +321,7 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( canSaveDocument() == false );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "charactereditor", nullptr );
         }
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "New" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "New" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "New" ) } ) )
             _document.clearSockets();
         if ( canSaveDocument() )
         {
@@ -414,14 +409,11 @@ namespace sw::editor
 
         EditorChrome::setNextItemWidthColumns( 24.0f );
         EditorWidgets::inputText( SW_WIDGET_ID( "##Rename" ), _renameBuffer );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Rename" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Rename" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Rename" ) } ) )
             _document.renameSocket( name, CharacterEditorPanelInternal::makeName( _renameBuffer.c_str() ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Mirror" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Mirror" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Mirror" ) } ) )
             _document.mirrorSocket( name );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
         {
             _document.removeSocket( name );
             return;
@@ -468,20 +460,17 @@ namespace sw::editor
         CharacterEditorPaths& paths = _document.editPaths();
         BonePoseEditModel&    pose  = _document.getPoseModel();
         (void)EditorWidgets::drawAssetPathField( "##SkeletonPath", paths._skeletonPath, "skeleton", nullptr, nullptr );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "LoadSkeleton" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadSkeleton" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadSkeleton" ) } ) )
             _document.loadSkeleton();
         EditorAutomationMarks::record( "charactereditor.loadSkeleton" );
 
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
         (void)EditorWidgets::drawAssetPathField( "##RefPosePath", paths._refPosePath, "reference pose", nullptr, nullptr );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "LoadPose" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadPose" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadPose" ) } ) )
             _document.loadReferencePose();
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "SavePose" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pose.isUnsaved() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SavePose" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SavePose" ) } ) )
                 (void)saveDocumentAndClearDirty(); // 저장 경로는 하나다 — 실패 이유는 상태 줄에 남는다
         }
         ImGui::SameLine();
@@ -568,8 +557,7 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pose.hasOverride( bone ) == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ResetBone" ) } ) )
                 _document.reportEdit( pose.clearBone( bone ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "MirrorBone" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "MirrorBone" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "MirrorBone" ) } ) )
                 _document.mirrorSelectedBone();
         }
     }
@@ -1163,8 +1151,7 @@ namespace sw::editor
         (void)EditorWidgets::drawAssetPathField( "##ItemsPath", paths._itemsPath, "appearance items", nullptr, nullptr );
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
         EditorWidgets::inputText( SW_WIDGET_ID( "##AppearanceFolder" ), paths._appearanceFolder );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "LoadData" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadData" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadData" ) } ) )
             _document.loadAppearanceData();
         EditorAutomationMarks::record( "charactereditor.loadData" );
         if ( _document.isDatabaseLoaded() )
@@ -1229,8 +1216,7 @@ namespace sw::editor
                     (void)appearance.setSlotItem( request._slot, CharacterEditorPanelInternal::makeName( text.c_str() ) ); // 같은 값이면 false 이고 그대로 둔다
             }
             EditorWidgets::inputText( SW_WIDGET_ID( "##NewSlot" ), _newName );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "AddSlot" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddSlot" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddSlot" ) } ) )
                 (void)appearance.setSlotItem( CharacterEditorPanelInternal::makeName( _newName.c_str() ), hashed_string{} ); // 이미 있으면 false 이고 그대로 둔다
             return;
         }
@@ -1437,10 +1423,9 @@ namespace sw::editor
             _document.loadPresets();
         EditorChrome::setNextItemWidthColumns( 24.0f );
         EditorWidgets::inputText( SW_WIDGET_ID( "##PresetName" ), paths._presetName );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "SaveAsPreset" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.isDatabaseLoaded() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SaveAsPreset" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SaveAsPreset" ) } ) )
                 _document.savePreset();
             EditorAutomationMarks::record( "charactereditor.savePreset" );
         }
@@ -1480,10 +1465,9 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( 24.0f );
         EditorWidgets::inputText( SW_WIDGET_ID( "##ExportID" ), paths._exportID );
         EditorAutomationMarks::record( "charactereditor.exportID" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "ExportDataPreset" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.isDatabaseLoaded() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ExportDataPreset" ) } ) && _document.exportDataPreset() )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ExportDataPreset" ) } ) && _document.exportDataPreset() )
                 ++_published._exportCount;
             EditorAutomationMarks::record( "charactereditor.exportPreset" );
         }

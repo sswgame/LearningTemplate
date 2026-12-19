@@ -174,13 +174,7 @@ namespace sw::editor
         // 4) 창 열기 요청. 메뉴가 넣고 셸이 소비한다(`EditorMenuBar::processOpenPanelRequests`). 요청은 창 제목이 아니라 패널을 가리킨다 —
         //    제목을 키로 받으면 제목이 바뀐 패널의 요청이 말없이 버려진다. 제목은 셸이 찾은 인스턴스에서 읽고, 찾지 못하면 오류로 남긴다
         // ------------------------------------------------------------------------------
-        /** @brief 패널 클래스로 열기를 요청합니다. id 는 그 클래스의 `kPanelID` 하나에서 온다(등록 · `findPanel<T>()` 와 같은 상수). */
-        template <typename TPanel>
-        void requestOpenPanel()
-        {
-            requestOpenPanelByID( TPanel::kPanelID );
-        }
-        /** @brief 실행 중에 들어온 id(콘솔 인자 · 패널 서비스)로 열기를 요청합니다. 코드가 아는 패널은 `requestOpenPanel<T>()` 를 씁니다. */
+        /** @brief 패널 id 로 열기를 요청합니다. 코드가 아는 패널은 그 클래스의 `kPanelID`(등록 · `findPanel<T>()` 와 같은 상수)를 넘깁니다. */
         void requestOpenPanelByID( string_view panelID );
         /** @brief 열린 패널의 도킹을 풀어 메인 창 밖의 제 OS 창으로 띄우기를 요청합니다(개발 명령 `panel.float` — 보조 창 그리기 · 스왑체인 경로를 시나리오가 본다). */
         void requestFloatPanelByID( string_view panelID );
@@ -210,6 +204,17 @@ namespace sw::editor
         /** @brief 마지막으로 동기화한 씬 세대입니다. */
         uint64 getObservedSceneGeneration() const { return _observedSceneGeneration; }
         void   setObservedSceneGeneration( uint64 generation ) { _observedSceneGeneration = generation; }
+
+        /**
+         * @brief @p generation 이 본 세대와 다르면(씬이 바뀌었으면) 옛 씬을 가리키던 선택 · Undo 스택을 버리고 true 입니다. 같으면 아무것도 하지 않습니다.
+         * @details Undo 스택: 명령의 XML 스냅숏은 사라진 씬의 것이다. 남기면 Edit 메뉴가 Undo 를 켜 둔 채로 두고, 눌러도 아무 일도 없거나
+         *          이름이 같은 새 씬의 오브젝트를 덮어쓴다.
+         *          프리팹 격리 스택은 프리팹 창(`PrefabEditorPanel`)이 자기 미리보기 씬과 함께 들어 메인 씬이 바뀌어도 영향이 없다.
+         *          미저장은 씬 문서의 스택이 정한다. 비운 스택의 시작이 저장 지점이라 새 씬은 깨끗하다. 플레이 중에 바뀐 씬은 편집 씬이 아니고(게임의 레벨 이동),
+         *          그때 스택은 편집 씬의 내역을 맡겨 둔 채라(`CommandStack::suspendHistory`) 비워도 편집 씬의 미저장이 남는다. 지우면 Stop 뒤 종료 · 씬 열기가
+         *          묻지 않고 편집을 버린다. Stop 은 되돌린 씬을 본 세대로 직접 적는다(`EditorPlaySessionSubsystem::setState`).
+         */
+        [[nodiscard]] bool applySceneGeneration( uint64 generation );
 
         /**
          * @brief 활성 씬이 바뀌었다고 알립니다. 씬을 바꾼 모든 편집이 지나는 한 곳이다(기록 · 되돌리기 · 개발 명령). 미저장은 씬 문서의 판 번호가 정한다.
@@ -256,8 +261,7 @@ namespace sw::editor
         // 8) 뷰포트 카메라 북마크. 인덱스는 0~8이고 슬롯은 1~9다
         // ------------------------------------------------------------------------------
         void                  setCameraBookmark( uint32 slot, const CameraBookmark& bookmark );
-        const CameraBookmark* getCameraBookmark( uint32 slot ) const;
-        bool                  hasCameraBookmark( uint32 slot ) const;
+        const CameraBookmark* getCameraBookmark( uint32 slot ) const; ///< 빈 슬롯이면 nullptr
 
         // ------------------------------------------------------------------------------
         // 9) 컴포넌트 복사, 붙여 넣기, 프리셋(에디터 클립보드)

@@ -62,17 +62,19 @@ namespace sw::editor
 
             [[nodiscard]] static bool readExplorerLaunchCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
+                const ExplorerState* pState = findEditorState<ExplorerState>();
+                if ( pState == nullptr )
                     return false;
-                outValue = static_cast<float64>( getEditorState<ExplorerState>()._launchCount );
+                outValue = static_cast<float64>( pState->_launchCount );
                 return true;
             }
 
             [[nodiscard]] static bool readExplorerCommandWellFormed( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
+                const ExplorerState* pState = findEditorState<ExplorerState>();
+                if ( pState == nullptr )
                     return false;
-                const string_view command{ getEditorState<ExplorerState>()._lastCommand };
+                const string_view command{ pState->_lastCommand };
 #if defined( SW_PLATFORM_WINDOWS )
                 constexpr string_view kPrefix = "explorer.exe /select,\"";
                 // 경로 부분에 슬래시가 남으면 explorer 가 선택하지 않고 내 문서를 연다(`makeFileExplorerCommand` 의 함정).
@@ -88,11 +90,12 @@ namespace sw::editor
 
             static DevCommandResult runExplorerDryRun( const vector<string>& listArgument )
             {
-                bool       bDryRun       = false;
-                const bool bReadArgument = StringUtil::tryParseBool( listArgument[0], bDryRun );
-                if ( bReadArgument == false || editor::findSubsystem<EditorStateSubsystem>() == nullptr )
+                bool           bDryRun       = false;
+                const bool     bReadArgument = StringUtil::tryParseBool( listArgument[0], bDryRun );
+                ExplorerState* pState        = findEditorState<ExplorerState>();
+                if ( bReadArgument == false || pState == nullptr )
                     return DevCommandFailure::invalidArguments();
-                getEditorState<ExplorerState>()._bDryRun = bDryRun;
+                pState->_bDryRun = bDryRun;
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "explorer dry run %#", listArgument[0] );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
@@ -541,6 +544,8 @@ namespace sw::editor
 
     bool EditorAssetFileCommands::createFolder( const AbsolutePath& parentAbs, AbsolutePath& outFolderAbs )
     {
+        if ( parentAbs.empty() )
+            return false;
         outFolderAbs = makeUniquePath( parentAbs, "new_folder", "" );
         if ( FileUtil::ensureFolderExists( outFolderAbs ).has_value() )
             return true;
@@ -550,6 +555,8 @@ namespace sw::editor
 
     bool EditorAssetFileCommands::createAsset( const AbsolutePath& folderAbs, const EditorNewAssetTemplate& assetTemplate, AbsolutePath& outAssetAbs )
     {
+        if ( folderAbs.empty() )
+            return false;
         string text;
         if ( assetTemplate._pfnSourcePath == nullptr )
         {
@@ -1009,7 +1016,7 @@ namespace sw::editor
             // 이미 있는 애셋을 덮어쓰지 않는다. 같은 이름의 파일을 드롭해 폴더에 있던 것을 덮으면 아무 말 없이 사라지고,
             // 에디터의 임포트에는 되돌리기가 없으므로 그대로 잃는다. 빈 이름은 원자적으로 잡는다(`reserveUniquePath` - 고유 이름의 입구 하나).
             // 가져온 파일은 새 에셋이다(밖에서 든 머리는 이 프로젝트의 정체성이 아니다). 복사나 정체성 주기가 지면 잡은 자리를 지운다.
-            const AbsolutePath destinationPath = FileUtil::reserveUniquePath( plainPath.removeExtension(), PathText::getExtension( fileName ), FileEntryKind::File, 10000, "_" );
+            const AbsolutePath destinationPath = FileUtil::reserveUniquePath( plainPath.removeExtension(), PathText::getExtension( fileName ), FileEntryKind::File, EditorAssetFileCommandsInternal::kMaxUniqueSuffix, "_" );
             if ( EditorAssetFileCommandsInternal::finishNewAsset( destinationPath, destinationPath.empty() == false && FileUtil::copyFile( sourcePath, destinationPath ).has_value() ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorAssetFileCommands.FailedImport", "Failed to import: %#", sourcePath.c_str() );

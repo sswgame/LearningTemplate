@@ -168,7 +168,7 @@ namespace sw::editor
             return false;
         return commitEdit( "Remove Skin Layer", [this, index]()
         {
-            _selection._listSkinLayer.erase( _selection._listSkinLayer.begin() + static_cast<ptrdiff_t>( index ) );
+            VectorUtil::removeAt( _selection._listSkinLayer, index );
             return true;
         } );
     }

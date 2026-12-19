@@ -5,9 +5,11 @@
  *          서버 디버깅의 다음 단위(Inspector · Sync)와 확장 모듈(게임별 상태 보기)도 자기 .cpp 에 같은 한 줄을 둔다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/fixed_string.h"
 
 #include "Editor/Common/EditorExtensionRegistration.h"
 
@@ -47,6 +49,19 @@ namespace sw::editor
          * @details 탭 기록을 숨김 중에도 잇고 싶은 탭(Profiler 의 "Record while hidden")이 쓴다. 창을 닫으면 불리지 않는다.
          */
         virtual void updateWhileHidden( const MultiplayerTabContext& context ) { (void)context; }
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    /** @brief 다른 서버의 디버그 채널에 붙을 주소 · 토큰 편집 칸 한 쌍입니다(Inspector · Sync 탭). 토큰은 가려 보인다. */
+    struct MultiplayerChannelInput
+    {
+        fixed_string<constant::buffer::kMax64>  _address{}; ///< `127.0.0.1:<포트>`
+        fixed_string<constant::buffer::kMax128> _token{};
+
+        /** @brief 주소 칸과 토큰 칸을 한 줄에 그립니다(정의는 MultiplayerPanel.cpp — ImGui 를 쓰는 View). */
+        void draw();
     };
 } // namespace sw::editor
 

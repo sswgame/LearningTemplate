@@ -75,7 +75,7 @@ static void VolumetricFog::computeRay( float2 screenUv, out float3 outOrigin, ou
     outDirection                 = normalize( farPoint - outOrigin );
 }
 
-/** @brief 점광 · 스폿 하나가 이 자리에 비추는 산란 기여(rgb)입니다. 다른 종류(방향광 · 2D 빛 · 프로브)는 0 이다. 감쇠는 lighting.hlsli LightData::computeIncidence 와 같다. */
+/** @brief 점광 · 스폿 하나가 이 자리에 비추는 산란 기여(rgb)입니다. 다른 종류(방향광 · 2D 빛 · 프로브)는 0 이다. 감쇠는 ShadingMath 의 점 근사 빛 식이다(lighting.hlsli LightData::computeIncidence 와 한 벌). */
 static float3 VolumetricFog::computeLocalLight( LightData light, float3 worldPosition, float3 viewDirection, float anisotropy )
 {
     const uint   lightType = (uint)( light._directionType.w + 0.5f );

@@ -24,6 +24,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -45,8 +46,6 @@ namespace sw
             /** @brief CMake 인자 앞에 올 수 있는 글자(줄 처음 말고)와 값이 끝나는 글자입니다. */
             static constexpr string_view kCMakeArgumentBoundary = " \t\r\n\"(";
             static constexpr string_view kCMakeValueEnd         = " \t\r\n\")";
-            /** @brief 목록 원소 요소의 이름입니다(`<_listX><item>경로</item></_listX>` — 리플렉션 컨테이너 직렬화). */
-            static constexpr string_view kItemElement = "item";
 
             /**
              * @brief 엔진 설정의 `_listAssetSearchPriority` 가 모두 @p listDomain 안에 있으면 true 입니다. 아니거나 읽지 못하면 오류를 남기고 false 입니다.
@@ -768,7 +767,7 @@ namespace sw
             {
                 if ( isField( name ) )
                     listOpenField.emplace_back( name );
-                else if ( listOpenField.empty() == false && name == AssetReferenceFieldsInternal::kItemElement )
+                else if ( listOpenField.empty() == false && name == string_view{ kXMLItemTag } )
                     listOpenField.push_back( listOpenField.back() );
             }
             cursor = tagEnd;

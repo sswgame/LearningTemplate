@@ -29,16 +29,10 @@ namespace sw::editor
 
     void EditorViewportOverlayLayout::registerBar( const EditorOverlayBarState& defaultState )
     {
-        bool bDefaultKnown = false;
-        for ( EditorOverlayBarState& known : _listDefault )
-        {
-            if ( known._id == defaultState._id )
-            {
-                known         = defaultState;
-                bDefaultKnown = true;
-            }
-        }
-        if ( bDefaultKnown == false )
+        EditorOverlayBarState* pKnown = VectorUtil::findBy<&EditorOverlayBarState::_id>( _listDefault, defaultState._id );
+        if ( pKnown != nullptr )
+            *pKnown = defaultState;
+        else
             _listDefault.push_back( defaultState );
         if ( findBar( defaultState._id ) == nullptr )
             _listBar.push_back( defaultState );

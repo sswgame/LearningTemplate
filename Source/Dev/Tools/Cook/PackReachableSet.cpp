@@ -43,8 +43,6 @@ namespace sw
 
             /** @brief 항목 부모 칸입니다(`_base` — 같은 카탈로그의 id, 다른 파일이면 `파일#id` 로 참조 칸이 푼다). */
             static constexpr const utf8* kEntryBaseAttribute = "_base";
-            /** @brief 목록 원소 요소의 이름입니다(`<_listX><item>id</item></_listX>`). */
-            static constexpr const utf8* kItemElement = "item";
             /** @brief 두 낱말의 열쇠(`<앞>\t<뒤>` — 불린 항목의 이름 공간 · id)입니다. */
             static string makeTabKey( string_view first, string_view second )
             {
@@ -712,7 +710,7 @@ namespace sw
             if ( pKind != nullptr )
             {
                 Internal::appendNamedTokens( *pKind, child.getText(), inoutText );
-                for ( const XMLNode item : child.children( Internal::kItemElement ) )
+                for ( const XMLNode item : child.children( kXMLItemTag ) )
                 {
                     Internal::appendNamedTokens( *pKind, item.getText(), inoutText );
                 }

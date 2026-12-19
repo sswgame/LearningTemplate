@@ -6,6 +6,7 @@
  *          id 로 고르는 선택(씬 오브젝트 · 그래프 노드)은 `EditorSelectionSubsystem` 몫이다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -79,7 +80,7 @@ namespace sw::editor
             if ( isIn( list.size() ) == false )
                 return false;
             const int32 erased = _active;
-            list.erase( list.begin() + erased );
+            VectorUtil::removeAt( list, erased );
             const int32 lastIndex = static_cast<int32>( list.size() ) - 1;
             select( erased < lastIndex ? erased : lastIndex );
             return true;

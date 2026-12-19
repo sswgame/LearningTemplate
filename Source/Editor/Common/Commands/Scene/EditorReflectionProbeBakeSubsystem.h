@@ -2,7 +2,7 @@
  * @file EditorReflectionProbeBakeSubsystem.h
  * @brief 반사 프로브 베이크를 에디터 프레임에 프로브 단위로 나눠 진행하는 세션입니다. 커맨드 `lighting.bakeReflectionProbes` 가 시작합니다.
  * @details 돌고 있는가 · 편집 잠금 · 멈출 이유(씬이 바뀜 / 플레이 시작 / 잠금을 지나친 편집) · 끝난 횟수 · 끝 알림은 라이트 프로브 세션과 같은 틀(`EditorBakeSubsystem`)이 맡는다.
- *          프레임마다 프로브 하나를 GPU 로 찍고(`ReflectionProbeBaker::captureProbes` - 면 여섯을 그려 읽기), 풀기(half → float) · 접기 · 거르기는
+ *          프레임마다 프로브 하나를 GPU 로 찍고(`ReflectionProbeCapture::captureProbes` - 면 여섯을 그려 읽기), 풀기(half → float) · 접기 · 거르기는
  *          에디터 백그라운드 잡(`EditorReflectionProbeFilterInput::filter`)에 맡긴다. 잡이 끝난 프레임에 파일을 쓰고 프로브에 넘긴 뒤 다음 프로브를 찍는다(잡은 한 번에 하나라 같은 잠금 안에서 차례가 지켜진다).
  *          파일 쓰기(`AssetWriter`)는 에디터 서비스를 찾으므로 이 스레드에서 한다. 그래서 취소 때 접는 중이던 프로브는 파일도 남기지 않는다. 앞서 넘긴 프로브는 취소해도 남는다.
  *          상태줄 항목(`EditorStatusBarItems.cpp`)이 진행과 Cancel 단추를 보인다.
@@ -38,11 +38,6 @@ namespace sw::editor
 
         EditorReflectionProbeBakeSubsystem();
         ~EditorReflectionProbeBakeSubsystem() override;
-
-        /** @brief 이번 베이크의 프로브 수입니다. */
-        uint32 getProbeCount() const { return getTargetCount(); }
-        /** @brief 지금까지 처리한(구웠거나 실패한) 프로브 수입니다. */
-        uint32 getDoneProbeCount() const { return getStartedTargetCount(); }
 
     private:
         void        collectTargets( GameObjectManager& manager, vector<uint64>& outListObjectID ) const override;

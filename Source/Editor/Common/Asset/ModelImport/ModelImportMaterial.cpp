@@ -107,13 +107,7 @@ namespace sw::editor
     {
         if ( pMesh == nullptr )
             return VrmFirstPersonMode::Auto;
-        const size_t                             meshIndex = static_cast<size_t>( pMesh - data.meshes );
-        StringBuilder<constant::buffer::kMax256> nameBuilder;
-        if ( pMesh->name != nullptr && pMesh->name[0] != '\0' )
-            nameBuilder.append( pMesh->name );
-        else
-            nameBuilder.appendFormat( "mesh%#", static_cast<uint64>( meshIndex ) );
-        const string_view name = nameBuilder.view();
+        const string name = ModelImportUtil::makeMeshName( data, *pMesh );
         for ( const VrmFirstPersonMesh& annotated : avatar._listFirstPersonMesh )
         {
             if ( string_view( annotated._mesh ) == name )
@@ -547,29 +541,16 @@ namespace sw::editor
         if ( bSourcesWritten == false )
             return false;
 
-        XMLDocument   document;
-        const bool    bParsed    = document.parse( templateText );
-        const XMLNode root       = bParsed ? document.getRoot( "MaterialDef" ) : XMLNode{};
-        const XMLNode properties = root.isValid() ? root.findChild( "_properties" ) : XMLNode{};
-        if ( properties.isValid() == false )
+        XMLDocument            document;
+        MaterialTemplateEditor editor;
+        if ( editor.parse( document, templateText ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate2", "glTF '%#': the PBR material template is not a material", sourcePath.str() );
             return false;
         }
-        root.setAttribute( "name", fileStem );
-        // 견본에 없는 프로퍼티는 조용히 건너뛰지 않는다 — 견본과 이 표가 어긋나면 값이 기본값으로 남은 머티리얼이 나온다.
-        bool bMissingProperty = false;
-        auto setAttribute     = [&]( MaterialStandardProperty property, const utf8* pAttribute, const string& value )
-        {
-            const XMLNode item = ToonMaterialDef::findMaterialProperty( properties, MaterialStandardPropertyInfo::getName( property ) );
-            if ( item.isValid() == false )
-            {
-                bMissingProperty = true;
-                return;
-            }
-            if ( value.empty() == false )
-                item.setAttribute( pAttribute, string_view( value ) );
-        };
+        editor._root.setAttribute( "name", fileStem );
+        auto setAttribute = [&]( MaterialStandardProperty property, const utf8* pAttribute, const string& value )
+        { editor.setProperty( MaterialStandardPropertyInfo::getName( property ), pAttribute, value ); };
         setAttribute( MaterialStandardProperty::Color, "defaultValue", ModelImportUtil::formatMaterialColor( pbr._baseColor ) );
         setAttribute( MaterialStandardProperty::Roughness, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._roughness ) );
         setAttribute( MaterialStandardProperty::Metallic, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._metallic ) );
@@ -577,23 +558,16 @@ namespace sw::editor
         setAttribute( MaterialStandardProperty::OcclusionStrength, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._occlusionStrength ) );
         setAttribute( MaterialStandardProperty::AlphaCutoff, "defaultValue", ModelImportUtil::formatMaterialNumber( pbr._alphaCutoff ) );
         // glTF alphaMode · doubleSided 는 머티리얼의 칸이다(MASK 는 `Mask`, 양면은 컬 없음 + 양면 조명).
-        root.setAttribute( "alphaMode", pbr._bAlphaCutoff == SW_TRUE ? "Mask" : "Opaque" );
-        if ( pbr._bTwoSided == SW_TRUE )
-        {
-            root.setAttribute( "cullMode", "None" );
-            root.setAttribute( "twoSidedLighting", "true" );
-        }
+        editor.setRenderState( pbr._bAlphaCutoff == SW_TRUE ? "Mask" : "Opaque", pbr._bTwoSided == SW_TRUE );
         setAttribute( MaterialStandardProperty::AlbedoMap, "assetPath", albedoPath );
         setAttribute( MaterialStandardProperty::NormalMap, "assetPath", normalPath );
         setAttribute( MaterialStandardProperty::OrmMap, "assetPath", ormPath );
-        if ( bMissingProperty )
+        if ( editor._bMissingProperty )
         {
             SW_LOG_ERROR_ID( "ModelImporter.GlTFPBRMaterialTemplate3", "glTF '%#': the PBR material template lacks a property the importer fills", sourcePath.str() );
             return false;
         }
-        StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-        fileNameBuilder.appendFormat( "%#.material", fileStem );
-        const AbsolutePath materialPath = sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
+        const AbsolutePath materialPath = makeSlotPath( sideFolder, fileStem );
         if ( writeSharedMaterial( assetPaths, document.saveToString(), templateText, templatePath, fileStem, sourcePath, sideFolder ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.FailedWritePBRMaterial", "Failed to write PBR material %#", materialPath.c_str() );
@@ -666,9 +640,7 @@ namespace sw::editor
 
     bool ModelImportMaterial::writeSharedMaterial( const AssetPaths& assetPaths, string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder )
     {
-        StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-        fileNameBuilder.appendFormat( "%#.material", fileStem );
-        const AbsolutePath slotPath = sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
+        const AbsolutePath slotPath = makeSlotPath( sideFolder, fileStem );
         // 원본 `.meta` 가 이 슬롯을 손 머티리얼로 바꿨으면(`_listMaterialRemap`, 유니티 externalObjects) 슬롯이 그 머티리얼을 가리키고 만든 값은 쓰지 않는다.
         AssetMeta sourceMeta;
         if ( AssetImportPathFilter::readSourceMeta( sourcePath, sourceMeta ) == false )
@@ -694,11 +666,16 @@ namespace sw::editor
         return ImportedAssetStore::writeResultText( slotPath, makeSlotMaterialText( fileStem, assetPaths.toAssetID( sharedPath ) ) );
     }
 
-    string ModelImportMaterial::findSharedMaterial( const AbsolutePath& sideFolder, string_view fileStem )
+    AbsolutePath ModelImportMaterial::makeSlotPath( const AbsolutePath& sideFolder, string_view fileStem )
     {
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
         fileNameBuilder.appendFormat( "%#.material", fileStem );
-        const AbsolutePath slotPath = sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
+        return sideFolder.join( ModelImportUtil::kMaterialFolder ).join( fileNameBuilder.view() );
+    }
+
+    string ModelImportMaterial::findSharedMaterial( const AbsolutePath& sideFolder, string_view fileStem )
+    {
+        const AbsolutePath slotPath = makeSlotPath( sideFolder, fileStem );
         string             text;
         XMLDocument        document;
         if ( FileUtil::readTextFile( slotPath, text ).has_value() == false || document.parse( text ) == false )

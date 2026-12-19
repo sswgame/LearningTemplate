@@ -68,7 +68,7 @@ namespace sw::editor
         return ProcessCommand::fromSearchPath( "git", { "lfs", "unlock", "--", string( repositoryPath ) } );
     }
 
-    ProcessCommand GitSourceControlProvider::makeProbeCommand()
+    ProcessCommand GitChangeCommands::makeProbeCommand()
     {
         return ProcessCommand::fromSearchPath( "git", { "--version" } );
     }

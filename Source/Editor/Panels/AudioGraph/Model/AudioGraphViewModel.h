@@ -49,8 +49,6 @@ namespace sw::editor
     class AudioGraphViewModel : public EditorDocumentModel<AudioGraphDef>
     {
     public:
-        /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         /** @brief 옮긴 것으로 보는 위치 차이(캔버스 좌표)입니다. 부동소수 반올림을 고침으로 읽지 않는다. */
         static constexpr float32 kMoveEpsilon = 0.5f;
 
@@ -177,11 +175,6 @@ namespace sw::editor
         ToolAssetLoadResult readDocument( string_view path, AudioGraphDef& outStaged, string& outStatus ) const override;
         /** @brief 읽은 그래프를 사본으로 받고 고른 노드 · 놓을 노드 · 쌓인 편집을 비웁니다. */
         void applyDocument( string_view path, AudioGraphDef&& staged, ToolAssetLoadResult result ) noexcept override;
-        /**
-         * @brief 편집 알림 창구입니다 — 알리면 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
-         * @details 이 모델의 편집 연산만 쓴다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.
-         */
-        const DocumentEditRecorder& getEditRecorder() const;
         /** @brief 고친 일을 쌓습니다. 한 그리기 안의 여러 편집은 마지막 이름 하나로 넘긴다(되돌리기 한 단계). */
         void recordEdit( const utf8* pLabel ) { _pendingEdit = AudioGraphEdit{ pLabel }; }
         /** @brief 노드 번호로 든 고름 · 놓을 노드를 풉니다(그래프를 통째로 바꾸거나 노드를 지웠을 때). */
@@ -212,14 +205,13 @@ namespace sw::editor
         static void replaceNodeReferences( AudioGraphDef& inoutDef, const hashed_string& oldName, const hashed_string& newName );
 
     private:
-        AudioGraphDef               _editGraph;                ///< 고치는 중인 그래프 사본(파일에서 읽음)
-        EditorGraphNodeIDTable      _nodeIDs;                  ///< 노드 번호 → 캔버스 id(`rebuildNodeIDs` 가 맞춘다)
-        vector<uint32>              _listOrder;                ///< 처리 순서 버퍼
-        AudioPlayingID              _previewID;                ///< 미리 듣기의 재생 id 다(0 = 없음).
-        AudioGraphEdit              _pendingEdit;              ///< 패널이 아직 가져가지 않은 편집
-        ListSelection               _selectedNode;             ///< 고른 노드 번호(-1 = 없음)
-        int32                       _pendingPlacedNode;        ///< 다음 캔버스 프레임에서 위치를 정할 새 노드 번호(-1 = 없음)
-        int32                       _placingNode;              ///< 이번 캔버스 프레임에 위치를 정하는 노드 번호(-1 = 없음). `beginCanvasFrame` 만 바꾼다
-        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
+        AudioGraphDef          _editGraph;         ///< 고치는 중인 그래프 사본(파일에서 읽음)
+        EditorGraphNodeIDTable _nodeIDs;           ///< 노드 번호 → 캔버스 id(`rebuildNodeIDs` 가 맞춘다)
+        vector<uint32>         _listOrder;         ///< 처리 순서 버퍼
+        AudioPlayingID         _previewID;         ///< 미리 듣기의 재생 id 다(0 = 없음).
+        AudioGraphEdit         _pendingEdit;       ///< 패널이 아직 가져가지 않은 편집
+        ListSelection          _selectedNode;      ///< 고른 노드 번호(-1 = 없음)
+        int32                  _pendingPlacedNode; ///< 다음 캔버스 프레임에서 위치를 정할 새 노드 번호(-1 = 없음)
+        int32                  _placingNode;       ///< 이번 캔버스 프레임에 위치를 정하는 노드 번호(-1 = 없음). `beginCanvasFrame` 만 바꾼다
     };
 } // namespace sw::editor

@@ -24,13 +24,9 @@ namespace sw::editor
         uint32 _nextSibling{ 0 }; ///< 다음 형제 노드 번호(없으면 `kNoParent`)
         uint16 _depth{ 0 };       ///< 겹(스레드의 바깥 구간이 0)
 
-        // 녹화한 사건을 호출 트리로 접습니다(유니티 Profiler Hierarchy · 언리얼 Insights Callers/Callees).
-        // 사건은 스레드마다 시작 시각 순이고 겹(`_depth`)을 지닌다. 겹 d 의 사건은 바로 앞의 겹 d - 1 사건 안에 있다 — 쌓은 경로의 길이를 겹에
         /** @brief 부모 · 자식 · 형제가 없음을 뜻하는 노드 번호입니다. */
         static constexpr uint32 kNoParent = 0xFFFFFFFFu;
 
-        /** @brief @p listThread 의 사건을 호출 트리로 접어 @p outListNode 에 채웁니다(먼저 비운다). 스레드마다 루트가 여럿일 수 있다. */
-        static void compute( const vector<ProfilerTimelineThread>& listThread, vector<ProfilerCallNode>& outListNode );
         /** @brief 형제를 합 시간이 큰 순으로 다시 잇습니다(노드 번호는 그대로, `_firstChild` · `_nextSibling` 만 바뀐다). */
         static void sortChildrenByTotal( vector<ProfilerCallNode>& inoutListNode );
         /** @brief 루트 노드 번호(불린 적이 있는 것만)를 스레드 순 · 합 시간이 큰 순으로 @p outListRoot 에 담습니다. */
@@ -51,7 +47,11 @@ namespace sw::editor
     public:
         /** @brief 창 크기를 @p frameCapacity 프레임으로 정하고 모두 비웁니다(0 은 1 로 본다). */
         void reset( uint32 frameCapacity );
-        /** @brief 한 프레임의 사건(`ProfilerTimeline::collectRecentFrames( 1, … )`)을 더하고, 창을 넘친 가장 오래된 프레임을 뺍니다. */
+        /**
+         * @brief 한 프레임의 사건(`ProfilerTimeline::collectRecentFrames( 1, … )`)을 호출 트리에 더하고, 창을 넘친 가장 오래된 프레임을 뺍니다.
+         * @details 유니티 Profiler Hierarchy · 언리얼 Insights Callers/Callees 처럼 같은 부모 아래 같은 구간은 한 노드로 접고, 자기 시간은 자식 구간을 뺀 값이다.
+         *          사건은 스레드마다 시작 시각 순이고 겹 d 의 사건은 바로 앞의 겹 d - 1 사건 안에 있다.
+         */
         void addFrame( const vector<ProfilerTimelineThread>& listThread );
         /** @brief 형제를 합 시간 큰 순으로 다시 잇고 루트 목록을 다시 짓습니다. 표시 갱신 주기에만 부릅니다. */
         void refreshOrder();
@@ -82,16 +82,16 @@ namespace sw::editor
         uint32 getOrCreateNode( uint32 parent, uint32 threadIndex, uint32 slot, uint16 depth );
         /** @brief 이름 @p name 인 스레드 번호입니다. 없으면 더합니다. */
         uint32 getOrCreateThread( const string& name );
+        /** @brief 이번 프레임 몫 @p inoutListContribution 에서 노드 @p node 의 몫 번호입니다. 없으면 빈 몫을 더합니다. */
+        uint32 getOrCreateContribution( vector<Contribution>& inoutListContribution, uint32 node );
 
     private:
         vector<ProfilerCallNode>    _listNode;
-        vector<uint32>              _listRootNode;   ///< 모든 루트 노드(만든 순서). 합칠 때 찾는 곳이다
-        vector<uint32>              _listRoot;       ///< 표시용 루트(`refreshOrder` 가 정렬한다)
-        vector<string>              _listThreadName; ///< 창 안의 스레드 번호 → 이름
-        deque<vector<Contribution>> _listFrame;      ///< 창 안의 프레임마다 더한 몫(오래된 것 먼저)
-        vector<ProfilerCallNode>    _listFrameNode;  ///< 한 프레임을 접은 트리(다시 쓰는 버퍼)
-        vector<uint32>              _listFrameMap;   ///< 한 프레임 트리의 노드 → 창 노드(다시 쓰는 버퍼)
-        vector<uint32>              _listThreadMap;  ///< 한 프레임의 스레드 번호 → 창 스레드 번호(다시 쓰는 버퍼)
+        vector<uint32>              _listRootNode;         ///< 모든 루트 노드(만든 순서). 합칠 때 찾는 곳이다
+        vector<uint32>              _listRoot;             ///< 표시용 루트(`refreshOrder` 가 정렬한다)
+        vector<string>              _listThreadName;       ///< 창 안의 스레드 번호 → 이름
+        deque<vector<Contribution>> _listFrame;            ///< 창 안의 프레임마다 더한 몫(오래된 것 먼저)
+        vector<uint32>              _listNodeContribution; ///< 창 노드 → 이번 프레임 몫 번호(없으면 `kNoParent`, 프레임마다 되돌리는 버퍼)
         uint32                      _frameCapacity{ 1 };
     };
 } // namespace sw::editor

@@ -11,7 +11,6 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/GameConfig.h"
@@ -27,13 +26,13 @@ namespace sw::editor
     void ProjectSettingsPage::open( AssetWriter& writer )
     {
         _bOpened = true;
-        writer.capture( _absolutePath );
+        writer.capture( _entry._absolutePath );
         if ( _entry.isTable() )
         {
-            const expected<void> opened = _tableDocument.open( _absolutePath );
+            const expected<void> opened = _tableDocument.open( _entry._absolutePath );
             _bTypeFound                 = opened.has_value();
             if ( opened.has_value() == false )
-                SW_LOG_WARNING_ID( "ProjectSettingsPanel.ProjectSettingsTableCouldNot", "Project settings: %# could not be opened - %#", _absolutePath.c_str(), opened.error() );
+                SW_LOG_WARNING_ID( "ProjectSettingsPanel.ProjectSettingsTableCouldNot", "Project settings: %# could not be opened - %#", _entry._absolutePath.c_str(), opened.error() );
             return;
         }
         const TypeInfo* pType = editor::getSubsystem<TypeRegistry>().findType( hashed_string( _entry._typeName.c_str() ) );
@@ -42,8 +41,8 @@ namespace sw::editor
             _bTypeFound = false;
             return;
         }
-        if ( _document.open( *pType, _absolutePath, _entry._elementName ) == ReadResult::Invalid )
-            SW_LOG_WARNING_ID( "ProjectSettingsPanel.ProjectSettingsCouldNot", "Project settings: %# could not be opened - see the errors above", _absolutePath.c_str() );
+        if ( _document.open( *pType, _entry._absolutePath, _entry._elementName ) == ReadResult::Invalid )
+            SW_LOG_WARNING_ID( "ProjectSettingsPanel.ProjectSettingsCouldNot", "Project settings: %# could not be opened - see the errors above", _entry._absolutePath.c_str() );
     }
 
     bool ProjectSettingsPage::saveDocument( AssetWriter& writer, bool& outApplied )
@@ -55,7 +54,7 @@ namespace sw::editor
         // 호스트가 파일에서 읽은 설정(EngineConfig · GameConfig …)이면 제자리에서 다시 읽는다.
         // 방금 쓴 파일을 다시 읽지 못하면(Failed) 읽는 쪽이 오류를 남겼다 — 적용되지 않은 것이다.
         ConfigHotReloadSubsystem* pConfigReload = editor::findSubsystem<ConfigHotReloadSubsystem>();
-        outApplied                              = pConfigReload != nullptr && pConfigReload->reloadChangedFile( _absolutePath.str() ) == ReloadResult::Reloaded;
+        outApplied                              = pConfigReload != nullptr && pConfigReload->reloadChangedFile( _entry._absolutePath.str() ) == ReloadResult::Reloaded;
         return true;
     }
 
@@ -65,7 +64,7 @@ namespace sw::editor
             return _document.tryMakeDifferenceText();
         string text = _tableDocument.makeText();
         if ( text.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the table has no text (not open, or a value cannot be written)", _absolutePath.c_str() } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the table has no text (not open, or a value cannot be written)", _entry._absolutePath.c_str() } );
         return text;
     }
 
@@ -78,7 +77,7 @@ namespace sw::editor
 
     void ProjectSettingsPage::revert( AssetWriter& writer )
     {
-        writer.capture( _absolutePath ); // 디스크에서 다시 읽는다
+        writer.capture( _entry._absolutePath ); // 디스크에서 다시 읽는다
         if ( _entry.isTable() )
         {
             const expected<void> reverted = _tableDocument.revert();
@@ -138,7 +137,6 @@ namespace sw::editor
             pPackPage->_entry._elementName            = PackEngineSettings::kElementName;
             pPackPage->_entry._relativePath           = PathText::joinPath( constant::path::kContentFolder, *packFileID );
             pPackPage->_entry._absolutePath           = *packFilePath;
-            pPackPage->_absolutePath                  = pPackPage->_entry._absolutePath;
             pPackPage->_bTypeFound                    = registry.findType( PackEngineSettings::StaticType()->_name ) != nullptr;
             outListPage.push_back( std::move( pPackPage ) );
         }
@@ -161,14 +159,8 @@ namespace sw::editor
         {
             unique_ptr<ProjectSettingsPage> pPage = make_unique<ProjectSettingsPage>( stack, readInteraction );
             pPage->_entry                         = std::move( entry );
-            pPage->_absolutePath                  = pPage->_entry._absolutePath;
             pPage->_bTypeFound                    = pPage->_entry.isTable() || registry.findType( hashed_string( pPage->_entry._typeName.c_str() ) ) != nullptr;
             outListPage.push_back( std::move( pPage ) );
         }
-    }
-
-    ProjectSettingsWatchValues& ProjectSettingsPage::getWatchValues()
-    {
-        return getEditorState<ProjectSettingsWatchValues>();
     }
 } // namespace sw::editor

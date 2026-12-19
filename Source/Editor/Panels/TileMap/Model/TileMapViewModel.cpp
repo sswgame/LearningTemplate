@@ -107,13 +107,9 @@ namespace sw::editor
 
     bool TileMapViewModel::saveDocument( AssetWriter& writer )
     {
-        if ( EditorToolAssetCommands::saveToolDocument( writer, captureMapData(), _pathBuffer.c_str() ) == false )
-        {
-            _status = SW_LOCKEY( "EditorTileMap", "SaveFailedStatus" );
-            return false;
-        }
-        _status = SW_LOCKEYFORMAT( "EditorTileMap", "SavedStatus", TextArgumentList().addText( "path", _pathBuffer.c_str() ) );
-        return true;
+        const bool bSaved = EditorToolAssetCommands::saveToolDocument( writer, captureMapData(), _pathBuffer.c_str() );
+        _status           = EditorToolAssetCommands::describeSaveResult( bSaved, _pathBuffer.c_str() );
+        return bSaved;
     }
 
     string TileMapViewModel::captureText() const
@@ -383,7 +379,7 @@ namespace sw::editor
             const bool bLayerSelected = _layer == PaintLayer::Data && _dataLayerIndex >= 0 && static_cast<size_t>( _dataLayerIndex ) < _map._listDataLayer.size();
             if ( bLayerSelected == false )
                 return false;
-            _map._listDataLayer.erase( _map._listDataLayer.begin() + _dataLayerIndex );
+            VectorUtil::removeAt( _map._listDataLayer, _dataLayerIndex );
             _dataLayerIndex = MathUtil::min( _dataLayerIndex, static_cast<int32>( _map._listDataLayer.size() ) - 1 );
             if ( _dataLayerIndex < 0 )
             {
@@ -833,12 +829,6 @@ namespace sw::editor
     bool TileMapViewModel::hasDocumentFile( string_view path )
     {
         return EditorToolAssetCommands::hasToolDocument( path );
-    }
-
-    const DocumentEditRecorder& TileMapViewModel::getEditRecorder() const
-    {
-        SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`registerDocumentEditRecorder`)
-        return *_pEditRecorder;
     }
 
     void TileMapViewModel::commitName()

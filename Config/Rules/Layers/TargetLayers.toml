@@ -36,7 +36,7 @@ gameframeworkdev = ["Dev/Tools", "Editor", "Host/ModuleManager", "Host/App", "Ho
 kit = ["Dev", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Game/Framework/Plugin", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/GraphicsCore/ShaderSourceAsset.h", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
 game = ["Dev/Engine", "Dev/Tools", "Editor", "Host/ModuleManager", "Host/App", "Host/Server", "Programs", "Game/Framework/Plugin", "Dev/Game", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/GraphicsCore/ShaderSourceAsset.h", "Engine/Graphics/DebugDraw", "Core/Time/MonotonicClock.h"]
 # 에디터 확장(키트의 `Editor/` · `Game/Framework/Plugin/Editor`)도 게임 코드 곁이라 GPU 칸을 보지 않는다 — 에디터 본체(`editor`)는 RHI 를 보지만 확장은 에디터 창구
-# (`EditorPreviewViewport::requestImageFile` · `EditorViewSurface::registerImage`)로만 닿는다(언리얼 에디터 플러그인이 RHI 모듈 대신 에디터 모듈을 의존하는 자리).
+# (`EditorPreviewViewport::requestImageFile` · `EditorViewImageSlot`)로만 닿는다(언리얼 에디터 플러그인이 RHI 모듈 대신 에디터 모듈을 의존하는 자리).
 editorextension = ["Host/ModuleManager", "Host/App", "Host/Server", "Game/Samples", "Programs", "Engine/Graphics/RHI", "Engine/Graphics/Shader", "Engine/GraphicsCore/ShaderSourceAsset.h"]
 # 전용 서버 구성은 오디오 · 렌더러 · 런타임 UI · 클라이언트 전용 소스 헤더를 읽지 않는다 — 이음매는 `IEngineAudio` · `ISoundPlayer` · `IEngineRenderer` · `IEngineUI` 와 게임 코드의 창구다.
 # Server 타깃 구성의 모든 타깃이 더 받는다(`sw_apply_target_layer_guard`). 서버가 짓지 않는 엔진 폴더는 여기 적지 않는다. 생성기가 CMake 가 그 소스를 빼는 칸

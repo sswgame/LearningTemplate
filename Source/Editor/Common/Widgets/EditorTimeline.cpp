@@ -46,10 +46,13 @@ namespace sw::editor
 
             static float64 computeSpan( const EditorTimeline& desc ) { return MathUtil::max( desc._viewEnd - desc._viewBegin, kMinSpan ); }
 
-            static float32 computeX( const EditorTimeline& desc, const Strip& strip, float64 time )
+            /** @brief 보이는 범위 [@p viewBegin, @p viewEnd] 의 @p time 이 폭 @p width 인 띠(왼쪽 @p left)에서 놓이는 화면 x 입니다. 눈금자 · 행 칸이 같은 식을 쓴다. */
+            static float32 mapTimeToX( float64 viewBegin, float64 viewEnd, float32 left, float32 width, float64 time )
             {
-                return strip._left + static_cast<float32>( ( time - desc._viewBegin ) / computeSpan( desc ) * static_cast<float64>( strip._width ) );
+                return left + static_cast<float32>( ( time - viewBegin ) / MathUtil::max( viewEnd - viewBegin, kMinSpan ) * static_cast<float64>( width ) );
             }
+
+            static float32 computeX( const EditorTimeline& desc, const Strip& strip, float64 time ) { return mapTimeToX( desc._viewBegin, desc._viewEnd, strip._left, strip._width, time ); }
 
             static float64 findTimeAtX( const EditorTimeline& desc, const Strip& strip, float32 x )
             {
@@ -368,8 +371,7 @@ namespace sw::editor
 
     float32 EditorTimelineRowArea::computeX( float64 time ) const
     {
-        const float64 span = MathUtil::max( _viewEnd - _viewBegin, EditorTimelineInternal::kMinSpan );
-        return _left + static_cast<float32>( ( time - _viewBegin ) / span * static_cast<float64>( _right - _left ) );
+        return EditorTimelineInternal::mapTimeToX( _viewBegin, _viewEnd, _left, _right - _left, time );
     }
 
     EditorTimelineResult EditorTimeline::drawRuler( EditorTimelineState& state ) const

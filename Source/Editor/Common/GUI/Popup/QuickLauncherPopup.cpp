@@ -46,11 +46,6 @@ namespace sw::editor
             static constexpr float32 kPaletteColumns       = 77.0f; ///< Command Palette 창 폭(글자 칸)
             static constexpr float32 kPaletteRows          = 19.0f; ///< Command Palette 창 높이(줄)
             static constexpr float32 kPaletteDetailColumns = 24.0f; ///< Command Palette 오른쪽 끝의 설명 열이 차지하는 글자 칸 수
-            static constexpr Color   kSelectedRowBg{ Color::fromBytes( 40, 75, 130, 220 ) };
-            static constexpr Color   kSelectedRowBorder{ Color::fromBytes( 80, 140, 240, 255 ) };
-            static constexpr Color   kTitleText{ Color::fromBytes( 240, 240, 245, 255 ) };
-            static constexpr Color   kDetailText{ Color::fromBytes( 150, 155, 170, 200 ) };
-            static constexpr Color   kGameObjectBadge{ 0.95f, 0.85f, 0.30f, 1.0f };
 
             /**
              * @brief 결과 줄의 열 위치를 글자 크기 · 배율에서 정합니다.
@@ -79,10 +74,10 @@ namespace sw::editor
             static Color getCategoryColor( const EditorSearchItem& item )
             {
                 if ( item._source == EditorSearchSource::SceneObject )
-                    return kGameObjectBadge;
+                    return SW_THEME_COLOR( "Base", "Highlight" );
                 if ( item._source == EditorSearchSource::Asset )
                     return EditorThemeUtil::getAssetTypeColor( item._kind );
-                return kDetailText; // 명령 · 창은 중립 회색(강조색은 데이터에만)
+                return SW_THEME_COLOR( "Base", "TextMuted" ); // 명령 · 창은 중립 회색(강조색은 데이터에만)
             }
 
             /** @brief 목록의 가장 넓은 종류 표시 폭을 @p inoutWidest 에 모읍니다. 같은 종류가 이어지면 한 번만 잰다. */
@@ -128,8 +123,8 @@ namespace sw::editor
 
                 if ( bSelected )
                 {
-                    pDrawList->AddRectFilled( cursor, ImVec2( cursor.x + availW, cursor.y + itemH ), EditorColorUtil::toImU32( kSelectedRowBg ), 4.0f );
-                    pDrawList->AddRect( cursor, ImVec2( cursor.x + availW, cursor.y + itemH ), EditorColorUtil::toImU32( kSelectedRowBorder ), 4.0f );
+                    pDrawList->AddRectFilled( cursor, ImVec2( cursor.x + availW, cursor.y + itemH ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "SelectionBg" ) ), 4.0f );
+                    pDrawList->AddRect( cursor, ImVec2( cursor.x + availW, cursor.y + itemH ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ), 4.0f );
                 }
 
                 const Color                            categoryColor = getCategoryColor( item );
@@ -139,14 +134,48 @@ namespace sw::editor
                 pDrawList->AddText( ImVec2( cursor.x + layout._badgeX, textY ), EditorColorUtil::toImU32( categoryColor ), badge.c_str() );
 
                 pDrawList->PushClipRect( ImVec2( cursor.x + layout._titleX, cursor.y ), ImVec2( cursor.x + layout._titleClipRight, cursor.y + itemH ), true );
-                pDrawList->AddText( ImVec2( cursor.x + layout._titleX, textY ), EditorColorUtil::toImU32( kTitleText ), item._title.c_str() );
+                pDrawList->AddText( ImVec2( cursor.x + layout._titleX, textY ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ), item._title.c_str() );
                 pDrawList->PopClipRect();
 
                 pDrawList->PushClipRect( ImVec2( cursor.x + layout._detailX, cursor.y ), ImVec2( cursor.x + availW, cursor.y + itemH ), true );
-                pDrawList->AddText( ImVec2( cursor.x + layout._detailX, textY ), EditorColorUtil::toImU32( kDetailText ), item._detail.c_str() );
+                pDrawList->AddText( ImVec2( cursor.x + layout._detailX, textY ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) ), item._detail.c_str() );
                 pDrawList->PopClipRect();
 
                 return ImGui::InvisibleButton( "##itemBtn", ImVec2( availW, itemH ) );
+            }
+
+            /**
+             * @brief 걸러 낸 결과를 가상 목록으로 그립니다. 줄 모양은 @p drawRow(항목, 골랐나)가 그리고 눌렀으면 true 를 돌려준다. 두 입구(Quick Open · 팔레트)가 함께 쓴다.
+             * @return 줄을 눌렀으면 true 입니다(그 줄을 고른다).
+             */
+            template <typename TDrawRow>
+            static bool drawResultList( const EditorSectionDesc& resultsDesc, const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding, ListSelection& inoutSelection,
+                                        EditorListScrollFollow& inoutScrollFollow, TDrawRow&& drawRow )
+            {
+                bool bClicked = false;
+                if ( const EditorChildScope results = EditorChrome::beginSection( resultsDesc ) )
+                {
+                    EditorVirtualList virtualList( static_cast<int32>( listFiltered.size() ) ); // 후보 전부(에셋 수천)에서 보이는 줄만 그린다
+                    virtualList.includeItemByIndex( inoutSelection.get() );                     // 키로 고른 줄은 화면 밖이어도 그려 그 자리로 스크롤한다(Enter 가 그 줄을 실행한다)
+                    while ( virtualList.step() )
+                    {
+                        for ( int32 itemIndex = virtualList.getBegin(); itemIndex < virtualList.getEnd(); ++itemIndex )
+                        {
+                            const bool          bSelected = inoutSelection.isSelected( itemIndex );
+                            const EditorIDScope idScope( itemIndex );
+                            if ( drawRow( *listFiltered[static_cast<size_t>( itemIndex )], bSelected ) )
+                            {
+                                inoutSelection.select( itemIndex );
+                                bClicked = true;
+                            }
+                            if ( bSelected && inoutScrollFollow.takeScrollTo( itemIndex ) )
+                                ImGui::SetScrollHereY( 0.5f );
+                        }
+                    }
+                    if ( listFiltered.empty() )
+                        EditorWidgets::drawEmptyHint( bIndexOutstanding ? SW_LOCKEY( "EdCommon", "QuickOpenIndexing" ) : SW_LOCKEY( "EdCommon", "QuickOpenNoMatches" ) );
+                }
+                return bClicked;
             }
 
             /**
@@ -189,7 +218,7 @@ namespace sw::editor
 
     void QuickLauncherPopup::open( QuickLauncherMode mode )
     {
-        QuickLauncherPopup* pPopup = EditorPopupSubsystem::getInEditorScope().findPopup<QuickLauncherPopup>( kPopupID );
+        QuickLauncherPopup* pPopup = getInEditorScope<EditorPopupSubsystem>().findPopup<QuickLauncherPopup>( kPopupID );
         if ( pPopup == nullptr )
             return;
         // 다른 입구로 열려 있으면 닫았다 다시 열어 제공자 순서 · 검색 칸을 그 입구로 새로 맞춘다(VS Code 의 Ctrl+P 에서 Ctrl+Shift+P).
@@ -201,12 +230,12 @@ namespace sw::editor
 
     void QuickLauncherPopup::close()
     {
-        EditorPopupSubsystem::getInEditorScope().closePopup( kPopupID );
+        getInEditorScope<EditorPopupSubsystem>().closePopup( kPopupID );
     }
 
     void QuickLauncherPopup::toggle( QuickLauncherMode mode )
     {
-        QuickLauncherPopup* pPopup      = EditorPopupSubsystem::getInEditorScope().findPopup<QuickLauncherPopup>( kPopupID );
+        QuickLauncherPopup* pPopup      = getInEditorScope<EditorPopupSubsystem>().findPopup<QuickLauncherPopup>( kPopupID );
         const bool          bOpenInMode = pPopup != nullptr && pPopup->EditorPopup::isOpen() && pPopup->_mode == mode;
         if ( bOpenInMode )
             pPopup->EditorPopup::close();
@@ -216,12 +245,12 @@ namespace sw::editor
 
     bool QuickLauncherPopup::isOpen()
     {
-        return EditorPopupSubsystem::getInEditorScope().isPopupOpen( kPopupID );
+        return getInEditorScope<EditorPopupSubsystem>().isPopupOpen( kPopupID );
     }
 
     bool QuickLauncherPopup::isIndexing()
     {
-        EditorPopupSubsystem&     popups = EditorPopupSubsystem::getInEditorScope();
+        EditorPopupSubsystem&     popups = getInEditorScope<EditorPopupSubsystem>();
         const QuickLauncherPopup* pPopup = popups.findPopup<QuickLauncherPopup>( kPopupID );
         return pPopup != nullptr && popups.isPopupOpen( kPopupID ) && pPopup->_fileIndexJob.isPending();
     }
@@ -288,94 +317,39 @@ namespace sw::editor
 
     bool QuickLauncherPopup::drawResults( const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding )
     {
-        using Internal                          = QuickLauncherPopupInternal;
-        const int32               filteredCount = static_cast<int32>( listFiltered.size() );
-        bool                      bClicked      = false;
+        using Internal = QuickLauncherPopupInternal;
         editor::EditorSectionDesc resultsDesc{};
         resultsDesc._pID = "##qlResults";
-        if ( const EditorChildScope results = EditorChrome::beginSection( resultsDesc ) )
+        return Internal::drawResultList( resultsDesc, listFiltered, bIndexOutstanding, _selectedIndex, _scrollFollow, [this]( const EditorSearchItem& item, bool bSelected )
         {
             // 열 위치는 후보 전체의 가장 넓은 종류 표시와 글자 크기에서 정한다 — 걸러 낸 결과로 재면 칠 때마다 이름 열이 좌우로 움직인다
             // (VS Code Quick Open · 언리얼 팔레트도 열을 입력과 무관하게 고정). 고정 x 는 배율 · 글꼴이 바뀌면 겹친다.
-            const QuickLauncherRowLayout layout = Internal::makeRowLayout( ImGui::GetContentRegionAvail().x, getWidestBadgeWidth(),
-                                                                           ImGui::GetFrameHeight(), ImGui::GetTextLineHeight(), ImGui::GetStyle().ItemSpacing.x );
-
-            EditorVirtualList virtualList( filteredCount );         // 에셋 후보 전부(수천) — 보이는 줄만 그린다
-            virtualList.includeItemByIndex( _selectedIndex.get() ); // 키로 고른 줄은 화면 밖이어도 그려 그 자리로 스크롤한다
-            while ( virtualList.step() )
-            {
-                for ( int32 itemIndex = virtualList.getBegin(); itemIndex < virtualList.getEnd(); ++itemIndex )
-                {
-                    const bool bSelected = _selectedIndex.isSelected( itemIndex );
-
-                    const EditorIDScope idScope( itemIndex );
-                    if ( Internal::drawRow( *listFiltered[static_cast<size_t>( itemIndex )], bSelected, layout ) )
-                    {
-                        _selectedIndex.select( itemIndex );
-                        bClicked = true;
-                    }
-
-                    if ( bSelected && _scrollFollow.takeScrollTo( itemIndex ) )
-                        ImGui::SetScrollHereY( 0.5f );
-                }
-            }
-
-            if ( filteredCount == 0 )
-            {
-                if ( bIndexOutstanding )
-                    EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "QuickOpenIndexing" ) );
-                else
-                    EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "QuickOpenNoMatches" ) );
-            }
-        }
-        return bClicked;
+            const QuickLauncherRowLayout layout = Internal::makeRowLayout( ImGui::GetContentRegionAvail().x, getWidestBadgeWidth(), ImGui::GetFrameHeight(),
+                                                                           ImGui::GetTextLineHeight(), ImGui::GetStyle().ItemSpacing.x );
+            return Internal::drawRow( item, bSelected, layout );
+        } );
     }
 
     bool QuickLauncherPopup::drawPaletteResults( const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding, bool bEnterPressed, float32 overlayWidth )
     {
-        bool                      bChosen = false;
         editor::EditorSectionDesc resultsDesc{};
         resultsDesc._pID   = "##PaletteResults";
         resultsDesc._flags = editor::EditorSectionFlags::Border;
-        if ( const EditorChildScope results = EditorChrome::beginSection( resultsDesc ) )
+        return QuickLauncherPopupInternal::drawResultList( resultsDesc, listFiltered, bIndexOutstanding, _selectedIndex, _scrollFollow,
+                                                           [bEnterPressed, overlayWidth]( const EditorSearchItem& item, bool bSelected )
         {
-            EditorVirtualList virtualList( static_cast<int32>( listFiltered.size() ) ); // 명령 · 에셋 후보 전부에서 보이는 줄만 그린다
-            virtualList.includeItemByIndex( _selectedIndex.get() );                     // 키로 고른 줄은 화면 밖이어도 그린다(Enter 가 그 줄을 실행한다)
-            while ( bChosen == false && virtualList.step() )
+            fixed_string<constant::buffer::kMax256> labelBuffer;
+            labelBuffer.assignFormatTruncated( "[%#] %#", item._category.c_str(), item._title.c_str() );
+            const bool bEnterOnSelected = bSelected && bEnterPressed;
+            const bool bChosen          = EditorWidgets::drawSelectable( { labelBuffer.c_str(), bSelected } ) || bEnterOnSelected;
+            if ( item._detail.empty() == false )
             {
-                for ( int32 itemIndex = virtualList.getBegin(); itemIndex < virtualList.getEnd(); ++itemIndex )
-                {
-                    const EditorSearchItem& item      = *listFiltered[static_cast<size_t>( itemIndex )];
-                    const bool              bSelected = _selectedIndex.isSelected( itemIndex );
-
-                    const EditorIDScope idScope( itemIndex );
-
-                    fixed_string<constant::buffer::kMax256> labelBuffer;
-                    labelBuffer.assignFormatTruncated( "[%#] %#", item._category.c_str(), item._title.c_str() );
-
-                    const bool bEnterOnSelected = bSelected && bEnterPressed;
-                    if ( EditorWidgets::drawSelectable( { labelBuffer.c_str(), bSelected } ) || bEnterOnSelected )
-                    {
-                        _selectedIndex.select( itemIndex );
-                        bChosen = true;
-                        break; // 바깥 `while` 도 `bChosen` 을 보고 멈춘다
-                    }
-
-                    if ( bSelected && _scrollFollow.takeScrollTo( itemIndex ) )
-                        ImGui::SetScrollHereY( 0.5f ); // 키로 고른 줄이 화면 밖이면 따라간다(Enter 가 실행할 줄이 보인다)
-
-                    if ( item._detail.empty() == false )
-                    {
-                        ImGui::SameLine();
-                        ImGui::SetCursorPosX( overlayWidth - QuickLauncherPopupInternal::kPaletteDetailColumns * ImGui::CalcTextSize( "0" ).x );
-                        ImGui::TextDisabled( "%s", item._detail.c_str() );
-                    }
-                }
+                ImGui::SameLine();
+                ImGui::SetCursorPosX( overlayWidth - QuickLauncherPopupInternal::kPaletteDetailColumns * ImGui::CalcTextSize( "0" ).x );
+                ImGui::TextDisabled( "%s", item._detail.c_str() );
             }
-            if ( listFiltered.empty() )
-                EditorWidgets::drawEmptyHint( bIndexOutstanding ? SW_LOCKEY( "EdCommon", "QuickOpenIndexing" ) : SW_LOCKEY( "EdCommon", "QuickOpenNoMatches" ) );
-        }
-        return bChosen;
+            return bChosen;
+        } );
     }
 
     bool QuickLauncherPopup::resolvePendingExecute( int32 filteredCount, bool bIndexOutstanding, bool bExecute )

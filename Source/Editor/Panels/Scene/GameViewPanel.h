@@ -7,6 +7,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
+#include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Scene/Model/GameViewModel.h"
 
@@ -57,12 +58,9 @@ namespace sw::editor
          */
         void drawDevOverlay( const float2& imagePosition, const float2& imageSize );
         /** @brief 개발 겹치기 텍스처의 ImGui 등록을 렌더 텍스처 핸들에 맞춥니다(바뀌었으면 옛 것을 놓고 새로 등록한다). */
-        void syncDevOverlayTexture();
-        void releaseDevOverlayTexture();
 
     private:
-        GameViewModel    _model;
-        void*            _pDevOverlayTextureID; ///< 개발 겹치기 텍스처의 ImGui ID(이 패널 소유, 없으면 nullptr)
-        RHITextureHandle _devOverlayTexture;    ///< 그 ID 의 RHI 텍스처
+        GameViewModel       _model;
+        EditorViewImageSlot _devOverlayImage; ///< 개발 겹치기 텍스처의 ImGui 등록(이 패널 소유)
     };
 } // namespace sw::editor

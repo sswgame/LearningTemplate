@@ -10,7 +10,7 @@
 
 namespace sw::editor
 {
-    /** @brief 패널 열기 요청 하나입니다. 패널 id 와 문서 종류 중 하나만 채웁니다(`EditorWorkspaceSubsystem::requestOpenPanel<T>` · `requestOpenDocumentPanel`). */
+    /** @brief 패널 열기 요청 하나입니다. 패널 id 와 문서 종류 중 하나만 채웁니다(`EditorWorkspaceSubsystem::requestOpenPanelByID` · `requestOpenDocumentPanel`). */
     struct EditorPanelOpenRequest
     {
         string          _panelID;            ///< 등록 id(`T::kPanelID`) 또는 실행 중에 들어온 id

@@ -4,9 +4,9 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/UniqueList.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
@@ -159,11 +159,11 @@ namespace sw::editor
          * @brief 임포트 잡이 도는 중이거나 기다리는 원본이 있으면 true 입니다. 이 동안 임포트 결과를 읽는 쪽(캐시 리로드 · 검증)은 미뤄진다.
          * @details 자동화 시나리오가 "임포트 끝" 을 알 수 있도록 감시 값 `Editor.AssetImportBusy` 로도 나간다. 감시 울타리(`pollContentWatchFence`)도 이 값이 거짓이 될 때까지 기다린다.
          */
-        [[nodiscard]] bool isImportBusy() const { return _bImportInFlight || _listQueuedImport.empty() == false; }
+        [[nodiscard]] bool isImportBusy() const { return _bImportInFlight || _queuedImport.empty() == false; }
         /** @brief 지금 도는 임포트 잡의 원본 수입니다(없으면 0). 상태줄이 보인다. */
-        [[nodiscard]] size_t getRunningImportCount() const { return _bImportInFlight ? _listRunningImport.size() : 0u; }
+        [[nodiscard]] size_t getRunningImportCount() const { return _bImportInFlight ? _runningImport.size() : 0u; }
         /** @brief 아직 잡에 싣지 않고 기다리는 원본 수입니다. */
-        [[nodiscard]] size_t getQueuedImportCount() const { return _listQueuedImport.size(); }
+        [[nodiscard]] size_t getQueuedImportCount() const { return _queuedImport.size(); }
         /** @brief 끝난(성공 · 실패 · 건너뜀 포함) 원본 임포트의 누적 수입니다. 시나리오가 `WaitUntil` 로 기다리는 값이다. */
         [[nodiscard]] uint64 getFinishedImportCount() const { return _finishedImportCount; }
 
@@ -224,7 +224,7 @@ namespace sw::editor
         /**
          * @brief 바뀐 파일 묶음을 처리합니다. 수정 이벤트만 다룹니다. 감시 대리자가 부른다. 에디터 스레드에서만 부릅니다.
          * @details 워커 임포터의 원본이면 임포트 잡에 올리고, 그 밖의 파일은 `handleChangedFile` 로 보냅니다(로드된 에셋만 다시 읽는다).
-         *          임포트가 도는 동안은 그 밖의 파일의 처리를 미룬다(`_listDeferredFile`, 임포트가 모두 끝난 `update` 에서 처리) — 임포트 결과는 여러 파일이고(`.mesh` · 옆 폴더 · DDS)
+         *          임포트가 도는 동안은 그 밖의 파일의 처리를 미룬다(`_deferredFile`, 임포트가 모두 끝난 `update` 에서 처리) — 임포트 결과는 여러 파일이고(`.mesh` · 옆 폴더 · DDS)
          *          쓰는 도중의 파일을 읽으면 안 된다. DDS 는 원자적이지 않게 쓰이고, 모델은 옆 폴더를 지우고 다시 쓴다. 동기 임포트에서는 임포트가 끝난 뒤에야 사건이 와서 생기지 않던 일이다.
          */
         void onAssetFileChanged( const vector<FileChangeEvent>& listEvent );
@@ -274,33 +274,28 @@ namespace sw::editor
         unordered_map<string, uint64>                                                    _mapAppliedContentHash; ///< `applySavedAsset` 이 반영한 파일(루트 기준 경로, 소문자)의 내용 해시
         uint64                                                                           _cascadeReloadCount;    ///< 연쇄로 다시 읽은 에셋의 누적 수
         unique_ptr<EditorAssetImportJob>                                                 _pImportJob;
-        vector<EditorAssetImportItem>                                                    _listQueuedImport;          ///< 아직 잡에 싣지 않은 원본(중복 없음)
-        vector<EditorAssetImportItem>                                                    _listRunningImport;         ///< 지금 도는 잡의 원본
-        vector<string>                                                                   _listDeferredFile;          ///< 임포트가 도는 동안 미룬 바뀐 파일(중복 없음)
-        vector<OverwriteQuestion>                                                        _listOverwriteQuestion;     ///< 답을 기다리는 덮어쓰기 질문(`answerOverwrite`)
-        unordered_set<string>                                                            _uniqueSetQueuedImportKey;  ///< `_listQueuedImport` 의 중복 검사 키(소문자 경로). 목록과 같이 바꾼다
-        unordered_set<string>                                                            _uniqueSetRunningImportKey; ///< `_listRunningImport` 의 중복 검사 키
-        unordered_set<string>                                                            _uniqueSetDeferredFile;     ///< `_listDeferredFile` 의 중복 검사 집합
-        uint8                                                                            _bImportInFlight      : 1;  ///< 잡을 시작했고 결과를 아직 안 가져왔다
-        uint8                                                                            _bChangedPathsUnknown : 1;  ///< 개별 파일을 모르는 변경이 있었다(한도 초과)
-        uint8                                                                            _bFenceWaiting        : 1;  ///< 표지 사건을 기다리는 중이다
-        uint8                                                                            _bFenceSeen           : 1;  ///< 표지 파일의 사건이 왔다
-        uint64                                                                           _finishedImportCount;       ///< 끝난 원본 임포트의 누적 수
-        optional<MonotonicNanoseconds>                                                   _fenceImportDeadline;       ///< 울타리가 임포트를 기다리다 포기하는 단조 시계 시각(기다리지 않으면 비었다)
-        Subscription                                                                     _assetWatch;                ///< 에셋 종류 감시 구독
-        Subscription                                                                     _contentWatch;              ///< 확장자와 무관한 감시 구독이다. 변경 번호와 바뀐 파일을 모은다
-        Subscription                                                                     _scratchAssetWatch;         ///< 작업 도메인의 에셋 종류 감시 구독(`_assetWatch` 와 같은 처리)
-        Subscription                                                                     _scratchContentWatch;       ///< 작업 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
-        vector<Subscription>                                                             _listSiblingRootWatch;      ///< 원본 뿌리(`AssetPaths::collectSiblingRoots`)마다 에셋 종류 · 확장자 무관 감시 구독 한 쌍. 원본을 고치면 다시 임포트한다
+        UniqueList<EditorAssetImportItem, string>                                        _queuedImport;             ///< 아직 잡에 싣지 않은 원본. 키는 소문자 경로다
+        UniqueList<EditorAssetImportItem, string>                                        _runningImport;            ///< 지금 도는 잡의 원본(키는 같다)
+        UniqueList<string>                                                               _deferredFile;             ///< 임포트가 도는 동안 미룬 바뀐 파일
+        vector<OverwriteQuestion>                                                        _listOverwriteQuestion;    ///< 답을 기다리는 덮어쓰기 질문(`answerOverwrite`)
+        uint8                                                                            _bImportInFlight      : 1; ///< 잡을 시작했고 결과를 아직 안 가져왔다
+        uint8                                                                            _bChangedPathsUnknown : 1; ///< 개별 파일을 모르는 변경이 있었다(한도 초과)
+        uint8                                                                            _bFenceWaiting        : 1; ///< 표지 사건을 기다리는 중이다
+        uint8                                                                            _bFenceSeen           : 1; ///< 표지 파일의 사건이 왔다
+        uint64                                                                           _finishedImportCount;      ///< 끝난 원본 임포트의 누적 수
+        optional<MonotonicNanoseconds>                                                   _fenceImportDeadline;      ///< 울타리가 임포트를 기다리다 포기하는 단조 시계 시각(기다리지 않으면 비었다)
+        Subscription                                                                     _assetWatch;               ///< 에셋 종류 감시 구독
+        Subscription                                                                     _contentWatch;             ///< 확장자와 무관한 감시 구독이다. 변경 번호와 바뀐 파일을 모은다
+        Subscription                                                                     _scratchAssetWatch;        ///< 작업 도메인의 에셋 종류 감시 구독(`_assetWatch` 와 같은 처리)
+        Subscription                                                                     _scratchContentWatch;      ///< 작업 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
+        vector<Subscription>                                                             _listSiblingRootWatch;     ///< 원본 뿌리(`AssetPaths::collectSiblingRoots`)마다 에셋 종류 · 확장자 무관 감시 구독 한 쌍. 원본을 고치면 다시 임포트한다
         uint64                                                                           _contentChangeSerial;
-        vector<string>                                                                   _listChangedPath;          ///< 마지막 `takeChangedPaths` 뒤 바뀐 파일의 에셋 id(소문자, 중복 없음)
-        unordered_set<string>                                                            _uniqueSetChangedPath;     ///< `_listChangedPath` 의 중복 검사 집합(묶음 하나가 수천 개다)
-        shared_ptr<const AssetIdentityRules>                                             _pIdentityRules;           ///< 정체성 규칙(`Config/Dev/AssetIdentity.json`) — 워커 읽기와 함께 든다. 못 읽으면 비었다
-        unique_ptr<EditorBackgroundJob<AssetIdentityReadInput, vector<AssetIndexEntry>>> _pIdentityJob;             ///< 바뀐 파일의 정체성 읽기(워커)
-        vector<string>                                                                   _listPendingIdentity;      ///< 잡에 아직 싣지 않은 정체성 파일(에셋 id, 중복 없음)
-        unordered_set<string>                                                            _uniqueSetPendingIdentity; ///< `_listPendingIdentity` 의 중복 검사 집합
-        uint64                                                                           _fencePrepareCount;        ///< 울타리를 마친(또는 포기한) 때의 `AutomationScratchWorkspace::getPrepareCount`
-        uint64                                                                           _fenceArmedCount;          ///< 지금 세운 울타리가 본 `AutomationScratchWorkspace::getPrepareCount`
-        MonotonicNanoseconds                                                             _fenceDeadline;            ///< 울타리를 포기하는 단조 시계 시각
+        UniqueList<string>                                                               _changedPath;       ///< 마지막 `takeChangedPaths` 뒤 바뀐 파일의 에셋 id(소문자). 묶음 하나가 수천 개다
+        shared_ptr<const AssetIdentityRules>                                             _pIdentityRules;    ///< 정체성 규칙(`Config/Dev/AssetIdentity.json`) — 워커 읽기와 함께 든다. 못 읽으면 비었다
+        unique_ptr<EditorBackgroundJob<AssetIdentityReadInput, vector<AssetIndexEntry>>> _pIdentityJob;      ///< 바뀐 파일의 정체성 읽기(워커)
+        UniqueList<string>                                                               _pendingIdentity;   ///< 잡에 아직 싣지 않은 정체성 파일(에셋 id)
+        uint64                                                                           _fencePrepareCount; ///< 울타리를 마친(또는 포기한) 때의 `AutomationScratchWorkspace::getPrepareCount`
+        uint64                                                                           _fenceArmedCount;   ///< 지금 세운 울타리가 본 `AutomationScratchWorkspace::getPrepareCount`
+        MonotonicNanoseconds                                                             _fenceDeadline;     ///< 울타리를 포기하는 단조 시계 시각
     };
 } // namespace sw::editor

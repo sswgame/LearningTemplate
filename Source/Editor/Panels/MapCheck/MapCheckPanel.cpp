@@ -76,7 +76,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( MapCheckPanel, MapCheckPanel::kPanelID, EditorPanelCategory::Tool, 2040 );
+    SW_EDITOR_PANEL( MapCheckPanel, MapCheckPanel::kPanelID, EditorPanelCategory::Tool, MapCheck );
     SW_EDITOR_STATUS_BAR_ITEM( MapCheck, MapCheckPanel::kPanelID, 100, &MapCheckPanelInternal::drawStatusItem );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorMapCheckFixableRows, "Editor.MapCheckFixableRows", "Map Check rows with a safe fix in the last drawn frame (the Fix All count)",
                                    MapCheckPanel, &MapCheckPanel::getFixableRowCount, Simulation );
@@ -121,14 +121,12 @@ namespace sw::editor
         const uint32                            fixableCount = _viewState._fixableRowCount;
         StringBuilder<constant::buffer::kMax64> fixAllLabel;
         fixAllLabel.appendFormat( "%# (%#)###mapCheckFixAll", SW_LOCKEY( "EdButton", "FixAll" ), fixableCount );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( fixAllLabel.c_str() ) );
         bool bFixAll = false;
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( fixableCount == 0 );
-            bFixAll                               = EditorWidgets::drawButton( { EditorButtonShape::Text, fixAllLabel.c_str() } );
+            bFixAll                               = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, fixAllLabel.c_str(), SW_LOCKEY( "EditorMapCheck", "FixAllTooltip" ) ) );
         }
         EditorAutomationMarks::record( "mapCheck.fixAll" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "FixAllTooltip" ) );
         if ( bFixAll )
             (void)_viewModel.applyAllFixes(); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다
         ImGui::SameLine();

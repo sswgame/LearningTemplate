@@ -232,13 +232,11 @@ namespace sw::editor
         PropertyGridFavorites    _actionFavorites; ///< 메서드 액션 즐겨찾기(프로퍼티 즐겨찾기와 다른 파일)
         InspectorImportEditModel _importParams;    ///< 오브젝트를 고르지 않았을 때 고른 임포트 원본의 설정
         unique_ptr<MultiEdit>    _pMultiEdit;      ///< 다중 선택의 공통 컴포넌트(선택 · 씬 구조가 바뀌면 다시 모은다)
-        EditorFileCollectJob     _presetJob;
-        vector<DiskPath>         _listPresetFile;
+        EditorFileCollectList    _presetFiles;
         uint64                   _lockedObjectID;        ///< 자물쇠로 잠근 오브젝트. 0 이면 선택을 따라간다
         uint64                   _shownObjectID;         ///< 이번 gather 가 보인 오브젝트
         uint32                   _currentMultiComponent; ///< 그리드가 지금 그리는 공통 컴포넌트 번호
         EditorPropertyGridScope  _shownScope;            ///< 보인 오브젝트의 씬
-        uint8                    _bPresetDirty     : 1;
-        uint8                    _bFavoritesLoaded : 1; ///< `_favorites` 를 저장 파일에서 읽었다
+        uint8                    _bFavoritesLoaded : 1;  ///< `_favorites` 를 저장 파일에서 읽었다
     };
 } // namespace sw::editor

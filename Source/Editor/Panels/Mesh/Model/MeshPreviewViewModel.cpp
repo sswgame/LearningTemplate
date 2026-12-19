@@ -21,8 +21,6 @@ namespace sw::editor
     {
         struct MeshPreviewViewModelInternal
         {
-            /// @brief 미리보기 씬에 스폰하는 메시 오브젝트 이름입니다.
-            static constexpr const utf8* kPreviewSubjectName = "PreviewSubject";
             /// @brief 경계 구 반지름에 곱해 화면 가장자리에 붙지 않게 하는 여유 비율입니다.
             static constexpr float32 kFrameMargin = 1.15f;
         };
@@ -55,9 +53,10 @@ namespace sw::editor
 
     void MeshPreviewViewModel::populateScene( Scene& scene )
     {
-        // 메시 경로는 문서를 읽은 뒤 건다(syncSubject)
-        _subject = spawnPreviewSubject( scene, MeshPreviewViewModelInternal::kPreviewSubjectName, []( GameObject& subject )
-        { (void)subject.addComponent<MeshComponent>(); } );
+        GameObject* pSubject = editor::spawnPreviewSubject( scene );
+        if ( pSubject != nullptr )
+            (void)pSubject->addComponent<MeshComponent>(); // 메시 경로는 문서를 읽은 뒤 건다(syncSubject)
+        _subject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};
         _previewMeshPath.clear(); // 새 씬의 메시에는 아직 경로가 없다
         _bFramed = SW_FALSE;
     }

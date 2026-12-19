@@ -99,8 +99,7 @@ namespace sw::editor
             /** @brief 지금 에디터 범위의 세션입니다. 에디터 범위가 없으면 nullptr 입니다. */
             static Session* findSession()
             {
-                EditorStateSubsystem* pStore = editor::findSubsystem<EditorStateSubsystem>();
-                return pStore != nullptr ? &pStore->get<Session>() : nullptr;
+                return findEditorState<Session>();
             }
 
             static PendingCapture* findPending( const IAutomationStepContext& runner, const AutomationStep& step )
@@ -124,7 +123,7 @@ namespace sw::editor
             static AutomationStepHold giveUpCapture( IAutomationStepContext& runner, const AutomationStep& step, PendingCapture& pending, string_view reason, string_view phase )
             {
                 vector<PendingCapture>& listPending = findSession()->_listPending; // 항목이 있으므로 세션이 있다
-                listPending.erase( listPending.begin() + ( &pending - listPending.data() ) );
+                VectorUtil::removeAt( listPending, static_cast<size_t>( &pending - listPending.data() ) );
                 runner.giveUpAfterFrames( step, AutomationFailureKind::WaitTimeout, phase, kCaptureWaitFrames, reason );
                 return AutomationStepHold::Skip;
             }
@@ -237,7 +236,7 @@ namespace sw::editor
                 if ( pPending != nullptr )
                 {
                     vector<PendingCapture>& listPending = findSession()->_listPending; // 항목을 찾았으므로 세션이 있다
-                    listPending.erase( listPending.begin() + ( pPending - listPending.data() ) );
+                    VectorUtil::removeAt( listPending, static_cast<size_t>( pPending - listPending.data() ) );
                 }
 
                 if ( bHasResult == false || result._bCaptured == SW_FALSE )

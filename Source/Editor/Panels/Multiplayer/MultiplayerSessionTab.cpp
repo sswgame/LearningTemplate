@@ -104,7 +104,7 @@ namespace sw::editor
             ImGui::AlignTextToFramePadding();
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Preset" ) );
             ImGui::SameLine();
-            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
+            EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
             string pickedName;
             if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##NetPlayPreset", selectedName.empty() ? "(none)" : selectedName.c_str() ) )
             {
@@ -119,7 +119,7 @@ namespace sw::editor
             EditorAutomationMarks::record( "multiplayer.preset" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Preset" ) );
             ImGui::SameLine();
-            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) ).applyToNextItem();
+            EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldComboEm" ) ).applyToNextItem();
             EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NetPlayPresetName" ), SW_LOCKEY( "EditorMultiplayer", "PresetNameHint" ), _presetName );
             ImGui::SameLine();
             const string saveName = _presetName.empty() ? selectedName : _presetName;
@@ -129,12 +129,10 @@ namespace sw::editor
                     _presetName.clear(); // 실패 이유는 저장소가 오류로 남겼다 — 이름은 다시 누를 수 있게 둔다
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SavePreset" ) );
             }
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "DeletePreset" ) ) );
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( selectedName.empty() );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "DeletePreset" ) } ) )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "DeletePreset" ), SW_LOCKEY( "EditorMultiplayer", "DeletePreset" ) ) ) )
                     viewModel.removePreset( selectedName );
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "DeletePreset" ) );
             }
         }
     }
@@ -146,7 +144,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ArrangeWindows" ) );
         if ( playParams._bArrangeWindows == false )
             return bChanged;
-        const float32 fieldWidth = ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" );
+        const float32 fieldWidth = EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldNumberEm" ) );
         EditorChrome::sameLineIfFits( fieldWidth * 2.0f + ImGui::CalcTextSize( "x" ).x + ImGui::GetStyle().ItemSpacing.x * 2.0f );
         EditorWidth::measured( fieldWidth ).applyToNextItem();
         bChanged |= EditorWidgets::inputInt( SW_WIDGET_ID( "##WindowWidth" ), &playParams._windowWidth, 0, 0 );
@@ -217,27 +215,21 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Stop" ) );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "UDP", TextArgumentList().addInteger( "port", static_cast<int64>( state._port ) ) ).c_str() );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Pause" ), SW_LOCKEY( "EdButton", "PauseServer" ), "Pause server" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Pause" ), SW_LOCKEY( "EdButton", "PauseServer" ), "Pause server" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Pause" ), SW_LOCKEY( "EdButton", "PauseServer" ), "Pause server" ), SW_LOCKEY( "EditorMultiplayer", "PauseServer" ) ) ) )
                 (void)viewModel.sendServerCommand( "pause" ); // 답은 서버 로그 줄로 온다
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "PauseServer" ) );
             ImGui::SameLine();
-            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldTinyEm" ) ).applyToNextItem();
+            EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldTinyEm" ) ).applyToNextItem();
             EditorWidgets::inputInt( SW_WIDGET_ID( "##StepTicks" ), &_stepTickCount, 0, 0 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "StepTickCount" ) );
             _stepTickCount = MathUtil::clamp( _stepTickCount, 1, kMaxStepTickCount );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "StepForward" ), SW_LOCKEY( "EdButton", "Step" ), "Step" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "StepForward" ), SW_LOCKEY( "EdButton", "Step" ), "Step" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "StepForward" ), SW_LOCKEY( "EdButton", "Step" ), "Step" ), SW_LOCKEY( "EditorMultiplayer", "StepServer" ) ) ) )
             {
                 fixed_string<constant::buffer::kMax32> command;
                 command.assignFormat( "step %#", _stepTickCount );
                 (void)viewModel.sendServerCommand( command.view() ); // 답은 서버 로그 줄로 온다
             }
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "StepServer" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "ResumeServer" ), "Resume server" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "ResumeServer" ), "Resume server" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "ResumeServer" ), "Resume server" ), SW_LOCKEY( "EditorMultiplayer", "ResumeServer" ) ) ) )
                 (void)viewModel.sendServerCommand( "resume" ); // 답은 서버 로그 줄로 온다
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ResumeServer" ) );
         }
         if ( state._mergedTracePath.empty() == false )
         {
@@ -290,7 +282,7 @@ namespace sw::editor
                 EditorWidgets::drawChip( text.c_str(), SW_THEME_COLOR( "Signal", "Warning" ) );
             }
             ImGui::TableNextColumn();
-            ImGui::TextUnformatted( processIndex == MultiplayerSessionViewModel::kServerProcessIndex ? "server" : ( status._bConnected != SW_FALSE ? "connected" : "-" ) );
+            ImGui::TextUnformatted( processIndex == EditorNetPlayParams::kServerProcessIndex ? "server" : ( status._bConnected != SW_FALSE ? "connected" : "-" ) );
             ImGui::TableNextColumn();
             ImGui::TextUnformatted( status._lastLine.c_str() );
         }
@@ -301,7 +293,7 @@ namespace sw::editor
         const int32 processCount = static_cast<int32>( state._listProcess.size() );
         if ( _logSource >= processCount )
             _logSource = constant::invalid_index::kInt32;
-        EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
+        EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##LogSource", _logSource < 0 ? "All processes" : state._listProcess[static_cast<size_t>( _logSource )]._label.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "AllProcesses" ), "All processes" ), _logSource < 0 } ) )

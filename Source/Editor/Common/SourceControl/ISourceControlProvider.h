@@ -6,6 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -55,6 +56,8 @@ namespace sw::editor
         /** @brief 이력에 보일 커밋 수입니다. */
         static constexpr int32 kHistoryCount = 20;
 
+        /** @brief git 을 쓸 수 있는지 묻는 명령(`git --version`)입니다 — 종료 코드 0 이면 씁니다. */
+        static ProcessCommand makeProbeCommand();
         static ProcessCommand makeStatusCommand();
         /** @brief `git status --porcelain=v1` 출력을 읽습니다. porcelain 꼴이 아닌 줄(합쳐 받은 stderr 의 경고)은 건너뛰고, 꼴은 맞는데 모르는 상태 조합이 있으면 false 이고 @p outListChange 는 비어 있습니다. */
         [[nodiscard]] static bool parseStatusOutput( const vector<string>& listLine, vector<SourceControlChange>& outListChange );
@@ -72,7 +75,7 @@ namespace sw::editor
      * @class ISourceControlProvider
      * @brief 버전 관리 공급자(언리얼 `ISourceControlProvider` 의 작은 버전) — 잠금 목록 · 잠그기 · 풀기 명령과 그 출력 해석만 듭니다.
      * @details 공급자는 프로세스를 띄우지 않는다. 그래서 명령(실행 파일 · 인자) · 출력 해석을 단위 테스트로 보고, 띄우기 · 기다리기는 한 자리
-     *          (`EditorExternalToolJob`)에 둔다. 실행 파일이 빈 명령은 "할 일이 없다" 이다(`NullSourceControlProvider`).
+     *          (`EditorExternalToolJob`)에 둔다. 실행 파일이 빈 명령은 "할 일이 없다" 이다(`BasicSourceControlProvider`).
      */
     class ISourceControlProvider
     {
@@ -98,34 +101,25 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /** @brief 버전 관리가 없을 때의 공급자입니다 — 아무것도 하지 않습니다. 읽기 전용 표시는 파일 속성만으로 합니다. */
-    class NullSourceControlProvider final : public ISourceControlProvider
-    {
-    public:
-        string_view        getName() const override { return "None"; }
-        bool               canLock() const override { return false; }
-        ProcessCommand     makeRefreshCommand() const override { return {}; }
-        [[nodiscard]] bool parseRefreshOutput( const vector<string>& /*listLine*/, vector<SourceControlLock>& outListLock ) const override
-        {
-            outListLock.clear();
-            return true;
-        }
-        ProcessCommand makeLockCommand( string_view /*repositoryPath*/ ) const override { return {}; }
-        ProcessCommand makeUnlockCommand( string_view /*repositoryPath*/ ) const override { return {}; }
-        bool           canTrackChanges() const override { return false; }
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
     /**
-     * @brief LFS 잠금 없이 git 만 있을 때의 공급자입니다 — 잠그기는 없고 바뀐 파일 · diff · 이력 · 되돌리기만 한다.
-     * @details 파일 잠금은 LFS 가 있어야 하지만 작업 트리 질의는 Git 만으로 제공할 수 있다.
+     * @brief 잠그기가 없는 공급자입니다. 버전 관리가 없으면 아무것도 하지 않고(`makeNone`, 읽기 전용 표시는 파일 속성만으로 한다),
+     *        LFS 없이 git 만 있으면 바뀐 파일 · diff · 이력 · 되돌리기만 한다(`makeGit`, 작업 트리 질의는 git 만으로 된다).
      */
-    class GitSourceControlProvider final : public ISourceControlProvider
+    class BasicSourceControlProvider final : public ISourceControlProvider
     {
     public:
-        string_view        getName() const override { return "Git"; }
+        /** @brief 버전 관리가 없을 때의 공급자("None")입니다. */
+        static unique_ptr<ISourceControlProvider> makeNone() { return make_unique<BasicSourceControlProvider>( "None", false ); }
+        /** @brief LFS 잠금 없이 git 만 있을 때의 공급자("Git")입니다. */
+        static unique_ptr<ISourceControlProvider> makeGit() { return make_unique<BasicSourceControlProvider>( "Git", true ); }
+
+        BasicSourceControlProvider( const utf8* pName, bool bTracksChanges )
+            : _pName{ pName }
+            , _bTracksChanges{ bTracksChanges ? SW_TRUE : SW_FALSE }
+        {
+        }
+
+        string_view        getName() const override { return _pName; }
         bool               canLock() const override { return false; }
         ProcessCommand     makeRefreshCommand() const override { return {}; }
         [[nodiscard]] bool parseRefreshOutput( const vector<string>& /*listLine*/, vector<SourceControlLock>& outListLock ) const override
@@ -135,9 +129,11 @@ namespace sw::editor
         }
         ProcessCommand makeLockCommand( string_view /*repositoryPath*/ ) const override { return {}; }
         ProcessCommand makeUnlockCommand( string_view /*repositoryPath*/ ) const override { return {}; }
-        bool           canTrackChanges() const override { return true; }
-        /** @brief 공급자를 쓸 수 있는지 묻는 명령(`git --version`)입니다 — 종료 코드 0 이면 씁니다. */
-        static ProcessCommand makeProbeCommand();
+        bool           canTrackChanges() const override { return _bTracksChanges == SW_TRUE; }
+
+    private:
+        const utf8* _pName;
+        uint8       _bTracksChanges : 1;
     };
 } // namespace sw::editor
 

@@ -231,9 +231,8 @@ namespace sw::editor
                     (void)pOwner->moveComponent( pComponent, direction );
                     return;
                 }
-                const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pOwner );
-                (void)pOwner->moveComponent( pComponent, direction );
-                EditorSceneCommands::commitModify( transaction, pOwner, beforeSnapshot, direction < 0 ? "Move Component Up" : "Move Component Down" );
+                transaction.modify( pOwner, direction < 0 ? "Move Component Up" : "Move Component Down", [pOwner, pComponent, direction]()
+                { return pOwner->moveComponent( pComponent, direction ); } );
             }
 
             static bool canMoveComponentUp( const EditorCommandTarget& target ) { return canMoveComponent( target, -1 ); }
@@ -257,12 +256,7 @@ namespace sw::editor
             editor::getMainSceneSelection().getSelectedObjects( outListObject );
             return;
         }
-        for ( const uint64 objectID : target._listSelectedID )
-        {
-            GameObject* pObject = pManager->findGameObjectByID( objectID );
-            if ( pObject != nullptr )
-                outListObject.push_back( pObject );
-        }
+        editor::findObjectsByID( *pManager, target._listSelectedID, outListObject );
     }
 
     GameObject* EditorSceneObjectCommands::findTargetObject( const EditorCommandTarget& target )
@@ -414,14 +408,9 @@ namespace sw::editor
             static DevCommandResult runAddComponent( const vector<string>& listArgument )
             {
                 // 사람이 인스펙터의 "Add Component" 로 하는 일과 같다. 대상 창의 선택에 추가하고, 미리보기 창이면 기록도 그 창의 스택에 남긴다.
-                const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
-                if ( pSelection == nullptr )
-                    return DevCommandFailure::invalidArguments();
-                vector<GameObject*> listSelected;
-                pSelection->getSelectedObjects( listSelected );
                 uint32            addedCount{ 0 };
-                EditorTransaction transaction; // 선택 모두에 더한 것이 되돌리기 한 단계다(이름은 더하기 기록의 것)
-                for ( GameObject* pObject : listSelected )
+                EditorTransaction transaction; // 선택 모두에 더한 것이 되돌리기 한 단계다(이름은 더하기 기록의 것). 고른 것이 없으면 0 개라 실패로 답한다
+                for ( GameObject* pObject : editor::collectFocusedSelectedObjects() )
                 {
                     if ( EditorSceneCommands::addComponent( transaction, pObject, hashed_string( listArgument[0] ) ) != nullptr )
                         ++addedCount;

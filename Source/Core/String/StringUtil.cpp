@@ -1186,6 +1186,28 @@ namespace sw
         return decoded._codepoint;
     }
 
+    uint32 StringUtil::countCodepoints( string_view text )
+    {
+        uint32 count  = 0;
+        size_t offset = 0;
+        while ( offset < text.size() )
+        {
+            (void)decodeUTF8( text, offset );
+            ++count;
+        }
+        return count;
+    }
+
+    size_t StringUtil::findCodepointOffset( string_view text, uint32 count )
+    {
+        size_t offset = 0;
+        for ( uint32 index = 0; index < count && offset < text.size(); ++index )
+        {
+            (void)decodeUTF8( text, offset );
+        }
+        return offset;
+    }
+
     bool StringUtil::tryDecodeUTF8( string_view text, size_t& inoutOffset, uint32& outCodepoint )
     {
         if ( inoutOffset >= text.size() )

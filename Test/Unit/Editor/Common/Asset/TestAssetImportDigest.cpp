@@ -77,7 +77,6 @@ namespace
             }
         }
         uint32      getImportCount() const { return _importCount.load(); }
-        const utf8* findUnsupportedReason( const AbsolutePath& /*sourcePath*/ ) const override { return nullptr; }
         bool        importSource( const AbsolutePath& /*sourcePath*/, const AbsolutePath& importedPath, string_view /*assetPath*/ ) const override
         {
             _importCount.fetch_add( 1 );

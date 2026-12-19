@@ -42,7 +42,7 @@ namespace sw::editor
 
         static const SourceControlChange* findChange( string_view path )
         {
-            return VectorUtil::findBy<&SourceControlChange::_path>( EditorSourceControlSubsystem::getInEditorScope().getChanges(), path );
+            return VectorUtil::findBy<&SourceControlChange::_path>( getInEditorScope<EditorSourceControlSubsystem>().getChanges(), path );
         }
 
     public:
@@ -50,7 +50,7 @@ namespace sw::editor
         /** @brief 감시 값 `Editor.SourceControlChangeCount` — 바뀐 파일 수입니다. 아직 목록을 읽지 못했으면 -1 입니다. */
         [[nodiscard]] static bool readChangeCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+            const EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
             if ( pSourceControl == nullptr )
                 return false;
             outValue = pSourceControl->hasStatus() ? static_cast<float64>( pSourceControl->getChanges().size() ) : -1.0;
@@ -60,7 +60,7 @@ namespace sw::editor
         /** @brief 감시 값 `Editor.SourceControlTracksChanges` — 공급자가 변경 목록을 다루면(git) 1 입니다. */
         [[nodiscard]] static bool readTracksChanges( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+            const EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
             if ( pSourceControl == nullptr )
                 return false;
             outValue = pSourceControl->getProvider().canTrackChanges() ? 1.0 : 0.0;
@@ -70,7 +70,7 @@ namespace sw::editor
         /** @brief 감시 값 `Editor.SourceControlDetailLines` — 지난 diff · 이력의 줄 수입니다. */
         [[nodiscard]] static bool readDetailLines( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+            const EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
             if ( pSourceControl == nullptr )
                 return false;
             outValue = static_cast<float64>( pSourceControl->getDetailLines().size() );
@@ -96,14 +96,14 @@ namespace sw::editor
         void drawRevertConfirm();
 
     private:
-        string                 _selectedPath;    ///< 고른 파일(저장소 기준 경로). 비었으면 없다
-        string                 _revertPath;      ///< 확인을 기다리는 되돌리기
-        uint8                  _bOpenRevert : 1; ///< 다음 그리기에서 되돌리기 확인 모달을 연다
-        uint8                  _bRequested  : 1; ///< 창을 처음 그릴 때 변경 목록을 청했다
-        [[maybe_unused]] uint8 _reserved    : 6;
+        string                 _selectedPath;   ///< 고른 파일(저장소 기준 경로). 비었으면 없다
+        string                 _revertPath;     ///< 확인을 기다리는 되돌리기
+        EditorDeferredPopup    _openRevert;     ///< 다음 그리기에서 되돌리기 확인 모달을 연다
+        uint8                  _bRequested : 1; ///< 창을 처음 그릴 때 변경 목록을 청했다
+        [[maybe_unused]] uint8 _reserved   : 7;
     };
 
-    SW_EDITOR_PANEL( SourceControlChangesPanel, SourceControlChangesPanel::kPanelID, EditorPanelCategory::Tool, 2047 );
+    SW_EDITOR_PANEL( SourceControlChangesPanel, SourceControlChangesPanel::kPanelID, EditorPanelCategory::Tool, SourceControlChanges );
     SW_AUTOMATION_WATCH( editorSourceControlChangeCount, "Editor.SourceControlChangeCount", "Files the Changes window lists (-1 before the first listing)",
                          &SourceControlChangesPanel::readChangeCount, Simulation );
     SW_AUTOMATION_WATCH( editorSourceControlTracksChanges, "Editor.SourceControlTracksChanges", "1 when the source control provider lists changes (git found)",
@@ -115,7 +115,7 @@ namespace sw::editor
         : EditorPanel( EditorPanelOpenState::Closed )
         , _selectedPath{}
         , _revertPath{}
-        , _bOpenRevert{ SW_FALSE }
+        , _openRevert{}
         , _bRequested{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -123,14 +123,14 @@ namespace sw::editor
 
     void SourceControlChangesPanel::drawContent()
     {
-        EditorSourceControlSubsystem& sourceControl = EditorSourceControlSubsystem::getInEditorScope();
+        EditorSourceControlSubsystem& sourceControl = getInEditorScope<EditorSourceControlSubsystem>();
         if ( _bRequested == SW_FALSE )
         {
             (void)sourceControl.requestStatus(); // git 이 없으면 아래 빈 칸 글이 이유를 말한다
             _bRequested = SW_TRUE;
         }
 
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##scc_toolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
                 (void)sourceControl.requestStatus();
@@ -209,7 +209,7 @@ namespace sw::editor
 
     void SourceControlChangesPanel::drawSelectedDetail()
     {
-        EditorSourceControlSubsystem& sourceControl = EditorSourceControlSubsystem::getInEditorScope();
+        EditorSourceControlSubsystem& sourceControl = getInEditorScope<EditorSourceControlSubsystem>();
         const SourceControlChange*    pSelected     = findChange( _selectedPath );
         if ( pSelected == nullptr )
         {
@@ -229,8 +229,8 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanRevert == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Revert" ) } ) )
             {
-                _revertPath  = pSelected->_path;
-                _bOpenRevert = SW_TRUE;
+                _revertPath = pSelected->_path;
+                _openRevert.request();
             }
         }
         EditorAutomationMarks::record( "sourceControl.revert" );
@@ -269,31 +269,18 @@ namespace sw::editor
 
     void SourceControlChangesPanel::drawRevertConfirm()
     {
-        if ( _bOpenRevert == SW_TRUE )
-        {
-            EditorInputGUI::openPopup( kRevertPopupName );
-            _bOpenRevert = SW_FALSE;
-        }
+        _openRevert.openIfRequested( kRevertPopupName );
         const EditorPopupScope popupScope = EditorWidgets::beginCenteredModal( kRevertPopupName );
         if ( popupScope.isOpen() == false )
             return;
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RevertFileToHead", TextArgumentList().addText( "file", _revertPath.c_str() ) ).c_str() );
         ImGui::Separator();
-        const bool bConfirmed = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdButton", "Revert" ) } );
-        EditorAutomationMarks::record( "sourceControl.revert.confirm" );
-        if ( bConfirmed )
-        {
-            const SourceControlChange* pChange = findChange( _revertPath );
-            if ( pChange != nullptr )
-                (void)EditorSourceControlSubsystem::getInEditorScope().requestRevert( *pChange ); // 결과와 실패 이유는 창 머리 · 로그에 남는다
-            _revertPath.clear();
-            ImGui::CloseCurrentPopup();
-        }
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) || EditorInputGUI::wasCancelPressed() )
-        {
-            _revertPath.clear();
-            ImGui::CloseCurrentPopup();
-        }
+        const EditorWidgets::ConfirmChoice choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdButton", "Revert" ), "sourceControl.revert.confirm" } );
+        if ( choice == EditorWidgets::ConfirmChoice::None )
+            return;
+        const SourceControlChange* pChange = choice == EditorWidgets::ConfirmChoice::Confirm ? findChange( _revertPath ) : nullptr;
+        if ( pChange != nullptr )
+            (void)getInEditorScope<EditorSourceControlSubsystem>().requestRevert( *pChange ); // 결과와 실패 이유는 창 머리 · 로그에 남는다
+        _revertPath.clear();
     }
 } // namespace sw::editor

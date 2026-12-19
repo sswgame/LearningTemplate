@@ -220,6 +220,15 @@ namespace sw::editor
         return string( resultBuilder.view() );
     }
 
+    string ModelImportUtil::makeMeshName( const cgltf_data& data, const cgltf_mesh& mesh )
+    {
+        if ( mesh.name != nullptr && mesh.name[0] != '\0' )
+            return string( mesh.name );
+        StringBuilder<constant::buffer::kMax256> resultBuilder;
+        resultBuilder.appendFormat( "mesh%#", static_cast<uint64>( &mesh - data.meshes ) );
+        return string( resultBuilder.view() );
+    }
+
     string ModelImportUtil::makeFileStem( string_view name )
     {
         string stem;

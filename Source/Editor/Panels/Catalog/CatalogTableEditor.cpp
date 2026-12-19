@@ -64,8 +64,8 @@ namespace sw::editor
         , _curveOwner{}
         , _childOwner{}
         , _graphCurveLabel{}
-        , _bOpenCurvePopup{ SW_FALSE }
-        , _bOpenChildPopup{ SW_FALSE }
+        , _openCurvePopup{}
+        , _openChildPopup{}
         , _editText{}
         , _lastActionText{}
         , _editID{ 0 }
@@ -83,8 +83,8 @@ namespace sw::editor
         _curveOwner.reset();
         _childOwner.reset();
         _graphCurveLabel.clear();
-        _bOpenCurvePopup = SW_FALSE;
-        _bOpenChildPopup = SW_FALSE;
+        _openCurvePopup = {};
+        _openChildPopup = {};
     }
 
     CatalogTableEditResult CatalogTableEditor::draw( CatalogDocument& inoutDocument )
@@ -171,22 +171,19 @@ namespace sw::editor
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::DuplicateRow, elementIndex, string(), string() };
         if ( rowPosition == 0 && bFirstGroup )
             EditorAutomationMarks::record( "catalog.row.duplicate.first" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::RemoveRow, elementIndex, string(), string() };
         if ( rowPosition == 0 && bFirstGroup )
             EditorAutomationMarks::record( "catalog.row.remove.first" );
         if ( document.canCreateVariant( elementIndex ) )
         {
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "CreateVariant" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdLabel", "CreateVariant" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdLabel", "CreateVariant" ) } ) )
                 _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::CreateVariant, elementIndex, string(), string() };
             // 자식 창 버튼은 줄 동작과 함께 고정 열에 둔다 - 끝 열이면 칸이 많은 표에서 가로로 스크롤해야 보인다.
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorCatalog", "Children" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorCatalog", "Children" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorCatalog", "Children" ) } ) )
             {
-                _childOwner      = elementIndex;
-                _bOpenChildPopup = SW_TRUE;
+                _childOwner = elementIndex;
+                _openChildPopup.request();
             }
             if ( rowPosition == 0 && bFirstGroup )
                 EditorAutomationMarks::record( "catalog.children.open" );
@@ -217,11 +214,10 @@ namespace sw::editor
             CatalogCurve::collectCurves( document.getParsed(), elementIndex, _listProbeCurve );
             if ( _listProbeCurve.empty() == false )
             {
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Curves" ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Curves" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Curves" ) } ) )
                 {
-                    _curveOwner      = elementIndex;
-                    _bOpenCurvePopup = SW_TRUE;
+                    _curveOwner = elementIndex;
+                    _openCurvePopup.request();
                     _graphCurveLabel.clear(); // 경로는 행 안쪽 경로라 두면 다른 행의 같은 경로 곡선이 그래프에 열린다
                 }
                 if ( inoutbFirstCurveButton )
@@ -250,38 +246,27 @@ namespace sw::editor
         const string_view   shown      = pValue != nullptr ? string_view( *pValue ) : ( pInherited != nullptr ? string_view( pInherited ) : string_view{} );
         string              committed;
         // 휠클릭 = 상속값으로(EditorUI R10) — `_base` 를 적은 행이 적은 칸만(`CatalogDocument::canRevertToInherited`). 칸을 지우면 `_base` 의 값(없으면 스키마 기본)이 보인다(데이터 상속 규칙). 되돌리기는 행 메뉴의 Unset 과 같은 한 단계다.
-        const bool        bCanRevert = document.canRevertToInherited( elementIndex, column );
-        EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
-        const bool        bCommitted = drawValueField( shown, pValue == nullptr, pInherited != nullptr, width, false, committed );
-        bool              bHovered   = false;
-        const bool        bReset     = resetGroup.finishResetToDefaultGroup( bCanRevert, bHovered );
+        const bool     bCanRevert = document.canRevertToInherited( elementIndex, column );
+        const CellEdit cellEdit   = drawValueField( shown, pValue == nullptr, pInherited != nullptr, width, false, bCanRevert, pValue != nullptr, committed );
         // 시나리오가 휠클릭할 칸 — `catalog.revert.<행 id>.<칸>`(되돌릴 수 있는 칸에만).
         const string* pRowID = bCanRevert && EditorAutomationMarks::isEnabled() ? document.findCellValue( elementIndex, "id" ) : nullptr;
         if ( pRowID != nullptr )
             EditorAutomationMarks::recordFormat( "catalog.revert.%#.%#", pRowID->c_str(), column.c_str() );
-        if ( bCommitted )
+        if ( cellEdit == CellEdit::Commit )
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::SetCell, elementIndex, column, committed };
-        if ( bReset )
+        if ( cellEdit == CellEdit::Unset )
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, elementIndex, column, string() };
         if ( bFirstCell )
             EditorAutomationMarks::record( "catalog.cell.first" );
-
-        if ( pValue != nullptr )
-        {
-            if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##cellMenu" ) )
-            {
-                if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "UnsetAttribute" ) } ) )
-                    _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, elementIndex, column, string() };
-            }
-        }
     }
 
-    bool CatalogTableEditor::drawValueField( string_view shown, bool bAbsent, bool bDim, EditorWidth width, bool bMarkFirst, string& outCommitted )
+    CatalogTableEditor::CellEdit CatalogTableEditor::drawValueField( string_view shown, bool bAbsent, bool bDim, EditorWidth width, bool bMarkFirst, bool bCanRevert, bool bCanUnset, string& outCommitted )
     {
-        const ImGuiID cellID   = ImGui::GetID( "##cell" );
-        const bool    bEditing = _editID == cellID;
-        string        display  = bEditing ? _editText : string( shown );
-        bool          bChanged = false;
+        EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
+        const ImGuiID     cellID     = ImGui::GetID( "##cell" );
+        const bool        bEditing   = _editID == cellID;
+        string            display    = bEditing ? _editText : string( shown );
+        bool              bChanged   = false;
         {
             EditorStyleScope cellStyle;
             if ( bAbsent && bEditing == false )
@@ -315,17 +300,22 @@ namespace sw::editor
         {
             _editID = 0;
         }
-        return bCommitted;
+        bool bHovered = false;
+        bool bUnset   = resetGroup.finishResetToDefaultGroup( bCanRevert, bHovered );
+        if ( bCanUnset )
+        {
+            if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##cellMenu" ) )
+                bUnset = EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "UnsetAttribute" ) } ) || bUnset;
+        }
+        if ( bUnset )
+            return CellEdit::Unset;
+        return bCommitted ? CellEdit::Commit : CellEdit::None;
     }
 
     void CatalogTableEditor::drawChildPopup( const CatalogDocument& document )
     {
         constexpr const utf8* kPopupName = "Children##catalogChildren";
-        if ( _bOpenChildPopup )
-        {
-            EditorInputGUI::openPopup( kPopupName );
-            _bOpenChildPopup = SW_FALSE;
-        }
+        _openChildPopup.openIfRequested( kPopupName );
         EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 100.0f, 30.0f ), EditorSizeCond::Appearing );
         bool                   bOpen      = true;
         const EditorPopupScope popupScope = EditorInputGUI::beginModal( kPopupName, &bOpen, 0 );
@@ -490,25 +480,15 @@ namespace sw::editor
             }
             else
             {
-                // 휠클릭 = 상속값으로(R10) — 이 원소가 적은 열쇠 아닌 칸만(행 메뉴의 Unset 과 같은 조건 · 같은 편집).
-                string            committed;
-                EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
-                const bool        bCommitted = drawValueField( cell._value, cell._bWritten == false, cell._bInherited, EditorWidth::fill(), inoutbFirstCell, committed );
-                bool              bHovered   = false;
-                const bool        bReset     = resetGroup.finishResetToDefaultGroup( cell._bWritten && cell._bKey == false, bHovered );
-                if ( bCommitted )
+                // 휠클릭 = 상속값으로(R10) — 이 원소가 적은 열쇠 아닌 칸만(메뉴의 Unset 과 같은 조건 · 같은 편집).
+                string         committed;
+                const bool     bCanUnset = cell._bWritten && cell._bKey == false;
+                const CellEdit cellEdit  = drawValueField( cell._value, cell._bWritten == false, cell._bInherited, EditorWidth::fill(), inoutbFirstCell, bCanUnset, bCanUnset, committed );
+                if ( cellEdit == CellEdit::Commit )
                     _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::SetChildCell, _childOwner.value(), cell._column, committed, node._path };
-                if ( bReset )
+                if ( cellEdit == CellEdit::Unset )
                     _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetChildCell, _childOwner.value(), cell._column, string(), node._path };
                 inoutbFirstCell = false;
-                if ( cell._bWritten && cell._bKey == false )
-                {
-                    if ( const EditorPopupScope popupScope = EditorInputGUI::beginItemContextMenu( "##cellMenu" ) )
-                    {
-                        if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "UnsetAttribute" ) } ) )
-                            _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetChildCell, _childOwner.value(), cell._column, string(), node._path };
-                    }
-                }
             }
         }
     }
@@ -593,8 +573,7 @@ namespace sw::editor
             drawCell( document, key._elementIndex, "_value", false, fieldWidth );
             ImGui::SameLine();
             drawCell( document, key._elementIndex, "_interpolation", false, fieldWidth );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
                 _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::RemoveRow, key._elementIndex, string(), string() };
             if ( key._bValid == false )
             {
@@ -631,11 +610,7 @@ namespace sw::editor
     void CatalogTableEditor::drawCurvePopup( const CatalogDocument& document )
     {
         constexpr const utf8* kPopupName = "Curves##catalogCurves";
-        if ( _bOpenCurvePopup )
-        {
-            EditorInputGUI::openPopup( kPopupName );
-            _bOpenCurvePopup = SW_FALSE;
-        }
+        _openCurvePopup.openIfRequested( kPopupName );
         EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 75.0f, 40.0f ), EditorSizeCond::Appearing ); // 그래프(12 줄) 아래에 곡선 목록이 보일 높이
         bool                   bOpen      = true;
         const EditorPopupScope popupScope = EditorInputGUI::beginModal( kPopupName, &bOpen, 0 );

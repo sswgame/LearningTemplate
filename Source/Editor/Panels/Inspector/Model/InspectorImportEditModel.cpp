@@ -106,7 +106,7 @@ namespace sw::editor
         _metaText = std::move( metaText );
         _kind     = kind;
         AssetMeta meta;
-        if ( meta.parseXML( _metaText, _assetID ).has_value() == false )
+        if ( readMeta( meta ) == false )
         {
             _listRow.clear();
             _listMaterialSlot.clear();
@@ -119,50 +119,43 @@ namespace sw::editor
         return true;
     }
 
-    string InspectorImportEditModel::findResolveError( const vector<AssetImportOverride>& listOverride ) const
+    string InspectorImportEditModel::resolve( const vector<AssetImportOverride>& listOverride, bool bFillRows )
     {
         if ( _kind == SourceKind::Model )
         {
             ModelImportConfig config;
             if ( config.loadFromFile( ModelImportConfig::makeDefaultConfigPath() ) == false )
                 return "The model import rules cannot be read (see the log).";
-            return config.resolveRule( _assetID, listOverride )._error;
+            const ModelImportRuleMatch match = config.resolveRule( _assetID, listOverride );
+            if ( bFillRows )
+            {
+                _ruleName = match._bMatched ? match._rule._name : string{};
+                appendRows( *ModelImportRule::StaticType(), &match._rule, listOverride );
+            }
+            return match._error;
         }
         TextureImportConfig config;
         if ( config.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ) == false )
             return "The texture import rules cannot be read (see the log).";
-        return config.resolveRule( _assetID, listOverride )._error;
+        const TextureImportRuleMatch match = config.resolveRule( _assetID, listOverride );
+        if ( bFillRows )
+        {
+            _ruleName = match._bMatched ? string( getEnumName( match._rule._kind ) ) : string{}; // 텍스처는 서술이 선언한 쓰임이 규칙이다
+            appendRows( *TextureImportRule::StaticType(), &match._rule, listOverride );
+        }
+        return match._error;
+    }
+
+    bool InspectorImportEditModel::readMeta( AssetMeta& outMeta ) const
+    {
+        return _kind != SourceKind::None && outMeta.parseXML( _metaText, _assetID ).has_value();
     }
 
     void InspectorImportEditModel::rebuild( const vector<AssetImportOverride>& listOverride )
     {
         _listRow.clear();
         _ruleName.clear();
-        _error.clear();
-        if ( _kind == SourceKind::Model )
-        {
-            ModelImportConfig config;
-            if ( config.loadFromFile( ModelImportConfig::makeDefaultConfigPath() ) == false )
-            {
-                _error = "The model import rules cannot be read (see the log).";
-                return;
-            }
-            const ModelImportRuleMatch match = config.resolveRule( _assetID, listOverride );
-            _error                           = match._error;
-            _ruleName                        = match._bMatched ? match._rule._name : string{};
-            appendRows( *ModelImportRule::StaticType(), &match._rule, listOverride );
-            return;
-        }
-        TextureImportConfig config;
-        if ( config.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ) == false )
-        {
-            _error = "The texture import rules cannot be read (see the log).";
-            return;
-        }
-        const TextureImportRuleMatch match = config.resolveRule( _assetID, listOverride );
-        _error                             = match._error;
-        _ruleName                          = match._bMatched ? string( getEnumName( match._rule._kind ) ) : string{}; // 텍스처는 서술이 선언한 쓰임이 규칙이다
-        appendRows( *TextureImportRule::StaticType(), &match._rule, listOverride );
+        _error = resolve( listOverride, true );
     }
 
     void InspectorImportEditModel::appendRows( const TypeInfo& ruleType, const void* pRule, const vector<AssetImportOverride>& listOverride )
@@ -199,10 +192,10 @@ namespace sw::editor
     bool InspectorImportEditModel::writeOverrides( const vector<AssetImportOverride>& listOverride, string_view undoLabel )
     {
         AssetMeta meta;
-        if ( _kind == SourceKind::None || meta.parseXML( _metaText, _assetID ).has_value() == false )
+        if ( readMeta( meta ) == false )
             return false;
         // 임포터와 같은 해석으로 먼저 본다 — 모르는 키 · 틀린 값은 서술에 쓰지 않는다(쓰면 그 원본의 임포트가 진다).
-        const string resolveError = findResolveError( listOverride );
+        const string resolveError = resolve( listOverride, false );
         if ( resolveError.empty() == false )
         {
             _error = resolveError;
@@ -234,9 +227,8 @@ namespace sw::editor
 
     bool InspectorImportEditModel::setOverride( string_view key, string_view valueText )
     {
-        AssetMeta  meta;
-        const bool bMetaRead = _kind != SourceKind::None && meta.parseXML( _metaText, _assetID ).has_value();
-        if ( bMetaRead == false || AssetImportPathFilter::isSelectorKey( key ) )
+        AssetMeta meta;
+        if ( readMeta( meta ) == false || AssetImportPathFilter::isSelectorKey( key ) )
             return false;
         vector<AssetImportOverride> listOverride = meta._listImportOverride;
         bool                        bFound       = false;
@@ -261,7 +253,7 @@ namespace sw::editor
     bool InspectorImportEditModel::clearOverride( string_view key )
     {
         AssetMeta meta;
-        if ( _kind == SourceKind::None || meta.parseXML( _metaText, _assetID ).has_value() == false )
+        if ( readMeta( meta ) == false )
             return false;
         vector<AssetImportOverride> listOverride = meta._listImportOverride;
         const size_t                countBefore  = listOverride.size();
@@ -309,7 +301,7 @@ namespace sw::editor
     bool InspectorImportEditModel::clearMaterialRemap( string_view slot )
     {
         AssetMeta meta;
-        if ( _kind != SourceKind::Model || meta.parseXML( _metaText, _assetID ).has_value() == false )
+        if ( _kind != SourceKind::Model || readMeta( meta ) == false )
             return false;
         const size_t countBefore = meta._listMaterialRemap.size();
         (void)VectorUtil::removeIf( meta._listMaterialRemap, [slot]( const AssetMaterialRemap& remap )

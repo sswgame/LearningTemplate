@@ -51,35 +51,18 @@ namespace sw::editor
                 return total;
             }
 
-            /** @brief 감시 값 `Editor.NetPlayResentMessages` — 프로세스들이 마지막으로 알린 재전송 신뢰 메시지의 합입니다(`netplay.stats` 가 새로 묻는다). */
-            [[nodiscard]] static bool readResentMessages( const GameObjectManager* /*pManager*/, float64& outValue )
+            /** @brief 모은 보고(`sumReports`)의 칸 @p TField 입니다(감시 값 `Editor.NetPlay*` 가 `MultiplayerSessionViewModel::tryGetSessionWatch` 로 읽는다). */
+            template <auto TField>
+            [[nodiscard]] static float64 readReportField( const EditorNetPlaySessionSubsystem& session )
             {
-                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
-                outValue                                      = pSession != nullptr ? static_cast<float64>( sumReports( *pSession )._resentMessageCount ) : 0.0;
-                return true;
-            }
-
-            /** @brief 감시 값 `Editor.NetPlayEmulationDroppedPackets` — 회선 흉내가 버린 패킷의 합입니다. */
-            [[nodiscard]] static bool readDroppedPackets( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
-                outValue                                      = pSession != nullptr ? static_cast<float64>( sumReports( *pSession )._droppedPacketCount ) : 0.0;
-                return true;
-            }
-
-            /** @brief 감시 값 `Editor.NetPlayMeasuredLossPercent` — 연결이 측정한 손실(%) 가운데 가장 큰 값입니다(연결 쪽 추정이 흉내를 따라가는지 본다). */
-            [[nodiscard]] static bool readMeasuredLoss( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
-                outValue                                      = pSession != nullptr ? static_cast<float64>( sumReports( *pSession )._measuredLossPercent ) : 0.0;
-                return true;
+                return static_cast<float64>( sumReports( session ).*TField );
             }
 
             /** @brief `netplay.command <server|client<N>|clients|all|<번호>> <명령>` — 그 프로세스들의 표준 입력에 한 줄을 보냅니다(회선 조절 · 끊기 · 개발 명령). */
             static DevCommandResult runCommand( const vector<string>& listArgument )
             {
-                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
-                if ( pSession == nullptr || pSession->isRunning() == false )
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
+                if ( pSession == nullptr )
                     return DevCommandFailure::make( "no multiplayer session is running" );
                 int32 firstIndex = 0;
                 int32 lastIndex  = 0;
@@ -148,8 +131,8 @@ namespace sw::editor
                 const bool bSecondsRead = listArgument.empty() || DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, seconds );
                 if ( bSecondsRead == false )
                     return DevCommandFailure::invalidArguments();
-                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
-                if ( pSession == nullptr || pSession->isRunning() == false )
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
+                if ( pSession == nullptr )
                     return DevCommandFailure::make( "no multiplayer session is running" );
                 int32       askedCount    = 0;
                 const int32 answeredCount = askStats( *pSession, Duration::fromSeconds( seconds ), askedCount );
@@ -173,8 +156,8 @@ namespace sw::editor
                                      DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, seconds );
                 if ( bParsed == false )
                     return DevCommandFailure::invalidArguments();
-                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
-                if ( pSession == nullptr || pSession->isRunning() == false )
+                EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
+                if ( pSession == nullptr )
                     return DevCommandFailure::make( "no multiplayer session is running" );
                 const Deadline deadline      = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( seconds ) );
                 int32          askedCount    = 0;
@@ -210,11 +193,16 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorNetPlayResentMessages, "Editor.NetPlayResentMessages",
                          "Reliable messages the multiplayer session's processes resent, as last reported (netplay.stats asks again)",
-                         &MultiplayerConditionsViewModelInternal::readResentMessages, Simulation );
-    SW_AUTOMATION_WATCH( editorNetPlayEmulationDroppedPackets, "Editor.NetPlayEmulationDroppedPackets",
-                         "Packets the multiplayer session's line emulation dropped, as last reported", &MultiplayerConditionsViewModelInternal::readDroppedPackets, Simulation );
+                         (&MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerConditionsViewModelInternal::readReportField<&NetEmulationReport::_resentMessageCount>>),
+                         Simulation );
+    SW_AUTOMATION_WATCH( editorNetPlayEmulationDroppedPackets, "Editor.NetPlayEmulationDroppedPackets", "Packets the multiplayer session's line emulation dropped, as last reported",
+                         (&MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerConditionsViewModelInternal::readReportField<&NetEmulationReport::_droppedPacketCount>>),
+                         Simulation );
+    // 손실은 프로세스 가운데 가장 큰 값이다(연결 쪽 추정이 흉내를 따라가는지 본다).
     SW_AUTOMATION_WATCH( editorNetPlayMeasuredLossPercent, "Editor.NetPlayMeasuredLossPercent",
-                         "Highest packet loss (%) a connection of the multiplayer session measured, as last reported", &MultiplayerConditionsViewModelInternal::readMeasuredLoss, Simulation );
+                         "Highest packet loss (%) a connection of the multiplayer session measured, as last reported",
+                         (&MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerConditionsViewModelInternal::readReportField<&NetEmulationReport::_measuredLossPercent>>),
+                         Simulation );
     SW_DEV_COMMAND( NetPlayCommand, "netplay.command", "netplay.command <server|client<N>|clients|all> <command...>",
                     "Send a console line (net.emulation, net.disconnect, dev commands) to processes of the multiplayer session", &MultiplayerConditionsViewModelInternal::runCommand );
     SW_DEV_COMMAND( NetPlayStats, "netplay.stats", "netplay.stats [<seconds>]", "Ask every process of the multiplayer session for its net emulation stats and wait for the answers",

@@ -781,7 +781,7 @@ msgctxt "EdCommon.CurvePreviewEdit"
 msgid "Click to edit the curve"
 msgstr "클릭하면 곡선을 편집합니다"
 
-#: Source/Editor/Common/Widgets/PropertyGrid/DataPathPropertyDrawer.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EdCommon.DataPathHint"
 msgid "Asset id, or drop an asset"
 msgstr "에셋 id 를 치거나 에셋을 끌어 놓기"
@@ -10055,66 +10055,6 @@ msgctxt "EditorTip.DebugHUDSection"
 msgid "Show or hide this section of the in-game Debug HUD. The grey text is the section's registration name."
 msgstr "게임 안 디버그 HUD 의 이 구역을 보이거나 숨깁니다. 회색 글자는 구역의 등록 이름입니다."
 
-#: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
-msgctxt "EditorUIPreview.AnchorBottomCenter"
-msgid "Bottom Center"
-msgstr "아래 가운데"
-
-#: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
-msgctxt "EditorUIPreview.AnchorBottomLeft"
-msgid "Bottom Left"
-msgstr "왼쪽 아래"
-
-#: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
-msgctxt "EditorUIPreview.AnchorBottomRight"
-msgid "Bottom Right"
-msgstr "오른쪽 아래"
-
-#: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
-msgctxt "EditorUIPreview.AnchorCenter"
-msgid "Center"
-msgstr "가운데"
-
-#: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
-msgctxt "EditorUIPreview.AnchorCenterLeft"
-msgid "Center Left"
-msgstr "왼쪽 가운데"
-
-#: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
-msgctxt "EditorUIPreview.AnchorCenterRight"
-msgid "Center Right"
-msgstr "오른쪽 가운데"
-
-#: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
-msgctxt "EditorUIPreview.AnchorStretchAll"
-msgid "Stretch All"
-msgstr "전체 늘이기"
-
-#: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
-msgctxt "EditorUIPreview.AnchorStretchHorizontal"
-msgid "Stretch Horizontal"
-msgstr "가로 늘이기"
-
-#: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
-msgctxt "EditorUIPreview.AnchorStretchVertical"
-msgid "Stretch Vertical"
-msgstr "세로 늘이기"
-
-#: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
-msgctxt "EditorUIPreview.AnchorTopCenter"
-msgid "Top Center"
-msgstr "위 가운데"
-
-#: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
-msgctxt "EditorUIPreview.AnchorTopLeft"
-msgid "Top Left"
-msgstr "왼쪽 위"
-
-#: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
-msgctxt "EditorUIPreview.AnchorTopRight"
-msgid "Top Right"
-msgstr "오른쪽 위"
-
 #: Source/Editor/Panels/UIPreview/Model/UIPreviewViewModel.cpp
 msgctxt "EditorUIPreview.BuildFailed"
 msgid "Could not build the document (see the log)."
@@ -10620,6 +10560,66 @@ msgstr "-"
 msgctxt "Enum.StreamingCellPreviewState.Unload"
 msgid "Unload"
 msgstr "내리기"
+
+#: Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h
+msgctxt "Enum.UIPreviewAnchorPreset.BottomCenter"
+msgid "Bottom Center"
+msgstr "아래 가운데"
+
+#: Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h
+msgctxt "Enum.UIPreviewAnchorPreset.BottomLeft"
+msgid "Bottom Left"
+msgstr "왼쪽 아래"
+
+#: Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h
+msgctxt "Enum.UIPreviewAnchorPreset.BottomRight"
+msgid "Bottom Right"
+msgstr "오른쪽 아래"
+
+#: Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h
+msgctxt "Enum.UIPreviewAnchorPreset.Center"
+msgid "Center"
+msgstr "가운데"
+
+#: Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h
+msgctxt "Enum.UIPreviewAnchorPreset.CenterLeft"
+msgid "Center Left"
+msgstr "왼쪽 가운데"
+
+#: Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h
+msgctxt "Enum.UIPreviewAnchorPreset.CenterRight"
+msgid "Center Right"
+msgstr "오른쪽 가운데"
+
+#: Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h
+msgctxt "Enum.UIPreviewAnchorPreset.StretchAll"
+msgid "Stretch All"
+msgstr "전체 늘이기"
+
+#: Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h
+msgctxt "Enum.UIPreviewAnchorPreset.StretchHorizontal"
+msgid "Stretch Horizontal"
+msgstr "가로 늘이기"
+
+#: Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h
+msgctxt "Enum.UIPreviewAnchorPreset.StretchVertical"
+msgid "Stretch Vertical"
+msgstr "세로 늘이기"
+
+#: Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h
+msgctxt "Enum.UIPreviewAnchorPreset.TopCenter"
+msgid "Top Center"
+msgstr "위 가운데"
+
+#: Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h
+msgctxt "Enum.UIPreviewAnchorPreset.TopLeft"
+msgid "Top Left"
+msgstr "왼쪽 위"
+
+#: Source/Editor/Panels/UIPreview/Model/UIPreviewLogic.h
+msgctxt "Enum.UIPreviewAnchorPreset.TopRight"
+msgid "Top Right"
+msgstr "오른쪽 위"
 
 #. Context: Editor command palette detail
 #: editor/commands/editor.commands.xml

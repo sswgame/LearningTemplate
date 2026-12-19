@@ -133,6 +133,55 @@ namespace sw
                 return true;
             }
 
+            /** @brief 명령 @p pCommand(`ExportPo` · `ImportPo`)가 쓸 번역 메모리를 읽습니다. 깨졌으면 문제를 오류 로그로 남기고 false 입니다(빈 메모리로 이어 가지 않는다). */
+            [[nodiscard]] static bool loadMemoryOrLog( const DiskPath& path, string_view culture, const utf8* pCommand, TranslationMemory& outMemory )
+            {
+                TextGatherReport report;
+                if ( loadMemory( path, culture, outMemory, report ) )
+                    return true;
+                for ( const TextGatherIssue& issue : report._listIssue )
+                {
+                    SW_LOG_ERROR_ID( "LocalizationTools.TranslationMemoryCannotRead", "[%#] translation memory '%#' cannot be read: %#", pCommand, issue._location.c_str(), issue._message.c_str() );
+                }
+                return false;
+            }
+
+            /** @brief 번역 표 @p path 를 @p outTranslation 에 읽습니다. 파일이 없으면 @p culture 의 빈 표입니다(아직 번역이 없다). */
+            [[nodiscard]] static expected<void> loadTranslation( const DiskPath& path, string_view culture, TranslationTable& outTranslation )
+            {
+                outTranslation.setCulture( culture );
+                return FileUtil::exists( path ) ? outTranslation.loadFromFile( path ) : expected<void>{};
+            }
+
+            /** @brief PO 파일 @p poPath 를 @p outFile 로 읽습니다. 열지 못하거나 풀지 못하면 오류 로그를 남기고 false 입니다. */
+            [[nodiscard]] static bool readPortableObject( const DiskPath& poPath, PortableObjectFile& outFile )
+            {
+                string text;
+                if ( FileUtil::readTextFile( poPath, text ).has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "LocalizationTools.CannotReadFileCould", "[ImportPo] '%#' cannot be read: the file could not be opened", poPath.str() );
+                    return false;
+                }
+                const expected<void> parsed = outFile.parse( text );
+                if ( parsed.has_value() == false )
+                {
+                    SW_LOG_ERROR_ID( "LocalizationTools.CannotRead", "[ImportPo] '%#' cannot be read: %#", poPath.str(), parsed.error() );
+                    return false;
+                }
+                return true;
+            }
+
+            /** @brief 명령 인자 @p projectArgument 가 고르는 프로젝트 파일들입니다. 비었으면 기본 대상, `kAllProjects` 면 모든 게임의 프로젝트, 아니면 그 경로 하나입니다. */
+            static void collectTargetProjects( string_view projectArgument, vector<string>& outListProjectPath )
+            {
+                outListProjectPath.clear();
+                const bool bAll = projectArgument == LocalizationTools::kAllProjects;
+                if ( projectArgument.empty() || bAll )
+                    LocalizationTools::collectProjectPaths( outListProjectPath, bAll );
+                else
+                    outListProjectPath.push_back( string( projectArgument ) );
+            }
+
             /** @brief 1) 해시가 없는 번역은 현재 원문의 번역으로 받고, 현재 번역은 메모리에 쌓고, 원문이 없는 키의 번역은 뺍니다. */
             static void reconcileTranslation( const map<string, const SourceTextEntry*>& mapSource, TranslationTable& inoutTranslation, TranslationMemory& inoutMemory,
                                               LocalizationCultureReport& inoutCultureReport )
@@ -236,11 +285,10 @@ namespace sw
             {
                 LocalizationCultureReport& cultureReport = inoutResult._listCulture.emplace_back();
                 cultureReport._culture                   = culture;
-                const DiskPath   path                    = LocalizationProject::makeTranslationPath( projectPath, culture );
-                const DiskPath   memoryPath              = makeMemoryPath( projectPath, culture );
-                TranslationTable translation;
-                translation.setCulture( culture );
-                const expected<void> read = FileUtil::exists( path ) ? translation.loadFromFile( path ) : expected<void>{};
+                const DiskPath       path                = LocalizationProject::makeTranslationPath( projectPath, culture );
+                const DiskPath       memoryPath          = makeMemoryPath( projectPath, culture );
+                TranslationTable     translation;
+                const expected<void> read = loadTranslation( path, culture, translation );
                 if ( read.has_value() == false )
                 {
                     inoutResult._report._listIssue.push_back( { path.str(), toString( read.error() ), LogLevel::Error } );
@@ -784,10 +832,7 @@ namespace sw
     bool LocalizationTools::runGatherCommand( WriteMode mode, string_view projectArgument )
     {
         vector<string> listProjectPath;
-        if ( projectArgument.empty() || projectArgument == kAllProjects )
-            collectProjectPaths( listProjectPath, projectArgument == kAllProjects );
-        else
-            listProjectPath.push_back( string( projectArgument ) );
+        LocalizationToolsInternal::collectTargetProjects( projectArgument, listProjectPath );
         if ( listProjectPath.empty() )
         {
             SW_LOG_ERROR_ID( "LocalizationTools.NoLocalizationProjectGather", "[GatherText] no localization project to gather" );
@@ -827,11 +872,10 @@ namespace sw
             result._culture                    = culture;
             StringBuilder<constant::buffer::kMax256> fileNameBuilder;
             fileNameBuilder.appendFormat( "%#/%#%#", PortableObjectFile::kFolderName, culture, PortableObjectFile::kExtension );
-            result._path                     = LocalizationProject::makeSiblingPath( absolute, fileNameBuilder.view() );
-            const DiskPath   translationPath = LocalizationProject::makeTranslationPath( absolute, culture );
-            TranslationTable translation;
-            translation.setCulture( culture );
-            const expected<void> read = FileUtil::exists( translationPath ) ? translation.loadFromFile( translationPath ) : expected<void>{};
+            result._path                         = LocalizationProject::makeSiblingPath( absolute, fileNameBuilder.view() );
+            const DiskPath       translationPath = LocalizationProject::makeTranslationPath( absolute, culture );
+            TranslationTable     translation;
+            const expected<void> read = LocalizationToolsInternal::loadTranslation( translationPath, culture, translation );
             if ( read.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationTools.ExportPoFailed", "[ExportPo] %#", read.error() );
@@ -839,14 +883,9 @@ namespace sw
                 continue;
             }
             // 번역 메모리가 깨졌으면 그 문화권은 내보내지 않는다. 번역 테이블과 같다. 빈 메모리로 내보내면 이전 원문과 제안이 조용히 빠진 PO 가 나간다.
-            TextGatherReport  memoryReport;
             TranslationMemory memory;
-            if ( LocalizationToolsInternal::loadMemory( LocalizationToolsInternal::makeMemoryPath( absolute, culture ), culture, memory, memoryReport ) == false )
+            if ( LocalizationToolsInternal::loadMemoryOrLog( LocalizationToolsInternal::makeMemoryPath( absolute, culture ), culture, "ExportPo", memory ) == false )
             {
-                for ( const TextGatherIssue& issue : memoryReport._listIssue )
-                {
-                    SW_LOG_ERROR_ID( "Localization.ExportPoMemoryUnreadable", "[ExportPo] translation memory '%#' cannot be read: %#", issue._location.c_str(), issue._message.c_str() );
-                }
                 bAllWritten = false;
                 continue;
             }
@@ -876,19 +915,9 @@ namespace sw
         if ( LocalizationToolsInternal::loadProjectSources( projectPath, project, listTable, mapSource, absolute ) == false )
             return false;
 
-        string             text;
         PortableObjectFile file;
-        if ( FileUtil::readTextFile( poPath, text ).has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "LocalizationTools.CannotReadFileCould", "[ImportPo] '%#' cannot be read: the file could not be opened", poPath.str() );
+        if ( LocalizationToolsInternal::readPortableObject( poPath, file ) == false )
             return false;
-        }
-        const expected<void> parsed = file.parse( text );
-        if ( parsed.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "LocalizationTools.CannotRead", "[ImportPo] '%#' cannot be read: %#", poPath.str(), parsed.error() );
-            return false;
-        }
         const string culture = CultureTable::normalizeCode( file._language );
         bool         bListed{ false };
         for ( const string& projectCulture : project._listCulture )
@@ -907,26 +936,18 @@ namespace sw
         }
         outResult._culture = culture;
 
-        const DiskPath   translationPath = LocalizationProject::makeTranslationPath( absolute, culture );
-        TranslationTable translation;
-        translation.setCulture( culture );
-        const expected<void> read = FileUtil::exists( translationPath ) ? translation.loadFromFile( translationPath ) : expected<void>{};
+        const DiskPath       translationPath = LocalizationProject::makeTranslationPath( absolute, culture );
+        TranslationTable     translation;
+        const expected<void> read = LocalizationToolsInternal::loadTranslation( translationPath, culture, translation );
         if ( read.has_value() == false )
         {
             SW_LOG_ERROR_ID( "LocalizationTools.ImportPoFailed", "[ImportPo] %#", read.error() );
             return false;
         }
-        TextGatherReport  memoryReport;
         TranslationMemory memory;
         const DiskPath    memoryPath = LocalizationToolsInternal::makeMemoryPath( absolute, culture );
-        if ( LocalizationToolsInternal::loadMemory( memoryPath, culture, memory, memoryReport ) == false )
-        {
-            for ( const TextGatherIssue& issue : memoryReport._listIssue )
-            {
-                SW_LOG_ERROR_ID( "LocalizationTools.TranslationMemoryCannotRead", "[ImportPo] translation memory '%#' cannot be read: %#", issue._location.c_str(), issue._message.c_str() );
-            }
+        if ( LocalizationToolsInternal::loadMemoryOrLog( memoryPath, culture, "ImportPo", memory ) == false )
             return false;
-        }
 
         for ( const PortableObjectEntry& poEntry : file._listEntry )
         {
@@ -959,10 +980,7 @@ namespace sw
     bool LocalizationTools::runExportCommand( string_view projectArgument )
     {
         vector<string> listProjectPath;
-        if ( projectArgument.empty() || projectArgument == kAllProjects )
-            collectProjectPaths( listProjectPath, projectArgument == kAllProjects );
-        else
-            listProjectPath.push_back( string( projectArgument ) );
+        LocalizationToolsInternal::collectTargetProjects( projectArgument, listProjectPath );
         bool bSucceeded = listProjectPath.empty() == false;
         for ( const string& projectPath : listProjectPath )
         {
@@ -986,19 +1004,9 @@ namespace sw
         if ( projectPath.empty() )
         {
             // PO 헤더의 프로젝트 이름으로 기본 대상 중에서 고른다.
-            string             text;
             PortableObjectFile file;
-            if ( FileUtil::readTextFile( poPath, text ).has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "LocalizationTools.CannotReadFileCould", "[ImportPo] '%#' cannot be read: the file could not be opened", poPath.str() );
+            if ( LocalizationToolsInternal::readPortableObject( poPath, file ) == false )
                 return false;
-            }
-            const expected<void> parsed = file.parse( text );
-            if ( parsed.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "LocalizationTools.CannotRead", "[ImportPo] '%#' cannot be read: %#", poPath.str(), parsed.error() );
-                return false;
-            }
             vector<string> listProjectPath;
             collectProjectPaths( listProjectPath, true );
             for ( const string& candidate : listProjectPath )

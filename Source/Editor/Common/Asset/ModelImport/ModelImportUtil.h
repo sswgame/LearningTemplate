@@ -162,6 +162,8 @@ namespace sw::editor
 
         /** @brief 노드 이름을 만듭니다. 이름이 없으면 "node<번호>" 입니다. */
         static string makeNodeName( const cgltf_data& data, const cgltf_node& node );
+        /** @brief 메시 이름을 만듭니다. 이름이 없으면 "mesh<번호>" 입니다(VRM 1인칭 주석이 메시를 이 이름으로 가리킨다). */
+        static string makeMeshName( const cgltf_data& data, const cgltf_mesh& mesh );
 
         /** @brief 파일 이름으로 쓸 소문자 문자열을 만듭니다. 에셋 이름 규칙 `[a-z0-9_.-]` 밖의 글자는 '_' 로 바꿉니다. */
         static string makeFileStem( string_view name );

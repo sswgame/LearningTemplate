@@ -99,6 +99,23 @@ namespace sw::editor
                 return listKey;
             }
 
+            /** @brief "그런 레이블의 위젯이 없다" 실패를 남깁니다. @p pDetail 은 뒤에 붙일 글(없으면 nullptr)입니다. 레이블을 찾는 단계가 모두 같은 문장을 쓴다. */
+            static void recordMissingMark( IAutomationStepContext& runner, const AutomationStep& step, string_view mark, const utf8* pDetail = nullptr )
+            {
+                fixed_string<constant::buffer::kMax512> failure;
+                failure.assignFormatTruncated( "no editor widget is marked '%#' (was it drawn in the last frame?)%#", mark, pDetail != nullptr ? pDetail : "" );
+                runner.recordFailure( step, failure );
+            }
+
+            /** @brief 레이블 @p mark 를 찾아 @p outFound 에 담습니다. 없으면 실패를 남기고 false 입니다. */
+            [[nodiscard]] static bool tryFindMark( IAutomationStepContext& runner, const AutomationStep& step, const string& mark, EditorAutomationMark& outFound )
+            {
+                if ( EditorAutomationMarks::find( mark, outFound ) )
+                    return true;
+                recordMissingMark( runner, step, mark );
+                return false;
+            }
+
             /**
              * @brief @p mark 가 그린 창의 보이는 영역 밖(스크롤 아래 · 접힌 위)이면 실패로 알리고 true 를 반환합니다.
              * @details 잘린 위젯의 사각형을 누르면 그 위치에 보이는 다른 위젯이나 빈 곳이 받아, 단계는 성공하고 뒤의 기대만 엉뚱하게 진다.
@@ -128,9 +145,7 @@ namespace sw::editor
                 EditorAutomationInput::releaseMouseHold();
                 if ( hit == EditorMarkHit::Missing )
                 {
-                    fixed_string<constant::buffer::kMax512> failure;
-                    failure.assignFormatTruncated( "no editor widget is marked '%#' (was it drawn in the last frame?)", mark );
-                    runner.recordFailure( step, failure );
+                    recordMissingMark( runner, step, mark );
                 }
                 else if ( hit == EditorMarkHit::Covered )
                 {
@@ -316,11 +331,7 @@ namespace sw::editor
                 if ( state == PressState::Up )
                 {
                     if ( EditorAutomationInput::releaseMark( mark, anchor, button ) == false )
-                    {
-                        fixed_string<constant::buffer::kMax512> failure;
-                        failure.assignFormatTruncated( "no editor widget is marked '%#' (was it drawn in the last frame?) - released where the pointer was", mark );
-                        runner.recordFailure( step, failure );
-                    }
+                        recordMissingMark( runner, step, mark, " - released where the pointer was" );
                     EditorAutomationInput::releaseMouseHold();
                     return true;
                 }
@@ -364,13 +375,8 @@ namespace sw::editor
             {
                 const EditorDropFilesParams params = step.readValidatedProperties<EditorDropFilesParams>();
                 EditorAutomationMark        found{};
-                if ( EditorAutomationMarks::find( params._mark, found ) == false )
-                {
-                    fixed_string<constant::buffer::kMax512> failure;
-                    failure.assignFormatTruncated( "no editor widget is marked '%#' (was it drawn in the last frame?)", params._mark );
-                    runner.recordFailure( step, failure );
+                if ( tryFindMark( runner, step, params._mark, found ) == false )
                     return true;
-                }
                 vector<string>    listPath;
                 StringSplitParams splitParams{};
                 splitParams._bDropEmpty = true;
@@ -393,13 +399,8 @@ namespace sw::editor
                 const EditorDragParams params = step.readValidatedProperties<EditorDragParams>();
                 const string&          mark   = params._mark;
                 EditorAutomationMark   found{};
-                if ( EditorAutomationMarks::find( mark, found ) == false )
-                {
-                    fixed_string<constant::buffer::kMax512> failure;
-                    failure.assignFormatTruncated( "no editor widget is marked '%#' (was it drawn in the last frame?)", mark );
-                    runner.recordFailure( step, failure );
+                if ( tryFindMark( runner, step, mark, found ) == false )
                     return true;
-                }
                 if ( reportClippedMark( runner, step, mark ) || reportUnreachableMark( runner, step, mark, params._anchor ) )
                     return true;
                 EditorAutomationInput::releaseMouseHold(); // 조준 붙잡기를 놓는다 — 아래 누름 · 이동이 끌기 경로를 넣는다
@@ -415,13 +416,8 @@ namespace sw::editor
                 if ( params._toMark.empty() == false )
                 {
                     EditorAutomationMark target{};
-                    if ( EditorAutomationMarks::find( params._toMark, target ) == false )
-                    {
-                        fixed_string<constant::buffer::kMax512> failure;
-                        failure.assignFormatTruncated( "no editor widget is marked '%#' (was it drawn in the last frame?)", params._toMark );
-                        runner.recordFailure( step, failure );
+                    if ( tryFindMark( runner, step, params._toMark, target ) == false )
                         return true;
-                    }
                     deltaX = static_cast<float64>( ( target._min._x + target._max._x ) * 0.5f - start._x );
                     deltaY = static_cast<float64>( ( target._min._y + target._max._y ) * 0.5f - start._y );
                 }

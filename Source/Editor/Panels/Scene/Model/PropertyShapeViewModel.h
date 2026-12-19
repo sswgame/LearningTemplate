@@ -47,6 +47,7 @@
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TextAddress.h"
 
 namespace sw
@@ -68,6 +69,7 @@ namespace sw::editor
     enum class EditorSceneEditRoute : uint8; // EditorPlaySessionSubsystem.h — 값으로만 넘겨 헤더를 끌어오지 않는다
 
     /** @brief 값을 쓰는 쪽이 월드 배율을 먹이는 규칙입니다(`ShapeScale=`). 모양이 쓰는 쪽과 같은 규칙으로 그려야 보이는 모양이 곧 판정하는 모양이다. */
+    ENUM()
     enum class PropertyShapeScaleRule : uint8
     {
         None,      ///< 배율을 보지 않는다(기본 — 빛 · 오디오 · 부력)
@@ -77,6 +79,7 @@ namespace sw::editor
     };
 
     /** @brief 모양 틀의 축 규칙입니다(`ShapeAxes=`). */
+    ENUM()
     enum class PropertyShapeAxes : uint8
     {
         Local, ///< 컴포넌트의 회전을 따른다(기본)

@@ -30,7 +30,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( UserSettingsPanel, UserSettingsPanel::kPanelID, EditorPanelCategory::Tool, 1900 );
+    SW_EDITOR_PANEL( UserSettingsPanel, UserSettingsPanel::kPanelID, EditorPanelCategory::Tool, UserSettings );
 
     UserSettingsPanel::UserSettingsPanel()
         : EditorPanel( EditorPanelOpenState::Closed, UserSettingsPanelInternal::kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
@@ -84,15 +84,14 @@ namespace sw::editor
 
     void UserSettingsPanel::drawToolbar()
     {
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##UserSettingsToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             {
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bPending == false );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
                     _viewModel.applyPending();
                 EditorAutomationMarks::record( "userSettings.apply" );
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Revert" ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Revert" ) } ) )
                     _viewModel.revertPending();
                 EditorAutomationMarks::record( "userSettings.revert" );
             }
@@ -118,11 +117,9 @@ namespace sw::editor
         if ( _viewState._bAwaitingConfirm )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "KeepDisplaySettings", TextArgumentList().addInteger( "seconds", MathUtil::roundToInt<int64>( _viewState._confirmSecondsLeft ) ) ).c_str() );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Keep" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Keep" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Keep" ) } ) )
                 _viewModel.confirmDisplayChange();
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RevertNow" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertNow" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertNow" ) } ) )
                 _viewModel.revertDisplayChangeNow();
         }
     }

@@ -169,9 +169,11 @@ namespace sw::editor
             return nullptr;
         }
         (void)EditorSceneCommands::rename( transaction, pFolder, "Folder" ); // 이름이 겹치면 매니저가 번호를 붙인다
-        const expected<ObjectSnapshot> before = EditorTransaction::captureSnapshot( pFolder );
-        pFolder->addTag( TagRegistry::requireNative( kFolderTagName ) );
-        EditorSceneCommands::commitModify( transaction, pFolder, before, "Create Folder" );
+        transaction.modify( pFolder, "Create Folder", [pFolder]()
+        {
+            pFolder->addTag( TagRegistry::requireNative( kFolderTagName ) );
+            return true;
+        } );
         return pFolder;
     }
 } // namespace sw::editor

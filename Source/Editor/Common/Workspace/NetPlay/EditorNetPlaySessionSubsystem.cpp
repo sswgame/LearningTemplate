@@ -66,25 +66,15 @@ namespace sw::editor
         {
             /** @brief 로그 출력이 사건 줄 다음에 붙이는 소스 위치 줄의 머리입니다. */
             static constexpr const utf8* kSourceLocationPrefix = " -> ";
-            /** @brief 트레이스 파일 확장자입니다. `ProfilerTraceExport::kFileExtension` 과 같은 값을 따로 둡니다. 트레이스가 빠진 빌드에도 이름은 있어야 하기 때문입니다. */
-#if !defined( SW_SHIPPING )
-            static constexpr const utf8* kTraceExtension = ProfilerTraceExport::kFileExtension;
-#else
-            static constexpr const utf8* kTraceExtension = ".trace.json";
-#endif
-
-            /** @brief 창 배치의 가장 작은 클라이언트 영역 한 변(픽셀)입니다(`EditorNetPlayParams` 의 `Min` 과 같다). */
-            static constexpr int32 kMinWindowSide = 64;
-
             /** @brief 창 배치를 켠 구성의 크기와 열 수가 쓸 수 있는 값이면 true 입니다. 아니면 이유를 오류로 남깁니다. */
             static bool isWindowLayoutValid( const EditorNetPlayParams& playParams )
             {
                 const bool bValid = playParams._bArrangeWindows == false ||
-                                    ( playParams._windowColumnCount >= 1 && playParams._windowWidth >= kMinWindowSide && playParams._windowHeight >= kMinWindowSide );
+                                    ( playParams._windowColumnCount >= 1 && playParams._windowWidth >= EditorNetPlayParams::kMinWindowSide && playParams._windowHeight >= EditorNetPlayParams::kMinWindowSide );
                 if ( bValid == false )
                 {
                     SW_LOG_ERROR_ID( "NetPlay.WindowLayoutXColumn", "Window layout %#x%# in %# column(s) is not usable - each side needs at least %# pixels and one column", playParams._windowWidth,
-                                     playParams._windowHeight, playParams._windowColumnCount, kMinWindowSide );
+                                     playParams._windowHeight, playParams._windowColumnCount, EditorNetPlayParams::kMinWindowSide );
                 }
                 return bValid;
             }
@@ -357,7 +347,7 @@ namespace sw::editor
     {
         if ( _traceFolder.empty() )
             return {};
-        return _traceFolder.join( fileStem ).appendSuffix( EditorNetPlaySessionSubsystemInternal::kTraceExtension );
+        return _traceFolder.join( fileStem ).appendSuffix( ProfilerTimeline::kTraceFileExtension );
     }
 
     vector<string> EditorNetPlaySessionSubsystem::makeDedicatedServerArguments( uint16 listenPort, uint16 debugChannelPort, bool bStartPaused, string_view firstSceneArgument )
@@ -694,7 +684,7 @@ namespace sw::editor
 
     bool EditorNetPlaySessionSubsystem::sendServerCommand( string_view command )
     {
-        return sendProcessCommand( kServerProcessIndex, command );
+        return sendProcessCommand( EditorNetPlayParams::kServerProcessIndex, command );
     }
 
     bool EditorNetPlaySessionSubsystem::sendProcessCommand( int32 processIndex, string_view command )

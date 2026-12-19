@@ -6,6 +6,7 @@
  *          곡선 매개변수는 엔진 공용 곡선 편집기와 같은 `FloatCurve` 를 그대로 든다(보간 · 접선 포함) - 어댑터가 따로 없다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -72,7 +73,7 @@ namespace sw::editor
         {
             if ( index >= inoutListItem.size() )
                 return false;
-            inoutListItem.erase( inoutListItem.begin() + static_cast<ptrdiff_t>( index ) );
+            VectorUtil::removeAt( inoutListItem, index );
             return true;
         }
         /** @brief 항목 @p index 를 바로 아래에 복제합니다. 범위 밖이거나 @p maxCount 에 이미 찼으면 false 입니다. */

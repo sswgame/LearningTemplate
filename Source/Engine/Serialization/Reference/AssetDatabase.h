@@ -386,6 +386,8 @@ namespace sw
          *        @p sourceLabel 과 이유를 오류로 남기고 없음입니다.
          */
         [[nodiscard]] optional<AssetGUID> parseXML( string_view text, string_view sourceLabel );
+        /** @brief @p text 에서 GUID 칸만 찾아 읽습니다(파싱 없음, 결함 알림 없음 — 수천 장을 훑는 색인용). 칸이 없거나 글 표기가 아니면 없음입니다. 엄격한 읽기는 `parseXML` 입니다. */
+        [[nodiscard]] static optional<AssetGUID> findGUID( string_view text );
         /**
          * @brief 산출물 이름 @p outputName(대소문자 무시)의 GUID 입니다. 표에 줄이 있으면 그 GUID, 없으면 원본 GUID 와 이름에서 만든 값(`AssetGUID::fromName`)입니다.
          * @details 줄이 없을 때의 값은 임포트가 그 줄에 적을 값과 같다. 그래서 표를 쓰지 않는 실행(자동 실행의 임포트 · 쿠킹 · 런타임 색인)도 파일을 건드리지 않고 같은 정체성을 읽는다.

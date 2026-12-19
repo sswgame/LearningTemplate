@@ -61,6 +61,10 @@ namespace sw::editor
     class SW_EDITOR_API EditorPreviewViewport
     {
     public:
+        /** @brief 궤도 거리 · 피치의 한계입니다. 입력(`draw`)과 코드가 정한 카메라(`setOrbit` · `setFreeCamera`)가 같이 쓴다. */
+        static constexpr float32 kMinDistance = 0.2f;
+        static constexpr float32 kMaxPitch    = 1.5f;
+
         EditorPreviewViewport();
         ~EditorPreviewViewport();
 
@@ -158,6 +162,8 @@ namespace sw::editor
         [[nodiscard]] void* acquireTargetTexture( const float2& size ) const;
         /** @brief 지금 카메라로 이 씬의 뷰를 렌더러에 냅니다(이번 프레임 그리기) — 그린 프레임 수를 세고 청한 스크린숏을 찍는다. */
         void submitView();
+        /** @brief 요 · 피치에서 낸 시선(눈에서 대상으로) · 오른쪽 · 위 단위 벡터입니다(왼손 좌표계). 팬 · 휠 · 축 표시 · 뷰 행렬이 같은 기저를 쓴다. */
+        void computeViewBasis( float3& outForward, float3& outRight, float3& outUp ) const;
 
     private:
         Scene*             _pScene;

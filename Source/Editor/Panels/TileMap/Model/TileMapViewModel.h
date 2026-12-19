@@ -60,8 +60,6 @@ namespace sw::editor
     class TileMapViewModel : public EditorDocumentModel<TileMapXMLData>
     {
     public:
-        /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         /** @brief 작업 공간이 포커스한 에셋 경로입니다(비면 없음). 창이 작업 공간 헤더를 보지 않게 여기서 읽는다(MVVM 계약). 에디터가 서 있을 때만 부른다. */
         static const string& getFocusedAssetPath();
         /** @brief @p path(에셋 경로 또는 디스크 경로)에 도구 문서 파일이 있으면 true 입니다 — 읽기(`EditorToolAssetCommands::loadToolDocument`)와 같은 해석이다. */
@@ -218,11 +216,6 @@ namespace sw::editor
         ToolAssetLoadResult readDocument( string_view path, TileMapXMLData& outStaged, string& outStatus ) const override;
         /** @brief 읽은 맵(새 맵이면 빈 맵)을 받고, 읽은 파일이면 경로 칸을 그 경로로 둡니다. */
         void applyDocument( string_view path, TileMapXMLData&& staged, ToolAssetLoadResult result ) noexcept override;
-        /**
-         * @brief 편집 알림 창구입니다 — `edit( 라벨, 본체 )` 로 고치면 바뀐 때만 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
-         * @details 이 모델의 편집 연산만 쓴다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.
-         */
-        const DocumentEditRecorder& getEditRecorder() const;
         /** @brief 맵 크기를 바꿉니다. 겹치는 칸 · 안에 남는 워프를 지키고 스폰을 맵 안으로 옮깁니다(유니티 · Godot 의 맵 크기 바꾸기와 같다). 범위를 넘거나 크기가 그대로면 false 입니다. */
         bool resize( int32 width, int32 height );
         /** @brief 새 맵(`kNewMapSide`, 이름 "Untitled")입니다. */
@@ -246,39 +239,38 @@ namespace sw::editor
         bool paintWarpCells( const vector<int2>& listCell, const utf8* pTargetMap, int32 targetX, int32 targetY, bool bErase );
 
     private:
-        string                      _pathBuffer; ///< 경로 입력칸이자 저장 자리. 고정 버퍼면 긴 경로가 잘려 다른 자리에 저장되므로 길이 상한이 없는 `string` 이다
-        string                      _nameBuffer; ///< 맵 이름 입력칸. 저장할 때 맵으로 옮긴다
-        string                      _warpTarget;
-        EdgeWarpPreset              _arrEdgePreset[kEdgeCount];
-        TileMapXMLData              _map;            ///< 편집 중인 맵(파일 스키마 그대로). 이름은 `_nameBuffer` 가 보관하고 저장할 때 옮긴다.
-        string                      _tileSetBuffer;  ///< Tile 레이어의 타일셋 경로 입력란
-        TileSetAsset                _tileSet;        ///< 읽은 타일셋
-        string                      _loadedTileSet;  ///< `_tileSet` 을 읽은 경로. 읽기에 실패한 경로도 기록해서 같은 실패를 반복하지 않는다
-        vector<uint16>              _listBrushIndex; ///< 그릴 때마다 맵에서 옮겨 둔 셀별 브러시 번호 + 1
-        vector<int2>                _listStrokeCell; ///< 이번 프레임에 칠할 셀(지난 셀에서 이번 셀까지의 선분). 멤버로 두어 프레임마다 할당하지 않는다
-        vector<uint64>              _listCellValue;  ///< 채우기 도구가 비교할 셀 값. 멤버로 두어 누를 때마다 할당하지 않는다
-        int32                       _brushIndex;     ///< 칠할 브러시(타일셋 순번)
-        float32                     _arrTint[3];
-        int32                       _inputWidth;
-        int32                       _inputHeight;
-        int32                       _inputSpawnX;
-        int32                       _inputSpawnY;
-        int32                       _paintHeight;
-        int32                       _atlasID;
-        int32                       _warpTx;
-        int32                       _warpTy;
-        int2                        _lastPaintCell;  ///< 지난 프레임에 칠한 셀. `_bStrokeActive` 일 때만 의미가 있다
-        int2                        _dragStartCell;  ///< Rect · Line 도구로 누른 셀. `_bDragActive` 일 때만 의미가 있다
-        int32                       _dataLayerIndex; ///< 칠할 데이터 레이어(`_map._listDataLayer` 번호). `_layer == Data` 일 때만 의미가 있다
-        int32                       _paintDataValue; ///< 데이터 레이어에 칠할 값(지우기는 그 레이어의 기본값)
-        uint32                      _strokeSerial;   ///< 캔버스를 누른 횟수. 획 하나를 되돌리기 기록 하나로 묶는다
-        PaintLayer                  _layer;
-        TileFlagLayer               _flagLayer;
-        PaintTool                   _tool;
-        bool                        _bErase;                   ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
-        uint8                       _bStrokeActive : 1;        ///< 지난 프레임에 칠하고 있었다. 이번 프레임은 `_lastPaintCell` 에서 이어서 칠한다
-        uint8                       _bDragActive   : 1;        ///< Rect · Line 도구로 누른 채 드래그하고 있다
-        uint8                       _bAwaitRelease : 1;        ///< 스포이트로 집은 버튼을 아직 놓지 않았다 — 놓을 때까지 칠하지 않는다
-        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
+        string         _pathBuffer; ///< 경로 입력칸이자 저장 자리. 고정 버퍼면 긴 경로가 잘려 다른 자리에 저장되므로 길이 상한이 없는 `string` 이다
+        string         _nameBuffer; ///< 맵 이름 입력칸. 저장할 때 맵으로 옮긴다
+        string         _warpTarget;
+        EdgeWarpPreset _arrEdgePreset[kEdgeCount];
+        TileMapXMLData _map;            ///< 편집 중인 맵(파일 스키마 그대로). 이름은 `_nameBuffer` 가 보관하고 저장할 때 옮긴다.
+        string         _tileSetBuffer;  ///< Tile 레이어의 타일셋 경로 입력란
+        TileSetAsset   _tileSet;        ///< 읽은 타일셋
+        string         _loadedTileSet;  ///< `_tileSet` 을 읽은 경로. 읽기에 실패한 경로도 기록해서 같은 실패를 반복하지 않는다
+        vector<uint16> _listBrushIndex; ///< 그릴 때마다 맵에서 옮겨 둔 셀별 브러시 번호 + 1
+        vector<int2>   _listStrokeCell; ///< 이번 프레임에 칠할 셀(지난 셀에서 이번 셀까지의 선분). 멤버로 두어 프레임마다 할당하지 않는다
+        vector<uint64> _listCellValue;  ///< 채우기 도구가 비교할 셀 값. 멤버로 두어 누를 때마다 할당하지 않는다
+        int32          _brushIndex;     ///< 칠할 브러시(타일셋 순번)
+        float32        _arrTint[3];
+        int32          _inputWidth;
+        int32          _inputHeight;
+        int32          _inputSpawnX;
+        int32          _inputSpawnY;
+        int32          _paintHeight;
+        int32          _atlasID;
+        int32          _warpTx;
+        int32          _warpTy;
+        int2           _lastPaintCell;  ///< 지난 프레임에 칠한 셀. `_bStrokeActive` 일 때만 의미가 있다
+        int2           _dragStartCell;  ///< Rect · Line 도구로 누른 셀. `_bDragActive` 일 때만 의미가 있다
+        int32          _dataLayerIndex; ///< 칠할 데이터 레이어(`_map._listDataLayer` 번호). `_layer == Data` 일 때만 의미가 있다
+        int32          _paintDataValue; ///< 데이터 레이어에 칠할 값(지우기는 그 레이어의 기본값)
+        uint32         _strokeSerial;   ///< 캔버스를 누른 횟수. 획 하나를 되돌리기 기록 하나로 묶는다
+        PaintLayer     _layer;
+        TileFlagLayer  _flagLayer;
+        PaintTool      _tool;
+        bool           _bErase;            ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
+        uint8          _bStrokeActive : 1; ///< 지난 프레임에 칠하고 있었다. 이번 프레임은 `_lastPaintCell` 에서 이어서 칠한다
+        uint8          _bDragActive   : 1; ///< Rect · Line 도구로 누른 채 드래그하고 있다
+        uint8          _bAwaitRelease : 1; ///< 스포이트로 집은 버튼을 아직 놓지 않았다 — 놓을 때까지 칠하지 않는다
     };
 } // namespace sw::editor

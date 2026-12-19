@@ -125,7 +125,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( TileMapPanel, TileMapPanel::kPanelID, EditorPanelCategory::Tool, 1500 );
+    SW_EDITOR_PANEL( TileMapPanel, TileMapPanel::kPanelID, EditorPanelCategory::Tool, TileMap );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapFlagCells, "Editor.TileMapFlagCells", "Cells set in the Tile Map Tool's selected flag layer (0 on other layers)",
                                    TileMapPanel, &TileMapPanel::countSelectedFlagCells, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapDataLayers, "Editor.TileMapDataLayers", "Data layers of the Tile Map Tool's map", TileMapPanel, &TileMapPanel::getDataLayerCount, Simulation );
@@ -201,10 +201,8 @@ namespace sw::editor
         EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Erase" ), &_document.editErase() } );
         EditorAutomationMarks::record( "tileMap.erase" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EraseTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ResetView" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ResetView" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ResetView" ), SW_LOCKEY( "EditorTileMap", "ResetViewTip" ) ) ) )
             _canvasView.reset();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "ResetViewTip" ) );
         ImGui::SameLine();
         ImGui::TextDisabled( "%dx%d  %.0f%%  %s", _document.getMap()._width, _document.getMap()._height, static_cast<float64>( _canvasView.getZoom() * constant::ratio::kPercent<float32> ), _hoverText.c_str() );
 
@@ -466,8 +464,7 @@ namespace sw::editor
             _document.applyInputSpawn(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "SpawnYTip" ) );
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Load" ) ) );
-        const bool bLoad = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } );
+        const bool bLoad = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } );
         EditorAutomationMarks::record( "tileMap.load" );
         if ( bLoad )
         {
@@ -527,8 +524,7 @@ namespace sw::editor
             EditorWidth::fillLeaving( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) + ImGui::GetStyle().ItemSpacing.x ).applyToNextItem();
             (void)EditorWidgets::drawAssetPathField( "##TileSet", tileSetInput, "tile set", ".tileset.xml", "tileMap.tileSet" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "TileSetTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Use" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Use" ) } ) )
 
                 _document.useTileSetInput(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "UseTileSetTip" ) );

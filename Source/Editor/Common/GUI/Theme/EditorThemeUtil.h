@@ -97,6 +97,20 @@ namespace sw::editor
         /** @brief 현재 DPI 배율을 반환합니다. 96 DPI 가 1 입니다. */
         static float32 getDPIScale();
 
+        /** @brief UI 배율을 고른 결과입니다(`chooseUIScale`). */
+        struct UIScaleChoice
+        {
+            float32 _scale{ 1.0f };
+            bool    _bFixed{ false };   ///< 배율을 정했다 — 모니터를 옮겨도 ImGui 가 글자 배율을 덮지 않게 한다(`io.ConfigDpiScaleFonts` 끔)
+            bool    _bChanged{ false }; ///< 지금 건 배율 · 따라가기 방식과 달라 다시 걸어야 한다
+        };
+        /**
+         * @brief 에디터 UI 배율을 고릅니다. 차례는 스위치(@p switchScale, `gv_editorUiScale`), 환경설정(@p preferenceScale, General 의 UI 배율), 모니터 DPI(@p monitorScale)이고 0 이면 다음 차례로 넘어간다.
+         * @param bFollowingMonitor 지금 모니터 DPI 를 따르는 중인가(`io.ConfigDpiScaleFonts`) @param currentScale 지금 건 배율(`getDPIScale`)
+         * @details 기동과 프레임이 이 함수 하나로 고른다. 프레임 쪽이 스위치만 보던 때는 환경설정 배율이 첫 프레임에 모니터 DPI 로 덮였다.
+         */
+        [[nodiscard]] static UIScaleChoice chooseUIScale( float32 switchScale, float32 preferenceScale, float32 monitorScale, bool bFollowingMonitor, float32 currentScale );
+
         /** @brief 토큰 벌(`Content/editor/theme/<이름>.tokens.json`, 대소문자 무시)을 적용합니다. 덮어쓴 강조색 · 둥글기는 버립니다. 없는 이름이면 false 입니다. */
         [[nodiscard]] static bool applyThemeByName( string_view name );
         /** @brief 읽어 둔 토큰 벌의 이름을 씁니다(이름순). */

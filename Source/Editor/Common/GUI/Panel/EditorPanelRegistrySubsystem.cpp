@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
@@ -16,13 +17,17 @@
 
 #include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
+#include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
+#include "Editor/Common/GUI/EditorChrome.h"
+#include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/Model/EditorWatchState.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/Content/AssetPaths.h"
@@ -43,31 +48,6 @@ namespace sw::editor
          */
         struct EditorDocumentAutosaveScheduler
         {
-            /**
-             * @brief 패널 목록 @p listPanel(패널 관리자의 줄 그대로) 을 보고 주기가 되었으면 사본을 냅니다.
-             * @details 주기가 되지 않은 프레임(거의 모든 프레임)은 목록을 읽지 않고 돌아온다. 부르는 쪽이 프레임마다 패널 포인터 목록을 새로 짓지 않게 하려는 것이다.
-             *          쓰기 잡이 끝난 프레임만 예외다. 쓴 사본을 낸 패널에 확정해야 다음 꺼내기가 같은 글을 다시 내지 않는다(`confirmAutosaveCopy`).
-             */
-            static void update( const vector<EditorPanelEntry>& listPanel );
-            /** @brief 이번 세션에 워커가 쓴 문서 사본 수입니다(감시 값 `Editor.AutosaveDocumentCopyCount`). */
-            static uint32 getWrittenCopyCount();
-
-            // 감시 값 · 개발 명령(`SW_AUTOMATION_WATCH` · `SW_DEV_COMMAND`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
-            [[nodiscard]] static bool readCopyCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
-                    return false;
-                outValue = static_cast<float64>( getWrittenCopyCount() );
-                return true;
-            }
-
-            static DevCommandResult runNow( const vector<string>& /*listArgument*/ )
-            {
-                getState()._bForceNext = true;
-                return DevCommandReply::ok( "the next frame writes the autosave copies of the dirty documents (ignores the interval)" );
-            }
-
-        private:
             /** @brief 주기 시계와 쓰기 잡입니다. 에디터 상태 저장소가 소유한다(UI 스레드만). */
             struct State
             {
@@ -94,6 +74,28 @@ namespace sw::editor
                     }
                 }
             }
+
+            [[nodiscard]] static bool readCopyCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const State* pState = findEditorState<State>();
+                if ( pState == nullptr )
+                    return false;
+                outValue = static_cast<float64>( pState->_writtenCount );
+                return true;
+            }
+
+            static DevCommandResult runNow( const vector<string>& /*listArgument*/ )
+            {
+                getState()._bForceNext = true;
+                return DevCommandReply::ok( "the next frame writes the autosave copies of the dirty documents (ignores the interval)" );
+            }
+
+            /**
+             * @brief 패널 목록 @p listPanel(패널 관리자의 줄 그대로) 을 보고 주기가 되었으면 사본을 냅니다.
+             * @details 주기가 되지 않은 프레임(거의 모든 프레임)은 목록을 읽지 않고 돌아온다. 부르는 쪽이 프레임마다 패널 포인터 목록을 새로 짓지 않게 하려는 것이다.
+             *          쓰기 잡이 끝난 프레임만 예외다. 쓴 사본을 낸 패널에 확정해야 다음 꺼내기가 같은 글을 다시 내지 않는다(`confirmAutosaveCopy`).
+             */
+            static void update( const vector<EditorPanelEntry>& listPanel );
         };
     } // namespace
 } // namespace sw::editor
@@ -109,19 +111,6 @@ namespace sw::editor
             {
                 return VectorUtil::findIf( listPanel, [&]( EditorPanelEntry& entry )
                 { return entry._pRegistration == pRegistration && entry._pInstance != nullptr; } );
-            }
-
-            /** @brief 기억한 열린 id 목록에 @p id 가 있으면 빼고 true 입니다. */
-            static bool takeRemembered( vector<string>& listRememberedID, const string& id )
-            {
-                for ( size_t index = 0; index < listRememberedID.size(); ++index )
-                {
-                    if ( listRememberedID[index] != id )
-                        continue;
-                    listRememberedID.erase( listRememberedID.begin() + static_cast<ptrdiff_t>( index ) );
-                    return true;
-                }
-                return false;
             }
         };
     } // namespace
@@ -140,33 +129,10 @@ namespace sw::editor
 
     EditorPanelRegistrySubsystem::~EditorPanelRegistrySubsystem() = default;
 
-    EditorPanelRegistrySubsystem* EditorPanelRegistrySubsystem::findInEditorScope()
+    span<const utf8* const> EditorPanelRegistrySubsystem::getSubsystemDependencies() const
     {
-        const bool bEditorActive = editor::isEditorShellActive();
-        return bEditorActive ? &editor::getSubsystem<EditorPanelRegistrySubsystem>() : nullptr;
-    }
-
-    EditorPanelRegistrySubsystem& EditorPanelRegistrySubsystem::getInEditorScope()
-    {
-        return editor::getSubsystem<EditorPanelRegistrySubsystem>();
-    }
-
-    void EditorPanelRegistrySubsystem::registerPanel( unique_ptr<EditorPanel> pPanel,
-                                                      string_view             panelID,
-                                                      EditorPanelCategory     category )
-    {
-        if ( pPanel == nullptr )
-            return;
-
-        const utf8*      pTitle = pPanel->getPanelTitle();
-        EditorPanelEntry entry{};
-        entry._id             = panelID.empty() == false ? string{ panelID } : ( pTitle != nullptr ? pTitle : "" );
-        entry._title          = pTitle != nullptr ? pTitle : "";
-        entry._category       = category;
-        entry._bOpenByDefault = pPanel->isOpen();
-        entry._pInstance      = std::move( pPanel );
-
-        _listPanel.push_back( std::move( entry ) );
+        static constexpr const utf8* kArrDependency[] = { EditorWorkspaceSubsystem::kSubsystemName }; // 패널 열기(`focusPanel`)가 작업 공간에 요청한다
+        return kArrDependency;
     }
 
     EditorPanel* EditorPanelRegistrySubsystem::findPanelByID( string_view panelID ) const
@@ -226,7 +192,7 @@ namespace sw::editor
         for ( size_t index = _listPanel.size(); index-- > 0; )
         {
             EditorPanelEntry& entry = _listPanel[index];
-            if ( entry._pRegistration == nullptr || PanelRegistry::find( entry._id ) == entry._pRegistration )
+            if ( PanelRegistry::find( entry._id ) == entry._pRegistration )
                 continue;
             if ( entry._pInstance != nullptr )
             {
@@ -236,7 +202,7 @@ namespace sw::editor
                     _listRememberedOpenID.push_back( entry._id );
                 entry._pInstance->shutdown();
             }
-            _listPanel.erase( _listPanel.begin() + static_cast<ptrdiff_t>( index ) );
+            VectorUtil::removeAt( _listPanel, index );
         }
         // 2) 등록 순서대로 다시 줄 세우고 새 줄은 만든다 — 그리기 순서와 Panel 메뉴 순서가 등록 목록과 같다
         vector<EditorPanelEntry> listSorted;
@@ -250,7 +216,6 @@ namespace sw::editor
             if ( pExisting != nullptr )
             {
                 listSorted.push_back( std::move( *pExisting ) );
-                pExisting->_pRegistration = nullptr; // 옮긴 항목 — 3) 에서 다시 옮기지 않게
                 continue;
             }
             const Stopwatch         createStopwatch; // 패널 지연 생성의 판정 근거 — 닫힌 패널까지 모두 만드는 비용(감시 값 `Editor.PanelCreateMs`)
@@ -267,15 +232,9 @@ namespace sw::editor
             entry._pRegistration  = &registration;
             entry._bOpenByDefault = pPanel->isOpen();
             entry._pInstance      = std::move( pPanel );
-            if ( EditorPanelRegistrySubsystemInternal::takeRemembered( _listRememberedOpenID, entry._id ) )
+            if ( VectorUtil::removeSingle( _listRememberedOpenID, entry._id ) != 0 )
                 entry._pInstance->setOpen( true );
             listSorted.push_back( std::move( entry ) );
-        }
-        // 3) 등록 줄 없이 직접 넣은 패널(registerPanel)은 뒤에 그대로 둔다
-        for ( EditorPanelEntry& entry : _listPanel )
-        {
-            if ( entry._pRegistration == nullptr && entry._pInstance != nullptr )
-                listSorted.push_back( std::move( entry ) );
         }
         _listPanel = std::move( listSorted );
         if ( createdCount > 0 )
@@ -305,11 +264,6 @@ namespace sw::editor
             if ( entry._pInstance == nullptr || bSkippedCore )
                 continue;
             const bool bOpenAfterReset = entry._category == EditorPanelCategory::Core && entry._bOpenByDefault;
-            if ( entry._pRegistration == nullptr )
-            {
-                entry._pInstance->setOpen( bOpenAfterReset );
-                continue;
-            }
             entry._pInstance->shutdown();
             entry._pInstance = entry._pRegistration->_pCreate();
             if ( entry._pInstance != nullptr )
@@ -472,6 +426,74 @@ namespace sw::editor
         }
     }
 
+    bool EditorPanelRegistrySubsystem::focusPanel( EditorPanelID panelID )
+    {
+        if ( findPanelByID( panelID.getView() ) == nullptr )
+            return false;
+        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID.getView() );
+        return true;
+    }
+
+    bool EditorPanelRegistrySubsystem::maximizePanel( EditorPanelID keepPanelID )
+    {
+        EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+        if ( pDock == nullptr )
+            return false;
+        // 직전 배치는 에디터 상태 폴더의 임시 레이아웃으로 둔다(이름 붙인 레이아웃 목록에 섞이지 않게).
+        const AbsolutePath folder = EditorPaths::getEditorStateFolder().join( "Temp" );
+        if ( pDock->saveNamedLayout( kMaximizeLayoutName, folder ) == false )
+            return false;
+        vector<string> listCloseID;
+        for ( const EditorPanelEntry& entry : _listPanel )
+        {
+            const bool bPanelToClose = entry._id != keepPanelID.getView() && entry._pInstance != nullptr && entry._pInstance->isOpen();
+            if ( bPanelToClose )
+                listCloseID.push_back( entry._id );
+        }
+        for ( const string& panelID : listCloseID )
+        {
+            (void)setPanelOpen( panelID, false ); // 이미 닫혔으면 할 일이 없다
+        }
+        (void)focusPanel( keepPanelID ); // 없는 id 면 닫기만 한 것이다
+        return true;
+    }
+
+    bool EditorPanelRegistrySubsystem::restoreMaximizedLayout()
+    {
+        EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+        if ( pDock == nullptr )
+            return false;
+        const AbsolutePath folder = EditorPaths::getEditorStateFolder().join( "Temp" );
+        return pDock->requestLoadNamedLayout( kMaximizeLayoutName, folder );
+    }
+
+    void EditorPanelRegistrySubsystem::collectOpenDocuments( vector<EditorOpenDocument>& outList ) const
+    {
+        for ( const EditorPanelEntry& entry : _listPanel )
+        {
+            const EditorDocumentPanelBase* const pDocument = entry._pInstance != nullptr ? entry._pInstance->asDocumentPanel() : nullptr;
+            if ( pDocument == nullptr || pDocument->getDocumentAssetPath().empty() )
+                continue;
+            const bool bDirty      = pDocument->isDocumentDirty();
+            string     unsavedText = bDirty ? pDocument->captureUnsavedText() : string{};
+            const bool bFollows    = bDirty == false || unsavedText.empty() == false; // 글이 있어야 새 자리에서 다시 읽은 뒤 편집을 얹는다
+            outList.push_back( EditorOpenDocument{ string{ pDocument->getDocumentAssetPath() }, bDirty, std::move( unsavedText ), bFollows } );
+        }
+    }
+
+    void EditorPanelRegistrySubsystem::collectPanelCommandStacks( uint32& outFocusedWindowID, vector<EditorPanelCommandStack>& outList ) const
+    {
+        outFocusedWindowID = EditorChrome::findFocusedRootWindowID();
+        outList.clear();
+        for ( const EditorPanelEntry& entry : _listPanel )
+        {
+            EditorPanel* const pPanel = entry._pInstance.get();
+            if ( pPanel == nullptr || pPanel->isOpen() == false )
+                continue;
+            outList.push_back( EditorPanelCommandStack{ pPanel->getWindowID(), pPanel->findPanelCommandStack(), pPanel->shouldKeepFocusedCommandStack(), entry._id } );
+        }
+    }
+
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
     SW_DEFINE_EDITOR_EXTENSION_KIND( EditorPanelRegistration )
 
@@ -590,7 +612,7 @@ namespace sw::editor
                 {
                     // 기준 해시가 없는 사본은 복구가 원본과 견줄 수 없다(씬 자동 저장도 이때 쓰지 않는다)
                     SW_LOG_WARNING_ID( "EditorPanelRegistrySubsystem.AutosaveSourceUnreadable", "자동 저장: 원본 '%#' 을 읽지 못해 사본을 쓰지 않았습니다: %#", entry._documentPath, sourceHash.error() );
-                    batch._listEntry.erase( batch._listEntry.begin() + static_cast<ptrdiff_t>( index ) );
+                    VectorUtil::removeAt( batch._listEntry, index );
                     continue;
                 }
                 entry._sourceContentHash = *sourceHash;
@@ -606,10 +628,5 @@ namespace sw::editor
         if ( batch._listEntry.empty() )
             return;
         state._writeJob.start<&EditorDocumentAutosaveBatch::writeAll>( "EditorDocumentAutosaveWrite", std::move( batch ) );
-    }
-
-    uint32 EditorDocumentAutosaveScheduler::getWrittenCopyCount()
-    {
-        return getState()._writtenCount;
     }
 } // namespace sw::editor

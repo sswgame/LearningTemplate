@@ -15,6 +15,8 @@
 #include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct PropertyInfo;
@@ -47,22 +49,23 @@ namespace sw::editor
 
     /**
      * @brief 캔버스 슬롯의 앵커 프리셋입니다(UMG 디자이너의 앵커 드롭다운). 아홉 점 앵커와 가로 · 세로 · 전체 늘이기입니다.
-     * @details 가로 늘이기는 세로 가운데, 세로 늘이기는 가로 가운데에 앵커를 둔다.
+     * @details 가로 늘이기는 세로 가운데, 세로 늘이기는 가로 가운데에 앵커를 둔다. 드롭다운의 이름은 표시 이름이다(`EditorWidgets::comboEnum`).
      */
+    ENUM()
     enum class UIPreviewAnchorPreset : uint8
     {
-        TopLeft = 0,
-        TopCenter,
-        TopRight,
-        CenterLeft,
-        Center,
-        CenterRight,
-        BottomLeft,
-        BottomCenter,
-        BottomRight,
-        StretchHorizontal,
-        StretchVertical,
-        StretchAll,
+        TopLeft           ENUMERATOR( DisplayName = "Top Left" ),
+        TopCenter         ENUMERATOR( DisplayName = "Top Center" ),
+        TopRight          ENUMERATOR( DisplayName = "Top Right" ),
+        CenterLeft        ENUMERATOR( DisplayName = "Center Left" ),
+        Center            ENUMERATOR( DisplayName = "Center" ),
+        CenterRight       ENUMERATOR( DisplayName = "Center Right" ),
+        BottomLeft        ENUMERATOR( DisplayName = "Bottom Left" ),
+        BottomCenter      ENUMERATOR( DisplayName = "Bottom Center" ),
+        BottomRight       ENUMERATOR( DisplayName = "Bottom Right" ),
+        StretchHorizontal ENUMERATOR( DisplayName = "Stretch Horizontal" ),
+        StretchVertical   ENUMERATOR( DisplayName = "Stretch Vertical" ),
+        StretchAll        ENUMERATOR( DisplayName = "Stretch All" ),
         Count
     };
 

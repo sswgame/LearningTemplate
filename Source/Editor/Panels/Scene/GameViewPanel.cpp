@@ -30,48 +30,27 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( GameViewPanel, GameViewPanel::kPanelID, EditorPanelCategory::Core, 350 );
+    SW_EDITOR_PANEL( GameViewPanel, GameViewPanel::kPanelID, EditorPanelCategory::Core, GameView );
 
     GameViewPanel::GameViewPanel()
         : _model{}
-        , _pDevOverlayTextureID{ nullptr }
-        , _devOverlayTexture{ 0 }
+        , _devOverlayImage{ EditorViewImageUse::Overlay }
     {
     }
 
     void GameViewPanel::shutdown()
     {
-        releaseDevOverlayTexture();
-    }
-
-    void GameViewPanel::releaseDevOverlayTexture()
-    {
-        if ( _pDevOverlayTextureID == nullptr )
-            return;
-        EditorViewSurface::unregisterOverlayTexture( _pDevOverlayTextureID );
-        _pDevOverlayTextureID = nullptr;
-        _devOverlayTexture    = nullptr;
-    }
-
-    void GameViewPanel::syncDevOverlayTexture()
-    {
-        const RHITextureHandle texture     = GameViewModel::findDevOverlayTexture();
-        const bool             bRegistered = _pDevOverlayTextureID != nullptr || texture == nullptr;
-        if ( texture == _devOverlayTexture && bRegistered )
-            return;
-        releaseDevOverlayTexture();
-        _pDevOverlayTextureID = EditorViewSurface::registerOverlayTexture( texture ); // 겹치기가 없거나 렌더 스레드가 아직 만들지 않았으면 nullptr(다음 프레임)
-        _devOverlayTexture    = _pDevOverlayTextureID != nullptr ? texture : RHITextureHandle{ 0 };
+        _devOverlayImage.release();
     }
 
     void GameViewPanel::drawDevOverlay( const float2& imagePosition, const float2& imageSize )
     {
         // 렌더 텍스처는 겹치기가 처음 실린 뒤 캐시에 남는다(내용이 빈 프레임도 지운 채로 남는다) — 겹치기가 없으면 투명이라 그려도 보이지 않는다.
-        syncDevOverlayTexture();
+        _devOverlayImage.sync( GameViewModel::findDevOverlayTexture() );
         const bool bEmptyImage = imageSize._x <= 1.0f || imageSize._y <= 1.0f;
-        if ( _pDevOverlayTextureID == nullptr || bEmptyImage )
+        if ( _devOverlayImage.getTextureID() == nullptr || bEmptyImage )
             return;
-        ImGui::GetWindowDrawList()->AddImage( reinterpret_cast<ImTextureID>( _pDevOverlayTextureID ), ImVec2{ imagePosition._x, imagePosition._y },
+        ImGui::GetWindowDrawList()->AddImage( reinterpret_cast<ImTextureID>( _devOverlayImage.getTextureID() ), ImVec2{ imagePosition._x, imagePosition._y },
                                               ImVec2{ imagePosition._x + imageSize._x, imagePosition._y + imageSize._y } );
     }
 
@@ -145,13 +124,11 @@ namespace sw::editor
         const bool  bShowNoCameraHint = _model.isNoCameraHintShown() && imageSize.x > 1.0f && imageSize.y > 1.0f;
         if ( bShowNoCameraHint )
         {
-            constexpr const utf8*  kHint = "No camera rendering";
-            static constexpr Color kHintBackground{ Color::fromBytes( 0, 0, 0 ) };
-            static constexpr Color kHintText{ Color::fromBytes( 220, 220, 220 ) };
-            const ImVec2           hintSize = ImGui::CalcTextSize( kHint );
-            pDrawList->AddRectFilled( imagePosition, ImVec2{ imagePosition.x + imageSize.x, imagePosition.y + imageSize.y }, EditorColorUtil::toImU32( kHintBackground ) );
+            constexpr const utf8* kHint    = "No camera rendering";
+            const ImVec2          hintSize = ImGui::CalcTextSize( kHint );
+            pDrawList->AddRectFilled( imagePosition, ImVec2{ imagePosition.x + imageSize.x, imagePosition.y + imageSize.y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "DockingEmptyBg" ) ) );
             pDrawList->AddText( ImVec2{ imagePosition.x + ( imageSize.x - hintSize.x ) * 0.5f, imagePosition.y + ( imageSize.y - hintSize.y ) * 0.5f },
-                                EditorColorUtil::toImU32( kHintText ), kHint );
+                                EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ), kHint );
         }
 
         const ViewportInputOverlay* const      pOverlay      = GameViewModel::findInputOverlay();
@@ -163,10 +140,10 @@ namespace sw::editor
 
     void GameViewPanel::drawToolbar()
     {
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##GameViewToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             const utf8* pCurrentLabel = LocalizedText::findEnum( _model.getAspect() );
-            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) ).applyToNextItem();
+            EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldComboEm" ) ).applyToNextItem();
             if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##GameViewAspect", pCurrentLabel ) )
             {
                 for ( const EditorGameViewAspect aspect : EnumRange<EditorGameViewAspect>{} )
@@ -198,11 +175,9 @@ namespace sw::editor
                 GameViewModel::setDebugDrawShown( bDebugDrawShown == false );
             EditorAutomationMarks::record( "gameView.debugDraw" );
 
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##GameViewScreenshot" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##GameViewScreenshot" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##GameViewScreenshot" ), SW_LOCKEY( "EditorScene", "GameViewScreenshot" ) ) ) )
                 EditorViewSurface::captureScreenshot( EditorViewKind::Game );
             EditorAutomationMarks::record( "gameView.screenshot" );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "GameViewScreenshot" ) );
         }
     }
 } // namespace sw::editor

@@ -26,6 +26,11 @@ namespace sw
     struct AssetComposeContext;
     class AssetReadOrigin;
 
+    /** @brief 목록 원소 태그(`<_listX><item>…</item></_listX>`)입니다. 리플렉션 직렬화기와 손으로 목록을 읽고 쓰는 곳이 함께 쓴다(구조체 원소는 타입 이름을 태그로 쓴다). */
+    inline constexpr const utf8* kXMLItemTag = "item";
+    /** @brief 맵 항목 태그입니다(`<entry key="a">`). */
+    inline constexpr const utf8* kXMLEntryTag = "entry";
+
     /**
      * @class XMLAttribute
      * @brief XML 속성의 가벼운 핸들입니다.

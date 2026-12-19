@@ -19,13 +19,12 @@
 
 namespace sw::editor
 {
-    /** @brief 글 칸 · 목록의 편집 키입니다(`EditorInputGUI::wasEditKeyPressed`). */
+    /** @brief 글 칸 · 목록의 편집 키입니다(`EditorInputGUI::wasEditKeyPressed`). 취소(Escape)는 `wasCancelPressed` 하나가 본다. */
     enum class EditorEditKey : uint8
     {
         Up,
         Down,
         Enter, ///< Enter 와 키패드 Enter
-        Escape,
     };
 } // namespace sw::editor
 
@@ -150,6 +149,23 @@ namespace sw::editor
     };
 
     /**
+     * @class EditorDeferredPopup
+     * @brief 다음 그리기에서 팝업을 열라는 요청 하나입니다. 맥락 메뉴 · 표 · 끌어 놓기 대상 안에서는 ID 범위가 달라 창 단위 팝업을 바로 열 수 없어,
+     *        요청만 남기고 팝업을 그리는 자리에서 `openIfRequested` 로 연다.
+     */
+    class SW_EDITOR_API EditorDeferredPopup
+    {
+    public:
+        /** @brief 다음 `openIfRequested` 에서 열도록 남깁니다. */
+        void request() { _bRequested = true; }
+        /** @brief 요청이 있으면 팝업 @p pPopupID 를 열고 요청을 지웁니다. 이번에 열었으면 true 입니다(여는 프레임에만 놓을 자리를 정하는 창이 쓴다). */
+        bool openIfRequested( const utf8* pPopupID );
+
+    private:
+        bool _bRequested = false;
+    };
+
+    /**
      * @struct EditorInputGUI
      * @brief 맥락 메뉴 · 끌어 놓기 · 포인터 어댑터입니다. ImGui 프레임 안에서 부릅니다.
      */
@@ -201,10 +217,9 @@ namespace sw::editor
          *          모델 판정(에셋 종류 · 대상 컴포넌트)으로 거르는 쪽은 `peekPayload` 로 먼저 보고 부른다.
          */
         [[nodiscard]] static bool acceptDrop( const EditorDropTargetDesc& desc, EditorDropResult& outResult );
-        /** @brief @p acceptedKinds 안의 끌기가 어디선가 진행 중이면 true 입니다(놓을 자리 위가 아니어도). 끌기 동안만 사는 상태를 놓는 쪽이 풀 때 씁니다. */
-        [[nodiscard]] static bool isPayloadInFlight( EditorPayloadKindSet acceptedKinds );
         /**
-         * @brief @p acceptedKinds 안의 끌기가 진행 중이면 그 페이로드를 @p outPayload 에 담고 true 입니다(놓을 자리를 열지 않는다).
+         * @brief @p acceptedKinds 안의 끌기가 어디선가 진행 중이면 그 페이로드를 @p outPayload 에 담고 true 입니다(놓을 자리 위가 아니어도, 놓을 자리를 열지 않는다).
+         *        끌기 동안만 사는 상태를 놓는 쪽이 풀 때도 쓴다.
          * @details 받는 쪽이 종류 다음으로 내용(확장자 · 에셋 종류 · 대상 타입)을 보고 놓을 자리를 열기 전에 거르는 입구다(R11) — 받지 않을 것은 강조하지 않고,
          *          받는 자리가 없으면 끄는 쪽이 금지 표시를 한다(`beginDragSource`).
          */

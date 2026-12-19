@@ -3,9 +3,11 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/File/ProcessRoots.h"
 
 #include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
+#include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
 
 #include "Engine/Content/AssetIndex.h"
 
@@ -160,6 +162,23 @@ SW_TEST_CASE( EditorDocumentAutosaveTest, CopyFollowsTheMovedDocument )
     SW_EXPECT_EQUAL( size_t{ 1 }, listEntry.size() );
     if ( listEntry.empty() == false )
         SW_EXPECT_FALSE( listEntry[0]._refusal.empty() );
+}
+
+/** @brief [EditorDocumentAutosaveTest] 메타 글은 쓴 칸을 그대로 읽는다. 기록 해시가 있는데 원본 해시가 0 이면(사라진 원본) 거절하고, 같은 해시면 복원할 수 있다 */
+SW_TEST_CASE( EditorDocumentAutosaveTest, MetaRoundTripsAndGoneSourceIsRefused )
+{
+    const sw::editor::EditorAutosaveMeta meta{ "guid:probe", "projectsettings", "Project", EditorDocumentAutosaveTestInternal::kSourceHash, 7 };
+    const sw::editor::EditorAutosaveMeta read = sw::editor::EditorAutosaveMeta::read( meta.makeText() );
+    SW_EXPECT_EQUAL( meta._sourceReference, read._sourceReference );
+    SW_EXPECT_EQUAL( meta._panelID, read._panelID );
+    SW_EXPECT_EQUAL( meta._projectRoot, read._projectRoot );
+    SW_EXPECT_EQUAL( meta._sourceContentHash, read._sourceContentHash );
+    SW_EXPECT_EQUAL( meta._savedTicks, read._savedTicks );
+
+    const sw::ComparableDiskPath projectKey = sw::PathText::makeComparableDiskPath( "Project" );
+    SW_EXPECT_TRUE( read.findRefusal( projectKey, "scene", true, sw::expected<uint64>{ EditorDocumentAutosaveTestInternal::kSourceHash } ).empty() );
+    SW_EXPECT_FALSE( read.findRefusal( projectKey, "scene", true, sw::expected<uint64>{ uint64{ 0 } } ).empty() );
+    SW_EXPECT_FALSE( read.findRefusal( projectKey, "scene", false, sw::expected<uint64>{ EditorDocumentAutosaveTestInternal::kSourceHash } ).empty() );
 }
 
 SW_TEST_FILE_END()

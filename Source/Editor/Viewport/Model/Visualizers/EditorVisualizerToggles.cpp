@@ -2,6 +2,8 @@
 
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerToggles.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
 namespace sw::editor
@@ -23,7 +25,7 @@ namespace sw::editor
             if ( _listToggle[index]._id != registration._pID )
                 continue;
             if ( bOn == registration._bDefaultOn )
-                _listToggle.erase( _listToggle.begin() + static_cast<ptrdiff_t>( index ) );
+                VectorUtil::removeAt( _listToggle, index );
             else
                 _listToggle[index]._bOn = bOn;
             return;

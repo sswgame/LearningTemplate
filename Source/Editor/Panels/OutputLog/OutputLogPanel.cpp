@@ -68,35 +68,9 @@ namespace sw::editor
                 OutputLogPanel::LevelCounts counts;
                 for ( const OutputLogEntry& entry : listEntry )
                 {
-                    if ( entry._bExpected )
-                        continue; // 테스트가 선언한 줄은 오류 · 경고 수가 아니다(행은 흐리게 그린다)
-                    switch ( entry._level )
-                    {
-                        case LogLevel::Error:
-                        {
-                            ++counts._error;
-                            break;
-                        }
-                        case LogLevel::Warning:
-                        {
-                            ++counts._warning;
-                            break;
-                        }
-                        case LogLevel::Info:
-                        {
-                            ++counts._info;
-                            break;
-                        }
-                        case LogLevel::Trace:
-                        {
-                            ++counts._trace;
-                            break;
-                        }
-                        case LogLevel::Count:
-                        {
-                            break;
-                        }
-                    }
+                    // 테스트가 선언한 줄은 오류 · 경고 수가 아니다(행은 흐리게 그린다)
+                    if ( entry._bExpected == false && entry._level < LogLevel::Count )
+                        ++counts[entry._level];
                 }
                 return counts;
             }
@@ -109,13 +83,12 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax32> label;
                 label.assignFormatTruncated( "%# (%#)", pName, static_cast<uint64>( count ) );
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
                 bool bClicked = false;
                 {
                     EditorStyleScope textColor;
                     if ( pSignalColor != nullptr )
                         textColor.push( EditorStyleColor{ ImGuiCol_Text, *pSignalColor } );
-                    bClicked = EditorWidgets::drawButton( { EditorButtonShape::Chip, label.c_str(), inoutEnabled } );
+                    bClicked = EditorWidgets::drawInlineButton( { EditorButtonShape::Chip, label.c_str(), inoutEnabled } );
                 }
                 if ( bClicked )
                     inoutEnabled = ( inoutEnabled == false );
@@ -170,7 +143,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( OutputLogPanel, OutputLogPanel::kPanelID, EditorPanelCategory::Core, 400 );
+    SW_EDITOR_PANEL( OutputLogPanel, OutputLogPanel::kPanelID, EditorPanelCategory::Core, OutputLog );
     SW_AUTOMATION_PANEL_WATCH( editorOutputLogVisibleRows, "Editor.OutputLogVisibleRows", "Rows the Output Log drew in the last frame (after its filters and Collapse)",
                                OutputLogPanel, &OutputLogPanel::getRowCount, Simulation );
 
@@ -197,8 +170,8 @@ namespace sw::editor
         , _filterBuffer{}
         , _devConsole{}
         , _commandBuffer{}
-        , _arrLevelEnabled{ true, true, true, true }
-        , _arrCachedLevelEnabled{ true, true, true, true }
+        , _arrLevelEnabled{}
+        , _arrCachedLevelEnabled{}
         , _bAutoScroll{ true }
         , _bHasNewLogs{ SW_TRUE }
         , _bCollapse{ SW_FALSE }
@@ -209,6 +182,8 @@ namespace sw::editor
         , _bRowsChanged{ SW_FALSE }
         , _bSelectDragging{ SW_FALSE }
     {
+        _arrLevelEnabled.fill( true );
+        _arrCachedLevelEnabled = _arrLevelEnabled;
         // 세션이 없는 실행(자동화 실행기를 짓지 않은 구성 · 에디터 서비스 없이 세운 테스트)은 시나리오 선언이 없다 — 단위 테스트 선언만 본다.
         _pScenarioLogPolicy      = OutputLogViewModel::findScenarioLogPolicy();
         _logListenerSubscription = Logger::registerGlobalListener(
@@ -230,8 +205,7 @@ namespace sw::editor
 
         for ( const OutputLogEntry& entry : _listDrawSnapshot )
         {
-            const uint8 levelIndex = static_cast<uint8>( entry._level );
-            if ( levelIndex >= 4 || _arrLevelEnabled[levelIndex] == false )
+            if ( entry._level >= LogLevel::Count || _arrLevelEnabled[entry._level] == false )
                 continue;
 
             if ( _tagFilter.isTagVisible( getEntryCategory( entry ) ) == false )
@@ -247,12 +221,9 @@ namespace sw::editor
         _bRowsChanged      = SW_TRUE;
         _visibleGeneration = _snapshotGeneration;
 
-        _cachedFilter      = filterString;
-        _cachedTagRevision = _tagFilter.getRevision();
-        for ( int32 levelIndex = 0; levelIndex < 4; ++levelIndex )
-        {
-            _arrCachedLevelEnabled[levelIndex] = _arrLevelEnabled[levelIndex];
-        }
+        _cachedFilter          = filterString;
+        _cachedTagRevision     = _tagFilter.getRevision();
+        _arrCachedLevelEnabled = _arrLevelEnabled;
     }
 
     void OutputLogPanel::drawContent()
@@ -299,15 +270,7 @@ namespace sw::editor
         const string filterString{ StringUtil::trim( _filterBuffer.c_str() ) };
 
         // 필터나 레벨 설정이 바뀌었거나 새 로그가 들어왔을 때만 다시 계산한다
-        bool bLevelChanged{ false };
-        for ( int32 levelIndex = 0; levelIndex < 4; ++levelIndex )
-        {
-            if ( _arrCachedLevelEnabled[levelIndex] != _arrLevelEnabled[levelIndex] )
-            {
-                bLevelChanged = true;
-                break;
-            }
-        }
+        const bool bLevelChanged = _arrCachedLevelEnabled != _arrLevelEnabled;
 
         const bool bFilterChanged = ( filterString != _cachedFilter ) || _cachedTagRevision != _tagFilter.getRevision();
 
@@ -324,7 +287,7 @@ namespace sw::editor
         SW_ASSERT( _visibleGeneration == _snapshotGeneration ); // 옵션 메뉴의 보이는 줄 복사가 `_listVisible` 을 읽는다
         const LevelCounts counts = OutputLogPanelInternal::countLevels( _listDrawSnapshot );
 
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##ConsoleToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             drawToolbarToggles( bNewLogs );
             drawLevelChips( counts );
@@ -342,8 +305,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "console.clear" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "Clear" ) );
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Collapse" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Collapse" ), "Collapse" ), _bCollapse == SW_TRUE } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Collapse" ), "Collapse" ), _bCollapse == SW_TRUE } ) )
             _bCollapse = _bCollapse == SW_TRUE ? SW_FALSE : SW_TRUE;
         EditorAutomationMarks::record( "console.collapse" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "Collapse" ) );
@@ -352,12 +314,12 @@ namespace sw::editor
     void OutputLogPanel::drawLevelChips( const LevelCounts& counts )
     {
         // 신호색은 오류 · 경고가 실제로 있을 때 글자에만 — 0 건이면 본문 색이다(빨간 "Error (0)" 은 문제가 있다고 읽힌다).
-        const Color* pErrorSignal   = counts._error > 0 ? &SW_THEME_COLOR( "Signal", "Error" ) : nullptr;
-        const Color* pWarningSignal = counts._warning > 0 ? &SW_THEME_COLOR( "Signal", "Warning" ) : nullptr;
-        OutputLogPanelInternal::drawLevelChip( _arrLevelEnabled[0], "Error", counts._error, pErrorSignal, SW_LOCKEY( "EditorConsole", "ShowErrors" ), nullptr );
-        OutputLogPanelInternal::drawLevelChip( _arrLevelEnabled[1], "Warning", counts._warning, pWarningSignal, SW_LOCKEY( "EditorConsole", "ShowWarnings" ), nullptr );
-        OutputLogPanelInternal::drawLevelChip( _arrLevelEnabled[2], "Info", counts._info, nullptr, SW_LOCKEY( "EditorConsole", "ShowInfo" ), "console.level.info" );
-        OutputLogPanelInternal::drawLevelChip( _arrLevelEnabled[3], "Trace", counts._trace, nullptr, SW_LOCKEY( "EditorConsole", "ShowTrace" ), nullptr );
+        const Color* pErrorSignal   = counts[LogLevel::Error] > 0 ? &SW_THEME_COLOR( "Signal", "Error" ) : nullptr;
+        const Color* pWarningSignal = counts[LogLevel::Warning] > 0 ? &SW_THEME_COLOR( "Signal", "Warning" ) : nullptr;
+        OutputLogPanelInternal::drawLevelChip( _arrLevelEnabled[LogLevel::Error], "Error", counts[LogLevel::Error], pErrorSignal, SW_LOCKEY( "EditorConsole", "ShowErrors" ), nullptr );
+        OutputLogPanelInternal::drawLevelChip( _arrLevelEnabled[LogLevel::Warning], "Warning", counts[LogLevel::Warning], pWarningSignal, SW_LOCKEY( "EditorConsole", "ShowWarnings" ), nullptr );
+        OutputLogPanelInternal::drawLevelChip( _arrLevelEnabled[LogLevel::Info], "Info", counts[LogLevel::Info], nullptr, SW_LOCKEY( "EditorConsole", "ShowInfo" ), "console.level.info" );
+        OutputLogPanelInternal::drawLevelChip( _arrLevelEnabled[LogLevel::Trace], "Trace", counts[LogLevel::Trace], nullptr, SW_LOCKEY( "EditorConsole", "ShowTrace" ), nullptr );
     }
 
     void OutputLogPanel::drawToolbarCommands()
@@ -372,7 +334,7 @@ namespace sw::editor
             tagLabel.appendFormat( "%####Tags", SW_LOCKEY( "EdWidget", "TagFilter" ) );
         const ImGuiStyle& style         = ImGui::GetStyle();
         const float32     trailing      = EditorChrome::measureSmallButton( tagLabel.c_str() ) + ImGui::GetFrameHeight() + style.ItemSpacing.x * 2.0f;
-        const float32     minSearch     = ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" );
+        const float32     minSearch     = EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) );
         const float32     sameLineWidth = EditorChrome::getRemainingLineWidth() - trailing;
         const bool        bSameLine     = sameLineWidth >= minSearch;
         if ( bSameLine )

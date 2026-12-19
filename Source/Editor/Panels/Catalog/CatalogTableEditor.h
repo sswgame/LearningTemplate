@@ -13,6 +13,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorCurveEditorState.h"
 #include "Editor/Panels/Catalog/Model/CatalogChildSection.h"
 #include "Editor/Panels/Catalog/Model/CatalogCurve.h"
@@ -54,12 +55,20 @@ namespace sw::editor
         void drawRow( const CatalogDocument& document, const CatalogDocument::Group& group, int32 elementIndex, int32 rowPosition, bool bFirstGroup, bool& inoutbFirstCell, bool& inoutbFirstCurveButton, bool& inoutbFirstVariantButton );
         /** @param width 칸 폭입니다. 표 칸은 남은 폭 전부, 곡선 키 줄은 한 줄에 칸 셋이 서도록 글자 칸 수입니다. */
         void drawCell( const CatalogDocument& document, int32 elementIndex, const string& column, bool bFirstCell, EditorWidth width );
+        /** @brief 칸 하나에서 사용자가 고른 편집입니다. */
+        enum class CellEdit : uint8
+        {
+            None,
+            Commit, ///< 입력 칸을 떠날 때 값이 바뀌었다(`outCommitted`)
+            Unset   ///< 휠클릭 되돌리기나 맥락 메뉴의 Unset
+        };
         /**
-         * @brief 고칠 수 있는 칸 하나를 그립니다. 입력 칸을 떠날 때 값이 바뀌었으면 @p outCommitted 에 담아 true 입니다.
+         * @brief 고칠 수 있는 칸 하나와 그 휠클릭 되돌리기(EditorUI R10) · Unset 맥락 메뉴를 그립니다. 행 칸과 자식 칸이 함께 쓴다.
          * @param bAbsent 이 항목이 적지 않은 칸입니다(어둡게 — 비어 있는 값과 다르다).
          * @param bDim 물려받은 값입니다(흐리게 — 이 항목이 적은 값이 아니다).
+         * @param bCanRevert 휠클릭으로 상속값에 되돌릴 수 있는 칸입니다. @param bCanUnset 맥락 메뉴에 Unset 을 보입니다.
          */
-        [[nodiscard]] bool drawValueField( string_view shown, bool bAbsent, bool bDim, EditorWidth width, bool bMarkFirst, string& outCommitted );
+        [[nodiscard]] CellEdit drawValueField( string_view shown, bool bAbsent, bool bDim, EditorWidth width, bool bMarkFirst, bool bCanRevert, bool bCanUnset, string& outCommitted );
         /** @brief "자식 원소" 창입니다 - 행의 자식 원소를 규칙대로 펼쳐 보이고 고칩니다. 적은 칸만 저장합니다(`CatalogDocument::setChildCell`). */
         void drawChildPopup( const CatalogDocument& document );
         void drawChildSection( const CatalogChildSection& section, bool& inoutbFirstCell, bool& inoutbFirstAdd, bool& inoutbFirstRemove );
@@ -74,18 +83,18 @@ namespace sw::editor
         [[nodiscard]] CatalogTableEditResult applyPending( CatalogDocument& inoutDocument );
 
     private:
-        vector<CatalogCurve>                    _listCurve;           ///< 곡선 창이 이번 프레임에 그리는 곡선
-        vector<CatalogGradient>                 _listGradient;        ///< 그 가운데 네 채널이 갖춰진 묶음
-        vector<CatalogCurve>                    _listProbeCurve;      ///< 행마다 "곡선이 있나" 를 묻는 재사용 버퍼
-        vector<float32>                         _listSample;          ///< 곡선 표본 재사용 버퍼
-        vector<float4>                          _listGradientColor;   ///< 그래디언트 표본 재사용 버퍼
-        vector<int32>                           _listVisibleRow;      ///< 행 거르개에 맞는 행 재사용 버퍼
-        vector<CatalogChildSection>             _listChildSection;    ///< 자식 창이 이번 프레임에 그리는 표들
-        optional<int32>                         _curveOwner;          ///< 곡선 창이 보는 원소(비면 닫힘)
-        optional<int32>                         _childOwner;          ///< 자식 창이 보는 행(비면 닫힘). 고쳐도 번호가 그대로다 - 행 안쪽만 고치고 원소 번호는 문서 순서다
-        string                                  _graphCurveLabel;     ///< 곡선 창의 그래프가 고치는 곡선의 경로(`CatalogCurve::_label`, 비면 그래프를 닫았다). 원소 번호는 키를 더하고 빼면 밀린다
-        uint8                                   _bOpenCurvePopup : 1; ///< 다음 그리기에서 창을 연다
-        uint8                                   _bOpenChildPopup : 1; ///< 다음 그리기에서 자식 창을 연다
+        vector<CatalogCurve>                    _listCurve;         ///< 곡선 창이 이번 프레임에 그리는 곡선
+        vector<CatalogGradient>                 _listGradient;      ///< 그 가운데 네 채널이 갖춰진 묶음
+        vector<CatalogCurve>                    _listProbeCurve;    ///< 행마다 "곡선이 있나" 를 묻는 재사용 버퍼
+        vector<float32>                         _listSample;        ///< 곡선 표본 재사용 버퍼
+        vector<float4>                          _listGradientColor; ///< 그래디언트 표본 재사용 버퍼
+        vector<int32>                           _listVisibleRow;    ///< 행 거르개에 맞는 행 재사용 버퍼
+        vector<CatalogChildSection>             _listChildSection;  ///< 자식 창이 이번 프레임에 그리는 표들
+        optional<int32>                         _curveOwner;        ///< 곡선 창이 보는 원소(비면 닫힘)
+        optional<int32>                         _childOwner;        ///< 자식 창이 보는 행(비면 닫힘). 고쳐도 번호가 그대로다 - 행 안쪽만 고치고 원소 번호는 문서 순서다
+        string                                  _graphCurveLabel;   ///< 곡선 창의 그래프가 고치는 곡선의 경로(`CatalogCurve::_label`, 비면 그래프를 닫았다). 원소 번호는 키를 더하고 빼면 밀린다
+        EditorDeferredPopup                     _openCurvePopup;    ///< 다음 그리기에서 창을 연다
+        EditorDeferredPopup                     _openChildPopup;    ///< 다음 그리기에서 자식 창을 연다
         string                                  _editText;
         string                                  _lastActionText;
         uint32                                  _editID;

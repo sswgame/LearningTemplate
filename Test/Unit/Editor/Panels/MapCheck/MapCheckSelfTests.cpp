@@ -57,7 +57,7 @@ namespace sw::editor
                         pManager->getSubsystem<SceneValidationIssuesSubsystem>().replaceIssues( probe._objectID, { issue } );
                         editor::getMainSceneSelection().clearObjectSelection();
                         (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( MapCheckPanel::kPanelID, true );
-                        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanel<MapCheckPanel>();
+                        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( MapCheckPanel::kPanelID );
                         return test::TestStep::WaitStable; // 패널이 열리고 줄을 다시 만든다
                     }
 

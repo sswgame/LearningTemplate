@@ -52,10 +52,6 @@ namespace sw::editor
          */
         static bool pick( GameObjectManager* pManager, const Ray& ray, ViewDimension dimension, EditorPickResult& outResult );
 
-        /** @brief 레이와 구의 교차를 검사합니다. 맞으면 outHitT 에 원점으로부터의 거리(0 이상)를 씁니다. */
-        static bool rayHitsSphere( const float3& origin, const float3& dir, const float3& center, float32 radius,
-                                   float32& outHitT );
-
         /**
          * @brief 캔버스 정규 좌표(u, v ∈ [0,1], 왼쪽 위가 0, 0)에서 월드 레이를 만듭니다.
          * @details 근평면(NDC z 0)과 원평면(z 1)을 역투영해 잇는다. 원점은 근평면 위의 점이고, 방향은 단위 벡터다.

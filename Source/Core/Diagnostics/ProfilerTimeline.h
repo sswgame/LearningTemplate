@@ -56,6 +56,8 @@ namespace sw
         static constexpr uint32 kMaxThread = 64;
         /** @brief 프레임 시작 시각 링 크기입니다(최근 프레임 수의 상한). */
         static constexpr uint32 kFrameCapacity = 64;
+        /** @brief 타임라인을 쓴 트레이스 파일(Chrome Trace Event JSON)의 확장자입니다. 쓰기(`ProfilerTraceExport`)는 배포에서 빠지지만 파일 이름은 배포 빌드의 에디터 넷플레이도 쓴다. */
+        static constexpr const utf8* kTraceFileExtension = ".trace.json";
 
         ProfilerTimeline();
         ~ProfilerTimeline();

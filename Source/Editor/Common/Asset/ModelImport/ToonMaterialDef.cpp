@@ -44,21 +44,13 @@ namespace sw::editor
                 Vrm0MtoonTextureParams _texture;
             };
 
-            static void appendIgnored( vector<string>* pOutListIgnored, string_view key )
-            {
-                if ( pOutListIgnored == nullptr )
-                    return;
-                const string name{ key };
-                VectorUtil::addUnique( *pOutListIgnored, name );
-            }
-
             /** @brief 칸 @p pField(@p params 안)의 키를 `<source>.<키><suffix>` 로 무시 목록에 올립니다. 읽었지만 옮기지 않는 값이 효과를 낼 때 부른다. */
             template <typename TParams>
             static void appendFieldKey( const TParams& params, const void* pField, string_view source, string_view suffix, vector<string>* pOutListIgnored )
             {
                 StringBuilder<constant::buffer::kMax128> keyBuilder;
                 keyBuilder.appendFormat( "%#.%#%#", source, XMLFields::getFieldAttributeName( &params, *TParams::StaticType(), pField ), suffix );
-                appendIgnored( pOutListIgnored, keyBuilder.view() );
+                ModelImportJSON::addIgnored( pOutListIgnored, keyBuilder.view() );
             }
 
             /**
@@ -78,7 +70,7 @@ namespace sw::editor
                 {
                     for ( const string& extension : extensions.getMemberNames() )
                     {
-                        appendIgnored( pOutListIgnored, extension );
+                        ModelImportJSON::addIgnored( pOutListIgnored, extension );
                     }
                 }
                 const JSONValue textureCoord = textureInfo.get( "texCoord" );
@@ -88,7 +80,7 @@ namespace sw::editor
                     if ( textureCoordIndex.has_value() == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "the texCoord is not a number", what }.appendDetail( ".texCoord " ).appendDetail( textureCoord.describe() ) );
                     if ( *textureCoordIndex != 0 )
-                        appendIgnored( pOutListIgnored, "texCoord" );
+                        ModelImportJSON::addIgnored( pOutListIgnored, "texCoord" );
                 }
                 inoutTexture = static_cast<uint32>( *index );
                 return {};
@@ -440,58 +432,51 @@ namespace sw::editor
         return desc;
     }
 
-    XMLNode ToonMaterialDef::findMaterialProperty( const XMLNode& properties, string_view name )
+    bool MaterialTemplateEditor::parse( XMLDocument& document, string_view templateText )
     {
-        for ( const XMLNode item : properties.children( "item" ) )
+        _root       = document.parse( templateText ) ? document.getRoot( "MaterialDef" ) : XMLNode{};
+        _properties = _root.isValid() ? _root.findChild( "_properties" ) : XMLNode{};
+        return _properties.isValid();
+    }
+
+    void MaterialTemplateEditor::setProperty( string_view name, const utf8* pAttribute, string_view value )
+    {
+        for ( const XMLNode item : _properties.children( kXMLItemTag ) )
         {
-            if ( item.getAttributeText( "name" ) == name )
-                return item;
+            if ( item.getAttributeText( "name" ) != name )
+                continue;
+            if ( value.empty() == false )
+                item.setAttribute( pAttribute, value );
+            return;
         }
-        return XMLNode{};
+        _bMissingProperty = true;
+    }
+
+    void MaterialTemplateEditor::setRenderState( const utf8* pAlphaMode, bool bTwoSided ) const
+    {
+        _root.setAttribute( "alphaMode", pAlphaMode );
+        if ( bTwoSided == false )
+            return;
+        _root.setAttribute( "cullMode", "None" );
+        _root.setAttribute( "twoSidedLighting", "true" );
     }
 
     string ToonMaterialDef::makeMaterialXML( const ToonMaterialDef& desc, const vector<string>& listTexturePath, string_view templateText )
     {
-        XMLDocument document;
-        if ( document.parse( templateText ) == false )
+        XMLDocument            document;
+        MaterialTemplateEditor editor;
+        if ( editor.parse( document, templateText ) == false )
             return {};
-        const XMLNode root       = document.getRoot( "MaterialDef" );
-        const XMLNode properties = root.findChild( "_properties" );
-        if ( root.isValid() == false || properties.isValid() == false )
-            return {};
-
+        const XMLNode root = editor._root;
         root.setAttribute( "name", string_view( desc._name.empty() ? "Toon" : desc._name.c_str() ) );
-        root.setAttribute( "alphaMode", desc._alphaMode == ToonAlphaMode::Transparent ? "Blend" : ( desc._alphaMode == ToonAlphaMode::Cutout ? "Mask" : "Opaque" ) );
-        if ( desc._bTwoSided == SW_TRUE )
-        {
-            root.setAttribute( "cullMode", "None" );
-            root.setAttribute( "twoSidedLighting", "true" );
-        }
+        editor.setRenderState( desc._alphaMode == ToonAlphaMode::Transparent ? "Blend" : ( desc._alphaMode == ToonAlphaMode::Cutout ? "Mask" : "Opaque" ), desc._bTwoSided == SW_TRUE );
 
-        // 템플릿에 없는 프로퍼티는 조용히 건너뛰지 않는다 — 템플릿과 이 표가 어긋나면 값이 기본값으로 남은 머티리얼이 나온다.
-        bool bMissingProperty = false;
-        auto setValue         = [&]( string_view name, const string& value )
-        {
-            const XMLNode item = findMaterialProperty( properties, name );
-            if ( item.isValid() == false )
-            {
-                bMissingProperty = true;
-                return;
-            }
-            item.setAttribute( "defaultValue", string_view( value ) );
-        };
+        auto setValue = [&]( string_view name, const string& value )
+        { editor.setProperty( name, "defaultValue", value ); };
         auto setTexture = [&]( string_view name, optional<uint32> textureIndex )
         {
-            const XMLNode item = findMaterialProperty( properties, name );
-            if ( item.isValid() == false )
-            {
-                bMissingProperty = true;
-                return;
-            }
-            const bool bInRange          = textureIndex.has_value() && *textureIndex < listTexturePath.size();
-            const bool bCanAssignTexture = bInRange && listTexturePath[*textureIndex].empty() == false;
-            if ( bCanAssignTexture )
-                item.setAttribute( "assetPath", string_view( listTexturePath[*textureIndex] ) );
+            const bool bInRange = textureIndex.has_value() && *textureIndex < listTexturePath.size();
+            editor.setProperty( name, "assetPath", bInRange ? string_view( listTexturePath[*textureIndex] ) : string_view{} );
         };
         // 다른 머티리얼과 같은 이름의 칸(발광 · 노멀 · 알파 컷)은 표준 칸 표에서 이름을 얻는다 — 복셀러 · 미리보기가 같은 이름으로 읽는다.
         setValue( MaterialStandardPropertyInfo::getName( MaterialStandardProperty::BaseColor ), ModelImportUtil::formatMaterialColor( desc._baseColor ) );
@@ -526,7 +511,7 @@ namespace sw::editor
         setTexture( "_rimMultiplyMap", desc._rimMultiplyTexture );
         setTexture( "_outlineWidthMap", desc._outlineWidthTexture );
         setTexture( "_uvAnimationMaskMap", desc._uvAnimationMaskTexture );
-        if ( bMissingProperty )
+        if ( editor._bMissingProperty )
             return {};
 
         const XMLNode permutations = root.findChild( "_permutations" );

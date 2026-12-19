@@ -64,7 +64,7 @@ namespace sw::editor
         [[maybe_unused]] uint8 _reserved     : 7;
     };
 
-    SW_EDITOR_PANEL( RigDebugPanel, RigDebugPanel::kPanelID, EditorPanelCategory::Tool, 1660 );
+    SW_EDITOR_PANEL( RigDebugPanel, RigDebugPanel::kPanelID, EditorPanelCategory::Tool, RigDebug );
 
     RigDebugPanel::RigDebugPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다
@@ -178,14 +178,12 @@ namespace sw::editor
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "BoneMarkers" ), &bDrawMarkers } ) )
             _bDrawMarkers = bDrawMarkers ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRigDebug", "BoneMarkersTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveToRig" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _viewState._bCanSave == SW_FALSE );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveToRig" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveToRig" ), SW_LOCKEY( "EdTip", "WriteTheWeightsAndOnOffOf" ) ) ) )
                 _viewModel.saveToRig();
         }
         EditorAutomationMarks::record( "rigdebug.save" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "WriteTheWeightsAndOnOffOf" ) );
 
         const ImGuiTableFlags flags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp;
         drawNodeTable( flags );

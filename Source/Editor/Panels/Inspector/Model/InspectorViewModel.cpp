@@ -22,6 +22,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Panels/Inspector/Model/InspectorComponentEdit.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 #include "Editor/Panels/Inspector/Model/InspectorMultiSelection.h"
 
@@ -63,8 +64,8 @@ namespace sw::editor
          */
         void refresh( const EditorSelectionSubsystem& selection )
         {
-            Scene* const pScene              = selection.getScene();
-            const uint64 structureGeneration = pScene != nullptr && pScene->getObjectManager() != nullptr ? pScene->getObjectManager()->getStructureGeneration() : 0;
+            const GameObjectManager* pManager            = Scene::findObjectManager( selection.getScene() );
+            const uint64             structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
             if ( _selectionRevision == selection.getRevision() && _structureGeneration == structureGeneration )
                 return;
             _selectionRevision   = selection.getRevision();
@@ -84,7 +85,7 @@ namespace sw::editor
             template <typename TEdit>
             static void requestSceneEdit( const TEdit& edit )
             {
-                EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, edit ) );
+                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, edit ) );
             }
 
             static EditorWorkspaceSubsystem& getWorkspace()
@@ -219,13 +220,11 @@ namespace sw::editor
         , _actionFavorites{ PropertyGridFavorites::kActionFileName }
         , _importParams{}
         , _pMultiEdit{ make_unique<MultiEdit>() }
-        , _presetJob{}
-        , _listPresetFile{}
+        , _presetFiles{}
         , _lockedObjectID{ 0 }
         , _shownObjectID{ 0 }
         , _currentMultiComponent{ kNoMultiComponent }
         , _shownScope{ EditorPropertyGridScope::None }
-        , _bPresetDirty{ SW_TRUE }
         , _bFavoritesLoaded{ SW_FALSE }
     {
     }
@@ -333,11 +332,7 @@ namespace sw::editor
             const GameObject* pParent = pObject->getParent();
             outState._bHasParent      = pParent != nullptr ? SW_TRUE : SW_FALSE;
             outState._parentName      = pParent != nullptr ? pParent->getName().c_str() : "";
-            for ( const TagID& tag : pObject->getTags().getTags() )
-            {
-                if ( StringUtil::isNullOrEmpty( tag.getString() ) == false )
-                    outState._listTag.push_back( string( tag.getString() ) );
-            }
+            InspectorComponentEdit::collectTags( pObject->getTags(), outState._listTag );
             _shownObjectID = shownObjectID;
             _shownScope    = EditorPropertyGridScope::MainScene;
 
@@ -561,21 +556,12 @@ namespace sw::editor
     void InspectorViewModel::gatherPresets( const EditorCommandTarget& target, vector<InspectorPresetRow>& outListPreset )
     {
         outListPreset.clear();
-        vector<DiskPath>    listNewPresetFile;
-        const EditorJobPoll presetPoll = _presetJob.take( listNewPresetFile );
-        if ( presetPoll == EditorJobPoll::Ready )
-        {
-            _listPresetFile = std::move( listNewPresetFile );
-            _bPresetDirty   = SW_FALSE;
-        }
-        else if ( _bPresetDirty == SW_TRUE && presetPoll == EditorJobPoll::Idle )
-        {
-            _presetJob.start<&EditorFileCollectInput::collect>( "EditorFileCollect", EditorFileCollectInput{ EditorGlobalVariableCommands::collectComponentPresetFolderPaths(), string{ ".preset.xml" }, ScanDepth::TopOnly } ); // 게임이 싣는 팩마다의 프리셋
-        }
+        (void)_presetFiles.poll( []()                                                                                                                                                             // 훑는 동안은 지난 목록을 보인다
+        { return EditorFileCollectInput{ EditorGlobalVariableCommands::collectComponentPresetFolderPaths(), string{ EditorTransformCommands::kComponentPresetSuffix }, ScanDepth::TopOnly }; } ); // 게임이 싣는 팩마다의 프리셋
         Component* pComp = InspectorViewModelInternal::findTargetComponent( target );
         if ( pComp == nullptr )
             return;
-        for ( const DiskPath& presetFile : _listPresetFile )
+        for ( const DiskPath& presetFile : _presetFiles.getFiles() )
         {
             string displayName = EditorTransformCommands::getComponentPresetName( pComp, presetFile.str() );
             if ( displayName.empty() == false )
@@ -594,7 +580,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "InspectorPanel.CouldNotSaveComponent", "Could not save component preset '%#'", presetName );
             return false;
         }
-        _bPresetDirty = SW_TRUE;
+        _presetFiles.markStale();
         return true;
     }
 

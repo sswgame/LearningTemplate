@@ -68,6 +68,8 @@ namespace sw::editor
         static EditorWidth fillLeaving( float32 trailingScreenPx ) { return EditorWidth{ Kind::FillLeaving, trailingScreenPx }; }
         /** @brief 숫자 "0" 의 폭으로 @p count 칸입니다(`EditorChrome::measureColumns`). 글꼴 크기 · DPI 를 따릅니다. */
         static EditorWidth columns( float32 count ) { return EditorWidth{ Kind::Columns, count }; }
+        /** @brief 글꼴 크기의 @p em 배입니다(`EditorChrome::measureEm`, 테마 `Layout.Field*Em` 토큰을 받는다). */
+        static EditorWidth em( float32 em );
         /** @brief 96 DPI 기준 논리 px 입니다. */
         static EditorWidth px( const EditorPx& width );
         /** @brief 이번 프레임에 ImGui 로 잰 화면 px(글 폭 · 남은 폭으로 셈한 값)입니다. 리터럴은 `columns` · `px` 로 넘긴다. */
@@ -401,8 +403,12 @@ namespace sw::editor
          * @details 음수면 ImGui 규칙대로 오른쪽 여백이 그 칸 수만큼 남는 폭입니다. 글꼴 크기(UI 배율 포함)를 따라가므로 배율을 따로 곱하지 않는다.
          */
         static void setNextItemWidthColumns( float32 columns );
+        /** @brief 폭 @p itemWidth 인 다음 항목(글 · 단추)이 지금 칸의 오른쪽 끝에 붙도록 커서를 옮깁니다. 칸이 좁으면 옮기지 않는다(왼쪽으로 넘어가 잘리지 않게). */
+        static void alignNextRight( float32 itemWidth );
         /** @brief 숫자 "0" 폭의 @p columns 배인 폭입니다(`setNextItemWidthColumns` 와 같은 값 — 줄바꿈 판단에 쓴다). */
         [[nodiscard]] static float32 measureColumns( float32 columns );
+        /** @brief 글꼴 크기의 @p em 배인 화면 폭입니다. 테마 `Layout.Field*Em` 토큰을 화면 px 로 푸는 한 곳이다. */
+        [[nodiscard]] static float32 measureEm( float32 em );
         /**
          * @brief -/+ 단추가 붙은 숫자 칸(`ImGui::InputInt( …, step )`)이 숫자 @p digitColumns 자리를 보이는 폭입니다(숫자 칸 + 단추 둘).
          * @details `SetNextItemWidth` 는 단추까지 포함한 폭이라 숫자 칸 폭만 주면 숫자가 몇 픽셀로 눌렸다(uiaudit 20 · 31).
@@ -431,7 +437,7 @@ namespace sw::editor
         [[nodiscard]] static EditorChildScope beginSection( const EditorSectionDesc& desc );
 
         /** @brief 가로 툴바 묶음을 엽니다. 늘 보입니다. */
-        [[nodiscard]] static EditorChromeScope beginToolbar( const utf8* pID );
+        [[nodiscard]] static EditorChromeScope beginToolbar();
 
         /**
          * @brief 항목 묶음(`BeginGroup`)을 엽니다. 범위가 끝나면 묶음 전체가 "마지막 항목" 이 되어, 뒤의 `SameLine` · 호버 검사 · 툴팁이 묶음에 걸린다.

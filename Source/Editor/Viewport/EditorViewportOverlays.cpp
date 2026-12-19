@@ -20,6 +20,7 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorDebugHUDControls.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/EditorViewportOverlaysViewModel.h"
@@ -47,14 +48,32 @@ namespace sw::editor
             static constexpr EditorPx kGripDotPitch{ 4.0f };         ///< 점 열 사이
             static constexpr float32  kViewModeComboColumns = 13.0f; ///< 보기 모드 콤보 폭(숫자 "0" 칸 수)
             static constexpr float32  kCameraSpeedColumns   = 9.0f;  ///< 카메라 속도 슬라이더 폭(칸 수)
-            static constexpr float32  kCameraSpeedMin       = 0.5f;
-            static constexpr float32  kCameraSpeedMax       = 20.0f;
-            // 트랜스폼 바의 스냅 간격 고르기 값(이동 · 회전 도 · 크기)이다.
-            template <size_t Count>
-            using SnapValueList                                  = float32[Count]; // 이름 붙은 배열 상수(sw::array 는 constexpr 로 만들 수 없다)
-            static constexpr SnapValueList<5> kGridSnapValue     = { 0.1f, 0.5f, 1.0f, 5.0f, 10.0f };
-            static constexpr SnapValueList<4> kRotationSnapValue = { 5.0f, 15.0f, 45.0f, 90.0f };
-            static constexpr SnapValueList<4> kScaleSnapValue    = { 0.1f, 0.25f, 0.5f, 1.0f };
+
+            /** @brief 트랜스폼 바의 스냅 간격 고르기 한 칸(값과 그 표시 글)입니다. */
+            struct SnapChoice
+            {
+                float32     _value;
+                const utf8* _pLabel;
+            };
+            static constexpr SnapChoice kArrGridSnap[] = {
+                { 0.1f,  "0.1"},
+                { 0.5f,  "0.5"},
+                { 1.0f,  "1.0"},
+                { 5.0f,  "5.0"},
+                {10.0f, "10.0"}
+            };
+            static constexpr SnapChoice kArrRotationSnap[] = {
+                { 5.0f,  "5\xc2\xb0"},
+                {15.0f, "15\xc2\xb0"},
+                {45.0f, "45\xc2\xb0"},
+                {90.0f, "90\xc2\xb0"}
+            }; // 5° …(UTF-8 도 기호)
+            static constexpr SnapChoice kArrScaleSnap[] = {
+                { 0.1f,  "0.1"},
+                {0.25f, "0.25"},
+                { 0.5f,  "0.5"},
+                { 1.0f,  "1.0"}
+            };
 
             // 씬 뷰 오버레이 바들의 내용(보기 · 표시 · 도구 · 트랜스폼)이다. 바 창 · 위치는 위 클래스가 정하고, 바가 왼쪽 · 오른쪽에 붙으면 bVertical 이 참이라 항목을 세로로 쌓는다.
             /**
@@ -62,11 +81,17 @@ namespace sw::editor
              * @details 켜기 단추는 그 조작(이동 · 회전 · 크기)의 아이콘이다 — 언리얼 뷰포트 툴바의 스냅 묶음(아이콘 + 값)과 같다. 예전 글 단추("Grid Snap" · "Rot Snap")는
              *          크기 스냅을 더하자 기본 배치(1600 폭)에서 막대가 캔버스 밖으로 잘렸다.
              */
+            template <size_t kChoiceCount>
             static void drawSnapToggleCombo( const utf8* pToggleID, const utf8* pIcon, EditorWidgetID comboID, bool& bEnabled, float32& value,
-                                             const float32* arrValue, const utf8* const* arrLabel, int32 valueCount,
-                                             int32 fallbackIndex, bool bVertical, const utf8* pToggleTooltip,
+                                             const SnapChoice ( &arrChoice )[kChoiceCount], int32 fallbackIndex, bool bVertical, const utf8* pToggleTooltip,
                                              const utf8* pValueTooltip, const utf8* pToggleMark )
             {
+                constexpr int32 valueCount = static_cast<int32>( kChoiceCount );
+                const utf8*     arrLabel[kChoiceCount]{};
+                for ( size_t index = 0; index < kChoiceCount; ++index )
+                {
+                    arrLabel[index] = arrChoice[index]._pLabel;
+                }
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, pToggleID, bEnabled, pIcon, pToggleTooltip } ) )
                     bEnabled = ( bEnabled == false );
                 EditorAutomationMarks::record( pToggleMark );
@@ -83,7 +108,7 @@ namespace sw::editor
                 int32 currentIndex = fallbackIndex;
                 for ( int32 index = 0; index < valueCount; ++index )
                 {
-                    if ( MathUtil::nearEqual( value, arrValue[index], MathUtil::kCoarseEpsilon ) )
+                    if ( MathUtil::nearEqual( value, arrChoice[index]._value, MathUtil::kCoarseEpsilon ) )
                     {
                         currentIndex = index;
                         break;
@@ -93,7 +118,7 @@ namespace sw::editor
                 if ( EditorWidgets::combo( comboID, &currentIndex, arrLabel, valueCount ) )
                 {
                     if ( 0 <= currentIndex && currentIndex < valueCount )
-                        value = arrValue[currentIndex];
+                        value = arrChoice[currentIndex]._value;
                 }
                 EditorWidgets::drawTooltip( pValueTooltip );
             }
@@ -152,7 +177,7 @@ namespace sw::editor
 
                 nextItem( bVertical );
                 EditorChrome::setNextItemWidthColumns( kCameraSpeedColumns );
-                EditorWidgets::sliderFloat( SW_WIDGET_ID( "##CamSpeed" ), &overlayBars._cameraSpeed, kCameraSpeedMin, kCameraSpeedMax, "%.1f" );
+                EditorWidgets::sliderFloat( SW_WIDGET_ID( "##CamSpeed" ), &overlayBars._cameraSpeed, EditorViewportCamera::kFlySpeedMin, EditorViewportCamera::kFlySpeedMax, "%.1f" );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CameraSpeed" ) );
             }
 
@@ -248,23 +273,18 @@ namespace sw::editor
                         overlayBars._requestedGizmoTool = *changed;
 
                     nextItem( bVertical );
-                    const utf8* arrSnapLabel[] = { "0.1", "0.5", "1.0", "5.0", "10.0" };
-                    drawSnapToggleCombo( "##gridSnap", SW_EDITOR_ICON( "Grid" ), SW_WIDGET_ID( "##GridSnapVal" ), overlayBars._bGridSnap, overlayBars._gridSnapValue, kGridSnapValue, arrSnapLabel, 5, 2, bVertical,
+                    drawSnapToggleCombo( "##gridSnap", SW_EDITOR_ICON( "Grid" ), SW_WIDGET_ID( "##GridSnapVal" ), overlayBars._bGridSnap, overlayBars._gridSnapValue, kArrGridSnap, 2, bVertical,
                                          SW_LOCKEY( "EdCommon", "GridSnap" ),
                                          SW_LOCKEY( "EdCommon", "GridSnapSize" ), "viewport.gridSnap" );
 
                     nextItem( bVertical );
-                    const utf8* arrRotLabel[] = { "5\xc2\xb0", "15\xc2\xb0", "45\xc2\xb0", "90\xc2\xb0" }; // 5° …(UTF-8 도 기호)
-                    drawSnapToggleCombo( "##rotationSnap", SW_EDITOR_ICON( "Rotate" ), SW_WIDGET_ID( "##RotSnapVal" ), overlayBars._bRotationSnap, overlayBars._rotationSnapValue, kRotationSnapValue, arrRotLabel,
-                                         4, 1, bVertical,
+                    drawSnapToggleCombo( "##rotationSnap", SW_EDITOR_ICON( "Rotate" ), SW_WIDGET_ID( "##RotSnapVal" ), overlayBars._bRotationSnap, overlayBars._rotationSnapValue, kArrRotationSnap, 1, bVertical,
                                          SW_LOCKEY( "EdCommon", "RotationSnap" ),
                                          SW_LOCKEY( "EdCommon", "RotationSnapSize" ), "viewport.rotationSnap" );
 
                     // 크기 스냅 — 설정 · 기즈모는 이미 값을 읽는데 켤 단추가 없었다(언리얼 뷰포트 툴바 · Godot 스냅 설정은 이동 · 회전 · 크기 셋을 나란히 둔다).
                     nextItem( bVertical );
-                    const utf8* arrScaleLabel[] = { "0.1", "0.25", "0.5", "1.0" };
-                    drawSnapToggleCombo( "##scaleSnap", SW_EDITOR_ICON( "Scale" ), SW_WIDGET_ID( "##ScaleSnapVal" ), overlayBars._bScaleSnap, overlayBars._scaleSnapValue, kScaleSnapValue,
-                                         arrScaleLabel, 4, 0, bVertical,
+                    drawSnapToggleCombo( "##scaleSnap", SW_EDITOR_ICON( "Scale" ), SW_WIDGET_ID( "##ScaleSnapVal" ), overlayBars._bScaleSnap, overlayBars._scaleSnapValue, kArrScaleSnap, 0, bVertical,
                                          SW_LOCKEY( "EdCommon", "ScaleSnap" ),
                                          SW_LOCKEY( "EdCommon", "ScaleSnapSize" ), "viewport.scaleSnap" );
                 }
@@ -437,17 +457,24 @@ namespace sw::editor
                 ImGui::AlignTextToFramePadding();
                 ImGui::TextDisabled( "%s", pDesc != nullptr ? pDesc->_pTitle : state._id.c_str() );
             }
-            else
+            else if ( pDesc != nullptr )
             {
                 EditorViewportOverlaysInternal::nextItem( bVertical );
-                if ( state._id == "view" )
-                    EditorViewportOverlaysInternal::drawViewBar( overlayBars, bVertical, toolbarState );
-                else if ( state._id == "transform" )
-                    EditorViewportOverlaysInternal::drawTransformBar( overlayBars, bVertical, toolbarState );
-                else if ( state._id == "display" )
-                    EditorViewportOverlaysInternal::drawDisplayBar( overlayBars, bVertical );
-                else if ( state._id == "tools" )
-                    EditorViewportOverlaysInternal::drawToolsBar( overlayBars, bVertical, toolbarState );
+                switch ( pDesc->_bar )
+                {
+                    case SceneViewOverlayBar::View:
+                        EditorViewportOverlaysInternal::drawViewBar( overlayBars, bVertical, toolbarState );
+                        break;
+                    case SceneViewOverlayBar::Transform:
+                        EditorViewportOverlaysInternal::drawTransformBar( overlayBars, bVertical, toolbarState );
+                        break;
+                    case SceneViewOverlayBar::Display:
+                        EditorViewportOverlaysInternal::drawDisplayBar( overlayBars, bVertical );
+                        break;
+                    case SceneViewOverlayBar::Tools:
+                        EditorViewportOverlaysInternal::drawToolsBar( overlayBars, bVertical, toolbarState );
+                        break;
+                }
             }
 
             const ImVec2 size  = ImGui::GetWindowSize();

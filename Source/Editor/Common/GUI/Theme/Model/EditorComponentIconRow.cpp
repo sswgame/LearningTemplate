@@ -68,7 +68,7 @@ namespace sw::editor
             /** @brief 지금 타입 테이블 세대의 캐시입니다. 모듈 언로드 · 리로드면 같은 주소에 다른 타입이 올 수 있다 — 세대가 바뀌면 비운다. */
             static RowCache& validCache()
             {
-                RowCache&    cache      = editor::getSubsystem<EditorStateSubsystem>().get<RowCache>();
+                RowCache&    cache      = getEditorState<RowCache>();
                 const uint32 generation = editor::getSubsystem<TypeRegistry>().getGeneration();
                 if ( cache._generation != generation )
                 {

@@ -336,10 +336,9 @@ namespace sw::editor
             GameObject* pObject = pManager->findGameObjectByID( issue._sourceID );
             if ( pObject == nullptr )
                 continue; // 지운 오브젝트의 결과다 — 표가 곧 비운다
-            const expected<ObjectSnapshot> before = EditorTransaction::captureSnapshot( pObject );
-            if ( applyOne( *pObject, issue ) == false )
+            if ( transaction.modify( pObject, pUndoLabel, [pObject, &issue]()
+            { return applyOne( *pObject, issue ); } ) == false )
                 continue;
-            EditorSceneCommands::commitModify( transaction, pObject, before, pUndoLabel );
             (void)ObjectValidation::reportGameObject( *pObject, false ); // 고친 결과가 표에서 빠진다(같은 출처를 다시 검증)
             ++fixedCount;
         }

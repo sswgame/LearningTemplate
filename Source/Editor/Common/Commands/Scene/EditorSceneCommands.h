@@ -50,8 +50,6 @@ namespace sw::editor
         static bool reparent( EditorTransaction& transaction, GameObject* pChild, GameObject* pNewParent, string_view undoLabel = "Reparent GameObject" );
         /** @brief 부모에서 분리해 루트로 만듭니다. */
         static bool unparent( EditorTransaction& transaction, GameObject* pObject, string_view undoLabel = "Unparent GameObject" );
-        /** @brief 삭제를 Undo 에 기록하고 매니저에서 제거합니다. */
-        static bool destroy( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObject );
         /**
          * @brief 선택한 오브젝트들을 되돌리기 한 단계로 지웁니다. 선택한 조상이 있는 오브젝트는 그 조상과 함께 지워지므로 건너뜁니다. 지운 수를 반환합니다.
          */
@@ -118,7 +116,7 @@ namespace sw::editor
          *          두 축 이상이 섞인 회전이 다른 회전으로 들어간다.
          */
         static void applyWorldTransform( GameObject* pObject, const float4x4& worldMatrix );
-        /** @brief 아래에 있는 콜라이더나 메시의 윗면에 월드 Y 를 맞춥니다. @p translation 은 월드 위치, @p scaleY 는 월드 Y 스케일입니다. */
+        /** @brief 아래에 있는 콜라이더나 메시의 윗면에 월드 Y 를 맞춥니다. @p translation 은 월드 위치이고 맞춘 값으로 바뀝니다. */
         static void snapTranslationToSurface( GameObject* pObject, float3& translation );
         /** @brief @p before 와 현재 상태로 Undo 를 기록합니다. 어느 쪽이든 찍지 못했으면 기록 없이 미저장으로 표시한다(`EditorTransaction::recordModify`). */
         static void commitModify( EditorTransaction& transaction, GameObject* pObject, const expected<ObjectSnapshot>& before, string_view undoLabel );

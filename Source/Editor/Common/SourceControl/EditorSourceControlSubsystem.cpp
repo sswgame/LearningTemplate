@@ -17,17 +17,6 @@
 
 namespace sw::editor
 {
-    EditorSourceControlSubsystem* EditorSourceControlSubsystem::findInEditorScope()
-    {
-        const bool bEditorActive = editor::isEditorShellActive();
-        return bEditorActive ? &editor::getSubsystem<EditorSourceControlSubsystem>() : nullptr;
-    }
-
-    EditorSourceControlSubsystem& EditorSourceControlSubsystem::getInEditorScope()
-    {
-        return editor::getSubsystem<EditorSourceControlSubsystem>();
-    }
-
     namespace
     {
         struct SourceControlDevCommandsInternal
@@ -36,7 +25,7 @@ namespace sw::editor
             static DevCommandResult runHistory( const vector<string>& listArgument )
             {
                 string                              reply;
-                EditorSourceControlSubsystem* const pSourceControl = EditorSourceControlSubsystem::findInEditorScope();
+                EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
                 if ( pSourceControl == nullptr )
                     return DevCommandFailure::invalidArguments();
                 if ( pSourceControl->requestHistory( listArgument[0] ) )
@@ -59,7 +48,7 @@ namespace sw::editor
 
     EditorSourceControlSubsystem::EditorSourceControlSubsystem( string_view repositoryRoot )
         : _repositoryRoot{ PathText::normalizeSeparators( repositoryRoot ) }
-        , _pProvider{ make_unique<NullSourceControlProvider>() }
+        , _pProvider{ BasicSourceControlProvider::makeNone() }
         , _pJob{ make_unique<EditorExternalToolJob>() }
         , _listLock{}
         , _listPending{}
@@ -84,18 +73,12 @@ namespace sw::editor
 
     bool EditorSourceControlSubsystem::requestDiff( string_view repositoryPath )
     {
-        if ( _pProvider->canTrackChanges() == false || repositoryPath.empty() )
-            return false;
-        enqueue( SourceControlOperation::Diff, repositoryPath );
-        return true;
+        return enqueuePath( _pProvider->canTrackChanges(), SourceControlOperation::Diff, repositoryPath );
     }
 
     bool EditorSourceControlSubsystem::requestHistory( string_view repositoryPath )
     {
-        if ( _pProvider->canTrackChanges() == false || repositoryPath.empty() )
-            return false;
-        enqueue( SourceControlOperation::History, repositoryPath );
-        return true;
+        return enqueuePath( _pProvider->canTrackChanges(), SourceControlOperation::History, repositoryPath );
     }
 
     bool EditorSourceControlSubsystem::requestRevert( const SourceControlChange& change )
@@ -137,7 +120,7 @@ namespace sw::editor
 
     void EditorSourceControlSubsystem::setProvider( unique_ptr<ISourceControlProvider> pProvider )
     {
-        _pProvider = pProvider != nullptr ? std::move( pProvider ) : make_unique<NullSourceControlProvider>();
+        _pProvider = pProvider != nullptr ? std::move( pProvider ) : BasicSourceControlProvider::makeNone();
         _listLock.clear();
     }
 
@@ -159,6 +142,14 @@ namespace sw::editor
         _listPending.push_back( std::move( pending ) );
     }
 
+    bool EditorSourceControlSubsystem::enqueuePath( bool bSupported, SourceControlOperation operation, string_view repositoryPath )
+    {
+        if ( bSupported == false || repositoryPath.empty() )
+            return false;
+        enqueue( operation, repositoryPath );
+        return true;
+    }
+
     void EditorSourceControlSubsystem::requestRefresh()
     {
         if ( _pProvider->makeRefreshCommand()._executable.empty() == false )
@@ -167,20 +158,12 @@ namespace sw::editor
 
     bool EditorSourceControlSubsystem::requestLock( const AbsolutePath& absolutePath )
     {
-        const string repositoryPath = makeRepositoryPath( _repositoryRoot, absolutePath.str() );
-        if ( _pProvider->canLock() == false || repositoryPath.empty() )
-            return false;
-        enqueue( SourceControlOperation::Lock, repositoryPath );
-        return true;
+        return enqueuePath( _pProvider->canLock(), SourceControlOperation::Lock, makeRepositoryPath( _repositoryRoot, absolutePath.str() ) );
     }
 
     bool EditorSourceControlSubsystem::requestUnlock( const AbsolutePath& absolutePath )
     {
-        const string repositoryPath = makeRepositoryPath( _repositoryRoot, absolutePath.str() );
-        if ( _pProvider->canLock() == false || repositoryPath.empty() )
-            return false;
-        enqueue( SourceControlOperation::Unlock, repositoryPath );
-        return true;
+        return enqueuePath( _pProvider->canLock(), SourceControlOperation::Unlock, makeRepositoryPath( _repositoryRoot, absolutePath.str() ) );
     }
 
     void EditorSourceControlSubsystem::update()
@@ -222,7 +205,7 @@ namespace sw::editor
             }
             case SourceControlOperation::ProbeGit:
             {
-                command = GitSourceControlProvider::makeProbeCommand();
+                command = GitChangeCommands::makeProbeCommand();
                 break;
             }
             case SourceControlOperation::Status:
@@ -289,7 +272,7 @@ namespace sw::editor
             {
                 if ( bLaunched && exitCode == 0 )
                 {
-                    setProvider( make_unique<GitSourceControlProvider>() );
+                    setProvider( BasicSourceControlProvider::makeGit() );
                     SW_LOG_INFO_ID( "SourceControl.GitOnly", "Source control: %# (%#) - changes, diff and revert without locking", _pProvider->getName().data(), lastLine.c_str() );
                     (void)requestStatus();
                 }

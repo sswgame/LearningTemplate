@@ -67,7 +67,7 @@ namespace sw::editor
         }
 
     public:
-        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다. 닫힌 창의 문서도 읽는다(`findPanel<…, false>`). 연 파일은 창을 닫아도 남는다.
+        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다. 닫힌 창의 문서도 읽는다(`findPanel<…, false>`) — 연 파일은 창을 닫아도 남는다.
         [[nodiscard]] static bool readEntryCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const AbilityCatalogPanel* pPanel = EditorPanelWatch::findPanel<AbilityCatalogPanel, false>();
@@ -144,7 +144,7 @@ namespace sw::editor
         CatalogValidationState                 _validation;
     };
 
-    SW_EDITOR_PANEL( AbilityCatalogPanel, AbilityCatalogPanel::kPanelID, EditorPanelCategory::Custom, 9305 );
+    SW_EDITOR_PANEL( AbilityCatalogPanel, AbilityCatalogPanel::kPanelID, EditorPanelCategory::Custom, Extension );
     SW_AUTOMATION_WATCH( editorAbilityCatalogEntryCount, "Editor.AbilityCatalogEntryCount", "Entries (effects, abilities, sets, presentations) of the file open in the Ability Catalog window",
                          &AbilityCatalogPanel::readEntryCount, Simulation );
     SW_AUTOMATION_WATCH( editorAbilityCatalogIssueCount, "Editor.AbilityCatalogIssueCount", "Unresolved references and repeated ids the Ability Catalog window shows",
@@ -288,8 +288,7 @@ namespace sw::editor
                 _selectedEntry = *added;
         }
         EditorAutomationMarks::record( "abilityCatalog.addEffect" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "AddAbility" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "AddAbility" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "AddAbility" ) } ) )
         {
             const expected<int32> added = _model.addEntry( AbilityEntryKind::Ability );
             reportEdit( added.has_value() );
@@ -297,8 +296,7 @@ namespace sw::editor
                 _selectedEntry = *added;
         }
         EditorAutomationMarks::record( "abilityCatalog.addAbility" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ) } ) )
         {
             const expected<int32> added = _model.addEntry( AbilityEntryKind::AbilitySet );
             reportEdit( added.has_value() );
@@ -356,8 +354,7 @@ namespace sw::editor
         const optional<int32> target = ref._target;
         if ( target.has_value() )
         {
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Go" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdAbilityCatalog", "Go" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdAbilityCatalog", "Go" ) } ) )
                 _selectedEntry = *target;
         }
     }
@@ -450,8 +447,7 @@ namespace sw::editor
             _selectedEntry = copy.value_or( entry );
         }
         EditorAutomationMarks::record( "abilityCatalog.duplicate" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Remove" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdAbilityCatalog", "Remove" ), "Remove##abilityEntry" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdAbilityCatalog", "Remove" ), "Remove##abilityEntry" ) } ) )
         {
             const bool bRemoved = _model.removeEntry( entry );
             reportEdit( bRemoved );

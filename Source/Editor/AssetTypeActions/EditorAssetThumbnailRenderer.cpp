@@ -14,32 +14,14 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorAssetThumbnailRendererInternal
+        struct EditorAssetThumbnailRendererInternal final
         {
-            static constexpr Color kWaveform{ Color::fromBytes( 80, 210, 220, 240 ) };
-
-            static constexpr Color kSphere{ Color::fromBytes( 160, 60, 220, 255 ) };
-            static constexpr Color kSphereShade{ Color::fromBytes( 230, 180, 255, 200 ) };
-            static constexpr Color kSphereSpecular{ Color::fromBytes( 255, 255, 255, 240 ) };
-
-            static constexpr Color kCubeTop{ Color::fromBytes( 90, 160, 255, 255 ) };
-            static constexpr Color kCubeLeft{ Color::fromBytes( 50, 120, 230, 255 ) };
-            static constexpr Color kCubeRight{ Color::fromBytes( 35, 95, 195, 255 ) };
-
-            static constexpr Color kGlobe{ Color::fromBytes( 70, 200, 140, 200 ) };
-            static constexpr Color kAxisVertical{ Color::fromBytes( 240, 80, 80, 220 ) };
-            static constexpr Color kAxisHorizontal{ Color::fromBytes( 80, 160, 240, 220 ) };
-
-            static constexpr Color kCornerFill{ Color::fromBytes( 240, 120, 50, 255 ) };
-            static constexpr Color kCornerOutline{ Color::fromBytes( 255, 210, 140, 255 ) };
-
-            static constexpr Color kCheckerDark{ Color::fromBytes( 38, 40, 46, 255 ) };
-            static constexpr Color kCheckerLight{ Color::fromBytes( 58, 62, 70, 255 ) };
-            static constexpr Color kFrame{ Color::fromBytes( 255, 255, 255, 200 ) };
-            static constexpr Color kSun{ Color::fromBytes( 240, 200, 80, 230 ) };
-            static constexpr Color kHill{ Color::fromBytes( 70, 180, 120, 230 ) };
+            /** @brief 밝은 면(머티리얼 하이라이트 · 셰이더 윤곽)을 글자색 쪽으로 섞는 비율입니다. */
+            static constexpr float32 kHighlightTextMix = 0.5f;
+            /** @brief 프리팹 큐브 왼쪽 · 오른쪽 면의 밝기 배율입니다(윗면이 1). */
+            static constexpr float32 kPrefabLeftFaceBrightness  = 0.8f;
+            static constexpr float32 kPrefabRightFaceBrightness = 0.65f;
         };
-        using Internal = EditorAssetThumbnailRendererInternal;
     } // namespace
 
     /** @brief 오디오 — 이퀄라이저 막대. */
@@ -59,7 +41,7 @@ namespace sw::editor
         {
             const float32 barX      = startX + static_cast<float32>( barIndex ) * ( kBarWidth + kBarGap );
             const float32 barHeight = height * 0.45f * arrBarHeight[barIndex];
-            pDrawList->AddRectFilled( ImVec2( barX, centerY - barHeight * 0.5f ), ImVec2( barX + kBarWidth, centerY + barHeight * 0.5f ), EditorColorUtil::toImU32( Internal::kWaveform ), 1.0f );
+            pDrawList->AddRectFilled( ImVec2( barX, centerY - barHeight * 0.5f ), ImVec2( barX + kBarWidth, centerY + barHeight * 0.5f ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Audio" ) ), 1.0f );
         }
         return true;
     }
@@ -71,9 +53,9 @@ namespace sw::editor
         const float32 centerX = minPosition._x + width * 0.5f;
         const float32 centerY = minPosition._y + ( maxPosition._y - minPosition._y ) * 0.5f;
         const float32 radius  = width * 0.26f;
-        pDrawList->AddCircleFilled( ImVec2( centerX, centerY ), radius, EditorColorUtil::toImU32( Internal::kSphere ), 24 );
-        pDrawList->AddCircleFilled( ImVec2( centerX - radius * 0.32f, centerY - radius * 0.32f ), radius * 0.35f, EditorColorUtil::toImU32( Internal::kSphereShade ), 16 );
-        pDrawList->AddCircleFilled( ImVec2( centerX - radius * 0.38f, centerY - radius * 0.38f ), radius * 0.15f, EditorColorUtil::toImU32( Internal::kSphereSpecular ), 12 );
+        pDrawList->AddCircleFilled( ImVec2( centerX, centerY ), radius, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Material" ) ), 24 );
+        pDrawList->AddCircleFilled( ImVec2( centerX - radius * 0.32f, centerY - radius * 0.32f ), radius * 0.35f, EditorColorUtil::toImU32( Color::lerp( SW_THEME_COLOR( "Asset", "Material" ), SW_THEME_COLOR( "Base", "Text" ), EditorAssetThumbnailRendererInternal::kHighlightTextMix ) ), 16 );
+        pDrawList->AddCircleFilled( ImVec2( centerX - radius * 0.38f, centerY - radius * 0.38f ), radius * 0.15f, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ), 12 );
         return true;
     }
 
@@ -86,15 +68,15 @@ namespace sw::editor
         const float32 size      = width * 0.22f;
         ImVec2        arrTop[4] = { ImVec2( centerX, centerY - size * 1.1f ), ImVec2( centerX + size * 0.9f, centerY - size * 0.55f ), ImVec2( centerX, centerY ),
                                     ImVec2( centerX - size * 0.9f, centerY - size * 0.55f ) };
-        pDrawList->AddConvexPolyFilled( arrTop, 4, EditorColorUtil::toImU32( Internal::kCubeTop ) );
+        pDrawList->AddConvexPolyFilled( arrTop, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ) ) );
 
         ImVec2 arrLeft[4] = { ImVec2( centerX - size * 0.9f, centerY - size * 0.55f ), ImVec2( centerX, centerY ), ImVec2( centerX, centerY + size * 0.9f ),
                               ImVec2( centerX - size * 0.9f, centerY + size * 0.35f ) };
-        pDrawList->AddConvexPolyFilled( arrLeft, 4, EditorColorUtil::toImU32( Internal::kCubeLeft ) );
+        pDrawList->AddConvexPolyFilled( arrLeft, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ).scaleBrightness( EditorAssetThumbnailRendererInternal::kPrefabLeftFaceBrightness ) ) );
 
         ImVec2 arrRight[4] = { ImVec2( centerX, centerY ), ImVec2( centerX + size * 0.9f, centerY - size * 0.55f ), ImVec2( centerX + size * 0.9f, centerY + size * 0.35f ),
                                ImVec2( centerX, centerY + size * 0.9f ) };
-        pDrawList->AddConvexPolyFilled( arrRight, 4, EditorColorUtil::toImU32( Internal::kCubeRight ) );
+        pDrawList->AddConvexPolyFilled( arrRight, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ).scaleBrightness( EditorAssetThumbnailRendererInternal::kPrefabRightFaceBrightness ) ) );
         return true;
     }
 
@@ -104,9 +86,9 @@ namespace sw::editor
         const float32 width   = maxPosition._x - minPosition._x;
         const float32 centerX = minPosition._x + width * 0.5f;
         const float32 centerY = minPosition._y + ( maxPosition._y - minPosition._y ) * 0.5f;
-        pDrawList->AddCircle( ImVec2( centerX, centerY ), width * 0.26f, EditorColorUtil::toImU32( Internal::kGlobe ), 18, 1.5f );
-        pDrawList->AddLine( ImVec2( centerX, centerY - width * 0.28f ), ImVec2( centerX, centerY + width * 0.28f ), EditorColorUtil::toImU32( Internal::kAxisVertical ), 1.5f );
-        pDrawList->AddLine( ImVec2( centerX - width * 0.28f, centerY ), ImVec2( centerX + width * 0.28f, centerY ), EditorColorUtil::toImU32( Internal::kAxisHorizontal ), 1.5f );
+        pDrawList->AddCircle( ImVec2( centerX, centerY ), width * 0.26f, EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Success" ) ), 18, 1.5f );
+        pDrawList->AddLine( ImVec2( centerX, centerY - width * 0.28f ), ImVec2( centerX, centerY + width * 0.28f ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "AxisX" ) ), 1.5f );
+        pDrawList->AddLine( ImVec2( centerX - width * 0.28f, centerY ), ImVec2( centerX + width * 0.28f, centerY ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "AxisZ" ) ), 1.5f );
         return true;
     }
 
@@ -118,8 +100,8 @@ namespace sw::editor
         const float32 centerY      = minPosition._y + ( maxPosition._y - minPosition._y ) * 0.5f;
         const float32 radius       = width * 0.24f;
         ImVec2        arrCorner[4] = { ImVec2( centerX, centerY - radius ), ImVec2( centerX + radius * 0.85f, centerY ), ImVec2( centerX, centerY + radius ), ImVec2( centerX - radius * 0.85f, centerY ) };
-        pDrawList->AddConvexPolyFilled( arrCorner, 4, EditorColorUtil::toImU32( Internal::kCornerFill ) );
-        pDrawList->AddPolyline( arrCorner, 4, EditorColorUtil::toImU32( Internal::kCornerOutline ), ImDrawFlags_Closed, 1.5f );
+        pDrawList->AddConvexPolyFilled( arrCorner, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Shader" ) ) );
+        pDrawList->AddPolyline( arrCorner, 4, EditorColorUtil::toImU32( Color::lerp( SW_THEME_COLOR( "Asset", "Shader" ), SW_THEME_COLOR( "Base", "Text" ), EditorAssetThumbnailRendererInternal::kHighlightTextMix ) ), ImDrawFlags_Closed, 1.5f );
         return true;
     }
 
@@ -150,15 +132,15 @@ namespace sw::editor
 
                 const bool bDark = ( ( indexX + indexY ) % 2 ) == 0;
                 pDrawList->AddRectFilled( ImVec2( x, y ), ImVec2( x + kCheckerSize, y + kCheckerSize ),
-                                          bDark ? EditorColorUtil::toImU32( Internal::kCheckerDark ) : EditorColorUtil::toImU32( Internal::kCheckerLight ) );
+                                          bDark ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ) : EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "HeaderBg" ) ) );
             }
         }
         // 액자 테두리 · 해 · 산
-        pDrawList->AddRect( ImVec2( minPosition._x + width * 0.16f, minPosition._y + height * 0.16f ), ImVec2( minPosition._x + width * 0.84f, minPosition._y + height * 0.84f ), EditorColorUtil::toImU32( Internal::kFrame ),
+        pDrawList->AddRect( ImVec2( minPosition._x + width * 0.16f, minPosition._y + height * 0.16f ), ImVec2( minPosition._x + width * 0.84f, minPosition._y + height * 0.84f ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ),
                             2.0f );
-        pDrawList->AddCircleFilled( ImVec2( centerX + width * 0.15f, centerY - height * 0.12f ), width * 0.08f, EditorColorUtil::toImU32( Internal::kSun ) );
+        pDrawList->AddCircleFilled( ImVec2( centerX + width * 0.15f, centerY - height * 0.12f ), width * 0.08f, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) ) );
         ImVec2 arrTriangle[3] = { ImVec2( centerX - width * 0.22f, centerY + height * 0.22f ), ImVec2( centerX, centerY - height * 0.05f ), ImVec2( centerX + width * 0.22f, centerY + height * 0.22f ) };
-        pDrawList->AddConvexPolyFilled( arrTriangle, 3, EditorColorUtil::toImU32( Internal::kHill ) );
+        pDrawList->AddConvexPolyFilled( arrTriangle, 3, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Texture" ) ) );
         return true;
     }
 } // namespace sw::editor

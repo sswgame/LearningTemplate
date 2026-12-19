@@ -15,13 +15,23 @@
 
 namespace sw::editor
 {
+    /** @brief 씬 뷰 오버레이 바의 종류입니다. 그리기가 이 값으로 바 내용을 고른다(id 글자를 다시 견주지 않는다). */
+    enum class SceneViewOverlayBar : uint8
+    {
+        View,
+        Transform,
+        Display,
+        Tools,
+    };
+
     /** @brief 씬 뷰 오버레이 바 하나의 고정 정보입니다(id · 제목 · 기본 위치). */
     struct SceneViewOverlayBarDesc
     {
-        const utf8*       _pID{};
-        const utf8*       _pTitle{};
-        EditorOverlayDock _defaultDock;
-        float2            _defaultFraction;
+        const utf8*         _pID{};
+        const utf8*         _pTitle{};
+        EditorOverlayDock   _defaultDock;
+        float2              _defaultFraction;
+        SceneViewOverlayBar _bar;
     };
 
     /**
@@ -37,10 +47,10 @@ namespace sw::editor
 
         /** @brief 씬 뷰의 바 넷(등록 · 메뉴 순)입니다. */
         static constexpr SceneViewOverlayBarDesc kArrBar[] = {
-            {     "view",      "View",    EditorOverlayDock::Top, float2{ 0.0f, 0.0f }},
-            {"transform", "Transform",    EditorOverlayDock::Top, float2{ 0.5f, 0.0f }},
-            {  "display",   "Display", EditorOverlayDock::Bottom, float2{ 0.0f, 1.0f }},
-            {    "tools",     "Tools", EditorOverlayDock::Bottom, float2{ 1.0f, 1.0f }},
+            {     "view",      "View",    EditorOverlayDock::Top, float2{ 0.0f, 0.0f },      SceneViewOverlayBar::View},
+            {"transform", "Transform",    EditorOverlayDock::Top, float2{ 0.5f, 0.0f }, SceneViewOverlayBar::Transform},
+            {  "display",   "Display", EditorOverlayDock::Bottom, float2{ 0.0f, 1.0f },   SceneViewOverlayBar::Display},
+            {    "tools",     "Tools", EditorOverlayDock::Bottom, float2{ 1.0f, 1.0f },     SceneViewOverlayBar::Tools},
         };
 
         /** @brief 저장된 배치를 읽고 기본 바를 등록합니다. 깨진 파일은 키와 함께 경고를 남기고 기본 배치로 둔다(다음 저장이 다시 쓴다). */

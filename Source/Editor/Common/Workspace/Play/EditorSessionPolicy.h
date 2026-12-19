@@ -36,24 +36,33 @@ namespace sw::editor
     class SW_EDITOR_API EditorSessionPolicy
     {
     public:
-        /** @brief 저장하지 않은 변경이 있으면 확인이 필요합니다. */
-        static bool needsUnsavedPrompt( bool bDirty ) { return bDirty == true; }
         /** @brief 씬이나 도구 문서가 dirty 이면 종료 확인이 필요합니다. */
         static bool needsQuitPrompt( bool bSceneDirty, uint32 dirtyDocumentCount )
         {
             return bSceneDirty == true || dirtyDocumentCount > 0;
         }
-        /** @brief Save 를 선택했으면 true 입니다. 동작을 실행하기 전에 저장합니다. */
-        static bool shouldSaveBeforeAction( EditorUnsavedChoice choice ) { return choice == EditorUnsavedChoice::Save; }
-        /** @brief Cancel 이 아니면 true 입니다. 대기 중인 씬 동작을 실행합니다. */
+        /** @brief Save · Don't Save 면 true 입니다. 확인 뒤의 동작을 이어 한다. */
         static bool shouldProceedWithAction( EditorUnsavedChoice choice )
         {
             return choice == EditorUnsavedChoice::Save || choice == EditorUnsavedChoice::Discard;
         }
-        /** @brief Don't Save 를 선택했으면 true 입니다. 저장하지 않고 dirty 를 지웁니다. */
-        static bool shouldClearDirtyWithoutSave( EditorUnsavedChoice choice )
+        /**
+         * @brief 미저장 확인의 선택 @p choice 를 저장 → 버리기 → 이어 하기 차례로 적용합니다. 미저장 확인 창(문서 바꾸기 · 닫기 · 씬 동작 · 오디오 이벤트 고치기 그만)이 모두 이 차례를 쓴다.
+         * @param save Save 일 때 부릅니다. false 를 돌려주면(저장 실패 · 저장 대화상자로 넘김) 이어 하지 않는다.
+         * @param discard Don't Save 일 때 이어 하기 앞에 부릅니다.
+         * @return @p proceed 를 불렀으면 true 입니다. Cancel · None · 저장하지 못했으면 false 입니다.
+         */
+        template <typename TSave, typename TDiscard, typename TProceed>
+        static bool applyUnsavedChoice( EditorUnsavedChoice choice, TSave&& save, TDiscard&& discard, TProceed&& proceed )
         {
-            return choice == EditorUnsavedChoice::Discard;
+            if ( shouldProceedWithAction( choice ) == false )
+                return false;
+            if ( choice == EditorUnsavedChoice::Save && save() == false )
+                return false;
+            if ( choice == EditorUnsavedChoice::Discard )
+                discard();
+            proceed();
+            return true;
         }
         /** @brief Stopped 이고 편집을 막는 작업(`EditorPlaySessionSubsystem::holdSceneEdits`)이 없을 때만 씬 오브젝트 편집을 허용합니다. */
         static bool allowsSceneEdits( bool bPlayStopped, bool bEditsHeld ) { return bPlayStopped == true && bEditsHeld == false; }

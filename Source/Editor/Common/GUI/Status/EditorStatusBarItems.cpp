@@ -26,34 +26,31 @@ namespace sw::editor
     {
         struct EditorStatusBarItemsInternal
         {
-            /** @brief 라이트 프로브를 베이크하는 동안 "Baking probes 2/3 (41 / 100)" 와 Cancel 단추입니다(`EditorLightProbeBakeSubsystem`). */
-            static void drawLightProbeBake()
+            /**
+             * @brief 베이크하는 동안 진행 글과 Cancel 단추입니다. 라이트 프로브는 "Baking probes 2/3 (41 / 100)", 반사 프로브는 "Baking reflection probes 1/3" 이다.
+             * @details 시나리오 lightprobebakecancel 이 라이트 프로브의 단추 표지를 누른다.
+             */
+            static void drawProbeBake( EditorProbeBakeKind kind )
             {
                 EditorProbeBakeStatus status;
-                if ( EditorStatusViewModel::gatherLightProbeBake( status ) == false )
+                if ( EditorStatusViewModel::gatherProbeBake( kind, status ) == false )
                     return;
+                const bool                              bLight = kind == EditorProbeBakeKind::Light;
                 fixed_string<constant::buffer::kMax128> label;
-                label.assignFormat( "Baking probes %#/%# (%# / 100)", status._done, status._total, static_cast<uint32>( status._itemProgress * constant::ratio::kPercent<float32> ) );
+                if ( bLight )
+                    label.assignFormat( "Baking probes %#/%# (%# / 100)", status._done, status._total, static_cast<uint32>( status._itemProgress * constant::ratio::kPercent<float32> ) );
+                else
+                    label.assignFormat( "Baking reflection probes %#/%#", status._done, status._total );
                 ImGui::TextUnformatted( label.c_str() );
                 ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), "Cancel##lightProbeBake" ) } ) )
-                    EditorStatusViewModel::cancelLightProbeBake();
-                EditorAutomationMarks::record( "statusBar.lightProbeBakeCancel" ); // 시나리오 lightprobebakecancel 이 누른다
+                const utf8* pStableID = bLight ? "Cancel##lightProbeBake" : "Cancel##reflectionProbeBake";
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), pStableID ) } ) )
+                    EditorStatusViewModel::cancelProbeBake( kind );
+                EditorAutomationMarks::record( bLight ? "statusBar.lightProbeBakeCancel" : "statusBar.reflectionProbeBakeCancel" );
             }
 
-            /** @brief 반사 프로브를 베이크하는 동안 "Baking reflection probes 1/3" 과 Cancel 단추입니다(`EditorReflectionProbeBakeSubsystem`). */
-            static void drawReflectionProbeBake()
-            {
-                EditorProbeBakeStatus status;
-                if ( EditorStatusViewModel::gatherReflectionProbeBake( status ) == false )
-                    return;
-                fixed_string<constant::buffer::kMax128> label;
-                label.assignFormat( "Baking reflection probes %#/%#", status._done, status._total );
-                ImGui::TextUnformatted( label.c_str() );
-                ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Cancel" ), "Cancel##reflectionProbeBake" ) } ) )
-                    EditorStatusViewModel::cancelReflectionProbeBake();
-            }
+            static void drawLightProbeBake() { drawProbeBake( EditorProbeBakeKind::Light ); }
+            static void drawReflectionProbeBake() { drawProbeBake( EditorProbeBakeKind::Reflection ); }
 
             /** @brief 바뀐 원본(모델 · 텍스처 · 높이장)을 워커에서 임포트하는 동안 "Importing assets: 1 running, 2 queued" 입니다. 임포트가 남긴 덮어쓰기 질문도 이 항목이 띄운다. */
             static void drawAssetImport()

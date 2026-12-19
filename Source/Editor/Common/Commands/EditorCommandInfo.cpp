@@ -67,17 +67,11 @@ namespace sw::editor
         if ( bIconChecked && pIconTable->findGlyph( hashed_string{ string_view{ pRow->_icon } } ) == nullptr )
             SW_LOG_ERROR_ID( "EditorCommand.UnknownIcon", "Editor command '%#' names icon '%#' which the icon table does not have", inoutDesc._id.c_str(), pRow->_icon.c_str() );
 
-        inoutDesc._label            = EditorDataLocalization::localize( pRow->_label );
-        inoutDesc._iconName         = pRow->_icon;
-        inoutDesc._category         = pRow->_category;
-        inoutDesc._tooltip          = EditorDataLocalization::localize( pRow->_tooltip );
-        inoutDesc._detail           = EditorDataLocalization::localize( pRow->_detail );
-        inoutDesc._inputAction      = pRow->_inputAction;
-        inoutDesc._menuPath         = pRow->_menuPath;
-        inoutDesc._menuOrder        = pRow->_menuOrder;
-        inoutDesc._contextMenuKind  = pRow->_contextMenu;
-        inoutDesc._contextMenuOrder = pRow->_contextMenuOrder;
-        inoutDesc._bPaletteVisible  = pRow->_bPaletteVisible;
+        static_cast<EditorCommandInfo&>( inoutDesc ) = *pRow;
+        // 보이는 글은 지금 언어로 바꿔 든다(줄의 글은 영어 원문 — 번역 열쇠다).
+        inoutDesc._label   = EditorDataLocalization::localize( pRow->_label );
+        inoutDesc._tooltip = EditorDataLocalization::localize( pRow->_tooltip );
+        inoutDesc._detail  = EditorDataLocalization::localize( pRow->_detail );
         return true;
     }
 

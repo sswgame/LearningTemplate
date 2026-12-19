@@ -138,7 +138,7 @@ namespace sw::editor
      * @struct EditorPlayStateSnapshot
      * @brief UI 가 읽는 플레이 세션 상태 값입니다 — 게임 스레드가 세션을 바꾼 뒤 넘기고(`EditorPlaySessionSubsystem::publishState`), UI 프레임 시작이 받는다(`beginUIFrame`).
      * @details 게임 → UI 방향의 스냅샷이다. ViewModel · 툴바 · 창 제목 · 키보드 주인은 살아 있는 세션(`PlaySessionData`)이 아니라 이 값을 읽는다(`EditorPlaySessionSubsystem::getUIState`).
-     *          판정 규칙은 세션의 정적 함수와 같다(같은 이름의 함수).
+     *          세션의 정적 질의도 살아 있는 세션을 이 값으로 만들어(`EditorPlaySessionSubsystem::makeStateSnapshot`) 같은 함수로 판정한다.
      */
     struct EditorPlayStateSnapshot
     {
@@ -240,6 +240,8 @@ namespace sw::editor
         static void publishState( const EditorPlaySessionWriteKey& key );
         /** @brief UI 쪽 — UI 프레임 시작에 게임 스레드가 마지막으로 넘긴 상태를 이번 UI 프레임 값으로 받습니다. */
         static void beginUIFrame();
+        /** @brief 세션 @p data 의 상태 값입니다. UI 로 넘기는 값(`publishState`)과 아래 정적 질의가 함께 쓴다. */
+        static EditorPlayStateSnapshot makeStateSnapshot( const PlaySessionData& data );
 
         /** @brief 현재 플레이 세션 상태를 반환합니다. */
         static PlaySessionState getState();
@@ -297,8 +299,6 @@ namespace sw::editor
          * @details 플레이 중(또는 Step 대기)이고 Simulate 가 아닐 때 true 이다. Simulate 는 씬만 틱하므로 false 이다.
          */
         static bool isPlayerActive();
-        /** @brief `isPlayerActive` 의 본체입니다. 상태를 인자로 받습니다. */
-        static bool isPlayerActive( const PlaySessionData& data );
         /** @brief 씬을 여는 중이라 시작이 미뤄져 있으면 true 입니다. 로드가 끝나면 `update` 가 시작합니다. */
         static bool isPlayQueued();
 
@@ -385,6 +385,8 @@ namespace sw::editor
     private:
         /** @brief 읽기 · 세션 안의 기록(거절 로그 · 편집 막기)용 조회입니다. 밖으로는 열쇠를 받는 `findData` 만 상태를 고칠 수 있게 내준다. */
         static PlaySessionData* findDataInternal();
+        /** @brief 살아 있는 세션의 상태 값입니다(`makeStateSnapshot`). 에디터 범위가 없으면 "정지" 다. */
+        static EditorPlayStateSnapshot getLiveState();
         /** @brief 막기 하나를 풉니다 — `EditorSceneEditHold` 만 부른다. */
         static void releaseSceneEditHold();
         friend class EditorSceneEditHold;

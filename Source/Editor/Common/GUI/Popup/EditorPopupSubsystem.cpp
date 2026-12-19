@@ -10,31 +10,6 @@
 
 namespace sw::editor
 {
-    EditorPopupSubsystem& EditorPopupSubsystem::getInEditorScope()
-    {
-        return editor::getSubsystem<EditorPopupSubsystem>();
-    }
-
-    bool EditorPopupSubsystem::registerPopup( unique_ptr<EditorPopup> pPopup )
-    {
-        if ( pPopup == nullptr )
-            return false;
-
-        const string popupID = string{ pPopup->getPopupID() };
-        if ( VectorUtil::findBy<&EditorPopupEntry::_id>( _listPopup, popupID ) != nullptr )
-        {
-            // Reject: 언리얼 탭 스포너 · Godot 에디터 플러그인처럼 먼저 것을 둔다. 팝업은 에디터 안에서만 쓰여 멈출 까닭이 없다.
-            reportRegistrationRejected( RegistrationResult::DuplicateName, "Editor popup", popupID, nullptr, DuplicateNamePolicy::Reject );
-            return false;
-        }
-
-        EditorPopupEntry entry;
-        entry._id        = popupID;
-        entry._pInstance = std::move( pPopup );
-        _listPopup.push_back( std::move( entry ) );
-        return true;
-    }
-
     EditorPopup* EditorPopupSubsystem::findPopup( string_view id )
     {
         syncWithRegistry();
@@ -102,30 +77,28 @@ namespace sw::editor
             return;
         _syncedGeneration = list.getGeneration();
 
-        for ( size_t index = _listPopup.size(); index-- > 0; )
-        {
-            const EditorPopupEntry& entry = _listPopup[index];
-            if ( entry._pRegistration == nullptr || PopupRegistry::find( entry._id ) == entry._pRegistration )
-                continue;
-            _listPopup.erase( _listPopup.begin() + static_cast<ptrdiff_t>( index ) );
-        }
+        VectorUtil::removeIf( _listPopup, []( const EditorPopupEntry& entry )
+        { return PopupRegistry::find( entry._id ) != entry._pRegistration; } );
         for ( uint32 index = 0; index < PopupRegistry::getCount(); ++index )
         {
             const EditorPopupRegistration& registration = PopupRegistry::getAt( index );
-            bool                           bExisting    = false;
-            for ( const EditorPopupEntry& entry : _listPopup )
-            {
-                bExisting = bExisting || entry._pRegistration == &registration;
-            }
-            if ( bExisting )
+            if ( VectorUtil::findBy<&EditorPopupEntry::_pRegistration>( _listPopup, &registration ) != nullptr )
                 continue;
-            if ( registerPopup( registration._pCreate() ) == false )
+            unique_ptr<EditorPopup> pPopup = registration._pCreate();
+            if ( pPopup == nullptr )
                 continue;
-            for ( EditorPopupEntry& entry : _listPopup )
+            const string popupID = string{ pPopup->getPopupID() };
+            if ( VectorUtil::findBy<&EditorPopupEntry::_id>( _listPopup, popupID ) != nullptr )
             {
-                if ( entry._id == registration._pID )
-                    entry._pRegistration = &registration;
+                // Reject: 언리얼 탭 스포너 · Godot 에디터 플러그인처럼 먼저 것을 둔다. 팝업은 에디터 안에서만 쓰여 멈출 까닭이 없다.
+                reportRegistrationRejected( RegistrationResult::DuplicateName, "Editor popup", popupID, nullptr, DuplicateNamePolicy::Reject );
+                continue;
             }
+            EditorPopupEntry entry;
+            entry._id            = popupID;
+            entry._pInstance     = std::move( pPopup );
+            entry._pRegistration = &registration;
+            _listPopup.push_back( std::move( entry ) );
         }
     }
 

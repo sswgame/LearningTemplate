@@ -45,7 +45,8 @@ namespace sw::editor
 
     void EditorViewportAssetPlacement::process( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float4x4& viewProj, const EditorViewportOverlayBars& overlayBars )
     {
-        if ( EditorInputGUI::isPayloadInFlight( EditorPayloadKindSet{ EditorPayloadKind::Asset } ) == false )
+        EditorDragPayload inFlight{};
+        if ( EditorInputGUI::peekPayload( EditorPayloadKindSet{ EditorPayloadKind::Asset }, inFlight ) == false )
         {
             _drag.end();        // 끌기가 끝났다 — 사본을 버린다
             _stats._yaw = 0.0f; // 다음 끌기는 회전 없이 시작한다

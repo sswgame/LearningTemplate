@@ -34,7 +34,6 @@ namespace sw::editor
         struct GlobalVariablesPanelInternal
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 91.0f, 25.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr Color           kPinnedText{ 1.0f, 0.85f, 0.2f, 1.0f };
 
             /**
              * @brief 모듈별 그룹 테이블의 플래그입니다. 스크롤(ScrollY)이 없으므로 행 수만큼만 차지합니다.
@@ -170,7 +169,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( GlobalVariablesPanel, GlobalVariablesPanel::kPanelID, EditorPanelCategory::Tool, 800 );
+    SW_EDITOR_PANEL( GlobalVariablesPanel, GlobalVariablesPanel::kPanelID, EditorPanelCategory::Tool, GlobalVariables );
 
     GlobalVariablesPanel::GlobalVariablesPanel()
         : EditorStateDocumentPanel( GlobalVariablesPanelInternal::kInitialSize )
@@ -232,7 +231,7 @@ namespace sw::editor
     void GlobalVariablesPanel::drawVariableToolbar()
     {
         // 1) 상단 툴바. 검색, 모듈 그룹화, 기본값 리셋, 프리셋 메뉴가 있다
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##GvToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             constexpr float32 kSearchColumns = 28.0f; ///< 검색 칸의 글자 칸 수
             EditorWidgets::drawSearchField( "##GvSearch", _searchFilter, SW_LOCKEY( "EditorSettings", "FilterVariablesHint" ), EditorWidth::columns( kSearchColumns ), true, "globalVariables.search" );
@@ -241,23 +240,17 @@ namespace sw::editor
             (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "GroupByModule" ), &_bGroupByModule } );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "GroupByModule" ) );
 
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ResetAll" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetAll" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetAll" ), SW_LOCKEY( "EditorSettings", "ResetAllVariables" ) ) ) )
             {
                 _model.resetAllToDefault();
                 markSessionDirty();
             }
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetAllVariables" ) );
 
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveSession" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveSession" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveSession" ), SW_LOCKEY( "EditorSettings", "SaveSession" ) ) ) )
                 (void)trySaveDirtyDocument(); // 실패는 저장이 알리고 dirty 가 남는다
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "SaveSession" ) );
 
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Presets" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Presets" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "Presets" ), SW_LOCKEY( "EditorSettings", "Presets" ) ) ) )
                 EditorInputGUI::openPopup( "##GvPresetsPopup" );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "Presets" ) );
 
             drawPresetsPopup();
         }
@@ -274,9 +267,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "GlobalVariablePresets" ) );
         ImGui::Separator();
 
-        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##PresetNameInput" ), SW_LOCKEY( "EditorSettings", "PresetNameHint" ), _presetNameBuffer );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && _model.savePreset( _presetNameBuffer.c_str() ) )
+        if ( EditorWidgets::drawNameSaveRow( SW_WIDGET_ID( "##PresetNameInput" ), SW_LOCKEY( "EditorSettings", "PresetNameHint" ), _presetNameBuffer ) && _model.savePreset( _presetNameBuffer.c_str() ) )
             _presetNameBuffer.clear();
 
         ImGui::Separator();
@@ -410,7 +401,7 @@ namespace sw::editor
             {
                 EditorStyleScope textColor;
                 if ( bPinned )
-                    textColor.push( EditorStyleColor{ ImGuiCol_Text, GlobalVariablesPanelInternal::kPinnedText } );
+                    textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "Highlight" ) } );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, bPinned ? "*" : "-" } ) )
                     _model.requestTogglePin( info._name ); // 핀 섹션이 핀 집합을 도는 중일 수 있어 다음 프레임에 적용한다
             }

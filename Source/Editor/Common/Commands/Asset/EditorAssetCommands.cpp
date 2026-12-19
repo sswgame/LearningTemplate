@@ -76,22 +76,34 @@ namespace sw::editor
             template <typename TBuild>
             static GameObject* spawnAssetObject( GameObjectManager* pManager, const utf8* pPath, const utf8* pAction, const utf8* pUndoLabel, TBuild&& build )
             {
+                return spawnRecorded( pAction, pUndoLabel, [&]() -> GameObject*
+                {
+                    if ( pManager == nullptr || StringUtil::isNullOrEmpty( pPath ) )
+                        return nullptr;
+                    const string assetID = AssetPaths::normalizeAssetID( pPath );
+                    if ( assetID.empty() )
+                    {
+                        SW_LOG_WARNING_ID( "EditorAssetCommands.DropNotInside", "%#: '%#' is not inside the content tree - nothing was placed", pAction, pPath );
+                        return nullptr;
+                    }
+                    const string name{ PathText::removeExtension( PathText::getFileNamePart( pPath ) ) };
+                    GameObject*  pSpawned = pManager->createGameObject( hashed_string( name.c_str() ) );
+                    if ( pSpawned != nullptr )
+                        build( *pSpawned, assetID );
+                    return pSpawned;
+                } );
+            }
+
+            /** @brief 편집 허용을 묻고 @p create 로 만든 오브젝트를 되돌리기 하나(@p pUndoLabel)로 기록한 뒤 고릅니다. 만들지 못하면 nullptr 입니다. */
+            template <typename TCreate>
+            static GameObject* spawnRecorded( const utf8* pAction, const utf8* pUndoLabel, TCreate&& create )
+            {
                 EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
                 if ( EditorPlaySessionSubsystem::validateSceneEdit( pAction ) == false )
                     return nullptr;
-                if ( pManager == nullptr || StringUtil::isNullOrEmpty( pPath ) )
-                    return nullptr;
-                const string assetID = AssetPaths::normalizeAssetID( pPath );
-                if ( assetID.empty() )
-                {
-                    SW_LOG_WARNING_ID( "EditorAssetCommands.DropNotInside", "%#: '%#' is not inside the content tree - nothing was placed", pAction, pPath );
-                    return nullptr;
-                }
-                const string name{ PathText::removeExtension( PathText::getFileNamePart( pPath ) ) };
-                GameObject*  pSpawned = pManager->createGameObject( hashed_string( name.c_str() ) );
+                GameObject* pSpawned = create();
                 if ( pSpawned == nullptr )
                     return nullptr;
-                build( *pSpawned, assetID );
                 transaction.recordCreation( pSpawned, pUndoLabel );
                 EditorSceneCommands::select( pSpawned, SelectionMode::Replace );
                 return pSpawned;
@@ -136,15 +148,8 @@ namespace sw::editor
         if ( desc._undo == EditorSpawnUndo::Skip )
             return EditorAssetCommandsInternal::spawnPrefabObject( pManager, pPath, desc );
 
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Spawn prefab" ) == false )
-            return nullptr;
-        GameObject* pSpawned = EditorAssetCommandsInternal::spawnPrefabObject( pManager, pPath, desc );
-        if ( pSpawned == nullptr )
-            return nullptr;
-        transaction.recordCreation( pSpawned, desc._pPose != nullptr ? "Spawn Prefab in Viewport" : "Spawn Prefab" );
-        EditorSceneCommands::select( pSpawned, SelectionMode::Replace );
-        return pSpawned;
+        return EditorAssetCommandsInternal::spawnRecorded( "Spawn prefab", desc._pPose != nullptr ? "Spawn Prefab in Viewport" : "Spawn Prefab", [&]()
+        { return EditorAssetCommandsInternal::spawnPrefabObject( pManager, pPath, desc ); } );
     }
 
     GameObject* EditorAssetCommands::spawnSprite( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose )

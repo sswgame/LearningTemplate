@@ -93,8 +93,13 @@ namespace sw::editor
         [[nodiscard]] bool writeMeta( const AssetMeta& meta, string_view undoLabel );
         /** @brief 모델 원본이면 머티리얼 슬롯 표를 다시 모읍니다. 읽지 못하면 표를 비우고 `getError` 에 이유를 둔다. */
         void rebuildMaterialSlots();
-        /** @brief 예외 목록 @p listOverride 의 해석 오류입니다. 없으면 빈 글입니다. */
-        string findResolveError( const vector<AssetImportOverride>& listOverride ) const;
+        /**
+         * @brief 규칙 파일을 읽고 예외 목록 @p listOverride 로 규칙을 해석합니다. 해석 오류를 돌려주고, 없으면 빈 글입니다.
+         * @param bFillRows true 면 맞은 규칙 이름과 칸 행을 채운다(`rebuild`). 쓰기 앞 검사는 false 로 오류만 본다.
+         */
+        string resolve( const vector<AssetImportOverride>& listOverride, bool bFillRows );
+        /** @brief 지금 서술 글을 @p outMeta 에 읽습니다. 원본이 아니거나 읽지 못하면 false 입니다. */
+        bool readMeta( AssetMeta& outMeta ) const;
 
     private:
         string                     _assetID{};

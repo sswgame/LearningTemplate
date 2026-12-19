@@ -39,7 +39,7 @@ SW_TEST_CASE( ProjectSettingsPageTest, HasUnsavedLooksAtEveryPage )
     {
         unique_ptr<ProjectSettingsPage> pPage = make_unique<ProjectSettingsPage>( stack, readCommit() );
         pPage->_entry._page                   = "Probe/probe.json"; // 형식 이름이 없으면 표 페이지다
-        pPage->_absolutePath                  = file;
+        pPage->_entry._absolutePath           = file;
         pPage->open( writer );
         SW_REQUIRE_TRUE( pPage->_bTypeFound );
         listPage.push_back( std::move( pPage ) );
@@ -77,7 +77,7 @@ SW_TEST_CASE( ProjectSettingsPageTest, FirstSaveRefusesAFileChangedOnDisk )
     CommandStack        stack{ kTestLimit };
     ProjectSettingsPage page{ stack, readCommit() };
     page._entry._page  = "Probe/probe.json"; // 형식 이름이 없으면 표 페이지다
-    page._absolutePath = file;
+    page._entry._absolutePath = file;
     page.open( writer );
     SW_REQUIRE_TRUE( page._bTypeFound );
 

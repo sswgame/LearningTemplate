@@ -24,7 +24,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( SceneViewPanel, SceneViewPanel::kPanelID, EditorPanelCategory::Core, 300 );
+    SW_EDITOR_PANEL( SceneViewPanel, SceneViewPanel::kPanelID, EditorPanelCategory::Core, SceneView );
 
     SceneViewPanel::SceneViewPanel()
         : _viewportClient{}
@@ -72,7 +72,7 @@ namespace sw::editor
         if ( bFocused )
             EditorViewSurface::recordFocusedView( EditorViewKind::Scene );
 
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##SceneViewToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##SceneViewScreenshot" ) } ) )
                 EditorViewSurface::captureScreenshot( EditorViewKind::Scene );

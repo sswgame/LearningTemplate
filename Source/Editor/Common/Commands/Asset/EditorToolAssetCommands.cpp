@@ -278,6 +278,13 @@ namespace sw::editor
         return resolved.empty() == false && FileUtil::isRegularFile( resolved );
     }
 
+    string EditorToolAssetCommands::describeSaveResult( bool bSaved, string_view path )
+    {
+        if ( bSaved )
+            return SW_LOCKEYFORMAT( "EdStatus", "SavedPath", TextArgumentList().addText( "path", path ) );
+        return SW_LOCKEYFORMAT( "EdStatus", "SaveFailedPath", TextArgumentList().addText( "path", path ) );
+    }
+
     string EditorToolAssetCommands::findInstancePrefabPath( const GameObject* pObject )
     {
         const bool bEditorActive = editor::isEditorShellActive();
@@ -374,16 +381,19 @@ namespace sw::editor
         if ( pProp == nullptr )
             return false;
 
-        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pInstance );
         // 값을 옮기지 못했으면 되돌렸다고 표시하지 않고 되돌리기 기록도 남기지 않는다.
-        if ( PropertySerializer::copyPropertyValue( *pProp, ObjectAddress{ pCdoComp }, MutableObjectAddress{ pInstanceComponent }, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
+        const bool bReverted = transaction.modify( pInstance, "Revert Prefab Override", [pProp, pCdoComp, pInstanceComponent]()
+        {
+            if ( PropertySerializer::copyPropertyValue( *pProp, ObjectAddress{ pCdoComp }, MutableObjectAddress{ pInstanceComponent }, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
+                return false;
+            pInstanceComponent->onPropertyChanged( pProp->_name );
+            return true;
+        } );
+        if ( bReverted == false )
         {
             SW_LOG_WARNING_ID( "EditorToolAssetCommands.PrefabOverrideCouldNot", "Prefab override '%#.%#' could not be reverted", item._componentKey.c_str(), item._propertyName.c_str() );
             return false;
         }
-        pInstanceComponent->onPropertyChanged( pProp->_name );
-        const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pInstance );
-        transaction.recordModify( pInstance, beforeSnapshot, afterSnapshot, "Revert Prefab Override" );
         item._overriddenValue = item._defaultValue;
         item._bModified       = false;
         return true;

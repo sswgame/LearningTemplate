@@ -43,42 +43,6 @@
 
 namespace sw::editor
 {
-    /** @brief 되돌리기 항목이 모델을 가리키는 길입니다. 모델이 사라지면 `_pModel` 이 비어 항목은 아무것도 하지 않습니다. */
-    struct UIPreviewViewModel::EditSession
-    {
-        UIPreviewViewModel* _pModel{ nullptr };
-
-        void apply( uint32 generation, uint32 ordinal, const string& propertyName, const string& text ) const
-        {
-            if ( _pModel != nullptr )
-                _pModel->applyEditedText( generation, ordinal, propertyName, text );
-        }
-
-        void insert( uint32 generation, const hashed_string& typeName, uint32 parentOrdinal, uint32 index ) const
-        {
-            if ( _pModel != nullptr )
-                _pModel->applyInsert( generation, typeName, parentOrdinal, index );
-        }
-
-        void detach( uint32 generation, uint32 parentOrdinal, uint32 index, const shared_ptr<RemovedWidget>& pHolder ) const
-        {
-            if ( _pModel != nullptr )
-                _pModel->applyDetach( generation, parentOrdinal, index, pHolder );
-        }
-
-        void reattach( uint32 generation, uint32 parentOrdinal, uint32 index, const shared_ptr<RemovedWidget>& pHolder ) const
-        {
-            if ( _pModel != nullptr )
-                _pModel->applyReattach( generation, parentOrdinal, index, pHolder );
-        }
-
-        void move( uint32 generation, uint32 parentOrdinal, uint32 fromIndex, uint32 toIndex ) const
-        {
-            if ( _pModel != nullptr )
-                _pModel->applyMove( generation, parentOrdinal, fromIndex, toIndex );
-        }
-    };
-
     /** @brief 지운 위젯을 되돌리기 항목 둘(지우기를 되돌리기 · 다시 하기)이 나눠 보관하고 있는 상자입니다. */
     struct UIPreviewViewModel::RemovedWidget
     {
@@ -113,7 +77,6 @@ namespace sw::editor
         , _pointerTracker{}
         , _focus{}
         , _pLocalization{}
-        , _pSession{ sw::make_shared<EditSession>() }
         , _watchValues{}
         , _screen{ kInvalidUIScreenHandle }
         , _selected{ kInvalidWidgetID }
@@ -142,13 +105,10 @@ namespace sw::editor
         , _bAnimationLoop{ false }
         , _bReloadedAfterSave{ false }
     {
-        _pSession->_pModel = this;
     }
 
-    UIPreviewViewModel::~UIPreviewViewModel()
-    {
-        _pSession->_pModel = nullptr; // 쌓여 있는 되돌리기 항목이 사라진 모델을 부르지 않게 한다
-    }
+    // 쌓인 되돌리기 항목은 모델을 `this` 로 쥔다. 모델이 든 기록기(`_pUndoRecorder`)가 사라지며 자기 항목을 스택에서 빼므로 사라진 모델을 부르지 않는다.
+    UIPreviewViewModel::~UIPreviewViewModel() = default;
 
     void UIPreviewViewModel::setDirty( bool bDirty )
     {
@@ -517,16 +477,15 @@ namespace sw::editor
     {
         if ( propertyName == "_slot" )
             ++_slotEditCount;
-        const shared_ptr<EditSession> pSession = _pSession;
-        // 단계는 늘 적용한 것으로 답한다. 화면을 다시 지어 세대가 바뀌었으면 세션이 아무것도 하지 않는데, 그 단계는 새 트리에 얹을 것이 없어 건너뛰는 것이 맞다.
-        _pUndoRecorder->push( "Edit UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, ordinal, propertyName, oldText]()
+        // 단계는 늘 적용한 것으로 답한다. 화면을 다시 지어 세대가 바뀌었으면 적용 함수가 아무것도 하지 않는데, 그 단계는 새 트리에 얹을 것이 없어 건너뛰는 것이 맞다.
+        _pUndoRecorder->push( "Edit UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, generation, ordinal, propertyName, oldText]()
         {
-            pSession->apply( generation, ordinal, propertyName, oldText );
+            (void)applyEditedText( generation, ordinal, propertyName, oldText );
             return true;
         } ),
-                              SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, ordinal, propertyName, newText]()
+                              SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, generation, ordinal, propertyName, newText]()
         {
-            pSession->apply( generation, ordinal, propertyName, newText );
+            (void)applyEditedText( generation, ordinal, propertyName, newText );
             return true;
         } ),
                               static_cast<uint64>( propertyName.size() * 2 + oldText.size() + newText.size() ) );
@@ -574,16 +533,15 @@ namespace sw::editor
             return false;
         }
         afterStructureEdit( screen, UIPreviewLogic::findWidgetOrdinal( tree, pAdded->getID() ) );
-        const uint32                  generation = _generation;
-        const shared_ptr<EditSession> pSession   = _pSession;
-        _pUndoRecorder->push( "Add UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, parentOrdinal, index]()
+        const uint32 generation = _generation;
+        _pUndoRecorder->push( "Add UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, generation, parentOrdinal, index]()
         {
-            pSession->detach( generation, parentOrdinal, index, shared_ptr<RemovedWidget>{} );
+            (void)applyDetach( generation, parentOrdinal, index, shared_ptr<RemovedWidget>{} );
             return true;
         } ),
-                              SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, typeName, parentOrdinal, index]()
+                              SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, generation, typeName, parentOrdinal, index]()
         {
-            pSession->insert( generation, typeName, parentOrdinal, index );
+            (void)applyInsert( generation, typeName, parentOrdinal, index );
             return true;
         } ),
                               static_cast<uint64>( typeName.size() ) );
@@ -618,17 +576,16 @@ namespace sw::editor
         if ( pHolder->_pWidget == nullptr )
             return false;
         afterStructureEdit( screen, parentOrdinal );
-        const uint32                  generation = _generation;
-        const shared_ptr<EditSession> pSession   = _pSession;
-        const uint64                  heldBytes  = UIPreviewLogic::measureWidgetBytes( *pHolder->_pWidget ); // 두 단계가 한 트리를 함께 쥔다
-        _pUndoRecorder->push( "Delete UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, parentOrdinal, index, pHolder]()
+        const uint32 generation = _generation;
+        const uint64 heldBytes  = UIPreviewLogic::measureWidgetBytes( *pHolder->_pWidget ); // 두 단계가 한 트리를 함께 쥔다
+        _pUndoRecorder->push( "Delete UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, generation, parentOrdinal, index, pHolder]()
         {
-            pSession->reattach( generation, parentOrdinal, index, pHolder );
+            (void)applyReattach( generation, parentOrdinal, index, pHolder );
             return true;
         } ),
-                              SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, parentOrdinal, index, pHolder]()
+                              SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, generation, parentOrdinal, index, pHolder]()
         {
-            pSession->detach( generation, parentOrdinal, index, pHolder );
+            (void)applyDetach( generation, parentOrdinal, index, pHolder );
             return true;
         } ),
                               heldBytes );
@@ -640,16 +597,15 @@ namespace sw::editor
         if ( applyMove( _generation, parentOrdinal, fromIndex, toIndex ) == false )
             return; // 옮기지 못했으면 되돌릴 것도 없다 — 항목을 남기면 Undo 가 빈 일을 하고 dirty 가 어긋난다
         ++_slotEditCount;
-        const uint32                  generation = _generation;
-        const shared_ptr<EditSession> pSession   = _pSession;
-        _pUndoRecorder->push( "Reorder UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, parentOrdinal, fromIndex, toIndex]()
+        const uint32 generation = _generation;
+        _pUndoRecorder->push( "Reorder UI Widget", SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, generation, parentOrdinal, fromIndex, toIndex]()
         {
-            pSession->move( generation, parentOrdinal, toIndex, fromIndex );
+            (void)applyMove( generation, parentOrdinal, toIndex, fromIndex );
             return true;
         } ),
-                              SW_DELEGATE_LAMBDA( Delegate<bool()>, [pSession, generation, parentOrdinal, fromIndex, toIndex]()
+                              SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, generation, parentOrdinal, fromIndex, toIndex]()
         {
-            pSession->move( generation, parentOrdinal, fromIndex, toIndex );
+            (void)applyMove( generation, parentOrdinal, fromIndex, toIndex );
             return true;
         } ),
                               0u );

@@ -131,6 +131,21 @@ namespace sw::editor
         vector<AbsolutePath> _listOverwriteTarget{}; ///< 덮게 될 제 산출물이 아닌 파일(`AssetImportSummary::_listOverwriteRefused`) — 있으면 임포트하지 않았다
     };
 
+    /** @brief 바뀐 파일 하나가 다시 임포트해야 하는 원본들입니다. 입력 파일을 쓰는 원본은 잡이 역참조(`AssetImportInputIndex`)로 따로 올린다. */
+    struct AssetSourceBatchEntry
+    {
+        size_t         _itemIndex{ 0 }; ///< `AssetSourceBatch::_listItem` 의 번호
+        vector<string> _listSourcePath; ///< 콘텐츠 루트 기준
+    };
+
+    /** @brief 임포터가 묶음의 파일 하나를 어떻게 보는지입니다(`AssetSourceBatch::collectSourceEntries`). */
+    enum class AssetSourcePick : uint8
+    {
+        NotSource, ///< 제 원본이 아니다 — 부른 쪽이 캐시를 다시 읽는다
+        Refused,   ///< 제 원본이지만 임포트하지 않는다(고른 쪽이 이유를 남겼다)
+        Source     ///< 임포트한다
+    };
+
     /**
      * @struct AssetSourceBatch
      * @brief 에디터 핫 리로드가 한 임포터에 한 번에 넘기는 바뀐 원본들입니다(`TextureImporter::importChangedSources` 등). 워커에서 불린다.
@@ -154,13 +169,32 @@ namespace sw::editor
             , _listDigestPath{}
         {
         }
-    };
 
-    /** @brief 바뀐 파일 하나가 다시 임포트해야 하는 원본들입니다. 입력 파일을 쓰는 원본은 잡이 역참조(`AssetImportInputIndex`)로 따로 올린다. */
-    struct AssetSourceBatchEntry
-    {
-        size_t         _itemIndex{ 0 }; ///< `AssetSourceBatch::_listItem` 의 번호
-        vector<string> _listSourcePath; ///< 콘텐츠 루트 기준
+        /**
+         * @brief 모든 줄을 본 것(`_bRan`)으로 적고, @p pickSource(콘텐츠 경로 → `AssetSourcePick`)가 제 원본으로 본 줄을 처리한 것(`_bHandled`)으로 적습니다.
+         * @return `Source` 로 고른 줄의 임포트 목록입니다(`AssetImportDigestUtil::importChangedSources` 에 넘긴다).
+         */
+        template <typename TPickSource>
+        [[nodiscard]] vector<AssetSourceBatchEntry> collectSourceEntries( TPickSource&& pickSource )
+        {
+            vector<AssetSourceBatchEntry> listEntry;
+            for ( size_t itemIndex = 0; itemIndex < _listItem.size(); ++itemIndex )
+            {
+                AssetSourceBatchItem& item = _listItem[itemIndex];
+                const AssetSourcePick pick = pickSource( string_view{ item._relativePath } );
+                item._bRan                 = true;
+                item._bHandled             = pick != AssetSourcePick::NotSource;
+                if ( pick == AssetSourcePick::Source )
+                    listEntry.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
+            }
+            return listEntry;
+        }
+        /** @brief 위와 같되 @p pfnIsSource 가 true 인 줄이 모두 임포트할 원본입니다. */
+        [[nodiscard]] vector<AssetSourceBatchEntry> collectSourceEntries( bool ( *pfnIsSource )( string_view ) )
+        {
+            return collectSourceEntries( [pfnIsSource]( string_view path )
+            { return pfnIsSource( path ) ? AssetSourcePick::Source : AssetSourcePick::NotSource; } );
+        }
     };
 
     /**
@@ -244,8 +278,6 @@ namespace sw::editor
          *          (유니티는 GUID 를 넣어 복제본을 다시 임포트한다), 결과 파일 이름은 결과 폴더 기준이다.
          */
         virtual bool isImportedPathEmbedded() const { return false; }
-        /** @brief 임포트하지 않는 원본이면 그 이유를 반환하고, 아니면 nullptr 입니다. */
-        virtual const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const = 0;
         /**
          * @brief 이 원본의 임포트가 다른 원본의 임포트 결과를 읽으면 true 입니다(기본은 false). 클래스 설명의 임포터 규칙을 보십시오.
          * @details 병렬 구간의 워커가 부른다. 읽는 대상이 같은 실행에서 임포트될 수 있으면 그 결과가 먼저 나와야 하므로 데이터로 드러낸다. 조용히 두면 병렬 구간에서 읽는 쪽이 옛 결과를 본다.
@@ -290,6 +322,8 @@ namespace sw::editor
          */
         [[nodiscard]] static AssetImportSummary importAll( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager,
                                                            const DerivedDataCache& derivedDataCache );
+        /** @brief 위와 같되 DDC 는 임포트 칸(`DerivedDataBucket::Import`)을 엽니다. 설정을 읽지 못하면 "DDC config: …" 문제 하나인 실패 요약입니다. */
+        [[nodiscard]] static AssetImportSummary importAll( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager );
 
         /**
          * @brief @p listAssetPath(콘텐츠 루트 기준, 구분자 · 대소문자 무시)의 원본만 스탬프와 대조하고 어긋났으면 임포트합니다(Apply). 에디터 핫 리로드가 바뀐 원본만 임포트하는 길입니다.

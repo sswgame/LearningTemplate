@@ -7,8 +7,11 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+
+#include "Editor/Common/EditorSubsystem.h"
 
 namespace sw
 {
@@ -61,21 +64,8 @@ namespace sw::editor
     void linkEditorSubsystems( const ISubsystemLocator& hostServices );
     void unlinkEditorSubsystems();
 
-    /**
-     * @brief 지금 에디터 범위입니다. 셸이 범위를 세우지 않았고 테스트가 건 범위도 없으면 nullptr 입니다.
-     * @details 범위를 등록한 스레드(에디터 UI 스레드)에서만 부릅니다. 범위는 락 없이 읽고 쓰므로, 워커가 읽는 동안 종료가 범위를 허물면 해제된 범위를 본다.
-     *          그래서 `findSubsystem<T>()` · `getSubsystem<T>()` 도 워커 본문에서 부르지 않는다. 일을 낼 때(호출 스레드) 필요한 서비스를 찾아 값(포인터 · 인자)으로 넘긴다
-     *          (`TextureImporter::importTexture` 의 작업 시스템 인자). 다른 스레드의 호출은 모든 구성에서 오류 로그를 남기고 멈춘다.
-     */
-    SW_EDITOR_API SubsystemCollection* findEditorScope();
     /** @brief 지금 에디터 범위를 등록합니다(nullptr 이면 해제합니다). 셸이 서브시스템을 넣은 뒤(`ImGuiEditor::initializeEditorScope`) 부릅니다. */
     SW_EDITOR_API void setEditorScope( SubsystemCollection* pScope );
-    /**
-     * @brief 에디터 셸이 세운 범위(와 그 아래 테스트 범위)에서 도는 중이면 true 입니다. 셸이 범위를 세우기 전 · 내린 뒤와, 셸 없이 범위만 건 테스트(`ScopedEditorScope`)는 false 다.
-     * @details 셸이 자기 범위에 자신(`IEditor`)을 건다. 언리얼의 `GEditor != nullptr` 검사 자리다. 셸이 서 있어야 도는 곳(그리기 · 패널 · 명령)은 확인 없이
-     *          서비스를 `getSubsystem<T>()` 로 받고, 셸 없이도 부르는 정상 경로(종료 정리 · 셸 없는 테스트 · 감시 값)가 이것으로 먼저 가른다.
-     */
-    [[nodiscard]] SW_EDITOR_API bool isEditorShellActive();
 
     /** @brief 에디터 수명의 찾기입니다. 지금 에디터 범위(그 상위까지)에서 먼저 찾고, 없으면 호스트 서브시스템 범위를 본다(`SubsystemLookup`). */
     struct EditorSubsystemLookup : SubsystemLookup<EditorSubsystemLookup>
@@ -147,13 +137,15 @@ namespace sw::editor
      * @details 미리보기 씬을 가진 ViewModel 이 자기가 놓은 오브젝트(몸 · 바닥 · 미리보기 대상)를 프레임마다 이것으로 찾는다.
      */
     SW_EDITOR_API GameObject* findObjectInScene( const Scene* pScene, GameObjectHandle handle );
-    /**
-     * @brief 미리보기 씬 @p scene 에 이름 @p pName 인 대상 오브젝트를 만들고 @p addComponent 로 대상 컴포넌트를 붙입니다. 만들지 못하면 빈 핸들입니다.
-     * @details 컴포넌트 하나짜리 미리보기 대상(메시 · VFX)을 놓는 자리다. 프리팹으로 놓는 몸은 `EditorPreviewPrefabSlot` 이 맡는다.
-     */
-    SW_EDITOR_API GameObjectHandle spawnPreviewSubject( Scene& scene, const utf8* pName, void ( *addComponent )( GameObject& subject ) );
     /** @brief 지금 편집 중인 씬의 오브젝트 @p objectID 입니다(`findObjectInScene( getActiveScene(), … )`). */
     SW_EDITOR_API GameObject* findActiveObject( uint64 objectID );
+    /**
+     * @brief 미리보기 씬 @p scene 에 보일 대상 오브젝트(`PreviewSubject`)를 만듭니다. 컴포넌트는 부르는 쪽이 붙입니다. 오브젝트 관리자가 없으면 nullptr 입니다.
+     * @details 컴포넌트 하나짜리 미리보기 대상(메시 · VFX · 머티리얼)을 놓는 자리다. 프리팹으로 놓는 몸은 `EditorPreviewPrefabSlot` 이 맡는다.
+     */
+    SW_EDITOR_API GameObject* spawnPreviewSubject( Scene& scene );
+    /** @brief @p manager 에서 id 목록의 오브젝트를 같은 차례로 모읍니다(@p outListObject 를 비우고 채운다). 0 · 없는 id 는 건너뜁니다. */
+    SW_EDITOR_API void findObjectsByID( GameObjectManager& manager, span<const uint64> listObjectID, vector<GameObject*>& outListObject );
     /**
      * @brief 지금 편집 중인 씬에서 핸들이 가리키는 오브젝트를 찾습니다. 씬이 없거나 대상이 사라졌으면 nullptr 입니다.
      * @details 에디터가 여러 프레임에 걸쳐 보관하는 참조(선택, 기즈모 대상, 인스펙터 되돌리기)는 모두 핸들이다. 쓸 때마다 이 함수로 대상을 찾는다.
@@ -184,6 +176,8 @@ namespace sw::editor
      *          메인 선택이 바뀌거나 창이 닫히면 메인으로 돌아온다(`EditorSelectionSubsystem::notifyChanged`, `unlinkPreviewScope`). 둘 다 없으면 nullptr 다.
      */
     SW_EDITOR_API EditorSelectionSubsystem* getFocusedSelection();
+    /** @brief 대상 선택(`getFocusedSelection`)의 고른 오브젝트들입니다. 대상 선택이 없으면 비어 있습니다(전역 명령 · 확장이 "지금 고른 것" 을 읽는 한 곳). */
+    SW_EDITOR_API vector<GameObject*> collectFocusedSelectedObjects();
     /**
      * @brief 대상 선택을 정합니다(nullptr 이면 메인 선택). 메인 씬 창(씬 뷰, 계층)이 포커스를 얻으면 nullptr 로 되돌립니다.
      * @details 미리보기 목록에 오른 선택(`registerPreviewSelection` 의 구독이 살아 있는 것)만 대상이 된다 — 그 구독이 풀리면(창이 닫히거나 선택이 사라지면) 대상도 메인으로 돌아온다.

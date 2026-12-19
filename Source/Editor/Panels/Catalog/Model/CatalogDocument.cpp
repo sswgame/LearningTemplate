@@ -144,9 +144,7 @@ namespace sw::editor
     {
         if ( _parsed.hasElement( elementIndex ) == false )
             return nullptr;
-        const CatalogXMLElement& element        = _parsed.getElement( elementIndex );
-        const optional<uint32>   attributeIndex = element.findAttribute( column );
-        return attributeIndex.has_value() ? &element._listAttribute[*attributeIndex]._value : nullptr;
+        return _parsed.getElement( elementIndex ).findAttributeValue( column );
     }
 
     const utf8* CatalogDocument::findInheritedValue( int32 elementIndex, string_view column ) const
@@ -201,10 +199,7 @@ namespace sw::editor
 
     bool CatalogDocument::validateElement( int32 elementIndex )
     {
-        if ( _parsed.hasElement( elementIndex ) )
-            return true;
-        _error = "the document is not parsed";
-        return false;
+        return _parsed.hasElement( elementIndex ) || failNotParsed();
     }
 
     void CatalogDocument::rebuildFromText()
@@ -276,6 +271,12 @@ namespace sw::editor
         { return applyParsedText( text ); } );
     }
 
+    bool CatalogDocument::failNotParsed()
+    {
+        _error = "the document is not parsed";
+        return false;
+    }
+
     bool CatalogDocument::setCell( int32 elementIndex, string_view column, string_view value )
     {
         if ( validateElement( elementIndex ) == false )
@@ -311,10 +312,7 @@ namespace sw::editor
     {
         using Internal = CatalogDocumentInternal;
         if ( _parsed.isParsed() == false )
-        {
-            _error = "the document is not parsed";
-            return false;
-        }
+            return failNotParsed();
         vector<CatalogXMLNewAttribute> listAttribute;
         const Group*                   pGroup  = Internal::findGroup( _listGroup, groupName );
         const string*                  pKey    = _inheritance.findKeyAttribute( groupName );

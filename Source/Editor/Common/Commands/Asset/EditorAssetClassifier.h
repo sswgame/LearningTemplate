@@ -49,6 +49,6 @@ namespace sw::editor
         /** @brief 콘텐츠 뿌리 셋 전체를 종류별로 셉니다. */
         static void collectKindCounts( const AssetPaths& assetPaths, EditorAssetKindCounts& outCounts, const StopToken& stopToken = {} );
         /** @brief 에디터의 에셋 색인이 아는 파일을 종류별로 셉니다(디스크를 걷지 않는다). */
-        static void collectKindCounts( const AssetPaths& assetPaths, const EditorAssetIndex& index, EditorAssetKindCounts& outCounts );
+        static void collectKindCounts( const EditorAssetIndex& index, EditorAssetKindCounts& outCounts );
     };
 } // namespace sw::editor

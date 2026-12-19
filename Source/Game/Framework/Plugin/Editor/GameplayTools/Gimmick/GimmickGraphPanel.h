@@ -18,6 +18,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
+#include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickEditSession.h"
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickGraphEditModel.h"
@@ -75,7 +76,6 @@ namespace sw::editor
         void               drawNodeInspector();
         void               drawWireSection();
         void               drawIssueSection();
-        bool               drawCommittedText( const utf8* pID, const string& current, string& outText, const utf8* pHint = nullptr );
         void               handleCanvasInteractions();
         [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
         bool               isPinLinked( uint32 pinID ) const;
@@ -102,10 +102,9 @@ namespace sw::editor
         GimmickEditSession           _session; ///< 편집하는 회로(핸들)와 읽기 · 쓰기
         PortChoice                   _formFrom;
         PortChoice                   _formTo;
-        string                       _editText;
+        EditorTextFieldDraft         _textDraft; ///< 노드 id · 매개변수 칸의 초안(`EditorWidgets::drawCommittedText`)
         string                       _statusText;
         uint64                       _signature;
-        uint32                       _editID;
         uint32                       _selectedNode;
         uint8                        _bSeedComments : 1; ///< 다음 그리기에서 주석 상자 자리를 데이터에서 캔버스로 넣는다(다시 읽은 뒤)
     };

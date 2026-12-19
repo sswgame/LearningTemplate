@@ -111,9 +111,8 @@ namespace sw::editor
                 for ( uint32 typeIndex = 0; typeIndex < typeCount; ++typeIndex )
                 {
                     const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
-                    for ( uint32 ruleIndex = 0; ruleIndex < registration._ruleCount; ++ruleIndex )
+                    for ( const EditorAssetMatchRule& rule : registration._listRule )
                     {
-                        const EditorAssetMatchRule& rule = registration._pRule[ruleIndex];
                         // 이길 수 없는 규칙은 경로를 보지 않는다 — 우선순위가 뒤인 규칙이 대부분이다.
                         if ( best._pRule != nullptr && rule._priority > best._pRule->_priority )
                             continue;
@@ -129,12 +128,8 @@ namespace sw::editor
             /** @brief 종류의 규칙 하나에라도 맞으면 true 입니다. */
             static bool matchesAnyRule( const EditorAssetTypeRegistration& registration, string_view path )
             {
-                for ( uint32 ruleIndex = 0; ruleIndex < registration._ruleCount; ++ruleIndex )
-                {
-                    if ( matchRule( registration._pRule[ruleIndex], path ) != 0 )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( registration._listRule, [&]( const EditorAssetMatchRule& rule )
+                { return matchRule( rule, path ) != 0; } );
             }
 
             static bool containsSuffix( const vector<string>& listSuffix, string_view suffix )
@@ -292,9 +287,9 @@ namespace sw::editor
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
             if ( registration._pPanelTitle == nullptr )
                 continue;
-            for ( uint32 ruleIndex = 0; ruleIndex < registration._ruleCount; ++ruleIndex )
+            for ( const EditorAssetMatchRule& rule : registration._listRule )
             {
-                EditorAssetTypeInternal::forEachRuleSuffix( registration._pRule[ruleIndex], [&]( string_view suffix )
+                EditorAssetTypeInternal::forEachRuleSuffix( rule, [&]( string_view suffix )
                 {
                     if ( suffix.size() <= bestLength || StringUtil::endsWith( assetPath, suffix, TextCase::IgnoreCase ) == false )
                         return;
@@ -350,10 +345,10 @@ namespace sw::editor
         for ( uint32 typeIndex = 0; typeIndex < typeCount; ++typeIndex )
         {
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
-            for ( uint32 ruleIndex = 0; ruleIndex < registration._ruleCount; ++ruleIndex )
+            for ( const EditorAssetMatchRule& rule : registration._listRule )
             {
-                if ( EditorAssetTypeInternal::isReloadable( registration._pRule[ruleIndex] ) )
-                    EditorAssetTypeInternal::appendUniqueRuleSuffixes( registration._pRule[ruleIndex], outListSuffix );
+                if ( EditorAssetTypeInternal::isReloadable( rule ) )
+                    EditorAssetTypeInternal::appendUniqueRuleSuffixes( rule, outListSuffix );
             }
         }
     }
@@ -363,9 +358,9 @@ namespace sw::editor
         const EditorAssetTypeRegistration* pRegistration = findKindInfo( kind );
         if ( pRegistration == nullptr )
             return;
-        for ( uint32 ruleIndex = 0; ruleIndex < pRegistration->_ruleCount; ++ruleIndex )
+        for ( const EditorAssetMatchRule& rule : pRegistration->_listRule )
         {
-            EditorAssetTypeInternal::appendUniqueRuleSuffixes( pRegistration->_pRule[ruleIndex], outListSuffix );
+            EditorAssetTypeInternal::appendUniqueRuleSuffixes( rule, outListSuffix );
         }
     }
 
@@ -377,9 +372,9 @@ namespace sw::editor
             const EditorAssetTypeRegistration& registration = AssetTypeList::getAt( typeIndex );
             if ( registration._bImportable == false )
                 continue;
-            for ( uint32 ruleIndex = 0; ruleIndex < registration._ruleCount; ++ruleIndex )
+            for ( const EditorAssetMatchRule& rule : registration._listRule )
             {
-                EditorAssetTypeInternal::appendUniqueRuleSuffixes( registration._pRule[ruleIndex], outListExtension );
+                EditorAssetTypeInternal::appendUniqueRuleSuffixes( rule, outListExtension );
             }
         }
         if ( EditorAssetTypeInternal::containsSuffix( outListExtension, ".json" ) == false )

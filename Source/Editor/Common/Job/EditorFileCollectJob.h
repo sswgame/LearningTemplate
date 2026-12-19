@@ -34,4 +34,51 @@ namespace sw::editor
 
     /** @brief 폴더의 파일 목록을 워커에서 모으고 게임 스레드에서 꺼내는 잡입니다. */
     using EditorFileCollectJob = EditorBackgroundJob<EditorFileCollectInput, vector<DiskPath>>;
+
+    /**
+     * @class EditorFileCollectList
+     * @brief 배경에서 훑어 채우는 파일 목록입니다(프리셋 메뉴). 저장 뒤 `markStale` 하면 다음 `poll` 이 다시 훑는다.
+     */
+    class EditorFileCollectList
+    {
+    public:
+        EditorFileCollectList()
+            : _job{}
+            , _listFile{}
+            , _bStale{ SW_TRUE }
+            , _reserved{ 0 }
+        {
+        }
+
+        /** @brief 다음 `poll` 이 다시 훑게 합니다. 지금 훑는 중이면 그 결과를 받은 뒤 한 번 더 훑는다. */
+        void                    markStale() { _bStale = SW_TRUE; }
+        const vector<DiskPath>& getFiles() const { return _listFile; }
+
+        /**
+         * @brief 끝난 훑기 결과를 받고, 낡았으면 @p makeInput() 이 준 입력으로 다시 훑기를 겁니다. 메뉴가 열린 동안 그리기마다 부른다.
+         * @return 훑는 중이면 true 입니다.
+         */
+        template <typename TMakeInput>
+        bool poll( TMakeInput&& makeInput )
+        {
+            vector<DiskPath>    listNewFile;
+            const EditorJobPoll state = _job.take( listNewFile );
+            if ( state == EditorJobPoll::Ready )
+                _listFile = std::move( listNewFile );
+            if ( state == EditorJobPoll::Running )
+                return true;
+            if ( _bStale == SW_FALSE )
+                return false;
+            // 깃발은 훑기를 거는 때 내린다. 결과를 받을 때 내리면 훑는 사이에 저장한 파일이 목록에서 빠진 채 남는다.
+            _bStale = SW_FALSE;
+            _job.start<&EditorFileCollectInput::collect>( "EditorFileCollect", makeInput() );
+            return true;
+        }
+
+    private:
+        EditorFileCollectJob   _job;
+        vector<DiskPath>       _listFile;
+        uint8                  _bStale   : 1;
+        [[maybe_unused]] uint8 _reserved : 7;
+    };
 } // namespace sw::editor

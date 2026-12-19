@@ -32,7 +32,7 @@ namespace sw::editor
     ModulesPanel::ModulesPanel()
         : EditorPanel( EditorPanelOpenState::Closed, ModulesPanelInternal::kInitialSize )
         , _model{}
-        , _bOpenPreview{ SW_FALSE }
+        , _openPreview{}
         , _filter{}
     {
     }
@@ -64,10 +64,8 @@ namespace sw::editor
         if ( _model.hasChangedSinceStart() )
         {
             EditorThemeUtil::textWarning( SW_LOCKEY( "EditorSettings", "ModuleSetChanged" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Build" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Build" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Build" ), SW_LOCKEY( "EditorSettings", "BuildModules" ) ) ) )
                 (void)ModulesViewModel::requestBuildAll(); // 막혀 있으면 빌드 상태 표시가 알린다
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "BuildModules" ) );
         }
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
             _model.requestReload();
@@ -135,11 +133,7 @@ namespace sw::editor
                 EditorWidgets::drawNoSearchResultHint( filter.getText() );
         }
         drawDetail();
-        if ( _bOpenPreview )
-        {
-            EditorInputGUI::openPopup( "Confirm Module Change" );
-            _bOpenPreview = SW_FALSE;
-        }
+        _openPreview.openIfRequested( "Confirm Module Change" );
         drawPreview();
     }
 
@@ -174,19 +168,11 @@ namespace sw::editor
             }
         }
         ImGui::Spacing();
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
-        {
+        const EditorWidgets::ConfirmChoice choice = EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Apply" ), "modules.apply", "modules.cancel" } );
+        if ( choice == EditorWidgets::ConfirmChoice::Confirm )
             _model.applyPending();
-            ImGui::CloseCurrentPopup();
-        }
-        EditorAutomationMarks::record( "modules.apply" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
-        {
+        else if ( choice == EditorWidgets::ConfirmChoice::Cancel )
             _model.cancelPending();
-            ImGui::CloseCurrentPopup();
-        }
-        EditorAutomationMarks::record( "modules.cancel" );
     }
 
     void ModulesPanel::drawFilters()
@@ -211,15 +197,10 @@ namespace sw::editor
         const utf8* arrStateName[] = { SW_LOCKEY( "EditorSettings", "ModuleStateAll" ), SW_LOCKEY( "EditorSettings", "ModuleStateOn" ),
                                        SW_LOCKEY( "EditorSettings", "ModuleStateOff" ) };
         EditorWidth::measured( comboWidth ).applyToNextItem();
-        const uint32 stateFilter = static_cast<uint32>( _model.getStateFilter() );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##ModuleStateFilter", arrStateName[stateFilter] ) )
-        {
-            for ( uint32 index = 0; index < kEnumCount<ModuleStateFilter>; ++index )
-            {
-                if ( EditorWidgets::drawSelectable( { arrStateName[index], stateFilter == index } ) )
-                    _model.setStateFilter( static_cast<ModuleStateFilter>( index ) );
-            }
-        }
+        uint32 stateFilter = static_cast<uint32>( _model.getStateFilter() );
+        if ( EditorWidgets::comboIndex( "##ModuleStateFilter", arrStateName[stateFilter], kEnumCount<ModuleStateFilter>, [&arrStateName]( uint32 index )
+        { return arrStateName[index]; }, stateFilter ) )
+            _model.setStateFilter( static_cast<ModuleStateFilter>( stateFilter ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ModuleStateFilter" ) );
     }
 
@@ -283,16 +264,16 @@ namespace sw::editor
     void ModulesPanel::requestToggle( const string& moduleName, bool bEnabled )
     {
         if ( _model.requestToggle( moduleName, bEnabled ) )
-            _bOpenPreview = SW_TRUE; // 그래프가 깨지면 모델이 로그를 남기고 묻지 않는다
+            _openPreview.request(); // 그래프가 깨지면 모델이 로그를 남기고 묻지 않는다
     }
 
     uint32 ModulesPanel::getPreviewNewlyInactiveCount()
     {
-        const ModulesPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorScope().findPanel<ModulesPanel>(); // 필수 서비스: 없으면 버그(getInEditorScope 가 멈춘다)
+        const ModulesPanel* pPanel = getInEditorScope<EditorPanelRegistrySubsystem>().findPanel<ModulesPanel>(); // 필수 서비스: 없으면 버그(getInEditorScope 가 멈춘다)
         if ( pPanel == nullptr || pPanel->_model.hasPending() == false )
             return 0u; // 패널이 없거나 미리보기를 묻고 있지 않다
         return static_cast<uint32>( pPanel->_model.getNewlyInactive().size() );
     }
 
-    SW_EDITOR_PANEL( ModulesPanel, ModulesPanel::kPanelID, EditorPanelCategory::Tool, 2020 );
+    SW_EDITOR_PANEL( ModulesPanel, ModulesPanel::kPanelID, EditorPanelCategory::Tool, Modules );
 } // namespace sw::editor

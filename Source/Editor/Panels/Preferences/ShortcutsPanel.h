@@ -38,7 +38,7 @@ namespace sw::editor
         void        shutdown() override;
 
         /** @brief 지금 묻고 있는 충돌 수입니다(받은 조합과 겹친 액션 — 감시 값 `Editor.ShortcutConflictCount`). */
-        static uint32 getPendingConflictCount();
+        uint32 getPendingConflictCount() const { return _capture.hasConflict() ? 1u : 0u; }
 
     private:
         void onPanelCollapsed() override;

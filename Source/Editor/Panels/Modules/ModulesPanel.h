@@ -9,6 +9,7 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
+#include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Panels/Modules/Model/ModulesViewModel.h"
 
 namespace sw::editor
@@ -42,7 +43,7 @@ namespace sw::editor
 
     private:
         ModulesViewModel                       _model;
-        uint8                                  _bOpenPreview : 1; ///< 이번 프레임에 확인 창을 연다(테이블 밖 ID 로 열려고 미룬다)
-        fixed_string<constant::buffer::kMax64> _filter;           ///< 이름 · 설명 검색
+        EditorDeferredPopup                    _openPreview; ///< 이번 프레임에 확인 창을 연다(테이블 밖 ID 로 열려고 미룬다)
+        fixed_string<constant::buffer::kMax64> _filter;      ///< 이름 · 설명 검색
     };
 } // namespace sw::editor

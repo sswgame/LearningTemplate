@@ -32,18 +32,18 @@ namespace sw::editor
             /** @brief 활성 씬의 되감기 기록기입니다. 활성 씬이 없으면 nullptr 입니다. 기록기는 애니메이션 시스템의 프레임 관찰자다(개발 구성은 늘 등록한다 — 에디터는 개발 구성에만 있다). */
             [[nodiscard]] static AnimationRewindRecorder* findActiveRewind()
             {
-                Scene* pScene = editor::getActiveScene();
-                return pScene != nullptr && pScene->getObjectManager() != nullptr ? AnimationRewindRecorder::find( pScene->getObjectManager()->getSubsystem<AnimationSubsystem>() ) : nullptr;
+                GameObjectManager* pManager = editor::getActiveObjectManager();
+                return pManager != nullptr ? AnimationRewindRecorder::find( pManager->getSubsystem<AnimationSubsystem>() ) : nullptr;
             }
 
             /** @brief 고른 오브젝트의 스켈레탈 유닛 트랙입니다(없으면 nullptr). */
             static const AnimationRewindTrack* findSelectedTrack( const AnimationRewindRecorder& rewind )
             {
-                Scene* pScene = editor::getActiveScene();
-                if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
+                GameObjectManager* pManager = editor::getActiveObjectManager();
+                if ( pManager == nullptr )
                     return nullptr;
                 const uint64                 objectID = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID();
-                GameObject*                  pObject  = objectID != 0 ? pScene->getObjectManager()->findGameObjectByID( objectID ) : nullptr;
+                GameObject*                  pObject  = objectID != 0 ? pManager->findGameObjectByID( objectID ) : nullptr;
                 const SkeletalMeshComponent* pUnit    = pObject != nullptr ? pObject->getComponent<SkeletalMeshComponent>() : nullptr;
                 return pUnit != nullptr && pUnit->getHandle().isValid() ? rewind.findTrack( pUnit->getHandle() ) : nullptr;
             }
@@ -119,8 +119,7 @@ namespace sw::editor
         outState._trackLabel.clear();
         outState._frameState.reset();
 
-        Scene* pScene = editor::getActiveScene();
-        if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
+        if ( editor::getActiveObjectManager() == nullptr )
             return;
         const AnimationRewindRecorder* pRewind = Internal::findActiveRewind();
         SW_ASSERT( pRewind != nullptr ); // 개발 구성은 기록기를 늘 등록한다

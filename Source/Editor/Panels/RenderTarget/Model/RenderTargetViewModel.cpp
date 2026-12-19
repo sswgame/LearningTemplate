@@ -13,7 +13,6 @@
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 
 namespace sw::editor
@@ -22,12 +21,6 @@ namespace sw::editor
     {
         /// @brief 자동일 때 스냅샷을 다시 읽는 간격(UI 프레임)입니다. 읽기는 GPU 를 기다리므로 매 프레임 하지 않는다.
         constexpr uint32 kAutoRefreshFrames = 30;
-
-        /** @brief 타깃을 이름으로 찾습니다. 없으면 nullptr 입니다. */
-        const RenderTargetInfo* findByName( const vector<RenderTargetInfo>& listTarget, const string& name )
-        {
-            return VectorUtil::findBy<&RenderTargetInfo::_name>( listTarget, name );
-        }
 
         /** @brief ImGui 텍스처 등록 창구입니다(에디터 범위가 먼저 내려갔으면 nullptr). */
         EditorRenderViewSubsystem* findRenderView()
@@ -41,8 +34,7 @@ namespace sw::editor
         , _listSerial{ 0 }
         , _selectedName{}
         , _lastGeneration{ 0 }
-        , _pPreviewTextureID{ nullptr }
-        , _previewTexture{ 0 }
+        , _previewImage{ EditorViewImageUse::DebugTarget }
         , _viewParams{}
         , _snapshot{}
         , _snapshotPath{}
@@ -62,16 +54,13 @@ namespace sw::editor
         , _bProbedPixel{ SW_FALSE }
         , _bHasHistogram{ SW_FALSE }
     {
-        // 선형화의 기본 면은 카메라 기본값이다. 다른 카메라를 보면 창에서 고친다.
-        _viewParams._nearPlane = CameraComponent::kDefaultNearZ;
-        _viewParams._farPlane  = CameraComponent::kDefaultFarZ;
     }
 
     void RenderTargetViewModel::gather( RenderTargetViewState& outState )
     {
         refreshTargetsIfStale();
         commitSelection();
-        const RenderTargetInfo* pSelected = findByName( _listTarget, _selectedName );
+        const RenderTargetInfo* pSelected = findSelected();
         if ( pSelected != nullptr && _mip >= pSelected->_mipCount )
             _mip = 0;
         // 고른 타깃이 바뀌면 읽어 둔 픽셀 값은 다른 이미지의 것이다.
@@ -88,7 +77,7 @@ namespace sw::editor
         }
         outState._selectedName                           = _selectedName;
         outState._viewParams                             = _viewParams;
-        outState._pLiveTextureID                         = _pPreviewTextureID;
+        outState._pLiveTextureID                         = _previewImage.getTextureID();
         outState._pSnapshotTextureID                     = _pSnapshotTextureID;
         outState._snapshotDepthRange                     = _snapshotDepthRange;
         outState._histogram                              = _histogram;
@@ -105,7 +94,7 @@ namespace sw::editor
 
     void RenderTargetViewModel::shutdown()
     {
-        releasePreviewTexture();
+        _previewImage.release();
         releaseSnapshotTexture();
     }
 
@@ -140,7 +129,7 @@ namespace sw::editor
 
     void RenderTargetViewModel::setMip( uint32 mip )
     {
-        const RenderTargetInfo* pSelected = findByName( _listTarget, _selectedName );
+        const RenderTargetInfo* pSelected = findSelected();
         const uint32            mipCount  = pSelected != nullptr ? MathUtil::max( pSelected->_mipCount, 1u ) : 1u;
         _mip                              = MathUtil::min( mip, mipCount - 1u );
     }
@@ -191,7 +180,7 @@ namespace sw::editor
 
     bool RenderTargetViewModel::probePixel( const float2& localPosition, const float2& drawSize, RenderTargetPixelProbe& outProbe )
     {
-        const RenderTargetInfo* pSelected = findByName( _listTarget, _selectedName );
+        const RenderTargetInfo* pSelected = findSelected();
         if ( pSelected == nullptr || hasSnapshot() == false )
             return false;
         int2 texel{};
@@ -247,13 +236,13 @@ namespace sw::editor
 
         // 목록이 새로 만들어졌으면 보관하고 있던 텍스처 id 는 이미 사라진 핸들을 가리킬 수 있다.
         // 창 크기가 바뀌면 트랜지언트가 모두 다시 만들어지는데, 그때 그대로 그리면 백엔드가 죽는다.
-        releasePreviewTexture();
+        _previewImage.release();
     }
 
     void RenderTargetViewModel::commitSelection()
     {
         // 고른 것이 사라졌으면(파이프라인이 바뀌었다) 선택을 놓는다. 없는 이름을 보관하고 있으면 미리보기가 영영 빈 채로 남는다.
-        if ( _selectedName.empty() == false && findByName( _listTarget, _selectedName ) == nullptr )
+        if ( _selectedName.empty() == false && findSelected() == nullptr )
             _selectedName.clear();
         if ( _selectedName.empty() == false )
             return;
@@ -280,7 +269,7 @@ namespace sw::editor
 
     bool RenderTargetViewModel::hasSnapshot() const
     {
-        const RenderTargetInfo* pSelected = findByName( _listTarget, _selectedName );
+        const RenderTargetInfo* pSelected = findSelected();
         return pSelected != nullptr && _snapshot._bSucceeded != SW_FALSE && _snapshot._texture == pSelected->_texture && _snapshot._mip == _mip;
     }
 
@@ -313,42 +302,19 @@ namespace sw::editor
         _pSnapshotTextureID = pRenderView->registerUITexture( pTexture->getHandle(), pTexture->getRenderTargetColorSpace() );
     }
 
-    void RenderTargetViewModel::releasePreviewTexture()
-    {
-        if ( _pPreviewTextureID == nullptr )
-            return;
-        // 컨텍스트가 이미 종료됐으면 놓아 줄 상대가 없다. 백엔드가 자기 힙을 통째로 버린 뒤다.
-        if ( EditorRenderViewSubsystem* pRenderView = findRenderView() )
-            pRenderView->unregisterUITexture( _pPreviewTextureID );
-        _pPreviewTextureID = nullptr;
-        _previewTexture    = nullptr;
-    }
-
     void RenderTargetViewModel::syncPreviewTexture()
     {
-        const RenderTargetInfo* pSelected = findByName( _listTarget, _selectedName );
+        const RenderTargetInfo* pSelected = findSelected();
         // 깊이 첨부는 등록하지 않는다. 색으로 샘플링할 수 없어 CPU 스냅샷(선형화한 회색)으로 본다.
-        const bool             bPreviewable = ( pSelected != nullptr ) && ( pSelected->_bDepth == SW_FALSE );
-        const RHITextureHandle texture      = bPreviewable ? pSelected->_texture : RHITextureHandle{};
-        if ( texture == _previewTexture && _pPreviewTextureID != nullptr )
-            return;
-
-        releasePreviewTexture();
-        if ( texture == nullptr )
-            return;
-
-        EditorRenderViewSubsystem* pRenderView = findRenderView();
-        if ( pRenderView == nullptr )
-            return;
-        // 렌더 그래프 첨부는 텍스처 객체가 없어 렌더 타깃 색 공간도 없다(형식만 본다, 디버그 뷰라 담긴 값 그대로).
-        _pPreviewTextureID = pRenderView->registerUITexture( texture, RenderTargetColorSpace::Undeclared );
-        _previewTexture    = ( _pPreviewTextureID != nullptr ) ? texture : nullptr;
+        const bool bPreviewable = ( pSelected != nullptr ) && ( pSelected->_bDepth == SW_FALSE );
+        // 렌더 그래프 첨부는 텍스처 객체가 없어 렌더 타깃 색 공간도 없다(`DebugTarget` — 형식만 본다, 디버그 뷰라 담긴 값 그대로).
+        _previewImage.sync( bPreviewable ? pSelected->_texture : RHITextureHandle{} );
     }
 
     void RenderTargetViewModel::syncSnapshot()
     {
         RenderTargetRegistrySubsystem& registry           = editor::getSubsystem<RenderTargetRegistrySubsystem>();
-        const RenderTargetInfo*        pSelected          = findByName( _listTarget, _selectedName );
+        const RenderTargetInfo*        pSelected          = findSelected();
         const bool                     bTargetNotReadable = pSelected == nullptr || RenderTargetReadback::isDecodableFormat( pSelected->_format, pSelected->_bDepth != SW_FALSE ) == false;
         if ( bTargetNotReadable )
             return;
@@ -391,7 +357,7 @@ namespace sw::editor
 
     void RenderTargetViewModel::rebuildSnapshotTexture()
     {
-        const RenderTargetInfo* pSelected = findByName( _listTarget, _selectedName );
+        const RenderTargetInfo* pSelected = findSelected();
         releaseSnapshotTexture();
         _bHasHistogram = SW_FALSE;
         if ( pSelected == nullptr || hasSnapshot() == false )

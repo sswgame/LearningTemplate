@@ -31,9 +31,6 @@ namespace sw::editor
     {
         struct EditorTransformCommandsInternal
         {
-            /** @brief 컴포넌트 프리셋 파일의 접미사입니다. */
-            static constexpr string_view kPresetSuffix = ".preset.xml";
-
             static float32 getAxisValue( const float3& position, CoordinateAxis axis )
             {
                 if ( axis == CoordinateAxis::X )
@@ -81,13 +78,13 @@ namespace sw::editor
                 if ( pSc == nullptr )
                     return;
 
-                const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pGo );
-                float3                         worldPosition  = pSc->getWorldPosition();
-                setAxisValue( worldPosition, axis, targetValue );
-                pSc->setWorldPosition( worldPosition );
-
-                const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pGo );
-                transaction.recordModify( pGo, beforeSnapshot, afterSnapshot, actionName );
+                transaction.modify( pGo, actionName, [pSc, axis, targetValue]()
+                {
+                    float3 worldPosition = pSc->getWorldPosition();
+                    setAxisValue( worldPosition, axis, targetValue );
+                    pSc->setWorldPosition( worldPosition );
+                    return true;
+                } );
             }
 
             /**
@@ -101,26 +98,24 @@ namespace sw::editor
                 const bool        bNothingToApply = pComp == nullptr || pComp->getTypeInfo() == nullptr || xml.empty();
                 if ( bNothingToApply )
                     return false;
-                GameObject* const              pOwner         = pComp->getOwner();
-                const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pOwner );
-                const hashed_string            targetName     = pComp->getComponentName();
-                if ( pOwner != nullptr )
-                    ComponentStableKey::freezeLocalIDs( *pOwner ); // 대상의 지역 id 를 굳혀 둔다 — 베낀 글에는 원본의 id 가 있다
-                const uint64 targetLocalID = pComp->getStoredLocalID();
-                const bool   bSuccess      = XMLSerializer::deserialize( pComp, *pComp->getTypeInfo(), string{ xml } ).isRead();
-                pComp->setComponentName( targetName );
-                ComponentStableKey::restoreLocalID( pComp, targetLocalID );
-                if ( bSuccess == false )
-                    return false;
-                // 직렬화기는 값만 쓰므로, 컴포넌트가 그 값으로 다시 맞추도록 알린다. 알리지 않으면 붙여 넣은 위치가 월드 행렬에 반영되지 않아
-                // 화면과 기즈모가 옛 위치에 남고, 메시 id 를 붙여 넣어도 옛 메시를 그린다.
-                pComp->notifyStateWritten();
-                if ( pOwner != nullptr )
+                // 주인이 없는 컴포넌트도 값은 쓴다 — 기록만 `recordModify` 가 건너뛴다.
+                GameObject* const pOwner = pComp->getOwner();
+                return transaction.modify( pOwner, actionName, [pComp, pOwner, xml]()
                 {
-                    const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pOwner );
-                    transaction.recordModify( pOwner, beforeSnapshot, afterSnapshot, actionName );
-                }
-                return true;
+                    const hashed_string targetName = pComp->getComponentName();
+                    if ( pOwner != nullptr )
+                        ComponentStableKey::freezeLocalIDs( *pOwner ); // 대상의 지역 id 를 굳혀 둔다 — 베낀 글에는 원본의 id 가 있다
+                    const uint64 targetLocalID = pComp->getStoredLocalID();
+                    const bool   bSuccess      = XMLSerializer::deserialize( pComp, *pComp->getTypeInfo(), string{ xml } ).isRead();
+                    pComp->setComponentName( targetName );
+                    ComponentStableKey::restoreLocalID( pComp, targetLocalID );
+                    if ( bSuccess == false )
+                        return false;
+                    // 직렬화기는 값만 쓰므로, 컴포넌트가 그 값으로 다시 맞추도록 알린다. 알리지 않으면 붙여 넣은 위치가 월드 행렬에 반영되지 않아
+                    // 화면과 기즈모가 옛 위치에 남고, 메시 id 를 붙여 넣어도 옛 메시를 그린다.
+                    pComp->notifyStateWritten();
+                    return true;
+                } );
             }
         };
     } // namespace
@@ -148,17 +143,18 @@ namespace sw::editor
         if ( pManager == nullptr )
             return nullptr;
 
-        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pTargetObject );
-
-        Component* pNewComp = pManager->addComponentByName( pTargetObject, hashed_string{ typeName } );
-        if ( pNewComp != nullptr && pNewComp->getTypeInfo() != nullptr )
+        Component* pNewComp = nullptr;
+        transaction.modify( pTargetObject, "Paste Component as New", [pManager, pTargetObject, typeName, xml, &pNewComp]()
         {
-            const hashed_string newName  = pNewComp->getComponentName();
-            const bool          bSuccess = xml.empty() == false && XMLSerializer::deserialize( pNewComp, *pNewComp->getTypeInfo(), string{ xml } ).isRead();
-            pNewComp->setComponentName( newName );              // 새 컴포넌트는 자기 이름(타입 이름)을 쓴다. 원본의 이름을 옮기면 키가 겹친다
-            ComponentStableKey::assignFreshLocalID( pNewComp ); // 베낀 글의 지역 id 는 원본의 것이다 — 같은 오브젝트에 두 번 들면 키가 겹친다
+            Component* pAdded = pManager->addComponentByName( pTargetObject, hashed_string{ typeName } );
+            if ( pAdded == nullptr || pAdded->getTypeInfo() == nullptr )
+                return false;
+            const hashed_string newName  = pAdded->getComponentName();
+            const bool          bSuccess = xml.empty() == false && XMLSerializer::deserialize( pAdded, *pAdded->getTypeInfo(), string{ xml } ).isRead();
+            pAdded->setComponentName( newName );              // 새 컴포넌트는 자기 이름(타입 이름)을 쓴다. 원본의 이름을 옮기면 키가 겹친다
+            ComponentStableKey::assignFreshLocalID( pAdded ); // 베낀 글의 지역 id 는 원본의 것이다 — 같은 오브젝트에 두 번 들면 키가 겹친다
             // 읽지 못했어도 기본값이 그 상태다. 어느 쪽이든 컴포넌트가 값을 에셋으로 바꾸게 한다(`EditorSceneCommands::addComponent` 와 같다).
-            pNewComp->notifyStateWritten();
+            pAdded->notifyStateWritten();
 
             // 이 결과를 버리면 값이 하나도 안 들어간 컴포넌트와 "붙여넣기" 실행 취소 항목만
             // 남아, 쓰는 사람은 왜 비었는지 알 수 없다. 컴포넌트는 이미 붙었으니 되돌리지 않고, 대신 조용히 넘어가지 않는다.
@@ -167,12 +163,10 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "EditorTransformCommands.PasteComponentNewFailed", "Paste Component as New: failed to read the value of %#. An empty component is added.",
                                    string{ typeName }.c_str() );
             }
-
-            const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pTargetObject );
-            transaction.recordModify( pTargetObject, beforeSnapshot, afterSnapshot, "Paste Component as New" );
-            return pNewComp;
-        }
-        return nullptr;
+            pNewComp = pAdded;
+            return true;
+        } );
+        return pNewComp;
     }
 
     Component* EditorTransformCommands::pasteCopiedComponentAsNew( const EditorWorkspaceSubsystem& workspace, GameObject* pTargetObject )
@@ -185,7 +179,7 @@ namespace sw::editor
         if ( pComp == nullptr || PathText::isPlainFileName( presetName ) == false )
             return {};
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-        fileNameBuilder.appendFormat( "%#_%#%#", pComp->getTypeName().c_str(), presetName, EditorTransformCommandsInternal::kPresetSuffix );
+        fileNameBuilder.appendFormat( "%#_%#%#", pComp->getTypeName().c_str(), presetName, kComponentPresetSuffix );
         return string( fileNameBuilder.view() );
     }
 
@@ -196,11 +190,11 @@ namespace sw::editor
         const string                             fileName{ PathText::getFileNamePart( presetFilePath ) };
         StringBuilder<constant::buffer::kMax128> prefix;
         prefix.appendFormat( "%#_", pComp->getTypeName().c_str() );
-        const bool bNotPresetFileName = StringUtil::startsWith( fileName, prefix.view() ) == false || StringUtil::endsWith( fileName, EditorTransformCommandsInternal::kPresetSuffix, TextCase::IgnoreCase ) == false ||
-                                        fileName.size() <= prefix.size() + EditorTransformCommandsInternal::kPresetSuffix.size();
+        const bool bNotPresetFileName = StringUtil::startsWith( fileName, prefix.view() ) == false || StringUtil::endsWith( fileName, kComponentPresetSuffix, TextCase::IgnoreCase ) == false ||
+                                        fileName.size() <= prefix.size() + kComponentPresetSuffix.size();
         if ( bNotPresetFileName )
             return {};
-        return fileName.substr( prefix.size(), fileName.size() - prefix.size() - EditorTransformCommandsInternal::kPresetSuffix.size() );
+        return fileName.substr( prefix.size(), fileName.size() - prefix.size() - kComponentPresetSuffix.size() );
     }
 
     AssetWriteResult EditorTransformCommands::saveComponentPreset( const Component* pComp, string_view presetName )
@@ -227,8 +221,8 @@ namespace sw::editor
             return AssetWriteResult::Failed;
 
         DiskPath fullPath = filePath;
-        if ( StringUtil::endsWith( fullPath.str(), EditorTransformCommandsInternal::kPresetSuffix, TextCase::IgnoreCase ) == false )
-            fullPath = fullPath.removeExtension().appendSuffix( EditorTransformCommandsInternal::kPresetSuffix );
+        if ( StringUtil::endsWith( fullPath.str(), kComponentPresetSuffix, TextCase::IgnoreCase ) == false )
+            fullPath = fullPath.removeExtension().appendSuffix( kComponentPresetSuffix );
         // 저장 입구(`saveToFile`)가 빈 직렬화 결과를 거절하고 이유를 남긴다.
         AssetWriter writer;
         return writer.save( fullPath, [pComp]( const AbsolutePath& writable )
@@ -251,13 +245,7 @@ namespace sw::editor
     void EditorTransformCommands::snapSelectedToGround()
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
-        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
-        if ( pSelection == nullptr )
-            return;
-
-        vector<GameObject*> listSel;
-        pSelection->getSelectedObjects( listSel );
-        snapObjectsToGround( listSel );
+        snapObjectsToGround( editor::collectFocusedSelectedObjects() );
     }
 
     void EditorTransformCommands::snapObjectsToGround( const vector<GameObject*>& listSelected )
@@ -273,34 +261,26 @@ namespace sw::editor
             if ( pSc == nullptr )
                 continue;
 
-            const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pGo );
-
             // 월드로 읽고 월드로 쓴다. 크기는 오브젝트의 월드 상자 하나로 측정한다(`GameObject::getWorldBox`). 종류마다 따로 계산하면("메시면 월드
             // 스케일 × 단위 상자") 단위 상자가 아닌 메시(구, 캡슐, 평면)와 키운 콜라이더가 떠 있거나 파묻힌다.
-            float3  position     = pSc->getWorldPosition();
-            float32 bottomOffset = 0.0f;
-            AABB    box{};
-            if ( pGo->getWorldBox( box ) )
-                bottomOffset = position._y - box._min._y;
-
-            position._y = bottomOffset;
-            pSc->setWorldPosition( position );
-
-            const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pGo );
-            transaction.recordModify( pGo, beforeSnapshot, afterSnapshot, "Snap to Ground" );
+            transaction.modify( pGo, "Snap to Ground", [pGo, pSc]()
+            {
+                float3  position     = pSc->getWorldPosition();
+                float32 bottomOffset = 0.0f;
+                AABB    box{};
+                if ( pGo->getWorldBox( box ) )
+                    bottomOffset = position._y - box._min._y;
+                position._y = bottomOffset;
+                pSc->setWorldPosition( position );
+                return true;
+            } );
         }
     }
 
     void EditorTransformCommands::alignSelectedObjects( CoordinateAxis axis, AlignKind type )
     {
-        // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
-        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
-        if ( pSelection == nullptr )
-            return;
-
-        vector<GameObject*> listSel;
-        pSelection->getSelectedObjects( listSel );
-        alignObjects( listSel, axis, type );
+        // 전역 명령이므로 대상 창의 선택을 쓴다(`snapSelectedToGround` 와 같다).
+        alignObjects( editor::collectFocusedSelectedObjects(), axis, type );
     }
 
     void EditorTransformCommands::alignObjects( const vector<GameObject*>& listSelected, CoordinateAxis axis, AlignKind type )
@@ -349,14 +329,8 @@ namespace sw::editor
 
     void EditorTransformCommands::distributeSelectedObjects( CoordinateAxis axis )
     {
-        // 전역 명령이므로 대상 창의 선택을 쓴다. 미리보기 창이면 그 씬의 오브젝트이고, 기록은 그 창의 스택에 남는다(`EditorTransaction`).
-        const EditorSelectionSubsystem* pSelection = editor::getFocusedSelection();
-        if ( pSelection == nullptr )
-            return;
-
-        vector<GameObject*> listSel;
-        pSelection->getSelectedObjects( listSel );
-        distributeObjects( std::move( listSel ), axis );
+        // 전역 명령이므로 대상 창의 선택을 쓴다(`snapSelectedToGround` 와 같다).
+        distributeObjects( editor::collectFocusedSelectedObjects(), axis );
     }
 
     void EditorTransformCommands::distributeObjects( const vector<GameObject*>& listSelected, CoordinateAxis axis )

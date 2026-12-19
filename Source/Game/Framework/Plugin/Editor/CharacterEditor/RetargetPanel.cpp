@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -179,7 +180,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( RetargetPanel, RetargetPanel::kPanelID, EditorPanelCategory::Custom, 9040 );
+    SW_EDITOR_PANEL( RetargetPanel, RetargetPanel::kPanelID, EditorPanelCategory::Custom, Extension );
 
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorRetargetPoseCount, "Editor.RetargetPoseCount", "Retarget pose rows (target bone turns) in the profile the Retarget Profile window has open",
                                          RetargetPanel, &RetargetPanel::getPublished, &RetargetPanel::Published::_targetPoseCount, Simulation );
@@ -522,13 +523,12 @@ namespace sw::editor
                 bChanged       = true;
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "SolveTheEndOntoTheSourceEnd" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = chainIndex;
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
         {
-            listChain.erase( listChain.begin() + removeIndex );
+            VectorUtil::removeAt( listChain, removeIndex );
             bChanged = true;
         }
 
@@ -589,13 +589,12 @@ namespace sw::editor
             if ( ImGui::IsItemDeactivatedAfterEdit() )
                 bChanged = true;
             EditorAutomationMarks::record( "retarget.targetPose.rotation" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = poseIndex;
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
         {
-            listPose.erase( listPose.begin() + removeIndex );
+            VectorUtil::removeAt( listPose, removeIndex );
             bChanged = true;
         }
         EditorChrome::setNextItemWidthColumns( 21.0f );
@@ -632,14 +631,13 @@ namespace sw::editor
         {
             const EditorIDScope idScope( static_cast<int32>( pairIndex ) );
             ImGui::Text( "%s -> %s", listPair[pairIndex]._source.c_str(), listPair[pairIndex]._target.c_str() );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = pairIndex;
         }
         bool bChanged = false;
         if ( removeIndex != constant::invalid_index::kUint32 )
         {
-            listPair.erase( listPair.begin() + removeIndex );
+            VectorUtil::removeAt( listPair, removeIndex );
             bChanged = true;
         }
         EditorChrome::setNextItemWidthColumns( 19.0f );

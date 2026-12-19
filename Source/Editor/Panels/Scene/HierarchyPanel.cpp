@@ -34,7 +34,6 @@ namespace sw::editor
     {
         struct HierarchyPanelInternal
         {
-            static constexpr Color kPrefabInstanceText{ 0.45f, 0.70f, 1.0f, 1.0f };
             /** @brief 행 · 빈 곳에 놓으면 스폰하는 에셋의 확장자입니다(`EditorAssetCommands::spawnPrefab` 이 프리팹만 읽는다 — `PrefabAsset` 의 쿠킹 원본 접미사). */
             static constexpr const utf8* kPrefabAssetExtension = ".prefab.xml";
 
@@ -130,12 +129,12 @@ namespace sw::editor
                 HierarchyViewModel&     viewModel = HierarchyViewModel::get();
                 HierarchySelectSameMenu menu{};
                 viewModel.collectSelectSameMenu( objectID, menu );
-                for ( uint32 itemIndex = 0; itemIndex < menu._listLabel.size(); ++itemIndex )
+                for ( uint32 itemIndex = 0; itemIndex < menu._listItem.size(); ++itemIndex )
                 {
                     if ( itemIndex == menu._typeCount )
                         ImGui::Separator(); // 종류와 태그 사이
-                    if ( EditorWidgets::drawMenuItem( { menu._listLabel[itemIndex].c_str() } ) )
-                        viewModel.selectAllWith( objectID, itemIndex );
+                    if ( EditorWidgets::drawMenuItem( { menu._listItem[itemIndex]._label.c_str() } ) )
+                        HierarchyViewModel::selectAllWith( menu._listItem[itemIndex] );
                 }
             }
 
@@ -176,7 +175,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( HierarchyPanel, HierarchyPanel::kPanelID, EditorPanelCategory::Core, 100 );
+    SW_EDITOR_PANEL( HierarchyPanel, HierarchyPanel::kPanelID, EditorPanelCategory::Core, Hierarchy );
     // 계층 창이 그리는 오브젝트 메뉴의 하위 메뉴 — 같은 종류(GameObject)의 메뉴라 씬 뷰에서 열어도 나온다(R5). 동작 명령(형제 순서 · 폴더 · 이름 바꾸기)은 `Model/HierarchyViewModel.cpp` 에 있다.
     SW_EDITOR_COMMAND( ObjectAddComponent, "scene.object.addComponent", nullptr, &HierarchyCommands::hasSingleTargetObject, SceneUnrecorded, &HierarchyPanelInternal::drawAddComponentSubmenu ); // 하위 메뉴 — 고른 항목이 기록한다
     SW_EDITOR_COMMAND( ObjectSelectAllWith, "scene.object.selectAllWith", nullptr, &HierarchyCommands::hasSingleTargetObject, NoScene, &HierarchyPanelInternal::drawSelectSameSubmenu );
@@ -236,7 +235,7 @@ namespace sw::editor
     {
         HierarchyViewModel& viewModel = HierarchyViewModel::get();
         // 상단 툴바에는 생성 버튼과 검색창이 있다
-        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar( "##HierarchyToolbar" ) )
+        if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
             const bool bEditsAllowed = allowsSceneEdits();
             if ( bEditsAllowed == false )
@@ -256,7 +255,7 @@ namespace sw::editor
             // 형식 필터 — 검색 문법 `t:<종류>` 를 몰라도 고를 수 있게 씬에 있는 컴포넌트 종류를 늘어놓는다(언리얼 아웃라이너의 필터 단추 · 유니티 계층 창의 형식 검색).
             // 검색 칸이 남은 너비를 다 쓰므로 단추는 그 앞에 둔다.
             ImGui::SameLine();
-            const string_view activeType = HierarchyFilter::findTypeFilter( _filterBuffer.view() );
+            const string_view activeType = HierarchyFilter::findTypeFilter( _filterBuffer.view() ).value_or( string_view{} );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##HierarchyTypeFilter", activeType.empty() == false, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorScene", "HierarchyTypeFilter" ) } ) )
                 EditorInputGUI::openPopup( "##HierarchyTypeFilter" );
             EditorAutomationMarks::record( "hierarchy.typeFilter" );
@@ -400,7 +399,7 @@ namespace sw::editor
         {
             EditorStyleScope textColor;
             if ( entry._bPrefabInstance != 0 )
-                textColor.push( EditorStyleColor{ ImGuiCol_Text, HierarchyPanelInternal::kPrefabInstanceText } );
+                textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Asset", "Prefab" ) } );
             // SpanAvailWidth 를 쓰면 선택 배경과 클릭 영역이 앞의 가시성 토글 오른쪽부터 시작한다. SpanFullWidth 는 창 왼쪽부터 칠해서 토글을 덮는다.
             return HierarchyPanelInternal::drawTreeNode( entry, EditorTreeNodeFlags::SpanAvailWidth );
         }();

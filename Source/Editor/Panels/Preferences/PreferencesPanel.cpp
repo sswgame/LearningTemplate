@@ -106,12 +106,6 @@ namespace sw::editor
         _model.closeView();
     }
 
-    uint32 PreferencesPanel::getVisibleSectionCount()
-    {
-        const PreferencesPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorScope().findPanel<PreferencesPanel>(); // 필수 서비스: 없으면 버그(getInEditorScope 가 멈춘다)
-        return pPanel != nullptr ? pPanel->_model.getVisibleSectionCount() : 0u;                                         // 패널이 없으면 보인 섹션도 없다
-    }
-
     void PreferencesPanel::onPropertyEdited( const PropertyInfo& prop )
     {
         StringBuilder<constant::buffer::kMax256> label;
@@ -119,6 +113,6 @@ namespace sw::editor
         _model.recordEdited( label.view() );
     }
 
-    SW_EDITOR_PANEL( PreferencesPanel, PreferencesPanel::kPanelID, EditorPanelCategory::Tool, 2000 );
+    SW_EDITOR_PANEL( PreferencesPanel, PreferencesPanel::kPanelID, EditorPanelCategory::Tool, Preferences );
     SW_EDITOR_PANEL_OPEN_COMMAND( EditorPreferences, "editor.preferences", PreferencesPanel );
 } // namespace sw::editor

@@ -14,6 +14,8 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
+
 #include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 
@@ -50,7 +52,7 @@ namespace sw::editor
     {
     public:
         /** @brief 이력 슬롯 수입니다(A · B). */
-        static constexpr int32 kSourceCount = 2;
+        static constexpr int32 kSourceCount = EditorNetPlayParams::kSyncSourceCount;
         /** @brief 채널에서 한 번에 묻는 틱 수의 상한입니다 — 서버 이력 용량보다 크면 가진 만큼만 온다. */
         static constexpr uint32 kMaxRequestedTicks = 65536;
         /** @brief 채널 연결 · 답을 기다리는 시한입니다. 이력이 길면 답이 크다. */
@@ -81,14 +83,9 @@ namespace sw::editor
         bool hasChannelOrigin( int32 sourceIndex ) const;
         /**
          * @brief 틱을 단 오브젝트 해시 두 목록을 견줘 다른 오브젝트 이름을 채웁니다. 두 틱이 다르면 거절합니다(다른 시각의 해시를 견주지 않는다).
-         * @details `compareObjectReports` 와 탭의 클라이언트 칸(표준 입력으로 받은 목록)이 같이 쓰는 하나의 규칙이다.
+         * @details 채널 칸과 탭의 클라이언트 칸(표준 입력으로 받은 목록)이 같이 쓰는 하나의 규칙이다.
          */
         [[nodiscard]] bool compareObjects( uint64 leftTick, const vector<SceneObjectHash>& listLeft, uint64 rightTick, const vector<SceneObjectHash>& listRight );
-        /**
-         * @brief 두 오브젝트 목록 글(`state.objects` 답)을 견줘 다른 오브젝트 이름을 채웁니다.
-         * @details 답마다 첫 줄에 서버 틱이 있고, 두 틱이 다르면 거절합니다(다른 시각의 해시를 견주지 않는다). 형식이 다른 글이어도 false 이고 결과는 그대로입니다.
-         */
-        [[nodiscard]] bool compareObjectReports( string_view leftText, string_view rightText );
         /** @brief 마지막으로 견준 오브젝트 해시의 틱입니다(두 서버가 같은 틱에서 답했을 때만 견주므로 하나다). */
         uint64 getObjectTick() const { return _objectTick; }
         /** @brief 마지막 `compareObjects*` 가 찾은 다른 오브젝트 이름(이름 순, 중복 없음)입니다. */
@@ -132,6 +129,8 @@ namespace sw::editor
             bool       _bValid{ false };
         };
         [[nodiscard]] bool validateSourceIndex( int32 sourceIndex );
+        /** @brief @p remote 의 디버그 채널에 붙어 @p commandLine 하나를 묻고 끊습니다. 못 붙거나 답이 오류면 `_lastError` 에 이유를 남기고 false 입니다. */
+        [[nodiscard]] bool requestOnce( const NetAddress& remote, string_view token, string_view commandLine, string& outBody );
 
     private:
         EditorStateHashSource     _arrSource[kSourceCount];

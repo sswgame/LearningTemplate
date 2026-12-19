@@ -17,6 +17,7 @@
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -476,7 +477,7 @@ namespace sw
 
                     XMLDocument state;
                     XMLNode     root = state.appendRoot( "GameObject" );
-                    root.setAttribute( "_schemaVersion", "0" );
+                    root.setAttribute( kSchemaVersionKey, kObjectReflectedSchemaVersion );
                     root.setAttribute( "_name", string_view( proxy._name ) );
                     root.setAttribute( "_bActive", "true" );
                     root.setAttribute( "_bAlwaysLoaded", "true" ); // 셀에 들지 않는다 — 원점 자리라 런타임 스폰으로 셀에 넣지 않게(`SceneStreamingSubsystem::regroupObjects`)

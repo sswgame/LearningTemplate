@@ -19,17 +19,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct ShortcutsPanelInternal
-        {
-            static constexpr Color kConflictRowBg{ 0.55f, 0.12f, 0.12f, 0.6f };
-        };
-    } // namespace
-} // namespace sw::editor
-
-namespace sw::editor
-{
     ShortcutsPanel::ShortcutsPanel()
         : EditorPanel( EditorPanelOpenState::Closed )
         , _filter{}
@@ -77,8 +66,7 @@ namespace sw::editor
             _capture.confirmReplace( bindings );
         EditorAutomationMarks::record( "shortcuts.replace" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ReplaceShortcut" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
             _capture.cancel( bindings );
         EditorAutomationMarks::record( "shortcuts.cancel" );
     }
@@ -115,7 +103,8 @@ namespace sw::editor
         const EditorIDScope idScope( desc._id.c_str() );
         ImGui::TableNextRow();
         if ( _capture.isConflictRow( desc._inputAction ) )
-            ImGui::TableSetBgColor( ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32( EditorColorUtil::toImVec4( ShortcutsPanelInternal::kConflictRowBg ) ) );
+            constexpr float32 kConflictRowAlpha = 0.35f;
+        ImGui::TableSetBgColor( ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ).withAlpha( kConflictRowAlpha ) ) ) );
         ImGui::TableSetColumnIndex( 0 );
         EditorWidgets::drawClampedLabel( desc._label, EditorWidth::fill(), 1 ); // 좁으면 말줄임 + 호버에 전체
         ImGui::TableSetColumnIndex( 1 );
@@ -132,10 +121,8 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "SetShortcut" ) );
         if ( shortcuts.isShortcutModified( desc._inputAction ) )
         {
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Reset" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Reset" ), SW_LOCKEY( "EditorSettings", "ResetShortcut" ) ) ) )
                 _capture.resetShortcut( bindings, desc._inputAction );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetShortcut" ) );
         }
     }
 
@@ -154,11 +141,5 @@ namespace sw::editor
         _capture.cancel( _viewModel );
     }
 
-    uint32 ShortcutsPanel::getPendingConflictCount()
-    {
-        const ShortcutsPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorScope().findPanel<ShortcutsPanel>(); // 필수 서비스: 없으면 버그(getInEditorScope 가 멈춘다)
-        return ( pPanel != nullptr && pPanel->_capture.hasConflict() ) ? 1u : 0u;                                    // 패널이 없으면 묻는 충돌도 없다
-    }
-
-    SW_EDITOR_PANEL( ShortcutsPanel, ShortcutsPanel::kPanelID, EditorPanelCategory::Tool, 2010 );
+    SW_EDITOR_PANEL( ShortcutsPanel, ShortcutsPanel::kPanelID, EditorPanelCategory::Tool, Shortcuts );
 } // namespace sw::editor

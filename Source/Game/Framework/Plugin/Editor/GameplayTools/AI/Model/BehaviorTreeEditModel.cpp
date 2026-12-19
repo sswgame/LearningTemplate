@@ -196,7 +196,7 @@ namespace sw::editor
             target = lastIndex;
         if ( target == index )
             return false;
-        listChild.erase( listChild.begin() + index );
+        VectorUtil::removeAt( listChild, index );
         listChild.insert( listChild.begin() + target, id );
         return true;
     }
@@ -547,12 +547,6 @@ namespace sw::editor
         if ( _rootID != kNoNode )
             writeNode( _rootID, root );
         return document.saveToString();
-    }
-
-    const DocumentEditRecorder& BehaviorTreeEditModel::getEditRecorder() const
-    {
-        SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`registerDocumentEditRecorder`)
-        return *_pEditRecorder;
     }
 
     // 편집 연산 — 성공하면 모델이 정한 되돌리기 이름으로 알린다(감사 E-16). View 는 연산만 부른다.

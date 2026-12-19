@@ -19,6 +19,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Path/PathKey.h"
 
 namespace sw
 {
@@ -41,6 +42,30 @@ namespace sw::editor
         uint64       _sourceContentHash{ 0 }; ///< 그때 원본 파일의 내용 해시(`ContentHash`). 0 은 메타에 없음 — 바뀐 원본으로 거절한다
         uint32       _generationCount{ 0 };   ///< 남은 세대 수
         string       _refusal;                ///< 복원할 수 없는 이유(비면 복원할 수 있다)
+    };
+
+    /**
+     * @struct EditorAutosaveMeta
+     * @brief 사본 옆 메타(`key=value` 줄)입니다. 씬 사본과 문서 사본이 같은 칸과 같은 복원 거절 규칙을 쓴다.
+     */
+    struct EditorAutosaveMeta
+    {
+        string _sourceReference;        ///< 원본의 참조 글(`AssetIndex::makeIndexedReferenceText`). 새 씬은 비어 있다
+        string _panelID;                ///< 사본을 낸 상태 문서 패널. 에셋 문서 · 씬은 비어 있다
+        string _projectRoot;            ///< 사본을 쓴 프로젝트 루트
+        uint64 _sourceContentHash{ 0 }; ///< 그때 원본 파일의 내용 해시(`ContentHash`). 0 은 원본이 아직 없었다(새 문서 · 새 씬)
+        int64  _savedTicks{ 0 };        ///< 사본을 쓴 시각(`FileUtil::getCurrentFileWriteTime` 눈금)
+
+        /** @brief 메타 글입니다. */
+        [[nodiscard]] string makeText() const;
+        /** @brief 메타 글 @p metaText 를 읽습니다. 없는 칸은 빈 글 · 0 입니다. */
+        [[nodiscard]] static EditorAutosaveMeta read( string_view metaText );
+        /**
+         * @brief 복원 거절 이유입니다(비면 복원할 수 있다). 다른 프로젝트, 풀리지 않거나 사라진 원본, 읽지 못한 원본, 사본 뒤에 바뀐 원본을 거절한다.
+         * @param what 원본 종류(`scene` · `document`)로 이유 글에 들어간다.
+         * @param currentHash 지금 원본의 내용 해시입니다. 원본이 없으면 0 이다.
+         */
+        [[nodiscard]] string findRefusal( const ComparableDiskPath& projectKey, string_view what, bool bSourceResolved, const expected<uint64>& currentHash ) const;
     };
 
     /** @brief 세션을 내리는 까닭입니다. 편집기 종료만 폴더를 지운다. */
@@ -119,10 +144,6 @@ namespace sw::editor
          * @details 판정한 그 값을 `FileUtil::removeFile` · `removeFolder` 에 넘긴다. 판정 뒤 링크를 바꿔도 지우기는 판정 때 연 폴더에서 일어난다.
          */
         [[nodiscard]] static bool isInsideSessionFolder( const AbsolutePath& autosaveRoot, const FileWriteTarget& target );
-        /** @brief 이번 세션에 쓴 사본 수입니다(감시 값 `Editor.AutosaveSnapshotCount`). */
-        static uint32 getWrittenSnapshotCount();
-        /** @brief 이번 세션에 복원을 끝낸 수입니다(감시 값 `Editor.AutosaveRestoredCount`). */
-        static uint32 getRestoredCount();
         /** @brief 이 세션의 사본 폴더입니다. 세션을 아직 열지 않았거나 열지 못했으면(또는 에디터 상태가 없는 호스트면) 빈 글입니다 — 문서 사본(`EditorDocumentAutosaveEntry`)도 이 안에 쓴다. */
         static AbsolutePath getSessionFolder();
         /** @brief 문서 패널의 복구 후보입니다(감사 E-1). 씬 후보와 같이 지난 세션이 비정상 종료했을 때(또는 `autosave.rescan`)만 찬다. */
@@ -146,8 +167,6 @@ namespace sw::editor
         [[nodiscard]] static bool peekPendingDocumentRestore( string_view& outDocumentPath, string_view& outText );
         /** @brief 복원 청을 거둡니다(사본 · 후보는 남는다). 사본 글을 적용하지 못한 패널이 부른다. */
         static void cancelPendingDocumentRestore();
-        /** @brief 이번 세션에 문서 복원을 끝낸 수입니다(감시 값 `Editor.AutosaveDocumentRestoredCount`). */
-        static uint32 getRestoredDocumentCount();
         /** @brief 씬 · 문서의 에셋 id 를 사본 폴더 이름(`[a-z0-9_.-]`)으로 바꿉니다. 정체성(GUID)이 있으면 그 이름이라 옮겨도 같고, 없으면 id 의 이름입니다. */
         static string makeSlotName( string_view sourceID );
         /** @brief 사본 옆 메타 글(`key=value` 줄들)에서 @p key 의 값을 찾습니다. 없으면 빈 글입니다. 씬 사본 · 문서 사본 · 세션 주인 기록이 같은 모양이다. */

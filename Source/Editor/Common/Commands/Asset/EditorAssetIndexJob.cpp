@@ -49,7 +49,7 @@ namespace sw::editor
         }
         const uint32          generation = beginRequest( pAssetPaths );
         EditorAssetKindCounts counts{};
-        EditorAssetClassifier::collectKindCounts( *pAssetPaths, *pIndex, counts );
+        EditorAssetClassifier::collectKindCounts( *pIndex, counts );
         publish( _pState, generation, std::move( counts ) );
     }
 

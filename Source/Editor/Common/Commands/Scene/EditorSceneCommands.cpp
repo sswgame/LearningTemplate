@@ -52,6 +52,81 @@ namespace sw::editor
                 outListObject.push_back( pObject );
             }
 
+            /** @brief 서브트리 @p pRoot 의 상태를 부모부터 @p inoutListEntry 에 담습니다(복사 · 복제). 상태를 쓰지 못하면 false 입니다. */
+            static bool appendSubtreeEntries( GameObject* pRoot, bool bEditorActive, vector<ObjectClipboardEntry>& inoutListEntry )
+            {
+                vector<GameObject*> listSubtree;
+                collectSubtreeChildFirst( pRoot, listSubtree );
+                VectorUtil::reverse( listSubtree ); // 부모부터 둔다. 되돌리기 배치의 다시 하기와 붙여 넣기가 부모를 먼저 만든다
+                for ( GameObject* pObject : listSubtree )
+                {
+                    ObjectClipboardEntry entry{};
+                    entry._name    = pObject->getName();
+                    entry._savedID = pObject->getObjectID();
+                    entry._bRoot   = pObject == pRoot;
+                    if ( ObjectStateSerializer::save( pObject, entry._stateBytes, ObjectSaveParams{ SerializePurpose::Authoring } ) == false )
+                        return false;
+                    if ( bEditorActive )
+                        entry._prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *pObject );
+                    inoutListEntry.push_back( std::move( entry ) );
+                }
+                return true;
+            }
+
+            /**
+             * @brief @p listEntry 를 새 오브젝트로 읽습니다(복제 · 붙여 넣기). 하나라도 못 읽으면 만든 것을 모두 지우고 false 입니다.
+             * @details 사본끼리의 부착 · 핸들은 배치가 저장한 id 로 잇는다. 배치 밖(복제한 루트의 부모)은 같은 실행의 id 라 원본과 같은 부모 · 소켓에 붙는다.
+             *          이름으로 찾으면 이름이 유일하게 바뀐 사본(`Rig` 에서 `Rig_2`)의 메시가 원본의 루트에 붙는다.
+             */
+            static bool loadObjectCopies( GameObjectManager& manager, const vector<ObjectClipboardEntry>& listEntry, vector<GameObject*>& outListCopy )
+            {
+                outListCopy.clear();
+                outListCopy.reserve( listEntry.size() );
+                ObjectStateBatch batch( ObjectIDSpace::Live );
+                bool             bAllLoaded = true;
+                for ( const ObjectClipboardEntry& entry : listEntry )
+                {
+                    // 같은 씬에 만들면 이름이 겹치므로 저장소가 번호를 붙인다(`<이름>_2`, 유니티의 붙여 넣기와 같다).
+                    GameObject* pCopy = manager.createGameObject( entry._name );
+                    if ( pCopy == nullptr )
+                    {
+                        bAllLoaded = false;
+                        break;
+                    }
+                    outListCopy.push_back( pCopy );
+                    ObjectLoadContext context{ SerializePurpose::Authoring };
+                    context._pBatch  = &batch;
+                    context._savedID = entry._savedID;
+                    bAllLoaded       = ObjectStateSerializer::load( pCopy, entry._stateBytes.data(), entry._stateBytes.size(), context ) != 0;
+                    if ( bAllLoaded == false )
+                        break;
+                }
+                // `Live` 배치는 런타임 id 가 맞아 옮기지 못한 핸들을 실패로 치지 않는다. 늘 true 다.
+                [[maybe_unused]] const bool bLinked = batch.finish();
+                SW_ASSERT( bLinked );
+                if ( bAllLoaded )
+                    return true;
+                for ( GameObject* pCopy : outListCopy )
+                {
+                    manager.destroyGameObject( pCopy );
+                }
+                outListCopy.clear();
+                return false;
+            }
+
+            /** @brief 읽은 사본 @p listCopy 를 되돌리기 묶음 @p label 하나로 기록합니다. 프리팹 인스턴스였던 것은 그 경로를 다시 단다. */
+            static void recordCopies( EditorTransaction& transaction, string_view label, const vector<ObjectClipboardEntry>& listEntry, const vector<GameObject*>& listCopy, bool bEditorActive )
+            {
+                const EditorTransaction group( label );
+                for ( size_t copyIndex = 0; copyIndex < listCopy.size(); ++copyIndex )
+                {
+                    const bool bPrefab = bEditorActive && listEntry[copyIndex]._prefabPath.empty() == false;
+                    if ( bPrefab )
+                        editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *listCopy[copyIndex], listEntry[copyIndex]._prefabPath );
+                    transaction.recordCreation( listCopy[copyIndex], label );
+                }
+            }
+
             /** @brief 지울 오브젝트를 그 씬의 선택에서 한 번에 뺍니다. 미리보기 창의 오브젝트면 창의 선택에서 뺍니다(`findSelectionOf`). */
             static void removeFromSelection( GameObjectManager& manager, const vector<GameObject*>& listPendingDestroy )
             {
@@ -110,54 +185,16 @@ namespace sw::editor
             return nullptr;
 
         // 서브트리 전체를 복제한다(유니티 Ctrl+D, 언리얼 Duplicate). 씬은 자식을 별도 씬 오브젝트로 저장하므로, 선택한 것만 복제하면
-        // 자식은 원본 밑에 남는다. 부모부터 모은다. 되돌리기 배치의 다시 하기가 부모를 먼저 복원하기 때문이다.
-        vector<GameObject*> listSource;
-        EditorSceneCommandsInternal::collectSubtreeChildFirst( pOriginal, listSource );
-        VectorUtil::reverse( listSource );
-
-        vector<vector<uint8>> listState( listSource.size() );
-        for ( size_t sourceIndex = 0; sourceIndex < listSource.size(); ++sourceIndex )
-        {
-            if ( ObjectStateSerializer::save( listSource[sourceIndex], listState[sourceIndex], ObjectSaveParams{ SerializePurpose::Authoring } ) == false )
-                return nullptr;
-        }
-
-        // 복제본끼리의 부착(자식에서 복제된 부모로, 또는 한 오브젝트 안)은 배치가 원본 id 로 연결한다. 복제한 루트의 부모는 배치 밖에 있으므로
-        // 같은 실행의 id 로 원본과 같은 부모, 같은 소켓에 붙는다. 이름으로 찾으면 안 된다. 이름이 유일하게 바뀐 복제본(`Rig` 에서 `Rig_2`)의
-        // 메시가 원본의 루트에 붙고, 루트는 원본 부모의 primary 에 다시 붙어 소켓을 잃는다.
-        ObjectStateBatch    batch( ObjectIDSpace::Live );
+        // 자식은 원본 밑에 남는다. 복사 · 붙여 넣기와 같은 길이다(상태를 담고 배치로 읽는다).
+        using Internal                             = EditorSceneCommandsInternal;
+        const bool                   bEditorActive = editor::isEditorShellActive();
+        vector<ObjectClipboardEntry> listEntry;
+        if ( Internal::appendSubtreeEntries( pOriginal, bEditorActive, listEntry ) == false )
+            return nullptr;
         vector<GameObject*> listCopy;
-        listCopy.reserve( listSource.size() );
-        bool bAllLoaded = true;
-        for ( size_t sourceIndex = 0; sourceIndex < listSource.size(); ++sourceIndex )
-        {
-            GameObject* pCopy = pManager->createGameObject( listSource[sourceIndex]->getName() );
-            if ( pCopy == nullptr )
-            {
-                bAllLoaded = false;
-                break;
-            }
-            listCopy.push_back( pCopy );
-            ObjectLoadContext context{ SerializePurpose::Authoring };
-            context._pBatch            = &batch;
-            context._savedID           = listSource[sourceIndex]->getObjectID();
-            const vector<uint8>& state = listState[sourceIndex];
-            if ( ObjectStateSerializer::load( pCopy, state.data(), state.size(), context ) == 0 )
-            {
-                bAllLoaded = false;
-                break;
-            }
-        }
-        // `Live` 배치는 런타임 id 가 맞아 옮기지 못한 핸들을 실패로 치지 않는다. 늘 true 다.
-        [[maybe_unused]] const bool bLinked = batch.finish();
-        SW_ASSERT( bLinked );
-        if ( bAllLoaded == false )
+        if ( Internal::loadObjectCopies( *pManager, listEntry, listCopy ) == false )
         {
             SW_LOG_WARNING_ID( "EditorSceneCommands.DuplicateFailedReadCopied", "Duplicate of '%#' failed to read a copied state - nothing was duplicated", pOriginal->getName().c_str() );
-            for ( GameObject* pCopy : listCopy )
-            {
-                pManager->destroyGameObject( pCopy );
-            }
             return nullptr;
         }
 
@@ -165,19 +202,7 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax256> newName;
         newName.appendFormat( "%#_Copy", pOriginal->getName().c_str() );
         pNewObject->setName( hashed_string( newName.c_str() ) );
-
-        const bool bEditorActive = editor::isEditorShellActive();
-        {
-            const EditorTransaction group( "Duplicate GameObject" );
-            for ( size_t copyIndex = 0; copyIndex < listCopy.size(); ++copyIndex )
-            {
-                const string prefabPath{ ( bEditorActive ) ? editor::getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *listSource[copyIndex] )
-                                                           : string_view{} };
-                if ( prefabPath.empty() == false && bEditorActive )
-                    editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *listCopy[copyIndex], prefabPath );
-                transaction.recordCreation( listCopy[copyIndex], "Duplicate GameObject" );
-            }
-        }
+        Internal::recordCopies( transaction, "Duplicate GameObject", listEntry, listCopy, bEditorActive );
         select( pNewObject, SelectionMode::Replace );
         return pNewObject;
     }
@@ -192,13 +217,10 @@ namespace sw::editor
         if ( wouldCreateParentCycle( pChild, pNewParent ) )
             return false;
 
-        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pChild );
         // 끌어 놓은 위치에 그대로 있도록 월드 트랜스폼을 유지한다(유니티 계층 창, 언리얼 아웃라이너와 같다). 로컬을 유지하면 새 부모만큼 튄다.
-        if ( pChild->attachToParent( pNewParent, AttachRule::KeepWorld ) == false )
+        if ( transaction.modify( pChild, undoLabel, [pChild, pNewParent]()
+        { return pChild->attachToParent( pNewParent, AttachRule::KeepWorld ); } ) == false )
             return false;
-
-        const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pChild );
-        transaction.recordModify( pChild, beforeSnapshot, afterSnapshot, undoLabel );
         select( pChild, SelectionMode::Replace );
         return true;
     }
@@ -210,10 +232,11 @@ namespace sw::editor
         if ( pObject == nullptr || pObject->getParent() == nullptr )
             return false;
 
-        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
-        pObject->detachFromParent( AttachRule::KeepWorld );
-        const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pObject );
-        transaction.recordModify( pObject, beforeSnapshot, afterSnapshot, undoLabel );
+        transaction.modify( pObject, undoLabel, [pObject]()
+        {
+            pObject->detachFromParent( AttachRule::KeepWorld );
+            return true;
+        } );
         select( pObject, SelectionMode::Replace );
         return true;
     }
@@ -287,20 +310,6 @@ namespace sw::editor
         }
     }
 
-    bool EditorSceneCommands::destroy( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObject )
-    {
-        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Destroy GameObject" ) == false )
-            return false;
-        if ( pManager == nullptr || pObject == nullptr )
-            return false;
-
-        vector<GameObject*> listSubtree;
-        EditorSceneCommandsInternal::collectSubtreeChildFirst( pObject, listSubtree );
-        EditorSceneCommandsInternal::removeFromSelection( *pManager, listSubtree );
-        EditorSceneCommandsInternal::recordAndDestroySubtree( transaction, *pManager, listSubtree, 0, listSubtree.size() );
-        return true;
-    }
-
     bool EditorSceneCommands::rename( EditorTransaction& transaction, GameObject* pObject, const utf8* pNewName )
     {
         if ( EditorPlaySessionSubsystem::validateSceneEdit( "Rename GameObject" ) == false )
@@ -308,10 +317,11 @@ namespace sw::editor
         if ( pObject == nullptr || StringUtil::isNullOrEmpty( pNewName ) )
             return false;
 
-        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
-        pObject->setName( hashed_string( pNewName ) );
-        const expected<ObjectSnapshot> afterSnapshot = EditorTransaction::captureSnapshot( pObject );
-        transaction.recordModify( pObject, beforeSnapshot, afterSnapshot, "Rename GameObject" );
+        transaction.modify( pObject, "Rename GameObject", [pObject, pNewName]()
+        {
+            pObject->setName( hashed_string( pNewName ) );
+            return true;
+        } );
         return true;
     }
 
@@ -327,9 +337,11 @@ namespace sw::editor
             pObject->setActive( bActive ); // 플레이 중에는 기록 없이 켜고 끈다(실행 중 객체 확인용)
             return;
         }
-        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
-        pObject->setActive( bActive );
-        commitModify( transaction, pObject, beforeSnapshot, bActive ? "Activate GameObject" : "Deactivate GameObject" );
+        transaction.modify( pObject, bActive ? "Activate GameObject" : "Deactivate GameObject", [pObject, bActive]()
+        {
+            pObject->setActive( bActive );
+            return true;
+        } );
     }
 
     Component* EditorSceneCommands::addComponent( EditorTransaction& transaction, GameObject* pObject, const hashed_string& typeName )
@@ -340,14 +352,17 @@ namespace sw::editor
         if ( bInvalidComponentTarget )
             return nullptr;
 
-        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
-        Component*                     pComp          = pObject->getMutableManager()->addComponentByName( pObject, typeName );
-        if ( pComp == nullptr )
-            return nullptr;
-        // 저작으로 더한 컴포넌트는 새 고정 지역 id 를 받는다(이름으로 만드는 길은 직렬화와 같이 주지 않는다 — `GameObject::addComponentForReflection`).
-        ComponentStableKey::assignFreshLocalID( pComp );
-        pComp->onPostLoad();
-        commitModify( transaction, pObject, beforeSnapshot, "Add Component" );
+        Component* pComp = nullptr;
+        transaction.modify( pObject, "Add Component", [pObject, &typeName, &pComp]()
+        {
+            pComp = pObject->getMutableManager()->addComponentByName( pObject, typeName );
+            if ( pComp == nullptr )
+                return false;
+            // 저작으로 더한 컴포넌트는 새 고정 지역 id 를 받는다(이름으로 만드는 길은 직렬화와 같이 주지 않는다 — `GameObject::addComponentForReflection`).
+            ComponentStableKey::assignFreshLocalID( pComp );
+            pComp->onPostLoad();
+            return true;
+        } );
         return pComp;
     }
 
@@ -373,9 +388,11 @@ namespace sw::editor
 
         // 기록을 남긴다. 기록도 dirty 도 없으면 되돌릴 수 없고, 그대로 다른 씬을 열면 묻지도 않고 사라진다. 삭제 대기 컴포넌트는
         // 스냅샷에 들어가지 않으므로 지우기 전과 후의 스냅샷이 다르다. 그래서 되돌리면 그 컴포넌트가 원래 id 로 돌아온다.
-        const expected<ObjectSnapshot> beforeSnapshot = EditorTransaction::captureSnapshot( pObject );
-        pManager->destroyComponent( pComp );
-        commitModify( transaction, pObject, beforeSnapshot, "Remove Component" );
+        transaction.modify( pObject, "Remove Component", [pManager, pComp]()
+        {
+            pManager->destroyComponent( pComp );
+            return true;
+        } );
         return true;
     }
 
@@ -565,21 +582,8 @@ namespace sw::editor
         uint32                       rootCount{ 0 };
         for ( GameObject* pRoot : EditorSelectionSubsystem::filterTopLevel( listObject ) ) // 선택한 것 안의 자손은 조상의 서브트리로 한 번만 복사한다
         {
-            vector<GameObject*> listSubtree;
-            EditorSceneCommandsInternal::collectSubtreeChildFirst( pRoot, listSubtree );
-            VectorUtil::reverse( listSubtree ); // 부모부터 둔다. 붙여 넣을 때 자식이 먼저 만든 부모에 붙는다
-            for ( GameObject* pObject : listSubtree )
-            {
-                ObjectClipboardEntry copied{};
-                copied._name    = pObject->getName();
-                copied._savedID = pObject->getObjectID();
-                copied._bRoot   = pObject == pRoot;
-                if ( ObjectStateSerializer::save( pObject, copied._stateBytes, ObjectSaveParams{ SerializePurpose::Authoring } ) == false )
-                    return 0;
-                if ( bEditorActive )
-                    copied._prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *pObject );
-                listCopied.push_back( std::move( copied ) );
-            }
+            if ( EditorSceneCommandsInternal::appendSubtreeEntries( pRoot, bEditorActive, listCopied ) == false )
+                return 0;
             ++rootCount;
         }
         if ( rootCount > 0 )
@@ -599,60 +603,25 @@ namespace sw::editor
         const bool                          bNothingToPaste = EditorPlaySessionSubsystem::validateSceneEdit( "Paste GameObjects" ) == false || pManager == nullptr || listCopied.empty();
         if ( bNothingToPaste )
             return;
-        // 복제와 같은 경로다. 배치가 복사할 때의 id 로 사본끼리 연결한다. 루트는 씬의 루트로 둔다. 다른 씬에는 원래 부모가 없기 때문이다.
-        ObjectStateBatch    batch( ObjectIDSpace::Live );
+        // 복제와 같은 경로다. 루트는 씬의 루트로 둔다. 다른 씬에는 원래 부모가 없기 때문이다.
         vector<GameObject*> listCopy;
-        listCopy.reserve( listCopied.size() );
-        bool bAllLoaded = true;
-        for ( const ObjectClipboardEntry& copied : listCopied )
-        {
-            // 같은 씬에 붙이면 이름이 겹치므로 저장소가 번호를 붙인다(`<이름>_2`, 유니티의 붙여 넣기와 같다).
-            GameObject* pCopy = pManager->createGameObject( copied._name );
-            if ( pCopy == nullptr )
-            {
-                bAllLoaded = false;
-                break;
-            }
-            listCopy.push_back( pCopy );
-            ObjectLoadContext context{ SerializePurpose::Authoring };
-            context._pBatch  = &batch;
-            context._savedID = copied._savedID;
-            bAllLoaded       = ObjectStateSerializer::load( pCopy, copied._stateBytes.data(), copied._stateBytes.size(), context ) != 0;
-            if ( bAllLoaded == false )
-                break;
-        }
-        // `Live` 배치는 런타임 id 가 맞아 옮기지 못한 핸들을 실패로 치지 않는다. 늘 true 다.
-        [[maybe_unused]] const bool bLinked = batch.finish();
-        SW_ASSERT( bLinked );
-        if ( bAllLoaded == false )
+        if ( EditorSceneCommandsInternal::loadObjectCopies( *pManager, listCopied, listCopy ) == false )
         {
             SW_LOG_WARNING_ID( "EditorSceneCommands.PasteFailedReadCopied", "Paste failed to read a copied object - nothing was pasted" );
-            for ( GameObject* pCopy : listCopy )
-            {
-                pManager->destroyGameObject( pCopy );
-            }
             return;
         }
-        const bool                               bEditorActive = editor::isEditorShellActive();
+        for ( size_t copyIndex = 0; copyIndex < listCopy.size(); ++copyIndex )
+        {
+            GameObject* pCopy = listCopy[copyIndex];
+            if ( listCopied[copyIndex]._bRoot == false )
+                continue;
+            if ( pCopy->getParent() != nullptr )
+                pCopy->detachFromParent();
+            outListCreated.push_back( pCopy );
+        }
         StringBuilder<constant::buffer::kMax256> labelBuilder;
         labelBuilder.appendFormat( "Paste %# GameObject(s)", listCopy.size() );
-        const string label{ labelBuilder.view() };
-        {
-            const EditorTransaction group( label );
-            for ( size_t copyIndex = 0; copyIndex < listCopy.size(); ++copyIndex )
-            {
-                GameObject* pCopy = listCopy[copyIndex];
-                if ( listCopied[copyIndex]._bRoot )
-                {
-                    if ( pCopy->getParent() != nullptr )
-                        pCopy->detachFromParent();
-                    outListCreated.push_back( pCopy );
-                }
-                if ( listCopied[copyIndex]._prefabPath.empty() == false && bEditorActive )
-                    editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pCopy, listCopied[copyIndex]._prefabPath );
-                transaction.recordCreation( pCopy, label );
-            }
-        }
+        EditorSceneCommandsInternal::recordCopies( transaction, labelBuilder.view(), listCopied, listCopy, editor::isEditorShellActive() );
         // 붙여 넣은 것은 그 씬의 선택에 놓는다. 미리보기 창에 붙이면 창의 선택에 놓는다.
         EditorSelectionSubsystem* pSelection = editor::findSelectionOf( *pManager );
         if ( pSelection != nullptr )

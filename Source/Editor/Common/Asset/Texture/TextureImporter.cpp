@@ -60,6 +60,25 @@ namespace sw::editor
             return static_cast<DXGI_FORMAT>( TextureImportFormatTable::getDXGIFormat( format, bSRGB ) );
         }
 
+        /** @brief DirectXTex 함수가 돌려준 @p hr 의 로그 표기(8 자리 16 진)입니다. */
+        [[nodiscard]] FormattedValue<uint32> formatHResultInternal( HRESULT hr )
+        {
+            return formatHResultInternal( hr );
+        }
+
+        /** @brief RGBA8 이미지 @p rawImage 를 빌려 형식 @p format 으로 읽는 DirectXTex 기본 이미지입니다(행 사이 틈 없음). */
+        [[nodiscard]] DirectX::Image makeBaseImageInternal( RawImageData& rawImage, DXGI_FORMAT format )
+        {
+            DirectX::Image image{};
+            image.width      = static_cast<size_t>( rawImage._width );
+            image.height     = static_cast<size_t>( rawImage._height );
+            image.format     = format;
+            image.rowPitch   = static_cast<size_t>( rawImage._width ) * RawImageData::kChannelCount;
+            image.slicePitch = image.rowPitch * static_cast<size_t>( rawImage._height );
+            image.pixels     = rawImage._bytes.data();
+            return image;
+        }
+
         /**
          * @struct BandCompressJob
          * @brief 밉 체인을 BC 형식으로 압축하는 일을 가로 띠로 나눠 작업 시스템에 넘깁니다.
@@ -70,9 +89,7 @@ namespace sw::editor
          */
         struct BandCompressJob
         {
-            /** @brief 띠 하나의 화소 행 수입니다. BC 블록 높이이므로 4 의 배수여야 합니다. */
-            static constexpr uint32 kBandRows = 64;
-            static_assert( kBandRows % 4 == 0, "BC bands must cover whole 4x4 block rows" );
+            static constexpr uint32 kBandRows = TextureBlockEncoder::kBandRows;
 
             struct Band
             {
@@ -153,19 +170,9 @@ namespace sw::editor
                 BandCompressJob job;
                 job._format = format;
                 job._flags  = flags;
-                // 작업 시스템이 없으면(테스트 하니스, 서비스 연결 전) 현재 스레드가 띠를 차례로 압축한다. 결과 바이트는 같다.
+                // 작업 시스템이 없으면(테스트 하니스, 서비스 연결 전) `parallelFor` 이 현재 스레드에서 띠를 차례로 압축한다. 결과 바이트는 같다.
                 const uint32 bandCount = static_cast<uint32>( listBand.size() );
-                if ( pTaskManager != nullptr )
-                {
-                    TaskSubsystem::parallelFor( pTaskManager, span<Band>( listBand ), ParallelSchedule::serialBelow( 2 ), job );
-                }
-                else
-                {
-                    for ( uint32 bandIndex = 0; bandIndex < bandCount; ++bandIndex )
-                    {
-                        job( bandIndex, listBand[bandIndex] );
-                    }
-                }
+                TaskSubsystem::parallelFor( pTaskManager, span<Band>( listBand ), ParallelSchedule::serialBelow( 2 ), job );
                 SW_LOG_INFO_ID( "TextureImporter.CompressedXMipsFormat", "Compressed %#x%# (%# mips, format %#) in %# bands on %# workers: %# ms", static_cast<uint32>( metadata.width ), static_cast<uint32>( metadata.height ),
                                 static_cast<uint32>( metadata.mipLevels ), static_cast<uint32>( format ), bandCount,
                                 pTaskManager != nullptr ? pTaskManager->getWorkerCount() : 0u,
@@ -180,9 +187,8 @@ namespace sw::editor
             }
         };
 
-        /** @brief 임포트 결과(밉까지 끝난 이미지)를 DDS 로 쓰고 결과를 채웁니다. 8비트 경로와 HDR 경로가 함께 쓰며, 둘 다 원본 채널 수를 넘깁니다. */
-        [[nodiscard]] bool saveImportedDDSInternal( const DirectX::ScratchImage& finalImage, uint32 sourceChannelCount, [[maybe_unused]] const AbsolutePath& sourcePath, const AbsolutePath& outputPath,
-                                                    TextureImportResult* pOutResult )
+        /** @brief 임포트 결과(밉까지 끝난 이미지)를 DDS 로 씁니다. 8비트 경로와 HDR 경로가 함께 씁니다. */
+        [[nodiscard]] bool saveImportedDDSInternal( const DirectX::ScratchImage& finalImage, const AbsolutePath& sourcePath, const AbsolutePath& outputPath )
         {
             // 엔진 `DDSLoader` 의 옛 머리(DX9 픽셀 형식) 경로는 1 채널 휘도(L8)를 모른다. R8_UNORM 은 DX10 머리로 써서 DXGI 번호(61)를 그대로 싣는다.
             // 다른 형식은 옛 머리 그대로 둔다 — 이미 커밋된 DDS 의 바이트가 바뀌지 않게 한다.
@@ -191,7 +197,7 @@ namespace sw::editor
             const HRESULT            hrSave = DirectX::SaveToDDSMemory( finalImage.GetImages(), finalImage.GetImageCount(), finalImage.GetMetadata(), saveFlags, fileBytes );
             if ( FAILED( hrSave ) )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.DirectXSaveToDDSMemoryFailedHr", "DirectX::SaveToDDSMemory failed (hr=0x%#) for %#", Fmt( static_cast<uint32>( hrSave ), Format( 8, Format::Padding::Zero ).hex() ),
+                SW_LOG_ERROR_ID( "TextureImporter.DirectXSaveToDDSMemoryFailedHr", "DirectX::SaveToDDSMemory failed (hr=0x%#) for %#", formatHResultInternal( hrSave ),
                                  outputPath.str() );
                 return false;
             }
@@ -212,15 +218,6 @@ namespace sw::editor
                 outputSizeBytes = outputStat._sizeBytes;
             else
                 SW_LOG_WARNING_ID( "TextureImporter.ImportedTextureButCannot", "Imported texture %# but cannot read its size", outputPath.str() );
-            if ( pOutResult != nullptr )
-            {
-                pOutResult->_width              = static_cast<uint32>( metadata.width );
-                pOutResult->_height             = static_cast<uint32>( metadata.height );
-                pOutResult->_mipCount           = mipCount;
-                pOutResult->_sourceChannelCount = sourceChannelCount;
-                pOutResult->_outputSizeBytes    = outputSizeBytes;
-                pOutResult->_bSuccess           = SW_TRUE;
-            }
             uint64   sourceSizeBytes = 0;
             FileStat sourceStat{};
             if ( FileUtil::getFileStat( sourcePath, sourceStat ) ) // 로그 한 줄의 숫자다 - 읽은 원본이라 늘 있다
@@ -299,7 +296,7 @@ namespace sw::editor
             }
             if ( FAILED( hr ) )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.MipCoverageFailed", "Mip coverage scaling failed (hr=0x%#) for %#", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ), sourcePath );
+                SW_LOG_ERROR_ID( "TextureImporter.MipCoverageFailed", "Mip coverage scaling failed (hr=0x%#) for %#", formatHResultInternal( hr ), sourcePath );
                 return false;
             }
             return true;
@@ -421,7 +418,7 @@ namespace sw::editor
             }
             if ( FAILED( hr ) )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.NormalRoughnessFailed", "Normal roughness failed (hr=0x%#) for %#", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ), sourcePath.str() );
+                SW_LOG_ERROR_ID( "TextureImporter.NormalRoughnessFailed", "Normal roughness failed (hr=0x%#) for %#", formatHResultInternal( hr ), sourcePath.str() );
                 return false;
             }
             return true;
@@ -446,7 +443,7 @@ namespace sw::editor
                 if ( FAILED( hrResize ) )
                 {
                     SW_LOG_ERROR_ID( "TextureImporter.BlockAlignResizeFailed", "DirectX::Resize to %#x%# failed (hr=0x%#) for %#", static_cast<uint32>( alignedWidth ), static_cast<uint32>( alignedHeight ),
-                                     Fmt( static_cast<uint32>( hrResize ), Format( 8, Format::Padding::Zero ).hex() ), sourcePath );
+                                     formatHResultInternal( hrResize ), sourcePath );
                     return false;
                 }
                 SW_LOG_INFO_ID( "TextureImporter.BlockAlignResized", "%# is %#x%# - resampled to %#x%# for block compression", sourcePath, static_cast<uint32>( baseImage.width ),
@@ -458,7 +455,7 @@ namespace sw::editor
             if ( FAILED( hr ) )
             {
                 SW_LOG_ERROR_ID( "TextureImporter.FailedHrX", "%# failed (hr=0x%#) for %#", bGenerateMips ? "DirectX::GenerateMipMaps" : "DirectX::InitializeFromImage",
-                                 Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ), sourcePath );
+                                 formatHResultInternal( hr ), sourcePath );
                 return false;
             }
             const bool bPreserveCoverage = bGenerateMips && rule._bPreserveMipCoverage == SW_TRUE;
@@ -489,7 +486,7 @@ namespace sw::editor
                 hr = BandCompressJob::compress( mipChain, targetFormat, compressFlags, pTaskManager, outFinalImage );
                 if ( FAILED( hr ) )
                 {
-                    SW_LOG_ERROR_ID( "TextureImporter.DirectXCompressFailedHr", "DirectX::Compress failed (hr=0x%#) for format %# (%#)", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ),
+                    SW_LOG_ERROR_ID( "TextureImporter.DirectXCompressFailedHr", "DirectX::Compress failed (hr=0x%#) for format %# (%#)", formatHResultInternal( hr ),
                                      static_cast<uint32>( targetFormat ), sourcePath );
                     return false;
                 }
@@ -506,7 +503,7 @@ namespace sw::editor
                                                                              outFinalImage );
             if ( FAILED( hr ) )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.DirectXConvertFailedHr", "DirectX::Convert failed (hr=0x%#) for format %# (%#)", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ),
+                SW_LOG_ERROR_ID( "TextureImporter.DirectXConvertFailedHr", "DirectX::Convert failed (hr=0x%#) for format %# (%#)", formatHResultInternal( hr ),
                                  static_cast<uint32>( targetFormat ), sourcePath );
                 return false;
             }
@@ -517,8 +514,7 @@ namespace sw::editor
          * @brief `.hdr`(Radiance RGBE)을 부동소수점으로 읽어 BC6H_UF16 또는 R16G16B16A16_FLOAT 로 임포트합니다.
          * @details 규칙의 포맷이 다른 것(8비트)이면 실패로 알린다. 1 을 넘는 값을 자르지 않기 위해서다. 밉은 선형 값 그대로 섞으며 sRGB 가 아니다.
          */
-        [[nodiscard]] bool importHDRTextureInternal( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TaskSubsystem* pTaskManager,
-                                                     TextureImportResult* pOutResult )
+        [[nodiscard]] bool importHDRTextureInternal( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TaskSubsystem* pTaskManager )
         {
             const DXGI_FORMAT targetFormat = resolveFormatInternal( rule._format, false );
             if ( targetFormat != DXGI_FORMAT_BC6H_UF16 && targetFormat != DXGI_FORMAT_R16G16B16A16_FLOAT )
@@ -537,16 +533,14 @@ namespace sw::editor
             HRESULT               hr = DirectX::LoadFromHDRMemory( bytes.data(), bytes.size(), &metadata, sourceImage );
             if ( FAILED( hr ) )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.DirectXLoadFromHDRMemoryFailedHr", "DirectX::LoadFromHDRMemory failed (hr=0x%#) for %#", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ),
+                SW_LOG_ERROR_ID( "TextureImporter.DirectXLoadFromHDRMemoryFailedHr", "DirectX::LoadFromHDRMemory failed (hr=0x%#) for %#", formatHResultInternal( hr ),
                                  sourcePath.str() );
                 return false;
             }
             DirectX::ScratchImage finalImage;
             if ( encodeTextureMipsInternal( *sourceImage.GetImage( 0, 0, 0 ), rule, targetFormat, sourcePath, pTaskManager, finalImage ) == false )
                 return false;
-            // Radiance RGBE 는 알파 없는 RGB 세 채널이다.
-            constexpr uint32 kHDRSourceChannelCount = 3;
-            return saveImportedDDSInternal( finalImage, kHDRSourceChannelCount, sourcePath, outputPath, pOutResult );
+            return saveImportedDDSInternal( finalImage, sourcePath, outputPath );
         }
 
         /**
@@ -567,9 +561,7 @@ namespace sw::editor
 
         const SwizzleLayout& swizzleLayoutInternal( TextureSwizzle swizzle )
         {
-            // BGRA 와 ARGB 는 같은 것이다. D3D9 의 `D3DFMT_A8R8G8B8` 은 메모리에서 B, G, R, A 순서이고 DXGI 는 그것을 `B8G8R8A8`
-            // 이라 부른다. 열거형 주석의 "레거시 ARGB" 가 그 뜻이다. RGBA 를 왼쪽으로 한 채널 돌린 GBAR 은 어떻게 읽어도
-            // ARGB 가 아니므로 주의한다.
+            // D3D9 의 `D3DFMT_A8R8G8B8` 은 메모리에서 B, G, R, A 순서이고 DXGI 는 그것을 `B8G8R8A8` 이라 부른다(BGRA 하나로 쓴다).
             static constexpr SwizzleLayout kRGBA{
                 { 0, 1, 2, 3 },
                 SW_FALSE,
@@ -589,7 +581,6 @@ namespace sw::editor
             switch ( swizzle )
             {
                 case TextureSwizzle::BGRA:
-                case TextureSwizzle::ARGB:
                     return kBgra;
                 case TextureSwizzle::RGB1:
                     return kRGB1;
@@ -642,17 +633,12 @@ namespace sw::editor
                     return 0; // 쓰임을 선언하지 않은 원본은 해시를 만들지 않는다(0 = 읽지 못함). 일괄 임포트가 그 원본을 문제로 알린다
                 return TextureImporter::computeSourceHash( sourcePath, rule, outInput._listFile );
             }
-            const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
-            {
-                (void)sourcePath;
-                return nullptr;
-            }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
                 TextureImportRule rule;
                 if ( findRule( sourcePath, assetPath, rule ) == false )
                     return false;
-                return TextureImporter::importTexture( sourcePath, importedPath, rule, nullptr, _pTaskManager );
+                return TextureImporter::importTexture( sourcePath, importedPath, rule, _pTaskManager );
             }
 
             TaskSubsystem* getTaskManager() const { return _pTaskManager; }
@@ -708,7 +694,6 @@ namespace sw::editor
                 const uint64 sourceHash = _source.computeSourceHash( sourcePath, assetPath, outInput );
                 return sourceHash == 0 ? 0 : TextureImporter::mixVariantHash( sourceHash, _family );
             }
-            const utf8*        findUnsupportedReason( const AbsolutePath& sourcePath ) const override { return _source.findUnsupportedReason( sourcePath ); }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
                 TextureImportRule rule;
@@ -770,17 +755,30 @@ namespace sw::editor
             outRule._format = TextureImportFormat::R16G16B16A16Float;
             return true;
         }
+
+        /** @brief 묶음 본도 데스크톱 임포트로 굽는 쓰임입니다. Raw 는 어느 장치나 읽고, HDR 은 묶음의 HDR 형식으로 바꿔 굽는다. */
+        [[nodiscard]] bool isPassThroughUsageInternal( TextureFormatUsage usage )
+        {
+            return usage == TextureFormatUsage::Raw || usage == TextureFormatUsage::HDR;
+        }
+
+        /** @brief `isPassThroughUsageInternal` 쓰임의 규칙입니다. Raw 는 @p rule 그대로, HDR 은 `makeHDRVariantRuleInternal` 입니다. */
+        [[nodiscard]] bool tryMakePassThroughRuleInternal( TextureFormatUsage usage, const TextureImportRule& rule, const TextureFormatFamily& family, const AbsolutePath& sourcePath, TextureImportRule& outRule )
+        {
+            if ( usage == TextureFormatUsage::HDR )
+                return makeHDRVariantRuleInternal( rule, family, sourcePath, outRule );
+            outRule = rule;
+            return true;
+        }
     } // namespace
 
     bool TextureImporter::cookTextureVariant( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, const TextureFormatFamily& family, TaskSubsystem* pTaskManager )
     {
         const TextureFormatUsage usage = TextureImportFormatTable::getUsage( rule._format );
-        if ( usage == TextureFormatUsage::Raw )
-            return importTexture( sourcePath, outputPath, rule, nullptr, pTaskManager ); // 어느 장치나 읽는다 — 묶음의 파일 이름으로 그대로 둔다
-        if ( usage == TextureFormatUsage::HDR )
+        if ( isPassThroughUsageInternal( usage ) )
         {
-            TextureImportRule hdrRule;
-            return makeHDRVariantRuleInternal( rule, family, sourcePath, hdrRule ) && importTexture( sourcePath, outputPath, hdrRule, nullptr, pTaskManager ); // `.hdr` 는 부동소수점으로 읽는다
+            TextureImportRule passRule;
+            return tryMakePassThroughRuleInternal( usage, rule, family, sourcePath, passRule ) && importTexture( sourcePath, outputPath, passRule, pTaskManager ); // `.hdr` 는 부동소수점으로 읽는다
         }
         RawImageData rawImage;
         return loadSourceImageInternal( sourcePath, rule, rawImage ) && cookTextureVariantImage( rawImage, sourcePath, outputPath, rule, family, pTaskManager );
@@ -791,26 +789,19 @@ namespace sw::editor
     {
         RawImageData             rawImage = image; // 스위즐 · G 반전이 바꾼다 — 부른 쪽은 같은 이미지로 다른 묶음 · BC 본을 굽는다
         const TextureFormatUsage usage    = TextureImportFormatTable::getUsage( rule._format );
-        if ( usage == TextureFormatUsage::Raw )
-            return importTextureImage( rawImage, sourcePath, outputPath, rule, nullptr, pTaskManager );
-        if ( usage == TextureFormatUsage::HDR )
+        if ( isPassThroughUsageInternal( usage ) )
         {
-            TextureImportRule hdrRule;
-            return makeHDRVariantRuleInternal( rule, family, sourcePath, hdrRule ) && importTextureImage( rawImage, sourcePath, outputPath, hdrRule, nullptr, pTaskManager );
+            TextureImportRule passRule;
+            return tryMakePassThroughRuleInternal( usage, rule, family, sourcePath, passRule ) && importTextureImage( rawImage, sourcePath, outputPath, passRule, pTaskManager );
         }
         // 인코더는 RGBA 순서를 읽는다 — 규칙의 BGRA 는 BC 파일의 바이트 배치라 여기서는 뜻이 없다.
         TextureImportRule variantRule = rule;
-        if ( variantRule._swizzle == TextureSwizzle::BGRA || variantRule._swizzle == TextureSwizzle::ARGB )
+        if ( variantRule._swizzle == TextureSwizzle::BGRA )
             variantRule._swizzle = TextureSwizzle::RGBA;
         applyChannelManipulations( rawImage, variantRule, static_cast<size_t>( rawImage._width ) * static_cast<size_t>( rawImage._height ) );
 
-        DirectX::Image baseImage{};
-        baseImage.width      = static_cast<size_t>( rawImage._width );
-        baseImage.height     = static_cast<size_t>( rawImage._height );
-        baseImage.format     = rule._bSRGB == SW_TRUE ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM; // 밉 필터가 이 이름을 보고 선형 공간에서 섞는다(`importTexture` 와 같다)
-        baseImage.rowPitch   = static_cast<size_t>( rawImage._width ) * RawImageData::kChannelCount;
-        baseImage.slicePitch = baseImage.rowPitch * static_cast<size_t>( rawImage._height );
-        baseImage.pixels     = rawImage._bytes.data();
+        // 밉 필터가 형식 이름을 보고 선형 공간에서 섞는다(`importTextureImage` 와 같다).
+        const DirectX::Image  baseImage = makeBaseImageInternal( rawImage, rule._bSRGB == SW_TRUE ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM );
         DirectX::ScratchImage mipChain;
         if ( buildMipChainInternal( baseImage, rule, true, sourcePath, mipChain ) == false )
             return false;
@@ -886,43 +877,25 @@ namespace sw::editor
 
     AssetImportSummary TextureImporter::cookTextureVariants( const AbsolutePath& contentRoot, const TextureImportConfig& config, const TextureFormatFamily& family, WriteMode mode )
     {
-        TaskSubsystem* const             pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 굽는다(`importAllTextures` 와 같다)
-        const TextureVariantRawImporter  importer{ config, pTaskManager, family };
-        const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
-        if ( derivedDataCache.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> problemBuilder;
-            problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
-            return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
-        }
-        return AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager, *derivedDataCache );
+        TaskSubsystem* const            pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 굽는다(`importAllTextures` 와 같다)
+        const TextureVariantRawImporter importer{ config, pTaskManager, family };
+        return AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager );
     }
 
-    bool TextureImporter::importTexture( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TextureImportResult* pOutResult, TaskSubsystem* pTaskManager )
+    bool TextureImporter::importTexture( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TaskSubsystem* pTaskManager )
     {
-        if ( pOutResult != nullptr )
-        {
-            pOutResult->_sourcePath = string( sourcePath.str() );
-            pOutResult->_outputPath = string( outputPath.str() );
-            pOutResult->_bSuccess   = SW_FALSE;
-            FileStat sourceStat{};
-            if ( FileUtil::getFileStat( sourcePath, sourceStat ) ) // 실패 보고다 - 원본이 없으면 크기 칸은 처음 값(0) 그대로
-                pOutResult->_sourceSizeBytes = sourceStat._sizeBytes;
-        }
-
         // `.hdr`(Radiance RGBE)은 1 을 넘는 값을 가진다. 8비트 디코더(stb)를 거치지 않고 부동소수점으로 읽어 HDR 포맷으로만 임포트한다.
         if ( PathText::hasExtension( sourcePath.str(), TextureImporter::kHDRSourceExtension ) )
-            return importHDRTextureInternal( sourcePath, outputPath, rule, pTaskManager, pOutResult );
+            return importHDRTextureInternal( sourcePath, outputPath, rule, pTaskManager );
 
         // 1) RawImageData 로 소스 이미지를 디코딩하고 채널 팩 · 색 팽창을 적용한다
         RawImageData rawImage;
         if ( loadSourceImageInternal( sourcePath, rule, rawImage ) == false )
             return false;
-        return importTextureImage( rawImage, sourcePath, outputPath, rule, pOutResult, pTaskManager );
+        return importTextureImage( rawImage, sourcePath, outputPath, rule, pTaskManager );
     }
 
-    bool TextureImporter::importTextureImage( RawImageData& rawImage, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TextureImportResult* pOutResult,
-                                              TaskSubsystem* pTaskManager )
+    bool TextureImporter::importTextureImage( RawImageData& rawImage, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TaskSubsystem* pTaskManager )
     {
         const size_t totalPixels = static_cast<size_t>( rawImage._width ) * static_cast<size_t>( rawImage._height );
 
@@ -930,18 +903,11 @@ namespace sw::editor
 
         const DXGI_FORMAT targetFormat = resolveFormatInternal( rule._format, rule._bSRGB == SW_TRUE );
 
-        // 2) DirectXTex 기본 Image 구성
-        DirectX::Image baseImage{};
-        baseImage.width  = static_cast<size_t>( rawImage._width );
-        baseImage.height = static_cast<size_t>( rawImage._height );
-        // 채널 섞기와 같은 테이블에서 가져온다. 둘이 어긋날 여지를 아예 없앤다.
+        // 2) DirectXTex 기본 Image 구성. 형식은 채널 섞기와 같은 테이블에서 가져온다. 둘이 어긋날 여지를 아예 없앤다.
         // 원본 이미지 바이트는 이미 sRGB 로 인코딩되어 있다. 결과가 sRGB 형식이면 바이트에 이름만 sRGB 를 붙인다. UNORM 으로 두면
         // 아래의 변환과 압축이 선형에서 sRGB 로 가는 곡선을 한 번 더 적용한다. 밉 필터도 이 이름을 보고 선형 공간에서 섞는다.
-        const DXGI_FORMAT layoutFormat = swizzleLayoutInternal( rule._swizzle )._format;
-        baseImage.format               = DirectX::IsSRGB( targetFormat ) ? DirectX::MakeSRGB( layoutFormat ) : layoutFormat;
-        baseImage.rowPitch             = static_cast<size_t>( rawImage._width ) * RawImageData::kChannelCount;
-        baseImage.slicePitch           = baseImage.rowPitch * static_cast<size_t>( rawImage._height );
-        baseImage.pixels               = rawImage._bytes.data();
+        const DXGI_FORMAT    layoutFormat = swizzleLayoutInternal( rule._swizzle )._format;
+        const DirectX::Image baseImage    = makeBaseImageInternal( rawImage, DirectX::IsSRGB( targetFormat ) ? DirectX::MakeSRGB( layoutFormat ) : layoutFormat );
 
         // 3) 밉맵(켜져 있으면)과 4) 압축 또는 포맷 변환
         DirectX::ScratchImage finalImage;
@@ -949,7 +915,7 @@ namespace sw::editor
             return false;
 
         // 5) DDS 파일로 저장한다
-        return saveImportedDDSInternal( finalImage, static_cast<uint32>( rawImage._sourceChannelCount ), sourcePath, outputPath, pOutResult );
+        return saveImportedDDSInternal( finalImage, sourcePath, outputPath );
     }
 
     void TextureImporter::applyChannelManipulations( RawImageData& rawImage, const TextureImportRule& rule, size_t totalPixels )
@@ -989,20 +955,16 @@ namespace sw::editor
     {
         // 바뀐 원본만 임포트한다(루트 전체를 훑지 않는다). 스탬프를 기록하는 길은 `importAllTextures` 와 같은 `AssetImportDigestUtil` 한 곳이라
         // 에디터에서 임포트한 것과 `App --import-textures` 로 임포트한 것이 같은 판정을 받는다. 내용이 그대로이면(저장만 다시 했다) 임포트하지 않는다.
-        vector<AssetSourceBatchEntry> listEntry;
-        for ( size_t itemIndex = 0; itemIndex < batch._listItem.size(); ++itemIndex )
+        const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( []( string_view path )
         {
-            AssetSourceBatchItem& item = batch._listItem[itemIndex];
-            item._bRan                 = true;
-            if ( PathText::hasExtension( item._relativePath, TextureImporter::kImportedExtension ) )
-                continue; // 원본이 아니다 — 캐시가 다시 읽는다
-            item._bHandled = true;
+            if ( PathText::hasExtension( path, TextureImporter::kImportedExtension ) )
+                return AssetSourcePick::NotSource; // 산출물이다 — 캐시가 다시 읽는다
             // 원본 id(`raw/…` · 작업 도메인 사본 `scratch/raw/…`)만으로 정한다 — 디스크 자리는 일괄 임포트가 `AssetPaths::joinContentPath` 로 푼다.
-            if ( makeImportedTexturePath( string_view{ item._relativePath } ).empty() )
-                SW_LOG_WARNING_ID( "TextureImporter.SourceImagesMustUnder", "Source images must be under `%#` to be imported: %#", TextureImporter::kImportFolder, item._relativePath );
-            else
-                listEntry.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
-        }
+            if ( makeImportedTexturePath( path ).empty() == false )
+                return AssetSourcePick::Source;
+            SW_LOG_WARNING_ID( "TextureImporter.SourceImagesMustUnder", "Source images must be under `%#` to be imported: %#", TextureImporter::kImportFolder, path );
+            return AssetSourcePick::Refused;
+        } );
         // 규칙 파일이 없거나 깨졌으면 기본 규칙으로 임포트하지 않는다(결과가 말없이 바뀐다) — 로드가 오류를 남겼다.
         TextureImportConfig config{};
         if ( listEntry.empty() || config.loadFromFile( makeDefaultImportConfigPath() ) == false )
@@ -1014,16 +976,9 @@ namespace sw::editor
     AssetImportSummary TextureImporter::importAllTextures( const AbsolutePath& contentRoot, const TextureImportConfig& config, WriteMode mode )
     {
         // 작업 시스템은 여기(호출 스레드)서 한 번 찾아 값으로 넘긴다 — 임포트는 워커에서 도는데 워커는 에디터 서비스 범위를 읽지 않는다(`findEditorScope`).
-        TaskSubsystem* const             pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
-        const TextureRawImporter         importer{ config, pTaskManager };
-        const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
-        if ( derivedDataCache.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> problemBuilder;
-            problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
-            return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
-        }
-        return AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager, *derivedDataCache );
+        TaskSubsystem* const     pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        const TextureRawImporter importer{ config, pTaskManager };
+        return AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager );
     }
 
     string TextureImporter::resolveTextureAsset( string_view path )
@@ -1083,7 +1038,7 @@ namespace sw::editor
 
     string TextureImporter::makeRuleText( const TextureImportRule& rule )
     {
-        // 규칙은 해석한 결과로 섞는다. "bc7" 과 "BC7_UNORM", BGRA 와 ARGB 처럼 같은 결과를 내는 표기는 같은 해시가 된다.
+        // 규칙은 해석한 결과로 섞는다. "bc7" 과 "BC7_UNORM" 처럼 같은 결과를 내는 표기는 같은 해시가 된다.
         const DXGI_FORMAT                         resolvedFormat = resolveFormatInternal( rule._format, rule._bSRGB == SW_TRUE );
         const SwizzleLayout&                      layout         = swizzleLayoutInternal( rule._swizzle );
         StringBuilder<constant::buffer::kMax1024> ruleText;

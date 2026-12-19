@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Animation/AnimationGraphLayerEditor.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
@@ -33,12 +34,6 @@ namespace sw::editor
     {
         struct AnimationGraphLayerEditorInternal
         {
-
-            static void drawRowLabel( const utf8* pLabel )
-            {
-                EditorWidgets::drawPropertyRowLabel( pLabel );
-            }
-
             /** @brief 계층 보기가 보이는 본 줄 수입니다(그 아래는 스크롤). */
             static constexpr float32 kBoneTreeLines = 12.0f;
             /** @brief 가중치 막대의 폭(글자 칸)입니다. */
@@ -50,7 +45,7 @@ namespace sw::editor
 namespace sw::editor
 {
     AnimationGraphLayerEditor::AnimationGraphLayerEditor()
-        : _mapEditBuffer{}
+        : _textDraft{}
         , _selectedLayer{}
         , _selectedMask{}
         , _skeletonPath{}
@@ -68,7 +63,7 @@ namespace sw::editor
         _selectedLayer.clear();
         _selectedMask.clear();
         _selectedBone = hashed_string{};
-        _mapEditBuffer.clear();
+        _textDraft.reset();
     }
 
     const utf8* AnimationGraphLayerEditor::draw( AnimationGraphAsset& inoutGraph )
@@ -81,27 +76,6 @@ namespace sw::editor
         const utf8* pLayerEdit = drawLayers( inoutGraph );
         const utf8* pMaskEdit  = drawBoneMasks( inoutGraph );
         return pLayerEdit != nullptr ? pLayerEdit : pMaskEdit;
-    }
-
-    bool AnimationGraphLayerEditor::drawCommittedText( const utf8* pID, const utf8* pCurrent, string& outCommitted )
-    {
-        const uint32 itemID = ImGui::GetID( pID );
-        const auto   it     = _mapEditBuffer.find( itemID );
-        string       shown{ pCurrent };
-        string&      text = it != _mapEditBuffer.end() ? it->second : shown;
-        EditorWidgets::drawTextField( pID, text, EditorWidth::fill() );
-        if ( ImGui::IsItemActivated() )
-            _mapEditBuffer[itemID] = text;
-        if ( ImGui::IsItemDeactivated() == false )
-            return false;
-        const auto itDone = _mapEditBuffer.find( itemID );
-        if ( itDone == _mapEditBuffer.end() )
-            return false;
-        const bool bCommitted = ImGui::IsItemDeactivatedAfterEdit();
-        if ( bCommitted )
-            outCommitted = itDone->second;
-        _mapEditBuffer.erase( itDone );
-        return bCommitted;
     }
 
     const utf8* AnimationGraphLayerEditor::drawLayers( AnimationGraphAsset& inoutGraph )
@@ -150,8 +124,7 @@ namespace sw::editor
         const bool  bSelected  = _selectedLayer.isIn( listLayer.size() );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSelected == false );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Remove##layer" ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##layer" ) } ) &&
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##layer" ) } ) &&
                  AnimationGraphLayerEditModel::removeLayer( inoutGraph, _selectedLayer.get() ) )
             {
                 _selectedLayer.clear();
@@ -161,17 +134,15 @@ namespace sw::editor
             // 레이어는 적은 순서대로 얹으므로 순서가 결과를 바꾼다(뒤의 레이어가 위다).
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bSelected == false || _selectedLayer.isSelected( 0 ) );
-                EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
-                if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##layerUp", ImGuiDir_Up ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##layerUp", ImGuiDir_Up ) ) )
                 {
                     _selectedLayer.select( AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer.get(), -1 ) );
                     pEdit = "Reorder Animation Layers";
                 }
             }
-            EditorChrome::sameLineIfFits( EditorChrome::measureArrowButton() );
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bSelected == false || _selectedLayer.get() + 1 >= layerCount );
-                if ( EditorWidgets::drawButton( EditorButtonDesc::arrow( "##layerDown", ImGuiDir_Down ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##layerDown", ImGuiDir_Down ) ) )
                 {
                     _selectedLayer.select( AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer.get(), 1 ) );
                     pEdit = "Reorder Animation Layers";
@@ -185,8 +156,8 @@ namespace sw::editor
     void AnimationGraphLayerEditor::drawLayerIdentityRows( AnimationGraphAsset& inoutGraph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit )
     {
         string committed;
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
-        if ( drawCommittedText( "##layerName", inoutLayer._name.c_str(), committed ) )
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
+        if ( EditorWidgets::drawCommittedText( "##layerName", _textDraft, inoutLayer._name.view(), committed ) )
         {
             const hashed_string name( committed.c_str() );
             const bool          bTaken = name != inoutLayer._name && inoutGraph.findLayer( name ) != nullptr;
@@ -200,8 +171,8 @@ namespace sw::editor
                 pInoutEdit       = "Rename Animation Layer";
             }
         }
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Clip" ) );
-        if ( drawCommittedText( "##layerClip", inoutLayer._clipName.c_str(), committed ) )
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Clip" ) );
+        if ( EditorWidgets::drawCommittedText( "##layerClip", _textDraft, inoutLayer._clipName.view(), committed ) )
         {
             if ( committed.empty() )
             {
@@ -215,15 +186,15 @@ namespace sw::editor
             }
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerClipTip" ) );
-        AnimationGraphLayerEditorInternal::drawRowLabel( "Slot" );
-        if ( drawCommittedText( "##layerSlot", inoutLayer._slotName.c_str(), committed ) && committed.empty() == false )
+        EditorWidgets::drawPropertyRowLabel( "Slot" );
+        if ( EditorWidgets::drawCommittedText( "##layerSlot", _textDraft, inoutLayer._slotName.view(), committed ) && committed.empty() == false )
         {
             inoutLayer._slotName = hashed_string( committed.c_str() );
             inoutLayer._clipName = hashed_string{};
             pInoutEdit           = "Edit Animation Layer";
         }
 
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Mask" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Mask" ) );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##layerMask", inoutLayer._maskName.empty() ? "(all bones)" : inoutLayer._maskName.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { "(all bones)", inoutLayer._maskName.empty() } ) )
@@ -245,38 +216,29 @@ namespace sw::editor
 
     void AnimationGraphLayerEditor::drawLayerBlendRows( const AnimationGraphAsset& graph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit )
     {
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
         EditorWidgets::sliderFloat( SW_WIDGET_ID( "##layerWeight" ), &inoutLayer._weight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             pInoutEdit = "Edit Animation Layer";
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerWeightTip" ) );
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "WeightParam" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "WeightParam" ) );
         if ( AnimationGraphParameterEditor::drawPicker( "##layerWeightParam", "animationGraph.layer.weightParam", graph, inoutLayer._weightParameter, AnimationParameterKind::Float,
                                                         AnimationParameterKind::Float, true ) )
             pInoutEdit = "Edit Animation Layer";
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerWeightParamTip" ) );
 
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Blend" ) );
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##layerBlend", getEnumName( inoutLayer._blend ) ) )
-        {
-            for ( const AnimationLayerBlend blend : { AnimationLayerBlend::Override, AnimationLayerBlend::Additive, AnimationLayerBlend::OverrideMeshSpace } )
-            {
-                if ( EditorWidgets::drawSelectable( { getEnumName( blend ), inoutLayer._blend == blend } ) )
-                {
-                    inoutLayer._blend = blend;
-                    pInoutEdit        = "Edit Animation Layer";
-                }
-            }
-        }
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Blend" ) );
+        if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##layerBlend" ), inoutLayer._blend ) )
+            pInoutEdit = "Edit Animation Layer";
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerBlendTip" ) );
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Loop" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Loop" ) );
         bool bLoop = inoutLayer._loopMode == LoopMode::Loop; // 체크 상자는 Once · Loop 둘만 고른다(레이어는 왕복을 못 한다)
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##layerLoop", &bLoop } ) )
         {
             inoutLayer._loopMode = bLoop ? LoopMode::Loop : LoopMode::Once;
             pInoutEdit           = "Edit Animation Layer";
         }
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "HalfLife" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "HalfLife" ) );
         (void)EditorWidgets::dragDuration( SW_WIDGET_ID( "##layerHalfLife" ), inoutLayer._halfLife, Duration::zero(), Duration::fromSeconds( 2 ), inoutLayer._halfLife > Duration::zero() ? "%.2f s" : "(immediate)" );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             pInoutEdit = "Edit Animation Layer";
@@ -330,10 +292,9 @@ namespace sw::editor
         const AnimationGraphLayerDef* pUser =
             bSelected ? AnimationGraphLayerEditModel::findLayerUsingMask( inoutGraph, listMask[static_cast<size_t>( _selectedMask.get() )]._name ) : nullptr;
         // 레이어가 쓰는 마스크를 지우면 저장한 그래프가 로드 오류가 된다 — 그 레이어의 마스크를 먼저 바꾼다.
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Remove##mask" ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSelected == false || pUser != nullptr );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##mask" ) } ) && AnimationGraphLayerEditModel::removeMask( inoutGraph, _selectedMask.get() ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##mask" ) } ) && AnimationGraphLayerEditModel::removeMask( inoutGraph, _selectedMask.get() ) )
             {
                 _selectedMask.clear();
                 pEdit = "Remove Bone Mask";
@@ -348,8 +309,8 @@ namespace sw::editor
     void AnimationGraphLayerEditor::drawMaskSourceRows( AnimationGraphAsset& inoutGraph, AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit )
     {
         string committed;
-        AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
-        if ( drawCommittedText( "##maskName", inoutMask._name.c_str(), committed ) && AnimationGraphLayerEditModel::renameMask( inoutGraph, inoutMask, hashed_string( committed.c_str() ) ) )
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
+        if ( EditorWidgets::drawCommittedText( "##maskName", _textDraft, inoutMask._name.view(), committed ) && AnimationGraphLayerEditModel::renameMask( inoutGraph, inoutMask, hashed_string( committed.c_str() ) ) )
             pInoutEdit = "Rename Bone Mask";
 
         // 프리셋 파일을 고르면 그 파일을 읽어 항목을 채우고, 비우면 지금 항목을 그래프에 바로 적는다.
@@ -388,7 +349,7 @@ namespace sw::editor
                     const EditorIDScope     idScope( static_cast<int32>( entryIndex ) );
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
-                    if ( drawCommittedText( "##bone", entry._bone.c_str(), committed ) )
+                    if ( EditorWidgets::drawCommittedText( "##bone", _textDraft, entry._bone.view(), committed ) )
                     {
                         if ( committed.empty() )
                         {
@@ -424,7 +385,7 @@ namespace sw::editor
             }
             if ( removeIndex < inoutMask._listEntry.size() )
             {
-                inoutMask._listEntry.erase( inoutMask._listEntry.begin() + static_cast<ptrdiff_t>( removeIndex ) );
+                VectorUtil::removeAt( inoutMask._listEntry, removeIndex );
                 pInoutEdit = "Edit Bone Mask";
             }
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddBone" ) } ) )
@@ -543,23 +504,21 @@ namespace sw::editor
         // 프리셋의 항목은 그 파일이 원본이다 — 칠하면 저장할 때 버려지므로 보이기만 한다.
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( inoutMask._filePath.empty() == false );
-            Internal::drawRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
+            EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
             EditorWidgets::sliderFloat( SW_WIDGET_ID( "##paintWeight" ), &_paintWeight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
             EditorAutomationMarks::record( "animationGraph.mask.paintWeight" );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAnimationGraph", "PaintSubtree" ) } ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Subtree ) )
                 pInoutEdit = "Paint Bone Mask";
             EditorAutomationMarks::record( "animationGraph.mask.paintSubtree" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PaintSubtreeTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) } ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Bone ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) } ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Bone ) )
                 pInoutEdit = "Paint Bone Mask";
             EditorAutomationMarks::record( "animationGraph.mask.paintBone" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PaintBoneTip" ) );
             const bool bHasEntry = pSelected->_source == BoneMaskWeightSource::Subtree || pSelected->_source == BoneMaskWeightSource::Bone;
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) ) );
             {
                 const EditorChromeScope disabledInnerScope = EditorChrome::beginDisabled( bHasEntry == false );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Reset" ), "Reset##maskBone" ) } ) && BoneMaskHierarchy::resetBone( inoutMask, _selectedBone ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Reset" ), "Reset##maskBone" ) } ) && BoneMaskHierarchy::resetBone( inoutMask, _selectedBone ) )
                     pInoutEdit = "Reset Bone Mask Bone";
             }
             EditorAutomationMarks::record( "animationGraph.mask.resetBone" );

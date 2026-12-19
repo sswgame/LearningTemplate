@@ -10,6 +10,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
@@ -36,8 +37,6 @@ namespace sw::editor
     {
         struct VFXPreviewViewModelInternal
         {
-            /// @brief 미리보기 씬에 스폰하는 효과 오브젝트 이름입니다.
-            static constexpr const utf8* kPreviewSubjectName = "PreviewSubject";
             /// @brief 효과 문서의 방출기 목록 칸과 방출기의 열쇠 칸입니다(`VFXEffectDef::_listEmitter` · `VFXEmitterDef::_name`).
             static constexpr string_view kEmitterList = "_listEmitter";
             static constexpr string_view kEmitterKey  = "_name";
@@ -283,8 +282,7 @@ namespace sw::editor
     ToolAssetLoadResult VFXPreviewViewModel::readDocument( string_view path, VFXPreviewDocument& outStaged, string& outStatus ) const
     {
         // 자동 갱신이 볼 내용 해시다. 에셋 id 면 디스크 경로로 푼다(시나리오의 임시 문서는 이미 디스크 경로다).
-        const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( path ) ? optional<DiskPath>{ FileUtil::toDiskPath( path ) }
-                                                                                   : editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( path );
         outStaged._diskPath               = diskPath.has_value() ? *diskPath : DiskPath{};
         outStaged._contentSerial          = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
         if ( outStaged._diskPath.empty() == false )
@@ -357,9 +355,10 @@ namespace sw::editor
 
     void VFXPreviewViewModel::populateScene( Scene& scene )
     {
-        // 효과 파일은 문서를 읽은 뒤 건다(syncEffect)
-        _subject = spawnPreviewSubject( scene, VFXPreviewViewModelInternal::kPreviewSubjectName, []( GameObject& subject )
-        { (void)subject.addComponent<VFXComponent>(); } );
+        GameObject* pSubject = editor::spawnPreviewSubject( scene );
+        if ( pSubject != nullptr )
+            (void)pSubject->addComponent<VFXComponent>(); // 효과 파일은 문서를 읽은 뒤 건다(syncEffect)
+        _subject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};
         _previewEffectPath.clear(); // 새 씬의 효과에는 아직 효과 파일이 없다
         _target.resetForNewScene(); // 새 씬에는 타깃 몸이 없다 — 확정한 타깃이 있으면 다음 `syncPlayback` 이 다시 놓는다
         _bTargetAttached = SW_FALSE;

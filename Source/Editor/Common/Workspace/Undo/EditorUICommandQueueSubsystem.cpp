@@ -156,7 +156,7 @@ namespace sw::editor
                 const bool       bNoActivePlaySession = pData == nullptr || pData->_state == PlaySessionState::Stopped;
                 if ( bNoActivePlaySession )
                     return;
-                if ( EditorPlaySessionSubsystem::isPlayerActive( *pData ) )
+                if ( EditorPlaySessionSubsystem::makeStateSnapshot( *pData ).isPlayerActive() )
                 {
                     EditorPlaySessionSubsystem::simulate( key );
                     pData->_bEjected = SW_TRUE;

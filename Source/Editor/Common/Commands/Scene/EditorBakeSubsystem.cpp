@@ -2,35 +2,67 @@
 
 #include "Editor/Common/Commands/Scene/EditorBakeSubsystem.h"
 
+#include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
+#include "Engine/Content/AssetPaths.h"
+#include "Engine/Graphics/Lighting/LightProbeGrid.h"
+#include "Engine/Graphics/Lighting/ReflectionProbeAsset.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Visual/Component/LightProbeVolumeComponent.h"
 #include "Engine/Visual/Component/ReflectionProbeComponent.h"
 
 namespace sw::editor
 {
+    string makeSceneBakeAssetPath( string_view sceneAssetID, string_view ownerName, string_view extension )
+    {
+        // 씬 저작본의 접미사를 떼고 오브젝트 이름을 붙인다.
+        const string_view stem = SceneDocument::kAssetType.findStem( sceneAssetID, { AssetSuffixRole::CookSource } );
+        if ( ownerName.empty() || stem.empty() )
+            return {};
+        string path{ stem };
+        string name = StringUtil::toLower( ownerName );
+        for ( utf8& character : name )
+        {
+            const bool bAllowed = ( 'a' <= character && character <= 'z' ) || ( '0' <= character && character <= '9' );
+            if ( bAllowed == false )
+                character = '_';
+        }
+        path += '.';
+        path += name;
+        path += extension;
+        return path;
+    }
+
     EditorBakeSubsystem::EditorBakeSubsystem( const BakeText& text )
         : _text{ text }
         , _listObjectID{}
         , _lastError{}
-        , _run{}
+        , _sceneGeneration{ 0 }
+        , _finishedRunSceneGeneration{ 0 }
+        , _heldEditCount{ 0 }
+        , _finishedRunCount{ 0 }
         , _nextTargetIndex{ 0 }
         , _bakedCount{ 0 }
+        , _hold{}
         , _startRequested{ false }
+        , _bRunning{ SW_FALSE }
         , _bDeferFirstSlice{ SW_FALSE }
     {
     }
 
-    EditorBakeSubsystem::~EditorBakeSubsystem() = default;
+    EditorBakeSubsystem::~EditorBakeSubsystem() = default; // 돌던 중이면 `_hold` 가 사라지며 막기를 푼다
 
     bool EditorBakeSubsystem::isCommandEnabled()
     {
@@ -50,7 +82,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorBake.BakeRefusedNoScene", "%# refused: there is no active scene", _text._pTitle );
             return;
         }
-        if ( _run.isRunning() )
+        if ( isRunning() )
             return; // 이미 도는 중 - 명령이 꺼져 있어야 하는 경우라 조용히 둔다
         const utf8* pBlocker = findStartBlocker();
         if ( pBlocker != nullptr )
@@ -63,14 +95,17 @@ namespace sw::editor
         _bakedCount      = 0;
         _lastError.clear();
         _bDeferFirstSlice = SW_TRUE;
-        _run.begin( key, editor::getSubsystem<SceneSubsystem>().getSceneGeneration() );
+        _sceneGeneration  = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
+        _heldEditCount    = EditorPlaySessionSubsystem::getHeldSceneEditCount();
+        _bRunning         = SW_TRUE;
+        _hold             = EditorPlaySessionSubsystem::holdSceneEdits( key );
         if ( _listObjectID.empty() )
             finish( false );
     }
 
     void EditorBakeSubsystem::cancel( const utf8* pReason )
     {
-        if ( _run.isRunning() == false )
+        if ( isRunning() == false )
             return;
         _lastError = pReason;
         finish( true );
@@ -87,9 +122,9 @@ namespace sw::editor
     {
         if ( _startRequested.exchange( false, std::memory_order_acq_rel ) )
             start( key ); // UI 명령이 남긴 시작 요청 — 씬을 읽고 편집을 막는 일은 게임 스레드가 한다
-        if ( _run.isRunning() == false )
+        if ( isRunning() == false )
             return;
-        const utf8* pStopReason = _run.findStopReason();
+        const utf8* pStopReason = findStopReason();
         if ( pStopReason != nullptr )
         {
             cancel( pStopReason );
@@ -103,16 +138,79 @@ namespace sw::editor
         bakeSlice( *editor::getActiveScene() ); // 멈출 이유가 없으면 활성 씬이 있다
     }
 
+    const utf8* EditorBakeSubsystem::findStopReason() const
+    {
+        const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        const Scene*          pScene        = editor::getActiveScene();
+        const bool            bSceneGone    = pSceneManager == nullptr || pScene == nullptr || pSceneManager->getSceneGeneration() != _sceneGeneration;
+        if ( bSceneGone )
+            return "the active scene changed during the bake";
+        if ( EditorPlaySessionSubsystem::isStopped() == false )
+            return "play started during the bake";
+        if ( EditorPlaySessionSubsystem::getHeldSceneEditCount() != _heldEditCount )
+            return "the scene was edited during the bake";
+        return nullptr;
+    }
+
     void EditorBakeSubsystem::reportFailure( const string& error )
     {
         SW_LOG_ERROR_ID( "EditorBake.BakeFailed", "%# failed: %#", _text._pTitle, error.c_str() );
         _lastError = error;
     }
 
+    string EditorBakeSubsystem::resolveOutputPath( const Scene& scene, const GameObject* pOwner, string_view extension )
+    {
+        const string& sceneAssetID = scene.getSourcePath(); // 씬의 소스는 늘 에셋 id 다(`SceneSubsystem::saveActiveSceneAs`)
+        if ( sceneAssetID.empty() )
+        {
+            reportFailure( "the scene has never been saved - save it before baking" );
+            return {};
+        }
+        const string                             assetPath = pOwner != nullptr ? makeSceneBakeAssetPath( sceneAssetID, pOwner->getName().view(), extension ) : string{};
+        StringBuilder<constant::buffer::kMax512> failureBuilder;
+        if ( assetPath.empty() )
+        {
+            failureBuilder.appendFormat( "no bake output for scene '%#' - it must be a .scene.xml resource and the target needs a named owner", sceneAssetID );
+            reportFailure( string( failureBuilder.view() ) );
+            return {};
+        }
+        if ( editor::getSubsystem<AssetPaths>().toDiskPath( assetPath ).has_value() == false )
+        {
+            failureBuilder.appendFormat( "could not write %#", assetPath );
+            reportFailure( string( failureBuilder.view() ) ); // 쓸 자리가 없으면 굽지 않는다
+            return {};
+        }
+        return assetPath;
+    }
+
+    template <class TData>
+    bool EditorBakeSubsystem::writeBaked( const string& assetPath, const TData& data )
+    {
+        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
+        AssetWriter              writer;
+        const AssetWriteResult   written = diskPath.has_value() ? writer.saveAsset( *diskPath, data ) : AssetWriteResult::Failed;
+        if ( written == AssetWriteResult::Written )
+            return true;
+        StringBuilder<constant::buffer::kMax512> failureBuilder;
+        failureBuilder.appendFormat( "could not write %#", assetPath );
+        if ( written == AssetWriteResult::Refused )
+            _lastError = string( failureBuilder.view() ); // 문이 이미 경고로 알렸다 — 끝 알림에만 싣는다
+        else
+            reportFailure( string( failureBuilder.view() ) );
+        return false;
+    }
+
     void EditorBakeSubsystem::finish( bool bCanceled )
     {
         onFinish();
-        _run.end();
+        _bRunning = SW_FALSE;
+        if ( _finishedRunSceneGeneration != _sceneGeneration )
+        {
+            _finishedRunSceneGeneration = _sceneGeneration;
+            _finishedRunCount           = 0;
+        }
+        ++_finishedRunCount;
+        _hold.release();
         if ( _bakedCount > 0 )
             editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved(); // 대상의 결과 경로가 바뀌었다 — 저장해야 남는다
         EditorNotificationSubsystem& notification = editor::getSubsystem<EditorNotificationSubsystem>();
@@ -186,4 +284,6 @@ namespace sw::editor
     template void                       EditorBakeSubsystem::collectTargetsOf<ReflectionProbeComponent>( GameObjectManager&, vector<uint64>& );
     template ReflectionProbeComponent*  EditorBakeSubsystem::findTargetOf<ReflectionProbeComponent>( uint64 );
     template bool                       EditorBakeSubsystem::tryGetBakedTargetCount<ReflectionProbeComponent>( const GameObjectManager*, float64& );
+    template bool                       EditorBakeSubsystem::writeBaked<LightProbeGrid>( const string&, const LightProbeGrid& );
+    template bool                       EditorBakeSubsystem::writeBaked<ReflectionProbeAsset>( const string&, const ReflectionProbeAsset& );
 } // namespace sw::editor

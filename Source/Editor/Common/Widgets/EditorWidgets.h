@@ -28,6 +28,7 @@ struct ImFont;
 
 namespace sw::editor
 {
+    class EditorTextFieldDraft;
     class ListSelection;
 
     /** @brief 리터럴 id 검사입니다. `SW_WIDGET_ID` 가 리터럴의 첫 두 글자를 템플릿 인자로 넘겨 컴파일 때 멈춘다(실행 비용 없음). */
@@ -213,6 +214,13 @@ namespace sw::editor
         EditorSize           _size           = EditorSize::inherit(); ///< `Text` 의 크기. `inherit` 축은 이름표 폭 · 줄 높이에 맞춘다
         ImGuiDir             _arrowDir{};                             ///< `Arrow` 의 방향
 
+        /** @brief 툴팁이 있는 글 단추(`Text` · `SmallText` · `Chip`)입니다. 툴팁 칸이 아이콘 칸 뒤라 중괄호 초기화로는 쓰지 않는 칸을 채워야 한다. */
+        static EditorButtonDesc labeled( EditorButtonShape shape, const utf8* pLabel, const utf8* pTooltip )
+        {
+            EditorButtonDesc desc{ shape, pLabel };
+            desc._pTooltip = pTooltip;
+            return desc;
+        }
         /** @brief 크기를 정한 `Text` 단추입니다(정사각 칸 · 폭 고정 단추). 크기 칸이 뒤에 있어 중괄호 초기화로는 길어진다. */
         static EditorButtonDesc sizedText( const utf8* pLabel, const EditorSize& size )
         {
@@ -488,6 +496,11 @@ namespace sw::editor
          */
         static bool drawButton( const EditorButtonDesc& desc );
         /**
+         * @brief 남은 줄 폭에 들어가면 앞 항목 옆(`SameLine`)에, 아니면 다음 줄에 `drawButton` 으로 그립니다.
+         * @details 폭은 그릴 이름표 · 모양에서 잰다. 잴 글과 그릴 글을 따로 적으면 번역 글 · `##` 꼬리에서 어긋난다.
+         */
+        static bool drawInlineButton( const EditorButtonDesc& desc );
+        /**
          * @brief @p labelWidth 안에 이름을 최대 @p maxLineCount 줄로 그립니다. 넘치면 마지막 줄 끝을 말줄임표로 줄이고 툴팁에 전체를 보여 줍니다.
          * @details 줄 바꿈은 공백, '_', '-', '.' 뒤에서 먼저 찾고, 없을 때만 글자 단위로 나눈다.
          *          높이는 항상 @p maxLineCount 줄이다. 이름마다 높이가 달라져 타일 격자가 흐트러지는 것을 막는다.
@@ -564,6 +577,8 @@ namespace sw::editor
          * @brief 색이 들어간 작은 태그(칩) 버튼을 그립니다.
          */
         static void drawChip( const utf8* pLabel, const Color& color );
+        /** @brief 칩 여러 개를 지금 줄에 이어 그립니다(칩마다 앞 항목 옆에 붙인다). */
+        static void drawChipsOnLine( span<const string> listLabel, const Color& color );
 
         /**
          * @brief 프로퍼티 행의 라벨을 왼쪽에 그리고, 다음 항목이 라벨 열(테마 `Layout.PropertyLabelWidth` × DPI) 뒤의 남은 폭을 모두 쓰게 합니다.
@@ -588,6 +603,12 @@ namespace sw::editor
          * @param width  칸 폭입니다. 기본은 부르는 쪽이 정한 폭을 그대로 쓴다(`EditorWidth::inherit`).
          */
         static bool drawTextField( const utf8* pLabel, string& text, EditorWidth width = EditorWidth::inherit() );
+        /**
+         * @brief 칸을 떠날 때 확정하는 글 칸입니다. 고친 뒤 떠난 프레임에, 글이 @p current 와 다를 때만 @p outCommitted 에 넣고 true 를 돌려준다.
+         * @details 치는 동안의 글은 @p draft 가 든다(한 번에 하나만 치는 칸들이 초안 하나를 나눈다 — `EditorTextFieldDraft`). 치지 않는 칸은 늘 값을 보여
+         *          Undo · 다른 편집이 바로 보이고, 넣기를 거절하면 칸이 값으로 돌아간다. 칸 id 는 @p pID 다(`drawTextField` 의 이름표).
+         */
+        static bool drawCommittedText( const utf8* pID, EditorTextFieldDraft& draft, string_view current, string& outCommitted, EditorWidth width = EditorWidth::fill() );
         /**
          * @brief `drawTextField` 의 여러 줄 버전입니다(`PROPERTY( Multiline )`). 높이는 @p lineCount 줄만큼이고 폭은 남은 폭 전부입니다.
          * @param pHint 비어 있고 치는 중이 아닐 때 칸 안에 흐리게 보일 안내입니다(ImGui 여러 줄 칸에는 힌트가 없어 빈 상자만 남았다). nullptr 이면 없다.
@@ -650,6 +671,8 @@ namespace sw::editor
                                        void* pUserData = nullptr );
         /** @brief @p text 자체를 버퍼로 쓰는 `inputTextWithHint` 입니다(`inputText( id, string& )` 와 같은 크기 변경 콜백이라 길이 상한이 없다). */
         static bool inputTextWithHint( EditorWidgetID id, const utf8* pHint, string& text, int32 flags = 0 );
+        /** @brief 이름 칸과 Save 단추 한 줄입니다(프리셋 저장). 이름이 빈 채 누르면 false 다. 저장에 성공하면 부르는 쪽이 @p inoutName 을 비운다. */
+        static bool drawNameSaveRow( EditorWidgetID id, const utf8* pHint, string& inoutName );
         static bool dragFloat( EditorWidgetID id, float32* pValue, float32 speed = 1.0f, float32 minValue = 0.0f, float32 maxValue = 0.0f, const utf8* pFormat = "%.3f",
                                int32 flags = 0 );
         /**
@@ -694,6 +717,25 @@ namespace sw::editor
                 return false;
             inoutValue = static_cast<E>( value );
             return true;
+        }
+        /**
+         * @brief 이름 @p count 개 가운데 번호 하나를 고르는 콤보입니다. @p getName 이 번호의 이름을 돌려줍니다. 다른 번호를 고르면 @p inoutIndex 를 바꾸고 true 입니다.
+         * @details 너비는 부르는 쪽이 앞에서 정한다. 이름이 겹쳐도 항목마다 id 가 갈리도록 번호로 id 범위를 연다.
+         */
+        template <typename GetName>
+        static bool comboIndex( const utf8* pLabel, const utf8* pPreview, uint32 count, GetName&& getName, uint32& inoutIndex )
+        {
+            const EditorMenuScope combo = beginCombo( pLabel, pPreview );
+            if ( combo.isOpen() == false )
+                return false;
+            const uint32 before = inoutIndex;
+            for ( uint32 index = 0; index < count; ++index )
+            {
+                const EditorIDScope idScope( static_cast<int32>( index ) );
+                if ( drawSelectable( { getName( index ), index == inoutIndex } ) )
+                    inoutIndex = index;
+            }
+            return inoutIndex != before;
         }
         /** @brief 열거자 @p value 의 선택지 이름입니다. 표시 이름(`ENUMERATOR( DisplayName = … )`)이 있으면 현지화한 글, 없으면 열거자 이름이다. 모르는 값은 `"Unknown"` 이다. */
         static const utf8* findEnumLabel( const EnumInfo* pInfo, int64 value );
@@ -765,6 +807,11 @@ namespace sw::editor
          * @brief Color 색상을 편집할 수 있는 일관된 색상 편집기 위젯을 그립니다.
          */
         static bool drawColorEdit( const utf8* pLabel, Color& color );
+        /**
+         * @brief 실수 @p count 개(1..4)를 이름표 @p pLabel 의 끌기 칸 하나로 고칩니다. @p bColor 면 넷을 색 칸으로 고친다(머티리얼 창 · 머티리얼 그래프 창의 값 줄).
+         * @param minValue 하나짜리 값의 범위입니다. @p minValue < @p maxValue 면 슬라이더다.
+         */
+        static bool drawFloatsRow( const utf8* pLabel, EditorWidgetID id, float32 ( &inoutArrValue )[4], uint32 count, bool bColor, float32 minValue = 0.0f, float32 maxValue = 0.0f );
 
         /**
          * @brief 애셋 끌기가 진행 중이면 그 상대 경로를 @p outPath 에 담고 true 입니다(놓을 자리를 열지 않는다).
@@ -796,6 +843,28 @@ namespace sw::editor
          * @brief Save / Don't Save / Cancel 모달을 그립니다. 버튼이 눌리기 전에는 None 입니다.
          */
         static EditorUnsavedChoice drawUnsavedChangesModal( const utf8* pPopupID, const utf8* pMessage );
+
+        /** @brief 모달 아래 확인 · 취소 줄에서 고른 것입니다. */
+        enum class ConfirmChoice : uint8
+        {
+            None,
+            Confirm,
+            Cancel
+        };
+        /** @brief 확인 · 취소 줄 하나의 글과 자동화 표지입니다. */
+        struct ConfirmCancelDesc
+        {
+            const utf8* _pConfirmLabel   = nullptr; ///< 확인 단추 글(현지화 키)
+            const utf8* _pConfirmMark    = nullptr; ///< 확인 단추 표지. 없으면 남기지 않는다
+            const utf8* _pCancelMark     = nullptr; ///< 취소 단추 표지. 없으면 남기지 않는다
+            bool        _bConfirmEnabled = true;    ///< false 면 확인 단추가 꺼지고 확인 키도 받지 않는다
+            bool        _bConfirmByKey   = false;   ///< 부르는 쪽이 읽은 확인 키(입력 칸의 Enter)
+        };
+        /**
+         * @brief 열린 모달 안에 확인 단추 · 취소 단추를 그리고 ESC 를 취소로 받습니다. 고른 것이 있으면 팝업을 닫습니다.
+         * @details 모달마다 단추 · 표지 · ESC · 닫기를 손으로 맞추면 ESC 를 받는 창과 안 받는 창이 갈린다(유니티 · 언리얼 대화 상자는 ESC 가 늘 취소다).
+         */
+        static ConfirmChoice drawConfirmCancel( const ConfirmCancelDesc& desc );
 
         /**
          * @brief 직전에 그린 UI 항목 위에 포인터가 머물면(짧은 지연) 툴팁을 그립니다. 막힌 항목에도 뜹니다.

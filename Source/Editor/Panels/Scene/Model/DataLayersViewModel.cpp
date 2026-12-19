@@ -84,12 +84,7 @@ namespace sw::editor
             return; // 이미 감췄다 — 오브젝트를 다시 모을 까닭이 없다
         vector<uint64> listObjectID;
         pScene->collectObjectsOnDataLayer( name, listObjectID );
-        for ( const uint64 objectID : listObjectID )
-        {
-            GameObject* pObject = manager.findGameObjectByID( objectID );
-            if ( pObject != nullptr )
-                listObject.push_back( pObject );
-        }
+        editor::findObjectsByID( manager, listObjectID, listObject );
         hideLayerObjects( name, listObject );
     }
 

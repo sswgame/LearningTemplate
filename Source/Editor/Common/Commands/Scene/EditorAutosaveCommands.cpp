@@ -152,33 +152,17 @@ namespace sw::editor
                     const string                             sessionName{ PathText::getFileNamePart( PathText::getFolderPart( slotFolder.str() ) ) };
                     snapshotIDBuilder.appendFormat( "%#/%#/%#/%#%#", getDomain(), sessionName, PathText::getFileNamePart( slotFolder.str() ), newest, kSceneSuffix );
                     entry._snapshotID                           = string( snapshotIDBuilder.view() );
-                    entry._sourceReference                      = EditorAutosaveCommands::findMetaValue( metaText, "source" );
+                    const EditorAutosaveMeta meta               = EditorAutosaveMeta::read( metaText );
+                    entry._sourceReference                      = meta._sourceReference;
                     const expected<AssetReferenceTarget> source = AssetIndex::readReferenceText( entry._sourceReference );
                     entry._sourceID                             = source.has_value() ? source->_path : entry._sourceReference;
-                    entry._projectRoot                          = EditorAutosaveCommands::findMetaValue( metaText, "project" );
+                    entry._projectRoot                          = meta._projectRoot;
                     entry._generationCount                      = static_cast<uint32>( listGeneration.size() );
-                    (void)StringUtil::parseInt64( EditorAutosaveCommands::findMetaValue( metaText, "saved" ), entry._savedTicks );
-                    (void)StringUtil::parseUint64( EditorAutosaveCommands::findMetaValue( metaText, "sourceHash" ), entry._sourceContentHash ); // 없으면(옛 메타) 0 — 아래에서 바뀐 원본으로 거절한다
-                    // 다른 프로젝트 · 바뀐 원본에는 적용하지 않는다 — 사본이 오래된 원본 위에 덮여 남의 일을 지우지 않게.
-                    // 바뀜은 내용 해시로 본다 — 쓰기 시각은 체크아웃 · 복사가 내용과 따로 바꾸고, 같은 틱의 다시 쓰기는 시각이 같다.
-                    if ( PathText::isSameDiskPath( projectKey, entry._projectRoot ) == false )
-                    {
-                        entry._refusal = "it was written for another project";
-                    }
-                    else if ( source.has_value() == false )
-                    {
-                        entry._refusal = "the original scene is gone";
-                    }
-                    else if ( entry._sourceID.empty() == false ) // 새 씬(원본 없음)은 견줄 원본이 없다 — 프로젝트만 본다
-                    {
-                        const expected<uint64> currentHash = EditorAutosaveCommands::computeSourceHash( entry._sourceID );
-                        if ( currentHash.has_value() == false )
-                            entry._refusal = "the original scene could not be read";
-                        else if ( *currentHash == 0 )
-                            entry._refusal = "the original scene is gone";
-                        else if ( *currentHash != entry._sourceContentHash )
-                            entry._refusal = "the original scene changed after this copy";
-                    }
+                    entry._savedTicks                           = meta._savedTicks;
+                    entry._sourceContentHash                    = meta._sourceContentHash;
+                    // 새 씬(원본 없음)은 견줄 원본이 없어 기록한 해시와 견준다(프로젝트만 본다).
+                    const expected<uint64> currentHash = entry._sourceID.empty() ? expected<uint64>{ meta._sourceContentHash } : EditorAutosaveCommands::computeSourceHash( entry._sourceID );
+                    entry._refusal                     = meta.findRefusal( projectKey, "scene", source.has_value(), currentHash );
                     outListEntry.push_back( std::move( entry ) );
                 }
             }
@@ -276,10 +260,8 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "EditorAutosaveCommands.CopyFailed", "Autosave: could not write a copy of '%#'", bUntitled ? slotName : sourceID );
                     return false;
                 }
-                StringBuilder<constant::buffer::kMax256> metaBuilder;
-                metaBuilder.appendFormat( "source=%#\nproject=%#\nsaved=%#\nsourceHash=%#\n", AssetIndex::makeIndexedReferenceText( sourceID ), ProcessRoots::get()._project.str(), FileUtil::getCurrentFileWriteTime(), *sourceHash );
-                const string meta{ metaBuilder.view() };
-                if ( FileUtil::writeFile( makeMetaPath( slotFolder, generation ), meta ).has_value() == false )
+                const EditorAutosaveMeta meta{ AssetIndex::makeIndexedReferenceText( sourceID ), string(), string( ProcessRoots::get()._project.str() ), *sourceHash, FileUtil::getCurrentFileWriteTime() };
+                if ( FileUtil::writeFile( makeMetaPath( slotFolder, generation ), meta.makeText() ).has_value() == false )
                 {
                     (void)FileUtil::tryRemoveFile( *snapshotPath ); // 메타 없는 사본은 복구할 수 없다
                     return false;
@@ -395,43 +377,18 @@ namespace sw::editor
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
 
-            [[nodiscard]] static bool readSnapshotCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            /** @brief 자동 저장 상태의 칸 @p TField 를 수로 씁니다(목록 칸은 항목 수). 상태 저장소가 없는 실행에서는 값이 없습니다(감시 값 `Editor.Autosave*`). */
+            template <auto TField>
+            [[nodiscard]] static bool readStateField( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
+                const State* pState = findEditorState<State>();
+                if ( pState == nullptr )
                     return false;
-                outValue = static_cast<float64>( EditorAutosaveCommands::getWrittenSnapshotCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readRecoverableCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
-                    return false;
-                outValue = static_cast<float64>( EditorAutosaveCommands::getRecoverable().size() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readRecoverableDocumentCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
-                    return false;
-                outValue = static_cast<float64>( EditorAutosaveCommands::getRecoverableDocuments().size() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readRestoredDocumentCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
-                    return false;
-                outValue = static_cast<float64>( EditorAutosaveCommands::getRestoredDocumentCount() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readRestoredCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
-                    return false;
-                outValue = static_cast<float64>( EditorAutosaveCommands::getRestoredCount() );
+                const auto& value = pState->*TField;
+                if constexpr ( std::is_arithmetic_v<std::decay_t<decltype( value )>> )
+                    outValue = static_cast<float64>( value );
+                else
+                    outValue = static_cast<float64>( value.size() );
                 return true;
             }
         };
@@ -443,14 +400,16 @@ namespace sw::editor
     SW_DEV_COMMAND( AutosaveNow, "autosave.now", "autosave.now", "Write an autosave copy of the open scene now (ignores the interval)", &EditorAutosaveCommandsInternal::runNow );
     SW_DEV_COMMAND( AutosaveRescan, "autosave.rescan", "autosave.rescan",
                     "Treat the autosave copies on disk as left by a crashed session and offer them for recovery (Window > Recovered Work)", &EditorAutosaveCommandsInternal::runRescan );
-    SW_AUTOMATION_WATCH( editorAutosaveSnapshotCount, "Editor.AutosaveSnapshotCount", "Autosave copies written this session", &EditorAutosaveCommandsInternal::readSnapshotCount, Simulation );
+    SW_AUTOMATION_WATCH( editorAutosaveSnapshotCount, "Editor.AutosaveSnapshotCount", "Autosave copies written this session",
+                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_writtenCount>, Simulation );
     SW_AUTOMATION_WATCH( editorAutosaveRecoverableCount, "Editor.AutosaveRecoverableCount", "Scene copies offered for recovery (left by a session that did not close)",
-                         &EditorAutosaveCommandsInternal::readRecoverableCount, Simulation );
+                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_listRecoverable>, Simulation );
     SW_AUTOMATION_WATCH( editorAutosaveDocumentRecoverableCount, "Editor.AutosaveDocumentRecoverableCount", "Document copies offered for recovery (left by a session that did not close)",
-                         &EditorAutosaveCommandsInternal::readRecoverableDocumentCount, Simulation );
+                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_listRecoverableDocument>, Simulation );
     SW_AUTOMATION_WATCH( editorAutosaveDocumentRestoredCount, "Editor.AutosaveDocumentRestoredCount", "Document copies restored this session",
-                         &EditorAutosaveCommandsInternal::readRestoredDocumentCount, Simulation );
-    SW_AUTOMATION_WATCH( editorAutosaveRestoredCount, "Editor.AutosaveRestoredCount", "Autosave copies restored this session", &EditorAutosaveCommandsInternal::readRestoredCount, Simulation );
+                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_restoredDocumentCount>, Simulation );
+    SW_AUTOMATION_WATCH( editorAutosaveRestoredCount, "Editor.AutosaveRestoredCount", "Autosave copies restored this session",
+                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_restoredCount>, Simulation );
 
     void EditorAutosaveCommands::update()
     {
@@ -542,9 +501,8 @@ namespace sw::editor
 
     AbsolutePath EditorAutosaveCommands::getSessionFolder()
     {
-        if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
-            return {};
-        return EditorAutosaveCommandsInternal::getState()._sessionFolder;
+        const EditorAutosaveCommandsInternal::State* pState = findEditorState<EditorAutosaveCommandsInternal::State>();
+        return pState != nullptr ? pState->_sessionFolder : AbsolutePath{};
     }
 
     const vector<EditorDocumentAutosaveEntry>& EditorAutosaveCommands::getRecoverableDocuments()
@@ -617,12 +575,12 @@ namespace sw::editor
 
     bool EditorAutosaveCommands::peekPendingDocumentRestore( string_view& outDocumentPath, string_view& outText )
     {
-        if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
+        const EditorAutosaveCommandsInternal::State* pState = findEditorState<EditorAutosaveCommandsInternal::State>();
+        if ( pState == nullptr )
             return false;
-        const EditorAutosaveCommandsInternal::State& state = EditorAutosaveCommandsInternal::getState();
-        outDocumentPath                                    = state._pendingDocumentPath;
-        outText                                            = state._pendingDocumentText;
-        return state._pendingDocumentPath.empty() == false;
+        outDocumentPath = pState->_pendingDocumentPath;
+        outText         = pState->_pendingDocumentText;
+        return pState->_pendingDocumentPath.empty() == false;
     }
 
     void EditorAutosaveCommands::cancelPendingDocumentRestore()
@@ -634,9 +592,10 @@ namespace sw::editor
 
     bool EditorAutosaveCommands::takePendingDocumentRestore( string_view documentPath, string& outText )
     {
-        if ( editor::findSubsystem<EditorStateSubsystem>() == nullptr )
+        EditorAutosaveCommandsInternal::State* pState = findEditorState<EditorAutosaveCommandsInternal::State>();
+        if ( pState == nullptr )
             return false;
-        EditorAutosaveCommandsInternal::State& state = EditorAutosaveCommandsInternal::getState();
+        EditorAutosaveCommandsInternal::State& state = *pState;
         if ( state._pendingDocumentPath.empty() || state._pendingDocumentPath != documentPath )
             return false;
         outText                                        = std::move( state._pendingDocumentText );
@@ -653,11 +612,6 @@ namespace sw::editor
         ++state._restoredDocumentCount;
         SW_LOG_INFO_ID( "EditorAutosaveCommands.DocumentRestored", "Autosave: restored document '%#' from its copy - save to keep it", documentPath );
         return true;
-    }
-
-    uint32 EditorAutosaveCommands::getRestoredDocumentCount()
-    {
-        return EditorAutosaveCommandsInternal::getState()._restoredDocumentCount;
     }
 
     bool EditorAutosaveCommands::requestRestore( uint32 index )
@@ -698,7 +652,7 @@ namespace sw::editor
         if ( FileUtil::isFolder( slotFolder ) && FileUtil::removeFolder( *target ).has_value() == false )
             return false; // 못 지운 칸은 후보에 남긴다(이유는 removeFolder 가 경고로 남겼다)
         SW_LOG_INFO_ID( "EditorAutosaveCommands.Discarded", "Autosave: discarded the copies of '%#'", listEntry[index]._sourceID );
-        listEntry.erase( listEntry.begin() + static_cast<ptrdiff_t>( index ) );
+        VectorUtil::removeAt( listEntry, index );
         return true;
     }
 
@@ -706,16 +660,6 @@ namespace sw::editor
     {
         // 세션 폴더 아래 한 층 더(사본 자리)여야 한다. 뿌리 자신이나 세션 폴더 통째는 사본 하나가 아니다. 가두기는 연 폴더의 실제 자리로도 본다.
         return target.isUnder( autosaveRoot, RootInclusion::ExcludeRoot ) && FileUtil::isPathUnderFolder( autosaveRoot, target.getPath().getParent() );
-    }
-
-    uint32 EditorAutosaveCommands::getWrittenSnapshotCount()
-    {
-        return EditorAutosaveCommandsInternal::getState()._writtenCount;
-    }
-
-    uint32 EditorAutosaveCommands::getRestoredCount()
-    {
-        return EditorAutosaveCommandsInternal::getState()._restoredCount;
     }
 
     AbsolutePath EditorAutosaveSession::makeFolder( const AbsolutePath& root ) const
@@ -851,6 +795,46 @@ namespace sw::editor
                 return string( line.substr( key.size() + 1 ) );
         }
         return string();
+    }
+
+    string EditorAutosaveMeta::makeText() const
+    {
+        StringBuilder<constant::buffer::kMax512> builder; // 경로 · 참조 글이 들어 잘리면 안 된다. 넘치면 힙으로 늘린다
+        builder.appendFormat( "source=%#\npanel=%#\nproject=%#\nsourceHash=%#\nsaved=%#\n", _sourceReference, _panelID, _projectRoot, _sourceContentHash, _savedTicks );
+        return string( builder.view() );
+    }
+
+    EditorAutosaveMeta EditorAutosaveMeta::read( string_view metaText )
+    {
+        EditorAutosaveMeta meta;
+        meta._sourceReference = EditorAutosaveCommands::findMetaValue( metaText, "source" );
+        meta._panelID         = EditorAutosaveCommands::findMetaValue( metaText, "panel" );
+        meta._projectRoot     = EditorAutosaveCommands::findMetaValue( metaText, "project" );
+        (void)StringUtil::parseUint64( EditorAutosaveCommands::findMetaValue( metaText, "sourceHash" ), meta._sourceContentHash ); // 없으면 0 — 새 문서 · 새 씬으로 본다
+        (void)StringUtil::parseInt64( EditorAutosaveCommands::findMetaValue( metaText, "saved" ), meta._savedTicks );              // 없으면 0 — 창이 "-" 로 보인다
+        return meta;
+    }
+
+    string EditorAutosaveMeta::findRefusal( const ComparableDiskPath& projectKey, string_view what, bool bSourceResolved, const expected<uint64>& currentHash ) const
+    {
+        // 다른 프로젝트 · 바뀐 원본에는 적용하지 않는다. 사본이 오래된 원본 위에 덮여 남의 일을 지우지 않게 한다.
+        // 바뀜은 내용 해시로 본다. 쓰기 시각은 체크아웃 · 복사가 내용과 따로 바꾸고, 같은 틱의 다시 쓰기는 시각이 같다.
+        // 읽지 못한 원본은 기준과 견줄 수 없다. 0(새 문서)으로 보면 기록이 0 인 사본이 그 원본을 덮는다.
+        if ( PathText::isSameDiskPath( projectKey, _projectRoot ) == false )
+            return "it was written for another project";
+        const bool  bSourceGone = bSourceResolved == false || ( currentHash.has_value() && *currentHash == 0 && _sourceContentHash != 0 );
+        const utf8* pReason     = nullptr;
+        if ( bSourceGone )
+            pReason = " is gone";
+        else if ( currentHash.has_value() == false )
+            pReason = " could not be read";
+        else if ( *currentHash != _sourceContentHash )
+            pReason = " changed after this copy";
+        if ( pReason == nullptr )
+            return string();
+        string refusal( "the original " );
+        refusal.append( what ).append( pReason );
+        return refusal;
     }
 
     expected<uint64> EditorAutosaveCommands::computeSourceHash( string_view sourceID )

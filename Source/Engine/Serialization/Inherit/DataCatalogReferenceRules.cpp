@@ -37,8 +37,6 @@ namespace sw
             static constexpr const utf8* kKeyTypeElement    = "Element";    ///< 표: 정의 형식 ↔ 카탈로그 원소 한 줄
             static constexpr const utf8* kKeyDerivedElement = "Derived";    ///< 표: 물려받은 형식 한 줄(바탕의 칸 줄을 따라간다)
             static constexpr const utf8* kCookedElement     = "Cooked";     ///< 표: 팩에 이진 쿠킹본으로 담는 카탈로그 루트 한 줄
-            static constexpr const utf8* kListItemElement   = "item";       ///< 리플렉션 XML 이 목록 원소를 적는 원소 이름(`<_listX><item>…</item></_listX>`)
-            static constexpr const utf8* kMapEntryElement   = "entry";      ///< 리플렉션 XML 이 맵 · 열거자 표 값을 적는 원소 이름(`<_arrX><entry key="K">…</entry></_arrX>`)
             static constexpr const utf8* kDefaultTargetKey  = "id";         ///< 가리키는 원소의 id 속성(적지 않으면)
 
             /** @brief 표 줄 하나의 불리언 속성을 읽습니다. 없으면 false, 틀린 글이면 오류입니다. */
@@ -167,7 +165,7 @@ namespace sw
                     visit( attributeValue );
                 for ( const XMLNode list : owner.children( field.c_str() ) )
                 {
-                    for ( const utf8* const pElementName : { kListItemElement, kMapEntryElement } )
+                    for ( const utf8* const pElementName : { kXMLItemTag, kXMLEntryTag } )
                     {
                         for ( const XMLNode item : list.children( pElementName ) )
                         {

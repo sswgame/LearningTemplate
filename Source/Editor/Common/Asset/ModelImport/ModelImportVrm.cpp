@@ -1,6 +1,6 @@
 /**
  * @file ModelImportVrm.cpp
- * @brief 모델 임포트의 VRM 아바타 정보(humanoid · 표정 · 스프링 본 · 1인칭) 읽기와 `.avatar.xml` · 얼굴 리그(`.facial.xml`) · 후처리 리그(`.rig.xml`) 쓰기입니다.
+ * @brief 모델 임포트의 VRM 아바타 정보(humanoid · 표정 · 스프링 본 · 1인칭) 읽기와 얼굴 리그(`.facial.xml`) · 후처리 리그(`.rig.xml`) 쓰기입니다.
  * @details 값의 해석은 `VrmAvatarDef`, 런타임 형식으로 옮기기도 `VrmAvatarDef`(`makeFacialRigXML` · `makeSpringRigXML`) 가 합니다.
  */
 #include "pch.h"
@@ -24,8 +24,13 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
+#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Serialization/Format/AssetXMLFormat.h"
+#include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 
 namespace sw::editor
 {
@@ -86,7 +91,7 @@ namespace sw::editor
         for ( cgltf_size meshIndex = 0; meshIndex < data.meshes_count; ++meshIndex )
         {
             const cgltf_mesh& mesh = data.meshes[meshIndex];
-            outNames._listMeshName.push_back( mesh.name != nullptr ? string( mesh.name ) : string{} );
+            outNames._listMeshName.push_back( ModelImportUtil::makeMeshName( data, mesh ) );
             // 모프 가중치 커브(readMorphWeightCurves)와 같이 첫 프리미티브의 타깃 수가 메시의 타깃 수다(glTF 는 프리미티브마다 같은 수를 요구한다).
             const cgltf_size targetCount = mesh.primitives_count > 0 ? mesh.primitives[0].targets_count : 0;
             for ( cgltf_size targetIndex = 0; targetIndex < targetCount; ++targetIndex )
@@ -170,24 +175,22 @@ namespace sw::editor
         if ( result._listIgnoredAvatarKey.empty() == false )
             SW_LOG_WARNING_ID( "ModelImporter.VRMAvatarValuesNot", "VRM '%#': avatar values that are not imported (ignored): %#", sourcePath, StringUtil::join( result._listIgnoredAvatarKey, ", " ) );
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-        fileNameBuilder.appendFormat( "%#%#", stem, VrmAvatarDef::kExtension );
-        const AbsolutePath avatarPath = sideFolder.join( fileNameBuilder.view() );
-        if ( ImportedAssetStore::writeResultText( avatarPath, VrmAvatarDef::makeAvatarXML( result._avatar ) ) == false )
-        {
-            SW_LOG_ERROR_ID( "ModelImporter.FailedWriteAvatar", "Failed to write avatar %#", avatarPath.c_str() );
-            return false;
-        }
-        SW_LOG_INFO_ID( "ModelImporter.VRMAvatarHumanBones", "VRM '%#': avatar with %# human bones, %# expressions, %# springs -> %#", sourcePath, result._avatar._listHumanBone.size(),
-                        result._avatar._listExpression.size(), result._avatar._listSpring.size(), avatarPath.c_str() );
+        SW_LOG_INFO_ID( "ModelImporter.VRMAvatarHumanBones", "VRM '%#': avatar with %# human bones, %# expressions, %# springs", sourcePath, result._avatar._listHumanBone.size(),
+                        result._avatar._listExpression.size(), result._avatar._listSpring.size() );
 
-        // 런타임이 읽는 형식 — 표정은 얼굴 리그, 스프링 본은 후처리 리그(VrmRuntimeAssets). 캐릭터는 이 파일을 다른 얼굴 리그 · 리그처럼 참조한다.
+        // 런타임이 읽는 형식만 쓴다 — 표정은 얼굴 리그, 스프링 본은 후처리 리그(VrmRuntimeAssets). humanoid 본 표 · 1인칭은 읽는 런타임이 생길 때 형식을 정한다.
         vector<string> listNotConverted;
         if ( writesFacialRig( result ) )
         {
             fileNameBuilder.clear();
             fileNameBuilder.appendFormat( "%#%#", stem, FacialRig::kExtension );
             const AbsolutePath facialPath = sideFolder.join( fileNameBuilder.view() );
-            if ( ImportedAssetStore::writeResultText( facialPath, result._avatar.makeFacialRigXML( &listNotConverted ) ) == false )
+            // 얼굴 리그는 칸 이름을 손으로 적어 쓴다(FacialRig 칸은 private 이라 리플렉션 쓰기에 넘길 객체가 없다) — 쓰기 전에 런타임 읽기로 다시 읽어 이름이 어긋나면 임포트를 멈춘다.
+            const string facialText = result._avatar.makeFacialRigXML( &listNotConverted );
+            FacialRig    facialCheck;
+            if ( facialCheck.loadFromDetachedText( facialText, facialPath.str() ) == false )
+                return false; // 읽기가 까닭을 남겼다
+            if ( ImportedAssetStore::writeResultText( facialPath, facialText ) == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.FailedWriteFacialRig", "Failed to write facial rig %#", facialPath.c_str() );
                 return false;
@@ -198,8 +201,12 @@ namespace sw::editor
         {
             fileNameBuilder.clear();
             fileNameBuilder.appendFormat( "%#%#", stem, RigAsset::kExtension );
-            const AbsolutePath rigPath = sideFolder.join( fileNameBuilder.view() );
-            if ( ImportedAssetStore::writeResultText( rigPath, result._avatar.makeSpringRigXML( result._skeleton, &listNotConverted ) ) == false )
+            const AbsolutePath rigPath    = sideFolder.join( fileNameBuilder.view() );
+            const string       springText = result._avatar.makeSpringRigXML( result._skeleton, &listNotConverted );
+            RigAsset           springCheck;
+            if ( springCheck.loadFromDetachedText( springText, rigPath.str() ) == false )
+                return false; // 읽기가 까닭을 남겼다
+            if ( ImportedAssetStore::writeResultText( rigPath, springText ) == false )
             {
                 SW_LOG_ERROR_ID( "ModelImporter.FailedWriteSpringRig", "Failed to write spring rig %#", rigPath.c_str() );
                 return false;
@@ -247,12 +254,15 @@ namespace sw::editor
         const string skeletonPath = getAssetPathOf( Skeleton::kExtension );
 
         // 문서 트리로 만들어 엔진 XML 서식으로 저장한다(이스케이프는 문서가 한다) — 저장소의 엔진 형식 파일은 바이트 그대로 왕복해야 한다(XMLAssetMerge).
-        XMLDocument   prefabDocument;
-        const XMLNode prefab = prefabDocument.appendRoot( "Prefab" );
-        prefab.setAttribute( "formatVersion", "0" ); // `PrefabAsset::kAssetType._formatVersion`
-        prefab.setAttribute( "name", stem );
+        // 컴포넌트는 살아 있는 객체로 짓지 않는다: 세터(`setMeshID` · `setRigPath` · `setFacialRigPath`)가 방금 쓴 곁 에셋을 바로 읽어, 임포트가 끝나기 전에 읽기 오류를 남긴다.
+        // 판 · 루트 칸은 엔진 상수와 루트 칸 형식으로 쓴다(`PrefabAsset::writeXMLSource` 와 같은 값).
+        XMLDocument                  prefabDocument;
+        const XMLNode                prefab         = prefabDocument.appendRoot( "Prefab" );
+        constexpr AssetFormatVersion kFormatVersion = PrefabAsset::kAssetType._formatVersion; // 상수로 읽는다 - 칸을 직접 쓰면 Engine 이 내보내지 않는 접미사 표까지 링크한다
+        AssetXMLFormat::writeXMLVersion( prefab, kFormatVersion );
+        XMLFields::writeProperties( prefab, PrefabRootParams{ string( stem ) } );
         const XMLNode gameObject = prefab.appendChild( "GameObject" );
-        gameObject.setAttribute( "_schemaVersion", "0" );
+        gameObject.setAttribute( kSchemaVersionKey, kObjectReflectedSchemaVersion );
         gameObject.setAttribute( "_name", stem );
         gameObject.setAttribute( "_bActive", "true" );
         const XMLNode listComponent = gameObject.appendChild( "_listComponent" );

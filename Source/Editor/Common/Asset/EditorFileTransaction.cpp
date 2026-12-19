@@ -29,52 +29,19 @@ namespace sw::editor
             static constexpr size_t      kPartCount            = 4; ///< 줄의 칸 수(종류 · 경로 · 대상 · 백업)
             static constexpr utf8        kFieldSeparator       = '\t';
 
-            /** @brief 단계 종류의 저널 글자입니다. */
-            static utf8 toCode( EditorFileTransaction::StepKind kind )
-            {
-                switch ( kind )
-                {
-                    case EditorFileTransaction::StepKind::Move:
-                        return 'M';
-                    case EditorFileTransaction::StepKind::Overwrite:
-                        return 'W';
-                    case EditorFileTransaction::StepKind::Remove:
-                        return 'D';
-                    case EditorFileTransaction::StepKind::Fill:
-                        return 'F';
-                }
-                return '?';
-            }
+            /** @brief 단계 종류의 저널 글자입니다. `StepKind` 의 차례(Move · Overwrite · Remove · Fill)로 한 글자씩. */
+            static constexpr string_view kStepCodes = "MWDF";
+            static_assert( static_cast<size_t>( EditorFileTransaction::StepKind::Fill ) + 1 == kStepCodes.size(), "StepKind 마다 저널 글자 하나" );
+
+            static utf8 toCode( EditorFileTransaction::StepKind kind ) { return kStepCodes[static_cast<size_t>( kind )]; }
 
             static bool fromCode( utf8 code, EditorFileTransaction::StepKind& outKind )
             {
-                switch ( code )
-                {
-                    case 'M':
-                    {
-                        outKind = EditorFileTransaction::StepKind::Move;
-                        return true;
-                    }
-                    case 'W':
-                    {
-                        outKind = EditorFileTransaction::StepKind::Overwrite;
-                        return true;
-                    }
-                    case 'D':
-                    {
-                        outKind = EditorFileTransaction::StepKind::Remove;
-                        return true;
-                    }
-                    case 'F':
-                    {
-                        outKind = EditorFileTransaction::StepKind::Fill;
-                        return true;
-                    }
-                    default:
-                    {
-                        return false;
-                    }
-                }
+                const size_t index = kStepCodes.find( code );
+                if ( index == string_view::npos )
+                    return false;
+                outKind = static_cast<EditorFileTransaction::StepKind>( index );
+                return true;
             }
 
             /** @brief 저널 칸에 쓸 수 없는 글자(칸 · 줄 구분)가 있으면 true 입니다. */

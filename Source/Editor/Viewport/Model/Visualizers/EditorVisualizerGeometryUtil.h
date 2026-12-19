@@ -12,32 +12,8 @@
 
 namespace sw
 {
-    struct DebugLine;
-
     class BoxCollider2DComponent;
-    class DebugDrawQueueSubsystem;
 } // namespace sw
-
-namespace sw::editor
-{
-    /** @brief 월드 선분 하나와 그 색입니다. */
-    struct SW_EDITOR_API EditorWorldSegment
-    {
-        float3 _from{};
-        float3 _to{};
-        float4 _color{ 1.0f, 1.0f, 1.0f, 1.0f };
-
-        /**
-         * @brief 디버그 큐가 확정한(`getVisible*`) 선과 구를 월드 선분으로 이어 붙입니다. 구는 대원 세 개이며 각각 `DebugDrawQueueSubsystem::kSphereCircleSegmentCount` 개의 선분입니다(펼치기는 `DebugDrawQueueSubsystem::appendVisibleSegments`).
-         * @param cameraDimension 카메라가 보는 차원입니다. `Flat2D`(직교 카메라가 Z 축을 본다)면 구는 XY 평면의 원 하나만 만듭니다. 다른 두 대원은 그 뷰에서 중심을 지나는
-         *                        선으로 겹쳐 보일 뿐입니다.
-         * @param listScratchLine 큐의 선분을 펼치는 중간 버퍼입니다. 부르는 쪽이 소유하고 재사용한다(이 함수는 비우고 쓴다) — 함수 정적 버퍼를 두지 않는다.
-         * @details @p outListSegment 를 비우지 않고 뒤에 붙인다. 호출하는 쪽이 프레임마다 재사용 버퍼를 비운다.
-         */
-        static void appendDebugDraw( const DebugDrawQueueSubsystem& queue, ViewDimension cameraDimension, vector<DebugLine>& listScratchLine,
-                                     vector<EditorWorldSegment>& outListSegment );
-    };
-} // namespace sw::editor
 
 namespace sw::editor
 {

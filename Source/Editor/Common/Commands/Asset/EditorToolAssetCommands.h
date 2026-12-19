@@ -53,6 +53,8 @@ namespace sw::editor
         [[nodiscard]] static bool saveToolDocument( AssetWriter& writer, const TDocument& data, string_view path = {} );
         /** @brief 도구 문서 경로(에셋 id 또는 절대 경로)에 파일이 있으면 true 입니다. 읽기(`loadToolDocument`)와 같은 해석이다(R7) - 입력란의 "불러오기 전에 있나" 확인이 쓴다. */
         [[nodiscard]] static bool hasToolDocument( string_view path );
+        /** @brief 문서 저장 결과의 상태 줄 글입니다(공용 `EdStatus` 의 저장함 · 저장 못 함). 문서 창마다 제 키를 두지 않는다. */
+        [[nodiscard]] static string describeSaveResult( bool bSaved, string_view path );
         /**
          * @brief 선택한 오브젝트가 프리팹 인스턴스면 그 프리팹의 CDO 와 비교해 오버라이드 목록을 채웁니다.
          * @details 인스턴스의 프리팹은 인스턴스가 정한다 — 포커스된 에셋(@p focusedPrefabPath)은 인스턴스가 없을 때 그 프리팹의 중첩 목록을 보이는 데만 쓰고 비교하지 않는다.

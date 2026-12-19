@@ -28,23 +28,7 @@ namespace sw::editor
             /** @brief @p offset 자리의 읽기 오류입니다. 문장은 무엇이 틀렸는지(리터럴), 대상은 `line N, column M` 이다. */
             static Error fail( string_view text, size_t offset, const utf8* pWhat ) { return TextCursor{ text, offset }.makeError( pWhat ); }
 
-            /** @brief @p offset 가 있는 줄의 앞쪽 공백(들여쓰기)입니다. */
-            static string readLineIndent( string_view text, size_t offset )
-            {
-                size_t lineStart = offset;
-                while ( lineStart > 0 && text[lineStart - 1] != '\n' )
-                {
-                    --lineStart;
-                }
-                size_t     indentEnd = lineStart;
-                const auto isBlank   = []( utf8 character )
-                { return character == ' ' || character == '\t'; };
-                while ( indentEnd < text.size() && isBlank( text[indentEnd] ) )
-                {
-                    ++indentEnd;
-                }
-                return string( text.substr( lineStart, indentEnd - lineStart ) );
-            }
+            static bool isBlank( utf8 ch ) { return ch == ' ' || ch == '\t'; }
 
             static string_view detectNewline( string_view text ) { return text.find( kCrLf ) != string_view::npos ? kCrLf : string_view( "\n" ); }
 
@@ -199,6 +183,18 @@ namespace sw::editor
         }
         return nullopt;
     }
+
+    const string* CatalogXMLElement::findAttributeValue( string_view name ) const
+    {
+        const optional<uint32> index = findAttribute( name );
+        return index.has_value() ? &_listAttribute[*index]._value : nullptr;
+    }
+
+    string_view CatalogXMLElement::getAttributeValue( string_view name ) const
+    {
+        const string* pValue = findAttributeValue( name );
+        return pValue != nullptr ? string_view( *pValue ) : string_view{};
+    }
 } // namespace sw::editor
 
 namespace sw::editor
@@ -326,14 +322,39 @@ namespace sw::editor
         return appendChildText( text, parent, listElement, child );
     }
 
+    optional<int32> CatalogXMLText::findChildIndex( const CatalogXMLElement& element, string_view name ) const
+    {
+        for ( const int32 childIndex : element._listChild )
+        {
+            if ( string_view{ getElement( childIndex )._name } == name )
+                return childIndex;
+        }
+        return nullopt;
+    }
+
+    string CatalogXMLText::readLineIndent( string_view text, size_t offset )
+    {
+        size_t lineStart = offset;
+        while ( lineStart > 0 && text[lineStart - 1] != '\n' )
+        {
+            --lineStart;
+        }
+        size_t indentEnd = lineStart;
+        while ( indentEnd < text.size() && CatalogXMLTextInternal::isBlank( text[indentEnd] ) )
+        {
+            ++indentEnd;
+        }
+        return string( text.substr( lineStart, indentEnd - lineStart ) );
+    }
+
     string CatalogXMLText::appendChildText( string_view text, const CatalogXMLElement& parent, const vector<CatalogXMLElement>& listElement, string_view childText )
     {
         const string_view newline      = CatalogXMLTextInternal::detectNewline( text );
-        const string      parentIndent = CatalogXMLTextInternal::readLineIndent( text, parent._begin );
+        const string      parentIndent = readLineIndent( text, parent._begin );
         string            indent       = parentIndent;
         indent += '\t';
         if ( parent._listChild.empty() == false )
-            indent = CatalogXMLTextInternal::readLineIndent( text, listElement[static_cast<size_t>( parent._listChild.back() )]._begin );
+            indent = readLineIndent( text, listElement[static_cast<size_t>( parent._listChild.back() )]._begin );
         const string child{ childText };
 
         if ( parent._bSelfClosing )
@@ -355,10 +376,8 @@ namespace sw::editor
             return CatalogXMLTextInternal::joinPieces( text.substr( 0, tagTail ), middle, text.substr( parent._startTagEnd ) );
         }
 
-        size_t     lineStart = parent._closeBegin;
-        const auto isBlank   = []( utf8 character )
-        { return character == ' ' || character == '\t'; };
-        while ( lineStart > 0 && isBlank( text[lineStart - 1] ) )
+        size_t lineStart = parent._closeBegin;
+        while ( lineStart > 0 && CatalogXMLTextInternal::isBlank( text[lineStart - 1] ) )
         {
             --lineStart;
         }
@@ -388,15 +407,13 @@ namespace sw::editor
     {
         if ( element._parent.has_value() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the root element cannot be removed" } );
-        size_t     begin   = element._begin;
-        const auto isBlank = []( utf8 character )
-        { return character == ' ' || character == '\t'; };
-        while ( begin > 0 && isBlank( text[begin - 1] ) )
+        size_t begin = element._begin;
+        while ( begin > 0 && CatalogXMLTextInternal::isBlank( text[begin - 1] ) )
         {
             --begin;
         }
         size_t end = element._end;
-        while ( end < text.size() && isBlank( text[end] ) )
+        while ( end < text.size() && CatalogXMLTextInternal::isBlank( text[end] ) )
         {
             ++end;
         }
@@ -420,7 +437,7 @@ namespace sw::editor
         const string_view newline = CatalogXMLTextInternal::detectNewline( text );
         string            middle;
         middle.append( newline.data(), newline.size() );
-        middle += CatalogXMLTextInternal::readLineIndent( text, element._begin );
+        middle += readLineIndent( text, element._begin );
         const string_view original = text.substr( element._begin, element._end - element._begin );
         middle.append( original.data(), original.size() );
         return CatalogXMLTextInternal::joinPieces( text.substr( 0, element._end ), middle, text.substr( element._end ) );

@@ -87,8 +87,7 @@ namespace sw::editor
     private:
         MultiplayerInspectorViewModel           _viewModel;
         MultiplayerInspectorViewState           _viewState;
-        fixed_string<constant::buffer::kMax64>  _address;                 ///< 주소로 붙기 — `127.0.0.1:<포트>`(편집 필드)
-        fixed_string<constant::buffer::kMax128> _token;                   ///< 주소로 붙기 — 토큰(편집 필드)
+        MultiplayerChannelInput                 _channel;                 ///< 주소로 붙기 — 주소 · 토큰(편집 필드)
         fixed_string<constant::buffer::kMax512> _commandLine;             ///< 입력줄(편집 필드)
         uint8                                   _bScrollConsoleToEnd : 1; ///< 새 결과가 왔으니 다음 그리기에서 끝으로 스크롤
     };
@@ -99,8 +98,7 @@ namespace sw::editor
     MultiplayerInspectorTab::MultiplayerInspectorTab()
         : _viewModel{}
         , _viewState{}
-        , _address{}
-        , _token{}
+        , _channel{}
         , _commandLine{}
         , _bScrollConsoleToEnd{ SW_FALSE }
     {
@@ -112,13 +110,10 @@ namespace sw::editor
         if ( _viewState._bConnected != SW_FALSE )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "ConnectedTo", TextArgumentList().addText( "address", _viewState._remoteAddress ) ).c_str() );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Disconnect" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )
                 _viewModel.disconnect();
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Refresh" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorMultiplayer", "InspectorRefresh" ) ) ) )
                 _viewModel.refresh();
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "InspectorRefresh" ) );
         }
         else if ( bSessionChannel )
         {
@@ -137,12 +132,9 @@ namespace sw::editor
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "AttachByAddress" ) } ) )
         {
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "InspectorAttach" ) );
-            EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##InspectorAddress" ), "127.0.0.1:<port>", _address.data(), _address.capacity() );
-            ImGui::SameLine();
-            EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##InspectorToken" ), "token", _token.data(), _token.capacity(), ImGuiInputTextFlags_Password );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Attach" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Attach" ) } ) )
-                _viewModel.attachByAddress( _address.c_str(), _token.c_str() );
+            _channel.draw();
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Attach" ) } ) )
+                _viewModel.attachByAddress( _channel._address.c_str(), _channel._token.c_str() );
         }
     }
 

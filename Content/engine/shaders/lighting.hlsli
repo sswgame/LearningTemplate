@@ -525,7 +525,8 @@ bool LightData::computeIncidence( float3 worldPosition, out float3 outToLight, o
     float      attenuation = 1.0f;
     if ( bLight3d && lightType != SW_LIGHT_TYPE_DIRECTIONAL )
     {
-        // 점광과 스폿은 거리 감쇠가 같다 — 스폿은 거기에 원뿔을 곱할 뿐이다.
+        // 점광과 스폿은 거리 감쇠가 같다 — 스폿은 거기에 원뿔을 곱할 뿐이다. 식은 ShadingMath 한 벌이다(C++ 빛 프로브 베이크도 부른다).
+        // 반경 밖은 0 이 되어 그 빛이 계산에서 빠진다.
         const float3 delta    = _positionRadius.xyz - worldPosition;
         const float  distance = length( delta );
         toLight               = delta / max( distance, kLightFalloffEpsilon );

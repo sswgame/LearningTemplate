@@ -27,10 +27,7 @@ namespace sw
     {
         /** @brief 요소가 PROPERTY 이름을 속성으로 가질 때의 속성 이름입니다. orphan 수집은 루트의 자식 요소가 이 속성으로 아는 PROPERTY 를 가리키면 orphan 으로 보지 않습니다. */
         constexpr const utf8* kXMLPropertyNameAttribute = "_name";
-        /** @brief 시퀀스 원소 태그입니다. 구조체 원소는 대신 타입 이름을 태그로 씁니다. */
-        constexpr const utf8* kXMLItemTag = "item";
-        /** @brief 맵 항목 태그와 키 속성입니다(`<entry key="a">`). */
-        constexpr const utf8* kXMLEntryTag     = "entry";
+        /** @brief 맵 항목(`kXMLEntryTag`)의 키 속성입니다(`<entry key="a">`). */
         constexpr const utf8* kXMLKeyAttribute = "key";
 
         struct XMLSerializerInternal

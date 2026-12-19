@@ -51,8 +51,41 @@ namespace sw::editor
         /** @brief 외부 실행 출력 가운데 보이는 끝 줄 수입니다. */
         static constexpr uint32 kVisibleTailLineCount = 40;
 
-        static const ImVec4 kPassColor;
-        static const ImVec4 kFailColor;
+        /** @brief 통과면 테마의 성공 색, 아니면 오류 색으로 글을 그립니다. */
+        static void drawResultText( bool bPassed, const utf8* pText )
+        {
+            if ( bPassed )
+                EditorThemeUtil::textSuccess( pText );
+            else
+                EditorThemeUtil::textError( pText );
+        }
+
+        /**
+         * @brief 케이스 나무(묶음별 접기 · 체크)를 그리고 줄 끝에 @p drawResult( 케이스 이름 ) 를 부릅니다. 자체 테스트 · 단위 테스트 탭이 같이 쓴다.
+         * @details 묶음 아래 줄은 뒷이름만 보인다 — 묶음 이름을 되풀이하면("theme" 아래 "theme.palette") 줄이 길고 훑기 어렵다(uiaudit 30). 전체 이름은 툴팁과 ID 에 남는다.
+         */
+        template <typename DrawResultFn>
+        static void drawCaseGroups( EditorTestSelection& selection, EditorTreeNodeFlags groupFlags, DrawResultFn&& drawResult )
+        {
+            for ( const EditorTestGroup& group : selection.getGroups() )
+            {
+                const EditorTreeNodeScope groupNode = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, group._name.c_str(), groupFlags } );
+                if ( groupNode.isOpen() == false )
+                    continue;
+                for ( const uint32 index : group._listCaseIndex )
+                {
+                    const string&                            id = selection.getCases()[index];
+                    StringBuilder<constant::buffer::kMax256> label; // `###` 뒤 ID 가 잘리면 줄끼리 ID 가 겹친다
+                    label.appendFormat( "%###%#", EditorTestSelection::findLeafName( id ), id );
+                    bool bSelected = selection.isSelected( id );
+                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, label.c_str(), &bSelected } ) )
+                        selection.setSelected( id, bSelected );
+                    EditorWidgets::drawTooltip( id.c_str() );
+                    EditorAutomationMarks::recordFormat( "testRunner.select.%#", id );
+                    drawResult( id );
+                }
+            }
+        }
 
         /** @brief 이 실행 파일이 있는 폴더(Bin)입니다. 테스트 실행 파일 · 시나리오 실행의 작업 폴더입니다. */
         static string getBinFolder() { return string( PathText::getFolderPart( FileUtil::getExecutablePath().str() ) ); }
@@ -126,10 +159,7 @@ namespace sw::editor
         [[maybe_unused]] uint8             _reserved           : 4;
     };
 
-    const ImVec4 TestRunnerPanel::kPassColor{ 0.35f, 0.85f, 0.45f, 1.0f };
-    const ImVec4 TestRunnerPanel::kFailColor{ 1.0f, 0.4f, 0.35f, 1.0f };
-
-    SW_EDITOR_PANEL( TestRunnerPanel, TestRunnerPanel::kPanelID, EditorPanelCategory::Tool, 2030 );
+    SW_EDITOR_PANEL( TestRunnerPanel, TestRunnerPanel::kPanelID, EditorPanelCategory::Tool, TestRunner );
 
     TestRunnerPanel::TestRunnerPanel()
         : EditorPanel( EditorPanelOpenState::Closed )
@@ -216,31 +246,15 @@ namespace sw::editor
         }
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestList", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
         {
-            for ( const EditorTestGroup& group : _selfTests.getGroups() )
+            drawCaseGroups( _selfTests, EditorTreeNodeFlags::DefaultOpen, [this, &listResult]( const string& id )
             {
-                const EditorTreeNodeScope groupNode = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, group._name.c_str(), EditorTreeNodeFlags::DefaultOpen } );
-                if ( groupNode.isOpen() == false )
-                    continue;
-                for ( const uint32 index : group._listCaseIndex )
-                {
-                    const string& id = _selfTests.getCases()[index];
-                    // 묶음 아래 줄은 뒷이름만 — 묶음 이름을 되풀이하면("theme" 아래 "theme.palette") 줄이 길고 훑기 어렵다(uiaudit 30). 전체 이름은 툴팁과 ID 에 남는다.
-                    StringBuilder<constant::buffer::kMax256> label; // `###` 뒤 ID 가 잘리면 줄끼리 ID 가 겹친다
-                    label.appendFormat( "%###%#", EditorTestSelection::findLeafName( id ), id );
-                    bool bSelected = _selfTests.isSelected( id );
-                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, label.c_str(), &bSelected } ) )
-                        _selfTests.setSelected( id, bSelected );
-                    EditorWidgets::drawTooltip( id.c_str() );
-                    EditorAutomationMarks::recordFormat( "testRunner.select.%#", id );
-                    const auto itResult = _mapSelfTestResult.find( string_view( id ) );
-                    if ( itResult != _mapSelfTestResult.end() )
-                    {
-                        const EditorSelfTestResult& result = listResult[itResult->second];
-                        ImGui::SameLine();
-                        ImGui::TextColored( result._bPassed ? kPassColor : kFailColor, "%s", SW_LOCKEYFORMAT( "EdFormat", "Frames2", TextArgumentList().addText( "result", result._bPassed ? "pass" : "fail" ).addInteger( "frameCount", static_cast<int64>( result._frameCount ) ).addText( "hasReason", result._reason.empty() ? "no" : "yes" ).addText( "reason", result._reason ) ).c_str() );
-                    }
-                }
-            }
+                const auto itResult = _mapSelfTestResult.find( string_view( id ) );
+                if ( itResult == _mapSelfTestResult.end() )
+                    return;
+                const EditorSelfTestResult& result = listResult[itResult->second];
+                ImGui::SameLine();
+                drawResultText( result._bPassed, SW_LOCKEYFORMAT( "EdFormat", "Frames2", TextArgumentList().addText( "result", result._bPassed ? "pass" : "fail" ).addInteger( "frameCount", static_cast<int64>( result._frameCount ) ).addText( "hasReason", result._reason.empty() ? "no" : "yes" ).addText( "reason", result._reason ) ).c_str() );
+            } );
         }
     }
 
@@ -318,26 +332,17 @@ namespace sw::editor
     {
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##UnitTestList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( ImGui::GetContentRegionAvail().y * 0.5f ) }, ImGuiChildFlags_Borders ) )
         {
-            for ( const EditorTestGroup& group : _unitTests.getGroups() )
+            drawCaseGroups( _unitTests, EditorTreeNodeFlags::None, [this]( const string& name )
             {
-                const EditorTreeNodeScope groupNode = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, group._name.c_str() } );
-                if ( groupNode.isOpen() == false )
-                    continue;
-                for ( const uint32 index : group._listCaseIndex )
-                {
-                    const string& name      = _unitTests.getCases()[index];
-                    bool          bSelected = _unitTests.isSelected( name );
-                    if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, name.c_str(), &bSelected } ) )
-                        _unitTests.setSelected( name, bSelected );
-                    const auto itResult = _mapUnitTestResult.find( string_view( name ) );
-                    if ( itResult != _mapUnitTestResult.end() )
-                    {
-                        const TestRunCaseResult& result = _listUnitTestResult[itResult->second];
-                        ImGui::SameLine();
-                        ImGui::TextColored( result.isPassed() ? kPassColor : kFailColor, "%s %.1f ms", result.getStateText(), static_cast<float64>( result._milliseconds ) );
-                    }
-                }
-            }
+                const auto itResult = _mapUnitTestResult.find( string_view( name ) );
+                if ( itResult == _mapUnitTestResult.end() )
+                    return;
+                const TestRunCaseResult&                result = _listUnitTestResult[itResult->second];
+                StringBuilder<constant::buffer::kMax64> text;
+                text.appendFormat( "%# %# ms", result.getStateText(), Fmt( result._milliseconds, Format( 1 ) ) );
+                ImGui::SameLine();
+                drawResultText( result.isPassed(), text.c_str() );
+            } );
         }
     }
 
@@ -392,17 +397,17 @@ namespace sw::editor
             return;
         if ( _bExternalLaunched == SW_FALSE )
         {
-            ImGui::TextColored( kFailColor, "%s", SW_LOCKEYFORMAT( "EdFormat", "CouldNotBeLaunched", TextArgumentList().addText( "externalTitle", _externalTitle.c_str() ) ).c_str() );
+            EditorThemeUtil::textError( SW_LOCKEYFORMAT( "EdFormat", "CouldNotBeLaunched", TextArgumentList().addText( "externalTitle", _externalTitle.c_str() ) ).c_str() );
             return;
         }
         if ( _externalExitCode.has_value() == false )
         {
             // 기다리지 못한 실행은 종료 코드가 없다 — 숫자를 꾸미지 않고 까닭(도구 작업이 남긴 출력 끝 줄)을 실패 색으로 보인다
-            ImGui::TextColored( kFailColor, "%s", _listExternalLine.empty() ? "" : _listExternalLine.back().c_str() );
+            EditorThemeUtil::textError( _listExternalLine.empty() ? "" : _listExternalLine.back().c_str() );
             return;
         }
         const bool bPassed = *_externalExitCode == 0;
-        ImGui::TextColored( bPassed ? kPassColor : kFailColor, "%s", SW_LOCKEYFORMAT( "EdFormat", "ExitCodeErrorLines", TextArgumentList().addText( "externalTitle", _externalTitle.c_str() ).addInteger( "externalExitCode", static_cast<int64>( *_externalExitCode ) ).addInteger( "externalErrorCount", static_cast<int64>( _externalErrorCount ) ) ).c_str() );
+        drawResultText( bPassed, SW_LOCKEYFORMAT( "EdFormat", "ExitCodeErrorLines", TextArgumentList().addText( "externalTitle", _externalTitle.c_str() ).addInteger( "externalExitCode", static_cast<int64>( *_externalExitCode ) ).addInteger( "externalErrorCount", static_cast<int64>( _externalErrorCount ) ) ).c_str() );
         // 실행기의 끝 줄(판정 값 한 줄) — 종료 코드만으로는 인자 오류 · 로드 오류 · 돈 수가 보이지 않는다. 결과 색은 위 줄이 이미 쓴다.
         const string_view resultLine = TestRunOutputParser::findResultLine( _listExternalLine );
         if ( resultLine.empty() == false )

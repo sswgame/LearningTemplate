@@ -180,8 +180,6 @@ namespace sw
         void suspendHistory();
         /** @brief 보관한 내역을 되돌려 놓습니다(현재 내역은 버립니다). 보관한 것이 없으면 비우기만 합니다. Stop 이 씬을 되돌린 뒤 부릅니다. */
         void resumeHistory();
-        /** @brief 보관한 내역이 있으면 true 입니다. */
-        bool hasSuspendedHistory() const { return _bHistorySuspended; }
         /** @brief 취소할 명령의 레이블을 반환합니다. */
         const string& peekUndoLabel() const;
         /** @brief 다시 실행할 명령의 레이블을 반환합니다. */
@@ -192,7 +190,7 @@ namespace sw
          * @details 편집 · 되돌리기 · 다시 하기마다 바뀌고, 번호가 같으면 상태도 같다. 명령 수로는 알 수 없다(저장 → 되돌리기 → 새 편집을 거쳐도 수는 그대로다).
          *          언리얼 패키지 dirty · Godot `UndoRedo::get_version` 과 같은 자리다.
          */
-        uint64 getVersion() const { return _index > 0 ? _listCommand[_index - 1]._version : _baseVersion; }
+        uint64 getVersion() const { return _history.getVersion(); }
         /**
          * @brief 지금 상태를 저장 지점으로 삼습니다. 문서를 저장한 직후에 부른다.
          * @details 내역을 보관한 동안(`suspendHistory` — Play)은 보관한 내역의 저장 지점이다. 문서는 Stop 이 되돌릴 편집 씬이고, 플레이 중 기록은 그 문서의 것이 아니다.
@@ -207,11 +205,11 @@ namespace sw
         void markUnsaved();
 
         /** @brief 스택에 기록된 총 명령 수를 반환합니다. */
-        size_t getCommandCount() const { return _listCommand.size(); }
+        size_t getCommandCount() const { return _history._listCommand.size(); }
         /** @brief 현재 실행 위치 인덱스를 반환합니다 (0..getCommandCount()). */
-        size_t getCurrentIndex() const { return _index; }
+        size_t getCurrentIndex() const { return _history._index; }
         /** @brief 특정 인덱스의 명령 정보를 반환합니다. */
-        const Command& getCommand( size_t index ) const { return _listCommand[index]; }
+        const Command& getCommand( size_t index ) const { return _history._listCommand[index]; }
         /** @brief @p cmd(와 그 안쪽)가 쥔 바이트입니다(이름 · 단계). 한도(`UndoBufferLimit`)가 세는 값과 같다 — 시나리오가 거래 하나의 크기를 본다(`Editor.LastUndoBytes`). */
         static uint64 measureHeldBytes( const Command& cmd );
         /** @brief 특정 인덱스 위치로 연속 undo/redo를 실행하여 점프합니다. 편집이 열려 있으면(`isEditOpen`) 거절합니다. */
@@ -250,6 +248,18 @@ namespace sw
         void onOwnerReleased( uint64 ownerID );
 
     private:
+        /** @brief 내역 하나입니다. 지금 내역(`_history`)과 Play 동안 보관한 내역(`_suspended`)이 같은 형식이다. */
+        struct History
+        {
+            vector<Command> _listCommand;
+            size_t          _index{ 0 };
+            uint64          _baseVersion{ 0 };  ///< 맨 앞 명령 앞 상태의 판 번호. 비우면 새로 매기고, 한도로 밀리면 밀린 마지막 명령의 번호다
+            uint64          _savedVersion{ 0 }; ///< 저장 지점의 판 번호(`markSavePoint`)
+
+            /** @brief 위치 상태의 판 번호입니다. 되돌리지 않은 맨 위 명령의 번호이고, 없으면 기록 시작의 번호다. */
+            uint64 getVersion() const { return _index > 0 ? _listCommand[_index - 1]._version : _baseVersion; }
+        };
+
         /**
          * @brief undo · redo 하나를 실행하고 모두 적용했으면 true 입니다. 트랜잭션 묶음이면 안쪽 명령을 차례로(undo 는 거꾸로) 실행합니다.
          * @details 안쪽 명령 하나가 적용하지 못하면 거기서 멈추고 이미 적용한 안쪽 명령을 반대 방향으로 되돌려 묶음 전 상태로 둔다(위치를 옮기지 않는 `undo` · `redo` 와 맞춘다).
@@ -264,30 +274,25 @@ namespace sw
         /** @brief 실행할 것이 있는 명령인지 확인합니다(undo 와 redo 가 둘 다 있거나 트랜잭션 묶음). */
         static bool isExecutable( const Command& cmd );
         /**
-         * @brief @p inoutListCommand 에서 주인이 @p ownerID 인 명령을 빼고 @p inoutIndex 를 맞춥니다. 뺀 수를 반환합니다.
-         * @details 빼기는 상태를 바꾸지 않는다. 저장 지점(@p inoutSavedVersion)에 있었으면 남은 위치를 저장 지점으로 다시 찍고, 아니었는데 남은 위치가 그 번호면 새 번호로 밀어 미저장을 지킨다.
+         * @brief @p inoutHistory 에서 주인이 @p ownerID 인 명령을 빼고 위치를 맞춥니다. 뺀 수를 반환합니다.
+         * @details 빼기는 상태를 바꾸지 않는다. 저장 지점에 있었으면 남은 위치를 저장 지점으로 다시 찍고, 아니었는데 남은 위치가 그 번호면 새 번호로 밀어 미저장을 지킨다.
          */
-        uint32 dropOwnedBy( vector<Command>& inoutListCommand, size_t& inoutIndex, uint64 baseVersion, uint64& inoutSavedVersion, uint64 ownerID );
+        uint32 dropOwnedBy( History& inoutHistory, uint64 ownerID );
         /** @brief 문서 편집이면 새 판 번호를, 문서 밖 편집(`pushOutsideDocument`)이면 지금 번호를 매겨 올립니다. */
         void pushVersioned( Command cmd, bool bDocumentEdit );
-        /** @brief @p listCommand 의 @p index 위치 상태의 판 번호입니다(`getVersion` 과 같은 셈). */
-        static uint64 getVersionAt( const vector<Command>& listCommand, size_t index, uint64 baseVersion ) { return index > 0 ? listCommand[index - 1]._version : baseVersion; }
+        /** @brief 저장 지점을 다루는 내역입니다. 보관 중(`suspendHistory`)이면 보관한 내역이다. */
+        History&       getSavePointHistory() { return _bHistorySuspended ? _suspended : _history; }
+        const History& getSavePointHistory() const { return _bHistorySuspended ? _suspended : _history; }
 
     private:
         UndoBufferLimit                  _limit;
-        vector<Command>                  _listCommand;
+        History                          _history;
+        History                          _suspended; ///< 보관한 내역(`suspendHistory`)
         vector<Command>                  _listPendingTransactionCommand;
-        vector<Command>                  _listSuspendedCommand; ///< 보관한 내역(`suspendHistory`)
         DelegateSlot<ObjectEditListener> _objectEditListener;
         string                           _transactionLabel;
         string                           _empty;
-        size_t                           _index;
-        size_t                           _suspendedIndex;        ///< 보관한 내역의 위치
-        uint64                           _nextVersion;           ///< 다음에 매길 판 번호(1 부터 늘기만 한다)
-        uint64                           _baseVersion;           ///< 맨 앞 명령 앞 상태의 판 번호. 비우면 새로 매기고, 한도로 밀리면 밀린 마지막 명령의 번호다
-        uint64                           _savedVersion;          ///< 저장 지점의 판 번호(`markSavePoint`)
-        uint64                           _suspendedBaseVersion;  ///< 보관한 내역의 `_baseVersion`
-        uint64                           _suspendedSavedVersion; ///< 보관한 내역의 `_savedVersion`
+        uint64                           _nextVersion; ///< 다음에 매길 판 번호(1 부터 늘기만 한다)
         /** @brief 중첩 트랜잭션 깊이입니다. 가장 바깥(0 으로 돌아올 때)에서만 하나의 복합 커맨드로 커밋합니다. */
         uint32 _transactionDepth;
         uint32 _interactionDepth; ///< 열린 상호작용 수(`beginInteraction`)

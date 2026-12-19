@@ -47,6 +47,9 @@ namespace sw::editor
         float32          _strength{ 1.0f }; ///< 초당 변화량(높이는 m/s, 가중치는 1/s)
         float32          _falloff{ 0.5f };  ///< 0 = 가장자리까지 가득, 1 = 중심에서부터 줄어든다
         uint32           _layerIndex{ 0 };  ///< `PaintLayer` 가 올리고 `EraseLayer` 가 내리는 레이어(0..7)
+
+        /** @brief 가중치가 1 로 가득한 안쪽 반경입니다. 감쇠 계산과 뷰포트의 안쪽 원이 함께 쓴다. */
+        [[nodiscard]] float32 getInnerRadius() const;
     };
 } // namespace sw::editor
 

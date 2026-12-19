@@ -147,7 +147,7 @@ namespace sw::editor
             if ( _listPreviewTarget[index]._id != id )
                 continue;
             destroyTarget( _listPreviewTarget[index]._target );
-            _listPreviewTarget.erase( _listPreviewTarget.begin() + static_cast<ptrdiff_t>( index ) );
+            VectorUtil::removeAt( _listPreviewTarget, index );
             return;
         }
     }

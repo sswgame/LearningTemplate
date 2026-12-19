@@ -37,7 +37,7 @@ namespace sw::editor
         DataLayersViewState _viewState; ///< 프레임마다 다시 채운다(목록 버퍼를 다시 쓴다)
     };
 
-    SW_EDITOR_PANEL( DataLayersPanel, DataLayersPanel::kPanelID, EditorPanelCategory::Tool, 2043 );
+    SW_EDITOR_PANEL( DataLayersPanel, DataLayersPanel::kPanelID, EditorPanelCategory::Tool, DataLayers );
 
     DataLayersPanel::DataLayersPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다

@@ -172,17 +172,14 @@ namespace sw::editor
 
         const bool bAudioReady = AudioGraphViewModel::isPreviewAudioReady();
         _model.refreshPreview();
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioGraph", "Preview" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAudioReady == false || isDocumentDirty() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ), SW_LOCKEY( "EditorAudioGraph", "PreviewTip" ) ) ) )
                 _model.playPreview( hashed_string( getLoadedAssetPath() ) );
         }
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioGraph", "PreviewTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bAudioReady == false || _model.isPreviewPlaying() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) } ) )
                 _model.stopPreview();
         }
         if ( isDocumentDirty() )
@@ -396,6 +393,6 @@ namespace sw::editor
         _model.publishEdit();
     }
 
-    SW_EDITOR_PANEL( AudioGraphPanel, AudioGraphPanel::kPanelID, EditorPanelCategory::Tool, 2102 );
+    SW_EDITOR_PANEL( AudioGraphPanel, AudioGraphPanel::kPanelID, EditorPanelCategory::Tool, AudioGraph );
     SW_EDITOR_PANEL_OPEN_COMMAND( AudioGraphOpen, "window.audioGraph", AudioGraphPanel );
 } // namespace sw::editor

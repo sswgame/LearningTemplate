@@ -25,7 +25,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( RenderDebuggerPanel, RenderDebuggerPanel::kPanelID, EditorPanelCategory::Tool, RenderDebuggerPanel::kMenuOrder );
+    SW_EDITOR_PANEL( RenderDebuggerPanel, RenderDebuggerPanel::kPanelID, EditorPanelCategory::Tool, RenderDebugger );
 
     namespace ed = ax::NodeEditor;
 
@@ -378,9 +378,7 @@ namespace sw::editor
                         for ( const string& cell : listCell )
                         {
                             ImGui::TableNextColumn();
-                            const float32 rightOffset = ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( cell.c_str() ).x;
-                            if ( rightOffset > 0.0f )
-                                ImGui::SetCursorPosX( ImGui::GetCursorPosX() + rightOffset );
+                            EditorChrome::alignNextRight( ImGui::CalcTextSize( cell.c_str() ).x );
                             ImGui::TextUnformatted( cell.c_str() );
                         }
                     }

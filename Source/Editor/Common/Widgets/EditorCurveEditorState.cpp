@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Widgets/EditorCurveEditorState.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
@@ -33,19 +34,6 @@ namespace sw::editor
             static constexpr float32  kWheelZoomPerStep = 1.15f;
 
             static ImVec2 toImVec2( const float2& value ) { return ImVec2{ value._x, value._y }; }
-
-            /** @brief 이름을 사각형 하나에 남깁니다(상호작용 없는 항목 — 캔버스의 누름을 뺏지 않는다). */
-            static void recordRectMark( const utf8* pKey, const float2& center, float32 radius )
-            {
-                if ( EditorAutomationMarks::isEnabled() == false )
-                    return;
-                const ImRect rect{
-                    ImVec2{center._x - radius, center._y - radius},
-                    ImVec2{center._x + radius, center._y + radius}
-                };
-                ImGui::ItemAdd( rect, 0, nullptr, ImGuiItemFlags_NoNav );
-                EditorAutomationMarks::record( pKey );
-            }
 
             /** @brief 보이는 시간 범위를 픽셀 두 칸마다 표본으로 꺾은선을 그립니다. */
             static void drawCurveLine( ImDrawList& drawList, const EditorCurveView& view, const FloatCurve& curve, ImU32 color, float32 thickness, float32 pixelStep )
@@ -123,9 +111,7 @@ namespace sw::editor
                 constexpr float32 kKeyFieldColumns = 16.0f; ///< 글자 칸 수
                 const float32     width            = EditorChrome::measureColumns( kKeyFieldColumns );
                 // 이름을 필드 앞에 둔다(ImGui 기본은 필드 뒤라 "0.000 Time 0.240 Value" 처럼 이름과 값이 어긋나 읽힌다).
-                ImGui::AlignTextToFramePadding();
-                ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Time" ) );
-                ImGui::SameLine();
+                EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdText", "Time" ) );
                 ImGui::SetNextItemWidth( width );
                 EditorWidgets::inputFloat( SW_WIDGET_ID( "##time" ), &key._time, 0.0f, 0.0f, "%.3f" );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "CurveKeyTime" ) );
@@ -135,15 +121,13 @@ namespace sw::editor
                     bFinished = true;
                 }
                 ImGui::SameLine();
-                ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Value" ) );
-                ImGui::SameLine();
+                EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdText", "Value" ) );
                 ImGui::SetNextItemWidth( width );
                 EditorWidgets::inputFloat( SW_WIDGET_ID( "##value" ), &key._value, 0.0f, 0.0f, "%.3f" );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "CurveKeyValue" ) );
                 bFinished = bFinished || ImGui::IsItemDeactivatedAfterEdit();
                 ImGui::SameLine();
-                ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Interpolation" ) );
-                ImGui::SameLine();
+                EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdText", "Interpolation" ) );
                 ImGui::SetNextItemWidth( width );
                 if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##interpolation" ), key._interpolation ) )
                     bFinished = true;
@@ -152,8 +136,7 @@ namespace sw::editor
                 if ( key._interpolation == CurveInterpolation::Eased )
                 {
                     ImGui::SameLine();
-                    ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Easing" ) );
-                    ImGui::SameLine();
+                    EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdText", "Easing" ) );
                     ImGui::SetNextItemWidth( width );
                     if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##easing" ), key._easing ) )
                         bFinished = true;
@@ -177,7 +160,7 @@ namespace sw::editor
                     FloatCurveKey& key = curve._listKey[state._menuKey];
                     if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "DeleteKey" ) } ) )
                     {
-                        curve._listKey.erase( curve._listKey.begin() + static_cast<ptrdiff_t>( state._menuKey ) );
+                        VectorUtil::removeAt( curve._listKey, state._menuKey );
                         state.selectKey( constant::invalid_index::kUint32 );
                         bEdited = true;
                     }
@@ -396,7 +379,7 @@ namespace sw::editor
             drawList.AddCircleFilled( EditorCurveEditorInternal::toImVec2( center ), keyRadius, bSelected ? selectColor : keyColor );
             keyMark.clear();
             keyMark.appendFormat( "%#.key.%#", pMarkScope, static_cast<uint32>( index ) );
-            EditorCurveEditorInternal::recordRectMark( keyMark.c_str(), center, keyRadius );
+            EditorAutomationMarks::recordRect( keyMark.c_str(), float2{ center._x - keyRadius, center._y - keyRadius }, float2{ center._x + keyRadius, center._y + keyRadius } );
         }
         drawList.PopClipRect();
         return bFinished;

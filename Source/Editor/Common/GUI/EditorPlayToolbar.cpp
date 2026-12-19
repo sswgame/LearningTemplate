@@ -134,7 +134,7 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayStepOnce" ) );
 
                 ImGui::SameLine();
-                ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldTinyEm" ) );
+                ImGui::SetNextItemWidth( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldTinyEm" ) ) );
                 EditorWidgets::inputInt( SW_WIDGET_ID( "##StepFrameCount" ), &getState()._stepFrameCount, 0, 0 );
                 EditorPlayToolbarViewModel::get().clampStepFrameCount();
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayStepFrameCount" ) );
@@ -159,7 +159,7 @@ namespace sw::editor
 
                 ImGui::SameLine();
                 float32 timeScale = state._timeScale;
-                ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldShortEm" ) );
+                ImGui::SetNextItemWidth( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldShortEm" ) ) );
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##TimeScale" ), &timeScale, 0.01f, GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale, "x%.2f" ) )
                     EditorPlayToolbarViewModel::get().setTimeScale( timeScale );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayTimeScale" ) );
@@ -285,15 +285,8 @@ namespace sw::editor
                 if ( popupScope.isOpen() == false )
                     return;
                 ImGui::TextUnformatted( SW_LOCKEY( "EdText", "SceneHasUnsavedChangesPlayAnyway" ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Play" ) } ) )
-                {
+                if ( EditorWidgets::drawConfirmCancel( { SW_LOCKEY( "EdVerb", "Play" ), "toolbar.playAnyway" } ) == EditorWidgets::ConfirmChoice::Confirm )
                     EditorPlayToolbarViewModel::get().startSession( getState()._pendingSession );
-                    ImGui::CloseCurrentPopup();
-                }
-                EditorAutomationMarks::record( "toolbar.playAnyway" );
-                ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
-                    ImGui::CloseCurrentPopup();
             }
         };
     } // namespace

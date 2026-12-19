@@ -82,8 +82,9 @@ namespace sw::editor
             return false;
 
         // 1) 타입 문법 "t:ComponentName"
-        if ( pFilter[0] == 't' && pFilter[1] == ':' )
-            return HierarchyRowTreeInternal::typeMatchesFilter( pObject, string_view{ pFilter + 2 } );
+        const optional<string_view> typeFilter = findTypeFilter( pFilter );
+        if ( typeFilter.has_value() )
+            return HierarchyRowTreeInternal::typeMatchesFilter( pObject, *typeFilter );
 
         // 2) 태그 문법 "tag:TagName"
         if ( StringUtil::startsWith( pFilter, "tag:", TextCase::IgnoreCase ) )
@@ -112,11 +113,11 @@ namespace sw::editor
         outListName.erase( std::unique( outListName.begin(), outListName.end() ), outListName.end() );
     }
 
-    string_view HierarchyFilter::findTypeFilter( string_view filter )
+    optional<string_view> HierarchyFilter::findTypeFilter( string_view filter )
     {
         const bool bTypePrefix = filter.size() >= 2 && filter[0] == 't' && filter[1] == ':';
         if ( bTypePrefix == false )
-            return {};
+            return nullopt;
         return filter.substr( 2 );
     }
 

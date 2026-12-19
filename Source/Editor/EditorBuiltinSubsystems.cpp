@@ -15,7 +15,6 @@
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Config/EditorToolDefaultsReloadSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/GUI/Panel/EditorPanelSubsystem.h"
 #include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
@@ -58,8 +57,7 @@ namespace sw::editor
         scope.emplaceSubsystem<EditorStateSubsystem>(); // 한 파일 안의 상태(감시 값이 읽는 값 · 캐시)의 주인 — 범위와 함께 생기고 사라진다
         EditorSelectionSubsystem&     selection    = scope.emplaceSubsystem<EditorSelectionSubsystem>();
         EditorPanelRegistrySubsystem& panelManager = scope.emplaceSubsystem<EditorPanelRegistrySubsystem>();
-        EditorPanelSubsystem&         panelService = scope.emplaceSubsystem<EditorPanelSubsystem>( panelManager );
-        (void)scope.expose<IEditorPanelSubsystem>( panelService ); // 패널 매니저(GUI)를 모르는 레이어가 인터페이스로 찾는다 — 새 범위라 겹치지 않는다
+        (void)scope.expose<IEditorPanelSubsystem>( panelManager ); // 패널 매니저(GUI)를 모르는 레이어가 인터페이스로 찾는다 — 새 범위라 겹치지 않는다
         EditorWorkspaceSubsystem& workspace = scope.emplaceSubsystem<EditorWorkspaceSubsystem>( &selection, EditorUndoHistorySubsystem::readConfiguredLimit( toolDefaults ) );
         scope.emplaceSubsystem<EditorNotificationSubsystem>();
         scope.emplaceSubsystem<EditorCommandSubsystem>();
@@ -103,5 +101,14 @@ namespace sw::editor
         editor::getSubsystem<InspectorComponentSubsystem>().syncWithRegistry();
         editor::getSubsystem<PropertyDrawerSubsystem>().syncWithRegistry();
         EditorCommandGUI::syncWithRegistry();
+    }
+
+    span<const utf8* const> EditorBuiltinSubsystems::getModuleUnloadDependencies()
+    {
+        // 위 동기화가 부르는 서브시스템 모두와 기본값 인스턴스 저장소다 — 명령 GUI 동기화는 명령 등록부 · 입력 맵 · 상태 저장소를 쓴다. 현지화는 찾아 쓰는 선택이라 뺀다.
+        static constexpr const utf8* kArrDependency[] = { EditorExtensionHostSubsystem::kSubsystemName, EditorPanelRegistrySubsystem::kSubsystemName, EditorPopupSubsystem::kSubsystemName,
+                                                          InspectorComponentSubsystem::kSubsystemName, PropertyDrawerSubsystem::kSubsystemName, EditorCommandSubsystem::kSubsystemName,
+                                                          EditorInputActionSubsystem::kSubsystemName, EditorStateSubsystem::kSubsystemName, EditorDefaultObjectSubsystem::kSubsystemName };
+        return kArrDependency;
     }
 } // namespace sw::editor

@@ -108,7 +108,7 @@ namespace sw::editor
             collectEntries( assetPaths, outList ); // 첫 전체 스캔 전 — 한 번 걷는다
     }
 
-    void EditorAssetClassifier::collectKindCounts( const AssetPaths& /*assetPaths*/, const EditorAssetIndex& index, EditorAssetKindCounts& outCounts )
+    void EditorAssetClassifier::collectKindCounts( const EditorAssetIndex& index, EditorAssetKindCounts& outCounts )
     {
         vector<string> listDisplayPath;
         index.collectDisplayPaths( listDisplayPath );

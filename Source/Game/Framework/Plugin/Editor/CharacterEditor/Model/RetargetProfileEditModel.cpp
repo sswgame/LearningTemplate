@@ -22,12 +22,6 @@ namespace sw::editor
         return ToolAssetLoadResult::Loaded;
     }
 
-    const DocumentEditRecorder& RetargetProfileEditModel::getEditRecorder() const
-    {
-        SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`registerDocumentEditRecorder`)
-        return *_pEditRecorder;
-    }
-
     void RetargetProfileEditModel::setSkeletonPaths( string_view sourcePath, string_view targetPath )
     {
         _profile.setSkeletonPaths( sourcePath, targetPath );

@@ -116,8 +116,6 @@ namespace sw::editor
     public:
         /** @brief 패널 필터용으로 보관하는 최근 줄 수입니다. 넘으면 오래된 줄부터 버리며, 에디터 로그에는 모두 남습니다. */
         static constexpr size_t kMaxLogLine = 4000;
-        /** @brief 서버(전용 서버 · 리슨 호스트)의 프로세스 번호입니다. 클라이언트는 1 부터입니다. */
-        static constexpr int32 kServerProcessIndex = 0;
         /** @brief 합친 트레이스의 파일 이름입니다. */
         static constexpr const utf8* kMergedTraceFileName = "merged.trace.json";
         /** @brief 세션이 띄운 전용 서버가 남기는 틱별 상태 해시 이력의 길이입니다(`-gv_stateHashHistory`, Sync 탭이 읽는다). 60 Hz 로 1 분입니다. */

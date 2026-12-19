@@ -33,13 +33,11 @@ namespace sw::editor
     private:
         // Wayland 입력 값 · 번호를 ImGui 로 옮기는 표입니다(이 파일은 Wayland 헤더 없이 짓는다 — 번호만 상수로 둔다). keysym 은 X11 KeySym 과 번호가 같아 키 표는 `InputKeyTable` 하나를 쓴다.
         // 리눅스 입력 이벤트 버튼 번호(`linux/input-event-codes.h` 의 BTN_*, WaylandInputEvent::_button).
-        static constexpr uint32 kButtonLeft        = 0x110;
-        static constexpr uint32 kButtonRight       = 0x111;
-        static constexpr uint32 kButtonMiddle      = 0x112;
-        static constexpr uint32 kButtonSide        = 0x113; ///< 뒤로
-        static constexpr uint32 kButtonExtra       = 0x114; ///< 앞으로
-        static constexpr int32  kImGuiMouseBack    = 3;     // ImGuiKey_MouseX1
-        static constexpr int32  kImGuiMouseForward = 4;     // ImGuiKey_MouseX2
+        static constexpr uint32 kButtonLeft   = 0x110;
+        static constexpr uint32 kButtonRight  = 0x111;
+        static constexpr uint32 kButtonMiddle = 0x112;
+        static constexpr uint32 kButtonSide   = 0x113; ///< 뒤로
+        static constexpr uint32 kButtonExtra  = 0x114; ///< 앞으로
 
         /** @brief 리눅스 버튼 번호를 ImGui 마우스 버튼 번호로 바꿉니다. 모르는 버튼은 -1 입니다. */
         static int32 mapButton( uint32 button )
@@ -196,7 +194,7 @@ namespace sw::editor
     {
         if ( window.getSurfaceKind() == NativeSurfaceKind::Wayland )
             return make_unique<ImGuiWaylandPlatformBackend>();
-        return createPlatformBackend();
+        return ImGuiLinuxPlatformBackendBase::createX11();
     }
 } // namespace sw::editor
 #endif

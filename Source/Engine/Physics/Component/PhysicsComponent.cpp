@@ -245,16 +245,39 @@ namespace sw
         return quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, angle );
     }
 
+    PhysicsShapeScale PhysicsComponent::computeShapeScale3D( const float3& scale )
+    {
+        const float3      absScale{ MathUtil::abs( scale._x ), MathUtil::abs( scale._y ), MathUtil::abs( scale._z ) };
+        PhysicsShapeScale result{};
+        result._halfExtents   = absScale;
+        result._radius        = MathUtil::max( absScale._x, absScale._z );
+        result._sphereRadius  = MathUtil::max( result._radius, absScale._y );
+        result._capsuleRadius = result._radius;
+        result._halfHeight    = absScale._y;
+        return result;
+    }
+
+    PhysicsShapeScale PhysicsComponent::computeShapeScale2D( const float3& scale )
+    {
+        const float32     absX = MathUtil::abs( scale._x );
+        const float32     absY = MathUtil::abs( scale._y );
+        PhysicsShapeScale result{};
+        result._halfExtents   = float3{ absX, absY, 1.0f };
+        result._radius        = MathUtil::max( absX, absY );
+        result._sphereRadius  = result._radius;
+        result._capsuleRadius = absX;
+        result._halfHeight    = absY;
+        return result;
+    }
+
     PhysicsShapeDesc3D PhysicsComponent::makeScaledShape( const PhysicsShapeDesc3D& shape, const float3& scale )
     {
-        const float3       absScale{ MathUtil::abs( scale._x ), MathUtil::abs( scale._y ), MathUtil::abs( scale._z ) };
-        const float32      radiusScale  = absScale._x > absScale._z ? absScale._x : absScale._z;
-        const float32      uniformScale = radiusScale > absScale._y ? radiusScale : absScale._y;
-        PhysicsShapeDesc3D scaled       = shape;
-        scaled._halfExtents             = float3::multiply( shape._halfExtents, absScale );
-        scaled._radius                  = shape._type == PhysicsShapeType3D::Sphere ? shape._radius * uniformScale : shape._radius * radiusScale;
-        scaled._halfHeight              = shape._halfHeight * absScale._y;
-        scaled._localPosition           = float3::multiply( shape._localPosition, scale );
+        const PhysicsShapeScale shapeScale = computeShapeScale3D( scale );
+        PhysicsShapeDesc3D      scaled     = shape;
+        scaled._halfExtents                = float3::multiply( shape._halfExtents, shapeScale._halfExtents );
+        scaled._radius                     = shape._radius * ( shape._type == PhysicsShapeType3D::Sphere ? shapeScale._sphereRadius : shapeScale._radius );
+        scaled._halfHeight                 = shape._halfHeight * shapeScale._halfHeight;
+        scaled._localPosition              = float3::multiply( shape._localPosition, scale );
         for ( float3& point : scaled._listPoint )
         {
             point = float3::multiply( point, scale );
@@ -264,14 +287,12 @@ namespace sw
 
     PhysicsShapeDesc2D PhysicsComponent::makeScaledShape( const PhysicsShapeDesc2D& shape, const float3& scale )
     {
-        const float32      absX        = MathUtil::abs( scale._x );
-        const float32      absY        = MathUtil::abs( scale._y );
-        const float32      radiusScale = absX > absY ? absX : absY;
-        PhysicsShapeDesc2D scaled      = shape;
-        scaled._halfExtents            = float2{ shape._halfExtents._x * absX, shape._halfExtents._y * absY };
-        scaled._radius                 = shape._type == PhysicsShapeType2D::Capsule ? shape._radius * absX : shape._radius * radiusScale;
-        scaled._halfHeight             = shape._halfHeight * absY;
-        scaled._localPosition          = float2{ shape._localPosition._x * scale._x, shape._localPosition._y * scale._y };
+        const PhysicsShapeScale shapeScale = computeShapeScale2D( scale );
+        PhysicsShapeDesc2D      scaled     = shape;
+        scaled._halfExtents                = float2{ shape._halfExtents._x * shapeScale._halfExtents._x, shape._halfExtents._y * shapeScale._halfExtents._y };
+        scaled._radius                     = shape._radius * ( shape._type == PhysicsShapeType2D::Capsule ? shapeScale._capsuleRadius : shapeScale._radius );
+        scaled._halfHeight                 = shape._halfHeight * shapeScale._halfHeight;
+        scaled._localPosition              = float2{ shape._localPosition._x * scale._x, shape._localPosition._y * scale._y };
         for ( float2& point : scaled._listPoint )
         {
             point = float2{ point._x * scale._x, point._y * scale._y };

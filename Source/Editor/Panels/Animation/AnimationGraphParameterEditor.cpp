@@ -50,9 +50,9 @@ namespace sw::editor
         {
             fixed_string<constant::buffer::kMax32> label;
             label.assignFormatTruncated( "Add %#", getEnumName( kind ) );
-            if ( kind != AnimationParameterKind::Float )
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, label.c_str() } ) )
+            const EditorButtonDesc addDesc{ EditorButtonShape::SmallText, label.c_str() };
+            const bool             bAdd = kind != AnimationParameterKind::Float ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
+            if ( bAdd )
             {
                 AnimationGraphEditModel::addParameter( inoutGraph, recorder, kind );
                 bEdited = true;
@@ -85,19 +85,11 @@ namespace sw::editor
 
                 // 이름: 치는 동안은 버퍼에 두고 칸을 떠날 때 한 번 바꾼다(쓰는 칸도 함께 따라간다).
                 ImGui::TableNextColumn();
-                const uint32 fieldID = ImGui::GetID( "##name" );
-                string&      text    = _nameDraft.prepare( fieldID, entry._name.view() );
-                (void)EditorWidgets::drawTextField( "##name", text, EditorWidth::fill() );
-                if ( ImGui::IsItemActivated() )
-                    _nameDraft.onActivated( fieldID, text );
-                if ( ImGui::IsItemDeactivated() )
+                string newName;
+                if ( EditorWidgets::drawCommittedText( "##name", _nameDraft, entry._name.view(), newName ) )
                 {
-                    if ( ImGui::IsItemDeactivatedAfterEdit() && text != entry._name.view() )
-                    {
-                        AnimationGraphEditModel::renameParameter( inoutGraph, recorder, entry._name, hashed_string( text.c_str() ) );
-                        bEdited = true;
-                    }
-                    _nameDraft.onDeactivated( fieldID );
+                    AnimationGraphEditModel::renameParameter( inoutGraph, recorder, entry._name, hashed_string( newName.c_str() ) );
+                    bEdited = true;
                 }
                 EditorAutomationMarks::recordFormat( "animationGraph.parameter.%#.name", static_cast<uint64>( index ) );
 
@@ -151,7 +143,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax32> useText;
                 useText.assignFormat( "%#", useCount );
                 ImGui::AlignTextToFramePadding();
-                ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( useText.c_str() ).x );
+                EditorChrome::alignNextRight( ImGui::CalcTextSize( useText.c_str() ).x );
                 if ( useCount == 0 )
                     ImGui::TextDisabled( "%s", useText.c_str() );
                 else

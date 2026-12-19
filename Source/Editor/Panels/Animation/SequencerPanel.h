@@ -57,6 +57,20 @@ namespace sw::editor
         const SequenceEditModel& getDocument() const { return _document; }
         /** @brief 바인딩 문맥(이 시퀀스를 트는 플레이어)에서 묶이지 않은 바인딩 수입니다. 문맥이 없으면 모든 바인딩입니다. */
         [[nodiscard]] uint32 countUnboundBindings() const;
+        /** @brief 문서의 바인딩 수입니다(감시 값 `Editor.SequencerBindingCount`). */
+        size_t countBindings() const { return _document._asset._listBinding.size(); }
+        /** @brief 문서의 구간 항목 수입니다(카메라 컷 포함, 감시 값 `Editor.SequencerItemCount`). */
+        size_t countItems() const { return _document._asset._listItem.size(); }
+        /** @brief 문서의 카메라 컷 수입니다(컷 차선, 감시 값 `Editor.SequencerCutCount`). */
+        [[nodiscard]] size_t countCuts() const;
+        /** @brief 키 띠에서 고른 키 수입니다(감시 값 `Editor.SequencerSelectedKeyCount`). */
+        size_t countSelectedKeys() const { return _document.getSelectedKeys().size(); }
+        /** @brief 오류 배지가 붙은 트랙 수입니다(감시 값 `Editor.SequencerTrackIssueCount`). */
+        uint32 countTrackIssues() const { return _document.countTrackIssues(); }
+        /** @brief 고른 키 트랙 번호입니다. 없으면 -1 입니다(감시 값 `Editor.SequencerSelectedTrack`). */
+        int32 getSelectedTrack() const { return _document.getSelectedTrack(); }
+        /** @brief 키 띠 · 컷 차선이 보이는 프레임 폭입니다. 확대하면 준다(감시 값 `Editor.SequencerViewFrameSpan`). */
+        int32 getViewFrameSpan() const { return _document.getViewFrameSpan(); }
         /** @brief 시간 막대의 지금 프레임입니다(감시 값 `Editor.SequencerFrame`). */
         int32 getCurrentFrame() const { return _currentFrame; }
         /** @brief 미리보기가 재생 중이고 일시정지가 아니면 true 입니다(감시 값 `Editor.SequencerPlaying`). */

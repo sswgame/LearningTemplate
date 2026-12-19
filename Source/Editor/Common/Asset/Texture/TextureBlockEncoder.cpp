@@ -24,9 +24,7 @@ namespace sw::editor
         struct TextureBlockEncoderInternal
         {
             static constexpr uint32 kBlockSize = 4;
-            /** @brief 띠 하나의 화소 행 수입니다(블록 높이의 배수) — BC 압축의 띠(`TextureImporter` `BandCompressJob`)와 같은 크기다. */
-            static constexpr uint32 kBandRows = 64;
-            static_assert( kBandRows % kBlockSize == 0, "bands must cover whole 4x4 block rows" );
+            static constexpr uint32 kBandRows  = TextureBlockEncoder::kBandRows;
 
             /** @brief 밉의 가로 띠 하나입니다. */
             struct Band
@@ -180,17 +178,7 @@ namespace sw::editor
             Internal::encodeETC( linearFormat, band._pRGBA, width, band._rowCount, band._pOut );
             band._bEncoded = true;
         };
-        if ( pTaskManager != nullptr )
-        {
-            TaskSubsystem::parallelFor( pTaskManager, span<Internal::Band>( listBand ), ParallelSchedule::serialBelow( 2 ), encodeBand );
-        }
-        else
-        {
-            for ( Internal::Band& band : listBand )
-            {
-                encodeBand( 0, band );
-            }
-        }
+        TaskSubsystem::parallelFor( pTaskManager, span<Internal::Band>( listBand ), ParallelSchedule::serialBelow( 2 ), encodeBand );
         for ( const Internal::Band& band : listBand )
         {
             if ( band._bEncoded )

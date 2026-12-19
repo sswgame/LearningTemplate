@@ -43,6 +43,10 @@ namespace sw::editor
 
         /** @brief 이름으로 속성의 인덱스를 찾습니다(대소문자 구분). 없으면 비어 있습니다. */
         optional<uint32> findAttribute( string_view name ) const;
+        /** @brief 속성 @p name 의 값입니다. 없으면 nullptr 입니다(빈 값과 가른다). */
+        const string* findAttributeValue( string_view name ) const;
+        /** @brief 속성 @p name 의 값입니다. 없으면 빈 글입니다. */
+        string_view getAttributeValue( string_view name ) const;
     };
 } // namespace sw::editor
 
@@ -79,6 +83,16 @@ namespace sw::editor
         bool isRowElement( int32 index ) const { return hasElement( index ) && _listElement[static_cast<size_t>( index )]._parent == getRootIndex(); }
         /** @brief 루트의 자식(테이블의 행)을 문서 순서로 반환합니다. */
         const vector<int32>& getRowIndices() const { return _listElement[static_cast<size_t>( getRootIndex() )]._listChild; }
+        /** @brief @p element 의 자식 가운데 이름이 @p name 인 첫 원소 번호입니다. 없으면 비어 있습니다. */
+        optional<int32> findChildIndex( const CatalogXMLElement& element, string_view name ) const;
+        /** @brief `findChildIndex` 의 원소입니다. 없으면 nullptr 입니다. */
+        const CatalogXMLElement* findChild( const CatalogXMLElement& element, string_view name ) const
+        {
+            const optional<int32> index = findChildIndex( element, name );
+            return index.has_value() ? &getElement( *index ) : nullptr;
+        }
+        /** @brief @p offset 가 있는 줄의 앞쪽 공백(들여쓰기)입니다. */
+        static string readLineIndent( string_view text, size_t offset );
 
         // ------------------------------------------------------------------------------
         // 원문 편집 — 위치는 `parse` 가 낸 것을 넘깁니다. 고친 뒤에는 새 원문을 다시 `parse` 합니다.

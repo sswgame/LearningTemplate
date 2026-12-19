@@ -159,8 +159,6 @@ namespace sw::editor
         void markTranslationEdited( LocalizationRecord& record, size_t cultureIndex );
         /** @brief 글을 고치지 않고 낡음 · 검토 표시를 걷습니다. 원문이 바뀌었어도 번역이 그대로 맞을 때입니다. 낡음 · 검토가 아니면 아무 일도 하지 않습니다. */
         void confirmTranslation( LocalizationRecord& record, size_t cultureIndex );
-        /** @brief 문화권 @p cultureIndex 에서 지금 원문의 번역인 레코드 수입니다(표 머리의 진행도). */
-        uint32 countCurrentTranslations( size_t cultureIndex ) const;
         /**
          * @brief 키 @p key 의 빈 레코드를 더합니다(Add Key 단추). 키가 비었거나 테이블이 없거나 이미 있거나 도구가 도는 중이면 더하지 않습니다.
          * @return 더했으면 true 입니다(입력란을 비운다).

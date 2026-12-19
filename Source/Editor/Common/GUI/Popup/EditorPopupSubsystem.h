@@ -22,7 +22,7 @@ namespace sw::editor
     {
         string                         _id;
         unique_ptr<EditorPopup>        _pInstance;
-        const EditorPopupRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 줄(직접 registerPopup 한 것은 nullptr)
+        const EditorPopupRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 줄(팝업은 등록 줄로만 만든다)
     };
 } // namespace sw::editor
 
@@ -73,21 +73,6 @@ namespace sw::editor
             registerDefaultPopups();
         }
 
-        /** @brief 지금 에디터 범위의 팝업 관리자입니다. 에디터가 서 있을 때만 부른다. 팝업 View 가 작업 공간 헤더(`EditorSubsystems.h`) 없이 찾는 창구다(`docs/agents/EditorUI.md` MVVM). */
-        [[nodiscard]] static EditorPopupSubsystem& getInEditorScope();
-
-        /** @brief 팝업을 그 ID 로 올립니다. 같은 ID 가 이미 있으면 오류를 남기고 false 입니다(먼저 것을 둔다). */
-        [[nodiscard]] bool registerPopup( unique_ptr<EditorPopup> pPopup );
-
-        /** @brief @p TPopup 을 만들어 올립니다. 거절되면 nullptr 입니다. */
-        template <typename TPopup, typename... TArgs>
-        TPopup* registerPopup( TArgs&&... args )
-        {
-            unique_ptr<TPopup> pPopup = make_unique<TPopup>( std::forward<TArgs>( args )... );
-            TPopup*            pRaw   = pPopup.get();
-            return registerPopup( std::move( pPopup ) ) ? pRaw : nullptr;
-        }
-
         EditorPopup* findPopup( string_view id );
 
         template <typename TPopup>
@@ -104,7 +89,7 @@ namespace sw::editor
         void drawOpenPopups();
         /** @brief `SW_EDITOR_POPUP` 으로 등록된 팝업을 순서대로 만들어 둡니다. 두 번째 부름부터는 등록 목록과 맞추기만 합니다. */
         void registerDefaultPopups();
-        /** @brief 등록 목록과 맞춥니다. 새 줄은 만들고 사라진 줄의 팝업은 지웁니다. 세대가 같으면 바로 돌아갑니다. */
+        /** @brief 등록 목록과 맞춥니다. 새 줄은 만들고(같은 ID 가 이미 있으면 오류를 남기고 먼저 것을 둔다) 사라진 줄의 팝업은 지웁니다. 세대가 같으면 바로 돌아갑니다. */
         void syncWithRegistry();
         void clear();
 

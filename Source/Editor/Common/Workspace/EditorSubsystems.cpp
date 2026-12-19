@@ -7,6 +7,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/EditorSubsystem.h"
@@ -22,13 +23,10 @@
 
 #include <atomic>
 
-namespace sw
-{
-    class IEditor;
-} // namespace sw
-
 namespace sw::editor
 {
+    class ImGuiEditor;
+
     /**
      * @class EditorFocusSubsystem
      * @brief 에디터가 지금 겨누는 대상(초점 Undo 스택 · 초점 선택)과 미리보기 씬의 선택 목록입니다 — `getFocusedCommandStack` · `getFocusedSelection` · `registerPreviewSelection` 의 상태.
@@ -132,8 +130,8 @@ namespace sw::editor
 
     bool isEditorShellActive()
     {
-        // 셸이 범위에 건 자기 인터페이스로 가른다. 있는지만 보므로 셸 헤더를 include 하지 않는다.
-        return findSubsystemFrom<IEditor>( findEditorScope() ) != nullptr;
+        // 셸이 범위에 건 자신으로 가른다. 있는지만 보므로 셸 헤더를 include 하지 않는다.
+        return findSubsystemFrom<ImGuiEditor>( findEditorScope() ) != nullptr;
     }
 
     namespace internal
@@ -192,6 +190,15 @@ namespace sw::editor
         if ( pFocus != nullptr && pFocus->_pFocusedSelection != nullptr )
             return pFocus->_pFocusedSelection;
         return findMainSceneSelectionInScope();
+    }
+
+    vector<GameObject*> collectFocusedSelectedObjects()
+    {
+        vector<GameObject*>             listObject;
+        const EditorSelectionSubsystem* pSelection = getFocusedSelection();
+        if ( pSelection != nullptr )
+            pSelection->getSelectedObjects( listObject );
+        return listObject;
     }
 
     void setFocusedSelection( EditorSelectionSubsystem* pSelection )
@@ -283,19 +290,27 @@ namespace sw::editor
         return ( pManager != nullptr && handle.isValid() ) ? pManager->resolveGameObject( handle ) : nullptr;
     }
 
-    GameObjectHandle spawnPreviewSubject( Scene& scene, const utf8* pName, void ( *addComponent )( GameObject& subject ) )
-    {
-        GameObjectManager* pManager = scene.getObjectManager();
-        GameObject*        pSubject = pManager != nullptr ? pManager->createGameObject( hashed_string( pName ) ) : nullptr;
-        if ( pSubject == nullptr )
-            return GameObjectHandle{};
-        addComponent( *pSubject );
-        return pSubject->getHandle();
-    }
-
     GameObject* findActiveObject( uint64 objectID )
     {
         return findObjectInScene( getActiveScene(), objectID );
+    }
+
+    GameObject* spawnPreviewSubject( Scene& scene )
+    {
+        GameObjectManager* pManager = scene.getObjectManager();
+        return pManager != nullptr ? pManager->createGameObject( hashed_string( "PreviewSubject" ) ) : nullptr;
+    }
+
+    void findObjectsByID( GameObjectManager& manager, span<const uint64> listObjectID, vector<GameObject*>& outListObject )
+    {
+        outListObject.clear();
+        outListObject.reserve( listObjectID.size() );
+        for ( const uint64 objectID : listObjectID )
+        {
+            GameObject* pObject = objectID != 0 ? manager.findGameObjectByID( objectID ) : nullptr;
+            if ( pObject != nullptr )
+                outListObject.push_back( pObject );
+        }
     }
 
     GameObject* findGameObject( GameObjectHandle handle )

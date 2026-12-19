@@ -16,16 +16,7 @@ namespace sw::editor
     namespace
     {
         /** @brief 오디오 — 이퀄라이저 막대 썸네일. */
-        class AudioAssetTypeActions final : public IEditorAssetTypeActions
-        {
-        public:
-            bool drawThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition ) const override
-            {
-                return EditorAssetThumbnailRenderer::drawAudio( pDrawList, minPosition, maxPosition );
-            }
-        };
-
-        const AudioAssetTypeActions s_audioActions{};
+        const EditorThumbnailActions s_audioActions{ &EditorAssetThumbnailRenderer::drawAudio };
 
         /** @brief 음성 원본 규칙입니다. 음성도 소리라 종류는 오디오이고, 바뀌면 의존 산출물인 비즘 트랙을 다시 굽는다(유니티 AssetPostprocessor 의 의존 재임포트 자리). */
         struct AudioAssetTypesInternal
@@ -46,6 +37,5 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_ASSET_TYPE( Audio, AudioClipData::kAssetType.getNameText(), 600, "Audio", "Audio", nullptr, SW_EDITOR_ICON_NAME( "Audio" ), SW_THEME_COLOR_KEY( "Asset", "Audio" ), true, true, kArrAudioRule,
-                          SW_COUNT_OF( kArrAudioRule ), nullptr, &s_audioActions );
+    SW_EDITOR_ASSET_TYPE( Audio, AudioClipData::kAssetType.getNameText(), 600, "Audio", "Audio", nullptr, SW_EDITOR_ICON_NAME( "Audio" ), SW_THEME_COLOR_KEY( "Asset", "Audio" ), true, true, kArrAudioRule, nullptr, &s_audioActions );
 } // namespace sw::editor

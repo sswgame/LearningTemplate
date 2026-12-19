@@ -11,6 +11,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Catalog/Model/ReflectedXMLDocument.h"
 #include "Editor/Panels/Scene/Model/PropertyShapeViewModel.h"
@@ -242,8 +243,7 @@ namespace sw::editor
             outStatus = SW_LOCKEY( "EdStatus", "PhysicsAssetReadFailed" );
             return ToolAssetLoadResult::Malformed;
         }
-        const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( path ) ? optional<DiskPath>{ FileUtil::toDiskPath( path ) }
-                                                                                   : editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( path );
         outStaged._diskPath               = diskPath.has_value() ? *diskPath : DiskPath{};
         outStaged._bTextRead              = diskPath.has_value() && FileUtil::readTextFile( *diskPath, outStaged._text ).has_value() ? SW_TRUE : SW_FALSE;
         return ToolAssetLoadResult::Loaded;

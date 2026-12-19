@@ -74,4 +74,22 @@ SW_TEST_CASE( StringUtilTest, WipeSecretOverwritesTheBytes )
     }
 }
 
+/** @brief [StringUtilTest] 바이트 글은 1 KiB 아래를 B 로, 그 위를 1024 배 단위의 소수 둘째 자리로 쓴다(메모리 · 프로파일러 창이 같은 글을 보인다) */
+SW_TEST_CASE( StringUtilTest, FormatByteSizePicksTheUnit )
+{
+    SW_EXPECT_EQUAL( string_view( "1023 B" ), string_view( StringUtil::formatByteSize( 1023 ) ) );
+    SW_EXPECT_EQUAL( string_view( "1.50 KB" ), string_view( StringUtil::formatByteSize( 1536 ) ) );
+    SW_EXPECT_EQUAL( string_view( "2.00 MB" ), string_view( StringUtil::formatByteSize( uint64{ 2 } * 1024 * 1024 ) ) );
+    SW_EXPECT_EQUAL( string_view( "3.00 GB" ), string_view( StringUtil::formatByteSize( uint64{ 3 } * 1024 * 1024 * 1024 ) ) );
+}
+
+SW_TEST_CASE( StringUtilTest, CountsCodepointsAndTheirByteOffset )
+{
+    const string_view text = "a\xED\x95\x9C\xF0\x9F\x98\x80"; // a, 한, 이모지(1 · 3 · 4 바이트)
+    SW_EXPECT_EQUAL( 3u, StringUtil::countCodepoints( text ) );
+    SW_EXPECT_EQUAL( 0u, StringUtil::countCodepoints( string_view{} ) );
+    SW_EXPECT_EQUAL( size_t{ 4 }, StringUtil::findCodepointOffset( text, 2 ) );
+    SW_EXPECT_EQUAL( text.size(), StringUtil::findCodepointOffset( text, 9 ) );
+}
+
 SW_TEST_FILE_END()

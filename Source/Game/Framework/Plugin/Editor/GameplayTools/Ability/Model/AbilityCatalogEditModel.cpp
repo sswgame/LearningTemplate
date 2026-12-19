@@ -40,13 +40,6 @@ namespace sw::editor
 
             static const utf8* getNameAttribute( AbilityEntryKind kind ) { return kArrNameAttribute[kind]; }
 
-            /** @brief 원소의 속성 값입니다. 없으면 nullptr 입니다. */
-            static const string* findAttribute( const CatalogXMLElement& element, string_view name )
-            {
-                const optional<uint32> index = element.findAttribute( name );
-                return index.has_value() ? &element._listAttribute[*index]._value : nullptr;
-            }
-
             /** @brief @p tag 가 @p presentationTag 이거나 그 자손이면(`A.B` 는 `A` 의 자손) true 입니다. 큐는 가장 가까운 조상 태그의 연출로 간다. */
             static bool isTagOrDescendant( string_view tag, string_view presentationTag )
             {
@@ -144,7 +137,7 @@ namespace sw::editor
             {
                 if ( row._name != AbilityCatalogEditModelInternal::kArrElementName[kind] )
                     continue;
-                const string* pName = AbilityCatalogEditModelInternal::findAttribute( row, AbilityCatalogEditModelInternal::getNameAttribute( kind ) );
+                const string* pName = row.findAttributeValue( AbilityCatalogEditModelInternal::getNameAttribute( kind ) );
                 _listEntry.push_back( AbilityCatalogEntry{ pName != nullptr ? *pName : string{}, element, kind } );
             }
         }
@@ -195,7 +188,7 @@ namespace sw::editor
             const AbilityCatalogEntry& entry = _listEntry[static_cast<size_t>( entryIndex )];
             const CatalogXMLElement&   row   = parsed.getElement( entry._element );
             // `_base` 는 같은 종류의 부모 항목이다(항목 상속).
-            if ( AbilityCatalogEditModelInternal::findAttribute( row, DataInheritance::kBaseAttribute ) != nullptr )
+            if ( row.findAttributeValue( DataInheritance::kBaseAttribute ) != nullptr )
                 addReference( entryIndex, entry._element, DataInheritance::kBaseAttribute, "base", entry._kind, true );
             if ( entry._kind == AbilityEntryKind::Ability )
             {
@@ -216,8 +209,8 @@ namespace sw::editor
                 else if ( entry._kind == AbilityEntryKind::Ability && childElement._name == "Param" )
                 {
                     // 클래스가 이름으로 읽는 값이다 — 이펙트 id 와 같을 때만 연결로 둔다(문제로 세지 않는다).
-                    const string* pText = AbilityCatalogEditModelInternal::findAttribute( childElement, "text" );
-                    const string* pName = AbilityCatalogEditModelInternal::findAttribute( childElement, "name" );
+                    const string* pText = childElement.findAttributeValue( "text" );
+                    const string* pName = childElement.findAttributeValue( "name" );
                     if ( pText != nullptr && findEntry( AbilityEntryKind::Effect, *pText ).has_value() )
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder;

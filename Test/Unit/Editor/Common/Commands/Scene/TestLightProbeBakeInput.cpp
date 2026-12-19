@@ -24,6 +24,24 @@ namespace
 {
     using GPUTestLight = test::GPUTestLight;
 
+    /** @brief 베이크 도우미입니다. */
+    struct LightProbeBakerTestInternal
+    {
+        /** @brief 격자 전체를 한 번에 베이크합니다. 에디터는 프레임마다 나눠 굽는다(`LightProbeBakeJob`) — 결과는 같다. */
+        static expected<void> bakeGrid( const LightProbeGridLayout& layout, const LightProbeBakeInput& input, LightProbeGrid& outGrid )
+        {
+            outGrid.clear();
+            LightProbeBakeJob job;
+            expected<void>    begun = job.begin( layout, input );
+            if ( begun.has_value() == false )
+                return begun;
+            (void)job.step( job.getProbeCount() );
+            if ( job.takeGrid( outGrid ) == false )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "the light probe bake did not finish" } );
+            return {};
+        }
+    };
+
     /**
      * @brief 물리 씬 — 높이 0 의 무한한 바닥(위를 향한다) 하나입니다. 베이크가 쓰는 질의(레이캐스트)만 답하고 나머지는 닿지 않습니다.
      * @details 실제 물리 백엔드 없이 가림 · 튕김의 식을 본다. 바닥보다 아래에서 쏘거나 위로 쏜 레이는 닿지 않는다.
@@ -117,7 +135,7 @@ SW_TEST_CASE( LightProbeBakerTest, RefusesToBakeWithoutPhysics )
     layout._countY  = 2;
     layout._countZ  = 2;
     sw::LightProbeGrid grid{};
-    SW_EXPECT_FALSE( sw::LightProbeBakeInput::bakeGrid( layout, input, grid ) );
+    SW_EXPECT_FALSE( LightProbeBakerTestInternal::bakeGrid( layout, input, grid ) );
     SW_EXPECT_TRUE( grid._listProbe.empty() );
 }
 
@@ -133,7 +151,7 @@ SW_TEST_CASE( LightProbeBakerTest, BakesSkyAboveAndFloorBounceBelow )
     fixture._input._sky._groundColor  = sw::float3{ 0.0f, 0.0f, 1.0f };
     fixture._input._sky._intensity    = 1.0f;
     sw::LightProbeGrid grid{};
-    SW_REQUIRE_TRUE( sw::LightProbeBakeInput::bakeGrid( fixture._layout, fixture._input, grid ) );
+    SW_REQUIRE_TRUE( LightProbeBakerTestInternal::bakeGrid( fixture._layout, fixture._input, grid ) );
     SW_REQUIRE_EQUAL( size_t( 4 ), grid._listProbe.size() );
     const sw::float3 up   = grid._listProbe[0].evaluateRadiance( sw::float3{ 0.0f, 1.0f, 0.0f } );
     const sw::float3 down = grid._listProbe[0].evaluateRadiance( sw::float3{ 0.0f, -1.0f, 0.0f } );
@@ -147,7 +165,7 @@ SW_TEST_CASE( LightProbeBakerTest, BakesSkyAboveAndFloorBounceBelow )
     // 스카이가 없으면(세기 0) 하늘 채널의 계수는 모두 0 이다 — 대신 채울 기본 하늘이 없다.
     FloorBakeFixture noSky;
     sw::LightProbeGrid   darkGrid{};
-    SW_REQUIRE_TRUE( sw::LightProbeBakeInput::bakeGrid( noSky._layout, noSky._input, darkGrid ) );
+    SW_REQUIRE_TRUE( LightProbeBakerTestInternal::bakeGrid( noSky._layout, noSky._input, darkGrid ) );
     for ( uint32 basis = 0; basis < sw::SH9Color::kBasisCount; ++basis )
     {
         SW_EXPECT_EQUAL( 0.0f, darkGrid._listProbe[0]._arrCoefficient[basis * sw::SH9Color::kChannelCount + 2] );
@@ -161,7 +179,7 @@ SW_TEST_CASE( LightProbeBakerTest, SteppedBakeMatchesOneShotBake )
 {
     FloorBakeFixture fixture;
     sw::LightProbeGrid   oneShot{};
-    SW_REQUIRE_TRUE( sw::LightProbeBakeInput::bakeGrid( fixture._layout, fixture._input, oneShot ) );
+    SW_REQUIRE_TRUE( LightProbeBakerTestInternal::bakeGrid( fixture._layout, fixture._input, oneShot ) );
 
     sw::LightProbeBakeJob job;
     SW_REQUIRE_TRUE( job.begin( fixture._layout, fixture._input ) );
@@ -254,7 +272,7 @@ SW_TEST_CASE( LightProbeBakerTest, StaticCollidersOccludeTheEnclosedProbeBeforeP
     layout._countY  = 1;
     layout._countZ  = 1;
     sw::LightProbeGrid grid{};
-    SW_REQUIRE_TRUE( sw::LightProbeBakeInput::bakeGrid( layout, input, grid ) );
+    SW_REQUIRE_TRUE( LightProbeBakerTestInternal::bakeGrid( layout, input, grid ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), grid._listProbe.size() );
 
     const sw::float3 openUp   = grid._listProbe[0].evaluateRadiance( sw::float3{ 0.0f, 1.0f, 0.0f } );

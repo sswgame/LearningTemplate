@@ -13,7 +13,7 @@ namespace sw::editor
         static constexpr const utf8* kArrName[] = {
             "Base.Text", "Base.TextMuted", "Base.Accent", "Base.WindowBg", "Base.PanelBg", "Base.HeaderBg", "Base.FrameBg", "Base.Border",
             "Base.ScrollbarBg", "Base.DockingEmptyBg", "Base.TableRowBgAlt", "Base.OverlayBg", "Base.Highlight", "Base.ToggleInactive",
-            "Base.ToggleActive", "Signal.Success", "Signal.Warning", "Signal.Error", "Signal.Info", "Asset.AnimationClip", "Asset.AnimationGraph",
+            "Base.ToggleActive", "Base.TextOnFill", "Base.Shadow", "Base.SelectionBg", "Signal.Success", "Signal.Warning", "Signal.Error", "Signal.Info", "Asset.AnimationClip", "Asset.AnimationGraph",
             "Asset.Audio", "Asset.Data", "Asset.DialogueGraph", "Asset.Fracture", "Asset.Heightfield", "Asset.LayerWeights", "Asset.Material",
             "Asset.Mesh", "Asset.Prefab", "Asset.Rig", "Asset.Sequence", "Asset.Shader", "Asset.Skeleton", "Asset.SpriteClip", "Asset.Texture",
             "Asset.TileMap", "Asset.UIDocument", "Viewport.SelectionOutline", "Viewport.AxisX", "Viewport.AxisY", "Viewport.AxisZ",
@@ -22,7 +22,7 @@ namespace sw::editor
             "Viewport.BoneSource", "Viewport.BoneReference", "Viewport.BonePose", "Viewport.HandleOutline", "Viewport.ModifierPreview",
             "Viewport.ModifierStage", "Viewport.ModifierAxis", "Viewport.ModifierHover", "Viewport.ModifierRange", "Viewport.LatticeLine",
             "Viewport.LatticePoint", "Viewport.LatticeSelected", "Viewport.ParkGate", "Viewport.ParkTrack", "Viewport.HousingPlot",
-            "Viewport.HousingCell", "InputOverlay.Background", "InputOverlay.Border", "InputOverlay.Title", "InputOverlay.StickBase",
+            "Viewport.HousingCell", "Viewport.GridMinor", "Viewport.GridMajor", "Viewport.OverlayBg", "Viewport.OverlayBorder", "Viewport.Measure", "InputOverlay.Background", "InputOverlay.Border", "InputOverlay.Title", "InputOverlay.StickBase",
             "InputOverlay.StickRing", "InputOverlay.StickDot", "InputOverlay.TriggerTrack", "InputOverlay.TriggerFill", "InputOverlay.ButtonADown",
             "InputOverlay.ButtonAUp", "InputOverlay.ButtonBDown", "InputOverlay.ButtonBUp", "InputOverlay.ButtonXDown", "InputOverlay.ButtonXUp",
             "InputOverlay.ButtonYDown", "InputOverlay.ButtonYUp", "InputOverlay.ButtonLabel", "InputOverlay.ActiveAction",

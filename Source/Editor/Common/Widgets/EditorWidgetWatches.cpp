@@ -26,31 +26,31 @@ namespace sw::editor
         /** @brief 가장 최근에 그린 노드 그래프 캔버스의 노드 수입니다. 대화 그래프, 애니메이션 그래프, 확장의 그래프 문서 패널이 해당합니다. */
         [[nodiscard]] bool tryGetGraphNodeCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( EditorNodeGraph::getDrawnNodeCount() );
+            outValue = static_cast<float64>( EditorNodeGraph::getDrawnState()._nodeCount );
             return true;
         }
 
         [[nodiscard]] bool tryGetGraphAutoLinkCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( EditorNodeGraph::getAutoLinkCount() );
+            outValue = static_cast<float64>( EditorNodeGraph::getDrawnState()._autoLinkCount );
             return true;
         }
 
         [[nodiscard]] bool tryGetGraphAlignedNodeCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( EditorNodeGraph::getAlignedNodeCount() );
+            outValue = static_cast<float64>( EditorNodeGraph::getDrawnState()._alignedNodeCount );
             return true;
         }
 
         [[nodiscard]] bool tryGetGraphCommentCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( EditorNodeGraph::getDrawnCommentCount() );
+            outValue = static_cast<float64>( EditorNodeGraph::getDrawnState()._commentCount );
             return true;
         }
 
         [[nodiscard]] bool tryGetGraphMinimapShown( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = EditorNodeGraph::isMinimapShown() ? 1.0 : 0.0;
+            outValue = EditorNodeGraph::getDrawnState()._bMinimapShown ? 1.0 : 0.0;
             return true;
         }
     } // namespace

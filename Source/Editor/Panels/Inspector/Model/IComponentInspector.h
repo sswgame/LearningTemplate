@@ -27,9 +27,6 @@ namespace sw::editor
         IComponentInspector( const IComponentInspector& )            = delete;
         IComponentInspector& operator=( const IComponentInspector& ) = delete;
 
-        /** @brief 컴포넌트 헤더에 UI 를 더합니다. */
-        virtual void drawHeader( const EditorPropertyGridTarget& /*target*/ ) {}
-
         /** @brief 이 타입 단계의 구역을 그립니다(반사 프로퍼티 앞). 반사 프로퍼티를 통째로 감추지 않습니다. */
         virtual void drawSection( const EditorPropertyGridTarget& /*target*/ ) {}
 

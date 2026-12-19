@@ -86,13 +86,13 @@ namespace sw::editor
         /** @brief 버스 상태를 읽고 피크 표시 값 · 감시 값을 갱신합니다. 버스가 하나라도 있으면 true 입니다. */
         bool refreshBuses( AudioEngine& engine );
         /** @brief 엔진이나 이벤트 라이브러리 세대가 바뀌었으면 이벤트 이름을 다시 모읍니다(사전순). 고른 이벤트가 범위 밖이면 첫 이벤트로 둡니다. */
-        void refreshEventNames( AudioEngine& engine );
+        void refreshEventNames();
 
     private:
         vector<AudioBusStatus> _listBusStatus;
         vector<float32>        _listHeldPeak;        ///< 버스마다 천천히 내려가는 피크 표시 값(선형)
         vector<hashed_string>  _listEventName;       ///< 이름 순. 엔진이나 라이브러리 세대가 바뀔 때만 다시 모은다
-        const AudioEngine*     _pEventNameEngine;    ///< `_listEventName` 을 모은 엔진(엔진이 새로 뜨면 세대가 다시 1 부터라 함께 본다)
+        const void*            _pEventNameEngine;    ///< `_listEventName` 을 모은 엔진의 표지(엔진이 새로 뜨면 세대가 다시 1 부터라 함께 본다, `AudioEventEditModel::collectEventNamesIfChanged`)
         uint32                 _eventNameGeneration; ///< `_listEventName` 을 모은 때의 `AudioEngine::getEventLibraryGeneration`
         ListSelection          _selectedEvent;
     };

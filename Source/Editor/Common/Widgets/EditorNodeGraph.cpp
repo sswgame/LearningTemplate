@@ -104,12 +104,16 @@ namespace sw::editor
 
     EditorNodeGraph::~EditorNodeGraph()
     {
-        destroyContext();
+        shutdown();
     }
 
     void EditorNodeGraph::shutdown()
     {
-        destroyContext();
+        if ( _pEditor != nullptr )
+        {
+            ed::DestroyEditor( _pEditor );
+            _pEditor = nullptr;
+        }
     }
 
     void EditorNodeGraph::ensureContext( const utf8* pStateFileName )
@@ -129,15 +133,6 @@ namespace sw::editor
         }
 
         _pEditor = ed::CreateEditor( &config );
-    }
-
-    void EditorNodeGraph::destroyContext()
-    {
-        if ( _pEditor != nullptr )
-        {
-            ed::DestroyEditor( _pEditor );
-            _pEditor = nullptr;
-        }
     }
 
     bool EditorNodeGraph::beginCanvas( const utf8* pCanvasID, const utf8* pStateFileName, const utf8* pMarkScope )
@@ -251,7 +246,7 @@ namespace sw::editor
         drawViewBar();
         if ( _bMinimapVisible )
             drawMinimap();
-        recordMinimapShown( _bMinimapVisible );
+        getDrawnState()._bMinimapShown = _bMinimapVisible != SW_FALSE;
         ed::SetCurrentEditor( nullptr );
         _bindModuleCopy( nullptr );
     }
@@ -331,8 +326,8 @@ namespace sw::editor
             }
             alignedCount = static_cast<uint32>( listRect.size() );
         }
-        recordAlignedNodeCount( alignedCount );
-        _pendingAlign = EditorGraphAlign::Count;
+        getDrawnState()._alignedNodeCount = alignedCount;
+        _pendingAlign                     = EditorGraphAlign::Count;
     }
 
     bool EditorNodeGraph::drawComments( vector<GraphCommentBox>& listComment, bool bSeed )
@@ -346,7 +341,7 @@ namespace sw::editor
         ed::PushStyleColor( ed::StyleColor_NodeBorder, EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Border" ) ) );
         for ( const GraphCommentBox& comment : listComment )
         {
-            const ed::NodeId nodeID{ static_cast<uintptr_t>( kCommentNodeIDBase + comment._id ) };
+            const ed::NodeId nodeID = EditorNodeGraphID::toNodeID( kCommentNodeIDBase + comment._id );
             if ( ContainerUtil::contains( _uniqueSeededComment, comment._id ) == false )
             {
                 ed::SetNodePosition( nodeID, ImVec2{ comment._position._x, comment._position._y } );
@@ -359,7 +354,7 @@ namespace sw::editor
             ed::EndNode();
         }
         ed::PopStyleColor( 2 );
-        recordCommentCount( static_cast<uint32>( listComment.size() ) );
+        getDrawnState()._commentCount = static_cast<uint32>( listComment.size() );
 
         // 머리줄을 두 번 누르면 이름 바꾸기(언리얼 Comment 의 제목 고치기).
         const uint32 doubleClicked = static_cast<uint32>( ed::GetDoubleClickedNode().Get() );
@@ -404,7 +399,7 @@ namespace sw::editor
         {
             if ( ContainerUtil::contains( _uniqueSeededComment, comment._id ) == false )
                 continue; // 아직 캔버스에 넣지 않았다 — 데이터가 원본이다
-            const ed::NodeId nodeID{ static_cast<uintptr_t>( kCommentNodeIDBase + comment._id ) };
+            const ed::NodeId nodeID   = EditorNodeGraphID::toNodeID( kCommentNodeIDBase + comment._id );
             const ImVec2     position = ed::GetNodePosition( nodeID );
             const ImVec2     size     = ed::GetGroupSize( nodeID );
             if ( size.x <= 0.0f || size.y <= 0.0f )
@@ -537,7 +532,7 @@ namespace sw::editor
     void EditorNodeGraph::finishCanvas( const uint32 drawnNodeCount )
     {
         applyContentFitIfNeeded();
-        recordDrawnNodeCount( drawnNodeCount );
+        getDrawnState()._nodeCount = drawnNodeCount;
         endCanvas();
     }
 
@@ -633,13 +628,8 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphCommentTip" ) );
             }
             ImGui::SameLine();
-            {
-                const EditorStyleScope toggleColor{
-                    { ImGuiCol_Button, _bMinimapVisible ? SW_THEME_COLOR( "Base", "ToggleActive" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
-                };
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphMinimap" ), "Minimap" ) } ) )
-                    _bMinimapVisible = _bMinimapVisible == false;
-            }
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphMinimap" ), "Minimap" ), _bMinimapVisible != SW_FALSE } ) )
+                _bMinimapVisible = _bMinimapVisible == false;
             EditorAutomationMarks::recordFormat( "%#.view.minimap", _markScope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphMinimapTip" ) );
             const ImVec2 barSize = ImGui::GetWindowSize();
@@ -911,7 +901,7 @@ namespace sw::editor
             if ( findPin( pin._pinID, candidate ) == false || EditorNodeGraphRules::canConnect( _autoLinkPin, sourceInfo, pin._pinID, candidate, outFromPin, outToPin, pReason ) == false )
                 continue;
             _autoLinkPin = 0;
-            recordAutoLink();
+            ++getDrawnState()._autoLinkCount;
             return true;
         }
         // 새 노드가 아직 없거나(다음 프레임에 그린다) 맞는 핀이 없다 — 기다릴 프레임이 다하면 요청을 버린다.
@@ -948,7 +938,7 @@ namespace sw::editor
         const ed::NodeId hovered = ed::GetHoveredNode();
         for ( const EditorGraphNodeIssue& issue : _listNodeIssue )
         {
-            const ed::NodeId nodeID{ static_cast<uintptr_t>( issue._nodeID ) };
+            const ed::NodeId nodeID    = EditorNodeGraphID::toNodeID( issue._nodeID );
             ImDrawList*      pDrawList = ed::GetNodeBackgroundDrawList( nodeID );
             if ( pDrawList == nullptr )
                 continue;

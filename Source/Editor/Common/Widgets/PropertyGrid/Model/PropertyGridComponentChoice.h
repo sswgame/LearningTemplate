@@ -14,7 +14,6 @@
 
 namespace sw
 {
-    struct PropertyInfo;
     struct TypeInfo;
 
     class Component;
@@ -32,8 +31,6 @@ namespace sw::editor
         ComponentHandle _handle; ///< 열거한 컴포넌트의 `getHandle()`. 다른 길로 만들지 않는다
         string          _label;  ///< "오브젝트 이름 / 컴포넌트 키(이름#n)"
 
-        /** @brief 필드의 대상 타입입니다. 타입 핸들이 아니거나(`_handleTargetTypeName` 이 빔) 레지스트리에 없으면 nullptr 입니다. */
-        static const TypeInfo* findTargetType( const TypeRegistry& registry, const PropertyInfo& prop );
         /** @brief 대상 타입 이름(`PropertyInfo` · `FunctionParameterInfo` 의 `_handleTargetTypeName`)의 타입입니다. 비었거나 레지스트리에 없으면 nullptr 입니다. */
         static const TypeInfo* findTargetType( const TypeRegistry& registry, const hashed_string& targetTypeName );
         /** @brief @p manager 에서 @p targetType 이나 그 파생 컴포넌트를 모아 라벨 순으로 정렬해 채웁니다. 비우고 채웁니다. */

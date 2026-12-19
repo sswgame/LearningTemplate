@@ -61,4 +61,21 @@ namespace sw::editor
          */
         virtual void placeInViewport( GameObjectManager* pManager, const utf8* pPath, const EditorPlacementPose& pose ) const;
     };
+
+    /** @brief 썸네일 그리기 함수 하나만 있는 종류의 동작입니다(오디오 · 머티리얼 · 셰이더). 나머지 동작은 일반 동작으로 넘어간다. */
+    class EditorThumbnailActions final : public IEditorAssetTypeActions
+    {
+    public:
+        using DrawFunction = bool ( * )( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition );
+
+        explicit EditorThumbnailActions( DrawFunction pfnDraw )
+            : _pfnDraw{ pfnDraw }
+        {
+        }
+
+        bool drawThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition ) const override { return _pfnDraw( pDrawList, minPosition, maxPosition ); }
+
+    private:
+        DrawFunction _pfnDraw;
+    };
 } // namespace sw::editor

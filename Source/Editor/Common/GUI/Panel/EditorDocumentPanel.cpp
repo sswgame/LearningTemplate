@@ -77,27 +77,19 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "RecentDocuments" ) );
     }
 
-    bool EditorDocumentPanel::drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip )
+    bool EditorDocumentPanel::drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip, EditorButtonShape shape )
     {
         // 패널마다 단추 · 동작 · 표지 · 툴팁을 따로 적으면 저장 단추 하나가 저장 길을 건너뛰기 쉽다(못 읽은 문서 덮어쓰기). 언리얼 FAssetEditorToolkit 의 Save · Reload 도구 줄 자리다.
-        const bool  bSave  = action == EditorDocumentFileAction::Save;
-        const utf8* pLabel = bSave ? SW_LOCKEY( "EdVerb", "Save" ) : SW_LOCKEY( "EdVerb", "Reload" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pLabel ) );
-        const bool bPressed = EditorWidgets::drawButton( { EditorButtonShape::Text, pLabel } );
+        const bool bSave    = action == EditorDocumentFileAction::Save;
+        const bool bIcon    = shape == EditorButtonShape::Icon;
+        bool       bPressed = false;
+        if ( bIcon )
+            bPressed = EditorWidgets::drawInlineButton( { EditorButtonShape::Icon, bSave ? "##documentSave" : "##documentReload", false, bSave ? SW_EDITOR_ICON( "Save" ) : SW_EDITOR_ICON( "Refresh" ), pTooltip } );
+        else
+            bPressed = EditorWidgets::drawInlineButton( { EditorButtonShape::Text, bSave ? SW_LOCKEY( "EdVerb", "Save" ) : SW_LOCKEY( "EdVerb", "Reload" ) } );
         EditorAutomationMarks::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
-        if ( pTooltip != nullptr )
+        if ( bIcon == false && pTooltip != nullptr )
             EditorWidgets::drawTooltip( pTooltip );
-        if ( bPressed )
-            applyDocumentFileAction( action );
-        return bPressed;
-    }
-
-    bool EditorDocumentPanel::drawDocumentFileIconButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip )
-    {
-        const bool bSave = action == EditorDocumentFileAction::Save;
-        EditorChrome::sameLineIfFits( ImGui::GetFrameHeight() ); // 아이콘 단추는 줄 높이의 정사각형이다(`EditorButtonShape::Icon`)
-        const bool bPressed = EditorWidgets::drawButton( { EditorButtonShape::Icon, bSave ? "##documentSave" : "##documentReload", false, bSave ? SW_EDITOR_ICON( "Save" ) : SW_EDITOR_ICON( "Refresh" ), pTooltip } );
-        EditorAutomationMarks::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
         if ( bPressed )
             applyDocumentFileAction( action );
         return bPressed;
@@ -159,27 +151,17 @@ namespace sw::editor
         if ( choice == EditorUnsavedChoice::None )
             return;
 
-        if ( EditorSessionPolicy::shouldSaveBeforeAction( choice ) )
-        {
-            // 저장 순서는 기반 클래스가 정한다. 성공했을 때만 dirty 가 지워진다.
-            if ( saveDocumentAndClearDirty() == false )
-            {
-                _bConfirmSwitch = SW_FALSE;
-                _pendingFocusPath.clear();
-                return;
-            }
-        }
-        if ( EditorSessionPolicy::shouldClearDirtyWithoutSave( choice ) )
-            clearDocumentDirty();
-
-        if ( EditorSessionPolicy::shouldProceedWithAction( choice ) )
-        {
-            acceptFocusedDocument();
+        // 저장 순서는 기반 클래스가 정한다. 성공했을 때만 dirty 가 지워진다.
+        const bool bActionRun = EditorSessionPolicy::applyUnsavedChoice(
+            choice, [this]()
+        { return saveDocumentAndClearDirty(); }, [this]()
+        { clearDocumentDirty(); }, [this]()
+        { acceptFocusedDocument(); } );
+        if ( bActionRun )
             return;
-        }
-
         _bConfirmSwitch = SW_FALSE;
         _pendingFocusPath.clear();
-        restoreFocusAfterCancel();
+        if ( choice == EditorUnsavedChoice::Cancel )
+            restoreFocusAfterCancel();
     }
 } // namespace sw::editor

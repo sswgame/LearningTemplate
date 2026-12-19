@@ -16,11 +16,8 @@
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-
-#include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw::editor
 {
@@ -37,29 +34,6 @@ namespace sw::editor
 
             static DrawState& getDrawState() { return getEditorState<DrawState>(); }
 
-            /** @brief 오브젝트의 씬 컴포넌트 경계를 합친 상자입니다. 경계가 있는 컴포넌트가 없으면 false 입니다. */
-            static bool computeObjectBox( const GameObject& object, AABB& outBox )
-            {
-                bool bAny = false;
-                for ( const Component* pComponent : object.getComponents() )
-                {
-                    const SceneComponent* pScene = pComponent != nullptr && isA<SceneComponent>( pComponent ) ? static_cast<const SceneComponent*>( pComponent ) : nullptr;
-                    AABB                  box{};
-                    const bool            bNoWorldBox = pScene == nullptr || pScene->getWorldBox( box ) == false || box.isValid() == false;
-                    if ( bNoWorldBox )
-                        continue;
-                    if ( bAny == false )
-                    {
-                        outBox = box;
-                        bAny   = true;
-                        continue;
-                    }
-                    outBox._min = float3::min( outBox._min, box._min );
-                    outBox._max = float3::max( outBox._max, box._max );
-                }
-                return bAny;
-            }
-
             static void gather( const EditorViewportVisualizerArgs& /*args*/, EditorVisualizerDrawList& outDrawList )
             {
                 DrawState& drawState     = getDrawState();
@@ -73,7 +47,7 @@ namespace sw::editor
                 for ( const GameObject* pObject : listSelected )
                 {
                     AABB       box{};
-                    const bool bNoObjectBox = pObject == nullptr || pObject->isRenderHidden() || computeObjectBox( *pObject, box ) == false;
+                    const bool bNoObjectBox = pObject == nullptr || pObject->isRenderHidden() || pObject->getWorldBox( box ) == false;
                     if ( bNoObjectBox )
                         continue;
                     outDrawList.addBox( box, selected );
@@ -91,7 +65,7 @@ namespace sw::editor
                 const GameObjectManager* pManager = editor::getActiveObjectManager();
                 const GameObject*        pHovered = pManager != nullptr ? pManager->findGameObjectByID( hoveredID ) : nullptr;
                 AABB                     box{};
-                if ( pHovered == nullptr || computeObjectBox( *pHovered, box ) == false )
+                if ( pHovered == nullptr || pHovered->getWorldBox( box ) == false )
                     return;
                 EditorVisualizerLine hovered{};
                 hovered._thickness = 1.0f;

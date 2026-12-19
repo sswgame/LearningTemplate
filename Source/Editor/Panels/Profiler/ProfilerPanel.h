@@ -69,7 +69,9 @@ namespace sw::editor
         /** @brief 스레드 미니 타임라인 탭을 그립니다. 녹화, 최근 프레임 수, Freeze, 휠 확대, 드래그 이동, 툴팁, 프레임 경계선을 지원합니다. */
         void drawTimelineTab();
         /** @brief 타임라인 탭의 위쪽 막대(녹화 · 프레임 수 · Freeze · Fit · 트레이스 저장)입니다. */
-        void drawTimelineToolbar( bool bRecording );
+        void drawTimelineToolbar();
+        /** @brief 녹화 단추 · 프레임 수 라디오 · Freeze 입니다. 타임라인 탭과 호출 트리 탭이 @p view 로 갈라 같이 씁니다. */
+        void drawRecordingControls( ProfilerRecordingView view );
         /**
          * @brief 타임라인을 시간축 위젯(`EditorTimeline`, 끌기 = 이동)으로 그립니다. 스레드마다 한 행이고, 구간 · 프레임 경계선은 행 그래프로, 마우스 아래 구간은 툴팁으로 보인다.
          * @param listThread 그릴 스레드 목록입니다. 살아 있는 기록에 불러온 트레이스를 겹친 것입니다. 구간 이름은 `ProfilerTimelineViewModel::findSlotName` 이 찾는다.

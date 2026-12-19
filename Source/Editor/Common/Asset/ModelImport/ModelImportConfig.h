@@ -175,8 +175,8 @@ namespace sw::editor
         /** @brief 파일에서 설정을 읽습니다. 규칙 파일은 필수다 — 없거나 읽지 못하면 오류를 남기고 false 입니다(규칙 없이 임포트하면 결과가 말없이 바뀐다). */
         [[nodiscard]] bool loadFromFile( const AbsolutePath& configPath );
 
-        /** @brief 글에서 설정을 읽습니다. 지금 읽는 형식은 JSON 뿐이라 다른 @p format 은 오류입니다. 모르는 키 · 값, 숫자 세 개가 아닌 `translation`, 객체가 아닌 규칙도 오류입니다. */
-        [[nodiscard]] bool load( string_view text, SerializeFormat format );
+        /** @brief 글에서 설정을 읽습니다. 글은 JSON 입니다. 모르는 키 · 값, 숫자 세 개가 아닌 `translation`, 객체가 아닌 규칙도 오류입니다. */
+        [[nodiscard]] bool load( string_view text );
 
         /**
          * @brief 원본 id(예: "raw/game/x/models/a.glb")에 맞는 규칙을 반환합니다. 맞는 규칙이 없으면 기본 규칙(`_bMatched` 거짓)입니다.
@@ -191,6 +191,11 @@ namespace sw::editor
         [[nodiscard]] ModelImportRuleMatch resolveRule( string_view relativePath, const vector<AssetImportOverride>& listOverride ) const;
 
         const vector<ModelImportRule>& getRules() const { return _listRule; }
+        /**
+         * @brief 조건 있는 규칙 중 @p listAssetPath(콘텐츠 루트 기준 원본 경로 — `findMatchingRule` 이 받는 경로) 어느 것에도 맞지 않는 규칙의 이름입니다.
+         * @details 그런 규칙은 죽은 패턴이다 — 원본 폴더를 옮기며 패턴만 남은 것이 조용히 기본 규칙으로 임포트된다. 일괄 임포트가 문제로 알려 설정을 고치게 한다. 조건 없는 규칙(나머지)은 보지 않는다.
+         */
+        [[nodiscard]] vector<string> findRulesMatchingNothing( const vector<string>& listAssetPath ) const;
 
         /** @brief 에디터 설정을 거치지 않은 기본 경로(`<프로젝트>/Config/Editor/ModelImportConfig.json`)를 반환합니다(프로젝트 루트는 기동 때 정한 값이라 워커에서 불러도 된다). */
         static AbsolutePath makeDefaultConfigPath();

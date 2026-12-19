@@ -153,6 +153,10 @@ namespace sw
         [[nodiscard]] static bool tryDecodeUTF8( string_view text, size_t& inoutOffset, uint32& outCodepoint );
         /** @brief @p text 가 올바른 글자 정확히 하나(그 밖의 바이트 없음)이면 그 코드 포인트를 @p outCodepoint 에 담고 true 입니다. 빈 글 · 두 글자 이상 · 잘못된 UTF-8 은 false 입니다. */
         [[nodiscard]] static bool tryDecodeSingleCodepoint( string_view text, uint32& outCodepoint );
+        /** @brief UTF-8 글의 글자(코드 포인트) 수입니다. 잘못된 시퀀스는 `decodeUTF8` 가 넘기는 길이마다 한 글자로 셉니다. */
+        [[nodiscard]] static uint32 countCodepoints( string_view text );
+        /** @brief 앞에서 글자 @p count 개가 차지하는 바이트 길이입니다. 글자가 모자라면 글 길이입니다. */
+        [[nodiscard]] static size_t findCodepointOffset( string_view text, uint32 count );
         /**
          * @brief UTF-8 글을 16 비트 코드 단위로 바꿉니다. 평면 밖 글자(이모지 등)는 @p plane 이 정한다. 잘못된 바이트는 U+FFFD 입니다.
          * @details `wchar_t` 너비와 상관없이 16 비트다. JNI `NewString`(Java 글은 UTF-16)은 `SurrogatePair` 로 받는다(`NewStringUTF` 는 수정 UTF-8 이라 4 바이트 글자를 잘못 읽는다).
@@ -618,6 +622,24 @@ namespace sw
                 inoutText.push_back( '0' );
             }
             inoutText.append( arrBuffer, length );
+        }
+
+        /** @brief 바이트 수를 사람이 읽는 글로 씁니다: 1 KiB 아래는 `512 B`, 그 위는 소수 둘째 자리의 `KB` · `MB` · `GB`(1024 배). 에디터 메모리 · 프로파일러 창이 함께 쓴다. */
+        [[nodiscard]] static string formatByteSize( uint64 bytes )
+        {
+            string text;
+            if ( bytes < constant::memory::kBytesPerKilobyte )
+            {
+                appendNumber( text, bytes );
+                text += " B";
+                return text;
+            }
+            const bool   bUnderMegabyte = bytes < constant::memory::kBytesPerMegabyte;
+            const bool   bUnderGigabyte = bytes < constant::memory::kBytesPerGigabyte;
+            const size_t unit           = bUnderMegabyte ? constant::memory::kBytesPerKilobyte : ( bUnderGigabyte ? constant::memory::kBytesPerMegabyte : constant::memory::kBytesPerGigabyte );
+            appendNumber( text, static_cast<float64>( bytes ) / static_cast<float64>( unit ), 2 );
+            text += bUnderMegabyte ? " KB" : ( bUnderGigabyte ? " MB" : " GB" );
+            return text;
         }
 
         /**

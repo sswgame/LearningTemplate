@@ -7,26 +7,8 @@
 namespace sw::editor
 {
     PropertyValueRow::PropertyValueRow()
-        : _bReadOnly{ SW_FALSE }
-        , _bDisabled{ SW_FALSE }
-        , _bModified{ SW_FALSE }
-        , _bCanReset{ SW_FALSE }
-        , _bMixed{ SW_FALSE }
-        , _bFavoriteTarget{ SW_FALSE }
-        , _bFavorite{ SW_FALSE }
-        , _bTransient{ SW_FALSE }
-        , _bPasteAllowed{ SW_FALSE }
-        , _bExpanded{ SW_FALSE }
-        , _bColor{ SW_FALSE }
-        , _bColorHDR{ SW_FALSE }
-        , _bAssetPath{ SW_FALSE }
-        , _bMultiline{ SW_FALSE }
-        , _bHandlePicker{ SW_FALSE }
-        , _bHandleUnavailable{ SW_FALSE }
-        , _bCanAddRemove{ SW_FALSE }
-        , _bRemovable{ SW_FALSE }
-        , _bOptional{ SW_FALSE }
     {
+        clear(); // 깃발 · 값 칸의 처음 값은 `clear` 한 곳에 둔다(행을 다시 쓸 때도 같은 값이다)
     }
 
     void PropertyValueRow::clear()

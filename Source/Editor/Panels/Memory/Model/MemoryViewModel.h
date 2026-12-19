@@ -164,8 +164,6 @@ namespace sw::editor
         /** @brief 비교 @p diff 를 정렬 · 거르기한 표로 짓습니다(키 칸 · Before · After · Delta · Status). */
         static void buildDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
                                     vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow );
-        /** @brief 바이트를 사람용 글(B · KB · MB · GB, 소수 둘째 자리)로 씁니다. */
-        static string formatBytes( uint64 bytes );
         /** @brief 부호 있는 바이트(비교의 차이)를 `+` · `-` 를 붙인 글로 씁니다. */
         static string formatSignedBytes( int64 bytes );
         /** @brief 힙 통계를 그릴 줄로 옮깁니다(단위 테스트가 부른다). 예산을 모르는 힙은 "-" 다. */

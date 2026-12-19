@@ -8,6 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -41,7 +42,6 @@ namespace sw::editor
     {
         struct EditorPropertyGridInternal
         {
-            static constexpr Color kNestedHeader{ 0.15f, 0.15f, 0.15f, 1.0f };
 
             /** @brief 자체 테스트 표식 하나(`<머리>.<꼬리>`)를 방금 그린 항목으로 남깁니다. 테스트가 꺼져 있으면 글을 짓지 않는다. */
             static void recordMark( const utf8* pHead, const string& tail )
@@ -58,19 +58,10 @@ namespace sw::editor
                 EditorAutomationMarks::recordRect( mark.c_str(), float2{ minX, minY }, float2{ maxX, maxY } );
             }
 
-            /** @brief 비트 플래그 열거형을 콤보로 그립니다. 전체 선택 · 해제 · 항목 체크는 @p inoutEditedValue 만 바꿉니다. */
+            /** @brief 비트 플래그 열거형을 콤보로 그립니다. 전체 선택 · 해제 · 항목 체크는 @p inoutEditedValue 만 바꿉니다. 읽기 전용 행은 부른 쪽(`drawEnumRow`)이 그린다. */
             static void drawBitFlagEnum( const PropertyValueRow& row, int64& inoutEditedValue )
             {
-                const utf8* pLabel = "##value";
-                if ( row._bReadOnly != SW_FALSE )
-                {
-                    ImGui::TextDisabled( "%s", pLabel );
-                    ImGui::SameLine();
-                    ImGui::TextUnformatted( row._valueText.c_str() );
-                    return;
-                }
-
-                const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, row._valueText.c_str() );
+                const EditorMenuScope combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
                 if ( combo.isOpen() == false )
                     return;
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "SelectAll" ) } ) )
@@ -80,8 +71,7 @@ namespace sw::editor
                         inoutEditedValue |= choice._value;
                     }
                 }
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ClearAll" ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ClearAll" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "ClearAll" ) } ) )
                     inoutEditedValue = 0;
                 ImGui::Separator();
 
@@ -101,19 +91,10 @@ namespace sw::editor
                 }
             }
 
-            /** @brief 하나만 고르는 열거형을 콤보로 그립니다. 고른 값은 @p outEditedValue 에 둡니다. */
+            /** @brief 하나만 고르는 열거형을 콤보로 그립니다. 고른 값은 @p outEditedValue 에 둡니다. 읽기 전용 행은 부른 쪽(`drawEnumRow`)이 그린다. */
             static void drawPlainEnum( const PropertyValueRow& row, int64& outEditedValue )
             {
-                const utf8* pLabel = "##value";
-                if ( row._bReadOnly != SW_FALSE )
-                {
-                    ImGui::TextDisabled( "%s", pLabel );
-                    ImGui::SameLine();
-                    ImGui::TextUnformatted( row._valueText.c_str() );
-                    return;
-                }
-
-                const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, row._valueText.c_str() );
+                const EditorMenuScope combo = EditorWidgets::beginCombo( "##value", row._valueText.c_str() );
                 if ( combo.isOpen() == false )
                     return;
                 for ( const PropertyEnumChoice& choice : row._listChoice )
@@ -251,7 +232,7 @@ namespace sw::editor
         const TypeInfo* pType = _model.getType();
         bool            bAny  = false;
         pType->forEachMethodWithBase( [this, &bAny]( const FunctionInfo& method )
-        { bAny = bAny || ( method._metadata->_bConstructor == SW_FALSE && isMethodListed( method ) ); } );
+        { bAny = bAny || isMethodListed( method ); } );
         if ( bAny )
         {
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Methods" ) );
@@ -540,8 +521,8 @@ namespace sw::editor
         const string              assetPath = row._kind == PropertyRowKind::Text ? row._valueText : _model.formatPropertyText( row._rowID );
         const EditorCommandTarget target    = EditorCommandSubsystem::makeAssetTarget( assetPath ); // 디스크에 없는 에셋이면 명령의 켜짐 판정(`hasFileTarget`)이 끈다
         ImGui::Separator();
-        (void)EditorCommandGUI::drawCommandMenuItem( "asset.browseTo", target );       // 눌렀는지는 쓰지 않는다 — 다음 프레임에 돈다
-        (void)EditorCommandGUI::drawCommandMenuItem( "asset.findReferences", target ); // 위와 같다
+        (void)EditorCommandGUI::drawCommandMenuItem( editorcommand::kAssetBrowseTo, target );       // 눌렀는지는 쓰지 않는다 — 다음 프레임에 돈다
+        (void)EditorCommandGUI::drawCommandMenuItem( editorcommand::kAssetFindReferences, target ); // 위와 같다
     }
 
     bool EditorPropertyGrid::canResetRow( const PropertyValueRow& row )
@@ -593,7 +574,7 @@ namespace sw::editor
     string EditorPropertyGrid::findShortcutLabel( EditorInputAction action )
     {
         string                            label;
-        const EditorInputActionSubsystem* pInputActions = EditorInputActionSubsystem::findInEditorScope();
+        const EditorInputActionSubsystem* pInputActions = findInEditorScope<EditorInputActionSubsystem>();
         if ( pInputActions != nullptr )
             pInputActions->getShortcuts().formatShortcutLabel( editorinput::getActionName( action ), label );
         return label;
@@ -633,17 +614,7 @@ namespace sw::editor
             }
             case PropertyRowChild::MapEntry:
             {
-                // 지우기는 행을 다 그린 뒤에 한다(뒤의 항목 행이 옛 자리를 그리지 않게).
-                if ( row._bRemovable != SW_FALSE )
-                {
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Close" ), false, nullptr, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
-                    {
-                        _pendingEdit      = PendingRowEdit::RemoveMapEntry;
-                        _pendingEditRowID = row._parentRowID;
-                        _pendingEditIndex = row._ordinal;
-                    }
-                    ImGui::SameLine();
-                }
+                drawRemoveElementButton( row, PendingRowEdit::RemoveMapEntry );
                 ImGui::AlignTextToFramePadding();
                 ImGui::TextUnformatted( row._label.c_str() );
                 ImGui::SameLine();
@@ -752,7 +723,7 @@ namespace sw::editor
         {
             EditorStyleScope headerColor;
             if ( bStruct )
-                headerColor.push( EditorStyleColor{ ImGuiCol_Header, EditorPropertyGridInternal::kNestedHeader } );
+                headerColor.push( EditorStyleColor{ ImGuiCol_Header, SW_THEME_COLOR( "Base", "HeaderBg" ) } );
             EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, row._valueText.c_str(), EditorTreeNodeFlags::SpanFullWidth, "##value" };
             desc._setOpen            = bExpanded;
             EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
@@ -773,8 +744,7 @@ namespace sw::editor
                 _pendingEdit      = PendingRowEdit::AddElement;
                 _pendingEditRowID = row._rowID;
             }
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Clear" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
             {
                 _pendingEdit      = PendingRowEdit::ClearElements;
                 _pendingEditRowID = row._rowID;
@@ -786,27 +756,37 @@ namespace sw::editor
 
     void EditorPropertyGrid::drawEnumRow( const PropertyValueRow& row )
     {
+        if ( row._bReadOnly != SW_FALSE )
+        {
+            ImGui::TextDisabled( "%s", row._valueText.c_str() ); // 값 칸의 다른 읽기 전용 행과 같다(`BuiltinPropertyBase::drawReadOnlyText`)
+            return;
+        }
         int64 editedValue = row._enumValue;
         if ( row._kind == PropertyRowKind::BitFlagEnum )
             EditorPropertyGridInternal::drawBitFlagEnum( row, editedValue );
         else
             EditorPropertyGridInternal::drawPlainEnum( row, editedValue );
-        if ( row._bReadOnly == SW_FALSE && editedValue != row._enumValue )
+        if ( editedValue != row._enumValue )
             _model.setEnumValue( row._rowID, editedValue );
+    }
+
+    void EditorPropertyGrid::drawRemoveElementButton( const PropertyValueRow& row, PendingRowEdit edit )
+    {
+        // 지우기는 행을 다 그린 뒤에 한다(뒤의 원소 행이 옛 자리를 그리지 않게).
+        if ( row._bRemovable == SW_FALSE )
+            return;
+        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Close" ), false, nullptr, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
+        {
+            _pendingEdit      = edit;
+            _pendingEditRowID = row._parentRowID;
+            _pendingEditIndex = row._ordinal;
+        }
+        ImGui::SameLine();
     }
 
     void EditorPropertyGrid::drawKeyedElementRow( const PropertyValueRow& row )
     {
-        if ( row._bRemovable != SW_FALSE )
-        {
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_EDITOR_ICON( "Close" ), false, nullptr, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
-            {
-                _pendingEdit      = PendingRowEdit::RemoveKeyedElement;
-                _pendingEditRowID = row._parentRowID;
-                _pendingEditIndex = row._ordinal;
-            }
-            ImGui::SameLine();
-        }
+        drawRemoveElementButton( row, PendingRowEdit::RemoveKeyedElement );
         // 원소는 텍스트 입력란이다. Enter 로 확정한 텍스트를 원소 타입으로 읽어 지우고 다시 넣는다. 원소가 곧 정렬 키이므로 제자리에 쓰면 트리가 깨진다.
         string     elementText = row._valueText;
         const bool bEditable   = row._bReadOnly == SW_FALSE;
@@ -909,7 +889,7 @@ namespace sw::editor
         {
             pTypeInfo->forEachMethodWithBase( [this, pTypeInfo, bFavoritePass]( const FunctionInfo& method )
             {
-                if ( method._metadata->_bConstructor != SW_FALSE || isMethodListed( method ) == false )
+                if ( isMethodListed( method ) == false )
                     return;
                 if ( _model.isActionFavorite( *pTypeInfo, method ) != bFavoritePass )
                     return;
@@ -986,15 +966,14 @@ namespace sw::editor
 
     bool EditorPropertyGrid::isMethodListed( const FunctionInfo& method ) const
     {
+        // 생성자 호출기는 초기화되지 않은 저장 공간(placement new)을 기대한다. 살아 있는 인스펙터 인스턴스에 호출하면 안전하지 않아 어느 보기에도 들지 않는다.
+        if ( method._metadata->_bConstructor != SW_FALSE )
+            return false;
         return method._metadata->getEditor()._bCallInEditor != SW_FALSE || _bShowAllMethods == SW_TRUE;
     }
 
     void EditorPropertyGrid::drawTypeMethod( const TypeInfo* pTypeInfo, const FunctionInfo& method )
     {
-        // 생성자 호출기는 초기화되지 않은 저장 공간(placement new)을 기대한다. 살아 있는 인스펙터 인스턴스에 호출하면 안전하지 않다.
-        if ( method._metadata->_bConstructor != SW_FALSE )
-            return;
-
         const utf8* pLabelName = method._name.c_str();
         if ( method._metadata->getEditor()._displayName.empty() == false )
             pLabelName = method._metadata->getEditor()._displayName.c_str();
@@ -1115,8 +1094,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", _model.isEventBound( event ) ? SW_LOCKEY( "EditorInspector", "EventBound" ) : SW_LOCKEY( "EditorInspector", "EventUnbound" ) );
             if ( event.getParameterCount() == 0 )
             {
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Broadcast" ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Broadcast" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Broadcast" ) } ) )
                     _model.broadcastEvent( event );
             }
         } );

@@ -41,8 +41,6 @@ namespace sw::editor
             static constexpr float32 kDefaultFieldOfViewY = 0.8f;
             static constexpr float32 kNearPlane           = 0.05f;
             static constexpr float32 kFarPlane            = 200.0f;
-            static constexpr float32 kMinDistance         = 0.2f; // 궤도 입력(View, EditorPreviewViewport.cpp)과 같은 한계
-            static constexpr float32 kMaxPitch            = 1.5f;
         };
     } // namespace
 } // namespace sw::editor
@@ -130,9 +128,9 @@ namespace sw::editor
     {
         _bFreeCamera   = SW_FALSE;
         _orbitTarget   = target;
-        _orbitDistance = MathUtil::max( EditorPreviewViewportInternal::kMinDistance, distance );
+        _orbitDistance = MathUtil::max( kMinDistance, distance );
         _orbitYaw      = yaw;
-        _orbitPitch    = MathUtil::clamp( pitch, -EditorPreviewViewportInternal::kMaxPitch, EditorPreviewViewportInternal::kMaxPitch );
+        _orbitPitch    = MathUtil::clamp( pitch, -kMaxPitch, kMaxPitch );
     }
 
     void EditorPreviewViewport::setFreeCamera( const float3& eye, float32 yaw, float32 pitch, float32 fieldOfViewY )
@@ -140,14 +138,14 @@ namespace sw::editor
         _bFreeCamera = SW_TRUE;
         _freeEye     = eye;
         _orbitYaw    = yaw;
-        _orbitPitch  = MathUtil::clamp( pitch, -EditorPreviewViewportInternal::kMaxPitch, EditorPreviewViewportInternal::kMaxPitch );
+        _orbitPitch  = MathUtil::clamp( pitch, -kMaxPitch, kMaxPitch );
         if ( fieldOfViewY > 0.0f )
             _fieldOfViewY = fieldOfViewY;
     }
 
     void EditorPreviewViewport::frameSphere( const float3& center, float32 radius )
     {
-        const float32 distance = MathUtil::max( radius, EditorPreviewViewportInternal::kMinDistance ) / MathUtil::sin( _fieldOfViewY * 0.5f );
+        const float32 distance = MathUtil::max( radius, kMinDistance ) / MathUtil::sin( _fieldOfViewY * 0.5f );
         setOrbit( center, distance, _orbitYaw, _orbitPitch );
     }
 
@@ -161,13 +159,23 @@ namespace sw::editor
 
     void EditorPreviewViewport::computeViewAndProjection( float32 aspectRatio, float4x4& outView, float4x4& outProjection, float3& outEye ) const
     {
-        const float3 toCamera{ MathUtil::sin( _orbitYaw ) * MathUtil::cos( _orbitPitch ), MathUtil::sin( _orbitPitch ),
-                               MathUtil::cos( _orbitYaw ) * MathUtil::cos( _orbitPitch ) };
-        // 자유 카메라는 눈이 고정이고 오빗 대상 자리에 눈 + 시선(= -toCamera)을 둔다.
-        outEye                  = _bFreeCamera ? _freeEye : _orbitTarget + toCamera * _orbitDistance;
-        const float3 lookTarget = _bFreeCamera ? _freeEye - toCamera : _orbitTarget;
+        float3 forward{};
+        float3 right{};
+        float3 up{};
+        computeViewBasis( forward, right, up );
+        // 자유 카메라는 눈이 고정이고 오빗 대상 자리에 눈 + 시선을 둔다.
+        outEye                  = _bFreeCamera ? _freeEye : _orbitTarget - forward * _orbitDistance;
+        const float3 lookTarget = _bFreeCamera ? _freeEye + forward : _orbitTarget;
         outView                 = float4x4::makeLookAt( outEye, lookTarget, float3{ 0.0f, 1.0f, 0.0f } );
         outProjection           = float4x4::makePerspectiveFieldOfView( _fieldOfViewY, aspectRatio, EditorPreviewViewportInternal::kNearPlane, EditorPreviewViewportInternal::kFarPlane );
+    }
+
+    void EditorPreviewViewport::computeViewBasis( float3& outForward, float3& outRight, float3& outUp ) const
+    {
+        // 오른쪽은 위쪽 축과 시선의 외적, 카메라 위쪽은 시선과 오른쪽의 외적이다.
+        outForward = float3{ -MathUtil::sin( _orbitYaw ) * MathUtil::cos( _orbitPitch ), -MathUtil::sin( _orbitPitch ), -MathUtil::cos( _orbitYaw ) * MathUtil::cos( _orbitPitch ) };
+        outRight   = float3{ outForward._z, 0.0f, -outForward._x }.normalize();
+        outUp      = float3{ outForward._y * outRight._z, outForward._z * outRight._x - outForward._x * outRight._z, -outForward._y * outRight._x };
     }
 
     void* EditorPreviewViewport::acquireTargetTexture( const float2& size ) const

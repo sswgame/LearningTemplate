@@ -12,6 +12,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct Ray;
@@ -23,6 +25,7 @@ namespace sw::editor
     struct EditorVisualizerLine;
 
     /** @brief 프로퍼티 메타 `Shape=` 가 고르는 모양입니다. */
+    ENUM()
     enum class PropertyShapeKind : uint8
     {
         Sphere,   ///< float32 반지름 — 세 원. 숫자 모양(구 · 원 · 캡슐)은 float2 · float3 칸에 달면 그 x 를 쓴다(지역 볼륨 `_halfExtents.x`)

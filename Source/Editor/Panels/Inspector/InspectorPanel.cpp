@@ -34,7 +34,6 @@ namespace sw::editor
     {
         struct InspectorPanelInternal
         {
-            static constexpr Color kMultiSelectionText{ 0.4f, 0.7f, 1.0f, 1.0f };
 
             /** @brief 프리셋 하위 메뉴는 인스펙터가 프리셋 목록 · 이름 칸을 들고 있어 그 창이 있을 때 켜진다. */
             static bool canShowPresets( const EditorCommandTarget& target )
@@ -54,7 +53,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( InspectorPanel, InspectorPanel::kPanelID, EditorPanelCategory::Core, 200 );
+    SW_EDITOR_PANEL( InspectorPanel, InspectorPanel::kPanelID, EditorPanelCategory::Core, Inspector );
     // 컴포넌트 메뉴의 Presets 하위 메뉴(나머지 항목은 `EditorSceneObjectCommands.cpp`).
     SW_EDITOR_COMMAND( ComponentPresets, "inspector.component.presets", nullptr, &InspectorPanelInternal::canShowPresets, NoScene, &InspectorPanelInternal::drawPresetsSubmenu );
 
@@ -178,7 +177,7 @@ namespace sw::editor
 
     void InspectorPanel::drawMultiSelection()
     {
-        ImGui::TextColored( EditorColorUtil::toImVec4( InspectorPanelInternal::kMultiSelectionText ), "%s", SW_LOCKEYFORMAT( "EdFormat", "ObjectsSelected", TextArgumentList().addInteger( "objectCount", static_cast<int64>( _state._selectedCount ) ) ).c_str() );
+        ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ), "%s", SW_LOCKEYFORMAT( "EdFormat", "ObjectsSelected", TextArgumentList().addInteger( "objectCount", static_cast<int64>( _state._selectedCount ) ) ).c_str() );
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Primary", TextArgumentList().addText( "name", _state._objectName.c_str() ) ).c_str() );
 
         drawPlayModeBanner();
@@ -432,13 +431,11 @@ namespace sw::editor
             _viewModel.applyToPrefab( _state._objectID );
         drawPrefabTooltip( InspectorPrefabAction::Apply );
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RevertToPrefab" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertToPrefab" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertToPrefab" ) } ) )
             _viewModel.revertToPrefab( _state._objectID );
         drawPrefabTooltip( InspectorPrefabAction::Revert );
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Unlink" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Unlink" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Unlink" ) } ) )
             _viewModel.unlinkPrefab( _state._objectID );
         drawPrefabTooltip( InspectorPrefabAction::Unlink );
 
@@ -560,9 +557,8 @@ namespace sw::editor
 
     void InspectorPanel::drawComponentPresetItems( const EditorCommandTarget& target )
     {
-        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##presetName" ), SW_LOCKEY( "EditorInspector", "PresetNameHint" ), _presetNameBuffer );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-        const bool bPresetSaved = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && _presetNameBuffer.empty() == false && _viewModel.saveComponentPreset( target, _presetNameBuffer.c_str() );
+        const bool bPresetSaved = EditorWidgets::drawNameSaveRow( SW_WIDGET_ID( "##presetName" ), SW_LOCKEY( "EditorInspector", "PresetNameHint" ), _presetNameBuffer ) &&
+                                  _viewModel.saveComponentPreset( target, _presetNameBuffer.c_str() );
         if ( bPresetSaved )
             _presetNameBuffer.clear();
         ImGui::Separator();
@@ -605,10 +601,8 @@ namespace sw::editor
         if ( _state._bHasParent == SW_TRUE )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Parent", TextArgumentList().addText( "parent", _state._parentName.c_str() ) ).c_str() );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Unparent" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Unparent" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Unparent" ), SW_LOCKEY( "EditorInspector", "Unparent" ) ) ) )
                 _viewModel.detachObjectFromParent( _state._objectID );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "Unparent" ) );
         }
         else
         {
@@ -618,11 +612,7 @@ namespace sw::editor
         if ( _state._listTag.empty() == false )
         {
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Tags" ) );
-            for ( const string& tag : _state._listTag )
-            {
-                ImGui::SameLine();
-                EditorWidgets::drawChip( tag.c_str(), SW_THEME_COLOR( "Signal", "Success" ) );
-            }
+            EditorWidgets::drawChipsOnLine( _state._listTag, SW_THEME_COLOR( "Signal", "Success" ) );
         }
     }
 
@@ -652,10 +642,6 @@ namespace sw::editor
         static const vector<IComponentInspector*> s_listNoInspector{};
         const vector<IComponentInspector*>&       listInspector = bSingleObject ? InspectorViewModel::getInspectorsForType( card._typeName ) : s_listNoInspector;
         vector<hashed_string>                     listDrawnName;
-        for ( IComponentInspector* pInspector : listInspector )
-        {
-            pInspector->drawHeader( componentTarget );
-        }
         for ( IComponentInspector* pInspector : listInspector )
         {
             // 확장 영역도 프로퍼티 위젯과 같은 규칙으로 되돌리기와 dirty 에 남긴다. 영역을 하나로 묶어 위젯 하나처럼 추적하므로

@@ -44,17 +44,6 @@ namespace sw::editor
         static constexpr float32 kFrameRadius = 2.0f;
 
     public:
-        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
-        [[nodiscard]] static bool readClipDuration( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const AnimationClipPreviewPanel* pPanel = EditorPanelWatch::findPanel<AnimationClipPreviewPanel>();
-            float32                          seconds{ 0.0f };
-            if ( pPanel == nullptr || pPanel->findPreviewClipDuration( seconds ) == false )
-                return false;
-            outValue = static_cast<float64>( seconds );
-            return true;
-        }
-
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "animation_clip_preview";
 
@@ -89,9 +78,9 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( AnimationClipPreviewPanel, AnimationClipPreviewPanel::kPanelID, EditorPanelCategory::Tool, 1330 );
-    SW_AUTOMATION_WATCH( editorClipPreviewDuration, "Editor.ClipPreviewDuration", "Seconds of the clip the Clip Preview panel body plays (fails while the panel is closed, has no body or the clip is not read)",
-                         &AnimationClipPreviewPanel::readClipDuration, Simulation );
+    SW_EDITOR_PANEL( AnimationClipPreviewPanel, AnimationClipPreviewPanel::kPanelID, EditorPanelCategory::Tool, AnimationClipPreview );
+    SW_AUTOMATION_PANEL_WATCH( editorClipPreviewDuration, "Editor.ClipPreviewDuration", "Seconds of the clip the Clip Preview panel body plays (fails while the panel is closed, has no body or the clip is not read)",
+                               AnimationClipPreviewPanel, &AnimationClipPreviewPanel::findPreviewClipDuration, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorClipPreviewSceneFrames, "Editor.ClipPreviewSceneFrames", "Frames the Clip Preview panel asked the renderer to draw its preview scene",
                                AnimationClipPreviewPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
 
@@ -126,11 +115,10 @@ namespace sw::editor
         if ( _model.hasBody( getPreviewScene() ) )
         {
             // 재생 · 멈춤 · 속도 · 문지르기는 뷰포트 위 공통 재생 막대가 맡는다(EditorPreviewPanel).
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Restart" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Restart" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Restart" ) } ) )
                 _model.requestReplay(); // 다음 그리기가 처음부터 다시 재생한다
             EditorAutomationMarks::record( "clip.restart" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Loop" ) ) );
+            EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Loop" ) ) );
             bool bLoop = _model.getLoopMode() == LoopMode::Loop;
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &bLoop } ) )
                 _model.setLoopMode( bLoop ? LoopMode::Loop : LoopMode::Once );

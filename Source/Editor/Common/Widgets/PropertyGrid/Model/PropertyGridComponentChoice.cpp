@@ -19,11 +19,6 @@
 
 namespace sw::editor
 {
-    const TypeInfo* PropertyGridComponentChoice::findTargetType( const TypeRegistry& registry, const PropertyInfo& prop )
-    {
-        return findTargetType( registry, prop._handleTargetTypeName );
-    }
-
     const TypeInfo* PropertyGridComponentChoice::findTargetType( const TypeRegistry& registry, const hashed_string& targetTypeName )
     {
         if ( targetTypeName.empty() )

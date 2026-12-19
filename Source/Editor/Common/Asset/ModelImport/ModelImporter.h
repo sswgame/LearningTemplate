@@ -202,7 +202,7 @@ namespace sw::editor
      *
      *          VRM 은 머티리얼에 MToon 값이 있다(0.x 는 `extensions.VRM`, 1.0 은 `VRMC_materials_mtoon`). 본 메시는 (머티리얼, 1인칭 가시성)마다 구간(`SECT`)을 갖고,
      *          툰 머티리얼 슬롯 `materials/<머티리얼>.material` 을 옆 폴더에 더 쓰며(값은 `<x>/_store/materials/` 에 한 벌), 그 머티리얼이 쓰는 내장 이미지를 `Content_Raw/<x>/textures/_shared/<묶음>/` 로 꺼낸다(`ModelImportMaterial`).
-     *          humanoid 본 테이블 · 표정 · 스프링 본 · 1인칭은 본과 모프 타깃 이름으로 풀어 옆 폴더의 `<y>.avatar.xml` 에 쓰고, 표정 · 스프링 본은 얼굴 리그 · 후처리 리그로도 쓴다.
+     *          humanoid 본 테이블 · 표정 · 스프링 본 · 1인칭은 본과 모프 타깃 이름으로 풀고, 표정 · 스프링 본은 옆 폴더의 얼굴 리그 · 후처리 리그로 쓴다.
      *          캐릭터 프리팹 `<y>.prefab.xml`(스켈레탈 메시 + 구간마다 `MeshSectionComponent` + 얼굴 리그 · 후처리 리그 컴포넌트)을 옆 폴더에 쓴다.
      *
      *          일반 glTF 도 머티리얼이 여럿이고 그중 기본색 텍스처가 있는 것이 있으면 머티리얼마다 구간이 되고 PBR 머티리얼 `materials/<머티리얼>.material` 과
@@ -261,8 +261,6 @@ namespace sw::editor
          * @return 옆 폴더나 원본 쪽 자취를 끝까지 훑지 못하면 false 입니다(목록은 읽은 데까지). 부른 쪽은 그 목록으로 지우거나 "다 있다" 고 답하지 않는다.
          */
         [[nodiscard]] static bool collectSideFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath );
-        /** @brief 다시 임포트하기 앞서 이 모델이 옆 폴더에 쓴 파일을 지웁니다(규칙에서 빠진 클립 · 사라진 부착 메시가 남지 않게). 못 지우면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool clearSideFiles( const AbsolutePath& importedMeshPath );
         /** @brief 원본 경로에서 부가 데이터 경로를 만듭니다(`<y>.glb` → `<y>.clips.json`). */
         static AbsolutePath makeClipDataPath( const AbsolutePath& sourcePath );
 

@@ -18,6 +18,7 @@
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportMouseCapture.h"
+#include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/Gizmo/TerrainBrushViewModel.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -58,13 +59,13 @@ namespace sw::editor
                     if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Resolution" ), "Resolution" ), preview.c_str() ) )
                     {
                         vector<uint32> listResolution;
-                        TerrainBrushViewModel::collectUsableResolutions( listResolution );
+                        TerrainBrushViewModel::get().collectUsableResolutions( listResolution );
                         for ( const uint32 resolution : listResolution )
                         {
                             fixed_string<constant::buffer::kMax32> label;
                             label.assignFormatTruncated( "%#%#", resolution, resolution == current ? " (current)" : "" );
                             if ( EditorWidgets::drawSelectable( { label.c_str(), resolution == state._resizeResolution } ) )
-                                TerrainBrushViewModel::setResizeResolution( resolution );
+                                TerrainBrushViewModel::get().setResizeResolution( resolution );
                         }
                     }
                     ImGui::SameLine();
@@ -113,7 +114,7 @@ namespace sw::editor
             /** @brief 브러시 설정 창입니다(모드 · 반경 · 세기 · 감쇠 · 레이어 · 해상도 · 저장). 설정 값은 Model 의 것을 바로 고친다(`TerrainBrushViewModel::getParams`). */
             static void drawParamsWindow( const EditorViewportVisualizerArgs& args, const TerrainBrushViewState& state, vector<TerrainBrushCommand>& outListCommand )
             {
-                TerrainBrushParams& params = TerrainBrushViewModel::getParams();
+                TerrainBrushParams& params = TerrainBrushViewModel::get().getParams();
                 ImGui::SetNextWindowPos( ImVec2{ args._canvasPosition._x + 12.0f, args._canvasPosition._y + 48.0f }, ImGuiCond_FirstUseEver );
                 if ( ImGui::Begin( "Terrain Brush###TerrainBrushTool", nullptr, ImGuiWindowFlags_AlwaysAutoResize ) )
                 {
@@ -147,13 +148,14 @@ namespace sw::editor
             /** @brief 모으기(Model) → 원 그리기 · 마우스 양보 → 붓질 명령 → 설정 창 → 적용(Model). */
             static void process( const EditorViewportVisualizerArgs& args )
             {
-                TerrainBrushViewModel::markActive( ImGui::GetFrameCount() );
+                TerrainBrushViewModel& viewModel = TerrainBrushViewModel::get();
+                viewModel.markActive( ImGui::GetFrameCount() );
                 vector<TerrainBrushCommand> listCommand;
                 TerrainBrushViewState       state{};
                 const bool                  bUsable = args._pObjectManager != nullptr && args._pViewProj != nullptr && args._cameraDimension == ViewDimension::Scene3D;
                 Ray                         ray{};
                 const bool                  bRay = bUsable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
-                TerrainBrushViewModel::gather( bRay ? &ray : nullptr, state );
+                viewModel.gather( bRay ? &ray : nullptr, state );
 
                 TerrainBrushStrokeInput input{};
                 input._bUsable   = bUsable;
@@ -161,23 +163,21 @@ namespace sw::editor
                 if ( bUsable == false )
                 {
                     TerrainBrushViewModel::stepStroke( input, listCommand );
-                    TerrainBrushViewModel::apply( listCommand );
+                    viewModel.apply( listCommand );
                     return;
                 }
 
                 if ( state._bHit )
                 {
                     EditorProjectedLineRenderer renderer{ args._pDrawList, *args._pViewProj, args._canvasPosition, args._canvasSize };
-                    const float4                color{ 1.0f, 0.85f, 0.2f, 1.0f };
+                    const float4                color = SW_THEME_COLOR( "Base", "Highlight" ).toFloat4();
                     drawCircle( renderer, state._listCircle, color );
                     drawCircle( renderer, state._listInnerCircle, float4{ color._x, color._y, color._z, kInnerCircleAlpha } );
                 }
 
                 // 지형 위에 있거나 칠하는 중이면 마우스를 가져간다 — 클릭 선택과 기즈모가 물러난다.
                 const ImVec2 mouse        = ImGui::GetMousePos();
-                const bool   bInsideX     = args._canvasPosition._x <= mouse.x && mouse.x <= args._canvasPosition._x + args._canvasSize._x;
-                const bool   bInsideY     = args._canvasPosition._y <= mouse.y && mouse.y <= args._canvasPosition._y + args._canvasSize._y;
-                const bool   bMouseInside = bInsideX && bInsideY && ImGui::IsWindowHovered();
+                const bool   bMouseInside = EditorViewportProjection::isInsideCanvas( float2{ mouse.x, mouse.y }, args._canvasPosition, args._canvasSize ) && ImGui::IsWindowHovered();
                 const bool   bClaim       = state._bEditable && ( state._bStroking || ( bMouseInside && state._bHit && args._bGizmoDragging == false ) );
                 if ( bClaim )
                     EditorViewportMouseCapture::acquire( &kClaimOwner );
@@ -191,12 +191,12 @@ namespace sw::editor
                 TerrainBrushViewModel::stepStroke( input, listCommand );
 
                 drawParamsWindow( args, state, listCommand );
-                TerrainBrushViewModel::apply( listCommand );
+                viewModel.apply( listCommand );
             }
 
             [[nodiscard]] static bool readToolActive( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const optional<int32> activeFrame = TerrainBrushViewModel::getLastActiveFrame();
+                const optional<int32> activeFrame = TerrainBrushViewModel::get().getLastActiveFrame();
                 outValue                          = activeFrame.has_value() && *activeFrame + 1 >= ImGui::GetFrameCount() ? 1.0 : 0.0;
                 return true;
             }

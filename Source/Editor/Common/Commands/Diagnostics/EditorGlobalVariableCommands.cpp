@@ -158,19 +158,6 @@ namespace sw::editor
         return doc.saveToString();
     }
 
-    bool EditorGlobalVariableCommands::restoreValues( string_view text )
-    {
-        XMLDocument doc;
-        if ( doc.parse( text, "global variable undo" ) == false )
-            return false;
-        EditorGlobalVariableCommandsInternal::forEachVariable( doc, []( GlobalVariableInfo& info, const utf8* pValue )
-        {
-            if ( info.setValueFromString( pValue ) == false )
-                SW_LOG_WARNING_ID( "EditorGlobalVariables.UndoValueRejected", "되돌리기 값을 적용하지 않았다: %# = '%#'", info._name, pValue );
-        } );
-        return true;
-    }
-
     AbsolutePath EditorGlobalVariableCommands::getSessionPresetPath()
     {
         return getPresetFolderPath().join( "editor_session.gvpreset.xml" );

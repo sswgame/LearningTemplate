@@ -156,6 +156,11 @@ namespace sw::editor
         return EditorWidth{ Kind::Screen, width.toScreen() };
     }
 
+    EditorWidth EditorWidth::em( float32 em )
+    {
+        return EditorWidth{ Kind::Screen, EditorChrome::measureEm( em ) };
+    }
+
     float32 EditorWidth::toImGui() const
     {
         switch ( _kind )
@@ -217,9 +222,10 @@ namespace sw::editor
 
     float2 EditorChrome::resolveTextExtent( const EditorTextExtent& extent )
     {
-        // 글자 너비 · 줄 높이는 글꼴(UI 배율 포함)에서 오므로 배율을 따로 곱하지 않는다. 작은 창(960×540 · 배율 1.5)에서도 닫기 단추가 화면 안에 남게 작업 영역의 90 % 로 자른다.
-        float32 width  = extent._columns > 0.0f ? extent._columns * ImGui::CalcTextSize( "0" ).x : 0.0f;
-        float32 height = extent._lines > 0.0f ? extent._lines * ImGui::GetTextLineHeightWithSpacing() : 0.0f;
+        // 글자 크기는 `measureTextExtent` 하나가 잰다. 창 크기라 음수(채우기)는 0 으로 두고, 작은 창(960×540 · 배율 1.5)에서도 닫기 단추가 화면 안에 남게 작업 영역의 90 % 로 자른다.
+        const ImVec2 measured = measureTextExtent( extent );
+        float32      width    = MathUtil::max( measured.x, 0.0f );
+        float32      height   = MathUtil::max( measured.y, 0.0f );
         if ( const ImGuiViewport* pViewport = ImGui::GetMainViewport() )
         {
             width  = MathUtil::min( width, pViewport->WorkSize.x * EditorChromeInternal::kMaxPanelViewportRatio );
@@ -233,9 +239,19 @@ namespace sw::editor
         ImGui::SetNextItemWidth( measureColumns( columns ) );
     }
 
+    void EditorChrome::alignNextRight( float32 itemWidth )
+    {
+        ImGui::SetCursorPosX( ImGui::GetCursorPosX() + MathUtil::max( 0.0f, ImGui::GetContentRegionAvail().x - itemWidth ) );
+    }
+
     float32 EditorChrome::measureColumns( float32 columns )
     {
         return columns * ImGui::CalcTextSize( "0" ).x;
+    }
+
+    float32 EditorChrome::measureEm( float32 em )
+    {
+        return em * ImGui::GetFontSize();
     }
 
     float32 EditorChrome::measureStepperInput( float32 digitColumns )
@@ -300,6 +316,7 @@ namespace sw::editor
 
     ImVec2 EditorChrome::measureTextExtent( const EditorTextExtent& extent )
     {
+        // 글자 너비 · 줄 높이는 글꼴(UI 배율 포함)에서 오므로 배율을 따로 곱하지 않는다.
         const float32 width  = extent._columns != 0.0f ? extent._columns * ImGui::CalcTextSize( "0" ).x : 0.0f;
         const float32 height = extent._lines != 0.0f ? extent._lines * ImGui::GetTextLineHeightWithSpacing() : 0.0f;
         return ImVec2{ width, height };
@@ -356,9 +373,8 @@ namespace sw::editor
         return EditorWidgets::beginChild( desc._pID, childSize, childFlags, windowFlags );
     }
 
-    EditorChromeScope EditorChrome::beginToolbar( const utf8* pID )
+    EditorChromeScope EditorChrome::beginToolbar()
     {
-        SW_ASSERT( pID != nullptr );
         const EditorStyleScope::Pushed pushed = EditorStyleScope::pushDetached( {
         },
                                                                                 { { ImGuiStyleVar_FrameRounding, EditorPx{ 3.0f } }, { ImGuiStyleVar_ItemSpacing, EditorPx{ 4.0f }, EditorPx{ 2.0f } } } );

@@ -14,6 +14,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Asset/EditorDataTableCommands.h"
+#include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Job/EditorExternalToolJob.h"
 #include "Editor/Common/Localization/LocalizationTools.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
@@ -139,7 +140,7 @@ namespace sw::editor
             if ( existing.has_value() == false )
                 return;
             _localizationSheet._listRemovedKey.push_back( key );
-            listRecord.erase( listRecord.begin() + static_cast<ptrdiff_t>( *existing ) );
+            VectorUtil::removeAt( listRecord, *existing );
             return;
         }
         (void)VectorUtil::removeIf( _localizationSheet._listRemovedKey, [&key]( const string& removed )
@@ -404,27 +405,11 @@ namespace sw::editor
         pushRecordStep( "Confirm Translation", before, record, findRecordIndex( record._key ).value_or( 0 ) );
     }
 
-    uint32 DataTableViewModel::countCurrentTranslations( size_t cultureIndex ) const
-    {
-        uint32 count = 0;
-        for ( const LocalizationRecord& record : _localizationSheet._listRecord )
-        {
-            if ( record._listState[cultureIndex] == TranslationState::Current )
-                ++count;
-        }
-        return count;
-    }
-
     bool DataTableViewModel::addKey( string_view key )
     {
         const bool bCanAdd = key.empty() == false && _localizationSheet._listTablePath.empty() == false && isLocalizationToolRunning() == false;
-        if ( bCanAdd == false )
+        if ( bCanAdd == false || findRecordIndex( key ).has_value() )
             return false;
-        for ( const LocalizationRecord& record : _localizationSheet._listRecord )
-        {
-            if ( string_view{ record._key } == key )
-                return false;
-        }
         LocalizationRecord newRecord{};
         newRecord._key       = key;
         newRecord._bModified = true;
@@ -442,7 +427,7 @@ namespace sw::editor
             return;
         pushRecordStep( "Delete Key", _localizationSheet._listRecord[recordIndex], nullopt, recordIndex );
         _localizationSheet._listRemovedKey.push_back( _localizationSheet._listRecord[recordIndex]._key );
-        _localizationSheet._listRecord.erase( _localizationSheet._listRecord.begin() + static_cast<ptrdiff_t>( recordIndex ) );
+        VectorUtil::removeAt( _localizationSheet._listRecord, recordIndex );
         _bLocalizationDirty = SW_TRUE;
     }
 
@@ -503,8 +488,7 @@ namespace sw::editor
 
     ToolAssetLoadResult DataTableViewModel::readDocument( string_view path, DataTableGameDataFile& outStaged, string& outStatus ) const
     {
-        const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( path ) ? optional<DiskPath>{ FileUtil::toDiskPath( path ) }
-                                                                                   : editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( path );
         if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, outStaged._text ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "DataTablePanel.CouldNotReadGame", "Could not read game data table '%#' - it is not opened", path );

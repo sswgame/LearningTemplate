@@ -53,8 +53,6 @@ namespace sw::editor
         /** @brief "노드 없음" 번호입니다(루트의 부모, 빈 트리의 루트). 번호는 1 부터라 0 이 비어 있다. */
         static constexpr uint32 kNoNode = 0;
 
-        /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         /** @brief 노드가 없는 빈 문서로 되돌립니다. */
         void clear();
         /**
@@ -133,11 +131,6 @@ namespace sw::editor
         void                applyDocument( string_view /*path*/, BehaviorTreeEditModel&& staged, ToolAssetLoadResult /*result*/ ) noexcept override { applyLoadedTree( std::move( staged ) ); }
         /** @brief @p next 의 트리(노드 · 번호 · 부모 id)를 넘겨받습니다. 편집 알림 창구 · 상태 줄은 그대로다(바꾸면 다음 편집이 창구 없이 멈춘다). */
         void applyLoadedTree( BehaviorTreeEditModel&& next ) noexcept;
-        /**
-         * @brief 편집 알림 창구입니다 — `edit( 라벨, 본체 )` 로 고치면 바뀐 때만 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나). 창구를 걸지 않았으면 멈춘다.
-         * @details 이 모델의 편집 연산만 쓴다(감사 E-16) — 무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고, View 는 연산만 부른다.
-         */
-        const DocumentEditRecorder& getEditRecorder() const;
         /** @brief 편집 연산의 본문입니다 — 알리지 않는다(읽기 · 붙여 넣기의 사본 모델도 쓴다). */
         [[nodiscard]] expected<uint32> insertNode( uint32 parentID, BehaviorNodeKind type );
         [[nodiscard]] bool             eraseNode( uint32 id );
@@ -158,7 +151,6 @@ namespace sw::editor
         vector<BehaviorTreeEditNode> _listNode{};
         uint32                       _rootID{ kNoNode };
         uint32                       _nextID{ 1 };
-        string                       _baseID{};                 ///< 읽은 글의 `_base`. `makeSaveText` 가 부모와의 차이로 쓴다
-        const DocumentEditRecorder*  _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
+        string                       _baseID{}; ///< 읽은 글의 `_base`. `makeSaveText` 가 부모와의 차이로 쓴다
     };
 } // namespace sw::editor

@@ -10,20 +10,13 @@
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/EditorExtensionRegistration.h"
-#include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
+#include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-namespace sw
-{
-} // namespace sw
-
 namespace sw::editor
 {
-    enum class EditorDocumentSaveScope : uint8;  // IEditorPanelSubsystem.h
-    enum class EditorDocumentSaveResult : uint8; // IEditorPanelSubsystem.h
-
     /** @brief 에디터 패널의 카테고리입니다. */
     ENUM()
     enum class EditorPanelCategory : uint8
@@ -31,6 +24,68 @@ namespace sw::editor
         Core = 0, // Hierarchy, Inspector, Scene, Game, Console, Profiler, ContentBrowser
         Tool,     // Sequencer, AnimationGraph, DialogueGraph, Prefab, TileMap, SpriteClip
         Custom    // 게임/플러그인 커스텀 패널
+    };
+
+    /**
+     * @brief Panel 메뉴와 그리기 차례입니다. 에디터 패널마다 열거자 하나이고, 위에서부터 앞이다. 값을 적지 않아 두 패널이 한 자리를 손 번호로 겹칠 수 없다.
+     * @details 확장 모듈의 패널은 `Extension`(맨 뒤)이나 이웃 에디터 패널의 열거자를 쓴다. 값이 같은 패널끼리는 id 사전순이다(`EditorExtensionRegistration::_order`).
+     *          언리얼 탭 스포너는 메뉴 그룹 안 등록 차례, 유니티 `MenuItem` 은 손 번호(priority)다. 여기는 에디터 패널 차례를 한 표로 둔다.
+     */
+    enum class EditorPanelOrder : int32
+    {
+        Hierarchy,
+        Inspector,
+        SceneView,
+        GameView,
+        OutputLog,
+        Profiler,
+        ContentBrowser,
+        History,
+        GlobalVariables,
+        RenderTarget,
+        RenderDebugger,
+        VolumetricFog,
+        UIPreview,
+        Sequencer,
+        SequenceDebugger,
+        AnimationGraph,
+        DialogueGraph,
+        Material,
+        MaterialGraph,
+        VFXPreview,
+        MeshPreview,
+        AnimationClipPreview,
+        RagdollPreview,
+        CollisionResponse,
+        PrefabOverrides,
+        PrefabEditor,
+        TileMap,
+        TileSet,
+        SpriteClip,
+        AnimationRewind,
+        RigDebug,
+        DataTable,
+        Catalog,
+        InputMap,
+        UserSettings,
+        Preferences,
+        ProjectSettings,
+        Shortcuts,
+        Modules,
+        TestRunner,
+        Multiplayer,
+        MapCheck,
+        StreamingCells,
+        DataLayers,
+        BugReport,
+        RecoveredScene,
+        Memory,
+        SourceControlChanges,
+        Packaging,
+        AudioMixer,
+        AudioEventBrowser,
+        AudioGraph,
+        Extension, ///< 확장 모듈 패널(같은 값끼리 id 사전순)
     };
 
     struct EditorPanelRegistration;
@@ -42,7 +97,7 @@ namespace sw::editor
         string                         _title;
         EditorPanelCategory            _category{ EditorPanelCategory::Core };
         unique_ptr<EditorPanel>        _pInstance;
-        const EditorPanelRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 항목. 직접 registerPanel 한 것은 nullptr 이다
+        const EditorPanelRegistration* _pRegistration{ nullptr }; ///< 이 인스턴스를 만든 등록 항목(패널은 등록 줄로만 만든다)
         bool                           _bOpenByDefault{ false };  ///< 만든 직후의 가시성(`windows.json` 복원 전) — 기본 배치로 되돌릴 때 핵심 패널을 이 값으로 둔다
         uint64                         _drawNanosSum{ 0 };        ///< `-gv_editorPanelTimes` 가 모으는 그리기 시간의 합(ns)
         uint64                         _drawNanosMax{ 0 };        ///< 그중 가장 긴 한 프레임의 시간(ns)
@@ -81,31 +136,22 @@ namespace sw::editor
     /**
      * @class EditorPanelRegistrySubsystem
      * @brief 에디터 패널 인스턴스를 한곳에서 등록하고 관리합니다. 에디터 범위가 소유합니다.
+     * @details 아래 층이 보는 패널 진입점(`IEditorPanelSubsystem`)도 이것이 구현한다. 에디터 범위가 그 인터페이스로도 드러낸다(`EditorBuiltinSubsystems::install`).
      */
-    class SW_EDITOR_API EditorPanelRegistrySubsystem : public EditorSubsystem
+    class SW_EDITOR_API EditorPanelRegistrySubsystem : public IEditorPanelSubsystem
     {
     public:
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "EditorPanelRegistrySubsystem" );
+        /** @brief Shift+Space 최대화와 플레이 때 최대화가 함께 쓰는 임시 레이아웃 이름입니다(에디터 상태 폴더의 `Temp`). */
+        static constexpr const utf8* kMaximizeLayoutName = "maximize-restore";
         EditorPanelRegistrySubsystem();
         ~EditorPanelRegistrySubsystem() override;
-        void resetToFreshEditor() override {} // 패널은 하위 객체를 모두 되돌린 뒤 `resetAllPanels` 가 새로 만든다 — 새 패널이 되돌린 값을 읽는다
+        span<const utf8* const> getSubsystemDependencies() const override;
+        void                    resetToFreshEditor() override {} // 패널은 하위 객체를 모두 되돌린 뒤 `resetAllPanels` 가 새로 만든다 — 새 패널이 되돌린 값을 읽는다
         EditorPanelRegistrySubsystem( const EditorPanelRegistrySubsystem& )            = delete;
         EditorPanelRegistrySubsystem& operator=( const EditorPanelRegistrySubsystem& ) = delete;
-
-        /** @brief 패널을 등록합니다. 메뉴에 보이는 이름은 패널의 `getPanelTitle()` 입니다. */
-        /**
-         * @brief 지금 에디터 범위의 패널 관리자입니다. 컨텍스트가 없으면(에디터 밖 테스트 · 종료 뒤) nullptr 입니다.
-         * @details 패널 View 가 자기 패널을 찾는 길(감시 값 · 개발 명령)이다 — View 는 작업 공간 헤더(`EditorSubsystems.h`)를 보지 않는다(`docs/agents/EditorUI.md` MVVM 계약).
-         */
-        [[nodiscard]] static EditorPanelRegistrySubsystem* findInEditorScope();
-        /** @brief 지금 에디터 범위의 패널 관리자입니다. 에디터가 서 있을 때만 부른다(명령 표의 실행 함수) — 없으면 멈춘다. */
-        [[nodiscard]] static EditorPanelRegistrySubsystem& getInEditorScope();
-
-        void registerPanel( unique_ptr<EditorPanel> pPanel,
-                            string_view             panelID,
-                            EditorPanelCategory     category = EditorPanelCategory::Core );
 
         const vector<EditorPanelEntry>& getPanels() const { return _listPanel; }
         /**
@@ -119,13 +165,13 @@ namespace sw::editor
             return static_cast<TPanel*>( findPanelByID( TPanel::kPanelID ) );
         }
         /**
-         * @brief 지금 에디터 범위의 패널을 클래스로 찾습니다. 컨텍스트(`findInEditorScope`)나 그 패널이 없으면 nullptr 입니다.
+         * @brief 지금 에디터 범위의 패널을 클래스로 찾습니다. 컨텍스트(`findInEditorScope<EditorPanelRegistrySubsystem>`)나 그 패널이 없으면 nullptr 입니다.
          * @details 패널 View 의 감시 값 · 개발 명령 · 명령 켜짐 판정에서 컨텍스트 부재와 패널 부재를 함께 처리한다.
          */
         template <typename TPanel>
         [[nodiscard]] static TPanel* findPanelInEditorScope()
         {
-            const EditorPanelRegistrySubsystem* pPanels = findInEditorScope();
+            const EditorPanelRegistrySubsystem* pPanels = findInEditorScope<EditorPanelRegistrySubsystem>();
             return pPanels != nullptr ? pPanels->findPanel<TPanel>() : nullptr;
         }
         /** @brief `findPanelInEditorScope` 와 같되 창이 열려 있을 때만 돌려줍니다(`EditorPanel::isOpen`). 닫힌 창의 값을 감시 값으로 내지 않는 자리가 쓴다. */
@@ -160,7 +206,7 @@ namespace sw::editor
         /**
          * @brief 핵심(Core)이 아닌 패널(도구 · 커스텀 · 확장)을 닫고 등록 줄로 새 인스턴스를 만듭니다 — 새 에디터 세션과 같은 상태입니다. 바꾼 수를 반환합니다.
          * @details 연 문서 · 그래프 · 맵 · 최근 목록 같은 패널 상태는 인스턴스가 소유하므로, 다시 만드는 것이 초기화다(패널마다 초기화 함수를 두지 않는다).
-         *          저장하지 않은 편집은 버린다. 등록 줄 없이 직접 넣은 패널(`registerPanel`)은 만들 함수가 없어 닫기만 한다.
+         *          저장하지 않은 편집은 버린다.
          */
         uint32 resetOptionalPanels();
         /**
@@ -181,12 +227,19 @@ namespace sw::editor
         /** @brief 마지막으로 등록 목록을 맞출 때 패널을 만드는 데 든 시간(ns)입니다 — 닫힌 패널까지 모두 만든다(감시 값 `Editor.PanelCreateMs`, 지연 생성의 판정 근거). */
         uint64 getLastPanelCreateNanoseconds() const { return _lastPanelCreateNanos; }
         void   shutdownAllPanels();
+
+        // IEditorPanelSubsystem
+        bool               focusPanel( EditorPanelID panelID ) override;
+        [[nodiscard]] bool maximizePanel( EditorPanelID keepPanelID ) override;
+        [[nodiscard]] bool restoreMaximizedLayout() override;
         /** @brief @p scope 안의 dirty 도구 문서를 저장합니다. Focused 는 열려 있고 포커스된 패널만 보고 하나를 저장하면 멈추며, All 은 닫힌 패널까지 모두 저장합니다. */
-        [[nodiscard]] EditorDocumentSaveResult saveDirtyDocuments( EditorDocumentSaveScope scope );
+        [[nodiscard]] EditorDocumentSaveResult saveDirtyDocuments( EditorDocumentSaveScope scope ) override;
         /** @brief 열린 패널과 닫힌 패널을 모두 포함한 dirty 문서 개수를 반환합니다. */
-        uint32 countDirtyDocuments() const;
+        uint32 countDirtyDocuments() const override;
         /** @brief 모든 dirty 도구 문서를 저장하지 않고 버립니다. */
-        void discardAllDirtyDocuments();
+        void discardAllDirtyDocuments() override;
+        void collectOpenDocuments( vector<EditorOpenDocument>& outList ) const override;
+        void collectPanelCommandStacks( uint32& outFocusedWindowID, vector<EditorPanelCommandStack>& outList ) const override;
 
     private:
         /** @brief 아직 등록 목록과 맞춘 적이 없다는 표시값입니다. */
@@ -214,14 +267,15 @@ namespace sw::editor
 } // namespace sw::editor
 
 /**
- * @brief 패널 종류를 그 패널의 .cpp 에서 등록합니다. 예: `SW_EDITOR_PANEL( HierarchyPanel, HierarchyPanel::kPanelID, EditorPanelCategory::Core, 100 );`
+ * @brief 패널 종류를 그 패널의 .cpp 에서 등록합니다. 예: `SW_EDITOR_PANEL( HierarchyPanel, HierarchyPanel::kPanelID, EditorPanelCategory::Core, Hierarchy );`
  * @param TPanel   기본 생성자가 있는 `EditorPanel` 구현입니다.
  * @param pID      가시성을 저장하는 키입니다. 패널 클래스의 `kPanelID` 를 넘긴다 — 조회(`findPanel<T>()`)가 같은 상수를 쓴다. 종류 안에서 유일해야 합니다.
  * @param category Panel 메뉴의 그룹입니다.
- * @param order    Panel 메뉴와 그리기 순서입니다. 작을수록 앞입니다.
+ * @param order    Panel 메뉴와 그리기 순서 `EditorPanelOrder` 의 열거자 이름입니다(앞 이름공간 없이). 수는 받지 않는다.
  */
-#define SW_EDITOR_PANEL( TPanel, pID, category, order ) \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorPanelRegistration, Panel_##TPanel, { pID, order }, category, &::sw::editor::createEditorPanel<TPanel> )
+#define SW_EDITOR_PANEL( TPanel, pID, category, order )                                                                                                              \
+    SW_EDITOR_REGISTER( ::sw::editor::EditorPanelRegistration, Panel_##TPanel, { pID, static_cast<::sw::int32>( ::sw::editor::EditorPanelOrder::order ) }, category, \
+                        &::sw::editor::createEditorPanel<TPanel> )
 
 namespace sw::editor
 {
@@ -229,7 +283,7 @@ namespace sw::editor
     template <typename TPanel>
     void openEditorPanelCommand()
     {
-        EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorScope();
+        EditorPanelRegistrySubsystem* pPanels = findInEditorScope<EditorPanelRegistrySubsystem>();
         if ( pPanels != nullptr )
             (void)pPanels->setPanelOpen<TPanel>( true );
     }

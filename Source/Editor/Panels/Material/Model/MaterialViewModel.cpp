@@ -6,6 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Commands/Scene/EditorViewportPreview.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
@@ -20,12 +21,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        /// @brief 미리보기 씬에 스폰하는 구 오브젝트 이름입니다.
-        constexpr const utf8* kPreviewSubjectName = "PreviewSubject";
-    } // namespace
-
     MaterialViewModel::MaterialViewModel()
         : _material{ Material::create() }
         , _name{}
@@ -62,14 +57,11 @@ namespace sw::editor
         commitName();
         _material->setShaderPath( _shaderPath.c_str() );
         const optional<DiskPath> materialFile = editor::getSubsystem<AssetPaths>().toDiskPath( path );
-        if ( materialFile.has_value() == false || writer.saveAsset( *materialFile, *_material ) != AssetWriteResult::Written )
-        {
-            _status = SW_LOCKEY( "EditorMaterial", "SaveFailedStatus" );
-            return false;
-        }
-        applyLivePreview( path ); // 캐시 리로드와 자식 머티리얼의 연쇄는 저장 뒤 `EditorDocumentPanel::onDocumentSaved` 가 한다
-        _status = SW_LOCKEY( "EditorMaterial", "SavedStatus" );
-        return true;
+        const bool               bSaved       = materialFile.has_value() && writer.saveAsset( *materialFile, *_material ) == AssetWriteResult::Written;
+        if ( bSaved )
+            applyLivePreview( path ); // 캐시 리로드와 자식 머티리얼의 연쇄는 저장 뒤 `EditorDocumentPanel::onDocumentSaved` 가 한다
+        _status = EditorToolAssetCommands::describeSaveResult( bSaved, path );
+        return bSaved;
     }
 
     string MaterialViewModel::captureText() const
@@ -149,9 +141,8 @@ namespace sw::editor
 
     void MaterialViewModel::populateScene( Scene& scene )
     {
-        GameObjectManager* pManager = scene.getObjectManager();
-        GameObject*        pSubject = pManager != nullptr ? pManager->createGameObject( hashed_string( kPreviewSubjectName ) ) : nullptr;
-        MeshComponent*     pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
+        GameObject*    pSubject = editor::spawnPreviewSubject( scene );
+        MeshComponent* pMesh    = pSubject != nullptr ? pSubject->addComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
             pMesh->setMeshID( "Sphere" );
         _previewSubject = pSubject != nullptr ? pSubject->getHandle() : GameObjectHandle{};
@@ -194,11 +185,5 @@ namespace sw::editor
     {
         GameObject* pSubject = findObjectInScene( pScene, _previewSubject );
         return pSubject != nullptr ? pSubject->getComponent<MeshComponent>() : nullptr;
-    }
-
-    const DocumentEditRecorder& MaterialViewModel::getEditRecorder() const
-    {
-        SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`registerDocumentEditRecorder`)
-        return *_pEditRecorder;
     }
 } // namespace sw::editor

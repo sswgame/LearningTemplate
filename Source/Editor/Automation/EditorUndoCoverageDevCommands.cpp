@@ -47,13 +47,13 @@ namespace sw::editor
                 outListTarget.clear();
                 // 명령 자신의 맥락 종류(맥락 메뉴 명령은 등록이 종류를 정하지 않아 None 일 수 있다 — 그래서 아래 후보를 종류와 상관없이 더한다).
                 EditorCommandTarget base{};
-                base._kind = desc._contextMenuKind;
-                if ( desc._contextMenuKind == EditorCommandTargetKind::GameObject )
+                base._kind = desc._contextMenu;
+                if ( desc._contextMenu == EditorCommandTargetKind::GameObject )
                     base._listSelectedID = listSelectedID;
-                if ( desc._contextMenuKind == EditorCommandTargetKind::Viewport )
+                if ( desc._contextMenu == EditorCommandTargetKind::Viewport )
                     base._bHasWorldPosition = true; // 원점 — 뷰포트 빈 곳 메뉴가 바닥 평면과 만난 점을 주는 자리
                 outListTarget.push_back( base );
-                if ( desc._contextMenuKind == EditorCommandTargetKind::Viewport )
+                if ( desc._contextMenu == EditorCommandTargetKind::Viewport )
                     return;
                 // 오브젝트: 선택 전체 → 하나씩(누른 항목).
                 EditorCommandTarget all{};
@@ -111,12 +111,7 @@ namespace sw::editor
             static void restoreSelection( GameObjectManager& manager, const vector<uint64>& listSelectedID )
             {
                 vector<GameObject*> listObject;
-                for ( const uint64 objectID : listSelectedID )
-                {
-                    GameObject* pObject = manager.findGameObjectByID( objectID );
-                    if ( pObject != nullptr )
-                        listObject.push_back( pObject );
-                }
+                editor::findObjectsByID( manager, listSelectedID, listObject );
                 (void)EditorSceneCommands::selectObjects( listObject ); // 고른 수는 쓰지 않는다 — 사라진 오브젝트는 위에서 걸렀다
             }
 
@@ -173,7 +168,7 @@ namespace sw::editor
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "no edited scene" );
                 CommandStack&           stack    = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
-                EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorScope();
+                EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
 
                 vector<uint64> listSelectedID;
                 editor::getMainSceneSelection().getSelectedObjectIDs( listSelectedID );
@@ -309,7 +304,7 @@ namespace sw::editor
                         break;
                     model.endFrame();
                     // 씬 대상의 쓰기와 마감은 게임 단계 요청이다 — 콘솔은 게임 스레드라 그 단계를 지금 돌린다(호스트 프레임의 `applyUICommands` 자리와 같다).
-                    EditorCommandSubsystem::getInEditorScope().runRequestedSceneCommands();
+                    getInEditorScope<EditorCommandSubsystem>().runRequestedSceneCommands();
                     if ( computeEditedSceneHash( after ) == false )
                     {
                         ++inoutCount._failed;

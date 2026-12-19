@@ -12,6 +12,7 @@
 #include "Engine/Animation/Rig/RigIKSolver.h"
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
@@ -29,9 +30,6 @@ namespace sw
             builder.appendFormat( "key '%#' %#", key, what );
             return string( builder.view() );
         }
-
-        /** @brief 목록 원소 요소의 이름입니다. */
-        constexpr string_view kItemTag = "item";
     } // namespace
 
     size_t RigXMLList::size() const
@@ -125,7 +123,7 @@ namespace sw
         {
             const hashed_string name( StringUtil::trim( string_view{ element.getText() } ) );
             // 빈 글과 빈 이름의 철자(`none`)를 함께 막는다 — 속성 이름(`XMLReadUtil::readAttribute<hashed_string>`)과 같은 규칙이다.
-            if ( hashed_string::matchesWrittenName( element.getName(), kItemTag ) == false || name.empty() )
+            if ( hashed_string::matchesWrittenName( element.getName(), kXMLItemTag ) == false || name.empty() )
             {
                 fail( makeKeyMessage( key, "must hold only <item> names that are not empty or 'none'" ) );
                 return false;
@@ -141,7 +139,7 @@ namespace sw
         const XMLNode listNode = readChild( key, requirement );
         for ( const XMLNode element : listNode.children() )
         {
-            if ( hashed_string::matchesWrittenName( element.getName(), kItemTag ) == false )
+            if ( hashed_string::matchesWrittenName( element.getName(), kXMLItemTag ) == false )
             {
                 fail( makeKeyMessage( key, "must hold only <item> elements" ) );
                 return RigXMLList{};

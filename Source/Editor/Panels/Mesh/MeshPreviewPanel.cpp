@@ -82,7 +82,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( MeshPreviewPanel, MeshPreviewPanel::kPanelID, EditorPanelCategory::Tool, 1320 );
+    SW_EDITOR_PANEL( MeshPreviewPanel, MeshPreviewPanel::kPanelID, EditorPanelCategory::Tool, MeshPreview );
     SW_AUTOMATION_PANEL_WATCH( editorMeshPreviewVertexCount, "Editor.MeshPreviewVertexCount",
                                "LOD 0 vertices of the mesh in the Mesh Preview panel (fails while the panel is closed, has no preview scene or the mesh is not read yet)",
                                MeshPreviewPanel, &MeshPreviewPanel::findPreviewVertexCount, Simulation );
@@ -146,7 +146,7 @@ namespace sw::editor
         {
             fixed_string<constant::buffer::kMax32> label;
             label.assignFormat( "LOD %#", lod );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( label.c_str() ) );
+            EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( label.c_str() ) );
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, lodChoice == static_cast<int32>( lod ) } ) )
                 lodChoice = static_cast<int32>( lod );
         }

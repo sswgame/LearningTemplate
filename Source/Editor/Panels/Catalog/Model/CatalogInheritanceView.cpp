@@ -46,11 +46,7 @@ namespace sw::editor
                 return index.has_value() ? &parsed.getElement( *index ) : nullptr;
             }
 
-            static string_view readWrittenAttribute( const CatalogXMLElement* pWritten, string_view name )
-            {
-                const optional<uint32> index = pWritten != nullptr ? pWritten->findAttribute( name ) : nullopt;
-                return index.has_value() ? string_view( pWritten->_listAttribute[*index]._value ) : string_view{};
-            }
+            static string_view readWrittenAttribute( const CatalogXMLElement* pWritten, string_view name ) { return pWritten != nullptr ? pWritten->getAttributeValue( name ) : string_view{}; }
 
             /** @brief 줄의 칸을 구역의 열 순서로 채웁니다. 합친 값이 없는 칸(뺀 원소)은 적은 값 · 빈 글입니다. */
             static void fillCells( const CatalogChildSection& section, const CatalogXMLElement* pWritten, const XMLNode& flat, const XMLNode& parent, CatalogChildNode& inoutNode )
@@ -136,9 +132,9 @@ namespace sw::editor
                     for ( const int32 childIndex : parsed.getElement( *ownerIndex )._listChild )
                     {
                         const CatalogXMLElement& written = parsed.getElement( childIndex );
-                        if ( written._name != section._name || readWrittenAttribute( &written, DataInheritance::kOpAttribute ) != DataInheritance::kOpRemove )
+                        if ( written._name != section._name || written.getAttributeValue( DataInheritance::kOpAttribute ) != DataInheritance::kOpRemove )
                             continue;
-                        CatalogChildStep step{ section._name, field._keyAttribute, string( readWrittenAttribute( &written, field._keyAttribute ) ), 0 };
+                        CatalogChildStep step{ section._name, field._keyAttribute, string( written.getAttributeValue( field._keyAttribute ) ), 0 };
                         listRemoved.push_back( Row{ step, &written, XMLNode{}, parent.isValid() ? CatalogInheritanceView::findByPath( parent, CatalogChildPath{ step } ) : XMLNode{} } );
                     }
                 }
@@ -219,7 +215,7 @@ namespace sw::editor
                         const CatalogXMLElement& written = parsed.getElement( childIndex );
                         if ( written._name != section._name )
                             continue;
-                        if ( readWrittenAttribute( &written, DataInheritance::kOpAttribute ) == DataCatalogInheritance::kOpClear )
+                        if ( written.getAttributeValue( DataInheritance::kOpAttribute ) == DataCatalogInheritance::kOpClear )
                             section._bCleared = true;
                         else
                             section._bOverridden = true;
@@ -449,8 +445,8 @@ namespace sw::editor
                 ++occurrence;
                 continue;
             }
-            const optional<uint32> keyIndex = child.findAttribute( step._keyAttribute );
-            if ( keyIndex.has_value() && child._listAttribute[*keyIndex]._value == step._key )
+            const string* pKey = child.findAttributeValue( step._keyAttribute );
+            if ( pKey != nullptr && *pKey == step._key )
                 return childIndex;
         }
         return nullopt;

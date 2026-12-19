@@ -7,7 +7,6 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
-#include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
 
 #include "Engine/Localization/LocalizedText.h"
 
@@ -31,16 +30,7 @@ namespace sw::editor
                 (void)pPreview->refresh(); // 바뀌었을 때만 다시 읽는다. 읽기 실패는 refresh 가 알린다
                 if ( pPreview->isLoaded() == false )
                     return;
-                vector<EditorWorldSegment> listSegment; // 프레임마다 지역으로 채운다(재사용 버퍼를 함수 정적으로 두면 모듈 언로드 뒤까지 남는다)
-                pPreview->appendSegments( listSegment );
-                for ( const EditorWorldSegment& segment : listSegment )
-                {
-                    EditorVisualizerLine line{};
-                    line._from  = segment._from;
-                    line._to    = segment._to;
-                    line._color = segment._color;
-                    outDrawList.addLine( line );
-                }
+                pPreview->appendSegments( outDrawList._listLine );
                 for ( const ParkRidePreview& ride : pPreview->getRides() )
                 {
                     EditorVisualizerText label{};

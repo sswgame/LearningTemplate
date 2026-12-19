@@ -98,8 +98,6 @@ namespace sw::editor
         /** @brief 바인딩 @p bindingID 를 고릅니다. */
         void selectBinding( uint32 bindingID ) { _selectedBinding = bindingID; }
 
-        /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
-        void registerDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         // 위젯이 문서를 바로 고친 자리의 확정 — 고쳤음을 모델이 정한 되돌리기 이름으로 알린다(감사 E-16)
         /** @brief 타임라인 위젯이 항목 배치(시작 · 끝 · 더하기 · 지우기)를 바꿨습니다 — "Edit Sequence Timeline" 으로 알립니다. */
         void commitTimelineEdit() const;
@@ -281,12 +279,6 @@ namespace sw::editor
         ToolAssetLoadResult readDocument( string_view path, SequenceAsset& outStaged, string& outStatus ) const override;
         void                applyDocument( string_view path, SequenceAsset&& staged, ToolAssetLoadResult result ) noexcept override;
 
-        /**
-         * @brief 편집 알림 창구입니다. 창구를 걸지 않았으면 멈춘다.
-         * @details 편집 연산은 `edit( 이름, 본체 )` 로 고치고, 바뀌었으면 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나).
-         *          무엇을 고쳤는지와 되돌리기 이름은 모델이 정하고 View 는 연산만 부른다(감사 E-16).
-         */
-        const DocumentEditRecorder& getEditRecorder() const;
         /** @brief 키의 프레임(가장 가까운 정수)입니다. 타임라인 밖이면 비어 있습니다. */
         [[nodiscard]] optional<int32> findTimelineFrame( float32 keyFrame ) const;
         /** @brief 타임라인 길이(프레임)입니다. 1 이상입니다. */
@@ -295,17 +287,16 @@ namespace sw::editor
         [[nodiscard]] bool hasSelectedItem() const;
 
     private:
-        ListSelection               _itemSelection;   ///< 고른 구간 항목
-        ListSelection               _trackSelection;  ///< 고른 키 트랙
-        uint32                      _selectedBinding; ///< 고른 바인딩 id(0 이면 없음)
-        vector<SequenceKeyRef>      _listSelectedKey; ///< 고른 키(트랙 · 프레임)
-        vector<SequenceCopiedKey>   _listCopiedKey;   ///< 복사한 키(`copySelectedKeys`)
-        SequenceTrackItem           _copiedItem;      ///< 복사한 항목(`copySelectedItem`)
-        int32                       _viewFirstFrame;  ///< 보이는 첫 프레임(맞춘 상태면 쓰지 않는다)
-        int32                       _viewFrameSpan;   ///< 보이는 폭(0 이하면 타임라인 전체 — 타임라인 길이가 바뀌어도 따라간다)
-        uint8                       _bItemDraft  : 1; ///< `_itemEdit` 이 아직 문서에 없는 초안입니다
-        uint8                       _bItemCopied : 1; ///< `_copiedItem` 이 찼다
-        [[maybe_unused]] uint8      _reserved    : 6;
-        const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`registerDocumentEditRecorder` — 문서 패널이 쥔다)
+        ListSelection             _itemSelection;   ///< 고른 구간 항목
+        ListSelection             _trackSelection;  ///< 고른 키 트랙
+        uint32                    _selectedBinding; ///< 고른 바인딩 id(0 이면 없음)
+        vector<SequenceKeyRef>    _listSelectedKey; ///< 고른 키(트랙 · 프레임)
+        vector<SequenceCopiedKey> _listCopiedKey;   ///< 복사한 키(`copySelectedKeys`)
+        SequenceTrackItem         _copiedItem;      ///< 복사한 항목(`copySelectedItem`)
+        int32                     _viewFirstFrame;  ///< 보이는 첫 프레임(맞춘 상태면 쓰지 않는다)
+        int32                     _viewFrameSpan;   ///< 보이는 폭(0 이하면 타임라인 전체 — 타임라인 길이가 바뀌어도 따라간다)
+        uint8                     _bItemDraft  : 1; ///< `_itemEdit` 이 아직 문서에 없는 초안입니다
+        uint8                     _bItemCopied : 1; ///< `_copiedItem` 이 찼다
+        [[maybe_unused]] uint8    _reserved    : 6;
     };
 } // namespace sw::editor

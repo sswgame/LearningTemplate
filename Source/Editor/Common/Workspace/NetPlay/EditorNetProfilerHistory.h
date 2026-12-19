@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
@@ -24,23 +25,18 @@ namespace sw::editor
 {
     /**
      * @class EditorNetProfilerSeries
-     * @brief 표본을 정해진 수만큼 보관하는 링 버퍼입니다. 가득 차면 가장 오래된 표본을 덮어씁니다.
+     * @brief 표본을 정해진 수만큼 보관하는 링 버퍼(`RingBuffer`)와 그 채널 읽기입니다. 가득 차면 가장 오래된 표본을 덮어씁니다.
      */
     class EditorNetProfilerSeries
     {
     public:
-        /** @brief 기본 용량입니다. 0.5 초 간격이면 2 분 분량입니다. */
-        static constexpr int32 kDefaultCapacity = 240;
+        /** @brief 용량입니다. 0.5 초 간격이면 2 분 남짓입니다(`RingBuffer` 는 2 의 거듭제곱만 받는다). */
+        static constexpr uint32 kCapacity = 256;
 
-        explicit EditorNetProfilerSeries( int32 capacity = kDefaultCapacity );
+        void push( const EditorNetProfilerSample& sample ) { _ring.push( sample ); }
+        void clear() { _ring.clear(); }
 
-        void push( const EditorNetProfilerSample& sample );
-        void clear();
-
-        int32 getCount() const { return _count; }
-        int32 getCapacity() const { return static_cast<int32>( _listSample.size() ); }
-        /** @brief @p index 번째 표본입니다(0 = 가장 오래된 것). 범위 밖이면 assert 합니다. */
-        const EditorNetProfilerSample& getSample( int32 index ) const;
+        int32 getCount() const { return static_cast<int32>( _ring.size() ); }
         /** @brief 가장 최근 표본입니다. 비었으면 nullptr 입니다. */
         const EditorNetProfilerSample* findLatest() const;
         /** @brief 한 필드의 값을 오래된 것부터 @p outListValue 에 다시 씁니다. 그래프를 그릴 때 씁니다. */
@@ -49,9 +45,7 @@ namespace sw::editor
         float32 computePeak( EditorNetProfilerChannel channel ) const;
 
     private:
-        vector<EditorNetProfilerSample> _listSample;
-        int32                           _nextIndex; ///< 다음에 쓸 슬롯
-        int32                           _count;
+        RingBuffer<EditorNetProfilerSample, kCapacity> _ring;
     };
 } // namespace sw::editor
 

@@ -89,38 +89,43 @@ namespace sw::editor
             EditorScreenshotCommands::captureSceneView();
     }
 
-    void* EditorViewSurface::registerImage( RHITextureHandle texture )
+    EditorViewImageSlot::EditorViewImageSlot( EditorViewImageUse use )
+        : _pTextureID{ nullptr }
+        , _texture{ 0 }
+        , _use{ use }
     {
-        EditorRenderViewSubsystem* const pViews       = EditorViewSurfaceInternal::findRenderViews();
-        const bool                       bHasRenderer = pViews != nullptr && pViews->getRenderer() != nullptr;
-        if ( texture == nullptr || bHasRenderer == false )
-            return nullptr; // 렌더 스레드가 아직 만들지 않았다(다음 프레임)
-        // 뷰 표면 이미지는 개발 겹치기 · UI 미리보기다 — Canvas 가 감마 공간에 그린 신호다.
-        return pViews->getRenderer()->registerTexture( texture, RenderTargetColorSpace::DisplaySignal );
     }
 
-    void EditorViewSurface::unregisterImage( void* pTextureID )
+    void EditorViewImageSlot::sync( RHITextureHandle texture )
     {
-        EditorRenderViewSubsystem* const pViews       = EditorViewSurfaceInternal::findRenderViews();
-        const bool                       bHasRenderer = pViews != nullptr && pViews->getRenderer() != nullptr;
-        if ( pTextureID != nullptr && bHasRenderer )
-            pViews->getRenderer()->unregisterTexture( pTextureID );
+        const bool bUpToDate = texture == _texture && ( _pTextureID != nullptr || texture == nullptr );
+        if ( bUpToDate )
+            return;
+        release();
+        EditorRenderViewSubsystem* const pViews = EditorViewSurfaceInternal::findRenderViews();
+        if ( texture == nullptr || pViews == nullptr )
+            return;
+        const RenderTargetColorSpace colorSpace = _use == EditorViewImageUse::DebugTarget ? RenderTargetColorSpace::Undeclared : RenderTargetColorSpace::DisplaySignal;
+        _pTextureID                             = pViews->registerUITexture( texture, colorSpace );
+        if ( _pTextureID == nullptr )
+            return; // 렌더러가 아직 없다(다음 프레임)
+        _texture = texture;
+        if ( _use == EditorViewImageUse::Overlay )
+            editor::getSubsystem<EditorUICaptureSubsystem>().setTextureExcluded( _pTextureID, true );
     }
 
-    void* EditorViewSurface::registerOverlayTexture( RHITextureHandle texture )
+    void EditorViewImageSlot::release()
     {
-        void* const pTextureID    = registerImage( texture );
-        const bool  bEditorActive = editor::isEditorShellActive();
-        if ( pTextureID != nullptr && bEditorActive )
-            editor::getSubsystem<EditorUICaptureSubsystem>().setTextureExcluded( pTextureID, true );
-        return pTextureID;
-    }
-
-    void EditorViewSurface::unregisterOverlayTexture( void* pTextureID )
-    {
-        const bool bEditorActive = editor::isEditorShellActive();
-        if ( pTextureID != nullptr && bEditorActive )
-            editor::getSubsystem<EditorUICaptureSubsystem>().setTextureExcluded( pTextureID, false ); // ID 칸은 다른 등록이 다시 받는다
-        unregisterImage( pTextureID );
+        if ( _pTextureID == nullptr )
+            return;
+        EditorRenderViewSubsystem* const pViews = EditorViewSurfaceInternal::findRenderViews();
+        if ( pViews != nullptr )
+        {
+            if ( _use == EditorViewImageUse::Overlay )
+                editor::getSubsystem<EditorUICaptureSubsystem>().setTextureExcluded( _pTextureID, false ); // ID 칸은 다른 등록이 다시 받는다
+            pViews->unregisterUITexture( _pTextureID );
+        }
+        _pTextureID = nullptr;
+        _texture    = RHITextureHandle{ 0 };
     }
 } // namespace sw::editor

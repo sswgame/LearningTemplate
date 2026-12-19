@@ -48,7 +48,6 @@ namespace sw::editor
         /** @brief 값이 기본값과 다르면 true 입니다. 기본값이 없는 칸(텍스처 슬롯)은 되돌릴 곳이 없어 늘 false 다. */
         static bool isModified( const MaterialProperty& prop ) { return prop._defaultValue.empty() == false && prop._value != prop._defaultValue; }
 
-        static constexpr Color kPreviewBg{ Color::fromBytes( 38, 38, 44, 255 ) };
         /// @brief 미리보기 한 변(96 DPI 기준 픽셀)입니다. CPU 구와 미리보기 씬 뷰포트의 높이가 같다.
         static constexpr EditorPx kPreviewSide{ 160.0f };
         /// @brief 미리보기 씬 뷰포트의 가로 / 세로 비율입니다.
@@ -63,6 +62,19 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "ThisValueDoesNotMatchItsType" ) );
             ImGui::SameLine();
             return EditorWidgets::drawTextField( pLabel, prop._value );
+        }
+
+        /** @brief 실수 @p count 개짜리 프로퍼티를 그립니다. 읽지 못한 값은 원문 칸으로 보인다. 바뀌었으면 true 입니다. */
+        static bool drawFloatProperty( const utf8* pLabel, EditorWidgetID widgetID, MaterialProperty& prop, uint32 count )
+        {
+            float32 arrValue[4]{};
+            if ( MaterialPreviewInputs::parseValue( prop._value, count, prop._type == MaterialPropertyKind::Color, arrValue ) == false )
+                return drawUnreadableValue( pLabel, prop );
+            const bool bRange   = prop._type == MaterialPropertyKind::Range && prop._min < prop._max;
+            const bool bChanged = EditorWidgets::drawFloatsRow( pLabel, widgetID, arrValue, count, count == 4, bRange ? prop._min : 0.0f, bRange ? prop._max : 0.0f );
+            if ( bChanged )
+                MaterialViewModel::writeFloats( prop._value, arrValue, count );
+            return bChanged;
         }
 
         /**
@@ -98,60 +110,20 @@ namespace sw::editor
                 case MaterialPropertyKind::Float:
                 case MaterialPropertyKind::Range:
                 {
-                    float32 arrValue[1]{};
-                    if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
-                        return drawUnreadableValue( pLabel, prop );
-                    bool bChanged{ false };
-                    EditorWidgets::drawPropertyRowLabel( pLabel );
-                    if ( prop._type == MaterialPropertyKind::Range && prop._min < prop._max )
-                        bChanged = EditorWidgets::sliderFloat( widgetID, &arrValue[0], prop._min, prop._max );
-                    else
-                        bChanged = EditorWidgets::dragFloat( widgetID, &arrValue[0], 0.01f );
-                    if ( bChanged )
-                        MaterialViewModel::writeFloats( prop._value, arrValue, 1 );
-                    return bChanged;
+                    return drawFloatProperty( pLabel, widgetID, prop, 1 );
                 }
                 case MaterialPropertyKind::Float2:
                 {
-                    float32 arrValue[2]{};
-                    if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
-                        return drawUnreadableValue( pLabel, prop );
-                    EditorWidgets::drawPropertyRowLabel( pLabel );
-                    const bool bChanged = EditorWidgets::dragFloat2( widgetID, arrValue, 0.01f );
-                    if ( bChanged )
-                        MaterialViewModel::writeFloats( prop._value, arrValue, 2 );
-                    return bChanged;
+                    return drawFloatProperty( pLabel, widgetID, prop, 2 );
                 }
                 case MaterialPropertyKind::Float3:
                 {
-                    float32 arrValue[3]{};
-                    if ( MaterialPreviewInputs::parseFloats( prop._value, arrValue ) == false )
-                        return drawUnreadableValue( pLabel, prop );
-                    EditorWidgets::drawPropertyRowLabel( pLabel );
-                    const bool bChanged = EditorWidgets::dragFloat3( widgetID, arrValue, 0.01f );
-                    if ( bChanged )
-                        MaterialViewModel::writeFloats( prop._value, arrValue, 3 );
-                    return bChanged;
+                    return drawFloatProperty( pLabel, widgetID, prop, 3 );
                 }
                 case MaterialPropertyKind::Color:
                 case MaterialPropertyKind::Float4:
                 {
-                    float32    arrValue[4]{};
-                    const bool bRead = prop._type == MaterialPropertyKind::Color ? MaterialPreviewInputs::parseColor( prop._value, arrValue )
-                                                                                 : MaterialPreviewInputs::parseFloats( prop._value, arrValue );
-                    if ( bRead == false )
-                        return drawUnreadableValue( pLabel, prop );
-                    Color      color{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
-                    const bool bChanged = EditorWidgets::drawColorEdit( pLabel, color );
-                    if ( bChanged )
-                    {
-                        arrValue[0] = color._r;
-                        arrValue[1] = color._g;
-                        arrValue[2] = color._b;
-                        arrValue[3] = color._a;
-                        MaterialViewModel::writeFloats( prop._value, arrValue, 4 );
-                    }
-                    return bChanged;
+                    return drawFloatProperty( pLabel, widgetID, prop, 4 ); // 넷짜리는 색 칸으로 고친다
                 }
                 case MaterialPropertyKind::Int:
                 {
@@ -223,17 +195,6 @@ namespace sw::editor
         }
 
     public:
-        // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
-        [[nodiscard]] static bool readPreviewRedMinusBlue( const GameObjectManager* /*pManager*/, float64& outValue )
-        {
-            const MaterialPanel* pPanel = EditorPanelWatch::findPanel<MaterialPanel>();
-            float32              value{ 0.0f };
-            if ( pPanel == nullptr || pPanel->findPreviewRedMinusBlue( value ) == false )
-                return false;
-            outValue = static_cast<float64>( value );
-            return true;
-        }
-
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "material";
 
@@ -276,10 +237,10 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( MaterialPanel, MaterialPanel::kPanelID, EditorPanelCategory::Tool, 1300 );
-    SW_AUTOMATION_WATCH( editorMaterialPreviewRedMinusBlue, "Editor.MaterialPreviewRedMinusBlue",
-                         "Mean (R - B) of the Material panel's sphere preview in the last frame (0..255; red materials are high)",
-                         &MaterialPanel::readPreviewRedMinusBlue, Render );
+    SW_EDITOR_PANEL( MaterialPanel, MaterialPanel::kPanelID, EditorPanelCategory::Tool, Material );
+    SW_AUTOMATION_PANEL_WATCH( editorMaterialPreviewRedMinusBlue, "Editor.MaterialPreviewRedMinusBlue",
+                               "Mean (R - B) of the Material panel's sphere preview in the last frame (0..255; red materials are high)",
+                               MaterialPanel, &MaterialPanel::findPreviewRedMinusBlue, Render );
     SW_AUTOMATION_PANEL_WATCH( editorMaterialDocumentIsWatchAsset, "Editor.MaterialDocumentIsWatchAsset",
                                "1 when the document open in the Material panel is gv_editorWatchAsset (tells a document switch that did not happen from a preview that did not follow)",
                                MaterialPanel, &EditorPreviewPanel::readDocumentIsWatchAsset, Simulation );
@@ -317,8 +278,8 @@ namespace sw::editor
 
         // 문서 경로는 위의 문서 고르기 칸이 보인다 — 같은 경로를 한 줄 더 쓰지 않는다.
         // 글 단추 셋(다시 읽기 · 저장 · 선택에 적용)은 아이콘 단추 + 툴팁으로 줄인다(언리얼 머티리얼 에디터 툴바 · Godot 인스펙터 머리 줄과 같은 모양).
-        (void)drawDocumentFileIconButton( EditorDocumentFileAction::Reload, "material", SW_LOCKEY( "EditorMaterial", "ReloadTip" ) );
-        (void)drawDocumentFileIconButton( EditorDocumentFileAction::Save, "material", SW_LOCKEY( "EditorMaterial", "SaveTip" ) );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "material", SW_LOCKEY( "EditorMaterial", "ReloadTip" ), EditorButtonShape::Icon );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "material", SW_LOCKEY( "EditorMaterial", "SaveTip" ), EditorButtonShape::Icon );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##materialApply", false, SW_EDITOR_ICON( "Check" ), SW_LOCKEY( "EditorMaterial", "ApplyToSelectionTip" ) } ) )
             applyLivePreview();
@@ -426,7 +387,7 @@ namespace sw::editor
         ImDrawList*   pDrawList = ImGui::GetWindowDrawList();
         const float32 radius    = side * 0.5f - 2.0f;
         const ImVec2  center( minPosition.x + side * 0.5f, minPosition.y + side * 0.5f );
-        pDrawList->AddRectFilled( minPosition, ImVec2( minPosition.x + side, minPosition.y + side ), EditorColorUtil::toImU32( kPreviewBg ), 4.0f );
+        pDrawList->AddRectFilled( minPosition, ImVec2( minPosition.x + side, minPosition.y + side ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ), 4.0f );
 
         auto toColor = [&inputs]( float32 nx, float32 ny )
         {

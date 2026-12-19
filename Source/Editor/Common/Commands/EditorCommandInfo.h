@@ -23,14 +23,14 @@ namespace sw::editor
     struct EditorCommandDesc;
 
     /**
-     * @brief 명령 하나의 표시 · 배치입니다. 칸은 모두 적는다(빈 글은 "없음").
+     * @brief 명령 하나의 표시 · 배치입니다. 칸은 모두 적는다(빈 글은 "없음"). 등록부의 명령 정의(`EditorCommandDesc`)가 이 칸을 그대로 물려받는다.
      * @code
      *     <EditorCommandInfo _id="scene.new" _label="New Scene" _icon="File" _category="Scene" _tooltip="..." _detail="..." _inputAction=""
      *                        _menuPath="MainMenu/File" _menuOrder="1100" _contextMenu="None" _contextMenuOrder="0" _bPaletteVisible="true" />
      * @endcode
      */
     REFLECT()
-    struct EditorCommandInfo
+    struct SW_EDITOR_API EditorCommandInfo
     {
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Command id the code registers (scene.save)" )

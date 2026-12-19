@@ -173,16 +173,9 @@ namespace sw::editor
             case JSONType::Number:
             {
                 // 고치는 동안은 초안에 둔다. 칸을 떠날 때 JSON 수인지 보고 넣는다(위 칸을 눌러 떠나도 떠나는 칸의 글이 남는다).
-                const uint32 fieldID = ImGui::GetID( "##value" );
-                string&      text    = _numberDraft.prepare( fieldID, value._text );
-                (void)EditorWidgets::drawTextField( "##value", text, EditorWidth::fill() );
-                if ( ImGui::IsItemActivated() )
-                    _numberDraft.onActivated( fieldID, text );
-                if ( ImGui::IsItemDeactivated() )
-                {
+                string text;
+                if ( EditorWidgets::drawCommittedText( "##value", _numberDraft, value._text, text ) )
                     applyDraftResult( document.commitNumberText( node, text, path ) );
-                    _numberDraft.onDeactivated( fieldID );
-                }
                 break;
             }
             case JSONType::Bool:

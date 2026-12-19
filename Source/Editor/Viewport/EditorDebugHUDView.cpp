@@ -21,14 +21,6 @@ namespace sw::editor
     {
         struct EditorDebugHUDViewInternal
         {
-            static constexpr Color kBackground{ Color::fromBytes( 15, 17, 22, 210 ) };
-            static constexpr Color kBorder{ Color::fromBytes( 50, 60, 80, 180 ) };
-            static constexpr Color kViewText{ Color::fromBytes( 140, 160, 190, 220 ) };
-            static constexpr Color kSectionTitle{ Color::fromBytes( 80, 230, 120, 240 ) };
-            static constexpr Color kLineLabel{ Color::fromBytes( 160, 200, 255, 230 ) };
-            static constexpr Color kLineValue{ Color::fromBytes( 230, 232, 240, 240 ) };
-            static constexpr Color kGraphBar{ Color::fromBytes( 80, 200, 120, 200 ) };
-            static constexpr Color kNote{ Color::fromBytes( 150, 150, 160, 200 ) };
 
             /** @brief 상자 여백 · 열 간격 · 바깥 여백입니다. */
             static constexpr EditorPx kPadding{ 8.0f };
@@ -79,26 +71,26 @@ namespace sw::editor
         const float32 x0    = canvasPosition._x + canvasSize._x - topRightInset._x - width - EditorDebugHUDViewInternal::kMargin.toScreen();
         const float32 y0    = canvasPosition._y + topRightInset._y + EditorDebugHUDViewInternal::kMargin.toScreen();
         const float32 boxH  = height + padding * 2.0f;
-        pDrawList->AddRectFilled( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kBackground ), 6.0f );
-        pDrawList->AddRect( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kBorder ), 6.0f );
+        pDrawList->AddRectFilled( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ), 6.0f );
+        pDrawList->AddRect( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBorder" ) ), 6.0f );
 
         const float32 valueX = x0 + padding + labelWidth + EditorDebugHUDViewInternal::kColumnGap.toScreen();
         float32       y      = y0 + padding;
-        pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kViewText ), "view" );
-        pDrawList->AddText( ImVec2{ valueX, y }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kViewText ), viewLine.c_str() );
+        pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) ), "view" );
+        pDrawList->AddText( ImVec2{ valueX, y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) ), viewLine.c_str() );
         y += lineHeight;
         for ( const SectionSlot& slot : listSlot )
         {
             const DebugHUDSectionWriter& writer = *slot._pWriter;
             if ( writer.getLineCount() == 0 && writer.hasGraph() == false )
                 continue;
-            pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kSectionTitle ), slot._pRegistration->_pTitle );
+            pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Success" ) ), slot._pRegistration->_pTitle );
             y += lineHeight;
             for ( uint32 index = 0; index < writer.getLineCount(); ++index )
             {
                 const DebugHUDLine& line = writer.getLineAt( index );
-                pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kLineLabel ), line._label.c_str() );
-                pDrawList->AddText( ImVec2{ valueX, y }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kLineValue ), line._value.c_str() );
+                pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Info" ) ), line._label.c_str() );
+                pDrawList->AddText( ImVec2{ valueX, y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ), line._value.c_str() );
                 y += lineHeight;
             }
             if ( writer.hasGraph() )
@@ -113,7 +105,7 @@ namespace sw::editor
                     const float32 ratio = MathUtil::clamp( listValue[index] / maxValue, 0.0f, 1.0f );
                     const float32 bx    = x0 + padding + barWidth * static_cast<float32>( index );
                     pDrawList->AddRectFilled( ImVec2{ bx, y + graphH * ( 1.0f - ratio ) }, ImVec2{ bx + MathUtil::max( barWidth - 0.5f, 1.0f ), y + graphH },
-                                              EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kGraphBar ) );
+                                              EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Success" ) ) );
                 }
                 y += graphH;
             }
@@ -122,7 +114,7 @@ namespace sw::editor
         {
             fixed_string<constant::buffer::kMax64> note;
             note.assignFormat( "%# section(s) need the profiler", skippedProfilerSectionCount );
-            pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( EditorDebugHUDViewInternal::kNote ), note.c_str() );
+            pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) ), note.c_str() );
         }
         return topRightInset._y + boxH + EditorDebugHUDViewInternal::kMargin.toScreen();
     }

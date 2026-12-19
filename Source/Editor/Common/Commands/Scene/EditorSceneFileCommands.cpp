@@ -20,7 +20,6 @@
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
-#include "Editor/Common/Workspace/Play/EditorSceneGenerationReset.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
@@ -40,6 +39,9 @@ namespace sw::editor
     {
         struct EditorSceneFileCommandsInternal
         {
+            /** @brief 제목이 "씬" 인 알림 하나를 띄웁니다. */
+            static void notifyScene( const utf8* pMessage, NotificationKind kind ) { editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), pMessage, kind } ); }
+
             /// @brief 파일 대화상자의 결과를 받습니다(UI 프레임, `FileDialog::pollResults`). 씬을 쓰지 않고 요청만 남기고 게임 단계 `sceneSession` 이 `saveSceneAsRequested` 로 쓴다.
             static void onSaveSceneDialogResult( const vector<string>& listPath )
             {
@@ -52,15 +54,14 @@ namespace sw::editor
             {
                 if ( isPlayStoppedForSceneFile() == false ) // 대화상자를 띄운 뒤 Play 를 눌렀다
                     return;
-                EditorNotificationSubsystem& notifications = editor::getSubsystem<EditorNotificationSubsystem>();
-                const optional<AbsolutePath> absPath       = AbsolutePath::tryMake( path ); // 대화상자는 절대 경로를 돌려준다
+                const optional<AbsolutePath> absPath = AbsolutePath::tryMake( path ); // 대화상자는 절대 경로를 돌려준다
                 if ( absPath.has_value() == false || EditorSceneFileCommands::saveActiveSceneAs( *absPath ) == false )
                 {
-                    notifications.push( { SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), SW_LOCKEY( "EdCommon", "NotifySaveFailed" ), NotificationKind::Error } );
+                    notifyScene( SW_LOCKEY( "EdCommon", "NotifySaveFailed" ), NotificationKind::Error );
                     return;
                 }
 
-                notifications.push( { SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), SW_LOCKEY( "EdCommon", "NotifySaved" ), NotificationKind::Success } );
+                notifyScene( SW_LOCKEY( "EdCommon", "NotifySaved" ), NotificationKind::Success );
                 if ( editor::getSubsystem<EditorWorkspaceSubsystem>().getPendingSceneAction() != EditorPendingSceneAction::None )
                     EditorSceneFileCommands::applyUnsavedSceneChoice( EditorUnsavedChoice::Discard );
             }
@@ -70,8 +71,7 @@ namespace sw::editor
             {
                 if ( EditorPlaySessionSubsystem::isStopped() )
                     return true;
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), SW_LOCKEY( "EdCommon", "NotifyStopPlayFirst" ),
-                                                                            NotificationKind::Warning } );
+                notifyScene( SW_LOCKEY( "EdCommon", "NotifyStopPlayFirst" ), NotificationKind::Warning );
                 return false;
             }
 
@@ -124,8 +124,7 @@ namespace sw::editor
             // 여기서 알린다. 호출하는 쪽이 이 반환값을 읽지 않으므로, 조용히 false 만 반환하면 사용자가 씬을 선택했는데 아무 일도
             // 일어나지 않고 로그에도 남지 않는다.
             SW_LOG_ERROR_ID( "EditorSceneFileCommands.OpenSceneLoadRequest", "Open Scene: load request failed - %#", loadPath );
-            editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), SW_LOCKEY( "EdCommon", "NotifySceneOpenFailed" ),
-                                                                        NotificationKind::Error } );
+            EditorSceneFileCommandsInternal::notifyScene( SW_LOCKEY( "EdCommon", "NotifySceneOpenFailed" ), NotificationKind::Error );
             return false;
         }
 
@@ -141,7 +140,7 @@ namespace sw::editor
             return false;
 
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>(); // 필수
-        if ( EditorSessionPolicy::needsUnsavedPrompt( workspace.isSceneUnsaved() ) )
+        if ( workspace.isSceneUnsaved() )
         {
             workspace.setPendingSceneAction( EditorPendingSceneAction::Load, path );
             return true;
@@ -155,7 +154,7 @@ namespace sw::editor
             return false;
 
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>(); // 필수
-        if ( EditorSessionPolicy::needsUnsavedPrompt( workspace.isSceneUnsaved() ) )
+        if ( workspace.isSceneUnsaved() )
         {
             workspace.setPendingSceneAction( EditorPendingSceneAction::New );
             return true;
@@ -168,7 +167,7 @@ namespace sw::editor
             return false;
         }
         syncAfterSceneGenerationChange();
-        editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), SW_LOCKEY( "EdCommon", "NotifyNewScene" ), NotificationKind::Info } );
+        EditorSceneFileCommandsInternal::notifyScene( SW_LOCKEY( "EdCommon", "NotifyNewScene" ), NotificationKind::Info );
         return true;
     }
 
@@ -185,50 +184,44 @@ namespace sw::editor
         if ( ws.getPendingSceneAction() == EditorPendingSceneAction::None )
             return;
 
-        EditorNotificationSubsystem& notifications = editor::getSubsystem<EditorNotificationSubsystem>();
-        if ( EditorSessionPolicy::shouldSaveBeforeAction( choice ) )
+        // 저장하지 못했으면(실패 · 저장 대화상자로 넘김) 동작을 남겨 둔다. 대화상자가 고른 자리에 쓰면 `saveSceneAsRequested` 가 이어 한다.
+        const auto save = [&ws]()
         {
             if ( editor::getSubsystem<IEditorPanelSubsystem>().saveDirtyDocuments( EditorDocumentSaveScope::All ) == EditorDocumentSaveResult::SomeFailed )
             {
-                notifications.push( { SW_LOCKEY( "EdCommon", "NotifyEditorTitle" ), SW_LOCKEY( "EdCommon", "NotifyDocumentSaveFailed" ), NotificationKind::Error } );
-                return;
+                editor::getSubsystem<EditorNotificationSubsystem>().push(
+                    { SW_LOCKEY( "EdCommon", "NotifyEditorTitle" ), SW_LOCKEY( "EdCommon", "NotifyDocumentSaveFailed" ), NotificationKind::Error } );
+                return false;
             }
-            if ( ws.isSceneUnsaved() )
+            if ( ws.isSceneUnsaved() == false )
+                return true;
+            const Scene* pScene = editor::getActiveScene();
+            if ( pScene == nullptr || pScene->getSourcePath().empty() )
             {
-                Scene* pScene = editor::getActiveScene();
-                if ( pScene != nullptr && pScene->getSourcePath().empty() == false )
-                {
-                    if ( saveActiveScene() == false )
-                    {
-                        notifications.push( { SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), SW_LOCKEY( "EdCommon", "NotifySaveFailed" ), NotificationKind::Error } );
-                        return;
-                    }
-                }
-                else
-                {
-                    saveActiveSceneOrPrompt();
-                    return;
-                }
+                saveActiveSceneOrPrompt();
+                return false;
             }
-        }
-
-        if ( EditorSessionPolicy::shouldClearDirtyWithoutSave( choice ) )
+            if ( saveActiveScene() )
+                return true;
+            EditorSceneFileCommandsInternal::notifyScene( SW_LOCKEY( "EdCommon", "NotifySaveFailed" ), NotificationKind::Error );
+            return false;
+        };
+        const auto discard = [&ws]()
         {
             ws.markSceneSaved();
             editor::getSubsystem<IEditorPanelSubsystem>().discardAllDirtyDocuments();
-        }
-
-        if ( EditorSessionPolicy::shouldProceedWithAction( choice ) )
-            EditorSceneFileCommandsInternal::runPendingSceneAction();
-        else
+        };
+        const bool bActionRun = EditorSessionPolicy::applyUnsavedChoice( choice, save, discard, []()
+        { EditorSceneFileCommandsInternal::runPendingSceneAction(); } );
+        if ( bActionRun == false && choice == EditorUnsavedChoice::Cancel )
             ws.clearPendingSceneAction();
     }
 
     void EditorSceneFileCommands::syncAfterSceneGenerationChange()
     {
-        // 이전 씬을 가리키던 상태(선택, dirty, Undo, 프리팹 격리)를 버린다. 이유는 `EditorSceneGenerationReset::apply` 에 있다.
+        // 이전 씬을 가리키던 상태(선택, Undo)를 버린다. 이유는 `EditorWorkspaceSubsystem::applySceneGeneration` 에 있다.
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
-        const bool                bChanged  = EditorSceneGenerationReset::apply( workspace, editor::getSubsystem<SceneSubsystem>().getSceneGeneration() );
+        const bool                bChanged  = workspace.applySceneGeneration( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() );
         if ( bChanged && EditorPlaySessionSubsystem::isStopped() )
             workspace.captureSceneDiskBaseline();
     }
@@ -303,9 +296,9 @@ namespace sw::editor
         if ( pScene != nullptr && pScene->getSourcePath().empty() == false )
         {
             if ( saveActiveScene() )
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), SW_LOCKEY( "EdCommon", "NotifySaved" ), NotificationKind::Success } );
+                EditorSceneFileCommandsInternal::notifyScene( SW_LOCKEY( "EdCommon", "NotifySaved" ), NotificationKind::Success );
             else
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), SW_LOCKEY( "EdCommon", "NotifySaveFailed" ), NotificationKind::Error } );
+                EditorSceneFileCommandsInternal::notifyScene( SW_LOCKEY( "EdCommon", "NotifySaveFailed" ), NotificationKind::Error );
             return;
         }
 

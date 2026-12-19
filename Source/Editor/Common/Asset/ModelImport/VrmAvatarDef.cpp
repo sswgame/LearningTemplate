@@ -1,6 +1,6 @@
 /**
  * @file VrmAvatarDef.cpp
- * @brief VRM 아바타 정보(humanoid · 표정 · 스프링 본 · 1인칭) 읽기와 `.avatar.xml` 쓰기입니다.
+ * @brief VRM 아바타 정보(humanoid · 표정 · 스프링 본 · 1인칭) 읽기와 런타임 형식(얼굴 리그 · 후처리 리그) 쓰기입니다.
  * @details 0.x 와 1.0 의 대응:
  *          - humanoid: 0.x `humanBones[] { bone, node }` · 1.0 `humanBones { <이름>: { node } }`. 0.x 엄지 `ThumbProximal` · `ThumbIntermediate` 는 1.0 의
  *            `ThumbMetacarpal` · `ThumbProximal` 이다. 유니티 Mecanim 근육 값(armStretch, min/max 등)은 엔진에 대응이 없어 옮기지 않는다.
@@ -24,10 +24,12 @@
 
 #include "Editor/Common/Asset/ModelImport/ModelImportJSON.h"
 
+#include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Rig/RigSpringChain.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -38,8 +40,6 @@ namespace sw::editor
     {
         struct VrmAvatarImporterInternal
         {
-            /** @brief 쓰는 실수를 이 단위로 반올림합니다(1 μm). float32 를 그대로 쓰면 0.06 이 0.0599999986… 이 된다. */
-            static constexpr float64 kWrittenPrecision = 1.0e6;
             /** @brief 0.x 가중치(0..100)를 0..1 로 바꾸는 배율입니다. */
             static constexpr float32 kVrm0WeightScale = 0.01f;
             /** @brief 0.x 바인드에 가중치를 적지 않았을 때입니다(UniVRM, 0..100 단위). 1.0 은 `VrmExpressionBind::_weight` 의 초기값(1)이다. */
@@ -92,14 +92,6 @@ namespace sw::editor
             /** @brief VRM 1.0 표정 프리셋 이름입니다. */
             static constexpr string_view kArrVrm1Preset[] = { "happy", "angry", "sad", "relaxed", "surprised", "aa", "ih", "ou", "ee", "oh",
                                                               "blink", "blinkLeft", "blinkRight", "lookUp", "lookDown", "lookLeft", "lookRight", "neutral" };
-
-            /** @brief 지원하지 않는 값의 경로를 무시 목록에 한 번만 넣습니다. */
-            static void addIgnored( vector<string>* pOutListIgnored, const string& path )
-            {
-                if ( pOutListIgnored == nullptr )
-                    return;
-                VectorUtil::addUnique( *pOutListIgnored, path );
-            }
 
             /** @brief 오류를 짓습니다 — 대상은 `<context>: <what> <value>`(빈 칸은 뺀다). 문장은 리터럴이고 어느 원소 · 값인지는 대상에 둔다. */
             [[nodiscard]] static Error makeError( ErrorKind kind, const utf8* pMessage, string_view context, string_view what = {}, string_view value = {} )
@@ -156,16 +148,6 @@ namespace sw::editor
                 { return listMorph[index]; } );
             }
 
-            static string makeMeshName( const VrmGltfNames& names, uint32 mesh )
-            {
-                const bool bHasMeshName = mesh < names._listMeshName.size() && names._listMeshName[mesh].empty() == false;
-                if ( bHasMeshName )
-                    return names._listMeshName[mesh];
-                StringBuilder<constant::buffer::kMax256> resultBuilder;
-                resultBuilder.appendFormat( "mesh%#", mesh );
-                return string( resultBuilder.view() );
-            }
-
             [[nodiscard]] static bool parseFirstPersonMode( const string& text, VrmFirstPersonMode& outMode )
             {
                 static constexpr string_view kArrName[] = { "auto", "both", "thirdPersonOnly", "firstPersonOnly" };
@@ -215,31 +197,6 @@ namespace sw::editor
                         if ( listChild[childIndex - 1] < names._listNodeName.size() )
                             listStack.push_back( listChild[childIndex - 1] );
                     }
-                }
-            }
-
-            /** @brief 실수를 1 μm 로 반올림해 글로 만듭니다(`kWrittenPrecision`). 같은 값이면 같은 글입니다. */
-            static string makeNumberText( float32 value )
-            {
-                return to_string( static_cast<float64>( std::llround( static_cast<float64>( value ) * kWrittenPrecision ) ) / kWrittenPrecision );
-            }
-
-            /** @brief 벡터를 `x,y,z` 글로 만듭니다(성분마다 `makeNumberText`). */
-            static string makeVectorText( const float3& value )
-            {
-                StringBuilder<constant::buffer::kMax128> vectorBuilder;
-                vectorBuilder.appendFormat( "%#,%#,%#", makeNumberText( value._x ), makeNumberText( value._y ), makeNumberText( value._z ) );
-                return string( vectorBuilder.view() );
-            }
-
-            static string_view makeBoolName( bool bValue ) { return bValue ? "true" : "false"; }
-
-            /** @brief 번호 목록을 @p target 요소 안에 `<item>` 으로 씁니다. */
-            static void writeIndices( const XMLNode& target, const vector<uint32>& listIndex )
-            {
-                for ( const uint32 index : listIndex )
-                {
-                    (void)target.appendChild( "item", index );
                 }
             }
 
@@ -350,7 +307,7 @@ namespace sw::editor
                         expression._listBind.push_back( std::move( bind ) );
                     }
                     if ( group.get( "materialValues" ).size() > 0 )
-                        addIgnored( pOutListIgnored, "VRM.blendShapeMaster.blendShapeGroups.materialValues" );
+                        ModelImportJSON::addIgnored( pOutListIgnored, "VRM.blendShapeMaster.blendShapeGroups.materialValues" );
                     inoutDef._listExpression.push_back( std::move( expression ) );
                 }
                 return {};
@@ -524,17 +481,17 @@ namespace sw::editor
                     if ( annotationRead.has_value() == false )
                         return annotationRead;
                     VrmFirstPersonMesh     mesh;
-                    const optional<uint32> meshIndex = annotation.get( "mesh" ).read<uint32>();
+                    const expected<uint32> meshIndex = readIndex( annotation.get( "mesh" ), names._listMeshName.size(), "VRM 0.x meshAnnotations", "mesh", "is not a mesh of the model" );
                     if ( meshIndex.has_value() == false )
-                        return unexpected( makeError( ErrorKind::InvalidArgument, "is not a mesh number", "VRM 0.x meshAnnotations", "mesh", annotation.get( "mesh" ).describe() ) );
-                    mesh._mesh         = makeMeshName( names, *meshIndex );
+                        return unexpected( meshIndex.error() );
+                    mesh._mesh         = names._listMeshName[*meshIndex];
                     const string& flag = annotationParams._firstPersonFlag;
                     if ( parseFirstPersonMode( flag, mesh._mode ) == false )
                         return unexpected( makeError( ErrorKind::InvalidArgument, "unknown firstPersonFlag", "VRM 0.x meshAnnotations", flag ) );
                     inoutDef._listFirstPersonMesh.push_back( std::move( mesh ) );
                 }
                 if ( firstPerson.has( "lookAtTypeName" ) )
-                    addIgnored( pOutListIgnored, "VRM.firstPerson.lookAt*" );
+                    ModelImportJSON::addIgnored( pOutListIgnored, "VRM.firstPerson.lookAt*" );
                 return {};
             }
 
@@ -590,9 +547,9 @@ namespace sw::editor
                     expression._listBind.push_back( std::move( bind ) );
                 }
                 if ( value.get( "materialColorBinds" ).size() > 0 )
-                    addIgnored( pOutListIgnored, "VRMC_vrm.expressions.materialColorBinds" );
+                    ModelImportJSON::addIgnored( pOutListIgnored, "VRMC_vrm.expressions.materialColorBinds" );
                 if ( value.get( "textureTransformBinds" ).size() > 0 )
-                    addIgnored( pOutListIgnored, "VRMC_vrm.expressions.textureTransformBinds" );
+                    ModelImportJSON::addIgnored( pOutListIgnored, "VRMC_vrm.expressions.textureTransformBinds" );
                 inoutDef._listExpression.push_back( std::move( expression ) );
                 return {};
             }
@@ -761,76 +718,6 @@ namespace sw::editor
                     .and_then( [&]()
                 { return readVrm1SpringChains( springBone, names, inoutDef, pOutListIgnored ); } );
             }
-
-            /** @brief 표정 목록(`_listExpression`)을 @p root 에 씁니다. */
-            static void writeExpressions( const XMLNode& root, const VrmAvatarDef& def )
-            {
-                const XMLNode list = root.appendChild( "_listExpression" );
-                for ( const VrmExpression& expression : def._listExpression )
-                {
-                    const XMLNode entry = list.appendChild( "VrmExpression" );
-                    entry.setAttribute( "_name", string_view{ expression._name } );
-                    entry.setAttribute( "_bPreset", makeBoolName( expression._bPreset == SW_TRUE ) );
-                    entry.setAttribute( "_bBinary", makeBoolName( expression._bBinary == SW_TRUE ) );
-                    entry.setAttribute( "_overrideBlink", string_view{ getEnumName( expression._overrideBlink ) } );
-                    entry.setAttribute( "_overrideLookAt", string_view{ getEnumName( expression._overrideLookAt ) } );
-                    entry.setAttribute( "_overrideMouth", string_view{ getEnumName( expression._overrideMouth ) } );
-                    const XMLNode listBind = entry.appendChild( "_listBind" );
-                    for ( const VrmExpressionBind& bind : expression._listBind )
-                    {
-                        const XMLNode bindEntry = listBind.appendChild( "VrmExpressionBind" );
-                        bindEntry.setAttribute( "_morphTarget", string_view{ bind._morphTarget } );
-                        bindEntry.setAttribute( "_weight", string_view{ makeNumberText( bind._weight ) } );
-                    }
-                }
-            }
-
-            /** @brief 스프링 본(콜라이더 · 콜라이더 그룹 · 스프링)을 @p root 에 씁니다. 그룹과 스프링은 앞 목록의 번호로 가리킵니다. */
-            static void writeSprings( const XMLNode& root, const VrmAvatarDef& def )
-            {
-                {
-                    const XMLNode list = root.appendChild( "_listCollider" );
-                    for ( const VrmSpringCollider& collider : def._listCollider )
-                    {
-                        const XMLNode entry = list.appendChild( "VrmSpringCollider" );
-                        entry.setAttribute( "_bone", string_view{ collider._bone } );
-                        entry.setAttribute( "_bCapsule", makeBoolName( collider._bCapsule == SW_TRUE ) );
-                        entry.setAttribute( "_radius", string_view{ makeNumberText( collider._radius ) } );
-                        entry.setAttribute( "_offset", string_view{ makeVectorText( collider._offset ) } );
-                        entry.setAttribute( "_tail", string_view{ makeVectorText( collider._tail ) } );
-                    }
-                }
-                {
-                    const XMLNode list = root.appendChild( "_listColliderGroup" );
-                    for ( const VrmSpringColliderGroup& group : def._listColliderGroup )
-                    {
-                        const XMLNode entry = list.appendChild( "VrmSpringColliderGroup" );
-                        entry.setAttribute( "_name", string_view{ group._name } );
-                        writeIndices( entry.appendChild( "_listCollider" ), group._listCollider );
-                    }
-                }
-                {
-                    const XMLNode list = root.appendChild( "_listSpring" );
-                    for ( const VrmSpring& spring : def._listSpring )
-                    {
-                        const XMLNode entry = list.appendChild( "VrmSpring" );
-                        entry.setAttribute( "_name", string_view{ spring._name } );
-                        entry.setAttribute( "_centerBone", string_view{ spring._centerBone } );
-                        writeIndices( entry.appendChild( "_listColliderGroup" ), spring._listColliderGroup );
-                        const XMLNode listJoint = entry.appendChild( "_listJoint" );
-                        for ( const VrmSpringJoint& joint : spring._listJoint )
-                        {
-                            const XMLNode jointEntry = listJoint.appendChild( "VrmSpringJoint" );
-                            jointEntry.setAttribute( "_bone", string_view{ joint._bone } );
-                            jointEntry.setAttribute( "_hitRadius", string_view{ makeNumberText( joint._hitRadius ) } );
-                            jointEntry.setAttribute( "_stiffness", string_view{ makeNumberText( joint._stiffness ) } );
-                            jointEntry.setAttribute( "_gravityPower", string_view{ makeNumberText( joint._gravityPower ) } );
-                            jointEntry.setAttribute( "_gravityDirection", string_view{ makeVectorText( joint._gravityDirection ) } );
-                            jointEntry.setAttribute( "_dragForce", string_view{ makeNumberText( joint._dragForce ) } );
-                        }
-                    }
-                }
-            }
         };
 
         /**
@@ -848,15 +735,6 @@ namespace sw::editor
                 vector<string> _listBone;
                 uint32         _springIndex{ 0 };
             };
-
-            static void addIgnored( vector<string>* pOutListIgnored, const string& name )
-            {
-                if ( pOutListIgnored != nullptr && VectorUtil::contains( *pOutListIgnored, name ) == false )
-                    pOutListIgnored->push_back( name );
-            }
-
-            /** @brief 벡터를 `x,y,z` 글로 만듭니다(후처리 리그 XML 의 벡터 표기). */
-            static string makeFloat3Text( const float3& value ) { return XMLReadUtil::makeFloatListText( &value._x, 3 ); }
 
             static const VrmExpression* findExpression( const VrmAvatarDef& def, string_view name )
             {
@@ -908,7 +786,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                         ignoredBuilder.appendFormat( "springBone chain of one bone '%#'", current._listBone.front() );
-                        addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                        ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
                     }
                     current._listBone.clear();
                 };
@@ -920,7 +798,7 @@ namespace sw::editor
                     {
                         StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                         ignoredBuilder.appendFormat( "springBone joint '%#' (not a skeleton bone)", joint._bone );
-                        addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                        ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
                         continue;
                     }
                     const int32 bone   = static_cast<int32>( *foundBone ); // 부모 번호(int32, 루트 -1)와 견준다
@@ -1060,7 +938,7 @@ namespace sw::editor
             if ( nodeMesh < 0 )
                 return unexpected( Internal::makeError( ErrorKind::InvalidArgument, "the node has no mesh", "VRM 1.0 meshAnnotations", "node", to_string( *node ) ) );
             VrmFirstPersonMesh mesh;
-            mesh._mesh         = Internal::makeMeshName( names, static_cast<uint32>( nodeMesh ) );
+            mesh._mesh         = names._listMeshName[static_cast<size_t>( nodeMesh )];
             const string& type = annotationParams._type;
             if ( Internal::parseFirstPersonMode( type, mesh._mode ) == false )
                 return unexpected( Internal::makeError( ErrorKind::InvalidArgument, "unknown first person type", "VRM 1.0 meshAnnotations", type ) );
@@ -1077,7 +955,7 @@ namespace sw::editor
         def._firstPersonBone   = def.findBone( "head" );
         def._firstPersonOffset = Internal::convertVrm1Vector( lookAtParams._offsetFromHeadBone );
         if ( lookAt.has( "type" ) )
-            Internal::addIgnored( pOutListIgnored, "VRMC_vrm.lookAt" );
+            ModelImportJSON::addIgnored( pOutListIgnored, "VRMC_vrm.lookAt" );
 
         if ( vrmcSpringBone.isObject() )
         {
@@ -1086,37 +964,6 @@ namespace sw::editor
                 return unexpected( springs.error() );
         }
         return def;
-    }
-
-    string VrmAvatarDef::makeAvatarXML( const VrmAvatarDef& def )
-    {
-        using Internal = VrmAvatarImporterInternal;
-        XMLDocument   document;
-        const XMLNode root = document.appendRoot( "VrmAvatar" );
-        root.setAttribute( "_version", kVersion );
-        root.setAttribute( "_sourceMajorVersion", static_cast<uint32>( def._sourceMajorVersion ) );
-        root.setAttribute( "_firstPersonBone", string_view{ def._firstPersonBone } );
-        root.setAttribute( "_firstPersonOffset", string_view{ Internal::makeVectorText( def._firstPersonOffset ) } );
-        {
-            // humanoid 이름은 속성 이름이다(`hips="J_Bip_C_Hips"`) — 이름이 값마다 다른 맵이라 칸 이름을 고정할 수 없다.
-            const XMLNode map = root.appendChild( "_mapHumanBone" );
-            for ( const VrmHumanBone& bone : def._listHumanBone )
-            {
-                map.setAttribute( bone._humanBone.c_str(), string_view{ bone._bone } );
-            }
-        }
-        {
-            const XMLNode list = root.appendChild( "_listFirstPersonMesh" );
-            for ( const VrmFirstPersonMesh& mesh : def._listFirstPersonMesh )
-            {
-                const XMLNode entry = list.appendChild( "VrmFirstPersonMesh" );
-                entry.setAttribute( "_mesh", string_view{ mesh._mesh } );
-                entry.setAttribute( "_mode", string_view{ getEnumName( mesh._mode ) } );
-            }
-        }
-        Internal::writeExpressions( root, def );
-        Internal::writeSprings( root, def );
-        return document.saveToString();
     }
 
     bool VrmAvatarDef::hasFacialRig() const
@@ -1140,13 +987,13 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                 ignoredBuilder.appendFormat( "expression '%#' override (blink, lookAt, mouth)", expression._name );
-                Internal::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
             }
             if ( expression._bBinary != SW_FALSE )
             {
                 StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                 ignoredBuilder.appendFormat( "expression '%#' isBinary", expression._name );
-                Internal::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
             }
         }
 
@@ -1174,7 +1021,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                     ignoredBuilder.appendFormat( "expression '%#' weights (blink targets are weight 1)", name );
-                    Internal::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                    ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
                 }
             }
         };
@@ -1190,7 +1037,7 @@ namespace sw::editor
             const XMLNode list  = blink.appendChild( "_listTarget" );
             for ( const string& target : listBlinkTarget )
             {
-                (void)list.appendChild( "item", string_view{ target } );
+                (void)list.appendChild( kXMLItemTag, string_view{ target } );
             }
         }
         return document.saveToString();
@@ -1232,7 +1079,7 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                 ignoredBuilder.appendFormat( "springBone '%#' center", spring._name );
-                Internal::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
             }
 
             // 사슬 본마다 관절이 있어야 아래 역참조가 선다. 공개 구조체라 손으로 채운 값은 읽기 검증을 지나지 않는다(D4-09) — 없으면 그 사슬을 넣지 않고 알린다.
@@ -1245,41 +1092,49 @@ namespace sw::editor
             {
                 StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                 ignoredBuilder.appendFormat( "springBone '%#' chain from '%#' (a bone has no joint)", spring._name, chain._listBone.front() );
-                Internal::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
                 continue;
             }
-            const XMLNode node = nodes.appendChild( "item" );
+            // 칸 이름은 읽기(`RigXMLReader::readProperties`)가 쓰는 PROPERTY(RigNodeParams.h) 하나다. 손으로 적는 것은 읽기도 손으로 읽는 키뿐이다(type · gravity · bones · joints · colliders).
+            const XMLNode node = nodes.appendChild( kXMLItemTag );
             node.setAttribute( "type", "SpringChain" );
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "Spring%#", chain._springIndex );
             if ( partIndex > 0 )
                 textBuilder.appendFormat( "_%#", partIndex );
-            node.setAttribute( "name", textBuilder.view() );
+            RigNodeCommonParams common;
+            common._name = hashed_string( textBuilder.view() );
+            XMLFields::writeProperties( node, common );
             // VRM(three-vrm VRMSpringBoneJoint.update) 의 한 프레임: 다음 끝 = 끝 + (끝 − 이전 끝) × (1 − dragForce) + 뼈 방향 × stiffness × dt + gravityDir × gravityPower × dt,
             // 그 뒤 길이를 맞추고 충돌체(hitRadius + 반지름)에서 밀어낸다. 리그 사슬의 고정 스텝과 항마다 같다 — 감쇠 = dragForce, axis_pull = stiffness(m/s),
             // 중력 가속도 = gravityDir × gravityPower ÷ 스텝(스텝마다 가속도 × 스텝² = gravityPower × 스텝), 비율 당김(stiffness) 은 0, 반지름 = hitRadius.
             // 관절 j(본 j, 끝은 본 j + 1)의 값이 입자 j + 1 이다 — 사슬 본 k 의 관절 값이 joints[k] 다. 가지에서 새로 시작한 사슬의 루트(부모 본)는 이 스프링의 관절이다.
             const VrmSpringJoint& first = *Internal::findJoint( spring, chain._listBone[0], chain._listBone[1] );
-            node.setAttribute( "stiffness", 0.0f );
-            node.setAttribute( "axis_pull", first._stiffness );
-            node.setAttribute( "damping", MathUtil::saturate( first._dragForce ) );
-            node.setAttribute( "gravity", string_view{ Internal::makeFloat3Text( first._gravityDirection * ( first._gravityPower / step ) ) } );
-            node.setAttribute( "particle_radius", first._hitRadius );
+            RigSpringChainParams  chainParams;
+            chainParams._stiffness      = 0.0f;
+            chainParams._axisPull       = first._stiffness;
+            chainParams._damping        = MathUtil::saturate( first._dragForce );
+            chainParams._particleRadius = first._hitRadius;
+            XMLFields::writeProperties( node, chainParams );
+            const float3 gravity = first._gravityDirection * ( first._gravityPower / step );
+            node.setAttribute( "gravity", string_view{ XMLReadUtil::makeFloatListText( &gravity._x, 3 ) } );
             const XMLNode bones = node.appendChild( "bones" );
             for ( const string& bone : chain._listBone )
             {
-                (void)bones.appendChild( "item", string_view{ bone } );
+                (void)bones.appendChild( kXMLItemTag, string_view{ bone } );
             }
             const XMLNode joints = node.appendChild( "joints" );
             for ( size_t boneIndex = 0; boneIndex + 1 < chain._listBone.size(); ++boneIndex )
             {
                 const VrmSpringJoint& joint = *Internal::findJoint( spring, chain._listBone[boneIndex], chain._listBone[boneIndex + 1] );
-                const XMLNode         entry = joints.appendChild( "item" );
-                entry.setAttribute( "stiffness", 0.0f );
-                entry.setAttribute( "axis_pull", joint._stiffness );
-                entry.setAttribute( "damping", MathUtil::saturate( joint._dragForce ) );
-                entry.setAttribute( "gravity", string_view{ Internal::makeFloat3Text( joint._gravityDirection * ( joint._gravityPower / step ) ) } );
-                entry.setAttribute( "radius", joint._hitRadius );
+                RigSpringJointParams  jointParams;
+                jointParams._stiffness = 0.0f;
+                jointParams._axisPull  = joint._stiffness;
+                jointParams._damping   = MathUtil::saturate( joint._dragForce );
+                jointParams._gravity   = joint._gravityDirection * ( joint._gravityPower / step );
+                jointParams._radius    = joint._hitRadius;
+                // 적지 않은 관절 칸은 형식 기본값이 아니라 사슬 값으로 읽힌다(`RigSpringChainNode::parse` 의 overlayProperties) — 기본값과 같아도 모두 적는다.
+                XMLFields::writeEveryField( joints.appendChild( kXMLItemTag ), jointParams );
             }
 
             vector<uint32> listCollider;
@@ -1289,7 +1144,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                     ignoredBuilder.appendFormat( "springBone '%#' collider group %# (out of range)", spring._name, groupIndex );
-                    Internal::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                    ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
                     continue;
                 }
                 for ( const uint32 colliderIndex : _listColliderGroup[groupIndex]._listCollider )
@@ -1304,7 +1159,7 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                     ignoredBuilder.appendFormat( "springBone '%#' collider %# (out of range)", spring._name, colliderIndex );
-                    Internal::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                    ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
                     continue;
                 }
                 const VrmSpringCollider& collider = _listCollider[colliderIndex];
@@ -1312,16 +1167,17 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax256> ignoredBuilder;
                     ignoredBuilder.appendFormat( "springBone collider on '%#' (not a skeleton bone)", collider._bone );
-                    Internal::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
+                    ModelImportJSON::addIgnored( pOutListIgnored, string( ignoredBuilder.view() ) );
                     continue;
                 }
-                const XMLNode entry = colliders.appendChild( "item" );
-                entry.setAttribute( "bone", string_view{ collider._bone } );
-                entry.setAttribute( "shape", collider._bCapsule != SW_FALSE ? "Capsule" : "Sphere" );
-                entry.setAttribute( "a", string_view{ Internal::makeFloat3Text( collider._offset ) } );
-                if ( collider._bCapsule != SW_FALSE )
-                    entry.setAttribute( "b", string_view{ Internal::makeFloat3Text( collider._tail ) } );
-                entry.setAttribute( "radius", collider._radius );
+                const bool              bCapsule = collider._bCapsule != SW_FALSE;
+                RigSpringColliderParams colliderParams;
+                colliderParams._bone   = hashed_string( collider._bone );
+                colliderParams._shape  = bCapsule ? RigSpringColliderShape::Capsule : RigSpringColliderShape::Sphere;
+                colliderParams._a      = collider._offset;
+                colliderParams._b      = bCapsule ? collider._tail : float3{};
+                colliderParams._radius = collider._radius;
+                XMLFields::writeProperties( colliders.appendChild( kXMLItemTag ), colliderParams );
             }
         }
         return document.saveToString();

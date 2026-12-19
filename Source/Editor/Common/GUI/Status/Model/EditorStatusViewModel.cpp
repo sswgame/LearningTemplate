@@ -36,6 +36,17 @@ namespace sw::editor
                 return pShaderHotReload != nullptr ? pShaderHotReload->findShaderRecompiler() : nullptr;
             }
 
+            /** @brief 돌고 있는 @p kind 베이크입니다. 서브시스템이 없거나 돌지 않으면 nullptr 입니다. */
+            static EditorBakeSubsystem* findRunningBake( EditorProbeBakeKind kind )
+            {
+                EditorBakeSubsystem* pSession = nullptr;
+                if ( kind == EditorProbeBakeKind::Light )
+                    pSession = findSubsystem<EditorLightProbeBakeSubsystem>();
+                else
+                    pSession = findSubsystem<EditorReflectionProbeBakeSubsystem>();
+                return pSession != nullptr && pSession->isRunning() ? pSession : nullptr;
+            }
+
             /** @brief 셰이더 파일 @p path 의 알림 열쇠입니다. */
             static string makeShaderKey( string_view path )
             {
@@ -75,38 +86,22 @@ namespace sw::editor
         getSubsystem<AssetHotReloadSubsystem>().answerOverwrite( bOverwrite );
     }
 
-    bool EditorStatusViewModel::gatherLightProbeBake( EditorProbeBakeStatus& outStatus )
+    bool EditorStatusViewModel::gatherProbeBake( EditorProbeBakeKind kind, EditorProbeBakeStatus& outStatus )
     {
-        const EditorLightProbeBakeSubsystem* pSession = findSubsystem<EditorLightProbeBakeSubsystem>();
-        if ( pSession == nullptr || pSession->isRunning() == false )
+        const EditorBakeSubsystem* pSession = EditorStatusViewModelInternal::findRunningBake( kind );
+        if ( pSession == nullptr )
             return false;
-        outStatus._done         = pSession->getVolumeIndex() + 1;
-        outStatus._total        = pSession->getVolumeCount();
-        outStatus._itemProgress = pSession->getVolumeProgress();
+        outStatus._done  = pSession->getStartedTargetCount();
+        outStatus._total = pSession->getTargetCount();
+        if ( kind == EditorProbeBakeKind::Light )
+            outStatus._itemProgress = static_cast<const EditorLightProbeBakeSubsystem*>( pSession )->getVolumeProgress();
         return true;
     }
 
-    bool EditorStatusViewModel::gatherReflectionProbeBake( EditorProbeBakeStatus& outStatus )
+    void EditorStatusViewModel::cancelProbeBake( EditorProbeBakeKind kind )
     {
-        const EditorReflectionProbeBakeSubsystem* pSession = findSubsystem<EditorReflectionProbeBakeSubsystem>();
-        if ( pSession == nullptr || pSession->isRunning() == false )
-            return false;
-        outStatus._done  = pSession->getDoneProbeCount();
-        outStatus._total = pSession->getProbeCount();
-        return true;
-    }
-
-    void EditorStatusViewModel::cancelLightProbeBake()
-    {
-        EditorLightProbeBakeSubsystem* pSession = findSubsystem<EditorLightProbeBakeSubsystem>();
-        if ( pSession != nullptr && pSession->isRunning() )
-            pSession->cancel( "canceled" );
-    }
-
-    void EditorStatusViewModel::cancelReflectionProbeBake()
-    {
-        EditorReflectionProbeBakeSubsystem* pSession = findSubsystem<EditorReflectionProbeBakeSubsystem>();
-        if ( pSession != nullptr && pSession->isRunning() )
+        EditorBakeSubsystem* pSession = EditorStatusViewModelInternal::findRunningBake( kind );
+        if ( pSession != nullptr )
             pSession->cancel( "canceled" );
     }
 

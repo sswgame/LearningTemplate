@@ -23,8 +23,6 @@
 
 namespace sw::editor
 {
-    static_assert( MultiplayerSyncViewModel::kSourceCount == EditorStateHashCompare::kSourceCount, "the view model's slot count follows the comparison" );
-
     namespace
     {
         struct MultiplayerSyncViewModelInternal
@@ -45,8 +43,8 @@ namespace sw::editor
             /** @brief 세션이 띄운 전용 서버의 이력을 칸에 담습니다. 서버나 채널이 없으면 그 이유입니다(채널 읽기 실패는 비교기의 글이 대상). */
             [[nodiscard]] static expected<void> loadSessionServer( int32 sourceIndex )
             {
-                EditorNetPlaySessionSubsystem* pSession   = MultiplayerSessionViewModel::findSession();
-                const bool                     bHasServer = pSession != nullptr && pSession->isRunning() && pSession->getDebugChannelPort() != 0;
+                EditorNetPlaySessionSubsystem* pSession   = MultiplayerSessionViewModel::findRunningSession();
+                const bool                     bHasServer = pSession != nullptr && pSession->getDebugChannelPort() != 0;
                 if ( bHasServer == false )
                     return unexpected( Error{ ErrorKind::NotFound, "no dedicated server session with a debug channel is running" } );
                 EditorStateHashCompare& compare = getCompare();
@@ -124,8 +122,8 @@ namespace sw::editor
                 }
                 else
                 {
-                    EditorNetPlaySessionSubsystem* pSession   = MultiplayerSessionViewModel::findSession();
-                    const bool                     bHasClient = pSession != nullptr && pSession->isRunning() && pSession->getProcessCount() > 1;
+                    EditorNetPlaySessionSubsystem* pSession   = MultiplayerSessionViewModel::findRunningSession();
+                    const bool                     bHasClient = pSession != nullptr && pSession->getProcessCount() > 1;
                     if ( bHasClient == false )
                         return DevCommandFailure::make( "netplay sync objects client needs a running session with a client" );
                     uint64                  serverTick = 0;
@@ -231,7 +229,7 @@ namespace sw::editor
     void MultiplayerSyncViewModel::gather( MultiplayerSyncViewState& outState ) const
     {
         const EditorStateHashCompare& compare = MultiplayerSyncViewModelInternal::getCompare();
-        for ( int32 sourceIndex = 0; sourceIndex < kSourceCount; ++sourceIndex )
+        for ( int32 sourceIndex = 0; sourceIndex < EditorNetPlayParams::kSyncSourceCount; ++sourceIndex )
         {
             const EditorStateHashSource& source = compare.getSource( sourceIndex );
             MultiplayerSyncSourceRow&    row    = outState._arrSource[sourceIndex];
@@ -253,7 +251,7 @@ namespace sw::editor
             row._label                                     = status._label;
             row._processIndex                              = processIndex;
             row._bRunning                                  = status._bRunning ? SW_TRUE : SW_FALSE;
-            for ( int32 sourceIndex = 0; sourceIndex < kSourceCount; ++sourceIndex )
+            for ( int32 sourceIndex = 0; sourceIndex < EditorNetPlayParams::kSyncSourceCount; ++sourceIndex )
             {
                 row._arrWaiting[sourceIndex] = _pClientQuery->isWaitingForHistory( sourceIndex, processIndex ) ? SW_TRUE : SW_FALSE;
             }

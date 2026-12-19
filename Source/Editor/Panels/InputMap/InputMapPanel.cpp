@@ -33,7 +33,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( InputMapPanel, InputMapPanel::kPanelID, EditorPanelCategory::Tool, 1800 );
+    SW_EDITOR_PANEL( InputMapPanel, InputMapPanel::kPanelID, EditorPanelCategory::Tool, InputMap );
 
     namespace
     {
@@ -41,10 +41,6 @@ namespace sw::editor
         struct InputMapPanelInternal
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 128.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr Color           kStickBg{ Color::fromBytes( 30, 30, 30, 255 ) };
-            static constexpr Color           kStickRing{ Color::fromBytes( 100, 100, 100, 255 ) };
-            static constexpr Color           kStickDeadzone{ Color::fromBytes( 80, 40, 40, 255 ) };
-            static constexpr Color           kStickDot{ Color::fromBytes( 50, 200, 50, 255 ) };
             static constexpr EditorPx        kStickRadius{ 50.0f };
             static constexpr EditorPx        kStickDotRadius{ 6.0f };
             /** @brief 마우스 모니터 두 줄이 같이 쓰는 둘째 · 셋째 열의 시작(글자 칸 수)입니다. */
@@ -58,9 +54,6 @@ namespace sw::editor
             static constexpr EditorPx kLayerFlagColumnWidth{ 60.0f };
             static constexpr EditorPx kLayerStatusColumnWidth{ 110.0f };
 
-            /** @brief 마우스 버튼 상태 문구의 색입니다. 눌림과 뗌에 따라 다릅니다. */
-            static constexpr Color kButtonDownText{ 0.2f, 1.0f, 0.2f, 1.0f };
-            static constexpr Color kButtonUpText{ 0.4f, 0.4f, 0.4f, 1.0f };
             /** @brief 새 행을 열고 첫 열에 이름을 쓴 뒤 둘째 열로 이동합니다. 액션과 레이어 테이블의 행 머리입니다. */
             static void beginNamedRow( const hashed_string& name )
             {
@@ -135,10 +128,8 @@ namespace sw::editor
         drawDocumentOpenBar( "inputMap" );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "inputMap", SW_LOCKEY( "EditorInputMap", "ReloadTip" ) );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "inputMap", SW_LOCKEY( "EditorInputMap", "SaveTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RevertAllToDefault" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertAllToDefault" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "RevertAllToDefault" ), SW_LOCKEY( "EditorInputMap", "RevertAllTip" ) ) ) )
             _document.resetAllBindingsToDefault();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "RevertAllTip" ) );
         if ( isDocumentDirty() )
         {
             ImGui::SameLine();
@@ -242,13 +233,9 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", sourceText.c_str() );
         }
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "StateHoldS", TextArgumentList().addText( "phase", _document.describeActionState( action ) ).addDecimal( "holdSeconds", static_cast<float64>( inputMap.getActionHeldSeconds( action ) ), 2 ) ).c_str() );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "ResetToDefault" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdLabel", "ResetToDefault" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdLabel", "ResetToDefault" ), SW_LOCKEY( "EditorInputMap", "ResetActionTip" ) ) ) )
             (void)_document.resetActionToDefault( action );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ResetActionTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorInputMap", "DeleteAction" ) ) );
-        const bool bDeleteAction = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorInputMap", "DeleteAction" ) } );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "DeleteActionTip" ) );
+        const bool bDeleteAction = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EditorInputMap", "DeleteAction" ), SW_LOCKEY( "EditorInputMap", "DeleteActionTip" ) ) );
 
         // 바인딩마다 키(글리프), 레이어, 발화 규칙(트리거), 다시 잡기 · 지우기 버튼을 둔다.
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Bindings" ) );
@@ -268,19 +255,8 @@ namespace sw::editor
         {
             // 바인딩이 없는 액션은 새 바인딩의 레이어를 사용자가 고른다. 맵이 정하는 기본 레이어는 없다.
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInputMap", "NoBindings" ) );
-            EditorWidth::measured( ImGui::GetFontSize() * ( SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) - SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) - 0.5f ) ).applyToNextItem();
-            {
-                const EditorMenuScope combo = EditorWidgets::beginCombo( "##newBindingLayer", newBindingLayer.c_str() );
-                if ( combo.isOpen() )
-                {
-                    for ( const hashed_string& layer : inputMap.getLayerNames() )
-                    {
-                        if ( EditorWidgets::drawSelectable( { layer.c_str(), layer == newBindingLayer } ) )
-                            _document.selectNewBindingLayer( layer );
-                    }
-                }
-            }
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "BindingLayerTip" ) );
+            if ( const optional<hashed_string> picked = drawLayerCombo( "##newBindingLayer", newBindingLayer ) )
+                _document.selectNewBindingLayer( *picked );
             ImGui::SameLine();
         }
         {
@@ -308,47 +284,45 @@ namespace sw::editor
         const InputMap& inputMap    = _document.getInputMap();
         const bool      bRebindable = inputMap.findRebindSlot( action, bindIndex, slot );
         ImGui::Text( "%u  %s", bindIndex, _document.describeBinding( action, bindIndex ).c_str() );
-        ImGui::SameLine( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) );
-        drawBindingLayerCombo( action, bindIndex );
+        ImGui::SameLine( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) ) );
+        if ( const optional<hashed_string> picked = drawLayerCombo( "##layer", inputMap.findBindingLayer( action, bindIndex ) ) )
+            (void)_document.setBindingLayer( action, bindIndex, *picked );
         const bool bTriggerProperties = InputMapViewModel::canSaveTriggerProperties( binding._kind ); // 파일에 남지 않는 칸은 보이지 않는다
         if ( bTriggerProperties )
         {
-            ImGui::SameLine( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) );
+            ImGui::SameLine( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) ) );
             drawTriggerCombo( action, bindIndex );
         }
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Rebind" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bRebindable == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Rebind" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Rebind" ) } ) )
                 _document.beginKeyCapture( bindIndex );
         }
         if ( bRebindable == false )
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NotRebindableTip" ) );
         else
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "RebindTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) );
-        const bool bRemove = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "RemoveBindingTip" ) );
+        const bool bRemove = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ), SW_LOCKEY( "EditorInputMap", "RemoveBindingTip" ) ) );
         if ( bTriggerProperties )
             drawTriggerParams( action, bindIndex, binding, rightEdgeX );
         return bRemove;
     }
 
-    void InputMapPanel::drawBindingLayerCombo( const hashed_string& action, uint32 bindIndex )
+    optional<hashed_string> InputMapPanel::drawLayerCombo( const utf8* pID, const hashed_string& current )
     {
-        const InputMap&     inputMap = _document.getInputMap();
-        const hashed_string current  = inputMap.findBindingLayer( action, bindIndex );
         // 레이어 열과 다음 열 사이를 채운다. 다음 열 앞에 한 칸을 띄운다.
         EditorWidth::measured( ImGui::GetFontSize() * ( SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) - SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) - 0.5f ) ).applyToNextItem();
-        const EditorMenuScope combo = EditorWidgets::beginCombo( "##layer", current.c_str() );
+        const EditorMenuScope combo = EditorWidgets::beginCombo( pID, current.c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "BindingLayerTip" ) );
         if ( combo.isOpen() == false )
-            return;
-        for ( const hashed_string& layer : inputMap.getLayerNames() )
+            return nullopt;
+        optional<hashed_string> picked;
+        for ( const hashed_string& layer : _document.getInputMap().getLayerNames() )
         {
             if ( EditorWidgets::drawSelectable( { layer.c_str(), layer == current } ) && layer != current )
-                (void)_document.setBindingLayer( action, bindIndex, layer );
+                picked = layer;
         }
+        return picked;
     }
 
     void InputMapPanel::drawTriggerCombo( const hashed_string& action, uint32 bindIndex )
@@ -385,7 +359,7 @@ namespace sw::editor
         const bool    bWrapToSecondLine = bUsesTime || bUsesTaps || bNegateFits == false;
         if ( bWrapToSecondLine )
         {
-            ImGui::SetCursorPosX( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) );
+            ImGui::SetCursorPosX( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) ) );
             bLineStart = true;
         }
         if ( bUsesTime )
@@ -394,7 +368,7 @@ namespace sw::editor
             if ( bLineStart == false )
                 ImGui::SameLine();
             bLineStart = false;
-            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ).applyToNextItem();
+            EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ).applyToNextItem();
             if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##time" ), &editTime, 0.01f, 0.01f, 10.0f, "%.2f s" ) )
                 (void)_document.setBindingTriggerTime( action, bindIndex, Duration::fromSeconds( editTime ) );
         }
@@ -405,7 +379,7 @@ namespace sw::editor
             if ( bLineStart == false )
                 ImGui::SameLine();
             bLineStart = false;
-            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldTinyEm" ) ).applyToNextItem();
+            EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldTinyEm" ) ).applyToNextItem();
             if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##taps" ), &editTaps, 0.1f, 2, 9, "%d taps" ) )
                 (void)_document.setBindingTapCount( action, bindIndex, static_cast<uint8>( MathUtil::clamp( editTaps, 2, 9 ) ) );
         }
@@ -431,14 +405,10 @@ namespace sw::editor
             conflictText.assignFormatTruncated( "%# on %# (layer %#)", InputGlyphResolver::makeSlotGlyph( view._slot, InputGlyphStyle::KeyboardMouse ).c_str(),
                                                 view._otherAction.c_str(), view._layer.c_str() );
             EditorThemeUtil::textError( conflictText.c_str() );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RebindThis" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RebindThis" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "RebindThis" ), SW_LOCKEY( "EditorInputMap", "RebindThisTip" ) ) ) )
                 _document.beginKeyCapture( view._bindIndex );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "RebindThisTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "UnbindOther" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "UnbindOther" ) } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "UnbindOther" ), SW_LOCKEY( "EditorInputMap", "UnbindOtherTip" ) ) ) )
                 (void)_document.removeBinding( view._otherAction, view._otherBindIndex ); // 한 프레임에 눌리는 단추는 하나다. 번호가 당겨진 충돌 표는 다음 프레임에 다시 모은다
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "UnbindOtherTip" ) );
         }
     }
 
@@ -446,13 +416,18 @@ namespace sw::editor
     {
         // 플랫폼 글리프는 화면에 표시할 버튼 아이콘이다. 언리얼 CommonUI 의 입력 표시에 해당한다.
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "PromptGlyphs" ) );
-        static constexpr InputGlyphStyle kArrStyle[]     = { InputGlyphStyle::KeyboardMouse, InputGlyphStyle::GamepadXbox, InputGlyphStyle::GamepadPlayStation, InputGlyphStyle::GamepadSwitch };
-        static constexpr const utf8*     kArrStyleName[] = { "Keyboard / Mouse", "Xbox", "PlayStation", "Switch" };
-        for ( size_t index = 0; index < 4; ++index )
+        // 이름은 열거 표시 이름이다(`InputMapViewModel` 의 글리프 고르기와 같은 글).
+        static constexpr InputGlyphStyle kArrStyle[] = { InputGlyphStyle::KeyboardMouse, InputGlyphStyle::GamepadXbox, InputGlyphStyle::GamepadPlayStation, InputGlyphStyle::GamepadSwitch };
+        float32                          nameWidth   = 0.0f;
+        for ( const InputGlyphStyle style : kArrStyle )
         {
-            ImGui::TextDisabled( "%s", kArrStyleName[index] );
-            ImGui::SameLine( ImGui::CalcTextSize( kArrStyleName[0] ).x + ImGui::GetStyle().ItemSpacing.x * 2.0f ); // 가장 긴 이름 뒤에 맞춘다(고정 폭이면 글꼴에 따라 겹친다)
-            ImGui::TextUnformatted( InputGlyphResolver::findActionGlyph( _document.getInputMap(), action, kArrStyle[index] ).c_str() );
+            nameWidth = MathUtil::max( nameWidth, ImGui::CalcTextSize( LocalizedText::findEnum( style ) ).x );
+        }
+        for ( const InputGlyphStyle style : kArrStyle )
+        {
+            ImGui::TextDisabled( "%s", LocalizedText::findEnum( style ) );
+            ImGui::SameLine( nameWidth + ImGui::GetStyle().ItemSpacing.x * 2.0f ); // 가장 긴 이름 뒤에 맞춘다(고정 폭이면 글꼴에 따라 겹친다)
+            ImGui::TextUnformatted( InputGlyphResolver::findActionGlyph( _document.getInputMap(), action, style ).c_str() );
         }
     }
 
@@ -536,10 +511,9 @@ namespace sw::editor
             (void)EditorWidgets::comboEnum( SW_WIDGET_ID( "##Type" ), _newActionValueType );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NewActionTypeTip" ) );
 
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "CreateAction" ) ) );
             {
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.canCreateAction( _newActionName ) == false ); // 빈 이름 · 있는 이름은 만들 수 없다 — 눌러도 아무 일이 없는 단추로 두지 않는다
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "CreateAction" ) } ) && _document.createAction( _newActionName, _newActionValueType ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "CreateAction" ) } ) && _document.createAction( _newActionName, _newActionValueType ) )
                     _newActionName = "";
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "CreateActionTip" ) );
@@ -550,10 +524,9 @@ namespace sw::editor
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Priority" ) );
             EditorChrome::setNextItemWidthColumns( 8.0f );
             EditorWidgets::inputInt( SW_WIDGET_ID( "##LayerPriority" ), &_newLayerPriority );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "CreateLayer" ) ) );
             {
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.canCreateLayer( _newLayerName ) == false );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "CreateLayer" ) } ) && _document.createLayer( _newLayerName, _newLayerPriority ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "CreateLayer" ) } ) && _document.createLayer( _newLayerName, _newLayerPriority ) )
                     _newLayerName = "";
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "CreateLayerTip" ) );
@@ -685,11 +658,11 @@ namespace sw::editor
             ImGui::SameLine( EditorChrome::measureColumns( InputMapPanelInternal::kMouseSecondColumn ) );
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Buttons" ) );
             ImGui::SameLine();
-            ImGui::TextColored( EditorColorUtil::toImVec4( state._bMouseLeftDown ? InputMapPanelInternal::kButtonDownText : InputMapPanelInternal::kButtonUpText ), "[L]" );
+            ImGui::TextColored( EditorColorUtil::toImVec4( state._bMouseLeftDown ? SW_THEME_COLOR( "Signal", "Success" ) : SW_THEME_COLOR( "Base", "TextMuted" ) ), "[L]" );
             ImGui::SameLine();
-            ImGui::TextColored( EditorColorUtil::toImVec4( state._bMouseRightDown ? InputMapPanelInternal::kButtonDownText : InputMapPanelInternal::kButtonUpText ), "[R]" );
+            ImGui::TextColored( EditorColorUtil::toImVec4( state._bMouseRightDown ? SW_THEME_COLOR( "Signal", "Success" ) : SW_THEME_COLOR( "Base", "TextMuted" ) ), "[R]" );
             ImGui::SameLine();
-            ImGui::TextColored( EditorColorUtil::toImVec4( state._bMouseMiddleDown ? InputMapPanelInternal::kButtonDownText : InputMapPanelInternal::kButtonUpText ), "[M]" );
+            ImGui::TextColored( EditorColorUtil::toImVec4( state._bMouseMiddleDown ? SW_THEME_COLOR( "Signal", "Success" ) : SW_THEME_COLOR( "Base", "TextMuted" ) ), "[M]" );
         }
     }
 
@@ -727,14 +700,10 @@ namespace sw::editor
                 EditorChrome::setNextItemWidthColumns( 16.0f );
                 EditorWidgets::sliderFloat( SW_WIDGET_ID( "##RightMotor" ), &_testVibrationRight, 0.0f, 1.0f );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "RightMotorTip" ) );
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "TestPulse03s" ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "TestPulse03s" ) } ) )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "TestPulse03s" ), SW_LOCKEY( "EditorInputMap", "TestPulseTip" ) ) ) )
                     InputMapViewModel::playGamepadVibration( _testVibrationLeft, _testVibrationRight, Duration::fromSeconds( 0.3 ) );
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "TestPulseTip" ) );
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Stop" ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EditorInputMap", "StopVibrationTip" ) ) ) )
                     InputMapViewModel::stopGamepadVibration();
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "StopVibrationTip" ) );
             }
             else
             {
@@ -753,12 +722,13 @@ namespace sw::editor
             const ImVec2  center   = ImVec2( position.x + radius, position.y + radius );
 
             ImDrawList* pDraw = ImGui::GetWindowDrawList();
-            pDraw->AddCircleFilled( center, radius, EditorColorUtil::toImU32( InputMapPanelInternal::kStickBg ) );
-            pDraw->AddCircle( center, radius, EditorColorUtil::toImU32( InputMapPanelInternal::kStickRing ) );
-            pDraw->AddCircle( center, radius * deadzone, EditorColorUtil::toImU32( InputMapPanelInternal::kStickDeadzone ) );
+            pDraw->AddCircleFilled( center, radius, EditorColorUtil::toImU32( SW_THEME_COLOR( "InputOverlay", "StickBase" ) ) );
+            pDraw->AddCircle( center, radius, EditorColorUtil::toImU32( SW_THEME_COLOR( "InputOverlay", "StickRing" ) ) );
+            constexpr float32 kDeadzoneBrightness = 0.35f;
+            pDraw->AddCircle( center, radius * deadzone, EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Error" ).scaleBrightness( kDeadzoneBrightness ) ) );
 
             const ImVec2 dotPosition = ImVec2( center.x + stickX * radius, center.y - stickY * radius );
-            pDraw->AddCircleFilled( dotPosition, InputMapPanelInternal::kStickDotRadius.toScreen(), EditorColorUtil::toImU32( InputMapPanelInternal::kStickDot ) );
+            pDraw->AddCircleFilled( dotPosition, InputMapPanelInternal::kStickDotRadius.toScreen(), EditorColorUtil::toImU32( SW_THEME_COLOR( "InputOverlay", "StickDot" ) ) );
 
             EditorWidgets::dummy( EditorSize::measured( radius * 2.0f, radius * 2.0f ) );
             ImGui::Text( "X: %+.2f  Y: %+.2f", static_cast<float64>( stickX ), static_cast<float64>( stickY ) );
@@ -801,27 +771,26 @@ namespace sw::editor
         ImGui::Separator();
 
         ImGui::Text( "1) Key Event Injector:" );
-        const utf8* arrCommonKeys[] = { "Space", "Enter", "Escape", "W", "A", "S", "D", "E", "F", "Shift", "Control" };
-        const Key   arrKeyValues[]  = { Key::Space, Key::Enter, Key::Escape, Key::W, Key::A, Key::S, Key::D, Key::E, Key::F, Key::LeftShift, Key::LeftControl };
+        // 고를 키는 열거자 목록 하나이고 이름은 `getEnumName` 이 준다.
+        static constexpr Key kArrKey[] = { Key::Space, Key::Enter, Key::Escape, Key::W, Key::A, Key::S, Key::D, Key::E, Key::F, Key::LeftShift, Key::LeftControl };
+        const utf8*          arrKeyName[SW_COUNT_OF( kArrKey )]{};
+        for ( size_t index = 0; index < SW_COUNT_OF( kArrKey ); ++index )
+        {
+            arrKeyName[index] = getEnumName( kArrKey[index] );
+        }
 
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Key" ) );
         EditorChrome::setNextItemWidthColumns( 20.0f );
-        EditorWidgets::combo( SW_WIDGET_ID( "##Key" ), &_simKeyToInject, arrCommonKeys, 11 );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "InjectKeyDown" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "InjectKeyDown" ) } ) )
-            InputMapViewModel::postKey( arrKeyValues[_simKeyToInject], true );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "InjectKeyDownTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "InjectKeyUp" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "InjectKeyUp" ) } ) )
-            InputMapViewModel::postKey( arrKeyValues[_simKeyToInject], false );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "InjectKeyUpTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "TapKeyDownUp" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "TapKeyDownUp" ) } ) )
+        EditorWidgets::combo( SW_WIDGET_ID( "##Key" ), &_simKeyToInject, arrKeyName, static_cast<int32>( SW_COUNT_OF( kArrKey ) ) );
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "InjectKeyDown" ), SW_LOCKEY( "EditorInputMap", "InjectKeyDownTip" ) ) ) )
+            InputMapViewModel::postKey( kArrKey[_simKeyToInject], true );
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "InjectKeyUp" ), SW_LOCKEY( "EditorInputMap", "InjectKeyUpTip" ) ) ) )
+            InputMapViewModel::postKey( kArrKey[_simKeyToInject], false );
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "TapKeyDownUp" ), SW_LOCKEY( "EditorInputMap", "TapKeyTip" ) ) ) )
         {
-            InputMapViewModel::postKey( arrKeyValues[_simKeyToInject], true );
-            InputMapViewModel::postKey( arrKeyValues[_simKeyToInject], false );
+            InputMapViewModel::postKey( kArrKey[_simKeyToInject], true );
+            InputMapViewModel::postKey( kArrKey[_simKeyToInject], false );
         }
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "TapKeyTip" ) );
 
         ImGui::Separator();
         ImGui::Text( "2) Virtual Stick 2D Slider:" );
@@ -834,8 +803,7 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "InjectStickTilt" ) } ) )
             InputMapViewModel::setVirtualStick( _simStick );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "InjectStickTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ResetStickToCenter" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetStickToCenter" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetStickToCenter" ) } ) )
         {
             _simStick = float2{ 0.0f, 0.0f };
             InputMapViewModel::setVirtualStick( _simStick );
@@ -852,15 +820,11 @@ namespace sw::editor
         (void)EditorWidgets::drawEditableAssetPath( "##ReplayFile", _document.editReplayFilePath(), EditorWidth::columns( InputMapPanelInternal::kReplayFileColumns ) ); // 확정한 경로만 Save · Load 가 쓴다
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ReplayFileTip" ) );
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveReplay" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveReplay" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveReplay" ), SW_LOCKEY( "EditorInputMap", "SaveReplayTip" ) ) ) )
             _document.saveReplay();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "SaveReplayTip" ) );
 
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "LoadReplay" ) ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "LoadReplay" ) } ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, SW_LOCKEY( "EdText", "LoadReplay" ), SW_LOCKEY( "EditorInputMap", "LoadReplayTip" ) ) ) )
             _document.loadReplay();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "LoadReplayTip" ) );
 
         ImGui::Separator();
 
@@ -896,10 +860,8 @@ namespace sw::editor
                 };
                 ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RECORDINGLIVEINPUTSFrames", TextArgumentList().addInteger( "frameCount", static_cast<int64>( replay._frameCount ) ) ).c_str() );
             }
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "■ Stop Recording" ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "■ Stop Recording" } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, "■ Stop Recording", SW_LOCKEY( "EditorInputMap", "StopRecordingTip" ) ) ) )
                 _document.stopRecording();
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "StopRecordingTip" ) );
         }
         else if ( bPlaying == false )
         {
@@ -916,10 +878,8 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "⏸ Pause" } ) )
                 _document.seekReplay( currentFrame );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "PauseReplayTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "⏹ Stop" ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "⏹ Stop" } ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, "⏹ Stop", SW_LOCKEY( "EditorInputMap", "StopReplayTip" ) ) ) )
                 _document.seekReplay( 0 );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "StopReplayTip" ) );
         }
         else
         {
@@ -929,14 +889,10 @@ namespace sw::editor
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "▶ Play Replay" } ) )
                     _document.playReplay();
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "PlayReplayTip" ) );
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "⏮ Step Back" ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "⏮ Step Back" } ) && currentFrame > 0 )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, "⏮ Step Back", SW_LOCKEY( "EditorInputMap", "StepBackTip" ) ) ) && currentFrame > 0 )
                     _document.seekReplay( currentFrame - 1 );
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "StepBackTip" ) );
-                EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "⏭ Step Forward (1 Frame)" ) );
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, "⏭ Step Forward (1 Frame)" } ) )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, "⏭ Step Forward (1 Frame)", SW_LOCKEY( "EditorInputMap", "StepForwardTip" ) ) ) )
                     _document.seekReplay( currentFrame + 1 );
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "StepForwardTip" ) );
 
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TimelineFrame" ) );
                 EditorTimeline ruler;

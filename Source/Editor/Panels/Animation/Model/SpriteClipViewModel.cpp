@@ -11,6 +11,7 @@
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
+#include "Editor/Common/Workspace/EditorNaming.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/TileMap/Model/TileMapViewModel.h"
@@ -94,13 +95,8 @@ namespace sw::editor
     {
         // 패널은 `computeClipPath` 를 거쳐 부른다 - 여기가 이미지를 덮는 마지막 관문이다.
         const bool bSaved = SpriteClipViewModelInternal::isImagePath( path ) == false && EditorToolAssetCommands::saveToolDocument( writer, captureClipData(), path );
-        if ( bSaved == false )
-        {
-            _status = SW_LOCKEY( "EditorSpriteClip", "SaveFailedStatus" );
-            return false;
-        }
-        _status = SW_LOCKEYFORMAT( "EditorSpriteClip", "SavedStatus", TextArgumentList().addText( "path", path.empty() ? string_view{ EditorPaths::kSpriteClipDocumentFileName } : path ) );
-        return true;
+        _status           = EditorToolAssetCommands::describeSaveResult( bSaved, path.empty() ? string_view{ EditorPaths::kSpriteClipDocumentFileName } : path );
+        return bSaved;
     }
 
     string SpriteClipViewModel::captureText() const
@@ -280,17 +276,8 @@ namespace sw::editor
                 return false;
             }
             // 개수로 이름을 지으면 앞 구간을 지운 뒤 남은 이름과 겹쳤다 - 겹친 이름은 `play( name )` 이 찾지 못한다.
-            size_t                                   suffix = _clip._listAnimation.size();
-            StringBuilder<constant::buffer::kMax256> nameBuilder2;
-            nameBuilder2.appendFormat( "anim%#", suffix );
-            string name{ nameBuilder2.view() };
-            while ( _clip.findAnimation( name ) != nullptr )
-            {
-                ++suffix;
-                StringBuilder<constant::buffer::kMax256> nameBuilder;
-                nameBuilder.appendFormat( "anim%#", suffix );
-                name = string( nameBuilder.view() );
-            }
+            string              name = EditorNaming::makeNumbered( "anim", "", _clip._listAnimation.size(), [this]( string_view candidate )
+                         { return _clip.findAnimation( candidate ) != nullptr; } );
             SpriteClipAnimation animation{};
             animation._name       = std::move( name );
             animation._frameCount = _clip.getFrameCount();
@@ -566,12 +553,6 @@ namespace sw::editor
         _keySelection.clamp( _clip._listKey.size() );
         _animationSelection.clamp( _clip._listAnimation.size() );
         selectAnimation( _animationSelection.get() );
-    }
-
-    const DocumentEditRecorder& SpriteClipViewModel::getEditRecorder() const
-    {
-        SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`registerDocumentEditRecorder`)
-        return *_pEditRecorder;
     }
 
     // 위젯이 칸을 바로 고친 자리의 확정

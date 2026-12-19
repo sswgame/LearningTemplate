@@ -13,6 +13,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/Component/Component.h"
@@ -112,6 +113,16 @@ namespace sw::editor
             _pEditorSelection->clearAll();
         _selectedComponentID = 0;
         _selectedComponentKey.clear();
+    }
+
+    bool EditorWorkspaceSubsystem::applySceneGeneration( uint64 generation )
+    {
+        if ( generation == _observedSceneGeneration )
+            return false;
+        _observedSceneGeneration = generation;
+        clearSelection();
+        getSceneDocument().getStack().clear(); // 플레이 중이면 맡긴 편집 씬의 내역 · 저장 지점은 그대로다(`CommandStack::isAtSavePoint`)
+        return true;
     }
 
     void EditorWorkspaceSubsystem::resetToFreshEditor()
@@ -345,11 +356,6 @@ namespace sw::editor
         if ( slot < _arrCameraBookmark.size() && _arrCameraBookmark[slot]._bValid == true )
             return &_arrCameraBookmark[slot];
         return nullptr;
-    }
-
-    bool EditorWorkspaceSubsystem::hasCameraBookmark( uint32 slot ) const
-    {
-        return slot < _arrCameraBookmark.size() && _arrCameraBookmark[slot]._bValid == true;
     }
 
     void EditorWorkspaceSubsystem::copyComponent( const Component* pComp )

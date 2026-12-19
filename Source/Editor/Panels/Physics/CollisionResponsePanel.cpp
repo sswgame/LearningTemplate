@@ -38,8 +38,7 @@ namespace sw::editor
 
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */
-        static constexpr const utf8* kPanelID    = "collision_responses";
-        static constexpr int32       kPanelOrder = 1345; ///< Tool 메뉴 차례 — Ragdoll Preview(1340) 다음
+        static constexpr const utf8* kPanelID = "collision_responses";
 
         CollisionResponsePanel();
 
@@ -66,7 +65,7 @@ namespace sw::editor
         [[maybe_unused]] uint8     _reserved       : 7;
     };
 
-    SW_EDITOR_PANEL( CollisionResponsePanel, CollisionResponsePanel::kPanelID, EditorPanelCategory::Tool, CollisionResponsePanel::kPanelOrder );
+    SW_EDITOR_PANEL( CollisionResponsePanel, CollisionResponsePanel::kPanelID, EditorPanelCategory::Tool, CollisionResponse );
 
     CollisionResponsePanel::CollisionResponsePanel()
         : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus )

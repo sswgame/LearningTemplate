@@ -95,8 +95,8 @@ namespace sw
     class SW_DEV_TOOLS_API ProfilerTraceExport
     {
     public:
-        /** @brief 기본 파일 확장자입니다. */
-        static constexpr const utf8* kFileExtension = ".trace.json";
+        /** @brief 기본 파일 확장자입니다. 값은 배포 빌드에도 보이는 `ProfilerTimeline::kTraceFileExtension` 하나다(이 형식은 배포에서 빠진다). */
+        static constexpr const utf8* kFileExtension = ProfilerTimeline::kTraceFileExtension;
 
         /**
          * @brief 트레이스 머리말에 적는 이 프로세스의 이름입니다(전용 서버 `Server`, 그 밖 `App`).

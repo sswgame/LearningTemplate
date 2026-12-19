@@ -174,11 +174,6 @@ namespace sw::editor
                 (void)assetPath;
                 return HeightfieldImporter::computeSourceHash( sourcePath, outInput._listFile );
             }
-            const utf8* findUnsupportedReason( const AbsolutePath& sourcePath ) const override
-            {
-                (void)sourcePath;
-                return nullptr;
-            }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
                 (void)assetPath;
@@ -247,14 +242,8 @@ namespace sw::editor
                 return false;
             }
         }
-        outData._width  = static_cast<uint32>( lowImage._width );
-        outData._height = static_cast<uint32>( lowImage._height );
-        if ( outData._width > LayerWeightsAsset::kMaxResolution || outData._height > LayerWeightsAsset::kMaxResolution )
-        {
-            SW_LOG_ERROR_ID( "HeightfieldImporter.SplatSourceXMost", "Splat source '%#' is %#x%# - at most %# per side", sourcePath.str(), lowImage._width, lowImage._height, LayerWeightsAsset::kMaxResolution );
-            outData = LayerWeightsAsset{};
-            return false;
-        }
+        outData._width          = static_cast<uint32>( lowImage._width );
+        outData._height         = static_cast<uint32>( lowImage._height );
         const size_t texelCount = static_cast<size_t>( outData._width ) * outData._height;
         outData._bytes.assign( texelCount * SurfaceLayerWeights::kLayerCount, 0u );
         for ( size_t texel = 0; texel < texelCount; ++texel )
@@ -263,12 +252,7 @@ namespace sw::editor
             if ( bHasHigh )
                 Memory::copy( outData._bytes.data() + texel * SurfaceLayerWeights::kLayerCount + 4, highImage._bytes.data() + texel * 4, 4 );
         }
-        if ( outData.isValid() == false )
-        {
-            SW_LOG_ERROR_ID( "HeightfieldImporter.SplatSourceXMost", "Splat source '%#' is %#x%# - at most %# per side", sourcePath.str(), lowImage._width, lowImage._height, LayerWeightsAsset::kMaxResolution );
-            outData = LayerWeightsAsset{};
-            return false;
-        }
+        SW_ASSERT( outData.isValid() ); // 크기는 `readSplatImage` 가 1..kMaxResolution 로 거른 이미지의 것이다
         return true;
     }
 
@@ -281,16 +265,8 @@ namespace sw::editor
     {
         // 바뀐 원본만 임포트한다(루트 전체를 훑지 않는다). 스탬프를 적는 길은 명령줄 임포트와 같은 한 곳이다. 구멍 마스크 · 곁 스플랫은 원본의 입력 기록이라
         // 그것만 바뀌면 임포트 잡이 입력 역참조(`AssetImportInputIndex`)로 그 원본을 올린다.
-        vector<AssetSourceBatchEntry> listEntry;
-        for ( size_t itemIndex = 0; itemIndex < batch._listItem.size(); ++itemIndex )
-        {
-            AssetSourceBatchItem& item = batch._listItem[itemIndex];
-            item._bRan                 = true;
-            item._bHandled             = isRawHeightfieldPath( item._relativePath );
-            if ( item._bHandled )
-                listEntry.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
-        }
-        const HeightfieldRawImporter importer;
+        const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( &isRawHeightfieldPath );
+        const HeightfieldRawImporter        importer;
         AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
     }
 
@@ -374,14 +350,7 @@ namespace sw::editor
 
     AssetImportSummary HeightfieldImporter::importAllHeightfields( const AbsolutePath& contentRoot, WriteMode mode )
     {
-        const HeightfieldRawImporter     importer;
-        const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
-        if ( derivedDataCache.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> problemBuilder;
-            problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
-            return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
-        }
-        return AssetImportDigestUtil::importAll( contentRoot, importer, mode, editor::findSubsystem<TaskSubsystem>(), *derivedDataCache ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        const HeightfieldRawImporter importer;
+        return AssetImportDigestUtil::importAll( contentRoot, importer, mode, editor::findSubsystem<TaskSubsystem>() ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
     }
 } // namespace sw::editor

@@ -2,18 +2,10 @@
 
 #include "Editor/EditorModuleUnloadSubsystem.h"
 
-#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/EditorExtensionRegistration.h"
-#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
-#include "Editor/Common/Input/EditorInputActionSubsystem.h"
-#include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
 #include "Editor/Common/Workspace/EditorDefaultObjectSubsystem.h"
-#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/EditorBuiltinSubsystems.h"
-#include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 
@@ -21,11 +13,7 @@ namespace sw::editor
 {
     span<const utf8* const> EditorModuleUnloadSubsystem::getSubsystemDependencies() const
     {
-        // 모듈을 내릴 때 도는 동기화(`EditorBuiltinSubsystems::syncExtensionRegistrations`)가 부르는 서브시스템 모두다 — 명령 GUI 동기화는 명령 등록부 · 입력 맵 · 상태 저장소를 쓴다.
-        static constexpr const utf8* kArrDependency[] = { EditorPanelRegistrySubsystem::kSubsystemName, EditorPopupSubsystem::kSubsystemName, InspectorComponentSubsystem::kSubsystemName,
-                                                          PropertyDrawerSubsystem::kSubsystemName, EditorDefaultObjectSubsystem::kSubsystemName, EditorExtensionHostSubsystem::kSubsystemName,
-                                                          EditorCommandSubsystem::kSubsystemName, EditorInputActionSubsystem::kSubsystemName, EditorStateSubsystem::kSubsystemName };
-        return kArrDependency;
+        return EditorBuiltinSubsystems::getModuleUnloadDependencies(); // 목록은 동기화 함수 곁에 둔다
     }
 
     EditorModuleUnloadSubsystem::EditorModuleUnloadSubsystem()

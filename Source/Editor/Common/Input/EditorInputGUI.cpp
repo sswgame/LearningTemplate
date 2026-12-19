@@ -231,12 +231,6 @@ namespace sw::editor
         return bNamed == false || EditorDragPayload::findName( outResult._payload._kind, outResult._payload._id, outResult._name );
     }
 
-    bool EditorInputGUI::isPayloadInFlight( EditorPayloadKindSet acceptedKinds )
-    {
-        EditorDragPayload peeked{};
-        return EditorInputGUIInternal::peekAcceptedPayload( acceptedKinds, peeked );
-    }
-
     bool EditorInputGUI::peekPayload( EditorPayloadKindSet acceptedKinds, EditorDragPayload& outPayload )
     {
         return EditorInputGUIInternal::peekAcceptedPayload( acceptedKinds, outPayload );
@@ -380,8 +374,6 @@ namespace sw::editor
                 return ImGui::IsKeyPressed( ImGuiKey_DownArrow, bRepeat );
             case EditorEditKey::Enter:
                 return ImGui::IsKeyPressed( ImGuiKey_Enter, bRepeat ) || ImGui::IsKeyPressed( ImGuiKey_KeypadEnter, bRepeat );
-            case EditorEditKey::Escape:
-                return ImGui::IsKeyPressed( ImGuiKey_Escape, bRepeat );
         }
         return false;
     }
@@ -389,6 +381,15 @@ namespace sw::editor
     void EditorInputGUI::openPopup( const utf8* pPopupID )
     {
         (void)ImGui::OpenPopup( pPopupID ); // 이미 열려 있으면 그대로다
+    }
+
+    bool EditorDeferredPopup::openIfRequested( const utf8* pPopupID )
+    {
+        if ( _bRequested == false )
+            return false;
+        EditorInputGUI::openPopup( pPopupID );
+        _bRequested = false;
+        return true;
     }
 
     bool EditorInputGUI::wasActionTriggered( EditorInputAction action )

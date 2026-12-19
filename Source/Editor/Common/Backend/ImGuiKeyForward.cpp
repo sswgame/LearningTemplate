@@ -152,11 +152,13 @@ namespace sw::editor
         return imguiKey != ImGuiKey_None && ImGui::IsKeyDown( imguiKey );
     }
 
-    Key ImGuiKeyForward::findPressedKey()
+    Key ImGuiKeyForward::findPressedKey( KeyFilter filter )
     {
         for ( int32 keyIndex = static_cast<int32>( Key::Unknown ) + 1; keyIndex < static_cast<int32>( Key::Count ); ++keyIndex )
         {
-            const Key      key      = static_cast<Key>( keyIndex );
+            const Key key = static_cast<Key>( keyIndex );
+            if ( filter == KeyFilter::NonModifier && toImGuiModifier( key ) != ImGuiKey_None )
+                continue;
             const ImGuiKey imguiKey = ImGuiKeyForwardInternal::toImGuiKey( key );
             if ( imguiKey != ImGuiKey_None && ImGui::IsKeyPressed( imguiKey, false ) )
                 return key;
@@ -166,22 +168,12 @@ namespace sw::editor
 
     bool ImGuiKeyForward::findPressedChord( Key& outKey, uint8& outModifierMask )
     {
-        for ( int32 keyIndex = static_cast<int32>( Key::Unknown ) + 1; keyIndex < static_cast<int32>( Key::Count ); ++keyIndex )
-        {
-            const Key  key       = static_cast<Key>( keyIndex );
-            const bool bModifier = key == Key::LeftControl || key == Key::RightControl || key == Key::LeftShift || key == Key::RightShift || key == Key::LeftAlt ||
-                                   key == Key::RightAlt || key == Key::LeftSuper || key == Key::RightSuper;
-            if ( bModifier )
-                continue;
-            const ImGuiKey imguiKey = ImGuiKeyForwardInternal::toImGuiKey( key );
-            const bool     bPressed = imguiKey != ImGuiKey_None && ImGui::IsKeyPressed( imguiKey, false );
-            if ( bPressed == false )
-                continue;
-            outKey          = key;
-            outModifierMask = ImGuiKeyForwardInternal::makeModifierMask();
-            return true;
-        }
-        return false;
+        const Key key = findPressedKey( KeyFilter::NonModifier );
+        if ( key == Key::Unknown )
+            return false;
+        outKey          = key;
+        outModifierMask = ImGuiKeyForwardInternal::makeModifierMask();
+        return true;
     }
 
     void ImGuiKeyForward::appendKeyChanges( vector<RawInputEvent>& outListEvent )

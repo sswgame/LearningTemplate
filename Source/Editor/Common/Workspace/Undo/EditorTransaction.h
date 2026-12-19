@@ -62,6 +62,20 @@ namespace sw::editor
         void recordModify( GameObject* pObject, const expected<ObjectSnapshot>& before, const expected<ObjectSnapshot>& after,
                            string_view label = "Modify GameObject" );
 
+        /**
+         * @brief @p pObject 를 @p change 로 고치고 앞뒤 상태를 @p label 로 기록합니다(찍기 → 고치기 → 찍기 → `recordModify`).
+         * @details @p change 는 bool 을 돌려준다. false 면 고치지 못한 것이라 기록하지 않고 false 를 돌려준다.
+         */
+        template <typename TChange>
+        bool modify( GameObject* pObject, string_view label, TChange&& change )
+        {
+            const expected<ObjectSnapshot> before = captureSnapshot( pObject );
+            if ( change() == false )
+                return false;
+            recordModify( pObject, before, captureSnapshot( pObject ), label );
+            return true;
+        }
+
         /** @brief 오브젝트 하나의 형제 순서 키 바꿈(@p beforeKey → @p afterKey)을 Undo/Redo 에 기록합니다. 같으면 기록하지 않습니다. 길은 `recordModify` 와 같다(미리보기 씬이면 그 창의 스택). */
         void recordSiblingOrder( GameObject* pObject, uint32 beforeKey, uint32 afterKey, string_view label );
 

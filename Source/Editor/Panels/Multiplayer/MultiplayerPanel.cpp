@@ -20,6 +20,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
 #include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 
@@ -74,8 +75,18 @@ namespace sw::editor
         , _viewState{}
         , _listTab{}
         , _tabGeneration{ constant::invalid_index::kUint32 }
-        , _targetProcessIndex{ MultiplayerSessionViewModel::kServerProcessIndex }
+        , _targetProcessIndex{ EditorNetPlayParams::kServerProcessIndex }
     {
+    }
+
+    void MultiplayerChannelInput::draw()
+    {
+        const float32 fieldWidth = EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) );
+        EditorWidth::measured( fieldWidth ).applyToNextItem();
+        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##ChannelAddress" ), "127.0.0.1:<port>", _address.data(), _address.capacity() );
+        ImGui::SameLine();
+        EditorWidth::measured( fieldWidth ).applyToNextItem();
+        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##ChannelToken" ), "token", _token.data(), _token.capacity(), ImGuiInputTextFlags_Password );
     }
 
     void MultiplayerPanel::syncTabs()
@@ -105,16 +116,12 @@ namespace sw::editor
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Target" ) );
         ImGui::SameLine();
-        EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
-        const MultiplayerProcessRow& target = _viewState._listProcess[static_cast<size_t>( _targetProcessIndex )];
-        if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##MultiplayerTarget", target._label.c_str() ) )
-        {
-            for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
-            {
-                if ( EditorWidgets::drawSelectable( { _viewState._listProcess[static_cast<size_t>( processIndex )]._label.c_str(), processIndex == _targetProcessIndex } ) )
-                    _targetProcessIndex = processIndex;
-            }
-        }
+        EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
+        const auto getProcessLabel = [this]( uint32 index )
+        { return _viewState._listProcess[index]._label.c_str(); };
+        uint32 targetIndex = static_cast<uint32>( _targetProcessIndex );
+        if ( EditorWidgets::comboIndex( "##MultiplayerTarget", getProcessLabel( targetIndex ), static_cast<uint32>( processCount ), getProcessLabel, targetIndex ) )
+            _targetProcessIndex = static_cast<int32>( targetIndex );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Target" ) );
         return _targetProcessIndex;
     }
@@ -141,7 +148,7 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_PANEL( MultiplayerPanel, MultiplayerPanel::kPanelID, EditorPanelCategory::Tool, 2035 );
+    SW_EDITOR_PANEL( MultiplayerPanel, MultiplayerPanel::kPanelID, EditorPanelCategory::Tool, Multiplayer );
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
     SW_DEFINE_EDITOR_EXTENSION_KIND( EditorMultiplayerTabRegistration )

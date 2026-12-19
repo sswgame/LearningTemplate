@@ -1,9 +1,17 @@
 // 지형 붓질 명령 순서(`TerrainBrushViewModel::stepStroke`) — 누름은 시작 + 적용, 끄는 동안 닿으면 적용, 놓거나 쓸 수 없으면 끝, 붓질 밖의 쓸 수 없는 프레임은 아무것도 없다.
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
+#include "Core/String/StringUtil.h"
+
+#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Viewport/Model/Gizmo/TerrainBrushViewModel.h"
 
 #include "Engine/Environment/Placement/SurfaceLayerWeights.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Editor/Viewport/Model/Gizmo/TerrainBrush.h"
@@ -92,6 +100,41 @@ SW_TEST_CASE( TerrainBrushStrokeTest, StrokeAppliesWhileDownAndEndsOnRelease )
     TerrainBrushViewModel::stepStroke( input, listCommand );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
     SW_EXPECT_TRUE( isKind( listCommand, 0, TerrainBrushCommandKind::End ) );
+}
+
+/**
+ * @brief [TerrainBrushStrokeTest] `terrain.brush` 가 모드를 열거자 이름 그대로 받고, 사용법 글의 첫 인자 칸에 적은 갈래도 모두 받는지
+ * @details 사용법 글에 소문자 이름 여덟 개(`raise|lower|…`)를 적었는데 명령은 `tryParseEnum` 이라 여덟 개가 모두 거절됐다.
+ */
+SW_TEST_CASE( TerrainBrushStrokeTest, BrushCommandAcceptsEveryNamedMode )
+{
+    using sw::editor::TerrainBrushMode;
+    const sw::DevCommandRegistration* pCommand = sw::editor::getSubsystem<sw::DevCommandRegistrySubsystem>().findCommand( "terrain.brush" );
+    SW_REQUIRE_TRUE( pCommand != nullptr );
+    const sw::editor::TerrainBrushParams saved = TerrainBrushViewModel::get().getParams();
+    sw::vector<sw::string>               listModeName;
+    for ( const TerrainBrushMode mode : sw::EnumRange<TerrainBrushMode>{} )
+    {
+        listModeName.emplace_back( sw::getEnumName( mode ) );
+    }
+    const sw::string_view usage = pCommand->_pUsage;
+    const size_t          open  = usage.find( '<' );
+    const size_t          close = usage.find( '>' );
+    SW_REQUIRE_TRUE( open != sw::string_view::npos && close != sw::string_view::npos );
+    const sw::string_view slot = usage.substr( open + 1, close - open - 1 );
+    if ( slot != "TerrainBrushMode" )
+    {
+        for ( const sw::string_view choice : sw::StringUtil::split( slot, "|" ) )
+        {
+            listModeName.emplace_back( choice );
+        }
+    }
+    for ( const sw::string& name : listModeName )
+    {
+        const sw::DevCommandResult result = sw::DevCommandRegistrySubsystem::runTokens( *pCommand, sw::vector<sw::string>{ "terrain.brush", name } );
+        SW_EXPECT_TRUE_MSG( result.has_value(), name.c_str() );
+    }
+    TerrainBrushViewModel::get().getParams() = saved;
 }
 
 SW_TEST_CASE( TerrainBrushStrokeTest, UnusableViewEndsOnlyAStroke )

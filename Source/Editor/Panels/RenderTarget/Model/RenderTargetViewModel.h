@@ -7,12 +7,14 @@
  * @note 목록은 `RenderTargetRegistrySubsystem` 의 스냅샷이다. 렌더 스레드가 트랜지언트를 다시 만드는 동안 이미 사라진 핸들을 그리지 않도록, 세대 번호가 바뀌면 목록을 다시 가져오고 등록을 놓는다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"
 
 #include "Engine/Graphics/Debug/RenderTargetInfo.h"
@@ -41,6 +43,9 @@ namespace sw::editor
         uint8                    _bHasHistogram{ SW_FALSE }; ///< `_histogram` 이 고른 타깃의 스냅샷에서 센 것이다
         uint8                    _bAutoRefresh{ SW_FALSE };  ///< 일정 간격으로 스냅샷을 다시 읽는다
         uint8                    _bProbedPixel{ SW_FALSE };  ///< `_probedPixel` 이 유효하다
+
+        /** @brief 고른 타깃입니다. 없으면 nullptr 입니다. */
+        const RenderTargetInfo* findSelected() const { return VectorUtil::findBy<&RenderTargetInfo::_name>( _listTarget, _selectedName ); }
     };
 
     /** @brief 미리보기 위 한 픽셀을 읽은 결과입니다(값만). */
@@ -101,6 +106,8 @@ namespace sw::editor
         [[nodiscard]] bool probePixel( const float2& localPosition, const float2& drawSize, RenderTargetPixelProbe& outProbe );
 
     private:
+        /** @brief 고른 타깃입니다. 없으면 nullptr 입니다. */
+        const RenderTargetInfo* findSelected() const { return VectorUtil::findBy<&RenderTargetInfo::_name>( _listTarget, _selectedName ); }
         /** @brief 레지스트리 세대가 바뀌었으면 목록을 다시 가져옵니다. */
         void refreshTargetsIfStale();
         /** @brief 사라진 선택을 놓고, 선택이 없으면 화면에 나가는 것(없으면 첫 색 타깃)을 고릅니다. */
@@ -109,8 +116,6 @@ namespace sw::editor
         bool hasSnapshot() const;
         /** @brief 고른 타깃의 ImGui 텍스처 등록을 현재 선택에 맞춥니다. */
         void syncPreviewTexture();
-        /** @brief 등록한 미리보기 텍스처를 해제합니다. 여러 번 불러도 안전합니다. */
-        void releasePreviewTexture();
         /** @brief 스냅샷을 다시 읽을 때가 되었으면 요청하고, 도착한 결과를 받아 미리보기 이미지를 다시 만듭니다. */
         void syncSnapshot();
         /** @brief 스냅샷으로 미리보기 RGBA8 텍스처를 다시 만듭니다. */
@@ -127,10 +132,8 @@ namespace sw::editor
         string _selectedName;
         /** @brief 마지막으로 읽은 레지스트리 세대입니다. 값이 같으면 다시 읽지 않습니다. */
         uint64 _lastGeneration;
-        /** @brief ImGui 에 등록한 미리보기 텍스처 id 입니다. 선택이 바뀌면 해제하고 다시 등록합니다. */
-        void* _pPreviewTextureID;
-        /** @brief 그 id 가 가리키는 RHI 텍스처 핸들입니다. 같으면 다시 등록하지 않습니다. */
-        RHITextureHandle _previewTexture;
+        /** @brief 고른 타깃의 ImGui 등록입니다. 선택이 바뀌면 놓고 다시 등록합니다. */
+        EditorViewImageSlot _previewImage;
 
         RenderTargetViewParams _viewParams;
         /** @brief 고른 타깃을 CPU 로 읽은 마지막 결과입니다. `_texture` 가 고른 타깃과 다르면 쓰지 않습니다. */

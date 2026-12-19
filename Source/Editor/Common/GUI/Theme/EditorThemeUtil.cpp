@@ -325,6 +325,18 @@ namespace sw::editor
         return EditorThemeSubsystem::getActive().getDPIScale();
     }
 
+    EditorThemeUtil::UIScaleChoice EditorThemeUtil::chooseUIScale( float32 switchScale, float32 preferenceScale, float32 monitorScale, bool bFollowingMonitor, float32 currentScale )
+    {
+        const float32 fixedScale = switchScale > 0.0f ? switchScale : preferenceScale;
+        UIScaleChoice choice;
+        choice._bFixed          = fixedScale > 0.0f;
+        choice._scale           = choice._bFixed ? fixedScale : monitorScale;
+        const bool bModeChanged = bFollowingMonitor == choice._bFixed;
+        const bool bFixedMoved  = choice._bFixed && MathUtil::abs( choice._scale - currentScale ) > MathUtil::kCoarseEpsilon;
+        choice._bChanged        = bModeChanged || bFixedMoved;
+        return choice;
+    }
+
     bool EditorThemeUtil::loadFromConfig()
     {
         // 테마 이름의 원본은 설정(`EditorAppearanceConfig::_themeName`)이다. 그 벌이 없으면 다른 벌로 바꿔 끼우지 않는다 — 고친 이름이 무시된 것을 아무도 모른다.

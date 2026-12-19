@@ -22,7 +22,6 @@ namespace sw::editor
         /** @brief 패널 id 입니다(`SW_EDITOR_PANEL`, `-gv_editorOpenPanel`, `panel.focus memory`). */
         static constexpr const utf8* kPanelID = "memory";
         /** @brief 창 메뉴의 순서입니다(Bug Report 바로 뒤 — 진단 도구 묶음). */
-        static constexpr int32 kMenuOrder = 2046;
 
         /** @brief Memory 창을 만듭니다(닫힌 채 시작한다). */
         MemoryPanel();

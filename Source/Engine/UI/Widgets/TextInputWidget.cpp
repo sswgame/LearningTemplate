@@ -58,19 +58,6 @@ namespace sw
                 return static_cast<uint32>( offset );
             }
 
-            /** @brief 앞에서 코드 포인트 @p count 개만 남긴 글의 바이트 길이입니다. */
-            static size_t measureCodepointPrefix( string_view text, uint32 count )
-            {
-                size_t offset = 0;
-                uint32 taken  = 0;
-                while ( offset < text.size() && taken < count )
-                {
-                    (void)StringUtil::decodeUTF8( text, offset );
-                    ++taken;
-                }
-                return offset;
-            }
-
             /** @brief 제어 문자(줄 바꿈, 탭 포함)이면 true 입니다. 한 줄 필드는 이런 글자를 넣지 않습니다. */
             static bool isControlCodepoint( uint32 codepoint )
             {
@@ -230,7 +217,7 @@ namespace sw
         const uint32 maxLength = MathUtil::clamp( _maxLength, 1u, kMaxLengthLimit ); // 문서에서 읽은 값도 천장 안이다
         const uint32 keptCount = StringUtil::countCodepoints( string_view{ _text.data(), low } ) + StringUtil::countCodepoints( string_view{ _text.data() + high, _text.size() - high } );
         const uint32 allowed   = maxLength > keptCount ? maxLength - keptCount : 0;
-        insert                 = insert.substr( 0, Internal::measureCodepointPrefix( insert, allowed ) );
+        insert                 = insert.substr( 0, StringUtil::findCodepointOffset( insert, allowed ) );
         if ( low == high && insert.empty() )
             return false;
         string next{};

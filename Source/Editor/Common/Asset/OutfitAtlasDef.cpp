@@ -440,11 +440,6 @@ namespace sw::editor
                 uint64       findCodeDigest() const override { return CookCodeDigest::find( CookerID::OutfitAtlasImport ); }
                 bool         isSourceFile( string_view path ) const override { return StringUtil::endsWith( path, OutfitAtlasDef::kExtension ); }
                 AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return OutfitAtlasDef::makeImportedPath( contentRoot, sourcePath ); }
-                const utf8*  findUnsupportedReason( const AbsolutePath& sourcePath ) const override
-                {
-                    (void)sourcePath;
-                    return nullptr;
-                }
 
                 uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
                 {
@@ -564,29 +559,14 @@ namespace sw::editor
         if ( OutfitAtlasBakerInternal::loadTextureConfig( textureConfig ) == false || TextureFormatFamily::resolveEngineCookFamilies( listCookFamily ) == false )
             return AssetImportSummary::makeFailed( "OutfitAtlasDef: the texture import rules or the texture format table could not be read (see the log)" );
         const OutfitAtlasBakerInternal::OutfitAtlasRawImporter importer{ assetPaths, textureConfig, listCookFamily };
-        const expected<DerivedDataCache>                       derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
-        if ( derivedDataCache.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> problemBuilder;
-            problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
-            return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
-        }
-        return AssetImportDigestUtil::importAll( assetPaths.getRootFolderPath(), importer, mode, nullptr, *derivedDataCache );
+        return AssetImportDigestUtil::importAll( assetPaths.getRootFolderPath(), importer, mode, nullptr );
     }
 
     void OutfitAtlasDef::importChangedSources( AssetSourceBatch& batch )
     {
-        vector<AssetSourceBatchEntry> listEntry;
-        for ( size_t itemIndex = 0; itemIndex < batch._listItem.size(); ++itemIndex )
-        {
-            AssetSourceBatchItem& item = batch._listItem[itemIndex];
-            item._bRan                 = true;
-            item._bHandled             = isRawDefPath( item._relativePath );
-            if ( item._bHandled )
-                listEntry.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
-        }
-        TextureImportConfig         textureConfig{};
-        vector<TextureFormatFamily> listCookFamily;
+        const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( &isRawDefPath );
+        TextureImportConfig                 textureConfig{};
+        vector<TextureFormatFamily>         listCookFamily;
         // 엔진 설정은 프로세스 전역 칸이라 워커에서 읽는다. 없으면 굽지 않는다 — BC 본만 구우면 Android 가 말없이 BC 를 읽는다.
         const bool bConfigRead = listEntry.empty() == false && OutfitAtlasBakerInternal::loadTextureConfig( textureConfig ) && TextureFormatFamily::resolveEngineCookFamilies( listCookFamily );
         if ( bConfigRead == false )

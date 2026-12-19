@@ -28,41 +28,6 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
-     * @struct TextureImportResult
-     * @brief 텍스처 임포트 결과입니다.
-     */
-    struct TextureImportResult
-    {
-        string                 _sourcePath;
-        string                 _outputPath;
-        uint64                 _sourceSizeBytes;
-        uint64                 _outputSizeBytes;
-        uint32                 _width;
-        uint32                 _height;
-        uint32                 _mipCount;
-        uint32                 _sourceChannelCount; ///< 원본 이미지의 채널 수(1 회색 · 2 회색+알파 · 3 RGB · 4 RGBA). 압축 형식과 알파 유무를 고르는 근거다.
-        uint8                  _bSuccess : 1;
-        [[maybe_unused]] uint8 _reserved : 7;
-
-        TextureImportResult()
-            : _sourcePath{}
-            , _outputPath{}
-            , _sourceSizeBytes{ 0 }
-            , _outputSizeBytes{ 0 }
-            , _width{ 0 }
-            , _height{ 0 }
-            , _mipCount{ 0 }
-            , _sourceChannelCount{ 0 }
-            , _bSuccess{ SW_FALSE }
-            , _reserved{ 0 }
-        {
-        }
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    /**
      * @struct TextureImporter
      * @brief DirectXTex 로 소스 이미지(PNG/JPG 등)를 DDS 텍스처(밉맵 · 압축)로 임포트하는 에디터 애셋 임포터입니다.
      */
@@ -83,20 +48,18 @@ namespace sw::editor
          * @param sourcePath 원본 소스 이미지 경로입니다.
          * @param outputPath 출력 DDS 경로입니다.
          * @param rule 적용할 임포트 규칙입니다.
-         * @param pOutResult 임포트 결과의 세부 정보입니다. 생략할 수 있습니다.
          * @param pTaskManager 밴드 압축을 나눠 돌릴 작업 시스템입니다. 생략하면(nullptr) 부른 스레드가 차례로 압축하며 결과 바이트는 같습니다.
          * @details 일괄 임포트는 이 함수를 워커에서 부른다. 워커는 에디터 서비스 범위를 읽을 수 없으므로(`findEditorScope`) 작업 시스템은 안에서 찾지 않고 인자로 받는다.
          * @return 성공하면 true 입니다.
          */
-        [[nodiscard]] static bool importTexture( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TextureImportResult* pOutResult = nullptr,
-                                                 TaskSubsystem* pTaskManager = nullptr );
+        [[nodiscard]] static bool importTexture( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TaskSubsystem* pTaskManager = nullptr );
         /**
          * @brief 이미 읽은 RGBA 이미지 @p rawImage 를 규칙대로 DDS 로 씁니다(`importTexture` 의 읽은 뒤 단계). 스위즐 · G 반전이 @p rawImage 를 바꿉니다.
          * @details 채널 팩 · 색 팽창은 읽기 단계라 부른 쪽 몫이다. 다른 임포트가 메모리에서 만든 이미지(옷차림 아틀라스)를 원본 파일 없이 결과 자리에 굽는 길이다.
          * @param sourcePath 로그 · 결과에 적는 원본 이름입니다.
          */
         [[nodiscard]] static bool importTextureImage( RawImageData& rawImage, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule,
-                                                      TextureImportResult* pOutResult = nullptr, TaskSubsystem* pTaskManager = nullptr );
+                                                      TaskSubsystem* pTaskManager = nullptr );
 
         /** @brief 스위즐이나 그린 채널 반전 같은 채널 조작을 적용합니다. */
         static void applyChannelManipulations( RawImageData& rawImage, const TextureImportRule& rule, size_t totalPixels );

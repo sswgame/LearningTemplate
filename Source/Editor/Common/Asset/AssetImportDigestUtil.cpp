@@ -531,15 +531,6 @@ namespace sw::editor
                 /** @brief 원본 하나를 대조하고, 어긋났고 Apply 이면 임포트합니다. 결과는 @p outResult 에만 씁니다. */
                 void importFile( const SourceFile& file, FileResult& outResult ) const
                 {
-                    const utf8* const pUnsupportedReason = _pImporter->findUnsupportedReason( file._sourcePath );
-                    if ( pUnsupportedReason != nullptr )
-                    {
-                        StringBuilder<constant::buffer::kMax512> problemBuilder;
-                        problemBuilder.appendFormat( "%#: %#", file._assetPath, pUnsupportedReason );
-                        outResult._problem = string( problemBuilder.view() );
-                        return;
-                    }
-
                     DigestEntry          current;
                     AssetImportInputList input;
                     current._sourceHash = _pImporter->computeSourceHash( file._sourcePath, file._assetPath, input );
@@ -1253,6 +1244,18 @@ namespace sw::editor
         return AssetImportDigestInternal::importFolders( contentRoot, importer, mode, nullptr, pTaskManager, &derivedDataCache, nullptr );
     }
 
+    AssetImportSummary AssetImportDigestUtil::importAll( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager )
+    {
+        const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
+        if ( derivedDataCache.has_value() == false )
+        {
+            StringBuilder<constant::buffer::kMax512> problemBuilder;
+            problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
+            return AssetImportSummary::makeFailed( string( problemBuilder.view() ) );
+        }
+        return importAll( contentRoot, importer, mode, pTaskManager, *derivedDataCache );
+    }
+
     AssetImportSummary AssetImportDigestUtil::importSources( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, const vector<string>& listAssetPath,
                                                              TaskSubsystem* pTaskManager, const DerivedDataCache& derivedDataCache, const AssetImportControl* pControl )
     {
@@ -1523,7 +1526,7 @@ namespace sw::editor
                 continue;
             const optional<size_t> found = VectorUtil::findIndex( itDependent->second, record.first );
             if ( found.has_value() )
-                itDependent->second.erase( itDependent->second.begin() + static_cast<ptrdiff_t>( *found ) );
+                VectorUtil::removeAt( itDependent->second, *found );
             if ( itDependent->second.empty() )
                 _mapDependent.erase( itDependent );
         }

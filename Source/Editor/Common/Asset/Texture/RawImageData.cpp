@@ -95,20 +95,7 @@ namespace sw::editor
         // 실패하면 출력에 아무것도 남기지 않는다. `DDSLoader::loadFromMemory` 와 같은 약속이다.
         outImage = RawImageData{};
 
-        if ( pBuffer == nullptr || bufferSize == 0 )
-        {
-            SW_LOG_ERROR_ID( "RawImageData.ImageBufferNullEmpty", "Image buffer is null or empty." );
-            return false;
-        }
-
-        // stb 는 길이를 `int` 로 받는다. 잘라서 넘기면 뒷부분이 없는 것처럼 읽혀 디코딩이 엉뚱하게 성공하거나 실패하므로,
-        // 넘기기 전에 거절한다.
-        if ( bufferSize > static_cast<size_t>( MathUtil::kMaxInt32 ) )
-        {
-            SW_LOG_ERROR_ID( "RawImageData.ImageBufferLargerStb", "Image buffer is larger than stb_image can address (%# bytes).", bufferSize );
-            return false;
-        }
-
+        // 빈 버퍼 · stb 가 `int` 로 받지 못하는 길이는 `tryReadImageSize` 가 거절하고 남긴다.
         int32 width    = 0;
         int32 height   = 0;
         int32 channels = 0;
@@ -151,14 +138,8 @@ namespace sw::editor
     bool RawImageData::loadGray16FromMemory( const uint8* pBuffer, size_t bufferSize, vector<uint16>& outListSample, int32& outWidth, int32& outHeight )
     {
         outListSample.clear();
-        outWidth                       = 0;
-        outHeight                      = 0;
-        const bool bInvalidImageBuffer = pBuffer == nullptr || bufferSize == 0 || bufferSize > static_cast<size_t>( MathUtil::kMaxInt32 );
-        if ( bInvalidImageBuffer )
-        {
-            SW_LOG_ERROR_ID( "RawImageData.ImageBufferEmptyLarger", "Image buffer is empty or larger than stb_image can address (%# bytes).", bufferSize );
-            return false;
-        }
+        outWidth       = 0;
+        outHeight      = 0;
         int32 width    = 0;
         int32 height   = 0;
         int32 channels = 0;
@@ -180,20 +161,14 @@ namespace sw::editor
     bool RawImageData::loadFloat4FromMemory( const uint8* pBuffer, size_t bufferSize, vector<float4>& outListTexel, int32& outWidth, int32& outHeight )
     {
         outListTexel.clear();
-        outWidth                       = 0;
-        outHeight                      = 0;
-        const bool bInvalidImageBuffer = pBuffer == nullptr || bufferSize == 0 || bufferSize > static_cast<size_t>( MathUtil::kMaxInt32 );
-        if ( bInvalidImageBuffer )
-        {
-            SW_LOG_ERROR_ID( "RawImageData.ImageBufferEmptyLarger", "Image buffer is empty or larger than stb_image can address (%# bytes).", bufferSize );
-            return false;
-        }
-        const int32 byteCount = static_cast<int32>( bufferSize );
-        int32       width     = 0;
-        int32       height    = 0;
-        int32       channels  = 0;
+        outWidth       = 0;
+        outHeight      = 0;
+        int32 width    = 0;
+        int32 height   = 0;
+        int32 channels = 0;
         if ( tryReadImageSize( pBuffer, bufferSize, width, height ) == false )
             return false;
+        const int32 byteCount = static_cast<int32>( bufferSize ); // `tryReadImageSize` 가 int 범위를 확인했다
         if ( stbi_is_hdr_from_memory( pBuffer, byteCount ) != 0 )
         {
             float32* pDecoded = stbi_loadf_from_memory( pBuffer, byteCount, &width, &height, &channels, 4 );

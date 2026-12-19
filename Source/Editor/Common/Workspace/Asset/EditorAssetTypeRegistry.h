@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/RegistrationList.h"
@@ -176,17 +177,16 @@ namespace sw::editor
     {
         SW_EDITOR_EXTENSION_KIND( "AssetType" );
 
-        const utf8*                    _pDisplayName{};      ///< 단수 이름. 퀵 런처 분류와 배지에 쓴다
-        const utf8*                    _pBrowserLabel{};     ///< 콘텐츠 브라우저 필터와 에셋 종류별 개수의 라벨
-        const utf8*                    _pPanelTitle{};       ///< 전용 도구 패널 제목. nullptr 이면 패널이 없다
-        EditorIconName                 _pIconName;           ///< 에디터 아이콘 이름(`SW_EDITOR_ICON_NAME`) — 그릴 때 아이콘 표에서 찾는다
-        EditorThemeColorKey            _colorKey;            ///< 목록과 배지의 테마 색 키(`SW_THEME_COLOR_KEY( "Asset", … )`, 액센트 종류는 `Base.Accent`)
-        uint8                          _bOtherExcluded : 1;  ///< 브라우저 "Other" 필터에서 뺄지 정한다
-        uint8                          _bImportable    : 1;  ///< 임포트 대화상자의 확장자 목록에 넣을지 정한다
-        const EditorAssetMatchRule*    _pRule{};             ///< 판정 규칙. 하나 이상이어야 한다(없으면 어떤 경로에도 맞지 않는다)
-        uint32                         _ruleCount{};         ///< `_pRule` 의 수
-        const EditorNewAssetTemplate*  _pNewAssetTemplate{}; ///< Add 메뉴의 새 에셋 틀. nullptr 이면 Add 메뉴에 없다
-        const IEditorAssetTypeActions* _pActions{};          ///< 썸네일 · 열기 · 뷰포트 드롭 동작. nullptr 이면 일반 동작이다
+        const utf8*                                  _pDisplayName{};      ///< 단수 이름. 퀵 런처 분류와 배지에 쓴다
+        const utf8*                                  _pBrowserLabel{};     ///< 콘텐츠 브라우저 필터와 에셋 종류별 개수의 라벨
+        const utf8*                                  _pPanelTitle{};       ///< 전용 도구 패널 제목. nullptr 이면 패널이 없다
+        EditorIconName                               _pIconName;           ///< 에디터 아이콘 이름(`SW_EDITOR_ICON_NAME`) — 그릴 때 아이콘 표에서 찾는다
+        EditorThemeColorKey                          _colorKey;            ///< 목록과 배지의 테마 색 키(`SW_THEME_COLOR_KEY( "Asset", … )`, 액센트 종류는 `Base.Accent`)
+        uint8                                        _bOtherExcluded : 1;  ///< 브라우저 "Other" 필터에서 뺄지 정한다
+        uint8                                        _bImportable    : 1;  ///< 임포트 대화상자의 확장자 목록에 넣을지 정한다
+        vector_reference<const EditorAssetMatchRule> _listRule{};          ///< 판정 규칙 표(파일 범위 배열을 그대로 넘긴다). 하나 이상이어야 한다(없으면 어떤 경로에도 맞지 않는다)
+        const EditorNewAssetTemplate*                _pNewAssetTemplate{}; ///< Add 메뉴의 새 에셋 틀. nullptr 이면 Add 메뉴에 없다
+        const IEditorAssetTypeActions*               _pActions{};          ///< 썸네일 · 열기 · 뷰포트 드롭 동작. nullptr 이면 일반 동작이다
 
         /** @brief 이 종류를 가리키는 값입니다. */
         EditorAssetType getType() const { return EditorAssetType{ string_view{ _pID } }; }
@@ -197,7 +197,7 @@ namespace sw::editor
  * @brief 애셋 종류 하나를 등록합니다. 종류의 파일(보통 `Editor/AssetTypeActions/Model/<종류>AssetTypeActions.cpp` — 썸네일 그리기는 View `EditorAssetThumbnailRenderer`, 플러그인은 그 모듈 파일)에 한 줄 둡니다.
  * @param name 파일 안에서 유일한 식별자 조각
  * @param pID 종류의 id. 엔진 포맷이 있으면 `X::kAssetType.getNameText()`, 없으면 `EditorAssetTypeIDs::k…`
- * @details 나머지 인자는 `EditorAssetTypeRegistration` 의 필드 순서다(표시 이름 · 브라우저 라벨 · 패널 제목 · 아이콘 이름 · 색 키 · Other 제외 · 임포트 · 규칙 표 · 규칙 수 · 새 에셋 틀 · 동작).
+ * @details 나머지 인자는 `EditorAssetTypeRegistration` 의 필드 순서다(표시 이름 · 브라우저 라벨 · 패널 제목 · 아이콘 이름 · 색 키 · Other 제외 · 임포트 · 규칙 표 · 새 에셋 틀 · 동작).
  */
 #define SW_EDITOR_ASSET_TYPE( name, pID, order, ... ) SW_EDITOR_REGISTER( ::sw::editor::EditorAssetTypeRegistration, AssetType_##name, { pID, order }, __VA_ARGS__ )
 
