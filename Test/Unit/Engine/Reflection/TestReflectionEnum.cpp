@@ -172,7 +172,7 @@ SW_TEST_CASE( ReflectionEnumBitFlagTest, PlainSequentialEnumIsNotABitFlag )
 /**
  * @brief [ReflectionEnumInfoTest] 좁은 enum 의 높은 비트 · 음수 값도 메모리에서 읽은 값과 이름의 값이 같다
  * @details 코드젠이 열거자 값을 부호 있는 값으로 적고 런타임이 1 · 2 바이트 enum 을 부호 없이 읽으면, 둘이 엇갈린 값은 이름을 잃는다
- *          (`ShaderStageFlag::Amplification`(0x80)이 이름에 -128 로, 메모리에서는 128 로 읽혀 `toString` 이 빈다). 부호 있는 좁은 enum 의 음수는 반대로 어긋난다.
+ *          (uint8 의 0x80 이 이름에 -128 로, 메모리에서는 128 로 읽혀 `toString` 이 빈다). 부호 있는 좁은 enum 의 음수는 반대로 어긋난다.
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, NarrowEnumValuesMatchTheirNamesInMemory )
 {
@@ -195,14 +195,6 @@ SW_TEST_CASE( ReflectionEnumInfoTest, NarrowEnumValuesMatchTheirNamesInMemory )
     expectRoundTrip( "sw::TestHighBitEnum", sw::TestHighBitEnum::Max, "Max" );
     expectRoundTrip( "sw::TestSignedNarrowEnum", sw::TestSignedNarrowEnum::Negative, "Negative" );
     expectRoundTrip( "sw::TestSignedNarrowEnum", sw::TestSignedNarrowEnum::Positive, "Positive" );
-
-    // 엔진의 실제 예: 셰이더 단계 플래그의 맨 위 비트
-    const sw::EnumInfo* pStage = findEnum( "sw::ShaderStageFlag" );
-    SW_REQUIRE_NOT_NULL( pStage );
-    const uint8 amplification = 0x80;
-    SW_EXPECT_EQUAL( sw::string( "Amplification" ), sw::string( pStage->toString( pStage->readValueFromMemory( &amplification ) ) ) );
-    const uint8 all = 0xFF;
-    SW_EXPECT_TRUE( pStage->toStringFlags( pStage->readValueFromMemory( &all ) ).find( "Amplification" ) != sw::string_view::npos );
 }
 
 namespace

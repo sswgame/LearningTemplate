@@ -45,6 +45,45 @@ namespace sw
     {
         struct ShaderCompilerInternal
         {
+            /** @brief 렌더 정책 값 하나의 셰이더 매크로 이름과 엔진 설정에서 읽는 함수입니다. 설정 파일이 정본이고 셰이더는 기본값을 두지 않는다(없으면 #error). */
+            struct PolicyRow
+            {
+                const utf8* _pMacro;
+                float32 ( *_pfnRead )( const RenderSettings& render );
+            };
+
+            static const PolicyRow& getPolicyRow( ShaderEnginePolicy::Value value )
+            {
+                using Value                      = ShaderEnginePolicy::Value;
+                static constexpr auto kArrPolicy = makeKeyedEnumTable<Value, PolicyRow>( {
+                    {           Value::TaaHistoryWeight,                   { "SW_TAA_HISTORY_WEIGHT", []( const RenderSettings& render )
+                   { return render._taaHistoryWeight; } }},
+                    {            Value::ProbeNormalBias,        { "SW_PROBE_NORMAL_BIAS", []( const RenderSettings& render )
+        { return render._probeVisibility._normalBias; } }},
+                    {              Value::ProbeViewBias,          { "SW_PROBE_VIEW_BIAS", []( const RenderSettings& render )
+          { return render._probeVisibility._viewBias; } }},
+                    {         Value::ProbeBackfaceFloor,     { "SW_PROBE_BACKFACE_FLOOR", []( const RenderSettings& render )
+     { return render._probeVisibility._backfaceFloor; } }},
+                    {     Value::ProbeChebyshevExponent, { "SW_PROBE_CHEBYSHEV_EXPONENT", []( const RenderSettings& render )
+ { return render._probeVisibility._chebyshevExponent; } }},
+                    {        Value::TaaMinHistoryWeight,                { "SW_TAA_MIN_HISTORY_WEIGHT", []( const RenderSettings& render )
+                { return render._taaMinHistoryWeight; } }},
+                    {       Value::TaaVarianceClipGamma,               { "SW_TAA_VARIANCE_CLIP_GAMMA", []( const RenderSettings& render )
+               { return render._taaVarianceClipGamma; } }},
+                    {    Value::TaaVelocityRejectPixels,            { "SW_TAA_VELOCITY_REJECT_PIXELS", []( const RenderSettings& render )
+            { return render._taaVelocityRejectPixels; } }},
+                    {     Value::AutoExposureLowPercent,             { "SW_AUTO_EXPOSURE_LOW_PERCENT", []( const RenderSettings& render )
+             { return render._autoExposureLowPercent; } }},
+                    {    Value::AutoExposureHighPercent,            { "SW_AUTO_EXPOSURE_HIGH_PERCENT", []( const RenderSettings& render )
+            { return render._autoExposureHighPercent; } }},
+                    {Value::AutoExposureHistogramLogMin,        { "SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MIN", []( const RenderSettings& render )
+        { return render._autoExposureHistogramLogMin; } }},
+                    {Value::AutoExposureHistogramLogMax,        { "SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MAX", []( const RenderSettings& render )
+        { return render._autoExposureHistogramLogMax; } }},
+                } );
+                return kArrPolicy[value];
+            }
+
             /**
              * @brief 셰이더 컴파일의 DDC(`DerivedDataCache` 의 `Shader` 버킷)를 엽니다. 기동이 한 번 부른다(층 설정은 프로세스 동안 같다).
              * @details 열지 못한 결과도 그대로 둔다. 컴파일이 그 오류로 실패하고, 셰이더를 컴파일하지 않는 실행은 기동을 멈추지 않는다.
@@ -290,6 +329,15 @@ namespace sw
                 SourceKey         _sourceKey; ///< 글 키. 0 이면 글로 겹치지 않는 요청(디버그 코드젠)이다
                 vector<uint8>     _text;      ///< 전처리한 글
 
+                /** @brief 준비가 모은 입력을 이 요청의 작업 @p job 에 다시 적습니다. 작업은 스레드 사슬에 걸리는 RAII 라 부르는 쪽 스택에 둔다. */
+                void recordInputsTo( CookJob& job ) const
+                {
+                    for ( const CookInput& input : _listInput )
+                    {
+                        job.recordInput( input );
+                    }
+                }
+
                 /** @brief 컴파일하지 않을 요청(같은 글을 다른 요청이 컴파일한다)의 컴파일 재료를 놓습니다. 기록에 쓸 것만 남는다. */
                 void releaseCompileInput()
                 {
@@ -346,17 +394,6 @@ namespace sw
                 inoutResult._bytecode.clear();
                 inoutResult._bSuccess = false;
                 return false;
-            }
-
-            /** @brief 요청을 풀고 준비합니다(`prepare`). */
-            [[nodiscard]] static optional<PendingCompile> openAndPrepare( const ShaderCompileDesc& requestDesc, ShaderCompileResult& outResult )
-            {
-                outResult                     = ShaderCompileResult{};
-                expected<CompileSetup> opened = setUp( requestDesc, nullptr );
-                if ( opened.has_value() )
-                    return prepare( std::move( *opened ), nullptr, outResult );
-                setError( opened.error(), outResult );
-                return nullopt;
             }
 
             /** @brief DDC 적중이면 @p outResult 를 채우고, 컴파일해야 하면 그 재료를 돌려줍니다. 빈 값인데 성공이 아니면 실패다(오류 글을 담았다). */
@@ -432,10 +469,7 @@ namespace sw
             static void writeSharedRecord( const PendingCompile& pending, uint64 bytecodeHash, ShaderCompileResult& inoutResult )
             {
                 CookJob job{ pending._setup._action._jobDesc };
-                for ( const CookInput& input : pending._listInput )
-                {
-                    job.recordInput( input );
-                }
+                pending.recordInputsTo( job );
                 writeRecord( pending._setup, job, bytecodeHash, inoutResult );
             }
 
@@ -443,10 +477,7 @@ namespace sw
             static CookRecord makeFailedRecord( const PendingCompile& pending )
             {
                 CookJob job{ pending._setup._action._jobDesc };
-                for ( const CookInput& input : pending._listInput )
-                {
-                    job.recordInput( input );
-                }
+                pending.recordInputsTo( job );
                 return CookRecord::make( job, 0 );
             }
 
@@ -457,10 +488,7 @@ namespace sw
                 const CompileSetup&      setup = pending._setup;
                 const ShaderCompileDesc& desc  = setup._call._desc;
                 CookJob                  job{ setup._action._jobDesc }; // 디버그 코드젠은 여기서 include 를 연다
-                for ( const CookInput& input : pending._listInput )
-                {
-                    job.recordInput( input );
-                }
+                pending.recordInputsTo( job );
                 // 캐시에 없어 실제로 컴파일하는 것만 알린다 — 빈 캐시의 첫 실행은 수 분 동안 이 줄만 나온다. 이 줄이 "멈춘 것이 아니라 일하는 중" 의 증거다
                 // (백엔드마다 실행의 정지 감시가 자식 로그가 자라는지로 본다 — AutomationPerBackend). 캐시가 찬 실행은 한 줄도 내지 않는다(언리얼 셰이더 컴파일 진행 줄과 같은 자리).
                 [[maybe_unused]] const MonotonicNanoseconds compileStart = MonotonicClock::now();
@@ -887,11 +915,13 @@ namespace sw
 
     ShaderEnginePolicy ShaderEnginePolicy::capture()
     {
-        const RenderSettings&          render     = engine::getSubsystem<EngineConfig>()._render;
-        const ProbeVisibilitySettings& visibility = render._probeVisibility;
-        return ShaderEnginePolicy{ render._taaHistoryWeight, visibility._normalBias, visibility._viewBias, visibility._backfaceFloor,
-                                   visibility._chebyshevExponent, render._taaMinHistoryWeight, render._taaVarianceClipGamma, render._taaVelocityRejectPixels,
-                                   render._autoExposureLowPercent, render._autoExposureHighPercent, render._autoExposureHistogramLogMin, render._autoExposureHistogramLogMax };
+        const RenderSettings& render = engine::getSubsystem<EngineConfig>()._render;
+        ShaderEnginePolicy    policy;
+        for ( const ShaderEnginePolicy::Value value : EnumRange<ShaderEnginePolicy::Value>{} )
+        {
+            policy._arrValue[value] = ShaderCompilerInternal::getPolicyRow( value )._pfnRead( render );
+        }
+        return policy;
     }
 
     void ShaderCompiler::appendEngineDefines( vector<ShaderMacroDefine>& inoutList, const ShaderEnginePolicy& enginePolicy )
@@ -954,30 +984,11 @@ namespace sw
             inoutList.push_back( std::move( maskDefine ) );
         }
         // 렌더 정책(셰이더가 읽는 몫) — 설정 파일이 정본이고 셰이더는 기본값을 두지 않는다(없으면 #error). 값이 바뀌면 글에 그 값이 든 셰이더만 다시 컴파일한다.
-        struct PolicyDefine
-        {
-            const utf8* _pName;
-            float32     _value;
-        };
-        const PolicyDefine arrPolicyDefine[] = {
-            {             "SW_TAA_HISTORY_WEIGHT",            enginePolicy._taaHistoryWeight},
-            {              "SW_PROBE_NORMAL_BIAS",             enginePolicy._probeNormalBias},
-            {                "SW_PROBE_VIEW_BIAS",               enginePolicy._probeViewBias},
-            {           "SW_PROBE_BACKFACE_FLOOR",          enginePolicy._probeBackfaceFloor},
-            {       "SW_PROBE_CHEBYSHEV_EXPONENT",      enginePolicy._probeChebyshevExponent},
-            {         "SW_TAA_MIN_HISTORY_WEIGHT",         enginePolicy._taaMinHistoryWeight},
-            {        "SW_TAA_VARIANCE_CLIP_GAMMA",        enginePolicy._taaVarianceClipGamma},
-            {     "SW_TAA_VELOCITY_REJECT_PIXELS",     enginePolicy._taaVelocityRejectPixels},
-            {      "SW_AUTO_EXPOSURE_LOW_PERCENT",      enginePolicy._autoExposureLowPercent},
-            {     "SW_AUTO_EXPOSURE_HIGH_PERCENT",     enginePolicy._autoExposureHighPercent},
-            {"SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MIN", enginePolicy._autoExposureHistogramLogMin},
-            {"SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MAX", enginePolicy._autoExposureHistogramLogMax},
-        };
-        for ( const PolicyDefine& policyDefine : arrPolicyDefine )
+        for ( const ShaderEnginePolicy::Value value : EnumRange<ShaderEnginePolicy::Value>{} )
         {
             ShaderMacroDefine define;
-            define._name  = policyDefine._pName;
-            define._value = to_string( policyDefine._value );
+            define._name  = ShaderCompilerInternal::getPolicyRow( value )._pMacro;
+            define._value = to_string( enginePolicy._arrValue[value] );
             inoutList.push_back( std::move( define ) );
         }
     }
@@ -1110,8 +1121,14 @@ namespace sw
     ShaderCompileResult ShaderCompiler::compileHLSL( const ShaderCompileDesc& requestDesc, ShaderCompileClaims* pClaims )
     {
         using Internal = ShaderCompilerInternal;
-        ShaderCompileResult                result{};
-        optional<Internal::PendingCompile> pending = Internal::openAndPrepare( requestDesc, result );
+        ShaderCompileResult              result{};
+        expected<Internal::CompileSetup> opened = Internal::setUp( requestDesc, nullptr );
+        if ( opened.has_value() == false )
+        {
+            Internal::setError( opened.error(), result );
+            return result;
+        }
+        optional<Internal::PendingCompile> pending = Internal::prepare( std::move( *opened ), nullptr, result );
         if ( pending.has_value() == false )
             return result;
         const bool bShared = pClaims != nullptr && pending->_sourceKey._key != 0 && pending->_setup._action._bUseCache;

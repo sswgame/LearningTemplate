@@ -155,6 +155,14 @@ namespace sw
         [[nodiscard]] uint32 findRootConstantBytes() const;
 
         /**
+         * @brief SPIR-V 바인딩 번호(종류별 시프트 + 레지스터)를 레지스터 번호로 되돌리고 읽기 · 쓰기 구조버퍼를 번호 띠로 가릅니다. DX 는 그대로입니다.
+         * @details 바인더 · 머티리얼 패커 · 버퍼 보기는 DX 와 같은 레지스터 번호를 본다(`IRHIPassCommandList::bindStructuredBuffer`).
+         *          WebGPU 는 그룹 0 의 b · t · s · u 띠를 모두 빼고 `reflect` 가 부른다. Vulkan(t 16.. · u 32..) · GL(u 16.. · 이미지 유닛)은 구조버퍼 · RW 텍스처만 고치고,
+         *          계약 검사(`ShaderBindingValidatorIssue`)가 네이티브 번호를 본 뒤 레이아웃 캐시가 부른다.
+         */
+        void toRegisterNumbers( RHIBackend targetFormat );
+
+        /**
          * @brief 바이트코드에서 리플렉션 데이터를 뽑습니다(DXC · FXC · SPIR-V · WebGPU 꾸러미).
          * @return 빈 바이트코드 · 읽을 수 없는 형식 · 이 플랫폼에 없는 리플렉터는 오류입니다 — 빈 결과로 물러나지 않는다(빈 레이아웃으로 PSO 가 서면 슬롯이 조용히 빠진다).
          */

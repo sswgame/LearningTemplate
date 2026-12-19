@@ -4,8 +4,10 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -170,8 +172,37 @@ namespace sw
             {
                 return CookJob::computeListingHash( FileUtil::toDiskPath( _source ), _extension );
             }
+            case CookInputKind::Count:
+            {
+                break;
+            }
         }
         return unexpected( Error{ ErrorKind::InvalidArgument, "unknown cook input kind" } );
+    }
+
+    void CookInput::write( ByteWriter& writer ) const
+    {
+        writer.writeUint8( static_cast<uint8>( _kind ) );
+        writer.writeString( _source );
+        writer.writeString( _extension );
+        writer.writeUint8( _contentHash.has_value() ? 1 : 0 );
+        writer.writeUint64( _contentHash.has_value() ? *_contentHash : 0 );
+    }
+
+    bool CookInput::read( ByteReader& reader )
+    {
+        const uint8 kind = reader.readUint8();
+        if ( kind >= kEnumCount<CookInputKind> )
+            return false;
+        _kind                 = static_cast<CookInputKind>( kind );
+        _source               = reader.readString();
+        _extension            = reader.readString();
+        const uint8  presence = reader.readUint8();
+        const uint64 hash     = reader.readUint64();
+        if ( presence > 1 )
+            return false;
+        _contentHash = presence == 1 ? optional<uint64>{ hash } : optional<uint64>{};
+        return reader.hasFailed() == false;
     }
 
     bool CookJob::recordReadInput( const AssetID& id, const uint8* pData, size_t size )

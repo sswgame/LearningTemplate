@@ -24,15 +24,13 @@ namespace sw
     ENUM()
     enum class ShaderStage : uint8
     {
-        Vertex,        ///< 버텍스 셰이더 (VS)
-        Pixel,         ///< 픽셀/프래그먼트 셰이더 (PS/FS)
-        Compute,       ///< 컴퓨트 셰이더 (CS)
-        Geometry,      ///< 지오메트리 셰이더 (GS)
-        Hull,          ///< 헐/테셀레이션 제어 셰이더 (HS/TCS)
-        Domain,        ///< 도메인/테셀레이션 평가 셰이더 (DS/TES)
-        Mesh,          ///< 메시 셰이더 (MS)
-        Amplification, ///< 앰플리피케이션/태스크 셰이더 (AS/TS)
-        Count
+        Vertex,   ///< 버텍스 셰이더 (VS)
+        Pixel,    ///< 픽셀/프래그먼트 셰이더 (PS/FS)
+        Compute,  ///< 컴퓨트 셰이더 (CS)
+        Geometry, ///< 지오메트리 셰이더 (GS)
+        Hull,     ///< 헐/테셀레이션 제어 셰이더 (HS/TCS)
+        Domain,   ///< 도메인/테셀레이션 평가 셰이더 (DS/TES)
+        Count     // 메시 · 앰플리피케이션 단계는 메시 셰이더 PSO 를 들일 때 표와 함께 더한다
     };
 
     /**
@@ -42,17 +40,15 @@ namespace sw
     ENUM( Flags )
     enum class ShaderStageFlag : uint8
     {
-        None          = 0,
-        Vertex        = BitUtil::bit( 0 ),
-        Pixel         = BitUtil::bit( 1 ),
-        Compute       = BitUtil::bit( 2 ),
-        Geometry      = BitUtil::bit( 3 ),
-        Hull          = BitUtil::bit( 4 ),
-        Domain        = BitUtil::bit( 5 ),
-        Mesh          = BitUtil::bit( 6 ),
-        Amplification = BitUtil::bit( 7 ),
+        None     = 0,
+        Vertex   = BitUtil::bit( 0 ),
+        Pixel    = BitUtil::bit( 1 ),
+        Compute  = BitUtil::bit( 2 ),
+        Geometry = BitUtil::bit( 3 ),
+        Hull     = BitUtil::bit( 4 ),
+        Domain   = BitUtil::bit( 5 ),
 
-        AllGraphics = Vertex | Pixel | Geometry | Hull | Domain | Mesh | Amplification,
+        AllGraphics = Vertex | Pixel | Geometry | Hull | Domain,
         All         = AllGraphics | Compute
     };
 
@@ -93,22 +89,18 @@ namespace sw
     inline const ShaderStageInfo& ShaderStageInfo::find( ShaderStage stage ) noexcept
     {
         static constexpr auto kArrInfo = makeKeyedEnumTable<ShaderStage, ShaderStageInfo>( {
-            {       ShaderStage::Vertex,       { "vs", "VSMain", "vs_5_0", "vs_6_6", "SW_SHADER_STAGE_VERTEX" }},
+            {  ShaderStage::Vertex,   { "vs", "VSMain", "vs_5_0", "vs_6_6", "SW_SHADER_STAGE_VERTEX" }},
             // Vertex
-            {        ShaderStage::Pixel,        { "ps", "PSMain", "ps_5_0", "ps_6_6", "SW_SHADER_STAGE_PIXEL" }},
+            {   ShaderStage::Pixel,    { "ps", "PSMain", "ps_5_0", "ps_6_6", "SW_SHADER_STAGE_PIXEL" }},
             // Pixel
-            {      ShaderStage::Compute,      { "cs", "CSMain", "cs_5_0", "cs_6_6", "SW_SHADER_STAGE_COMPUTE" }},
+            { ShaderStage::Compute,  { "cs", "CSMain", "cs_5_0", "cs_6_6", "SW_SHADER_STAGE_COMPUTE" }},
             // Compute
-            {     ShaderStage::Geometry,     { "gs", "GSMain", "gs_5_0", "gs_6_6", "SW_SHADER_STAGE_GEOMETRY" }},
+            {ShaderStage::Geometry, { "gs", "GSMain", "gs_5_0", "gs_6_6", "SW_SHADER_STAGE_GEOMETRY" }},
             // Geometry
-            {         ShaderStage::Hull,         { "hs", "HSMain", "hs_5_0", "hs_6_6", "SW_SHADER_STAGE_HULL" }},
+            {    ShaderStage::Hull,     { "hs", "HSMain", "hs_5_0", "hs_6_6", "SW_SHADER_STAGE_HULL" }},
             // Hull
-            {       ShaderStage::Domain,       { "ds", "DSMain", "ds_5_0", "ds_6_6", "SW_SHADER_STAGE_DOMAIN" }},
+            {  ShaderStage::Domain,   { "ds", "DSMain", "ds_5_0", "ds_6_6", "SW_SHADER_STAGE_DOMAIN" }},
             // Domain
-            {         ShaderStage::Mesh,          { "ms", "MSMain", nullptr, "ms_6_6", "SW_SHADER_STAGE_MESH" }},
-            // Mesh. SM5 에는 없다
-            {ShaderStage::Amplification, { "as", "ASMain", nullptr, "as_6_6", "SW_SHADER_STAGE_AMPLIFICATION" }},
-            // Amplification. SM5 에는 없다
         } );
         return kArrInfo[( stage < ShaderStage::Count ) ? stage : ShaderStage::Vertex];
     }
@@ -205,18 +197,25 @@ namespace sw
      */
     struct ShaderEnginePolicy
     {
-        float32 _taaHistoryWeight;            ///< `SW_TAA_HISTORY_WEIGHT` — `EngineConfig::_render._taaHistoryWeight`
-        float32 _probeNormalBias;             ///< `SW_PROBE_NORMAL_BIAS` — `EngineConfig::_render._probeVisibility._normalBias`
-        float32 _probeViewBias;               ///< `SW_PROBE_VIEW_BIAS` — `_probeVisibility._viewBias`
-        float32 _probeBackfaceFloor;          ///< `SW_PROBE_BACKFACE_FLOOR` — `_probeVisibility._backfaceFloor`
-        float32 _probeChebyshevExponent;      ///< `SW_PROBE_CHEBYSHEV_EXPONENT` — `_probeVisibility._chebyshevExponent`
-        float32 _taaMinHistoryWeight;         ///< `SW_TAA_MIN_HISTORY_WEIGHT` — `_render._taaMinHistoryWeight`
-        float32 _taaVarianceClipGamma;        ///< `SW_TAA_VARIANCE_CLIP_GAMMA` — `_render._taaVarianceClipGamma`
-        float32 _taaVelocityRejectPixels;     ///< `SW_TAA_VELOCITY_REJECT_PIXELS` — `_render._taaVelocityRejectPixels`
-        float32 _autoExposureLowPercent;      ///< `SW_AUTO_EXPOSURE_LOW_PERCENT` — `_render._autoExposureLowPercent`
-        float32 _autoExposureHighPercent;     ///< `SW_AUTO_EXPOSURE_HIGH_PERCENT` — `_render._autoExposureHighPercent`
-        float32 _autoExposureHistogramLogMin; ///< `SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MIN` — `_render._autoExposureHistogramLogMin`
-        float32 _autoExposureHistogramLogMax; ///< `SW_AUTO_EXPOSURE_HISTOGRAM_LOG_MAX` — `_render._autoExposureHistogramLogMax`
+        /** @brief 사본의 값 하나입니다. 매크로 이름과 읽는 설정 칸은 ShaderCompiler.cpp 의 정책 표 한 줄이다(`capture` · `appendEngineDefines` 가 같은 표를 돈다). */
+        enum class Value : uint8
+        {
+            TaaHistoryWeight,
+            ProbeNormalBias,
+            ProbeViewBias,
+            ProbeBackfaceFloor,
+            ProbeChebyshevExponent,
+            TaaMinHistoryWeight,
+            TaaVarianceClipGamma,
+            TaaVelocityRejectPixels,
+            AutoExposureLowPercent,
+            AutoExposureHighPercent,
+            AutoExposureHistogramLogMin,
+            AutoExposureHistogramLogMax,
+            Count
+        };
+
+        EnumArray<Value, float32> _arrValue;
 
         /** @brief 엔진 설정에서 사본을 뜹니다. 설정 덮기와 겹치지 않는 스레드(게임 스레드 · 렌더 스레드)에서만 부른다. */
         [[nodiscard]] SW_API static ShaderEnginePolicy capture();
