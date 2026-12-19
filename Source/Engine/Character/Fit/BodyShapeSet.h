@@ -64,6 +64,8 @@ namespace sw
         /** @brief 로컬 회전에 더하는 회전(`makeFromYawPitchRoll` 순서 — 파일 글은 도)입니다. 하이힐의 발목 · 발가락 각처럼 채널이 관절을 굽힐 때 쓴다. 겹칠 때는 가중치만큼 각을 더한다. */
         PROPERTY()
         EulerAngles _rotation{};
+
+        bool operator==( const BoneProportionEntry& other ) const { return _bone == other._bone && _scale == other._scale && _offset == other._offset && _rotation == other._rotation; }
     };
 } // namespace sw
 
