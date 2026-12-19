@@ -5,7 +5,7 @@
     "_memoryReserveMegabytes": 4096,
     "_jobWarmupSeconds": 20,
     "_verifiedPushRefs": ["refs/heads/main"],
-    "_nonInputPaths": ["docs/", ".claude/skills/", ".claude/agents/", "CLAUDE.md", "AGENTS.md", "Config/Rules/Lint/", ".claude/hooks/", ".claude/settings.json", ".gitignore"],
+    "_nonInputPaths": ["docs/", ".claude/skills/", ".claude/agents/", "CLAUDE.md", "AGENTS.md", "Config/Rules/Lint/", ".claude/hooks/", ".claude/settings.json", ".gitignore", "Config/Dev/Verify.json"],
     "_flakyCommitWindow": 20,
     "_flakyRateLimit": 0.01,
     "_changedReachPerFile": 3,
