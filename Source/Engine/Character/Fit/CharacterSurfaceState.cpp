@@ -229,10 +229,10 @@ namespace sw
     void CharacterSurfaceState::update( float32 deltaSeconds )
     {
         if ( deltaSeconds > 0.0f )
-            lowerChannels( deltaSeconds, &SurfaceChannelDef::_decayPerSecond );
+            decayChannels( deltaSeconds, &SurfaceChannelDef::_decayPerSecond );
     }
 
-    void CharacterSurfaceState::lowerChannels( float32 seconds, float32 SurfaceChannelDef::* pRatePerSecond )
+    void CharacterSurfaceState::decayChannels( float32 seconds, float32 SurfaceChannelDef::* pRatePerSecond )
     {
         const size_t channelCount = _listChannel.size();
         for ( size_t channelIndex = 0; channelIndex < channelCount; ++channelIndex )
@@ -279,7 +279,7 @@ namespace sw
     {
         const float32 exposure = deltaSeconds * MathUtil::saturate( submersion );
         if ( exposure > 0.0f )
-            lowerChannels( exposure, &SurfaceChannelDef::_washPerSecond );
+            decayChannels( exposure, &SurfaceChannelDef::_washPerSecond );
     }
 
     float32 CharacterSurfaceState::computeMaxValue( const hashed_string& channel ) const
@@ -303,9 +303,9 @@ namespace sw
         uint32 tornCount = 0;
         for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
         {
-            const float2& uvA = geometry._listUV[geometry.getCornerVertex( triangle, 0 )];
-            const float2& uvB = geometry._listUV[geometry.getCornerVertex( triangle, 1 )];
-            const float2& uvC = geometry._listUV[geometry.getCornerVertex( triangle, 2 )];
+            const float2& uvA = geometry._listUV[geometry.getCornerVertexIndex( triangle, 0 )];
+            const float2& uvB = geometry._listUV[geometry.getCornerVertexIndex( triangle, 1 )];
+            const float2& uvC = geometry._listUV[geometry.getCornerVertexIndex( triangle, 2 )];
             const float2  centroid( ( uvA._x + uvB._x + uvC._x ) / 3.0f, ( uvA._y + uvB._y + uvC._y ) / 3.0f );
             const bool    bTorn = sample( uvA ) >= threshold && sample( uvB ) >= threshold && sample( uvC ) >= threshold && sample( centroid ) >= threshold;
             if ( bTorn == false )

@@ -256,7 +256,7 @@ namespace sw::editor
             editor::getMainSceneSelection().getSelectedObjects( outListObject );
             return;
         }
-        editor::findObjectsByID( *pManager, target._listSelectedID, outListObject );
+        editor::collectObjectsByID( *pManager, target._listSelectedID, outListObject );
     }
 
     GameObject* EditorSceneObjectCommands::findTargetObject( const EditorCommandTarget& target )
@@ -410,7 +410,7 @@ namespace sw::editor
                 // 사람이 인스펙터의 "Add Component" 로 하는 일과 같다. 대상 창의 선택에 추가하고, 미리보기 창이면 기록도 그 창의 스택에 남긴다.
                 uint32            addedCount{ 0 };
                 EditorTransaction transaction; // 선택 모두에 더한 것이 되돌리기 한 단계다(이름은 더하기 기록의 것). 고른 것이 없으면 0 개라 실패로 답한다
-                for ( GameObject* pObject : editor::collectFocusedSelectedObjects() )
+                for ( GameObject* pObject : editor::getFocusedSelectedObjects() )
                 {
                     if ( EditorSceneCommands::addComponent( transaction, pObject, hashed_string( listArgument[0] ) ) != nullptr )
                         ++addedCount;

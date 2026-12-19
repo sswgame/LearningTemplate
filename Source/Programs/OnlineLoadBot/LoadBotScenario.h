@@ -91,7 +91,7 @@ namespace sw
         optional<Duration> _maxWait{};
 
         /** @brief 기다릴 시간의 위입니다. `_maxWait` 가 없으면 `_minWait` 입니다. */
-        Duration getMaxWait() const { return _maxWait.value_or( _minWait ); }
+        Duration getEffectiveMaxWait() const { return _maxWait.value_or( _minWait ); }
     };
 
     /** @brief `repeat` 의 칸입니다(자식 `_listStep` 은 단계 읽기가 따로 읽는다). */

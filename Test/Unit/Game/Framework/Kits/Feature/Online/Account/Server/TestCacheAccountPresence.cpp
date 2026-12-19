@@ -4,16 +4,17 @@
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
-#include "Game/Framework/Kits/Feature/Online/Account/Server/CacheAccountPresence.h"
-
-#include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Time/IClock.h"
+
+#include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
+#include "Game/Framework/Kits/Feature/Online/Account/Server/CacheAccountPresence.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestCacheAccountPresence )
 
@@ -33,10 +34,10 @@ namespace
     class RecipientBlockList final : public IAccountBlockList
     {
     public:
-        static constexpr AccountID kBob     = 43;
+        static constexpr AccountID kBob           = 43;
         static constexpr AccountID kBlockedSender = 50;
-        static constexpr AccountID kCarol   = 51;
-        static constexpr AccountID kDave    = 52;
+        static constexpr AccountID kCarol         = 51;
+        static constexpr AccountID kDave          = 52;
 
         AccountBlockState queryBlock( AccountID ownerID, AccountID otherID ) const override
         {
@@ -69,7 +70,8 @@ namespace
 
         int32 countOf( const utf8* pReasonCode ) const
         {
-            return VectorUtil::countIf( _listReasonCode, [pReasonCode]( const string& reasonCode ) { return reasonCode == pReasonCode; } );
+            return VectorUtil::countIf( _listReasonCode, [pReasonCode]( const string& reasonCode )
+            { return reasonCode == pReasonCode; } );
         }
     };
 
@@ -353,7 +355,7 @@ SW_TEST_CASE( CacheAccountPresenceTest, RelayedPushFromABlockedSenderIsDroppedOn
     clients.login( bobClient, Block::kBob );
     rig._presenceB.recordOnline( CacheAccountPresenceTestUtil::makeIdentity( Block::kBob, "Bob" ) );
     pollAll();
-    rig._serverB._host.setPushBlockList( &blockList );
+    rig._serverB._host.setBlockList( &blockList );
 
     SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kBlockedSender, Block::kBob, AccountPushName::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
     SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kCarol, Block::kBob, AccountPushName::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "unread" ) ) );
@@ -366,7 +368,7 @@ SW_TEST_CASE( CacheAccountPresenceTest, RelayedPushFromABlockedSenderIsDroppedOn
     SW_EXPECT_EQUAL( 1, sink.countOf( "friend" ) );
     SW_EXPECT_EQUAL( 1, sink.countOf( "system" ) );
 
-    rig._serverB._host.setPushBlockList( nullptr );
+    rig._serverB._host.setBlockList( nullptr );
     SW_EXPECT_TRUE( rig._presenceA.sendRemotePushFrom( Block::kBlockedSender, Block::kBob, AccountPushName::Revoked, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
     pollAll();
     SW_EXPECT_EQUAL( 1, sink.countOf( "blocked" ) );

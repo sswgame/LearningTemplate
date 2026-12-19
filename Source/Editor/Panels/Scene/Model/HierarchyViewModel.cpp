@@ -384,7 +384,7 @@ namespace sw::editor
         const size_t        first = MathUtil::min( anchorIndex, clickIndex );
         const size_t        last  = MathUtil::max( anchorIndex, clickIndex );
         vector<GameObject*> listRange;
-        editor::findObjectsByID( *pManager, span<const uint64>( listRow.data() + first, last - first + 1 ), listRange );
+        editor::collectObjectsByID( *pManager, span<const uint64>( listRow.data() + first, last - first + 1 ), listRange );
         // 범위를 한 번에 고른다(알림 한 번). ExtendAdd(Ctrl+Shift)가 아니면 앞 선택을 바꾼다.
         workspace.selectGameObjects( listRange, mode == SelectionMode::ExtendAdd ? SelectionMode::Add : SelectionMode::Replace );
     }
@@ -412,7 +412,7 @@ namespace sw::editor
             return;
         _rowModel.collectObjectRowIDs( _listRowIDScratch );
         vector<GameObject*> listRow;
-        editor::findObjectsByID( *pManager, _listRowIDScratch, listRow );
+        editor::collectObjectsByID( *pManager, _listRowIDScratch, listRow );
         editor::getMainSceneSelection().selectObjects( listRow, SelectionMode::Replace ); // 한 번 대입이다 — 행마다 고르면 제곱이다
     }
 

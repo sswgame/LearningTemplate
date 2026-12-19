@@ -117,7 +117,7 @@ namespace sw
          * @details 섀도 복사본(`writeShadowCopy`)과 복사 없이 여는 공용 모듈이 같은 검사를 부른다 — 검사를 하나 더하면 여기만 고친다. 다이제스트가 없는 모듈도
          *          거절한다(동적 모듈은 모두 `sw_register_dynamic_module` 이 다이제스트를 박는다). @p pMismatchHint 는 다이제스트가 다를 때 로그 끝에 붙는 할 일이다.
          */
-        [[nodiscard]] static bool validateModuleImage( string_view moduleName, string_view modulePath, const vector<uint8>& bytes, const utf8* pMismatchHint );
+        [[nodiscard]] static bool validateModuleBytes( string_view moduleName, string_view modulePath, const vector<uint8>& bytes, const utf8* pMismatchHint );
 
         /**
          * @brief 원본을 읽어 대조하고, 세대 이름을 붙인 섀도 복사본(과 디버그 심볼)을 씁니다. 아직 로드하지 않습니다.

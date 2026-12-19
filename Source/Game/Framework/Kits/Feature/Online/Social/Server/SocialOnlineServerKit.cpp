@@ -140,7 +140,7 @@ namespace sw
                 // 다른 키트의 초대 알림(파티 초대)도 받는 계정의 차단을 지키게 호스트에 건다. 알림을 낸 키트는 받는 계정의 관계를 모르므로 받는 계정이 붙은 서버가 거른다.
                 _pHost = context._pHost;
                 if ( _pHost != nullptr )
-                    _pHost->setPushBlockList( &_blockList );
+                    _pHost->setBlockList( &_blockList );
                 return {};
             }
 
@@ -153,7 +153,7 @@ namespace sw
             void stop() override
             {
                 if ( _pHost != nullptr )
-                    _pHost->setPushBlockList( nullptr ); // 호스트를 내리기 전이다. 그 뒤로 이 키트의 목록을 보지 않는다
+                    _pHost->setBlockList( nullptr ); // 호스트를 내리기 전이다. 그 뒤로 이 키트의 목록을 보지 않는다
                 _pHost = nullptr;
                 if ( isStarted() )
                     _socialService.shutdown();

@@ -192,7 +192,7 @@ namespace sw::editor
         return findMainSceneSelectionInScope();
     }
 
-    vector<GameObject*> collectFocusedSelectedObjects()
+    vector<GameObject*> getFocusedSelectedObjects()
     {
         vector<GameObject*>             listObject;
         const EditorSelectionSubsystem* pSelection = getFocusedSelection();
@@ -301,7 +301,7 @@ namespace sw::editor
         return pManager != nullptr ? pManager->createGameObject( hashed_string( "PreviewSubject" ) ) : nullptr;
     }
 
-    void findObjectsByID( GameObjectManager& manager, span<const uint64> listObjectID, vector<GameObject*>& outListObject )
+    void collectObjectsByID( GameObjectManager& manager, span<const uint64> listObjectID, vector<GameObject*>& outListObject )
     {
         outListObject.clear();
         outListObject.reserve( listObjectID.size() );

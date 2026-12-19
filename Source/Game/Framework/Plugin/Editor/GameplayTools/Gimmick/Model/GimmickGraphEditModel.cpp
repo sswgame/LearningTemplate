@@ -475,7 +475,7 @@ namespace sw::editor
         for ( const GimmickGraphNode& node : _listNode )
         {
             listBadPair.clear();
-            outDef.addNode( node._id, node._kind ).addParamsText( node._params, listBadPair );
+            outDef.addNode( node._id, node._kind ).applyParamsText( node._params, listBadPair );
             for ( const string_view pair : listBadPair )
             {
                 StringBuilder<constant::buffer::kMax256> message;

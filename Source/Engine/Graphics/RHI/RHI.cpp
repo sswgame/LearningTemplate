@@ -380,7 +380,7 @@ namespace sw
         gv_rhiBackend = currentBackend;
         SW_LOG_INFO_ID( "RHI.InitializingRHIBackend", "Initializing RHI with backend: %#", getBackendTypeName( currentBackend ) );
 
-        _initResult = startDevice( currentBackend );
+        _initResult = initializeDevice( currentBackend );
         if ( _initResult != RHIInitResult::Succeeded )
             return false;
 
@@ -409,7 +409,7 @@ namespace sw
         return pSurface->recreateSurface();
     }
 
-    RHIInitResult RHI::startDevice( RHIBackend backend )
+    RHIInitResult RHI::initializeDevice( RHIBackend backend )
     {
         _device = engine::getSubsystem<RHIBackendRegistrySubsystem>().createDevice( backend );
         if ( _device == nullptr )
@@ -458,7 +458,7 @@ namespace sw
         }
 
         gv_rhiBackend = backend;
-        if ( startDevice( backend ) != RHIInitResult::Succeeded )
+        if ( initializeDevice( backend ) != RHIInitResult::Succeeded )
             return false;
 
         SW_LOG_INFO_ID( "RHI.SoftRecreatedDevice", "Soft-recreated device: %#", getBackendTypeName( backend ) );

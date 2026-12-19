@@ -928,7 +928,7 @@ namespace
             : _world{}
             , _party{}
         {
-            SW_EXPECT_TRUE( _party.initialize( &_world._server._router, kServerA, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
+            SW_EXPECT_TRUE( _party.initialize( &_world._server._router, nullptr, kServerA, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
             MatchQueueDependencies dependencies = _world._server.makeDependencies();
             dependencies._pPartyLobby           = &_party;
             SW_EXPECT_TRUE( _world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", teamSize ) } ) );
@@ -1085,8 +1085,8 @@ namespace
             , _partyA{}
             , _partyB{}
         {
-            SW_EXPECT_TRUE( _partyA.initialize( &_pair._serverA._router, kServerA, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
-            SW_EXPECT_TRUE( _partyB.initialize( &_pair._serverB._router, kServerB, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
+            SW_EXPECT_TRUE( _partyA.initialize( &_pair._serverA._router, nullptr, kServerA, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
+            SW_EXPECT_TRUE( _partyB.initialize( &_pair._serverB._router, nullptr, kServerB, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
             const vector<MatchModeDef> listMode{ MatchQueueTestUtil::makeMode( "duel", 2 ) };
             MatchQueueDependencies     dependenciesA = _pair._serverA.makeDependencies();
             dependenciesA._pPartyLobby               = &_partyA;

@@ -88,8 +88,8 @@ SW_TEST_CASE( StringUtilTest, CountsCodepointsAndTheirByteOffset )
     const string_view text = "a\xED\x95\x9C\xF0\x9F\x98\x80"; // a, 한, 이모지(1 · 3 · 4 바이트)
     SW_EXPECT_EQUAL( 3u, StringUtil::countCodepoints( text ) );
     SW_EXPECT_EQUAL( 0u, StringUtil::countCodepoints( string_view{} ) );
-    SW_EXPECT_EQUAL( size_t{ 4 }, StringUtil::findCodepointOffset( text, 2 ) );
-    SW_EXPECT_EQUAL( text.size(), StringUtil::findCodepointOffset( text, 9 ) );
+    SW_EXPECT_EQUAL( size_t{ 4 }, StringUtil::getCodepointByteOffset( text, 2 ) );
+    SW_EXPECT_EQUAL( text.size(), StringUtil::getCodepointByteOffset( text, 9 ) );
 }
 
 SW_TEST_FILE_END()

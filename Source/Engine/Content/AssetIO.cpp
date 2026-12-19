@@ -209,7 +209,7 @@ namespace sw
         return bWhole ? CookJob::recordReadInput( id, outBytes.data(), outBytes.size() ) : true;
     }
 
-    bool AssetIO::readWholeBinaryAssetOrReport( const AssetID& id, const utf8* pWhat, vector<uint8>& outBytes )
+    bool AssetIO::readBinaryAssetBytes( const AssetID& id, const utf8* pWhat, vector<uint8>& outBytes )
     {
         if ( readBinaryAsset( id, ByteRange::whole(), outBytes ) )
             return true;

@@ -51,7 +51,7 @@ namespace sw
      *        화면마다 자기 뷰포트로 스타일, 레이아웃, 그리기를 돌려 렌더 텍스처 대상 목록을 내놓습니다.
      * @details 화면 스택에 들지 않으므로 화면 스택의 값 멤버가 아니다(Godot `SubViewport` · 언리얼 위젯 미리보기의 렌더 타깃처럼 따로 선다).
      *          문서 생성과 핸들 발급은 스택 화면과 같은 경로라 화면 스택에 묻고(`UIScreenDocuments::createScreen`), 화면을 문서 묶음의 스택 밖 화면으로 건다
-     *          (`addExternalScreen`). 문서 · 스타일 시트 다시 읽기, 위젯 겉모습 · 테마 바뀜은 문서 묶음이 스택 화면과 함께 다시 맞추고, 화면이 제 테마를 든다.
+     *          (`registerExternalScreen`). 문서 · 스타일 시트 다시 읽기, 위젯 겉모습 · 테마 바뀜은 문서 묶음이 스택 화면과 함께 다시 맞추고, 화면이 제 테마를 든다.
      *          프레임 처리는 UI 갱신의 그리기 뒤 칸(`UISubsystem::onUpdateAfterPaint`)에서 돈다 — 화면 그리기를 막은 동안에도 미리보기는 계속 그린다.
      */
     class SW_API UIOffscreenScreensSubsystem final : public Subsystem

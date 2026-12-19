@@ -803,7 +803,7 @@ namespace sw
             const HMODULE hModule = ::GetModuleHandleW( D3DCOMPILER_DLL_W );
             wstring       modulePath;
             vector<uint8> bytes;
-            const bool    bRead = hModule != nullptr && PlatformFileUtil::readModuleFilePath( hModule, modulePath ) &&
+            const bool    bRead = hModule != nullptr && PlatformFileUtil::tryGetModuleFilePath( hModule, modulePath ) &&
                                FileUtil::readFile( FileUtil::toDiskPath( StringUtil::utf16ToUTF8( modulePath.c_str() ) ), bytes ).has_value() && bytes.empty() == false;
             if ( bRead == false )
             {

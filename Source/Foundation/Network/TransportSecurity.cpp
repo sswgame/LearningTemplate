@@ -18,7 +18,7 @@ namespace sw
         if ( NetAddress::parse( host, 0, address ) )
             return address.isLoopback();
         // libpq 의 소켓 경로 판정(`is_absolute_path`)과 같다: 드라이브 글자 뒤에 구분자까지 있어야 경로다. 플랫폼마다 다른 `AbsolutePath::isStrictAbsolute` 가 아니라 libpq 규칙이다.
-        const bool bDrivePath = PathRules::hasDrivePrefix( host ) && host.size() >= 3 && PathRules::isSeparator( host[2] );
+        const bool bDrivePath = PathRules::hasDrivePrefix( host ) && host.size() >= 3 && CharUtil::isPathSeparator( host[2] );
         return host.front() == '/' || bDrivePath;
     }
 

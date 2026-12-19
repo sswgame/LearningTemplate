@@ -62,7 +62,7 @@ namespace sw
         return nullptr;
     }
 
-    uint32 UIScreenStack::getInputFloor( const vector<unique_ptr<UIScreen>>& listScreen )
+    uint32 UIScreenStack::getInputBarrierIndex( const vector<unique_ptr<UIScreen>>& listScreen )
     {
         for ( uint32 index = static_cast<uint32>( listScreen.size() ); index > 0; --index )
         {

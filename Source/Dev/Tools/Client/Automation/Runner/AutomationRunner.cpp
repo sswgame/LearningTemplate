@@ -141,7 +141,7 @@ namespace sw
             /** @brief @p step 의 `watch` 가 렌더 결과를 따르는 감시 값(`AutomationReadSource::Render`)이면 true 입니다. 감시 값이 없거나 등록이 없는 이름(그 단계가 따로 진다)은 false 입니다. */
             static bool usesRenderWatch( const AutomationStep& step )
             {
-                const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findForStep( step );
+                const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findRegistrationForStep( step );
                 return pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Render;
             }
 
@@ -243,10 +243,10 @@ namespace sw
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error, {} ) );
             return;
         }
-        (void)beginLoaded( scenarioPath ); // false 면 건너뜀 · 사본 실패로 이미 끝났다
+        (void)startLoaded( scenarioPath ); // false 면 건너뜀 · 사본 실패로 이미 끝났다
     }
 
-    bool AutomationRunner::beginLoaded( string_view sourceText )
+    bool AutomationRunner::startLoaded( string_view sourceText )
     {
         _outputFolder = AutomationRunnerInternal::makeOutputFolder( _scenario.getName() );
         _wallLimit    = computeWallLimit( _scenario );
@@ -318,7 +318,7 @@ namespace sw
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, toString( parsed.error() ), {} ) );
             return false;
         }
-        return beginLoaded( "<text>" );
+        return startLoaded( "<text>" );
     }
 
     bool AutomationRunner::prepareScratchFolders()
@@ -1208,7 +1208,7 @@ namespace sw
     bool AutomationRunner::canWaitWithoutDrawing( const AutomationStep& step ) const
     {
         using Internal                                   = AutomationRunnerInternal;
-        const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findForStep( step );
+        const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findRegistrationForStep( step );
         const bool                         bReadsState   = pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Simulation;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 시나리오는 그린 프레임의 시간을 잰다.
         const bool bWallClockOrLoad = engine::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || _scenario.getTestParams()._load.has_value();

@@ -522,7 +522,7 @@ namespace sw
                 isMoveAllowed( player, moveIndex, bBufferCandidates );
             if ( bCandidate == false || fighter._inputBuffer.isCompleted( move._command, fighter._side ) == false )
                 continue;
-            const bool bBetter = bestIndex.has_value() == false || InputCommandBuffer::isPreferred( move._command, fighter._pDef->_listMove[static_cast<size_t>( *bestIndex )]._command );
+            const bool bBetter = bestIndex.has_value() == false || InputCommandBuffer::isHigherPriority( move._command, fighter._pDef->_listMove[static_cast<size_t>( *bestIndex )]._command );
             if ( bBetter )
                 bestIndex = moveIndex;
         }

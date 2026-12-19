@@ -165,7 +165,7 @@ namespace sw
         completeRequestLocked( pathString, bSuccess, std::move( bytes ) );
     }
 
-    AssetStreamingQueueSubsystem::PathState* AssetStreamingQueueSubsystem::findCurrentLocked( const string& pathString, uint64 generation )
+    AssetStreamingQueueSubsystem::PathState* AssetStreamingQueueSubsystem::findActivePathStateLocked( const string& pathString, uint64 generation )
     {
         const auto itState = _mapPath.find( pathString );
         if ( itState == _mapPath.end() )
@@ -179,7 +179,7 @@ namespace sw
         // 찾기 태스크가 도는 사이 취소 · 다시 요청됐으면 걸지 않는다(취소가 이미 콜백을 실패로 돌려보냈다).
         {
             ScopedLock<mutex> lock{ _mutex };
-            if ( findCurrentLocked( pathString, generation ) == nullptr )
+            if ( findActivePathStateLocked( pathString, generation ) == nullptr )
                 return;
         }
         const AsyncReadHandle handle = AssetIO::readBinaryAssetAsync( AssetID{ pathString }, ByteRange::whole(), priority,
@@ -189,7 +189,7 @@ namespace sw
         } ) );
 
         ScopedLock<mutex> lock{ _mutex };
-        PathState* const  pState = findCurrentLocked( pathString, generation );
+        PathState* const  pState = findActivePathStateLocked( pathString, generation );
         if ( handle.isValid() == false )
         {
             // 어디에도 없다(낱개 파일 · 팩 모두). 읽기를 걸지 않았으니 여기서 실패로 끝낸다.
@@ -208,7 +208,7 @@ namespace sw
     void AssetStreamingQueueSubsystem::onDataRead( const string& pathString, uint64 generation, bool bSuccess, vector<uint8>& bytes )
     {
         ScopedLock<mutex> lock{ _mutex };
-        if ( findCurrentLocked( pathString, generation ) == nullptr )
+        if ( findActivePathStateLocked( pathString, generation ) == nullptr )
             return;
         completeRequestLocked( pathString, bSuccess, std::move( bytes ) );
     }

@@ -24,7 +24,7 @@ namespace sw
         return _s_bInstalled.exchange( false, std::memory_order_acq_rel );
     }
 
-    uint32 ShutdownSignal::countInterrupt()
+    uint32 ShutdownSignal::recordInterrupt()
     {
         return _s_interruptCount.fetch_add( 1, std::memory_order_relaxed );
     }

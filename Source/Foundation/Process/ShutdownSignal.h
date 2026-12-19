@@ -85,7 +85,7 @@ namespace sw
 #endif
 
         /** @brief 인터럽트(Ctrl+C · SIGINT) 하나를 세고 그 앞에 받은 수를 돌려줍니다. 플랫폼 처리기가 부른다 — 신호 처리기에서 불러도 된다(잠금 없는 원자). */
-        static uint32 countInterrupt();
+        static uint32 recordInterrupt();
 
     private:
         /**

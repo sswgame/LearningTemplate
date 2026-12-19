@@ -31,7 +31,7 @@ namespace sw
         ~Joint2DComponent() override = default;
 
         /** @brief Hinge 면 지금 각, Slider 면 지금 거리, Distance 면 지금 길이입니다. */
-        float32 getJointPosition() const { return readJointPosition<PhysicsDimension2D>(); }
+        float32 getJointPosition() const { return getSceneJointPosition<PhysicsDimension2D>(); }
         /** @brief 모터를 바꿉니다(Hinge · Slider · Distance). 관절이 있으면 바로 듭니다. */
         void setMotor( PhysicsMotorMode mode, float32 target, float32 maxForce ) { applyMotor<PhysicsDimension2D>( mode, target, maxForce ); }
 

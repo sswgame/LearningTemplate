@@ -282,7 +282,7 @@ namespace sw
 
     private:
         /** @brief 내장 핸들러를 모두 등록한 표 문맥입니다. 프로그램에 한 벌이고 목적별 기본 문맥(`getDefault`)이 빌린다 — 처리기는 목적을 보지 않는다. */
-        static const SerializeContext& getBuiltinHandlers();
+        static const SerializeContext& getBuiltinContext();
 
         /**
          * @brief 내장형 처리기의 색인 배열입니다. 내장형 처리기를 등록한 문맥만 갖는다(빌려 쓰는 문맥은 비어 있다). 사본끼리 나누고 등록할 때 떼어 낸다.
@@ -298,7 +298,7 @@ namespace sw
         unordered_map<hashed_string, TextWriteFn>   _mapTextWriter;
         unordered_map<hashed_string, TextReadFn>    _mapTextReader;
         shared_ptr<BuiltinHandlerTable>             _pBuiltinHandlers;
-        /** @brief 자기 표에 없을 때 물어볼 곳입니다. 전역 내장 처리기 표(`getBuiltinHandlers`)라 수명은 프로그램 전체입니다. */
+        /** @brief 자기 표에 없을 때 물어볼 곳입니다. 전역 내장 처리기 표(`getBuiltinContext`)라 수명은 프로그램 전체입니다. */
         const SerializeContext* _pHandlerFallback{ nullptr };
         /** @brief 타입 · enum 을 찾을 곳입니다. nullptr 이면 엔진 전역 레지스트리입니다. */
         const TypeRegistry*    _pTypeRegistry;

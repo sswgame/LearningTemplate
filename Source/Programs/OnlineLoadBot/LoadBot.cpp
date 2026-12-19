@@ -349,7 +349,7 @@ namespace sw
         if ( step._action == LoadBotAction::Wait )
         {
             const LoadBotWaitParams& wait   = step.getParams<LoadBotWaitParams>();
-            const int32              waitMs = _random.nextInt( static_cast<int32>( wait._minWait.toMilliseconds() ), static_cast<int32>( wait.getMaxWait().toMilliseconds() ) );
+            const int32              waitMs = _random.nextInt( static_cast<int32>( wait._minWait.toMilliseconds() ), static_cast<int32>( wait.getEffectiveMaxWait().toMilliseconds() ) );
             _waitUntil                      = _schedule.addWait( Duration::fromMilliseconds( waitMs ), now ); // 열린 루프에서 이미 지났으면 다음 틱에 바로 보낸다
             advance();
             return;

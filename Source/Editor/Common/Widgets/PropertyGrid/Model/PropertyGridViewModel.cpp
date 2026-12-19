@@ -1036,10 +1036,10 @@ namespace sw::editor
                                                         vector<PropertyGridGroup>& outListGroup )
     {
         PropertyGridViewModelInternal::filterGroups( listSource, nullptr, outListGroup, [this, instance, defaultInstance]( const PropertyGridItem& item )
-        { return isModifiedItem( item, instance, defaultInstance ); } );
+        { return isItemModified( item, instance, defaultInstance ); } );
     }
 
-    bool PropertyGridViewModel::isModifiedItem( const PropertyGridItem& item, const ObjectAddress instance, const ObjectAddress defaultInstance ) const
+    bool PropertyGridViewModel::isItemModified( const PropertyGridItem& item, const ObjectAddress instance, const ObjectAddress defaultInstance ) const
     {
         return isMixed( *item._pProperty ) || EditorDefaultObjectSubsystem::isDefaultValue( *item._pProperty, instance, defaultInstance ) == false;
     }
@@ -1070,7 +1070,7 @@ namespace sw::editor
         for ( PropertyGridGroup& group : inoutListGroup )
         {
             VectorUtil::removeIf( group._listItem, [this, instance, defaultInstance]( const PropertyGridItem& item )
-            { return isModifiedItem( item, instance, defaultInstance ) == false; } );
+            { return isItemModified( item, instance, defaultInstance ) == false; } );
         }
         VectorUtil::removeIf( inoutListGroup, []( const PropertyGridGroup& group )
         { return group._listItem.empty(); } );

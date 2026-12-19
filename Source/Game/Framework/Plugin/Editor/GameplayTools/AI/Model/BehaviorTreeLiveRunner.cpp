@@ -16,7 +16,7 @@ namespace sw::editor
     {
         outName.clear();
         vector<BehaviorTreeDebugRunner> listDebugRunner;
-        for ( GameObject* pObject : editor::collectFocusedSelectedObjects() )
+        for ( GameObject* pObject : editor::getFocusedSelectedObjects() )
         {
             if ( pObject == nullptr )
                 continue;

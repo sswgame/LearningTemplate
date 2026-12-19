@@ -123,7 +123,7 @@ namespace sw
         _gameMode          = gameMode;
         _bLaunched         = SW_TRUE;
         GameObject* pOwner = getOwner();
-        placeInScene();
+        syncSceneTransform();
         IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), true );
         // 걷기는 몸 이동(플레이어와 같은 코드)이 의도로 한다 — 빠르기는 웨이브마다 달라 걷기 빠르기로 넣는다. 내비메시 에이전트(SteerOnly)는 속도만 낸다:
         // 최고 속도가 걷기 빠르기와 같아야 AI 조종자가 낸 이동 축(속도 / 최고 속도)이 그 빠르기로 걷는다.
@@ -157,7 +157,7 @@ namespace sw
         GameObject* pOwner = getOwner();
         if ( pOwner != nullptr )
             pOwner->setTransient( true ); // 서버의 적을 비춘 모습이다 — 받은 복제에서 다시 세운다
-        placeInScene();
+        syncSceneTransform();
         PawnComponent* pPawn = findSiblingComponent<PawnComponent>();
         if ( pPawn != nullptr )
         {
@@ -209,7 +209,7 @@ namespace sw
     void ShooterEnemyComponent::updateReplica( float32 step )
     {
         _phaseTime += step;
-        placeInScene();
+        syncSceneTransform();
         updateAnimator( _replicaVelocity.getHorizontal().getLength() );
     }
 
@@ -386,11 +386,11 @@ namespace sw
         const bool bTurning = _phase == ShooterEnemyPhase::Chasing || _phase == ShooterEnemyPhase::Attacking;
         if ( bTurning )
             _yaw = OrientationUtil::turnTowardAngle( _yaw, controlYaw, _turnRate * step );
-        placeInScene();
+        syncSceneTransform();
         updateAnimator( horizontalSpeed );
     }
 
-    void ShooterEnemyComponent::placeInScene()
+    void ShooterEnemyComponent::syncSceneTransform()
     {
         SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )

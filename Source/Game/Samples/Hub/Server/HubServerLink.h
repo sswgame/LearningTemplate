@@ -136,7 +136,7 @@ namespace sw
         /** @brief 계정 @p accountID 의 진행을 읽는 중인 연결입니다. 없으면 음수입니다. */
         int32 findPendingConnection( uint64 accountID ) const;
         /** @brief 들이지 않을 연결을 끊고 그 계정을 놓습니다(들인 계정은 `releaseAgent` 가 놓는다). */
-        void refuseAdmission( int32 connectionID, uint64 accountID );
+        void rejectAdmission( int32 connectionID, uint64 accountID );
         /** @brief 진행을 쓰고 아바타를 내보냅니다. */
         void releaseAgent( int32 connectionID );
         void sendProgress( const HubAvatarAgent& agent );

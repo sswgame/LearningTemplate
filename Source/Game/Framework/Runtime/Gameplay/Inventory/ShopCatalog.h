@@ -292,7 +292,7 @@ namespace sw
          * @brief 이 배율로 사는 값이 같은 가게에 되파는 값(시세 1)보다 싼 첫 진열입니다. 없으면 nullptr 입니다.
          * @details 카탈로그 읽기는 배율 비만 본다. 진열 고정 단가(`<Stock price>`)와 실행 중 배율은 아이템 값을 아는 여기서만 견줄 수 있다.
          */
-        const ShopStockDef* findSellAboveBuyStock( const ShopDef& shop, float32 buyModifier, float32 sellModifier ) const;
+        const ShopStockDef* findArbitrageStock( const ShopDef& shop, float32 buyModifier, float32 sellModifier ) const;
 
     private:
         vector<ShopState>             _listRuntime;

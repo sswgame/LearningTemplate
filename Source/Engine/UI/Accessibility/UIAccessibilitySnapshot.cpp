@@ -190,7 +190,7 @@ namespace sw
         return listChild;
     }
 
-    uint32 UIAccessibilitySnapshot::findIndexInParent( uint32 node ) const
+    uint32 UIAccessibilitySnapshot::computeIndexInParent( uint32 node ) const
     {
         const optional<uint32>& parent = _listNode[node]._parent;
         uint32                  count  = 0;

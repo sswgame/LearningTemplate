@@ -59,7 +59,7 @@ namespace sw
         /** @brief 노드 @p parent(비어 있으면 루트)의 자식들을 읽는 순서로 돌려줍니다. */
         vector<uint32> collectChildren( const optional<uint32>& parent ) const;
         /** @brief 노드 @p node 가 부모의 자식 가운데 몇째인지(0 부터) 돌려줍니다. */
-        uint32 findIndexInParent( uint32 node ) const;
+        uint32 computeIndexInParent( uint32 node ) const;
 
         // 접근성 트리를 뽑는 도구입니다.
         /**

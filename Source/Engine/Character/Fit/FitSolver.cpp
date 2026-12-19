@@ -163,7 +163,7 @@ namespace sw
                             bool bAllHidden = true;
                             for ( uint32 corner = 0; corner < 3 && bAllHidden; ++corner )
                             {
-                                const uint16 region = innerPart._listVertexRegion[geometry.getCornerVertex( triangle, corner )];
+                                const uint16 region = innerPart._listVertexRegion[geometry.getCornerVertexIndex( triangle, corner )];
                                 bAllHidden          = VectorUtil::contains( listHiddenIndex, region );
                             }
                             if ( bAllHidden )
@@ -193,7 +193,7 @@ namespace sw
                         continue;
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        listTouchesKept[geometry.getCornerVertex( triangle, corner )] = SW_TRUE;
+                        listTouchesKept[geometry.getCornerVertexIndex( triangle, corner )] = SW_TRUE;
                     }
                 }
                 for ( uint32 triangle = 0; triangle < outResult._triangleCount; ++triangle )
@@ -201,7 +201,7 @@ namespace sw
                     bool bCut = part._listHidden[triangle] == SW_TRUE || part._listCovered[triangle] == SW_TRUE;
                     for ( uint32 corner = 0; corner < 3 && bCut; ++corner )
                     {
-                        bCut = listTouchesKept[geometry.getCornerVertex( triangle, corner )] == SW_FALSE;
+                        bCut = listTouchesKept[geometry.getCornerVertexIndex( triangle, corner )] == SW_FALSE;
                     }
                     if ( bCut )
                     {

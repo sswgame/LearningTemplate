@@ -23,7 +23,7 @@ namespace sw
             /** @brief 신호 처리기 — async-signal-safe 함수만 부른다(원자 연산 · write · _exit). */
             static void onSignal( int32 signalNumber )
             {
-                const uint32               earlier = signalNumber == SIGINT ? ShutdownSignal::countInterrupt() : 0u;
+                const uint32               earlier = signalNumber == SIGINT ? ShutdownSignal::recordInterrupt() : 0u;
                 const ShutdownSignalAction action  = ShutdownSignal::decideSignal( signalNumber, earlier );
                 if ( action._bPassToDefault )
                 {

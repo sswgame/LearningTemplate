@@ -311,7 +311,7 @@ namespace sw
             return nullptr;
         // 첫 내용은 업로드 커맨드버퍼로 간다(링 스테이징에 나눠 쓰고 CPU 대기 없음). 다음 그래픽스 제출이 그 버퍼를 제출 배열 맨 앞에 두므로,
         // 새 버퍼를 읽는 어느 그리기(이 호출 뒤에 기록된다)보다 먼저 실행된다 — 렌더 스레드 · 워커 · 프레임 밖 모두 같은 길이다.
-        return finishInitialUpload( handle, recordUploadCopy( pData, sizeBytes, handle, 0 ), sizeBytes, "createBuffer(Vertex) · createBuffer(Index)" );
+        return releaseIfUploadFailed( handle, recordUploadCopy( pData, sizeBytes, handle, 0 ), sizeBytes, "createBuffer(Vertex) · createBuffer(Index)" );
     }
 
     bool VulkanRHIDevice::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )

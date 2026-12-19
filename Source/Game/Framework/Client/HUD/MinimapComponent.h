@@ -70,7 +70,7 @@ namespace sw
         /** @brief 위로 둘 방향(라디안, 0 = +Z)입니다. */
         [[nodiscard]] float32 computeYaw() const;
         /** @brief @p pRoot(따라가는 대상의 씬 컴포넌트) 자리 · @p yaw 에서 @p pTarget 이 놓일 자리입니다. 둘 중 하나가 없으면 범위 밖입니다. */
-        [[nodiscard]] MinimapPlacement placeTarget( const SceneComponent* pRoot, float32 yaw, const SceneComponent* pTarget ) const;
+        [[nodiscard]] MinimapPlacement computeTargetPlacement( const SceneComponent* pRoot, float32 yaw, const SceneComponent* pTarget ) const;
         /** @brief 캡처 카메라를 이 오브젝트 위에서 내려다보게 놓습니다(높이는 카메라의 것). */
         void placeCaptureCamera( GameObjectManager& manager ) const;
 

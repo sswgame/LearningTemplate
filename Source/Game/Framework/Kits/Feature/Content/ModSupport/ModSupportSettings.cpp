@@ -38,7 +38,7 @@ namespace sw
     bool ModSupportSettings::parseXMLText( string_view text, string_view sourceName, ModSupportSettings& outSettings )
     {
         // 데이터 문서 길로 읽는다 — 조건(`_when`)을 푼다(`XMLReadUtil::parseRootOrWarn` 이 `parseData` 다).
-        return XMLReadUtil::readDetachedDocument( text, sourceName, kRootElement, [&outSettings]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        return XMLReadUtil::loadDetachedDocument( text, sourceName, kRootElement, [&outSettings]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
         { return readRoot( document, root, context, outSettings ); } );
     }
 
@@ -95,7 +95,7 @@ namespace sw
     bool ModSupportSettings::loadFromAsset( const AssetID& assetID, ModSupportSettings& outSettings )
     {
         // 에셋 id 로 합친다 — 조건 · 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받는다(글 입구 `parseXMLText` 는 id 가 없다).
-        return XMLReadUtil::readAssetDocument( assetID, kRootElement, [&outSettings]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        return XMLReadUtil::loadAssetDocument( assetID, kRootElement, [&outSettings]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
         { return readRoot( document, root, context, outSettings ); } );
     }
 

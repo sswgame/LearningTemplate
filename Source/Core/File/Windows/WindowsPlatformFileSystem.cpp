@@ -581,9 +581,9 @@ namespace sw
 
     bool PlatformFileSystem::getExecutablePath( string& outResult )
     {
-        // 잘린 경로를 쓰면 exe 위치를 기준으로 찾는 모듈 DLL · RHI 백엔드 · 셰이더가 모두 "없다" 가 되고 원인은 남지 않는다(`readModuleFilePath` 가 다 담길 때까지 읽는다).
+        // 잘린 경로를 쓰면 exe 위치를 기준으로 찾는 모듈 DLL · RHI 백엔드 · 셰이더가 모두 "없다" 가 되고 원인은 남지 않는다(`tryGetModuleFilePath` 가 다 담길 때까지 읽는다).
         wstring buffer;
-        if ( PlatformFileUtil::readModuleFilePath( nullptr, buffer ) == false )
+        if ( PlatformFileUtil::tryGetModuleFilePath( nullptr, buffer ) == false )
             return false;
         outResult = WindowsFileSystemInternal::toUTF8( buffer.c_str() );
         return true;

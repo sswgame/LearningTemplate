@@ -158,23 +158,24 @@ namespace sw
          * @brief @p pRouter 는 빌려 씁니다. 새 파티와 로비의 id 는 @p serverID 를 32비트 왼쪽으로 민 값에 순번을 합친 것이며 서버끼리 겹치지 않습니다.
          * @details @p maxPartySize 가 [`PartyLobbyLimit::kMinPartySize`, `kMaxPartySize`] 밖이면 오류를 남기고 false 를 반환하며 라우터를 잡지 않는다.
          *          예전에는 범위 안으로 조용히 맞췄다(폴백 금지 원칙).
+         * @param pStore 초대의 차단 읽기(`setBlockList`)를 맡길 저장소입니다. 빌려 쓰며 null 이면 차단을 보지 않습니다.
          */
-        [[nodiscard]] bool initialize( CacheStoreRouter* pRouter, uint64 serverID, const PartyLobbyPolicy& policy, int32 maxPartySize );
+        [[nodiscard]] bool initialize( CacheStoreRouter* pRouter, ServiceStore* pStore, uint64 serverID, const PartyLobbyPolicy& policy, int32 maxPartySize );
         /** @brief 기다리던 캐시 요청을 취소하고 맡긴 차단 읽기를 거둡니다. 라우터 · 저장소보다 먼저 종료될 때 부릅니다. */
         void shutdown();
         /**
-         * @brief 초대가 볼 차단 목록(친구 키트)과 그것을 읽을 저장소를 겁니다. 둘 다 빌려 씁니다. 하나라도 null 이면 차단을 보지 않습니다(친구 키트가 없는 조립).
+         * @brief 초대가 볼 차단 목록(친구 키트)을 겁니다. 빌려 쓰며 `initialize` 의 저장소에서 읽는다. 목록이나 저장소가 null 이면 차단을 보지 않습니다(친구 키트가 없는 조립).
          * @details 받는 계정이 보낸 계정을 막았으면 초대 기록과 알림을 만들지 않고 Ok 로 답하며, 받는 계정의 초대 창도 세지 않는다(막힌 사람이 막은 사람의 창을 채우지 못한다).
          *          받는 계정이 다른 서버에 있어도 답하도록 저장소에서 읽는다. 읽지 못하면 `kUnavailable` 이다(길드 · 거래 초대와 같다).
          */
-        void linkBlockList( ServiceStore* pStore, const IAccountBlockList* pBlockList );
+        void setBlockList( const IAccountBlockList* pBlockList ) { _pBlockList = pBlockList; }
 
         // 파티
         void createParty( AccountID accountID, uint64 requestTag );
         /**
          * @brief 초대를 보냅니다. 보낸 계정 · 받는 계정마다 속도 제한(`kInviteSentLimit` …)을 넘으면 `kRateLimited` 입니다. 초대마다 캐시 키와 푸시가 생겨 도배가 된다.
          * @details 한도는 서버 전체 창(`mm/pinvs/<보낸 계정>` · `mm/pinvr/<받는 계정>`, INCR + TTL)에서 센다. 서버를 옮겨 다녀도 한도가 곱해지지 않고, 캐시가 세지 못하면 `kUnavailable` 이다.
-         *          보낸 창 다음에 차단을 본다(`linkBlockList`). 받는 계정이 막은 사람의 초대는 받는 창에 세지 않는다.
+         *          보낸 창 다음에 차단을 본다(`setBlockList`). 받는 계정이 막은 사람의 초대는 받는 창에 세지 않는다.
          */
         void inviteToParty( AccountID leaderID, AccountID targetID, UnixMilliseconds now, uint64 requestTag );
         void acceptPartyInvite( AccountID accountID, uint64 partyID, uint64 requestTag );
@@ -296,7 +297,7 @@ namespace sw
         uint64                              _serverID;
         IDAllocator<uint64>                 _lobbyListIDAllocator;
         SharedWindowCounter                 _inviteWindow; ///< 보낸 계정 · 받는 계정 초대 한도의 서버 전체 셈이다
-        ServiceStoreTracker                 _store;        ///< 초대의 차단 읽기를 맡긴 저장소다(`linkBlockList`)
+        ServiceStoreTracker                 _store;        ///< 초대의 차단 읽기를 맡긴 저장소다(`setBlockList`)
         const IAccountBlockList*            _pBlockList;   ///< 친구 키트의 차단 목록이다. 없으면 null 이다
         int32                               _maxPartySize;
         PartyLobbyPolicy                    _policy; ///< 레코드 수명(`initialize`)

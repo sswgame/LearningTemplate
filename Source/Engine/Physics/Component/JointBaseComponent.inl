@@ -29,7 +29,7 @@ namespace sw
     }
 
     template <typename TDimension>
-    float32 JointBaseComponent::readJointPosition() const
+    float32 JointBaseComponent::getSceneJointPosition() const
     {
         const ScenePhysicsSubsystem* const      pPhysics = getScenePhysics();
         const typename TDimension::Scene* const pScene   = pPhysics != nullptr ? findScene<TDimension>( *pPhysics ) : nullptr;

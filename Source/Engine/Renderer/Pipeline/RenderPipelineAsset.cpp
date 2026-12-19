@@ -1030,7 +1030,7 @@ namespace sw
                 uint32           issueCount          = 0;
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const uint32 passBits = static_cast<uint32>( pass.findRequiredCapabilities() );
+                    const uint32 passBits = static_cast<uint32>( pass.computeRequiredCapabilities() );
                     requiredBits |= passBits;
                     for ( uint32 bitIndex = 0; bitIndex < kCapabilityBitCount; ++bitIndex )
                     {
@@ -2233,7 +2233,7 @@ namespace sw
 
     RenderPassCapability RenderPipelineAsset::findUnsupportedCapabilities( const RHICapabilities& caps ) const
     {
-        const uint32 supportedBits = static_cast<uint32>( RenderGraphPassDesc::findSupportedCapabilities( caps ) );
+        const uint32 supportedBits = static_cast<uint32>( RenderGraphPassDesc::computeSupportedCapabilities( caps ) );
         return static_cast<RenderPassCapability>( static_cast<uint32>( _desc._requiredCapabilities ) & ~supportedBits );
     }
 

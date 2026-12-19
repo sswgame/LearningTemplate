@@ -25,13 +25,13 @@ namespace sw
     bool TagTable::loadFromAsset( const AssetID& assetID )
     {
         _listRow.clear();
-        return XMLReadUtil::readAssetDocument( assetID, "Tags", *this, &TagTable::readRoot );
+        return XMLReadUtil::loadAssetDocument( assetID, "Tags", *this, &TagTable::readRoot );
     }
 
     bool TagTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         _listRow.clear();
-        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "Tags", *this, &TagTable::readRoot );
+        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "Tags", *this, &TagTable::readRoot );
     }
 
     bool TagTable::readRoot( const XMLNode& root, ValidationContext& context )

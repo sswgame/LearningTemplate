@@ -51,7 +51,7 @@ namespace sw
         bool   findServerNonce( const SecretBytes& ticketBytes, string& outNonce ) const override;
         uint64 submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now ) override;
         /** @brief 나눈 ID 토큰 · nonce 로 확인을 겁니다. 인가 코드를 떼어 든 애플 제공자가 부른다. */
-        uint64 submitParts( string_view idToken, string_view nonce );
+        uint64 submitVerificationByParts( string_view idToken, string_view nonce );
         int32  pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
         void   update( UnixMilliseconds now ) override;
 

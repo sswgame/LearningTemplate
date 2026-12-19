@@ -20,7 +20,7 @@ namespace sw
 
     float32 JointComponent::getJointPosition() const
     {
-        return readJointPosition<PhysicsDimension3D>();
+        return getSceneJointPosition<PhysicsDimension3D>();
     }
 
     void JointComponent::setMotor( PhysicsMotorMode mode, float32 target, float32 maxForce )

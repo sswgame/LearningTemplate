@@ -58,7 +58,7 @@ namespace sw
         return _texture == other._texture && _texturePath == other._texturePath && _atlasPage == other._atlasPage;
     }
 
-    bool CanvasBatch::hasScissor( const optional<RHILogicalRect>& scissor ) const
+    bool CanvasBatch::hasSameScissor( const optional<RHILogicalRect>& scissor ) const
     {
         if ( ( _bScissor != SW_FALSE ) != scissor.has_value() )
             return false;
@@ -68,8 +68,8 @@ namespace sw
     bool CanvasBatch::hasSameScissor( const CanvasBatch& other ) const
     {
         if ( other._bScissor == SW_FALSE )
-            return hasScissor( nullopt );
-        return hasScissor( other._scissor );
+            return hasSameScissor( nullopt );
+        return hasSameScissor( other._scissor );
     }
 
     optional<uint32> CanvasBatch::findTexture( const CanvasTextureRef& texture ) const

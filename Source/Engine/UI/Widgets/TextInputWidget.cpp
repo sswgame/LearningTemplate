@@ -206,7 +206,7 @@ namespace sw
         const uint32 maxLength = MathUtil::clamp( _maxLength, 1u, kMaxLengthLimit ); // 문서에서 읽은 값도 천장 안이다
         const uint32 keptCount = StringUtil::countCodepoints( string_view{ _text.data(), low } ) + StringUtil::countCodepoints( string_view{ _text.data() + high, _text.size() - high } );
         const uint32 allowed   = maxLength > keptCount ? maxLength - keptCount : 0;
-        insert                 = insert.substr( 0, StringUtil::findCodepointOffset( insert, allowed ) );
+        insert                 = insert.substr( 0, StringUtil::getCodepointByteOffset( insert, allowed ) );
         if ( low == high && insert.empty() )
             return false;
         string next{};

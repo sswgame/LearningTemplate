@@ -392,7 +392,7 @@ namespace sw
     {
         UIWidgetPath path{};
         // 모달 아래 화면은 클릭을 받지 않는다.
-        const uint32 floor = UIScreenStack::getInputFloor( listScreen );
+        const uint32 floor = UIScreenStack::getInputBarrierIndex( listScreen );
         for ( uint32 index = static_cast<uint32>( listScreen.size() ); index > floor; --index )
         {
             UIScreen* pScreen = listScreen[index - 1].get();

@@ -532,7 +532,7 @@ namespace sw
         /** @brief 시작 때의 그래프 읽기입니다. 클립은 비동기로 요청하고(`requestClipLoads`), 다 읽혔으면 그 자리에서 마무리합니다. */
         void loadGraphForBeginPlay();
         /** @brief 두 그래프 읽기(`loadGraph` · `loadGraphForBeginPlay`)의 머리입니다. 애니메이션 셋 · 그래프 파일 · 연결 레이어 그래프를 다시 읽고 파라미터를 선언합니다. */
-        void readGraphAsset();
+        void loadGraphAssets();
         /** @brief 그래프가 이름 붙인 클립(노드 · 블렌드 표본 · 레이어, 연결 레이어의 그래프까지)과 그래프 밖 시작 상태의 클립을 비동기로 요청합니다(이미 표에 있는 것은 빼고). */
         void requestClipLoads();
         /** @brief @p graph 의 노드와 블렌드 표본이 이름 붙인 클립을 비동기로 요청합니다. */

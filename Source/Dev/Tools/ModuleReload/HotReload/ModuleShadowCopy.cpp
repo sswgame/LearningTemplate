@@ -156,7 +156,7 @@ namespace sw
 #endif
     }
 
-    bool ModuleShadowCopy::validateModuleImage( string_view moduleName, string_view modulePath, const vector<uint8>& bytes, const utf8* pMismatchHint )
+    bool ModuleShadowCopy::validateModuleBytes( string_view moduleName, string_view modulePath, const vector<uint8>& bytes, const utf8* pMismatchHint )
     {
         string moduleDigest;
         if ( ModuleLibraryPatch::findEngineABIDigest( bytes, moduleDigest ) == false || moduleDigest != engine::getEngineABIDigest() )
@@ -185,7 +185,7 @@ namespace sw
         // 첫 로드면 지킬 옛 모듈이 없다. 엔진과 모듈 중 한쪽만 다시 빌드된 것이므로 둘을 함께 빌드해야 한다.
         const utf8* pHint = params._bReplacingLoadedLibrary ? "keeping the old module; restart to pick up the engine change"
                                                             : "rebuild the engine and its modules together";
-        if ( validateModuleImage( params._moduleName, params._originalModulePath.str(), bytes, pHint ) == false )
+        if ( validateModuleBytes( params._moduleName, params._originalModulePath.str(), bytes, pHint ) == false )
             return false;
         if ( ModuleShadowCopyInternal::rewriteLibraryNames( params, inoutSerials, inoutLibraryName, bytes ) == false )
         {

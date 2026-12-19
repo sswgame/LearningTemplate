@@ -296,14 +296,14 @@ namespace sw
     bool LoadingScreenSubsystem::loadTipsFromAsset( const AssetID& assetID, vector<string>& outListTip )
     {
         outListTip.clear();
-        return XMLReadUtil::readAssetDocument( assetID, "LoadingTips", [&outListTip]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        return XMLReadUtil::loadAssetDocument( assetID, "LoadingTips", [&outListTip]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
         { return LoadingScreenSubsystemInternal::readTips( document, root, context, outListTip ); } );
     }
 
     bool LoadingScreenSubsystem::loadTipsFromDetachedText( string_view xmlText, string_view sourceName, vector<string>& outListTip )
     {
         outListTip.clear();
-        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "LoadingTips", [&outListTip]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "LoadingTips", [&outListTip]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
         { return LoadingScreenSubsystemInternal::readTips( document, root, context, outListTip ); } );
     }
 

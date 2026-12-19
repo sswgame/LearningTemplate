@@ -55,14 +55,14 @@ namespace sw
         uint32  firstSample  = 0;
         uint32  secondSample = 0;
         float32 alpha        = 0.0f;
-        findSamplePair( time, _sampleRate, _sampleCount, firstSample, secondSample, alpha );
+        computeSamplePair( time, _sampleRate, _sampleCount, firstSample, secondSample, alpha );
         for ( uint32 trackIndex = 0; trackIndex < trackCount; ++trackIndex )
         {
             outPose.setBoneTransform( trackIndex, BoneTransform::blend( getSample( firstSample, trackIndex ), getSample( secondSample, trackIndex ), alpha ) );
         }
     }
 
-    void AnimationRawClip::findSamplePair( float32 time, float32 sampleRate, uint32 sampleCount, uint32& outFirst, uint32& outSecond, float32& outAlpha )
+    void AnimationRawClip::computeSamplePair( float32 time, float32 sampleRate, uint32 sampleCount, uint32& outFirst, uint32& outSecond, float32& outAlpha )
     {
         const float32 frame = MathUtil::clamp( time * sampleRate, 0.0f, static_cast<float32>( sampleCount - 1 ) );
         outFirst            = static_cast<uint32>( frame );

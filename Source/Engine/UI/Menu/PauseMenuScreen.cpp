@@ -73,7 +73,7 @@ namespace sw
         const UIGlobalCommandRegistrySubsystem& commands = engine::getSubsystem<UIGlobalCommandRegistrySubsystem>();
         for ( const hashed_string& sessionCommand : PauseMenuScreenInternal::getSessionCommands() )
         {
-            commands.updateCommandButton( getTree(), sessionCommand );
+            commands.updateCommandButtonVisibility( getTree(), sessionCommand );
         }
     }
 } // namespace sw

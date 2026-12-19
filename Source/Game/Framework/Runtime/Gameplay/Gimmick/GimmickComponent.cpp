@@ -289,7 +289,7 @@ namespace sw
         for ( const GimmickNodeDesc& desc : _listNode )
         {
             listBadPair.clear();
-            outDef.addNode( desc._id, desc._kind ).addParamsText( desc._params, listBadPair );
+            outDef.addNode( desc._id, desc._kind ).applyParamsText( desc._params, listBadPair );
             for ( const string_view pair : listBadPair )
             {
                 StringBuilder<constant::buffer::kMax512> message;

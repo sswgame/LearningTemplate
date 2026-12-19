@@ -857,7 +857,7 @@ BANNED_FACILITY = {
     "assert": ("assert", "SW_ASSERT"),
     "rand": ("rand", "DeterministicRandom32 · GameRandom · SecureRandom"),
     "system": ("system · 프로세스 띄우기", "Process::execute · Process::launch"),
-    "dlopen": ("dlopen 류", "DynamicLibrary::loadAt · DynamicLibraryView::findSymbol · DynamicLibrary::findImageBaseContaining"),
+    "dlopen": ("dlopen 류", "DynamicLibrary::loadAt · DynamicLibraryView::findSymbol · DynamicLibrary::findLibraryBaseContaining"),
     "sscanf": ("sscanf", "StringUtil 의 수 읽기 · split"),
     "async": ("std::async", "TaskSubsystem · sw::thread"),
     "malloc": ("malloc 류", "MemoryBlock · LinearAllocator · PoolAllocator"),

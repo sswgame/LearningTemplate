@@ -128,7 +128,7 @@ namespace sw
         _land = LandBinding{};
     }
 
-    size_t HousingLayout::findPlacementSlot( const vector<HousingPlacement>& listPlacement, uint32 placementID )
+    size_t HousingLayout::computePlacementInsertIndex( const vector<HousingPlacement>& listPlacement, uint32 placementID )
     {
         const auto iter = std::lower_bound( listPlacement.begin(), listPlacement.end(), placementID, []( const HousingPlacement& placement, uint32 id )
         { return placement._placementID < id; } );
@@ -137,7 +137,7 @@ namespace sw
 
     const HousingPlacement* HousingLayout::findPlacement( uint32 placementID ) const
     {
-        const size_t slot = findPlacementSlot( _listPlacement, placementID );
+        const size_t slot = computePlacementInsertIndex( _listPlacement, placementID );
         return slot < _listPlacement.size() && _listPlacement[slot]._placementID == placementID ? &_listPlacement[slot] : nullptr;
     }
 
@@ -394,7 +394,7 @@ namespace sw
             if ( _pWallet->trySpend( _pCatalog->getRoot()._currency, charge ) == false )
                 return HousingPlaceResult::NotEnoughFunds;
         }
-        _listPlacement.insert( _listPlacement.begin() + static_cast<ptrdiff_t>( findPlacementSlot( _listPlacement, placement._placementID ) ), placement );
+        _listPlacement.insert( _listPlacement.begin() + static_cast<ptrdiff_t>( computePlacementInsertIndex( _listPlacement, placement._placementID ) ), placement );
         occupy( placement, placement._placementID );
         ++_revision;
         return HousingPlaceResult::Ok;

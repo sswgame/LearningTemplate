@@ -39,8 +39,6 @@ namespace sw
         /** @brief 경로 구분자 글자들입니다(`find_first_of` · 나누기용). */
         static constexpr string_view kSeparators{ "/\\" };
 
-        [[nodiscard]] static constexpr bool isSeparator( utf8 ch ) noexcept { return CharUtil::isPathSeparator( ch ); }
-
         /** @brief 폴더 안 이름 하나(구분자 · `.` · `..` 없음)인지입니다. 쥔 폴더 기준으로 여는 연산(`PlatformFileSystem` 의 `*Child`)이 연 폴더 밖을 가리키는 이름을 거른다. */
         [[nodiscard]] static constexpr bool isChildName( string_view name ) noexcept
         {
@@ -93,17 +91,17 @@ namespace sw
             if ( path.empty() )
                 return 0;
 #if defined( SW_PLATFORM_WINDOWS )
-            const bool bServerRoot = path.size() >= 3 && isSeparator( path[0] ) && isSeparator( path[1] ) && isSeparator( path[2] ) == false;
+            const bool bServerRoot = path.size() >= 3 && CharUtil::isPathSeparator( path[0] ) && CharUtil::isPathSeparator( path[1] ) && CharUtil::isPathSeparator( path[2] ) == false;
             if ( bServerRoot )
             {
                 const size_t serverEnd = path.find_first_of( kSeparators, 2 );
                 return serverEnd == string_view::npos ? path.size() : serverEnd + 1;
             }
-            const bool bDriveRoot = hasDrivePrefix( path ) && path.size() >= 3 && isSeparator( path[2] );
+            const bool bDriveRoot = hasDrivePrefix( path ) && path.size() >= 3 && CharUtil::isPathSeparator( path[2] );
             if ( bDriveRoot )
                 return 3;
 #endif
-            return isSeparator( path[0] ) ? 1 : 0;
+            return CharUtil::isPathSeparator( path[0] ) ? 1 : 0;
         }
 
         /** @brief 끝의 구분자를 뗀 뷰입니다. 뿌리(`/` · `C:/` · UNC 뿌리)는 남긴다 — `C:` 는 그 드라이브의 현재 폴더라 다른 경로다. 여러 구분자는 모두 뗀다(`a//` → `a`). */
@@ -111,7 +109,7 @@ namespace sw
         {
             const size_t rootLength = getRootLength( path );
             const size_t floor      = rootLength > 1 ? rootLength : 1;
-            while ( path.size() > floor && isSeparator( path.back() ) )
+            while ( path.size() > floor && CharUtil::isPathSeparator( path.back() ) )
             {
                 path.remove_suffix( 1 );
             }

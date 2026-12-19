@@ -102,7 +102,7 @@ namespace sw
             if ( AbsolutePath::isStrictAbsolute( folder ) == false )
                 return true; // 빈 칸 · `.` · 상대 칸은 작업 폴더 기준이다
             string candidate( folder );
-            if ( PathRules::isSeparator( candidate.back() ) == false )
+            if ( CharUtil::isPathSeparator( candidate.back() ) == false )
                 candidate += PathRules::kNativeSeparator;
             candidate += fileName;
             if ( isExecutableFile( candidate ) == false )

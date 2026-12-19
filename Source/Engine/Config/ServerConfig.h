@@ -309,7 +309,7 @@ namespace sw
          * @brief 게임 포트 샤드 배치가 열 수 있는 꼴인지 봅니다. 설정 읽기(`validate`)와 세션 열기(`NetSessionSubsystem`)가 이 함수 하나로 본다.
          * @return 어긴 규칙의 설명(정적 글)이고, 맞으면 nullptr 입니다.
          */
-        [[nodiscard]] static const utf8* findShardLayoutError( int32 firstPort, int32 shardCount, bool bSharePort, int32 streamPort, int32 maxStreamPerRemote, Duration streamHandshakeTimeout );
+        [[nodiscard]] static const utf8* validateShardLayout( int32 firstPort, int32 shardCount, bool bSharePort, int32 streamPort, int32 maxStreamPerRemote, Duration streamHandshakeTimeout );
 
         /**
          * @brief 정지 요청부터 프로세스가 끝날 때까지 서비스 관리자에게 알릴 시간입니다. 드레인(`_drainWait`) + 정리 · 저장(`_shutdownGrace`) + 여유 30 초다.

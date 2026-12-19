@@ -273,7 +273,7 @@ namespace sw
         /** @brief 창을 지난 영수증 지급 요청을 레지스트리에 맡깁니다. 검증 결과는 `pollReceipts` 가 거둔다. */
         void submitRedeem( uint64 callID, AccountID accountID, UnixMilliseconds now, const EconomyRedeemRequest& redeem );
         /** @brief 창 한도를 넘은 지급 요청의 거절 감사 줄(`economy.redeem.denied`, 대상은 계정)을 맡깁니다. 서버 요청 한도가 이 쓰기의 빈도를 묶는다. */
-        void auditRedeemRefusal( AccountID accountID, UnixMilliseconds now );
+        void auditRedeemRejection( AccountID accountID, UnixMilliseconds now );
         /** @brief 요청 하나의 저장 함수 @p run( 연결, 응답& ) -> EconomyServiceResult 을 맡기고 완료에서 `completeCall` 로 끝냅니다. */
         template <typename TReply, typename TRun>
         void submitStoreCall( uint64 callID, TRun&& run );

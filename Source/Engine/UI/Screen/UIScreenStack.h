@@ -44,7 +44,7 @@ namespace sw
          * @brief 입력을 받을 수 있는 화면 범위의 아래 끝 색인입니다. 위에서부터 보아 처음 만나는 입력 차단 화면(`receivesInput` 이고 `shouldBlockLowerInput`)의 색인, 없으면 0 이다.
          * @details 포인터 대상 찾기(`UIInputRouter`)와 접근성 화면 모으기(`UIAccessibilitySubsystem`)가 이 색인 위에서 `UIScreen::receivesInput` 인 화면만 본다.
          */
-        static uint32 getInputFloor( const vector<unique_ptr<UIScreen>>& listScreen );
+        static uint32 getInputBarrierIndex( const vector<unique_ptr<UIScreen>>& listScreen );
 
     private:
         vector<unique_ptr<UIScreen>> _listScreen;      ///< 그리기 순서(레이어, 쌓인 순서)로 정렬한 목록

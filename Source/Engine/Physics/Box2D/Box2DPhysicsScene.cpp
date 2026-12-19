@@ -496,7 +496,7 @@ namespace sw
         }
     }
 
-    optional<int32> Box2DPhysicsScene::requireMaterialIndex( const hashed_string& name ) const
+    optional<int32> Box2DPhysicsScene::findMaterialIndex( const hashed_string& name ) const
     {
         const optional<int32> materialIndex = VectorUtil::findIndexBy<&PhysicsMaterialDef::_name, int32>( _settings._listMaterial, name );
         if ( materialIndex.has_value() == false )
@@ -523,7 +523,7 @@ namespace sw
             return false;
         }
         const vector<b2Vec2>  listPoint     = Box2DPhysicsSceneInternal::toBox2DPoints( shape._listPoint, b2Transform{ center, rotation } );
-        const optional<int32> materialIndex = requireMaterialIndex( material._name );
+        const optional<int32> materialIndex = findMaterialIndex( material._name );
         if ( materialIndex.has_value() == false )
             return false;
         b2SurfaceMaterial surface   = b2DefaultSurfaceMaterial();
@@ -565,7 +565,7 @@ namespace sw
         if ( shape._type == PhysicsShapeType2D::Chain )
             return attachChain( record, shape, material, handle );
 
-        const optional<int32> materialIndex = requireMaterialIndex( material._name );
+        const optional<int32> materialIndex = findMaterialIndex( material._name );
         if ( materialIndex.has_value() == false )
             return false;
         b2ShapeDef shapeDef              = b2DefaultShapeDef();

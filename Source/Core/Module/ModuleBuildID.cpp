@@ -111,11 +111,11 @@ namespace sw
         using Internal = ModuleBuildIDInternal;
         ModuleBuildID result;
 #if defined( SW_PLATFORM_WINDOWS )
-        const HMODULE hModule = ( pAddressInside == nullptr ) ? GetModuleHandleW( nullptr ) : static_cast<HMODULE>( DynamicLibrary::findImageBaseContaining( pAddressInside ) );
+        const HMODULE hModule = ( pAddressInside == nullptr ) ? GetModuleHandleW( nullptr ) : static_cast<HMODULE>( DynamicLibrary::findLibraryBaseContaining( pAddressInside ) );
         if ( hModule == nullptr )
             return result;
         wstring modulePath;
-        if ( PlatformFileUtil::readModuleFilePath( hModule, modulePath ) )
+        if ( PlatformFileUtil::tryGetModuleFilePath( hModule, modulePath ) )
             result._modulePath = StringUtil::utf16ToUTF8( modulePath.c_str() );
         const uint8*            pBase = reinterpret_cast<const uint8*>( hModule );
         const IMAGE_NT_HEADERS* pNt   = static_cast<const IMAGE_NT_HEADERS*>( DynamicLibrary::findImageNtHeaders( pBase ) );

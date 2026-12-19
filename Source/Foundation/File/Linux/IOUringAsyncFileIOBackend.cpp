@@ -298,7 +298,7 @@ namespace sw
         [[nodiscard]] bool pushReadSqe( IOUringReadOperation* pOperation )
         {
             AsyncReadRequest& request    = *pOperation->_pRequest;
-            const uint64      chunkBytes = request.nextChunkBytes();
+            const uint64      chunkBytes = request.computeNextChunkBytes();
             pOperation->_iov.iov_base    = request._result._bytes.data() + request._bytesDone;
             pOperation->_iov.iov_len     = static_cast<size_t>( chunkBytes );
 

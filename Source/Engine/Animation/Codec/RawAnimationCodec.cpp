@@ -121,7 +121,7 @@ namespace sw
         uint32  firstSample  = 0;
         uint32  secondSample = 0;
         float32 alpha        = 0.0f;
-        AnimationRawClip::findSamplePair( time, sampleRate, sampleCount, firstSample, secondSample, alpha );
+        AnimationRawClip::computeSamplePair( time, sampleRate, sampleCount, firstSample, secondSample, alpha );
         const uint8* pFirst  = pBytes + RawAnimationCodecInternal::kHeaderSize + static_cast<size_t>( firstSample ) * trackCount * transformSize;
         const uint8* pSecond = pBytes + RawAnimationCodecInternal::kHeaderSize + static_cast<size_t>( secondSample ) * trackCount * transformSize;
         for ( uint32 trackIndex = 0; trackIndex < trackCount; ++trackIndex )

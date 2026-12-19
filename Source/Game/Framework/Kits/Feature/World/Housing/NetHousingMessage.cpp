@@ -789,7 +789,7 @@ namespace sw
             placement._partID      = pPart->_id;
             placement._partVersion = received._partVersion;
             placement._transform   = received._transform;
-            const size_t slot      = HousingLayout::findPlacementSlot( listNext, placement._placementID );
+            const size_t slot      = HousingLayout::computePlacementInsertIndex( listNext, placement._placementID );
             if ( slot < listNext.size() && listNext[slot]._placementID == placement._placementID )
                 listNext[slot] = placement;
             else

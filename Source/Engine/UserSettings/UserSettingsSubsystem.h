@@ -346,10 +346,10 @@ namespace sw
             string _defaultValue{};   ///< 기본값입니다(게임 프리셋 덮어쓰기 포함).
             string _committedValue{}; ///< 확정 값입니다.
             string _pendingValue{};   ///< 보류 값(`_bPending` 일 때)
-            string _rollbackValue{};  ///< 확인 대기 중 되돌릴 값(`_bRollback` 일 때)
+            string _revertValue{};    ///< 확인 대기 중 되돌릴 값(`_bUnconfirmed` 일 때)
             string _startupValue{};   ///< 기동 적용 때 넣은 값(`NeedsRestart` 판정)
             bool   _bPending{ false };
-            bool   _bRollback{ false };
+            bool   _bUnconfirmed{ false };
         };
 
         bool appendSchema( bool bLoaded );
@@ -365,7 +365,7 @@ namespace sw
          * @return 없는 설정 · 받지 않는 값이 없고 @p func 가 모두 true 면 true 입니다(없는 설정 · 받지 않는 값은 건너뛴다). 몸통은 이 서브시스템의 .cpp 에만 있다.
          */
         template <typename Func>
-        bool forEachPresetMember( const ScalabilityPresetDef& preset, Func&& func ) const;
+        bool visitPresetMembers( const ScalabilityPresetDef& preset, Func&& func ) const;
         /** @brief `resolveKey` 의 본문입니다. 없거나 타입이 다르면 오류를 남기고 비어 있습니다. */
         [[nodiscard]] optional<uint32> resolveKeyIndex( const hashed_string& settingID, UserSettingKind expectedType ) const;
         /** @brief 핸들이 가리키는 지금 값입니다. 다른 스키마에서 푼 핸들이면 단언으로 멈춥니다. */
@@ -393,7 +393,7 @@ namespace sw
         void               broadcast( const hashed_string& settingID, UserSettingEventKind kind );
         [[nodiscard]] bool saveIfPathSet();
         /** @brief 확인받지 못한 값을 확인 전 값으로 되돌려 적용 · 저장하고 시간 만료 알림을 보냅니다(`update` 의 만료 · `revertChangesNow`). */
-        void rollbackUnconfirmed();
+        void revertUnconfirmedChanges();
 
     private:
         UserSettingsSchema                      _schema;

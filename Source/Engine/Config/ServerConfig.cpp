@@ -31,7 +31,7 @@ namespace sw
         if ( _adminServicePort > 0 && bAdminAddressValid == false )
             context.addError( "ServerConfig.AdminListenAddressPublic", "_adminListenAddress '%#' must be a loopback or private IP address (the GM port is never public)", _adminListenAddress );
 
-        const utf8* pShardError = findShardLayoutError( _gamePort, _gamePortShardCount, _bGamePortReuse, _gameStreamPort, _maxGameStreamConnectionsPerRemote, _gameStreamHandshakeTimeout );
+        const utf8* pShardError = validateShardLayout( _gamePort, _gamePortShardCount, _bGamePortReuse, _gameStreamPort, _maxGameStreamConnectionsPerRemote, _gameStreamHandshakeTimeout );
         if ( pShardError != nullptr )
             context.addError( "ServerConfig.ShardLayoutInvalid", "_gamePort %# · _gamePortShardCount %# · _gameStreamPort %#: %#", _gamePort, _gamePortShardCount, _gameStreamPort, pShardError );
 
@@ -40,7 +40,7 @@ namespace sw
             context.addError( "ServerConfig.TrustedProxyInvalid", "_listGameStreamTrustedProxy: %#", listTrustedProxy.error() );
     }
 
-    const utf8* ServerConfig::findShardLayoutError( int32 firstPort, int32 shardCount, bool bSharePort, int32 streamPort, int32 maxStreamPerRemote, Duration streamHandshakeTimeout )
+    const utf8* ServerConfig::validateShardLayout( int32 firstPort, int32 shardCount, bool bSharePort, int32 streamPort, int32 maxStreamPerRemote, Duration streamHandshakeTimeout )
     {
         if ( shardCount < 1 )
             return "샤드는 1 개 이상이다";

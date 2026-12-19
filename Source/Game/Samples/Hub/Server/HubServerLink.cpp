@@ -271,7 +271,7 @@ namespace sw
         _mapPendingAccount.erase( connectionID );
         if ( load._bOk == SW_FALSE )
         {
-            refuseAdmission( connectionID, load._accountID );
+            rejectAdmission( connectionID, load._accountID );
             return;
         }
         HubProfile profile = load._profile;
@@ -286,7 +286,7 @@ namespace sw
         if ( sessionTarget.isActive() == false )
         {
             _world.removeAvatar( pAgent->_avatarID );
-            refuseAdmission( connectionID, load._accountID );
+            rejectAdmission( connectionID, load._accountID );
             return;
         }
         _replicator.setObserver( connectionID, pAgent->_avatarID );
@@ -308,7 +308,7 @@ namespace sw
         return constant::invalid_index::kInt32;
     }
 
-    void HubServerLink::refuseAdmission( int32 connectionID, uint64 accountID )
+    void HubServerLink::rejectAdmission( int32 connectionID, uint64 accountID )
     {
         ++_stats._refusedCount;
         _profiles.releaseAccount( accountID );

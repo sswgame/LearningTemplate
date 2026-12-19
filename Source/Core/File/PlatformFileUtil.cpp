@@ -283,7 +283,7 @@ namespace sw
     }
 
 #if defined( SW_PLATFORM_WINDOWS )
-    bool PlatformFileUtil::readModuleFilePath( const void* pModule, wstring& outPath )
+    bool PlatformFileUtil::tryGetModuleFilePath( const void* pModule, wstring& outPath )
     {
         HMODULE hModule = static_cast<HMODULE>( const_cast<void*>( pModule ) );
         wstring buffer( constant::file::kMaxPathSize, L'\0' );

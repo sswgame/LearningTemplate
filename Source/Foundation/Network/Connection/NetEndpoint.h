@@ -791,7 +791,7 @@ namespace sw
         /** @brief `_listSealed` 를 받는 키로 엽니다 — 엔드포인트 잠금 없이, `update` 스레드가 쥔 상태만 만진다. */
         void openSealedPackets( uint32 protocolID ) SW_REQUIRES_LOCK( _updateThread ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief `takePending` 으로 꺼낸 배치를 보내고 비동기 연결 결과를 전달합니다. */
-        static void flushTaken( INetTransport* pTransport, const OutgoingBatch& batch, vector<FinishedConnect>& listFinished );
+        static void sendTakenBatch( INetTransport* pTransport, const OutgoingBatch& batch, vector<FinishedConnect>& listFinished );
         static void wakeTransport( INetTransport* pTransport );
         static void deliverFinished( vector<FinishedConnect>& listFinished );
 

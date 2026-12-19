@@ -124,7 +124,7 @@ namespace sw
         return placement;
     }
 
-    MinimapPlacement MinimapComponent::placeTarget( const SceneComponent* pRoot, float32 yaw, const SceneComponent* pTarget ) const
+    MinimapPlacement MinimapComponent::computeTargetPlacement( const SceneComponent* pRoot, float32 yaw, const SceneComponent* pTarget ) const
     {
         if ( pRoot == nullptr || pTarget == nullptr )
         {
@@ -139,7 +139,7 @@ namespace sw
     {
         const GameObject* const pFollowed = findFollowTarget();
         const GameObject* const pObject   = marker.getOwner();
-        return placeTarget( pFollowed != nullptr ? pFollowed->getPrimarySceneComponent() : nullptr, computeYaw(), pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr );
+        return computeTargetPlacement( pFollowed != nullptr ? pFollowed->getPrimarySceneComponent() : nullptr, computeYaw(), pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr );
     }
 
     float32 MinimapComponent::computeYaw() const
@@ -194,7 +194,7 @@ namespace sw
             const bool        bUsable = pMarker->isPendingDestroy() == false && pMarker->isActiveInHierarchy() && pObject != nullptr && pObject->isActiveInHierarchy();
             if ( bUsable == false )
                 continue;
-            const MinimapPlacement placement = placeTarget( pRoot, yaw, pObject->getPrimarySceneComponent() );
+            const MinimapPlacement placement = computeTargetPlacement( pRoot, yaw, pObject->getPrimarySceneComponent() );
             if ( placement._bInRange == SW_FALSE && pMarker->isClampedToEdge() == false )
                 continue;
             const bool bNewDot = usedCount >= pPanel->getChildCount();

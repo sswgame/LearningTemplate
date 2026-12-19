@@ -189,7 +189,7 @@ namespace sw
          * @brief 재질 이름의 설정 테이블 번호를 반환합니다(셰이프의 `userMaterialId` 이며, 질의가 이름으로 되돌립니다).
          * @details 재질은 `resolveMaterial` 이 설정 표에서 골랐다. 번호가 없으면 표와 어긋난 결함이라 오류(`PhysicsScene.MaterialNotInTable`)를 남기고 비어 있다(첫 재질로 바꾸지 않는다).
          */
-        [[nodiscard]] optional<int32> requireMaterialIndex( const hashed_string& name ) const;
+        [[nodiscard]] optional<int32> findMaterialIndex( const hashed_string& name ) const;
         /** @brief 레이 · 셰이프 캐스트 · 겹침 질의의 필터입니다. 막는 셰이프 비트는 무버 전용이라 카테고리에서 빼 셰이프 마스크가 레이어 행렬만으로 거르게 합니다. */
         static b2QueryFilter makeQueryFilter( const PhysicsQueryFilter& filter );
         /**

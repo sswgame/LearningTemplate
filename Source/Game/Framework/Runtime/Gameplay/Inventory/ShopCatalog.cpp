@@ -152,7 +152,7 @@ namespace sw
         _eventBuffer.clear();
         for ( const ShopDef& shop : shopCatalog.getAll() )
         {
-            const ShopStockDef* pLeak = findSellAboveBuyStock( shop, 1.0f, 1.0f );
+            const ShopStockDef* pLeak = findArbitrageStock( shop, 1.0f, 1.0f );
             if ( pLeak != nullptr )
             {
                 SW_LOG_ERROR_ID( "Shop.StockBelowSellPrice", "가게 '%#' 가 '%#' 를 되사는 값보다 싸게 판다 — 사고 되팔기만으로 돈이 늘어 이 가게를 열지 않는다", shop._id.c_str(),
@@ -182,7 +182,7 @@ namespace sw
         const ShopDef* pShop    = _pShopCatalog != nullptr ? _pShopCatalog->find( shopID ) : nullptr;
         if ( pRuntime == nullptr || pShop == nullptr )
             return false;
-        const ShopStockDef* pLeak = findSellAboveBuyStock( *pShop, buyModifier, sellModifier );
+        const ShopStockDef* pLeak = findArbitrageStock( *pShop, buyModifier, sellModifier );
         if ( pLeak != nullptr )
         {
             SW_LOG_ERROR_ID( "Shop.StockBelowSellPrice", "가격 배율 %# / %# 이면 가게 '%#' 가 '%#' 를 되사는 값보다 싸게 판다 — 배율을 바꾸지 않는다", buyModifier, sellModifier,
@@ -503,7 +503,7 @@ namespace sw
         return shop.isRefusedCategory( pItem->_category ) || VectorUtil::contains( runtime._listExtraRefused, pItem->_category );
     }
 
-    const ShopStockDef* ShopManager::findSellAboveBuyStock( const ShopDef& shop, float32 buyModifier, float32 sellModifier ) const
+    const ShopStockDef* ShopManager::findArbitrageStock( const ShopDef& shop, float32 buyModifier, float32 sellModifier ) const
     {
         for ( const ShopStockDef& stock : shop._listStock )
         {

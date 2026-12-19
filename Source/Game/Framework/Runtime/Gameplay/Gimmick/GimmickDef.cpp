@@ -61,7 +61,7 @@ namespace sw
         return pParam != nullptr ? &pParam->_text : nullptr;
     }
 
-    void GimmickNodeDef::addParamsText( string_view text, vector<string_view>& outListBadPair )
+    void GimmickNodeDef::applyParamsText( string_view text, vector<string_view>& outListBadPair )
     {
         string unquoted;
         for ( const string_view pair : InstancedStructText::splitList( text, ';' ) )
@@ -81,7 +81,7 @@ namespace sw
     {
         // 새 회로에 읽고 판정을 통과해야 옮긴다. 진 다시 읽기가 돌던 회로 정의를 지우지 않는다(출처 이름도 함께 옮긴다).
         return StagedRead::into( *this, [&assetID]( GimmickDef& staged )
-        { return XMLReadUtil::readAssetDocument( assetID, GimmickDefInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        { return XMLReadUtil::loadAssetDocument( assetID, GimmickDefInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
           { return staged.loadDocument( document, root, context ); } ); } );
     }
 
@@ -89,7 +89,7 @@ namespace sw
     {
         const string_view label = sourceName.empty() ? string_view( "<gimmick xml>" ) : sourceName;
         return StagedRead::into( *this, [&]( GimmickDef& staged )
-        { return XMLReadUtil::readDetachedDocument( xmlText, label, GimmickDefInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        { return XMLReadUtil::loadDetachedDocument( xmlText, label, GimmickDefInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
           { return staged.loadDocument( document, root, context ); } ); } );
     }
 

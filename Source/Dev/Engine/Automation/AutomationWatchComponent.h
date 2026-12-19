@@ -25,7 +25,7 @@ namespace sw
     }
 
     template <typename TComponent, typename TObject>
-    expected<TComponent*> AutomationTarget::pickComponent( const expected<TObject*>& found, string_view target )
+    expected<TComponent*> AutomationTarget::findComponentOnObject( const expected<TObject*>& found, string_view target )
     {
         using TPlain = std::remove_const_t<TComponent>;
         if ( found.has_value() == false )
@@ -39,13 +39,13 @@ namespace sw
     template <typename TComponent, typename TManager>
     expected<TComponent*> AutomationTarget::findComponent( TManager* pManager, string_view target )
     {
-        return pickComponent<TComponent>( find( pManager, target ), target );
+        return findComponentOnObject<TComponent>( find( pManager, target ), target );
     }
 
     template <typename TComponent>
     expected<TComponent*> AutomationTarget::findComponentInActiveScene( string_view target )
     {
-        return pickComponent<TComponent>( findInActiveScene( target ), target );
+        return findComponentOnObject<TComponent>( findInActiveScene( target ), target );
     }
 
     template <typename TComponent>

@@ -742,7 +742,7 @@ namespace sw
 
     void JSONDocument::clear()
     {
-        ensureImpl().root = nullptr;
+        getOrCreateImpl().root = nullptr;
     }
 
     void JSONDocument::secureZero()
@@ -782,7 +782,7 @@ namespace sw
         _impl->root = nullptr;
     }
 
-    JSONDocument::Impl& JSONDocument::ensureImpl()
+    JSONDocument::Impl& JSONDocument::getOrCreateImpl()
     {
         if ( _impl == nullptr )
             _impl = make_unique<Impl>();
@@ -821,7 +821,7 @@ namespace sw
             SW_LOG_ERROR_ID( "JSON.ParseError", "JSON parse error at %#", _lastError );
             return false;
         }
-        ensureImpl().root = std::move( parsed );
+        getOrCreateImpl().root = std::move( parsed );
         return true;
     }
 
@@ -857,13 +857,13 @@ namespace sw
 
     JSONValue JSONDocument::makeObject()
     {
-        ensureImpl().root = JSONImpl::object();
+        getOrCreateImpl().root = JSONImpl::object();
         return getRoot();
     }
 
     JSONValue JSONDocument::makeArray()
     {
-        ensureImpl().root = JSONImpl::array();
+        getOrCreateImpl().root = JSONImpl::array();
         return getRoot();
     }
 

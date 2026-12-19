@@ -52,7 +52,7 @@ namespace sw
         RenderPipelineShadingModel _shadingModel{ RenderPipelineShadingModel::Forward };
 
         /**
-         * @brief 패스들이 장치에 요구하는 능력입니다(`A | B`, 유니티 `#pragma require` 자리). 패스의 요구(`RenderGraphPassDesc::findRequiredCapabilities`)와 같아야 하고, 빠지거나 남으면 로드 오류다.
+         * @brief 패스들이 장치에 요구하는 능력입니다(`A | B`, 유니티 `#pragma require` 자리). 패스의 요구(`RenderGraphPassDesc::computeRequiredCapabilities`)와 같아야 하고, 빠지거나 남으면 로드 오류다.
          * @details 모든 백엔드에서 돌지 않는 파이프라인은 작성자가 알고 적게 한다. 쿠킹도 파이프라인을 모두 읽으므로 DX12 장비에서 만든 파이프라인의 DX11 · GL · WebGPU 공백이 쿠킹 오류로 나온다.
          *          렌더러는 장치에 없는 능력을 밝힌 파이프라인을 고르지 않는다(`FrameRenderer.PipelineNeedsCapability`). 패스 하나를 빼고 그리면 그 효과가 그 백엔드에서만 사라진다.
          */

@@ -66,7 +66,7 @@ namespace sw
         /** @brief 두 샘플 사이를 보간해 @p outPose(트랙 수)에 씁니다. 이동과 스케일은 선형, 회전은 nlerp 입니다. 코덱의 기준값입니다. */
         void sample( float32 time, Pose& outPose ) const;
         /** @brief @p time 이 걸친 두 샘플과 그 사이 비율을 답합니다. 시각은 클립 안으로 자른다. @p sampleCount 는 1 이상이어야 한다. */
-        static void findSamplePair( float32 time, float32 sampleRate, uint32 sampleCount, uint32& outFirst, uint32& outSecond, float32& outAlpha );
+        static void computeSamplePair( float32 time, float32 sampleRate, uint32 sampleCount, uint32& outFirst, uint32& outSecond, float32& outAlpha );
     };
 } // namespace sw
 

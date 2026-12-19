@@ -186,7 +186,7 @@ namespace sw
         return RenderPassKindInfo::find( _type ).isPipelineComputePass() && _inputBinding == RenderPassInputBinding::Role;
     }
 
-    RenderPassCapability RenderGraphPassDesc::findRequiredCapabilities() const
+    RenderPassCapability RenderGraphPassDesc::computeRequiredCapabilities() const
     {
         uint32 bits = 0;
         for ( const RenderPassCapabilityRow& row : kArrCapabilityRow )
@@ -197,7 +197,7 @@ namespace sw
         return static_cast<RenderPassCapability>( bits );
     }
 
-    RenderPassCapability RenderGraphPassDesc::findSupportedCapabilities( const RHICapabilities& caps )
+    RenderPassCapability RenderGraphPassDesc::computeSupportedCapabilities( const RHICapabilities& caps )
     {
         uint32 bits = 0;
         for ( const RenderPassCapabilityRow& row : kArrCapabilityRow )

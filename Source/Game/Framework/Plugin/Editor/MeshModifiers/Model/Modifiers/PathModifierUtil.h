@@ -364,7 +364,7 @@ namespace sw::editor
         {
             if ( listTriangle.size() < 3 || amount <= 0.0f )
                 return false;
-            const bool bRebuilt = inoutSurface.assignTriangles( listTriangle );
+            const bool bRebuilt = inoutSurface.rebuildFromTriangles( listTriangle );
 
             const uint32  chunkCount = MeshModifier::computeChunkCount( inoutMesh.getVertexCount() );
             vector<uint8> listChunkMoved( chunkCount, 0 );

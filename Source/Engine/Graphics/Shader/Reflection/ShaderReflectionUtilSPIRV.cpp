@@ -754,7 +754,7 @@ namespace sw
     expected<ShaderReflectionData> ShaderReflectionUtil::reflectSPIRV( const vector<uint8>& bytecode )
     {
         using Internal         = ShaderReflectionSPIRVInternal;
-        const size_t wordCount = countSPIRVWords( bytecode );
+        const size_t wordCount = getValidSPIRVWordCount( bytecode );
         if ( wordCount == 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a SPIR-V module (size or magic)" } );
 
@@ -780,7 +780,7 @@ namespace sw
         return data;
     }
 
-    size_t ShaderReflectionUtil::countSPIRVWords( const vector<uint8>& bytecode )
+    size_t ShaderReflectionUtil::getValidSPIRVWordCount( const vector<uint8>& bytecode )
     {
         const bool bShaped = bytecode.size() >= kSPIRVHeaderWords * sizeof( uint32 ) && ( bytecode.size() % sizeof( uint32 ) ) == 0;
         if ( bShaped == false || reinterpret_cast<const uint32*>( bytecode.data() )[0] != kSPIRVMagic )
@@ -791,7 +791,7 @@ namespace sw
     RHIDeviceFeatureMask ShaderReflectionUtil::findSPIRVDeviceFeatures( const vector<uint8>& bytecode )
     {
         using Internal         = ShaderReflectionSPIRVInternal;
-        const size_t wordCount = countSPIRVWords( bytecode );
+        const size_t wordCount = getValidSPIRVWordCount( bytecode );
         if ( wordCount == 0 )
             return 0;
         const uint32* const   pWords = reinterpret_cast<const uint32*>( bytecode.data() );

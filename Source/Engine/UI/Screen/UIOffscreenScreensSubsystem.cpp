@@ -57,7 +57,7 @@ namespace sw
         _updateSubscription.reset();
         for ( const UIOffscreenScreen& offscreen : _listOffscreen )
         {
-            _pUI->getScreenDocuments().removeExternalScreen( *offscreen._screen );
+            _pUI->getScreenDocuments().unregisterExternalScreen( *offscreen._screen );
         }
         _listOffscreen.clear(); // 종료 누수 보고는 이 서브시스템의 소멸보다 먼저다 — 화면 트리와 그리기 목록을 지금 놓는다
         _pUI = nullptr;
@@ -75,7 +75,7 @@ namespace sw
         if ( screen == nullptr )
             return kInvalidUIScreenHandle; // 오류는 문서 생성 단계가 남겼다
         // 애니메이션은 등록만 됐다 — 스택 밖 화면은 `Open` 을 틀지 않아 문서 값 그대로다(미리보기가 고른 것만 튼다).
-        _pUI->getScreenDocuments().addExternalScreen( *screen ); // 문서 · 시트 다시 읽기, 위젯 겉모습 · 테마 바뀜을 스택 화면과 같은 길로 받는다
+        _pUI->getScreenDocuments().registerExternalScreen( *screen ); // 문서 · 시트 다시 읽기, 위젯 겉모습 · 테마 바뀜을 스택 화면과 같은 길로 받는다
         UIOffscreenScreen& offscreen = _listOffscreen.emplace_back();
         offscreen._screen            = std::move( screen );
         offscreen._targetPath        = hashed_string( targetPath );
@@ -86,7 +86,7 @@ namespace sw
     {
         const UIOffscreenScreen* pOffscreen = UIOffscreenScreensInternal::findEntry( _listOffscreen, handle );
         if ( pOffscreen != nullptr )
-            _pUI->getScreenDocuments().removeExternalScreen( *pOffscreen->_screen );
+            _pUI->getScreenDocuments().unregisterExternalScreen( *pOffscreen->_screen );
         VectorUtil::removeIf( _listOffscreen, [handle]( const UIOffscreenScreen& offscreen )
         { return offscreen._screen->getHandle() == handle; } );
     }

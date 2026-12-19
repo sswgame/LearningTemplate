@@ -130,7 +130,7 @@ namespace sw
         (void)now;
         const OidcLoginProvider::TicketParts parts   = OidcLoginProvider::splitTicket( ticketBytes.revealText() );
         const uint64                         outerID = _verificationIDAllocator.allocate();
-        const uint64                         innerID = _oidc.submitParts( parts._idToken, parts._nonce ); // 인가 코드는 이 제공자가 든다
+        const uint64                         innerID = _oidc.submitVerificationByParts( parts._idToken, parts._nonce ); // 인가 코드는 이 제공자가 든다
         (void)_innerVerifications.track( innerID, 0, [this, outerID, code = SecretText( parts._code )]( const PlatformLoginVerification& inner )
         {
             PlatformLoginVerification verified = inner;
