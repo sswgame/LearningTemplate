@@ -89,9 +89,8 @@
       "fix": { "_comment": "한 파일 안에서 끝나는 단순 결함 수정(사용자 2026-12-12 \"한 파일짜리 단순 결함 수정은 sonnet 도 허용\"). 여러 파일 · 층에 걸치면 implement", "subagentTypes": ["implementer"], "models": ["sonnet", "haiku"], "efforts": ["medium"], "edits": true,
         "requiredByModel": { "haiku": [ { "name": "haiku 고침은 띄운 쪽이 바꿈을 정해 준 일만(지시문에 `옛 글` 과 `새 글` 을 적는다)", "anyOf": ["옛 글[\\s\\S]{0,600}새 글"] } ] } },
       "implement": {
-        "_comment": "기능 · 결함 수정, 테스트 고치기. 한 폴더 안에서 끝나는 일은 sonnet(사용자 2026-12-19 advisor 와 함께 쓰는 등급), 여러 층 · 폴더에 걸치면 opus",
-        "subagentTypes": ["implementer"], "models": ["opus", "sonnet"], "efforts": ["medium", "high"], "edits": true,
-        "requiredByModel": { "sonnet": [ { "name": "sonnet 은 한 폴더 안에서 끝나는 일만(범위에 `한 폴더 안` 이라고 적는다)", "anyOf": ["한 폴더 안"] } ] }
+        "_comment": "기능 · 결함 수정, 테스트 고치기. 기본은 sonnet medium 이고 여러 층 · 폴더에 걸쳐도 advisor 가 받친다(사용자 2026-12-19, 2026-12-20: 여러 층이라는 이유만으로 올리지 않는다). opus 는 틀렸을 때 되돌리는 값이 큰 일(직렬화 형식 · 온라인 서버)이나 sonnet 보고에 막힘이 나온 일만",
+        "subagentTypes": ["implementer"], "models": ["opus", "sonnet"], "efforts": ["medium", "high"], "edits": true
       },
       "simplify": { "_comment": "병합 뒤 닿은 폴더 하나의 단일화 · 공통화(code-simplifier). 충돌 풀기 · 엔진 비교 설계(restructure)보다 범위가 한 폴더로 좁다", "subagentTypes": ["code-simplifier:code-simplifier"], "models": ["opus"], "efforts": ["medium", "high"], "edits": true },
       "restructure": { "_comment": "구조 개편, 여러 갈래 통합 · 충돌 풀기, 엔진 비교 설계(폴더별 단일화는 simplify)", "subagentTypes": ["implementer", "integrator"], "models": ["opus"], "efforts": ["high", "xhigh"], "edits": true,
