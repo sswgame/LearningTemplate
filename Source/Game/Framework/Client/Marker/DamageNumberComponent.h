@@ -79,8 +79,6 @@ namespace sw
          */
         static void spawnNumber( const GameObjectManager& manager, const float3& position, int32 value );
 
-        /** @brief 같은 오브젝트의 화면 마커 컴포넌트를 반환합니다. 없으면 nullptr 입니다. */
-        WidgetComponent* findWidgetComponent() const;
         /** @brief 숫자 글 위젯을 반환합니다. 아직 넣지 않았으면 nullptr 이며, 테스트가 글, 색, 불투명도를 읽을 때 씁니다. */
         const TextWidget* findTextWidget() const;
 

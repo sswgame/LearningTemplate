@@ -175,6 +175,14 @@ namespace sw
         UIScreenHandle pushScreen( unique_ptr<UIScreen> screen );
         /** @brief 화면을 찾습니다. 없거나 이미 지웠으면 nullptr 입니다(닫는 중인 화면은 찾을 수 있습니다). */
         UIScreen* findScreen( UIScreenHandle handle ) const;
+        /** @brief 닫는 중이 아닌 화면을 찾습니다. 없거나 닫는 중이면 nullptr 입니다(콜백이 들고 있던 핸들로 화면에 돌아올 때). */
+        UIScreen* findOpenScreen( UIScreenHandle handle ) const;
+        /** @brief `findOpenScreen` 을 @p TScreen 으로 받은 것입니다. @p handle 은 @p TScreen 으로 연 화면이어야 한다. */
+        template <typename TScreen>
+        TScreen* findOpenScreen( UIScreenHandle handle ) const
+        {
+            return static_cast<TScreen*>( findOpenScreen( handle ) );
+        }
         /** @brief 지금 활성 화면(맨 위에서 포커스를 받는 화면)을 반환합니다. 입력을 막는 화면 아래로는 내려가지 않습니다. 없으면 nullptr 입니다. */
         UIScreen* getActiveScreen() const;
         /**

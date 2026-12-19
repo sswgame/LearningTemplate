@@ -116,8 +116,8 @@ namespace sw
         const WidgetTree* const  pTree   = getTree();
         const UIScreen* const    pScreen = pTree != nullptr ? pTree->getScreen() : nullptr;
         const UISubsystem* const pUI     = pScreen != nullptr ? pScreen->getUISystem() : nullptr;
-        const UIScreen* const    pPopup  = pUI != nullptr ? pUI->findScreen( _popupScreen ) : nullptr;
-        return pPopup != nullptr && pPopup->isClosing() == false ? _popupScreen : kInvalidUIScreenHandle;
+        const bool               bOpen   = pUI != nullptr && pUI->findOpenScreen( _popupScreen ) != nullptr;
+        return bOpen ? _popupScreen : kInvalidUIScreenHandle;
     }
 
     void ComboBoxWidget::choosePopupOption( uint32 index )

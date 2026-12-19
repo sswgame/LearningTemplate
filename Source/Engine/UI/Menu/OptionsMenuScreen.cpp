@@ -101,13 +101,13 @@ namespace sw
             SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsMenuNeedsUser", "[UI] Options menu needs the user settings service" );
             return kInvalidUIScreenHandle;
         }
-        const UIScreenHandle handle  = ui.openScreen<OptionsMenuScreen>( ui.getOptionsMenuDocument() );
-        UIScreen*            pScreen = ui.findScreen( handle );
+        // 행 짓기가 UI 시스템(행 문서 · 입력 방식)을 읽으므로 올린 뒤에 짓는다 — 올리기 전 준비 람다(`openScreen` 의 prepare)에서는 `getUISystem` 이 nullptr 이다.
+        const UIScreenHandle     handle  = ui.openScreen<OptionsMenuScreen>( ui.getOptionsMenuDocument() );
+        OptionsMenuScreen* const pScreen = ui.findOpenScreen<OptionsMenuScreen>( handle );
         if ( pScreen == nullptr )
             return kInvalidUIScreenHandle;
-        OptionsMenuScreen& screen = static_cast<OptionsMenuScreen&>( *pScreen );
-        screen._pSettings         = pSettings;
-        screen.rebuild();
+        pScreen->_pSettings = pSettings;
+        pScreen->rebuild();
         return handle;
     }
 
@@ -454,8 +454,7 @@ namespace sw
 
     bool OptionsMenuScreen::isPromptOpen() const
     {
-        const UISubsystem* pUI     = getUISystem();
-        const UIScreen*    pPrompt = pUI != nullptr ? pUI->findScreen( _promptScreen ) : nullptr;
-        return pPrompt != nullptr && pPrompt->isClosing() == false;
+        const UISubsystem* pUI = getUISystem();
+        return pUI != nullptr && pUI->findOpenScreen( _promptScreen ) != nullptr;
     }
 } // namespace sw

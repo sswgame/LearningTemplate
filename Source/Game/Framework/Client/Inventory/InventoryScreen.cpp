@@ -58,13 +58,19 @@ namespace sw
                 return count > 1 ? SW_LOCALIZED_MESSAGE( "Inventory", "ItemCount" ).addKey( "item", name ).addInteger( "count", count ).str() : name;
             }
 
+            /** @brief 수치 하나의 글(`Inventory.StatLine`)입니다. */
+            static string makeStatLine( const StatValue& stat )
+            {
+                return SW_LOCALIZED_MESSAGE( "Inventory", "StatLine" ).addKey( "stat", stat._name.c_str() ).addDecimal( "value", static_cast<float64>( stat._value ) ).str();
+            }
+
             /** @brief 툴팁 · 자세히 글입니다: 이름, 설명, 수치(한 줄에 하나). 이름 · 설명은 현지화 키이거나 원문이다. */
             static string makeDetails( const ItemDef& item, int32 count )
             {
                 vector<string> listLine{ makeItemLabel( item, count ), item._description };
                 for ( const StatValue& stat : item._stats.getValues() )
                 {
-                    listLine.push_back( SW_LOCALIZED_MESSAGE( "Inventory", "StatLine" ).addKey( "stat", stat._name.c_str() ).addDecimal( "value", static_cast<float64>( stat._value ) ).str() );
+                    listLine.push_back( makeStatLine( stat ) );
                 }
                 return LocalizedMessage::join( "\n", listLine );
             }
@@ -200,7 +206,7 @@ namespace sw
         vector<string> listStat;
         for ( const StatValue& stat : stats.getValues() )
         {
-            listStat.push_back( SW_LOCALIZED_MESSAGE( "Inventory", "StatLine" ).addKey( "stat", stat._name.c_str() ).addDecimal( "value", static_cast<float64>( stat._value ) ).str() );
+            listStat.push_back( InventoryScreenInternal::makeStatLine( stat ) );
         }
         _viewModel.setStats( LocalizedMessage::join( "  ", listStat ) );
         StringBuilder<constant::buffer::kMax128> weightBuilder;
@@ -215,11 +221,9 @@ namespace sw
 
     void InventoryScreen::refreshDetails()
     {
-        UISubsystem* pUI = getUISystem();
-        if ( pUI == nullptr )
+        if ( getUISystem() == nullptr )
             return;
-        const UIFocusManager& focus    = pUI->getInputRouter().getFocusManager();
-        const Widget*         pFocused = focus.getFocusedTree() == &getTree() ? getTree().findWidgetByID( focus.getFocusedWidget() ) : nullptr;
+        const Widget* pFocused = findFocusedWidget();
         _viewModel.setDetails( pFocused != nullptr ? pFocused->getTooltip() : string{} );
     }
 
@@ -475,12 +479,11 @@ namespace sw
 
     void InventoryScreen::onQuantityChosen( UISubsystem& ui, UIScreenHandle screen, InventoryCommand command, ConfirmDialogResult result, int32 count )
     {
-        UIScreen*  pScreen     = ui.findScreen( screen );
-        const bool bScreenOpen = pScreen != nullptr && pScreen->isClosing() == false;
-        if ( result != ConfirmDialogResult::Accepted || bScreenOpen == false )
+        InventoryScreen* const pScreen = ui.findOpenScreen<InventoryScreen>( screen );
+        if ( result != ConfirmDialogResult::Accepted || pScreen == nullptr )
             return;
         command._count = count;
-        (void)static_cast<InventoryScreen&>( *pScreen ).run( command );
+        (void)pScreen->run( command );
     }
 
     bool InventoryScreen::onBack()
@@ -505,12 +508,9 @@ namespace sw
     {
         if ( action != hashed_string( UIActionName::kContextMenu ) )
             return UIScreen::onUnhandledAction( action );
-        UISubsystem* pUI = getUISystem();
-        if ( pUI == nullptr )
+        if ( getUISystem() == nullptr )
             return false;
-        const UIFocusManager&      focus    = pUI->getInputRouter().getFocusManager();
-        const Widget*              pFocused = focus.getFocusedTree() == &getTree() ? getTree().findWidgetByID( focus.getFocusedWidget() ) : nullptr;
-        const InventorySlotWidget* pSlot    = castTo<InventorySlotWidget>( pFocused );
+        const InventorySlotWidget* pSlot = castTo<InventorySlotWidget>( findFocusedWidget() );
         if ( pSlot == nullptr )
             return false;
         openActions( pSlot->getBagSlot() );

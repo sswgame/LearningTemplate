@@ -129,10 +129,10 @@ namespace sw
 
     void ShopScreen::onConfirmed( UISubsystem& ui, UIScreenHandle shop, const ShopOffer& confirmed, ConfirmDialogResult result )
     {
-        UIScreen* pScreen = ui.findScreen( shop );
-        if ( pScreen == nullptr || pScreen->isClosing() )
+        ShopScreen* const pScreen = ui.findOpenScreen<ShopScreen>( shop );
+        if ( pScreen == nullptr )
             return;
-        ShopScreen& screen = static_cast<ShopScreen&>( *pScreen );
+        ShopScreen& screen = *pScreen;
         screen._bBusy      = SW_FALSE;
         screen.rebuild(); // 확인 창이 떠 있던 동안의 공급자 목록으로 맞춘다
         if ( result != ConfirmDialogResult::Accepted || screen._pProvider == nullptr )
@@ -156,10 +156,10 @@ namespace sw
     {
         SW_LOG_INFO_ID( "ShopScreen.PurchaseFinished", "Shop: purchase of '%#' x%# finished: %# (paid %#, receipt %#)", receipt._offerID.c_str(), receipt._count,
                         getEnumName( receipt._status ), receipt._paid, receipt._receiptID.c_str() );
-        UIScreen* pScreen = ui.findScreen( shop );
-        if ( pScreen == nullptr || pScreen->isClosing() )
+        ShopScreen* const pScreen = ui.findOpenScreen<ShopScreen>( shop );
+        if ( pScreen == nullptr )
             return; // 답이 오기 전에 화면을 닫았다 — 정본은 공급자다
-        static_cast<ShopScreen&>( *pScreen ).applyReceipt( receipt );
+        pScreen->applyReceipt( receipt );
     }
 
     void ShopScreen::applyReceipt( const ShopPurchaseReceipt& receipt )

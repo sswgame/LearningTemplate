@@ -132,24 +132,18 @@ namespace sw
 namespace sw
 {
     GameModeInput::GameModeInput( const GameInputView& live, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser )
-        : _pLive{ &live }
-        , _pRecorded{ nullptr }
-        , _outIntent{ outIntent }
-        , _pDevices{ pDevices }
-        , _manager{ manager }
-        , _localUser{ localUser }
-        , _listSlot{}
-        , _buttonCount{ 0 }
-        , _eventCount{ 0 }
-        , _valueCount{ 0 }
-        , _bMoveUsed{ SW_FALSE }
-        , _bCursorRead{ SW_FALSE }
+        : GameModeInput( &live, nullptr, outIntent, pDevices, manager, localUser )
     {
     }
 
     GameModeInput::GameModeInput( const ControlIntent& recorded, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser )
-        : _pLive{ nullptr }
-        , _pRecorded{ &recorded }
+        : GameModeInput( nullptr, &recorded, outIntent, pDevices, manager, localUser )
+    {
+    }
+
+    GameModeInput::GameModeInput( const GameInputView* pLive, const ControlIntent* pRecorded, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser )
+        : _pLive{ pLive }
+        , _pRecorded{ pRecorded }
         , _outIntent{ outIntent }
         , _pDevices{ pDevices }
         , _manager{ manager }

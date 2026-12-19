@@ -23,6 +23,7 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class MinimapMarkerComponent;
+    class SceneComponent;
 
     /** @brief 표시 하나가 미니맵에 놓일 자리입니다(패널 가운데 기준, 오른쪽 · 아래가 +). */
     struct MinimapPlacement
@@ -54,8 +55,8 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        /** @brief 표시 @p target(월드)이 놓일 자리입니다. @p yaw 는 위로 둘 방향(라디안, 0 = +Z), @p halfSize 는 패널의 반 크기입니다. */
-        [[nodiscard]] static MinimapPlacement computePlacement( const float3& center, float32 yaw, float32 range, const float2& halfSize, const float3& target );
+        /** @brief 표시 @p target(월드)이 놓일 자리(패널 반 크기의 비율)입니다. @p yaw 는 위로 둘 방향(라디안, 0 = +Z)입니다. */
+        [[nodiscard]] static MinimapPlacement computePlacement( const float3& center, float32 yaw, float32 range, const float3& target );
         /** @brief 지금 보는 폰의 자리 · 방향에서 @p marker 가 놓일 자리입니다(패널 반 크기의 비율). 위치가 없으면 범위 밖입니다. */
         [[nodiscard]] MinimapPlacement computeMarkerPlacement( const MinimapMarkerComponent& marker ) const;
         /** @brief HUD 문서의 미니맵 패널입니다. 화면이 없으면 nullptr 입니다. */
@@ -68,6 +69,8 @@ namespace sw
         const GameObject* findFollowTarget() const;
         /** @brief 위로 둘 방향(라디안, 0 = +Z)입니다. */
         [[nodiscard]] float32 computeYaw() const;
+        /** @brief @p pRoot(따라가는 대상의 씬 컴포넌트) 자리 · @p yaw 에서 @p pTarget 이 놓일 자리입니다. 둘 중 하나가 없으면 범위 밖입니다. */
+        [[nodiscard]] MinimapPlacement placeTarget( const SceneComponent* pRoot, float32 yaw, const SceneComponent* pTarget ) const;
         /** @brief 캡처 카메라를 이 오브젝트 위에서 내려다보게 놓습니다(높이는 카메라의 것). */
         void placeCaptureCamera( GameObjectManager& manager ) const;
 

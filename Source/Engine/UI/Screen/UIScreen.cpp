@@ -7,9 +7,11 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/UI/Binding/UIBindingManager.h"
+#include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
 namespace sw
@@ -49,6 +51,14 @@ namespace sw
     bool UIScreen::canTakeFocus() const
     {
         return _desc._bTakesFocus && _desc._layer != UILayer::HUD && _desc._layer != UILayer::Overlay;
+    }
+
+    const Widget* UIScreen::findFocusedWidget() const
+    {
+        if ( _pUISystem == nullptr )
+            return nullptr;
+        const UIFocusManager& focus = _pUISystem->getInputRouter().getFocusManager();
+        return focus.getFocusedTree() == &_tree ? _tree.findWidgetByID( focus.getFocusedWidget() ) : nullptr;
     }
 
     void UIScreen::close()

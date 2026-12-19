@@ -70,6 +70,8 @@ namespace sw
         const UIScreenDef& getDesc() const { return _desc; }
         UIScreenHandle     getHandle() const { return _handle; }
         UISubsystem*       getUISystem() const { return _pUISystem; }
+        /** @brief 이 화면 트리에서 포커스를 가진 위젯입니다. 포커스가 다른 화면에 있거나 UI 시스템에 묶이지 않았으면 nullptr 입니다. */
+        const Widget* findFocusedWidget() const;
         /** @brief 포커스와 UI 액션을 받는 화면이면 true 입니다. 성질이 그렇고 HUD 나 오버레이 레이어가 아니어야 합니다. */
         bool canTakeFocus() const;
         /** @brief 포인터 이벤트를 받는 화면이면 true 입니다. 오버레이 레이어(알림)와 레이어 가시성 요청으로 숨긴 화면은 받지 않습니다. */
