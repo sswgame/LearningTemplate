@@ -182,14 +182,15 @@ namespace sw
         return best;
     }
 
-    void SurfaceBVH::collectHits( const float3& origin, const float3& direction, float32 maxDistance, vector<GeometryRayHit>& outListHit, uint16 partFilter ) const
+    void SurfaceBVH::collectHits( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch, vector<GeometryRayHit>& outListHit,
+                                  uint16 partFilter ) const
     {
         outListHit.clear();
         const float3 unitDirection = CharacterGeometryUtil::makeUnitOr( direction, float3::Zero );
         if ( unitDirection == float3::Zero )
             return;
-        _tree.queryRay( origin, unitDirection, maxDistance, _listScratchHandle );
-        for ( const SlotHandle handle : _listScratchHandle )
+        _tree.queryRay( origin, unitDirection, maxDistance, inoutListScratch );
+        for ( const SlotHandle handle : inoutListScratch )
         {
             const uint32   globalTriangle = handle.index();
             const Surface& surface        = _listSurface[_listTriangleSurface[globalTriangle]];
