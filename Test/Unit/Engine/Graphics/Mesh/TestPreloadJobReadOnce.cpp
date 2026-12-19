@@ -63,22 +63,6 @@ namespace
         mutable atomic<uint32>    _readCount;
     };
 
-    /** @brief 가짜 소스를 지금 소스로 걸고, 사라질 때 이전 소스로 되돌립니다. */
-    class ScopedContentFileSource
-    {
-    public:
-        explicit ScopedContentFileSource( const IContentFileSource& source )
-            : _pPrevious{ IContentFileSource::exchangeCurrent( &source ) }
-        {
-        }
-        ~ScopedContentFileSource() { (void)IContentFileSource::exchangeCurrent( _pPrevious ); }
-        ScopedContentFileSource( const ScopedContentFileSource& )            = delete;
-        ScopedContentFileSource& operator=( const ScopedContentFileSource& ) = delete;
-
-    private:
-        const IContentFileSource* _pPrevious;
-    };
-
     /** @brief 삼각형 하나짜리 `.mesh` 내용입니다. */
     MeshAssetData makeTriangle()
     {
@@ -115,7 +99,7 @@ SW_TEST_CASE( PreloadJobTest, PinnedAssetIsReadOnce )
     const string path = test::ScopedScratchDomain::makeID( kFileName ).str();
 
     const CountingContentFileSource counter{ IContentFileSource::getCurrent(), kFileName };
-    const ScopedContentFileSource   bind{ counter };
+    const IContentFileSource::CurrentSubscription bind = IContentFileSource::setCurrent( &counter );
 
     AssetStreamingQueueSubsystem queue;
     queue.initialize();

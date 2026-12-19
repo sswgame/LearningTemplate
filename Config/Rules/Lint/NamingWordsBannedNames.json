@@ -1,7 +1,8 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
-    "basic_hashed_string": "hashed_string — 글자 · 길이 형식이 하나뿐이라 템플릿이 아닌 클래스이고 intern 표는 hashed_string.cpp 에 있다(감사 ST-01, 2026-12-19)",
+    "exchangeCurrent": "IContentFileSource::setCurrent — 지금 소스 칸은 ObserverSlot 구독이라 앞 값을 손으로 되돌리지 않는다(감사 FIO-09, 2026-12-19)",
+    "basic_hashed_string":"hashed_string — 글자 · 길이 형식이 하나뿐이라 템플릿이 아닌 클래스이고 intern 표는 hashed_string.cpp 에 있다(감사 ST-01, 2026-12-19)",
     "computePunctualDistanceFalloff": "ShadingMath::computeRadiusFalloff — 점 · 스폿 광원의 거리 감쇠는 함수 하나다(병합 단일화, 2026-12-19)",
     "kPunctualLightMinDistance": "kLightFalloffEpsilon — 거리 감쇠의 0 나눗셈 하한은 상수 하나다(병합 단일화, 2026-12-19)",
     "makeAssetCommandTarget": "EditorCommandSubsystem::makeAssetTarget — 에셋 명령 대상 만들기는 명령 서브시스템 하나가 한다(병합 단일화, 2026-12-19)",
@@ -781,7 +782,7 @@
     "ProcessSession": "Process::getSessionID",
     "StandardOutput": "Process::writeStandardOutput",
     "NamedValueUtil": "NamedValue<T>::find — 표 찾기는 줄 형식의 정적 멤버다",
-    "ContentFileSource": "IContentFileSource::getCurrent · exchangeCurrent — 콘텐츠 소스 자리는 그 인터페이스의 정적 멤버다(2026-11-26)",
+    "ContentFileSource": "IContentFileSource::getCurrent · setCurrent — 콘텐츠 소스 자리는 그 인터페이스의 정적 멤버다(2026-11-26)",
     "findPassDescByType": "RenderPipelineAsset::findUniquePass<종류>() — 종류 하나의 패스는 여러 번 두는 종류를 컴파일 때 거절하는 조회로만 찾는다(RenderPassKindInfo::isRepeatableViewPass)",
     "kRepeatable": "RenderPassKindInfo::isRepeatableViewPass — 여러 번 두는 종류는 컴파일 때 보는 constexpr 판정이다",
     "shouldDrawMaterial": "MaterialPassFilter::shouldDraw — 머티리얼 거르기는 패스 서술이 덮는 값이다(RenderGraphPassDesc::_resolvedMaterialFilter, 표 기본값은 RenderPassKindInfo::getDefaultMaterialFilter)",
@@ -7175,7 +7176,7 @@
     "bindRenderThread": "attachRenderThread — attachRenderThread — 스레드 · 소켓 · 계층에 붙이는 일은 attach/detach(언리얼 AttachToThread · AttachToComponent, bind 는 GPU 자원 · 입력 키만)(2026-12-02)(2026-12-02)",
     "bindSocketParts": "attachSocketParts — attachSocketParts — 스레드 · 소켓 · 계층에 붙이는 일은 attach/detach(언리얼 AttachToThread · AttachToComponent, bind 는 GPU 자원 · 입력 키만)(2026-12-02)(2026-12-02)",
     "bindLogContext": "setLogContext — setLogContext — 값 하나를 바꿔 끼우는 세터는 set(bind 는 GPU 자원 · 입력 키만)(2026-12-02)(2026-12-02)",
-    "bindCurrent": "exchangeCurrent — exchangeCurrent — 값 하나를 바꿔 끼우는 세터는 set(bind 는 GPU 자원 · 입력 키만)(2026-12-02)(2026-12-02)",
+    "bindCurrent": "setCurrent — 값 하나를 바꿔 끼우는 세터는 set(bind 는 GPU 자원 · 입력 키만)(2026-12-02)(2026-12-02)",
     "bindOutputFolder": "setOutputFolder — setOutputFolder — 값 하나를 바꿔 끼우는 세터는 set(bind 는 GPU 자원 · 입력 키만)(2026-12-02)(2026-12-02)",
     "bindExternalTargets": "resolveExternalTargets — resolveExternalTargets — 리그 바깥 대상을 이름으로 찾아 잇는 일은 resolve(bind 는 GPU 자원 · 입력 키만)(2026-12-02)(2026-12-02)",
     "bindRoles": "assignRoles — assignRoles — 역할마다 애니메이터를 정하는 일은 assign(bind 는 GPU 자원 · 입력 키만)(2026-12-02)(2026-12-02)",

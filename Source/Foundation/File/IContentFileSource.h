@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
@@ -49,11 +50,14 @@ namespace sw
          * @details 기본은 플랫폼 것이다(데스크톱은 `DiskContentFileSource`. Android · 웹은 그 플랫폼의 기동이 소스를 건 뒤에 읽는다).
          */
         SW_API static const IContentFileSource& getCurrent();
+
+        /** @brief 지금 소스를 거는 칸의 구독입니다. 구독이 사라지면 칸이 비어 플랫폼 기본으로 돌아갑니다. */
+        using CurrentSubscription = ObserverSlot<const IContentFileSource>::Subscription;
         /**
-         * @brief 소스를 바꾸고 이전 것을 돌려줍니다. nullptr 이면 플랫폼 기본으로 돌아갑니다. 읽기 스레드가 돌기 전(기동)이나 테스트에서만 부릅니다.
-         * @param pSource 호출자가 소유한다. 다시 바꿀 때까지 살아 있어야 한다.
+         * @brief @p pSource 를 지금 소스로 겁니다. 이미 걸려 있으면 이중 등록 단언이고 빈 구독입니다(덮어쓰지 않는다). 읽기 스레드가 돌기 전(기동)이나 테스트에서만 부릅니다.
+         * @param pSource 호출자가 소유한다. 구독보다 오래 살아야 한다.
          */
-        SW_API static const IContentFileSource* exchangeCurrent( const IContentFileSource* pSource );
+        [[nodiscard]] SW_API static CurrentSubscription setCurrent( const IContentFileSource* pSource );
     };
 } // namespace sw
 

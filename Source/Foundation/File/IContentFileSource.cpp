@@ -11,7 +11,8 @@ namespace sw
 {
     namespace
     {
-        const IContentFileSource* s_pContentFileSource = nullptr;
+        /** @brief 지금 소스 칸입니다. 읽기 스레드가 압축 · 팩 읽기 중에 읽어 원자 칸이다(`CompressionCodecRegistrySubsystem` 의 활성 칸과 같은 형식). */
+        ObserverSlot<const IContentFileSource> s_currentSourceSlot{};
 
         struct ContentFileSourceInternal
         {
@@ -144,8 +145,9 @@ namespace sw
 
     const IContentFileSource& IContentFileSource::getCurrent()
     {
-        if ( s_pContentFileSource != nullptr )
-            return *s_pContentFileSource;
+        const IContentFileSource* const pSource = s_currentSourceSlot.get();
+        if ( pSource != nullptr )
+            return *pSource;
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
         static const DiskContentFileSource s_diskSource;
         return s_diskSource;
@@ -157,10 +159,8 @@ namespace sw
 #endif
     }
 
-    const IContentFileSource* IContentFileSource::exchangeCurrent( const IContentFileSource* pSource )
+    IContentFileSource::CurrentSubscription IContentFileSource::setCurrent( const IContentFileSource* pSource )
     {
-        const IContentFileSource* const pPrevious = s_pContentFileSource;
-        s_pContentFileSource                      = pSource;
-        return pPrevious;
+        return s_currentSourceSlot.bind( pSource );
     }
 } // namespace sw

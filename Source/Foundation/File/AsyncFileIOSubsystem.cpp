@@ -3,6 +3,7 @@
 #include "Foundation/File/AsyncFileIOSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/Concurrency/thread.h"
@@ -105,6 +106,12 @@ namespace sw
         , _doneSignal{}
     {
     }
+
+    uint64 AsyncReadRequest::nextChunkBytes() const
+    {
+        const uint64 remaining = _size - _bytesDone;
+        return remaining < constant::file::kMaxFileReadChunkBytes ? remaining : constant::file::kMaxFileReadChunkBytes;
+    }
 } // namespace sw
 
 namespace sw
@@ -184,7 +191,7 @@ namespace sw
             return false;
         if ( _pOpenFile->_pMemoryBytes != nullptr )
         {
-            std::memcpy( pDestination, _pOpenFile->_pMemoryBytes->data() + offset, size );
+            Memory::copy( pDestination, _pOpenFile->_pMemoryBytes->data() + offset, size );
             return true;
         }
         SW_LOG_ASSERT( DiskIOForbiddenScope::isActive() == false, "Disk IO inside a section that forbids it (render thread packet): %#", _pOpenFile->_path );
@@ -424,11 +431,12 @@ namespace sw
         }
         request._result._offset = request._offset;
         request._bytesDone      = 0;
+        // 빈 구간 · 메모리 파일은 OS 에 넘길 것이 없다 — 여기서 끝낸다(세 백엔드 모두 `Pending` 이 아니면 바로 `finish` 한다).
+        if ( request._size == 0 )
+            return AsyncIOStatus::Succeeded;
         if ( request._pFile->_pMemoryBytes != nullptr )
         {
-            // OS 에 넘길 것이 없다 — 여기서 옮겨 끝낸다(세 백엔드 모두 `Pending` 이 아니면 바로 `finish` 한다).
-            if ( request._size != 0 )
-                std::memcpy( request._result._bytes.data(), request._pFile->_pMemoryBytes->data() + request._offset, static_cast<size_t>( request._size ) );
+            Memory::copy( request._result._bytes.data(), request._pFile->_pMemoryBytes->data() + request._offset, static_cast<size_t>( request._size ) );
             request._bytesDone = request._size;
             return AsyncIOStatus::Succeeded;
         }
@@ -653,10 +661,9 @@ namespace sw
                 if ( status == AsyncIOStatus::Pending )
                 {
                     size_t     readBytes{ 0 };
-                    const bool bRead = pRequest->_size == 0 ||
-                                       PlatformFileUtil::readNativeFileAt( pRequest->_pFile->_handle, pRequest->_offset, pRequest->_result._bytes.data(),
+                    const bool bRead = PlatformFileUtil::readNativeFileAt( pRequest->_pFile->_handle, pRequest->_offset, pRequest->_result._bytes.data(),
                                                                            static_cast<size_t>( pRequest->_size ), readBytes );
-                    status = IAsyncFileIOBackend::classifyReadResult( bRead, pRequest->_size == 0 ? 0 : readBytes, pRequest->_size );
+                    status           = IAsyncFileIOBackend::classifyReadResult( bRead, readBytes, pRequest->_size );
                 }
                 _pQueue->finish( pRequest, status );
             }
@@ -682,6 +689,14 @@ namespace sw
             return AsyncIOStatus::ReadFailed;
         // 열 때 측정한 크기 안의 구간인데 짧게 끝났다 — 그 사이 파일이 줄었다.
         return bytesDone == bytesRequested ? AsyncIOStatus::Succeeded : AsyncIOStatus::OutOfRange;
+    }
+
+    void IAsyncFileIOBackend::wakeAndJoin( thread& ioThread )
+    {
+        if ( ioThread.joinable() == false )
+            return;
+        wake();
+        ioThread.join();
     }
 } // namespace sw
 

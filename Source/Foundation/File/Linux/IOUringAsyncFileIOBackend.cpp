@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Base/Constants.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/thread.h"
 
@@ -192,14 +191,7 @@ namespace sw
             return true;
         }
 
-        void stop() override
-        {
-            if ( _thread.joinable() )
-            {
-                wake();
-                _thread.join();
-            }
-        }
+        void stop() override { wakeAndJoin( _thread ); }
 
         void wake() override
         {
@@ -296,11 +288,6 @@ namespace sw
                     _pQueue->finish( pRequest, prepareStatus );
                     continue;
                 }
-                if ( pRequest->_size == 0 )
-                {
-                    _pQueue->finish( pRequest, AsyncIOStatus::Succeeded );
-                    continue;
-                }
                 // 완료 항목이 올 때까지 커널이 연산을 쥔다. 목록이 소유하고 완료 처리(`finish`)가 지운다.
                 if ( pushReadSqe( _listOperation.add( std::move( pRequest ) ) ) == false )
                     return;
@@ -311,8 +298,7 @@ namespace sw
         [[nodiscard]] bool pushReadSqe( IOUringReadOperation* pOperation )
         {
             AsyncReadRequest& request    = *pOperation->_pRequest;
-            const uint64      remaining  = request._size - request._bytesDone;
-            const uint64      chunkBytes = remaining < constant::file::kMaxFileReadChunkBytes ? remaining : constant::file::kMaxFileReadChunkBytes;
+            const uint64      chunkBytes = request.nextChunkBytes();
             pOperation->_iov.iov_base    = request._result._bytes.data() + request._bytesDone;
             pOperation->_iov.iov_len     = static_cast<size_t>( chunkBytes );
 
@@ -427,7 +413,7 @@ namespace sw
             else
             {
                 request._bytesDone += static_cast<uint64>( result );
-                const bool bMoreToRead = result > 0 && request._bytesDone < request._size;
+                const bool bMoreToRead = request.hasMoreToRead( static_cast<uint64>( result ) );
                 if ( bMoreToRead && _bRingFailed )
                 {
                     _listOperation.finish( pOperation, AsyncIOStatus::ReadFailed ); // 링이 실패했다 — 이어 읽기를 걸지 않는다
@@ -490,9 +476,6 @@ namespace sw
         /// @brief 커널에 건 읽기 연산(소유). 링이 실패하면 이 목록을 모두 끝내야 스레드가 빠져나간다(`failRing`).
         AsyncReadOperationList<IOUringReadOperation> _listOperation;
         uint8                                        _bRingFailed : 1; ///< 제출이 다시 할 수 없는 오류를 냈다 — 새 SQE 를 채우지 않는다
-
-        /// @brief 링이 실패한 뒤 커널에 걸린 읽기의 완료를 기다리는 시한입니다. 지나면 남은 연산 · 버퍼를 새게 두고 링을 닫는다.
-        static constexpr Duration kFailureReap = Duration::fromSeconds( 5 );
     };
 } // namespace sw
     #endif // SW_HAS_IO_URING

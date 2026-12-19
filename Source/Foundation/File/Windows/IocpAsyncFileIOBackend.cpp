@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Base/Constants.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/Windows/ScopedWindowsHandle.h"
 #include "Core/Concurrency/thread.h"
@@ -48,8 +47,6 @@ namespace sw
         static constexpr ULONG_PTR kReadKey = 2;
         /** @brief 핸들을 포트에 묶지 못했다는 표식입니다(오버랩드로 열지 않은 핸들). 그 파일은 동기로 읽는다. */
         static inline void* const kUnbindablePort = reinterpret_cast<void*>( static_cast<uintptr_t>( 1 ) );
-        /** @brief 포트가 실패한 뒤 취소한 읽기를 OS 가 놓기를 기다리는 시한입니다. 지나면 남은 연산 · 버퍼를 새게 두고 실패로 끝낸다(종료가 무기한 멈추지 않게). */
-        static constexpr Duration kFailureReap = Duration::fromSeconds( 5 );
 
     public:
         explicit IocpAsyncFileIOBackend( AsyncFileIOQueue& queue )
@@ -78,14 +75,7 @@ namespace sw
             return true;
         }
 
-        void stop() override
-        {
-            if ( _thread.joinable() )
-            {
-                wake();
-                _thread.join();
-            }
-        }
+        void stop() override { wakeAndJoin( _thread ); }
 
         void wake() override
         {
@@ -181,11 +171,6 @@ namespace sw
                 _pQueue->finish( pRequest, prepareStatus );
                 return;
             }
-            if ( pRequest->_size == 0 )
-            {
-                _pQueue->finish( pRequest, AsyncIOStatus::Succeeded );
-                return;
-            }
             if ( associateWithPort( *pRequest->_pFile ) == false )
             {
                 // 다른 매니저의 포트에 묶인 핸들이다 — 이 스레드에서 동기로 읽는다(결과는 같고 겹치지만 않는다).
@@ -204,8 +189,7 @@ namespace sw
         void issueRead( IocpReadOperation* pOperation )
         {
             AsyncReadRequest& request    = *pOperation->_pRequest;
-            const uint64      remaining  = request._size - request._bytesDone;
-            const uint64      chunkBytes = remaining < constant::file::kMaxFileReadChunkBytes ? remaining : constant::file::kMaxFileReadChunkBytes;
+            const uint64      chunkBytes = request.nextChunkBytes();
             const uint64      position   = request._offset + request._bytesDone;
 
             Memory::set( &pOperation->_overlapped, 0, sizeof( pOperation->_overlapped ) );
@@ -229,7 +213,7 @@ namespace sw
             AsyncReadRequest& request = *pOperation->_pRequest;
             request._bytesDone += transferredBytes;
 
-            const bool bMoreToRead = errorCode == ERROR_SUCCESS && transferredBytes > 0 && request._bytesDone < request._size;
+            const bool bMoreToRead = errorCode == ERROR_SUCCESS && request.hasMoreToRead( transferredBytes );
             if ( bMoreToRead && request._bCancelRequested.load( std::memory_order_acquire ) == false )
             {
                 issueRead( pOperation );

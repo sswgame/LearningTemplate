@@ -124,14 +124,16 @@ SW_TEST_CASE( ContentFileSourceTest, MemoryFileGoesThroughAsyncFileIO )
     }
 }
 
-/** @brief [ContentFileSourceTest] 건 소스가 지금 소스이고, 놓으면 플랫폼 기본으로 돌아갑니다. */
+/** @brief [ContentFileSourceTest] 건 소스가 지금 소스이고, 구독이 사라지면 플랫폼 기본으로 돌아갑니다. 걸린 칸에 다시 걸면 덮어쓰지 않습니다. */
 SW_TEST_CASE( ContentFileSourceTest, BindReplacesTheCurrentSource )
 {
     const IContentFileSource&     platformSource = IContentFileSource::getCurrent();
     const MemoryContentFileSource source         = Util::makeSource();
-    const IContentFileSource*     pPrevious      = IContentFileSource::exchangeCurrent( &source );
-    SW_EXPECT_TRUE( IContentFileSource::getCurrent().isFile( makeRootedPath( "packs/a.pack" ) ) );
-    (void)IContentFileSource::exchangeCurrent( pPrevious );
+    {
+        const IContentFileSource::CurrentSubscription binding = IContentFileSource::setCurrent( &source );
+        SW_EXPECT_TRUE( binding.isActive() );
+        SW_EXPECT_TRUE( IContentFileSource::getCurrent().isFile( makeRootedPath( "packs/a.pack" ) ) );
+    }
     SW_EXPECT_TRUE( &IContentFileSource::getCurrent() == &platformSource );
 }
 
