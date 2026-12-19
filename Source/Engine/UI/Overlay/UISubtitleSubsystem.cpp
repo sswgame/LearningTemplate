@@ -11,6 +11,7 @@
 #include "Engine/Audio/AudioPublishedState.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
@@ -251,7 +252,7 @@ namespace sw
     {
         if ( _bDocumentFailed )
             return false;
-        const string& documentPath = _pUI->getEngineDocuments()._subtitles;
+        const string& documentPath = _pUI->getEngineDefaultAssets()._uiSubtitles.get();
         _screen                    = UIOwnedScreen( *_pUI, _pUI->openScreen( documentPath ) );
         UIScreen* pScreen          = _screen.find();
         if ( pScreen == nullptr )

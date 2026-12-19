@@ -9,6 +9,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Graphics/Material/MaterialStandardProperty.h"
@@ -126,7 +127,7 @@ namespace sw
 
     void WidgetComponent::createDocumentContent( UIWidgetComponentSubsystem& service )
     {
-        const string_view path = _documentPath.empty() ? getDefaultDocument( service.getEngineDocuments() ) : string_view{ _documentPath.path() };
+        const string_view path = _documentPath.empty() ? getDefaultDocument( service.getEngineDefaultAssets() ) : string_view{ _documentPath.path() };
         if ( path.empty() )
             return;
         unique_ptr<Widget> content = service.instantiateDocument( path );
@@ -137,7 +138,7 @@ namespace sw
         setContent( std::move( content ) );
     }
 
-    string_view WidgetComponent::getDefaultDocument( const UIEngineDocuments& documents ) const
+    string_view WidgetComponent::getDefaultDocument( const EngineDefaultAssets& documents ) const
     {
         (void)documents;
         return {};

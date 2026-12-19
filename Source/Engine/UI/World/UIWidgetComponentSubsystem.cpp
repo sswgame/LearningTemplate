@@ -79,10 +79,10 @@ namespace sw
         return kArrDependency;
     }
 
-    const UIEngineDocuments& UIWidgetComponentSubsystem::getEngineDocuments() const
+    const EngineDefaultAssets& UIWidgetComponentSubsystem::getEngineDefaultAssets() const
     {
         SW_ASSERT( _pUI != nullptr );
-        return _pUI->getEngineDocuments();
+        return _pUI->getEngineDefaultAssets();
     }
 
     unique_ptr<Widget> UIWidgetComponentSubsystem::instantiateDocument( string_view documentPath )

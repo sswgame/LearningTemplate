@@ -52,42 +52,6 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @struct UIEngineDocuments
-     * @brief 엔진 UI 문서 경로입니다. 기준은 `EngineDefaultAssets`(enginedefaultassets.xml)이고, UI 시스템은 기동 때 그 표에서 받는다(`UISubsystem::setEngineDocuments`).
-     * @details 코드에 기본 경로를 두지 않는다 — 받지 않은 묶음은 모두 비고, 빈 경로의 화면은 열리지 않는다(여는 쪽이 오류를 남긴다).
-     *          테스트도 같은 표(`test::getEngineDefaultAssets`)에서 받는다.
-     */
-    struct SW_API UIEngineDocuments
-    {
-        string _optionsRowBool;       ///< 옵션 메뉴 행 견본: 불리언
-        string _optionsRowInt;        ///< 옵션 메뉴 행 견본: 정수
-        string _optionsRowFloat;      ///< 옵션 메뉴 행 견본: 실수
-        string _optionsRowEnum;       ///< 옵션 메뉴 행 견본: 고르기(마우스 · 키보드)
-        string _optionsRowEnumPad;    ///< 옵션 메뉴 행 견본: 고르기(패드 탐색)
-        string _optionsRowKeyBinding; ///< 옵션 메뉴 행 견본: 키 바인딩
-        string _optionsRowString;     ///< 옵션 메뉴 행 견본: 글
-        string _settingsConfirm;      ///< 되돌리기 전 카운트다운 확인 창
-        string _settingsUnsaved;      ///< 저장하지 않고 닫을 때의 확인 창
-        string _confirmDialog;        ///< 공통 확인 대화 상자(`ConfirmDialogScreen`)
-        string _screenFade;           ///< 씬 이동 페이드 판(`LoadingScreenSubsystem`)
-        string _objectiveMarker;      ///< 목표 마커의 내용(`ObjectiveMarkerComponent`)
-        string _quantityDialog;       ///< 수량 대화 상자(`QuantityDialogScreen`)
-        string _mainMenu;             ///< 메인 메뉴(`MainMenuScreen`)
-        string _keyRebind;            ///< 키 바인딩을 받는 창
-        string _notifications;        ///< 알림 화면
-        string _notificationEntry;    ///< 알림 한 줄 견본
-        string _subtitles;            ///< 자막 화면
-        string _tooltip;              ///< 툴팁 화면(`UITooltipSubsystem`)
-        string _debugHUD;             ///< 디버그 HUD 설정 창(개발 빌드)
-
-        /** @brief 엔진 기본 에셋 표에서 경로를 옮겨 담습니다. */
-        static UIEngineDocuments makeFromDefaultAssets( const EngineDefaultAssets& assets );
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief UI 갱신(`UISubsystem::update`)의 정해진 자리에서 도는 UI 서비스의 함수 칸입니다. 인자는 실제 프레임 시간입니다 — 정지 메뉴 아래서도 흐르며, 게임과 같이 서야 하는 서비스(자막)는 정지 여부를 따로 받습니다. */
     using UIUpdateDelegate = MulticastDelegate<void( RealSeconds unscaledDeltaTime )>;
 
@@ -227,11 +191,14 @@ namespace sw
 
         // --- 엔진 기본 메뉴(옵션, 일시정지) ---------------------------------------------------
         /**
-         * @brief 엔진 UI 문서 경로(행 견본 · 확인 창 · 알림 · 자막 · 디버그 HUD)를 받습니다. 팩이 덮어쓰는 메뉴(옵션 · 일시정지)는 따로 받는다.
-         * @details 기동 단계 `UI` 가 엔진 기본 에셋 표에서 넘긴다. 받지 않으면 모두 비어 그 화면들은 열리지 않는다(코드에 기본 경로가 없다).
+         * @brief 엔진 UI 문서 경로(행 견본 · 확인 창 · 알림 · 자막 · 디버그 HUD — `_ui*` 칸)가 든 엔진 기본 에셋 표입니다. 팩이 덮어쓰는 메뉴(옵션 · 일시정지)는 따로 받는다.
+         * @details 기동(`initializeSubsystem`)이 엔진 서비스의 표를 든다. 기동 전에 부르면 단언한다(코드에 기본 경로가 없다).
          */
-        void                     setEngineDocuments( const UIEngineDocuments& documents ) { _engineDocuments = documents; }
-        const UIEngineDocuments& getEngineDocuments() const { return _engineDocuments; }
+        const EngineDefaultAssets& getEngineDefaultAssets() const
+        {
+            SW_ASSERT( _pEngineDefaultAssets != nullptr && "UISubsystem::getEngineDefaultAssets: 기동 전이다" );
+            return *_pEngineDefaultAssets;
+        }
         /** @brief 옵션 메뉴 문서입니다. 기동 단계 `UI` 가 팩 설정의 `_uiOptionsMenu`(필수)로 정한다. */
         const string& getOptionsMenuDocument() const { return _optionsMenuDocument; }
         void          setOptionsMenuDocument( string_view documentPath ) { _optionsMenuDocument = documentPath; }
@@ -508,7 +475,7 @@ namespace sw
         UIScreenHandle                                                 _activeScreen;
         vector<UIScreenHandle>                                         _listTickScratch;          ///< `updateScreens` 가 도는 번호입니다(프레임마다 다시 씁니다).
         vector<SwitchScreen>                                           _listSwitchScreen;         ///< 화면 스위치(`UIScreenSwitches`)마다 연 화면입니다(이름으로 찾습니다).
-        UIEngineDocuments                                              _engineDocuments;          ///< 엔진 UI 문서 경로입니다(`setEngineDocuments`).
+        const EngineDefaultAssets*                                     _pEngineDefaultAssets;     ///< 엔진 UI 문서 경로가 든 엔진 서비스의 표입니다(기동이 든다).
         string                                                         _optionsMenuDocument;      ///< 옵션 메뉴 문서입니다.
         string                                                         _pauseMenuDocument;        ///< 일시정지 메뉴 문서입니다(비면 일시정지 메뉴가 없습니다).
         uint32                                                         _textRevision;             ///< 마지막 바인딩 단계가 본 텍스트 버전입니다.

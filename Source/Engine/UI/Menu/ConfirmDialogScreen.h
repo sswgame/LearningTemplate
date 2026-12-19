@@ -84,7 +84,7 @@ namespace sw
         ~ConfirmDialogScreen() override;
 
         /**
-         * @brief 엔진 확인 대화 상자 문서(`UISubsystem::getEngineDocuments()._confirmDialog`)로 창을 엽니다.
+         * @brief 엔진 확인 대화 상자 문서(`UISubsystem::getEngineDefaultAssets()._uiConfirmDialog.get()`)로 창을 엽니다.
          * @details 글이 하나라도 비었거나 문서가 없으면 오류를 남기고 무효 핸들입니다(빈 단추를 띄우지 않는다). @p onResult 는 묶여 있어야 합니다.
          */
         [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, const ConfirmDialogDesc& desc, const ResultDelegate& onResult );

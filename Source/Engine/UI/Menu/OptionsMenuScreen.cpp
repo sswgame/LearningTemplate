@@ -8,6 +8,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
@@ -40,22 +41,22 @@ namespace sw
             static constexpr utf8 kTabClass[]                = "tab";
             static constexpr utf8 kSelectedTabClass[]        = "tab selected";
 
-            /** @brief 설정 종류 하나의 행 UI — 행 문서(엔진 UI 문서 묶음의 칸)와 값 위젯에 연결하는 필드(설정 바인딩 규약)입니다. */
+            /** @brief 설정 종류 하나의 행 UI — 행 문서(엔진 기본 에셋 표의 칸)와 값 위젯에 연결하는 필드(설정 바인딩 규약)입니다. */
             struct RowWidgetDesc
             {
-                const utf8* _pValueProperty;                         ///< 키 바인딩은 버튼이라 nullptr 입니다.
-                string UIEngineDocuments::* _pRowDocument;           ///< 마우스 · 키보드 모드의 행 문서 칸입니다.
-                string UIEngineDocuments::* _pNavigationRowDocument; ///< 패드 탐색 모드(`UIInputMode::Navigation`)의 행 문서 칸입니다.
+                const utf8* _pValueProperty;                             ///< 키 바인딩은 버튼이라 nullptr 입니다.
+                DataPath EngineDefaultAssets::* _pRowDocument;           ///< 마우스 · 키보드 모드의 행 문서 칸입니다.
+                DataPath EngineDefaultAssets::* _pNavigationRowDocument; ///< 패드 탐색 모드(`UIInputMode::Navigation`)의 행 문서 칸입니다.
             };
 
             /** @brief 종류마다 한 줄, 열거자 순서입니다(순서 · 줄 수가 틀리면 컴파일되지 않는다). 경로 값은 엔진 기본 에셋 표에 있다. */
             static constexpr EnumArray<UserSettingKind, RowWidgetDesc> kArrRowWidget = makeKeyedEnumTable<UserSettingKind, RowWidgetDesc>( {
-                {      UserSettingKind::Bool,         { "_bChecked", &UIEngineDocuments::_optionsRowBool, &UIEngineDocuments::_optionsRowBool }},
-                {       UserSettingKind::Int,              { "_value", &UIEngineDocuments::_optionsRowInt, &UIEngineDocuments::_optionsRowInt }},
-                {     UserSettingKind::Float,          { "_value", &UIEngineDocuments::_optionsRowFloat, &UIEngineDocuments::_optionsRowFloat }},
-                {      UserSettingKind::Enum, { "_selectedIndex", &UIEngineDocuments::_optionsRowEnum, &UIEngineDocuments::_optionsRowEnumPad }},
-                {UserSettingKind::KeyBinding, { nullptr, &UIEngineDocuments::_optionsRowKeyBinding, &UIEngineDocuments::_optionsRowKeyBinding }},
-                {    UserSettingKind::String,         { "_text", &UIEngineDocuments::_optionsRowString, &UIEngineDocuments::_optionsRowString }},
+                {      UserSettingKind::Bool,         { "_bChecked", &EngineDefaultAssets::_uiOptionsRowBool, &EngineDefaultAssets::_uiOptionsRowBool }},
+                {       UserSettingKind::Int,              { "_value", &EngineDefaultAssets::_uiOptionsRowInt, &EngineDefaultAssets::_uiOptionsRowInt }},
+                {     UserSettingKind::Float,          { "_value", &EngineDefaultAssets::_uiOptionsRowFloat, &EngineDefaultAssets::_uiOptionsRowFloat }},
+                {      UserSettingKind::Enum, { "_selectedIndex", &EngineDefaultAssets::_uiOptionsRowEnum, &EngineDefaultAssets::_uiOptionsRowEnumPad }},
+                {UserSettingKind::KeyBinding, { nullptr, &EngineDefaultAssets::_uiOptionsRowKeyBinding, &EngineDefaultAssets::_uiOptionsRowKeyBinding }},
+                {    UserSettingKind::String,         { "_text", &EngineDefaultAssets::_uiOptionsRowString, &EngineDefaultAssets::_uiOptionsRowString }},
             } );
 
             static const RowWidgetDesc& getRowWidget( UserSettingKind type ) { return kArrRowWidget[type]; }
@@ -109,10 +110,10 @@ namespace sw
         return pScreen->getHandle();
     }
 
-    const string& OptionsMenuScreen::findRowDocument( const UIEngineDocuments& documents, const UserSettingDef& setting, UIInputMode mode )
+    const string& OptionsMenuScreen::findRowDocument( const EngineDefaultAssets& documents, const UserSettingDef& setting, UIInputMode mode )
     {
         const OptionsMenuScreenInternal::RowWidgetDesc& rowWidget = OptionsMenuScreenInternal::getRowWidget( setting._type );
-        return documents.*( mode == UIInputMode::Navigation ? rowWidget._pNavigationRowDocument : rowWidget._pRowDocument );
+        return ( documents.*( mode == UIInputMode::Navigation ? rowWidget._pNavigationRowDocument : rowWidget._pRowDocument ) ).get();
     }
 
     bool OptionsMenuScreen::onCommand( const hashed_string& command, Widget& source )
@@ -155,7 +156,7 @@ namespace sw
             {
                 const bool bOpenRebindPrompt = row._value == source.getID() && pUI != nullptr && _pSettings != nullptr && isPromptOpen() == false;
                 if ( bOpenRebindPrompt )
-                    _promptScreen = KeyRebindScreen::open( *pUI, *_pSettings, row._settingID, pUI->getEngineDocuments()._keyRebind );
+                    _promptScreen = KeyRebindScreen::open( *pUI, *_pSettings, row._settingID, pUI->getEngineDefaultAssets()._uiKeyRebind.get() );
             }
             return true;
         }
@@ -238,7 +239,7 @@ namespace sw
         UISubsystem*                  pUI                = getUISystem();
         const bool                    bOpenConfirmPrompt = result._bAwaitingConfirm && pUI != nullptr && isPromptOpen() == false;
         if ( bOpenConfirmPrompt )
-            _promptScreen = SettingsConfirmScreen::open( *pUI, *_pSettings, pUI->getEngineDocuments()._settingsConfirm );
+            _promptScreen = SettingsConfirmScreen::open( *pUI, *_pSettings, pUI->getEngineDefaultAssets()._uiSettingsConfirm.get() );
         if ( result._bNeedsRestart && pUI != nullptr )
         {
             UINotificationDef notification{};
@@ -322,7 +323,7 @@ namespace sw
         UISubsystem* pUI = getUISystem();
         if ( pUI == nullptr )
             return false;
-        const string&                                     documentPath = findRowDocument( pUI->getEngineDocuments(), setting, pUI->getInputRouter().getInputMode() );
+        const string&                                     documentPath = findRowDocument( pUI->getEngineDefaultAssets(), setting, pUI->getInputRouter().getInputMode() );
         UIDocumentCacheSubsystem&                         documents    = engine::getSubsystem<UIDocumentCacheSubsystem>();
         const expected<shared_ptr<const UIDocumentAsset>> document     = documents.acquireDocument( documentPath );
         vector<UIBindingDef>                              listBinding;
@@ -416,7 +417,7 @@ namespace sw
         UISubsystem* pUI = getUISystem();
         if ( pUI == nullptr || isPromptOpen() )
             return;
-        _promptScreen     = pUI->openScreen( pUI->getEngineDocuments()._settingsUnsaved );
+        _promptScreen     = pUI->openScreen( pUI->getEngineDefaultAssets()._uiSettingsUnsaved.get() );
         UIScreen* pPrompt = pUI->findScreen( _promptScreen );
         if ( pPrompt == nullptr )
             return;

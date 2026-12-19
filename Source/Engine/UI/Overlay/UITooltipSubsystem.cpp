@@ -8,6 +8,7 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Screen/UIScreen.h"
@@ -157,7 +158,7 @@ namespace sw
         {
             if ( _bDocumentFailed )
                 return;
-            const string& documentPath = _pUI->getEngineDocuments()._tooltip;
+            const string& documentPath = _pUI->getEngineDefaultAssets()._uiTooltip.get();
             _screen                    = UIOwnedScreen( *_pUI, _pUI->openScreen( documentPath ) );
             if ( _screen.find() == nullptr )
             {

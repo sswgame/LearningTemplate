@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/SliderWidget.h"
@@ -58,7 +59,7 @@ namespace sw
                              title.c_str(), maxCount );
             return kInvalidUIScreenHandle;
         }
-        QuantityDialogScreen* const pScreen = ui.openScreenAs<QuantityDialogScreen>( ui.getEngineDocuments()._quantityDialog );
+        QuantityDialogScreen* const pScreen = ui.openScreenAs<QuantityDialogScreen>( ui.getEngineDefaultAssets()._uiQuantityDialog.get() );
         if ( pScreen == nullptr )
             return kInvalidUIScreenHandle; // 문서를 열지 못했다 — openScreen 이 까닭을 남겼다
         pScreen->present( title, maxCount, initialCount, onResult );

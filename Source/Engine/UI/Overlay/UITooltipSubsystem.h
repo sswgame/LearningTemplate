@@ -26,7 +26,7 @@ namespace sw
 
     /**
      * @class UITooltipSubsystem
-     * @brief 툴팁 화면(`UIEngineDocuments::_tooltip`, 오버레이 레이어)을 열고 닫고, 커서 모양을 정합니다. 엔진 범위 서브시스템 `UITooltips` 입니다.
+     * @brief 툴팁 화면(`EngineDefaultAssets::_uiTooltip`, 오버레이 레이어)을 열고 닫고, 커서 모양을 정합니다. 엔진 범위 서브시스템 `UITooltips` 입니다.
      * @details 언리얼 Slate 의 툴팁(`SToolTip`, 지연 후 커서 옆) · 위젯 `Cursor` 속성과 같은 자리다.
      *          - 툴팁: 호버 경로의 잎에서 루트로 올라가 처음 만난 비어 있지 않은 설명 글이 주인이다. 같은 주인 위에 `gv_uiTooltipDelay` 초 머물면 띄우고,
      *            주인이 바뀌거나 포인터 입력이 아니게 되면(탐색 방식) 닫는다. 위치는 포인터 오른쪽 아래(`kPointerOffset`, UI 단위)이며 문서의 `Body` 위젯을 옮긴다.

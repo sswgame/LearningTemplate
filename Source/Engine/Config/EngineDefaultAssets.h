@@ -68,7 +68,7 @@ namespace sw
         PROPERTY( Required )
         DataPath _uiWidgetSkin; ///< 엔진 위젯의 기본 겉모습 스타일 시트(`UIWidgetSkin` — 칸이 빠지면 기동이 멈춘다)
 
-        // 엔진 UI 문서 — 옵션 메뉴의 행 견본 · 확인 창, 알림 · 자막 화면, 디버그 HUD(`UIEngineDocuments` 로 UI 시스템에 넘긴다)
+        // 엔진 UI 문서 — 옵션 메뉴의 행 견본 · 확인 창, 알림 · 자막 화면, 디버그 HUD(UI 시스템은 `UISubsystem::getEngineDefaultAssets` 로 이 표를 그대로 읽는다)
         PROPERTY( Required )
         DataPath _uiOptionsRowBool; ///< 옵션 메뉴 행 견본: 불리언 설정(체크 상자)
         PROPERTY( Required )

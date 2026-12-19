@@ -8,6 +8,7 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
@@ -228,7 +229,7 @@ namespace sw
         UIScreen* pScreen = _screen.find();
         if ( pScreen != nullptr )
             return pScreen;
-        _screen = UIOwnedScreen( *_pUI, _pUI->openScreen( _pUI->getEngineDocuments()._notifications ) );
+        _screen = UIOwnedScreen( *_pUI, _pUI->openScreen( _pUI->getEngineDefaultAssets()._uiNotifications.get() ) );
         return _screen.find();
     }
 
@@ -241,11 +242,11 @@ namespace sw
         PanelWidget* pStack = pScreen->getTree().findWidget<PanelWidget>( Internal::kStackName );
         if ( pStack == nullptr )
         {
-            SW_LOG_ERROR_ID( "UINotificationSubsystem.NotificationDocumentNoPanel", "[UI] Notification document %# has no '%#' panel", _pUI->getEngineDocuments()._notifications.c_str(), Internal::kStackName );
+            SW_LOG_ERROR_ID( "UINotificationSubsystem.NotificationDocumentNoPanel", "[UI] Notification document %# has no '%#' panel", _pUI->getEngineDefaultAssets()._uiNotifications.get().c_str(), Internal::kStackName );
             return;
         }
         UIDocumentCacheSubsystem&                         documents = engine::getSubsystem<UIDocumentCacheSubsystem>();
-        const expected<shared_ptr<const UIDocumentAsset>> document  = documents.acquireDocument( _pUI->getEngineDocuments()._notificationEntry );
+        const expected<shared_ptr<const UIDocumentAsset>> document  = documents.acquireDocument( _pUI->getEngineDefaultAssets()._uiNotificationEntry.get() );
         vector<UIBindingDef>                              listBinding;
         expected<unique_ptr<Widget>>                      built = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding, pStack->computeTreeDepth() ) : unexpected( document.error() );
         if ( built.has_value() == false )

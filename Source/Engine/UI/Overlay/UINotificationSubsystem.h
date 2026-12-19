@@ -69,7 +69,7 @@ namespace sw
     {
     public:
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 화면
-        // 화면 · 항목 문서는 엔진 기본 에셋 표가 기준이다(`UISubsystem::getEngineDocuments` 의 `_notifications` · `_notificationEntry`).
+        // 화면 · 항목 문서는 엔진 기본 에셋 표가 기준이다(`UISubsystem::getEngineDefaultAssets` 의 `_uiNotifications` · `_uiNotificationEntry`).
         static constexpr uint32   kMaxVisible  = 3;
         static constexpr Duration kFadeSeconds = Duration::fromMilliseconds( 200 ); ///< 들어올 때와 나갈 때 불투명도가 변하는 시간입니다.
 

@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/UI/UISubsystem.h"
 
 namespace sw
@@ -51,7 +52,7 @@ namespace sw
                              desc._message.c_str() );
             return kInvalidUIScreenHandle;
         }
-        ConfirmDialogScreen* const pScreen = ui.openScreenAs<ConfirmDialogScreen>( ui.getEngineDocuments()._confirmDialog );
+        ConfirmDialogScreen* const pScreen = ui.openScreenAs<ConfirmDialogScreen>( ui.getEngineDefaultAssets()._uiConfirmDialog.get() );
         if ( pScreen == nullptr )
             return kInvalidUIScreenHandle; // 문서를 열지 못했다 — openScreen 이 까닭을 남겼다
         pScreen->present( desc, onResult );

@@ -22,8 +22,8 @@
 namespace sw
 {
     struct Ray;
+    struct EngineDefaultAssets;
     struct UIDocumentAsset;
-    struct UIEngineDocuments;
     struct UILayoutContext;
     struct UIPaintContext;
     struct UIPointerEvent;
@@ -223,7 +223,7 @@ namespace sw
 
     protected:
         /** @brief 문서 칸(`_documentPath`)을 적지 않았을 때 쓸 엔진 문서입니다. 비면 문서 없이 시작합니다(내용은 코드가 넘긴다). */
-        virtual string_view getDefaultDocument( const UIEngineDocuments& documents ) const;
+        virtual string_view getDefaultDocument( const EngineDefaultAssets& documents ) const;
         /**
          * @brief 문서로 만든 내용이 붙기 전에 부릅니다. 파생 클래스가 자기 칸을 이름으로 찾은 위젯에 옮기고 위젯 번호를 기억합니다.
          * @details 화면 마커들은 한 트리를 나눠 쓰므로 이름은 이 호출 뒤에 지워진다(World 는 남는다) — 뒤에는 번호로 찾는다.

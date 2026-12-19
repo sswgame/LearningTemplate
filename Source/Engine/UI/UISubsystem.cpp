@@ -142,32 +142,6 @@ namespace sw
 
 namespace sw
 {
-    UIEngineDocuments UIEngineDocuments::makeFromDefaultAssets( const EngineDefaultAssets& assets )
-    {
-        UIEngineDocuments documents;
-        documents._optionsRowBool       = assets._uiOptionsRowBool.get();
-        documents._optionsRowInt        = assets._uiOptionsRowInt.get();
-        documents._optionsRowFloat      = assets._uiOptionsRowFloat.get();
-        documents._optionsRowEnum       = assets._uiOptionsRowEnum.get();
-        documents._optionsRowEnumPad    = assets._uiOptionsRowEnumPad.get();
-        documents._optionsRowKeyBinding = assets._uiOptionsRowKeyBinding.get();
-        documents._optionsRowString     = assets._uiOptionsRowString.get();
-        documents._settingsConfirm      = assets._uiSettingsConfirm.get();
-        documents._settingsUnsaved      = assets._uiSettingsUnsaved.get();
-        documents._confirmDialog        = assets._uiConfirmDialog.get();
-        documents._screenFade           = assets._uiScreenFade.get();
-        documents._objectiveMarker      = assets._uiObjectiveMarker.get();
-        documents._quantityDialog       = assets._uiQuantityDialog.get();
-        documents._mainMenu             = assets._uiMainMenu.get();
-        documents._keyRebind            = assets._uiKeyRebind.get();
-        documents._notifications        = assets._uiNotifications.get();
-        documents._notificationEntry    = assets._uiNotificationEntry.get();
-        documents._subtitles            = assets._uiSubtitles.get();
-        documents._tooltip              = assets._uiTooltip.get();
-        documents._debugHUD             = assets._uiDebugHUD.get();
-        return documents;
-    }
-
     UISubsystem::UISubsystem()
         : _inputCaptureQuery{ *this }
         , _layerVisibility{ *this }
@@ -193,7 +167,7 @@ namespace sw
         , _activeScreen{ kInvalidUIScreenHandle }
         , _listTickScratch{}
         , _listSwitchScreen{}
-        , _engineDocuments{}
+        , _pEngineDefaultAssets{ nullptr }
         , _optionsMenuDocument{}
         , _pauseMenuDocument{}
         , _textRevision{ 0 }
@@ -288,7 +262,7 @@ namespace sw
             _uiKeyBindingRegistration = userSettings.addKeyBindingInputMap( *pUIInputMap );
         // 엔진 UI 문서(행 견본 · 확인 창 · 알림 · 자막 · 디버그 HUD)는 엔진 기본 에셋 표가 기준이다.
         // 메뉴(옵션 · 일시정지)는 팩 설정이 고른다. 일시정지 메뉴는 팩이 문서를 적었을 때만 연다.
-        setEngineDocuments( UIEngineDocuments::makeFromDefaultAssets( defaultAssets ) );
+        _pEngineDefaultAssets = &defaultAssets;
         setOptionsMenuDocument( packSettings._uiOptionsMenu.get() );
         if ( packSettings._uiPauseMenu.isSet() )
             setPauseMenuDocument( packSettings._uiPauseMenu.get() );

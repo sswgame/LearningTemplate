@@ -24,6 +24,7 @@
 #include "Dev/Tools/Diagnostics/DevSceneIterationAccess.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -850,7 +851,7 @@ namespace sw
             return false;
         if ( isWindowOpen() )
             return true;
-        _window = UIOwnedScreen( *_pUI, _pUI->openScreen<DebugHUDWindowScreen>( _pUI->getEngineDocuments()._debugHUD ) );
+        _window = UIOwnedScreen( *_pUI, _pUI->openScreen<DebugHUDWindowScreen>( _pUI->getEngineDefaultAssets()._uiDebugHUD.get() ) );
         return _window.isHeld();
     }
 
