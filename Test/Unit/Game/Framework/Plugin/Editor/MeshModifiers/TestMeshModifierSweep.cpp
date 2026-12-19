@@ -324,6 +324,7 @@ SW_TEST_CASE( MeshModifierSweepTest, NestedGroupsStopAtTheDepthLimit )
     MeshModifierMesh       atLimit  = original;
     MeshModifierMesh       beyond   = original;
     MeshModifierSweepTestUtil::applyNestedScale( limit, atLimit );
+    SW_EXPECT_LOG( "MeshModifier.NestingTooDeep" ); // 한도를 넘은 묶음은 오류 로그를 남기고 걸지 않는다
     MeshModifierSweepTestUtil::applyNestedScale( limit + 1, beyond );
     SW_EXPECT_FALSE( MeshModifierSweepTestUtil::isSamePositions( atLimit, original ) );
     SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isSamePositions( beyond, original ) );

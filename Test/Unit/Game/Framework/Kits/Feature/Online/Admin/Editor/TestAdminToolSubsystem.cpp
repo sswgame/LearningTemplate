@@ -175,7 +175,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, ServerOnlyCommandsReportUnavailable )
     session.requestLookup( AdminToolSubsystemTestUtil::kPlayer );
     session.requestPostAnnouncement( 1, "text", 0, 60, "ticket" );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( string( "ServerDirectory: Unavailable (5)" ), session.getStatusLine() );
+    SW_EXPECT_EQUAL( string( "PostAnnouncement: Unavailable (5)" ), session.getStatusLine() );
     session.requestReports( true );
     SW_EXPECT_TRUE( session.getReports().empty() );
     session.requestLiveEvents();
