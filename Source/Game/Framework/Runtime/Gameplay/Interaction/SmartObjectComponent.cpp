@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Math/MathUtil.h"
@@ -16,78 +17,9 @@
 
 namespace sw
 {
-    void SmartObjectSlots::initialize( const SmartObjectDef& def )
-    {
-        _def = def;
-        _listClaimant.assign( def._listSlot.size(), 0 );
-    }
-
-    bool SmartObjectSlots::claim( int32 slot, uint64 claimantID )
-    {
-        const bool bInvalidClaim = slot < 0 || slot >= getSlotCount() || claimantID == 0;
-        if ( bInvalidClaim )
-            return false;
-        uint64& holder = _listClaimant[static_cast<size_t>( slot )];
-        if ( holder == claimantID )
-            return true;
-        if ( holder != 0 || findSlotOf( claimantID ).has_value() )
-            return false;
-        holder = claimantID;
-        return true;
-    }
-
-    bool SmartObjectSlots::release( uint64 claimantID )
-    {
-        const optional<int32> slot = findSlotOf( claimantID );
-        if ( slot.has_value() == false )
-            return false;
-        _listClaimant[static_cast<size_t>( *slot )] = 0;
-        return true;
-    }
-
-    optional<int32> SmartObjectSlots::findFreeSlot( const TagContainer& requiredTags ) const
-    {
-        for ( int32 slot = 0; slot < getSlotCount(); ++slot )
-        {
-            if ( isFree( slot ) && _def._listSlot[static_cast<size_t>( slot )]._tags.hasAllTags( requiredTags ) )
-                return slot;
-        }
-        return nullopt;
-    }
-
-    optional<int32> SmartObjectSlots::findSlotOf( uint64 claimantID ) const
-    {
-        for ( int32 slot = 0; slot < getSlotCount(); ++slot )
-        {
-            if ( _listClaimant[static_cast<size_t>( slot )] == claimantID )
-                return slot;
-        }
-        return nullopt;
-    }
-
-    uint64 SmartObjectSlots::getClaimant( int32 slot ) const
-    {
-        return 0 <= slot && slot < getSlotCount() ? _listClaimant[static_cast<size_t>( slot )] : 0;
-    }
-
-    int32 SmartObjectSlots::countFree() const
-    {
-        int32 count = 0;
-        for ( const uint64 claimant : _listClaimant )
-        {
-            count += claimant == 0 ? 1 : 0;
-        }
-        return count;
-    }
-
-    const SmartObjectSlotDef* SmartObjectSlots::findSlotDef( int32 slot ) const
-    {
-        return 0 <= slot && slot < static_cast<int32>( _def._listSlot.size() ) ? &_def._listSlot[static_cast<size_t>( slot )] : nullptr;
-    }
-
     SmartObjectComponent::SmartObjectComponent()
         : _listClaimant{}
-        , _slots{}
+        , _def{}
         , _mutex{}
         , _catalogReload{}
         , _bHasOverride{ SW_FALSE }
@@ -97,29 +29,36 @@ namespace sw
     void SmartObjectComponent::resolveDefinition()
     {
         _catalogReload.markSeen();
-        if ( _bHasOverride == SW_TRUE || _smartObjectID.empty() )
-            return;
-        if ( _catalogPath.empty() )
+        const bool                           bLookUp = _bHasOverride == SW_FALSE && _smartObjectID.empty() == false;
+        shared_ptr<const InteractionCatalog> pCatalog;
+        const SmartObjectDef*                pDef = nullptr;
+        if ( bLookUp && _catalogPath.empty() )
         {
             SW_LOG_ERROR_ID( "SmartObjectComponent.SmartObjectNoCatalog", "Smart object '%#' has no catalog path - set Catalog", _smartObjectID.c_str() );
-            return;
         }
-        const shared_ptr<const InteractionCatalog> pCatalog = SharedAssetCache<InteractionCatalog>::acquire( _catalogPath ).snapshot();
-        const SmartObjectDef*                      pDef     = pCatalog != nullptr ? pCatalog->findSmartObject( _smartObjectID.key() ) : nullptr; // 슬롯은 정의를 베낀다 — 테이블을 쥐지 않는다
-        if ( pDef == nullptr )
+        else if ( bLookUp )
         {
-            SW_LOG_ERROR_ID( "SmartObjectComponent.SmartObjectNot", "Smart object '%#' is not in %#", _smartObjectID.c_str(), _catalogPath.c_str() );
-            return;
+            pCatalog = SharedAssetCache<InteractionCatalog>::acquire( _catalogPath ).snapshot();
+            pDef     = pCatalog != nullptr ? pCatalog->findSmartObject( _smartObjectID.key() ) : nullptr;
+            if ( pDef == nullptr )
+                SW_LOG_ERROR_ID( "SmartObjectComponent.SmartObjectNot", "Smart object '%#' is not in %#", _smartObjectID.c_str(), _catalogPath.c_str() );
         }
         ScopedLock<mutex> lock{ _mutex };
-        _slots.initialize( *pDef );
-        // 저장된 차지 상태(세이브, 핫 리로드)를 복원한다.
-        for ( size_t slot = 0; slot < _listClaimant.size() && slot < static_cast<size_t>( _slots.getSlotCount() ); ++slot )
+        if ( pDef != nullptr )
+            _def = *pDef; // 정의를 베낀다 — 테이블을 쥐지 않는다
+        fitClaimants();   // 정의를 못 찾아도 목록(세이브 · 편집)을 지금 정의의 슬롯 수에 맞춘다
+    }
+
+    void SmartObjectComponent::fitClaimants()
+    {
+        // 차지 상태는 슬롯 번호로 이어진다. 줄어든 슬롯의 차지는 해제된다.
+        _listClaimant.resize( _def._listSlot.size() );
+        for ( size_t slot = 0; slot < _listClaimant.size(); ++slot )
         {
-            if ( _listClaimant[slot].isValid() )
-                (void)_slots.claim( static_cast<int32>( slot ), _listClaimant[slot].value() );
+            const bool bSecondClaim = _listClaimant[slot].isValid() && VectorUtil::findIndex( _listClaimant, _listClaimant[slot] ).value() != slot;
+            if ( bSecondClaim )
+                _listClaimant[slot] = GameObjectHandle{};
         }
-        _listClaimant.resize( static_cast<size_t>( _slots.getSlotCount() ) );
     }
 
     void SmartObjectComponent::onPostLoad()
@@ -131,7 +70,7 @@ namespace sw
     void SmartObjectComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        if ( _slots.getSlotCount() == 0 )
+        if ( getSlotCount() == 0 )
             resolveDefinition();
     }
 
@@ -165,90 +104,106 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _bHasOverride = SW_TRUE;
-        _slots.initialize( def );
+        _def          = def;
         _listClaimant.assign( def._listSlot.size(), GameObjectHandle{} );
     }
 
-    void SmartObjectComponent::syncClaimants()
+    void SmartObjectComponent::releaseDeadClaimants()
     {
         const GameObjectManager* pManager = findManager();
-        for ( int32 slot = 0; slot < _slots.getSlotCount(); ++slot )
+        if ( pManager == nullptr )
+            return;
+        for ( GameObjectHandle& claimant : _listClaimant )
         {
-            const uint64 claimant             = _slots.getClaimant( slot );
-            const bool   bReleaseDeadClaimant = claimant != 0 && pManager != nullptr && pManager->resolveGameObject( GameObjectHandle::fromValue( claimant ) ) == nullptr;
-            if ( bReleaseDeadClaimant )
-                (void)_slots.release( claimant );
-            _listClaimant[static_cast<size_t>( slot )] = _slots.isFree( slot ) ? GameObjectHandle{} : GameObjectHandle::fromValue( _slots.getClaimant( slot ) );
+            if ( claimant.isValid() && pManager->resolveGameObject( claimant ) == nullptr )
+                claimant = GameObjectHandle{};
         }
     }
 
     bool SmartObjectComponent::claimSlot( const GameObject& claimant, int32 slot )
     {
         ScopedLock<mutex> lock{ _mutex };
-        syncClaimants();
-        const bool bClaimed = _slots.claim( slot, claimant.getHandle().value() );
-        syncClaimants();
-        return bClaimed;
+        releaseDeadClaimants();
+        const bool bInRange = 0 <= slot && slot < static_cast<int32>( _def._listSlot.size() );
+        if ( bInRange == false )
+            return false;
+        const GameObjectHandle handle = claimant.getHandle();
+        GameObjectHandle&      holder = _listClaimant[static_cast<size_t>( slot )];
+        if ( holder == handle )
+            return true;
+        if ( holder.isValid() || VectorUtil::contains( _listClaimant, handle ) )
+            return false;
+        holder = handle;
+        return true;
     }
 
     optional<int32> SmartObjectComponent::claimFreeSlot( const GameObject& claimant, const TagContainer& requiredTags )
     {
         ScopedLock<mutex> lock{ _mutex };
-        syncClaimants();
-        const optional<int32> owned = _slots.findSlotOf( claimant.getHandle().value() );
+        releaseDeadClaimants();
+        const GameObjectHandle handle = claimant.getHandle();
+        const optional<int32>  owned  = VectorUtil::findIndex<int32>( _listClaimant, handle );
         if ( owned.has_value() )
             return owned;
-        const optional<int32> slot = _slots.findFreeSlot( requiredTags );
-        if ( slot.has_value() == false || _slots.claim( *slot, claimant.getHandle().value() ) == false )
-            return nullopt;
-        syncClaimants();
-        return slot;
+        for ( size_t slot = 0; slot < _def._listSlot.size(); ++slot )
+        {
+            const bool bFits = _listClaimant[slot].isValid() == false && _def._listSlot[slot]._tags.hasAllTags( requiredTags );
+            if ( bFits )
+            {
+                _listClaimant[slot] = handle;
+                return static_cast<int32>( slot );
+            }
+        }
+        return nullopt;
     }
 
     bool SmartObjectComponent::releaseSlot( const GameObject& claimant )
     {
-        ScopedLock<mutex> lock{ _mutex };
-        const bool        bReleased = _slots.release( claimant.getHandle().value() );
-        syncClaimants();
-        return bReleased;
+        ScopedLock<mutex>      lock{ _mutex };
+        const optional<size_t> slot = VectorUtil::findIndex( _listClaimant, claimant.getHandle() );
+        if ( slot.has_value() == false )
+            return false;
+        _listClaimant[*slot] = GameObjectHandle{};
+        return true;
     }
 
     optional<int32> SmartObjectComponent::findSlotOf( const GameObject& claimant ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _slots.findSlotOf( claimant.getHandle().value() );
+        return VectorUtil::findIndex<int32>( _listClaimant, claimant.getHandle() );
     }
 
     int32 SmartObjectComponent::countFreeSlots() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _slots.countFree();
+        return VectorUtil::countBy<&GameObjectHandle::isValid>( _listClaimant, false );
     }
 
     hashed_string SmartObjectComponent::getDefinitionID() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _slots.getDefinitionID();
+        return _def._id;
     }
 
     int32 SmartObjectComponent::getSlotCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _slots.getSlotCount();
+        return static_cast<int32>( _def._listSlot.size() );
     }
 
     bool SmartObjectComponent::computeSlotTransform( int32 slot, float3& outPosition, float32& outYaw ) const
     {
-        ScopedLock<mutex>         lock{ _mutex };
-        const SmartObjectSlotDef* pSlot  = _slots.findSlotDef( slot );
-        const GameObject*         pOwner = getOwner();
-        const SceneComponent*     pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
-        if ( pSlot == nullptr || pScene == nullptr )
+        ScopedLock<mutex>     lock{ _mutex };
+        const GameObject*     pOwner   = getOwner();
+        const SceneComponent* pScene   = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const bool            bInRange = 0 <= slot && slot < static_cast<int32>( _def._listSlot.size() );
+        if ( bInRange == false || pScene == nullptr )
             return false;
-        const float4x4 world = pScene->getWorldMatrix();
-        outPosition          = float3::transform( pSlot->_offset, world );
-        const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world );
-        outYaw               = MathUtil::atan2( forward._x, forward._z ) + pSlot->_yaw.radians();
+        const SmartObjectSlotDef& slotDef = _def._listSlot[static_cast<size_t>( slot )];
+        const float4x4            world   = pScene->getWorldMatrix();
+        outPosition                       = float3::transform( slotDef._offset, world );
+        const float3 forward              = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world );
+        outYaw                            = MathUtil::atan2( forward._x, forward._z ) + slotDef._yaw.radians();
         return true;
     }
 } // namespace sw

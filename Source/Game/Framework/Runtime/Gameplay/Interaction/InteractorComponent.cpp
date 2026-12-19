@@ -432,8 +432,7 @@ namespace sw
 
     void InteractorComponent::updateFocusAndBegin( const GameObjectManager& manager, GameObject& owner, const InteractionView& viewer, bool bPressed )
     {
-        const WorldLineOfSightQuery lineOfSight{ manager };
-        const optional<int32>       best = InteractionView::selectBest( viewer, _listCandidate, _bUseLineOfSight ? &lineOfSight : nullptr );
+        const optional<int32> best = InteractionView::selectBest( viewer, _listCandidate, _bUseLineOfSight ? &manager : nullptr );
         if ( best.has_value() )
         {
             const size_t            index  = static_cast<size_t>( *best );

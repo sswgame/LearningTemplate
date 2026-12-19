@@ -89,7 +89,6 @@ namespace sw
         shared_ptr<const InteractionDef>            _pDef;
         InteractionProgress                         _holdProgress;
         NotificationBuffer<InteractionSessionEvent> _eventBuffer;
-        vector<InteractionEvent>                    _listHoldEvent;
         uint32                                      _participantID;
         uint32                                      _beginCount; ///< 시작한 횟수 — 반응 단계가 열리는 때의 난수 씨앗에 든다
         int32                                       _stepIndex;

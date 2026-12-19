@@ -21,7 +21,7 @@
 
 namespace sw
 {
-    bool TransformGrabPhysics::attach( GameObject& holder, GameObject& target, const float3& localOffset )
+    bool RigidBodyGrabPhysics::attach( GameObject& holder, GameObject& target, const float3& localOffset )
     {
         SceneComponent* pHolderScene  = holder.getPrimarySceneComponent();
         SceneComponent* pTargetScene  = target.getPrimarySceneComponent();
@@ -29,23 +29,6 @@ namespace sw
         if ( bCannotAttach )
             return false;
         pTargetScene->setLocalPosition( localOffset );
-        return true;
-    }
-
-    void TransformGrabPhysics::release( GameObject& holder, GameObject& target, const float3& velocity, PhysicsBodyType bodyType )
-    {
-        (void)holder;
-        (void)bodyType;
-        (void)velocity; // 강체가 없으면 속도를 받을 곳이 없다 - 놓은 자리에 남는다. 던지려면 대상에 강체를 둔다(RigidBodyGrabPhysics)
-        SceneComponent* pTargetScene = target.getPrimarySceneComponent();
-        if ( pTargetScene != nullptr )
-            pTargetScene->detachFromComponent( AttachRule::KeepWorld );
-    }
-
-    bool RigidBodyGrabPhysics::attach( GameObject& holder, GameObject& target, const float3& localOffset )
-    {
-        if ( _transform.attach( holder, target, localOffset ) == false )
-            return false;
         // 강체는 손을 따르는 키네마틱으로 둔다. 동적으로 남겨 두면 중력과 접촉이 계층 구조와 충돌한다.
         RigidBodyComponent* pBody3D = target.getComponent<RigidBodyComponent>();
         if ( pBody3D != nullptr )
@@ -58,16 +41,13 @@ namespace sw
 
     void RigidBodyGrabPhysics::release( GameObject& holder, GameObject& target, const float3& velocity, PhysicsBodyType bodyType )
     {
-        RigidBodyComponent*   pBody3D = target.getComponent<RigidBodyComponent>();
-        RigidBody2DComponent* pBody2D = target.getComponent<RigidBody2DComponent>();
-        if ( pBody3D == nullptr && pBody2D == nullptr )
-        {
-            _transform.release( holder, target, velocity, bodyType );
-            return;
-        }
+        (void)holder;
         SceneComponent* pTargetScene = target.getPrimarySceneComponent();
         if ( pTargetScene != nullptr )
             pTargetScene->detachFromComponent( AttachRule::KeepWorld );
+        // 강체가 없으면 속도를 받을 곳이 없어 놓은 자리에 남는다. 던지려면 대상에 강체를 둔다.
+        RigidBodyComponent*   pBody3D = target.getComponent<RigidBodyComponent>();
+        RigidBody2DComponent* pBody2D = target.getComponent<RigidBody2DComponent>();
         if ( pBody3D != nullptr )
         {
             pBody3D->setBodyType( bodyType );

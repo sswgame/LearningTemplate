@@ -27,45 +27,10 @@
 namespace sw
 {
     /**
-     * @class SmartObjectSlots
-     * @brief 슬롯마다 차지한 쪽(오브젝트 id, 0 이면 빔)을 담습니다. 씬 없이 테스트할 수 있습니다.
-     */
-    class SW_GAME_API SmartObjectSlots
-    {
-    public:
-        /** @brief 정의의 슬롯 수만큼 비웁니다. */
-        void initialize( const SmartObjectDef& def );
-        /** @brief 지금 정의의 id 입니다. */
-        const hashed_string& getDefinitionID() const { return _def._id; }
-
-        /** @brief 비어 있으면 차지합니다. 이미 그 슬롯을 차지했으면 true 이고(멱등), 다른 쪽이 차지했으면 false 입니다. 한 쪽은 슬롯 하나만 차지할 수 있습니다. */
-        [[nodiscard]] bool claim( int32 slot, uint64 claimantID );
-        /** @brief 그 쪽이 차지한 슬롯을 비웁니다. 차지한 슬롯이 없으면 false 입니다. */
-        bool release( uint64 claimantID );
-        /** @brief @p requiredTags 를 모두 가진 빈 슬롯 중 앞의 것입니다. 없으면 비어 있습니다. */
-        optional<int32> findFreeSlot( const TagContainer& requiredTags ) const;
-        /** @brief 그 쪽이 차지한 슬롯입니다. 없으면 비어 있습니다. */
-        optional<int32> findSlotOf( uint64 claimantID ) const;
-        uint64          getClaimant( int32 slot ) const;
-        bool            isFree( int32 slot ) const { return getClaimant( slot ) == 0; }
-        int32           getSlotCount() const { return static_cast<int32>( _listClaimant.size() ); }
-        int32           countFree() const;
-
-        /** @brief 슬롯 정의입니다. 태그와 오프셋을 담습니다. */
-        const SmartObjectSlotDef* findSlotDef( int32 slot ) const;
-
-    private:
-        SmartObjectDef _def{};
-        vector<uint64> _listClaimant{};
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
      * @class SmartObjectComponent
      * @brief `_smartObjectID` 의 슬롯을 이 오브젝트에 둡니다. 차지하기와 비우기는 여러 스레드(병렬 틱의 AI)에서 불러도 됩니다. 잠금으로 보호합니다.
-     * @details 차지한 쪽의 핸들 목록(`_listClaimant`, 슬롯 순서)은 PROPERTY 이므로 세이브와 핫 리로드를 거쳐도 유지된다. 차지한 쪽이 사라지면 다음 찾기에서 비운다.
+     * @details 차지한 쪽의 핸들 목록(`_listClaimant`, 슬롯 순서, 무효 핸들이면 빈 슬롯)은 PROPERTY 이므로 세이브와 핫 리로드를 거쳐도 유지된다. 차지한 쪽이 사라지면 다음 차지에서 비운다.
+     *          한 쪽은 슬롯 하나만 차지한다.
      */
     REFLECT( Category = "Interaction", DisplayName = "Smart Object", Tooltip = "Claimable slots (bench, cover, workbench) shared by players and AI" )
     class SW_GAME_API SmartObjectComponent : public Component
@@ -92,7 +57,7 @@ namespace sw
         hashed_string getDefinitionID() const;
         /** @brief 상호작용 테이블 경로를 바꾸고 다시 찾습니다. 비어 있으면 정의를 찾지 않고 오류를 남깁니다(대신 쓸 기본 테이블은 없습니다). */
         void setCatalogPath( string_view path );
-        /** @brief 슬롯을 차지합니다. */
+        /** @brief 비어 있으면 차지합니다. 이미 그 슬롯을 차지했으면 true 이고(멱등), 다른 쪽이 차지했거나 다른 슬롯을 차지했으면 false 입니다. */
         [[nodiscard]] bool claimSlot( const GameObject& claimant, int32 slot );
         /** @brief 태그에 맞는 빈 슬롯을 찾아 차지합니다. 차지한 슬롯의 번호를 반환하고, 없으면 비어 있습니다. */
         optional<int32> claimFreeSlot( const GameObject& claimant, const TagContainer& requiredTags );
@@ -107,8 +72,10 @@ namespace sw
 
     private:
         void resolveDefinition();
-        /** @brief 사라진 쪽이 차지한 슬롯을 비우고 핸들 목록을 맞춥니다. 잠금 안에서 부릅니다. */
-        void syncClaimants() SW_REQUIRES_LOCK( _mutex );
+        /** @brief 핸들 목록을 정의의 슬롯 수에 맞추고, 한 쪽이 둘째로 차지한 슬롯은 비웁니다(세이브 · 핫 리로드 · 편집에서 온 목록). 잠금 안에서 부릅니다. */
+        void fitClaimants() SW_REQUIRES_LOCK( _mutex );
+        /** @brief 사라진 쪽이 차지한 슬롯을 비웁니다. 잠금 안에서 부릅니다. */
+        void releaseDeadClaimants() SW_REQUIRES_LOCK( _mutex );
 
     private:
         PROPERTY( Category = "Smart Object", DisplayName = "Smart Object", Tooltip = "Smart object id in the interaction catalog" )
@@ -119,8 +86,8 @@ namespace sw
         vector<GameObjectHandle> _listClaimant SW_GUARDED_BY( _mutex );
 
         PROPERTY( Transient )
-        SmartObjectSlots _slots;
-        mutable mutex    _mutex;
+        SmartObjectDef _def SW_GUARDED_BY( _mutex ); ///< 지금 정의(테이블에서 베꼈거나 `setDefinition` 으로 넣은 것)
+        mutable mutex       _mutex;
         PROPERTY( Transient )
         AssetReloadWatch<InteractionCatalog> _catalogReload; ///< 정의를 찾았을 때의 `SharedAssetCache<InteractionCatalog>::getReloadCount` 값. 달라지면 다시 찾는다
         PROPERTY( Transient )

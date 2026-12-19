@@ -92,7 +92,6 @@ namespace sw
         bool isAvailableFor( const GameObject& interactor ) const { return findBlockReason( interactor ) == InteractionBlockReason::None; }
         /** @brief @p interactor 가 지금 이것을 시작할 수 없는 첫 까닭입니다(정의 · 꺼짐 · 쿨다운 · 필수 태그 · 금지 태그 순). 시작할 수 있으면 `None` — 상호작용 디버거가 보인다. */
         InteractionBlockReason findBlockReason( const GameObject& interactor ) const;
-        /** @brief 남은 쿨다운(초)입니다. */
         /**
          * @brief 하는 쪽이 설 월드 위치와 방향입니다. 방향은 요이며 라디안이고, `atan2( 앞.x, 앞.z )` 로 구합니다.
          * @return 정의의 마커를 소켓 테이블에서 찾았으면 true 입니다. 못 찾았으면 false 이고, 오브젝트의 원점과 앞 방향을 씁니다.
@@ -170,9 +169,7 @@ namespace sw
         PROPERTY( Category = "Interaction", DisplayName = "Enabled" )
         uint8 _bEnabled : 1;
 
-        shared_ptr<const InteractionDef>     _pOverrideDef;
-        shared_ptr<const InteractionCatalog> _pCatalog; ///< `_pDef` 가 든 공유 테이블(쥔 동안 산다)
-        const InteractionDef*                _pDef;
+        shared_ptr<const InteractionDef> _pDef; ///< 코드로 넣은 정의이거나, 공유 테이블을 함께 쥐는 별칭 포인터(테이블의 정의)
         PROPERTY( Transient )
         AssetReloadWatch<InteractionCatalog> _catalogReload; ///< 정의를 찾았을 때의 `SharedAssetCache<InteractionCatalog>::getReloadCount` 값. 달라지면 다시 찾는다
         PROPERTY( Transient )

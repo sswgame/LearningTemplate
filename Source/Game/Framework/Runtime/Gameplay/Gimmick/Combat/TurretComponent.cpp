@@ -237,10 +237,9 @@ namespace sw
             candidate._maxAngle    = _viewAngle.radians();
             listCandidate.push_back( candidate );
         }
-        const WorldLineOfSightQuery lineOfSight{ *pManager };
-        const optional<int32>       pick    = InteractionView::selectBest( viewer, listCandidate, &lineOfSight );
-        const GameObject* const     pTarget = pick.has_value() ? pManager->findGameObjectByID( listCandidate[static_cast<size_t>( *pick )]._objectID ) : nullptr;
-        _target                             = pTarget != nullptr ? pTarget->getHandle() : GameObjectHandle{};
+        const optional<int32>   pick    = InteractionView::selectBest( viewer, listCandidate, pManager );
+        const GameObject* const pTarget = pick.has_value() ? pManager->findGameObjectByID( listCandidate[static_cast<size_t>( *pick )]._objectID ) : nullptr;
+        _target                         = pTarget != nullptr ? pTarget->getHandle() : GameObjectHandle{};
         stepProjectiles( *pOwner ); // 대상을 놓쳐도 이미 쏜 탄은 날아간다
         if ( pick.has_value() == false )
         {
