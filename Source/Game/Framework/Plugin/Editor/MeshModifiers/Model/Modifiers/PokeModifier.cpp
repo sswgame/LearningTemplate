@@ -31,8 +31,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Pokes a smooth bump or dent along the main axis around the gizmo center."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             const uint32 axis = context._axisIndex;

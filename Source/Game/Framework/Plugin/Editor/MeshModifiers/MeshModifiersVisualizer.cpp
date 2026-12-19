@@ -24,7 +24,6 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierHandle.h"
 
 #include <imgui.h>
-#include <cmath>
 
 namespace sw::editor
 {
@@ -32,8 +31,7 @@ namespace sw::editor
     {
         struct MeshModifiersVisualizerInternal
         {
-            static constexpr uint32  kRingSegmentCount = 48;
-            static constexpr float32 kMarkHalfSize     = 4.0f;
+            static constexpr float32 kMarkHalfSize = 4.0f;
 
             /** @brief 손잡이 축(0 X · 1 Y · 2 Z)의 색입니다. */
             static ImU32 axisColor( uint32 axis )
@@ -67,7 +65,7 @@ namespace sw::editor
                 args._pDrawList->AddLine( screenFrom, screenTo, color, thickness );
                 const float32 dx     = screenTo.x - screenFrom.x;
                 const float32 dy     = screenTo.y - screenFrom.y;
-                const float32 length = ::sqrtf( dx * dx + dy * dy );
+                const float32 length = MathUtil::sqrt( dx * dx + dy * dy );
                 if ( length < 4.0f )
                     return;
                 const float32 unitX = dx / length;
@@ -83,10 +81,9 @@ namespace sw::editor
                                     float32 thickness )
             {
                 float3 previous = center + axisU * radius;
-                for ( uint32 segment = 1; segment <= kRingSegmentCount; ++segment )
+                for ( uint32 segment = 1; segment <= MeshModifierHandle::kRingSegmentCount; ++segment )
                 {
-                    const float32 angle = MathUtil::kTwoPi * static_cast<float32>( segment ) / static_cast<float32>( kRingSegmentCount );
-                    const float3  next  = center + axisU * ( MathUtil::cos( angle ) * radius ) + axisV * ( MathUtil::sin( angle ) * radius );
+                    const float3 next = MeshModifierHandle::computeRingPoint( center, axisU, axisV, radius, segment );
                     drawSegment( args, previous, next, color, thickness );
                     previous = next;
                 }

@@ -10,6 +10,7 @@
 #include "Engine/Content/AssetPaths.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
@@ -113,6 +114,23 @@ namespace
         }
 
         static bool isNear( const float3& lhs, const float3& rhs ) { return ( lhs - rhs ).getLength() < 1e-4f; }
+
+        /** @brief 묶음 @p groupCount 개를 겹친 맨 안쪽에 2 배 Scale 을 두고 @p inoutMesh 에 겁니다. */
+        static void applyNestedScale( uint32 groupCount, MeshModifierMesh& inoutMesh )
+        {
+            MeshModifierStack  root;
+            MeshModifierStack* pStack = &root;
+            for ( uint32 depth = 0; depth < groupCount; ++depth )
+            {
+                makeStack( *pStack, "deformable" );
+                DeformableModifier* pGroup = pStack->findModifier( 0 )->asDeformable();
+                SW_REQUIRE_TRUE( pGroup != nullptr );
+                pStack = &pGroup->getStack();
+            }
+            makeStack( *pStack, "scale" );
+            setParam( *pStack->findModifier( 0 ), "Uniform", 2.0f );
+            root.apply( inoutMesh, MeshModifierEvaluation{} );
+        }
     };
 } // namespace
 
@@ -265,7 +283,7 @@ SW_TEST_CASE( MeshModifierSweepTest, CollisionDeformPushesOutOfEachShape )
     }
 }
 
-// GPU 종류 표와 등록이 맞물린다: supportsGPU 인 모디파이어는 표에 있고(없으면 make 가 조용히 CPU 로 떨어진다), 표의 id 는 모두 등록돼 있다(오타).
+// GPU 종류 표와 등록이 맞물린다: supportsGPU 기본값은 표에서 나오고, 재정의한 모디파이어(Displace Limits)도 표에 있으며(없으면 make 가 조용히 CPU 로 떨어진다), 표의 id 는 모두 등록돼 있다(오타).
 // 묶음(카테고리 Group — Deformable · World Warp)은 제 기록 없이 하위 스택을 잇는 것이라 표에 없다. 번호와 표 위치는 MeshModifierGPUProgram.cpp 의 static_assert 가 본다.
 SW_TEST_CASE( MeshModifierSweepTest, GPUKindTableMatchesTheRegistrations )
 {
@@ -293,6 +311,19 @@ SW_TEST_CASE( MeshModifierSweepTest, HitDeformFallsOffWithDistance )
     SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._listPosition[62], float3{ 0.0f, -1.0f, 0.0f } ) );
     SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._listPosition[63], float3{ 0.5f, -0.5f, 0.0f } ) );
     SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isNear( mesh._listPosition[0], original._listPosition[0] ) );
+}
+
+// 묶음 깊이 상한: 상한만큼 겹친 묶음 안의 Scale 은 걸리고, 한 단계 더 깊으면 하위를 걸지 않는다(저를 가리키는 워프가 끝없이 돌지 않는다).
+SW_TEST_CASE( MeshModifierSweepTest, NestedGroupsStopAtTheDepthLimit )
+{
+    const MeshModifierMesh original = MeshModifierSweepTestUtil::makeGridMesh();
+    const uint32           limit    = MeshModifier::kGroupDepthLimits._maxDepth;
+    MeshModifierMesh       atLimit  = original;
+    MeshModifierMesh       beyond   = original;
+    MeshModifierSweepTestUtil::applyNestedScale( limit, atLimit );
+    MeshModifierSweepTestUtil::applyNestedScale( limit + 1, beyond );
+    SW_EXPECT_FALSE( MeshModifierSweepTestUtil::isSamePositions( atLimit, original ) );
+    SW_EXPECT_TRUE( MeshModifierSweepTestUtil::isSamePositions( beyond, original ) );
 }
 
 namespace

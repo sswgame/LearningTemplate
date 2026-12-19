@@ -123,9 +123,14 @@ namespace sw::editor
                 bool                           _bNeedsUV{ false };
             };
 
-            /** @brief 스택(과 그 안의 묶음)이 GPU 로 옮겨지는지 봅니다. 막는 첫 최상위 번호를 받습니다(하위가 막으면 그 묶음 번호). */
-            static bool canMakeStack( const MeshModifierStack& stack, int32* pOutBlockingIndex )
+            /**
+             * @brief 스택(과 그 안의 묶음)이 GPU 로 옮겨지는지 봅니다. 막는 첫 최상위 번호를 받습니다(하위가 막으면 그 묶음 번호).
+             * @param depth 묶음 깊이(최상위 0)입니다. CPU 적용과 같은 상한(`MeshModifier::kGroupDepthLimits`)을 넘으면 옮기지 않는다 - 저를 가리키는 워프는 CPU 도 하위를 걸지 않는다.
+             */
+            static bool canMakeStack( const MeshModifierStack& stack, int32* pOutBlockingIndex, uint32 depth )
             {
+                if ( MeshModifier::kGroupDepthLimits.allowsDepth( depth ) == false )
+                    return false;
                 if ( stack.isRecomputingNormals() )
                     return false; // 면 법선 재계산은 이웃 정점이 필요하다 - 정점 하나씩 도는 컴퓨트로는 못 한다
                 for ( int32 index = 0; index < stack.getModifierCount(); ++index )
@@ -136,7 +141,7 @@ namespace sw::editor
                     const MeshModifierStack* pChild     = pModifier->getGPUChildStack();
                     bool                     bSupported = pModifier->supportsGPU();
                     if ( pChild != nullptr )
-                        bSupported = bSupported && canMakeStack( *pChild, nullptr ); // 묶음은 기록을 싣지 않는다 - 하위가 모두 옮겨지면 된다
+                        bSupported = bSupported && canMakeStack( *pChild, nullptr, depth + 1 ); // 묶음은 기록을 싣지 않는다 - 하위가 모두 옮겨지면 된다
                     else
                         bSupported = bSupported && MeshModifierGPUProgram::findKind( pModifier->getTypeID() ).has_value();
                     if ( bSupported == false )
@@ -175,6 +180,7 @@ namespace sw::editor
                     {
                         MeshModifierEvaluation childEvaluation = evaluation;
                         childEvaluation._meshToWorld           = modifierToLevel * evaluation._meshToWorld; // 하위 스택에게는 묶음 공간이 메시 로컬이다
+                        childEvaluation._groupDepth            = evaluation._groupDepth + 1;                // 깊이는 `canMakeStack` 이 먼저 막았다
                         if ( appendStack( *pChild, childEvaluation, localToLevel * levelToModifier, emitter ) == false )
                             return false;
                         continue;
@@ -198,13 +204,8 @@ namespace sw::editor
                     const size_t paramStart = program.size();
                     (void)pModifier->packGPUParams( program );
                     // 외부 입력은 매개변수 뒤에 인라인으로 싣는다 - CPU `apply` 가 만드는 것과 같은 문맥(상자 · 주축 · 월드 ↔ 모디파이어 행렬)에서 얻는다
-                    MeshModifierContext context{};
-                    context._pEvaluation     = &evaluation;
-                    context._bounds          = bounds;
-                    context._axisIndex       = MathUtil::min( pModifier->getGizmo()._axisIndex, 2u );
-                    context._vertexCount     = emitter._vertexCount;
-                    context._modifierToWorld = modifierToLevel * evaluation._meshToWorld;
-                    context._worldToModifier = context._modifierToWorld.inverse();
+                    MeshModifierContext context = pModifier->makeContext( evaluation, modifierToLevel, emitter._vertexCount );
+                    context._bounds             = bounds;
                     if ( pModifier->packGPUInputs( context, program ) == false )
                         return false;
                     emitter._bNeedsUV = emitter._bNeedsUV || pModifier->needsGPUVertexUV();
@@ -215,15 +216,7 @@ namespace sw::editor
                         if ( listWeight.empty() == false && listWeight.size() == emitter._vertexCount )
                         {
                             program[recordStart + 2]._w = static_cast<float32>( program.size() - recordStart );
-                            for ( size_t vertex = 0; vertex < listWeight.size(); vertex += 4 )
-                            {
-                                float32 arrValue[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-                                for ( size_t lane = 0; lane < 4 && vertex + lane < listWeight.size(); ++lane )
-                                {
-                                    arrValue[lane] = listWeight[vertex + lane];
-                                }
-                                program.push_back( float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] } );
-                            }
+                            MeshModifier::packFloats( listWeight.data(), listWeight.size(), program );
                         }
                     }
                     program[recordStart]._y = static_cast<float32>( program.size() - paramStart );
@@ -263,7 +256,7 @@ namespace sw::editor
     {
         if ( pOutBlockingIndex != nullptr )
             *pOutBlockingIndex = -1;
-        return MeshModifierGPUProgramInternal::canMakeStack( stack, pOutBlockingIndex );
+        return MeshModifierGPUProgramInternal::canMakeStack( stack, pOutBlockingIndex, 0 );
     }
 
     bool MeshModifierGPUProgram::make( const MeshModifierStack& stack, const MeshModifierEvaluation& evaluation, const vector<AABB>& listInputBounds,

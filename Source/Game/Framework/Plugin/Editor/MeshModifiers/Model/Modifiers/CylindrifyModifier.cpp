@@ -28,8 +28,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Pulls vertices toward a cylinder around the main axis."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             const uint32 axis   = context._axisIndex;

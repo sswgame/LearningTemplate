@@ -33,8 +33,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Crumples the surface with noise along the normals like crushed paper."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             (void)context;

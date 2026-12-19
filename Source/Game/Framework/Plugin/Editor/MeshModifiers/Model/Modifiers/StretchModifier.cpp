@@ -1,7 +1,7 @@
 /**
  * @file StretchModifier.cpp
  * @brief 주축으로 늘이거나(양 > 0) 누르는(양 < 0) 모디파이어입니다. 부피 보존 1 이면 단면을 1/√(1+양) 으로 맞춰 부피가 그대로입니다.
- * @details Squeeze 는 같은 수학에서 부피 보존만 다르게 둔 것이라 별도 모디파이어로 더할 수 있다(지금은 이 하나가 겸한다).
+ * @details Squeeze(`SqueezeModifier`)와 보존 0 · 1 에서만 같다. 사이 값은 이쪽이 단면 배율을 거듭제곱(a^(-보존/2))으로, Squeeze 가 선형(1 + 보존 · (1/√a - 1))으로 섞는다.
  */
 #include "pch.h"
 
@@ -25,8 +25,6 @@ namespace sw::editor
             _volumeParam{ addParam( MeshModifierParamDef{ "Volume Preservation", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Stretch", "How much the cross section shrinks to keep volume" ) ) }
         {
         }
-
-        bool supportsGPU() const override { return true; }
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {

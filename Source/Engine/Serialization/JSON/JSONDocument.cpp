@@ -609,6 +609,13 @@ namespace sw
         return true;
     }
 
+    void JSONValue::appendFloat3( const float3& value ) const
+    {
+        pushBack().setFloat( static_cast<float64>( value._x ) );
+        pushBack().setFloat( static_cast<float64>( value._y ) );
+        pushBack().setFloat( static_cast<float64>( value._z ) );
+    }
+
     expected<string> JSONValue::dump( int32 indent ) const
     {
         const JSONImpl* pValue = JSONDocumentInternal::asJSON( _pValue );

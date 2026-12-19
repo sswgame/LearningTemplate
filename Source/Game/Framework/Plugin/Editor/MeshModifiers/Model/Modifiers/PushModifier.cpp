@@ -26,8 +26,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Pushes vertices along their normals to inflate or shrink the mesh."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             (void)context;

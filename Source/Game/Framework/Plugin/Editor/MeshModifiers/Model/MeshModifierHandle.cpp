@@ -13,10 +13,7 @@
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/LatticeModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/ModifierGizmoLogic.h"
-
-#include <cmath>
 
 namespace sw::editor
 {
@@ -24,17 +21,15 @@ namespace sw::editor
     {
         struct MeshModifierHandleEditInternal
         {
-            static constexpr uint32      kRingSegmentCount = 48;
-            static constexpr float32     kPickWidthRatio   = 0.06f; ///< 손잡이 길이 대비 집는 두께
-            static constexpr float32     kPointPickRatio   = 0.04f; ///< 원본 상자 대각선(월드) 대비 제어점 구 반경
-            static constexpr float32     kGizmoSizeRatio   = 0.35f; ///< 원본 상자 대각선(월드) 대비 기즈모 손잡이 길이
-            static constexpr float32     kPointHandleRatio = 0.15f; ///< 원본 상자 대각선(월드) 대비 제어점 축 손잡이 길이
-            static constexpr float32     kAxisLineRatio    = 0.6f;  ///< 원본 상자 대각선(월드) 대비 주축 선 반 길이
-            static constexpr float32     kFarDistance      = 1e30f; ///< 집을 수 없는 손잡이의 거리
-            static constexpr float32     kRingRadiusRatio  = 0.8f;  ///< 이동 화살표 길이 대비 회전 고리 반경
-            static constexpr float32     kMinWorldSize     = 0.1f;  ///< 원본 상자 대각선(월드)의 하한 — 손잡이가 사라지지 않게
-            static constexpr float32     kLimitThickness   = 1.5f;  ///< 하한 · 상한 사각형 선 두께(픽셀)
-            static constexpr const utf8* kFFD2DTypeID      = "ffd2d";
+            static constexpr float32 kPickWidthRatio   = 0.06f; ///< 손잡이 길이 대비 집는 두께
+            static constexpr float32 kPointPickRatio   = 0.04f; ///< 원본 상자 대각선(월드) 대비 제어점 구 반경
+            static constexpr float32 kGizmoSizeRatio   = 0.35f; ///< 원본 상자 대각선(월드) 대비 기즈모 손잡이 길이
+            static constexpr float32 kPointHandleRatio = 0.15f; ///< 원본 상자 대각선(월드) 대비 제어점 축 손잡이 길이
+            static constexpr float32 kAxisLineRatio    = 0.6f;  ///< 원본 상자 대각선(월드) 대비 주축 선 반 길이
+            static constexpr float32 kFarDistance      = 1e30f; ///< 집을 수 없는 손잡이의 거리
+            static constexpr float32 kRingRadiusRatio  = 0.8f;  ///< 이동 화살표 길이 대비 회전 고리 반경
+            static constexpr float32 kMinWorldSize     = 0.1f;  ///< 원본 상자 대각선(월드)의 하한 — 손잡이가 사라지지 않게
+            static constexpr float32 kLimitThickness   = 1.5f;  ///< 하한 · 상한 사각형 선 두께(픽셀)
 
             static float3 makeUnit( uint32 axisIndex )
             {
@@ -133,10 +128,9 @@ namespace sw::editor
                                 const float3 axisU    = Internal::makeUnit( ( plane + 1 ) % 3 );
                                 const float3 axisV    = Internal::makeUnit( ( plane + 2 ) % 3 );
                                 float3       previous = toWorld( center + axisU * radius );
-                                for ( uint32 segment = 1; segment <= Internal::kRingSegmentCount; ++segment )
+                                for ( uint32 segment = 1; segment <= MeshModifierHandle::kRingSegmentCount; ++segment )
                                 {
-                                    const float32 angle = MathUtil::kTwoPi * static_cast<float32>( segment ) / static_cast<float32>( Internal::kRingSegmentCount );
-                                    const float3  next  = toWorld( center + axisU * ( MathUtil::cos( angle ) * radius ) + axisV * ( MathUtil::sin( angle ) * radius ) );
+                                    const float3 next = toWorld( MeshModifierHandle::computeRingPoint( center, axisU, axisV, radius, segment ) );
                                     outListRange.push_back( MeshModifierRangeShape{ MeshModifierRangeShapeKind::Segment, previous, next, 1.0f } );
                                     previous = next;
                                 }
@@ -202,122 +196,47 @@ namespace sw::editor
         {
         public:
             ModifierPointSet()
-                : _pLattice{ nullptr }
-                , _pFFD2D{ nullptr }
-                , _box{ AABB::empty() }
+                : _pModifier{ nullptr }
+                , _grid{}
                 , _listWorld{}
-                , _countX{ 0 }
-                , _countY{ 0 }
-                , _countZ{ 1 }
-                , _offsetsParam{ 0 }
             {
             }
 
-            bool                  isValid() const { return _pLattice != nullptr || _pFFD2D != nullptr; }
+            bool                  isValid() const { return _grid._listLocal.empty() == false; }
             const vector<float3>& getWorldPoints() const { return _listWorld; }
-            int32                 getCountX() const { return _countX; }
-            int32                 getCountY() const { return _countY; }
-            int32                 getCountZ() const { return _countZ; }
+            int32                 getCountX() const { return _grid._countX; }
+            int32                 getCountY() const { return _grid._countY; }
+            int32                 getCountZ() const { return _grid._countZ; }
 
-            /** @brief 고른 모디파이어가 격자 · ffd2d 면 제어점을 월드로 채웁니다. */
-            bool build( const ModifierViewFrame& frame )
+            /** @brief 고른 모디파이어의 제어점(`MeshModifier::collectControlGrid`)을 월드로 채웁니다. 제어점이 없는 모디파이어면 빈 채로 둔다. */
+            void build( const ModifierViewFrame& frame )
             {
-                *this                  = ModifierPointSet{};
-                MeshModifier& modifier = *frame._pModifier;
+                _pModifier = frame._pModifier;
+                _pModifier->collectControlGrid( frame._modifierBox, _grid );
                 _listWorld.clear();
-                _pLattice = LatticeModifier::findFrom( modifier );
-                if ( _pLattice != nullptr )
+                _listWorld.reserve( _grid._listLocal.size() );
+                for ( const float3& local : _grid._listLocal )
                 {
-                    const LatticeModifier& lattice = *_pLattice;
-                    _box                           = lattice.getEffectiveBox( frame._modifierBox );
-                    _countX                        = lattice.getResolutionX();
-                    _countY                        = lattice.getResolutionY();
-                    _countZ                        = lattice.getResolutionZ();
-                    const float3 size              = _box.getSize();
-                    _listWorld.reserve( static_cast<size_t>( lattice.getControlPointCount() ) );
-                    for ( int32 index = 0; index < lattice.getControlPointCount(); ++index )
-                    {
-                        const float3& normalized = lattice.getControlPoint( index );
-                        const float3  local{ _box._min._x + normalized._x * size._x, _box._min._y + normalized._y * size._y,
-                                            _box._min._z + normalized._z * size._z };
-                        _listWorld.push_back( frame.toWorld( local ) );
-                    }
-                    return true;
+                    _listWorld.push_back( frame.toWorld( local ) );
                 }
-                if ( string_view( modifier.getTypeID() ) != string_view( MeshModifierHandleEditInternal::kFFD2DTypeID ) )
-                    return false;
-                uint32     resolutionXParam  = 0;
-                uint32     resolutionYParam  = 0;
-                const bool bInvalidFFDParams = modifier.tryGetParamIndex( "Resolution X", resolutionXParam ) == false || modifier.tryGetParamIndex( "Resolution Y", resolutionYParam ) == false ||
-                                               modifier.tryGetParamIndex( "Offsets", _offsetsParam ) == false || frame._modifierBox.isValid() == false;
-                if ( bInvalidFFDParams )
-                    return false;
-                _pFFD2D                           = &modifier;
-                _box                              = frame._modifierBox; // ffd2d 는 입력 정점 상자의 XY 를 격자로 쓴다
-                _countX                           = MathUtil::clamp( modifier.getInt( resolutionXParam ), 2, 8 );
-                _countY                           = MathUtil::clamp( modifier.getInt( resolutionYParam ), 2, 8 );
-                _countZ                           = 1;
-                const float3           size       = _box.getSize();
-                const float32          middleZ    = _box.getCenter()._z;
-                const vector<float32>& listOffset = modifier.getNumberList( _offsetsParam );
-                for ( int32 indexY = 0; indexY < _countY; ++indexY )
-                {
-                    for ( int32 indexX = 0; indexX < _countX; ++indexX )
-                    {
-                        const size_t  controlIndex = static_cast<size_t>( indexX ) + MathUtil::multiplySize( _countX, indexY );
-                        const float32 offsetX      = controlIndex * 2 + 1 < listOffset.size() ? listOffset[controlIndex * 2] : 0.0f;
-                        const float32 offsetY      = controlIndex * 2 + 1 < listOffset.size() ? listOffset[controlIndex * 2 + 1] : 0.0f;
-                        const float32 coordS       = static_cast<float32>( indexX ) / static_cast<float32>( _countX - 1 ) + offsetX;
-                        const float32 coordT       = static_cast<float32>( indexY ) / static_cast<float32>( _countY - 1 ) + offsetY;
-                        const float3  local{ _box._min._x + coordS * size._x, _box._min._y + coordT * size._y, middleZ };
-                        _listWorld.push_back( frame.toWorld( local ) );
-                    }
-                }
-                return true;
             }
 
             /** @brief 제어점 하나를 정규 좌표 @p delta 만큼 옮깁니다. 세션의 대칭 설정을 따릅니다. */
             void movePoint( MeshModifierEditorSubsystem& session, int32 pointIndex, const float3& delta )
             {
-                if ( _pLattice != nullptr )
-                {
-                    const vector<int32> listIndex{ pointIndex };
-                    _pLattice->moveControlPoints( listIndex, delta, session.isMirrorEditing(), session.getMirrorAxis() );
-                    return;
-                }
-                if ( _pFFD2D == nullptr )
-                    return;
-                const size_t    pointCount = MathUtil::multiplySize( _countX, _countY );
-                vector<float32> listOffset = _pFFD2D->getNumberList( _offsetsParam );
-                if ( listOffset.size() < pointCount * 2 )
-                    listOffset.resize( pointCount * 2, 0.0f );
-                const size_t index = static_cast<size_t>( pointIndex );
-                listOffset[index * 2] += delta._x;
-                listOffset[index * 2 + 1] += delta._y;
-                if ( session.isMirrorEditing() )
-                {
-                    const uint32          axis   = session.getMirrorAxis();
-                    const optional<int32> mirror = ModifierGizmoLogic::findMirrorIndex2D( pointIndex, _countX, _countY, axis );
-                    if ( mirror.has_value() && *mirror != pointIndex )
-                    {
-                        const size_t mirrorIndex = static_cast<size_t>( *mirror );
-                        listOffset[mirrorIndex * 2] += axis == 0 ? -delta._x : delta._x;
-                        listOffset[mirrorIndex * 2 + 1] += axis == 1 ? -delta._y : delta._y;
-                    }
-                }
-                _pFFD2D->setNumberList( _offsetsParam, listOffset );
-                _pFFD2D->onParamsChanged();
+                if ( _pModifier != nullptr && isValid() )
+                    _pModifier->dragControlPoint( pointIndex, delta, session.isMirrorEditing(), session.getMirrorAxis() );
             }
 
             /** @brief 월드 이동량을 격자 정규 좌표 이동량으로 바꿉니다. 상자 크기가 0 인 축은 0 입니다. */
             float3 toNormalizedDelta( const ModifierViewFrame& frame, const float3& worldDelta ) const
             {
                 const float3 modifierDelta = float3::transformVector( worldDelta, frame._worldToModifier );
-                const float3 size          = _box.getSize();
+                const float3 size          = _grid._box.getSize();
                 float3       normalized{ 0.0f, 0.0f, 0.0f };
                 normalized._x = size._x > MathUtil::kEpsilon ? modifierDelta._x / size._x : 0.0f;
                 normalized._y = size._y > MathUtil::kEpsilon ? modifierDelta._y / size._y : 0.0f;
-                normalized._z = ( _pLattice != nullptr && size._z > MathUtil::kEpsilon ) ? modifierDelta._z / size._z : 0.0f;
+                normalized._z = ( _grid._bPlanar == false && size._z > MathUtil::kEpsilon ) ? modifierDelta._z / size._z : 0.0f;
                 return normalized;
             }
 
@@ -327,7 +246,7 @@ namespace sw::editor
                 if ( selectedPoint < 0 || static_cast<size_t>( selectedPoint ) >= _listWorld.size() )
                     return;
                 const float32 length    = frame._worldSize * MeshModifierHandleEditInternal::kPointHandleRatio;
-                const uint32  axisCount = _pLattice != nullptr ? 3u : 2u; // ffd2d 는 XY 만 옮긴다
+                const uint32  axisCount = _grid._bPlanar ? 2u : 3u;
                 for ( uint32 axis = 0; axis < axisCount; ++axis )
                 {
                     const float3 axisWorld = float3::transformVector( MeshModifierHandleEditInternal::makeUnit( axis ), frame._modifierToWorld );
@@ -339,14 +258,9 @@ namespace sw::editor
             }
 
         private:
-            LatticeModifier* _pLattice;
-            MeshModifier*    _pFFD2D;
-            AABB             _box; ///< 모디파이어 공간 격자 상자
-            vector<float3>   _listWorld;
-            int32            _countX;
-            int32            _countY;
-            int32            _countZ;
-            uint32           _offsetsParam;
+            MeshModifier*           _pModifier;
+            MeshModifierControlGrid _grid;
+            vector<float3>          _listWorld;
         };
 
         /** @brief 끌기 하나의 상태입니다. 뷰포트 마우스 양보의 주인 식별자는 이 객체의 주소다(에디터 범위마다 다르다). */
@@ -518,7 +432,9 @@ namespace sw::editor
             }
 
             bool isDragging() const { return _drag.isDragging(); }
-            void resetToFreshEditor() override
+            /** @brief 세션이 있고 대상 메시를 골랐으며 그 오브젝트가 씬에 살아 있으면 true 입니다. */
+            static bool hasLiveTarget( const MeshModifierEditorSubsystem* pSession ) { return pSession != nullptr && pSession->hasTarget() && pSession->findTarget() != nullptr; }
+            void        resetToFreshEditor() override
             {
                 _drag.end();
                 _bFrameValid = SW_FALSE;
@@ -530,9 +446,8 @@ namespace sw::editor
              */
             void gatherSegments( bool bStage, EditorVisualizerDrawList& outDrawList )
             {
-                MeshModifierEditorSubsystem* pSession        = findSubsystem<MeshModifierEditorSubsystem>();
-                const bool                   bNoActiveTarget = pSession == nullptr || pSession->hasTarget() == false || pSession->findTarget() == nullptr;
-                if ( bNoActiveTarget )
+                MeshModifierEditorSubsystem* pSession = findSubsystem<MeshModifierEditorSubsystem>();
+                if ( hasLiveTarget( pSession ) == false )
                     return;
                 vector<float3>& listPoint = bStage ? _listStagePoint : _listSegmentPoint; // 프레임마다 다시 채우는 재사용 버퍼
                 if ( bStage )
@@ -572,11 +487,10 @@ namespace sw::editor
                 outState._dragModifierIndex = _drag.getModifierIndex();
                 _bFrameValid                = SW_FALSE;
 
-                MeshModifierEditorSubsystem* pSession  = findSubsystem<MeshModifierEditorSubsystem>();
-                const bool                   bNoTarget = pSession == nullptr || pSession->hasTarget() == false || pSession->findTarget() == nullptr;
+                MeshModifierEditorSubsystem* pSession = findSubsystem<MeshModifierEditorSubsystem>();
                 if ( pSession != nullptr )
                     pSession->flushEdit(); // 놓은 프레임에 위젯이 아직 활성이었으면 여기서 올린다
-                if ( bNoTarget )
+                if ( hasLiveTarget( pSession ) == false )
                     return outState;
                 MeshModifierEditorSubsystem& session   = *pSession;
                 MeshModifier*                pModifier = session.getStack().findModifier( session.getSelectedIndex() );
@@ -594,7 +508,7 @@ namespace sw::editor
                 outState._centerWorld  = _frame._centerWorld;
                 _frame.collectRanges( outState._listRange );
 
-                (void)_pointSet.build( _frame ); // 제어점 월드 목록을 프레임마다 다시 채운다 — 격자 · ffd2d 가 아니면 빈 채로 둔다
+                _pointSet.build( _frame ); // 제어점 월드 목록을 프레임마다 다시 채운다 — 제어점이 없는 모디파이어면 빈 채로 둔다
                 int32 selectedPoint = session.getSelectedControlPoint();
                 if ( _pointSet.isValid() && selectedPoint >= static_cast<int32>( _pointSet.getWorldPoints().size() ) )
                 {

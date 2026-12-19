@@ -28,8 +28,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Scales the mesh around the gizmo center, uniformly and per axis."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& ) const override
         {
             return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyScale( MeshModifier::toAxisPoint( point._position, 0 ), getFloat( _uniformParam ),

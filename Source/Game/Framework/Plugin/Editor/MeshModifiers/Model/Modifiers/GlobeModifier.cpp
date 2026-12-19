@@ -28,8 +28,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Pulls vertices toward a sphere of fixed radius around the gizmo center."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& ) const override
         {
             return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyRadius( MeshModifier::toAxisPoint( point._position, 0 ), point._position.getLength(), getFloat( _percentParam ),

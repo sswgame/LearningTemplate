@@ -201,18 +201,13 @@ namespace sw::editor
             /** @brief 반복 래핑 좌표 하나를 텍셀 두 개와 섞음 비율로 나눕니다. 텍셀 중심은 (i + 0.5) / size 입니다. */
             static void splitCoordinate( float32 coordinate, int32 size, int32& outIndex0, int32& outIndex1, float32& outFraction )
             {
-                const float32 safeCoordinate = std::isfinite( coordinate ) ? coordinate - std::floor( coordinate ) : 0.0f;
+                const float32 safeCoordinate = MathUtil::isFinite( coordinate ) ? coordinate - MathUtil::floor( coordinate ) : 0.0f;
                 const float32 texelPosition  = safeCoordinate * static_cast<float32>( size ) - 0.5f;
-                const float32 floorPosition  = std::floor( texelPosition );
+                const float32 floorPosition  = MathUtil::floor( texelPosition );
                 const int32   index          = static_cast<int32>( floorPosition );
                 outFraction                  = texelPosition - floorPosition;
                 outIndex0                    = wrapIndex( index, size );
                 outIndex1                    = wrapIndex( index + 1, size );
-            }
-
-            static float4 lerp4( const float4& a, const float4& b, float32 t )
-            {
-                return float4{ a._x + ( b._x - a._x ) * t, a._y + ( b._y - a._y ) * t, a._z + ( b._z - a._z ) * t, a._w + ( b._w - a._w ) * t };
             }
 
             static const float4& texelAt( const DecodedTexture& texture, int32 x, int32 y )
@@ -226,9 +221,9 @@ namespace sw::editor
                 float32 fx = 0.0f, fy = 0.0f;
                 splitCoordinate( uv._x, texture._width, x0, x1, fx );
                 splitCoordinate( uv._y, texture._height, y0, y1, fy );
-                const float4 top    = lerp4( texelAt( texture, x0, y0 ), texelAt( texture, x1, y0 ), fx );
-                const float4 bottom = lerp4( texelAt( texture, x0, y1 ), texelAt( texture, x1, y1 ), fx );
-                return lerp4( top, bottom, fy );
+                const float4 top    = float4::lerpDelta( texelAt( texture, x0, y0 ), texelAt( texture, x1, y0 ), fx );
+                const float4 bottom = float4::lerpDelta( texelAt( texture, x0, y1 ), texelAt( texture, x1, y1 ), fx );
+                return float4::lerpDelta( top, bottom, fy );
             }
         };
     } // namespace

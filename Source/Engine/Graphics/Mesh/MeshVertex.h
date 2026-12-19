@@ -62,7 +62,7 @@ namespace sw
          */
         float32 _arrTangent[4];
 
-        // 칸은 배열 그대로 둔다(정점 스트림 · meshopt 가 stride 로 읽는 배치). 벡터로 읽고 쓰는 길은 아래 넷이다.
+        // 칸은 배열 그대로 둔다(정점 스트림 · meshopt 가 stride 로 읽는 배치). 벡터로 읽고 쓰는 길은 아래 함수들이다.
         [[nodiscard]] float3 getPosition() const { return float3{ _arrPosition[0], _arrPosition[1], _arrPosition[2] }; }
         [[nodiscard]] float3 getNormal() const { return float3{ _arrNormal[0], _arrNormal[1], _arrNormal[2] }; }
         void                 setPosition( const float3& position )
@@ -76,6 +76,18 @@ namespace sw
             _arrNormal[0] = normal._x;
             _arrNormal[1] = normal._y;
             _arrNormal[2] = normal._z;
+        }
+        void setUV( const float2& uv )
+        {
+            _arrUV[0] = uv._x;
+            _arrUV[1] = uv._y;
+        }
+        void setColor( const float4& color )
+        {
+            _arrColor[0] = color._x;
+            _arrColor[1] = color._y;
+            _arrColor[2] = color._z;
+            _arrColor[3] = color._w;
         }
 
         /** @brief 이음매 정점이면 true 입니다(W 의 크기). 탄젠트 칸에 다른 데이터를 싣는 메시(지형)에서는 뜻이 없다. */

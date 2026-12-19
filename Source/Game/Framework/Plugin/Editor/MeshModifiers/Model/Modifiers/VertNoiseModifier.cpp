@@ -32,8 +32,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Offsets vertices with smooth noise, optionally animated."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             const uint32  seed   = static_cast<uint32>( getInt( _seedParam ) );

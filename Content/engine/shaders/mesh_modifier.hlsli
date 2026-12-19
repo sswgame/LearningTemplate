@@ -712,13 +712,9 @@ static float3 MeshDeform::deformPoint( uint kind, float3 location, float3 surfac
             break;
         case SW_MODIFIER_DISPLACERENDERTARGET:
         {
-            // DISPLACERENDERTARGET: 매개변수 0 양 · 1 중간값 · 2 채널(격자가 이미 한 채널이라 안 쓴다) · 3 타일링 · 4 오프셋, 격자 머리는 5
-            // DISPLACEWEBCAM: 매개변수 0 양 · 1 중간값 · 2 채널 · 3 좌우 뒤집기, 격자 머리는 4
-            const bool   bWebcam   = kind == SW_MODIFIER_DISPLACEWEBCAM;
-            const float3 third     = context.param3( 3u );
-            const float2 webcamUv  = float2( third.x > 0.5f ? 1.0f - context._uv.x : context._uv.x, context._uv.y );
-            const float2 textureUv = bWebcam ? webcamUv : context._uv * third.xy + context.param3( 4u ).xy;
-            result                 = MeshDeform::displaceByGrid( location, surfaceNormal, context, context.param( 0u ), context.param( 1u ), textureUv, bWebcam ? 4u : 5u );
+            // 매개변수 0 양 · 1 중간값 · 2 채널(격자가 이미 한 채널이라 안 쓴다) · 3 타일링 · 4 오프셋, 격자 머리는 5. 웹캠 프리셋은 타일링 · 오프셋 시작 값만 다르다
+            const float2 textureUv = context._uv * context.param3( 3u ).xy + context.param3( 4u ).xy;
+            result                 = MeshDeform::displaceByGrid( location, surfaceNormal, context, context.param( 0u ), context.param( 1u ), textureUv, 5u );
             break;
         }
         case SW_MODIFIER_LATTICE:

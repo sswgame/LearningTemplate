@@ -32,8 +32,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Rolls the mesh up around a cylinder like a scroll, starting at a point along the main axis."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             const uint32 axis = context._axisIndex;

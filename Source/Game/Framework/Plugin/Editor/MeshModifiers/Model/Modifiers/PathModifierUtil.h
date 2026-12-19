@@ -10,7 +10,9 @@
 #pragma once
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/ConformSurface.h"
+#include "Engine/Character/Fit/SurfaceBVH.h"
+
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/ConformGPUTable.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 
 #include "mesh_modifier_math.hlsli" // 호 길이 감기(GPU placeOnPath 와 한 벌)
@@ -271,67 +273,6 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 점에서 삼각형 위 가장 가까운 점입니다(무게중심 영역 판별). */
-        static float3 findClosestOnTriangle( const float3& point, const float3& a, const float3& b, const float3& c )
-        {
-            const float3  ab = b - a;
-            const float3  ac = c - a;
-            const float3  ap = point - a;
-            const float32 d1 = ab.dot( ap );
-            const float32 d2 = ac.dot( ap );
-            if ( d1 <= 0.0f && d2 <= 0.0f )
-                return a;
-            const float3  bp = point - b;
-            const float32 d3 = ab.dot( bp );
-            const float32 d4 = ac.dot( bp );
-            if ( d3 >= 0.0f && d4 <= d3 )
-                return b;
-            const float32 vc              = d1 * d4 - d3 * d2;
-            const bool    bInEdgeRegionAB = vc <= 0.0f && d1 >= 0.0f && d3 <= 0.0f;
-            if ( bInEdgeRegionAB )
-                return a + ab * ( d1 / ( d1 - d3 ) );
-            const float3  cp = point - c;
-            const float32 d5 = ab.dot( cp );
-            const float32 d6 = ac.dot( cp );
-            if ( d6 >= 0.0f && d5 <= d6 )
-                return c;
-            const float32 vb              = d5 * d2 - d1 * d6;
-            const bool    bInEdgeRegionAC = vb <= 0.0f && d2 >= 0.0f && d6 <= 0.0f;
-            if ( bInEdgeRegionAC )
-                return a + ac * ( d2 / ( d2 - d6 ) );
-            const float32 va              = d3 * d6 - d5 * d4;
-            const bool    bInEdgeRegionBC = va <= 0.0f && ( d4 - d3 ) >= 0.0f && ( d5 - d6 ) >= 0.0f;
-            if ( bInEdgeRegionBC )
-                return b + ( c - b ) * ( ( d4 - d3 ) / ( ( d4 - d3 ) + ( d5 - d6 ) ) );
-            const float32 denominator = va + vb + vc;
-            if ( MathUtil::abs( denominator ) < MathUtil::kEpsilon )
-                return a;
-            const float32 inverse = 1.0f / denominator;
-            return a + ab * ( vb * inverse ) + ac * ( vc * inverse );
-        }
-
-        /** @brief 반직선과 삼각형(양면)의 교차 거리입니다. 맞지 않으면 false 입니다. */
-        [[nodiscard]] static bool tryIntersectRay( const float3& origin, const float3& direction, const float3& a, const float3& b, const float3& c, float32& outDistance )
-        {
-            const float3  edge1       = b - a;
-            const float3  edge2       = c - a;
-            const float3  pvec        = direction.cross( edge2 );
-            const float32 determinant = edge1.dot( pvec );
-            if ( MathUtil::abs( determinant ) < 1e-9f )
-                return false;
-            const float32 inverse = 1.0f / determinant;
-            const float3  tvec    = origin - a;
-            const float32 u       = tvec.dot( pvec ) * inverse;
-            if ( u < 0.0f || u > 1.0f )
-                return false;
-            const float3  qvec = tvec.cross( edge1 );
-            const float32 v    = direction.dot( qvec ) * inverse;
-            if ( v < 0.0f || u + v > 1.0f )
-                return false;
-            outDistance = edge2.dot( qvec ) * inverse;
-            return outDistance >= 0.0f;
-        }
-
         /** @brief 표면 투영 방식입니다. */
         enum class ConformMode : int32
         {
@@ -341,73 +282,29 @@ namespace sw::editor
         };
 
         /**
-         * @brief 정점 하나를 삼각형 목록 표면으로 옮깁니다. 표면 법선 쪽(원래 점이 있던 쪽)으로 @p offset 만큼 띄웁니다.
-         * @return 최대 거리 안에서 표면을 찾았으면 true 입니다.
+         * @brief BVH(`SurfaceBVH`)로 한 점을 표면에 맞춥니다. 표면 법선 쪽(원래 점이 있던 쪽)으로 @p offset 만큼 띄우고, 최대 거리 안에서 표면을 찾았으면 true 입니다.
+         * @details 스크래치를 받는 질의는 상태를 바꾸지 않아 스레드마다 @p inoutListScratch 만 따로 가지면 여러 스레드가 같은 표면을 물을 수 있다.
          */
-        [[nodiscard]] static bool tryConformPoint( const vector<float3>& listTriangle, const float3& point, const float3& rayDirection, ConformMode mode, float32 offset,
-                                                   float32 maxDistance, float3& outPosition )
-        {
-            float32 bestDistance = MathUtil::kMaxFloat;
-            float3  bestPoint{ 0.0f, 0.0f, 0.0f };
-            float3  bestNormal{ 0.0f, 1.0f, 0.0f };
-            for ( size_t index = 0; index + 2 < listTriangle.size(); index += 3 )
-            {
-                const float3& a = listTriangle[index];
-                const float3& b = listTriangle[index + 1];
-                const float3& c = listTriangle[index + 2];
-                float3        candidate{ 0.0f, 0.0f, 0.0f };
-                float32       distance = 0.0f;
-                if ( mode == ConformMode::Closest )
-                {
-                    candidate = findClosestOnTriangle( point, a, b, c );
-                    distance  = ( candidate - point ).getLength();
-                }
-                else
-                {
-                    if ( tryIntersectRay( point, rayDirection, a, b, c, distance ) == false )
-                        continue;
-                    candidate = point + rayDirection * distance;
-                }
-                if ( distance < bestDistance )
-                {
-                    bestDistance = distance;
-                    bestPoint    = candidate;
-                    bestNormal   = ( b - a ).cross( c - a );
-                }
-            }
-            if ( bestDistance > maxDistance || bestDistance == MathUtil::kMaxFloat )
-                return false;
-            float3 normal = bestNormal.normalizeOr( float3::UnitY, MathUtil::kEpsilon );
-            if ( normal.dot( point - bestPoint ) < 0.0f )
-                normal = normal * -1.0f;
-            outPosition = bestPoint + normal * offset;
-            return true;
-        }
-
-        /**
-         * @brief BVH(`ConformSurface`)로 한 점을 표면에 맞춥니다 — `tryConformPoint` 의 전수 탐색과 같은 규칙이고 질의가 대상 삼각형 수에 로그로 늘어난다.
-         * @details 질의가 상태 없는 const 라서 스레드마다 @p inoutListScratch 만 따로 가지면 여러 스레드가 같은 표면을 물을 수 있다.
-         */
-        [[nodiscard]] static bool tryConformPointBVH( const ConformSurface& surface, const float3& point, const float3& rayDirection, ConformMode mode, float32 offset,
+        [[nodiscard]] static bool tryConformPointBVH( const SurfaceBVH& surface, const float3& point, const float3& rayDirection, ConformMode mode, float32 offset,
                                                       float32 maxDistance, vector<SlotHandle>& inoutListScratch, float3& outPosition )
         {
             float3 bestPoint{ 0.0f, 0.0f, 0.0f };
             float3 bestNormal{ 0.0f, 1.0f, 0.0f };
             if ( mode == ConformMode::Closest )
             {
-                GeometryClosestPoint closest{};
-                if ( surface.findClosestPoint( point, maxDistance, inoutListScratch, closest ) == false )
+                const optional<GeometryClosestPoint> closest = surface.findClosestPoint( point, maxDistance, inoutListScratch );
+                if ( closest.has_value() == false )
                     return false;
-                bestPoint  = closest._point;
-                bestNormal = closest._normal;
+                bestPoint  = closest->_point;
+                bestNormal = closest->_normal;
             }
             else
             {
-                GeometryRayHit hit{};
-                if ( surface.findNearestHit( point, rayDirection, maxDistance, inoutListScratch, hit ) == false )
+                const optional<GeometryRayHit> hit = surface.findNearestHit( point, rayDirection, maxDistance, inoutListScratch );
+                if ( hit.has_value() == false )
                     return false;
-                bestPoint  = point + rayDirection * hit._distance;
-                bestNormal = hit._normal;
+                bestPoint  = point + rayDirection * hit->_distance;
+                bestNormal = hit->_normal;
             }
             float3 normal = bestNormal.normalizeOr( float3::UnitY, MathUtil::kEpsilon );
             if ( normal.dot( point - bestPoint ) < 0.0f )
@@ -423,17 +320,17 @@ namespace sw::editor
          */
         struct ConformJob
         {
-            const ConformSurface* _pSurface{ nullptr };
-            float3*               _pPosition{ nullptr };   ///< 제자리에서 옮긴다
-            const float3*         _pNormal{ nullptr };     ///< 없으면 nullptr(법선 방식은 주축 방향으로 대신한다)
-            const float32*        _pWeight{ nullptr };     ///< 선택 가중치. 없으면 nullptr(모두 1)
-            uint8*                _pChunkMoved{ nullptr }; ///< 덩어리마다 하나라도 옮겼는지(워커가 공유 플래그를 쓰지 않게 덩어리 칸에 쓴다)
-            size_t                _vertexCount{ 0 };
-            ConformMode           _mode{ ConformMode::Closest };
-            float3                _axisDirection{ 0.0f, 0.0f, 0.0f };
-            float32               _offset{ 0.0f };
-            float32               _maxDistance{ 0.0f };
-            float32               _amount{ 0.0f };
+            const SurfaceBVH* _pSurface{ nullptr };
+            float3*           _pPosition{ nullptr };   ///< 제자리에서 옮긴다
+            const float3*     _pNormal{ nullptr };     ///< 없으면 nullptr(법선 방식은 주축 방향으로 대신한다)
+            const float32*    _pWeight{ nullptr };     ///< 선택 가중치. 없으면 nullptr(모두 1)
+            uint8*            _pChunkMoved{ nullptr }; ///< 덩어리마다 하나라도 옮겼는지(워커가 공유 플래그를 쓰지 않게 덩어리 칸에 쓴다)
+            size_t            _vertexCount{ 0 };
+            ConformMode       _mode{ ConformMode::Closest };
+            float3            _axisDirection{ 0.0f, 0.0f, 0.0f };
+            float32           _offset{ 0.0f };
+            float32           _maxDistance{ 0.0f };
+            float32           _amount{ 0.0f };
 
             void run( uint32 startChunk, uint32 endChunk )
             {
@@ -463,11 +360,11 @@ namespace sw::editor
          * @return BVH 를 새로 만들었으면 true 입니다(캐시 적중 확인용).
          */
         static bool conformMesh( MeshModifierMesh& inoutMesh, const MeshModifierContext& context, const vector<float3>& listTriangle, ConformMode mode, float32 offset,
-                                 float32 maxDistance, float32 amount, ConformSurface& inoutSurface )
+                                 float32 maxDistance, float32 amount, SurfaceBVH& inoutSurface )
         {
             if ( listTriangle.size() < 3 || amount <= 0.0f )
                 return false;
-            const bool bRebuilt = inoutSurface.assign( listTriangle );
+            const bool bRebuilt = inoutSurface.assignTriangles( listTriangle );
 
             const uint32  chunkCount = MeshModifier::computeChunkCount( inoutMesh.getVertexCount() );
             vector<uint8> listChunkMoved( chunkCount, 0 );

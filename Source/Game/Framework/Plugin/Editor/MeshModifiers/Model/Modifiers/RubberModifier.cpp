@@ -29,8 +29,6 @@ namespace sw::editor
         {
         }
 
-        bool supportsGPU() const override { return true; }
-
         const utf8* getDescription() const override { return "Stretches the mesh along the main axis like rubber, thinning the stretched part."; }
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override

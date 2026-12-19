@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifiersViewModel.h"
 
+#include "Core/String/StringUtil.h"
+
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -46,7 +48,7 @@ namespace sw::editor
         if ( _listNestedPath.empty() )
             return root.getStack();
         MeshModifier*       pOwner = DeformableModifier::findByPath( root.getStack(), _listNestedPath );
-        DeformableModifier* pGroup = pOwner != nullptr ? DeformableModifier::findFrom( *pOwner ) : nullptr;
+        DeformableModifier* pGroup = pOwner != nullptr ? pOwner->asDeformable() : nullptr;
         if ( pGroup != nullptr )
             return pGroup->getStack();
         _listNestedPath.clear();
@@ -98,8 +100,7 @@ namespace sw::editor
     {
         // 경로는 사용자가 정한다(확장자가 `.mfwarp` 가 아니면 단추를 끈다 — 에셋 슬롯 필터가 그 확장자만 고른다).
         const string_view extension     = WorldWarpModifier::kFileExtension;
-        const bool        bWarpFilePath = _warpExportPath.size() > extension.size() &&
-                                   string_view( _warpExportPath ).substr( _warpExportPath.size() - extension.size() ) == extension;
+        const bool        bWarpFilePath = _warpExportPath.size() > extension.size() && StringUtil::endsWith( _warpExportPath, extension );
         return bWarpFilePath && shown.getModifierCount() > 0;
     }
 

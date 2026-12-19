@@ -18,11 +18,6 @@ namespace sw::editor
     {
     }
 
-    DeformableModifier* DeformableModifier::findFrom( MeshModifier& modifier )
-    {
-        return modifier.getTypeID() == "deformable" ? static_cast<DeformableModifier*>( &modifier ) : nullptr;
-    }
-
     MeshModifier* DeformableModifier::findByPath( MeshModifierStack& inoutRoot, const vector<int32>& listPath )
     {
         MeshModifierStack* pOwning = findOwningStack( inoutRoot, listPath );
@@ -37,7 +32,7 @@ namespace sw::editor
         for ( size_t depth = 0; depth + 1 < listPath.size(); ++depth )
         {
             MeshModifier*       pModifier   = pStack->findModifier( listPath[depth] );
-            DeformableModifier* pDeformable = pModifier != nullptr ? findFrom( *pModifier ) : nullptr;
+            DeformableModifier* pDeformable = pModifier != nullptr ? pModifier->asDeformable() : nullptr;
             if ( pDeformable == nullptr )
                 return nullptr;
             pStack = &pDeformable->getStack();
@@ -49,16 +44,9 @@ namespace sw::editor
     {
         if ( _stack.getModifierCount() == 0 )
             return;
-        // 하위 스택에게는 이 모디파이어 공간이 메시 로컬이다 — 로컬 → 월드 행렬을 모디파이어 → 월드로 바꿔 넘긴다
-        MeshModifierEvaluation subEvaluation{};
-        subEvaluation._meshToWorld  = context._modifierToWorld;
-        subEvaluation._pInputs      = context.getInputs();
-        subEvaluation._time         = context.getTime();
-        subEvaluation._pTaskManager = context.getTaskManager();
-        // GPU 프로그램이 하위 모디파이어마다 입력 상자를 받도록 같은 수집 목록을 잇는다(묶음 자신의 상자가 먼저 들어가 있다)
-        subEvaluation._pListInputBounds = context._pEvaluation != nullptr ? context._pEvaluation->_pListInputBounds : nullptr;
-        subEvaluation._pListInputWeight = context._pEvaluation != nullptr ? context._pEvaluation->_pListInputWeight : nullptr;
-        _stack.apply( inoutMesh, subEvaluation );
+        const optional<MeshModifierEvaluation> subEvaluation = context.makeChildEvaluation();
+        if ( subEvaluation.has_value() )
+            _stack.apply( inoutMesh, *subEvaluation );
     }
 
     expected<void> DeformableModifier::writeExtraJSON( const JSONValue& object ) const

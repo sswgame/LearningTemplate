@@ -6,6 +6,7 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -84,14 +85,10 @@ namespace sw::editor
         outListRegistration.clear();
         for ( const MeshModifierRegistration* pRegistration : MeshModifierRegistryInternal::getList().getItems() )
         {
-            // 카테고리 · 표시 이름 순으로 끼운다(등록 수가 수십 개라 삽입 정렬로 충분하다)
-            size_t insertIndex = outListRegistration.size();
-            while ( insertIndex > 0 && MeshModifierRegistryInternal::isBefore( pRegistration, outListRegistration[insertIndex - 1] ) )
-            {
-                --insertIndex;
-            }
-            outListRegistration.insert( outListRegistration.begin() + static_cast<ptrdiff_t>( insertIndex ), pRegistration );
+            outListRegistration.push_back( pRegistration );
         }
+        // 카테고리 · 표시 이름 순. 둘 다 같으면 목록 차례(id 순)를 지킨다
+        VectorUtil::sort<SortStability::Stable>( outListRegistration, &MeshModifierRegistryInternal::isBefore );
     }
 
     const MeshModifierRegistration* MeshModifierRegistry::findRegistration( string_view id )

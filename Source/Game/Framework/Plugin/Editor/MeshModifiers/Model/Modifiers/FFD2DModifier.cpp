@@ -15,6 +15,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/LatticeModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/ModifierGizmoLogic.h"
 
 #include "mesh_modifier_math.hlsli" // 격자 상자 좌표 식(GPU mesh_modifier.hlsli 와 한 벌)
 
@@ -43,8 +44,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "2D free-form lattice deform on the XY plane for sprite meshes; Z is left unchanged."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             const vector<float32>& listOffset = getNumberList( _offsetsParam );
@@ -55,8 +54,8 @@ namespace sw::editor
             const bool   bUseY = context._bounds.isValid() && size._y > MathUtil::kEpsilon;
             if ( bUseX == false && bUseY == false )
                 return point._position;
-            const int32   countX = MathUtil::clamp( getInt( _resolutionXParam ), LatticeModifier::kMinResolution, LatticeModifier::kMaxResolution );
-            const int32   countY = MathUtil::clamp( getInt( _resolutionYParam ), LatticeModifier::kMinResolution, LatticeModifier::kMaxResolution );
+            const int32   countX = getCountX();
+            const int32   countY = getCountY();
             const float32 coordS = shadermath::MeshModifierMath::computeLatticeFraction( point._position._x, context._bounds._min._x, size._x, bUseX );
             const float32 coordT = shadermath::MeshModifierMath::computeLatticeFraction( point._position._y, context._bounds._min._y, size._y, bUseY );
 
@@ -83,6 +82,65 @@ namespace sw::editor
             return float3{ shadermath::MeshModifierMath::computeFFDCoordinate( point._position._x, deltaS, size._x, bUseX ),
                            shadermath::MeshModifierMath::computeFFDCoordinate( point._position._y, deltaT, size._y, bUseY ), point._position._z };
         }
+
+        /** @brief 입력 정점 상자의 XY 격자에 이동량을 더한 제어점입니다(Z 는 상자 가운데). */
+        void collectControlGrid( const AABB& inputBox, MeshModifierControlGrid& outGrid ) const override
+        {
+            outGrid = MeshModifierControlGrid{};
+            if ( inputBox.isValid() == false )
+                return;
+            outGrid._box                      = inputBox;
+            outGrid._countX                   = getCountX();
+            outGrid._countY                   = getCountY();
+            outGrid._bPlanar                  = true;
+            const float3           size       = inputBox.getSize();
+            const float32          middleZ    = inputBox.getCenter()._z;
+            const vector<float32>& listOffset = getNumberList( _offsetsParam );
+            for ( int32 indexY = 0; indexY < outGrid._countY; ++indexY )
+            {
+                for ( int32 indexX = 0; indexX < outGrid._countX; ++indexX )
+                {
+                    const size_t  controlIndex = static_cast<size_t>( indexX ) + MathUtil::multiplySize( outGrid._countX, indexY );
+                    const float32 offsetX      = controlIndex * 2 + 1 < listOffset.size() ? listOffset[controlIndex * 2] : 0.0f;
+                    const float32 offsetY      = controlIndex * 2 + 1 < listOffset.size() ? listOffset[controlIndex * 2 + 1] : 0.0f;
+                    const float32 coordS       = static_cast<float32>( indexX ) / static_cast<float32>( outGrid._countX - 1 ) + offsetX;
+                    const float32 coordT       = static_cast<float32>( indexY ) / static_cast<float32>( outGrid._countY - 1 ) + offsetY;
+                    outGrid._listLocal.push_back( float3{ inputBox._min._x + coordS * size._x, inputBox._min._y + coordT * size._y, middleZ } );
+                }
+            }
+        }
+
+        /** @brief 제어점의 이동량(dx · dy)에 더합니다. 대칭이면 짝 점은 그 축 성분을 뒤집어 더한다. */
+        void dragControlPoint( int32 index, const float3& delta, bool bMirror, uint32 mirrorAxis ) override
+        {
+            const int32  countX     = getCountX();
+            const int32  countY     = getCountY();
+            const size_t pointCount = MathUtil::multiplySize( countX, countY );
+            if ( index < 0 || static_cast<size_t>( index ) >= pointCount )
+                return;
+            vector<float32> listOffset = getNumberList( _offsetsParam );
+            if ( listOffset.size() < pointCount * 2 )
+                listOffset.resize( pointCount * 2, 0.0f );
+            const size_t point = static_cast<size_t>( index );
+            listOffset[point * 2] += delta._x;
+            listOffset[point * 2 + 1] += delta._y;
+            if ( bMirror )
+            {
+                const optional<int32> mirror = ModifierGizmoLogic::findMirrorIndex2D( index, countX, countY, mirrorAxis );
+                if ( mirror.has_value() && *mirror != index )
+                {
+                    const size_t mirrorPoint = static_cast<size_t>( *mirror );
+                    listOffset[mirrorPoint * 2] += mirrorAxis == 0 ? -delta._x : delta._x;
+                    listOffset[mirrorPoint * 2 + 1] += mirrorAxis == 1 ? -delta._y : delta._y;
+                }
+            }
+            setNumberList( _offsetsParam, listOffset );
+            onParamsChanged();
+        }
+
+    private:
+        int32 getCountX() const { return MathUtil::clamp( getInt( _resolutionXParam ), LatticeModifier::kMinResolution, LatticeModifier::kMaxResolution ); }
+        int32 getCountY() const { return MathUtil::clamp( getInt( _resolutionYParam ), LatticeModifier::kMinResolution, LatticeModifier::kMaxResolution ); }
 
     private:
         uint32 _resolutionXParam;

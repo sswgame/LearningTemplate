@@ -49,7 +49,7 @@ namespace sw::editor
     /** @brief 등록 목록을 읽고 모디파이어를 만드는 도우미입니다. */
     struct MeshModifierRegistry
     {
-        /** @brief 지금 올라 있는 등록을 (카테고리, id) 순으로 채웁니다. */
+        /** @brief 지금 올라 있는 등록을 (카테고리, 표시 이름) 순으로 채웁니다. */
         static void getRegistrations( vector<const MeshModifierRegistration*>& outListRegistration );
         /** @brief id 의 등록을 찾습니다. 없으면 nullptr 입니다. */
         static const MeshModifierRegistration* findRegistration( string_view id );

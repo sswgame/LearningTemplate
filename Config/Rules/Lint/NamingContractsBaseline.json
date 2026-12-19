@@ -365,7 +365,6 @@
     "Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickEditSession.h": {"try-out": 1},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h": {"mutable-query": 1},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifiersViewModel.h": {"mutable-query": 1},
-    "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/ConformSurface.h": {"try-out": 2},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/PointCacheModifier.cpp": {"try-out": 1},
     "Source/Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h": {"try-out": 1},
     "Source/Game/Framework/Runtime/Base/Condition/ObjectGameActions.cpp": {"try-out": 1},

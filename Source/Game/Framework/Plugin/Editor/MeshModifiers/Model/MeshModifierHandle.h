@@ -13,6 +13,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 
@@ -39,6 +40,15 @@ namespace sw::editor
         float3                 _origin{ 0.0f, 0.0f, 0.0f };
         float3                 _direction{ 0.0f, 0.0f, 0.0f }; ///< 이동은 끝점까지의 벡터, 회전은 고리 법선(단위)
         float32                _radius{ 0.0f };                ///< 회전 고리 반경
+
+        /** @brief 원을 쪼개는 선분 수입니다(범위 원 · 회전 고리가 함께 쓴다). */
+        static constexpr uint32 kRingSegmentCount = 48;
+        /** @brief @p axisU · @p axisV(단위, 서로 수직) 평면의 @p center 둘레 반경 @p radius 원에서 @p segment 번째 꼭짓점입니다(0 과 `kRingSegmentCount` 는 같은 점). */
+        static float3 computeRingPoint( const float3& center, const float3& axisU, const float3& axisV, float32 radius, uint32 segment )
+        {
+            const float32 angle = MathUtil::kTwoPi * static_cast<float32>( segment ) / static_cast<float32>( kRingSegmentCount );
+            return center + axisU * ( MathUtil::cos( angle ) * radius ) + axisV * ( MathUtil::sin( angle ) * radius );
+        }
 
         /** @brief 손잡이와 레이의 거리입니다. 집을 수 없으면 아주 큰 값입니다. */
         float32 computeDistance( const Ray& ray ) const;

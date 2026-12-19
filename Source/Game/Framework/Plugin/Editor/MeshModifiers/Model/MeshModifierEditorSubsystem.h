@@ -202,7 +202,7 @@ namespace sw::editor
 
         /**
          * @brief 뷰포트와 패널이 함께 보는 격자 제어점 번호입니다. 고른 점이 없으면 -1 입니다(패널은 읽기만 하고 범위는 그리는 쪽이 자릅니다).
-         * @details 점은 고를 때의 모디파이어(`_pPointOwner`)의 것이다. 고른 번호에 다른 모디파이어가 있으면(다르게 고름 · 지우기 · 옮기기 · 되돌리기) -1 이다.
+         * @details 점은 고를 때의 모디파이어(`_pointOwnerID`)의 것이다. 고른 번호에 다른 모디파이어가 있으면(다르게 고름 · 지우기 · 옮기기 · 되돌리기) -1 이다.
          */
         int32 getSelectedControlPoint() const;
         void  setSelectedControlPoint( int32 index );
@@ -307,7 +307,7 @@ namespace sw::editor
         AABB                        _inputBounds;       ///< 고른 모디파이어의 입력 상자 캐시(`getSelectedModifierInputBounds`, 앞부분 캐시에서 센다)
         int32                       _stagePreviewIndex; ///< `_stagePreviewMesh` 를 만든 고른 번호(-1 이면 없음)
         ListSelection               _selectedControlPoint;
-        const MeshModifier*         _pPointOwner; ///< `_selectedControlPoint` 를 고를 때 고른 모디파이어. 스택이 `unique_ptr` 로 들어 지우기 · 옮기기에도 주소가 그대로다
+        IdentityToken               _pointOwnerID; ///< `_selectedControlPoint` 를 고를 때 고른 모디파이어의 인스턴스 토큰. 지운 뒤 같은 주소에 새 모디파이어가 나도, 다시 지은 스택이어도 갈린다
         uint32                      _mirrorAxis;
     };
 } // namespace sw::editor

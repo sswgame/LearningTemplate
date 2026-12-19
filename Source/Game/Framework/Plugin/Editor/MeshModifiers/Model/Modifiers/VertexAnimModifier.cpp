@@ -36,8 +36,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Adds a per-vertex sine or noise offset over time with deterministic phase per vertex."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             using shadermath::MeshModifierMath;
