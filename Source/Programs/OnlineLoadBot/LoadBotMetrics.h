@@ -16,35 +16,58 @@
 
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+// 두 구조체는 보고서 JSON(`LoadBotMetrics::formatJSON`)에 리플렉션으로 그대로 나간다 — 칸 이름이 곧 JSON 키다.
 namespace sw
 {
     /** @brief 동작 하나의 요약입니다. */
+    REFLECT()
     struct LoadBotActionSummary
     {
+        REFLECT_BODY();
+        PROPERTY()
         string _actionName{};
-        int64  _p50Us{ 0 };
-        int64  _p95Us{ 0 };
-        int64  _p99Us{ 0 };
-        int64  _maxUs{ 0 };
-        int64  _count{ 0 };
-        int64  _errorCount{ 0 };
+        PROPERTY()
+        int64 _p50Us{ 0 };
+        PROPERTY()
+        int64 _p95Us{ 0 };
+        PROPERTY()
+        int64 _p99Us{ 0 };
+        PROPERTY()
+        int64 _maxUs{ 0 };
+        PROPERTY()
+        int64 _count{ 0 };
+        PROPERTY()
+        int64 _errorCount{ 0 };
     };
 } // namespace sw
 
 namespace sw
 {
     /** @brief 같은 프로세스 서버에서 읽은 값입니다(`--server` 로 붙으면 서버를 읽을 수 없어 비어 있다 — `_bRead` 거짓). */
+    REFLECT()
     struct LoadBotServerStats
     {
-        int64 _commitCount{ 0 };           ///< 저장소 앞의 커밋 수(`ServiceStoreCommitStats`)
-        int64 _conflictCount{ 0 };         ///< 그 가운데 버전 충돌 — 서비스가 다시 읽고 다시 했다
-        int32 _assetCount{ 0 };            ///< 감사한 자산 수
-        int32 _mismatchedAssetCount{ 0 };  ///< 보유 != 발행 - 소각 인 자산 수
-        int32 _journalCount{ 0 };          ///< 감사가 훑은 분개 수
-        int32 _negativeEscrowCount{ 0 };   ///< 음수 맡김(위반)
+        REFLECT_BODY();
+        PROPERTY()
+        int64 _commitCount{ 0 }; ///< 저장소 앞의 커밋 수(`ServiceStoreCommitStats`)
+        PROPERTY()
+        int64 _conflictCount{ 0 }; ///< 그 가운데 버전 충돌 — 서비스가 다시 읽고 다시 했다
+        PROPERTY()
+        int32 _assetCount{ 0 }; ///< 감사한 자산 수
+        PROPERTY()
+        int32 _mismatchedAssetCount{ 0 }; ///< 보유 != 발행 - 소각 인 자산 수
+        PROPERTY()
+        int32 _journalCount{ 0 }; ///< 감사가 훑은 분개 수
+        PROPERTY()
+        int32 _negativeEscrowCount{ 0 }; ///< 음수 맡김(위반)
+        PROPERTY()
         int32 _unreadableRecordCount{ 0 }; ///< 읽지 못한 원장 레코드(위반)
-        uint8 _bRead{ SW_FALSE };          ///< 서버 값을 읽었다(같은 프로세스 서버)
-        uint8 _bBalanced{ SW_FALSE };      ///< 원장 감사가 균형이다(`LedgerAuditReport::isBalanced`)
+        PROPERTY()
+        uint8 _bRead{ SW_FALSE }; ///< 서버 값을 읽었다(같은 프로세스 서버)
+        PROPERTY()
+        uint8 _bBalanced{ SW_FALSE }; ///< 원장 감사가 균형이다(`LedgerAuditReport::isBalanced`)
     };
 } // namespace sw
 
