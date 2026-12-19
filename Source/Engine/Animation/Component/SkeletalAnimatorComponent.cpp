@@ -1780,13 +1780,14 @@ namespace sw
 
     void SkeletalAnimatorComponent::populateBasePose( SkeletalMeshComponent& skeletalMesh )
     {
-        const Skeleton& skeleton = skeletalMesh.getSkeleton();
-        Pose&           pose     = skeletalMesh.getLocalPose();
-        const uint8*    pMask    = skeletalMesh.findBoneLODMask();
-        _pMirroredBone           = skeletalMesh.findMirroredBones(); // 포즈 노드 `Mirror` 가 받는다 — 표가 없으면 nullptr 이고 노드가 오류를 남긴다
+        const Skeleton&        skeleton = skeletalMesh.getSkeleton();
+        Pose&                  pose     = skeletalMesh.getLocalPose();
+        const AnimationPlayer& player   = _graphPlayer.getPlayer();
+        const uint8*           pMask    = skeletalMesh.findBoneLODMask();
+        _pMirroredBone                  = skeletalMesh.findMirroredBones(); // 포즈 노드 `Mirror` 가 받는다 — 표가 없으면 nullptr 이고 노드가 오류를 남긴다
 
         // pose 는 유닛이 레퍼런스(또는 리더 포즈)로 채워 둔 상태다.
-        samplePlayerIntoPose( _graphPlayer.getPlayer(), skeleton, pose, _scratchPose, pMask );
+        samplePlayerIntoPose( player, skeleton, pose, _scratchPose, pMask );
         if ( _bCarryingOver == SW_TRUE && _carryOverPose.getBoneCount() == pose.getBoneCount() )
             Pose::blend( _carryOverPose, pose, MathUtil::saturate( _carryOverElapsed / _carryOverDuration.toSecondsFloat32() ), pose );
         if ( _bInertializationPending == SW_TRUE )
