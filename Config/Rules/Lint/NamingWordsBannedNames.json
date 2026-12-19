@@ -8296,6 +8296,7 @@
     "LayoutSchemaValueEmitterInternal": "LayoutSchemaEmitStateInternal — 값 방출 .cpp 가 LayoutSchemaEmitState.cpp 로 합쳐져 TU 이름을 따른다",
     "LayoutSchemaValueEmitter": "LayoutSchemaEmitState::emitProperties — 정적 전용 형식을 상태 형식의 멤버로 옮겼다",
     "MemberCollectorValidationInternal": "MemberCollectorInternal — 크기로 나눴던 검증 .cpp 를 MemberCollector.cpp 로 합쳤다",
+    "CodeGeneratorEditorMetadataInternal": "CodeGeneratorInternal — 크기로 나눴던 에디터 메타데이터 .cpp 를 CodeGenerator.cpp 로 합쳤다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
