@@ -78,6 +78,9 @@ namespace sw
         float32 _decayPerSecond{ 0.1f };
         PROPERTY( Min = 0.0, Tooltip = "Decay starts this long after the last combat signal", Units = s )
         Duration _decayDelay{ Duration::fromSeconds( 3 ) };
+
+        /** @brief 신호 @p signalID 의 차례입니다. 없으면 비어 있습니다. 프로필 읽기와 긴장도 모델이 함께 쓴다. */
+        [[nodiscard]] optional<int32> findSignalIndex( const hashed_string& signalID ) const;
     };
 } // namespace sw
 
@@ -275,7 +278,6 @@ namespace sw
         void               clear();
 
         [[nodiscard]] optional<int32> findPhaseIndex( const hashed_string& phaseID ) const;
-        [[nodiscard]] optional<int32> findSignalIndex( const hashed_string& signalID ) const;
 
         const AIDirectorIntensityDef&     getIntensity() const { return _intensity; }
         const vector<AIDirectorPhaseDef>& getPhases() const { return _listPhase; }

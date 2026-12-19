@@ -54,10 +54,15 @@ namespace sw::editor
 
             static ImVec4 getTypeColor( BehaviorNodeKind type )
             {
-                if ( BehaviorTreeNames::isLeaf( type ) )
-                    return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) );
-                if ( BehaviorTreeNames::isDecorator( type ) )
-                    return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Accent" ) );
+                switch ( BehaviorTree::getShape( type ) )
+                {
+                    case BehaviorNodeShape::Leaf:
+                        return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) );
+                    case BehaviorNodeShape::Decorator:
+                        return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Accent" ) );
+                    case BehaviorNodeShape::Composite:
+                        break;
+                }
                 return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) );
             }
 
@@ -76,15 +81,6 @@ namespace sw::editor
                     return ImGui::TextDisabled( "-> %s", pMove->_key.c_str() );
                 if ( const BehaviorSubTreeParams* pSubTree = node._params.find<BehaviorSubTreeParams>() )
                     ImGui::TextDisabled( "%s", pSubTree->_tree.empty() ? pSubTree->_slot.c_str() : pSubTree->_tree.c_str() );
-            }
-
-            static const utf8* getCategoryName( BehaviorNodeKind type )
-            {
-                if ( BehaviorTreeNames::isLeaf( type ) )
-                    return "Leaf";
-                if ( BehaviorTreeNames::isDecorator( type ) )
-                    return "Decorator";
-                return "Composite";
             }
 
             /** @brief 노드 종류의 열거자 목록입니다(선언 순서, 리플렉션 `ENUM()`). 열거형이 등록되지 않았으면 비어 있다. */
@@ -359,7 +355,7 @@ namespace sw::editor
         Internal::drawSummary( node );
         if ( bActive )
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "running" );
-        if ( BehaviorTreeNames::isLeaf( node._type ) == false )
+        if ( BehaviorTree::getShape( node._type ) != BehaviorNodeShape::Leaf )
         {
             _nodeGraph.beginPin( Internal::makeOutputPin( node._id ), EditorPinKind::Output );
             ImGui::TextUnformatted( "children" );
@@ -376,7 +372,7 @@ namespace sw::editor
         if ( pNode == nullptr )
             return false;
         const bool bOutput = BehaviorTreePanelInternal::isOutputPin( pinID );
-        if ( bOutput && BehaviorTreeNames::isLeaf( pNode->_type ) )
+        if ( bOutput && BehaviorTree::getShape( pNode->_type ) == BehaviorNodeShape::Leaf )
             return false;
         outInfo._type   = 0;
         outInfo._bInput = bOutput == false;
@@ -403,7 +399,7 @@ namespace sw::editor
         for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeKinds() )
         {
             const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( enumerator._value );
-            listKind.push_back( EditorGraphNodeKind{ getEnumName( type ), BehaviorTreePanelInternal::getCategoryName( type ), static_cast<uint32>( enumerator._value ) } );
+            listKind.push_back( EditorGraphNodeKind{ getEnumName( type ), getEnumName( BehaviorTree::getShape( type ) ), static_cast<uint32>( enumerator._value ) } );
         }
         uint32 kindID{ 0 };
         float2 canvasPosition{};

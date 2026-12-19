@@ -520,7 +520,8 @@ namespace sw
 
     void GameInstance::update( GameSeconds deltaTime )
     {
-        // 프레임 순서(계약 테스트 `GameInstanceTest.UpdateOrder`): 다시 읽힌 카탈로그 칸(게임 범위 기능 포함) → 맡긴 미니게임 진입 → 씬 흐름(페이드 · 로딩 화면 · 끝난 로드 알림) → 넷 세션 → 파생 프레임 훅 → 리플레이 키.
+        // 프레임 순서의 정본은 이 몸통이다(계약 테스트 `GameInstanceTest.UpdateOrder`): 다시 읽힌 카탈로그 칸(게임 범위 기능 포함) → 맡긴 미니게임 진입 → 씬 흐름(페이드 · 로딩 화면 ·
+        // 끝난 로드 알림) → 세이브 완료 → 넷 세션 → 온라인 세션 · 통계 · 외형 감시 → 파생 프레임 훅 → 개발 부분 → 자동 저장 → 리플레이 키.
         for ( const Delegate<void()>& follow : _listFollowedService )
         {
             follow();

@@ -110,7 +110,8 @@ SW_TEST_CASE( BehaviorTreeTest, BuildingRefusesASecondRootAndUnknownParents )
     const int32  root = tree.addSequence( nullopt ).value();
     SW_EXPECT_EQUAL( 0, root );
     SW_EXPECT_FALSE( tree.addSelector( nullopt ).has_value() );
-    SW_EXPECT_FALSE( tree.addWait( 99, sw::Duration::fromSeconds( 1 ) ).has_value() );
+    SW_EXPECT_FALSE( tree.addTimedNode( 99, BehaviorNodeKind::Wait, sw::Duration::fromSeconds( 1 ) ).has_value() );
+    SW_EXPECT_FALSE( tree.addTimedNode( root, BehaviorNodeKind::Sequence, sw::Duration::fromSeconds( 1 ) ).has_value() ); // 시간 칸이 없는 종류
     SW_EXPECT_EQUAL( 1, tree.getNodeCount() );
 }
 
@@ -133,14 +134,14 @@ SW_TEST_CASE( BehaviorTreeTest, ValidityChecksEveryNodeShape )
 
     BehaviorTree twoUnderDecorator;
     const int32  inverter = twoUnderDecorator.addInverter( nullopt ).value();
-    (void)twoUnderDecorator.addWait( inverter, sw::Duration::fromSeconds( 1 ) );
+    (void)twoUnderDecorator.addTimedNode( inverter, BehaviorNodeKind::Wait,sw::Duration::fromSeconds( 1 ) );
     SW_EXPECT_TRUE( twoUnderDecorator.isValid() );
-    (void)twoUnderDecorator.addWait( inverter, sw::Duration::fromSeconds( 1 ) );
+    (void)twoUnderDecorator.addTimedNode( inverter, BehaviorNodeKind::Wait,sw::Duration::fromSeconds( 1 ) );
     SW_EXPECT_FALSE( twoUnderDecorator.isValid() );
 
     BehaviorTree childUnderLeaf;
-    const int32  wait = childUnderLeaf.addWait( nullopt, sw::Duration::fromSeconds( 1 ) ).value();
-    (void)childUnderLeaf.addWait( wait, sw::Duration::fromSeconds( 1 ) );
+    const int32  wait = childUnderLeaf.addTimedNode( nullopt, BehaviorNodeKind::Wait, sw::Duration::fromSeconds( 1 ) ).value();
+    (void)childUnderLeaf.addTimedNode( wait, BehaviorNodeKind::Wait,sw::Duration::fromSeconds( 1 ) );
     SW_EXPECT_FALSE( childUnderLeaf.isValid() );
 
     BehaviorTree moveWithoutKey;
@@ -330,7 +331,7 @@ SW_TEST_CASE( BehaviorTreeTest, PausedTicksDoNotAdvanceChance )
 SW_TEST_CASE( BehaviorTreeTest, CooldownFailsUntilItsTimePassed )
 {
     BehaviorFixture rig;
-    const int32     root = rig._tree.addCooldown( nullopt, sw::Duration::fromSeconds( 1 ) ).value();
+    const int32     root = rig._tree.addTimedNode( nullopt, BehaviorNodeKind::Cooldown,sw::Duration::fromSeconds( 1 ) ).value();
     const int32     a    = rig.addAction( root, ActionResult::Succeeded );
     rig.build();
     SW_EXPECT_TRUE( rig.tick( 0.1f ) == ActionResult::Succeeded );
@@ -349,7 +350,7 @@ SW_TEST_CASE( BehaviorTreeTest, CooldownFailsUntilItsTimePassed )
 SW_TEST_CASE( BehaviorTreeTest, TimeLimitAbortsTheChildAndFails )
 {
     BehaviorFixture rig;
-    const int32     root = rig._tree.addTimeLimit( nullopt, sw::Duration::fromSeconds( 1 ) ).value();
+    const int32     root = rig._tree.addTimedNode( nullopt, BehaviorNodeKind::TimeLimit,sw::Duration::fromSeconds( 1 ) ).value();
     const int32     a    = rig.addAction( root, ActionResult::Running );
     rig.build();
     SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Running );
@@ -490,7 +491,7 @@ SW_TEST_CASE( BehaviorTreeTest, ResetAbortsWhatIsRunning )
 SW_TEST_CASE( BehaviorTreeTest, WaitLastsItsSeconds )
 {
     BehaviorFixture rig;
-    (void)rig._tree.addWait( nullopt, sw::Duration::fromSeconds( 1 ) );
+    (void)rig._tree.addTimedNode( nullopt, BehaviorNodeKind::Wait,sw::Duration::fromSeconds( 1 ) );
     rig.build();
     SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Running );
     SW_EXPECT_TRUE( rig._runner.getActiveLeaf() == 0 );
@@ -506,8 +507,8 @@ SW_TEST_CASE( BehaviorTreeTest, StateRoundTripContinuesTheRunningBranch )
     for ( BehaviorFixture* pRig : { &source, &target } )
     {
         const int32 root = pRig->_tree.addSequence( nullopt ).value();
-        (void)pRig->_tree.addWait( root, sw::Duration::fromSeconds( 0.5f ) );
-        const int32 limit = pRig->_tree.addTimeLimit( root, sw::Duration::fromSeconds( 0.3f ) ).value();
+        (void)pRig->_tree.addTimedNode( root, BehaviorNodeKind::Wait,sw::Duration::fromSeconds( 0.5f ) );
+        const int32 limit = pRig->_tree.addTimedNode( root, BehaviorNodeKind::TimeLimit,sw::Duration::fromSeconds( 0.3f ) ).value();
         (void)pRig->addAction( limit, ActionResult::Running );
         pRig->build();
     }
@@ -555,7 +556,7 @@ SW_TEST_CASE( BehaviorTreeTest, StateCapturedBeforeTheFirstTickRestoresAsFresh )
     for ( BehaviorFixture* pRig : { &target, &fresh } )
     {
         const int32 root = pRig->_tree.addSequence( nullopt ).value();
-        (void)pRig->_tree.addWait( root, sw::Duration::fromSeconds( 0.5f ) );
+        (void)pRig->_tree.addTimedNode( root, BehaviorNodeKind::Wait,sw::Duration::fromSeconds( 0.5f ) );
         (void)pRig->addAction( root, ActionResult::Running );
         pRig->build();
     }

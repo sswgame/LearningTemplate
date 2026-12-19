@@ -4,7 +4,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/Radians.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -57,18 +56,8 @@ namespace sw
         uint8 _team{ 1 };
         PROPERTY( Category = "Perception", DisplayName = "Eye Height", Min = 0.0, Units = m )
         float32 _eyeHeight{ 1.6f };
-        PROPERTY( Category = "Perception", DisplayName = "Sight Range", Min = 0.0, Units = m )
-        float32 _sightRange{ 12.0f };
-        PROPERTY( Category = "Perception", DisplayName = "Lose Sight Range", Min = 0.0, Units = m, Tooltip = "A target already seen stays seen up to here" )
-        float32 _loseSightRange{ 14.0f };
-        PROPERTY( Category = "Perception", DisplayName = "Sight Half Angle", Min = 0.0, Max = 180.0 )
-        Radians _sightHalfAngle;
-        PROPERTY( Category = "Perception", DisplayName = "Peripheral Range", Min = 0.0, Units = m, Tooltip = "Sensed even behind the back inside this distance" )
-        float32 _peripheralRange{ 2.0f };
-        PROPERTY( Category = "Perception", DisplayName = "Hearing Scale", Min = 0.0, Tooltip = "Multiplier on noise radii" )
-        float32 _hearingScale{ 1.0f };
-        PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0, Tooltip = "How long a target no longer sensed is remembered", Units = s )
-        Duration _memoryDuration;
+        PROPERTY( Category = "Perception", DisplayName = "Senses" )
+        AIPerceptionSettings _perceptionSettings{};
 
         PROPERTY( CustomState )
         AIPerception _perception;
@@ -80,9 +69,7 @@ namespace sw
     } // namespace
 
     PerceptionAIControllerComponent::PerceptionAIControllerComponent()
-        : _sightHalfAngle{ Radians::fromRadians( MathUtil::kPi / 3.0f ) }
-        , _memoryDuration{ Duration::fromSeconds( 5 ) }
-        , _perception{}
+        : _perception{}
     {
         requireBehaviorTree();
         getBlackboard().declare( kSelfPositionKey, kSeenPositionKey, kSeenDistanceKey, kAlertPositionKey );
@@ -103,20 +90,12 @@ namespace sw
 
     void PerceptionAIControllerComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
     {
-        Blackboard&              blackboard  = getBlackboard();
-        const GameObject*        pPawnObject = pawn.getOwner();
-        const GameObjectManager* pManager    = pawn.findManager();
-        const SceneComponent*    pRoot       = pPawnObject != nullptr ? pPawnObject->getPrimarySceneComponent() : nullptr;
+        Blackboard&              blackboard = getBlackboard();
+        const GameObjectManager* pManager   = pawn.findManager();
+        const SceneComponent*    pRoot      = pawn.findOwnerSceneComponent();
         if ( pManager == nullptr || pRoot == nullptr )
             return;
-        AIPerceptionSettings settings;
-        settings._sightRange      = _sightRange;
-        settings._loseSightRange  = _loseSightRange;
-        settings._sightHalfAngle  = _sightHalfAngle.radians();
-        settings._peripheralRange = _peripheralRange;
-        settings._hearingScale    = _hearingScale;
-        settings._memoryDuration  = _memoryDuration;
-        _perception.setSettings( settings );
+        _perception.setSettings( _perceptionSettings ); // 감지마다 넣어 에디터에서 바꾼 값이 바로 듣는다
 
         const float3  feet = pRoot->getWorldPosition();
         const float3  eye{ feet._x, feet._y + _eyeHeight, feet._z };

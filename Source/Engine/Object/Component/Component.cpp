@@ -632,6 +632,11 @@ namespace sw
         return _pOwner != nullptr ? _pOwner->getName() : hashed_string{};
     }
 
+    SceneComponent* Component::findOwnerSceneComponent() const
+    {
+        return _pOwner != nullptr ? _pOwner->getPrimarySceneComponent() : nullptr;
+    }
+
     bool Component::isActiveInHierarchy() const
     {
         if ( _bActive.load( std::memory_order_relaxed ) == false )

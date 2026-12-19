@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Character/Movement/ClimbZoneComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -15,14 +17,7 @@ namespace sw
     {
         const GameObject*             pOwner  = getOwner();
         const IOverlapOccupantSource* pSource = pOwner != nullptr ? pOwner->findTickSafeInterface<IOverlapOccupantSource>() : nullptr;
-        if ( pSource == nullptr )
-            return false;
-        for ( const GameObjectHandle& occupant : pSource->getOccupants() )
-        {
-            if ( occupant == object )
-                return true;
-        }
-        return false;
+        return pSource != nullptr && VectorUtil::contains( pSource->getOccupants(), object );
     }
 
     void ClimbZoneComponent::onBeginPlay()
@@ -39,8 +34,7 @@ namespace sw
 
     float3 ClimbZoneComponent::computeFacing() const
     {
-        const GameObject*     pOwner  = getOwner();
-        const SceneComponent* pScene  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene  = findOwnerSceneComponent();
         const float3          forward = pScene != nullptr ? float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pScene->getWorldMatrix() ) : float3{ 0.0f, 0.0f, 1.0f };
         const float3          flat{ forward._x, 0.0f, forward._z };
         return flat.getLengthSquared() > 0.0f ? flat.normalize() : float3{ 0.0f, 0.0f, 1.0f };

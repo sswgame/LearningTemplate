@@ -524,7 +524,7 @@ SW_TEST_CASE( AIDirectorProfileTest, CollectsEveryEncounterIDOnce )
     SW_EXPECT_EQUAL( size_t( 3 ), listID.size() );
     SW_EXPECT_EQUAL( 1, rig._profile.findPhaseIndex( hashed_string( "Peak" ) ).value() );
     SW_EXPECT_FALSE( rig._profile.findPhaseIndex( hashed_string( "Nothing" ) ).has_value() );
-    SW_EXPECT_EQUAL( 2, rig._profile.findSignalIndex( hashed_string( "low" ) ).value() );
+    SW_EXPECT_EQUAL( 2, rig._profile.getIntensity().findSignalIndex( hashed_string( "low" ) ).value() );
 }
 
 /**

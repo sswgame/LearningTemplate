@@ -297,7 +297,7 @@ namespace sw
             loadNotifyTable();
 
         // 순간이동했으면 열린 칼 궤적의 지난 자리를 잊는다 — 지나가지 않은 길을 쓸어 사이의 모두를 맞히지 않는다.
-        const SceneComponent* const pRoot = getOwner() != nullptr ? getOwner()->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* const pRoot = findOwnerSceneComponent();
         if ( pRoot != nullptr && _teleport.consume( *pRoot ).has_value() )
         {
             for ( ActiveState& state : _listActiveState )

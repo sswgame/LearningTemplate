@@ -45,7 +45,7 @@ namespace sw
     {
         Component::onRegister( manager );
         // 위치가 없는 원천(씬 컴포넌트 없음)은 색인에 오르지 않는다.
-        const SceneComponent* pScene = getOwner() != nullptr ? getOwner()->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerSceneComponent();
         if ( pScene == nullptr )
             return;
         if ( _team >= kTeamCount )

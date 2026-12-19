@@ -36,14 +36,7 @@ namespace sw
     SpawnTable::SpawnTable()
         : _catalog{}
         , _curve{}
-        , _budgetPerMinute{ 1.0f }
-        , _maxBudget{ 10.0f }
-        , _startBudget{ 0.0f }
-        , _minInterval{ Duration::fromSeconds( 1 ) }
-        , _maxInterval{ Duration::fromSeconds( 1 ) }
-        , _maxAlive{ SpawnEntryDef::kUnlimitedAlive }
-        , _pacing{ SpawnPacing::Budget }
-        , _bRefundOnDespawn{ SW_FALSE }
+        , _params{}
     {
     }
 
@@ -56,25 +49,18 @@ namespace sw
 
     void SpawnTable::setIntervalPacing( Duration minInterval, Duration maxInterval )
     {
-        _pacing      = SpawnPacing::Interval;
-        _minInterval = minInterval;
-        _maxInterval = maxInterval;
+        _params._pacing      = SpawnPacing::Interval;
+        _params._minInterval = minInterval;
+        _params._maxInterval = maxInterval;
     }
 
     XMLElementReadResult SpawnTable::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         _catalog.clear();
         _curve._listKey.clear();
-        // 적지 않은 칸은 칸 선언의 기본값(생성자의 초기값과 같다)이다. 깨진 값 · 범위 밖 값은 표 전체를 읽지 않는 오류다(자르지 않는다).
+        // 적지 않은 칸은 칸 선언의 기본값이다. 깨진 값 · 범위 밖 값은 표 전체를 읽지 않는 오류다(자르지 않는다).
         auto [rootParams, bValid] = root.readProperties<SpawnTableRootParams>( context );
-        _pacing                   = rootParams._pacing;
-        _budgetPerMinute          = rootParams._budgetPerMinute;
-        _maxBudget                = rootParams._maxBudget;
-        _startBudget              = rootParams._startBudget;
-        _bRefundOnDespawn         = rootParams._bRefund ? SW_TRUE : SW_FALSE;
-        _minInterval              = rootParams._minInterval;
-        _maxInterval              = rootParams._maxInterval;
-        _maxAlive                 = rootParams._maxAlive;
+        _params                   = rootParams;
         // 키가 없으면 곡선이 대체값을 쓴다(곡선의 계약). 모르는 이름 · 깨진 키는 오류다.
         using Element                          = XMLCatalogElement<SpawnTable>;
         static constexpr Element kArrElement[] = {

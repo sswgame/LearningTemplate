@@ -120,7 +120,9 @@
 		<entity id="9" name="GuardBrain">
 			<GameObject _schemaVersion="0" _name="GuardBrain" _bActive="true">
 				<_listComponent>
-					<PerceptionAIControllerComponent _localID="11632633599632007340" _possessAtStart="8" _turnRate="8" _arriveDistance="0.5" _behaviorTree="guid:c4ec5d660cde45fa815c340776bb39fa" _thinkInterval="1" _team="1" _eyeHeight="1.6" _sightRange="12" _loseSightRange="14" _sightHalfAngle="60" _peripheralRange="2" _hearingScale="1" _memoryDuration="3" />
+					<PerceptionAIControllerComponent _localID="11632633599632007340" _possessAtStart="8" _turnRate="8" _arriveDistance="0.5" _behaviorTree="guid:c4ec5d660cde45fa815c340776bb39fa" _thinkInterval="1" _team="1" _eyeHeight="1.6">
+						<_perceptionSettings _sightRange="12" _loseSightRange="14" _sightHalfAngle="60" _peripheralRange="2" _hearingScale="1" _memoryDuration="3" />
+					</PerceptionAIControllerComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

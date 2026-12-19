@@ -54,7 +54,7 @@ namespace sw
         {
             const float3  flatForward{ forward._x, 0.0f, forward._z };
             const float32 forwardLength = flatForward.getLength();
-            if ( forwardLength > MathUtil::kEpsilon && toTarget.dot( flatForward ) / ( distance * forwardLength ) < MathUtil::cos( _settings._sightHalfAngle ) )
+            if ( forwardLength > MathUtil::kEpsilon && toTarget.dot( flatForward ) / ( distance * forwardLength ) < MathUtil::cos( _settings._sightHalfAngle.radians() ) )
                 return false;
         }
         if ( pGrid == nullptr )
@@ -74,16 +74,11 @@ namespace sw
         }
         for ( const AIStimulus& stimulus : listCandidate )
         {
-            AIPerceivedTarget* pTarget = nullptr;
-            for ( AIPerceivedTarget& target : _listTarget )
-            {
-                if ( target._id == stimulus.getID() )
-                    pTarget = &target;
-            }
-            const bool bSight       = stimulus.getKind() == AIStimulusKind::Sight;
-            const bool bAlreadySeen = pTarget != nullptr && pTarget->_bWasSeen != SW_FALSE;
-            const bool bSeen        = bSight && canSee( eyePosition, forward, stimulus.getPosition(), pGrid, bAlreadySeen );
-            const bool bHeard       = bSight == false && float3::getDistance( eyePosition, stimulus.getPosition() ) <= stimulus.getNoiseRadius() * _settings._hearingScale;
+            AIPerceivedTarget* pTarget      = VectorUtil::findBy<&AIPerceivedTarget::_id>( _listTarget, stimulus.getID() );
+            const bool         bSight       = stimulus.getKind() == AIStimulusKind::Sight;
+            const bool         bAlreadySeen = pTarget != nullptr && pTarget->_bWasSeen != SW_FALSE;
+            const bool         bSeen        = bSight && canSee( eyePosition, forward, stimulus.getPosition(), pGrid, bAlreadySeen );
+            const bool         bHeard       = bSight == false && float3::getDistance( eyePosition, stimulus.getPosition() ) <= stimulus.getNoiseRadius() * _settings._hearingScale;
             if ( bSeen == false && bHeard == false )
                 continue;
             if ( pTarget == nullptr )

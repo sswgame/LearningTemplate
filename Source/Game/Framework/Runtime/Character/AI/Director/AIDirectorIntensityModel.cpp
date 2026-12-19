@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirectorIntensityModel.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -46,9 +45,7 @@ namespace sw
 
     optional<int32> AIDirectorIntensityModel::findSignalIndex( const hashed_string& signalID ) const
     {
-        if ( _pDef == nullptr )
-            return nullopt;
-        return VectorUtil::findIndexBy<&AIDirectorSignalDef::_id, int32>( _pDef->_listSignal, signalID );
+        return _pDef != nullptr ? _pDef->findSignalIndex( signalID ) : nullopt;
     }
 
     void AIDirectorIntensityModel::recordCombat()

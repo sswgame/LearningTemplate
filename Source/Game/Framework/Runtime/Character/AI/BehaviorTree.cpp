@@ -14,6 +14,8 @@
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeNodeData.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include <limits>
 #include <utility>
 
@@ -88,9 +90,7 @@ namespace sw
             {
                 if ( validateKey( blackboard, name, BlackboardValueKind::None, treeName ) == false )
                     return false;
-                const BlackboardValueKind kind        = blackboard.getDeclaredKind( name );
-                const bool                bNumberKind = kind == BlackboardValueKind::Float || kind == BlackboardValueKind::Int || kind == BlackboardValueKind::Bool;
-                if ( bNumberKind )
+                if ( BlackboardValue::isNumberKind( blackboard.getDeclaredKind( name ) ) )
                     return true;
                 SW_LOG_ERROR_ID( "BehaviorTree.BlackboardKeyKind", "behavior tree '%#' needs blackboard key '%#' to be a number (float, int or bool)", treeName, name.c_str() );
                 return false;
@@ -226,17 +226,12 @@ namespace sw
         return index;
     }
 
-    expected<int32> BehaviorTree::addCooldown( optional<int32> parent, Duration duration )
+    expected<int32> BehaviorTree::addTimedNode( optional<int32> parent, BehaviorNodeKind type, Duration duration )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Cooldown, "Cooldown" );
-        if ( index.has_value() )
-            _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
-        return index;
-    }
-
-    expected<int32> BehaviorTree::addTimeLimit( optional<int32> parent, Duration duration )
-    {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::TimeLimit, "TimeLimit" );
+        const bool bTimed = type == BehaviorNodeKind::Cooldown || type == BehaviorNodeKind::TimeLimit || type == BehaviorNodeKind::Wait;
+        if ( bTimed == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the node kind has no duration" } );
+        const expected<int32> index = addNode( std::move( parent ), type, getEnumName( type ) );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
         return index;
@@ -313,14 +308,6 @@ namespace sw
         return index;
     }
 
-    expected<int32> BehaviorTree::addWait( optional<int32> parent, Duration duration )
-    {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Wait, "Wait" );
-        if ( index.has_value() )
-            _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
-        return index;
-    }
-
     expected<int32> BehaviorTree::addMoveTo( optional<int32> parent, const hashed_string& destinationKey, float32 repathDistance )
     {
         const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::MoveTo, destinationKey.c_str() );
@@ -332,25 +319,40 @@ namespace sw
         return index;
     }
 
-    bool BehaviorTree::isDecorator( int32 index ) const
+    BehaviorNodeShape BehaviorTree::getShape( BehaviorNodeKind type )
     {
-        switch ( getNode( index )._type )
+        switch ( type )
         {
+            case BehaviorNodeKind::Selector:
+            case BehaviorNodeKind::Sequence:
+                return BehaviorNodeShape::Composite;
             case BehaviorNodeKind::Inverter:
             case BehaviorNodeKind::ForceSuccess:
             case BehaviorNodeKind::Repeat:
             case BehaviorNodeKind::Cooldown:
             case BehaviorNodeKind::TimeLimit:
             case BehaviorNodeKind::BlackboardCondition:
-                return true;
-            case BehaviorNodeKind::Selector:
-            case BehaviorNodeKind::Sequence:
+                return BehaviorNodeShape::Decorator;
             case BehaviorNodeKind::Action:
             case BehaviorNodeKind::Condition:
             case BehaviorNodeKind::Wait:
             case BehaviorNodeKind::MoveTo:
             case BehaviorNodeKind::SubTree:
-                return false;
+                return BehaviorNodeShape::Leaf;
+        }
+        return BehaviorNodeShape::Leaf;
+    }
+
+    bool BehaviorTree::isChildCountValid( BehaviorNodeKind type, size_t childCount )
+    {
+        switch ( getShape( type ) )
+        {
+            case BehaviorNodeShape::Composite:
+                return childCount > 0;
+            case BehaviorNodeShape::Decorator:
+                return childCount == 1;
+            case BehaviorNodeShape::Leaf:
+                return childCount == 0;
         }
         return false;
     }
@@ -386,24 +388,17 @@ namespace sw
         for ( int32 index = 0; index < getNodeCount(); ++index )
         {
             const BehaviorNode& node       = getNode( index );
-            int32               childCount = 0;
+            size_t              childCount = 0;
             for ( optional<int32> child = node._firstChild; child.has_value(); child = getNode( *child )._nextSibling )
             {
                 ++childCount;
             }
-            const bool bComposite = node._type == BehaviorNodeKind::Selector || node._type == BehaviorNodeKind::Sequence;
-            const bool bLeaf      = node._type == BehaviorNodeKind::Action || node._type == BehaviorNodeKind::Condition || node._type == BehaviorNodeKind::Wait ||
-                               node._type == BehaviorNodeKind::MoveTo || node._type == BehaviorNodeKind::SubTree;
             // 코드로 지은 잎은 함수를, 데이터로 지은 잎은 동작 · 식을 든다.
             const bool bMissingAction    = node._type == BehaviorNodeKind::Action && node._function == nullptr && node._action.isValid() == false;
             const bool bMissingCondition = node._type == BehaviorNodeKind::Condition && node._function == nullptr && node._condition.isEmpty();
             const bool bNeedsKey         = node._type == BehaviorNodeKind::MoveTo || node._type == BehaviorNodeKind::SubTree;
-            if ( bComposite && childCount == 0 )
-                return false;
-            if ( isDecorator( index ) && childCount != 1 )
-                return false;
-            const bool bLeafInvalid = childCount != 0 || bMissingAction || bMissingCondition;
-            if ( bLeaf && bLeafInvalid )
+            const bool bLeafIncomplete   = bMissingAction || bMissingCondition;
+            if ( isChildCountValid( node._type, childCount ) == false || bLeafIncomplete )
                 return false;
             if ( bNeedsKey && node._key.empty() )
                 return false;

@@ -23,22 +23,6 @@ namespace sw
         struct AIDirectorProfileInternal
         {
             static constexpr const utf8* kArrRootAttribute[] = { "startPhase" };
-
-            /** @brief 표에 없는 속성마다 오류를 남깁니다. @p bCondition 이면 일정 조건 속성도 받습니다. 모르는 것이 있으면 false 입니다. */
-            template <size_t Count>
-            static bool validateAttributes( const XMLNode& node, const utf8* const ( &arrKnown )[Count], bool bCondition, ValidationContext& context )
-            {
-                const bool bKnown = node.reportUnknownAttributes( arrKnown, context, bCondition ? &ScheduleCondition::isConditionAttribute : nullptr );
-                return bKnown;
-            }
-
-            /** @brief @p node 의 자식 중 @p arrKnown 에 없는 원소마다 오류를 남깁니다. 모르는 것이 있으면 false 입니다. */
-            template <size_t Count>
-            static bool validateChildren( const XMLNode& node, const utf8* const ( &arrKnown )[Count], ValidationContext& context )
-            {
-                const bool bKnown = node.reportUnknownChildren( arrKnown, context );
-                return bKnown;
-            }
         };
     } // namespace
 } // namespace sw
@@ -87,9 +71,9 @@ namespace sw
         return VectorUtil::findIndexBy<&AIDirectorPhaseDef::_id, int32>( _listPhase, phaseID );
     }
 
-    optional<int32> AIDirectorProfile::findSignalIndex( const hashed_string& signalID ) const
+    optional<int32> AIDirectorIntensityDef::findSignalIndex( const hashed_string& signalID ) const
     {
-        return VectorUtil::findIndexBy<&AIDirectorSignalDef::_id, int32>( _intensity._listSignal, signalID );
+        return VectorUtil::findIndexBy<&AIDirectorSignalDef::_id, int32>( _listSignal, signalID );
     }
 
     void AIDirectorProfile::collectEncounterIDs( vector<hashed_string>& outListID ) const
@@ -107,7 +91,7 @@ namespace sw
     {
         using Internal = AIDirectorProfileInternal;
         // 빈 프로필에 읽는다(`loadFromAsset` · `loadFromDetachedText` 가 새 값을 넘기고, 지면 버린다).
-        bool bValid = Internal::validateAttributes( root.getRawNode(), Internal::kArrRootAttribute, false, context ); // 손 읽기: 루트 속성 이름만 본다
+        bool bValid = root.getRawNode().reportUnknownAttributes( Internal::kArrRootAttribute, context ); // 손 읽기: 루트 속성 이름만 본다
         _startPhase = hashed_string( root.getAttributeText( "startPhase" ) );
 
         /** 풀은 달력 이름를 받아야 해서 문맥을 든 읽는 쪽을 둔다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */
@@ -142,9 +126,8 @@ namespace sw
 
     bool AIDirectorProfile::readIntensity( const XMLNode& node, ValidationContext& context )
     {
-        using Internal                                    = AIDirectorProfileInternal;
         static constexpr const utf8* kArrIntensityChild[] = { "Signal" };
-        bool                         bValid               = Internal::validateChildren( node, kArrIntensityChild, context );
+        bool                         bValid               = node.reportUnknownChildren( kArrIntensityChild, context );
         auto [intensity, bIntensityRead]                  = XMLFields::readProperties<AIDirectorIntensityDef>( node, context );
         _intensity                                        = std::move( intensity );
         bValid                                            = bIntensityRead && bValid;
@@ -152,7 +135,7 @@ namespace sw
         {
             PropertyReadResult<AIDirectorSignalDef> read = XMLFields::readProperties<AIDirectorSignalDef>( child, context );
             // 종류는 ENUM() 이름(필수)
-            if ( read._bValid && findSignalIndex( read._value._id ).has_value() )
+            if ( read._bValid && _intensity.findSignalIndex( read._value._id ).has_value() )
             {
                 context.addError( "AIDirectorProfile.SignalDeclaredTwice", "signal '%#' is declared twice", read._value._id.c_str() );
                 read._bValid = false;
@@ -165,9 +148,8 @@ namespace sw
 
     bool AIDirectorProfile::readPhase( const XMLNode& node, ValidationContext& context )
     {
-        using Internal                                = AIDirectorProfileInternal;
         static constexpr const utf8* kArrPhaseChild[] = { "Curve", "Exit" };
-        bool                         bValid           = Internal::validateChildren( node, kArrPhaseChild, context );
+        bool                         bValid           = node.reportUnknownChildren( kArrPhaseChild, context );
         auto [phase, bPhaseRead]                      = XMLFields::readProperties<AIDirectorPhaseDef>( node, context );
         if ( bPhaseRead == false )
             return false;
@@ -184,9 +166,8 @@ namespace sw
 
     bool AIDirectorProfile::readPool( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context )
     {
-        using Internal                               = AIDirectorProfileInternal;
         static constexpr const utf8* kArrPoolChild[] = { "Encounter" };
-        bool                         bValid          = Internal::validateChildren( node, kArrPoolChild, context );
+        bool                         bValid          = node.reportUnknownChildren( kArrPoolChild, context );
         // 종류는 적지 않으면 조우 풀이다(Def 초기값). 계기는 반드시 적는다 — 둘 다 ENUM() 이름이다.
         auto [pool, bPoolRead] = XMLFields::readProperties<AIDirectorPoolDef>( node, context );
         if ( bPoolRead == false )
@@ -206,13 +187,10 @@ namespace sw
                 continue;
             }
             bValid = encounter._condition.load( child, conditionSchema, context, encounter._id.c_str() ) && bValid;
-            for ( const AIDirectorEncounterDef& other : pool._listEncounter )
+            if ( VectorUtil::containsBy<&AIDirectorEncounterDef::_id>( pool._listEncounter, encounter._id ) )
             {
-                if ( other._id == encounter._id )
-                {
-                    context.addError( "AIDirectorProfile.PoolListsTwice", "pool '%#' lists '%#' twice", pool._id.c_str(), encounter._id.c_str() );
-                    bValid = false;
-                }
+                context.addError( "AIDirectorProfile.PoolListsTwice", "pool '%#' lists '%#' twice", pool._id.c_str(), encounter._id.c_str() );
+                bValid = false;
             }
             pool._listEncounter.push_back( encounter );
         }
@@ -221,13 +199,10 @@ namespace sw
             context.addError( "AIDirectorProfile.PoolNoEncounter", "pool '%#' has no <Encounter>", pool._id.c_str() );
             bValid = false;
         }
-        for ( const AIDirectorPoolDef& other : _listPool )
+        if ( VectorUtil::containsBy<&AIDirectorPoolDef::_id>( _listPool, pool._id ) )
         {
-            if ( other._id == pool._id )
-            {
-                context.addError( "AIDirectorProfile.PoolDeclaredTwice", "pool '%#' is declared twice", pool._id.c_str() );
-                bValid = false;
-            }
+            context.addError( "AIDirectorProfile.PoolDeclaredTwice", "pool '%#' is declared twice", pool._id.c_str() );
+            bValid = false;
         }
         _listPool.push_back( pool );
         return bValid;
@@ -288,7 +263,7 @@ namespace sw
                     bValid = false;
                 }
             }
-            if ( pool._needSignal.empty() == false && findSignalIndex( pool._needSignal ).has_value() == false )
+            if ( pool._needSignal.empty() == false && _intensity.findSignalIndex( pool._needSignal ).has_value() == false )
             {
                 context.addError( "AI.DirectorPoolSignalUnknown", "pool '%#' reads an unknown signal '%#'", pool._id.c_str(), pool._needSignal.c_str() );
                 bValid = false;

@@ -81,7 +81,7 @@ namespace sw
          */
         void shutdown() final;
         /**
-         * @brief 카탈로그 다시 걸기 → 미니게임 → 씬 흐름(`GameSceneSubsystem::update` — 페이드 · 로딩 화면 · 끝난 씬 로드의 `SceneLoadCompletedEvent`) → 세이브 완료 → 넷 세션 → onUpdate → 개발 부분 → 자동 저장 순으로 한 프레임을 넘깁니다.
+         * @brief 인스턴스 서브시스템과 `onUpdate` 로 한 프레임을 넘깁니다. 차례는 정의(GameInstance.cpp)의 주석 한 곳에 적는다.
          */
         void update( GameSeconds deltaTime ) final;
 
@@ -294,22 +294,18 @@ namespace sw
             _listBoundCatalog.push_back( ref.snapshot() );
             _listFollowedService.push_back( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pRef]()
             {
-                const TCatalog* const pLatest = pRef->get();
-                if ( pLatest == nullptr || _gameScope.find<const TCatalog>() == pLatest )
-                    return;
-                _listBoundCatalog.push_back( pRef->snapshot() ); // 앞 판도 쥔 채로 둔다 — 칸에서 찾은 날 포인터를 든 쪽(퀘스트 · 가방 · 평판)이 끊기지 않게
-                _gameScope.unregisterBorrowed<const TCatalog>();
-                (void)_gameScope.registerBorrowed( pLatest ); // 방금 푼 칸이라 겹치지 않는다
+                if ( _gameScope.rebindBorrowed( pRef->get() ) )
+                    _listBoundCatalog.push_back( pRef->snapshot() ); // 밀려난 판도 쥔다 — 칸에서 찾은 날 포인터를 든 쪽(퀘스트 · 가방 · 평판)이 끊기지 않게
             } ) );
         }
 
+        /** @brief 봉투 하나를 찍습니다(`captureSnapshot` · `captureSceneForSave` 의 몸통). 세이브 목적이면 막기 문을 먼저 본다. */
+        [[nodiscard]] bool captureEnvelope( SerializePurpose purpose, const vector<uint8>& minigameBytes, vector<uint8>& outBytes );
         /**
          * @brief `captureSnapshot` 이 같은 목적으로 쓴 봉투를 읽고(`GameStateSnapshot::readEnvelope`) 읽기 훅을 부릅니다.
          * @details 목적과 상관없이(세이브 · 핫 리로드) 교체 중에 졌으면 세이브 막기(`SaveGameSubsystem::notifySceneBroken`)를 걸고, 성공하면 푼다. 검증에서 진 것은 막기를 바꾸지 않는다(씬이 그대로다).
          *          세이브 목적에서 교체가 졌으면 그 씬을 디스크에서 다시 열고, 다시 서면 막기를 푼다.
          */
-        /** @brief 봉투 하나를 찍습니다(`captureSnapshot` · `captureSceneForSave` 의 몸통). 세이브 목적이면 막기 문을 먼저 본다. */
-        [[nodiscard]] bool                                   captureEnvelope( SerializePurpose purpose, const vector<uint8>& minigameBytes, vector<uint8>& outBytes );
         [[nodiscard]] expected<void, SnapshotRestoreFailure> readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size,
                                                                                 unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
 

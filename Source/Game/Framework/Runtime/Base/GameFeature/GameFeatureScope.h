@@ -123,18 +123,15 @@ namespace sw
             }
             if ( registerService( pCatalog ) == false ) // const 칸이다 — 찾는 쪽은 `game::findSubsystem<const TCatalog>()`
                 return false;
+            // 끌 때의 풀기(위 `registerService` 의 되돌릴 일)는 타입으로 푼다 — 다시 건 판도 같은 칸이다
             const SharedAssetRef<TCatalog>* const pFollowed = pRef.get();
             _listHeldObject.push_back( pFollowed->snapshot() );
             _listFollow.push_back( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pFollowed]()
             {
-                const TCatalog* const pLatest = pFollowed->get();
-                if ( pLatest == nullptr || _gameScope.find<const TCatalog>() == pLatest )
-                    return;
-                _listHeldObject.push_back( pFollowed->snapshot() ); // 앞 판도 끌 때까지 쥔다 — 칸에서 찾은 날 포인터를 든 쪽이 끊기지 않게
-                _gameScope.unregisterBorrowed<const TCatalog>();
-                (void)_gameScope.registerBorrowed( pLatest ); // 방금 푼 칸이라 겹치지 않는다 — 끌 때의 풀기(위 `registerService` 의 되돌릴 일)는 타입으로 푼다
+                if ( _gameScope.rebindBorrowed( pFollowed->get() ) )
+                    _listHeldObject.push_back( pFollowed->snapshot() ); // 밀려난 판도 쥔다 — 칸에서 찾은 날 포인터를 든 쪽이 끊기지 않게
             } ) );
-            _listHeldObject.push_back( std::move( pRef ) ); // 풀기(되돌릴 일)는 위에 이미 적혔다 — 놓기는 `deactivate` 끝이다
+            _listHeldObject.push_back( std::move( pRef ) ); // 놓기는 `deactivate` 끝이다
             _listLoadedCatalog.push_back( hashed_string( TCatalog::kDataKind ) );
             return true;
         }

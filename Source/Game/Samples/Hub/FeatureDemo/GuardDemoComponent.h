@@ -8,7 +8,6 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
-#include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -61,14 +60,8 @@ namespace sw
     private:
         PROPERTY( Category = "Perception", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Stimulus sources of this team are ignored" )
         int32 _team{ 1 };
-        PROPERTY( Category = "Perception", DisplayName = "Sight Range", Min = 0.0, Units = m )
-        float32 _sightRange{ 12.0f };
-        PROPERTY( Category = "Perception", DisplayName = "Lose Sight Range", Min = 0.0, Units = m, Tooltip = "A target already seen stays seen up to this distance" )
-        float32 _loseSightRange{ 14.0f };
-        PROPERTY( Category = "Perception", DisplayName = "Sight Half Angle" )
-        Radians _sightHalfAngle{ Radians::fromDegrees( 60.0f ) };
-        PROPERTY( Category = "Perception", DisplayName = "Memory Duration", Min = 0.0, Units = s )
-        Duration _memoryDuration{ Duration::fromSeconds( 2 ) };
+        PROPERTY( Category = "Perception", DisplayName = "Senses" )
+        AIPerceptionSettings _perceptionSettings;
         PROPERTY( Category = "Perception", DisplayName = "Wall Name", Tooltip = "Objects with this base name block sight on their grid cell" )
         hashed_string _wallName{};
         PROPERTY( Category = "Perception", DisplayName = "Grid Origin", Units = m )
