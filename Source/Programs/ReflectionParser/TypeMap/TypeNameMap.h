@@ -53,8 +53,6 @@ namespace sw
         void registerTraits( const string& canonical, const BuiltinTypeTraits& traits );
         /** @brief 정규 이름 @p canonical 의 모양 · 역할입니다. 내장 타입이 아니면(열거형 · 구조체) nullptr 입니다. */
         const BuiltinTypeTraits* findTraits( const string& canonical ) const;
-        /** @brief 정규 이름 @p canonical 이 압축 타입(글 처리기 `packed`)인지 반환합니다. 레이아웃 스키마가 이 타입을 받지 못하는 것을 오류로 알리는 데 씁니다. */
-        bool isPacked( const string& canonical ) const;
 
         /** @brief 정규화 전에 떼어 낼 clang 수식어(`const ` · `class ` …)를 정합니다. parser_config 의 `type_strip_prefixes` 입니다. */
         void setStripPrefixes( const vector<string>& listPrefix ) { _listStripPrefix = listPrefix; }

@@ -20,12 +20,6 @@ namespace sw
         return it != _mapTraits.end() ? &it->second : nullptr;
     }
 
-    bool TypeNameMap::isPacked( const string& canonical ) const
-    {
-        const BuiltinTypeTraits* pTraits = findTraits( canonical );
-        return pTraits != nullptr && pTraits->_bPacked == SW_TRUE;
-    }
-
     void TypeNameMap::addKey( const string& key, const string& canonical )
     {
         if ( key.empty() )

@@ -171,7 +171,8 @@ namespace sw
         }
         // 성분 규칙은 `ReflectBuiltins.xxx` 의 Layout 칸이 정본이다 — 핸들처럼 모양이 같아도 뜻이 다른 타입은 Layout 이 none 이라 섞이지 않는다.
         // `int2` 는 `packed` 줄이지만 메모리는 int32 둘이라(Layout i32) 압축 타입 판정보다 먼저 잡혀 정수 칸 둘로 실린다(언리얼 `FIntPoint` 복제와 같은 꼴).
-        if ( const BuiltinTypeTraits* pTraits = session._typeNameMap.findTraits( result->_typeName ) )
+        const BuiltinTypeTraits* pTraits = session._typeNameMap.findTraits( result->_typeName );
+        if ( pTraits != nullptr )
         {
             const bool bMath = pTraits->_layout == ReflectBuiltinLayout::Float32 || pTraits->_layout == ReflectBuiltinLayout::Int32;
             if ( bMath )
@@ -190,7 +191,7 @@ namespace sw
             }
         }
         // 압축 타입은 인코딩 표 밖이다. 적격이 아닌 것으로 조용히 넘기지 않도록 표시를 달아 스키마 생성기가 오류로 멈추게 한다.
-        if ( session._typeNameMap.isPacked( result->_typeName ) )
+        if ( pTraits != nullptr && pTraits->_bPacked == SW_TRUE )
         {
             result->_bPacked = SW_TRUE;
             StringBuilder<constant::buffer::kMax512> reason;
