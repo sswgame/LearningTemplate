@@ -42,12 +42,6 @@ namespace sw::editor
         {
             static constexpr const utf8* kDefaultPresetName = "MyLook";
             static constexpr const utf8* kDefaultExportID   = "MyCharacter";
-
-            /** @brief 모델을 @p assetPath(디스크 @p writePath)에 써도 되면 true 입니다. 읽은 파일 @p openedFile 이면 덮고, 아니면 새로 만들 때만 쓴다(있으면 알리고 거절). */
-            static bool validateSaveTarget( string_view openedFile, string_view assetPath, const DiskPath& writePath )
-            {
-                return assetPath == openedFile || AssetWriter::validateCreate( writePath );
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -56,7 +50,7 @@ namespace sw::editor
 {
     CharacterEditorViewModel::CharacterEditorViewModel( AssetWriter& writer, CommandStack& stack, const InteractionDelegate& readInteraction )
         : _sockets{ stack, readInteraction }
-        , _pose{ stack, readInteraction }
+        , _skeleton{}
         , _appearance{ stack, readInteraction }
         , _bodyShapes{ stack, readInteraction }
         , _bodyProfiles{ stack, readInteraction }
@@ -75,9 +69,7 @@ namespace sw::editor
         , _presetRequest{}
         , _thumbnailRequest{}
         , _paths{}
-        , _refPoseFile{}
         , _selectedSocket{}
-        , _selectedBone{}
         , _listClipName{}
         , _selectedClip{}
         , _preview{}
@@ -89,7 +81,6 @@ namespace sw::editor
         , _previewPresetID{}
         , _previewWipeEvent{}
         , _packDataState{ PackDataState::Unread }
-        , _gizmoTarget{ CharacterGizmoTarget::None }
         , _bClipNamesLoaded{ SW_FALSE }
         , _bKindTableReady{ SW_FALSE }
         , _bDatabaseLoaded{ SW_FALSE }
@@ -114,7 +105,6 @@ namespace sw::editor
     void CharacterEditorViewModel::flushEdits()
     {
         _sockets.flushEdit();
-        _pose.flushEdit();
         _appearance.flushEdit();
         _bodyShapes.flushEdit();
         _bodyProfiles.flushEdit();
@@ -154,7 +144,6 @@ namespace sw::editor
         }
         _paths._socketPath       = data._socketPath.path();
         _paths._skeletonPath     = data._skeletonPath.path();
-        _paths._refPosePath      = data._refPosePath;
         _paths._itemsPath        = data._itemsPath.path();
         _paths._appearanceFolder = data._appearanceFolder.get();
         _paths._animationSet     = data._animationSet.path();
@@ -316,22 +305,6 @@ namespace sw::editor
                 SW_LOG_INFO_ID( "CharacterEditorViewModel.SocketFileSaved", "Socket file saved to %#", writePath->c_str() );
             }
         }
-        if ( _pose.isUnsaved() )
-        {
-            const string_view refPosePath( _paths._refPosePath.c_str() );
-            const auto        writePath    = editor::getSubsystem<AssetPaths>().toDiskPath( refPosePath );
-            const bool        bTargetValid = writePath.has_value() && CharacterEditorViewModelInternal::validateSaveTarget( _refPoseFile, refPosePath, *writePath );
-            if ( bTargetValid == false || _pose.saveDocument( writer, *writePath ) == false )
-            {
-                _status = SW_LOCKEY( "EdPlugin", "CharEdRefPoseSaveFailed" );
-                bSaved  = false;
-            }
-            else
-            {
-                _refPoseFile = string( refPosePath );
-                SW_LOG_INFO_ID( "CharacterEditorViewModel.ReferencePoseFileSaved", "Reference pose file saved to %#", writePath->c_str() );
-            }
-        }
         if ( isBodyDataUnsaved() && saveBodyData( writer ) == false )
             bSaved = false; // 까닭은 saveBodyData 가 상태 줄에 남겼다
         if ( bSaved )
@@ -343,8 +316,6 @@ namespace sw::editor
     {
         if ( _sockets.isUnsaved() )
             outListAssetID.push_back( string( _paths._socketPath.c_str() ) );
-        if ( _pose.isUnsaved() )
-            outListAssetID.push_back( string( _paths._refPosePath.c_str() ) );
         for ( const BodyDataEditModel* pModel : { &_bodyShapes, &_bodyProfiles, &_visuals } )
         {
             if ( pModel->isUnsaved() && pModel->getDiskPath().empty() == false )
@@ -356,8 +327,6 @@ namespace sw::editor
     {
         if ( _sockets.isUnsaved() && _sockets.revertToSaved() == false )
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorSocketEdits", "Character Editor: the socket edits could not be discarded - the saved state did not read back" );
-        if ( _pose.isUnsaved() && _pose.revertToSaved() == false )
-            SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorReferencePose", "Character Editor: the reference pose edits could not be discarded - the saved state did not read back" );
         _selectedSocket = hashed_string{};
         _status.clear();
     }
@@ -376,36 +345,22 @@ namespace sw::editor
             _paths._socketPath = newPath;
     }
 
-    void CharacterEditorViewModel::loadReferencePose()
-    {
-        const auto readPath = editor::getSubsystem<AssetPaths>().findLooseFile( string_view( _paths._refPosePath.c_str() ) );
-        if ( readPath.has_value() == false )
-        {
-            _status = SW_LOCKEY( "EdPlugin", "CharEdRefPoseMissing" );
-        }
-        else if ( _pose.loadFromFile( *readPath ) == false )
-        {
-            _status = SW_LOCKEY( "EdPlugin", "CharEdRefPoseUnreadable" );
-        }
-        else
-        {
-            _writer.capture( *readPath );
-            _refPoseFile = string( _paths._refPosePath.c_str() );
-            _status.clear();
-        }
-    }
-
     void CharacterEditorViewModel::loadSkeleton()
     {
-        if ( _pose.loadSkeleton( AssetID{ string_view( _paths._skeletonPath.c_str() ) } ) == false )
+        // 런타임과 같은 공유 캐시의 한 벌을 읽고 편집 문맥의 사본으로 받는다.
+        const shared_ptr<const Skeleton> pLoaded = SharedAssetCache<Skeleton>::acquire( string_view( _paths._skeletonPath.c_str() ) ).snapshot();
+        if ( pLoaded == nullptr )
         {
             _status = SW_LOCKEY( "EdPlugin", "CharEdSkeletonUnreadable" );
             return;
         }
+        _skeleton = *pLoaded;
         _status.clear();
-        _selectedBone = hashed_string{};
         vector<hashed_string> listBoneName;
-        _pose.collectBoneNames( listBoneName );
+        for ( uint32 index = 0; index < _skeleton.getBoneCount(); ++index )
+        {
+            listBoneName.push_back( _skeleton.getBone( index )._name );
+        }
         _sockets.setBoneNames( listBoneName ); // 이제 소켓 부모 본 이름을 검증한다
     }
 
@@ -441,17 +396,6 @@ namespace sw::editor
     {
         reportEdit( _sockets.removeSocket( name ) );
         _selectedSocket = hashed_string{};
-    }
-
-    void CharacterEditorViewModel::mirrorSelectedBone()
-    {
-        const expected<hashed_string> mirrored = _pose.mirrorBone( _selectedBone, _sockets.getMirrorRules() );
-        if ( mirrored.has_value() == false )
-        {
-            _status = toString( mirrored.error() );
-            return;
-        }
-        _selectedBone = *mirrored;
     }
 
     void CharacterEditorViewModel::loadAppearanceData()
@@ -766,36 +710,7 @@ namespace sw::editor
         }
     }
 
-    void CharacterEditorViewModel::selectSocket( const hashed_string& name )
-    {
-        _selectedSocket = name;
-        if ( name.empty() == false )
-            _gizmoTarget = CharacterGizmoTarget::Socket;
-    }
-
-    void CharacterEditorViewModel::selectBone( const hashed_string& name )
-    {
-        _selectedBone = name;
-        if ( name.empty() == false )
-            _gizmoTarget = CharacterGizmoTarget::Bone;
-    }
-
-    CharacterGizmoTarget CharacterEditorViewModel::getGizmoTarget() const
-    {
-        // 주인을 지웠으면(소켓 삭제 · 본 해제) 다른 쪽이 남아 있어도 기즈모를 두지 않는다 — 고르지 않은 것을 끌게 하지 않는다.
-        if ( _gizmoTarget == CharacterGizmoTarget::Socket && _selectedSocket.empty() )
-            return CharacterGizmoTarget::None;
-        if ( _gizmoTarget == CharacterGizmoTarget::Bone && _selectedBone.empty() )
-            return CharacterGizmoTarget::None;
-        return _gizmoTarget;
-    }
-
     void CharacterEditorViewModel::reportEdit( const expected<void>& result )
-    {
-        _status = result.has_value() ? string{} : toString( result.error() );
-    }
-
-    void CharacterEditorViewModel::reportEdit( const expected<bool>& result )
     {
         _status = result.has_value() ? string{} : toString( result.error() );
     }

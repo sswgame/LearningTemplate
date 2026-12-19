@@ -85,6 +85,7 @@
 		<entry source="Kind" text="종류" />
 		<entry source="Light at the eye" text="눈에 닿는 빛" />
 		<entry source="Load" text="불러오기" />
+		<entry source="Load a skeleton to see its bones." text="스켈레톤을 불러오면 뼈가 보입니다." />
 		<entry source="Load a skeleton to see its bones. The skeleton is read-only; edits go to the reference pose file."
 		       text="스켈레톤을 불러오면 뼈가 보입니다. 스켈레톤은 읽기 전용이고 편집은 기준 포즈 파일에 들어갑니다." />
 		<entry source="Load appearance data to see which rules hid or changed what."

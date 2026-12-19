@@ -2,7 +2,7 @@
 <?asset guid="7789f14b84c0b1205e978d9335d93689"?>
 <!--
   에디터 시나리오 — 캐릭터 편집 창: 커맨드로 열고 탭마다 눈으로 볼 화면을 찍는다.
-  소켓 탭: 창을 열면 팩 데이터의 소켓 파일이 문서로 읽힌다(Load 는 다시 읽기) — 목록 · 상세. 스켈레톤 탭: 스켈레톤을 읽어 본 트리 · 포즈 편집(읽은 본 이름이 소켓 부모 검증에 연결된다).
+  소켓 탭: 창을 열면 팩 데이터의 소켓 파일이 문서로 읽힌다(Load 는 다시 읽기) — 목록 · 상세. 스켈레톤 탭: 스켈레톤을 읽어 본 트리를 보인다(읽은 본 이름이 소켓 부모 검증에 연결된다).
   외형 탭: 아이템 · 외형 데이터를 읽고 세트를 입혀 칸 · 규칙 설명이 나오는지 본다. 미리보기 탭: 그 선택을 입은 몸이 미리보기 씬에 조립된다(메인 씬은 그대로). 클립을 골라 Play 하면 몸이 그 클립으로 움직인다(팩 데이터의 animationSet).
   실행: App -EnableEditor -scenario=engine/automation/editor/charactereditor.scenario.xml -unattended
 -->
@@ -38,8 +38,6 @@
 	<EditorClick mark="charactereditor.loadSkeleton"/>
 	<WaitUntil watch="Editor.CharacterEditorBoneCount" atLeast="30" timeoutFrames="90"/>
 	<EditorWaitStable/>
-	<EditorClick mark="charactereditor.bone.root"/>
-	<EditorWaitStable/>
 	<CaptureEditorUI file="charactereditor/skeleton.png"/>
 	<EditorClick mark="charactereditor.tab.appearance" state="Down"/>
 	<AdvanceSimulation frames="1"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
@@ -61,9 +59,7 @@
 	<AdvanceSimulation frames="1"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
 	<EditorClick mark="charactereditor.tab.preview" state="Up"/>
 	<WaitUntil watch="Editor.CharacterEditorPreviewAssembleCount" atLeast="1" timeoutFrames="177"/>
-	<!-- 스켈레톤 탭에서 고른 본(root)에 기즈모 표식이 놓인다 — 뷰포트에서 끌면 포즈 편집이 된다(눈으로 본다). 관통 점은 피팅 데이터가 겹치는 차림에서만 찍힌다(감시 값 Editor.CharacterEditorPenetrationMarks) -->
-	<EditorWaitStable/>
-	<Expect watch="Editor.CharacterEditorBoneGizmoPlaced" atLeast="1"/>
+	<!-- 관통 점은 피팅 데이터가 겹치는 차림에서만 찍힌다(감시 값 Editor.CharacterEditorPenetrationMarks) -->
 	<EditorWaitStable/>
 	<!-- 미리보기가 소켓 축을 그린 뒤 상태 줄에 편집 오류가 없다 — 스켈레톤을 읽기 전의 빈 뼈대에 소켓을 대 보면 모든 소켓이 "모르는 부모 본" 으로 남았다 -->
 	<Expect watch="Editor.CharacterEditorStatusSet" near="0" tolerance="0.5"/>

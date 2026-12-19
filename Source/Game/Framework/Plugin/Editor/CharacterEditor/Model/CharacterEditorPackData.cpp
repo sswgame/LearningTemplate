@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPackData.h"
 
-#include "Core/String/StringUtil.h"
-
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
@@ -19,28 +17,7 @@ namespace sw::editor
     {
         struct CharacterEditorPackDataInternal
         {
-            static constexpr const utf8* kRootName          = "CharacterEditor";
-            static constexpr const utf8* kSkeletonExtension = ".skeleton.xml";
-            static constexpr const utf8* kRefPoseExtension  = ".refpose.xml";
-
-            /**
-             * @brief 레퍼런스 포즈 경로를 스켈레톤 경로에서 만듭니다(`a.skeleton.xml` → `a.refpose.xml`).
-             * @details 레퍼런스 포즈는 창이 저장하는 스켈레톤의 짝 파일이라 아직 없을 수 있다 — 데이터에 따로 적으면 없는 파일을 가리키는 칸이 생기므로 스켈레톤 하나를 기준으로 둔다.
-             *          스켈레톤이 `.skeleton.xml` 으로 끝나지 않으면 오류를 남기고 false 입니다.
-             */
-            [[nodiscard]] static bool makeRefPosePath( const string& skeletonPath, string& outValue, string_view sourceName )
-            {
-                const string_view skeletonExtension{ kSkeletonExtension };
-                if ( StringUtil::endsWith( skeletonPath, skeletonExtension ) == false )
-                {
-                    SW_LOG_ERROR_ID( "CharacterEditorPackData.SkeletonMustEndReference", "%#: skeleton '%#' must end with '%#' (the reference pose is named after it)", sourceName, skeletonPath.c_str(), kSkeletonExtension );
-                    return false;
-                }
-                StringBuilder<constant::buffer::kMax512> refPosePath;
-                refPosePath.appendFormat( "%#%#", string_view( skeletonPath ).substr( 0, skeletonPath.size() - skeletonExtension.size() ), kRefPoseExtension );
-                outValue = string( refPosePath.view() );
-                return true;
-            }
+            static constexpr const utf8* kRootName = "CharacterEditor";
         };
     } // namespace
 
@@ -70,8 +47,6 @@ namespace sw::editor
             context.addError( "CharacterEditorPackData.TakesAttributesOnly", "<%#> takes attributes only", Internal::kRootName );
             bOk = false;
         }
-        if ( _skeletonPath.empty() == false )
-            bOk = Internal::makeRefPosePath( _skeletonPath.path(), _refPosePath, context.getSourceLabel() ) && bOk;
         return bOk;
     }
 } // namespace sw::editor

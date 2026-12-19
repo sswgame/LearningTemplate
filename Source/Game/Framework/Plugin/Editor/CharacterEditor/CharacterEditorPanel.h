@@ -62,7 +62,6 @@ namespace sw::editor
             uint32  _penetrationMarkCount{ 0 };    ///< 지난 그리기에 뷰포트에 찍은 관통 점 수
             uint32  _previewPickVertexCount{ 0 };  ///< 집기 오브젝트(몸 + 부품) 메시의 정점 수 합(미리보기 탭을 그릴 때 게시 — 부품이 빠지거나 몸이 다시 구워지면 바뀐다)
             uint32  _bodyPickCount{ 0 };           ///< 뷰포트에서 몸 · 부품 표면을 맞힌 집기 수(층 배치 · 구간 고르기)
-            uint32  _boneGizmoPlaced{ 0 };         ///< 고른 본에 기즈모 표식을 놓았으면 1
             uint32  _socketGizmoPlaced{ 0 };       ///< 고른 소켓에 기즈모 표식을 놓았으면 1
             float32 _selectedSocketX{ 0.0f };      ///< 고른 소켓의 로컬 위치 x(m) — 시나리오가 기즈모 끌기 · 되돌리기를 본다
             uint32  _statusSet{ 0 };               ///< 상태 줄에 글(오류 · 진행)이 있으면 1 — 시나리오가 편집 오류가 남지 않았는지 본다
@@ -162,18 +161,14 @@ namespace sw::editor
         /** @brief 소켓 파일의 소켓 축(편집 중 정의를 몸의 지금 포즈에 얹은 자리)을 선 값으로 모읍니다. 고른 소켓은 길고 밝다. 풀지 못하면 상태 줄에 알린다. */
         void gatherSocketAxes( const GameObject& body );
         /**
-         * @brief 미리보기 기즈모를 그 주인(`CharacterEditorViewModel::getGizmoTarget` — 마지막에 고른 본 · 소켓)의 월드 자리에 놓고, 기즈모로 옮긴 만큼을 주인의 데이터로 바꿉니다.
-         * @details 표시 오브젝트(SceneComponent 하나)를 주인의 자리에 놓고 창 선택에 올린다. 다음 그리기에 그 월드 변환이 놓은 값과 다르면 기즈모가 옮긴 것이다 —
-         *          부모 월드의 역으로 로컬을 구해 모델에 넣는다(`applyGizmoWorld`, 끄는 동안은 한 되돌리기 단계). 프리뷰 오브젝트만 움직이지 않는다 — 다음 그리기는 모델 값으로 다시 놓는다.
-         *          주인이 없거나 자리를 못 구하면 표시 오브젝트를 지운다.
+         * @brief 미리보기 기즈모를 고른 소켓의 월드 자리에 놓고, 기즈모로 옮긴 만큼을 소켓 데이터로 바꿉니다.
+         * @details 표시 오브젝트(SceneComponent 하나)를 소켓 자리에 놓고 창 선택에 올린다. 다음 그리기에 그 월드 변환이 놓은 값과 다르면 기즈모가 옮긴 것이다 —
+         *          부모 월드의 역으로 로컬을 구해 소켓 파일의 부모 기준 변환에 넣는다(끄는 동안은 한 되돌리기 단계). 프리뷰 오브젝트만 움직이지 않는다 — 다음 그리기는 모델 값으로 다시 놓는다.
+         *          고른 소켓이 없거나 자리를 못 구하면 표시 오브젝트를 지운다.
          */
         void syncPreviewGizmo();
-        /** @brief 고른 본의 월드 자리(몸 월드 × 덮어쓴 모델 변환)와 그 부모의 월드 자리입니다. 본을 못 찾으면 false 입니다. */
-        [[nodiscard]] bool findBoneGizmoFrame( const float4x4& bodyWorld, float4x4& outWorld, float4x4& outParentWorld ) const;
         /** @brief 고른 소켓의 월드 자리(로컬 × 부모 본 × 몸 월드, 지금 포즈)와 그 부모의 월드 자리입니다. 소켓 · 부모를 못 찾으면 false 입니다. */
         [[nodiscard]] bool findSocketGizmoFrame( const GameObject& body, float4x4& outWorld, float4x4& outParentWorld ) const;
-        /** @brief 기즈모가 옮긴 월드 자리 @p world 를 @p target 의 데이터로 씁니다 — 본은 레퍼런스 포즈 덮어쓰기, 소켓은 소켓 파일의 부모 기준 로컬 변환입니다. */
-        void applyGizmoWorld( CharacterGizmoTarget target, const float4x4& world, const float4x4& parentWorld );
         /** @brief 자동화가 기즈모 가운데를 끌 수 있게 그 화면 자리를 표시(`charactereditor.gizmoCenter`)로 남깁니다. */
         void recordGizmoMark();
         /** @brief 피팅이 찾은 관통 점(`FitPenetration::_listPoint`, 바인드 공간)을 몸의 월드 변환으로 옮겨 빨간 십자 선 값으로 모읍니다. 관통이 없으면 비어 있다. */
@@ -192,7 +187,6 @@ namespace sw::editor
         void               drawSocketDetail( const SocketDef& socket );
         void               drawSkeletonTab();
         void               drawBoneNode( uint32 boneIndex );
-        void               drawBoneDetail();
         void               drawAppearanceTab();
         /** @brief 몸 탭(슬롯 숨김 · 몸 채널과 매핑 · 염색 구간 · 피부 층 · 몸 동작 미리보기)을 그립니다 — ViewModel(`BodyCustomizationViewModel`)이 모은 상태만 읽는다. */
         void drawBodyTab();
@@ -263,10 +257,9 @@ namespace sw::editor
         uint8                      _bBodyPickDrag        : 1; ///< 배치 층을 끄는 중이다(놓으면 되돌리기 단계를 끊는다)
         uint8                      _bBodyPickShown       : 1; ///< `_bodyPickMarker` 가 유효하다
         uint32                     _seenFitRevision;          ///< 확인 표시에 올린 피팅 결과의 세대(`CharacterAppearanceComponent::getFitResultRevision`)
-        EditorPreviewGizmo         _gizmo;                    ///< 고른 본 · 소켓의 기즈모(`syncPreviewGizmo`)
-        GameObjectHandle           _gizmoProxy;               ///< 기즈모가 잡는 미리보기 씬의 표시 오브젝트 — 주인의 월드 자리에 놓는다
+        EditorPreviewGizmo         _gizmo;                    ///< 고른 소켓의 기즈모(`syncPreviewGizmo`)
+        GameObjectHandle           _gizmoProxy;               ///< 기즈모가 잡는 미리보기 씬의 표시 오브젝트 — 소켓의 월드 자리에 놓는다
         float4x4                   _placedGizmoWorld;         ///< 지난 그리기에 표시 오브젝트를 놓은 월드 변환 — 달라졌으면 기즈모가 옮긴 것이다
-        CharacterGizmoTarget       _placedGizmoTarget;        ///< 그 자리를 놓은 주인 — 바뀌면 지난 자리와 견주지 않는다
         bool                       _bRigPreview;              ///< 제약 리그를 미리보기 몸에 켠다(`syncRigPreview`) NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
         Published                  _published;                ///< 감시 값이 읽는 게시 값
         PreviewViewState           _previewState;             ///< 미리보기 탭의 이번 프레임 값(`gatherPreview` — 벡터 저장소를 다시 쓴다)

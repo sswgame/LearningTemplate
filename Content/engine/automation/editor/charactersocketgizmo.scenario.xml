@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="662f1dcecaaefcc71178327567d11507"?>
 <!--
-  에디터 시나리오 — 캐릭터 편집 창의 소켓 뷰포트 기즈모: 소켓 탭에서 첫 소켓을 고르고 미리보기 탭으로 가면 기즈모가 그 소켓(마지막에 고른 것)에 놓인다
-  (Editor.CharacterEditorSocketGizmoPlaced = 1, 본 기즈모는 0). 기즈모 가운데(화면 평면 이동)를 끌면 소켓 파일의 로컬 위치가 바뀌고(Editor.CharacterEditorSelectedSocketX 가 달라진다),
+  에디터 시나리오 — 캐릭터 편집 창의 소켓 뷰포트 기즈모: 소켓 탭에서 첫 소켓을 고르고 미리보기 탭으로 가면 기즈모가 그 소켓에 놓인다
+  (Editor.CharacterEditorSocketGizmoPlaced = 1). 기즈모 가운데(화면 평면 이동)를 끌면 소켓 파일의 로컬 위치가 바뀌고(Editor.CharacterEditorSelectedSocketX 가 달라진다),
   되돌리기 한 번이 끌기 전체를 되돌린다(칸마다 · 프레임마다 쌓지 않는다). 프리뷰 오브젝트가 아니라 소켓 데이터를 고친다 — 미리보기 축이 같은 자리를 따라온다(그림 socketgizmo/*.png).
   파일은 저장하지 않는다(팩 데이터의 소켓 파일을 건드리지 않는다). 끝에서 되돌려 dirty 가 남지 않는다.
   실행: App -EnableEditor -scenario=engine/automation/editor/charactersocketgizmo.scenario.xml -unattended
@@ -34,7 +34,7 @@
 	<EditorWaitStable/>
 	<EditorClick mark="charactereditor.basePreset.first"/>
 	<EditorWaitStable/>
-	<!-- 소켓을 마지막에 고른다 — 기즈모의 주인이 된다 -->
+	<!-- 고른 소켓에 기즈모가 놓인다 -->
 	<EditorClick mark="charactereditor.tab.sockets" state="Down"/>
 	<AdvanceSimulation frames="1"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
 	<EditorClick mark="charactereditor.tab.sockets" state="Up"/>
@@ -46,7 +46,6 @@
 	<EditorClick mark="charactereditor.tab.preview" state="Up"/>
 	<WaitUntil watch="Editor.CharacterEditorPreviewAssembleCount" atLeast="1" timeoutFrames="177"/>
 	<WaitUntil watch="Editor.CharacterEditorSocketGizmoPlaced" equals="1" timeoutFrames="60"/>
-	<Expect watch="Editor.CharacterEditorBoneGizmoPlaced" equals="0"/>
 	<Expect watch="Editor.CharacterEditorStatusSet" near="0" tolerance="0.5"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="socketgizmo/before.png" everyBackend="true"/>

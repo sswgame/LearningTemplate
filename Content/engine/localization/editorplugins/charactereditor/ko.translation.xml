@@ -105,15 +105,6 @@
 		<entry key="EdPlugin.CharEdPreviewBodyRigFailed"
 		       text="미리보기 몸에 제약 리그를 붙이지 못했습니다"
 		       sourceHash="c82583465a8f872d" />
-		<entry key="EdPlugin.CharEdRefPoseMissing"
-		       text="기준 포즈 파일이 없습니다 — 본을 고치고 저장하면 만듭니다"
-		       sourceHash="81d3f200508d9d25" />
-		<entry key="EdPlugin.CharEdRefPoseSaveFailed"
-		       text="기준 포즈 파일을 저장하지 못했습니다"
-		       sourceHash="fabf053f4f755403" />
-		<entry key="EdPlugin.CharEdRefPoseUnreadable"
-		       text="기준 포즈 파일을 읽지 못했습니다(로그를 보세요)"
-		       sourceHash="bc8c6f68b6bda1a1" />
 		<entry key="EdPlugin.CharEdSavePresetBeforeThumbnail"
 		       text="먼저 프리셋을 저장하세요 — 썸네일은 저장된 프리셋에 붙습니다"
 		       sourceHash="301dae2d3362f29c" />
@@ -181,14 +172,13 @@
 		<entry key="EdPlugin.LayerScale" text="크기" sourceHash="2706a162264c46f1" />
 		<entry key="EdPlugin.LayerScaleTooltip" text="층 하나가 덮는 피부 UV 크기" sourceHash="6b3806797b35e05b" />
 		<entry key="EdPlugin.Load" text="불러오기" sourceHash="4f20edb48a6287c9" />
-		<entry key="EdPlugin.LoadASkeletonToSeeItsBonesThe"
-		       text="스켈레톤을 불러오면 뼈가 보입니다. 스켈레톤은 읽기 전용이고 편집은 기준 포즈 파일에 들어갑니다."
-		       sourceHash="3dbbd81826b0e7db" />
+		<entry key="EdPlugin.LoadASkeletonToSeeItsBones"
+		       text="스켈레톤을 불러오면 뼈가 보입니다."
+		       sourceHash="221638974c430e22" />
 		<entry key="EdPlugin.LoadAppearanceDataToSeeWhichRulesHid"
 		       text="외형 데이터를 불러오면 어떤 규칙이 무엇을 감추거나 바꿨는지 보입니다."
 		       sourceHash="f83cdb5227cb0389" />
 		<entry key="EdPlugin.LoadData" text="데이터 불러오기" sourceHash="5832611c2fec6e73" />
-		<entry key="EdPlugin.LoadPose" text="포즈 불러오기" sourceHash="4ffadf807e14435a" />
 		<entry key="EdPlugin.LoadPresets" text="프리셋 불러오기" sourceHash="53d40ec6baa0fdcd" />
 		<entry key="EdPlugin.LoadSkeleton" text="스켈레톤 불러오기" sourceHash="e6eb1c155d2b9c24" />
 		<entry key="EdPlugin.LoadTheAppearanceDataAppearanceTabToDress"
@@ -199,7 +189,6 @@
 		       sourceHash="cf5d0a507c2be420" />
 		<entry key="EdPlugin.MapSameNames" text="같은 이름끼리 잇기" sourceHash="18af1bfc89304055" />
 		<entry key="EdPlugin.Mirror" text="대칭" sourceHash="1e5ff0f50c741122" />
-		<entry key="EdPlugin.MirrorBone" text="뼈 대칭" sourceHash="76a77b2d4eb713d0" />
 		<entry key="EdPlugin.MoveDown" text="아래로" sourceHash="032c13736048bf35" />
 		<entry key="EdPlugin.MoveUp" text="위로" sourceHash="09313a07b5c3ab60" />
 		<entry key="EdPlugin.New" text="새로" sourceHash="3741f519c32ac391" />
@@ -259,7 +248,6 @@
 		       sourceHash="1a5da284e88aa713" />
 		<entry key="EdPlugin.RemoveSkinLayer" text="지우기" sourceHash="ea4f08110bb8f15d" />
 		<entry key="EdPlugin.Rename" text="이름 바꾸기" sourceHash="60320a18282b2b33" />
-		<entry key="EdPlugin.ResetBone" text="뼈 초기화" sourceHash="559f9c3dcb23c44e" />
 		<entry key="EdPlugin.RetargetChainNameInvalid"
 		       text="체인 이름은 비어 있지 않고 새 이름이어야 합니다"
 		       sourceHash="0f42f9e2e3812c21" />
@@ -283,11 +271,7 @@
 		       sourceHash="5f7a86a6618cd70c" />
 		<entry key="EdPlugin.Roles" text="역할" sourceHash="6b2beba7ab637e9e" />
 		<entry key="EdPlugin.SaveAsPreset" text="프리셋으로 저장" sourceHash="c62bf7298fcf87d7" />
-		<entry key="EdPlugin.SavePose" text="포즈 저장" sourceHash="4ff1503133a9ec95" />
 		<entry key="EdPlugin.SaveThumbnail" text="썸네일 저장" sourceHash="a7a44b23c1b690f4" />
-		<entry key="EdPlugin.SelectABoneToEditItsReferencePose"
-		       text="뼈를 고르면 기준 포즈를 편집합니다."
-		       sourceHash="21ed70f813fce439" />
 		<entry key="EdPlugin.SelectionBasePresetBodySlotsCustomizationValues"
 		       text="선택(기준 프리셋 · 몸 · 칸 · 꾸미기 값)"
 		       sourceHash="da54eecc567a86ac" />
@@ -309,9 +293,6 @@
 		<entry key="EdPlugin.StatusNoWritePath"
 		       text="이 에셋을 쓸 경로가 없습니다"
 		       sourceHash="67f15314aeffba59" />
-		<entry key="EdPlugin.ViewportGizmoEditingNeedsThePreviewSceneEditorMultiWorld"
-		       text="뷰포트 기즈모 편집은 미리보기 씬(EditorMultiWorld)이 필요합니다."
-		       sourceHash="4da4e8c3ea94daf6" />
 		<entry key="EdPlugin.WhyDoesItLookLikeThisRules"
 		       text="왜 이렇게 보이나(규칙)"
 		       sourceHash="aa54935a9461505e" />
@@ -321,9 +302,6 @@
 		<entry key="EdPluginField.BasePreset" text="기준 프리셋" sourceHash="fb4ae1042ef82b97" />
 		<entry key="EdPluginField.BodyShape" text="체형" sourceHash="c02e72b17896e8d8" />
 		<entry key="EdPluginField.BodyType" text="몸 종류" sourceHash="abd94a00726e12d7" />
-		<entry key="EdPluginField.BoneRotation" text="뼈 회전" sourceHash="ea1eb9c73bf6b097" />
-		<entry key="EdPluginField.BoneScale" text="뼈 크기" sourceHash="e007d2837c41ae09" />
-		<entry key="EdPluginField.BoneTranslation" text="뼈 이동" sourceHash="21b2e5272efd0fe4" />
 		<entry key="EdPluginField.DurationS" text="길이(초)" sourceHash="094748f07458f069" />
 		<entry key="EdPluginField.EnterExitBlendS" text="들어감 · 나감 섞기(초)" sourceHash="ef5314c2253430db" />
 		<entry key="EdPluginField.Face" text="얼굴" sourceHash="19b15a8518073d5c" />
@@ -342,9 +320,6 @@
 		<entry key="EdPluginFormat.BindsOfTargetBones"
 		       text="묶음: 대상 본 {targetBoneCount}개 중 {mappedTargetBoneCount}개가 원본을 따름, 키 비율 {heightRatio}"
 		       sourceHash="5a16acb977de891e" />
-		<entry key="EdPluginFormat.BonesOverridden"
-		       text="본 {boneCount}개, 덮어씀 {overridesCount}개{dirty, select, yes { (수정됨)} other {}}"
-		       sourceHash="80e40338f4fe64bc" />
 		<entry key="EdPluginFormat.Clamped" text="범위로 자름: {clamped}" sourceHash="cc1c67ea126eb653" />
 		<entry key="EdPluginFormat.ClipS"
 		       text="{role, select, anchor {기준} required {필수} other {선택}}  클립 {clip}  {stage} {clipSeconds}초{clipLength, select, unknown {  (클립 길이 모름 - 프리팹을 고르세요)} other {}}"

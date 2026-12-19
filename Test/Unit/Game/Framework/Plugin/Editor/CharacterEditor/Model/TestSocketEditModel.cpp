@@ -7,7 +7,6 @@
 
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 
-#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BonePoseEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/SocketEditModel.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -100,32 +99,6 @@ SW_TEST_CASE( SocketEditModelTest, GizmoDragIsOneUndoStep )
     // 소켓을 더한 단계만 남았다 — 한 번 더 되돌리면 소켓이 없다.
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_TRUE( model.findSocket( hashed_string( "grip" ) ) == nullptr );
-}
-
-// 본 기즈모 끌기 한 번은 프레임마다 위치 · 회전을 써도 되돌리기 한 단계다(창의 `applyGizmoWorld` 와 같은 순서).
-SW_TEST_CASE( BonePoseEditModelTest, GizmoDragIsOneUndoStep )
-{
-    CommandStack      modelStack{ kTestLimit };
-    EditInteraction   interaction{ EditInteraction::Continuous }; // 기즈모를 잡았다
-    BonePoseEditModel model{ modelStack, SW_DELEGATE_LAMBDA( BonePoseEditModel::InteractionDelegate, [&interaction]()
-    { return interaction; } ) };
-    Skeleton          skeleton;
-    (void)skeleton.addBone( hashed_string( "root" ), -1, BoneTransform{} );
-    model.setSkeleton( skeleton );
-    for ( uint32 step = 1; step <= 4; ++step )
-    {
-        const float32 amount = static_cast<float32>( step );
-        SW_REQUIRE_TRUE( model.setTranslation( hashed_string( "root" ), float3{ 0.1f * amount, 0.0f, 0.0f } ).value() );
-        SW_REQUIRE_TRUE( model.setRotationDegrees( hashed_string( "root" ), float3{ 5.0f * amount, 0.0f, 0.0f } ).value() );
-        model.flushEdit();
-    }
-    SW_EXPECT_EQUAL( size_t{ 0 }, modelStack.getCommandCount() );
-    interaction = EditInteraction::Commit; // 놓았다
-    model.flushEdit();
-    SW_EXPECT_EQUAL( size_t{ 1 }, modelStack.getCommandCount() );
-    SW_REQUIRE_TRUE( modelStack.undo() );
-    SW_EXPECT_FALSE( model.hasOverride( hashed_string( "root" ) ) );
-    SW_EXPECT_FALSE( model.isUnsaved() );
 }
 
 // 없는 소켓은 표를 바꾸지 않고 이유를 남긴다.

@@ -59,8 +59,6 @@ namespace sw::editor
                                          CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_previewPickVertexCount, Render );
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorBodyPickCount, "Editor.CharacterEditorBodyPickCount", "Surface picks (skin layer placement or section) the Character Editor hit on the posed body or a part in the preview viewport",
                                          CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_bodyPickCount, Render );
-    SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorBoneGizmoPlaced, "Editor.CharacterEditorBoneGizmoPlaced", "1 while the Character Editor preview holds a gizmo marker on the selected bone",
-                                         CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_boneGizmoPlaced, Simulation );
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorSocketGizmoPlaced, "Editor.CharacterEditorSocketGizmoPlaced", "1 while the Character Editor preview holds the gizmo on the selected socket",
                                          CharacterEditorPanel, &CharacterEditorPanel::getPublished, &CharacterEditorPanel::Published::_socketGizmoPlaced, Simulation );
     SW_AUTOMATION_ANY_PANEL_FIELD_WATCH( editorCharacterEditorSelectedSocketX, "Editor.CharacterEditorSelectedSocketX", "Local translation x (m) of the socket selected in the Character Editor",

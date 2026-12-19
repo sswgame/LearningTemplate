@@ -109,15 +109,6 @@
 		<entry key="EdPlugin.CharEdPreviewBodyRigFailed"
 		       text="プレビューのボディにコンストレイントリグを付けられませんでした"
 		       sourceHash="c82583465a8f872d" />
-		<entry key="EdPlugin.CharEdRefPoseMissing"
-		       text="リファレンスポーズファイルがありません — ボーンを編集して保存すると作成します"
-		       sourceHash="81d3f200508d9d25" />
-		<entry key="EdPlugin.CharEdRefPoseSaveFailed"
-		       text="リファレンスポーズファイルを保存できませんでした"
-		       sourceHash="fabf053f4f755403" />
-		<entry key="EdPlugin.CharEdRefPoseUnreadable"
-		       text="リファレンスポーズファイルを読み込めませんでした(ログを参照)"
-		       sourceHash="bc8c6f68b6bda1a1" />
 		<entry key="EdPlugin.CharEdSavePresetBeforeThumbnail"
 		       text="先にプリセットを保存してください — サムネイルは保存済みのプリセットに付きます"
 		       sourceHash="301dae2d3362f29c" />
@@ -187,14 +178,13 @@
 		<entry key="EdPlugin.LayerScale" text="サイズ" sourceHash="2706a162264c46f1" />
 		<entry key="EdPlugin.LayerScaleTooltip" text="レイヤーが覆う肌UVのサイズ" sourceHash="6b3806797b35e05b" />
 		<entry key="EdPlugin.Load" text="読み込み" sourceHash="4f20edb48a6287c9" />
-		<entry key="EdPlugin.LoadASkeletonToSeeItsBonesThe"
-		       text="スケルトンを読み込むとボーンが見えます。スケルトンは読み取り専用で、編集は基準ポーズファイルに入ります。"
-		       sourceHash="3dbbd81826b0e7db" />
+		<entry key="EdPlugin.LoadASkeletonToSeeItsBones"
+		       text="スケルトンを読み込むとボーンが見えます。"
+		       sourceHash="221638974c430e22" />
 		<entry key="EdPlugin.LoadAppearanceDataToSeeWhichRulesHid"
 		       text="外見データを読み込むと、どのルールが何を隠した・変えたかが見えます。"
 		       sourceHash="f83cdb5227cb0389" />
 		<entry key="EdPlugin.LoadData" text="データを読み込む" sourceHash="5832611c2fec6e73" />
-		<entry key="EdPlugin.LoadPose" text="ポーズを読み込む" sourceHash="4ffadf807e14435a" />
 		<entry key="EdPlugin.LoadPresets" text="プリセットを読み込む" sourceHash="53d40ec6baa0fdcd" />
 		<entry key="EdPlugin.LoadSkeleton" text="スケルトンを読み込む" sourceHash="e6eb1c155d2b9c24" />
 		<entry key="EdPlugin.LoadTheAppearanceDataAppearanceTabToDress"
@@ -205,7 +195,6 @@
 		       sourceHash="cf5d0a507c2be420" />
 		<entry key="EdPlugin.MapSameNames" text="同名同士をつなぐ" sourceHash="18af1bfc89304055" />
 		<entry key="EdPlugin.Mirror" text="ミラー" sourceHash="1e5ff0f50c741122" />
-		<entry key="EdPlugin.MirrorBone" text="ボーンをミラー" sourceHash="76a77b2d4eb713d0" />
 		<entry key="EdPlugin.MoveDown" text="下へ" sourceHash="032c13736048bf35" />
 		<entry key="EdPlugin.MoveUp" text="上へ" sourceHash="09313a07b5c3ab60" />
 		<entry key="EdPlugin.New" text="新規" sourceHash="3741f519c32ac391" />
@@ -265,7 +254,6 @@
 		       sourceHash="1a5da284e88aa713" />
 		<entry key="EdPlugin.RemoveSkinLayer" text="削除" sourceHash="ea4f08110bb8f15d" />
 		<entry key="EdPlugin.Rename" text="名前を変更" sourceHash="60320a18282b2b33" />
-		<entry key="EdPlugin.ResetBone" text="ボーンをリセット" sourceHash="559f9c3dcb23c44e" />
 		<entry key="EdPlugin.RetargetChainNameInvalid"
 		       text="チェーン名は空でない新しい名前にしてください"
 		       sourceHash="0f42f9e2e3812c21" />
@@ -289,11 +277,7 @@
 		       sourceHash="5f7a86a6618cd70c" />
 		<entry key="EdPlugin.Roles" text="役割" sourceHash="6b2beba7ab637e9e" />
 		<entry key="EdPlugin.SaveAsPreset" text="プリセットとして保存" sourceHash="c62bf7298fcf87d7" />
-		<entry key="EdPlugin.SavePose" text="ポーズを保存" sourceHash="4ff1503133a9ec95" />
 		<entry key="EdPlugin.SaveThumbnail" text="サムネイルを保存" sourceHash="a7a44b23c1b690f4" />
-		<entry key="EdPlugin.SelectABoneToEditItsReferencePose"
-		       text="ボーンを選ぶと基準ポーズを編集します。"
-		       sourceHash="21ed70f813fce439" />
 		<entry key="EdPlugin.SelectionBasePresetBodySlotsCustomizationValues"
 		       text="選択(基準プリセット・体・スロット・カスタマイズ値)"
 		       sourceHash="da54eecc567a86ac" />
@@ -315,9 +299,6 @@
 		<entry key="EdPlugin.StatusNoWritePath"
 		       text="このアセットの書き込み先パスがありません"
 		       sourceHash="67f15314aeffba59" />
-		<entry key="EdPlugin.ViewportGizmoEditingNeedsThePreviewSceneEditorMultiWorld"
-		       text="ビューポートギズモ編集にはプレビューシーン(EditorMultiWorld)が必要です。"
-		       sourceHash="4da4e8c3ea94daf6" />
 		<entry key="EdPlugin.WhyDoesItLookLikeThisRules"
 		       text="なぜこう見えるか(ルール)"
 		       sourceHash="aa54935a9461505e" />
@@ -327,9 +308,6 @@
 		<entry key="EdPluginField.BasePreset" text="基準プリセット" sourceHash="fb4ae1042ef82b97" />
 		<entry key="EdPluginField.BodyShape" text="体型" sourceHash="c02e72b17896e8d8" />
 		<entry key="EdPluginField.BodyType" text="体の種類" sourceHash="abd94a00726e12d7" />
-		<entry key="EdPluginField.BoneRotation" text="ボーン回転" sourceHash="ea1eb9c73bf6b097" />
-		<entry key="EdPluginField.BoneScale" text="ボーンスケール" sourceHash="e007d2837c41ae09" />
-		<entry key="EdPluginField.BoneTranslation" text="ボーン移動" sourceHash="21b2e5272efd0fe4" />
 		<entry key="EdPluginField.DurationS" text="長さ(秒)" sourceHash="094748f07458f069" />
 		<entry key="EdPluginField.EnterExitBlendS" text="入り・出のブレンド(秒)" sourceHash="ef5314c2253430db" />
 		<entry key="EdPluginField.Face" text="顔" sourceHash="19b15a8518073d5c" />
@@ -348,9 +326,6 @@
 		<entry key="EdPluginFormat.BindsOfTargetBones"
 		       text="バインド: ターゲットボーン {targetBoneCount} 個中 {mappedTargetBoneCount} 個がソースに追従、身長比 {heightRatio}"
 		       sourceHash="5a16acb977de891e" />
-		<entry key="EdPluginFormat.BonesOverridden"
-		       text="ボーン {boneCount} 個、上書き {overridesCount} 個{dirty, select, yes { (変更あり)} other {}}"
-		       sourceHash="80e40338f4fe64bc" />
 		<entry key="EdPluginFormat.Clamped" text="範囲に収めた: {clamped}" sourceHash="cc1c67ea126eb653" />
 		<entry key="EdPluginFormat.ClipS"
 		       text="{role, select, anchor {アンカー} required {必須} other {任意}}  クリップ {clip}  {stage} {clipSeconds} 秒{clipLength, select, unknown {  (クリップの長さ不明 - プレハブを選んでください)} other {}}"

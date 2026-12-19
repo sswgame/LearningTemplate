@@ -97,7 +97,6 @@ namespace sw::editor
         , _gizmo{}
         , _gizmoProxy{}
         , _placedGizmoWorld{}
-        , _placedGizmoTarget{ CharacterGizmoTarget::None }
         , _bRigPreview{ false }
         , _published{}
         , _previewState{}
@@ -186,25 +185,18 @@ namespace sw::editor
 
     void CharacterEditorPanel::syncPreviewGizmo()
     {
-        GameObjectManager*         pManager   = findPreviewManager();
-        GameObject*                pBody      = pManager != nullptr ? pManager->resolveGameObject( _previewBody ) : nullptr;
-        GameObject*                pProxy     = pManager != nullptr ? pManager->resolveGameObject( _gizmoProxy ) : nullptr;
-        const SceneComponent*      pBodyScene = pBody != nullptr ? pBody->getPrimarySceneComponent() : nullptr;
-        const CharacterGizmoTarget target     = _document.getGizmoTarget();
-        float4x4                   desiredWorld{};
-        float4x4                   parentWorld{};
-        bool                       bFrame = false;
-        if ( pBodyScene != nullptr && target == CharacterGizmoTarget::Bone )
-            bFrame = findBoneGizmoFrame( pBodyScene->getWorldMatrix(), desiredWorld, parentWorld );
-        else if ( pBodyScene != nullptr && target == CharacterGizmoTarget::Socket )
-            bFrame = findSocketGizmoFrame( *pBody, desiredWorld, parentWorld );
+        GameObjectManager* pManager = findPreviewManager();
+        GameObject*        pBody    = pManager != nullptr ? pManager->resolveGameObject( _previewBody ) : nullptr;
+        GameObject*        pProxy   = pManager != nullptr ? pManager->resolveGameObject( _gizmoProxy ) : nullptr;
+        float4x4           desiredWorld{};
+        float4x4           parentWorld{};
+        const bool         bFrame = pBody != nullptr && findSocketGizmoFrame( *pBody, desiredWorld, parentWorld );
         if ( bFrame == false )
         {
             if ( pProxy != nullptr )
                 pManager->destroyGameObject( pProxy );
             _gizmoProxy                   = GameObjectHandle{};
             _bGizmoPlaced                 = SW_FALSE;
-            _published._boneGizmoPlaced   = 0;
             _published._socketGizmoPlaced = 0;
             return;
         }
@@ -225,10 +217,7 @@ namespace sw::editor
             return;
         if ( getPreviewSelection().getPrimaryObject() != pProxy )
             getPreviewSelection().selectObject( pProxy );
-        // 주인이 바뀌었으면 지난 자리와 견주지 않는다 — 다른 본 · 소켓의 자리를 "끌었다" 로 읽어 옮기면 안 된다.
-        if ( target != _placedGizmoTarget )
-            _bGizmoPlaced = SW_FALSE;
-        // 지난 그리기에 놓은 자리와 달라졌으면 기즈모가 옮긴 것이다 — 주인의 데이터(포즈 덮어쓰기 · 소켓 로컬 변환)로 되돌린다.
+        // 지난 그리기에 놓은 자리와 달라졌으면 기즈모가 옮긴 것이다 — 소켓 로컬 변환으로 되돌린다.
         bool           bMoved       = false;
         const float4x4 currentWorld = pScene->getWorldMatrix();
         if ( _bGizmoPlaced )
@@ -238,8 +227,9 @@ namespace sw::editor
                 bMoved = MathUtil::abs( currentWorld.data()[element] - _placedGizmoWorld.data()[element] ) > MathUtil::kLooseEpsilon;
             }
         }
+        // 월드 두 행렬에 몸의 월드가 함께 곱혀 있어 나누면 유닛 공간과 같은 로컬이다 — 소켓 파일의 부모 기준 변환으로 쓴다. 끄는 동안의 편집은 모델이 한 구간으로 쥔다(`readEditInteraction`).
         if ( bMoved )
-            applyGizmoWorld( target, currentWorld, parentWorld ); // 끄는 동안의 편집은 모델이 한 구간으로 쥔다(`readEditInteraction`)
+            _document.reportEdit( _document.getSocketModel().setUnitTransform( _document.getSelectedSocket(), currentWorld, parentWorld ) );
         if ( bMoved == false )
         {
             pScene->setWorldTransform( desiredWorld );
@@ -250,37 +240,7 @@ namespace sw::editor
             _placedGizmoWorld = currentWorld; // 다음 그리기는 모델 값으로 다시 놓는다(위 `bMoved == false` 경로가 desired 로 맞춘다)
         }
         _bGizmoPlaced                 = SW_TRUE;
-        _placedGizmoTarget            = target;
-        _published._boneGizmoPlaced   = target == CharacterGizmoTarget::Bone ? 1u : 0u;
-        _published._socketGizmoPlaced = target == CharacterGizmoTarget::Socket ? 1u : 0u;
-    }
-
-    bool CharacterEditorPanel::findBoneGizmoFrame( const float4x4& bodyWorld, float4x4& outWorld, float4x4& outParentWorld ) const
-    {
-        const BonePoseEditModel& pose      = _document.getPoseModel();
-        const Skeleton&          skeleton  = pose.getSkeleton();
-        const optional<uint32>   boneIndex = skeleton.findBoneIndex( _document.getSelectedBone() );
-        if ( boneIndex.has_value() == false )
-            return false; // 고른 본이 없다(고르지 않았거나 다른 스켈레톤) — 기즈모를 그리지 않는다
-        // 덮어쓴 값을 얹은 모델 변환 — 부모까지 줄을 올라가 루트부터 곱한다(행벡터: 자식 × 부모).
-        vector<int32> listChain;
-        for ( int32 index = static_cast<int32>( *boneIndex ); index >= 0; index = skeleton.getBone( static_cast<uint32>( index ) )._parentIndex )
-        {
-            listChain.push_back( index );
-        }
-        float4x4 parentModel = float4x4::Identity;
-        float4x4 boneModel   = float4x4::Identity;
-        for ( size_t chainIndex = listChain.size(); chainIndex > 0; --chainIndex )
-        {
-            BoneTransform local{};
-            if ( pose.tryGetEffectiveTransform( skeleton.getBone( static_cast<uint32>( listChain[chainIndex - 1] ) )._name, local ) == false )
-                return false;
-            parentModel = boneModel;
-            boneModel   = local.toMatrix() * boneModel;
-        }
-        outWorld       = boneModel * bodyWorld;
-        outParentWorld = parentModel * bodyWorld;
-        return true;
+        _published._socketGizmoPlaced = 1;
     }
 
     bool CharacterEditorPanel::findSocketGizmoFrame( const GameObject& body, float4x4& outWorld, float4x4& outParentWorld ) const
@@ -302,34 +262,6 @@ namespace sw::editor
         outParentWorld = parentUnit * pBodyScene->getWorldMatrix();
         outWorld       = pSocket->makeLocalTransform() * outParentWorld;
         return true;
-    }
-
-    void CharacterEditorPanel::applyGizmoWorld( CharacterGizmoTarget target, const float4x4& world, const float4x4& parentWorld )
-    {
-        switch ( target )
-        {
-            case CharacterGizmoTarget::None:
-            {
-                break;
-            }
-            case CharacterGizmoTarget::Bone:
-            {
-                // 부모 월드의 역으로 본의 로컬을 구해 레퍼런스 포즈 덮어쓰기에 넣는다(끄는 동안은 한 되돌리기 단계).
-                BonePoseEditModel&   pose    = _document.getPoseModel();
-                const BoneTransform  local   = BoneTransform::makeFromMatrix( world * parentWorld.inverse() );
-                const float3         degrees = local._rotation.getEulerAngles() * MathUtil::kRadianToDegree;
-                const expected<bool> moved   = pose.setTranslation( _document.getSelectedBone(), local._translation );
-                const expected<bool> turned  = pose.setRotationDegrees( _document.getSelectedBone(), degrees );
-                _document.reportEdit( moved.has_value() ? turned : moved ); // 같은 값이면 false 다 — 오류만 상태 줄에 남는다
-                break;
-            }
-            case CharacterGizmoTarget::Socket:
-            {
-                // 월드 두 행렬에 몸의 월드가 함께 곱혀 있어 나누면 유닛 공간과 같은 로컬이다 — 소켓 파일의 부모 기준 변환으로 쓴다.
-                _document.reportEdit( _document.getSocketModel().setUnitTransform( _document.getSelectedSocket(), world, parentWorld ) );
-                break;
-            }
-        }
     }
 
     void CharacterEditorPanel::syncRigPreview( GameObject& body )

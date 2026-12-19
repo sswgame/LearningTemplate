@@ -71,6 +71,17 @@ namespace sw::editor
                 return value;
             }
 
+            /** @brief @p skeleton 에서 부모가 @p parentIndex 인 본 번호를 스켈레톤 순서로 모읍니다. -1 이면 루트들입니다(본 트리). */
+            static void collectChildBones( const Skeleton& skeleton, int32 parentIndex, vector<uint32>& outListChild )
+            {
+                outListChild.clear();
+                for ( uint32 index = 0; index < skeleton.getBoneCount(); ++index )
+                {
+                    if ( skeleton.getBone( index )._parentIndex == parentIndex )
+                        outListChild.push_back( index );
+                }
+            }
+
             /** @brief 입력칸의 글을 이름으로 바꿉니다. 비어 있으면 빈 이름입니다. */
             static hashed_string makeName( const utf8* pText )
             {
@@ -157,7 +168,7 @@ namespace sw::editor
         ImGui::Separator();
 
         Published& published              = _published;
-        published._boneCount              = _document.getPoseModel().getSkeleton().getBoneCount();
+        published._boneCount              = _document.getSkeleton().getBoneCount();
         published._socketCount            = static_cast<uint32>( _document.getSocketModel().getSockets().getSockets().size() );
         published._statusSet              = _document.getStatus().empty() ? 0u : 1u;
         published._presetCount            = static_cast<uint32>( _document.getPresetStore().getPresets().size() );
@@ -456,107 +467,45 @@ namespace sw::editor
     {
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
         CharacterEditorPaths& paths = _document.editPaths();
-        BonePoseEditModel&    pose  = _document.getPoseModel();
         (void)EditorWidgets::drawAssetPathField( "##SkeletonPath", paths._skeletonPath, "skeleton", nullptr, nullptr );
         if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadSkeleton" ) } ) )
             _document.loadSkeleton();
         EditorAutomationMarks::record( "charactereditor.loadSkeleton" );
 
-        EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
-        (void)EditorWidgets::drawAssetPathField( "##RefPosePath", paths._refPosePath, "reference pose", nullptr, nullptr );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadPose" ) } ) )
-            _document.loadReferencePose();
-        {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pose.isUnsaved() == false );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SavePose" ) } ) )
-                (void)saveDocumentAndClearDirty(); // 저장 경로는 하나다 — 실패 이유는 상태 줄에 남는다
-        }
-        ImGui::SameLine();
-        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "BonesOverridden", TextArgumentList().addInteger( "boneCount", static_cast<int64>( pose.getSkeleton().getBoneCount() ) ).addInteger( "overridesCount", static_cast<int64>( pose.getOverride().getOverrides().size() ) ).addText( "dirty", pose.isUnsaved() ? "yes" : "no" ) ).c_str() );
-
         ImGui::Separator();
-        if ( pose.getSkeleton().getBoneCount() == 0 )
+        if ( _document.getSkeleton().getBoneCount() == 0 )
         {
-            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "LoadASkeletonToSeeItsBonesThe" ) );
+            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "LoadASkeletonToSeeItsBones" ) );
             return;
         }
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##BoneTree", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( CharacterEditorPanelInternal::kBoneTreeLines ) }, ImGuiChildFlags_Borders ) )
         {
             vector<uint32> listRoot;
-            pose.collectChildren( constant::invalid_index::kInt32, listRoot );
+            CharacterEditorPanelInternal::collectChildBones( _document.getSkeleton(), constant::invalid_index::kInt32, listRoot );
             for ( const uint32 rootIndex : listRoot )
             {
                 drawBoneNode( rootIndex );
             }
         }
-        drawBoneDetail();
-        ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "ViewportGizmoEditingNeedsThePreviewSceneEditorMultiWorld" ) );
     }
 
     void CharacterEditorPanel::drawBoneNode( uint32 boneIndex )
     {
-        const BonePoseEditModel& pose = _document.getPoseModel();
-        const hashed_string      bone = pose.getSkeleton().getBone( boneIndex )._name;
-        vector<uint32>           listChild;
-        pose.collectChildren( static_cast<int32>( boneIndex ), listChild );
+        const Skeleton&     skeleton = _document.getSkeleton();
+        const hashed_string bone     = skeleton.getBone( boneIndex )._name;
+        vector<uint32>      listChild;
+        CharacterEditorPanelInternal::collectChildBones( skeleton, static_cast<int32>( boneIndex ), listChild );
 
-        const bool                              bOverridden = pose.hasOverride( bone );
-        fixed_string<constant::buffer::kMax128> label;
-        label.assignFormatTruncated( "%#%#", bone.c_str(), bOverridden ? " *" : "" );
-        EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, label.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth, bone.c_str() };
-        desc._bLeaf     = listChild.empty();
-        desc._bSelected = bone == _document.getSelectedBone();
-        const EditorIDScope idScope( static_cast<int32>( boneIndex ) );
+        EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, bone.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth, bone.c_str() };
+        desc._bLeaf = listChild.empty();
+        const EditorIDScope       idScope( static_cast<int32>( boneIndex ) );
+        const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
+        if ( node.isOpen() )
         {
-            const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
-            if ( EditorInputGUI::wasItemClicked() )
-                _document.selectBone( bone );
-            if ( boneIndex == 0 )
-                EditorAutomationMarks::record( "charactereditor.bone.root" );
-            if ( node.isOpen() )
+            for ( const uint32 childIndex : listChild )
             {
-                for ( const uint32 childIndex : listChild )
-                {
-                    drawBoneNode( childIndex );
-                }
+                drawBoneNode( childIndex );
             }
-        }
-    }
-
-    void CharacterEditorPanel::drawBoneDetail()
-    {
-        BonePoseEditModel&  pose = _document.getPoseModel();
-        const hashed_string bone = _document.getSelectedBone();
-        BoneTransform       current;
-        if ( bone.empty() || pose.tryGetEffectiveTransform( bone, current ) == false )
-        {
-            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "SelectABoneToEditItsReferencePose" ) );
-            return;
-        }
-        ImGui::TextUnformatted( bone.c_str() );
-
-        float3 translation = current._translation;
-        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "BoneTranslation" ) );
-        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Bonetranslation" ), &translation._x, CharacterEditorPanelInternal::kDragSpeed ) )
-            _document.reportEdit( pose.setTranslation( bone, translation ) );
-        EditorAutomationMarks::record( "charactereditor.bone.translation" );
-
-        float3 degrees = current._rotation.getEulerAngles() * MathUtil::kRadianToDegree;
-        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "BoneRotation" ) );
-        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Bonerotation" ), &degrees._x, CharacterEditorPanelInternal::kRotationDragSpeed ) )
-            _document.reportEdit( pose.setRotationDegrees( bone, degrees ) );
-
-        float3 scale = current._scale;
-        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "BoneScale" ) );
-        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Bonescale" ), &scale._x, CharacterEditorPanelInternal::kDragSpeed ) )
-            _document.reportEdit( pose.setScale( bone, scale ) );
-
-        {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pose.hasOverride( bone ) == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ResetBone" ) } ) )
-                _document.reportEdit( pose.clearBone( bone ) );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "MirrorBone" ) } ) )
-                _document.mirrorSelectedBone();
         }
     }
 

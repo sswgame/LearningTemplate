@@ -1,9 +1,9 @@
 /**
  * @file CharacterEditorViewModel.h
- * @brief 캐릭터 편집 창의 모델 — 팩 데이터 경로, 소켓 · 레퍼런스 포즈 파일 읽기 · 저장, 외형 데이터 · 프리셋 · 데이터 프리셋 내보내기, 고른 소켓 · 본 · 클립, 규칙 설명 풀이. ImGui 와 미리보기 씬을 모릅니다.
+ * @brief 캐릭터 편집 창의 모델 — 팩 데이터 경로, 소켓 파일 읽기 · 저장, 스켈레톤(읽기 전용 본 트리), 외형 데이터 · 프리셋 · 데이터 프리셋 내보내기, 고른 소켓 · 클립, 규칙 설명 풀이. ImGui 와 미리보기 씬을 모릅니다.
  * @details 패널(`CharacterEditorPanel`)은 그리기와 미리보기 씬 동기화만 하고, 상태와 명령은 모두 이것이 든다 — 인스펙터의 `Model/` 과 같은 선이다(언리얼의 에셋 편집기 툴킷이
  *          `FAssetEditorToolkit`(화면)과 편집 대상 객체(데이터)를 나누는 것과 같다). 결과는 상태 줄(`getStatus`)에 남기고, 실패 이유를 화면이 따로 만들지 않는다.
- *          편집 모델 셋(`SocketEditModel` · `BonePoseEditModel` · `AppearanceEditModel`)의 편집 기록은 그 모델 안에 있다.
+ *          편집 모델(`SocketEditModel` · `AppearanceEditModel` · 몸 데이터)의 편집 기록은 그 모델 안에 있다. 본 비율 · 레퍼런스 포즈 바꾸기는 스켈레톤 변형(`SkeletonVariant::_listBoneOverride`)이 정본이다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -19,11 +19,11 @@
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
+#include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyDataEditModel.h"
-#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BonePoseEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/SocketEditModel.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
@@ -110,7 +110,6 @@ namespace sw::editor
     {
         string _socketPath; ///< 문서인 소켓 파일(`*.sockets.xml`, 에셋 id)
         string _skeletonPath;
-        string _refPosePath;
         string _itemsPath;
         string _appearanceFolder;
         string _animationSet; ///< 미리보기 몸 애니메이터의 셋(팩 데이터의 `animationSet`)
@@ -131,17 +130,6 @@ namespace sw::editor
     };
 
     /**
-     * @brief 미리보기 기즈모가 잡는 것입니다. 마지막에 고른 쪽이다 — 언리얼 스켈레톤 에디터도 트리에서 마지막에 고른 본 · 소켓에 기즈모를 둔다.
-     * @details 고른 본과 고른 소켓은 따로 남아(탭마다 상세가 그것을 보인다) 둘 다 있을 수 있으므로, 기즈모의 주인은 고른 순서로 정한다.
-     */
-    enum class CharacterGizmoTarget : uint8
-    {
-        None = 0, ///< 고른 것이 없다
-        Bone,     ///< 스켈레톤 탭의 고른 본(레퍼런스 포즈 덮어쓰기)
-        Socket,   ///< 소켓 탭의 고른 소켓(소켓 파일의 로컬 변환)
-    };
-
-    /**
      * @class CharacterEditorViewModel
      * @brief 캐릭터 편집 창의 상태와 명령입니다. 파일 머리말 참고.
      */
@@ -157,14 +145,14 @@ namespace sw::editor
             Ready,   ///< 경로 칸을 채웠다
         };
 
-        /** @brief 위젯 · 기즈모를 끄는 중인지 읽는 함수입니다. 모델 여섯이 같은 형식을 쓴다(`EditorDocumentState::InteractionDelegate`). */
+        /** @brief 위젯 · 기즈모를 끄는 중인지 읽는 함수입니다. 모델 다섯이 같은 형식을 쓴다(`EditorDocumentState::InteractionDelegate`). */
         using InteractionDelegate = SocketEditModel::InteractionDelegate;
 
         /**
          * @brief @p writer 는 패널 문서의 쓰기 문(`EditorDocumentPanelBase::getAssetWriter`), @p stack 은 패널 문서의 스택(`getDocumentCommandStack`)이다. 둘 다 모델보다 오래 산다.
-         * @details 파일 여럿(소켓 · 포즈 · 몸 데이터 셋 · 외형)의 편집이 창 스택 하나에 오른다(Ctrl+Z · History 창이 순서대로 되돌린다). 저장 지점은 파일마다 둔다.
+         * @details 파일 여럿(소켓 · 몸 데이터 셋 · 외형)의 편집이 창 스택 하나에 오른다(Ctrl+Z · History 창이 순서대로 되돌린다). 저장 지점은 파일마다 둔다.
          *          언리얼 에셋 편집기는 트랜잭션 버퍼 하나에 패키지마다 dirty 를, Godot 은 history 마다 저장 지점을 둔다. 창 스택의 판 번호로는 파일을 가를 수 없어 파일마다 판정한다(`isUnsaved`).
-         *          @p readInteraction 은 위젯 · 기즈모를 끄는 중인지 읽는 창의 함수다(모델 여섯이 함께 쓴다). 끄는 동안의 편집은 모델마다 한 단계로 쥐었다가 `flushEdits` 가 올린다.
+         *          @p readInteraction 은 위젯 · 기즈모를 끄는 중인지 읽는 창의 함수다(모델 다섯이 함께 쓴다). 끄는 동안의 편집은 모델마다 한 단계로 쥐었다가 `flushEdits` 가 올린다.
          */
         CharacterEditorViewModel( AssetWriter& writer, CommandStack& stack, const InteractionDelegate& readInteraction );
         ~CharacterEditorViewModel();
@@ -188,7 +176,7 @@ namespace sw::editor
         void ensureKindTable();
 
         // ------------------------------------------------------------------------------
-        // 문서(소켓 · 레퍼런스 포즈 파일)
+        // 문서(소켓 파일)
         // ------------------------------------------------------------------------------
         // 문서(소켓 파일) 열기는 기반의 `loadDocument( path )` 다. 새 표에 읽어 다 읽었을 때만 소켓 표 · 경로 칸 · 고름을 바꾸므로, 읽지 못하면 열린 문서가 그대로다.
         /** @brief 연 소켓 파일 @p openPath(패널 기반의 열린 경로)를 디스크에서 다시 읽습니다(외부 변경 반영). 파일이 없거나 읽지 못하면 false 이고 열린 표는 그대로입니다. */
@@ -204,20 +192,19 @@ namespace sw::editor
         /** @brief 고친 것이 있는 채로 소켓 파일이 디스크에서 바뀌었으면 true 입니다. */
         bool hasExternalChange() const { return _bExternalChange; }
         /**
-         * @brief 이 문서가 여는 파일(소켓 · 레퍼런스 포즈 · 몸 데이터 셋) 가운데 미저장이 있으면 true 입니다.
+         * @brief 이 문서가 여는 파일(소켓 · 몸 데이터 셋) 가운데 미저장이 있으면 true 입니다.
          * @details 패널의 미저장 표시 · 닫기 확인 · 모두 저장이 이 하나를 본다 — 몸 데이터가 빠져 있어 창을 닫으면 몸 편집이 조용히 사라졌다(감사 G-12).
          *          외형 선택은 파일이 아니라 사용자 프리셋 저장소에 쓰므로 여기에 들지 않는다(프리셋 저장 단추가 따로 표시한다).
          */
-        bool isUnsaved() const { return _sockets.isUnsaved() || _pose.isUnsaved() || isBodyDataUnsaved(); }
+        bool isUnsaved() const { return _sockets.isUnsaved() || isBodyDataUnsaved(); }
         /**
          * @brief 미저장인 파일(`isUnsaved` 의 목록)을 씁니다. 하나라도 못 쓰면(연 뒤 밖에서 바뀐 파일의 첫 저장 포함 — `AssetWriter`) false 이고 까닭은 상태 줄에 남습니다.
-         * @details 포즈 경로 칸이 읽은 파일이 아닌 자리를 가리키면 그 자리에 파일이 없을 때만 쓴다(`AssetWriter::validateCreate`). 소켓 파일은 문서라 그 확인과 열린 경로 옮기기를 패널 기반이 한다
-         *          (`EditorDocumentPanel::getSaveAssetPath`).
+         * @details 소켓 파일은 문서라 다른 이름 저장의 자리 확인과 열린 경로 옮기기를 패널 기반이 한다(`EditorDocumentPanel::getSaveAssetPath`).
          */
         [[nodiscard]] bool saveFiles( AssetWriter& writer );
-        /** @brief `saveFiles` 가 쓸 파일입니다(소켓 · 포즈는 에셋 id, 몸 데이터는 디스크 경로). */
+        /** @brief `saveFiles` 가 쓸 파일입니다(소켓은 에셋 id, 몸 데이터는 디스크 경로). */
         void collectFilesToSave( vector<string>& outListAssetID ) const;
-        /** @brief 두 모델을 마지막으로 읽거나 저장한 상태로 돌립니다. 외형 선택은 파일 문서가 아니라 건드리지 않습니다. */
+        /** @brief 소켓 모델을 마지막으로 읽거나 저장한 상태로 돌립니다. 외형 선택은 파일 문서가 아니라 건드리지 않습니다. */
         void revert();
         /** @brief 소켓 표와 경로 칸을 비웁니다("New"). 새 문서라 저장할 자리를 칸에 새로 적어야 하고, 연 문서가 아닌 자리면 없는 자리에만 만든다. */
         void clearSockets();
@@ -225,10 +212,9 @@ namespace sw::editor
         bool isSocketsUnsaved() const { return _sockets.isUnsaved(); }
         /** @brief 에셋 옮기기를 따라 소켓 경로 칸을 @p oldPath 에서 @p newPath 로 바꿉니다(`EditorDocumentPanel::onAssetMoved`). 열린 경로는 기반이 옮긴다. */
         void moveSocketFile( string_view oldPath, string_view newPath );
-        /** @brief 레퍼런스 포즈 파일을 경로 칸에서 읽습니다. 파일이 없으면 저장하면 만든다고 알립니다. */
-        void loadReferencePose();
-        /** @brief 스켈레톤을 읽고 소켓 모델에 본 이름을 겁니다(소켓 부모 본 검증). */
-        void loadSkeleton();
+        /** @brief 스켈레톤을 읽고 소켓 모델에 본 이름을 겁니다(소켓 부모 본 검증). 못 읽으면 앞 스켈레톤을 그대로 두고 상태 줄에 남깁니다. */
+        void            loadSkeleton();
+        const Skeleton& getSkeleton() const { return _skeleton; }
 
         // ------------------------------------------------------------------------------
         // 소켓 편집 명령 — 성공하면 고른 소켓을 결과로 옮긴다
@@ -237,8 +223,6 @@ namespace sw::editor
         void renameSocket( const hashed_string& name, const hashed_string& newName );
         void mirrorSocket( const hashed_string& name );
         void removeSocket( const hashed_string& name );
-        /** @brief 고른 본을 좌우 대칭 짝으로 옮겨 그 짝에 같은 덮어쓰기를 둡니다. */
-        void mirrorSelectedBone();
 
         // ------------------------------------------------------------------------------
         // 외형 데이터 · 프리셋
@@ -295,14 +279,9 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 고른 것 · 상태 줄 · 모델
         // ------------------------------------------------------------------------------
+        /** @brief 고른 소켓입니다. 비지 않았으면 미리보기 기즈모가 이 소켓에 놓인다. */
         const hashed_string& getSelectedSocket() const { return _selectedSocket; }
-        /** @brief 소켓을 고릅니다. 빈 이름이 아니면 미리보기 기즈모가 이 소켓으로 옮겨 갑니다. */
-        void                 selectSocket( const hashed_string& name );
-        const hashed_string& getSelectedBone() const { return _selectedBone; }
-        /** @brief 본을 고릅니다. 빈 이름이 아니면 미리보기 기즈모가 이 본으로 옮겨 갑니다. */
-        void selectBone( const hashed_string& name );
-        /** @brief 미리보기 기즈모의 주인입니다. 주인의 이름이 비었으면 `None` 입니다. */
-        CharacterGizmoTarget getGizmoTarget() const;
+        void                 selectSocket( const hashed_string& name ) { _selectedSocket = name; }
         const hashed_string& getSelectedClip() const { return _selectedClip; }
         void                 selectClip( const hashed_string& name ) { _selectedClip = name; }
 
@@ -311,14 +290,11 @@ namespace sw::editor
         void clearStatus() { _status.clear(); }
         /** @brief 모델 편집 결과를 상태 줄에 보입니다. 실패하면 이유를 적고, 성공하면(값이 같아 그대로여도) 줄을 비웁니다. */
         void reportEdit( const expected<void>& result );
-        void reportEdit( const expected<bool>& result );
 
         CharacterEditorPaths&            editPaths() { return _paths; }
         const CharacterEditorPaths&      getPaths() const { return _paths; }
         SocketEditModel&                 getSocketModel() { return _sockets; }
         const SocketEditModel&           getSocketModel() const { return _sockets; }
-        BonePoseEditModel&               getPoseModel() { return _pose; }
-        const BonePoseEditModel&         getPoseModel() const { return _pose; }
         AppearanceEditModel&             getAppearanceModel() { return _appearance; }
         const AppearanceEditModel&       getAppearanceModel() const { return _appearance; }
         AppearanceDatabase&              getDatabase() { return _database; }
@@ -340,7 +316,7 @@ namespace sw::editor
         /** @brief 세 몸 데이터 파일 가운데 마지막으로 글을 다시 쓰는 데 가장 오래 걸린 시간(마이크로초)입니다(`BodyDataEditModel::getLastSerializeMicros`). */
         uint32 getBodyDataSerializeMicros() const;
 
-        /** @brief 여섯 편집 모델의 쥔 끄는 구간을 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
+        /** @brief 다섯 편집 모델의 쥔 끄는 구간을 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
         void flushEdits();
 
     private:
@@ -364,7 +340,7 @@ namespace sw::editor
 
     private:
         SocketEditModel                         _sockets;
-        BonePoseEditModel                       _pose;
+        Skeleton                                _skeleton; ///< 읽은 스켈레톤(읽기 전용 — 본 트리와 소켓 부모 검증)
         AppearanceEditModel                     _appearance;
         BodyDataEditModel                       _bodyShapes;   ///< 몸 부품의 채널 매핑(`*.bodyshape.xml`)
         BodyDataEditModel                       _bodyProfiles; ///< 외형 폴더의 `bodyprofiles.xml`(지글 · 주름 · 체액)
@@ -379,13 +355,11 @@ namespace sw::editor
         uint64                                  _stagedSelectionStep; ///< 맡길 때 외형 모델의 편집 단계(`AppearanceEditModel::getEditStep`) - 끝나면 저장 지점
         string                                  _thumbnailPresetName; ///< 썸네일을 쓰는 중인 프리셋
         string                                  _thumbnailSlot;       ///< 그 썸네일 슬롯
-        AssetWriter&                            _writer;              ///< 소켓 · 포즈 · 몸 데이터 파일을 읽은(쓴) 때의 내용(패널 문서의 쓰기 문)
+        AssetWriter&                            _writer;              ///< 소켓 · 몸 데이터 파일을 읽은(쓴) 때의 내용(패널 문서의 쓰기 문)
         Subscription                            _presetRequest;       ///< 프리셋 슬롯 읽기 · 쓰기(하나씩)
         Subscription                            _thumbnailRequest;    ///< 썸네일 슬롯 쓰기
         CharacterEditorPaths                    _paths;
-        string                                  _refPoseFile; ///< 포즈 모델이 읽은(쓴) 파일의 에셋 id. 저장이 덮는 것은 이 파일뿐이고, 경로 칸이 다른 자리면 새로 만들기만 한다(비면 새 문서)
         hashed_string                           _selectedSocket;
-        hashed_string                           _selectedBone;
         vector<hashed_string>                   _listClipName;     ///< 클립 폴더의 클립 이름들(콤보 목록, 이름순)
         hashed_string                           _selectedClip;     ///< 콤보에서 고른 클립
         ResolvedAppearance                      _preview;          ///< 입혀 본 결과(규칙 설명). 선택이 바뀔 때만 다시 푼다
@@ -397,7 +371,6 @@ namespace sw::editor
         hashed_string                           _previewPresetID;  ///< 팩 데이터의 미리보기 몸 프리셋(선택에 기준 프리셋이 없을 때)
         hashed_string                           _previewWipeEvent; ///< 팩 데이터의 미리보기 몸 닦기 이벤트(비면 닦지 않는다)
         PackDataState                           _packDataState;
-        CharacterGizmoTarget                    _gizmoTarget;          ///< 마지막에 고른 쪽(`selectSocket` · `selectBone`)
         uint8                                   _bClipNamesLoaded : 1; ///< 클립 이름을 한 번 모았다(팩 데이터가 바뀌면 다시 모은다)
         uint8                                   _bKindTableReady  : 1;
         uint8                                   _bDatabaseLoaded  : 1;
