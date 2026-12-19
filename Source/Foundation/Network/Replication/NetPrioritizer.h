@@ -65,8 +65,9 @@ namespace sw
         };
 
         /** @brief @p netObjectID 이상인 첫 위치를 반환합니다(ID 오름차순 이분 탐색). */
-        size_t findLowerIndex( uint32 netObjectID ) const;
-        Entry* findEntry( uint32 netObjectID );
+        size_t       findLowerIndex( uint32 netObjectID ) const;
+        Entry*       findEntry( uint32 netObjectID );
+        const Entry* findEntry( uint32 netObjectID ) const;
 
     private:
         vector<Entry> _listEntry;       ///< ID 오름차순.
