@@ -954,7 +954,7 @@ namespace sw
     bool ChatLogic::isLiveDeliveryAllowed( AccountID recipientID, AccountID senderID ) const
     {
         // 받는 사람의 관계를 아직 읽지 않았으면(Unknown) 실시간으로 보내지 않는다. 막은 사람의 말이 로그인 직후에 새지 않게 하고, 글은 기록에 남아 관계를 읽은 뒤 기록 읽기로 본다.
-        return _dependencies._pBlockList == nullptr || _dependencies._pBlockList->queryBlock( recipientID, senderID ) == AccountBlockState::NotBlocked;
+        return _dependencies._pBlockList == nullptr || _dependencies._pBlockList->getBlockState( recipientID, senderID ) == AccountBlockState::NotBlocked;
     }
 
     void ChatLogic::handleBusMessage( const ServerBus& bus, const ServerBusMessage& busMessage )
@@ -1268,7 +1268,7 @@ namespace sw
             {
                 if ( message._senderID == readerID )
                     return false;
-                const AccountBlockState state = _dependencies._pBlockList->queryBlock( readerID, message._senderID );
+                const AccountBlockState state = _dependencies._pBlockList->getBlockState( readerID, message._senderID );
                 bUnknown                      = bUnknown || state == AccountBlockState::Unknown;
                 return state != AccountBlockState::NotBlocked;
             } ); // 쪽은 짧아질 수 있다 — 다음 쪽 커서는 읽은 그대로다

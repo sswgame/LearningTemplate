@@ -548,7 +548,7 @@ namespace sw
             recordReceivedInvite( request );
             return;
         }
-        // 메모리 `queryBlock` 은 이 서버에 접속한 계정만 알아 다른 서버의 받는 계정이면 Unknown 이다. 저장소의 관계 줄을 읽는다.
+        // 메모리 `getBlockState` 은 이 서버에 접속한 계정만 알아 다른 서버의 받는 계정이면 Unknown 이다. 저장소의 관계 줄을 읽는다.
         _store.submit( [pBlockList = _pBlockList, ownerID = request._targetID, otherID = request._instigatorID]( IServiceStoreConnection& connection )
         {
             ServiceStoreRead<AccountBlockState> read;

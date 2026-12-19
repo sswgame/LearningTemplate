@@ -119,7 +119,7 @@ namespace sw
         return index.has_value() ? &_listEntry[*index]._value : nullptr;
     }
 
-    BlackboardValue* Blackboard::acquireValue( NameHash hash, const utf8* pName )
+    BlackboardValue* Blackboard::prepareValueForWrite( NameHash hash, const utf8* pName )
     {
         const optional<uint32> index = requireIndex( hash, pName );
         if ( index.has_value() == false )

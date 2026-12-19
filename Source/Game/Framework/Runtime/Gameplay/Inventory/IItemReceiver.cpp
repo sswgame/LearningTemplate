@@ -20,7 +20,7 @@ namespace sw
         return pControllerObject != nullptr ? pControllerObject->findInterface<IItemReceiver>() : nullptr;
     }
 
-    ItemGrantResult IItemReceiver::grantToBag( Inventory* pBag, const hashed_string& item, int32 count )
+    ItemGrantResult IItemReceiver::addItemToBag( Inventory* pBag, const hashed_string& item, int32 count )
     {
         if ( pBag == nullptr || pBag->hasRoomFor( item, count ) == false )
             return ItemGrantResult::NoRoom;
@@ -28,7 +28,7 @@ namespace sw
         return ItemGrantResult::Granted;
     }
 
-    ItemGrantResult IItemReceiver::grantStackToBag( Inventory* pBag, const InventorySlot& stack )
+    ItemGrantResult IItemReceiver::addStackToBag( Inventory* pBag, const InventorySlot& stack )
     {
         return pBag != nullptr && pBag->addStack( stack ) ? ItemGrantResult::Granted : ItemGrantResult::NoRoom;
     }

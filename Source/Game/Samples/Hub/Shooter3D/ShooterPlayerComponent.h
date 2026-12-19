@@ -314,7 +314,7 @@ namespace sw
         void refreshBodySnapshot();
         void switchWeapon( int32 weaponIndex );
         /** @brief 시점 카메라(대상이 이 오브젝트인 게임 카메라 디렉터)의 프리셋이 1인칭인지 확인합니다. */
-        bool queryFirstPerson() const;
+        bool isViewCameraFirstPerson() const;
         /** @brief 같은 오브젝트의 HUD 뷰모델에 조준선과 맞음 표시의 가시성, 체력, 탄약, 무기 이름을 넣습니다(틱이 끝난 뒤 게임 스레드에서). HUD 가 없으면 아무것도 하지 않습니다. */
         void updateHUD();
         void resetRound();

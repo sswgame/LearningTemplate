@@ -93,7 +93,7 @@ namespace sw
         _eventBuffer.clear();
     }
 
-    ReputationState::Entry& ReputationState::acquireEntry( const hashed_string& factionID )
+    ReputationState::Entry& ReputationState::getOrCreateEntry( const hashed_string& factionID )
     {
         Entry* pEntry = VectorUtil::findBy<&Entry::_factionID>( _listEntry, factionID );
         if ( pEntry != nullptr )
@@ -129,7 +129,7 @@ namespace sw
     int64 ReputationState::applyDelta( const hashed_string& factionID, int64 delta )
     {
         const FactionDef*     pFaction = findFaction( factionID );
-        Entry&                entry    = acquireEntry( factionID );
+        Entry&                entry    = getOrCreateEntry( factionID );
         const int32           minValue = pFaction != nullptr ? pFaction->_minValue : ReputationInternal::kUnknownMin;
         const int32           maxValue = pFaction != nullptr ? pFaction->_maxValue : ReputationInternal::kUnknownMax;
         const int32           oldValue = entry._value;
@@ -218,7 +218,7 @@ namespace sw
     {
         if ( VectorUtil::containsBy<&Entry::_factionID>( _listEntry, hashed_string{} ) )
             context.addError( "reputation holds a faction without an id" );
-        // 찾기(`acquireEntry` · `getValue`)는 앞의 것만 돌려준다 — 같은 세력이 둘이면 뒤의 값은 닿지 않는 채 저장에 남는다.
+        // 찾기(`getOrCreateEntry` · `getValue`)는 앞의 것만 돌려준다 — 같은 세력이 둘이면 뒤의 값은 닿지 않는 채 저장에 남는다.
         if ( VectorUtil::findDuplicateBy<&Entry::_factionID>( _listEntry ) != nullptr )
             context.addError( "평판에 같은 세력이 둘 있다" );
     }

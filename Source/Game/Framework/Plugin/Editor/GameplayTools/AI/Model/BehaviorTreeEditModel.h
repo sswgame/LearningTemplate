@@ -132,8 +132,8 @@ namespace sw::editor
         /** @brief @p next 의 트리(노드 · 번호 · 부모 id)를 넘겨받습니다. 편집 알림 창구 · 상태 줄은 그대로다(바꾸면 다음 편집이 창구 없이 멈춘다). */
         void applyLoadedTree( BehaviorTreeEditModel&& next ) noexcept;
         /** @brief 편집 연산의 본문입니다 — 알리지 않는다(읽기 · 붙여 넣기의 사본 모델도 쓴다). */
-        [[nodiscard]] expected<uint32> insertNode( uint32 parentID, BehaviorNodeKind type );
-        [[nodiscard]] bool             eraseNode( uint32 id );
+        [[nodiscard]] expected<uint32> addNodeWithoutNotify( uint32 parentID, BehaviorNodeKind type );
+        [[nodiscard]] bool             removeNodeWithoutNotify( uint32 id );
         [[nodiscard]] bool             shiftChild( uint32 id, int32 delta );
         [[nodiscard]] bool             moveUnderParent( uint32 id, uint32 newParentID );
         [[nodiscard]] expected<uint32> graftText( uint32 parentID, string_view xmlText, int32 insertIndex );

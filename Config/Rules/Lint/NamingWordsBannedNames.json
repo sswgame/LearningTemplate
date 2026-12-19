@@ -8592,6 +8592,20 @@
     "acquirePendingMove": "getOrCreatePendingMove — 없으면 만들어 돌려주는 조회는 getOrCreate(acquire 는 없으면 읽어 와 공유하는 자원만)",
     "acquireClient": "getOrCreateClient — 없으면 만들어 돌려주는 조회는 getOrCreate(acquire 는 없으면 읽어 와 공유하는 자원만)",
     "MetroidvaniaDefenseOutcome": "MetroidvaniaDefenseResult — 결과 형식 꼬리는 Result(Outcome 은 금지어). 갈래 열거는 MetroidvaniaDefenseKind",
+    "grantToBag": "addItemToBag — receiveItem 몸통이고 하는 일은 Inventory::addItem — 소유 컨테이너에 넣기는 add(NamingCpp 동사표), grant 는 GAS 주기와 겹친다(2026-12-19)",
+    "grantStackToBag": "addStackToBag — receiveStack 몸통이고 하는 일은 Inventory::addStack — 소유 컨테이너에 넣기는 add(2026-12-19)",
+    "grantAbilitySet": "giveAbilitySet — 같은 클래스의 giveAbility 와 한 동사 — 언리얼 GAS GiveAbility · Lyra GiveToAbilitySystem(2026-12-19)",
+    "acquireEntry": "getOrCreateEntry — 없으면 만들어 돌려준다 — getOrCreate(acquire 는 경로로 읽어 공유하기, NamingCpp 동사표)(2026-12-19)",
+    "acquireInstance": "getOrCreateMaterialInstance — 메시의 머티리얼 인스턴스를 없으면 만들어 건다 — getOrCreate(acquire 는 경로로 읽어 공유하기)(2026-12-19)",
+    "acquireValue": "prepareValueForWrite — 선언된 키의 값 칸을 쓰기 위해 종류를 매기고 판을 올려 내준다 — 읽어 공유하는 acquire 가 아니다(2026-12-19)",
+    "queryFirstPerson": "isViewCameraFirstPerson — bool 술어는 is — 같은 클래스의 isFirstPerson(캐시)과 달리 시점 카메라 프리셋에서 구한다(2026-12-19)",
+    "eraseNode": "removeNodeWithoutNotify — 공개 removeNode 의 알리지 않는 몸통 — erase 는 컨테이너 · 저장소 API 와 에디터 지우개만(NamingCpp 용어표)(2026-12-19)",
+    "dropTop": "discardTop — 진입이 진 맨 위 칸을 결과 없이 버린다 — 적용하지 않은 보류분 버리기는 discard, drop 은 어휘에 없다(2026-12-19)",
+    "dropFailedSubLevel": "discardTopIfSubLevelFailed — 하위 레벨이 실패했을 때만 맨 위 칸을 discard 한다 — 이름이 조건을 말한다(2026-12-19)",
+    "queryBlock": "getBlockState — 늘 값(Unknown 포함)을 돌려주는 조회는 get(NamingCpp 동사표)(2026-12-19)",
+    "OnlineSessionInfo": "OnlineSessionDesc — 클라이언트를 만들 때(create) 넘기는 생성 서술은 Desc — Info 는 실행 중 읽는 정적 사실 표(2026-12-19)",
+    "ItemFragmentType": "ItemFragmentRegistration — 등록 목록에 붙는 정적 레코드(이름 · 읽기 함수)는 …Registration(NamingCpp 끝말표), Type 은 C++ · 리플렉션 형식만(2026-12-19)",
+    "detachIfUnused": "releaseIfUnused — 프레임 시스템의 떼기 몸통은 다른 프레임 시스템과 같은 releaseIfUnused(ZoneSystem 의 private 비템플릿 겹침)(2026-12-19)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

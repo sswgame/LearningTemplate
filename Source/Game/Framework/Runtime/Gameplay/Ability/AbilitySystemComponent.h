@@ -171,7 +171,7 @@ namespace sw
         void onEndPlay() override;
         /**
          * @brief 풀 반환: 어빌리티(취소 뒤) · 걸린 이펙트 · 남은 태그(쓰러짐 표시) · 어트리뷰트 세트를 모두 걷고 시간을 0 으로 돌립니다. 시작한 뒤면 `_abilitySetID` 를 다시 줍니다(갓 시작한 것과 같다).
-         * @details 남이 건 델리게이트(HP 바 · UI 의 어트리뷰트 변화 구독)는 오브젝트와 함께 사는 것이라 그대로 둔다. 코드가 준 세트(`grantAbilitySet`)는 꺼낸 쪽이 다시 준다.
+         * @details 남이 건 델리게이트(HP 바 · UI 의 어트리뷰트 변화 구독)는 오브젝트와 함께 사는 것이라 그대로 둔다. 코드가 준 세트(`giveAbilitySet`)는 꺼낸 쪽이 다시 준다.
          */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
         void                          onTick( TickContext& context ) override;
@@ -210,7 +210,7 @@ namespace sw
          * @brief 카탈로그의 어빌리티 세트 하나를 지금 줍니다. 어트리뷰트 세트와 기본값, 어빌리티(입력 번호 포함), 시작 이펙트, 태그가 들어 있습니다.
          * @return 세트를 찾아 줬으면 true. 카탈로그나 세트가 없으면 경고를 남기고 false 입니다. 어트리뷰트 세트 하나라도 클래스가 없거나 값이 빠지면 오류를 남기고 아무것도 주지 않은 채 false 입니다.
          */
-        bool grantAbilitySet( const hashed_string& setID );
+        bool giveAbilitySet( const hashed_string& setID );
 
         // --------------------------------------------------------------------------
         // 2) 어트리뷰트

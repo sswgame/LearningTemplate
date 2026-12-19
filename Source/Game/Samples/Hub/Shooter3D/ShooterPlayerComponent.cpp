@@ -301,7 +301,7 @@ namespace sw
         const float32     step = stepTime.count();
 
         // 시점 카메라의 프리셋(1인칭, 3인칭, 궤도, CCTV)이 바뀌면 틱이 끝난 뒤 가시성을 맞춘다.
-        const bool bFirstPerson = queryFirstPerson();
+        const bool bFirstPerson = isViewCameraFirstPerson();
         if ( bFirstPerson != ( _bFirstPerson == SW_TRUE ) )
         {
             _bFirstPerson   = bFirstPerson ? SW_TRUE : SW_FALSE;
@@ -1017,7 +1017,7 @@ namespace sw
                         _arrWeapon[weaponIndex].getReserveAmmo() );
     }
 
-    bool ShooterPlayerComponent::queryFirstPerson() const
+    bool ShooterPlayerComponent::isViewCameraFirstPerson() const
     {
         const GameObject*        pOwner   = getOwner();
         const GameObjectManager* pManager = findManager();

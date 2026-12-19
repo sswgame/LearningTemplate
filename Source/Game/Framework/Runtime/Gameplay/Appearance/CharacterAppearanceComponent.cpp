@@ -275,7 +275,7 @@ namespace sw
             /** @brief 메시에 머티리얼 값을 적용합니다. 메시 전용 인스턴스에 넣고, 없으면 메시의 머티리얼에서 새로 만듭니다. */
             static void applyParameter( MeshComponent& mesh, const ResolvedMaterialValue& value )
             {
-                MaterialInstance* pInstance = CharacterSurfaceBinding::acquireInstance( mesh ); // 표면 상태와 같은 인스턴스를 나눈다
+                MaterialInstance* pInstance = CharacterSurfaceBinding::getOrCreateMaterialInstance( mesh ); // 표면 상태와 같은 인스턴스를 나눈다
                 if ( pInstance == nullptr )
                     return;
                 if ( value._shape == ResolvedMaterialShape::Scalar )
@@ -1599,7 +1599,7 @@ namespace sw
         {
             const auto applyToMesh = [this, ownerKey, partIndex, &bComplete]( MeshComponent& mesh, const hashed_string& /*source*/ )
             {
-                MaterialInstance* pInstance = CharacterSurfaceBinding::acquireInstance( mesh );
+                MaterialInstance* pInstance = CharacterSurfaceBinding::getOrCreateMaterialInstance( mesh );
                 if ( pInstance == nullptr )
                 {
                     bComplete = false;
@@ -1635,7 +1635,7 @@ namespace sw
         const bool                       bNoBake   = _skinBake.getAppliedKey() == 0 && _skinBake.getPendingKey() == 0;
         if ( listLayer.empty() && bNoBake )
             return; // 층이 없고 건 것도 없다 — 머티리얼 인스턴스를 만들지 않는다
-        MaterialInstance* pInstance = CharacterSurfaceBinding::acquireInstance( *pBody );
+        MaterialInstance* pInstance = CharacterSurfaceBinding::getOrCreateMaterialInstance( *pBody );
         if ( pInstance == nullptr )
             return; // 머티리얼이 아직 없다 — 다음 틱에 다시
         // 번짐은 몸 동작 컴포넌트의 실행 상태다(해석 순서 — 층 목록이 바뀌면 그쪽이 새로 시작한다). 없으면 번짐 없이 굽는다.

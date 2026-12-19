@@ -17,7 +17,7 @@ namespace sw
         /** @brief 받는 쪽에 붙인 어빌리티 시스템에 허수아비의 전투 세트를 줍니다(카탈로그에 없으면 시스템이 알린다). */
         void grantCombatantSet( AbilitySystemComponent& abilities )
         {
-            (void)abilities.grantAbilitySet( hashed_string( "ActionCombat.Combatant" ) );
+            (void)abilities.giveAbilitySet( hashed_string( "ActionCombat.Combatant" ) );
         }
 
         [[nodiscard]] bool activateActionCombat( GameFeatureScope& scope )

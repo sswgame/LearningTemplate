@@ -39,7 +39,7 @@ namespace
         static constexpr AccountID kCarol         = 51;
         static constexpr AccountID kDave          = 52;
 
-        AccountBlockState queryBlock( AccountID ownerID, AccountID otherID ) const override
+        AccountBlockState getBlockState( AccountID ownerID, AccountID otherID ) const override
         {
             if ( ownerID != kBob )
                 return AccountBlockState::NotBlocked;

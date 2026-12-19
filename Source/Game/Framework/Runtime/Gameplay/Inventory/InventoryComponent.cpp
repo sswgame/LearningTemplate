@@ -95,11 +95,11 @@ namespace sw
     ItemGrantResult InventoryComponent::ItemReceiverPort::receiveItem( const hashed_string& item, int32 count )
     {
         // 열리기 전 가방은 슬롯이 없어 자리가 없다.
-        return grantToBag( &getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory, item, count );
+        return addItemToBag( &getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory, item, count );
     }
 
     ItemGrantResult InventoryComponent::ItemReceiverPort::receiveStack( const InventorySlot& stack )
     {
-        return grantStackToBag( &getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory, stack );
+        return addStackToBag( &getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory, stack );
     }
 } // namespace sw

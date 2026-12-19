@@ -40,7 +40,7 @@ namespace sw
         IAccountBlockList& operator=( const IAccountBlockList& ) = delete;
 
         /** @brief @p ownerID 가 @p otherID 를 막았는지입니다. @p ownerID 의 관계를 이 서버가 아직 읽지 않았으면 Unknown 입니다. */
-        virtual AccountBlockState queryBlock( AccountID ownerID, AccountID otherID ) const = 0;
+        virtual AccountBlockState getBlockState( AccountID ownerID, AccountID otherID ) const = 0;
         /**
          * @brief @p ownerID 가 @p otherID 를 막았는지 저장소에서 읽습니다. 저장소 스레드에서 부르며 두 계정이 어느 서버에 접속했든 답한다.
          * @details 받는 사람이 다른 서버에 있을 수 있는 쓰기(거래 초대)가 쓴다. 쓰는 일의 시도 연결로 부르면 읽은 줄이 그 커밋의 조건이 된다.

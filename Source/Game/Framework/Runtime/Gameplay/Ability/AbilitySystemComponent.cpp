@@ -112,8 +112,8 @@ namespace sw
     {
         Component::onBeginPlay();
         if ( _abilitySetID.empty() == false )
-            (void)grantAbilitySet( _abilitySetID.key() ); // 실패는 안에서 알린다
-        (void)_restore.open( *this );                     // 세트가 어트리뷰트 · 시작 이펙트를 만든 뒤에 덮는다. 없으면 새 판이다
+            (void)giveAbilitySet( _abilitySetID.key() ); // 실패는 안에서 알린다
+        (void)_restore.open( *this );                    // 세트가 어트리뷰트 · 시작 이펙트를 만든 뒤에 덮는다. 없으면 새 판이다
         IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), true );
     }
 
@@ -141,7 +141,7 @@ namespace sw
         _listEffectLog.clear();
         _blockedHealthDecreaseCount = 0;
         if ( hasBegunPlay() && _abilitySetID.empty() == false )
-            (void)grantAbilitySet( _abilitySetID.key() ); // 실패는 안에서 알린다 — `onBeginPlay` 와 같다
+            (void)giveAbilitySet( _abilitySetID.key() ); // 실패는 안에서 알린다 — `onBeginPlay` 와 같다
         return SpawnStateReset::Reset;
     }
 
@@ -236,24 +236,24 @@ namespace sw
         return game::findSubsystem<AbilityClassRegistry>();
     }
 
-    bool AbilitySystemComponent::grantAbilitySet( const hashed_string& setID )
+    bool AbilitySystemComponent::giveAbilitySet( const hashed_string& setID )
     {
         const AbilityCatalog* pCatalog = findCatalog();
         if ( pCatalog == nullptr )
         {
-            SW_LOG_WARNING_ID( "AbilitySystemComponent.GrantAbilitySetNoAbilityCatalogSetCatalog", "grantAbilitySet '%#': no AbilityCatalog (setCatalog or bind it as a game service)", setID.c_str() );
+            SW_LOG_WARNING_ID( "AbilitySystemComponent.GiveAbilitySetNoAbilityCatalogSetCatalog", "giveAbilitySet '%#': no AbilityCatalog (setCatalog or bind it as a game service)", setID.c_str() );
             return false;
         }
         const AbilitySetDef* pSet = pCatalog->findAbilitySet( setID );
         if ( pSet == nullptr )
         {
-            SW_LOG_WARNING_ID( "AbilitySystemComponent.GrantAbilitySetNoAbilitySet", "grantAbilitySet: no ability set '%#' in the catalog", setID.c_str() );
+            SW_LOG_WARNING_ID( "AbilitySystemComponent.GiveAbilitySetNoAbilitySet", "giveAbilitySet: no ability set '%#' in the catalog", setID.c_str() );
             return false;
         }
         const AbilityClassRegistry* pClasses = findClassRegistry();
         if ( pClasses == nullptr )
         {
-            SW_LOG_WARNING_ID( "AbilitySystemComponent.GrantAbilitySetNoClassRegistry", "grantAbilitySet '%#': no AbilityClassRegistry (setClassRegistry or bind it as a game service)", setID.c_str() );
+            SW_LOG_WARNING_ID( "AbilitySystemComponent.GiveAbilitySetNoClassRegistry", "giveAbilitySet '%#': no AbilityClassRegistry (setClassRegistry or bind it as a game service)", setID.c_str() );
             return false;
         }
 
@@ -265,7 +265,7 @@ namespace sw
             unique_ptr<AttributeSet> pAttributeSet = pClasses->createAttributeSet( setEntry._className );
             if ( pAttributeSet == nullptr )
             {
-                SW_LOG_ERROR_ID( "AbilitySystemComponent.GrantAbilitySetAttributeSetClass", "grantAbilitySet '%#': 어트리뷰트 세트 클래스 '%#' 가 등록되지 않았다 - 어빌리티 세트를 주지 않는다", setID.c_str(), setEntry._className.c_str() );
+                SW_LOG_ERROR_ID( "AbilitySystemComponent.GiveAbilitySetAttributeSetClass", "giveAbilitySet '%#': 어트리뷰트 세트 클래스 '%#' 가 등록되지 않았다 - 어빌리티 세트를 주지 않는다", setID.c_str(), setEntry._className.c_str() );
                 return false;
             }
             for ( const AbilitySetAttributeEntry& attributeEntry : setEntry._listAttribute )
@@ -276,7 +276,7 @@ namespace sw
             }
             if ( pAttributeSet->getUndefinedAttributes().empty() == false )
             {
-                SW_LOG_ERROR_ID( "AbilitySystemComponent.GrantAbilitySetIncomplete", "grantAbilitySet '%#': 어트리뷰트 세트 '%#' 에 값이 빠졌다(첫 이름 '%#') - 어빌리티 세트를 주지 않는다", setID.c_str(), setEntry._className.c_str(),
+                SW_LOG_ERROR_ID( "AbilitySystemComponent.GiveAbilitySetIncomplete", "giveAbilitySet '%#': 어트리뷰트 세트 '%#' 에 값이 빠졌다(첫 이름 '%#') - 어빌리티 세트를 주지 않는다", setID.c_str(), setEntry._className.c_str(),
                                  pAttributeSet->getUndefinedAttributes().front().c_str() );
                 return false;
             }

@@ -54,7 +54,7 @@ namespace sw
         releaseTextures();
     }
 
-    MaterialInstance* CharacterSurfaceBinding::acquireInstance( MeshComponent& mesh )
+    MaterialInstance* CharacterSurfaceBinding::getOrCreateMaterialInstance( MeshComponent& mesh )
     {
         shared_ptr<MaterialInstance> instance = mesh.getMaterialInstance();
         if ( instance == nullptr )

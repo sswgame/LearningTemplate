@@ -479,7 +479,7 @@ namespace sw
             if ( subLevels.addSubLevel( *pScene, name, mapPath, *placement, start ) == false )
             {
                 SW_LOG_ERROR_ID( "MinigameSubsystem.SubLevelRefused", "Minigame '%#': the map '%#' could not be added to the active scene (see the messages above)", name, mapPath.c_str() );
-                dropTop();
+                discardTop();
                 return false;
             }
             return true;
@@ -487,7 +487,7 @@ namespace sw
         if ( requestAwaitedScene( mapPath, &MinigameSubsystem::onMapLoaded ) == false )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.MapRequestRefused", "Minigame '%#': the map '%#' could not be requested", name, mapPath.c_str() );
-            dropTop();
+            discardTop();
             return false;
         }
         return true;
@@ -761,7 +761,7 @@ namespace sw
     {
         // 되살린 씬의 결과를 먼저 알린다 — 앞 프레임에 되살린 오브젝트가 상태를 받고 시작한 뒤라 보상이 복원 값에 덮이지 않는다.
         deliverPendingResults();
-        dropFailedSubLevel(); // 하위 레벨 맵은 비동기로 읽는다 — 읽지 못했으면 진입을 되돌린다
+        discardTopIfSubLevelFailed(); // 하위 레벨 맵은 비동기로 읽는다 — 읽지 못했으면 진입을 되돌린다
         updateReplication();
         // 다시 읽힌 카탈로그를 먼저 건다 — 이 프레임의 진입 · 컴포넌트가 새 판을 찾는다.
         if ( _pActive != nullptr )
@@ -821,7 +821,7 @@ namespace sw
         _pActive.reset();
     }
 
-    void MinigameSubsystem::dropTop()
+    void MinigameSubsystem::discardTop()
     {
         deactivateScope();
         MinigameFrame dropped;
@@ -829,7 +829,7 @@ namespace sw
         activateTop();
     }
 
-    void MinigameSubsystem::dropFailedSubLevel()
+    void MinigameSubsystem::discardTopIfSubLevelFailed()
     {
         const MinigameFrame* const          pTop      = _stack.findTop();
         const MinigameSubLevelReturn* const pSubLevel = pTop != nullptr ? std::get_if<MinigameSubLevelReturn>( &pTop->_returnPoint ) : nullptr;
@@ -842,7 +842,7 @@ namespace sw
             return;
         SW_LOG_ERROR_ID( "MinigameSubsystem.SubLevelFailed", "Minigame '%#': its map could not be loaded as a sub-level (see the messages above) - the entry is undone", pTop->_definition._name.c_str() );
         removeSubLevel( *pSubLevel ); // 실패한 칸을 목록에서 지운다 — 같은 이름으로 다시 들어갈 수 있게
-        dropTop();
+        discardTop();
     }
 
     void MinigameSubsystem::removeSubLevel( const MinigameSubLevelReturn& returnPoint )
@@ -976,7 +976,7 @@ namespace sw
         }
         SW_LOG_ERROR_ID( "MinigameSubsystem.MapNotOpened", "Minigame '%#': the map '%#' did not open (failed or replaced by a later request) - the minigame is left without restoring",
                          pTop->_definition._name.c_str(), pTop->_definition._map.c_str() );
-        dropTop(); // 바탕 씬이 그대로 섰다 — 덮였던 미니게임을 다시 켠다
+        discardTop(); // 바탕 씬이 그대로 섰다 — 덮였던 미니게임을 다시 켠다
     }
 
     void MinigameSubsystem::onReturnLoaded( Scene* pScene )
@@ -1120,7 +1120,7 @@ namespace sw
             const bool                        bHeld     = subLevels.isBuildHeld( name );
             SubLevelState                     state{ SubLevelState::Loading };
             if ( placement.has_value() == false || subLevels.findSubLevelState( name, state ) == false )
-                continue; // 짓지 못해 곧 되돌린다(`dropFailedSubLevel`)
+                continue; // 짓지 못해 곧 되돌린다(`discardTopIfSubLevelFailed`)
             if ( pEntry == nullptr && _replicationServer.addEntry( name, *placement, bHeld == false, readyDeadline ) == false )
             {
                 subLevels.releaseBuild( name ); // 까닭은 남겼다 — 서버의 판은 그대로 세운다
