@@ -16,7 +16,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Samples/Hub/Dev/ScenarioTest/NavAsyncPathTestState.h"
+#include "Game/Samples/Hub/Dev/ScenarioTest/NavWanderComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
