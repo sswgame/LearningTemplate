@@ -54,11 +54,12 @@
 					                           _attachOwner="None"
 					                           _attachOwnerID="0"
 					                           _attachComponent="None"
-					                           _extent="40,4,40"
 					                           _spacing="1"
 					                           _probeDataPath=""
 					                           _bakeSampleCount="4096"
-					                           _bounceAlbedo="0.5" />
+					                           _bounceAlbedo="0.5">
+						<_volume _kind="Box" _halfExtents="20,2,20" />
+					</LightProbeVolumeComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

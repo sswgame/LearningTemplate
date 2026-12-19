@@ -52,7 +52,8 @@ namespace sw
 namespace sw
 {
     LightProbeVolumeComponent::LightProbeVolumeComponent()
-        : _bRealtime{ SW_FALSE }
+        : _volume{ VolumeShape::makeBox( float3{ 5.0f, 2.0f, 5.0f } ) }
+        , _bRealtime{ SW_FALSE }
         , _probeData{}
         , _pRealtimeVoxelScene{}
         , _realtimeVoxelSetGeneration{ 0 }
@@ -71,7 +72,7 @@ namespace sw
     AABB LightProbeVolumeComponent::computeRealtimeVoxelBounds() const
     {
         const float32 margin = MathUtil::max( _spacing, 0.0f ) + LightProbeVolumeComponentInternal::kVoxelMargin;
-        return AABB::fromCenterHalfSize( getWorldPosition(), _extent * 0.5f + float3{ margin, margin, margin } );
+        return AABB::fromCenterHalfSize( getWorldPosition(), _volume._halfExtents + float3{ margin, margin, margin } );
     }
 
     shared_ptr<const SceneVoxelizeInput> LightProbeVolumeComponent::findRealtimeVoxelScene( uint64& outPrimitiveSetGeneration, uint64& outMeshChangeGeneration ) const
@@ -96,14 +97,13 @@ namespace sw
 
     bool LightProbeVolumeComponent::computeStreamingBounds( AABB& outBox ) const
     {
-        outBox = AABB::fromCenterHalfSize( getWorldPosition(), _extent * 0.5f );
-        return true;
+        return _volume.computeBounds( getWorldPosition(), 0.0f, outBox );
     }
 
-    void LightProbeVolumeComponent::setExtent( const float3& extent )
+    void LightProbeVolumeComponent::setVolume( const VolumeShape& volume )
     {
-        _extent = float3::max( extent, float3{ 0.0f, 0.0f, 0.0f } );
-        onPropertyChanged( hashed_string( "_extent" ) );
+        _volume = volume;
+        onPropertyChanged( hashed_string( "_volume" ) );
     }
 
     void LightProbeVolumeComponent::setSpacing( float32 spacing )
@@ -114,8 +114,14 @@ namespace sw
 
     LightProbeGridLayout LightProbeVolumeComponent::computeLayout() const
     {
-        LightProbeGridLayout layout = LightProbeVolumeComponentInternal::makeAxisLayout( _extent, _spacing );
-        layout._origin              = getWorldPosition() - _extent * 0.5f;
+        // 격자는 축 정렬 상자에만 놓인다. 구 · 무한 모양을 상자로 읽어 주지 않고(폴백 없음) 프로브가 없는 볼륨으로 둔다 — 아래 0 개 볼륨과 같은 길로 건너뛴다.
+        if ( _volume._kind != VolumeShapeKind::Box )
+        {
+            SW_LOG_ERROR_ONCE_ID( "LightProbeVolume.ShapeNotBox", "라이트 프로브 볼륨의 모양은 상자(Box)여야 한다 - 이 볼륨은 프로브를 내지 않는다" );
+            return LightProbeGridLayout{};
+        }
+        LightProbeGridLayout layout = LightProbeVolumeComponentInternal::makeAxisLayout( _volume._halfExtents * 2.0f, _spacing );
+        layout._origin              = getWorldPosition() - _volume._halfExtents;
         // 축마다 1 개 이상이라 0 은 상한을 넘은 격자다. 베이크 · 실시간 갱신 · 셰이더가 모두 이 볼륨을 건너뛰므로 까닭을 남긴다(수집이 프레임마다 불러 한 번만).
         // 편집 · 읽기는 간격을 고쳐 담으므로(`fitSpacingToProbeLimit`) 여기 오는 것은 변경 알림 없이 칸을 쓴 경우뿐이다.
         if ( layout.getProbeCount() == 0 )
@@ -162,7 +168,7 @@ namespace sw
     void LightProbeVolumeComponent::onPropertyChanged( hashed_string propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
-        if ( propertyName == hashed_string( "_extent" ) || propertyName == hashed_string( "_spacing" ) )
+        if ( propertyName == hashed_string( "_volume" ) || propertyName == hashed_string( "_spacing" ) )
             fitSpacingToProbeLimit();
         if ( propertyName == hashed_string( "_probeDataPath" ) )
             reloadProbeData();
@@ -170,18 +176,19 @@ namespace sw
 
     void LightProbeVolumeComponent::fitSpacingToProbeLimit()
     {
-        using Internal = LightProbeVolumeComponentInternal;
-        if ( Internal::countProbes( _extent, _spacing ) > 0 )
+        using Internal      = LightProbeVolumeComponentInternal;
+        const float3 extent = _volume._halfExtents * 2.0f;
+        if ( Internal::countProbes( extent, _spacing ) > 0 )
             return;
         // 축마다 floor(크기 / 간격) + 1 ≥ 크기 / 간격 이라 세제곱근 값이 하한이다. 거기서 1 % 씩 올리면 몇 번 안에 맞는다(간격이 가장 긴 축을 넘으면 축마다 1 개다).
-        const float32 lowerBound = MathUtil::pow( _extent._x * _extent._y * _extent._z / static_cast<float32>( LightProbeGridLayout::kMaxProbeCount ), Internal::kCubeRootExponent );
+        const float32 lowerBound = MathUtil::pow( extent._x * extent._y * extent._z / static_cast<float32>( LightProbeGridLayout::kMaxProbeCount ), Internal::kCubeRootExponent );
         float32       spacing    = MathUtil::max( MathUtil::max( _spacing, Internal::kMinSpacing ), lowerBound );
-        while ( Internal::countProbes( _extent, spacing ) == 0 )
+        while ( Internal::countProbes( extent, spacing ) == 0 )
         {
             spacing *= Internal::kSpacingStep;
         }
         SW_LOG_WARNING_ID( "LightProbeVolume.SpacingRaised", "Light probe volume: spacing %# m is over the %# probe limit for extent (%#, %#, %#) - raised to %# m", _spacing,
-                           LightProbeGridLayout::kMaxProbeCount, _extent._x, _extent._y, _extent._z, spacing );
+                           LightProbeGridLayout::kMaxProbeCount, extent._x, extent._y, extent._z, spacing );
         _spacing = spacing;
     }
 

@@ -14,6 +14,7 @@
 #include "Engine/Graphics/Lighting/BakedProbeData.h"
 #include "Engine/Graphics/Lighting/LightProbeGrid.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/Component/VolumeShape.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -23,8 +24,8 @@ namespace sw
 
     /**
      * @class LightProbeVolumeComponent
-     * @brief 축 정렬 상자(크기 `_extent`, 중심은 이 컴포넌트의 월드 위치) 안의 균일 프로브 격자입니다. 유니티 Adaptive Probe Volume, 언리얼 Volumetric Lightmap 의 자리입니다.
-     * @details 격자의 모양은 트랜스폼과 두 칸(`_extent`, `_spacing`)에서 나옵니다(`computeLayout`). 회전과 크기 배율은 쓰지 않습니다 — 격자는 월드 축 정렬입니다.
+     * @brief 축 정렬 상자(모양 `_volume`, 중심은 이 컴포넌트의 월드 위치) 안의 균일 프로브 격자입니다. 유니티 Adaptive Probe Volume, 언리얼 Volumetric Lightmap 의 자리입니다.
+     * @details 격자의 모양은 트랜스폼과 두 칸(`_volume`, `_spacing`)에서 나옵니다(`computeLayout`). 회전과 크기 배율은 쓰지 않습니다 — 격자는 월드 축 정렬입니다.
      *          베이크(P2)가 `.probes` 를 쓰고 `_probeDataPath` 에 그 경로를 둡니다. 읽은 격자의 모양이 지금 볼륨과 다르면(옮기거나 크기를 바꾸고 다시 베이크하지 않았다)
      *          그 데이터를 쓰지 않고 오류를 남깁니다 — 옛 위치의 빛을 새 위치에 비추지 않습니다(폴백 없음). 베이크하지 않은 볼륨(경로가 빔)은 맵 검사가 경고합니다.
      *          셰이더 소비(P3)는 레지스트리로 볼륨을 모아 라이트 그리드의 항목으로 넣습니다.
@@ -41,12 +42,12 @@ namespace sw
         /** @brief 기본 소멸자입니다. */
         ~LightProbeVolumeComponent() override = default;
 
-        /** @brief 상자 크기(축마다 전체 길이, m)입니다. */
-        const float3& getExtent() const { return _extent; }
+        /** @brief 볼륨 모양입니다. 상자(`VolumeShapeKind::Box`, 반 크기)만 받는다 — 다른 종류는 프로브가 없는 볼륨이다(`computeLayout`). */
+        const VolumeShape& getVolume() const { return _volume; }
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
         bool computeStreamingBounds( AABB& outBox ) const override;
-        /** @brief 상자 크기를 설정합니다. 음수는 0 으로 자릅니다. */
-        void setExtent( const float3& extent );
+        /** @brief 볼륨 모양을 설정합니다(인스펙터 편집과 같은 효과 — 간격을 프로브 상한에 맞춘다). */
+        void setVolume( const VolumeShape& volume );
         /** @brief 프로브 사이 목표 간격(m)입니다. 축마다 실제 간격은 상자를 고르게 나눈 값입니다(`computeLayout`). */
         float32 getSpacing() const { return _spacing; }
         /** @brief 목표 간격을 설정합니다. */
@@ -127,8 +128,8 @@ namespace sw
         void reloadProbeData();
 
     private:
-        PROPERTY( Category = "Light Probe", DisplayName = "Extent", Min = 0.0, Tooltip = "Full size of the axis-aligned probe box", Units = m )
-        float3 _extent{ 10.0f, 4.0f, 10.0f };
+        PROPERTY( Category = "Light Probe", DisplayName = "Shape", Tooltip = "Axis-aligned probe box as half extents (only Box is accepted)" )
+        VolumeShape _volume;
         PROPERTY( Category = "Light Probe", DisplayName = "Spacing", Min = 0.1, Tooltip = "Target distance between neighbouring probes", Units = m )
         float32 _spacing{ 2.0f };
         PROPERTY( Category = "Light Probe", DisplayName = "Baked Probes", Tooltip = "Baked .probes asset path (written by the probe bake)" )

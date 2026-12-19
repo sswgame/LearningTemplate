@@ -12,6 +12,7 @@
 #include "Engine/Graphics/Lighting/BakedProbeData.h"
 #include "Engine/Graphics/Lighting/ReflectionProbeAsset.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/Component/VolumeShape.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -19,7 +20,7 @@ namespace sw
 {
     /**
      * @class ReflectionProbeComponent
-     * @brief 축 정렬 상자(크기 `_extent`, 중심은 이 컴포넌트의 월드 위치) 안의 표면이 반사로 받는 빛입니다. 언리얼 Box Reflection Capture, 유니티 Reflection Probe 의 자리입니다.
+     * @brief 축 정렬 상자(모양 `_volume`, 중심은 이 컴포넌트의 월드 위치) 안의 표면이 반사로 받는 빛입니다. 언리얼 Box Reflection Capture, 유니티 Reflection Probe 의 자리입니다.
      * @details 베이크(`ReflectionProbeCapture::captureProbes`, 에디터 `lighting.bakeReflectionProbes`)가 이 위치에서 면 여섯을 GPU 로 찍어 접고 거른 `.reflprobe` 를 쓰고 `_probeDataPath` 에 적는다.
      *          읽은 데이터의 찍은 위치가 지금 위치와 다르면(옮기고 다시 베이크하지 않았다) 쓰지 않고 오류를 남긴다 — 옛 자리의 반사를 새 자리에 비추지 않는다(폴백 없음).
      *          셰이더 소비는 라이트 목록의 `SW_LIGHT_TYPE_REFLECTION_PROBE` 원소(그리드 항목)다(`collectSceneLights`). 상자 밖은 받지 않고, 경계 안쪽 `_blendDistance` 동안
@@ -37,14 +38,12 @@ namespace sw
         /** @brief 기본 소멸자입니다. */
         ~ReflectionProbeComponent() override = default;
 
-        /** @brief 상자 크기(축마다 전체 길이, m)입니다. */
-        const float3& getExtent() const { return _extent; }
+        /** @brief 반사를 받는 모양입니다. 상자(`VolumeShapeKind::Box`, 반 크기)만 받는다 — 다른 종류는 반사를 내지 않는다(`findProbeData`). */
+        const VolumeShape& getVolume() const { return _volume; }
         /** @brief 구운 데이터 @p data 를 찍은 자리를 지금 월드 원점 기준으로 옮긴 것입니다(에셋에는 절대 자리로 적혀 있다). */
         float3 computeLocalCapturePosition( const ReflectionProbeAsset& data ) const;
         /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
         bool computeStreamingBounds( AABB& outBox ) const override;
-        /** @brief 상자 크기를 설정합니다. 음수는 0 으로 자릅니다. */
-        void setExtent( const float3& extent );
         /** @brief 상자 경계 안쪽에서 반사가 앰비언트로 섞여 사라지는 폭(m)입니다. */
         float32 getBlendDistance() const { return _blendDistance; }
         /** @brief 베이크 결과(`.reflprobe`) 경로입니다. 비었으면 베이크하지 않은 프로브입니다. */
@@ -72,8 +71,8 @@ namespace sw
         bool matchesCapturePosition( const ReflectionProbeAsset& data ) const;
 
     private:
-        PROPERTY( Category = "Reflection Probe", DisplayName = "Extent", Min = 0.0, Tooltip = "Full size of the axis-aligned box that receives this reflection", Units = m )
-        float3 _extent{ 10.0f, 4.0f, 10.0f };
+        PROPERTY( Category = "Reflection Probe", DisplayName = "Shape", Tooltip = "Axis-aligned box that receives this reflection, as half extents (only Box is accepted)" )
+        VolumeShape _volume;
         PROPERTY( Category = "Reflection Probe", DisplayName = "Blend Distance", Min = 0.0, Tooltip = "Width inside the box border where the reflection fades to the ambient one", Units = m )
         float32 _blendDistance{ 1.0f };
         PROPERTY( Category = "Reflection Probe", DisplayName = "Baked Reflection", Tooltip = "Baked .reflprobe asset path (written by the reflection bake)" )

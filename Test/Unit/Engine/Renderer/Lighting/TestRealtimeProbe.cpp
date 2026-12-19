@@ -1096,7 +1096,7 @@ SW_TEST_CASE( RealtimeProbeTest, GIExtrasDefaultToOff )
     SW_REQUIRE_NOT_NULL( pVolume );
     SW_EXPECT_NEAR( 0.0f, pVolume->getRealtimeSkyOcclusion(), 0.0f );
     SW_EXPECT_NEAR( 0.0f, pVolume->getRealtimeEmissiveIntensity(), 0.0f );
-    pVolume->setExtent( sw::float3{ 4.0f, 2.0f, 4.0f } );
+    pVolume->setVolume( sw::VolumeShape::makeBox( sw::float3{ 2.0f, 1.0f, 2.0f } ) );
     pVolume->setSpacing( 2.0f );
     pVolume->setRealtime( true );
     SW_REQUIRE_NOT_NULL( addCube( pObjects, "Wall", sw::float3{ 0.0f, 0.0f, 0.0f }, nullptr, true ) );
@@ -1124,16 +1124,36 @@ SW_TEST_CASE( RealtimeProbeTest, OversizedGridRaisesSpacing )
     SW_REQUIRE_NOT_NULL( pVolumeObject );
     sw::LightProbeVolumeComponent* pVolume = pVolumeObject->addComponent<sw::LightProbeVolumeComponent>();
     SW_REQUIRE_NOT_NULL( pVolume );
-    pVolume->setExtent( sw::float3{ 4.0f, 2.0f, 4.0f } );
+    pVolume->setVolume( sw::VolumeShape::makeBox( sw::float3{ 2.0f, 1.0f, 2.0f } ) );
     pVolume->setSpacing( 0.5f );
     SW_EXPECT_NEAR( 0.5f, pVolume->getSpacing(), 0.0f );
 
     SW_EXPECT_LOG( "LightProbeVolume.SpacingRaised" );
-    pVolume->setExtent( sw::float3{ 1000.0f, 1000.0f, 1000.0f } ); // 간격 0.5 면 2001³ 개
+    pVolume->setVolume( sw::VolumeShape::makeBox( sw::float3{ 500.0f, 500.0f, 500.0f } ) ); // 간격 0.5 면 2001³ 개
     const uint32 probeCount = pVolume->computeLayout().getProbeCount();
     SW_EXPECT_TRUE( probeCount > 0 );
     SW_EXPECT_TRUE( probeCount <= sw::LightProbeGridLayout::kMaxProbeCount );
     SW_EXPECT_TRUE( pVolume->getSpacing() > 0.5f );
+}
+
+/**
+ * @brief [RealtimeProbeTest] 상자가 아닌 모양(구)의 볼륨은 프로브를 내지 않고 알린다 — 구를 상자로 읽어 격자를 놓지 않는다(폴백 없음)
+ * @details 변이: 종류 검사를 빼면 구의 반 크기 칸으로 격자가 놓여 프로브 수가 0 이 아니게 되어 진다.
+ */
+SW_TEST_CASE( RealtimeProbeTest, NonBoxShapeGivesNoProbes )
+{
+    sw::Scene              scene( "RealtimeProbeNonBox" );
+    sw::GameObjectManager* pObjects = scene.getObjectManager();
+    SW_REQUIRE_NOT_NULL( pObjects );
+    sw::GameObject* pVolumeObject = pObjects->createGameObject( sw::hashed_string( "Volume" ) );
+    SW_REQUIRE_NOT_NULL( pVolumeObject );
+    sw::LightProbeVolumeComponent* pVolume = pVolumeObject->addComponent<sw::LightProbeVolumeComponent>();
+    SW_REQUIRE_NOT_NULL( pVolume );
+    SW_EXPECT_TRUE( pVolume->computeLayout().getProbeCount() > 0 ); // 기본 모양은 상자다
+
+    SW_EXPECT_LOG( "LightProbeVolume.ShapeNotBox" );
+    pVolume->setVolume( sw::VolumeShape::makeSphere( 3.0f ) );
+    SW_EXPECT_EQUAL( uint32( 0 ), pVolume->computeLayout().getProbeCount() );
 }
 
 /**
@@ -1151,7 +1171,7 @@ SW_TEST_CASE( RealtimeProbeTest, CollectsRealtimeVolumeWithPlaceholderAndRequest
     SW_REQUIRE_NOT_NULL( pVolumeObject );
     sw::LightProbeVolumeComponent* pVolume = pVolumeObject->addComponent<sw::LightProbeVolumeComponent>();
     SW_REQUIRE_NOT_NULL( pVolume );
-    pVolume->setExtent( sw::float3{ 4.0f, 2.0f, 4.0f } );
+    pVolume->setVolume( sw::VolumeShape::makeBox( sw::float3{ 2.0f, 1.0f, 2.0f } ) );
     pVolume->setSpacing( 2.0f );
     pVolume->setRealtime( true );
     SW_REQUIRE_NOT_NULL( addCube( pObjects, "Wall", sw::float3{ 0.0f, 0.0f, 0.0f }, wall.get(), true ) );
