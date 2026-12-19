@@ -18,6 +18,7 @@
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/NativeSocketAddress.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
+#include "Foundation/Network/Transport/PlatformStreamTransport.h"
 #include "Foundation/Network/Transport/StreamConnectionState.h"
 #include "Foundation/Network/Transport/StreamConnectionTable.h"
 
@@ -39,31 +40,26 @@ namespace sw
     /**
      * @brief 리눅스 epoll 스트림 전송 — I/O 스레드마다 epoll 하나(에지 트리거)와 eventfd 하나, 연결은 돌림차례로 한 루프가 소유합니다.
      * @details `StreamTransportFactory::createPlatformTransport` 는 이 파일 끝에 있다(플랫폼 폴더라 이 플랫폼에서만 지어진다). OS 타입은 .cpp 의 `State` 에만 있다.
+     *          표 조회 · 통계 · 리슨 포트는 기반(`PlatformStreamTransport`)이 맡는다.
      */
-    class EpollStreamTransport final : public IStreamTransport
+    struct EpollStreamTransportState;
+
+    class EpollStreamTransport final : public PlatformStreamTransport<EpollStreamTransportState>
     {
     public:
+        using State = EpollStreamTransportState;
+
         EpollStreamTransport();
         ~EpollStreamTransport() override;
 
         [[nodiscard]] bool     initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings ) override;
         void                   shutdown() override;
         [[nodiscard]] bool     listen( const NetAddress& bindAddress ) override;
-        uint16                 getListenPort() const override;
         StreamConnectionHandle connect( const NetAddress& remote ) override;
         StreamSendResult       send( StreamConnectionHandle handle, const uint8* pData, int32 size ) override;
         void                   close( StreamConnectionHandle handle, StreamCloseMode mode ) override;
         void                   setReceivePaused( StreamConnectionHandle handle, bool bPaused ) override;
-        void                   markHandshakeComplete( StreamConnectionHandle handle ) override;
-        [[nodiscard]] bool     setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote ) override;
         int32                  pollIO( int32 timeoutMilli ) override;
-        NetAddress             getRemoteAddress( StreamConnectionHandle handle ) const override;
-        StreamTransportStats   getStats() const override;
-
-        struct State;
-
-    private:
-        unique_ptr<State> _state;
     };
 } // namespace sw
 
@@ -329,17 +325,14 @@ namespace sw
                 return flush;
             }
 
-            /** @brief 받기 쉼 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫습니다(잠금 안, 주기 점검). 멈추는 중이면 살아 있는 연결을 닫는다(shutdown 이 테이블을 훑은 뒤에 받은 연결이다). */
-            void closeIfExpiredLocked( MonotonicNanoseconds now, Duration idleTimeout, bool bStopping )
+            /** @brief 주기 점검입니다(잠금 안). 멈추는 중이면 살아 있는 연결을 닫고(shutdown 이 테이블을 훑은 뒤에 받은 연결이다), 시한을 넘었으면 닫는다(`closeIfExpiredLocked`). */
+            void sweepLocked( MonotonicNanoseconds now, Duration idleTimeout, bool bStopping )
             {
                 const bool bLive = getPhaseLocked() != StreamConnectionPhase::Free && isClosedLocked() == false;
                 if ( bStopping && bLive )
                     closeFdLocked( StreamCloseReason::Shutdown, true );
-                {
-                    const optional<StreamCloseReason> reason = findExpiredCloseLocked( now, idleTimeout );
-                    if ( reason.has_value() )
-                        closeFdLocked( *reason, true );
-                }
+                closeIfExpiredLocked( now, idleTimeout, [this]( StreamCloseReason reason )
+                { closeFdLocked( reason, true ); } );
             }
 
             /** @brief 수송을 닫을 때 살아 있는 연결을 끊습니다(잠금 안). 끊었으면 루프가 닫힘을 내도록 true 다. */
@@ -407,25 +400,19 @@ namespace sw
 
 namespace sw
 {
-    struct EpollStreamTransport::State
+    struct EpollStreamTransportState : PlatformStreamTransportState<EpollConnection>
     {
         using Internal = EpollStreamTransportInternal;
 
-        StreamConnectionTable<EpollConnection> _table;
-        vector<unique_ptr<EpollLoop>>          _listLoop;
-        int32                                  _loopCount{ 0 };
-        OnceInit<StreamTransportDesc>          _settings;          ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).
-        OnceInit<IStreamHandler*>              _pHandler;          ///< 위와 같다.
-        MonotonicNanoseconds                   _manualNextSweep{}; ///< `pollIO` 로 도는 루프 0 의 다음 시한 점검 시각.
-        int32                                  _listenFd{ -1 };
-        atomic<uint32>                         _nextLoop{ 0 };
-        atomic<bool>                           _bAcceptRetryDue{ false };    ///< accept4 가 자원 한도로 멈췄다. 루프 0 의 다음 쓸기가 다시 받는다
-        atomic<bool>                           _bAcceptContinue{ false };    ///< 차례 상한(`kMaxAcceptsPerTurn`)에서 멈췄다 — 백로그가 남았다. 루프 0 의 다음 차례가 기다리지 않고 잇는다(에지 트리거라 새 알림이 없다)
-        atomic<bool>                           _bAcceptLimitWarned{ false }; ///< 한도 경고를 냈다. 받기가 한 번 성공하면 내린다
-        StopSource                             _stop;
-        uint16                                 _listenPort{ 0 };
-        uint8                                  _bThreaded{ SW_FALSE };
-        uint8                                  _bInitialized{ SW_FALSE };
+        vector<unique_ptr<EpollLoop>> _listLoop;
+        int32                         _loopCount{ 0 };
+        MonotonicNanoseconds          _manualNextSweep{}; ///< `pollIO` 로 도는 루프 0 의 다음 시한 점검 시각.
+        int32                         _listenFd{ -1 };
+        atomic<uint32>                _nextLoop{ 0 };
+        atomic<bool>                  _bAcceptRetryDue{ false };    ///< accept4 가 자원 한도로 멈췄다. 루프 0 의 다음 쓸기가 다시 받는다
+        atomic<bool>                  _bAcceptContinue{ false };    ///< 차례 상한(`kMaxAcceptsPerTurn`)에서 멈췄다 — 백로그가 남았다. 루프 0 의 다음 차례가 기다리지 않고 잇는다(에지 트리거라 새 알림이 없다)
+        atomic<bool>                  _bAcceptLimitWarned{ false }; ///< 한도 경고를 냈다. 받기가 한 번 성공하면 내린다
+        uint8                         _bThreaded{ SW_FALSE };
 
         /**
          * @brief 루프 하나를 반환합니다. 루프 테이블(`_listLoop`)은 initialize 뒤 바뀌지 않으므로 const 로 읽습니다.
@@ -433,15 +420,12 @@ namespace sw
          */
         EpollLoop& getLoop( int32 loopIndex ) const { return *_listLoop[static_cast<size_t>( loopIndex )]; }
 
-        /** @brief 새 연결 슬롯을 엽니다. 표가 가득 찼거나 받은 연결이 주소당 상한을 넘으면 nullptr 이다(부르는 쪽이 fd 를 닫는다). */
-        EpollConnection* allocateConnection( int32 fd, const NetAddress& remote, StreamConnectionPhase phase, StreamConnectionHandle& outHandle )
+        /** @brief fd @p fd 의 연결 슬롯을 돌림차례 루프에 엽니다. nullptr 이면 부르는 쪽이 fd 를 닫는다(`allocateConnection`). */
+        EpollConnection* openFdConnection( int32 fd, const NetAddress& remote, StreamConnectionPhase phase, StreamConnectionHandle& outHandle )
         {
             const int32 loopIndex = static_cast<int32>( _nextLoop.fetch_add( 1, std::memory_order_relaxed ) % static_cast<uint32>( _loopCount ) );
-            auto        fnOpen    = [&]( EpollConnection& connection, uint32 )
-            { connection.openLocked( fd, remote, phase, loopIndex, _settings.get() ); };
-            if ( phase == StreamConnectionPhase::Open )
-                return _table.allocateAccepted( remote, _settings.get(), fnOpen, outHandle ); // 바로 열리는 것은 받은 연결뿐이다
-            return _table.allocate( fnOpen, outHandle );
+            return allocateConnection( remote, phase, [&]( EpollConnection& connection, uint32 )
+            { connection.openLocked( fd, remote, phase, loopIndex, _settings.get() ); }, outHandle );
         }
 
         bool registerFd( int32 loopIndex, int32 fd, uint64 tag )
@@ -674,7 +658,7 @@ namespace sw
                 PlatformSocketUtil::setNoDelay( static_cast<uint64>( fd ), _settings->_bTCPNoDelay == SW_TRUE );
                 const NetAddress       address = NativeSocketAddress::fromNative( remote );
                 StreamConnectionHandle handle{};
-                EpollConnection*       pConnection = allocateConnection( fd, address, StreamConnectionPhase::Open, handle );
+                EpollConnection*       pConnection = openFdConnection( fd, address, StreamConnectionPhase::Open, handle );
                 if ( pConnection == nullptr )
                 {
                     PlatformSocketUtil::closeAbortive( static_cast<uint64>( fd ) ); // 슬롯 표가 가득 찼다
@@ -708,7 +692,7 @@ namespace sw
                     ScopedLock<mutex> lock{ connection.getMutex() };
                     if ( connection.getLoopIndex() != loopIndex )
                         return; // 거른 뒤 다시 열렸다. 슬롯은 주인 루프만 거두고 열므로 잠금 안에서 본 주인은 이 차례 동안 그대로다
-                    connection.closeIfExpiredLocked( now, idleTimeout, bStopping );
+                    connection.sweepLocked( now, idleTimeout, bStopping );
                 }
                 retireIfClosed( connection, index );
             } );
@@ -782,10 +766,7 @@ namespace sw
 
 namespace sw
 {
-    EpollStreamTransport::EpollStreamTransport()
-        : _state{ make_unique<State>() }
-    {
-    }
+    EpollStreamTransport::EpollStreamTransport() = default;
 
     EpollStreamTransport::~EpollStreamTransport()
     {
@@ -838,7 +819,7 @@ namespace sw
             return;
         // 리슨 소켓은 루프를 모두 멈춘 뒤에 닫는다. 루프 0 이 acceptAvailable 에서 `_listenFd` 를 읽고 있기 때문이다. 멈추는 동안 받은 연결은 acceptAvailable 이 바로 끊는다.
         state._stop.requestStop();
-        // 훑는 사이 붙은 연결은 루프의 쓸기가 닫는다(`closeIfExpiredLocked` 의 멈춤 판정).
+        // 훑는 사이 붙은 연결은 루프의 쓸기가 닫는다(`sweepLocked` 의 멈춤 판정).
         state._table.forEachSlot( [&state]( EpollConnection& connection, uint32 index )
         {
             bool bSchedule = false;
@@ -868,7 +849,7 @@ namespace sw
         }
         else
         {
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 5000 ) );
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), State::kShutdownTimeout );
             while ( state._table.getOpenCount() > 0 && deadline.isExpired() == false )
             {
                 (void)state.runOnce( 0, 10, state._manualNextSweep );
@@ -904,10 +885,7 @@ namespace sw
                 ::close( loop._wakeFd );
         }
         state._listLoop.clear();
-        state._listenPort   = 0;
-        state._bInitialized = SW_FALSE;
-        state._settings.reset(); // I/O 스레드를 모두 합류한 뒤 — 다시 initialize 할 수 있게 비운다
-        state._pHandler.reset();
+        state.resetAfterShutdown(); // I/O 스레드를 모두 합류한 뒤다
     }
 
     bool EpollStreamTransport::listen( const NetAddress& bindAddress )
@@ -946,11 +924,6 @@ namespace sw
         return true;
     }
 
-    uint16 EpollStreamTransport::getListenPort() const
-    {
-        return _state->_listenPort;
-    }
-
     StreamConnectionHandle EpollStreamTransport::connect( const NetAddress& remote )
     {
         State& state = *_state;
@@ -960,7 +933,7 @@ namespace sw
         if ( fd < 0 )
             return StreamConnectionHandle{};
         StreamConnectionHandle handle{};
-        EpollConnection*       pConnection = state.allocateConnection( fd, remote, StreamConnectionPhase::Connecting, handle );
+        EpollConnection*       pConnection = state.openFdConnection( fd, remote, StreamConnectionPhase::Connecting, handle );
         if ( pConnection == nullptr )
         {
             ::close( fd ); // 슬롯 표가 가득 찼다
@@ -1033,31 +1006,11 @@ namespace sw
             _state->scheduleCommand( pConnection->getLoopIndex(), handle.index() ); // 에지 트리거라 멈춘 동안 온 것은 다시 알리지 않으므로 루프가 읽는다.
     }
 
-    void EpollStreamTransport::markHandshakeComplete( StreamConnectionHandle handle )
-    {
-        _state->_table.markHandshakeComplete( handle );
-    }
-
-    bool EpollStreamTransport::setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote )
-    {
-        return _state->_table.rebindRemote( handle, remote, _state->_settings->_maxConnectionsPerRemote );
-    }
-
     int32 EpollStreamTransport::pollIO( int32 timeoutMilli )
     {
         if ( _state->_bInitialized == SW_FALSE || _state->_bThreaded == SW_TRUE )
             return 0;
         return _state->runOnce( 0, timeoutMilli, _state->_manualNextSweep );
-    }
-
-    NetAddress EpollStreamTransport::getRemoteAddress( StreamConnectionHandle handle ) const
-    {
-        return _state->_table.findRemote( handle );
-    }
-
-    StreamTransportStats EpollStreamTransport::getStats() const
-    {
-        return _state->_table.getStats();
     }
 } // namespace sw
 

@@ -233,7 +233,19 @@ namespace sw
         }
 
         /**
-         * @brief 받기 쉼 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫을 사유를 돌려줍니다(주기 점검). 닫지 않을 때는 빈 값이다. 끊기(abortive)로 닫는다.
+         * @brief 받기 쉼 · 연결 시한 · 우아한 종료 상한을 넘었으면 그 사유로 @p fnCloseLocked(StreamCloseReason) 를 부릅니다(잠금 안, 주기 점검). 끊기(abortive)로 닫는다.
+         * @details 닫는 법(소켓 · 완료 포트 · fd)은 플랫폼 연결이 정해 넘긴다.
+         */
+        template <typename FnCloseLocked>
+        void closeIfExpiredLocked( MonotonicNanoseconds now, Duration idleTimeout, FnCloseLocked&& fnCloseLocked ) const
+        {
+            const optional<StreamCloseReason> reason = findExpiredCloseLocked( now, idleTimeout );
+            if ( reason.has_value() )
+                fnCloseLocked( *reason );
+        }
+
+        /**
+         * @brief 받기 쉼 · 연결 시한 · 우아한 종료 상한을 넘었으면 닫을 사유를 돌려줍니다(주기 점검). 닫지 않을 때는 빈 값이다.
          */
         optional<StreamCloseReason> findExpiredCloseLocked( MonotonicNanoseconds now, Duration idleTimeout ) const
         {
