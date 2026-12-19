@@ -192,7 +192,8 @@ namespace sw
         restRegion._sourceOffset      = static_cast<uint32>( _listScratchSkinRest.size() ) * kStride;
         restRegion._destinationOffset = restBase * kStride;
         restRegion._sizeBytes         = restCount * kStride;
-        _listScratchSkinRestRegion.push_back( restRegion );
+        RHIStructuredBuffer::appendRegion( _listScratchSkinRestRegion, restRegion );
+        _listScratchSkinRest.reserve( _listScratchSkinRest.size() + restCount + deltaCount );
         for ( const MeshVertex& vertex : mesh.getCPUView().getVertices() )
         {
             _listScratchSkinRest.push_back( GPUMeshMorphPoolInternal::makeRestVertex( vertex ) );
@@ -204,44 +205,44 @@ namespace sw
 
         // 모프 차이를 정점별로 모은다 — 컴퓨트는 정점 하나의 차이 구간(시작 · 수)을 돌며 (위치 · 노멀 차이, 타깃 번호)를 가중치만큼 더한다.
         // 시작 번호는 이 원본의 차이 구간 시작에 대한 상대 번호다(다른 원본이 들고 나도 바뀌지 않는다).
-        const uint32                   vertexCount = mesh.getVertexCount();
-        vector<vector<uint32>>         listVertexTarget( vertexCount );
-        vector<vector<uint32>>         listVertexDelta( vertexCount );
-        const vector<MeshMorphTarget>& listTarget = mesh.getMorphTargets();
-        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( listTarget.size() ); ++targetIndex )
+        // 카운팅 정렬이다: 정점별 수를 세어 시작을 정하고, 타깃 → 차이 순으로 다시 돌며 제자리에 쓴다(정점 안 순서는 타깃 번호 · 차이 번호 차례).
+        const uint32                   vertexCount    = mesh.getVertexCount();
+        const vector<MeshMorphTarget>& listTarget     = mesh.getMorphTargets();
+        vector<uint32>&                listDeltaStart = _listScratchSkinDeltaStart;
+        listDeltaStart.assign( vertexCount + 1u, 0u );
+        for ( const MeshMorphTarget& target : listTarget )
         {
-            for ( uint32 deltaIndex = 0; deltaIndex < static_cast<uint32>( listTarget[targetIndex]._listDelta.size() ); ++deltaIndex )
+            for ( const MeshMorphDelta& delta : target._listDelta )
             {
-                const uint32 vertexIndex = listTarget[targetIndex]._listDelta[deltaIndex]._vertexIndex;
-                listVertexTarget[vertexIndex].push_back( targetIndex );
-                listVertexDelta[vertexIndex].push_back( deltaIndex );
+                ++listDeltaStart[delta._vertexIndex + 1u];
             }
         }
-        vector<uint32> listVertexDeltaStart;
-        vector<uint32> listVertexDeltaCount;
-        uint32         deltaWritten = 0;
+        for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
+        {
+            listDeltaStart[vertexIndex + 1u] += listDeltaStart[vertexIndex];
+        }
         if ( deltaCount > 0 )
         {
             RHIBufferCopyRegion deltaRegion{};
             deltaRegion._sourceOffset      = static_cast<uint32>( _listScratchSkinRest.size() ) * kStride;
             deltaRegion._destinationOffset = deltaBase * kStride;
             deltaRegion._sizeBytes         = deltaCount * kStride;
-            _listScratchSkinRestRegion.push_back( deltaRegion );
+            RHIStructuredBuffer::appendRegion( _listScratchSkinRestRegion, deltaRegion );
         }
-        for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
+        const size_t deltaFirst = _listScratchSkinRest.size();
+        _listScratchSkinRest.resize( deltaFirst + listDeltaStart[vertexCount] );
+        vector<uint32>& listDeltaCursor = _listScratchSkinDeltaCursor;
+        listDeltaCursor.assign( vertexCount, 0u );
+        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( listTarget.size() ); ++targetIndex )
         {
-            listVertexDeltaStart.push_back( deltaWritten );
-            listVertexDeltaCount.push_back( static_cast<uint32>( listVertexTarget[vertexIndex].size() ) );
-            for ( size_t entry = 0; entry < listVertexTarget[vertexIndex].size(); ++entry )
+            for ( const MeshMorphDelta& delta : listTarget[targetIndex]._listDelta )
             {
-                const uint32          targetIndex = listVertexTarget[vertexIndex][entry];
-                const MeshMorphDelta& delta       = listTarget[targetIndex]._listDelta[listVertexDelta[vertexIndex][entry]];
+                const uint32 vertexIndex = delta._vertexIndex;
                 // 차이의 탄젠트 칸은 비어 있다(탄젠트 차이는 없다).
-                GPUMorphVertex packed{};
-                packed._position = float4{ delta._position._x, delta._position._y, delta._position._z, static_cast<float32>( targetIndex ) };
-                packed._normal   = float4{ delta._normal._x, delta._normal._y, delta._normal._z, 0.0f };
-                _listScratchSkinRest.push_back( packed );
-                ++deltaWritten;
+                GPUMorphVertex& packed = _listScratchSkinRest[deltaFirst + listDeltaStart[vertexIndex] + listDeltaCursor[vertexIndex]];
+                packed._position       = float4{ delta._position._x, delta._position._y, delta._position._z, static_cast<float32>( targetIndex ) };
+                packed._normal         = float4{ delta._normal._x, delta._normal._y, delta._normal._z, 0.0f };
+                ++listDeltaCursor[vertexIndex];
             }
         }
 
@@ -250,11 +251,13 @@ namespace sw
         weightRegion._sourceOffset      = static_cast<uint32>( _listScratchSkinWeight.size() * sizeof( float4 ) );
         weightRegion._destinationOffset = weightBase * kWeightStride;
         weightRegion._sizeBytes         = restCount * kWeightStride;
-        _listScratchSkinWeightRegion.push_back( weightRegion );
+        RHIStructuredBuffer::appendRegion( _listScratchSkinWeightRegion, weightRegion );
+        _listScratchSkinWeight.reserve( _listScratchSkinWeight.size() + static_cast<size_t>( restCount ) * shaderslot::kSkinFloat4PerVertex );
         const vector<MeshSkinVertex>& listSkin = mesh.getSkinVertices();
         for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
         {
-            GPUMeshMorphPoolInternal::appendSkinWeight( listSkin[vertexIndex], listVertexDeltaStart[vertexIndex], listVertexDeltaCount[vertexIndex], _listScratchSkinWeight );
+            const uint32 deltaStart = listDeltaStart[vertexIndex];
+            GPUMeshMorphPoolInternal::appendSkinWeight( listSkin[vertexIndex], deltaStart, listDeltaStart[vertexIndex + 1u] - deltaStart, _listScratchSkinWeight );
         }
         // 낮은 단계의 스킨 — 모프와 LOD 는 같이 둘 수 없어(`Mesh::setLODs`) 차이 구간이 없다(시작 0 · 수 0).
         for ( const MeshSkinVertex& skin : mesh.getLODSkinVertices() )
@@ -547,7 +550,7 @@ namespace sw
             region._sourceOffset      = static_cast<uint32>( _listScratchRest.size() * sizeof( GPUMorphVertex ) );
             region._destinationOffset = entry._arrBase[0] * static_cast<uint32>( sizeof( GPUMorphVertex ) );
             region._sizeBytes         = entry._arrCount[0] * static_cast<uint32>( sizeof( GPUMorphVertex ) );
-            _listScratchRegion.push_back( region );
+            RHIStructuredBuffer::appendRegion( _listScratchRegion, region );
             appendRestVertices( *pMesh, entry._payload._slot );
         } );
         if ( bPlaced == false )

@@ -135,6 +135,21 @@ namespace sw
         return byteCount;
     }
 
+    void RHIStructuredBuffer::appendRegion( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region )
+    {
+        if ( inoutListRegion.empty() == false )
+        {
+            RHIBufferCopyRegion& last       = inoutListRegion.back();
+            const bool           bContinues = last._sourceOffset + last._sizeBytes == region._sourceOffset && last._destinationOffset + last._sizeBytes == region._destinationOffset;
+            if ( bContinues )
+            {
+                last._sizeBytes += region._sizeBytes;
+                return;
+            }
+        }
+        inoutListRegion.push_back( region );
+    }
+
     void RHIStructuredBuffer::collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride,
                                                      uint32 mergeGapElements, vector<RHIBufferCopyRegion>& outListRegion )
     {

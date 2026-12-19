@@ -13,6 +13,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
+#include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 
 namespace sw
@@ -185,8 +186,8 @@ namespace sw
             const uint32 indexBase  = entry._arrBase[kIndexSpan];
             const uint32 indexCount = entry._arrCount[kIndexSpan];
             _liveVertexCount += entry._arrCount[kVertexSpan];
-            _listScratchIndexRegion.push_back( RHIBufferCopyRegion{ static_cast<uint32>( _listScratchIndex.size() * sizeof( uint32 ) ), indexBase * static_cast<uint32>( sizeof( uint32 ) ),
-                                                                    indexCount * static_cast<uint32>( sizeof( uint32 ) ) } );
+            RHIStructuredBuffer::appendRegion( _listScratchIndexRegion, RHIBufferCopyRegion{ static_cast<uint32>( _listScratchIndex.size() * sizeof( uint32 ) ), indexBase * static_cast<uint32>( sizeof( uint32 ) ),
+                                                                                             indexCount * static_cast<uint32>( sizeof( uint32 ) ) } );
             appendDrawIndices( *entry._payload._pMesh );
         } );
         if ( bPlaced == false )

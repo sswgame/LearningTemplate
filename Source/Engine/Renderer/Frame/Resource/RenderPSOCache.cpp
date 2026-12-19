@@ -51,6 +51,8 @@ namespace sw
         MaterialPSOBuilder _materialPSOBuilder;
         uint64             _pollFrameNumber{ ~uint64{ 0 } }; ///< `_buildBudget` 을 연 장치 프레임(렌더 스레드)
         FrameTimeBudget    _buildBudget{};                   ///< 그 프레임의 생성 예산과 쓴 시간(결정적 실행이면 무제한)
+        /// @brief 빌더의 완료 목록과 맞바꾸는 그릇입니다(렌더 스레드). 저장소를 오가며 재사용해 결과가 있는 프레임마다 목록을 새로 잡지 않는다.
+        vector<MaterialPSOBuilder::Result> _listResultScratch;
 
         /** @brief (패스 << 32 | 대상 포맷) 키입니다. */
         static uint64 makeOutputPSOKey( RenderPassKind passType, RHIFormat targetFormat )
@@ -170,14 +172,14 @@ namespace sw
         return _impl->_mapEnginePSO;
     }
 
-    void RenderPSOCache::registerLayout( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc, RHIBackend targetFormat )
+    void RenderPSOCache::registerLayout( RHIPipelineStateHandle pso, RHIPipelineStateDesc desc, RHIBackend targetFormat )
     {
         if ( pso == nullptr )
             return;
         const ShaderBindingLayout& layout = _impl->_bindingLayoutCache.getOrCreate( desc, targetFormat );
         ScopedLock<shared_mutex>   lock{ _impl->_layoutMutex };
         _impl->_mapPSOLayout[pso] = &layout;
-        _impl->_mapPSODesc[pso]   = desc;
+        _impl->_mapPSODesc[pso]   = std::move( desc );
     }
 
     const ShaderBindingLayout* RenderPSOCache::findLayout( RHIPipelineStateHandle pso ) const
@@ -343,7 +345,7 @@ namespace sw
         }
         if ( placement == ExecutionPlacement::CallingThread && impl._buildBudget.isExhausted() == false )
             (void)impl._materialPSOBuilder.buildOnCaller( impl._buildBudget );
-        vector<MaterialPSOBuilder::Result> listResult;
+        vector<MaterialPSOBuilder::Result>& listResult = impl._listResultScratch;
         impl._materialPSOBuilder.takeResults( listResult );
         uint32 readyCount{ 0 };
         for ( MaterialPSOBuilder::Result& result : listResult )
@@ -361,10 +363,11 @@ namespace sw
                 setMaterialPSO( result._key, MaterialPSOEntry::failed() );
                 continue;
             }
-            registerLayout( result._pso._handle, result._desc, pDevice->getBackendType() );
+            registerLayout( result._pso._handle, std::move( result._desc ), pDevice->getBackendType() ); // 서술은 이 뒤에 읽지 않는다 — 옮겨 셰이더 경로 · define 글을 다시 복사하지 않는다
             setMaterialPSO( result._key, MaterialPSOEntry::ready( std::move( result._pso ) ) );
             ++readyCount;
         }
+        listResult.clear(); // 용량만 남긴다 — 다음 맞바꾸기에서 빌더가 이 저장소를 쓴다
         return readyCount;
     }
 

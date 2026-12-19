@@ -81,6 +81,8 @@ namespace sw
         [[nodiscard]] RHISubmitResult uploadRegions( const RHIUploadPhase& phase, const void* pBaseSource, uint64 sourceBytes, const vector<RHIBufferCopyRegion>& listRegion ) const;
         /** @brief 조각들의 바이트 합입니다(업로드 바이트 계측). */
         [[nodiscard]] static uint32 sumRegionBytes( const vector<RHIBufferCopyRegion>& listRegion );
+        /** @brief @p region 을 @p inoutListRegion 끝에 붙입니다. 마지막 조각의 원본 · 목적 끝에 둘 다 바로 이어지면 새 조각을 두지 않고 마지막 조각을 늘린다(조각마다 백엔드가 복사 명령을 하나 더 낸다). */
+        static void appendRegion( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region );
 
         /**
          * @brief 지난번에 올린 원소 배열과 이번 배열을 원소 단위로 견주어 바뀐 구간만 조각으로 냅니다(인스턴스 버퍼의 바뀐 구간 업로드와 같은 일을 라이트 · 프로브도 한다).

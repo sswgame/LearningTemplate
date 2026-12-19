@@ -7,7 +7,9 @@
  */
 #include "pch.h"
 
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Scene/AnimationSkinSlot.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -68,6 +70,42 @@ namespace
         }
     };
     using Util = GPUSpanPoolUploadTestUtil;
+
+    /** @brief 받아들인 `updateBufferRegions` 의 바이트를 버퍼마다 목적 자리에 모아 두는 가짜 장치입니다(올린 내용과 차례를 본다). */
+    class ContentRecordingRHIDevice final : public test::FakeRHIDevice
+    {
+    public:
+        unordered_map<RHIBufferHandle, vector<uint8>> _mapContent;
+
+        RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override
+        {
+            vector<uint8>& listByte = _mapContent[regions.getBuffer()];
+            for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
+            {
+                const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
+                const size_t               endByte = static_cast<size_t>( region._destinationOffset ) + region._sizeBytes;
+                if ( listByte.size() < endByte )
+                    listByte.resize( endByte );
+                Memory::copy( listByte.data() + region._destinationOffset, regions.getRegionSource( regionIndex ), region._sizeBytes );
+            }
+            return test::FakeRHIDevice::updateBufferRegionsNative( regions );
+        }
+
+        /** @brief 버퍼 @p buffer 에 올린 바이트의 끝(가장 먼 목적 끝)입니다. 올린 적이 없으면 0 입니다. */
+        size_t getContentBytes( RHIBufferHandle buffer ) const
+        {
+            const auto it = _mapContent.find( buffer );
+            return it != _mapContent.end() ? it->second.size() : 0u;
+        }
+        /** @brief 버퍼 @p buffer 의 @p byteOffset 에서 @p T 하나를 읽습니다. 부르는 쪽이 `getContentBytes` 로 범위를 먼저 확인한다. */
+        template <typename T>
+        T read( RHIBufferHandle buffer, size_t byteOffset ) const
+        {
+            T value{};
+            Memory::copy( &value, _mapContent.find( buffer )->second.data() + byteOffset, sizeof( T ) );
+            return value;
+        }
+    };
 } // namespace
 
 /**
@@ -353,6 +391,59 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
     pool.update( phase, listNoMorph, listMesh, listSlot, listLOD, Util::kMaxPoolVertices );
     SW_EXPECT_EQUAL( bytesBefore, device._bufferUpdateBytes );
     SW_EXPECT_EQUAL( lastBuffer, pool.getSkinRestBuffer()._buffer );
+    pool.release( &device );
+}
+
+/**
+ * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 모프 차이는 정점별로 모이고 정점 안에서는 타깃 번호 · 차이 번호 차례이며, 가중치의 셋째 원소가 그 구간(상대 시작 · 수)입니다
+ * @details 정점 4 개, 타깃 둘이 정점 2 · 0 을 서로 다른 차례로 건드린다. 차이 구간은 (정점 0: 타깃 0 · 1)(정점 2: 타깃 0 · 1) 순이고 정점 1 · 3 은 수 0 이다.
+ *          레스트 버퍼 안 차이 구간 시작과 가중치 버퍼 안 시작은 인스턴스 표 첫 줄(`GPUSkinInstanceRow`)에서 읽는다(구간 풀이 둔 자리에 기대지 않는다).
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceGroupsMorphDeltasByVertex )
+{
+    ContentRecordingRHIDevice device;
+    const RHIUploadPhase      phase = RHIUploadPhaseTestAccess::open( device );
+    constexpr uint32          kVertexCount = 4u;
+    const shared_ptr<Mesh>    mesh         = test::MeshTestShapes::makeWideMesh( kVertexCount );
+    SW_REQUIRE_TRUE( mesh->setSkin( vector<MeshSkinVertex>( kVertexCount ), MeshSkinBinding::makeIdentity( 2u ) ) );
+    vector<MeshMorphTarget> listTarget( 2 );
+    listTarget[0]._listDelta = { MeshMorphDelta{ 2u, float3{ 1.0f, 0.0f, 0.0f }, float3{} }, MeshMorphDelta{ 0u, float3{ 2.0f, 0.0f, 0.0f }, float3{} } };
+    listTarget[1]._listDelta = { MeshMorphDelta{ 0u, float3{ 3.0f, 0.0f, 0.0f }, float3{} }, MeshMorphDelta{ 2u, float3{ 4.0f, 0.0f, 0.0f }, float3{} } };
+    SW_REQUIRE_TRUE( mesh->setMorphTargets( std::move( listTarget ) ) );
+    SW_REQUIRE_TRUE( mesh->hasSkin() );
+
+    GPUMeshMorphPool pool;
+    pool.update( phase, vector<Mesh*>{}, vector<Mesh*>{ mesh.get() }, vector<AnimationSkinSlotKey>{ AnimationSkinSlotKey{ 0u, 0u } }, vector<uint32>{ kInvalidPoolBase },
+                 Util::kMaxPoolVertices );
+    const RHIBufferHandle restBuffer     = pool.getSkinRestBuffer()._buffer;
+    const RHIBufferHandle weightBuffer   = pool.getSkinWeightBuffer()._buffer;
+    const RHIBufferHandle instanceBuffer = pool.getSkinInstanceBuffer()._buffer;
+    SW_REQUIRE_TRUE( device.getContentBytes( instanceBuffer ) >= sizeof( GPUSkinInstanceRow ) );
+    const GPUSkinInstanceRow row = device.read<GPUSkinInstanceRow>( instanceBuffer, 0 );
+
+    // 차이: (위치 x, 타깃 번호) 차례.
+    const float32 arrExpectedX[4]      = { 2.0f, 3.0f, 1.0f, 4.0f };
+    const float32 arrExpectedTarget[4] = { 0.0f, 1.0f, 0.0f, 1.0f };
+    SW_REQUIRE_TRUE( device.getContentBytes( restBuffer ) >= ( static_cast<size_t>( row._deltaBase ) + 4u ) * sizeof( GPUMorphVertex ) );
+    for ( uint32 index = 0; index < 4u; ++index )
+    {
+        const GPUMorphVertex delta = device.read<GPUMorphVertex>( restBuffer, ( static_cast<size_t>( row._deltaBase ) + index ) * sizeof( GPUMorphVertex ) );
+        SW_EXPECT_EQUAL( arrExpectedX[index], delta._position._x );
+        SW_EXPECT_EQUAL( arrExpectedTarget[index], delta._position._w );
+        SW_EXPECT_EQUAL( 0.0f, delta._tangent._x ); // 차이의 탄젠트 칸은 비어 있다
+    }
+
+    // 가중치 셋째 원소: (차이 구간 시작, 수).
+    const float32 arrExpectedStart[kVertexCount] = { 0.0f, 2.0f, 2.0f, 4.0f };
+    const float32 arrExpectedCount[kVertexCount] = { 2.0f, 0.0f, 2.0f, 0.0f };
+    constexpr size_t kWeightStride               = shaderslot::kSkinFloat4PerVertex * sizeof( float4 );
+    SW_REQUIRE_TRUE( device.getContentBytes( weightBuffer ) >= ( static_cast<size_t>( row._sourceBase ) + kVertexCount ) * kWeightStride );
+    for ( uint32 vertexIndex = 0; vertexIndex < kVertexCount; ++vertexIndex )
+    {
+        const float4 range = device.read<float4>( weightBuffer, ( static_cast<size_t>( row._sourceBase ) + vertexIndex ) * kWeightStride + 2u * sizeof( float4 ) );
+        SW_EXPECT_EQUAL( arrExpectedStart[vertexIndex], range._x );
+        SW_EXPECT_EQUAL( arrExpectedCount[vertexIndex], range._y );
+    }
     pool.release( &device );
 }
 
