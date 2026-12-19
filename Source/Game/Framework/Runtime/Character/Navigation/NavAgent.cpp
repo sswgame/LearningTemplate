@@ -15,14 +15,6 @@ namespace sw
         struct NavAgentInternal
         {
             static float3 flatten( const float3& value ) { return float3{ value._x, 0.0f, value._z }; }
-
-            static float32 getFlatDistance( const float3& lhs, const float3& rhs ) { return flatten( lhs - rhs ).getLength(); }
-
-            static float3 clampLength( const float3& value, float32 maxLength )
-            {
-                const float32 length = value.getLength();
-                return length > maxLength && length > MathUtil::kEpsilon ? value * ( maxLength / length ) : value;
-            }
         };
     } // namespace
 } // namespace sw
@@ -66,7 +58,7 @@ namespace sw
 
     float3 Steering::accelerate( const float3& velocity, const float3& desiredVelocity, float32 maxAcceleration, float32 deltaTime )
     {
-        const float3 change = NavAgentInternal::clampLength( desiredVelocity - velocity, maxAcceleration * deltaTime );
+        const float3 change = ( desiredVelocity - velocity ).clampedToLength( maxAcceleration * deltaTime );
         return velocity + change;
     }
 
@@ -162,7 +154,7 @@ namespace sw
         if ( _state != NavAgentState::FollowingPath )
             return;
         // 중간 경로점은 가까이 가면 넘긴다. 마지막 점은 넘기지 않는다(도착 감속).
-        while ( _waypointIndex + 1 < _listPathPoint.size() && NavAgentInternal::getFlatDistance( _position, _listPathPoint[_waypointIndex] ) < _settings._waypointDistance )
+        while ( _waypointIndex + 1 < _listPathPoint.size() && float3::getHorizontalDistance( _position, _listPathPoint[_waypointIndex] ) < _settings._waypointDistance )
         {
             ++_waypointIndex;
         }
@@ -180,7 +172,7 @@ namespace sw
         if ( _state == NavAgentState::FollowingFlow && _pFlowField != nullptr )
         {
             // 목표 칸 근처면 흐름장 대신 목표로 바로 — 흐름장은 목적지 칸 안에서 방향이 없다.
-            if ( NavAgentInternal::getFlatDistance( _position, _target ) < _settings._slowDistance + grid.getCellSize() )
+            if ( float3::getHorizontalDistance( _position, _target ) < _settings._slowDistance + grid.getCellSize() )
                 return Steering::arrive( _position, _target, _settings._maxSpeed, _settings._slowDistance );
             const float3 direction = _pFlowField->sampleDirection( grid, _position );
             if ( direction.getLengthSquared() < MathUtil::kEpsilon )
@@ -224,7 +216,7 @@ namespace sw
         float3 desired = computeDesiredVelocity( grid );
         if ( _settings._separationWeight > 0.0f && listNeighbor.empty() == false )
             desired = desired + Steering::separate( _position, _settings._radius, listNeighbor, _settings._radius ) * ( _settings._separationWeight * _settings._maxSpeed );
-        desired   = NavAgentInternal::clampLength( NavAgentInternal::flatten( desired ), _settings._maxSpeed );
+        desired   = NavAgentInternal::flatten( desired ).clampedToLength( _settings._maxSpeed );
         _velocity = Steering::accelerate( _velocity, desired, _settings._maxAcceleration, deltaTime );
 
         const float3 before = _position;
@@ -233,14 +225,14 @@ namespace sw
         if ( isMoving() == false )
             return;
         const bool bOnLastPoint = _state == NavAgentState::FollowingFlow || _waypointIndex + 1 >= _listPathPoint.size();
-        if ( NavAgentInternal::getFlatDistance( _position, _target ) <= _settings._arriveDistance && bOnLastPoint )
+        if ( float3::getHorizontalDistance( _position, _target ) <= _settings._arriveDistance && bOnLastPoint )
         {
             _state    = NavAgentState::Arrived;
             _velocity = float3{ 0.0f, 0.0f, 0.0f };
             return;
         }
         // 끼임 — 바라는 만큼의 1/10 도 못 움직이는 틱이 쌓이면.
-        const float32 moved = NavAgentInternal::getFlatDistance( before, _position );
+        const float32 moved = float3::getHorizontalDistance( before, _position );
         _stuckTimer         = moved < _settings._maxSpeed * deltaTime * 0.1f ? _stuckTimer + deltaTime : 0.0f;
         if ( _stuckTimer >= _settings._stuck.toSecondsFloat32() ) // 누적기(`_stuckTimer`)와 같은 float 로 견준다
         {

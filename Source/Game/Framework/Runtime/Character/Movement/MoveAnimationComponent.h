@@ -49,8 +49,6 @@ namespace sw
          * @details 걸음 시간이 0 이하면 이전 속도 그대로다(멈춘 프레임이 속도를 0 으로 만들지 않게).
          */
         [[nodiscard]] static float32 smoothSpeed( float32 previousSpeed, float32 stepDistance, float32 deltaTime, Duration smoothingSeconds );
-        /** @brief 요(라디안)를 목표 쪽으로 최대 @p maxStep 만큼 돌린 값입니다. 짧은 쪽(±π)으로 돈다. */
-        [[nodiscard]] static float32 turnTowards( float32 yaw, float32 targetYaw, float32 maxStep );
 
     private:
         PROPERTY( Required, Category = "Animation", DisplayName = "Speed Parameter", Tooltip = "Animator float parameter that receives the horizontal speed (m/s)" )

@@ -28,8 +28,10 @@ namespace sw
     public:
         NavGrid();
 
-        /** @brief 크기를 정하고 모든 셀을 `kNavDefaultCost` 로 둡니다. */
-        /** @brief 칸 수가 1 미만이거나 셀 수가 int32 를 넘거나, 칸 크기가 0 이하 · 유한하지 않거나 원점이 유한하지 않으면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
+        /**
+         * @brief 크기를 정하고 모든 셀을 `kNavDefaultCost` 로 둡니다.
+         * @details 칸 수가 1 미만이거나 셀 수가 int32 를 넘거나, 칸 크기가 0 이하 · 유한하지 않거나 원점이 유한하지 않으면 오류를 남기고 false 입니다(조용히 맞추지 않습니다).
+         */
         [[nodiscard]] bool initialize( int32 width, int32 height, float32 cellSize, const float3& origin );
 
         void setCost( int32 x, int32 y, uint8 cost );
@@ -41,6 +43,8 @@ namespace sw
         bool isInside( const int2& cell ) const { return isInside( cell._x, cell._y ); }
         bool isWalkable( int32 x, int32 y ) const { return getCost( x, y ) != kNavBlockedCost; }
         bool isWalkable( const int2& cell ) const { return isWalkable( cell._x, cell._y ); }
+        /** @brief @p from 에서 `GridTopology::getNeighbor` 의 @p direction(0..3 직교, 4..7 대각선)으로 한 칸 갈 수 있으면 true 입니다. 대각선은 두 직교 이웃이 다 열려 있어야 한다(모서리 깎기 금지). */
+        bool canStep( const int2& from, int32 direction ) const;
         /** @brief 셀 값입니다. 밖은 막힘입니다. */
         uint8 getCost( int32 x, int32 y ) const
         {

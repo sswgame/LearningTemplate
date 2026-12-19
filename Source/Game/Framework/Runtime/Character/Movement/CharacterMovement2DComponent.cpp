@@ -35,7 +35,7 @@ namespace sw
     {
         const float32 target   = MathUtil::clamp( moveRight, -1.0f, 1.0f ) * walkSpeed;
         const float32 maxDelta = ( target != 0.0f ? acceleration : deceleration ) * deltaTime;
-        return current + MathUtil::clamp( target - current, -maxDelta, maxDelta );
+        return MathUtil::moveToward( current, target, maxDelta );
     }
 
     void CharacterMovement2DComponent::onTick( TickContext& context )

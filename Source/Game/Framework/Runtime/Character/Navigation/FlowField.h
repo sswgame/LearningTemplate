@@ -60,8 +60,6 @@ namespace sw
         uint32            _gridRevision;
     };
 
-    class NavGrid;
-
     /**
      * @class FlowFieldCache
      * @brief 목적지 셀을 키로 흐름장을 빌려 주고(`acquire`) 쓰는 수를 셉니다. 아무도 쓰지 않는 슬롯은 다음 목적지가 다시 씁니다.

@@ -289,11 +289,8 @@ namespace sw
         const EnumInfo* pInfo = findEnumInfo<BehaviorNodeKind>();
         if ( pInfo == nullptr )
             return text;
-        for ( const EnumeratorInfo& enumerator : pInfo->_listEnumerator )
-        {
-            text += text.empty() ? "" : ", ";
-            text += enumerator._name.view();
-        }
+        StringUtil::appendJoined( text, pInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
+        { return enumerator._name.view(); } );
         return text;
     }
 } // namespace sw

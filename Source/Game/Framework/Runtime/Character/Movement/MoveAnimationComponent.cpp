@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/Movement/MoveAnimationComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -53,7 +54,7 @@ namespace sw
             const float3  rotation  = pBody->getLocalRotation();
             const float32 targetYaw = MathUtil::atan2( step._x, step._z );
             const float32 maxStep   = _turnRate.radians() * context.getDeltaTime().count();
-            pBody->setLocalRotation( float3{ rotation._x, turnTowards( rotation._y, targetYaw, maxStep ), rotation._z } );
+            pBody->setLocalRotation( float3{ rotation._x, OrientationUtil::turnTowardAngle( rotation._y, targetYaw, maxStep ), rotation._z } );
         }
     }
 
@@ -71,10 +72,5 @@ namespace sw
             return stepSpeed;
         const float32 blend = 1.0f - MathUtil::exp( -deltaTime / smoothingSeconds.toSecondsFloat32() );
         return previousSpeed + ( stepSpeed - previousSpeed ) * blend;
-    }
-
-    float32 MoveAnimationComponent::turnTowards( float32 yaw, float32 targetYaw, float32 maxStep )
-    {
-        return yaw + MathUtil::clamp( MathUtil::wrapAngle( targetYaw - yaw ), -maxStep, maxStep );
     }
 } // namespace sw

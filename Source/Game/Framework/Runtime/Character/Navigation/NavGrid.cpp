@@ -74,6 +74,14 @@ namespace sw
         return float3{ _origin._x + ( static_cast<float32>( cell._x ) + 0.5f ) * _cellSize, _origin._y, _origin._z + ( static_cast<float32>( cell._y ) + 0.5f ) * _cellSize };
     }
 
+    bool NavGrid::canStep( const int2& from, int32 direction ) const
+    {
+        const int2 next = GridTopology::getNeighbor( from, direction );
+        if ( isWalkable( next ) == false )
+            return false;
+        return direction < 4 || ( isWalkable( next._x, from._y ) && isWalkable( from._x, next._y ) );
+    }
+
     bool NavGrid::hasLineOfSight( const int2& from, const int2& to ) const
     {
         // 슈퍼커버 선 — 선이 모서리를 정확히 지나면 양옆 칸을 모두 본다(대각선 틈 빠지기 막기).

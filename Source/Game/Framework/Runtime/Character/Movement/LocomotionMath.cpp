@@ -14,6 +14,13 @@ namespace sw
         return float2{ velocity._x * sinYaw + velocity._z * cosYaw, velocity._x * cosYaw - velocity._z * sinYaw };
     }
 
+    float3 LocomotionMath::computeWorldVelocity( const float2& localVelocity, float32 yaw )
+    {
+        const float32 sinYaw = MathUtil::sin( yaw );
+        const float32 cosYaw = MathUtil::cos( yaw );
+        return float3{ sinYaw * localVelocity._x + cosYaw * localVelocity._y, 0.0f, cosYaw * localVelocity._x - sinYaw * localVelocity._y };
+    }
+
     LocomotionDirection LocomotionMath::classify( const float3& velocity, float32 yaw, bool bOnGround, float32 idleSpeed, float32 sideBias )
     {
         if ( bOnGround == false )

@@ -413,19 +413,24 @@ namespace sw
         _bHasFocus = SW_FALSE;
     }
 
-    void AIControllerComponent::pressButton( const hashed_string& name )
+    optional<int32> AIControllerComponent::findPawnButton( const hashed_string& name ) const
     {
         const PawnComponent*  pPawn       = findPawn();
         const optional<int32> buttonIndex = pPawn != nullptr ? pPawn->findButton( name ) : nullopt;
-        if ( ControlIntent::isInRange( buttonIndex ) )
+        return ControlIntent::isInRange( buttonIndex ) ? buttonIndex : nullopt;
+    }
+
+    void AIControllerComponent::pressButton( const hashed_string& name )
+    {
+        const optional<int32> buttonIndex = findPawnButton( name );
+        if ( buttonIndex.has_value() )
             _pressedButtonMask |= 1u << *buttonIndex;
     }
 
     void AIControllerComponent::holdButton( const hashed_string& name, bool bHeld )
     {
-        const PawnComponent*  pPawn       = findPawn();
-        const optional<int32> buttonIndex = pPawn != nullptr ? pPawn->findButton( name ) : nullopt;
-        if ( ControlIntent::isInRange( buttonIndex ) == false )
+        const optional<int32> buttonIndex = findPawnButton( name );
+        if ( buttonIndex.has_value() == false )
             return;
         const uint32 bit = 1u << *buttonIndex;
         _heldButtonMask  = bHeld ? ( _heldButtonMask | bit ) : ( _heldButtonMask & ~bit );
