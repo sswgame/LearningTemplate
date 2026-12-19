@@ -17,7 +17,9 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Reference/DataPath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -48,6 +50,10 @@ namespace sw
 
         /** @brief 허브 입구가 없는 미니게임의 `_portalSlot` 입니다(시나리오 · 실행 인자 · 씬에 놓은 입구로만 들어간다). */
         static constexpr int32 kNoPortalSlot = -1;
+        /** @brief 팩 매니페스트의 데이터 종류 이름입니다(`<Data kind="minigame" owner="<이름>"/>`, `MinigameSubsystem::kManifestKind`). */
+        static constexpr const utf8* kDataKind = "minigame";
+        /** @brief 이 데이터 종류입니다(등록은 `MinigameDefinition.cpp` 의 공유 캐시 줄이 로더를 더한다). */
+        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makePackData( kDataKind, {} );
 
         PROPERTY( Required )
         hashed_string _name{}; ///< 파일 이름(`<이름>.minigame.xml`)과 같아야 한다 — `minigame.enter <이름>` 이 그 이름으로 찾는다
@@ -107,4 +113,7 @@ namespace sw
         /** @brief 루트 읽기입니다(`GameDataXML::loadFromAsset` · `loadFromDetachedText`). */
         [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
     };
+
+    /** @brief 공유 캐시는 `MinigameDefinition.cpp` 가 인스턴스화합니다. 허브 입구 · 맵 주인 찾기가 활성화마다 모든 정의 XML 을 다시 읽지 않고 `SharedAssetCache<MinigameDefinition>::acquire` 로 한 벌을 받습니다. */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, MinigameDefinition );
 } // namespace sw

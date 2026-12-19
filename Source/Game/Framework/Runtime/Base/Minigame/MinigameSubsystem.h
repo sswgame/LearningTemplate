@@ -69,7 +69,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 미니게임 스택은 키를 찍은 판 안에서 바뀌지 않는다
         SW_SUBSYSTEM_NAME( "MinigameSubsystem" );
         /** @brief 팩 매니페스트에서 미니게임 정의를 적는 종류 이름입니다(`<Data kind="minigame" owner="<이름>" asset="<guid>"/>`). */
-        static constexpr const utf8* kManifestKind = "minigame";
+        static constexpr const utf8* kManifestKind = MinigameDefinition::kDataKind;
 
         /** @brief 플레이어가 그만두고 나온 결과의 이름입니다(`requestQuit`). */
         static constexpr const utf8* kQuitResult = "quit";
