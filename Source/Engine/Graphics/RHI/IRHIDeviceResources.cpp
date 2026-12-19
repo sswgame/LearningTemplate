@@ -158,6 +158,16 @@ namespace sw
         };
     } // namespace
 
+    RHIGraphicsStageShape::RHIGraphicsStageShape() noexcept
+        : _numRenderTargets{ 1 }
+        , _bHasPixelShader{ SW_FALSE }
+        , _bDepthOnly{ SW_FALSE }
+        , _bHasGeometryShader{ SW_FALSE }
+        , _bHasTessellation{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
     RHICompiledGraphicsStages::RHICompiledGraphicsStages() noexcept
         : _vertex{}
         , _pixel{}
@@ -165,14 +175,9 @@ namespace sw
         , _hull{}
         , _domain{}
         , _compute{}
-        , _numRenderTargets{ 1 }
         , _consumedAttributeMask{ 0 }
         , _vertexSlotMask{ 0 }
         , _bHasVertexShader{ SW_FALSE }
-        , _bHasPixelShader{ SW_FALSE }
-        , _bDepthOnly{ SW_FALSE }
-        , _bHasGeometryShader{ SW_FALSE }
-        , _bHasTessellation{ SW_FALSE }
         , _bHasComputeShader{ SW_FALSE }
         , _reserved{ 0 }
     {

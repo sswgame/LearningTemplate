@@ -45,21 +45,6 @@ namespace sw
         };
     } // namespace
 
-    RHIGraphicsShaderRequest::RHIGraphicsShaderRequest() noexcept
-        : _vertex{}
-        , _pixel{}
-        , _geometry{}
-        , _hull{}
-        , _domain{}
-        , _numRenderTargets{ 1 }
-        , _bHasPixelShader{ SW_FALSE }
-        , _bDepthOnly{ SW_FALSE }
-        , _bHasGeometryShader{ SW_FALSE }
-        , _bHasTessellation{ SW_FALSE }
-        , _reserved{ 0 }
-    {
-    }
-
     vector<ShaderCompileDesc*> RHIGraphicsShaderRequest::listStages()
     {
         vector<ShaderCompileDesc*> listStage{ &_vertex };
@@ -179,14 +164,10 @@ namespace sw
 
     bool RHIShaderRequest::buildGraphicsStages( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages )
     {
-        const RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat );
-        outStages                              = RHICompiledGraphicsStages{};
-        outStages._numRenderTargets            = request._numRenderTargets;
-        outStages._bDepthOnly                  = request._bDepthOnly;
-        outStages._bHasPixelShader             = request._bHasPixelShader;
-        outStages._bHasGeometryShader          = request._bHasGeometryShader;
-        outStages._bHasTessellation            = request._bHasTessellation;
-        outStages._bHasVertexShader            = desc._vertexShaderPath.empty() ? SW_FALSE : SW_TRUE;
+        const RHIGraphicsShaderRequest request           = resolveGraphics( desc, targetFormat );
+        outStages                                        = RHICompiledGraphicsStages{};
+        static_cast<RHIGraphicsStageShape&>( outStages ) = request;
+        outStages._bHasVertexShader                      = desc._vertexShaderPath.empty() ? SW_FALSE : SW_TRUE;
         if ( outStages._bHasVertexShader != SW_FALSE )
         {
             // 장치에 없는 선택 스테이지는 컴파일하기 전에 거절한다(WebGPU 는 단계 자체가 없고, Vulkan 은 장치 기능이 없을 수 있다 — 기동 때 채운 능력).

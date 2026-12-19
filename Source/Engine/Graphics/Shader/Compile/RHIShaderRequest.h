@@ -10,6 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Engine/Graphics/RHI/RHIGraphicsStageShape.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
 namespace sw
@@ -22,23 +23,15 @@ namespace sw
 
     /**
      * @struct RHIGraphicsShaderRequest
-     * @brief 그래픽스 파이프라인 하나가 컴파일해야 할 스테이지와, 그 판정에 쓴 사실들입니다.
+     * @brief 그래픽스 파이프라인 하나가 컴파일해야 할 스테이지와, 그 판정에 쓴 사실들(기반 `RHIGraphicsStageShape`)입니다.
      */
-    struct SW_API RHIGraphicsShaderRequest
+    struct SW_API RHIGraphicsShaderRequest : RHIGraphicsStageShape
     {
-        ShaderCompileDesc      _vertex;                 /**< 정점 스테이지 요청. 진입점 기본값과 define 이 채워져 있음 */
-        ShaderCompileDesc      _pixel;                  /**< 픽셀 스테이지 요청. `_bHasPixelShader` 가 0 이면 쓰지 않음 */
-        ShaderCompileDesc      _geometry;               /**< 지오메트리 스테이지 요청. `_bHasGeometryShader` 가 0 이면 쓰지 않는다 */
-        ShaderCompileDesc      _hull;                   /**< 헐 스테이지 요청. `_bHasTessellation` 이 0 이면 쓰지 않는다 */
-        ShaderCompileDesc      _domain;                 /**< 도메인 스테이지 요청 */
-        uint32                 _numRenderTargets;       /**< 파이프라인이 선언할 컬러 RT 수 (뎁스 전용이면 0, 그 밖엔 1 이상) */
-        uint8                  _bHasPixelShader    : 1; /**< 픽셀 스테이지를 붙이는가 */
-        uint8                  _bDepthOnly         : 1; /**< 뎁스만 쓰는 파이프라인인가 (RT 0 개 + 뎁스 테스트) */
-        uint8                  _bHasGeometryShader : 1; /**< 지오메트리 스테이지를 붙이는가 */
-        uint8                  _bHasTessellation   : 1; /**< 헐 · 도메인 스테이지를 붙이는가 */
-        [[maybe_unused]] uint8 _reserved           : 4;
-
-        RHIGraphicsShaderRequest() noexcept;
+        ShaderCompileDesc _vertex;   /**< 정점 스테이지 요청. 진입점 기본값과 define 이 채워져 있음 */
+        ShaderCompileDesc _pixel;    /**< 픽셀 스테이지 요청. `_bHasPixelShader` 가 0 이면 쓰지 않음 */
+        ShaderCompileDesc _geometry; /**< 지오메트리 스테이지 요청. `_bHasGeometryShader` 가 0 이면 쓰지 않는다 */
+        ShaderCompileDesc _hull;     /**< 헐 스테이지 요청. `_bHasTessellation` 이 0 이면 쓰지 않는다 */
+        ShaderCompileDesc _domain;   /**< 도메인 스테이지 요청 */
 
         /** @brief 붙는 스테이지 요청을 VS · PS · GS · HS · DS 차례로 줍니다. 붙는지 판정은 여기 하나라 define 붙이기 · 셰이더 데우기가 PSO 생성과 같은 스테이지를 본다. */
         [[nodiscard]] vector<ShaderCompileDesc*> listStages();

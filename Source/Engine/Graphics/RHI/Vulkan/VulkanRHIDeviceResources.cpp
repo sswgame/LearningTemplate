@@ -1271,7 +1271,7 @@ namespace sw
         colorBlending.pAttachments    = blendCount > 0 ? arrColorBlendAttachment : nullptr;
 
         // 이 PSO 의 첨부 형식으로 만든 렌더 패스다. 못 만들면 스왑체인 렌더 패스로 대신하지 않는다 — 형식이 달라 그릴 때 호환되지 않는 PSO 가 조용히 선다.
-        const VkRenderPass pipelineRp = ensurePipelineRenderPass( desc );
+        const VkRenderPass pipelineRp = ensurePipelineRenderPass( desc, blendCount );
         if ( pipelineRp == VK_NULL_HANDLE )
         {
             SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateNoRenderPass", "createPipelineState: could not create the render pass for the PSO's attachment formats '%#'", desc._vertexShaderPath );

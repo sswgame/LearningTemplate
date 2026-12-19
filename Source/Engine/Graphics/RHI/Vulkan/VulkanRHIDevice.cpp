@@ -4491,13 +4491,11 @@ namespace sw
         return true;
     }
 
-    VkRenderPass VulkanRHIDevice::ensurePipelineRenderPass( const RHIPipelineStateDesc& desc )
+    VkRenderPass VulkanRHIDevice::ensurePipelineRenderPass( const RHIPipelineStateDesc& desc, uint32 colorCount )
     {
+        SW_ASSERT( colorCount <= kMaxColorAttachments );
         VulkanRHIRenderPassCache::PipelineKey key{};
-        const bool                            bDepthOnly = ( desc._numRenderTargets == 0 && desc._renderState._bEnableDepthTest != 0 );
-        key._colorCount                                  = bDepthOnly ? 0u : ( desc._numRenderTargets > 0 ? desc._numRenderTargets : 1u );
-        if ( key._colorCount > kMaxColorAttachments )
-            key._colorCount = kMaxColorAttachments;
+        key._colorCount = colorCount;
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
             VkFormat colorFormat = VulkanRHIUtil::toVulkanTextureFormat( desc._arrRTVFormat[colorIndex] );
