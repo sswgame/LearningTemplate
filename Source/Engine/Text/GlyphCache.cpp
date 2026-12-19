@@ -19,7 +19,7 @@ namespace sw
         {
             /** @brief @p predicate( 키, 글리프 ) 가 true 인 글리프를 표에서 지웁니다. */
             template <typename TPredicate>
-            static void eraseGlyphsIf( unordered_map<uint64, CachedGlyph>& inoutMapGlyph, TPredicate predicate )
+            static void removeGlyphsIf( unordered_map<uint64, CachedGlyph>& inoutMapGlyph, TPredicate predicate )
             {
                 for ( auto it = inoutMapGlyph.begin(); it != inoutMapGlyph.end(); )
                 {
@@ -144,7 +144,7 @@ namespace sw
 
     void GlyphCache::removeFace( FontFaceID face )
     {
-        GlyphCacheInternal::eraseGlyphsIf( _mapGlyph, [face]( uint64 key, const CachedGlyph& )
+        GlyphCacheInternal::removeGlyphsIf( _mapGlyph, [face]( uint64 key, const CachedGlyph& )
         { return FontFaceID{ key >> 32 } == face; } );
     }
 
@@ -197,7 +197,7 @@ namespace sw
         _retainBytes.clear();
         const auto isOnCompactPage = [this]( const CachedGlyph& glyph )
         { return glyph._rect._width > 0 && _listCompactPage[glyph._rect._page] == SW_TRUE; };
-        GlyphCacheInternal::eraseGlyphsIf( _mapGlyph, [this, frameIndex, &isOnCompactPage]( uint64, const CachedGlyph& glyph )
+        GlyphCacheInternal::removeGlyphsIf( _mapGlyph, [this, frameIndex, &isOnCompactPage]( uint64, const CachedGlyph& glyph )
         { return isOnCompactPage( glyph ) && isStale( glyph, frameIndex ); } );
         for ( const auto& [key, glyph] : _mapGlyph )
         {
@@ -248,7 +248,7 @@ namespace sw
 
     void GlyphCache::removePage( uint32 page )
     {
-        GlyphCacheInternal::eraseGlyphsIf( _mapGlyph, [page]( uint64, const CachedGlyph& glyph )
+        GlyphCacheInternal::removeGlyphsIf( _mapGlyph, [page]( uint64, const CachedGlyph& glyph )
         { return glyph._rect._width > 0 && glyph._rect._page == page; } );
         _atlas.clearPage( page );
     }

@@ -1028,7 +1028,7 @@ namespace sw
 
         // 전송 중인 텍스처의 해제는 전송이 끝난 뒤로 미룬다(전송 계약 6). 같은 핸들이 다시 쓰이지 않도록 표의 칸도 지운다.
         outReleased._transferSerial = findTextureTransferSerial( texture );
-        eraseTextureTransfer( texture );
+        removeTextureTransfer( texture );
         outReleased._release = RHIReleaseQueue::makeKeepAlive( std::move( owned ) );
         // 델리게이트 이동은 관리 함수(`Delegate::lambdaManager` Move)가 대상 칸을 새로 가리키게 한다. 분석기는 함수 포인터 너머를 따라가지 않아 임시 칸을 가리킨다고 본다.
         // NOLINTNEXTLINE(clang-analyzer-core.StackAddressEscape)

@@ -113,7 +113,7 @@ namespace sw
              * @brief 임포스터 쿼드 배치의 카드 메시입니다. 꼭짓점 넷은 경계 구 상자의 모서리라 컬링 상자가 구를 덮는다 — 셰이더(impostor.hlsl)는 x · y 부호만 읽고 판을 카메라로 세운다.
              * @details 메시마다 하나다(구 중심 · 반지름이 메시마다 다르다). 절차 메시라 원본 파일이 없어 CPU 정점을 쥔다(`MeshCPUAccess::Keep`).
              */
-            static shared_ptr<Mesh> makeImpostorCard( const MeshImpostor& impostor )
+            static shared_ptr<Mesh> createImpostorCard( const MeshImpostor& impostor )
             {
                 constexpr float32 arrCorner[4][3] = {
                     {-1.0f, -1.0f, -1.0f},
@@ -146,7 +146,7 @@ namespace sw
             }
 
             /** @brief 메시 @p meshPath 의 임포스터 머티리얼입니다 — 엔진 기본 임포스터 머티리얼에 아틀라스 · 경계 구 · 프레임 격자 · 레이어 색을 싣는다. */
-            static unique_ptr<EnvironmentMaterial> makeImpostorMaterial( const FoliageLayer& layer, const MeshImpostor& impostor, string_view meshPath )
+            static unique_ptr<EnvironmentMaterial> createImpostorMaterial( const FoliageLayer& layer, const MeshImpostor& impostor, string_view meshPath )
             {
                 unique_ptr<EnvironmentMaterial> pMaterial = sw::make_unique<EnvironmentMaterial>();
                 (void)pMaterial->acquire( engine::getSubsystem<EngineDefaultAssets>()._impostorMaterial.get() );
@@ -179,7 +179,7 @@ namespace sw
             }
 
             /** @brief 머티리얼 @p path 를 잡고 레이어 색(선형으로 푼 값)을 싣습니다(못 잡으면 씬 기본 머티리얼 — 경고는 안에서). */
-            static unique_ptr<EnvironmentMaterial> makeLayerMaterial( string_view path, const SRGBColor& tint )
+            static unique_ptr<EnvironmentMaterial> createLayerMaterial( string_view path, const SRGBColor& tint )
             {
                 unique_ptr<EnvironmentMaterial> pMaterial = sw::make_unique<EnvironmentMaterial>();
                 (void)pMaterial->acquire( path );
@@ -636,7 +636,7 @@ namespace sw
         for ( const FoliageLayer& layer : _listLayer )
         {
             LayerMaterials materials;
-            materials._layer = FoliageComponentInternal::makeLayerMaterial( layer._materialPath.path(), layer._tint ); // 필수 칸이라 빈 값은 읽기가 막는다
+            materials._layer = FoliageComponentInternal::createLayerMaterial( layer._materialPath.path(), layer._tint ); // 필수 칸이라 빈 값은 읽기가 막는다
             materials._listMeshSection.resize( layer._listMesh.size() );
             materials._listMeshImpostor.resize( layer._listMesh.size() ); // 메시가 와야 임포스터 유무를 안다 — 칸은 `applyLayerInstances` 가 채운다
             materials._listImpostorCard.resize( layer._listMesh.size() );
@@ -646,7 +646,7 @@ namespace sw
             {
                 for ( const MeshSectionMaterial& section : layer._listMesh[meshIndex]._listSection )
                 {
-                    materials._listMeshSection[meshIndex].push_back( FoliageComponentInternal::makeLayerMaterial( section._materialPath, layer._tint ) );
+                    materials._listMeshSection[meshIndex].push_back( FoliageComponentInternal::createLayerMaterial( section._materialPath, layer._tint ) );
                 }
                 // 카드 · 머티리얼은 `applyLayerInstances` 가 같은 로드의 메시로 만든다 — 견줄 값도 같은 로드에서 읽는다.
                 if ( meshIndex < _listLayerMeshLoad[layerIndex].size() )
@@ -763,9 +763,9 @@ namespace sw
                 const bool  bHasImpostor = pMesh != nullptr && pMesh->hasImpostor();
                 if ( bHasImpostor == false || materials._listMeshImpostor[meshIndex] != nullptr )
                     continue;
-                materials._listImpostorCard[meshIndex] = Internal::makeImpostorCard( pMesh->getImpostor() );
+                materials._listImpostorCard[meshIndex] = Internal::createImpostorCard( pMesh->getImpostor() );
                 if ( materials._listImpostorCard[meshIndex] != nullptr )
-                    materials._listMeshImpostor[meshIndex] = Internal::makeImpostorMaterial( layer, pMesh->getImpostor(), layer._listMesh[meshIndex]._meshID.path() );
+                    materials._listMeshImpostor[meshIndex] = Internal::createImpostorMaterial( layer, pMesh->getImpostor(), layer._listMesh[meshIndex]._meshID.path() );
             }
         }
         const expected<map<FoliageCellKey, vector<uint32>>> cells = Internal::groupByCell( listInstance, listMesh, MathUtil::max( _cellSize, 4.0f ) );

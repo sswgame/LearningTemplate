@@ -55,7 +55,7 @@ namespace sw
         // 1) 생성 · 소멸과 initialize/shutdown
         /** @brief 정적 링크 적재기를 든 루프입니다(`makeStatic` 이 `make_unique` 로 부른다 — 적재기 없는 루프는 만들지 않아 기본 생성자는 private 다). */
         explicit GameHostLoop( std::in_place_type_t<StaticGameModuleLoader> /*loader*/ );
-        /** @brief 개발 계층이 만든 동적 적재기(`IHostDevLayer::makeGameModuleLoader`)를 든 루프입니다. 동적 모듈 구성에서 `initializeModuleReload` 뒤에 만든다. */
+        /** @brief 개발 계층이 만든 동적 적재기(`IHostDevLayer::createGameModuleLoader`)를 든 루프입니다. 동적 모듈 구성에서 `initializeModuleReload` 뒤에 만든다. */
         explicit GameHostLoop( IHostDevLayer& devLayer );
         ~GameHostLoop() override;
         /** @brief 정적 링크 적재기(`StaticGameModuleLoader`)를 든 루프입니다. 배포 호스트(`HostLaunch`)와 정적 모듈 구성의 개발 계층이 같이 쓴다. */

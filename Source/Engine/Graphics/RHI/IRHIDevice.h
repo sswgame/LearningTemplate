@@ -488,7 +488,7 @@ namespace sw
 #endif
 
         /** @brief 백엔드 능력을 조회합니다.
-         * @note 정적 테이블은 RHIAvailability::query 입니다. DX12 와 Vulkan 의 네이티브 bindless 는
+         * @note 정적 테이블은 RHIAvailability::getStaticCapabilities 입니다. DX12 와 Vulkan 의 네이티브 bindless 는
          *       supportsNativeBindlessSampling() 과 getCapabilities() override 가 런타임에 확정합니다.
          */
         virtual RHICapabilities getCapabilities() const;

@@ -374,7 +374,7 @@ namespace sw
             DataLayer, ///< 데이터 레이어 묶음 — 셀처럼 배치에 기록하되, 프리팹을 찾지 못한 씬 오브젝트는 보관한다(소스에서 연 씬은 저장한다)
         };
         /**
-         * @brief 씬 오브젝트 목록을 한 배치로 지어 이 씬에 더합니다(`instantiate` · `instantiateLayerNodes` 의 본문). 문서 · 레이어 묶음 · 펼친 인스턴스가 이 길이고, 셀은 같은 단계(`buildSceneObjectNode` · `finishNodeBuild`)를 프레임에 나눈다(`continueCellBuild`).
+         * @brief 씬 오브젝트 목록을 한 배치로 지어 이 씬에 더합니다(`instantiate` · `instantiateLayerNodes` 의 본문). 문서 · 레이어 묶음 · 펼친 인스턴스가 이 길이고, 셀은 같은 단계(`instantiateSceneObjectNode` · `finishNodeBuild`)를 프레임에 나눈다(`continueCellBuild`).
          * @param pOutListObjectID 주면 지은 오브젝트 id 를 더합니다(씬 오브젝트마다 하나, 중첩 프리팹 부품 제외).
          */
         [[nodiscard]] bool instantiateNodes( const vector<SceneDocument::SceneObjectNode>& listNode, NodeBuild build, vector<uint64>* pOutListObjectID, const StopToken& stopToken );
@@ -390,7 +390,7 @@ namespace sw
         /** @brief 파일 id(0 이면 이름)의 살아 있는 오브젝트입니다. 이름은 파일 id 를 가진 오브젝트만 받습니다(저장된 이름은 파일 안의 것만 뜻한다). 없으면 nullptr 입니다. */
         GameObject* findReferenceTarget( uint64 fileID, const hashed_string& name ) const;
         /** @brief 씬 오브젝트 하나의 오브젝트를 만들고 상태를 배치에 읽습니다(연결은 `finishNodeBuild`). 프리팹을 찾지 못하면 만들지 않습니다. */
-        void buildSceneObjectNode( const SceneDocument::SceneObjectNode& sceneObject, NodeBuild build, NodeBuildContext& context, vector<uint64>* pOutListObjectID );
+        void instantiateSceneObjectNode( const SceneDocument::SceneObjectNode& sceneObject, NodeBuild build, NodeBuildContext& context, vector<uint64>* pOutListObjectID );
         /** @brief 배치를 잇고(부착 · 핸들), 인스턴스 멤버를 앵커에 붙이고, 중첩 프리팹 부품을 스폰한 뒤 병합합니다. 잇지 못하면 오류를 남기고 false 입니다. */
         /** @brief 떠 둔 씬 오브젝트(@p listNode)의 PROPERTY 밖 컴포넌트 상태를 다시 지은 오브젝트에 돌려줍니다(등록을 마친 뒤). */
         void               restoreComponentStates( const vector<SceneDocument::SceneObjectNode>& listNode, const NodeBuildContext& context ) const;

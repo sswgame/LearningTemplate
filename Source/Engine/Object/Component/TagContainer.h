@@ -1,9 +1,9 @@
 /**
  * @file TagContainer.h
- * @brief 태그 집합 · 질의 API 입니다(`TagID` 자체는 `Core/String/Name/TagID.h`).
+ * @brief 태그 집합 API 입니다(`TagID` 자체는 `Core/String/Name/TagID.h`).
  *
- * @details 여기 남은 것은 리플렉션이 필요한 것들입니다. `PROPERTY` 로 직렬화되는 태그 집합
- *          (`TagContainer`)과 질의(`TagQuery`)입니다. `TagID` 는 Core 기능만 쓰는 값 타입이라
+ * @details 여기 남은 것은 리플렉션이 필요한 것입니다. `PROPERTY` 로 직렬화되는 태그 집합
+ *          (`TagContainer`)입니다. `TagID` 는 Core 기능만 쓰는 값 타입이라
  *          `Core/String/Name/TagID.h` 로 내렸습니다(이유는 그 파일의 @note 참고).
  */
 #pragma once
@@ -17,9 +17,7 @@
 
 namespace sw
 {
-    // ------------------------------------------------------------------------------
-    // 1) TagContainer: GameObject 에 붙는 태그 집합
-    // ------------------------------------------------------------------------------
+    /** @brief GameObject 에 붙는 태그 집합입니다. */
     REFLECT()
     class SW_API TagContainer
     {
@@ -78,103 +76,5 @@ namespace sw
     private:
         PROPERTY()
         vector<TagID> _listTag{};
-    };
-} // namespace sw
-
-namespace sw
-{
-    // ------------------------------------------------------------------------------
-    // 2) TagQuery · TagQueryExpr: 불리언 식 트리로 만드는 복합 질의
-    // ------------------------------------------------------------------------------
-    enum class TagQueryExprType : uint8
-    {
-        Undefined = 0,
-        AnyTagsMatch,
-        AllTagsMatch,
-        NoTagsMatch,
-        AnyExprMatch, // 논리합(OR)
-        AllExprMatch, // 논리곱(AND)
-        NotExprMatch  // 논리 부정(NOT)
-    };
-
-    struct TagQueryExpr
-    {
-        TagQueryExprType     _type{ TagQueryExprType::Undefined };
-        TagContainer         _tags{};
-        vector<TagQueryExpr> _listSubExpr{};
-
-        static TagQueryExpr createAnyTagsMatch( const TagContainer& tags )
-        {
-            TagQueryExpr expr;
-            expr._type = TagQueryExprType::AnyTagsMatch;
-            expr._tags = tags;
-            return expr;
-        }
-
-        static TagQueryExpr createAllTagsMatch( const TagContainer& tags )
-        {
-            TagQueryExpr expr;
-            expr._type = TagQueryExprType::AllTagsMatch;
-            expr._tags = tags;
-            return expr;
-        }
-
-        static TagQueryExpr createNoTagsMatch( const TagContainer& tags )
-        {
-            TagQueryExpr expr;
-            expr._type = TagQueryExprType::NoTagsMatch;
-            expr._tags = tags;
-            return expr;
-        }
-
-        static TagQueryExpr createAllExprMatch( vector<TagQueryExpr> listSubExpr )
-        {
-            TagQueryExpr expr;
-            expr._type        = TagQueryExprType::AllExprMatch;
-            expr._listSubExpr = std::move( listSubExpr );
-            return expr;
-        }
-
-        static TagQueryExpr createAnyExprMatch( vector<TagQueryExpr> listSubExpr )
-        {
-            TagQueryExpr expr;
-            expr._type        = TagQueryExprType::AnyExprMatch;
-            expr._listSubExpr = std::move( listSubExpr );
-            return expr;
-        }
-
-        static TagQueryExpr createNotExprMatch( TagQueryExpr subExpr )
-        {
-            TagQueryExpr expr;
-            expr._type = TagQueryExprType::NotExprMatch;
-            expr._listSubExpr.push_back( std::move( subExpr ) );
-            return expr;
-        }
-    };
-} // namespace sw
-
-namespace sw
-{
-    class SW_API TagQuery
-    {
-    public:
-        TagQuery() = default;
-
-        static TagQuery createAnyMatch( const TagContainer& tags );
-        static TagQuery createAllMatch( const TagContainer& tags );
-        static TagQuery createNoMatch( const TagContainer& tags );
-        static TagQuery createExpression( const TagQueryExpr& expr );
-
-        bool matches( const TagContainer& container ) const;
-        bool isEmpty() const { return _rootExpr._type == TagQueryExprType::Undefined; }
-        void clear() { _rootExpr = TagQueryExpr{}; }
-
-        const TagQueryExpr& getRootExpr() const { return _rootExpr; }
-
-    private:
-        static bool evaluateExpr( const TagQueryExpr& expr, const TagContainer& container );
-
-    private:
-        TagQueryExpr _rootExpr{};
     };
 } // namespace sw

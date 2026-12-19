@@ -407,7 +407,7 @@ namespace sw
          */
         void updateChunkWait();
         /** @brief 씬 @p path 의 프리로드 목록으로 세트를 만듭니다(붙들기 포함). 목록이 없거나 비었거나 껐으면 nullptr 입니다. */
-        unique_ptr<PreloadJob> makeScenePreload( string_view path ) const;
+        unique_ptr<PreloadJob> createScenePreload( string_view path ) const;
         /** @brief 요청한 씬의 프리로드를 시작합니다 — 미리 읽던 씬(`preloadScene`)이면 그 세트를 이어받는다. 목록이 없으면 아무것도 하지 않습니다(`tryGetLoadProgress` 참고). */
         void beginScenePreload( string_view path );
         /** @brief 프리로드 세트를 한 프레임 진행하고, 로드가 끝난 뒤 붙든 프레임이 차면 놓습니다(`updateTransitions` 가 부른다). */

@@ -210,7 +210,7 @@ namespace sw
         VolumetricClouds,
         /**
          * @brief 대기 전달률 LUT 입니다(sky.hlsl 의 `SW_PASS_SKY_TRANSMITTANCE_LUT` — Hillaire 2020, 언리얼 SkyAtmosphere 의 TransmittanceLUT 자리). 고정 크기 첨부(SkyTransmittanceLUT, 256x64)에
-         *        텍셀마다 (반지름, 천정 코사인)에서 대기 끝까지의 전달률을 쓴다. 대기 모드가 아닌 뷰 · 표면 값 보기는 기록하지 않고 출력이 없다(`kCullWhenUnconsumed` 고르기). C++ 거울은 `SkyAtmosphere::makeTables`.
+         *        텍셀마다 (반지름, 천정 코사인)에서 대기 끝까지의 전달률을 쓴다. 대기 모드가 아닌 뷰 · 표면 값 보기는 기록하지 않고 출력이 없다(`kCullWhenUnconsumed` 고르기). C++ 거울은 `SkyAtmosphere::createTables`.
          */
         SkyTransmittanceLUT,
         /** @brief 대기 다중 산란 LUT 입니다(`SW_PASS_SKY_MULTI_SCATTERING_LUT`, 32x32 — 구 64 방향의 2 차 산란 ÷ (1 − f_ms)). 전달률 LUT 를 읽는다. 켜지는 조건은 전달률 LUT 와 같다. */
@@ -637,7 +637,7 @@ namespace sw
      * @details 첨부가 아닌 자원, 곧 서브시스템이 가진 버퍼(인스턴스 · 라이트 · 컬링 결과)와 프레임을 넘는 히스토리(깊이 히스토리 · 가림 타일 · 입자 상태 · 프로브)의 이름이다.
      *          프레임 패스가 이 이름으로 읽기 · 쓰기를 선언하면 그래프가 순서를 정한다. 그래프는 버퍼를 만들지 않는다(주인은 서브시스템이다 — 언리얼 RDG 의 외부 버퍼 등록과 같다).
      *          `_kind` 는 Persistent 또는 External 이다(Transient 는 첨부의 몫이라 검증이 막는다).
-     *          `_viewable` 은 버퍼(기본) · 텍스처다 — 패스의 입력 · 출력이 그것과 함께 접근을 정한다(`RenderPipelineAsset::buildFramePassAccesses`, 언리얼 RDG 의 버퍼 · 텍스처 등록이 나뉜 것과 같다).
+     *          `_viewable` 은 버퍼(기본) · 텍스처다 — 패스의 입력 · 출력이 그것과 함께 접근을 정한다(`RenderPipelineAsset::makeFramePassAccesses`, 언리얼 RDG 의 버퍼 · 텍스처 등록이 나뉜 것과 같다).
      */
     REFLECT()
     struct RenderGraphResourceDesc
@@ -693,7 +693,7 @@ namespace sw
         vector<hashed_string> _listOutput;
 
         /**
-         * @brief 입력 · 출력 규칙(버퍼 입력 = SRV, 출력 = UAV, `RenderPipelineAsset::buildFramePassAccesses`) 밖의 접근입니다. 프레임 패스만 적는다(검증). 이름은 `_listResource` 의 버퍼다.
+         * @brief 입력 · 출력 규칙(버퍼 입력 = SRV, 출력 = UAV, `RenderPipelineAsset::makeFramePassAccesses`) 밖의 접근입니다. 프레임 패스만 적는다(검증). 이름은 `_listResource` 의 버퍼다.
          * @details 간접 인자(그리기 · 디스패치가 읽는 인자 버퍼), 복사 원본, 복사 대상. 한 이름은 한 패스에서 한 접근이다(입출력과 겹치면 로드 오류 — 언리얼 RDG 패스 파라미터의 접근 하나).
          */
         PROPERTY( SkipIfEmpty )

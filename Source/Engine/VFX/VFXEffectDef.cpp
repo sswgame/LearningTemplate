@@ -307,7 +307,7 @@ namespace sw
 
 namespace sw
 {
-    shared_ptr<const VFXEffectDef> VFXEffectDef::makeFromXMLText( string_view xmlText, string_view sourceLabel )
+    shared_ptr<const VFXEffectDef> VFXEffectDef::createFromXMLText( string_view xmlText, string_view sourceLabel )
     {
         const shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();
         return pEffect->loadFromDetachedText( xmlText, sourceLabel ) ? pEffect : nullptr;

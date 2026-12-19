@@ -593,7 +593,7 @@ namespace sw
     bool SceneDocument::writeXMLSource( const AbsolutePath& absPath ) const
     {
         XMLDocument xmlDoc;
-        if ( buildXML( xmlDoc ) == false )
+        if ( writeXMLDocument( xmlDoc ) == false )
             return false;
         if ( xmlDoc.saveCompleteToFile( absPath ) == false )
         {
@@ -609,8 +609,8 @@ namespace sw
     {
         XMLDocument fullDoc;
         XMLDocument parentDoc;
-        const bool  bFullBuilt = _baseScenePath.empty() == false && buildXML( fullDoc );
-        if ( bFullBuilt == false || parent.buildXML( parentDoc ) == false )
+        const bool  bFullBuilt = _baseScenePath.empty() == false && writeXMLDocument( fullDoc );
+        if ( bFullBuilt == false || parent.writeXMLDocument( parentDoc ) == false )
             return false;
         if ( AssetComposer::saveDelta( absPath, fullDoc.getRoot().toString(), parentDoc.getRoot().toString(), SceneDocumentInternal::makeInheritanceSchema(), _baseScenePath ) == false )
             return false;
@@ -618,7 +618,7 @@ namespace sw
         return true;
     }
 
-    bool SceneDocument::buildXML( XMLDocument& xmlDoc ) const
+    bool SceneDocument::writeXMLDocument( XMLDocument& xmlDoc ) const
     {
         // 셀로 나눈 문서는 쿠킹본이다. XML 에는 셀이 없으므로 쓰면 셀의 씬 오브젝트가 사라진다.
         if ( _listStreamingCell.empty() == false )

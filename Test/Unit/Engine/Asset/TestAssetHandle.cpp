@@ -119,12 +119,12 @@ namespace
 
     struct AssetHandleTestUtil
     {
-        static shared_ptr<FakeAssetLoadOperation> makeOperation( string_view path = "fake/path" ) { return sw::make_shared<FakeAssetLoadOperation>( path ); }
+        static shared_ptr<FakeAssetLoadOperation> createOperation( string_view path = "fake/path" ) { return sw::make_shared<FakeAssetLoadOperation>( path ); }
 
         /** @brief 완료 단계가 있고 로드까지 끝난(완료 대기) 작업입니다. */
         static shared_ptr<FakeAssetLoadOperation> makeLoadedWithCompletion()
         {
-            shared_ptr<FakeAssetLoadOperation> pOperation = makeOperation();
+            shared_ptr<FakeAssetLoadOperation> pOperation = createOperation();
             pOperation->_bHasCompletion                   = SW_TRUE;
             pOperation->runLoadIfUnclaimed();
             return pOperation;
@@ -133,13 +133,13 @@ namespace
         /** @brief 이미 끝난 로드 작업(성공 · 실패)입니다. */
         static shared_ptr<FakeAssetLoadOperation> makeReady( string_view path = "fake/ready" )
         {
-            shared_ptr<FakeAssetLoadOperation> pOperation = makeOperation( path );
+            shared_ptr<FakeAssetLoadOperation> pOperation = createOperation( path );
             pOperation->exposeMarkReady();
             return pOperation;
         }
         static shared_ptr<FakeAssetLoadOperation> makeFailed( string_view path, string_view error )
         {
-            shared_ptr<FakeAssetLoadOperation> pOperation = makeOperation( path );
+            shared_ptr<FakeAssetLoadOperation> pOperation = createOperation( path );
             pOperation->exposeMarkFailed( error );
             return pOperation;
         }
@@ -162,7 +162,7 @@ SW_TEST_CASE( AssetHandleTest, EmptyHandleHasNoRequest )
 /** @brief [AssetHandleTest] 로드 전에는 읽는 중이고 에셋을 주지 않는다. 경로와 종류 이름은 만들 때 값이다 */
 SW_TEST_CASE( AssetHandleTest, FreshRequestIsLoading )
 {
-    shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation( "game/mesh.mesh" );
+    shared_ptr<FakeAssetLoadOperation> pOperation = Util::createOperation( "game/mesh.mesh" );
     pOperation->_pAsset                           = sw::make_shared<int32>( 7 );
     const FakeHandle handle{ pOperation };
     SW_EXPECT_TRUE( handle.isValid() );
@@ -178,7 +178,7 @@ SW_TEST_CASE( AssetHandleTest, FreshRequestIsLoading )
 /** @brief [AssetHandleTest] 기다리면 이 스레드가 로드를 집어 실행하고 에셋을 준다. 로드는 한 번뿐이다 */
 SW_TEST_CASE( AssetHandleTest, WaitRunsTheLoadOnce )
 {
-    shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
+    shared_ptr<FakeAssetLoadOperation> pOperation = Util::createOperation();
     pOperation->_pAsset                           = sw::make_shared<int32>( 7 );
     const FakeHandle        handle{ pOperation };
     const shared_ptr<int32> pAsset = handle.wait();
@@ -196,7 +196,7 @@ SW_TEST_CASE( AssetHandleTest, WaitRunsTheLoadOnce )
 /** @brief [AssetHandleTest] 로드가 실패하면 Failed 와 이유이고 에셋은 없다. 완료 단계로 가지 않는다 */
 SW_TEST_CASE( AssetHandleTest, LoadFailureCarriesTheReason )
 {
-    shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
+    shared_ptr<FakeAssetLoadOperation> pOperation = Util::createOperation();
     pOperation->_loadError                        = "disk read failed";
     pOperation->_pAsset                           = sw::make_shared<int32>( 7 );
     pOperation->_bHasCompletion                   = SW_TRUE;
@@ -234,7 +234,7 @@ SW_TEST_CASE( AssetHandleTest, MarkedOperationsNeverRunTheLoad )
 /** @brief [AssetHandleTest] 동기 시작은 부른 자리에서 끝낸다(워커로 넘기지 않아 로그가 그 자리에 남는다) */
 SW_TEST_CASE( AssetHandleTest, StartOnCallingThreadFinishesInPlace )
 {
-    shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
+    shared_ptr<FakeAssetLoadOperation> pOperation = Util::createOperation();
     AssetLoadOperation::startLoad( pOperation, ExecutionPlacement::CallingThread );
     SW_EXPECT_EQUAL( 1u, pOperation->_loadCount );
     SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
@@ -243,7 +243,7 @@ SW_TEST_CASE( AssetHandleTest, StartOnCallingThreadFinishesInPlace )
 /** @brief [AssetHandleTest] 비동기 시작도 같은 로드 작업이다 — 기다리면 끝나 있고, 본문은 한 번이다(워커와 기다리는 쪽 중 먼저 집은 하나) */
 SW_TEST_CASE( AssetHandleTest, AsyncStartRunsTheLoadOnce )
 {
-    shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
+    shared_ptr<FakeAssetLoadOperation> pOperation = Util::createOperation();
     AssetLoadOperation::startLoad( pOperation, ExecutionPlacement::Worker );
     pOperation->wait();
     SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
@@ -256,7 +256,7 @@ SW_TEST_CASE( AssetHandleTest, AsyncStartRunsTheLoadOnce )
  */
 SW_TEST_CASE( AssetHandleTest, DeterministicAsyncStartFinishesInPlace )
 {
-    shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
+    shared_ptr<FakeAssetLoadOperation> pOperation = Util::createOperation();
     {
         const test::ScopedDeterministicRunPolicy finishNow{ true };
         AssetLoadOperation::startLoad( pOperation, ExecutionPlacement::Worker );
@@ -270,7 +270,7 @@ SW_TEST_CASE( AssetHandleTest, DeterministicAsyncStartFinishesInPlace )
 /** @brief [AssetHandleTest] 완료 단계가 있으면 로드 뒤에도 Loading 이고, 펌프가 한 번 실행하면 Ready 다. 두 번째 펌프는 할 일이 없다 */
 SW_TEST_CASE( AssetHandleTest, CompletionRunsInThePoll )
 {
-    shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
+    shared_ptr<FakeAssetLoadOperation> pOperation = Util::createOperation();
     pOperation->_bHasCompletion                   = SW_TRUE;
     SW_EXPECT_FALSE( pOperation->runCompletionIfPending() ); // 로드 전에는 없다
 
@@ -291,7 +291,7 @@ SW_TEST_CASE( AssetHandleTest, CompletionRunsInThePoll )
 /** @brief [AssetHandleTest] 기다리는 쪽은 완료까지 그 자리에서 막고 실행한다 — 본문은 막아도 된다는 표시를 받는다 */
 SW_TEST_CASE( AssetHandleTest, WaitRunsTheCompletionBlocking )
 {
-    shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
+    shared_ptr<FakeAssetLoadOperation> pOperation = Util::createOperation();
     pOperation->_bHasCompletion                   = SW_TRUE;
     pOperation->wait();
     SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
@@ -313,7 +313,7 @@ SW_TEST_CASE( AssetHandleTest, CompletionFailureCarriesTheReason )
 /** @brief [AssetHandleTest] 완료가 있다면서 본문을 덮어쓰지 않은 종류는 실패하고 이유에 종류와 경로가 있다(조용히 Ready 가 되지 않는다) */
 SW_TEST_CASE( AssetHandleTest, MissingCompletionBodyFails )
 {
-    shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation( "game/x" );
+    shared_ptr<FakeAssetLoadOperation> pOperation = Util::createOperation( "game/x" );
     pOperation->_bHasCompletion                   = SW_TRUE;
     pOperation->_bUseBaseCompletion               = SW_TRUE;
     pOperation->wait();
@@ -389,7 +389,7 @@ SW_TEST_CASE( AssetHandleTest, WaitSleepsWhileAnotherThreadLoads )
     atomic<bool> bRelease{ false };
     atomic<bool> bWaited{ false };
 
-    shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
+    shared_ptr<FakeAssetLoadOperation> pOperation = Util::createOperation();
     pOperation->_pLoadEntered                     = &bEntered;
     pOperation->_pLoadRelease                     = &bRelease;
 
@@ -459,7 +459,7 @@ SW_TEST_CASE( AssetReadySetTest, EmptySetIsReady )
 /** @brief [AssetReadySetTest] 읽는 중이 하나라도 있으면 끝나지 않았고, 끝나면 세는 값이 따라온다 */
 SW_TEST_CASE( AssetReadySetTest, CountsFollowTheOperations )
 {
-    shared_ptr<FakeAssetLoadOperation> pLoading = Util::makeOperation();
+    shared_ptr<FakeAssetLoadOperation> pLoading = Util::createOperation();
     AssetReadySet                      readySet;
     readySet.add( FakeHandle{ Util::makeReady() } );
     readySet.add( FakeHandle{ pLoading } );

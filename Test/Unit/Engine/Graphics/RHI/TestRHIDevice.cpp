@@ -197,7 +197,7 @@ SW_TEST_CASE( RHIDeviceTest, BackendTypeNameQuery )
     for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
     {
         SW_EXPECT_EQUAL( string( info._pName ), string( RHI::getBackendTypeName( info._backend ) ) );
-        SW_EXPECT_TRUE( RHIAvailability::query( info._backend )._bGPUCulling == info._capabilities._bGPUCulling );
+        SW_EXPECT_TRUE( RHIAvailability::getStaticCapabilities( info._backend )._bGPUCulling == info._capabilities._bGPUCulling );
     }
     const RHIBackend outOfRange = static_cast<RHIBackend>( SW_COUNT_OF( RHIBackendInfoTable::kArrInfo ) );
     SW_EXPECT_EQUAL( string( "Unknown" ), string( RHI::getBackendTypeName( outOfRange ) ) );
@@ -225,19 +225,19 @@ SW_TEST_CASE( RHIDeviceTest, DefaultCapabilitiesGrantNothing )
  */
 SW_TEST_CASE( RHIDeviceTest, CapabilityMatrixNativeVsEmulated )
 {
-    const RHICapabilities dx12 = RHIAvailability::query( RHIBackend::DirectX12 );
+    const RHICapabilities dx12 = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX12 );
     SW_EXPECT_TRUE( dx12._bBindless != SW_FALSE );
     SW_EXPECT_TRUE( dx12._bNativeBindless != SW_FALSE );
 
-    const RHICapabilities dx11 = RHIAvailability::query( RHIBackend::DirectX11 );
+    const RHICapabilities dx11 = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX11 );
     SW_EXPECT_TRUE( dx11._bBindless != SW_FALSE );
     SW_EXPECT_TRUE( dx11._bNativeBindless == SW_FALSE );
 
-    const RHICapabilities gl = RHIAvailability::query( RHIBackend::OpenGL );
+    const RHICapabilities gl = RHIAvailability::getStaticCapabilities( RHIBackend::OpenGL );
     SW_EXPECT_TRUE( gl._bBindless != SW_FALSE );
     SW_EXPECT_TRUE( gl._bNativeBindless == SW_FALSE );
 
-    const RHICapabilities vk = RHIAvailability::query( RHIBackend::Vulkan );
+    const RHICapabilities vk = RHIAvailability::getStaticCapabilities( RHIBackend::Vulkan );
     SW_EXPECT_TRUE( vk._bBindless != SW_FALSE );
     SW_EXPECT_TRUE( vk._bNativeBindless != SW_FALSE );
 }

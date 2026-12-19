@@ -525,7 +525,7 @@ namespace sw
         return installAssetIndex( _pPackManager->getContentSource() );
     }
 
-    bool AssetManager::buildBaseIndexLayers( const ContentSource source, const vector<string>& listDomain, vector<AssetIndexLayer>& outListLayer ) const
+    bool AssetManager::tryMakeBaseIndexLayers( const ContentSource source, const vector<string>& listDomain, vector<AssetIndexLayer>& outListLayer ) const
     {
         outListLayer.clear();
         if ( source == ContentSource::Cooked )
@@ -584,7 +584,7 @@ namespace sw
         if ( bReuseSourceBase == false )
         {
             vector<AssetIndexLayer> listBase;
-            if ( buildBaseIndexLayers( source, _pPackManager->getMountedDomainsByPriority(), listBase ) == false )
+            if ( tryMakeBaseIndexLayers( source, _pPackManager->getMountedDomainsByPriority(), listBase ) == false )
                 return false;
             _listBaseIndexLayer    = std::move( listBase );
             _bSourceIndexBaseReady = source == ContentSource::Source ? SW_TRUE : SW_FALSE;

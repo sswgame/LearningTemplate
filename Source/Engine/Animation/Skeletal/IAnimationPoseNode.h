@@ -93,7 +93,7 @@ namespace sw
         IAnimationPoseSampler*       _pSampler{ nullptr };      ///< 입력 클립을 샘플하는 쪽
         const AnimationParameterSet* _pParameter{ nullptr };    ///< 노드가 읽는 상태 기계 파라미터(섞기 가중치 등)
         const Skeleton*              _pSkeleton{ nullptr };     ///< 평가하는 스켈레톤(부모 · 레퍼런스 포즈)
-        const vector<uint32>*        _pMirroredBone{ nullptr }; ///< 본마다 짝 본 번호(`SkeletonMirrorTable::buildBoneMap`) — 스켈레톤 옆 미러 표에서 만든다
+        const vector<uint32>*        _pMirroredBone{ nullptr }; ///< 본마다 짝 본 번호(`SkeletonMirrorTable::tryMakeBoneMap`) — 스켈레톤 옆 미러 표에서 만든다
     };
 } // namespace sw
 

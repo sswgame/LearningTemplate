@@ -40,7 +40,7 @@ namespace sw
          * @warning 원점 중심 볼록 도형에서만 맞는 판정입니다. 삼각형 중심이 곧 바깥 방향이라는 가정을
          *          씁니다. 오목하거나 원점을 품지 않는 기하를 넣으려면 이 함수를 쓰면 안 됩니다.
          */
-        void pushTriangle( vector<MeshVertex>& outList, const MeshBuildVertex& a, const MeshBuildVertex& b, const MeshBuildVertex& c )
+        void appendTriangle( vector<MeshVertex>& outList, const MeshBuildVertex& a, const MeshBuildVertex& b, const MeshBuildVertex& c )
         {
             const float3 faceNormal = ( b._position - a._position ).cross( c._position - a._position );
             if ( faceNormal.getLengthSquared() <= MathUtil::kEpsilon )
@@ -74,7 +74,7 @@ namespace sw
          * @details 큐브 면 · 실린더 뚜껑 · 원뿔 밑면처럼 실제로 평평한 곳에 씁니다. 곡면에 쓰면
          *          면마다 노멀이 뚝뚝 끊겨 각져 보입니다.
          */
-        void pushFlatTriangle( vector<MeshVertex>& outList, const float3& a, const float3& b, const float3& c )
+        void appendFlatTriangle( vector<MeshVertex>& outList, const float3& a, const float3& b, const float3& c )
         {
             float3 normal = ( b - a ).cross( c - a );
             if ( normal.getLengthSquared() <= MathUtil::kEpsilon )
@@ -84,9 +84,9 @@ namespace sw
             const float3 centroid   = ( a + b + c ) * ( 1.0f / 3.0f );
             const float3 faceNormal = ( normal.dot( centroid ) > 0.0f ) ? normal : ( normal * -1.0f );
 
-            pushTriangle( outList, MeshBuildVertex{ a, faceNormal, planarUV( a, faceNormal ) },
-                          MeshBuildVertex{ b, faceNormal, planarUV( b, faceNormal ) },
-                          MeshBuildVertex{ c, faceNormal, planarUV( c, faceNormal ) } );
+            appendTriangle( outList, MeshBuildVertex{ a, faceNormal, planarUV( a, faceNormal ) },
+                            MeshBuildVertex{ b, faceNormal, planarUV( b, faceNormal ) },
+                            MeshBuildVertex{ c, faceNormal, planarUV( c, faceNormal ) } );
         }
 
         /** @brief 원점 중심 도형의 바깥 방향입니다. 길이가 0 이면 +Y 로 둡니다(극에서만 생깁니다). */
@@ -129,7 +129,7 @@ namespace sw
         }
 
         /** @brief 옆면 조각을 두 삼각형으로 냅니다. 노멀은 축을 뺀 방사 방향입니다. 위치를 그대로 정규화하면 위아래로 기웁니다. */
-        void pushRevolvedSide( vector<MeshVertex>& outList, const RevolvedQuad& quad, uint32 slice, uint32 sliceCount, float32 vUpper, float32 vLower )
+        void appendRevolvedSide( vector<MeshVertex>& outList, const RevolvedQuad& quad, uint32 slice, uint32 sliceCount, float32 vUpper, float32 vLower )
         {
             const float3          side0 = float3{ quad._lower0._x, 0.0f, quad._lower0._z }.normalize();
             const float3          side1 = float3{ quad._lower1._x, 0.0f, quad._lower1._z }.normalize();
@@ -137,8 +137,8 @@ namespace sw
             const MeshBuildVertex sideLower1{ quad._lower1, side1, revolvedUV( slice + 1, sliceCount, vLower ) };
             const MeshBuildVertex sideUpper0{ quad._upper0, side0, revolvedUV( slice, sliceCount, vUpper ) };
             const MeshBuildVertex sideUpper1{ quad._upper1, side1, revolvedUV( slice + 1, sliceCount, vUpper ) };
-            pushTriangle( outList, sideLower0, sideUpper0, sideLower1 );
-            pushTriangle( outList, sideLower1, sideUpper0, sideUpper1 );
+            appendTriangle( outList, sideLower0, sideUpper0, sideLower1 );
+            appendTriangle( outList, sideLower1, sideUpper0, sideUpper1 );
         }
 
         /** @brief 구의 (stack, slice) 꼭짓점입니다. UV 는 위도 · 경도 그대로 편다. 구에 평면 투영을 쓰면 극 근처가 뭉개진다. */
@@ -209,7 +209,7 @@ namespace sw
         }
 
         /** @brief 잔디 잎의 정점 하나를 넣습니다. 색은 흰색입니다. */
-        void pushGrassVertex( vector<MeshVertex>& outList, const float3& normal, const float3& position, float32 u, float32 v )
+        void appendGrassVertex( vector<MeshVertex>& outList, const float3& normal, const float3& position, float32 u, float32 v )
         {
             outList.push_back( MeshVertex::make( position, normal, float2{ u, v }, float4{ 1.0f, 1.0f, 1.0f, 1.0f } ) );
         }
@@ -237,7 +237,7 @@ namespace sw
         listVert.reserve( 36 );
 
         // 면마다 색을 달리한다. 어느 면을 보고 있는지가 그림에서 바로 읽혀야 검증이 된다.
-        // 노멀 · UV 는 `pushFlatTriangle` 이 면에서 만든다.
+        // 노멀 · UV 는 `appendFlatTriangle` 이 면에서 만든다.
         struct CubeFace
         {
             float3 _corner0;
@@ -265,8 +265,8 @@ namespace sw
         for ( const CubeFace& face : arrFace )
         {
             const size_t firstVertex = listVert.size();
-            pushFlatTriangle( listVert, face._corner0, face._corner1, face._corner2 );
-            pushFlatTriangle( listVert, face._corner0, face._corner2, face._corner3 );
+            appendFlatTriangle( listVert, face._corner0, face._corner1, face._corner2 );
+            appendFlatTriangle( listVert, face._corner0, face._corner2, face._corner3 );
             // 면 색은 노멀에서 뽑은 음영 대신 이 색을 쓴다. 큐브는 면별 색이 곧 검증 수단이다.
             for ( size_t slot = firstVertex; slot < listVert.size(); ++slot )
             {
@@ -287,7 +287,7 @@ namespace sw
          * @brief 원점 중심 UV 구입니다(지름 1). @p stackCount 는 위아래 분할 수(2 이상), @p sliceCount 는 둘레 분할 수(3 이상)입니다.
          * @details 큐브 하나만으로는 검증이 부족합니다. 삼각형이 12개뿐이고 면이 축에 정렬돼 있어서 래스터화, 보간, 컬링 어느 것도 제대로 검증하지 못합니다.
          */
-        shared_ptr<Mesh> buildSphere( const uint32 stackCount, const uint32 sliceCount )
+        shared_ptr<Mesh> createBuiltinSphere( const uint32 stackCount, const uint32 sliceCount )
         {
             shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
             vector<MeshVertex> listVert;
@@ -305,9 +305,9 @@ namespace sw
                     // 구의 노멀은 원점 기준 방향 그대로다. 면 노멀을 쓰면 각져 보인다.
                     // 극에서는 한 쪽이 한 점으로 모여 퇴화 삼각형이 된다. 그건 넣지 않는다.
                     if ( stack != 0 )
-                        pushTriangle( listVert, topLeft, bottomLeft, topRight );
+                        appendTriangle( listVert, topLeft, bottomLeft, topRight );
                     if ( stack + 1 != stackCount )
-                        pushTriangle( listVert, topRight, bottomLeft, bottomRight );
+                        appendTriangle( listVert, topRight, bottomLeft, bottomRight );
                 }
             }
 
@@ -316,7 +316,7 @@ namespace sw
         }
 
         /** @brief 원점 중심 실린더입니다(지름 1, 높이 1). 옆면과 위아래 뚜껑으로 이루어집니다. */
-        shared_ptr<Mesh> buildCylinder( const uint32 sliceCount )
+        shared_ptr<Mesh> createBuiltinCylinder( const uint32 sliceCount )
         {
             shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
             vector<MeshVertex> listVert;
@@ -326,12 +326,12 @@ namespace sw
             constexpr float32 kHalfY  = 0.5f;
             for ( uint32 slice = 0; slice < sliceCount; ++slice )
             {
-                // 옆면 UV: u 는 둘레, v 는 높이. 뚜껑은 평면 투영이라 `pushFlatTriangle` 이 알아서 한다.
+                // 옆면 UV: u 는 둘레, v 는 높이. 뚜껑은 평면 투영이라 `appendFlatTriangle` 이 알아서 한다.
                 const RevolvedQuad quad = makeRevolvedQuad( slice, sliceCount, kRadius, kHalfY );
-                pushRevolvedSide( listVert, quad, slice, sliceCount, 0.0f, 1.0f );
+                appendRevolvedSide( listVert, quad, slice, sliceCount, 0.0f, 1.0f );
                 // 뚜껑은 실제로 평평하다. 면 노멀(±Y)이 맞다.
-                pushFlatTriangle( listVert, float3{ 0.0f, kHalfY, 0.0f }, quad._upper0, quad._upper1 );
-                pushFlatTriangle( listVert, float3{ 0.0f, -kHalfY, 0.0f }, quad._lower1, quad._lower0 );
+                appendFlatTriangle( listVert, float3{ 0.0f, kHalfY, 0.0f }, quad._upper0, quad._upper1 );
+                appendFlatTriangle( listVert, float3{ 0.0f, -kHalfY, 0.0f }, quad._lower1, quad._lower0 );
             }
 
             mesh->setTriangleListWelded( std::move( listVert ) );
@@ -339,7 +339,7 @@ namespace sw
         }
 
         /** @brief 원점 중심 캡슐입니다(지름 1, 원통부 높이 1). 반구, 옆면, 반구로 이루어집니다. */
-        shared_ptr<Mesh> buildCapsule( const uint32 stackCount, const uint32 sliceCount )
+        shared_ptr<Mesh> createBuiltinCapsule( const uint32 stackCount, const uint32 sliceCount )
         {
             shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
             vector<MeshVertex> listVert;
@@ -353,7 +353,7 @@ namespace sw
             for ( uint32 slice = 0; slice < sliceCount; ++slice )
             {
                 // 원통부의 v 는 [0.25, 0.75] 를 쓴다. 위아래 반구가 나머지 절반을 나눠 갖는다.
-                pushRevolvedSide( listVert, makeRevolvedQuad( slice, sliceCount, kRadius, kHalfY ), slice, sliceCount, 0.25f, 0.75f );
+                appendRevolvedSide( listVert, makeRevolvedQuad( slice, sliceCount, kRadius, kHalfY ), slice, sliceCount, 0.25f, 0.75f );
 
                 for ( uint32 stack = 0; stack < stackCount; ++stack )
                 {
@@ -367,15 +367,15 @@ namespace sw
                         const MeshBuildVertex farRight  = makeCapVertex( shape, stack + 1, slice + 1, bTop );
                         if ( bTop )
                         {
-                            pushTriangle( listVert, nearLeft, farLeft, nearRight );
+                            appendTriangle( listVert, nearLeft, farLeft, nearRight );
                             if ( stack + 1 != stackCount )
-                                pushTriangle( listVert, nearRight, farLeft, farRight );
+                                appendTriangle( listVert, nearRight, farLeft, farRight );
                         }
                         else
                         {
-                            pushTriangle( listVert, nearLeft, nearRight, farLeft );
+                            appendTriangle( listVert, nearLeft, nearRight, farLeft );
                             if ( stack + 1 != stackCount )
-                                pushTriangle( listVert, nearRight, farRight, farLeft );
+                                appendTriangle( listVert, nearRight, farRight, farLeft );
                         }
                     }
                 }
@@ -386,7 +386,7 @@ namespace sw
         }
 
         /** @brief 원점 중심 원뿔입니다(밑지름 1, 높이 1). 옆면과 밑면으로 이루어집니다. */
-        shared_ptr<Mesh> buildCone( const uint32 sliceCount )
+        shared_ptr<Mesh> createBuiltinCone( const uint32 sliceCount )
         {
             shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
             vector<MeshVertex> listVert;
@@ -409,12 +409,12 @@ namespace sw
                 // 꼭짓점의 노멀은 정의되지 않는다. 양옆 노멀의 평균을 쓴다(관례). UV 도 같은 이유로 중간이다.
                 const float3  apexNormal = ( sideNormal0 + sideNormal1 ).normalize();
                 const float32 apexU      = ( static_cast<float32>( slice ) + 0.5f ) / static_cast<float32>( sliceCount );
-                pushTriangle( listVert, MeshBuildVertex{
-                                            base0, sideNormal0, revolvedUV( slice, sliceCount, 1.0f )
+                appendTriangle( listVert, MeshBuildVertex{
+                                              base0, sideNormal0, revolvedUV( slice, sliceCount, 1.0f )
                 },
-                              MeshBuildVertex{ apex, apexNormal, float2{ apexU, 0.0f } }, MeshBuildVertex{ base1, sideNormal1, revolvedUV( slice + 1, sliceCount, 1.0f ) } );
+                                MeshBuildVertex{ apex, apexNormal, float2{ apexU, 0.0f } }, MeshBuildVertex{ base1, sideNormal1, revolvedUV( slice + 1, sliceCount, 1.0f ) } );
                 // 밑면은 실제로 평평하다. 면 노멀(-Y)이 맞다.
-                pushFlatTriangle( listVert, float3{ 0.0f, -kHalfY, 0.0f }, base1, base0 );
+                appendFlatTriangle( listVert, float3{ 0.0f, -kHalfY, 0.0f }, base1, base0 );
             }
 
             mesh->setTriangleListWelded( std::move( listVert ) );
@@ -422,7 +422,7 @@ namespace sw
         }
 
         /** @brief 원점 중심 단위 2D 쿼드입니다(범위 [-0.5,0.5]). XY 평면이라 화면을 마주 봅니다. */
-        shared_ptr<Mesh> buildRect()
+        shared_ptr<Mesh> createBuiltinQuad()
         {
             shared_ptr<Mesh>   mesh     = Mesh::create( MeshCPUAccess::Keep );
             vector<MeshVertex> listVert = {
@@ -442,11 +442,11 @@ namespace sw
          * @details 앞면은 -Z 를 향합니다. 카메라의 기본 방향(+Z 를 보고 화면 오른쪽이 +X, 위가 +Y)이 마주 보는 면이고 2D 게임의 화면입니다.
          *          그 면의 u 는 +X 로 늘어납니다. 뒷면(+Z 를 향하며, -Z 를 보는 카메라가 봅니다. 씬의 기본 GameCamera 가 그렇습니다)은 u 가 -X 로 늘어 글자가
          *          뒤집히지 않습니다. v 는 두 면 모두 위가 0 입니다.
-         *          주의: 스프라이트에 3D 쿼드(`buildRect`, +Z 한 면, u 가 +X)를 쓰지 마십시오. 그 면은 -Z 를 보는 카메라에서만 보이는데
+         *          주의: 스프라이트에 3D 쿼드(`createBuiltinQuad`, +Z 한 면, u 가 +X)를 쓰지 마십시오. 그 면은 -Z 를 보는 카메라에서만 보이는데
          *          그 카메라의 화면 오른쪽은 -X 라서 모든 스프라이트가 좌우로 뒤집혀 그려지고, 2D 카메라(+Z 를 봄)에서는 후면 컬링으로
          *          아예 사라집니다. 유니티 스프라이트도 양면입니다(Cull Off). 투명 패스는 후면을 걸러 내므로 한 시점에서는 한 면만 그려집니다.
          */
-        shared_ptr<Mesh> buildSpriteQuad()
+        shared_ptr<Mesh> createBuiltinSprite()
         {
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             // 감김은 이 엔진의 앞면 규약((b - a) x (c - a) 가 그 면의 노멀)을 따른다. 앞 · 뒷면의 u 방향은 `makeSpriteVertex` 주석.
@@ -517,7 +517,7 @@ namespace sw
          * @details 잎은 양면(두 감김)입니다. 패스의 후면 컬링 아래에서도 어느 쪽에서나 보입니다. 노멀은 잎 면보다 위쪽으로 기울여(풀밭이 하늘
          *          빛을 받는 흔한 근사) 양면이 같은 빛을 받습니다. 잎 배치는 고정 시드를 쓰므로 늘 같은 풀 포기가 나옵니다.
          */
-        shared_ptr<Mesh> buildGrassClump( const uint32 bladeCount )
+        shared_ptr<Mesh> createBuiltinGrassClump( const uint32 bladeCount )
         {
             // 고정 씨앗 — 포기 모양이 실행마다 같아야 스크린샷이 비교된다.
             DeterministicRandom32 random{ 0x2545F491u };
@@ -553,18 +553,18 @@ namespace sw
                     const float32 v0 = 1.0f - static_cast<float32>( node ) / static_cast<float32>( kSegmentCount );
                     const float32 v1 = 1.0f - static_cast<float32>( node + 1 ) / static_cast<float32>( kSegmentCount );
                     // 앞면과 뒷면(감김을 뒤집은 같은 삼각형) — 끝 마디는 폭이 0 이라 삼각형 하나가 납작해지지만 그대로 둔다(넓이 0 은 그려지지 않는다).
-                    pushGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
-                    pushGrassVertex( listVertex, normal, arrLeft[node + 1], 0.0f, v1 );
-                    pushGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
-                    pushGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
-                    pushGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
-                    pushGrassVertex( listVertex, normal, arrRight[node], 1.0f, v0 );
-                    pushGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
-                    pushGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
-                    pushGrassVertex( listVertex, normal, arrLeft[node + 1], 0.0f, v1 );
-                    pushGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
-                    pushGrassVertex( listVertex, normal, arrRight[node], 1.0f, v0 );
-                    pushGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
+                    appendGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
+                    appendGrassVertex( listVertex, normal, arrLeft[node + 1], 0.0f, v1 );
+                    appendGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
+                    appendGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
+                    appendGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
+                    appendGrassVertex( listVertex, normal, arrRight[node], 1.0f, v0 );
+                    appendGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
+                    appendGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
+                    appendGrassVertex( listVertex, normal, arrLeft[node + 1], 0.0f, v1 );
+                    appendGrassVertex( listVertex, normal, arrLeft[node], 0.0f, v0 );
+                    appendGrassVertex( listVertex, normal, arrRight[node], 1.0f, v0 );
+                    appendGrassVertex( listVertex, normal, arrRight[node + 1], 1.0f, v1 );
                 }
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
@@ -572,7 +572,7 @@ namespace sw
             return mesh;
         }
 
-        using PrimitiveBuildFunction = shared_ptr<Mesh> ( * )();
+        using PrimitiveCreateFunction = shared_ptr<Mesh> ( * )();
 
         constexpr uint32 kSphereStackCount  = 12; ///< 구의 위아래 분할 수
         constexpr uint32 kCapsuleStackCount = 6;  ///< 캡슐 반구 하나의 위아래 분할 수
@@ -580,26 +580,26 @@ namespace sw
         constexpr uint32 kGrassBladeCount   = 8;  ///< 풀 포기의 잎 수
 
         /** @brief 내장 도형 생성 함수입니다. 차례는 이름 표(`MeshAssetFormat::kArrBuiltinName`)와 같다 — 이름을 더하고 함수를 빠뜨리면 컴파일이 멈춘다. */
-        constexpr PrimitiveBuildFunction kArrPrimitiveBuild[] = {
+        constexpr PrimitiveCreateFunction kArrPrimitiveCreate[] = {
             &PrimitiveMeshBuilder::createUnitCube, // Cube
-            &buildRect,                            // Quad
-            &buildSpriteQuad,                      // Sprite
+            &createBuiltinQuad,                    // Quad
+            &createBuiltinSprite,                  // Sprite
             []
         { return PrimitiveMeshBuilder::createPlane(); }, // Plane
             []
         { return PrimitiveMeshBuilder::createPlane( PrimitiveMeshBuilder::kDensePlaneSegmentCount ); }, // PlaneDense
             []
-        { return buildSphere( kSphereStackCount, kRoundSliceCount ); }, // Sphere
+        { return createBuiltinSphere( kSphereStackCount, kRoundSliceCount ); }, // Sphere
             []
-        { return buildCylinder( kRoundSliceCount ); }, // Cylinder
+        { return createBuiltinCylinder( kRoundSliceCount ); }, // Cylinder
             []
-        { return buildCapsule( kCapsuleStackCount, kRoundSliceCount ); }, // Capsule
+        { return createBuiltinCapsule( kCapsuleStackCount, kRoundSliceCount ); }, // Capsule
             []
-        { return buildCone( kRoundSliceCount ); }, // Cone
+        { return createBuiltinCone( kRoundSliceCount ); }, // Cone
             []
-        { return buildGrassClump( kGrassBladeCount ); }, // GrassClump
+        { return createBuiltinGrassClump( kGrassBladeCount ); }, // GrassClump
         };
-        static_assert( SW_COUNT_OF( kArrPrimitiveBuild ) == SW_COUNT_OF( MeshAssetFormat::kArrBuiltinName ), "내장 도형 이름마다 생성 함수가 하나다" );
+        static_assert( SW_COUNT_OF( kArrPrimitiveCreate ) == SW_COUNT_OF( MeshAssetFormat::kArrBuiltinName ), "내장 도형 이름마다 생성 함수가 하나다" );
 
         /**
          * @brief 프리미티브 id 의 이름 표 칸입니다. 모르면 nullptr 입니다.
@@ -627,7 +627,7 @@ namespace sw
         if ( pName == nullptr )
             return {};
 
-        shared_ptr<Mesh> pMesh = kArrPrimitiveBuild[pName - MeshAssetFormat::kArrBuiltinName]();
+        shared_ptr<Mesh> pMesh = kArrPrimitiveCreate[pName - MeshAssetFormat::kArrBuiltinName]();
         if ( pMesh == nullptr )
             return pMesh;
         vector<MeshVertex> listVertex = pMesh->getCPUView().getVertices();

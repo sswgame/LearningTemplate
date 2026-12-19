@@ -413,7 +413,7 @@ namespace sw::editor
         // 미리보기 씬은 플레이하지 않는다(틱만) — 재생은 이 창이 시작한다.
         if ( bUnsaved && _pDocument->isEditable() )
         {
-            const shared_ptr<const VFXEffectDef> pEdited = VFXEffectDef::makeFromXMLText( _pDocument->getText(), assetPath );
+            const shared_ptr<const VFXEffectDef> pEdited = VFXEffectDef::createFromXMLText( _pDocument->getText(), assetPath );
             if ( pEdited == nullptr )
             {
                 _status = SW_LOCKEY( "EdStatus", "VFXEditedValueInvalid" );

@@ -61,8 +61,8 @@ namespace sw
              * @brief 쓰기 옵션대로 @p doc 의 루트 객체를 채웁니다. 버전 머리는 첫 키 `_schemaVersion` 이다.
              * @return 모르는 칸 다시 싣기(`SerializeWriteParams::withUnknown`)를 받으면 오류입니다. 텍스트 형식은 그 바이트를 실을 자리가 없다.
              */
-            [[nodiscard]] static expected<void> buildDocument( JSONDocument& doc, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params,
-                                                               const SerializeContext& context )
+            [[nodiscard]] static expected<void> writeJSONDocument( JSONDocument& doc, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params,
+                                                                   const SerializeContext& context )
             {
                 if ( params.getUnknown() != nullptr )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "kept unknown fields are written only by BinarySerializer", typeInfo._name.c_str() } );
@@ -214,7 +214,7 @@ namespace sw
                         return; // 널 원소는 배열에 넣지 않는다
                     // 맡아 둔 원소(모르는 타입)는 읽은 원문 그대로 다시 쓴다.
                     SerializeContext::OpaqueElementView opaque{};
-                    if ( _context.queryOpaqueElement( pObject, opaque ) && opaque._format == SerializeFormat::JSON )
+                    if ( _context.tryGetOpaqueElement( pObject, opaque ) && opaque._format == SerializeFormat::JSON )
                     {
                         JSONDocument rawDoc;
                         if ( rawDoc.tryParse( opaque._text ) )
@@ -584,7 +584,7 @@ namespace sw
     expected<string> JSONSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params, const SerializeContext& context )
     {
         JSONDocument         doc;
-        const expected<void> built = JSONSerializerInternal::buildDocument( doc, pInstance, typeInfo, params, context );
+        const expected<void> built = JSONSerializerInternal::writeJSONDocument( doc, pInstance, typeInfo, params, context );
         if ( built.has_value() == false )
             return unexpected( built.error() );
         return JSONSerializerInternal::dumpDocument( doc, typeInfo, JSONSerializerInternal::toDumpIndent( params ) );
@@ -667,7 +667,7 @@ namespace sw
                                      const SerializeContext& context )
     {
         JSONDocument         doc;
-        const expected<void> built = JSONSerializerInternal::buildDocument( doc, pInstance, typeInfo, params, context );
+        const expected<void> built = JSONSerializerInternal::writeJSONDocument( doc, pInstance, typeInfo, params, context );
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "JSONSerializer.NotWritten", "%# was not written: %#", absPath.c_str(), built.error() );

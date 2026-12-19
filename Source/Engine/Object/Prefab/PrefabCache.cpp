@@ -214,7 +214,7 @@ namespace sw
         static constexpr AssetRetention kRetention = AssetRetention::Strong;
 
         static string                          makeKey( string_view path ) { return PrefabCache::makeCacheKey( path ); }
-        static shared_ptr<PrefabLoadOperation> makeOperation( string_view path, PrefabCache* pCache ) { return sw::make_shared<PrefabLoadOperation>( pCache, path ); }
+        static shared_ptr<PrefabLoadOperation> createOperation( string_view path, PrefabCache* pCache ) { return sw::make_shared<PrefabLoadOperation>( pCache, path ); }
         static void                            joinLoading( PrefabLoadOperation& /*operation*/, PrefabCache* /*pCache*/ ) {}
         static bool                            acceptLive( ValueType& /*live*/, PrefabCache* /*pCache*/ ) { return true; }
     };

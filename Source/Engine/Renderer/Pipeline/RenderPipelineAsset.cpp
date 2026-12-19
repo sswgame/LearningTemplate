@@ -245,7 +245,7 @@ namespace sw
         { return pass._bTemporalJitter != SW_FALSE; }, "temporal jitter pass" );
     }
 
-    vector<RenderGraphResourceAccess> RenderPipelineAsset::buildFramePassAccesses( const RenderGraphPassDesc& pass ) const
+    vector<RenderGraphResourceAccess> RenderPipelineAsset::makeFramePassAccesses( const RenderGraphPassDesc& pass ) const
     {
         // 규칙은 여기 한 곳이다 — 입력은 읽기(SRV), 출력은 버퍼면 UAV · 텍스처면 렌더 타깃(깊이 히스토리 복사 같은 그리기), 규칙 밖은 세 목록(언리얼 RDG 패스 파라미터의 접근 하나).
         vector<RenderGraphResourceAccess> listAccess;
@@ -2123,7 +2123,7 @@ namespace sw
             /**
              * @brief 4) 뷰 그래프와 프레임 그래프를 패스 서술만으로 한 번 컴파일한다 — 순환(앞 패스가 뒤 패스의 출력을 읽고 뒤 패스가 앞 패스의 출력을 읽는다)은 첫 프레임 로그가 아니라 로드 오류다.
              * @details 모든 패스를 켠 그래프다(뷰마다 꺼지는 패스는 간선을 줄일 뿐이라 켠 그래프에 없던 순환이 생기지 않는다). 접근은 실행과 같은 규칙이다 — 뷰 패스는 입력 읽기 · 출력과 깊이 첨부 쓰기
-             *          (읽고 쓰는 첨부는 쓰기 하나), 프레임 패스는 `buildFramePassAccesses` 와 자원 수명 선언. 패스 종류가 스스로 거는 엔진 자원과 모듈 확장 패스는 코드의 것이라 들지 않는다
+             *          (읽고 쓰는 첨부는 쓰기 하나), 프레임 패스는 `makeFramePassAccesses` 와 자원 수명 선언. 패스 종류가 스스로 거는 엔진 자원과 모듈 확장 패스는 코드의 것이라 들지 않는다
              *          (실행의 그래프 묶기가 같은 컴파일을 다시 본다). 언리얼 RDG 가 개발 빌드에서 그래프를 즉시 검증하는 자리다.
              */
             static uint32 validateGraphsCompile( const RenderPipelineAsset& asset, string_view sourcePath )
@@ -2171,7 +2171,7 @@ namespace sw
                     for ( uint32 index = 0; index < static_cast<uint32>( desc._listFramePass.size() ); ++index )
                     {
                         const RenderGraphPassDesc& pass = desc._listFramePass[index];
-                        (void)frameGraph.addPass( pass._name, asset.buildFramePassAccesses( pass ), RenderGraphPassExecuteFn{}, pass._queue, index );
+                        (void)frameGraph.addPass( pass._name, asset.makeFramePassAccesses( pass ), RenderGraphPassExecuteFn{}, pass._queue, index );
                     }
                     if ( frameGraph.compile() == false )
                     {

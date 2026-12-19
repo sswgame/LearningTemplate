@@ -144,7 +144,7 @@ namespace sw
             Memory::secureZero( _bytes.data(), _bytes.size() );
     }
 
-    Archive Archive::createReadView() const
+    Archive Archive::makeReadView() const
     {
         Archive view( getData(), _dataSize );
         view._offset = _offset;

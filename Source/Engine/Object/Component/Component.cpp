@@ -361,7 +361,7 @@ namespace sw
         { self.registerSubTick( group, subTickID, phase, priority, interval ); } ) ) )
             return makeTickHandle( subTickID );
 
-        if ( SubTickInfo* pInfo = VectorUtil::findBy<&SubTickInfo::_subTickID>( _listSubTick, subTickID ) )
+        if ( SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID ) )
         {
             pInfo->_interval = interval;
             pInfo->_group    = group;
@@ -374,7 +374,7 @@ namespace sw
             return makeTickHandle( subTickID );
         }
 
-        SubTickInfo newInfo{};
+        SubTickRecord newInfo{};
         newInfo._subTickID = subTickID;
         newInfo._interval  = interval;
         newInfo._group     = group;
@@ -405,7 +405,7 @@ namespace sw
         { (void)self.unregisterSubTick( subTickID ); } ) ) )
             return true;
 
-        const optional<size_t> index = VectorUtil::findIndexBy<&SubTickInfo::_subTickID>( _listSubTick, subTickID );
+        const optional<size_t> index = VectorUtil::findIndexBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
         if ( index.has_value() == false )
             return false;
         _listSubTick.erase( _listSubTick.begin() + static_cast<ptrdiff_t>( *index ) );
@@ -433,13 +433,13 @@ namespace sw
         { (void)self.addPrerequisite( subTickID, prerequisiteHandle, kind ); } ) ) )
             return true;
 
-        SubTickInfo* pInfo = VectorUtil::findBy<&SubTickInfo::_subTickID>( _listSubTick, subTickID );
+        SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
         if ( pInfo == nullptr )
         {
             if ( subTickID != 0 )
                 return false;
             // 주 틱 칸은 맨 앞에 둔다. `forEachSubTick` · `hasTickJobs` 가 앞 한 칸만 보고 건너뛴다.
-            _listSubTick.insert( _listSubTick.begin(), SubTickInfo{} );
+            _listSubTick.insert( _listSubTick.begin(), SubTickRecord{} );
             pInfo = &_listSubTick.front();
         }
         for ( SubTickPrerequisite& prerequisite : pInfo->_listPrerequisite )
@@ -467,7 +467,7 @@ namespace sw
         { (void)self.removePrerequisite( subTickID, prerequisiteHandle ); } ) ) ) // 미룬 제거 — 그때 이미 빠졌으면 할 일이 없다
             return true;
 
-        for ( SubTickInfo& info : _listSubTick )
+        for ( SubTickRecord& info : _listSubTick )
         {
             if ( info._subTickID != subTickID )
                 continue;
@@ -497,7 +497,7 @@ namespace sw
         { self.setSubTickActive( subTickID, bActive ); } ) ) )
             return;
 
-        if ( SubTickInfo* pInfo = VectorUtil::findBy<&SubTickInfo::_subTickID>( _listSubTick, subTickID ) )
+        if ( SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID ) )
         {
             pInfo->_bActive = bActive ? SW_TRUE : SW_FALSE;
             if ( _pOwner != nullptr )
@@ -507,13 +507,13 @@ namespace sw
 
     const vector<SubTickPrerequisite>* Component::findTickPrerequisites( uint32 subTickID ) const
     {
-        const SubTickInfo* pInfo = VectorUtil::findBy<&SubTickInfo::_subTickID>( _listSubTick, subTickID );
+        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
         return pInfo != nullptr ? &pInfo->_listPrerequisite : nullptr;
     }
 
     bool Component::isSubTickActiveSlow( uint32 subTickID ) const
     {
-        const SubTickInfo* pInfo = VectorUtil::findBy<&SubTickInfo::_subTickID>( _listSubTick, subTickID );
+        const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID );
         return pInfo != nullptr && pInfo->isRunnable();
     }
 
@@ -528,7 +528,7 @@ namespace sw
             return;
         }
         // 틱 중에는 목록의 모양이 얼어 있다(구조 변경은 미룬다) — 다른 워커가 원소의 원자 칸만 쓴다.
-        if ( SubTickInfo* pInfo = VectorUtil::findBy<&SubTickInfo::_subTickID>( _listSubTick, subTickID ) )
+        if ( SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _listSubTick, subTickID ) )
             pInfo->setRunnable( bRunnable );
     }
 

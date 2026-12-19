@@ -110,7 +110,7 @@ namespace sw
         HardwareDetectionInternal::applyMemoryLimit( result, Process::readMemoryLimit() );
         HardwareDetectionInternal::probeAdapter( result );
         result._platformName    = build::kPlatformName;
-        result._rhiCapabilities = RHIAvailability::query( RHIAvailability::getPlatformDefaultBackend() );
+        result._rhiCapabilities = RHIAvailability::getStaticCapabilities( RHIAvailability::getPlatformDefaultBackend() );
         return result;
     }
 } // namespace sw

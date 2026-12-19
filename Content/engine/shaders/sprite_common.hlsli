@@ -27,7 +27,7 @@ struct SpriteFrame
 
 /**
  * @brief 인스턴스의 UV 사각형(아틀라스 프레임)을 얹은 UV 입니다. 머티리얼의 uvRect 는 픽셀 단계가 그 위에 얹는다(computeMaterialUv).
- * @details 사각형의 UV 는 메시의 것이다(내장 도형 "Sprite", `PrimitiveMeshBuilder.cpp` 의 `buildSpriteQuad`. 양면이고 면마다 u 의 방향이 달라 어느 쪽에서 봐도 뒤집히지 않는다).
+ * @details 사각형의 UV 는 메시의 것이다(내장 도형 "Sprite", `PrimitiveMeshBuilder.cpp` 의 `createBuiltinSprite`. 양면이고 면마다 u 의 방향이 달라 어느 쪽에서 봐도 뒤집히지 않는다).
  *          위치에서 지어내면(u = x + 0.5) 그 u 는 이 사각형이 보이는 쪽 카메라에서 화면 왼쪽으로 늘어 모든 스프라이트가 좌우로 뒤집힌다.
  *          머티리얼은 픽셀 단계에서만 읽는다(binding.hlsli SW_MATERIAL: 두 단계가 읽으면 GL 이 링크를 거절한다). 둘 다 아핀이라 정점에서 한 것과 픽셀에서 한 것이 같다.
  *          합성은 "머티리얼 사각형 안의 인스턴스 사각형" 이다. 프레임 · 색은 머티리얼 인스턴스가 아니라 인스턴스에 실려 같은 텍스처의 스프라이트가 한 배치로 남는다.

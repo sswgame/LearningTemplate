@@ -117,11 +117,11 @@ namespace sw
                 return _moduleReload.initialize( targetMask, pProgram, host, moduleLibraryHost, _fileWatch, outCatalog, outResolution );
             }
 
-            unique_ptr<IGameModuleLoader> makeGameModuleLoader( IHostLoop& loop ) override
+            unique_ptr<IGameModuleLoader> createGameModuleLoader( IHostLoop& loop ) override
             {
                 return make_unique<DynamicGameModuleLoader>( loop, getReloadManager() );
             }
-            unique_ptr<IHostModule> makeEditorHostModule( IHostLoop& loop ) override
+            unique_ptr<IHostModule> createEditorHostModule( IHostLoop& loop ) override
             {
                 // 에디터 호스트 모듈은 클라이언트 전용 소스에 있다(`Host/Client/`). 전용 서버에는 그 부분이 없다.
                 IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find();
@@ -130,7 +130,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "HostDevLayer.EnableEditorNeedsClient", "-EnableEditor needs the client part of the dev tools, which this host does not build" );
                     return nullptr;
                 }
-                return pClientPart->makeEditorHostModule( loop, *_pEngine, getReloadManager() );
+                return pClientPart->createEditorHostModule( loop, *_pEngine, getReloadManager() );
             }
             Subscription addOnBeforeReloadBatch( BeforeReloadBatchDelegate onBeforeBatch ) override { return _moduleReload.addOnBeforeReloadBatch( onBeforeBatch ); }
             void         requestReload( const utf8* pModuleName ) override { _moduleReload.requestReload( pModuleName ); }
@@ -138,12 +138,12 @@ namespace sw
 #else
             // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`ModuleReload/` 를 짓지 않는다) — 루프는 정적 적재기로 링크된 표를 쓴다.
             bool                          initializeModuleReload( uint8, const ProgramModule*, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override { return true; }
-            unique_ptr<IGameModuleLoader> makeGameModuleLoader( IHostLoop& /*loop*/ ) override
+            unique_ptr<IGameModuleLoader> createGameModuleLoader( IHostLoop& /*loop*/ ) override
             {
                 internal::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 정적 구성의 루프는 정적 적재기를 직접 든다(`HostLaunch::makeHostLoop`)
                 return nullptr;
             }
-            unique_ptr<IHostModule> makeEditorHostModule( IHostLoop& /*loop*/ ) override
+            unique_ptr<IHostModule> createEditorHostModule( IHostLoop& /*loop*/ ) override
             {
                 // 에디터를 켜 달라는 실행을 에디터 없이 조용히 시작하지 않는다.
                 SW_LOG_ERROR_ID( "HostDevLayer.EnableEditorNeedsEditorModule",
@@ -170,7 +170,7 @@ namespace sw
                 const ScopedMemoryTag memoryScope{ DevConsoleHostSubsystem::kSubsystemMemoryTag };
                 (void)hostSubsystems.add( make_unique<DevConsoleHostSubsystem>( _pDevTools, pGameServiceName, hostKind ) );
             }
-            unique_ptr<IServerDebugControl> makeServerDebugControl( const ServerTickCountDelegate& tickCount ) override { return createServerDebugControl( tickCount ); }
+            unique_ptr<IServerDebugControl> createServerDebugControl( const ServerTickCountDelegate& tickCount ) override { return sw::createServerDebugControl( tickCount ); } // 한정하지 않으면 같은 이름의 이 멤버를 불러 끝없이 돈다
             void                            detach() override
             {
                 // 자동화 실행기는 엔진 범위와 함께 내려간다(스스로 프레임에서 뗀다) — 빌린 포인터만 놓는다.
@@ -259,7 +259,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_TOOLS_API unique_ptr<IHostDevLayer> makeHostDevLayer()
+    SW_DEV_TOOLS_API unique_ptr<IHostDevLayer> createHostDevLayer()
     {
         return make_unique<HostDevLayer>();
     }

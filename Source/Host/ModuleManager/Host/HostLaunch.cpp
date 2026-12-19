@@ -132,7 +132,7 @@ namespace sw
         if ( hostKind != HostKind::Editor )
             return loop;
         // 에디터를 켜 달라는 실행을 에디터 없이 조용히 시작하지 않는다. 아직 아무것도 올리지 않은 루프라 그대로 놓아도 된다.
-        unique_ptr<IHostModule> hostModule = pDevLayer->makeEditorHostModule( *loop );
+        unique_ptr<IHostModule> hostModule = pDevLayer->createEditorHostModule( *loop );
         if ( hostModule == nullptr )
             return nullptr;
         loop->setHostModule( std::move( hostModule ) );

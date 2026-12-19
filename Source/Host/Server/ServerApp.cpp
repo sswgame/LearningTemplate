@@ -354,8 +354,8 @@ namespace sw
         unique_ptr<IHostDevLayer> pDevLayer;
         if constexpr ( build::kShipping == false )
         {
-            pDevLayer      = makeHostDevLayer();
-            _pDebugControl = pDevLayer->makeServerDebugControl( SW_DELEGATE_LAMBDA( ServerTickCountDelegate, [this]()
+            pDevLayer      = createHostDevLayer();
+            _pDebugControl = pDevLayer->createServerDebugControl( SW_DELEGATE_LAMBDA( ServerTickCountDelegate, [this]()
             { return _tickCount; } ) );
         }
         if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &ServerApp::loadModuleLibraries, this ), "ServerApp", std::move( pDevLayer ) ) == false )

@@ -1419,7 +1419,7 @@ namespace sw
         context._passType  = RenderPassKind::Invalid;
         context._pPassDesc = nullptr;
         preparePassBindings( context );
-        ExtensionViewInfo view{};
+        ExtensionViewContext view{};
         view._bMainView = isRenderingExtraView() == false;
         view._width     = activePool().getWidth();
         view._height    = activePool().getHeight();

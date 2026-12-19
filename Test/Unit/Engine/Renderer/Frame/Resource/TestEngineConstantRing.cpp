@@ -20,7 +20,7 @@ namespace
         /** @brief 슬롯을 잡았다고 치는 만들기입니다. 부를 때마다 @p inoutNext 번 슬롯을 내고 @p inoutMakeCount 를 셉니다. */
         static SharedConstantBufferTable::Entry find( SharedConstantBufferTable& table, uint64 layoutHash, uint32& inoutNext, uint32& inoutMakeCount )
         {
-            return table.findOrMake( layoutHash, [&]()
+            return table.getOrCreate( layoutHash, [&]()
             {
                 ++inoutMakeCount;
                 SharedConstantBufferTable::Entry made{};
@@ -81,7 +81,7 @@ SW_TEST_CASE( EngineConstantRingTest, FailedMakeIsNotRememberedAndLayoutsAreSepa
     ring.beginFrame();
     SharedConstantBufferTable& table = ring.getViewTable();
 
-    const SharedConstantBufferTable::Entry failed = table.findOrMake( 1u, []()
+    const SharedConstantBufferTable::Entry failed = table.getOrCreate( 1u, []()
     { return SharedConstantBufferTable::Entry{}; } );
     SW_EXPECT_TRUE( failed._index == kInvalidDescriptorIndex );
     uint32                                 next      = 3;

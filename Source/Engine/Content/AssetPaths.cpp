@@ -196,7 +196,7 @@ namespace sw
             }
 
             /** @brief @p root 와 우선순위 @p listPriority, 활성 게임 팩 @p activePack(비면 없음)으로 검색 루트 목록을 짓습니다(디스크를 본다 — 잠금 밖에서 부른다). */
-            static vector<AbsolutePath> buildAssetFolders( const AbsolutePath& root, const vector<string>& listPriority, string_view activePack )
+            static vector<AbsolutePath> makeAssetFolders( const AbsolutePath& root, const vector<string>& listPriority, string_view activePack )
             {
                 vector<AbsolutePath> listFolder;
                 if ( root.empty() )
@@ -875,7 +875,7 @@ namespace sw
         }
 
         // 루트 · 우선순위 · 검색 루트를 한 표로 한 번에 갈아 끼운다(읽는 쪽이 새 루트와 옛 검색 루트를 섞어 보지 않는다). 기동 때는 게임 프리셋 전이라 활성 팩이 없다.
-        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::buildAssetFolders( contentRootFolderPath, listSearchPriority, {} );
+        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::makeAssetFolders( contentRootFolderPath, listSearchPriority, {} );
         (void)AssetPathsInternal::publishTable( *_pState, [&]( AssetPathTable& table )
         {
             table._contentRootFolderPath = contentRootFolderPath;
@@ -1197,7 +1197,7 @@ namespace sw
             AssetPathsInternal::assertSerialPhase( "setSearchPriority" );
 
         // 검색 루트는 디스크를 보고 짓는다 — 잠금 밖에서 지은 뒤 우선순위와 함께 한 표로 갈아 끼운다.
-        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::buildAssetFolders( AssetPathsInternal::getTable( *_pState )._contentRootFolderPath, listPriority, activePack );
+        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::makeAssetFolders( AssetPathsInternal::getTable( *_pState )._contentRootFolderPath, listPriority, activePack );
         (void)AssetPathsInternal::publishTable( *_pState, [&]( AssetPathTable& table )
         {
             table._listSearchPriority = listPriority;

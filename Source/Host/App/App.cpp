@@ -308,7 +308,7 @@ namespace sw
         //    개발 계층(핫 리로드 · 개발 도구)은 DevTools.dll 이 구현한다 — ModuleManager 는 DevTools 를 보지 않아 호스트가 만들어 넘긴다. 배포는 짓지 않는다.
         unique_ptr<IHostDevLayer> pDevLayer;
         if constexpr ( build::kShipping == false )
-            pDevLayer = makeHostDevLayer();
+            pDevLayer = createHostDevLayer();
         if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &App::loadModuleLibraries, this ), "App", std::move( pDevLayer ) ) == false )
             return false;
         markStartupPhase( "hostScope" );

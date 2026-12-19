@@ -310,7 +310,7 @@ namespace sw
         /** @brief 씬 인스턴스 앵커마다 넣은 씬의 씬 오브젝트를 앵커 뒤에 펼칩니다(런타임은 이 평평한 목록만 본다). 없는 씬 · 자기 포함 · 겹친 id 는 오류입니다. */
         [[nodiscard]] bool expandSceneInstances( string_view sourceName, vector<string>& inoutListChain );
         /** @brief 문서를 XML 로 만듭니다. 읽는 쪽이 받지 않는 모양이면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool buildXML( XMLDocument& outDoc ) const;
+        [[nodiscard]] bool writeXMLDocument( XMLDocument& outDoc ) const;
     };
 
 } // namespace sw

@@ -74,7 +74,7 @@ namespace sw
              *          없는 자리를 오류로 남기므로 쓰지 않는다. 에셋 폴더 나열(`AssetIO::collectAssets`)은 바로 아래만 보므로 쓰지 않는다 —
              *          머티리얼은 `materials/` · `models/<모델>/materials/` 처럼 도메인 뿌리 밑에 있어 그 나열로는 늘 비었다. 정체성은 파일이 든 것(`AssetIdentityRules::readIdentity`)이다.
              */
-            [[nodiscard]] static expected<vector<MaterialTagEntry>> buildDomainFromSource( const string& domain )
+            [[nodiscard]] static expected<vector<MaterialTagEntry>> makeDomainFromSource( const string& domain )
             {
                 // 임포트 산출물 머티리얼(모델 머티리얼)도 같은 도메인 폴더에 있어 팩과 같은 줄이 나온다.
                 const AssetIdentityRules& rules = AssetIdentityRules::getProjectRules(); // 소스 콘텐츠는 개발 실행에만 있다 — 규칙 파일이 곁에 있다
@@ -181,7 +181,7 @@ namespace sw
         {
             if ( bCooked == false )
             {
-                expected<vector<MaterialTagEntry>> listEntry = Internal::buildDomainFromSource( domain );
+                expected<vector<MaterialTagEntry>> listEntry = Internal::makeDomainFromSource( domain );
                 if ( listEntry.has_value() == false )
                     return unexpected( listEntry.error() );
                 Internal::mergeEntries( std::move( *listEntry ), index, mapIndex );

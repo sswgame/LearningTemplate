@@ -5,7 +5,7 @@
 
 # ------------------------------------------------------------------------------
 # DevTools — 엔진 확장점(기동 확장 델리게이트 · 프레임 훅 `EngineFrameHooks`)에 붙는다(`DevToolsHostSubsystem`). 엔진은 이 단위를 모른다.
-# 링크하는 쪽: 개발 App · Server(호스트 개발 계층 `makeHostDevLayer` · 서버 개발 조종), EditorModule(설정 · 에셋 감시), GameFramework 의 개발 감시.
+# 링크하는 쪽: 개발 App · Server(호스트 개발 계층 `createHostDevLayer` · 서버 개발 조종), EditorModule(설정 · 에셋 감시), GameFramework 의 개발 감시.
 # 모듈 핫 리로드(`ModuleReload/` — ModuleHotReloadManager · 핫 리로드 컨트롤러)와 호스트 개발 계층(`Host/`)은 Engine 의 모듈 창구를 구현하고 ModuleManager 를 링크하지 않는다.
 # 동적 구성의 적재기(`ModuleReload/DynamicGameModuleLoader`)는 `IGameModuleLoader` 를, 에디터 호스트 모듈(`Host/Client/EditorHostModule`)은 `IHostModule` 을 구현하고
 # 루프는 `IHostLoop` 로만 본다. 부팅 열(`HostLaunch`)이 `IHostDevLayer` 로 받아 `GameHostLoop` 에 끼운다(언리얼 HotReload 가 Core ModuleManager 위의 Developer 모듈인 자리).
@@ -27,7 +27,7 @@ endif()
 sw_filter_configuration_sources(DEVTOOLS_SOURCES)
 
 # 정적 모듈 구성(웹 · Android 개발 — `SW_STATIC_MODULES`)은 정적 라이브러리로 한 실행 파일에 들고, 핫 리로드(`ModuleReload/` — 모듈 DLL 을 갈아 끼운다)와
-# 에디터 호스트 모듈(`Host/Client/` — 에디터 모듈은 DLL 뿐이다)을 짓지 않는다. 그 창구(`IHostDevLayer` 의 리로드 함수 · `makeEditorHostModule`)는 그 구성에서
+# 에디터 호스트 모듈(`Host/Client/` — 에디터 모듈은 DLL 뿐이다)을 짓지 않는다. 그 창구(`IHostDevLayer` 의 리로드 함수 · `createEditorHostModule`)는 그 구성에서
 # 리로드가 없다고 답하고 `-EnableEditor` 를 이유와 함께 거절한다(`Host/HostDevLayer.cpp`). 자동화 실행기 · 콘솔 · 설정 리로드는 남는다.
 if(SW_STATIC_MODULES)
 	set(devtools_lib_type STATIC)

@@ -65,7 +65,7 @@ namespace sw
          * @details 참조는 GUID 를 지금 경로로 풀어 온다(`AssetRefBase` · `DataPath`). 한 에셋의 경로는 하나라 옮긴 에셋이 두 칸에 오르지 않는다.
          */
         static string                    makeKey( string_view path ) { return PathText::normalizeSeparators( path ); }
-        static shared_ptr<LoadOperation> makeOperation( string_view path, const utf8* pKindName, MemoryTag memoryTag ) { return sw::make_shared<LoadOperation>( pKindName, path, memoryTag ); }
+        static shared_ptr<LoadOperation> createOperation( string_view path, const utf8* pKindName, MemoryTag memoryTag ) { return sw::make_shared<LoadOperation>( pKindName, path, memoryTag ); }
         static void                      joinLoading( LoadOperation& /*operation*/, const utf8* /*pKindName*/, MemoryTag /*memoryTag*/ ) {}
         static bool                      acceptLive( ValueType& /*live*/, const utf8* /*pKindName*/, MemoryTag /*memoryTag*/ ) { return true; }
     };

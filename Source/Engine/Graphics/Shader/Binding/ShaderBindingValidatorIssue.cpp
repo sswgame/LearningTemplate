@@ -181,16 +181,16 @@ namespace sw
                 for ( const ShaderReflectedBinding& res : reflection._listResource )
                 {
                     const ShaderBindingKind kind = res._kind;
-                    pushUnique( outList, res._name, kind, res._registerSpace, res._bindPoint, res._bindCount );
+                    appendUnique( outList, res._name, kind, res._registerSpace, res._bindPoint, res._bindCount );
                 }
                 for ( const ShaderBufferInfo& cb : reflection._listConstantBuffer )
                 {
-                    pushUnique( outList, cb._name, ShaderBindingKind::ConstantBuffer, cb._registerSpace, cb._bindPoint, kUnknownCount );
+                    appendUnique( outList, cb._name, ShaderBindingKind::ConstantBuffer, cb._registerSpace, cb._bindPoint, kUnknownCount );
                 }
             }
 
             /// @brief 같은 (이름, 종류)가 이미 있으면 넣지 않습니다.
-            static void pushUnique( vector<ShaderReflectedBinding>& outList, const string& name, ShaderBindingKind kind, uint32 space, uint32 bindPoint, uint32 bindCount )
+            static void appendUnique( vector<ShaderReflectedBinding>& outList, const string& name, ShaderBindingKind kind, uint32 space, uint32 bindPoint, uint32 bindCount )
             {
                 for ( const ShaderReflectedBinding& reflected : outList )
                 {
@@ -273,7 +273,7 @@ namespace sw
         }
 
         /// @brief 계약 표를 짓습니다. 값은 모두 shaderslot 에서 옵니다. 백엔드가 선언하지 않는 자리는 none() 입니다. 줄마다 리소스 하나인 등록 목록이라 나누지 않는다.
-        vector<ShaderReservedBinding> buildReservedBindings()
+        vector<ShaderReservedBinding> makeReservedBindings()
         {
             vector<ShaderReservedBinding> list;
             // 상수버퍼: b0 PassCB · b3 ViewCB · b4 FrameCB · b1 MaterialCB · 컴퓨트 b0
@@ -365,7 +365,7 @@ namespace sw
 
         const vector<ShaderReservedBinding>& reservedBindings()
         {
-            static const vector<ShaderReservedBinding> s_list = buildReservedBindings();
+            static const vector<ShaderReservedBinding> s_list = makeReservedBindings();
             return s_list;
         }
         /**

@@ -63,7 +63,7 @@ namespace sw
          *          객체 쓰기(`serializeObject` · `BinarySerializer::serialize( …, Archive& )`)는 임시 버퍼를 지우는 블록(`BinarySerializer::serializeForArchive`)으로 고르고, 압축은 거절한다.
          */
         [[nodiscard]] static Archive makeSecret();
-        /** @brief 복사는 막는다. 같은 바이트를 다른 커서로 읽으려면 `createReadView` 를 쓴다(언리얼 `FArchive` 도 복사하지 않는다). */
+        /** @brief 복사는 막는다. 같은 바이트를 다른 커서로 읽으려면 `makeReadView` 를 쓴다(언리얼 `FArchive` 도 복사하지 않는다). */
         Archive( const Archive& ) = delete;
         /** @brief 버퍼 소유권을 넘깁니다. 데이터 위치를 매번 계산하므로 이동 뒤 버퍼 주소가 바뀌어도 된다. */
         Archive( Archive&& ) = default;
@@ -82,7 +82,7 @@ namespace sw
          * @brief 같은 바이트를 빌려 읽는 아카이브를 만듭니다. 읽기 위치와 오류 상태를 이어받습니다.
          * @details 이 아카이브가 살아 있고 더 쓰지 않는 동안만 유효합니다(`readSubArchive` 와 같은 빌림).
          */
-        [[nodiscard]] Archive createReadView() const;
+        [[nodiscard]] Archive makeReadView() const;
 
         /** @brief 아카이브의 버퍼 데이터를 대상 벡터에 복사합니다. */
         void writeData( vector<uint8>& outListDestination ) const;

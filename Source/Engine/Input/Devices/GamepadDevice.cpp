@@ -123,7 +123,7 @@ namespace sw
             stopVibration();
             return true;
         }
-        return playHaptic( HapticEffectDef::makeConstant( leftMotor, rightMotor, length ) );
+        return playHaptic( HapticEffectDef::createConstant( leftMotor, rightMotor, length ) );
     }
 
     bool GamepadDevice::playHaptic( shared_ptr<const HapticEffectDef> pEffect, float32 scale )

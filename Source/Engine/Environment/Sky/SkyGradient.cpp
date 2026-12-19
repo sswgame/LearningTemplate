@@ -157,7 +157,7 @@ namespace sw
         return Internal::integrateTransmittance( *this, r, toSun._y );
     }
 
-    shared_ptr<const SkyAtmosphereTables> SkyAtmosphere::makeTables( const float3& groundAlbedo ) const
+    shared_ptr<const SkyAtmosphereTables> SkyAtmosphere::createTables( const float3& groundAlbedo ) const
     {
         using Internal                                  = SkyGradientInternal;
         const shared_ptr<SkyAtmosphereTables> pTables   = make_shared<SkyAtmosphereTables>();
@@ -298,7 +298,7 @@ namespace sw
             return;
         if ( _pAtmosphereTables != nullptr && _pAtmosphereTables->matches( _atmosphere, _groundColor ) )
             return;
-        _pAtmosphereTables = _atmosphere.makeTables( _groundColor );
+        _pAtmosphereTables = _atmosphere.createTables( _groundColor );
     }
 
     void SkyGradient::setSun( const float3& lightTravelDirection, const float3& color )

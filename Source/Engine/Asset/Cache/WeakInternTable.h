@@ -32,7 +32,7 @@ namespace sw
      * @struct WeakInternVersion
      * @brief 표가 나눠 준 값 한 판입니다. 다시 읽기가 새 판을 넣으면 `_pNext` 가 새 판을 가리킵니다(한 번만 적는다).
      * @details `_pNextValue` 는 새 판을 살려 두는 소유이고 `_pNext` 를 적기 전에 한 번 적는다 — 읽는 쪽은 `_pNext` 만 원자로 읽는다.
-     *          `_pSelf` · `_pFollowers` 는 판을 지을 때(`makeLive`) 한 번 적고 바꾸지 않는다.
+     *          `_pSelf` · `_pFollowers` 는 판을 지을 때(`createLive`) 한 번 적고 바꾸지 않는다.
      */
     template <typename ValueType>
     struct WeakInternVersion
@@ -196,7 +196,7 @@ namespace sw
             shared_ptr<ValueType> winner = slot.lock();
             if ( winner == nullptr )
             {
-                winner = makeLive( key, std::move( value ) );
+                winner = createLive( key, std::move( value ) );
                 slot   = winner;
             }
             return winner;
@@ -217,8 +217,8 @@ namespace sw
             old = it->second.lock();
             if ( old == nullptr )
                 return false;
-            WeakInternVersion<ValueType>* const pOldVersion = _pState->_mapVersion[old.get()]; // 칸의 값은 늘 판 표에 있다(`makeLive`)
-            const shared_ptr<ValueType>         fresh       = makeLive( key, std::move( value ) );
+            WeakInternVersion<ValueType>* const pOldVersion = _pState->_mapVersion[old.get()]; // 칸의 값은 늘 판 표에 있다(`createLive`)
+            const shared_ptr<ValueType>         fresh       = createLive( key, std::move( value ) );
             it->second                                      = fresh;
             // 칸의 값은 늘 최신 판이다 — 옛 판에는 아직 다음 판이 없다. 소유를 먼저 적고 원자 포인터로 알린다.
             pOldVersion->_pNextValue = fresh;
@@ -338,7 +338,7 @@ namespace sw
 
     private:
         /** @brief @p value 를 감싼 칸 주인을 짓고 판 표에 올린 뒤 나눠 줄 별칭 포인터를 만듭니다. 잠금 안에서 부른다. */
-        shared_ptr<ValueType> makeLive( const KeyType& key, shared_ptr<ValueType> value ) const SW_REQUIRES_LOCK( _pState->_mutex )
+        shared_ptr<ValueType> createLive( const KeyType& key, shared_ptr<ValueType> value ) const SW_REQUIRES_LOCK( _pState->_mutex )
         {
             ValueType* const            pValue = value.get();
             const shared_ptr<LiveOwner> pOwner = sw::make_shared<LiveOwner>( _pState, key, std::move( value ) );

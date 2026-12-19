@@ -396,7 +396,7 @@ namespace sw
         }
 
         /** @brief 백엔드의 정적 capability 테이블을 반환합니다. 범위 밖 값이면 기본값(컴퓨트만)입니다. */
-        static RHICapabilities query( RHIBackend backend ) noexcept
+        static RHICapabilities getStaticCapabilities( RHIBackend backend ) noexcept
         {
             const RHIBackendInfo* pInfo = RHIBackendInfoTable::find( backend );
             return pInfo != nullptr ? pInfo->_capabilities : RHICapabilities{};

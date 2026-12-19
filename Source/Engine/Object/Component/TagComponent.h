@@ -30,7 +30,7 @@ namespace sw
         TagComponent( const TagComponent& )            = delete;
         TagComponent& operator=( const TagComponent& ) = delete;
 
-        /** @brief 태그 컨테이너입니다. 읽기 전용이고 질의(`hasTag` · `matchesTags` · `TagQuery::matches`)는 이 컨테이너에 한다. 쓰기는 `GameObject::addTag` 를 지난다. */
+        /** @brief 태그 컨테이너입니다. 읽기 전용이고 질의(`hasTag` · `matchesTags`)는 이 컨테이너에 한다. 쓰기는 `GameObject::addTag` 를 지난다. */
         const TagContainer& getTags() const;
 
         /** @brief 매니저의 태그 색인(`TagIndex`)을 받아 두고 지금 태그로 칸을 맞춥니다. */

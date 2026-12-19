@@ -51,7 +51,7 @@ namespace sw
                 edge._kind        = MSDFEdgeKind::Linear;
                 edge._arrPoint[0] = builder._current;
                 edge._arrPoint[1] = toPoint( pTo );
-                builder.pushEdge( edge, edge._arrPoint[1] );
+                builder.appendEdge( edge, edge._arrPoint[1] );
                 return 0;
             }
             static int32 conicTo( const FT_Vector* pControl, const FT_Vector* pTo, void* pUser )
@@ -62,7 +62,7 @@ namespace sw
                 edge._arrPoint[0] = builder._current;
                 edge._arrPoint[1] = toPoint( pControl );
                 edge._arrPoint[2] = toPoint( pTo );
-                builder.pushEdge( edge, edge._arrPoint[2] );
+                builder.appendEdge( edge, edge._arrPoint[2] );
                 return 0;
             }
             static int32 cubicTo( const FT_Vector* pControl1, const FT_Vector* pControl2, const FT_Vector* pTo, void* pUser )
@@ -74,10 +74,10 @@ namespace sw
                 edge._arrPoint[1] = toPoint( pControl1 );
                 edge._arrPoint[2] = toPoint( pControl2 );
                 edge._arrPoint[3] = toPoint( pTo );
-                builder.pushEdge( edge, edge._arrPoint[3] );
+                builder.appendEdge( edge, edge._arrPoint[3] );
                 return 0;
             }
-            void pushEdge( const MSDFEdge& edge, const float2& end )
+            void appendEdge( const MSDFEdge& edge, const float2& end )
             {
                 getContour()._listEdge.push_back( edge );
                 _current = end;

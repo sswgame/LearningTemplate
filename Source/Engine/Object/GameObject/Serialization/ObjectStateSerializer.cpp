@@ -240,7 +240,7 @@ namespace sw
             }
 
             /** @brief 원소가 `MissingComponent` 이면 보관한 원문을 반환합니다. 직렬화기가 같은 형식이면 그대로 다시 씁니다. */
-            static bool queryMissingComponent( const void* pElement, SerializeContext::OpaqueElementView& outElement )
+            static bool tryGetMissingComponentElement( const void* pElement, SerializeContext::OpaqueElementView& outElement )
             {
                 const Component* pComp                = static_cast<const Component*>( pElement );
                 const bool       bNotMissingComponent = pComp == nullptr || pComp->isPendingDestroy() || pComp->getTypeInfo() != MissingComponent::StaticType();
@@ -278,7 +278,7 @@ namespace sw
                 serializeContext.setOuterInstance( pGameObject );
                 serializeContext.setOwnedPointerFactory( &createOwnedComponent );
                 serializeContext.setRuntimeTypeInfoFn( &getComponentRuntimeTypeInfo );
-                serializeContext.setOpaqueElementHandlers( &keepMissingComponent, &queryMissingComponent );
+                serializeContext.setOpaqueElementHandlers( &keepMissingComponent, &tryGetMissingComponentElement );
                 // 현재 타입에 없는 필드는 건너뛰고 읽는다. 세 형식이 같은 규칙이다. 바이너리가 실패하면 컴포넌트 PROPERTY 하나를 지웠을 때 그
                 // 컴포넌트를 가진 모든 오브젝트의 세이브와 플레이 스냅샷(핫 리로드 뒤 Stop)을 읽지 못한다. 오브젝트 자기 필드도 같다. 바이너리의
                 // 버전 붙은 읽기가 이 값을 같은 버전의 orphan 정책으로 읽는다(`SchemaOrphanPolicy::Ignore`). 버전이 다른 상태는 그래도 거절한다.

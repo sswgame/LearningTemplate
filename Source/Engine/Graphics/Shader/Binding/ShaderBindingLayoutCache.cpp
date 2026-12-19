@@ -61,7 +61,7 @@ namespace sw
         return hashed_string( combined.c_str() );
     }
 
-    const ShaderBindingLayout& ShaderBindingLayoutCache::getOrBuild( const RHIPipelineStateDesc& desc, RHIBackend targetFormat )
+    const ShaderBindingLayout& ShaderBindingLayoutCache::getOrCreate( const RHIPipelineStateDesc& desc, RHIBackend targetFormat )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         const hashed_string   key = makeCacheKey( desc, targetFormat );

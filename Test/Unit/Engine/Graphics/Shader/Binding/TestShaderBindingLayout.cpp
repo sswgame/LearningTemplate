@@ -493,12 +493,12 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ClearedCacheKeepsHandedOutLayouts )
 {
     ShaderBindingLayoutCache   cache;
     const RHIPipelineStateDesc desc{};
-    const ShaderBindingLayout& before   = cache.getOrBuild( desc, RHIBackend::Vulkan );
+    const ShaderBindingLayout& before   = cache.getOrCreate( desc, RHIBackend::Vulkan );
     const IdentityToken        identity = before.getIdentity();
     cache.clear();
     SW_EXPECT_TRUE( before.isEmpty() );
     SW_EXPECT_TRUE( before.getIdentity() == identity );
-    const ShaderBindingLayout& after = cache.getOrBuild( desc, RHIBackend::Vulkan );
+    const ShaderBindingLayout& after = cache.getOrCreate( desc, RHIBackend::Vulkan );
     SW_EXPECT_TRUE( &after != &before );
     SW_EXPECT_TRUE( after.getIdentity() != identity );
 }

@@ -84,7 +84,7 @@ namespace sw
     GameHostLoop::GameHostLoop( IHostDevLayer& devLayer )
         : GameHostLoop{}
     {
-        _moduleLoader = devLayer.makeGameModuleLoader( *this );
+        _moduleLoader = devLayer.createGameModuleLoader( *this );
     }
 
     GameHostLoop::~GameHostLoop()

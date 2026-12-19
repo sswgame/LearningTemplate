@@ -403,7 +403,7 @@ namespace sw
 
     bool RHI::recreateSurfaceForSwap( IRenderSurface* pSurface, const RHIBackend previousBackend, const RHIBackend nextBackend )
     {
-        const bool bRequiresRecreate = RHIAvailability::query( previousBackend )._bRequiresWindowRecreate != SW_FALSE || RHIAvailability::query( nextBackend )._bRequiresWindowRecreate != SW_FALSE;
+        const bool bRequiresRecreate = RHIAvailability::getStaticCapabilities( previousBackend )._bRequiresWindowRecreate != SW_FALSE || RHIAvailability::getStaticCapabilities( nextBackend )._bRequiresWindowRecreate != SW_FALSE;
         if ( bRequiresRecreate == false || pSurface == nullptr )
             return true;
         return pSurface->recreateSurface();

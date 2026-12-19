@@ -29,7 +29,7 @@ namespace sw
 
             /** @brief 구독 번호가 @p id 인 줄을 지웁니다. 지웠으면 true 입니다(바뀐 줄이면 번호가 달라 남는다). */
             template <typename TEntry>
-            static bool eraseBySubscription( vector<TEntry>& inoutListEntry, uint64 id )
+            static bool removeBySubscription( vector<TEntry>& inoutListEntry, uint64 id )
             {
                 const optional<size_t> index = VectorUtil::findIndexBy<&TEntry::_subscriptionID>( inoutListEntry, id );
                 if ( index.has_value() == false )
@@ -112,8 +112,8 @@ namespace sw
 
     void UserSettingsHandlerRegistry::releaseSubscription( uint64 id )
     {
-        if ( UserSettingsHandlerRegistryInternal::eraseBySubscription( _listHandler, id ) == false )
-            (void)UserSettingsHandlerRegistryInternal::eraseBySubscription( _listProvider, id );
+        if ( UserSettingsHandlerRegistryInternal::removeBySubscription( _listHandler, id ) == false )
+            (void)UserSettingsHandlerRegistryInternal::removeBySubscription( _listProvider, id );
     }
 
     bool UserSettingsHandlerRegistry::hasOptionProvider( const hashed_string& name ) const

@@ -191,7 +191,7 @@ namespace sw
             }
 
             /** @brief 요청 하나의 소스 해석기입니다. include 루트를 풀지 못하면 nullptr 입니다(오류는 남았다). */
-            static shared_ptr<const ShaderSourceResolver> makeResolver()
+            static shared_ptr<const ShaderSourceResolver> createResolver()
             {
                 optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
                 if ( resolver.has_value() == false )
@@ -200,7 +200,7 @@ namespace sw
             }
 
             /** @brief 요청 @p requestDesc 를 풉니다. 풀지 못하면 로그를 남기고 까닭이 오류입니다. @p pSession 은 묶음의 표다(없으면 디스크를 본다). */
-            [[nodiscard]] static expected<CompileSetup> setUp( const ShaderCompileDesc& requestDesc, ShaderCompileSession* pSession )
+            [[nodiscard]] static expected<CompileSetup> makeCompileSetup( const ShaderCompileDesc& requestDesc, ShaderCompileSession* pSession )
             {
                 // 엔진 설정 값은 요청이 실어 온 사본만 쓴다 — 컴파일 워커에서 불려 설정을 직접 읽으면 제자리 덮기와 겹친다.
                 if ( requestDesc._enginePolicy.has_value() == false )
@@ -211,7 +211,7 @@ namespace sw
                     return unexpected( error );
                 }
                 // 소스는 에셋 경로 하나로 푼다(`ShaderSourceResolver`) - 절대 경로 · 작업 폴더로 추측하지 않는다.
-                const shared_ptr<const ShaderSourceResolver> pResolver = pSession != nullptr ? pSession->getResolver() : makeResolver();
+                const shared_ptr<const ShaderSourceResolver> pResolver = pSession != nullptr ? pSession->getResolver() : createResolver();
                 if ( pResolver == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "Shader include domains cannot be found (see the _listAssetSearchPriority error above)" } );
                 ShaderCompileDesc desc = makeFullDesc( requestDesc );
@@ -710,7 +710,7 @@ namespace sw
                 {
                     for ( uint32 index = start; index < end; ++index )
                     {
-                        expected<CompileSetup> opened = setUp( _listDesc[_slotRequest[index]], &_session );
+                        expected<CompileSetup> opened = makeCompileSetup( _listDesc[_slotRequest[index]], &_session );
                         if ( opened.has_value() )
                         {
                             opened->_bWriteRecord = _recordScope == ShaderRecordScope::Request;
@@ -1122,7 +1122,7 @@ namespace sw
     {
         using Internal = ShaderCompilerInternal;
         ShaderCompileResult              result{};
-        expected<Internal::CompileSetup> opened = Internal::setUp( requestDesc, nullptr );
+        expected<Internal::CompileSetup> opened = Internal::makeCompileSetup( requestDesc, nullptr );
         if ( opened.has_value() == false )
         {
             Internal::setError( opened.error(), result );

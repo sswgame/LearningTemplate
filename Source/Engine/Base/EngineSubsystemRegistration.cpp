@@ -15,7 +15,7 @@ namespace sw::engine
         struct EngineRegistrationListInternal
         {
             /** @brief @p pScope 부터 상위로 올라가며 @p typeHash 를 찾습니다(`findSubsystemFrom` 의 해시 판). */
-            static void* locate( const ISubsystemLocator* pScope, uint64 typeHash )
+            static void* findInScopeChain( const ISubsystemLocator* pScope, uint64 typeHash )
             {
                 for ( ; pScope != nullptr; pScope = pScope->getParentScope() )
                 {
@@ -26,7 +26,7 @@ namespace sw::engine
                 return nullptr;
             }
 
-            /** @brief @p pScope 부터 상위로 올라가며 @p typeHash 를 처음 찾은 범위의 소유 서브시스템입니다(`locate` 와 같은 범위 — 빌려 건 칸이면 nullptr). */
+            /** @brief @p pScope 부터 상위로 올라가며 @p typeHash 를 처음 찾은 범위의 소유 서브시스템입니다(`findInScopeChain` 과 같은 범위 — 빌려 건 칸이면 nullptr). */
             static const Subsystem* findOwner( const ISubsystemLocator* pScope, uint64 typeHash )
             {
                 for ( ; pScope != nullptr; pScope = pScope->getParentScope() )
@@ -83,8 +83,8 @@ namespace sw::engine
                 const bool bInStage = _scope.findInScope( lookupHash ) != nullptr || _scope.findInScope( typeHash ) != nullptr;
                 if ( bInStage )
                     return unexpected( Error{ ErrorKind::NotFound, "엔진 서브시스템 공장이 같은 단계의 다른 공장이 등록 없이 건 타입을 받는다 - 등록한 타입을 받는다", record._pTypeName } );
-                const bool bInParent = EngineRegistrationListInternal::locate( _scope.getParentScope(), lookupHash ) != nullptr ||
-                                       EngineRegistrationListInternal::locate( _scope.getParentScope(), typeHash ) != nullptr;
+                const bool bInParent = EngineRegistrationListInternal::findInScopeChain( _scope.getParentScope(), lookupHash ) != nullptr ||
+                                       EngineRegistrationListInternal::findInScopeChain( _scope.getParentScope(), typeHash ) != nullptr;
                 if ( bInParent == false )
                     return unexpected( Error{ ErrorKind::NotFound, "엔진 서브시스템 공장이 등록도 없고 앞 단계에도 없는 타입을 받는다", record._pTypeName } );
                 return {};
@@ -220,7 +220,7 @@ namespace sw::engine
             return EngineSubsystemLinkResult{ EngineSubsystemLinkKind::AlreadyLinked, nullptr };
         for ( const EngineSubsystemSlotRegistration* pRecord = _slotChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
-            pRecord->_pSlot->_pBound = EngineRegistrationListInternal::locate( &subsystems, pRecord->_typeHash );
+            pRecord->_pSlot->_pBound = EngineRegistrationListInternal::findInScopeChain( &subsystems, pRecord->_typeHash );
             pRecord->_pSlot->_pOwner = EngineRegistrationListInternal::findOwner( &subsystems, pRecord->_typeHash );
         }
         _pLinkedScope              = &subsystems;
@@ -306,7 +306,7 @@ namespace sw::engine
         return {};
     }
 
-    void EngineRegistrationList::buildSubsystems( EngineSubsystemStage stage, SubsystemCollection& scope, EngineSubsystemBuild& build ) const
+    void EngineRegistrationList::createSubsystems( EngineSubsystemStage stage, SubsystemCollection& scope, EngineSubsystemBuild& build ) const
     {
         vector<const EngineSubsystemRegistration*> listRecord;
         const expected<void>                       collected = collectStageSubsystems( stage, listRecord );

@@ -45,14 +45,14 @@ namespace sw
     };
 
     /** @brief 프레임 정보입니다. 렌더 스레드가 `collectDrawElements` 에 넘깁니다. */
-    struct ExtensionFrameInfo
+    struct ExtensionFrameContext
     {
         uint32 _outputWidth{ 0 };
         uint32 _outputHeight{ 0 };
     };
 
     /** @brief 패스를 실행하는 뷰의 정보입니다(그래프는 뷰마다 같은 패스를 실행한다). */
-    struct ExtensionViewInfo
+    struct ExtensionViewContext
     {
         bool   _bMainView{ true };
         uint32 _width{ 0 }; ///< 이 뷰의 트랜지언트 풀 크기입니다.
@@ -250,7 +250,7 @@ namespace sw
     public:
         virtual ~IExtensionSceneProxy() = default;
         /** @brief 이번 프레임에 그릴 요소를 냅니다(언리얼 `GetDynamicMeshElements`). 렌더 스레드에서 불립니다. */
-        virtual void collectDrawElements( ExtensionDrawCollector& out, const ExtensionFrameInfo& frame ) const = 0;
+        virtual void collectDrawElements( ExtensionDrawCollector& out, const ExtensionFrameContext& frame ) const = 0;
     };
 
     /**
@@ -279,7 +279,7 @@ namespace sw
     {
     public:
         /** @brief 이 패스를 실행하는 뷰입니다. */
-        const ExtensionViewInfo& getView() const { return _view; }
+        const ExtensionViewContext& getView() const { return _view; }
         /** @brief 풀스크린 삼각형을 그립니다(정점은 셰이더가 `SV_VertexID` 로 만든다). @p constants 는 패스 상수입니다(최대 `kExtensionMaxConstantCount`). */
         [[nodiscard]] bool drawFullscreen( vector_reference<const ExtensionConstant> constants );
         /** @brief 이번 프레임에 모든 프록시가 낸 요소를 그립니다(요소마다 월드 행렬 · 요소 상수 · 인스턴스 수). @p constants 는 모든 요소가 보는 패스 상수입니다. 메시가 없는 요소는 오류를 한 번 남기고 건너뜁니다. */
@@ -288,7 +288,7 @@ namespace sw
     private:
         friend class FrameRecorder;
         /// @brief 엔진 내부 상태입니다(`FramePassContext` · `ExtensionFramePass`). 형식을 헤더에 드러내지 않으려 불투명 포인터로 둔다.
-        ExtensionPassContext( FrameRecorder& executor, void* pPassContext, const void* pPass, const ExtensionViewInfo& view )
+        ExtensionPassContext( FrameRecorder& executor, void* pPassContext, const void* pPass, const ExtensionViewContext& view )
             : _pExecutor{ &executor }
             , _pPassContext{ pPassContext }
             , _pPass{ pPass }
@@ -297,9 +297,9 @@ namespace sw
         }
 
     private:
-        FrameRecorder*    _pExecutor;
-        void*             _pPassContext;
-        const void*       _pPass;
-        ExtensionViewInfo _view;
+        FrameRecorder*       _pExecutor;
+        void*                _pPassContext;
+        const void*          _pPass;
+        ExtensionViewContext _view;
     };
 } // namespace sw

@@ -45,7 +45,7 @@ namespace sw
     /**
      * @class HapticPlayback
      * @brief 진동 효과들을 처음부터 끝까지 출력(`IInputFeedbackDevice`)으로 내보냅니다. 장치가 들고 프레임마다 진행합니다.
-     * @details 정해진 시간의 고정 진동(`GamepadDevice::playVibration`)도 고정 효과(`HapticEffectDef::makeConstant`)로 같은 길을 지난다 — 시간 진행이 한 곳이다.
+     * @details 정해진 시간의 고정 진동(`GamepadDevice::playVibration`)도 고정 효과(`HapticEffectDef::createConstant`)로 같은 길을 지난다 — 시간 진행이 한 곳이다.
      *          여러 효과는 겹쳐 재생하고 모터(채널)마다 최대값으로 합성한다(언리얼 `ActiveForceFeedbackEffects` 와 같은 규칙) — 피격 진동이 엔진 진동을 끊지 않는다.
      *          동시 재생은 `kMaxActiveEffects` 개까지이고 넘으면 가장 오래된 것을 내린다(고리 효과를 되풀이해 걸어도 목록이 자라지 않는다).
      */
