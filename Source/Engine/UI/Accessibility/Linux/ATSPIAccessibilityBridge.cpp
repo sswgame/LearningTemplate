@@ -25,6 +25,7 @@
     #include "Core/Memory/Memory.h"
     #include "Core/String/StringUtil.h"
 
+    #include "Engine/Base/EngineSubsystems.h"
     #include "Engine/UI/Accessibility/ATSPIMapping.h"
     #include "Engine/UI/Accessibility/UIAccessibilityActions.h"
     #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
@@ -182,7 +183,6 @@ namespace sw
                 : _ui{ ui }
                 , _window{ window }
                 , _bReaderOn{ SW_FALSE }
-                , _bSnapshotValid{ SW_FALSE }
             {
             }
 
@@ -262,11 +262,7 @@ namespace sw
 
             bool isClientActive() const override { return _bReaderOn; }
 
-            void onUIUpdated() override
-            {
-                _bSnapshotValid = SW_FALSE;
-                poll();
-            }
+            void onUIUpdated() override { poll(); }
 
             void notifyFocusChanged( const UIAccessibleFocus& previous, const UIAccessibleFocus& current ) override
             {
@@ -317,16 +313,8 @@ namespace sw
                 return false;
             }
 
-            /** @brief 지금 접근성 트리입니다(UI 가 갱신된 뒤 처음 물으면 새로 뽑는다). */
-            const UIAccessibilitySnapshot* findSnapshot()
-            {
-                if ( _bSnapshotValid == false )
-                {
-                    UIAccessibilitySubsystem::populateSnapshot( _ui, _snapshot );
-                    _bSnapshotValid = SW_TRUE;
-                }
-                return &_snapshot;
-            }
+            /** @brief 지금 접근성 트리입니다(접근성 서비스의 캐시, `UIAccessibilitySubsystem::acquireSnapshot`). */
+            const UIAccessibilitySnapshot* findSnapshot() const { return &engine::getSubsystem<UIAccessibilitySubsystem>().acquireSnapshot(); }
 
             [[nodiscard]] bool readScreenReaderEnabled()
             {
@@ -471,18 +459,7 @@ namespace sw
                 return true;
             }
 
-            vector<uint32> listChildren( const Target& target )
-            {
-                vector<uint32>                 list;
-                const UIAccessibilitySnapshot* pSnapshot = findSnapshot();
-                const optional<uint32>         parent    = target._bRoot ? nullopt : optional<uint32>( target._node );
-                for ( size_t index = 0; index < pSnapshot->_listNode.size(); ++index )
-                {
-                    if ( pSnapshot->_listNode[index]._parent == parent )
-                        list.push_back( static_cast<uint32>( index ) );
-                }
-                return list;
-            }
+            vector<uint32> listChildren( const Target& target ) const { return findSnapshot()->collectChildren( target._bRoot ? nullopt : optional<uint32>( target._node ) ); }
 
             void appendNodeRef( DBusMessageIter* pIter, uint32 node )
             {
@@ -677,16 +654,7 @@ namespace sw
                 {
                     int32 position = constant::invalid_index::kInt32; // AT-SPI 규약: 부모가 없으면 -1
                     if ( target._bRoot == false )
-                    {
-                        const optional<uint32>&        parent    = getNodeOf( target )._parent;
-                        int32                          count     = 0;
-                        const UIAccessibilitySnapshot* pSnapshot = findSnapshot();
-                        for ( uint32 index = 0; index < target._node; ++index )
-                        {
-                            count += pSnapshot->_listNode[index]._parent == parent ? 1 : 0;
-                        }
-                        position = count;
-                    }
+                        position = static_cast<int32>( findSnapshot()->findIndexInParent( target._node ) );
                     appendInt( &iter, position );
                 }
                 else if ( member == "GetAttributes" )
@@ -863,14 +831,12 @@ namespace sw
             }
 
         private:
-            UISubsystem&            _ui;
-            GenericWindow&          _window;
-            DBusConnection*         _pSession{ nullptr }; ///< 세션 버스(접근성 버스 주소와 스크린 리더 켜짐 신호를 받는다)
-            DBusConnection*         _pBus{ nullptr };     ///< 접근성 버스(객체를 내보내는 연결)
-            string                  _busName{};           ///< 접근성 버스에서의 이 앱 고유 이름
-            uint8                   _bReaderOn      : 1;
-            uint8                   _bSnapshotValid : 1;
-            UIAccessibilitySnapshot _snapshot{};
+            UISubsystem&    _ui;
+            GenericWindow&  _window;
+            DBusConnection* _pSession{ nullptr }; ///< 세션 버스(접근성 버스 주소와 스크린 리더 켜짐 신호를 받는다)
+            DBusConnection* _pBus{ nullptr };     ///< 접근성 버스(객체를 내보내는 연결)
+            string          _busName{};           ///< 접근성 버스에서의 이 앱 고유 이름
+            uint8           _bReaderOn : 1;
         };
     } // namespace
 

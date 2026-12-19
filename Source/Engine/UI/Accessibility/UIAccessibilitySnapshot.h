@@ -52,6 +52,14 @@ namespace sw
         optional<uint32> findNodeByWidgetKey( uint32 screen, uint64 widgetKey ) const;
         /** @brief 점 @p position (UI 단위)을 담는 맨 위 화면의 가장 깊은 노드입니다. 화면은 위에서 아래로 놓여 있어 점을 담는 첫 화면 안에서만 고릅니다. 없으면 비어 있습니다. */
         optional<uint32> findNodeAt( const float2& position ) const;
+        /** @brief 노드 @p parent(비어 있으면 루트)의 자식 중 첫째(@p bFirst)나 마지막입니다. 없으면 비어 있습니다. */
+        optional<uint32> findChild( const optional<uint32>& parent, bool bFirst ) const;
+        /** @brief 노드 @p node 와 부모가 같은 이웃(@p bForward 면 다음, 아니면 앞)입니다. 없으면 비어 있습니다. */
+        optional<uint32> findSibling( uint32 node, bool bForward ) const;
+        /** @brief 노드 @p parent(비어 있으면 루트)의 자식들을 읽는 순서로 돌려줍니다. */
+        vector<uint32> collectChildren( const optional<uint32>& parent ) const;
+        /** @brief 노드 @p node 가 부모의 자식 가운데 몇째인지(0 부터) 돌려줍니다. */
+        uint32 findIndexInParent( uint32 node ) const;
 
         // 접근성 트리를 뽑는 도구입니다.
         /**
