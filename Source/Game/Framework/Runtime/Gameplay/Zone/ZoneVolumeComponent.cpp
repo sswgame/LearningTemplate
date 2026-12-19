@@ -130,9 +130,8 @@ namespace sw
 
     bool ZoneVolumeComponent::composeProfile( ZoneProfile& outProfile ) const
     {
-        const GameObject* const                  pOwner = getOwner();
         StringBuilder<constant::buffer::kMax256> sourceNameBuilder;
-        sourceNameBuilder.appendFormat( "zone volume '%#'", pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+        sourceNameBuilder.appendFormat( "zone volume '%#'", getOwnerName().c_str() );
         const string                        sourceName{ sourceNameBuilder.view() };
         const shared_ptr<const ZoneProfile> pProfile = _zoneProfile.acquire().snapshot();
         if ( pProfile == nullptr )

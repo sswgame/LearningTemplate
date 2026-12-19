@@ -25,9 +25,8 @@ namespace sw
         ControllerComponent::onBeginPlay();
         if ( _trackFile.isSet() == false )
             return;
-        const PawnComponent* pPawn       = findPawn();
-        const GameObject*    pPawnObject = pPawn != nullptr ? pPawn->getOwner() : nullptr;
-        const hashed_string  trackName   = _trackName.empty() == false ? _trackName : ( pPawnObject != nullptr ? pPawnObject->getName() : hashed_string{} );
+        const PawnComponent* pPawn     = findPawn();
+        const hashed_string  trackName = _trackName.empty() == false ? _trackName : ( pPawn != nullptr ? pPawn->getOwnerName() : hashed_string{} );
         ControlIntentHistory history;
         const expected<void> loaded = history.loadFromAsset( AssetID{ _trackFile.get() } );
         if ( loaded.has_value() == false ) // 씬 데이터의 칸은 에셋이다(작업 폴더 기준 디스크 경로가 아니다)

@@ -121,10 +121,9 @@ namespace sw
 
     hashed_string GameModeViewComponent::makeInputTrackName( uint32 localUser ) const
     {
-        const GameObject* const                  pOwner = getOwner();
         StringBuilder<constant::buffer::kMax256> name;
         // 한 오브젝트에 뷰가 여럿일 수 있다(벨모라: 모험 아바타 + 전투 뷰) — 뷰 형식 이름까지 넣어 트랙을 가른다.
-        name.appendFormat( "%#.%#.%#", pOwner != nullptr ? pOwner->getName().view() : string_view{}, getTypeName().c_str(), localUser );
+        name.appendFormat( "%#.%#.%#", getOwnerName().view(), getTypeName().c_str(), localUser );
         return hashed_string( name.view() );
     }
 } // namespace sw

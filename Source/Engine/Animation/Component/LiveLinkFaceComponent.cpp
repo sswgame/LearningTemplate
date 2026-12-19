@@ -91,11 +91,10 @@ namespace sw
     void LiveLinkFaceComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        GameObject*               pOwner = getOwner();
-        FacialAnimationComponent* pFace  = findSiblingComponent<FacialAnimationComponent>();
+        FacialAnimationComponent* pFace = findSiblingComponent<FacialAnimationComponent>();
         if ( pFace == nullptr )
         {
-            SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFaceNeeds", "Live Link Face on '%#' needs a FacialAnimationComponent on the same object", pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+            SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFaceNeeds", "Live Link Face on '%#' needs a FacialAnimationComponent on the same object", getOwnerName().c_str() );
             return;
         }
         LiveLinkFaceMapping mapping;

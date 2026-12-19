@@ -162,7 +162,7 @@ namespace sw
         const SceneComponent* const pOrigin = findOwnerScene();
         if ( pOrigin == nullptr )
         {
-            SW_LOG_ERROR_ID( "ParkGameMode.OriginMissing", "[Park] '%#' has no scene component - the park has no origin and cannot open", pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+            SW_LOG_ERROR_ID( "ParkGameMode.OriginMissing", "[Park] '%#' has no scene component - the park has no origin and cannot open", getOwnerName().c_str() );
             return false;
         }
         // 놀이공원 시뮬레이션(손님 · 트랙)은 절대 자리에서 돈다 — 월드 원점이 옮겨져도 시뮬레이션 자리는 그대로이고 모습만 로컬로 옮긴다.

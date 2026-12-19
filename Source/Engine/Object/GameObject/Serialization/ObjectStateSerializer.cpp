@@ -158,13 +158,13 @@ namespace sw
                     if ( pParent == nullptr )
                     {
                         SW_LOG_WARNING_ID( "ObjectStateSerializer.PlaceLoadLeftChild", "In-place load of '%#' left child '%#' as a root (no scene component to attach to)",
-                                           pGameObject->getName().c_str(), pChild->getOwner() != nullptr ? pChild->getOwner()->getName().c_str() : "?" );
+                                           pGameObject->getName().c_str(), pChild->getOwnerName().c_str() );
                         continue;
                     }
                     if ( pChild->getParent() != pParent && pChild->attachToComponent( pParent ) == false )
                     {
                         SW_LOG_WARNING_ID( "ObjectStateSerializer.PlaceLoadCouldNot", "In-place load of '%#' could not re-attach child '%#'", pGameObject->getName().c_str(),
-                                           pChild->getOwner() != nullptr ? pChild->getOwner()->getName().c_str() : "?" );
+                                           pChild->getOwnerName().c_str() );
                         continue;
                     }
                     // 부모 컴포넌트를 지울 때(`clearComponents`) 자식은 월드를 지키며 떨어져 로컬이 바뀌었다 — 붙어 있던 로컬로 되돌린다. 그래야 부모가 다른 자리로 돌아와도

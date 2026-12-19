@@ -62,7 +62,7 @@ namespace sw
         if ( pAppearance == nullptr || pScene == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "CharacterWetness.NoAppearance", "'%#' has a CharacterWetnessComponent without a CharacterAppearanceComponent and a scene component - rain and water change nothing",
-                                  pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+                                  getOwnerName().c_str() );
             return;
         }
         if ( pAppearance->hasSurfaceState() == false )

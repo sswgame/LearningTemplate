@@ -76,20 +76,19 @@ namespace sw
             return;
         }
         _bPending                    = SW_FALSE;
-        GameObject*           pOwner = getOwner();
         RigidBodyComponent*   pBody  = findSiblingComponent<RigidBodyComponent>();
         const SceneComponent* pRoot  = findOwnerScene();
         const bool            bReady = pBody != nullptr && pRoot != nullptr && pBody->getBodyType() == PhysicsBodyType::Dynamic;
         if ( bReady == false )
         {
             SW_LOG_ERROR_ID( "LaunchVelocity.LaunchVelocityComponentNeedsDynamicRigidBodyComponent", "'%#': LaunchVelocityComponent needs a dynamic RigidBodyComponent on the same object - nothing was launched",
-                             pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );
+                             getOwnerName().c_str() );
             return;
         }
         const float32 length = _localDirection.getLength();
         if ( length <= MathUtil::kEpsilon )
         {
-            SW_LOG_ERROR_ID( "LaunchVelocity.LaunchVelocityComponentLocalDirectionZeroNothing", "'%#': LaunchVelocityComponent _localDirection is zero - nothing was launched", pOwner->getName().c_str() );
+            SW_LOG_ERROR_ID( "LaunchVelocity.LaunchVelocityComponentLocalDirectionZeroNothing", "'%#': LaunchVelocityComponent _localDirection is zero - nothing was launched", getOwnerName().c_str() );
             return;
         }
         const float3 worldDirection = float3::transformVector( _localDirection / length, pRoot->getWorldMatrix() );

@@ -76,15 +76,14 @@ namespace sw
     void AutoPlayPossession::take( PawnComponent& pawn, AIControllerComponent& controller )
     {
         controller.possess( pawn );
-        SW_LOG_INFO_ID( "AutoPlay.TookPawn", "Auto play controller '%#' took pawn '%#'", controller.getOwner() != nullptr ? controller.getOwner()->getName().c_str() : "?",
-                        pawn.getOwner() != nullptr ? pawn.getOwner()->getName().c_str() : "?" );
+        SW_LOG_INFO_ID( "AutoPlay.TookPawn", "Auto play controller '%#' took pawn '%#'", controller.getOwnerName().c_str(), pawn.getOwnerName().c_str() );
     }
 
     void AutoPlayPossession::release( GameObjectManager& manager, PawnComponent& pawn )
     {
         // 다른 조종자(컷신 등)가 쥔 폰은 그대로 둔다(`returnPawnToPlayer`).
         if ( ControlSystem::returnPawnToPlayer( manager, pawn, _controller ) )
-            SW_LOG_INFO_ID( "AutoPlay.PlayerTookPawnBack", "The player took pawn '%#' back from auto play", pawn.getOwner() != nullptr ? pawn.getOwner()->getName().c_str() : "?" );
+            SW_LOG_INFO_ID( "AutoPlay.PlayerTookPawnBack", "The player took pawn '%#' back from auto play", pawn.getOwnerName().c_str() );
         manager.destroyGameObject( _controller );
         _controller = GameObjectHandle{};
     }

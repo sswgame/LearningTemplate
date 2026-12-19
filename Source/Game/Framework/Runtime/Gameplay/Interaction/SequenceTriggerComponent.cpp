@@ -54,13 +54,12 @@ namespace sw
 
     bool SequenceTriggerComponent::onVolumeActivated( const GameObject& activator )
     {
-        const GameObject*        pOwner    = getOwner();
         GameObjectManager*       pManager  = findMutableManager();
         GameObject*              pSequence = pManager != nullptr ? pManager->resolveGameObject( _sequence ) : nullptr;
         SequencePlayerComponent* pPlayer   = pSequence != nullptr ? pSequence->getComponent<SequencePlayerComponent>() : nullptr;
         if ( pPlayer == nullptr )
         {
-            SW_LOG_ERROR_ID( "SequenceTrigger.SequenceObjectNoPlayer", "Sequence trigger '%#' points at %# - nothing plays", pOwner != nullptr ? pOwner->getName().c_str() : "?",
+            SW_LOG_ERROR_ID( "SequenceTrigger.SequenceObjectNoPlayer", "Sequence trigger '%#' points at %# - nothing plays", getOwnerName().c_str(),
                              pSequence == nullptr ? "no object" : "an object without a SequencePlayerComponent" );
             return false;
         }
@@ -133,14 +132,13 @@ namespace sw
             return TriggerComponent::findProgressFlags( pActivator );
         if ( pActivator == nullptr )
             return nullptr; // 활성자 없이 묻는 것(`hasFired`) — 플레이어별 기록은 고를 플레이어가 없다
-        const GameObject*        pOwner            = getOwner();
         const GameObjectManager* pManager          = findManager();
         GameObject*              pControllerObject = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, *pActivator ) : nullptr;
         PlayerStateComponent*    pState            = pControllerObject != nullptr ? pControllerObject->getComponent<PlayerStateComponent>() : nullptr;
         if ( pState == nullptr )
         {
             SW_LOG_ERROR_ID( "SequenceTrigger.ActivatorNoPlayerState", "Sequence trigger '%#' records progress flag '%#' per player but '%#' has no controller with a PlayerStateComponent - nothing plays",
-                             pOwner != nullptr ? pOwner->getName().c_str() : "?", getProgressFlag().getString(), pActivator->getName().c_str() );
+                             getOwnerName().c_str(), getProgressFlag().getString(), pActivator->getName().c_str() );
             return nullptr;
         }
         return &pState->getProgressFlags();

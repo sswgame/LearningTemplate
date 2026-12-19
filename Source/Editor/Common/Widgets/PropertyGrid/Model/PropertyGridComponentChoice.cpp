@@ -28,8 +28,7 @@ namespace sw::editor
 
     string PropertyGridComponentChoice::makeLabel( const Component& component )
     {
-        const GameObject* pOwner = component.getOwner();
-        string            label  = pOwner != nullptr ? string( pOwner->getName().c_str() ) : string();
+        string label( component.getOwnerName().c_str() );
         label += " / ";
         // 표시 글이다 — 사람이 읽는 "이름#순번"(유니티 "이름 (타입)"). 정체는 핸들이 맡고, 고정 지역 id 키(`#16진`)는 읽을 수 없다.
         const string_view baseName   = ComponentStableKey::getBaseName( &component );

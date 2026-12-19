@@ -120,7 +120,7 @@ namespace sw
         if ( director == 0 || activator == 0 )
         {
             SW_LOG_ERROR_ID( "SequenceReplication.PlayNotReplicated", "Sequence trigger '%#' played on the server but is not replicated: its %# has no net id (not a captured scene object and not a registered spawned object)",
-                             trigger.getOwner() != nullptr ? trigger.getOwner()->getName().c_str() : "?", director == 0 ? "sequence object" : "activator" );
+                             trigger.getOwnerName().c_str(), director == 0 ? "sequence object" : "activator" );
             return false;
         }
         outPlay                 = Play{};

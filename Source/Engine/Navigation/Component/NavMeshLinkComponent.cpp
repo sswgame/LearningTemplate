@@ -144,9 +144,8 @@ namespace sw
         const optional<uint8> area = settings.findAreaIndex( _areaName );
         if ( area.has_value() == false )
         {
-            const GameObject* pOwner = getOwner();
             SW_LOG_ERROR_ONCE_FOR_ID( "SceneNavigationSubsystem.NavMeshLinkNamesUnknown", _areaName.view(), "NavMesh link on '%#' names unknown area '%#' - the link is left out of the bake",
-                                      pOwner != nullptr ? pOwner->getName().c_str() : "", _areaName.c_str() );
+                                      getOwnerName().c_str(), _areaName.c_str() );
             return false;
         }
         outLink._area = *area;

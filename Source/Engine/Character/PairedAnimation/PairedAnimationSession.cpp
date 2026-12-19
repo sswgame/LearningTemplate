@@ -22,28 +22,12 @@ namespace sw
 {
     namespace
     {
-        struct PairedAnimationSessionInternal
+        /** @brief 세션이 참가자의 `MotionWarpingComponent` 에 넣는 목표 이름입니다. 참가자는 한 번에 한 세션에만 있으므로 하나면 된다. */
+        const hashed_string& getWarpTargetName()
         {
-            /** @brief 세션이 참가자의 `MotionWarpingComponent` 에 넣는 목표 이름입니다. 참가자는 한 번에 한 세션에만 있으므로 하나면 된다. */
-            static const hashed_string& getWarpTargetName()
-            {
-                static const hashed_string s_name( "PairedAnimation" );
-                return s_name;
-            }
-
-            /** @brief 애니메이터 오브젝트의 이름입니다(로그용). */
-            static hashed_string findOwnerName( const SkeletalAnimatorComponent& animator )
-            {
-                const GameObject* pOwner = animator.getOwner();
-                return pOwner != nullptr ? pOwner->getName() : hashed_string( "(no owner)" );
-            }
-
-            /** @brief 애니메이터 오브젝트의 루트 씬 컴포넌트입니다. 없으면 nullptr 입니다. */
-            static SceneComponent* findRoot( const SkeletalAnimatorComponent& animator )
-            {
-                return animator.findOwnerScene();
-            }
-        };
+            static const hashed_string s_name( "PairedAnimation" );
+            return s_name;
+        }
     } // namespace
 } // namespace sw
 
@@ -112,7 +96,7 @@ namespace sw
     bool PairedAnimationSession::tryComputeAlignTarget( GameObjectManager& manager, const PairedAnimationRoleDef& roleDef, float3& outPosition, float32& outYaw ) const
     {
         const SkeletalAnimatorComponent* pAnchor = resolveAnimator( manager, _listRole[_def->getAnchorRoleIndex()] );
-        const SceneComponent*            pRoot   = pAnchor != nullptr ? PairedAnimationSessionInternal::findRoot( *pAnchor ) : nullptr;
+        const SceneComponent*            pRoot   = pAnchor != nullptr ? pAnchor->findOwnerScene() : nullptr;
         if ( pRoot == nullptr )
             return false;
         PairedAnimationDef::computeAlignTarget( pRoot->getWorldPosition(), OrientationUtil::computeYawFromWorld( pRoot->getWorldMatrix() ), roleDef, outPosition, outYaw );
@@ -125,7 +109,7 @@ namespace sw
         if ( roleDef._align == PairedAnimationAlign::None )
             return true;
         const SkeletalAnimatorComponent* pAnimator = resolveAnimator( manager, _listRole[roleIndex] );
-        const SceneComponent*            pRoot     = pAnimator != nullptr ? PairedAnimationSessionInternal::findRoot( *pAnimator ) : nullptr;
+        const SceneComponent*            pRoot     = pAnimator != nullptr ? pAnimator->findOwnerScene() : nullptr;
         float3                           target{};
         float32                          targetYaw = 0.0f;
         if ( pRoot == nullptr || tryComputeAlignTarget( manager, roleDef, target, targetYaw ) == false )
@@ -181,7 +165,7 @@ namespace sw
         // 시작 때 요청한 클립을 아직 읽는 중이면 재생 · 시각 맞추기가 미뤄져 세션의 시계와 어긋난다 — 시작하지 않는다.
         if ( pAnimator->isWaitingForAnimationAssets() )
             return PairedAnimationStartResult::ParticipantNotReady;
-        const hashed_string ownerName = PairedAnimationSessionInternal::findOwnerName( *pAnimator );
+        const hashed_string ownerName = pAnimator->getOwnerName();
         if ( roleDef._skeletonPath.empty() == false )
         {
             const SkeletalMeshComponent* pMesh         = pAnimator->findSiblingComponent<SkeletalMeshComponent>();
@@ -432,7 +416,7 @@ namespace sw
             return;
         if ( roleDef._align == PairedAnimationAlign::Snap )
         {
-            SceneComponent* pRoot = PairedAnimationSessionInternal::findRoot( *pAnimator );
+            SceneComponent* pRoot = pAnimator->findOwnerScene();
             if ( pRoot != nullptr )
                 pRoot->setWorldTransform( float4x4::makeTrs( target, quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, targetYaw ), pRoot->getLocalScale() ) );
             return;
@@ -441,9 +425,9 @@ namespace sw
         MotionWarpingComponent* pWarping = pAnimator->findSiblingComponent<MotionWarpingComponent>();
         if ( pWarping == nullptr )
             ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        pWarping->setWarpTarget( PairedAnimationSessionInternal::getWarpTargetName(), target, targetYaw );
+        pWarping->setWarpTarget( getWarpTargetName(), target, targetYaw );
         MotionWarpWindow window{};
-        window._target       = PairedAnimationSessionInternal::getWarpTargetName();
+        window._target       = getWarpTargetName();
         window._pClip        = role._pClip;
         window._endTime      = roleDef._warpEndSeconds;
         window._bTranslation = true;
@@ -459,7 +443,7 @@ namespace sw
         float3                           target{};
         float32                          targetYaw = 0.0f;
         if ( pWarping != nullptr && tryComputeAlignTarget( manager, _def->getRoles()[roleIndex], target, targetYaw ) )
-            pWarping->setWarpTarget( PairedAnimationSessionInternal::getWarpTargetName(), target, targetYaw );
+            pWarping->setWarpTarget( getWarpTargetName(), target, targetYaw );
     }
 
     void PairedAnimationSession::closeWarpWindow( GameObjectManager& manager, uint32 roleIndex, bool bCheckReached )
@@ -472,17 +456,17 @@ namespace sw
         MotionWarpingComponent*          pWarping  = pAnimator != nullptr ? pAnimator->findSiblingComponent<MotionWarpingComponent>() : nullptr;
         if ( pWarping == nullptr )
             return;
-        const MotionWarpTarget* pTarget = pWarping->findWarpTarget( PairedAnimationSessionInternal::getWarpTargetName() );
-        const SceneComponent*   pRoot   = PairedAnimationSessionInternal::findRoot( *pAnimator );
+        const MotionWarpTarget* pTarget = pWarping->findWarpTarget( getWarpTargetName() );
+        const SceneComponent*   pRoot   = pAnimator->findOwnerScene();
         // 창이 끝까지 열려 있었는데 목표에 없다 — 루트 모션을 뽑지 않거나 워핑이 애니메이터에 붙지 않았다. 조용히 넘기지 않는다.
         const bool bMissed = bCheckReached && pTarget != nullptr && pRoot != nullptr && ( pTarget->_position - pRoot->getWorldPosition() ).getLength() > kWarpReachToleranceMeters;
         if ( bMissed )
         {
-            SW_LOG_ERROR_ID( "PairedAnimation.PairedRoleDidNot", "'%#': paired role '%#' did not reach its warp target (is root motion extracted?)", PairedAnimationSessionInternal::findOwnerName( *pAnimator ).c_str(),
+            SW_LOG_ERROR_ID( "PairedAnimation.PairedRoleDidNot", "'%#': paired role '%#' did not reach its warp target (is root motion extracted?)", pAnimator->getOwnerName().c_str(),
                              _def->getRoles()[roleIndex]._name.c_str() );
         }
-        pWarping->endWindow( PairedAnimationSessionInternal::getWarpTargetName(), role._pClip );
-        pWarping->clearWarpTarget( PairedAnimationSessionInternal::getWarpTargetName() );
+        pWarping->endWindow( getWarpTargetName(), role._pClip );
+        pWarping->clearWarpTarget( getWarpTargetName() );
     }
 
     void PairedAnimationSession::exitRole( GameObjectManager& manager, uint32 roleIndex )

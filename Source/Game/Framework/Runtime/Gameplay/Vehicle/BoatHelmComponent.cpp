@@ -29,7 +29,6 @@ namespace sw
     void BoatHelmComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*           pOwner     = getOwner();
         const PawnComponent*  pPawn      = findSiblingComponent<PawnComponent>();
         BoatComponent*        pBoat      = findSiblingComponent<BoatComponent>();
         const SceneComponent* pRoot      = findOwnerScene();
@@ -37,7 +36,7 @@ namespace sw
         if ( bBoatReady == false )
         {
             SW_LOG_ERROR_ONCE_ID( "BoatHelm.MissingParts", "'%#' has a BoatHelmComponent without a pawn, a Boat component or a scene component - the helm steers nothing",
-                                  pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+                                  getOwnerName().c_str() );
             return;
         }
         const float3 forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pRoot->getWorldMatrix() );

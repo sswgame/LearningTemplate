@@ -84,13 +84,13 @@ namespace sw
         if ( pCatalog == nullptr )
         {
             SW_LOG_ERROR_ID( "CharacterEquipment.NoItemCatalog", "'%#' has equipment but the AppearanceDatabase game service has no item catalog - nothing can be worn",
-                             getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+                             getOwnerName().c_str() );
             return;
         }
         _equipment.initialize( *pCatalog, pDatabase->getSlotCatalog().makeEquipmentLayout(), &pDatabase->getSets(), &_character );
         if ( _bag.initialize( *pCatalog, _bagSlotCount, _bagMaxWeight ) == false )
         {
-            SW_LOG_ERROR_ID( "CharacterEquipment.BagInvalid", "'%#' bag of %# slots could not be made", getOwner() != nullptr ? getOwner()->getName().c_str() : "?", _bagSlotCount );
+            SW_LOG_ERROR_ID( "CharacterEquipment.BagInvalid", "'%#' bag of %# slots could not be made", getOwnerName().c_str(), _bagSlotCount );
             return;
         }
         _bStarted = SW_TRUE;
@@ -219,7 +219,7 @@ namespace sw
         InventoryCommand             command{};
         if ( command.read( reader ) == false )
         {
-            SW_LOG_ERROR_ID( "CharacterEquipment.RecordedCommandBroken", "'%#' got a broken recorded inventory command - skipped", owner.getOwner() != nullptr ? owner.getOwner()->getName().c_str() : "?" );
+            SW_LOG_ERROR_ID( "CharacterEquipment.RecordedCommandBroken", "'%#' got a broken recorded inventory command - skipped", owner.getOwnerName().c_str() );
             return;
         }
         (void)owner.runCommand( command );

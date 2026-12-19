@@ -77,9 +77,8 @@ namespace sw
                     }
                     else
                     {
-                        const GameObject* const pOwner = spawner.getOwner();
                         SW_LOG_WARNING_ID( "ComponentStateCodec.DerivedBodyKeyShared", "%# on '%#': %# spawned bodies share the order key %# - their state is not carried (give each body its own key)",
-                                           spawner.getTypeName().c_str(), pOwner != nullptr ? pOwner->getName().c_str() : "?", static_cast<uint32>( sharedEnd - index ), outListBody[index]._key.getValue() );
+                                           spawner.getTypeName().c_str(), spawner.getOwnerName().c_str(), static_cast<uint32>( sharedEnd - index ), outListBody[index]._key.getValue() );
                     }
                     index = sharedEnd;
                 }
@@ -320,9 +319,8 @@ namespace sw
     {
         if ( bRestored == false )
         {
-            const GameObject* const pOwner = component.getOwner();
             SW_LOG_WARNING_ID( "ComponentStateCodec.SavedStateUnreadable", "%# on '%#': the saved state did not read - it keeps its current state", component.getTypeName().c_str(),
-                               pOwner != nullptr ? pOwner->getName().c_str() : "?" );
+                               component.getOwnerName().c_str() );
         }
         component.onStateApplied( bRestored );
     }

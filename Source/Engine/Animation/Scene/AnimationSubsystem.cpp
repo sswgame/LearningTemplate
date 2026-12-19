@@ -626,8 +626,8 @@ namespace sw
             if ( _listScratchPendingCount[skeletalMeshIndex] > 0 )
             {
                 _listScratchOrder.push_back( skeletalMeshIndex );
-                const GameObject* pOwner = listSkeletalMesh[skeletalMeshIndex]->getOwner();
-                SW_LOG_ERROR_ID( "AnimationSubsystem.AnimationDependencyCycleIncludes", "Animation dependency cycle includes skeletalMesh on '%#'", pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );
+                SW_LOG_ERROR_ID( "AnimationSubsystem.AnimationDependencyCycleIncludes", "Animation dependency cycle includes skeletalMesh on '%#'",
+                                 listSkeletalMesh[skeletalMeshIndex]->getOwnerName().c_str() );
             }
         }
     }

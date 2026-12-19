@@ -124,13 +124,12 @@ namespace sw
     {
         if ( _resumeSnapshotBytes.empty() )
             return PairedAnimationStartResult::Started; // 이을 세션이 없었다
-        GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
         {
             _resumeSnapshotBytes.clear();
-            SW_LOG_WARNING_ID( "PairedAnimation.SavedStateUnread", "'%#': the saved paired animation state of '%#' has no scene - the session is not resumed",
-                               pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)", _pairedAnimationPath.c_str() );
+            SW_LOG_WARNING_ID( "PairedAnimation.SavedStateUnread", "'%#': the saved paired animation state of '%#' has no scene - the session is not resumed", getOwnerName().c_str(),
+                               _pairedAnimationPath.c_str() );
             return PairedAnimationStartResult::InvalidSnapshot;
         }
         // 참가자는 역할 순서의 오브젝트 핸들이다. 상태 칸이라 복원이 안정 정체(저장 id)로 이 실행의 오브젝트에 다시 이었다.
@@ -145,7 +144,7 @@ namespace sw
         }
         else
         {
-            SW_LOG_WARNING_ID( "PairedAnimation.SavedStateRefused", "'%#': the saved paired animation session of '%#' was not resumed (result %#)", pOwner->getName().c_str(), _pairedAnimationPath.c_str(),
+            SW_LOG_WARNING_ID( "PairedAnimation.SavedStateRefused", "'%#': the saved paired animation session of '%#' was not resumed (result %#)", getOwnerName().c_str(), _pairedAnimationPath.c_str(),
                                static_cast<uint32>( result ) );
         }
         return result;

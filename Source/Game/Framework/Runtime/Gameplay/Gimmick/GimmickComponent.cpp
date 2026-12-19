@@ -622,9 +622,8 @@ namespace sw
             if ( bReportMissingOwner && _bFlagOwnerMissingReported == SW_FALSE )
             {
                 _bFlagOwnerMissingReported = SW_TRUE;
-                const GameObject* pOwner   = getOwner();
                 SW_LOG_ERROR_ID( "GimmickComponent.FlagOwnerMissing", "Gimmick '%#' has Flag node '%#' but the scene has no open GameStateComponent - the flag is not written",
-                                 pOwner != nullptr ? pOwner->getName().c_str() : "", _circuit.getNodeID( _listFlagBinding.front()._node ).c_str() );
+                                 getOwnerName().c_str(), _circuit.getNodeID( _listFlagBinding.front()._node ).c_str() );
             }
             return;
         }
@@ -736,8 +735,7 @@ namespace sw
 
     void GimmickComponent::applySavedState( const GimmickState& state )
     {
-        const GameObject*      pOwner    = getOwner();
-        const utf8*            pName     = pOwner != nullptr ? pOwner->getName().c_str() : "";
+        const utf8*            pName     = getOwnerName().c_str();
         const GimmickStateLoad loaded    = _circuit.loadState( state, GimmickStateMatch::NodeSetChanged );
         const bool             bMismatch = loaded._match == GimmickStateMatch::Mismatch;
         if ( bMismatch )

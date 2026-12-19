@@ -52,7 +52,7 @@ namespace sw
             return;
         _usedSubscription = InteractableComponent::listenCompleted<&ItemBoxComponent::handleUsed>( *this );
         if ( _usedSubscription.isActive() == false )
-            SW_LOG_ERROR_ID( "ItemBox.UseNeedsInteractable", "Item box '%#' opens by use but has no InteractableComponent - it never opens", getOwner() != nullptr ? getOwner()->getName().c_str() : "" );
+            SW_LOG_ERROR_ID( "ItemBox.UseNeedsInteractable", "Item box '%#' opens by use but has no InteractableComponent - it never opens", getOwnerName().c_str() );
     }
 
     void ItemBoxComponent::handleUsed( const GameObject& user )

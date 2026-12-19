@@ -71,13 +71,12 @@ namespace sw
     bool MinigameRewardComponent::applyEffect( const MinigameResult& result, const MinigameResultValue& value, const MinigameRewardEffect& reward )
     {
         static const hashed_string    s_amountName( kAmountName );
-        GameObject* const             pOwner   = getOwner();
         AbilitySystemComponent* const pAbility = findSiblingComponent<AbilitySystemComponent>();
         const AbilityCatalog*         pCatalog = pAbility != nullptr ? pAbility->findCatalog() : nullptr;
         if ( pCatalog == nullptr )
         {
             SW_LOG_ERROR_ID( "MinigameReward.NoAbilitySystem", "Minigame '%#' result value '%#': '%#' has no AbilitySystemComponent with an AbilityCatalog - the reward is dropped",
-                             result._minigame.c_str(), value._name.c_str(), pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );
+                             result._minigame.c_str(), value._name.c_str(), getOwnerName().c_str() );
             return false;
         }
         const shared_ptr<const AbilityEffectDef> pDef = pCatalog->findEffect( reward._effect.key() );

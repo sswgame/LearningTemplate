@@ -64,8 +64,7 @@ namespace sw
     void WeatherDirectorComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        GameObject* pOwner     = getOwner();
-        const utf8* pOwnerName = pOwner != nullptr ? pOwner->getName().c_str() : "?";
+        const utf8* pOwnerName = getOwnerName().c_str();
         _pCatalog              = _weatherDataPath.acquire();
         if ( _pCatalog == nullptr )
         {

@@ -352,7 +352,7 @@ namespace sw
         SkeletalAnimatorComponent* pTargetAnimator = pTarget != nullptr ? pTarget->findSiblingComponent<SkeletalAnimatorComponent>() : nullptr;
         if ( pAnimator == nullptr || pTargetAnimator == nullptr )
         {
-            SW_LOG_ERROR_ID( "Interaction.InteractionPairedAnimationNeeds", "'%#': interaction paired animation needs a SkeletalAnimatorComponent on the interactor and the interactable", pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );
+            SW_LOG_ERROR_ID( "Interaction.InteractionPairedAnimationNeeds", "'%#': interaction paired animation needs a SkeletalAnimatorComponent on the interactor and the interactable", getOwnerName().c_str() );
             _session.cancel();
             return;
         }

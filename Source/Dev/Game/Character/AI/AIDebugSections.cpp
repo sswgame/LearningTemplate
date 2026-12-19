@@ -83,7 +83,7 @@ namespace sw
                     writer.addLine( "ai", "none (no AI controller in the active scene)" );
                     return;
                 }
-                writer.addLine( "ai target", pController->getOwner() != nullptr ? string( pController->getOwner()->getName().c_str() ) : string( "?" ) );
+                writer.addLine( "ai target", string( pController->getOwnerName().c_str() ) );
                 writer.addLine( "state", pController->getStateName().size() > 0 ? string( pController->getStateName().c_str() ) : string( "-" ) );
                 writer.addLine( "move", string( getEnumName( pController->getMoveStatus() ) ) );
                 if ( const BehaviorTreeRunner* pRunner = pController->getBehaviorTreeRunner() )
