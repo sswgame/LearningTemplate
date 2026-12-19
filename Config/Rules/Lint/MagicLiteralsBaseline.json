@@ -618,7 +618,7 @@
     "Source/Game/Framework/Runtime/Gameplay/Match/TurnOrder.cpp": {"float": 1},
     "Source/Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.cpp": {"float": 1},
     "Source/Game/Framework/Runtime/Online/HTTP/HPACKDecoder.cpp": {"integer": 2, "hex": 15},
-    "Source/Game/Framework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.cpp": {"minus-one": 8, "integer": 4, "hex": 6},
+    "Source/Game/Framework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.cpp": {"minus-one": 5, "integer": 3, "hex": 5},
     "Source/Game/Framework/Runtime/Online/Service/OnlineMethodTable.h": {"hex": 2},
     "Source/Game/Framework/Runtime/World/Environment/WeatherState.cpp": {"float": 1},
     "Source/Game/Framework/Runtime/World/Environment/WorldClock.cpp": {"float": 6},

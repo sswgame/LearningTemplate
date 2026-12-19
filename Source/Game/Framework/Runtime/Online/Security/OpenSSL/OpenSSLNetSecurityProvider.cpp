@@ -55,21 +55,66 @@ namespace sw
 
             static int32 toOpenSSLVersion( TLSVersion version ) { return version == TLSVersion::TLS12 ? TLS1_2_VERSION : TLS1_3_VERSION; }
 
-            /** @brief PEM 의 인증서를 모두 읽습니다(체인). 없으면 빈 목록. 받은 X509 는 부르는 쪽이 X509_free. */
-            static vector<X509*> readCertificates( const string& pem )
+            /** @brief 쥔 X509 를 소멸자에서 모두 놓는 목록입니다. */
+            struct CertificateList
             {
-                vector<X509*> listCertificate;
-                BIO*          pBio = BIO_new_mem_buf( pem.data(), static_cast<int32>( pem.size() ) );
+                vector<X509*> _listCertificate;
+
+                CertificateList() = default;
+                ~CertificateList()
+                {
+                    for ( X509* pCertificate : _listCertificate )
+                    {
+                        X509_free( pCertificate );
+                    }
+                }
+                CertificateList( const CertificateList& )            = delete;
+                CertificateList& operator=( const CertificateList& ) = delete;
+            };
+
+            /** @brief PEM 의 인증서를 모두(체인) @p outList 에 읽습니다. 없으면 빈 목록. */
+            static void readCertificates( const string& pem, CertificateList& outList )
+            {
+                BIO* pBio = BIO_new_mem_buf( pem.data(), static_cast<int32>( pem.size() ) );
                 if ( pBio == nullptr )
-                    return listCertificate;
+                    return;
                 for ( X509* pCertificate = PEM_read_bio_X509( pBio, nullptr, nullptr, nullptr ); pCertificate != nullptr;
                       pCertificate       = PEM_read_bio_X509( pBio, nullptr, nullptr, nullptr ) )
                 {
-                    listCertificate.push_back( pCertificate );
+                    outList._listCertificate.push_back( pCertificate );
                 }
                 ERR_clear_error(); // 끝까지 읽으면 "no start line" 이 남는다
                 BIO_free( pBio );
-                return listCertificate;
+            }
+
+            /** @brief @p write 가 메모리 BIO 에 쓴 PEM 을 @p outPem 에 옮깁니다. */
+            template <typename TOutput, typename TWrite>
+            [[nodiscard]] static bool writePem( TWrite write, TOutput& outPem )
+            {
+                BIO*       pBio     = BIO_new( BIO_s_mem() );
+                const bool bWritten = pBio != nullptr && write( pBio ) == 1;
+                if ( bWritten )
+                {
+                    BUF_MEM* pBuffer = nullptr;
+                    BIO_get_mem_ptr( pBio, &pBuffer );
+                    outPem.assign( pBuffer->data, pBuffer->length );
+                }
+                BIO_free( pBio );
+                return bWritten;
+            }
+
+            [[nodiscard]] static bool writeCertificatePem( X509* pCertificate, string& outPem )
+            {
+                return writePem( [pCertificate]( BIO* pBio )
+                { return PEM_write_bio_X509( pBio, pCertificate ); }, outPem );
+            }
+
+            /** @brief 비밀 키를 암호 없는 PKCS#8 PEM 으로 씁니다(@p TOutput 은 string 이나 지우는 그릇 `SecretBuffer`). */
+            template <typename TOutput>
+            [[nodiscard]] static bool writePrivateKeyPem( EVP_PKEY* pKey, TOutput& outPem )
+            {
+                return writePem( [pKey]( BIO* pBio )
+                { return PEM_write_bio_PrivateKey( pBio, pKey, nullptr, nullptr, 0, nullptr, nullptr ); }, outPem );
             }
 
             static bool computeSHA256Hex( X509* pCertificate, string& outHex )
@@ -198,8 +243,6 @@ namespace sw
 
             static constexpr size_t kMaxChainLength = 8;
 
-            /** @brief 키에서 공개 구성 요소(RSA 의 n · e, EC P-256 의 x · y)를 꺼냅니다. 지원하지 않는 키면 false 입니다. */
-
             /** @brief 인증서가 OID @p oid 의 확장을 가지면 true 입니다. */
             static bool hasExtension( X509* pCertificate, string_view oid )
             {
@@ -221,6 +264,7 @@ namespace sw
                 return bDone;
             }
 
+            /** @brief 키에서 공개 구성 요소(RSA 의 n · e, EC P-256 의 x · y)를 꺼냅니다. 지원하지 않는 키면 false 입니다. */
             [[nodiscard]] static bool readPublicKey( EVP_PKEY* pKey, NetPublicKey& outPublicKey )
             {
                 outPublicKey = NetPublicKey{};
@@ -246,27 +290,38 @@ namespace sw
             }
 
             /**
-             * @brief 테스트 사슬의 인증서 하나를 만들어 서명합니다. @p pIssuer 가 없으면 자체 서명한 루트입니다. @p oid 가 비어 있지 않으면 그 OID 의 확장(값 ASN.1 NULL)을 넣습니다.
+             * @brief 인증서 하나를 만들어 서명합니다(일련번호는 128 비트 난수). @p pIssuer 가 없으면 @p pSubjectKey 로 자체 서명합니다.
+             *        @p oid 가 비어 있지 않으면 그 OID 의 확장(값 ASN.1 NULL)을 더 넣습니다. 실패하면 nullptr, 받은 X509 는 부르는 쪽이 X509_free.
              */
-            static X509* makeTestCertificate( EVP_PKEY* pSubjectKey, const utf8* pCommonName, X509* pIssuer, EVP_PKEY* pIssuerKey, bool bCertificateAuthority, string_view oid, int32 validDays,
-                                              int32 serial )
+            static X509* makeCertificate( EVP_PKEY* pSubjectKey, const utf8* pCommonName, X509* pIssuer, EVP_PKEY* pIssuerKey, std::initializer_list<ExtensionRow> listExtension,
+                                          string_view oid, int32 validDays )
             {
+                // 끝 시각은 `long` 초로 넘긴다(Windows 는 32 비트). 그 안에 드는 날 수만 받아 좁히기가 값을 자르지 않게 한다.
+                constexpr int64 kMaxValidDays = static_cast<int64>( MathUtil::kMaxInt32 ) / constant::time::kSecondsPerDay;
+                if ( validDays < 1 || validDays > kMaxValidDays )
+                {
+                    SW_LOG_ERROR_ID( "OpenSSLNetSecurity.SelfSignedValidDays", "Self-signed certificate validity of %# days is outside 1 .. %#", validDays, kMaxValidDays );
+                    return nullptr;
+                }
                 X509* pCertificate = X509_new();
-                bool  bMade        = pCertificate != nullptr && X509_set_version( pCertificate, X509_VERSION_3 ) == 1 && ASN1_INTEGER_set( X509_get_serialNumber( pCertificate ), serial ) == 1 &&
-                             X509_gmtime_adj( X509_getm_notBefore( pCertificate ), -60 ) != nullptr &&
-                             X509_gmtime_adj( X509_getm_notAfter( pCertificate ), static_cast<long>( validDays * constant::time::kSecondsPerDay ) ) != nullptr && X509_set_pubkey( pCertificate, pSubjectKey ) == 1;
+                bool  bMade        = pCertificate != nullptr && X509_set_version( pCertificate, X509_VERSION_3 ) == 1;
+                uint8 arrSerial[16]{}; // 앞 단계가 지면 RAND_bytes 를 건너뛰고도 아래 줄이 첫 바이트를 고친다
+                bMade = bMade && RAND_bytes( arrSerial, static_cast<int32>( sizeof( arrSerial ) ) ) == 1;
+                arrSerial[0] &= 0x7F; // 양수
+                BIGNUM* pSerial = bMade ? BN_bin2bn( arrSerial, static_cast<int32>( sizeof( arrSerial ) ), nullptr ) : nullptr;
+                bMade           = bMade && pSerial != nullptr && BN_to_ASN1_INTEGER( pSerial, X509_get_serialNumber( pCertificate ) ) != nullptr;
+                BN_free( pSerial );
+                bMade = bMade && X509_gmtime_adj( X509_getm_notBefore( pCertificate ), -60 ) != nullptr &&
+                        X509_gmtime_adj( X509_getm_notAfter( pCertificate ), static_cast<long>( validDays * constant::time::kSecondsPerDay ) ) != nullptr &&
+                        X509_set_pubkey( pCertificate, pSubjectKey ) == 1;
                 X509_NAME* pName = bMade ? X509_get_subject_name( pCertificate ) : nullptr;
                 bMade            = bMade && X509_NAME_add_entry_by_txt( pName, "CN", MBSTRING_UTF8, reinterpret_cast<const uint8*>( pCommonName ), -1, -1, 0 ) == 1 &&
                         X509_set_issuer_name( pCertificate, pIssuer == nullptr ? pName : X509_get_subject_name( pIssuer ) ) == 1;
                 if ( bMade )
                 {
-                    X509V3_CTX extensionContext{};
+                    X509V3_CTX extensionContext{}; // db 는 0(X509V3_set_ctx_nodb 와 같다)
                     X509V3_set_ctx( &extensionContext, pIssuer == nullptr ? pCertificate : pIssuer, pCertificate, nullptr, nullptr, 0 );
-                    const ExtensionRow arrExtension[] = {
-                        {NID_basic_constraints,                     bCertificateAuthority ? "critical,CA:TRUE" : "critical,CA:FALSE"},
-                        {        NID_key_usage, bCertificateAuthority ? "critical,keyCertSign,cRLSign" : "critical,digitalSignature"}
-                    };
-                    for ( const ExtensionRow& row : arrExtension )
+                    for ( const ExtensionRow& row : listExtension )
                     {
                         X509_EXTENSION* pExtension = X509V3_EXT_conf_nid( nullptr, &extensionContext, row._nid, row._pValue );
                         bMade                      = bMade && pExtension != nullptr && X509_add_ext( pCertificate, pExtension, -1 ) == 1;
@@ -761,11 +816,13 @@ namespace sw
         bReady                = bReady && alpnWire.empty() == settings._listALPNProtocol.empty();
         if ( bReady && bServer )
         {
-            vector<X509*> listCertificate = Internal::readCertificates( settings._certificatePem );
-            BIO*          pKeyBio         = BIO_new_mem_buf( settings._privateKeyPem.data(), static_cast<int32>( settings._privateKeyPem.size() ) );
-            EVP_PKEY*     pKey            = pKeyBio != nullptr ? PEM_read_bio_PrivateKey( pKeyBio, nullptr, &Internal::providePassphrase,
-                                                                                          const_cast<SecretBuffer*>( &settings._privateKeyPassphrase ) )
-                                                               : nullptr;
+            Internal::CertificateList certificates;
+            Internal::readCertificates( settings._certificatePem, certificates );
+            const vector<X509*>& listCertificate = certificates._listCertificate;
+            BIO*                 pKeyBio         = BIO_new_mem_buf( settings._privateKeyPem.data(), static_cast<int32>( settings._privateKeyPem.size() ) );
+            EVP_PKEY*            pKey            = pKeyBio != nullptr ? PEM_read_bio_PrivateKey( pKeyBio, nullptr, &Internal::providePassphrase,
+                                                                                                 const_cast<SecretBuffer*>( &settings._privateKeyPassphrase ) )
+                                                                      : nullptr;
             BIO_free( pKeyBio );
             bReady = listCertificate.empty() == false && pKey != nullptr && SSL_CTX_use_certificate( pContext, listCertificate[0] ) == 1;
             for ( size_t index = 1; bReady && index < listCertificate.size(); ++index )
@@ -773,21 +830,17 @@ namespace sw
                 bReady = SSL_CTX_add1_chain_cert( pContext, listCertificate[index] ) == 1; // 중간 인증서 — add1 은 참조 횟수를 늘린다
             }
             bReady = bReady && SSL_CTX_use_PrivateKey( pContext, pKey ) == 1 && SSL_CTX_check_private_key( pContext ) == 1;
-            for ( X509* pCertificate : listCertificate )
-            {
-                X509_free( pCertificate );
-            }
             EVP_PKEY_free( pKey );
         }
         else if ( bReady )
         {
-            vector<X509*> listTrust = Internal::readCertificates( settings._trustPem );
-            X509_STORE*   pStore    = SSL_CTX_get_cert_store( pContext );
-            bReady                  = listTrust.empty() == false;
-            for ( X509* pCertificate : listTrust )
+            Internal::CertificateList trust;
+            Internal::readCertificates( settings._trustPem, trust );
+            X509_STORE* pStore = SSL_CTX_get_cert_store( pContext );
+            bReady             = trust._listCertificate.empty() == false;
+            for ( X509* pCertificate : trust._listCertificate )
             {
                 bReady = bReady && X509_STORE_add_cert( pStore, pCertificate ) == 1;
-                X509_free( pCertificate );
             }
             // 신뢰 목록에 포함된 끝 인증서(개발용 자체 서명 · 고정한 서버 인증서)를 CA 없이 그대로 믿는다.
             X509_VERIFY_PARAM_set_flags( SSL_CTX_get0_param( pContext ), X509_V_FLAG_PARTIAL_CHAIN );
@@ -806,70 +859,21 @@ namespace sw
 
     bool OpenSSLNetSecurityProvider::tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, SecretBuffer& outPrivateKeyPem )
     {
-        using Internal = OpenSSLNetSecurityInternal;
-        // 끝 시각은 `long` 초로 넘긴다(Windows 는 32 비트). 그 안에 드는 날 수만 받아 좁히기가 값을 자르지 않게 한다.
-        constexpr int64 kMaxValidDays = static_cast<int64>( MathUtil::kMaxInt32 ) / constant::time::kSecondsPerDay;
-        if ( validDays < 1 || validDays > kMaxValidDays )
-        {
-            SW_LOG_ERROR_ID( "OpenSSLNetSecurity.SelfSignedValidDays", "Self-signed certificate validity of %# days is outside 1 .. %#", validDays, kMaxValidDays );
-            return false;
-        }
-        utf8      arrCurve[]   = "P-256"; // 가변 인자 keygen 이 const 가 아닌 문자열을 받는다
-        EVP_PKEY* pKey         = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
-        X509*     pCertificate = X509_new();
-        bool      bSigned      = pKey != nullptr && pCertificate != nullptr && X509_set_version( pCertificate, X509_VERSION_3 ) == 1;
-        uint8     arrSerial[16]{}; // 앞 단계가 지면 RAND_bytes 를 건너뛰고도 아래 줄이 첫 바이트를 고친다
-        bSigned = bSigned && RAND_bytes( arrSerial, static_cast<int32>( sizeof( arrSerial ) ) ) == 1;
-        arrSerial[0] &= 0x7F; // 양수
-        BIGNUM* pSerial = bSigned ? BN_bin2bn( arrSerial, static_cast<int32>( sizeof( arrSerial ) ), nullptr ) : nullptr;
-        bSigned         = bSigned && pSerial != nullptr && BN_to_ASN1_INTEGER( pSerial, X509_get_serialNumber( pCertificate ) ) != nullptr;
-        BN_free( pSerial );
-        bSigned = bSigned && X509_gmtime_adj( X509_getm_notBefore( pCertificate ), -60 ) != nullptr &&
-                  X509_gmtime_adj( X509_getm_notAfter( pCertificate ), static_cast<long>( validDays * constant::time::kSecondsPerDay ) ) != nullptr &&
-                  X509_set_pubkey( pCertificate, pKey ) == 1;
-        const string name( commonName );
-        X509_NAME*   pName = bSigned ? X509_get_subject_name( pCertificate ) : nullptr;
-        bSigned            = bSigned && X509_NAME_add_entry_by_txt( pName, "CN", MBSTRING_UTF8, reinterpret_cast<const uint8*>( name.c_str() ), -1, -1, 0 ) == 1 &&
-                  X509_set_issuer_name( pCertificate, pName ) == 1;
-        if ( bSigned )
-        {
-            X509V3_CTX extensionContext{}; // db 는 0(X509V3_set_ctx_nodb 와 같다)
-            X509V3_set_ctx( &extensionContext, pCertificate, pCertificate, nullptr, nullptr, 0 );
-            StringBuilder<constant::buffer::kMax512> alternativeNameBuilder;
-            alternativeNameBuilder.appendFormat( "DNS:%#,DNS:localhost,IP:127.0.0.1", name );
-            const string                 alternativeName( alternativeNameBuilder.view() );
-            const Internal::ExtensionRow arrExtension[] = {
-                { NID_subject_alt_name,     alternativeName.c_str()},
-                {NID_basic_constraints,         "critical,CA:FALSE"},
-                {        NID_key_usage, "critical,digitalSignature"},
-                {    NID_ext_key_usage,                "serverAuth"}
-            };
-            for ( const Internal::ExtensionRow& row : arrExtension )
-            {
-                X509_EXTENSION* pExtension = X509V3_EXT_conf_nid( nullptr, &extensionContext, row._nid, row._pValue );
-                bSigned                    = bSigned && pExtension != nullptr && X509_add_ext( pCertificate, pExtension, -1 ) == 1;
-                X509_EXTENSION_free( pExtension );
-            }
-        }
-        bSigned = bSigned && X509_sign( pCertificate, pKey, EVP_sha256() ) > 0;
-        if ( bSigned )
-        {
-            BIO* pCertificateBio = BIO_new( BIO_s_mem() );
-            BIO* pKeyBio         = BIO_new( BIO_s_mem() );
-            bSigned              = pCertificateBio != nullptr && pKeyBio != nullptr && PEM_write_bio_X509( pCertificateBio, pCertificate ) == 1 &&
-                      PEM_write_bio_PrivateKey( pKeyBio, pKey, nullptr, nullptr, 0, nullptr, nullptr ) == 1;
-            if ( bSigned )
-            {
-                BUF_MEM* pCertificateBuffer = nullptr;
-                BUF_MEM* pKeyBuffer         = nullptr;
-                BIO_get_mem_ptr( pCertificateBio, &pCertificateBuffer );
-                BIO_get_mem_ptr( pKeyBio, &pKeyBuffer );
-                outCertificatePem.assign( pCertificateBuffer->data, pCertificateBuffer->length );
-                outPrivateKeyPem.assign( pKeyBuffer->data, pKeyBuffer->length );
-            }
-            BIO_free( pCertificateBio );
-            BIO_free( pKeyBio );
-        }
+        using Internal                                      = OpenSSLNetSecurityInternal;
+        utf8                                     arrCurve[] = "P-256"; // 가변 인자 keygen 이 const 가 아닌 문자열을 받는다
+        EVP_PKEY*                                pKey       = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
+        const string                             name( commonName );
+        StringBuilder<constant::buffer::kMax512> alternativeNameBuilder;
+        alternativeNameBuilder.appendFormat( "DNS:%#,DNS:localhost,IP:127.0.0.1", name );
+        const string                                        alternativeName( alternativeNameBuilder.view() );
+        const std::initializer_list<Internal::ExtensionRow> listExtension = {
+            { NID_subject_alt_name,     alternativeName.c_str()},
+            {NID_basic_constraints,         "critical,CA:FALSE"},
+            {        NID_key_usage, "critical,digitalSignature"},
+            {    NID_ext_key_usage,                "serverAuth"}
+        };
+        X509*      pCertificate = pKey != nullptr ? Internal::makeCertificate( pKey, name.c_str(), nullptr, nullptr, listExtension, {}, validDays ) : nullptr;
+        const bool bSigned      = pCertificate != nullptr && Internal::writeCertificatePem( pCertificate, outCertificatePem ) && Internal::writePrivateKeyPem( pKey, outPrivateKeyPem );
         if ( bSigned == false )
             SW_LOG_ERROR_ID( "OpenSSLNetSecurity.CouldNotCreateSelf", "Could not create a self-signed certificate: %#", Internal::takeErrorText().c_str() );
         X509_free( pCertificate );
@@ -879,13 +883,10 @@ namespace sw
 
     bool OpenSSLNetSecurityProvider::computeCertificateSHA256( const string& certificatePem, string& outHex )
     {
-        vector<X509*> listCertificate = OpenSSLNetSecurityInternal::readCertificates( certificatePem );
-        const bool    bComputed       = listCertificate.empty() == false && OpenSSLNetSecurityInternal::computeSHA256Hex( listCertificate[0], outHex );
-        for ( X509* pCertificate : listCertificate )
-        {
-            X509_free( pCertificate );
-        }
-        return bComputed;
+        using Internal = OpenSSLNetSecurityInternal;
+        Internal::CertificateList certificates;
+        Internal::readCertificates( certificatePem, certificates );
+        return certificates._listCertificate.empty() == false && Internal::computeSHA256Hex( certificates._listCertificate[0], outHex );
     }
 
     bool OpenSSLNetSecurityProvider::computeSHA256( const uint8* pData, int32 dataSize, uint8* pOutDigest )
@@ -926,47 +927,17 @@ namespace sw
 
     bool OpenSSLNetSecurityProvider::tryMakeSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPem, NetPublicKey& outPublicKey )
     {
-        using Internal          = OpenSSLNetSecurityInternal;
-        outPublicKey            = NetPublicKey{};
-        outPublicKey._algorithm = algorithm;
-        utf8       arrCurve[]   = "P-256";
-        const bool bRsa         = algorithm == NetSignatureAlgorithm::RsaPkcs1SHA256;
-        EVP_PKEY*  pKey         = nullptr;
+        using Internal        = OpenSSLNetSecurityInternal;
+        utf8       arrCurve[] = "P-256";
+        const bool bRsa       = algorithm == NetSignatureAlgorithm::RsaPkcs1SHA256;
+        EVP_PKEY*  pKey       = nullptr;
         if ( bRsa )
             pKey = EVP_PKEY_Q_keygen( nullptr, nullptr, "RSA", static_cast<size_t>( Internal::kMinRsaBits ) );
         else
             pKey = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
-        bool bMade = pKey != nullptr;
-        if ( bMade && algorithm == NetSignatureAlgorithm::RsaPkcs1SHA256 )
-        {
-            bMade = Internal::readBignumParam( pKey, OSSL_PKEY_PARAM_RSA_N, outPublicKey._modulus ) &&
-                    Internal::readBignumParam( pKey, OSSL_PKEY_PARAM_RSA_E, outPublicKey._exponent );
-        }
-        else if ( bMade )
-        {
-            uint8  arrPoint[1 + Internal::kEcCoordinateSize * 2];
-            size_t pointSize = 0;
-            bMade            = EVP_PKEY_get_octet_string_param( pKey, OSSL_PKEY_PARAM_ENCODED_PUBLIC_KEY, arrPoint, sizeof( arrPoint ), &pointSize ) == 1 &&
-                    pointSize == sizeof( arrPoint ) && arrPoint[0] == 0x04;
-            if ( bMade )
-            {
-                outPublicKey._x.assign( arrPoint + 1, arrPoint + 1 + Internal::kEcCoordinateSize );
-                outPublicKey._y.assign( arrPoint + 1 + Internal::kEcCoordinateSize, arrPoint + sizeof( arrPoint ) );
-            }
-        }
-        BIO* pKeyBio = bMade ? BIO_new( BIO_s_mem() ) : nullptr;
-        bMade        = bMade && pKeyBio != nullptr && PEM_write_bio_PrivateKey( pKeyBio, pKey, nullptr, nullptr, 0, nullptr, nullptr ) == 1;
-        if ( bMade )
-        {
-            BUF_MEM* pKeyBuffer = nullptr;
-            BIO_get_mem_ptr( pKeyBio, &pKeyBuffer );
-            outPrivateKeyPem.assign( pKeyBuffer->data, pKeyBuffer->length );
-        }
-        else
-        {
-            SW_LOG_ERROR_ID( "OpenSSLNetSecurity.CouldNotCreateSigning", "Could not create a signing key pair: %#", OpenSSLNetSecurityInternal::takeErrorText().c_str() );
-        }
-        BIO_free( pKeyBio );
+        const bool bMade = Internal::readPublicKey( pKey, outPublicKey ) && Internal::writePrivateKeyPem( pKey, outPrivateKeyPem );
+        if ( bMade == false )
+            SW_LOG_ERROR_ID( "OpenSSLNetSecurity.CouldNotCreateSigning", "Could not create a signing key pair: %#", Internal::takeErrorText().c_str() );
         EVP_PKEY_free( pKey );
         return bMade;
     }
@@ -1008,8 +979,9 @@ namespace sw
         const bool bLengthOk = listChainDer.empty() == false && listChainDer.size() <= Internal::kMaxChainLength;
         if ( bLengthOk == false )
             return false;
-        vector<X509*> listCertificate;
-        bool          bParsed = true;
+        Internal::CertificateList chain;
+        vector<X509*>&            listCertificate = chain._listCertificate;
+        bool                      bParsed         = true;
         for ( const vector<uint8>& der : listChainDer )
         {
             const uint8* pCursor      = der.data();
@@ -1021,12 +993,13 @@ namespace sw
             }
             listCertificate.push_back( pCertificate );
         }
-        vector<X509*>   listRoot     = Internal::readCertificates( trustedRootsPem );
+        Internal::CertificateList roots;
+        Internal::readCertificates( trustedRootsPem, roots );
         X509_STORE*     pStore       = X509_STORE_new();
         X509_STORE_CTX* pContext     = X509_STORE_CTX_new();
         STACK_OF( X509 )* pUntrusted = sk_X509_new_null();
-        bool bVerified               = bParsed && listRoot.empty() == false && pStore != nullptr && pContext != nullptr && pUntrusted != nullptr;
-        for ( X509* pRoot : listRoot )
+        bool bVerified               = bParsed && roots._listCertificate.empty() == false && pStore != nullptr && pContext != nullptr && pUntrusted != nullptr;
+        for ( X509* pRoot : roots._listCertificate )
         {
             bVerified = bVerified && X509_STORE_add_cert( pStore, pRoot ) == 1;
         }
@@ -1053,14 +1026,6 @@ namespace sw
         sk_X509_free( pUntrusted );
         X509_STORE_CTX_free( pContext );
         X509_STORE_free( pStore );
-        for ( X509* pCertificate : listCertificate )
-        {
-            X509_free( pCertificate );
-        }
-        for ( X509* pRoot : listRoot )
-        {
-            X509_free( pRoot );
-        }
         return bVerified;
     }
 
@@ -1069,33 +1034,27 @@ namespace sw
         using Internal = OpenSSLNetSecurityInternal;
         outListChainPem.clear();
         outLeafPrivateKeyPem.clear();
-        utf8      arrCurve[] = "P-256";
-        EVP_PKEY* pRootKey   = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
-        EVP_PKEY* pIssuerKey = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
-        EVP_PKEY* pLeafKey   = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
-        X509*     pRoot      = pRootKey != nullptr ? Internal::makeTestCertificate( pRootKey, "Test Root CA", nullptr, nullptr, true, {}, validDays, 1 ) : nullptr;
-        X509*     pIssuer    = pRoot != nullptr && pIssuerKey != nullptr ? Internal::makeTestCertificate( pIssuerKey, "Test Intermediate CA", pRoot, pRootKey, true, issuerOid, validDays, 2 ) : nullptr;
-        X509*     pLeaf      = pIssuer != nullptr && pLeafKey != nullptr ? Internal::makeTestCertificate( pLeafKey, "Test Leaf", pIssuer, pIssuerKey, false, leafOid, validDays, 3 ) : nullptr;
-        bool      bMade      = pLeaf != nullptr;
-        BIO*      pKeyBio    = bMade ? BIO_new( BIO_s_mem() ) : nullptr;
-        bMade                = bMade && pKeyBio != nullptr && PEM_write_bio_PrivateKey( pKeyBio, pLeafKey, nullptr, nullptr, 0, nullptr, nullptr ) == 1;
-        if ( bMade )
+        utf8                                                arrCurve[]             = "P-256";
+        EVP_PKEY*                                           pRootKey               = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
+        EVP_PKEY*                                           pIssuerKey             = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
+        EVP_PKEY*                                           pLeafKey               = EVP_PKEY_Q_keygen( nullptr, nullptr, "EC", arrCurve );
+        const std::initializer_list<Internal::ExtensionRow> listAuthorityExtension = {
+            {NID_basic_constraints,             "critical,CA:TRUE"},
+            {        NID_key_usage, "critical,keyCertSign,cRLSign"}
+        };
+        X509*                                               pRoot             = pRootKey != nullptr ? Internal::makeCertificate( pRootKey, "Test Root CA", nullptr, nullptr, listAuthorityExtension, {}, validDays ) : nullptr;
+        X509*                                               pIssuer           = pRoot != nullptr && pIssuerKey != nullptr ? Internal::makeCertificate( pIssuerKey, "Test Intermediate CA", pRoot, pRootKey, listAuthorityExtension, issuerOid, validDays )
+                                                                                                                          : nullptr;
+        const std::initializer_list<Internal::ExtensionRow> listLeafExtension = {
+            {NID_basic_constraints,         "critical,CA:FALSE"},
+            {        NID_key_usage, "critical,digitalSignature"}
+        };
+        X509* pLeaf = pIssuer != nullptr && pLeafKey != nullptr ? Internal::makeCertificate( pLeafKey, "Test Leaf", pIssuer, pIssuerKey, listLeafExtension, leafOid, validDays ) : nullptr;
+        bool  bMade = pLeaf != nullptr && Internal::writePrivateKeyPem( pLeafKey, outLeafPrivateKeyPem );
+        for ( X509* pCertificate : { pLeaf, pIssuer, pRoot } )
         {
-            BUF_MEM* pKeyBuffer = nullptr;
-            BIO_get_mem_ptr( pKeyBio, &pKeyBuffer );
-            outLeafPrivateKeyPem.assign( pKeyBuffer->data, pKeyBuffer->length );
-            for ( X509* pCertificate : { pLeaf, pIssuer, pRoot } )
-            {
-                BIO* pCertificateBio = BIO_new( BIO_s_mem() );
-                bMade                = bMade && pCertificateBio != nullptr && PEM_write_bio_X509( pCertificateBio, pCertificate ) == 1;
-                if ( bMade )
-                {
-                    BUF_MEM* pCertificateBuffer = nullptr;
-                    BIO_get_mem_ptr( pCertificateBio, &pCertificateBuffer );
-                    outListChainPem.emplace_back( pCertificateBuffer->data, pCertificateBuffer->length );
-                }
-                BIO_free( pCertificateBio );
-            }
+            outListChainPem.emplace_back();
+            bMade = bMade && Internal::writeCertificatePem( pCertificate, outListChainPem.back() );
         }
         if ( bMade == false )
         {
@@ -1103,7 +1062,6 @@ namespace sw
             outLeafPrivateKeyPem.clear();
             SW_LOG_ERROR_ID( "OpenSSLNetSecurity.CouldNotCreateTest", "Could not create a test certificate chain: %#", Internal::takeErrorText().c_str() );
         }
-        BIO_free( pKeyBio );
         X509_free( pLeaf );
         X509_free( pIssuer );
         X509_free( pRoot );
