@@ -24,6 +24,7 @@
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIPipelineState.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Renderer/Frame/Resource/PreparedGraphicsPSO.h"
 
 namespace sw
 {
@@ -110,7 +111,7 @@ namespace sw
         void takeResults( vector<Result>& outListResult );
         /**
          * @brief 줄의 작업을 부른 스레드에서 만듭니다. 급한 것부터 @p budget 이 다 찰 때까지 하고(쓴 시간은 @p budget 에 더한다), 줄이 있으면 최소 하나는 만듭니다(무제한이면 전부).
-         * @details 무제한이면 앞단(스테이지 · 레이아웃)을 작업 풀이 먼저 나눠 짓고 PSO 는 꺼낸 차례로 이 스레드가 만든다. 예산 길은 하나씩 만들고 레이아웃만 뒤에 나눈다.
+         * @details 앞단(스테이지 · 레이아웃)은 작업 풀이 먼저 나눠 짓고(무제한이면 줄 전부, 예산 길은 한 창) PSO 는 꺼낸 차례로 이 스레드가 만든다. 예산에 밀려 앞단만 지은 작업은 다음 호출이 이어 만든다.
          *          결과는 꺼낸 차례 그대로 완료 목록에 붙는다.
          * @return 이번에 끝낸 작업 수입니다(결과는 `takeResults` 로 가져옵니다).
          */
@@ -126,26 +127,25 @@ namespace sw
     private:
         /** @brief 전용 스레드의 처리 함수입니다. 신호 하나에 줄의 작업 하나를 만든다(멈추는 중이면 만들지 않는다 — `shutdown` 이 줄을 버린다). */
         void buildOneOnWorker( uint8& signal, bool bStopping );
-        /** @brief 급한 줄 먼저 하나 꺼냅니다. 없으면 false 입니다. 꺼낸 작업은 만드는 중으로 셉니다(`_inFlight`). */
-        bool popJob( Job& outJob, IRHIDevice*& outDevice );
-        /** @brief 줄의 작업을 급한 줄 → 미리 만들기 줄 차례로 모두 @p outListJob 뒤에 옮깁니다. 꺼낸 수만큼 만드는 중으로 셉니다. 꺼낸 것이 없으면 false 입니다. */
-        bool popAllJobs( vector<Job>& outListJob, IRHIDevice*& outDevice );
-        /** @brief 만든 PSO 의 레이아웃을 구해 싣습니다. 실패한 결과는 그대로 둡니다. 여러 스레드가 서로 다른 결과로 함께 부릅니다(캐시는 스레드 안전). */
-        void resolveLayout( Result& result, RHIBackend backend ) const;
+        /** @brief 줄의 작업을 급한 줄 → 미리 만들기 줄 차례로 @p maxCount 개까지 @p outListJob 뒤에 옮깁니다. 꺼낸 수만큼 만드는 중으로 셉니다(`_inFlight`). 꺼낸 것이 없으면 false 입니다. */
+        bool popJobs( vector<Job>& outListJob, IRHIDevice*& outDevice, size_t maxCount );
         /** @brief 결과를 받은 차례로 완료 목록에 붙이고 만드는 중에서 뺍니다. */
         void pushResults( vector<Result>& listResult );
 
     private:
-        ShaderBindingLayoutCache&  _layoutCache;
-        vector<Job>                _listCallerJob;    ///< `buildOnCaller` 가 꺼낸 작업(부른 스레드만 쓴다, 용량 재사용)
-        vector<Result>             _listCallerResult; ///< `buildOnCaller` 가 만든 결과(부른 스레드만 쓴다, 용량 재사용)
-        mutable mutex              _mutex;
-        vector<Job> _listUrgent    SW_GUARDED_BY( _mutex );
-        vector<Job> _listLow       SW_GUARDED_BY( _mutex );
-        vector<Result> _listResult SW_GUARDED_BY( _mutex );
-        IRHIDevice* _pDevice       SW_GUARDED_BY( _mutex ){ nullptr };
-        uint32 _inFlight           SW_GUARDED_BY( _mutex ){ 0 };
-        uint64 _generation         SW_GUARDED_BY( _mutex ){ 0 }; ///< `discardPending` 이 올린다. 앞 세대의 결과는 버린다
+        ShaderBindingLayoutCache&   _layoutCache;
+        vector<Job>                 _listCallerJob;      ///< `buildOnCaller` 가 꺼낸 작업(부른 스레드만 쓴다, 용량 재사용). `_callerCursor` 앞은 이미 만들었다
+        vector<PreparedGraphicsPSO> _listCallerPrepared; ///< `_listCallerJob` 과 같은 자리의 앞단 결과
+        size_t                      _callerCursor;       ///< 다음에 만들 `_listCallerJob` 자리(예산에 밀린 작업은 다음 호출이 이어 만든다)
+        IRHIDevice*                 _pCallerDevice;      ///< `_listCallerJob` 을 꺼낸 디바이스
+        vector<Result>              _listCallerResult;   ///< `buildOnCaller` 가 만든 결과(부른 스레드만 쓴다, 용량 재사용)
+        mutable mutex               _mutex;
+        vector<Job> _listUrgent     SW_GUARDED_BY( _mutex );
+        vector<Job> _listLow        SW_GUARDED_BY( _mutex );
+        vector<Result> _listResult  SW_GUARDED_BY( _mutex );
+        IRHIDevice* _pDevice        SW_GUARDED_BY( _mutex ){ nullptr };
+        uint32 _inFlight            SW_GUARDED_BY( _mutex ){ 0 };
+        uint64 _generation          SW_GUARDED_BY( _mutex ){ 0 }; ///< `discardPending` 이 올린다. 앞 세대의 결과는 버린다
         /** @brief 빌더 스레드입니다. 일은 신호(값은 쓰지 않는다)이고 작업 자체는 위 줄에서 급한 것부터 꺼낸다. 처음 넣을 때 띄운다. */
         DedicatedWorker<uint8> _worker;
     };

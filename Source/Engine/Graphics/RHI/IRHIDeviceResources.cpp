@@ -785,14 +785,6 @@ namespace sw
         return submitTextureReadbackNative( readback );
     }
 
-    RHIPipelineStateHandle IRHIDevice::createPipelineState( const RHIResourceCreateKey& key, const RHIPipelineStateDesc& desc )
-    {
-        RHICompiledGraphicsStages stages;
-        if ( compilePipelineStages( desc, stages ) == false )
-            return nullptr;
-        return createPipelineState( key, desc, stages );
-    }
-
     bool IRHIDevice::compilePipelineStages( const RHIPipelineStateDesc& desc, RHICompiledGraphicsStages& outStages ) const
     {
         if ( _bResourceFrontBound == SW_FALSE )

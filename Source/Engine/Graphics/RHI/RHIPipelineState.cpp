@@ -9,7 +9,9 @@ namespace sw
     bool RHIPipelineState::createGraphics( IRHIDevice& device, const RHIPipelineStateDesc& desc )
     {
         release( &device );
-        _handle = device.createPipelineState( RHIResourceCreateKey{}, desc );
+        RHICompiledGraphicsStages stages;
+        if ( device.compilePipelineStages( desc, stages ) )
+            _handle = device.createPipelineState( RHIResourceCreateKey{}, desc, stages );
         return isValid();
     }
 
