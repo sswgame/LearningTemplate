@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/FitPartDef.h"
 #include "Engine/Character/Fit/FitSolver.h"
@@ -211,21 +212,30 @@ namespace sw
                 const SurfaceBVH& surface      = state.getLayerSurface( pair._innerPart );
                 const uint16      innerFilter  = static_cast<uint16>( pair._innerPart );
                 vector<float32>   listAmount( outer._listPosition.size(), 0.0f );
-                for ( uint32 vertex = 0; vertex < outer._listPosition.size(); ++vertex )
+                // 정점마다 광선 둘이라 구간으로 나눠 돌린다. 본문은 바깥 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 스크래치에만 쓴다.
+                engine::parallelFor(
+                    static_cast<uint32>( listAmount.size() ), ParallelSchedule::byCost(),
+                    [&outer, &surface, innerFilter, search, distance]( uint32 start, uint32 end, span<float32> outAmount )
                 {
-                    const float3&  position = outer._listPosition[vertex];
-                    const float3&  normal   = outer._listNormal[vertex];
-                    GeometryRayHit hit;
-                    // 바깥으로 쏴서 안쪽 부품의 뒷면에 맞으면 그 안에 묻힌 것이다.
-                    if ( surface.findNearestHit( position, normal, search, hit, innerFilter ) && hit._bFrontFace == SW_FALSE )
+                    vector<SlotHandle> listScratch;
+                    for ( uint32 vertex = start; vertex < end; ++vertex )
                     {
-                        listAmount[vertex] = hit._distance + distance;
-                        continue;
+                        const float3& position = outer._listPosition[vertex];
+                        const float3& normal   = outer._listNormal[vertex];
+                        // 바깥으로 쏴서 안쪽 부품의 뒷면에 맞으면 그 안에 묻힌 것이다.
+                        const optional<GeometryRayHit> insideHit = surface.findNearestHit( position, normal, search, listScratch, innerFilter );
+                        if ( insideHit.has_value() && insideHit->_bFrontFace == SW_FALSE )
+                        {
+                            outAmount[vertex - start] = insideHit->_distance + distance;
+                            continue;
+                        }
+                        // 밖에 있어도 거리보다 가까우면 그만큼 띄운다.
+                        const optional<GeometryRayHit> outsideHit = surface.findNearestHit( position, -normal, distance, listScratch, innerFilter );
+                        if ( outsideHit.has_value() && outsideHit->_bFrontFace == SW_TRUE )
+                            outAmount[vertex - start] = distance - outsideHit->_distance;
                     }
-                    // 밖에 있어도 거리보다 가까우면 그만큼 띄운다.
-                    if ( surface.findNearestHit( position, -normal, distance, hit, innerFilter ) && hit._bFrontFace == SW_TRUE )
-                        listAmount[vertex] = distance - hit._distance;
-                }
+                },
+                    span<float32>( listAmount ) );
                 FitOperatorInternal::spreadWithFalloff( outer, falloffWidth, listAmount );
                 for ( uint32 vertex = 0; vertex < listAmount.size(); ++vertex )
                 {
@@ -253,19 +263,28 @@ namespace sw
 
             void execute( FitSolveState& state, const FitPairContext& pair ) const override
             {
-                FitPartState&             inner    = state._listPart[pair._innerPart];
-                const float32             distance = FitOperatorInternal::findArgumentOr( pair, "distance", inner._pProfile->_coverageDistance );
-                const SurfaceBVH&         surface  = state.getLayerSurface( pair._outerPart );
-                const AppearanceGeometry& geometry = *inner._pInput->_pGeometry;
+                FitPartState&             inner       = state._listPart[pair._innerPart];
+                const float32             distance    = FitOperatorInternal::findArgumentOr( pair, "distance", inner._pProfile->_coverageDistance );
+                const SurfaceBVH&         surface     = state.getLayerSurface( pair._outerPart );
+                const AppearanceGeometry& geometry    = *inner._pInput->_pGeometry;
+                const uint16              outerFilter = static_cast<uint16>( pair._outerPart );
+                const FitPartState&       innerRead   = inner;
                 vector<uint8>             listVertexCovered( inner._listPosition.size(), SW_FALSE );
-                for ( uint32 vertex = 0; vertex < inner._listPosition.size(); ++vertex )
+                // 정점마다 광선 하나라 구간으로 나눠 돌린다. 본문은 안쪽 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 스크래치에만 쓴다.
+                engine::parallelFor(
+                    static_cast<uint32>( listVertexCovered.size() ), ParallelSchedule::byCost(),
+                    [&innerRead, &surface, distance, outerFilter]( uint32 start, uint32 end, span<uint8> outCovered )
                 {
-                    const float3&  normal = inner._listNormal[vertex];
-                    const float3   origin = inner._listPosition[vertex] + normal * FitOperatorInternal::kRayStartOffset;
-                    GeometryRayHit hit;
-                    if ( surface.findNearestHit( origin, normal, distance, hit, static_cast<uint16>( pair._outerPart ) ) )
-                        listVertexCovered[vertex] = SW_TRUE;
-                }
+                    vector<SlotHandle> listScratch;
+                    for ( uint32 vertex = start; vertex < end; ++vertex )
+                    {
+                        const float3& normal = innerRead._listNormal[vertex];
+                        const float3  origin = innerRead._listPosition[vertex] + normal * FitOperatorInternal::kRayStartOffset;
+                        if ( surface.findNearestHit( origin, normal, distance, listScratch, outerFilter ).has_value() )
+                            outCovered[vertex - start] = SW_TRUE;
+                    }
+                },
+                    span<uint8>( listVertexCovered ) );
                 for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
                 {
                     const bool bCovered = listVertexCovered[geometry.getCornerVertexIndex( triangle, 0 )] == SW_TRUE && listVertexCovered[geometry.getCornerVertexIndex( triangle, 1 )] == SW_TRUE &&
@@ -313,15 +332,33 @@ namespace sw
         private:
             static void countInside( const FitSolveState& state, uint32 testedPart, uint32 surfacePart, float32 tolerance, float32 search, FitPenetration& inoutPenetration )
             {
-                const FitPartState& tested  = state._listPart[testedPart];
-                const SurfaceBVH&   surface = state.getLayerSurface( surfacePart );
-                for ( const float3& position : tested._listPosition )
+                const FitPartState& tested        = state._listPart[testedPart];
+                const SurfaceBVH&   surface       = state.getLayerSurface( surfacePart );
+                const uint16        surfaceFilter = static_cast<uint16>( surfacePart );
+                // 정점마다 가장 가까운 점 하나라 거리는 구간으로 나눠 구하고(본문은 읽기만 하고 제 칸 · 제 스크래치에 쓴다), 세기 · 점 모으기는 정점 순서로 한다.
+                vector<float32> listSignedDistance( tested._listPosition.size(), 0.0f );
+                vector<uint8>   listFound( tested._listPosition.size(), SW_FALSE );
+                engine::parallelFor(
+                    static_cast<uint32>( listSignedDistance.size() ), ParallelSchedule::byCost(),
+                    [&tested, &surface, search, surfaceFilter]( uint32 start, uint32 end, span<float32> outSignedDistance, span<uint8> outFound )
                 {
-                    GeometryClosestPoint closest;
-                    if ( surface.findClosestPoint( position, search, closest, static_cast<uint16>( surfacePart ) ) == false )
-                        continue;
-                    const float32 signedDistance = ( position - closest._point ).dot( closest._normal );
-                    if ( signedDistance >= -tolerance )
+                    vector<SlotHandle> listScratch;
+                    for ( uint32 vertex = start; vertex < end; ++vertex )
+                    {
+                        const float3&                        position = tested._listPosition[vertex];
+                        const optional<GeometryClosestPoint> closest  = surface.findClosestPoint( position, search, listScratch, surfaceFilter );
+                        if ( closest.has_value() == false )
+                            continue;
+                        outSignedDistance[vertex - start] = ( position - closest->_point ).dot( closest->_normal );
+                        outFound[vertex - start]          = SW_TRUE;
+                    }
+                },
+                    span<float32>( listSignedDistance ), span<uint8>( listFound ) );
+                for ( uint32 vertex = 0; vertex < listSignedDistance.size(); ++vertex )
+                {
+                    const float3& position       = tested._listPosition[vertex];
+                    const float32 signedDistance = listSignedDistance[vertex];
+                    if ( listFound[vertex] == SW_FALSE || signedDistance >= -tolerance )
                         continue;
                     ++inoutPenetration._vertexCount;
                     inoutPenetration._maxDepth = MathUtil::max( inoutPenetration._maxDepth, -signedDistance );

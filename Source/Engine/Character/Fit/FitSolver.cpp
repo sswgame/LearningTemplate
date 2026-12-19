@@ -176,14 +176,15 @@ namespace sw
             }
 
             /**
-             * @brief 부품 하나의 결과를 만듭니다. 숨김 영역(작가의 마스크 — 덮임 거리 밖의 헐렁한 옷 밑도 지운다)이거나 덮인 삼각형을 지우되, 남는 삼각형과 정점을 나누면 남깁니다(경계 한 겹).
+             * @brief 부품 하나의 결과를 만듭니다(정점 영역 표는 결과로 옮긴다). 숨김 영역(작가의 마스크 — 덮임 거리 밖의 헐렁한 옷 밑도 지운다)이거나 덮인 삼각형을 지우되, 남는 삼각형과 정점을 나누면 남깁니다(경계 한 겹).
              * @details 언리얼 Mutable 의 마스크 · 메시 클립과 같은 자리다. 경계 한 겹은 옷 끝과 영역 경계가 정확히 맞지 않는 손목 · 목둘레의 틈을 막고, 피팅이 바깥 겹을 그 바깥으로 밀어 뚫고 나오지 않는다.
              */
-            static void extractPartResult( const FitPartState& part, FitPartResult& outResult )
+            static void extractPartResult( FitPartState& part, FitPartResult& outResult )
             {
                 const AppearanceGeometry& geometry = *part._pInput->_pGeometry;
                 outResult._name                    = part._pInput->_name;
                 outResult.initialize( geometry.getTriangleCount(), static_cast<uint32>( part._listPosition.size() ) );
+                outResult._listVertexRegion = std::move( part._listVertexRegion ); // 상태는 결과를 낸 뒤 버린다 — 굽기 쪽 숨김 영역이 다시 구하지 않는다
                 for ( size_t vertex = 0; vertex < part._listPosition.size(); ++vertex )
                 {
                     outResult._listVertexDelta[vertex] = part._listPosition[vertex] - part._listBindPosition[vertex];

@@ -296,4 +296,45 @@ SW_TEST_CASE( MeshMergeTest, BakedPartDropsHiddenTrianglesAndAddsFitDeltasBefore
     SW_EXPECT_NEAR( 3.0f, result->_mesh->getCPUView().getVertices()[5]._arrPosition[2], 1e-5f );
 }
 
+/**
+ * @brief [MeshMergeTest] 모프를 건 형상(`makeMorphedWeldedGeometry`)이 모든 타깃을 편 형상에 같은 가중치를 건 것과 위치 · 노멀 · 번호가 같고, 가중치 0 인 타깃은 펴지 않는다
+ * @details 변이: 가중치 0 타깃을 거르지 않으면 모프 타깃이 둘이고, 거르는 조건을 뒤집으면 건 타깃이 빠져 정점 1 의 z 가 0 이다.
+ */
+SW_TEST_CASE( MeshMergeTest, MorphedWeldedGeometryMatchesWeldThenApply )
+{
+    using Internal              = MeshMergeTestInternal;
+    const shared_ptr<Mesh> mesh = Internal::makeQuads( 1u, false );
+    vector<MeshMorphTarget> listTarget( 2 );
+    listTarget[0]._name = hashed_string( "Belly" );
+    listTarget[0]._listDelta.push_back( MeshMorphDelta{ 1u, float3{ 0.0f, 0.0f, 2.0f }, float3{ 0.0f, 0.5f, 0.0f } } );
+    listTarget[1]._name = hashed_string( "Chest" );
+    listTarget[1]._listDelta.push_back( MeshMorphDelta{ 2u, float3{ 0.0f, 0.0f, 5.0f }, float3{} } );
+    SW_REQUIRE_TRUE( mesh->setMorphTargets( std::move( listTarget ) ) );
+    vector<BodyMorphWeight> listWeight( 2 );
+    listWeight[0] = BodyMorphWeight{ hashed_string( "Belly" ), 0.5f };
+    listWeight[1] = BodyMorphWeight{ hashed_string( "Chest" ), 0.0f };
+    const vector_reference<const BodyMorphWeight> weights( listWeight.data(), listWeight.size() );
+
+    AppearanceGeometry expectedGeometry;
+    CharacterMeshUtil::makeWeldedGeometry( *mesh, expectedGeometry );
+    expectedGeometry.applyMorphs( weights );
+    AppearanceGeometry morphed;
+    CharacterMeshUtil::makeMorphedWeldedGeometry( *mesh, weights, morphed );
+
+    SW_REQUIRE_EQUAL( expectedGeometry.getVertexCount(), morphed.getVertexCount() );
+    SW_REQUIRE_EQUAL( expectedGeometry._listIndex.size(), morphed._listIndex.size() );
+    for ( size_t corner = 0; corner < morphed._listIndex.size(); ++corner )
+    {
+        SW_EXPECT_EQUAL( expectedGeometry._listIndex[corner], morphed._listIndex[corner] );
+    }
+    for ( uint32 vertex = 0; vertex < morphed.getVertexCount(); ++vertex )
+    {
+        SW_EXPECT_TRUE( Memory::compare( &expectedGeometry._listPosition[vertex], &morphed._listPosition[vertex], sizeof( float3 ) ) == 0 );
+        SW_EXPECT_TRUE( Memory::compare( &expectedGeometry._listNormal[vertex], &morphed._listNormal[vertex], sizeof( float3 ) ) == 0 );
+    }
+    SW_EXPECT_NEAR( 1.0f, morphed._listPosition[1]._z, 1e-6f );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( morphed._listMorph.size() ) );
+    SW_EXPECT_TRUE( morphed._listMorph[0]._name == hashed_string( "Belly" ) );
+}
+
 SW_TEST_FILE_END()
