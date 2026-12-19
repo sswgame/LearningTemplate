@@ -84,20 +84,11 @@ namespace sw
         /** @brief 값이 대상 종류의 내장 에셋 이름(`Cube`)이나 실행 중 자원의 경로(`rendertarget/…`)면 true 입니다. 파일이 아니므로 캐시 · 쿠킹 · 참조 검사가 파일로 찾지 않는다. */
         [[nodiscard]] bool isBuiltin() const;
 
-        /** @brief 리플렉션 글 처리기("AssetRef")를 직렬화 문맥에 등록합니다. 기본 문맥이 만들어질 때 한 번 부른다. */
-        static void registerSerializeHandler( SerializeContext& context );
-
-        /**
-         * @brief 상태 코덱입니다(`StateIO::findStateValue` — 상태 칸 · 상태 구조체 안의 참조). 글 처리기와 같은 저장 글(`toText`)을 싣고 `assign` 으로 읽는다.
-         * @details 형식 인자로 받아 이 헤더가 `StateIO.h` 를 끌지 않게 한다(`RTSUnitID` 와 같다). 풀 수 없거나 종류가 다른 글이면 읽기를 거절한다.
-         */
+        /** @brief 상태 코덱입니다(`StateIO::findStateValue` — 상태 칸 · 상태 구조체 안의 참조). 글 처리기와 같은 저장 글을 싣고, 풀 수 없거나 종류가 다른 글이면 읽기를 거절한다(`StateIO::textValue`). */
         template <typename TStateIO>
         void serializeState( TStateIO& io )
         {
-            string text = toText();
-            io.value( text );
-            if ( io.isReading() )
-                (void)io.check( assign( text ) );
+            io.textValue( *this );
         }
 
     protected:

@@ -766,10 +766,10 @@ namespace sw
             Internal::registerTimePointTextHandler<MonotonicMilliseconds>( context, ReflectBuiltinOf<MonotonicMilliseconds>::kIndex );
             Internal::registerTimePointTextHandler<MonotonicNanoseconds>( context, ReflectBuiltinOf<MonotonicNanoseconds>::kIndex );
 
-            DataPath::registerSerializeHandler( context );
-            AssetTagName::registerSerializeHandler( context );
-            AssetRefBase::registerSerializeHandler( context );
-            CatalogKeyBase::registerSerializeHandler( context );
+            context.registerTextValue<DataPath>();
+            context.registerTextValue<AssetTagName>();
+            context.registerTextValue<AssetRefBase>();
+            context.registerTextValue<CatalogKeyBase>();
             Secret32::registerSerializeHandler( context );
             SecretText::registerSerializeHandler( context );
             SecretBytes::registerSerializeHandler( context );

@@ -6,7 +6,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIndex.h"
-#include "Engine/Serialization/Serializer/SerializeContext.h"
 
 namespace sw
 {
@@ -63,15 +62,5 @@ namespace sw
     string AssetRefBase::toText() const
     {
         return AssetIndex::makeReferenceText( _path, _guid );
-    }
-
-    void AssetRefBase::registerSerializeHandler( SerializeContext& context )
-    {
-        context.registerTextHandler(
-            hashed_string( kTypeName ),
-            []( const void* pPointer )
-        { return static_cast<const AssetRefBase*>( pPointer )->toText(); },
-            []( void* pPointer, string_view stringView )
-        { return static_cast<AssetRefBase*>( pPointer )->assign( stringView ); } );
     }
 } // namespace sw

@@ -204,6 +204,18 @@ namespace sw
             }
             inoutName = *found;
         }
+        /**
+         * @brief 저장 글 하나로 싣는 값(`T::toText` · `T::assign` — 에셋 참조 · 데이터 경로)입니다. 글 처리기(`SerializeContext::registerTextValue`)와 같은 글을 놓고 같은 풀기로 읽으며, 풀 수 없는 글이면 읽기를 거절합니다.
+         * @details 값 형식의 `serializeState( TStateIO& )` 가 이것 하나를 부른다 — 형식 인자로 받아 그 머리가 `StateIO.h` 를 끌지 않는다.
+         */
+        template <typename T>
+        void textValue( T& inoutValue )
+        {
+            string text = inoutValue.toText();
+            value( text );
+            if ( isReading() )
+                check( inoutValue.assign( text ) );
+        }
         /** @brief 글자입니다. 길이가 붙은 글자로 놓입니다. */
         void value( string& inoutText );
         void value( int2& inoutValue );

@@ -47,13 +47,13 @@ namespace sw
         /** @brief id 글(끝에 0)입니다. 빈 키면 빈 글이다. */
         [[nodiscard]] const utf8* c_str() const { return _key.c_str(); }
 
-        /** @brief 저장 글(id 그대로)에서 키를 넣습니다. 앞뒤 공백 · 따옴표는 뺀다. 빈 글은 키를 비운다. */
-        void assignText( string_view text );
+        /**
+         * @brief 저장 글(id 그대로)에서 키를 넣습니다. 앞뒤 공백 · 따옴표는 뺀다. 빈 글은 키를 비운다. 늘 true 다(글 처리기 `SerializeContext::registerTextValue` 의 읽기 꼴).
+         * @details 있는지는 여기서 보지 않는다 — 글 처리기는 칸 주소만 받아 어느 카탈로그 한 벌인지 모른다. 대조는 쿠커(표)와 쓰는 쪽의 형식 있는 조회가 한다.
+         */
+        bool assign( string_view text );
         /** @brief 저장 글입니다(id 그대로). */
         [[nodiscard]] string toText() const { return string( _key.view() ); }
-
-        /** @brief 리플렉션 글 처리기("CatalogKey")를 직렬화 문맥에 등록합니다. 기본 문맥이 만들어질 때 한 번 부른다. */
-        static void registerSerializeHandler( SerializeContext& context );
 
     protected:
         CatalogKeyBase()
