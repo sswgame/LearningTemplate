@@ -7,6 +7,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Diagnostics/PhaseTimings.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Module/DynamicLibrary.h"
@@ -190,14 +191,17 @@ namespace sw
         _onBeforeCommitBatch.removeAll();
         _reloadHolds.removeAll();
 
-        // 지운 수일 뿐이다. 아직 매핑된 사본은 남고, 실행 뿌리째 주인 정리(`SavedCleanup`)가 거둔다.
-        (void)ModuleShadowCopy::removeCopies( ModuleShadowCopy::getCopyFolder() );
-
+        // 단계마다 걸린 시간을 한 줄로 남긴다(ModuleUnloadStage 의 몫을 가른다). `SW_PROFILE_SCOPE` 는 쓰지 않는다 — 종료 뒤에는 프레임 표가 다시 접히지 않고,
+        // 소멸자의 두 번째 호출 · 엔진 없는 테스트에서는 구간이 찾는 프로파일러 서비스가 없다.
+        PhaseTimings timings;
+        timings.begin();
         _buildWatch.stopWatching();
+        timings.mark( "stopWatching" );
 
         // 언로드를 미룬 옛 라이브러리를 먼저 언로드한다. 그것들은 같은 배치의 미룬 라이브러리나 지금 살아 있는 라이브러리에 바인딩돼 있으므로, 살아
         // 있는 모듈을 먼저 언로드하면 옛 라이브러리의 정적 소멸자가 언로드된 코드로 점프할 수 있다.
         _deferredUnloadQueue.unloadAll();
+        timings.mark( "deferredUnload" );
 
         vector<string> listName;
         listName.reserve( _mapModule.size() );
@@ -212,14 +216,23 @@ namespace sw
         if ( bSorted == false && _bReloadGraphBroken == SW_FALSE )
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.TopologicalSortFailedDuring", "Topological sort failed during shutdown — unloading in arbitrary order" );
         const vector<string>& listUnload = bSorted ? listOrder : listName;
+        timings.mark( "sortOrder" );
         for ( size_t index = 0; index < listUnload.size(); ++index )
         {
             const string& name = bSorted ? listUnload[listUnload.size() - 1 - index] : listUnload[index];
             if ( ModuleRecord* const pRecord = findRecord( name ) )
-                unloadModule( *pRecord );
+                unloadModule( *pRecord, timings );
         }
         clearRecords();
         unloadSharedModules();
+        timings.mark( "sharedModules" );
+
+        // 사본은 모두 내린 뒤 한 번 훑어 지운다. 내리기 전에 훑으면 Windows 는 매핑된 사본마다 지우기가 지고, 모듈마다 또 지웠다.
+        // 공용 모듈은 원본을 바로 연다(`loadSharedModule`) — 이 폴더에 사본이 없다. 지운 수일 뿐이고, 못 지운 것(프로세스 끝까지 둔 라이브러리)은 실행 뿌리째 주인 정리(`SavedCleanup`)가 거둔다.
+        (void)ModuleShadowCopy::removeCopies( ModuleShadowCopy::getCopyFolder() );
+        timings.mark( "removeCopies" );
+        if ( listUnload.empty() == false )
+            SW_LOG_INFO_ID( "ModuleHotReloadManager.ShutdownPhases", "모듈 종료 단계(모듈 %# 개): %#", listUnload.size(), timings.describe() );
     }
 
     bool ModuleHotReloadManager::loadSharedModule( string_view moduleName )
@@ -300,7 +313,11 @@ namespace sw
         // commit 은 새 핸들을 컨텍스트에 넣은 뒤 onAfterReload 가 그래프를 막아도 실패를 돌려준다. 그대로 지우면 라이브러리 · 등록한 타입 ·
         // 섀도 파일이 프로세스 끝까지 남으므로, 등록을 거두기 전에 평소처럼 내린다.
         if ( moduleRecord._library.isValid() )
-            unloadModule( moduleRecord );
+        {
+            PhaseTimings unusedTimings; // 등록 실패의 정리라 시간을 남기지 않는다
+            unloadModule( moduleRecord, unusedTimings );
+            ModuleShadowCopy::removeArtifacts( moduleRecord._tempModulePath );
+        }
         _mapModule.erase( string( moduleName ) );
         return false;
     }
@@ -780,21 +797,24 @@ namespace sw
         prepared._sourceStat = FileStat{};
     }
 
-    void ModuleHotReloadManager::unloadModule( ModuleRecord& context )
+    void ModuleHotReloadManager::unloadModule( ModuleRecord& context, PhaseTimings& inoutTimings )
     {
         if ( context._client.isBound() && context._library.isValid() )
             context._client.get()->onBeforeReload();
 
-        if ( context._library.isValid() )
+        if ( context._library.isValid() == false )
+            return;
+        SW_LOG_INFO_ID( "ModuleHotReloadManager.UnloadingModuleHandle", "Unloading module %# (handle=%#)", context._moduleName.c_str(), context._library.getView().getOSHandle() );
+        flushTasksBeforeUnload();
+        inoutTimings.mark( "flush" ); // onBeforeReload 도 이 칸에 든다
+        // 등록 걷기와 이미지 내리기를 따로 잰다. 서비스가 없으면 `ModuleLibrary::unload` 가 등록을 걷지 않고 라이브러리를 둔다 — 같은 조건에서만 먼저 걷는다.
+        if ( engine::isEveryEngineSubsystemBound() )
         {
-            SW_LOG_INFO_ID( "ModuleHotReloadManager.UnloadingModuleHandle", "Unloading module %# (handle=%#)", context._moduleName.c_str(), context._library.getView().getOSHandle() );
-            flushTasksBeforeUnload();
-
-            context._library.unload();
+            context._library.unregisterTypes();
+            inoutTimings.mark( "unregisterTypes" );
         }
-
-        ModuleShadowCopy::removeArtifacts( context._tempModulePath );
-        context._tempModulePath = {};
+        context._library.unload();
+        inoutTimings.mark( "freeLibrary" );
     }
 
     void ModuleHotReloadManager::unloadSharedModules()
