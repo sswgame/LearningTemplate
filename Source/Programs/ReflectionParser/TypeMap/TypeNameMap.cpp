@@ -182,9 +182,14 @@ namespace sw
 
     const ContainerTypeRule* ContainerTypeMap::match( const string_view clangTypeSpelling, const TypeNameMap& typeNameMap ) const
     {
-        // 바깥 템플릿 이름이 규칙과 같아야 맞는다(`TypeSpelling::outerTemplateName` 설명 — 부분 문자열로 맞추면 `TextureAsset` 이
-        // set 이 된다).
-        const string_view templateName = TypeSpelling::outerTemplateName( typeNameMap.stripDecorations( clangTypeSpelling ) );
+        // 바깥 템플릿 이름(`sw::unordered_map<K, V>` → "unordered_map")이 규칙과 같아야 맞는다. 표기 어디에든 규칙 이름이 들어 있으면 맞다고 보면
+        // `TextureAsset` · `Offset2D` 에 set, `Bitmap` 에 map, `Playlist` 에 list 가 들어 있어 그 프로퍼티가 `SetWrapper` · `MapWrapper` 로 나가
+        // 생성 파일 안에서 빌드가 깨진다(컨테이너 원소 타입도 같다).
+        const string_view spelling = typeNameMap.stripDecorations( clangTypeSpelling );
+        const size_t      open     = spelling.find( '<' );
+        if ( open == string_view::npos )
+            return nullptr;
+        const string_view templateName = TypeSpelling::scopeLeaf( spelling.substr( 0, open ) );
         return templateName.empty() ? nullptr : findByMatch( templateName );
     }
 } // namespace sw
