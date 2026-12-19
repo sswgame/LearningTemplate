@@ -217,17 +217,11 @@ namespace sw
     bool RigAsset::parseTarget( const XMLNode& value, ValidationContext& issues )
     {
         RigXMLReader reader( value, issues );
-        auto [params, bOk] = reader.readProperties<RigTargetParams>();
-        bOk                = reader.finish() && bOk;
+        auto [target, bTargetRead] = reader.readProperties<RigTargetDef>();
+        auto [params, bOk]         = reader.readProperties<RigTargetParams>();
+        bOk                        = reader.finish() && bTargetRead && bOk;
         if ( bOk == false )
             return false;
-        RigTargetDef target{};
-        target._name                = params._name;
-        target._bone                = params._bone;
-        target._socket              = params._socket;
-        target._object              = params._object;
-        target._skeletalMesh        = params._skeletalMesh;
-        target._space               = params._space;
         target._offset._translation = params._translation;
         target._offset._rotation    = quaternion::makeFromYawPitchRoll( params._rotation.radians() );
 

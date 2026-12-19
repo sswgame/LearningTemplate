@@ -148,7 +148,7 @@ namespace sw::editor
                         addChainLine( chain, "the source bones do not run from root to end", outListWarning );
                     if ( isRootToEnd( target, chain._listTargetBone ) == false )
                         addChainLine( chain, "the target bones do not run from root to end", outListWarning );
-                    if ( chain._bIKGoal == SW_TRUE && chain._listTargetBone.size() < 2 )
+                    if ( chain._bIKGoal && chain._listTargetBone.size() < 2 )
                         addChainLine( chain, "an IK goal needs at least two target bones - it is ignored", outListWarning );
                     for ( const hashed_string& name : chain._listTargetBone )
                     {

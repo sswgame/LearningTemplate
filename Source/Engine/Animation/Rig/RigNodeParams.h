@@ -31,24 +31,15 @@ namespace sw
         bool _bPlanar{ SW_FALSE };
     };
 
-    /** @brief 대상(`<targets><item …/>`) 하나의 칸입니다. `bone` · `socket` · `object` 중 하나만 적는다(`RigAsset::parseTarget` 이 본다). */
+    /**
+     * @brief 대상(`<targets><item …/>`)에서 변환해 담는 칸입니다(오일러 → 쿼터니언, 광선 방향 정규화). 이름 · 따르는 곳 칸은 `RigTargetDef` 의 PROPERTY 다.
+     * @details `bone` · `socket` · `object` · `trace_from` 중 하나만 적는다(`RigAsset::parseTarget` 이 본다).
+     */
     REFLECT()
     struct SW_API RigTargetParams
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "name", Required )
-        hashed_string _name{};
-        PROPERTY( Name = "bone" )
-        hashed_string _bone{};
-        PROPERTY( Name = "socket" )
-        hashed_string _socket{};
-        PROPERTY( Name = "object" )
-        hashed_string _object{};
-        PROPERTY( Name = "skeletalMesh" )
-        hashed_string _skeletalMesh{};
-        PROPERTY( Name = "space" )
-        hashed_string _space{};
         PROPERTY( Name = "translation", Units = m )
         float3 _translation{};
         PROPERTY( Name = "rotation" )

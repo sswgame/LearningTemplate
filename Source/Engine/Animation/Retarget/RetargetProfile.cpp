@@ -198,11 +198,8 @@ namespace sw
         const XMLNode chains = root.appendChild( "chains" );
         for ( const RetargetChain& chain : _listChain )
         {
-            const XMLNode       entry = chains.appendChild( "item" );
-            RetargetChainParams chainParams;
-            chainParams._name    = chain._name;
-            chainParams._bIKGoal = chain._bIKGoal == SW_TRUE;
-            XMLFields::writeProperties( entry, chainParams );
+            const XMLNode entry = chains.appendChild( "item" );
+            XMLFields::writeProperties( entry, chain );
             Internal::writeNames( entry.appendChild( "source" ), chain._listSourceBone );
             Internal::writeNames( entry.appendChild( "target" ), chain._listTargetBone );
         }
@@ -219,7 +216,7 @@ namespace sw
             const XMLNode targetPose = root.appendChild( "target_pose" );
             for ( const RetargetPoseBone& poseBone : _listTargetPose )
             {
-                XMLFields::writeProperties( targetPose.appendChild( "item" ), RetargetPoseBoneParams{ poseBone._bone, poseBone._rotation } );
+                XMLFields::writeProperties( targetPose.appendChild( "item" ), poseBone );
             }
         }
         return document.saveToString();
@@ -261,8 +258,7 @@ namespace sw
         for ( size_t index = 0; targetPose.isValid() && index < targetPose.size(); ++index )
         {
             RigXMLReader entryReader( targetPose.at( index ), issues );
-            const auto [poseParams, bPoseRead] = entryReader.readProperties<RetargetPoseBoneParams>();
-            const RetargetPoseBone poseBone{ poseParams._bone, poseParams._rotation };
+            const auto [poseBone, bPoseRead] = entryReader.readProperties<RetargetPoseBone>();
             if ( ( entryReader.finish() && bPoseRead ) == false )
                 return false;
             if ( VectorUtil::containsBy<&RetargetPoseBone::_bone>( _listTargetPose, poseBone._bone ) )
@@ -289,13 +285,10 @@ namespace sw
 
         for ( size_t index = 0; index < chains.size(); ++index )
         {
-            RigXMLReader  chainReader( chains.at( index ), issues );
-            RetargetChain chain{};
-            const auto [chainParams, bChainRead] = chainReader.readProperties<RetargetChainParams>();
-            bOk                                  = chainReader.readNameList( "source", Requirement::Required, chain._listSourceBone ) && bChainRead;
-            bOk                                  = chainReader.readNameList( "target", Requirement::Required, chain._listTargetBone ) && bOk;
-            chain._name                          = chainParams._name;
-            chain._bIKGoal                       = chainParams._bIKGoal ? SW_TRUE : SW_FALSE;
+            RigXMLReader chainReader( chains.at( index ), issues );
+            auto [chain, bChainRead] = chainReader.readProperties<RetargetChain>();
+            bOk                      = chainReader.readNameList( "source", Requirement::Required, chain._listSourceBone ) && bChainRead;
+            bOk                      = chainReader.readNameList( "target", Requirement::Required, chain._listTargetBone ) && bOk;
             if ( ( chainReader.finish() && bOk ) == false )
                 return false;
             if ( VectorUtil::containsBy<&RetargetChain::_name>( _listChain, chain._name ) )

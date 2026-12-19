@@ -520,13 +520,9 @@ namespace sw::editor
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "SourceBones" ) );
             bChanged = drawChainBoneField( "##SourceBones", text._source, chain._listSourceBone ) || bChanged;
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "TargetBones" ) );
-            bChanged     = drawChainBoneField( "##TargetBones", text._target, chain._listTargetBone ) || bChanged;
-            bool bIKGoal = chain._bIKGoal == SW_TRUE;
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "IKGoal" ), &bIKGoal } ) )
-            {
-                chain._bIKGoal = bIKGoal ? SW_TRUE : SW_FALSE;
-                bChanged       = true;
-            }
+            bChanged = drawChainBoneField( "##TargetBones", text._target, chain._listTargetBone ) || bChanged;
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "IKGoal" ), &chain._bIKGoal } ) )
+                bChanged = true;
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "SolveTheEndOntoTheSourceEnd" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Remove" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )

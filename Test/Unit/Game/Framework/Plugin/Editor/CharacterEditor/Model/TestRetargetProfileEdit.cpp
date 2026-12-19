@@ -100,7 +100,7 @@ SW_TEST_CASE( RetargetProfileEditTest, AChainIsMadeOnlyWithBonesOnBothSides )
 
     RetargetProfile profile = Util::makeProfile();
     profile.setSkeletonPaths( "a.skeleton.xml", "b.skeleton.xml" );
-    profile.addChain( RetargetChain{ hashed_string( "Empty" ), {}, {}, SW_FALSE } );
+    profile.addChain( RetargetChain{ hashed_string( "Empty" ), {}, {}, false } );
     RetargetProfile reread;
     SW_EXPECT_LOG( "Rig.Rig" );
     SW_EXPECT_FALSE( reread.loadFromDetachedText( profile.toXML(), "empty chain" ) ); // 이 모양이 왜 막혔는지 그대로 적어 둔다
@@ -126,8 +126,8 @@ SW_TEST_CASE( RetargetProfileEditTest, ProfilesTheEditorBuildsRoundTripThroughXM
 SW_TEST_CASE( RetargetProfileEditTest, RenamingAChainRefusesATakenName )
 {
     vector<RetargetChain> listChain;
-    listChain.push_back( RetargetChain{ hashed_string( "Arm" ), {}, {}, SW_FALSE } );
-    listChain.push_back( RetargetChain{ hashed_string( "Leg" ), {}, {}, SW_FALSE } );
+    listChain.push_back( RetargetChain{ hashed_string( "Arm" ), {}, {}, false } );
+    listChain.push_back( RetargetChain{ hashed_string( "Leg" ), {}, {}, false } );
     SW_EXPECT_FALSE( RetargetProfileEdit::renameChain( listChain, 0, hashed_string( "Leg" ) ) );
     SW_EXPECT_FALSE( RetargetProfileEdit::renameChain( listChain, 0, hashed_string{} ) );
     SW_EXPECT_FALSE( RetargetProfileEdit::renameChain( listChain, 9, hashed_string( "Tail" ) ) );
@@ -200,13 +200,13 @@ SW_TEST_CASE( RetargetProfileInspectionTest, SuspiciousMappingsWarnButStillBind 
     reversed._name           = hashed_string( "Reversed" );
     reversed._listSourceBone = { hashed_string( "shin" ), hashed_string( "thigh" ) };
     reversed._listTargetBone = { hashed_string( "thigh" ), hashed_string( "shin" ) };
-    reversed._bIKGoal        = SW_FALSE;
+    reversed._bIKGoal        = false;
     profile.addChain( reversed );
     RetargetChain shortGoal{};
     shortGoal._name           = hashed_string( "ShortGoal" );
     shortGoal._listSourceBone = { hashed_string( "shin" ) };
     shortGoal._listTargetBone = { hashed_string( "shin" ) }; // Reversed 가 이미 짝지은 대상 본
-    shortGoal._bIKGoal        = SW_TRUE;
+    shortGoal._bIKGoal        = true;
     profile.addChain( shortGoal );
 
     RetargetProfileInspection inspection;

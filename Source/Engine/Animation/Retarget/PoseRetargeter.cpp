@@ -153,13 +153,13 @@ namespace sw
                 inoutListSourceBone.push_back( listChainSource[sourceIndex] );
                 inoutListTargetBone.push_back( listChainTarget[targetIndex] );
             }
-            if ( chain._bIKGoal == SW_TRUE && listChainTarget.size() > RigIKSolver::kMaxChainBone )
+            if ( chain._bIKGoal && listChainTarget.size() > RigIKSolver::kMaxChainBone )
             {
                 SW_LOG_ERROR_ID( "PoseRetargeter.RetargetIKChainTooLong", "Retarget: IK goal chain '%#' has %# target bones, more than a FABRIK chain holds (%#)", chain._name.c_str(),
                                  listChainTarget.size(), RigIKSolver::kMaxChainBone );
                 return false;
             }
-            if ( chain._bIKGoal == SW_TRUE && listChainTarget.size() >= 2 )
+            if ( chain._bIKGoal && listChainTarget.size() >= 2 )
             {
                 IKChain ikChain{};
                 ikChain._listTargetBone     = listChainTarget;

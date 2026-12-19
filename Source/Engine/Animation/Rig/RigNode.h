@@ -60,14 +60,24 @@ namespace sw
      * @details `_skeletalMesh` 이 있으면 다른 유닛(장비 부품, 다른 캐릭터)의 본이나 소켓이며, 그 유닛이 먼저 평가되도록 의존을 건다(고리면 로드 오류).
      *          `_space` 가 있으면 대상을 프레임 시작에 그 자기 본 기준으로 기록해 두었다가 이번 포즈의 그 본에 다시 적용한다.
      *          무기처럼 손에 붙어 따라오는 것이 한 프레임 늦지 않게 따라가고, 무기 유닛에 의존을 걸지 않는다(손, 무기, 손 순환을 피한다).
+     *          PROPERTY 칸은 `<targets><item …/>` 의 키다. 놓는 변환 · 광선 칸은 `RigTargetParams` 로 함께 읽어 옮긴다(`RigAsset::parseTarget`).
      */
+    REFLECT()
     struct SW_API RigTargetDef
     {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "name", Required )
         hashed_string _name{};
+        PROPERTY( Name = "bone" )
         hashed_string _bone{};
+        PROPERTY( Name = "socket" )
         hashed_string _socket{};
+        PROPERTY( Name = "object" )
         hashed_string _object{};
+        PROPERTY( Name = "skeletalMesh" )
         hashed_string _skeletalMesh{};
+        PROPERTY( Name = "space" )
         hashed_string _space{};
         BoneTransform _offset{};
         RigTraceDef   _trace{}; ///< `RigTargetKind::Trace` 일 때만 쓴다. 광선을 쏘는 본은 `_bone` 이다
