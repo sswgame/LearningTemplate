@@ -75,6 +75,8 @@ SW_TEST_CASE( LoadBotScheduleTest, ScenarioRequiresPacing )
 /** @brief [LoadBotScheduleTest] 시나리오는 부하 값(`_load` 의 봇 수 · 늘리는 시간 · 길이)을 반드시 적고, 봇 수는 1 이상이다 */
 SW_TEST_CASE( LoadBotScheduleTest, ScenarioRequiresLoad )
 {
+    SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "JSONFields.ValueOutOfRange" );
     constexpr string_view kSteps = R"("_pacing": "open", "_executor": "per_vu_iterations", "_listStep": [ { "_action": "logout" } ] })";
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( "{ " ).append( kSteps ) ).has_value() );
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( R"({ "_load": { "_clients": 0, "_rampUp": 0, "_duration": 1 }, )" ).append( kSteps ) ).has_value() );
@@ -120,6 +122,7 @@ SW_TEST_CASE( LoadBotScheduleTest, PickRequiresWeights )
 /** @brief [LoadBotScheduleTest] 단계는 동작의 칸 구조체를 그대로 든다 — 음수 시간 · `_maxWait` < `_minWait` · 표 밖 로그인 방식은 읽기 오류다 */
 SW_TEST_CASE( LoadBotScheduleTest, StepKeepsActionParams )
 {
+    SW_EXPECT_LOG( "JSONFields.ValueOutOfRange" );
     constexpr string_view kHead = R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ )";
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "wait", "_minWait": -1 } ] })" ) ).has_value() );
     SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "wait", "_minWait": 20, "_maxWait": 10 } ] })" ) ).has_value() );

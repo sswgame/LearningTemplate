@@ -49,6 +49,7 @@ SW_TEST_CASE( MaterialCacheTest, SpellingsAndGUIDReferencesShareOneEntry )
  */
 SW_TEST_CASE( MaterialCacheTest, DrawLeaseSkipsMissingFileAndReleasesOnDestroy )
 {
+    SW_EXPECT_LOG( "MaterialCache.MaterialMissing" );
     MaterialCache& cache       = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
     const size_t   countBefore = cache.getCachedCount();
     const string   missingPath = "engine/test/vs10/missing.material.xml";

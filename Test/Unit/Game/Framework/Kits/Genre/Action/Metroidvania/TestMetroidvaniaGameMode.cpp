@@ -25,7 +25,7 @@ namespace
     constexpr const utf8* kMetroidvaniaDirectorCatalogXML = R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Health maxHealth="10"/>
   <Parry><Window grade="Perfect" early="0.1" late="0.1"/></Parry>
-  <Ability id="wings" name="Wings" flag="ability_wings"><Motor extraJumpCount="1"/></Ability>
+  <Ability id="wings" name="Wings" flag="ability_wings"><Motor extraJumpCount="1" dash="1"/></Ability>
   <Site id="bench" area="hall" rest="true"/>
   <Pickup id="wings" area="hall" ability="wings"/>
   <Enemy id="warden" boss="true" flag="boss_warden" currency="60"/>
@@ -118,7 +118,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, EmptyGoalFlagDoesNotOpen )
 {
     SW_EXPECT_LOG( "Metroidvania.GoalFlagMissing" );
     MetroidvaniaDirectorTest test;
-    SW_REQUIRE_TRUE( test.open( R"(<MetroidvaniaGameModeComponent _areaDataPath="game/metroidvania/data/caverns.areas.xml" _goalFlag="boss_warden" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
+    SW_REQUIRE_TRUE( test.open( R"(<MetroidvaniaGameModeComponent _areaDataPath="game/metroidvania/data/caverns.areas.xml" _goalFlag="" _swingSound="MetroidvaniaSwing" _enemyHitSound="MetroidvaniaEnemyHit" _pickupSound="MetroidvaniaPickup" _fastTravelSound="MetroidvaniaFastTravel" _wonSound="MetroidvaniaWon">
   <_arrDefenseSound>
     <entry key="Hit">MetroidvaniaPlayerHit</entry>
     <entry key="Blocked">MetroidvaniaBlocked</entry>
@@ -243,6 +243,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RefusedDashKeepsStamina )
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    test.run( 2 ); // 시작 자리의 픽업(대시 능력)을 먼저 줍는다
     const float32 full = test._pGameMode->getPlayer().getStamina().getValue();
 
     MetroidvaniaPlayerCommand dash;

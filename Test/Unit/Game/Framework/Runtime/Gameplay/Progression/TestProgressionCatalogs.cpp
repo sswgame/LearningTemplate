@@ -43,7 +43,7 @@ SW_TEST_CASE( ProgressionCatalogsTest, StatCatalogRefusesDuplicateIDs )
     {
         SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
         SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/>
-            <Achievement id="first" stat="kills" threshold="1"/><Achievement id="first" stat="kills" threshold="9"/></StatCatalog>)",
+            <Achievement id="first" statID="kills" threshold="1"/><Achievement id="first" statID="kills" threshold="9"/></StatCatalog>)",
                                                        "stats" ) );
     }
     SW_EXPECT_TRUE( catalog.getAchievements().empty() );

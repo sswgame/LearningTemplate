@@ -1203,6 +1203,7 @@ SW_TEST_CASE( RealtimeProbeTest, CollectsRealtimeVolumeWithPlaceholderAndRequest
 SW_TEST_CASE( RealtimeProbeTest, ReleaseClearsProbeUAVDenial )
 {
     SW_EXPECT_LOG( "GPULightBuffer.LightProbeBufferNo" );
+    SW_EXPECT_LOG( "RHI.BindlessRegisterFailed" ); // UAV 등록 실패를 장치 쪽도 남긴다
     sw::test::FakeRHIDevice device;
     device._bFailBufferUAV = SW_TRUE;
     const sw::vector<sw::GPULight>                    listEmpty;

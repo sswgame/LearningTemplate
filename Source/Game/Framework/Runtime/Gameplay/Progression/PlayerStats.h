@@ -1,7 +1,7 @@
 /**
  * @file PlayerStats.h
  * @brief 로컬 통계입니다. 통계 정의는 데이터(카운터, 최대, 최소, 시간)로 두고, 값은 프로필마다 저장하며, 바뀌면 알립니다. 업적의 바탕이 되며 Steam Stats 에 해당합니다.
- * @details 업적 정의도 같은 파일에 둡니다(`<Achievement id stat threshold>`) — 스팀 앱 설정의 "Stats & Achievements" 가 한 표인 것과 같다. 푸는 일은 `AchievementTracker` 가 한다.
+ * @details 업적 정의도 같은 파일에 둡니다(`<Achievement id statID threshold>`) — 스팀 앱 설정의 "Stats & Achievements" 가 한 표인 것과 같다. 푸는 일은 `AchievementTracker` 가 한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -92,7 +92,7 @@ namespace sw
 {
     /**
      * @class StatCatalog
-     * @brief `<StatCatalog><Stat id="enemies_killed" kind="Counter" name="Enemies" max="1000000"/><Achievement id="first_blood" stat="enemies_killed" threshold="1"/>…</StatCatalog>` 를 읽습니다.
+     * @brief `<StatCatalog><Stat id="enemies_killed" kind="Counter" name="Enemies" max="1000000"/><Achievement id="first_blood" statID="enemies_killed" threshold="1"/>…</StatCatalog>` 를 읽습니다.
      * @details 알 수 없는 `kind` 는 오류이고 그 정의는 뺍니다. 통계 · 업적의 id 가 겹치면 오류이고 파일째 거절합니다(`GameDataXML::addUnique`).
      */
     class SW_GAME_API StatCatalog : public XMLCatalog<StatCatalog>

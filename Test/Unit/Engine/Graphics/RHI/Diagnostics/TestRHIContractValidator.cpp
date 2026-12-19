@@ -21,6 +21,7 @@ SW_TEST_CASE( RHIContractValidatorTest, SecondConstantBufferWriteInAFrameIsRejec
 {
     if constexpr ( RHIContractValidator::kEnabled == false )
         return;
+    SW_EXPECT_LOG( "RHI.ConstantBufferRewrittenInFrame" ); // 거절하는 쓰기마다 오류를 남긴다
     test::FakeRHIDevice       device;
     const RHIDrawDiagnostics& diagnostics = device.getDrawDiagnostics();
     RHIContractValidator      validator;

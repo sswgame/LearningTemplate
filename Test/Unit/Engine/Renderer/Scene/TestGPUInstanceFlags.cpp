@@ -135,6 +135,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, InstanceBatchCarriesOwnerRenderFlags )
  */
 SW_TEST_CASE( GPUInstanceFlagsTest, SpriteBatchCarriesOwnerRenderFlags )
 {
+    SW_EXPECT_LOG( "MaterialCache.MaterialMissing" ); // 가짜 guid 라 머티리얼을 못 찾는다
     GameObjectManager    manager;
     PrimitiveRenderFlags layer2{};
     layer2._bCastShadow     = false;
