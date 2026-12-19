@@ -334,14 +334,9 @@ namespace sw
          */
         [[nodiscard]] bool makeProcessingOrder( vector<uint32>& outListBusIndex ) const;
 
-        /** @brief 감쇠 프리셋 목록을 검사합니다(이름, 거리, 곡선 점 순서). 이벤트 라이브러리도 같은 검사를 씁니다. */
+        /** @brief 감쇠 프리셋 목록을 검사합니다(이름, 거리, 곡선 키 순서). 이벤트 라이브러리도 같은 검사를 씁니다. */
         static void validateAttenuations( const vector<AudioAttenuationDef>& listAttenuation, ValidationContext& context );
         /** @brief 스냅샷이 가리키는 버스, 센드, 이펙트, 파라미터가 그래프에 있는지 검사합니다. */
         void validateSnapshots( ValidationContext& context ) const;
-        /** @brief 곡선 점이 입력 오름차순인지입니다. */
-        static bool isCurveSorted( const vector<AudioCurvePoint>& listPoint );
-
-        /** @brief 파일 없이 쓰는 기본 그래프입니다. master 아래에 music, sfx, voice, ambient, ui 버스가 있고 센드는 없습니다. */
-        static AudioMixerDef makeDefault();
     };
 } // namespace sw

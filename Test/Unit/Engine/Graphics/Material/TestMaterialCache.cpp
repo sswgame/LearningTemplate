@@ -43,4 +43,24 @@ SW_TEST_CASE( MaterialCacheTest, SpellingsAndGUIDReferencesShareOneEntry )
     SW_EXPECT_EQUAL( countBefore, cache.getCachedCount() );
 }
 
+/**
+ * @brief [MaterialCacheTest] 그릴 머티리얼 빌리기(`acquireForDraw`)가 없는 파일을 캐시에 올리지 않고, 빌린 값이 사라지면 반납하는지 검증
+ * @details 디바이스 없는 `acquire` 는 없는 파일에도 빈 머티리얼을 만든다. 스프라이트 배치 · 환경 머티리얼은 그 빈 머티리얼을 쥐어 그리지 못했다.
+ */
+SW_TEST_CASE( MaterialCacheTest, DrawLeaseSkipsMissingFileAndReleasesOnDestroy )
+{
+    MaterialCache& cache       = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+    const size_t   countBefore = cache.getCachedCount();
+    const string   missingPath = "engine/test/vs10/missing.material.xml";
+    {
+        const MaterialCache::Lease empty = cache.acquireForDraw( {} );
+        SW_EXPECT_TRUE( empty.get() == nullptr );
+
+        const MaterialCache::Lease lease = cache.acquireForDraw( missingPath );
+        SW_EXPECT_FALSE( cache.isCached( missingPath ) );
+        SW_EXPECT_TRUE( lease.getPath() != missingPath ); // 빠진 머티리얼 체커이거나(기본 에셋이 있으면) 빈 값이다
+    }
+    SW_EXPECT_EQUAL( countBefore, cache.getCachedCount() );
+}
+
 SW_TEST_FILE_END()

@@ -58,7 +58,7 @@ namespace sw
             return;
         GameObject*                   pOwner      = getOwner();
         CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
-        const SceneComponent*         pScene      = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent*         pScene      = findOwnerScene();
         if ( pAppearance == nullptr || pScene == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "CharacterWetness.NoAppearance", "'%#' has a CharacterWetnessComponent without a CharacterAppearanceComponent and a scene component - rain and water change nothing",

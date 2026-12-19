@@ -7,10 +7,7 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Material/Material.h"
-#include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
@@ -30,7 +27,7 @@ namespace sw
         , _meshLoad{}
         , _pMaterial{ nullptr }
         , _materialInstance{}
-        , _acquiredMaterialPath{}
+        , _materialLease{}
         , _requestedMaterialPath{}
         , _resolvedMeshID{}
         , _spriteFrame{}
@@ -81,33 +78,10 @@ namespace sw
         if ( path == _requestedMaterialPath || engine::isEveryEngineSubsystemBound() == false )
             return;
         _requestedMaterialPath = path;
-
-        MaterialCache& cache     = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
-        Material*      pMaterial = nullptr;
-        hashed_string  borrowedPath{};
-        if ( path.empty() == false )
-        {
-            // 디바이스 없이 잡는 acquire 는 파일을 읽지 않아 늘 성공한다 — 없는 파일은 여기서 가린다.
-            pMaterial    = AssetIO::hasAsset( AssetID{ path.view() } ) ? cache.acquire( path.view() ) : nullptr;
-            borrowedPath = path;
-            if ( pMaterial == nullptr )
-            {
-                // 못 읽은 머티리얼은 마젠타 체커로 보인다 — 씬 기본(흰색)이면 화면에서 빠진 것을 알 수 없다. 대체를 정하는 곳은 여기 한 곳이다.
-                // 파일은 있는데 내용이 틀린 머티리얼은 GPU 에 올릴 때(`Material::initialize`) 실패해 그려지지 않고 오류가 남는다.
-                const string& missingPath = engine::getSubsystem<EngineDefaultAssets>()._missingMaterial.get();
-                SW_LOG_ERROR_ID( "MeshComponent.MaterialCouldNotAcquired", "Material '%#' could not be acquired - the mesh uses the missing-material checker '%#'", path.c_str(), missingPath.c_str() );
-                borrowedPath = hashed_string( missingPath.c_str() );
-                pMaterial    = cache.acquire( borrowedPath.view() );
-            }
-            if ( pMaterial != nullptr )
-                cache.requestInitialize( borrowedPath.view() );
-        }
-
-        const hashed_string previousPath = _acquiredMaterialPath;
-        _acquiredMaterialPath            = ( pMaterial != nullptr ) ? borrowedPath : hashed_string{};
-        setMaterial( pMaterial );
-        if ( previousPath.empty() == false )
-            cache.release( previousPath.view() );
+        // 새 머티리얼을 넘긴 뒤 옛 것을 놓는다(옮겨 받는 대입이 옛 값을 마지막에 반납한다).
+        MaterialCache::Lease lease = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( path.view() );
+        setMaterial( lease.get() );
+        _materialLease = std::move( lease );
     }
 
     void MeshComponent::resolveRuntimeMesh()
@@ -120,7 +94,7 @@ namespace sw
                 _meshLoad.reset();
             return;
         }
-        const string_view   meshID = _meshID.empty() ? getDefaultMeshID() : string_view{ _meshID };
+        const string_view   meshID = getEffectiveMeshID();
         const hashed_string hashedMeshID( string{ meshID }.c_str() );
         const bool          bSameID          = _resolvedMeshID == hashedMeshID;
         const bool          bLoadedOrLoading = _mesh != nullptr || _meshLoad.isLoading();
@@ -418,13 +392,9 @@ namespace sw
     {
         manager.getPrimitiveRegistry().remove( this );
         _pPrimitiveRegistry = nullptr;
-        if ( _acquiredMaterialPath.empty() == false )
-        {
+        if ( _materialLease.get() != nullptr )
             _pMaterial = nullptr;
-            if ( engine::isEveryEngineSubsystemBound() )
-                engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().release( _acquiredMaterialPath.view() );
-            _acquiredMaterialPath = hashed_string{};
-        }
+        _materialLease.reset();
         _requestedMaterialPath = hashed_string{};
         PrimitiveComponent::onUnregister( manager );
     }
@@ -465,7 +435,7 @@ namespace sw
         _mesh = std::move( mesh );
         _meshLoad.reset(); // 런타임 지정이 이긴다 — 읽던 에셋이 도착해도 덮지 않는다
         // 지금 id 의 메시로 삼는다 — 시작 · 로드 뒤 해석이 런타임 지정을 덮지 않고, id 가 바뀌면 그 id 의 것으로 바뀐다.
-        _resolvedMeshID = hashed_string( string{ _meshID.empty() ? getDefaultMeshID() : string_view{ _meshID } }.c_str() );
+        _resolvedMeshID = hashed_string( string{ getEffectiveMeshID() }.c_str() );
         onMeshAssigned();
         notifyMeshFollowers();
     }

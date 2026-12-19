@@ -1,6 +1,6 @@
 /**
  * @file AndroidKeyCodeAsserts.cpp
- * @brief 손으로 옮긴 Android 키 번호(`AndroidKeyCode`)가 NDK 값(`AKEYCODE_*`)과 같은지 Android 빌드가 본다. 키 표 자체는 Map/InputKeyTable.cpp(모든 플랫폼, PlatformInputTest)에 있다.
+ * @brief 손으로 옮긴 Android 키 번호(`AndroidKeyCode`)가 NDK 값(`AKEYCODE_*`)과 같은지 Android 빌드가 본다. 키 표 자체는 InputCore/InputKeyTable.cpp(모든 플랫폼, PlatformInputTest)에 있다.
  */
 #include "pch.h"
 

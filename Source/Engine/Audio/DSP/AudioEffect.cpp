@@ -87,12 +87,7 @@ namespace sw
                 SW_ASSERT( block._channelCount == _channelCount );
                 for ( uint32 frameIndex = 0; frameIndex < block._frameCount; ++frameIndex )
                 {
-                    float32 peak = 0.0f;
-                    for ( uint32 channel = 0; channel < _channelCount; ++channel )
-                    {
-                        peak = MathUtil::max( peak, MathUtil::abs( block.getChannel( channel )[frameIndex] ) );
-                    }
-                    const float32 levelDb = AudioMath::linearToDb( peak );
+                    const float32 levelDb = AudioMath::linearToDb( block.computeFramePeak( frameIndex ) );
                     const float32 over    = levelDb - threshold;
                     float32       outDb   = levelDb;
                     if ( 2.0f * over >= knee )
@@ -121,18 +116,11 @@ namespace sw
         protected:
             void onParameterChanged() override
             {
-                _attackCoefficient  = computeTimeCoefficient( _listParameter[2] );
-                _releaseCoefficient = computeTimeCoefficient( _listParameter[3] );
+                _attackCoefficient  = AudioBlockView::computeTimeCoefficient( _listParameter[2] );
+                _releaseCoefficient = AudioBlockView::computeTimeCoefficient( _listParameter[3] );
             }
 
         private:
-            /** @brief 시간 상수(ms)에 대한 한 극 계수를 반환합니다. e^(-1 / (τ·fs)) 입니다. */
-            static float32 computeTimeCoefficient( float32 milliseconds )
-            {
-                const float32 samples = MathUtil::max( 1.0f, milliseconds * AudioBlockView::kSamplesPerMillisecond );
-                return MathUtil::pow( MathUtil::kEuler, -1.0f / samples );
-            }
-
             float32 _attackCoefficient;  /**< 어택 계수입니다. */
             float32 _releaseCoefficient; /**< 릴리스 계수입니다. */
             float32 _peakReductionDb;    /**< 붙잡은 감소량(dB)입니다. */
@@ -171,11 +159,7 @@ namespace sw
                 SW_ASSERT( block._channelCount == _channelCount );
                 for ( uint32 frameIndex = 0; frameIndex < block._frameCount; ++frameIndex )
                 {
-                    float32 peak = 0.0f;
-                    for ( uint32 channel = 0; channel < _channelCount; ++channel )
-                    {
-                        peak = MathUtil::max( peak, MathUtil::abs( block.getChannel( channel )[frameIndex] ) );
-                    }
+                    const float32 peak     = block.computeFramePeak( frameIndex );
                     const float32 required = peak > ceiling ? ceiling / peak : 1.0f;
 
                     // 창(최근 window + 1 샘플)의 최솟값을 구한다(단조 덱). 늦춘 샘플(window 전)까지 창에 들어야 평균이 그 샘플의 필요 게인 이하가 된다.
@@ -236,9 +220,8 @@ namespace sw
         protected:
             void onParameterChanged() override
             {
-                const float32 releaseSamples = MathUtil::max( 1.0f, _listParameter[1] * AudioBlockView::kSamplesPerMillisecond );
-                _releaseCoefficient          = MathUtil::pow( MathUtil::kEuler, -1.0f / releaseSamples );
-                const uint32 window          = MathUtil::max( 1u, static_cast<uint32>( _listParameter[2] * AudioBlockView::kSamplesPerMillisecond ) );
+                _releaseCoefficient = AudioBlockView::computeTimeCoefficient( _listParameter[1] );
+                const uint32 window = MathUtil::max( 1u, static_cast<uint32>( _listParameter[2] * AudioBlockView::kSamplesPerMillisecond ) );
                 if ( window != _windowLength || _listDelay.empty() )
                 {
                     _windowLength = window;
@@ -292,8 +275,7 @@ namespace sw
                 static constexpr float32 kFixedGain                       = 0.015f;
                 for ( uint32 channel = 0; channel < _channelCount; ++channel )
                 {
-                    const bool bLfe = AudioChannelLayoutInfo::hasLfe( layout ) && channel == AudioChannelLayoutInfo::kLfeChannelIndex;
-                    if ( bLfe )
+                    if ( AudioChannelLayoutInfo::isLfeChannel( layout, channel ) )
                         continue;
                     _arrWetChannel[_wetChannelCount] = channel;
                     ++_wetChannelCount;
@@ -577,7 +559,7 @@ namespace sw
                 SW_ASSERT( 1 <= channelCount && channelCount <= AudioChannelLayoutInfo::kStereoChannelCount ); // `convertPCM` 이 모노 · 스테레오로 바꾼다(응답 스펙트럼 칸 수)
                 const float64 ratio      = static_cast<float64>( clip._sampleRate ) / static_cast<float64>( AudioBlockView::kSampleRate );
                 const uint32  frameCount = static_cast<uint32>( static_cast<float64>( clip._frameCount ) / ratio );
-                if ( static_cast<float32>( frameCount ) > kMaxImpulseSeconds.toSecondsFloat32() * static_cast<float32>( AudioBlockView::kSampleRate ) )
+                if ( frameCount > AudioBlockView::secondsToFrames( kMaxImpulseSeconds ) )
                 {
                     SW_LOG_ERROR_ID( "AudioEffect.ConvolutionReverbImpulseResponseLonger", "ConvolutionReverb impulse response '%#' is longer than %# s", path.get(), kMaxImpulseSeconds.toSecondsFloat32() );
                     return false;
@@ -608,8 +590,7 @@ namespace sw
                 }
                 for ( uint32 channel = 0; channel < _channelCount; ++channel )
                 {
-                    const bool bLfe = AudioChannelLayoutInfo::hasLfe( _layout ) && channel == AudioChannelLayoutInfo::kLfeChannelIndex;
-                    if ( bLfe )
+                    if ( AudioChannelLayoutInfo::isLfeChannel( _layout, channel ) )
                         continue;
                     WetChannel wet;
                     wet._channelIndex   = channel;
@@ -810,24 +791,22 @@ namespace sw
                 return pEffect;
             }
 
-            /** @brief 모든 레이아웃(스테레오 · 5.1 · 7.1 · 바이노럴)입니다. 지금 종류는 모두 채널 수에 상관없이 처리합니다. */
-            static constexpr uint8 kAllLayouts =
-                AudioEffectTypeInfo::makeLayoutBit( AudioChannelLayout::Stereo ) | AudioEffectTypeInfo::makeLayoutBit( AudioChannelLayout::Surround51 ) |
-                AudioEffectTypeInfo::makeLayoutBit( AudioChannelLayout::Surround71 ) | AudioEffectTypeInfo::makeLayoutBit( AudioChannelLayout::Binaural );
-
-            /** @brief 이펙트 종류 표입니다. 이름은 데이터가 쓰는 철자이고, 마지막 칸은 처리할 수 있는 레이아웃입니다. */
+            /**
+             * @brief 이펙트 종류 표입니다. 이름은 데이터가 쓰는 철자입니다.
+             * @details 모든 종류가 채널 수에 상관없이 처리한다(스테레오 · 5.1 · 7.1 · 바이노럴, 언리얼 서브믹스 이펙트와 같다). 레이아웃을 가리는 종류가 생기면 그때 칸을 둔다.
+             */
             inline static const AudioEffectTypeInfo kArrEffectType[] = {
-                {          "LowPass",     kArrLowPassParameter,     SW_COUNT_OF( kArrLowPassParameter ),   &createFilter<AudioBiquadKind::LowPass>, kAllLayouts},
-                {         "HighPass",    kArrHighPassParameter,    SW_COUNT_OF( kArrHighPassParameter ),  &createFilter<AudioBiquadKind::HighPass>, kAllLayouts},
-                {         "BandPass",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),  &createFilter<AudioBiquadKind::BandPass>, kAllLayouts},
-                {          "Peaking",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),   &createFilter<AudioBiquadKind::Peaking>, kAllLayouts},
-                {         "LowShelf",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),  &createFilter<AudioBiquadKind::LowShelf>, kAllLayouts},
-                {        "HighShelf",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ), &createFilter<AudioBiquadKind::HighShelf>, kAllLayouts},
-                {       "Compressor",  kArrCompressorParameter,  SW_COUNT_OF( kArrCompressorParameter ),      &createEffect<AudioCompressorEffect>, kAllLayouts},
-                {          "Limiter",     kArrLimiterParameter,     SW_COUNT_OF( kArrLimiterParameter ),         &createEffect<AudioLimiterEffect>, kAllLayouts},
-                {           "Reverb",      kArrReverbParameter,      SW_COUNT_OF( kArrReverbParameter ),          &createEffect<AudioReverbEffect>, kAllLayouts},
-                {            "Delay",       kArrDelayParameter,       SW_COUNT_OF( kArrDelayParameter ),           &createEffect<AudioDelayEffect>, kAllLayouts},
-                {"ConvolutionReverb", kArrConvolutionParameter, SW_COUNT_OF( kArrConvolutionParameter ),                        &createConvolution, kAllLayouts},
+                {          "LowPass",     kArrLowPassParameter,     SW_COUNT_OF( kArrLowPassParameter ),   &createFilter<AudioBiquadKind::LowPass>},
+                {         "HighPass",    kArrHighPassParameter,    SW_COUNT_OF( kArrHighPassParameter ),  &createFilter<AudioBiquadKind::HighPass>},
+                {         "BandPass",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),  &createFilter<AudioBiquadKind::BandPass>},
+                {          "Peaking",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),   &createFilter<AudioBiquadKind::Peaking>},
+                {         "LowShelf",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),  &createFilter<AudioBiquadKind::LowShelf>},
+                {        "HighShelf",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ), &createFilter<AudioBiquadKind::HighShelf>},
+                {       "Compressor",  kArrCompressorParameter,  SW_COUNT_OF( kArrCompressorParameter ),      &createEffect<AudioCompressorEffect>},
+                {          "Limiter",     kArrLimiterParameter,     SW_COUNT_OF( kArrLimiterParameter ),         &createEffect<AudioLimiterEffect>},
+                {           "Reverb",      kArrReverbParameter,      SW_COUNT_OF( kArrReverbParameter ),          &createEffect<AudioReverbEffect>},
+                {            "Delay",       kArrDelayParameter,       SW_COUNT_OF( kArrDelayParameter ),           &createEffect<AudioDelayEffect>},
+                {"ConvolutionReverb", kArrConvolutionParameter, SW_COUNT_OF( kArrConvolutionParameter ),                        &createConvolution},
             };
         };
     } // namespace
@@ -848,14 +827,19 @@ namespace sw
         }
     }
 
-    optional<uint32> AudioEffect::findParameterIndex( const hashed_string& name ) const
+    optional<uint32> AudioEffectParameterInfo::findIndex( const AudioEffectParameterInfo* pParameter, uint32 count, const hashed_string& name )
     {
-        for ( uint32 parameterIndex = 0; parameterIndex < _pTypeInfo->_parameterCount; ++parameterIndex )
+        for ( uint32 parameterIndex = 0; parameterIndex < count; ++parameterIndex )
         {
-            if ( name == hashed_string( _pTypeInfo->_pParameter[parameterIndex]._pName ) )
+            if ( name == hashed_string( pParameter[parameterIndex]._pName ) )
                 return parameterIndex;
         }
         return nullopt;
+    }
+
+    optional<uint32> AudioEffect::findParameterIndex( const hashed_string& name ) const
+    {
+        return AudioEffectParameterInfo::findIndex( _pTypeInfo->_pParameter, _pTypeInfo->_parameterCount, name );
     }
 
     void AudioEffect::setParameter( uint32 parameterIndex, float32 value )
@@ -884,11 +868,6 @@ namespace sw
         if ( pTypeInfo == nullptr )
         {
             SW_LOG_ERROR_ID( "AudioEffect.UnknownAudioEffectType", "Unknown audio effect type '%#'", desc._type.c_str() );
-            return nullptr;
-        }
-        if ( pTypeInfo->supportsLayout( layout ) == false )
-        {
-            SW_LOG_ERROR_ID( "AudioEffect.AudioEffectDoesNot", "Audio effect '%#' does not support %# output channels", desc._type.c_str(), AudioChannelLayoutInfo::getChannelCount( layout ) );
             return nullptr;
         }
         unique_ptr<AudioEffect> pEffect = pTypeInfo->_pCreate( *pTypeInfo, desc, layout );

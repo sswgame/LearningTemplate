@@ -118,6 +118,28 @@ namespace sw
         static TScalar getDistance( const TVector& from, const TVector& to ) noexcept { return MathUtil::sqrt( getDistanceSquared( from, to ) ); }
         /** @brief 두 벡터 사이 거리의 제곱을 구합니다. 제곱근을 피하고 싶을 때 씁니다. */
         static TScalar getDistanceSquared( const TVector& from, const TVector& to ) noexcept { return ( to - from ).getLengthSquared(); }
+        /**
+         * @brief 선분 @p from → @p to 위에서 @p point 에 가장 가까운 점의 비율(0 = from, 1 = to)입니다. 길이가 거의 0 인 선분은 0 입니다.
+         * @details 가장 가까운 점은 `from + ( to - from ) * ratio` 다(`getClosestPointOnSegment`). 비율 자체가 필요한 곳(탄이 지난 시각)이 이것을 쓴다.
+         */
+        static TScalar getClosestRatioOnSegment( const TVector& point, const TVector& from, const TVector& to ) noexcept
+        {
+            const TVector segment       = to - from;
+            const TScalar lengthSquared = segment.getLengthSquared();
+            if ( lengthSquared <= TScalar( MathUtil::kEpsilon * MathUtil::kEpsilon ) )
+                return TScalar( 0 );
+            return MathUtil::clamp( ( point - from ).dot( segment ) / lengthSquared, TScalar( 0 ), TScalar( 1 ) );
+        }
+        /** @brief 선분 @p from → @p to 위에서 @p point 에 가장 가까운 점입니다. 길이가 거의 0 인 선분은 @p from 입니다(언리얼 `FMath::ClosestPointOnSegment`). */
+        static TVector getClosestPointOnSegment( const TVector& point, const TVector& from, const TVector& to ) noexcept
+        {
+            return from + ( to - from ) * getClosestRatioOnSegment( point, from, to );
+        }
+        /** @brief 점 @p point 에서 선분 @p from → @p to 까지 거리의 제곱입니다(언리얼 `FMath::PointDistToSegmentSquared`). */
+        static TScalar getDistanceSquaredToSegment( const TVector& point, const TVector& from, const TVector& to ) noexcept
+        {
+            return getDistanceSquared( point, getClosestPointOnSegment( point, from, to ) );
+        }
 
         /** @brief 성분별 최솟값으로 된 벡터를 반환합니다. */
         static TVector min( const TVector& lhs, const TVector& rhs ) noexcept
@@ -591,12 +613,6 @@ namespace sw
         /** @brief 높이(y)를 0 으로 둔 수평(XZ 평면) 사본입니다. 수평 방향은 `getHorizontal().normalizeOr( … )` 다(언리얼 `FVector::GetSafeNormal2D`). */
         float3 getHorizontal() const noexcept { return float3{ _x, 0.0f, _z }; }
 
-        /**
-         * @brief 선분 @p from → @p to 위에서 @p point 에 가장 가까운 점의 비율(0 = from, 1 = to)입니다. 선분이 점이면 0 입니다.
-         * @details 가장 가까운 점은 `from + ( to - from ) * ratio` 다. 탄 · 칼날 휩쓸기 · 스프링 충돌이 같은 식을 손으로 적던 자리가 쓴다.
-         */
-        static float32 computeClosestSegmentRatio( const float3& from, const float3& to, const float3& point ) noexcept;
-
         /** @brief 성분별 곱(스케일 적용 · 색 곱)입니다. `operator*` 는 스칼라 곱만이라 손으로 세 성분을 적던 자리가 쓴다. */
         static float3 multiply( const float3& lhs, const float3& rhs ) noexcept;
 
@@ -775,15 +791,6 @@ namespace sw
         const float32 deltaX = to._x - from._x;
         const float32 deltaZ = to._z - from._z;
         return deltaX * deltaX + deltaZ * deltaZ;
-    }
-
-    inline float32 float3::computeClosestSegmentRatio( const float3& from, const float3& to, const float3& point ) noexcept
-    {
-        const float3  segment       = to - from;
-        const float32 lengthSquared = segment.getLengthSquared();
-        if ( lengthSquared <= MathUtil::kEpsilon * MathUtil::kEpsilon )
-            return 0.0f;
-        return MathUtil::clamp( ( point - from ).dot( segment ) / lengthSquared, 0.0f, 1.0f );
     }
 
     inline float3 float3::multiply( const float3& lhs, const float3& rhs ) noexcept

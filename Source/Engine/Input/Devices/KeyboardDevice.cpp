@@ -2,18 +2,11 @@
 
 #include "Engine/Input/Devices/KeyboardDevice.h"
 
-#include "Core/Memory/Memory.h"
-
 namespace sw
 {
     KeyboardDevice::KeyboardDevice()
-        : _arrKeyMask{}
-        , _arrPressedMask{}
-        , _arrReleasedMask{}
-        , _bAnyKeyPressed{ SW_FALSE }
-        , _reserved{ 0 }
+        : _keys{}
     {
-        KeyboardDevice::resetState();
     }
 
     void KeyboardDevice::poll( [[maybe_unused]] float32 deltaTime )
@@ -22,104 +15,46 @@ namespace sw
 
     void KeyboardDevice::onFrameBegin( [[maybe_unused]] float32 deltaTime )
     {
-        for ( size_t wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
-        {
-            _arrPressedMask[wordIndex]  = 0;
-            _arrReleasedMask[wordIndex] = 0;
-        }
-        _bAnyKeyPressed = SW_FALSE;
+        _keys.clearEdges();
     }
 
     void KeyboardDevice::onFrameEnd()
     {
-        for ( size_t wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
-        {
-            _arrPressedMask[wordIndex]  = 0;
-            _arrReleasedMask[wordIndex] = 0;
-        }
-        _bAnyKeyPressed = SW_FALSE;
+        _keys.clearEdges();
     }
 
     void KeyboardDevice::resetState()
     {
-        for ( size_t wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
-        {
-            _arrKeyMask[wordIndex]      = 0;
-            _arrPressedMask[wordIndex]  = 0;
-            _arrReleasedMask[wordIndex] = 0;
-        }
-        _bAnyKeyPressed = SW_FALSE;
+        _keys.reset();
     }
 
     bool KeyboardDevice::isControlDown( uint16 controlIndex ) const
     {
-        if ( controlIndex >= kKeyCount )
-            return false;
-        return isKeyDown( static_cast<Key>( controlIndex ) );
+        return _keys.isDown( controlIndex );
     }
 
     bool KeyboardDevice::wasControlPressed( uint16 controlIndex ) const
     {
-        if ( controlIndex >= kKeyCount )
-            return false;
-        return wasKeyPressed( static_cast<Key>( controlIndex ) );
+        return _keys.wasPressed( controlIndex );
     }
 
     bool KeyboardDevice::wasControlReleased( uint16 controlIndex ) const
     {
-        if ( controlIndex >= kKeyCount )
-            return false;
-        return wasKeyReleased( static_cast<Key>( controlIndex ) );
+        return _keys.wasReleased( controlIndex );
     }
 
     bool KeyboardDevice::isKeyDown( Key key ) const
     {
-        const size_t index = static_cast<size_t>( key );
-        if ( index >= kKeyCount )
-            return false;
-        return ( _arrKeyMask[index / 64] & ( 1ULL << ( index % 64 ) ) ) != 0;
+        return _keys.isDown( static_cast<size_t>( key ) );
     }
 
     bool KeyboardDevice::wasKeyPressed( Key key ) const
     {
-        const size_t index = static_cast<size_t>( key );
-        if ( index >= kKeyCount )
-            return false;
-        return ( _arrPressedMask[index / 64] & ( 1ULL << ( index % 64 ) ) ) != 0;
+        return _keys.wasPressed( static_cast<size_t>( key ) );
     }
 
     bool KeyboardDevice::wasKeyReleased( Key key ) const
     {
-        const size_t index = static_cast<size_t>( key );
-        if ( index >= kKeyCount )
-            return false;
-        return ( _arrReleasedMask[index / 64] & ( 1ULL << ( index % 64 ) ) ) != 0;
-    }
-
-    void KeyboardDevice::setKeyDown( Key key, bool bDown )
-    {
-        const size_t index = static_cast<size_t>( key );
-        if ( index >= kKeyCount )
-            return;
-
-        const size_t word     = index / 64;
-        const uint64 bit      = 1ULL << ( index % 64 );
-        const bool   bWasDown = ( _arrKeyMask[word] & bit ) != 0;
-
-        if ( bDown )
-        {
-            _arrKeyMask[word] |= bit;
-            if ( bWasDown == false )
-            {
-                _arrPressedMask[word] |= bit;
-                _bAnyKeyPressed = SW_TRUE;
-            }
-        }
-        else
-        {
-            _arrKeyMask[word] &= ~bit;
-            if ( bWasDown )
-                _arrReleasedMask[word] |= bit;
-        }
+        return _keys.wasReleased( static_cast<size_t>( key ) );
     }
 } // namespace sw

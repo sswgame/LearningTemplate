@@ -87,8 +87,6 @@ namespace sw
             ConditionInstruction instruction;
             instruction._opCode    = ConditionOpCode::Call;
             instruction._function  = entry._function;
-            instruction._pEntry    = &entry;
-            instruction._pArgs     = args.getInstance();
             instruction._callIndex = static_cast<uint32>( _pExpr->_listArgs.size() ); // 호출마다 인자 하나를 쥐므로 쥔 수가 곧 글 순서다
             _pExpr->_listArgs.push_back( RegisteredParams{ args.share(), &entry, ConditionEntry::getEntries(), _pExpr->_registryGeneration } );
             _pExpr->_listInstruction.push_back( instruction );
@@ -403,9 +401,9 @@ namespace sw
     {
         if ( _registryGeneration == ConditionRegistry::getRemovalGeneration() )
             return true;
-        for ( const ConditionInstruction& instruction : _listInstruction )
+        for ( const RegisteredParams& args : _listArgs )
         {
-            if ( instruction._opCode == ConditionOpCode::Call && ConditionRegistry::isRegistered( instruction._pEntry ) == false )
+            if ( args.isEntryRegistered() == false )
                 return false;
         }
         return true;
@@ -468,15 +466,16 @@ namespace sw
                 case ConditionOpCode::Call:
                 {
                     // 첫 호출은 문맥 그대로, 그다음은 자리 번호를 섞은 씨앗이다 — 한 식의 확률 호출이 한 굴림을 나누지 않는다.
+                    const void* const pArgs = _listArgs[instruction._callIndex].get();
                     if ( instruction._callIndex == 0 )
                     {
-                        arrStack[top++] = instruction._function( context, instruction._pArgs );
+                        arrStack[top++] = instruction._function( context, pArgs );
                     }
                     else
                     {
                         GameplayContext callContext = context;
                         callContext.mixCallSeed( instruction._callIndex );
-                        arrStack[top++] = instruction._function( callContext, instruction._pArgs );
+                        arrStack[top++] = instruction._function( callContext, pArgs );
                     }
                     break;
                 }

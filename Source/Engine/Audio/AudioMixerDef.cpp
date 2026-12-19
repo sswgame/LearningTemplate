@@ -33,22 +33,14 @@ namespace sw
                         context.addError( "AudioMixerDef.BusNamesUnknownEffect", "bus '%#' names unknown effect type '%#'", bus._name.c_str(), effect._type.c_str() );
                         continue;
                     }
-                    for ( size_t otherIndex = effectIndex + 1; otherIndex < bus._listEffect.size(); ++otherIndex )
-                    {
-                        if ( bus._listEffect[otherIndex].getEffectName() == effect.getEffectName() )
-                            context.addError( "AudioMixerDef.BusTwoEffectsNamed", "bus '%#' has two effects named '%#' - give one a _name", bus._name.c_str(), effect.getEffectName().c_str() );
-                    }
+                    if ( VectorUtil::hasLaterDuplicateBy<&AudioEffectDef::getEffectName>( bus._listEffect, effectIndex ) )
+                        context.addError( "AudioMixerDef.BusTwoEffectsNamed", "bus '%#' has two effects named '%#' - give one a _name", bus._name.c_str(), effect.getEffectName().c_str() );
                     // 컨볼루션 리버브의 임펄스 응답은 이 종류에만 필수라 PROPERTY( Required ) 로 못 쓴다(모든 이펙트가 같은 서술 형식). 읽는 단계에서 막는다.
                     if ( effect._type == hashed_string( "ConvolutionReverb" ) && effect._impulse.isSet() == false )
                         context.addError( "AudioMixerDef.EffectBusNeedsImpulse", "effect '%#' on bus '%#' needs an impulse response clip (_impulse)", effect.getEffectName().c_str(), bus._name.c_str() );
                     for ( const AudioEffectParameterDef& parameter : effect._listParameter )
                     {
-                        bool bKnown = false;
-                        for ( uint32 parameterIndex = 0; parameterIndex < pTypeInfo->_parameterCount; ++parameterIndex )
-                        {
-                            bKnown = bKnown || parameter._name == hashed_string( pTypeInfo->_pParameter[parameterIndex]._pName );
-                        }
-                        if ( bKnown == false )
+                        if ( AudioEffectParameterInfo::findIndex( pTypeInfo->_pParameter, pTypeInfo->_parameterCount, parameter._name ).has_value() == false )
                             context.addError( "AudioMixerDef.EffectBusNoParameter", "effect '%#' on bus '%#' has no parameter '%#'", effect._type.c_str(), bus._name.c_str(), parameter._name.c_str() );
                     }
                 }
@@ -85,11 +77,8 @@ namespace sw
                     context.addError( "AudioMixerDef.BusNoName", "bus %# has no name", busIndex );
                     return;
                 }
-                for ( size_t otherIndex = busIndex + 1; otherIndex < mixer._listBus.size(); ++otherIndex )
-                {
-                    if ( mixer._listBus[otherIndex]._name == bus._name )
-                        context.addError( "AudioMixerDef.BusDeclaredTwice", "bus '%#' is declared twice", bus._name.c_str() );
-                }
+                if ( VectorUtil::hasLaterDuplicateBy<&AudioBusDef::_name>( mixer._listBus, busIndex ) )
+                    context.addError( "AudioMixerDef.BusDeclaredTwice", "bus '%#' is declared twice", bus._name.c_str() );
                 if ( bus._parent.empty() )
                 {
                     ++inoutRootCount;
@@ -145,18 +134,13 @@ namespace sw
             const AudioAttenuationDef& attenuation = listAttenuation[attenuationIndex];
             if ( attenuation._name.empty() )
                 context.addError( "AudioMixerDef.AttenuationNoName", "attenuation %# has no name", attenuationIndex );
-            for ( size_t otherIndex = attenuationIndex + 1; otherIndex < listAttenuation.size(); ++otherIndex )
-            {
-                if ( listAttenuation[otherIndex]._name == attenuation._name )
-                    context.addError( "AudioMixerDef.AttenuationDeclaredTwice", "attenuation '%#' is declared twice", attenuation._name.c_str() );
-            }
+            if ( VectorUtil::hasLaterDuplicateBy<&AudioAttenuationDef::_name>( listAttenuation, attenuationIndex ) )
+                context.addError( "AudioMixerDef.AttenuationDeclaredTwice", "attenuation '%#' is declared twice", attenuation._name.c_str() );
             if ( attenuation._maxDistance < attenuation._minDistance )
                 context.addError( "AudioMixerDef.AttenuationMaxDistanceBelow", "attenuation '%#' has a max distance below its min distance", attenuation._name.c_str() );
-            const bool bCustomSorted  = AudioMixerDef::isCurveSorted( attenuation._listCustomPoint );
-            const bool bLowPassSorted = AudioMixerDef::isCurveSorted( attenuation._listLowPassPoint );
-            if ( bCustomSorted == false || bLowPassSorted == false )
+            if ( attenuation._customCurve.isSorted() == false || attenuation._lowPassCurve.isSorted() == false )
                 context.addError( "AudioMixerDef.AttenuationCurvePointsOut", "attenuation '%#' has curve points out of order", attenuation._name.c_str() );
-            if ( attenuation._curve == AudioAttenuationCurve::Custom && attenuation._listCustomPoint.empty() )
+            if ( attenuation._curve == AudioAttenuationCurve::Custom && attenuation._customCurve._listKey.empty() )
                 context.addError( "AudioMixerDef.AttenuationUsesCustomCurve", "attenuation '%#' uses the Custom curve with no points", attenuation._name.c_str() );
         }
     }
@@ -168,12 +152,7 @@ namespace sw
 
     const AudioEffectDef* AudioMixerDef::findEffect( uint32 busIndex, const hashed_string& effectName ) const
     {
-        for ( const AudioEffectDef& effect : _listBus[busIndex]._listEffect )
-        {
-            if ( effect.getEffectName() == effectName )
-                return &effect;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&AudioEffectDef::getEffectName>( _listBus[busIndex]._listEffect, effectName );
     }
 
     void AudioMixerDef::validateSnapshots( ValidationContext& context ) const
@@ -184,11 +163,8 @@ namespace sw
             const utf8*             pName    = snapshot._name.c_str();
             if ( snapshot._name.empty() )
                 context.addError( "AudioMixerDef.SnapshotNoName", "snapshot %# has no name", snapshotIndex );
-            for ( size_t otherIndex = snapshotIndex + 1; otherIndex < _listSnapshot.size(); ++otherIndex )
-            {
-                if ( _listSnapshot[otherIndex]._name == snapshot._name )
-                    context.addError( "AudioMixerDef.SnapshotDeclaredTwice", "snapshot '%#' is declared twice", pName );
-            }
+            if ( VectorUtil::hasLaterDuplicateBy<&AudioSnapshotDef::_name>( _listSnapshot, snapshotIndex ) )
+                context.addError( "AudioMixerDef.SnapshotDeclaredTwice", "snapshot '%#' is declared twice", pName );
             for ( const AudioSnapshotBusDef& busVolume : snapshot._listBusVolume )
             {
                 if ( findBusIndex( busVolume._bus ).has_value() == false )
@@ -197,44 +173,20 @@ namespace sw
             for ( const AudioSnapshotSendDef& send : snapshot._listSend )
             {
                 const optional<uint32> busIndex = findBusIndex( send._bus );
-                bool                   bFound   = false;
-                if ( busIndex.has_value() )
-                {
-                    for ( const AudioSendDef& existing : _listBus[*busIndex]._listSend )
-                    {
-                        bFound = bFound || existing._bus == send._target;
-                    }
-                }
+                const bool             bFound   = busIndex.has_value() && VectorUtil::containsBy<&AudioSendDef::_bus>( _listBus[*busIndex]._listSend, send._target );
                 if ( bFound == false )
                     context.addError( "AudioMixerDef.SnapshotChangesSendGraph", "snapshot '%#' changes send '%#' -> '%#' that the graph does not have", pName, send._bus.c_str(), send._target.c_str() );
             }
             for ( const AudioSnapshotEffectDef& effect : snapshot._listEffectParameter )
             {
-                const optional<uint32> busIndex = findBusIndex( effect._bus );
-                const AudioEffectDef*  pEffect  = busIndex.has_value() ? findEffect( *busIndex, effect._effect ) : nullptr;
-                bool                   bKnown   = false;
-                if ( pEffect != nullptr )
-                {
-                    const AudioEffectTypeInfo* pTypeInfo = AudioEffectRegistry::findType( pEffect->_type );
-                    for ( uint32 parameterIndex = 0; pTypeInfo != nullptr && parameterIndex < pTypeInfo->_parameterCount; ++parameterIndex )
-                    {
-                        bKnown = bKnown || effect._parameter == hashed_string( pTypeInfo->_pParameter[parameterIndex]._pName );
-                    }
-                }
+                const optional<uint32>     busIndex  = findBusIndex( effect._bus );
+                const AudioEffectDef*      pEffect   = busIndex.has_value() ? findEffect( *busIndex, effect._effect ) : nullptr;
+                const AudioEffectTypeInfo* pTypeInfo = pEffect != nullptr ? AudioEffectRegistry::findType( pEffect->_type ) : nullptr;
+                const bool                 bKnown    = pTypeInfo != nullptr && AudioEffectParameterInfo::findIndex( pTypeInfo->_pParameter, pTypeInfo->_parameterCount, effect._parameter ).has_value();
                 if ( bKnown == false )
                     context.addError( "AudioMixerDef.SnapshotChangesGraphDoes", "snapshot '%#' changes '%#.%#.%#' that the graph does not have", pName, effect._bus.c_str(), effect._effect.c_str(), effect._parameter.c_str() );
             }
         }
-    }
-
-    bool AudioMixerDef::isCurveSorted( const vector<AudioCurvePoint>& listPoint )
-    {
-        for ( size_t pointIndex = 1; pointIndex < listPoint.size(); ++pointIndex )
-        {
-            if ( listPoint[pointIndex]._x < listPoint[pointIndex - 1]._x )
-                return false;
-        }
-        return true;
     }
 
     optional<uint32> AudioMixerDef::findBusIndex( const hashed_string& name ) const
@@ -264,23 +216,6 @@ namespace sw
         return order.isSorted();
     }
 
-    AudioMixerDef AudioMixerDef::makeDefault()
-    {
-        AudioMixerDef desc;
-        AudioBusDef   master;
-        master._name = hashed_string( AudioMixerDef::kBusMaster );
-        desc._listBus.push_back( master );
-        const utf8* arrChildName[] = { AudioMixerDef::kBusMusic, AudioMixerDef::kBusSFX, AudioMixerDef::kBusVoice, AudioMixerDef::kBusAmbient, AudioMixerDef::kBusUI };
-        for ( const utf8* pName : arrChildName )
-        {
-            AudioBusDef child;
-            child._name              = hashed_string( pName );
-            child._parent            = master._name;
-            child._bPlaysInGamePause = child._name == hashed_string( AudioMixerDef::kBusMusic ) || child._name == hashed_string( AudioMixerDef::kBusUI );
-            desc._listBus.push_back( child );
-        }
-        return desc;
-    }
 } // namespace sw
 
 namespace sw

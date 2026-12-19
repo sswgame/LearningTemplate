@@ -7,6 +7,7 @@
 #include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 
 namespace sw
 {
@@ -29,6 +30,25 @@ namespace sw
                                liveSlotCount );
         }
     }
+
+    template <typename TCommand>
+    PhysicsCommandSlot<TCommand>::PhysicsCommandSlot( PhysicsComponent* pOwner )
+        : _pPage{ nullptr }
+        , _slot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
+    {
+        _slot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<TCommand>().allocateSlot( pOwner, _pPage );
+    }
+
+    template <typename TCommand>
+    PhysicsCommandSlot<TCommand>::~PhysicsCommandSlot()
+    {
+        engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<TCommand>().freeSlot( _slot );
+    }
+
+    // 입력 종류는 `getCommandPool` 이 받는 셋뿐이다.
+    template class SW_API PhysicsCommandSlot<CharacterCommand3D>;
+    template class SW_API PhysicsCommandSlot<CharacterCommand2D>;
+    template class SW_API PhysicsCommandSlot<VehicleDriverInput>;
 } // namespace sw
 
 namespace sw

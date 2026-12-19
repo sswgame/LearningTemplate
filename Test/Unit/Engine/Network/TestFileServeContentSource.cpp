@@ -9,6 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Network/FileServe/FileServeContentSource.h"
+#include "Engine/Network/HTTPMessageParser.h"
 #include "Engine/Network/IHTTPClient.h"
 
 #include "Foundation/File/AsyncFileIOSubsystem.h"
@@ -38,11 +39,11 @@ namespace
         vector<std::thread::id>     _listFileThreadID;        ///< `/file` 을 보낸 스레드
         uint32                      _pendingRebakeCount{ 0 }; ///< 0 이 아니면 다음 `/file` 뒤에 그 파일의 수정 시각을 하나 올린다(받는 사이 다시 굽기)
 
-        HTTPResponse send( const HTTPRequest& request ) override
+        HTTPClientResponse send( const HTTPClientRequest& request ) override
         {
             const ScopedLock<mutex> lock{ _mutex }; // 소스는 백엔드 스레드 여럿에서 부른다
             ++_requestCount;
-            HTTPResponse      response;
+            HTTPClientResponse response;
             const string_view url      = request._url.str();
             const size_t      queryAt  = url.find( '?' );
             const string_view endpoint = url.substr( kBase.size(), queryAt - kBase.size() );
@@ -64,7 +65,7 @@ namespace
                 }
                 else
                 {
-                    response._status = 404;
+                    response.setStatusCode( HTTPConstant::kStatusNotFound );
                 }
                 return response;
             }
@@ -88,12 +89,12 @@ namespace
             const bool bRangeRead = endpoint == "/file" && it != _mapFile.end() && StringUtil::parseUint64( findQuery( url, "offset" ), offset ) && StringUtil::parseUint64( findQuery( url, "size" ), size );
             if ( bRangeRead == false || offset + size > it->second._bytes.size() )
             {
-                response._status = 404;
+                response.setStatusCode( HTTPConstant::kStatusNotFound );
                 return response;
             }
             _listFileThreadID.push_back( std::this_thread::get_id() );
-            response._status = 200;
-            response._body.assign( it->second._bytes.begin() + static_cast<ptrdiff_t>( offset ), it->second._bytes.begin() + static_cast<ptrdiff_t>( offset + size ) );
+            response.setStatusCode( HTTPConstant::kStatusOk );
+            response._bodyBytes.append( it->second._bytes.data() + offset, static_cast<size_t>( size ) );
             if ( _pendingRebakeCount > 0 )
             {
                 --_pendingRebakeCount;
@@ -107,10 +108,10 @@ namespace
         static SecureURL makeBase() { return SecureURL::parseFromConfig( kBase ).value(); }
 
     private:
-        static void setBody( HTTPResponse& response, string_view text )
+        static void setBody( HTTPClientResponse& response, string_view text )
         {
-            response._status = 200;
-            response._body.assign( text.begin(), text.end() );
+            response.setStatusCode( HTTPConstant::kStatusOk );
+            response._bodyBytes.append( text );
         }
 
         static string findQuery( string_view url, string_view key )

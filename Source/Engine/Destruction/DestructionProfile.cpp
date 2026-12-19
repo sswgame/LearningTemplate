@@ -4,7 +4,6 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Character/CharacterDataReader.h"
@@ -38,26 +37,6 @@ namespace sw
 
 namespace sw
 {
-    DestructionProfile::DestructionProfile()
-        : _listStrainThreshold{ 60.0f, 90.0f, 40.0f }
-        , _physicsMaterial{}
-        , _density{ 2000.0f }
-        , _linkStrength{ 400.0f }
-        , _supportStrength{ 30000.0f }
-        , _impulseToStrain{ 0.4f }
-        , _minImpulse{ 40.0f }
-        , _impactRadius{ 0.35f }
-        , _debrisLifetime{ Duration::fromSeconds( 10 ) }
-        , _smallDebrisVolume{ 0.002f }
-        , _fadeTime{ Duration::fromMilliseconds( 500 ) }
-        , _sleepRemoveTime{ Duration::fromMilliseconds( 1500 ) }
-        , _keepCollisionVolume{ 0.05f }
-        , _hullShrink{ 0.01f }
-        , _maxDebrisBody{ 96 }
-        , _networkPoseRate{ 10.0f }
-    {
-    }
-
     float32 DestructionProfile::getStrainThreshold( uint32 depth ) const
     {
         SW_ASSERT( _listStrainThreshold.empty() == false && "readRoot refuses an empty threshold table" );
@@ -77,12 +56,7 @@ namespace sw
     void DestructionProfile::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
         using Internal = DestructionProfileInternal;
-        DestructionRootParams rootParams;
-        rootParams._density         = _density;
-        rootParams._physicsMaterial = _physicsMaterial;
-        (void)reader.overlayProperties( root, rootParams ); // 오류는 읽개의 목록에 쌓인다 — 칸 · 범위는 PROPERTY 가 정본이다
-        _density           = rootParams._density;
-        _physicsMaterial   = rootParams._physicsMaterial;
+        (void)reader.overlayProperties( root, _root ); // 오류는 읽개의 목록에 쌓인다 — 칸 · 범위는 PROPERTY 가 정본이다
         uint8 bStrainSeen  = SW_FALSE;
         uint8 bLinkSeen    = SW_FALSE;
         uint8 bImpactSeen  = SW_FALSE;
@@ -106,15 +80,9 @@ namespace sw
                 {
                     float32 value = 0.0f;
                     if ( StringUtil::parseFloat( token, value ) == false || value <= 0.0f )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "threshold '%#' is not a positive number", token );
-                        reader.addError( "Destruction.ThresholdInvalid", child, message );
-                    }
+                        reader.addError( "Destruction.ThresholdInvalid", child, "threshold '%#' is not a positive number", token );
                     else
-                    {
                         _listStrainThreshold.push_back( value );
-                    }
                 }
                 if ( _listStrainThreshold.empty() )
                     reader.addError( "Destruction.ThresholdsMissing", child, "needs at least one threshold" );
@@ -123,55 +91,25 @@ namespace sw
             {
                 if ( Internal::claimElement( child, reader, bLinkSeen ) == false )
                     continue;
-                DestructionLinkParams params;
-                params._strength        = _linkStrength;
-                params._supportStrength = _supportStrength;
-                (void)reader.overlayProperties( child, params );
-                _linkStrength    = params._strength;
-                _supportStrength = params._supportStrength;
+                (void)reader.overlayProperties( child, _link );
             }
             else if ( child.isNamed( "Impact" ) )
             {
                 if ( Internal::claimElement( child, reader, bImpactSeen ) == false )
                     continue;
-                DestructionImpactParams params;
-                params._impulseToStrain = _impulseToStrain;
-                params._minImpulse      = _minImpulse;
-                params._radius          = _impactRadius;
-                (void)reader.overlayProperties( child, params );
-                _impulseToStrain = params._impulseToStrain;
-                _minImpulse      = params._minImpulse;
-                _impactRadius    = params._radius;
+                (void)reader.overlayProperties( child, _impact );
             }
             else if ( child.isNamed( "Debris" ) )
             {
                 if ( Internal::claimElement( child, reader, bDebrisSeen ) == false )
                     continue;
-                DestructionDebrisParams params;
-                params._lifetime            = _debrisLifetime;
-                params._maxBodies           = _maxDebrisBody;
-                params._smallVolume         = _smallDebrisVolume;
-                params._fadeTime            = _fadeTime;
-                params._sleepRemoveTime     = _sleepRemoveTime;
-                params._keepCollisionVolume = _keepCollisionVolume;
-                params._hullShrink          = _hullShrink;
-                (void)reader.overlayProperties( child, params );
-                _debrisLifetime      = params._lifetime;
-                _maxDebrisBody       = params._maxBodies;
-                _smallDebrisVolume   = params._smallVolume;
-                _fadeTime            = params._fadeTime;
-                _sleepRemoveTime     = params._sleepRemoveTime;
-                _keepCollisionVolume = params._keepCollisionVolume;
-                _hullShrink          = params._hullShrink;
+                (void)reader.overlayProperties( child, _debris );
             }
             else if ( child.isNamed( "Network" ) )
             {
                 if ( Internal::claimElement( child, reader, bNetworkSeen ) == false )
                     continue;
-                DestructionNetworkParams params;
-                params._poseRate = _networkPoseRate;
-                (void)reader.overlayProperties( child, params );
-                _networkPoseRate = params._poseRate;
+                (void)reader.overlayProperties( child, _network );
             }
             else
             {

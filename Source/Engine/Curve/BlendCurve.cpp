@@ -39,22 +39,7 @@ namespace sw
 
             static float32 evaluateCustom( const vector<BlendCurveKey>& listKey, float32 normalizedTime )
             {
-                if ( listKey.empty() )
-                    return normalizedTime;
-                if ( normalizedTime <= listKey.front()._time )
-                    return listKey.front()._value;
-                for ( size_t index = 1; index < listKey.size(); ++index )
-                {
-                    const BlendCurveKey& next = listKey[index];
-                    if ( normalizedTime > next._time )
-                        continue;
-                    const BlendCurveKey& previous = listKey[index - 1];
-                    const float32        span     = next._time - previous._time;
-                    if ( span <= MathUtil::kEpsilon )
-                        return next._value;
-                    return MathUtil::lerp( previous._value, next._value, ( normalizedTime - previous._time ) / span );
-                }
-                return listKey.back()._value;
+                return listKey.empty() ? normalizedTime : MathUtil::lerpKeys( listKey, normalizedTime );
             }
         };
     } // namespace

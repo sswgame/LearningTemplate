@@ -66,10 +66,13 @@ namespace sw
         PROPERTY( DisplayName = "Size", Tooltip = "Width, height of the widget (0 = sized by its content; the slot override wins) or of a widget part in the engine widget skin (check box, slider thumb)", Meta = "Units=ui" )
         float2 _size{};
 
+        /** @brief 수치 필드 하나의 성분 수 상한입니다(float4). 성분 배열 · 전환 채널이 이 길이다. */
+        static constexpr uint32 kComponentCount = 4;
+
         /** @brief 수치 필드의 값을 성분으로 읽습니다. 성분 수 뒤의 칸과 수치가 아닌 필드는 건드리지 않습니다(성분 수는 `UIStyleFieldTable::getComponentCount`). */
-        void readComponents( UIStyleField field, float32 ( &outArr )[4] ) const;
+        void readComponents( UIStyleField field, float32 ( &outArr )[kComponentCount] ) const;
         /** @brief 성분을 수치 필드에 씁니다. 수치가 아닌 필드는 건드리지 않습니다. */
-        void writeComponents( UIStyleField field, const float32 ( &arr )[4] );
+        void writeComponents( UIStyleField field, const float32 ( &arr )[kComponentCount] );
         /** @brief 필드 하나의 값을 @p source 에서 이 스타일로 옮깁니다(수치 필드는 표의 성분으로, 폰트 · 전환은 값째). 상속(`UIStyleResolver`)이 씁니다. */
         void copyFieldFrom( const WidgetStyle& source, UIStyleField field );
     };
@@ -131,38 +134,40 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 필드 번호 → `WidgetStyle` 멤버입니다(형식 `Type`, 멤버 포인터 `kMember`, 오프셋 `kOffset`).
-     * @details 서술자 표의 오프셋 · 성분 수와 `UIOwnStyle::set` 의 형식 검사가 이 한 곳에서 나온다 — 줄 하나에 필드와 멤버를 한 번씩 적어 둘이 어긋날 수 없다.
+     * @brief 필드 번호 → `WidgetStyle` 멤버와 플래그입니다(형식 `Type`, 멤버 포인터 `kMember`, 오프셋 `kOffset`, `UIStyleFieldTable` 플래그 `kFlags`).
+     * @details 서술자 표(`UIStyleFieldTable`)의 플래그 · 오프셋 · 성분 수와 `UIOwnStyle::set` 의 형식 검사가 모두 이 줄에서 나온다 — 필드마다 줄 하나에
+     *          필드 · 멤버 · 플래그를 한 번씩 적는다. 줄이 빠진 열거자는 표를 만들 때 불완전 형식이라 컴파일되지 않는다.
      */
     template <UIStyleField Field>
     struct UIStyleFieldMember;
 
-#define SW_UI_STYLE_FIELD_MEMBER( field, member )                                       \
+#define SW_UI_STYLE_FIELD_MEMBER( field, member, flags )                                \
     template <>                                                                         \
     struct UIStyleFieldMember<UIStyleField::field>                                      \
     {                                                                                   \
         using Type                                   = decltype( WidgetStyle::member ); \
         static constexpr Type WidgetStyle::* kMember = &WidgetStyle::member;            \
         static constexpr size_t              kOffset = offsetof( WidgetStyle, member ); \
+        static constexpr uint32              kFlags  = flags;                           \
     }
 
-    SW_UI_STYLE_FIELD_MEMBER( BackgroundColor, _backgroundColor );
-    SW_UI_STYLE_FIELD_MEMBER( CornerRadius, _cornerRadius );
-    SW_UI_STYLE_FIELD_MEMBER( BorderWidth, _borderWidth );
-    SW_UI_STYLE_FIELD_MEMBER( BorderColor, _borderColor );
-    SW_UI_STYLE_FIELD_MEMBER( ShadowColor, _shadowColor );
-    SW_UI_STYLE_FIELD_MEMBER( ShadowOffset, _shadowOffset );
-    SW_UI_STYLE_FIELD_MEMBER( ShadowBlur, _shadowBlur );
-    SW_UI_STYLE_FIELD_MEMBER( Padding, _padding );
-    SW_UI_STYLE_FIELD_MEMBER( Font, _font );
-    SW_UI_STYLE_FIELD_MEMBER( FontSize, _fontSize );
-    SW_UI_STYLE_FIELD_MEMBER( TextColor, _textColor );
-    SW_UI_STYLE_FIELD_MEMBER( TextOutlineColor, _textOutlineColor );
-    SW_UI_STYLE_FIELD_MEMBER( TextOutlineWidth, _textOutlineWidth );
-    SW_UI_STYLE_FIELD_MEMBER( FocusRingColor, _focusRingColor );
-    SW_UI_STYLE_FIELD_MEMBER( Opacity, _opacity );
-    SW_UI_STYLE_FIELD_MEMBER( Transition, _transition );
-    SW_UI_STYLE_FIELD_MEMBER( Size, _size );
+    SW_UI_STYLE_FIELD_MEMBER( BackgroundColor, _backgroundColor, 0 );
+    SW_UI_STYLE_FIELD_MEMBER( CornerRadius, _cornerRadius, 0 );
+    SW_UI_STYLE_FIELD_MEMBER( BorderWidth, _borderWidth, 0 );
+    SW_UI_STYLE_FIELD_MEMBER( BorderColor, _borderColor, 0 );
+    SW_UI_STYLE_FIELD_MEMBER( ShadowColor, _shadowColor, 0 );
+    SW_UI_STYLE_FIELD_MEMBER( ShadowOffset, _shadowOffset, 0 );
+    SW_UI_STYLE_FIELD_MEMBER( ShadowBlur, _shadowBlur, 0 );
+    SW_UI_STYLE_FIELD_MEMBER( Padding, _padding, UIStyleFieldTable::kAffectsLayout );
+    SW_UI_STYLE_FIELD_MEMBER( Font, _font, UIStyleFieldTable::kAffectsLayout | UIStyleFieldTable::kInherited );
+    SW_UI_STYLE_FIELD_MEMBER( FontSize, _fontSize, UIStyleFieldTable::kAffectsLayout | UIStyleFieldTable::kInherited );
+    SW_UI_STYLE_FIELD_MEMBER( TextColor, _textColor, UIStyleFieldTable::kInherited );
+    SW_UI_STYLE_FIELD_MEMBER( TextOutlineColor, _textOutlineColor, UIStyleFieldTable::kInherited );
+    SW_UI_STYLE_FIELD_MEMBER( TextOutlineWidth, _textOutlineWidth, UIStyleFieldTable::kInherited );
+    SW_UI_STYLE_FIELD_MEMBER( FocusRingColor, _focusRingColor, 0 );
+    SW_UI_STYLE_FIELD_MEMBER( Opacity, _opacity, UIStyleFieldTable::kAffectsSubtree );
+    SW_UI_STYLE_FIELD_MEMBER( Transition, _transition, 0 );
+    SW_UI_STYLE_FIELD_MEMBER( Size, _size, UIStyleFieldTable::kAffectsLayout );
 #undef SW_UI_STYLE_FIELD_MEMBER
 } // namespace sw
 

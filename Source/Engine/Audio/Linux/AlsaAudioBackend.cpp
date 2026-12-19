@@ -37,7 +37,7 @@ namespace sw
     public:
         /** @brief 장치를 잡지 않은 채로 만듭니다. */
         explicit AlsaAudioBackend( AudioSubsystem& service );
-        /** @brief 장치를 닫고 엔진을 내립니다. */
+        /** @brief 남은 것을 놓습니다. 출력 · 장치는 서비스가 먼저 내린다(`AudioSubsystem::~AudioSubsystem`). */
         ~AlsaAudioBackend() override;
 
         /** @brief `libasound` 를 열고 기본 재생 장치를 엽니다. 최대 채널 수를 알립니다. 라이브러리나 장치가 없으면 false 입니다. */
@@ -264,7 +264,7 @@ namespace sw
                     // 알리면 stop → start 로 다시 연 스트림(`setSpeakerMode`)을 다음 갱신이 유실로 닫는다.
                     if ( stopToken.isStopRequested() )
                         return;
-                    // 언더런 · 일시정지 복귀는 복원하고 이어 쓴다. 복원하지 못하면 장치를 잃은 것이다 — 알리고 스레드를 끝낸다(예전에는 쉬지 않고 다시 렌더 · 쓰기를 돌았다).
+                    // 언더런 · 일시정지 복귀는 복원하고 이어 쓴다. 복원하지 못하면 장치를 잃은 것이다 — 알리고 스레드를 끝낸다(이어 돌면 쉬지 않고 렌더 · 쓰기를 되풀이한다).
                     if ( _impl->_pfnRecover( _impl->_pPCM, static_cast<int32>( result ), 1 ) < 0 )
                     {
                         _service.notifyOutputLost();
@@ -280,8 +280,6 @@ namespace sw
 
     void AlsaAudioBackend::stopOutput()
     {
-        if ( _impl == nullptr )
-            return;
         _impl->_streamThread.request_stop(); // 스레드 토큰으로 알린다(`runStream`)
         // 막혀 있는 writei 를 바로 풀기 위해 버퍼를 버린다.
         if ( _impl->_pPCM != nullptr && _impl->_pfnDrop != nullptr )
@@ -292,8 +290,6 @@ namespace sw
 
     void AlsaAudioBackend::closeDevice()
     {
-        if ( _impl == nullptr )
-            return;
         stopOutput();
         if ( _impl->_pPCM != nullptr )
         {

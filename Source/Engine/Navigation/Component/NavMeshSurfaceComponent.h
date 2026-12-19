@@ -5,7 +5,7 @@
  *          시작한 첫 내비게이션 갱신에서 베이크합니다. 표면이 맡지 않는 종류는 소스 · 쿠킹 실행 모두 내비메시가 없습니다.
  *          한 에이전트 종류는 표면 하나가 맡습니다(둘이면 처음 것만 쓰고 경고).
  *
- *          모으는 규칙(`SceneNavigationSubsystem::collectGeometry`): 켜진 오브젝트의 보이는 `MeshComponent`(스킨드 메시 제외)와 Static `RigidBodyComponent` 의
+ *          모으는 규칙(`NavGeometryCollector::collectGeometry`): 켜진 오브젝트의 보이는 `MeshComponent`(스킨드 메시 제외)와 Static `RigidBodyComponent` 의
  *          셰이프. 다음은 빼고 그 자식도 뺀다 — `NavMeshModifierComponent` 의 `_bIgnoreFromBuild`, `_listExcludeTag` 의 태그, 움직이는 것(에이전트 ·
  *          캐릭터 컨트롤러 · Static 이 아닌 강체 · 스킨드 메시가 든 오브젝트의 계층). 파괴 오브젝트는 자기 기하를 따로 낸다(`INavGeometrySource`).
  */

@@ -98,4 +98,26 @@ SW_TEST_CASE( NetSessionFrameHooksTest, FinishedServerTickIsTheSessionTick )
     SW_EXPECT_FALSE( session.tryGetServerTick( tick ) );
 }
 
+/** @brief [NetSessionFrameHooksTest] 결함: 클라이언트 세션을 닫거나 서버로 다시 연 뒤에도 `getServerAddress` 가 옛 서버 주소를 줬다(감사 NW-05) */
+SW_TEST_CASE( NetSessionFrameHooksTest, ClosedClientForgetsTheServerAddress )
+{
+    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    session.setRunWireContent( NetSessionWireContent{} );
+    NetSessionParams clientParams;
+    clientParams._role          = NetSessionRole::Client;
+    clientParams._serverAddress = NetAddress::makeLoopback( NetSessionSubsystem::kDefaultPort ); // 붙지 않아도 된다 — 주소만 본다
+    SW_REQUIRE_TRUE( session.initialize( clientParams ) );
+    SW_EXPECT_TRUE( session.getServerAddress() == clientParams._serverAddress );
+
+    session.shutdown();
+    SW_EXPECT_TRUE( session.getServerAddress() == NetAddress{} );
+
+    SW_REQUIRE_TRUE( session.initialize( clientParams ) );
+    NetSessionParams serverParams;
+    serverParams._role = NetSessionRole::Server; // 포트 0: 운영체제가 고른다
+    SW_REQUIRE_TRUE( session.initialize( serverParams ) );
+    SW_EXPECT_TRUE( session.getServerAddress() == NetAddress{} );
+    session.shutdown();
+}
+
 SW_TEST_FILE_END()

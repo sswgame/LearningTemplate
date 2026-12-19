@@ -158,7 +158,7 @@ namespace sw
         for ( const DialogueRunnerComponent* pRunner : manager.getComponentRegistry().getAll<DialogueRunnerComponent>() )
         {
             const GameObject*     pObject = pRunner->getOwner();
-            const SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+            const SceneComponent* pScene  = pRunner->findOwnerScene();
             if ( pScene == nullptr )
                 continue;
             const int2 tile          = computeTile( pScene->getWorldPosition() );

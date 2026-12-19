@@ -153,8 +153,6 @@ namespace sw
         [[nodiscard]] static bool tryDecodeUTF8( string_view text, size_t& inoutOffset, uint32& outCodepoint );
         /** @brief @p text 가 올바른 글자 정확히 하나(그 밖의 바이트 없음)이면 그 코드 포인트를 @p outCodepoint 에 담고 true 입니다. 빈 글 · 두 글자 이상 · 잘못된 UTF-8 은 false 입니다. */
         [[nodiscard]] static bool tryDecodeSingleCodepoint( string_view text, uint32& outCodepoint );
-        /** @brief UTF-8 글의 글자(코드 포인트) 수입니다. 잘못된 시퀀스는 `decodeUTF8` 가 넘기는 길이마다 한 글자로 셉니다. */
-        [[nodiscard]] static uint32 countCodepoints( string_view text );
         /** @brief 앞에서 글자 @p count 개가 차지하는 바이트 길이입니다. 글자가 모자라면 글 길이입니다. */
         [[nodiscard]] static size_t findCodepointOffset( string_view text, uint32 count );
         /**

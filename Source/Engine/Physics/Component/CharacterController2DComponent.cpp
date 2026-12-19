@@ -5,7 +5,6 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
@@ -19,8 +18,7 @@ namespace sw
         , _maxSlopeAngle{ Radians::fromRadians( MathUtil::kHalfPi * 0.5f ) }
         , _character{}
         , _state{}
-        , _pCommandPage{ nullptr }
-        , _commandSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
+        , _commandSlot{ this }
         , _previousPosition{}
         , _worldPosition{}
         , _worldRotation{}
@@ -31,49 +29,39 @@ namespace sw
         , _bGrounded{ SW_FALSE }
         , _reserved{ 0 }
     {
-        _commandSlot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<CharacterCommand2D>().allocateSlot( this, _pCommandPage );
     }
 
-    CharacterController2DComponent::~CharacterController2DComponent()
-    {
-        engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<CharacterCommand2D>().freeSlot( _commandSlot );
-    }
-
-    template <typename TFunction>
-    void CharacterController2DComponent::editCommand( TFunction&& function ) const
-    {
-        _pCommandPage->editCommand( _commandSlot & CharacterCommandPage2D::kSlotMask, std::forward<TFunction>( function ) );
-    }
+    CharacterController2DComponent::~CharacterController2DComponent() = default;
 
     float32 CharacterController2DComponent::getRequestedMoveVelocity() const
     {
         float32 velocity = 0.0f;
-        editCommand( [&velocity]( const CharacterCommand2D& command )
+        _commandSlot.edit( [&velocity]( const CharacterCommand2D& command )
         { velocity = command._moveVelocity; } );
         return velocity;
     }
 
     void CharacterController2DComponent::setMoveVelocity( float32 velocity )
     {
-        editCommand( [velocity]( CharacterCommand2D& command )
+        _commandSlot.edit( [velocity]( CharacterCommand2D& command )
         { command._moveVelocity = velocity; } );
     }
 
     void CharacterController2DComponent::jump( float32 speed )
     {
-        editCommand( [speed]( CharacterCommand2D& command )
+        _commandSlot.edit( [speed]( CharacterCommand2D& command )
         { command._pendingJumpSpeed = speed; } );
     }
 
     void CharacterController2DComponent::launch( const float2& velocity )
     {
-        editCommand( [&velocity]( CharacterCommand2D& command )
+        _commandSlot.edit( [&velocity]( CharacterCommand2D& command )
         { command._pendingLaunch = velocity; } );
     }
 
     void CharacterController2DComponent::applyClimbVelocity( const float2& velocity )
     {
-        editCommand( [&velocity]( CharacterCommand2D& command )
+        _commandSlot.edit( [&velocity]( CharacterCommand2D& command )
         {
             command._pendingClimbVelocity = velocity;
             command._bPendingClimb        = true;
@@ -107,7 +95,7 @@ namespace sw
 
     void CharacterController2DComponent::resetMotion()
     {
-        editCommand( []( CharacterCommand2D& command )
+        _commandSlot.edit( []( CharacterCommand2D& command )
         {
             command._bPendingStop     = true;
             command._pendingJumpSpeed = 0.0f;
@@ -132,12 +120,8 @@ namespace sw
             // 꺼진 동안의 충격(점프 · 발사 · 오르기)은 버린다 — 켜진 첫 걸음에 몰아 나가지 않는다(3D 와 같다). 시작 전 · 스트리밍이 붙잡은 동안의 것은 첫 걸음의 것이라 남긴다.
             if ( hasBegunPlay() && isActiveInHierarchy() == false )
             {
-                editCommand( []( CharacterCommand2D& command )
-                {
-                    CharacterCommand2D kept{};
-                    kept._moveVelocity = command._moveVelocity;
-                    command            = kept;
-                } );
+                _commandSlot.edit( []( CharacterCommand2D& command )
+                { command.discardPending(); } );
             }
             return;
         }
@@ -147,7 +131,7 @@ namespace sw
         // 이번 게임 프레임의 오르기 요청을 이 물리 프레임의 것으로 옮긴다 — 부르지 않은 프레임은 오르지 않는다(3D 와 같다).
         float2 climbVelocity{};
         bool   bClimb = false;
-        editCommand( [&climbVelocity, &bClimb]( CharacterCommand2D& command )
+        _commandSlot.edit( [&climbVelocity, &bClimb]( CharacterCommand2D& command )
         {
             climbVelocity          = command._pendingClimbVelocity;
             bClimb                 = command._bPendingClimb;
@@ -238,7 +222,7 @@ namespace sw
         float32 jumpSpeed    = 0.0f;
         float2  launch{};
         bool    bStop = false;
-        editCommand( [&moveVelocity, &jumpSpeed, &launch, &bStop]( CharacterCommand2D& command )
+        _commandSlot.edit( [&moveVelocity, &jumpSpeed, &launch, &bStop]( CharacterCommand2D& command )
         {
             bStop                     = command._bPendingStop;
             command._bPendingStop     = false;

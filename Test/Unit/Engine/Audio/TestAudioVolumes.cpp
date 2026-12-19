@@ -69,7 +69,7 @@ SW_TEST_CASE( AudioVolumesTest, ReverbZoneWeightFallsOffOutsideItsBoundary )
 SW_TEST_CASE( AudioVolumesTest, OverlappingReverbZonesBlendByPriority )
 {
     test::OfflineAudioEngine offline;
-    AudioMixerDef            mixer = AudioMixerDef::makeDefault();
+    AudioMixerDef            mixer = sw::test::OfflineAudioEngine::makeDefaultMixer();
     for ( const char* pName : { "Hall", "Cave", "Tunnel" } )
     {
         AudioSnapshotDef snapshot{};

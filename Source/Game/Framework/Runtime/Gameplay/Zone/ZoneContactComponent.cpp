@@ -178,7 +178,7 @@ namespace sw
     {
         using Internal                                  = ZoneContactComponentInternal;
         GameObject* const                        pOwner = getOwner();
-        const SceneComponent* const              pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* const              pScene = findOwnerScene();
         const shared_ptr<const SurfaceKindTable> pTable = pScene != nullptr ? SurfaceKindTable::findDefault() : nullptr;
         if ( pTable == nullptr )
             return;
@@ -193,7 +193,7 @@ namespace sw
         GroundSurfaceComponent* pGround = pOwner->getComponent<GroundSurfaceComponent>();
         pGround                         = pGround != nullptr && pGround->isActiveInHierarchy() && pGround->isPendingDestroy() == false ? pGround : nullptr;
         if ( pGround != nullptr )
-            pGround->sampleGroundOnce( manager );
+            pGround->sampleGroundOnce();
         const bool bGround = pGround != nullptr ? pGround->getGroundKind().empty() == false
                                                 : SurfaceSample::sampleBelow( manager, pTable, feet + float3{ 0.0f, Internal::kProbeLift, 0.0f }, feet - float3{ 0.0f, _probeLength, 0.0f },
                                                                               pOwner->getObjectID(), false, ground );

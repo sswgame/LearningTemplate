@@ -38,8 +38,7 @@ namespace sw
     {
         outSettings = WindSettings{};
         // 바람은 씬에 하나다(씬 전체의 풀 · 천 바람) — 켜진 것이 둘이면 오류로 쓰지 않는다(등록 순서로 고르지 않는다).
-        const WindComponent* pWind = manager.getComponentRegistry().findUnique<WindComponent>( []( const WindComponent& wind )
-        { return wind.isPendingDestroy() == false && wind.isActiveInHierarchy(); } );
+        const WindComponent* pWind = manager.getComponentRegistry().findUniqueActive<WindComponent>();
         if ( pWind == nullptr )
             return false;
         outSettings = pWind->makeSettings();

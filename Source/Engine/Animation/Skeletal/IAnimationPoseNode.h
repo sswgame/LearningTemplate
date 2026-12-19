@@ -8,6 +8,7 @@
  *          노드는 애니메이터 인스턴스마다 만든다(평가 중 쓰는 임시 포즈를 노드가 가진다 — 한 인스턴스는 한 스레드에서 평가된다).
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IdentityToken.h"
@@ -198,7 +199,7 @@ namespace sw
         /** @brief 반복 섹션이 있는 몽타주의 길이입니다. */
         static constexpr float32 kEndlessLength = 3.0e38f;
         /** @brief 다음 섹션이 없음(멈춤)입니다. */
-        static constexpr uint32 kNoSection = 0xFFFFFFFFu;
+        static constexpr uint32 kNoSection = constant::invalid_index::kUint32;
         /** @brief 걸음 하나가 넘는 섹션 경계의 상한입니다. 넘으면 경고를 남기고 거기서 멈춘다(반복 섹션의 큰 걸음이 끝없이 돌며 구간을 쌓지 않게). */
         static constexpr uint32 kMaxSectionsPerStep = 1024;
 

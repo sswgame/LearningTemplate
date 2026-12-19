@@ -2,6 +2,7 @@
 
 #include "Engine/SurfaceReaction/SurfaceReactionSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
@@ -54,27 +55,13 @@ namespace sw
     {
     }
 
-    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent3D> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
-                                             vector<SurfaceReactionRequest>& outListRequest )
+    template <typename TEvent>
+    void RigidBodyReactionResolver::resolveEvents( span<const TEvent> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+                                                   vector<SurfaceReactionRequest>& outListRequest )
     {
         using Internal = SurfaceReactionSubsystemInternal;
         removeExpiredImpacts( now );
-        for ( const PhysicsContactEvent3D& event : listEvent )
-        {
-            if ( event.isOverlap() == false )
-            {
-                resolveOne( Internal::makePair( event ), event._phase, Internal::nameSurface( event._surfaceA, unnamedSurface ), Internal::nameSurface( event._surfaceB, unnamedSurface ),
-                            event._point, event._normal, event._relativeVelocity, event._relativeLinearVelocity, event._impulse, table, now, outListRequest );
-            }
-        }
-    }
-
-    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent2D> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
-                                             vector<SurfaceReactionRequest>& outListRequest )
-    {
-        using Internal = SurfaceReactionSubsystemInternal;
-        removeExpiredImpacts( now );
-        for ( const PhysicsContactEvent2D& event : listEvent )
+        for ( const TEvent& event : listEvent )
         {
             if ( event.isOverlap() == false )
             {
@@ -83,6 +70,18 @@ namespace sw
                             Internal::toFloat3( event._relativeLinearVelocity ), event._impulse, table, now, outListRequest );
             }
         }
+    }
+
+    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent3D> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+                                             vector<SurfaceReactionRequest>& outListRequest )
+    {
+        resolveEvents( listEvent, table, unnamedSurface, now, outListRequest );
+    }
+
+    void RigidBodyReactionResolver::resolve( span<const PhysicsContactEvent2D> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+                                             vector<SurfaceReactionRequest>& outListRequest )
+    {
+        resolveEvents( listEvent, table, unnamedSurface, now, outListRequest );
     }
 
     void RigidBodyReactionResolver::removeExpiredImpacts( float64 now )
@@ -362,13 +361,8 @@ namespace sw
 
     void SurfaceReactionSubsystem::keepDecal( GameObjectManager& manager, vector<GameObjectHandle>& inoutListDecal, GameObjectHandle decal, uint32 maxCount )
     {
-        size_t keptCount = 0;
-        for ( const GameObjectHandle& handle : inoutListDecal )
-        {
-            if ( manager.resolveGameObject( handle ) != nullptr )
-                inoutListDecal[keptCount++] = handle;
-        }
-        inoutListDecal.resize( keptCount );
+        VectorUtil::removeIf( inoutListDecal, [&manager]( const GameObjectHandle& handle )
+        { return manager.resolveGameObject( handle ) == nullptr; } );
         while ( inoutListDecal.empty() == false && inoutListDecal.size() >= maxCount )
         {
             manager.destroyGameObject( inoutListDecal.front() );

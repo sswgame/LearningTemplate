@@ -20,6 +20,7 @@
 
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Rig/RigNode.h"
+#include "Engine/Animation/Scene/AnimationPhaseTaskLink.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
@@ -98,7 +99,7 @@ namespace sw
         /** @brief 리그 에셋 경로를 바꾸고 다시 묶습니다. */
         void          setRigPath( string_view path );
         const string& getRigPath() const { return _rigPath.path(); }
-        /** @brief 리그를 런타임에 정합니다(저장되지 않으며, 테스트와 절차 생성에 씁니다). */
+        /** @brief 리그를 런타임에 정합니다(저장되지 않으며, 절차 생성에 씁니다). */
         void setRigAsset( shared_ptr<const RigAsset> asset );
         /** @brief 자기 유닛의 소켓 에셋 경로입니다(`*.sockets.xml`, 소켓 대상이 쓴다). */
         void setSocketSetPath( string_view path );
@@ -176,6 +177,9 @@ namespace sw
             optional<uint32>                        _spaceBone{};           ///< `space` 에 지정한 내 유닛의 본이다.
             uint8                                   _bBound{ SW_FALSE };
             uint8                                   _bLive{ SW_FALSE }; ///< 평가 중(워커)에 대상 유닛의 이번 프레임 포즈를 읽는다(의존을 건 대상)
+
+            /** @brief 대상 유닛 @p unit 의 지금 포즈로 본 대상 변환(내 유닛 모델 공간)입니다. 본이 없거나 범위 밖이면 유닛 원점 기준이다. */
+            float4x4 computeUnitTargetInModel( const SkeletalMeshComponent& unit ) const;
         };
 
         struct SkeletalMeshBinding
@@ -215,9 +219,9 @@ namespace sw
         void releaseDependencies();
         /** @brief 이름의 유닛(명시 → 자식 → 매니저)입니다. */
         SkeletalMeshComponent* findUnitByName( const hashed_string& skeletalMeshName, shared_ptr<const SocketSet>* pOutSockets ) const;
-        /** @brief 이름의 명시 연결입니다. 없으면 nullptr 입니다. */
         /** @brief 리그에 자기 유닛의 소켓을 이름으로 찾는 대상이 있으면 true 입니다(소켓 출처가 올 때까지 묶기를 미룬다 — `linkRig`). */
-        bool                       needsSockets() const;
+        bool needsSockets() const;
+        /** @brief 이름의 명시 연결입니다. 없으면 nullptr 입니다. */
         const SkeletalMeshBinding* findUnitBinding( const hashed_string& skeletalMeshName ) const;
         /** @brief 이름의 오브젝트(명시 → 매니저)입니다. */
         GameObject* findObjectByName( const hashed_string& objectName ) const;
@@ -247,9 +251,8 @@ namespace sw
         PROPERTY( Transient )
         PoseModifierCurveSource _curveSource; ///< 리그의 커브 출처다(`_instance` 가 빌린다)
         PROPERTY( Transient )
-        PoseModifierSocketResolver _socketResolver;        ///< 리그의 자기 유닛 소켓 해석이다(`_instance` 가 빌린다)
-        Subscription               _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
-        Subscription               _boneRequirement;       ///< 리그가 묶은 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`SkeletalMeshComponent::requireBones`)
+        PoseModifierSocketResolver _socketResolver;  ///< 리그의 자기 유닛 소켓 해석이다(`_instance` 가 빌린다)
+        Subscription               _boneRequirement; ///< 리그가 묶은 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`SkeletalMeshComponent::requireBones`)
         PROPERTY( Transient )
         RigInstance               _instance;
         SharedAssetRef<RigAsset>  _asset;
@@ -270,8 +273,8 @@ namespace sw
         float4x4                         _worldFromModel;
         const ResolvedSocketTable*       _pSocketTable;
         const IRigGroundQuery*           _pGroundQueryOverride;
-        const SkeletalAnimatorComponent* _pFrameAnimator; ///< 이번 프레임의 같은 유닛 애니메이터(커브 출처, 프레임 시작에 찾음)
-        SkeletalMeshComponent*           _pSkeletalMesh;
+        const SkeletalAnimatorComponent* _pFrameAnimator;  ///< 이번 프레임의 같은 유닛 애니메이터(커브 출처, 프레임 시작에 찾음)
+        AnimationPhaseTaskLink           _phaseTaskLink;   ///< 같은 오브젝트의 유닛에 건 단계 작업
         IdentityToken                    _boundSkeletonID; ///< 마지막으로 묶으려 한 유닛 스켈레톤의 내용 토큰(바뀌면 프레임 준비가 다시 묶는다, 유닛이 없으면 빈 토큰)
         IdentityToken                    _boundContentID;  ///< 마지막으로 묶은 리그의 내용 토큰(들고 있어 지운 리그의 주소가 새 리그와 같아 보이지 않는다)
         PROPERTY( Category = "Rig", DisplayName = "Enabled", Tooltip = "Evaluate the rig; disabled rigs cost nothing" )

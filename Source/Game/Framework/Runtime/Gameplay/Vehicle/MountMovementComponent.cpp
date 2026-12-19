@@ -49,9 +49,8 @@ namespace sw
     void MountMovementComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _sprintIndex                 = PawnComponent::findOwnerButton( *this, _sprintButton );
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pRoot  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        _sprintIndex                = PawnComponent::findOwnerButton( *this, _sprintButton );
+        const SceneComponent* pRoot = findOwnerScene();
         if ( pRoot != nullptr )
             _facingYaw = pRoot->getLocalRotation()._y;
     }
@@ -202,7 +201,7 @@ namespace sw
     bool MountMovementComponent::setNetDriven( bool bNetDriven )
     {
         const GameObject*     pOwner          = getOwner();
-        const SceneComponent* pRoot           = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pRoot           = findOwnerScene();
         const bool            bNetUnsupported = bNetDriven && ( pRoot == nullptr || _bUseRootMotion || pOwner->getComponent<CharacterControllerComponent>() != nullptr );
         if ( bNetUnsupported )
         {
@@ -218,8 +217,7 @@ namespace sw
 
     MountMoveState MountMovementComponent::getState() const
     {
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pRoot  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pRoot = findOwnerScene();
         MountMoveState        state;
         if ( _bNetDriven == SW_TRUE )
             state._position = _netPosition;
@@ -235,15 +233,14 @@ namespace sw
 
     void MountMovementComponent::setState( const MountMoveState& state, const float3& displayPosition )
     {
-        const float32   turn   = MathUtil::clamp( MathUtil::wrapAngle( state._facingYaw - _facingYaw ), -1.0f, 1.0f );
-        GameObject*     pOwner = getOwner();
-        SceneComponent* pRoot  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
-        _netPosition           = state._position;
-        _facingYaw             = state._facingYaw;
-        _forwardSpeed          = state._forwardSpeed;
-        _gait                  = state.getGait();
-        _maxGait               = static_cast<MountGait>( state._maxGait );
-        _bGallopAllowed        = state._bGallopAllowed;
+        const float32   turn  = MathUtil::clamp( MathUtil::wrapAngle( state._facingYaw - _facingYaw ), -1.0f, 1.0f );
+        SceneComponent* pRoot = findOwnerScene();
+        _netPosition          = state._position;
+        _facingYaw            = state._facingYaw;
+        _forwardSpeed         = state._forwardSpeed;
+        _gait                 = state.getGait();
+        _maxGait              = static_cast<MountGait>( state._maxGait );
+        _bGallopAllowed       = state._bGallopAllowed;
         if ( pRoot == nullptr )
             return;
         pRoot->setWorldPosition( displayPosition );

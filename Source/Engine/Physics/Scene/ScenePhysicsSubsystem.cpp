@@ -128,6 +128,63 @@ namespace sw
                 if ( index < listPoseSlot.size() && listPoseSlot[index] == owner.getPoseSlot() )
                     listPoseSlot[index] = PhysicsPoseStorageSubsystem::kInvalidSlot;
             }
+
+            /**
+             * @brief 제 자리 번호(@p indexMember)를 든 @p item 을 @p list 에서 빼고 끝 원소를 그 자리로 옮깁니다(순서 없음). @p item 의 번호는 @p notRegistered 가 된다.
+             * @details 부르는 쪽이 @p item 이 그 자리에 있음을 확인한 뒤 부른다.
+             */
+            template <typename T>
+            static void removeIndexed( vector<T*>& list, T& item, uint32 T::* indexMember, uint32 notRegistered )
+            {
+                const uint32 index   = item.*indexMember;
+                T* const     pMoved  = list.back();
+                list[index]          = pMoved;
+                pMoved->*indexMember = index;
+                list.pop_back();
+                item.*indexMember = notRegistered;
+            }
+
+            /** @brief 씬보다 먼저 올린 유지 듣는 쪽(@p mapStayListener 의 오브젝트)을 막 만든 @p scene 에 겁니다. */
+            template <typename TScene, typename TMap>
+            static void applyStayListeners( TScene& scene, const TMap& mapStayListener )
+            {
+                for ( const auto& [objectID, listListener] : mapStayListener )
+                {
+                    scene.setContactStayListener( objectID, true );
+                }
+            }
+
+            /** @brief 받는 쪽 기준의 겹침 정보입니다(진입 · 이탈의 닿은 비율 · 안에서 생김은 부르는 쪽이 채운다). */
+            static OverlapInfo makeOverlapInfo( GameObject* pOther, PhysicsBodyHandle selfBody, PhysicsBodyHandle otherBody, bool bSelfTrigger, bool bOtherTrigger )
+            {
+                OverlapInfo overlap;
+                overlap._pOther        = pOther;
+                overlap._selfBody      = selfBody;
+                overlap._otherBody     = otherBody;
+                overlap._bSelfTrigger  = bSelfTrigger ? SW_TRUE : SW_FALSE;
+                overlap._bOtherTrigger = bOtherTrigger ? SW_TRUE : SW_FALSE;
+                return overlap;
+            }
+
+            /** @brief 받는 쪽 기준의 충돌 정보입니다. */
+            static CollisionInfo makeCollisionInfo( GameObject* pOther, PhysicsBodyHandle selfBody, PhysicsBodyHandle otherBody, const float3& point, const float3& normal,
+                                                    const hashed_string& otherSurface, float32 impulse, bool bIs2D )
+            {
+                CollisionInfo collision;
+                collision._pOther       = pOther;
+                collision._selfBody     = selfBody;
+                collision._otherBody    = otherBody;
+                collision._point        = point;
+                collision._normal       = normal;
+                collision._otherSurface = otherSurface;
+                collision._impulse      = impulse;
+                collision._bIs2D        = bIs2D;
+                return collision;
+            }
+
+            /** @brief 접촉 이벤트의 점 · 법선을 3D 로 넓힙니다(2D 는 Z 0). */
+            static float3 toFloat3( const float3& value ) { return value; }
+            static float3 toFloat3( const float2& value ) { return float3{ value._x, value._y, 0.0f }; }
         };
     } // namespace
 } // namespace sw
@@ -309,14 +366,9 @@ namespace sw
     void ScenePhysicsSubsystem::removeFloorMissing( PhysicsComponent& component )
     {
         component._bStreamingHeld = false;
-        const uint32 index        = component._floorMissingIndex;
-        if ( index == PhysicsComponent::kNotRegistered )
+        if ( component._floorMissingIndex == PhysicsComponent::kNotRegistered )
             return;
-        PhysicsComponent* pMoved     = _pFloor->_listMissing.back();
-        _pFloor->_listMissing[index] = pMoved;
-        pMoved->_floorMissingIndex   = index;
-        component._floorMissingIndex = PhysicsComponent::kNotRegistered;
-        _pFloor->_listMissing.pop_back();
+        ScenePhysicsInternal::removeIndexed( _pFloor->_listMissing, component, &PhysicsComponent::_floorMissingIndex, PhysicsComponent::kNotRegistered );
     }
 
     void ScenePhysicsSubsystem::trackFloorMoves( bool bTrack )
@@ -461,11 +513,7 @@ namespace sw
         const bool bNotRegistered = pCollider == nullptr || pCollider->_colliderIndex >= _listCollider2D.size() || _listCollider2D[pCollider->_colliderIndex] != pCollider;
         if ( bNotRegistered )
             return;
-        BoxCollider2DComponent* pMoved             = _listCollider2D.back();
-        _listCollider2D[pCollider->_colliderIndex] = pMoved;
-        pMoved->_colliderIndex                     = pCollider->_colliderIndex;
-        _listCollider2D.pop_back();
-        pCollider->_colliderIndex = BoxCollider2DComponent::kNotRegistered;
+        ScenePhysicsInternal::removeIndexed( _listCollider2D, *pCollider, &BoxCollider2DComponent::_colliderIndex, BoxCollider2DComponent::kNotRegistered );
     }
 
     PhysicsSubsystem* ScenePhysicsSubsystem::findInitializedPhysicsSystem() const
@@ -556,12 +604,7 @@ namespace sw
             if ( pSystem != nullptr )
                 _pScene3D = pSystem->createScene3D();
             if ( _pScene3D != nullptr )
-            {
-                for ( const auto& [objectID, listListener] : _mapStayListener )
-                {
-                    _pScene3D->setContactStayListener( objectID, true ); // 씬보다 먼저 올린 듣는 쪽
-                }
-            }
+                ScenePhysicsInternal::applyStayListeners( *_pScene3D, _mapStayListener );
         }
         return _pScene3D.get();
     }
@@ -597,12 +640,7 @@ namespace sw
             if ( pSystem != nullptr )
                 _pScene2D = pSystem->createScene2D();
             if ( _pScene2D != nullptr )
-            {
-                for ( const auto& [objectID, listListener] : _mapStayListener )
-                {
-                    _pScene2D->setContactStayListener( objectID, true ); // 씬보다 먼저 올린 듣는 쪽
-                }
-            }
+                ScenePhysicsInternal::applyStayListeners( *_pScene2D, _mapStayListener );
         }
         return _pScene2D.get();
     }
@@ -687,11 +725,7 @@ namespace sw
         const uint32               index         = pComponent->_physicsIndex;
         if ( index >= listComponent.size() || listComponent[index] != pComponent )
             return;
-        PhysicsComponent* pMoved = listComponent.back();
-        listComponent[index]     = pMoved;
-        pMoved->_physicsIndex    = index;
-        listComponent.pop_back();
-        pComponent->_physicsIndex = PhysicsComponent::kNotRegistered;
+        ScenePhysicsInternal::removeIndexed( listComponent, *pComponent, &PhysicsComponent::_physicsIndex, PhysicsComponent::kNotRegistered );
         removeFloorMissing( *pComponent );
         _pFloor->_moves.untrack( pComponent->getTransformSlot(), pComponent );
     }
@@ -1026,29 +1060,36 @@ namespace sw
                                            float32 hitFraction, PhysicsContactPhase phase, uint64 step )
         { _overlapTracker.record( PhysicsOverlapEvent{ objectA, objectB, bodyA, bodyB, hitFraction, phase, bTriggerA, bTriggerB, bIs2D, step } ); };
         // 알림이 온 스텝 — 쌓은 차례가 스텝 차례라 경계 목록으로 가른다.
-        const uint64 firstStep  = _stepCount + 1u - static_cast<uint64>( _listStepEventEnd3D.size() );
-        size_t       stepIndex  = 0;
-        size_t       eventIndex = 0;
-        for ( const PhysicsContactEvent3D& event : listEvent3D )
+        const uint64 firstStep = _stepCount + 1u - static_cast<uint64>( _listStepEventEnd3D.size() );
+        // 3D · 2D 접촉 이벤트는 같은 길로 간다 — 2D 의 점 · 법선만 Z 0 으로 넓힌다.
+        const auto dispatchContacts = [&]( const auto& listEvent, const vector<size_t>& listStepEventEnd, bool bIs2D )
         {
-            while ( _listStepEventEnd3D[stepIndex] <= eventIndex )
+            size_t stepIndex  = 0;
+            size_t eventIndex = 0;
+            for ( const auto& event : listEvent )
             {
-                ++stepIndex;
+                while ( listStepEventEnd[stepIndex] <= eventIndex )
+                {
+                    ++stepIndex;
+                }
+                ++eventIndex;
+                const float3 point  = ScenePhysicsInternal::toFloat3( event._point );
+                const float3 normal = ScenePhysicsInternal::toFloat3( event._normal );
+                recordLog( event._userDataA, event._userDataB, point, normal, event._impulse, event._phase, event.isOverlap(), bIs2D );
+                const bool bTriggerA = event._bTriggerA == SW_TRUE;
+                const bool bTriggerB = event._bTriggerB == SW_TRUE;
+                if ( event.isOverlap() )
+                {
+                    recordOverlap( event._userDataA, event._userDataB, event._bodyA, event._bodyB, bTriggerA, bTriggerB, bIs2D, 1.0f, event._phase, firstStep + stepIndex );
+                    continue;
+                }
+                deliverEvent( manager, event._userDataA, event._userDataB, event._bodyA, event._bodyB, point, normal, event._surfaceB, event._impulse, event._phase, bTriggerA,
+                              bTriggerB, false, bIs2D, 1.0f, false );
+                deliverEvent( manager, event._userDataB, event._userDataA, event._bodyB, event._bodyA, point, -normal, event._surfaceA, event._impulse, event._phase, bTriggerB,
+                              bTriggerA, false, bIs2D, 1.0f, false );
             }
-            ++eventIndex;
-            recordLog( event._userDataA, event._userDataB, event._point, event._normal, event._impulse, event._phase, event.isOverlap(), false );
-            const bool bTriggerA = event._bTriggerA == SW_TRUE;
-            const bool bTriggerB = event._bTriggerB == SW_TRUE;
-            if ( event.isOverlap() )
-            {
-                recordOverlap( event._userDataA, event._userDataB, event._bodyA, event._bodyB, bTriggerA, bTriggerB, false, 1.0f, event._phase, firstStep + stepIndex );
-                continue;
-            }
-            deliverEvent( manager, event._userDataA, event._userDataB, event._bodyA, event._bodyB, event._point, event._normal, event._surfaceB, event._impulse, event._phase,
-                          bTriggerA, bTriggerB, false, false, 1.0f, false );
-            deliverEvent( manager, event._userDataB, event._userDataA, event._bodyB, event._bodyA, event._point, -event._normal, event._surfaceA, event._impulse, event._phase,
-                          bTriggerB, bTriggerA, false, false, 1.0f, false );
-        }
+        };
+        dispatchContacts( listEvent3D, _listStepEventEnd3D, false );
         // 쓸고 지나간 겹침이 먼저다 — 이번 프레임 길 위에서 닿았으므로 지금 자리의 겹침(센서 시작)보다 이르다. 지나쳤으므로 시작과 끝을 함께 센다
         // (그 사이 센서가 같은 쌍의 시작을 내면 쌍은 안에 남아 진입만 난다).
         for ( const SweptOverlap2D& swept : listSwept )
@@ -1060,30 +1101,7 @@ namespace sw
                 recordOverlap( swept._selfUserData, swept._otherUserData, swept._selfBody, swept._otherBody, swept._bSelfTrigger, swept._bOtherTrigger, true, swept._hitFraction, phase, sweptStep );
             }
         }
-        stepIndex  = 0;
-        eventIndex = 0;
-        for ( const PhysicsContactEvent2D& event : listEvent2D )
-        {
-            while ( _listStepEventEnd2D[stepIndex] <= eventIndex )
-            {
-                ++stepIndex;
-            }
-            ++eventIndex;
-            const float3 point{ event._point._x, event._point._y, 0.0f };
-            const float3 normal{ event._normal._x, event._normal._y, 0.0f };
-            recordLog( event._userDataA, event._userDataB, point, normal, event._impulse, event._phase, event.isOverlap(), true );
-            const bool bTriggerA = event._bTriggerA == SW_TRUE;
-            const bool bTriggerB = event._bTriggerB == SW_TRUE;
-            if ( event.isOverlap() )
-            {
-                recordOverlap( event._userDataA, event._userDataB, event._bodyA, event._bodyB, bTriggerA, bTriggerB, true, 1.0f, event._phase, firstStep + stepIndex );
-                continue;
-            }
-            deliverEvent( manager, event._userDataA, event._userDataB, event._bodyA, event._bodyB, point, normal, event._surfaceB, event._impulse, event._phase, bTriggerA,
-                          bTriggerB, false, true, 1.0f, false );
-            deliverEvent( manager, event._userDataB, event._userDataA, event._bodyB, event._bodyA, point, -normal, event._surfaceA, event._impulse, event._phase, bTriggerB,
-                          bTriggerA, false, true, 1.0f, false );
-        }
+        dispatchContacts( listEvent2D, _listStepEventEnd2D, true );
 
         // 겹침 진입 · 이탈(이탈 먼저) → 유지. 처리가 오브젝트를 지우거나 만들어도 결과 목록은 멤버 사본이라 흔들리지 않는다(새 겹침은 다음 프레임 알림이 된다).
         _overlapTracker.flushEvents( _listOverlapTransition, _listOverlapStay, bWantStay );
@@ -1152,26 +1170,13 @@ namespace sw
         const bool bBegin = phase == PhysicsContactPhase::Begin;
         if ( bOverlap )
         {
-            OverlapInfo overlap;
-            overlap._pOther              = pOther;
-            overlap._selfBody            = selfBody;
-            overlap._otherBody           = otherBody;
+            OverlapInfo overlap          = ScenePhysicsInternal::makeOverlapInfo( pOther, selfBody, otherBody, bSelfTrigger, bOtherTrigger );
             overlap._hitFraction         = hitFraction;
-            overlap._bSelfTrigger        = bSelfTrigger ? SW_TRUE : SW_FALSE;
-            overlap._bOtherTrigger       = bOtherTrigger ? SW_TRUE : SW_FALSE;
             overlap._bOtherSpawnedInside = bOtherSpawnedInside ? SW_TRUE : SW_FALSE;
             GameObjectEvents::broadcastOverlap( *pSelf, bBegin, overlap );
             return;
         }
-        CollisionInfo collision;
-        collision._pOther       = pOther;
-        collision._selfBody     = selfBody;
-        collision._otherBody    = otherBody;
-        collision._point        = point;
-        collision._normal       = normal;
-        collision._otherSurface = otherSurface;
-        collision._impulse      = impulse;
-        collision._bIs2D        = bIs2D;
+        const CollisionInfo collision = ScenePhysicsInternal::makeCollisionInfo( pOther, selfBody, otherBody, point, normal, otherSurface, impulse, bIs2D );
         GameObjectEvents::broadcast( *pSelf, bBegin ? &GameObjectEvents::_collisionBegin : &GameObjectEvents::_collisionEnd, collision );
     }
 
@@ -1182,22 +1187,9 @@ namespace sw
         auto iter = _mapStayListener.find( selfUserData );
         if ( iter == _mapStayListener.end() )
             return;
-        _listStayTarget = iter->second; // 처리가 듣는 쪽을 올리고 내릴 수 있다
-        OverlapInfo overlap;
-        overlap._pOther        = pOther;
-        overlap._selfBody      = selfBody;
-        overlap._otherBody     = otherBody;
-        overlap._bSelfTrigger  = bSelfTrigger ? SW_TRUE : SW_FALSE;
-        overlap._bOtherTrigger = bOtherTrigger ? SW_TRUE : SW_FALSE;
-        CollisionInfo collision;
-        collision._pOther       = pOther;
-        collision._selfBody     = selfBody;
-        collision._otherBody    = otherBody;
-        collision._point        = point;
-        collision._normal       = normal;
-        collision._otherSurface = otherSurface;
-        collision._impulse      = impulse;
-        collision._bIs2D        = bIs2D;
+        _listStayTarget               = iter->second; // 처리가 듣는 쪽을 올리고 내릴 수 있다
+        const OverlapInfo   overlap   = ScenePhysicsInternal::makeOverlapInfo( pOther, selfBody, otherBody, bSelfTrigger, bOtherTrigger );
+        const CollisionInfo collision = ScenePhysicsInternal::makeCollisionInfo( pOther, selfBody, otherBody, point, normal, otherSurface, impulse, bIs2D );
         for ( const ContactStayListenerEntry& entry : _listStayTarget )
         {
             const bool bInactive = entry._pComponent->isPendingDestroy() || entry._pComponent->isActiveSelf() == false;

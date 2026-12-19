@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/UI/UISubsystem.h"
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/BorderPanel.h"
 #include "Engine/UI/Widgets/TextWidget.h"
@@ -53,9 +53,9 @@ namespace sw
             pLabel->setText( _label );
     }
 
-    string_view ObjectiveMarkerComponent::getDefaultDocument( const UIEngineDocuments& documents ) const
+    string_view ObjectiveMarkerComponent::getDefaultDocument( const EngineDefaultAssets& documents ) const
     {
-        return documents._objectiveMarker;
+        return documents._uiObjectiveMarker.get();
     }
 
     bool ObjectiveMarkerComponent::onDocumentCreated( Widget& content )

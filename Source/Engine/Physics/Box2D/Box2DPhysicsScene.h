@@ -120,32 +120,7 @@ namespace sw
         uint32 overlapShape( const PhysicsShapeDesc2D& shape, const float2& position, const float32& rotation, const PhysicsQueryFilter& filter,
                              vector<PhysicsBodyHandle>& outListBody ) const override;
 
-        // --- 2D 에 없는 선택 기능(`supportsVehicle` · `supportsSoftBody` · `supportsBuoyancy` 가 거짓) — 거절 결과만 낸다 ----------
-        static_assert( supportsVehicle() == false && supportsSoftBody() == false && supportsBuoyancy() == false, "2D 차원이 선택 기능을 갖게 되면 아래 거절을 실제 구현으로 바꾼다" );
-
-        void destroyVehicle( PhysicsVehicleHandle ) override {}
-        bool isVehicleValid( PhysicsVehicleHandle ) const override { return false; }
-        void setVehicleInput( PhysicsVehicleHandle, float32, float32, float32, float32 ) override {}
-        bool getVehicleState( PhysicsVehicleHandle, PhysicsVehicleState& ) const override { return false; }
-
-        void destroySoftBody( PhysicsSoftBodyHandle ) override {}
-        bool isSoftBodyValid( PhysicsSoftBodyHandle ) const override { return false; }
-        bool getSoftBodyVertices( PhysicsSoftBodyHandle, vector<float3>& ) const override { return false; }
-        void setSoftBodyPinnedTransform( PhysicsSoftBodyHandle, const float3&, const quaternion& ) override {}
-        void setSoftBodySkinningPose( PhysicsSoftBodyHandle, const vector<float4x4>&, bool ) override {}
-        void setSoftBodyIterationCount( PhysicsSoftBodyHandle, uint32 ) override {}
-        void applySoftBodyWind( PhysicsSoftBodyHandle, const float3&, float32, float32 ) override {}
-
-        [[nodiscard]] bool applyBuoyancy( PhysicsBodyHandle, const PhysicsBuoyancyDesc&, float32 ) override { return false; }
-
     private:
-        // 만드는 입구(`createWheeledVehicle` · `createSoftBody`)는 2D 에서 컴파일 오류라 아래 둘은 불리지 않는다.
-        PhysicsVehicleHandle  createValidWheeledVehicle( PhysicsBodyHandle, const PhysicsWheeledVehicleDesc& ) override { return PhysicsVehicleHandle{}; }
-        PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& ) override { return PhysicsSoftBodyHandle{}; }
-        // 시뮬레이션 상태 입구도 2D 에서 컴파일 오류다(`supportsSimulationState`).
-        bool saveValidSimulationState( vector<uint8>& ) const override { return false; }
-        bool restoreValidSimulationState( span<const uint8>, const unordered_map<uint64, uint64>& ) override { return false; }
-
         // 공통 입구(`createBody` 등)가 서술자 검증을 마친 뒤에만 부른다.
         PhysicsShapeHandle     createValidShape( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material ) override;
         PhysicsShapeHandle     createValidCompoundShape( span<const PhysicsShapeHandle> listChild ) override;
@@ -210,10 +185,13 @@ namespace sw
         [[nodiscard]] bool attachShape( BodyRecord& record, const PhysicsShapeDesc2D& shape, const hashed_string& defaultMaterial, PhysicsBodyHandle handle );
         /** @brief 체인 셰이프(점 4 개 이상)를 바디에 붙이고 선분들을 기록에 더합니다. */
         [[nodiscard]] bool attachChain( BodyRecord& record, const PhysicsShapeDesc2D& shape, const PhysicsMaterialDef& material, PhysicsBodyHandle handle );
-        /** @brief 재질 이름의 설정 테이블 번호를 반환합니다(셰이프의 `userMaterialId` 이며, 질의가 이름으로 되돌립니다). 없으면 비어 있습니다(첫 재질로 바꾸지 않는다 — 부르는 쪽이 오류로 멈춘다). */
-        [[nodiscard]] optional<int32> findMaterialIndex( const hashed_string& name ) const;
-        /** @brief 설정 테이블 번호의 재질 이름을 반환합니다. 범위 밖이면 빈 이름입니다. */
-        hashed_string findMaterialName( int32 materialIndex ) const;
+        /**
+         * @brief 재질 이름의 설정 테이블 번호를 반환합니다(셰이프의 `userMaterialId` 이며, 질의가 이름으로 되돌립니다).
+         * @details 재질은 `resolveMaterial` 이 설정 표에서 골랐다. 번호가 없으면 표와 어긋난 결함이라 오류(`PhysicsScene.MaterialNotInTable`)를 남기고 비어 있다(첫 재질로 바꾸지 않는다).
+         */
+        [[nodiscard]] optional<int32> requireMaterialIndex( const hashed_string& name ) const;
+        /** @brief 레이 · 셰이프 캐스트 · 겹침 질의의 필터입니다. 막는 셰이프 비트는 무버 전용이라 카테고리에서 빼 셰이프 마스크가 레이어 행렬만으로 거르게 합니다. */
+        static b2QueryFilter makeQueryFilter( const PhysicsQueryFilter& filter );
         /**
          * @brief 셰이프 필터입니다. 센서가 아닌 셰이프는 마스크에 막는 셰이프 비트(`kSolidShapeBit`)를 더합니다.
          * @details 무버 캐스트(`b2World_CastMover`)는 센서를 거르지 않는다 — 무버 질의의 카테고리를 그 비트 하나로 두어 센서(트리거 · 겹침 전용 콜라이더)에 걸리지 않게 한다.

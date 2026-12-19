@@ -20,69 +20,22 @@ namespace sw
 {
     namespace
     {
-        /** @brief 이보다 좁은 데드존 구간은 0 으로 나누지 않으려고 구간 없음(가득 참)으로 본다. */
-        constexpr float32 kMinStickDeadRange = 0.0001f;
-
-        /** @brief 데드존 밖 크기(0 ~ 1)를 [안쪽 데드존, 바깥 데드존] 구간으로 펴고 응답 지수를 적용합니다. */
-        float32 shapeStickMagnitude( float32 magnitude, float32 inDeadzone, float32 deadRange, float32 responseExponent )
-        {
-            float32 norm = deadRange > kMinStickDeadRange ? MathUtil::clamp( ( magnitude - inDeadzone ) / deadRange, 0.0f, 1.0f ) : 1.0f;
-            if ( responseExponent != 1.0f && responseExponent > 0.0f )
-                norm = MathUtil::pow( norm, responseExponent );
-            return norm;
-        }
-
         /** @brief 축마다 따로 데드존을 적용합니다(Axial). */
-        float32 applyAxialDeadzone( float32 rawAxis, float32 inDeadzone, float32 deadRange, float32 responseExponent )
+        float32 applyAxialDeadzone( float32 rawAxis, float32 inDeadzone, float32 outDeadzone, float32 responseExponent )
         {
-            const float32 absValue = MathUtil::abs( rawAxis );
-            if ( absValue <= inDeadzone )
-                return 0.0f;
-            return ( rawAxis > 0.0f ? 1.0f : -1.0f ) * shapeStickMagnitude( absValue, inDeadzone, deadRange, responseExponent );
+            return ( rawAxis > 0.0f ? 1.0f : -1.0f ) * StickDeadzone::shapeMagnitude( MathUtil::abs( rawAxis ), inDeadzone, outDeadzone, responseExponent );
         }
     } // namespace
 
+    // 값 질의도 `update` 가 저장한 프레임 값을 읽는다. 바인딩을 다시 평가하면 같은 값의 계산 경로가 둘이 된다.
     float32 InputMap::getAxis1D( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr )
-            return 0.0f;
-        float32 bounded  = 0.0f;
-        float32 relative = 0.0f;
-        for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
-        {
-            const ActionBinding& binding = bindingEntry._binding;
-            float2               bValue{ 0.0f, 0.0f };
-            if ( isBindingLayerActive( binding ) == false || evaluateBindingDown( binding, bValue ) == false )
-                continue;
-            float32& accumulator = BindingKinds::isRelative( binding ) ? relative : bounded;
-            accumulator += binding._bNegate ? -bValue._x : bValue._x; // 프레임 평가(InputMapEvaluate)와 같은 부호 뒤집기
-        }
-        if ( getAccessibilitySettings()._bInvertX )
-            bounded = -bounded;
-        return MathUtil::clamp( bounded, -1.0f, 1.0f ) + relative;
+        return getVector2D( getActionHandle( action ) )._x;
     }
 
     float2 InputMap::getVector2D( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr )
-            return float2{ 0.0f, 0.0f };
-
-        float2 bounded{ 0.0f, 0.0f };
-        float2 relative{ 0.0f, 0.0f };
-        for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
-        {
-            const ActionBinding& binding = bindingEntry._binding;
-            float2               bindingValue{ 0.0f, 0.0f };
-            if ( isBindingLayerActive( binding ) && evaluateBindingDown( binding, bindingValue ) )
-            {
-                float2& accumulator = BindingKinds::isRelative( binding ) ? relative : bounded;
-                accumulator._x += binding._bNegate ? -bindingValue._x : bindingValue._x; // 프레임 평가(InputMapEvaluate)와 같은 부호 뒤집기
-                accumulator._y += binding._bNegate ? -bindingValue._y : bindingValue._y;
-            }
-        }
-        return composeActionValue( bounded, relative );
+        return getVector2D( getActionHandle( action ) );
     }
 
     bool InputMap::isChordDown( const hashed_string& action ) const
@@ -122,16 +75,15 @@ namespace sw
         return pEntry != nullptr && pEntry->_state._bToggleState == SW_TRUE;
     }
 
+    // 이름 질의는 핸들 질의로 넘긴다. 모든 액션은 만들 때 핸들 번호를 받는다(`getOrCreateAction`).
     bool InputMap::wasActionTriggered( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr && pEntry->_state._bTriggered == SW_TRUE;
+        return wasActionTriggered( getActionHandle( action ) );
     }
 
     bool InputMap::isActionDown( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr && pEntry->_state._bDown == SW_TRUE;
+        return isActionDown( getActionHandle( action ) );
     }
 
     ActionHandle InputMap::getActionHandle( const hashed_string& action ) const
@@ -167,8 +119,7 @@ namespace sw
 
     bool InputMap::wasActionPressed( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr && pEntry->_state._bPressed == SW_TRUE;
+        return wasActionPressed( getActionHandle( action ) );
     }
 
     bool InputMap::wasActionPressed( ActionHandle handle ) const
@@ -218,8 +169,7 @@ namespace sw
 
     bool InputMap::wasActionReleased( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr && pEntry->_state._bReleased == SW_TRUE;
+        return wasActionReleased( getActionHandle( action ) );
     }
 
     bool InputMap::wasActionReleased( ActionHandle handle ) const
@@ -230,8 +180,7 @@ namespace sw
 
     float32 InputMap::getActionHeldSeconds( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr ? pEntry->_state._heldSeconds : 0.0f;
+        return getActionHeldSeconds( getActionHandle( action ) );
     }
 
     float32 InputMap::getActionHeldSeconds( ActionHandle handle ) const
@@ -248,8 +197,7 @@ namespace sw
 
     ActionPhase InputMap::getActionPhase( const hashed_string& action ) const
     {
-        const ActionEntry* pEntry = findAction( action );
-        return pEntry != nullptr ? pEntry->_state._currentPhase : ActionPhase::None;
+        return getActionPhase( getActionHandle( action ) );
     }
 
     ActionPhase InputMap::getActionPhase( ActionHandle handle ) const
@@ -565,9 +513,8 @@ namespace sw
     {
         if ( _bSuppressBaseActionOnChord == SW_FALSE || binding._arrSlot[0]._deviceKind != InputDeviceKind::Keyboard )
             return false;
-        const Key  key            = static_cast<Key>( binding._arrSlot[0]._controlIndex );
-        const bool bIsModifierKey = ( key == Key::LeftControl || key == Key::RightControl || key == Key::LeftShift || key == Key::RightShift || key == Key::LeftAlt || key == Key::RightAlt || key == Key::LeftSuper || key == Key::RightSuper );
-        if ( bIsModifierKey )
+        const Key key = static_cast<Key>( binding._arrSlot[0]._controlIndex );
+        if ( ModifierKey::findBit( key ) != ModifierKey::None )
             return false;
         const bool bCtrlHeld  = isKeyboardKeyDown( Key::LeftControl, read ) || isKeyboardKeyDown( Key::RightControl, read );
         const bool bAltHeld   = isKeyboardKeyDown( Key::LeftAlt, read ) || isKeyboardKeyDown( Key::RightAlt, read );
@@ -610,27 +557,17 @@ namespace sw
         const float32 bindingDeadzone = binding._stickDeadzone.value_or( _pInput->getTriggerRules().getSettings()._stickDeadzone );
         const float32 inDeadzone      = getAccessibilitySettings()._stickDeadzoneOverride >= 0.0f ? getAccessibilitySettings()._stickDeadzoneOverride : bindingDeadzone;
         const float32 outDeadzone     = binding._outerDeadzone > inDeadzone ? binding._outerDeadzone : 1.0f;
-        const float32 deadRange       = outDeadzone - inDeadzone;
 
         if ( getAccessibilitySettings()._deadzoneShape == DeadzoneShape::Radial )
         {
-            const float32 mag = MathUtil::sqrt( stickX * stickX + stickY * stickY );
-            if ( mag <= inDeadzone )
-            {
-                stickX = 0.0f;
-                stickY = 0.0f;
-            }
-            else
-            {
-                const float32 norm = shapeStickMagnitude( mag, inDeadzone, deadRange, binding._responseExponent );
-                stickX             = ( stickX / mag ) * norm;
-                stickY             = ( stickY / mag ) * norm;
-            }
+            const float2 shaped = StickDeadzone::applyRadial( float2{ stickX, stickY }, inDeadzone, outDeadzone, binding._responseExponent );
+            stickX              = shaped._x;
+            stickY              = shaped._y;
         }
         else // Axial
         {
-            stickX = applyAxialDeadzone( stickX, inDeadzone, deadRange, binding._responseExponent );
-            stickY = applyAxialDeadzone( stickY, inDeadzone, deadRange, binding._responseExponent );
+            stickX = applyAxialDeadzone( stickX, inDeadzone, outDeadzone, binding._responseExponent );
+            stickY = applyAxialDeadzone( stickY, inDeadzone, outDeadzone, binding._responseExponent );
         }
 
         stickX *= getAccessibilitySettings()._gamepadSensitivity._x;
@@ -684,23 +621,11 @@ namespace sw
 
     bool InputMap::isShortcutModifierSetExact( const ActionBinding& binding, SlotRead read ) const
     {
-        struct ModifierFamily
-        {
-            uint8 _bit;
-            Key   _left;
-            Key   _right;
-        };
-        static constexpr ModifierFamily kArrFamily[] = {
-            { ModifierKey::Ctrl, Key::LeftControl, Key::RightControl},
-            {ModifierKey::Shift,   Key::LeftShift,   Key::RightShift},
-            {  ModifierKey::Alt,     Key::LeftAlt,     Key::RightAlt},
-            {ModifierKey::Super,   Key::LeftSuper,   Key::RightSuper},
-        };
         // 요구한 키만 보면 Ctrl+Shift+Z 가 Ctrl+Z 도 함께 발화시킨다. 눌린 수정 키 집합이 마스크와 같아야 한다.
         // 방아쇠 키 자신이 수정 키(Ctrl+LeftShift)면 그 키는 늘 눌려 있으므로 비교에서 뺀다.
         const bool bKeyboardTrigger = binding._arrSlot[0]._deviceKind == InputDeviceKind::Keyboard;
         const Key  triggerKey       = static_cast<Key>( binding._arrSlot[0]._controlIndex );
-        for ( const ModifierFamily& family : kArrFamily )
+        for ( const ModifierKey::Info& family : ModifierKey::kArrInfo )
         {
             const bool bTriggerInFamily = triggerKey == family._left || triggerKey == family._right;
             if ( bKeyboardTrigger && bTriggerInFamily )

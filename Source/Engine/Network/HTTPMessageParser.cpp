@@ -3,10 +3,8 @@
 #include "Engine/Network/HTTPMessageParser.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/map.h"
-#include "Core/Encoding/HexUtil.h"
 #include "Core/Encoding/PercentUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -25,26 +23,8 @@ namespace sw
             static constexpr int64 kMaxChunkSize   = static_cast<int64>( 64 * constant::memory::kBytesPerMegabyte );
             static constexpr int32 kMaxTargetBytes = 8192;
 
-            /** @brief @p bytes 에서 "\r\n" 의 위치입니다(없으면 npos). */
-            static size_t findLineEnd( const SecretBuffer& bytes, size_t from )
-            {
-                const uint8* const pBytes = bytes.data();
-                for ( size_t index = from; index + 1 < bytes.size(); ++index )
-                {
-                    if ( pBytes[index] == '\r' && pBytes[index + 1] == '\n' )
-                        return index;
-                }
-                return string::npos;
-            }
-
-            static void   appendText( vector<uint8>& outBytes, string_view text ) { outBytes.insert( outBytes.end(), reinterpret_cast<const uint8*>( text.data() ), reinterpret_cast<const uint8*>( text.data() ) + text.size() ); }
-            static void   appendText( SecretBuffer& outBytes, string_view text ) { outBytes.append( text ); }
-            static string makeHex( size_t value )
-            {
-                string text;
-                HexUtil::appendUint64Minimal( text, value, 1, HexCase::Upper );
-                return text;
-            }
+            static void appendText( vector<uint8>& outBytes, string_view text ) { outBytes.insert( outBytes.end(), reinterpret_cast<const uint8*>( text.data() ), reinterpret_cast<const uint8*>( text.data() ) + text.size() ); }
+            static void appendText( SecretBuffer& outBytes, string_view text ) { outBytes.append( text ); }
 
             template <typename TBytes>
             static void appendHeader( TBytes& outBytes, string_view name, string_view value )
@@ -305,20 +285,7 @@ namespace sw
 
     bool HTTPHeader::isWritable() const
     {
-        if ( _name.empty() )
-            return false;
-        for ( const utf8 ch : _name )
-        {
-            if ( CharUtil::isHTTPTokenChar( ch ) == false )
-                return false;
-        }
-        for ( const utf8 ch : _value )
-        {
-            const bool bLineBreakOrNul = ch == '\r' || ch == '\n' || ch == '\0';
-            if ( bLineBreakOrNul )
-                return false;
-        }
-        return true;
+        return HTTP1MessageHead::isToken( _name ) && HTTP1MessageHead::hasLineBreakOrNul( _value ) == false;
     }
 
     const HTTPHeader* HTTPHeader::find( const vector<HTTPHeader>& listHeader, string_view name )
@@ -524,7 +491,7 @@ namespace sw
     bool HTTPMessageParser::advanceChunkSize()
     {
         using Internal       = HTTPMessageParserInternal;
-        const size_t lineEnd = Internal::findLineEnd( _buffer, 0 );
+        const size_t lineEnd = _buffer.view().find( HTTP1MessageHead::kLineEnd );
         if ( lineEnd == string::npos )
         {
             if ( static_cast<int32>( _buffer.size() ) > Internal::kMaxChunkLine )
@@ -593,7 +560,7 @@ namespace sw
                 case Phase::Trailer:
                 {
                     // 트레일러는 줄마다가 아니라 합으로 머리 상한을 본다 — 줄마다만 보면 짧은 줄을 끝없이 보내도 지나간다.
-                    const size_t lineEnd = HTTPMessageParserInternal::findLineEnd( _buffer, 0 );
+                    const size_t lineEnd = _buffer.view().find( HTTP1MessageHead::kLineEnd );
                     const int64  seen    = _trailerBytes + static_cast<int64>( lineEnd == string::npos ? _buffer.size() : lineEnd + 2 );
                     if ( seen > _maxHeadBytes )
                         return fail( "trailer is too large", HTTPConstant::kStatusHeaderTooLarge );
@@ -669,32 +636,14 @@ namespace sw
         Internal::appendText( outBytes, Internal::getReasonPhrase( response._statusCode ) );
         Internal::appendText( outBytes, "\r\n" );
         Internal::appendHeader( outBytes, "Connection", "close" );
-        if ( response._bChunked == SW_TRUE )
-            Internal::appendHeader( outBytes, "Transfer-Encoding", "chunked" );
-        else
-            Internal::appendHeader( outBytes, "Content-Length", to_string( static_cast<int64>( response._bodyBytes.size() ) ) );
+        Internal::appendHeader( outBytes, "Content-Length", to_string( static_cast<int64>( response._bodyBytes.size() ) ) );
         for ( const HTTPHeader& header : response._listHeader )
         {
             if ( Internal::isFramingHeader( header._name ) == false )
                 Internal::appendHeader( outBytes, header._name, header._value );
         }
         Internal::appendText( outBytes, "\r\n" );
-        if ( response._bChunked == SW_FALSE )
-        {
-            outBytes.insert( outBytes.end(), response._bodyBytes.begin(), response._bodyBytes.end() );
-            return true;
-        }
-        // 몸을 7 바이트 조각으로 — 받는 쪽이 조각 경계를 여러 번 지나게.
-        static constexpr size_t kChunkBytes = 7;
-        for ( size_t offset = 0; offset < response._bodyBytes.size(); offset += kChunkBytes )
-        {
-            const size_t take = MathUtil::min( kChunkBytes, response._bodyBytes.size() - offset );
-            Internal::appendText( outBytes, Internal::makeHex( take ) );
-            Internal::appendText( outBytes, "\r\n" );
-            outBytes.insert( outBytes.end(), response._bodyBytes.begin() + static_cast<ptrdiff_t>( offset ), response._bodyBytes.begin() + static_cast<ptrdiff_t>( offset + take ) );
-            Internal::appendText( outBytes, "\r\n" );
-        }
-        Internal::appendText( outBytes, "0\r\n\r\n" );
+        outBytes.insert( outBytes.end(), response._bodyBytes.begin(), response._bodyBytes.end() );
         return true;
     }
 } // namespace sw

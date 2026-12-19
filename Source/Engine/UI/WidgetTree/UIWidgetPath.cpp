@@ -17,11 +17,16 @@ namespace sw
     {
         struct UIEventRouterInternal
         {
+            /** @brief 이 가시성의 위젯과 그 자손은 포인터 · 터치 판정에서 빠집니다. */
+            static bool isSubtreeHitTestSkipped( WidgetVisibility visibility )
+            {
+                return visibility == WidgetVisibility::Collapsed || visibility == WidgetVisibility::Hidden || visibility == WidgetVisibility::HitTestInvisible;
+            }
+
             static bool hitTestRecursive( const Widget& widget, const float2& screenPoint, vector<WidgetID>& inoutListWidget )
             {
-                const WidgetVisibility visibility      = widget.getVisibility();
-                const bool             bNotHitTestable = visibility == WidgetVisibility::Collapsed || visibility == WidgetVisibility::Hidden || visibility == WidgetVisibility::HitTestInvisible;
-                if ( bNotHitTestable )
+                const WidgetVisibility visibility = widget.getVisibility();
+                if ( isSubtreeHitTestSkipped( visibility ) )
                     return false;
                 float2 local{};
                 if ( widget.getGeometry().inverseTransformPoint( screenPoint, local ) == false )
@@ -60,9 +65,8 @@ namespace sw
             /** @brief 넓힌 상자 안에서 중심이 가장 가까운 조작을 찾습니다(`hitTestTouch`). 가려진 · 꺼진 위젯은 보지 않는다. */
             static void findNearestTouchTarget( const Widget& widget, const float2& screenPoint, float32 minTargetSize, const Widget*& ioBest, float32& ioBestDistance )
             {
-                const WidgetVisibility visibility      = widget.getVisibility();
-                const bool             bSubtreeSkipped = visibility == WidgetVisibility::Collapsed || visibility == WidgetVisibility::Hidden || visibility == WidgetVisibility::HitTestInvisible;
-                if ( bSubtreeSkipped )
+                const WidgetVisibility visibility = widget.getVisibility();
+                if ( isSubtreeHitTestSkipped( visibility ) )
                     return;
                 const bool bTarget = visibility == WidgetVisibility::Visible && widget.supportsFocus() && widget.isEnabledInHierarchy();
                 if ( bTarget )
@@ -170,14 +174,7 @@ namespace sw
         {
             outPath._listWidget.push_back( pCurrent->getID() );
         }
-        // 잎에서 루트로 모았으므로 뒤집는다.
-        const uint32 count = static_cast<uint32>( outPath._listWidget.size() );
-        for ( uint32 index = 0; index < count / 2; ++index )
-        {
-            const WidgetID swapped                 = outPath._listWidget[index];
-            outPath._listWidget[index]             = outPath._listWidget[count - 1 - index];
-            outPath._listWidget[count - 1 - index] = swapped;
-        }
+        VectorUtil::reverse( outPath._listWidget ); // 잎에서 루트로 모았다
         return true;
     }
 

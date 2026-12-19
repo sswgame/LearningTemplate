@@ -77,14 +77,21 @@ namespace sw
     unique_ptr<IPhysicsScene3D> PhysicsSubsystem::createScene3D( const PhysicsSettings& settings ) const
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 씬 물리가 처음 물을 때(게임 코드의 조회) 늦게 만든다 — 부른 쪽의 태그가 아니다
-        if ( _bInitialized == false )
-        {
-            SW_LOG_ERROR_ID( "PhysicsSubsystem.CreateScene3DPhysicsSystemNot", "createScene3D: the physics system is not initialized" );
-            return nullptr;
-        }
-        if ( ValidationContext::validateAndReport( settings, "createScene3D settings" ) == false )
+        if ( canCreateScene( settings, "createScene3D" ) == false )
             return nullptr;
         return PhysicsBackend::createScene3D( settings );
+    }
+
+    bool PhysicsSubsystem::canCreateScene( const PhysicsSettings& settings, const utf8* pCaller ) const
+    {
+        if ( _bInitialized == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsSubsystem.CreateScenePhysicsSystemNot", "%#: the physics system is not initialized", pCaller );
+            return false;
+        }
+        string label{ pCaller };
+        label += " settings";
+        return ValidationContext::validateAndReport( settings, label );
     }
 
     unique_ptr<IPhysicsScene2D> PhysicsSubsystem::createScene2D() const
@@ -95,12 +102,7 @@ namespace sw
     unique_ptr<IPhysicsScene2D> PhysicsSubsystem::createScene2D( const PhysicsSettings& settings ) const
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 씬 물리가 처음 물을 때(게임 코드의 조회) 늦게 만든다 — 부른 쪽의 태그가 아니다
-        if ( _bInitialized == false )
-        {
-            SW_LOG_ERROR_ID( "PhysicsSubsystem.CreateScene2DPhysicsSystemNot", "createScene2D: the physics system is not initialized" );
-            return nullptr;
-        }
-        if ( ValidationContext::validateAndReport( settings, "createScene2D settings" ) == false )
+        if ( canCreateScene( settings, "createScene2D" ) == false )
             return nullptr;
         return PhysicsBackend::createScene2D( settings );
     }

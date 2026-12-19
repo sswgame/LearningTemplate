@@ -1,9 +1,8 @@
 /**
  * @file Engine/Environment/SceneEnvironmentSubsystem.h
  * @brief 씬에 하나뿐인 환경 상태(하늘 · 안개 · 표면 변형 · 전역 머티리얼 값)의 칸입니다(씬 서브시스템) — 렌더러는 이 칸만 읽고 컴포넌트 · 기능 서비스를 모릅니다.
- * @details 예전에는 월드 코어의 `ISceneSubsystem` 가 렌더 기여 가상 함수(`contributeSky` · `contributeFog` · `contributeSurfaceDeform`)를 들고 매니저가
- *          모든 서비스를 돌며 먼저 true 를 낸 쪽을 썼다 — 둘이 맡으면 등록 순서가 조용히 이겼고, 코어가 기능 층(환경 8 층) 형식을 앞으로 선언해 들었다.
- *          이제 씬에 하나뿐인 것은 칸 하나에 둔다(언리얼 `FScene::AddExponentialHeightFog` · Godot `Environment` 자리).
+ * @details 씬에 하나뿐인 것은 칸 하나에 둔다(언리얼 `FScene::AddExponentialHeightFog` · Godot `Environment` 자리). 서비스마다 가상 기여 함수를 두면
+ *          둘이 맡을 때 등록 순서가 조용히 이기고, 코어가 기능 층 형식을 알아야 한다.
  *          - 표면 변형: 값 칸. 바뀌는 곳이 그 서비스의 `update` 하나라(`SurfaceDeformSubsystem`) 그 끝에 값을 쓴다.
  *          - 하늘 · 안개: 물을 때 컴포넌트를 찾는다(`SkyComponent::findSky` · `FogComponent::findFog`). 안개는 보는 위치(물속)에 따라 값이 달라 값으로 둘 수 없다.
  *            하늘은 방향광 · 편집한 값에 기대고 에디터가 멈춘 동안 씬 서브시스템이 돌지 않아(`SceneTick::Pause`) 값 칸이면 멈춘 하늘이 남는다 — 그래서 안개처럼 물을 때 찾는다.
@@ -55,7 +54,7 @@ namespace sw
         /** @brief 표면 변형 값을 비웁니다(층 없음 — 셰이더가 정점을 옮기지 않는다). */
         void clearSurfaceDeform();
 
-        /** @brief 이 씬의 하늘입니다 — 씬의 첫 활성 하늘 컴포넌트(`SkyComponent::findSky`). 하늘이 없으면 false 입니다. */
+        /** @brief 이 씬의 하늘입니다 — 씬에 하나뿐인 활성 하늘 컴포넌트(`SkyComponent::findSky`). 없거나 둘 이상이면 false 입니다. */
         [[nodiscard]] bool findSky( SkyGradient& outGradient ) const;
         /** @brief @p viewPosition 에서 보는 안개입니다 — 물속이면 물의 안개가 컴포넌트의 값을 덮는다(`FogComponent::findFog`). 안개가 없으면 false 입니다. */
         [[nodiscard]] bool findFog( const float3& viewPosition, FogSettings& outSettings ) const;

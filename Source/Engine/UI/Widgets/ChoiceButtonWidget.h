@@ -37,7 +37,7 @@ namespace sw
 
         ~ChoiceButtonWidget() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
         /** @brief 고른 인덱스를 항목 범위로 제한하고 보이는 글을 맞춥니다. */
         void synchronizeProperties() override;
 

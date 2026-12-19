@@ -9,10 +9,10 @@
 			</_listInput>
 			<_listParameter>
 				<AudioGraphParameterDef _name="frequencyHz" _value="300" _parameter="WeatherWind">
-					<_listPoint>
-						<AudioCurvePoint _x="0" _y="180" />
-						<AudioCurvePoint _x="1" _y="620" />
-					</_listPoint>
+					<_curve><_listKey>
+						<FloatCurveKey _interpolation="Linear" _time="0" _value="180" />
+						<FloatCurveKey _interpolation="Linear" _time="1" _value="620" />
+					</_listKey></_curve>
 				</AudioGraphParameterDef>
 			</_listParameter>
 		</AudioGraphNodeDef>

@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -36,6 +37,19 @@ namespace sw
         uint32   _channelCount{ 0 }; ///< 채널 수입니다.
         uint32   _frameCount{ 0 };   ///< 이번 블록의 유효 프레임입니다(`AudioBlockView::kBlockFrameCount` 이하).
 
+        /** @brief 길이 @p duration 의 프레임 수(믹서 샘플레이트, 버림)입니다. 0 이하는 0 이다. 정수로 셈해 10 ms 가 479 프레임이 되는 실수 버림이 없다(약 53 시간까지). */
+        static constexpr uint32 secondsToFrames( Duration duration )
+        {
+            return duration <= Duration::zero() ? 0u : static_cast<uint32>( duration.toNanoseconds() * int64{ kSampleRate } / constant::time::kNanosecondsPerSecond );
+        }
+
+        /** @brief 시간 상수 @p milliseconds 의 한 극 평활 계수 e^(-1 / (τ·fs)) 입니다(1 샘플 미만은 1 샘플). 컴프레서 · 리미터의 어택 · 릴리스가 같이 쓴다. */
+        static float32 computeTimeCoefficient( float32 milliseconds )
+        {
+            const float32 samples = MathUtil::max( 1.0f, milliseconds * kSamplesPerMillisecond );
+            return MathUtil::pow( MathUtil::kEuler, -1.0f / samples );
+        }
+
         /** @brief 블록이 비어 있는지입니다. */
         bool isEmpty() const { return _pData == nullptr; }
         /** @brief 채널 하나의 샘플(프레임 순서)입니다. */
@@ -43,6 +57,16 @@ namespace sw
         {
             SW_CHECK_INDEX( channelIndex, _channelCount );
             return _pData + static_cast<size_t>( channelIndex ) * AudioBlockView::kBlockFrameCount;
+        }
+        /** @brief 프레임 @p frameIndex 의 모든 채널 절댓값 최대입니다(채널을 묶은 피크 검출). */
+        float32 computeFramePeak( uint32 frameIndex ) const
+        {
+            float32 peak = 0.0f;
+            for ( uint32 channel = 0; channel < _channelCount; ++channel )
+            {
+                peak = MathUtil::max( peak, MathUtil::abs( getChannel( channel )[frameIndex] ) );
+            }
+            return peak;
         }
     };
 } // namespace sw

@@ -20,7 +20,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 문이 잠겼다는 표시를 보이거나 숨깁니다. */
         void setGateLockedShown( bool bShown );

@@ -105,6 +105,14 @@ namespace sw
         return VectorUtil::findIndex<uint32>( _listName, name );
     }
 
+    optional<float4x4> CharacterBoneArray::findModelTransform( const hashed_string& name ) const
+    {
+        const optional<uint32> boneIndex = findBone( name );
+        if ( boneIndex.has_value() == false || *boneIndex >= _listModel.size() )
+            return nullopt;
+        return _listModel[*boneIndex];
+    }
+
     void CharacterBoneArray::computeModelTransforms()
     {
         _listModel.resize( _listLocal.size() );
@@ -126,11 +134,6 @@ namespace sw
         return value * ( 1.0f / MathUtil::sqrt( lengthSquared ) );
     }
 
-    float4x4 CharacterGeometryUtil::makeTransform( const float3& translation, const quaternion& rotation, const float3& scale )
-    {
-        return float4x4::makeTrs( translation, rotation, scale );
-    }
-
     float4x4 CharacterGeometryUtil::blendTransforms( const float4x4& from, const float4x4& to, float32 weight )
     {
         float3     fromScale;
@@ -141,8 +144,8 @@ namespace sw
         float3     toTranslation;
         (void)from.decomposeLossy( fromScale, fromRotation, fromTranslation );
         (void)to.decomposeLossy( toScale, toRotation, toTranslation );
-        return makeTransform( float3::lerp( fromTranslation, toTranslation, weight ), quaternion::slerp( fromRotation, toRotation, weight ),
-                              float3::lerp( fromScale, toScale, weight ) );
+        return float4x4::makeTrs( float3::lerp( fromTranslation, toTranslation, weight ), quaternion::slerp( fromRotation, toRotation, weight ),
+                                  float3::lerp( fromScale, toScale, weight ) );
     }
 
     float3 CharacterGeometryUtil::findClosestPointOnTriangle( const float3& point, const float3& a, const float3& b, const float3& c, float32& outU, float32& outV )

@@ -22,8 +22,8 @@
 namespace sw
 {
     struct Ray;
+    struct EngineDefaultAssets;
     struct UIDocumentAsset;
-    struct UIEngineDocuments;
     struct UILayoutContext;
     struct UIPaintContext;
     struct UIPointerEvent;
@@ -113,6 +113,8 @@ namespace sw
         void onBeginPlay() override;
         /** @brief 등록을 해제합니다(화면 마커 위젯을 뗍니다). */
         void onEndPlay() override;
+        /** @brief 플레이 중 인스펙터에서 바꾼 `World Size` 를 사각형 메시에도 건다(광선 판정과 보이는 사각형이 같아야 한다). */
+        void onPropertyChanged( hashed_string propertyName ) override;
 
         /** @brief 띄울 위젯을 넘깁니다. 시작 뒤면 곧바로 마커로 붙고, 시작 전이면 시작할 때 붙습니다(기존 위젯은 지웁니다). */
         void setContent( unique_ptr<Widget> content );
@@ -129,7 +131,7 @@ namespace sw
         }
         const float2& getPivot() const { return _pivot; }
         const float2& getWorldSize() const { return _worldSize; }
-        void          setWorldSize( const float2& worldSize ) { _worldSize = worldSize; }
+        void          setWorldSize( const float2& worldSize );
         void          setPivot( const float2& pivot )
         {
             _pivot         = pivot;
@@ -196,7 +198,6 @@ namespace sw
         void updateWorldCanvas( const UILayoutContext& baseLayout, const UIPaintContext& basePaint );
         /** @brief World 목록을 렌더 텍스처 대상으로 덧붙입니다(`UIWidgetComponentSubsystem::appendWorldCanvases`). World 가 아니거나 트리가 없으면 아무것도 하지 않습니다. */
         void appendWorldCanvas( vector<CanvasTargetDrawList>& inoutListTarget ) const;
-        /** @brief 트리가 그대로라 칠하기 · 견주기를 건너뛴 `updateWorldCanvas` 호출 수입니다(테스트용). */
         /** @brief World 사각형 오브젝트입니다(없으면 무효이며, 시작할 때 오브젝트 아래에 만듭니다). */
         GameObjectHandle getWorldQuad() const { return _worldQuad; }
 
@@ -222,7 +223,7 @@ namespace sw
 
     protected:
         /** @brief 문서 칸(`_documentPath`)을 적지 않았을 때 쓸 엔진 문서입니다. 비면 문서 없이 시작합니다(내용은 코드가 넘긴다). */
-        virtual string_view getDefaultDocument( const UIEngineDocuments& documents ) const;
+        virtual string_view getDefaultDocument( const EngineDefaultAssets& documents ) const;
         /**
          * @brief 문서로 만든 내용이 붙기 전에 부릅니다. 파생 클래스가 자기 칸을 이름으로 찾은 위젯에 옮기고 위젯 번호를 기억합니다.
          * @details 화면 마커들은 한 트리를 나눠 쓰므로 이름은 이 호출 뒤에 지워진다(World 는 남는다) — 뒤에는 번호로 찾는다.
@@ -258,6 +259,10 @@ namespace sw
         void createWorldQuad();
         /** @brief World 사각형 오브젝트를 지웁니다. */
         void destroyWorldQuad();
+        /** @brief 사각형 메시의 로컬 배율입니다. 그리기(`createWorldQuad`) · 광선 판정(`computeWorldQuadMatrix`) · 크기 변경이 모두 이 값을 쓴다. */
+        float3 getWorldQuadScale() const { return float3{ _worldSize._x, _worldSize._y, 1.0f }; }
+        /** @brief 만든 사각형 메시에 지금 `_worldSize` 를 다시 겁니다(없으면 아무것도 하지 않는다). */
+        void applyWorldQuadScale();
         /** @brief 사각형(단위 → 월드) 행렬입니다. 주 씬 컴포넌트가 없으면 false 입니다. */
         bool computeWorldQuadMatrix( float4x4& outMatrix ) const;
         /** @brief @p origin 에서 @p direction(길이 1)으로 @p distance 보다 가까이에서 물리 바디가 광선을 막으면 true 입니다(이 오브젝트 자신은 보지 않는다). 물리 씬이 없으면 false 입니다. */
@@ -310,7 +315,7 @@ namespace sw
         uint8 _bClampToScreenEdge : 1;
         PROPERTY( DisplayName = "Scale With Distance" )
         uint8 _bScaleWithDistance : 1;
-        PROPERTY( DisplayName = "Accepts Input", Tooltip = "World: pointer rays (mouse, or code through UISubsystem) reach the widgets; they are not drawn differently" )
+        PROPERTY( DisplayName = "Accepts Input", Tooltip = "World: pointer rays (mouse, or code through UIWidgetComponentSubsystem::routeWorldPointer) reach the widgets; they are not drawn differently" )
         uint8 _bAcceptsInput : 1;
         PROPERTY( DisplayName = "Occluded By Physics", Tooltip = "World input: a physics body in front of the quad blocks the ray. Screen: hide the marker while a body is between the camera and the marker point" )
         uint8 _bOccludedByPhysics : 1;

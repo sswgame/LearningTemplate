@@ -11,6 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/InputCore/Key.h"
 #include "Engine/Window/AndroidInputConnectionState.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/PlatformInputEvent.h"
@@ -110,7 +111,7 @@ namespace sw
 
         vector<PlatformInputEvent> _listPendingInput;
         vector<PendingText>        _listPendingText;
-        int64                      _arrTouchID[kPlatformTouchSlotCount]; ///< 칸마다 그 손가락의 플랫폼 식별자(`kFreeTouchSlot` 이면 빈 칸)
+        int64                      _arrTouchID[kMaxTouchPointerCount]; ///< 칸마다 그 손가락의 플랫폼 식별자(`kFreeTouchSlot` 이면 빈 칸)
         float4                     _safeInsets;
         float32                    _contentScale;
     };

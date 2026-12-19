@@ -61,7 +61,7 @@ namespace sw
         static constexpr const utf8* kActionsName   = "Actions";
         static constexpr int32       kNoSlot        = InventoryCommand::kNoSlot;
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         InventoryScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~InventoryScreen() override;

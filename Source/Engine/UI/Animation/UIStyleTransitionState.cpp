@@ -7,8 +7,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
-#include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/UI/Animation/UIAnimatedProperty.h"
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
@@ -16,6 +14,7 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UserSettings/UserSettingsVariables.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -27,14 +26,14 @@ namespace sw
             static constexpr utf8 kAllName[] = "all";
 
             /** @brief 채널의 지금 값입니다. */
-            static void evaluateChannel( const UIStyleTransitionState::Channel& channel, float32 ( &outArr )[4] )
+            static void evaluateChannel( const UIStyleTransitionState::Channel& channel, float32 ( &outArr )[WidgetStyle::kComponentCount] )
             {
                 // 누적기 _elapsed 가 float 라 견주는 자리에서 한 번 되돌린다
                 const float32 duration = channel._duration.toSecondsFloat32();
                 const float32 delay    = channel._delay.toSecondsFloat32();
                 const float32 progress = duration > 0.0f ? MathUtil::clamp( ( channel._elapsed - delay ) / duration, 0.0f, 1.0f ) : 1.0f;
                 const float32 weight   = evaluateUICurve( channel._curve, progress );
-                for ( uint32 index = 0; index < 4; ++index )
+                for ( uint32 index = 0; index < WidgetStyle::kComponentCount; ++index )
                 {
                     outArr[index] = MathUtil::lerp( channel._arrFrom[index], channel._arrTo[index], weight );
                 }
@@ -56,57 +55,34 @@ namespace sw
             /** @brief 항목 하나(`_field 0.2 EaseOut`)를 @p inoutTransition 에 더합니다. */
             [[nodiscard]] static expected<void> parseEntry( string_view item, UIStyleTransition& inoutTransition )
             {
-                // 공백으로 나눈 단어를 셋까지 읽는다. 필드, 길이, 곡선 순서다.
-                string_view arrToken[4]{};
-                uint32      tokenCount = 0;
-                size_t      position   = 0;
-                while ( position < item.size() )
-                {
-                    while ( position < item.size() )
-                    {
-                        const bool bBlank = item[position] == ' ' || item[position] == '\t';
-                        if ( bBlank == false )
-                            break;
-                        ++position;
-                    }
-                    const size_t begin = position;
-                    while ( true )
-                    {
-                        const bool bInsideToken = position < item.size() && item[position] != ' ' && item[position] != '\t';
-                        if ( bInsideToken == false )
-                            break;
-                        ++position;
-                    }
-                    if ( position == begin )
-                        break;
-                    if ( tokenCount == 4 )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has more than four words", item } );
-                    arrToken[tokenCount++] = item.substr( begin, position - begin );
-                }
+                // 공백으로 나눈 단어를 넷까지 읽는다. 필드, 길이, 곡선, 지연 순서다.
+                const vector<string_view> listToken  = StringUtil::split( item, " \t", StringUtil::kSplitDropEmpty );
+                const uint32              tokenCount = static_cast<uint32>( listToken.size() );
+                if ( tokenCount > 4 )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has more than four words", item } );
                 if ( tokenCount < 2 )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item must be 'field seconds [curve] [delay]'", item } );
                 UIStyleTransition::Entry entry{};
-                if ( parseSeconds( arrToken[1], entry._duration ) == false || entry._duration < Duration::zero() )
+                if ( parseSeconds( listToken[1], entry._duration ) == false || entry._duration < Duration::zero() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has an unreadable duration", item } );
                 // 길이 다음 단어: 숫자면 지연(곡선 없음), 아니면 곡선이다. 곡선 다음 숫자는 지연이다.
                 uint32   nextToken = 2;
                 Duration delay{};
-                if ( nextToken < tokenCount && parseSeconds( arrToken[nextToken], delay ) )
+                if ( nextToken < tokenCount && parseSeconds( listToken[nextToken], delay ) )
                 {
                     entry._delay = delay;
                     ++nextToken;
                 }
                 else if ( nextToken < tokenCount )
                 {
-                    BlendCurveDef       scratch{};
-                    const PropertyInfo* pCurve = BlendCurveDef::StaticType()->findProperty( hashed_string( "_curve" ) );
-                    if ( pCurve == nullptr || PropertySerializer::applyPropertyText( *pCurve, MutableObjectAddress{ &scratch }, arrToken[nextToken], SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
+                    const optional<BlendCurve> curve = tryParseEnum<BlendCurve>( listToken[nextToken] );
+                    if ( curve.has_value() == false )
                         return unexpected( Error{ ErrorKind::NotFound, "a transition item has an unknown curve", item } );
-                    entry._curve = scratch._curve;
+                    entry._curve = *curve;
                     ++nextToken;
                     if ( nextToken < tokenCount )
                     {
-                        if ( parseSeconds( arrToken[nextToken], delay ) == false )
+                        if ( parseSeconds( listToken[nextToken], delay ) == false )
                             return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has an unreadable delay", item } );
                         entry._delay = delay;
                         ++nextToken;
@@ -114,13 +90,13 @@ namespace sw
                 }
                 if ( nextToken < tokenCount || entry._delay < Duration::zero() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item must be 'field seconds [curve] [delay]' with a delay of zero or more", item } );
-                const bool bAll = StringUtil::equals( arrToken[0], string_view( kAllName ) );
+                const bool bAll = StringUtil::equals( listToken[0], string_view( kAllName ) );
                 if ( bAll == false )
                 {
-                    if ( UIStyleFieldTable::tryFindField( arrToken[0], entry._field ) == false )
-                        return unexpected( Error{ ErrorKind::NotFound, "a transition names an unknown style property", arrToken[0] } );
+                    if ( UIStyleFieldTable::tryFindField( listToken[0], entry._field ) == false )
+                        return unexpected( Error{ ErrorKind::NotFound, "a transition names an unknown style property", listToken[0] } );
                     if ( UIStyleTransition::isInterpolable( entry._field ) == false )
-                        return unexpected( Error{ ErrorKind::Unsupported, "the style property cannot transition (not a number, size or color)", arrToken[0] } );
+                        return unexpected( Error{ ErrorKind::Unsupported, "the style property cannot transition (not a number, size or color)", listToken[0] } );
                 }
                 for ( const UIStyleField field : EnumRange<UIStyleField>{} )
                 {
@@ -147,7 +123,7 @@ namespace sw
             }
 
             /** @brief 필드 @p field 의 진행 중인 채널이 있으면 그 지금 값을 @p outFrom 에 담고 채널을 뺍니다(새 채널이 그 값에서 이어 간다). */
-            [[nodiscard]] static bool takeRunningValue( UIStyleTransitionState* pState, UIStyleField field, float32 ( &outFrom )[4] )
+            [[nodiscard]] static bool takeRunningValue( UIStyleTransitionState* pState, UIStyleField field, float32 ( &outFrom )[WidgetStyle::kComponentCount] )
             {
                 if ( pState == nullptr )
                     return false;
@@ -196,7 +172,7 @@ namespace sw
         return UIStyleFieldTable::getComponentCount( field ) > 0;
     }
 
-    bool UIStyleTransitionState::findParentChannel( const Widget& widget, UIStyleField field, const float32 ( &newArr )[4], UIStyleTransitionState::Channel& outChannel )
+    bool UIStyleTransitionState::findParentChannel( const Widget& widget, UIStyleField field, const float32 ( &newArr )[WidgetStyle::kComponentCount], UIStyleTransitionState::Channel& outChannel )
     {
         const PanelWidget* pParent = widget.getParent();
         if ( pParent == nullptr || pParent->_styleTransition == nullptr )
@@ -224,7 +200,7 @@ namespace sw
         state._shown = newStyle;
         for ( const UIStyleTransitionState::Channel& channel : state._listChannel )
         {
-            float32 arrValue[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
+            float32 arrValue[WidgetStyle::kComponentCount]{};
             Internal::evaluateChannel( channel, arrValue );
             state._shown._value.writeComponents( channel._field, arrValue );
             state._shown._setMask |= UIStyleFieldTable::makeBit( channel._field ); // 새 스타일이 정하지 않은 필드도 옮기는 동안은 정한 것으로 보인다
@@ -235,7 +211,7 @@ namespace sw
     }
 
     bool UIStyleTransitionState::makeChannel( Widget& widget, const UIComputedStyle& oldStyle, const UIComputedStyle& newStyle, UIStyleField field, const UIStyleTransition& styleTransition,
-                                              uint32 oldStates, uint32 newStates, bool bHaveFrom, float32 ( &inoutFrom )[4], UIStyleTransitionState::Channel& outChannel )
+                                              uint32 oldStates, uint32 newStates, bool bHaveFrom, float32 ( &inoutFrom )[WidgetStyle::kComponentCount], UIStyleTransitionState::Channel& outChannel )
     {
         const UIStyleTransition::Entry* pEntry         = styleTransition.findEntry( field );
         const bool                      bOwnTransition = pEntry != nullptr && pEntry->_duration > Duration::zero();
@@ -253,7 +229,7 @@ namespace sw
         if ( bMirror )
         {
             channel = mirrored;
-            for ( uint32 component = 0; component < 4; ++component )
+            for ( uint32 component = 0; component < WidgetStyle::kComponentCount; ++component )
             {
                 inoutFrom[component] = channel._arrFrom[component];
             }
@@ -271,7 +247,7 @@ namespace sw
             channel._delay    = pEntry->_delay;
         }
         bool bSame = true;
-        for ( uint32 component = 0; component < 4; ++component )
+        for ( uint32 component = 0; component < WidgetStyle::kComponentCount; ++component )
         {
             channel._arrFrom[component] = inoutFrom[component];
             bSame                       = bSame && inoutFrom[component] == channel._arrTo[component];
@@ -305,7 +281,7 @@ namespace sw
             if ( ( changedProperties & UIStyleFieldTable::makeBit( field ) ) == 0 )
                 continue;
             // 바뀐 필드: 기존 채널은 지금 값을 넘겨주고 빠진다.
-            float32                         arrFrom[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
+            float32                         arrFrom[WidgetStyle::kComponentCount]{};
             const bool                      bHaveFrom = Internal::takeRunningValue( state.get(), field, arrFrom );
             UIStyleTransitionState::Channel channel{};
             if ( makeChannel( widget, *pOld, *pNew, field, styleTransition, oldStates, newStates, bHaveFrom, arrFrom, channel ) == false )
@@ -347,7 +323,7 @@ namespace sw
             for ( UIStyleTransitionState::Channel& channel : state._listChannel )
             {
                 channel._elapsed = bReduceMotion ? ( channel._delay + channel._duration ).toSecondsFloat32() : channel._elapsed + step;
-                float32 arrValue[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
+                float32 arrValue[WidgetStyle::kComponentCount]{};
                 if ( Internal::isFinished( channel ) )
                     std::copy( std::begin( channel._arrTo ), std::end( channel._arrTo ), std::begin( arrValue ) );
                 else

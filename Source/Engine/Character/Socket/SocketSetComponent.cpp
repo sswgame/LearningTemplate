@@ -105,27 +105,18 @@ namespace sw
         const SocketDef* pSocket = _socketSet->findSocket( socketName );
         if ( pSocket == nullptr )
             return false;
-        const float4x4 local = pSocket->makeLocalTransform();
-        if ( pSocket->_parent.empty() )
+        // 부모 해석은 바인드 본으로 푸는 SocketSet 과 같고, 본은 유닛의 지금 포즈에서 읽는다.
+        const auto findBoneModel = [pUnit]( const hashed_string& name ) -> optional<float4x4>
         {
-            outUnitTransform = local;
-            return true;
-        }
-        float4x4 parent;
-        if ( SocketSetComponentInternal::findBone( pUnit, pSocket->_parent, parent ) )
-        {
-            outUnitTransform = local * parent;
-            return true;
-        }
-        // 가상 본은 두 본 사이를 섞은 위치다.
-        const VirtualBoneDef* pVirtual = _socketSet->findVirtualBone( pSocket->_parent );
-        float4x4              from;
-        float4x4              to;
-        const bool            bVirtualBoneUnresolved = pVirtual == nullptr || SocketSetComponentInternal::findBone( pUnit, pVirtual->_from, from ) == false ||
-                                            SocketSetComponentInternal::findBone( pUnit, pVirtual->_to, to ) == false;
-        if ( bVirtualBoneUnresolved )
+            float4x4 model;
+            if ( SocketSetComponentInternal::findBone( pUnit, name, model ) == false )
+                return nullopt;
+            return model;
+        };
+        const optional<float4x4> parent = _socketSet->findParentTransform( *pSocket, findBoneModel );
+        if ( parent.has_value() == false )
             return false;
-        outUnitTransform = local * CharacterGeometryUtil::blendTransforms( from, to, pVirtual->_weight );
+        outUnitTransform = pSocket->makeLocalTransform() * *parent;
         return true;
     }
 

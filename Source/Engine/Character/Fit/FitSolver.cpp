@@ -60,12 +60,8 @@ namespace sw
             {
                 if ( morph.empty() )
                     return 1.0f;
-                for ( const BodyMorphWeight& morphWeight : input._listMorphWeight )
-                {
-                    if ( morphWeight._morph == morph )
-                        return morphWeight._weight;
-                }
-                return 0.0f;
+                const BodyMorphWeight* pMorphWeight = VectorUtil::findBy<&BodyMorphWeight::_morph>( input._listMorphWeight, morph );
+                return pMorphWeight != nullptr ? pMorphWeight->_weight : 0.0f;
             }
 
             static void rebuildMovedSurfaces( FitSolveState& state )
@@ -167,7 +163,7 @@ namespace sw
                             bool bAllHidden = true;
                             for ( uint32 corner = 0; corner < 3 && bAllHidden; ++corner )
                             {
-                                const uint16 region = innerPart._listVertexRegion[geometry._listIndex[triangle * 3 + corner]];
+                                const uint16 region = innerPart._listVertexRegion[geometry.getCornerVertex( triangle, corner )];
                                 bAllHidden          = VectorUtil::contains( listHiddenIndex, region );
                             }
                             if ( bAllHidden )
@@ -197,7 +193,7 @@ namespace sw
                         continue;
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
-                        listTouchesKept[geometry._listIndex[triangle * 3 + corner]] = SW_TRUE;
+                        listTouchesKept[geometry.getCornerVertex( triangle, corner )] = SW_TRUE;
                     }
                 }
                 for ( uint32 triangle = 0; triangle < outResult._triangleCount; ++triangle )
@@ -205,7 +201,7 @@ namespace sw
                     bool bCut = part._listHidden[triangle] == SW_TRUE || part._listCovered[triangle] == SW_TRUE;
                     for ( uint32 corner = 0; corner < 3 && bCut; ++corner )
                     {
-                        bCut = listTouchesKept[geometry._listIndex[triangle * 3 + corner]] == SW_FALSE;
+                        bCut = listTouchesKept[geometry.getCornerVertex( triangle, corner )] == SW_FALSE;
                     }
                     if ( bCut )
                     {
@@ -314,15 +310,11 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            part._layerOrder = pLayer->_order;
-            size_t layerSlot = 0;
-            while ( layerSlot < listLayerName.size() && listLayerName[layerSlot] != pLayer->_name )
-            {
-                ++layerSlot;
-            }
-            if ( layerSlot == listLayerName.size() )
+            part._layerOrder                 = pLayer->_order;
+            const optional<uint32> layerSlot = VectorUtil::findIndex<uint32>( listLayerName, pLayer->_name );
+            part._layerIndex                 = layerSlot.value_or( static_cast<uint32>( listLayerName.size() ) );
+            if ( layerSlot.has_value() == false )
                 listLayerName.push_back( pLayer->_name );
-            part._layerIndex = static_cast<uint32>( layerSlot );
 
             const AppearanceGeometry& geometry = *partInput._pGeometry;
             part._listBindPosition             = geometry._listPosition;

@@ -89,8 +89,7 @@ namespace sw
 
     bool NavMeshLinkComponent::computeWorldEndpoints( float3& outStart, float3& outEnd ) const
     {
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return false;
         const float4x4 world = pScene->getWorldMatrix();

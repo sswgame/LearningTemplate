@@ -45,12 +45,11 @@ namespace sw
     {
         using Internal = FollowOwnerAIControllerComponentInternal;
         (void)context;
-        Blackboard&              blackboard  = getBlackboard();
-        const GameObject*        pPawnObject = pawn.getOwner();
-        const GameObjectManager* pManager    = pawn.findManager();
-        const GameObject*        pOwner      = pManager != nullptr && _ownerObject.isValid() ? pManager->resolveGameObject( _ownerObject ) : nullptr;
-        const SceneComponent*    pPawnRoot   = pPawnObject != nullptr ? pPawnObject->getPrimarySceneComponent() : nullptr;
-        const SceneComponent*    pOwnerRoot  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        Blackboard&              blackboard = getBlackboard();
+        const GameObjectManager* pManager   = pawn.findManager();
+        const GameObject*        pOwner     = pManager != nullptr && _ownerObject.isValid() ? pManager->resolveGameObject( _ownerObject ) : nullptr;
+        const SceneComponent*    pPawnRoot  = pawn.findOwnerScene();
+        const SceneComponent*    pOwnerRoot = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         if ( pPawnRoot == nullptr || pOwnerRoot == nullptr )
         {
             blackboard.clearValue( Internal::kFollowPositionKey );

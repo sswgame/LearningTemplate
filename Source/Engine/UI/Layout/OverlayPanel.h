@@ -26,7 +26,7 @@ namespace sw
         OverlayPanel();
         ~OverlayPanel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
     protected:
         float2 computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const override;

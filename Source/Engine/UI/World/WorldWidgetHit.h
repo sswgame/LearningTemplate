@@ -22,13 +22,7 @@ namespace sw
         uint8   _bBackFace{ SW_FALSE };   ///< 뒷면(+Z 를 향한 면)을 맞혔는지 나타냅니다.
         uint8   _bInsideQuad{ SW_FALSE }; ///< 맞힌 자리가 사각형 안인지 나타냅니다.
 
-        // 광선 만들기와 사각형 맞히기입니다.
-        /**
-         * @brief UI 점 @p uiPoint(뷰포트 @p viewportSize 안, 왼쪽 위 원점)를 지나는 광선을 만듭니다. 깊이 범위는 0..1 입니다(근평면 → 원평면).
-         * @param inverseViewProjection 게임 카메라의 (뷰 × 투영) 역행렬입니다.
-         * @return 뷰포트가 비었거나 역투영이 퇴화하면 false 입니다.
-         */
-        [[nodiscard]] static bool makeRay( const float4x4& inverseViewProjection, const float2& uiPoint, const float2& viewportSize, Ray& outRay );
+        // 화면 점의 광선은 `SceneViewQuery::unprojectScreenToRay` 가 만든다.
         /**
          * @brief 광선이 사각형(@p quadWorld = 단위 사각형 → 월드)의 평면을 맞히는 자리를 위젯 좌표로 돌려줍니다.
          * @param textureSize     사각형에 붙인 렌더 텍스처 크기(UI 단위)입니다.

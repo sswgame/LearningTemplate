@@ -63,6 +63,11 @@ namespace sw
         PhysicsBodyHandle getBodyHandle() const { return _motion.getBodyHandle(); }
         /** @brief 바디가 사는 3D 씬입니다(없으면 nullptr). */
         IPhysicsScene3D* findScene() const { return _motion.findScene(); }
+        /**
+         * @brief 동적 바디가 @p scene 에 살아 있으면 핸들 @p outBody 와 지금 자세를 냅니다. 아니면(정적 · 키네마틱 · 바디 없음) false 입니다.
+         * @details 같은 오브젝트에서 스텝마다 힘을 거는 컴포넌트(부력 · 배)가 스텝 앞에서 이 한 번으로 확인한다.
+         */
+        [[nodiscard]] bool tryGetDynamicBodyPose( const IPhysicsScene3D& scene, PhysicsBodyHandle& outBody, float3& outPosition, quaternion& outRotation ) const;
 
         const vector<PhysicsShapeDesc3D>& getShapes() const { return _listShape; }
         /** @brief 셰이프를 바꿉니다(바디를 다시 짓는다). */

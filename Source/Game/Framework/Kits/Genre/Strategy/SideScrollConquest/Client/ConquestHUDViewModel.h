@@ -26,7 +26,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 내 거점 수입니다. */
         void setTerritory( int32 territory );

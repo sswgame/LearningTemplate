@@ -19,7 +19,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
-#include <condition_variable>
+#include "Engine/Window/SplashStartupHandshake.h"
 
 namespace sw
 {
@@ -42,6 +42,9 @@ namespace sw
         vector<uint8> _listScaledPixel; ///< 창 크기로 줄인 BGRA 픽셀(`SplashWindow::createScaledImage`). 비면 그리지 않는다
         uint32        _width{ 0 };
         uint32        _height{ 0 };
+
+        /** @brief @p splash 의 크기 · 줄인 이미지와 제목(비면 "SW Engine")을 담습니다. X11 · Wayland 의 `open` 이 같이 쓴다. */
+        [[nodiscard]] static LinuxSplashFrame capture( const SplashWindow& splash, const utf8* pTitle );
     };
 
     /**
@@ -57,6 +60,9 @@ namespace sw
         {
             string  _status;
             float32 _progress{ 0.0f };
+
+            /** @brief @p splash 의 지금 상태 글과 진행률입니다. X11 · Wayland 의 `open` · `redraw` 가 같이 쓴다. */
+            [[nodiscard]] static PaintState capture( const SplashWindow& splash );
         };
 
         /** @brief eventfd 를 만듭니다. 못 만들면 `isValid` 가 false 다. */
@@ -91,12 +97,11 @@ namespace sw
         [[nodiscard]] bool waitUntilReported( Duration timeout, bool& outReady );
 
     private:
-        mutex                       _mutex;
-        std::condition_variable_any _readyCondition;
-        PaintState _paintState      SW_GUARDED_BY( _mutex );
-        uint8 _requestMask          SW_GUARDED_BY( _mutex ){ 0 }; ///< 기동 스레드가 청한 것(`LinuxSplashWakeReason::Redraw` · `Quit`)
-        uint8 _startMask            SW_GUARDED_BY( _mutex ){ 0 }; ///< 1 = 창이 섰다, 2 = 못 섰다
-        int32                       _wakeFD;                      ///< eventfd(기동 스레드가 쓰고 스플래시 스레드가 읽는다). 없으면 -1
+        mutex                  _mutex;
+        PaintState _paintState SW_GUARDED_BY( _mutex );
+        uint8 _requestMask     SW_GUARDED_BY( _mutex ){ 0 }; ///< 기동 스레드가 청한 것(`LinuxSplashWakeReason::Redraw` · `Quit`)
+        SplashStartupHandshake _startup;                     ///< 창이 섰는지 · 못 섰는지(Win32 스플래시와 같은 합의)
+        int32                  _wakeFD;                      ///< eventfd(기동 스레드가 쓰고 스플래시 스레드가 읽는다). 없으면 -1
     };
 
     /** @class LinuxSplashThread @brief 파일 머리말 참고. 기동 스레드 쪽 손잡이다. */
@@ -106,8 +111,6 @@ namespace sw
         using PaintState = LinuxSplashChannel::PaintState;
         /** @brief 스레드 본문입니다. 창을 만들고 `markReady` · `markFailed` 중 하나를 부른 뒤 `waitForEvents` 로 돈다. 돌아오기 전에 창 시스템 객체를 모두 놓는다. 창 객체를 잡지 않는다. */
         using RunFunction = Delegate<void( LinuxSplashChannel& )>;
-        /** @brief 프레임 사본을 받는 스레드 본문입니다(X11 · Wayland 백엔드의 `runEventLoop`). */
-        using FrameRunFunction = void ( * )( LinuxSplashChannel& channel, const LinuxSplashFrame& frame );
 
         LinuxSplashThread() = default;
         /** @brief 아직 돌면 `stop` 합니다. */
@@ -121,15 +124,8 @@ namespace sw
          *         시한을 넘긴 본문은 `Quit` 을 받은 채 떼어 놓는다. 창 시스템 호출에서 돌아오면 곧 끝난다.
          */
         [[nodiscard]] bool start( RunFunction body, const PaintState& initialState, Duration readyTimeout );
-        /**
-         * @brief 스플래시 @p splash 의 프레임 사본(제목 · 창 크기로 줄인 이미지 · 크기)과 지금 상태로 @p pfnRun 을 띄웁니다(`start`). 제목이 비면 "SW Engine" 입니다.
-         * @details 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open`). 없으면 본문이 글과 진행 막대만 그린다.
-         */
-        [[nodiscard]] bool startSplash( const SplashWindow& splash, const utf8* pTitle, FrameRunFunction pfnRun, Duration readyTimeout );
         /** @brief 새 상태를 적고 스레드를 깨웁니다. 스레드가 없으면 아무것도 하지 않는다. */
         void requestRedraw( const PaintState& state );
-        /** @brief @p splash 의 지금 상태 · 진행률로 `requestRedraw` 합니다(그리기는 스플래시 스레드가 한다). */
-        void requestRedraw( const SplashWindow& splash );
         /** @brief 끝내라고 하고 깨운 뒤 합류합니다. 떼어 놓은 스레드는 기다리지 않는다. 두 번 불러도 된다. */
         void stop();
 

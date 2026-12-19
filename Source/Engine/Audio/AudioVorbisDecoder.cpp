@@ -178,8 +178,9 @@ namespace sw
         class OGGStreamDecoder final : public IAudioStreamDecoder
         {
         public:
-            OGGStreamDecoder( stb_vorbis* pVorbis, vector<uint8>&& listArena, int32 channelCount, uint32 frameCount )
+            OGGStreamDecoder( stb_vorbis* pVorbis, vector<uint8>&& listArena, shared_ptr<const vector<uint8>> pKeepAlive, int32 channelCount, uint32 frameCount )
                 : _listArena{ std::move( listArena ) }
+                , _pKeepAlive{ std::move( pKeepAlive ) }
                 , _pVorbis{ pVorbis }
                 , _frameCount{ frameCount }
                 , _channelCount{ channelCount }
@@ -208,14 +209,15 @@ namespace sw
             }
 
         private:
-            vector<uint8> _listArena; ///< stb_vorbis 의 메모리입니다. 디코더가 닫힐 때까지 살아 있어야 한다.
-            stb_vorbis*   _pVorbis;
-            uint32        _frameCount;
-            int32         _channelCount;
+            vector<uint8>                   _listArena;  ///< stb_vorbis 의 메모리입니다. 디코더가 닫힐 때까지 살아 있어야 한다.
+            shared_ptr<const vector<uint8>> _pKeepAlive; ///< 압축 바이트입니다(stb_vorbis 가 복사하지 않고 읽는다). 탐색용이면 비어 있다
+            stb_vorbis*                     _pVorbis;
+            uint32                          _frameCount;
+            int32                           _channelCount;
         };
     } // namespace
 
-    unique_ptr<IAudioStreamDecoder> AudioVorbisDecoder::openStream( const uint8* pBytes, size_t byteCount, AudioStreamInfo& outInfo )
+    unique_ptr<IAudioStreamDecoder> AudioVorbisDecoder::openStream( const uint8* pBytes, size_t byteCount, AudioStreamInfo& outInfo, shared_ptr<const vector<uint8>> pKeepAlive )
     {
         vector<uint8> listArena;
         stb_vorbis*   pVorbis = OGGOpenUtil::openWithArena( pBytes, byteCount, listArena );
@@ -232,7 +234,7 @@ namespace sw
         outInfo._sampleRate   = info.sample_rate;
         outInfo._frameCount   = frameCount;
         outInfo._channelCount = static_cast<uint16>( info.channels );
-        return sw::make_unique<OGGStreamDecoder>( pVorbis, std::move( listArena ), info.channels, frameCount );
+        return sw::make_unique<OGGStreamDecoder>( pVorbis, std::move( listArena ), std::move( pKeepAlive ), info.channels, frameCount );
     }
 
     bool AudioVorbisDecoder::decode( const uint8* pBytes, size_t byteCount, AudioPCM& outPCM )

@@ -20,9 +20,7 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshVertexAnimation.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
-#include "Engine/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -52,6 +50,28 @@ namespace sw
 
             /** @brief 0 이상 @p period 미만으로 감습니다. */
             static float64 wrap( float64 value, float64 period ) { return value - MathUtil::floor( value / period ) * period; }
+
+            /** @brief 요청의 상태 칸으로 묶음 키를 채웁니다. 섞기 칸(`_pNextClip` · `_fade`)과 변형 번호는 부르는 쪽이 채운다. */
+            static AnimationCrowdBucketKey makeKey( const AnimationSharedPoseRequest& request, const Skeleton& skeleton, const Mesh& sourceMesh )
+            {
+                AnimationCrowdBucketKey key{};
+                key._pSkeleton         = &skeleton;
+                key._skinDataID        = sourceMesh.getContentID();
+                key._pClip             = request._pClip;
+                key._playRate          = request._playRate;
+                key._bAnchorRootMotion = request._bAnchorRootMotion;
+                key._skinningMethod    = request._skinningMethod;
+                return key;
+            }
+
+            /** @brief @p source 의 정점 · 인덱스 · 구간을 옮긴 새 메시입니다(이미 검사한 원본이라 결과는 본다). */
+            static shared_ptr<Mesh> copyGeometry( const Mesh& source )
+            {
+                shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+                (void)mesh->setGeometryWithTangents( vector<MeshVertex>( source.getCPUView().getVertices() ), vector<uint32>( source.getIndices() ) );
+                (void)mesh->setSections( source.getSections() );
+                return mesh;
+            }
         };
     } // namespace
 } // namespace sw
@@ -60,26 +80,12 @@ namespace sw
 {
     bool AnimationCrowdSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        return StagedRead::into( *this, [&]( AnimationCrowdSettings& staged )
-        {
-            return XMLReadUtil::readDetachedDocument( xml, sourceLabel, "AnimationCrowdSettings", staged, &AnimationCrowdSettings::parseRoot );
-        } );
+        return ReflectedXMLFile::loadDescFromDetachedText( xml, sourceLabel, *this );
     }
 
     bool AnimationCrowdSettings::loadFromAsset( const AssetID& assetID )
     {
-        return StagedRead::into( *this, [&assetID]( AnimationCrowdSettings& staged )
-        {
-            return XMLReadUtil::readAssetDocument( assetID, "AnimationCrowdSettings", staged, &AnimationCrowdSettings::parseRoot );
-        } );
-    }
-
-    bool AnimationCrowdSettings::parseRoot( const XMLNode& root, ValidationContext& context )
-    {
-        // 셋 다 필수다. 범위 밖 값은 자르지 않고 거절한다(칸 · 범위는 PROPERTY 가 정본이다).
-        auto [settings, bRead] = XMLFields::readProperties<AnimationCrowdSettings>( root, context );
-        *this                  = std::move( settings );
-        return bRead && root.reportUnknownChildren( nullptr, 0, context );
+        return ReflectedXMLFile::loadDesc( assetID, *this );
     }
 
     AnimationCrowdBucket::AnimationCrowdBucket( const AnimationCrowdBucketKey& key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,
@@ -203,13 +209,7 @@ namespace sw
                                            clip->getPlayLength() <= 0.0f;
         if ( bInvalidBucketRequest )
             return nullptr;
-        AnimationCrowdBucketKey key{};
-        key._pSkeleton         = skeleton.get();
-        key._skinDataID        = sourceMesh->getContentID();
-        key._pClip             = request._pClip;
-        key._playRate          = request._playRate;
-        key._bAnchorRootMotion = request._bAnchorRootMotion;
-        key._skinningMethod    = request._skinningMethod;
+        AnimationCrowdBucketKey key = AnimationCrowdInternal::makeKey( request, *skeleton, *sourceMesh );
         // 같은 상태면 칸을 바꾸지 않는다 — 유닛 시각과 묶음 시각은 같은 dt 로 흘러 어긋나지 않는다(바꾸면 메시가 바뀌어 배치가 다시 짜인다).
         if ( pCurrent != nullptr && pCurrent->_key.isSameState( key ) )
             return pCurrent;
@@ -227,20 +227,11 @@ namespace sw
                                           nextClip->getPlayLength() <= 0.0f;
         if ( bInvalidBlendRequest )
             return nullptr;
-        AnimationCrowdBucketKey key{};
-        key._pSkeleton         = skeleton.get();
-        key._skinDataID        = sourceMesh->getContentID();
-        key._pClip             = request._pClip;
-        key._playRate          = request._playRate;
-        key._bAnchorRootMotion = request._bAnchorRootMotion;
-        key._pNextClip         = request._pNextClip;
-        key._fade              = request._fade;
-        key._skinningMethod    = request._skinningMethod;
+        AnimationCrowdBucketKey key = AnimationCrowdInternal::makeKey( request, *skeleton, *sourceMesh );
+        key._pNextClip              = request._pNextClip;
+        key._fade                   = request._fade;
         // 이미 같은 전이의 섞기 묶음이면 그대로 — 시작 프레임은 처음 든 프레임이다.
-        const bool bSameBlend = pCurrent != nullptr && pCurrent->isBlend() && pCurrent->_key._pSkeleton == key._pSkeleton && pCurrent->_key._skinDataID == key._skinDataID &&
-                                pCurrent->_key._pClip == key._pClip && pCurrent->_key._pNextClip == key._pNextClip && pCurrent->_key._playRate == key._playRate &&
-                                pCurrent->_key._fade == key._fade && pCurrent->_key._bAnchorRootMotion == key._bAnchorRootMotion &&
-                                pCurrent->_key._skinningMethod == key._skinningMethod;
+        const bool bSameBlend = pCurrent != nullptr && pCurrent->isBlend() && pCurrent->_key.isSameTransition( key );
         if ( bSameBlend )
         {
             pCurrent->_blendAlpha = request._blendAlpha;
@@ -414,10 +405,8 @@ namespace sw
         bake._framesPerSecond     = _settings._vertexAnimationFramesPerSecond;
         bake._bAnchorRootMotion   = key._bAnchorRootMotion;
         bake._animation           = make_shared<MeshVertexAnimation>();
-        bake._skinMesh            = Mesh::create( MeshCPUAccess::Keep );
         // 원본에서 이미 검사한 정점 · 인덱스 · 스킨이다. 정점 순서가 원본과 같아 VAT 표(정점 번호)와 구간(인덱스 범위)도 그대로다.
-        (void)bake._skinMesh->setGeometryWithTangents( vector<MeshVertex>( sourceMesh->getCPUView().getVertices() ), vector<uint32>( sourceMesh->getIndices() ) );
-        (void)bake._skinMesh->setSections( sourceMesh->getSections() );
+        bake._skinMesh = AnimationCrowdInternal::copyGeometry( *sourceMesh );
         (void)bake._skinMesh->setSkin( sourceMesh->getSkinVertices(), sourceMesh->getSkinBinding() );
         // 결정적 실행은 이번 프레임에 끝낸다 — 언제 넘어가느냐가 워커 도착에 달리지 않게. 작업 풀이 없으면(테스트 · 도구) 지금 한다.
         const bool bRunNow = engine::isEveryEngineSubsystemBound() == false || engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
@@ -443,9 +432,7 @@ namespace sw
             SW_LOG_WARNING_ID( "AnimationCrowd.VertexAnimationUnavailable", "Vertex animation for clip '%#' could not be made - distant units keep the shared pose", inoutEntry._clip->getName().c_str() );
             return;
         }
-        inoutEntry._mesh = Mesh::create( MeshCPUAccess::Keep );
-        (void)inoutEntry._mesh->setGeometryWithTangents( vector<MeshVertex>( bake->_skinMesh->getCPUView().getVertices() ), vector<uint32>( bake->_skinMesh->getIndices() ) );
-        (void)inoutEntry._mesh->setSections( bake->_skinMesh->getSections() );
+        inoutEntry._mesh = AnimationCrowdInternal::copyGeometry( *bake->_skinMesh );
         inoutEntry._mesh->setVertexAnimation( std::move( bake->_animation ) );
         SW_LOG_INFO_ID( "AnimationCrowd.VertexAnimationReadyFrames", "Vertex animation '%#' ready (%# frames x %# vertices)", inoutEntry._clip->getName().c_str(),
                         inoutEntry._mesh->findVertexAnimation()->_frameCount, inoutEntry._mesh->getVertexCount() );

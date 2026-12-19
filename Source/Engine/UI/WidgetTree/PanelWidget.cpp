@@ -66,11 +66,6 @@ namespace sw
 
     PanelWidget::~PanelWidget() = default;
 
-    const TypeInfo* PanelWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     Widget* PanelWidget::addChild( unique_ptr<Widget> child )
     {
         return insertChild( static_cast<uint32>( _listChild.size() ), std::move( child ) );

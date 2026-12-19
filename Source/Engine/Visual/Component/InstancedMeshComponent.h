@@ -19,6 +19,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
+#include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
@@ -157,14 +158,12 @@ namespace sw
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Merged Parts", Tooltip = "Meshes merged into the one this component draws (written by the scene cell split, empty in source scenes)" )
         vector<HLODMeshPart> _listPart{};
 
+        MaterialCache::Lease _materialLease; ///< 배치가 그리는 머티리얼. 배치보다 먼저 선언해 배치가 먼저 사라진다
         PROPERTY( Transient )
         unique_ptr<MeshInstanceBatch> _pBatch;
         MeshHandle                    _meshLoad; ///< 읽는 중인 메시(`.mesh` 경로일 때)
         PROPERTY( Transient )
-        vector<MeshHandle> _listPartLoad; ///< 읽는 중인 부품 메시(합친 뒤 놓는다)
-        Material*          _pMaterial;    ///< 잡은 머티리얼(빌림 — `_acquiredMaterialPath` 로 놓는다)
-        PROPERTY( Transient )
-        hashed_string      _acquiredMaterialPath; ///< 머티리얼 캐시에서 잡은 경로(놓을 때 쓴다)
-        PrimitiveRegistry* _pPrimitiveRegistry;   ///< 등록된 동안의 레지스트리(빌림)
+        vector<MeshHandle> _listPartLoad;       ///< 읽는 중인 부품 메시(합친 뒤 놓는다)
+        PrimitiveRegistry* _pPrimitiveRegistry; ///< 등록된 동안의 레지스트리(빌림)
     };
 } // namespace sw

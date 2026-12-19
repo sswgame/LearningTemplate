@@ -85,6 +85,10 @@ namespace sw
     private:
         /** @brief 억제 시간이 지난 충돌 기억을 지웁니다(`resolve` 머리에서 시각 @p now 로). */
         void removeExpiredImpacts( float64 now );
+        /** @brief 두 `resolve` 의 몸통입니다. 사건 형식(`PhysicsContactEvent3D` · `2D`)만 다르고, 정의는 그 둘만 만드는 `.cpp` 에 있다. */
+        template <typename TEvent>
+        void resolveEvents( span<const TEvent> listEvent, const SurfaceKindTable& table, const hashed_string& unnamedSurface, float64 now,
+                            vector<SurfaceReactionRequest>& outListRequest );
         /** @brief 사건 하나를 판정합니다(차원을 지운 값 — `resolve` 가 부른다). */
         void resolveOne( const PhysicsBodyPairKey& pair, PhysicsContactPhase phase, const hashed_string& surfaceA, const hashed_string& surfaceB, const float3& point,
                          const float3& normal, const float3& relativeVelocity, const float3& relativeLinearVelocity, float32 impulse, const SurfaceKindTable& table, float64 now,

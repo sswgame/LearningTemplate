@@ -77,15 +77,11 @@ namespace sw
         outRagdoll._listBoneIndex.assign( bodyCount, -1 );
         for ( size_t bodyIndex = 0; bodyIndex < bodyCount; ++bodyIndex )
         {
-            for ( size_t boneIndex = 0; boneIndex < boneCount; ++boneIndex )
-            {
-                if ( skeleton._listBoneName[boneIndex] == asset._listBody[bodyIndex]._bone )
-                {
-                    outRagdoll._listBoneIndex[bodyIndex]  = static_cast<int32>( boneIndex );
-                    outRagdoll._listBodyOfBone[boneIndex] = static_cast<uint32>( bodyIndex );
-                    break;
-                }
-            }
+            const optional<uint32> boneIndex = VectorUtil::findIndex<uint32>( skeleton._listBoneName, asset._listBody[bodyIndex]._bone );
+            if ( boneIndex.has_value() == false )
+                continue; // validateAgainstSkeleton 이 이미 오류로 막았다
+            outRagdoll._listBoneIndex[bodyIndex]   = static_cast<int32>( *boneIndex );
+            outRagdoll._listBodyOfBone[*boneIndex] = static_cast<uint32>( bodyIndex );
         }
 
         // 바디는 뼈의 월드 자세에 한 번에 넣는다. 셰이프는 뼈 로컬이라 바디의 좌표계가 곧 뼈의 좌표계다.

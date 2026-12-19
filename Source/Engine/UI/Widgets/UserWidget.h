@@ -29,7 +29,7 @@ namespace sw
         UserWidget();
         ~UserWidget() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 끼운 조각 문서 경로입니다. */
         const string& getDocument() const { return _document.path(); }

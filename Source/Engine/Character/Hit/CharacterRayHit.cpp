@@ -2,6 +2,7 @@
 
 #include "Engine/Character/Hit/CharacterRayHit.h"
 
+#include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Character/Hit/IHitReceiver.h"
@@ -29,37 +30,114 @@ namespace sw
                 return filter;
             }
 
-            static void fillHit3D( const GameObjectManager& manager, const PhysicsCastHit3D& hit, CharacterRayHit& outHit )
+            /** @brief 3D 씬 질의의 형식 묶음입니다. 2D 판(`Planar`)과 같은 이름을 두어 질의 몸통(`tryCast` · `castAll`)을 하나로 쓴다. */
+            struct Spatial
+            {
+                using Scene = IPhysicsScene3D;
+                using Hit   = PhysicsCastHit3D;
+                using Shape = PhysicsShapeDesc3D;
+                using Point = float3;
+
+                static const Scene* findScene( const GameObjectManager& manager ) { return manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D(); }
+                static Point        toScene( const float3& value ) { return value; }
+                static float3       fromScene( const Point& value ) { return value; }
+                static quaternion   getNoRotation() { return quaternion::Identity; }
+
+                static Shape makeRound( float32 radius )
+                {
+                    Shape sphere;
+                    sphere._type   = PhysicsShapeType3D::Sphere;
+                    sphere._radius = radius;
+                    return sphere;
+                }
+            };
+
+            /** @brief 2D 씬(XY 평면) 질의의 형식 묶음입니다. Z 는 버리고, 맞은 자리 · 법선은 Z 0 으로 돌려준다. */
+            struct Planar
+            {
+                using Scene = IPhysicsScene2D;
+                using Hit   = PhysicsCastHit2D;
+                using Shape = PhysicsShapeDesc2D;
+                using Point = float2;
+
+                static const Scene* findScene( const GameObjectManager& manager ) { return manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D(); }
+                static Point        toScene( const float3& value ) { return float2{ value._x, value._y }; }
+                static float3       fromScene( const Point& value ) { return float3{ value._x, value._y, 0.0f }; }
+                static float32      getNoRotation() { return 0.0f; }
+
+                static Shape makeRound( float32 radius )
+                {
+                    Shape circle;
+                    circle._type   = PhysicsShapeType2D::Circle;
+                    circle._radius = radius;
+                    return circle;
+                }
+            };
+
+            template <typename TDim>
+            static void fillHit( const GameObjectManager& manager, const typename TDim::Hit& hit, CharacterRayHit& outHit )
             {
                 outHit._pObject  = hit._userData != 0 ? manager.findGameObjectByID( hit._userData ) : nullptr;
                 outHit._body     = hit._body;
-                outHit._point    = hit._point;
-                outHit._normal   = hit._normal;
+                outHit._point    = TDim::fromScene( hit._point );
+                outHit._normal   = TDim::fromScene( hit._normal );
                 outHit._material = hit._material;
                 outHit._distance = hit._distance;
-                outHit._bIs2D    = false;
+                outHit._bIs2D    = std::is_same<TDim, Planar>::value;
             }
 
-            static void fillHit2D( const GameObjectManager& manager, const PhysicsCastHit2D& hit, CharacterRayHit& outHit )
+            /** @brief 씬 공간의 단위 방향입니다. 길이가 거의 0 이면 없음입니다. */
+            template <typename TDim>
+            static optional<typename TDim::Point> findDirection( const float3& direction )
             {
-                outHit._pObject  = hit._userData != 0 ? manager.findGameObjectByID( hit._userData ) : nullptr;
-                outHit._body     = hit._body;
-                outHit._point    = float3{ hit._point._x, hit._point._y, 0.0f };
-                outHit._normal   = float3{ hit._normal._x, hit._normal._y, 0.0f };
-                outHit._material = hit._material;
-                outHit._distance = hit._distance;
-                outHit._bIs2D    = true;
-            }
-
-            /** @brief XY 방향을 단위로 만듭니다. 길이가 거의 0 이면 false 입니다. */
-            static bool makePlanarDirection( const float3& direction, float2& outDirection )
-            {
-                const float2  planar{ direction._x, direction._y };
-                const float32 length = planar.getLength();
+                const typename TDim::Point scene  = TDim::toScene( direction );
+                const float32              length = scene.getLength();
                 if ( length <= MathUtil::kEpsilon )
+                    return nullopt;
+                return scene * ( 1.0f / length );
+            }
+
+            /** @brief 반지름이 0 이하면 광선, 아니면 구(2D 는 원)로 쏘아 가장 가까운 맞음을 채웁니다. */
+            template <typename TDim>
+            static bool tryCast( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, float32 radius,
+                                 const PhysicsQueryFilter& filter, CharacterRayHit& outHit )
+            {
+                const typename TDim::Scene*          pScene = TDim::findScene( manager );
+                const optional<typename TDim::Point> unit   = findDirection<TDim>( direction );
+                const bool                           bValid = pScene != nullptr && maxDistance > 0.0f;
+                if ( bValid == false || unit.has_value() == false )
                     return false;
-                outDirection = planar * ( 1.0f / length );
+                typename TDim::Hit hit;
+                const bool         bHit = radius <= 0.0f ? pScene->raycast( TDim::toScene( origin ), *unit, maxDistance, filter, hit )
+                                                         : pScene->shapeCast( TDim::makeRound( radius ), TDim::toScene( origin ), TDim::getNoRotation(), *unit, maxDistance, filter, hit );
+                if ( bHit == false )
+                    return false;
+                fillHit<TDim>( manager, hit, outHit );
                 return true;
+            }
+
+            /** @brief `from` 에서 `to` 까지 쓸어 맞은 것을 모두 @p outListHit 끝에 더하고 더한 수를 돌려줍니다. */
+            template <typename TDim>
+            static uint32 castAll( const GameObjectManager& manager, const float3& from, const float3& to, float32 radius, const PhysicsQueryFilter& filter,
+                                   vector<CharacterRayHit>& outListHit )
+            {
+                const typename TDim::Scene*          pScene = TDim::findScene( manager );
+                const float3                         delta  = to - from;
+                const optional<typename TDim::Point> unit   = findDirection<TDim>( delta );
+                if ( pScene == nullptr || unit.has_value() == false )
+                    return 0;
+                const float32              length = TDim::toScene( delta ).getLength();
+                const typename TDim::Point origin = TDim::toScene( from );
+                vector<typename TDim::Hit> listHit;
+                if ( radius <= 0.0f )
+                    (void)pScene->raycastAll( origin, *unit, length, filter, listHit );
+                else
+                    (void)pScene->shapeCastAll( TDim::makeRound( radius ), origin, TDim::getNoRotation(), *unit, length, filter, listHit );
+                for ( const typename TDim::Hit& hit : listHit )
+                {
+                    fillHit<TDim>( manager, hit, outListHit.emplace_back() );
+                }
+                return static_cast<uint32>( listHit.size() );
             }
 
             /** @brief 히트 존 정의(이름, 피해 배율)를 맞음에 옮깁니다. */
@@ -77,127 +155,38 @@ namespace sw
     bool CharacterRayHit::raycast3D( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, uint32 layerMask,
                                      uint64 ignoreObjectID, CharacterRayHit& outHit )
     {
-        const IPhysicsScene3D* pScene            = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D();
-        const bool             bInvalidRaycast3D = pScene == nullptr || maxDistance <= 0.0f || direction.getLengthSquared() <= 1.0e-12f;
-        if ( bInvalidRaycast3D )
-            return false;
-        PhysicsCastHit3D hit;
-        if ( pScene->raycast( origin, direction.normalize(), maxDistance, CharacterHitInternal::makeFilter( layerMask, ignoreObjectID ), hit ) == false )
-            return false;
-        CharacterHitInternal::fillHit3D( manager, hit, outHit );
-        return true;
+        return CharacterHitInternal::tryCast<CharacterHitInternal::Spatial>( manager, origin, direction, maxDistance, 0.0f, CharacterHitInternal::makeFilter( layerMask, ignoreObjectID ),
+                                                                             outHit );
     }
 
     bool CharacterRayHit::raycast2D( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, uint32 layerMask,
                                      uint64 ignoreObjectID, CharacterRayHit& outHit )
     {
-        const IPhysicsScene2D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D();
-        float2                 planar{};
-        const bool             bInvalidRaycast2D = pScene == nullptr || maxDistance <= 0.0f || CharacterHitInternal::makePlanarDirection( direction, planar ) == false;
-        if ( bInvalidRaycast2D )
-            return false;
-        PhysicsCastHit2D hit;
-        if ( pScene->raycast( float2{ origin._x, origin._y }, planar, maxDistance, CharacterHitInternal::makeFilter( layerMask, ignoreObjectID ), hit ) == false )
-            return false;
-        CharacterHitInternal::fillHit2D( manager, hit, outHit );
-        return true;
+        return CharacterHitInternal::tryCast<CharacterHitInternal::Planar>( manager, origin, direction, maxDistance, 0.0f, CharacterHitInternal::makeFilter( layerMask, ignoreObjectID ),
+                                                                            outHit );
     }
 
     bool CharacterRayHit::sphereCast3D( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, float32 radius,
                                         uint32 layerMask, uint64 ignoreObjectID, CharacterRayHit& outHit )
     {
-        if ( radius <= 0.0f )
-            return raycast3D( manager, origin, direction, maxDistance, layerMask, ignoreObjectID, outHit );
-        const IPhysicsScene3D* pScene              = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D();
-        const bool             bInvalidSphereSweep = pScene == nullptr || maxDistance <= 0.0f || direction.getLengthSquared() <= 1.0e-12f;
-        if ( bInvalidSphereSweep )
-            return false;
-        PhysicsShapeDesc3D sphere;
-        sphere._type   = PhysicsShapeType3D::Sphere;
-        sphere._radius = radius;
-        PhysicsCastHit3D hit;
-        if ( pScene->shapeCast( sphere, origin, quaternion::Identity, direction.normalize(), maxDistance, CharacterHitInternal::makeFilter( layerMask, ignoreObjectID ),
-                                hit ) == false )
-            return false;
-        CharacterHitInternal::fillHit3D( manager, hit, outHit );
-        return true;
+        return CharacterHitInternal::tryCast<CharacterHitInternal::Spatial>( manager, origin, direction, maxDistance, radius, CharacterHitInternal::makeFilter( layerMask, ignoreObjectID ),
+                                                                             outHit );
     }
 
     bool CharacterRayHit::circleCast2D( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, float32 radius,
                                         uint32 layerMask, uint64 ignoreObjectID, CharacterRayHit& outHit )
     {
-        if ( radius <= 0.0f )
-            return raycast2D( manager, origin, direction, maxDistance, layerMask, ignoreObjectID, outHit );
-        const IPhysicsScene2D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D();
-        float2                 planar{};
-        const bool             bInvalidCircleSweep = pScene == nullptr || maxDistance <= 0.0f || CharacterHitInternal::makePlanarDirection( direction, planar ) == false;
-        if ( bInvalidCircleSweep )
-            return false;
-        PhysicsShapeDesc2D circle;
-        circle._type   = PhysicsShapeType2D::Circle;
-        circle._radius = radius;
-        PhysicsCastHit2D hit;
-        if ( pScene->shapeCast( circle, float2{ origin._x, origin._y }, 0.0f, planar, maxDistance, CharacterHitInternal::makeFilter( layerMask, ignoreObjectID ),
-                                hit ) == false )
-            return false;
-        CharacterHitInternal::fillHit2D( manager, hit, outHit );
-        return true;
+        return CharacterHitInternal::tryCast<CharacterHitInternal::Planar>( manager, origin, direction, maxDistance, radius, CharacterHitInternal::makeFilter( layerMask, ignoreObjectID ),
+                                                                            outHit );
     }
 
     uint32 CharacterRayHit::sweepAll( const GameObjectManager& manager, const float3& from, const float3& to, float32 radius, uint32 layerMask, uint64 ignoreObjectID,
                                       bool bIs2D, vector<CharacterRayHit>& outListHit )
     {
-        const float3             delta  = to - from;
         const PhysicsQueryFilter filter = CharacterHitInternal::makeFilter( layerMask, ignoreObjectID );
-        const size_t             first  = outListHit.size();
         if ( bIs2D )
-        {
-            const IPhysicsScene2D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D();
-            const float32          length = float2{ delta._x, delta._y }.getLength();
-            float2                 planar{};
-            if ( pScene == nullptr || CharacterHitInternal::makePlanarDirection( delta, planar ) == false )
-                return 0;
-            vector<PhysicsCastHit2D> listHit;
-            const float2             origin{ from._x, from._y };
-            if ( radius <= 0.0f )
-            {
-                (void)pScene->raycastAll( origin, planar, length, filter, listHit );
-            }
-            else
-            {
-                PhysicsShapeDesc2D circle;
-                circle._type   = PhysicsShapeType2D::Circle;
-                circle._radius = radius;
-                (void)pScene->shapeCastAll( circle, origin, 0.0f, planar, length, filter, listHit );
-            }
-            for ( const PhysicsCastHit2D& hit : listHit )
-            {
-                CharacterHitInternal::fillHit2D( manager, hit, outListHit.emplace_back() );
-            }
-            return static_cast<uint32>( outListHit.size() - first );
-        }
-        const IPhysicsScene3D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D();
-        const float32          length = delta.getLength();
-        if ( pScene == nullptr || length <= MathUtil::kEpsilon )
-            return 0;
-        const float3             direction = delta * ( 1.0f / length );
-        vector<PhysicsCastHit3D> listHit;
-        if ( radius <= 0.0f )
-        {
-            (void)pScene->raycastAll( from, direction, length, filter, listHit );
-        }
-        else
-        {
-            PhysicsShapeDesc3D sphere;
-            sphere._type   = PhysicsShapeType3D::Sphere;
-            sphere._radius = radius;
-            (void)pScene->shapeCastAll( sphere, from, quaternion::Identity, direction, length, filter, listHit );
-        }
-        for ( const PhysicsCastHit3D& hit : listHit )
-        {
-            CharacterHitInternal::fillHit3D( manager, hit, outListHit.emplace_back() );
-        }
-        return static_cast<uint32>( outListHit.size() - first );
+            return CharacterHitInternal::castAll<CharacterHitInternal::Planar>( manager, from, to, radius, filter, outListHit );
+        return CharacterHitInternal::castAll<CharacterHitInternal::Spatial>( manager, from, to, radius, filter, outListHit );
     }
 
     void CharacterRayHit::resolveHitZone( const GameObject& target, PhysicsBodyHandle body, HitInfo& inoutHit )

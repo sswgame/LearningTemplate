@@ -160,10 +160,7 @@ namespace sw
         {
             // 방향은 HRTF 가 내고, 게인은 볼륨만 두 귀에 같다.
             _binaural.setDirection( direction );
-            for ( float32& gain : _arrTargetGain )
-            {
-                gain = 0.0f;
-            }
+            silenceTarget();
             _arrTargetGain[0] = volume;
             _arrTargetGain[1] = volume;
         }
@@ -171,10 +168,7 @@ namespace sw
         {
             // 밸런스: 가운데에서 두 채널 그대로, 한쪽으로 가면 반대쪽만 줄인다. 앞 두 채널(FL FR) 밖은 0 이다.
             const float32 clampedPan = MathUtil::clamp( direction._right, -1.0f, 1.0f );
-            for ( float32& gain : _arrTargetGain )
-            {
-                gain = 0.0f;
-            }
+            silenceTarget();
             _arrTargetGain[0] = volume * MathUtil::min( 1.0f, 1.0f - clampedPan );
             _arrTargetGain[1] = volume * MathUtil::min( 1.0f, 1.0f + clampedPan );
         }
@@ -446,24 +440,21 @@ namespace sw
     {
         if ( _pClip == nullptr )
             return;
-        const float64 clipFrames = static_cast<float64>( _pClip->_frameCount );
-        _position                = MathUtil::max( 0.0, clipFrame );
-        if ( _position < clipFrames )
-            return;
-        if ( _loopMode == LoopMode::Once )
-        {
-            _bFinished = SW_TRUE;
-            return;
-        }
-        _position -= clipFrames * MathUtil::floor( _position / clipFrames );
+        _position = MathUtil::max( 0.0, clipFrame );
+        wrapPosition();
     }
 
     void AudioVoice::advancePosition( uint32 frameCount )
     {
         if ( _pClip == nullptr )
             return;
-        const float64 clipFrames = static_cast<float64>( _pClip->_frameCount );
         _position += _rate * static_cast<float64>( frameCount );
+        wrapPosition();
+    }
+
+    void AudioVoice::wrapPosition()
+    {
+        const float64 clipFrames = static_cast<float64>( _pClip->_frameCount );
         if ( _position < clipFrames )
             return;
         if ( _loopMode == LoopMode::Once )

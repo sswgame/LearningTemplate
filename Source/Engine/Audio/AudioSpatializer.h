@@ -16,6 +16,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Audio/AudioPanDirection.h"
+#include "Engine/Curve/FloatCurve.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -28,7 +29,7 @@ namespace sw
         Linear = 0,    ///< 최소 거리에서 최대 거리까지 1 에서 0 으로 직선으로 줄어든다.
         Inverse,       ///< min / d 로 줄어든다(OpenAL inverse clamped). 최대 거리 밖은 그 값을 유지한다.
         InverseSquare, ///< (min / d)² 로 줄어든다. 최대 거리 밖은 그 값을 유지한다.
-        Custom,        ///< 점(거리, dB) 사이를 직선으로 보간하고, 끝 점 밖은 끝 값을 쓴다.
+        Custom,        ///< 곡선(`_customCurve`, 거리 → dB)을 따른다. 끝 키 밖은 끝 값을 쓴다.
     };
 
     /** @brief 리스너가 여럿일 때(분할 화면) 한 보이스의 공간화 결과를 합치는 방식입니다. */
@@ -50,29 +51,13 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 곡선의 점 하나입니다. 감쇠와 파라미터 매핑이 함께 씁니다. */
-    REFLECT()
-    struct SW_API AudioCurvePoint
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Tooltip = "Input (distance in meters, or parameter value)" )
-        float32 _x{ 0.0f };
-        PROPERTY( Tooltip = "Output (dB, semitones, Hz ... depending on the curve)" )
-        float32 _y{ 0.0f };
-
-        /** @brief 점들(입력 오름차순) 사이를 직선 보간합니다. 끝 밖은 끝 값이고, 점이 없으면 값이 없습니다(없을 때의 값은 호출부가 정합니다). */
-        [[nodiscard]] static optional<float32> evaluate( const vector<AudioCurvePoint>& listPoint, float32 x );
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
-     * @brief 거리 감쇠 프리셋 하나입니다.
+     * @brief 거리 감쇠 프리셋 하나입니다. 곡선은 엔진 공용 `FloatCurve` 다(언리얼 감쇠의 커스텀 곡선도 `FRichCurve`). 오디오 스레드가 읽으므로 키는 데이터에서 시각 순이어야 한다.
      * @code
      *     <AudioAttenuationDef _name="Footstep" _curve="Inverse" _minDistance="1" _maxDistance="25" _dopplerFactor="0">
-     *         <_listLowPassPoint><AudioCurvePoint _x="5" _y="20000" /><AudioCurvePoint _x="25" _y="3000" /></_listLowPassPoint>
+     *         <_lowPassCurve><_listKey>
+     *             <FloatCurveKey _interpolation="Linear" _time="5" _value="20000" /><FloatCurveKey _interpolation="Linear" _time="25" _value="3000" />
+     *         </_listKey></_lowPassCurve>
      *     </AudioAttenuationDef>
      * @endcode
      */
@@ -83,10 +68,10 @@ namespace sw
 
         PROPERTY( InheritKey, Tooltip = "Preset name sounds pick it by" )
         hashed_string _name{};
-        PROPERTY( Tooltip = "Custom curve: (distance m, volume dB) points" )
-        vector<AudioCurvePoint> _listCustomPoint{};
-        PROPERTY( Tooltip = "Air absorption: (distance m, low-pass cutoff Hz) points; empty means none" )
-        vector<AudioCurvePoint> _listLowPassPoint{};
+        PROPERTY( Tooltip = "Custom curve: distance m -> volume dB" )
+        FloatCurve _customCurve{};
+        PROPERTY( Tooltip = "Air absorption: distance m -> low-pass cutoff Hz; no keys means none" )
+        FloatCurve _lowPassCurve{};
         PROPERTY( Min = 0.01, Tooltip = "Full volume inside this distance", Units = m )
         float32 _minDistance{ 1.0f };
         PROPERTY( Min = 0.01, Tooltip = "Curve end (Linear reaches silence here)", Units = m )
@@ -100,7 +85,7 @@ namespace sw
 
         /** @brief 거리 @p distance 의 볼륨(선형)입니다. */
         float32 computeGain( float32 distance ) const;
-        /** @brief 거리 @p distance 의 공기 흡수 컷오프(Hz)입니다. 점이 없으면 `AudioMath::kFilterOpenHz`(거르지 않음)입니다. */
+        /** @brief 거리 @p distance 의 공기 흡수 컷오프(Hz)입니다. 키가 없으면 `AudioMath::kFilterOpenHz`(거르지 않음)입니다. */
         float32 computeLowPassHz( float32 distance ) const;
     };
 } // namespace sw
@@ -162,6 +147,9 @@ namespace sw
         float32          _screenHalfWidth{ 10.0f };    ///< Screen2D 에서 팬이 끝(±1)에 닿는 가로 거리다.
         AudioSpatialMode _mode{ AudioSpatialMode::World3D };
         bool             _bActive{ SW_FALSE };
+
+        /** @brief 월드 행렬 @p world 에서 자리 · 앞(+Z) · 위(+Y)를 뽑아 둡니다. 리스너 컴포넌트와 카메라 리스너가 같이 쓴다. */
+        void setPose( const float4x4& world );
     };
 } // namespace sw
 

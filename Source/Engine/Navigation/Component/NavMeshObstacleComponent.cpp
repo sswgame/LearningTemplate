@@ -28,6 +28,18 @@ namespace sw
                 (void)scene.decomposeWorldMatrix( position, rotation, scale ); // 축이 0 이면 행렬 배율 그대로 — 납작한 부피다
                 return scale;
             }
+
+            /** @brief 저작한 반 크기 @p halfExtents 에 월드 배율 @p scale 을 곱한 반 크기입니다. 원기둥은 X 반지름을 XZ 배율 중 큰 쪽으로 늘려 X · Z 에 같이 둔다. */
+            static float3 computeScaledHalfExtents( NavObstacleShape shape, const float3& halfExtents, const float3& scale )
+            {
+                const float32 halfHeight = halfExtents._y * MathUtil::abs( scale._y );
+                if ( shape == NavObstacleShape::Cylinder )
+                {
+                    const float32 radius = halfExtents._x * MathUtil::max( MathUtil::abs( scale._x ), MathUtil::abs( scale._z ) );
+                    return float3{ radius, halfHeight, radius };
+                }
+                return float3{ halfExtents._x * MathUtil::abs( scale._x ), halfHeight, halfExtents._z * MathUtil::abs( scale._z ) };
+            }
         };
     } // namespace
 } // namespace sw
@@ -87,16 +99,14 @@ namespace sw
     bool NavMeshObstacleComponent::makeVolume( NavConvexVolume& outVolume ) const
     {
         outVolume._listPoint.clear();
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return false;
         const float4x4 world       = pScene->getWorldMatrix();
         const float3   worldCenter = float3::transform( _center, world );
-        const float3   scale       = NavMeshObstacleComponentInternal::readWorldScale( *pScene );
-        const float32  halfHeight  = _halfExtents._y * MathUtil::abs( scale._y );
-        outVolume._minY            = worldCenter._y - halfHeight;
-        outVolume._maxY            = worldCenter._y + halfHeight;
+        const float3   scaledHalf  = NavMeshObstacleComponentInternal::computeScaledHalfExtents( _shape, _halfExtents, NavMeshObstacleComponentInternal::readWorldScale( *pScene ) );
+        outVolume._minY            = worldCenter._y - scaledHalf._y;
+        outVolume._maxY            = worldCenter._y + scaledHalf._y;
         outVolume._area            = NavigationConstant::kNotWalkableArea;
         if ( _shape == NavObstacleShape::Box )
         {
@@ -111,7 +121,7 @@ namespace sw
         }
         else
         {
-            const float32 radius = _halfExtents._x * MathUtil::max( MathUtil::abs( scale._x ), MathUtil::abs( scale._z ) );
+            const float32 radius = scaledHalf._x;
             for ( uint32 sideIndex = 0; sideIndex < NavMeshObstacleComponentInternal::kCylinderSideCount; ++sideIndex )
             {
                 const float32 angle = 2.0f * MathUtil::kPi * static_cast<float32>( sideIndex ) / static_cast<float32>( NavMeshObstacleComponentInternal::kCylinderSideCount );
@@ -128,7 +138,7 @@ namespace sw
     bool NavMeshObstacleComponent::refreshVolume()
     {
         const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
         {
             _volume._listPoint.clear();
@@ -157,23 +167,15 @@ namespace sw
     bool NavMeshObstacleComponent::makeCacheObstacle( NavCacheObstacleDesc& outDesc ) const
     {
         const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return false;
         // 뚫는 부피(`makeVolume`)와 같은 자세 규칙이다 — 상자는 오브젝트의 요만 따른다(장애물 캐시의 상자는 Y 축으로만 돈다).
         const float4x4 world = pScene->getWorldMatrix();
-        const float3   scale = NavMeshObstacleComponentInternal::readWorldScale( *pScene );
         outDesc._center      = pOwner->getManager()->getWorldOrigin().toAbsolute( float3::transform( _center, world ) ); // 캐시는 내비메시처럼 절대 자리다
         outDesc._bCylinder   = _shape == NavObstacleShape::Cylinder;
-        if ( outDesc._bCylinder )
-        {
-            const float32 radius = _halfExtents._x * MathUtil::max( MathUtil::abs( scale._x ), MathUtil::abs( scale._z ) );
-            outDesc._halfExtents = float3{ radius, _halfExtents._y * MathUtil::abs( scale._y ), radius };
-            outDesc._yaw         = 0.0f;
-            return true;
-        }
-        outDesc._halfExtents = float3{ _halfExtents._x * MathUtil::abs( scale._x ), _halfExtents._y * MathUtil::abs( scale._y ), _halfExtents._z * MathUtil::abs( scale._z ) };
-        outDesc._yaw         = computeBoxYaw( world );
+        outDesc._halfExtents = NavMeshObstacleComponentInternal::computeScaledHalfExtents( _shape, _halfExtents, NavMeshObstacleComponentInternal::readWorldScale( *pScene ) );
+        outDesc._yaw         = outDesc._bCylinder ? 0.0f : computeBoxYaw( world );
         return true;
     }
 

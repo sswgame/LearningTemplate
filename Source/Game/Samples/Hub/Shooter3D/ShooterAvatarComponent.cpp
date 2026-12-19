@@ -184,7 +184,7 @@ namespace sw
     {
         const GameObject*                   pOwner      = getOwner();
         const GameObjectManager*            pManager    = findManager();
-        const SceneComponent*               pScene      = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent*               pScene      = findOwnerScene();
         const CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
         const GameObject*                   pGun        = ( pAppearance != nullptr && pManager != nullptr ) ? pManager->resolveGameObject( pAppearance->findSlotPartObject( hashed_string( "MainHand" ) ) ) : nullptr;
         const SceneComponent*               pGunScene   = pGun != nullptr ? pGun->getPrimarySceneComponent() : nullptr;

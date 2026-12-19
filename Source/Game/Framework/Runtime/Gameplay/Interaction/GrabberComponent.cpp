@@ -135,7 +135,7 @@ namespace sw
     {
         GameObject*              pOwner   = getOwner();
         const GameObjectManager* pManager = findManager();
-        const SceneComponent*    pSelf    = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent*    pSelf    = findOwnerScene();
         if ( pManager == nullptr || pSelf == nullptr )
             return nullptr;
         // 후보는 태그 색인에서만 모은다(씬을 훑지 않는다 — 포탑 · 상호작용 고르기와 같다).
@@ -161,8 +161,7 @@ namespace sw
     {
         if ( isHolding() )
         {
-            const GameObject*     pOwner  = getOwner();
-            const SceneComponent* pSelf   = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+            const SceneComponent* pSelf   = findOwnerScene();
             const float3          forward = pSelf != nullptr ? float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pSelf->getWorldMatrix() ).normalize() : float3{};
             return throwHeld( forward * _throwSpeed );
         }

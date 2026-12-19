@@ -6,7 +6,6 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -58,9 +57,7 @@ namespace sw
             }
             case XMLRootStatus::RootMissing:
             {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "root element <%#> is missing", pRootName );
-                addError( "Character.RootMissing", message );
+                _issues.addError( "Character.RootMissing", "root element <%#> is missing", pRootName );
                 return false;
             }
         }
@@ -88,9 +85,7 @@ namespace sw
         (void)node.collectUnknownAttributes( ppKnown, static_cast<uint32>( knownCount ), listUnknown ); // 수는 목록이 말한다
         for ( const utf8* pName : listUnknown )
         {
-            fixed_string<constant::buffer::kMax256> message;
-            message.assignFormatTruncated( "has unknown attribute '%#'", pName );
-            addError( "Character.UnknownAttribute", node, message );
+            addError( "Character.UnknownAttribute", node, "has unknown attribute '%#'", pName );
         }
     }
 

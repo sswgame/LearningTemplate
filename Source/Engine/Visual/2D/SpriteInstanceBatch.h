@@ -10,11 +10,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 
 namespace sw
 {
-    class AssetManager;
     class Component;
     class GameObjectManager;
     class MeshInstanceBatch;
@@ -97,11 +97,10 @@ namespace sw
         static float4x4 makeQuadWorld( const float3& center, float32 width, float32 height );
 
     private:
+        MaterialCache::Lease          _materialLease; ///< 배치가 그리는 머티리얼. 배치보다 먼저 선언해 배치가 먼저 사라진다
         unique_ptr<MeshInstanceBatch> _batch;
-        const Component*              _pOwnerComponent;      ///< 든 컴포넌트(빌림). 배치를 다시 만들어도 넘깁니다
-        PrimitiveRenderFlags          _renderFlags;          ///< 주인이 넘긴 패스 · 레이어 값. 배치를 다시 만들어도 넘깁니다
-        AssetManager*                 _pAssetManager;        ///< `initialize` 가 매니저에서 받은 에셋 매니저(빌림). 머티리얼을 잡고 놓는 곳입니다
-        hashed_string                 _acquiredMaterialPath; ///< 캐시에서 잡은 머티리얼 경로입니다. 비어 있으면 잡은 것이 없습니다
-        uint32                        _sortKey;              ///< 항목 모두의 투명 정렬 키(0 = 기본). 배치를 다시 만들어도 남습니다
+        const Component*              _pOwnerComponent; ///< 든 컴포넌트(빌림). 배치를 다시 만들어도 넘깁니다
+        PrimitiveRenderFlags          _renderFlags;     ///< 주인이 넘긴 패스 · 레이어 값. 배치를 다시 만들어도 넘깁니다
+        uint32                        _sortKey;         ///< 항목 모두의 투명 정렬 키(0 = 기본). 배치를 다시 만들어도 남습니다
     };
 } // namespace sw

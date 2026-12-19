@@ -25,6 +25,7 @@
     #include "Core/Memory/Memory.h"
     #include "Core/String/StringUtil.h"
 
+    #include "Engine/Base/EngineSubsystems.h"
     #include "Engine/UI/Accessibility/ATSPIMapping.h"
     #include "Engine/UI/Accessibility/UIAccessibilityActions.h"
     #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
@@ -182,7 +183,6 @@ namespace sw
                 : _ui{ ui }
                 , _window{ window }
                 , _bReaderOn{ SW_FALSE }
-                , _bSnapshotValid{ SW_FALSE }
             {
             }
 
@@ -262,11 +262,7 @@ namespace sw
 
             bool isClientActive() const override { return _bReaderOn; }
 
-            void onUIUpdated() override
-            {
-                _bSnapshotValid = SW_FALSE;
-                poll();
-            }
+            void onUIUpdated() override { poll(); }
 
             void notifyFocusChanged( const UIAccessibleFocus& previous, const UIAccessibleFocus& current ) override
             {
@@ -317,16 +313,8 @@ namespace sw
                 return false;
             }
 
-            /** @brief 지금 접근성 트리입니다(UI 가 갱신된 뒤 처음 물으면 새로 뽑는다). */
-            const UIAccessibilitySnapshot* findSnapshot()
-            {
-                if ( _bSnapshotValid == false )
-                {
-                    UIAccessibilitySubsystem::populateSnapshot( _ui, _snapshot );
-                    _bSnapshotValid = SW_TRUE;
-                }
-                return &_snapshot;
-            }
+            /** @brief 지금 접근성 트리입니다(접근성 서비스의 캐시, `UIAccessibilitySubsystem::acquireSnapshot`). */
+            const UIAccessibilitySnapshot* findSnapshot() const { return &engine::getSubsystem<UIAccessibilitySubsystem>().acquireSnapshot(); }
 
             [[nodiscard]] bool readScreenReaderEnabled()
             {
@@ -450,6 +438,23 @@ namespace sw
                 return DBUS_HANDLER_RESULT_HANDLED;
             }
 
+            /**
+             * @brief 요청 @p pCall 의 메서드 응답을 만들어 @p fill( DBusMessageIter* ) 로 값을 덧붙이고 보낸 뒤 놓습니다.
+             * @details @p fill 이 false 면 응답을 버리고 오류 @p pErrorName(@p pErrorText)으로 답한다. 응답 만들기 · 보내기 · 놓기를 한 곳에 둬 새는 메시지가 없게 한다.
+             */
+            template <typename TFill>
+            DBusHandlerResult replyWith( DBusMessage* pCall, TFill&& fill, const utf8* pErrorName = DBUS_ERROR_UNKNOWN_METHOD, const utf8* pErrorText = "unsupported method" )
+            {
+                DBusMessage*    pRep = dbus_message_new_method_return( pCall );
+                DBusMessageIter iter;
+                dbus_message_iter_init_append( pRep, &iter );
+                const bool bOk = fill( &iter );
+                if ( bOk )
+                    dbus_connection_send( _pBus, pRep, nullptr );
+                dbus_message_unref( pRep );
+                return bOk ? DBUS_HANDLER_RESULT_HANDLED : replyError( pCall, pErrorName, pErrorText );
+            }
+
             /** @brief 객체 경로가 가리키는 대상입니다. 루트나 지금 있는 노드가 아니면 false(사라진 위젯). */
             [[nodiscard]] bool resolve( const utf8* pPath, Target& outTarget )
             {
@@ -471,18 +476,7 @@ namespace sw
                 return true;
             }
 
-            vector<uint32> listChildren( const Target& target )
-            {
-                vector<uint32>                 list;
-                const UIAccessibilitySnapshot* pSnapshot = findSnapshot();
-                const optional<uint32>         parent    = target._bRoot ? nullopt : optional<uint32>( target._node );
-                for ( size_t index = 0; index < pSnapshot->_listNode.size(); ++index )
-                {
-                    if ( pSnapshot->_listNode[index]._parent == parent )
-                        list.push_back( static_cast<uint32>( index ) );
-                }
-                return list;
-            }
+            vector<uint32> listChildren( const Target& target ) const { return findSnapshot()->collectChildren( target._bRoot ? nullopt : optional<uint32>( target._node ) ); }
 
             void appendNodeRef( DBusMessageIter* pIter, uint32 node )
             {
@@ -582,14 +576,8 @@ namespace sw
                     const utf8* pName  = nullptr;
                     if ( dbus_message_get_args( pMessage, nullptr, DBUS_TYPE_STRING, &pIface, DBUS_TYPE_STRING, &pName, DBUS_TYPE_INVALID ) == FALSE )
                         return replyError( pMessage, DBUS_ERROR_INVALID_ARGS, "Get(interface, name)" );
-                    DBusMessage*    pRep = dbus_message_new_method_return( pMessage );
-                    DBusMessageIter iter;
-                    dbus_message_iter_init_append( pRep, &iter );
-                    const bool bFound = appendProperty( &iter, pIface, pName, target );
-                    if ( bFound )
-                        dbus_connection_send( _pBus, pRep, nullptr );
-                    dbus_message_unref( pRep );
-                    return bFound ? DBUS_HANDLER_RESULT_HANDLED : replyError( pMessage, DBUS_ERROR_UNKNOWN_PROPERTY, "no such property" );
+                    return replyWith( pMessage, [&]( DBusMessageIter* pIter )
+                    { return appendProperty( pIter, pIface, pName, target ); }, DBUS_ERROR_UNKNOWN_PROPERTY, "no such property" );
                 }
                 if ( member == "Set" )
                 {
@@ -613,116 +601,98 @@ namespace sw
                     const AccessibleNode& node = getNodeOf( target );
                     if ( UIAccessibilityActions::setRangeValue( _ui, node._screen, node._widget, static_cast<float32>( value ) ) == false )
                         return replyError( pMessage, DBUS_ERROR_FAILED, "the widget did not take the value" );
-                    return sendEmptyReturn( pMessage );
+                    return replyWith( pMessage, []( DBusMessageIter* )
+                    { return true; } );
                 }
                 return replyError( pMessage, DBUS_ERROR_UNKNOWN_METHOD, "only Properties.Get and Properties.Set are implemented" );
             }
 
-            DBusHandlerResult sendEmptyReturn( DBusMessage* pMessage )
-            {
-                DBusMessage* pRep = dbus_message_new_method_return( pMessage );
-                dbus_connection_send( _pBus, pRep, nullptr );
-                dbus_message_unref( pRep );
-                return DBUS_HANDLER_RESULT_HANDLED;
-            }
-
             DBusHandlerResult handleAccessible( DBusMessage* pMessage, const string& member, const Target& target )
             {
-                DBusMessage*    pRep = dbus_message_new_method_return( pMessage );
-                DBusMessageIter iter;
-                dbus_message_iter_init_append( pRep, &iter );
-                const AccessibleRole role = target._bRoot ? AccessibleRole::Group : getNodeOf( target )._info._role;
-                bool                 bOk  = true;
-                if ( member == "GetRole" )
+                return replyWith( pMessage, [&]( DBusMessageIter* pIter )
                 {
-                    appendUint( &iter, target._bRoot ? kRoleApp : ATSPIMapping::getRole( role ) );
-                }
-                else if ( member == "GetRoleName" || member == "GetLocalizedRoleName" )
-                {
-                    appendString( &iter, target._bRoot ? "application" : ATSPIMapping::getRoleName( role ) );
-                }
-                else if ( member == "GetState" )
-                {
-                    const ATSPIStateSet set = ATSPIMapping::makeStateSet( role, target._bRoot ? 0u : getNodeOf( target )._info._states );
-                    DBusMessageIter     array;
-                    dbus_message_iter_open_container( &iter, DBUS_TYPE_ARRAY, "u", &array );
-                    appendUint( &array, set._word[0] );
-                    appendUint( &array, set._word[1] );
-                    dbus_message_iter_close_container( &iter, &array );
-                }
-                else if ( member == "GetChildren" || member == "GetChildAtIndex" )
-                {
-                    const vector<uint32> children = ( target._bRoot || getNodeOf( target )._info._bLeaf == false ) ? listChildren( target ) : vector<uint32>{};
-                    if ( member == "GetChildren" )
+                    DBusMessageIter&     iter = *pIter;
+                    const AccessibleRole role = target._bRoot ? AccessibleRole::Group : getNodeOf( target )._info._role;
+                    bool                 bOk  = true;
+                    if ( member == "GetRole" )
+                    {
+                        appendUint( &iter, target._bRoot ? kRoleApp : ATSPIMapping::getRole( role ) );
+                    }
+                    else if ( member == "GetRoleName" || member == "GetLocalizedRoleName" )
+                    {
+                        appendString( &iter, target._bRoot ? "application" : ATSPIMapping::getRoleName( role ) );
+                    }
+                    else if ( member == "GetState" )
+                    {
+                        const ATSPIStateSet set = ATSPIMapping::makeStateSet( role, target._bRoot ? 0u : getNodeOf( target )._info._states );
+                        DBusMessageIter     array;
+                        dbus_message_iter_open_container( &iter, DBUS_TYPE_ARRAY, "u", &array );
+                        appendUint( &array, set._word[0] );
+                        appendUint( &array, set._word[1] );
+                        dbus_message_iter_close_container( &iter, &array );
+                    }
+                    else if ( member == "GetChildren" || member == "GetChildAtIndex" )
+                    {
+                        const vector<uint32> children = ( target._bRoot || getNodeOf( target )._info._bLeaf == false ) ? listChildren( target ) : vector<uint32>{};
+                        if ( member == "GetChildren" )
+                        {
+                            DBusMessageIter array;
+                            dbus_message_iter_open_container( &iter, DBUS_TYPE_ARRAY, "(so)", &array );
+                            for ( const uint32 child : children )
+                            {
+                                appendNodeRef( &array, child );
+                            }
+                            dbus_message_iter_close_container( &iter, &array );
+                        }
+                        else
+                        {
+                            dbus_int32_t index = constant::invalid_index::kInt32;
+                            dbus_message_get_args( pMessage, nullptr, DBUS_TYPE_INT32, &index, DBUS_TYPE_INVALID );
+                            if ( 0 <= index && index < static_cast<dbus_int32_t>( children.size() ) )
+                                appendNodeRef( &iter, children[static_cast<size_t>( index )] );
+                            else
+                                bOk = false;
+                        }
+                    }
+                    else if ( member == "GetIndexInParent" )
+                    {
+                        int32 position = constant::invalid_index::kInt32; // AT-SPI 규약: 부모가 없으면 -1
+                        if ( target._bRoot == false )
+                            position = static_cast<int32>( findSnapshot()->findIndexInParent( target._node ) );
+                        appendInt( &iter, position );
+                    }
+                    else if ( member == "GetAttributes" )
                     {
                         DBusMessageIter array;
-                        dbus_message_iter_open_container( &iter, DBUS_TYPE_ARRAY, "(so)", &array );
-                        for ( const uint32 child : children )
-                        {
-                            appendNodeRef( &array, child );
-                        }
+                        dbus_message_iter_open_container( &iter, DBUS_TYPE_ARRAY, "{ss}", &array );
+                        dbus_message_iter_close_container( &iter, &array );
+                    }
+                    else if ( member == "GetApplication" )
+                    {
+                        appendRef( &iter, _busName, kRootPath );
+                    }
+                    else if ( member == "GetInterfaces" )
+                    {
+                        DBusMessageIter array;
+                        dbus_message_iter_open_container( &iter, DBUS_TYPE_ARRAY, "s", &array );
+                        appendString( &array, kIfaceAcc );
+                        if ( target._bRoot )
+                            appendString( &array, kIfaceApp );
+                        const uint32 bits = target._bRoot ? 0u : ATSPIMapping::getInterfaces( role );
+                        if ( ( bits & ATSPIInterface::kComponent ) != 0 )
+                            appendString( &array, kIfaceComp );
+                        if ( ( bits & ATSPIInterface::kAction ) != 0 )
+                            appendString( &array, kIfaceAction );
+                        if ( ( bits & ATSPIInterface::kValue ) != 0 )
+                            appendString( &array, kIfaceValue );
                         dbus_message_iter_close_container( &iter, &array );
                     }
                     else
                     {
-                        dbus_int32_t index = constant::invalid_index::kInt32;
-                        dbus_message_get_args( pMessage, nullptr, DBUS_TYPE_INT32, &index, DBUS_TYPE_INVALID );
-                        if ( 0 <= index && index < static_cast<dbus_int32_t>( children.size() ) )
-                            appendNodeRef( &iter, children[static_cast<size_t>( index )] );
-                        else
-                            bOk = false;
+                        bOk = false;
                     }
-                }
-                else if ( member == "GetIndexInParent" )
-                {
-                    int32 position = constant::invalid_index::kInt32; // AT-SPI 규약: 부모가 없으면 -1
-                    if ( target._bRoot == false )
-                    {
-                        const optional<uint32>&        parent    = getNodeOf( target )._parent;
-                        int32                          count     = 0;
-                        const UIAccessibilitySnapshot* pSnapshot = findSnapshot();
-                        for ( uint32 index = 0; index < target._node; ++index )
-                        {
-                            count += pSnapshot->_listNode[index]._parent == parent ? 1 : 0;
-                        }
-                        position = count;
-                    }
-                    appendInt( &iter, position );
-                }
-                else if ( member == "GetAttributes" )
-                {
-                    DBusMessageIter array;
-                    dbus_message_iter_open_container( &iter, DBUS_TYPE_ARRAY, "{ss}", &array );
-                    dbus_message_iter_close_container( &iter, &array );
-                }
-                else if ( member == "GetApplication" )
-                {
-                    appendRef( &iter, _busName, kRootPath );
-                }
-                else if ( member == "GetInterfaces" )
-                {
-                    DBusMessageIter array;
-                    dbus_message_iter_open_container( &iter, DBUS_TYPE_ARRAY, "s", &array );
-                    appendString( &array, kIfaceAcc );
-                    if ( target._bRoot )
-                        appendString( &array, kIfaceApp );
-                    const uint32 bits = target._bRoot ? 0u : ATSPIMapping::getInterfaces( role );
-                    if ( ( bits & ATSPIInterface::kComponent ) != 0 )
-                        appendString( &array, kIfaceComp );
-                    if ( ( bits & ATSPIInterface::kAction ) != 0 )
-                        appendString( &array, kIfaceAction );
-                    if ( ( bits & ATSPIInterface::kValue ) != 0 )
-                        appendString( &array, kIfaceValue );
-                    dbus_message_iter_close_container( &iter, &array );
-                }
-                else
-                {
-                    bOk = false;
-                }
-                if ( bOk )
-                    dbus_connection_send( _pBus, pRep, nullptr );
-                dbus_message_unref( pRep );
-                return bOk ? DBUS_HANDLER_RESULT_HANDLED : replyError( pMessage, DBUS_ERROR_UNKNOWN_METHOD, "unsupported Accessible method or index" );
+                    return bOk;
+                }, DBUS_ERROR_UNKNOWN_METHOD, "unsupported Accessible method or index" );
             }
 
             /** @brief 창 클라이언트 원점의 화면 좌표입니다. X11 창만 알 수 있고(`XTranslateCoordinates`) 나머지는 0, 0 을 둡니다. */
@@ -748,13 +718,11 @@ namespace sw
                 const AccessibleNode& node = getNodeOf( target );
                 if ( member == "GrabFocus" )
                 {
-                    DBusMessage*    pRep = dbus_message_new_method_return( pMessage );
-                    DBusMessageIter iter;
-                    dbus_message_iter_init_append( pRep, &iter );
-                    appendBool( &iter, UIAccessibilityActions::focus( _ui, node._screen, node._widget ) );
-                    dbus_connection_send( _pBus, pRep, nullptr );
-                    dbus_message_unref( pRep );
-                    return DBUS_HANDLER_RESULT_HANDLED;
+                    return replyWith( pMessage, [&]( DBusMessageIter* pIter )
+                    {
+                        appendBool( pIter, UIAccessibilityActions::focus( _ui, node._screen, node._widget ) );
+                        return true;
+                    } );
                 }
                 // 사각형은 게임 창 클라이언트 픽셀이다(UI 배율 · 게임 뷰 자리를 옮긴 값 — `UIViewport::toClientRect`). 요청의 좌표계가 화면(ATSPI_COORD_TYPE_SCREEN = 0)이면 창 클라이언트의 화면 위치를 더한다(확대기 · 강조 상자가 맞는다).
                 // 창 좌표(1) · 부모 좌표(2, 최상위 노드는 창과 같다)는 그대로 둔다. X11 이 아니면(Wayland 는 클라이언트에 전역 좌표를 주지 않는다) 원점 0 이다.
@@ -764,41 +732,39 @@ namespace sw
                 int32 originY = 0;
                 if ( coordType == 0 && member != "GetSize" )
                     readWindowOrigin( originX, originY );
-                const float4    client = _ui.getViewport().toClientRect( node._bounds );
-                const int32     x      = static_cast<int32>( client._x ) + originX;
-                const int32     y      = static_cast<int32>( client._y ) + originY;
-                const int32     w      = static_cast<int32>( client._z );
-                const int32     h      = static_cast<int32>( client._w );
-                DBusMessage*    pRep   = dbus_message_new_method_return( pMessage );
-                DBusMessageIter iter;
-                dbus_message_iter_init_append( pRep, &iter );
-                bool bOk = true;
-                if ( member == "GetExtents" )
+                const float4 client = _ui.getViewport().toClientRect( node._bounds );
+                const int32  x      = static_cast<int32>( client._x ) + originX;
+                const int32  y      = static_cast<int32>( client._y ) + originY;
+                const int32  w      = static_cast<int32>( client._z );
+                const int32  h      = static_cast<int32>( client._w );
+                return replyWith( pMessage, [&]( DBusMessageIter* pIter )
                 {
-                    DBusMessageIter sub;
-                    dbus_message_iter_open_container( &iter, DBUS_TYPE_STRUCT, nullptr, &sub );
-                    appendInt( &sub, x );
-                    appendInt( &sub, y );
-                    appendInt( &sub, w );
-                    appendInt( &sub, h );
-                    dbus_message_iter_close_container( &iter, &sub );
-                }
-                else if ( member == "GetPosition" || member == "GetSize" )
-                {
-                    DBusMessageIter sub;
-                    dbus_message_iter_open_container( &iter, DBUS_TYPE_STRUCT, nullptr, &sub );
-                    appendInt( &sub, member == "GetPosition" ? x : w );
-                    appendInt( &sub, member == "GetPosition" ? y : h );
-                    dbus_message_iter_close_container( &iter, &sub );
-                }
-                else
-                {
-                    bOk = false;
-                }
-                if ( bOk )
-                    dbus_connection_send( _pBus, pRep, nullptr );
-                dbus_message_unref( pRep );
-                return bOk ? DBUS_HANDLER_RESULT_HANDLED : replyError( pMessage, DBUS_ERROR_UNKNOWN_METHOD, "unsupported Component method" );
+                    DBusMessageIter& iter = *pIter;
+                    bool             bOk  = true;
+                    if ( member == "GetExtents" )
+                    {
+                        DBusMessageIter sub;
+                        dbus_message_iter_open_container( &iter, DBUS_TYPE_STRUCT, nullptr, &sub );
+                        appendInt( &sub, x );
+                        appendInt( &sub, y );
+                        appendInt( &sub, w );
+                        appendInt( &sub, h );
+                        dbus_message_iter_close_container( &iter, &sub );
+                    }
+                    else if ( member == "GetPosition" || member == "GetSize" )
+                    {
+                        DBusMessageIter sub;
+                        dbus_message_iter_open_container( &iter, DBUS_TYPE_STRUCT, nullptr, &sub );
+                        appendInt( &sub, member == "GetPosition" ? x : w );
+                        appendInt( &sub, member == "GetPosition" ? y : h );
+                        dbus_message_iter_close_container( &iter, &sub );
+                    }
+                    else
+                    {
+                        bOk = false;
+                    }
+                    return bOk;
+                }, DBUS_ERROR_UNKNOWN_METHOD, "unsupported Component method" );
             }
 
             DBusHandlerResult handleAction( DBusMessage* pMessage, const string& member, const Target& target )
@@ -808,22 +774,20 @@ namespace sw
                 const AccessibleNode& node  = getNodeOf( target );
                 dbus_int32_t          index = constant::invalid_index::kInt32;
                 dbus_message_get_args( pMessage, nullptr, DBUS_TYPE_INT32, &index, DBUS_TYPE_INVALID );
-                DBusMessage*    pRep = dbus_message_new_method_return( pMessage );
-                DBusMessageIter iter;
-                dbus_message_iter_init_append( pRep, &iter );
-                bool bOk = true;
-                if ( member == "DoAction" )
-                    appendBool( &iter, index == 0 && UIAccessibilityActions::invoke( _ui, node._screen, node._widget ) );
-                else if ( member == "GetName" )
-                    appendString( &iter, index == 0 ? "click" : "" );
-                else if ( member == "GetDescription" || member == "GetKeyBinding" )
-                    appendString( &iter, "" );
-                else
-                    bOk = false;
-                if ( bOk )
-                    dbus_connection_send( _pBus, pRep, nullptr );
-                dbus_message_unref( pRep );
-                return bOk ? DBUS_HANDLER_RESULT_HANDLED : replyError( pMessage, DBUS_ERROR_UNKNOWN_METHOD, "unsupported Action method" );
+                return replyWith( pMessage, [&]( DBusMessageIter* pIter )
+                {
+                    DBusMessageIter& iter = *pIter;
+                    bool             bOk  = true;
+                    if ( member == "DoAction" )
+                        appendBool( &iter, index == 0 && UIAccessibilityActions::invoke( _ui, node._screen, node._widget ) );
+                    else if ( member == "GetName" )
+                        appendString( &iter, index == 0 ? "click" : "" );
+                    else if ( member == "GetDescription" || member == "GetKeyBinding" )
+                        appendString( &iter, "" );
+                    else
+                        bOk = false;
+                    return bOk;
+                }, DBUS_ERROR_UNKNOWN_METHOD, "unsupported Action method" );
             }
 
             DBusHandlerResult handle( DBusMessage* pMessage )
@@ -851,26 +815,22 @@ namespace sw
                     return handleAction( pMessage, member, target );
                 if ( iface == "org.freedesktop.DBus.Introspectable" && member == "Introspect" )
                 {
-                    DBusMessage*    pRep = dbus_message_new_method_return( pMessage );
-                    DBusMessageIter iter;
-                    dbus_message_iter_init_append( pRep, &iter );
-                    appendString( &iter, "<node/>" );
-                    dbus_connection_send( _pBus, pRep, nullptr );
-                    dbus_message_unref( pRep );
-                    return DBUS_HANDLER_RESULT_HANDLED;
+                    return replyWith( pMessage, [&]( DBusMessageIter* pIter )
+                    {
+                        appendString( pIter, "<node/>" );
+                        return true;
+                    } );
                 }
                 return replyError( pMessage, DBUS_ERROR_UNKNOWN_METHOD, "unsupported interface" );
             }
 
         private:
-            UISubsystem&            _ui;
-            GenericWindow&          _window;
-            DBusConnection*         _pSession{ nullptr }; ///< 세션 버스(접근성 버스 주소와 스크린 리더 켜짐 신호를 받는다)
-            DBusConnection*         _pBus{ nullptr };     ///< 접근성 버스(객체를 내보내는 연결)
-            string                  _busName{};           ///< 접근성 버스에서의 이 앱 고유 이름
-            uint8                   _bReaderOn      : 1;
-            uint8                   _bSnapshotValid : 1;
-            UIAccessibilitySnapshot _snapshot{};
+            UISubsystem&    _ui;
+            GenericWindow&  _window;
+            DBusConnection* _pSession{ nullptr }; ///< 세션 버스(접근성 버스 주소와 스크린 리더 켜짐 신호를 받는다)
+            DBusConnection* _pBus{ nullptr };     ///< 접근성 버스(객체를 내보내는 연결)
+            string          _busName{};           ///< 접근성 버스에서의 이 앱 고유 이름
+            uint8           _bReaderOn : 1;
         };
     } // namespace
 

@@ -76,12 +76,8 @@ namespace sw
         float32 getHeightAt( float32 x, float32 z ) const;
         /** @brief 월드 (@p x, @p z) 가 든 칸의 젖음(0..1)입니다. 창 밖은 0 이다. */
         float32 getWetnessAt( float32 x, float32 z ) const;
-        /** @brief 높이가 0 이 아닌 칸 수입니다. */
-        uint32 countActiveTexels() const;
         /** @brief 젖음이 0 이 아닌 칸 수입니다. */
         uint32 countWetTexels() const;
-        /** @brief 가장 깊은 꺼짐(m, 0 이상)입니다. */
-        float32 computeMaxDepth() const;
         /** @brief 월드 (@p centerX, @p centerZ) 둘레 한 변 2 × @p halfSize 정사각형 안에서 가장 깊은 꺼짐(m, 0 이상)입니다(창 밖 칸은 0). */
         float32 computeMaxDepthNear( float32 centerX, float32 centerZ, float32 halfSize ) const;
 
@@ -103,8 +99,18 @@ namespace sw
         float2 getOrigin() const;
 
     private:
+        friend struct SurfaceDeformGridTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
+
         /** @brief 메우기 한 번의 작업입니다(정의는 .cpp). */
         struct FillJob;
+        /** @brief 칸 하나입니다. 네 값을 늘 함께 비우고 · 옮기고 · 메운다. */
+        struct Texel
+        {
+            float32 _height{ 0.0f };    ///< 지면 기준 높이(m)
+            float32 _fillSpeed{ 0.0f }; ///< 마지막으로 바꾼 도장의 메워지는 속도(m/s)
+            float32 _wet{ 0.0f };       ///< 젖음(0..1)
+            float32 _drySpeed{ 0.0f };  ///< 마지막으로 적신 자국의 마르는 속도(젖음/초)
+        };
 
         /** @brief 월드 x(또는 z)를 월드 칸 번호로 바꿉니다(칸 경계는 텍셀 크기의 배수). */
         int32 toWorldCell( float32 world ) const;
@@ -114,18 +120,17 @@ namespace sw
         uint32 toIndex( uint32 x, uint32 z ) const;
         /** @brief 월드 (@p x, @p z) 가 든 칸 번호입니다. 창 밖이면 false 입니다. */
         [[nodiscard]] bool findIndexAt( float32 x, float32 z, uint32& outIndex ) const;
+        /** @brief 월드 (@p centerX, @p centerZ) 둘레 @p reach m 를 덮는 창 안 칸 사각형입니다. 창과 겹치지 않으면 빈 사각형입니다. */
+        TexelRect computeReachRect( float32 centerX, float32 centerZ, float32 reach ) const;
 
     private:
-        vector<float32> _listHeight;    ///< 칸마다 지면 기준 높이(m)
-        vector<float32> _listFillSpeed; ///< 칸마다 마지막으로 바꾼 도장의 메워지는 속도(m/s)
-        vector<float32> _listWet;       ///< 칸마다 젖음(0..1)
-        vector<float32> _listDrySpeed;  ///< 칸마다 마지막으로 적신 자국의 마르는 속도(젖음/초)
-        uint32          _resolution;
-        float32         _extent;
-        float32         _texelSize;
-        int32           _originCellX; ///< 창의 최소 모서리가 든 월드 칸
-        int32           _originCellZ;
-        TexelRect       _activeRect; ///< 높이가 0 이 아닌 칸을 모두 품는 사각형
-        TexelRect       _dirtyRect;  ///< 지난번 보낸 뒤 바뀐 칸
+        vector<Texel> _listTexel;
+        uint32        _resolution;
+        float32       _extent;
+        float32       _texelSize;
+        int32         _originCellX; ///< 창의 최소 모서리가 든 월드 칸
+        int32         _originCellZ;
+        TexelRect     _activeRect; ///< 높이가 0 이 아닌 칸을 모두 품는 사각형
+        TexelRect     _dirtyRect;  ///< 지난번 보낸 뒤 바뀐 칸
     };
 } // namespace sw

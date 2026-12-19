@@ -244,13 +244,8 @@ namespace sw
                 upload._width            = rect._width;
                 upload._height           = rect._height;
                 upload._pageSize         = static_cast<uint16>( _layout._pageSize );
-                const size_t texelBytes  = getBytesPerTexel();
-                upload._bytes.resize( static_cast<size_t>( rect._width ) * rect._height * texelBytes );
-                for ( uint32 row = 0; row < rect._height; ++row )
-                {
-                    const uint8* pSource = page._bytes.data() + ( ( static_cast<size_t>( rect._y ) + row ) * _layout._pageSize + rect._x ) * texelBytes;
-                    Memory::copy( upload._bytes.data() + static_cast<size_t>( row ) * rect._width * texelBytes, pSource, static_cast<size_t>( rect._width ) * texelBytes );
-                }
+                upload._bytes.resize( static_cast<size_t>( rect._width ) * rect._height * getBytesPerTexel() );
+                read( rect, upload._bytes.data() );
             }
             page._listDirty.clear();
         }

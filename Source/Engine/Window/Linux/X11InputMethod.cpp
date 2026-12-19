@@ -27,11 +27,6 @@ namespace sw
         {
             static X11InputMethod& getSelf( XPointer pClient ) { return *reinterpret_cast<X11InputMethod*>( pClient ); }
 
-            /** @brief 제어 문자 구간(C0 · DEL · C1)의 경계 코드 포인트입니다 - 그 안은 글자가 아니다. */
-            static constexpr uint32 kFirstPrintable       = 0x20u;
-            static constexpr uint32 kDeleteCode           = 0x7Fu;
-            static constexpr uint32 kFirstLatin1Printable = 0xA0u;
-
             /** @brief xkbcommon 의 `xkb_keysym_to_utf32`(키심 → 코드 포인트, 0 은 글자 없음)입니다. */
             using KeySymToUTF32Fn = uint32_t ( * )( uint32_t );
 
@@ -331,8 +326,7 @@ namespace sw
         else if ( const X11InputMethodInternal::KeySymToUTF32Fn pKeySymToUTF32 = X11InputMethodInternal::findKeySymToUTF32() )
             codePoint = pKeySymToUTF32( static_cast<uint32_t>( sym ) ); // 옛 키심(키릴 · 그리스 · 히브리 등) - 표는 xkbcommon 이 든다
         // 제어 문자(Backspace 등의 키심)는 위 ASCII 길이 이미 다뤘다 - 여기 남은 0 · 제어 코드는 글자가 아니다.
-        const bool bHighControlCode = X11InputMethodInternal::kDeleteCode <= codePoint && codePoint < X11InputMethodInternal::kFirstLatin1Printable;
-        if ( codePoint < X11InputMethodInternal::kFirstPrintable || bHighControlCode )
+        if ( WindowTextInputEvent::isControlCodepoint( codePoint ) )
             return;
         string text;
         StringUtil::appendUTF8( text, codePoint );

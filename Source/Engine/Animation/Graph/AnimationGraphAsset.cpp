@@ -279,15 +279,12 @@ namespace sw
 
     bool AnimationGraphAsset::parsePoseNode( const XMLNode& poseNodeXML, AnimationGraphNode& inoutNode, ValidationContext& context )
     {
-        using Internal             = AnimationGraphAssetInternal;
-        auto [params, bParamsRead] = Internal::readElement<AnimationGraphPoseNodeParams>( poseNodeXML, context, Internal::kArrPoseNodeChild );
+        using Internal           = AnimationGraphAssetInternal;
+        auto [read, bParamsRead] = Internal::readElement<AnimationGraphPoseNodeDef>( poseNodeXML, context, Internal::kArrPoseNodeChild );
         if ( bParamsRead == false )
             return false;
         AnimationGraphPoseNodeDef& def     = inoutNode._poseNode;
-        def                                = AnimationGraphPoseNodeDef{};
-        def._type                          = params._type;
-        def._weightParameter               = params._weight;
-        def._mirrorAxis                    = params._mirrorAxis;
+        def                                = read;
         const AnimationPoseNodeType* pType = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( def._type );
         if ( pType == nullptr )
         {
@@ -303,11 +300,11 @@ namespace sw
         for ( const XMLNode sectionXML : poseNodeXML.findChild( "sections" ).children() )
         {
             auto [section, bSectionRead] = Internal::isTag( sectionXML, "section", "sections", context )
-                                             ? Internal::readLeafElement<AnimationGraphMontageSectionParams>( sectionXML, context )
-                                             : PropertyReadResult<AnimationGraphMontageSectionParams>{};
+                                             ? Internal::readLeafElement<AnimationMontageSection>( sectionXML, context )
+                                             : PropertyReadResult<AnimationMontageSection>{};
             if ( bSectionRead == false )
                 return false;
-            def._listSection.push_back( AnimationMontageSection{ section._name, section._start, section._next, section._branchParam, section._branch } );
+            def._listSection.push_back( section );
         }
 
         // 종류마다 요구하는 값은 그 종류의 계약이다(입력 수 · weight · 축 · 섹션 — 표가 정하고 어긴 까닭은 계약이 남긴다).
@@ -500,20 +497,13 @@ namespace sw
         bool bValid    = true;
         for ( const XMLNode linkXML : root.findChild( "links" ).children() )
         {
-            auto [params, bParamsRead] = Internal::isTag( linkXML, "link", "links", context ) ? Internal::readElement<AnimationGraphLinkParams>( linkXML, context, Internal::kArrLinkChild )
-                                                                                              : PropertyReadResult<AnimationGraphLinkParams>{};
+            auto [link, bParamsRead] = Internal::isTag( linkXML, "link", "links", context ) ? Internal::readElement<AnimationGraphLink>( linkXML, context, Internal::kArrLinkChild )
+                                                                                            : PropertyReadResult<AnimationGraphLink>{};
             if ( bParamsRead == false )
             {
                 bValid = false;
                 continue;
             }
-            AnimationGraphLink link{};
-            link._id        = params._id;
-            link._fromNode  = params._from;
-            link._toNode    = params._to;
-            link._blend     = params._blend;
-            link._blendMode = params._blendMode;
-            link._halfLife  = params._halfLife;
             if ( link._blendMode == AnimationBlendMode::Inertialization && link._halfLife <= Duration::zero() )
             {
                 context.addError( "AnimationGraphAsset.AnimationGraphLinkUses", "link %# uses Inertialization without a positive 'halfLife'", link._id );
@@ -547,18 +537,6 @@ namespace sw
             _listLink.push_back( link );
         }
         return bValid;
-    }
-
-    void AnimationGraphAsset::clear()
-    {
-        _listParameter.clear();
-        _listNode.clear();
-        _listLink.clear();
-        _listBoneMask.clear();
-        _listLayer.clear();
-        _listComment.clear();
-        _entryNode.clear();
-        _baseID.clear();
     }
 
     bool AnimationGraphAsset::parseComments( const XMLNode& root, ValidationContext& context )
@@ -643,43 +621,32 @@ namespace sw
         bool bValid    = true;
         for ( const XMLNode layerXML : root.findChild( "layers" ).children() )
         {
-            auto [params, bParamsRead] = Internal::isTag( layerXML, "layer", "layers", context ) ? Internal::readLeafElement<AnimationGraphLayerParams>( layerXML, context )
-                                                                                                 : PropertyReadResult<AnimationGraphLayerParams>{};
+            auto [layer, bParamsRead] = Internal::isTag( layerXML, "layer", "layers", context ) ? Internal::readLeafElement<AnimationGraphLayerDef>( layerXML, context )
+                                                                                                : PropertyReadResult<AnimationGraphLayerDef>{};
             if ( bParamsRead == false )
             {
                 bValid = false;
                 continue;
             }
-            const bool bNewName   = params._name.empty() == false && findLayer( params._name ) == nullptr;
-            const bool bOneSource = params._clip.empty() != params._slot.empty();
+            const bool bNewName   = layer._name.empty() == false && findLayer( layer._name ) == nullptr;
+            const bool bOneSource = layer._clipName.empty() != layer._slotName.empty();
             if ( bNewName == false || bOneSource == false )
             {
-                context.addError( "AnimationGraphAsset.AnimationGraphRepeatsLayer", "layer '%#' needs exactly one of 'clip' and 'slot' (one of the other kind over a base layer needs _op=\"Replace\") and a 'name' no other layer has", params._name.c_str() );
+                context.addError( "AnimationGraphAsset.AnimationGraphRepeatsLayer", "layer '%#' needs exactly one of 'clip' and 'slot' (one of the other kind over a base layer needs _op=\"Replace\") and a 'name' no other layer has", layer._name.c_str() );
                 bValid = false;
                 continue;
             }
-            if ( params._mask.empty() == false && findBoneMask( params._mask ) == nullptr )
+            if ( layer._maskName.empty() == false && findBoneMask( layer._maskName ) == nullptr )
             {
-                context.addError( "AnimationGraphAsset.AnimationGraphLayerNames", "layer '%#' names unknown bone mask '%#'", params._name.c_str(), params._mask.c_str() );
+                context.addError( "AnimationGraphAsset.AnimationGraphLayerNames", "layer '%#' names unknown bone mask '%#'", layer._name.c_str(), layer._maskName.c_str() );
                 bValid = false;
                 continue;
             }
-            if ( Internal::acceptLoopMode( params._loopMode, params._name.c_str(), context ) == false )
+            if ( Internal::acceptLoopMode( layer._loopMode, layer._name.c_str(), context ) == false )
             {
                 bValid = false;
                 continue;
             }
-            AnimationGraphLayerDef layer{};
-            layer._name            = params._name;
-            layer._clipName        = params._clip;
-            layer._slotName        = params._slot;
-            layer._maskName        = params._mask;
-            layer._weightParameter = params._weightParam;
-            layer._weight          = params._weight;
-            layer._halfLife        = params._halfLife;
-            layer._maxLODGrade     = params._maxLod;
-            layer._blend           = params._blend;
-            layer._loopMode        = params._loopMode;
             _listLayer.push_back( layer );
         }
         return bValid;
@@ -706,18 +673,7 @@ namespace sw
         const XMLNode layersXML = root.appendChild( "layers" );
         for ( const AnimationGraphLayerDef& layer : _listLayer )
         {
-            AnimationGraphLayerParams params;
-            params._name        = layer._name;
-            params._clip        = layer._clipName;
-            params._slot        = layer._slotName;
-            params._mask        = layer._maskName;
-            params._weightParam = layer._weightParameter;
-            params._weight      = layer._weight;
-            params._halfLife    = layer._halfLife;
-            params._maxLod      = layer._maxLODGrade;
-            params._blend       = layer._blend;
-            params._loopMode    = layer._loopMode;
-            XMLFields::writeProperties( layersXML.appendChild( "layer" ), params );
+            XMLFields::writeProperties( layersXML.appendChild( "layer" ), layer );
         }
     }
 
@@ -783,13 +739,9 @@ namespace sw
         }
         if ( node.hasPoseNode() )
         {
-            const AnimationGraphPoseNodeDef& def = node._poseNode;
-            AnimationGraphPoseNodeParams     poseNode;
-            poseNode._type            = def._type;
-            poseNode._weight          = def._weightParameter;
-            poseNode._mirrorAxis      = def._mirrorAxis;
-            const XMLNode poseNodeXML = nodeXML.appendChild( "pose_node" );
-            XMLFields::writeProperties( poseNodeXML, poseNode );
+            const AnimationGraphPoseNodeDef& def         = node._poseNode;
+            const XMLNode                    poseNodeXML = nodeXML.appendChild( "pose_node" );
+            XMLFields::writeProperties( poseNodeXML, def );
             const XMLNode inputsXML = poseNodeXML.appendChild( "inputs" );
             for ( const hashed_string& input : def._listInput )
             {
@@ -800,13 +752,7 @@ namespace sw
                 const XMLNode sectionsXML = poseNodeXML.appendChild( "sections" );
                 for ( const AnimationMontageSection& section : def._listSection )
                 {
-                    AnimationGraphMontageSectionParams sectionProperties;
-                    sectionProperties._name        = section._name;
-                    sectionProperties._start       = section._startSeconds;
-                    sectionProperties._next        = section._next;
-                    sectionProperties._branchParam = section._branchParameter;
-                    sectionProperties._branch      = section._branch;
-                    XMLFields::writeProperties( sectionsXML.appendChild( "section" ), sectionProperties );
+                    XMLFields::writeProperties( sectionsXML.appendChild( "section" ), section );
                 }
             }
         }
@@ -814,15 +760,8 @@ namespace sw
 
     void AnimationGraphAsset::writeLink( const XMLNode& linksXML, const AnimationGraphLink& link )
     {
-        AnimationGraphLinkParams params;
-        params._id            = link._id;
-        params._from          = link._fromNode;
-        params._to            = link._toNode;
-        params._blend         = link._blend;
-        params._blendMode     = link._blendMode;
-        params._halfLife      = link._halfLife;
         const XMLNode linkXML = linksXML.appendChild( "link" );
-        XMLFields::writeProperties( linkXML, params );
+        XMLFields::writeProperties( linkXML, link );
         if ( link._condition == AnimationConditionKind::Trigger )
         {
             AnimationGraphTriggerParams trigger;

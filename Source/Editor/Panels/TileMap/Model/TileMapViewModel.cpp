@@ -604,7 +604,7 @@ namespace sw::editor
             }
             case PaintLayer::Warp:
             {
-                // 빈 대상은 같은 맵 워프다(`TileWarpParams::_map`). 대상이 비었다고 지우면 집어 온 같은 맵 워프를 칠할 때 도리어 지워졌다.
+                // 빈 대상은 같은 맵 워프다(`TileWarpParams::_targetMap`). 대상이 비었다고 지우면 집어 온 같은 맵 워프를 칠할 때 도리어 지워졌다.
                 const vector<int2> listCell{
                     int2{ x, y }
                 };

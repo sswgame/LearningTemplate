@@ -30,7 +30,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
         FriendListScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
 
         /** @brief 문서 @p documentPath 로 화면을 열고 모델을 연결합니다. 문서를 열지 못하면 무효 핸들입니다. 모델이 한 번도 묻지 않았으면(`Idle`) 목록을 묻습니다. */

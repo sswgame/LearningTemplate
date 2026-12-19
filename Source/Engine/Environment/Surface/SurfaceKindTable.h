@@ -1,5 +1,5 @@
 /**
- * @file SurfaceKindTable.h
+ * @file Engine/Environment/Surface/SurfaceKindTable.h
  * @brief 표면 종류 표입니다. 바닥이 무엇인지(눈 · 모래 · 돌 · 물)와 그 표면이 하는 일(사건 반응 · 이동 계수 · 구름 저항 · 그립 · 지역 프로필)을 한 곳에 둡니다.
  * @details 표면 종류의 이름은 물리 재질 이름과 같다(`physicssettings.xml` 의 `_listMaterial`) — 콜라이더는 재질을, 지형 레이어는 그 레이어가 뜻하는 재질
  *          (`TerrainLayer::_physicsMaterial`)을, 물은 표의 `_waterKind` 를 낸다(`SurfaceSample`). 언리얼 `UPhysicalMaterial::SurfaceType` · 랜드스케이프 레이어의
@@ -207,6 +207,6 @@ namespace sw
         mutable bool                                    _bWetnessRequested{ false };
     };
 
-    /** @brief 표면 종류 표를 경로마다 한 벌 나눠 줍니다("surfacekinds", 인스턴스화는 `SurfaceKind.cpp`). */
+    /** @brief 표면 종류 표를 경로마다 한 벌 나눠 줍니다("surfacekinds", 인스턴스화는 `SurfaceKindTable.cpp`). */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, SurfaceKindTable );
 } // namespace sw

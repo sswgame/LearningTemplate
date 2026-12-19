@@ -75,7 +75,7 @@ namespace sw
     struct AutomationRunStatus;
 
     class CommandLine;
-    class IWindowTitleTarget;
+    class MainWindowSubsystem;
 
     /**
      * @class AutomationRunTitleTracker
@@ -95,12 +95,12 @@ namespace sw
         AutomationRunTitleTracker& operator=( const AutomationRunTitleTracker& ) = delete;
 
         /**
-         * @param pTitleTarget 제목을 거는 이음매(`MainWindowSubsystem::getTitleTarget`, 없으면 nullptr — 창 없는 실행)
+         * @param pTitleTarget 창이 붙은 주 창 서브시스템(창이 없으면 nullptr — 창 없는 실행)
          * @param pCommandLine 명령줄(벤치 인자를 읽는다. 없으면 nullptr)
          * @param backendName 지금 RHI 백엔드 이름(없으면 빈 글)
          * @param pRunStatus 돌고 있는 시나리오(없으면 nullptr — 벤치 요약이나 평소 제목)
          */
-        void onFrameEnd( IWindowTitleTarget* pTitleTarget, const CommandLine* pCommandLine, string_view backendName, const AutomationRunStatus* pRunStatus );
+        void onFrameEnd( MainWindowSubsystem* pTitleTarget, const CommandLine* pCommandLine, string_view backendName, const AutomationRunStatus* pRunStatus );
         /** @brief 처음 상태로 돌아가며 프레임마다 모은 제목 · 요약 글을 저장소까지 놓습니다. 세션이 엔진에서 떨어질 때 부릅니다(종료 누수 창이 닫히기 전 — 세션은 엔진보다 오래 산다). */
         void reset();
 

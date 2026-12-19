@@ -24,7 +24,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 전원까지 남은 발전기 수입니다. */
         void setRemainingGenerators( int32 value );

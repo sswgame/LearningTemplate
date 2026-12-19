@@ -23,8 +23,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
-        void            activateAbility( const AbilityEventData* pTriggerEvent ) override;
+        REFLECT_TYPE_INFO_OVERRIDE();
+        void activateAbility( const AbilityEventData* pTriggerEvent ) override;
     };
 } // namespace sw
 
@@ -40,8 +40,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
-        void            activateAbility( const AbilityEventData* pTriggerEvent ) override;
+        REFLECT_TYPE_INFO_OVERRIDE();
+        void activateAbility( const AbilityEventData* pTriggerEvent ) override;
     };
 } // namespace sw
 
@@ -58,8 +58,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
-        void            activateAbility( const AbilityEventData* pTriggerEvent ) override;
+        REFLECT_TYPE_INFO_OVERRIDE();
+        void activateAbility( const AbilityEventData* pTriggerEvent ) override;
 
     private:
         void handleDashFinished();

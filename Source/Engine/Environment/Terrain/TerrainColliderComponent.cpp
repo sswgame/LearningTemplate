@@ -180,8 +180,7 @@ namespace sw
             _listBuiltGeneration[chunkIndex] = listGeneration[chunkIndex];
             _chunkBuildCount.add();
             // 모두 구멍인 청크는 바디가 없다(무효 핸들로 남는다).
-            const bool bSolid = TerrainColliderComponent::makeChunkCollisionMesh( heightfield, layout, chunkIndex % layout._chunkCountX, chunkIndex / layout._chunkCountX,
-                                                                                  desc._listShape[0] );
+            const bool bSolid = TerrainColliderComponent::makeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._listShape[0] );
             // 높이를 고친 청크는 바디를 두고 셰이프만 간다 — 다시 만들면 그 청크에 서 있던 쌍마다 끝 → 시작이 난다(감사 S-4). 레이어 · 재질이 바뀌면
             // 속성 변경(`consumeRebuild`)이 바디를 먼저 놓아 이 길에 오지 않는다.
             const bool bReshaped = bSolid && body.isValid() && pScene->isBodyValid( body ) &&
@@ -225,14 +224,14 @@ namespace sw
             return;
         const TerrainHeightfield& heightfield = pTerrain->getHeightfield();
         const TerrainChunkLayout& layout      = pTerrain->getChunkLayout();
-        const uint32              chunkCount  = layout._chunkCountX * layout._chunkCountZ;
+        const uint32              chunkCount  = layout.getChunkCount();
         const optional<uint8>     layer       = physics.resolveLayer( _layer );
         if ( layer.has_value() == false )
             return; // 프로필 이름이 없거나 틀렸다(`resolveLayer` 가 알렸다)
         PhysicsBodyDesc3D desc = makeChunkBodyDesc( *layer, heightfield.getOrigin() );
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
-            if ( TerrainColliderComponent::makeChunkCollisionMesh( heightfield, layout, chunkIndex % layout._chunkCountX, chunkIndex / layout._chunkCountX, desc._listShape[0] ) )
+            if ( TerrainColliderComponent::makeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._listShape[0] ) )
                 outListBody.push_back( desc );
         }
     }

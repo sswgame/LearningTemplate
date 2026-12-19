@@ -12,11 +12,11 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Animation/Scene/AnimationPhaseTaskLink.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
@@ -92,7 +92,6 @@ namespace sw
         /** @brief 후처리 — 방향 각만큼 뼈를 돌립니다(워커). */
         void applyOrientation( SkeletalMeshComponent& skeletalMesh ) const;
         void linkToUnit();
-        void unlinkFromUnit();
 
     private:
         PROPERTY( Required, Category = "Stride", DisplayName = "Speed Curve", Tooltip = "Clip curve holding the authored movement speed (m/s)" )
@@ -106,8 +105,7 @@ namespace sw
         PROPERTY( Category = "Orientation", DisplayName = "Bones", Tooltip = "Bones turned around the character up axis and their share" )
         vector<LocomotionOrientationBone> _listOrientationBone{};
 
-        Subscription           _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
-        SkeletalMeshComponent* _pSkeletalMesh;         ///< 같은 오브젝트의 유닛(일을 건 곳 — 유닛이 사라지면 알려 준다)
+        AnimationPhaseTaskLink _phaseTaskLink; ///< 같은 오브젝트의 유닛에 건 단계 작업
         PROPERTY( Transient )
         float3 _previousPosition;
         PROPERTY( Transient )

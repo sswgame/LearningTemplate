@@ -3,10 +3,10 @@
 #include "Engine/Observability/DebugChannel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Duration.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include <chrono>
 
@@ -227,19 +227,12 @@ namespace sw
             return false;
         }
         // 열림 · 닫힘은 전송의 I/O 스레드가 콜백에서 적고 깨운다(`_stateChanged`).
-        const MonotonicNanoseconds deadline   = MonotonicClock::now() + timeout;
-        bool                       bConnected = false;
+        bool bConnected = false;
         {
             UniqueLock<mutex> lock{ _mutex };
-            for ( ;; )
-            {
-                bConnected               = _bOpen == SW_TRUE && _bClosed == SW_FALSE;
-                const bool     bResolved = bConnected || _bClosed == SW_TRUE;
-                const Duration remaining = deadline - MonotonicClock::now();
-                if ( bResolved || remaining <= Duration::zero() )
-                    break;
-                (void)_stateChanged.wait_for( lock, remaining.toChrono() );
-            }
+            (void)_stateChanged.wait_for( lock, timeout.toChrono(), [this]
+            { return _bOpen == SW_TRUE || _bClosed == SW_TRUE; } );
+            bConnected = _bOpen == SW_TRUE && _bClosed == SW_FALSE;
         }
         if ( bConnected )
             return true;
@@ -280,9 +273,7 @@ namespace sw
         (void)_transport->send( _handle, reinterpret_cast<const uint8*>( line.data() ), static_cast<int32>( line.size() ) );
         StringUtil::wipeSecret( line ); // 토큰을 실은 줄 — 보낸 뒤 지운다
         // 받은 바이트 · 닫힘은 전송의 I/O 스레드가 콜백에서 적고 깨운다(`_stateChanged`). 답이 다 왔는지는 잠금 안에서 보고 잠든다.
-        const MonotonicNanoseconds deadline = MonotonicClock::now() + timeout;
-        UniqueLock<mutex>          lock{ _mutex };
-        for ( ;; )
+        auto takeReply = [this]() -> optional<DebugChannelReply>
         {
             const size_t headEnd = _received.find( '\n' );
             if ( headEnd != string::npos )
@@ -296,17 +287,24 @@ namespace sw
                 {
                     string body = _received.substr( headEnd + 1, static_cast<size_t>( bodySize ) );
                     if ( head.substr( 0, space ) == "OK" )
-                        return body;
-                    return unexpected<string>( body.empty() ? string( "the debug channel answered ERR without a reason" ) : std::move( body ) );
+                        return DebugChannelReply{ std::move( body ) };
+                    return DebugChannelReply{ unexpected<string>( body.empty() ? string( "the debug channel answered ERR without a reason" ) : std::move( body ) ) };
                 }
             }
             if ( _bClosed == SW_TRUE )
-                return unexpected<string>( "the debug channel closed the connection" );
-            const Duration remaining = deadline - MonotonicClock::now();
-            if ( remaining <= Duration::zero() )
-                break;
-            (void)_stateChanged.wait_for( lock, remaining.toChrono() );
-        }
+                return DebugChannelReply{ unexpected<string>( "the debug channel closed the connection" ) };
+            return nullopt;
+        };
+        optional<DebugChannelReply> reply;
+        UniqueLock<mutex>           lock{ _mutex };
+        (void)_stateChanged.wait_for( lock, timeout.toChrono(),
+                                      [&]
+        {
+            reply = takeReply();
+            return reply.has_value();
+        } );
+        if ( reply.has_value() )
+            return std::move( *reply );
         return unexpected<string>( "no answer within the request timeout" );
     }
 

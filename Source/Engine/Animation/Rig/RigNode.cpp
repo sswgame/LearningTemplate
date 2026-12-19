@@ -7,7 +7,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Animation/Rig/RigIKSolver.h"
 #include "Engine/Animation/Rig/RigInstance.h"
@@ -92,7 +91,7 @@ namespace sw
     template SW_API bool RigXMLReader::readAttribute<quaternion>( string_view, Requirement, quaternion& );
     template SW_API bool RigXMLReader::readAttribute<hashed_string>( string_view, Requirement, hashed_string& );
 
-    XMLNode RigXMLReader::readChild( string_view key, Requirement requirement )
+    XMLNode RigXMLReader::readObject( string_view key, Requirement requirement )
     {
         _listUsedKey.push_back( string{ key } );
         if ( _element.isValid() == false )
@@ -100,17 +99,13 @@ namespace sw
         const string  keyText{ key };
         const XMLNode child = _element.findChild( keyText.c_str() );
         if ( child.isValid() == false && requirement == Requirement::Required )
-        {
-            fixed_string<constant::buffer::kMax256> message;
-            message.assignFormatTruncated( "missing required key '%#'", key );
-            fail( message );
-        }
+            failFormat( "missing required key '%#'", key );
         return child;
     }
 
     bool RigXMLReader::readNameList( string_view key, Requirement requirement, vector<hashed_string>& outListValue )
     {
-        const XMLNode listNode = readChild( key, requirement );
+        const XMLNode listNode = readObject( key, requirement );
         if ( listNode.isValid() == false )
             return requirement == Requirement::Optional;
         if ( listNode.findChild().isValid() == false )
@@ -136,7 +131,7 @@ namespace sw
 
     RigXMLList RigXMLReader::readArray( string_view key, Requirement requirement )
     {
-        const XMLNode listNode = readChild( key, requirement );
+        const XMLNode listNode = readObject( key, requirement );
         for ( const XMLNode element : listNode.children() )
         {
             if ( hashed_string::matchesWrittenName( element.getName(), kXMLItemTag ) == false )
@@ -146,11 +141,6 @@ namespace sw
             }
         }
         return RigXMLList{ listNode };
-    }
-
-    XMLNode RigXMLReader::readObject( string_view key, Requirement requirement )
-    {
-        return readChild( key, requirement );
     }
 
     bool RigXMLReader::readProperties( void* pInstance, const void* pDefaults, const TypeInfo& typeInfo )
@@ -183,20 +173,12 @@ namespace sw
             for ( XMLAttribute attribute = _element.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
             {
                 if ( isUsedKey( attribute.getName() ) == false )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "unknown key '%#'", attribute.getName() );
-                    fail( message );
-                }
+                    failFormat( "unknown key '%#'", attribute.getName() );
             }
             for ( const XMLNode child : _element.children() )
             {
                 if ( isUsedKey( child.getName() ) == false )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "unknown key '%#'", child.getName() );
-                    fail( message );
-                }
+                    failFormat( "unknown key '%#'", child.getName() );
             }
         }
         return isOk();

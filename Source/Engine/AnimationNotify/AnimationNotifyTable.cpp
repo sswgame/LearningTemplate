@@ -66,11 +66,7 @@ namespace sw
                     {
                         param._text = string( node.getAttributeText( def._pName ) );
                         if ( param._text.empty() )
-                        {
-                            fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormatTruncated( "has an empty '%#'", def._pName );
-                            reader.addError( "Character.NotifyValueEmpty", node, message );
-                        }
+                            reader.addError( "Character.NotifyValueEmpty", node, "has an empty '%#'", def._pName );
                         break;
                     }
                     case AnimationNotifyParamKind::Float:
@@ -144,16 +140,12 @@ namespace sw
 {
     bool AnimationNotifyTable::loadFromDetachedText( string_view xmlText, string_view sourceName, const AnimationNotifyHandlerRegistrySubsystem& registry )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "AnimationNotifies", *this,
-                                                [&registry]( AnimationNotifyTable& staged, const XMLNode& root, CharacterDataReader& reader )
-        { staged.readRoot( root, registry, reader ); } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "AnimationNotifies", *this, &AnimationNotifyTable::readRoot, registry );
     }
 
     bool AnimationNotifyTable::loadFromAsset( const AssetID& assetID, const AnimationNotifyHandlerRegistrySubsystem& registry )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "AnimationNotifies", *this,
-                                                [&registry]( AnimationNotifyTable& staged, const XMLNode& root, CharacterDataReader& reader )
-        { staged.readRoot( root, registry, reader ); } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "AnimationNotifies", *this, &AnimationNotifyTable::readRoot, registry );
     }
 
     const AnimationNotifyEntry* AnimationNotifyTable::findEntry( const hashed_string& notify ) const
@@ -177,11 +169,7 @@ namespace sw
         for ( const AnimationFootContactDef& def : _listFootContact )
         {
             if ( findEntry( def._notify ) == nullptr )
-            {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "FootContact names notify '%#' that has no <Notify> entry", def._notify.c_str() );
-                reader.addError( "Character.FootContactNotifyMissing", message );
-            }
+                reader.addError( "Character.FootContactNotifyMissing", "FootContact names notify '%#' that has no <Notify> entry", def._notify.c_str() );
         }
     }
 
@@ -199,9 +187,7 @@ namespace sw
             reader.addError( "Character.FootContactHeightOrder", node, "needs 'release_height' above 'contact_height'" );
         if ( isFootContactNotify( def._notify ) )
         {
-            fixed_string<constant::buffer::kMax256> message;
-            message.assignFormatTruncated( "repeats foot contact notify '%#'", def._notify.c_str() );
-            reader.addError( "Character.FootContactRepeated", node, message );
+            reader.addError( "Character.FootContactRepeated", node, "repeats foot contact notify '%#'", def._notify.c_str() );
             return;
         }
         _listFootContact.push_back( def );
@@ -217,9 +203,7 @@ namespace sw
         entry._pHandler = registry.findHandler( entry._handlerName );
         if ( entry._pHandler == nullptr )
         {
-            fixed_string<constant::buffer::kMax256> message;
-            message.assignFormatTruncated( "names unknown handler '%#'", entry._handlerName.c_str() );
-            reader.addError( "Character.NotifyHandlerUnknown", node, message );
+            reader.addError( "Character.NotifyHandlerUnknown", node, "names unknown handler '%#'", entry._handlerName.c_str() );
             return;
         }
         const vector_reference<const AnimationNotifyParamDesc> listDef = entry._pHandler->getParams();
@@ -255,9 +239,7 @@ namespace sw
         }
         if ( findEntry( entry._notify ) != nullptr )
         {
-            fixed_string<constant::buffer::kMax256> message;
-            message.assignFormatTruncated( "repeats notify '%#'", entry._notify.c_str() );
-            reader.addError( "Character.NotifyRepeated", node, message );
+            reader.addError( "Character.NotifyRepeated", node, "repeats notify '%#'", entry._notify.c_str() );
             return;
         }
         _listEntry.push_back( std::move( entry ) );

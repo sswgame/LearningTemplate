@@ -49,6 +49,17 @@ namespace sw
         static constexpr uint32 kVisibility  = BitUtil::bit( 6 ); ///< 보임이 바뀌었습니다. 보수적으로 레이아웃과 그리기를 모두 다시 합니다.
         static constexpr uint32 kLayoutRoot  = BitUtil::bit( 7 ); ///< (트리가 붙입니다) 다시 측정할 루트 목록에 이미 올라 있습니다. 같은 루트를 두 번 적지 않기 위한 표시입니다.
     };
+
+    /**
+     * @struct WidgetPropertyDirty
+     * @brief 위젯 칸 하나(PROPERTY 이름)가 바뀌면 할 무효화입니다. 세터와 바인딩(`Widget::onBoundPropertyChanged`)이 같은 줄을 읽는다.
+     * @details 위젯 클래스마다 `.cpp` 의 표에 둔다. PROPERTY 메타(`Meta=…`)는 Shipping 에서 지워져 이 일에 쓰지 못한다.
+     */
+    struct WidgetPropertyDirty
+    {
+        const utf8* _pPropertyName;
+        uint32      _dirtyReason;
+    };
 } // namespace sw
 
 namespace sw
@@ -67,7 +78,11 @@ namespace sw
         static constexpr uint32 kDisabled     = BitUtil::bit( 4 ); ///< 자기나 조상이 꺼져 있습니다.
         static constexpr uint32 kChecked      = BitUtil::bit( 5 ); ///< 체크 상자가 켜져 있습니다.
         static constexpr uint32 kSelected     = BitUtil::bit( 6 ); ///< 선택한 항목입니다(목록, 콤보 선택지).
+
+        /** @brief 선택자의 상태 이름입니다(`:` 를 뺀 글). 비트 번호 순서이고, 스타일 시트 파서와 스킨의 빠진 값 오류가 함께 본다. */
+        static constexpr const utf8* kArrName[] = { "hover", "pressed", "focus", "focus-visible", "disabled", "checked", "selected" };
     };
+    static_assert( UIStyleState::kSelected == BitUtil::bit( static_cast<uint32>( SW_COUNT_OF( UIStyleState::kArrName ) ) - 1 ), "상태 이름은 비트마다 하나다" );
 } // namespace sw
 
 namespace sw
@@ -192,6 +207,12 @@ namespace sw
         {
             const float32 scale = _uiScale > 0.0f ? _uiScale : 1.0f;
             return float4{ uiRect._x * scale + static_cast<float32>( _pointerOrigin._x ), uiRect._y * scale + static_cast<float32>( _pointerOrigin._y ), uiRect._z * scale, uiRect._w * scale };
+        }
+        /** @brief 창 클라이언트 픽셀 @p pixel 을 UI 단위 점으로 옮깁니다(`toClientRect` 의 역, 포인터 · 접근성 적중 판정). */
+        float2 toUIPoint( const int2& pixel ) const
+        {
+            const float32 scale = _uiScale > 0.0f ? _uiScale : 1.0f;
+            return float2{ static_cast<float32>( pixel._x - _pointerOrigin._x ) / scale, static_cast<float32>( pixel._y - _pointerOrigin._y ) / scale };
         }
     };
 } // namespace sw

@@ -86,9 +86,12 @@ namespace sw
         hashed_string    _name;
         TileVisual       _defaultVisual; ///< 그냥 타일의 모습이다. 규칙 타일은 어느 규칙도 맞지 않을 때의 모습이다.
         vector<TileRule> _listRule;      ///< 비어 있으면 그냥 타일이다. 앞 규칙이 먼저 맞는다.
-        uint8            _navCost{ 10 }; ///< 이동 비용이다(1..254, 255 는 막힘이며 `NavGrid` 와 같은 값이다). 단단한 타일은 막힘이다.
-        uint8            _bSolid{ SW_FALSE };
-        uint8            _bOutsideIsSame{ SW_FALSE }; ///< 맵 밖 이웃을 같은 타일로 볼지 정한다(가장자리에 테두리를 그리지 않으려면 켠다).
+        /// @brief 파일에 `navCost` 를 적지 않은 브러시의 비용입니다(읽기 `TileBrushParams::_navCost` 의 기본값 · 쓰기의 생략 기준).
+        static constexpr uint8 kDefaultNavCost = 1;
+
+        uint8 _navCost{ kDefaultNavCost }; ///< 이동 비용이다(1..254, 255 는 막힘이며 `NavGrid` 와 같은 값이다). 단단한 타일은 막힘이다.
+        uint8 _bSolid{ SW_FALSE };
+        uint8 _bOutsideIsSame{ SW_FALSE }; ///< 맵 밖 이웃을 같은 타일로 볼지 정한다(가장자리에 테두리를 그리지 않으려면 켠다).
 
         /** @brief 규칙 타일이면 true 입니다. */
         bool isRuleTile() const { return _listRule.empty() == false; }
@@ -143,7 +146,7 @@ namespace sw
         hashed_string _name{};
         PROPERTY()
         bool _bSolid{ false };
-        /** @brief 길 찾기 이동 비용입니다(255 는 막힘 — `NavGrid`). */
+        /** @brief 길 찾기 이동 비용입니다(255 는 막힘 — `NavGrid`). 기본값은 `TileBrush::kDefaultNavCost` 와 같아야 한다. */
         PROPERTY( Min = 1, Max = 255 )
         int32 _navCost{ 1 };
         /** @brief 이웃 규칙에서 지도 밖을 무엇으로 볼지입니다(`same` · `empty`, 비우면 empty). */
@@ -188,7 +191,7 @@ namespace sw
         /** @brief 검사 결과의 자리 경로입니다: 브러시면 `_listBrush[2]`, 그 규칙이면 `_listBrush[2]._listRule[1]`, 타일셋 전체면 빈 글입니다. */
         static string makeIssuePath( const optional<int32>& brushIndex, const optional<int32>& ruleIndex );
         /**
-         * @brief `.tileset.xml` 글로 씁니다. 읽기의 형식 그대로이고 기본값 칸(`solid` 거짓 · `navCost` 1 · `outside` empty · 빈 노멀 아틀라스)은 적지 않습니다.
+         * @brief `.tileset.xml` 글로 씁니다. 읽기와 같은 스키마(`TileSetRootParams` · `TileBrushParams` · `TileRuleParams`)로 쓰고 기본값과 같은 칸은 적지 않습니다.
          * @details 모습은 셀이 하나면 `cell`, 둘 이상이면 `frames` + `fps` 다. 규칙의 `pattern` 은 세 줄 아홉 글자이고 가운데는 '.' 다.
          */
         string saveToString() const;

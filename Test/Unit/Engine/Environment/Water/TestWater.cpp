@@ -7,7 +7,6 @@
 #include "Engine/Environment/Fog/FogSettings.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
 #include "Engine/Environment/Water/WaterWaveMath.h"
-#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -36,7 +35,7 @@ namespace
     {
         static constexpr float32 kGravity = 9.81f; ///< 테스트의 파도 분산 중력(m/s²) — 엔진 설정 표의 기본값과 같다
 
-        static void makeWaves( float4 ( &outArrWave )[shaderslot::kGerstnerWaveCount] )
+        static void makeWaves( float4 ( &outArrWave )[WaterWaveMath::kMaxWaveCount] )
         {
             outArrWave[0] = GerstnerWave{ Radians::fromRadians( 0.3f ), 12.0f, 0.35f, 0.8f }.toVector();
             outArrWave[1] = GerstnerWave{ Radians::fromRadians( 2.1f ), 5.0f, 0.12f, 0.6f }.toVector();
@@ -51,7 +50,7 @@ namespace
  */
 SW_TEST_CASE( WaterTest, SingleSineWaveMatchesClosedForm )
 {
-    float4 arrWave[shaderslot::kGerstnerWaveCount] = {};
+    float4 arrWave[WaterWaveMath::kMaxWaveCount] = {};
     for ( float4& wave : arrWave )
     {
         wave = float4{ 0.0f, 1.0f, 0.0f, 0.0f };
@@ -78,7 +77,7 @@ SW_TEST_CASE( WaterTest, SingleSineWaveMatchesClosedForm )
  */
 SW_TEST_CASE( WaterTest, SurfaceHeightQueryInvertsHorizontalDisplacement )
 {
-    float4 arrWave[shaderslot::kGerstnerWaveCount];
+    float4 arrWave[WaterWaveMath::kMaxWaveCount];
     WaterTestUtil::makeWaves( arrWave );
     float32 worstMiss{ 0.0f };
     for ( uint32 probe = 0; probe < 64; ++probe )
@@ -100,7 +99,7 @@ SW_TEST_CASE( WaterTest, SurfaceHeightQueryInvertsHorizontalDisplacement )
  */
 SW_TEST_CASE( WaterTest, NormalIsPerpendicularToTheDisplacedSurface )
 {
-    float4 arrWave[shaderslot::kGerstnerWaveCount];
+    float4 arrWave[WaterWaveMath::kMaxWaveCount];
     WaterTestUtil::makeWaves( arrWave );
     constexpr float32 kStep = 1.0e-2f;
     float32           worstDot{ 0.0f };
@@ -145,7 +144,7 @@ SW_TEST_CASE( WaterTest, LakeQueriesAndUnderwater )
     SW_EXPECT_FALSE( pWater->containsPosition( 21.0f, -1.0f ) );
     float32 height{ 0.0f };
     SW_REQUIRE_TRUE( pWater->computeSurfaceHeight( 12.0f, -4.0f, height ) );
-    float4 arrWave[shaderslot::kGerstnerWaveCount];
+    float4 arrWave[WaterWaveMath::kMaxWaveCount];
     pWater->getWaveVectors( arrWave );
     SW_EXPECT_NEAR( 3.0f + WaterWaveMath::computeSurfaceHeight( float2{ 12.0f, -4.0f }, 1.5f, WaterTestUtil::kGravity, arrWave ), height, 1.0e-5f );
 
@@ -257,11 +256,11 @@ SW_TEST_CASE( WaterTest, WaveAmplitudeScaleReachesShaderValuesAndQueries )
     pWater->setWaveTime( 0.7f );
 
     pWater->setWaveAmplitudeScale( 3.0f );
-    float4 arrWave[shaderslot::kGerstnerWaveCount];
+    float4 arrWave[WaterWaveMath::kMaxWaveCount];
     pWater->getWaveVectors( arrWave );
     SW_EXPECT_NEAR( 0.6f, arrWave[0]._z, 1.0e-6f );
 
-    float4 arrExpected[shaderslot::kGerstnerWaveCount];
+    float4 arrExpected[WaterWaveMath::kMaxWaveCount];
     for ( float4& wave : arrExpected )
     {
         wave = float4{ 0.0f, 1.0f, 0.0f, 0.0f };

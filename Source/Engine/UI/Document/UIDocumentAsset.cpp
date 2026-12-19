@@ -4,12 +4,10 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Memory/MemoryBlock.h"
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/Task/TaskArgs.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetIndex.h"
@@ -26,6 +24,7 @@
 #include "Engine/UI/Widgets/UserWidget.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectedInstance.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -64,14 +63,21 @@ namespace sw
                     return false;
                 }
 
+                /** @brief `fail` 의 형식 판입니다. 까닭을 @p format(`%#` 자리)과 @p args 로 만든다(256 바이트에서 자른다). */
+                template <typename... Args>
+                bool failFormat( ValidationContext& context, const XMLNode& node, string_view format, Args&&... args ) const
+                {
+                    fixed_string<constant::buffer::kMax256> message;
+                    message.assignFormatTruncated( format, std::forward<Args>( args )... );
+                    return fail( context, node, message );
+                }
+
                 /** @brief 요소 @p element 가 깊이 @p depth 로 상한을 넘으면 오류를 적고 true 입니다. */
                 bool failIfTooDeep( const XMLNode& element, const uint32 depth, ValidationContext& context ) const
                 {
                     if ( kDocumentLimits.allowsDepth( depth ) )
                         return false;
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "'%#' is nested deeper than %# elements", element.getName(), kDocumentLimits._maxDepth );
-                    fail( context, element, message );
+                    failFormat( context, element, "'%#' is nested deeper than %# elements", element.getName(), kDocumentLimits._maxDepth );
                     return true;
                 }
 
@@ -112,19 +118,11 @@ namespace sw
                     if ( failIfTooDeep( element, depth, context ) )
                         return false;
                     if ( kDocumentLimits.allowsCounted( _pAsset->_listNode.size() + 1 ) == false )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormat( "document has more than %# widgets", kDocumentLimits._maxCount );
-                        return fail( context, element, message );
-                    }
+                        return failFormat( context, element, "document has more than %# widgets", kDocumentLimits._maxCount );
                     const utf8*     pTag  = element.getName();
                     const TypeInfo* pType = findWidgetType( pTag );
                     if ( pType == nullptr )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "'%#' is not a widget type", pTag );
-                        return fail( context, element, message );
-                    }
+                        return failFormat( context, element, "'%#' is not a widget type", pTag );
 
                     UIDocumentNode node{};
                     node._typeName   = pType->_name;
@@ -137,11 +135,7 @@ namespace sw
                     {
                         const utf8* pName = attribute.getName();
                         if ( isKnownProperty( *pType, pName ) == false )
-                        {
-                            fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormatTruncated( "'%#' has unknown attribute '%#'", pTag, pName );
-                            return fail( context, element, message );
-                        }
+                            return failFormat( context, element, "'%#' has unknown attribute '%#'", pTag, pName );
                         if ( isBindingValue( attribute.getValue() ) )
                         {
                             node._listBinding.push_back( UIBindingDef{ string( pName ), string( attribute.getValue() ), kInvalidWidgetID, node._sourceLine } );
@@ -160,11 +154,7 @@ namespace sw
                             continue;
                         }
                         if ( isKnownProperty( *pType, pChildName ) == false )
-                        {
-                            fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormatTruncated( "'%#' has unknown element <%#>", pTag, pChildName );
-                            return fail( context, child, message );
-                        }
+                            return failFormat( context, child, "'%#' has unknown element <%#>", pTag, pChildName );
                         if ( copyPropertyElement( child, propertyRoot, string( pChildName ), node, depth + 1, context ) == false )
                             return false;
                     }
@@ -172,34 +162,20 @@ namespace sw
                     if ( pType->isDerivedFrom( UserWidget::StaticType() ) )
                     {
                         if ( listChildWidget.empty() == false )
-                        {
-                            fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormatTruncated( "'%#' cannot have child widgets - its content is the _document", pTag );
-                            return fail( context, listChildWidget.front(), message );
-                        }
+                            return failFormat( context, listChildWidget.front(), "'%#' cannot have child widgets - its content is the _document", pTag );
                         const utf8* pFragment = element.findAttribute( kFragmentProperty );
                         if ( StringUtil::isNullOrEmpty( pFragment ) || isBindingValue( pFragment ) )
-                        {
-                            fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormatTruncated( "'%#' needs a _document path", pTag );
-                            return fail( context, element, message );
-                        }
+                            return failFormat( context, element, "'%#' needs a _document path", pTag );
                         const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( pFragment ); // 저장 꼴은 GUID 참조다
                         if ( target.has_value() == false )
-                        {
-                            fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormatTruncated( "_document '%#': %#", pFragment, target.error().message() );
-                            return fail( context, element, message );
-                        }
+                            return failFormat( context, element, "_document '%#': %#", pFragment, target.error().message() );
                         node._fragment               = normalizeDocumentPath( target->_path );
                         vector<string>& listFragment = _pAsset->_listFragment;
                         VectorUtil::addUnique( listFragment, node._fragment );
                     }
                     else if ( listChildWidget.empty() == false && pType->isDerivedFrom( PanelWidget::StaticType() ) == false )
                     {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "'%#' cannot have children - it is not a panel", pTag );
-                        return fail( context, listChildWidget.front(), message );
+                        return failFormat( context, listChildWidget.front(), "'%#' cannot have children - it is not a panel", pTag );
                     }
 
                     node._propertyXML = propertyDocument.saveToString();
@@ -248,11 +224,7 @@ namespace sw
                         return fail( context, item, "_listStyleSheet has an empty item" );
                     const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( pPath );
                     if ( target.has_value() == false )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "_listStyleSheet '%#': %#", pPath, target.error().message() );
-                        return fail( context, item, message );
-                    }
+                        return failFormat( context, item, "_listStyleSheet '%#': %#", pPath, target.error().message() );
                     _pAsset->_listStyleSheet.push_back( normalizeDocumentPath( target->_path ) );
                     return true;
                 }
@@ -275,11 +247,7 @@ namespace sw
                         for ( const UIAnimation& other : listAnimation )
                         {
                             if ( other._name == animation._name )
-                            {
-                                fixed_string<constant::buffer::kMax256> message;
-                                message.assignFormatTruncated( "_listAnimation has two animations named '%#'", animation._name.c_str() );
-                                return fail( context, element, message );
-                            }
+                                return failFormat( context, element, "_listAnimation has two animations named '%#'", animation._name.c_str() );
                         }
                         listAnimation.push_back( std::move( animation ) );
                     }
@@ -312,6 +280,15 @@ namespace sw
                     return {};
                 }
 
+                /** @brief `failInstantiate` 의 형식 판입니다(256 바이트에서 자른다). */
+                template <typename... Args>
+                unique_ptr<Widget> failInstantiateFormat( const UIDocumentAsset& document, const UIDocumentNode& node, string_view format, Args&&... args ) const
+                {
+                    fixed_string<constant::buffer::kMax256> message;
+                    message.assignFormatTruncated( format, std::forward<Args>( args )... );
+                    return failInstantiate( document, node, message );
+                }
+
                 /**
                  * @brief 노드 @p nodeIndex 와 그 아래를 만듭니다. @p namePrefix 가 있으면(조각 안) 이름을 `접두.이름` 으로 감쌉니다.
                  * @param depth 만들 위젯의 트리 깊이입니다(붙일 패널 아래 첫 위젯이 패널 깊이 + 1). 문서마다 읽을 때 본 깊이를 조각이 이어 붙이므로 여기서 합친 깊이를 본다.
@@ -322,35 +299,27 @@ namespace sw
                     const UIDocumentNode& node = document._listNode[nodeIndex];
                     if ( Widget::kTreeLimits.allowsDepth( depth ) == false )
                     {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "widgets nest deeper than %# levels (fragments and the panel it goes under included)", Widget::kTreeLimits._maxDepth );
-                        widget = failInstantiate( document, node, message );
+                        widget = failInstantiateFormat( document, node, "widgets nest deeper than %# levels (fragments and the panel it goes under included)", Widget::kTreeLimits._maxDepth );
                         return widget;
                     }
                     const TypeInfo* pType              = engine::getSubsystem<TypeRegistry>().findType( node._typeName );
                     const bool      bNotWidgetTypeName = pType == nullptr || pType->isAlive() == false || pType->isDerivedFrom( Widget::StaticType() ) == false;
                     if ( bNotWidgetTypeName )
                     {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "'%#' is not a widget type", node._typeName.c_str() );
-                        widget = failInstantiate( document, node, message );
+                        widget = failInstantiateFormat( document, node, "'%#' is not a widget type", node._typeName.c_str() );
                         return widget;
                     }
 
                     widget = UIDocumentAsset::createWidget( *pType );
                     if ( widget == nullptr )
                     {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "'%#' cannot be created (abstract or no default constructor)", node._typeName.c_str() );
-                        widget = failInstantiate( document, node, message );
+                        widget = failInstantiateFormat( document, node, "'%#' cannot be created (abstract or no default constructor)", node._typeName.c_str() );
                         return widget;
                     }
                     const TypeInfo* pDynamicType = widget->getTypeInfo();
                     if ( pDynamicType == nullptr || pDynamicType->_name != pType->_name )
                     {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "'%#' does not override getTypeInfo()", node._typeName.c_str() );
-                        widget = failInstantiate( document, node, message );
+                        widget = failInstantiateFormat( document, node, "'%#' does not override getTypeInfo()", node._typeName.c_str() );
                         return widget;
                     }
 
@@ -406,9 +375,7 @@ namespace sw
                         const expected<shared_ptr<const UIDocumentAsset>> loaded = _pCache->acquireDocument( node._fragment, *_pTagOverride );
                         if ( loaded.has_value() == false )
                         {
-                            fixed_string<constant::buffer::kMax256> message;
-                            message.assignFormatTruncated( "fragment '%#' is not loaded: %#", node._fragment, loaded.error() );
-                            widget = failInstantiate( document, node, message );
+                            widget = failInstantiateFormat( document, node, "fragment '%#' is not loaded: %#", node._fragment, loaded.error() );
                             return widget;
                         }
                         const shared_ptr<const UIDocumentAsset>& fragment = *loaded;
@@ -553,9 +520,7 @@ namespace sw
         {
             if ( attribute.isNamed( sw::kSchemaVersionKey ) == false )
             {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "UIDocument has unknown attribute '%#'", attribute.getName() );
-                context.fail( issues, root, message );
+                context.failFormat( issues, root, "UIDocument has unknown attribute '%#'", attribute.getName() );
                 continue;
             }
             int32 version{ 0 };
@@ -592,17 +557,13 @@ namespace sw
     unique_ptr<Widget> UIDocumentAsset::createWidget( const TypeInfo& type )
     {
         // `Widget` 이 첫 기반(단일 상속 연쇄)이므로 블록 시작이 곧 `Widget*` 이다.
-        static const hashed_string s_ctor( "$ctor" );
-        const bool                 bNotConstructibleWidget = type.canConstruct() == false || type._size == 0 || type.isDerivedFrom( Widget::StaticType() ) == false;
-        if ( bNotConstructibleWidget )
+        if ( type.canConstruct() == false || type.isDerivedFrom( Widget::StaticType() ) == false )
             return {};
-        const FunctionInfo* pCtor = type.findMethod( s_ctor );
-        if ( pCtor == nullptr || pCtor->_invoker.isBound() == false )
+        // 생성(형식 정렬로 잡은 블록에 `$ctor`)은 리플렉션 한 곳이 하고, 다 만든 위젯은 `unique_ptr<Widget>` 이 소유한다(가상 소멸자 · `Memory::free` 짝).
+        ReflectedInstance instance = ReflectedInstance::create( type );
+        if ( instance.isValid() == false )
             return {};
-        // 블록은 생성자를 부르는 동안만 `MemoryBlock` 이 쥐고, 다 만든 위젯은 `unique_ptr<Widget>` 이 소유한다(가상 소멸자 · `Memory::free` 짝).
-        MemoryBlock block = MemoryBlock::allocate( type._size );
-        (void)pCtor->_invoker( block.get(), TaskArgs{} );
-        return unique_ptr<Widget>( static_cast<Widget*>( block.release() ) );
+        return unique_ptr<Widget>( static_cast<Widget*>( instance.release() ) );
     }
 
     expected<unique_ptr<Widget>> UIDocumentAsset::instantiate( UIDocumentCacheSubsystem& cache, const AssetTagSet& tagOverride, vector<UIBindingDef>& outListBinding,

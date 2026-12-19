@@ -2,6 +2,7 @@
 
 #include "Engine/Audio/Graph/AudioGraph.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
@@ -204,12 +205,7 @@ namespace sw
 
     optional<uint32> AudioGraphRegistry::findParameterIndex( const AudioGraphNodeKindInfo& typeInfo, const hashed_string& name )
     {
-        for ( uint32 parameterIndex = 0; parameterIndex < typeInfo._parameterCount; ++parameterIndex )
-        {
-            if ( name == hashed_string( typeInfo._pParameter[parameterIndex]._pName ) )
-                return parameterIndex;
-        }
-        return nullopt;
+        return AudioEffectParameterInfo::findIndex( typeInfo._pParameter, typeInfo._parameterCount, name );
     }
 } // namespace sw
 
@@ -233,7 +229,7 @@ namespace sw
         }
 
         shared_ptr<AudioGraph> pGraph = make_shared<AudioGraph>();
-        pGraph->_frameCount           = static_cast<uint32>( def._duration.toSeconds() * static_cast<float64>( AudioBlockView::kSampleRate ) );
+        pGraph->_frameCount           = AudioBlockView::secondsToFrames( def._duration );
         pGraph->_outputIndex          = listDataToOrder[def.findNodeIndex( def._output ).value()]; // validate 가 출력 노드를 확인했다
         pGraph->_listNode.resize( listOrder.size() );
         for ( uint32 orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
@@ -259,16 +255,12 @@ namespace sw
                 if ( parameterDesc._parameter.empty() )
                     continue;
                 Binding binding;
-                binding._listPoint      = parameterDesc._listPoint;
-                binding._nodeIndex      = orderIndex;
-                binding._parameterIndex = parameterIndex;
-                binding._inputIndex     = static_cast<uint32>( pGraph->_listParameterName.size() );
-                for ( uint32 nameIndex = 0; nameIndex < pGraph->_listParameterName.size(); ++nameIndex )
-                {
-                    if ( pGraph->_listParameterName[nameIndex] == parameterDesc._parameter )
-                        binding._inputIndex = nameIndex;
-                }
-                if ( binding._inputIndex == pGraph->_listParameterName.size() )
+                binding._curve                   = parameterDesc._curve;
+                binding._nodeIndex               = orderIndex;
+                binding._parameterIndex          = parameterIndex;
+                const optional<uint32> nameIndex = VectorUtil::findIndex<uint32>( pGraph->_listParameterName, parameterDesc._parameter );
+                binding._inputIndex              = nameIndex.value_or( static_cast<uint32>( pGraph->_listParameterName.size() ) );
+                if ( nameIndex.has_value() == false )
                     pGraph->_listParameterName.push_back( parameterDesc._parameter );
                 pGraph->_listBinding.push_back( std::move( binding ) );
             }
@@ -371,7 +363,7 @@ namespace sw
         {
             const AudioGraph::Node&         node                              = listNode[binding._nodeIndex];
             const AudioEffectParameterInfo& info                              = AudioGraphRegistry::getNodeType( node._type )._pParameter[binding._parameterIndex];
-            const float32                   value                             = AudioCurvePoint::evaluate( binding._listPoint, _listParameterValue[binding._inputIndex] ).value_or( info._defaultValue );
+            const float32                   value                             = binding._curve.evaluate( _listParameterValue[binding._inputIndex] ).value_or( info._defaultValue );
             getBlockParameters( binding._nodeIndex )[binding._parameterIndex] = MathUtil::clamp( value, info._minValue, info._maxValue );
         }
     }

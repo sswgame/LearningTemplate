@@ -567,7 +567,8 @@ namespace sw
         const RHI* const           pRHI        = _pEngineRenderer != nullptr ? _pEngineRenderer->findRHI() : nullptr;
         const utf8* const          pBackend    = pRHI != nullptr && pRHI->hasDevice() ? RHI::getBackendTypeName( pRHI->getCommittedBackend() ) : "";
         const bool                 bRunning    = _pRunner != nullptr && _pRunner->isActive();
-        _runTitle.onFrameEnd( pWindowHost != nullptr ? pWindowHost->getTitleTarget() : nullptr, engine::findSubsystem<CommandLine>(), pBackend,
+        const bool                 bHasWindow  = pWindowHost != nullptr && pWindowHost->getWindow() != nullptr;
+        _runTitle.onFrameEnd( bHasWindow ? pWindowHost : nullptr, engine::findSubsystem<CommandLine>(), pBackend,
                               bRunning ? &_runStatus : nullptr );
     }
 

@@ -26,7 +26,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 지금 라운드입니다(1 부터). */
         void setRound( int32 round );

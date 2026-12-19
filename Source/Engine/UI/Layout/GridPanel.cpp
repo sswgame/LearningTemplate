@@ -169,6 +169,33 @@ namespace sw
             {
                 return listSize.empty() ? 0.0f : sumSpan( listSize, 0, static_cast<uint32>( listSize.size() ), spacing );
             }
+
+            /** @brief 열 · 행 트랙을 만들고 보이는 자식의 칸을 트랙 안으로 제한해 모읍니다. 트랙 밖에 있던 자식 수를 반환합니다. */
+            static uint32 collectPlacements( const PanelWidget& panel, const vector<UIGridTrack>& listColumn, const vector<UIGridTrack>& listRow, vector<UIGridTrack>& outListColumnTrack,
+                                             vector<UIGridTrack>& outListRowTrack, vector<GridPlacement>& outListPlacement )
+            {
+                uint32 columnCount = 0;
+                uint32 rowCount    = 0;
+                countTracks( panel, columnCount, rowCount );
+                makeTracks( listColumn, columnCount, outListColumnTrack );
+                makeTracks( listRow, rowCount, outListRowTrack );
+
+                uint32 outOfRangeCount = 0;
+                for ( uint32 index = 0; index < panel.getChildCount(); ++index )
+                {
+                    Widget* const pChild = panel.getChild( index );
+                    if ( pChild->getVisibility() == WidgetVisibility::Collapsed )
+                        continue;
+                    const WidgetLayoutSlot& slot = pChild->getLayoutSlot();
+                    GridPlacement           placement{ pChild, slot._column, slot._row, slot._columnSpan, slot._rowSpan };
+                    const bool              bColumnOut = clampSpan( static_cast<uint32>( outListColumnTrack.size() ), placement._column, placement._columnSpan );
+                    const bool              bRowOut    = clampSpan( static_cast<uint32>( outListRowTrack.size() ), placement._row, placement._rowSpan );
+                    if ( bColumnOut || bRowOut )
+                        ++outOfRangeCount;
+                    outListPlacement.push_back( placement );
+                }
+                return outOfRangeCount;
+            }
         };
     } // namespace
 } // namespace sw
@@ -185,11 +212,6 @@ namespace sw
     }
 
     GridPanel::~GridPanel() = default;
-
-    const TypeInfo* GridPanel::getTypeInfo() const
-    {
-        return StaticType();
-    }
 
     void GridPanel::setColumns( const vector<UIGridTrack>& listColumn )
     {
@@ -213,29 +235,10 @@ namespace sw
 
     float2 GridPanel::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
     {
-        uint32 columnCount = 0;
-        uint32 rowCount    = 0;
-        GridPanelInternal::countTracks( *this, columnCount, rowCount );
-        vector<UIGridTrack> listColumnTrack;
-        vector<UIGridTrack> listRowTrack;
-        GridPanelInternal::makeTracks( _listColumn, columnCount, listColumnTrack );
-        GridPanelInternal::makeTracks( _listRow, rowCount, listRowTrack );
-
+        vector<UIGridTrack>   listColumnTrack;
+        vector<UIGridTrack>   listRowTrack;
         vector<GridPlacement> listPlacement;
-        _outOfRangeCellCount = 0;
-        for ( uint32 index = 0; index < getChildCount(); ++index )
-        {
-            Widget* const pChild = getChild( index );
-            if ( pChild->getVisibility() == WidgetVisibility::Collapsed )
-                continue;
-            const WidgetLayoutSlot& slot = pChild->getLayoutSlot();
-            GridPlacement           placement{ pChild, slot._column, slot._row, slot._columnSpan, slot._rowSpan };
-            const bool              bColumnOut = GridPanelInternal::clampSpan( static_cast<uint32>( listColumnTrack.size() ), placement._column, placement._columnSpan );
-            const bool              bRowOut    = GridPanelInternal::clampSpan( static_cast<uint32>( listRowTrack.size() ), placement._row, placement._rowSpan );
-            if ( bColumnOut || bRowOut )
-                ++_outOfRangeCellCount;
-            listPlacement.push_back( placement );
-        }
+        _outOfRangeCellCount = GridPanelInternal::collectPlacements( *this, _listColumn, _listRow, listColumnTrack, listRowTrack, listPlacement );
         if ( _outOfRangeCellCount > 0 && _bWarnedOutOfRange == false )
         {
             _bWarnedOutOfRange = true;
@@ -282,29 +285,20 @@ namespace sw
 
     void GridPanel::arrangeChildren( const UILayoutContext& context, const float2& size )
     {
-        uint32 columnCount = 0;
-        uint32 rowCount    = 0;
-        GridPanelInternal::countTracks( *this, columnCount, rowCount );
-        vector<UIGridTrack> listColumnTrack;
-        vector<UIGridTrack> listRowTrack;
-        GridPanelInternal::makeTracks( _listColumn, columnCount, listColumnTrack );
-        GridPanelInternal::makeTracks( _listRow, rowCount, listRowTrack );
-
+        vector<UIGridTrack>   listColumnTrack;
+        vector<UIGridTrack>   listRowTrack;
         vector<GridPlacement> listPlacement;
-        vector<float32>       listExtentX;
-        vector<float32>       listExtentY;
-        for ( uint32 index = 0; index < getChildCount(); ++index )
+        (void)GridPanelInternal::collectPlacements( *this, _listColumn, _listRow, listColumnTrack, listRowTrack, listPlacement );
+        vector<float32> listExtentX;
+        vector<float32> listExtentY;
+        listExtentX.reserve( listPlacement.size() );
+        listExtentY.reserve( listPlacement.size() );
+        for ( const GridPlacement& placement : listPlacement )
         {
-            Widget* const pChild = getChild( index );
-            if ( pChild->getVisibility() == WidgetVisibility::Collapsed )
-                continue;
-            const WidgetLayoutSlot& slot = pChild->getLayoutSlot();
-            GridPlacement           placement{ pChild, slot._column, slot._row, slot._columnSpan, slot._rowSpan };
-            (void)GridPanelInternal::clampSpan( static_cast<uint32>( listColumnTrack.size() ), placement._column, placement._columnSpan );
-            (void)GridPanelInternal::clampSpan( static_cast<uint32>( listRowTrack.size() ), placement._row, placement._rowSpan );
-            listPlacement.push_back( placement );
-            listExtentX.push_back( pChild->getDesiredSize()._x + slot._padding._x + slot._padding._z );
-            listExtentY.push_back( pChild->getDesiredSize()._y + slot._padding._y + slot._padding._w );
+            const float4& padding = placement._pChild->getLayoutSlot()._padding;
+            const float2  desired = placement._pChild->getDesiredSize();
+            listExtentX.push_back( desired._x + padding._x + padding._z );
+            listExtentY.push_back( desired._y + padding._y + padding._w );
         }
         vector<float32> listColumnSize;
         vector<float32> listRowSize;

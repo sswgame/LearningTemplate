@@ -121,6 +121,10 @@ namespace sw
         bool rebuildChunks();
         /** @brief 청크 하나의 배치를 만듭니다(이미 있으면 그대로). 만들었거나 있으면 true 입니다. */
         [[nodiscard]] bool ensureChunkBatch( int32 chunkIndex );
+        /** @brief 칠한 칸이 있는 청크마다 배치를 만듭니다(있으면 그대로). 하나라도 못 만들면 거기서 멈추고 false 입니다. */
+        [[nodiscard]] bool ensurePaintedChunkBatches();
+        /** @brief 만든 청크 배치의 항목을 모두 더티로 표시합니다(켜고 끄기를 빌더가 다시 본다). */
+        void markAllChunksDirty();
         /** @brief 청크 배치를 모두 놓습니다. */
         void releaseChunks();
         /** @brief 청크 안의 칸을 모두 다시 놓습니다. */
@@ -146,8 +150,6 @@ namespace sw
         void computeColliderFrame( float2& outOrigin, float32& outAngle, float2& outScale ) const;
         /** @brief 만든 물리 바디를 모두 뺍니다. */
         void removePhysicsBodies();
-        /** @brief 오브젝트의 월드 행렬입니다(장면 컴포넌트가 없으면 단위 행렬). */
-        float4x4 getOwnerWorld() const;
 
     private:
         PROPERTY( Category = "Tile Map", DisplayName = "Tile Map", Tooltip = "Tile map XML whose tile layer is drawn" )
@@ -194,8 +196,7 @@ namespace sw
         PROPERTY( Transient )
         vector<unique_ptr<SpriteInstanceBatch>> _listChunkBatch; ///< 청크마다 배치(빈 청크는 nullptr). 청크 안 칸마다 항목 하나
         PROPERTY( Transient )
-        float4x4              _lastOwnerWorld; ///< 마지막으로 칸을 놓은 오브젝트 월드 행렬
-        const SceneComponent* _pLastOwnerRoot; ///< `_lastOwnerWorld` 를 읽은 장면 컴포넌트(비교만 한다 — 번호는 같은 칸끼리만 견준다)
+        float4x4 _lastOwnerWorld; ///< 마지막으로 칸을 놓은 월드 행렬
         PROPERTY( Transient )
         uint32 _lastOwnerVersion; ///< 그때의 월드 변경 번호 — 같으면 행렬을 읽어 비교하지 않는다
         PROPERTY( Transient )

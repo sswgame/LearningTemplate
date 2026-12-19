@@ -15,7 +15,6 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Window/FramePacer.h"
-#include "Engine/Window/IWindowTitleTarget.h"
 
 namespace sw
 {
@@ -71,8 +70,13 @@ namespace sw
         void setBaseTitle( string_view title ) { _baseTitle = title; }
         /** @brief 정한 평소 창 제목입니다. 정한 적이 없으면 빈 글입니다. */
         const string& getBaseTitle() const { return _baseTitle; }
-        /** @brief 제목을 거는 이음매입니다(개발 도구 `AutomationRunTitleTracker` 전용). 창이 없으면 nullptr 입니다. `GenericWindow::setTitle` 은 이 서브시스템만 부를 수 있다. */
-        IWindowTitleTarget* getTitleTarget() { return _window != nullptr ? &_titleTarget : nullptr; }
+        /** @brief 창이 지금 가진 제목입니다. 창이 없으면 빈 글입니다. */
+        [[nodiscard]] const utf8* getCurrentTitle() const;
+        /**
+         * @brief 최종 제목을 창에 겁니다. 창이 없으면 아무것도 하지 않는다.
+         * @details `GenericWindow::setTitle` 은 이 서브시스템만 부를 수 있어(friend) 제목을 거는 길은 이 함수 하나다. 부르는 곳은 개발 도구 `AutomationRunTitleTracker` 뿐이다.
+         */
+        void applyWindowTitle( const utf8* pTitle );
 
         /** @brief 주 창을 도는 앱 루프의 프레임 페이싱입니다. App 루프가 프레임마다 갱신하고 감시 값 `Engine.FramePacingState` 가 읽는다. */
         FramePacer&       getFramePacer() { return _framePacer; }
@@ -91,33 +95,9 @@ namespace sw
         [[nodiscard]] bool consumePendingClientSize();
 
     private:
-        /**
-         * @class TitleTarget
-         * @brief 제목을 거는 이음매(`IWindowTitleTarget`)입니다. 서브시스템이 그 인터페이스를 상속하지 않고 이 멤버를 `getTitleTarget` 으로만 내놓는다(수명은 서브시스템과 같다).
-         */
-        class TitleTarget final : public IWindowTitleTarget
-        {
-        public:
-            explicit TitleTarget( MainWindowSubsystem& owner )
-                : _owner{ owner }
-            {
-            }
-
-            const utf8*   getCurrentTitle() const override { return _owner.getCurrentTitle(); }
-            const string& getBaseTitle() const override { return _owner.getBaseTitle(); }
-            void          applyWindowTitle( const utf8* pTitle ) override { _owner.applyWindowTitle( pTitle ); }
-
-        private:
-            MainWindowSubsystem& _owner;
-        };
-        const utf8* getCurrentTitle() const;
-        void        applyWindowTitle( const utf8* pTitle );
-
-    private:
         unique_ptr<GenericWindow> _window;
         string                    _baseTitle;
         FramePacer                _framePacer;
-        TitleTarget               _titleTarget;         ///< 제목을 거는 이음매(`getTitleTarget`)
         uint32                    _pendingClientWidth;  ///< `setPendingClientSize` 가 적은 너비(0 이면 요청 없음)
         uint32                    _pendingClientHeight; ///< `setPendingClientSize` 가 적은 높이
 

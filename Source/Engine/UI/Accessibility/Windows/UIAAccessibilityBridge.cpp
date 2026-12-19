@@ -13,6 +13,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Accessibility/IUIAccessibilityBridge.h"
 #include "Engine/UI/Accessibility/UIAccessibilityActions.h"
@@ -86,11 +87,9 @@ namespace sw
          */
         struct Core
         {
-            UISubsystem*            _pUI{ nullptr };
-            GenericWindow*          _pWindow{ nullptr };
-            UIAccessibilitySnapshot _snapshot{};
-            bool                    _bSnapshotValid{ SW_FALSE };
-            LONG                    _refCount{ 1 };
+            UISubsystem*   _pUI{ nullptr };
+            GenericWindow* _pWindow{ nullptr };
+            LONG           _refCount{ 1 };
 
             void addRef() { InterlockedIncrement( &_refCount ); }
             void release()
@@ -99,55 +98,9 @@ namespace sw
                     sw_delete( this );
             }
             HWND getHwnd() const { return _pWindow != nullptr ? static_cast<HWND>( _pWindow->tryGetWin32Handle() ) : nullptr; }
-            /** @brief 지금 접근성 트리입니다(UI 가 갱신된 뒤 처음 물으면 새로 뽑는다). UI 시스템이 내려갔으면 nullptr 입니다. */
-            const UIAccessibilitySnapshot* findSnapshot()
-            {
-                if ( _pUI == nullptr )
-                    return nullptr;
-                if ( _bSnapshotValid == false )
-                {
-                    UIAccessibilitySubsystem::populateSnapshot( *_pUI, _snapshot );
-                    _bSnapshotValid = SW_TRUE;
-                }
-                return &_snapshot;
-            }
+            /** @brief 지금 접근성 트리입니다(접근성 서비스의 캐시, `UIAccessibilitySubsystem::acquireSnapshot`). 브리지가 내려갔으면 nullptr 입니다. */
+            const UIAccessibilitySnapshot* findSnapshot() const { return _pUI != nullptr ? &engine::getSubsystem<UIAccessibilitySubsystem>().acquireSnapshot() : nullptr; }
         };
-
-        /** @brief 노드 @p parent 의 자식 중 첫째(@p bFirst)나 마지막입니다. 없으면 비어 있다. 루트 아래는 @p parent 가 비어 있습니다. */
-        static optional<uint32> findChild( const UIAccessibilitySnapshot& snapshot, const optional<uint32>& parent, bool bFirst )
-        {
-            optional<uint32> found;
-            for ( size_t index = 0; index < snapshot._listNode.size(); ++index )
-            {
-                if ( snapshot._listNode[index]._parent != parent )
-                    continue;
-                found = static_cast<uint32>( index );
-                if ( bFirst )
-                    break;
-            }
-            return found;
-        }
-
-        /** @brief 같은 부모의 이웃 노드입니다(@p bForward 면 다음, 아니면 앞). 없으면 비어 있다. */
-        static optional<uint32> findSibling( const UIAccessibilitySnapshot& snapshot, uint32 node, bool bForward )
-        {
-            const optional<uint32>& parent = snapshot._listNode[node]._parent;
-            if ( bForward )
-            {
-                for ( size_t index = size_t{ node } + 1; index < snapshot._listNode.size(); ++index )
-                {
-                    if ( snapshot._listNode[index]._parent == parent )
-                        return static_cast<uint32>( index );
-                }
-                return nullopt;
-            }
-            for ( uint32 index = node; index > 0; --index )
-            {
-                if ( snapshot._listNode[index - 1u]._parent == parent )
-                    return index - 1u;
-            }
-            return nullopt;
-        }
 
         class Element;
 
@@ -351,9 +304,9 @@ namespace sw
                 if ( _bRoot )
                 {
                     if ( direction == NavigateDirection_FirstChild )
-                        target = findChild( *pSnapshot, nullopt, true );
+                        target = pSnapshot->findChild( nullopt, true );
                     else if ( direction == NavigateDirection_LastChild )
-                        target = findChild( *pSnapshot, nullopt, false );
+                        target = pSnapshot->findChild( nullopt, false );
                     else
                         return S_OK; // 루트의 부모와 이웃은 호스트(창)가 답한다
                 }
@@ -378,22 +331,22 @@ namespace sw
                         }
                         case NavigateDirection_NextSibling:
                         {
-                            target = findSibling( *pSnapshot, self, true );
+                            target = pSnapshot->findSibling( self, true );
                             break;
                         }
                         case NavigateDirection_PreviousSibling:
                         {
-                            target = findSibling( *pSnapshot, self, false );
+                            target = pSnapshot->findSibling( self, false );
                             break;
                         }
                         case NavigateDirection_FirstChild:
                         {
-                            target = findChild( *pSnapshot, self, true );
+                            target = pSnapshot->findChild( self, true );
                             break;
                         }
                         case NavigateDirection_LastChild:
                         {
-                            target = findChild( *pSnapshot, self, false );
+                            target = pSnapshot->findChild( self, false );
                             break;
                         }
                     }
@@ -480,10 +433,7 @@ namespace sw
                 POINT clientPoint{ static_cast<LONG>( x ), static_cast<LONG>( y ) };
                 (void)ScreenToClient( hwnd, &clientPoint );
                 const UIViewport&      viewport = _pCore->_pUI->getViewport();
-                const float64          scale    = viewport._uiScale > 0.0f ? static_cast<float64>( viewport._uiScale ) : 1.0;
-                const float64          uiX      = static_cast<float64>( clientPoint.x - viewport._pointerOrigin._x ) / scale;
-                const float64          uiY      = static_cast<float64>( clientPoint.y - viewport._pointerOrigin._y ) / scale;
-                const optional<uint32> found    = pSnapshot->findNodeAt( float2{ static_cast<float32>( uiX ), static_cast<float32>( uiY ) } );
+                const optional<uint32> found    = pSnapshot->findNodeAt( viewport.toUIPoint( int2{ static_cast<int32>( clientPoint.x ), static_cast<int32>( clientPoint.y ) } ) );
                 if ( found.has_value() )
                     *ppOutFragment = createElement( *_pCore, pSnapshot->_listNode[*found]._screen, pSnapshot->_listNode[*found]._widget, false );
                 return S_OK;
@@ -619,7 +569,7 @@ namespace sw
 
             bool isClientActive() const override { return UiaClientsAreListening() != FALSE; }
 
-            void onUIUpdated() override { _pCore->_bSnapshotValid = SW_FALSE; }
+            void onUIUpdated() override {} // 스냅숏은 접근성 서비스가 갱신마다 낡은 것으로 표시한다
 
             void notifyFocusChanged( const UIAccessibleFocus& previous, const UIAccessibleFocus& current ) override
             {

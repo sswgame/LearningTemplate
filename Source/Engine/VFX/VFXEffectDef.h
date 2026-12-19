@@ -211,8 +211,7 @@ namespace sw
         float32 _intensity{ 0.0f };
 
         /**
-         * @brief 어느 쪽에서도 돕니다 — CPU 는 씬 라이트 목록에, GPU 는 라이트 버퍼의 GPU 구간에 빛을 냅니다.
-         * @details 옛 규칙(빛을 내면 CPU 전용)은 깊이 충돌(GPU 전용)과 한 방출기에 둘 수 없었다. 이제 한 방출기에 둘 다 있으면 GPU 로 돈다.
+         * @brief 어느 쪽에서도 돕니다 — CPU 는 씬 라이트 목록에, GPU 는 라이트 버퍼의 GPU 구간에 빛을 냅니다. 깊이 충돌(GPU 전용)과 함께 있으면 GPU 로 돈다.
          */
         VFXSimulationTargetSet getSupportedTargets() const { return VFXSimulationTargetSet::makeAll(); }
     };

@@ -74,7 +74,7 @@ SW_TEST_CASE( RigSpringColliderTest, SpeedAndOffsetFollowTheChainMotion )
     }
     sw::RigSpringSettings settings;
     settings._stiffness          = 0.1f;
-    const float32      step      = settings._fixedStep;
+    const float32      step      = settings._fixedStep.toSecondsFloat32();
     const uint32       arrBone[] = { 0, 1, 2 };
     sw::RigSpringChain chain;
     sw::RigSolveSpace  space;

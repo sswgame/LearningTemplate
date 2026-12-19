@@ -2,7 +2,7 @@
  * @file AndroidKeyCode.h
  * @brief 엔진이 옮기는 Android 키 번호(`AKEYCODE_*`, NDK `android/keycodes.h`)입니다. 키 표(`InputKeyTable`)가 모든 플랫폼에서 짓도록 NDK 헤더 없이 값을 둔다.
  * @details 값은 Android 의 공개 ABI 라 바뀌지 않는다(https://developer.android.com/ndk/reference/group/input). 그래도 손으로 옮긴 값이라 Android 빌드가 NDK 값과
- *          하나씩 같은지 `static_assert` 로 본다(Input/Android/InputKeyTableAndroid.cpp) — 데스크톱 단위 테스트(PlatformInputTest)가 표를 보고, Android 빌드가 값을 본다.
+ *          하나씩 같은지 `static_assert` 로 본다(Input/Android/AndroidKeyCodeAsserts.cpp) — 데스크톱 단위 테스트(PlatformInputTest)가 표를 보고, Android 빌드가 값을 본다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

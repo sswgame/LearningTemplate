@@ -5,13 +5,11 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/SubscriptionList.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Presentation/UILayer.h"
@@ -48,7 +46,7 @@ namespace sw
      *          애니메이션: 화면마다 재생기 하나(`getAnimationPlayer`)가 문서의 `<_listAnimation>` 을 가진다. `Open` 은 올릴 때, `Close` 는 닫을 때
      *          재생하고, 닫기는 `Close` 가 끝난 뒤에 실제로 지운다(그동안 화면은 입력과 포커스를 받지 않는다).
      *
-     *          타입: 엔진 밖(키트 · 게임) 모듈의 화면 클래스는 `REFLECT( Abstract )` 를 붙이고 `getTypeInfo()` 를 자기 `StaticType()` 으로 재정의한다(위젯 · 뷰모델과 같은 규칙).
+     *          타입: 엔진 밖(키트 · 게임) 모듈의 화면 클래스는 `REFLECT( Abstract )` 를 붙이고 `REFLECT_TYPE_INFO_OVERRIDE();` 로 `getTypeInfo()` 를 재정의한다(위젯 · 뷰모델과 같은 규칙).
      *          그 모듈을 내릴 때 UI 가 타입의 모듈 이름으로 그 화면을 닫는다(`ModulePhase::Unloading`). 엔진 화면 클래스는 재정의하지 않아도 된다(엔진은 내려가지 않는다).
      */
     REFLECT( Abstract )
@@ -74,11 +72,13 @@ namespace sw
         bool canTakeFocus() const;
         /** @brief 포인터 이벤트를 받는 화면이면 true 입니다. 오버레이 레이어(알림)와 레이어 가시성 요청으로 숨긴 화면은 받지 않습니다. */
         bool receivesPointer() const { return _desc._layer != UILayer::Overlay && _bHiddenByLayer == SW_FALSE; }
+        /** @brief 이번 입력 처리에서 포인터 · 접근성 입력을 받을 후보면 true 입니다(닫는 중이 아니고 포인터를 받는 화면). */
+        bool receivesInput() const { return isClosing() == false && receivesPointer(); }
         /** @brief 레이어 가시성 요청(`UISubsystem::addLayerHideRequest`)이 이 화면의 레이어를 숨기고 있으면 true 입니다. 숨긴 화면은 그리지 않고 포인터를 받지 않습니다(상태·포커스는 그대로). */
         bool isHiddenByLayer() const { return _bHiddenByLayer == SW_TRUE; }
         /**
          * @brief 개발 겹치기 화면(디버그 HUD)이면 true 입니다. 게임 UI 가 아니다 — 따로 칠해(`UICanvasPaintState::getDevOverlay`) 렌더러가 사진 캡처를 읽은 뒤에 화면에 합치므로
-         *        스크린샷 · `<ExpectImage>` 골든 · 에디터 UI 캡처에 들지 않고, 게임 화면 수에도 세지 않는다(`UIScreenStackPainter::countGameScreens`).
+         *        스크린샷 · `<ExpectImage>` 골든 · 에디터 UI 캡처에 들지 않고, 게임 화면 수에도 세지 않는다(`UICanvasPaintState::paintScreens`).
          * @details 언리얼은 디버그 캔버스(`stat` · `showdebug`)를 게임 뷰포트 위 별도 단계에서 그리고, 하이레스 스크린샷은 UI 를 뺀 장면을 찍는다 — 같은 나눔을 형식으로 둔다.
          */
         virtual bool isDevOverlay() const { return false; }
@@ -94,6 +94,8 @@ namespace sw
         const vector<UIBindingDef>& getBindings() const { return _listBinding; }
         /** @brief 문서 · 조각 · 스타일 시트를 찾을 변형의 태그입니다(엔진 태그에서 바꿔 끼울 축 — `UIScreenDocuments::setAssetTagOverride`). 게임 화면은 빈 집합(엔진 판)입니다. */
         const AssetTagSet& getAssetTagOverride() const { return _assetTagOverride; }
+        /** @brief 이 화면만 쓰는 테마입니다(`UIScreenDocuments::setThemeOverride`). 빈 이름이면 지금 테마를 따릅니다. */
+        const hashed_string& getThemeOverride() const { return _themeOverride; }
         /** @brief 문서(와 그 조각)가 지정한 스타일 시트 경로입니다(테마 시트 뒤에 붙습니다). */
         const vector<string>& getStyleSheets() const { return _listStyleSheet; }
         /** @brief 이 화면의 스타일 세트(테마, 문서 시트 순서)입니다. 올리기 전이면 nullptr 입니다. */
@@ -118,7 +120,8 @@ namespace sw
 
         /**
          * @brief 명령 @p command 를 받을 함수를 등록하고 그 구독을 돌려줍니다. 구독이 사라지면 해제합니다. 같은 명령에 다시 등록하면 교체합니다.
-         * @details 교체된 옛 구독은 놓아도 새 등록을 지우지 않습니다. 화면이 먼저 닫히면 구독은 무효가 됩니다.
+         * @details 전역 명령 표(`UIGlobalCommandRegistrySubsystem`)와 같은 `RegistrationList::addOverride` 다 — 교체된 옛 구독을 놓으면 그 그림자만 버리고,
+         *          새 구독이 먼저 풀리면 아직 쥔 옛 등록이 돌아온다. 화면이 먼저 닫히면 구독은 무효가 됩니다.
          */
         [[nodiscard]] Subscription registerCommand( const hashed_string& command, const UICommandDelegate& handler );
 
@@ -159,38 +162,27 @@ namespace sw
         friend class UIInputRouter;     // 포커스 복원이 `_lastFocused` 를 읽는다
         friend class UIThemeSubsystem;  // 스타일 세트를 짓는다
 
-        /** @brief 명령 처리 함수와 그 등록 구독 번호입니다. */
-        struct CommandEntry
-        {
-            UICommandDelegate _handler{};
-            uint64            _id{ 0 };
-        };
-
-        /** @brief 명령 등록 구독 @p id 가 풀렸습니다. 그 명령의 지금 등록이 이 구독이면 해제합니다. */
-        void releaseSubscription( uint64 id );
+    private:
+        WidgetTree                   _tree;
+        UIScreenDef                  _desc;
+        string                       _documentPath;     ///< 생성한 문서입니다(코드로 만들었으면 빈 문자열).
+        AssetTagSet                  _assetTagOverride; ///< 문서 변형의 태그(`getAssetTagOverride`). 비면 엔진 판
+        hashed_string                _themeOverride;    ///< 이 화면만 쓰는 테마(`getThemeOverride`). 비면 지금 테마
+        vector<UIBindingDef>         _listBinding;      ///< 문서에서 분리한 바인딩 식입니다.
+        vector<string>               _listStyleSheet;   ///< 문서와 조각이 지정한 스타일 시트입니다.
+        unique_ptr<UIStyleResolver>  _styleResolver;    ///< 테마, 문서 시트 순서의 스타일 세트입니다(UISubsystem 이 설정합니다).
+        unique_ptr<UIBindingManager> _bindingManager;   ///< 바인딩 식을 해석한 것입니다(뷰모델, 설정과 위젯 필드를 연결합니다).
+        UIAnimationPlayer            _animationPlayer;  ///< 문서 애니메이션과 코드 트윈 재생기입니다(트리를 가리키므로 `_tree` 뒤에 생성합니다).
+        UISubsystem*                 _pUISystem;        ///< 이 화면을 올린 시스템입니다(올리기 전에는 nullptr).
+        UIScreenHandle               _handle;
+        WidgetID                     _lastFocused; ///< 다른 화면에 덮일 때의 포커스 위젯입니다. 다시 활성이 되면 돌려줍니다.
+        uint32                       _pushOrder;   ///< 같은 레이어 안의 쌓인 순서입니다(클수록 위).
+        uint8                        _bClosing;
+        uint8                        _bHiddenByLayer;            ///< 레이어 가시성 요청이 숨기는 중이다(`UISubsystem` 이 적는다)
+        uint8                        _bReportsUnhandledCommands; ///< 처리하지 않은 명령을 경고로 남긴다(`setReportsUnhandledCommands`)
 
     private:
-        WidgetTree                                 _tree;
-        UIScreenDef                                _desc;
-        string                                     _documentPath;     ///< 생성한 문서입니다(코드로 만들었으면 빈 문자열).
-        AssetTagSet                                _assetTagOverride; ///< 문서 변형의 태그(`getAssetTagOverride`). 비면 엔진 판
-        vector<UIBindingDef>                       _listBinding;      ///< 문서에서 분리한 바인딩 식입니다.
-        vector<string>                             _listStyleSheet;   ///< 문서와 조각이 지정한 스타일 시트입니다.
-        unique_ptr<UIStyleResolver>                _styleResolver;    ///< 테마, 문서 시트 순서의 스타일 세트입니다(UISubsystem 이 설정합니다).
-        unique_ptr<UIBindingManager>               _bindingManager;   ///< 바인딩 식을 해석한 것입니다(뷰모델, 설정과 위젯 필드를 연결합니다).
-        UIAnimationPlayer                          _animationPlayer;  ///< 문서 애니메이션과 코드 트윈 재생기입니다(트리를 가리키므로 `_tree` 뒤에 생성합니다).
-        unordered_map<hashed_string, CommandEntry> _mapCommandToHandler;
-        IDAllocator<uint64>                        _commandIDAllocator; ///< 명령 등록 구독 번호
-        UISubsystem*                               _pUISystem;          ///< 이 화면을 올린 시스템입니다(올리기 전에는 nullptr).
-        UIScreenHandle                             _handle;
-        WidgetID                                   _lastFocused; ///< 다른 화면에 덮일 때의 포커스 위젯입니다. 다시 활성이 되면 돌려줍니다.
-        uint32                                     _pushOrder;   ///< 같은 레이어 안의 쌓인 순서입니다(클수록 위).
-        uint8                                      _bClosing;
-        uint8                                      _bHiddenByLayer;            ///< 레이어 가시성 요청이 숨기는 중이다(`UISubsystem` 이 적는다)
-        uint8                                      _bReportsUnhandledCommands; ///< 처리하지 않은 명령을 경고로 남긴다(`setReportsUnhandledCommands`)
-
-    private:
-        /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &UIScreen::releaseSubscription, this ) };
+        /** @brief 명령 → 처리 함수입니다(`registerCommand`). 맨 끝 멤버라 먼저 사라져 남은 등록 구독을 무효화한다. */
+        RegistrationList<UICommandDelegate> _commandRegistry{ "UIScreen commands", RegistrationOrder::Insertion, true, TextCase::IgnoreCase };
     };
 } // namespace sw

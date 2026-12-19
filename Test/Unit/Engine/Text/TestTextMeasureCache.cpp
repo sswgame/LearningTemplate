@@ -1,4 +1,4 @@
-// TextMeasureCache — 두 세대 교대: 상한 근처에서 전체를 비우지 않고, 자주 쓰는 항목이 남고, 항목 수가 세대 용량의 두 배를 넘지 않는다. 계측 칸에 센 값이 맞고,
+// TextMeasureCache — LRU: 상한에서 전체를 비우지 않고 가장 오래 안 쓴 것만 버리며, 자주 쓰는 항목이 남고, 항목 수가 상한을 넘지 않는다. 계측 칸에 센 값이 맞고,
 // 해시가 부딪힌 다른 글은 적중이 아니다. `TextLayoutEngine::measure` 가 이 캐시를 쓰는지는 가짜 래스터라이저로 본다(nogpu).
 #include "pch.h"
 #include "Core/String/fixed_string.h"
@@ -63,21 +63,22 @@ namespace
 } // namespace
 
 /**
- * @brief [TextMeasureCacheTest] 한 세대가 차도 전체를 비우지 않는다 — 넘친 순간 앞 세대의 항목은 모두 남고 항목 수는 두 세대의 합이다
- * @details 옛 구현은 상한에서 전부 비워, 그 순간 쓰이던 모든 글이 같은 프레임에 다시 측정됐다(thrash).
+ * @brief [TextMeasureCacheTest] 상한이 차도 전체를 비우지 않는다 — 넘친 순간 가장 오래 안 쓴 항목 하나만 빠지고 나머지 값은 그대로다
+ * @details 상한에서 전부 비우면 그 순간 쓰이던 모든 글이 같은 프레임에 다시 측정된다(thrash).
  */
-SW_TEST_CASE( TextMeasureCacheTest, FullGenerationRotatesInsteadOfClearingEverything )
+SW_TEST_CASE( TextMeasureCacheTest, FullCacheEvictsOnlyTheOldestEntry )
 {
-    sw::TextMeasureCache cache( 8, "TestTextMeasureCache.Rotate" );
+    sw::TextMeasureCache cache( 8, "TestTextMeasureCache.Evict" );
     for ( uint64 key = 0; key < 8; ++key )
     {
         cache.insert( TextMeasureCacheTestInternal::makeKey( key ).get(), TextMeasureCacheTestInternal::makeSize( key ) );
     }
     SW_EXPECT_EQUAL( static_cast<size_t>( 8 ), cache.getCount() );
 
-    cache.insert( TextMeasureCacheTestInternal::makeKey( 8 ).get(), TextMeasureCacheTestInternal::makeSize( 8 ) ); // 현재가 가득 — 세대를 교대한다
-    SW_EXPECT_EQUAL( static_cast<size_t>( 9 ), cache.getCount() );                                                 // 비우지 않았다: 앞 여덟 + 새 하나
-    for ( uint64 key = 0; key <= 8; ++key )
+    cache.insert( TextMeasureCacheTestInternal::makeKey( 8 ).get(), TextMeasureCacheTestInternal::makeSize( 8 ) ); // 가득 — 0 하나만 버린다
+    SW_EXPECT_EQUAL( static_cast<size_t>( 8 ), cache.getCount() );
+    SW_EXPECT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 0 ).get() ) );
+    for ( uint64 key = 1; key <= 8; ++key )
     {
         const sw::float2* pSize = cache.find( TextMeasureCacheTestInternal::makeKey( key ).get() );
         SW_REQUIRE_NOT_NULL( pSize );
@@ -87,32 +88,25 @@ SW_TEST_CASE( TextMeasureCacheTest, FullGenerationRotatesInsteadOfClearingEveryt
 }
 
 /**
- * @brief [TextMeasureCacheTest] 이전 세대에서 찾은 항목은 현재로 승격하고(항목 수는 그대로), 쓰지 않은 항목은 두 번 교대하면 사라진다
+ * @brief [TextMeasureCacheTest] 찾은 항목은 가장 최근에 쓴 것이 되어 다음 버리기에서 남고, 그다음으로 오래된 항목이 빠진다
  */
-SW_TEST_CASE( TextMeasureCacheTest, PromotionKeepsCountAndUnusedEntriesAgeOut )
+SW_TEST_CASE( TextMeasureCacheTest, FindKeepsAnEntryFromEviction )
 {
-    sw::TextMeasureCache cache( 4, "TestTextMeasureCache.Promote" );
-    for ( uint64 key = 0; key < 5; ++key )
+    sw::TextMeasureCache cache( 4, "TestTextMeasureCache.Touch" );
+    for ( uint64 key = 0; key < 4; ++key )
     {
-        cache.insert( TextMeasureCacheTestInternal::makeKey( key ).get(), TextMeasureCacheTestInternal::makeSize( key ) ); // 0..3 은 이전으로 넘어가고 4 가 현재에 선다
+        cache.insert( TextMeasureCacheTestInternal::makeKey( key ).get(), TextMeasureCacheTestInternal::makeSize( key ) );
     }
-    SW_EXPECT_EQUAL( static_cast<size_t>( 5 ), cache.getCount() );
+    SW_EXPECT_NOT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 0 ).get() ) ); // 순서 {1, 2, 3, 0}
 
-    SW_EXPECT_NOT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 2 ).get() ) ); // 이전 → 현재로 승격한다
-    SW_EXPECT_EQUAL( static_cast<size_t>( 5 ), cache.getCount() );
-
-    cache.insert( TextMeasureCacheTestInternal::makeKey( 5 ).get(), TextMeasureCacheTestInternal::makeSize( 5 ) ); // 현재 {4, 2, 5}
-    cache.insert( TextMeasureCacheTestInternal::makeKey( 6 ).get(), TextMeasureCacheTestInternal::makeSize( 6 ) ); // 현재 {4, 2, 5, 6} 가득
-    cache.insert( TextMeasureCacheTestInternal::makeKey( 7 ).get(), TextMeasureCacheTestInternal::makeSize( 7 ) ); // 교대: 이전 {4, 2, 5, 6} · 옛 이전 {0, 1, 3} 은 버림
-    SW_EXPECT_TRUE( cache.getCount() <= 2 * cache.getGenerationCapacity() );
-    SW_EXPECT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 0 ).get() ) );
+    cache.insert( TextMeasureCacheTestInternal::makeKey( 4 ).get(), TextMeasureCacheTestInternal::makeSize( 4 ) ); // 1 을 버린다
+    SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), cache.getCount() );
     SW_EXPECT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 1 ).get() ) );
-    SW_EXPECT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 3 ).get() ) );
-    SW_EXPECT_NOT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 2 ).get() ) ); // 승격했던 항목은 한 번 더 살아남았다
+    SW_EXPECT_NOT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 0 ).get() ) );
 }
 
 /**
- * @brief [TextMeasureCacheTest] 세대 용량 근처에서 자주 쓰는 항목은 차가운 항목이 계속 쏟아져도 남고, 항목 수는 언제나 세대 용량의 두 배 이내다
+ * @brief [TextMeasureCacheTest] 자주 쓰는 항목은 차가운 항목이 계속 쏟아져도 남고, 항목 수는 언제나 상한 이내다
  */
 SW_TEST_CASE( TextMeasureCacheTest, HotEntrySurvivesAColdStreamAndCountStaysBounded )
 {
@@ -125,7 +119,7 @@ SW_TEST_CASE( TextMeasureCacheTest, HotEntrySurvivesAColdStreamAndCountStaysBoun
     for ( uint64 cold = 0; cold < kColdCount; ++cold )
     {
         cache.insert( TextMeasureCacheTestInternal::makeKey( cold ).get(), TextMeasureCacheTestInternal::makeSize( cold ) );
-        SW_REQUIRE_TRUE( cache.getCount() <= 2 * kCapacity );
+        SW_REQUIRE_TRUE( cache.getCount() <= kCapacity );
         if ( cold % 4 == 0 )
         {
             const sw::float2* pHot = cache.find( TextMeasureCacheTestInternal::makeKey( kHotKey ).get() );
@@ -137,7 +131,7 @@ SW_TEST_CASE( TextMeasureCacheTest, HotEntrySurvivesAColdStreamAndCountStaysBoun
 }
 
 /**
- * @brief [TextMeasureCacheTest] 적중 · 실패 · 비우기와 항목 수가 계측 칸에 맞게 센다(승격 · 교대에서도 항목 수가 어긋나지 않고, 캐시가 사라지면 몫을 뺀다)
+ * @brief [TextMeasureCacheTest] 적중 · 실패 · 비우기와 항목 수가 계측 칸에 맞게 센다(버리기에서도 항목 수가 어긋나지 않고, 캐시가 사라지면 몫을 뺀다)
  */
 SW_TEST_CASE( TextMeasureCacheTest, StatsCountLookupsClearsAndItems )
 {
@@ -148,10 +142,10 @@ SW_TEST_CASE( TextMeasureCacheTest, StatsCountLookupsClearsAndItems )
         SW_EXPECT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 1 ).get() ) ); // 실패 1
         for ( uint64 key = 0; key < 6; ++key )
         {
-            cache.insert( TextMeasureCacheTestInternal::makeKey( key ).get(), TextMeasureCacheTestInternal::makeSize( key ) ); // 교대 한 번(4 → 이전)
+            cache.insert( TextMeasureCacheTestInternal::makeKey( key ).get(), TextMeasureCacheTestInternal::makeSize( key ) ); // 0 · 1 을 버린다
         }
-        SW_EXPECT_NOT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 5 ).get() ) ); // 현재에서 적중 1
-        SW_EXPECT_NOT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 1 ).get() ) ); // 이전에서 승격, 적중 2
+        SW_EXPECT_NOT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 5 ).get() ) ); // 적중 1
+        SW_EXPECT_NOT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 2 ).get() ) ); // 적중 2
         SW_EXPECT_NULL( cache.find( TextMeasureCacheTestInternal::makeKey( 99 ).get() ) );    // 실패 2
 
         const sw::CacheStatsSnapshot during = TextMeasureCacheTestInternal::readSnapshot( kName );
@@ -206,12 +200,12 @@ SW_TEST_CASE( TextMeasureCacheTest, CollidingHashWithDifferentTextIsAMiss )
 }
 
 /**
- * @brief [TextMeasureCacheTest] 측정 캐시가 상한(세대 용량)을 막 넘겨도 `TextLayoutEngine::measure` 는 앞 세대의 글을 다시 재지 않는다
- * @details 서로 다른 글 용량 + 1 개를 재면 세대가 한 번 교대한다. 옛 구현이면 그 순간 전부 비워져 첫 글을 다시 재면 실패(miss)지만, 두 세대면 이전에서 적중한다.
+ * @brief [TextMeasureCacheTest] 측정 캐시가 상한을 막 넘겨도 `TextLayoutEngine::measure` 는 앞서 잰 글을 다시 재지 않는다(가장 오래된 하나만 빠진다)
+ * @details 서로 다른 글 상한 + 1 개를 재면 첫 글 하나만 버린다. 전부 비우는 구현이면 둘째 글을 다시 잴 때 실패(miss)지만, LRU 면 적중한다.
  */
 SW_TEST_CASE( TextMeasureCacheTest, MeasureDoesNotRecomputeEarlierTextWhenTheCacheFills )
 {
-    constexpr uint32 kTextCount = 4097; // TextLayout.cpp 의 세대 용량 4096 + 1
+    constexpr uint32 kTextCount = 8193; // TextLayoutEngine.cpp 의 상한 8192 + 1
 
     sw::test::FakeFontSubsystemFixture fonts;
     sw::TextLayoutEngine               layout{ *fonts._fontService };
@@ -231,9 +225,9 @@ SW_TEST_CASE( TextMeasureCacheTest, MeasureDoesNotRecomputeEarlierTextWhenTheCac
     }
     const sw::CacheStatsSnapshot filled = TextMeasureCacheTestInternal::readSnapshot( "TextMeasure" );
     SW_EXPECT_EQUAL( before._missCount + kTextCount, filled._missCount );
-    SW_EXPECT_EQUAL( before._itemCount + static_cast<int64>( kTextCount ), filled._itemCount ); // 비우지 않았다 — 앞 세대가 그대로 있다
+    SW_EXPECT_EQUAL( before._itemCount + static_cast<int64>( kTextCount ) - 1, filled._itemCount ); // 비우지 않았다 — 첫 글 하나만 빠졌다
 
-    (void)layout.measure( "w0", style, 0.0f ); // 앞 세대의 첫 글
+    (void)layout.measure( "w1", style, 0.0f ); // 남은 것 중 가장 오래된 글
     const sw::CacheStatsSnapshot again = TextMeasureCacheTestInternal::readSnapshot( "TextMeasure" );
     SW_EXPECT_EQUAL( filled._hitCount + 1, again._hitCount );
     SW_EXPECT_EQUAL( filled._missCount, again._missCount ); // 다시 재지 않았다

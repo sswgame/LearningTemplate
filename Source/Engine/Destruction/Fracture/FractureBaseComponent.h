@@ -236,7 +236,7 @@ namespace sw
         /** @brief 아직 적용하지 않은 피해나 스냅샷이 있는지 반환합니다. 해시를 비교하기 전에 확인합니다. */
         bool hasPendingDamage() const;
         /** @brief 이 부피(배율을 곱한 세제곱미터)의 떨어진 그룹이 덩어리인지 반환합니다. 프로필의 `keepCollisionVolume` 이상이면 덩어리이고, 서버가 자세를 보냅니다. 그보다 작으면 꾸밈용 파편입니다. */
-        bool isChunkVolume( float32 volume ) const { return volume >= getProfile()._keepCollisionVolume; }
+        bool isChunkVolume( float32 volume ) const { return volume >= getProfile()._debris._keepCollisionVolume; }
         /**
          * @brief 받는 쪽(권한 없음)이 사건 수 @p eventCount 에 이르렀을 때의 상태 해시를 반환합니다(최근 `FractureNetworkSync::kRecentHashCount` 개). 없으면 false 를 반환합니다.
          * @details 사건은 물리 프레임마다 모아서 적용하므로, 서버가 보낸 (사건 수, 해시)와 같은 순간이 현재 상태로 오지 않을 수 있다.
@@ -300,6 +300,8 @@ namespace sw
         void applyGroupChange( ScenePhysicsSubsystem& physics, const DestructionChange& change, const DestructionDamageEvent* pEvent, uint32 eventIndex );
         /** @brief 사라진 그룹의 런타임을 지웁니다. 지운 런타임의 사본은 @p outListRemoved 에, 파괴할 바디는 @p outListDestroy 에 담습니다. */
         void removeGroupRuntimes( const DestructionChange& change, vector<PhysicsBodyHandle>& outListDestroy, vector<FractureGroupState>& outListRemoved );
+        /** @brief 그룹 런타임 하나의 바디를 @p outListDestroy 에 담고(파편 장부에서도 내린다) 셰이프를 파괴한 뒤 두 핸들을 비웁니다. */
+        void releaseGroupRuntime( FractureGroupState& inoutRuntime, vector<PhysicsBodyHandle>& outListDestroy );
         /** @brief 새 그룹의 런타임을 만듭니다. 부모 바디의 운동을 이어받고, 떨어진 그룹이면 사건의 충격을 더해 동적 바디를 지습니다. */
         void createGroupRuntime( const DestructionGroup& group, bool bFirst, const vector<FractureGroupState>& listRemoved, const DestructionDamageEvent* pEvent, DestructionRandom& random );
         /** @brief 사건의 충격이 그룹에 주는 선속도 변화를 반환합니다(같은 시드와 사건이면 같은 흩기). */

@@ -2,6 +2,7 @@
 
 #include "Engine/VFX/VFXEffectDef.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
@@ -26,7 +27,6 @@ namespace sw
             static constexpr float32 kLifeRatioMin = 0.0f;
             static constexpr float32 kLifeRatioMax = 1.0f;
 
-            /** @brief 효과 파일을 읽는 로더 모양입니다(데이터 종류 표가 부릅니다). */
             /** @brief 필수 커브입니다. 키가 하나도 없거나 키 시각이 0..1 밖이면 오류를 적습니다. */
             static void validateRequiredCurve( const FloatCurve& curve, ValidationContext& context, string_view emitterName, const utf8* pCurveName )
             {
@@ -235,8 +235,8 @@ namespace sw
             // GPU 정렬은 정렬 모드와 상관없이 워크그룹 하나의 바이토닉 정렬(vfx_particle_sort.hlsl)이다 — 나이 순서도 같은 한도가 걸린다(RN-15 결정 5 를 나이 순서까지 넓혔다).
             // 넘으면 정렬을 건너뛰지 않고 로드를 멈춘다(CPU 정렬은 한도가 없다).
             const bool bGPUSorted = computeSupportedTargets().has( ProcessorKind::GPU );
-            if ( bGPUSorted )
-                Check::expect( _maxParticles <= kMaxGPUSortedParticles, context, _name, "_sortMode on a GPU emitter sorts at most 512 particles - lower _maxParticles or use a CPU-only module" );
+            if ( bGPUSorted && _maxParticles > kMaxGPUSortedParticles )
+                context.addError( "VFXEffectDef.VFXEmitter", "emitter '%#' _sortMode on a GPU emitter sorts at most %# particles - lower _maxParticles or use a CPU-only module", _name, kMaxGPUSortedParticles );
         }
         // 빌보드 그리기 값은 빌보드만 읽는다. 띠 · 메시에 적힌 값은 그려지지 않으므로 로드를 멈춘다(정렬 칸과 같은 규칙).
         Check::expect( _renderMode == VFXRenderMode::Billboard || _sprite.isDefault(), context, _name, "_sprite is only for the Billboard render mode" );
@@ -354,11 +354,8 @@ namespace sw
         for ( size_t emitterIndex = 0; emitterIndex < _listEmitter.size(); ++emitterIndex )
         {
             _listEmitter[emitterIndex].validate( context );
-            for ( size_t otherIndex = 0; otherIndex < emitterIndex; ++otherIndex )
-            {
-                if ( _listEmitter[otherIndex]._name == _listEmitter[emitterIndex]._name )
-                    context.addError( "VFXEffectDef.VFXEmitterNameUsed", "emitter name '%#' is used twice", _listEmitter[emitterIndex]._name );
-            }
+            if ( VectorUtil::findIndexBy<&VFXEmitterDef::_name>( _listEmitter, _listEmitter[emitterIndex]._name ) != emitterIndex )
+                context.addError( "VFXEffectDef.VFXEmitterNameUsed", "emitter name '%#' is used twice", _listEmitter[emitterIndex]._name );
             // 묶음이 없는 이름을 가리키면 조용히 1 배로 그리지 않고 로드를 멈춘다 — 변형이 부모의 파라미터를 지워도 여기서 드러난다.
             const VFXEmitterDef& emitter = _listEmitter[emitterIndex];
             if ( emitter._tintParameter.empty() == false && findUserParameter( emitter._tintParameter ) == nullptr )
@@ -369,27 +366,15 @@ namespace sw
         for ( size_t parameterIndex = 0; parameterIndex < _listUserParameter.size(); ++parameterIndex )
         {
             const string& name      = _listUserParameter[parameterIndex]._name;
-            bool          bRepeated = name.empty();
-            for ( size_t otherIndex = 0; otherIndex < parameterIndex; ++otherIndex )
-            {
-                bRepeated = bRepeated || _listUserParameter[otherIndex]._name == name;
-            }
-            if ( bRepeated )
+            const bool    bRepeated = VectorUtil::findIndexBy<&VFXUserParameterDef::_name>( _listUserParameter, name ) != parameterIndex;
+            if ( name.empty() || bRepeated )
                 context.addError( "VFXEffectDef.VFXUserParameterName", "user parameter %# has an empty or repeated name '%#'", parameterIndex, name );
         }
     }
 
     const VFXUserParameterDef* VFXEffectDef::findUserParameter( string_view name ) const
     {
-        for ( const VFXUserParameterDef& parameter : _listUserParameter )
-        {
-            if ( string_view( parameter._name ) == name )
-                return &parameter;
-        }
-        return nullptr;
+        return VectorUtil::findIf( _listUserParameter, [name]( const VFXUserParameterDef& parameter )
+        { return string_view( parameter._name ) == name; } );
     }
-} // namespace sw
-
-namespace sw
-{
 } // namespace sw

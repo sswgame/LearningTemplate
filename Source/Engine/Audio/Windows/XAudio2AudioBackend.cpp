@@ -38,7 +38,7 @@ namespace sw
     public:
         /** @brief 장치를 잡지 않은 채로 만듭니다(대체 디코더만 겁니다). */
         explicit XAudio2AudioBackend( AudioSubsystem& service );
-        /** @brief 장치를 닫고 엔진을 내립니다. */
+        /** @brief 남은 것을 놓습니다. 출력 · 장치는 서비스가 먼저 내린다(`AudioSubsystem::~AudioSubsystem`). */
         ~XAudio2AudioBackend() override;
 
         /** @brief COM, Media Foundation, XAudio2 를 초기화하고 장치 채널 수의 마스터링 보이스를 엽니다. 장치가 없으면 false 를 반환합니다. */
@@ -148,7 +148,8 @@ namespace sw
             }
 
             /**
-             * @brief 부르는 스레드에서 COM 과 Media Foundation 이 초기화되어 있게 하는 RAII 도우미입니다.
+             * @brief 부르는 스레드에서 COM 과 Media Foundation 이 초기화되어 있게 하는 RAII 도우미입니다. 디코드 한 번과 장치 열기 ~ 닫기(`XAudio2AudioBackendImpl::_comScope`)가 같이 쓴다.
+             * @details 초기화 실패는 경고로 남긴다. 이미 다른 모드로 COM 을 연 스레드(`RPC_E_CHANGED_MODE`)는 그대로 쓰고 닫지 않는다.
              */
             struct ScopedThreadComAndMf
             {
@@ -164,10 +165,17 @@ namespace sw
                     const HRESULT hrCo = CoInitializeEx( nullptr, COINIT_MULTITHREADED );
                     if ( SUCCEEDED( hrCo ) )
                         _bCoInit = SW_TRUE;
+                    else if ( hrCo != RPC_E_CHANGED_MODE )
+                        SW_LOG_WARNING_ID( "XAudio2AudioBackend.CoInitializeExFailedX", "CoInitializeEx failed (0x%#).", Fmt( static_cast<uint32>( hrCo ), Format( 8, Format::Padding::Zero ).hex() ) );
 
                     const SystemAudioAPI& api = getSystemAudioAPI();
-                    if ( api.hasMediaFoundation() && SUCCEEDED( api._pfnMFStartup( MF_VERSION, MFSTARTUP_FULL ) ) )
+                    if ( api.hasMediaFoundation() == false )
+                        return;
+                    const HRESULT hrMf = api._pfnMFStartup( MF_VERSION, MFSTARTUP_FULL );
+                    if ( SUCCEEDED( hrMf ) )
                         _bMfInit = SW_TRUE;
+                    else
+                        SW_LOG_WARNING_ID( "XAudio2AudioBackend.MFStartupFailedX", "MFStartup failed (0x%#).", Fmt( static_cast<uint32>( hrMf ), Format( 8, Format::Padding::Zero ).hex() ) );
                 }
 
                 ~ScopedThreadComAndMf()
@@ -177,6 +185,9 @@ namespace sw
                     if ( _bCoInit == SW_TRUE )
                         CoUninitialize();
                 }
+
+                ScopedThreadComAndMf( const ScopedThreadComAndMf& )            = delete;
+                ScopedThreadComAndMf& operator=( const ScopedThreadComAndMf& ) = delete;
             };
 
             /**
@@ -321,7 +332,7 @@ namespace sw
 
             /**
              * @brief XAudio2 엔진 콜백입니다. 장치를 잃으면(헤드폰 뽑기 · 기본 장치 바뀜) XAudio2 가 `OnCriticalError` 를 부르고 보이스 처리를 멈춘다 — 서비스에 알려 오프라인으로 넘기고 다시 연다.
-             * @details 예전에는 등록하지 않아 유실을 몰랐다 — 콜백이 끊겨 렌더가 멈추고 재생 끝남을 기다리는 게임 로직이 영영 기다렸다(감사 P0-13).
+             * @details 등록하지 않으면 유실을 모른다. 콜백이 끊겨 렌더가 멈추고, 재생 끝남을 기다리는 게임 로직이 영영 기다린다.
              */
             struct EngineCallback : public IXAudio2EngineCallback
             {
@@ -347,15 +358,13 @@ namespace sw
      */
     struct XAudio2AudioBackendImpl
     {
-        AudioRenderThread                           _renderThread;        /**< 엔진을 앞서 렌더하는 스레드입니다(콜백은 링만 읽는다). */
-        XAudio2AudioBackendInternal::StreamCallback _callback;            /**< 스트리밍 콜백(버퍼 포함)입니다. */
-        XAudio2AudioBackendInternal::EngineCallback _engineCallback;      /**< 엔진 콜백(장치 유실)입니다. */
-        IXAudio2*                                   _pXAudio;             /**< XAudio2 엔진입니다. */
-        IXAudio2MasteringVoice*                     _pMasterVoice;        /**< 마스터링 보이스입니다(볼륨은 엔진의 master 버스가 맡는다). */
-        IXAudio2SourceVoice*                        _pStreamVoice;        /**< 엔진 출력을 흘리는 소스 보이스입니다. */
-        uint8                                       _bComInitialized : 1; /**< 이 시스템이 COM 을 초기화했는지 여부입니다. */
-        uint8                                       _bMfInitialized  : 1; /**< 이 시스템이 Media Foundation 을 초기화했는지 여부입니다. */
-        [[maybe_unused]] uint8                      _reservedAudio   : 6; /**< 비트필드 패딩입니다. */
+        AudioRenderThread                                           _renderThread;   /**< 엔진을 앞서 렌더하는 스레드입니다(콜백은 링만 읽는다). */
+        XAudio2AudioBackendInternal::StreamCallback                 _callback;       /**< 스트리밍 콜백(버퍼 포함)입니다. */
+        XAudio2AudioBackendInternal::EngineCallback                 _engineCallback; /**< 엔진 콜백(장치 유실)입니다. */
+        IXAudio2*                                                   _pXAudio;        /**< XAudio2 엔진입니다. */
+        IXAudio2MasteringVoice*                                     _pMasterVoice;   /**< 마스터링 보이스입니다(볼륨은 엔진의 master 버스가 맡는다). */
+        IXAudio2SourceVoice*                                        _pStreamVoice;   /**< 엔진 출력을 흘리는 소스 보이스입니다. */
+        optional<XAudio2AudioBackendInternal::ScopedThreadComAndMf> _comScope;       /**< 장치를 연 동안 게임 스레드의 COM · Media Foundation 초기화입니다(`openDevice` ~ `closeDevice`). */
 
         /** @brief 아직 아무 장치도 잡지 않은 상태로 둡니다. */
         explicit XAudio2AudioBackendImpl( AudioEngine& engine )
@@ -365,9 +374,7 @@ namespace sw
             , _pXAudio{ nullptr }
             , _pMasterVoice{ nullptr }
             , _pStreamVoice{ nullptr }
-            , _bComInitialized{ SW_FALSE }
-            , _bMfInitialized{ SW_FALSE }
-            , _reservedAudio{ 0 }
+            , _comScope{}
         {
         }
     };
@@ -386,25 +393,10 @@ namespace sw
 
     bool XAudio2AudioBackend::openDevice( AudioOutputDevice& outDevice )
     {
-        HRESULT hr = CoInitializeEx( nullptr, COINIT_MULTITHREADED );
-        if ( hr == S_OK || hr == S_FALSE )
-            _impl->_bComInitialized = SW_TRUE;
-        else if ( hr != RPC_E_CHANGED_MODE )
-            SW_LOG_WARNING_ID( "XAudio2AudioBackend.CoInitializeExFailedX", "CoInitializeEx failed (0x%#).", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ) );
-
+        _impl->_comScope.emplace();
         const XAudio2AudioBackendInternal::SystemAudioAPI& api = XAudio2AudioBackendInternal::getSystemAudioAPI();
         if ( api.hasMediaFoundation() == false )
-        {
             SW_LOG_WARNING_ID( "XAudio2AudioBackend.MediaFoundationNotAvailable", "Media Foundation is not available (mfplat.dll / mfreadwrite.dll) - clips the built-in decoders cannot read will not play." );
-        }
-        else
-        {
-            const HRESULT mfHr = api._pfnMFStartup( MF_VERSION, MFSTARTUP_FULL );
-            if ( SUCCEEDED( mfHr ) )
-                _impl->_bMfInitialized = SW_TRUE;
-            else
-                SW_LOG_WARNING_ID( "XAudio2AudioBackend.MFStartupFailedX", "MFStartup failed (0x%#).", Fmt( static_cast<uint32>( mfHr ), Format( 8, Format::Padding::Zero ).hex() ) );
-        }
 
         if ( api._pfnXAudio2Create == nullptr )
         {
@@ -412,7 +404,7 @@ namespace sw
             closeDevice();
             return false;
         }
-        hr = api._pfnXAudio2Create( &_impl->_pXAudio, 0, XAUDIO2_DEFAULT_PROCESSOR );
+        HRESULT hr = api._pfnXAudio2Create( &_impl->_pXAudio, 0, XAUDIO2_DEFAULT_PROCESSOR );
         if ( FAILED( hr ) || _impl->_pXAudio == nullptr )
         {
             SW_LOG_WARNING_ID( "XAudio2AudioBackend.XAudio2CreateFailedXRendering", "XAudio2Create failed (0x%#). Rendering offline.", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ) );
@@ -502,8 +494,6 @@ namespace sw
 
     void XAudio2AudioBackend::stopOutput()
     {
-        if ( _impl == nullptr )
-            return;
         // 콜백이 더 제출하지 않게 먼저 표시하고, 보이스를 파괴한다. DestroyVoice 는 처리 중인 콜백이 끝날 때까지 기다린다.
         _impl->_callback._stop.requestStop();
         if ( _impl->_pStreamVoice != nullptr )
@@ -518,8 +508,6 @@ namespace sw
 
     void XAudio2AudioBackend::closeDevice()
     {
-        if ( _impl == nullptr )
-            return;
         stopOutput();
         if ( _impl->_pMasterVoice != nullptr )
         {
@@ -532,16 +520,7 @@ namespace sw
             _impl->_pXAudio->Release();
             _impl->_pXAudio = nullptr;
         }
-        if ( _impl->_bMfInitialized == SW_TRUE )
-        {
-            XAudio2AudioBackendInternal::getSystemAudioAPI()._pfnMFShutdown();
-            _impl->_bMfInitialized = SW_FALSE;
-        }
-        if ( _impl->_bComInitialized == SW_TRUE )
-        {
-            CoUninitialize();
-            _impl->_bComInitialized = SW_FALSE;
-        }
+        _impl->_comScope.reset();
     }
 
     uint64 XAudio2AudioBackend::getUnderrunCount() const

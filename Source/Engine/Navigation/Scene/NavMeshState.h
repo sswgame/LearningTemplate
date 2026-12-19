@@ -180,6 +180,13 @@ namespace sw
                 return;
             }
         }
+        /** @brief 장애물 하나를 캐시에 넣고, 내비 메시가 받았으면(0 이 아닌 참조) 뺄 때 쓰도록 적는다. */
+        void addCacheObstacle( const NavMeshObstacleComponent* pObstacle, const NavCacheObstacleDesc& desc )
+        {
+            const NavObstacleRef ref = _pNavMesh->addCacheObstacle( desc );
+            if ( ref != 0 )
+                _listCacheObstacle.push_back( NavCacheObstacleEntry{ pObstacle, ref } );
+        }
 
         /** @brief 스트리밍 타일 자리입니다(이분 찾기 — `_listStreamTile` 은 (Z, X) 순). 걸을 곳이 없는 자리 · 스트리밍하지 않으면 nullptr 입니다. */
         const NavStreamTile* findStreamTile( int32 tileX, int32 tileZ ) const
@@ -215,6 +222,15 @@ namespace sw
                     return;
             }
             _listDirtyTile.push_back( tile );
+        }
+        /** @brief 상자 @p area 에 걸친 타일을 모두 재베이크 줄에 넣는다. @p scratchTile 은 부르는 쪽이 되풀이해 쓰는 임시 목록이다. */
+        void addDirtyTilesOverlapping( const AABB& area, vector<int2>& scratchTile )
+        {
+            _pNavMesh->collectTilesOverlapping( area, scratchTile );
+            for ( const int2& tile : scratchTile )
+            {
+                addDirtyTile( tile );
+            }
         }
 
         // 씬 내비게이션 조각들이 같은 뜻으로 쓰는 작은 판정입니다.

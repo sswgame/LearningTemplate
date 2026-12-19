@@ -26,11 +26,6 @@ namespace sw
 
     ChoiceButtonWidget::~ChoiceButtonWidget() = default;
 
-    const TypeInfo* ChoiceButtonWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void ChoiceButtonWidget::setChoices( const vector<string>& listOption )
     {
         _listOption = listOption;

@@ -15,11 +15,6 @@ namespace sw
 
     BoxPanel::~BoxPanel() = default;
 
-    const TypeInfo* BoxPanel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void BoxPanel::setOrientation( UIOrientation orientation )
     {
         if ( _orientation == orientation )

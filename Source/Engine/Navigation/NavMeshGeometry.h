@@ -112,6 +112,8 @@ namespace sw
          * @details 셀 수가 상한(백만)을 넘지 않게 셀 크기를 키운다.
          */
         void rebuildSpatialIndex( float32 cellSize );
+        /** @brief 타일 크기 @p tileWorldSize 의 격자를 굽는 색인 셀 크기입니다. 타일 하나가 몇 셀만 훑게 타일의 1/4 로 나누고, 1 m 아래로는 나누지 않는다. */
+        static float32 computeIndexCellSize( float32 tileWorldSize );
         /**
          * @brief XZ 상자 [@p min, @p max] 와 셀이 겹치는 삼각형 번호를 @p outListTriangle 에 채웁니다(겹친 셀의 삼각형을 한 번씩 담으며, 실제 겹침은 베이크하는 쪽이 다시 확인합니다).
          * @details 색인이 없으면 모든 삼각형을 담는다. 여러 스레드가 같이 호출해도 된다(읽기만 한다).

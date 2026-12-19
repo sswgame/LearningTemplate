@@ -43,7 +43,7 @@ namespace sw
         TextWidget();
         ~TextWidget() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /**
          * @brief 텍스트를 바꿉니다. 현지화 키 · 인자가 있는 현지화 메시지(`SW_LOCALIZED_MESSAGE( … ).str()`)이거나 텍스트 그대로여야 합니다(`Menu.Pause.Title`, `Paused`). 바뀌면 kLayout 입니다.
@@ -92,8 +92,8 @@ namespace sw
         void   paint( CanvasPainter& painter, const UIPaintContext& context ) const override;
 
     private:
-        /** @brief 글자 배율과 이 위젯의 흐름 방향을 적용한 배치 스타일입니다. */
-        TextLayoutStyle makeLayoutStyle( float32 textScale ) const;
+        /** @brief 겉모습 @p effective(`computeEffectiveStyle`)의 글꼴 · 크기에 글자 배율과 이 위젯의 흐름 방향을 적용한 배치 스타일입니다. */
+        TextLayoutStyle makeLayoutStyle( const WidgetStyle& effective, float32 textScale ) const;
         /** @brief 배치할 평문입니다. 리치 텍스트면 표기를 뺀 텍스트이며, 파싱은 텍스트가 바뀔 때 한 번만 합니다. */
         string_view getPlainText() const;
         /** @brief 리치 텍스트 구간입니다(리치 텍스트가 아니면 nullptr). */

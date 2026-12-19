@@ -2,26 +2,15 @@
 
 #include "Engine/Network/IHTTPClient.h"
 
-#include "Core/String/StringUtil.h"
+#include "Engine/Network/HTTPMessageParser.h"
 
 namespace sw
 {
-    string_view HTTPRequest::findHeader( string_view name ) const
-    {
-        for ( const pair<string, string>& header : _listHeader )
-        {
-            if ( StringUtil::equals( string_view( header.first ), name, TextCase::IgnoreCase ) )
-                return header.second;
-        }
-        return {};
-    }
-
-    HTTPResponse NullHTTPClient::send( const HTTPRequest& request )
+    HTTPClientResponse NullHTTPClient::send( const HTTPClientRequest& request )
     {
         (void)request;
-        HTTPResponse response;
-        response._status = 0;
-        response._error  = "network disabled";
+        HTTPClientResponse response;
+        response.setTransportFailed( "network disabled" );
         return response;
     }
 } // namespace sw

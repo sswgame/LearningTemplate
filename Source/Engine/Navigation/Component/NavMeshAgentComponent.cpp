@@ -6,6 +6,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Navigation/NavMeshSettings.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -19,6 +20,9 @@ namespace sw
         struct NavMeshAgentComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "NAVA" };
+            // DetourCrowd 샘플(`CrowdTool`)의 배율이다. 범위가 반지름을 따라가야 반지름을 바꾼 뒤에도 회피 · 지름길이 산다.
+            static constexpr float32 kCollisionQueryRangePerRadius   = 12.0f;
+            static constexpr float32 kPathOptimizationRangePerRadius = 30.0f;
         };
     } // namespace
 
@@ -67,8 +71,8 @@ namespace sw
         , _listRoutePoint{}
         , _routeTarget{}
         , _pendingCrowdState{}
-        , _crowdAgentID{ NavigationConstant::kInvalidAgentID }
-        , _pendingCrowdSlot{ NavigationConstant::kInvalidAgentID }
+        , _crowdAgentID{ NavCrowdAgentID{} }
+        , _pendingCrowdSlot{ NavCrowdAgentID{} }
         , _navIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _crowdIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _teleport{}
@@ -149,8 +153,7 @@ namespace sw
     void NavMeshAgentComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene != nullptr )
             _agentPosition = pScene->getWorldPosition();
     }
@@ -208,17 +211,26 @@ namespace sw
         _bParamsDirty = SW_TRUE;
     }
 
-    NavCrowdAgentParams NavMeshAgentComponent::makeCrowdParams() const
+    NavCrowdAgentParams NavMeshAgentComponent::makeCrowdParams( const NavAgentTypeDef& type ) const
     {
+        using Internal             = NavMeshAgentComponentInternal;
+        const float32       radius = _radius > 0.0f ? _radius : type._radius;
         NavCrowdAgentParams params;
-        params._radius                = _radius;
+        params._radius                = radius;
+        params._height                = type._height;
         params._maxSpeed              = _maxSpeed;
         params._maxAcceleration       = _maxAcceleration;
         params._separationWeight      = _separationWeight;
         params._avoidanceQuality      = _avoidanceQuality;
-        params._collisionQueryRange   = _radius * 12.0f;
-        params._pathOptimizationRange = _radius * 30.0f;
+        params._collisionQueryRange   = radius * Internal::kCollisionQueryRangePerRadius;
+        params._pathOptimizationRange = radius * Internal::kPathOptimizationRangePerRadius;
         return params;
+    }
+
+    void NavMeshAgentComponent::onPropertyChanged( hashed_string propertyName )
+    {
+        Component::onPropertyChanged( propertyName );
+        _bParamsDirty = SW_TRUE;
     }
 
     SW_COMPONENT_STATE_CODEC( NavMeshAgentComponent )

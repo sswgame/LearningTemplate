@@ -6,7 +6,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -33,17 +32,35 @@ namespace sw
                 return linear > 0.0f ? MathUtil::pow( linear, axis._response ) : 0.0f;
             }
 
+            /** @brief 본 로컬 변환 @p inoutLocal 에 보정 @p entry 를 겹칩니다. 스케일은 곱하고 오프셋은 더하고, 회전은 본 자기 축에서 돌린다(로컬 뒤에 적용). */
+            static void applyEntry( const BoneProportionEntry& entry, BoneTransform& inoutLocal )
+            {
+                inoutLocal._scale       = float3::multiply( inoutLocal._scale, entry._scale );
+                inoutLocal._translation = inoutLocal._translation + entry._offset;
+                inoutLocal._rotation    = inoutLocal._rotation * BoneProportion::makeRotation( entry );
+            }
+
+            /** @brief @p listValue 가 준 축 값(같은 축이 여럿이면 마지막)을 범위로 자른 값입니다. 없으면 축 기본값입니다. */
+            static float32 resolveAxisValue( const BodyShapeAxis& axis, vector_reference<const BodyShapeValue> listValue )
+            {
+                float32 axisValue = axis._default;
+                for ( const BodyShapeValue& value : listValue )
+                {
+                    if ( value._axis == axis._name )
+                        axisValue = value._value;
+                }
+                return MathUtil::clamp( axisValue, axis._min, axis._max );
+            }
+
             static void addMorphWeight( vector<BodyMorphWeight>& inoutListMorphWeight, const hashed_string& morph, float32 weight )
             {
                 if ( morph.empty() || weight <= 0.0f )
                     return;
-                for ( BodyMorphWeight& existing : inoutListMorphWeight )
+                BodyMorphWeight* pExisting = VectorUtil::findBy<&BodyMorphWeight::_morph>( inoutListMorphWeight, morph );
+                if ( pExisting != nullptr )
                 {
-                    if ( existing._morph == morph )
-                    {
-                        existing._weight += weight;
-                        return;
-                    }
+                    pExisting->_weight += weight;
+                    return;
                 }
                 inoutListMorphWeight.push_back( BodyMorphWeight{ morph, weight } );
             }
@@ -56,9 +73,7 @@ namespace sw
                 if ( bUnknownMorphName )
                 {
                     bValid = false;
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "body shape axis '%#' names unknown morph '%#'", axis._name.c_str(), side._morph.c_str() );
-                    outIssues.addError( "BodyShape.AxisMorphUnknown", "%#", builder.view() );
+                    outIssues.addError( "BodyShape.AxisMorphUnknown", "body shape axis '%#' names unknown morph '%#'", axis._name.c_str(), side._morph.c_str() );
                 }
                 if ( pBones == nullptr )
                     return bValid;
@@ -67,9 +82,7 @@ namespace sw
                     if ( pBones->findBone( entry._bone ).has_value() )
                         continue;
                     bValid = false;
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "body shape axis '%#' names unknown bone '%#'", axis._name.c_str(), entry._bone.c_str() );
-                    outIssues.addError( "BodyShape.AxisBoneUnknown", "%#", builder.view() );
+                    outIssues.addError( "BodyShape.AxisBoneUnknown", "body shape axis '%#' names unknown bone '%#'", axis._name.c_str(), entry._bone.c_str() );
                 }
                 return bValid;
             }
@@ -121,13 +134,11 @@ namespace sw
             const optional<uint32> boneIndex = inoutBones.findBone( entry._bone );
             if ( boneIndex.has_value() == false )
                 continue;
-            float4x4&  local = inoutBones._listLocal[*boneIndex];
-            float3     scale;
-            quaternion rotation;
-            float3     translation;
-            (void)local.decomposeLossy( scale, rotation, translation );
-            scale = float3::multiply( scale, entry._scale );
-            local = CharacterGeometryUtil::makeTransform( translation + entry._offset, rotation * makeRotation( entry ), scale );
+            float4x4&     local = inoutBones._listLocal[*boneIndex];
+            BoneTransform transform;
+            (void)local.decomposeLossy( transform._scale, transform._rotation, transform._translation );
+            BodyShapeInternal::applyEntry( entry, transform );
+            local = transform.toMatrix();
         }
         inoutBones.computeModelTransforms();
     }
@@ -154,9 +165,7 @@ namespace sw
             if ( boneIndex.has_value() == false || *boneIndex >= inoutPose.getBoneCount() )
                 continue;
             BoneTransform local = inoutPose.getBoneTransform( *boneIndex );
-            local._scale        = float3::multiply( local._scale, entry._scale );
-            local._translation  = local._translation + entry._offset;
-            local._rotation     = local._rotation * makeRotation( entry ); // 본 자기 축에서 돌린다(로컬 뒤에 적용)
+            BodyShapeInternal::applyEntry( entry, local );
             inoutPose.setBoneTransform( *boneIndex, local );
         }
     }
@@ -214,9 +223,7 @@ namespace sw
                 continue;
             if ( findAxis( axis._name ) != nullptr )
             {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "repeats axis '%#'", axis._name.c_str() );
-                reader.addError( "Character.BodyAxisRepeated", axisNode, message );
+                reader.addError( "Character.BodyAxisRepeated", axisNode, "repeats axis '%#'", axis._name.c_str() );
                 continue;
             }
             _listAxis.push_back( std::move( axis ) );
@@ -224,18 +231,10 @@ namespace sw
         for ( const hashed_string& unsupported : _listUnsupported )
         {
             if ( findAxis( unsupported ) != nullptr )
-            {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "declares mapped axis '%#' as unsupported", unsupported.c_str() );
-                reader.addError( "Character.BodyUnsupportedInvalid", root, message );
-            }
+                reader.addError( "Character.BodyUnsupportedInvalid", root, "declares mapped axis '%#' as unsupported", unsupported.c_str() );
         }
         if ( _params._footLiftAxis.empty() == false && findAxis( _params._footLiftAxis ) == nullptr )
-        {
-            fixed_string<constant::buffer::kMax256> message;
-            message.assignFormatTruncated( "footLiftAxis names unknown axis '%#'", _params._footLiftAxis.c_str() );
-            reader.addError( "Character.BodyFootLiftAxisUnknown", root, message );
-        }
+            reader.addError( "Character.BodyFootLiftAxisUnknown", root, "footLiftAxis names unknown axis '%#'", _params._footLiftAxis.c_str() );
     }
 
     BodyShapeAxisSide BodyShapeSet::readSide( const XMLNode& node, CharacterDataReader& reader )
@@ -282,21 +281,13 @@ namespace sw
             if ( findAxis( value._axis ) != nullptr || isUnsupported( value._axis ) )
                 continue;
             bValid = false;
-            StringBuilder<constant::buffer::kMax256> builder;
-            builder.appendFormat( "unknown body shape axis '%#'", value._axis.c_str() );
-            outIssues.addError( "BodyShape.AxisUnknown", "%#", builder.view() );
+            outIssues.addError( "BodyShape.AxisUnknown", "unknown body shape axis '%#'", value._axis.c_str() );
         }
         for ( const BodyShapeAxis& axis : _listAxis )
         {
-            float32 axisValue = axis._default;
-            for ( const BodyShapeValue& value : listValue )
-            {
-                if ( value._axis == axis._name )
-                    axisValue = value._value;
-            }
-            axisValue                       = MathUtil::clamp( axisValue, axis._min, axis._max );
-            const float32            weight = BodyShapeInternal::computeSideWeight( axis, axisValue );
-            const BodyShapeAxisSide& side   = axisValue > 0.0f ? axis._positive : axis._negative;
+            const float32            axisValue = BodyShapeInternal::resolveAxisValue( axis, listValue );
+            const float32            weight    = BodyShapeInternal::computeSideWeight( axis, axisValue );
+            const BodyShapeAxisSide& side      = axisValue > 0.0f ? axis._positive : axis._negative;
             if ( weight <= 0.0f )
                 continue;
             BodyShapeInternal::addMorphWeight( outListMorphWeight, side._morph, weight );
@@ -318,12 +309,6 @@ namespace sw
         const BodyShapeAxis* pAxis = _params._footLiftAxis.empty() ? nullptr : findAxis( _params._footLiftAxis );
         if ( pAxis == nullptr )
             return 0.0f;
-        float32 axisValue = pAxis->_default;
-        for ( const BodyShapeValue& value : listValue )
-        {
-            if ( value._axis == pAxis->_name )
-                axisValue = value._value;
-        }
-        return MathUtil::clamp( axisValue, pAxis->_min, pAxis->_max );
+        return BodyShapeInternal::resolveAxisValue( *pAxis, listValue );
     }
 } // namespace sw

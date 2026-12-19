@@ -60,6 +60,30 @@ namespace sw
                     Memory::free( pPointer );
             }
 
+            /** @brief @p navMesh 에 든 타일(헤더가 있는 칸)마다 @p function( const dtMeshTile& ) 을 부릅니다. */
+            template <typename TFunction>
+            static void forEachLoadedTile( const dtNavMesh& navMesh, TFunction&& function )
+            {
+                for ( int32 tileIndex = 0; tileIndex < navMesh.getMaxTiles(); ++tileIndex )
+                {
+                    const dtMeshTile* pTile = navMesh.getTile( tileIndex );
+                    if ( pTile != nullptr && pTile->header != nullptr )
+                        function( *pTile );
+                }
+            }
+
+            /** @brief @p pNavMesh 를 보는 질의 객체를 만듭니다. 할당 · 초기화가 지면 nullptr 입니다(다음 질의가 다시 만든다). */
+            static dtNavMeshQuery* createQuery( const dtNavMesh* pNavMesh )
+            {
+                dtNavMeshQuery* pQuery = dtAllocNavMeshQuery();
+                if ( pQuery != nullptr && dtStatusFailed( pQuery->init( pNavMesh, kMaxQueryNodeCount ) ) )
+                {
+                    dtFreeNavMeshQuery( pQuery );
+                    return nullptr;
+                }
+                return pQuery;
+            }
+
             /** @brief Recast 와 Detour 의 할당을 엔진 할당기(태그 Navigation)로 돌립니다. 처음 만들 때 한 번 호출합니다. */
             static void routeAllocatorsOnce()
             {
@@ -306,33 +330,10 @@ namespace sw
                     return false;
                 }
                 // 영역 → 표시 비트(거름의 영역 비트와 같다).
-                for ( int32 polyIndex = 0; polyIndex < polyMesh.npolys; ++polyIndex )
-                {
-                    polyMesh.flags[polyIndex] = RecastUtil::toPolyFlags( polyMesh.areas[polyIndex] );
-                }
-
+                RecastUtil::applyPolyFlags( polyMesh.areas, polyMesh.flags, polyMesh.npolys );
                 // 오프 메시 링크 — 시작점이 이 타일에 포함된 것만 싣는다.
-                vector<float32> listLinkVertex;
-                vector<float32> listLinkRadius;
-                vector<uint16>  listLinkFlag;
-                vector<uint8>   listLinkArea;
-                vector<uint8>   listLinkDirection;
-                vector<uint32>  listLinkUserID;
-                for ( const NavOffMeshLink& link : collectLinksInTile( geometry, tileBounds ) )
-                {
-                    const uint8 recastArea = RecastUtil::toRecastArea( link._area );
-                    for ( const float3* pPoint : { &link._start, &link._end } )
-                    {
-                        listLinkVertex.push_back( pPoint->_x );
-                        listLinkVertex.push_back( pPoint->_y );
-                        listLinkVertex.push_back( pPoint->_z );
-                    }
-                    listLinkRadius.push_back( link._radius );
-                    listLinkArea.push_back( recastArea );
-                    listLinkFlag.push_back( RecastUtil::toPolyFlags( recastArea ) );
-                    listLinkDirection.push_back( link._bBidirectional == SW_TRUE ? static_cast<uint8>( DT_OFFMESH_CON_BIDIR ) : static_cast<uint8>( 0 ) );
-                    listLinkUserID.push_back( link._userID );
-                }
+                RecastLinkArrays links;
+                links.assign( collectLinksInTile( geometry, tileBounds ) );
 
                 dtNavMeshCreateParams params{};
                 params.verts            = polyMesh.verts;
@@ -347,19 +348,13 @@ namespace sw
                 params.detailVertsCount = scratch._pDetail->nverts;
                 params.detailTris       = scratch._pDetail->tris;
                 params.detailTriCount   = scratch._pDetail->ntris;
-                params.offMeshConVerts  = listLinkVertex.data();
-                params.offMeshConRad    = listLinkRadius.data();
-                params.offMeshConFlags  = listLinkFlag.data();
-                params.offMeshConAreas  = listLinkArea.data();
-                params.offMeshConDir    = listLinkDirection.data();
-                params.offMeshConUserID = listLinkUserID.data();
-                params.offMeshConCount  = static_cast<int32>( listLinkRadius.size() );
-                params.walkableHeight   = agent._height;
-                params.walkableRadius   = agent._radius;
-                params.walkableClimb    = agent._maxClimb;
-                params.tileX            = tileX;
-                params.tileY            = tileZ;
-                params.tileLayer        = 0;
+                links.applyTo( params );
+                params.walkableHeight = agent._height;
+                params.walkableRadius = agent._radius;
+                params.walkableClimb  = agent._maxClimb;
+                params.tileX          = tileX;
+                params.tileY          = tileZ;
+                params.tileLayer      = 0;
                 rcVcopy( params.bmin, polyMesh.bmin );
                 rcVcopy( params.bmax, polyMesh.bmax );
                 params.cs          = config.cs;
@@ -441,7 +436,7 @@ namespace sw
 
         // 장애물 캐시는 타일 자리마다 높이 층 여럿을 내비메시 타일로 짓는다 — 자리 수가 층 상한만큼 곱해진다.
         const bool   bTileCache    = agentType._obstacleMode == NavObstacleMode::TileCache;
-        const uint32 slotsPerTile  = bTileCache ? RecastTileCache::kMaxLayerCount : 1u;
+        const uint32 slotsPerTile  = bTileCache ? NavigationConstant::kMaxCacheLayerCount : 1u;
         const uint64 tileSlotCount = static_cast<uint64>( _grid._tileCountX ) * static_cast<uint64>( _grid._tileCountZ ) * slotsPerTile; // int32 곱은 큰 경계에서 넘친다
         if ( tileSlotCount > Internal::kMaxTileSlotCount )
         {
@@ -468,7 +463,7 @@ namespace sw
         if ( bTileCache )
         {
             _pTileCache = make_unique<RecastTileCache>();
-            if ( _pTileCache->initialize( agentType, _grid, _minY, _maxY ) == false )
+            if ( _pTileCache->initialize( agentType, _grid, _minY ) == false )
             {
                 shutdown();
                 return false;
@@ -639,8 +634,8 @@ namespace sw
     {
         // 자리 하나에 층 여럿이 있을 수 있다(장애물 캐시). 다시 베이크는 층 0 하나뿐이다.
         const dtNavMesh* const pConst = _pNavMesh;
-        const dtMeshTile*      arrTile[RecastTileCache::kMaxLayerCount * 2];
-        const int32            tileCount = pConst->getTilesAt( tileX, tileZ, arrTile, static_cast<int32>( RecastTileCache::kMaxLayerCount * 2 ) );
+        const dtMeshTile*      arrTile[RecastTileCache::kTileQueryCapacity];
+        const int32            tileCount = pConst->getTilesAt( tileX, tileZ, arrTile, static_cast<int32>( RecastTileCache::kTileQueryCapacity ) );
         for ( int32 tileIndex = 0; tileIndex < tileCount; ++tileIndex )
         {
             const dtMeshTile* const pTile = arrTile[tileIndex];
@@ -660,14 +655,11 @@ namespace sw
 
     void RecastNavMesh::applyLinkFlagsToAllTiles()
     {
-        const dtNavMesh* const pConst = _pNavMesh;
-        for ( int32 tileIndex = 0; tileIndex < pConst->getMaxTiles(); ++tileIndex )
+        RecastNavMeshInternal::forEachLoadedTile( *_pNavMesh, [this]( const dtMeshTile& tile )
         {
-            const dtMeshTile* pTile            = pConst->getTile( tileIndex );
-            const bool        bHasOffMeshLinks = pTile != nullptr && pTile->header != nullptr && pTile->header->offMeshConCount > 0;
-            if ( bHasOffMeshLinks )
-                applyLinkFlags( pTile->header->x, pTile->header->y );
-        }
+            if ( tile.header->offMeshConCount > 0 )
+                applyLinkFlags( tile.header->x, tile.header->y );
+        } );
     }
 
     NavObstacleRef RecastNavMesh::addCacheObstacle( const NavCacheObstacleDesc& desc )
@@ -757,7 +749,7 @@ namespace sw
         const dtNavMesh* const pConst    = _pNavMesh;
         const uint32           kNoIndex  = NavClusterGraph::kNoCluster;
         const int32            maxTiles  = pConst->getMaxTiles();
-        const int32            maxLayers = static_cast<int32>( RecastTileCache::kMaxLayerCount * 2 );
+        const int32            maxLayers = static_cast<int32>( RecastTileCache::kTileQueryCapacity );
         // ① 폴리곤마다 전역 자리를 매긴다 — 타일 자리(Z, X) 순, 한 자리의 층들은 함께(장애물 캐시는 자리 하나에 층 여럿).
         vector<uint32>            listTileBase( static_cast<size_t>( maxTiles ), kNoIndex );
         vector<const dtMeshTile*> listOrderedTile;
@@ -906,14 +898,9 @@ namespace sw
     {
         if ( _pNavMesh == nullptr )
             return 0;
-        uint32                 count  = 0;
-        const dtNavMesh* const pConst = _pNavMesh;
-        for ( int32 tileIndex = 0; tileIndex < pConst->getMaxTiles(); ++tileIndex )
-        {
-            const dtMeshTile* pTile = pConst->getTile( tileIndex );
-            if ( pTile != nullptr && pTile->header != nullptr )
-                ++count;
-        }
+        uint32 count = 0;
+        RecastNavMeshInternal::forEachLoadedTile( *_pNavMesh, [&count]( const dtMeshTile& )
+        { ++count; } );
         return count;
     }
 
@@ -921,14 +908,9 @@ namespace sw
     {
         if ( _pNavMesh == nullptr )
             return 0;
-        uint32                 count  = 0;
-        const dtNavMesh* const pConst = _pNavMesh;
-        for ( int32 tileIndex = 0; tileIndex < pConst->getMaxTiles(); ++tileIndex )
-        {
-            const dtMeshTile* pTile = pConst->getTile( tileIndex );
-            if ( pTile != nullptr && pTile->header != nullptr )
-                count += static_cast<uint32>( pTile->header->polyCount );
-        }
+        uint32 count = 0;
+        RecastNavMeshInternal::forEachLoadedTile( *_pNavMesh, [&count]( const dtMeshTile& tile )
+        { count += static_cast<uint32>( tile.header->polyCount ); } );
         return count;
     }
 
@@ -944,27 +926,13 @@ namespace sw
         {
             dtNavMeshQuery*& pQuery = _arrQuery[slot];
             if ( pQuery == nullptr )
-            {
-                pQuery = dtAllocNavMeshQuery();
-                if ( pQuery != nullptr && dtStatusFailed( pQuery->init( _pNavMesh, Internal::kMaxQueryNodeCount ) ) )
-                {
-                    dtFreeNavMeshQuery( pQuery );
-                    pQuery = nullptr;
-                }
-            }
+                pQuery = Internal::createQuery( _pNavMesh );
             return pQuery;
         }
         _sharedQueryMutex.lock();
         outLocked = true;
         if ( _pSharedQuery == nullptr )
-        {
-            _pSharedQuery = dtAllocNavMeshQuery();
-            if ( _pSharedQuery != nullptr && dtStatusFailed( _pSharedQuery->init( _pNavMesh, Internal::kMaxQueryNodeCount ) ) )
-            {
-                dtFreeNavMeshQuery( _pSharedQuery );
-                _pSharedQuery = nullptr;
-            }
-        }
+            _pSharedQuery = Internal::createQuery( _pNavMesh );
         return _pSharedQuery;
     }
 
@@ -986,19 +954,14 @@ namespace sw
 
     bool RecastNavMesh::findNearestPoint( const float3& position, const float3& searchExtent, const NavQueryFilter& filter, NavLocation& outLocation ) const
     {
-        outLocation             = NavLocation{};
-        bool            bLocked = false;
-        dtNavMeshQuery* pQuery  = acquireQuery( bLocked );
-        if ( pQuery == nullptr )
-        {
-            releaseQuery( bLocked );
+        outLocation = NavLocation{};
+        const ScopedQuery query{ *this };
+        if ( query.get() == nullptr )
             return false;
-        }
         dtQueryFilter detourFilter;
         applyQueryFilter( filter, detourFilter );
         float32         arrNearest[3]{};
-        const dtPolyRef polyRef = RecastNavMeshInternal::findPolyInBox( pQuery, position, searchExtent, detourFilter, arrNearest );
-        releaseQuery( bLocked );
+        const dtPolyRef polyRef = RecastNavMeshInternal::findPolyInBox( query.get(), position, searchExtent, detourFilter, arrNearest );
         if ( polyRef == 0 )
             return false;
         outLocation._position = float3( arrNearest );
@@ -1011,15 +974,12 @@ namespace sw
         using Internal = RecastNavMeshInternal;
         outPath._listPoint.clear();
         outPath._listLinkCrossing.clear();
-        outPath._status         = NavPathStatus::Failed;
-        outPath._polyCount      = 0;
-        bool            bLocked = false;
-        dtNavMeshQuery* pQuery  = acquireQuery( bLocked );
+        outPath._status    = NavPathStatus::Failed;
+        outPath._polyCount = 0;
+        const ScopedQuery     query{ *this };
+        dtNavMeshQuery* const pQuery = query.get();
         if ( pQuery == nullptr )
-        {
-            releaseQuery( bLocked );
             return NavPathStatus::Failed;
-        }
         dtQueryFilter detourFilter;
         applyQueryFilter( filter, detourFilter );
         float32   arrStart[3]{};
@@ -1027,18 +987,12 @@ namespace sw
         dtPolyRef startRef = Internal::findPolyInBox( pQuery, start, searchExtent, detourFilter, arrStart );
         dtPolyRef endRef   = Internal::findPolyInBox( pQuery, end, searchExtent, detourFilter, arrEnd );
         if ( startRef == 0 || endRef == 0 )
-        {
-            releaseQuery( bLocked );
             return NavPathStatus::Failed;
-        }
         dtPolyRef      arrPoly[Internal::kMaxPathPolyCount]{};
         int32          polyCount = 0;
         const dtStatus status    = pQuery->findPath( startRef, endRef, arrStart, arrEnd, &detourFilter, arrPoly, &polyCount, Internal::kMaxPathPolyCount );
         if ( dtStatusFailed( status ) || polyCount == 0 )
-        {
-            releaseQuery( bLocked );
             return NavPathStatus::Failed;
-        }
         // 끝 폴리곤에 닿지 못했으면(막혔거나 노드 상한에 걸렸으면) 닿은 마지막 폴리곤에서 끝에 가장 가까운 점까지만 간다.
         const bool bPartial = dtStatusDetail( status, DT_PARTIAL_RESULT ) || arrPoly[polyCount - 1] != endRef;
         float32    arrGoal[3]{ arrEnd[0], arrEnd[1], arrEnd[2] };
@@ -1052,7 +1006,6 @@ namespace sw
         int32           straightCount  = 0;
         const dtStatus  straightStatus = pQuery->findStraightPath( arrStart, arrGoal, arrPoly, polyCount, arrStraight, arrStraightFlag, arrStraightPoly,
                                                                    &straightCount, kMaxStraight, 0 );
-        releaseQuery( bLocked );
         if ( dtStatusFailed( straightStatus ) || straightCount == 0 )
             return NavPathStatus::Failed;
         outPath._listPoint.reserve( static_cast<size_t>( straightCount ) );
@@ -1073,30 +1026,23 @@ namespace sw
 
     bool RecastNavMesh::raycast( const float3& start, const float3& end, const float3& searchExtent, const NavQueryFilter& filter, NavRaycastHit& outHit ) const
     {
-        outHit                  = NavRaycastHit{};
-        bool            bLocked = false;
-        dtNavMeshQuery* pQuery  = acquireQuery( bLocked );
+        outHit = NavRaycastHit{};
+        const ScopedQuery     query{ *this };
+        dtNavMeshQuery* const pQuery = query.get();
         if ( pQuery == nullptr )
-        {
-            releaseQuery( bLocked );
             return false;
-        }
         dtQueryFilter detourFilter;
         applyQueryFilter( filter, detourFilter );
         float32         arrStart[3]{};
         const dtPolyRef startRef = RecastNavMeshInternal::findPolyInBox( pQuery, start, searchExtent, detourFilter, arrStart );
         if ( startRef == 0 )
-        {
-            releaseQuery( bLocked );
             return false;
-        }
         float32        hitFraction = 0.0f;
         float32        arrNormal[3]{};
         dtPolyRef      arrVisited[RecastNavMeshInternal::kMaxPathPolyCount]{};
         int32          visitedCount = 0;
         const dtStatus status       = pQuery->raycast( startRef, arrStart, &end._x, &detourFilter, &hitFraction, arrNormal, arrVisited, &visitedCount,
                                                        RecastNavMeshInternal::kMaxPathPolyCount );
-        releaseQuery( bLocked );
         if ( dtStatusFailed( status ) )
             return false;
         const float3 from = float3( arrStart );
@@ -1128,14 +1074,11 @@ namespace sw
         if ( _pNavMesh == nullptr )
             return;
         // 폴리곤 테두리는 걸을 면의 바깥 경계를 진하게, 안쪽 이음을 옅게 그린다. 바닥과 겹쳐 깜빡이지 않게 조금 띄운다.
-        const float4           innerColor{ color._x, color._y, color._z, color._w * 0.35f };
-        const float3           lift{ 0.0f, 0.05f, 0.0f };
-        const dtNavMesh* const pConst = _pNavMesh;
-        for ( int32 tileIndex = 0; tileIndex < pConst->getMaxTiles(); ++tileIndex )
+        const float4 innerColor{ color._x, color._y, color._z, color._w * 0.35f };
+        const float3 lift{ 0.0f, 0.05f, 0.0f };
+        RecastNavMeshInternal::forEachLoadedTile( *_pNavMesh, [&renderer, &color, &innerColor, &lift]( const dtMeshTile& tile )
         {
-            const dtMeshTile* pTile = pConst->getTile( tileIndex );
-            if ( pTile == nullptr || pTile->header == nullptr )
-                continue;
+            const dtMeshTile* const pTile = &tile;
             for ( int32 polyIndex = 0; polyIndex < pTile->header->polyCount; ++polyIndex )
             {
                 const dtPoly& poly = pTile->polys[polyIndex];
@@ -1168,7 +1111,7 @@ namespace sw
                     from = to;
                 }
             }
-        }
+        } );
     }
 } // namespace sw
 
@@ -1180,12 +1123,9 @@ namespace sw
         outListArea.clear();
         if ( _pNavMesh == nullptr )
             return;
-        const dtNavMesh* const pConst = _pNavMesh;
-        for ( int32 tileIndex = 0; tileIndex < pConst->getMaxTiles(); ++tileIndex )
+        RecastNavMeshInternal::forEachLoadedTile( *_pNavMesh, [&outListCorner, &outListArea]( const dtMeshTile& tile )
         {
-            const dtMeshTile* pTile = pConst->getTile( tileIndex );
-            if ( pTile == nullptr || pTile->header == nullptr )
-                continue;
+            const dtMeshTile* const pTile = &tile;
             for ( int32 polyIndex = 0; polyIndex < pTile->header->polyCount; ++polyIndex )
             {
                 const dtPoly& poly = pTile->polys[polyIndex];
@@ -1208,7 +1148,7 @@ namespace sw
                     outListArea.push_back( engine );
                 }
             }
-        }
+        } );
     }
 } // namespace sw
 

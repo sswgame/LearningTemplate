@@ -43,13 +43,15 @@ namespace sw
 
 namespace sw
 {
+    class UIInputRouter;
+    class UIScreen;
     class WidgetTree;
 
     /**
      * @class UICanvasPaintState
      * @brief 이번 프레임 그리기 목록(`_canvas`)과 칠하는 중인 목록, 내용 번호, 지난 그리기의 트리 순서 · 숨김 레이어, 레이어마다의 숨김 요청 수를 듭니다.
-     * @details 화면 스택 순회 · 포커스 테두리 · 앵커 내기는 `UISubsystem::paintScreens` 가 하고, 이 클래스는 "지난 목록을 그대로 쓸 수 있는가" 의 판정에 쓰는 값과
-     *          목록 맞바꾸기만 맡는다. 판정 순서(프레임 조건 → 트리마다 `isPaintedTree` → `UIPaintContext::canReuseOutput`)는 `paintScreens` 본문이 기준이다.
+     * @details 화면 스택 칠하기(`paintScreens`)도 맡는다. "지난 목록을 그대로 쓸 수 있는가" 의 판정 순서(프레임 조건 → 트리마다 `isPaintedTree` →
+     *          `UIPaintContext::canReuseOutput`)는 `paintScreens` 본문이 기준이다.
      */
     class SW_API UICanvasPaintState
     {
@@ -68,6 +70,11 @@ namespace sw
         UILayerMask getHiddenLayers() const { return _hiddenLayers; }
 
         // --- 그리기 목록 ---------------------------------------------------------------
+        /**
+         * @brief 개발 겹치기 화면을 따로 칠한 뒤 게임 화면을 그리기 순서(@p listScreen)로 칠합니다. 지난 프레임과 같은 화면 · 같은 출력이면 이어 붙이기를 건너뛰고 지난 목록을 다시 쓴다.
+         * @details 탐색 입력 방식이면 포커스 테두리를 그 화면 위에 덧그린다(@p input). @p bSuppressed 면 게임 화면 목록을 비운다(`UISubsystem::setOnScreenSuppressed`).
+         */
+        void paintScreens( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
         /**
          * @brief 트리 순회 앞의 재사용 조건입니다. 지난 목록이 트리 출력만으로 이루어졌고 @p bReusableFrame(포커스 테두리 · 화면 막기 없음)이며
          *        숨긴 레이어 · 화면 수 · 대상 크기가 지난 그리기와 같으면 true 입니다.
@@ -110,6 +117,8 @@ namespace sw
     private:
         /** @brief 레이어마다의 숨김 요청 수에서 `_hiddenLayers` 를 다시 만듭니다. */
         void rebuildHiddenLayers();
+        /** @brief 개발 겹치기 화면(`UIScreen::isDevOverlay`)만 따로 칠해 개발 겹치기 목록을 냅니다. */
+        void paintDevOverlay( const vector<unique_ptr<UIScreen>>& listScreen, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
 
     private:
         UICanvasOutput            _canvas;                           ///< 화면 UI 의 그리기 목록(사진 캡처가 읽는 출력에 그린다)

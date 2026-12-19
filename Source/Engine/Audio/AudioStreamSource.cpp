@@ -14,24 +14,6 @@ namespace sw
 {
     namespace
     {
-        /** @brief 압축 바이트가 디코더보다 오래 살도록 소스의 바이트 공유 포인터를 함께 쥐는 감싸개입니다. */
-        class OwningStreamDecoder final : public IAudioStreamDecoder
-        {
-        public:
-            OwningStreamDecoder( shared_ptr<const vector<uint8>> pBytes, unique_ptr<IAudioStreamDecoder> pInner )
-                : _pBytes{ std::move( pBytes ) }
-                , _pInner{ std::move( pInner ) }
-            {
-            }
-
-            uint32 readFrames( float32* pOut, uint32 frameCount ) override { return _pInner->readFrames( pOut, frameCount ); }
-            bool   seekToFrame( uint32 frame ) override { return _pInner->seekToFrame( frame ); }
-
-        private:
-            shared_ptr<const vector<uint8>> _pBytes;
-            unique_ptr<IAudioStreamDecoder> _pInner;
-        };
-
         /** @brief WAV 의 16 비트 정수나 32 비트 float 샘플을 바이트 안에서 바로 읽는 디코더입니다. */
         class WAVStreamDecoder final : public IAudioStreamDecoder
         {
@@ -63,8 +45,7 @@ namespace sw
                 {
                     for ( size_t sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex )
                     {
-                        const int16 decodedSample = static_cast<int16>( static_cast<uint16>( pSource[sampleIndex * 2] ) | ( static_cast<uint16>( pSource[sampleIndex * 2 + 1] ) << 8 ) );
-                        pOut[sampleIndex]         = static_cast<float32>( decodedSample ) / 32768.0f;
+                        pOut[sampleIndex] = AudioPCM::readSampleInt16( pSource + sampleIndex * sizeof( int16 ) );
                     }
                 }
                 _position += count;
@@ -199,7 +180,7 @@ namespace sw
         if ( fileFormat == AudioFileFormat::Vorbis )
         {
             AudioStreamInfo                 info;
-            unique_ptr<IAudioStreamDecoder> pProbe = AudioVorbisDecoder::openStream( inoutBytes.data(), inoutBytes.size(), info );
+            unique_ptr<IAudioStreamDecoder> pProbe = AudioVorbisDecoder::openStream( inoutBytes.data(), inoutBytes.size(), info, nullptr );
             if ( pProbe == nullptr )
                 return nullptr;
             pSource->_info           = info;
@@ -234,7 +215,6 @@ namespace sw
             pSource->_info._channelCount = format._channelCount;
             pSource->_info._frameCount   = dataBytes / format.getBlockAlign();
             pSource->_dataOffset         = dataOffset;
-            pSource->_dataBytes          = dataBytes;
             pSource->_format             = bFloat32 ? Format::WAVFloat32 : Format::WAVPCM16;
         }
         else
@@ -255,11 +235,8 @@ namespace sw
             return nullptr;
         if ( _format == Format::Vorbis )
         {
-            AudioStreamInfo                 info;
-            unique_ptr<IAudioStreamDecoder> pInner = AudioVorbisDecoder::openStream( _pBytes->data(), _pBytes->size(), info );
-            if ( pInner == nullptr )
-                return nullptr;
-            return sw::make_unique<OwningStreamDecoder>( _pBytes, std::move( pInner ) );
+            AudioStreamInfo info;
+            return AudioVorbisDecoder::openStream( _pBytes->data(), _pBytes->size(), info, _pBytes );
         }
         return sw::make_unique<WAVStreamDecoder>( _pBytes, _dataOffset, _info._frameCount, _info._channelCount, _format == Format::WAVFloat32 );
     }

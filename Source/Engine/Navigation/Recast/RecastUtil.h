@@ -6,10 +6,13 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Navigation/NavPath.h"
 
+#include <recastnavigation/DetourNavMeshBuilder.h>
 #include <recastnavigation/DetourNavMeshQuery.h>
 
 // Detour 는 64 비트 폴리 참조로 짓는다(`ThirdParty/recastnavigation/vcpkg-port` 의 `RECASTNAVIGATION_DT_POLYREF64`). 32 비트는 타일 · 폴리 22 비트라
@@ -37,6 +40,14 @@ namespace sw
             const bool bEngineArea = 1 <= recastArea && recastArea <= NavigationConstant::kMaxAreaCount;
             return bEngineArea ? static_cast<uint16>( 1u << ( recastArea - 1 ) ) : static_cast<uint16>( 0 );
         }
+        /** @brief 폴리곤 @p polyCount 개의 표시 비트를 그 영역으로 채웁니다(정적 베이크와 층 짓기가 같은 규칙을 쓴다). */
+        static void applyPolyFlags( const uint8* pPolyArea, uint16* pPolyFlag, int32 polyCount )
+        {
+            for ( int32 polyIndex = 0; polyIndex < polyCount; ++polyIndex )
+            {
+                pPolyFlag[polyIndex] = toPolyFlags( pPolyArea[polyIndex] );
+            }
+        }
 
         /** @brief Detour 참조를 엔진 형식으로 바꿉니다. 폭이 같다(위 `static_assert`). */
         static NavPolyRef toNavPolyRef( dtPolyRef polyRef ) { return static_cast<NavPolyRef>( polyRef ); }
@@ -59,6 +70,56 @@ namespace sw
             if ( MathUtil::abs( pOutNearest[0] - pPosition[0] ) > pHalfExtent[0] || MathUtil::abs( pOutNearest[2] - pPosition[2] ) > pHalfExtent[2] )
                 return 0;
             return polyRef;
+        }
+    };
+
+    /**
+     * @brief 타일 하나의 오프 메시 링크를 Detour 타일 짓기 인자(`dtNavMeshCreateParams::offMeshCon*`)의 배열 여섯으로 풀어 둔 것입니다.
+     * @details 인자는 배열을 가리키기만 하므로 `dtCreateNavMeshData` 가 끝날 때까지 이 값이 살아 있어야 한다.
+     */
+    struct RecastLinkArrays
+    {
+        vector<float32> _listVertex;
+        vector<float32> _listRadius;
+        vector<uint16>  _listFlag;
+        vector<uint8>   _listArea;
+        vector<uint8>   _listDirection;
+        vector<uint32>  _listUserID;
+
+        /** @brief 배열을 비우고 @p listLink 로 다시 채웁니다. */
+        void assign( const vector<NavOffMeshLink>& listLink )
+        {
+            _listVertex.clear();
+            _listRadius.clear();
+            _listFlag.clear();
+            _listArea.clear();
+            _listDirection.clear();
+            _listUserID.clear();
+            for ( const NavOffMeshLink& link : listLink )
+            {
+                const uint8 recastArea = RecastUtil::toRecastArea( link._area );
+                for ( const float3* pPoint : { &link._start, &link._end } )
+                {
+                    _listVertex.insert( _listVertex.end(), { pPoint->_x, pPoint->_y, pPoint->_z } );
+                }
+                _listRadius.push_back( link._radius );
+                _listArea.push_back( recastArea );
+                _listFlag.push_back( RecastUtil::toPolyFlags( recastArea ) );
+                _listDirection.push_back( link._bBidirectional == SW_TRUE ? static_cast<uint8>( DT_OFFMESH_CON_BIDIR ) : static_cast<uint8>( 0 ) );
+                _listUserID.push_back( link._userID );
+            }
+        }
+
+        /** @brief 짓기 인자 @p outParams 의 링크 칸이 이 배열을 가리키게 합니다. */
+        void applyTo( dtNavMeshCreateParams& outParams ) const
+        {
+            outParams.offMeshConVerts  = _listVertex.data();
+            outParams.offMeshConRad    = _listRadius.data();
+            outParams.offMeshConFlags  = _listFlag.data();
+            outParams.offMeshConAreas  = _listArea.data();
+            outParams.offMeshConDir    = _listDirection.data();
+            outParams.offMeshConUserID = _listUserID.data();
+            outParams.offMeshConCount  = static_cast<int32>( _listRadius.size() );
         }
     };
 } // namespace sw

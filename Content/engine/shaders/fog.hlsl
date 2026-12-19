@@ -92,7 +92,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     const float3 direction          = normalize( farPoint - origin );
     const float  distanceToSurface  = length( surfacePoint - origin );
 
-    const float  sunWeight     = pow( saturate( dot( direction, -g_KeyLightDirIntensity.xyz ) ), g_FogInscatter.w );
+    const float  sunWeight     = FogHeightMath::computeInscatterWeight( dot( direction, -g_KeyLightDirIntensity.xyz ), g_FogInscatter.w );
     const float3 fogColor      = g_FogColorDensity.rgb + g_FogInscatter.rgb * sunWeight;
     const float  startDistance = g_FogHeightParams.z;
     // 비교 보기는 경계 오른쪽을 평범한 안개(볼륨 거리 0)로 그린다 — 같은 상수 · 같은 깊이라 차이는 볼륨뿐이다.

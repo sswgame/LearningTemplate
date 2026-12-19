@@ -18,6 +18,7 @@ namespace sw
 
     class LocalizationSubsystem;
     class TextLayoutEngine;
+    class PanelWidget;
     class Widget;
     class WidgetTree;
 } // namespace sw
@@ -69,6 +70,11 @@ namespace sw
          * @details 슬롯 크기 덮어쓰기와 최소, 최대를 적용한 값이다(여백은 넣지 않으며 부모가 더한다). Collapsed 면 0 이다.
          */
         static float2 measure( Widget& widget, const UILayoutContext& context, const float2& availableSize );
+        /**
+         * @brief 보이는 자식마다 슬롯 여백을 뺀 가용 크기로 재고 여백을 더한 크기의 축별 최댓값입니다.
+         * @details 자식을 한 칸에 겹쳐 놓는 패널(`OverlayPanel` · `SafeZonePanel`)의 원하는 크기다. Collapsed 자식은 건너뛴다.
+         */
+        static float2 measureOverlayChildren( const PanelWidget& panel, const UILayoutContext& context, const float2& availableSize );
         /**
          * @brief 위젯을 부모 로컬 사각형(@p slotPosition, @p slotSize)에 배치합니다. 슬롯 여백과 정렬을 적용하고, 패널이면 자식을 배치합니다.
          * @param parentGeometry 부모의 기하입니다(루트면 뷰포트 사각형). 자식 기하는 부모 기하, 위치 이동, 자식 렌더 변환을 차례로 합성한 것입니다.

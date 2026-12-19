@@ -90,8 +90,7 @@ namespace sw
             /** @brief @p position 에서 캐릭터 자리를 뺀 축 성분입니다(월드 축, 미터). 캐릭터가 어디 놓여도 몸 기준의 거리로 견준다. */
             [[nodiscard]] static bool setOffsetAxis( const CharacterAppearanceComponent& appearance, const float3& position, uint32 axis, AutomationWatchValue& outValue )
             {
-                const GameObject*     pOwner = appearance.getOwner();
-                const SceneComponent* pRoot  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+                const SceneComponent* pRoot = appearance.findOwnerScene();
                 if ( pRoot == nullptr )
                 {
                     outValue.setText( "the character has no transform" );

@@ -65,9 +65,6 @@ namespace sw
         /** @brief force-feedback fd를 닫고 관련 상태를 리셋합니다. */
         void closeForceFeedback();
 
-        /** @brief 끊긴 동안 다시 열어 보는 간격입니다(XInput 과 같다). */
-        static constexpr Duration kReconnectInterval = Duration::fromSeconds( 1 );
-
     private:
         uint32                 _userIndex;             /**< 패드 칸 번호입니다(/dev/input/jsN 의 N). */
         int32                  _fdJoystick;            /**< /dev/input/jsN 파일 디스크립터입니다. 연결 전이면 constant::invalid_index::kInt32(POSIX open() 실패 규약과 같은 -1)입니다. 열려 있는 동안이 연결된 패드다. */

@@ -4,6 +4,7 @@
 #include "Core/Math/Ray.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Graphics/View/SceneViewQuery.h"
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
 #include "Engine/UI/World/WorldWidgetHit.h"
 
@@ -117,7 +118,7 @@ SW_TEST_CASE( WorldWidgetPickTest, RayThroughScreenPointPassesProjectedWorldPoin
     const sw::float2   viewport{ Util::kWidth, Util::kHeight };
 
     sw::Ray center{};
-    SW_REQUIRE_TRUE( sw::WorldWidgetHit::makeRay( inverse, sw::float2{ Util::kWidth * 0.5f, Util::kHeight * 0.5f }, viewport, center ) );
+    SW_REQUIRE_TRUE( sw::SceneViewQuery::unprojectScreenToRay( inverse, sw::float2{ Util::kWidth * 0.5f, Util::kHeight * 0.5f }, viewport, center ) );
     SW_EXPECT_NEAR( 1.0f, center._direction._z, 1e-4f );
     SW_EXPECT_NEAR( 0.0f, center._direction._x, 1e-4f );
 
@@ -125,12 +126,12 @@ SW_TEST_CASE( WorldWidgetPickTest, RayThroughScreenPointPassesProjectedWorldPoin
     const sw::float4 clip = sw::float4::transform( sw::float4{ target._x, target._y, target._z, 1.0f }, viewProjection );
     const sw::float2 screen{ ( clip._x / clip._w * 0.5f + 0.5f ) * Util::kWidth, ( 0.5f - clip._y / clip._w * 0.5f ) * Util::kHeight };
     sw::Ray          ray{};
-    SW_REQUIRE_TRUE( sw::WorldWidgetHit::makeRay( inverse, screen, viewport, ray ) );
+    SW_REQUIRE_TRUE( sw::SceneViewQuery::unprojectScreenToRay( inverse, screen, viewport, ray ) );
     const float32 t = ( target._z - ray._origin._z ) / ray._direction._z;
     SW_EXPECT_NEAR( target._x, ray._origin._x + ray._direction._x * t, 1e-3f );
     SW_EXPECT_NEAR( target._y, ray._origin._y + ray._direction._y * t, 1e-3f );
 
-    SW_EXPECT_FALSE( sw::WorldWidgetHit::makeRay( inverse, screen, sw::float2{}, ray ) ); // 뷰포트가 비었다
+    SW_EXPECT_FALSE( sw::SceneViewQuery::unprojectScreenToRay( inverse, screen, sw::float2{}, ray ) ); // 뷰포트가 비었다
 }
 
 SW_TEST_FILE_END()

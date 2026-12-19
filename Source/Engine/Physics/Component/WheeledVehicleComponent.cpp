@@ -2,7 +2,6 @@
 
 #include "Engine/Physics/Component/WheeledVehicleComponent.h"
 
-#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
@@ -14,29 +13,18 @@ namespace sw
 {
     WheeledVehicleComponent::WheeledVehicleComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Joint }
-        , _pInputPage{ nullptr }
-        , _inputSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
+        , _inputSlot{ this }
         , _state{}
         , _vehicle{}
         , _vehicleChassis{}
     {
-        _inputSlot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<VehicleDriverInput>().allocateSlot( this, _pInputPage );
     }
 
-    WheeledVehicleComponent::~WheeledVehicleComponent()
-    {
-        engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<VehicleDriverInput>().freeSlot( _inputSlot );
-    }
-
-    template <typename TFunction>
-    void WheeledVehicleComponent::editInput( TFunction&& function ) const
-    {
-        _pInputPage->editCommand( _inputSlot & VehicleInputPage::kSlotMask, std::forward<TFunction>( function ) );
-    }
+    WheeledVehicleComponent::~WheeledVehicleComponent() = default;
 
     void WheeledVehicleComponent::setDriverInput( float32 forward, float32 right, float32 brake, float32 handBrake )
     {
-        editInput( [&]( VehicleDriverInput& input )
+        _inputSlot.edit( [&]( VehicleDriverInput& input )
         { input = VehicleDriverInput{ forward, right, brake, handBrake }; } );
     }
 
@@ -124,7 +112,7 @@ namespace sw
         if ( _vehicle.isValid() == false )
             return;
         VehicleDriverInput input;
-        editInput( [&input]( const VehicleDriverInput& stored )
+        _inputSlot.edit( [&input]( const VehicleDriverInput& stored )
         { input = stored; } );
         pScene->setVehicleInput( _vehicle, input._forward, input._right, input._brake, input._handBrake );
     }

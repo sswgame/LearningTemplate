@@ -26,41 +26,26 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
-// RigNodeLibrary — 이 파일만 쓴다(한 파일 전용 도우미는 따로 헤더를 두지 않는다)
-namespace sw
-{
-    class RigNodeRegistrySubsystem;
-
-    /** @brief 엔진 노드 등록 함수 모음입니다(`RigNodeRegistrySubsystem` 의 생성자가 부릅니다). */
-    struct RigNodeLibrary
-    {
-        /** @brief 엔진 노드 종류를 모두 등록합니다. 한 묶음이 거절돼도 나머지 묶음을 등록하고, 거절이 있었으면 false 입니다. */
-        [[nodiscard]] static bool registerEngineNodes( RigNodeRegistrySubsystem& registry );
-    };
-} // namespace sw
-
-namespace sw
-{
-    bool RigNodeLibrary::registerEngineNodes( RigNodeRegistrySubsystem& registry )
-    {
-        static constexpr bool ( *kArrRegister[] )( RigNodeRegistrySubsystem& ) = { &RigIKNodes::registerNodes, &RigConstraintNodes::registerNodes, &RigSecondaryNodes::registerNodes,
-                                                                                   &RigJiggleNode::registerNodes };
-        bool bAllRegistered                                                    = true;
-        for ( bool ( *pRegister )( RigNodeRegistrySubsystem& ) : kArrRegister )
-        {
-            if ( pRegister( registry ) == false )
-                bAllRegistered = false;
-        }
-        return bAllRegistered;
-    }
-} // namespace sw
-
 namespace sw
 {
     namespace
     {
         struct RigAssetInternal
         {
+            /** @brief 엔진 노드 종류를 모두 등록합니다(`RigNodeRegistrySubsystem` 의 생성자가 부른다). 한 묶음이 거절돼도 나머지 묶음을 등록하고, 거절이 있었으면 false 입니다. */
+            [[nodiscard]] static bool registerEngineNodes( RigNodeRegistrySubsystem& registry )
+            {
+                static constexpr bool ( *kArrRegister[] )( RigNodeRegistrySubsystem& ) = { &RigIKNodes::registerNodes, &RigConstraintNodes::registerNodes,
+                                                                                           &RigSecondaryNodes::registerNodes, &RigJiggleNode::registerNodes };
+                bool bAllRegistered                                                    = true;
+                for ( bool ( *pRegister )( RigNodeRegistrySubsystem& ) : kArrRegister )
+                {
+                    if ( pRegister( registry ) == false )
+                        bAllRegistered = false;
+                }
+                return bAllRegistered;
+            }
+
             /**
              * @brief 상속 규칙입니다. 대상과 노드는 이름이 열쇠이고, 순서가 결과를 바꾸는 노드는 `_before` · `_after` 로 끼운다(언리얼 Control Rig 자식 · 유니티 없음 — 기억에 의존).
              * @details 노드 안의 목록(`bones` · `limits` · `feet`)은 열쇠가 없어 통째로 바뀐다 — 사슬은 순서 자체가 뜻이다. 노드 종류를 바꾸려면 칸이 달라지므로 `_op="Replace"` 다(남은 칸은 읽기의 모르는 칸 오류).
@@ -80,7 +65,7 @@ namespace sw
         : _registry{ kSubsystemName, RegistrationOrder::Insertion, TextCase::IgnoreCase }
         , _bEngineNodesRegistered{ SW_FALSE }
     {
-        _bEngineNodesRegistered = RigNodeLibrary::registerEngineNodes( *this ) ? SW_TRUE : SW_FALSE;
+        _bEngineNodesRegistered = RigAssetInternal::registerEngineNodes( *this ) ? SW_TRUE : SW_FALSE;
     }
 
     SW_ENGINE_SUBSYSTEM_SLOT( RigNodeRegistrySubsystem );
@@ -99,17 +84,14 @@ namespace sw
 
     unique_ptr<RigNode> RigNodeRegistrySubsystem::createNode( const hashed_string& typeName ) const
     {
-        for ( uint32 index = 0; index < _registry.getCount(); ++index )
-        {
-            if ( StringUtil::equals( string_view{ _registry.getNameAt( index ) }, typeName.view(), TextCase::IgnoreCase ) == false )
-                continue;
-            const RigNodeFactory pFactory = *_registry.getAt( index );
-            unique_ptr<RigNode>  node     = pFactory != nullptr ? pFactory() : nullptr;
-            if ( node != nullptr )
-                node->_typeName = hashed_string( string_view{ _registry.getNameAt( index ) } ); // 데이터의 철자가 아니라 등록 이름이다 — 이름 찾기는 대소문자를 무시해 "jiggle" 로 적은 노드가 종류 비교(`kTypeName`)에서 빠졌다
-            return node;
-        }
-        return nullptr;
+        const optional<uint32> found = _registry.findIndexByName( typeName.view() ); // 목록이 대소문자를 무시한다
+        if ( found.has_value() == false )
+            return nullptr;
+        const RigNodeFactory pFactory = *_registry.getAt( *found );
+        unique_ptr<RigNode>  node     = pFactory != nullptr ? pFactory() : nullptr;
+        if ( node != nullptr )
+            node->_typeName = hashed_string( string_view{ _registry.getNameAt( *found ) } ); // 데이터의 철자가 아니라 등록 이름이다 — 이름 찾기는 대소문자를 무시해 "jiggle" 로 적은 노드가 종류 비교(`kTypeName`)에서 빠졌다
+        return node;
     }
 
     vector<hashed_string> RigNodeRegistrySubsystem::getTypeNames() const
@@ -236,17 +218,11 @@ namespace sw
     bool RigAsset::parseTarget( const XMLNode& value, ValidationContext& issues )
     {
         RigXMLReader reader( value, issues );
-        auto [params, bOk] = reader.readProperties<RigTargetParams>();
-        bOk                = reader.finish() && bOk;
+        auto [target, bTargetRead] = reader.readProperties<RigTargetDef>();
+        auto [params, bOk]         = reader.readProperties<RigTargetParams>();
+        bOk                        = reader.finish() && bTargetRead && bOk;
         if ( bOk == false )
             return false;
-        RigTargetDef target{};
-        target._name                = params._name;
-        target._bone                = params._bone;
-        target._socket              = params._socket;
-        target._object              = params._object;
-        target._skeletalMesh        = params._skeletalMesh;
-        target._space               = params._space;
         target._offset._translation = params._translation;
         target._offset._rotation    = quaternion::makeFromYawPitchRoll( params._rotation.radians() );
 

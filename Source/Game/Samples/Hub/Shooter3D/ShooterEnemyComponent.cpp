@@ -124,7 +124,7 @@ namespace sw
         _gameMode              = gameMode;
         _bLaunched             = SW_TRUE;
         GameObject*     pOwner = getOwner();
-        SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pScene = findOwnerScene();
         if ( pScene != nullptr )
         {
             pScene->setZeroOriginPosition( _position );
@@ -161,7 +161,7 @@ namespace sw
         _bReplica        = SW_TRUE;
         enterPhase( ShooterEnemyPhase::Rising );
         GameObject*     pOwner = getOwner();
-        SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pScene = findOwnerScene();
         if ( pOwner != nullptr )
             pOwner->setTransient( true ); // 서버의 적을 비춘 모습이다 — 받은 복제에서 다시 세운다
         if ( pScene != nullptr )
@@ -224,8 +224,7 @@ namespace sw
         float32       moveCode = ShooterAnimationParameter::kMoveIdle;
         if ( speed > _walkClipSpeed )
             moveCode = speed >= _runSpeed ? ShooterAnimationParameter::kMoveRun : ShooterAnimationParameter::kMoveWalk;
-        GameObject*     pOwner = getOwner();
-        SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pScene = findOwnerScene();
         if ( pScene != nullptr )
         {
             pScene->setZeroOriginPosition( _position );

@@ -2,6 +2,7 @@
 
 #include "Engine/Observability/ProcessMetrics.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Time/TimePoint.h"
 
@@ -78,12 +79,11 @@ namespace sw
         int64             residentPages = 0;
         if ( StringUtil::parseInt64( rest.substr( 0, rest.find( ' ' ) ), residentPages ) == false || residentPages < 0 )
             return false;
-        const int64 pageSize               = static_cast<int64>( sysconf( _SC_PAGESIZE ) );
-        outResidentBytes                   = static_cast<uint64>( residentPages ) * static_cast<uint64>( pageSize > 0 ? pageSize : 0 );
-        constexpr uint64 kBytesPerKibibyte = 1024; // getrusage 의 ru_maxrss 단위(KiB)
-        struct rusage    usage{};
+        const int64 pageSize = static_cast<int64>( sysconf( _SC_PAGESIZE ) );
+        outResidentBytes     = static_cast<uint64>( residentPages ) * static_cast<uint64>( pageSize > 0 ? pageSize : 0 );
+        struct rusage usage{};
         if ( getrusage( RUSAGE_SELF, &usage ) == 0 )
-            outPeakResidentBytes = static_cast<uint64>( usage.ru_maxrss ) * kBytesPerKibibyte;
+            outPeakResidentBytes = static_cast<uint64>( usage.ru_maxrss ) * constant::memory::kBytesPerKilobyte; // ru_maxrss 단위는 KiB
         // 커널은 최대값(hiwater)을 메모리 사상이 바뀔 때만 갱신한다 — 막 늘어난 상주량이 기록된 최대보다 클 수 있다. 최대는 지금 값보다 작을 수 없다.
         if ( outPeakResidentBytes < outResidentBytes )
             outPeakResidentBytes = outResidentBytes;

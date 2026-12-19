@@ -31,7 +31,7 @@ namespace sw
         RotatorWidget();
         ~RotatorWidget() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /**
          * @brief 항목을 @p step 칸(-1 이전, +1 다음) 넘깁니다. 끝에서 반대쪽 끝으로 돌고, 아무것도 고르지 않았으면 처음(또는 끝)을 고릅니다.

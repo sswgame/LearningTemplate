@@ -20,8 +20,6 @@
 
 namespace sw
 {
-    class UDPNetTransport;
-
     /** @class LiveLinkFaceComponent @brief 파일 머리말 참고. */
     REFLECT( Category = "Animation 3D", DisplayName = "Live Link Face", Tooltip = "Receives Live Link Face (ARKit) packets over UDP and drives the sibling facial animation's expressions" )
     class LiveLinkFaceComponent : public Component

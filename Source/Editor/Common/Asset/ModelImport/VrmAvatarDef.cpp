@@ -1063,7 +1063,7 @@ namespace sw::editor
         }
 
         // 물성 옮기기의 스텝은 리그 사슬의 고정 스텝 기본값 하나다(RigSpringSettings).
-        const float32 step = RigSpringSettings{}._fixedStep;
+        const float32 step = RigSpringSettings{}._fixedStep.toSecondsFloat32();
         XMLDocument   document;
         const XMLNode root           = document.appendRoot( "RigAsset" );
         const XMLNode nodes          = root.appendChild( "nodes" );

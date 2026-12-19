@@ -31,26 +31,34 @@ namespace sw
         if ( _adminServicePort > 0 && bAdminAddressValid == false )
             context.addError( "ServerConfig.AdminListenAddressPublic", "_adminListenAddress '%#' must be a loopback or private IP address (the GM port is never public)", _adminListenAddress );
 
-        // 샤드 여럿은 고정된 첫 포트가 있어야 한다 — 배정이 "첫 포트 + 샤드" 를 알려 주므로 운영체제가 고른 포트(0)로는 계약을 지킬 수 없다.
-        if ( _gamePortShardCount > 1 && _gamePort == 0 )
-            context.addError( "ServerConfig.ShardsNeedFixedPort", "_gamePortShardCount %# on _gamePort 0 - shards need a fixed first port", _gamePortShardCount );
-        const bool bReuseUnavailable = _gamePortShardCount < 2 || PlatformSocketUtil::kbCanShareUDPPort == false;
-        if ( _bGamePortReuse && bReuseUnavailable )
-            context.addError( "ServerConfig.PortReuseUnavailable", "_bGamePortReuse is for a Linux server with 2 or more shards (%# shard(s))", _gamePortShardCount );
-        const int32 shardPortCount = _bGamePortReuse ? 1 : _gamePortShardCount;
-        if ( constant::network::kMaxPort < _gamePort + shardPortCount - 1 )
-            context.addError( "ServerConfig.ShardsPastPortRange", "game shard ports from %# (%# port(s)) run past the UDP port range", _gamePort, shardPortCount );
-
-        if ( _gameStreamPort != 0 )
-        {
-            if ( _maxGameStreamConnectionsPerRemote < 1 || _gameStreamHandshakeTimeout <= Duration::zero() )
-                context.addError( "ServerConfig.StreamLimitsMissing", "_gameStreamPort is open - _maxGameStreamConnectionsPerRemote and _gameStreamHandshakeTimeout must be above 0" );
-            if ( constant::network::kMaxPort < _gameStreamPort + shardPortCount - 1 )
-                context.addError( "ServerConfig.StreamPastPortRange", "stream shard ports from %# (%# port(s)) run past the TCP port range", _gameStreamPort, shardPortCount );
-        }
+        const utf8* pShardError = findShardLayoutError( _gamePort, _gamePortShardCount, _bGamePortReuse, _gameStreamPort, _maxGameStreamConnectionsPerRemote, _gameStreamHandshakeTimeout );
+        if ( pShardError != nullptr )
+            context.addError( "ServerConfig.ShardLayoutInvalid", "_gamePort %# · _gamePortShardCount %# · _gameStreamPort %#: %#", _gamePort, _gamePortShardCount, _gameStreamPort, pShardError );
 
         const expected<vector<uint32>> listTrustedProxy = ProxyProtocolAcceptTransport::parseTrustedProxies( _listGameStreamTrustedProxy );
         if ( listTrustedProxy.has_value() == false )
             context.addError( "ServerConfig.TrustedProxyInvalid", "_listGameStreamTrustedProxy: %#", listTrustedProxy.error() );
+    }
+
+    const utf8* ServerConfig::findShardLayoutError( int32 firstPort, int32 shardCount, bool bSharePort, int32 streamPort, int32 maxStreamPerRemote, Duration streamHandshakeTimeout )
+    {
+        if ( shardCount < 1 )
+            return "샤드는 1 개 이상이다";
+        const bool bShareUnavailable = shardCount < 2 || PlatformSocketUtil::kbCanShareUDPPort == false;
+        if ( bSharePort && bShareUnavailable )
+            return "한 포트 나누기는 샤드 2 개 이상인 리눅스 서버만 쓴다";
+        // 배정이 "첫 포트 + 샤드" 를 알려 주므로 운영체제가 고른 포트(0)로는 계약을 지킬 수 없다.
+        if ( shardCount > 1 && firstPort == 0 )
+            return "샤드 여럿은 고정된 첫 포트가 있어야 한다";
+        const int32 portCount = bSharePort ? 1 : shardCount; // 스트림 샤드도 UDP 샤드마다 하나, 한 포트를 나누면 하나다
+        if ( constant::network::kMaxPort < firstPort + portCount - 1 )
+            return "게임 샤드 포트가 UDP 포트 범위를 넘는다";
+        if ( streamPort == 0 )
+            return nullptr;
+        if ( maxStreamPerRemote < 1 || streamHandshakeTimeout <= Duration::zero() )
+            return "스트림 포트를 열면 원격마다 연결 상한과 핸드셰이크 시한이 0 보다 커야 한다";
+        if ( constant::network::kMaxPort < streamPort + portCount - 1 )
+            return "스트림 샤드 포트가 TCP 포트 범위를 넘는다";
+        return nullptr;
     }
 } // namespace sw

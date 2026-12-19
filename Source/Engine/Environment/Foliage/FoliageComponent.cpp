@@ -69,6 +69,9 @@ namespace sw
                 return MathUtil::max( AABB{ mesh.getLocalBoundsMin(), mesh.getLocalBoundsMax() }.getOriginRadius(), 0.01f );
             }
 
+            /** @brief 항목 @p world 의 식물 키입니다. 흔들림이 다 차는 높이에 위 축 길이(크기 배율)를 곱한다. */
+            static float32 computePlantHeight( const FoliageLayer& layer, const float4x4& world ) { return layer._swayHeight * float3{ world._21, world._22, world._23 }.getLength(); }
+
             /** @brief 레이어 메시들의 비중(배치의 항목 비중)입니다. */
             static vector<float32> makeMeshWeights( const FoliageLayer& layer )
             {
@@ -284,8 +287,8 @@ namespace sw
     {
         SceneComponent::onPostLoad();
         // 짓기는 게임 스레드에서만 한다 - 머티리얼 인스턴스와 프리미티브 레지스트리를 만진다. 비동기 씬 로드는 이 함수를 워커에서 부르고(`Component::onPostLoad`),
-        // 예전에는 거기서 지어 공유 머티리얼을 다른 스레드가 쓰는 중에 읽다 경합 감지로 죽었다. 워커면 씬 프레임(틱 뒤)으로 미룬다 - 편집 모드에서도 돈다
-        // (`onBeginPlay` 로 넘기면 편집 모드에서는 오지 않아 폴리지가 없었다). 그때는 씬이 다 섰으므로 지형이 뒤에 생기는 로드 순서에서도 한 번에 지형 위다.
+        // 거기서 지으면 다른 스레드가 쓰는 공유 머티리얼을 읽는다. 워커면 씬 프레임(틱 뒤)으로 미룬다 - 편집 모드에서도 돈다(`onBeginPlay` 는 편집 모드에서 오지 않는다).
+        // 그때는 씬이 다 섰으므로 지형이 뒤에 생기는 로드 순서에서도 한 번에 지형 위다.
         const TaskSubsystem*     pTaskManager   = engine::findSubsystem<TaskSubsystem>(); // 선택: 작업 시스템 없는 호스트(테스트)는 한 스레드다
         const GameObjectManager* pManager       = findManager();
         const bool               bOffMainThread = pTaskManager != nullptr && pTaskManager->isMainThread() == false;
@@ -451,18 +454,21 @@ namespace sw
     {
         if ( _bBuiltOnTerrain == SW_FALSE )
             return false;
+        const TerrainComponent* pTerrain = findUnderlyingTerrain();
+        return pTerrain != nullptr && ( pTerrain->getHeightfieldGeneration() != _builtTerrainGeneration || pTerrain->getSplatRevision() != _builtSplatRevision );
+    }
+
+    const TerrainComponent* FoliageComponent::findUnderlyingTerrain() const
+    {
         const GameObjectManager* pManager = findManager();
         const float3             origin   = getWorldPosition();
-        const TerrainComponent*  pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
-        return pTerrain != nullptr && ( pTerrain->getHeightfieldGeneration() != _builtTerrainGeneration || pTerrain->getSplatRevision() != _builtSplatRevision );
+        return pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
     }
 
     void FoliageComponent::refreshFromTerrainEdits()
     {
         [[maybe_unused]] const Stopwatch stopwatch; // 아래 로그에만 쓴다. Shipping 은 로그가 빠진다.
-        const float3                     origin   = getWorldPosition();
-        const GameObjectManager*         pManager = findManager();
-        const TerrainComponent*          pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
+        const TerrainComponent*          pTerrain = findUnderlyingTerrain();
         // 지형을 다시 읽으면 스플랫 세대가 0 으로 돌아간다. 영역이 바뀌면 후보 위치가 모두 바뀐다. 그때는 들고 있는 판정을 쓸 수 없다.
         const bool bCandidatesUsable = pTerrain != nullptr && _pPrimitiveRegistry != nullptr && _listLayerCandidate.size() == _listLayer.size() &&
                                        _listLayerMaterial.size() == _listLayer.size() && computeRegion() == _builtRegion &&
@@ -514,8 +520,7 @@ namespace sw
             region._max = float2{ origin._x + 0.5f * _regionSize._x, origin._z + 0.5f * _regionSize._y };
             return region;
         }
-        const GameObjectManager* pManager = findManager();
-        const TerrainComponent*  pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
+        const TerrainComponent* pTerrain = findUnderlyingTerrain();
         if ( pTerrain != nullptr )
         {
             const TerrainHeightfield& field = pTerrain->getHeightfield();
@@ -530,10 +535,8 @@ namespace sw
         outListInstance.clear();
         if ( layerIndex >= _listLayer.size() )
             return false;
-        const FoliageLayer&      layer    = _listLayer[layerIndex];
-        const float3             origin   = getWorldPosition();
-        const GameObjectManager* pManager = findManager();
-        const TerrainComponent*  pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
+        const FoliageLayer&     layer    = _listLayer[layerIndex];
+        const TerrainComponent* pTerrain = findUnderlyingTerrain();
 
         const vector<float32>           listWeight    = FoliageComponentInternal::makeMeshWeights( layer );
         const vector<PlacedVolumeShape> listExclusion = collectExclusionShapes();
@@ -544,7 +547,7 @@ namespace sw
             return true;
         }
         // 지형이 없으면 오너 높이의 평면이다.
-        const FlatPlacementSurface flat( origin._y );
+        const FlatPlacementSurface flat( getWorldPosition()._y );
         PlacementScatter::scatter( layer._rule, computeRegion(), &flat, listExclusion, listWeight, outListInstance );
         return true;
     }
@@ -618,9 +621,7 @@ namespace sw
             return;
         }
         [[maybe_unused]] const Stopwatch stopwatch; // 아래 로그에만 쓴다. Shipping 은 로그가 빠진다.
-        const float3                     origin   = getWorldPosition();
-        const GameObjectManager*         pManager = findManager();
-        const TerrainComponent*          pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
+        const TerrainComponent*          pTerrain = findUnderlyingTerrain();
         _bBuiltOnTerrain                          = pTerrain != nullptr ? SW_TRUE : SW_FALSE;
         _builtTerrainGeneration                   = pTerrain != nullptr ? pTerrain->getHeightfieldGeneration() : 0u;
         _builtSplatRevision                       = pTerrain != nullptr ? pTerrain->getSplatRevision() : 0u;
@@ -830,7 +831,7 @@ namespace sw
         for ( uint32 entry = 0; entry < cell._instanceCount; ++entry )
         {
             const float4x4& world  = cell._listBatch.front()->getEntry( entry )._world;
-            const float32   height = layer._swayHeight * float3{ world._21, world._22, world._23 }.getLength(); // 흔들림이 다 차는 높이가 식물의 키다
+            const float32   height = FoliageComponentInternal::computePlantHeight( layer, world );
             bool            bCut   = false;
             for ( const CutArea& area : _listCutArea )
             {
@@ -869,7 +870,7 @@ namespace sw
                 if ( cell._listBatch.front()->isEntryVisible( entry ) == false )
                     continue;
                 const float4x4& world  = cell._listBatch.front()->getEntry( entry )._world;
-                const float32   height = layer._swayHeight * float3{ world._21, world._22, world._23 }.getLength();
+                const float32   height = FoliageComponentInternal::computePlantHeight( layer, world );
                 if ( isTouchedByCut( world.getTranslation(), height, center, radius ) == false )
                     continue;
                 for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
@@ -969,8 +970,7 @@ namespace sw
         {
             pBatch->setOwnerComponent( this, _renderFlags );
         }
-        float3  minimum{ MathUtil::kMaxFloat, MathUtil::kMaxFloat, MathUtil::kMaxFloat };
-        float3  maximum{ MathUtil::kMinFloat, MathUtil::kMinFloat, MathUtil::kMinFloat };
+        AABB    bounds = AABB::empty();
         float32 maxScale{ 0.0f };
         for ( uint32 entry = 0; entry < entryCount; ++entry )
         {
@@ -988,13 +988,11 @@ namespace sw
                 pBatch->setBoundsRadius( entry, meshRadius );
                 pBatch->setSprite( entry, sprite );
             }
-            const float3 position = world.getTranslation();
-            minimum               = float3{ MathUtil::min( minimum._x, position._x ), MathUtil::min( minimum._y, position._y ), MathUtil::min( minimum._z, position._z ) };
-            maximum               = float3{ MathUtil::max( maximum._x, position._x ), MathUtil::max( maximum._y, position._y ), MathUtil::max( maximum._z, position._z ) };
-            maxScale              = MathUtil::max( maxScale, instance._scale );
+            bounds   = bounds.unionWith( world.getTranslation() );
+            maxScale = MathUtil::max( maxScale, instance._scale );
         }
-        cell._center = ( minimum + maximum ) * 0.5f;
-        cell._radius = ( maximum - minimum ).getLength() * 0.5f + meshRadius * maxScale;
+        cell._center = bounds.getCenter();
+        cell._radius = bounds.getExtents().getLength() + meshRadius * maxScale;
         if ( _listCutArea.empty() == false )
             applyCuts( cell ); // 지형 편집 · 다시 읽기로 다시 만든 셀도 벤 자리는 벤 채다
         for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )

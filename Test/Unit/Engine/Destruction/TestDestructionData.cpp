@@ -139,9 +139,9 @@ SW_TEST_CASE( DestructionDamageTest, GroupFilterLimitsTheLeaves )
 SW_TEST_CASE( DestructionDamageTest, ImpactEventUsesTheProfile )
 {
     DestructionProfile profile;
-    profile._minImpulse      = 10.0f;
-    profile._impulseToStrain = 0.5f;
-    profile._impactRadius    = 0.25f;
+    profile._impact._minImpulse      = 10.0f;
+    profile._impact._impulseToStrain = 0.5f;
+    profile._impact._radius          = 0.25f;
 
     DestructionDamageEvent event = DestructionDamageEvent::makeImpactEvent( profile, float3{ 1.0f, 2.0f, 3.0f }, float3{ 0.0f, 1.0f, 0.0f }, 30.0f );
     SW_EXPECT_TRUE( event._kind == DestructionDamageKind::Impact );
@@ -165,27 +165,28 @@ SW_TEST_CASE( DestructionProfileTest, ReadsEveryElementAndKeepsDefaultsForTheRes
         <Network poseRate="16"/>
     </DestructionProfile>)",
                                                    "test" ) );
-    SW_EXPECT_NEAR( profile._density, 500.0f, 1.0e-3f );
-    SW_EXPECT_TRUE( profile._physicsMaterial == hashed_string( "Wood" ) );
+    SW_EXPECT_NEAR( profile._root._density, 500.0f, 1.0e-3f );
+    SW_EXPECT_TRUE( profile._root._physicsMaterial == hashed_string( "Wood" ) );
     SW_EXPECT_EQUAL( profile._listStrainThreshold.size(), size_t{ 3 } );
-    SW_EXPECT_NEAR( profile._linkStrength, 4.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( profile._supportStrength, 5.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( profile._impulseToStrain, 6.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( profile._minImpulse, 7.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( profile._impactRadius, 8.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( profile._debrisLifetime.toSecondsFloat32(), 9.0f, 1.0e-5f );
-    SW_EXPECT_EQUAL( profile._maxDebrisBody, 10u );
-    SW_EXPECT_NEAR( profile._smallDebrisVolume, 11.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( profile._fadeTime.toSecondsFloat32(), 12.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( profile._sleepRemoveTime.toSecondsFloat32(), 13.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( profile._keepCollisionVolume, 14.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( profile._hullShrink, 15.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( profile._networkPoseRate, 16.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._link._strength, 4.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._link._supportStrength, 5.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._impact._impulseToStrain, 6.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._impact._minImpulse, 7.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._impact._radius, 8.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._debris._lifetime.toSecondsFloat32(), 9.0f, 1.0e-5f );
+    SW_EXPECT_EQUAL( profile._debris._maxBodies, 10u );
+    SW_EXPECT_NEAR( profile._debris._smallVolume, 11.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._debris._fadeTime.toSecondsFloat32(), 12.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._debris._sleepRemoveTime.toSecondsFloat32(), 13.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._debris._keepCollisionVolume, 14.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._debris._hullShrink, 15.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._network._poseRate, 16.0f, 1.0e-5f );
 
-    const DestructionProfile defaults;
+    const DestructionProfile defaults{};
     SW_REQUIRE_TRUE( profile.loadFromDetachedText( R"(<DestructionProfile density="3"/>)", "test" ) );
-    SW_EXPECT_NEAR( profile._density, 3.0f, 1.0e-5f );
-    SW_EXPECT_NEAR( profile._linkStrength, defaults._linkStrength, 1.0e-3f ); // 앞 내용이 남지 않는다
+    SW_EXPECT_NEAR( profile._root._density, 3.0f, 1.0e-5f );
+    SW_EXPECT_NEAR( profile._link._strength, defaults._link._strength, 1.0e-3f ); // 앞 내용이 남지 않는다
+    SW_EXPECT_NEAR( profile._debris._fadeTime.toSecondsFloat32(), defaults._debris._fadeTime.toSecondsFloat32(), 1.0e-5f ); // 적지 않은 원소는 Params 초기값이다
 }
 
 // 결함: 깊이는 uint8 로 접혀 레벨 255 를 넘으면 돌아가는데 `validate` 가 깊이를 보지 않아 틀린 임계값 인덱스가 읽기 검증을 지나갔다.
@@ -257,7 +258,7 @@ SW_TEST_CASE( DestructionProfileTest, RepeatedElementIsAnError )
     SW_EXPECT_LOG( "Destruction.ElementRepeated" );
     DestructionProfile profile;
     SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<DestructionProfile density="3"><Links strength="1"/><Links strength="2"/></DestructionProfile>)", "test" ) );
-    SW_EXPECT_NEAR( profile._density, DestructionProfile{}._density, 1.0e-3f ); // 오류면 값은 기본값이다
+    SW_EXPECT_NEAR( profile._root._density, DestructionProfile{}._root._density, 1.0e-3f ); // 오류면 값은 기본값이다
 }
 
 SW_TEST_CASE( DestructionProfileTest, BadThresholdsAreAnError )
@@ -354,7 +355,7 @@ SW_TEST_CASE( FractureGraphTest, DisconnectedLeavesAreNotClusteredTogether )
     for ( uint32 node = graph._leafCount; node < graph.getRootNode(); ++node )
     {
         const FractureNode& cluster = graph._listNode[node];
-        for ( uint32 leaf = cluster._firstLeaf; leaf + 1 < cluster._firstLeaf + cluster._leafCount; ++leaf )
+        for ( uint32 leaf = cluster._firstLeaf; leaf + 1 < cluster.getLeafEnd(); ++leaf )
         {
             const uint32 oldA = listOrder[leaf];
             const uint32 oldB = listOrder[leaf + 1];
@@ -470,7 +471,7 @@ SW_TEST_CASE( DestructionProfileTest, SharedCacheGivesOneObjectAndReloadDetaches
     const shared_ptr<const DestructionProfile> pAgain = SharedAssetCache<DestructionProfile>::acquire( id ).snapshot();
     SW_REQUIRE_TRUE( pHeld != nullptr );
     SW_EXPECT_TRUE( pHeld.get() == pAgain.get() );
-    SW_EXPECT_NEAR( 3.0f, pHeld->_density, 0.0001f );
+    SW_EXPECT_NEAR( 3.0f, pHeld->_root._density, 0.0001f );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "concrete.destruction.xml" ), R"(<DestructionProfile density="5"/>)" ).has_value() );
     AssetReloadWatch<DestructionProfile> watch;
@@ -479,11 +480,11 @@ SW_TEST_CASE( DestructionProfileTest, SharedCacheGivesOneObjectAndReloadDetaches
     SW_REQUIRE_TRUE( SharedAssetCache<DestructionProfile>::reloadShared( id ) );
     watch.markSeen();
     SW_EXPECT_EQUAL( reloadsBefore + 1, watch.getSeenCount() );
-    SW_EXPECT_NEAR( 3.0f, pHeld->_density, 0.0001f ); // 쥔 객체는 바뀌지 않는다(A-7)
+    SW_EXPECT_NEAR( 3.0f, pHeld->_root._density, 0.0001f ); // 쥔 객체는 바뀌지 않는다(A-7)
     const shared_ptr<const DestructionProfile> pFresh = SharedAssetCache<DestructionProfile>::acquire( id ).snapshot();
     SW_REQUIRE_TRUE( pFresh != nullptr );
     SW_EXPECT_TRUE( pFresh.get() != pHeld.get() );
-    SW_EXPECT_NEAR( 5.0f, pFresh->_density, 0.0001f );
+    SW_EXPECT_NEAR( 5.0f, pFresh->_root._density, 0.0001f );
 }
 
 SW_TEST_FILE_END()

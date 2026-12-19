@@ -52,14 +52,30 @@ namespace sw
         if ( _sampleCount == 0 || trackCount == 0 )
             return;
 
-        const float32 frame        = MathUtil::clamp( time * _sampleRate, 0.0f, static_cast<float32>( _sampleCount - 1 ) );
-        const uint32  firstSample  = static_cast<uint32>( frame );
-        const uint32  secondSample = MathUtil::min( firstSample + 1, _sampleCount - 1 );
-        const float32 alpha        = frame - static_cast<float32>( firstSample );
+        uint32  firstSample  = 0;
+        uint32  secondSample = 0;
+        float32 alpha        = 0.0f;
+        findSamplePair( time, _sampleRate, _sampleCount, firstSample, secondSample, alpha );
         for ( uint32 trackIndex = 0; trackIndex < trackCount; ++trackIndex )
         {
             outPose.setBoneTransform( trackIndex, BoneTransform::blend( getSample( firstSample, trackIndex ), getSample( secondSample, trackIndex ), alpha ) );
         }
+    }
+
+    void AnimationRawClip::findSamplePair( float32 time, float32 sampleRate, uint32 sampleCount, uint32& outFirst, uint32& outSecond, float32& outAlpha )
+    {
+        const float32 frame = MathUtil::clamp( time * sampleRate, 0.0f, static_cast<float32>( sampleCount - 1 ) );
+        outFirst            = static_cast<uint32>( frame );
+        outSecond           = MathUtil::min( outFirst + 1, sampleCount - 1 );
+        outAlpha            = frame - static_cast<float32>( outFirst );
+    }
+
+    void AnimationCodecBlock::copyAligned( const uint8* pData, size_t byteCount, vector<AnimationCodecBlock>& outListBlock )
+    {
+        outListBlock.clear(); // 마지막 블록의 남는 바이트를 0 으로 둔다
+        outListBlock.resize( ( byteCount + sizeof( AnimationCodecBlock ) - 1 ) / sizeof( AnimationCodecBlock ) );
+        if ( byteCount > 0 )
+            Memory::copy( outListBlock.data(), pData, byteCount );
     }
 
     const IAnimationCodec* AnimationCodecRegistry::findCodec( AnimationCodecID id )
@@ -94,10 +110,9 @@ namespace sw
         if ( rawClip._sampleCount == 0 || rawClip.getTrackCount() == 0 )
             return 0.0f;
 
-        // 블롭은 16 바이트 정렬이어야 한다. 바이트 배열이 그 정렬을 보장하지 않으므로 정렬된 사본에서 측정한다.
-        const size_t                blockCount = ( byteCount + sizeof( float4 ) - 1 ) / sizeof( float4 );
-        vector<AnimationCodecBlock> listBlock( blockCount );
-        Memory::copy( listBlock.data(), pBytes, byteCount );
+        // 블롭은 16 바이트 정렬이어야 한다. 정렬된 사본에서 측정한다.
+        vector<AnimationCodecBlock> listBlock;
+        AnimationCodecBlock::copyAligned( pBytes, byteCount, listBlock );
         const uint8* pAligned = reinterpret_cast<const uint8*>( listBlock.data() );
 
         Pose             rawPose;

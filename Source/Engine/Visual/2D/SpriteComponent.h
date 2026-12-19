@@ -158,6 +158,8 @@ namespace sw
         void refreshClip();
         /** @brief 클립의 라벨이 라이브러리에 모두 있는지 봅니다. 라이브러리가 없거나 라벨이 없으면 오류를 남깁니다 — 그 프레임은 `_uvRect` 로 그립니다. */
         void validateClipLabels() const;
+        /** @brief 클립 · 라이브러리 경로가 바뀐 뒤 클립을 다시 잡고 텍스처 · 프레임 · 그리기 메시까지 새로 만듭니다. */
+        void reloadClip();
         /** @brief 지금 보일 클립 프레임입니다. 클립이 없거나 프레임이 없으면 nullptr 입니다. */
         const SpriteClipFrame* findDisplayedFrame() const;
         /** @brief 보일 프레임과 색을 GPU 인스턴스 슬롯 값으로 넘깁니다(`MeshComponent::setSpriteFrame`). */

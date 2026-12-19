@@ -19,9 +19,9 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
-        void            setBalance( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _balance, text ); }
-        void            setStatus( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _status, text ); }
+        REFLECT_TYPE_INFO_OVERRIDE();
+        void setBalance( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _balance, text ); }
+        void setStatus( const string& text ) { (void)SW_SET_VIEW_MODEL_FIELD( _status, text ); }
 
     private:
         PROPERTY( DisplayName = "Balance" )

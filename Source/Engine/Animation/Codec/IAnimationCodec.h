@@ -37,6 +37,9 @@ namespace sw
     struct alignas( 16 ) AnimationCodecBlock
     {
         uint8 _arrByte[16];
+
+        /** @brief @p byteCount 바이트를 블록 배열 @p outListBlock 에 옮깁니다. 바이트 배열은 16 바이트 정렬을 보장하지 않는다. */
+        static void copyAligned( const uint8* pData, size_t byteCount, vector<AnimationCodecBlock>& outListBlock );
     };
 } // namespace sw
 
@@ -62,6 +65,8 @@ namespace sw
         const BoneTransform& getSample( uint32 sampleIndex, uint32 trackIndex ) const { return _listSample[sampleIndex * getTrackCount() + trackIndex]; }
         /** @brief 두 샘플 사이를 보간해 @p outPose(트랙 수)에 씁니다. 이동과 스케일은 선형, 회전은 nlerp 입니다. 코덱의 기준값입니다. */
         void sample( float32 time, Pose& outPose ) const;
+        /** @brief @p time 이 걸친 두 샘플과 그 사이 비율을 답합니다. 시각은 클립 안으로 자른다. @p sampleCount 는 1 이상이어야 한다. */
+        static void findSamplePair( float32 time, float32 sampleRate, uint32 sampleCount, uint32& outFirst, uint32& outSecond, float32& outAlpha );
     };
 } // namespace sw
 

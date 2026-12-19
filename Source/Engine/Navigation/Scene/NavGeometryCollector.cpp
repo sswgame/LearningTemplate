@@ -158,8 +158,7 @@ namespace sw
                     return false;
                 const float3&         half   = pSurface->getBoundsHalfExtents();
                 const bool            bBound = half._x > 0.0f && half._y > 0.0f && half._z > 0.0f;
-                const GameObject*     pOwner = pSurface->getOwner();
-                const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+                const SceneComponent* pScene = pSurface->findOwnerScene();
                 if ( bBound == false || pScene == nullptr )
                     return false;
                 outBox = AABB::fromCenterHalfSize( pScene->getWorldPosition(), half );

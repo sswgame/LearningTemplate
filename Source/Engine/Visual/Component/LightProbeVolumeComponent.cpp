@@ -35,15 +35,18 @@ namespace sw
                 outSpacing                = ( outCount > 1u ) ? extent / static_cast<float32>( outCount - 1u ) : safeSpacing;
             }
 
-            /** @brief 크기 @p extent · 간격 @p spacing 인 격자의 프로브 수입니다. 상한을 넘으면 0 이다(`LightProbeGridLayout::getProbeCount`). */
-            static uint32 countProbes( const float3& extent, float32 spacing )
+            /** @brief 크기 @p extent · 간격 @p spacing 인 격자의 축별 수 · 간격입니다(원점은 비운다). */
+            static LightProbeGridLayout makeAxisLayout( const float3& extent, float32 spacing )
             {
                 LightProbeGridLayout layout{};
                 computeAxis( extent._x, spacing, layout._countX, layout._spacing._x );
                 computeAxis( extent._y, spacing, layout._countY, layout._spacing._y );
                 computeAxis( extent._z, spacing, layout._countZ, layout._spacing._z );
-                return layout.getProbeCount();
+                return layout;
             }
+
+            /** @brief 크기 @p extent · 간격 @p spacing 인 격자의 프로브 수입니다. 상한을 넘으면 0 이다(`LightProbeGridLayout::getProbeCount`). */
+            static uint32 countProbes( const float3& extent, float32 spacing ) { return makeAxisLayout( extent, spacing ).getProbeCount(); }
         };
     } // namespace
 } // namespace sw
@@ -114,12 +117,8 @@ namespace sw
 
     LightProbeGridLayout LightProbeVolumeComponent::computeLayout() const
     {
-        using Internal = LightProbeVolumeComponentInternal;
-        LightProbeGridLayout layout{};
-        Internal::computeAxis( _extent._x, _spacing, layout._countX, layout._spacing._x );
-        Internal::computeAxis( _extent._y, _spacing, layout._countY, layout._spacing._y );
-        Internal::computeAxis( _extent._z, _spacing, layout._countZ, layout._spacing._z );
-        layout._origin = getWorldPosition() - _extent * 0.5f;
+        LightProbeGridLayout layout = LightProbeVolumeComponentInternal::makeAxisLayout( _extent, _spacing );
+        layout._origin              = getWorldPosition() - _extent * 0.5f;
         // 축마다 1 개 이상이라 0 은 상한을 넘은 격자다. 베이크 · 실시간 갱신 · 셰이더가 모두 이 볼륨을 건너뛰므로 까닭을 남긴다(수집이 프레임마다 불러 한 번만).
         // 편집 · 읽기는 간격을 고쳐 담으므로(`fitSpacingToProbeLimit`) 여기 오는 것은 변경 알림 없이 칸을 쓴 경우뿐이다.
         if ( layout.getProbeCount() == 0 )

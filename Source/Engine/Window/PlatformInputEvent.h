@@ -33,17 +33,12 @@ namespace sw
         FocusLost,           ///< 창이 포커스를 잃었다 — 입력 관리자가 눌린 키 · 버튼을 놓는다(Win32 `WM_KILLFOCUS` 와 같은 길)
     };
 
-    /** @brief 콜백 창이 패드에 주는 칸 수입니다 — 입력 관리자의 패드 슬롯 수(`kMaxGamepadSlot`)와 같아야 한다(PlatformInputManager 가 static_assert 로 본다). 창 층은 입력 층 형식을 모른다. */
-    inline constexpr uint32 kPlatformGamepadSlotCount = 4;
-    /** @brief 콜백 창이 손가락에 주는 칸 수입니다 — 터치 장치의 손가락 수(`TouchDevice::kMaxPointerCount`)와 같아야 한다(PlatformInputSubsystem 이 static_assert 로 본다). */
-    inline constexpr uint32 kPlatformTouchSlotCount = 10;
-
     /** @brief 플랫폼 입력 하나입니다. 키 번호의 뜻은 플랫폼마다다(웹은 `_arrText` 에 DOM `KeyboardEvent.code`, Android 는 `AKEYCODE_*`). */
     struct PlatformInputEvent
     {
         PlatformInputKind _kind{ PlatformInputKind::PointerMove };
         uint8             _button{ 0 };
-        uint16            _pointerIndex{ 0 }; ///< 손가락 칸(0 ~ `kPlatformTouchSlotCount` - 1, `CallbackInputWindow::mapTouchSlot`), 패드 종류에서는 패드 칸(0 ~ `kPlatformGamepadSlotCount` - 1)
+        uint16            _pointerIndex{ 0 }; ///< 손가락 칸(0 ~ `kMaxTouchPointerCount` - 1, `CallbackInputWindow::mapTouchSlot`), 패드 종류에서는 패드 칸(0 ~ `kMaxGamepadSlot` - 1)
         int32             _x{ 0 };
         int32             _y{ 0 };
         int32             _keyCode{ 0 };

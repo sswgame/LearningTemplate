@@ -68,7 +68,7 @@ namespace sw
     class UISubsystem;
     class Widget;
     class WidgetComponent;
-    struct UIEngineDocuments;
+    struct EngineDefaultAssets;
 
     /**
      * @class UIWidgetComponentSubsystem
@@ -97,8 +97,8 @@ namespace sw
         bool isActive() const { return _pUI != nullptr; }
 
         // --- 내용 ------------------------------------------------------------------
-        /** @brief 엔진 UI 문서 경로입니다(`UISubsystem::getEngineDocuments`). 기동한 뒤에만 부릅니다. */
-        const UIEngineDocuments& getEngineDocuments() const;
+        /** @brief 엔진 기본 에셋 표입니다(`UISubsystem::getEngineDefaultAssets`). 기동한 뒤에만 부릅니다. */
+        const EngineDefaultAssets& getEngineDefaultAssets() const;
         /**
          * @brief 위젯 컴포넌트의 내용을 UI 문서 @p documentPath 로 만듭니다. 실패하면 이유를 로그에 남기고 nullptr 입니다.
          * @details 마커 화면은 여러 컴포넌트가 나눠 쓰므로 문서의 스타일 시트 · 바인딩 · 화면 서술은 쓸 자리가 없다 — 시트나 바인딩을 가진 문서는 거절한다(모양은 테마 시트와 문서의 값이 정한다).

@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
+#include "Engine/UI/Layout/ScrollPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 
 namespace sw
@@ -24,11 +25,6 @@ namespace sw
 
     ListViewWidget::~ListViewWidget() = default;
 
-    const TypeInfo* ListViewWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void ListViewWidget::synchronizeProperties()
     {
         PanelWidget::synchronizeProperties();
@@ -42,7 +38,7 @@ namespace sw
         {
             item = constant::invalid_index::kUint32; // 모두 다시 연결한다
         }
-        _scrollOffset = MathUtil::clamp( _scrollOffset, 0.0f, getMaxScrollOffset() );
+        _scrollOffset = getScrollRange().clampOffset( _scrollOffset );
         invalidate( WidgetDirty::kLayout );
     }
 
@@ -57,12 +53,17 @@ namespace sw
 
     float32 ListViewWidget::getMaxScrollOffset() const
     {
-        return MathUtil::max( 0.0f, static_cast<float32>( _itemCount ) * _rowHeight - _viewportHeight );
+        return getScrollRange().getMaxOffset();
+    }
+
+    UIScrollRange ListViewWidget::getScrollRange() const
+    {
+        return UIScrollRange{ static_cast<float32>( _itemCount ) * _rowHeight, _viewportHeight };
     }
 
     void ListViewWidget::setScrollOffset( float32 scrollOffset )
     {
-        const float32 clamped = MathUtil::clamp( scrollOffset, 0.0f, getMaxScrollOffset() );
+        const float32 clamped = getScrollRange().clampOffset( scrollOffset );
         if ( clamped == _scrollOffset )
             return;
         _scrollOffset = clamped;
@@ -73,12 +74,8 @@ namespace sw
     {
         if ( itemIndex >= _itemCount )
             return;
-        const float32 top    = static_cast<float32>( itemIndex ) * _rowHeight;
-        const float32 bottom = top + _rowHeight;
-        if ( top < _scrollOffset )
-            setScrollOffset( top );
-        else if ( bottom > _scrollOffset + _viewportHeight )
-            setScrollOffset( bottom - _viewportHeight );
+        const float32 top = static_cast<float32>( itemIndex ) * _rowHeight - _scrollOffset; // 보이는 좌표
+        setScrollOffset( _scrollOffset + getScrollRange().computeRevealDelta( top, top + _rowHeight, 0.0f ) );
     }
 
     optional<uint32> ListViewWidget::findItemIndex( const Widget& row ) const
@@ -141,7 +138,7 @@ namespace sw
     void ListViewWidget::arrangeChildren( const UILayoutContext& context, const float2& size )
     {
         _viewportHeight          = size._y;
-        _scrollOffset            = MathUtil::clamp( _scrollOffset, 0.0f, getMaxScrollOffset() );
+        _scrollOffset            = getScrollRange().clampOffset( _scrollOffset );
         const uint32 visibleRows = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( size._y / _rowHeight ) ) + 1;
         ensureRowCount( MathUtil::min( visibleRows, _itemCount ) );
 

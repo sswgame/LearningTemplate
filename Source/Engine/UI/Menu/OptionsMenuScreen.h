@@ -15,7 +15,7 @@ namespace sw
 {
     enum class UIInputMode : uint8;
 
-    struct UIEngineDocuments;
+    struct EngineDefaultAssets;
     struct UserSettingDef;
 
     class PanelWidget;
@@ -34,7 +34,10 @@ namespace sw
     class SW_API OptionsMenuScreen : public UIScreen
     {
     public:
-        // 확인 창 · 키 바인딩 창 · 행 견본 문서는 엔진 기본 에셋 표가 기준이다(`UISubsystem::getEngineDocuments`).
+        /** @brief 메뉴를 여는 단추 명령입니다(메인 메뉴 · 일시정지 메뉴가 받아 `open` 을 부른다). */
+        static constexpr const utf8* kOpenCommand = "OpenOptions";
+
+        // 확인 창 · 키 바인딩 창 · 행 견본 문서는 엔진 기본 에셋 표가 기준이다(`UISubsystem::getEngineDefaultAssets`).
         OptionsMenuScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~OptionsMenuScreen() override;
 
@@ -44,11 +47,11 @@ namespace sw
          */
         static UIScreenHandle open( UISubsystem& ui );
         /**
-         * @brief 설정 @p setting 의 형식에 맞는 행 템플릿 문서 경로입니다(@p documents 의 `_optionsRow*`, 엔진 기본 에셋 표의 `_uiOptionsRow*`).
-         * @details 열거형 행은 입력 방식 @p mode 가 탐색(패드 · 키보드)이면 좌우로 고르는 `RotatorWidget` 견본(`_optionsRowEnumPad`)이고, 포인터이면 펼치는 콤보 상자 견본이다.
+         * @brief 설정 @p setting 의 형식에 맞는 행 템플릿 문서 경로입니다(@p documents 의 `_uiOptionsRow*`).
+         * @details 열거형 행은 입력 방식 @p mode 가 탐색(패드 · 키보드)이면 좌우로 고르는 `RotatorWidget` 견본(`_uiOptionsRowEnumPad`)이고, 포인터이면 펼치는 콤보 상자 견본이다.
          *          행은 탭을 고를 때 짓는다 — 행을 지은 뒤에 입력 방식이 바뀌어도 그 행은 그대로 쓸 수 있고(콤보는 `UI.Accept` 로, 로테이터는 클릭으로), 다음 탭 전환 때 바뀐다.
          */
-        static const string& findRowDocument( const UIEngineDocuments& documents, const UserSettingDef& setting, UIInputMode mode );
+        static const string& findRowDocument( const EngineDefaultAssets& documents, const UserSettingDef& setting, UIInputMode mode );
 
         bool onCommand( const hashed_string& command, Widget& source ) override;
         bool onBack() override;

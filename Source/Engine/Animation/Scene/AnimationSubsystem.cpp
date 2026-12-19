@@ -120,14 +120,8 @@ namespace sw
             /** @brief 유닛을 키에서 짝짓는 열쇠(주인 오브젝트 id, 주인의 컴포넌트 목록 안 차례)입니다. 스냅숏 복원은 컴포넌트를 같은 차례로 다시 세운다. */
             static uint64 findComponentIndex( const SkeletalMeshComponent& skeletalMesh )
             {
-                uint64 index = 0;
-                for ( const Component* pComponent : skeletalMesh.getOwner()->getComponents() )
-                {
-                    if ( pComponent == &skeletalMesh )
-                        return index;
-                    ++index;
-                }
-                return index;
+                const ComponentList& listComponent = skeletalMesh.getOwner()->getComponents();
+                return VectorUtil::findIndex<uint64>( listComponent, static_cast<const Component*>( &skeletalMesh ) ).value_or( listComponent.size() );
             }
         };
 
@@ -153,11 +147,11 @@ namespace sw
             io.value( _frameIndex );
             io.value( _updateFrame );
             io.value( _nextUpdatePhase );
-            io.list( _listUnit, sizeof( uint64 ) * 2 + sizeof( uint32 ), [&io]( Unit& unit )
+            io.list( _listUnit, []( StateIO& entryIO, Unit& unit )
             {
-                io.value( unit._objectID );
-                io.value( unit._componentIndex );
-                io.value( unit._phase );
+                entryIO.value( unit._objectID );
+                entryIO.value( unit._componentIndex );
+                entryIO.value( unit._phase );
             } );
             io.end();
         }
@@ -282,11 +276,9 @@ namespace sw
         , _arrCrowdModeCount{}
         , _bOrderDirty{ SW_FALSE }
         , _bLODViewsSet{ SW_FALSE }
-        , _bLODSettingsReady{ SW_FALSE }
-        , _bLODSettingsFailed{ SW_FALSE }
+        , _lodSettingsState{ RequiredTableState::NotLoaded }
+        , _crowdSettingsState{ RequiredTableState::NotLoaded }
         , _bLODApplied{ SW_FALSE }
-        , _bCrowdSettingsReady{ SW_FALSE }
-        , _bCrowdSettingsFailed{ SW_FALSE }
         , _bHasLODViewPosition{ SW_FALSE }
         , _bHasPendingLODView{ SW_FALSE }
     {
@@ -310,7 +302,15 @@ namespace sw
     void AnimationSubsystem::setCrowdSettings( const AnimationCrowdSettings& settings )
     {
         _crowd.setSettings( settings );
-        _bCrowdSettingsReady = SW_TRUE;
+        _crowdSettingsState = RequiredTableState::Ready;
+    }
+
+    template <typename TSettings>
+    AnimationSubsystem::RequiredTableState AnimationSubsystem::loadRequiredTable( TSettings& outSettings, const string& assetPath, const utf8* pWhat )
+    {
+        const bool bLoaded = outSettings.loadFromAsset( AssetID{ assetPath } );
+        SW_LOG_ASSERT( bLoaded, "Animation %# settings '%#' could not be loaded", pWhat, assetPath );
+        return bLoaded ? RequiredTableState::Ready : RequiredTableState::Failed;
     }
 
     void AnimationSubsystem::updateCrowd()
@@ -329,17 +329,14 @@ namespace sw
         if ( bAnyShared == false && _crowd.getBuckets().empty() )
             return;
         SW_PROFILE_SCOPE( "GT.Animation.crowd" );
-        if ( _bCrowdSettingsReady == SW_FALSE )
+        if ( _crowdSettingsState == RequiredTableState::NotLoaded )
         {
-            // 군중 표는 엔진 필수 데이터다. 못 읽으면 단언하고 이 시스템은 군중을 묶지 않는다(코드 기본 표로 묶지 않는다).
-            _bCrowdSettingsReady = SW_TRUE;
             AnimationCrowdSettings settings;
-            _bCrowdSettingsFailed = settings.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._animationCrowdSettings.get() } ) ? SW_FALSE : SW_TRUE;
-            SW_LOG_ASSERT( _bCrowdSettingsFailed == SW_FALSE, "Animation crowd settings '%#' could not be loaded", engine::getSubsystem<EngineDefaultAssets>()._animationCrowdSettings.get() );
-            if ( _bCrowdSettingsFailed == SW_FALSE )
+            _crowdSettingsState = loadRequiredTable( settings, engine::getSubsystem<EngineDefaultAssets>()._animationCrowdSettings.get(), "crowd" );
+            if ( _crowdSettingsState == RequiredTableState::Ready )
                 _crowd.setSettings( settings );
         }
-        if ( _bCrowdSettingsFailed == SW_TRUE )
+        if ( _crowdSettingsState == RequiredTableState::Failed )
             return;
         // 묶음 · 사본 · VAT 를 정한다(게임 스레드 — 메시를 갈아 끼운다). 나눈 유닛은 이번 프레임 포즈 단계를 돌지 않는다.
         for ( SkeletalMeshComponent* pSkeletalMesh : listActive )
@@ -396,8 +393,8 @@ namespace sw
 
     void AnimationSubsystem::setLODSettings( const AnimationLODSettings& settings )
     {
-        _lodSettings       = settings;
-        _bLODSettingsReady = SW_TRUE;
+        _lodSettings      = settings;
+        _lodSettingsState = RequiredTableState::Ready;
     }
 
     void AnimationSubsystem::updateLOD()
@@ -426,14 +423,10 @@ namespace sw
         // 메시 LOD · 텍스처 스트리밍과 같은 판정이다(`LODView::hasViewToMeasure`). 화면 크기 0 으로 판정하면 모든 유닛이 화면 밖 등급으로 갔다.
         if ( LODView::hasViewToMeasure( _listLODView.size(), _bHasPendingLODView == SW_TRUE ) == false )
             return;
-        if ( _bLODSettingsReady == SW_FALSE )
-        {
-            // LOD 표는 엔진 필수 데이터다. 못 읽으면 단언하고 이 시스템은 LOD 를 판정하지 않는다(모든 유닛이 매 프레임 — 코드 기본 표로 판정하지 않는다).
-            _bLODSettingsReady  = SW_TRUE;
-            _bLODSettingsFailed = _lodSettings.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._animationLODSettings.get() } ) ? SW_FALSE : SW_TRUE;
-            SW_LOG_ASSERT( _bLODSettingsFailed == SW_FALSE, "Animation LOD settings '%#' could not be loaded", engine::getSubsystem<EngineDefaultAssets>()._animationLODSettings.get() );
-        }
-        if ( _bLODSettingsFailed == SW_TRUE )
+        // 못 읽으면 모든 유닛이 매 프레임 돈다(LOD 를 판정하지 않는다).
+        if ( _lodSettingsState == RequiredTableState::NotLoaded )
+            _lodSettingsState = loadRequiredTable( _lodSettings, engine::getSubsystem<EngineDefaultAssets>()._animationLODSettings.get(), "LOD" );
+        if ( _lodSettingsState == RequiredTableState::Failed )
             return;
         _bLODApplied = SW_TRUE;
 

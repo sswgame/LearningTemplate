@@ -3,7 +3,9 @@
 #include "Engine/Destruction/Fracture/PolygonFractureUtil.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Container/pair.h"
+#include "Core/Math/AABB2D.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/PolygonTriangulationUtil.h"
 
@@ -22,6 +24,18 @@ namespace sw
         struct PolygonFractureInternal
         {
             static constexpr int32 kOuterTag = -1;
+
+            /** @brief 점들의 경계 상자입니다. 점이 없으면 `AABB2D::empty()` 입니다. */
+            static AABB2D computeBounds( vector_reference<const float2> listPoint )
+            {
+                AABB2D bounds = AABB2D::empty();
+                for ( const float2& point : listPoint )
+                {
+                    bounds._min = float2::min( bounds._min, point );
+                    bounds._max = float2::max( bounds._max, point );
+                }
+                return bounds;
+            }
 
             /** @brief 다각형 꼭짓점 하나와, 그 꼭짓점에서 다음 꼭짓점으로 가는 변을 만든 이웃 시드(바깥 변은 -1)입니다. */
             struct Corner
@@ -89,14 +103,9 @@ namespace sw
 
             static void placeSites( vector_reference<const float2> listBorder, const FractureSettings& settings, vector<float2>& outListSite )
             {
-                float2 boundsMin{ MathUtil::kMaxFloat, MathUtil::kMaxFloat };
-                float2 boundsMax{ MathUtil::kMinFloat, MathUtil::kMinFloat };
-                for ( const float2& point : listBorder )
-                {
-                    boundsMin = float2::min( boundsMin, point );
-                    boundsMax = float2::max( boundsMax, point );
-                }
-                const float2      extent = boundsMax - boundsMin;
+                const AABB2D      bounds    = computeBounds( listBorder );
+                const float2&     boundsMin = bounds._min;
+                const float2      extent    = bounds._max - bounds._min;
                 DestructionRandom random{ settings._seed };
                 const auto        isInsideBorder = [&listBorder]( const float2& point )
                 { return isInside( listBorder, point ); };
@@ -195,7 +204,7 @@ namespace sw
             {
                 const uint32   siteCount = static_cast<uint32>( listCell.size() );
                 vector<float2> listPoint;
-                outPieces._listPieceOfSite.assign( siteCount, 0xFFFFFFFFu );
+                outPieces._listPieceOfSite.assign( siteCount, constant::invalid_index::kUint32 );
                 for ( uint32 site = 0; site < siteCount; ++site )
                 {
                     collectPoints( listCell[site], listPoint );
@@ -224,7 +233,7 @@ namespace sw
                     for ( size_t index = 0; index < listCorner.size(); ++index )
                     {
                         const Corner& corner = listCorner[index];
-                        if ( corner._tag < 0 || inoutPieces._listPieceOfSite[static_cast<uint32>( corner._tag )] == 0xFFFFFFFFu )
+                        if ( corner._tag < 0 || inoutPieces._listPieceOfSite[static_cast<uint32>( corner._tag )] == constant::invalid_index::kUint32 )
                             continue;
                         const uint32 other = inoutPieces._listPieceOfSite[static_cast<uint32>( corner._tag )];
                         listLength[static_cast<size_t>( piece ) * pieceCount + other] += float2::getDistance( corner._point, listCorner[( index + 1 ) % listCorner.size()]._point );
@@ -277,17 +286,14 @@ namespace sw
                 piece._vertexCount        = static_cast<uint32>( inoutAsset._listVertex.size() ) - piece._firstVertex;
                 piece._firstHullPoint     = static_cast<uint32>( inoutAsset._listHullPoint.size() );
                 const float3& pieceCenter = inoutAsset._graph._listNode[leaf]._centroid;
-                float2        pieceMin{ MathUtil::kMaxFloat, MathUtil::kMaxFloat };
-                float2        pieceMax{ MathUtil::kMinFloat, MathUtil::kMinFloat };
                 for ( const float2& point : listPoint )
                 {
                     inoutAsset._listHullPoint.push_back( float3{ point, 0.0f } - pieceCenter );
-                    pieceMin = float2::min( pieceMin, point );
-                    pieceMax = float2::max( pieceMax, point );
                 }
-                piece._hullPointCount = static_cast<uint32>( listPoint.size() );
-                piece._boundsMin      = float3{ pieceMin, 0.0f };
-                piece._boundsMax      = float3{ pieceMax, 0.0f };
+                const AABB2D pieceBounds = computeBounds( listPoint );
+                piece._hullPointCount    = static_cast<uint32>( listPoint.size() );
+                piece._boundsMin         = float3{ pieceBounds._min, 0.0f };
+                piece._boundsMax         = float3{ pieceBounds._max, 0.0f };
                 inoutAsset._listPiece.push_back( piece );
             }
         };
@@ -359,20 +365,14 @@ namespace sw
         vector<uint32> listLeafOrder;
         FractureGraph::populateHierarchy( pieces._graph, settings._listLevelCount, listLeafOrder );
 
-        float2 boundsMin{ MathUtil::kMaxFloat, MathUtil::kMaxFloat };
-        float2 boundsMax{ MathUtil::kMinFloat, MathUtil::kMinFloat };
-        for ( const float2& point : listShape )
-        {
-            boundsMin = float2::min( boundsMin, point );
-            boundsMax = float2::max( boundsMax, point );
-        }
+        const AABB2D bounds = Internal::computeBounds( listShape );
         outAsset._graph     = std::move( pieces._graph );
         outAsset._seed      = settings._seed;
-        outAsset._boundsMin = float3{ boundsMin, 0.0f };
-        outAsset._boundsMax = float3{ boundsMax, 0.0f };
+        outAsset._boundsMin = float3{ bounds._min, 0.0f };
+        outAsset._boundsMax = float3{ bounds._max, 0.0f };
         for ( uint32 leaf = 0; leaf < static_cast<uint32>( pieces._listSiteOfPiece.size() ); ++leaf )
         {
-            Internal::appendPiece( listCell[pieces._listSiteOfPiece[listLeafOrder[leaf]]], leaf, boundsMin, boundsMax - boundsMin, outAsset );
+            Internal::appendPiece( listCell[pieces._listSiteOfPiece[listLeafOrder[leaf]]], leaf, bounds._min, bounds._max - bounds._min, outAsset );
         }
         const expected<void> valid = ValidationContext::validateToExpected( outAsset, {} );
         if ( valid.has_value() == false )

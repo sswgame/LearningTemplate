@@ -124,7 +124,7 @@ namespace sw
     };
 
     /**
-     * @brief 립싱크 분석 표를 경로마다 한 벌 나눠 줍니다("lipsync", 인스턴스화는 `LipSync.cpp`). 다시 읽으면 새 판을 넣습니다(멤버로 쥐는 쪽은 `SharedAssetRef` 로 새 판을 본다).
+     * @brief 립싱크 분석 표를 경로마다 한 벌 나눠 줍니다("lipsync", 인스턴스화는 `VisemeTrack.cpp`). 다시 읽으면 새 판을 넣습니다(멤버로 쥐는 쪽은 `SharedAssetRef` 로 새 판을 본다).
      * @details 얼굴 컴포넌트마다 엔진 기본 표를 다시 읽지 않는다(첫 말하기에서 받는다). 오프라인 임포트(`LipSyncImporter`)도 같은 한 벌을 읽는다.
      */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, LipSyncSettings );
@@ -159,7 +159,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        /** @brief 이 에셋 종류입니다(등록은 `LipSync.cpp` 의 `SW_ASSET_TYPE`). */
+        /** @brief 이 에셋 종류입니다(등록은 `VisemeTrack.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType{ "VisemeTrack", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         vector<hashed_string> _listViseme;

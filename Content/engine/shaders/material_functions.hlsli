@@ -6,8 +6,8 @@
  * 뼈대의 날씨 단계(material_shader_main.hlsli `MaterialSurface::applyWeather` — 나머지 lit 셰이더 모두의 젖음 · 눈).
  * 머티리얼 셰이더 뼈대의 `material_shader.hlsli` 뒤에 include 한다(MaterialTexture · View · 픽셀 미분을 쓴다). 상태가 없고 텍스처 슬롯을 새로 두지 않는다 — 텍스처는 머티리얼 번호로만 읽는다.
  *
- * CPU 짝: 3 축 가중치는 `MaterialProjection`(C++, 타일 변형 해시는 hash.hlsli 한 벌을 C++ 도 컴파일한다), 높이 섞기는 `SurfaceLayerWeights::computeHeightBlended`, 규칙 띠는 `TerrainLayerRule::computeBand`.
- * 같은 식이다 — 바꾸면 둘을 함께 바꾸고 단위 테스트(`MaterialProjectionTest` · `TerrainLayerRuleTest`)의 값을 다시 계산한다.
+ * CPU 짝: 3 축 가중치는 `MaterialProjection`(C++)이 같은 식이다 — 바꾸면 둘을 함께 바꾸고 `MaterialProjectionTest` 의 값을 다시 계산한다. 타일 변형 해시는 hash.hlsli 한 벌을 C++ 도 컴파일한다.
+ * 규칙 띠 · 경사는 C++ `TerrainLayerRule` 과 같은 파일(terrain_layer_math.hlsli)을 부른다.
  *
  * 젖음 · 웅덩이 · 눈의 세기는 전역 값 `g_MaterialGlobalWeather`(x 젖음, y 웅덩이, z 눈, w 설선 높이 m — 파라미터 묶음 `engine/materials/weather.matparams.xml` 의 `Weather`)다 —
  * 날씨가 값을 바꾸면 모든 셰이더가 함께 따른다(언리얼 MPC 로 날씨를 돌리는 방식).
@@ -23,12 +23,11 @@
 
 #include "binding.hlsli"
 #include "hash.hlsli"
+#include "terrain_layer_math.hlsli"
 
 // 3 축 축 성분의 아래 한계(pow( 0, s ) 의 log( 0 ) 을 피한다) · 날카로움의 아래 한계 — C++ 와 같다.
 static const float kMinTriplanarAxis      = SW_TRIPLANAR_MIN_AXIS;
 static const float kMinTriplanarSharpness = SW_TRIPLANAR_MIN_SHARPNESS;
-// 규칙 띠 페이드 폭의 아래 한계 — C++ TerrainLayerRule::kMinFade 와 같은 정의다.
-static const float kMinRuleFade = SW_TERRAIN_RULE_MIN_FADE;
 // 젖음: 다 젖었을 때 알베도 배율(다공성 1 기준)과 거칠기. 배율은 Lagarde "Water drop 3b" 의 선형 값 lerp( 1, 0.2, 다공성 )이다. 몸(surface_lit.hlsl)과 땅 · 벽이 이 한 벌을 쓴다.
 static const float kWetAlbedoScale = 0.2f;
 static const float kWetRoughness   = 0.15f;
@@ -344,7 +343,7 @@ static float4 SurfaceFunction::sampleNoTile( uint textureIndex, float2 uv, uint 
 
 /**
  * @brief 높이 섞기(레이어 넷) — 키 = 가중치 × (1 + 높이), 가장 큰 키에서 @p depth 아래까지의 몫을 합 1 로. @p depth 0 이하는 가중치를 합으로만 나눈다.
- * @details C++ `SurfaceLayerWeights::computeHeightBlended` 와 같은 식이다(그쪽은 여덟을 한꺼번에 — 여기 넷은 머티리얼 층 넷처럼 따로 쓰는 경우).
+ * @details 언리얼 HeightLerp · 랜드스케이프 Height Blend 와 같은 생각이다. 키에 가중치를 곱하므로 가중치 0 인 레이어는 높이가 커도 튀어나오지 않는다. 여덟 판은 `blendByHeight8`.
  */
 static float4 SurfaceFunction::blendByHeight4( float4 weights, float4 heights, float depth )
 {
@@ -356,7 +355,7 @@ static float4 SurfaceFunction::blendByHeight4( float4 weights, float4 heights, f
     return ( total > kDerivativeEpsilon ) ? blended / total : float4( 1.0f, 0.0f, 0.0f, 0.0f );
 }
 
-/** @brief 높이 섞기(레이어 여덟, 지형) — 입력은 합 1 로 나눈 가중치다. C++ `SurfaceLayerWeights::computeHeightBlended` 와 같은 식. */
+/** @brief 높이 섞기(레이어 여덟, 지형) — 입력은 합 1 로 나눈 가중치다. 식은 `blendByHeight4` 와 같다. */
 static void SurfaceFunction::blendByHeight8( inout float4 inoutLow, inout float4 inoutHigh, float4 heightLow, float4 heightHigh, float depth )
 {
     const float4 keyLow    = inoutLow * ( 1.0f + heightLow );
@@ -372,23 +371,22 @@ static void SurfaceFunction::blendByHeight8( inout float4 inoutLow, inout float4
     inoutHigh              = bBlend ? shareHigh / total : inoutHigh;
 }
 
-/** @brief 띠 [low, high] 의 사다리꼴(안이 1, 바깥으로 페이드 폭만큼 0 까지) — C++ `TerrainLayerRule::computeBand` 와 같은 식. */
+/** @brief 띠 [low, high] 의 사다리꼴(안이 1, 바깥으로 페이드 폭만큼 0 까지). 머티리얼 그래프 노드(SlopeMask · AltitudeMask)가 이 이름으로 부른다. */
 static float SurfaceFunction::computeBand( float value, float low, float high, float fade )
 {
-    const float width = max( fade, kMinRuleFade );
-    return saturate( ( value - low ) / width + 1.0f ) * saturate( ( high - value ) / width + 1.0f );
+    return TerrainLayerMath::computeBand( value, low, high, fade );
 }
 
-/** @brief 노멀 y 로 수평에서 잰 경사(라디안) — C++ `TerrainLayerRule::computeSlopeRadians` 와 같은 식(지형 규칙). */
+/** @brief 노멀 y 로 수평에서 잰 경사(라디안). */
 static float SurfaceFunction::computeSlopeRadians( float normalY )
 {
-    return acos( clamp( normalY, -1.0f, 1.0f ) );
+    return TerrainLayerMath::computeSlopeRadians( normalY );
 }
 
 /** @brief 노멀 y 로 수평에서 잰 경사(도) — 머티리얼 그래프 노드(SlopeMask)가 도로 적는 문턱과 견준다. */
 static float SurfaceFunction::computeSlopeDegrees( float normalY )
 {
-    return degrees( acos( clamp( normalY, -1.0f, 1.0f ) ) );
+    return degrees( TerrainLayerMath::computeSlopeRadians( normalY ) );
 }
 
 /** @brief 큰 무늬(0..1, 0.5 근처) — 길이 @p scale(m)의 노이즈 둘을 겹쳐 타일 반복이 보이는 거리에서 밝기 · 거칠기를 흔든다. */

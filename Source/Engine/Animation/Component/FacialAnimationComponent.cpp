@@ -31,12 +31,17 @@ namespace sw
         struct FacialAnimationInternal
         {
             /** @brief 이름들을 그리는 메시의 타깃 번호로 바꿉니다(없으면 없음 — 검증 `FacialRig::validate` 가 이미 알렸고 적용이 건너뛴다). */
-            static void mapTargets( const SkeletalMeshComponent& skeletalMesh, const FacialPose& pose, vector<optional<uint32>>& outListIndex )
+            static void mapTargets( const SkeletalMeshComponent& skeletalMesh, const vector<FacialPose>& listPose, vector<vector<optional<uint32>>>& outListPoseIndex )
             {
-                outListIndex.clear();
-                for ( const FacialTargetWeight& target : pose._listTarget )
+                outListPoseIndex.resize( listPose.size() );
+                for ( size_t poseIndex = 0; poseIndex < listPose.size(); ++poseIndex )
                 {
-                    outListIndex.push_back( skeletalMesh.findMorphTargetIndex( target._target ) );
+                    vector<optional<uint32>>& listIndex = outListPoseIndex[poseIndex];
+                    listIndex.clear();
+                    for ( const FacialTargetWeight& target : listPose[poseIndex]._listTarget )
+                    {
+                        listIndex.push_back( skeletalMesh.findMorphTargetIndex( target._target ) );
+                    }
                 }
             }
 
@@ -108,8 +113,7 @@ namespace sw
 
     void FacialAnimationComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
     {
-        if ( _pSkeletalMesh == &skeletalMesh )
-            _pSkeletalMesh = nullptr;
+        _phaseTaskLink.onMeshDetached( skeletalMesh );
     }
 
     FacialAnimationComponent::FacialAnimationComponent()
@@ -134,7 +138,7 @@ namespace sw
         , _pushedWrinkleWeights{}
         , _pushedWrinkleInstance{}
         , _animator{}
-        , _pSkeletalMesh{ nullptr }
+        , _phaseTaskLink{}
         , _boundMeshID{}
         , _boundSkeletonID{}
         , _lookAtWorld{}
@@ -159,8 +163,7 @@ namespace sw
 
     FacialAnimationComponent::~FacialAnimationComponent()
     {
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
+        _phaseTaskLink.unlink();
     }
 
     void FacialAnimationComponent::onBeginPlay()
@@ -179,9 +182,7 @@ namespace sw
 
     void FacialAnimationComponent::onEndPlay()
     {
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
-        _pSkeletalMesh = nullptr;
+        _phaseTaskLink.unlink();
         Component::onEndPlay();
     }
 
@@ -232,19 +233,13 @@ namespace sw
         SkeletalAnimatorComponent* pAnimator     = findSiblingComponent<SkeletalAnimatorComponent>();
         // 표정 커브를 낼 애니메이터 — 첫 평가부터 읽게 지금 찾는다(뒤에 붙으면 게임 스레드 마무리가 찾는다).
         _animator = TComponentHandle<SkeletalAnimatorComponent>{ pAnimator };
-        if ( pSkeletalMesh == _pSkeletalMesh )
-            return;
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
-        _pSkeletalMesh = pSkeletalMesh;
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&FacialAnimationComponent::isAnimationActive, &FacialAnimationComponent::getPoseAccess, &FacialAnimationComponent::runAnimationPhase>()
                 .withPrepare<&FacialAnimationComponent::prepareAnimationFrame>()
                 .withFinish<&FacialAnimationComponent::finishAnimationFrame>()
                 .withMeshDetached<&FacialAnimationComponent::onAnimationMeshDetached>();
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
-        else if ( getOwner() != nullptr )
+        const bool bLostMesh = _phaseTaskLink.link( pSkeletalMesh, kPhaseTask, *this ) && pSkeletalMesh == nullptr;
+        if ( bLostMesh && getOwner() != nullptr )
             SW_LOG_WARNING_ID( "FacialAnimation.FacialAnimationNoSkeletalMeshComponent", "'%#': facial animation has no SkeletalMeshComponent on its object", getOwnerName().c_str() );
     }
 
@@ -254,8 +249,8 @@ namespace sw
         if ( expressionIndex.has_value() == false )
             return false;
         _listExpressionWeight[*expressionIndex] = weight;
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         return true;
     }
 
@@ -264,8 +259,8 @@ namespace sw
         if ( pSource == nullptr )
             return {};
         _pLiveSource = pSource;
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         return _liveSourceSubscriptions.issue( pSource );
     }
 
@@ -274,8 +269,8 @@ namespace sw
         if ( _pLiveSource != pSource )
             return;
         _pLiveSource = nullptr;
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     void FacialAnimationComponent::onWorldOriginShifted( const float3& delta )
@@ -287,9 +282,9 @@ namespace sw
     {
         _lookAtWorld = worldPosition;
         _bLookAt     = SW_TRUE;
-        if ( _pSkeletalMesh != nullptr )
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
         {
-            _lookAtModel       = float3::transform( worldPosition, _pSkeletalMesh->getWorldMatrix().inverse() );
+            _lookAtModel       = float3::transform( worldPosition, _phaseTaskLink.findSkeletalMesh()->getWorldMatrix().inverse() );
             _bLookAtModelReady = SW_TRUE;
         }
     }
@@ -364,8 +359,8 @@ namespace sw
         _bSpeaking        = SW_TRUE;
         // 리그가 바뀌면 `setFacialRig` 가 다시 잇는다.
         remapTrackVisemes();
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     void FacialAnimationComponent::remapTrackVisemes()
@@ -490,16 +485,8 @@ namespace sw
         }
         (void)getFacialRig().validate( listMorphTargetName, *pSkeleton, _facialRigPath.empty() ? string_view( "(runtime rig)" ) : string_view( _facialRigPath ) );
 
-        _listExpressionTarget.resize( getFacialRig().getExpressions().size() );
-        for ( size_t poseIndex = 0; poseIndex < getFacialRig().getExpressions().size(); ++poseIndex )
-        {
-            FacialAnimationInternal::mapTargets( skeletalMesh, getFacialRig().getExpressions()[poseIndex], _listExpressionTarget[poseIndex] );
-        }
-        _listVisemeTarget.resize( getFacialRig().getVisemes().size() );
-        for ( size_t poseIndex = 0; poseIndex < getFacialRig().getVisemes().size(); ++poseIndex )
-        {
-            FacialAnimationInternal::mapTargets( skeletalMesh, getFacialRig().getVisemes()[poseIndex], _listVisemeTarget[poseIndex] );
-        }
+        FacialAnimationInternal::mapTargets( skeletalMesh, getFacialRig().getExpressions(), _listExpressionTarget );
+        FacialAnimationInternal::mapTargets( skeletalMesh, getFacialRig().getVisemes(), _listVisemeTarget );
         _listBlinkTarget.clear();
         for ( const hashed_string& target : getFacialRig().getBlink()._listTarget )
         {
@@ -544,7 +531,7 @@ namespace sw
 
     bool FacialAnimationComponent::isDrivingFace() const
     {
-        const SkeletalAnimatorComponent* pAnimator = findAnimator( _pSkeletalMesh );
+        const SkeletalAnimatorComponent* pAnimator = findAnimator( _phaseTaskLink.findSkeletalMesh() );
         for ( size_t poseIndex = 0; poseIndex < getFacialRig().getExpressions().size(); ++poseIndex )
         {
             if ( computeExpressionWeight( poseIndex, pAnimator ) != 0.0f )
@@ -702,11 +689,8 @@ namespace sw
             desired                         = float3::transform( desired.normalize(), saccade );
             const quaternion localRotation  = pRotation[boneIndex];
             const float3     currentForward = float3::transform( gaze._forwardAxis, localRotation ).normalize();
-            quaternion       delta          = quaternion::fromToRotation( currentForward, desired );
-            const float32    angle          = MathUtil::acos( MathUtil::clamp( currentForward.dot( desired ), -1.0f, 1.0f ) );
-            if ( angle > maxAngle && angle > 0.0f )
-                delta = quaternion::slerp( quaternion::Identity, delta, maxAngle / angle );
-            pRotation[boneIndex] = quaternion::concatenate( localRotation, delta ).normalize();
+            const quaternion delta          = quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( currentForward, desired ), maxAngle );
+            pRotation[boneIndex]            = quaternion::concatenate( localRotation, delta ).normalize();
         }
     }
 } // namespace sw

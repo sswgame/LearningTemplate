@@ -19,24 +19,19 @@ namespace sw
 {
     bool ReferencePoseOverride::loadFromDetachedText( string_view xmlText, string_view sourceName, const CharacterBoneArray* pBones )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "ReferencePose", *this,
-                                                [pBones]( ReferencePoseOverride& staged, const XMLNode& root, CharacterDataReader& reader )
-        {
-            staged.readRoot( root, reader );
-            if ( pBones != nullptr )
-                (void)staged.validateBones( *pBones, &reader.getIssues() ); // 문제는 읽개의 문맥에 쌓이고 `finish` 가 읽기를 실패로 돌린다
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "ReferencePose", *this, &ReferencePoseOverride::readLoaded, pBones );
     }
 
     bool ReferencePoseOverride::loadFromAsset( const AssetID& assetID, const CharacterBoneArray* pBones )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "ReferencePose", *this,
-                                                [pBones]( ReferencePoseOverride& staged, const XMLNode& root, CharacterDataReader& reader )
-        {
-            staged.readRoot( root, reader );
-            if ( pBones != nullptr )
-                (void)staged.validateBones( *pBones, &reader.getIssues() );
-        } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "ReferencePose", *this, &ReferencePoseOverride::readLoaded, pBones );
+    }
+
+    void ReferencePoseOverride::readLoaded( const XMLNode& root, const CharacterBoneArray* pBones, CharacterDataReader& reader )
+    {
+        readRoot( root, reader );
+        if ( pBones != nullptr )
+            (void)validateBones( *pBones, &reader.getIssues() ); // 문제는 읽개의 문맥에 쌓이고 `finish` 가 읽기를 실패로 돌린다
     }
 
     void ReferencePoseOverride::readRoot( const XMLNode& root, CharacterDataReader& reader )
@@ -70,9 +65,7 @@ namespace sw
                     continue;
                 if ( findOverride( boneOverride._bone ) != nullptr )
                 {
-                    StringBuilder<constant::buffer::kMax128> message;
-                    message.appendFormat( "repeats bone '%#'", boneOverride._bone.c_str() );
-                    reader.addError( "Character.BoneRepeated", child, message.view() );
+                    reader.addError( "Character.BoneRepeated", child, "repeats bone '%#'", boneOverride._bone.c_str() );
                     continue;
                 }
                 _listOverride.push_back( boneOverride );
@@ -162,11 +155,7 @@ namespace sw
                 continue;
             bValid = false;
             if ( pOutIssues != nullptr )
-            {
-                StringBuilder<constant::buffer::kMax128> message;
-                message.appendFormat( "reference pose overrides unknown bone '%#'", boneOverride._bone.c_str() );
-                pOutIssues->addError( "Character.OverrideBoneUnknown", "%#", message.view() );
-            }
+                pOutIssues->addError( "Character.OverrideBoneUnknown", "reference pose overrides unknown bone '%#'", boneOverride._bone.c_str() );
         }
         return bValid;
     }
@@ -189,7 +178,7 @@ namespace sw
                 rotation = boneOverride._rotation;
             if ( ( boneOverride._fieldMask & BoneOverride::kScaleBit ) != 0 )
                 scale = boneOverride._scale;
-            local = CharacterGeometryUtil::makeTransform( translation, rotation, scale );
+            local = float4x4::makeTrs( translation, rotation, scale );
         }
         inoutBones.computeModelTransforms();
     }

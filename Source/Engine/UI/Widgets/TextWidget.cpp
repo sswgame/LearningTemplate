@@ -27,6 +27,21 @@ namespace sw
 
             /** @brief 리치 텍스트 색이 없음(위젯 색 그대로)을 뜻하는 값입니다(`LaidOutGlyph::_colorRGBA`). */
             static constexpr uint32 kWidgetColor = 0xFFFFFFFFu;
+
+            // 칸마다 무효화 한 줄 — 세터와 바인딩이 함께 읽는다. 글 칸은 이유 대신 `invalidateText`(표시 글 · 배치 캐시까지 비운다)를 부른다.
+            static constexpr uint32              kPaintDirty         = WidgetDirty::kPaint;
+            static constexpr WidgetPropertyDirty kArrPaintProperty[] = {
+                {       "_color", kPaintDirty},
+                {"_outlineColor", kPaintDirty},
+                {"_outlineWidth", kPaintDirty}
+            };
+            static constexpr uint32              kTextDirty         = WidgetDirty::kLayout | WidgetDirty::kPaint;
+            static constexpr WidgetPropertyDirty kArrTextProperty[] = {
+                {      "_text", kTextDirty},
+                {     "_style", kTextDirty},
+                { "_bRichText", kTextDirty},
+                {"_bLocalized", kTextDirty}
+            };
         };
     } // namespace
 } // namespace sw
@@ -54,11 +69,6 @@ namespace sw
 
     TextWidget::~TextWidget() = default;
 
-    const TypeInfo* TextWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void TextWidget::setText( string_view text )
     {
         if ( _text == text )
@@ -78,7 +88,7 @@ namespace sw
         if ( _color == color )
             return;
         _color = color;
-        invalidate( WidgetDirty::kPaint );
+        invalidate( TextWidgetInternal::kPaintDirty );
     }
 
     void TextWidget::setOutline( const float4& color, float32 width )
@@ -87,7 +97,7 @@ namespace sw
             return;
         _outlineColor = color;
         _outlineWidth = width;
-        invalidate( WidgetDirty::kPaint );
+        invalidate( TextWidgetInternal::kPaintDirty );
     }
 
     void TextWidget::setRichText( bool bRichText )
@@ -101,6 +111,7 @@ namespace sw
     void TextWidget::fillOwnStyle( uint32 styleStates, UIOwnStyle& outStyle ) const
     {
         Widget::fillOwnStyle( styleStates, outStyle );
+        outStyle.set<UIStyleField::Font>( _style._font ); // 수치가 아니라 전환은 읽지 않는다. 겉모습(`computeEffectiveStyle`)의 글꼴 기본값이다
         outStyle.set<UIStyleField::TextColor>( _color );
         outStyle.set<UIStyleField::TextOutlineColor>( _outlineColor );
         outStyle.set<UIStyleField::TextOutlineWidth>( _outlineWidth );
@@ -109,15 +120,13 @@ namespace sw
 
     void TextWidget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const hashed_string& name           = property._name;
-        const bool           bPaintProperty = name == hashed_string( "_color" ) || name == hashed_string( "_outlineColor" ) || name == hashed_string( "_outlineWidth" );
-        if ( bPaintProperty )
+        const WidgetPropertyDirty* pPaintRow = findBoundPropertyDirty( TextWidgetInternal::kArrPaintProperty, property );
+        if ( pPaintRow != nullptr )
         {
-            invalidate( WidgetDirty::kPaint );
+            invalidate( pPaintRow->_dirtyReason );
             return;
         }
-        const bool bTextProperty = name == hashed_string( "_text" ) || name == hashed_string( "_style" ) || name == hashed_string( "_bRichText" ) || name == hashed_string( "_bLocalized" );
-        if ( bTextProperty )
+        if ( findBoundPropertyDirty( TextWidgetInternal::kArrTextProperty, property ) != nullptr )
         {
             invalidateText();
             return;
@@ -177,18 +186,14 @@ namespace sw
         _bDisplayValid = false;
         _bLayoutValid  = false;
         _bRichParsed   = false;
-        invalidate( WidgetDirty::kLayout | WidgetDirty::kPaint );
+        invalidate( TextWidgetInternal::kTextDirty );
     }
 
-    TextLayoutStyle TextWidget::makeLayoutStyle( float32 textScale ) const
+    TextLayoutStyle TextWidget::makeLayoutStyle( const WidgetStyle& effective, float32 textScale ) const
     {
-        TextLayoutStyle        style  = _style;
-        const UIComputedStyle* pStyle = getComputedStyle();
-        if ( pStyle != nullptr && pStyle->has( UIStyleField::Font ) )
-            style._font = pStyle->_value._font;
-        if ( pStyle != nullptr && pStyle->has( UIStyleField::FontSize ) )
-            style._fontSize = pStyle->_value._fontSize;
-        style._fontSize           = UIScaleSettings::computeScaledFontSize( style._fontSize, textScale );
+        TextLayoutStyle style     = _style;
+        style._font               = effective._font;
+        style._fontSize           = UIScaleSettings::computeScaledFontSize( effective._fontSize, textScale );
         style._paragraphDirection = getResolvedFlowDirection();
         return style;
     }
@@ -199,7 +204,7 @@ namespace sw
             return _displayText;
         if ( _bRichParsed == false )
         {
-            RichTextParser::parse( _displayText, _richText );
+            RichTextParseResult::parse( _displayText, _richText );
             _bRichParsed = true;
         }
         return _richText._plainText;
@@ -221,7 +226,7 @@ namespace sw
         // 줄 바꿈이면 가용 너비 안에서 측정한다(무한이면 한 줄). 줄 바꿈이 아니면 늘 한 줄이다.
         const bool    bBounded = UILayoutPass::isUnbounded( availableSize._x ) == false && availableSize._x > 0.0f;
         const float32 maxWidth = _style._bWrap && bBounded ? availableSize._x : 0.0f;
-        return context._pTextLayout->measure( getPlainText(), makeLayoutStyle( context._textScale ), maxWidth, getSpans() );
+        return context._pTextLayout->measure( getPlainText(), makeLayoutStyle( computeEffectiveStyle(), context._textScale ), maxWidth, getSpans() );
     }
 
     void TextWidget::paint( CanvasPainter& painter, const UIPaintContext& context ) const
@@ -230,7 +235,8 @@ namespace sw
         if ( bNothingToPaintText )
             return;
         resolveDisplayText( context._pLocalization, context._textRevision, context._pActionGlyphs );
-        const TextLayoutStyle  style        = makeLayoutStyle( context._textScale );
+        const WidgetStyle      effective    = computeEffectiveStyle();
+        const TextLayoutStyle  style        = makeLayoutStyle( effective, context._textScale );
         const float32          width        = getGeometry()._size._x;
         const bool             bRTL         = style._paragraphDirection == TextDirection::RightToLeft;
         const UIComputedStyle* pStyle       = getComputedStyle();
@@ -248,12 +254,10 @@ namespace sw
             _bLayoutValid   = true;
         }
 
-        // 텍스트 필드는 계산된 스타일이 정했으면(물려받은 것 포함) 그 값을, 아니면 자기 필드 값을 쓴다.
-        const bool       bHasStyle = pStyle != nullptr;
-        const float4     color     = bHasStyle && pStyle->has( UIStyleField::TextColor ) ? pStyle->_value._textColor : _color;
+        const float4&    color = effective._textColor;
         CanvasGlyphStyle glyphStyle{};
-        glyphStyle._outlineColor = bHasStyle && pStyle->has( UIStyleField::TextOutlineColor ) ? pStyle->_value._textOutlineColor : _outlineColor;
-        glyphStyle._outlineWidth = bHasStyle && pStyle->has( UIStyleField::TextOutlineWidth ) ? pStyle->_value._textOutlineWidth : _outlineWidth;
+        glyphStyle._outlineColor = effective._textOutlineColor;
+        glyphStyle._outlineWidth = effective._textOutlineWidth;
         for ( const LaidOutGlyph& glyph : _layoutCache._listGlyph )
         {
             glyphStyle._fontSize    = glyph._fontSize;

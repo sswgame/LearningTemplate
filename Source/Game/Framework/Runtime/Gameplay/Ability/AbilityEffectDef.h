@@ -285,7 +285,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
         DamageExecution();
 
         void execute( const AbilityEffectExecutionParams& params, vector<EvaluatedModifier>& outListModifier ) const override;

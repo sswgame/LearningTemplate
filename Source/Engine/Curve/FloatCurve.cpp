@@ -55,6 +55,11 @@ namespace sw
         return ( next - 1 )->interpolateTo( *next, time );
     }
 
+    bool FloatCurve::isSorted() const
+    {
+        return std::is_sorted( _listKey.begin(), _listKey.end(), &FloatCurveKey::isBefore );
+    }
+
     uint32 FloatCurve::addKey( float32 time, float32 value, CurveInterpolation interpolation )
     {
         FloatCurveKey key{};

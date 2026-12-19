@@ -157,8 +157,7 @@ namespace sw
 
     float3 HousingPlotComponent::getPlotOrigin() const
     {
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pRoot  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pRoot = findOwnerScene();
         return pRoot != nullptr ? pRoot->getWorldPosition() : float3{ 0.0f, 0.0f, 0.0f }; // 열린 부지는 startGame 이 루트를 확인했다
     }
 

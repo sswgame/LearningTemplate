@@ -26,7 +26,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 플레이어 기체의 체력 비율 · 남은 부스트 비율(0..1)과 주무기 탄창입니다. */
         void setPilot( float32 healthRatio, float32 boostRatio, int32 ammo );

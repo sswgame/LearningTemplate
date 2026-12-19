@@ -35,8 +35,6 @@ namespace sw
         struct SequencePlayerComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "SEQP", 2 }; ///< 1: 진행에 넘긴 틱 몫(`SequencePlayer::serializeState`). 2: 되돌릴 값이 float64
-            /** @brief 되돌릴 값 하나의 가장 작은 바이트입니다(채널 값 · 번호 · 깃발 둘). */
-            static constexpr uint32 kMinRestoreEntryBytes = static_cast<uint32>( sizeof( float64 ) * kSequenceMaxChannelCount + sizeof( uint32 ) + 2 );
             /** @brief 컷씬 입력 맵(`EngineDefaultAssets::_cutsceneInputMap`)의 레이어 · 액션 이름입니다. 맵 파일과 이 표가 계약이다(포토 모드 맵과 같은 꼴). */
             static constexpr const utf8* kCutsceneLayer     = "Cutscene";
             static constexpr const utf8* kSkipAction        = "Cutscene.Skip";
@@ -101,15 +99,15 @@ namespace sw
         // 읽기는 지역 목록에 받아 진행까지 맞을 때만 옮긴다. 진행(`SequencePlayer::serializeState`)이 마지막이라 그 앞에서 지면 아무것도 바뀌지 않는다.
         vector<SequenceRestoreEntry>  listRead;
         vector<SequenceRestoreEntry>& listRestore = io.isReading() ? listRead : _state._listRestore;
-        io.list( listRestore, SequencePlayerComponentInternal::kMinRestoreEntryBytes, [&io]( SequenceRestoreEntry& entry )
+        io.list( listRestore, []( StateIO& entryIO, SequenceRestoreEntry& entry )
         {
             for ( float64& value : entry._arrValue )
             {
-                io.value( value );
+                entryIO.value( value );
             }
-            io.value( entry._sourceIndex );
-            SW_STATE_BITFLAG( io, entry._bFromTrack );
-            SW_STATE_BITFLAG( io, entry._bActive );
+            entryIO.value( entry._sourceIndex );
+            SW_STATE_BITFLAG( entryIO, entry._bFromTrack );
+            SW_STATE_BITFLAG( entryIO, entry._bActive );
         } );
         io.value( _player );
         if ( io.isWriting() || io.isOk() == false )

@@ -122,24 +122,14 @@ namespace sw
                     if ( _missing.empty() == false )
                         return;
                     StringBuilder<constant::buffer::kMax128> builder;
-                    builder.appendFormat( "%#%#%#%# %#", slot._pTypeName, slot._pPart != nullptr ? "." : "", slot._pPart != nullptr ? slot._pPart : "", getStateText( slot._states ),
-                                          WidgetStyle::StaticType()->getPropertiesWithBase()[static_cast<size_t>( field )]._name.view() );
-                    _missing = string( builder.view() );
-                }
-
-                static const utf8* getStateText( uint32 states )
-                {
-                    switch ( states )
+                    builder.appendFormat( "%#%#%#", slot._pTypeName, slot._pPart != nullptr ? "." : "", slot._pPart != nullptr ? slot._pPart : "" );
+                    for ( uint32 index = 0; index < SW_COUNT_OF( UIStyleState::kArrName ); ++index )
                     {
-                        case UIStyleState::kHover:
-                            return ":hover";
-                        case UIStyleState::kPressed:
-                            return ":pressed";
-                        case UIStyleState::kDisabled:
-                            return ":disabled";
-                        default:
-                            return "";
+                        if ( ( slot._states & BitUtil::bit( index ) ) != 0 )
+                            builder.appendFormat( ":%#", UIStyleState::kArrName[index] );
                     }
+                    builder.appendFormat( " %#", WidgetStyle::StaticType()->getPropertiesWithBase()[static_cast<size_t>( field )]._name.view() );
+                    _missing = string( builder.view() );
                 }
             };
 

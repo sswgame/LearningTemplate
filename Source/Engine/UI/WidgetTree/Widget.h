@@ -34,10 +34,12 @@ namespace sw
     struct UIPaintContext;
     struct UIStyleTransitionState;
     struct WidgetPaintCache;
+    struct WidgetStyle;
 
     class CanvasPainter;
     class PanelWidget;
     class UIOwnStyle;
+    class UISubsystem;
     class WidgetTree;
 } // namespace sw
 
@@ -79,6 +81,8 @@ namespace sw
         void         setName( const hashed_string& name );
         PanelWidget* getParent() const { return _pParent; }
         WidgetTree*  getTree() const { return _pTree; }
+        /** @brief 이 위젯이 속한 화면의 UI 시스템입니다. 트리 · 화면에 붙지 않았거나 화면 스택 밖 화면이면 nullptr 입니다. */
+        UISubsystem* findUISubsystem() const;
         /** @brief 부모를 따라 올라가 센 깊이입니다(부모가 없으면 1). 트리에 붙지 않은 위젯은 자기가 속한 덩어리의 뿌리에서 센다. */
         uint32 computeTreeDepth() const;
         /** @brief 스타일 클래스(공백으로 구분한 이름들)입니다. 바뀌면 kStyle 로 무효화합니다. */
@@ -259,7 +263,12 @@ namespace sw
          * @details 스타일 전환이 "한쪽만 정한 필드"(위젯 자기 겉모습 ↔ 시트 값)를 옮기려고 묻습니다. 값은 `fillOwnStyle` 이 채운 `UIOwnStyle` 에서
          *          서술자 표(`WidgetStyle::readComponents`)로 읽는다 — 위젯은 성분 배치를 알지 않는다. 수치가 아닌 필드는 false 입니다.
          */
-        [[nodiscard]] bool tryGetOwnStyleField( UIStyleField field, uint32 styleStates, float32 ( &outArr )[4] ) const;
+        [[nodiscard]] bool tryGetOwnStyleField( UIStyleField field, uint32 styleStates, float32 ( &outArr )[4] ) const; // 4 = WidgetStyle::kComponentCount(이 헤더는 WidgetStyle.h 를 끌지 않는다. 길이가 다르면 넘기는 자리에서 컴파일이 멈춘다)
+        /**
+         * @brief 지금 상태(`computeStyleStates`)의 자기 필드(`fillOwnStyle`)에 계산된 스타일이 정한 필드를 덮은 겉모습입니다. 칠하기 · 배치는 이 하나를 읽는다.
+         * @details "스타일이 정했으면 그 값, 아니면 내 칸" 을 필드마다 다시 적지 않게 한다 — 자기 값 목록은 `fillOwnStyle` 한 곳이다. 계산된 스타일이 없으면 자기 필드 그대로다.
+         */
+        WidgetStyle computeEffectiveStyle() const;
         /**
          * @brief 이 위젯이 상태 @p styleStates(`UIStyleState` 비트)에서 자기 필드로 그리는 겉모습을 @p outStyle 에 씁니다(`outStyle.set<UIStyleField::X>( 값 )` 으로만).
          * @details 기본은 불투명도(스타일 값이 곱해지는 값이라 1)만 쓴다. 위젯 타입마다 자기가 그리는 필드(`BorderPanel` 의 배경 브러시, `TextWidget` 의 색 등)를
@@ -288,9 +297,14 @@ namespace sw
          * @brief 필드 @p property 에 리플렉션으로 값이 쓰였을 때 그 필드의 세터와 같은 무효화를 합니다(`notifyPropertyWritten` 이 부릅니다 — 값의 제한은 `synchronizeProperties`).
          * @details 기본 구현은 `Widget` 의 필드(불투명도 → kTransform, 렌더 변환 → kTransform | kArrange, 보임 → kVisibility, 슬롯 → kLayout 등)를 알고, 모르는 필드는
          *          kLayout | kPaint(보수적)로 처리한다. 파생 클래스는 그리기만 바뀌는 필드(색)와 캐시를 가진 필드(텍스트, 범위)를 재정의한다.
-         *          필드 종류를 PROPERTY 메타로 적지 않는 이유는 커스텀 메타가 Shipping 에서 지워지기 때문이다.
+         *          필드마다 무효화는 클래스의 `WidgetPropertyDirty` 표 한 곳에 적고 세터도 그 줄을 읽는다(`findBoundPropertyDirty`).
          */
         virtual void onBoundPropertyChanged( const PropertyInfo& property );
+        /**
+         * @brief @p listRow 에서 @p property 의 줄을 찾습니다. 없으면 nullptr 입니다.
+         * @details 줄 이름이 이 위젯 형식의 PROPERTY 가 아니면 단언한다 — 칸 이름을 바꾸고 표를 빠뜨리면 바인딩 쪽 무효화만 조용히 빠지기 때문이다.
+         */
+        const WidgetPropertyDirty* findBoundPropertyDirty( span<const WidgetPropertyDirty> listRow, const PropertyInfo& property ) const;
         /** @brief 트리에 붙었을 때 부릅니다(바인딩과 애니메이션이 여기서 붙습니다). 자손은 부모 다음에 불립니다. */
         virtual void onAttachedToTree();
         /** @brief 트리에서 떨어지기 직전에 부릅니다(바인딩과 애니메이션을 뗍니다). */

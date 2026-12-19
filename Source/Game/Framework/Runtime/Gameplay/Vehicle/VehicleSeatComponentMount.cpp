@@ -86,8 +86,8 @@ namespace sw
         GameObject*        pRider        = riderPawn.getOwner();
         GameObject*        pVehicle      = seat.getOwner();
         GameObjectManager* pManager      = riderPawn.findMutableManager();
-        SceneComponent*    pRiderRoot    = pRider != nullptr ? pRider->getPrimarySceneComponent() : nullptr;
-        SceneComponent*    pVehicleRoot  = pVehicle != nullptr ? pVehicle->getPrimarySceneComponent() : nullptr;
+        SceneComponent*    pRiderRoot    = riderPawn.findOwnerScene();
+        SceneComponent*    pVehicleRoot  = seat.findOwnerScene();
         const bool         bHasAllPieces = pManager != nullptr && pRiderRoot != nullptr && pVehicleRoot != nullptr && pVehicle != pRider;
         if ( bHasAllPieces == false )
             return MountResult::NoSocket;
@@ -158,7 +158,7 @@ namespace sw
         if ( bMissingMountParts )
             return false;
         GameObject*     pVehicle     = getOwner();
-        SceneComponent* pVehicleRoot = pVehicle != nullptr ? pVehicle->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pVehicleRoot = findOwnerScene();
         SceneComponent* pRiderRoot   = pRider->getPrimarySceneComponent();
 
         // 소켓에서 분리한다. 지금 월드 위치를 유지한다. 강제(쓰러짐)이고 물리 바디(래그돌)가 있으면 물리로 떨어지고 걷기를 켜지 않는다.
@@ -290,7 +290,7 @@ namespace sw
     {
         const GameObject*        pRider     = riderPawn.getOwner();
         const GameObjectManager* pManager   = riderPawn.findManager();
-        const SceneComponent*    pRiderRoot = pRider != nullptr ? pRider->getPrimarySceneComponent() : nullptr;
+        const SceneComponent*    pRiderRoot = riderPawn.findOwnerScene();
         if ( pManager == nullptr || pRiderRoot == nullptr )
             return nullptr;
         const float3          riderPosition = pRiderRoot->getWorldPosition();

@@ -142,7 +142,7 @@ SW_TEST_CASE( RigAssetTest, RetargetProfileRoundTrips )
     SW_EXPECT_TRUE( again.shouldMapSameNames() );
     SW_EXPECT_NEAR( 1.25f, again.getHeightRatioOverride(), 1e-6f );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( again.getChains().size() ) );
-    SW_EXPECT_TRUE( again.getChains()[0]._bIKGoal == SW_TRUE );
+    SW_EXPECT_TRUE( again.getChains()[0]._bIKGoal );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( again.getBonePairs().size() ) );
     SW_EXPECT_TRUE( again.getBonePairs()[0]._target == hashed_string( "Head" ) );
     SW_EXPECT_TRUE( again.toXML() == profile.toXML() );

@@ -58,7 +58,9 @@ namespace sw
 
     bool WaylandSplashBackend::open( const SplashWindow& splash, const utf8* pTitle )
     {
-        return _splashThread.startSplash( splash, pTitle, &WaylandSplashBackend::runEventLoop, kStartupTimeout );
+        const LinuxSplashFrame frame = LinuxSplashFrame::capture( splash, pTitle );
+        return _splashThread.start( [frame]( LinuxSplashChannel& channel )
+        { runEventLoop( channel, frame ); }, LinuxSplashThread::PaintState::capture( splash ), kStartupTimeout );
     }
 
     void WaylandSplashBackend::runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame )
@@ -176,10 +178,9 @@ namespace sw
         if ( state._bPainterReady )
             (void)state._painter.drawText( pPixels, width, frame._height, Internal::kMargin, height - Internal::kTextBaselineUp, paintState._status, kTextColor );
 
-        const int32   totalBarWidth   = static_cast<int32>( width ) - Internal::kMargin * 2;
-        const float32 clampedProgress = ( paintState._progress < 0.0f ) ? 0.0f : ( ( paintState._progress > 1.0f ) ? 1.0f : paintState._progress );
-        const int32   fillWidth       = static_cast<int32>( static_cast<float32>( totalBarWidth ) * clampedProgress );
-        const int32   barTop          = height - Internal::kBarBottomUp;
+        const int32 totalBarWidth = static_cast<int32>( width ) - Internal::kMargin * 2;
+        const int32 fillWidth     = static_cast<int32>( static_cast<float32>( totalBarWidth ) * paintState._progress ); // 0..1 은 `SplashWindow::updateStatus` 가 지킨다
+        const int32 barTop        = height - Internal::kBarBottomUp;
         for ( int32 row = 0; row < Internal::kBarHeight; ++row )
         {
             const int32 targetY = barTop + row;
@@ -202,7 +203,7 @@ namespace sw
 
     void WaylandSplashBackend::redraw( const SplashWindow& splash )
     {
-        _splashThread.requestRedraw( splash );
+        _splashThread.requestRedraw( LinuxSplashThread::PaintState::capture( splash ) ); // 그리기는 스플래시 스레드가 한다
     }
 
     void WaylandSplashBackend::close()

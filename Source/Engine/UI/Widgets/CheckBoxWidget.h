@@ -30,7 +30,7 @@ namespace sw
         CheckBoxWidget();
         ~CheckBoxWidget() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 값을 바꿉니다(알림은 부르지 않으며, 코드가 정한 값입니다). kPaint 입니다. */
         void setChecked( bool bChecked );

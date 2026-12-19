@@ -70,7 +70,7 @@ namespace sw
         const RigSpringSettings settings = makeSettings( *pGroup, input.getMotionScale() );
         const float3            impulse  = input.getFrameImpulse() * ( pGroup->_impulseScale * input.getMotionScale() );
         if ( impulse.getLengthSquared() > 0.0f )
-            _chain.addVelocity( impulse, settings._fixedStep );
+            _chain.addVelocity( impulse, settings._fixedStep.toSecondsFloat32() );
         const vector<RigSpringCollider>&    listShared = context._pInstance->getSharedColliders();
         const span<const RigSpringCollider> colliders  = _bUseSharedColliders == SW_TRUE ? span<const RigSpringCollider>( listShared.data(), listShared.size() ) : span<const RigSpringCollider>{};
         _chain.simulate( *context._pPose, _listBone, settings, colliders, context._worldFromModel, context._worldGravity, context._deltaSeconds, *context._pSpace );

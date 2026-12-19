@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/SliderWidget.h"
@@ -22,12 +23,11 @@ namespace sw
     }
 
     QuantityDialogScreen::QuantityDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
-        : UIScreen{ desc, std::move( root ) }
+        : AnswerDialogScreen{ desc, std::move( root ) }
         , _viewModel{}
         , _onResult{}
         , _maxCount{ 1 }
         , _initialCount{ 1 }
-        , _bFinished{ SW_FALSE }
     {
         setViewModel( &_viewModel );
     }
@@ -47,7 +47,7 @@ namespace sw
             return kInvalidUIScreenHandle;
         }
         // 문서를 열지 못하면 무효 핸들이다 — openScreen 이 까닭을 남겼다
-        return ui.openScreen<QuantityDialogScreen>( ui.getEngineDocuments()._quantityDialog, [&]( QuantityDialogScreen& screen )
+        return ui.openScreen<QuantityDialogScreen>( ui.getEngineDefaultAssets()._uiQuantityDialog.get(), [&]( QuantityDialogScreen& screen )
         {
             screen.present( title, maxCount, initialCount, onResult );
             return true;
@@ -56,7 +56,7 @@ namespace sw
 
     void QuantityDialogScreen::present( const string& title, int32 maxCount, int32 initialCount, const ResultDelegate& onResult )
     {
-        if ( _bFinished == SW_TRUE )
+        if ( hasFinished() )
             return;
         _maxCount     = MathUtil::max( maxCount, 1 );
         _initialCount = MathUtil::clamp( initialCount, 1, _maxCount );
@@ -79,43 +79,16 @@ namespace sw
         return MathUtil::clamp( count, 1, _maxCount );
     }
 
-    bool QuantityDialogScreen::onCommand( const hashed_string& command, Widget& source )
-    {
-        if ( command == hashed_string( ConfirmDialogScreen::kAcceptCommand ) )
-        {
-            finish( ConfirmDialogResult::Accepted );
-            return true;
-        }
-        if ( command == hashed_string( ConfirmDialogScreen::kCancelCommand ) )
-        {
-            finish( ConfirmDialogResult::Cancelled );
-            return true;
-        }
-        return UIScreen::onCommand( command, source );
-    }
-
-    bool QuantityDialogScreen::onBack()
-    {
-        finish( ConfirmDialogResult::Cancelled );
-        return true;
-    }
-
     void QuantityDialogScreen::onTick( float32 deltaSeconds )
     {
-        UIScreen::onTick( deltaSeconds );
+        AnswerDialogScreen::onTick( deltaSeconds );
         _viewModel.setCount( getCount() );
     }
 
-    void QuantityDialogScreen::finish( ConfirmDialogResult result )
+    void QuantityDialogScreen::answer( ConfirmDialogResult result )
     {
-        if ( _bFinished == SW_TRUE )
-            return; // 답은 한 번
-        _bFinished        = SW_TRUE;
-        const int32 count = result == ConfirmDialogResult::Accepted ? getCount() : 0;
+        const int32 count = result == ConfirmDialogResult::Accepted ? getCount() : 0; // 닫기 전에 슬라이더를 읽는다
         close();
-        const ResultDelegate onResult = _onResult;
-        _onResult                     = ResultDelegate{};
-        if ( onResult.isBound() )
-            onResult( result, count );
+        invokeOnce( _onResult, result, count );
     }
 } // namespace sw

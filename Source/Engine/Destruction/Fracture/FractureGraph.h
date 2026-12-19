@@ -36,6 +36,8 @@ namespace sw
 
         /** @brief 잎이면 true 입니다. */
         bool isLeaf() const { return _childCount == 0; }
+        /** @brief 포함한 잎 구간 `[_firstLeaf, getLeafEnd())` 의 끝입니다. */
+        uint32 getLeafEnd() const { return _firstLeaf + _leafCount; }
     };
 } // namespace sw
 

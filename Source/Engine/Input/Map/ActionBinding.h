@@ -79,16 +79,16 @@ namespace sw
      *
      * [왜 리플렉션을 쓰지 않는가]
      * 키 이름은 `getEnumName`(리플렉션 레지스트리)으로 얻지만, 여기서는 쓰지 않습니다.
-     * 첫째, XML 에 적히는 이름("single", "axis1d")은 파일 포맷이라 열거자 이름과 일부러 다릅니다.
+     * 첫째, XML 원소 이름("bind", "axis1d")은 파일 포맷이라 열거자 이름과 일부러 다릅니다.
      * 둘째, 레지스트리는 엔진 서비스가 바인딩되어 있어야 답합니다. 바인딩되지 않은 채 저장하면
      * 키 이름이 "Unknown" 이 되듯 종류 이름도 "Unknown" 이 되어 저장이 조용히 망가집니다.
      * 저장 경로가 서비스 바인딩에 기대야 할 이유는 없고, 아홉 줄짜리 테이블이라 직접 두는 비용도 작습니다.
      */
     struct SW_API BindingKinds
     {
-        /** @brief XML `kind` 특성에 적는 이름입니다. 저장과 로드가 이 이름 하나를 함께 씁니다. */
+        /** @brief 입력 맵 XML 의 바인딩 원소 이름입니다(`<bind>` · `<axis1d>` …). 저장과 로드가 이 이름 하나를 함께 쓴다. 단축키는 `<bind>` 라 단일 슬롯과 이름이 같다. */
         static const utf8* toName( BindingKind kind );
-        /** @brief 이름으로 종류를 찾습니다. 모르는 이름이면 `BindingKind::Count` 를 반환합니다. */
+        /** @brief 원소 이름으로 종류를 찾습니다. `bind` 는 `SingleSlot`(단축키인지는 `modifier` 특성이 정한다)이고, 모르는 이름이면 `BindingKind::Count` 를 반환합니다. */
         static BindingKind fromName( string_view name );
         /**
          * @brief 이 종류에서 키 충돌 검사가 훑어야 할 슬롯 수입니다.
@@ -140,12 +140,11 @@ namespace sw
         Pressed = 0,
         Released,
         Down,
-        DoubleClicked,
         HoldThreshold,
         HoldAndRelease, ///< 임계 시간 이상 누르고 있다가 뗀 순간 발화한다(차지 샷).
         Tap,            ///< 짧게 눌렀다 뗀 순간 발화한다(회피, 대시).
         Pulse,          ///< 누르고 있는 동안 주기적으로 반복 발화한다(연사).
-        DoubleTap,      ///< 같은 키를 짧은 시간 안에 두 번 탭하면 발화한다.
+        DoubleTap,      ///< 같은 키를 짧은 시간 안에 두 번 탭하면 발화한다. 마우스 슬롯은 두 누름이 가까워야 한다(더블클릭).
         Repeat,         ///< 처음 누를 때 한 번 발화하고, navRepeatDelay 뒤부터 navRepeatRate 간격으로 반복 발화한다(UI 내비게이션).
         MultiTap,       ///< 같은 키를 누름 사이 간격 안에 N 번(`ActionBinding::_tapCount`) 누르면 발화한다(유니티 MultiTap). DoubleTap 은 N = 2 인 경우다.
         /**
@@ -280,7 +279,7 @@ namespace sw
         mutable uint8 _bJoystickAnchored : 1; /**< VirtualJoystick2D 전용입니다. 드래그 중이라 앵커가 잡혀 있는지 나타냅니다. */
         /**
          * @brief 이 바인딩의 발화 시간(초)입니다. 0 이면 엔진 입력 설정의 값을 씁니다(`InputTriggerRules::getEffectiveTriggerTime`).
-         * @details Hold · HoldAndRelease 는 누를 시간, Tap 은 떼야 할 최대 시간, Pulse 는 반복 간격, DoubleTap · DoubleClicked 는 두 누름 사이 최대 간격이다.
+         * @details Hold · HoldAndRelease 는 누를 시간, Tap 은 떼야 할 최대 시간, Pulse 는 반복 간격, DoubleTap 은 두 누름 사이 최대 간격이다.
          *          언리얼 Enhanced Input 의 트리거마다 시간(Hold Time Threshold · Tap Release Time Threshold · Pulse Interval),
          *          유니티 Input System 의 Interaction 마다 duration 에 해당한다. 같은 맵에서 짧은 차지와 긴 차지를 함께 쓸 수 있다.
          */
@@ -346,6 +345,38 @@ namespace sw
 namespace sw
 {
     /**
+     * @struct StickDeadzone
+     * @brief 스틱 · 가상 조이스틱 · 가상 커서가 함께 쓰는 데드존 곡선입니다(언리얼 Enhanced Input 의 Dead Zone 모디파이어와 같은 꼴).
+     */
+    struct StickDeadzone final
+    {
+        /** @brief 이보다 좁은 데드존 구간은 0 으로 나누지 않으려고 구간 없음(가득 참)으로 본다. */
+        static constexpr float32 kMinDeadRange = 0.0001f;
+
+        /** @brief 크기 @p magnitude(0 이상)를 [@p inner, @p outer] 구간에서 0 ~ 1 로 펴고 응답 지수 @p exponent 를 겁니다. 안쪽 데드존 이하면 0 입니다. */
+        static float32 shapeMagnitude( float32 magnitude, float32 inner, float32 outer, float32 exponent ) noexcept
+        {
+            if ( magnitude <= inner )
+                return 0.0f;
+            const float32 deadRange = outer - inner;
+            float32       norm      = deadRange > kMinDeadRange ? MathUtil::clamp( ( magnitude - inner ) / deadRange, 0.0f, 1.0f ) : 1.0f;
+            if ( exponent != 1.0f && exponent > 0.0f )
+                norm = MathUtil::pow( norm, exponent );
+            return norm;
+        }
+
+        /** @brief 원형 데드존입니다. 방향은 두고 크기만 `shapeMagnitude` 로 바꿉니다. */
+        static float2 applyRadial( float2 value, float32 inner, float32 outer, float32 exponent ) noexcept
+        {
+            const float32 magnitude = MathUtil::sqrt( value._x * value._x + value._y * value._y );
+            if ( magnitude <= inner || magnitude < MathUtil::kLooseEpsilon )
+                return float2{ 0.0f, 0.0f };
+            const float32 scale = shapeMagnitude( magnitude, inner, outer, exponent ) / magnitude;
+            return float2{ value._x * scale, value._y * scale };
+        }
+    };
+
+    /**
      * @struct VirtualJoystick
      * @brief 마우스 드래그나 터치 기반 가상 조이스틱(`BindingKind::VirtualJoystick2D`)의 2D 축 계산입니다. 앵커 중심점, 현재 위치, 반경, 데드존으로 정규화된 2D 벡터를 구합니다.
      * @details 반경 · 데드존은 바인딩(`<virtualJoystick>`)이 정한다. 여기에 기본값을 두면 바인딩이 적지 않은 값을 코드가 채운다.
@@ -358,26 +389,10 @@ namespace sw
         /** @brief 현재 위치를 [-1.0, 1.0] 범위의 2D 축 벡터로 바꿉니다. */
         static float2 computeVector( const float2 anchor, const float2 currentPosition, const float32 radius, const float32 deadzone, const float32 outerDeadzone ) noexcept
         {
-            const float32 dx     = currentPosition._x - anchor._x;
-            const float32 dy     = currentPosition._y - anchor._y;
-            const float32 distSq = dx * dx + dy * dy;
-            const float32 dist   = MathUtil::sqrt( distSq );
-
-            if ( dist < MathUtil::kLooseEpsilon )
-                return float2{ 0.0f, 0.0f };
-
             const float32 effectiveRadius = radius > MathUtil::kLooseEpsilon ? radius : kFallbackRadius;
-            const float32 normalizedDist  = dist / effectiveRadius;
-            if ( normalizedDist <= deadzone )
-                return float2{ 0.0f, 0.0f };
-
-            const float32 maxRadius   = ( outerDeadzone > deadzone ) ? outerDeadzone : 1.0f;
-            const float32 safeSpan    = ( maxRadius - deadzone ) > MathUtil::kLooseEpsilon ? ( maxRadius - deadzone ) : 1.0f;
-            const float32 clampedDist = MathUtil::clamp( ( normalizedDist - deadzone ) / safeSpan, 0.0f, 1.0f );
-
-            const float32 dirX = dx / dist;
-            const float32 dirY = dy / dist;
-            return float2{ dirX * clampedDist, dirY * clampedDist };
+            const float2  offset{ ( currentPosition._x - anchor._x ) / effectiveRadius, ( currentPosition._y - anchor._y ) / effectiveRadius };
+            const float32 maxRadius = ( outerDeadzone > deadzone ) ? outerDeadzone : 1.0f;
+            return StickDeadzone::applyRadial( offset, deadzone, maxRadius, 1.0f );
         }
     };
 } // namespace sw

@@ -48,12 +48,7 @@ namespace sw
         {
             for ( const WrinkleSourceDef& source : region._listSource )
             {
-                bool bFound = false;
-                for ( const hashed_string& name : listExpressionName )
-                {
-                    bFound = bFound || name == source._expression;
-                }
-                if ( bFound )
+                if ( VectorUtil::contains( listExpressionName, source._expression ) )
                     continue;
                 bValid = false;
                 if ( pOutMissing != nullptr && VectorUtil::contains( *pOutMissing, source._expression ) == false )

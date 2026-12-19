@@ -58,29 +58,49 @@ namespace sw
     /**
      * @struct PairedAnimationRoleDef
      * @brief 역할 하나의 저작 데이터입니다. 정렬 오프셋은 정렬 시각(`Snap` 은 진입, `Warp` 는 `_warpEndSeconds`)의 앵커 루트 기준 이 역할 루트의 자리 · 요입니다.
+     * @details `<Role>` 의 칸도 이 형식이다. 각(`Radians`)은 파일에서 도 단위이고 읽는 입구가 라디안으로 담는다. 정렬(`align` — None · Snap · Warp)에 따라
+     *          받는 칸이 다르다: snap · warp 는 `offset` · `maxAlignDistance` 가 필수, warp 는 `warpEnd` 도 필수, 그 밖에는 셋을 적으면 오류다.
+     *          그 "적었는지" 와 `align` 은 `PairedAnimationDef::readRole` 이 본다.
      */
-    struct PairedAnimationRoleDef
+    REFLECT()
+    struct SW_API PairedAnimationRoleDef
     {
-        hashed_string        _name{};
-        hashed_string        _clip{};
-        hashed_string        _exitState{};
-        AssetRef<Skeleton>   _skeletonPath;         ///< 비었으면 스켈레톤을 묻지 않는다
-        float3               _offset{};             ///< 앵커 요로 돌릴 앵커 기준 자리(m)
-        Radians              _yaw{};                ///< 앵커 요에 더할 요
-        float32              _startSeconds{ 0.0f }; ///< 공유 타임라인에서 들어오는 시각
-        Duration             _enterBlend{};
-        Duration             _exitBlend{};
-        float32              _warpEndSeconds{ 0.0f };   ///< `Warp` 창 끝(역할 클립 시각)
-        float32              _maxAlignDistance{ 0.0f }; ///< 진입 조건 — 시작 때 루트와 목표의 거리 상한(m)
-        PairedAnimationAlign _align{ PairedAnimationAlign::None };
-        bool                 _bRequired{ false };
-        bool                 _bAnchor{ false };
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+        PROPERTY( Required )
+        hashed_string _clip{};
+        PROPERTY( Required )
+        hashed_string _exitState{};
+        PROPERTY( Name = "skeleton" )
+        AssetRef<Skeleton> _skeletonPath; ///< 비었으면 스켈레톤을 묻지 않는다
+        PROPERTY( Units = m )
+        float3 _offset{}; ///< 앵커 요로 돌릴 앵커 기준 자리(m)
+        PROPERTY()
+        Radians _yaw{}; ///< 앵커 요에 더할 요
+        PROPERTY( Name = "start", Units = s )
+        float32 _startSeconds{ 0.0f }; ///< 공유 타임라인에서 들어오는 시각
+        PROPERTY( Required, Units = s )
+        Duration _enterBlend{};
+        PROPERTY( Required, Units = s )
+        Duration _exitBlend{};
+        PROPERTY( Name = "warpEnd", Units = s )
+        float32 _warpEndSeconds{ 0.0f }; ///< `Warp` 창 끝(역할 클립 시각)
+        PROPERTY( Units = m )
+        float32 _maxAlignDistance{ 0.0f }; ///< 진입 조건 — 시작 때 루트와 목표의 거리 상한(m)
+        PROPERTY( HandRead )
+        PairedAnimationAlign _align{ PairedAnimationAlign::None }; ///< 앵커는 적지 않고 나머지는 꼭 적는다 — `readRole` 이 손으로 읽는다
+        PROPERTY( Required )
+        bool _bRequired{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
+        PROPERTY()
+        bool _bAnchor{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
     };
 } // namespace sw
 
 namespace sw
 {
-    /** @brief 공유 타임라인 알림 하나입니다(`<Notify>` 의 칸). 그 역할 오브젝트의 알림 표(`AnimationNotifyComponent`)로 순간 알림을 보냅니다. */
+    /** @brief 공유 타임라인 알림 하나입니다(`<Notify>` 의 칸도 이 형식이다). 그 역할 오브젝트의 알림 표(`AnimationNotifyComponent`)로 순간 알림을 보냅니다. */
     REFLECT()
     struct SW_API PairedAnimationNotifyDef
     {
@@ -100,14 +120,21 @@ namespace sw
     /**
      * @brief 세트 고르기 조건입니다(`<Select>`). 여러 에셋 가운데 시작할 것을 고를 때(처형 · 잡기 세트), 그 역할 루트가 앵커 루트에서 보이는 자리가 맞아야 합니다.
      * @details 방위각은 앵커 앞(+Z)에서 측정한 수평 각(`atan2( x, z )`, 오른쪽 +X 가 양수)이고 거리는 수평 거리입니다. `_minBearing > _maxBearing` 면
-     *          ±180° 를 지나는 구간(뒤쪽)입니다.
+     *          ±180° 를 지나는 구간(뒤쪽)입니다. `<Select>` 의 칸도 이 형식이고 파일의 각은 도 단위다(`Radians`).
      */
-    struct PairedAnimationSelectDef
+    REFLECT()
+    struct SW_API PairedAnimationSelectDef
     {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
         hashed_string _role{};
-        Radians       _minBearing{};
-        Radians       _maxBearing{};
-        float32       _maxDistance{ 0.0f };
+        PROPERTY( Required, Name = "minAngle" )
+        Radians _minBearing{};
+        PROPERTY( Required, Name = "maxAngle" )
+        Radians _maxBearing{};
+        PROPERTY( Required, Units = m )
+        float32 _maxDistance{ 0.0f };
     };
 } // namespace sw
 
@@ -121,62 +148,6 @@ namespace sw
 
         PROPERTY( Required, Units = s )
         Duration _duration{};
-    };
-
-    /**
-     * @brief `<Role>` 의 칸입니다. 각(`Radians`)은 파일에서 도 단위이고 읽는 입구가 라디안으로 담는다.
-     * @details 정렬(`align` — None · Snap · Warp)에 따라 받는 칸이 다르다: snap · warp 는 `offset` · `maxAlignDistance` 가 필수, warp 는 `warpEnd` 도 필수,
-     *          그 밖에는 셋을 적으면 오류다. 그 "적었는지"는 `PairedAnimationDef::readRole` 이 본다.
-     */
-    REFLECT()
-    struct SW_API PairedAnimationRoleParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _name{};
-        PROPERTY( Required )
-        hashed_string _clip{};
-        PROPERTY( Required )
-        hashed_string _exitState{};
-        PROPERTY()
-        AssetRef<Skeleton> _skeleton;
-        PROPERTY( Required )
-        bool _bRequired{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
-        PROPERTY()
-        bool _bAnchor{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
-        PROPERTY( Units = s )
-        float32 _start{ 0.0f };
-        PROPERTY( Required, Units = s )
-        Duration _enterBlend{};
-        PROPERTY( Required, Units = s )
-        Duration _exitBlend{};
-        PROPERTY()
-        string _align{};
-        PROPERTY( Units = m )
-        float3 _offset{};
-        PROPERTY()
-        Radians _yaw{};
-        PROPERTY( Units = m )
-        float32 _maxAlignDistance{ 0.0f };
-        PROPERTY( Units = s )
-        float32 _warpEnd{ 0.0f };
-    };
-
-    /** @brief `<Select>` 의 칸입니다. 파일의 각은 도 단위다(`Radians`). */
-    REFLECT()
-    struct SW_API PairedAnimationSelectParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _role{};
-        PROPERTY( Required )
-        Radians _minAngle{};
-        PROPERTY( Required )
-        Radians _maxAngle{};
-        PROPERTY( Required, Units = m )
-        float32 _maxDistance{ 0.0f };
     };
 
     /**

@@ -32,12 +32,7 @@ namespace sw
     {
         AudioListenerState state = _lastState;
         if ( bPoseUnchanged == false )
-        {
-            const float4x4 world = getWorldMatrix();
-            state._position      = world.getTranslation();
-            state._forward       = float3::transformVector( float3( 0.0f, 0.0f, 1.0f ), world ).normalize();
-            state._up            = float3::transformVector( float3( 0.0f, 1.0f, 0.0f ), world ).normalize();
-        }
+            state.setPose( getWorldMatrix() );
         state._velocity        = float3{};
         state._mode            = _mode;
         state._screenHalfWidth = _screenHalfWidth;

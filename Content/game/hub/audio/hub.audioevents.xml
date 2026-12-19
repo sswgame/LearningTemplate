@@ -40,23 +40,23 @@
 			</_listClip>
 			<_listParameterMap>
 				<AudioParameterMapping _parameter="WeatherRain" _target="Volume">
-					<_listPoint>
-						<AudioCurvePoint _x="0" _y="-60" />
-						<AudioCurvePoint _x="0.2" _y="-18" />
-						<AudioCurvePoint _x="1" _y="0" />
-					</_listPoint>
+					<_curve><_listKey>
+						<FloatCurveKey _interpolation="Linear" _time="0" _value="-60" />
+						<FloatCurveKey _interpolation="Linear" _time="0.2" _value="-18" />
+						<FloatCurveKey _interpolation="Linear" _time="1" _value="0" />
+					</_listKey></_curve>
 				</AudioParameterMapping>
 				<AudioParameterMapping _parameter="WeatherOpenness" _target="Volume">
-					<_listPoint>
-						<AudioCurvePoint _x="0" _y="-12" />
-						<AudioCurvePoint _x="1" _y="0" />
-					</_listPoint>
+					<_curve><_listKey>
+						<FloatCurveKey _interpolation="Linear" _time="0" _value="-12" />
+						<FloatCurveKey _interpolation="Linear" _time="1" _value="0" />
+					</_listKey></_curve>
 				</AudioParameterMapping>
 				<AudioParameterMapping _parameter="WeatherOpenness" _target="LowPass">
-					<_listPoint>
-						<AudioCurvePoint _x="0" _y="900" />
-						<AudioCurvePoint _x="1" _y="20000" />
-					</_listPoint>
+					<_curve><_listKey>
+						<FloatCurveKey _interpolation="Linear" _time="0" _value="900" />
+						<FloatCurveKey _interpolation="Linear" _time="1" _value="20000" />
+					</_listKey></_curve>
 				</AudioParameterMapping>
 			</_listParameterMap>
 		</AudioEventDef>
@@ -66,17 +66,17 @@
 			</_listClip>
 			<_listParameterMap>
 				<AudioParameterMapping _parameter="WeatherWind" _target="Volume">
-					<_listPoint>
-						<AudioCurvePoint _x="0" _y="-60" />
-						<AudioCurvePoint _x="0.2" _y="-20" />
-						<AudioCurvePoint _x="1" _y="0" />
-					</_listPoint>
+					<_curve><_listKey>
+						<FloatCurveKey _interpolation="Linear" _time="0" _value="-60" />
+						<FloatCurveKey _interpolation="Linear" _time="0.2" _value="-20" />
+						<FloatCurveKey _interpolation="Linear" _time="1" _value="0" />
+					</_listKey></_curve>
 				</AudioParameterMapping>
 				<AudioParameterMapping _parameter="WeatherOpenness" _target="Volume">
-					<_listPoint>
-						<AudioCurvePoint _x="0" _y="-15" />
-						<AudioCurvePoint _x="1" _y="0" />
-					</_listPoint>
+					<_curve><_listKey>
+						<FloatCurveKey _interpolation="Linear" _time="0" _value="-15" />
+						<FloatCurveKey _interpolation="Linear" _time="1" _value="0" />
+					</_listKey></_curve>
 				</AudioParameterMapping>
 			</_listParameterMap>
 		</AudioEventDef>
@@ -1077,17 +1077,17 @@
 			</_listClip>
 			<_listParameterMap>
 				<AudioParameterMapping _parameter="Speed" _target="Volume">
-					<_listPoint>
-						<AudioCurvePoint _x="0" _y="-40" />
-						<AudioCurvePoint _x="0.5" _y="-18" />
-						<AudioCurvePoint _x="4" _y="-6" />
-					</_listPoint>
+					<_curve><_listKey>
+						<FloatCurveKey _interpolation="Linear" _time="0" _value="-40" />
+						<FloatCurveKey _interpolation="Linear" _time="0.5" _value="-18" />
+						<FloatCurveKey _interpolation="Linear" _time="4" _value="-6" />
+					</_listKey></_curve>
 				</AudioParameterMapping>
 				<AudioParameterMapping _parameter="Speed" _target="Pitch">
-					<_listPoint>
-						<AudioCurvePoint _x="0" _y="-6" />
-						<AudioCurvePoint _x="4" _y="4" />
-					</_listPoint>
+					<_curve><_listKey>
+						<FloatCurveKey _interpolation="Linear" _time="0" _value="-6" />
+						<FloatCurveKey _interpolation="Linear" _time="4" _value="4" />
+					</_listKey></_curve>
 				</AudioParameterMapping>
 			</_listParameterMap>
 		</AudioEventDef>
@@ -1097,17 +1097,17 @@
 			</_listClip>
 			<_listParameterMap>
 				<AudioParameterMapping _parameter="Speed" _target="Volume">
-					<_listPoint>
-						<AudioCurvePoint _x="0" _y="-40" />
-						<AudioCurvePoint _x="0.5" _y="-16" />
-						<AudioCurvePoint _x="4" _y="-4" />
-					</_listPoint>
+					<_curve><_listKey>
+						<FloatCurveKey _interpolation="Linear" _time="0" _value="-40" />
+						<FloatCurveKey _interpolation="Linear" _time="0.5" _value="-16" />
+						<FloatCurveKey _interpolation="Linear" _time="4" _value="-4" />
+					</_listKey></_curve>
 				</AudioParameterMapping>
 				<AudioParameterMapping _parameter="Speed" _target="Pitch">
-					<_listPoint>
-						<AudioCurvePoint _x="0" _y="-8" />
-						<AudioCurvePoint _x="4" _y="6" />
-					</_listPoint>
+					<_curve><_listKey>
+						<FloatCurveKey _interpolation="Linear" _time="0" _value="-8" />
+						<FloatCurveKey _interpolation="Linear" _time="4" _value="6" />
+					</_listKey></_curve>
 				</AudioParameterMapping>
 			</_listParameterMap>
 		</AudioEventDef>

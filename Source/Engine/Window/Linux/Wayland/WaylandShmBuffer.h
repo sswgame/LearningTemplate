@@ -41,12 +41,12 @@ namespace sw
         void clearBusy() { _bBusy = SW_FALSE; }
 
     private:
-        wl_buffer*              _pBuffer;
-        uint32*                 _pPixels;
-        [[maybe_unused]] size_t _byteSize; ///< munmap 크기 — Wayland 가 없는 빌드의 빈 구현은 읽지 않는다
-        uint32                  _width;
-        uint32                  _height;
-        uint8                   _bBusy : 1;
+        wl_buffer* _pBuffer;
+        uint32*    _pPixels;
+        size_t     _byteSize; ///< munmap 크기
+        uint32     _width;
+        uint32     _height;
+        uint8      _bBusy : 1;
     };
 } // namespace sw
 

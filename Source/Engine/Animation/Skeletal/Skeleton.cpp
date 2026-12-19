@@ -26,10 +26,6 @@
 
 namespace sw
 {
-} // namespace sw
-
-namespace sw
-{
     SkeletonVariant::SkeletonVariant()
         : _bPartial{ SW_FALSE }
         , _reserved{ 0 }
@@ -47,9 +43,7 @@ namespace sw
     {
     }
 
-    SkeletonVariantState::SkeletonVariantState()
-    {
-    }
+    SkeletonVariantState::SkeletonVariantState() = default;
 
     SkeletonAttachment::SkeletonAttachment() = default;
 
@@ -129,6 +123,19 @@ namespace sw
         return VectorUtil::findIndexBy<&SkeletonBone::_name, uint32>( _listBone, name );
     }
 
+    bool Skeleton::hasAncestor( uint32 boneIndex, uint32 ancestorIndex ) const
+    {
+        // 부모는 자식보다 앞에 있다(`addBone`) — 사슬은 끝난다.
+        int32 current = _listParentIndex[boneIndex];
+        while ( current >= 0 )
+        {
+            if ( static_cast<uint32>( current ) == ancestorIndex )
+                return true;
+            current = _listParentIndex[static_cast<uint32>( current )];
+        }
+        return false;
+    }
+
     void Skeleton::clear()
     {
         _listBone.clear();
@@ -193,6 +200,17 @@ namespace sw
         }
         _listSocket.push_back( socket );
         _contentID = IdentityToken::make();
+        return true;
+    }
+
+    bool Skeleton::addAttachment( const SkeletonAttachment& attachment, string_view sourceLabel )
+    {
+        if ( findBoneIndex( attachment._parentBone ).has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "Skeleton.SkeletonAttachmentNamesUnknown", "Skeleton '%#': attachment '%#' names unknown bone '%#'", sourceLabel, attachment._name.c_str(), attachment._parentBone.c_str() );
+            return false;
+        }
+        _listAttachment.push_back( attachment );
         return true;
     }
 
@@ -281,13 +299,7 @@ namespace sw
         }
         for ( const SkeletonAttachment& attachment : variant._listAttachment )
         {
-            if ( findBoneIndex( attachment._parentBone ).has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "Skeleton.SkeletonAttachmentNamesUnknown", "Skeleton '%#': attachment '%#' names unknown bone '%#'", sourceLabel, attachment._name.c_str(), attachment._parentBone.c_str() );
-                bValid = false;
-                continue;
-            }
-            _listAttachment.push_back( attachment );
+            bValid = addAttachment( attachment, sourceLabel ) && bValid;
         }
         _contentID = IdentityToken::make(); // 고친 칸이 없어도 부모와 다른 스켈레톤이다(부모 경로 · 부품 여부)
         if ( bValid == false )
@@ -384,12 +396,8 @@ namespace sw
         }
         for ( const SkeletonAttachment& attachment : listLoadedAttachment )
         {
-            if ( findBoneIndex( attachment._parentBone ).has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "Skeleton.SkeletonAttachmentNamesUnknown", "Skeleton '%#': attachment '%#' names unknown bone '%#'", sourceLabel, attachment._name.c_str(), attachment._parentBone.c_str() );
+            if ( addAttachment( attachment, sourceLabel ) == false )
                 return false;
-            }
-            _listAttachment.push_back( attachment );
         }
         for ( const SkeletonSocket& socket : listLoadedSocket )
         {

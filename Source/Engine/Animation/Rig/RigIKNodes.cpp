@@ -24,14 +24,6 @@ namespace sw
             /** @brief 보폭 워핑이 다리를 펴는 최대 비율(다리 길이 대비)입니다. 다 펴면 2 본 IK 의 무릎 방향이 정해지지 않는다. */
             static constexpr float32 kMaxLegExtension = 0.995f;
 
-            /** @brief 스켈레톤 레퍼런스 포즈의 모델 공간 변환입니다(묶을 때 한 번). */
-            static void computeReferenceModel( const Skeleton& skeleton, vector<float4x4>& outListModel )
-            {
-                Pose reference;
-                reference.setToReference( skeleton );
-                reference.computeModelSpace( skeleton.getParentIndices(), outListModel );
-            }
-
             /**
              * @brief 사슬의 관절 제한을 읽습니다. 형식은 `[{ "bone", "type": "Cone"|"Hinge", "swing_degrees", "twist_degrees", "axis", "min_degrees", "max_degrees" }]` 입니다.
              * @details 본 이름은 바인딩할 때 사슬 인덱스로 바꾼다(여기서는 이름과 값만 읽는다).
@@ -77,6 +69,36 @@ namespace sw
                 return true;
             }
 
+            /** @brief 발 디딤 · 보폭 워핑의 다리 한 짝(엉덩 → 무릎 → 발목)입니다. 이름은 `parseLegs` 가, 본 번호는 `bind` 가 채운다. */
+            struct LegBones
+            {
+                hashed_string _rootName{};
+                hashed_string _midName{};
+                hashed_string _endName{};
+                uint32        _root{ 0 };
+                uint32        _mid{ 0 };
+                uint32        _end{ 0 };
+
+                [[nodiscard]] bool bind( const RigBindContext& context )
+                {
+                    vector<uint32> listBone;
+                    if ( context.findBones( { _rootName, _midName, _endName }, listBone, true ) == false )
+                        return false;
+                    _root = listBone[0];
+                    _mid  = listBone[1];
+                    _end  = listBone[2];
+                    return true;
+                }
+
+                /** @brief 이 다리가 쓰는 본 셋을 @p inoutListBone 에 더합니다(`collectWrittenBones`). */
+                void appendBones( vector<uint32>& inoutListBone ) const
+                {
+                    inoutListBone.push_back( _root );
+                    inoutListBone.push_back( _mid );
+                    inoutListBone.push_back( _end );
+                }
+            };
+
             /** @brief 다리 목록(`feet`)을 읽습니다 — 발 디딤 · 보폭 워핑이 함께 쓴다. 비면 실패입니다. */
             template <typename TFoot>
             [[nodiscard]] static bool parseLegs( RigXMLReader& reader, vector<TFoot>& outListFoot )
@@ -112,8 +134,7 @@ namespace sw
                     outListLimit.clear();
                     return true;
                 }
-                vector<float4x4> listReference;
-                computeReferenceModel( *context._pSkeleton, listReference );
+                const vector<float4x4>& listReference = context._pSkeleton->getReferenceModel();
                 for ( const NamedJointLimit& namedLimit : listNamedLimit )
                 {
                     uint32 bone = 0;
@@ -369,9 +390,8 @@ namespace sw
                 if ( _params._bAimAxisInModel )
                 {
                     // 모델 공간 축을 레퍼런스 포즈의 본 로컬 축으로 바꾼다. 원형(`_params`)의 축은 그대로 두어 다시 묶어도 같은 값이다.
-                    vector<float4x4> listReference;
-                    RigIKNodesInternal::computeReferenceModel( *context._pSkeleton, listReference );
-                    _aimAxis = float3::transform( _params._aimAxis.normalize(), listReference[_bone].getRotationLossy().inverse() ).normalize();
+                    const vector<float4x4>& listReference = context._pSkeleton->getReferenceModel();
+                    _aimAxis                              = float3::transform( _params._aimAxis.normalize(), listReference[_bone].getRotationLossy().inverse() ).normalize();
                 }
                 for ( ChainEntry& entry : _listChain )
                 {
@@ -395,7 +415,7 @@ namespace sw
                 if ( animated.getLengthSquared() < 0.5f || toTarget.getLengthSquared() < 1e-8f )
                     return;
                 const float32    distance = toTarget.getLength();
-                const quaternion turn     = RigAimNode::limitTurn( quaternion::fromToRotation( animated, toTarget ), _maxAngle );
+                const quaternion turn     = quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( animated, toTarget ), _maxAngle );
                 const float3     aimPoint = bonePosition + float3::transform( animated, turn ) * distance;
 
                 for ( const ChainEntry& entry : _listChain )
@@ -405,7 +425,8 @@ namespace sw
                     if ( currentAim.getLengthSquared() < 1e-8f || desired.getLengthSquared() < 1e-8f )
                         continue;
                     const quaternion delta = quaternion::fromToRotation( currentAim, desired );
-                    pose.rotateModel( entry._bone, RigAimNode::limitTurn( quaternion::slerp( quaternion::Identity, delta, entry._weight ), entry._maxAngle ) );
+                    pose.rotateModel( entry._bone,
+                                      quaternion::rotateTowards( quaternion::Identity, quaternion::slerp( quaternion::Identity, delta, entry._weight ), entry._maxAngle ) );
                 }
                 (void)RigIKSolver::aimBone( pose, _bone, _aimAxis, aimPoint, MathUtil::kPi, 1.0f, space );
             }
@@ -417,16 +438,6 @@ namespace sw
                     inoutListBone.push_back( entry._bone );
                 }
                 inoutListBone.push_back( _bone );
-            }
-
-        private:
-            /** @brief 회전 @p turn 을 @p maxAngle(라디안) 이하로 줄입니다(축은 그대로). */
-            static quaternion limitTurn( const quaternion& turn, float32 maxAngle )
-            {
-                const float32 angle = 2.0f * MathUtil::acos( MathUtil::clamp( MathUtil::abs( turn._w ), 0.0f, 1.0f ) );
-                if ( angle > maxAngle && angle > MathUtil::kEpsilon )
-                    return quaternion::slerp( quaternion::Identity, turn, maxAngle / angle );
-                return turn;
             }
 
         private:
@@ -473,16 +484,11 @@ namespace sw
             {
                 if ( context.findBone( _params._pelvis, _pelvis ) == false )
                     return false;
-                vector<float4x4> listReference;
-                RigIKNodesInternal::computeReferenceModel( *context._pSkeleton, listReference );
+                const vector<float4x4>& listReference = context._pSkeleton->getReferenceModel();
                 for ( Foot& foot : _listFoot )
                 {
-                    vector<uint32> listBone;
-                    if ( context.findBones( { foot._rootName, foot._midName, foot._endName }, listBone, true ) == false )
+                    if ( foot.bind( context ) == false )
                         return false;
-                    foot._root          = listBone[0];
-                    foot._mid           = listBone[1];
-                    foot._end           = listBone[2];
                     foot._animatedModel = listReference[foot._end].getTranslation();
                     // 디딘 발의 발목 높이 — 발바닥 틈(`sole_gap`)의 기준이다. 엉덩 관절 높이는 쉬는 자세의 다리 길이 보정(`rest_leg_lift`)의 기준이다.
                     foot._referenceAnkleY = foot._animatedModel._y;
@@ -496,18 +502,22 @@ namespace sw
                 const float3   up             = float3::transformVector( float3::UnitY, context._worldFromModel ).normalize();
                 const float4x4 modelFromWorld = context._worldFromModel.inverse();
                 // 출력 사본은 게임 스레드에서만 쓴다 — 지난 평가의 골반 · 발 높이(`getOutputValue`).
-                _outputPelvisOffset = _pelvisOffset;
-                _outputFootLift     = _footLift;
-                _outputLegLift      = _legLift;
-                _outputRestLegLift  = _restLegLift;
-                _outputSoleGap      = _soleGap;
-                _outputSoleGapPeak  = MathUtil::max( _soleGapPeak, _soleGapPeakPrevious );
-                _outputHitCount     = 0;
+                output( OutputPin::PelvisOffset ) = _pelvisOffset;
+                output( OutputPin::FootLift )     = _footLift;
+                output( OutputPin::LegLift )      = _legLift;
+                output( OutputPin::RestLegLift )  = _restLegLift;
+                output( OutputPin::SoleGap )      = _soleGap;
+                output( OutputPin::SoleGapPeak )  = MathUtil::max( _soleGapPeak, _soleGapPeakPrevious );
+                uint32 hitCount                   = 0;
+                for ( const Foot& foot : _listFoot )
+                {
+                    hitCount += foot._bHit == SW_TRUE ? 1u : 0u;
+                }
+                output( OutputPin::GroundHits ) = static_cast<float32>( hitCount );
                 for ( Foot& foot : _listFoot )
                 {
                     foot._outputOffset = foot._offset;
-                    _outputHitCount += foot._bHit == SW_TRUE ? 1u : 0u;
-                    foot._bHit = SW_FALSE;
+                    foot._bHit         = SW_FALSE;
                     if ( context._pGroundQuery == nullptr )
                         continue;
                     // 발 위치(바닥 높이로 내린 값) 위 trace_up 에서 아래로 trace_up + trace_down 만큼 쏜다.
@@ -583,11 +593,8 @@ namespace sw
                     quaternion aligned = footRotation;
                     if ( _params._bAlignToNormal && foot._bHit == SW_TRUE )
                     {
-                        quaternion    tilt  = quaternion::fromToRotation( float3::UnitY, foot._normalModel );
-                        const float32 angle = 2.0f * MathUtil::acos( MathUtil::clamp( MathUtil::abs( tilt._w ), 0.0f, 1.0f ) );
-                        if ( angle > _maxAlignAngle && angle > MathUtil::kEpsilon )
-                            tilt = quaternion::slerp( quaternion::Identity, tilt, _maxAlignAngle / angle );
-                        aligned = ( tilt * footRotation ).normalize();
+                        const quaternion tilt = quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( float3::UnitY, foot._normalModel ), _maxAlignAngle );
+                        aligned               = ( tilt * footRotation ).normalize();
                     }
                     pose.setModelRotation( foot._end, aligned );
                 }
@@ -599,9 +606,7 @@ namespace sw
                 inoutListBone.push_back( _pelvis );
                 for ( const Foot& foot : _listFoot )
                 {
-                    inoutListBone.push_back( foot._root );
-                    inoutListBone.push_back( foot._mid );
-                    inoutListBone.push_back( foot._end );
+                    foot.appendBones( inoutListBone );
                 }
             }
 
@@ -626,52 +631,17 @@ namespace sw
 
             bool readOutput( const RigOutputPinRef& ref, float32& outValue ) const override
             {
-                switch ( static_cast<OutputPin>( ref._pin ) )
+                if ( static_cast<OutputPin>( ref._pin ) == OutputPin::FootOffset )
                 {
-                    case OutputPin::PelvisOffset:
-                    {
-                        outValue = _outputPelvisOffset;
-                        return true;
-                    }
-                    case OutputPin::FootLift:
-                    {
-                        outValue = _outputFootLift;
-                        return true;
-                    }
-                    case OutputPin::GroundHits:
-                    {
-                        outValue = static_cast<float32>( _outputHitCount );
-                        return true;
-                    }
-                    case OutputPin::LegLift:
-                    {
-                        outValue = _outputLegLift;
-                        return true;
-                    }
-                    case OutputPin::RestLegLift:
-                    {
-                        outValue = _outputRestLegLift;
-                        return true;
-                    }
-                    case OutputPin::SoleGap:
-                    {
-                        outValue = _outputSoleGap;
-                        return true;
-                    }
-                    case OutputPin::SoleGapPeak:
-                    {
-                        outValue = _outputSoleGapPeak;
-                        return true;
-                    }
-                    case OutputPin::FootOffset:
-                    {
-                        if ( ref._element >= _listFoot.size() )
-                            return false;
-                        outValue = _listFoot[ref._element]._outputOffset;
-                        return true;
-                    }
+                    if ( ref._element >= _listFoot.size() )
+                        return false;
+                    outValue = _listFoot[ref._element]._outputOffset;
+                    return true;
                 }
-                return false;
+                if ( ref._pin >= SW_COUNT_OF( _arrOutput ) )
+                    return false;
+                outValue = _arrOutput[ref._pin];
+                return true;
             }
 
         private:
@@ -698,7 +668,6 @@ namespace sw
                 _soleGapPeak = MathUtil::max( _soleGapPeak, MathUtil::abs( _soleGap ) );
             }
 
-        private:
             /** @brief 출력 핀 번호입니다(`kArrOutputPin` 의 줄 차례와 같다). */
             enum class OutputPin : uint32
             {
@@ -711,6 +680,11 @@ namespace sw
                 SoleGapPeak,
                 FootOffset,
             };
+
+            /** @brief 원소 없는 출력 핀의 게임 스레드 사본입니다(준비 단계가 지난 평가 값을 옮긴다). */
+            float32& output( OutputPin pin ) { return _arrOutput[static_cast<uint32>( pin )]; }
+
+        private:
             static constexpr RigOutputPin kArrOutputPin[] = {
                 { "pelvis_offset" },
                 { "foot_lift" },
@@ -724,44 +698,33 @@ namespace sw
             static_assert( SW_COUNT_OF( kArrOutputPin ) == static_cast<uint32>( OutputPin::FootOffset ) + 1, "출력 핀 표와 열거자가 같은 차례다" );
 
             RigFootPlacementParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
-            struct Foot
+            struct Foot : RigIKNodesInternal::LegBones
             {
-                hashed_string _rootName{};
-                hashed_string _midName{};
-                hashed_string _endName{};
-                float3        _animatedModel{};
-                float3        _hitModel{};
-                float3        _normalModel{ 0.0f, 1.0f, 0.0f };
-                float32       _offset{ 0.0f };
-                float32       _outputOffset{ 0.0f };    ///< 게임 스레드 사본(준비 단계가 `_offset` 에서 옮긴다)
-                float32       _referenceAnkleY{ 0.0f }; ///< 레퍼런스 포즈의 발목 높이(디딘 발이 땅 위에 있는 높이)
-                float32       _referenceHipY{ 0.0f };   ///< 레퍼런스 포즈의 엉덩 관절 높이
-                float32       _legLift{ 0.0f };         ///< 이번 평가에서 다리 길이 비가 이 발에 요구한 골반 높이 보정
-                uint32        _root{ 0 };
-                uint32        _mid{ 0 };
-                uint32        _end{ 0 };
-                uint8         _bHit{ SW_FALSE };
-                uint8         _bInitialized{ SW_FALSE };
+                float3  _animatedModel{};
+                float3  _hitModel{};
+                float3  _normalModel{ 0.0f, 1.0f, 0.0f };
+                float32 _offset{ 0.0f };
+                float32 _outputOffset{ 0.0f };    ///< 게임 스레드 사본(준비 단계가 `_offset` 에서 옮긴다)
+                float32 _referenceAnkleY{ 0.0f }; ///< 레퍼런스 포즈의 발목 높이(디딘 발이 땅 위에 있는 높이)
+                float32 _referenceHipY{ 0.0f };   ///< 레퍼런스 포즈의 엉덩 관절 높이
+                float32 _legLift{ 0.0f };         ///< 이번 평가에서 다리 길이 비가 이 발에 요구한 골반 높이 보정
+                uint8   _bHit{ SW_FALSE };
+                uint8   _bInitialized{ SW_FALSE };
             };
 
             vector<Foot> _listFoot{};
-            float32      _maxAlignAngle{ 0.5f };
-            float32      _pelvisOffset{ 0.0f };
-            float32      _outputPelvisOffset{ 0.0f }; ///< 게임 스레드 사본(준비 단계가 `_pelvisOffset` 에서 옮긴다)
-            float32      _footLift{ 0.0f };           ///< 지난 평가가 건 굽 높이(몸 입력의 발 들림)
-            float32      _outputFootLift{ 0.0f };     ///< 게임 스레드 사본(준비 단계가 `_footLift` 에서 옮긴다)
-            float32      _legLift{ 0.0f };            ///< 지난 평가가 체형의 다리 길이로 골반에 더한 높이(발 평균)
-            float32      _outputLegLift{ 0.0f };      ///< 게임 스레드 사본
+            /// 원소 없는 핀(`FootOffset` 앞 줄)의 게임 스레드 사본. `ground_hits` 는 땅에 닿은 발 수, `sole_gap_peak` 는 두 칸의 최댓값이다
+            float32 _arrOutput[static_cast<uint32>( OutputPin::FootOffset )]{};
+            float32 _maxAlignAngle{ 0.5f };
+            float32 _pelvisOffset{ 0.0f };
+            float32 _footLift{ 0.0f }; ///< 지난 평가가 건 굽 높이(몸 입력의 발 들림)
+            float32 _legLift{ 0.0f };  ///< 지난 평가가 체형의 다리 길이로 골반에 더한 높이(발 평균)
             /// 쉬는 자세(레퍼런스 엉덩 높이)에서 같은 다리 길이 비가 요구하는 골반 높이(발 평균) — 클립의 골반 출렁임이 없어 흔들리지 않는다. 1인칭 눈높이가 읽는다
             float32 _restLegLift{ 0.0f };
-            float32 _outputRestLegLift{ 0.0f };   ///< 게임 스레드 사본
             float32 _soleGap{ 0.0f };             ///< 지난 평가의 가장 낮은 발 틈(`updateSoleGap`)
-            float32 _outputSoleGap{ 0.0f };       ///< 게임 스레드 사본
             float32 _soleGapPeak{ 0.0f };         ///< 지금 칸의 `|_soleGap|` 최댓값
             float32 _soleGapPeakPrevious{ 0.0f }; ///< 앞 칸의 최댓값
             float32 _soleGapPeakSeconds{ 0.0f };  ///< 지금 칸이 흐른 시간
-            float32 _outputSoleGapPeak{ 0.0f };   ///< 게임 스레드 사본(두 칸의 최댓값)
-            uint32  _outputHitCount{ 0 };         ///< 지난 준비 단계에서 땅에 닿은 발 수
             uint32  _pelvis{ 0 };
             uint8   _bPelvisInitialized{ SW_FALSE };
         };
@@ -800,12 +763,8 @@ namespace sw
                     return false;
                 for ( Foot& foot : _listFoot )
                 {
-                    vector<uint32> listBone;
-                    if ( context.findBones( { foot._rootName, foot._midName, foot._endName }, listBone, true ) == false )
+                    if ( foot.bind( context ) == false )
                         return false;
-                    foot._root = listBone[0];
-                    foot._mid  = listBone[1];
-                    foot._end  = listBone[2];
                 }
                 return true;
             }
@@ -865,9 +824,7 @@ namespace sw
                 inoutListBone.push_back( _pelvis );
                 for ( const Foot& foot : _listFoot )
                 {
-                    inoutListBone.push_back( foot._root );
-                    inoutListBone.push_back( foot._mid );
-                    inoutListBone.push_back( foot._end );
+                    foot.appendBones( inoutListBone );
                 }
             }
 
@@ -886,16 +843,10 @@ namespace sw
 
         private:
             RigStrideWarpingParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
-            struct Foot
+            struct Foot : RigIKNodesInternal::LegBones
             {
-                hashed_string _rootName{};
-                hashed_string _midName{};
-                hashed_string _endName{};
-                float3        _goal{};
-                quaternion    _rotation{};
-                uint32        _root{ 0 };
-                uint32        _mid{ 0 };
-                uint32        _end{ 0 };
+                float3     _goal{};
+                quaternion _rotation{};
             };
 
             vector<Foot> _listFoot{};
@@ -965,12 +916,7 @@ namespace sw
                     if ( context.findBones( chain._listBoneName, chain._listBone, true ) == false || context.findTarget( chain._targetName, chain._target ) == false )
                         return false;
                     // 골반을 옮겨 사슬 루트가 따라와야 한다 — 루트가 골반의 자손이 아니면 골반 풀이가 그 사슬에 닿지 않는다.
-                    int32 ancestor = static_cast<int32>( chain._listBone[0] );
-                    while ( ancestor >= 0 && ancestor != static_cast<int32>( _pelvis ) )
-                    {
-                        ancestor = context._pSkeleton->getBone( static_cast<uint32>( ancestor ) )._parentIndex;
-                    }
-                    if ( ancestor < 0 || chain._listBone[0] == _pelvis )
+                    if ( context._pSkeleton->hasAncestor( chain._listBone[0], _pelvis ) == false )
                     {
                         SW_LOG_ERROR_ID( "RigIKNodes.RigFullBodyIKChainMust", "Rig '%#': FullBodyIK chain '%#' must start below pelvis '%#'", context._label, chain._listBoneName[0].c_str(), _params._pelvis.c_str() );
                         return false;

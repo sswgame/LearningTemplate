@@ -18,7 +18,6 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
-#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -55,8 +54,8 @@ namespace sw
 
             static const hashed_string& getWaveName( uint32 waveIndex )
             {
-                static const hashed_string s_arrName[shaderslot::kGerstnerWaveCount] = { hashed_string( "_wave0" ), hashed_string( "_wave1" ), hashed_string( "_wave2" ),
-                                                                                         hashed_string( "_wave3" ) };
+                static const hashed_string s_arrName[WaterWaveMath::kMaxWaveCount] = { hashed_string( "_wave0" ), hashed_string( "_wave1" ), hashed_string( "_wave2" ),
+                                                                                       hashed_string( "_wave3" ) };
                 return s_arrName[waveIndex];
             }
 
@@ -124,8 +123,8 @@ namespace sw
     void WaterBodyComponent::onPostLoad()
     {
         SceneComponent::onPostLoad();
-        // 늘 틱 뒤에 한 번 짓는다 — 같은 배치에서 지형(높이장)과 강 경로 어댑터(`setRiverPathFromSource`)가 아직이거나 뒤따르면 지금 지은 메시는 버려졌다
-        // (waterplay: 지형 없이 한 번 · 강 경로로 또 한 번). 그사이 들어온 다시 만들기 요청은 줄 선 이 한 번에 합쳐진다.
+        // 틱 밖이어도 늘 틱 뒤에 한 번 짓는다(`queueRebuild` 는 틱 밖이면 바로 짓는다) — 같은 배치의 지형(높이장)과 강 경로 어댑터(`setRiverPathFromSource`)가 뒤따를 수 있다.
+        // 그사이 들어온 다시 만들기 요청은 줄 선 이 한 번에 합쳐진다.
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
         {
@@ -182,7 +181,7 @@ namespace sw
     void WaterBodyComponent::onWorldTransformUpdated()
     {
         SceneComponent::onWorldTransformUpdated();
-        // 원점이 실제로 옮겨 갔을 때만 다시 만든다 — 로드 직후 첫 월드 갱신은 같은 자리를 알려 수면을 한 번 더 지었다(지형과 같은 결함).
+        // 원점이 실제로 옮겨 갔을 때만 다시 만든다 — 로드 직후 첫 월드 갱신은 같은 자리를 알린다.
         if ( _batch != nullptr && getWorldPosition() != _surfaceOrigin )
             _bOriginDirty.store( true, std::memory_order_relaxed );
     }
@@ -192,12 +191,12 @@ namespace sw
         SceneComponent::onTick( context );
         if ( SceneEnvironmentSubsystem::isEnvironmentTimeFrozen() == false ) // 결정적 사진은 바람 · 파도 시간을 0 에 멈춘다
             _waveTime += context.getDeltaTime().count();
-        // 다시 만들기는 배치를 레지스트리에서 빼고 넣는 구조 변경이다. 틱 뒤로 미룬다(줄 선 것과 합치는 규칙은 `queueRebuild` 와 같다).
-        if ( _bOriginDirty.exchange( false, std::memory_order_relaxed ) && _bRebuildQueued == false )
+        // 다시 만들기는 배치를 레지스트리에서 빼고 넣는 구조 변경이다. 틱 안이라 `queueRebuild` 가 틱 뒤로 미룬다.
+        if ( _bOriginDirty.exchange( false, std::memory_order_relaxed ) )
         {
-            _bRebuildQueued = true;
-            context.deferPostTickOnComponent( *this, []( WaterBodyComponent& water )
-            { water.rebuildSurface(); } );
+            const GameObjectManager* pManager = findManager();
+            if ( pManager != nullptr )
+                queueRebuild( *pManager );
         }
         // 날씨가 진폭 배율을 바꿨으면 바운드만 고친다(메시는 그대로 — 정점 셰이더가 파도를 민다).
         if ( _batch != nullptr && _boundsWaveScale != _waveAmplitudeScale )
@@ -244,9 +243,9 @@ namespace sw
         _bRiverPathDriven = false;
     }
 
-    void WaterBodyComponent::getWaveVectors( float4 ( &outArrWave )[shaderslot::kGerstnerWaveCount] ) const
+    void WaterBodyComponent::getWaveVectors( float4 ( &outArrWave )[WaterWaveMath::kMaxWaveCount] ) const
     {
-        for ( uint32 waveIndex = 0; waveIndex < shaderslot::kGerstnerWaveCount; ++waveIndex )
+        for ( uint32 waveIndex = 0; waveIndex < WaterWaveMath::kMaxWaveCount; ++waveIndex )
         {
             outArrWave[waveIndex] = waveIndex < _listWave.size() ? _listWave[waveIndex].toVector() : float4{ 0.0f, 1.0f, 0.0f, 0.0f };
             outArrWave[waveIndex]._z *= _waveAmplitudeScale; // 진폭 칸 — 화면과 질의가 같은 배율을 본다
@@ -287,9 +286,9 @@ namespace sw
         using Internal = WaterBodyComponentInternal;
         if ( _material.getInstance() == nullptr )
             return;
-        float4 arrWave[shaderslot::kGerstnerWaveCount];
+        float4 arrWave[WaterWaveMath::kMaxWaveCount];
         getWaveVectors( arrWave );
-        for ( uint32 waveIndex = 0; waveIndex < shaderslot::kGerstnerWaveCount; ++waveIndex )
+        for ( uint32 waveIndex = 0; waveIndex < WaterWaveMath::kMaxWaveCount; ++waveIndex )
         {
             _material.setVector( Internal::getWaveName( waveIndex ), arrWave[waveIndex] );
         }
@@ -319,7 +318,7 @@ namespace sw
         _bRebuildQueued = false;
         SW_PROFILE_SCOPE( "GT.Water.rebuildSurface" );
         _batch.reset();
-        // 질의도 이 원점을 쓴다. 물은 움직이지 않는 것으로 보고, 옮기면 다시 만든다(트랜스폼 변경은 onPropertyChanged 로 온다).
+        // 질의도 이 원점을 쓴다. 물은 움직이지 않는 것으로 보고, 옮기면 다시 만든다(트랜스폼 변경은 onWorldTransformUpdated 가 알린다).
         _surfaceOrigin              = getWorldPosition();
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr && _spatialEntry.isValid() ) // 모양 · 크기 · 강 경로가 바뀌면 이 길로 다시 짓는다
@@ -447,7 +446,7 @@ namespace sw
 
     float32 WaterBodyComponent::computeWaveHeight( float32 worldX, float32 worldZ, float32 time ) const
     {
-        float4 arrWave[shaderslot::kGerstnerWaveCount];
+        float4 arrWave[WaterWaveMath::kMaxWaveCount];
         getWaveVectors( arrWave );
         return WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, time < 0.0f ? _waveTime : time, PhysicsSubsystem::getConfiguredGravityMagnitude(), arrWave );
     }
@@ -466,7 +465,7 @@ namespace sw
         float32 baseHeight{ 0.0f };
         if ( findBaseHeight( worldX, worldZ, baseHeight ) == false )
             return false;
-        float4 arrWave[shaderslot::kGerstnerWaveCount];
+        float4 arrWave[WaterWaveMath::kMaxWaveCount];
         getWaveVectors( arrWave );
         const float32 waveTime = time < 0.0f ? _waveTime : time;
         float2        origin{};

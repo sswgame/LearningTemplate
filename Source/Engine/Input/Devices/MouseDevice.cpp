@@ -8,7 +8,8 @@
 namespace sw
 {
     MouseDevice::MouseDevice()
-        : _mouse{}
+        : _buttons{}
+        , _mouse{}
         , _previousMouse{}
         , _delta{}
         , _rawDelta{}
@@ -23,9 +24,6 @@ namespace sw
         , _clipSubRectRight{ 0 }
         , _clipSubRectBottom{ 0 }
         , _lockMode{ MouseLockMode::None }
-        , _buttonMask{ 0 }
-        , _pressedMask{ 0 }
-        , _releasedMask{ 0 }
         , _bCursorVisible{ SW_TRUE }
         , _bPointerInside{ SW_FALSE }
         , _bPointerEntered{ SW_FALSE }
@@ -102,8 +100,7 @@ namespace sw
 
     void MouseDevice::onFrameBegin( [[maybe_unused]] float32 deltaTime )
     {
-        _pressedMask  = 0;
-        _releasedMask = 0;
+        _buttons.clearEdges();
 
         _delta._x                  = _mouse._x - _previousMouse._x;
         _delta._y                  = _mouse._y - _previousMouse._y;
@@ -123,20 +120,17 @@ namespace sw
     {
         _previousMouse._x          = _mouse._x;
         _previousMouse._y          = _mouse._y;
-        _pressedMask               = 0;
-        _releasedMask              = 0;
         _rawDelta._x               = 0.0f;
         _rawDelta._y               = 0.0f;
         _bRawMotionThisFrame       = SW_FALSE;
         _mouseWheelDelta           = 0.0f;
         _mouseWheelHorizontalDelta = 0.0f;
+        _buttons.clearEdges();
     }
 
     void MouseDevice::resetState()
     {
-        _buttonMask                = 0;
-        _pressedMask               = 0;
-        _releasedMask              = 0;
+        _buttons.reset();
         _delta._x                  = 0;
         _delta._y                  = 0;
         _rawDelta._x               = 0.0f;
@@ -182,47 +176,6 @@ namespace sw
         if ( controlIndex == 103 ) // 스무딩 델타 Y
             return _smoothDelta._y;
         return isControlDown( controlIndex ) ? 1.0f : 0.0f;
-    }
-
-    bool MouseDevice::isButtonDown( MouseButton button ) const
-    {
-        const size_t index = static_cast<size_t>( button );
-        return index < kButtonCount ? ( ( _buttonMask & ( 1u << index ) ) != 0 ) : false;
-    }
-
-    bool MouseDevice::wasButtonPressed( MouseButton button ) const
-    {
-        const size_t index = static_cast<size_t>( button );
-        return index < kButtonCount ? ( ( _pressedMask & ( 1u << index ) ) != 0 ) : false;
-    }
-
-    bool MouseDevice::wasButtonReleased( MouseButton button ) const
-    {
-        const size_t index = static_cast<size_t>( button );
-        return index < kButtonCount ? ( ( _releasedMask & ( 1u << index ) ) != 0 ) : false;
-    }
-
-    void MouseDevice::setButtonDown( MouseButton button, bool bDown )
-    {
-        const size_t index = static_cast<size_t>( button );
-        if ( index >= kButtonCount )
-            return;
-
-        const uint8 bit      = static_cast<uint8>( 1u << index );
-        const bool  bWasDown = ( _buttonMask & bit ) != 0;
-
-        if ( bDown )
-        {
-            _buttonMask |= bit;
-            if ( bWasDown == false )
-                _pressedMask |= bit;
-        }
-        else
-        {
-            _buttonMask &= ~bit;
-            if ( bWasDown )
-                _releasedMask |= bit;
-        }
     }
 
     void MouseDevice::setPosition( int32 x, int32 y )

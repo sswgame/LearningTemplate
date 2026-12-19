@@ -2,6 +2,7 @@
 
 #include "Engine/Character/Fit/IFitOperator.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -23,12 +24,8 @@ namespace sw
             template <size_t Count>
             static bool containsName( const hashed_string& name, const utf8* const ( &arrName )[Count] )
             {
-                for ( const utf8* pName : arrName )
-                {
-                    if ( name == hashed_string( pName ) )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( arrName, [&name]( const utf8* pName )
+                { return name == hashed_string( pName ); } );
             }
 
             static constexpr float32 kDefaultPushStrength = 1.0f; ///< 상호작용이 `strength` 를 적지 않은 밀어내기의 세기
@@ -271,8 +268,8 @@ namespace sw
                 }
                 for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
                 {
-                    const bool bCovered = listVertexCovered[geometry._listIndex[static_cast<size_t>( triangle ) * 3]] == SW_TRUE && listVertexCovered[geometry._listIndex[static_cast<size_t>( triangle ) * 3 + 1]] == SW_TRUE &&
-                                          listVertexCovered[geometry._listIndex[static_cast<size_t>( triangle ) * 3 + 2]] == SW_TRUE;
+                    const bool bCovered = listVertexCovered[geometry.getCornerVertex( triangle, 0 )] == SW_TRUE && listVertexCovered[geometry.getCornerVertex( triangle, 1 )] == SW_TRUE &&
+                                          listVertexCovered[geometry.getCornerVertex( triangle, 2 )] == SW_TRUE;
                     if ( bCovered )
                         inner._listCovered[triangle] = SW_TRUE;
                 }

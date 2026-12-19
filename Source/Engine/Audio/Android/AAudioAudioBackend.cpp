@@ -1,8 +1,7 @@
 /**
  * @file AAudioAudioBackend.cpp
  * @brief Android 오디오 장치 백엔드입니다(AAudio 데이터 콜백 — API 26+, 이 저장소의 최소 API 는 29).
- * @details 예전에는 Android 클라이언트에 등록된 백엔드가 없어 기동에서 `AudioSubsystem::create` 가 치명 오류였다(감사 P0-11).
- *          언리얼 AudioMixer 의 Android 백엔드(AAudio · OpenSL)와 같은 자리다. 장치가 콜백 스레드에서 프레임을 달라고 하면 엔진이 그 자리에 렌더한다.
+ * @details 언리얼 AudioMixer 의 Android 백엔드(AAudio · OpenSL)와 같은 자리다. 장치가 콜백 스레드에서 프레임을 달라고 하면 엔진이 그 자리에 렌더한다.
  */
 #include "pch.h"
 
@@ -32,7 +31,7 @@ namespace sw
     public:
         /** @brief 장치를 잡지 않은 채로 만듭니다. */
         explicit AAudioAudioBackend( AudioSubsystem& service );
-        /** @brief 장치를 닫고 엔진을 내립니다. */
+        /** @brief 남은 것을 놓습니다. 출력 · 장치는 서비스가 먼저 내린다(`AudioSubsystem::~AudioSubsystem`). */
         ~AAudioAudioBackend() override;
 
         /** @brief 출력 스트림을 열 수 있는지 봅니다. 스피커 배치는 알려 주지 않으므로 스테레오를 알린다. */
@@ -181,7 +180,7 @@ namespace sw
 
     void AAudioAudioBackend::stopOutput()
     {
-        if ( _impl == nullptr || _impl->_pStream == nullptr )
+        if ( _impl->_pStream == nullptr )
             return;
         // requestStop 은 콜백이 끝나기를 기다리지 않는다 — close 가 콜백이 다 돌아오기를 기다린 뒤 닫는다(그 뒤에는 엔진을 부르지 않는다).
         (void)AAudioStream_requestStop( _impl->_pStream );

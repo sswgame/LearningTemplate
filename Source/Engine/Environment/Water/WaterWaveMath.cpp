@@ -2,15 +2,11 @@
 
 #include "Engine/Environment/Water/WaterWaveMath.h"
 
-#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-
 #include "gerstner.hlsli" // 파도 항 · 변위 · 접선 몫은 셰이더와 같은 글이다(부력이 GPU 수면과 같은 값을 읽는다)
 
 namespace sw
 {
-    static_assert( WaterWaveMath::kMaxWaveCount == shaderslot::kGerstnerWaveCount, "the gameplay wave count must match the shader slot table (binding_slots.hlsli SW_GERSTNER_WAVE_COUNT)" );
-
-    uint32 WaterWaveMath::countActiveWaves( const float4 ( &arrWave )[shaderslot::kGerstnerWaveCount] )
+    uint32 WaterWaveMath::countActiveWaves( const float4 ( &arrWave )[kMaxWaveCount] )
     {
         uint32 count{ 0 };
         for ( const float4& wave : arrWave )
@@ -20,7 +16,7 @@ namespace sw
         return count;
     }
 
-    float3 WaterWaveMath::computeDisplacement( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[shaderslot::kGerstnerWaveCount] )
+    float3 WaterWaveMath::computeDisplacement( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount] )
     {
         // 빈 칸도 셰이더처럼 계산한다 — 항이 0 이라 +0 을 더할 뿐이고, 파도 0..3 순서가 셰이더와 같아 합의 반올림도 같다.
         const uint32 activeCount = countActiveWaves( arrWave );
@@ -34,7 +30,7 @@ namespace sw
         return displacement;
     }
 
-    float3 WaterWaveMath::computeNormal( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[shaderslot::kGerstnerWaveCount] )
+    float3 WaterWaveMath::computeNormal( const float2& origin, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount] )
     {
         // 옮겨 간 면의 두 접선(원점 x 와 z 로 편미분)의 외적이다. GPU Gems 의 근사(옮겨 간 위치에서 위상을 다시 측정한다)가 아니라 정확한 노멀이다.
         const uint32 activeCount = countActiveWaves( arrWave );
@@ -50,7 +46,7 @@ namespace sw
         return tangentZ.cross( tangentX ).normalize();
     }
 
-    float32 WaterWaveMath::computeSurfaceHeight( const float2& position, float32 time, float32 gravity, const float4 ( &arrWave )[shaderslot::kGerstnerWaveCount], uint32 iterationCount, float2* pOutOrigin )
+    float32 WaterWaveMath::computeSurfaceHeight( const float2& position, float32 time, float32 gravity, const float4 ( &arrWave )[kMaxWaveCount], uint32 iterationCount, float2* pOutOrigin )
     {
         // 원점 p 는 p + 변위(p).xz = 위치 를 풀어서 찾는다. Q 가 고리를 막는 범위라 수평 변위의 기울기가 1 보다 작아 고정점 반복이 수렴한다.
         float2 origin = position;

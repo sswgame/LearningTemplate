@@ -123,8 +123,7 @@ namespace sw
             { seat.restoreRider(); } );
             return;
         }
-        GameObject*           pVehicle = getOwner();
-        const SceneComponent* pRoot    = pVehicle != nullptr ? pVehicle->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pRoot    = findOwnerScene();
         const bool            bNoRider = isFree() || pRoot == nullptr;
         if ( bNoRider || context.getDeltaTime().count() <= 0.0f )
         {

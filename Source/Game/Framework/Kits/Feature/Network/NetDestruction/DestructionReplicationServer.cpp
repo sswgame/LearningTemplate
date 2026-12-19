@@ -30,7 +30,7 @@ namespace sw
             static constexpr int32 kMaxPoseSample     = 32;  ///< 덩어리마다 보관하는 자세 표본 수
 
             /** @brief 프로필의 자세 간격입니다. */
-            static Duration computePosePeriod( const FractureBaseComponent& component ) { return Duration::fromSeconds( 1.0f / MathUtil::max( 0.1f, component.getProfile()._networkPoseRate ) ); }
+            static Duration computePosePeriod( const FractureBaseComponent& component ) { return Duration::fromSeconds( 1.0f / MathUtil::max( 0.1f, component.getProfile()._network._poseRate ) ); }
 
             static_assert( static_cast<uint8>( DestructionDamageKind::Count ) == 3, "DestructionEventNetState::_kind 의 Max 를 열거의 끝 값과 맞춘다" );
 

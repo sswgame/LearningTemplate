@@ -95,7 +95,7 @@ namespace sw
 
             /**
              * @brief 이름 · 크기 · 장면 · 역할(루트 속성 — `TileMapHeaderParams`) · 시작 위치를 읽습니다.
-             * @details 크기는 필수이고 1 이상이다 — 빠지거나 깨진 크기를 다른 크기(옛 8x8)로 바꿔 읽지 않는다. 크기는 지원 범위(`isSizeSupported`) 안이어야 한다:
+             * @details 크기는 필수이고 1 이상이다 — 빠지거나 깨진 크기를 다른 크기로 바꿔 읽지 않는다. 크기는 지원 범위(`isSizeSupported`) 안이어야 한다:
              *          파일이 말한 크기를 그대로 잡지 않는다 — 바로 뒤에서 `_width x _height` 셀짜리 배열 넷을 잡으므로, 손상되거나 손으로 잘못 적은 맵 하나가 수십억 셀 요청이 된다.
              */
             [[nodiscard]] static bool readHeader( const XMLNode& root, TileMapXMLData& data, bool& inoutValid, ValidationContext& context )
@@ -209,48 +209,24 @@ namespace sw
                         inoutValid = false;
                         continue;
                     }
-                    TileMapXMLData::Warp warp{};
-                    warp._tileX       = params._x;
-                    warp._tileY       = params._y;
-                    warp._targetMap   = std::move( params._map );
-                    warp._targetTileX = params._tx;
-                    warp._targetTileY = params._ty;
-                    warp._pairID      = std::move( params._pair );
-                    data._listWarp.push_back( std::move( warp ) );
+                    data._listWarp.push_back( std::move( params ) );
                 }
             }
 
             /** @brief `<cells>` 본문의 팔레트 번호 목록을 읽어 @p data 의 타일 셀에 채웁니다. 숫자가 아닌 글자나 팔레트 밖 번호, 셀 수가 안 맞는 목록은 false 입니다. */
             [[nodiscard]] static bool readTileCells( string_view cells, TileMapXMLData& data, size_t count, ValidationContext& context )
             {
-                data._listTileCell.reserve( count );
-                size_t cursor = 0;
-                while ( cursor < cells.size() )
+                // 데이터 레이어와 같은 정수 목록 읽기다(공백 · 쉼표 구분).
+                vector<int32> listValue;
+                if ( StringUtil::parseIntList( cells, XMLReadUtil::kListSeparators, listValue ) == false )
                 {
-                    while ( cursor < cells.size() )
-                    {
-                        const bool bBlank = cells[cursor] == ' ' || cells[cursor] == '\n' || cells[cursor] == '\r' || cells[cursor] == '\t';
-                        if ( bBlank == false )
-                            break;
-                        ++cursor;
-                    }
-                    const size_t start = cursor;
-                    while ( cursor < cells.size() && CharUtil::isDigit( cells[cursor] ) )
-                    {
-                        ++cursor;
-                    }
-                    if ( cursor == start )
-                    {
-                        if ( cursor < cells.size() )
-                        {
-                            context.addError( "TileMap.InvalidTileLayer", "<cells> holds something that is not a number" );
-                            return false;
-                        }
-                        break;
-                    }
-                    int32      value                = 0;
-                    const bool bInvalidPaletteIndex = StringUtil::parseInt( cells.substr( start, cursor - start ), value ) == false || value < 0 ||
-                                                      static_cast<size_t>( value ) > data._listPaletteName.size();
+                    context.addError( "TileMap.InvalidTileLayer", "<cells> holds something that is not a number" );
+                    return false;
+                }
+                data._listTileCell.reserve( count );
+                for ( const int32 value : listValue )
+                {
+                    const bool bInvalidPaletteIndex = value < 0 || static_cast<size_t>( value ) > data._listPaletteName.size();
                     if ( bInvalidPaletteIndex )
                     {
                         context.addError( "TileMap.InvalidTileLayer", "tile cell %# is outside the palette (%# names)", value, static_cast<uint32>( data._listPaletteName.size() ) );
@@ -390,7 +366,7 @@ namespace sw
                 const XMLNode warps = root.appendChild( "warps" );
                 for ( const TileMapXMLData::Warp& warp : data._listWarp )
                 {
-                    XMLFields::writeProperties( warps.appendChild( "warp" ), TileWarpParams{ warp._tileX, warp._tileY, warp._targetMap, warp._targetTileX, warp._targetTileY, warp._pairID } );
+                    XMLFields::writeProperties( warps.appendChild( "warp" ), warp );
                 }
             }
 
@@ -664,12 +640,9 @@ namespace sw
         uint16 value = 0;
         if ( brushName.empty() == false )
         {
-            size_t paletteIndex = 0;
-            while ( paletteIndex < _listPaletteName.size() && _listPaletteName[paletteIndex] != brushName )
-            {
-                ++paletteIndex;
-            }
-            if ( paletteIndex == _listPaletteName.size() )
+            const optional<size_t> found        = VectorUtil::findIndex( _listPaletteName, brushName );
+            const size_t           paletteIndex = found.has_value() ? *found : _listPaletteName.size();
+            if ( found.has_value() == false )
                 _listPaletteName.push_back( string( brushName ) );
             value = static_cast<uint16>( paletteIndex + 1 );
         }

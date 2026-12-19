@@ -20,11 +20,10 @@
 namespace sw
 {
     SpriteInstanceBatch::SpriteInstanceBatch()
-        : _batch{}
+        : _materialLease{}
+        , _batch{}
         , _pOwnerComponent{ nullptr }
         , _renderFlags{}
-        , _pAssetManager{ nullptr }
-        , _acquiredMaterialPath{}
         , _sortKey{ 0 }
     {
     }
@@ -46,24 +45,11 @@ namespace sw
             return false;
         }
 
-        // 머티리얼을 놓을 때(`shutdown`)도 잡은 매니저에 돌려준다 — 매니저의 에셋 매니저를 여기서 한 번 든다.
-        _pAssetManager      = manager.getSceneEngineSubsystems()._pAssetManager;
-        Material* pMaterial = nullptr;
-        if ( _pAssetManager != nullptr )
-        {
-            const hashed_string resolvedPath( materialPath );
-            MaterialCache&      cache = _pAssetManager->getAssetCache<MaterialCache>();
-            pMaterial                 = cache.acquire( resolvedPath.view() );
-            if ( pMaterial != nullptr )
-            {
-                cache.requestInitialize( resolvedPath.view() );
-                _acquiredMaterialPath = resolvedPath;
-            }
-            else
-            {
-                SW_LOG_WARNING_ID( "SpriteInstanceBatch.SpriteMaterialCouldNot", "Sprite material '%#' could not be acquired - the sprites use the scene default material", resolvedPath.c_str() );
-            }
-        }
+        // 빌린 값이 그 캐시에 반납하므로 씬의 에셋 매니저에서 빌린다.
+        AssetManager* const pAssetManager = manager.getSceneEngineSubsystems()._pAssetManager;
+        if ( pAssetManager != nullptr )
+            _materialLease = pAssetManager->getAssetCache<MaterialCache>().acquireForDraw( materialPath );
+        Material* const pMaterial = _materialLease.get();
 
         shared_ptr<MaterialInstance> instance;
         if ( pMaterial != nullptr && texturePath.empty() == false )
@@ -113,12 +99,7 @@ namespace sw
     {
         // 배치의 소멸자가 레지스트리에서 뺀다. 머티리얼은 배치가 놓인 뒤에 놓는다 — 놓는 순간 캐시가 지울 수 있다.
         _batch.reset();
-        if ( _acquiredMaterialPath.empty() )
-            return;
-        // 경로가 있으면 `initialize` 가 이 에셋 매니저로 잡은 것이다.
-        if ( _pAssetManager != nullptr )
-            _pAssetManager->getAssetCache<MaterialCache>().release( _acquiredMaterialPath.view() );
-        _acquiredMaterialPath = hashed_string{};
+        _materialLease.reset();
     }
 
     uint32 SpriteInstanceBatch::getCount() const

@@ -22,31 +22,10 @@ namespace sw
     {
         struct AnimationClipInternal
         {
-            /** @brief 파일 머리의 매직(`SWAC`)입니다. */
             /** @brief 플래그 비트입니다. 반복을 나타냅니다. */
             static constexpr uint32 kFlagLoop = 1u;
             /** @brief 문자열 하나의 길이 상한입니다. 깨진 파일이 거대한 할당을 일으키지 않게 합니다. */
             static constexpr uint32 kMaxStringLength = 4096;
-
-            /** @brief 리틀 엔디언 바이트 쓰개입니다. */
-            struct Writer
-            {
-                vector<uint8>& _bytes;
-
-                void writeRaw( const void* pData, size_t size )
-                {
-                    const uint8* pByte = static_cast<const uint8*>( pData );
-                    _bytes.insert( _bytes.end(), pByte, pByte + size );
-                }
-                void writeUint( uint32 value ) { writeRaw( &value, sizeof( value ) ); }
-                void writeInt( int32 value ) { writeRaw( &value, sizeof( value ) ); }
-                void writeFloat( float32 value ) { writeRaw( &value, sizeof( value ) ); }
-                void writeString( string_view text )
-                {
-                    writeUint( static_cast<uint32>( text.size() ) );
-                    writeRaw( text.data(), text.size() );
-                }
-            };
 
             /** @brief 길이 붙은 이름을 읽습니다. 상한을 넘으면 실패로 표시합니다 — 깨진 파일의 긴 글을 이름 표에 넣지 않습니다. */
             static hashed_string readName( ByteReader& reader )
@@ -70,21 +49,7 @@ namespace sw
 {
     float32 AnimationClipCurve::evaluate( float32 time ) const
     {
-        if ( _listKey.empty() )
-            return 0.0f;
-        if ( time <= _listKey.front()._time )
-            return _listKey.front()._value;
-        for ( size_t keyIndex = 1; keyIndex < _listKey.size(); ++keyIndex )
-        {
-            const AnimationClipCurveKey& next = _listKey[keyIndex];
-            if ( time > next._time )
-                continue;
-            const AnimationClipCurveKey& previous = _listKey[keyIndex - 1];
-            const float32                span     = next._time - previous._time;
-            const float32                alpha    = span > 0.0f ? ( time - previous._time ) / span : 1.0f;
-            return MathUtil::lerp( previous._value, next._value, alpha );
-        }
-        return _listKey.back()._value;
+        return _listKey.empty() ? 0.0f : MathUtil::lerpKeys( _listKey, time );
     }
 
     AnimationClip::AnimationClip()
@@ -234,51 +199,43 @@ namespace sw
 
     void AnimationClip::assignCodecBytes( const uint8* pData, size_t byteCount )
     {
-        _listCodecBlock.clear();
-        _listCodecBlock.resize( ( byteCount + sizeof( AnimationCodecBlock ) - 1 ) / sizeof( AnimationCodecBlock ) );
-        if ( byteCount > 0 )
-            Memory::copy( _listCodecBlock.data(), pData, byteCount );
+        AnimationCodecBlock::copyAligned( pData, byteCount, _listCodecBlock );
         _codecByteCount = byteCount;
-    }
-
-    void AnimationClip::clear()
-    {
-        *this = AnimationClip{};
     }
 
     void AnimationClip::makeBytes( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
-        AnimationClipInternal::Writer writer{ outBytes };
+        ByteWriter writer{ outBytes };
         kFormat.write( outBytes );
-        writer.writeUint( _loopMode == LoopMode::Loop ? AnimationClipInternal::kFlagLoop : 0u );
-        writer.writeFloat( _duration.toSecondsFloat32() ); // 파일은 float 초다
+        writer.writeUint32( _loopMode == LoopMode::Loop ? AnimationClipInternal::kFlagLoop : 0u );
+        writer.writeFloat32( _duration.toSecondsFloat32() ); // 파일은 float 초다
         writer.writeString( _name.c_str() );
-        writer.writeUint( static_cast<uint32>( _listTrackName.size() ) );
+        writer.writeUint32( static_cast<uint32>( _listTrackName.size() ) );
         for ( const hashed_string& trackName : _listTrackName )
         {
             writer.writeString( trackName.c_str() );
         }
-        writer.writeInt( _rootMotionTrack );
-        writer.writeUint( static_cast<uint32>( _codecID ) );
-        writer.writeUint( static_cast<uint32>( _codecByteCount ) );
-        writer.writeRaw( getCodecData(), _codecByteCount );
-        writer.writeUint( static_cast<uint32>( _notifyTrack.getEvents().size() ) );
+        writer.writeUint32( static_cast<uint32>( _rootMotionTrack ) );
+        writer.writeUint32( static_cast<uint32>( _codecID ) );
+        writer.writeUint32( static_cast<uint32>( _codecByteCount ) );
+        writer.writeBytes( getCodecData(), _codecByteCount );
+        writer.writeUint32( static_cast<uint32>( _notifyTrack.getEvents().size() ) );
         for ( const AnimationNotifyEvent& event : _notifyTrack.getEvents() )
         {
             writer.writeString( event._name.c_str() );
-            writer.writeFloat( event._time );
-            writer.writeFloat( event._duration.toSecondsFloat32() ); // 바이트 꼴은 float 초 그대로다(쿡 판을 올리지 않는다)
+            writer.writeFloat32( event._time );
+            writer.writeFloat32( event._duration.toSecondsFloat32() ); // 바이트 꼴은 float 초 그대로다(쿡 판을 올리지 않는다)
         }
-        writer.writeUint( static_cast<uint32>( _listCurve.size() ) );
+        writer.writeUint32( static_cast<uint32>( _listCurve.size() ) );
         for ( const AnimationClipCurve& curve : _listCurve )
         {
             writer.writeString( curve._name.c_str() );
-            writer.writeUint( static_cast<uint32>( curve._listKey.size() ) );
+            writer.writeUint32( static_cast<uint32>( curve._listKey.size() ) );
             for ( const AnimationClipCurveKey& key : curve._listKey )
             {
-                writer.writeFloat( key._time );
-                writer.writeFloat( key._value );
+                writer.writeFloat32( key._time );
+                writer.writeFloat32( key._value );
             }
         }
     }

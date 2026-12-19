@@ -4,9 +4,7 @@
 
 namespace sw
 {
-    FractureSettings::FractureSettings()
-    {
-    }
+    FractureSettings::FractureSettings() = default;
 
     bool FractureSettings::isWithinLimits() const
     {

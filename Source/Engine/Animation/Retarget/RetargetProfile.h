@@ -39,25 +39,19 @@ namespace sw
     /**
      * @brief 사슬 하나의 쌍입니다. 본 수가 달라도 됩니다. 대상 본마다 사슬 길이 비율로 원본 본을 고릅니다.
      * @details `_bIKGoal` 이면 회전을 옮긴 뒤 끝을 원본 끝 위치(골반 높이 비로 바꾼 값)로 IK 해서, 발이 미끄러지지 않고 디디게 한다.
+     *          PROPERTY 칸은 `<chains><item name ik_goal>` 의 키다. 본 목록(`source` · `target`)은 이름 목록이라 손으로 푼다.
      */
-    /** @brief `<chains><item name ik_goal>` 의 칸입니다. 본 목록(`source` · `target`)은 이름 목록이라 손으로 푼다. */
     REFLECT()
-    struct SW_API RetargetChainParams
+    struct SW_API RetargetChain
     {
         REFLECT_BODY();
 
         PROPERTY( Name = "name", Required )
-        hashed_string _name{};
-        PROPERTY( Name = "ik_goal" )
-        bool _bIKGoal{ false };
-    };
-
-    struct RetargetChain
-    {
         hashed_string         _name{};
         vector<hashed_string> _listSourceBone{};
         vector<hashed_string> _listTargetBone{};
-        uint8                 _bIKGoal{ SW_FALSE };
+        PROPERTY( Name = "ik_goal" )
+        bool _bIKGoal{ false };
     };
 } // namespace sw
 
@@ -82,6 +76,7 @@ namespace sw
      * @brief 리타깃 포즈(대상 레퍼런스를 원본 레퍼런스 자세에 맞추는 포즈, 언리얼 IK Retargeter 의 Retarget Pose)의 한 줄입니다.
      * @details 대상 본 하나를 부모 공간에서 이 회전(`[피치, 요, 롤]`, `quaternion::makeFromYawPitchRoll` 배치) 만큼 더 돌립니다 — 새 로컬 회전 = 돌림 × 레퍼런스 로컬 회전.
      *          A 자세 대상을 T 자세 원본에 맞출 때 팔을 내리는 식으로 쓴다. 이동 · 스케일은 건드리지 않는다(체형은 본 비율 `BoneProportion` 의 몫).
+     *          PROPERTY 칸은 `<target_pose><item bone rotation>` 의 키다(회전의 파일 글은 도다).
      */
     REFLECT()
     struct SW_API RetargetPoseBone

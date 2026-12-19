@@ -244,4 +244,27 @@ SW_TEST_CASE( ComplexShapingTest, MixedScriptRunShapesEachScriptOnItsOwn )
 #endif
 }
 
+/**
+ * @brief [ComplexShapingTest] 결함: FreeType SDF 가 인자의 거리 폭(`SDFRasterParams::_spreadPx`)을 버리고 시작 때 건 기본값만 써서, 폭 2 로 푸는 Wayland 글 그리기가 3 배 번졌다
+ *        — 폭을 바꾸면 비트맵 테두리가 그만큼 넓어진다(FreeType `sdf` 는 폭만큼 둘레를 덧댄다)
+ */
+SW_TEST_CASE( ComplexShapingTest, SDFSpreadFollowsRasterParams )
+{
+    const sw::unique_ptr<sw::IFontRasterizer> rasterizer = sw::IFontRasterizer::createDefault();
+    SW_REQUIRE_NOT_NULL( rasterizer.get() );
+    const sw::FontFaceID face = rasterizer->loadFace( ComplexShapingTestUtil::makeFontBytes(), 0, ComplexShapingTestUtil::kFontVirtualPath );
+    SW_REQUIRE_TRUE( face != sw::kInvalidFontFaceID );
+    sw::SDFRasterParams params{};
+    params._pixelSize = 32;
+    params._spreadPx  = 2;
+    sw::SDFGlyphBitmap narrow{};
+    SW_REQUIRE_TRUE( rasterizer->rasterizeSDF( face, ComplexShapingTestUtil::kBehIsolated, params, narrow ) );
+    params._spreadPx = 8;
+    sw::SDFGlyphBitmap wide{};
+    SW_REQUIRE_TRUE( rasterizer->rasterizeSDF( face, ComplexShapingTestUtil::kBehIsolated, params, wide ) );
+    SW_EXPECT_TRUE( narrow._width > 0u );
+    SW_EXPECT_TRUE( wide._width > narrow._width );
+    SW_EXPECT_TRUE( wide._height > narrow._height );
+}
+
 SW_TEST_FILE_END()

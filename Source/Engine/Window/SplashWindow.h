@@ -54,6 +54,9 @@ namespace sw
     class SW_API SplashWindow final
     {
     public:
+        static constexpr uint32 kDefaultWidth  = 480; ///< `open` 이 크기를 받지 않을 때의 창 너비
+        static constexpr uint32 kDefaultHeight = 280;
+
         /** @brief @p pBackend 로 띄울 스플래시를 만듭니다. 없으면 빈 창입니다. */
         explicit SplashWindow( unique_ptr<ISplashBackend> pBackend = nullptr );
         /** @brief 백엔드를 닫고 합류한 뒤 칸을 놓습니다(스플래시 스레드가 이미지를 읽는다). */
@@ -68,7 +71,7 @@ namespace sw
          * @param pTitle 위쪽 제목 텍스트(예: "SW Engine")
          * @param pInitialStatus 아래쪽 상태 텍스트(예: "Initializing Engine...")
          */
-        [[nodiscard]] static unique_ptr<SplashWindow> open( const AssetID& imageID, const utf8* pTitle, const utf8* pInitialStatus, uint32 width = 480, uint32 height = 280 );
+        [[nodiscard]] static unique_ptr<SplashWindow> open( const AssetID& imageID, const utf8* pTitle, const utf8* pInitialStatus, uint32 width = kDefaultWidth, uint32 height = kDefaultHeight );
 
         /** @brief 창을 만들어 화면 가운데에 바로 띄웁니다. 이미지는 먼저 읽어 둔다(`open`). 백엔드가 없으면 띄우지 않고 false 입니다. */
         [[nodiscard]] bool initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height );

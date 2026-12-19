@@ -426,12 +426,7 @@ namespace sw
             return 0.0f;
         const size_t begin = center > half ? center - half : 0u;
         const size_t end   = MathUtil::min( center + half, listSample.size() );
-        float64      sum   = 0.0;
-        for ( size_t index = begin; index < end; ++index )
-        {
-            sum += static_cast<float64>( listSample[index] ) * static_cast<float64>( listSample[index] );
-        }
-        return static_cast<float32>( MathUtil::sqrt( sum / static_cast<float64>( MathUtil::max<size_t>( end - begin, 1u ) ) ) );
+        return LipSyncInternal::computeRangeRms( listSample, begin, end );
     }
 
     bool VisemeTrack::tryComputeFormants( const float32* pSample, size_t sampleCount, uint32 sampleRate, float2& outFormantHz )

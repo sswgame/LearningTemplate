@@ -1,7 +1,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/SlotHandle.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw
@@ -9,18 +8,15 @@ namespace sw
     struct AABB;
 
     /**
-     * @brief 연속 충돌 감지(SweepHit) 스윕 검사 결과입니다.
+     * @brief 연속 충돌 감지 스윕 검사 결과입니다. 빠른 투사체가 벽을 뚫고 지나가지 않게 한다.
      */
     struct SW_API SweepHit
     {
-        bool       _bHit{ false };
-        float32    _hitFraction{ 1.0f };
-        float3     _hitPoint{ 0.0f, 0.0f, 0.0f };
-        float3     _hitNormal{ 0.0f, 0.0f, 0.0f };
-        uint64     _hitObjectID{ 0 };
-        SlotHandle _hitBody{};
+        bool    _bHit{ false };
+        float32 _hitFraction{ 1.0f };
+        float3  _hitPoint{ 0.0f, 0.0f, 0.0f };
+        float3  _hitNormal{ 0.0f, 0.0f, 0.0f };
 
-        // 빠른 투사체가 벽을 뚫고 지나가지 않게 하는 연속 충돌 감지(SweepHit) 스윕 알고리즘입니다.
         /**
          * @brief 움직이는 AABB 와 정적 대상 AABB 사이의 연속 충돌을 검사합니다.
          * @param movingBox 시작 위치의 이동 AABB

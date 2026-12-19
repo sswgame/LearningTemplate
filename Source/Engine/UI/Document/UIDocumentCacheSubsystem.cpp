@@ -8,6 +8,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
+#include "Engine/UI/WidgetTree/PanelWidget.h"
 
 namespace sw
 {
@@ -23,6 +24,23 @@ namespace sw
                 return unexpected( parsed.error() );
             return shared_ptr<const void>( std::move( asset ) );
         }
+
+        struct UIDocumentCacheSubsystemInternal
+        {
+            /** @brief @p widget 과 그 자손의 이름 있는 위젯을 `<접두>.<이름>` 으로 바꿉니다. */
+            static void prefixNames( Widget& widget, string_view prefix )
+            {
+                if ( widget.getName().empty() == false )
+                    widget.setName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, widget.getName().c_str() ) ) );
+                PanelWidget* pPanel = castTo<PanelWidget>( &widget );
+                if ( pPanel == nullptr )
+                    return;
+                for ( uint32 index = 0; index < pPanel->getChildCount(); ++index )
+                {
+                    prefixNames( *pPanel->getChild( index ), prefix );
+                }
+            }
+        };
     } // namespace
 } // namespace sw
 
@@ -61,26 +79,35 @@ namespace sw
         return kArrDependency;
     }
 
-    expected<shared_ptr<const UIDocumentAsset>> UIDocumentCacheSubsystem::acquireDocument( string_view path )
-    {
-        return acquireDocument( path, AssetTagSet{} );
-    }
-
     expected<shared_ptr<const UIDocumentAsset>> UIDocumentCacheSubsystem::acquireDocument( string_view path, const AssetTagSet& tagOverride )
     {
         return _documents.acquireAsset( path, tagOverride ).transform( []( const shared_ptr<const void>& pAsset )
         { return std::static_pointer_cast<const UIDocumentAsset>( pAsset ); } );
     }
 
-    expected<shared_ptr<const UIStyleSheetAsset>> UIDocumentCacheSubsystem::acquireStyleSheet( string_view path )
-    {
-        return acquireStyleSheet( path, AssetTagSet{} );
-    }
-
     expected<shared_ptr<const UIStyleSheetAsset>> UIDocumentCacheSubsystem::acquireStyleSheet( string_view path, const AssetTagSet& tagOverride )
     {
         return _styleSheets.acquireAsset( path, tagOverride ).transform( []( const shared_ptr<const void>& pAsset )
         { return std::static_pointer_cast<const UIStyleSheetAsset>( pAsset ); } );
+    }
+
+    expected<unique_ptr<Widget>> UIDocumentCacheSubsystem::instantiateFragment( string_view path, uint32 parentDepth, string_view namePrefix, vector<UIBindingDef>& outListBinding )
+    {
+        const expected<shared_ptr<const UIDocumentAsset>> document = acquireDocument( path );
+        if ( document.has_value() == false )
+            return unexpected( document.error() );
+        expected<unique_ptr<Widget>> built = ( **document ).instantiate( *this, AssetTagSet{}, outListBinding, parentDepth );
+        if ( built.has_value() && namePrefix.empty() == false )
+            UIDocumentCacheSubsystemInternal::prefixNames( **built, namePrefix );
+        return built;
+    }
+
+    string UIDocumentCacheSubsystem::makePrefixedName( string_view prefix, string_view name )
+    {
+        string result( prefix );
+        result += ".";
+        result.append( name.data(), name.size() );
+        return result;
     }
 } // namespace sw
 

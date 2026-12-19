@@ -9,6 +9,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Graphics/Material/MaterialStandardProperty.h"
@@ -125,7 +126,7 @@ namespace sw
 
     void WidgetComponent::createDocumentContent( UIWidgetComponentSubsystem& service )
     {
-        const string_view path = _documentPath.empty() ? getDefaultDocument( service.getEngineDocuments() ) : string_view{ _documentPath.path() };
+        const string_view path = _documentPath.empty() ? getDefaultDocument( service.getEngineDefaultAssets() ) : string_view{ _documentPath.path() };
         if ( path.empty() )
             return;
         unique_ptr<Widget> content = service.instantiateDocument( path );
@@ -136,7 +137,7 @@ namespace sw
         setContent( std::move( content ) );
     }
 
-    string_view WidgetComponent::getDefaultDocument( const UIEngineDocuments& documents ) const
+    string_view WidgetComponent::getDefaultDocument( const EngineDefaultAssets& documents ) const
     {
         (void)documents;
         return {};
@@ -215,7 +216,7 @@ namespace sw
             return;
         if ( _space == WidgetSpace::World )
         {
-            // World: 자기 트리(화면 스택 밖이라 포커스와 포인터가 없으며, 입력은 후보 절 UIInputRemaining 에 있다)에 배치하고 렌더 텍스처로 칠한다.
+            // World: 자기 트리(화면 스택 밖이라 포커스가 없고, 포인터는 위젯 컴포넌트 서비스가 광선으로 보낸다)에 배치하고 렌더 텍스처로 칠한다.
             if ( _worldTree == nullptr )
                 _worldTree = make_unique<WidgetTree>();
             _worldTree->setRoot( std::move( _pendingContent ) );
@@ -528,12 +529,12 @@ namespace sw
 
     bool WidgetComponent::computeWorldQuadMatrix( float4x4& outMatrix ) const
     {
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return false;
         // 사각형 오브젝트는 오너의 자식이고 로컬 스케일만 `_worldSize` 다(`createWorldQuad`) — 행벡터 규약이라 로컬 × 부모 순서다.
-        outMatrix = float4x4::makeScale( _worldSize._x, _worldSize._y, 1.0f ) * pScene->getWorldMatrix();
+        const float3 scale = getWorldQuadScale();
+        outMatrix          = float4x4::makeScale( scale._x, scale._y, scale._z ) * pScene->getWorldMatrix();
         return true;
     }
 
@@ -601,7 +602,7 @@ namespace sw
         }
         pMesh->setMeshID( "Sprite" );
         pMesh->setMaterialPath( SpriteRenderUtil::getSpriteMaterialPath().c_str() );
-        pMesh->setLocalScale( float3{ _worldSize._x, _worldSize._y, 1.0f } );
+        pMesh->setLocalScale( getWorldQuadScale() );
         if ( pMesh->getMaterial() != nullptr )
         {
             shared_ptr<MaterialInstance> instance = MaterialInstance::create( pMesh->getMaterial() );
@@ -620,5 +621,28 @@ namespace sw
         if ( pManager != nullptr )
             pManager->destroyGameObject( _worldQuad ); // 이미 사라진 사각형이면 할 일이 없다
         _worldQuad = GameObjectHandle{};
+    }
+
+    void WidgetComponent::applyWorldQuadScale()
+    {
+        GameObjectManager* pManager = _worldQuad.isValid() ? findMutableManager() : nullptr;
+        GameObject*        pQuad    = pManager != nullptr ? pManager->resolveGameObject( _worldQuad ) : nullptr;
+        MeshComponent*     pMesh    = pQuad != nullptr ? pQuad->getComponent<MeshComponent>() : nullptr;
+        if ( pMesh != nullptr )
+            pMesh->setLocalScale( getWorldQuadScale() );
+    }
+
+    void WidgetComponent::setWorldSize( const float2& worldSize )
+    {
+        _worldSize = worldSize;
+        applyWorldQuadScale();
+    }
+
+    void WidgetComponent::onPropertyChanged( hashed_string propertyName )
+    {
+        SceneComponent::onPropertyChanged( propertyName );
+        static const hashed_string s_worldSizeName( "_worldSize" );
+        if ( propertyName == s_worldSizeName )
+            applyWorldQuadScale();
     }
 } // namespace sw

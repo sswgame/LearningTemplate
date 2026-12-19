@@ -32,6 +32,7 @@ namespace sw
 
 namespace sw
 {
+    struct NavAgentTypeDef;
     struct WorldOrigin;
 
     class NavMeshAgentComponent;
@@ -88,6 +89,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
         void onBeginPlay() override;
         void onEndPlay() override;
+        /** @brief 몸 · 움직임 값이 바뀌었을 수 있어 다음 내비게이션 갱신이 군중 값을 다시 넣습니다(인스펙터 편집 포함). */
+        void onPropertyChanged( hashed_string propertyName ) override;
 
         /** @brief 풀 반환: 목적지를 지우고 멈춥니다(속도 0). 자리는 꺼낸 쪽이 `warp` 로 정합니다. */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
@@ -153,8 +156,8 @@ namespace sw
         void                 setRadius( float32 radius );
         NavAgentDriveMode    getDriveMode() const { return _driveMode; }
         void                 setDriveMode( NavAgentDriveMode driveMode ) { _driveMode = driveMode; }
-        /** @brief 군중에 넘기는 몸 · 움직임 값입니다. */
-        NavCrowdAgentParams makeCrowdParams() const;
+        /** @brief 군중에 넘기는 몸 · 움직임 값입니다. 반지름이 0 이면 @p type 의 반지름을 쓰고, 높이와 이웃 · 지름길 범위도 정한 반지름에서 함께 채웁니다. */
+        NavCrowdAgentParams makeCrowdParams( const NavAgentTypeDef& type ) const;
 
     private:
         friend class NavAgentCrowdSync;
@@ -169,7 +172,7 @@ namespace sw
         /** @brief 키 복원 뒤 군중에 다시 넣는 차례입니다. 기록 쪽 슬롯 번호이고, 슬롯이 없으면(키에 없거나 이미 넣었다) 맨 뒤다. */
         uint32 computeCrowdRestoreOrder() const
         {
-            return _pendingCrowdSlot != NavigationConstant::kInvalidAgentID ? static_cast<uint32>( _pendingCrowdSlot.getValue() ) : constant::invalid_index::kUint32;
+            return _pendingCrowdSlot != NavCrowdAgentID{} ? static_cast<uint32>( _pendingCrowdSlot.getValue() ) : constant::invalid_index::kUint32;
         }
 
     private:

@@ -51,30 +51,22 @@ namespace sw
         const float3                  currentPosition = pController != nullptr ? pController->getWorldPosition() : ( pScene != nullptr ? pScene->getWorldPosition() : agent._agentPosition );
         INavCrowd&                    crowd           = *runtime._pCrowd;
         const WorldOrigin&            origin          = agent.getWorldOrigin(); // 에이전트는 로컬, 군중은 절대 자리다
-        if ( agent._crowdAgentID == NavigationConstant::kInvalidAgentID )
+        if ( agent._crowdAgentID == NavCrowdAgentID{} )
         {
             if ( agent._driveMode == NavAgentDriveMode::CharacterController && pController == nullptr )
                 SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavMeshAgentDrivesCharacter", "NavMesh agent '%#' drives a character controller but the object has none - it does not move", pOwner->getName().c_str() );
-            NavCrowdAgentParams    params = agent.makeCrowdParams();
-            const NavAgentTypeDef& type   = runtime._pNavMesh->getAgentType();
-            if ( params._radius <= 0.0f )
-            {
-                params._radius                = type._radius;
-                params._collisionQueryRange   = type._radius * 12.0f;
-                params._pathOptimizationRange = type._radius * 30.0f;
-            }
-            params._height = type._height;
+            const NavCrowdAgentParams params = agent.makeCrowdParams( runtime._pNavMesh->getAgentType() );
             // 키 복원이면 기록 쪽 슬롯에 넣는다(`INavCrowd::addAgent`). 슬롯을 다른 에이전트가 차지했으면 대신 넣지 않고 오류로 알린다.
             const NavCrowdAgentID savedSlot = agent._pendingCrowdSlot;
             agent._crowdAgentID             = crowd.addAgent( origin.toAbsolute( currentPosition ), params, savedSlot );
-            agent._pendingCrowdSlot         = NavigationConstant::kInvalidAgentID;
-            if ( agent._crowdAgentID == NavigationConstant::kInvalidAgentID && savedSlot != NavigationConstant::kInvalidAgentID )
+            agent._pendingCrowdSlot         = NavCrowdAgentID{};
+            if ( agent._crowdAgentID == NavCrowdAgentID{} && savedSlot != NavCrowdAgentID{} )
             {
                 SW_LOG_ERROR_ID( "NavAgentCrowdSync.CrowdSlotTaken", "내비메시 에이전트 '%#': 리플레이 키의 군중 슬롯 %# 에 넣지 못했다(다른 에이전트가 차지했다) - 움직이지 않는다", pOwner->getName().c_str(), savedSlot.getValue() );
                 agent._moveStatus = NavMoveStatus::Failed;
                 return;
             }
-            if ( agent._crowdAgentID == NavigationConstant::kInvalidAgentID )
+            if ( agent._crowdAgentID == NavCrowdAgentID{} )
             {
                 SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavmeshCrowdFullAgents", "Navmesh '%#' crowd is full (%# agents) - '%#' does not move", runtime._agentType.c_str(), crowd.getMaxAgentCount(),
                                    pOwner->getName().c_str() );
@@ -152,11 +144,7 @@ namespace sw
         agent._bWarpPending = SW_FALSE;
         if ( agent._bParamsDirty == SW_TRUE )
         {
-            NavCrowdAgentParams params = agent.makeCrowdParams();
-            if ( params._radius <= 0.0f )
-                params._radius = runtime._pNavMesh->getAgentType()._radius;
-            params._height = runtime._pNavMesh->getAgentType()._height;
-            crowd.updateAgentParams( agent._crowdAgentID, params );
+            crowd.updateAgentParams( agent._crowdAgentID, agent.makeCrowdParams( runtime._pNavMesh->getAgentType() ) );
             agent._bParamsDirty = SW_FALSE;
         }
         // 스트리밍 월드의 먼 경로 — 타일이 오르내렸거나 가상 이동이 오른 타일에 들었으면 다시 계획한다.
@@ -250,31 +238,16 @@ namespace sw
             }
         }
 
-        GameObject*                   pOwner      = agent.getOwner();
         CharacterControllerComponent* pController = Internal::findDrivenController( agent );
-        SceneComponent*               pScene      = pOwner->getPrimarySceneComponent();
+        SceneComponent*               pScene      = agent.getOwner()->getPrimarySceneComponent();
         // 부모 없는 트랜스폼은 월드가 곧 로컬이다 — 자리 · 회전을 한 건으로 모아 부른 쪽이 한 번에 적용한다(에이전트마다 세터 · 월드 합성을 부르지 않는다).
         const bool          bBatched = pScene != nullptr && pScene->getParent() == nullptr;
         SceneTransformWrite write{};
-        if ( pController != nullptr && state._bOnOffMeshLink )
-        {
-            // 링크(사다리 · 틈)는 물리로 걸을 수 없다 — 건너는 동안은 군중이 정한 위치로 컨트롤러를 옮긴다.
-            pController->setMoveVelocity( float3{} );
-            pController->setWorldPosition( state._position );
-        }
-        else if ( pController != nullptr )
-        {
+        // 링크(사다리 · 틈)는 물리로 걸을 수 없다 — 건너는 동안은 군중이 정한 위치로 컨트롤러를 옮긴다.
+        if ( pController != nullptr && state._bOnOffMeshLink == false )
             pController->setMoveVelocity( float3{ state._velocity._x, 0.0f, state._velocity._z } );
-        }
-        else if ( agent._driveMode == NavAgentDriveMode::Transform && pScene != nullptr )
-        {
-            if ( bBatched )
-                write.setValue( SceneTransformPage::kLocalPosition, state._position );
-            else
-                pScene->setWorldPosition( state._position );
-            agent._writtenPosition = state._position;
-            agent._bHasWritten     = SW_TRUE;
-        }
+        else
+            writeAgentPosition( agent, state._position, write );
         const float32 speed           = MathUtil::sqrt( state._velocity._x * state._velocity._x + state._velocity._z * state._velocity._z );
         const bool    bTurnToVelocity = agent._bUpdateRotation && pScene != nullptr && speed > Internal::kTurnSpeed;
         if ( bTurnToVelocity )
@@ -295,6 +268,29 @@ namespace sw
             inoutListWrite.push_back( write );
         }
         return true;
+    }
+
+    void NavAgentCrowdSync::writeAgentPosition( NavMeshAgentComponent& agent, const float3& position, SceneTransformWrite& inoutWrite )
+    {
+        CharacterControllerComponent* pController = NavAgentCrowdSyncInternal::findDrivenController( agent );
+        if ( pController != nullptr )
+        {
+            pController->setMoveVelocity( float3{} );
+            pController->setWorldPosition( position );
+            return;
+        }
+        SceneComponent* pScene = agent.getOwner()->getPrimarySceneComponent();
+        if ( agent._driveMode != NavAgentDriveMode::Transform || pScene == nullptr )
+            return;
+        agent._writtenPosition = position;
+        agent._bHasWritten     = SW_TRUE;
+        if ( pScene->getParent() != nullptr )
+        {
+            pScene->setWorldPosition( position );
+            return;
+        }
+        inoutWrite._handle = pScene->getHandle();
+        inoutWrite.setValue( SceneTransformPage::kLocalPosition, position );
     }
 
     void NavAgentSimulationState::serializeState( StateIO& io )
@@ -331,7 +327,7 @@ namespace sw
         outState._desiredVelocity = agent._desiredVelocity;
         outState._linkProgress    = agent._linkTraversal._progress;
         outState._linkID          = agent._linkTraversal._linkID;
-        if ( pCrowd != nullptr && agent._crowdAgentID != NavigationConstant::kInvalidAgentID )
+        if ( pCrowd != nullptr && agent._crowdAgentID != NavCrowdAgentID{} )
             (void)pCrowd->writeAgentState( agent._crowdAgentID, outState._crowdBytes ); // 군중에 없는 번호면 빈 바이트 — 되돌린 에이전트는 목적지에서 경로를 찾는다
         // 되돌린 쪽은 같은 슬롯에 넣는다(`INavCrowd::addAgent`). Detour 는 슬롯 차례로 돌며 경로 요청 줄 · 위상 최적화의 동률을 가르고, 빈 슬롯은 뒤에 든 에이전트가 채운다.
         if ( outState._crowdBytes.empty() == false )
@@ -360,7 +356,7 @@ namespace sw
         agent._bWarpPending = SW_FALSE;
         // 군중 바이트가 있으면 목표 요청도 그 안에 있다. 여기 뒤에 새로 건 요청만 남는다(`syncAgentIntoCrowd`).
         agent._bDestinationDirty = state._crowdBytes.empty() ? agent._bHasDestination : SW_FALSE;
-        agent._pendingCrowdSlot  = state._crowdBytes.empty() ? NavigationConstant::kInvalidAgentID : NavCrowdAgentID{ static_cast<int32>( state._crowdSlot ) };
+        agent._pendingCrowdSlot  = state._crowdBytes.empty() ? NavCrowdAgentID{} : NavCrowdAgentID{ static_cast<int32>( state._crowdSlot ) };
         agent._pendingCrowdState = std::move( state._crowdBytes );
     }
 

@@ -46,7 +46,7 @@ namespace sw
         using Rotation  = typename TDimension::Rotation;
         using Angular   = typename TDimension::Angular;
         using ShapeDesc = typename TDimension::ShapeDesc;
-        using Scene     = IPhysicsScene<TDimension>;
+        using Scene     = typename TDimension::Scene;
 
         /** @brief 강체 칸을 받습니다. */
         explicit RigidBodyMotion( RigidBodyBaseComponent& owner );

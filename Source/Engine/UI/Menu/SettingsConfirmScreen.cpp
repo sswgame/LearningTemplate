@@ -72,8 +72,8 @@ namespace sw
 
     void SettingsConfirmScreen::revertNow()
     {
-        if ( _pSettings != nullptr && _pSettings->isAwaitingConfirm() )
-            _pSettings->update( RealSeconds{ _pSettings->getConfirmSecondsLeft() } );
+        if ( _pSettings != nullptr )
+            _pSettings->revertChangesNow();
         close();
     }
 } // namespace sw

@@ -18,8 +18,8 @@ namespace sw
         , _splashData{}
         , _pBackend{ std::move( pBackend ) }
         , _progress{ 0.0f }
-        , _width{ 480 }
-        , _height{ 280 }
+        , _width{ kDefaultWidth }
+        , _height{ kDefaultHeight }
         , _bOpen{ SW_FALSE }
         , _reserved{ 0 }
     {

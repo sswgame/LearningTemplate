@@ -108,14 +108,14 @@ namespace sw
     struct SW_API UIStyleSheetAsset
     {
         static constexpr uint32 kVersion = 0;
-        /** @brief 이 에셋 종류입니다(정의는 `UIStyleSheetAssetKind`, 등록은 `UIStyleSheet.cpp` 의 `SW_ASSET_TYPE`). */
+        /** @brief 이 에셋 종류입니다(정의는 `UIStyleSheetAssetKind`, 등록은 `UIStyleSheetAsset.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr const AssetTypeDef& kAssetType         = UIStyleSheetAssetKind::kAssetType;
         static constexpr utf8                kRootElementName[] = "UIStyleSheet";
 
         string              _path{};
         vector<UIStyleRule> _listRule{}; ///< 시트 안의 순서입니다(같은 특정도에서는 뒤의 규칙이 이깁니다).
 
-        // 스타일 시트 텍스트를 읽고, 규칙 필드를 계산된 스타일에 씁니다. */
+        // 스타일 시트 텍스트를 읽고, 규칙 필드를 계산된 스타일에 씁니다.
         /** @brief 스타일 시트 텍스트를 읽습니다. 실패하면 false 를 반환하고 오류는 `<경로>:<줄>: <이유>` 형식입니다. */
         /** @param context 합성 문맥입니다(부모 `_base` · 조건 `_when` — 캐시는 에셋 id 와 변형의 태그를 싣는다, 글만 읽는 쪽은 `AssetComposeContext::forDocument()`). */
         [[nodiscard]] static expected<void> parse( string_view text, string_view path, const AssetComposeContext& context, UIStyleSheetAsset& outSheet );

@@ -9,11 +9,9 @@
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavClusterGraph.h"
+#include "Engine/Navigation/Scene/NavAgentCrowdSync.h"
 #include "Engine/Navigation/Scene/NavMeshState.h"
-#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Physics/Component/CharacterControllerComponent.h"
 
 namespace sw
 {
@@ -70,6 +68,18 @@ namespace sw
             }
 
             static float32 computeArrivalRadius( const NavMeshAgentComponent& agent ) { return MathUtil::max( agent.getStoppingDistance(), kMinIntermediateReach ); }
+
+            /**
+             * @brief 가상 이동에서 돌아왔거나 군중 에이전트가 메시 밖이면 @p start(절대)로 순간이동합니다.
+             * @details 내려갔다 다시 오른 타일 위의 에이전트는 Detour 가 스스로 되살리지 않는다.
+             */
+            static void restoreOnNavMesh( INavCrowd& crowd, NavCrowdAgentID agentID, bool bWasVirtual, const float3& start )
+            {
+                NavCrowdAgentState state;
+                const bool         bOffNavMesh = bWasVirtual == false && crowd.findAgentState( agentID, state ) && state._bOnNavMesh == false;
+                if ( bWasVirtual || bOffNavMesh )
+                    crowd.teleportAgent( agentID, start );
+            }
         };
     } // namespace
 } // namespace sw
@@ -229,10 +239,7 @@ namespace sw
             // 대략 그래프 밖이거나 다 올라 있다 — 세밀 경로 하나다(내려간 목적지면 군중이 `Failed` 로 알린다).
             const bool bWasVirtual = agent._bVirtualMove == SW_TRUE;
             clearAgentRoute( agent );
-            NavCrowdAgentState state;
-            const bool         bOffNavMesh = bWasVirtual == false && crowd.findAgentState( agent._crowdAgentID, state ) && state._bOnNavMesh == false;
-            if ( bWasVirtual || bOffNavMesh )
-                crowd.teleportAgent( agent._crowdAgentID, start ); // 내려갔다 다시 오른 타일 위의 에이전트는 Detour 가 스스로 되살리지 않는다
+            Internal::restoreOnNavMesh( crowd, agent._crowdAgentID, bWasVirtual, start );
             agent._moveStatus = crowd.requestMoveTarget( agent._crowdAgentID, end ) ? NavMoveStatus::Moving : NavMoveStatus::Failed;
             return;
         }
@@ -249,11 +256,7 @@ namespace sw
         }
         if ( agent._bVirtualMove == SW_TRUE && route._frontier == 0 )
             return; // 오른 타일 하나를 지나는 중이다 — 그 너머가 이어질 때까지 가상 이동을 잇는다
-        NavCrowdAgentState state;
-        const bool         bVirtualMove = agent._bVirtualMove == SW_TRUE;
-        const bool         bOffNavMesh  = bVirtualMove == false && crowd.findAgentState( agent._crowdAgentID, state ) && state._bOnNavMesh == false;
-        if ( bVirtualMove || bOffNavMesh )
-            crowd.teleportAgent( agent._crowdAgentID, start );
+        Internal::restoreOnNavMesh( crowd, agent._crowdAgentID, agent._bVirtualMove == SW_TRUE, start );
         agent._bVirtualMove = SW_FALSE;
         const float3 target = computeFrontierTarget( runtime, route, end, runtime._searchExtent, runtime._filter );
         if ( route._frontier == 0 && float3::getHorizontalDistance( start, target ) <= Internal::computeArrivalRadius( agent ) )
@@ -337,28 +340,10 @@ namespace sw
             clearAgentRoute( agent );
             agent._moveStatus = NavMoveStatus::Arrived;
         }
-        GameObject*                   pOwner      = agent.getOwner();
-        SceneComponent*               pScene      = pOwner->getPrimarySceneComponent();
-        CharacterControllerComponent* pController = agent.getDriveMode() == NavAgentDriveMode::CharacterController ? pOwner->getComponent<CharacterControllerComponent>() : nullptr;
-        if ( pController != nullptr )
-        {
-            pController->setMoveVelocity( float3{} );
-            pController->setWorldPosition( position );
-            return;
-        }
-        if ( agent.getDriveMode() != NavAgentDriveMode::Transform || pScene == nullptr )
-            return;
-        agent._writtenPosition = position;
-        agent._bHasWritten     = SW_TRUE;
-        if ( pScene->getParent() != nullptr )
-        {
-            pScene->setWorldPosition( position );
-            return;
-        }
         SceneTransformWrite write{};
-        write._handle = pScene->getHandle();
-        write.setValue( SceneTransformPage::kLocalPosition, position );
-        inoutListWrite.push_back( write );
+        NavAgentCrowdSync::writeAgentPosition( agent, position, write );
+        if ( write.getValueMask() != 0 )
+            inoutListWrite.push_back( write );
     }
 } // namespace sw
 

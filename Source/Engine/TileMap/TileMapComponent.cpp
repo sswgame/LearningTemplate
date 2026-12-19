@@ -36,6 +36,17 @@ namespace sw
                 uint32        _index{ 0 };
                 hashed_string _brush{}; ///< 빈 이름이면 지운 칸
             };
+
+            /** @brief 만든 청크 배치마다 @p func 를 부릅니다(빈 청크는 nullptr 라 건너뛴다). */
+            template <typename TFunc>
+            static void forEachBatch( vector<unique_ptr<SpriteInstanceBatch>>& listBatch, TFunc&& func )
+            {
+                for ( unique_ptr<SpriteInstanceBatch>& pBatch : listBatch )
+                {
+                    if ( pBatch != nullptr )
+                        func( *pBatch );
+                }
+            }
         };
     } // namespace
 
@@ -55,8 +66,7 @@ namespace sw
         , _colliderScale{ 1.0f, 1.0f }
         , _listChunkBatch{}
         , _lastOwnerWorld{ float4x4::Identity }
-        , _pLastOwnerRoot{ nullptr }
-        , _lastOwnerVersion{ 0 }
+        , _lastOwnerVersion{ constant::invalid_index::kUint32 }
         , _tileSetReload{}
         , _animationElapsed{}
         , _bLoaded{ SW_FALSE }
@@ -129,18 +139,15 @@ namespace sw
         }
         // 오브젝트가 움직였는지 본다. 타일맵은 대개 서 있다 — 장면 컴포넌트와 월드 변경 번호가 그대로면 행렬도 읽지 않는다.
         // 번호가 바뀌어도 행렬이 같으면(같은 값으로 다시 합성) 칸을 다시 놓지 않도록 행렬 비교는 남긴다.
-        const GameObject*     pOwner         = getOwner();
-        const SceneComponent* pRoot          = ( pOwner != nullptr ) ? this : nullptr;
-        const uint32          version        = ( pRoot != nullptr ) ? pRoot->getWorldTransformVersion() : 0u;
-        const bool            bSameTransform = pRoot == _pLastOwnerRoot && version == _lastOwnerVersion;
-        _pLastOwnerRoot                      = pRoot;
-        _lastOwnerVersion                    = version;
-        const float4x4 ownerWorld            = bSameTransform ? _lastOwnerWorld : getOwnerWorld();
-        const bool     bOwnerMoved           = bSameTransform == false && Memory::compare( &ownerWorld, &_lastOwnerWorld, sizeof( ownerWorld ) ) != 0;
+        const uint32 version        = getWorldTransformVersion();
+        const bool   bSameTransform = version == _lastOwnerVersion; // 처음 틱은 번호가 무효 값이라 행렬을 읽는다
+        _lastOwnerVersion           = version;
+        const float4x4 ownerWorld   = bSameTransform ? _lastOwnerWorld : getWorldMatrix();
+        const bool     bOwnerMoved  = bSameTransform == false && Memory::compare( &ownerWorld, &_lastOwnerWorld, sizeof( ownerWorld ) ) != 0;
         if ( bOwnerMoved )
         {
             _lastOwnerWorld = ownerWorld;
-            // 충돌은 그리기 배치와 따로 오너를 따른다(그림 없는 서버에서도) — 예전에는 만들 때의 월드 자리에 남았다(감사 P0-14).
+            // 충돌은 그리기 배치와 따로 오너를 따른다(그림 없는 서버에서도 만들 때의 월드 자리에 남지 않게).
             // 물리 바디를 옮기는 것은 씬 쓰기라 틱 뒤(같은 프레임)에 한다.
             context.deferPostTickOnComponent( *this, []( TileMapComponent& tiles )
             { tiles.followOwnerTransform(); } );
@@ -225,21 +232,14 @@ namespace sw
         // 켜고 끄기를 빌더가 다시 보게 — 다른 칸은 다음 rebuild 가 맞춘다.
         if ( propertyName == getActivePropertyName() )
         {
-            for ( unique_ptr<SpriteInstanceBatch>& pBatch : _listChunkBatch )
-            {
-                if ( pBatch != nullptr )
-                    pBatch->markAllEntriesDirty();
-            }
+            markAllChunksDirty();
             return;
         }
         // 패스 · 레이어 값은 지금 배치에 다시 싣는다(배치가 값이 바뀐 항목을 더티로 표시한다). 다시 짓지 않는다.
         if ( propertyName == s_renderFlagsName )
         {
-            for ( unique_ptr<SpriteInstanceBatch>& pBatch : _listChunkBatch )
-            {
-                if ( pBatch != nullptr )
-                    pBatch->setOwnerComponent( this, _renderFlags );
-            }
+            TileMapComponentInternal::forEachBatch( _listChunkBatch, [this]( SpriteInstanceBatch& batch )
+            { batch.setOwnerComponent( this, _renderFlags ); } );
             return;
         }
         // 편집 중 미리보기 — 맵이 바뀌면 다시 읽고, 머티리얼 · 정렬이 바뀌면 배치를 다시 만든다.
@@ -260,11 +260,13 @@ namespace sw
     void TileMapComponent::onOwnerActiveInHierarchyChanged()
     {
         SceneComponent::onOwnerActiveInHierarchyChanged();
-        for ( unique_ptr<SpriteInstanceBatch>& pBatch : _listChunkBatch )
-        {
-            if ( pBatch != nullptr )
-                pBatch->markAllEntriesDirty();
-        }
+        markAllChunksDirty();
+    }
+
+    void TileMapComponent::markAllChunksDirty()
+    {
+        TileMapComponentInternal::forEachBatch( _listChunkBatch, []( SpriteInstanceBatch& batch )
+        { batch.markAllEntriesDirty(); } );
     }
 
     bool TileMapComponent::rebuild()
@@ -284,11 +286,22 @@ namespace sw
             return false;
         releaseChunks();
         _listChunkBatch.resize( static_cast<size_t>( _chunkGrid.getChunkCount() ) );
-        _lastOwnerWorld = getOwnerWorld();
+        _lastOwnerWorld = getWorldMatrix();
         _listAnimatedCell.clear();
         _listAnimatedFlag.assign( _listBrushIndex.size(), 0 );
-        const GridTopology grid = _map.getTopology();
+        if ( ensurePaintedChunkBatches() == false )
+            return false;
+        for ( int32 chunkIndex = 0; chunkIndex < _chunkGrid.getChunkCount(); ++chunkIndex )
+        {
+            refreshChunkCells( chunkIndex );
+        }
+        return true;
+    }
+
+    bool TileMapComponent::ensurePaintedChunkBatches()
+    {
         // 칠한 칸이 있는 청크만 배치를 만든다(빈 청크는 항목을 들지 않는다).
+        const GridTopology grid = _map.getTopology();
         for ( int32 y = 0; y < grid._height; ++y )
         {
             for ( int32 x = 0; x < grid._width; ++x )
@@ -296,10 +309,6 @@ namespace sw
                 if ( _listBrushIndex[grid.toOffset( x, y )] != 0 && ensureChunkBatch( _chunkGrid.computeChunkIndex( x, y ) ) == false )
                     return false;
             }
-        }
-        for ( int32 chunkIndex = 0; chunkIndex < _chunkGrid.getChunkCount(); ++chunkIndex )
-        {
-            refreshChunkCells( chunkIndex );
         }
         return true;
     }
@@ -335,11 +344,8 @@ namespace sw
         }
         else
         {
-            for ( unique_ptr<SpriteInstanceBatch>& pBatch : _listChunkBatch )
-            {
-                if ( pBatch != nullptr )
-                    pBatch->shutdown();
-            }
+            TileMapComponentInternal::forEachBatch( _listChunkBatch, []( SpriteInstanceBatch& batch )
+            { batch.shutdown(); } );
         }
         _listChunkBatch.clear();
     }
@@ -413,10 +419,10 @@ namespace sw
                 return; // 칠하지 않은 맵은 파일에서 그대로 선다
         }
         io.header( Internal::kStateFormat );
-        io.list( listCell, static_cast<uint32>( sizeof( uint32 ) * 2 ), [&io]( Internal::PaintedCell& cell )
+        io.list( listCell, []( StateIO& entryIO, Internal::PaintedCell& cell )
         {
-            io.value( cell._index );
-            io.value( cell._brush );
+            entryIO.value( cell._index );
+            entryIO.value( cell._brush );
         } );
         if ( io.isWriting() )
             return;
@@ -447,7 +453,7 @@ namespace sw
     {
         const float32 size = getTileSet().getTileSize();
         const float3  local{ ( static_cast<float32>( x ) + 0.5f ) * size, -( static_cast<float32>( y ) + 0.5f ) * size, 0.0f };
-        return float3::transform( local, getOwnerWorld() );
+        return float3::transform( local, getWorldMatrix() );
     }
 
     void TileMapComponent::computeWorldOutline( vector<float4>& outListSegment, vector<float2>& outListOutward ) const
@@ -455,7 +461,7 @@ namespace sw
         outListSegment.clear();
         outListOutward.clear();
         const float32  size  = getTileSet().getTileSize();
-        const float4x4 world = getOwnerWorld();
+        const float4x4 world = getWorldMatrix();
         for ( const TileEdge& edge : _listOutlineEdge )
         {
             // 격자는 y 가 아래로, 월드는 위로 자란다.
@@ -476,11 +482,8 @@ namespace sw
     {
         _sortingLayer = layerName;
         _orderInLayer = orderInLayer;
-        for ( unique_ptr<SpriteInstanceBatch>& pBatch : _listChunkBatch )
-        {
-            if ( pBatch != nullptr )
-                pBatch->setSorting( _sortingLayer, _orderInLayer );
-        }
+        TileMapComponentInternal::forEachBatch( _listChunkBatch, [this]( SpriteInstanceBatch& batch )
+        { batch.setSorting( _sortingLayer, _orderInLayer ); } );
     }
 
     void TileMapComponent::refreshCellEntry( int32 x, int32 y )
@@ -508,27 +511,16 @@ namespace sw
             pManager->executeOrDeferPostTickOnComponent( *this, []( TileMapComponent& tiles )
             {
                 tiles._bChunkBuildQueued = SW_FALSE;
-                for ( int32 index = 0; index < tiles._chunkGrid.getChunkCount(); ++index )
+                vector<uint8> listHadBatch( tiles._listChunkBatch.size() );
+                for ( size_t index = 0; index < listHadBatch.size(); ++index )
                 {
-                    const bool bMissing = tiles._listChunkBatch[static_cast<size_t>( index )] == nullptr;
-                    if ( bMissing == false )
-                        continue;
-                    const TileRect     rect = tiles._chunkGrid.computeChunkRect( index );
-                    const GridTopology grid = tiles._map.getTopology();
-                    bool               bPainted{ false };
-                    for ( int32 cellY = rect._y; cellY < rect._y + rect._height && bPainted == false; ++cellY )
-                    {
-                        for ( int32 cellX = rect._x; cellX < rect._x + rect._width; ++cellX )
-                        {
-                            if ( tiles._listBrushIndex[grid.toOffset( cellX, cellY )] != 0 )
-                            {
-                                bPainted = true;
-                                break;
-                            }
-                        }
-                    }
-                    if ( bPainted && tiles.ensureChunkBatch( index ) )
-                        tiles.refreshChunkCells( index );
+                    listHadBatch[index] = tiles._listChunkBatch[index] != nullptr;
+                }
+                (void)tiles.ensurePaintedChunkBatches(); // 만들지 못한 청크는 그리지 않는다 — 만든 청크만 아래에서 놓는다
+                for ( size_t index = 0; index < listHadBatch.size(); ++index )
+                {
+                    if ( listHadBatch[index] == 0 && tiles._listChunkBatch[index] != nullptr )
+                        tiles.refreshChunkCells( static_cast<int32>( index ) );
                 }
             } );
             return;
@@ -693,7 +685,7 @@ namespace sw
 
     void TileMapComponent::computeColliderFrame( float2& outOrigin, float32& outAngle, float2& outScale ) const
     {
-        const float4x4 world  = getOwnerWorld();
+        const float4x4 world  = getWorldMatrix();
         const float3   origin = float3::transform( float3{ 0.0f, 0.0f, 0.0f }, world );
         const float3   axisX  = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, world ) - origin;
         const float3   axisY  = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, world ) - origin;
@@ -718,13 +710,6 @@ namespace sw
             }
         }
         _listChunkBody.clear();
-    }
-
-    float4x4 TileMapComponent::getOwnerWorld() const
-    {
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pRoot  = ( pOwner != nullptr ) ? this : nullptr;
-        return ( pRoot != nullptr ) ? pRoot->getWorldMatrix() : float4x4::Identity;
     }
 } // namespace sw
 

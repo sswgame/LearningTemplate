@@ -121,7 +121,7 @@ SW_TEST_CASE( PseudoLocalizerTest, PseudoLocalizerKeepsTags )
     SW_EXPECT_TRUE( pseudo.find( "Start" ) == sw::string::npos ); // 글은 바뀐다
 
     sw::RichTextParseResult parsed{};
-    sw::RichTextParser::parse( pseudo, parsed );
+    sw::RichTextParseResult::parse( pseudo, parsed );
     SW_EXPECT_EQUAL( 0u, parsed._problemCount );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( parsed._listSpan.size() ) );
     SW_EXPECT_TRUE( parsed._plainText.empty() == false && parsed._plainText.front() == '[' );

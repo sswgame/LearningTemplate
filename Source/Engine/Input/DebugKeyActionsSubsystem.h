@@ -100,7 +100,6 @@ namespace sw
         AbsolutePath         _userBindingsPath;                          ///< 맵을 만들 때 정한 사용자 바인딩 파일 경로입니다(빈 값 = 저장하지 않는다).
         hashed_string        _arrActionName[kEnumCount<DebugKeyAction>]; ///< `DebugKeyAction` 순서의 이름(맵을 만들 때 채운다)
         hashed_string        _titleLayerName;                            ///< 프레임마다 끄는 타이틀 레이어 이름(맵을 만들 때 채운다)
-        uint8                _bBound : 1;
 
         SW_SUBSYSTEM_SLOT( DebugKeyActionsSubsystem, Required, HostOnly );
     };

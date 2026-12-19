@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Math/MathUtil.h"
@@ -39,6 +40,28 @@ namespace sw
                 }
             }
 
+            /**
+             * @brief 용접 정점(@p outListWelded) 기준으로 방향 있는 모서리(시작 → 끝)마다 나온 수를 셉니다.
+             * @return 길이 0 모서리(한 위치로 접힌 삼각형)가 있으면 true 입니다. 그래도 모든 모서리를 센다.
+             */
+            [[nodiscard]] static bool countWeldedEdges( const AppearanceGeometry& geometry, vector<uint32>& outListWelded, unordered_map<uint64, uint32>& outMapEdgeCount )
+            {
+                makeWeldedVertexMap( geometry, outListWelded );
+                outMapEdgeCount.clear();
+                bool bDegenerate = false;
+                for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
+                {
+                    for ( uint32 corner = 0; corner < 3; ++corner )
+                    {
+                        const uint32 from = outListWelded[geometry.getCornerVertex( triangle, corner )];
+                        const uint32 to   = outListWelded[geometry.getCornerVertex( triangle, ( corner + 1 ) % 3 )];
+                        bDegenerate       = bDegenerate || from == to;
+                        ++outMapEdgeCount[makeEdgeKey( from, to )];
+                    }
+                }
+                return bDegenerate;
+            }
+
             static uint16 getOrCreateGroup( AppearanceGeometry& inoutTarget, const hashed_string& name )
             {
                 const optional<uint16> found = inoutTarget.findGroup( name );
@@ -68,7 +91,7 @@ namespace sw
                 continue;
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                listRemap[source._listIndex[triangle * 3 + corner]] = 0;
+                listRemap[source.getCornerVertex( triangle, corner )] = 0;
             }
         }
         vector<uint32> listKeptVertex;
@@ -85,7 +108,7 @@ namespace sw
                 continue;
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                outGeometry._listIndex.push_back( listRemap[source._listIndex[triangle * 3 + corner]] );
+                outGeometry._listIndex.push_back( listRemap[source.getCornerVertex( triangle, corner )] );
             }
             if ( source._listTrianglePart.size() == source.getTriangleCount() )
                 outGeometry._listTrianglePart.push_back( source._listTrianglePart[triangle] );
@@ -126,15 +149,15 @@ namespace sw
     void AppearanceGeometry::splitByTriangleMask( const AppearanceGeometry& source, vector_reference<const uint8> listTriangleSevered, AppearanceGeometry& outKept,
                                                   AppearanceGeometry& outSevered )
     {
-        vector<uint8> listKept( source.getTriangleCount(), SW_TRUE );
-        for ( uint32 triangle = 0; triangle < source.getTriangleCount() && triangle < listTriangleSevered.size(); ++triangle )
+        // 마스크가 짧으면 남은 삼각형은 남긴다.
+        const uint32  triangleCount = source.getTriangleCount();
+        vector<uint8> listKept( triangleCount, SW_TRUE );
+        vector<uint8> listSevered( triangleCount, SW_FALSE );
+        for ( uint32 triangle = 0; triangle < triangleCount && triangle < listTriangleSevered.size(); ++triangle )
         {
-            listKept[triangle] = listTriangleSevered[triangle] != 0 ? SW_FALSE : SW_TRUE;
-        }
-        vector<uint8> listSevered( source.getTriangleCount(), SW_FALSE );
-        for ( uint32 triangle = 0; triangle < source.getTriangleCount(); ++triangle )
-        {
-            listSevered[triangle] = listKept[triangle] == SW_TRUE ? SW_FALSE : SW_TRUE;
+            const bool bSevered   = listTriangleSevered[triangle] != 0;
+            listKept[triangle]    = bSevered ? SW_FALSE : SW_TRUE;
+            listSevered[triangle] = bSevered ? SW_TRUE : SW_FALSE;
         }
         extractTriangles( source, listKept, outKept );
         extractTriangles( source, listSevered, outSevered );
@@ -216,13 +239,7 @@ namespace sw
         }
         for ( const GeometryMorphTarget& sourceMorph : source._listMorph )
         {
-            bool bExists = false;
-            for ( const GeometryMorphTarget& targetMorph : inoutTarget._listMorph )
-            {
-                if ( targetMorph._name == sourceMorph._name )
-                    bExists = true;
-            }
-            if ( bExists )
+            if ( inoutTarget.findMorph( sourceMorph._name ) != nullptr )
                 continue;
             GeometryMorphTarget added;
             added._name = sourceMorph._name;
@@ -241,18 +258,9 @@ namespace sw
     {
         outListLoop.clear();
         // 같은 위치의 정점을 하나로 본다. UV 이음매로 갈라진 정점이 가짜 경계를 만들지 않게 하려는 것이다.
-        vector<uint32> listWelded;
-        GeometryCutInternal::makeWeldedVertexMap( geometry, listWelded );
+        vector<uint32>                listWelded;
         unordered_map<uint64, uint32> mapEdgeCount;
-        for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
-        {
-            for ( uint32 corner = 0; corner < 3; ++corner )
-            {
-                const uint32 from = listWelded[geometry._listIndex[triangle * 3 + corner]];
-                const uint32 to   = listWelded[geometry._listIndex[triangle * 3 + ( corner + 1 ) % 3]];
-                ++mapEdgeCount[GeometryCutInternal::makeEdgeKey( from, to )];
-            }
-        }
+        (void)GeometryCutInternal::countWeldedEdges( geometry, listWelded, mapEdgeCount ); // 길이 0 모서리는 반대 모서리도 자신이라 경계가 아니다
         // 경계 모서리는 반대 방향 모서리가 없는 것이다. 시작 정점에서 끝 정점으로 잇는다.
         unordered_map<uint32, uint32> mapNext;
         vector<uint32>                listStart;
@@ -260,8 +268,8 @@ namespace sw
         {
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                const uint32 from = listWelded[geometry._listIndex[triangle * 3 + corner]];
-                const uint32 to   = listWelded[geometry._listIndex[triangle * 3 + ( corner + 1 ) % 3]];
+                const uint32 from = listWelded[geometry.getCornerVertex( triangle, corner )];
+                const uint32 to   = listWelded[geometry.getCornerVertex( triangle, ( corner + 1 ) % 3 )];
                 if ( mapEdgeCount.find( GeometryCutInternal::makeEdgeKey( to, from ) ) != mapEdgeCount.end() )
                     continue;
                 if ( mapNext.find( from ) != mapNext.end() )
@@ -302,17 +310,10 @@ namespace sw
         uint32     cappedCount = 0;
         for ( const vector<uint32>& loop : listLoop )
         {
-            if ( pVertexOnSeam != nullptr )
-            {
-                bool bOnSeam = false;
-                for ( const uint32 vertex : loop )
-                {
-                    if ( vertex < pVertexOnSeam->size() && ( *pVertexOnSeam )[vertex] != 0 )
-                        bOnSeam = true;
-                }
-                if ( bOnSeam == false )
-                    continue;
-            }
+            const bool bOffSeam = pVertexOnSeam != nullptr && VectorUtil::containsIf( loop, [pVertexOnSeam]( uint32 vertex )
+            { return vertex < pVertexOnSeam->size() && ( *pVertexOnSeam )[vertex] != 0; } ) == false;
+            if ( bOffSeam )
+                continue;
             ++cappedCount;
             float3 center = float3::Zero;
             for ( const uint32 vertex : loop )
@@ -370,21 +371,11 @@ namespace sw
     {
         if ( geometry.getTriangleCount() == 0 )
             return false;
-        vector<uint32> listWelded;
-        GeometryCutInternal::makeWeldedVertexMap( geometry, listWelded );
         // 방향 있는 모서리가 각각 한 번, 그 반대가 한 번 있으면 감음까지 맞는 닫힌 면이다.
+        vector<uint32>                listWelded;
         unordered_map<uint64, uint32> mapEdgeCount;
-        for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
-        {
-            for ( uint32 corner = 0; corner < 3; ++corner )
-            {
-                const uint32 from = listWelded[geometry._listIndex[triangle * 3 + corner]];
-                const uint32 to   = listWelded[geometry._listIndex[triangle * 3 + ( corner + 1 ) % 3]];
-                if ( from == to )
-                    return false;
-                ++mapEdgeCount[GeometryCutInternal::makeEdgeKey( from, to )];
-            }
-        }
+        if ( GeometryCutInternal::countWeldedEdges( geometry, listWelded, mapEdgeCount ) )
+            return false;
         for ( const auto& [edgeKey, count] : mapEdgeCount )
         {
             const uint32 from              = static_cast<uint32>( edgeKey >> 32 );

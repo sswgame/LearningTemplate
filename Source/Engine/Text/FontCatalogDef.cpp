@@ -5,17 +5,10 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/XML/ReflectedXMLFile.h"
-#include "Engine/Text/GlyphAtlas.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
-
-namespace sw
-{
-} // namespace sw
 
 namespace sw
 {

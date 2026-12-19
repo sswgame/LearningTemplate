@@ -116,6 +116,8 @@ namespace sw
 
     private:
         void readRoot( const XMLNode& root, CharacterDataReader& reader );
+        /** @brief 루트를 읽고 @p pBones 가 있으면 본 이름을 대조합니다(두 읽기 입구가 `loadStaged` 로 부른다). */
+        void readLoaded( const XMLNode& root, const CharacterBoneArray* pBones, CharacterDataReader& reader );
 
     private:
         vector<BoneOverride> _listOverride;

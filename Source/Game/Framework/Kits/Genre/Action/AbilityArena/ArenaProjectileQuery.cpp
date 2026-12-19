@@ -32,7 +32,7 @@ namespace sw
             const bool           bLiveHostile = isHostileTeam( projectile._team, view._team ) && view._bAlive != SW_FALSE;
             if ( bLiveHostile == false || projectile.hasHit( ProjectileTargetID{ view._unitID } ) )
                 continue;
-            const float32 ratio = float3::computeClosestSegmentRatio( from, to, view._position._value );
+            const float32 ratio = float3::getClosestRatioOnSegment( view._position._value, from, to );
             const float3  point = from + segment * ratio;
             if ( float3::getDistance( point, view._position._value ) > reach || ratio >= hitRatio )
                 continue;

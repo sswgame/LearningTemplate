@@ -155,7 +155,7 @@ SW_TEST_CASE( AudioPauseTest, MusicFollowsItsBusInGamePause )
 {
     sw::test::OfflineAudioEngine offline;
     sw::AudioEngine&             engine = offline.getEngine();
-    sw::AudioMixerDef            mixer  = sw::AudioMixerDef::makeDefault();
+    sw::AudioMixerDef            mixer  = sw::test::OfflineAudioEngine::makeDefaultMixer();
     for ( sw::AudioBusDef& bus : mixer._listBus )
     {
         bus._bPlaysInGamePause = false;

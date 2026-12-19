@@ -27,7 +27,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
         UIModelScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~UIModelScreen() override;
 

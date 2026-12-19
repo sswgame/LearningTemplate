@@ -31,24 +31,15 @@ namespace sw
         bool _bPlanar{ SW_FALSE };
     };
 
-    /** @brief 대상(`<targets><item …/>`) 하나의 칸입니다. `bone` · `socket` · `object` 중 하나만 적는다(`RigAsset::parseTarget` 이 본다). */
+    /**
+     * @brief 대상(`<targets><item …/>`)에서 변환해 담는 칸입니다(오일러 → 쿼터니언, 광선 방향 정규화). 이름 · 따르는 곳 칸은 `RigTargetDef` 의 PROPERTY 다.
+     * @details `bone` · `socket` · `object` · `trace_from` 중 하나만 적는다(`RigAsset::parseTarget` 이 본다).
+     */
     REFLECT()
     struct SW_API RigTargetParams
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "name", Required )
-        hashed_string _name{};
-        PROPERTY( Name = "bone" )
-        hashed_string _bone{};
-        PROPERTY( Name = "socket" )
-        hashed_string _socket{};
-        PROPERTY( Name = "object" )
-        hashed_string _object{};
-        PROPERTY( Name = "skeletalMesh" )
-        hashed_string _skeletalMesh{};
-        PROPERTY( Name = "space" )
-        hashed_string _space{};
         PROPERTY( Name = "translation", Units = m )
         float3 _translation{};
         PROPERTY( Name = "rotation" )
@@ -400,35 +391,19 @@ namespace sw
     // ---- 2 차 동작 노드(RigSecondaryNodes.cpp)
 
     /**
-     * @brief 스프링 사슬(`SpringChain`)의 칸입니다. 본 목록(`bones`) · 충돌체(`colliders`) · 관절마다 물성(`joints`)은 노드가 푼다.
-     * @details `gravity` 는 적었는지가 뜻(월드 중력 덮어쓰기)이라 노드가 손으로 읽는다.
+     * @brief 스프링 사슬(`SpringChain`)에서 물성 밖의 칸입니다. 물성 칸은 `RigSpringSettings` 의 PROPERTY 이고 같은 요소에서 함께 읽는다.
+     * @details 본 목록(`bones`) · 충돌체(`colliders`) · 관절마다 물성(`joints`)은 노드가 푼다. `gravity` 는 적었는지가 뜻(월드 중력 덮어쓰기)이라 노드가 손으로 읽는다.
      */
     REFLECT()
     struct SW_API RigSpringChainParams
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "stiffness", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _stiffness{ RigSpringSettings{}._stiffness };
-        PROPERTY( Name = "damping", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _damping{ RigSpringSettings{}._damping };
-        PROPERTY( Name = "axis_pull", Min = 0.0, Units = "m/s" )
-        float32 _axisPull{ RigSpringSettings{}._axisPull };
-        PROPERTY( Name = "gravity_scale" )
-        float32 _gravityScale{ RigSpringSettings{}._gravityScale };
-        PROPERTY( Name = "particle_radius", Min = 0.0, Units = m )
-        float32 _particleRadius{ RigSpringSettings{}._particleRadius };
-        PROPERTY( Min = 0.0001, Units = s )
-        Duration _fixedStep{ Duration::fromSeconds( RigSpringSettings{}._fixedStep ) };
-        PROPERTY( Name = "max_substeps", Min = 1 )
-        uint32 _maxSubsteps{ RigSpringSettings{}._maxSubStep };
-        PROPERTY( Name = "teleport_distance", Min = 0.0, Units = m )
-        float32 _teleportDistance{ RigSpringSettings{}._teleportDistance };
         PROPERTY( Name = "use_shared_colliders" )
         bool _bUseSharedColliders{ false };
     };
 
-    /** @brief 스프링 충돌체(`<colliders><item …/>`) 하나의 칸입니다. `bone` · `target` 중 하나만 적는다(노드가 본다). */
+    /** @brief 스프링 충돌체(`<colliders><item …/>`)가 붙을 곳입니다. `bone` · `target` 중 하나만 적는다(노드가 본다). 모양 칸은 `RigSpringCollider` 의 PROPERTY 다. */
     REFLECT()
     struct SW_API RigSpringColliderParams
     {
@@ -438,32 +413,6 @@ namespace sw
         hashed_string _bone{};
         PROPERTY( Name = "target" )
         hashed_string _target{};
-        PROPERTY( Name = "shape", Required )
-        RigSpringColliderShape _shape{ RigSpringColliderShape::Sphere };
-        PROPERTY( Name = "a", Units = m )
-        float3 _a{};
-        PROPERTY( Name = "b", Units = m )
-        float3 _b{};
-        PROPERTY( Name = "radius", Required, Min = 0.0, Units = m )
-        float32 _radius{ 0.0f };
-    };
-
-    /** @brief 입자 하나의 물성(`<joints><item …/>`)입니다. 적지 않은 칸은 사슬 값이다 — 노드가 사슬 값으로 채운 뒤 읽는다. */
-    REFLECT()
-    struct SW_API RigSpringJointParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "stiffness", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _stiffness{ 0.0f };
-        PROPERTY( Name = "axis_pull", Min = 0.0, Units = "m/s" )
-        float32 _axisPull{ 0.0f };
-        PROPERTY( Name = "damping", Min = 0.0, Max = 1.0, Units = ratio )
-        float32 _damping{ 0.0f };
-        PROPERTY( Name = "gravity" )
-        float3 _gravity{};
-        PROPERTY( Name = "radius", Min = 0.0, Units = m )
-        float32 _radius{ 0.0f };
     };
 
     /** @brief 포즈 구동(`PoseDriver`)의 칸입니다. 포즈 목록(`poses`)은 노드가 푼다. */

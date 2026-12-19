@@ -150,7 +150,7 @@ namespace sw
         AudioPlayingID postEvent( const hashed_string& eventName, AudioEmitterID emitterID = AudioEmitterID{} );
         /**
          * @brief 클립을 버스 하나로 재생합니다. 클립이 캐시에 없으면 디코드를 요청하고, 준비되면 시작합니다.
-         * @param bus 비었거나 모르는 이름이면 `sfx` 입니다.
+         * @param bus 비었으면 `sfx` 입니다. 지금 그래프에 없는 이름이면 오류를 남기고 내지 않는다(`resolveBusIndex`).
          * @return 재생 id 입니다. 경로가 비었으면 0 입니다.
          */
         AudioPlayingID playClip( const hashed_string& path, const hashed_string& bus, const AudioClipPlayParams& params );
@@ -330,6 +330,16 @@ namespace sw
             uint32                              _index{ 0 };    ///< 리스너 번호다.
             CommandKind                         _type{ CommandKind::PlayClip };
             bool                                _bFlag{ false }; ///< 음소거, 솔로, 일시정지 플래그다.
+
+            /** @brief 종류 @p type 의 빈 명령입니다. 쓰는 칸은 부르는 쪽이 채웁니다. */
+            static Command make( CommandKind type )
+            {
+                Command command;
+                command._type = type;
+                return command;
+            }
+            /** @brief 재생 id 를 받는 명령인지입니다(`pushCommand` 가 매긴다). */
+            bool startsPlayback() const;
         };
 
         /** @brief 오디오 스레드가 놓지 않고 게임 스레드로 돌려보내는 객체입니다(마지막 참조면 해제가 힙 · 소멸자를 돈다). */
@@ -434,10 +444,11 @@ namespace sw
         void sweepRemovedEmitters();
         /** @brief 게임 스레드가 읽을 상태를 게시합니다. */
         void publishState( uint32 realCount, uint32 virtualCount );
-        /** @brief 명령을 쌓습니다. */
-        void pushCommand( Command&& command );
-        /** @brief 재생 명령을 쌓고 재생 id 를 매겨 돌려줍니다(id 는 대기 목록에 넣는 잠금 안에서 매긴다 — 큐 순서 = id 순서). */
-        AudioPlayingID pushPlayCommand( Command&& command );
+        /**
+         * @brief 명령을 쌓습니다. 재생 명령(`Command::startsPlayback`)이면 재생 id 를 매겨 돌려주고, 아니면 빈 id 입니다.
+         * @details id 는 대기 목록에 넣는 잠금 안에서 매긴다(큐 순서 = id 순서).
+         */
+        AudioPlayingID pushCommand( Command&& command );
         /**
          * @brief 이벤트 라이브러리를 검사하고 맞으면 표에 넣습니다(`loadEventLibrary` 의 잠금 안 부분). 오류는 @p outListError 에 모으고, 넣었으면 @p outLibrary 가 그 라이브러리입니다.
          * @details 로그 · 클립 요청 · 명령은 부르는 쪽이 잠금을 놓은 뒤에 한다(잠금은 잎 잠금, 결정 5-3).

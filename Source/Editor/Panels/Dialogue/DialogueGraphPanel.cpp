@@ -198,13 +198,14 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "AddNodeTip" ) );
             if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##dialogueAddNode" ) )
             {
-                for ( const DialogueNodeInfo& info : kArrDialogueNodeInfo )
+                for ( const DialogueAssetNodeKind kind : EnumRange<DialogueAssetNodeKind>{} )
                 {
+                    const DialogueNodeInfo& info = kArrDialogueNodeInfo[kind];
                     if ( info._bAddable == false )
                         continue;
                     if ( EditorWidgets::drawMenuItem( { info._pName } ) )
                     {
-                        addNode( info._type );
+                        addNode( kind );
                         DialogueGraphEditModel::commitNodeAdded( getDocumentEditRecorder() );
                     }
                     EditorAutomationMarks::recordFormat( "dialogueGraph.add.%#", info._pName );
@@ -294,10 +295,11 @@ namespace sw::editor
 
         // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 오른쪽 클릭한 위치에 놓는다.
         vector<EditorGraphNodeKind> listKind;
-        for ( const DialogueNodeInfo& info : kArrDialogueNodeInfo )
+        for ( const DialogueAssetNodeKind kind : EnumRange<DialogueAssetNodeKind>{} )
         {
+            const DialogueNodeInfo& info = kArrDialogueNodeInfo[kind];
             if ( info._bAddable )
-                listKind.push_back( EditorGraphNodeKind{ info._pName, "Dialogue", static_cast<uint32>( info._type ) } );
+                listKind.push_back( EditorGraphNodeKind{ info._pName, "Dialogue", static_cast<uint32>( kind ) } );
         }
         uint32 kindID{ 0 };
         float2 canvasPosition{};

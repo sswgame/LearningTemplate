@@ -37,7 +37,7 @@ namespace sw
                     {
                         Widget* pLabel = widget.getTree()->findWidgetByName( widget.getAccessibleLabelledBy() );
                         if ( pLabel != nullptr )
-                            info._name = collectLabelOf( *pLabel );
+                            info._name = UIAccessibilitySnapshot::collectLabel( *pLabel );
                     }
                     // 적어 둔 이름은 키이거나 원문이다 — 읽을 때 푼다(글 위젯의 보이는 글은 이미 푼 것이라 다시 풀지 않는다).
                     if ( info._name.empty() == false && info._name == widget.getAccessibleName() )
@@ -72,13 +72,6 @@ namespace sw
                 {
                     visit( *pPanel->getChild( childIndex ), nodeIndex, screen, focusedWidget, inoutSnapshot );
                 }
-            }
-
-            static string collectLabelOf( Widget& root )
-            {
-                string label;
-                appendLabel( root, label );
-                return label;
             }
 
             /**
@@ -152,6 +145,62 @@ namespace sw
         return found;
     }
 
+    optional<uint32> UIAccessibilitySnapshot::findChild( const optional<uint32>& parent, bool bFirst ) const
+    {
+        optional<uint32> found;
+        for ( size_t index = 0; index < _listNode.size(); ++index )
+        {
+            if ( _listNode[index]._parent != parent )
+                continue;
+            found = static_cast<uint32>( index );
+            if ( bFirst )
+                break;
+        }
+        return found;
+    }
+
+    optional<uint32> UIAccessibilitySnapshot::findSibling( uint32 node, bool bForward ) const
+    {
+        const optional<uint32>& parent = _listNode[node]._parent;
+        if ( bForward )
+        {
+            for ( size_t index = size_t{ node } + 1; index < _listNode.size(); ++index )
+            {
+                if ( _listNode[index]._parent == parent )
+                    return static_cast<uint32>( index );
+            }
+            return nullopt;
+        }
+        for ( uint32 index = node; index > 0; --index )
+        {
+            if ( _listNode[index - 1u]._parent == parent )
+                return index - 1u;
+        }
+        return nullopt;
+    }
+
+    vector<uint32> UIAccessibilitySnapshot::collectChildren( const optional<uint32>& parent ) const
+    {
+        vector<uint32> listChild;
+        for ( size_t index = 0; index < _listNode.size(); ++index )
+        {
+            if ( _listNode[index]._parent == parent )
+                listChild.push_back( static_cast<uint32>( index ) );
+        }
+        return listChild;
+    }
+
+    uint32 UIAccessibilitySnapshot::findIndexInParent( uint32 node ) const
+    {
+        const optional<uint32>& parent = _listNode[node]._parent;
+        uint32                  count  = 0;
+        for ( uint32 index = 0; index < node; ++index )
+        {
+            count += _listNode[index]._parent == parent ? 1u : 0u;
+        }
+        return count;
+    }
+
     void UIAccessibilitySnapshot::appendTree( const WidgetTree& tree, uint32 screen, WidgetID focusedWidget, UIAccessibilitySnapshot& inoutSnapshot )
     {
         Widget* pRoot = tree.getRoot();
@@ -162,6 +211,8 @@ namespace sw
     string UIAccessibilitySnapshot::collectLabel( Widget& root )
     {
         // 글 위젯이 자기 이름을 알려 주는 쪽이 `describeAccessible` 이라 같은 길로 읽는다(리치 텍스트 표기도 벗겨진다).
-        return UIAccessibilityTreeInternal::collectLabelOf( root );
+        string label;
+        UIAccessibilityTreeInternal::appendLabel( root, label );
+        return label;
     }
 } // namespace sw

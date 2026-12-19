@@ -33,7 +33,6 @@
 
 namespace sw
 {
-    struct ConditionEntry;
     class GameplayContext;
 
     /** @brief 인자 없는 조건 · 동작의 칸입니다. */
@@ -127,16 +126,14 @@ namespace sw
         Divide
     };
 
-    /** @brief 명령 하나입니다. 호출이면 함수와 인자, 호출 자리 번호, 수이면 값을 씁니다. */
+    /** @brief 명령 하나입니다. 호출이면 함수와 호출 자리 번호, 수이면 값을 씁니다. 호출의 인자 · 등록 줄은 `ConditionExpr::_listArgs[_callIndex]` 가 쥔다. */
     struct ConditionInstruction
     {
-        float64               _number{ 0.0 };
-        ConditionFunction     _function{ nullptr };
-        const ConditionEntry* _pEntry{ nullptr }; ///< 호출의 등록 줄 — 세대가 바뀌면 살아 있는지 본다(가리키기만 한다)
-        const void*           _pArgs{ nullptr };
-        uint32                _callIndex{ 0 }; ///< 식 안 호출의 글 순서(0 부터). 평가가 씨앗에 섞는다(`GameplayContext::mixCallSeed`)
-        ConditionOpCode       _opCode{ ConditionOpCode::PushNumber };
-        CompareOp             _compare{ CompareOp::Equal }; ///< `Compare` 명령의 비교
+        float64           _number{ 0.0 };
+        ConditionFunction _function{ nullptr };
+        uint32            _callIndex{ 0 }; ///< 식 안 호출의 글 순서(0 부터)이자 `_listArgs` 색인. 평가가 씨앗에 섞는다(`GameplayContext::mixCallSeed`)
+        ConditionOpCode   _opCode{ ConditionOpCode::PushNumber };
+        CompareOp         _compare{ CompareOp::Equal }; ///< `Compare` 명령의 비교
     };
 
     /**
@@ -188,7 +185,7 @@ namespace sw
             for ( const ConditionInstruction& instruction : _listInstruction )
             {
                 if ( instruction._opCode == ConditionOpCode::Call )
-                    visit( instruction._function, instruction._pArgs );
+                    visit( instruction._function, _listArgs[instruction._callIndex].get() );
             }
         }
 

@@ -85,15 +85,24 @@ namespace sw
                 return false;
             }
 
-            /** @brief 인자 오류(서식 글)입니다. 첫 오류만 남기고, 구문은 맞으므로 계속 훑습니다. */
+            /** @brief `fail` 의 서식 판입니다(`%#` 자리, 256 바이트에서 자른다). */
+            template <typename... Args>
+            bool failFormat( string_view format, Args&&... args )
+            {
+                fixed_string<constant::buffer::kMax256> reason;
+                reason.assignFormatTruncated( format, std::forward<Args>( args )... );
+                return fail( reason );
+            }
+
+            /** @brief 인자 오류입니다(`%#` 서식, 256 바이트에서 자른다). 구문은 맞으므로 계속 훑습니다. 첫 오류만 남긴다. */
             template <typename... Args>
             void recordArgumentError( string_view format, Args&&... args )
             {
                 if ( _error.empty() == false )
                     return;
-                StringBuilder<constant::buffer::kMax256> message;
-                message.appendFormat( format, std::forward<Args>( args )... );
-                _error = string( message.view() );
+                fixed_string<constant::buffer::kMax256> reason;
+                reason.assignFormatTruncated( format, std::forward<Args>( args )... );
+                _error = string( reason.c_str() );
             }
 
             static bool isNameCharacter( utf8 character )
@@ -248,11 +257,7 @@ namespace sw
                     return fail( "'}' expected after argument style" );
                 const bool bKnownType = type == "number" || type == "date" || type == "time";
                 if ( bKnownType == false )
-                {
-                    fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "unknown argument type '%#'", type );
-                    return fail( message );
-                }
+                    return failFormat( "unknown argument type '%#'", type );
                 if ( bEmit && _mode == TextParseMode::Rebuild )
                     outText.append( _cursor.sliceFrom( openPosition ) );
                 else if ( bEmit && _mode == TextParseMode::Format )
@@ -308,18 +313,10 @@ namespace sw
                     PluralCategory category{ PluralCategory::Other };
                     const bool     bUnknownPluralKeyword = bPlural && bExact == false && CultureInfo::tryParsePluralKeyword( selector, category ) == false;
                     if ( bUnknownPluralKeyword )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "unknown plural keyword '%#'", selector );
-                        return fail( message );
-                    }
+                        return failFormat( "unknown plural keyword '%#'", selector );
                     _cursor.skipSpace();
                     if ( _cursor.consume( '{' ) == false )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "'{' expected after keyword '%#'", selector );
-                        return fail( message );
-                    }
+                        return failFormat( "'{' expected after keyword '%#'", selector );
                     listSelector.push_back( string( selector ) );
                     listBodyStart.push_back( _cursor.getPosition() );
                     if ( bRebuild )

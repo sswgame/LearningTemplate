@@ -72,8 +72,7 @@ namespace sw
 
     void RagdollComponent::onAnimationMeshDetached( SkeletalMeshComponent& unit )
     {
-        if ( _pUnit == &unit )
-            _pUnit = nullptr;
+        _phaseTaskLink.onMeshDetached( unit );
     }
 
     RagdollComponent::RagdollComponent()
@@ -98,7 +97,7 @@ namespace sw
         , _listDetachedBone{}
         , _physicsPose{}
         , _boneNameSkeletonID{}
-        , _pUnit{ nullptr }
+        , _phaseTaskLink{}
         , _assetReload{}
         , _flinchLayer{}
         , _partialWeight{ 1.0f }
@@ -167,8 +166,8 @@ namespace sw
         // 떼어 낸 바디(절단)는 되돌릴 길이 없다 — 물리 에셋을 다시 읽고 다음 물리 프레임이 바디를 키네마틱으로 다시 세운다(`onPhysicsFrameBegin` 의 다시 짓기).
         if ( _ragdoll.isEmpty() == false )
             loadAsset();
-        if ( _pUnit != nullptr )
-            _pUnit->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         return SpawnStateReset::Reset;
     }
 
@@ -176,11 +175,7 @@ namespace sw
     {
         if ( io.isWriting() )
         {
-            bool bResting = _state == RagdollState::Animated && _flinchLayer.has_value() == false && _bGettingUp == false;
-            for ( const float32 reactionTime : _listReactionTime )
-            {
-                bResting = bResting && reactionTime <= 0.0f;
-            }
+            const bool bResting = isAnimationActive() == false && _bGettingUp == false;
             if ( bResting )
                 return; // 서 있고 맞은 적도 없는 몸은 실을 것이 없다
         }
@@ -247,8 +242,8 @@ namespace sw
         _listPartialMask      = std::move( listPartialMask );
         _blendBackElapsed     = blendBackElapsed;
         _listBlendStartWeight = std::move( listBlendStart );
-        if ( _pUnit != nullptr )
-            _pUnit->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     void RagdollComponent::setPhysicsAssetPath( string_view path )
@@ -270,33 +265,32 @@ namespace sw
     void RagdollComponent::requirePhysicsBones()
     {
         _boneRequirement.reset();
-        if ( _pUnit == nullptr || _asset == nullptr )
+        if ( _phaseTaskLink.findSkeletalMesh() == nullptr || _asset == nullptr )
             return;
         vector<hashed_string> listBone;
         for ( const PhysicsAssetBodyDef& body : _asset->_listBody )
         {
             listBone.push_back( body._bone );
         }
-        _boneRequirement = _pUnit->requireBones( std::move( listBone ) );
+        _boneRequirement = _phaseTaskLink.findSkeletalMesh()->requireBones( std::move( listBone ) );
     }
 
     void RagdollComponent::linkToUnit()
     {
         GameObject*            pOwner = getOwner();
         SkeletalMeshComponent* pUnit  = findSiblingComponent<SkeletalMeshComponent>();
-        if ( pUnit != nullptr && pUnit == _pUnit )
+        if ( pUnit != nullptr && pUnit == _phaseTaskLink.findSkeletalMesh() )
             return;
         unlinkFromUnit();
-        _pUnit = pUnit;
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&RagdollComponent::isAnimationActive, &RagdollComponent::getPoseAccess, &RagdollComponent::runAnimationPhase>()
                 .withFinish<&RagdollComponent::finishAnimationFrame>()
                 .withMeshDetached<&RagdollComponent::onAnimationMeshDetached>();
-        if ( _pUnit != nullptr )
+        _phaseTaskLink.link( pUnit, kPhaseTask, *this );
+        if ( pUnit != nullptr )
         {
-            _phaseTaskRegistration = _pUnit->registerAnimationPhaseTask( kPhaseTask, *this );
             // 키네마틱 바디가 히트 존이다(맞은 영역 · 머리 맞힘) — 화면 밖에서 낡은 포즈를 따르면 맞음 판정이 틀린다.
-            (void)_pUnit->validateBonesWhenNotRendered( "RagdollComponent" );
+            (void)pUnit->validateBonesWhenNotRendered( "RagdollComponent" );
         }
         else
         {
@@ -307,10 +301,8 @@ namespace sw
 
     void RagdollComponent::unlinkFromUnit()
     {
-        if ( _pUnit != nullptr )
-            _phaseTaskRegistration.reset();
+        _phaseTaskLink.unlink();
         _boneRequirement.reset();
-        _pUnit = nullptr;
     }
 
     void RagdollComponent::refreshBoneNames( const Skeleton& skeleton )
@@ -327,9 +319,13 @@ namespace sw
 
     PhysicsSkeletonView RagdollComponent::makeSkeletonView( const SkeletalMeshComponent& unit ) const
     {
-        const vector<int32>&    listParent = unit.getSkeleton().getParentIndices();
-        const vector<float4x4>& listModel  = unit.getModelSpaceTransforms();
-        PhysicsSkeletonView     view;
+        return makeSkeletonView( unit, unit.getModelSpaceTransforms() );
+    }
+
+    PhysicsSkeletonView RagdollComponent::makeSkeletonView( const SkeletalMeshComponent& unit, const vector<float4x4>& listModel ) const
+    {
+        const vector<int32>& listParent = unit.getSkeleton().getParentIndices();
+        PhysicsSkeletonView  view;
         view._listBoneName       = span<const hashed_string>{ _listBoneName.data(), _listBoneName.size() };
         view._listParentIndex    = span<const int32>{ listParent.data(), listParent.size() };
         view._listModelSpaceBone = span<const float4x4>{ listModel.data(), listModel.size() };
@@ -452,17 +448,17 @@ namespace sw
         if ( bodyIndex.has_value() && impulse.getLengthSquared() > 0.0f )
             _listPendingImpulse.push_back( PendingImpulse{ impulse, float3{}, *bodyIndex } );
         suspendController();
-        if ( _pUnit != nullptr )
-            _pUnit->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     void RagdollComponent::startPartialRagdoll( float32 weight )
     {
-        const bool bHasBodies = _pUnit != nullptr && _asset != nullptr;
+        const bool bHasBodies = _phaseTaskLink.findSkeletalMesh() != nullptr && _asset != nullptr;
         if ( _state == RagdollState::Ragdoll || bHasBodies == false )
             return;
         const hashed_string&   rootBone  = _asset->_partialRootBone; // 에셋 칸 — 바디가 있는 뼈다(PhysicsAsset::validate)
-        const optional<uint32> boneIndex = _pUnit->getSkeleton().findBoneIndex( rootBone );
+        const optional<uint32> boneIndex = _phaseTaskLink.findSkeletalMesh()->getSkeleton().findBoneIndex( rootBone );
         const optional<uint32> bodyIndex = ( boneIndex.has_value() && *boneIndex < _ragdoll._listBodyOfBone.size() ) ? _ragdoll._listBodyOfBone[*boneIndex] : nullopt;
         if ( bodyIndex.has_value() == false )
         {
@@ -474,7 +470,7 @@ namespace sw
         markSubtree( *bodyIndex, _listPartialMask );
         _partialWeight = MathUtil::saturate( weight );
         _state         = RagdollState::Partial;
-        _pUnit->markPoseDirty();
+        _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     void RagdollComponent::stopPartialRagdoll()
@@ -501,8 +497,8 @@ namespace sw
             if ( listMask[body] == SW_TRUE )
                 _listReactionTime[body] = _hitReaction.toSecondsFloat32(); // 남은 시간은 float 누적기다
         }
-        if ( _pUnit != nullptr )
-            _pUnit->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     void RagdollComponent::onRegister( GameObjectManager& manager )
@@ -666,27 +662,18 @@ namespace sw
         Pose& pose = unit.getLocalPose();
         // 파워드 래그돌의 목표는 섞기 전의 애니메이션 포즈다. 섞은 뒤의 모델 공간 행렬은 물리 자세라, 그것을 쫓는 모터는 아무 일도 하지 않는다.
         if ( _poweredMaxTorque > 0.0f && _state == RagdollState::Ragdoll )
-        {
-            _listAnimationModel.resize( boneCount );
-            for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
-            {
-                const int32    parent          = listParent[boneIndex];
-                const float4x4 local           = pose.getBoneTransform( boneIndex ).toMatrix();
-                _listAnimationModel[boneIndex] = parent < 0 ? local : local * _listAnimationModel[static_cast<size_t>( parent )];
-            }
-        }
+            pose.computeModelSpace( listParent, _listAnimationModel );
         Pose::blendMasked( pose, _physicsPose, 1.0f, _listBoneWeight.data(), pose );
     }
 
     bool RagdollComponent::startGetUp()
     {
-        GameObject*                pOwner                  = getOwner();
-        SceneComponent*            pRoot                   = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent*            pRoot                   = findOwnerScene();
         SkeletalAnimatorComponent* pAnimator               = findSiblingComponent<SkeletalAnimatorComponent>();
-        const bool                 bCannotApplyPhysicsPose = _state != RagdollState::Ragdoll || _bHasPhysicsPose == false || _pUnit == nullptr || pRoot == nullptr || pAnimator == nullptr;
+        const bool                 bCannotApplyPhysicsPose = _state != RagdollState::Ragdoll || _bHasPhysicsPose == false || _phaseTaskLink.findSkeletalMesh() == nullptr || pRoot == nullptr || pAnimator == nullptr;
         if ( bCannotApplyPhysicsPose )
             return false;
-        const Skeleton& skeleton  = _pUnit->getSkeleton();
+        const Skeleton& skeleton  = _phaseTaskLink.findSkeletalMesh()->getSkeleton();
         const uint32    boneCount = skeleton.getBoneCount();
         if ( _listPhysicsModel.size() != boneCount )
             return false;
@@ -700,7 +687,7 @@ namespace sw
         const optional<uint32> upperBone = _asset != nullptr ? skeleton.findBoneIndex( _asset->_partialRootBone ) : nullopt;
         if ( pelvisBone < 0 || upperBone.has_value() == false )
             return false;
-        const float4x4      oldUnitWorld  = _pUnit->getWorldMatrix();
+        const float4x4      oldUnitWorld  = _phaseTaskLink.findSkeletalMesh()->getWorldMatrix();
         const float4x4      pelvisWorld   = _listPhysicsModel[static_cast<size_t>( pelvisBone )] * oldUnitWorld;
         const float4x4      upperWorld    = _listPhysicsModel[*upperBone] * oldUnitWorld;
         const float3        pelvisForward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pelvisWorld );
@@ -739,7 +726,7 @@ namespace sw
         pRoot->setLocalRotation( rotation.getEulerAngles() );
 
         // 래그돌 자세를 새 오브젝트 위치 기준으로 옮겨 둔다. 그 자세에서 클립으로 섞는다.
-        const float4x4 newUnitInverse = _pUnit->getWorldMatrix().inverse();
+        const float4x4 newUnitInverse = _phaseTaskLink.findSkeletalMesh()->getWorldMatrix().inverse();
         for ( float4x4& model : _listPhysicsModel )
         {
             model = model * oldUnitWorld * newUnitInverse;
@@ -750,7 +737,7 @@ namespace sw
         _bGettingUp       = true;
         (void)pAnimator->crossfade( clipName, LoopMode::Once, Duration::zero() );
         _controllerSuspension.reset();
-        _pUnit->markPoseDirty();
+        _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         return true;
     }
 
@@ -763,7 +750,7 @@ namespace sw
             return;
         }
         IPhysicsScene3D* pScene = physics.getScene3D();
-        if ( pScene == nullptr || _pUnit == nullptr )
+        if ( pScene == nullptr || _phaseTaskLink.findSkeletalMesh() == nullptr )
             return;
         if ( _assetReload.isStale() )
             loadAsset(); // 물리 에셋 파일을 고쳤다. 바디를 다시 만든다.
@@ -774,12 +761,12 @@ namespace sw
         }
         if ( _ragdoll.isEmpty() && _asset != nullptr )
         {
-            refreshBoneNames( _pUnit->getSkeleton() );
+            refreshBoneNames( _phaseTaskLink.findSkeletalMesh()->getSkeleton() );
             PhysicsRagdollParams params;
             params._pSettings = physics.findSettings();
             params._userData  = getOwner()->getObjectID();
             params._bodyType  = PhysicsBodyType::Kinematic;
-            if ( PhysicsRagdoll::create( *pScene, *_asset, makeSkeletonView( *_pUnit ), _pUnit->getWorldMatrix(), params, _ragdoll ) == false )
+            if ( PhysicsRagdoll::create( *pScene, *_asset, makeSkeletonView( *_phaseTaskLink.findSkeletalMesh() ), _phaseTaskLink.findSkeletalMesh()->getWorldMatrix(), params, _ragdoll ) == false )
             {
                 _asset = nullptr; // 같은 오류를 프레임마다 내지 않는다. 에셋을 고치면 다시 읽는다.
                 return;
@@ -826,7 +813,7 @@ namespace sw
         _listPendingImpulse.clear();
         // 코드가 오브젝트를 순간이동시켰다. 키네마틱 바디도 그 위치로 바로 옮긴다.
         if ( consumeTeleport() )
-            PhysicsRagdoll::driveToPose( *pScene, _ragdoll, makeSkeletonView( *_pUnit ), _pUnit->getWorldMatrix(), 0.0f );
+            PhysicsRagdoll::driveToPose( *pScene, _ragdoll, makeSkeletonView( *_phaseTaskLink.findSkeletalMesh() ), _phaseTaskLink.findSkeletalMesh()->getWorldMatrix(), 0.0f );
         drivePoweredMotors( *pScene );
     }
 
@@ -834,17 +821,12 @@ namespace sw
     {
         if ( _asset == nullptr )
             return; // 에셋을 읽지 못한 래그돌은 관절 설정(모터를 걸 Cone 관절)을 모른다
-        const size_t boneCount      = _pUnit->getSkeleton().getBoneCount();
+        const size_t boneCount      = _phaseTaskLink.findSkeletalMesh()->getSkeleton().getBoneCount();
         const bool   bHasTargetPose = _listAnimationModel.size() == boneCount && _listBoneName.size() == boneCount;
         const bool   bWantMotors    = _state == RagdollState::Ragdoll && _poweredMaxTorque > 0.0f && bHasTargetPose;
         if ( bWantMotors )
         {
-            const vector<int32>& listParent = _pUnit->getSkeleton().getParentIndices();
-            PhysicsSkeletonView  view;
-            view._listBoneName       = span<const hashed_string>{ _listBoneName.data(), _listBoneName.size() };
-            view._listParentIndex    = span<const int32>{ listParent.data(), listParent.size() };
-            view._listModelSpaceBone = span<const float4x4>{ _listAnimationModel.data(), _listAnimationModel.size() };
-            PhysicsRagdoll::driveToPoseWithMotors( scene, *_asset, _ragdoll, view, _pUnit->getWorldMatrix(), _poweredMaxTorque );
+            PhysicsRagdoll::driveToPoseWithMotors( scene, *_asset, _ragdoll, makeSkeletonView( *_phaseTaskLink.findSkeletalMesh(), _listAnimationModel ), _phaseTaskLink.findSkeletalMesh()->getWorldMatrix(), _poweredMaxTorque );
             _bMotorsDriven = true;
             return;
         }
@@ -852,7 +834,7 @@ namespace sw
         if ( _bMotorsDriven == false )
             return;
         _listAnimationModel.clear();
-        PhysicsRagdoll::driveToPoseWithMotors( scene, *_asset, _ragdoll, makeSkeletonView( *_pUnit ), _pUnit->getWorldMatrix(), 0.0f );
+        PhysicsRagdoll::driveToPoseWithMotors( scene, *_asset, _ragdoll, makeSkeletonView( *_phaseTaskLink.findSkeletalMesh() ), _phaseTaskLink.findSkeletalMesh()->getWorldMatrix(), 0.0f );
         _bMotorsDriven = false;
     }
 
@@ -863,15 +845,15 @@ namespace sw
         const uint32           stepIndex        = context.getStepIndex();
         const uint32           stepCount        = context.getStepCount();
         IPhysicsScene3D*       pScene           = physics.findScene3D();
-        const bool             bNoRagdollBodies = pScene == nullptr || _ragdoll.isEmpty() || _pUnit == nullptr;
+        const bool             bNoRagdollBodies = pScene == nullptr || _ragdoll.isEmpty() || _phaseTaskLink.findSkeletalMesh() == nullptr;
         if ( bNoRagdollBodies )
             return;
         const size_t            bodyCount = _ragdoll._listBody.size();
-        const vector<float4x4>& listModel = _pUnit->getModelSpaceTransforms();
+        const vector<float4x4>& listModel = _phaseTaskLink.findSkeletalMesh()->getModelSpaceTransforms();
         if ( stepIndex == 0 )
         {
             // 이번 프레임의 포즈가 키네마틱 바디의 목표다. 현재 바디 위치에서 프레임의 스텝 수로 나눠 간다(밀린 동적 바디가 그 속도를 받는다).
-            const float4x4 unitWorld = _pUnit->getWorldMatrix();
+            const float4x4 unitWorld = _phaseTaskLink.findSkeletalMesh()->getWorldMatrix();
             for ( size_t body = 0; body < bodyCount; ++body )
             {
                 const size_t boneIndex = static_cast<size_t>( _ragdoll._listBoneIndex[body] );
@@ -902,7 +884,7 @@ namespace sw
     {
         ScenePhysicsSubsystem& physics                 = context.getPhysics();
         IPhysicsScene3D*       pScene                  = physics.findScene3D();
-        const bool             bNoRagdollBodiesToBlend = pScene == nullptr || _ragdoll.isEmpty() || _pUnit == nullptr;
+        const bool             bNoRagdollBodiesToBlend = pScene == nullptr || _ragdoll.isEmpty() || _phaseTaskLink.findSkeletalMesh() == nullptr;
         if ( bNoRagdollBodiesToBlend )
             return;
         // 돌아가는 동안은 시작할 때의 래그돌 자세를 그대로 둔다(바디는 이미 애니메이션을 따른다).
@@ -918,8 +900,8 @@ namespace sw
             _bHasPhysicsPose = false;
             return;
         }
-        _listPhysicsModel.resize( _pUnit->getSkeleton().getBoneCount() );
-        PhysicsRagdoll::readBoneTransforms( *pScene, _ragdoll, makeSkeletonView( *_pUnit ), _pUnit->getWorldMatrix(),
+        _listPhysicsModel.resize( _phaseTaskLink.findSkeletalMesh()->getSkeleton().getBoneCount() );
+        PhysicsRagdoll::readBoneTransforms( *pScene, _ragdoll, makeSkeletonView( *_phaseTaskLink.findSkeletalMesh() ), _phaseTaskLink.findSkeletalMesh()->getWorldMatrix(),
                                             span<float4x4>{ _listPhysicsModel.data(), _listPhysicsModel.size() } );
         _bHasPhysicsPose = true;
         if ( _state != RagdollState::Ragdoll )

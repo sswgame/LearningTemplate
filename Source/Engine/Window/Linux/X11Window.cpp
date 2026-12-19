@@ -58,18 +58,57 @@ namespace sw
         /** @brief 속성 형식(비트) — 원자 목록은 32, 글은 8 이다. */
         constexpr int32 kAtomPropertyFormat = 32;
         constexpr int32 kTextPropertyFormat = 8;
-        /** @brief `XGetWindowProperty` 의 delete 인자 — 읽은 목록 속성은 지운다(다음 놓기가 낡은 값을 읽지 않는다). */
-        constexpr int32 kDeletePropertyAfterRead = 1;
-        /** @brief 클립보드 주인에게 변환을 청한 뒤 답(`SelectionNotify`)을 기다리는 한 번의 길이(ms)입니다. */
-        constexpr int32 kClipboardPollMs = 10;
-        /** @brief 위 기다림의 최대 횟수입니다. 붙여넣기 한 번이 메인 스레드를 최대 200 ms 멈춘다(GLFW · SDL 도 같은 동기 대기다). */
-        constexpr int32 kClipboardPollCount = 20;
+        /** @brief X 서버 쪽 답(클립보드 `SelectionNotify` · 창 관리자의 속성 알림)을 기다리며 연결을 살피는 한 번의 길이(ms)입니다. */
+        constexpr int32 kEventPollMs = 10;
         /** @brief 클립보드 속성을 한 번에 읽는 최대 길이(32 비트 단위)입니다. 받기 한도(`GenericWindow::kClipboardMaxBytes`)와 같은 바이트다. */
         constexpr int64 kClipboardMaxLongs = static_cast<int64>( GenericWindow::kClipboardMaxBytes / 4 );
         /** @brief INCR 로 보내는 중 상대가 다음 조각을 청하지 않고 기다려 주는 시간입니다. 넘으면 상대가 사라진 것으로 보고 건을 버린다. */
         constexpr Duration kClipboardIncrIdle = Duration::fromSeconds( 10 );
         /** @brief 동시에 보내는 INCR 건의 상한입니다. 건마다 글 전체를 복사해 들므로, 요청을 거듭 보내는 상대가 메모리를 끝없이 늘리지 못하게 한다. */
         constexpr size_t kClipboardIncrMaxTransfers = 8;
+
+        /** @brief `XGetWindowProperty` 로 읽은 창 속성 하나입니다. 소멸자가 `XFree` 한다. 32 비트 형식은 Xlib 이 `long` 배열로 준다. */
+        struct X11Property
+        {
+            Atom           _type{ 0 };
+            int32          _format{ 0 };
+            unsigned long  _itemCount{ 0 };
+            unsigned long  _bytesAfter{ 0 };
+            unsigned char* _pData{ nullptr };
+            int32          _result{ 0 };
+
+            X11Property( Display* pDisplay, Window win, Atom property, long maxLength, bool bDelete, Atom requestedType )
+            {
+                _result = XGetWindowProperty( pDisplay, win, property, 0, maxLength, bDelete ? 1 : 0, requestedType, &_type, &_format, &_itemCount, &_bytesAfter, &_pData );
+            }
+            ~X11Property()
+            {
+                if ( _pData != nullptr )
+                    XFree( _pData );
+            }
+            X11Property( const X11Property& )            = delete;
+            X11Property& operator=( const X11Property& ) = delete;
+
+            /** @brief 읽었고(0 = Success, X11Headers 가 매크로를 지운다) 형식이 @p format 비트면 true 입니다. */
+            [[nodiscard]] bool hasFormat( int32 format ) const { return _result == 0 && _pData != nullptr && _format == format; }
+            /** @brief 8 비트 형식의 바이트입니다. */
+            [[nodiscard]] string_view getBytes() const { return string_view( reinterpret_cast<const utf8*>( _pData ), static_cast<size_t>( _itemCount ) ); }
+            /** @brief 32 비트 형식의 값입니다(`long` 배열). */
+            [[nodiscard]] const long* getLongs() const { return reinterpret_cast<const long*>( _pData ); }
+            /** @brief 원자 목록(32 비트 형식)에 @p atom 이 있으면 true 입니다. */
+            [[nodiscard]] bool containsAtom( Atom atom ) const
+            {
+                if ( hasFormat( kAtomPropertyFormat ) == false )
+                    return false;
+                const Atom* pAtom = reinterpret_cast<const Atom*>( _pData );
+                for ( unsigned long index = 0; index < _itemCount; ++index )
+                {
+                    if ( pAtom[index] == atom )
+                        return true;
+                }
+                return false;
+            }
+        };
 
         struct X11ErrorInternal
         {
@@ -115,19 +154,20 @@ namespace sw
             };
 
             /**
-             * @brief 창 @p win 에 온 @p eventType 이벤트 중 @p accept 가 받는 것 하나를 최대 `kClipboardPollMs` × `kClipboardPollCount` 동안 기다려 꺼냅니다.
+             * @brief 창 @p win 에 온 @p eventType 이벤트 중 @p accept 가 받는 것 하나를 최대 @p timeout 동안 `kEventPollMs` 씩 기다려 꺼냅니다.
              * @details 받지 않는 이벤트는 같은 종류여도 큐에 그대로 남아 `processMessages` 가 받는다(끌어 놓기의 `XdndSelection` 답을 클립보드 읽기가 먹지 않는다).
              */
             template <typename Accept>
-            static bool waitForEvent( Display* pDisplay, Window win, int32 eventType, XEvent& outEvent, const Accept& accept )
+            static bool waitForEvent( Display* pDisplay, Window win, int32 eventType, XEvent& outEvent, const Accept& accept, Duration timeout = GenericWindow::kClipboardReplyTimeout )
             {
                 EventMatch<Accept> match{ win, eventType, &accept };
-                for ( int32 attempt = 0; attempt < kClipboardPollCount; ++attempt )
+                const int64        pollCount = timeout.toMilliseconds() / kEventPollMs;
+                for ( int64 attempt = 0; attempt < pollCount; ++attempt )
                 {
                     if ( XCheckIfEvent( pDisplay, &outEvent, &EventMatch<Accept>::matches, reinterpret_cast<XPointer>( &match ) ) != 0 )
                         return true;
                     pollfd connection{ ConnectionNumber( pDisplay ), POLLIN, 0 };
-                    (void)poll( &connection, 1, kClipboardPollMs );
+                    (void)poll( &connection, 1, kEventPollMs );
                 }
                 return false;
             }
@@ -154,22 +194,16 @@ namespace sw
              */
             static bool takeProperty( Display* pDisplay, Window win, Atom property, Atom& outType, string& outBytes )
             {
-                int32       format     = 0;
-                uint64      itemCount  = 0;
-                uint64      bytesAfter = 0;
-                uint8*      pData      = nullptr;
-                const int32 result     = XGetWindowProperty( pDisplay, win, property, 0, kClipboardMaxLongs, 1, AnyPropertyType, &outType, &format, &itemCount, &bytesAfter, &pData );
-                const bool  bBytes     = format == 8 && pData != nullptr;
-                if ( result == 0 && bBytes )
-                    outBytes.assign( reinterpret_cast<const utf8*>( pData ), static_cast<size_t>( itemCount ) );
-                if ( pData != nullptr )
-                    XFree( pData );
-                if ( result != 0 )
+                const X11Property read( pDisplay, win, property, kClipboardMaxLongs, true, AnyPropertyType );
+                outType = read._type;
+                if ( read.hasFormat( kTextPropertyFormat ) )
+                    outBytes.assign( read.getBytes().data(), read.getBytes().size() );
+                if ( read._result != 0 )
                 {
-                    SW_LOG_WARNING_ID( "X11Window.ClipboardPropertyCouldNot", "Clipboard property could not be read (X error %#) - nothing pasted", result );
+                    SW_LOG_WARNING_ID( "X11Window.ClipboardPropertyCouldNot", "Clipboard property could not be read (X error %#) - nothing pasted", read._result );
                     return false;
                 }
-                if ( bytesAfter != 0 )
+                if ( read._bytesAfter != 0 )
                 {
                     SW_LOG_WARNING_ID( "X11Window.ClipboardPropertyTooLarge", "Clipboard text is larger than %# bytes - nothing pasted", static_cast<uint64>( GenericWindow::kClipboardMaxBytes ) );
                     return false;
@@ -180,87 +214,38 @@ namespace sw
 
         struct X11FrameExtentsInternal
         {
-            /** @brief 창 관리자가 `_NET_REQUEST_FRAME_EXTENTS` 에 답하기를 기다리는 한 번의 길이(ms)입니다. */
-            static constexpr int32 kPollMs = 10;
-            /** @brief 위 기다림의 최대 횟수입니다. 최대 500 ms 다(GLFW `glfwGetWindowFrameSize` 의 기다림과 같다). */
-            static constexpr int32 kPollCount = 50;
+            /** @brief 창 관리자가 `_NET_REQUEST_FRAME_EXTENTS` 에 답하기를 기다리는 한도입니다(GLFW `glfwGetWindowFrameSize` 의 기다림과 같다). */
+            static constexpr Duration kReplyTimeout = Duration::fromMilliseconds( 500 );
 
-            /** @brief `XCheckIfEvent` 가 찾는 속성 알림(창 · 속성)입니다. */
-            struct PropertyKey
-            {
-                Window _window;
-                Atom   _property;
-            };
-
-            static Bool isPropertyNotify( Display* pDisplay, XEvent* pEvent, XPointer pArgument )
-            {
-                (void)pDisplay;
-                const PropertyKey* pKey = reinterpret_cast<const PropertyKey*>( pArgument );
-                return pEvent->type == PropertyNotify && pEvent->xproperty.window == pKey->_window && pEvent->xproperty.atom == pKey->_property ? 1 : 0;
-            }
-
-            /** @brief 뿌리 창에 `_NET_SUPPORTING_WM_CHECK`(EWMH 창 관리자가 적는 창 ID)가 있으면 true 입니다. */
+            /** @brief 뿌리 창에 `_NET_SUPPORTING_WM_CHECK`(EWMH 창 관리자가 적는 창 ID)가 있으면 true 입니다. 없으면(Xvfb) 창 관리자에게 하는 요청은 성공해도 아무 일도 없다. */
             static bool hasEwmhWindowManager( Display* pDisplay, Window root )
             {
-                Atom        type       = 0;
-                int32       format     = 0;
-                uint64      itemCount  = 0;
-                uint64      bytesAfter = 0;
-                uint8*      pData      = nullptr;
-                const int32 result     = XGetWindowProperty( pDisplay, root, XInternAtom( pDisplay, "_NET_SUPPORTING_WM_CHECK", 0 ), 0, 1, 0, XA_WINDOW, &type, &format, &itemCount, &bytesAfter, &pData );
-                if ( pData != nullptr )
-                    XFree( pData );
-                return result == 0 && type == XA_WINDOW && itemCount == 1;
+                const X11Property read( pDisplay, root, XInternAtom( pDisplay, "_NET_SUPPORTING_WM_CHECK", 0 ), 1, false, XA_WINDOW );
+                return read._result == 0 && read._type == XA_WINDOW && read._itemCount == 1;
             }
 
             /** @brief 창 관리자가 `_NET_SUPPORTED` 에 `_NET_REQUEST_FRAME_EXTENTS` 를 적었으면 true 입니다. 적지 않은 관리자(WSLg 의 Weston XWM 등)에게는 청해도 답이 없다. */
             static bool supportsFrameExtentsRequest( Display* pDisplay, Window root )
             {
-                constexpr int64 kMaxAtomCount = 1024;
-                Atom            type          = 0;
-                int32           format        = 0;
-                uint64          itemCount     = 0;
-                uint64          bytesAfter    = 0;
-                uint8*          pData         = nullptr;
-                const Atom      wanted        = XInternAtom( pDisplay, "_NET_REQUEST_FRAME_EXTENTS", 0 );
-                const int32     result        = XGetWindowProperty( pDisplay, root, XInternAtom( pDisplay, "_NET_SUPPORTED", 0 ), 0, kMaxAtomCount, 0, XA_ATOM, &type, &format, &itemCount, &bytesAfter, &pData );
-                bool            bFound        = false;
-                const bool      bAtomList     = result == 0 && type == XA_ATOM;
-                if ( bAtomList && pData != nullptr )
-                {
-                    const Atom* pAtom = reinterpret_cast<const Atom*>( pData );
-                    for ( uint64 index = 0; index < itemCount && bFound == false; ++index )
-                    {
-                        bFound = pAtom[index] == wanted;
-                    }
-                }
-                if ( pData != nullptr )
-                    XFree( pData );
-                return bFound;
+                constexpr long    kMaxAtomCount = 1024;
+                const X11Property read( pDisplay, root, XInternAtom( pDisplay, "_NET_SUPPORTED", 0 ), kMaxAtomCount, false, XA_ATOM );
+                return read._type == XA_ATOM && read.containsAtom( XInternAtom( pDisplay, "_NET_REQUEST_FRAME_EXTENTS", 0 ) );
             }
 
             /** @brief 창 @p win 의 `_NET_FRAME_EXTENTS`(CARDINAL[4] — 왼 · 오른 · 위 · 아래)를 읽습니다. 없으면 false 입니다. */
             static bool readFrameExtents( Display* pDisplay, Window win, Atom property, WindowFrameExtents& outExtents )
             {
-                constexpr uint64 kExtentCount = 4;
-                Atom             type         = 0;
-                int32            format       = 0;
-                uint64           itemCount    = 0;
-                uint64           bytesAfter   = 0;
-                uint8*           pData        = nullptr;
-                const int32      result       = XGetWindowProperty( pDisplay, win, property, 0, kExtentCount, 0, XA_CARDINAL, &type, &format, &itemCount, &bytesAfter, &pData );
-                const bool       bRead        = result == 0 && type == XA_CARDINAL && format == 32 && itemCount == kExtentCount && pData != nullptr;
+                constexpr unsigned long kExtentCount = 4;
+                const X11Property       read( pDisplay, win, property, kExtentCount, false, XA_CARDINAL );
+                const bool              bRead = read.hasFormat( kAtomPropertyFormat ) && read._type == XA_CARDINAL && read._itemCount == kExtentCount;
                 if ( bRead )
                 {
-                    // 32 비트 형식의 속성은 Xlib 이 `long` 배열로 돌려준다.
-                    const long* pExtent = reinterpret_cast<const long*>( pData );
+                    const long* pExtent = read.getLongs();
                     outExtents._left    = static_cast<int32>( pExtent[0] );
                     outExtents._right   = static_cast<int32>( pExtent[1] );
                     outExtents._top     = static_cast<int32>( pExtent[2] );
                     outExtents._bottom  = static_cast<int32>( pExtent[3] );
                 }
-                if ( pData != nullptr )
-                    XFree( pData );
                 return bRead;
             }
         };
@@ -428,22 +413,11 @@ namespace sw
 
     bool X11Window::canMinimize() const
     {
-        // 아이콘화는 창 관리자에게 하는 요청이다. 없으면(Xvfb) 요청은 성공해도 아무 일도 없다 - EWMH 창 관리자는 루트에 이 속성을 둔다.
+        // 아이콘화는 창 관리자에게 하는 요청이다.
         if ( _pX11Display == nullptr )
             return false;
-        Display*   pDisplay = static_cast<Display*>( _pX11Display );
-        const Atom wmCheck  = XInternAtom( pDisplay, "_NET_SUPPORTING_WM_CHECK", 1 ); // only_if_exists
-        if ( wmCheck == 0 )
-            return false;
-        Atom           actualType{ 0 };
-        int32          actualFormat{ 0 };
-        unsigned long  itemCount{ 0 };
-        unsigned long  bytesAfter{ 0 };
-        unsigned char* pData{ nullptr };
-        const int32    result = XGetWindowProperty( pDisplay, DefaultRootWindow( pDisplay ), wmCheck, 0, 1, 0, XA_WINDOW, &actualType, &actualFormat, &itemCount, &bytesAfter, &pData );
-        if ( pData != nullptr )
-            XFree( pData );
-        return result == 0 && itemCount > 0; // 0 = Success(X11Headers 가 매크로를 지운다)
+        Display* pDisplay = static_cast<Display*>( _pX11Display );
+        return X11FrameExtentsInternal::hasEwmhWindowManager( pDisplay, DefaultRootWindow( pDisplay ) );
     }
 
     bool X11Window::setMinimized( bool bMinimized )
@@ -536,19 +510,14 @@ namespace sw
         request.xclient.format       = 32;
         XSendEvent( pDisplay, root, 0, SubstructureRedirectMask | SubstructureNotifyMask, &request );
         XFlush( pDisplay );
-        Internal::PropertyKey key{ win, frameExtents };
-        XEvent                notify{};
-        for ( int32 attempt = 0; attempt < Internal::kPollCount; ++attempt )
-        {
-            if ( XCheckIfEvent( pDisplay, &notify, &Internal::isPropertyNotify, reinterpret_cast<XPointer>( &key ) ) != 0 )
-                break;
-            pollfd connection{ ConnectionNumber( pDisplay ), POLLIN, 0 };
-            (void)poll( &connection, 1, Internal::kPollMs );
-        }
+        auto isFrameExtents = [frameExtents]( const XEvent& event )
+        { return event.xproperty.atom == frameExtents; };
+        XEvent notify{};
+        (void)X11ClipboardWait::waitForEvent( pDisplay, win, PropertyNotify, notify, isFrameExtents, Internal::kReplyTimeout ); // 답이 없어도 아래에서 한 번 더 읽어 본다
         if ( Internal::readFrameExtents( pDisplay, win, frameExtents, outExtents ) )
             return true;
         SW_LOG_ERROR_ID( "X11Window.FrameExtentsNotReported", "Window frame extents are unknown - the window manager did not answer _NET_REQUEST_FRAME_EXTENTS within %# ms",
-                         Internal::kPollMs * Internal::kPollCount );
+                         Internal::kReplyTimeout.toMilliseconds() );
         return false;
     }
 
@@ -790,21 +759,11 @@ namespace sw
             bool bRead  = false;
             if ( event.xselection.property != 0 )
             {
-                Atom           type{ 0 };
-                int32          format{ 0 };
-                unsigned long  itemCount{ 0 };
-                unsigned long  bytesAfter{ 0 };
-                unsigned char* pData{ nullptr };
-                const int32    result        = XGetWindowProperty( pDisplay, static_cast<Window>( _x11Window ), event.xselection.property, 0, kXdndMaxListWords, kDeletePropertyAfterRead, AnyPropertyType,
-                                                                   &type, &format, &itemCount, &bytesAfter, &pData );
-                const bool     bPropertyRead = result == 0 && pData != nullptr;
-                if ( bPropertyRead && format == kTextPropertyFormat )
-                {
-                    (void)WindowFileDropEvent::parseURIList( string_view( reinterpret_cast<const utf8*>( pData ), static_cast<size_t>( itemCount ) ), drop._listPath );
-                    bRead = true;
-                }
-                if ( pData != nullptr )
-                    XFree( pData );
+                // 읽은 목록 속성은 지운다(다음 놓기가 낡은 값을 읽지 않는다).
+                const X11Property read( pDisplay, static_cast<Window>( _x11Window ), event.xselection.property, kXdndMaxListWords, true, AnyPropertyType );
+                bRead = read.hasFormat( kTextPropertyFormat );
+                if ( bRead )
+                    (void)WindowFileDropEvent::parseURIList( read.getBytes(), drop._listPath );
             }
             const int64 arrFinished[kXdndDataWordCount]{ bRead ? kXdndFinishedAccepted : kXdndFinishedRefused, bRead ? static_cast<int64>( copy ) : 0, 0, 0 };
             sendDragAndDropMessage( "XdndFinished", arrFinished );
@@ -824,24 +783,8 @@ namespace sw
             // 형식이 셋을 넘으면 원천 창의 `XdndTypeList` 속성에 있다(l[1] 의 비트 0).
             if ( ( event.xclient.data.l[kXdndFlagsWord] & kXdndTypeListFlag ) != 0 )
             {
-                Atom           type{ 0 };
-                int32          format{ 0 };
-                unsigned long  itemCount{ 0 };
-                unsigned long  bytesAfter{ 0 };
-                unsigned char* pData{ nullptr };
-                const int32    result = XGetWindowProperty( pDisplay, static_cast<Window>( _xdndSource ), XInternAtom( pDisplay, "XdndTypeList", 0 ), 0, kXdndMaxTypeCount, 0, XA_ATOM,
-                                                            &type, &format, &itemCount, &bytesAfter, &pData );
-                const bool     bRead  = result == 0 && pData != nullptr;
-                if ( bRead && format == kAtomPropertyFormat )
-                {
-                    const Atom* pTypeList = reinterpret_cast<const Atom*>( pData );
-                    for ( unsigned long index = 0; index < itemCount; ++index )
-                    {
-                        _bXdndURIList = ( _bXdndURIList != SW_FALSE || pTypeList[index] == uriList ) ? SW_TRUE : SW_FALSE;
-                    }
-                }
-                if ( pData != nullptr )
-                    XFree( pData );
+                const X11Property read( pDisplay, static_cast<Window>( _xdndSource ), XInternAtom( pDisplay, "XdndTypeList", 0 ), kXdndMaxTypeCount, false, XA_ATOM );
+                _bXdndURIList = read.containsAtom( uriList ) ? SW_TRUE : SW_FALSE;
             }
             else
             {
@@ -957,7 +900,7 @@ namespace sw
         };
         if ( X11ClipboardWait::waitForEvent( pDisplay, win, SelectionNotify, reply, isReply ) == false )
         {
-            SW_LOG_WARNING_ID( "X11Window.ClipboardOwnerDidNot", "Clipboard owner did not answer within %# ms - nothing pasted", kClipboardPollMs * kClipboardPollCount );
+            SW_LOG_WARNING_ID( "X11Window.ClipboardOwnerDidNot", "Clipboard owner did not answer within %# ms - nothing pasted", kClipboardReplyTimeout.toMilliseconds() );
             return false;
         }
         if ( reply.xselection.property == 0 )

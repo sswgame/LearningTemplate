@@ -7,6 +7,7 @@
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
@@ -18,6 +19,8 @@ namespace sw
         , _beforeLayoutSubscription{}
         , _focusScreen{ kInvalidUIScreenHandle }
         , _focusWidget{ kInvalidWidgetID }
+        , _snapshot{ make_unique<UIAccessibilitySnapshot>() }
+        , _bSnapshotValid{ SW_FALSE }
     {
     }
 
@@ -34,9 +37,11 @@ namespace sw
     {
         _beforeLayoutSubscription.reset();
         _bridge.reset();
-        _focusScreen = kInvalidUIScreenHandle;
-        _focusWidget = kInvalidWidgetID;
-        _pUI         = nullptr;
+        _snapshot->clear();
+        _bSnapshotValid = SW_FALSE;
+        _focusScreen    = kInvalidUIScreenHandle;
+        _focusWidget    = kInvalidWidgetID;
+        _pUI            = nullptr;
     }
 
     span<const utf8* const> UIAccessibilitySubsystem::getSubsystemDependencies() const
@@ -74,14 +79,12 @@ namespace sw
     void UIAccessibilitySubsystem::collectInteractiveScreens( const vector<unique_ptr<UIScreen>>& listScreen, vector<UIScreen*>& outListScreen )
     {
         outListScreen.clear();
-        for ( size_t index = listScreen.size(); index > 0; --index )
+        const uint32 floor = UIScreenStack::getInputFloor( listScreen );
+        for ( uint32 index = static_cast<uint32>( listScreen.size() ); index > floor; --index )
         {
             UIScreen& screen = *listScreen[index - 1];
-            if ( screen.isClosing() || screen.receivesPointer() == false )
-                continue;
-            outListScreen.push_back( &screen );
-            if ( screen.shouldBlockLowerInput() )
-                break;
+            if ( screen.receivesInput() )
+                outListScreen.push_back( &screen );
         }
     }
 
@@ -104,8 +107,19 @@ namespace sw
         }
     }
 
+    const UIAccessibilitySnapshot& UIAccessibilitySubsystem::acquireSnapshot()
+    {
+        if ( _bSnapshotValid == false && _pUI != nullptr )
+        {
+            populateSnapshot( *_pUI, *_snapshot );
+            _bSnapshotValid = SW_TRUE;
+        }
+        return *_snapshot;
+    }
+
     void UIAccessibilitySubsystem::updateFocus( [[maybe_unused]] RealSeconds unscaledDeltaTime )
     {
+        _bSnapshotValid = SW_FALSE; // 화면 · 위젯이 바뀌었을 수 있다 — 다음 물음에 새로 뽑는다
         if ( _bridge != nullptr )
             _bridge->onUIUpdated();
         const bool bListening = _bridge != nullptr && _bridge->isClientActive();

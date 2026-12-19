@@ -28,7 +28,9 @@ namespace sw
         // 스플래시 스레드와 주 창이 각자의 연결을 동시에 쓴다. 스플래시가 기동에서 가장 먼저 X 를 열므로 여기서 먼저 부른다(주 창도 같은 함수를 부른다).
         if ( X11Window::initializeXlibThreads() == false )
             return false;
-        return _splashThread.startSplash( splash, pTitle, &X11SplashBackend::runEventLoop, kStartupTimeout );
+        const LinuxSplashFrame frame = LinuxSplashFrame::capture( splash, pTitle );
+        return _splashThread.start( [frame]( LinuxSplashChannel& channel )
+        { runEventLoop( channel, frame ); }, LinuxSplashThread::PaintState::capture( splash ), kStartupTimeout );
     }
 
     void X11SplashBackend::runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame )
@@ -183,9 +185,8 @@ namespace sw
         XSetForeground( pDisplay, gc, kTextColor );
         XDrawString( pDisplay, pixmap, gc, 32, static_cast<int32>( height ) - 50, state._status.c_str(), static_cast<int32>( state._status.length() ) );
 
-        const int32   totalBarWidth   = static_cast<int32>( width ) - 64;
-        const float32 clampedProgress = ( state._progress < 0.0f ) ? 0.0f : ( ( state._progress > 1.0f ) ? 1.0f : state._progress );
-        const int32   fillWidth       = static_cast<int32>( static_cast<float32>( totalBarWidth ) * clampedProgress );
+        const int32 totalBarWidth = static_cast<int32>( width ) - 64;
+        const int32 fillWidth     = static_cast<int32>( static_cast<float32>( totalBarWidth ) * state._progress ); // 0..1 은 `SplashWindow::updateStatus` 가 지킨다
 
         XSetForeground( pDisplay, gc, kBarTrackColor );
         XFillRectangle( pDisplay, pixmap, gc, 32, static_cast<int32>( height ) - 30, static_cast<uint32>( totalBarWidth ), 4 );
@@ -203,7 +204,7 @@ namespace sw
 
     void X11SplashBackend::redraw( const SplashWindow& splash )
     {
-        _splashThread.requestRedraw( splash );
+        _splashThread.requestRedraw( LinuxSplashThread::PaintState::capture( splash ) ); // 그리기는 스플래시 스레드가 한다
     }
 
     void X11SplashBackend::close()

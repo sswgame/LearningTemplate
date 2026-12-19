@@ -11,6 +11,7 @@
 #include "Engine/Audio/AudioPublishedState.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
@@ -27,12 +28,29 @@ namespace sw
             /** @brief 배치 폭을 넘었다고 보는 여유(UI 단위)입니다. 글리프 가장자리의 반올림을 넘침으로 세지 않는다. */
             static constexpr float32 kOverflowSlack = 0.5f;
 
+            /** @brief 줄 슬롯 하나의 위젯입니다(문서의 `Line<n>` 바탕 · `Speaker<n>` 화자 · `Text<n>` 글). */
+            struct SlotWidgets
+            {
+                BorderPanel* _pBack{ nullptr };
+                TextWidget*  _pSpeaker{ nullptr };
+                TextWidget*  _pText{ nullptr };
+
+                bool isComplete() const { return _pBack != nullptr && _pSpeaker != nullptr && _pText != nullptr; }
+            };
+
             /** @brief 줄 슬롯 @p slot 의 위젯 이름 `<prefix><slot>` 입니다. */
             static hashed_string makeSlotName( const utf8* pPrefix, uint32 slot )
             {
                 StringBuilder<constant::buffer::kMax64> name;
                 name.appendFormat( "%#%#", pPrefix, slot );
                 return hashed_string( name.c_str() );
+            }
+
+            /** @brief @p tree 에서 줄 슬롯 @p slot 의 위젯을 찾습니다. 없는 칸은 nullptr 입니다. */
+            static SlotWidgets findSlot( const WidgetTree& tree, uint32 slot )
+            {
+                return SlotWidgets{ tree.findWidget<BorderPanel>( makeSlotName( "Line", slot ) ), tree.findWidget<TextWidget>( makeSlotName( "Speaker", slot ) ),
+                                    tree.findWidget<TextWidget>( makeSlotName( "Text", slot ) ) };
             }
         };
     } // namespace
@@ -53,7 +71,6 @@ namespace sw
         , _screen{}
         , _lineIDAllocator{}
         , _bGamePaused{ SW_FALSE }
-        , _bDocumentFailed{ SW_FALSE }
     {
     }
 
@@ -189,14 +206,9 @@ namespace sw
             _screen.reset();
             return;
         }
-        if ( _screen.isHeld() == false && openScreen() == false )
-            return;
-        UIScreen* pScreen = _screen.find();
+        UIScreen* pScreen = acquireScreen();
         if ( pScreen == nullptr )
-        {
-            _screen.reset(); // 누군가 닫았으므로 다음 프레임에 다시 연다
             return;
-        }
         const float32 sizeScale         = computeSizeScale( gv_subtitleSize );
         const float32 backgroundOpacity = gv_subtitleBackgroundOpacity; // 0..1 은 정의가 지킨다
         for ( uint32 slot = 0; slot < _config._maxVisibleLineCount; ++slot )
@@ -228,8 +240,9 @@ namespace sw
         const uint32      visibleCount  = MathUtil::min( static_cast<uint32>( _listActive.size() ), _config._maxVisibleLineCount );
         for ( uint32 slot = 0; slot < visibleCount; ++slot )
         {
-            const BorderPanel* pBack = tree.findWidget<BorderPanel>( Internal::makeSlotName( "Line", slot ) );
-            const TextWidget*  pText = tree.findWidget<TextWidget>( Internal::makeSlotName( "Text", slot ) );
+            const Internal::SlotWidgets slotWidgets = Internal::findSlot( tree, slot );
+            const BorderPanel*          pBack       = slotWidgets._pBack;
+            const TextWidget*           pText       = slotWidgets._pText;
             if ( pBack == nullptr || pText == nullptr )
                 continue;
             const TextLayoutResult& layout  = pText->getLastLayout();
@@ -246,53 +259,41 @@ namespace sw
         return report;
     }
 
-    bool UISubtitleSubsystem::openScreen()
+    UIScreen* UISubtitleSubsystem::acquireScreen()
     {
-        if ( _bDocumentFailed )
-            return false;
-        const string& documentPath = _pUI->getEngineDocuments()._subtitles;
-        _screen                    = UIOwnedScreen( *_pUI, _pUI->openScreen( documentPath ) );
-        UIScreen* pScreen          = _screen.find();
-        if ( pScreen == nullptr )
-        {
-            SW_LOG_ERROR_ID( "UISubtitle.SubtitleScreenCouldNot", "[UI] Subtitle screen '%#' could not be opened - subtitles are not shown", documentPath.c_str() );
-            _screen.reset();
-            _bDocumentFailed = SW_TRUE;
-            return false;
-        }
-        // 설정이 정한 줄 수만큼 자리(`Line<n>` · `Speaker<n>` · `Text<n>`)가 있어야 한다 — 모자라면 쌓인 줄이 말없이 사라진다.
+        using Internal                = UISubtitleSubsystemInternal;
+        const UIScreenHandle previous = _screen.getHandle();
+        UIScreen*            pScreen  = _screen.acquire( *_pUI, _pUI->getEngineDefaultAssets()._uiSubtitles.get() );
+        if ( pScreen == nullptr || pScreen->getHandle() == previous )
+            return pScreen;
+        // 새로 열었다 — 설정이 정한 줄 수만큼 자리(`Line<n>` · `Speaker<n>` · `Text<n>`)가 있어야 한다. 모자라면 쌓인 줄이 말없이 사라진다.
         const WidgetTree& tree = pScreen->getTree();
         for ( uint32 slot = 0; slot < _config._maxVisibleLineCount; ++slot )
         {
-            const bool bMissingSlotWidgets = tree.findWidget<BorderPanel>( UISubtitleSubsystemInternal::makeSlotName( "Line", slot ) ) == nullptr ||
-                                             tree.findWidget<TextWidget>( UISubtitleSubsystemInternal::makeSlotName( "Speaker", slot ) ) == nullptr ||
-                                             tree.findWidget<TextWidget>( UISubtitleSubsystemInternal::makeSlotName( "Text", slot ) ) == nullptr;
-            if ( bMissingSlotWidgets )
+            if ( Internal::findSlot( tree, slot ).isComplete() == false )
             {
                 SW_LOG_ERROR_ID( "UISubtitle.SubtitleScreenLacksLineSlot", "[UI] Subtitle screen '%#' lacks Line%# / Speaker%# / Text%# for %# visible lines (EngineConfig _subtitles) - subtitles are not shown",
-                                 documentPath.c_str(), slot, slot, slot, _config._maxVisibleLineCount );
-                _screen.reset();
-                _bDocumentFailed = SW_TRUE;
-                return false;
+                                 _pUI->getEngineDefaultAssets()._uiSubtitles.get().c_str(), slot, slot, slot, _config._maxVisibleLineCount );
+                _screen.markFailed();
+                return nullptr;
             }
         }
         // 문서에 적힌 크기와 바탕이 기준이다(설정이 곱하고 알파를 바꾼다). 슬롯 0 의 값을 모든 슬롯에 쓴다.
-        _authoredBackground      = tree.findWidget<BorderPanel>( UISubtitleSubsystemInternal::makeSlotName( "Line", 0 ) )->getBackground();
-        _authoredSpeakerFontSize = tree.findWidget<TextWidget>( UISubtitleSubsystemInternal::makeSlotName( "Speaker", 0 ) )->getTextStyle()._fontSize;
-        _authoredTextFontSize    = tree.findWidget<TextWidget>( UISubtitleSubsystemInternal::makeSlotName( "Text", 0 ) )->getTextStyle()._fontSize;
-        return true;
+        const Internal::SlotWidgets first = Internal::findSlot( tree, 0 );
+        _authoredBackground               = first._pBack->getBackground();
+        _authoredSpeakerFontSize          = first._pSpeaker->getTextStyle()._fontSize;
+        _authoredTextFontSize             = first._pText->getTextStyle()._fontSize;
+        return pScreen;
     }
 
     void UISubtitleSubsystem::applySlot( UIScreen& screen, uint32 slot, const UISubtitleLine* pLine, float32 sizeScale, float32 backgroundOpacity )
     {
-        using Internal                        = UISubtitleSubsystemInternal;
-        const WidgetTree& tree                = screen.getTree();
-        BorderPanel*      pBack               = tree.findWidget<BorderPanel>( Internal::makeSlotName( "Line", slot ) );
-        TextWidget*       pName               = tree.findWidget<TextWidget>( Internal::makeSlotName( "Speaker", slot ) );
-        TextWidget*       pText               = tree.findWidget<TextWidget>( Internal::makeSlotName( "Text", slot ) );
-        const bool        bMissingSlotWidgets = pBack == nullptr || pName == nullptr || pText == nullptr;
-        if ( bMissingSlotWidgets )
+        const UISubtitleSubsystemInternal::SlotWidgets slotWidgets = UISubtitleSubsystemInternal::findSlot( screen.getTree(), slot );
+        if ( slotWidgets.isComplete() == false )
             return;
+        BorderPanel* pBack = slotWidgets._pBack;
+        TextWidget*  pName = slotWidgets._pSpeaker;
+        TextWidget*  pText = slotWidgets._pText;
         if ( pLine == nullptr )
         {
             pBack->setVisibility( WidgetVisibility::Collapsed );

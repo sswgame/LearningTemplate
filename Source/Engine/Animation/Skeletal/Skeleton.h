@@ -263,6 +263,8 @@ namespace sw
         uint32 getBoneCount() const { return static_cast<uint32>( _listBone.size() ); }
         /** @brief 본 하나입니다(범위는 부르는 쪽이 지킵니다). */
         const SkeletonBone& getBone( uint32 boneIndex ) const { return _listBone[boneIndex]; }
+        /** @brief @p ancestorIndex 가 @p boneIndex 의 부모 사슬에 있으면 true 입니다(자기는 조상이 아니다). 범위는 부르는 쪽이 지킵니다. */
+        bool hasAncestor( uint32 boneIndex, uint32 ancestorIndex ) const;
         /** @brief 본마다 부모 인덱스입니다(`Pose::computeModelSpace` 의 입력). */
         const vector<int32>& getParentIndices() const { return _listParentIndex; }
         /** @brief 레퍼런스 포즈의 본마다 모델 공간 행렬입니다. 레퍼런스 포즈가 바뀔 때만 다시 쌓으므로 매 프레임 쓰는 쪽(미러 · 보폭)이 포즈를 다시 만들지 않는다. */
@@ -335,6 +337,8 @@ namespace sw
         [[nodiscard]] bool parseFlat( string_view xml, string_view sourceLabel );
         /** @brief 소켓 하나를 더합니다. 이름이 겹치거나 부모 본이 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool addSocket( const SkeletonSocket& socket, string_view sourceLabel );
+        /** @brief 부착점 하나를 더합니다. 부모 본이 없으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool addAttachment( const SkeletonAttachment& attachment, string_view sourceLabel );
         /** @brief 본 고치기 하나를 기준 포즈와 클립 규칙에 겁니다. 모르는 본이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool applyBoneOverride( const SkeletonBoneOverride& boneOverride, string_view sourceLabel );
         /** @brief `_listReferenceModel` 을 레퍼런스 포즈에서 모두 다시 쌓습니다(본 고치기가 자손의 모델 공간까지 바꾼 뒤). */

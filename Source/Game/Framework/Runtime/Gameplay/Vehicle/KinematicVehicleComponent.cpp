@@ -227,7 +227,7 @@ namespace sw
         _listFrameEvent.clear();
         GameObject*          pOwner   = getOwner();
         const PawnComponent* pPawn    = findSiblingComponent<PawnComponent>();
-        SceneComponent*      pRoot    = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent*      pRoot    = findOwnerScene();
         const bool           bStopped = pRoot == nullptr || _bReady == false;
         if ( bStopped || rebindRail() == false )
             return;

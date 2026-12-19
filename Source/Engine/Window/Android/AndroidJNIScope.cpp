@@ -153,23 +153,6 @@ namespace sw
         return takeException() ? nullptr : method;
     }
 
-    jfieldID AndroidJNIScope::getStaticField( jclass classObject, const utf8* pName, const utf8* pSignature ) const
-    {
-        if ( _pEnv == nullptr || classObject == nullptr )
-            return nullptr;
-        const jfieldID field = _pEnv->GetStaticFieldID( classObject, pName, pSignature );
-        return takeException() ? nullptr : field;
-    }
-
-    jobject AndroidJNIScope::getStaticObjectField( jclass classObject, jfieldID field ) const
-    {
-        const bool bNoField = classObject == nullptr || field == nullptr;
-        if ( _pEnv == nullptr || bNoField )
-            return nullptr;
-        const jobject value = _pEnv->GetStaticObjectField( classObject, field );
-        return takeException() ? nullptr : value;
-    }
-
     jstring AndroidJNIScope::newString( string_view text ) const
     {
         if ( _pEnv == nullptr )

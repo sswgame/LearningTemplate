@@ -66,7 +66,7 @@ namespace sw
 
     void GatheringNodeComponent::applyFall( float32 amount )
     {
-        SceneComponent* pRoot = getOwner() != nullptr ? getOwner()->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pRoot = findOwnerScene();
         if ( pRoot == nullptr )
             return;
         // 쓰러지는 쪽을 앞(+Z)으로 본 요에서 앞으로 눕힌다(피치) — 서 있던 회전은 그 앞에 얹는다. 오브젝트 원점이 밑동이라 축은 밑동이다.

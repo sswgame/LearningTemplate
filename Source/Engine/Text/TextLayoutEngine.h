@@ -157,8 +157,8 @@ namespace sw
         void layout( string_view text, const TextLayoutStyle& style, float32 maxWidth, TextLayoutResult& outResult, const vector<RichTextSpan>* pListSpan = nullptr );
         /**
          * @brief 크기만 측정합니다(레이아웃의 measure 단계). `layout(...)._size` 와 같습니다.
-         * @details (텍스트, 스타일, 너비, 지금 면 연쇄)로 캐시한다. 문화권이 바뀌어 연쇄가 달라지면 키도 달라져 낡은 항목은 조회되지 않는다. 캐시는 두 세대이고
-         *          (`TextMeasureCache`) 상한(세대당 `kMeasureCacheGenerationCapacity`, 항목은 그 두 배까지)을 넘으면 오래된 세대만 버린다 — 전체를 비우지 않는다.
+         * @details (텍스트, 스타일, 너비, 지금 면 연쇄)로 캐시한다. 문화권이 바뀌어 연쇄가 달라지면 키도 달라져 낡은 항목은 조회되지 않는다. 캐시는 LRU 이고
+         *          (`TextMeasureCache`) 상한(`kMeasureCacheCapacity`)을 넘으면 가장 오래 안 쓴 항목 하나만 버린다 — 전체를 비우지 않는다.
          */
         float2 measure( string_view text, const TextLayoutStyle& style, float32 maxWidth, const vector<RichTextSpan>* pListSpan = nullptr );
         /**
@@ -192,7 +192,7 @@ namespace sw
         vector<uint8>           _listGlyphLevelScratch; ///< 글리프마다의 양방향 수준입니다.
         vector<uint8>           _listLineLevelScratch;  ///< 한 줄의 수준입니다(줄 끝 공백은 문단 수준이고 줄임표도 포함합니다).
         vector<uint32>          _listVisualScratch;     ///< 한 줄의 눈에 보이는 순서(줄 안 논리 번호)
-        TextMeasureCache        _measureCache;          ///< 측정 캐시입니다(두 세대, 파일 `TextMeasureCache.h`).
+        TextMeasureCache        _measureCache;          ///< 측정 캐시입니다(LRU, 파일 `TextMeasureCache.h`).
         TextLayoutResult        _measureScratch;        ///< 측정이 쓰는 배치 결과(재사용)
     };
 } // namespace sw

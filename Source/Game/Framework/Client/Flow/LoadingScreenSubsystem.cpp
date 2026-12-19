@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -340,7 +341,7 @@ namespace sw
         {
             if ( _pUISystem == nullptr || _pUISystem->isInitialized() == false )
                 return;
-            _fadeScreen = UIOwnedScreen( *_pUISystem, _pUISystem->openScreen( _pUISystem->getEngineDocuments()._screenFade ) );
+            _fadeScreen = UIOwnedScreen( *_pUISystem, _pUISystem->openScreen( _pUISystem->getEngineDefaultAssets()._uiScreenFade.get() ) );
             pScreen     = findFadeScreen();
             if ( pScreen == nullptr )
                 return;

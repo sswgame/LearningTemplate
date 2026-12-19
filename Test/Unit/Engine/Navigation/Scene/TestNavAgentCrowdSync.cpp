@@ -27,18 +27,28 @@ namespace
     class FixedStateCrowd final : public INavCrowd
     {
     public:
-        float3 _receivedPosition{}; ///< 마지막으로 받은 자리
-        uint32 _teleportCount{ 0 };
-        uint32 _syncCount{ 0 };
+        float3              _receivedPosition{}; ///< 마지막으로 받은 자리
+        NavCrowdAgentParams _receivedParams{};   ///< 마지막으로 받은 몸 · 움직임 값
+        uint32              _teleportCount{ 0 };
+        uint32              _syncCount{ 0 };
+        uint32              _paramsUpdateCount{ 0 };
 
         explicit FixedStateCrowd( const NavCrowdAgentState& state )
             : _state{ state }
         {
         }
 
-        NavCrowdAgentID addAgent( const float3&, const NavCrowdAgentParams&, NavCrowdAgentID ) override { return NavCrowdAgentID{ 0 }; }
-        void            removeAgent( NavCrowdAgentID ) override {}
-        void            updateAgentParams( NavCrowdAgentID, const NavCrowdAgentParams& ) override {}
+        NavCrowdAgentID addAgent( const float3&, const NavCrowdAgentParams& params, NavCrowdAgentID ) override
+        {
+            _receivedParams = params;
+            return NavCrowdAgentID{ 0 };
+        }
+        void removeAgent( NavCrowdAgentID ) override {}
+        void updateAgentParams( NavCrowdAgentID, const NavCrowdAgentParams& params ) override
+        {
+            ++_paramsUpdateCount;
+            _receivedParams = params;
+        }
         bool            requestMoveTarget( NavCrowdAgentID, const float3& ) override { return true; }
         void            resetMoveTarget( NavCrowdAgentID ) override {}
         void            teleportAgent( NavCrowdAgentID, const float3& position ) override
@@ -184,6 +194,45 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, OutsidePushAndTeleportReachTheCrowd )
     step();
     SW_EXPECT_EQUAL( 1u, pCrowd->_teleportCount );
     SW_EXPECT_EQUAL( 1u, pCrowd->_syncCount );
+}
+
+/**
+ * @brief [NavAgentCrowdSyncTest] 결함: 군중에 든 뒤 몸 · 움직임 값을 바꾸면 갱신 쪽이 이웃 · 지름길 범위를 채우지 않아 0 이 되었다(DetourCrowd 회피 · 분리 · 지름길이 꺼짐)
+ *        — 반지름 0(에이전트 종류 값)이어도 들 때와 바꾼 뒤의 범위가 같고 0 보다 크다. 인스펙터 편집(`onPropertyChanged`)도 군중 값을 다시 넣는다
+ */
+SW_TEST_CASE( NavAgentCrowdSyncTest, ParamsUpdateKeepsQueryRanges )
+{
+    NavCrowdAgentState state;
+    state._bOnNavMesh = true;
+    vector<unique_ptr<NavMeshState>> listRuntime;
+    listRuntime.push_back( make_unique<NavMeshState>() );
+    NavMeshState& runtime                  = *listRuntime.back();
+    runtime._pNavMesh                      = NavMeshBackend::createNavMesh();
+    unique_ptr<FixedStateCrowd> ownedCrowd = make_unique<FixedStateCrowd>( state );
+    FixedStateCrowd* const      pCrowd     = ownedCrowd.get();
+    runtime._pCrowd                        = std::move( ownedCrowd );
+
+    GameObjectManager      manager;
+    GameObject*            pObject = manager.createGameObject( hashed_string( "Walker" ) );
+    NavMeshAgentComponent* pAgent  = pObject->addComponent<NavMeshAgentComponent>();
+    SW_REQUIRE_NOT_NULL( pAgent );
+    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
+    const NavCrowdAgentParams added = pCrowd->_receivedParams;
+    SW_EXPECT_TRUE( added._collisionQueryRange > 0.0f );
+    SW_EXPECT_TRUE( added._pathOptimizationRange > 0.0f );
+
+    pAgent->setMaxSpeed( 5.0f );
+    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
+    SW_EXPECT_EQUAL( 1u, pCrowd->_paramsUpdateCount );
+    SW_EXPECT_EQUAL( 5.0f, pCrowd->_receivedParams._maxSpeed );
+    SW_EXPECT_EQUAL( added._radius, pCrowd->_receivedParams._radius );
+    SW_EXPECT_EQUAL( added._height, pCrowd->_receivedParams._height );
+    SW_EXPECT_EQUAL( added._collisionQueryRange, pCrowd->_receivedParams._collisionQueryRange );
+    SW_EXPECT_EQUAL( added._pathOptimizationRange, pCrowd->_receivedParams._pathOptimizationRange );
+
+    pAgent->onPropertyChanged( hashed_string( "_maxAcceleration" ) );
+    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
+    SW_EXPECT_EQUAL( 2u, pCrowd->_paramsUpdateCount );
 }
 
 /** @brief [NavAgentCrowdSyncTest] 걸어 둔 목적지는 상태로 남는다 — 되살린 에이전트가 같은 곳으로 걷고(월드 원점이 옮겨졌어도 같은 절대 자리), 멈춘 에이전트는 쓰는 것이 없다 */

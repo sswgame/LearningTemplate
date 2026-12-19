@@ -40,6 +40,8 @@ namespace sw
     class InputMap;
     class InputTriggerRules;
 
+    enum class WindowPointerLock : uint8;
+
     /**
      * @brief 키보드(키 조회와 글자 입력)를 지금 누가 받는지 나타냅니다(`InputSubsystem::claimKeyboardFocus`).
      * @details `Game` 이 아니면 게임 쪽 조회(`InputSubsystem::isKeyDown`, 통합 InputMap 의 키보드 바인딩)는 "안 눌림" 이고, 글자는 그 주인의
@@ -119,8 +121,7 @@ namespace sw
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Input" );
-        /** @brief 기동 순서의 자리 — 모듈이 등록한 장치 · 콜백을 든다(서버는 이벤트가 오지 않는 장치 목록이다). */
-        /** @brief 초기화하고 엔진 설정의 정책(`EngineConfig::_bBackgroundGamepadInput`)을 겁니다. */
+        /** @brief 초기화하고 엔진 설정의 정책(`EngineConfig::_bBackgroundGamepadInput`)을 겁니다. 서버는 이벤트가 오지 않는 장치 목록이다. */
         SubsystemInitResult initializeSubsystem() override;
         /** @brief 창이 배경일 때도 패드를 폴링할지 정합니다(`EngineConfig::_bBackgroundGamepadInput`). 끄면 포커스가 없는 동안 패드 장치를 폴링하지 않는다. */
         void setBackgroundGamepadInput( bool bAllowed ) { _bBackgroundGamepadInput = bAllowed ? SW_TRUE : SW_FALSE; }
@@ -491,9 +492,11 @@ namespace sw
         void pairLocalUsers();
         /** @brief 모든 패드의 가상 세션을 켜거나 끕니다(배타 가상 입력이 붙고 뗄 때). */
         void setGamepadVirtualSession( bool bVirtual );
+        /** @brief 종류마다 첫 장치를 대표 포인터(`_pKeyboard` · `_pMouse` · `_pTouch` · `_pGamepad`)로 다시 잡습니다. 장치 목록이 바뀔 때 부릅니다. */
+        void cacheFirstDevices();
 
         // ------------------------------------------------------------------------------
-        // 9) 플랫폼별 구현(Windows: InputManagerWin32.cpp, Linux: InputManagerX11.cpp, 리눅스 전용 서버: Headless/InputManagerHeadless.cpp)
+        // 9) 플랫폼별 구현(Windows: InputSubsystemWin32.cpp, Linux: InputSubsystemX11.cpp, 리눅스 전용 서버: Headless/InputSubsystemHeadless.cpp)
         //    InputSubsystem.cpp 는 이 함수들을 부르기만 한다. 거기에 #ifdef 를 추가하지 말 것.
         // ------------------------------------------------------------------------------
         /** @brief 플랫폼별 게임패드 백엔드를 만들어 registerDevice() 로 등록합니다(Windows: XInput, Linux: 조이스틱 API). */
@@ -557,6 +560,17 @@ namespace sw
         void applyMouseLockMode();
         /** @brief OS 잠금을 풉니다. */
         void releaseMouseLockMode();
+        /** @brief 창이 못 하는 동작입니다. 처음 한 번만 오류로 알린다(`_unsupportedReportedMask` 의 비트 차례). */
+        enum class UnsupportedWindowFeature : uint8
+        {
+            PointerLock = 0,
+            CursorShape,
+            CursorVisible
+        };
+        /** @brief @p feature 를 알린 것으로 표시합니다. 처음이면 true — 검사와 표시를 `fetch_or` 한 번으로 해 두 스레드가 동시에 와도 알림은 한 번이다. */
+        bool markUnsupportedReported( UnsupportedWindowFeature feature );
+        /** @brief 창이 스스로 포인터를 묶는 플랫폼(Wayland · 웹 · Android)이 마우스 잠금 방식을 창의 묶기로 바꿉니다. */
+        static WindowPointerLock toWindowPointerLock( MouseLockMode mode );
         /**
          * @brief 가운데 고정 잠금이면, 창이 포커스를 가지고 있을 때 커서를 잠금 영역 가운데로 되돌립니다(beginFrame 끝의 플랫폼 훅).
          * @details 프레임마다 되돌린다. 포커스를 얻을 때나 창이 움직일 때만 옮기면 커서가 잠금 영역 가장자리에 닿아 더 돌지 않는다.

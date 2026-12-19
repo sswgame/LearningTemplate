@@ -127,7 +127,6 @@ namespace sw
         void setReturnBlend( const BlendCurveDef& blend ) { _returnBlend = blend; }
 
     private:
-        SceneComponent*     findOwnerScene() const;
         const GameObject*   resolveHolder() const;
         ISocketPhysicsBody* resolvePhysicsBody() const;
         void                linkOwnerRigidBody();

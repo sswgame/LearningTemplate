@@ -54,9 +54,7 @@ namespace sw
         bool isSameValue( const UIBindingValue& other ) const;
 
         // 바인딩 값과 프로퍼티 경로 도우미입니다.
-        /** @brief 내장 타입 자리의 종류를 반환합니다(`kNone` 은 Other). */
-        static ReflectBuiltinClass classifyType( ReflectBuiltinIndex builtinIndex );
-        /** @brief @p from 종류의 값을 @p to 종류의 필드에 쓸 수 있는지 반환합니다(같은 Other 타입끼리는 `canBindPaths` 가 따로 확인합니다). */
+        /** @brief @p from 종류의 값을 @p to 종류의 필드에 쓸 수 있는지 반환합니다(같은 Other 타입끼리는 `UIBindingManager` 가 형식 이름으로 따로 확인합니다). */
         static bool canConvert( ReflectBuiltinClass from, ReflectBuiltinClass to );
 
         /**

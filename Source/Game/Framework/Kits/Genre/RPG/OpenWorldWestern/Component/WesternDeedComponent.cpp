@@ -24,7 +24,7 @@ namespace sw
         for ( const WesternWitnessComponent* pWitness : manager.getComponentRegistry().getAll<WesternWitnessComponent>() )
         {
             const GameObject*     pOwner     = pWitness->getOwner();
-            const SceneComponent* pScene     = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+            const SceneComponent* pScene     = pWitness->findOwnerScene();
             const bool            bCannotSee = pScene == nullptr || pOwner->isActiveInHierarchy() == false || pOwner->getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact );
             if ( bCannotSee )
                 continue; // 쓰러진 목격자는 보지도 신고하지도 못한다

@@ -3,10 +3,8 @@
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Hash/Hash.h"
-#include "Core/Math/MathUtil.h"
+#include "Core/Spatial/PositionWelder.h"
 
 #include "Engine/Asset/BakeStageList.h"
 #include "Engine/Character/Fit/AppearanceGeometry.h"
@@ -22,25 +20,6 @@ namespace sw
     {
         struct CharacterMeshUtilInternal
         {
-            static constexpr float32 kWeldScale = 1.0e5f; ///< 위치 용접 격자다(10 마이크로미터)
-
-            struct WeldKey
-            {
-                int64 _x{ 0 };
-                int64 _y{ 0 };
-                int64 _z{ 0 };
-
-                bool operator==( const WeldKey& other ) const { return _x == other._x && _y == other._y && _z == other._z; }
-                /** @brief 키의 해시입니다. `unordered_map` 의 기본 해시 `DefaultHash` 가 부릅니다. */
-                [[nodiscard]] uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _x, _y, _z ); }
-            };
-
-            static WeldKey makeKey( const float3& position )
-            {
-                return WeldKey{ MathUtil::roundToInt<int64>( position._x * kWeldScale ), MathUtil::roundToInt<int64>( position._y * kWeldScale ),
-                                MathUtil::roundToInt<int64>( position._z * kWeldScale ) };
-            }
-
             static SkinInfluence toInfluence( const MeshSkinVertex& skin )
             {
                 SkinInfluence influence;
@@ -55,12 +34,8 @@ namespace sw
             /** @brief 베이크하는 가중치(0 이 아닌 것)를 받은 타깃이면 true 입니다. */
             static bool isBaked( const hashed_string& name, vector_reference<const BodyMorphWeight> listMorphWeight )
             {
-                for ( const BodyMorphWeight& weight : listMorphWeight )
-                {
-                    if ( weight._morph == name && weight._weight != 0.0f )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( listMorphWeight, [&name]( const BodyMorphWeight& weight )
+                { return weight._morph == name && weight._weight != 0.0f; } );
             }
 
             /** @brief 부품 하나가 병합에 들어갈 수 있는지 봅니다. 못 들어가면 그 까닭(대상은 부품 이름)입니다. */
@@ -307,11 +282,7 @@ namespace sw
                     piece._group = pHooks != nullptr ? pHooks->getMaterialGroup( piece._source ) : piece._source._name;
                     if ( piece._group.empty() )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "a merge piece got an empty material group", piece._source._name.c_str() } );
-                    const MergePiece* pKnown = nullptr;
-                    for ( const MergePiece& known : outListGroup )
-                    {
-                        pKnown = known._group == piece._group ? &known : pKnown;
-                    }
+                    const MergePiece* pKnown = VectorUtil::findBy<&MergePiece::_group>( outListGroup, piece._group );
                     if ( pKnown == nullptr )
                     {
                         outListGroup.push_back( piece );
@@ -367,12 +338,7 @@ namespace sw
             {
                 for ( const MeshMorphTarget& target : mesh.getMorphTargets() )
                 {
-                    MeshMorphTarget* pMerged = nullptr;
-                    for ( MeshMorphTarget& existing : inoutListTarget )
-                    {
-                        if ( existing._name == target._name )
-                            pMerged = &existing;
-                    }
+                    MeshMorphTarget* pMerged = VectorUtil::findBy<&MeshMorphTarget::_name>( inoutListTarget, target._name );
                     if ( pMerged == nullptr )
                     {
                         MeshMorphTarget created;
@@ -401,30 +367,25 @@ namespace sw
     {
         using Internal = CharacterMeshUtilInternal;
         outGeometry.clear();
-        const vector<MeshVertex>&                listVertex = mesh.getCPUView().getVertices();
-        const vector<MeshSkinVertex>&            listSkin   = mesh.getSkinVertices();
-        const bool                               bSkinned   = mesh.hasSkin();
-        unordered_map<Internal::WeldKey, uint32> mapVertex;
+        const vector<MeshVertex>&     listVertex = mesh.getCPUView().getVertices();
+        const vector<MeshSkinVertex>& listSkin   = mesh.getSkinVertices();
+        const bool                    bSkinned   = mesh.hasSkin();
         // 메시 정점마다 형상 정점 — 위치가 같은 정점(UV · 노멀 이음매)은 한 형상 정점이다. 노멀 · UV · 스킨은 그 위치의 첫 정점 것이다.
+        // 용접기는 대표 점 번호를 처음 본 순서로 매기므로 새 번호는 곧 다음 형상 정점 번호다.
+        PositionWelder welder;
         vector<uint32> listVertexToWelded( listVertex.size() );
         for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
         {
-            const MeshVertex&       vertex = listVertex[vertexIndex];
-            const Internal::WeldKey key    = Internal::makeKey( vertex.getPosition() );
-            const auto              found  = mapVertex.find( key );
-            if ( found != mapVertex.end() )
-            {
-                listVertexToWelded[vertexIndex] = found->second;
+            const MeshVertex& vertex        = listVertex[vertexIndex];
+            const uint32      welded        = welder.weld( vertex.getPosition() );
+            listVertexToWelded[vertexIndex] = welded;
+            if ( welded < outGeometry.getVertexCount() )
                 continue;
-            }
-            const uint32 welded = outGeometry.getVertexCount();
-            mapVertex.emplace( key, welded );
             outGeometry._listPosition.push_back( vertex.getPosition() );
             outGeometry._listNormal.push_back( vertex.getNormal() );
             outGeometry._listUV.push_back( float2{ vertex._arrUV[0], vertex._arrUV[1] } );
             if ( bSkinned )
                 outGeometry._listSkin.push_back( Internal::toInfluence( listSkin[vertexIndex] ) );
-            listVertexToWelded[vertexIndex] = welded;
         }
         // 삼각형은 메시의 삼각형 순서 그대로다(삼각형 i 가 메시의 삼각형 i — 피팅 가시성 · 절단이 그 번호로 읽는다).
         outGeometry._listIndex.reserve( mesh.getIndexCount() );

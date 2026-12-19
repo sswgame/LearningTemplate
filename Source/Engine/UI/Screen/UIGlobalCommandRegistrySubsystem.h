@@ -17,6 +17,7 @@ namespace sw
 {
     class Subscription;
     class Widget;
+    class WidgetTree;
 
     /**
      * @class UIGlobalCommandRegistrySubsystem
@@ -48,6 +49,8 @@ namespace sw
         [[nodiscard]] Subscription registerCommand( const hashed_string& command, const UICommandDelegate& handler );
         /** @brief 그 이름의 처리 함수가 있으면 true 입니다(일시정지 메뉴가 버튼을 보일지 정할 때 묻습니다). */
         bool hasCommand( const hashed_string& command ) const;
+        /** @brief @p tree 에서 이름이 @p command 인 단추(단추 이름 = 명령 이름)를 처리 함수가 있으면 보이고 없으면 접습니다. 단추가 없으면 아무것도 하지 않습니다. */
+        void updateCommandButton( WidgetTree& tree, const hashed_string& command ) const;
         /** @brief 처리 함수가 있으면 @p source 를 넘겨 부르고 true 입니다. 없으면 false 입니다. */
         [[nodiscard]] bool tryExecute( const hashed_string& command, Widget& source ) const;
 

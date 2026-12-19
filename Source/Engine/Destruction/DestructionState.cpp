@@ -114,7 +114,7 @@ namespace sw
             static float32 findMaxStrain( const FractureNode& node, const vector<float32>& listLeafStrain )
             {
                 float32 maxStrain = 0.0f;
-                for ( uint32 leaf = node._firstLeaf; leaf < node._firstLeaf + node._leafCount; ++leaf )
+                for ( uint32 leaf = node._firstLeaf; leaf < node.getLeafEnd(); ++leaf )
                 {
                     maxStrain = MathUtil::max( maxStrain, listLeafStrain[leaf] );
                 }
@@ -232,7 +232,7 @@ namespace sw
     bool DestructionState::hasAnchoredLeaf( uint32 node ) const
     {
         const FractureNode& data = _pGraph->_listNode[node];
-        for ( uint32 leaf = data._firstLeaf; leaf < data._firstLeaf + data._leafCount; ++leaf )
+        for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd(); ++leaf )
         {
             if ( _listLeafAnchored[leaf] != SW_FALSE )
                 return true;
@@ -248,7 +248,7 @@ namespace sw
         for ( const uint32 child : graph.getChildren( node ) )
         {
             const FractureNode& childData = graph._listNode[child];
-            for ( uint32 leaf = childData._firstLeaf; leaf < childData._firstLeaf + childData._leafCount; ++leaf )
+            for ( uint32 leaf = childData._firstLeaf; leaf < childData.getLeafEnd(); ++leaf )
             {
                 _listLeafActive[leaf] = child;
             }
@@ -332,7 +332,7 @@ namespace sw
         for ( uint32 index = 0; index < static_cast<uint32>( listNode.size() ); ++index )
         {
             const FractureNode& data = graph._listNode[listNode[index]];
-            for ( uint32 leaf = data._firstLeaf; leaf < data._firstLeaf + data._leafCount; ++leaf )
+            for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd(); ++leaf )
             {
                 for ( const uint32 link : getLeafLinks( leaf ) )
                 {
@@ -370,7 +370,7 @@ namespace sw
         for ( uint32 index = 0; index < nodeCount; ++index )
         {
             const FractureNode& data = graph._listNode[listNode[index]];
-            for ( uint32 leaf = data._firstLeaf; leaf < data._firstLeaf + data._leafCount; ++leaf )
+            for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd(); ++leaf )
             {
                 for ( const uint32 link : getLeafLinks( leaf ) )
                 {
@@ -381,13 +381,13 @@ namespace sw
                     if ( otherAt.has_value() == false || *otherAt == index )
                         continue;
                     const uint32 other = *otherAt;
-                    uint32       pair  = 0xFFFFFFFFu;
+                    uint32       pair  = constant::invalid_index::kUint32;
                     for ( const OverloadNeighbor& neighbor : outGraph._listNeighbor[index] )
                     {
                         if ( neighbor._other == other )
                             pair = neighbor._pairIndex;
                     }
-                    if ( pair == 0xFFFFFFFFu )
+                    if ( pair == constant::invalid_index::kUint32 )
                     {
                         pair = static_cast<uint32>( outGraph._listPairLink.size() );
                         outGraph._listPairLink.push_back( vector<uint32>{} );
@@ -396,7 +396,7 @@ namespace sw
                         outGraph._listNeighbor[other].push_back( OverloadNeighbor{ index, 0.0f, pair } );
                     }
                     outGraph._listPairLink[pair].push_back( link );
-                    outGraph._listPairCapacity[pair] += linkData._area * _profile._supportStrength;
+                    outGraph._listPairCapacity[pair] += linkData._area * _profile._link._supportStrength;
                 }
             }
         }
@@ -414,7 +414,7 @@ namespace sw
     void DestructionState::measureAnchorDepth( const vector<uint32>& listNode, const OverloadGraph& graph, vector<uint32>& outListDepth, vector<uint32>& outListQueue ) const
     {
         const uint32 nodeCount = static_cast<uint32>( listNode.size() );
-        outListDepth.assign( nodeCount, 0xFFFFFFFFu );
+        outListDepth.assign( nodeCount, constant::invalid_index::kUint32 );
         outListQueue.clear();
         for ( uint32 index = 0; index < nodeCount; ++index )
         {
@@ -429,7 +429,7 @@ namespace sw
             const uint32 current = outListQueue[cursor];
             for ( const OverloadNeighbor& neighbor : graph._listNeighbor[current] )
             {
-                if ( outListDepth[neighbor._other] != 0xFFFFFFFFu )
+                if ( outListDepth[neighbor._other] != constant::invalid_index::kUint32 )
                     continue;
                 outListDepth[neighbor._other] = outListDepth[current] + 1;
                 outListQueue.push_back( neighbor._other );
@@ -448,7 +448,7 @@ namespace sw
             const uint32 current = listQueue[order - 1];
             if ( listDepth[current] == 0 )
                 continue;
-            const float32 load          = fractureGraph._listNode[listNode[current]]._volume * _profile._density * _gravity + listIncoming[current];
+            const float32 load          = fractureGraph._listNode[listNode[current]]._volume * _profile._root._density * _gravity + listIncoming[current];
             float32       totalCapacity = 0.0f;
             for ( const OverloadNeighbor& neighbor : graph._listNeighbor[current] )
             {
@@ -558,7 +558,7 @@ namespace sw
             for ( const uint32 node : group._listNode )
             {
                 const FractureNode& data = _pGraph->_listNode[node];
-                for ( uint32 leaf = data._firstLeaf; leaf < data._firstLeaf + data._leafCount; ++leaf )
+                for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd(); ++leaf )
                 {
                     _listLeafGroup[leaf] = group._id;
                 }
@@ -579,7 +579,7 @@ namespace sw
             moment += data._centroid * data._volume;
         }
         outCenter = volume > 0.0f ? moment / volume : float3{};
-        return volume * _profile._density;
+        return volume * _profile._root._density;
     }
 
     uint64 DestructionState::computeStateHash() const
@@ -715,7 +715,7 @@ namespace sw
                     return false;
                 node += step;
                 const FractureNode& data = graph._listNode[static_cast<size_t>( node )];
-                for ( uint32 leaf = data._firstLeaf; leaf < data._firstLeaf + data._leafCount; ++leaf )
+                for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd(); ++leaf )
                 {
                     if ( leaf >= graph._leafCount || listLeafActive[leaf] != Internal::kNoActiveNode )
                         return false;
@@ -833,15 +833,14 @@ namespace sw
                 listTouchedLink.push_back( link );
             }
         }
-        VectorUtil::sort( listTouchedLink );
-        listTouchedLink.erase( std::unique( listTouchedLink.begin(), listTouchedLink.end() ), listTouchedLink.end() );
+        VectorUtil::sortUnique( listTouchedLink );
         for ( const uint32 link : listTouchedLink )
         {
             const FractureLink& data = graph._listLink[link];
             if ( _listLinkBroken[link] != SW_FALSE || _listLeafActive[data._leafA] == _listLeafActive[data._leafB] )
                 continue;
             _listLinkStrain[link] += 0.5f * ( _listScratchStrain[data._leafA] + _listScratchStrain[data._leafB] );
-            if ( _listLinkStrain[link] < data._area * _profile._linkStrength )
+            if ( _listLinkStrain[link] < data._area * _profile._link._strength )
                 continue;
             _listLinkBroken[link] = SW_TRUE;
             ++outChange._brokenLinkCount;

@@ -13,7 +13,6 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
@@ -71,15 +70,6 @@ namespace sw
         return;
     }
 
-    expected<void> MemoryBudgetMonitor::applyBudgetJSON( string_view jsonText, MemoryProfiler& profiler )
-    {
-        const expected<MemoryBudgetSettings> budget = ConfigSubsystem::parseConfig<MemoryBudgetSettings>( jsonText, "MemoryBudget" );
-        if ( budget.has_value() == false )
-            return unexpected( budget.error() );
-        applyBudget( *budget, profiler );
-        return {};
-    }
-
     void MemoryBudgetMonitor::applyBudget( const MemoryBudgetSettings& budget, MemoryProfiler& profiler )
     {
         array<uint64, kMemoryTagCount> arrBudgetBytes{};
@@ -127,7 +117,7 @@ namespace sw
 
         if ( _liveCounterSlot == FrameProfilerSubsystem::kInvalidSlot )
             _liveCounterSlot = frameProfiler.registerScope( "Mem.LiveKB" );
-        frameProfiler.addCount( _liveCounterSlot, profiler.getLiveAllocatedBytes() / 1024 );
+        frameProfiler.addCount( _liveCounterSlot, profiler.getLiveAllocatedBytes() / constant::memory::kBytesPerKilobyte );
 
         for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
         {
@@ -140,7 +130,7 @@ namespace sw
                 scopeName.appendFormat( "Mem.%#KB", getMemoryTagName( tag ) );
                 _arrTagCounterSlot[tagIndex] = frameProfiler.registerScope( scopeName.c_str() );
             }
-            frameProfiler.addCount( _arrTagCounterSlot[tagIndex], profiler.getStats( tag )._currentAllocatedBytes / 1024 );
+            frameProfiler.addCount( _arrTagCounterSlot[tagIndex], profiler.getStats( tag )._currentAllocatedBytes / constant::memory::kBytesPerKilobyte );
         }
     }
 
@@ -173,7 +163,7 @@ namespace sw
             const uint64 usePermill = (bytes * constant::ratio::kPermille<uint64>) / budget;
             SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB2", "[Memory]   %#  %#.%# KB  %#.%#%%  %# blocks | peak %#.%# KB  %# blocks | budget %# KB  %#.%#%%%#", getMemoryTagName( tag ),
                             kbX10 / 10, kbX10 % 10, sharePermill / 10, sharePermill % 10, stats._currentAllocationCount, peakX10 / 10,
-                            peakX10 % 10, stats._peakAllocationCount, budget / 1024, usePermill / 10, usePermill % 10,
+                            peakX10 % 10, stats._peakAllocationCount, budget / constant::memory::kBytesPerKilobyte, usePermill / 10, usePermill % 10,
                             bytes > budget ? "  OVER" : "" );
         }
 

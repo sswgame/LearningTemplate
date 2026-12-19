@@ -32,7 +32,7 @@ namespace sw
         SliderWidget();
         ~SliderWidget() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
         /** @brief 범위와 걸음을 바로잡고 값을 범위로 제한합니다. */
         void synchronizeProperties() override;
 
@@ -98,7 +98,7 @@ namespace sw
         ProgressBarWidget();
         ~ProgressBarWidget() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
         /** @brief 비율을 0..1 로 제한합니다. */
         void synchronizeProperties() override;
 

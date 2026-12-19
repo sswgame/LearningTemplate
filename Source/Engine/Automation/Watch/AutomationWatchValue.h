@@ -60,38 +60,34 @@ namespace sw
         template <auto TFunction>
         [[nodiscard]] static bool readManagerWatch( const GameObjectManager* pManager, AutomationWatchValue& outValue )
         {
-            if constexpr ( std::is_invocable_v<decltype( TFunction ), const GameObjectManager*, AutomationWatchValue&> )
-            {
-                return TFunction( pManager, outValue );
-            }
-            else
-            {
-                float64 number = 0.0;
-                if ( TFunction( pManager, number ) == false )
-                    return false;
-                outValue.setNumber( number );
-                return true;
-            }
+            return readWatch<TFunction>( outValue, pManager );
         }
 
         template <auto TFunction>
         [[nodiscard]] static bool readSceneWatch( const SceneIterationKey& key, const GameObjectManager* pManager, AutomationWatchValue& outValue )
         {
-            if constexpr ( std::is_invocable_v<decltype( TFunction ), SceneIterationKey, const GameObjectManager*, AutomationWatchValue&> )
+            return readWatch<TFunction>( outValue, key, pManager );
+        }
+
+    private:
+        /** @brief @p TFunction 이 `AutomationWatchValue&` 를 받으면 그대로 부르고, `float64&` 를 받으면 수를 받아 담습니다. */
+        template <auto TFunction, typename... TArgs>
+        [[nodiscard]] static bool readWatch( AutomationWatchValue& outValue, const TArgs&... args )
+        {
+            if constexpr ( std::is_invocable_v<decltype( TFunction ), TArgs..., AutomationWatchValue&> )
             {
-                return TFunction( key, pManager, outValue );
+                return TFunction( args..., outValue );
             }
             else
             {
                 float64 number = 0.0;
-                if ( TFunction( key, pManager, number ) == false )
+                if ( TFunction( args..., number ) == false )
                     return false;
                 outValue.setNumber( number );
                 return true;
             }
         }
 
-    private:
         SW_API void setEnumValue( const hashed_string& enumTypeFqn, int64 value );
     };
 } // namespace sw

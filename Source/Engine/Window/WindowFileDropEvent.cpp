@@ -2,6 +2,7 @@
 
 #include "Engine/Window/WindowFileDropEvent.h"
 
+#include "Core/Encoding/PercentUtil.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -10,23 +11,6 @@ namespace sw
     {
         struct WindowFileDropUtilInternal
         {
-            static constexpr int32  kNotHexDigit        = -1; ///< `readHexDigit` 의 "16진이 아니다"
-            static constexpr int32  kDecimalDigitCount  = 10; ///< 16진 a ~ f 의 값이 시작하는 자리
-            static constexpr int32  kHexBase            = 16;
-            static constexpr size_t kPercentEscapeWidth = 2; ///< `%` 뒤 16진 두 글자
-
-            /** @brief 16진 한 글자의 값입니다. 16진이 아니면 -1 입니다. */
-            static int32 readHexDigit( utf8 character )
-            {
-                if ( '0' <= character && character <= '9' )
-                    return character - '0';
-                if ( 'a' <= character && character <= 'f' )
-                    return character - 'a' + kDecimalDigitCount;
-                if ( 'A' <= character && character <= 'F' )
-                    return character - 'A' + kDecimalDigitCount;
-                return kNotHexDigit;
-            }
-
             /** @brief `file://` URI 한 줄을 경로로 풉니다. 받지 않는 줄이면 false 입니다. */
             static bool decodeFileURI( string_view line, string& outPath )
             {
@@ -39,27 +23,10 @@ namespace sw
                     rest.remove_prefix( kLocalhostHost.size() );
                 if ( rest.empty() || rest.front() != '/' )
                     return false; // 다른 호스트의 파일은 받지 않는다
-                outPath.clear();
-                for ( size_t index = 0; index < rest.size(); ++index )
-                {
-                    const utf8 character = rest[index];
-                    if ( character == '\0' )
-                        return false; // 날 NUL 도 `%00` 과 같이 뒤를 자르는 공격이다
-                    if ( character != '%' )
-                    {
-                        outPath.push_back( character );
-                        continue;
-                    }
-                    const int32 high = index + kPercentEscapeWidth < rest.size() ? readHexDigit( rest[index + 1] ) : kNotHexDigit;
-                    const int32 low  = high != kNotHexDigit ? readHexDigit( rest[index + kPercentEscapeWidth] ) : kNotHexDigit;
-                    if ( high == kNotHexDigit || low == kNotHexDigit )
-                        return false;
-                    const utf8 decoded = static_cast<utf8>( high * kHexBase + low );
-                    if ( decoded == '\0' )
-                        return false; // 경로 가운데의 NUL 은 뒤를 자르는 공격이다
-                    outPath.push_back( decoded );
-                    index += kPercentEscapeWidth;
-                }
+                if ( PercentUtil::decode( rest, outPath ) == false )
+                    return false;
+                if ( outPath.find( '\0' ) != string::npos )
+                    return false; // 날 NUL 도 `%00` 도 경로 가운데에서 뒤를 자르는 공격이다
                 return outPath.empty() == false;
             }
         };

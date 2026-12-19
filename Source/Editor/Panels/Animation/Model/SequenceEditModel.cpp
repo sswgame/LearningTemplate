@@ -83,7 +83,7 @@ namespace sw::editor
                 bool bReplaced       = false;
                 for ( FloatCurveKey& existing : channel._listKey )
                 {
-                    if ( MathUtil::abs( existing._time - frame ) < kSequenceKeyFrameTolerance )
+                    if ( SequenceKeyTrack::isSameKeyFrame( existing._time, frame ) )
                     {
                         existing  = placed;
                         bReplaced = true;
@@ -93,12 +93,6 @@ namespace sw::editor
                 if ( bReplaced == false )
                     channel._listKey.push_back( placed );
                 channel.sortAndComputeAutoTangents();
-            }
-
-            /** @brief 두 키 프레임이 같은 키인지입니다(반 프레임 안). */
-            [[nodiscard]] static bool isSameKeyFrame( float32 left, float32 right )
-            {
-                return MathUtil::abs( left - right ) < kSequenceKeyFrameTolerance;
             }
         };
     } // namespace
@@ -432,7 +426,7 @@ namespace sw::editor
     void SequenceEditModel::selectKey( int32 trackIndex, float32 frame, SelectionMode mode )
     {
         auto       itFound   = std::find_if( _listSelectedKey.begin(), _listSelectedKey.end(), [trackIndex, frame]( const SequenceKeyRef& key )
-                { return key._track == trackIndex && SequenceEditModelInternal::isSameKeyFrame( key._frame, frame ); } );
+                { return key._track == trackIndex && SequenceKeyTrack::isSameKeyFrame( key._frame, frame ); } );
         const bool bSelected = itFound != _listSelectedKey.end();
         switch ( mode )
         {
@@ -475,7 +469,7 @@ namespace sw::editor
     {
         for ( const SequenceKeyRef& key : _listSelectedKey )
         {
-            if ( key._track == trackIndex && SequenceEditModelInternal::isSameKeyFrame( key._frame, frame ) )
+            if ( key._track == trackIndex && SequenceKeyTrack::isSameKeyFrame( key._frame, frame ) )
                 return true;
         }
         return false;
@@ -844,7 +838,7 @@ namespace sw::editor
     bool SequenceEditModel::isRotationChannel( const SequenceKeyTrack& track, uint32 channelIndex )
     {
         const bool bTransformRotation = track._kind == SequenceTrackKind::Transform && 3 <= channelIndex && channelIndex < 6;
-        const bool bLensFieldOfView   = track._kind == SequenceTrackKind::CameraLens && channelIndex == 0;
+        const bool bLensFieldOfView   = track._kind == SequenceTrackKind::CameraLens && channelIndex == kSequenceLensFieldOfView;
         return bTransformRotation || bLensFieldOfView;
     }
 

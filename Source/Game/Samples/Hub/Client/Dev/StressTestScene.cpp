@@ -108,10 +108,7 @@ namespace sw
              */
             static shared_ptr<Mesh> createCapeSkinnedCopy( const Mesh& source, const Skeleton& skeleton )
             {
-                Pose             reference;
-                vector<float4x4> listModel;
-                reference.setToReference( skeleton );
-                reference.computeModelSpace( skeleton.getParentIndices(), listModel );
+                const vector<float4x4>&   listModel  = skeleton.getReferenceModel();
                 const uint32              boneCount  = skeleton.getBoneCount();
                 const vector<MeshVertex>& listVertex = source.getCPUView().getVertices();
                 vector<MeshSkinVertex>    listSkin( listVertex.size() );

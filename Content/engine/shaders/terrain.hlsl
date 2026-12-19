@@ -118,13 +118,11 @@ float4 oneHotLayer( float layer, float firstLayer )
 
 /**
  * @brief 레이어 @p layer 의 자동 규칙을 덮는다 — 덮는 정도 c = 세기 × 경사 띠 × 고도 띠, 가중치 = lerp( 가중치, 원-핫, c ).
- * @details C++ `TerrainLayerRule::computeCoverage` + `SurfaceLayerWeights::computeCovered` 와 같은 식이다(세기 0 이면 c = 0 이라 그대로).
+ * @details c 는 C++ `TerrainLayerRule::computeCoverage` 와 같은 파일(terrain_layer_math.hlsli)의 식이다. 가중치 옮기기는 `SurfaceLayerWeights::computeCovered` 와 같다(세기 0 이면 c = 0 이라 그대로).
  */
 void applyLayerRule( inout float4 inoutLow, inout float4 inoutHigh, float layer, float4 rule, float4 params, float slopeRadians, float altitude )
 {
-    const float slope    = SurfaceFunction::computeBand( slopeRadians, rule.x, rule.y, params.x );
-    const float height   = SurfaceFunction::computeBand( altitude, rule.z, rule.w, params.y );
-    const float coverage = saturate( params.z ) * slope * height;
+    const float coverage = TerrainLayerMath::computeCoverage( params.z, slopeRadians, rule.x, rule.y, params.x, altitude, rule.z, rule.w, params.y );
     inoutLow             = lerp( inoutLow, oneHotLayer( layer, 0.0f ), coverage );
     inoutHigh            = lerp( inoutHigh, oneHotLayer( layer, 4.0f ), coverage );
 }

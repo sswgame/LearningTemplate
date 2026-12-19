@@ -23,14 +23,7 @@ namespace sw
      */
     struct SW_API CompressionCodecInfo
     {
-        /** @brief Engine 이 제공하는 코덱 타입입니다. 코덱을 늘리면 여기와 `registerAll` 만 고칩니다. */
-        static constexpr CompressionCodecKind kArrCodecType[] = {
-            CompressionCodecKind::LZ4,
-            CompressionCodecKind::Zstd,
-            CompressionCodecKind::Zlib,
-        };
-
-        /** @brief 위 목록의 코덱을 모두 등록하고 그 구독들을 돌려줍니다(부르는 쪽이 레지스트리와 같은 수명으로 든다). 같은 타입이 이미 있으면 덮어씁니다. */
+        /** @brief Engine 이 제공하는 코덱(LZ4 · Zstd · Zlib)을 모두 등록하고 그 구독들을 돌려줍니다(부르는 쪽이 레지스트리와 같은 수명으로 든다). 같은 타입이 이미 있으면 덮어씁니다. */
         [[nodiscard]] static vector<Subscription> registerAll( CompressionCodecRegistrySubsystem& inoutRegistry );
     };
 } // namespace sw
@@ -48,13 +41,6 @@ namespace sw
     class SW_API LZ4CompressionCodec final : public ICompressionCodec
     {
     public:
-        LZ4CompressionCodec()                                            = default;
-        virtual ~LZ4CompressionCodec() override                          = default;
-        LZ4CompressionCodec( const LZ4CompressionCodec& )                = default;
-        LZ4CompressionCodec& operator=( const LZ4CompressionCodec& )     = default;
-        LZ4CompressionCodec( LZ4CompressionCodec&& ) noexcept            = default;
-        LZ4CompressionCodec& operator=( LZ4CompressionCodec&& ) noexcept = default;
-
         virtual CompressionCodecKind getCodecType() const override;
         virtual const utf8*          getCodecName() const override;
         virtual size_t               compressBound( size_t uncompressedSize ) const override;
@@ -87,13 +73,6 @@ namespace sw
     class SW_API ZstdCompressionCodec final : public ICompressionCodec
     {
     public:
-        ZstdCompressionCodec()                                             = default;
-        virtual ~ZstdCompressionCodec() override                           = default;
-        ZstdCompressionCodec( const ZstdCompressionCodec& )                = default;
-        ZstdCompressionCodec& operator=( const ZstdCompressionCodec& )     = default;
-        ZstdCompressionCodec( ZstdCompressionCodec&& ) noexcept            = default;
-        ZstdCompressionCodec& operator=( ZstdCompressionCodec&& ) noexcept = default;
-
         virtual CompressionCodecKind getCodecType() const override;
         virtual const utf8*          getCodecName() const override;
         virtual size_t               compressBound( size_t uncompressedSize ) const override;
@@ -125,13 +104,6 @@ namespace sw
     class SW_API ZlibCompressionCodec final : public ICompressionCodec
     {
     public:
-        ZlibCompressionCodec()                                             = default;
-        virtual ~ZlibCompressionCodec() override                           = default;
-        ZlibCompressionCodec( const ZlibCompressionCodec& )                = default;
-        ZlibCompressionCodec& operator=( const ZlibCompressionCodec& )     = default;
-        ZlibCompressionCodec( ZlibCompressionCodec&& ) noexcept            = default;
-        ZlibCompressionCodec& operator=( ZlibCompressionCodec&& ) noexcept = default;
-
         virtual CompressionCodecKind getCodecType() const override;
         virtual const utf8*          getCodecName() const override;
         virtual size_t               compressBound( size_t uncompressedSize ) const override;

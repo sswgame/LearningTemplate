@@ -5,6 +5,8 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/UI/WidgetTree/Widget.h"
+#include "Engine/UI/WidgetTree/WidgetTree.h"
 
 namespace sw
 {
@@ -22,6 +24,13 @@ namespace sw
     {
         const UICommandDelegate* pHandler = _registry.findByName( command.view() );
         return pHandler != nullptr && pHandler->isBound();
+    }
+
+    void UIGlobalCommandRegistrySubsystem::updateCommandButton( WidgetTree& tree, const hashed_string& command ) const
+    {
+        Widget* pButton = tree.findWidgetByName( command );
+        if ( pButton != nullptr )
+            pButton->setVisibility( hasCommand( command ) ? WidgetVisibility::Visible : WidgetVisibility::Collapsed );
     }
 
     bool UIGlobalCommandRegistrySubsystem::tryExecute( const hashed_string& command, Widget& source ) const

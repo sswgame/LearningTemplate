@@ -75,6 +75,8 @@ namespace sw
         uint32 getVertexCount() const { return static_cast<uint32>( _listPosition.size() ); }
         /** @brief 삼각형 수입니다. */
         uint32 getTriangleCount() const { return static_cast<uint32>( _listIndex.size() / 3 ); }
+        /** @brief 삼각형 @p triangle 의 @p corner 번째(0..2) 꼭짓점 정점 번호입니다. */
+        uint32 getCornerVertex( uint32 triangle, uint32 corner ) const { return _listIndex[static_cast<size_t>( triangle ) * 3 + corner]; }
         /** @brief 스킨 가중치가 있으면 true 입니다. */
         bool isSkinned() const { return _listSkin.empty() == false && _listSkin.size() == _listPosition.size(); }
         /** @brief 배열 길이가 서로 맞고 인덱스가 정점 안을 가리키면 true 를 반환합니다. */
@@ -139,6 +141,8 @@ namespace sw
         [[nodiscard]] expected<int32> addBone( const hashed_string& name, int32 parentIndex, const float4x4& localTransform );
         /** @brief 이름의 본 번호입니다. 없으면 비어 있습니다. */
         optional<uint32> findBone( const hashed_string& name ) const;
+        /** @brief 이름의 본 모델 변환입니다. 없으면 비어 있습니다. */
+        optional<float4x4> findModelTransform( const hashed_string& name ) const;
         /** @brief 본 수입니다. */
         uint32 getBoneCount() const { return static_cast<uint32>( _listName.size() ); }
         /** @brief 로컬 변환에서 모델 변환을 다시 계산합니다. */
@@ -183,8 +187,6 @@ namespace sw
     {
         /** @brief 길이 1 로 만든 사본입니다. 길이가 거의 0 이면 @p fallback 입니다. */
         static float3 makeUnitOr( const float3& value, const float3& fallback );
-        /** @brief 이동, 회전, 스케일로 변환 행렬을 만듭니다(행 벡터이므로 스케일, 회전, 이동 순서입니다). */
-        static float4x4 makeTransform( const float3& translation, const quaternion& rotation, const float3& scale );
         /** @brief 두 변환을 섞습니다. 이동과 스케일은 선형 보간이고, 회전은 짧은 쪽 구면 보간입니다. */
         static float4x4 blendTransforms( const float4x4& from, const float4x4& to, float32 weight );
         /** @brief 삼각형 위에서 @p point 에 가장 가까운 점의 무게중심 좌표를 구합니다(@p outU 는 두 번째 가중치, @p outV 는 세 번째 가중치입니다). */

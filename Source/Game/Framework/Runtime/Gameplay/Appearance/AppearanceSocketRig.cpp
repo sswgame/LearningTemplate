@@ -168,7 +168,7 @@ namespace sw
     float4x4 AppearanceSocketRig::makePlacementTransform( const AppearancePlacement& placement )
     {
         const quaternion rotation = quaternion::makeFromYawPitchRoll( placement._rotation.radians() );
-        return CharacterGeometryUtil::makeTransform( placement._offset, rotation, float3( 1.0f ) );
+        return float4x4::makeTrs( placement._offset, rotation, float3( 1.0f ) );
     }
 
     bool AppearanceSocketRig::applySocketOverrides( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, SocketSet& inoutBodySockets, ValidationContext& outIssues )

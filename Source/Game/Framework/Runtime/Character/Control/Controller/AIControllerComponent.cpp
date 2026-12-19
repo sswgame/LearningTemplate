@@ -36,7 +36,7 @@ namespace sw
             {
                 IVisualLogger* const        pLogger    = game::findSubsystem<IVisualLogger>();
                 const GameObject* const     pPawnOwner = pawn.getOwner();
-                const SceneComponent* const pScene     = pPawnOwner != nullptr ? pPawnOwner->getPrimarySceneComponent() : nullptr;
+                const SceneComponent* const pScene     = pawn.findOwnerScene();
                 const bool                  bLogging   = pLogger != nullptr && pLogger->isEnabled();
                 if ( bLogging == false || pScene == nullptr )
                     return;
@@ -187,8 +187,7 @@ namespace sw
     {
         using Internal = AIControllerComponentInternal;
 
-        const GameObject*     pPawnOwner = pawn.getOwner();
-        const SceneComponent* pScene     = pPawnOwner != nullptr ? pPawnOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = pawn.findOwnerScene();
         if ( pScene == nullptr )
             return;
         const float3  position      = pScene->getWorldPosition();

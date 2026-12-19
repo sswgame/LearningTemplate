@@ -36,17 +36,14 @@ namespace sw
             const utf8*                 pName   = segment._name.c_str();
             if ( segment._name.empty() )
                 context.addError( "AudioMusic.SegmentNoName", "segment %# has no name", segmentIndex );
-            for ( size_t otherIndex = segmentIndex + 1; otherIndex < _listSegment.size(); ++otherIndex )
-            {
-                if ( _listSegment[otherIndex]._name == segment._name )
-                    context.addError( "AudioMusic.SegmentDeclaredTwice", "segment '%#' is declared twice", pName );
-            }
+            if ( VectorUtil::hasLaterDuplicateBy<&AudioMusicSegmentDef::_name>( _listSegment, segmentIndex ) )
+                context.addError( "AudioMusic.SegmentDeclaredTwice", "segment '%#' is declared twice", pName );
             if ( segment._listLayer.empty() || segment._bars == 0 )
                 context.addError( "AudioMusic.SegmentNeedsLeastOne", "segment '%#' needs at least one layer and one bar", pName );
             for ( const AudioMusicLayerDef& layer : segment._listLayer )
             {
-                const bool bCurveMissing      = layer._parameter.empty() == false && layer._listPoint.empty();
-                const bool bInvalidMusicLayer = layer._path.empty() || bCurveMissing || AudioMixerDef::isCurveSorted( layer._listPoint ) == false;
+                const bool bCurveMissing      = layer._parameter.empty() == false && layer._curve._listKey.empty();
+                const bool bInvalidMusicLayer = layer._path.empty() || bCurveMissing || layer._curve.isSorted() == false;
                 if ( bInvalidMusicLayer )
                     context.addError( "AudioMusic.SegmentLayerNoClip", "segment '%#' has a layer with no clip, or a parameter with an empty or unordered curve", pName );
             }

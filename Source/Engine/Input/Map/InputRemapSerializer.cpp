@@ -23,18 +23,6 @@ namespace sw
     {
         struct InputRemapSerializerInternal
         {
-            struct ModifierNameEntry
-            {
-                const utf8* _pName;
-                uint8       _bit;
-            };
-            /** @brief `<bind modifier="Ctrl+Shift">` 의 이름과 수정 키 비트입니다. 읽기와 쓰기가 이 표 하나를 쓴다. */
-            static constexpr ModifierNameEntry kArrModifierNames[] = {
-                { "Ctrl",  ModifierKey::Ctrl},
-                {"Shift", ModifierKey::Shift},
-                {  "Alt",   ModifierKey::Alt},
-                {"Super", ModifierKey::Super},
-            };
             static constexpr const utf8* kRootElement    = "UserBindings";
             static constexpr const utf8* kArrRootChild[] = { "action" };
         };
@@ -111,7 +99,7 @@ namespace sw
             const size_t      plusIndex = text.find( '+' );
             const string_view token     = text.substr( 0, plusIndex );
             uint8             bit       = ModifierKey::None;
-            for ( const InputRemapSerializerInternal::ModifierNameEntry& entry : InputRemapSerializerInternal::kArrModifierNames )
+            for ( const ModifierKey::Info& entry : ModifierKey::kArrInfo )
             {
                 if ( StringUtil::equals( token, entry._pName, TextCase::IgnoreCase ) )
                     bit = entry._bit;
@@ -128,7 +116,7 @@ namespace sw
     string InputRemapSerializer::formatModifierNames( uint8 modifierMask )
     {
         string text;
-        for ( const InputRemapSerializerInternal::ModifierNameEntry& entry : InputRemapSerializerInternal::kArrModifierNames )
+        for ( const ModifierKey::Info& entry : ModifierKey::kArrInfo )
         {
             if ( ( modifierMask & entry._bit ) == 0 )
                 continue;

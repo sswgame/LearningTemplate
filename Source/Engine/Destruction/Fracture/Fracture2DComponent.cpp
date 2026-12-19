@@ -114,11 +114,8 @@ namespace sw
         if ( pOwner == nullptr || _asset2D == nullptr )
             return;
         // 그릴 메시가 없으면 쉬는 조각을 베이크한 평평한 메시를 온전한 모습으로 추가한다.
-        for ( Component* pComp : pOwner->getComponents() )
-        {
-            if ( pComp != nullptr && castTo<MeshComponent>( pComp ) != nullptr )
-                return;
-        }
+        if ( pOwner->getComponent<MeshComponent>() != nullptr )
+            return;
         vector<BoneTransform> listRest( _asset2D->getPieceCount() );
         for ( uint32 piece = 0; piece < _asset2D->getPieceCount(); ++piece )
         {

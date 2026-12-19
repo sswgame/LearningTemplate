@@ -7,11 +7,11 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Animation/Retarget/RetargetProfile.h"
+#include "Engine/Animation/Scene/AnimationPhaseTaskLink.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Asset/AssetRef.h"
@@ -85,15 +85,14 @@ namespace sw
         PROPERTY( Category = "Retarget", DisplayName = "Profile", Tooltip = "Retarget profile (*.retarget.xml)" )
         AssetRef<RetargetProfile> _profilePath;
 
-        Subscription                    _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
-        SharedAssetRef<RetargetProfile> _pProfile;              ///< 쥔 프로필(경로로 받았으면 공유 캐시의 한 벌)
+        SharedAssetRef<RetargetProfile> _pProfile; ///< 쥔 프로필(경로로 받았으면 공유 캐시의 한 벌)
         PROPERTY( Transient )
         PoseRetargeter _retargeter;
         PROPERTY( Transient )
         Pose _targetReference;
         PROPERTY( Transient )
         TComponentHandle<SkeletalMeshComponent> _source;
-        SkeletalMeshComponent*                  _pSkeletalMesh;
+        AnimationPhaseTaskLink                  _phaseTaskLink;         ///< 같은 오브젝트의 유닛에 건 단계 작업
         IdentityToken                           _boundSourceSkeletonID; ///< 리타기터를 묶은 원본 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
         IdentityToken                           _boundTargetSkeletonID; ///< 리타기터를 묶은 대상 스켈레톤의 내용 토큰
         PROPERTY( Transient )

@@ -28,6 +28,7 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class Hasher;
+    class SceneComponent;
     class TickContext; // 틱 콜백은 참조로만 받는다 — 정의(`TickContext.h`)는 몸체를 쓰는 .cpp 가 include 한다(헤더 팬인 다이어트)
     /**
      * @enum TickGroup
@@ -498,6 +499,8 @@ namespace sw
         const GameObjectManager* findManager() const;
         /** @brief 소유자가 든 매니저(쓰기)입니다. 소유자가 없거나 씬 밖이면 nullptr 입니다. 틱 디스패치 안에서 부르면 Debug 에서 멈춘다(`GameObject::getMutableManager`). */
         GameObjectManager* findMutableManager() const;
+        /** @brief 소유자의 주 씬 컴포넌트(트랜스폼)입니다. 소유자가 없거나 씬 컴포넌트가 없으면 nullptr 입니다(언리얼 `UActorComponent::GetOwner()->GetRootComponent()` 자리). */
+        SceneComponent* findOwnerScene() const;
         /**
          * @brief 같은 오브젝트에 붙은 @p T 컴포넌트입니다. 소유자가 없거나 그런 컴포넌트가 없으면 nullptr 입니다(유니티 `Component.GetComponent`).
          * @details 정의는 GameObject.h 에 있다(이 헤더는 GameObject 를 앞 선언만 한다). 부르는 TU 는 GameObject.h 를 include 한다.

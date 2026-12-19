@@ -25,31 +25,32 @@ namespace sw
     class TileSetAsset;
 
     /**
-     * @brief 워프(`<warps><warp x y map tx ty pair/>`) 하나의 칸입니다. 자리 · 도착 맵(같은 맵이면 빈 글) · 도착 자리는 필수다 — 빠진 좌표를 (0, 0) 으로 두지 않는다.
-     * @details 칸 순서가 파일의 속성 순서다(저장 바이트를 기존 형식 그대로 지킨다 — `TileMapXMLTest.SavedBytesMatchTheExistingFormat`).
+     * @brief 워프(`<warps><warp x y map tx ty pair/>`) 하나입니다. 맵 데이터의 워프 목록(`TileMapXMLData::Warp`)과 파일 칸이 같은 형식이다.
+     * @details 자리 · 도착 맵(같은 맵이면 빈 글) · 도착 자리는 필수다 — 빠진 좌표를 (0, 0) 으로 두지 않는다.
+     *          칸 순서가 파일의 속성 순서다(저장 바이트를 기존 형식 그대로 지킨다 — `TileMapXMLTest.SavedBytesMatchTheExistingFormat`).
      */
     REFLECT()
     struct SW_API TileWarpParams
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        int32 _x{ 0 };
-        PROPERTY( Required )
-        int32 _y{ 0 };
-        PROPERTY( Required )
-        string _map{};
-        PROPERTY( Required )
-        int32 _tx{ 0 };
-        PROPERTY( Required )
-        int32 _ty{ 0 };
-        PROPERTY()
-        string _pair{};
+        PROPERTY( Required, Name = "x" )
+        int32 _tileX{ 0 };
+        PROPERTY( Required, Name = "y" )
+        int32 _tileY{ 0 };
+        PROPERTY( Required, Name = "map" )
+        string _targetMap{};
+        PROPERTY( Required, Name = "tx" )
+        int32 _targetTileX{ 1 };
+        PROPERTY( Required, Name = "ty" )
+        int32 _targetTileY{ 1 };
+        PROPERTY( Name = "pair" )
+        string _pairID{};
     };
 
     /**
      * @brief 맵 머리(`<TileMap name width height scene role>` 루트 속성)의 칸입니다. 크기가 1 이상이고 지원 범위 안인지는 읽기가 본다(빠지면 0 이라 같은 오류다).
-     * @details 예전에는 자식 원소 글(`<width>3</width>`)을 손으로 읽어 장면 칸(`scene`)을 참조 칸 손 표가 따로 적었다 — 속성 칸이라 이제 이 선언이 정본이다(Tiled TMX `<map width height>` 와 같은 모양).
+     * @details 속성 칸이라 이 선언이 정본이다(Tiled TMX `<map width height>` 와 같은 모양).
      */
     REFLECT()
     struct SW_API TileMapHeaderParams
@@ -116,7 +117,6 @@ namespace sw
         int32 _default{ 0 };
     };
 
-    class TileSetAsset;
     class XMLDocument;
 
     /**
@@ -203,16 +203,8 @@ namespace sw
             uint8 _atlasID{ 0 };
         };
 
-        /** @brief 타일 좌표에서 다른 맵으로 보내는 워프 */
-        struct Warp
-        {
-            int32  _tileX{ 0 };
-            int32  _tileY{ 0 };
-            string _targetMap{};
-            int32  _targetTileX{ 1 };
-            int32  _targetTileY{ 1 };
-            string _pairID{};
-        };
+        /** @brief 타일 좌표에서 다른 맵으로 보내는 워프입니다. 파일 칸 그대로라 읽기 · 쓰기가 옮겨 적지 않는다. */
+        using Warp = TileWarpParams;
 
         /**
          * @brief 칸마다 정수 하나를 드는 이름 붙은 데이터 레이어입니다(지형 비용 · 발소리 · 지역 번호 같은 게임 값). Godot TileSet custom data 와 같은 모양입니다.

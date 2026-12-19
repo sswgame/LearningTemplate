@@ -179,6 +179,11 @@ namespace sw
          * @return 범위 밖 자리 · Number 갈래가 아님 · 그 타입이 담지 못하는 값(정수 · 압축 타입 범위 밖, float32 를 넘는 유한값)이면 false(@p pValue 는 그대로)
          */
         [[nodiscard]] SW_API static bool writeNumber( ReflectBuiltinIndex builtinIndex, void* pValue, float64 value );
+        /**
+         * @brief `writeNumber` 와 같되, 그 타입이 담지 못하는 유한값을 거절하지 않고 끝 값으로 잘라 씁니다(UI 바인딩 · 슬라이더처럼 바깥 값이 범위를 넘을 수 있는 쓰기).
+         * @return 범위 밖 자리 · Number 갈래가 아님 · NaN · 무한대면 false(@p pValue 는 그대로)
+         */
+        [[nodiscard]] SW_API static bool writeNumberClamped( ReflectBuiltinIndex builtinIndex, void* pValue, float64 value );
         /** @brief 내장 타입 값 하나(@p pValue)를 사람이 읽는 글로 씁니다(`ReflectedValue::toText` 와 같은 서식). 범위 밖 자리는 빈 글입니다. */
         SW_API static string formatBuiltin( ReflectBuiltinIndex builtinIndex, const void* pValue );
         /**

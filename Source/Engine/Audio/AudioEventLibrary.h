@@ -118,8 +118,8 @@ namespace sw
 
         PROPERTY( Tooltip = "Parameter name (declared in the library)" )
         hashed_string _parameter{};
-        PROPERTY( Tooltip = "(parameter value, output) points; output is dB, semitones or Hz by target" )
-        vector<AudioCurvePoint> _listPoint{};
+        PROPERTY( Tooltip = "Parameter value -> output; output is dB, semitones or Hz by target" )
+        FloatCurve _curve{};
         PROPERTY( Tooltip = "What the curve drives" )
         AudioParameterTarget _target{ AudioParameterTarget::Volume };
     };
@@ -245,5 +245,7 @@ namespace sw
         AudioEventDef* findEvent( const hashed_string& name );
         /** @brief 파라미터입니다. 없으면 nullptr 입니다. */
         const AudioParameterDef* findParameter( const hashed_string& name ) const;
+        /** @brief 이 라이브러리가 선언한 감쇠입니다. 없으면 nullptr 입니다(믹서의 감쇠는 `AudioMixerDef::findAttenuation`). */
+        const AudioAttenuationDef* findAttenuation( const hashed_string& name ) const;
     };
 } // namespace sw

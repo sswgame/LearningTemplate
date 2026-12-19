@@ -27,11 +27,6 @@ namespace sw
         setViewModel( nullptr );
     }
 
-    const TypeInfo* UIModelScreen::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     bool UIModelScreen::onCommand( const hashed_string& command, Widget& source )
     {
         using Internal = UIModelScreenInternal;

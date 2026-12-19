@@ -5,7 +5,7 @@
  *          볼록 부피 칠하기(뚫는 부피는 반지름만큼 넓힌다), 분수령 영역, 외곽선, 폴리곤(꼭짓점 6 개까지), 높이 디테일, Detour 타일 바이트(시작점이 이 타일에 포함된
  *          오프 메시 링크 포함) 순서다.
  *          영역 번호 i 는 Recast 영역 i + 1(0 은 걷지 못함)이고, 폴리곤 표시 비트는 1 << i 다. 질의 필터의 영역 비트가 그대로 표시 비트다.
- *          폴리곤 참조는 32 비트(Detour 기본)이고 엔진 쪽 64 비트에 담는다.
+ *          폴리곤 참조는 64 비트(`DT_POLYREF64`)로 짓고 엔진 쪽 `NavPolyRef` 에 그대로 담는다(`RecastUtil`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -72,6 +72,29 @@ namespace sw
         static void applyQueryFilter( const NavQueryFilter& filter, dtQueryFilter& outFilter );
 
     private:
+        /** @brief 질의 객체를 빌리고 범위 끝에서 돌려줍니다(`acquireQuery` · `releaseQuery` 짝 — 조기 반환마다 손으로 풀지 않는다). 객체가 없으면 `get` 이 nullptr 입니다. */
+        class ScopedQuery
+        {
+        public:
+            explicit ScopedQuery( const RecastNavMesh& navMesh )
+                : _navMesh{ navMesh }
+                , _bLocked{ false }
+                , _pQuery{ navMesh.acquireQuery( _bLocked ) }
+            {
+            }
+            ~ScopedQuery() { _navMesh.releaseQuery( _bLocked ); }
+
+            ScopedQuery( const ScopedQuery& )            = delete;
+            ScopedQuery& operator=( const ScopedQuery& ) = delete;
+
+            dtNavMeshQuery* get() const { return _pQuery; }
+
+        private:
+            const RecastNavMesh& _navMesh;
+            bool                 _bLocked; ///< NOLINT(sw-bool-flag): 주소를 `acquireQuery` 의 출력 인자로 넘긴다
+            dtNavMeshQuery*      _pQuery;
+        };
+
         /** @brief 이 스레드의 질의 객체입니다(스크래치 슬롯마다 하나이며 처음 쓸 때 만듭니다). 슬롯 밖의 스레드는 잠금 아래 하나를 나눠 씁니다. */
         dtNavMeshQuery* acquireQuery( bool& outLocked ) const;
         void            releaseQuery( bool bLocked ) const;

@@ -1,15 +1,14 @@
 /**
  * @file IPhysicsScene.h
- * @brief 물리 씬 인터페이스입니다(`IPhysicsScene3D`, `IPhysicsScene2D`). 월드(고정 스텝, 중력, 레이어, 접촉 이벤트), 셰이프 · 바디, 관절, 캐릭터, 질의와
- *        3D 만의 기능(바퀴 차, 소프트 바디, 부력)을 한 인터페이스에 둡니다.
+ * @brief 물리 씬 인터페이스입니다(`IPhysicsScene3D`, `IPhysicsScene2D`). 두 차원이 같은 월드(고정 스텝, 중력, 레이어, 접촉 이벤트), 셰이프 · 바디, 관절, 캐릭터, 질의는
+ *        `IPhysicsScene<TDimension>` 하나에 두고, 3D 만의 기능(바퀴 차, 소프트 바디, 부력, 시뮬레이션 상태)은 그것을 넓힌 `IPhysicsScene3D` 에만 둡니다.
  * @details 엔진 코드는 이 인터페이스만 본다. 구현은 백엔드 폴더(`Physics/<백엔드>`) 안에 있고, 라이브러리 헤더는 거기서만
  *          include 한다(어느 백엔드인지는 아래 `PhysicsBackend` 설명 한 곳에만 적는다). 백엔드를 바꾸려면 이 인터페이스를 구현한 씬 하나를 만들고 `PhysicsBackend` 를 정의하는 .cpp 를 그 백엔드 것으로 바꾼다
  *          (`PhysicsSubsystem` 은 백엔드 이름을 모른다. `NavMeshBackend` 와 같은 모양).
  *          언리얼 `FPhysScene` · Godot `PhysicsServer3D` 처럼 서버 인터페이스 하나다. 구현이 Jolt(3D) · Box2D(2D) 둘이라 가상 인터페이스를 둔다.
  *
- *          선택 기능. 바퀴 차 · 소프트 바디 · 부력은 차원 트레이트의 깃발(`supportsVehicle` · `supportsSoftBody` · `supportsBuoyancy`)이 참인 차원만 구현한다.
- *          만드는 입구(`createWheeledVehicle` · `createSoftBody`)는 깃발이 거짓인 차원에서 부르면 컴파일 오류다. 나머지 함수는 그 차원에서 거절 결과
- *          (무효 핸들, false, 아무것도 하지 않음)를 낸다.
+ *          3D 만의 기능. Godot 의 `PhysicsServer2D` 에 소프트 바디 함수가 없는 것처럼 2D 씬에는 그 선언이 없다. 2D 에서 부르면 컴파일 오류이고,
+ *          Box2D 구현이 거절 스텁을 들 일이 없다. 상속은 한 줄(`IPhysicsScene3D` → `IPhysicsScene<PhysicsDimension3D>`)이라 vtable 은 하나다.
  *
  *          스레드. 씬 하나는 한 스레드(게임 스레드)에서 다룬다. `step` 안에서만 백엔드가 작업을 나눠 돌린다. step 중에 다른 스레드가 바디를
  *          만들거나 지우면 안 된다. 스텝 밖에서 워커가 읽기만 함께 할 때는 `ScenePhysicsSubsystem::openReadScope` 의 읽기 창(`const IPhysicsScene*`)을 쓰고,
@@ -70,15 +69,7 @@ namespace sw
 
         virtual ~IPhysicsScene() = default;
 
-        // --- 선택 기능 깃발 -------------------------------------------------------------------------------------------------
-
-        /** @brief 이 차원이 바퀴 차를 만드는지입니다(언리얼 Chaos Vehicle, 유니티 `WheelCollider`). 2D 는 거짓이다. */
-        static constexpr bool supportsVehicle() { return TDimension::kSupportsVehicle; }
-        /** @brief 이 차원이 소프트 바디(천 · 헤어 카드)를 만드는지입니다(언리얼 Chaos Cloth, 유니티 `Cloth`). 2D 는 거짓이다(Box2D 에 없다). */
-        static constexpr bool supportsSoftBody() { return TDimension::kSupportsSoftBody; }
-        /** @brief 이 차원이 부력을 거는지입니다(언리얼 Water `BuoyancyComponent`). 2D 는 거짓이다(Box2D 에 잠긴 넓이 계산이 없다). */
-        static constexpr bool supportsBuoyancy() { return TDimension::kSupportsBuoyancy; }
-        /** @brief 이 차원이 시뮬레이션 상태를 뜨고 되돌리는지입니다(Jolt `PhysicsSystem::SaveState`). 2D 는 거짓이다(Box2D v3 에 없다). */
+        /** @brief 이 차원이 시뮬레이션 상태를 뜨고 되돌리는지입니다(Jolt `PhysicsSystem::SaveState`). 2D 는 거짓이다(Box2D v3 에 없다). 차원을 모르는 코드가 리플레이 키에 접촉이 실리는지 물을 때 쓴다. */
         static constexpr bool supportsSimulationState() { return TDimension::kSupportsSimulationState; }
 
         // --- 시뮬레이션 ---------------------------------------------------------------------------------------------------
@@ -90,32 +81,6 @@ namespace sw
         virtual void step( float32 fixedDeltaTime ) = 0;
         /** @brief 마지막 `step` 이 낸 접촉과 트리거 이벤트를 반환합니다(결정적 순서, `PhysicsContactTracker`). 다음 `step` 까지 그대로입니다. */
         virtual const vector<ContactEvent>& getContactEvents() const = 0;
-        /**
-         * @brief 스텝이 바꾸는 상태(바디 자세 · 속도 · 잠 · 접촉 캐시와 웜스타트 충격량)를 @p outBytes 에 뜹니다. 스텝 밖에서 부릅니다.
-         * @details 리플레이 키가 싣는다. 키로 되돌린 뒤 다음 스텝이 기록과 같으려면 자세만이 아니라 접촉 캐시까지 같아야 한다(Jolt Docs/Architecture.md
-         *          "Rolling Back a Simulation"). 바디는 (사용자 값, 같은 사용자 값 안의 핸들 차례)로 짝짓는다. 닿아 있는 바디 쌍(`PhysicsContactTracker`)도 싣는다.
-         *          관절 · 바퀴 차의 구속 상태는 두 바디의 짝으로, 캐릭터는 바디와 같은 (사용자 값, 차례)로 짝지어 싣는다. 소프트 바디는 싣지 않는다.
-         *          뜰 수 없으면(구현 고유 실패) 오류를 남기고 false 입니다.
-         */
-        [[nodiscard]] bool saveSimulationState( vector<uint8>& outBytes ) const
-        {
-            static_assert( supportsSimulationState(), "이 차원의 물리 씬은 시뮬레이션 상태를 뜨지 못한다(supportsSimulationState)" );
-            return saveValidSimulationState( outBytes );
-        }
-        /**
-         * @brief `saveSimulationState` 가 뜬 상태로 되돌립니다. 같은 바디(사용자 값 · 차례)가 이미 다시 서 있어야 합니다. 스텝 밖에서 부릅니다.
-         * @param mapUserData 뜰 때의 사용자 값 → 지금 사용자 값. 다른 실행에서 되돌리면 오브젝트 id 가 새로 매겨진다. 씬 스냅숏 복원이 내는 표를 그대로 넘긴다
-         *        (`GameStateSnapshot::readEnvelope`). 같은 값이면 제 값으로 가는 칸을 넣는다. 표에 없는 사용자 값이 있으면 오류다.
-         * @details 바디 번호가 뜰 때와 다르면 그 바디를 같은 번호로 다시 짓는다(Jolt `BodyInterface::CreateBodyWithID`). 상태 바이트와 접촉 캐시가 바디 번호로 짝짓기 때문이다.
-         *          엔진 핸들은 그대로다. 뜬 뒤에 선 바디 · 캐릭터(키를 찍은 프레임에 아직 짓지 않은 래그돌 등)는 짝 없이 그대로 두고, 그 바디가 다시 지을 번호를 쥐고 있으면
-         *          관절과 함께 새 번호로 옮긴다. 뜬 바디 · 관절 · 캐릭터가 빠졌거나, 관절이 걸린 바디의 번호가 다르거나, 바이트가 깨졌으면 오류를 남기고 false 입니다.
-         *          false 면 씬의 자세 · 속도 · 접촉 쌍 · 캐릭터는 부르기 전 그대로다(다시 지은 바디의 Jolt 번호만 바뀌어 있을 수 있다).
-         */
-        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData )
-        {
-            static_assert( supportsSimulationState(), "이 차원의 물리 씬은 시뮬레이션 상태를 되돌리지 못한다(supportsSimulationState)" );
-            return restoreValidSimulationState( bytes, mapUserData );
-        }
         /**
          * @brief 사용자 값 @p userData 를 실은 바디가 낀 쌍이 유지 이벤트를 낼지 정합니다. 처음에는 아무도 듣지 않아 유지가 나오지 않습니다(시작 · 끝은 늘 나온다).
          * @details 언리얼 `bNotifyRigidBodyCollision` · Godot `contact_monitor` 처럼 켠 쪽만 알린다. 듣지 않는 쌍은 유지 값(충격량 어림)도 구하지 않는다(감사 S-1).
@@ -331,72 +296,6 @@ namespace sw
         virtual uint32 overlapShape( const ShapeDesc& shape, const Vector& position, const Rotation& rotation, const PhysicsQueryFilter& filter,
                                      vector<PhysicsBodyHandle>& outListBody ) const = 0;
 
-        // --- 바퀴 차(선택 기능, `supportsVehicle`) ----------------------------------------------------------------------------
-
-        /**
-         * @brief 바퀴 차를 만듭니다. 이미 만든 동적 차체 바디 @p chassis 에 바퀴, 엔진, 변속을 붙입니다. 차체 바디를 지우면 함께 지워집니다.
-         * @details 차는 스텝마다 바퀴 충돌, 서스펜션, 마찰을 푸는 구속이다. 서술이 틀리거나(`PhysicsWheeledVehicleDesc::validate`) 차체가 동적 바디가 아니면 오류를 남기고 무효 핸들이다.
-         */
-        PhysicsVehicleHandle createWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc )
-        {
-            static_assert( supportsVehicle(), "이 차원의 물리 씬에는 바퀴 차가 없다(supportsVehicle)" );
-            return desc.validate() ? createValidWheeledVehicle( chassis, desc ) : PhysicsVehicleHandle{};
-        }
-        virtual void destroyVehicle( PhysicsVehicleHandle vehicle )       = 0;
-        virtual bool isVehicleValid( PhysicsVehicleHandle vehicle ) const = 0;
-        /** @brief 운전 입력입니다(앞 -1..1, 오른쪽 -1..1, 브레이크 0..1, 핸드브레이크 0..1). 다음 스텝에 적용하고, 자고 있는 차체를 깨웁니다. */
-        virtual void setVehicleInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake ) = 0;
-        virtual bool getVehicleState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const                              = 0;
-
-        // --- 소프트 바디(선택 기능, `supportsSoftBody`) — 정점은 씬 스텝이 함께 푼다 -----------------------------------------------
-
-        /**
-         * @brief 소프트 바디를 만듭니다. 서술이 틀리면(`PhysicsSoftBodyDesc::validate`) 오류를 남기고 무효 핸들을 반환합니다.
-         * @details 검증은 여기 한 곳에서 하고 백엔드는 통과한 서술만 받는다. 백엔드를 바꿔도 거절 규칙 · 로그 id 가 같다.
-         */
-        PhysicsSoftBodyHandle createSoftBody( const PhysicsSoftBodyDesc& desc )
-        {
-            static_assert( supportsSoftBody(), "이 차원의 물리 씬에는 소프트 바디가 없다(supportsSoftBody)" );
-            return desc.validate() ? createValidSoftBody( desc ) : PhysicsSoftBodyHandle{};
-        }
-        virtual void destroySoftBody( PhysicsSoftBodyHandle softBody )       = 0;
-        virtual bool isSoftBodyValid( PhysicsSoftBodyHandle softBody ) const = 0;
-        /** @brief 정점의 지금 월드 위치를 만든 순서대로 채웁니다(비우고 채웁니다). 무효 핸들이면 false 입니다. */
-        virtual bool getSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const = 0;
-        /**
-         * @brief 고정 정점을 새 자세에 둡니다. 고정 정점 하나하나가 서술자의 로컬 위치를 이 자세로 옮긴 곳에 놓입니다. 나머지 정점은 구속을 따라 끌려옵니다.
-         * @details 천을 단 오브젝트가 움직일 때 프레임마다 부른다(유니티 Cloth 가 트랜스폼을 따르는 것과 같다). 자는 바디는 깨운다.
-         */
-        virtual void setSoftBodyPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation ) = 0;
-        /**
-         * @brief 스킨 구속 정점(`PhysicsSoftBodyDesc::_listSkinnedVertex`)이 따를 뼈 자세를 줍니다. @p listJointWorld 는 뼈마다 월드 행렬이고 `_listInverseBind` 와 같은 순서 · 수입니다.
-         * @details 다음 스텝이 정점을 스킨 위치(뼈 가중 합)에서 정점마다의 최대 거리 안으로 끌어당긴다.
-         *          @p bHardSkinAll 이면 모든 스킨 정점을 스킨 위치에 바로 둔다(순간이동 · 처음 프레임). 수가 다르면 오류를 남기고 아무것도 하지 않는다. 자는 바디는 깨운다.
-         */
-        virtual void setSoftBodySkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll ) = 0;
-        /**
-         * @brief 스텝마다 구속을 푸는 반복 수를 바꿉니다(천 LOD). 1 이상이어야 합니다. 0 이거나 무효 핸들이면 오류를 남기고 아무것도 하지 않습니다.
-         * @details 정점 · 구속은 그대로 두고 다음 스텝부터 반복 수만 바뀐다. 다시 만들지 않으므로 튀지 않는다.
-         */
-        virtual void setSoftBodyIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount ) = 0;
-        /**
-         * @brief 한 스텝(@p seconds)의 바람을 면마다 겁니다. 면에 대한 공기의 상대 속도가 면 법선 쪽으로 미는 힘을 세 정점의 속도에 더합니다. 무효 핸들이면 아무것도 하지 않습니다.
-         * @details 힘은 ½ · @p dragDensity · 넓이 · |v·n| · (v·n) · n 이다(언리얼 Chaos Cloth 의 Drag 자리). 한 정점이 한 스텝에 받는 속도 변화는 공기에 대한 상대 속도를 넘지 않는다
-         *          (가벼운 천이 바람보다 빨리 튀지 않게). 자는 바디는 깨운다.
-         * @param dragDensity 공기 밀도 × 항력 계수(kg/m³)입니다.
-         */
-        virtual void applySoftBodyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds ) = 0;
-
-        // --- 부력(선택 기능, `supportsBuoyancy`) ------------------------------------------------------------------------------
-
-        /**
-         * @brief 바디 하나에 고정 스텝 @p deltaSeconds 의 부력과 끌림을 겁니다. 움직이는(Dynamic) 바디만 받습니다.
-         * @details 수면은 평면 하나(점 + 법선)이고, 잠긴 부피만큼 위로 밀고 잠긴 몫에 끌림을 건다(Jolt `Body::ApplyBuoyancyImpulse`). 고정 스텝마다 부른다
-         *          (`BuoyancyVolumeComponent::onPrePhysicsStep`).
-         * @return 바디가 수면 아래에 조금이라도 잠겼으면 true 입니다. 무효 핸들 · 움직이지 않는 바디 · 잠기지 않은 바디 · 부력이 없는 차원은 false 입니다.
-         */
-        [[nodiscard]] virtual bool applyBuoyancy( PhysicsBodyHandle body, const PhysicsBuoyancyDesc& desc, float32 deltaSeconds ) = 0;
-
     private:
         // 아래는 공통 입구가 서술자 검증을 마친 뒤에만 부른다. 핸들 · 재질 · 백엔드 고유 실패만 오류를 남기고 무효(false)다.
         virtual PhysicsShapeHandle     createValidShape( span<const ShapeDesc> listShape, const hashed_string& material )                                        = 0;
@@ -407,13 +306,6 @@ namespace sw
         virtual PhysicsJointHandle     createValidJoint( const JointDesc& desc )                                                                                 = 0;
         virtual PhysicsCharacterHandle createValidCharacter( const CharacterDesc& desc )                                                                         = 0;
         virtual bool                   setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )                             = 0;
-        /** @brief 차체가 없거나 동적 바디가 아니면 오류를 남기고 무효 핸들입니다. */
-        virtual PhysicsVehicleHandle createValidWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) = 0;
-        /** @brief 백엔드 고유 실패(바디 수 상한 등)만 오류를 남기고 무효 핸들입니다. */
-        virtual PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) = 0;
-        /** @brief `supportsSimulationState` 가 참인 차원만 불린다(입구의 static_assert). */
-        virtual bool saveValidSimulationState( vector<uint8>& outBytes ) const                                                = 0;
-        virtual bool restoreValidSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) = 0;
     };
 
     template <typename TDimension>
@@ -448,6 +340,107 @@ namespace sw
             outListBody.push_back( bValid != SW_FALSE ? listCreated[createdIndex++] : PhysicsBodyHandle{} );
         }
     }
+
+    /**
+     * @class IPhysicsScene3D
+     * @brief 3D 물리 씬입니다. 두 차원 공통(`IPhysicsScene<PhysicsDimension3D>`)에 3D 만의 기능(바퀴 차, 소프트 바디, 부력, 시뮬레이션 상태)을 더합니다.
+     * @details 만드는 함수(`createWheeledVehicle` · `createSoftBody`)는 공통 입구와 같이 비가상이다. 서술자 검증을 여기서 하고 통과한 것만 private 가상에 넘긴다.
+     */
+    class IPhysicsScene3D : public IPhysicsScene<PhysicsDimension3D>
+    {
+    public:
+        /**
+         * @brief 스텝이 바꾸는 상태(바디 자세 · 속도 · 잠 · 접촉 캐시와 웜스타트 충격량)를 @p outBytes 에 뜹니다. 스텝 밖에서 부릅니다.
+         * @details 리플레이 키가 싣는다. 키로 되돌린 뒤 다음 스텝이 기록과 같으려면 자세만이 아니라 접촉 캐시까지 같아야 한다(Jolt Docs/Architecture.md
+         *          "Rolling Back a Simulation"). 바디는 (사용자 값, 같은 사용자 값 안의 핸들 차례)로 짝짓는다. 닿아 있는 바디 쌍(`PhysicsContactTracker`)도 싣는다.
+         *          관절 · 바퀴 차의 구속 상태는 두 바디의 짝으로, 캐릭터는 바디와 같은 (사용자 값, 차례)로 짝지어 싣는다. 소프트 바디는 싣지 않는다.
+         *          뜰 수 없으면(구현 고유 실패) 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool saveSimulationState( vector<uint8>& outBytes ) const { return saveValidSimulationState( outBytes ); }
+        /**
+         * @brief `saveSimulationState` 가 뜬 상태로 되돌립니다. 같은 바디(사용자 값 · 차례)가 이미 다시 서 있어야 합니다. 스텝 밖에서 부릅니다.
+         * @param mapUserData 뜰 때의 사용자 값 → 지금 사용자 값. 다른 실행에서 되돌리면 오브젝트 id 가 새로 매겨진다. 씬 스냅숏 복원이 내는 표를 그대로 넘긴다
+         *        (`GameStateSnapshot::readEnvelope`). 같은 값이면 제 값으로 가는 칸을 넣는다. 표에 없는 사용자 값이 있으면 오류다.
+         * @details 바디 번호가 뜰 때와 다르면 그 바디를 같은 번호로 다시 짓는다(Jolt `BodyInterface::CreateBodyWithID`). 상태 바이트와 접촉 캐시가 바디 번호로 짝짓기 때문이다.
+         *          엔진 핸들은 그대로다. 뜬 뒤에 선 바디 · 캐릭터(키를 찍은 프레임에 아직 짓지 않은 래그돌 등)는 짝 없이 그대로 두고, 그 바디가 다시 지을 번호를 쥐고 있으면
+         *          관절과 함께 새 번호로 옮긴다. 뜬 바디 · 관절 · 캐릭터가 빠졌거나, 관절이 걸린 바디의 번호가 다르거나, 바이트가 깨졌으면 오류를 남기고 false 입니다.
+         *          false 면 씬의 자세 · 속도 · 접촉 쌍 · 캐릭터는 부르기 전 그대로다(다시 지은 바디의 Jolt 번호만 바뀌어 있을 수 있다).
+         */
+        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData )
+        {
+            return restoreValidSimulationState( bytes, mapUserData );
+        }
+
+        // --- 바퀴 차(언리얼 Chaos Vehicle, 유니티 `WheelCollider`) -------------------------------------------------------------
+
+        /**
+         * @brief 바퀴 차를 만듭니다. 이미 만든 동적 차체 바디 @p chassis 에 바퀴, 엔진, 변속을 붙입니다. 차체 바디를 지우면 함께 지워집니다.
+         * @details 차는 스텝마다 바퀴 충돌, 서스펜션, 마찰을 푸는 구속이다. 서술이 틀리거나(`PhysicsWheeledVehicleDesc::validate`) 차체가 동적 바디가 아니면 오류를 남기고 무효 핸들이다.
+         */
+        PhysicsVehicleHandle createWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc )
+        {
+            return desc.validate() ? createValidWheeledVehicle( chassis, desc ) : PhysicsVehicleHandle{};
+        }
+        virtual void destroyVehicle( PhysicsVehicleHandle vehicle )       = 0;
+        virtual bool isVehicleValid( PhysicsVehicleHandle vehicle ) const = 0;
+        /** @brief 운전 입력입니다(앞 -1..1, 오른쪽 -1..1, 브레이크 0..1, 핸드브레이크 0..1). 다음 스텝에 적용하고, 자고 있는 차체를 깨웁니다. */
+        virtual void setVehicleInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake ) = 0;
+        virtual bool getVehicleState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const                              = 0;
+
+        // --- 소프트 바디(언리얼 Chaos Cloth, 유니티 `Cloth`) — 정점은 씬 스텝이 함께 푼다 -------------------------------------------
+
+        /**
+         * @brief 소프트 바디를 만듭니다. 서술이 틀리면(`PhysicsSoftBodyDesc::validate`) 오류를 남기고 무효 핸들을 반환합니다.
+         * @details 검증은 여기 한 곳에서 하고 백엔드는 통과한 서술만 받는다. 백엔드를 바꿔도 거절 규칙 · 로그 id 가 같다.
+         */
+        PhysicsSoftBodyHandle createSoftBody( const PhysicsSoftBodyDesc& desc ) { return desc.validate() ? createValidSoftBody( desc ) : PhysicsSoftBodyHandle{}; }
+        virtual void          destroySoftBody( PhysicsSoftBodyHandle softBody )       = 0;
+        virtual bool          isSoftBodyValid( PhysicsSoftBodyHandle softBody ) const = 0;
+        /** @brief 정점의 지금 월드 위치를 만든 순서대로 채웁니다(비우고 채웁니다). 무효 핸들이면 false 입니다. */
+        virtual bool getSoftBodyVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const = 0;
+        /**
+         * @brief 고정 정점을 새 자세에 둡니다. 고정 정점 하나하나가 서술자의 로컬 위치를 이 자세로 옮긴 곳에 놓입니다. 나머지 정점은 구속을 따라 끌려옵니다.
+         * @details 천을 단 오브젝트가 움직일 때 프레임마다 부른다(유니티 Cloth 가 트랜스폼을 따르는 것과 같다). 자는 바디는 깨운다.
+         */
+        virtual void setSoftBodyPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation ) = 0;
+        /**
+         * @brief 스킨 구속 정점(`PhysicsSoftBodyDesc::_listSkinnedVertex`)이 따를 뼈 자세를 줍니다. @p listJointWorld 는 뼈마다 월드 행렬이고 `_listInverseBind` 와 같은 순서 · 수입니다.
+         * @details 다음 스텝이 정점을 스킨 위치(뼈 가중 합)에서 정점마다의 최대 거리 안으로 끌어당긴다.
+         *          @p bHardSkinAll 이면 모든 스킨 정점을 스킨 위치에 바로 둔다(순간이동 · 처음 프레임). 수가 다르면 오류를 남기고 아무것도 하지 않는다. 자는 바디는 깨운다.
+         */
+        virtual void setSoftBodySkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll ) = 0;
+        /**
+         * @brief 스텝마다 구속을 푸는 반복 수를 바꿉니다(천 LOD). 1 이상이어야 합니다. 0 이거나 무효 핸들이면 오류를 남기고 아무것도 하지 않습니다.
+         * @details 정점 · 구속은 그대로 두고 다음 스텝부터 반복 수만 바뀐다. 다시 만들지 않으므로 튀지 않는다.
+         */
+        virtual void setSoftBodyIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount ) = 0;
+        /**
+         * @brief 한 스텝(@p seconds)의 바람을 면마다 겁니다. 면에 대한 공기의 상대 속도가 면 법선 쪽으로 미는 힘을 세 정점의 속도에 더합니다. 무효 핸들이면 아무것도 하지 않습니다.
+         * @details 힘은 ½ · @p dragDensity · 넓이 · |v·n| · (v·n) · n 이다(언리얼 Chaos Cloth 의 Drag 자리). 한 정점이 한 스텝에 받는 속도 변화는 공기에 대한 상대 속도를 넘지 않는다
+         *          (가벼운 천이 바람보다 빨리 튀지 않게). 자는 바디는 깨운다.
+         * @param dragDensity 공기 밀도 × 항력 계수(kg/m³)입니다.
+         */
+        virtual void applySoftBodyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds ) = 0;
+
+        // --- 부력(언리얼 Water `BuoyancyComponent`) -----------------------------------------------------------------------------
+
+        /**
+         * @brief 바디 하나에 고정 스텝 @p deltaSeconds 의 부력과 끌림을 겁니다. 움직이는(Dynamic) 바디만 받습니다.
+         * @details 수면은 평면 하나(점 + 법선)이고, 잠긴 부피만큼 위로 밀고 잠긴 몫에 끌림을 건다(Jolt `Body::ApplyBuoyancyImpulse`). 고정 스텝마다 부른다.
+         *          물 위에 띄우는 컴포넌트는 `BuoyancyComponent`(폰툰) 하나다. 셰이프 그대로의 잠긴 부피가 필요해지면 그 컴포넌트가 이 함수를 고른다.
+         * @return 바디가 수면 아래에 조금이라도 잠겼으면 true 입니다. 무효 핸들 · 움직이지 않는 바디 · 잠기지 않은 바디는 false 입니다.
+         */
+        [[nodiscard]] virtual bool applyBuoyancy( PhysicsBodyHandle body, const PhysicsBuoyancyDesc& desc, float32 deltaSeconds ) = 0;
+
+    private:
+        /** @brief 차체가 없거나 동적 바디가 아니면 오류를 남기고 무효 핸들입니다. */
+        virtual PhysicsVehicleHandle createValidWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) = 0;
+        /** @brief 백엔드 고유 실패(바디 수 상한 등)만 오류를 남기고 무효 핸들입니다. */
+        virtual PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) = 0;
+        /** @brief 구현 고유 실패만 오류를 남기고 false 입니다. */
+        virtual bool saveValidSimulationState( vector<uint8>& outBytes ) const                                                = 0;
+        virtual bool restoreValidSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) = 0;
+    };
 } // namespace sw
 
 namespace sw

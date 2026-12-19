@@ -24,86 +24,6 @@ namespace sw
     {
         struct UIBindingValueInternal
         {
-            /** @brief 숫자 내장 타입 한 줄의 읽기 · 쓰기입니다. */
-            struct NumberOps
-            {
-                float64 ( *pRead )( const void* pValue );
-                bool ( *pWrite )( void* pValue, float64 number ); ///< 바뀌었으면 true 입니다.
-                bool bInteger;
-            };
-
-            template <typename NumberType>
-            static float64 readNumber( const void* pValue )
-            {
-                if constexpr ( kIsPackedValue<NumberType> )
-                    return static_cast<float64>( PackedValueTraits<NumberType>::toFloats( *static_cast<const NumberType*>( pValue ) )._arrValue[0] );
-                else
-                    return static_cast<float64>( *static_cast<const NumberType*>( pValue ) );
-            }
-
-            /**
-             * @brief 유한한 @p number 를 필드 타입이 담는 범위로 잘라 바꿉니다. 정수는 반올림한 뒤 자릅니다.
-             * @details 바인딩 값은 뷰모델 · 설정 · 변환기에서 오므로 범위 밖 float64 를 그대로 캐스트하면 정의되지 않은 동작이다. int64 · uint64 의 max 는
-             *          float64 로 바꾸면 2^63 · 2^64 로 올라가므로 상한은 `>=` 로 비교하고 max 를 직접 넣는다.
-             */
-            template <typename NumberType>
-            [[nodiscard]] static NumberType clampToField( const float64 number )
-            {
-                if constexpr ( kIsPackedValue<NumberType> )
-                {
-                    using Traits = PackedValueTraits<NumberType>;
-                    PackedFloats floats{};
-                    floats._arrValue[0] = static_cast<float32>( MathUtil::clamp( number, static_cast<float64>( Traits::kRangeMin ), static_cast<float64>( Traits::kRangeMax ) ) );
-                    return Traits::fromFloats( floats );
-                }
-                else if constexpr ( std::is_integral_v<NumberType> )
-                {
-                    const float64 rounded = MathUtil::round( number );
-                    if ( rounded >= static_cast<float64>( std::numeric_limits<NumberType>::max() ) )
-                        return std::numeric_limits<NumberType>::max();
-                    if ( rounded <= static_cast<float64>( std::numeric_limits<NumberType>::lowest() ) )
-                        return std::numeric_limits<NumberType>::lowest();
-                    return static_cast<NumberType>( rounded );
-                }
-                else
-                {
-                    const float64 limit = static_cast<float64>( std::numeric_limits<NumberType>::max() );
-                    return static_cast<NumberType>( MathUtil::clamp( number, -limit, limit ) );
-                }
-            }
-
-            /** @brief NaN · 무한대는 거절하고, 유한한 값은 필드 범위로 잘라 씁니다. 바뀌었으면 true 입니다. */
-            template <typename NumberType>
-            [[nodiscard]] static bool writeNumber( void* pValue, const float64 number )
-            {
-                if ( std::isfinite( number ) == false )
-                    return false;
-                NumberType&      field = *static_cast<NumberType*>( pValue );
-                const NumberType value = clampToField<NumberType>( number );
-                if ( std::memcmp( &field, &value, sizeof( NumberType ) ) == 0 )
-                    return false;
-                field = value;
-                return true;
-            }
-
-            template <typename NumberType>
-            static constexpr NumberOps makeNumberOps()
-            {
-                return NumberOps{ &readNumber<NumberType>, &writeNumber<NumberType>, std::is_integral_v<NumberType> };
-            }
-
-            /** @brief 내장 타입 표의 줄마다 하나입니다. 숫자 갈래가 아닌 줄은 비어 있습니다(`pRead == nullptr`). */
-            static const NumberOps kArrNumberOps[];
-
-            /** @brief 내장 숫자 타입의 표 줄입니다. 숫자 타입이 아니면 nullptr 입니다. */
-            [[nodiscard]] static const NumberOps* findNumberOps( const ReflectBuiltinIndex builtinIndex )
-            {
-                if ( ReflectBuiltinIndex::kCount <= builtinIndex ) // kNone
-                    return nullptr;
-                const NumberOps& ops = kArrNumberOps[static_cast<size_t>( builtinIndex )];
-                return ops.pRead != nullptr ? &ops : nullptr;
-            }
-
             /** @brief 종류 하나의 경로 필드 읽기 · 쓰기입니다(종류 이름은 `getEnumName`). @p owner 는 잎 프로퍼티를 가진 객체, @p value 는 잎 필드 주소, @p builtinIndex 는 잎의 내장 타입 자리입니다. */
             struct KindOps
             {
@@ -133,25 +53,24 @@ namespace sw
 
             static UIBindingValue readNumberKind( const PropertyInfo& leaf, ObjectAddress, const ValueAddress value, ReflectBuiltinIndex builtinIndex )
             {
-                // Number 로 분류한 필드다 — 내장 숫자는 표 줄, 시간 길이는 칸 단위로 센 수(`PropertyInfo::readNumber`)
-                const NumberOps* pOps = findNumberOps( builtinIndex );
-                if ( pOps != nullptr )
-                    return UIBindingValue::makeNumber( pOps->pRead( value.get() ), pOps->bInteger );
+                // Number 로 분류한 필드다 — 내장 숫자는 그 값, 시간 길이는 칸 단위로 센 수(`PropertyInfo::readNumber`)
                 float64 number = 0.0;
-                return UIBindingValue::makeNumber( leaf.readNumber( builtinIndex, value.get(), number ) ? number : 0.0, false );
+                return UIBindingValue::makeNumber( leaf.readNumber( builtinIndex, value.get(), number ) ? number : 0.0, ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) );
             }
             [[nodiscard]] static bool writeNumberKind( const PropertyInfo& leaf, MutableObjectAddress, const MutableValueAddress target, ReflectBuiltinIndex builtinIndex, const UIBindingValue& value )
             {
                 if ( value._kind != ReflectBuiltinClass::Bool && value._kind != ReflectBuiltinClass::Number )
                     return false;
-                const NumberOps* pOps = findNumberOps( builtinIndex );
-                if ( pOps != nullptr )
-                    return pOps->pWrite( target.get(), value.toNumber() );
-                // 바뀐 때만 true 다(표 줄의 쓰기와 같은 약속)
-                float64 current = 0.0;
-                if ( leaf.readNumber( builtinIndex, target.get(), current ) == false || current == value.toNumber() )
+                const float64 number  = value.toNumber();
+                float64       current = 0.0;
+                if ( std::isfinite( number ) == false || leaf.readNumber( builtinIndex, target.get(), current ) == false )
                     return false;
-                return leaf.writeNumber( builtinIndex, target.get(), value.toNumber() );
+                // 바인딩 값은 뷰모델 · 설정 · 변환기에서 와 필드 형식의 범위를 넘을 수 있어, 내장 숫자는 끝 값으로 잘라 쓴다. 시간 길이는 칸 단위 변환이 맡는다.
+                const bool bWritten = ReflectBuiltinInfo::getBuiltinClass( builtinIndex ) == ReflectBuiltinClass::Number ? ReflectBuiltinInfo::writeNumberClamped( builtinIndex, target.get(), number )
+                                                                                                                         : leaf.writeNumber( builtinIndex, target.get(), number );
+                // 바뀐 때만 true 다 — 자르고 반올림한 뒤의 값으로 본다
+                float64 written = current;
+                return bWritten && leaf.readNumber( builtinIndex, target.get(), written ) && written != current;
             }
 
             static UIBindingValue readText( const PropertyInfo&, ObjectAddress, const ValueAddress value, ReflectBuiltinIndex builtinIndex )
@@ -207,24 +126,6 @@ namespace sw
                 return index < UIBindingValueInternal::kKindCount ? kArrKindOps[index] : kArrKindOps[static_cast<uint32>( ReflectBuiltinClass::None )];
             }
         };
-
-        /** @brief 내장 타입 줄 하나의 숫자 읽기 · 쓰기입니다. 숫자 갈래(`ReflectBuiltinClass::Number`)가 아니면 빈 줄입니다. */
-        template <typename T>
-        constexpr UIBindingValueInternal::NumberOps makeRowNumberOps()
-        {
-            if constexpr ( getReflectBuiltinClass<T>() == ReflectBuiltinClass::Number )
-                return UIBindingValueInternal::makeNumberOps<T>();
-            else
-                return UIBindingValueInternal::NumberOps{ nullptr, nullptr, false };
-        }
-
-        // 줄 순서는 ReflectBuiltinIndex 와 같다(같은 파일을 같은 순서로 include). 분류(`classifyType`)가 쓰는 갈래와 이 표가 같은 `getReflectBuiltinClass` 를 본다.
-        constexpr UIBindingValueInternal::NumberOps UIBindingValueInternal::kArrNumberOps[] = {
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) makeRowNumberOps<CppType>(),
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
-#undef SW_REFLECT_BUILTIN_TYPE
-        };
-        static_assert( SW_COUNT_OF( UIBindingValueInternal::kArrNumberOps ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "number table must have one row per ReflectBuiltins.xxx type" );
 
         constexpr UIBindingValueInternal::KindOps UIBindingValueInternal::kArrKindOps[] = {
             {  ReflectBuiltinClass::None,       &UIBindingValueInternal::readNone,       &UIBindingValueInternal::writeNone},
@@ -390,12 +291,6 @@ namespace sw
 
 namespace sw
 {
-    ReflectBuiltinClass UIBindingValue::classifyType( const ReflectBuiltinIndex builtinIndex )
-    {
-        // 갈래는 내장 타입 표가 정한다 — 숫자 읽기 · 쓰기 표(`kArrNumberOps`)도 같은 갈래로 채워지므로 Number 인데 줄이 없는 타입은 없다.
-        return ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
-    }
-
     bool UIBindingValue::canConvert( ReflectBuiltinClass from, ReflectBuiltinClass to )
     {
         if ( from == ReflectBuiltinClass::None || to == ReflectBuiltinClass::None )
@@ -446,7 +341,7 @@ namespace sw
         if ( leaf._bIsContainer == SW_TRUE )
             outPath._kind = ReflectBuiltinClass::Other;
         else
-            outPath._kind = leaf.isNumber( builtinIndex ) ? ReflectBuiltinClass::Number : classifyType( builtinIndex ); // 시간 길이는 칸 단위로 센 수다
+            outPath._kind = leaf.isNumber( builtinIndex ) ? ReflectBuiltinClass::Number : ReflectBuiltinInfo::getBuiltinClass( builtinIndex ); // 시간 길이는 칸 단위로 센 수다
         return {};
     }
 

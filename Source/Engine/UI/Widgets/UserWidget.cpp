@@ -12,9 +12,4 @@ namespace sw
     }
 
     UserWidget::~UserWidget() = default;
-
-    const TypeInfo* UserWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
 } // namespace sw

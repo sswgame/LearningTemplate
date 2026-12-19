@@ -134,26 +134,44 @@ namespace sw
                 return fraction; // 더 가까운 것만 찾는다
             }
 
+            /** @brief 캐스트 결과 하나를 채웁니다. 재질 이름은 @p pListMaterial 을 준 레이 캐스트만 채웁니다(번호가 표 밖이면 빈 이름). */
+            static void fillHit( const Box2DPhysicsScene& scene, b2ShapeId shapeID, b2Vec2 point, b2Vec2 normal, float32 fraction, float32 maxDistance,
+                                 const vector<PhysicsMaterialDef>* pListMaterial, PhysicsCastHit2D& outHit )
+            {
+                outHit._body     = scene.findHandleOfUserData( b2Body_GetUserData( b2Shape_GetBody( shapeID ) ) );
+                outHit._userData = scene.getBodyUserData( outHit._body );
+                outHit._point    = Box2DUtil::toEngine( point );
+                outHit._normal   = Box2DUtil::toEngine( normal );
+                outHit._fraction = fraction;
+                outHit._distance = fraction * maxDistance;
+                if ( pListMaterial == nullptr )
+                    return;
+                const int32 materialIndex = b2Shape_GetMaterial( shapeID );
+                if ( 0 <= materialIndex && static_cast<size_t>( materialIndex ) < pListMaterial->size() )
+                    outHit._material = ( *pListMaterial )[static_cast<size_t>( materialIndex )]._name;
+            }
+
             static float32 castAllResult( b2ShapeId shapeID, b2Vec2 point, b2Vec2 normal, float32 fraction, void* pContext )
             {
                 CastAllContext& context = *static_cast<CastAllContext*>( pContext );
                 if ( canAcceptShape( *context._pScene, shapeID, *context._pFilter ) == false )
                     return -1.0f; // 이 셰이프는 없는 것으로 친다
                 PhysicsCastHit2D hit;
-                hit._body     = context._pScene->findHandleOfUserData( b2Body_GetUserData( b2Shape_GetBody( shapeID ) ) );
-                hit._userData = context._pScene->getBodyUserData( hit._body );
-                hit._point    = Box2DUtil::toEngine( point );
-                hit._normal   = Box2DUtil::toEngine( normal );
-                hit._fraction = fraction;
-                hit._distance = fraction * context._maxDistance;
-                if ( context._pListMaterial != nullptr )
-                {
-                    const int32 materialIndex = b2Shape_GetMaterial( shapeID );
-                    if ( 0 <= materialIndex && static_cast<size_t>( materialIndex ) < context._pListMaterial->size() )
-                        hit._material = ( *context._pListMaterial )[static_cast<size_t>( materialIndex )]._name;
-                }
+                fillHit( *context._pScene, shapeID, point, normal, fraction, context._maxDistance, context._pListMaterial, hit );
                 context._pListHit->push_back( hit );
                 return 1.0f; // 광선을 줄이지 않고 계속 찾는다
+            }
+
+            /** @brief 엔진 점들에 @p transform 을 곱해 Box2D 점으로 바꿉니다. */
+            static vector<b2Vec2> toBox2DPoints( const vector<float2>& listPoint, const b2Transform& transform )
+            {
+                vector<b2Vec2> listOut;
+                listOut.reserve( listPoint.size() );
+                for ( const float2& point : listPoint )
+                {
+                    listOut.push_back( b2TransformPoint( transform, Box2DUtil::toBox2D( point ) ) );
+                }
+                return listOut;
             }
 
             static bool overlapResult( b2ShapeId shapeID, void* pContext )
@@ -212,12 +230,8 @@ namespace sw
                     }
                     case PhysicsShapeType2D::Polygon:
                     {
-                        vector<b2Vec2> listPoint;
-                        for ( const float2& point : shape._listPoint )
-                        {
-                            listPoint.push_back( Box2DUtil::toBox2D( point ) );
-                        }
-                        const int32 count = static_cast<int32>( listPoint.size() < B2_MAX_POLYGON_VERTICES ? listPoint.size() : B2_MAX_POLYGON_VERTICES );
+                        const vector<b2Vec2> listPoint = toBox2DPoints( shape._listPoint, b2Transform_identity );
+                        const int32          count     = static_cast<int32>( listPoint.size() < B2_MAX_POLYGON_VERTICES ? listPoint.size() : B2_MAX_POLYGON_VERTICES );
                         if ( count == 0 )
                             return false;
                         outProxy = b2MakeOffsetProxy( listPoint.data(), count, 0.0f, world.p, world.q );
@@ -482,16 +496,20 @@ namespace sw
         }
     }
 
-    optional<int32> Box2DPhysicsScene::findMaterialIndex( const hashed_string& name ) const
+    optional<int32> Box2DPhysicsScene::requireMaterialIndex( const hashed_string& name ) const
     {
-        return VectorUtil::findIndexBy<&PhysicsMaterialDef::_name, int32>( _settings._listMaterial, name );
+        const optional<int32> materialIndex = VectorUtil::findIndexBy<&PhysicsMaterialDef::_name, int32>( _settings._listMaterial, name );
+        if ( materialIndex.has_value() == false )
+            SW_LOG_ERROR_ID( "PhysicsScene.MaterialNotInTable", "Physics material '%#' is not in the 2D physics settings table", name.c_str() );
+        return materialIndex;
     }
 
-    hashed_string Box2DPhysicsScene::findMaterialName( int32 materialIndex ) const
+    b2QueryFilter Box2DPhysicsScene::makeQueryFilter( const PhysicsQueryFilter& filter )
     {
-        if ( materialIndex < 0 || static_cast<size_t>( materialIndex ) >= _settings._listMaterial.size() )
-            return hashed_string{};
-        return _settings._listMaterial[static_cast<size_t>( materialIndex )]._name;
+        b2QueryFilter queryFilter = b2DefaultQueryFilter();
+        queryFilter.categoryBits  = ~kSolidShapeBit;
+        queryFilter.maskBits      = static_cast<uint64_t>( filter._layerMask );
+        return queryFilter;
     }
 
     bool Box2DPhysicsScene::attachChain( BodyRecord& record, const PhysicsShapeDesc2D& shape, const PhysicsMaterialDef& material, PhysicsBodyHandle handle )
@@ -504,19 +522,10 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.ChainShapeNeedsLeast", "A chain shape needs at least 4 points (Box2D)" );
             return false;
         }
-        vector<b2Vec2> listPoint;
-        listPoint.reserve( shape._listPoint.size() );
-        for ( const float2& point : shape._listPoint )
-        {
-            listPoint.push_back( b2TransformPoint( b2Transform{ center, rotation }, Box2DUtil::toBox2D( point ) ) );
-        }
-        // 재질은 `resolveMaterial` 이 설정 표에서 골랐다 — 번호가 없으면 표와 어긋난 결함이라 첫 재질로 바꾸지 않고 멈춘다(폴백 없음).
-        const optional<int32> materialIndex = findMaterialIndex( material._name );
+        const vector<b2Vec2>  listPoint     = Box2DPhysicsSceneInternal::toBox2DPoints( shape._listPoint, b2Transform{ center, rotation } );
+        const optional<int32> materialIndex = requireMaterialIndex( material._name );
         if ( materialIndex.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "PhysicsScene.MaterialNotInTable", "Physics material '%#' is not in the 2D physics settings table", material._name.c_str() );
             return false;
-        }
         b2SurfaceMaterial surface   = b2DefaultSurfaceMaterial();
         surface.friction            = material._friction;
         surface.restitution         = material._restitution;
@@ -556,12 +565,9 @@ namespace sw
         if ( shape._type == PhysicsShapeType2D::Chain )
             return attachChain( record, shape, material, handle );
 
-        const optional<int32> materialIndex = findMaterialIndex( material._name ); // `attachChain` 과 같은 까닭으로 없으면 멈춘다
+        const optional<int32> materialIndex = requireMaterialIndex( material._name );
         if ( materialIndex.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "PhysicsScene.MaterialNotInTable", "Physics material '%#' is not in the 2D physics settings table", material._name.c_str() );
             return false;
-        }
         b2ShapeDef shapeDef              = b2DefaultShapeDef();
         shapeDef.userData                = pUserData;
         shapeDef.material.friction       = material._friction;
@@ -600,14 +606,9 @@ namespace sw
             }
             case PhysicsShapeType2D::Polygon:
             {
-                vector<b2Vec2> listPoint;
-                listPoint.reserve( shape._listPoint.size() );
-                for ( const float2& point : shape._listPoint )
-                {
-                    listPoint.push_back( Box2DUtil::toBox2D( point ) );
-                }
-                const int32  pointCount = static_cast<int32>( listPoint.size() < B2_MAX_POLYGON_VERTICES ? listPoint.size() : B2_MAX_POLYGON_VERTICES );
-                const b2Hull hull       = b2ComputeHull( listPoint.data(), pointCount );
+                const vector<b2Vec2> listPoint  = Box2DPhysicsSceneInternal::toBox2DPoints( shape._listPoint, b2Transform_identity );
+                const int32          pointCount = static_cast<int32>( listPoint.size() < B2_MAX_POLYGON_VERTICES ? listPoint.size() : B2_MAX_POLYGON_VERTICES );
+                const b2Hull         hull       = b2ComputeHull( listPoint.data(), pointCount );
                 if ( hull.count == 0 )
                 {
                     SW_LOG_ERROR_ID( "PhysicsScene.PolygonShapeNoValid", "A polygon shape has no valid convex hull (needs 3..8 points that are not collinear)" );
@@ -1555,23 +1556,15 @@ namespace sw
 
     bool Box2DPhysicsScene::raycast( const float2& origin, const float2& direction, float32 maxDistance, const PhysicsQueryFilter& filter, PhysicsCastHit2D& outHit ) const
     {
-        b2QueryFilter queryFilter = b2DefaultQueryFilter();
-        queryFilter.categoryBits  = ~kSolidShapeBit; // 막는 셰이프 비트는 무버 전용이다(셰이프 마스크가 레이어 행렬만으로 거르게)
-        queryFilter.maskBits      = static_cast<uint64_t>( filter._layerMask );
         Box2DPhysicsSceneInternal::CastContext context;
         context._pScene  = this;
         context._pFilter = &filter;
-        b2World_CastRay( _worldID, Box2DUtil::toBox2D( origin ), Box2DUtil::toBox2D( direction * maxDistance ), queryFilter, &Box2DPhysicsSceneInternal::castResult,
+        b2World_CastRay( _worldID, Box2DUtil::toBox2D( origin ), Box2DUtil::toBox2D( direction * maxDistance ), makeQueryFilter( filter ), &Box2DPhysicsSceneInternal::castResult,
                          &context );
         if ( context._bHit == false )
             return false;
-        outHit._body     = findHandleOfShape( context._shapeID );
-        outHit._userData = getBodyUserData( outHit._body );
-        outHit._point    = Box2DUtil::toEngine( context._point );
-        outHit._normal   = Box2DUtil::toEngine( context._normal );
-        outHit._fraction = context._fraction;
-        outHit._distance = context._fraction * maxDistance;
-        outHit._material = findMaterialName( b2Shape_GetMaterial( context._shapeID ) );
+        outHit = PhysicsCastHit2D{};
+        Box2DPhysicsSceneInternal::fillHit( *this, context._shapeID, context._point, context._normal, context._fraction, maxDistance, &_settings._listMaterial, outHit );
         return true;
     }
 
@@ -1584,33 +1577,22 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.ShapeCastChainCannotCast", "shapeCast: a chain cannot be cast" );
             return false;
         }
-        b2QueryFilter queryFilter = b2DefaultQueryFilter();
-        queryFilter.categoryBits  = ~kSolidShapeBit; // 막는 셰이프 비트는 무버 전용이다(셰이프 마스크가 레이어 행렬만으로 거르게)
-        queryFilter.maskBits      = static_cast<uint64_t>( filter._layerMask );
         Box2DPhysicsSceneInternal::CastContext context;
         context._pScene  = this;
         context._pFilter = &filter;
-        b2World_CastShape( _worldID, &proxy, Box2DUtil::toBox2D( direction * maxDistance ), queryFilter, &Box2DPhysicsSceneInternal::castResult, &context );
+        b2World_CastShape( _worldID, &proxy, Box2DUtil::toBox2D( direction * maxDistance ), makeQueryFilter( filter ), &Box2DPhysicsSceneInternal::castResult, &context );
         if ( context._bHit == false )
             return false;
-        outHit._body     = findHandleOfShape( context._shapeID );
-        outHit._userData = getBodyUserData( outHit._body );
-        outHit._point    = Box2DUtil::toEngine( context._point );
-        outHit._normal   = Box2DUtil::toEngine( context._normal );
-        outHit._fraction = context._fraction;
-        outHit._distance = context._fraction * maxDistance;
+        Box2DPhysicsSceneInternal::fillHit( *this, context._shapeID, context._point, context._normal, context._fraction, maxDistance, nullptr, outHit );
         return true;
     }
 
     uint32 Box2DPhysicsScene::raycastAll( const float2& origin, const float2& direction, float32 maxDistance, const PhysicsQueryFilter& filter,
                                           vector<PhysicsCastHit2D>& outListHit ) const
     {
-        b2QueryFilter queryFilter                            = b2DefaultQueryFilter();
-        queryFilter.categoryBits                             = ~kSolidShapeBit;
-        queryFilter.maskBits                                 = static_cast<uint64_t>( filter._layerMask );
         const size_t                              firstIndex = outListHit.size();
         Box2DPhysicsSceneInternal::CastAllContext context{ this, &filter, &_settings._listMaterial, &outListHit, maxDistance };
-        b2World_CastRay( _worldID, Box2DUtil::toBox2D( origin ), Box2DUtil::toBox2D( direction * maxDistance ), queryFilter,
+        b2World_CastRay( _worldID, Box2DUtil::toBox2D( origin ), Box2DUtil::toBox2D( direction * maxDistance ), makeQueryFilter( filter ),
                          &Box2DPhysicsSceneInternal::castAllResult, &context );
         return PhysicsCastHit2D::keepNearestPerBody( outListHit, firstIndex );
     }
@@ -1624,12 +1606,9 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.ShapeCastAllChainCannotCast", "shapeCastAll: a chain cannot be cast" );
             return 0;
         }
-        b2QueryFilter queryFilter                            = b2DefaultQueryFilter();
-        queryFilter.categoryBits                             = ~kSolidShapeBit;
-        queryFilter.maskBits                                 = static_cast<uint64_t>( filter._layerMask );
         const size_t                              firstIndex = outListHit.size();
         Box2DPhysicsSceneInternal::CastAllContext context{ this, &filter, nullptr, &outListHit, maxDistance };
-        b2World_CastShape( _worldID, &proxy, Box2DUtil::toBox2D( direction * maxDistance ), queryFilter, &Box2DPhysicsSceneInternal::castAllResult, &context );
+        b2World_CastShape( _worldID, &proxy, Box2DUtil::toBox2D( direction * maxDistance ), makeQueryFilter( filter ), &Box2DPhysicsSceneInternal::castAllResult, &context );
         return PhysicsCastHit2D::keepNearestPerBody( outListHit, firstIndex );
     }
 
@@ -1639,13 +1618,10 @@ namespace sw
         b2ShapeProxy proxy{};
         if ( Box2DPhysicsSceneInternal::makeProxy( shape, position, rotation, proxy ) == false )
             return 0;
-        b2QueryFilter queryFilter = b2DefaultQueryFilter();
-        queryFilter.categoryBits  = ~kSolidShapeBit; // 막는 셰이프 비트는 무버 전용이다(셰이프 마스크가 레이어 행렬만으로 거르게)
-        queryFilter.maskBits      = static_cast<uint64_t>( filter._layerMask );
         // 찾은 바디를 출력 끝에 바로 붙이고 그 구간만 정렬해 중복을 지운다(호출마다 임시 버퍼를 할당하지 않는다).
         const size_t                              firstIndex = outListBody.size();
         Box2DPhysicsSceneInternal::OverlapContext context{ this, &filter, &outListBody };
-        b2World_OverlapShape( _worldID, &proxy, queryFilter, &Box2DPhysicsSceneInternal::overlapResult, &context );
+        b2World_OverlapShape( _worldID, &proxy, makeQueryFilter( filter ), &Box2DPhysicsSceneInternal::overlapResult, &context );
         const vector<PhysicsBodyHandle>::iterator first = outListBody.begin() + static_cast<ptrdiff_t>( firstIndex );
         VectorUtil::sortRange( first, outListBody.end() );
         outListBody.erase( std::unique( first, outListBody.end() ), outListBody.end() );

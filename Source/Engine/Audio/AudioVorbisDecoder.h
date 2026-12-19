@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw
@@ -19,9 +20,10 @@ namespace sw
     {
         /**
          * @brief OGG Vorbis 를 처음부터 순차로 읽는 디코더를 엽니다(스트리밍). 헤더가 틀렸거나 채널이 9 개 이상이면 nullptr 입니다. 채널은 Vorbis 순서 그대로입니다.
-         * @details 디코더는 @p pBytes 를 복사하지 않고 읽으므로 호출한 쪽이 디코더보다 오래 바이트를 지켜야 합니다. 같은 헤더 검사(`decode`)를 거칩니다.
+         * @details 디코더는 @p pBytes 를 복사하지 않고 읽는다. @p pKeepAlive 를 주면 디코더가 그 바이트를 함께 쥐어 디코더보다 먼저 사라지지 않고,
+         *          nullptr 이면(헤더만 보는 탐색) 호출한 쪽이 디코더보다 오래 바이트를 지킨다. 같은 헤더 검사(`decode`)를 거칩니다.
          */
-        static unique_ptr<IAudioStreamDecoder> openStream( const uint8* pBytes, size_t byteCount, AudioStreamInfo& outInfo );
+        static unique_ptr<IAudioStreamDecoder> openStream( const uint8* pBytes, size_t byteCount, AudioStreamInfo& outInfo, shared_ptr<const vector<uint8>> pKeepAlive );
         /** @brief OGG Vorbis 를 16 비트 정수 PCM 으로 풉니다(stb_vorbis). 3 채널 이상은 WAV 채널 순서로 옮기고 `_channelMask` 를 적습니다(PCM 의 약속). */
         [[nodiscard]] static bool decode( const uint8* pBytes, size_t byteCount, AudioPCM& outPCM );
     };

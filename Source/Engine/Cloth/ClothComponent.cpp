@@ -56,22 +56,39 @@ namespace sw
         return pSkeletal != nullptr ? pSkeletal->getAnimationLODState()._lodGrade : 0;
     }
 
+    float3 ClothComponent::computeGridVertex( uint32 row, uint32 column ) const
+    {
+        const float32 stepX = _width / static_cast<float32>( _columnCount - 1 );
+        const float32 stepY = _height / static_cast<float32>( _rowCount - 1 );
+        return float3{ static_cast<float32>( column ) * stepX - _width * 0.5f, -static_cast<float32>( row ) * stepY, 0.0f };
+    }
+
+    template <typename TFunction>
+    void ClothComponent::forEachGridCell( TFunction&& function ) const
+    {
+        for ( uint32 row = 0; row + 1 < _rowCount; ++row )
+        {
+            for ( uint32 column = 0; column + 1 < _columnCount; ++column )
+            {
+                const uint32 topLeft    = row * _columnCount + column;
+                const uint32 bottomLeft = topLeft + _columnCount;
+                function( topLeft, bottomLeft, topLeft + 1, bottomLeft + 1 );
+            }
+        }
+    }
+
     void ClothComponent::makeRestVertices( const float3& position, const quaternion& rotation, vector<float3>& outListVertex ) const
     {
-        // 격자는 `makeSoftBodyDesc` 와 같다(윗변 가운데가 자세 자리, 아래로 −Y).
         outListVertex.clear();
         if ( _columnCount < 2 || _rowCount < 2 )
             return;
-        const float4x4 pose  = float4x4::makeTrs( position, rotation, float3{ 1.0f, 1.0f, 1.0f } );
-        const float32  stepX = _width / static_cast<float32>( _columnCount - 1 );
-        const float32  stepY = _height / static_cast<float32>( _rowCount - 1 );
+        const float4x4 pose = float4x4::makeTrs( position, rotation, float3{ 1.0f, 1.0f, 1.0f } );
         outListVertex.reserve( static_cast<size_t>( _columnCount ) * _rowCount );
         for ( uint32 row = 0; row < _rowCount; ++row )
         {
             for ( uint32 column = 0; column < _columnCount; ++column )
             {
-                const float3 local{ static_cast<float32>( column ) * stepX - _width * 0.5f, -static_cast<float32>( row ) * stepY, 0.0f };
-                outListVertex.push_back( float3::transform( local, pose ) );
+                outListVertex.push_back( float3::transform( computeGridVertex( row, column ), pose ) );
             }
         }
     }
@@ -198,28 +215,17 @@ namespace sw
         }
 
         // 격자 — 행 우선, 윗줄(y = 0)부터 아래(−Y)로. 윗변 가운데가 오브젝트 자리다.
-        const float32 stepX = _width / static_cast<float32>( _columnCount - 1 );
-        const float32 stepY = _height / static_cast<float32>( _rowCount - 1 );
         desc._listVertex.reserve( static_cast<size_t>( _columnCount ) * _rowCount );
         for ( uint32 row = 0; row < _rowCount; ++row )
         {
             for ( uint32 column = 0; column < _columnCount; ++column )
             {
-                desc._listVertex.push_back( float3{ static_cast<float32>( column ) * stepX - _width * 0.5f, -static_cast<float32>( row ) * stepY, 0.0f } );
+                desc._listVertex.push_back( computeGridVertex( row, column ) );
             }
         }
         desc._listTriangleIndex.reserve( static_cast<size_t>( _columnCount - 1 ) * ( _rowCount - 1 ) * 6 );
-        for ( uint32 row = 0; row + 1 < _rowCount; ++row )
-        {
-            for ( uint32 column = 0; column + 1 < _columnCount; ++column )
-            {
-                const uint32 topLeft     = row * _columnCount + column;
-                const uint32 bottomLeft  = topLeft + _columnCount;
-                const uint32 topRight    = topLeft + 1;
-                const uint32 bottomRight = bottomLeft + 1;
-                desc._listTriangleIndex.insert( desc._listTriangleIndex.end(), { topLeft, bottomLeft, topRight, topRight, bottomLeft, bottomRight } );
-            }
-        }
+        forEachGridCell( [&desc]( uint32 topLeft, uint32 bottomLeft, uint32 topRight, uint32 bottomRight )
+        { desc._listTriangleIndex.insert( desc._listTriangleIndex.end(), { topLeft, bottomLeft, topRight, topRight, bottomLeft, bottomRight } ); } );
         switch ( _pinMode )
         {
             case ClothPinMode::None:
@@ -369,29 +375,22 @@ namespace sw
         if ( bGridMismatch )
             return false;
 
-        // 메시 공간 위치와, 격자 삼각형(`makeSoftBodyDesc` 와 같은 둘)의 면 노멀을 정점마다 더한 매끈한 노멀.
+        // 메시 공간 위치와, 격자 삼각형(`forEachGridCell` 의 둘)의 면 노멀을 정점마다 더한 매끈한 노멀.
         vector<float3> listPosition( vertexCount );
         for ( size_t index = 0; index < vertexCount; ++index )
         {
             listPosition[index] = float3::transform( listWorldVertex[index], worldToLocal );
         }
         vector<float3> listNormal( vertexCount, float3{ 0.0f, 0.0f, 0.0f } );
-        for ( uint32 row = 0; row + 1 < _rowCount; ++row )
+        forEachGridCell( [&listPosition, &listNormal]( uint32 topLeft, uint32 bottomLeft, uint32 topRight, uint32 bottomRight )
         {
-            for ( uint32 column = 0; column + 1 < _columnCount; ++column )
-            {
-                const uint32 topLeft     = row * _columnCount + column;
-                const uint32 bottomLeft  = topLeft + _columnCount;
-                const uint32 topRight    = topLeft + 1;
-                const uint32 bottomRight = bottomLeft + 1;
-                const float3 firstFace   = ( listPosition[bottomLeft] - listPosition[topLeft] ).cross( listPosition[topRight] - listPosition[topLeft] );
-                const float3 secondFace  = ( listPosition[bottomLeft] - listPosition[topRight] ).cross( listPosition[bottomRight] - listPosition[topRight] );
-                listNormal[topLeft] += firstFace;
-                listNormal[bottomLeft] += firstFace + secondFace;
-                listNormal[topRight] += firstFace + secondFace;
-                listNormal[bottomRight] += secondFace;
-            }
-        }
+            const float3 firstFace  = ( listPosition[bottomLeft] - listPosition[topLeft] ).cross( listPosition[topRight] - listPosition[topLeft] );
+            const float3 secondFace = ( listPosition[bottomLeft] - listPosition[topRight] ).cross( listPosition[bottomRight] - listPosition[topRight] );
+            listNormal[topLeft] += firstFace;
+            listNormal[bottomLeft] += firstFace + secondFace;
+            listNormal[topRight] += firstFace + secondFace;
+            listNormal[bottomRight] += secondFace;
+        } );
         for ( float3& normal : listNormal )
         {
             normal = normal.normalize(); // 넓이가 0 인 곳(접혀 겹친 정점)은 0 노멀이다
@@ -400,32 +399,25 @@ namespace sw
         const float32 uStep = 1.0f / static_cast<float32>( _columnCount - 1 );
         const float32 vStep = 1.0f / static_cast<float32>( _rowCount - 1 );
         outListVertex.reserve( static_cast<size_t>( _columnCount - 1 ) * ( _rowCount - 1 ) * 12 );
-        for ( uint32 row = 0; row + 1 < _rowCount; ++row )
+        forEachGridCell( [&]( uint32 topLeft, uint32 bottomLeft, uint32 topRight, uint32 bottomRight )
         {
-            for ( uint32 column = 0; column + 1 < _columnCount; ++column )
+            // 앞면은 격자 삼각형 그대로(정면에서 바깥을 향한 감김). 뒷면은 감김과 노멀을 뒤집는다.
+            const uint32 arrFaceIndex[2][6] = {
+                {topLeft, bottomLeft,   topRight, topRight,  bottomLeft, bottomRight},
+                {topLeft,   topRight, bottomLeft, topRight, bottomRight,  bottomLeft}
+            };
+            const float32 arrFaceSign[2] = { 1.0f, -1.0f };
+            for ( uint32 face = 0; face < 2; ++face )
             {
-                const uint32 topLeft     = row * _columnCount + column;
-                const uint32 bottomLeft  = topLeft + _columnCount;
-                const uint32 topRight    = topLeft + 1;
-                const uint32 bottomRight = bottomLeft + 1;
-                // 앞면은 격자 삼각형 그대로(정면에서 바깥을 향한 감김). 뒷면은 감김과 노멀을 뒤집는다.
-                const uint32 arrFaceIndex[2][6] = {
-                    {topLeft, bottomLeft,   topRight, topRight,  bottomLeft, bottomRight},
-                    {topLeft,   topRight, bottomLeft, topRight, bottomRight,  bottomLeft}
-                };
-                const float32 arrFaceSign[2] = { 1.0f, -1.0f };
-                for ( uint32 face = 0; face < 2; ++face )
+                for ( const uint32 index : arrFaceIndex[face] )
                 {
-                    for ( const uint32 index : arrFaceIndex[face] )
-                    {
-                        const float32 u       = static_cast<float32>( index % _columnCount ) * uStep;
-                        const size_t  gridRow = index / _columnCount;
-                        const float32 v       = static_cast<float32>( gridRow ) * vStep;
-                        outListVertex.push_back( MeshVertex::make( listPosition[index], listNormal[index] * arrFaceSign[face], float2{ u, v } ) );
-                    }
+                    const float32 u       = static_cast<float32>( index % _columnCount ) * uStep;
+                    const size_t  gridRow = index / _columnCount;
+                    const float32 v       = static_cast<float32>( gridRow ) * vStep;
+                    outListVertex.push_back( MeshVertex::make( listPosition[index], listNormal[index] * arrFaceSign[face], float2{ u, v } ) );
                 }
             }
-        }
+        } );
         return true;
     }
 

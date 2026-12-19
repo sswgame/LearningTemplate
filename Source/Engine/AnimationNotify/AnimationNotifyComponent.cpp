@@ -2,6 +2,7 @@
 
 #include "Engine/AnimationNotify/AnimationNotifyComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
@@ -261,6 +262,17 @@ namespace sw
         }
     }
 
+    optional<size_t> AnimationNotifyComponent::findActiveState( const AnimationFiredNotify& fired ) const
+    {
+        for ( size_t stateIndex = 0; stateIndex < _listActiveState.size(); ++stateIndex )
+        {
+            const ActiveState& state = _listActiveState[stateIndex];
+            if ( state._pSource == fired._pSource && state._eventIndex == fired._eventIndex )
+                return stateIndex;
+        }
+        return nullopt;
+    }
+
     void AnimationNotifyComponent::endState( size_t stateIndex, const AnimationFiredNotify* pEndFired, float32 deltaSeconds )
     {
         // 처리기가 컴포넌트를 바꿀 수 있으므로 꺼내 놓고 부른다.
@@ -297,7 +309,7 @@ namespace sw
             loadNotifyTable();
 
         // 순간이동했으면 열린 칼 궤적의 지난 자리를 잊는다 — 지나가지 않은 길을 쓸어 사이의 모두를 맞히지 않는다.
-        const SceneComponent* const pRoot = getOwner() != nullptr ? getOwner()->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* const pRoot = findOwnerScene();
         if ( pRoot != nullptr && _teleport.consume( *pRoot ).has_value() )
         {
             for ( ActiveState& state : _listActiveState )
@@ -312,13 +324,8 @@ namespace sw
         // 1) 클립이 재생에서 빠진 구간은 끊긴 것이다. 끝을 대신 낸다.
         for ( size_t stateIndex = _listActiveState.size(); stateIndex > 0; --stateIndex )
         {
-            const ActiveState& state   = _listActiveState[stateIndex - 1];
-            bool               bActive = false;
-            for ( const IAnimationPlayable* pPlayable : frame._listActivePlayable )
-            {
-                bActive = bActive || pPlayable == state._pSource;
-            }
-            if ( bActive == false )
+            const ActiveState& state = _listActiveState[stateIndex - 1];
+            if ( VectorUtil::contains( frame._listActivePlayable, state._pSource ) == false )
                 endState( stateIndex - 1, nullptr, frame._deltaSeconds );
         }
 
@@ -342,15 +349,9 @@ namespace sw
             const bool bState = pEntry->_pHandler->supportsState();
             if ( fired._phase == AnimationNotifyPhase::End )
             {
-                for ( size_t stateIndex = 0; stateIndex < _listActiveState.size(); ++stateIndex )
-                {
-                    const ActiveState& state = _listActiveState[stateIndex];
-                    if ( state._pSource == fired._pSource && state._eventIndex == fired._eventIndex )
-                    {
-                        endState( stateIndex, &fired, frame._deltaSeconds );
-                        break;
-                    }
-                }
+                const optional<size_t> openIndex = findActiveState( fired );
+                if ( openIndex.has_value() )
+                    endState( *openIndex, &fired, frame._deltaSeconds );
                 continue;
             }
             if ( bState == false || fired._phase == AnimationNotifyPhase::Instant )
@@ -360,14 +361,9 @@ namespace sw
                 continue;
             }
             // 같은 구간이 이미 열려 있으면(끝을 못 보고 다시 시작한 경우, 즉 시각이 점프한 경우) 먼저 닫는다.
-            for ( size_t stateIndex = 0; stateIndex < _listActiveState.size(); ++stateIndex )
-            {
-                if ( _listActiveState[stateIndex]._pSource == fired._pSource && _listActiveState[stateIndex]._eventIndex == fired._eventIndex )
-                {
-                    endState( stateIndex, nullptr, frame._deltaSeconds );
-                    break;
-                }
-            }
+            const optional<size_t> reopenedIndex = findActiveState( fired );
+            if ( reopenedIndex.has_value() )
+                endState( *reopenedIndex, nullptr, frame._deltaSeconds );
             ActiveState state{};
             state._entry      = *pEntry;
             state._fired      = fired;

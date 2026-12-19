@@ -9,9 +9,9 @@
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Window/SplashStartupHandshake.h"
 #include "Engine/Window/Windows/Win32Window.h"
 
-#include <condition_variable>
 #include <gdiplus.h>
 
 #pragma comment( lib, "gdiplus.lib" )
@@ -24,22 +24,20 @@ namespace sw
      */
     struct Win32SplashBackend::State
     {
-        mutex                       _mutex;
-        std::condition_variable_any _readyCondition;                    ///< 스플래시 스레드가 창을 만들었거나 실패했다
-        string _status              SW_GUARDED_BY( _mutex );            ///< 그릴 상태 글(기동 스레드가 적고 스플래시 스레드가 읽는다)
-        float32 _progress           SW_GUARDED_BY( _mutex ){ 0.0f };    ///< 그릴 진행률
-        HWND _hWnd                  SW_GUARDED_BY( _mutex ){ nullptr }; ///< 스플래시 스레드가 만든 창(준비를 알린 뒤에는 바뀌지 않는다)
-        bool _bWindowReady          SW_GUARDED_BY( _mutex ){ false };   ///< NOLINT(sw-bool-flag): 조건 변수가 잠금 아래 읽는 값이다 — 비트필드는 잠금 계약 주석을 달 수 없다
-        bool _bWindowFailed         SW_GUARDED_BY( _mutex ){ false };   ///< NOLINT(sw-bool-flag): 위와 같다. 기동 스레드가 시한을 넘겨 포기했을 때도 선다
-        DDSImageData                _image;                             ///< 배경 이미지 사본(BGRA). 없으면 무효다
-        uint32                      _width{ 0 };                        ///< 창 크기(`open`)
-        uint32                      _height{ 0 };
-        HDC                         _hBackgroundDC{ nullptr };             ///< 창 크기로 늘려 둔 배경을 가진 메모리 DC 입니다(스플래시 스레드만)
-        HBITMAP                     _hBackgroundBitmap{ nullptr };         ///< `_hBackgroundDC` 에 선택해 둔 비트맵입니다
-        HGDIOBJ                     _hBackgroundPreviousBitmap{ nullptr }; ///< 선택하기 전의 비트맵입니다. 해제할 때 되돌립니다
-        HFONT                       _hStatusFont{ nullptr };               ///< 상태 줄 폰트입니다(처음 그릴 때 한 번 만듭니다)
-        int32                       _backgroundWidth{ 0 };                 ///< 캐시를 만든 창 너비입니다
-        int32                       _backgroundHeight{ 0 };                ///< 캐시를 만든 창 높이입니다
+        mutex                  _mutex;
+        SplashStartupHandshake _startup;                           ///< 스플래시 스레드가 창을 만들었거나 실패했다(리눅스 스플래시와 같은 합의)
+        string _status         SW_GUARDED_BY( _mutex );            ///< 그릴 상태 글(기동 스레드가 적고 스플래시 스레드가 읽는다)
+        float32 _progress      SW_GUARDED_BY( _mutex ){ 0.0f };    ///< 그릴 진행률
+        HWND _hWnd             SW_GUARDED_BY( _mutex ){ nullptr }; ///< 스플래시 스레드가 만든 창(준비를 알린 뒤에는 바뀌지 않는다)
+        DDSImageData           _image;                             ///< 배경 이미지 사본(BGRA). 없으면 무효다
+        uint32                 _width{ 0 };                        ///< 창 크기(`open`)
+        uint32                 _height{ 0 };
+        HDC                    _hBackgroundDC{ nullptr };             ///< 창 크기로 늘려 둔 배경을 가진 메모리 DC 입니다(스플래시 스레드만)
+        HBITMAP                _hBackgroundBitmap{ nullptr };         ///< `_hBackgroundDC` 에 선택해 둔 비트맵입니다
+        HGDIOBJ                _hBackgroundPreviousBitmap{ nullptr }; ///< 선택하기 전의 비트맵입니다. 해제할 때 되돌립니다
+        HFONT                  _hStatusFont{ nullptr };               ///< 상태 줄 폰트입니다(처음 그릴 때 한 번 만듭니다)
+        int32                  _backgroundWidth{ 0 };                 ///< 캐시를 만든 창 너비입니다
+        int32                  _backgroundHeight{ 0 };                ///< 캐시를 만든 창 높이입니다
 
         /**
          * @brief `WM_PAINT` 한 번을 그립니다. 창 프로시저가 `BeginPaint` 와 `EndPaint` 사이에서 부릅니다(스플래시 스레드).
@@ -146,20 +144,16 @@ namespace sw
         const wstring wsTitle = StringUtil::isNullOrEmpty( pTitle ) ? L"SW Engine Splash" : StringUtil::utf8ToUTF16( pTitle );
         _thread               = thread{ EngineThreadAccess::getKey(), &Win32SplashBackend::runMessageLoop, _pState, wsTitle };
 
-        UniqueLock<mutex> lock{ state._mutex };
-        const bool        bReported = state._readyCondition.wait_for( lock, kStartupTimeout.toChrono(), [&state]() SW_REQUIRES_LOCK( state._mutex )
-               { return state._bWindowReady || state._bWindowFailed; } );
-        if ( bReported == false )
+        bool bReady = false;
+        if ( state._startup.waitUntilReported( kStartupTimeout, bReady ) == false ) // 스레드가 뒤늦게 창을 만들면 `markReady` 의 false 를 보고 스스로 부수고 끝난다
         {
-            state._bWindowFailed = true; // 스레드가 뒤늦게 창을 만들면 이것을 보고 스스로 부수고 끝난다
-            lock.unlock();
             // 합류하면 창 시스템 호출에서 멎은 스레드만큼 기동이 멎는다. 스레드는 공유 상태를 제 몫으로 들어 백엔드가 사라져도 된다.
             _thread.detach();
             _bThreadDetached = SW_TRUE;
             SW_LOG_ERROR_ID( "Win32Splash.StartupTimedOut", "Splash: the window was not ready within %# ms - starting without a splash", kStartupTimeout.toMilliseconds() );
             return false;
         }
-        return state._bWindowFailed == false; // 실패면 스레드는 창 없이 이미 끝났다 — `close` 가 합류한다
+        return bReady; // 실패면 스레드는 창 없이 이미 끝났다 — `close` 가 합류한다
     }
 
     void Win32SplashBackend::runMessageLoop( shared_ptr<State> pState, wstring title )
@@ -189,28 +183,27 @@ namespace sw
 
         HWND hWnd = CreateWindowExW( WS_EX_TOPMOST | WS_EX_TOOLWINDOW, Win32SplashBackendInternal::kSplashClassName, title.c_str(), WS_POPUP, positionX, positionY,
                                      static_cast<int32>( state._width ), static_cast<int32>( state._height ), nullptr, nullptr, hInstance, nullptr );
-        if ( hWnd != nullptr )
+        if ( hWnd == nullptr )
         {
-            SetWindowLongPtrW( hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>( &state ) );
-            ShowWindow( hWnd, SW_SHOWNORMAL );
-            UpdateWindow( hWnd );
+            state._startup.markFailed();
+            return;
         }
-        bool bAbandoned = false;
+        SetWindowLongPtrW( hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>( &state ) );
+        ShowWindow( hWnd, SW_SHOWNORMAL );
+        UpdateWindow( hWnd );
         {
             const ScopedLock<mutex> lock{ state._mutex };
-            bAbandoned = state._bWindowFailed; // `open` 이 시한을 넘겨 먼저 포기했다
-            if ( bAbandoned == false )
-            {
-                state._hWnd          = hWnd;
-                state._bWindowReady  = hWnd != nullptr;
-                state._bWindowFailed = hWnd == nullptr;
-            }
+            state._hWnd = hWnd; // 준비를 알리기 전에 적어 `open` 이 돌아온 뒤의 첫 `redraw` 가 창을 본다
         }
-        state._readyCondition.notify_all();
-        if ( bAbandoned && hWnd != nullptr )
+        if ( state._startup.markReady() == false ) // `open` 이 시한을 넘겨 먼저 포기했다
+        {
+            {
+                const ScopedLock<mutex> lock{ state._mutex };
+                state._hWnd = nullptr;
+            }
             DestroyWindow( hWnd ); // 창은 만든 스레드만 부술 수 있다
-        if ( bAbandoned || hWnd == nullptr )
             return;
+        }
 
         // 기동 스레드가 무엇을 하든 이 루프가 답한다 — 상태 띠는 기동 스레드의 `InvalidateRect` 가 낸 `WM_PAINT` 로 다시 그린다.
         MSG message;
@@ -322,9 +315,8 @@ namespace sw
         FillRect( hDC, &rcProgBg, hProgBgBrush );
         DeleteObject( hProgBgBrush );
 
-        // 5) 실제 진행률만큼 채우는 진행 선
-        const float32 clampedProgress = ( progress < 0.0f ) ? 0.0f : ( ( progress > 1.0f ) ? 1.0f : progress );
-        const int32   fillWidth       = static_cast<int32>( static_cast<float32>( rc.right ) * clampedProgress );
+        // 5) 실제 진행률만큼 채우는 진행 선(진행률은 `SplashWindow::updateStatus` 가 0..1 로 둔다)
+        const int32 fillWidth = static_cast<int32>( static_cast<float32>( rc.right ) * progress );
         if ( fillWidth > 0 )
         {
             RECT   rcProgFill     = { 0, rc.bottom - 4, fillWidth, rc.bottom };

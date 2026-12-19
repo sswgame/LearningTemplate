@@ -176,8 +176,9 @@ SW_TEST_CASE( CompressionCodecTest, ZlibReportsTruncatedInputAndShortBuffers )
  */
 SW_TEST_CASE_F( EngineCodecRegistryFixture, RegisteredExternalCodecsAreReachableFromStream )
 {
-    const sw::vector<uint8> listOriginal = makeSampleBuffer( size_t{ 64 } * 1024 );
-    for ( sw::CompressionCodecKind type : sw::CompressionCodecInfo::kArrCodecType )
+    const sw::vector<uint8>          listOriginal = makeSampleBuffer( size_t{ 64 } * 1024 );
+    const sw::CompressionCodecKind arrExternal[] = { sw::CompressionCodecKind::LZ4, sw::CompressionCodecKind::Zstd, sw::CompressionCodecKind::Zlib };
+    for ( sw::CompressionCodecKind type : arrExternal )
     {
         SW_EXPECT_TRUE( _registry.isCodecRegistered( type ) );
 

@@ -59,11 +59,6 @@ namespace sw
 
     CanvasPanel::~CanvasPanel() = default;
 
-    const TypeInfo* CanvasPanel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void CanvasPanel::collectPaintOrder( vector<uint32>& outListIndex ) const
     {
         outListIndex.clear();

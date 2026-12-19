@@ -59,7 +59,7 @@ namespace sw
     {
         Component::onBeginPlay();
         resolveButtons();
-        const SceneComponent* pScene = getOwner() != nullptr ? getOwner()->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         if ( pScene != nullptr )
             _facingYaw = pScene->getLocalRotation()._y;
     }
@@ -196,7 +196,7 @@ namespace sw
     void CharacterMovementComponent::setFacingYaw( float32 facingYaw )
     {
         _facingYaw             = facingYaw;
-        SceneComponent* pScene = getOwner() != nullptr ? getOwner()->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return;
         float3 rotation = pScene->getLocalRotation();

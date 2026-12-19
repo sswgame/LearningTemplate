@@ -16,6 +16,34 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
+    struct SurfaceDeformGridTestAccess
+    {
+        /** @brief 높이가 0 이 아닌 칸 수입니다. */
+        static uint32 countActiveTexels( const SurfaceDeformGrid& grid )
+        {
+            uint32 activeCount = 0;
+            for ( const SurfaceDeformGrid::Texel& texel : grid._listTexel )
+            {
+                activeCount += texel._height != 0.0f ? 1u : 0u;
+            }
+            return activeCount;
+        }
+        /** @brief 가장 깊은 꺼짐(m, 0 이상)입니다. */
+        static float32 computeMaxDepth( const SurfaceDeformGrid& grid )
+        {
+            float32 deepest = 0.0f;
+            for ( const SurfaceDeformGrid::Texel& texel : grid._listTexel )
+            {
+                deepest = MathUtil::max( deepest, -texel._height );
+            }
+            return deepest;
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSurfaceDeform )
 
 using namespace sw;
@@ -118,8 +146,8 @@ SW_TEST_CASE( SurfaceDeformGridTest, StampsSinkOverlapAndFillBack )
     const SurfaceStampDef def = SurfaceDeformTestUtil::makePrint();
     grid.applyStamp( def, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f );
     SW_EXPECT_TRUE( grid.getHeightAt( 0.0f, 0.0f ) < -0.04f );
-    SW_EXPECT_TRUE( grid.computeMaxDepth() > 0.04f );
-    SW_EXPECT_TRUE( grid.countActiveTexels() > 0 );
+    SW_EXPECT_TRUE( SurfaceDeformGridTestAccess::computeMaxDepth( grid ) > 0.04f );
+    SW_EXPECT_TRUE( SurfaceDeformGridTestAccess::countActiveTexels( grid ) > 0 );
     SW_EXPECT_TRUE( grid.hasDirtyRect() );
 
     // 옆에 찍은 발자국의 테두리가 첫 자국 자리에 닿아도 자국은 그대로 꺼져 있다.
@@ -132,8 +160,8 @@ SW_TEST_CASE( SurfaceDeformGridTest, StampsSinkOverlapAndFillBack )
     SW_EXPECT_TRUE( grid.getHeightAt( 0.0f, 0.0f ) < 0.0f );
     grid.fill( 3.5f );
     SW_EXPECT_NEAR( 0.0f, grid.getHeightAt( 0.0f, 0.0f ), 1.0e-6f );
-    SW_EXPECT_EQUAL( 0u, grid.countActiveTexels() );
-    SW_EXPECT_NEAR( 0.0f, grid.computeMaxDepth(), 1.0e-6f );
+    SW_EXPECT_EQUAL( 0u, SurfaceDeformGridTestAccess::countActiveTexels( grid ) );
+    SW_EXPECT_NEAR( 0.0f, SurfaceDeformGridTestAccess::computeMaxDepth( grid ), 1.0e-6f );
 }
 
 /**
@@ -220,7 +248,7 @@ SW_TEST_CASE( SurfaceDeformSystemTest, HeldStampStaysUntilReleased )
     {
         deform.update( GameSeconds{ 1.0f / 60.0f } );
     }
-    SW_EXPECT_EQUAL( 0u, deform.getGrid().countActiveTexels() ); // 0.3 m · 0.5 m/s → 0.6 초
+    SW_EXPECT_EQUAL( 0u, SurfaceDeformGridTestAccess::countActiveTexels( deform.getGrid() ) ); // 0.3 m · 0.5 m/s → 0.6 초
 
     const SurfaceStampHandle again = deform.addPersistentStamp( funnel, float3{ 3.0f, 0.0f, -2.0f }, 0.0f );
     deform.onSceneCleared();
@@ -267,7 +295,7 @@ SW_TEST_CASE( SurfaceDeformSystemTest, SegmentAndFootstepsStampTheLayer )
     const SurfaceReactionDef* const pSnowStep = pSnow->findReaction( SurfaceEvent::Footstep, false, TagContainer{} );
     SW_REQUIRE_NOT_NULL( pSnowStep );
     SW_EXPECT_TRUE( deform.getHeightAt( 0.0f, 2.0f ) < -0.5f * pSnowStep->_footprint._depth );
-    SW_EXPECT_EQUAL( 1u, footprints.getFootstepCount( hashed_string( "Snow" ) ) );
+    SW_EXPECT_EQUAL( 1u, footprints.getSceneRecord().getCount( hashed_string( "Snow" ) ) );
 }
 
 /**

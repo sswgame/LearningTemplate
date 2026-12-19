@@ -82,10 +82,10 @@ namespace sw
         /** @brief 게임 파라미터가 움직이는 노드 값 하나입니다. */
         struct Binding
         {
-            vector<AudioCurvePoint> _listPoint{};         ///< 게임 파라미터 값 → 노드 값 곡선이다.
-            uint32                  _nodeIndex{ 0 };      ///< 노드 번호(처리 순서)다.
-            uint32                  _parameterIndex{ 0 }; ///< 노드의 값 번호(종류 표 순서)다.
-            uint32                  _inputIndex{ 0 };     ///< `getParameterNames` 의 번호다.
+            FloatCurve _curve{};             ///< 게임 파라미터 값 → 노드 값 곡선이다.
+            uint32     _nodeIndex{ 0 };      ///< 노드 번호(처리 순서)다.
+            uint32     _parameterIndex{ 0 }; ///< 노드의 값 번호(종류 표 순서)다.
+            uint32     _inputIndex{ 0 };     ///< `getParameterNames` 의 번호다.
         };
 
         /**

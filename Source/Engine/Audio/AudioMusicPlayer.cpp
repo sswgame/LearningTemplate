@@ -45,7 +45,7 @@ namespace sw
 
     void AudioMusicPlayer::stop( IAudioMusicVoices& voices, Duration fadeSeconds )
     {
-        const uint32 fadeFrames = static_cast<uint32>( MathUtil::max( 0.0f, fadeSeconds.toSecondsFloat32() ) * static_cast<float32>( AudioBlockView::kSampleRate ) );
+        const uint32 fadeFrames = AudioBlockView::secondsToFrames( fadeSeconds );
         if ( _playback._playingID.isValid() )
         {
             if ( fadeFrames == 0 || isPaused() ) // 멈춘 보이스는 페이드가 흐르지 않아 끝나지 않는다 — 이미 들리지 않으니 바로 놓는다
@@ -124,7 +124,7 @@ namespace sw
         const AudioMusicSync sync     = bAtSegmentEnd ? AudioMusicSync::SegmentEnd : ( pRule != nullptr ? pRule->_sync : _playback._pDesc->_defaultSync );
         const uint64         boundary = computeSyncFrame( now, sync );
         const uint32         delay    = static_cast<uint32>( boundary - now );
-        const uint32         fadeOut  = pRule != nullptr ? static_cast<uint32>( pRule->_fadeOut.toSecondsFloat32() * static_cast<float32>( AudioBlockView::kSampleRate ) ) : 0u;
+        const uint32         fadeOut  = pRule != nullptr ? AudioBlockView::secondsToFrames( pRule->_fadeOut ) : 0u;
 
         // 옛 구간은 경계에서(샘플 단위) 빠지기 시작한다.
         if ( _playback._segment.has_value() ) // 구간이 끝나 멈춘 음악은 뺄 옛 구간이 없다
@@ -177,7 +177,7 @@ namespace sw
         const AudioMusicLayerDef& layer    = _playback._pDesc->_listSegment[static_cast<size_t>( segmentIndex )]._listLayer[static_cast<size_t>( layerIndex )];
         float32                   volumeDb = layer._volumeDb;
         if ( layer._parameter.empty() == false )
-            volumeDb += AudioCurvePoint::evaluate( layer._listPoint, voices.getMusicParameter( layer._parameter ) ).value_or( 0.0f );
+            volumeDb += layer._curve.evaluate( voices.getMusicParameter( layer._parameter ) ).value_or( 0.0f );
         return AudioMath::dbToLinear( volumeDb );
     }
 

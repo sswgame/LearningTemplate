@@ -55,16 +55,16 @@
 	<_listAttenuation>
 		<AudioAttenuationDef _name="Default" _curve="Inverse" _minDistance="1" _maxDistance="40" />
 		<AudioAttenuationDef _name="Small" _curve="Inverse" _minDistance="0.5" _maxDistance="20">
-			<_listLowPassPoint>
-				<AudioCurvePoint _x="4" _y="20000" />
-				<AudioCurvePoint _x="20" _y="4000" />
-			</_listLowPassPoint>
+			<_lowPassCurve><_listKey>
+				<FloatCurveKey _interpolation="Linear" _time="4" _value="20000" />
+				<FloatCurveKey _interpolation="Linear" _time="20" _value="4000" />
+			</_listKey></_lowPassCurve>
 		</AudioAttenuationDef>
 		<AudioAttenuationDef _name="Large" _curve="Inverse" _minDistance="4" _maxDistance="120">
-			<_listLowPassPoint>
-				<AudioCurvePoint _x="30" _y="20000" />
-				<AudioCurvePoint _x="120" _y="2500" />
-			</_listLowPassPoint>
+			<_lowPassCurve><_listKey>
+				<FloatCurveKey _interpolation="Linear" _time="30" _value="20000" />
+				<FloatCurveKey _interpolation="Linear" _time="120" _value="2500" />
+			</_listKey></_lowPassCurve>
 		</AudioAttenuationDef>
 		<AudioAttenuationDef _name="Linear" _curve="Linear" _minDistance="1" _maxDistance="30" />
 		<AudioAttenuationDef _name="Vehicle" _curve="Inverse" _minDistance="3" _maxDistance="80" _dopplerFactor="1" />

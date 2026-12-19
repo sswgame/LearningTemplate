@@ -25,6 +25,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Animation/Scene/AnimationPhaseTaskLink.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Asset/AssetRef.h"
@@ -178,6 +179,8 @@ namespace sw
         void refreshBoneNames( const Skeleton& skeleton );
         /** @brief 유닛의 현재 포즈 뷰입니다(이름, 부모, 모델 공간). */
         PhysicsSkeletonView makeSkeletonView( const SkeletalMeshComponent& unit ) const;
+        /** @brief 유닛의 뼈 이름 · 부모와 모델 공간 @p listModel(애니메이션 목표 등)의 뷰입니다. */
+        PhysicsSkeletonView makeSkeletonView( const SkeletalMeshComponent& unit, const vector<float4x4>& listModel ) const;
         /** @brief 바디 @p bodyIndex 와 그 아래 바디들에 @p value 를 표시합니다(@p inoutListMask). */
         void markSubtree( uint32 bodyIndex, vector<uint8>& inoutListMask ) const;
         /** @brief 게임 스레드에서 타이머를 흘리고, 바디 가중치, 동적 여부, 뼈 가중치를 다시 정합니다. */
@@ -220,11 +223,10 @@ namespace sw
         PROPERTY( Category = "Ragdoll", DisplayName = "State", ReadOnly, Transient )
         RagdollState _state{ RagdollState::Animated };
 
-        Subscription                 _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
-        Subscription                 _boneRequirement;       ///< 바디 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`requirePhysicsBones`)
-        Subscription                 _controllerSuspension;  ///< 래그돌 동안 쥐는 캐릭터 컨트롤러 멈춤
-        Subscription                 _hitSubscription;       ///< 맞음 사건 구독(`handleHit`)
-        Subscription                 _fatalHitSubscription;  ///< 치명 사건 구독(`handleFatalHit`)
+        Subscription                 _boneRequirement;      ///< 바디 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`requirePhysicsBones`)
+        Subscription                 _controllerSuspension; ///< 래그돌 동안 쥐는 캐릭터 컨트롤러 멈춤
+        Subscription                 _hitSubscription;      ///< 맞음 사건 구독(`handleHit`)
+        Subscription                 _fatalHitSubscription; ///< 치명 사건 구독(`handleFatalHit`)
         SharedAssetRef<PhysicsAsset> _asset;
         PROPERTY( Transient )
         PhysicsRagdoll _ragdoll;
@@ -263,7 +265,7 @@ namespace sw
         PROPERTY( Transient )
         Pose                   _physicsPose;        ///< 후처리용 스크래치 버퍼다.
         IdentityToken          _boneNameSkeletonID; ///< `_listBoneName` 을 지은 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
-        SkeletalMeshComponent* _pUnit;
+        AnimationPhaseTaskLink _phaseTaskLink;      ///< 같은 오브젝트의 유닛에 건 단계 작업
         PROPERTY( Transient )
         AssetReloadWatch<PhysicsAsset> _assetReload;
         PROPERTY( CustomState )

@@ -40,11 +40,6 @@ namespace sw
 
     RotatorWidget::~RotatorWidget() = default;
 
-    const TypeInfo* RotatorWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     bool RotatorWidget::stepSelection( int32 step )
     {
         const int32 count = static_cast<int32>( getChoices().size() );

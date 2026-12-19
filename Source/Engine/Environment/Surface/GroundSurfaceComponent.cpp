@@ -49,24 +49,23 @@ namespace sw
     {
     }
 
-    void GroundSurfaceComponent::sampleGroundOnce( GameObjectManager& manager )
+    void GroundSurfaceComponent::sampleGroundOnce()
     {
         if ( _bSampledThisFrame == SW_TRUE )
             return;
-        sampleGround( manager );
+        sampleGround();
         _bSampledThisFrame = SW_TRUE;
     }
 
-    void GroundSurfaceComponent::finishFrameSample( GameObjectManager& manager )
+    void GroundSurfaceComponent::finishFrameSample()
     {
         if ( _bSampledThisFrame == SW_FALSE )
-            sampleGround( manager );
+            sampleGround();
         _bSampledThisFrame = SW_FALSE;
     }
 
-    void GroundSurfaceComponent::sampleGround( GameObjectManager& manager )
+    void GroundSurfaceComponent::sampleGround()
     {
-        (void)manager;
         GameObject* pOwner = getOwner();
         if ( pOwner == nullptr )
             return;

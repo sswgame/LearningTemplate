@@ -60,14 +60,24 @@ namespace sw
      * @details `_skeletalMesh` 이 있으면 다른 유닛(장비 부품, 다른 캐릭터)의 본이나 소켓이며, 그 유닛이 먼저 평가되도록 의존을 건다(고리면 로드 오류).
      *          `_space` 가 있으면 대상을 프레임 시작에 그 자기 본 기준으로 기록해 두었다가 이번 포즈의 그 본에 다시 적용한다.
      *          무기처럼 손에 붙어 따라오는 것이 한 프레임 늦지 않게 따라가고, 무기 유닛에 의존을 걸지 않는다(손, 무기, 손 순환을 피한다).
+     *          PROPERTY 칸은 `<targets><item …/>` 의 키다. 놓는 변환 · 광선 칸은 `RigTargetParams` 로 함께 읽어 옮긴다(`RigAsset::parseTarget`).
      */
+    REFLECT()
     struct SW_API RigTargetDef
     {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "name", Required )
         hashed_string _name{};
+        PROPERTY( Name = "bone" )
         hashed_string _bone{};
+        PROPERTY( Name = "socket" )
         hashed_string _socket{};
+        PROPERTY( Name = "object" )
         hashed_string _object{};
+        PROPERTY( Name = "skeletalMesh" )
         hashed_string _skeletalMesh{};
+        PROPERTY( Name = "space" )
         hashed_string _space{};
         BoneTransform _offset{};
         RigTraceDef   _trace{}; ///< `RigTargetKind::Trace` 일 때만 쓴다. 광선을 쏘는 본은 `_bone` 이다
@@ -216,7 +226,7 @@ namespace sw
         [[nodiscard]] bool readNameList( string_view key, Requirement requirement, vector<hashed_string>& outListValue );
         /** @brief 객체 목록을 꺼냅니다. 없으면 무효 목록입니다. 원소가 `<item>` 이 아니면 실패입니다. */
         RigXMLList readArray( string_view key, Requirement requirement );
-        /** @brief 객체 하나(칸 이름의 자식 요소)를 꺼냅니다. 없으면 무효 노드입니다. */
+        /** @brief 객체 하나(칸 이름의 자식 요소)를 꺼내고 칸 이름을 읽은 것으로 기록합니다. 없으면 무효 노드이고 필수면 실패로 둡니다. */
         XMLNode readObject( string_view key, Requirement requirement );
         /**
          * @brief 이 요소의 속성을 리플렉션 칸 구조체(@p pInstance, @p typeInfo) 하나로 읽습니다(`XMLFields::readProperties` — RigNodeParams.h). 칸의 키는 읽은 것으로 기록합니다.
@@ -245,14 +255,18 @@ namespace sw
 
         /** @brief 오류를 남기고 실패로 둡니다. */
         void fail( string_view message );
+        /** @brief `fail` 의 서식 판입니다(`%#` 자리, 256 바이트에서 자른다). */
+        template <typename... Args>
+        void failFormat( string_view format, Args&&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> message;
+            message.appendFormat( format, std::forward<Args>( args )... );
+            fail( message.view() );
+        }
         /** @brief 모르는 속성 · 자식을 오류로 내고 지금까지 성공했는지 반환합니다. */
         [[nodiscard]] bool finish();
         bool               isOk() const { return _bOk == SW_TRUE; }
         ValidationContext& getIssues() const { return _issues; }
-
-    private:
-        /** @brief 칸 이름을 읽은 것으로 기록하고 자식 요소를 돌려줍니다. 없으면 무효 노드이고 필수면 실패로 둡니다. */
-        XMLNode readChild( string_view key, Requirement requirement );
 
     private:
         XMLNode            _element; ///< 값으로 보관한다. 핸들이라 복사가 싸다.

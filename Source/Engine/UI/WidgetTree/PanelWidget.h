@@ -59,7 +59,7 @@ namespace sw
         PanelWidget();
         ~PanelWidget() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 자식을 끝에 붙이고 그 포인터를 반환합니다(소유는 패널). kLayout 으로 무효화합니다. */
         Widget* addChild( unique_ptr<Widget> child );

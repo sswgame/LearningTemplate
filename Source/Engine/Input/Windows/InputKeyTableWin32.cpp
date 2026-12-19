@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/Base/PlatformOSHeaders.h"
-#include "Core/Container/map.h"
 
 #include "Engine/InputCore/InputKeyTable.h"
 
@@ -202,76 +201,13 @@ namespace sw
         if ( vk == VK_MENU )
             return InputKeyTableWin32Internal::resolveAltKey( lParam );
 
-        static const map<uintptr_t, Key> s_mapVirtualKey{
-            {        VK_F1,             Key::F1},
-            {        VK_F2,             Key::F2},
-            {        VK_F3,             Key::F3},
-            {        VK_F4,             Key::F4},
-            {        VK_F5,             Key::F5},
-            {        VK_F6,             Key::F6},
-            {        VK_F7,             Key::F7},
-            {        VK_F8,             Key::F8},
-            {        VK_F9,             Key::F9},
-            {       VK_F10,            Key::F10},
-            {       VK_F11,            Key::F11},
-            {       VK_F12,            Key::F12},
-            {    VK_ESCAPE,         Key::Escape},
-            {       VK_TAB,            Key::Tab},
-            {   VK_CAPITAL,       Key::CapsLock},
-            {     VK_SPACE,          Key::Space},
-            {      VK_BACK,      Key::Backspace},
-            {    VK_INSERT,         Key::Insert},
-            {    VK_DELETE,         Key::Delete},
-            {      VK_HOME,           Key::Home},
-            {       VK_END,            Key::End},
-            {     VK_PRIOR,         Key::PageUp},
-            {      VK_NEXT,       Key::PageDown},
-            {      VK_LEFT,           Key::Left},
-            {     VK_RIGHT,          Key::Right},
-            {        VK_UP,             Key::Up},
-            {      VK_DOWN,           Key::Down},
-            {  VK_SNAPSHOT,    Key::PrintScreen},
-            {    VK_SCROLL,     Key::ScrollLock},
-            {     VK_PAUSE,          Key::Pause},
-            {    VK_LSHIFT,      Key::LeftShift},
-            {    VK_RSHIFT,     Key::RightShift},
-            {  VK_LCONTROL,    Key::LeftControl},
-            {  VK_RCONTROL,   Key::RightControl},
-            {     VK_LMENU,        Key::LeftAlt},
-            {     VK_RMENU,       Key::RightAlt},
-            {      VK_LWIN,      Key::LeftSuper},
-            {      VK_RWIN,     Key::RightSuper},
-            {      VK_APPS,           Key::Menu},
-            { VK_OEM_MINUS,          Key::Minus},
-            {  VK_OEM_PLUS,          Key::Equal},
-            {     VK_OEM_4,    Key::LeftBracket},
-            {     VK_OEM_6,   Key::RightBracket},
-            {     VK_OEM_5,      Key::Backslash},
-            {     VK_OEM_1,      Key::Semicolon},
-            {     VK_OEM_7,     Key::Apostrophe},
-            {     VK_OEM_3,          Key::Grave},
-            { VK_OEM_COMMA,          Key::Comma},
-            {VK_OEM_PERIOD,         Key::Period},
-            {     VK_OEM_2,          Key::Slash},
-            {   VK_NUMLOCK,        Key::NumLock},
-            {   VK_NUMPAD0,        Key::Numpad0},
-            {   VK_NUMPAD1,        Key::Numpad1},
-            {   VK_NUMPAD2,        Key::Numpad2},
-            {   VK_NUMPAD3,        Key::Numpad3},
-            {   VK_NUMPAD4,        Key::Numpad4},
-            {   VK_NUMPAD5,        Key::Numpad5},
-            {   VK_NUMPAD6,        Key::Numpad6},
-            {   VK_NUMPAD7,        Key::Numpad7},
-            {   VK_NUMPAD8,        Key::Numpad8},
-            {   VK_NUMPAD9,        Key::Numpad9},
-            {    VK_DIVIDE,   Key::NumpadDivide},
-            {  VK_MULTIPLY, Key::NumpadMultiply},
-            {  VK_SUBTRACT, Key::NumpadSubtract},
-            {       VK_ADD,      Key::NumpadAdd},
-            {   VK_DECIMAL,  Key::NumpadDecimal},
-        };
-        const auto iter = s_mapVirtualKey.find( vk );
-        return iter != s_mapVirtualKey.end() ? iter->second : Key::Unknown;
+        // 나머지는 폴링 표(kArrPollKeys)와 같은 짝이라 그 표를 훑는다(키 이벤트마다 백 줄 남짓이라 찾기 표를 따로 두지 않는다).
+        for ( const InputKeyTable::VkKeyPair& pair : InputKeyTableWin32Internal::kArrPollKeys )
+        {
+            if ( static_cast<uintptr_t>( pair._vk ) == vk )
+                return pair._key;
+        }
+        return Key::Unknown;
     }
 
     MouseButton InputKeyTable::mapWin32MouseButton( uint32 message, uintptr_t wParam )

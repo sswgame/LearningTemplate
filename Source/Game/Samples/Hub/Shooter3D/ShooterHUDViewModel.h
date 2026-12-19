@@ -27,7 +27,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 체력(보이는 정수 — 소수는 올림)과 비율(0..1, 막대)입니다. */
         void setHealth( float32 health, float32 ratio );

@@ -2,27 +2,23 @@
 
 #include "Engine/Environment/Terrain/TerrainLayerRule.h"
 
-#include "Core/Math/MathUtil.h"
+#include "terrain_layer_math.hlsli"
 
 namespace sw
 {
     float32 TerrainLayerRule::computeCoverage( float32 slopeRadians, float32 altitude ) const
     {
-        const float32 slope  = computeBand( slopeRadians, _slopeMin.radians(), _slopeMax.radians(), _slopeFade.radians() );
-        const float32 height = computeBand( altitude, _altitudeRange._x, _altitudeRange._y, _altitudeFade );
-        return MathUtil::saturate( _strength ) * slope * height;
+        return shadermath::TerrainLayerMath::computeCoverage( _strength, slopeRadians, _slopeMin.radians(), _slopeMax.radians(), _slopeFade.radians(), altitude, _altitudeRange._x, _altitudeRange._y,
+                                                              _altitudeFade );
     }
 
     float32 TerrainLayerRule::computeBand( float32 value, float32 low, float32 high, float32 fade )
     {
-        const float32 width = MathUtil::max( fade, kMinFade );
-        const float32 rise  = MathUtil::saturate( ( value - low ) / width + 1.0f );
-        const float32 fall  = MathUtil::saturate( ( high - value ) / width + 1.0f );
-        return rise * fall;
+        return shadermath::TerrainLayerMath::computeBand( value, low, high, fade );
     }
 
     float32 TerrainLayerRule::computeSlopeRadians( float32 normalY )
     {
-        return MathUtil::acos( MathUtil::clamp( normalY, -1.0f, 1.0f ) );
+        return shadermath::TerrainLayerMath::computeSlopeRadians( normalY );
     }
 } // namespace sw

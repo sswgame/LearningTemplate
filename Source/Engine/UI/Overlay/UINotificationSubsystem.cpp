@@ -8,9 +8,9 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Serialization/Compose/AssetTags.h"
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
-#include "Engine/UI/Document/UIDocumentAsset.h"
+#include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
@@ -117,13 +117,8 @@ namespace sw
 
     hashed_string UINotificationSubsystem::getEntryWidgetName( uint64 order, string_view part )
     {
-        string name = to_string( order );
-        if ( part.empty() == false )
-        {
-            name += ".";
-            name.append( part.data(), part.size() );
-        }
-        return hashed_string( name );
+        const string root = to_string( order );
+        return hashed_string( part.empty() ? root : UIDocumentCacheSubsystem::makePrefixedName( root, part ) );
     }
 
     void UINotificationSubsystem::update( RealSeconds unscaledDeltaTime )
@@ -184,7 +179,7 @@ namespace sw
         {
             if ( entry._bAnnounced )
                 continue;
-            const TextWidget* pMessage = pScreen->getTree().findWidget<TextWidget>( getEntryWidgetName( entry._order, "Message" ) );
+            const TextWidget* pMessage = pScreen->getTree().findWidget<TextWidget>( getEntryWidgetName( entry._order, UINotificationSubsystemInternal::kMessageName ) );
             if ( pMessage == nullptr || pMessage->getDisplayText().empty() )
                 continue; // 아직 배치 전이다 — 다음 갱신에 다시 본다
             const UIAnnouncePriority priority = entry._desc._kind == UINotificationKind::Warning ? UIAnnouncePriority::Assertive : UIAnnouncePriority::Polite;
@@ -223,31 +218,24 @@ namespace sw
         { return entry._desc._text == text; } );
     }
 
-    UIScreen* UINotificationSubsystem::acquireScreen()
-    {
-        UIScreen* pScreen = _screen.find();
-        if ( pScreen != nullptr )
-            return pScreen;
-        _screen = UIOwnedScreen( *_pUI, _pUI->openScreen( _pUI->getEngineDocuments()._notifications ) );
-        return _screen.find();
-    }
-
     void UINotificationSubsystem::showEntry( Entry& entry )
     {
         using Internal    = UINotificationSubsystemInternal;
-        UIScreen* pScreen = acquireScreen();
+        UIScreen* pScreen = _screen.acquire( *_pUI, _pUI->getEngineDefaultAssets()._uiNotifications.get() );
         if ( pScreen == nullptr )
-            return; // 문서를 만들지 못했다. 오류는 문서 생성 단계가 남겼다
+            return; // 문서를 열지 못했다. 오류는 한 번 남겼다
         PanelWidget* pStack = pScreen->getTree().findWidget<PanelWidget>( Internal::kStackName );
         if ( pStack == nullptr )
         {
-            SW_LOG_ERROR_ID( "UINotificationSubsystem.NotificationDocumentNoPanel", "[UI] Notification document %# has no '%#' panel", _pUI->getEngineDocuments()._notifications.c_str(), Internal::kStackName );
+            SW_LOG_ERROR_ID( "UINotificationSubsystem.NotificationDocumentNoPanel", "[UI] Notification document %# has no '%#' panel", _pUI->getEngineDefaultAssets()._uiNotifications.get().c_str(), Internal::kStackName );
+            _screen.markFailed();
             return;
         }
-        UIDocumentCacheSubsystem&                         documents = engine::getSubsystem<UIDocumentCacheSubsystem>();
-        const expected<shared_ptr<const UIDocumentAsset>> document  = documents.acquireDocument( _pUI->getEngineDocuments()._notificationEntry );
-        vector<UIBindingDef>                              listBinding;
-        expected<unique_ptr<Widget>>                      built = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding, pStack->computeTreeDepth() ) : unexpected( document.error() );
+        // 같은 조각을 항목마다 붙이므로 붙이기 전에 이름을 항목 번호로 가른다(붙은 뒤에는 "name is used twice" 경고가 난다).
+        const hashed_string          rootName = getEntryWidgetName( entry._order );
+        vector<UIBindingDef>         listBinding;
+        expected<unique_ptr<Widget>> built = engine::getSubsystem<UIDocumentCacheSubsystem>().instantiateFragment( _pUI->getEngineDefaultAssets()._uiNotificationEntry.get(), pStack->computeTreeDepth(),
+                                                                                                                   rootName.c_str(), listBinding );
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "UINotificationSubsystem.NotificationEntryFailed", "[UI] Notification entry failed: %#", built.error() );
@@ -255,14 +243,7 @@ namespace sw
         }
         unique_ptr<Widget> widget = std::move( *built );
         widget->setStyleClass( Internal::getKindClass( entry._desc._kind ) );
-        // 같은 조각을 항목마다 붙이므로 붙이기 전에 이름을 항목 번호로 가른다(붙은 뒤에는 "name is used twice" 경고가 난다).
-        widget->setName( getEntryWidgetName( entry._order ) );
-        Widget* pMessage = widget->findDescendant( Internal::kMessageName );
-        if ( pMessage != nullptr )
-            pMessage->setName( getEntryWidgetName( entry._order, Internal::kMessageName ) );
-        Widget* pCount = widget->findDescendant( Internal::kCountName );
-        if ( pCount != nullptr )
-            pCount->setName( getEntryWidgetName( entry._order, Internal::kCountName ) );
+        widget->setName( rootName );
         entry._widget = widget->getID();
         widget->setOpacity( 0.0f ); // 페이드로 들어온다(움직임 줄이기이면 아래 트윈이 바로 1 을 쓴다)
         (void)pStack->addChild( std::move( widget ) );

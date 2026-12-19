@@ -40,6 +40,12 @@ namespace sw
         uint32 _maxLOD{ 0 }; ///< log2( _chunkCells ) 이며, 그 LOD 에서 청크가 셀 하나가 된다.
 
         uint32 getChunkCount() const { return _chunkCountX * _chunkCountZ; }
+        /** @brief 청크 번호(행 우선, x 가 빠르다)의 x 좌표입니다. */
+        uint32 getChunkX( uint32 chunkIndex ) const { return chunkIndex % _chunkCountX; }
+        /** @brief 청크 번호의 z 좌표입니다. */
+        uint32 getChunkZ( uint32 chunkIndex ) const { return chunkIndex / _chunkCountX; }
+        /** @brief 청크 좌표의 번호입니다. 범위는 보지 않는다. */
+        uint32 toChunkIndex( uint32 chunkX, uint32 chunkZ ) const { return chunkZ * _chunkCountX + chunkX; }
 
         /** @brief 청크의 이동(월드)을 반환합니다. x 와 z 는 청크 중심이고, y 는 지형 원점의 높이입니다. 메시 정점은 이 점 기준입니다. */
         float3 computeChunkTranslation( const TerrainHeightfield& heightfield, uint32 chunkX, uint32 chunkZ ) const;

@@ -237,7 +237,7 @@ namespace sw
     void InteractorComponent::makeView( InteractionView& outViewer ) const
     {
         const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene = findOwnerScene();
         outViewer._space             = _space;
         outViewer._objectID          = pOwner != nullptr ? pOwner->getObjectID() : 0;
         if ( pScene == nullptr )
@@ -277,7 +277,7 @@ namespace sw
     void InteractorComponent::considerCandidate( const InteractableComponent& interactable, const GameObject& owner, const InteractionView& viewer )
     {
         const GameObject*     pObject = interactable.getOwner();
-        const SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pScene  = interactable.findOwnerScene();
         const bool            bUsable = pScene != nullptr && pObject != &owner && interactable.isPendingDestroy() == false && interactable.isActiveInHierarchy() &&
                              pObject->isActiveInHierarchy() && interactable.getDefinition() != nullptr;
         if ( bUsable == false || interactable.isAvailableFor( owner ) == false )

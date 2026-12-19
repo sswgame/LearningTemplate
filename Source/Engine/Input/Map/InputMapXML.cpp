@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Input/Map/InputMap.h"
@@ -20,8 +21,6 @@ namespace sw
     {
         struct InputMapXMLInternal
         {
-            static constexpr const utf8* kArrBindingElement[] = { "bind", "axis1d", "vector2d", "stick", "chord", "mouseDelta", "mouseWheel", "virtualJoystick", "anyKey" };
-
             /** @brief `<action>` 하나를 읽는 동안의 문맥입니다. */
             struct ActionContext
             {
@@ -202,53 +201,87 @@ namespace sw
                 context.applyCommon( countBefore, params._time, params._bNegate, params._taps );
             }
 
+            /** @brief 바인딩 원소 이름 표입니다(`BindingKinds::toName` 을 종류 차례로 — 단일 슬롯과 단축키가 같은 `bind` 라 한 이름이 두 번 든다). */
+            static EnumArray<BindingKind, const utf8*> makeElementNames()
+            {
+                EnumArray<BindingKind, const utf8*> arrName;
+                for ( const BindingKind kind : EnumRange<BindingKind>{} )
+                {
+                    arrName[kind] = BindingKinds::toName( kind );
+                }
+                return arrName;
+            }
+
             static void readElement( const XMLNode& element, const ActionContext& context )
             {
-                const string_view name{ element.getName() };
-                if ( name == "bind" )
-                    return readBind( element, context );
-                if ( name == "axis1d" )
-                    return readAxis1D( element, context );
-                if ( name == "chord" )
-                    return readChord( element, context );
-                if ( name == "vector2d" )
+                switch ( BindingKinds::fromName( string_view{ element.getName() } ) )
                 {
-                    auto [params, bParamsRead] = readLeaf<InputMapVector2DParams>( element, context );
-                    if ( bParamsRead )
-                        context._map.bindVector2D( context._action, params._up, params._down, params._left, params._right, params._deadzone, context.resolveLayer( params._layer ) );
-                    return;
-                }
-                if ( name == "stick" )
-                {
-                    auto [params, bParamsRead] = readLeaf<InputMapStickParams>( element, context );
-                    if ( bParamsRead )
+                    case BindingKind::SingleSlot:
+                    case BindingKind::Shortcut:
                     {
-                        context._map.bindGamepadStick2D( context._action, params._stick, params._deadzone, context.resolveLayer( params._layer ), static_cast<uint8>( params._pad ), params._outerDeadzone,
-                                                         params._responseExponent, float2{ params._scaleX, params._scaleY }, params._bScaleByDelta, params._axis );
+                        readBind( element, context );
+                        break;
                     }
-                    return;
+                    case BindingKind::Axis1DComposite:
+                    {
+                        readAxis1D( element, context );
+                        break;
+                    }
+                    case BindingKind::Chord:
+                    {
+                        readChord( element, context );
+                        break;
+                    }
+                    case BindingKind::Vector2DComposite:
+                    {
+                        auto [params, bParamsRead] = readLeaf<InputMapVector2DParams>( element, context );
+                        if ( bParamsRead )
+                            context._map.bindVector2D( context._action, params._up, params._down, params._left, params._right, params._deadzone, context.resolveLayer( params._layer ) );
+                        break;
+                    }
+                    case BindingKind::GamepadStick2D:
+                    {
+                        auto [params, bParamsRead] = readLeaf<InputMapStickParams>( element, context );
+                        if ( bParamsRead )
+                        {
+                            context._map.bindGamepadStick2D( context._action, params._stick, params._deadzone, context.resolveLayer( params._layer ), static_cast<uint8>( params._pad ), params._outerDeadzone,
+                                                             params._responseExponent, float2{ params._scaleX, params._scaleY }, params._bScaleByDelta, params._axis );
+                        }
+                        break;
+                    }
+                    case BindingKind::MouseDelta2D:
+                    {
+                        auto [params, bParamsRead] = readLeaf<InputMapMouseAxisParams>( element, context );
+                        if ( bParamsRead )
+                            context._map.bindMouseDelta( context._action, params._scale, context.resolveLayer( params._layer ) );
+                        break;
+                    }
+                    case BindingKind::MouseWheel1D:
+                    {
+                        auto [params, bParamsRead] = readLeaf<InputMapMouseAxisParams>( element, context );
+                        if ( bParamsRead )
+                            context._map.bindMouseWheel( context._action, params._scale, context.resolveLayer( params._layer ) );
+                        break;
+                    }
+                    case BindingKind::VirtualJoystick2D:
+                    {
+                        auto [params, bParamsRead] = readLeaf<InputMapVirtualJoystickParams>( element, context );
+                        if ( bParamsRead )
+                            context._map.bindVirtualJoystick2D( context._action, params._button, params._radius, params._deadzone, context.resolveLayer( params._layer ), params._outerDeadzone );
+                        break;
+                    }
+                    case BindingKind::AnyKey:
+                    {
+                        auto [params, bParamsRead] = readLeaf<InputMapAnyKeyParams>( element, context );
+                        if ( bParamsRead )
+                            context._map.bindAnyKey( context._action, context.resolveLayer( params._layer ) );
+                        break;
+                    }
+                    case BindingKind::Count:
+                    {
+                        break; // 모르는 원소는 readAction 이 오류로 적었다
+                    }
                 }
-                if ( name == "mouseDelta" || name == "mouseWheel" )
-                {
-                    auto [params, bParamsRead] = readLeaf<InputMapMouseAxisParams>( element, context );
-                    if ( bParamsRead == false )
-                        return;
-                    if ( name == "mouseDelta" )
-                        context._map.bindMouseDelta( context._action, params._scale, context.resolveLayer( params._layer ) );
-                    else
-                        context._map.bindMouseWheel( context._action, params._scale, context.resolveLayer( params._layer ) );
-                    return;
-                }
-                if ( name == "virtualJoystick" )
-                {
-                    auto [params, bParamsRead] = readLeaf<InputMapVirtualJoystickParams>( element, context );
-                    if ( bParamsRead )
-                        context._map.bindVirtualJoystick2D( context._action, params._button, params._radius, params._deadzone, context.resolveLayer( params._layer ), params._outerDeadzone );
-                    return;
-                }
-                auto [params, bParamsRead] = readLeaf<InputMapAnyKeyParams>( element, context ); // anyKey — 원소 이름은 readAction 이 걸렀다
-                if ( bParamsRead )
-                    context._map.bindAnyKey( context._action, context.resolveLayer( params._layer ) );
             }
 
             /** @brief 바인딩 하나를 원소로 씁니다. */
@@ -272,6 +305,7 @@ namespace sw
                                      BindingKinds::toName( binding._kind ), slotIndex, InputSlot::toText( binding._arrSlot[slotIndex] ).c_str() );
                     return false;
                 }
+                const utf8* const pElementName = BindingKinds::toName( binding._kind );
                 switch ( binding._kind )
                 {
                     case BindingKind::SingleSlot:
@@ -284,7 +318,7 @@ namespace sw
                             break;
                         if ( binding._kind == BindingKind::Shortcut )
                             params._modifier = InputRemapSerializer::formatModifierNames( binding._modifierMask );
-                        XMLFields::writeProperties( actionNode.appendChild( "bind" ), params );
+                        XMLFields::writeProperties( actionNode.appendChild( pElementName ), params );
                         return true;
                     }
                     case BindingKind::Axis1DComposite:
@@ -300,7 +334,7 @@ namespace sw
                         const bool bOneDevice  = bNamed && bSameDevice;
                         if ( bOneDevice == false || params._source == InputBindSource::Mouse )
                             break; // 두 장치에 걸친 축은 이 형식이 이름 붙이지 못한다
-                        XMLFields::writeProperties( actionNode.appendChild( "axis1d" ), params );
+                        XMLFields::writeProperties( actionNode.appendChild( pElementName ), params );
                         return true;
                     }
                     case BindingKind::Chord:
@@ -310,7 +344,7 @@ namespace sw
                         params._modifier    = static_cast<Key>( binding._arrSlot[0]._controlIndex );
                         params._trigger     = static_cast<Key>( binding._arrSlot[1]._controlIndex );
                         params._triggerMode = binding._trigger;
-                        XMLFields::writeProperties( actionNode.appendChild( "chord" ), params );
+                        XMLFields::writeProperties( actionNode.appendChild( pElementName ), params );
                         return true;
                     }
                     case BindingKind::Vector2DComposite:
@@ -322,7 +356,7 @@ namespace sw
                         params._right    = static_cast<Key>( binding._arrSlot[3]._controlIndex );
                         params._deadzone = binding._deadzone;
                         params._layer    = binding._layer;
-                        XMLFields::writeProperties( actionNode.appendChild( "vector2d" ), params );
+                        XMLFields::writeProperties( actionNode.appendChild( pElementName ), params );
                         return true;
                     }
                     case BindingKind::GamepadStick2D:
@@ -338,7 +372,7 @@ namespace sw
                         params._bScaleByDelta    = binding._bScaleByDelta;
                         params._axis             = binding._stickAxis;
                         params._layer            = binding._layer;
-                        XMLFields::writeProperties( actionNode.appendChild( "stick" ), params );
+                        XMLFields::writeProperties( actionNode.appendChild( pElementName ), params );
                         return true;
                     }
                     case BindingKind::MouseDelta2D:
@@ -347,7 +381,7 @@ namespace sw
                         InputMapMouseAxisParams params;
                         params._scale = binding._scale;
                         params._layer = binding._layer;
-                        XMLFields::writeProperties( actionNode.appendChild( binding._kind == BindingKind::MouseDelta2D ? "mouseDelta" : "mouseWheel" ), params );
+                        XMLFields::writeProperties( actionNode.appendChild( pElementName ), params );
                         return true;
                     }
                     case BindingKind::VirtualJoystick2D:
@@ -358,14 +392,14 @@ namespace sw
                         params._deadzone      = binding._deadzone;
                         params._outerDeadzone = binding._outerDeadzone;
                         params._layer         = binding._layer;
-                        XMLFields::writeProperties( actionNode.appendChild( "virtualJoystick" ), params );
+                        XMLFields::writeProperties( actionNode.appendChild( pElementName ), params );
                         return true;
                     }
                     case BindingKind::AnyKey:
                     {
                         InputMapAnyKeyParams params;
                         params._layer = binding._layer;
-                        XMLFields::writeProperties( actionNode.appendChild( "anyKey" ), params );
+                        XMLFields::writeProperties( actionNode.appendChild( pElementName ), params );
                         return true;
                     }
                     case BindingKind::Count:
@@ -385,9 +419,10 @@ namespace sw
 {
     void InputMapXML::readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& inoutbValid )
     {
-        using Internal             = InputMapXMLInternal;
-        auto [params, bProperties] = XMLFields::readProperties<InputMapActionParams>( actionNode, context );
-        const bool bChildren       = actionNode.reportUnknownChildren( Internal::kArrBindingElement, context );
+        using Internal                                           = InputMapXMLInternal;
+        const EnumArray<BindingKind, const utf8*> arrElementName = Internal::makeElementNames(); // 포인터 열 개 — 액션마다 만들어도 싸다
+        auto [params, bProperties]                               = XMLFields::readProperties<InputMapActionParams>( actionNode, context );
+        const bool bChildren                                     = actionNode.reportUnknownChildren( arrElementName.data(), static_cast<uint32>( arrElementName.size() ), context );
         if ( bProperties == false || bChildren == false )
         {
             inoutbValid = false;
@@ -416,7 +451,8 @@ namespace sw
         }
 
         // 연속 값 바인딩(2D 합성, 스틱, 마우스 이동량)은 매 프레임 읽는 값이라 Down 으로 고정한다. 다른 trigger 는 조용히 버리지 않고 경고한다.
-        const bool bContinuous   = actionNode.findChild( "vector2d" ).isValid() || actionNode.findChild( "stick" ).isValid() || actionNode.findChild( "mouseDelta" ).isValid();
+        const bool bContinuous = actionNode.findChild( BindingKinds::toName( BindingKind::Vector2DComposite ) ).isValid() || actionNode.findChild( BindingKinds::toName( BindingKind::GamepadStick2D ) ).isValid() ||
+                                 actionNode.findChild( BindingKinds::toName( BindingKind::MouseDelta2D ) ).isValid();
         const bool bOtherTrigger = params._trigger != ActionTrigger::Count && params._trigger != ActionTrigger::Down;
         if ( bOtherTrigger && bContinuous )
         {

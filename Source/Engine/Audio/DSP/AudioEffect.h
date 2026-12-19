@@ -27,6 +27,9 @@ namespace sw
         float32     _minValue{ 0.0f };
         float32     _maxValue{ 1.0f };
         bool        _bLogarithmic{ false }; ///< 스냅샷 블렌드를 로그 축에서 한다(주파수)
+
+        /** @brief 서술 표 @p pParameter(@p count 줄)에서 이름이 @p name 인 줄의 번호입니다. 없으면 비어 있습니다. 이펙트 종류 · 그래프 노드 종류 · 믹서 검사가 같이 쓴다. */
+        [[nodiscard]] static optional<uint32> findIndex( const AudioEffectParameterInfo* pParameter, uint32 count, const hashed_string& name );
     };
 } // namespace sw
 
@@ -44,12 +47,6 @@ namespace sw
         uint32                          _parameterCount{ 0 };
         /** @brief 만드는 함수입니다. 데이터(@p desc, 임펄스 응답 같은 자원 경로)를 읽지 못하면 오류를 남기고 nullptr 를 돌려줍니다. */
         unique_ptr<AudioEffect> ( *_pCreate )( const AudioEffectTypeInfo& typeInfo, const AudioEffectDef& desc, AudioChannelLayout layout ){ nullptr };
-        uint8 _supportedLayoutMask{ 0 }; ///< 처리할 수 있는 레이아웃의 비트(`1 << AudioChannelLayout`)다. 믹서가 맞지 않는 그래프를 초기화 오류로 멈춘다.
-
-        /** @brief 이 종류가 @p layout 을 처리할 수 있는지입니다. */
-        bool supportsLayout( AudioChannelLayout layout ) const { return ( _supportedLayoutMask & makeLayoutBit( layout ) ) != 0; }
-        /** @brief 레이아웃 하나의 비트입니다(`_supportedLayoutMask` 를 채울 때 씁니다). */
-        static constexpr uint8 makeLayoutBit( AudioChannelLayout layout ) { return EnumUtil::bit<uint8>( layout ); }
     };
 } // namespace sw
 

@@ -224,8 +224,7 @@ namespace sw::editor
 
     void UserSettingsViewModel::revertDisplayChangeNow()
     {
-        UserSettingsSubsystem& userSettings = getUserSettings();
-        userSettings.update( RealSeconds{ userSettings.getConfirmSecondsLeft() } );
+        getUserSettings().revertChangesNow();
     }
 
     const utf8* UserSettingsViewModel::getCategoryLabel( const UserSettingCategoryDef& category )

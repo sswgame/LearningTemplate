@@ -47,7 +47,6 @@
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Screen/UIScreenDocuments.h"
 #include "Engine/UI/Screen/UIScreenStack.h"
-#include "Engine/UI/Screen/UIScreenStackPainter.h"
 #include "Engine/UI/Screen/UIScreenSwitches.h"
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
@@ -63,71 +62,8 @@
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
-/** @brief UI 안전 영역 비율입니다(정의와 설명은 `UIScale.cpp`). */
+/** @brief UI 안전 영역 비율입니다(정의와 설명은 `UIScaleSettings.cpp`). */
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_uiSafeZone );
-
-// UILayoutDump — 이 파일만 쓴다(한 파일 전용 도우미는 따로 헤더를 두지 않는다)
-namespace sw
-{
-    class WidgetTree;
-
-    /**
-     * @struct UILayoutDump
-     * @brief 트리를 문서 순서로 한 줄씩 씁니다. 한 줄의 형식은 `<깊이 × 공백 둘><이름> <x> <y> <w> <h>` 이며, 소수 둘째 자리까지 쓰고 렌더 변환 전의 레이아웃 사각형입니다.
-     * @details 이름이 없는 위젯은 리플렉션 타입 이름을 쓴다. Collapsed 위젯은 `<이름> collapsed` 한 줄이고 자식은 쓰지 않는다.
-     */
-    struct UILayoutDump
-    {
-        /**
-         * @brief 덤프 텍스트를 만듭니다.
-         * @param physicalScale 곱할 배율입니다. 1 이면 UI 단위이고, UI 배율을 넘기면 물리 픽셀 사각형입니다.
-         */
-        static string makeDump( const WidgetTree& tree, float32 physicalScale = 1.0f );
-    };
-} // namespace sw
-
-namespace sw
-{
-    namespace
-    {
-        void appendWidget( const Widget& widget, uint32 depth, float32 physicalScale, string& inoutText )
-        {
-            for ( uint32 level = 0; level < depth; ++level )
-            {
-                inoutText += "  ";
-            }
-            const TypeInfo* pType = widget.getTypeInfo();
-            const utf8*     pName = widget.getName().empty() == false ? widget.getName().c_str() : ( pType != nullptr ? pType->_name.c_str() : "Widget" );
-            inoutText += pName;
-            if ( widget.getVisibility() == WidgetVisibility::Collapsed )
-            {
-                inoutText += " collapsed\n";
-                return;
-            }
-            const WidgetGeometry&                   geometry = widget.getGeometry();
-            fixed_string<constant::buffer::kMax128> line{};
-            line.assignFormat( " %.2f %.2f %.2f %.2f\n", geometry._position._x * physicalScale, geometry._position._y * physicalScale,
-                               geometry._size._x * physicalScale, geometry._size._y * physicalScale );
-            inoutText += line.c_str();
-
-            for ( const unique_ptr<Widget>& child : widget.getChildren() )
-            {
-                appendWidget( *child, depth + 1, physicalScale, inoutText );
-            }
-        }
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
-    string UILayoutDump::makeDump( const WidgetTree& tree, float32 physicalScale )
-    {
-        string text;
-        if ( tree.getRoot() != nullptr )
-            appendWidget( *tree.getRoot(), 0, physicalScale, text );
-        return text;
-    }
-} // namespace sw
 
 namespace sw
 {
@@ -139,7 +75,47 @@ namespace sw
     {
         struct UISystemInternal
         {
-            /** @brief vtable 이 범위 안에 있는 화면이나 위젯이 하나라도 있으면 true 입니다. */
+            /**
+             * @brief 위젯과 자손을 문서 순서로 한 줄씩 씁니다(`makeLayoutDump`). 한 줄은 `<깊이 × 공백 둘><이름> <x> <y> <w> <h>` 이고 소수 둘째 자리까지, 렌더 변환 전의 레이아웃 사각형입니다.
+             * @details 이름이 없는 위젯은 리플렉션 타입 이름을 쓴다. Collapsed 위젯은 `<이름> collapsed` 한 줄이고 자식은 쓰지 않는다. @p physicalScale 이 UI 배율이면 물리 픽셀 사각형이다.
+             */
+            static void appendLayoutDump( const Widget& widget, uint32 depth, float32 physicalScale, StringBuilder<constant::buffer::kMax4096>& inoutText )
+            {
+                for ( uint32 level = 0; level < depth; ++level )
+                {
+                    inoutText.append( "  " );
+                }
+                const TypeInfo* pType = widget.getTypeInfo();
+                inoutText.append( widget.getName().empty() == false ? string_view( widget.getName().c_str() ) : ( pType != nullptr ? string_view( pType->_name.c_str() ) : string_view( "Widget" ) ) );
+                if ( widget.getVisibility() == WidgetVisibility::Collapsed )
+                {
+                    inoutText.append( " collapsed\n" );
+                    return;
+                }
+                const WidgetGeometry& geometry = widget.getGeometry();
+                inoutText.appendFormat( " %.2f %.2f %.2f %.2f\n", geometry._position._x * physicalScale, geometry._position._y * physicalScale, geometry._size._x * physicalScale,
+                                        geometry._size._y * physicalScale );
+                for ( const unique_ptr<Widget>& child : widget.getChildren() )
+                {
+                    appendLayoutDump( *child, depth + 1, physicalScale, inoutText );
+                }
+            }
+
+            /** @brief 글자 배율입니다(`gv_uiTextScale`, 0 이하면 1). 칠하기 · 레이아웃 문맥이 같은 값을 받는다. */
+            static float32 getTextScale() { return gv_uiTextScale > 0.0f ? static_cast<float32>( gv_uiTextScale ) : 1.0f; }
+
+            /** @brief 지금 텍스트 버전입니다(언어 · 표를 바꾸면 오른다). 지역화가 없으면 0 입니다. */
+            static uint32 getTextRevision( const LocalizationSubsystem* pLocalization ) { return pLocalization != nullptr ? pLocalization->getTextRevision() : 0; }
+
+            /** @brief 모든 화면의 바인딩을 다음 갱신에 다시 묶게 합니다(변환기 표 · 사용자 설정이 바뀐 뒤). */
+            static void markRebindAll( const vector<unique_ptr<UIScreen>>& listScreen )
+            {
+                for ( const unique_ptr<UIScreen>& screen : listScreen )
+                {
+                    screen->getBindingManager().markRebind();
+                }
+            }
+
             /** @brief @p pType 이 @p moduleName 의 타입이면 true 입니다. */
             static bool isTypeOfModule( const TypeInfo* pType, string_view moduleName )
             {
@@ -166,32 +142,6 @@ namespace sw
 
 namespace sw
 {
-    UIEngineDocuments UIEngineDocuments::makeFromDefaultAssets( const EngineDefaultAssets& assets )
-    {
-        UIEngineDocuments documents;
-        documents._optionsRowBool       = assets._uiOptionsRowBool.get();
-        documents._optionsRowInt        = assets._uiOptionsRowInt.get();
-        documents._optionsRowFloat      = assets._uiOptionsRowFloat.get();
-        documents._optionsRowEnum       = assets._uiOptionsRowEnum.get();
-        documents._optionsRowEnumPad    = assets._uiOptionsRowEnumPad.get();
-        documents._optionsRowKeyBinding = assets._uiOptionsRowKeyBinding.get();
-        documents._optionsRowString     = assets._uiOptionsRowString.get();
-        documents._settingsConfirm      = assets._uiSettingsConfirm.get();
-        documents._settingsUnsaved      = assets._uiSettingsUnsaved.get();
-        documents._confirmDialog        = assets._uiConfirmDialog.get();
-        documents._screenFade           = assets._uiScreenFade.get();
-        documents._objectiveMarker      = assets._uiObjectiveMarker.get();
-        documents._quantityDialog       = assets._uiQuantityDialog.get();
-        documents._mainMenu             = assets._uiMainMenu.get();
-        documents._keyRebind            = assets._uiKeyRebind.get();
-        documents._notifications        = assets._uiNotifications.get();
-        documents._notificationEntry    = assets._uiNotificationEntry.get();
-        documents._subtitles            = assets._uiSubtitles.get();
-        documents._tooltip              = assets._uiTooltip.get();
-        documents._debugHUD             = assets._uiDebugHUD.get();
-        return documents;
-    }
-
     UISubsystem::UISubsystem()
         : _inputCaptureQuery{ *this }
         , _layerVisibility{ *this }
@@ -217,7 +167,7 @@ namespace sw
         , _activeScreen{ kInvalidUIScreenHandle }
         , _listTickScratch{}
         , _listSwitchScreen{}
-        , _engineDocuments{}
+        , _pEngineDefaultAssets{ nullptr }
         , _optionsMenuDocument{}
         , _pauseMenuDocument{}
         , _textRevision{ 0 }
@@ -312,7 +262,7 @@ namespace sw
             _uiKeyBindingRegistration = userSettings.addKeyBindingInputMap( *pUIInputMap );
         // 엔진 UI 문서(행 견본 · 확인 창 · 알림 · 자막 · 디버그 HUD)는 엔진 기본 에셋 표가 기준이다.
         // 메뉴(옵션 · 일시정지)는 팩 설정이 고른다. 일시정지 메뉴는 팩이 문서를 적었을 때만 연다.
-        setEngineDocuments( UIEngineDocuments::makeFromDefaultAssets( defaultAssets ) );
+        _pEngineDefaultAssets = &defaultAssets;
         setOptionsMenuDocument( packSettings._uiOptionsMenu.get() );
         if ( packSettings._uiPauseMenu.isSet() )
             setPauseMenuDocument( packSettings._uiPauseMenu.get() );
@@ -361,7 +311,7 @@ namespace sw
         const ScopedMemoryTag uiMemoryTag{ MemoryTag::UI }; // 그리기 캐시, 그리기 목록, 텍스트 배치, 글리프 아틀라스가 프레임 안에서 커진다
         _viewport = viewport;
         syncScreenTags( viewport );
-        _documents->syncThemeSetting(); // 사용자 설정의 테마를 따라간다 — 바뀌면 문서 묶음이 모든 화면을 다시 맞춘다
+        _documents->getThemes().syncSetting(); // 사용자 설정의 테마를 따라간다 — 바뀌면 문서 묶음이 모든 화면을 다시 맞춘다
         syncScreenSwitches();
         reopenClosedScreens();
         _onUpdateBeforeScreens.broadcast( unscaledDeltaTime ); // 자막 · 툴팁(서브시스템 — 기동에서 건 순서)
@@ -405,8 +355,8 @@ namespace sw
             }
             SW_PROFILE_COUNT( "UI.LayoutWidgets", measuredCount );
         }
-        // 그리기: 더티한 위젯만 다시 칠하고 화면마다 캐시를 이어 붙인다(스타일 순회(5-2) 전까지는 그리기가 kStyle 도 비운다).
-        paintScreens();
+        // 그리기: 더티한 위젯만 다시 칠하고 화면마다 캐시를 이어 붙인다.
+        _paintState.paintScreens( _screens->getScreens(), *_input, makePaintContext(), _viewport._physicalSize, _bOnScreenSuppressed == SW_TRUE );
         _onUpdateAfterPaint.broadcast( unscaledDeltaTime ); // 화면 마커 앵커 · World 위젯 렌더 텍스처 · 스택 밖 화면(오프스크린 — 에디터 미리보기)
     }
 
@@ -421,7 +371,7 @@ namespace sw
             return kInvalidUIScreenHandle;
         SW_ASSERT( screen->_pUISystem == nullptr );
         screen->_pUISystem = this;
-        _documents->rebuildStyleResolver( *screen );
+        _documents->getThemes().rebuildStyleResolver( *screen );
         screen->_handle   = _screens->allocateHandle();
         screen->_bClosing = SW_FALSE;
         // 숨김 요청이 걸린 레이어에 열리는 화면도 숨긴다(포토 모드 중에 뜬 알림이 그려지지 않게).
@@ -511,7 +461,8 @@ namespace sw
         for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
         {
             text.appendFormat( "## %#\n", screen->_documentPath.empty() ? string_view( "(code)" ) : string_view( screen->_documentPath ) );
-            text.append( UILayoutDump::makeDump( screen->getTree(), _viewport._uiScale ) );
+            if ( screen->getTree().getRoot() != nullptr )
+                UISystemInternal::appendLayoutDump( *screen->getTree().getRoot(), 0, _viewport._uiScale, text );
         }
         return string( text.view() );
     }
@@ -521,19 +472,9 @@ namespace sw
         return findScreen( _activeScreen );
     }
 
-    bool UISubsystem::isGameInputCaptured() const
+    bool UISubsystem::InputCaptureQuery::isActionCaptured( const InputMap& inputMap, const hashed_string& action ) const
     {
-        return isInitialized() && isGameInputBlocked();
-    }
-
-    bool UISubsystem::isActionCaptured( const InputMap& inputMap, const hashed_string& action ) const
-    {
-        return isInitialized() && getInputRouter().isActionConsumed( inputMap, action );
-    }
-
-    bool UISubsystem::shouldShowCursor() const
-    {
-        return isInitialized() && needsCursor();
+        return _owner.isInitialized() && _owner.getInputRouter().isActionConsumed( inputMap, action );
     }
 
     bool UISubsystem::isGameInputBlocked() const
@@ -605,7 +546,7 @@ namespace sw
         context._pConverters                                  = &converters;
         context._pSettings                                    = findUserSettings();
         // 텍스트 버전: 언어를 바꾸거나 테이블을 다시 읽으면 오른다. 정수 하나 비교라 매 프레임 확인한다(언리얼 FTextLocalizationManager 의 TextRevision 에 해당).
-        const uint32 textRevision = context._pLocalization != nullptr ? context._pLocalization->getTextRevision() : 0;
+        const uint32 textRevision = UISystemInternal::getTextRevision( context._pLocalization );
         if ( _bTextRevisionKnown == SW_TRUE && textRevision != _textRevision )
         {
             if ( _pFontSubsystem != nullptr && _pFontSubsystem->isInitialized() )
@@ -618,10 +559,7 @@ namespace sw
         if ( converters.getRevision() != _converterRevision )
         {
             _converterRevision = converters.getRevision();
-            for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
-            {
-                screen->getBindingManager().markRebind();
-            }
+            UISystemInternal::markRebindAll( _screens->getScreens() );
         }
         uint32 polledCount = 0;
         for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
@@ -636,10 +574,7 @@ namespace sw
     void UISubsystem::setUserSettings( UserSettingsSubsystem* pSettings )
     {
         _pUserSettings = pSettings;
-        for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
-        {
-            screen->getBindingManager().markRebind();
-        }
+        UISystemInternal::markRebindAll( _screens->getScreens() );
     }
 
     const LocalizationSubsystem* UISubsystem::findLocalization() const
@@ -794,9 +729,9 @@ namespace sw
         context._pScratch      = _paintState.getPaintScratch();
         context._pTextLayout   = _textLayout.get();
         context._uiScale       = _viewport._uiScale > 0.0f ? _viewport._uiScale : 1.0f;
-        context._textScale     = gv_uiTextScale > 0.0f ? static_cast<float32>( gv_uiTextScale ) : 1.0f;
+        context._textScale     = UISystemInternal::getTextScale();
         context._pLocalization = findLocalization();
-        context._textRevision  = context._pLocalization != nullptr ? context._pLocalization->getTextRevision() : 0;
+        context._textRevision  = UISystemInternal::getTextRevision( context._pLocalization );
         context._pActionGlyphs = &_actionGlyphs;
         if ( _pFontSubsystem != nullptr && _pFontSubsystem->isInitialized() )
         {
@@ -838,12 +773,6 @@ namespace sw
     UserSettingsSubsystem* UISubsystem::findUserSettings() const
     {
         return _pUserSettings;
-    }
-
-    void UISubsystem::processFrameInput( const RealSeconds unscaledDeltaTime )
-    {
-        if ( isInitialized() )
-            processInput( unscaledDeltaTime ); // 정지 메뉴의 탐색 반복은 실제 시간
     }
 
     void UISubsystem::updateFrame( const EngineUIFrame& frame )
@@ -903,12 +832,6 @@ namespace sw
         return count;
     }
 
-    void UISubsystem::paintScreens()
-    {
-        const UIScreenStackPainter painter{ _screens->getScreens(), *_input, _viewport._physicalSize, _bOnScreenSuppressed == SW_TRUE };
-        painter.paint( _paintState, makePaintContext() );
-    }
-
     void UISubsystem::syncScreenTags( const UIViewport& viewport )
     {
         const optional<AssetTagSet> tags = _scaleSettings.makeScreenTags( viewport );
@@ -930,10 +853,10 @@ namespace sw
         context._safeInsets       = _viewport._safeInsets;
         context._viewportSize     = _viewport._size;
         context._uiScale          = _viewport._uiScale;
-        context._textScale        = gv_uiTextScale > 0.0f ? static_cast<float32>( gv_uiTextScale ) : 1.0f;
+        context._textScale        = UISystemInternal::getTextScale();
         context._pLocalization    = findLocalization();
         context._cultureDirection = UILayoutPass::getCultureDirection( context._pLocalization ); // 운영 경로는 기동 때 받은 엔진 서비스의 문화권이다
-        context._textRevision     = context._pLocalization != nullptr ? context._pLocalization->getTextRevision() : 0;
+        context._textRevision     = UISystemInternal::getTextRevision( context._pLocalization );
         context._glyphRevision    = _glyphRevision;
         context._pActionGlyphs    = &_actionGlyphs;
         return context;

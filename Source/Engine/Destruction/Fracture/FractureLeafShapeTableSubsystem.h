@@ -101,10 +101,16 @@ namespace sw
         /** @brief 표를 비웁니다. 쥔 파괴물의 묶음은 그대로 살고 놓을 때 사라집니다. */
         void onSceneCleared() override { _table.clear(); }
 
-        /** @brief 그 조건의 묶음을 나눠 받습니다. 처음이면 만듭니다(셰이프는 아직 없다). 받은 쪽은 물리 씬보다 먼저 놓습니다. */
-        shared_ptr<FractureLeafShapeManager> acquire( IPhysicsScene3D& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material );
-        /** @copydoc acquire */
-        shared_ptr<FractureLeafShapeManager> acquire( IPhysicsScene2D& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material );
+        /**
+         * @brief 그 조건의 묶음을 나눠 받습니다. 처음이면 만듭니다(셰이프는 아직 없다). 받은 쪽은 물리 씬보다 먼저 놓습니다.
+         * @param scene `IPhysicsScene3D` 나 `IPhysicsScene2D`(묶음 생성자가 이 둘만 받는다)
+         */
+        template <typename TScene>
+        shared_ptr<FractureLeafShapeManager> acquire( TScene& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material )
+        {
+            return _table.acquire( Key{ &scene, asset.get(), material, scale, shrink }, [&]( const Key& )
+            { return sw::make_shared<FractureLeafShapeManager>( scene, asset, scale, shrink, material ); } );
+        }
 
         /** @brief 지금 누군가 쥔 묶음 수입니다. */
         size_t countLive() const { return _table.countLive(); }

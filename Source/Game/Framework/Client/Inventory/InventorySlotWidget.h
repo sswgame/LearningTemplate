@@ -33,7 +33,7 @@ namespace sw
         InventorySlotWidget( InventoryScreen& screen, int32 bagSlot );
         ~InventorySlotWidget() override;
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         UIReply onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase ) override;
 
@@ -65,7 +65,7 @@ namespace sw
         explicit InventoryEquipSlotWidget( const hashed_string& equipSlot );
         ~InventoryEquipSlotWidget() override;
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         const hashed_string& getEquipSlot() const { return _equipSlot; }
         /** @brief @p listSlot 에서 이 단추의 칸입니다(칸 이름으로 찾고 순서는 보지 않는다). 없으면 nullptr 입니다. */

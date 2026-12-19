@@ -17,6 +17,8 @@
 #include "Engine/Asset/Cache/AssetRefCountTable.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Graphics/Material/Material.h"
@@ -219,6 +221,41 @@ namespace sw
         if ( bCreated )
             pMaterial->setQualityCap( qualityLevel, maxShaderLOD );
         return pMaterial;
+    }
+
+    MaterialCache::Lease MaterialCache::acquireForDraw( string_view relativePath )
+    {
+        Lease lease;
+        if ( relativePath.empty() )
+            return lease;
+        string path{ relativePath };
+        if ( AssetIO::hasAsset( AssetID{ relativePath } ) == false )
+        {
+            const EngineDefaultAssets* pDefaults = engine::findSubsystem<EngineDefaultAssets>();
+            if ( pDefaults == nullptr )
+            {
+                SW_LOG_ERROR_ID( "MaterialCache.MaterialMissing", "Material '%#' does not exist and the engine default assets are not loaded - the scene default material is used", relativePath );
+                return lease;
+            }
+            path = pDefaults->_missingMaterial.get();
+            SW_LOG_ERROR_ID( "MaterialCache.MaterialMissing", "Material '%#' does not exist - the missing-material checker '%#' is drawn instead", relativePath, path );
+        }
+        lease._pMaterial = acquire( path );
+        if ( lease._pMaterial == nullptr )
+            return lease;
+        requestInitialize( path );
+        lease._pCache = this;
+        lease._path   = std::move( path );
+        return lease;
+    }
+
+    void MaterialCache::Lease::reset()
+    {
+        if ( _pCache != nullptr && engine::isEveryEngineSubsystemBound() )
+            _pCache->release( _path );
+        _pCache    = nullptr;
+        _pMaterial = nullptr;
+        _path.clear();
     }
 
     void MaterialCache::setQualityCap( MaterialQualityLevel level, uint32 maxShaderLOD )

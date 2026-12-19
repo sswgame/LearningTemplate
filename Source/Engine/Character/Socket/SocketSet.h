@@ -18,6 +18,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
@@ -161,7 +162,10 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 두 본 사이를 따라가는 가상 본입니다(IK와 조준 기준이며 언리얼의 Virtual Bone 에 해당합니다). 0 이면 `_from`, 1 이면 `_to` 입니다. `<VirtualBone>` 의 칸이기도 하다. */
+    /**
+     * @brief 두 본 사이를 따라가는 가상 본입니다(IK와 조준 기준이며 언리얼의 Virtual Bone 에 해당합니다). 0 이면 `_from`, 1 이면 `_to` 입니다.
+     * @details `<VirtualBone>` 의 칸도 이 형식이다(읽기 스키마와 런타임 정의가 한 벌).
+     */
     REFLECT()
     struct SW_API VirtualBoneDef
     {
@@ -175,6 +179,9 @@ namespace sw
         hashed_string _to{};
         PROPERTY()
         float32 _weight{ 0.5f };
+
+        /** @brief 두 본의 유닛 공간 변환 @p from · @p to 를 `_weight` 로 섞은 이 가상 본의 변환입니다. */
+        float4x4 blend( const float4x4& from, const float4x4& to ) const;
     };
 } // namespace sw
 
@@ -237,8 +244,7 @@ namespace sw
         bool validateBones( const CharacterBoneArray& bones, ValidationContext* pOutIssues ) const;
         /**
          * @brief 소켓의 종류가 @p kinds 에 있고 대체 소켓(`_listFallback`)이 이 에셋에 있는지 검사합니다. 없으면 문제를 @p pOutIssues 에 추가하고 false 를 반환합니다.
-         * @details 소켓 검사는 이 함수와 `validateBones` 두 개가 전부다 — 에디터(캐릭터 에디터 Sockets 탭)도 이것을 부른다. 예전에는 에디터가 같은 검사를 따로 적어
-         *          규칙이 어긋나면 한쪽만 "unknown" 을 냈다.
+         * @details 소켓 검사는 이 함수와 `validateBones` 두 개가 전부다 — 에디터(캐릭터 에디터 Sockets 탭)도 이것을 부른다.
          */
         bool validateReferences( const SocketKindTable& kinds, ValidationContext* pOutIssues ) const;
         /**
@@ -252,6 +258,28 @@ namespace sw
          * @return 부모를 찾지 못하면 false 입니다.
          */
         [[nodiscard]] bool computeParentTransform( const SocketDef& socket, const CharacterBoneArray& bones, float4x4& outUnitTransform ) const;
+        /**
+         * @brief `computeParentTransform` 과 같은 해석(부모 본 → 가상 본 → 루트)을 본 조회 @p findBoneModel 로 합니다.
+         * @details @p findBoneModel( 이름 ) 은 본의 유닛 공간 행렬(`optional<float4x4>`, 없으면 비어 있다)이다. 바인드 본 배열이 아닌 지금 포즈로 풀 때 쓴다(`SocketSetComponent`).
+         * @return 부모를 찾지 못하면 비어 있습니다.
+         */
+        template <typename TFindBoneModel>
+        optional<float4x4> findParentTransform( const SocketDef& socket, TFindBoneModel&& findBoneModel ) const
+        {
+            if ( socket._parent.empty() )
+                return float4x4::Identity;
+            const optional<float4x4> bone = findBoneModel( socket._parent );
+            if ( bone.has_value() )
+                return bone;
+            const VirtualBoneDef* pVirtualBone = findVirtualBone( socket._parent );
+            if ( pVirtualBone == nullptr )
+                return nullopt;
+            const optional<float4x4> from = findBoneModel( pVirtualBone->_from );
+            const optional<float4x4> to   = findBoneModel( pVirtualBone->_to );
+            if ( from.has_value() == false || to.has_value() == false )
+                return nullopt;
+            return pVirtualBone->blend( *from, *to );
+        }
         /** @brief 가상 본의 유닛 공간 변환입니다. 두 본 중 하나라도 없으면 false 입니다. */
         static bool computeVirtualBoneTransform( const VirtualBoneDef& virtualBone, const CharacterBoneArray& bones, float4x4& outUnitTransform );
 

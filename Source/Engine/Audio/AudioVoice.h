@@ -105,6 +105,8 @@ namespace sw
         void renderSource( TSampler& sampler, const AudioBlockView& source, float32* pFade, uint32& outActiveBegin, uint32& outActiveEnd );
         /** @brief 위치를 @p frameCount 출력 프레임만큼 진행합니다(루프와 끝 처리). */
         void advancePosition( uint32 frameCount );
+        /** @brief 클립 길이를 넘은 위치를 감거나(루프) 끝냅니다(한 번). `setPosition` · `advancePosition` 이 같이 쓴다. 클립이 있어야 한다. */
+        void wrapPosition();
 
     private:
         shared_ptr<const AudioClipData> _pClip;                                                    /**< 재생하는 클립입니다. */

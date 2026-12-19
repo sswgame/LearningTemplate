@@ -41,8 +41,7 @@ namespace sw
             /** @brief 애니메이터 오브젝트의 루트 씬 컴포넌트입니다. 없으면 nullptr 입니다. */
             static SceneComponent* findRoot( const SkeletalAnimatorComponent& animator )
             {
-                GameObject* pOwner = animator.getOwner();
-                return pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+                return animator.findOwnerScene();
             }
         };
     } // namespace

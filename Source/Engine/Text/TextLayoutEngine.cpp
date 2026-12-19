@@ -21,12 +21,11 @@ namespace sw
         struct TextLayoutInternal
         {
             /**
-             * @brief 측정 캐시 한 세대가 담는 항목 수입니다. 캐시는 두 세대라 항목은 이 값의 두 배까지 들고, 넘치면 오래된 세대만 버립니다(`TextMeasureCache`).
-             * @details 4096 은 옛 구현의 전체 상한이던 값입니다. 화면 하나의 글 수(위젯 수백 + 목록 항목)가 한 세대에 들어 한 프레임에 현재로 모이는 크기이고, 항목은
-             *          float2 하나라 두 세대여도 해시 표 오버헤드 포함 수백 KB 안입니다(대략 8192 × 약 40 B). 숫자로 정한 값이 아니라 옛 값을 이었으며, 적중률은 `[CacheStats]
-             *          TextMeasure` 줄(`-gv_profileFrames`)로 본다.
+             * @brief 측정 캐시가 담는 항목 수의 상한입니다. 넘치면 가장 오래 안 쓴 항목 하나만 버립니다(`TextMeasureCache`).
+             * @details 화면 하나의 글 수(위젯 수백 + 목록 항목)를 넉넉히 넘는 크기이고, 항목은 글 사본과 float2 라 해시 표 오버헤드 포함 수백 KB 안입니다(8192 × 약 40 B + 글).
+             *          측정으로 정한 값이 아니며, 적중률은 `[CacheStats] TextMeasure` 줄(`-gv_profileFrames`)로 본다.
              */
-            static constexpr size_t kMeasureCacheGenerationCapacity = 4096;
+            static constexpr size_t kMeasureCacheCapacity = 8192;
             /** @brief 측정 캐시의 계측 칸 이름입니다(`CacheStats`). 엔진의 모든 `TextLayoutEngine` 이 한 칸에 합쳐집니다. */
             static constexpr const utf8* kMeasureCacheStatsName = "TextMeasure";
             /** @brief 줄임표 문자(…)입니다. 연쇄에 없으면 마침표 셋을 씁니다. */
@@ -42,9 +41,8 @@ namespace sw
             };
 
             static bool isSpace( uint32 codepoint ) { return codepoint == 0x20u || codepoint == 0x09u || codepoint == 0x3000u; }
-            static bool isLineBreakCharacter( uint32 codepoint ) { return codepoint == '\n' || codepoint == '\r'; }
             /** @brief 줄 끝에서 너비에 넣지 않는 문자(공백, 줄 바꿈)입니다. */
-            static bool isTrailingBlank( uint32 codepoint ) { return isSpace( codepoint ) || isLineBreakCharacter( codepoint ); }
+            static bool isTrailingBlank( uint32 codepoint ) { return isSpace( codepoint ) || TextItemizer::isLineTerminator( codepoint ); }
 
             static bool isIdeographicOrHangul( uint32 codepoint )
             {
@@ -419,7 +417,7 @@ namespace sw
                         }
                         const uint32       index  = range._begin + item;
                         const ShapedGlyph& shaped = _listShaped[index];
-                        if ( isLineBreakCharacter( shaped._codepoint ) == false )
+                        if ( TextItemizer::isLineTerminator( shaped._codepoint ) == false )
                         {
                             LaidOutGlyph  glyph{};
                             const float32 glyphSize = _listSize[index];
@@ -521,7 +519,7 @@ namespace sw
         , _listGlyphLevelScratch{}
         , _listLineLevelScratch{}
         , _listVisualScratch{}
-        , _measureCache{ TextLayoutInternal::kMeasureCacheGenerationCapacity, TextLayoutInternal::kMeasureCacheStatsName }
+        , _measureCache{ TextLayoutInternal::kMeasureCacheCapacity, TextLayoutInternal::kMeasureCacheStatsName }
         , _measureScratch{}
     {
     }
@@ -585,7 +583,7 @@ namespace sw
         for ( size_t index = 0; index < glyphCount; ++index )
         {
             const ShapedGlyph& glyph      = _listShapedScratch[index];
-            const bool         bLineBreak = Internal::isLineBreakCharacter( glyph._codepoint );
+            const bool         bLineBreak = TextItemizer::isLineTerminator( glyph._codepoint );
             _listWidthScratch[index]      = bLineBreak ? 0.0f : ( glyph._advance + style._letterSpacing ) * _listSizeScratch[index];
             const uint32        next      = index + 1 < glyphCount ? _listShapedScratch[index + 1]._codepoint : 0u;
             Internal::BreakKind kind      = Internal::classifyBreakAfter( glyph._codepoint, next, style._wordBreak );

@@ -11,6 +11,7 @@
  *   - ENUM(Flags): 비트 연산자를 켭니다. ENUM(Invalid=…, Count=…): getEnumName 의 센티널. 끝 열거자 `Count` 는 적지 않아도 Count 센티널이다
  *   - 직접 만든 컨테이너: 타입에 REFLECT_CONTAINER(...) 한 번 → 필드는 PROPERTY() 만
  *   - StaticType 필요: REFLECT_BODY()
+ *   - 기반이 virtual getTypeInfo() 를 둔 파생(위젯 · 화면 · 뷰모델 · 어빌리티): REFLECT_TYPE_INFO_OVERRIDE() 도 적는다
  *   - std:: / int32 등: ReflectBuiltins.xxx (TypeInfo 는 ReflectBuiltins.gen.cpp)
  *   - 엔진 컴포넌트: REFLECT_BODY() (Component 를 상속하면 팩토리가 자동 등록됩니다)
  *   - 상태 선언: 컴포넌트와 상태 칸(RuntimeState · SaveGame)을 가진 형식의 값 멤버는 모두 PROPERTY 를 적습니다. 리플렉션 칸이 아닌 멤버는
@@ -110,6 +111,9 @@ namespace sw::generated
         friend struct ::sw::ReflectAccess;                                                                   \
         void        __sw_reflect_body() __attribute__( ( annotate( SW_REFLECT_ANNOTATION_REFLECT_BODY ) ) ); \
         const void* swReflectSelf() const
+
+    /** @brief 파서 모드에는 `StaticType()` 이 없어 선언만 둡니다. */
+    #define REFLECT_TYPE_INFO_OVERRIDE() const ::sw::TypeInfo* getTypeInfo() const override
 #else
 
     #define REFLECT( ... )
@@ -147,6 +151,19 @@ namespace sw::generated
         }                                                                                            \
         static inline const ::sw::TypeLookupCache swStaticTypeCache{};                               \
         auto                                      swReflectSelf() const -> decltype( this )
+
+    /**
+     * @brief 기반이 `virtual getTypeInfo()` 를 둔 리플렉트 형식(위젯 · 화면 · 뷰모델 · 어빌리티)이 자기 `StaticType()` 을 답하게 합니다.
+     * @details 파생마다 손으로 쓰던 같은 재정의다. 빠뜨리면 기반 형식이 답이 되어 모듈을 내릴 때 UI 가 그 형식의 화면을 찾지 못한다.
+     *          Godot `GDCLASS` 가 `get_class` 재정의를 만드는 자리다. REFLECT_BODY 는 비가상 구조체에도 쓰여 거기에 넣지 않는다.
+     *          끝의 `static_assert` 는 쓰는 쪽의 `;` 를 받는다.
+     */
+    #define REFLECT_TYPE_INFO_OVERRIDE()                   \
+        const ::sw::TypeInfo* getTypeInfo() const override \
+        {                                                  \
+            return StaticType();                           \
+        }                                                  \
+        static_assert( true, "REFLECT_TYPE_INFO_OVERRIDE" )
 #endif
 
 namespace sw

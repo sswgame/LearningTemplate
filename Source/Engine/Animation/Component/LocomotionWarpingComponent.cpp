@@ -3,6 +3,7 @@
 #include "Engine/Animation/Component/LocomotionWarpingComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -47,12 +48,11 @@ namespace sw
 
     void LocomotionWarpingComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
     {
-        if ( _pSkeletalMesh == &skeletalMesh )
-            _pSkeletalMesh = nullptr;
+        _phaseTaskLink.onMeshDetached( skeletalMesh );
     }
 
     LocomotionWarpingComponent::LocomotionWarpingComponent()
-        : _pSkeletalMesh{ nullptr }
+        : _phaseTaskLink{}
         , _previousPosition{}
         , _teleport{}
         , _measuredVelocity{}
@@ -69,7 +69,7 @@ namespace sw
 
     LocomotionWarpingComponent::~LocomotionWarpingComponent()
     {
-        unlinkFromUnit();
+        _phaseTaskLink.unlink();
     }
 
     void LocomotionWarpingComponent::onBeginPlay()
@@ -80,31 +80,19 @@ namespace sw
 
     void LocomotionWarpingComponent::onEndPlay()
     {
-        unlinkFromUnit();
+        _phaseTaskLink.unlink();
         Component::onEndPlay();
     }
 
     void LocomotionWarpingComponent::linkToUnit()
     {
-        SkeletalMeshComponent* pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
-        if ( pSkeletalMesh == _pSkeletalMesh )
-            return;
-        unlinkFromUnit();
-        _pSkeletalMesh = pSkeletalMesh;
+        SkeletalMeshComponent*                   pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&LocomotionWarpingComponent::isAnimationActive, &LocomotionWarpingComponent::getPoseAccess, &LocomotionWarpingComponent::runAnimationPhase>()
                 .withFinish<&LocomotionWarpingComponent::finishAnimationFrame>()
                 .withMeshDetached<&LocomotionWarpingComponent::onAnimationMeshDetached>();
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
-        _bHasPrevious = false;
-    }
-
-    void LocomotionWarpingComponent::unlinkFromUnit()
-    {
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
-        _pSkeletalMesh = nullptr;
+        if ( _phaseTaskLink.link( pSkeletalMesh, kPhaseTask, *this ) )
+            _bHasPrevious = false;
     }
 
     void LocomotionWarpingComponent::onWorldOriginShifted( const float3& delta )
@@ -115,7 +103,7 @@ namespace sw
     void LocomotionWarpingComponent::updateFromMovement( SkeletalMeshComponent& skeletalMesh )
     {
         GameObject*     pOwner = skeletalMesh.getOwner();
-        SceneComponent* pRoot  = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pRoot  = skeletalMesh.findOwnerScene();
         if ( pRoot == nullptr )
             return;
         // 속도 — 캐릭터 컨트롤러가 있으면 그 마지막 스텝의 속도, 없으면 트랜스폼 변화 ÷ 프레임 시간.
@@ -150,8 +138,7 @@ namespace sw
         _orientationAngle = 0.0f;
         if ( _bOrientationWarping && speed >= LocomotionWarpingComponentInternal::kMinMovingSpeed )
         {
-            const float3  forward    = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pRoot->getWorldMatrix() );
-            const float32 facingYaw  = MathUtil::atan2( forward._x, forward._z );
+            const float32 facingYaw  = OrientationUtil::computeYawFromWorld( pRoot->getWorldMatrix() );
             const float32 movingYaw  = MathUtil::atan2( _measuredVelocity._x, _measuredVelocity._z );
             float32       difference = MathUtil::wrapAngle( movingYaw - facingYaw );
             // 뒤로 가는 이동은 뒷걸음 클립이 맡는다 — 하체를 반 바퀴 돌리지 않고 반대쪽으로 접는다.
@@ -183,14 +170,7 @@ namespace sw
             const float3     axis        = float3::transformVector( characterUp, parentModel.inverse() ).normalize();
             const quaternion turn        = quaternion::makeFromAxisAngle( axis, _orientationAngle * entry._weight );
             BoneTransform    local       = pose.getBoneTransform( *boneIndex );
-            float4x4         rotation    = float4x4::makeTrs( float3{}, local._rotation, float3{ 1.0f, 1.0f, 1.0f } ) *
-                                float4x4::makeTrs( float3{}, turn, float3{ 1.0f, 1.0f, 1.0f } );
-            float3     scale{};
-            quaternion turned{};
-            float3     translation{};
-            if ( rotation.decomposeLossy( scale, turned, translation ) == false )
-                continue;
-            local._rotation = turned.normalize();
+            local._rotation              = quaternion::concatenate( local._rotation, turn ).normalize(); // 로컬 회전 뒤에 돈다
             pose.setBoneTransform( *boneIndex, local );
         }
     }

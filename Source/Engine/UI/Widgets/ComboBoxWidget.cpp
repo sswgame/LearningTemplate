@@ -106,17 +106,10 @@ namespace sw
 
     ComboBoxWidget::~ComboBoxWidget() = default;
 
-    const TypeInfo* ComboBoxWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     UIScreenHandle ComboBoxWidget::getPopupScreen() const
     {
-        const WidgetTree* const  pTree   = getTree();
-        const UIScreen* const    pScreen = pTree != nullptr ? pTree->getScreen() : nullptr;
-        const UISubsystem* const pUI     = pScreen != nullptr ? pScreen->getUISystem() : nullptr;
-        const UIScreen* const    pPopup  = pUI != nullptr ? pUI->findScreen( _popupScreen ) : nullptr;
+        const UISubsystem* const pUI    = findUISubsystem();
+        const UIScreen* const    pPopup = pUI != nullptr ? pUI->findScreen( _popupScreen ) : nullptr;
         return pPopup != nullptr && pPopup->isClosing() == false ? _popupScreen : kInvalidUIScreenHandle;
     }
 
@@ -134,8 +127,8 @@ namespace sw
     void ComboBoxWidget::openPopup()
     {
         WidgetTree* const     pTree      = getTree();
-        UIScreen* const       pScreen    = pTree != nullptr ? pTree->getScreen() : nullptr;
-        UISubsystem* const    pUI        = pScreen != nullptr ? pScreen->getUISystem() : nullptr;
+        UIScreen* const       pScreen    = pTree != nullptr ? pTree->getScreen() : nullptr; // 팝업이 돌아갈 화면
+        UISubsystem* const    pUI        = findUISubsystem();
         const vector<string>& listOption = getChoices();
         if ( pUI == nullptr || listOption.empty() )
             return;

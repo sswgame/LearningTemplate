@@ -65,19 +65,20 @@ namespace sw
          * @brief 데이터 파일 하나를 새 값에 읽고, 오류가 없을 때만 @p outTarget 으로 옮깁니다(`StagedRead`). 손으로 읽는 종류의 로드 입구는 모두 이 한 길을 지난다.
          * @details 문서를 열고 루트 @p pRootName 을 찾아 @p fnRead 를 부른 뒤 모인 오류를 한 번에 로그로 낸다. 실패하면 @p outTarget 은 부르기 전 값 그대로다.
          *          `ReflectedXMLFile::loadAsset`(언리얼 `UDataAsset` 로더)과 같은 자리이고, 종류는 원소를 읽는 몸통만 적는다.
-         * @param fnRead `void( T& staged, const XMLNode& root, CharacterDataReader& reader )` 이거나 `void ( T::* )( const XMLNode&, CharacterDataReader& )` 입니다. 루트를 찾았을 때만 부른다.
+         * @param fnRead `void( T& staged, const XMLNode& root, Extra..., CharacterDataReader& reader )` 이거나 `void ( T::* )( const XMLNode&, Extra..., CharacterDataReader& )` 입니다. 루트를 찾았을 때만 부른다.
+         * @param extra 루트와 읽개 사이에 넘길 인자(처리기 등록부 · 본 배열 같은 읽기 문맥)입니다. 입구마다 같은 람다를 다시 적지 않게 한다.
          */
-        template <typename T, typename TRead>
-        [[nodiscard]] static bool loadStaged( const CharacterDataSource& source, const utf8* pRootName, T& outTarget, const TRead& fnRead )
+        template <typename T, typename TRead, typename... Extra>
+        [[nodiscard]] static bool loadStaged( const CharacterDataSource& source, const utf8* pRootName, T& outTarget, const TRead& fnRead, const Extra&... extra )
         {
             return StagedRead::into( outTarget, [&]( T& staged )
             {
                 const auto fnReadRoot = [&]( const XMLNode& root, CharacterDataReader& reader )
                 {
                     if constexpr ( std::is_member_function_pointer_v<TRead> )
-                        ( staged.*fnRead )( root, reader );
+                        ( staged.*fnRead )( root, extra..., reader );
                     else
-                        fnRead( staged, root, reader );
+                        fnRead( staged, root, extra..., reader );
                 };
                 return readDocument( source, pRootName, &fnReadRoot, &CharacterDataReader::invokeRootRead<decltype( fnReadRoot )> );
             } );
@@ -94,8 +95,25 @@ namespace sw
          * @param pID `"영역.사건"` 꼴의 글자 상수입니다(`SW_LOG_ERROR_ID` 와 같다). 테스트가 문구가 아니라 이것으로 찾는다.
          */
         void addError( const utf8* pID, const XMLNode& node, string_view message );
+        /**
+         * @brief 위의 서식 판입니다. 글을 @p format(`%#` 자리)과 인자로 만든다(`ValidationContext::addError` 와 같은 모양, 256 바이트에서 자른다).
+         * @details 인자를 하나 이상 받아야 이 판이 골라진다. 이미 만든 글(`%` 가 든 글)은 위의 글 판으로 간다.
+         */
+        template <typename First, typename... Rest>
+        void addError( const utf8* pID, const XMLNode& node, string_view format, First&& first, Rest&&... rest )
+        {
+            StringBuilder<constant::buffer::kMax256> message;
+            message.appendFormat( format, std::forward<First>( first ), std::forward<Rest>( rest )... );
+            addError( pID, node, message.view() );
+        }
         /** @brief id 가 붙은, 원소와 상관없는 오류 하나를 남깁니다(@p pID 는 위와 같다). */
         void addError( const utf8* pID, string_view message );
+        /** @brief 위의 서식 판입니다(`ValidationContext::addError` 에 그대로 넘긴다). */
+        template <typename First, typename... Rest>
+        void addError( const utf8* pID, string_view format, First&& first, Rest&&... rest )
+        {
+            _issues.addError( pID, format, std::forward<First>( first ), std::forward<Rest>( rest )... );
+        }
         /**
          * @brief 원소 @p node 의 속성을 새 리플렉션 스키마 `TDef{}` 로 읽어 돌려줍니다(`XMLFields::readProperties<TDef>` — 모르는 이름 · 빠진 필수 · 범위 밖 값). 오류는 이 읽개의 목록에 쌓인다(`finish` 가 한꺼번에 낸다).
          * @details 칸 · 필수 · 범위 · 기본값은 스키마의 `PROPERTY` 가 정본이다 — 칸마다 `readAttribute` 를 부르고 속성 이름표를 따로 들지 않는다.

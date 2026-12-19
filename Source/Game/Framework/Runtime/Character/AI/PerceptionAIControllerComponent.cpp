@@ -103,10 +103,9 @@ namespace sw
 
     void PerceptionAIControllerComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
     {
-        Blackboard&              blackboard  = getBlackboard();
-        const GameObject*        pPawnObject = pawn.getOwner();
-        const GameObjectManager* pManager    = pawn.findManager();
-        const SceneComponent*    pRoot       = pPawnObject != nullptr ? pPawnObject->getPrimarySceneComponent() : nullptr;
+        Blackboard&              blackboard = getBlackboard();
+        const GameObjectManager* pManager   = pawn.findManager();
+        const SceneComponent*    pRoot      = pawn.findOwnerScene();
         if ( pManager == nullptr || pRoot == nullptr )
             return;
         AIPerceptionSettings settings;

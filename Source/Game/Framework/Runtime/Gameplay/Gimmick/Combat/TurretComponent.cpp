@@ -209,7 +209,7 @@ namespace sw
     {
         GameObject*              pOwner   = getOwner();
         const GameObjectManager* pManager = findManager();
-        SceneComponent*          pScene   = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent*          pScene   = findOwnerScene();
         if ( pManager == nullptr || pScene == nullptr )
             return;
         if ( _cooldownSteps > 0 )

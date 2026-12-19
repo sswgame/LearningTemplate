@@ -96,14 +96,9 @@ namespace sw
 
     void WebWindow::applyTitle()
     {
-        // 제목은 엔진이 쓴 글이다 — JS 글 안에서 따옴표 · 역슬래시만 막는다.
+        // JSON 문자열은 JS 문자열 리터럴로도 유효하다(ES2019 부터 U+2028 · U+2029 포함). 줄 바꿈 · 제어 글자도 이스케이프된다.
         string escaped = "document.title=\"";
-        for ( const utf8 character : string_view( getTitle() ) )
-        {
-            if ( character == '"' || character == '\\' )
-                escaped += '\\';
-            escaped += character;
-        }
+        StringUtil::appendJSONEscaped( escaped, getTitle() );
         escaped += "\"";
         emscripten_run_script( escaped.c_str() );
     }

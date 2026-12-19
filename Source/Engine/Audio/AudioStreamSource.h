@@ -98,7 +98,6 @@ namespace sw
         AudioStreamInfo                 _info{};
         AudioDownmix                    _downmix{};       ///< 3 채널 이상일 때의 행렬이다.
         size_t                          _dataOffset{ 0 }; ///< WAV 의 data 청크 시작
-        uint32                          _dataBytes{ 0 };
         Format                          _format{ Format::Vorbis };
     };
 } // namespace sw

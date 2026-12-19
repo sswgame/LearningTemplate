@@ -55,6 +55,50 @@ namespace sw
                 return doc.saveToString();
             }
 
+            /** @brief 이벤트 목록에서 이름이 @p name 인 이벤트 원소입니다. 없으면 무효 노드입니다. */
+            [[nodiscard]] static XMLNode findEvent( const XMLNode& eventList, string_view name )
+            {
+                XMLNode event = eventList.findChild();
+                while ( event.isValid() && event.getAttributeText( kEventNameAttribute ) != name )
+                {
+                    event = event.findNextSibling();
+                }
+                return event;
+            }
+
+            /**
+             * @brief 라이브러리 글을 다시 씁니다. 루트 속성 · 이벤트 목록 밖 자식 · 부모 표시가 없는 이벤트는 그대로 옮깁니다.
+             * @details 부모 표시(`_parentEvent`)가 있는 이벤트만 @p writePresetEvent( event, outList ) 가 목록에 씁니다. 그것이 false 면 멈추고 false 입니다.
+             */
+            template <typename TWritePresetEvent>
+            [[nodiscard]] static bool rewriteEventList( const XMLNode& root, const TWritePresetEvent& writePresetEvent, string& outText )
+            {
+                XMLDocument   outDoc;
+                const XMLNode outRoot = outDoc.appendRoot( root.getName() );
+                for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                {
+                    outRoot.setAttribute( attribute.getName(), string_view( attribute.getValue() ) );
+                }
+                for ( const XMLNode child : root.children() )
+                {
+                    if ( child.isNamed( kEventListElement ) == false )
+                    {
+                        (void)outRoot.appendClone( child );
+                        continue;
+                    }
+                    const XMLNode outList = outRoot.appendChild( kEventListElement );
+                    for ( const XMLNode event : child.children() )
+                    {
+                        if ( event.getAttributeText( kParentEventAttribute ).empty() )
+                            (void)outList.appendClone( event );
+                        else if ( writePresetEvent( event, outList ) == false )
+                            return false;
+                    }
+                }
+                outText = outDoc.saveToString();
+                return true;
+            }
+
             /** @brief 부모 이벤트를 이름으로 찾아 문서로 돌려줍니다. */
             class EventSource final : public DataInheritanceSource
             {
@@ -67,15 +111,11 @@ namespace sw
 
                 [[nodiscard]] bool readText( string_view assetID, string& outText ) override
                 {
-                    for ( const XMLNode event : _eventList.children() )
-                    {
-                        if ( event.getAttributeText( kEventNameAttribute ) == assetID )
-                        {
-                            outText = makeEventDocument( event );
-                            return true;
-                        }
-                    }
-                    return false;
+                    const XMLNode event = findEvent( _eventList, assetID );
+                    if ( event.isValid() == false )
+                        return false;
+                    outText = makeEventDocument( event );
+                    return true;
                 }
 
             private:
@@ -103,41 +143,21 @@ namespace sw
                 EventSource                 source{ eventList };
                 const DataInheritanceSchema schema = DataInheritanceSchema::makeFromType( *AudioEventDef::StaticType() );
 
-                XMLDocument   outDoc;
-                const XMLNode outRoot = outDoc.appendRoot( root.getName() );
-                for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                const auto writeMerged = [&]( const XMLNode& event, const XMLNode& outList ) -> bool
                 {
-                    outRoot.setAttribute( attribute.getName(), string_view( attribute.getValue() ) );
-                }
-                for ( const XMLNode child : root.children() )
-                {
-                    if ( child.isNamed( kEventListElement ) == false )
-                    {
-                        (void)outRoot.appendClone( child );
-                        continue;
-                    }
-                    const XMLNode outList = outRoot.appendChild( kEventListElement );
-                    for ( const XMLNode event : child.children() )
-                    {
-                        if ( event.getAttributeText( kParentEventAttribute ).empty() )
-                        {
-                            (void)outList.appendClone( event );
-                            continue;
-                        }
-                        string entryName{ sourceName };
-                        entryName += "#";
-                        entryName += event.getAttributeText( kEventNameAttribute );
-                        string      mergedText;
-                        XMLDocument mergedDoc;
-                        if ( DataInheritance::flatten( makeEventDocument( event ), entryName, schema, source, mergedText ) == false || mergedDoc.parse( mergedText, entryName ) == false )
-                            return false;
-                        // 합치기가 지운 부모 표시를 다시 단다 — 읽은 이벤트가 부모를 알아야 저장이 차이로 쓴다(`writePresetDeltas`).
-                        mergedDoc.getRoot().setAttribute( kParentEventAttribute, event.getAttributeText( kParentEventAttribute ) );
-                        (void)outList.appendClone( mergedDoc.getRoot() );
-                    }
-                }
-                outText = outDoc.saveToString();
-                return true;
+                    string entryName{ sourceName };
+                    entryName += "#";
+                    entryName += event.getAttributeText( kEventNameAttribute );
+                    string      mergedText;
+                    XMLDocument mergedDoc;
+                    if ( DataInheritance::flatten( makeEventDocument( event ), entryName, schema, source, mergedText ) == false || mergedDoc.parse( mergedText, entryName ) == false )
+                        return false;
+                    // 합치기가 지운 부모 표시를 다시 단다 — 읽은 이벤트가 부모를 알아야 저장이 차이로 쓴다(`writePresetDeltas`).
+                    mergedDoc.getRoot().setAttribute( kParentEventAttribute, event.getAttributeText( kParentEventAttribute ) );
+                    (void)outList.appendClone( mergedDoc.getRoot() );
+                    return true;
+                };
+                return rewriteEventList( root, writeMerged, outText );
             }
 
             /**
@@ -149,61 +169,37 @@ namespace sw
                 XMLDocument doc;
                 if ( doc.parse( fullText, "audio event library" ) == false )
                     return false;
-                const XMLNode               root      = doc.getRoot();
-                const XMLNode               eventList = root.findChild( kEventListElement );
-                const DataInheritanceSchema schema    = DataInheritanceSchema::makeFromType( *AudioEventDef::StaticType() );
-                XMLDocument                 outDoc;
-                const XMLNode               outRoot = outDoc.appendRoot( root.getName() );
-                for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+                const XMLNode               root       = doc.getRoot();
+                const XMLNode               eventList  = root.findChild( kEventListElement );
+                const DataInheritanceSchema schema     = DataInheritanceSchema::makeFromType( *AudioEventDef::StaticType() );
+                const auto                  writeDelta = [&]( const XMLNode& event, const XMLNode& outList ) -> bool
                 {
-                    outRoot.setAttribute( attribute.getName(), string_view( attribute.getValue() ) );
-                }
-                for ( const XMLNode child : root.children() )
-                {
-                    if ( child.isNamed( kEventListElement ) == false )
+                    const string_view parentName = event.getAttributeText( kParentEventAttribute );
+                    const XMLNode     parent     = findEvent( eventList, parentName );
+                    if ( parent.isValid() == false )
                     {
-                        (void)outRoot.appendClone( child );
-                        continue;
+                        SW_LOG_ERROR_ID( "AudioEventLibrary.PresetParentMissing", "Audio event '%#': preset parent '%#' is not in the library", event.getAttributeText( kEventNameAttribute ), parentName );
+                        return false;
                     }
-                    const XMLNode outList = outRoot.appendChild( kEventListElement );
-                    for ( const XMLNode event : child.children() )
+                    string      deltaText;
+                    XMLDocument deltaDoc;
+                    if ( DataInheritance::makeDelta( makeEventDocument( event, false ), makeEventDocument( parent, false ), schema, parentName, deltaText ) == false || deltaDoc.parse( deltaText, parentName ) == false )
+                        return false;
+                    const XMLNode deltaRoot = deltaDoc.getRoot();
+                    const XMLNode outEvent  = outList.appendChild( event.getName() );
+                    for ( XMLAttribute attribute = deltaRoot.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                     {
-                        const string_view parentName = event.getAttributeText( kParentEventAttribute );
-                        if ( parentName.empty() )
-                        {
-                            (void)outList.appendClone( event );
-                            continue;
-                        }
-                        XMLNode parent = eventList.findChild();
-                        while ( parent.isValid() && parent.getAttributeText( kEventNameAttribute ) != parentName )
-                        {
-                            parent = parent.findNextSibling();
-                        }
-                        string      deltaText;
-                        XMLDocument deltaDoc;
-                        if ( parent.isValid() == false )
-                        {
-                            SW_LOG_ERROR_ID( "AudioEventLibrary.PresetParentMissing", "Audio event '%#': preset parent '%#' is not in the library", event.getAttributeText( kEventNameAttribute ), parentName );
-                            return false;
-                        }
-                        if ( DataInheritance::makeDelta( makeEventDocument( event, false ), makeEventDocument( parent, false ), schema, parentName, deltaText ) == false || deltaDoc.parse( deltaText, parentName ) == false )
-                            return false;
-                        const XMLNode deltaRoot = deltaDoc.getRoot();
-                        const XMLNode outEvent  = outList.appendChild( event.getName() );
-                        for ( XMLAttribute attribute = deltaRoot.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
-                        {
-                            const bool bBase = attribute.isNamed( DataInheritance::kBaseAttribute );
-                            outEvent.setAttribute( bBase ? kParentEventAttribute : attribute.getName(), string_view( attribute.getValue() ) );
-                        }
-                        outEvent.setAttribute( kEventNameAttribute, event.getAttributeText( kEventNameAttribute ) ); // 이름은 열쇠다 — 부모와 같아도(그럴 수 없지만) 늘 적는다
-                        for ( const XMLNode element : deltaRoot.children() )
-                        {
-                            (void)outEvent.appendClone( element );
-                        }
+                        const bool bBase = attribute.isNamed( DataInheritance::kBaseAttribute );
+                        outEvent.setAttribute( bBase ? kParentEventAttribute : attribute.getName(), string_view( attribute.getValue() ) );
                     }
-                }
-                outText = outDoc.saveToString();
-                return true;
+                    outEvent.setAttribute( kEventNameAttribute, event.getAttributeText( kEventNameAttribute ) ); // 이름은 열쇠다 — 부모와 같아도(그럴 수 없지만) 늘 적는다
+                    for ( const XMLNode element : deltaRoot.children() )
+                    {
+                        (void)outEvent.appendClone( element );
+                    }
+                    return true;
+                };
+                return rewriteEventList( root, writeDelta, outText );
             }
         };
     } // namespace
@@ -226,11 +222,8 @@ namespace sw
             const AudioParameterDef& parameter = _listParameter[parameterIndex];
             if ( parameter._name.empty() )
                 context.addError( "AudioEventLibrary.ParameterNoName", "parameter %# has no name", parameterIndex );
-            for ( size_t otherIndex = parameterIndex + 1; otherIndex < _listParameter.size(); ++otherIndex )
-            {
-                if ( _listParameter[otherIndex]._name == parameter._name )
-                    context.addError( "AudioEventLibrary.ParameterDeclaredTwice", "parameter '%#' is declared twice", parameter._name.c_str() );
-            }
+            if ( VectorUtil::hasLaterDuplicateBy<&AudioParameterDef::_name>( _listParameter, parameterIndex ) )
+                context.addError( "AudioEventLibrary.ParameterDeclaredTwice", "parameter '%#' is declared twice", parameter._name.c_str() );
             const bool bRangeOrdered = parameter._minValue <= parameter._defaultValue && parameter._defaultValue <= parameter._maxValue;
             if ( bRangeOrdered == false )
                 context.addError( "AudioEventLibrary.ParameterNeedsMinDefault", "parameter '%#' needs min <= default <= max", parameter._name.c_str() );
@@ -245,11 +238,8 @@ namespace sw
                 continue;
             }
             const utf8* pName = event._name.c_str();
-            for ( size_t otherIndex = eventIndex + 1; otherIndex < _listEvent.size(); ++otherIndex )
-            {
-                if ( _listEvent[otherIndex]._name == event._name )
-                    context.addError( "AudioEventLibrary.EventDeclaredTwice", "event '%#' is declared twice", pName );
-            }
+            if ( VectorUtil::hasLaterDuplicateBy<&AudioEventDef::_name>( _listEvent, eventIndex ) )
+                context.addError( "AudioEventLibrary.EventDeclaredTwice", "event '%#' is declared twice", pName );
             if ( event._parentEvent.empty() == false )
             {
                 // 프리셋 사슬은 라이브러리 안에서 끝나야 한다 — 저장이 부모 이벤트와의 차이로 쓰고 읽기가 같은 사슬로 펼친다.
@@ -285,7 +275,7 @@ namespace sw
             {
                 if ( findParameter( mapping._parameter ) == nullptr )
                     context.addError( "AudioEventLibrary.EventMapsUnknownParameter", "event '%#' maps unknown parameter '%#'", pName, mapping._parameter.c_str() );
-                if ( mapping._listPoint.empty() || AudioMixerDef::isCurveSorted( mapping._listPoint ) == false )
+                if ( mapping._curve._listKey.empty() || mapping._curve.isSorted() == false )
                     context.addError( "AudioEventLibrary.EventParameterCurveEmpty", "event '%#' parameter curve '%#' is empty or out of order", pName, mapping._parameter.c_str() );
             }
         }
@@ -356,6 +346,11 @@ namespace sw
     const AudioParameterDef* AudioEventLibrary::findParameter( const hashed_string& name ) const
     {
         return VectorUtil::findBy<&AudioParameterDef::_name>( _listParameter, name );
+    }
+
+    const AudioAttenuationDef* AudioEventLibrary::findAttenuation( const hashed_string& name ) const
+    {
+        return VectorUtil::findBy<&AudioAttenuationDef::_name>( _listAttenuation, name );
     }
 } // namespace sw
 

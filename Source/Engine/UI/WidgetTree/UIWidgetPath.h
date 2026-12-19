@@ -18,7 +18,7 @@ namespace sw
     class WidgetTree;
 
     /**
-     * @struct SW_API UIWidgetPath
+     * @struct UIWidgetPath
      * @brief 위젯 경로입니다(루트에서 잎). 번호를 가지므로 이벤트를 보내는 사이 떨어진 위젯은 보내는 쪽이 건너뜁니다.
      */
     struct UIWidgetPath

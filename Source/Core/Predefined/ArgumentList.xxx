@@ -287,8 +287,8 @@ SW_REGISTER_ARGUMENT( REPLAY_EXIT, All, false, "replayExit" )
 SW_ARGUMENT_RANGE( WORKERS, 1, 64 ) // 상한은 `TaskSubsystem::kMaxWorkerCount`(유휴 비트마스크 폭)이고 태스크 서브시스템 등록이 static_assert 로 맞춘다
 SW_ARGUMENT_RANGE( WIDTH, 1, constant::texture::kMaxDimension2D ) // 이보다 큰 스왑체인은 장치가 만들지 못한다
 SW_ARGUMENT_RANGE( HEIGHT, 1, constant::texture::kMaxDimension2D )
-SW_ARGUMENT_RANGE( WINDOW_TILE, 0, 4095 )       // `WindowTileSlot::kMaxIndex` · `kMaxColumnCount` 이고 `createMainWindow` 가 static_assert 로 맞춘다
-SW_ARGUMENT_RANGE( WINDOW_TILE_COLUMNS, 1, 64 )
+SW_ARGUMENT_RANGE( WINDOW_TILE, 0, 4095 )       // `WindowTileSlot::isValid` 가 이 표를 읽는다
+SW_ARGUMENT_RANGE( WINDOW_TILE_COLUMNS, 1, 64 ) // 열 수 × 틀 너비가 int32 안에 들도록 묶는다(4K 화면을 64 열로 나누면 이미 60 픽셀이다)
 SW_ARGUMENT_RANGE( PORTRAIT_SIZE, 16, 4096 ) // `PortraitStudio::kMinSize` · `kMaxSize` 이고 PortraitStudio.cpp 가 static_assert 로 맞춘다
 SW_ARGUMENT_RANGE( TEST_REPEAT, 1, std::numeric_limits<int32>::max() )
 SW_ARGUMENT_RANGE( SCENARIO_BACKEND_SPLIT_OFFSET, -1, std::numeric_limits<int32>::max() ) // -1 은 UTC 날짜로 고른다

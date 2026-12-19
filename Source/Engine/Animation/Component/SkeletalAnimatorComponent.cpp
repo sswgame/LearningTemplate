@@ -62,8 +62,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
     {
-        if ( _pSkeletalMesh == &skeletalMesh )
-            _pSkeletalMesh = nullptr;
+        _phaseTaskLink.onMeshDetached( skeletalMesh );
     }
 
     shared_ptr<const AnimationClip> SkeletalAnimatorComponent::findSharedPoseClip( const AnimationClip* pClip ) const
@@ -185,11 +184,8 @@ namespace sw
     uint32 SkeletalBlendSpaceState::countActiveSamples() const
     {
         uint32 active = 0;
-        for ( const float32 weight : _listWeight )
-        {
-            if ( weight > 0.0f )
-                ++active;
-        }
+        forEachActiveSample( [&active]( uint32, float32 )
+        { ++active; } );
         return active;
     }
 
@@ -212,6 +208,15 @@ namespace sw
         return time / _playLength * _listLength[sampleIndex];
     }
 
+    AnimationTimeStep SkeletalBlendSpaceState::computeSampleStep( uint32 sampleIndex, const AnimationTimeStep& step ) const
+    {
+        // 표본 클립은 같은 위상으로 돈다. 걸음의 양 끝을 그 클립의 시각으로 옮기면 감긴 횟수는 그대로다.
+        AnimationTimeStep sampleStep = step;
+        sampleStep._previousTime     = computeSampleTime( sampleIndex, step._previousTime );
+        sampleStep._currentTime      = computeSampleTime( sampleIndex, step._currentTime );
+        return sampleStep;
+    }
+
     bool SkeletalBlendSpaceState::isNotifySample( uint32 sampleIndex ) const
     {
         // 가중치 0 인 표본은 포즈에 없으므로 알림도 내지 않는다(언리얼의 알림 가중치 임계값과 같다).
@@ -230,15 +235,10 @@ namespace sw
 
     void SkeletalBlendSpaceState::collectFiredNotifies( const AnimationTimeStep& step, float32 weight, vector<AnimationFiredNotify>& outListFired ) const
     {
-        // 표본 클립은 같은 위상으로 돈다 — 걸음의 양 끝을 그 클립의 시각으로 옮기면 감긴 횟수는 그대로다.
         for ( uint32 sampleIndex = 0; sampleIndex < getSampleCount(); ++sampleIndex )
         {
-            if ( isNotifySample( sampleIndex ) == false )
-                continue;
-            AnimationTimeStep sampleStep = step;
-            sampleStep._previousTime     = computeSampleTime( sampleIndex, step._previousTime );
-            sampleStep._currentTime      = computeSampleTime( sampleIndex, step._currentTime );
-            _listClip[sampleIndex]->collectFiredNotifies( sampleStep, weight * _listWeight[sampleIndex], outListFired );
+            if ( isNotifySample( sampleIndex ) )
+                _listClip[sampleIndex]->collectFiredNotifies( computeSampleStep( sampleIndex, step ), weight * _listWeight[sampleIndex], outListFired );
         }
     }
 
@@ -293,7 +293,7 @@ namespace sw
         , _sequencerOverrideSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalAnimatorComponent::closeSequencerOverride, this ) }
         , _sequencerOverrideIDAllocator{}
         , _rootMotionDelta{}
-        , _pSkeletalMesh{ nullptr }
+        , _phaseTaskLink{}
         , _pNotifyListener{ nullptr }
         , _lastDeltaSeconds{ 0.0f }
         , _initialTime{ 0.0f }
@@ -319,8 +319,7 @@ namespace sw
 
     SkeletalAnimatorComponent::~SkeletalAnimatorComponent()
     {
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
+        _phaseTaskLink.unlink();
     }
 
     void SkeletalAnimatorComponent::refreshReloadedClips()
@@ -343,7 +342,7 @@ namespace sw
         linkToUnit();
         // 스폰이 디스크를 기다리지 않게 클립은 워커가 읽는다. 다 읽힐 때까지 유닛은 그리지 않고(캐릭터는 애니메이션이 준비된 뒤 나타난다),
         // 씬 프레임의 도착 단계가 유닛을 통해 마무리를 묻는다(`pollAnimationAssetsReady`). 묻는 쪽(유닛)이 없으면 그 자리에서 읽는다.
-        if ( _pSkeletalMesh != nullptr )
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
             loadGraphForBeginPlay();
         else
             loadGraph();
@@ -358,7 +357,7 @@ namespace sw
         if ( _bClipsPending == SW_TRUE )
         {
             _bStartPending = bStartWhenReady;
-            _pSkeletalMesh->holdUntilAnimationAssetsReady();
+            _phaseTaskLink.findSkeletalMesh()->holdUntilAnimationAssetsReady();
             return;
         }
         startBeginPlayback();
@@ -463,8 +462,8 @@ namespace sw
         _bInertializationPending = SW_FALSE;
         _carryOverElapsed        = 0.0f;
         _carryOverDuration       = Duration::zero();
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         if ( bRestored == false )
         {
             SW_LOG_ERROR_ID( "SkeletalAnimator.RestoredPlaybackUnresolved", "'%#': the restored animation state '%#' does not match graph '%#' and set '%#' - the animator does not resume it",
@@ -517,7 +516,7 @@ namespace sw
             _animationSet = SharedAssetCache<AnimationSet>::acquire( _animationSetPath ); // 못 읽으면 읽는 쪽이 오류를 남겼다 — 클립을 찾는 쪽도 이름마다 오류를 남긴다
     }
 
-    void SkeletalAnimatorComponent::loadGraphForBeginPlay()
+    void SkeletalAnimatorComponent::readGraphAsset()
     {
         refreshAnimationSet();
         _graph = AnimationGraphAsset{};
@@ -525,6 +524,11 @@ namespace sw
             SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationGraphCouldNot", "Animation graph '%#' could not be loaded", _animationGraphPath.c_str() );
         loadLinkedGraphs();
         declareParameters();
+    }
+
+    void SkeletalAnimatorComponent::loadGraphForBeginPlay()
+    {
+        readGraphAsset();
         requestClipLoads();
         if ( _listClipLoad.empty() )
         {
@@ -682,9 +686,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::onEndPlay()
     {
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
-        _pSkeletalMesh = nullptr;
+        _phaseTaskLink.unlink();
         _restore.close();
         Component::onEndPlay();
     }
@@ -721,12 +723,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::linkToUnit()
     {
-        SkeletalMeshComponent* pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
-        if ( pSkeletalMesh == _pSkeletalMesh )
-            return;
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
-        _pSkeletalMesh = pSkeletalMesh;
+        SkeletalMeshComponent*                   pSkeletalMesh = findSiblingComponent<SkeletalMeshComponent>();
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&SkeletalAnimatorComponent::isAnimationActive, &SkeletalAnimatorComponent::getPoseAccess, &SkeletalAnimatorComponent::runAnimationPhase>()
                 .withAssetsReady<&SkeletalAnimatorComponent::finishClipLoadsIfComplete>()
@@ -736,9 +733,8 @@ namespace sw
                 .withSharedPose<&SkeletalAnimatorComponent::describeSharedPose, &SkeletalAnimatorComponent::findSharedPoseClip>()
                 .withMeshDetached<&SkeletalAnimatorComponent::onAnimationMeshDetached>()
                 .withDebugState<&SkeletalAnimatorComponent::collectDebugState>();
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
-        else
+        const bool bChanged = _phaseTaskLink.link( pSkeletalMesh, kPhaseTask, *this );
+        if ( bChanged && pSkeletalMesh == nullptr )
             SW_LOG_WARNING_ID( "SkeletalAnimator.SkeletalAnimatorNoSkeletalMeshComponent", "'%#': skeletal animator has no SkeletalMeshComponent on its object", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)" );
     }
 
@@ -748,12 +744,7 @@ namespace sw
         const bool bWasPending = _bClipsPending == SW_TRUE;
         _listClipLoad.clear();
         _bClipsPending = SW_FALSE;
-        refreshAnimationSet();
-        _graph = AnimationGraphAsset{};
-        if ( _animationGraphPath.empty() == false && _graph.loadFromAsset( AssetID{ _animationGraphPath } ) == false )
-            SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationGraphCouldNot", "Animation graph '%#' could not be loaded", _animationGraphPath.c_str() );
-        loadLinkedGraphs();
-        declareParameters();
+        readGraphAsset();
         applyGraphPlayables();
         if ( bWasPending )
             runDeferredPlayback();
@@ -951,8 +942,8 @@ namespace sw
         const bool bPlayable = rebuildLinkedGraphs() && rebuildGraphLayers();
         if ( bPlayable == false )
             SW_LOG_ERROR_ID( "SkeletalAnimator.LinkedLayersNotUsed", "The linked layers of '%#' are not used (errors above)", _animationGraphPath.c_str() );
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     void SkeletalAnimatorComponent::setAnimationSetPath( string_view path )
@@ -1075,8 +1066,8 @@ namespace sw
         capturePlayback();
         if ( bFound == false && stateName.empty() == false )
             SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationClipNotFound", "Animation clip '%#' was not found in '%#'", stateName.c_str(), _animationSetPath.c_str() );
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         return bFound;
     }
 
@@ -1089,7 +1080,7 @@ namespace sw
             return false;
         }
         const float32 playLength = pPlaying->getPlayLength();
-        const bool    bFinite    = MathUtil::isNan( seconds ) == false && MathUtil::isInfinite( seconds ) == false;
+        const bool    bFinite    = MathUtil::isFinite( seconds );
         const bool    bInRange   = 0.0f <= seconds && seconds <= playLength;
         if ( bFinite == false || bInRange == false )
         {
@@ -1098,8 +1089,8 @@ namespace sw
         }
         _graphPlayer.getPlayer().setCurrentTime( seconds );
         capturePlayback();
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         return true;
     }
 
@@ -1107,8 +1098,8 @@ namespace sw
     {
         _graphPlayer.stop();
         capturePlayback();
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     expected<uint32> SkeletalAnimatorComponent::addLayer( const AnimationLayerDef& desc )
@@ -1153,8 +1144,8 @@ namespace sw
         layer._bRestartPending = ( layer._desc._halfLife > Duration::zero() && layer._history.findLast() != nullptr ) ? SW_TRUE : SW_FALSE;
         if ( layerIndex < _listCodeLayerPlayback.size() )
             _listCodeLayerPlayback[layerIndex]._playback._player = layer._player.captureState();
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     void SkeletalAnimatorComponent::clearLayers()
@@ -1196,8 +1187,8 @@ namespace sw
     {
         VectorUtil::removeIf( _listSequencerOverride, [overrideID]( const SequencerOverride& entry )
         { return entry._overrideID == overrideID; } );
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     void SkeletalAnimatorComponent::setSequencerOverride( uint64 overrideID, const SharedAssetRef<AnimationClip>& clip, float32 time, float32 weight )
@@ -1209,8 +1200,8 @@ namespace sw
             pEntry->_clip = clip; // 프레임마다 같은 클립이 온다 — 같으면 따라가기 목록을 다시 잡지 않는다
         pEntry->_time   = time;
         pEntry->_weight = ( pEntry->_clip != nullptr ) ? MathUtil::saturate( weight ) : 0.0f;
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     bool SkeletalAnimatorComponent::hasSequencerOverride() const
@@ -1469,7 +1460,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::updateLODFades( float32 deltaSeconds )
     {
-        const AnimationLODState lodState = _pSkeletalMesh != nullptr ? _pSkeletalMesh->getAnimationLODState() : AnimationLODState{};
+        const AnimationLODState lodState = _phaseTaskLink.findSkeletalMesh() != nullptr ? _phaseTaskLink.findSkeletalMesh()->getAnimationLODState() : AnimationLODState{};
         for ( LayerState& layer : _listGraphLayer )
         {
             layer._lodFade.update( lodState.isNodeOn( layer._pGraphLayer->_maxLODGrade ), deltaSeconds, lodState._nodeFade );
@@ -1590,16 +1581,18 @@ namespace sw
         return nullptr;
     }
 
-    void SkeletalAnimatorComponent::sampleLinkedGraphIntoPose( const LinkedLayerGraph& linked, const Skeleton& skeleton, Pose& inoutPose, const uint8* pBoneMask )
+    void SkeletalAnimatorComponent::samplePlayerIntoPose( const AnimationPlayer& player, const Skeleton& skeleton, Pose& inoutPose, Pose& scratchPose, const uint8* pBoneMask )
     {
-        const AnimationPlayer& player = linked._player.getPlayer();
-        samplePlayableIntoPose( *player.getCurrentPlayable(), player.getCurrentTime(), skeleton, inoutPose, pBoneMask );
+        // 지금 칸을 들어온 포즈 위에 샘플하고, 페이드 중이면 다음 칸을 따로 샘플해 섞는다.
+        const IAnimationPlayable* pCurrent = player.getCurrentPlayable();
+        if ( pCurrent != nullptr )
+            samplePlayableIntoPose( *pCurrent, player.getCurrentTime(), skeleton, inoutPose, pBoneMask );
         const IAnimationPlayable* pNext = player.getNextPlayable();
         if ( pNext == nullptr )
             return;
-        _scratchLinkedPose.setToReference( skeleton );
-        samplePlayableIntoPose( *pNext, player.getNextTime(), skeleton, _scratchLinkedPose, pBoneMask );
-        Pose::blend( inoutPose, _scratchLinkedPose, player.getBlendAlpha(), inoutPose );
+        scratchPose.setToReference( skeleton );
+        samplePlayableIntoPose( *pNext, player.getNextTime(), skeleton, scratchPose, pBoneMask );
+        Pose::blend( inoutPose, scratchPose, player.getBlendAlpha(), inoutPose );
     }
 
     void SkeletalAnimatorComponent::samplePlayableIntoPose( const IAnimationPlayable& playable, float32 time, const Skeleton& skeleton, Pose& inoutPose, const uint8* pBoneMask )
@@ -1629,17 +1622,14 @@ namespace sw
         _listScratchSamplePosePointer.clear();
         _listScratchSampleWeight.clear();
         // 가중치가 0 인 표본은 샘플하지 않는다(1D 는 많아야 둘, 2D 는 삼각형이라 많아야 셋).
-        for ( uint32 sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex )
+        pState->forEachActiveSample( [&]( uint32 sampleIndex, float32 weight )
         {
-            const float32 weight = pState->getSampleWeight( sampleIndex );
-            if ( weight <= 0.0f )
-                continue;
             Pose& samplePose = _listScratchSamplePose[sampleIndex];
             samplePose.setToReference( skeleton );
             sampleClipIntoPose( pState->getSampleClip( sampleIndex ), pState->computeSampleTime( sampleIndex, time ), skeleton, samplePose, pBoneMask );
             _listScratchSamplePosePointer.push_back( &samplePose );
             _listScratchSampleWeight.push_back( weight );
-        }
+        } );
         if ( _listScratchSamplePosePointer.empty() )
             return;
         Pose::blendWeighted( _listScratchSamplePosePointer.data(), _listScratchSampleWeight.data(), static_cast<uint32>( _listScratchSamplePosePointer.size() ), inoutPose );
@@ -1657,18 +1647,12 @@ namespace sw
         // 표본마다 같은 위상 구간의 움직임을 구해 가중치로 섞는다(누적 평균: 앞의 합과 새 값을 새 가중치의 몫만큼).
         BoneTransform result{};
         float32       accumulatedWeight = 0.0f;
-        for ( uint32 sampleIndex = 0; sampleIndex < pState->getSampleCount(); ++sampleIndex )
+        pState->forEachActiveSample( [&]( uint32 sampleIndex, float32 weight )
         {
-            const float32 weight = pState->getSampleWeight( sampleIndex );
-            if ( weight <= 0.0f )
-                continue;
-            AnimationTimeStep sampleStep = step;
-            sampleStep._previousTime     = pState->computeSampleTime( sampleIndex, step._previousTime );
-            sampleStep._currentTime      = pState->computeSampleTime( sampleIndex, step._currentTime );
-            const BoneTransform delta    = pState->getSampleClip( sampleIndex ).computeRootMotionDelta( sampleStep );
+            const BoneTransform delta = pState->getSampleClip( sampleIndex ).computeRootMotionDelta( pState->computeSampleStep( sampleIndex, step ) );
             accumulatedWeight += weight;
             result = BoneTransform::blend( result, delta, weight / accumulatedWeight );
-        }
+        } );
         return result;
     }
 
@@ -1688,12 +1672,10 @@ namespace sw
             accumulateClipCurves( static_cast<const AnimationClip&>( playable ), time, weight );
             return;
         }
-        for ( uint32 sampleIndex = 0; sampleIndex < pState->getSampleCount(); ++sampleIndex )
+        pState->forEachActiveSample( [&]( uint32 sampleIndex, float32 sampleWeight )
         {
-            const float32 sampleWeight = pState->getSampleWeight( sampleIndex );
-            if ( sampleWeight > 0.0f )
-                accumulateClipCurves( pState->getSampleClip( sampleIndex ), pState->computeSampleTime( sampleIndex, time ), weight * sampleWeight );
-        }
+            accumulateClipCurves( pState->getSampleClip( sampleIndex ), pState->computeSampleTime( sampleIndex, time ), weight * sampleWeight );
+        } );
     }
 
     void SkeletalAnimatorComponent::accumulateClipCurves( const AnimationClip& clip, float32 time, float32 weight )
@@ -1720,7 +1702,7 @@ namespace sw
         refreshLayerMask( layer, skeleton );
         _scratchLayerPose.setToReference( skeleton );
         if ( bLinkedPose )
-            sampleLinkedGraphIntoPose( *layer._pLinkedGraph, skeleton, _scratchLayerPose, pBoneMask );
+            samplePlayerIntoPose( layer._pLinkedGraph->_player.getPlayer(), skeleton, _scratchLayerPose, _scratchLinkedPose, pBoneMask );
         else
             sampleClipIntoPose( *layer._clip, layer._player.getCurrentTime(), skeleton, _scratchLayerPose, pBoneMask );
         if ( layer._desc._halfLife > Duration::zero() )
@@ -1787,23 +1769,14 @@ namespace sw
 
     void SkeletalAnimatorComponent::populateBasePose( SkeletalMeshComponent& skeletalMesh )
     {
-        const Skeleton&           skeleton = skeletalMesh.getSkeleton();
-        Pose&                     pose     = skeletalMesh.getLocalPose();
-        const AnimationPlayer&    player   = _graphPlayer.getPlayer();
-        const IAnimationPlayable* pCurrent = player.getCurrentPlayable();
-        const IAnimationPlayable* pNext    = player.getNextPlayable();
-        const uint8*              pMask    = skeletalMesh.findBoneLODMask();
-        _pMirroredBone                     = skeletalMesh.findMirroredBones(); // 포즈 노드 `Mirror` 가 받는다 — 표가 없으면 nullptr 이고 노드가 오류를 남긴다
+        const Skeleton&        skeleton = skeletalMesh.getSkeleton();
+        Pose&                  pose     = skeletalMesh.getLocalPose();
+        const AnimationPlayer& player   = _graphPlayer.getPlayer();
+        const uint8*           pMask    = skeletalMesh.findBoneLODMask();
+        _pMirroredBone                  = skeletalMesh.findMirroredBones(); // 포즈 노드 `Mirror` 가 받는다 — 표가 없으면 nullptr 이고 노드가 오류를 남긴다
 
-        // pose 는 유닛이 레퍼런스(또는 리더 포즈)로 채워 둔 상태다. 지금 칸을 그 위에 샘플하고, 페이드 중이면 다음 칸과 섞는다.
-        if ( pCurrent != nullptr )
-            samplePlayableIntoPose( *pCurrent, player.getCurrentTime(), skeleton, pose, pMask );
-        if ( pNext != nullptr )
-        {
-            _scratchPose.setToReference( skeleton );
-            samplePlayableIntoPose( *pNext, player.getNextTime(), skeleton, _scratchPose, pMask );
-            Pose::blend( pose, _scratchPose, player.getBlendAlpha(), pose );
-        }
+        // pose 는 유닛이 레퍼런스(또는 리더 포즈)로 채워 둔 상태다.
+        samplePlayerIntoPose( player, skeleton, pose, _scratchPose, pMask );
         if ( _bCarryingOver == SW_TRUE && _carryOverPose.getBoneCount() == pose.getBoneCount() )
             Pose::blend( _carryOverPose, pose, MathUtil::saturate( _carryOverElapsed / _carryOverDuration.toSecondsFloat32() ), pose );
         if ( _bInertializationPending == SW_TRUE )

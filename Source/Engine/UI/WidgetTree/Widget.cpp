@@ -2,6 +2,7 @@
 
 #include "Engine/UI/WidgetTree/Widget.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/FatalFormat.h"
 #include "Core/Math/MathUtil.h"
 
@@ -21,6 +22,22 @@
 namespace sw
 {
     static_assert( CursorShape{} == CursorShape::Arrow, "Widget::_cursorShape{} relies on Arrow being the zero value (the header sees only the forward declaration)" );
+
+    namespace
+    {
+        struct WidgetInternal
+        {
+            // 칸마다 무효화 한 줄 — 세터와 바인딩(`onBoundPropertyChanged`)이 함께 읽는다. 표에 없는 칸은 kLayout | kPaint(보수적)다.
+            static constexpr WidgetPropertyDirty kOpacity{ "_opacity", WidgetDirty::kTransform };
+            static constexpr WidgetPropertyDirty kRenderTransform{ "_renderTransform", WidgetDirty::kTransform | WidgetDirty::kArrange }; // 지난 슬롯 위치에 다시 배치한다
+            static constexpr WidgetPropertyDirty kVisibility{ "_visibility", WidgetDirty::kVisibility };
+            static constexpr WidgetPropertyDirty kEnabled{ "_bEnabled", WidgetDirty::kStyle | WidgetDirty::kPaint }; // 꺼짐 상태 스타일이 바뀐다
+            static constexpr WidgetPropertyDirty kStyleClass{ "_styleClass", WidgetDirty::kStyle };
+            static constexpr WidgetPropertyDirty kFlowDirection{ "_flowDirection", WidgetDirty::kArrange };
+            static constexpr WidgetPropertyDirty kOverrideFlowDirection{ "_bOverrideFlowDirection", WidgetDirty::kArrange };
+            static constexpr WidgetPropertyDirty kArrBoundProperty[] = { kOpacity, kRenderTransform, kVisibility, kEnabled, kStyleClass, kFlowDirection, kOverrideFlowDirection };
+        };
+    } // namespace
 
     Widget::Widget()
         : _paintCache{}
@@ -73,7 +90,7 @@ namespace sw
         if ( _styleClass == styleClass )
             return;
         _styleClass = styleClass;
-        invalidate( WidgetDirty::kStyle );
+        invalidate( WidgetInternal::kStyleClass._dirtyReason );
     }
 
     void Widget::setVisibility( WidgetVisibility visibility )
@@ -81,7 +98,7 @@ namespace sw
         if ( _visibility == visibility )
             return;
         _visibility = visibility;
-        invalidate( WidgetDirty::kVisibility );
+        invalidate( WidgetInternal::kVisibility._dirtyReason );
     }
 
     bool Widget::isVisible() const
@@ -94,7 +111,7 @@ namespace sw
         if ( _bEnabled == bEnabled )
             return;
         _bEnabled = bEnabled;
-        invalidate( WidgetDirty::kStyle | WidgetDirty::kPaint ); // 꺼짐 상태 스타일이 바뀐다
+        invalidate( WidgetInternal::kEnabled._dirtyReason );
     }
 
     bool Widget::isEnabledInHierarchy() const
@@ -113,7 +130,7 @@ namespace sw
         if ( _opacity == clamped )
             return;
         _opacity = clamped;
-        invalidate( WidgetDirty::kTransform );
+        invalidate( WidgetInternal::kOpacity._dirtyReason );
     }
 
     void Widget::setRenderTransform( const WidgetRenderTransform& transform )
@@ -122,7 +139,7 @@ namespace sw
             return;
         _renderTransform = transform;
         // 기하에 덧씌워지는 값이다. 이 위젯을 지난 슬롯 위치에 다시 배치(measure 0)해 자기와 자손 기하에 새 변환을 적용한다.
-        invalidate( WidgetDirty::kTransform | WidgetDirty::kArrange );
+        invalidate( WidgetInternal::kRenderTransform._dirtyReason );
     }
 
     void Widget::setFlowDirection( optional<TextDirection> flowDirection )
@@ -132,7 +149,7 @@ namespace sw
         _bOverrideFlowDirection = flowDirection.has_value();
         if ( flowDirection.has_value() )
             _flowDirection = *flowDirection;
-        invalidate( WidgetDirty::kArrange );
+        invalidate( WidgetInternal::kFlowDirection._dirtyReason );
     }
 
     optional<TextDirection> Widget::getFlowDirection() const
@@ -218,7 +235,7 @@ namespace sw
         return _computedStyle.get();
     }
 
-    bool Widget::tryGetOwnStyleField( UIStyleField field, uint32 styleStates, float32 ( &outArr )[4] ) const
+    bool Widget::tryGetOwnStyleField( UIStyleField field, uint32 styleStates, float32 ( &outArr )[WidgetStyle::kComponentCount] ) const // 선언의 4 와 다르면 여기서 멈춘다
     {
         if ( UIStyleFieldTable::getComponentCount( field ) == 0 )
             return false;
@@ -228,6 +245,22 @@ namespace sw
             return false;
         own.getValue().readComponents( field, outArr );
         return true;
+    }
+
+    WidgetStyle Widget::computeEffectiveStyle() const
+    {
+        UIOwnStyle own{};
+        fillOwnStyle( computeStyleStates(), own );
+        WidgetStyle            style  = own.getValue();
+        const UIComputedStyle* pStyle = getComputedStyle();
+        if ( pStyle == nullptr )
+            return style;
+        for ( const UIStyleField field : EnumRange<UIStyleField>{} )
+        {
+            if ( pStyle->has( field ) )
+                style.copyFieldFrom( pStyle->_value, field );
+        }
+        return style;
     }
 
     void Widget::fillOwnStyle( [[maybe_unused]] uint32 styleStates, UIOwnStyle& outStyle ) const
@@ -350,21 +383,20 @@ namespace sw
 
     void Widget::onBoundPropertyChanged( const PropertyInfo& property )
     {
-        const hashed_string& name = property._name;
-        if ( name == hashed_string( "_opacity" ) )
-            invalidate( WidgetDirty::kTransform );
-        else if ( name == hashed_string( "_renderTransform" ) )
-            invalidate( WidgetDirty::kTransform | WidgetDirty::kArrange ); // 세터와 같다. 지난 슬롯 위치에 다시 배치한다
-        else if ( name == hashed_string( "_visibility" ) )
-            invalidate( WidgetDirty::kVisibility );
-        else if ( name == hashed_string( "_bEnabled" ) )
-            invalidate( WidgetDirty::kStyle | WidgetDirty::kPaint );
-        else if ( name == hashed_string( "_styleClass" ) )
-            invalidate( WidgetDirty::kStyle );
-        else if ( name == hashed_string( "_flowDirection" ) || name == hashed_string( "_bOverrideFlowDirection" ) )
-            invalidate( WidgetDirty::kArrange );
-        else
-            invalidate( WidgetDirty::kLayout | WidgetDirty::kPaint );
+        const WidgetPropertyDirty* pRow = findBoundPropertyDirty( WidgetInternal::kArrBoundProperty, property );
+        invalidate( pRow != nullptr ? pRow->_dirtyReason : WidgetDirty::kLayout | WidgetDirty::kPaint );
+    }
+
+    const WidgetPropertyDirty* Widget::findBoundPropertyDirty( span<const WidgetPropertyDirty> listRow, const PropertyInfo& property ) const
+    {
+        const WidgetPropertyDirty* pFound = nullptr;
+        for ( const WidgetPropertyDirty& row : listRow )
+        {
+            SW_ASSERT( getTypeInfo()->findPropertyInHierarchy( hashed_string( row._pPropertyName ) ) != nullptr && "Widget::findBoundPropertyDirty: 표의 칸 이름이 이 형식의 PROPERTY 가 아니다" );
+            if ( pFound == nullptr && property._name == hashed_string( row._pPropertyName ) )
+                pFound = &row;
+        }
+        return pFound;
     }
 
     void Widget::onTextRevisionChanged()
@@ -380,6 +412,12 @@ namespace sw
         UIScreen* pScreen = _pTree != nullptr ? _pTree->getScreen() : nullptr;
         if ( pScreen != nullptr )
             pScreen->onWidgetValueEdited( *this, propertyName );
+    }
+
+    UISubsystem* Widget::findUISubsystem() const
+    {
+        const UIScreen* const pScreen = _pTree != nullptr ? _pTree->getScreen() : nullptr;
+        return pScreen != nullptr ? pScreen->getUISystem() : nullptr;
     }
 
     uint32 Widget::computeTreeDepth() const

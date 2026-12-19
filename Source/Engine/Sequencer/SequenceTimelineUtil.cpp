@@ -32,6 +32,20 @@ namespace sw
     {
         struct SequenceTimelineUtilInternal
         {
+            /** @brief 항목 @p item 의 구간 처리기에 넘길 문맥을 채웁니다(구간 갱신 · 정리가 함께 쓴다). */
+            static SequenceSpanContext makeSpanContext( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceTrackItem& item, GameObject* pTarget,
+                                                        SequenceSpanState& state, float32 framesPerSecond, float32 playRate, int32 frame )
+            {
+                SequenceSpanContext context( framesPerSecond, playRate );
+                context._pManager = pManager;
+                context._pAsset   = &asset;
+                context._pItem    = &item;
+                context._pTarget  = pTarget;
+                context._pState   = &state;
+                context._frame    = frame;
+                return context;
+            }
+
             /** @brief 구간 동안 대상의 활성 상태를 정하는 종류인지 반환합니다. 표에 없는 종류는 아무것도 하지 않습니다. */
             static bool affectsTarget( const SequenceTrackItem& item )
             {
@@ -135,21 +149,21 @@ namespace sw
 
             static void writeLens( CameraComponent& camera, const float64* pArrValue, const bool* pArrKeyed )
             {
-                if ( isChannelKeyed( pArrKeyed, 0 ) )
-                    camera.setFieldOfViewY( static_cast<float32>( pArrValue[0] ) ); // 범위 밖이면 카메라가 거절한다(파일 검사가 키를 먼저 본다)
+                if ( isChannelKeyed( pArrKeyed, kSequenceLensFieldOfView ) )
+                    camera.setFieldOfViewY( static_cast<float32>( pArrValue[kSequenceLensFieldOfView] ) ); // 범위 밖이면 카메라가 거절한다(파일 검사가 키를 먼저 본다)
                 CameraDepthOfFieldValues lens = camera.getDepthOfField();
-                if ( isChannelKeyed( pArrKeyed, 1 ) )
-                    lens._focusDistance = MathUtil::max( static_cast<float32>( pArrValue[1] ), 0.0f );
-                if ( isChannelKeyed( pArrKeyed, 2 ) )
-                    lens._aperture = MathUtil::max( static_cast<float32>( pArrValue[2] ), 0.0f );
-                if ( isChannelKeyed( pArrKeyed, 1 ) || isChannelKeyed( pArrKeyed, 2 ) )
+                if ( isChannelKeyed( pArrKeyed, kSequenceLensFocusDistance ) )
+                    lens._focusDistance = MathUtil::max( static_cast<float32>( pArrValue[kSequenceLensFocusDistance] ), 0.0f );
+                if ( isChannelKeyed( pArrKeyed, kSequenceLensAperture ) )
+                    lens._aperture = MathUtil::max( static_cast<float32>( pArrValue[kSequenceLensAperture] ), 0.0f );
+                if ( isChannelKeyed( pArrKeyed, kSequenceLensFocusDistance ) || isChannelKeyed( pArrKeyed, kSequenceLensAperture ) )
                     camera.setDepthOfField( lens );
                 float2 shift = camera.getLensShift();
-                if ( isChannelKeyed( pArrKeyed, 3 ) )
-                    shift._x = static_cast<float32>( pArrValue[3] );
-                if ( isChannelKeyed( pArrKeyed, 4 ) )
-                    shift._y = static_cast<float32>( pArrValue[4] );
-                if ( isChannelKeyed( pArrKeyed, 3 ) || isChannelKeyed( pArrKeyed, 4 ) )
+                if ( isChannelKeyed( pArrKeyed, kSequenceLensShiftX ) )
+                    shift._x = static_cast<float32>( pArrValue[kSequenceLensShiftX] );
+                if ( isChannelKeyed( pArrKeyed, kSequenceLensShiftY ) )
+                    shift._y = static_cast<float32>( pArrValue[kSequenceLensShiftY] );
+                if ( isChannelKeyed( pArrKeyed, kSequenceLensShiftX ) || isChannelKeyed( pArrKeyed, kSequenceLensShiftY ) )
                     camera.setLensShift( shift );
             }
 
@@ -277,16 +291,8 @@ namespace sw
             const bool  bInWindow   = windowStart <= frame && frame <= item._end;
             const bool  bShown      = item.containsFrame( frame );
 
-            size_t spawnedIndex = inoutListSpawned.size();
-            for ( size_t index = 0; index < inoutListSpawned.size(); ++index )
-            {
-                if ( inoutListSpawned[index]._itemIndex == itemIndex )
-                {
-                    spawnedIndex = index;
-                    break;
-                }
-            }
-            const bool bSpawned = spawnedIndex < inoutListSpawned.size();
+            const size_t spawnedIndex = VectorUtil::findIndexBy<&SequenceSpawnedObject::_itemIndex>( inoutListSpawned, itemIndex ).value_or( inoutListSpawned.size() );
+            const bool   bSpawned     = spawnedIndex < inoutListSpawned.size();
 
             if ( bInWindow == false )
             {
@@ -514,11 +520,11 @@ namespace sw
                 const CameraComponent* pCamera = pTarget->getComponent<CameraComponent>();
                 if ( pCamera == nullptr )
                     return false;
-                pOutArrValue[0] = pCamera->getFieldOfViewY();
-                pOutArrValue[1] = pCamera->getDepthOfField()._focusDistance;
-                pOutArrValue[2] = pCamera->getDepthOfField()._aperture;
-                pOutArrValue[3] = pCamera->getLensShift()._x;
-                pOutArrValue[4] = pCamera->getLensShift()._y;
+                pOutArrValue[kSequenceLensFieldOfView]   = pCamera->getFieldOfViewY();
+                pOutArrValue[kSequenceLensFocusDistance] = pCamera->getDepthOfField()._focusDistance;
+                pOutArrValue[kSequenceLensAperture]      = pCamera->getDepthOfField()._aperture;
+                pOutArrValue[kSequenceLensShiftX]        = pCamera->getLensShift()._x;
+                pOutArrValue[kSequenceLensShiftY]        = pCamera->getLensShift()._y;
                 return true;
             }
             case SequenceTrackKind::Property:
@@ -624,13 +630,8 @@ namespace sw
                 inoutListSpan.emplace_back( itemIndex );
                 pState = &inoutListSpan.back();
             }
-            SequenceSpanContext context( framesPerSecond, playRate );
-            context._pManager = pManager;
-            context._pAsset   = &asset;
-            context._pItem    = &item;
-            context._pTarget  = pTarget;
-            context._pState   = pState;
-            context._frame    = frame;
+            const SequenceSpanContext context =
+                SequenceTimelineUtilInternal::makeSpanContext( pManager, asset, item, pTarget, *pState, framesPerSecond, playRate, frame );
             if ( bInside && bWas == false )
             {
                 pState->_bInside = SW_TRUE;
@@ -663,14 +664,8 @@ namespace sw
             const bool                  bHasLeave = pInfo != nullptr && pInfo->_pSpanHandler != nullptr && pInfo->_pSpanHandler->_pLeave != nullptr;
             if ( bHasLeave == false )
                 continue;
-            SequenceSpanContext context( framesPerSecond, playRate );
-            context._pManager = pManager;
-            context._pAsset   = &asset;
-            context._pItem    = &item;
-            context._pTarget  = findTarget( pManager, bindings, item._binding );
-            context._pState   = &state;
-            context._frame    = item._end + 1;
-            pInfo->_pSpanHandler->_pLeave( context );
+            pInfo->_pSpanHandler->_pLeave( SequenceTimelineUtilInternal::makeSpanContext( pManager, asset, item, findTarget( pManager, bindings, item._binding ), state,
+                                                                                          framesPerSecond, playRate, item._end + 1 ) );
         }
         inoutListSpan.clear();
     }

@@ -543,8 +543,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "VFXComponent.VFXEmitterSimulatesGPU", "VFX '%#': emitter '%#' simulates on the GPU but material '%#' is not opaque - GPU mesh particles need an opaque material; the emitter is not drawn",
                                  _effectPath.c_str(), def._name, def._mesh._materialPath.c_str() );
-                meshEmitter._material->release();
-                meshEmitter._material.reset();
+                meshEmitter._material.reset(); // 소멸자가 머티리얼을 놓는다
                 continue;
             }
             meshEmitter._meshRadius = AABB{ mesh->getLocalBoundsMin(), mesh->getLocalBoundsMax() }.getOriginRadius(); // 크기 1 기준 항목 바운드
@@ -581,19 +580,14 @@ namespace sw
     bool VFXComponent::updateMeshArrival( Component& component, GameSeconds /*deltaTime*/ )
     {
         // 이 함수를 거는 것은 VFX 컴포넌트 자신뿐이다(`rebuildMeshEmitters`).
-        VFXComponent& self = static_cast<VFXComponent&>( component );
-        for ( const MeshHandle& load : self._listMeshLoad )
-        {
-            if ( load.isLoading() )
-                return true;
-        }
+        VFXComponent& self         = static_cast<VFXComponent&>( component );
+        const auto    isAnyLoading = [&self]()
+        { return VectorUtil::containsIf( self._listMeshLoad, []( const MeshHandle& load )
+          { return load.isLoading(); } ); };
+        if ( isAnyLoading() )
+            return true;
         self.rebuildMeshEmitters();
-        for ( const MeshHandle& load : self._listMeshLoad )
-        {
-            if ( load.isLoading() )
-                return true;
-        }
-        return false;
+        return isAnyLoading();
     }
 
     void VFXComponent::releaseMeshEmitters()
@@ -602,8 +596,6 @@ namespace sw
         for ( MeshEmitter& meshEmitter : _listMeshEmitter )
         {
             meshEmitter._batch.reset();
-            if ( meshEmitter._material != nullptr )
-                meshEmitter._material->release();
             meshEmitter._material.reset();
         }
         _listMeshEmitter.clear();

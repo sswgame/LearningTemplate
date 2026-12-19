@@ -21,8 +21,6 @@ namespace sw
         struct LinuxSplashThreadInternal
         {
             static constexpr int32 kNoFileDescriptor = -1;
-            static constexpr uint8 kStartReady       = 1u << 0;
-            static constexpr uint8 kStartFailed      = 1u << 1;
             static constexpr int   kWaitForever      = -1; ///< poll 시간 제한 없음. 깨우기는 eventfd 가 한다
 
             static uint8 toBit( LinuxSplashWakeReason wake ) { return static_cast<uint8>( wake ); }
@@ -35,6 +33,24 @@ namespace sw
             }
         };
     } // namespace
+
+    LinuxSplashFrame LinuxSplashFrame::capture( const SplashWindow& splash, const utf8* pTitle )
+    {
+        LinuxSplashFrame frame;
+        frame._title           = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
+        frame._listScaledPixel = splash.createScaledImage(); // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open`) — 없으면 글과 진행 막대만 그린다
+        frame._width           = splash.getWidth();
+        frame._height          = splash.getHeight();
+        return frame;
+    }
+
+    LinuxSplashChannel::PaintState LinuxSplashChannel::PaintState::capture( const SplashWindow& splash )
+    {
+        PaintState state;
+        state._status   = splash.getStatus();
+        state._progress = splash.getProgress();
+        return state;
+    }
 
     LinuxSplashChannel::LinuxSplashChannel()
         : _wakeFD{ ::eventfd( 0, EFD_CLOEXEC | EFD_NONBLOCK ) }
@@ -65,42 +81,20 @@ namespace sw
 
     bool LinuxSplashChannel::waitUntilReported( Duration timeout, bool& outReady )
     {
-        using Internal = LinuxSplashThreadInternal;
-        bool bReported = false;
-        {
-            UniqueLock<mutex> lock{ _mutex };
-            bReported = _readyCondition.wait_for( lock, timeout.toChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
-            { return _startMask != 0; } );
-            if ( bReported == false )
-            {
-                _startMask = Internal::kStartFailed;                            // 본문이 뒤늦게 `markReady` 해도 바뀌지 않는다
-                _requestMask |= Internal::toBit( LinuxSplashWakeReason::Quit ); // 창 시스템 호출에서 돌아온 본문이 첫 `waitForEvents` 에 끝난다
-            }
-            outReady = ( _startMask & Internal::kStartReady ) != 0;
-        }
+        const bool bReported = _startup.waitUntilReported( timeout, outReady );
         if ( bReported == false )
-            Internal::signal( _wakeFD );
+            request( LinuxSplashWakeReason::Quit, nullptr ); // 창 시스템 호출에서 돌아온 본문이 첫 `waitForEvents` 에 끝난다
         return bReported;
     }
 
     void LinuxSplashChannel::markReady()
     {
-        {
-            const ScopedLock<mutex> lock{ _mutex };
-            if ( _startMask == 0 )
-                _startMask = LinuxSplashThreadInternal::kStartReady;
-        }
-        _readyCondition.notify_all();
+        (void)_startup.markReady(); // 시한을 넘긴 뒤면 `Quit` 이 이미 적혀 있어 본문이 첫 `waitForEvents` 에 끝난다
     }
 
     void LinuxSplashChannel::markFailed()
     {
-        {
-            const ScopedLock<mutex> lock{ _mutex };
-            if ( _startMask == 0 )
-                _startMask = LinuxSplashThreadInternal::kStartFailed;
-        }
-        _readyCondition.notify_all();
+        _startup.markFailed();
     }
 
     uint8 LinuxSplashChannel::waitForEvents( int32 connectionFD, PaintState& outState )
@@ -166,33 +160,11 @@ namespace sw
         pChannel->markFailed(); // 본문이 어느 쪽도 알리지 않고 돌아왔으면 `start` 가 시한까지 기다리지 않게 한다(이미 알렸으면 바꾸지 않는다)
     }
 
-    bool LinuxSplashThread::startSplash( const SplashWindow& splash, const utf8* pTitle, FrameRunFunction pfnRun, Duration readyTimeout )
-    {
-        LinuxSplashFrame frame;
-        frame._title           = StringUtil::isNullOrEmpty( pTitle ) ? string( "SW Engine" ) : string( pTitle );
-        frame._listScaledPixel = splash.createScaledImage();
-        frame._width           = splash.getWidth();
-        frame._height          = splash.getHeight();
-        PaintState initialState;
-        initialState._status   = splash.getStatus();
-        initialState._progress = splash.getProgress();
-        return start( [pfnRun, frame]( LinuxSplashChannel& channel )
-        { pfnRun( channel, frame ); }, initialState, readyTimeout );
-    }
-
     void LinuxSplashThread::requestRedraw( const PaintState& state )
     {
         if ( _pChannel == nullptr )
             return;
         _pChannel->request( LinuxSplashWakeReason::Redraw, &state );
-    }
-
-    void LinuxSplashThread::requestRedraw( const SplashWindow& splash )
-    {
-        PaintState state;
-        state._status   = splash.getStatus();
-        state._progress = splash.getProgress();
-        requestRedraw( state );
     }
 
     void LinuxSplashThread::stop()

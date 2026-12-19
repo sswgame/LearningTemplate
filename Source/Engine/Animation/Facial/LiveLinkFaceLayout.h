@@ -43,7 +43,7 @@ namespace sw
 
         /** @brief 채널이 있고, 이름이 비지 않고 겹치지 않는지 봅니다. 어긋나면 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;
-        /** @brief 채널 번호입니다. 없으면 -1 입니다. */
+        /** @brief 채널 번호입니다. 없으면 비어 있습니다. */
         optional<uint32> findChannelIndex( const hashed_string& channel ) const;
     };
 } // namespace sw
@@ -93,7 +93,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".livelinkface.xml", AssetSuffixRole::Plain },
         };
-        /** @brief 이 에셋 종류입니다(등록은 `LiveLinkFace.cpp` 의 `SW_ASSET_TYPE`). */
+        /** @brief 이 에셋 종류입니다(등록은 `LiveLinkFaceLayout.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType{ "LiveLinkFaceMapping", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( Tooltip = "Packet layout this mapping reads (LiveLinkFaceLayout, e.g. engine/animation/livelinkface.xml) - required" )

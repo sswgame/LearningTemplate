@@ -2,6 +2,7 @@
 
 #include "Engine/Input/Windows/XInputGamepadBackend.h"
 
+#include "Core/Base/EnumUtil.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Container/map.h"
 #include "Core/Math/MathUtil.h"
@@ -64,6 +65,30 @@ namespace sw
                 static const PFN_XInputGetBatteryInformation s_pfn = reinterpret_cast<PFN_XInputGetBatteryInformation>( findXInputProc( "XInputGetBatteryInformation" ) );
                 return s_pfn;
             }
+
+            /** @brief XInput 버튼 비트와 엔진 버튼의 짝입니다. */
+            struct ButtonBit
+            {
+                WORD          _platformBit;
+                GamepadButton _button;
+            };
+
+            static constexpr ButtonBit kArrButtonBit[] = {
+                {             XINPUT_GAMEPAD_A,             GamepadButton::A},
+                {             XINPUT_GAMEPAD_B,             GamepadButton::B},
+                {             XINPUT_GAMEPAD_X,             GamepadButton::X},
+                {             XINPUT_GAMEPAD_Y,             GamepadButton::Y},
+                {       XINPUT_GAMEPAD_DPAD_UP,        GamepadButton::DPadUp},
+                {     XINPUT_GAMEPAD_DPAD_DOWN,      GamepadButton::DPadDown},
+                {     XINPUT_GAMEPAD_DPAD_LEFT,      GamepadButton::DPadLeft},
+                {    XINPUT_GAMEPAD_DPAD_RIGHT,     GamepadButton::DPadRight},
+                {         XINPUT_GAMEPAD_START,         GamepadButton::Start},
+                {          XINPUT_GAMEPAD_BACK,          GamepadButton::Back},
+                { XINPUT_GAMEPAD_LEFT_SHOULDER,  GamepadButton::LeftShoulder},
+                {XINPUT_GAMEPAD_RIGHT_SHOULDER, GamepadButton::RightShoulder},
+                {    XINPUT_GAMEPAD_LEFT_THUMB,     GamepadButton::LeftThumb},
+                {   XINPUT_GAMEPAD_RIGHT_THUMB,    GamepadButton::RightThumb},
+            };
         };
     } // namespace
 } // namespace sw
@@ -79,7 +104,7 @@ namespace sw
     void XInputGamepadBackend::poll( GamepadDevice& pad, float32 deltaTime )
     {
         // 직전 버튼 값은 GamepadDevice::onFrameBegin() 이 poll() 을 부르기 직전에 이미 갱신한다.
-        if ( pad.isHardwareConnected() == false && _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, kReconnectInterval, true ) == false )
+        if ( pad.isHardwareConnected() == false && _reconnectTimer.updateRepeat( RealSeconds{ deltaTime }, Duration::fromSeconds( kReconnectIntervalSeconds ), true ) == false )
             return;
 
         // 함수를 찾지 못했거나 호출이 실패하면 끊긴 패드다(패드가 버튼 · 스틱 · 트리거를 비우고, 이번에 끊겼으면 알린다).
@@ -92,47 +117,25 @@ namespace sw
         }
 
         pad.setHardwareConnected( true );
-        _reconnectTimer.start( kReconnectInterval ); // 끊기면 한 간격 뒤에 다시 묻는다
+        _reconnectTimer.start( Duration::fromSeconds( kReconnectIntervalSeconds ) ); // 끊기면 한 간격 뒤에 다시 묻는다
 
         const WORD buttons = state.Gamepad.wButtons;
         uint32     mask    = 0;
-        if ( ( buttons & XINPUT_GAMEPAD_A ) != 0 )
-            mask |= ( 1u << static_cast<uint32>( GamepadButton::A ) );
-        if ( ( buttons & XINPUT_GAMEPAD_B ) != 0 )
-            mask |= ( 1u << static_cast<uint32>( GamepadButton::B ) );
-        if ( ( buttons & XINPUT_GAMEPAD_X ) != 0 )
-            mask |= ( 1u << static_cast<uint32>( GamepadButton::X ) );
-        if ( ( buttons & XINPUT_GAMEPAD_Y ) != 0 )
-            mask |= ( 1u << static_cast<uint32>( GamepadButton::Y ) );
-        if ( ( buttons & XINPUT_GAMEPAD_DPAD_UP ) != 0 )
-            mask |= ( 1u << static_cast<uint32>( GamepadButton::DPadUp ) );
-        if ( ( buttons & XINPUT_GAMEPAD_DPAD_DOWN ) != 0 )
-            mask |= ( 1u << static_cast<uint32>( GamepadButton::DPadDown ) );
-        if ( ( buttons & XINPUT_GAMEPAD_DPAD_LEFT ) != 0 )
-            mask |= ( 1u << static_cast<uint32>( GamepadButton::DPadLeft ) );
-        if ( ( buttons & XINPUT_GAMEPAD_DPAD_RIGHT ) != 0 )
-            mask |= ( 1u << static_cast<uint32>( GamepadButton::DPadRight ) );
-        if ( ( buttons & XINPUT_GAMEPAD_START ) != 0 )
-            mask |= ( 1u << static_cast<uint32>( GamepadButton::Start ) );
-        if ( ( buttons & XINPUT_GAMEPAD_BACK ) != 0 )
-            mask |= ( 1u << static_cast<uint32>( GamepadButton::Back ) );
-        if ( ( buttons & XINPUT_GAMEPAD_LEFT_SHOULDER ) != 0 )
-            mask |= ( 1u << static_cast<uint32>( GamepadButton::LeftShoulder ) );
-        if ( ( buttons & XINPUT_GAMEPAD_RIGHT_SHOULDER ) != 0 )
-            mask |= ( 1u << static_cast<uint32>( GamepadButton::RightShoulder ) );
-        if ( ( buttons & XINPUT_GAMEPAD_LEFT_THUMB ) != 0 )
-            mask |= ( 1u << static_cast<uint32>( GamepadButton::LeftThumb ) );
-        if ( ( buttons & XINPUT_GAMEPAD_RIGHT_THUMB ) != 0 )
-            mask |= ( 1u << static_cast<uint32>( GamepadButton::RightThumb ) );
+        for ( const XInputGamepadBackendInternal::ButtonBit& entry : XInputGamepadBackendInternal::kArrButtonBit )
+        {
+            if ( ( buttons & entry._platformBit ) != 0 )
+                mask |= EnumUtil::bit<uint32>( entry._button );
+        }
         pad.setButtonMask( mask );
 
         // 스틱 축(0 ~ 3)은 데드존 없이 그대로 둔다. 트리거는 `setAxis`(4, 5)를 거쳐 데드존을 적용한다 — 리눅스 조이스틱, 원시 이벤트, 에디터 시뮬레이터와 같은 경로다.
-        pad.setAxis( 0, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbLX ) / 32767.0f, -1.0f, 1.0f ) );
-        pad.setAxis( 1, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbLY ) / 32767.0f, -1.0f, 1.0f ) );
-        pad.setAxis( 2, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbRX ) / 32767.0f, -1.0f, 1.0f ) );
-        pad.setAxis( 3, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbRY ) / 32767.0f, -1.0f, 1.0f ) );
-        pad.setAxis( 4, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bLeftTrigger ) ).toFloat() );
-        pad.setAxis( 5, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bRightTrigger ) ).toFloat() );
+        using Axis = GamepadDevice::Axis;
+        pad.setAxis( Axis::LeftX, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbLX ) / 32767.0f, -1.0f, 1.0f ) );
+        pad.setAxis( Axis::LeftY, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbLY ) / 32767.0f, -1.0f, 1.0f ) );
+        pad.setAxis( Axis::RightX, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbRX ) / 32767.0f, -1.0f, 1.0f ) );
+        pad.setAxis( Axis::RightY, MathUtil::clamp( static_cast<float32>( state.Gamepad.sThumbRY ) / 32767.0f, -1.0f, 1.0f ) );
+        pad.setAxis( Axis::LeftTrigger, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bLeftTrigger ) ).toFloat() );
+        pad.setAxis( Axis::RightTrigger, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bRightTrigger ) ).toFloat() );
     }
 
     bool XInputGamepadBackend::setVibration( float32 leftMotor, float32 rightMotor )

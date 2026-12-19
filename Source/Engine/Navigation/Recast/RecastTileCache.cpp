@@ -2,14 +2,16 @@
 
 #include "Engine/Navigation/Recast/RecastTileCache.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Navigation/NavMeshSettings.h"
 #include "Engine/Navigation/Recast/RecastUtil.h"
 
-#include <cstring>
 #include <recastnavigation/DetourAlloc.h>
 #include <recastnavigation/DetourNavMesh.h>
 #include <recastnavigation/DetourNavMeshBuilder.h>
@@ -41,24 +43,11 @@ namespace sw
                 return true;
             }
 
-            /** @brief 바이트 끝에 값 하나를 붙입니다(리틀 엔디언 — 같은 기계의 쿠킹 · 실행이 읽는다). */
-            template <typename T>
-            static void writeValue( vector<uint8>& outBytes, const T& value )
+            /** @brief 타일 자리 (@p tileX, @p tileZ) 의 묶음입니다. 없으면 nullptr 입니다. */
+            static const NavTileData* findPack( const vector<NavTileData>& listPack, int32 tileX, int32 tileZ )
             {
-                const size_t offset = outBytes.size();
-                outBytes.resize( offset + sizeof( T ) );
-                std::memcpy( outBytes.data() + offset, &value, sizeof( T ) );
-            }
-
-            /** @brief 읽는 자리에서 값 하나를 꺼냅니다. 모자라면 false 입니다. */
-            template <typename T>
-            [[nodiscard]] static bool readValue( const vector<uint8>& bytes, size_t& ioOffset, T& outValue )
-            {
-                if ( bytes.size() < ioOffset + sizeof( T ) )
-                    return false;
-                std::memcpy( &outValue, bytes.data() + ioOffset, sizeof( T ) );
-                ioOffset += sizeof( T );
-                return true;
+                return VectorUtil::findIf( listPack, [tileX, tileZ]( const NavTileData& pack )
+                { return pack.isAt( tileX, tileZ ); } );
             }
 
             /** @brief 층 묶음 하나를 풀어 낸 것입니다 — 층 바이트(가리키기만 한다)와 링크입니다. */
@@ -73,39 +62,38 @@ namespace sw
             [[nodiscard]] static bool parsePack( const vector<uint8>& bytes, ParsedPack& outPack )
             {
                 outPack = ParsedPack{};
-                size_t     offset{ 0 };
-                uint32     magic{ 0 };
-                uint32     version{ 0 };
-                uint32     layerCount{ 0 };
-                const bool bHeaderRead = readValue( bytes, offset, magic ) && readValue( bytes, offset, version ) && readValue( bytes, offset, layerCount );
-                if ( bHeaderRead == false )
+                // 값은 호스트 바이트 그대로다 — 같은 기계의 쿠킹 · 실행이 읽는다.
+                ByteReader   reader{ bytes.data(), bytes.size() };
+                const uint32 magic      = reader.readPod<uint32>();
+                const uint32 version    = reader.readPod<uint32>();
+                const uint32 layerCount = reader.readPod<uint32>();
+                if ( reader.hasFailed() )
                     return false;
-                const bool bWrongHeader = kPackFormat.check( magic, version ).has_value() == false || layerCount > RecastTileCache::kMaxLayerCount;
+                const bool bWrongHeader = kPackFormat.check( magic, version ).has_value() == false || layerCount > NavigationConstant::kMaxCacheLayerCount;
                 if ( bWrongHeader )
                     return false;
                 for ( uint32 layerIndex = 0; layerIndex < layerCount; ++layerIndex )
                 {
-                    uint32 layerSize{ 0 };
-                    if ( readValue( bytes, offset, layerSize ) == false || bytes.size() < offset + layerSize )
+                    const uint32       layerSize = reader.readPod<uint32>();
+                    const uint8* const pLayer    = reader.readView( layerSize );
+                    if ( reader.hasFailed() )
                         return false;
-                    outPack._listLayer.push_back( bytes.data() + offset );
+                    outPack._listLayer.push_back( pLayer );
                     outPack._listLayerSize.push_back( static_cast<int32>( layerSize ) );
-                    offset += layerSize;
                 }
-                uint32 linkCount{ 0 };
-                if ( readValue( bytes, offset, linkCount ) == false )
-                    return false;
-                for ( uint32 linkIndex = 0; linkIndex < linkCount; ++linkIndex )
+                const uint32 linkCount = reader.readPod<uint32>();
+                for ( uint32 linkIndex = 0; linkIndex < linkCount && reader.hasFailed() == false; ++linkIndex )
                 {
                     NavOffMeshLink link;
-                    const bool     bRead = readValue( bytes, offset, link._start ) && readValue( bytes, offset, link._end ) && readValue( bytes, offset, link._radius ) &&
-                                       readValue( bytes, offset, link._userID ) && readValue( bytes, offset, link._area ) &&
-                                       readValue( bytes, offset, link._bBidirectional );
-                    if ( bRead == false )
-                        return false;
+                    link._start          = reader.readPod<decltype( link._start )>();
+                    link._end            = reader.readPod<decltype( link._end )>();
+                    link._radius         = reader.readPod<decltype( link._radius )>();
+                    link._userID         = reader.readPod<decltype( link._userID )>();
+                    link._area           = reader.readPod<decltype( link._area )>();
+                    link._bBidirectional = reader.readPod<decltype( link._bBidirectional )>();
                     outPack._listLink.push_back( link );
                 }
-                return offset == bytes.size();
+                return reader.isFullyRead();
             }
         };
 
@@ -118,7 +106,7 @@ namespace sw
             {
                 if ( bufferSize > maxCompressedSize )
                     return DT_FAILURE | DT_BUFFER_TOO_SMALL;
-                std::memcpy( pCompressed, pBuffer, static_cast<size_t>( bufferSize ) );
+                Memory::copy( pCompressed, pBuffer, static_cast<size_t>( bufferSize ) );
                 *pCompressedSize = bufferSize;
                 return DT_SUCCESS;
             }
@@ -127,7 +115,7 @@ namespace sw
             {
                 if ( compressedSize > maxBufferSize )
                     return DT_FAILURE | DT_BUFFER_TOO_SMALL;
-                std::memcpy( pBuffer, pCompressed, static_cast<size_t>( compressedSize ) );
+                Memory::copy( pBuffer, pCompressed, static_cast<size_t>( compressedSize ) );
                 *pBufferSize = compressedSize;
                 return DT_SUCCESS;
             }
@@ -164,57 +152,19 @@ namespace sw
         struct RecastTileCacheMeshProcess final : public dtTileCacheMeshProcess
         {
             const vector<NavTileData>* _pListPack{ nullptr };
-            vector<float32>            _listLinkVertex;
-            vector<float32>            _listLinkRadius;
-            vector<uint16>             _listLinkFlag;
-            vector<uint8>              _listLinkArea;
-            vector<uint8>              _listLinkDirection;
-            vector<uint32>             _listLinkUserID;
+            RecastLinkArrays           _links; ///< 짓기 인자가 가리키는 배열이라 `process` 뒤에도 살아 있어야 한다
 
             void process( dtNavMeshCreateParams* pParams, uint8* pPolyAreas, uint16* pPolyFlags ) override
             {
-                for ( int32 polyIndex = 0; polyIndex < pParams->polyCount; ++polyIndex )
-                {
-                    pPolyFlags[polyIndex] = RecastUtil::toPolyFlags( pPolyAreas[polyIndex] );
-                }
-                _listLinkVertex.clear();
-                _listLinkRadius.clear();
-                _listLinkFlag.clear();
-                _listLinkArea.clear();
-                _listLinkDirection.clear();
-                _listLinkUserID.clear();
+                RecastUtil::applyPolyFlags( pPolyAreas, pPolyFlags, pParams->polyCount );
                 // 링크는 그 타일의 첫 층에만 싣는다 — 층마다 실으면 같은 링크가 겹친다. 끝은 이웃 타일이 끼워질 때 연결된다.
-                const NavTileData* pPack = nullptr;
-                for ( const NavTileData& pack : *_pListPack )
-                {
-                    if ( pack._tileX == pParams->tileX && pack._tileZ == pParams->tileY )
-                        pPack = &pack;
-                }
+                const NavTileData*                  pPack = RecastTileCacheInternal::findPack( *_pListPack, pParams->tileX, pParams->tileY );
                 RecastTileCacheInternal::ParsedPack parsed;
                 const bool                          bLinksHere = pParams->tileLayer == 0 && pPack != nullptr && RecastTileCacheInternal::parsePack( pPack->_bytes, parsed );
-                if ( bLinksHere )
-                {
-                    for ( const NavOffMeshLink& link : parsed._listLink )
-                    {
-                        const uint8 recastArea = RecastUtil::toRecastArea( link._area );
-                        for ( const float3* pPoint : { &link._start, &link._end } )
-                        {
-                            _listLinkVertex.insert( _listLinkVertex.end(), { pPoint->_x, pPoint->_y, pPoint->_z } );
-                        }
-                        _listLinkRadius.push_back( link._radius );
-                        _listLinkArea.push_back( recastArea );
-                        _listLinkFlag.push_back( RecastUtil::toPolyFlags( recastArea ) );
-                        _listLinkDirection.push_back( link._bBidirectional == SW_TRUE ? static_cast<uint8>( DT_OFFMESH_CON_BIDIR ) : static_cast<uint8>( 0 ) );
-                        _listLinkUserID.push_back( link._userID );
-                    }
-                }
-                pParams->offMeshConVerts  = _listLinkVertex.data();
-                pParams->offMeshConRad    = _listLinkRadius.data();
-                pParams->offMeshConFlags  = _listLinkFlag.data();
-                pParams->offMeshConAreas  = _listLinkArea.data();
-                pParams->offMeshConDir    = _listLinkDirection.data();
-                pParams->offMeshConUserID = _listLinkUserID.data();
-                pParams->offMeshConCount  = static_cast<int32>( _listLinkRadius.size() );
+                if ( bLinksHere == false )
+                    parsed._listLink.clear(); // 읽다 만 팩이 반쯤 채웠을 수 있다
+                _links.assign( parsed._listLink );
+                _links.applyTo( *pParams );
             }
         };
     } // namespace
@@ -245,7 +195,7 @@ namespace sw
         shutdown();
     }
 
-    bool RecastTileCache::initialize( const NavAgentTypeDef& agentType, const NavTileGrid& grid, float32 minY, float32 maxY )
+    bool RecastTileCache::initialize( const NavAgentTypeDef& agentType, const NavTileGrid& grid, float32 minY )
     {
         shutdown();
         dtTileCacheParams params{};
@@ -260,15 +210,14 @@ namespace sw
         params.walkableRadius         = agentType._radius;
         params.walkableClimb          = agentType._maxClimb;
         params.maxSimplificationError = agentType._maxEdgeError;
-        params.maxTiles               = grid.getTileCount() * static_cast<int32>( kMaxLayerCount );
+        params.maxTiles               = grid.getTileCount() * static_cast<int32>( NavigationConstant::kMaxCacheLayerCount );
         params.maxObstacles           = static_cast<int32>( agentType._maxCacheObstacleCount );
-        (void)maxY; // 층은 자기 높이 범위를 들고 있다 — 캐시는 원점의 높이만 안다
-        _pTileCache = dtAllocTileCache();
+        _pTileCache                   = dtAllocTileCache();
         if ( _pTileCache == nullptr ||
              dtStatusFailed( _pTileCache->init( &params, &_pParts->_allocator, &_pParts->_compressor, &_pParts->_meshProcess ) ) )
         {
             SW_LOG_ERROR_ID( "RecastTileCache.NavmeshTileCacheCould", "Navmesh '%#' tile cache could not be initialized (%# tiles x %# layers, %# obstacles)", agentType._name.c_str(), grid.getTileCount(),
-                             kMaxLayerCount, agentType._maxCacheObstacleCount );
+                             NavigationConstant::kMaxCacheLayerCount, agentType._maxCacheObstacleCount );
             shutdown();
             return false;
         }
@@ -297,9 +246,9 @@ namespace sw
             rcFreeHeightfieldLayerSet( pLayerSet );
             return false;
         }
-        const int32 layerCount = MathUtil::min( pLayerSet->nlayers, static_cast<int32>( kMaxLayerCount ) );
-        if ( pLayerSet->nlayers > static_cast<int32>( kMaxLayerCount ) )
-            SW_LOG_WARNING_ID( "RecastTileCache.NavTileHeightLayers", "Nav tile (%#, %#) has %# height layers - only the lowest %# are kept", tileX, tileZ, pLayerSet->nlayers, kMaxLayerCount );
+        const int32 layerCount = MathUtil::min( pLayerSet->nlayers, static_cast<int32>( NavigationConstant::kMaxCacheLayerCount ) );
+        if ( pLayerSet->nlayers > static_cast<int32>( NavigationConstant::kMaxCacheLayerCount ) )
+            SW_LOG_WARNING_ID( "RecastTileCache.NavTileHeightLayers", "Nav tile (%#, %#) has %# height layers - only the lowest %# are kept", tileX, tileZ, pLayerSet->nlayers, NavigationConstant::kMaxCacheLayerCount );
         if ( layerCount == 0 )
         {
             rcFreeHeightfieldLayerSet( pLayerSet );
@@ -308,7 +257,8 @@ namespace sw
 
         RecastTileCacheStoreCompressor compressor;
         Internal::kPackFormat.write( outBytes );
-        Internal::writeValue( outBytes, static_cast<uint32>( layerCount ) );
+        ByteWriter writer{ outBytes };
+        writer.writePod( static_cast<uint32>( layerCount ) );
         bool bBuilt = true;
         for ( int32 layerIndex = 0; layerIndex < layerCount && bBuilt; ++layerIndex )
         {
@@ -343,8 +293,8 @@ namespace sw
                 bBuilt = false;
                 break;
             }
-            Internal::writeValue( outBytes, static_cast<uint32>( dataSize ) );
-            outBytes.insert( outBytes.end(), pData, pData + dataSize );
+            writer.writePod( static_cast<uint32>( dataSize ) );
+            writer.writeBytes( pData, static_cast<size_t>( dataSize ) );
             dtFree( pData );
         }
         rcFreeHeightfieldLayerSet( pLayerSet );
@@ -353,15 +303,15 @@ namespace sw
             outBytes.clear();
             return false;
         }
-        Internal::writeValue( outBytes, static_cast<uint32>( listLink.size() ) );
+        writer.writePod( static_cast<uint32>( listLink.size() ) );
         for ( const NavOffMeshLink& link : listLink )
         {
-            Internal::writeValue( outBytes, link._start );
-            Internal::writeValue( outBytes, link._end );
-            Internal::writeValue( outBytes, link._radius );
-            Internal::writeValue( outBytes, link._userID );
-            Internal::writeValue( outBytes, link._area );
-            Internal::writeValue( outBytes, link._bBidirectional );
+            writer.writePod( link._start );
+            writer.writePod( link._end );
+            writer.writePod( link._radius );
+            writer.writePod( link._userID );
+            writer.writePod( link._area );
+            writer.writePod( link._bBidirectional );
         }
         return true;
     }
@@ -379,13 +329,11 @@ namespace sw
         }
         // 층 하나가 거절되면 앞 층은 이미 캐시에 들어갔다. 옛 묶음(없으면 빈 묶음)으로 다시 끼워 그 자리를 부르기 전 모양으로 되돌린다.
         NavTileData oldPack{};
-        oldPack._tileX = pack._tileX;
-        oldPack._tileZ = pack._tileZ;
-        for ( const NavTileData& installed : _listPack )
-        {
-            if ( installed._tileX == pack._tileX && installed._tileZ == pack._tileZ )
-                oldPack._bytes = installed._bytes;
-        }
+        oldPack._tileX                = pack._tileX;
+        oldPack._tileZ                = pack._tileZ;
+        const NavTileData* pInstalled = Internal::findPack( _listPack, pack._tileX, pack._tileZ );
+        if ( pInstalled != nullptr )
+            oldPack._bytes = pInstalled->_bytes;
         if ( replacePackAt( pack, navMesh ) )
             return true;
         if ( replacePackAt( oldPack, navMesh ) == false )
@@ -401,27 +349,21 @@ namespace sw
             return false; // `installPack` 이 읽어 본 바이트 · 끼워 둔 묶음이라 닿지 않는다
 
         // 옛것을 뺀다 — 압축 층, 그 자리의 모든 층의 내비메시 타일, 묶음.
-        dtCompressedTileRef arrOldLayer[kMaxLayerCount * 2];
-        const int32         oldLayerCount = _pTileCache->getTilesAt( pack._tileX, pack._tileZ, arrOldLayer, static_cast<int32>( kMaxLayerCount * 2 ) );
+        dtCompressedTileRef arrOldLayer[kTileQueryCapacity];
+        const int32         oldLayerCount = _pTileCache->getTilesAt( pack._tileX, pack._tileZ, arrOldLayer, static_cast<int32>( kTileQueryCapacity ) );
         for ( int32 index = 0; index < oldLayerCount; ++index )
         {
             (void)_pTileCache->removeTile( arrOldLayer[index], nullptr, nullptr ); // 캐시가 들고 있던 데이터를 캐시가 놓는다
         }
         const dtNavMesh* const pConstNavMesh = &navMesh;
-        const dtMeshTile*      arrOldTile[kMaxLayerCount * 2];
-        const int32            oldTileCount = pConstNavMesh->getTilesAt( pack._tileX, pack._tileZ, arrOldTile, static_cast<int32>( kMaxLayerCount * 2 ) );
+        const dtMeshTile*      arrOldTile[kTileQueryCapacity];
+        const int32            oldTileCount = pConstNavMesh->getTilesAt( pack._tileX, pack._tileZ, arrOldTile, static_cast<int32>( kTileQueryCapacity ) );
         for ( int32 index = 0; index < oldTileCount; ++index )
         {
             (void)navMesh.removeTile( pConstNavMesh->getTileRef( arrOldTile[index] ), nullptr, nullptr ); // 방금 찾은 타일의 참조라 실패하지 않는다
         }
-        for ( size_t index = 0; index < _listPack.size(); ++index )
-        {
-            if ( _listPack[index]._tileX != pack._tileX || _listPack[index]._tileZ != pack._tileZ )
-                continue;
-            _listPack[index] = std::move( _listPack.back() );
-            _listPack.pop_back();
-            break;
-        }
+        VectorUtil::removeIf( _listPack, [&pack]( const NavTileData& installed )
+        { return installed.isAt( pack._tileX, pack._tileZ ); } );
         if ( pack._bytes.empty() )
             return true;
 
@@ -432,7 +374,7 @@ namespace sw
             uint8* const pData     = static_cast<uint8*>( dtAlloc( static_cast<size_t>( layerSize ), DT_ALLOC_PERM ) );
             if ( pData == nullptr )
                 return false;
-            std::memcpy( pData, parsed._listLayer[layerIndex], static_cast<size_t>( layerSize ) );
+            Memory::copy( pData, parsed._listLayer[layerIndex], static_cast<size_t>( layerSize ) );
             if ( dtStatusFailed( _pTileCache->addTile( pData, layerSize, DT_COMPRESSEDTILE_FREE_DATA, nullptr ) ) )
             {
                 dtFree( pData );

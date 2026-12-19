@@ -134,12 +134,6 @@ namespace sw
         Component::onEndPlay();
     }
 
-    SceneComponent* SocketBindingComponent::findOwnerScene() const
-    {
-        const GameObject* pOwner = getOwner();
-        return pOwner == nullptr ? nullptr : pOwner->getPrimarySceneComponent();
-    }
-
     const GameObject* SocketBindingComponent::resolveHolder() const
     {
         const GameObjectManager* pManager = _holder.isValid() ? findManager() : nullptr;

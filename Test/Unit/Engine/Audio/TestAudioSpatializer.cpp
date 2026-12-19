@@ -55,21 +55,17 @@ SW_TEST_CASE( AudioSpatialTest, AttenuationCurvesAtDistances )
     SW_EXPECT_NEAR( 0.0f, linear.computeGain( 20.0f ), 1e-6f );
 
     sw::AudioAttenuationDef custom;
-    custom._curve           = sw::AudioAttenuationCurve::Custom;
-    custom._listCustomPoint = {
-        { 0.0f,   0.0f},
-        {10.0f,  -6.0f},
-        {20.0f, -60.0f}
-    };
+    custom._curve = sw::AudioAttenuationCurve::Custom;
+    custom._customCurve.addKey( 0.0f, 0.0f, sw::CurveInterpolation::Linear );
+    custom._customCurve.addKey( 10.0f, -6.0f, sw::CurveInterpolation::Linear );
+    custom._customCurve.addKey( 20.0f, -60.0f, sw::CurveInterpolation::Linear );
     SW_EXPECT_NEAR( -3.0f, sw::AudioMath::linearToDb( custom.computeGain( 5.0f ) ), 1e-3f );
     SW_EXPECT_NEAR( -33.0f, sw::AudioMath::linearToDb( custom.computeGain( 15.0f ) ), 1e-3f );
     SW_EXPECT_NEAR( -60.0f, sw::AudioMath::linearToDb( custom.computeGain( 99.0f ) ), 1e-3f );
 
-    // 공기 흡수 — 점 사이 직선.
-    custom._listLowPassPoint = {
-        {10.0f, 20000.0f},
-        {30.0f,  4000.0f}
-    };
+    // 공기 흡수: 키 사이 직선.
+    custom._lowPassCurve.addKey( 10.0f, 20000.0f, sw::CurveInterpolation::Linear );
+    custom._lowPassCurve.addKey( 30.0f, 4000.0f, sw::CurveInterpolation::Linear );
     SW_EXPECT_NEAR( 12000.0f, custom.computeLowPassHz( 20.0f ), 1e-2f );
 }
 

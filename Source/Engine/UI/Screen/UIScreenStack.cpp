@@ -61,4 +61,15 @@ namespace sw
         }
         return nullptr;
     }
+
+    uint32 UIScreenStack::getInputFloor( const vector<unique_ptr<UIScreen>>& listScreen )
+    {
+        for ( uint32 index = static_cast<uint32>( listScreen.size() ); index > 0; --index )
+        {
+            const UIScreen& screen = *listScreen[index - 1];
+            if ( screen.receivesInput() && screen.shouldBlockLowerInput() )
+                return index - 1;
+        }
+        return 0;
+    }
 } // namespace sw

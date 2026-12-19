@@ -21,6 +21,20 @@ namespace sw
             {
                 bool operator()( const GeometryRayHit& lhs, const GeometryRayHit& rhs ) const { return lhs._distance < rhs._distance; }
             };
+
+            /** @brief 삼각형 @p a @p b @p c 와의 광선 맞음 @p triangleHit 을 부품 @p part 의 삼각형 @p triangle 결과로 옮깁니다. */
+            static GeometryRayHit makeRayHit( const RayTriangleHit& triangleHit, const float3& a, const float3& b, const float3& c, uint32 triangle, uint16 part )
+            {
+                GeometryRayHit hit;
+                hit._distance   = triangleHit._distance;
+                hit._baryU      = triangleHit._baryU;
+                hit._baryV      = triangleHit._baryV;
+                hit._triangle   = triangle;
+                hit._part       = part;
+                hit._normal     = CharacterGeometryUtil::makeUnitOr( ( b - a ).cross( c - a ), float3::UnitY );
+                hit._bFrontFace = triangleHit._bFrontFace;
+                return hit;
+            }
         };
     } // namespace
 } // namespace sw
@@ -72,19 +86,19 @@ namespace sw
         const float3 padding( SurfaceBVHInternal::kBoundsPadding );
         for ( uint32 surfaceIndex = 0; surfaceIndex < _listSurface.size(); ++surfaceIndex )
         {
-            const Surface& surface       = _listSurface[surfaceIndex];
-            const uint32   triangleCount = static_cast<uint32>( surface._listIndex.size() / 3 );
+            const uint32 triangleCount = static_cast<uint32>( _listSurface[surfaceIndex]._listIndex.size() / 3 );
             for ( uint32 triangle = 0; triangle < triangleCount; ++triangle )
             {
-                const float3& a = surface._listPosition[surface._listIndex[static_cast<size_t>( triangle ) * 3]];
-                const float3& b = surface._listPosition[surface._listIndex[static_cast<size_t>( triangle ) * 3 + 1]];
-                const float3& c = surface._listPosition[surface._listIndex[static_cast<size_t>( triangle ) * 3 + 2]];
-                AABB          bounds;
-                bounds._min                 = float3::min( float3::min( a, b ), c ) - padding;
-                bounds._max                 = float3::max( float3::max( a, b ), c ) + padding;
                 const uint32 globalTriangle = static_cast<uint32>( _listTriangleSurface.size() );
                 _listTriangleSurface.push_back( surfaceIndex );
                 _listTriangleLocal.push_back( triangle );
+                float3 a;
+                float3 b;
+                float3 c;
+                getTriangle( globalTriangle, a, b, c );
+                AABB bounds;
+                bounds._min = float3::min( float3::min( a, b ), c ) - padding;
+                bounds._max = float3::max( float3::max( a, b ), c ) + padding;
                 _tree.insert( SlotHandle::make( globalTriangle, 1 ), bounds );
             }
         }
@@ -120,15 +134,9 @@ namespace sw
             RayTriangleHit triangleHit{};
             if ( Ray::intersectTriangle( Ray{ origin, unitDirection }, a, b, c, bestDistance, triangleHit ) == false )
                 continue;
-            bestDistance       = triangleHit._distance;
-            bFound             = true;
-            outHit._distance   = triangleHit._distance;
-            outHit._baryU      = triangleHit._baryU;
-            outHit._baryV      = triangleHit._baryV;
-            outHit._triangle   = _listTriangleLocal[globalTriangle];
-            outHit._part       = surface._part;
-            outHit._normal     = CharacterGeometryUtil::makeUnitOr( ( b - a ).cross( c - a ), float3::UnitY );
-            outHit._bFrontFace = triangleHit._bFrontFace;
+            bestDistance = triangleHit._distance;
+            bFound       = true;
+            outHit       = SurfaceBVHInternal::makeRayHit( triangleHit, a, b, c, _listTriangleLocal[globalTriangle], surface._part );
         }
         return bFound;
     }
@@ -153,15 +161,7 @@ namespace sw
             RayTriangleHit triangleHit{};
             if ( Ray::intersectTriangle( Ray{ origin, unitDirection }, a, b, c, maxDistance, triangleHit ) == false )
                 continue;
-            GeometryRayHit hit;
-            hit._distance   = triangleHit._distance;
-            hit._baryU      = triangleHit._baryU;
-            hit._baryV      = triangleHit._baryV;
-            hit._triangle   = _listTriangleLocal[globalTriangle];
-            hit._part       = surface._part;
-            hit._normal     = CharacterGeometryUtil::makeUnitOr( ( b - a ).cross( c - a ), float3::UnitY );
-            hit._bFrontFace = triangleHit._bFrontFace;
-            outListHit.push_back( hit );
+            outListHit.push_back( SurfaceBVHInternal::makeRayHit( triangleHit, a, b, c, _listTriangleLocal[globalTriangle], surface._part ) );
         }
         VectorUtil::sort( outListHit, SurfaceBVHInternal::HitDistanceLess{} );
     }

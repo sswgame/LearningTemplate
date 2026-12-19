@@ -8,6 +8,7 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Screen/UIScreen.h"
@@ -37,7 +38,6 @@ namespace sw
         , _hoverOwner{ kInvalidWidgetID }
         , _shownOwner{ kInvalidWidgetID }
         , _hoverDelay{}
-        , _bDocumentFailed{ SW_FALSE }
     {
     }
 
@@ -153,33 +153,16 @@ namespace sw
 
     void UITooltipSubsystem::show( const Widget& owner )
     {
-        if ( _screen.isHeld() == false )
-        {
-            if ( _bDocumentFailed )
-                return;
-            const string& documentPath = _pUI->getEngineDocuments()._tooltip;
-            _screen                    = UIOwnedScreen( *_pUI, _pUI->openScreen( documentPath ) );
-            if ( _screen.find() == nullptr )
-            {
-                SW_LOG_ERROR_ID( "UITooltipSubsystem.TooltipScreenCouldNot", "[UI] Tooltip screen '%#' could not be opened - tooltips are not shown", documentPath.c_str() );
-                _screen.reset();
-                _bDocumentFailed = SW_TRUE;
-                return;
-            }
-        }
-        UIScreen* pScreen = _screen.find();
+        UIScreen* pScreen = _screen.acquire( *_pUI, _pUI->getEngineDefaultAssets()._uiTooltip.get() );
         if ( pScreen == nullptr )
-        {
-            _screen.reset(); // 누군가 닫았으므로 다음 프레임에 다시 연다
             return;
-        }
         const WidgetTree& tree  = pScreen->getTree();
         Widget*           pBody = tree.findWidgetByName( hashed_string( UITooltipSubsystemInternal::kBodyName ) );
         TextWidget*       pText = tree.findWidget<TextWidget>( hashed_string( UITooltipSubsystemInternal::kTextName ) );
         if ( pBody == nullptr || pText == nullptr )
         {
             SW_LOG_ERROR_ID( "UITooltipSubsystem.TooltipScreenNoWidget", "[UI] Tooltip screen has no '%#' or '%#' widget - tooltips are not shown", UITooltipSubsystemInternal::kBodyName, UITooltipSubsystemInternal::kTextName );
-            _bDocumentFailed = SW_TRUE;
+            _screen.markFailed();
             hide();
             return;
         }

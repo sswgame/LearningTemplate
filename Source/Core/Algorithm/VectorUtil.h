@@ -353,6 +353,21 @@ namespace sw
         }
 
         /**
+         * @brief @p index 뒤에 멤버 @p Member 가 `list[index]` 와 같은 원소가 있으면 true 입니다(제곱 시간).
+         * @details 정의 검사가 원소를 돌며 "두 번 선언됨" 을 그 원소의 이름으로 알릴 때 쓴다. 겹친 첫 원소 하나만 필요하면 `findDuplicateBy`.
+         */
+        template <auto Member, typename TVector>
+        [[nodiscard]] static bool hasLaterDuplicateBy( const TVector& list, size_t index )
+        {
+            for ( size_t later = index + 1; later < list.size(); ++later )
+            {
+                if ( std::invoke( Member, list[later] ) == std::invoke( Member, list[index] ) )
+                    return true;
+            }
+            return false;
+        }
+
+        /**
          * @brief `predicate` 가 true 인 원소를 모두 지우고 지운 개수를 돌려줍니다. 남은 원소의 순서는 지킵니다(erase-remove, C++20 `std::erase_if`).
          * @details `list.erase( std::remove_if( ... ), list.end() )` 에서 `erase` 의 둘째 인자를 빠뜨리면 한 개만 지워지는데도 컴파일됩니다.
          *          그 형태를 손으로 적지 않고 이것을 씁니다. 순서가 상관없으면 `removeAtSwap` 이 원소를 덜 옮깁니다.

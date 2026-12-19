@@ -8,26 +8,11 @@
 
 namespace sw
 {
-    optional<float32> AudioCurvePoint::evaluate( const vector<AudioCurvePoint>& listPoint, float32 x )
+    void AudioListenerState::setPose( const float4x4& world )
     {
-        if ( listPoint.empty() )
-            return nullopt;
-        if ( x <= listPoint.front()._x )
-            return listPoint.front()._y;
-        if ( x >= listPoint.back()._x )
-            return listPoint.back()._y;
-        for ( size_t pointIndex = 1; pointIndex < listPoint.size(); ++pointIndex )
-        {
-            const AudioCurvePoint& upper = listPoint[pointIndex];
-            if ( x > upper._x )
-                continue;
-            const AudioCurvePoint& lower = listPoint[pointIndex - 1];
-            const float32          span  = upper._x - lower._x;
-            if ( span <= 0.0f )
-                return upper._y;
-            return lower._y + ( upper._y - lower._y ) * ( x - lower._x ) / span;
-        }
-        return listPoint.back()._y;
+        _position = world.getTranslation();
+        _forward  = float3::transformVector( float3( 0.0f, 0.0f, 1.0f ), world ).normalize();
+        _up       = float3::transformVector( float3( 0.0f, 1.0f, 0.0f ), world ).normalize();
     }
 
     float32 AudioAttenuationDef::computeGain( float32 distance ) const
@@ -56,7 +41,7 @@ namespace sw
             }
             case AudioAttenuationCurve::Custom:
             {
-                return AudioMath::dbToLinear( AudioCurvePoint::evaluate( _listCustomPoint, distance ).value_or( 0.0f ) );
+                return AudioMath::dbToLinear( _customCurve.evaluate( distance ).value_or( 0.0f ) );
             }
         }
         return 1.0f;
@@ -64,7 +49,7 @@ namespace sw
 
     float32 AudioAttenuationDef::computeLowPassHz( float32 distance ) const
     {
-        return AudioCurvePoint::evaluate( _listLowPassPoint, distance ).value_or( AudioMath::kFilterOpenHz );
+        return _lowPassCurve.evaluate( distance ).value_or( AudioMath::kFilterOpenHz );
     }
 
     float32 AudioSpatializer::computeDistance( const AudioListenerState& listener, const float3& emitterPosition )

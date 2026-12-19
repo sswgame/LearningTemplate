@@ -35,9 +35,6 @@
 
 namespace sw
 {
-    static_assert( kPlatformGamepadSlotCount == kMaxGamepadSlot, "the platform window's gamepad slots must match the input manager's gamepad slots" );
-    static_assert( kPlatformTouchSlotCount == TouchDevice::kMaxPointerCount, "창의 손가락 칸 수가 터치 장치의 손가락 수와 같아야 한다" );
-
     namespace
     {
     #if defined( SW_PLATFORM_WEB )
@@ -77,15 +74,15 @@ namespace sw
                 pad.setButtonMask( PlatformGamepadLayout::makeStandardButtonMask( state.digitalButton, static_cast<uint32>( MathUtil::min( state.numButtons, static_cast<int>( PlatformGamepadLayout::kStandardButtonCount ) ) ) ) );
                 if ( state.numAxes >= static_cast<int>( PlatformGamepadLayout::kStandardAxisCount ) )
                 {
-                    pad.setAxis( 0, static_cast<float32>( state.axis[0] ) );
-                    pad.setAxis( 1, PlatformGamepadLayout::toEngineStickY( static_cast<float32>( state.axis[1] ) ) );
-                    pad.setAxis( 2, static_cast<float32>( state.axis[2] ) );
-                    pad.setAxis( 3, PlatformGamepadLayout::toEngineStickY( static_cast<float32>( state.axis[3] ) ) );
+                    pad.setAxis( GamepadDevice::Axis::LeftX, static_cast<float32>( state.axis[0] ) );
+                    pad.setAxis( GamepadDevice::Axis::LeftY, PlatformGamepadLayout::toEngineStickY( static_cast<float32>( state.axis[1] ) ) );
+                    pad.setAxis( GamepadDevice::Axis::RightX, static_cast<float32>( state.axis[2] ) );
+                    pad.setAxis( GamepadDevice::Axis::RightY, PlatformGamepadLayout::toEngineStickY( static_cast<float32>( state.axis[3] ) ) );
                 }
                 if ( state.numButtons > static_cast<int>( PlatformGamepadLayout::kStandardRightTrigger ) )
                 {
-                    pad.setAxis( 4, static_cast<float32>( state.analogButton[PlatformGamepadLayout::kStandardLeftTrigger] ) );
-                    pad.setAxis( 5, static_cast<float32>( state.analogButton[PlatformGamepadLayout::kStandardRightTrigger] ) );
+                    pad.setAxis( GamepadDevice::Axis::LeftTrigger, static_cast<float32>( state.analogButton[PlatformGamepadLayout::kStandardLeftTrigger] ) );
+                    pad.setAxis( GamepadDevice::Axis::RightTrigger, static_cast<float32>( state.analogButton[PlatformGamepadLayout::kStandardRightTrigger] ) );
                 }
             }
 
@@ -292,21 +289,19 @@ namespace sw
     void InputSubsystem::setCursorVisiblePlatform( bool bVisible )
     {
         // 창이 스스로 숨긴다(웹 캔버스 CSS cursor). 커서가 없는 창(Android 손가락)은 할 일이 없다. 커서가 있는데 못 숨기면 한 번 오류로 알린다.
-        GenericWindow* const pWindow           = MainWindowSubsystem::findMainWindow();
-        constexpr uint32     kCursorVisibleBit = 1u << 1;
+        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr || pWindow->supportsCursorShape() == false )
             return;
-        if ( pWindow->setCursorVisible( bVisible ) == false && ( _unsupportedReportedMask.fetch_or( kCursorVisibleBit ) & kCursorVisibleBit ) == 0 )
+        if ( pWindow->setCursorVisible( bVisible ) == false && markUnsupportedReported( UnsupportedWindowFeature::CursorVisible ) )
             SW_LOG_ERROR_ID( "PlatformInput.WindowCannotHideCursor", "This window cannot hide or show the cursor - the cursor stays as it is" );
     }
 
     void InputSubsystem::applyCursorShapePlatform()
     {
-        GenericWindow* const pWindow         = MainWindowSubsystem::findMainWindow();
-        constexpr uint32     kCursorShapeBit = 1u << 2;
+        GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr || pWindow->supportsCursorShape() == false )
             return; // 커서가 없는 창(Android 손가락)
-        if ( pWindow->setCursorShape( _cursorShape ) == false && ( _unsupportedReportedMask.fetch_or( kCursorShapeBit ) & kCursorShapeBit ) == 0 )
+        if ( pWindow->setCursorShape( _cursorShape ) == false && markUnsupportedReported( UnsupportedWindowFeature::CursorShape ) )
             SW_LOG_ERROR_ID( "PlatformInput.WindowCannotChangeCursor", "This window cannot change the cursor shape - the cursor keeps its current shape" );
     }
 
@@ -316,10 +311,7 @@ namespace sw
         GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( _pMouse == nullptr || pWindow == nullptr )
             return;
-        const MouseLockMode     mode            = _pMouse->getLockMode();
-        const WindowPointerLock lock            = mode == MouseLockMode::LockedInCenter ? WindowPointerLock::Locked : ( mode == MouseLockMode::ConfinedToWindow ? WindowPointerLock::Confined : WindowPointerLock::Released );
-        constexpr uint32        kPointerLockBit = 1u << 0;
-        if ( pWindow->setPointerLock( lock ) == false && ( _unsupportedReportedMask.fetch_or( kPointerLockBit ) & kPointerLockBit ) == 0 )
+        if ( pWindow->setPointerLock( toWindowPointerLock( _pMouse->getLockMode() ) ) == false && markUnsupportedReported( UnsupportedWindowFeature::PointerLock ) )
             SW_LOG_ERROR_ID( "PlatformInput.WindowCannotLockPointer", "This window cannot lock the pointer this way (the browser has no confine, Android has no pointer lock) - the pointer stays free" );
     }
 

@@ -143,6 +143,12 @@ SW_TEST_CASE( MathTest, Float2FullTest )
 
     SW_EXPECT_NEAR( 5.0f, sw::float2::getDistance( sw::float2( 0.0f, 0.0f ), sw::float2( 3.0f, 4.0f ) ), 1e-4f );
     SW_EXPECT_NEAR( 25.0f, sw::float2::getDistanceSquared( sw::float2( 0.0f, 0.0f ), sw::float2( 3.0f, 4.0f ) ), 1e-4f );
+    // 선분 안쪽 · 양 끝 너머 · 길이 0 선분
+    SW_EXPECT_NEAR( 4.0f, sw::float2::getDistanceSquaredToSegment( sw::float2( 1.0f, 2.0f ), sw::float2( 0.0f, 0.0f ), sw::float2( 4.0f, 0.0f ) ), 1e-4f );
+    SW_EXPECT_NEAR( 2.0f, sw::float2::getDistanceSquaredToSegment( sw::float2( -1.0f, 1.0f ), sw::float2( 0.0f, 0.0f ), sw::float2( 4.0f, 0.0f ) ), 1e-4f );
+    SW_EXPECT_NEAR( 1.0f, sw::float2::getDistanceSquaredToSegment( sw::float2( 5.0f, 0.0f ), sw::float2( 0.0f, 0.0f ), sw::float2( 4.0f, 0.0f ) ), 1e-4f );
+    SW_EXPECT_NEAR( 25.0f, sw::float3::getDistanceSquaredToSegment( sw::float3( 3.0f, 4.0f, 0.0f ), sw::float3::Zero, sw::float3::Zero ), 1e-4f );
+    SW_EXPECT_NEAR( 1.0f, sw::float2::getClosestPointOnSegment( sw::float2( 1.0f, 2.0f ), sw::float2( 0.0f, 0.0f ), sw::float2( 4.0f, 0.0f ) )._x, 1e-4f );
 
     sw::float2 minV = sw::float2::min( sw::float2( 1.0f, 5.0f ), sw::float2( 2.0f, 3.0f ) );
     SW_EXPECT_NEAR( 1.0f, minV._x, 1e-4f );
@@ -407,6 +413,19 @@ SW_TEST_CASE( MathTest, MathUtilFunctionsFull )
 
     float32 lerped = sw::MathUtil::lerp( 0.0f, 100.0f, 0.5f );
     SW_EXPECT_NEAR( 50.0f, lerped, 1e-4f );
+
+    // 키 목록: 앞 · 뒤 바깥은 끝 키, 사이는 직선, 같은 시각 키가 둘이면 그 시각에는 앞 키
+    struct Key
+    {
+        float32 _time;
+        float32 _value;
+    };
+    const sw::vector<Key> listKey{ Key{ 0.0f, 0.0f }, Key{ 1.0f, 10.0f }, Key{ 1.0f, 20.0f }, Key{ 3.0f, 0.0f } };
+    SW_EXPECT_EQUAL( 0.0f, sw::MathUtil::lerpKeys( listKey, -1.0f ) );
+    SW_EXPECT_NEAR( 5.0f, sw::MathUtil::lerpKeys( listKey, 0.5f ), 1e-4f );
+    SW_EXPECT_EQUAL( 10.0f, sw::MathUtil::lerpKeys( listKey, 1.0f ) );
+    SW_EXPECT_NEAR( 10.0f, sw::MathUtil::lerpKeys( listKey, 2.0f ), 1e-4f );
+    SW_EXPECT_EQUAL( 0.0f, sw::MathUtil::lerpKeys( listKey, 5.0f ) );
 
     float32 invLerp = sw::MathUtil::inverseLerp( 10.0f, 20.0f, 15.0f );
     SW_EXPECT_NEAR( 0.5f, invLerp, 1e-4f );
@@ -860,10 +879,10 @@ SW_TEST_CASE( MathTest, ClosestSegmentRatioClampsToEnds )
 {
     const sw::float3 from{ 0.0f, 0.0f, 0.0f };
     const sw::float3 to{ 4.0f, 0.0f, 0.0f };
-    SW_EXPECT_NEAR( 0.25f, sw::float3::computeClosestSegmentRatio( from, to, sw::float3{ 1.0f, 3.0f, 0.0f } ), 1e-6f );
-    SW_EXPECT_NEAR( 0.0f, sw::float3::computeClosestSegmentRatio( from, to, sw::float3{ -2.0f, 0.0f, 0.0f } ), 1e-6f );
-    SW_EXPECT_NEAR( 1.0f, sw::float3::computeClosestSegmentRatio( from, to, sw::float3{ 9.0f, 1.0f, 0.0f } ), 1e-6f );
-    SW_EXPECT_NEAR( 0.0f, sw::float3::computeClosestSegmentRatio( from, from, sw::float3{ 1.0f, 0.0f, 0.0f } ), 1e-6f ); // 점 선분
+    SW_EXPECT_NEAR( 0.25f, sw::float3::getClosestRatioOnSegment( sw::float3{ 1.0f, 3.0f, 0.0f }, from, to ), 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, sw::float3::getClosestRatioOnSegment( sw::float3{ -2.0f, 0.0f, 0.0f }, from, to ), 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, sw::float3::getClosestRatioOnSegment( sw::float3{ 9.0f, 1.0f, 0.0f }, from, to ), 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, sw::float3::getClosestRatioOnSegment( sw::float3{ 1.0f, 0.0f, 0.0f }, from, from ), 1e-6f ); // 점 선분
 }
 
 namespace

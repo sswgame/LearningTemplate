@@ -13,12 +13,6 @@ namespace sw
     {
         struct RigSpringChainInternal
         {
-            /** @brief 선분 위에서 @p point 에 가장 가까운 점입니다. */
-            static float3 findClosestOnSegment( const float3& point, const float3& start, const float3& end )
-            {
-                return start + ( end - start ) * float3::computeClosestSegmentRatio( start, end, point );
-            }
-
             /** @brief 입자를 부모에서 @p length 만큼 떨어지게 둡니다. */
             static float3 keepLength( const float3& parent, const float3& child, float32 length )
             {
@@ -53,7 +47,7 @@ namespace sw
                 float3 result = next;
                 for ( const RigSpringCollider& collider : listWorldCollider )
                 {
-                    const float3  closest  = ( collider._shape == RigSpringColliderShape::Capsule ) ? findClosestOnSegment( result, collider._pointA, collider._pointB ) : collider._pointA;
+                    const float3  closest  = ( collider._shape == RigSpringColliderShape::Capsule ) ? float3::getClosestPointOnSegment( result, collider._pointA, collider._pointB ) : collider._pointA;
                     const float3  away     = result - closest;
                     const float32 distance = away.getLength();
                     const float32 minimum  = collider._radius + particleRadius;
@@ -78,18 +72,17 @@ namespace sw
                 return parent + float3::transform( animatedDirection, limited ) * length;
             }
 
-            /** @brief 누적 시간 @p inoutAccumulator 에서 고정 스텝 수를 꺼냅니다. 상한(@p maxSubStep)을 넘는 시간은 버린다. 히치 뒤에 한꺼번에 따라잡느라 튀지 않게 하려는 것이다. */
-            static uint32 consumeSubSteps( float32& inoutAccumulator, float32 deltaSeconds, float32 step, uint32 maxSubStep )
+            /** @brief 쌓인 스텝 @p inoutAccumulator 에서 고정 스텝 수를 꺼냅니다. 상한(@p maxSubStep)을 넘는 시간은 버린다. 히치 뒤에 한꺼번에 따라잡느라 튀지 않게 하려는 것이다. */
+            static uint32 consumeSubSteps( RateAccumulator& inoutAccumulator, float32 deltaSeconds, float32 step, uint32 maxSubStep )
             {
-                inoutAccumulator += MathUtil::max( deltaSeconds, 0.0f );
-                uint32 stepCount = static_cast<uint32>( inoutAccumulator / step );
-                inoutAccumulator -= static_cast<float32>( stepCount ) * step;
-                if ( stepCount > maxSubStep )
-                {
-                    stepCount        = maxSubStep;
-                    inoutAccumulator = 0.0f;
-                }
-                return stepCount;
+                // 상한 하나 위에서 자른다 — 넘으면 어차피 버리고, 긴 멈춤 뒤의 큰 몫이 누적기 상한(2^24)에 닿지 않는다.
+                const float32 stepsDue = MathUtil::min( MathUtil::max( deltaSeconds, 0.0f ) / step, static_cast<float32>( maxSubStep ) + 1.0f );
+                inoutAccumulator.add( stepsDue );
+                const uint32 stepCount = static_cast<uint32>( inoutAccumulator.takeWhole() );
+                if ( stepCount <= maxSubStep )
+                    return stepCount;
+                inoutAccumulator.reset();
+                return maxSubStep;
             }
         };
     } // namespace
@@ -104,7 +97,7 @@ namespace sw
         , _listLength{}
         , _listWorldCollider{}
         , _lastRootPosition{}
-        , _accumulator{ 0.0f }
+        , _stepAccumulator{}
         , _lastStep{ 0.0f }
         , _bInitialized{ SW_FALSE }
     {
@@ -113,7 +106,7 @@ namespace sw
     void RigSpringChain::reset()
     {
         _bInitialized = SW_FALSE;
-        _accumulator  = 0.0f;
+        _stepAccumulator.reset();
     }
 
     float32 RigSpringChain::computeMaxSpeed() const
@@ -187,13 +180,13 @@ namespace sw
         {
             _listPosition         = _listAnimated;
             _listPreviousPosition = _listAnimated;
-            _accumulator          = 0.0f;
-            _bInitialized         = SW_TRUE;
-            _lastRootPosition     = root;
+            _stepAccumulator.reset();
+            _bInitialized     = SW_TRUE;
+            _lastRootPosition = root;
         }
 
-        const float32 step      = MathUtil::max( settings._fixedStep, MathUtil::kLooseEpsilon );
-        const uint32  stepCount = RigSpringChainInternal::consumeSubSteps( _accumulator, deltaSeconds, step, settings._maxSubStep );
+        const float32 step      = MathUtil::max( settings._fixedStep.toSecondsFloat32(), MathUtil::kLooseEpsilon );
+        const uint32  stepCount = RigSpringChainInternal::consumeSubSteps( _stepAccumulator, deltaSeconds, step, settings._maxSubStep );
 
         const float3 planeNormal = ( space._bPlanar == SW_TRUE ) ? float3::transformVector( space._planeNormal, worldFromModel ).normalize() : float3::Zero;
         // 입자마다 물성 — "joints" 가 있으면 그 값, 없으면 사슬 값 하나. 길이가 맞지 않는 데이터는 노드가 읽을 때 거른다(RigSpringChainNode::parse).

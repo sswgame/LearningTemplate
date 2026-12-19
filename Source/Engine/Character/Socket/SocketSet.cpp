@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Character/CharacterDataReader.h"
@@ -94,9 +93,7 @@ namespace sw
                 continue;
             if ( hasKind( name ) )
             {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "repeats kind '%#'", name.c_str() );
-                reader.addError( "Character.SocketKindRepeated", child, message );
+                reader.addError( "Character.SocketKindRepeated", child, "repeats kind '%#'", name.c_str() );
                 continue;
             }
             _listKind.push_back( name );
@@ -120,7 +117,12 @@ namespace sw
 {
     float4x4 SocketDef::makeLocalTransform() const
     {
-        return CharacterGeometryUtil::makeTransform( _translation, _rotation, _scale );
+        return float4x4::makeTrs( _translation, _rotation, _scale );
+    }
+
+    float4x4 VirtualBoneDef::blend( const float4x4& from, const float4x4& to ) const
+    {
+        return CharacterGeometryUtil::blendTransforms( from, to, _weight );
     }
 } // namespace sw
 
@@ -128,9 +130,7 @@ namespace sw
 {
     bool SocketSet::loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "SocketSet", *this,
-                                                [&]( SocketSet& staged, const XMLNode& root, CharacterDataReader& reader )
-        { staged.readLoaded( root, xmlText, kinds, pBones, reader ); } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "SocketSet", *this, &SocketSet::readLoaded, xmlText, kinds, pBones );
     }
 
     void SocketSet::readLoaded( const XMLNode& root, string_view text, const SocketKindTable& kinds, const CharacterBoneArray* pBones, CharacterDataReader& reader )
@@ -151,9 +151,7 @@ namespace sw
             reader.addError( "Character.FileUnreadable", "cannot read" );
             return reader.finish();
         }
-        return CharacterDataReader::loadStaged( CharacterDataSource::fromAssetText( text, assetID ), "SocketSet", *this,
-                                                [&]( SocketSet& staged, const XMLNode& root, CharacterDataReader& reader )
-        { staged.readLoaded( root, text, kinds, pBones, reader ); } );
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAssetText( text, assetID ), "SocketSet", *this, &SocketSet::readLoaded, string_view{ text }, kinds, pBones );
     }
 
     bool SocketSet::saveToFile( const AbsolutePath& absPath, const SocketKindTable& kinds ) const
@@ -220,9 +218,7 @@ namespace sw
             return;
         if ( findSocket( socket._name ) != nullptr )
         {
-            fixed_string<constant::buffer::kMax256> message;
-            message.assignFormatTruncated( "repeats socket '%#'", socket._name.c_str() );
-            reader.addError( "Character.SocketRepeated", node, message );
+            reader.addError( "Character.SocketRepeated", node, "repeats socket '%#'", socket._name.c_str() );
             return;
         }
         const auto markWritten = [&node, &socket]( const utf8* pName, uint16 bit )
@@ -238,11 +234,7 @@ namespace sw
         {
             socket._kind = params._kind;
             if ( socket._kind.empty() == false && kinds.hasKind( socket._kind ) == false )
-            {
-                fixed_string<constant::buffer::kMax256> message;
-                message.assignFormatTruncated( "has unknown kind '%#'", socket._kind.c_str() );
-                reader.addError( "Character.SocketKindUnknown", node, message );
-            }
+                reader.addError( "Character.SocketKindUnknown", node, "has unknown kind '%#'", socket._kind.c_str() );
         }
         if ( markWritten( "translation", SocketFieldBit::kTranslation ) )
             socket._translation = params._translation;
@@ -267,9 +259,7 @@ namespace sw
             return;
         if ( findVirtualBone( virtualBone._name ) != nullptr )
         {
-            fixed_string<constant::buffer::kMax256> message;
-            message.assignFormatTruncated( "repeats virtual bone '%#'", virtualBone._name.c_str() );
-            reader.addError( "Character.VirtualBoneRepeated", node, message );
+            reader.addError( "Character.VirtualBoneRepeated", node, "repeats virtual bone '%#'", virtualBone._name.c_str() );
             return;
         }
         _listVirtualBone.push_back( virtualBone );
@@ -314,28 +304,20 @@ namespace sw
 
     void SocketSet::addSocket( const SocketDef& socket )
     {
-        for ( SocketDef& existing : _listSocket )
-        {
-            if ( existing._name == socket._name )
-            {
-                existing = socket;
-                return;
-            }
-        }
-        _listSocket.push_back( socket );
+        SocketDef* pExisting = VectorUtil::findBy<&SocketDef::_name>( _listSocket, socket._name );
+        if ( pExisting != nullptr )
+            *pExisting = socket;
+        else
+            _listSocket.push_back( socket );
     }
 
     void SocketSet::addVirtualBone( const VirtualBoneDef& virtualBone )
     {
-        for ( VirtualBoneDef& existing : _listVirtualBone )
-        {
-            if ( existing._name == virtualBone._name )
-            {
-                existing = virtualBone;
-                return;
-            }
-        }
-        _listVirtualBone.push_back( virtualBone );
+        VirtualBoneDef* pExisting = VectorUtil::findBy<&VirtualBoneDef::_name>( _listVirtualBone, virtualBone._name );
+        if ( pExisting != nullptr )
+            *pExisting = virtualBone;
+        else
+            _listVirtualBone.push_back( virtualBone );
     }
 
     const SocketDef* SocketSet::findSocket( const hashed_string& name ) const
@@ -363,17 +345,10 @@ namespace sw
         }
         for ( const SocketDef& upperSocket : upper._listSocket )
         {
-            bool bMerged = false;
-            for ( SocketDef& lowerSocket : _listSocket )
-            {
-                if ( lowerSocket._name == upperSocket._name )
-                {
-                    SocketSetInternal::mergeSocket( lowerSocket, upperSocket );
-                    bMerged = true;
-                    break;
-                }
-            }
-            if ( bMerged == false )
+            SocketDef* pLowerSocket = VectorUtil::findBy<&SocketDef::_name>( _listSocket, upperSocket._name );
+            if ( pLowerSocket != nullptr )
+                SocketSetInternal::mergeSocket( *pLowerSocket, upperSocket );
+            else
                 _listSocket.push_back( upperSocket );
         }
     }
@@ -387,11 +362,7 @@ namespace sw
             {
                 bValid = false;
                 if ( pOutIssues != nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "socket '%#' has unknown kind '%#'", socket._name.c_str(), socket._kind.c_str() );
-                    pOutIssues->addError( "Character.SocketKindUnknown", "%#", builder.view() );
-                }
+                    pOutIssues->addError( "Character.SocketKindUnknown", "socket '%#' has unknown kind '%#'", socket._name.c_str(), socket._kind.c_str() );
             }
             for ( const hashed_string& fallback : socket._listFallback )
             {
@@ -399,11 +370,7 @@ namespace sw
                     continue;
                 bValid = false;
                 if ( pOutIssues != nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "socket '%#' has unknown fallback '%#'", socket._name.c_str(), fallback.c_str() );
-                    pOutIssues->addError( "Character.SocketFallbackUnknown", "%#", builder.view() );
-                }
+                    pOutIssues->addError( "Character.SocketFallbackUnknown", "socket '%#' has unknown fallback '%#'", socket._name.c_str(), fallback.c_str() );
             }
         }
         return bValid;
@@ -420,12 +387,7 @@ namespace sw
                 continue;
             bValid = false;
             if ( pOutIssues != nullptr )
-            {
-                StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( "virtual bone '%#' names a bone the skeleton does not have ('%#')", virtualBone._name.c_str(),
-                                      bFromKnown ? virtualBone._to.c_str() : virtualBone._from.c_str() );
-                pOutIssues->addError( "Character.VirtualBoneBoneUnknown", "%#", builder.view() );
-            }
+                pOutIssues->addError( "Character.VirtualBoneBoneUnknown", "virtual bone '%#' names a bone the skeleton does not have ('%#')", virtualBone._name.c_str(), bFromKnown ? virtualBone._to.c_str() : virtualBone._from.c_str() );
         }
         for ( const SocketDef& socket : _listSocket )
         {
@@ -434,11 +396,7 @@ namespace sw
                 continue;
             bValid = false;
             if ( pOutIssues != nullptr )
-            {
-                StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( "socket '%#' has unknown parent bone '%#'", socket._name.c_str(), socket._parent.c_str() );
-                pOutIssues->addError( "Character.SocketParentBoneUnknown", "%#", builder.view() );
-            }
+                pOutIssues->addError( "Character.SocketParentBoneUnknown", "socket '%#' has unknown parent bone '%#'", socket._name.c_str(), socket._parent.c_str() );
         }
         return bValid;
     }
@@ -454,28 +412,21 @@ namespace sw
 
     bool SocketSet::computeParentTransform( const SocketDef& socket, const CharacterBoneArray& bones, float4x4& outUnitTransform ) const
     {
-        if ( socket._parent.empty() )
-        {
-            outUnitTransform = float4x4::Identity;
-            return true;
-        }
-        const optional<uint32> boneIndex = bones.findBone( socket._parent );
-        if ( boneIndex.has_value() )
-        {
-            outUnitTransform = bones._listModel[*boneIndex];
-            return true;
-        }
-        const VirtualBoneDef* pVirtualBone = findVirtualBone( socket._parent );
-        return pVirtualBone != nullptr && computeVirtualBoneTransform( *pVirtualBone, bones, outUnitTransform );
+        const optional<float4x4> parent = findParentTransform( socket, [&bones]( const hashed_string& name )
+        { return bones.findModelTransform( name ); } );
+        if ( parent.has_value() == false )
+            return false;
+        outUnitTransform = *parent;
+        return true;
     }
 
     bool SocketSet::computeVirtualBoneTransform( const VirtualBoneDef& virtualBone, const CharacterBoneArray& bones, float4x4& outUnitTransform )
     {
-        const optional<uint32> fromIndex = bones.findBone( virtualBone._from );
-        const optional<uint32> toIndex   = bones.findBone( virtualBone._to );
-        if ( fromIndex.has_value() == false || toIndex.has_value() == false )
+        const optional<float4x4> from = bones.findModelTransform( virtualBone._from );
+        const optional<float4x4> to   = bones.findModelTransform( virtualBone._to );
+        if ( from.has_value() == false || to.has_value() == false )
             return false;
-        outUnitTransform = CharacterGeometryUtil::blendTransforms( bones._listModel[*fromIndex], bones._listModel[*toIndex], virtualBone._weight );
+        outUnitTransform = virtualBone.blend( *from, *to );
         return true;
     }
 

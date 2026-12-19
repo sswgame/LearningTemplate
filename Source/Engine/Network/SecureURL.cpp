@@ -160,11 +160,14 @@ namespace sw
 
     expected<SecureURL> SecureURL::parseDevelopmentLoopback( string_view url )
     {
-        SecureURL result;
-        if ( HTTPAddress::parse( url, result._address ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "malformed URL", url } );
-        if ( result._address._bSecure == SW_FALSE && TransportSecurity::isLocalHost( result._address._host ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a plain http URL is only taken for a loopback host in a development build", url } );
+        // https 규칙은 `parse` 하나가 정하고, 개발 빌드는 그 위에 루프백 호스트의 평문만 더 받는다.
+        expected<SecureURL> secure = parse( url );
+        if ( secure.has_value() )
+            return secure;
+        SecureURL  result;
+        const bool bLoopbackPlain = HTTPAddress::parse( url, result._address ) && TransportSecurity::isLocalHost( result._address._host );
+        if ( bLoopbackPlain == false )
+            return secure;
         result._text = string( url );
         return result;
     }

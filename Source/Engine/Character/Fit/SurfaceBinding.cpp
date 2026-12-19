@@ -2,6 +2,8 @@
 
 #include "Engine/Character/Fit/SurfaceBinding.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/SurfaceBVH.h"
 
@@ -42,9 +44,9 @@ namespace sw
             binding._triangle       = closest._triangle;
             binding._baryU          = closest._baryU;
             binding._baryV          = closest._baryV;
-            const uint32 indexA     = source._listIndex[static_cast<size_t>( closest._triangle ) * 3];
-            const uint32 indexB     = source._listIndex[static_cast<size_t>( closest._triangle ) * 3 + 1];
-            const uint32 indexC     = source._listIndex[static_cast<size_t>( closest._triangle ) * 3 + 2];
+            const uint32 indexA     = source.getCornerVertex( closest._triangle, 0 );
+            const uint32 indexB     = source.getCornerVertex( closest._triangle, 1 );
+            const uint32 indexC     = source.getCornerVertex( closest._triangle, 2 );
             const float3 normal     = SurfaceTransferInternal::computeInterpolatedNormal( source, indexA, indexB, indexC, closest._baryU, closest._baryV );
             binding._normalOffset   = ( listPoint[pointIndex] - closest._point ).dot( normal );
             binding._bBound         = SW_TRUE;
@@ -53,10 +55,9 @@ namespace sw
 
     float3 SurfaceBinding::evaluatePoint( const AppearanceGeometry& source, const SurfaceBinding& binding )
     {
-        const size_t first  = static_cast<size_t>( binding._triangle ) * 3;
-        const uint32 indexA = source._listIndex[first];
-        const uint32 indexB = source._listIndex[first + 1];
-        const uint32 indexC = source._listIndex[first + 2];
+        const uint32 indexA = source.getCornerVertex( binding._triangle, 0 );
+        const uint32 indexB = source.getCornerVertex( binding._triangle, 1 );
+        const uint32 indexC = source.getCornerVertex( binding._triangle, 2 );
         const float3 surfacePoint =
             CharacterGeometryUtil::interpolateBarycentric( source._listPosition[indexA], source._listPosition[indexB], source._listPosition[indexC], binding._baryU, binding._baryV );
         const float3 normal = SurfaceTransferInternal::computeInterpolatedNormal( source, indexA, indexB, indexC, binding._baryU, binding._baryV );
@@ -79,10 +80,9 @@ namespace sw
                 const SurfaceBinding& binding = listBinding[vertex];
                 if ( binding._bBound == SW_FALSE )
                     continue;
-                const size_t first                     = static_cast<size_t>( binding._triangle ) * 3;
-                const uint32 indexA                    = source._listIndex[first];
-                const uint32 indexB                    = source._listIndex[first + 1];
-                const uint32 indexC                    = source._listIndex[first + 2];
+                const uint32 indexA                    = source.getCornerVertex( binding._triangle, 0 );
+                const uint32 indexB                    = source.getCornerVertex( binding._triangle, 1 );
+                const uint32 indexC                    = source.getCornerVertex( binding._triangle, 2 );
                 transferred._listPositionDelta[vertex] = CharacterGeometryUtil::interpolateBarycentric(
                     sourceMorph._listPositionDelta[indexA], sourceMorph._listPositionDelta[indexB], sourceMorph._listPositionDelta[indexC], binding._baryU, binding._baryV );
                 if ( bHasNormalDelta )
@@ -91,17 +91,10 @@ namespace sw
                         sourceMorph._listNormalDelta[indexA], sourceMorph._listNormalDelta[indexB], sourceMorph._listNormalDelta[indexC], binding._baryU, binding._baryV );
                 }
             }
-            bool bReplaced = false;
-            for ( GeometryMorphTarget& existing : inoutTarget._listMorph )
-            {
-                if ( existing._name == transferred._name )
-                {
-                    existing  = std::move( transferred );
-                    bReplaced = true;
-                    break;
-                }
-            }
-            if ( bReplaced == false )
+            GeometryMorphTarget* pExisting = VectorUtil::findBy<&GeometryMorphTarget::_name>( inoutTarget._listMorph, transferred._name );
+            if ( pExisting != nullptr )
+                *pExisting = std::move( transferred );
+            else
                 inoutTarget._listMorph.push_back( std::move( transferred ) );
         }
     }
@@ -123,7 +116,7 @@ namespace sw
             const float32 arrCornerWeight[3] = { 1.0f - binding._baryU - binding._baryV, binding._baryU, binding._baryV };
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                const SkinInfluence& influence = source._listSkin[source._listIndex[binding._triangle * 3 + corner]];
+                const SkinInfluence& influence = source._listSkin[source.getCornerVertex( binding._triangle, corner )];
                 for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
                 {
                     const float32 weight = influence._arrWeight[slot] * arrCornerWeight[corner];

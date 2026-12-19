@@ -1,8 +1,8 @@
 /**
  * @file AndroidJNIScope.h
  * @brief 엔진 스레드가 Java 를 부르는 한 범위입니다 — 스레드를 JVM 에 붙이고(스레드당 한 번, 스레드가 끝날 때 뗀다) 지역 참조 틀을 열며, 호출마다 예외를 확인합니다.
- * @details 예전에는 JNI 를 부르는 곳(창 · 클립보드 · 입력 뷰)마다 붙이기 · 떼기 · 예외 확인을 따로 적었다. 그래서 이미 붙은 스레드(Java 가 만든 스레드)를
- *          `DetachCurrentThread` 가 끊을 수 있었고, 예외가 걸린 채 다음 JNI 를 불러 CheckJNI(디버그 APK)가 앱을 죽일 수 있었다.
+ * @details 부르는 곳마다 붙이기 · 떼기를 적으면 이미 붙은 스레드(Java 가 만든 스레드)를 `DetachCurrentThread` 가 끊고, 예외가 걸린 채 다음 JNI 를 부르면
+ *          CheckJNI(디버그 APK)가 앱을 죽인다. 그래서 JNI 를 부르는 곳(창 · 클립보드 · 입력 뷰)은 모두 이 범위를 쓴다.
  *          이 범위의 호출 함수는 입력이 nullptr 이면 부르지 않고, 부른 뒤 예외가 있으면 지우고(logcat 에 스택) nullptr · 빈 값을 돌려준다 — 사슬로 이어 써도 예외 위에서 부르지 않는다.
  *          언리얼 `AndroidJavaEnv::GetJavaEnv`(스레드마다 한 번 붙이고 pthread 키 소멸자가 뗀다)와 `FJavaHelper` 자리다. 글 변환은 `AndroidJNIString`.
  */
@@ -77,8 +77,6 @@ namespace sw
         jclass    getObjectClass( jobject object ) const;
         jmethodID getMethod( jclass classObject, const utf8* pName, const utf8* pSignature ) const;
         jmethodID getStaticMethod( jclass classObject, const utf8* pName, const utf8* pSignature ) const;
-        jfieldID  getStaticField( jclass classObject, const utf8* pName, const utf8* pSignature ) const;
-        jobject   getStaticObjectField( jclass classObject, jfieldID field ) const;
         /** @brief UTF-8 글로 Java 글을 만듭니다(`AndroidJNIString::toJava` + 예외 확인). */
         jstring newString( string_view text ) const;
 
