@@ -27,12 +27,12 @@ namespace sw
     {
         struct OnlineSessionSubsystemInternal
         {
-            static OnlineSessionInfo makeInfo( const GameSettings& settings )
+            static OnlineSessionDesc makeDesc( const GameSettings& settings )
             {
-                OnlineSessionInfo info;
-                info._gameBuild = settings._onlineGameBuild;
-                info._platform  = StringUtil::toLower( build::kPlatformName ); // 에셋 태그 `platform` 축과 같은 글(`Engine`)
-                return info;
+                OnlineSessionDesc desc;
+                desc._gameBuild = settings._onlineGameBuild;
+                desc._platform  = StringUtil::toLower( build::kPlatformName ); // 에셋 태그 `platform` 축과 같은 글(`Engine`)
+                return desc;
             }
 
             /** @brief 요청 재시도 한도가 gamesettings 에 있는지 봅니다. 연결을 닫기 전에 부른다. */
@@ -66,12 +66,12 @@ namespace sw
 
     SubsystemInitResult OnlineSessionSubsystem::initializeSubsystem()
     {
-        const OnlineSessionInfo                  info        = OnlineSessionSubsystemInternal::makeInfo( _settings );
+        const OnlineSessionDesc                  desc        = OnlineSessionSubsystemInternal::makeDesc( _settings );
         const vector<const OnlineClientFactory*> listFactory = OnlineClientFactory::getEntries().getItems(); // 사본 — 만드는 동안 표가 바뀌어도 훑기가 깨지지 않는다
         for ( const OnlineClientFactory* pFactory : listFactory )
         {
             ClientEntry entry;
-            entry._client   = pFactory->_pCreate( _client, info );
+            entry._client   = pFactory->_pCreate( _client, desc );
             entry._typeHash = pFactory->_typeHash;
             if ( entry._client == nullptr || _client.registerClientService( entry._client.get() ) == false )
             {

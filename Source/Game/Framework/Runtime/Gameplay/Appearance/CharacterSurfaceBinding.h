@@ -57,7 +57,7 @@ namespace sw
         CharacterSurfaceBinding& operator=( const CharacterSurfaceBinding& ) = delete;
 
         /** @brief 메시 컴포넌트의 머티리얼 인스턴스입니다. 없으면 메시의 머티리얼에서 새로 만들어 건다. 머티리얼이 없으면 nullptr 입니다. */
-        static MaterialInstance* acquireInstance( MeshComponent& mesh );
+        static MaterialInstance* getOrCreateMaterialInstance( MeshComponent& mesh );
         /** @brief 채널 스칼라와 영역 벡터를 인스턴스에 올립니다. 파라미터 이름은 채널 · 영역 수가 바뀔 때만 다시 짓는다(표면이 바뀌는 프레임마다 부품 메시 수만큼 불린다). */
         void applyValues( const CharacterSurfaceState& state, MaterialInstance& instance );
         /**

@@ -115,7 +115,7 @@ namespace sw::editor
         return height;
     }
 
-    expected<uint32> BehaviorTreeEditModel::insertNode( uint32 parentID, BehaviorNodeKind type )
+    expected<uint32> BehaviorTreeEditModel::addNodeWithoutNotify( uint32 parentID, BehaviorNodeKind type )
     {
         if ( parentID == kNoNode )
         {
@@ -165,7 +165,7 @@ namespace sw::editor
         node._parent = kNoNode;
     }
 
-    bool BehaviorTreeEditModel::eraseNode( uint32 id )
+    bool BehaviorTreeEditModel::removeNodeWithoutNotify( uint32 id )
     {
         BehaviorTreeEditNode* pNode = find( id );
         if ( pNode == nullptr )
@@ -354,7 +354,7 @@ namespace sw::editor
         if ( bRead == false )
             return unexpected( Internal::makeNodeError( node, "The node has a missing, unknown or invalid attribute - see the log" ) );
 
-        const expected<uint32> added = insertNode( parentID, type ); // 읽기는 편집이 아니다 — 알리지 않는다
+        const expected<uint32> added = addNodeWithoutNotify( parentID, type ); // 읽기는 편집이 아니다 — 알리지 않는다
         if ( added.has_value() == false )
             return unexpected( Internal::makeNodeError( node, "The node cannot be placed here (a leaf or a decorator that already has a child is its parent)" ) );
         const uint32 id = *added;
@@ -549,13 +549,13 @@ namespace sw::editor
     expected<uint32> BehaviorTreeEditModel::addNode( uint32 parentID, BehaviorNodeKind type )
     {
         return getEditRecorder().edit( "Add Behavior Node", [&]
-        { return insertNode( parentID, type ); } );
+        { return addNodeWithoutNotify( parentID, type ); } );
     }
 
     bool BehaviorTreeEditModel::removeNode( uint32 id )
     {
         return getEditRecorder().edit( "Delete Behavior Node", [&]
-        { return eraseNode( id ); } );
+        { return removeNodeWithoutNotify( id ); } );
     }
 
     bool BehaviorTreeEditModel::moveChild( uint32 id, int32 delta )

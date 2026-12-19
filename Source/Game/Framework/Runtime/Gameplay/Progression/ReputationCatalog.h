@@ -180,7 +180,7 @@ namespace sw
     private:
         using Entry = ReputationEntry;
 
-        Entry&            acquireEntry( const hashed_string& factionID );
+        Entry&            getOrCreateEntry( const hashed_string& factionID );
         const FactionDef* findFaction( const hashed_string& factionID ) const;
         /** @brief @p tierIndex 단계의 이름입니다. 단계가 없으면 빈 이름입니다. */
         static hashed_string getTierNameAt( const FactionDef* pFaction, const optional<int32>& tierIndex );

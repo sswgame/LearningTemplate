@@ -1,6 +1,6 @@
 /**
  * @file ItemCatalog.h
- * @brief 아이템 정의입니다. 분류, 겹침 수, 무게, 값, 희귀도, 장비 슬롯, 내구도, 태그, 능력치, 사용 효과와 키트가 붙이는 조각(`ItemFragmentType`)을 담습니다.
+ * @brief 아이템 정의입니다. 분류, 겹침 수, 무게, 값, 희귀도, 장비 슬롯, 내구도, 태그, 능력치, 사용 효과와 키트가 붙이는 조각(`ItemFragmentRegistration`)을 담습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -29,13 +29,13 @@ namespace sw
     class XMLNode;
 
     /**
-     * @struct ItemFragmentType
+     * @struct ItemFragmentRegistration
      * @brief 아이템 조각 형식 하나의 등록 줄입니다. `<Item>` 의 자식 원소 이름이 형식 이름이고, 읽기는 그 형식의 정의 구조체(`REFLECT`, 손 읽기면 `load`)로 한다.
      * @details 언리얼 Lyra `ULyraInventoryItemFragment` 의 자리다. 키트는 자기 조각 형식을 .cpp 에서 `SW_ITEM_FRAGMENT` 한 줄로 올리고, 아이템은 공통 `ItemCatalog` 하나에 모인다.
      *          조각 형식은 `static constexpr const utf8* kFragmentName` 을 둔다. 이름은 등록부가 대소문자를 무시하고 겹침을 거절하므로 이름 하나가 형식 하나를 가리킨다.
      *          새 조각 이름은 `ItemCatalog.cpp` 의 선언 표(`kArrDeclaredFragment`)에도 적는다. 키트 DLL 이 없는 바이너리는 그 표로 오타와 안 올라온 키트의 조각을 가른다.
      */
-    struct SW_GAME_API ItemFragmentType
+    struct SW_GAME_API ItemFragmentRegistration
     {
         static constexpr const utf8* kEntryKind = "ItemFragment";
         /** @brief 자식 원소 하나를 새 조각 값으로 읽습니다. 틀리면 @p context 에 오류를 적고 빈 포인터입니다. */
@@ -46,7 +46,7 @@ namespace sw
 
         const utf8* getEntryName() const { return _pElementName; }
         /** @brief 원소 이름 → 조각 형식 표입니다(GameFramework 이미지의 함수 정적). */
-        static LockedRegistrationList<const ItemFragmentType>& getEntries();
+        static LockedRegistrationList<const ItemFragmentRegistration>& getEntries();
 
         /** @brief @p TFragment 의 읽기입니다(`SW_ITEM_FRAGMENT` 가 등록 줄에 넣는다). */
         template <typename TFragment>
@@ -60,16 +60,16 @@ namespace sw
     };
 
     /** @brief 원소 이름 → 조각 형식 표입니다. */
-    using ItemFragmentRegistry = NamedEntryRegistry<ItemFragmentType>;
+    using ItemFragmentRegistry = NamedEntryRegistry<ItemFragmentRegistration>;
 
     /** @brief `SW_ITEM_FRAGMENT` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_REGISTRAR( ItemFragmentRegistrar, ItemFragmentType );
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( ItemFragmentRegistrar, ItemFragmentRegistration );
 
     /** @brief 아이템 하나에 붙은 조각입니다. 값의 형식은 `_pType` 이 안다(`ItemDef::findFragment`). */
     struct ItemFragmentSlot
     {
-        const ItemFragmentType* _pType{ nullptr };
-        shared_ptr<const void>  _pValue{}; ///< 정의끼리 복사해도 값은 한 벌이다(읽은 뒤 바뀌지 않는다)
+        const ItemFragmentRegistration* _pType{ nullptr };
+        shared_ptr<const void>          _pValue{}; ///< 정의끼리 복사해도 값은 한 벌이다(읽은 뒤 바뀌지 않는다)
     };
 
     /**
@@ -220,4 +220,4 @@ namespace sw
  * @param varName 파일 안에서 유일한 이름 조각
  */
 #define SW_ITEM_FRAGMENT( varName, TFragment ) \
-    SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentType, ::sw::ItemFragmentRegistrar, varName, TFragment::kFragmentName, &::sw::ItemFragmentType::readFragment<TFragment> )
+    SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentRegistration, ::sw::ItemFragmentRegistrar, varName, TFragment::kFragmentName, &::sw::ItemFragmentRegistration::readFragment<TFragment> )

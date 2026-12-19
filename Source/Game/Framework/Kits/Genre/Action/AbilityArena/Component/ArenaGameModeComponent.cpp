@@ -498,7 +498,7 @@ namespace sw
 
         // 카탈로그는 이 컴포넌트가 정하지 않는다. 게임 서비스(`AbilityCatalog`)를 쓴다. 포인터를 박아 두면 모듈이 다시 로드된 뒤 옛 카탈로그를 가리킨다.
         const hashed_string& setID = _arrAbilitySet[request._kind].key();
-        if ( pAbilitySystem->grantAbilitySet( setID ) == false )
+        if ( pAbilitySystem->giveAbilitySet( setID ) == false )
         {
             SW_LOG_WARNING_ID( "ArenaGameMode.AbilitySetMissingAbilities", "[Arena] ability set '%#' is missing - is abilities.xml loaded?", setID.c_str() );
             releaseSpawned( manager, prefabPath, handle );

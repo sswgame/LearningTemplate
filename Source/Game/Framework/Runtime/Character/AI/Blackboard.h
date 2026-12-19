@@ -153,7 +153,7 @@ namespace sw
         template <typename T>
         void set( const BlackboardKey<T>& key, const typename BlackboardKey<T>::ValueType& value )
         {
-            BlackboardValue* pValue = acquireValue( key._hash, key._pName );
+            BlackboardValue* pValue = prepareValueForWrite( key._hash, key._pName );
             if ( pValue != nullptr )
                 storeValue( *pValue, value );
         }
@@ -223,7 +223,7 @@ namespace sw
         /** @brief 코드 키의 칸 번호입니다. 선언하지 않은 키면 오류 로그와 어설트이고 비어 있습니다(선언을 빠뜨린 코드다). */
         optional<uint32>       requireIndex( NameHash hash, const utf8* pName ) const;
         const BlackboardValue* findDeclared( NameHash hash, const utf8* pName ) const;
-        BlackboardValue*       acquireValue( NameHash hash, const utf8* pName );
+        BlackboardValue*       prepareValueForWrite( NameHash hash, const utf8* pName );
         void                   clearAt( const optional<uint32>& index );
 
         static void    storeValue( BlackboardValue& value, float32 number ) { value._float = number; }

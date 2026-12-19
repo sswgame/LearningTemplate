@@ -61,14 +61,14 @@ namespace sw
         static ZoneSystem& getOrCreate( GameObjectManager& manager )
         {
             static_assert( ZoneComponents::kContains<TComponent>, "ZoneComponents 에 없는 형식이다. 떼기가 세지 않아 이 형식이 남아 있는데 시스템이 떨어진다" );
-            return attach( manager );
+            return getOrCreate( manager );
         }
         /** @brief 지역 컴포넌트(`ZoneComponents`)가 하나도 등록되어 있지 않으면 시스템을 뗍니다(@p TComponent 의 `onUnregister`). */
         template <typename TComponent>
         static void releaseIfUnused( GameObjectManager& manager )
         {
             static_assert( ZoneComponents::kContains<TComponent>, "ZoneComponents 에 없는 형식이다" );
-            detachIfUnused( manager );
+            releaseIfUnused( manager );
         }
 
         /** @brief 이번 프레임의 지역 일(`runFramePass`) 하나를 틱 뒤 큐에 넣습니다. */
@@ -83,8 +83,9 @@ namespace sw
         void runFramePass( GameObjectManager& manager, GameSeconds deltaTime );
 
     private:
-        static ZoneSystem& attach( GameObjectManager& manager );
-        static void        detachIfUnused( GameObjectManager& manager );
+        // 템플릿 판의 몸통이다(다른 프레임 시스템의 getOrCreate · releaseIfUnused 와 같은 약속). 형식 검사(`static_assert`)를 건너뛰지 못하게 private 이다.
+        static ZoneSystem& getOrCreate( GameObjectManager& manager );
+        static void        releaseIfUnused( GameObjectManager& manager );
 
     private:
         vector<ComponentHandle> _listHandleScratch; ///< 타입 하나를 도는 동안의 핸들 사본(재사용 버퍼)

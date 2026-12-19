@@ -19,7 +19,7 @@ namespace sw
     class OnlineServiceClient;
 
     /** @brief 세션이 클라이언트를 만들 때 넘기는 값입니다. */
-    struct OnlineSessionInfo
+    struct OnlineSessionDesc
     {
         string _gameBuild{}; ///< 게임 빌드 글(`GameSettings::_onlineGameBuild`)
         string _platform{};  ///< 플랫폼 글(`[a-z0-9_]`)
@@ -31,7 +31,7 @@ namespace sw
      */
     struct OnlineClientFactory
     {
-        using CreateFunction = unique_ptr<OnlineClientService> ( * )( OnlineServiceClient& client, const OnlineSessionInfo& info );
+        using CreateFunction = unique_ptr<OnlineClientService> ( * )( OnlineServiceClient& client, const OnlineSessionDesc& info );
 
         const utf8*    _pName{ nullptr };
         CreateFunction _pCreate{ nullptr };
@@ -71,7 +71,7 @@ namespace sw
         OnlineClientRegistrar& operator=( const OnlineClientRegistrar& ) = delete;
 
     private:
-        static unique_ptr<OnlineClientService> create( OnlineServiceClient& client, const OnlineSessionInfo& info )
+        static unique_ptr<OnlineClientService> create( OnlineServiceClient& client, const OnlineSessionDesc& info )
         {
             (void)info;
             unique_ptr<TClient> pClient = make_unique<TClient>();

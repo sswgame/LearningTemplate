@@ -489,7 +489,7 @@ namespace sw
         if ( findConnection( accountID, connection ) == false )
             return false;
         // 관계를 아직 읽지 않았으면(Unknown) 막힌 것처럼 버린다. 로그인 직후에 막은 사람의 초대가 새지 않게 한다(채팅의 실시간 전달과 같은 규칙).
-        const bool bBlocked = _pBlockList != nullptr && senderID != kInvalidAccountID && _pBlockList->queryBlock( accountID, senderID ) != AccountBlockState::NotBlocked;
+        const bool bBlocked = _pBlockList != nullptr && senderID != kInvalidAccountID && _pBlockList->getBlockState( accountID, senderID ) != AccountBlockState::NotBlocked;
         if ( bBlocked )
             return true;
         return sendPushToConnection( connection, kind, body );
