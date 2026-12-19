@@ -397,7 +397,9 @@ namespace sw
     GameStateSnapshot::GameStateSnapshot()
         : _listCodec{}
         , _listCodecSubscription{}
-        , _mapCapturedState{}
+        , _listCapturedState{}
+        , _capturedBytes{}
+        , _captureScratch{}
     {
     }
 
@@ -412,7 +414,8 @@ namespace sw
 
     void GameStateSnapshot::beginCapture()
     {
-        _mapCapturedState.clear();
+        _listCapturedState.clear();
+        _capturedBytes.clear();
         GameObjectManager* pManager = game::findActiveObjectManager();
         if ( pManager == nullptr )
             return;
@@ -444,9 +447,24 @@ namespace sw
                 }
                 bStateful = bStateful || inserted.first->second == SW_TRUE;
             }
-            if ( bStateful )
-                ComponentStateCodec::captureObject( *pObject, _mapCapturedState[pObject->getObjectID()] );
+            if ( bStateful == false )
+                return;
+            // 씬 섹션에 싣는 꼴(길이 접두사 + 바이트) 그대로 쌓아 두어, 싣는 쪽은 복사만 한다.
+            ComponentStateCodec::captureObject( *pObject, _captureScratch );
+            const size_t offset = _capturedBytes.size();
+            ByteWriter{ _capturedBytes }.writeByteVector( _captureScratch );
+            _listCapturedState.push_back( CapturedState{ pObject->getObjectID(), offset, _capturedBytes.size() - offset } );
         } );
+        // 순회 차례는 약속되지 않는다 — 찾기(`findCapturedState`)가 id 로 반 가르기를 한다. 실는 차례는 씬 섹션의 오브젝트 차례라 바이트는 그대로다.
+        VectorUtil::sort( _listCapturedState, []( const CapturedState& lhs, const CapturedState& rhs )
+        { return lhs._objectID < rhs._objectID; } );
+    }
+
+    const GameStateSnapshot::CapturedState* GameStateSnapshot::findCapturedState( uint64 objectID ) const
+    {
+        const auto found = std::lower_bound( _listCapturedState.begin(), _listCapturedState.end(), objectID, []( const CapturedState& state, uint64 id )
+        { return state._objectID < id; } );
+        return ( found != _listCapturedState.end() && found->_objectID == objectID ) ? &*found : nullptr;
     }
 
     bool GameStateSnapshot::writeEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, float64 playTime, const vector<uint8>& minigameBytes,
@@ -474,7 +492,8 @@ namespace sw
         // 오브젝트를 못 쓴 것은 세이브 실패다. 빈 씬 섹션으로 성공하면 불러올 때 씬이 통째로 비고, 상용 엔진도 부분 저장을 성공으로 치지 않는다.
         vector<uint8>          bytesScene;
         const SceneObjectWrite sceneWrite = serializeSceneObjects( purpose, bytesScene );
-        _mapCapturedState.clear();
+        _listCapturedState.clear(); // 용량은 남긴다 — 다음 캡처가 이어 쓴다
+        _capturedBytes.clear();
         if ( sceneWrite == SceneObjectWrite::ObjectFailed )
             return false;
         if ( sceneWrite == SceneObjectWrite::NoScene )
@@ -688,9 +707,9 @@ namespace sw
                 return SceneObjectWrite::ObjectFailed;
             }
             // PROPERTY 밖 상태는 `beginCapture` 가 떠 둔 것이다.
-            const auto stateIt = _mapCapturedState.find( pSavedObject->getObjectID() );
-            if ( stateIt != _mapCapturedState.end() )
-                writer.writeByteVector( stateIt->second );
+            const CapturedState* const pState = findCapturedState( pSavedObject->getObjectID() );
+            if ( pState != nullptr )
+                writer.writeBytes( _capturedBytes.data() + pState->_offset, pState->_size ); // 길이 접두사까지 뜰 때 붙였다
             else
                 writer.writeUint32( 0 ); // 빈 상태 섹션(길이 0)
         }
