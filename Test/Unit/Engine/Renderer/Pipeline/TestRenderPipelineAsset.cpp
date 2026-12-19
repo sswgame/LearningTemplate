@@ -401,7 +401,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, RequiredCapabilitiesMatchBackendTables )
     SW_REQUIRE_TRUE( tessellation.load( AssetID{ string_view( "game/testbed/pipeline/tessellationstagepipeline.xml" ) }, SerializeFormat::XML ) );
     for ( const BackendCase& row : kArrCase )
     {
-        const RHICapabilities caps  = RHIAvailability::query( row._backend );
+        const RHICapabilities caps  = RHIAvailability::getStaticCapabilities( row._backend );
         const utf8* const     pName = RHIBackendInfoTable::find( row._backend )->_pName;
         SW_EXPECT_TRUE_MSG( geometry.findUnsupportedCapabilities( caps ) == row._geometry, pName );
         SW_EXPECT_TRUE_MSG( tessellation.findUnsupportedCapabilities( caps ) == row._tessellation, pName );
@@ -2217,11 +2217,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassAccessesFollowTheRules )
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, FrameGraphTestUtil::makeXML( resources, passes ) ) );
     SW_EXPECT_TRUE( asset.getResources()[0]._viewable == RenderGraphViewableKind::Buffer ); // 기본은 버퍼
 
-    const vector<RenderGraphResourceAccess> listHistory = asset.buildFramePassAccesses( asset.getFramePass()[0] );
+    const vector<RenderGraphResourceAccess> listHistory = asset.makeFramePassAccesses( asset.getFramePass()[0] );
     SW_REQUIRE_EQUAL( size_t( 1 ), listHistory.size() );
     SW_EXPECT_TRUE( listHistory[0]._access == RenderGraphAccess::RenderTarget && listHistory[0]._viewable == RenderGraphViewableKind::Texture );
 
-    const vector<RenderGraphResourceAccess> listCull = asset.buildFramePassAccesses( asset.getFramePass()[1] );
+    const vector<RenderGraphResourceAccess> listCull = asset.makeFramePassAccesses( asset.getFramePass()[1] );
     SW_REQUIRE_EQUAL( size_t( 6 ), listCull.size() );
     const auto findAccess = [&listCull]( const utf8* pName )
     {

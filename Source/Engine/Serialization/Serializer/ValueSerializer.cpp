@@ -220,7 +220,7 @@ namespace sw
                 const void* const pObject = object.get();
                 // 보관해 둔 원소(모르는 타입)는 읽은 이름과 본문 그대로 다시 쓴다.
                 SerializeContext::OpaqueElementView opaque{};
-                if ( context.queryOpaqueElement( pObject, opaque ) && opaque._format == SerializeFormat::Binary )
+                if ( context.tryGetOpaqueElement( pObject, opaque ) && opaque._format == SerializeFormat::Binary )
                 {
                     ByteWriter writer{ buffer };
                     writer.writeString( opaque._typeName );

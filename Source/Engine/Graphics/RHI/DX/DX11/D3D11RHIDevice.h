@@ -228,7 +228,7 @@ namespace sw
          */
         RHICapabilities getCapabilities() const override
         {
-            RHICapabilities caps            = RHIAvailability::query( RHIBackend::DirectX11 );
+            RHICapabilities caps            = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX11 );
             caps._bParallelCommandRecording = _bDriverCommandLists != SW_FALSE ? 1u : 0u;
             caps._displayOutputSupport      = _swapChain.getDisplayOutputSupport()._mask;
             caps._displayMaxLuminanceNits   = _swapChain.getDisplayOutputSupport()._maxLuminanceNits;

@@ -194,7 +194,7 @@ namespace sw
 
     RHICapabilities IRHIDevice::getCapabilities() const
     {
-        return RHIAvailability::query( getBackendType() ); // 정적 테이블 — 런타임에 갈리는 능력은 백엔드가 override 한다
+        return RHIAvailability::getStaticCapabilities( getBackendType() ); // 정적 테이블 — 런타임에 갈리는 능력은 백엔드가 override 한다
     }
 
     namespace

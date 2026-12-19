@@ -214,7 +214,7 @@ namespace sw
                         return; // 널 원소는 배열에 넣지 않는다
                     // 맡아 둔 원소(모르는 타입)는 읽은 원문 그대로 다시 쓴다.
                     SerializeContext::OpaqueElementView opaque{};
-                    if ( _context.queryOpaqueElement( pObject, opaque ) && opaque._format == SerializeFormat::JSON )
+                    if ( _context.tryGetOpaqueElement( pObject, opaque ) && opaque._format == SerializeFormat::JSON )
                     {
                         JSONDocument rawDoc;
                         if ( rawDoc.tryParse( opaque._text ) )

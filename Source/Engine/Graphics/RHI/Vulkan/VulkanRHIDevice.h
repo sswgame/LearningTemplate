@@ -265,7 +265,7 @@ namespace sw
 
         RHICapabilities getCapabilities() const override
         {
-            RHICapabilities caps               = RHIAvailability::query( RHIBackend::Vulkan );
+            RHICapabilities caps               = RHIAvailability::getStaticCapabilities( RHIBackend::Vulkan );
             caps._displayOutputSupport         = _swapChain.getDisplayOutputSupport();
             caps._bMultiDrawIndirect           = _bMultiDrawIndirect;
             caps._bDrawIndirectCount           = _bDrawIndirectCount;

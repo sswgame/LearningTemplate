@@ -1073,8 +1073,8 @@ namespace sw
         for ( uint32 index = 0; index < static_cast<uint32>( listFramePass.size() ); ++index )
         {
             const RenderGraphPassDesc& pass = listFramePass[index];
-            // 접근은 XML 규칙에서 나온다(버퍼 입력 SRV · 출력 UAV · 간접 인자 · 복사 — `RenderPipelineAsset::buildFramePassAccesses`). 패스 번호(`_payload`)는 `_listFramePass` 차례다.
-            frameGraph.addPass( pass._name, _pipelineResource.buildFramePassAccesses( pass ),
+            // 접근은 XML 규칙에서 나온다(버퍼 입력 SRV · 출력 UAV · 간접 인자 · 복사 — `RenderPipelineAsset::makeFramePassAccesses`). 패스 번호(`_payload`)는 `_listFramePass` 차례다.
+            frameGraph.addPass( pass._name, _pipelineResource.makeFramePassAccesses( pass ),
                                 SW_DELEGATE_METHOD( RenderGraphPassExecuteFn, &FrameRecorder::onFrameGraphPassExecute, this ), pass._queue, index );
         }
         // 비동기 컴퓨트 큐가 없는 백엔드(DX11 · GL · WebGPU · 큐가 하나인 Vulkan 장치)는 AsyncCompute 패스를 그래픽스 큐로 계획한다(능력 표가 정한 길).

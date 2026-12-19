@@ -34,7 +34,7 @@ namespace sw
 
         /**
          * @brief 등록되지 않은 타입의 다형 원소 하나의 원문입니다(모듈이 안 뜬 컴포넌트 · 지운 타입).
-         * @details 읽을 때 맡기고(`keepOpaqueElement`), 쓸 때 같은 형식이면 원문 그대로 다시 쓴다(`queryOpaqueElement`) — 건너뛰면 다음 저장에서
+         * @details 읽을 때 맡기고(`keepOpaqueElement`), 쓸 때 같은 형식이면 원문 그대로 다시 쓴다(`tryGetOpaqueElement`) — 건너뛰면 다음 저장에서
          *          영영 사라진다(유니티는 "Missing Script" 로 들고 있다 그대로 쓴다).
          */
         struct OpaqueElementView
@@ -48,7 +48,7 @@ namespace sw
         /** @brief 모르는 원소를 맡습니다. 맡았으면 true 입니다. */
         using OpaqueElementKeepFn = bool ( * )( void* pOuter, const OpaqueElementView& element );
         /** @brief 이 원소가 맡아 둔 원소인지 묻습니다. 그렇다면 원문을 채우고 true 입니다. */
-        using OpaqueElementQueryFn = bool ( * )( const void* pElement, OpaqueElementView& outElement );
+        using OpaqueElementTryGetFn = bool ( * )( const void* pElement, OpaqueElementView& outElement );
 
         // ------------------------------------------------------------------------------
         // 1) 수명: 목적은 필수(키는 언제나 대소문자를 무시해 맞춘다 — `hashed_string::matchesWrittenName`)
@@ -65,7 +65,7 @@ namespace sw
             , _pOwnedPointerCreateFn{ nullptr }
             , _pRuntimeTypeInfoFn{ nullptr }
             , _pOpaqueKeepFn{ nullptr }
-            , _pOpaqueQueryFn{ nullptr }
+            , _pOpaqueTryGetFn{ nullptr }
             , _purpose{ purpose }
             , _bSkipUnknownProperties{ SW_FALSE }
             , _bSkipUnreadableProperties{ SW_FALSE }
@@ -248,10 +248,10 @@ namespace sw
         }
 
         /** @brief 모르는 다형 원소를 맡고(읽기) 다시 쓰는(쓰기) 함수 쌍을 설정합니다(`OpaqueElementView`). */
-        SerializeContext& setOpaqueElementHandlers( OpaqueElementKeepFn keepFn, OpaqueElementQueryFn queryFn )
+        SerializeContext& setOpaqueElementHandlers( OpaqueElementKeepFn keepFn, OpaqueElementTryGetFn tryGetFn )
         {
-            _pOpaqueKeepFn  = keepFn;
-            _pOpaqueQueryFn = queryFn;
+            _pOpaqueKeepFn   = keepFn;
+            _pOpaqueTryGetFn = tryGetFn;
             return *this;
         }
 
@@ -262,9 +262,9 @@ namespace sw
         }
 
         /** @brief @p pElement 가 맡아 둔 원소면 원문을 채우고 true 입니다. */
-        bool queryOpaqueElement( const void* pElement, OpaqueElementView& outElement ) const
+        bool tryGetOpaqueElement( const void* pElement, OpaqueElementView& outElement ) const
         {
-            return _pOpaqueQueryFn != nullptr && pElement != nullptr && _pOpaqueQueryFn( pElement, outElement );
+            return _pOpaqueTryGetFn != nullptr && pElement != nullptr && _pOpaqueTryGetFn( pElement, outElement );
         }
 
         /** @brief 목적 @p purpose 의 기본 전역 직렬화 컨텍스트(내장 핸들러 표 한 벌을 빌림)를 반환합니다. 목적마다 하나씩 있습니다. */
@@ -306,7 +306,7 @@ namespace sw
         OwnedPointerCreateFn   _pOwnedPointerCreateFn;
         RuntimeTypeInfoFn      _pRuntimeTypeInfoFn;
         OpaqueElementKeepFn    _pOpaqueKeepFn;
-        OpaqueElementQueryFn   _pOpaqueQueryFn;
+        OpaqueElementTryGetFn  _pOpaqueTryGetFn;
         SerializePurpose       _purpose;
         uint8                  _bSkipUnknownProperties    : 1;
         uint8                  _bSkipUnreadableProperties : 1;

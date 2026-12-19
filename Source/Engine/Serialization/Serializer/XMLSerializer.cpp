@@ -122,7 +122,7 @@ namespace sw
                         return;
                     // 맡아 둔 원소(모르는 타입)는 읽은 원문 그대로 다시 쓴다.
                     SerializeContext::OpaqueElementView opaque{};
-                    if ( _context.queryOpaqueElement( pObject, opaque ) && opaque._format == SerializeFormat::XML )
+                    if ( _context.tryGetOpaqueElement( pObject, opaque ) && opaque._format == SerializeFormat::XML )
                     {
                         _backend.writeRawElement( opaque._text );
                         return;

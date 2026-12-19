@@ -47,7 +47,7 @@ namespace sw
          *          컴파일이나 리플렉션에 실패하면 빈 레이아웃을 캐시하고 반환합니다.
          * @return 캐시가 소유하는 레이아웃 참조입니다(캐시 수명 동안 유효합니다).
          */
-        const ShaderBindingLayout& getOrBuild( const RHIPipelineStateDesc& desc, RHIBackend targetFormat );
+        const ShaderBindingLayout& getOrCreate( const RHIPipelineStateDesc& desc, RHIBackend targetFormat );
 
         /**
          * @brief 주어진 셰이더 파일 경로에 의존하는 캐시 항목을 표에서 뺍니다(핫 리로드). 일치 규칙은 `matchesShaderPath` 입니다.

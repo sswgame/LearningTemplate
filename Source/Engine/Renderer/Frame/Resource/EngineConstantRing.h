@@ -39,7 +39,7 @@ namespace sw
      * @class SharedConstantBufferTable
      * @brief 뷰 · 프레임마다 한 번 올린 엔진 상수 버퍼의 슬롯 표입니다(배치 해시 → 링 슬롯). 패스는 병렬로 기록되므로 잠근다.
      * @details 배치 해시마다 칸 하나다. 같은 버퍼라도 셰이더마다 배치가 다르면(컴파일러가 버린 칸) 바이트가 달라서다. 보통은 한 칸이다.
-     *          뷰 · 프레임이 시작할 때 `reset` 하고(렌더 스레드, 기록 밖), 패스 기록 중에는 `findOrMake` 만 부른다.
+     *          뷰 · 프레임이 시작할 때 `reset` 하고(렌더 스레드, 기록 밖), 패스 기록 중에는 `getOrCreate` 만 부른다.
      */
     class SharedConstantBufferTable
     {
@@ -74,7 +74,7 @@ namespace sw
          * @param make `Entry()` — 링 슬롯을 잡고 바이트를 올린 칸. 슬롯을 못 잡았으면 `_index` 가 무효이고 표에 남기지 않는다.
          */
         template <typename TMake>
-        Entry findOrMake( uint64 layoutHash, TMake&& make )
+        Entry getOrCreate( uint64 layoutHash, TMake&& make )
         {
             const ScopedDeferredLog deferredLog; // @p make 의 GL 쓰기가 드라이버 디버그 콜백으로 로그를 남긴다 — 잠금을 놓은 뒤에 쓴다
             ScopedLock<mutex>       lock{ _mutex };

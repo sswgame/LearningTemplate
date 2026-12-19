@@ -263,7 +263,7 @@ namespace sw
         /** @brief 정적 테이블에 런타임 값(네이티브 bindless)을 반영해 반환합니다. */
         RHICapabilities getCapabilities() const override
         {
-            RHICapabilities caps          = RHIAvailability::query( RHIBackend::DirectX12 );
+            RHICapabilities caps          = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX12 );
             caps._bNativeBindless         = 1u;
             caps._bWaveOperations         = _bWaveOperations;
             caps._bGPUBreadcrumbs         = _arrBreadcrumb[0]._address != 0 ? SW_TRUE : SW_FALSE;

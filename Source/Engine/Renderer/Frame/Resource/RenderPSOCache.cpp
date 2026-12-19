@@ -174,7 +174,7 @@ namespace sw
     {
         if ( pso == nullptr )
             return;
-        const ShaderBindingLayout& layout = _impl->_bindingLayoutCache.getOrBuild( desc, targetFormat );
+        const ShaderBindingLayout& layout = _impl->_bindingLayoutCache.getOrCreate( desc, targetFormat );
         ScopedLock<shared_mutex>   lock{ _impl->_layoutMutex };
         _impl->_mapPSOLayout[pso] = &layout;
         _impl->_mapPSODesc[pso]   = desc;
