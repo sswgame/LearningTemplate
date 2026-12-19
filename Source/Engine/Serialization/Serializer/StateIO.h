@@ -12,6 +12,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePointFwd.h"
 
+#include "Engine/Base/EngineFwd.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Foundation/Reflection/ReflectionFwd.h"
@@ -45,16 +46,6 @@ namespace sw
 
     namespace internal
     {
-        /** @brief @p T 에 `serializeState( StateIO& )` 가 있는지 봅니다(C++17 이라 `requires` 를 쓰지 않는다). */
-        template <typename T, typename = void>
-        struct HasSerializeState : std::false_type
-        {
-        };
-        template <typename T>
-        struct HasSerializeState<T, std::void_t<decltype( std::declval<T&>().serializeState( std::declval<StateIO&>() ) )>> : std::true_type
-        {
-        };
-
         /** @brief @p T 가 공개 `REFLECT_BODY` 를 둔 반사 형식인지 봅니다. 반사 구조체 칸은 `reflected` 가 안쪽 칸으로 싣는다(본문을 private 에 둔 반사 클래스는 여기서 못 보지만, 잎 판정이 반사 구조체를 코덱보다 먼저 가른다). */
         template <typename T, typename = void>
         struct HasReflectBody : std::false_type
@@ -162,7 +153,7 @@ namespace sw
         void value( T& inoutValue )
         {
             static_assert( std::is_enum_v<T> == false, "열거는 enumValue 또는 valueAs 로 저장 폭을 적는다" );
-            if constexpr ( internal::HasSerializeState<T>::value )
+            if constexpr ( HasSerializeState<T>::value )
                 inoutValue.serializeState( *this );
             else if constexpr ( std::is_base_of_v<DeterministicRandom32, T> )
                 valueRandom( inoutValue ); // 파생 형식(`GameRandom`)은 템플릿이 겹지기 전에 기반으로 넘긴다
