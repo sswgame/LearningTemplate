@@ -3,6 +3,7 @@
 #include "Foundation/Network/Message/NetMessageRouter.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/SlotHandle.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -13,6 +14,21 @@
 
 #include <limits>
 #include <utility>
+
+namespace sw
+{
+    namespace
+    {
+        struct NetMessageRouterInternal
+        {
+            /** @brief 라우터 알림의 대상입니다. 무효 id 면 상대 모두(연결이 열릴 때 다시 보낸다), 아니면 그 연결 하나다. */
+            static NetSendTarget makeAnnounceTarget( int32 connectionID )
+            {
+                return connectionID == constant::invalid_index::kInt32 ? NetSendTarget::peers() : NetSendTarget::connection( connectionID );
+            }
+        };
+    } // namespace
+} // namespace sw
 
 namespace sw
 {
@@ -217,10 +233,7 @@ namespace sw
             writer.writeBits( entry._rangeBase, 8 );
             writer.writeUint32( entry._wireVersion );
         }
-        if ( connectionID == constant::invalid_index::kInt32 )
-            (void)messageWriter.sendRaw( peers, NetSendTarget::peers(), NetChannelKind::ReliableOrdered ); // 연결이 없으면 보낼 곳이 없다 — 연결이 열릴 때 다시 보낸다
-        else
-            (void)messageWriter.sendRaw( peers, NetSendTarget::connection( connectionID ), NetChannelKind::ReliableOrdered ); // 닫히는 중이면 보낼 곳이 없다
+        (void)messageWriter.sendRaw( peers, NetMessageRouterInternal::makeAnnounceTarget( connectionID ), NetChannelKind::ReliableOrdered ); // 보낼 곳이 없으면 연결이 열릴 때 다시 보낸다
     }
 
     void NetMessageRouter::receiveWireVersions( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size )
@@ -239,10 +252,7 @@ namespace sw
         }
         if ( body.hasFailed() || count > kMaxRangeCount )
         {
-            _malformedCount.add();
-            SW_LOG_WARNING_ID( "Net.RouterTableVersionMalformed", "NetMessageRouter: connection %# sent a broken message table version notice - disconnecting it", connectionID );
-            peers.disconnect( connectionID, NetLinger::none() );
-            _listRefusedConnection.push_back( connectionID );
+            refuseMalformed( peers, connectionID, pData[0] );
             return;
         }
         _mapPeerWireVersion[connectionID] = std::move( listPeer );
@@ -291,7 +301,7 @@ namespace sw
             removeFromWorld( peers, connectionID ); // 앞 월드다 — 클라이언트가 새 월드에 들어오면 다시 알린다
         }
         _worldSceneID        = sceneID;
-        _announcedGeneration = _announcedGeneration == std::numeric_limits<uint8>::max() ? uint8{ 1 } : static_cast<uint8>( _announcedGeneration + 1u );
+        _announcedGeneration = static_cast<uint8>( SlotHandle::nextGeneration( _announcedGeneration, std::numeric_limits<uint8>::max() ) );
         setWorldGeneration( peers, _announcedGeneration );
         sendWorldGeneration( peers, constant::invalid_index::kInt32 );
     }
@@ -392,10 +402,7 @@ namespace sw
         BitWriter&       body = messageWriter.begin( NetMessageRange::kRouterWorldKind );
         body.writeBits( _announcedGeneration, 8 );
         body.writeVarUint( _worldSceneID );
-        if ( connectionID == constant::invalid_index::kInt32 )
-            (void)messageWriter.sendRaw( peers, NetSendTarget::peers(), NetChannelKind::ReliableOrdered ); // 연결이 없으면 보낼 곳이 없다 — 연결이 열릴 때 보낸다
-        else
-            (void)messageWriter.sendRaw( peers, NetSendTarget::connection( connectionID ), NetChannelKind::ReliableOrdered ); // 닫히는 중이면 보낼 곳이 없다
+        (void)messageWriter.sendRaw( peers, NetMessageRouterInternal::makeAnnounceTarget( connectionID ), NetChannelKind::ReliableOrdered ); // 보낼 곳이 없으면 연결이 열릴 때 보낸다
     }
 
     void NetMessageRouter::receiveWorldGeneration( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size )
@@ -556,10 +563,7 @@ namespace sw
         const uint64 key    = body.readVarUint();
         if ( body.hasFailed() || reason > static_cast<uint32>( NetDeliveryFailure::WorldChanged ) )
         {
-            _malformedCount.add();
-            SW_LOG_WARNING_ID( "Net.RouterDeliveryFailedMalformed", "NetMessageRouter: connection %# sent a broken undelivered notice - disconnecting it", connectionID );
-            peers.disconnect( connectionID, NetLinger::none() );
-            _listRefusedConnection.push_back( connectionID );
+            refuseMalformed( peers, connectionID, pData[0] );
             return;
         }
         forEachHandler( [connectionID, kind, key, reason]( INetMessageHandler& handler )
