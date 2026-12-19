@@ -15,6 +15,7 @@
 #include "Editor/Common/Commands/EditorCommandInfo.h"
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
+#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -164,6 +165,7 @@ namespace sw::editor
 
     void EditorCommandSubsystem::publishEnabledState()
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.commandEnabledState" ); // 확장 모듈의 판정 함수가 무거워도 여기서 보인다
         _listEnabledSnapshot.resize( _listCommand.size() );
         for ( size_t index = 0; index < _listCommand.size(); ++index )
         {
