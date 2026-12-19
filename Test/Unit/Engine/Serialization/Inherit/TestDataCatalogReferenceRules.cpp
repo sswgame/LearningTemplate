@@ -151,6 +151,21 @@ SW_TEST_CASE( DataCatalogReferencesTest, ShippedTableLoads )
     SW_EXPECT_FALSE( rules.isCookedRoot( "Minigame" ) ); // 카탈로그 프레임의 루트가 아니다
 }
 
+/** @brief [DataCatalogReferencesTest] 공유 판(`loadShared`)은 사본 읽기(`loadFromAsset`)와 같은 표다. 캐시 칸이 서 있으면 글이 그대로인 동안 두 번 물어도 같은 판이다 */
+SW_TEST_CASE( DataCatalogReferencesTest, SharedTableMatchesCopiedTable )
+{
+    const shared_ptr<const DataCatalogReferenceRules> pFirst  = DataCatalogReferenceRules::loadShared();
+    const shared_ptr<const DataCatalogReferenceRules> pSecond = DataCatalogReferenceRules::loadShared();
+    SW_REQUIRE_TRUE( pFirst != nullptr );
+    SW_REQUIRE_TRUE( pSecond != nullptr );
+    DataCatalogReferenceRules copied;
+    SW_REQUIRE_TRUE( copied.loadFromAsset() );
+    SW_EXPECT_EQUAL( copied.getRules().size(), pFirst->getRules().size() );
+    SW_EXPECT_EQUAL( copied.getKeyTargets().size(), pFirst->getKeyTargets().size() );
+    SW_EXPECT_EQUAL( pFirst->getRules().size(), pSecond->getRules().size() );
+    SW_EXPECT_TRUE( pFirst->isCookedRoot( "QuestCatalog" ) );
+}
+
 /** @brief [DataCatalogReferencesTest] 겹침 줄(`<Unique>`)은 한 파일 안의 같은 값을 하나마다 알리고 false 다. 다른 원소 종류의 같은 값은 겹침이 아니다 */
 SW_TEST_CASE( DataCatalogReferencesTest, UniqueRowRejectsDuplicates )
 {

@@ -38,6 +38,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 
 namespace sw
 {
@@ -147,6 +148,11 @@ namespace sw
 
         /** @brief `kTableAssetID` 를 읽습니다. 쿠킹 작업 안이면 표도 그 작업의 입력이 된다. 읽지 못하거나 깨졌으면 오류를 남기고 false 입니다(규칙 없이 통과시키지 않는다). */
         [[nodiscard]] bool loadFromAsset();
+        /**
+         * @brief `loadFromAsset` 과 같게 읽되 사본 대신 공유 판을 돌려줍니다. 읽지 못하거나 깨졌으면 오류를 남기고 nullptr 입니다.
+         * @details 카탈로그를 읽을 때마다 규칙 수백 줄을 복사하지 않는다(허브 입구가 미니게임 정의마다 불러 프레임당 할당이 수백 번이었다). 글이 같으면 같은 판이다.
+         */
+        [[nodiscard]] static shared_ptr<const DataCatalogReferenceRules> loadShared();
         /** @brief 표 글을 읽습니다(테스트). 줄마다 `owner` · `attribute` · `target` 이 필수이고, 모르는 속성 · 원소는 오류입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view tableText, string_view sourceName );
 
