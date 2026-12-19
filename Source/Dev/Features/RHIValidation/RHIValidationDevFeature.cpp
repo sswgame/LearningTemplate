@@ -22,13 +22,6 @@ namespace sw
 {
     namespace
     {
-        /** @brief 지금 RHI 입니다. 렌더러가 아직 서지 않았으면 nullptr 입니다. */
-        RHI* findCurrentRHI()
-        {
-            const RHISubsystem* const pRHISubsystem = engine::findSubsystem<RHISubsystem>();
-            return pRHISubsystem != nullptr ? pRHISubsystem->findRHI() : nullptr;
-        }
-
         /** @brief RHI 검증 기능의 붙이기와 개발 명령입니다. 상태는 두지 않는다 — 붙인 것은 묶음(`DevFeatureLease`)이 쥔다. */
         struct RHIValidationDevFeature
         {
@@ -64,6 +57,14 @@ namespace sw
                 formatTruncated( arrReply, sizeof( arrReply ), "bindless validator layers %#, held tokens %#", pRHI->getBindlessIndexValidatorSlot().getBuiltCount(),
                                  pRegistry->getHeldTokenCount() );
                 return DevCommandReply::ok( string( arrReply ) );
+            }
+
+        private:
+            /** @brief 지금 RHI 입니다. 렌더러가 아직 서지 않았으면 nullptr 입니다. */
+            static RHI* findCurrentRHI()
+            {
+                const RHISubsystem* const pRHISubsystem = engine::findSubsystem<RHISubsystem>();
+                return pRHISubsystem != nullptr ? pRHISubsystem->findRHI() : nullptr;
             }
         };
     } // namespace
