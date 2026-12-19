@@ -696,6 +696,7 @@ namespace sw
         }
         else
         {
+            SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
             prepared.prepare( *_impl->_pDevice, desc, _impl->_pCache->getBindingLayoutCache() );
         }
         RHIPipelineState                 pso     = prepared.create( *_impl->_pDevice, desc );

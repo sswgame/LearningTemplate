@@ -169,9 +169,7 @@ namespace sw
             return parsed;
         for ( size_t index = 0; index < listLine.size(); ++index )
         {
-            vector<uint64>& listKey = _mapLine[std::move( listLine[index] )];
-            if ( VectorUtil::contains( listKey, listDependencyKey[index] ) == false )
-                listKey.push_back( listDependencyKey[index] );
+            VectorUtil::addUnique( _mapLine[std::move( listLine[index] )], listDependencyKey[index] );
         }
         return {};
     }

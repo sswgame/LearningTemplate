@@ -322,10 +322,7 @@ namespace sw
     bool TransientAttachmentPool::markCleared( const hashed_string& key )
     {
         ScopedLock<mutex> lock{ _clearedMutex };
-        if ( VectorUtil::contains( _listClearedThisFrame, key ) )
-            return false;
-        _listClearedThisFrame.push_back( key );
-        return true;
+        return VectorUtil::addUnique( _listClearedThisFrame, key );
     }
 
     void TransientAttachmentPool::resetCleared()

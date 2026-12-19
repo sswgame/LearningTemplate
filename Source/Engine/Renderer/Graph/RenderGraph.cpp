@@ -82,11 +82,8 @@ namespace sw
                     if ( from == to )
                         return;
                     vector<size_t>& listAdjacent = _adjacency[from];
-                    if ( VectorUtil::contains( listAdjacent, to ) == false )
-                    {
-                        listAdjacent.push_back( to );
+                    if ( VectorUtil::addUnique( listAdjacent, to ) )
                         ++_mapInDegree[to];
-                    }
                 }
             };
 

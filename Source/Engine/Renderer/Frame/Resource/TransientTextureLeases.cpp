@@ -18,11 +18,8 @@ namespace sw
                 freeIndex = index;
                 continue;
             }
-            if ( isSameDesc( entry._desc, desc ) && VectorUtil::contains( entry._listHolder, pHolder ) == false )
-            {
-                entry._listHolder.push_back( pHolder );
+            if ( isSameDesc( entry._desc, desc ) && VectorUtil::addUnique( entry._listHolder, pHolder ) )
                 return index;
-            }
         }
         Entry created;
         created._desc = desc;

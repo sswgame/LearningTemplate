@@ -2145,8 +2145,8 @@ namespace sw
                     for ( const RenderGraphPassDesc& pass : desc._listPass )
                     {
                         vector<hashed_string> listOutput = pass._listOutput;
-                        if ( pass._depthAttachment.empty() == false && VectorUtil::contains( listOutput, pass._depthAttachment ) == false )
-                            listOutput.push_back( pass._depthAttachment );
+                        if ( pass._depthAttachment.empty() == false )
+                            VectorUtil::addUnique( listOutput, pass._depthAttachment );
                         vector<hashed_string> listInput;
                         for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                         {
