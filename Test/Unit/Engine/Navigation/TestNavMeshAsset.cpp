@@ -411,10 +411,10 @@ SW_TEST_CASE( NavMeshAssetTest, NonFiniteOrBadIndexInputIsLeftOut )
     const float32 nan          = std::numeric_limits<float32>::quiet_NaN();
     const float3  arrPoint[3]  = { float3{ 0.0f, 0.0f, 0.0f }, float3{ nan, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f } };
     const uint32  arrIndex[3]  = { 0, 1, 2 };
-    SW_EXPECT_FALSE( geometry.addTriangles( arrPoint, 3, arrIndex, 3, float4x4{}, 0 ) );
+    SW_EXPECT_FALSE( geometry.addTriangles( arrPoint, 3, sizeof( float3 ), arrIndex, 3, float4x4{}, 0 ) );
     const float3 arrFar[3]     = { float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0e6f, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 1.0f } };
     const uint32 arrBadIndex[3] = { 0, 1, 3 };
-    SW_EXPECT_FALSE( geometry.addTriangles( arrFar, 3, arrBadIndex, 3, float4x4{}, 0 ) );
+    SW_EXPECT_FALSE( geometry.addTriangles( arrFar, 3, sizeof( float3 ), arrBadIndex, 3, float4x4{}, 0 ) );
     const float32 arrHeight[4] = { 0.0f, std::numeric_limits<float32>::infinity(), 0.0f, 0.0f };
     SW_EXPECT_FALSE( geometry.addHeightfield( arrHeight, 2, float3{}, float2{ 1.0f, 1.0f }, nullptr, 0 ) );
 
@@ -426,6 +426,29 @@ SW_TEST_CASE( NavMeshAssetTest, NonFiniteOrBadIndexInputIsLeftOut )
     vector<uint32> listTriangle;
     geometry.collectTriangles( float2{ -1.0f, -1.0f }, float2{ 1.0f, 1.0f }, listTriangle );
     SW_EXPECT_EQUAL( triangleCount, static_cast<uint32>( listTriangle.size() ) );
+}
+
+/** @brief [NavMeshAssetTest] 건너 읽는 점(위치 뒤에 다른 칸이 붙은 구조체)도 위치만 읽고, 입력을 여럿 이어 더해도 경계가 모든 점을 덮는다 */
+SW_TEST_CASE( NavMeshAssetTest, StridedPointsReadPositionOnly )
+{
+    struct PaddedPoint
+    {
+        float3  _position{};
+        float32 _arrOther[5]{ 9.0f, 9.0f, 9.0f, 9.0f, 9.0f };
+    };
+    const PaddedPoint arrPoint[3] = { PaddedPoint{ float3{ 0.0f, 0.0f, 0.0f } }, PaddedPoint{ float3{ 2.0f, 0.0f, 0.0f } }, PaddedPoint{ float3{ 0.0f, 1.0f, 3.0f } } };
+    const uint32      arrIndex[3] = { 0, 1, 2 };
+    NavMeshGeometry   geometry;
+    SW_REQUIRE_TRUE( geometry.addTriangles( &arrPoint[0]._position, 3, sizeof( PaddedPoint ), arrIndex, 3, float4x4{}, 0 ) );
+    SW_REQUIRE_TRUE( geometry.addTriangles( &arrPoint[0]._position, 3, sizeof( PaddedPoint ), arrIndex, 3, float4x4::makeTranslation( float3{ -4.0f, 0.0f, 0.0f } ), 0 ) );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, geometry.getVertices().size() );
+    SW_EXPECT_NEAR( 2.0f, geometry.getVertices()[1]._x, 0.0f );
+    SW_EXPECT_NEAR( 3.0f, geometry.getVertices()[2]._z, 0.0f );
+    SW_EXPECT_NEAR( -4.0f, geometry.getVertices()[3]._x, 0.0f );
+    SW_EXPECT_NEAR( -4.0f, geometry.getBounds()._min._x, 0.0f );
+    SW_EXPECT_NEAR( 2.0f, geometry.getBounds()._max._x, 0.0f );
+    SW_EXPECT_NEAR( 1.0f, geometry.getBounds()._max._y, 0.0f );
+    SW_EXPECT_EQUAL( 2u, geometry.getTriangleCount() );
 }
 
 SW_TEST_FILE_END()

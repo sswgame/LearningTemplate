@@ -162,6 +162,8 @@ namespace sw
 
     bool NavMeshGeometry::commitVerticesFrom( const size_t base, const utf8* pWhat )
     {
+        // 한 번 훑으며 유한한지 보고 경계를 따로 모은다. 거절하면 경계를 건드리지 않은 채 점만 되돌린다.
+        AABB addedBounds = AABB::empty();
         for ( size_t vertexIndex = base; vertexIndex < _listVertex.size(); ++vertexIndex )
         {
             if ( _listVertex[vertexIndex].isFinite() == false )
@@ -170,18 +172,18 @@ namespace sw
                 _listVertex.resize( base );
                 return false;
             }
+            addedBounds = addedBounds.unionWith( _listVertex[vertexIndex] );
         }
-        for ( size_t vertexIndex = base; vertexIndex < _listVertex.size(); ++vertexIndex )
-        {
-            expandBounds( _listVertex[vertexIndex] );
-        }
+        if ( addedBounds.isValid() )
+            _bounds = _bounds.unionWith( addedBounds );
         return true;
     }
 
-    bool NavMeshGeometry::addTriangles( const float3* pPoint, uint32 pointCount, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area )
+    // 정점 목록은 reserve 하지 않는다. 입력마다 `reserve( size() + n )` 하면 그 크기만큼만 잡아 입력 수에 대해 제곱으로 옮겨 쓴다(push_back 은 두 배씩 자란다).
+    bool NavMeshGeometry::addTriangles( const void* pFirstPoint, uint32 pointCount, uint32 stride, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area )
     {
         using Internal                   = NavMeshGeometryInternal;
-        const bool bInvalidTriangleInput = pPoint == nullptr || pIndex == nullptr || pointCount == 0 || indexCount < 3;
+        const bool bInvalidTriangleInput = pFirstPoint == nullptr || pIndex == nullptr || pointCount == 0 || indexCount < 3 || stride < sizeof( float3 );
         if ( bInvalidTriangleInput )
             return false;
         const uint32 usedIndexCount = indexCount - indexCount % 3;
@@ -198,10 +200,12 @@ namespace sw
         // 정점마다가 아니라 행렬의 이동을 절대로 옮긴다. 원점을 옮긴 씬도 쿠킹(원점 0)과 같은 정점이 나와 타일의 입력 해시가 맞는다.
         const float4x4 absoluteWorld = _worldOrigin.isZero() ? world : _worldOrigin.toAbsolute( world );
         const size_t   base          = _listVertex.size();
-        _listVertex.reserve( base + pointCount );
+        const uint8*   pBytes        = static_cast<const uint8*>( pFirstPoint );
         for ( uint32 pointIndex = 0; pointIndex < pointCount; ++pointIndex )
         {
-            _listVertex.push_back( float3::transform( pPoint[pointIndex], absoluteWorld ) );
+            float3 localPoint{};
+            Memory::copy( &localPoint, pBytes + static_cast<size_t>( pointIndex ) * stride, sizeof( float3 ) );
+            _listVertex.push_back( float3::transform( localPoint, absoluteWorld ) );
         }
         if ( commitVerticesFrom( base, "triangles" ) == false )
             return false;
@@ -228,7 +232,6 @@ namespace sw
         const float4x4 absoluteWorld = _worldOrigin.isZero() ? world : _worldOrigin.toAbsolute( world );
         const size_t   base          = _listVertex.size();
         const uint8*   pBytes        = static_cast<const uint8*>( pFirstPosition );
-        _listVertex.reserve( base + usable );
         for ( uint32 vertexIndex = 0; vertexIndex < usable; ++vertexIndex )
         {
             float3 localPoint{};
@@ -269,7 +272,7 @@ namespace sw
             3, 7, 4, 3, 4, 0, // -X
             1, 5, 6, 1, 6, 2, // +X
         };
-        return addTriangles( arrCorner, 8, arrIndex, 36, world, area );
+        return addTriangles( arrCorner, 8, sizeof( float3 ), arrIndex, 36, world, area );
     }
 
     bool NavMeshGeometry::addPhysicsShape( const PhysicsShapeDesc3D& shape, const float4x4& bodyWorld, uint8 area )
@@ -301,7 +304,7 @@ namespace sw
             }
             case PhysicsShapeType3D::TriangleMesh:
             {
-                return addTriangles( shape._listPoint.data(), static_cast<uint32>( shape._listPoint.size() ), shape._listIndex.data(),
+                return addTriangles( shape._listPoint.data(), static_cast<uint32>( shape._listPoint.size() ), sizeof( float3 ), shape._listIndex.data(),
                                      static_cast<uint32>( shape._listIndex.size() ), world, area );
             }
         }
@@ -321,7 +324,6 @@ namespace sw
         const float3 absoluteOrigin = _worldOrigin.toAbsolute( origin );
         const size_t base           = _listVertex.size();
         const uint32 cellPerRow     = resolution - 1;
-        _listVertex.reserve( base + static_cast<size_t>( sampleCount ) );
         for ( uint32 sampleZ = 0; sampleZ < resolution; ++sampleZ )
         {
             for ( uint32 sampleX = 0; sampleX < resolution; ++sampleX )
