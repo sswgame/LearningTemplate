@@ -10,7 +10,6 @@
 
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
-#include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 

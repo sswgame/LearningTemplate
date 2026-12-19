@@ -14,7 +14,6 @@
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
-#include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
@@ -771,9 +770,10 @@ namespace sw
             return;
         }
         // 생성 이름공간(`sw::generated`)은 `sw` 안이라 `sw` 바로 아래 타입은 짧은 이름으로 닿는다. 다른 이름공간의 타입은 매크로가 이름을 붙여 쓰지 못해(토큰 붙이기) 같은 줄을 펼쳐 쓴다.
-        const string_view qualifiedName = typeInfo._fullyQualifiedName;
-        const string_view swPrefix      = "sw::";
-        if ( StringUtil::startsWith( qualifiedName, swPrefix ) && qualifiedName.substr( swPrefix.size() ) == string_view( typeInfo._name ) )
+        const string_view qualifiedName     = typeInfo._fullyQualifiedName;
+        const bool        bEngineScopeChild = StringUtil::startsWith( qualifiedName, TypeSpelling::kEngineScopePrefix ) &&
+                                       qualifiedName.substr( TypeSpelling::kEngineScopePrefix.size() ) == string_view( typeInfo._name );
+        if ( bEngineScopeChild )
         {
             emit.linef( "SW_REGISTER_TICK_TYPE( %#, %# );", typeInfo._name, typeInfo._tickMode );
         }
