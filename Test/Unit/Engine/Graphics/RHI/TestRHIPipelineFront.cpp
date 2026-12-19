@@ -31,8 +31,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, UnboundFrontRejectsBeforeCompiling )
     RHIPipelineStateDesc desc;
     desc._vertexShaderPath = "engine/shaders/forward_lit.hlsl";
     RHIPipelineState pso;
-    SW_EXPECT_FALSE( pso.createGraphics( device, desc ) );
-    SW_EXPECT_FALSE( pso.createCompute( device, "engine/shaders/cull.hlsl" ) );
+    SW_EXPECT_FALSE( pso.createGraphics( device, desc ) ); // 컴퓨트 앞단의 같은 거절은 `SplitFrontAndCreateBuildsThePipeline` 이 본다
 }
 
 /**

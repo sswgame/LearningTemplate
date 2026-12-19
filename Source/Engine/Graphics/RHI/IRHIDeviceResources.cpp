@@ -840,14 +840,6 @@ namespace sw
         return pso;
     }
 
-    RHIPipelineStateHandle IRHIDevice::createComputePipelineState( const RHIResourceCreateKey& key, string_view shaderPath, string_view entryPoint, const vector<string>& listDefine )
-    {
-        RHICompiledShaderStage computeStage;
-        if ( compileComputeStage( shaderPath, entryPoint, listDefine, computeStage ) == false )
-            return nullptr;
-        return createComputePipelineState( key, computeStage, shaderPath );
-    }
-
     bool IRHIDevice::compileComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHICompiledShaderStage& outStage ) const
     {
         if ( _bResourceFrontBound == SW_FALSE )

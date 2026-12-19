@@ -289,15 +289,8 @@ namespace sw
                     currentDesc = makeLoadDescLocked( desc );
                 }
             }
-            if ( pCached != nullptr )
-            {
-                SW_PROFILE_SCOPE( "Shader.memoryHitCheck" ); // 로드 단계의 적중 판정과 같은 구간 — 이 길은 `GT.Load.sync` 밖이다
-                if ( getProvider().isCurrent( *pCached, currentDesc ) )
-                {
-                    _memoryHitCount.add();
-                    return pCached;
-                }
-            }
+            if ( pCached != nullptr && takeMemoryHit( *pCached, currentDesc ) ) // 이 길은 `GT.Load.sync` 밖이다
+                return pCached;
         }
         const ShaderHandle handle = requestWith( desc, ExecutionPlacement::CallingThread );
         handle.getOperation()->wait();
@@ -309,6 +302,16 @@ namespace sw
         pFailed->_bSuccess                      = false;
         pFailed->_errorMessage                  = handle.getError();
         return pFailed;
+    }
+
+    bool ShaderCacheSubsystem::takeMemoryHit( const ShaderCompileResult& cached, const ShaderCompileDesc& desc )
+    {
+        // 동기 로드(`GT.Load.sync`) 안의 몫을 가른다 — 실행 중 컴파일의 적중 판정은 기록의 include 마다 파일을 찾고 도장을 본다.
+        SW_PROFILE_SCOPE( "Shader.memoryHitCheck" );
+        if ( getProvider().isCurrent( cached, desc ) == false )
+            return false;
+        _memoryHitCount.add();
+        return true;
     }
 
     void ShaderCacheSubsystem::waitForLoadsInFlight()
@@ -366,16 +369,8 @@ namespace sw
                 pCached = iter->second._pResult;
         }
         const bool bCached = pCached != nullptr;
-        if ( bCached )
-        {
-            // 동기 로드(`GT.Load.sync`) 안의 몫을 가른다 — 실행 중 컴파일의 적중 판정은 기록의 include 마다 파일을 찾고 도장을 본다.
-            SW_PROFILE_SCOPE( "Shader.memoryHitCheck" );
-            if ( provider.isCurrent( *pCached, desc ) )
-            {
-                _memoryHitCount.add();
-                return pCached;
-            }
-        }
+        if ( bCached && takeMemoryHit( *pCached, desc ) )
+            return pCached;
 
         // 1) 공급자 — 쿠킹본 정책은 팩의 쿠킹본, 소스 정책은 실행 중 컴파일(셰이더 DDC 를 먼저 본다).
         _providerLoadCount.add();

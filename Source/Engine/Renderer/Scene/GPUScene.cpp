@@ -516,7 +516,7 @@ namespace sw
             _listScratchCopyRegion.reserve( _listScratchSlotRun.size() );
             for ( const GPUInstanceDirtyRange& run : _listScratchSlotRun )
             {
-                _listScratchCopyRegion.push_back( RHIBufferCopyRegion{ run._start * stride, run._start * stride, run._count * stride } );
+                RHIStructuredBuffer::appendRegion( _listScratchCopyRegion, RHIBufferCopyRegion{ run._start * stride, run._start * stride, run._count * stride } );
             }
             result = buffer.uploadRegions( phase, pData, static_cast<uint64>( count ) * stride, _listScratchCopyRegion );
         }

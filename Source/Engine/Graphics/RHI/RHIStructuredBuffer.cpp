@@ -120,7 +120,7 @@ namespace sw
     {
         collectChangedRegions( pPrevious, previousCount, pCurrent, currentCount, _elementSize, mergeGapElements, scratchListRegion );
         if ( pAlwaysRegion != nullptr && pAlwaysRegion->_sizeBytes > 0 )
-            scratchListRegion.push_back( *pAlwaysRegion );
+            appendRegion( scratchListRegion, *pAlwaysRegion );
         outUploadedBytes = sumRegionBytes( scratchListRegion );
         return uploadRegions( phase, pCurrent, static_cast<uint64>( currentCount ) * _elementSize, scratchListRegion );
     }

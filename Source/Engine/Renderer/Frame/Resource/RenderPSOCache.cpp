@@ -20,14 +20,6 @@
 
 namespace sw
 {
-    RHIPipelineState RenderPSOCache::createPipelineStateTimed( IRHIDevice& device, const RHIPipelineStateDesc& desc )
-    {
-        SW_PROFILE_SCOPE( "RT.PSO.create" );
-        RHIPipelineState pso;
-        (void)pso.createGraphics( device, desc );
-        return pso;
-    }
-
     /// 저장소 표 · 잠금 · 레이아웃 캐시 · 변형 빌더와, 공개 함수 둘 이상이 함께 쓰는 도움 함수만 둔다. 공개 함수의 몸통은 바깥 클래스에 한 번 적는다.
     struct RenderPSOCache::Impl
     {
@@ -170,14 +162,6 @@ namespace sw
     const unordered_map<RenderPassKind, RenderPSOCache::PassPSOEntry>& RenderPSOCache::getEnginePSOs() const
     {
         return _impl->_mapEnginePSO;
-    }
-
-    void RenderPSOCache::registerLayout( RHIPipelineStateHandle pso, RHIPipelineStateDesc desc, RHIBackend targetFormat )
-    {
-        if ( pso == nullptr )
-            return;
-        const ShaderBindingLayout& layout = _impl->_bindingLayoutCache.getOrCreate( desc, targetFormat );
-        linkLayout( pso, layout, std::move( desc ) );
     }
 
     ShaderBindingLayoutCache& RenderPSOCache::getBindingLayoutCache()

@@ -622,11 +622,9 @@ namespace sw
         RHIPipelineStateHandle createPipelineState( const RHIResourceCreateKey&, const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages );
 
         /**
-         * @brief 컴퓨트 파이프라인 상태(PSO)를 만듭니다.
+         * @brief 컴퓨트 PSO 의 앞단(컴파일 · 리플렉션 · 장치 기능 · groupshared 대조)입니다. 작업 풀에서 불러도 된다(`compilePipelineStages` 와 같은 까닭). 빈 경로 · 실패면 false 다.
          * @param listDefine 컴파일 매크로("NAME" 또는 "NAME=VALUE")입니다 — 그래픽스 PSO 의 `RHIPipelineStateDesc::_listShaderDefine` 과 같은 퍼뮤테이션입니다(셰이더 assert 변형이 쓴다).
          */
-        RHIPipelineStateHandle createComputePipelineState( const RHIResourceCreateKey&, string_view shaderPath, string_view entryPoint = {}, const vector<string>& listDefine = {} );
-        /** @brief 컴퓨트 PSO 의 앞단(컴파일 · 리플렉션 · 장치 기능 · groupshared 대조)입니다. 작업 풀에서 불러도 된다(`compilePipelineStages` 와 같은 까닭). 빈 경로 · 실패면 false 다. */
         [[nodiscard]] bool compileComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHICompiledShaderStage& outStage ) const;
         /** @brief 앞단을 마친 @p stage 로 컴퓨트 PSO 를 만듭니다(@p label 은 셰이더 경로 — 라벨 · 로그). 차례는 `createPipelineState` 와 같은 규칙이다. */
         RHIPipelineStateHandle createComputePipelineState( const RHIResourceCreateKey&, const RHICompiledShaderStage& stage, string_view label );

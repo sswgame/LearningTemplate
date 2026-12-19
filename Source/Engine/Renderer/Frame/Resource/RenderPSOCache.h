@@ -24,7 +24,6 @@ namespace sw
     class IRHIDevice;
     struct MaterialPSOKey;
     struct RHIPipelineStateDesc;
-    enum class RHIBackend : uint32;
     class ShaderBindingLayout;
     class ShaderBindingLayoutCache;
     struct ShaderBindingSlot;
@@ -36,9 +35,6 @@ namespace sw
     class SW_API RenderPSOCache
     {
     public:
-        /** @brief 그래픽스 PSO 를 동기로 만듭니다(셰이더 컴파일 · 드라이버 생성을 렌더 스레드가 기다리는 시간을 `RT.PSO.create` 로 잰다). 실패는 빈 값이다 — 부르는 쪽이 이유를 남긴다. */
-        [[nodiscard]] static RHIPipelineState createPipelineStateTimed( IRHIDevice& device, const RHIPipelineStateDesc& desc );
-
         /**
          * @enum MaterialPSOState
          * @brief 머티리얼 변형 PSO 하나의 준비 상태입니다(RHIAsyncUploads 2.4).
@@ -101,8 +97,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) 바인딩 레이아웃: PSO 를 만든 desc 로 리플렉션 레이아웃을 만들어 핸들에 연결한다
         // ------------------------------------------------------------------------------
-        /** @brief PSO 생성 desc 로 레이아웃을 만들고(캐시) 핸들에 연결합니다. 0 핸들은 무시합니다. desc 는 값으로 받아 보관한다(다 쓴 서술은 옮겨 넘긴다). */
-        void registerLayout( RHIPipelineStateHandle pso, RHIPipelineStateDesc desc, RHIBackend targetFormat );
         /**
          * @brief 레이아웃 캐시입니다(스레드 안전, 저장소가 소유). PSO 를 만들기 전에 작업 풀에서 레이아웃을 구하는 쪽(`PreparedGraphicsPSO::prepare`)이 쓴다.
          * @details 렌더 스레드에서 구하면 스테이지마다 리플렉션이 셰이더 로드 스레드를 기다린다(디스크 금지 범위). 구한 레이아웃은 `linkLayout` 으로 핸들에 잇는다.

@@ -20,13 +20,6 @@ namespace sw
         return isValid();
     }
 
-    bool RHIPipelineState::createCompute( IRHIDevice& device, string_view shaderPath, string_view entryPoint, const vector<string>& listDefine )
-    {
-        release( &device );
-        _handle = device.createComputePipelineState( RHIResourceCreateKey{}, shaderPath, entryPoint, listDefine );
-        return isValid();
-    }
-
     bool RHIPipelineState::createCompute( IRHIDevice& device, const RHICompiledShaderStage& stage, string_view label )
     {
         release( &device );

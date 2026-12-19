@@ -2,9 +2,9 @@
 
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/IdentityToken.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -193,15 +193,6 @@ namespace sw
         static void logPassPSOFailed( RenderPassKind passType, const utf8* pShaderPath )
         {
             SW_LOG_ERROR_ID( "FramePSOManager.EnginePSOPassCould", "Engine PSO for pass %# could not be created (shader '%#') - the pass draws nothing", passType, pShaderPath );
-        }
-
-        void registerLayout( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc ) const
-        {
-            if ( pso == nullptr || _pDevice == nullptr )
-                return;
-            // gv_rhiBackend(전역) 대신 이 관리자가 실제로 물려 있는 디바이스의 백엔드를 넘긴다.
-            // 한 프로세스에 여러 IRHIDevice 가 동시에 있으면 전역값이 어긋날 수 있다.
-            _pCache->registerLayout( pso, desc, _pDevice->getBackendType() );
         }
 
         void collectOutputPSOJobs( vector<PassPSOJob>& inoutListJob )
@@ -696,26 +687,24 @@ namespace sw
         if ( _impl->_pCache->findGlobalPSO( descHash, existing ) )
             return existing;
         // 데운 앞단이 있으면 드라이버 생성만 남았다(`warmGraphicsShaders`). 없으면 앞단부터 이 스레드가 한다.
-        RHIPipelineState           pso;
-        const ShaderBindingLayout* pLayout{ nullptr };
-        const auto                 itPrepared = _impl->_mapPreparedGlobalPSO.find( descHash );
+        PreparedGraphicsPSO prepared;
+        const auto          itPrepared = _impl->_mapPreparedGlobalPSO.find( descHash );
         if ( itPrepared != _impl->_mapPreparedGlobalPSO.end() )
         {
-            pso     = itPrepared->second.create( *_impl->_pDevice, desc );
-            pLayout = itPrepared->second.findLayout( pso );
+            prepared = std::move( itPrepared->second );
             _impl->_mapPreparedGlobalPSO.erase( itPrepared );
         }
         else
         {
-            pso = RenderPSOCache::createPipelineStateTimed( *_impl->_pDevice, desc );
+            prepared.prepare( *_impl->_pDevice, desc, _impl->_pCache->getBindingLayoutCache() );
         }
-        const RHIPipelineStateHandle handle = pso._handle;
-        if ( handle == nullptr )
+        RHIPipelineState                 pso     = prepared.create( *_impl->_pDevice, desc );
+        const ShaderBindingLayout* const pLayout = prepared.findLayout( pso );
+        const RHIPipelineStateHandle     handle  = pso._handle;
+        if ( pLayout == nullptr )
             SW_LOG_ERROR_ID( "FramePSOManager.GlobalPSOCouldNot", "The %# PSO could not be created from '%#' (see the shader error above) - it is not drawn", pPurpose, desc._pixelShaderPath );
-        else if ( pLayout != nullptr )
-            _impl->_pCache->linkLayout( handle, *pLayout, desc );
         else
-            _impl->registerLayout( handle, desc );
+            _impl->_pCache->linkLayout( handle, *pLayout, desc );
         _impl->_pCache->setGlobalPSO( _impl->_pDevice, descHash, std::move( pso ) );
         return handle;
     }
@@ -730,16 +719,16 @@ namespace sw
             uint64                      _descHash{ 0 };
             PreparedGraphicsPSO         _prepared{};
         };
-        vector<WarmSlot> listSlot;
+        vector<WarmSlot>      listSlot;
+        unordered_set<uint64> uniqueQueued;
         for ( const RHIPipelineStateDesc& desc : listDesc )
         {
             const uint64           descHash = desc.computeHash();
             RHIPipelineStateHandle existing{ 0 };
-            const bool             bQueued  = VectorUtil::containsIf( listSlot, [descHash]( const WarmSlot& slot )
-                         { return slot._descHash == descHash; } );
-            const bool             bPending = bQueued || _impl->_mapPreparedGlobalPSO.find( descHash ) != _impl->_mapPreparedGlobalPSO.end();
-            if ( bPending || _impl->_pCache->findGlobalPSO( descHash, existing ) )
-                continue; // 이미 PSO 나 앞단이 있다
+            const bool             bPending = _impl->_mapPreparedGlobalPSO.find( descHash ) != _impl->_mapPreparedGlobalPSO.end();
+            const bool             bKnown   = bPending || _impl->_pCache->findGlobalPSO( descHash, existing );
+            if ( bKnown || uniqueQueued.insert( descHash ).second == false )
+                continue; // 이미 PSO 나 앞단이 있거나 이번 목록에 먼저 나왔다
             WarmSlot& slot = listSlot.emplace_back();
             slot._pDesc    = &desc;
             slot._descHash = descHash;
