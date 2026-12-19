@@ -62,8 +62,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
     {
-        if ( _pSkeletalMesh == &skeletalMesh )
-            _pSkeletalMesh = nullptr;
+        _phaseTaskLink.onMeshDetached( skeletalMesh );
     }
 
     shared_ptr<const AnimationClip> SkeletalAnimatorComponent::findSharedPoseClip( const AnimationClip* pClip ) const
@@ -294,7 +293,7 @@ namespace sw
         , _sequencerOverrideSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalAnimatorComponent::closeSequencerOverride, this ) }
         , _sequencerOverrideIDAllocator{}
         , _rootMotionDelta{}
-        , _pSkeletalMesh{ nullptr }
+        , _phaseTaskLink{}
         , _pNotifyListener{ nullptr }
         , _lastDeltaSeconds{ 0.0f }
         , _initialTime{ 0.0f }
@@ -320,8 +319,7 @@ namespace sw
 
     SkeletalAnimatorComponent::~SkeletalAnimatorComponent()
     {
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
+        _phaseTaskLink.unlink();
     }
 
     void SkeletalAnimatorComponent::refreshReloadedClips()
@@ -344,7 +342,7 @@ namespace sw
         linkToUnit();
         // 스폰이 디스크를 기다리지 않게 클립은 워커가 읽는다. 다 읽힐 때까지 유닛은 그리지 않고(캐릭터는 애니메이션이 준비된 뒤 나타난다),
         // 씬 프레임의 도착 단계가 유닛을 통해 마무리를 묻는다(`pollAnimationAssetsReady`). 묻는 쪽(유닛)이 없으면 그 자리에서 읽는다.
-        if ( _pSkeletalMesh != nullptr )
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
             loadGraphForBeginPlay();
         else
             loadGraph();
@@ -359,7 +357,7 @@ namespace sw
         if ( _bClipsPending == SW_TRUE )
         {
             _bStartPending = bStartWhenReady;
-            _pSkeletalMesh->holdUntilAnimationAssetsReady();
+            _phaseTaskLink.findSkeletalMesh()->holdUntilAnimationAssetsReady();
             return;
         }
         startBeginPlayback();
@@ -464,8 +462,8 @@ namespace sw
         _bInertializationPending = SW_FALSE;
         _carryOverElapsed        = 0.0f;
         _carryOverDuration       = Duration::zero();
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         if ( bRestored == false )
         {
             SW_LOG_ERROR_ID( "SkeletalAnimator.RestoredPlaybackUnresolved", "'%#': the restored animation state '%#' does not match graph '%#' and set '%#' - the animator does not resume it",
@@ -688,9 +686,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::onEndPlay()
     {
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
-        _pSkeletalMesh = nullptr;
+        _phaseTaskLink.unlink();
         _restore.close();
         Component::onEndPlay();
     }
@@ -727,13 +723,8 @@ namespace sw
 
     void SkeletalAnimatorComponent::linkToUnit()
     {
-        GameObject*            pOwner        = getOwner();
-        SkeletalMeshComponent* pSkeletalMesh = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
-        if ( pSkeletalMesh == _pSkeletalMesh )
-            return;
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
-        _pSkeletalMesh = pSkeletalMesh;
+        GameObject*                              pOwner        = getOwner();
+        SkeletalMeshComponent*                   pSkeletalMesh = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&SkeletalAnimatorComponent::isAnimationActive, &SkeletalAnimatorComponent::getPoseAccess, &SkeletalAnimatorComponent::runAnimationPhase>()
                 .withAssetsReady<&SkeletalAnimatorComponent::finishClipLoadsIfComplete>()
@@ -743,9 +734,8 @@ namespace sw
                 .withSharedPose<&SkeletalAnimatorComponent::describeSharedPose, &SkeletalAnimatorComponent::findSharedPoseClip>()
                 .withMeshDetached<&SkeletalAnimatorComponent::onAnimationMeshDetached>()
                 .withDebugState<&SkeletalAnimatorComponent::collectDebugState>();
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
-        else
+        const bool bChanged = _phaseTaskLink.link( pSkeletalMesh, kPhaseTask, *this );
+        if ( bChanged && pSkeletalMesh == nullptr )
             SW_LOG_WARNING_ID( "SkeletalAnimator.SkeletalAnimatorNoSkeletalMeshComponent", "'%#': skeletal animator has no SkeletalMeshComponent on its object", pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );
     }
 
@@ -953,8 +943,8 @@ namespace sw
         const bool bPlayable = rebuildLinkedGraphs() && rebuildGraphLayers();
         if ( bPlayable == false )
             SW_LOG_ERROR_ID( "SkeletalAnimator.LinkedLayersNotUsed", "The linked layers of '%#' are not used (errors above)", _animationGraphPath.c_str() );
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     void SkeletalAnimatorComponent::setAnimationSetPath( string_view path )
@@ -1077,8 +1067,8 @@ namespace sw
         capturePlayback();
         if ( bFound == false && stateName.empty() == false )
             SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationClipNotFound", "Animation clip '%#' was not found in '%#'", stateName.c_str(), _animationSetPath.c_str() );
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         return bFound;
     }
 
@@ -1100,8 +1090,8 @@ namespace sw
         }
         _graphPlayer.getPlayer().setCurrentTime( seconds );
         capturePlayback();
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         return true;
     }
 
@@ -1109,8 +1099,8 @@ namespace sw
     {
         _graphPlayer.stop();
         capturePlayback();
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     expected<uint32> SkeletalAnimatorComponent::addLayer( const AnimationLayerDef& desc )
@@ -1155,8 +1145,8 @@ namespace sw
         layer._bRestartPending = ( layer._desc._halfLife > Duration::zero() && layer._history.findLast() != nullptr ) ? SW_TRUE : SW_FALSE;
         if ( layerIndex < _listCodeLayerPlayback.size() )
             _listCodeLayerPlayback[layerIndex]._playback._player = layer._player.captureState();
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     void SkeletalAnimatorComponent::clearLayers()
@@ -1198,8 +1188,8 @@ namespace sw
     {
         VectorUtil::removeIf( _listSequencerOverride, [overrideID]( const SequencerOverride& entry )
         { return entry._overrideID == overrideID; } );
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     void SkeletalAnimatorComponent::setSequencerOverride( uint64 overrideID, const SharedAssetRef<AnimationClip>& clip, float32 time, float32 weight )
@@ -1211,8 +1201,8 @@ namespace sw
             pEntry->_clip = clip; // 프레임마다 같은 클립이 온다 — 같으면 따라가기 목록을 다시 잡지 않는다
         pEntry->_time   = time;
         pEntry->_weight = ( pEntry->_clip != nullptr ) ? MathUtil::saturate( weight ) : 0.0f;
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty();
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     bool SkeletalAnimatorComponent::hasSequencerOverride() const
@@ -1471,7 +1461,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::updateLODFades( float32 deltaSeconds )
     {
-        const AnimationLODState lodState = _pSkeletalMesh != nullptr ? _pSkeletalMesh->getAnimationLODState() : AnimationLODState{};
+        const AnimationLODState lodState = _phaseTaskLink.findSkeletalMesh() != nullptr ? _phaseTaskLink.findSkeletalMesh()->getAnimationLODState() : AnimationLODState{};
         for ( LayerState& layer : _listGraphLayer )
         {
             layer._lodFade.update( lodState.isNodeOn( layer._pGraphLayer->_maxLODGrade ), deltaSeconds, lodState._nodeFade );

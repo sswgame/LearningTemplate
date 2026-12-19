@@ -20,6 +20,7 @@
 
 #include "Engine/Animation/Rig/RigInstance.h"
 #include "Engine/Animation/Rig/RigNode.h"
+#include "Engine/Animation/Scene/AnimationPhaseTaskLink.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
@@ -250,9 +251,8 @@ namespace sw
         PROPERTY( Transient )
         PoseModifierCurveSource _curveSource; ///< 리그의 커브 출처다(`_instance` 가 빌린다)
         PROPERTY( Transient )
-        PoseModifierSocketResolver _socketResolver;        ///< 리그의 자기 유닛 소켓 해석이다(`_instance` 가 빌린다)
-        Subscription               _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
-        Subscription               _boneRequirement;       ///< 리그가 묶은 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`SkeletalMeshComponent::requireBones`)
+        PoseModifierSocketResolver _socketResolver;  ///< 리그의 자기 유닛 소켓 해석이다(`_instance` 가 빌린다)
+        Subscription               _boneRequirement; ///< 리그가 묶은 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`SkeletalMeshComponent::requireBones`)
         PROPERTY( Transient )
         RigInstance               _instance;
         SharedAssetRef<RigAsset>  _asset;
@@ -273,8 +273,8 @@ namespace sw
         float4x4                         _worldFromModel;
         const ResolvedSocketTable*       _pSocketTable;
         const IRigGroundQuery*           _pGroundQueryOverride;
-        const SkeletalAnimatorComponent* _pFrameAnimator; ///< 이번 프레임의 같은 유닛 애니메이터(커브 출처, 프레임 시작에 찾음)
-        SkeletalMeshComponent*           _pSkeletalMesh;
+        const SkeletalAnimatorComponent* _pFrameAnimator;  ///< 이번 프레임의 같은 유닛 애니메이터(커브 출처, 프레임 시작에 찾음)
+        AnimationPhaseTaskLink           _phaseTaskLink;   ///< 같은 오브젝트의 유닛에 건 단계 작업
         IdentityToken                    _boundSkeletonID; ///< 마지막으로 묶으려 한 유닛 스켈레톤의 내용 토큰(바뀌면 프레임 준비가 다시 묶는다, 유닛이 없으면 빈 토큰)
         IdentityToken                    _boundContentID;  ///< 마지막으로 묶은 리그의 내용 토큰(들고 있어 지운 리그의 주소가 새 리그와 같아 보이지 않는다)
         PROPERTY( Category = "Rig", DisplayName = "Enabled", Tooltip = "Evaluate the rig; disabled rigs cost nothing" )

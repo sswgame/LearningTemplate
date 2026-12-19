@@ -32,8 +32,7 @@ namespace sw
 
     void PoseRetargetComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
     {
-        if ( _pSkeletalMesh == &skeletalMesh )
-            _pSkeletalMesh = nullptr;
+        _phaseTaskLink.onMeshDetached( skeletalMesh );
     }
 
     PoseRetargetComponent::PoseRetargetComponent()
@@ -41,7 +40,7 @@ namespace sw
         , _retargeter{}
         , _targetReference{}
         , _source{}
-        , _pSkeletalMesh{ nullptr }
+        , _phaseTaskLink{}
         , _boundSourceSkeletonID{}
         , _boundTargetSkeletonID{}
         , _bBindFailed{ SW_FALSE }
@@ -54,8 +53,7 @@ namespace sw
 
     PoseRetargetComponent::~PoseRetargetComponent()
     {
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
+        _phaseTaskLink.unlink();
     }
 
     void PoseRetargetComponent::onBeginPlay()
@@ -72,9 +70,7 @@ namespace sw
     void PoseRetargetComponent::onEndPlay()
     {
         setSource( nullptr );
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
-        _pSkeletalMesh = nullptr;
+        _phaseTaskLink.unlink();
         Component::onEndPlay();
     }
 
@@ -122,30 +118,24 @@ namespace sw
     {
         linkToUnit();
         SkeletalMeshComponent* pOld = findSource();
-        if ( pOld != nullptr && _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->removeAnimationDependency( pOld );
+        if ( pOld != nullptr && _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->removeAnimationDependency( pOld );
         _source = TComponentHandle<SkeletalMeshComponent>{ pSource };
         _boundSourceSkeletonID.reset();
-        const bool bNeedsDependency = pSource != nullptr && _pSkeletalMesh != nullptr && pSource != _pSkeletalMesh;
+        const bool bNeedsDependency = pSource != nullptr && _phaseTaskLink.findSkeletalMesh() != nullptr && pSource != _phaseTaskLink.findSkeletalMesh();
         if ( bNeedsDependency )
-            _pSkeletalMesh->addAnimationDependency( pSource ); // 원본의 모든 단계(최종 포즈)가 먼저 끝나야 한다
+            _phaseTaskLink.findSkeletalMesh()->addAnimationDependency( pSource ); // 원본의 모든 단계(최종 포즈)가 먼저 끝나야 한다
     }
 
     void PoseRetargetComponent::linkToUnit()
     {
-        GameObject*            pOwner        = getOwner();
-        SkeletalMeshComponent* pSkeletalMesh = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
-        if ( pSkeletalMesh == _pSkeletalMesh )
-            return;
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
-        _pSkeletalMesh = pSkeletalMesh;
+        GameObject*                              pOwner        = getOwner();
+        SkeletalMeshComponent*                   pSkeletalMesh = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&PoseRetargetComponent::isAnimationActive, &PoseRetargetComponent::getPoseAccess, &PoseRetargetComponent::runAnimationPhase>()
                 .withFinish<&PoseRetargetComponent::finishAnimationFrame>()
                 .withMeshDetached<&PoseRetargetComponent::onAnimationMeshDetached>();
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
+        _phaseTaskLink.link( pSkeletalMesh, kPhaseTask, *this );
     }
 
     bool PoseRetargetComponent::isRetargeting() const

@@ -9,7 +9,6 @@
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/VectorMath.h"
@@ -19,6 +18,7 @@
 #include "Engine/Animation/Facial/FacialRig.h"
 #include "Engine/Animation/Facial/VisemeTrack.h"
 #include "Engine/Animation/Facial/WrinkleMap.h"
+#include "Engine/Animation/Scene/AnimationPhaseTaskLink.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
@@ -163,9 +163,8 @@ namespace sw
         PROPERTY( Category = "Facial", DisplayName = "Facial Rig", Tooltip = "Facial rig (.facial.xml): expressions, visemes, blink, gaze" )
         AssetRef<FacialRig> _facialRigPath;
 
-        Subscription                    _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
-        SharedAssetRef<FacialRig>       _pRig;                  ///< 쥔 얼굴 리그(경로로 받았으면 공유 캐시의 한 벌). 없으면 nullptr
-        SharedAssetRef<LipSyncSettings> _pLipSync;              ///< 쥔 립싱크 표(공유 캐시의 한 벌). 받지 못했으면 nullptr — 진폭 립싱크를 하지 않는다
+        SharedAssetRef<FacialRig>       _pRig;     ///< 쥔 얼굴 리그(경로로 받았으면 공유 캐시의 한 벌). 없으면 nullptr
+        SharedAssetRef<LipSyncSettings> _pLipSync; ///< 쥔 립싱크 표(공유 캐시의 한 벌). 받지 못했으면 nullptr — 진폭 립싱크를 하지 않는다
         PROPERTY( Transient )
         VisemeTrack _speechTrack;
         PROPERTY( Transient )
@@ -199,8 +198,8 @@ namespace sw
         WrinkleWeights             _pushedWrinkleWeights;  ///< 마지막으로 머티리얼에 넣은 값(같은 인스턴스에 같은 값이면 다시 넣지 않는다)
         weak_ptr<MaterialInstance> _pushedWrinkleInstance; ///< 그 값을 넣은 인스턴스 — 외형이 인스턴스를 갈면 새 것에 다시 넣는다
         PROPERTY( Transient )
-        TComponentHandle<SkeletalAnimatorComponent> _animator; ///< 같은 오브젝트의 애니메이터(표정 커브 — 게임 스레드가 프레임마다 찾아 둔다)
-        SkeletalMeshComponent*                      _pSkeletalMesh;
+        TComponentHandle<SkeletalAnimatorComponent> _animator;        ///< 같은 오브젝트의 애니메이터(표정 커브 — 게임 스레드가 프레임마다 찾아 둔다)
+        AnimationPhaseTaskLink                      _phaseTaskLink;   ///< 같은 오브젝트의 유닛에 건 단계 작업
         IdentityToken                               _boundMeshID;     ///< 번호를 지은 메시의 내용 토큰(`Mesh::getContentID`, 메시가 없으면 빈 토큰)
         IdentityToken                               _boundSkeletonID; ///< 번호를 지은 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
         PROPERTY( Transient )

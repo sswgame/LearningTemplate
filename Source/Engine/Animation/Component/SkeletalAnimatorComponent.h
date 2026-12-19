@@ -13,13 +13,13 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
+#include "Engine/Animation/Scene/AnimationPhaseTaskLink.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/CurveAccumulator.h"
 #include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
@@ -676,8 +676,7 @@ namespace sw
         float32 _syncWeight{ 1.0f };
 
         PROPERTY( Transient )
-        SkeletalAnimatorClipSource _clipSource;            ///< 상태 이름을 블렌드 스페이스 상태 · 클립으로 해석한다(`_graphPlayer` 가 빌린다)
-        Subscription               _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
+        SkeletalAnimatorClipSource _clipSource; ///< 상태 이름을 블렌드 스페이스 상태 · 클립으로 해석한다(`_graphPlayer` 가 빌린다)
         PROPERTY( Transient )
         AnimationGraphAsset _graph;
         PROPERTY( Transient )
@@ -762,7 +761,7 @@ namespace sw
         IDAllocator<uint64> _sequencerOverrideIDAllocator;
         PROPERTY( Transient )
         BoneTransform             _rootMotionDelta;
-        SkeletalMeshComponent*    _pSkeletalMesh;
+        AnimationPhaseTaskLink    _phaseTaskLink; ///< 같은 오브젝트의 유닛에 건 단계 작업
         IAnimationNotifyListener* _pNotifyListener;
         PROPERTY( Transient )
         float32 _lastDeltaSeconds; ///< 마지막 시간 단계의 델타 시간(배율 적용)

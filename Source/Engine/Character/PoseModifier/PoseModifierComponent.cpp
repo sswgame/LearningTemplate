@@ -125,8 +125,7 @@ namespace sw
 
     void PoseModifierComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
     {
-        if ( _pSkeletalMesh == &skeletalMesh )
-            _pSkeletalMesh = nullptr;
+        _phaseTaskLink.onMeshDetached( skeletalMesh );
     }
 
     PoseModifierCurveSource::PoseModifierCurveSource( const PoseModifierComponent& owner )
@@ -156,8 +155,8 @@ namespace sw
             if ( pDef != nullptr )
             {
                 const uint32 skeletalMeshIndex = pTable->getSocketUnit( socketID );
-                const bool   bOwnUnit          = skeletalMeshIndex < _owner._listTableUnit.size() && _owner._pSkeletalMesh != nullptr &&
-                                      _owner._listTableUnit[skeletalMeshIndex] == _owner._pSkeletalMesh->getHandle();
+                const bool   bOwnUnit          = skeletalMeshIndex < _owner._listTableUnit.size() && _owner._phaseTaskLink.findSkeletalMesh() != nullptr &&
+                                      _owner._listTableUnit[skeletalMeshIndex] == _owner._phaseTaskLink.findSkeletalMesh()->getHandle();
                 if ( bOwnUnit == false )
                     return RigSocketLookup::OtherUnit;
                 // 표면 기준 소켓은 체형 보정을 더한 로컬이다(테이블이 계산해 둔다).
@@ -190,7 +189,7 @@ namespace sw
         , _pSocketTable{ nullptr }
         , _pGroundQueryOverride{ nullptr }
         , _pFrameAnimator{ nullptr }
-        , _pSkeletalMesh{ nullptr }
+        , _phaseTaskLink{}
         , _boundSkeletonID{}
         , _boundContentID{}
         , _bRigEnabled{ SW_TRUE }
@@ -201,8 +200,7 @@ namespace sw
 
     PoseModifierComponent::~PoseModifierComponent()
     {
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
+        _phaseTaskLink.unlink();
     }
 
     void PoseModifierComponent::onBeginPlay()
@@ -223,9 +221,7 @@ namespace sw
     void PoseModifierComponent::onEndPlay()
     {
         releaseDependencies();
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
-        _pSkeletalMesh = nullptr;
+        _phaseTaskLink.unlink();
         _instance.shutdown();
         Component::onEndPlay();
     }
@@ -345,8 +341,8 @@ namespace sw
         _bRigEnabled = bEnabled ? SW_TRUE : SW_FALSE;
         if ( bEnabled )
             _instance.reset();
-        if ( _pSkeletalMesh != nullptr )
-            _pSkeletalMesh->markPoseDirty(); // 끈 프레임에 리그 없는 포즈를 한 번 다시 만든다.
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+            _phaseTaskLink.findSkeletalMesh()->markPoseDirty(); // 끈 프레임에 리그 없는 포즈를 한 번 다시 만든다.
     }
 
     bool PoseModifierComponent::isTargetBound( const hashed_string& targetName ) const
@@ -364,11 +360,11 @@ namespace sw
     {
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = ( pOwner != nullptr ) ? pOwner->getMutableManager() : nullptr;
-        if ( _pSkeletalMesh != nullptr && pManager != nullptr )
+        if ( _phaseTaskLink.findSkeletalMesh() != nullptr && pManager != nullptr )
         {
             for ( const TComponentHandle<SkeletalMeshComponent> handle : _listDependency )
             {
-                _pSkeletalMesh->removeAnimationDependency( pManager->resolveComponent( handle ) );
+                _phaseTaskLink.findSkeletalMesh()->removeAnimationDependency( pManager->resolveComponent( handle ) );
             }
         }
         _listDependency.clear();
@@ -384,26 +380,19 @@ namespace sw
         _listExternal.clear();
         _boneRequirement.reset();
         _boundContentID.reset();
-        GameObject*            pOwner        = getOwner();
-        SkeletalMeshComponent* pSkeletalMesh = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
-        if ( pSkeletalMesh != _pSkeletalMesh )
-        {
-            if ( _pSkeletalMesh != nullptr )
-                _phaseTaskRegistration.reset();
-            _pSkeletalMesh = pSkeletalMesh;
-            static constexpr AnimationPhaseTaskTable kPhaseTask =
-                AnimationPhaseTaskTable::make<&PoseModifierComponent::isAnimationActive, &PoseModifierComponent::getPoseAccess, &PoseModifierComponent::runAnimationPhase>()
-                    .withPrepare<&PoseModifierComponent::prepareFrame>()
-                    .withMeshDetached<&PoseModifierComponent::onAnimationMeshDetached>();
-            if ( _pSkeletalMesh != nullptr )
-                _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
-        }
-        _boundSkeletonID = ( _pSkeletalMesh != nullptr ) ? _pSkeletalMesh->getSkeleton().getContentID() : IdentityToken{};
-        if ( _pSkeletalMesh == nullptr || _asset == nullptr )
+        GameObject*                              pOwner        = getOwner();
+        SkeletalMeshComponent*                   pSkeletalMesh = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
+        static constexpr AnimationPhaseTaskTable kPhaseTask =
+            AnimationPhaseTaskTable::make<&PoseModifierComponent::isAnimationActive, &PoseModifierComponent::getPoseAccess, &PoseModifierComponent::runAnimationPhase>()
+                .withPrepare<&PoseModifierComponent::prepareFrame>()
+                .withMeshDetached<&PoseModifierComponent::onAnimationMeshDetached>();
+        _phaseTaskLink.link( pSkeletalMesh, kPhaseTask, *this );
+        _boundSkeletonID = ( _phaseTaskLink.findSkeletalMesh() != nullptr ) ? _phaseTaskLink.findSkeletalMesh()->getSkeleton().getContentID() : IdentityToken{};
+        if ( _phaseTaskLink.findSkeletalMesh() == nullptr || _asset == nullptr )
             return;
         // 데이터 스켈레톤을 아직 받지 않은 유닛(전용 서버는 외형을 입히지 않고, 외형은 시작 뒤에 입혀질 수 있다)에는 묶지 않는다 — 리그는 그 뼈를
         // 이름으로 찾으므로 암묵 스켈레톤에는 늘 실패한다. 스켈레톤이 바뀌면 프레임 준비(prepareFrame)가 다시 묶는다.
-        if ( _pSkeletalMesh->hasDataSkeleton() == false )
+        if ( _phaseTaskLink.findSkeletalMesh()->hasDataSkeleton() == false )
             return;
         // 소켓을 이름으로 찾는 대상이 있는데 소켓 출처(외형이 풀어 준 소켓 표 · 자기 소켓 세트)가 아직 없으면 묶지 않는다 — 스켈레톤과 같은 까닭이다.
         // 외형이 시작 뒤에 입혀지면 그 사이에 묶어 "unknown socket" 을 냈다(출처가 오면 `setSocketTable` · `setOwnSockets` 가 다시 묶는다). 출처가 있는데 이름이 없으면 그때가 진짜 오류다.
@@ -412,7 +401,7 @@ namespace sw
             return;
 
         const string label = _rigPath.empty() ? string{ pOwner->getName().c_str() } : _rigPath.path();
-        if ( _instance.initialize( _asset.snapshot(), _pSkeletalMesh->getSkeleton(), &_socketResolver, label ) == false )
+        if ( _instance.initialize( _asset.snapshot(), _phaseTaskLink.findSkeletalMesh()->getSkeleton(), &_socketResolver, label ) == false )
         {
             SW_LOG_ERROR_ID( "PoseModifier.RigCouldNotBound", "Rig '%#' could not be bound to '%#'", label.c_str(), pOwner->getName().c_str() );
             return;
@@ -434,10 +423,10 @@ namespace sw
         vector<hashed_string> listBoneName;
         for ( const uint32 bone : listBone )
         {
-            listBoneName.push_back( _pSkeletalMesh->getSkeleton().getBone( bone )._name );
+            listBoneName.push_back( _phaseTaskLink.findSkeletalMesh()->getSkeleton().getBone( bone )._name );
         }
-        _boneRequirement = _pSkeletalMesh->requireBones( std::move( listBoneName ) );
-        _pSkeletalMesh->markPoseDirty();
+        _boneRequirement = _phaseTaskLink.findSkeletalMesh()->requireBones( std::move( listBoneName ) );
+        _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     bool PoseModifierComponent::needsSockets() const
@@ -499,7 +488,7 @@ namespace sw
         {
             const SkeletalMeshComponent* pCurrent = listPending.back();
             listPending.pop_back();
-            if ( pCurrent == _pSkeletalMesh )
+            if ( pCurrent == _phaseTaskLink.findSkeletalMesh() )
                 return true;
             if ( VectorUtil::contains( listVisited, pCurrent ) )
                 continue;
@@ -584,7 +573,7 @@ namespace sw
         if ( hasBegunPlay() == false )
             return;
         releaseDependencies();
-        if ( _instance.isInitialized() == false || _pSkeletalMesh == nullptr )
+        if ( _instance.isInitialized() == false || _phaseTaskLink.findSkeletalMesh() == nullptr )
             return;
         const string_view label = _rigPath.empty() ? string_view{ "(runtime rig)" } : string_view{ _rigPath };
         _listExternal.assign( _instance.getTargetCount(), ExternalTarget{} );
@@ -599,7 +588,7 @@ namespace sw
             external._socketLocal        = def._offset;
             if ( def._space.empty() == false )
             {
-                const optional<uint32> spaceBone = _pSkeletalMesh->getSkeleton().findBoneIndex( def._space );
+                const optional<uint32> spaceBone = _phaseTaskLink.findSkeletalMesh()->getSkeleton().findBoneIndex( def._space );
                 if ( spaceBone.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "PoseModifier.RigTargetUnknownSpace", "Rig '%#': target '%#' has unknown space bone '%#'", label, def._name.c_str(), def._space.c_str() );
@@ -635,7 +624,7 @@ namespace sw
             const hashed_string&   boneName    = resolved._boneName;
             const BoneTransform&   socketLocal = resolved._socketLocal;
             const bool             bSocketRoot = resolved._bSocketRoot;
-            if ( pTargetUnit == nullptr || pTargetUnit == _pSkeletalMesh )
+            if ( pTargetUnit == nullptr || pTargetUnit == _phaseTaskLink.findSkeletalMesh() )
                 continue; // 아직 없다. linkUnit 이 다시 바인딩한다.
             // 소켓 루트(유닛 원점 기준)는 본이 없다(-1).
             const optional<uint32> targetBone = bSocketRoot ? optional<uint32>{} : pTargetUnit->getSkeleton().findBoneIndex( boneName );
@@ -660,7 +649,7 @@ namespace sw
                                  pTargetUnit->getOwner() != nullptr ? pTargetUnit->getOwner()->getName().c_str() : "" );
                 continue;
             }
-            _pSkeletalMesh->addAnimationDependency( pTargetUnit );
+            _phaseTaskLink.findSkeletalMesh()->addAnimationDependency( pTargetUnit );
             _listDependency.push_back( TComponentHandle<SkeletalMeshComponent>{ pTargetUnit } );
             external._bLive  = SW_TRUE;
             external._bBound = SW_TRUE;
@@ -671,7 +660,7 @@ namespace sw
     {
         vector<RigSpringCollider> listCollider;
         // 물리 에셋은 래그돌과 같은 공유 캐시의 한 벌이다(사본을 읽지 않는다).
-        const bool                           bWanted = _physicsAssetPath.empty() == false && _pSkeletalMesh != nullptr;
+        const bool                           bWanted = _physicsAssetPath.empty() == false && _phaseTaskLink.findSkeletalMesh() != nullptr;
         const shared_ptr<const PhysicsAsset> pAsset  = bWanted ? SharedAssetCache<PhysicsAsset>::acquire( _physicsAssetPath ).snapshot() : nullptr;
         if ( bWanted && pAsset == nullptr )
             SW_LOG_ERROR_ID( "PoseModifier.PhysicsAssetCouldNot", "Physics asset '%#' could not be loaded for spring colliders", _physicsAssetPath.c_str() );
@@ -680,7 +669,7 @@ namespace sw
             for ( const PhysicsAssetBodyDef& body : pAsset->_listBody )
             {
                 // 물리 에셋을 이 유닛의 스켈레톤과 다른 것과 짝지었다 — 그 바디만 알리고 뺀다.
-                const optional<uint32> bone = _pSkeletalMesh->getSkeleton().findBoneIndex( body._bone );
+                const optional<uint32> bone = _phaseTaskLink.findSkeletalMesh()->getSkeleton().findBoneIndex( body._bone );
                 if ( bone.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "PoseModifier.SpringColliderBoneUnknown", "Physics asset '%#': body bone '%#' is not in the skeleton - its spring colliders are skipped", _physicsAssetPath.c_str(), body._bone.c_str() );

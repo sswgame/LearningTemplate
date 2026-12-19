@@ -48,12 +48,11 @@ namespace sw
 
     void LocomotionWarpingComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
     {
-        if ( _pSkeletalMesh == &skeletalMesh )
-            _pSkeletalMesh = nullptr;
+        _phaseTaskLink.onMeshDetached( skeletalMesh );
     }
 
     LocomotionWarpingComponent::LocomotionWarpingComponent()
-        : _pSkeletalMesh{ nullptr }
+        : _phaseTaskLink{}
         , _previousPosition{}
         , _teleport{}
         , _measuredVelocity{}
@@ -70,7 +69,7 @@ namespace sw
 
     LocomotionWarpingComponent::~LocomotionWarpingComponent()
     {
-        unlinkFromUnit();
+        _phaseTaskLink.unlink();
     }
 
     void LocomotionWarpingComponent::onBeginPlay()
@@ -81,32 +80,20 @@ namespace sw
 
     void LocomotionWarpingComponent::onEndPlay()
     {
-        unlinkFromUnit();
+        _phaseTaskLink.unlink();
         Component::onEndPlay();
     }
 
     void LocomotionWarpingComponent::linkToUnit()
     {
-        GameObject*            pOwner        = getOwner();
-        SkeletalMeshComponent* pSkeletalMesh = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
-        if ( pSkeletalMesh == _pSkeletalMesh )
-            return;
-        unlinkFromUnit();
-        _pSkeletalMesh = pSkeletalMesh;
+        GameObject*                              pOwner        = getOwner();
+        SkeletalMeshComponent*                   pSkeletalMesh = pOwner != nullptr ? pOwner->getComponent<SkeletalMeshComponent>() : nullptr;
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&LocomotionWarpingComponent::isAnimationActive, &LocomotionWarpingComponent::getPoseAccess, &LocomotionWarpingComponent::runAnimationPhase>()
                 .withFinish<&LocomotionWarpingComponent::finishAnimationFrame>()
                 .withMeshDetached<&LocomotionWarpingComponent::onAnimationMeshDetached>();
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
-        _bHasPrevious = false;
-    }
-
-    void LocomotionWarpingComponent::unlinkFromUnit()
-    {
-        if ( _pSkeletalMesh != nullptr )
-            _phaseTaskRegistration.reset();
-        _pSkeletalMesh = nullptr;
+        if ( _phaseTaskLink.link( pSkeletalMesh, kPhaseTask, *this ) )
+            _bHasPrevious = false;
     }
 
     void LocomotionWarpingComponent::onWorldOriginShifted( const float3& delta )
