@@ -186,7 +186,7 @@ SW_TEST_CASE( NetCompressionTest, StreamEndpointInflatesCompressedFrames )
         pair.step( 20 );
         SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listMessage.size() ) );
         SW_EXPECT_TRUE( serverRecord._listMessage[0] == messageBytes );
-        SW_EXPECT_TRUE( pair._clientTransport->getStats()._sentBytes < 4000u ); // 선 위에는 봉투
+        SW_EXPECT_TRUE( pair._clientTransport->getStats()._arrTotal[StreamTransportStat::SentBytes] < 4000u ); // 선 위에는 봉투
     }
     {
         // 받는 쪽 몸 상한 1024 — 압축된 몸은 작아도 푼 크기가 넘으면 풀기 전에 끊는다.

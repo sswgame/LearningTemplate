@@ -115,7 +115,7 @@ SW_TEST_CASE( StreamConnectionStateTest, TableReusesSlotWithNewGeneration )
     table.release( *pFirst, first.index(), []( StateOnlyConnection& freed )
     { freed.freeLocked(); } );
     SW_EXPECT_EQUAL( 1, table.getOpenCount() );
-    SW_EXPECT_EQUAL( uint64{ 1 }, table.getStats()._closedCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, table.getStats()._arrTotal[StreamTransportStat::ClosedCount] );
     SW_EXPECT_FALSE( pFirst->isLiveLocked( first ) );
 
     StreamConnectionHandle reused{};

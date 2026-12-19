@@ -280,8 +280,8 @@ namespace sw
         if ( emscripten_websocket_send_binary( socket, const_cast<uint8*>( pData ), static_cast<uint32_t>( size ) ) != EMSCRIPTEN_RESULT_SUCCESS )
             return StreamSendResult::Closed;
         ScopedLock<mutex> lock{ _mutex };
-        _stats._sentBytes += static_cast<uint64>( size );
-        ++_stats._sendCallCount;
+        _stats._arrTotal[StreamTransportStat::SentBytes] += static_cast<uint64>( size );
+        ++_stats._arrTotal[StreamTransportStat::SendCallCount];
         return StreamSendResult::Queued;
     }
 
@@ -374,7 +374,7 @@ namespace sw
             slot._bOpen = SW_TRUE;
             handle      = StreamConnectionHandle::make( *slotIndex, slot._generation );
             remote      = slot._remote;
-            ++_stats._connectedCount;
+            ++_stats._arrTotal[StreamTransportStat::ConnectedCount];
             ++_stats._openCount;
         }
         _pHandler->onStreamOpened( handle, remote, StreamOpenOrigin::Connected );
@@ -391,8 +391,8 @@ namespace sw
                 return;
             Slot& slot = _listSlot[*slotIndex];
             handle     = StreamConnectionHandle::make( *slotIndex, slot._generation );
-            _stats._receivedBytes += static_cast<uint64>( size );
-            ++_stats._receiveCallCount;
+            _stats._arrTotal[StreamTransportStat::ReceivedBytes] += static_cast<uint64>( size );
+            ++_stats._arrTotal[StreamTransportStat::ReceiveCallCount];
             if ( bText == false )
                 holdResult = slot._receiveHold.accept( pData, size, _settings._maxHeldReceiveBytes );
         }
@@ -450,7 +450,7 @@ namespace sw
             reason = StreamCloseReason::Reset;
         if ( slot._bOpen != SW_FALSE )
             --_stats._openCount;
-        ++_stats._closedCount;
+        ++_stats._arrTotal[StreamTransportStat::ClosedCount];
         slot._socket   = 0; // 소켓 지우기(`emscripten_websocket_delete`)는 부르는 쪽이 잠금을 놓은 뒤 한다 — `send` 의 위임 교착과 같은 까닭
         slot._bOpen    = SW_FALSE;
         slot._bClosing = SW_FALSE;

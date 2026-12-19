@@ -188,8 +188,8 @@ namespace sw
                 *pPeer->_slotTable.get( peerHandle ) = LoopbackHandleSlot{ linkIndex, 1 };
                 pushEventLocked( LoopbackEvent{ {}, remote, handle, StreamCloseReason::None, LoopbackEventKind::Opened, StreamOpenOrigin::Connected } );
                 pPeer->pushEventLocked( LoopbackEvent{ {}, NetAddress::makeLoopback( _localPort ), peerHandle, StreamCloseReason::None, LoopbackEventKind::Opened, StreamOpenOrigin::Accepted } );
-                ++_stats._connectedCount;
-                ++pPeer->_stats._acceptedCount;
+                ++_stats._arrTotal[StreamTransportStat::ConnectedCount];
+                ++pPeer->_stats._arrTotal[StreamTransportStat::AcceptedCount];
                 return handle;
             }
 
@@ -203,7 +203,7 @@ namespace sw
                     return StreamSendResult::Closed;
                 const StreamSendResult result = pLink->_arrQueue[side].append( pData, size );
                 if ( result != StreamSendResult::QueueFull )
-                    _stats._sentBytes += static_cast<uint64>( size );
+                    _stats._arrTotal[StreamTransportStat::SentBytes] += static_cast<uint64>( size );
                 return result;
             }
 
@@ -316,7 +316,7 @@ namespace sw
                 if ( _slotTable.take( handle, slot ) == false )
                     return;
                 const int32 linkIndex = slot._linkIndex;
-                ++_stats._closedCount;
+                ++_stats._arrTotal[StreamTransportStat::ClosedCount];
                 if ( linkIndex >= 0 )
                 {
                     LoopbackLink& link             = _pState->_listLink[static_cast<size_t>( linkIndex )];
@@ -405,8 +405,8 @@ namespace sw
                         }
                         const int32 moved = static_cast<int32>( event._bytes.size() );
                         budget -= moved;
-                        _stats._receivedBytes += static_cast<uint64>( moved );
-                        ++_stats._receiveCallCount;
+                        _stats._arrTotal[StreamTransportStat::ReceivedBytes] += static_cast<uint64>( moved );
+                        ++_stats._arrTotal[StreamTransportStat::ReceiveCallCount];
                         pushEventLocked( std::move( event ) );
                         if ( queue.consume( moved ) && link._arrSide[peerSide] != nullptr ) // 먼저 내린 저쪽은 nullptr
                             link._arrSide[peerSide]->pushEventLocked( LoopbackEvent{ {}, {}, link._arrHandle[peerSide], StreamCloseReason::None, LoopbackEventKind::Writable } );

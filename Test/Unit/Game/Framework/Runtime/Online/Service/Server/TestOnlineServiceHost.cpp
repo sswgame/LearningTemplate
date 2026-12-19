@@ -696,7 +696,7 @@ SW_TEST_CASE( OnlineServiceHostTest, SchemaHashMismatchStopsTheClientWithoutReco
     }
     SW_EXPECT_TRUE( client._client.getState() == OnlineClientState::VersionMismatch );
     SW_EXPECT_EQUAL( 0, rig._host.getConnectionCount() );
-    SW_EXPECT_EQUAL( uint64( 1 ), rig._hostTransport->getStats()._acceptedCount ); // 서버가 받은 연결은 처음 하나뿐이다
+    SW_EXPECT_EQUAL( uint64( 1 ), rig._hostTransport->getStats()._arrTotal[StreamTransportStat::AcceptedCount] ); // 서버가 받은 연결은 처음 하나뿐이다
     const ResponseRecord record = rig.call( client, Internal::kRangeA + Internal::kEcho, 1 );
     SW_EXPECT_EQUAL( OnlineError::kVersionMismatch, record._errorCode );
 }

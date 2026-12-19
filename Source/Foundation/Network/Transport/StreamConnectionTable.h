@@ -20,25 +20,21 @@
 
 namespace sw
 {
-    /** @brief 전송 누계 통계 중 슬롯 표 밖에서 세는 몫입니다(열린 · 닫힌 수는 표가 센다). 모두 relaxed 원자 값이다. */
+    /** @brief 전송 누계 통계의 원자 계수입니다. 칸은 `StreamTransportStats` 와 같은 `StreamTransportStat` 목록이고 모두 relaxed 원자 값이다(열린 수는 표가 센다). */
     struct StreamTransportCounters
     {
-        atomic<uint64> _acceptedCount{ 0 };
-        atomic<uint64> _connectedCount{ 0 };
-        atomic<uint64> _receivedBytes{ 0 };
-        atomic<uint64> _sentBytes{ 0 };
-        atomic<uint64> _receiveCallCount{ 0 };
-        atomic<uint64> _sendCallCount{ 0 };
+        EnumArray<StreamTransportStat, atomic<uint64>> _arrTotal{};
 
+        void add( StreamTransportStat stat, uint64 amount = 1 ) { _arrTotal[stat].fetch_add( amount, std::memory_order_relaxed ); }
         void addReceived( uint64 byteCount )
         {
-            _receivedBytes.fetch_add( byteCount, std::memory_order_relaxed );
-            _receiveCallCount.fetch_add( 1, std::memory_order_relaxed );
+            add( StreamTransportStat::ReceivedBytes, byteCount );
+            add( StreamTransportStat::ReceiveCallCount );
         }
         void addSent( uint64 byteCount, uint64 callCount )
         {
-            _sentBytes.fetch_add( byteCount, std::memory_order_relaxed );
-            _sendCallCount.fetch_add( callCount, std::memory_order_relaxed );
+            add( StreamTransportStat::SentBytes, byteCount );
+            add( StreamTransportStat::SendCallCount, callCount );
         }
     };
 
@@ -173,7 +169,7 @@ namespace sw
             }
             _freeSlot.push( index );
             _openCount.fetch_sub( 1, std::memory_order_relaxed );
-            _closedCount.fetch_add( 1, std::memory_order_relaxed );
+            _counters.add( StreamTransportStat::ClosedCount );
         }
 
         /**
@@ -198,14 +194,11 @@ namespace sw
         StreamTransportStats getStats() const
         {
             StreamTransportStats stats;
-            stats._acceptedCount    = _counters._acceptedCount.load( std::memory_order_relaxed );
-            stats._connectedCount   = _counters._connectedCount.load( std::memory_order_relaxed );
-            stats._closedCount      = _closedCount.load( std::memory_order_relaxed );
-            stats._receivedBytes    = _counters._receivedBytes.load( std::memory_order_relaxed );
-            stats._sentBytes        = _counters._sentBytes.load( std::memory_order_relaxed );
-            stats._receiveCallCount = _counters._receiveCallCount.load( std::memory_order_relaxed );
-            stats._sendCallCount    = _counters._sendCallCount.load( std::memory_order_relaxed );
-            stats._openCount        = _openCount.load( std::memory_order_relaxed );
+            for ( const StreamTransportStat stat : EnumRange<StreamTransportStat>{} )
+            {
+                stats._arrTotal[stat] = _counters._arrTotal[stat].load( std::memory_order_relaxed );
+            }
+            stats._openCount = _openCount.load( std::memory_order_relaxed );
             return stats;
         }
 
@@ -265,7 +258,6 @@ namespace sw
         unordered_map<uint64, int32>         _mapRemoteCount{}; ///< 주소 키(`NetAddress::makeLimitKey`) → 센 연결 수. `_mutex` 아래
         atomic<uint32>                       _slotCount{ 0 };   ///< 만든 슬롯 수(청크 발행 뒤 release 로 늘린다)
         atomic<int32>                        _openCount{ 0 };
-        atomic<uint64>                       _closedCount{ 0 };
         StreamTransportCounters              _counters{};
     };
 } // namespace sw

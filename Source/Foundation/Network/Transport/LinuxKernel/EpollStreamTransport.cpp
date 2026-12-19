@@ -554,7 +554,7 @@ namespace sw
                 if ( connection.completeConnectLocked( index, _settings->_bTCPNoDelay == SW_TRUE, handle, remote ) == false )
                     return;
             }
-            _table.getCounters()._connectedCount.fetch_add( 1, std::memory_order_relaxed );
+            _table.getCounters().add( StreamTransportStat::ConnectedCount );
             _pHandler->onStreamOpened( handle, remote, StreamOpenOrigin::Connected );
             EpollConnection::FlushResult flush{};
             {
@@ -680,7 +680,7 @@ namespace sw
                     PlatformSocketUtil::closeAbortive( static_cast<uint64>( fd ) ); // 슬롯 표가 가득 찼다
                     continue;
                 }
-                _table.getCounters()._acceptedCount.fetch_add( 1, std::memory_order_relaxed );
+                _table.getCounters().add( StreamTransportStat::AcceptedCount );
                 _pHandler->onStreamOpened( handle, address, StreamOpenOrigin::Accepted ); // 등록 전이다. 열림이 첫 콜백이어야 한다.
                 if ( registerFd( pConnection->getLoopIndex(), fd, handle.packed() ) == false )
                 {

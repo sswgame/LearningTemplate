@@ -164,15 +164,7 @@ namespace sw
             StreamTransportStats total;
             for ( uint32 listener = 0; listener < _listenerCount; ++listener )
             {
-                const StreamTransportStats stats = _arrTransport[listener]->getStats();
-                total._acceptedCount += stats._acceptedCount;
-                total._connectedCount += stats._connectedCount;
-                total._closedCount += stats._closedCount;
-                total._receivedBytes += stats._receivedBytes;
-                total._sentBytes += stats._sentBytes;
-                total._receiveCallCount += stats._receiveCallCount;
-                total._sendCallCount += stats._sendCallCount;
-                total._openCount += stats._openCount;
+                total += _arrTransport[listener]->getStats();
             }
             return total;
         }
