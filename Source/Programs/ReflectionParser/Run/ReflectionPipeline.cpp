@@ -24,7 +24,6 @@
 #include "Programs/ReflectionParser/Parse/AstVisitor.h"
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
-#include "Programs/ReflectionParser/Parse/ParserContext.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
@@ -37,6 +36,138 @@ namespace sw
 {
     namespace
     {
+        /** @brief 디스크 대신 넘길 파일 내용입니다. 이미 읽은 헤더, 또는 디스크에 없는 묶음 TU 원본에 씁니다. */
+        struct ParserUnsavedFile
+        {
+            const string* _pPath;
+            const string* _pContent;
+        };
+
+        /** @class ParserContext @brief libclang CXIndex / CXTranslationUnit 수명을 쥡니다. clang 인자는 `ParserConfig` 가 만듭니다. */
+        class ParserContext
+        {
+        public:
+            explicit ParserContext( const ParserConfig& config )
+                : _pConfig{ &config }
+                , _index{ clang_createIndex( 0, 0 ) }
+                , _translationUnit{ nullptr }
+            {
+            }
+
+            ~ParserContext()
+            {
+                if ( _translationUnit != nullptr )
+                {
+                    clang_disposeTranslationUnit( _translationUnit );
+                    _translationUnit = nullptr;
+                }
+                if ( _index != nullptr )
+                {
+                    clang_disposeIndex( _index );
+                    _index = nullptr;
+                }
+            }
+
+            ParserContext( const ParserContext& )            = delete;
+            ParserContext& operator=( const ParserContext& ) = delete;
+
+            /**
+             * @brief 파일 하나를 파싱해 AST(CXTranslationUnit)를 만듭니다.
+             * @param filePath 파싱할 주 파일 경로
+             * @param listIncludePath 추가 include 경로 목록
+             * @param listUnsaved 디스크 대신 넘길 내용(키워드 스캔과 이중 I/O 방지 · 디스크에 없는 주 파일)
+             * @param bReportErrors 거짓이면 clang 오류를 오류 로그 대신 추적 로그로 남깁니다(실패하면 다시 해 볼 시도용)
+             * @param listExtraArgument 설정의 인자 뒤에 붙일 인자(PCH 굽기의 `-x c++-header`, 읽기의 `-include-pch <파일>`)
+             * @param extraFlags 더 붙일 libclang 파싱 깃발(PCH 굽기의 `CXTranslationUnit_ForSerialization`)
+             * @return 파싱 성공 여부(clang 오류가 하나라도 있으면 실패)
+             */
+            [[nodiscard]] bool parse( const string& filePath, const vector<string>& listIncludePath, const vector<ParserUnsavedFile>& listUnsaved, const bool bReportErrors = true,
+                                      const vector<string>& listExtraArgument = {}, const uint32 extraFlags = 0 )
+            {
+                if ( _index == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "ParserContext.FailedCreateCXIndex", "Failed to create CXIndex." );
+                    return false;
+                }
+
+                if ( _translationUnit != nullptr )
+                {
+                    clang_disposeTranslationUnit( _translationUnit );
+                    _translationUnit = nullptr;
+                }
+
+                vector<string> listArgumentString = _pConfig->makeArgs( listIncludePath );
+                listArgumentString.insert( listArgumentString.end(), listExtraArgument.begin(), listExtraArgument.end() );
+                vector<const utf8*> listArgumentPointer;
+                listArgumentPointer.reserve( listArgumentString.size() );
+                for ( const string& argument : listArgumentString )
+                {
+                    listArgumentPointer.push_back( argument.c_str() );
+                }
+
+                vector<CXUnsavedFile> listCxUnsaved;
+                listCxUnsaved.reserve( listUnsaved.size() );
+                for ( const ParserUnsavedFile& unsaved : listUnsaved )
+                {
+                    CXUnsavedFile cxUnsaved{};
+                    cxUnsaved.Filename = unsaved._pPath->c_str();
+                    cxUnsaved.Contents = unsaved._pContent->c_str();
+                    cxUnsaved.Length   = static_cast<uint32>( unsaved._pContent->size() );
+                    listCxUnsaved.push_back( cxUnsaved );
+                }
+
+                // DetailedPreprocessingRecord 는 annotate 매크로 경로에 필요 없고 TU 비용만 크다
+                constexpr uint32 kParseFlags = CXTranslationUnit_SkipFunctionBodies | CXTranslationUnit_Incomplete;
+                _translationUnit             = clang_parseTranslationUnit(
+                    _index, filePath.c_str(), listArgumentPointer.data(), static_cast<int32>( listArgumentPointer.size() ),
+                    listCxUnsaved.empty() ? nullptr : listCxUnsaved.data(), static_cast<uint32>( listCxUnsaved.size() ), kParseFlags | extraFlags );
+
+                if ( _translationUnit == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "ParserContext.ClangParseTranslationUnitFailed", "clang_parseTranslationUnit failed for: %#", filePath );
+                    return false;
+                }
+
+                bool         bHasError       = false;
+                const uint32 diagnosticCount = clang_getNumDiagnostics( _translationUnit );
+                for ( uint32 diagnosticIndex = 0; diagnosticIndex < diagnosticCount; ++diagnosticIndex )
+                {
+                    const CXDiagnostic diagnostic = clang_getDiagnostic( _translationUnit, diagnosticIndex );
+                    if ( clang_getDiagnosticSeverity( diagnostic ) >= CXDiagnostic_Error )
+                    {
+                        const CXString message = clang_formatDiagnostic( diagnostic, clang_defaultDiagnosticDisplayOptions() );
+                        if ( bReportErrors )
+                            SW_LOG_ERROR_ID( "ParserContext.ClangError", "%#", clang_getCString( message ) );
+                        else
+                            SW_LOG_TRACE_ID( "ParserContext.ClangNote", "%#", clang_getCString( message ) );
+                        clang_disposeString( message );
+                        bHasError = true;
+                    }
+                    clang_disposeDiagnostic( diagnostic );
+                }
+
+                if ( bHasError && bReportErrors )
+                    SW_LOG_ERROR_ID( "ParserContext.ParsingFailedErrorsCheck", "Parsing failed with errors. Check include paths with --include." );
+                return bHasError == false;
+            }
+
+            /** @brief 파싱한 번역 단위를 PCH 파일로 씁니다. `CXTranslationUnit_ForSerialization` 으로 파싱한 것이어야 합니다. */
+            [[nodiscard]] bool save( const string& path ) const
+            {
+                if ( _translationUnit == nullptr )
+                    return false;
+                return clang_saveTranslationUnit( _translationUnit, path.c_str(), clang_defaultSaveOptions( _translationUnit ) ) == CXSaveError_None;
+            }
+
+            /** @brief 생성된 clang TranslationUnit을 반환합니다. */
+            CXTranslationUnit getTranslationUnit() const { return _translationUnit; }
+
+        private:
+            const ParserConfig* _pConfig;
+            CXIndex             _index;
+            CXTranslationUnit   _translationUnit;
+        };
+
         struct ReflectionPipelineInternal
         {
             /** @brief @p manifestPath 의 스탬프입니다. 없거나 읽을 수 없으면 비었습니다. */
