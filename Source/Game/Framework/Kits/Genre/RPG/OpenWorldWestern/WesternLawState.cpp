@@ -142,7 +142,7 @@ namespace sw
         // 모르는 지역의 기록을 만들면 쓴 상태를 `readState` 가 통째로 거절한다 — 세이브 하나가 이름 하나에 막힌다
         if ( _pCatalog == nullptr || _pCatalog->findRegion( regionID ) == nullptr )
             return;
-        RegionRecord& record = acquireRecord( regionID );
+        RegionRecord& record = getOrCreateRecord( regionID );
         record._bSeenByLaw   = bSeen ? SW_TRUE : SW_FALSE;
         if ( bSeen )
             record._unseenCycle.reset();
@@ -259,7 +259,7 @@ namespace sw
         return VectorUtil::findBy<&RegionRecord::_regionID>( _listRecord, regionID );
     }
 
-    WesternLawState::RegionRecord& WesternLawState::acquireRecord( const hashed_string& regionID )
+    WesternLawState::RegionRecord& WesternLawState::getOrCreateRecord( const hashed_string& regionID )
     {
         RegionRecord* pRecord = findRecordMutable( regionID );
         if ( pRecord != nullptr )
@@ -276,7 +276,7 @@ namespace sw
         const WesternRegionDef* pRegion = _pCatalog->findRegion( report._regionID );
         if ( pCrime == nullptr || pRegion == nullptr )
             return;
-        RegionRecord& record = acquireRecord( report._regionID );
+        RegionRecord& record = getOrCreateRecord( report._regionID );
         const float32 scale  = report._bMasked != SW_FALSE ? pRegion->_maskedBountyScale : 1.0f;
         record._bounty += MathUtil::roundToInt<int32>( static_cast<float32>( pCrime->_bounty ) * scale );
         record._unseenCycle.reset();

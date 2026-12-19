@@ -185,7 +185,7 @@ namespace sw
         _position      = startPosition;
         _startHeading  = startHeadingDegrees * MathUtil::kDegreeToRadian;
         _heading       = _startHeading;
-        pushPoint( _position, computeForward(), 0.0f, CoasterSegmentFlag::kNone );
+        appendPoint( _position, computeForward(), 0.0f, CoasterSegmentFlag::kNone );
     }
 
     void CoasterTrackBuilder::appendPiece( const CoasterTrackPiece& piece )
@@ -311,7 +311,7 @@ namespace sw
                 slope = rise * CoasterTrackInternal::smoothStepSlope( t ) / horizontalLength;
             }
             const float3 position = start + forward * ( t * horizontalLength ) + float3{ 0.0f, y, 0.0f };
-            pushPoint( position, forward + float3{ 0.0f, slope, 0.0f }, 0.0f, flags );
+            appendPoint( position, forward + float3{ 0.0f, slope, 0.0f }, 0.0f, flags );
         }
         _position = start + forward * horizontalLength + float3{ 0.0f, bHill ? 0.0f : rise, 0.0f };
     }
@@ -339,7 +339,7 @@ namespace sw
             // 뱅크는 들어가며 기울고 나오며 바로 선다(앞뒤 20% 구간에서 부드럽게 변한다). 조각 경계에서 위쪽 벡터가 튀지 않게 하려는 것이다.
             const float32 edge       = MathUtil::min( u, 1.0f - u ) / 0.2f;
             const float32 bankFactor = MathUtil::smoothstep( 0.0f, 1.0f, MathUtil::clamp( edge, 0.0f, 1.0f ) );
-            pushPoint( flat + float3{ 0.0f, y, 0.0f }, tangent, bank * bankFactor, CoasterSegmentFlag::kNone );
+            appendPoint( flat + float3{ 0.0f, y, 0.0f }, tangent, bank * bankFactor, CoasterSegmentFlag::kNone );
         }
         _heading  = startHeading + directionSign * totalAngle;
         _position = center - CoasterTrackInternal::getRightOf( _heading ) * ( radius * directionSign ) + float3{ 0.0f, rise, 0.0f };
@@ -386,7 +386,7 @@ namespace sw
         _position = start + forward * along + right * width;
     }
 
-    void CoasterTrackBuilder::pushPoint( const float3& position, const float3& tangent, float32 bank, uint8 flags )
+    void CoasterTrackBuilder::appendPoint( const float3& position, const float3& tangent, float32 bank, uint8 flags )
     {
         const float3 worldUp{ 0.0f, 1.0f, 0.0f };
         const float3 unitTangent = tangent.normalizeOr( computeForward(), MathUtil::kEpsilon );

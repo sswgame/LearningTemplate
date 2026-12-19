@@ -208,8 +208,8 @@ namespace sw
              *          한 다리로 모으면 환불 회수도 남은 잔액을 자산마다 한 번만 센다. 줄마다 한 개에 준 것을 @p outRecord 에 적어, 부분 환불이 그 상품의 그 수만 거두게 한다.
              *          @p pending 이 지급 전 부분 환불(`PartialRefundFirst`)이면 그 줄의 돌려준 수를 빼고 지급하고 처리한 환불 id 를 옮겨 적는다. 다 돌려준 주문이면 ReceiptRefunded 다.
              */
-            [[nodiscard]] static EconomyServiceResult buildRedeemRequest( const OfferCatalog& offers, const ReceiptValidationResult& receipt, const LedgerHolder& account,
-                                                                          const EconomyReceiptRecord& pending, LedgerTransferRequest& inoutRequest, EconomyReceiptRecord& outRecord )
+            [[nodiscard]] static EconomyServiceResult prepareRedeemRequest( const OfferCatalog& offers, const ReceiptValidationResult& receipt, const LedgerHolder& account,
+                                                                            const EconomyReceiptRecord& pending, LedgerTransferRequest& inoutRequest, EconomyReceiptRecord& outRecord )
             {
                 vector<ReceiptLineItem> listItem = receipt._listItem;
                 if ( listItem.empty() )
@@ -321,7 +321,7 @@ namespace sw
                     // 분개는 지급 전 부분 환불을 뺀 수로 짠다. 이미 지급한 거래의 다시 보내기는 뺄 것이 없을 때 처음과 같은 분개가 된다(뺀 지급이었으면 내용이 달라 AlreadyRedeemed 다).
                     LedgerTransferRequest      request = baseRequest;
                     EconomyReceiptRecord       redeemed;
-                    const EconomyServiceResult built = buildRedeemRequest( offers, receipt, account, mark._value, request, redeemed );
+                    const EconomyServiceResult built = prepareRedeemRequest( offers, receipt, account, mark._value, request, redeemed );
                     if ( built != EconomyResult::Ok )
                         return built;
                     ServiceTransaction transaction;
@@ -426,8 +426,8 @@ namespace sw
              * @details 구매를 여기서 끝내야 하면 그 결과를 돌려주고, 이어 가도 되면 빈 값입니다. 가격이 모자라면 같은 키로 이미 산 것인지 먼저 확인합니다.
              *          첫 구매로 잔액이 줄어든 뒤의 재시도가 "부족" 을 받으면 안 되기 때문입니다.
              */
-            [[nodiscard]] static optional<EconomyServiceResult> buildPurchaseRequest( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferDef& offer,
-                                                                                      const EconomyPurchaseInput& input, EconomyPurchaseReply& outReply, LedgerTransferRequest& outRequest )
+            [[nodiscard]] static optional<EconomyServiceResult> preparePurchaseRequest( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferDef& offer,
+                                                                                        const EconomyPurchaseInput& input, EconomyPurchaseReply& outReply, LedgerTransferRequest& outRequest )
             {
                 const LedgerHolder account = LedgerHolder::makeAccount( input._accountID );
                 const int64        count   = input._count;
@@ -524,7 +524,7 @@ namespace sw
         return EconomyStoreLogicInternal::finish( outReply, ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Purchase", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
         {
             LedgerTransferRequest request{ currencies.getLedgerPolicy() };
-            if ( const optional<EconomyServiceResult> early = EconomyStoreLogicInternal::buildPurchaseRequest( attempt, currencies, *pOffer, input, outReply, request ) )
+            if ( const optional<EconomyServiceResult> early = EconomyStoreLogicInternal::preparePurchaseRequest( attempt, currencies, *pOffer, input, outReply, request ) )
                 return EconomyStoreLogicInternal::finish( outReply, *early );
 
             ServiceTransaction   transaction;

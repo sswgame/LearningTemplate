@@ -7,10 +7,10 @@
 #include "Core/Time/IClock.h"
 
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardProtocol.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardScoreSender.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
@@ -1054,7 +1054,7 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountDeletionErasesScoresAndStats )
     SW_REQUIRE_EQUAL( 1, rig.settle( "season", 1 )._succeededCount );
 
     SW_REQUIRE_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Conflict ); // 캐시 정리를 기다린다
-    rig._service.eraseDeletedAccountsFromCache( kNow );
+    rig._service.removeDeletedAccountsFromCache( kNow );
     rig.poll();
     SW_REQUIRE_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok );
     for ( const hashed_string* pTable : { &LeaderboardLogic::getScoreTable().getName(), &LeaderboardLogic::getScoreExpiryTable().getName(), &LeaderboardLogic::getSeasonResultTable().getName(), &LeaderboardLogic::getSeasonResultExpiryTable().getName(), &LeaderboardLogic::getStatTable().getName(), &LeaderboardLogic::getAchievementTable().getName() } )
@@ -1064,7 +1064,7 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountDeletionErasesScoresAndStats )
     SW_EXPECT_EQUAL( 4, countAccountKeys( world._database, LeaderboardLogic::getScoreTable(), 2 ) ); // 다른 계정은 그대로다(일간 둘 · 초기화 없음 · 시즌)
     SW_EXPECT_EQUAL( 1, countAccountKeys( world._database, LeaderboardLogic::getSeasonResultTable(), 2 ) );
     SW_EXPECT_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Conflict ); // 멱등: 다시 불러도 같은 차례를 밟는다
-    rig._service.eraseDeletedAccountsFromCache( kNow );
+    rig._service.removeDeletedAccountsFromCache( kNow );
     SW_EXPECT_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok );
 }
 
@@ -1084,7 +1084,7 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountDeletionErasesWriteIdempotency )
     SW_REQUIRE_EQUAL( 2, world._database.countRecords( ServiceIdempotency::getTable().getName() ) );
 
     SW_REQUIRE_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Conflict ); // 캐시 정리를 기다린다
-    rig._service.eraseDeletedAccountsFromCache( kNow );
+    rig._service.removeDeletedAccountsFromCache( kNow );
     rig.poll();
     SW_REQUIRE_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, world._database.countRecords( ServiceIdempotency::getTable().getName() ) );
@@ -1093,7 +1093,7 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountDeletionErasesWriteIdempotency )
 
 /**
  * @brief [LeaderboardLogicTest] 탈퇴한 계정은 초기화 없는 보드의 캐시 순위에서도 빠진다. 순위는 만료가 없어 영속 표만 지우면 Top 에 계속 남았다
- * @details 변이: `eraseDeletedAccountsFromCache` 가 순위 멤버를 지우지 않으면 Top 이 두 줄이고, 첫 `deleteAccount` 가 Ok 면 캐시 정리 전에 탈퇴 대기열 줄이 지워진다.
+ * @details 변이: `removeDeletedAccountsFromCache` 가 순위 멤버를 지우지 않으면 Top 이 두 줄이고, 첫 `deleteAccount` 가 Ok 면 캐시 정리 전에 탈퇴 대기열 줄이 지워진다.
  */
 SW_TEST_CASE( LeaderboardLogicTest, DeletedAccountLeavesTheCachedRank )
 {
@@ -1105,7 +1105,7 @@ SW_TEST_CASE( LeaderboardLogicTest, DeletedAccountLeavesTheCachedRank )
     SW_REQUIRE_EQUAL( size_t( 2 ), rig.top( "best" )._listEntry.size() ); // 순위가 캐시에 채워졌다
 
     SW_EXPECT_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Conflict );
-    rig._service.eraseDeletedAccountsFromCache( kNow );
+    rig._service.removeDeletedAccountsFromCache( kNow );
     rig.poll();
     const LeaderboardCompletion top = rig.top( "best" );
     SW_REQUIRE_EQUAL( size_t( 1 ), top._listEntry.size() );
@@ -1115,7 +1115,7 @@ SW_TEST_CASE( LeaderboardLogicTest, DeletedAccountLeavesTheCachedRank )
 
 /**
  * @brief [LeaderboardLogicTest] 탈퇴한 계정은 끝났지만 보존 여유(하루) 안에 남은 어제 기간의 캐시 순위에서도 빠진다
- * @details 변이: `eraseDeletedAccountsFromCache` 가 지금 기간만 지우면 어제 기간 Top 이 두 줄이다. 지난 점수 보존이 0 이라 영속 표의 어제 점수는 남으므로 캐시 순위만 이 차이를 낸다.
+ * @details 변이: `removeDeletedAccountsFromCache` 가 지금 기간만 지우면 어제 기간 Top 이 두 줄이다. 지난 점수 보존이 0 이라 영속 표의 어제 점수는 남으므로 캐시 순위만 이 차이를 낸다.
  */
 SW_TEST_CASE( LeaderboardLogicTest, DeletedAccountLeavesThePreviousPeriodCachedRank )
 {
@@ -1128,7 +1128,7 @@ SW_TEST_CASE( LeaderboardLogicTest, DeletedAccountLeavesThePreviousPeriodCachedR
     SW_REQUIRE_EQUAL( size_t( 2 ), rig.top( "daily", 0, 100, previousDay )._listEntry.size() ); // 어제 기간 순위가 캐시에 채워졌다
 
     SW_EXPECT_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Conflict );
-    rig._service.eraseDeletedAccountsFromCache( kNow );
+    rig._service.removeDeletedAccountsFromCache( kNow );
     rig.poll();
     const LeaderboardCompletion top = rig.top( "daily", 0, 100, previousDay ); // 다른 서버의 늦은 시계나 경계 직후 읽기다
     SW_REQUIRE_EQUAL( size_t( 1 ), top._listEntry.size() );

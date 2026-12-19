@@ -131,7 +131,7 @@ namespace
             entry._itemID  = "swallow";
             entry._charges = charges;
             sw::MonsterHuntActiveEffect effect;
-            effect._itemID = "decoct";
+            effect._itemID         = "decoct";
             effect._remaining      = sw::Countdown( sw::Duration::fromSeconds( 5 ) );
             effect._lockedToxicity = lockedToxicity;
             sw::MonsterHuntAlchemy    reflected;
@@ -170,7 +170,7 @@ namespace
         bool readFixture( float32 adrenaline )
         {
             sw::MonsterHuntCombat     reflected;
-            const sw::TypeInfo* const pType = sw::MonsterHuntCombat::StaticType();
+            const sw::TypeInfo* const pType                                               = sw::MonsterHuntCombat::StaticType();
             *pType->findProperty( "_adrenaline" )->getValuePointer<float32>( &reflected ) = adrenaline;
             pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )->setSeed( 7 );
             *pType->findProperty( "_stamina" )->getValuePointer<sw::RegenGauge>( &reflected ) = _combat.getStamina();
@@ -594,13 +594,13 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, ActionsSpendStaminaOnlyWhenAffordable )
     SW_EXPECT_NEAR( 0.0f, _combat.getActionCost( sw::MonsterHuntAction::FastAttack ), kMonsterHuntTolerance );
     for ( int32 roll = 0; roll < 9; ++roll )
     {
-        SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, _combat.performAction( sw::MonsterHuntAction::Roll ) );
+        SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, _combat.spendActionCost( sw::MonsterHuntAction::Roll ) );
     }
     SW_EXPECT_NEAR( 10.0f, _combat.getStamina().getValue(), kMonsterHuntTolerance );
-    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, _combat.performAction( sw::MonsterHuntAction::Dodge ) );
-    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::NotEnoughStamina, _combat.performAction( sw::MonsterHuntAction::StrongAttack ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, _combat.spendActionCost( sw::MonsterHuntAction::Dodge ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::NotEnoughStamina, _combat.spendActionCost( sw::MonsterHuntAction::StrongAttack ) );
     SW_EXPECT_NEAR( 5.0f, _combat.getStamina().getValue(), kMonsterHuntTolerance );
-    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, _combat.performAction( sw::MonsterHuntAction::FastAttack ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, _combat.spendActionCost( sw::MonsterHuntAction::FastAttack ) );
 }
 
 /**
@@ -1364,7 +1364,7 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, CombatDeterminism )
     {
         const sw::MonsterHuntAction arrAction[] = { sw::MonsterHuntAction::FastAttack, sw::MonsterHuntAction::StrongAttack, sw::MonsterHuntAction::Dodge, sw::MonsterHuntAction::Roll };
         if ( stepIndex % 6 == 0 )
-            (void)combat.performAction( arrAction[( stepIndex / 6 ) % 4] );
+            (void)combat.spendActionCost( arrAction[( stepIndex / 6 ) % 4] );
         if ( stepIndex % 10 == 3 )
             (void)combat.castSign( "igni", stepIndex % 20 == 3, nullptr, _stats, &_chart ); // 대체 시전은 스킬이 없어 거절된다
         if ( stepIndex % 13 == 7 )

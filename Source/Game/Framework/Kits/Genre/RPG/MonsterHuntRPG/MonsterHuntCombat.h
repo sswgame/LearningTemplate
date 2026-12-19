@@ -74,7 +74,7 @@ namespace sw
         [[nodiscard]] bool initialize( const MonsterHuntCatalog& catalog, uint32 seed );
         void               update( GameSeconds frameTime ) { _stamina.update( frameTime ); }
         /** @brief 몸 동작을 합니다. 스태미나가 모자라면 하지 않습니다(빠른 공격은 보통 공짜입니다). */
-        MonsterHuntCombatResult performAction( MonsterHuntAction action );
+        MonsterHuntCombatResult spendActionCost( MonsterHuntAction action );
         /**
          * @brief 표식을 겁니다.
          * @param pSkill 대체 시전 해금을 확인할 스킬 트리(없으면 대체 시전 불가) @param stats 위력 능력치를 읽는 곳 @param pChart 상태이상을 굴릴 상성 테이블(없으면 굴리지 않음)

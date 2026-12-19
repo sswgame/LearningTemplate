@@ -8516,6 +8516,16 @@
     "getExpCurve": "getXPCurve — 함수 이름의 경험치 낱말은 XP 다(기반 ExperienceCurve::getXPToNext)",
     "MonsterExpGroup": "MonsterExperienceGroup — 형식 이름의 경험치 낱말은 Experience 다(기반 ExperienceCurve · 키트 WesternBondExperience)",
     "isMatchOver": "isMatchEnded — 판이 끝났는가 술어는 기반 MatchGameModeComponent::isMatchEnded 하나다(언리얼 AGameMode::HasMatchEnded)",
+    "pushPoint": "appendPoint — 순서 있는 점 열 끝에 잇기는 append(push 는 스택 · 큐만). 같은 파일의 CoasterTrack 과 빌더의 다른 append 함수와 같은 동사",
+    "acquireRecord": "getOrCreateRecord — 없으면 만들어 돌려주는 조회는 getOrCreate(acquire 는 없으면 읽어 와 공유하는 자원만)",
+    "eraseDeletedAccountsFromCache": "removeDeletedAccountsFromCache — 가진 데이터에서 빼기는 remove(erase 는 컨테이너 · 저장소 연산 API 만, 캐시 정책 축출은 evict)",
+    "buildFromSpline": "rebuildFromSpline — 곡선에서 문 · 상자 · 패드 자리를 처음부터 다시 채우는 파생 데이터는 rebuild",
+    "buildPurchaseRequest": "preparePurchaseRequest — 저장소를 읽어 원장 이체 요청을 채우고 일찍 끝낼 결과를 돌려주는 단계는 prepare(make 는 단순 값, build 는 쓰지 않는 동사)",
+    "buildRedeemRequest": "prepareRedeemRequest — 저장소를 읽어 원장 이체 요청을 채우고 결과를 돌려주는 단계는 prepare(make 는 단순 값, build 는 쓰지 않는 동사)",
+    "getCardDef": "findCardDef — 없을 수 있는(nullptr) 조회는 find",
+    "performAction": "spendActionCost — 행동을 하지 않고 그 행동의 스태미나 값만 쓴다 — 짝 getActionCost 와 같은 낱말",
+    "acquirePendingMove": "getOrCreatePendingMove — 없으면 만들어 돌려주는 조회는 getOrCreate(acquire 는 없으면 읽어 와 공유하는 자원만)",
+    "acquireClient": "getOrCreateClient — 없으면 만들어 돌려주는 조회는 getOrCreate(acquire 는 없으면 읽어 와 공유하는 자원만)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

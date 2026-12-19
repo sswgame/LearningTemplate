@@ -68,7 +68,7 @@ namespace sw
                 {
                     heldCount += static_cast<size_t>( pPile->getCount() );
                 }
-                // 카드 번호는 `getCardDef` 가 찾는 덱 index 이고 무늬와 숫자는 쓰지 않는다(`initialize` 가 0 으로 둔다).
+                // 카드 번호는 `findCardDef` 가 찾는 덱 index 이고 무늬와 숫자는 쓰지 않는다(`initialize` 가 0 으로 둔다).
                 const auto isDeckCard = [cardCount]( const Card& card )
                 { return card._id < cardCount && card._suit == 0 && card._rank == 0; };
                 return heldCount == cardCount && CardPile::isPileSetValid( listPile, isDeckCard );
@@ -154,7 +154,7 @@ namespace sw
         return true;
     }
 
-    const CardBattleCardDef* CardBattle::getCardDef( const Card& card ) const
+    const CardBattleCardDef* CardBattle::findCardDef( const Card& card ) const
     {
         if ( _pCatalog == nullptr || card._id >= _listDefIndex.size() )
             return nullptr;
@@ -221,7 +221,7 @@ namespace sw
         const bool bCardInHand = _phase == MatchResult::Ongoing && 0 <= handIndex && handIndex < _hand.getCount();
         if ( bCardInHand == false )
             return false;
-        const CardBattleCardDef* pDef = getCardDef( _hand.getAt( handIndex ) );
+        const CardBattleCardDef* pDef = findCardDef( _hand.getAt( handIndex ) );
         return pDef != nullptr && pDef->_cost <= _energy;
     }
 
@@ -229,7 +229,7 @@ namespace sw
     {
         if ( canPlay( handIndex ) == false )
             return false;
-        const CardBattleCardDef* pDef = getCardDef( _hand.getAt( handIndex ) );
+        const CardBattleCardDef* pDef = findCardDef( _hand.getAt( handIndex ) );
         _energy -= pDef->_cost;
         // 효과(뽑기)가 손을 바꾸기 전에 낸 패를 손에서 뺀다.
         const Card card = _hand.removeAt( handIndex );

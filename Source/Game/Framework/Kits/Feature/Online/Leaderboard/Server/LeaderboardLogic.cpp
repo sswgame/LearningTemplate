@@ -1076,7 +1076,7 @@ namespace sw
         return ServiceStoreResult::Conflict;
     }
 
-    void LeaderboardLogic::eraseDeletedAccountsFromCache( UnixMilliseconds now )
+    void LeaderboardLogic::removeDeletedAccountsFromCache( UnixMilliseconds now )
     {
         unordered_set<AccountID> uniquePending;
         {
