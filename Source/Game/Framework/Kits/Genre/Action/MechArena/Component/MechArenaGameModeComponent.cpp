@@ -294,7 +294,7 @@ namespace sw
     {
         const bool  bAutoPlay = isAutoPlayOn();
         const int32 stepCount = _timer.consume( frameTime );
-        for ( int32 step = 0; step < stepCount && _world.isEnded() == false; ++step )
+        for ( int32 step = 0; step < stepCount && _world.isMatchEnded() == false; ++step )
         {
             for ( int32 pilot = 0; pilot < _world.getPilotCount(); ++pilot )
             {

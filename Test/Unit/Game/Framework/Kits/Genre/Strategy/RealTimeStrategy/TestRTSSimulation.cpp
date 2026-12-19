@@ -486,7 +486,7 @@ namespace
         /** @brief 판이 끝날 때까지(넉넉히 200 초 상한) 고정 걸음으로 돌립니다. */
         void runUntilOver()
         {
-            for ( int32 step = 0; step < 4000 && _world.isMatchOver() == false; ++step )
+            for ( int32 step = 0; step < 4000 && _world.isMatchEnded() == false; ++step )
             {
                 (void)_world.update( sw::GameSeconds{ 0.05f }, 1.0f );
             }
@@ -508,7 +508,7 @@ SW_TEST_CASE( RTSSimulationTest, LastTeamsFallingTogetherEndInDraw )
     first.runUntilOver();
     second.runUntilOver();
 
-    SW_REQUIRE_TRUE( first._world.isMatchOver() );
+    SW_REQUIRE_TRUE( first._world.isMatchEnded() );
     SW_EXPECT_FALSE( first._world.getWinningTeam().has_value() );
     SW_EXPECT_TRUE( first._world.findPlayer( 0 )->_bDefeated != SW_FALSE && first._world.findPlayer( 1 )->_bDefeated != SW_FALSE );
 
@@ -523,7 +523,7 @@ SW_TEST_CASE( RTSSimulationTest, LastTeamsFallingTogetherEndInDraw )
     SW_REQUIRE_TRUE( restored.setUp( catalog ) );
     sw::Archive reading( firstBytes.getData(), firstBytes.getSize() );
     SW_REQUIRE_TRUE( restored._world.readState( reading ) );
-    SW_EXPECT_TRUE( restored._world.isMatchOver() );
+    SW_EXPECT_TRUE( restored._world.isMatchEnded() );
     SW_EXPECT_FALSE( restored._world.getWinningTeam().has_value() );
 }
 

@@ -90,7 +90,7 @@ namespace sw
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 판이 열렸고 끝나지 않아 입력 명령을 받으면 true 입니다. */
-        bool                       isAcceptingInput() const override { return isStarted() && _world.isEnded() == false; }
+        bool                       isAcceptingInput() const override { return isStarted() && _world.isMatchEnded() == false; }
         const MechArenaSimulation& getWorld() const { return _world; }
         /** @brief 조종사의 절대 자리(발밑)입니다. 없는 번호면 원점입니다. */
         AbsolutePosition getPilotPosition( int32 pilot ) const;
@@ -107,7 +107,7 @@ namespace sw
         int32 getEnemyGauge() const { return _world.getTeamGauge( kEnemyTeam ); }
         /** @brief 판이 끝났으면 1 입니다. */
         FUNCTION( Watch = "MechArena.Ended", Tooltip = "1 when the mech arena match is over" )
-        int32 getEnded() const { return _world.isEnded() ? 1 : 0; }
+        int32 getEnded() const { return _world.isMatchEnded() ? 1 : 0; }
 
     protected:
         [[nodiscard]] bool startGame() override;

@@ -8515,6 +8515,7 @@
     "getRewardExp": "getRewardXP — 함수 이름의 경험치 낱말은 XP 다(기반 LevelProgress::getXP)",
     "getExpCurve": "getXPCurve — 함수 이름의 경험치 낱말은 XP 다(기반 ExperienceCurve::getXPToNext)",
     "MonsterExpGroup": "MonsterExperienceGroup — 형식 이름의 경험치 낱말은 Experience 다(기반 ExperienceCurve · 키트 WesternBondExperience)",
+    "isMatchOver": "isMatchEnded — 판이 끝났는가 술어는 기반 MatchGameModeComponent::isMatchEnded 하나다(언리얼 AGameMode::HasMatchEnded)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
