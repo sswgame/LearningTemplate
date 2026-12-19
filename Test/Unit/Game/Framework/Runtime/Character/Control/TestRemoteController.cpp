@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -105,6 +106,38 @@ SW_TEST_CASE( RemoteControllerTest, MergesTheTicksOfOneFrame )
     SW_EXPECT_NEAR( 0.75f, listTrigger[1].getYaw(), 1e-3f );
     SW_EXPECT_NEAR( 11.0, listTrigger[1].getViewTick().getServerTick( 0.0 ), 1e-6 );
     SW_EXPECT_EQUAL( 2u, rig._pRemote->getNextInputTick() );
+}
+
+/**
+ * @brief [RemoteControllerTest] 한 프레임에 모인 발동이 의도 하나의 상한을 넘으면 넘는 틱은 다음 프레임이 읽는다
+ * @details 고치기 전에는 발동 7 개를 한 의도에 모아 `ControlIntent::write` 가 실패했고, 리플레이 기록이 그 틱의 덩이(모든 폰)를 버렸다.
+ */
+SW_TEST_CASE( RemoteControllerTest, DefersTicksBeyondTheTriggerLimit )
+{
+    RemoteControllerTestRig rig;
+    ControlIntent           crowded = RemoteControllerTestRig::makeIntent( 1.0f, 1, false );
+    for ( int32 index = 0; index < ControlIntent::kMaxTriggers - 1; ++index )
+    {
+        SW_REQUIRE_TRUE( crowded.addTrigger( 1, 0.0f, 0.0f, ControlViewTick::makePresent() ) );
+    }
+    ControlIntent next = RemoteControllerTestRig::makeIntent( -1.0f, 3, false );
+    SW_REQUIRE_TRUE( next.addTrigger( 3, 0.0f, 0.0f, ControlViewTick::makePresent() ) );
+    SW_REQUIRE_TRUE( next.addTrigger( 3, 0.0f, 0.0f, ControlViewTick::makePresent() ) );
+    rig._pRemote->receiveIntent( 0, crowded );
+    rig._pRemote->receiveIntent( 1, next );
+    rig.update();
+    const ControlIntent& first = rig._pPawn->getIntent();
+    SW_EXPECT_EQUAL( static_cast<size_t>( ControlIntent::kMaxTriggers - 1 ), first._listTrigger.size() );
+    SW_EXPECT_TRUE( first.isDown( 1 ) );
+    SW_EXPECT_EQUAL( 1u, rig._pRemote->getNextInputTick() );
+    BitWriter writer;
+    SW_EXPECT_TRUE( first.write( writer ) );
+
+    rig.update();
+    SW_EXPECT_EQUAL( size_t{ 2 }, rig._pPawn->getIntent()._listTrigger.size() );
+    SW_EXPECT_TRUE( rig._pPawn->wasButtonTriggered( 3 ) );
+    SW_EXPECT_EQUAL( 2u, rig._pRemote->getNextInputTick() );
+    SW_EXPECT_EQUAL( 0u, rig._pRemote->getMissingTickCount().get() );
 }
 
 /** @brief [RemoteControllerTest] 뒤의 틱이 왔는데 빠진 틱만 센다. 이미 읽은 틱은 버린다. */

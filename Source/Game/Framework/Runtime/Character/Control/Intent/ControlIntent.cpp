@@ -139,15 +139,27 @@ namespace sw
         return false;
     }
 
-    void ControlIntent::addTrigger( optional<int32> buttonIndex, float32 yaw, float32 pitch, ControlViewTick viewTick )
+    bool ControlIntent::addTrigger( optional<int32> buttonIndex, float32 yaw, float32 pitch, ControlViewTick viewTick )
     {
-        if ( isInRange( buttonIndex ) )
-            _listTrigger.push_back( ControlTrigger{ *buttonIndex, yaw, pitch, viewTick } );
+        const bool bFull = _listTrigger.size() >= static_cast<size_t>( kMaxTriggers );
+        if ( bFull || isInRange( buttonIndex ) == false )
+            return false;
+        _listTrigger.push_back( ControlTrigger{ *buttonIndex, yaw, pitch, viewTick } );
+        return true;
+    }
+
+    bool ControlIntent::canAppendTriggers( const ControlIntent& other ) const
+    {
+        return _listTrigger.size() + other._listTrigger.size() <= static_cast<size_t>( kMaxTriggers );
     }
 
     void ControlIntent::appendTriggers( const ControlIntent& other )
     {
-        _listTrigger.insert( _listTrigger.end(), other._listTrigger.begin(), other._listTrigger.end() );
+        for ( const ControlTrigger& trigger : other._listTrigger )
+        {
+            if ( addTrigger( trigger.getButton(), trigger.getYaw(), trigger.getPitch(), trigger.getViewTick() ) == false )
+                return;
+        }
     }
 
     void ControlIntent::setViewTick( ControlViewTick viewTick )

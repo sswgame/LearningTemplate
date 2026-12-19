@@ -214,8 +214,8 @@ namespace sw
                 slot._index        = _eventCount++;
                 const bool bLive   = _pLive != nullptr && ( query == Query::Triggered ? _pLive->wasActionTriggered( action ) : _pLive->wasActionPressed( action ) );
                 const bool bAnswer = _pLive != nullptr ? bLive : recorded.wasTriggered( slot._index );
-                // shortcut: 한 틱의 발동은 의도 하나의 상한(`kMaxTriggers`)까지다. 넘는 누름은 누르지 않은 것으로 답한다(기록 · 재생이 같은 답). 뷰가 한 틱에 더 많은 동시 누름을 받아야 하면 상한을 올린다.
-                if ( bAnswer && _outIntent._listTrigger.size() < static_cast<size_t>( ControlIntent::kMaxTriggers ) )
+                // shortcut: 한 틱의 발동은 의도 하나의 상한(`kMaxTriggers`, `addTrigger` 가 지킨다)까지다. 넘는 누름은 누르지 않은 것으로 답한다(기록 · 재생이 같은 답). 뷰가 한 틱에 더 많은 동시 누름을 받아야 하면 상한을 올린다.
+                if ( bAnswer )
                     _outIntent.addTrigger( slot._index, 0.0f, 0.0f, ControlViewTick::makePresent() );
                 break;
             }
