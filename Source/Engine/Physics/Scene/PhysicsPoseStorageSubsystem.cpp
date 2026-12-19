@@ -46,9 +46,9 @@ namespace sw
     }
 
     // 입력 종류는 `getCommandPool` 이 받는 셋뿐이다.
-    template class PhysicsCommandSlot<CharacterCommand3D>;
-    template class PhysicsCommandSlot<CharacterCommand2D>;
-    template class PhysicsCommandSlot<VehicleDriverInput>;
+    template class SW_API PhysicsCommandSlot<CharacterCommand3D>;
+    template class SW_API PhysicsCommandSlot<CharacterCommand2D>;
+    template class SW_API PhysicsCommandSlot<VehicleDriverInput>;
 } // namespace sw
 
 namespace sw

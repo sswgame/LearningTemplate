@@ -36,4 +36,13 @@ namespace sw
         PhysicsCommandPage<TCommand>* _pPage; ///< 칸이 든 페이지(저장소가 소멸할 때까지 그 자리다)
         uint32                        _slot;  ///< 칸 번호(컴포넌트 수명 동안 그대로)
     };
+
+    struct CharacterCommand3D;
+    struct CharacterCommand2D;
+    struct VehicleDriverInput;
+
+    // 생성자 · 소멸자는 PhysicsPoseStorageSubsystem.cpp 한 곳에서 인스턴스화해 내보낸다(`RigidBodyMotion` 과 같은 꼴).
+    extern template class SW_API_EXTERN_TEMPLATE PhysicsCommandSlot<CharacterCommand3D>;
+    extern template class SW_API_EXTERN_TEMPLATE PhysicsCommandSlot<CharacterCommand2D>;
+    extern template class SW_API_EXTERN_TEMPLATE PhysicsCommandSlot<VehicleDriverInput>;
 } // namespace sw
