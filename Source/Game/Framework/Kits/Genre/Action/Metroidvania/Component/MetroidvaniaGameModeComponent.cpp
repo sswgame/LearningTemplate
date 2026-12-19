@@ -283,7 +283,7 @@ namespace sw
                 if ( bInReach == false )
                     continue;
                 // 패리 · 막기는 전투원이 정한다.
-                const MetroidvaniaDefenseOutcome defense = _player.receiveAttack( enemy._bBoss == SW_TRUE ? _bossDamage : _enemyDamage, 0.0f );
+                const MetroidvaniaDefenseResult defense = _player.receiveAttack( enemy._bBoss == SW_TRUE ? _bossDamage : _enemyDamage, 0.0f );
                 getSoundQueue().queueEvent( _arrDefenseSound[defense._result] );
             }
             else if ( bReadyInReach && enemy._startup.isActive() == false )

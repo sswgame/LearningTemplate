@@ -83,14 +83,14 @@ namespace sw
         _sinceParryPress = 0.0f;
     }
 
-    MetroidvaniaDefenseOutcome MetroidvaniaDuelist::receiveAttack( float32 damage, float32 poiseDamage, int32 attackerID )
+    MetroidvaniaDefenseResult MetroidvaniaDuelist::receiveAttack( float32 damage, float32 poiseDamage, int32 attackerID )
     {
-        MetroidvaniaDefenseOutcome result;
+        MetroidvaniaDefenseResult result;
         // 죽었거나 무적(시간 · 면역)이면 맞은 것이 아니다 — 가드 스태미나를 쓰거나 패리 창을 열거나 맞음 연출을 낼 결과를 주지 않는다.
         const bool bNothingHappens = _pCatalog == nullptr || _healthMachine.isAlive() == false || _healthMachine.shouldIgnoreDamage();
         if ( bNothingHappens )
         {
-            result._result = MetroidvaniaDefenseResult::Ignored;
+            result._result = MetroidvaniaDefenseKind::Ignored;
             return result;
         }
         const MetroidvaniaRules& rules = _pCatalog->getRules();
@@ -104,26 +104,26 @@ namespace sw
         {
             _sinceParryPress.reset();
             _riposteWindow.start( rules._riposteTime );
-            result._result     = MetroidvaniaDefenseResult::Parried;
+            result._result     = MetroidvaniaDefenseKind::Parried;
             result._parryGrade = parry._pWindow->_grade;
             return result;
         }
 
         float32 healthDamage = damage * _damageTakenScale;
         float32 poise        = poiseDamage;
-        result._result       = MetroidvaniaDefenseResult::Hit;
+        result._result       = MetroidvaniaDefenseKind::Hit;
         if ( _bGuarding == SW_TRUE )
         {
             if ( _stamina.trySpend( damage * rules._guardStaminaPerDamage ) )
             {
-                result._result = MetroidvaniaDefenseResult::Blocked;
+                result._result = MetroidvaniaDefenseKind::Blocked;
                 healthDamage   = healthDamage * rules._guardChipRatio;
                 poise          = poise * MetroidvaniaDuelistInternal::kGuardPoiseRatio;
             }
             else
             {
                 // 가드 붕괴다. 남은 스태미나를 모두 잃고 그대로 맞는다.
-                result._result = MetroidvaniaDefenseResult::GuardBroken;
+                result._result = MetroidvaniaDefenseKind::GuardBroken;
                 (void)_stamina.reduce( _stamina.getValue() );
             }
         }
