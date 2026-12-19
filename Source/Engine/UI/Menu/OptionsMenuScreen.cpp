@@ -11,8 +11,7 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Serialization/Compose/AssetTags.h"
-#include "Engine/UI/Document/UIDocumentAsset.h"
+#include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"
@@ -61,24 +60,6 @@ namespace sw
             } );
 
             static const RowWidgetDesc& getRowWidget( UserSettingKind type ) { return kArrRowWidget[type]; }
-
-            /** @brief @p widget 과 그 자손의 이름을 `<접두>.<이름>` 으로 감쌉니다(같은 견본을 행마다 써도 이름이 겹치지 않게). */
-            static void prefixNames( Widget& widget, const string& prefix )
-            {
-                if ( widget.getName().empty() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> name;
-                    name.appendFormat( "%#.%#", prefix, widget.getName().c_str() );
-                    widget.setName( hashed_string( name.c_str() ) );
-                }
-                PanelWidget* pPanel = castTo<PanelWidget>( &widget );
-                if ( pPanel == nullptr )
-                    return;
-                for ( uint32 index = 0; index < pPanel->getChildCount(); ++index )
-                {
-                    prefixNames( *pPanel->getChild( index ), prefix );
-                }
-            }
         };
     } // namespace
 
@@ -324,20 +305,16 @@ namespace sw
         UISubsystem* pUI = getUISystem();
         if ( pUI == nullptr )
             return false;
-        const string&                                     documentPath = findRowDocument( pUI->getEngineDefaultAssets(), setting, pUI->getInputRouter().getInputMode() );
-        UIDocumentCacheSubsystem&                         documents    = engine::getSubsystem<UIDocumentCacheSubsystem>();
-        const expected<shared_ptr<const UIDocumentAsset>> document     = documents.acquireDocument( documentPath );
-        vector<UIBindingDef>                              listBinding;
-        expected<unique_ptr<Widget>>                      built = document.has_value() ? ( **document ).instantiate( documents, AssetTagSet{}, listBinding, rows.computeTreeDepth() ) : unexpected( document.error() );
+        const string&                documentPath = findRowDocument( pUI->getEngineDefaultAssets(), setting, pUI->getInputRouter().getInputMode() );
+        const string                 prefix( setting._id.c_str() );
+        vector<UIBindingDef>         listBinding;
+        expected<unique_ptr<Widget>> built = engine::getSubsystem<UIDocumentCacheSubsystem>().instantiateFragment( documentPath, rows.computeTreeDepth(), prefix, listBinding );
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsRowFailed", "[UI] Options row for '%#' failed: %#", setting._id.c_str(), built.error() );
             return false;
         }
-        unique_ptr<Widget> row = std::move( *built );
-        const string       prefix( setting._id.c_str() );
-        Internal::prefixNames( *row, prefix );
-        (void)rows.addChild( std::move( row ) );
+        (void)rows.addChild( std::move( *built ) );
         WidgetTree& tree = getTree();
         // 템플릿에 적힌 바인딩(게임이 덮어쓴 행 템플릿)도 그대로 연결한다.
         for ( const UIBindingDef& binding : listBinding )
@@ -345,16 +322,12 @@ namespace sw
             addBinding( binding );
         }
 
-        StringBuilder<constant::buffer::kMax256> widgetName;
-        widgetName.appendFormat( "%#.%#", prefix, Internal::kLabelName );
-        TextWidget* pLabel = tree.findWidget<TextWidget>( hashed_string( widgetName.view() ) );
+        TextWidget* pLabel = tree.findWidget<TextWidget>( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, Internal::kLabelName ) ) );
         if ( pLabel != nullptr )
             pLabel->setText( setting._textKey.empty() ? string_view( prefix ) : string_view( setting._textKey ) );
         RowEntry entry{};
         entry._settingID = setting._id;
-        widgetName.clear();
-        widgetName.appendFormat( "%#.%#", prefix, Internal::kValueName );
-        Widget* pValue = tree.findWidgetByName( hashed_string( widgetName.view() ) );
+        Widget* pValue   = tree.findWidgetByName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, Internal::kValueName ) ) );
         if ( pValue == nullptr )
         {
             SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsRowDocumentNo", "[UI] Options row document %# has no '%#' widget", documentPath, Internal::kValueName );
@@ -368,18 +341,14 @@ namespace sw
         const utf8* pProperty = Internal::getRowWidget( setting._type )._pValueProperty;
         if ( pProperty != nullptr )
             addBinding( UIBindingDef{ pProperty, string( expression.view() ), pValue->getID(), 0 } );
-        widgetName.clear();
-        widgetName.appendFormat( "%#.%#", prefix, Internal::kValueTextName );
-        Widget* pValueText = tree.findWidgetByName( hashed_string( widgetName.view() ) );
+        Widget* pValueText = tree.findWidgetByName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, Internal::kValueTextName ) ) );
         if ( pValueText != nullptr )
         {
             expression.clear();
             expression.appendFormat( "{setting:%#, mode=OneWay}", prefix );
             addBinding( UIBindingDef{ "_text", string( expression.view() ), pValueText->getID(), 0 } );
         }
-        widgetName.clear();
-        widgetName.appendFormat( "%#.%#", prefix, Internal::kGlyphName );
-        Widget* pGlyph = tree.findWidgetByName( hashed_string( widgetName.view() ) );
+        Widget* pGlyph = tree.findWidgetByName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, Internal::kGlyphName ) ) );
         if ( pGlyph != nullptr )
             entry._glyph = pGlyph->getID();
         _listRow.push_back( entry );

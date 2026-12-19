@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -16,8 +17,11 @@
 
 namespace sw
 {
+    struct UIBindingDef;
     struct UIDocumentAsset;
     struct UIStyleSheetAsset;
+
+    class Widget;
 
     /**
      * @class UIDocumentCacheSubsystem
@@ -52,6 +56,15 @@ namespace sw
         expected<shared_ptr<const UIDocumentAsset>> acquireDocument( string_view path, const AssetTagSet& tagOverride = AssetTagSet{} );
         /** @brief 시트를 나눠 받습니다. 규칙 · @p tagOverride 는 `acquireDocument` 와 같습니다. */
         expected<shared_ptr<const UIStyleSheetAsset>> acquireStyleSheet( string_view path, const AssetTagSet& tagOverride = AssetTagSet{} );
+        /**
+         * @brief 문서 @p path(엔진 판)로 깊이 @p parentDepth 의 패널 아래에 붙일 위젯 조각을 짓습니다. 문서의 바인딩은 @p outListBinding 뒤에 덧붙입니다.
+         * @details @p namePrefix 가 비지 않으면 이름 있는 위젯마다 `makePrefixedName( 접두, 이름 )` 으로 바꾼다 — 같은 견본을 여러 번 붙여도 트리의 이름이 겹치지 않는다
+         *          (옵션 메뉴의 행, 알림 항목). 이름 없는 위젯은 그대로다.
+         * @return 읽기 · 파싱 · 짓기가 실패하면 오류입니다.
+         */
+        expected<unique_ptr<Widget>> instantiateFragment( string_view path, uint32 parentDepth, string_view namePrefix, vector<UIBindingDef>& outListBinding );
+        /** @brief 조각 접두 @p prefix 를 붙인 위젯 이름 `<접두>.<이름>` 입니다(`instantiateFragment` 가 바꾼 이름을 찾는 쪽이 같은 규칙을 쓴다). */
+        static string makePrefixedName( string_view prefix, string_view name );
         /** @brief 파일 대신 읽을 문서 텍스트를 경로에 등록합니다(테스트와 도구용). 이미 읽어 둔 그 경로의 문서는 버립니다. */
         void registerMemoryDocument( string_view path, string_view text ) { _documents.registerMemoryText( path, text ); }
         /** @brief 파일 대신 읽을 시트 글을 경로에 겁니다(테스트). 이미 읽어 둔 그 경로는 버립니다. */
