@@ -1,11 +1,7 @@
 /**
  * @file ReflectedAny.h
  * @brief 다형 REFLECT 값을 담는 타입 태그 바이너리 블롭입니다(SerializeReference 스타일).
- *
- * @note `makeFrom` / `tryGetFrom` 의 정의는 여기 없습니다.
- *       `Engine/Serialization/Serializer/ReflectedAnySerialize.cpp` 에 있습니다. 바이트를 어떻게 채우는지는
- *       BinarySerializer 의 규약이고, Reflection 이 Serialization 을 참조하면 둘이 서로를
- *       참조하는 순환이 됩니다(이유는 그 파일의 머리말 참고).
+ * @details 바이트는 BinarySerializer 의 규약으로 채우므로 직렬화기 옆에 둡니다(Foundation 리플렉션은 직렬화기를 보지 않는다).
  */
 #pragma once
 #include "Core/CoreMinimal.h"

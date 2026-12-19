@@ -25,12 +25,12 @@
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Serialization/Serializer/ReflectedAny.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"
-#include "Foundation/Reflection/ReflectedAny.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 

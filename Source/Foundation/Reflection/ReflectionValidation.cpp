@@ -7,7 +7,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
 
 #include "Foundation/Reflection/DataValidator.h"
@@ -24,11 +23,8 @@ namespace sw
     {
         struct ReflectionValidationInternal
         {
-            /** @brief 이름 칸 검사 창구의 자리입니다(이미지에 하나, EngineDev 의 정적 등록자가 건다). */
-            static SW_DEFINE_REGISTRATION_SLOT( getNameCheckSlot, const IPropertyNameCheck, "PropertyNameCheck" )
-
-                /** @brief 이름 칸 검사를 돌릴 프로퍼티면 true 입니다. 판정은 창구가 걸렸는지 보지 않고 구성으로만 정한다(타입 등록이 EngineDev 보다 먼저 돌 수 있다). */
-                static bool hasNameSourceCheck( const PropertyInfo& prop )
+            /** @brief 이름 칸 검사를 돌릴 프로퍼티면 true 입니다. 판정은 창구가 걸렸는지 보지 않고 구성으로만 정한다(타입 등록이 EngineDev 보다 먼저 돌 수 있다). */
+            static bool hasNameSourceCheck( const PropertyInfo& prop )
             {
                 return build::kShipping == false && prop._metadata->_nameSource.empty() == false;
             }
@@ -383,8 +379,6 @@ namespace sw
         return ReflectionValidationInternal::hasAnyValidator( type, TypeRegistry::getBound() );
     }
 
-    SW_DEFINE_REGISTRATION_LIST( DataValidator::getEntries, const DataValidator, "DataValidator", RegistrationOrder::Insertion )
-
     bool ReflectionValidation::computeHasValidator( const TypeInfo& type, const TypeResolver& resolver )
     {
         unordered_set<const TypeInfo*> uniqueVisited;
@@ -395,15 +389,5 @@ namespace sw
     {
         unordered_set<const TypeInfo*> uniqueVisited;
         return ReflectionValidationInternal::computeHasValidator( type, resolver, true, uniqueVisited );
-    }
-
-    const IPropertyNameCheck* IPropertyNameCheck::find()
-    {
-        return ReflectionValidationInternal::getNameCheckSlot().getDevRequired();
-    }
-
-    Subscription IPropertyNameCheck::subscribe( const IPropertyNameCheck* pCheck )
-    {
-        return ReflectionValidationInternal::getNameCheckSlot().bind( pCheck, "Property name check" );
     }
 } // namespace sw
