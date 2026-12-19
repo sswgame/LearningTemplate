@@ -182,7 +182,12 @@ namespace sw
                 ShaderCompileResult result = compile( *pStage );
                 if ( result._bSuccess == false )
                 {
-                    SW_LOG_WARNING_ID( "RHI.PipelineShaderCompileFailed", "createPipelineState: %# shader compile failed '%#'", ShaderStageInfo::find( pStage->_stage )._pTag, desc._vertexShaderPath );
+                    const utf8* const pStageTag  = ShaderStageInfo::find( pStage->_stage )._pTag;
+                    const bool        bMainStage = pStage->_stage == ShaderStage::Vertex || pStage->_stage == ShaderStage::Pixel;
+                    if ( bMainStage )
+                        SW_LOG_WARNING_ID( "RHI.PipelineShaderCompileFailed", "createPipelineState: %# shader compile failed '%#'", pStageTag, desc._vertexShaderPath );
+                    else
+                        SW_LOG_ERROR_ID( "RHI.PipelineOptionalStageCompileFailed", "createPipelineState: optional stage %# compile failed '%#'", pStageTag, desc._vertexShaderPath );
                     return false;
                 }
                 RHIShaderRequestInternal::getOutputStage( outStages, pStage->_stage ) = RHICompiledShaderStage{ std::move( result._bytecode ), pStage->_entryPoint };

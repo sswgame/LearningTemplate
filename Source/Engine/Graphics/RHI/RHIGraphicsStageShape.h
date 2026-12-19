@@ -18,6 +18,14 @@ namespace sw
         uint8                  _bHasTessellation   : 1; ///< 헐 · 도메인 스테이지를 붙이는가
         [[maybe_unused]] uint8 _reserved           : 4;
 
-        RHIGraphicsStageShape() noexcept;
+        RHIGraphicsStageShape() noexcept
+            : _numRenderTargets{ 1 }
+            , _bHasPixelShader{ SW_FALSE }
+            , _bDepthOnly{ SW_FALSE }
+            , _bHasGeometryShader{ SW_FALSE }
+            , _bHasTessellation{ SW_FALSE }
+            , _reserved{ 0 }
+        {
+        }
     };
 } // namespace sw

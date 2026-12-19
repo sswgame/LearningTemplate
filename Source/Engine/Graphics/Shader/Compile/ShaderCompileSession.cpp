@@ -60,10 +60,7 @@ namespace sw
     bool ShaderCompileSession::isEveryInputFresh( const vector<CookInput>& listInput )
     {
         const CookInput* const pChanged = VectorUtil::findIf( listInput, [this]( const CookInput& input )
-        {
-            const expected<optional<uint64>> hash = computeInputHash( input );
-            return hash.has_value() == false || *hash != input._contentHash; // 읽지 못한 입력은 바뀐 것이다
-        } );
+        { return input.isChangedFrom( computeInputHash( input ) ); } );
         return pChanged == nullptr;
     }
 

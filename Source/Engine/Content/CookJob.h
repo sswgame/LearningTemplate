@@ -94,6 +94,8 @@ namespace sw
          * @return 있는데 읽지 못하면(잠금 · 권한 · 도중에 멈춘 폴더 순회) 오류입니다 — 없음으로 접으면 "없던 입력" 기록과 같아져 낡은 결과를 새것으로 본다. 부르는 쪽은 오류를 "바뀌었다" 로 다룬다.
          */
         [[nodiscard]] SW_API expected<optional<uint64>> computeCurrentHash() const;
+        /** @brief 지금 해시 @p currentHash(`computeCurrentHash` 의 값이나 그 캐시)가 기록과 다르면 true 입니다. 읽지 못한 입력(오류)은 바뀐 것으로 본다. */
+        bool isChangedFrom( const expected<optional<uint64>>& currentHash ) const { return currentHash.has_value() == false || *currentHash != _contentHash; }
 
         /** @brief 이진 기록(셰이더 소스 기록) 한 줄의 최소 바이트입니다(종류 1 + 글 길이 둘 8 + 해시 있음 1 + 해시 8). */
         static constexpr size_t kMinBinaryBytes = 18;

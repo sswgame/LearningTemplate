@@ -158,16 +158,6 @@ namespace sw
         };
     } // namespace
 
-    RHIGraphicsStageShape::RHIGraphicsStageShape() noexcept
-        : _numRenderTargets{ 1 }
-        , _bHasPixelShader{ SW_FALSE }
-        , _bDepthOnly{ SW_FALSE }
-        , _bHasGeometryShader{ SW_FALSE }
-        , _bHasTessellation{ SW_FALSE }
-        , _reserved{ 0 }
-    {
-    }
-
     RHICompiledGraphicsStages::RHICompiledGraphicsStages() noexcept
         : _vertex{}
         , _pixel{}

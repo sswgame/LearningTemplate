@@ -121,9 +121,22 @@ namespace sw
         /** @brief DX10 머리 misc 플래그 D3D11_RESOURCE_MISC_TEXTURECUBE(배열 원소마다 면 여섯)입니다. */
         static constexpr uint32 kDx10MiscTextureCubeFlag = 0x4u;
         /** @brief 엔진 코드가 이름으로 적는 DXGI 번호입니다(dxgiformat.h). 표와 쓰는 쪽(`ImageFileWriter` · 임포스터 굽기 · 3 성분 실수 펴기 · 옛 머리 읽기)이 같은 상수를 본다. */
-        static constexpr uint32 kDXGIR32G32B32A32Float = 2;
-        static constexpr uint32 kDXGIR8G8B8A8Unorm     = 28;
-        static constexpr uint32 kDXGIR8G8B8A8UnormSRGB = 29;
+        static constexpr uint32 kDXGIR32G32B32A32Float       = 2;
+        static constexpr uint32 kDXGIR16G16B16A16Float       = 10;
+        static constexpr uint32 kDXGIR32G32Float             = 16;
+        static constexpr uint32 kDXGIR8G8B8A8Unorm           = 28;
+        static constexpr uint32 kDXGIR8G8B8A8UnormSRGB       = 29;
+        static constexpr uint32 kDXGIR16G16Float             = 34;
+        static constexpr uint32 kDXGIR32Float                = 41;
+        static constexpr uint32 kDXGIR16Float                = 54;
+        static constexpr uint32 kDXGIFormatBC1Unorm          = 71;
+        static constexpr uint32 kDXGIFormatBC2Unorm          = 74;
+        static constexpr uint32 kDXGIFormatBC3Unorm          = 77;
+        static constexpr uint32 kDXGIFormatBC4Unorm          = 80;
+        static constexpr uint32 kDXGIFormatBC5Unorm          = 83;
+        static constexpr uint32 kDXGIFormatB8G8R8A8Unorm     = 87;
+        static constexpr uint32 kDXGIFormatB8G8R8X8Unorm     = 88;
+        static constexpr uint32 kDXGIFormatB8G8R8A8UnormSRGB = 91;
         /** @brief DX10 머리 형식 번호 DXGI_FORMAT_ASTC_4X4_UNORM 입니다(옛 dxgiformat.h · NVTT 와 같은 값 — 기억에 의존). 쿠킹한 형식 변형만 쓴다. */
         static constexpr uint32 kDXGIASTC4x4Unorm = 134;
         /** @brief DXGI_FORMAT_ASTC_4X4_UNORM_SRGB 입니다(UNORM 다음 번호, 기억에 의존). sRGB 규칙의 색 변형은 BC7_UNORM_SRGB 처럼 이 번호를 적는다. */
@@ -146,37 +159,37 @@ namespace sw
         [[nodiscard]] static const map<uint32, DDSFormatRow>& getFormatTable()
         {
             static const map<uint32, DDSFormatRow> s_mapFormatRow{
-                {  kDXGIR32G32B32A32Float,        { 1, 1, 16, RHIFormat::R32G32B32A32_FLOAT, "R32G32B32A32_FLOAT" }},
-                {                       6,              { 1, 1, 12, RHIFormat::R32G32B32_FLOAT, "R32G32B32_FLOAT" }},
-                {                      10,         { 1, 1, 8, RHIFormat::R16G16B16A16_FLOAT, "R16G16B16A16_FLOAT" }},
-                {                      16,                     { 1, 1, 8, RHIFormat::R32G32_FLOAT, "R32G32_FLOAT" }},
-                {                      24,           { 1, 1, 4, RHIFormat::R10G10B10A2_UNORM, "R10G10B10A2_UNORM" }},
-                {      kDXGIR8G8B8A8Unorm,                 { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM, "R8G8B8A8_UNORM" }},
-                {  kDXGIR8G8B8A8UnormSRGB,       { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM_SRGB, "R8G8B8A8_UNORM_SRGB" }},
-                {                      34,                     { 1, 1, 4, RHIFormat::R16G16_FLOAT, "R16G16_FLOAT" }},
-                {                      41,                           { 1, 1, 4, RHIFormat::R32_FLOAT, "R32_FLOAT" }},
-                {                      54,                             { 1, 1, 2, RHIFormat::Unknown, "R16_FLOAT" }}, // 대응 RHIFormat 이 없다
-                {                      61,                             { 1, 1, 1, RHIFormat::R8_UNORM, "R8_UNORM" }}, // 1 채널 마스크(DX10 머리) — 임포트 규칙 `format: R8_UNORM` 이 낸다
-                {                      71,                           { 4, 4, 8, RHIFormat::BC1_UNORM, "BC1_UNORM" }},
-                {                      72,                 { 4, 4, 8, RHIFormat::BC1_UNORM_SRGB, "BC1_UNORM_SRGB" }},
-                {                      74,                          { 4, 4, 16, RHIFormat::BC2_UNORM, "BC2_UNORM" }},
-                {                      75,                { 4, 4, 16, RHIFormat::BC2_UNORM_SRGB, "BC2_UNORM_SRGB" }},
-                {                      77,                          { 4, 4, 16, RHIFormat::BC3_UNORM, "BC3_UNORM" }},
-                {                      78,                { 4, 4, 16, RHIFormat::BC3_UNORM_SRGB, "BC3_UNORM_SRGB" }},
-                {                      80,                           { 4, 4, 8, RHIFormat::BC4_UNORM, "BC4_UNORM" }},
-                {                      83,                          { 4, 4, 16, RHIFormat::BC5_UNORM, "BC5_UNORM" }},
-                {                      87,                 { 1, 1, 4, RHIFormat::B8G8R8A8_UNORM, "B8G8R8A8_UNORM" }},
-                {                      88,                 { 1, 1, 4, RHIFormat::B8G8R8A8_UNORM, "B8G8R8X8_UNORM" }}, // X 채널을 알파로 읽는다(불투명 텍스처라면 255)
-                {                      91,       { 1, 1, 4, RHIFormat::B8G8R8A8_UNORM_SRGB, "B8G8R8A8_UNORM_SRGB" }},
-                {                      95,                          { 4, 4, 16, RHIFormat::BC6H_UF16, "BC6H_UF16" }},
-                {                      98,                          { 4, 4, 16, RHIFormat::BC7_UNORM, "BC7_UNORM" }},
-                {                      99,                { 4, 4, 16, RHIFormat::BC7_UNORM_SRGB, "BC7_UNORM_SRGB" }},
-                {       kDXGIASTC4x4Unorm,                { 4, 4, 16, RHIFormat::ASTC_4x4_UNORM, "ASTC_4X4_UNORM" }}, // 쿠킹한 형식 변형(`TextureFormatFamily`)
-                {   kDXGIASTC4x4UnormSRGB,      { 4, 4, 16, RHIFormat::ASTC_4x4_UNORM_SRGB, "ASTC_4X4_UNORM_SRGB" }},
-                {    kEngineDXGIETC2RGBA8,           { 4, 4, 16, RHIFormat::ETC2_RGBA8_UNORM, "ENGINE_ETC2_RGBA8" }},
-                {       kEngineDXGIEACR11,                  { 4, 4, 8, RHIFormat::EAC_R11_UNORM, "ENGINE_EAC_R11" }},
-                {      kEngineDXGIEACRG11,               { 4, 4, 16, RHIFormat::EAC_RG11_UNORM, "ENGINE_EAC_RG11" }},
-                {kEngineDXGIETC2RGBA8SRGB, { 4, 4, 16, RHIFormat::ETC2_RGBA8_UNORM_SRGB, "ENGINE_ETC2_RGBA8_SRGB" }},
+                {      kDXGIR32G32B32A32Float,        { 1, 1, 16, RHIFormat::R32G32B32A32_FLOAT, "R32G32B32A32_FLOAT" }},
+                {                           6,              { 1, 1, 12, RHIFormat::R32G32B32_FLOAT, "R32G32B32_FLOAT" }},
+                {      kDXGIR16G16B16A16Float,         { 1, 1, 8, RHIFormat::R16G16B16A16_FLOAT, "R16G16B16A16_FLOAT" }},
+                {            kDXGIR32G32Float,                     { 1, 1, 8, RHIFormat::R32G32_FLOAT, "R32G32_FLOAT" }},
+                {                          24,           { 1, 1, 4, RHIFormat::R10G10B10A2_UNORM, "R10G10B10A2_UNORM" }},
+                {          kDXGIR8G8B8A8Unorm,                 { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM, "R8G8B8A8_UNORM" }},
+                {      kDXGIR8G8B8A8UnormSRGB,       { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM_SRGB, "R8G8B8A8_UNORM_SRGB" }},
+                {            kDXGIR16G16Float,                     { 1, 1, 4, RHIFormat::R16G16_FLOAT, "R16G16_FLOAT" }},
+                {               kDXGIR32Float,                           { 1, 1, 4, RHIFormat::R32_FLOAT, "R32_FLOAT" }},
+                {               kDXGIR16Float,                             { 1, 1, 2, RHIFormat::Unknown, "R16_FLOAT" }}, // 대응 RHIFormat 이 없다
+                {                          61,                             { 1, 1, 1, RHIFormat::R8_UNORM, "R8_UNORM" }}, // 1 채널 마스크(DX10 머리) — 임포트 규칙 `format: R8_UNORM` 이 낸다
+                {         kDXGIFormatBC1Unorm,                           { 4, 4, 8, RHIFormat::BC1_UNORM, "BC1_UNORM" }},
+                {                          72,                 { 4, 4, 8, RHIFormat::BC1_UNORM_SRGB, "BC1_UNORM_SRGB" }},
+                {         kDXGIFormatBC2Unorm,                          { 4, 4, 16, RHIFormat::BC2_UNORM, "BC2_UNORM" }},
+                {                          75,                { 4, 4, 16, RHIFormat::BC2_UNORM_SRGB, "BC2_UNORM_SRGB" }},
+                {         kDXGIFormatBC3Unorm,                          { 4, 4, 16, RHIFormat::BC3_UNORM, "BC3_UNORM" }},
+                {                          78,                { 4, 4, 16, RHIFormat::BC3_UNORM_SRGB, "BC3_UNORM_SRGB" }},
+                {         kDXGIFormatBC4Unorm,                           { 4, 4, 8, RHIFormat::BC4_UNORM, "BC4_UNORM" }},
+                {         kDXGIFormatBC5Unorm,                          { 4, 4, 16, RHIFormat::BC5_UNORM, "BC5_UNORM" }},
+                {    kDXGIFormatB8G8R8A8Unorm,                 { 1, 1, 4, RHIFormat::B8G8R8A8_UNORM, "B8G8R8A8_UNORM" }},
+                {    kDXGIFormatB8G8R8X8Unorm,                 { 1, 1, 4, RHIFormat::B8G8R8A8_UNORM, "B8G8R8X8_UNORM" }}, // X 채널을 알파로 읽는다(불투명 텍스처라면 255)
+                {kDXGIFormatB8G8R8A8UnormSRGB,       { 1, 1, 4, RHIFormat::B8G8R8A8_UNORM_SRGB, "B8G8R8A8_UNORM_SRGB" }},
+                {                          95,                          { 4, 4, 16, RHIFormat::BC6H_UF16, "BC6H_UF16" }},
+                {                          98,                          { 4, 4, 16, RHIFormat::BC7_UNORM, "BC7_UNORM" }},
+                {                          99,                { 4, 4, 16, RHIFormat::BC7_UNORM_SRGB, "BC7_UNORM_SRGB" }},
+                {           kDXGIASTC4x4Unorm,                { 4, 4, 16, RHIFormat::ASTC_4x4_UNORM, "ASTC_4X4_UNORM" }}, // 쿠킹한 형식 변형(`TextureFormatFamily`)
+                {       kDXGIASTC4x4UnormSRGB,      { 4, 4, 16, RHIFormat::ASTC_4x4_UNORM_SRGB, "ASTC_4X4_UNORM_SRGB" }},
+                {        kEngineDXGIETC2RGBA8,           { 4, 4, 16, RHIFormat::ETC2_RGBA8_UNORM, "ENGINE_ETC2_RGBA8" }},
+                {           kEngineDXGIEACR11,                  { 4, 4, 8, RHIFormat::EAC_R11_UNORM, "ENGINE_EAC_R11" }},
+                {          kEngineDXGIEACRG11,               { 4, 4, 16, RHIFormat::EAC_RG11_UNORM, "ENGINE_EAC_RG11" }},
+                {    kEngineDXGIETC2RGBA8SRGB, { 4, 4, 16, RHIFormat::ETC2_RGBA8_UNORM_SRGB, "ENGINE_ETC2_RGBA8_SRGB" }},
             };
             return s_mapFormatRow;
         }

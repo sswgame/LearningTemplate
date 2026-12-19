@@ -270,7 +270,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, ExpandsThreeChannelFloatToFour )
     }
 
     DDSImageData notFloat = image;
-    notFloat._dxgiFormat  = 28; // R8G8B8A8_UNORM
+    notFloat._dxgiFormat  = DDSFormat::kDXGIR8G8B8A8Unorm;
     SW_EXPECT_FALSE( Texture2D::expandToFourChannels( notFloat, expanded ) );
 }
 
