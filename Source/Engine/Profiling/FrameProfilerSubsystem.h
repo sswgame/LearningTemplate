@@ -134,6 +134,8 @@ namespace sw
          * @details 함수 · 파일 · 줄은 외부 출력(Tracy 소스 위치)에만 씁니다. Shipping 에서는 슬롯만 받습니다.
          */
         ProfileScopeID registerScopeSite( const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line, const ProfileStatGroup* pGroup = nullptr );
+        /** @brief 이름이 @p pPrefix 뒤에 @p pName 을 이은 것인 `registerScopeSite` 입니다. 엔진 창구(`registerEngineNamedScope`)와 에디터 창구(`EditorProfileScope::registerNamedScope`)가 함께 쓴다. */
+        ProfileScopeID registerNamedScopeSite( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line, const ProfileStatGroup* pGroup = nullptr );
 
         /** @brief 구간에 경과 나노초와 호출 1회를 더합니다. 스레드 안전합니다. */
         void addSample( uint32 slot, uint64 nanos );

@@ -257,9 +257,11 @@ namespace sw
         if ( listToMount.empty() == false )
         {
             // 마운트는 팩 색인을 읽는다 — 게임 스레드가 파일을 읽지 않게 로드 태스크로 낸다. 스트리머는 매니저와 함께 살고 종료가 로드 태스크를 기다린 뒤 내린다.
-            PackChunkLoader* const pChunks = _pPackChunks.get();
-            launchLoadJob( "PackChunkMount", SW_DELEGATE_LAMBDA( TaskDelegate, [pChunks, listToMount]()
-            { pChunks->mountPacks( listToMount ); } ) );
+            // 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+            PackChunkLoader* const                 pChunks      = _pPackChunks.get();
+            const shared_ptr<const vector<string>> pListToMount = sw::make_shared<const vector<string>>( std::move( listToMount ) );
+            launchLoadJob( "PackChunkMount", SW_DELEGATE_LAMBDA( TaskDelegate, [pChunks, pListToMount]()
+            { pChunks->mountPacks( *pListToMount ); } ) );
         }
         return state;
     }

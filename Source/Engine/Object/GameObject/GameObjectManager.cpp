@@ -174,6 +174,11 @@ namespace sw
         _intervalCount = turn._intervalCount;
     }
 
+    void TickContext::deferPostTickOnScene( Delegate<void( GameObjectManager& )> func )
+    {
+        _pSceneManager->_structuralChangeBuffer.deferPostTick( *_pSceneManager, std::move( func ) );
+    }
+
     void ISceneParallelFrameSystem::runMain( GameObjectManager& manager, GameSeconds deltaTime )
     {
         SceneJobContext context{ manager, manager._structuralChangeBuffer, deltaTime };

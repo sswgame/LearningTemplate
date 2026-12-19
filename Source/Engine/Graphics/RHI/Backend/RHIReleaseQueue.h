@@ -8,6 +8,7 @@
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Graphics/RHI/Backend/RHIRetireList.h"
@@ -61,12 +62,17 @@ namespace sw
          */
         void enqueueResource( RHIResourceReleaseDelegate release, const RHIMemoryKey& key, uint64 fenceValue );
 
-        /** @brief 펜스가 지날 때까지 @p owned 를 쥐고 있기만 하는 해제입니다(COM 참조 — 놓는 것이 곧 해제다). */
+        /**
+         * @brief 펜스가 지날 때까지 @p owned 를 쥐고 있기만 하는 해제입니다(COM 참조 — 놓는 것이 곧 해제다).
+         * @details 인라인 버퍼(40 B)를 넘는 묶음(뷰 목록을 든 텍스처 기록 · 파이프라인 기록)은 공유 상태 하나로 감싸 쥔다 — 해제마다 할당 한 번이다.
+         */
         template <class Owned>
         static RHIResourceReleaseDelegate makeKeepAlive( Owned owned )
         {
-            return SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [owned = std::move( owned )]()
-            { (void)owned; } );
+            if constexpr ( RHIResourceReleaseDelegate::kStoresInline<KeepAlive<Owned>> )
+                return SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, KeepAlive<Owned>{ std::move( owned ) } );
+            else
+                return SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, KeepAlive<shared_ptr<Owned>>{ sw::make_shared<Owned>( std::move( owned ) ) } );
         }
 
         /** @brief 완료된 GPU 펜스 이하의 해제 콜백을 실행하고 통지를 `Completed` 로 보냅니다. */
@@ -85,6 +91,14 @@ namespace sw
 
     private:
         friend struct RHIDeviceTestAccess; ///< 테스트가 통지를 하나씩 부른다 — 배포 공개 API 에 꺼내는 길을 두지 않는다
+
+        /** @brief `makeKeepAlive` 의 함수 객체입니다. 부르면 아무것도 하지 않고, 델리게이트가 지워질 때 `_owned` 가 놓인다. */
+        template <class Owned>
+        struct KeepAlive
+        {
+            Owned _owned;
+            void  operator()() const {}
+        };
 
         /** @brief 해제 하나입니다. */
         struct ReleaseEntry

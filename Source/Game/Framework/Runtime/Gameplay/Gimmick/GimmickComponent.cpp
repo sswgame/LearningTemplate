@@ -130,7 +130,7 @@ namespace sw
                 const float3       position = pScene->getWorldPosition() + circuit.getParamVector( offsetParam );
                 GameObjectManager* pManager = &manager;
                 // 글을 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 공유 사본 하나로 넘긴다.
-                manager.executeOrDeferPostTick( [pManager, pPrefab = make_shared<const string>( prefab ), position]()
+                manager.executeOrDeferPostTick( [pManager, pPrefab = sw::make_shared<const string>( prefab ), position]()
                 {
                     GameObject*     pSpawned      = PrefabCache::spawnInScene( *pManager, *pPrefab, SpawnLifetime::Persistent );
                     SceneComponent* pSpawnedScene = pSpawned != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
@@ -145,7 +145,7 @@ namespace sw
                 const string& sound = circuit.getParamText( soundParam );
                 if ( sound.empty() )
                     return;
-                manager.executeOrDeferPostTick( [pSound = make_shared<const string>( sound )]()
+                manager.executeOrDeferPostTick( [pSound = sw::make_shared<const string>( sound )]()
                 { (void)GameSound::play( AssetID{ *pSound } ); } );
             }
         };

@@ -168,7 +168,7 @@ namespace sw
         if ( bNothingToReport || bUIReady == false )
             return;
         // 글을 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 공유 사본으로 넘긴다(아래 둘도 같다).
-        const shared_ptr<const string> pLevelName = make_shared<const string>( event._levelName );
+        const shared_ptr<const string> pLevelName = sw::make_shared<const string>( event._levelName );
         _loadFailureDialog                        = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SceneLoad", "FailedTitle" ), SW_LOCKEYREF( "SceneLoad", "FailedMessage" ),
                                                                                                      SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pLevelName]( ConfirmDialogResult result )
                                {
@@ -190,7 +190,7 @@ namespace sw
         const bool bUIReady = _pUISystem != nullptr && _pUISystem->isInitialized();
         if ( event._bSuccess || bUIReady == false )
             return;
-        const shared_ptr<const string> pSlot = make_shared<const string>( event._slot );
+        const shared_ptr<const string> pSlot = sw::make_shared<const string>( event._slot );
         _saveFailureDialog                   = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SaveGame", "SaveFailedTitle" ), SW_LOCKEYREF( "SaveGame", "SaveFailedMessage" ),
                                                                                                 SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pSlot]( ConfirmDialogResult result )
                           {
@@ -208,7 +208,7 @@ namespace sw
         const bool bUIReady         = _pUISystem != nullptr && _pUISystem->isInitialized();
         if ( bNothingToReport || bUIReady == false )
             return;
-        const shared_ptr<const string> pSlot = make_shared<const string>( event._slot );
+        const shared_ptr<const string> pSlot = sw::make_shared<const string>( event._slot );
         _saveFailureDialog                   = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SaveGame", "LoadFailedTitle" ), SW_LOCKEYREF( "SaveGame", "LoadFailedMessage" ),
                                                                                                 SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pSlot]( ConfirmDialogResult result )
                           {

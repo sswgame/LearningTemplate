@@ -86,14 +86,9 @@ namespace sw
         /**
          * @brief 씬을 바꾸는 일을 틱 뒤로 미룹니다 — `deferPostTick` 과 같되 @p func 가 쓰기 가능한 매니저를 받습니다(`func( GameObjectManager& )`).
          * @details 붙잡은 값(핸들 · 단계 정의 사본)을 함께 넘길 때 쓴다. 핸들은 돌 때 다시 찾는다 — 틱과 틱 뒤 사이에 사라질 수 있다.
+         *          매니저는 큐 항목이 들어 @p func 의 캡처가 인라인 버퍼를 다 쓴다(몸체는 `GameObjectManager.cpp`).
          */
-        template <typename TFunc>
-        void deferPostTickOnScene( const TFunc& func )
-        {
-            GameObjectManager* pManager = _pSceneManager;
-            deferPostTick( [pManager, func]()
-            { func( *pManager ); } );
-        }
+        void deferPostTickOnScene( Delegate<void( GameObjectManager& )> func );
 
     private:
         GameObject*        _pSelf;

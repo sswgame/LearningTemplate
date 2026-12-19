@@ -328,9 +328,11 @@ namespace sw
             if ( asset == nullptr )
                 return BoundAssetRef<TAsset>{};
             shared_ptr<BoundAsset> pFollowed = make_shared<BoundAsset>();
-            pFollowed->_takeLatest           = SW_DELEGATE_LAMBDA( Delegate<shared_ptr<const void>()>, [asset]()
-                      { return shared_ptr<const void>( asset.snapshot() ); } );
-            pFollowed->_pBound               = asset.snapshot();
+            // 참조 값을 그대로 캡처하면 인라인 버퍼(40 B)를 넘고 이동이 nothrow 가 아니라 공유 상태 하나로 캡처한다.
+            const shared_ptr<const SharedAssetRef<TAsset>> pAsset = sw::make_shared<SharedAssetRef<TAsset>>( asset );
+            pFollowed->_takeLatest                                = SW_DELEGATE_LAMBDA( Delegate<shared_ptr<const void>()>, [pAsset]()
+                                           { return shared_ptr<const void>( pAsset->snapshot() ); } );
+            pFollowed->_pBound                                    = asset.snapshot();
             pFollowed->_listHeld.push_back( pFollowed->_pBound );
             _listFollowedAsset.push_back( pFollowed );
             return BoundAssetRef<TAsset>( std::move( pFollowed ) );

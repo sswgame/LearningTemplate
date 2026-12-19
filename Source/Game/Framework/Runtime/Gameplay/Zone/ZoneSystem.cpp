@@ -25,20 +25,8 @@ namespace sw
             template <typename T>
             static void releaseInactive( GameObjectManager& manager, vector<ComponentHandle>& inoutScratch )
             {
-                inoutScratch.clear();
-                const ComponentRegistry::View<T> view = manager.getComponentRegistry().getAll<T>();
-                for ( size_t index = 0; index < view.size(); ++index )
-                {
-                    inoutScratch.push_back( view.getHandle( index ) );
-                }
-                for ( const ComponentHandle handle : inoutScratch )
-                {
-                    Component* pComponent     = manager.resolveComponent( handle );
-                    const bool bAliveInactive = pComponent != nullptr && pComponent->isPendingDestroy() == false && pComponent->isActiveInHierarchy() == false;
-                    if ( bAliveInactive == false )
-                        continue;
-                    static_cast<T*>( pComponent )->releaseOccupants( manager ); // 레지스트리는 정확히 T 로 오른 것만 담는다
-                }
+                manager.forEachInactiveRegistered<T>( inoutScratch, [&manager]( T& zone )
+                { zone.releaseOccupants( manager ); } );
             }
 
             /** @brief 목록의 형식이 하나도 등록되어 있지 않으면 시스템을 뗍니다(`GameObjectManager::removeFrameSystemIfUnused` 에 목록을 펼쳐 넘긴다). */

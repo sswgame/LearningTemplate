@@ -28,6 +28,8 @@
 
 #include "Foundation/Object/ComponentHandle.h"
 
+#include <variant>
+
 namespace sw
 {
     class Component;
@@ -49,6 +51,7 @@ namespace sw
         using Callback          = Delegate<void()>;
         using ComponentCallback = Delegate<void( Component& )>;
         using ObjectCallback    = Delegate<void( GameObject& )>;
+        using SceneCallback     = Delegate<void( GameObjectManager& )>;
 
         /** @brief 스레드 슬롯 수(`engine::getParallelScratchSlotCount`)만큼 큐를 잡고, 슬롯을 받지 못한 스레드가 쓸 넘침 큐 하나를 더합니다. */
         DeferredDelegateQueue();
@@ -65,6 +68,8 @@ namespace sw
         void push( GameObjectManager& manager, ComponentHandle target, ComponentCallback callback );
         /** @brief 돌 때 오브젝트 @p objectID 를 @p manager 에서 다시 찾아 살아 있으면 @p callback 에 넘기는 일을 넣습니다. */
         void push( GameObjectManager& manager, uint64 objectID, ObjectCallback callback );
+        /** @brief 돌 때 쓰기 가능한 @p manager 를 @p callback 에 넘기는 일을 넣습니다(매니저를 캡처하지 않아 호출자 캡처가 인라인 버퍼를 다 쓴다). */
+        void push( GameObjectManager& manager, SceneCallback callback );
 
         /** @brief 지금까지 넣은 일을 넣은 순서대로 실행하고 비웁니다. 실행 중에 넣은 일은 다음 비우기로 갑니다. 한 스레드만 부릅니다. */
         void flush();
@@ -76,17 +81,18 @@ namespace sw
         void clear();
 
     private:
-        /** @brief 넣은 일 하나와 그 순서 키입니다. 세 콜백 가운데 하나만 묶인다. */
+        /**
+         * @brief 넣은 일 하나와 그 순서 키입니다. 콜백은 네 종류 가운데 하나다.
+         * @details 종류마다 칸을 두면 묶이지 않은 델리게이트 둘(128 B)을 늘 들고 "하나만 묶인다" 를 실행 때 isBound 사슬로 맞췄다 — variant 하나가 종류를 형식으로 든다.
+         */
         struct KeyedCallback
         {
-            uint32             _dispatchOrdinal{ 0 };      ///< 넣은 틱의 디스패치 순번(`TickThreadState::_dispatchOrdinal`, 틱 밖이면 0)
-            uint64             _writerID{ 0 };             ///< 넣은 틱의 주인 오브젝트 id(틱 밖이면 0)
-            uint64             _sequence{ 0 };             ///< 넣은 순번(전역)
-            GameObjectManager* _pTargetManager{ nullptr }; ///< 대상을 다시 찾을 매니저(대상 콜백만)
-            ComponentHandle    _target{};                  ///< 대상 컴포넌트, 오브젝트 콜백이면 오브젝트 id 만 든다
-            Callback           _callback;
-            ComponentCallback  _componentCallback;
-            ObjectCallback     _objectCallback;
+            uint32                                                                   _dispatchOrdinal{ 0 };      ///< 넣은 틱의 디스패치 순번(`TickThreadState::_dispatchOrdinal`, 틱 밖이면 0)
+            uint64                                                                   _writerID{ 0 };             ///< 넣은 틱의 주인 오브젝트 id(틱 밖이면 0)
+            uint64                                                                   _sequence{ 0 };             ///< 넣은 순번(전역)
+            GameObjectManager*                                                       _pTargetManager{ nullptr }; ///< 대상을 다시 찾거나 넘길 매니저(대상 · 씬 콜백만)
+            ComponentHandle                                                          _target{};                  ///< 대상 컴포넌트, 오브젝트 콜백이면 오브젝트 id 만 든다
+            std::variant<Callback, ComponentCallback, ObjectCallback, SceneCallback> _callback;
         };
 
         /** @brief 순서 키를 채운 항목을 이 스레드의 슬롯에 넣습니다. */
@@ -202,12 +208,18 @@ namespace sw
          *          그 변경보다 먼저 적용되면 `KeepWorld` 부착이 쓴 로컬 값을 다시 구해 덮는다.
          */
         void deferHierarchyChange( Callback func );
+        /** @brief 돌 때 @p target 을 다시 찾아 @p func 에 넘기는 계층 변경을 넣습니다(`deferStructuralChange` 의 대상 판과 같은 까닭). */
+        void deferHierarchyChange( GameObjectManager& manager, ComponentHandle target, DeferredDelegateQueue::ComponentCallback func );
         /** @brief 이번 틱 단계(마지막 `freeze` 뒤)에 계층 변경이 미뤄졌으면 true 입니다. */
         bool hasDeferredHierarchyChange() const { return _bDeferredHierarchyChange.load( std::memory_order_relaxed ) != SW_FALSE; }
         /** @brief 병렬 틱이 끝난 뒤 게임 스레드에서 실행할 작업을 넣습니다. 구조 변경 · 트랜스폼 쓰기 적용 뒤에 돕니다. */
         void deferPostTick( Callback func );
         /** @brief 동결 구간(종류 무관) 안이면 `deferPostTick` 으로 미루고, 아니면 바로 실행합니다. 묶이지 않은 델리게이트는 버립니다. */
         void executeOrDeferPostTick( Callback func );
+        /** @brief `deferPostTick` 과 같되 @p func 가 쓰기 가능한 @p manager 를 받습니다. */
+        void deferPostTick( GameObjectManager& manager, DeferredDelegateQueue::SceneCallback func ) { _postTickQueue.push( manager, std::move( func ) ); }
+        /** @brief `executeOrDeferPostTick` 과 같되 @p func 가 쓰기 가능한 @p manager 를 받습니다. */
+        void executeOrDeferPostTick( GameObjectManager& manager, DeferredDelegateQueue::SceneCallback func );
 
         /**
          * @brief 틱이 남긴 것을 정해진 순서로 적용합니다(게임 스레드, 틱 밖) — 구조 변경 → 틱 중 트랜스폼 쓰기 → 틱 뒤 큐 → 병합 → 시작.
@@ -237,6 +249,8 @@ namespace sw
         void freeze();
         /** @brief 병렬 틱 동결을 풉니다. 쌓인 일은 `flush` 가 비웁니다. */
         void thaw();
+        /** @brief 이번 단계에 계층 변경이 미뤄졌다고 적습니다(`deferHierarchyChange` 둘이 함께 쓴다). */
+        void markHierarchyChangeDeferred();
 
     private:
         atomic<bool>          _bFrozen;                  ///< 컴포넌트 틱 중(`isFrozen`)

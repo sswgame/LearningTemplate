@@ -127,6 +127,14 @@ namespace sw
         return scopeID;
     }
 
+    ProfileScopeID FrameProfilerSubsystem::registerNamedScopeSite( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line, const ProfileStatGroup* pGroup )
+    {
+        StringBuilder<constant::buffer::kMax128> scopeName; // 등록 이름이 곧 찾는 키라 자르지 않는다
+        scopeName.append( pPrefix );
+        scopeName.append( pName );
+        return registerScopeSite( scopeName.c_str(), pFunction, pFile, line, pGroup );
+    }
+
     ProfileScopeID FrameProfilerSubsystem::registerEngineScopeSite( const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line )
     {
         return engine::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( pName, pFunction, pFile, line );
@@ -136,10 +144,7 @@ namespace sw
     {
         if ( engine::isEveryEngineSubsystemBound() == false )
             return ProfileScopeID{};
-        StringBuilder<constant::buffer::kMax128> scopeName; // 등록 이름이 곧 찾는 키라 자르지 않는다
-        scopeName.append( pPrefix );
-        scopeName.append( pName );
-        return engine::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( scopeName.c_str(), pFunction, pFile, line, pGroup );
+        return engine::getSubsystem<FrameProfilerSubsystem>().registerNamedScopeSite( pPrefix, pName, pFunction, pFile, line, pGroup );
     }
 
     uint32 FrameProfilerSubsystem::registerEngineCounter( const utf8* pName )

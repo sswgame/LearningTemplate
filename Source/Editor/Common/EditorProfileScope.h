@@ -7,7 +7,6 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -25,11 +24,7 @@ namespace sw::editor
         static ProfileScopeID registerScope( const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line )
         {
             FrameProfilerSubsystem* pProfiler = findSubsystem<FrameProfilerSubsystem>(); // 선택: 정적 초기화 중에는 서비스가 아직 없다 — 빈 슬롯을 돌려주는 것이 계약이다
-            if ( pProfiler != nullptr )
-                return pProfiler->registerScopeSite( pName, pFunction, pFile, line );
-            ProfileScopeID emptyID{};
-            emptyID._slot = FrameProfilerSubsystem::kInvalidSlot;
-            return emptyID;
+            return pProfiler != nullptr ? pProfiler->registerScopeSite( pName, pFunction, pFile, line ) : makeEmptyScope();
         }
         /**
          * @brief 실행 중에 정해지는 이름(@p pPrefix 뒤에 @p pName)의 구간을 등록합니다 — 등록 줄을 도는 쪽(프레임 단계)이 줄마다 한 번 받아 든다(`FrameProfilerSubsystem::registerEngineNamedScope` 의 에디터 짝).
@@ -37,10 +32,16 @@ namespace sw::editor
          */
         static ProfileScopeID registerNamedScope( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line )
         {
-            StringBuilder<constant::buffer::kMax128> scopeName; // 등록 이름이 곧 찾는 키라 자르지 않는다
-            scopeName.append( pPrefix );
-            scopeName.append( pName );
-            return registerScope( scopeName.c_str(), pFunction, pFile, line );
+            FrameProfilerSubsystem* pProfiler = findSubsystem<FrameProfilerSubsystem>(); // 선택: registerScope 와 같다
+            return pProfiler != nullptr ? pProfiler->registerNamedScopeSite( pPrefix, pName, pFunction, pFile, line ) : makeEmptyScope();
+        }
+
+    private:
+        static ProfileScopeID makeEmptyScope()
+        {
+            ProfileScopeID emptyID{};
+            emptyID._slot = FrameProfilerSubsystem::kInvalidSlot;
+            return emptyID;
         }
     };
 } // namespace sw::editor

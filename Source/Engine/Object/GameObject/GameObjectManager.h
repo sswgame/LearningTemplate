@@ -393,6 +393,8 @@ namespace sw
          * @details 그 뒤로는 스테이지 경계의 트랜스폼 적용(`SceneTickScheduler`)을 하지 않습니다(`StructuralChangeBuffer::deferHierarchyChange`).
          */
         void deferHierarchyChange( StructuralChangeDelegate func ) { _structuralChangeBuffer.deferHierarchyChange( std::move( func ) ); }
+        /** @brief 돌 때 @p target 을 다시 찾아 살아 있으면 @p func 에 넘기는 계층 변경을 넣습니다(`SceneComponent::attachToComponent` · `detachFromComponent`). */
+        void deferHierarchyChange( ComponentHandle target, DeferredDelegateQueue::ComponentCallback func ) { _structuralChangeBuffer.deferHierarchyChange( *this, target, std::move( func ) ); }
 
         /**
          * @brief 병렬 틱 중의 트랜스폼 쓰기 한 건을 슬롯 큐에 올립니다. 세터가 `isStructuralMutationFrozen()` 일 때 부릅니다.
@@ -455,13 +457,12 @@ namespace sw
         /**
          * @brief 씬 일 하나를 `executeOrDeferPostTick` 으로 넘깁니다 — @p func 는 `func( GameObjectManager& )` 로 쓰기 가능한 매니저를 받고, 붙잡은 값(핸들 · 값)을 가질 수 있다.
          * @details const 매니저에서도 부르는 명령 버퍼다(`executeOrDeferPostTickOnComponent` 와 같은 까닭). 핸들은 돌 때 다시 찾는다.
+         *          매니저는 항목 칸이 들고 @p func 에는 캡처하지 않는다 — 감싸는 람다가 매니저와 @p func 를 함께 캡처하면 인라인 버퍼(40 B)를 넘었다.
          */
-        template <typename TFunc>
-        void executeOrDeferPostTickOnScene( const TFunc& func ) const
+        void executeOrDeferPostTickOnScene( DeferredDelegateQueue::SceneCallback func ) const
         {
-            GameObjectManager* pManager = const_cast<GameObjectManager*>( this ); // 명령 버퍼 — 쓰기 가능한 매니저는 일이 도는 때(틱 밖 · 틱 뒤)에만 @p func 로 나간다
-            _structuralChangeBuffer.executeOrDeferPostTick( [pManager, func]()
-            { func( *pManager ); } );
+            // 명령 버퍼 — 쓰기 가능한 매니저는 일이 도는 때(틱 밖 · 틱 뒤)에만 @p func 로 나간다
+            _structuralChangeBuffer.executeOrDeferPostTick( *const_cast<GameObjectManager*>( this ), std::move( func ) );
         }
 
     private:
@@ -529,7 +530,16 @@ namespace sw
          *          @p func 가 구조를 바꿔도(만들기 · 지우기 · 등록) 된다. 게임 스레드, 틱 밖에서 부른다.
          */
         template <typename T, typename TFunc>
-        void forEachActiveRegistered( vector<ComponentHandle>& inoutScratch, TFunc&& func );
+        void forEachActiveRegistered( vector<ComponentHandle>& inoutScratch, TFunc&& func )
+        {
+            forEachRegisteredByActivity<T>( inoutScratch, true, std::forward<TFunc>( func ) );
+        }
+        /** @brief `forEachActiveRegistered` 의 짝 — 꺼진 것(삭제 대기 아님)마다 @p func( T& ) 를 부릅니다. 꺼진 지역 볼륨이 든 대상을 내보내는 자리(`ZoneSystem`)가 쓴다. */
+        template <typename T, typename TFunc>
+        void forEachInactiveRegistered( vector<ComponentHandle>& inoutScratch, TFunc&& func )
+        {
+            forEachRegisteredByActivity<T>( inoutScratch, false, std::forward<TFunc>( func ) );
+        }
 
         /**
          * @brief 타입 핸들이 가리키는 컴포넌트를 `T*` 로 찾습니다. 삭제 예정이면 nullptr 입니다.
@@ -718,6 +728,9 @@ namespace sw
         /** @brief `resolveComponent<T>` 두 상수성의 공통 확인입니다 — @p pComponent 가 없거나 `T` 이면 true, 다른 타입이면 로그를 남기고 false 입니다(Shipping 은 늘 true). */
         template <typename T>
         bool isResolvedAs( ComponentHandle handle, const Component* pComponent ) const;
+        /** @brief `forEachActiveRegistered` · `forEachInactiveRegistered` 의 몸체입니다 — 삭제 대기가 아니고 켜짐이 @p bActive 와 같은 것만 부른다. */
+        template <typename T, typename TFunc>
+        void forEachRegisteredByActivity( vector<ComponentHandle>& inoutScratch, bool bActive, TFunc&& func );
 
         /** @brief 플레이 중에 붙은 컴포넌트를 시작 줄에 세웁니다(`GameObject::attachCreatedComponent`). 핸들로 들어 그새 해체돼도 안전합니다. */
         void queueBeginPlay( ComponentHandle handle );

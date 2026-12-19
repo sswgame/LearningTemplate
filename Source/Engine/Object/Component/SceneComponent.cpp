@@ -445,14 +445,9 @@ namespace sw
 
     void SceneComponent::deferSelfCall( void ( SceneComponent::*pMethod )() )
     {
-        GameObjectManager*                     pManager = _pManager;
-        const TComponentHandle<SceneComponent> handle{ this };
-        pManager->deferStructuralChange( [pManager, handle, pMethod]()
-        {
-            SceneComponent* pSelf = pManager->resolveComponent( handle );
-            if ( pSelf != nullptr )
-                ( pSelf->*pMethod )();
-        } );
+        // 대상은 큐 항목이 들고 다시 찾는다 — 매니저 · 핸들 · 멤버 함수 포인터를 함께 캡처하면 인라인 버퍼(40 B)를 넘는다.
+        _pManager->deferStructuralChange( getHandle(), [pMethod]( Component& self )
+        { ( static_cast<SceneComponent&>( self ).*pMethod )(); } );
     }
 
     bool SceneComponent::getWorldBounds( float3& outCenter, float32& outRadius ) const
@@ -514,16 +509,14 @@ namespace sw
 
         if ( isInParallelTick() )
         {
-            GameObjectManager*                     pManager = _pManager;
-            const TComponentHandle<SceneComponent> selfHandle{ this };
+            // 자기는 큐 항목이 들고 다시 찾는다 — 매니저와 두 핸들을 함께 캡처하면 인라인 버퍼(40 B)를 넘는다.
             const TComponentHandle<SceneComponent> parentHandle{ pParent };
-            pManager->deferHierarchyChange( [pManager, selfHandle, parentHandle, rule]()
+            _pManager->deferHierarchyChange( getHandle(), [parentHandle, rule]( Component& self )
             {
-                SceneComponent* pSelf           = pManager->resolveComponent( selfHandle );
-                SceneComponent* pResolvedParent = parentHandle.isValid() ? pManager->resolveComponent( parentHandle ) : nullptr;
+                SceneComponent& sceneSelf       = static_cast<SceneComponent&>( self );
+                SceneComponent* pResolvedParent = parentHandle.isValid() ? sceneSelf._pManager->resolveComponent( parentHandle ) : nullptr;
                 // 미루기 전에 붙일 수 있는지 봤다(`canAttachTo`). 그사이 부모가 죽어 가면 붙지 않는다.
-                if ( pSelf != nullptr )
-                    (void)pSelf->attachToComponent( pResolvedParent, rule ); // 거부는 미루기 전에 걸렀다 — 남는 실패는 부모가 사라진 경우뿐이다
+                (void)sceneSelf.attachToComponent( pResolvedParent, rule ); // 거부는 미루기 전에 걸렀다 — 남는 실패는 부모가 사라진 경우뿐이다
             } );
             return true;
         }
@@ -558,14 +551,8 @@ namespace sw
     {
         if ( isInParallelTick() )
         {
-            GameObjectManager*                     pManager = _pManager;
-            const TComponentHandle<SceneComponent> selfHandle{ this };
-            pManager->deferHierarchyChange( [pManager, selfHandle, rule]()
-            {
-                SceneComponent* pSelf = pManager->resolveComponent( selfHandle );
-                if ( pSelf != nullptr )
-                    pSelf->detachFromComponent( rule );
-            } );
+            _pManager->deferHierarchyChange( getHandle(), [rule]( Component& self )
+            { static_cast<SceneComponent&>( self ).detachFromComponent( rule ); } );
             return;
         }
 

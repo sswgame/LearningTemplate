@@ -57,9 +57,9 @@ namespace sw
         if ( callback.isBound() == false )
             return;
         KeyedCallback keyed{};
-        keyed._pTargetManager    = &manager;
-        keyed._target            = target;
-        keyed._componentCallback = std::move( callback );
+        keyed._pTargetManager = &manager;
+        keyed._target         = target;
+        keyed._callback       = std::move( callback );
         pushKeyed( std::move( keyed ) );
     }
 
@@ -70,7 +70,17 @@ namespace sw
         KeyedCallback keyed{};
         keyed._pTargetManager = &manager;
         keyed._target         = ComponentHandle::makeOwned( objectID, 0 );
-        keyed._objectCallback = std::move( callback );
+        keyed._callback       = std::move( callback );
+        pushKeyed( std::move( keyed ) );
+    }
+
+    void DeferredDelegateQueue::push( GameObjectManager& manager, SceneCallback callback )
+    {
+        if ( callback.isBound() == false )
+            return;
+        KeyedCallback keyed{};
+        keyed._pTargetManager = &manager;
+        keyed._callback       = std::move( callback );
         pushKeyed( std::move( keyed ) );
     }
 
@@ -110,21 +120,29 @@ namespace sw
         } );
         for ( KeyedCallback& keyed : _listProcessing )
         {
-            if ( keyed._callback.isBound() )
+            Callback*          pCallback          = std::get_if<Callback>( &keyed._callback );
+            ComponentCallback* pComponentCallback = std::get_if<ComponentCallback>( &keyed._callback );
+            ObjectCallback*    pObjectCallback    = std::get_if<ObjectCallback>( &keyed._callback );
+            SceneCallback*     pSceneCallback     = std::get_if<SceneCallback>( &keyed._callback );
+            if ( pCallback != nullptr )
             {
-                keyed._callback();
+                ( *pCallback )();
             }
-            else if ( keyed._componentCallback.isBound() )
+            else if ( pComponentCallback != nullptr )
             {
                 Component* pComponent = keyed._pTargetManager->resolveComponent( keyed._target );
                 if ( pComponent != nullptr )
-                    keyed._componentCallback( *pComponent );
+                    ( *pComponentCallback )( *pComponent );
             }
-            else if ( keyed._objectCallback.isBound() )
+            else if ( pObjectCallback != nullptr )
             {
                 GameObject* pObject = keyed._pTargetManager->findGameObjectByID( keyed._target.objectID() );
                 if ( pObject != nullptr )
-                    keyed._objectCallback( *pObject );
+                    ( *pObjectCallback )( *pObject );
+            }
+            else if ( pSceneCallback != nullptr )
+            {
+                ( *pSceneCallback )( *keyed._pTargetManager );
             }
         }
         _listProcessing.clear();
@@ -206,12 +224,23 @@ namespace sw
         _structuralQueue.push( std::move( func ) );
     }
 
-    void StructuralChangeBuffer::deferHierarchyChange( Callback func )
+    void StructuralChangeBuffer::markHierarchyChangeDeferred()
     {
         // "하나라도" 플래그 — 이미 서 있으면 쓰지 않는다(워커가 공유 칸에 거듭 쓰지 않게).
         if ( _bDeferredHierarchyChange.load( std::memory_order_relaxed ) == SW_FALSE )
             _bDeferredHierarchyChange.store( SW_TRUE, std::memory_order_relaxed );
+    }
+
+    void StructuralChangeBuffer::deferHierarchyChange( Callback func )
+    {
+        markHierarchyChangeDeferred();
         _structuralQueue.push( std::move( func ) );
+    }
+
+    void StructuralChangeBuffer::deferHierarchyChange( GameObjectManager& manager, ComponentHandle target, DeferredDelegateQueue::ComponentCallback func )
+    {
+        markHierarchyChangeDeferred();
+        _structuralQueue.push( manager, target, std::move( func ) );
     }
 
     void StructuralChangeBuffer::deferPostTick( Callback func )
@@ -228,6 +257,17 @@ namespace sw
             _postTickQueue.push( std::move( func ) );
         else
             func();
+    }
+
+    void StructuralChangeBuffer::executeOrDeferPostTick( GameObjectManager& manager, DeferredDelegateQueue::SceneCallback func )
+    {
+        if ( func.isBound() == false )
+            return;
+        // 미루는 까닭은 위 판과 같다.
+        if ( isComponentDestroyDeferred() )
+            _postTickQueue.push( manager, std::move( func ) );
+        else
+            func( manager );
     }
 
     void StructuralChangeBuffer::flush( GameObjectManager& manager )

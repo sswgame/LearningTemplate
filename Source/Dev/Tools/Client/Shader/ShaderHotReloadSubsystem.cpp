@@ -71,7 +71,7 @@ namespace sw
             return;
         }
         // 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pFrameRenderer, pOffscreenRenderers, pListShaderPath = make_shared<const vector<string>>( listShaderPath )]( IRHIDevice& )
+        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pFrameRenderer, pOffscreenRenderers, pListShaderPath = sw::make_shared<const vector<string>>( listShaderPath )]( IRHIDevice& )
         {
             pFrameRenderer->onShaderRecompiled( *pListShaderPath );
             pOffscreenRenderers->onShaderRecompiled( *pListShaderPath );

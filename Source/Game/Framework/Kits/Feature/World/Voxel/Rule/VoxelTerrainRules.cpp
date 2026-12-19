@@ -258,7 +258,8 @@ namespace sw
 
     VoxelChunkGenerator VoxelTerrainRules::makeChunkGenerator( const VoxelTerrainRules& settings )
     {
-        return VoxelChunkGenerator( [settings]( const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks )
-        { (void)fillChunk( world, settings, chunkX, chunkZ, outBlocks ); } );
+        // 규칙 사본은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+        return VoxelChunkGenerator( [pSettings = sw::make_shared<const VoxelTerrainRules>( settings )]( const VoxelWorld& world, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks )
+        { (void)fillChunk( world, *pSettings, chunkX, chunkZ, outBlocks ); } );
     }
 } // namespace sw

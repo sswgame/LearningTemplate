@@ -3,6 +3,7 @@
 #include "Engine/Graphics/RHI/RHIPipelineState.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHICompiledGraphicsStages.h"
 
 namespace sw
 {
