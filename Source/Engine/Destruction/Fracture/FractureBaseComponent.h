@@ -297,6 +297,8 @@ namespace sw
         void applyGroupChange( ScenePhysicsSubsystem& physics, const DestructionChange& change, const DestructionDamageEvent* pEvent, uint32 eventIndex );
         /** @brief 사라진 그룹의 런타임을 지웁니다. 지운 런타임의 사본은 @p outListRemoved 에, 파괴할 바디는 @p outListDestroy 에 담습니다. */
         void removeGroupRuntimes( const DestructionChange& change, vector<PhysicsBodyHandle>& outListDestroy, vector<FractureGroupState>& outListRemoved );
+        /** @brief 그룹 런타임 하나의 바디를 @p outListDestroy 에 담고(파편 장부에서도 내린다) 셰이프를 파괴한 뒤 두 핸들을 비웁니다. */
+        void releaseGroupRuntime( FractureGroupState& inoutRuntime, vector<PhysicsBodyHandle>& outListDestroy );
         /** @brief 새 그룹의 런타임을 만듭니다. 부모 바디의 운동을 이어받고, 떨어진 그룹이면 사건의 충격을 더해 동적 바디를 지습니다. */
         void createGroupRuntime( const DestructionGroup& group, bool bFirst, const vector<FractureGroupState>& listRemoved, const DestructionDamageEvent* pEvent, DestructionRandom& random );
         /** @brief 사건의 충격이 그룹에 주는 선속도 변화를 반환합니다(같은 시드와 사건이면 같은 흩기). */

@@ -695,16 +695,7 @@ namespace sw
         vector<PhysicsBodyHandle> listDestroy;
         for ( FractureGroupState& runtime : _listRuntime )
         {
-            if ( runtime._body.isValid() )
-            {
-                listDestroy.push_back( runtime._body );
-                runtime._body = PhysicsBodyHandle{};
-            }
-            if ( runtime._shape.isValid() )
-            {
-                _physics->destroyShape( runtime._shape );
-                runtime._shape = PhysicsShapeHandle{};
-            }
+            releaseGroupRuntime( runtime, listDestroy );
         }
         for ( PhysicsBodyHandle& body : _listLeafStaticBody )
         {
@@ -878,7 +869,7 @@ namespace sw
             for ( const uint32 node : pGroup->_listNode )
             {
                 const FractureNode& data = _asset->_graph._listNode[node];
-                for ( uint32 leaf = data._firstLeaf; leaf < data._firstLeaf + data._leafCount && bReach == false; ++leaf )
+                for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd() && bReach == false; ++leaf )
                 {
                     bReach = float3::getDistance( _asset->_graph._listNode[leaf]._centroid, center ) < radius;
                 }
@@ -1017,14 +1008,23 @@ namespace sw
             if ( pRuntime == nullptr )
                 continue;
             outListRemoved.push_back( *pRuntime );
-            if ( pRuntime->_body.isValid() )
-            {
-                outListDestroy.push_back( pRuntime->_body );
-                removeDebrisBody( pRuntime->_groupID );
-            }
-            if ( pRuntime->_shape.isValid() )
-                _physics->destroyShape( pRuntime->_shape );
+            releaseGroupRuntime( *pRuntime, outListDestroy );
             _listRuntime.erase( _listRuntime.begin() + ( pRuntime - _listRuntime.data() ) );
+        }
+    }
+
+    void FractureBaseComponent::releaseGroupRuntime( FractureGroupState& inoutRuntime, vector<PhysicsBodyHandle>& outListDestroy )
+    {
+        if ( inoutRuntime._body.isValid() )
+        {
+            outListDestroy.push_back( inoutRuntime._body );
+            removeDebrisBody( inoutRuntime._groupID );
+            inoutRuntime._body = PhysicsBodyHandle{};
+        }
+        if ( inoutRuntime._shape.isValid() )
+        {
+            _physics->destroyShape( inoutRuntime._shape );
+            inoutRuntime._shape = PhysicsShapeHandle{};
         }
     }
 
@@ -1158,7 +1158,7 @@ namespace sw
         {
             const FractureNode& data = _asset->_graph._listNode[node];
             volume += data._volume;
-            for ( uint32 leaf = data._firstLeaf; leaf < data._firstLeaf + data._leafCount; ++leaf )
+            for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd(); ++leaf )
             {
                 listLeaf.push_back( leaf );
             }
@@ -1221,7 +1221,7 @@ namespace sw
             for ( const uint32 node : pGroup->_listNode )
             {
                 const FractureNode& data = _asset->_graph._listNode[node];
-                for ( uint32 leaf = data._firstLeaf; leaf < data._firstLeaf + data._leafCount; ++leaf )
+                for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd(); ++leaf )
                 {
                     _listRuntimeOfLeaf[leaf] = index;
                 }
@@ -1694,13 +1694,7 @@ namespace sw
         vector<PhysicsBodyHandle> listDestroy;
         for ( FractureGroupState& runtime : _listRuntime )
         {
-            if ( runtime._body.isValid() )
-            {
-                listDestroy.push_back( runtime._body );
-                removeDebrisBody( runtime._groupID );
-            }
-            if ( runtime._shape.isValid() )
-                _physics->destroyShape( runtime._shape );
+            releaseGroupRuntime( runtime, listDestroy );
         }
         _listRuntime.clear();
         // 그룹마다 자세를 선형으로 찾지 않도록 번호로 한 번 색인한다(같은 번호가 겹치면 뒤의 것이 이긴다 — 옛 선형 탐색과 같다).

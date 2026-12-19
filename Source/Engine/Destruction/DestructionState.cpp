@@ -114,7 +114,7 @@ namespace sw
             static float32 findMaxStrain( const FractureNode& node, const vector<float32>& listLeafStrain )
             {
                 float32 maxStrain = 0.0f;
-                for ( uint32 leaf = node._firstLeaf; leaf < node._firstLeaf + node._leafCount; ++leaf )
+                for ( uint32 leaf = node._firstLeaf; leaf < node.getLeafEnd(); ++leaf )
                 {
                     maxStrain = MathUtil::max( maxStrain, listLeafStrain[leaf] );
                 }
@@ -232,7 +232,7 @@ namespace sw
     bool DestructionState::hasAnchoredLeaf( uint32 node ) const
     {
         const FractureNode& data = _pGraph->_listNode[node];
-        for ( uint32 leaf = data._firstLeaf; leaf < data._firstLeaf + data._leafCount; ++leaf )
+        for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd(); ++leaf )
         {
             if ( _listLeafAnchored[leaf] != SW_FALSE )
                 return true;
@@ -248,7 +248,7 @@ namespace sw
         for ( const uint32 child : graph.getChildren( node ) )
         {
             const FractureNode& childData = graph._listNode[child];
-            for ( uint32 leaf = childData._firstLeaf; leaf < childData._firstLeaf + childData._leafCount; ++leaf )
+            for ( uint32 leaf = childData._firstLeaf; leaf < childData.getLeafEnd(); ++leaf )
             {
                 _listLeafActive[leaf] = child;
             }
@@ -332,7 +332,7 @@ namespace sw
         for ( uint32 index = 0; index < static_cast<uint32>( listNode.size() ); ++index )
         {
             const FractureNode& data = graph._listNode[listNode[index]];
-            for ( uint32 leaf = data._firstLeaf; leaf < data._firstLeaf + data._leafCount; ++leaf )
+            for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd(); ++leaf )
             {
                 for ( const uint32 link : getLeafLinks( leaf ) )
                 {
@@ -370,7 +370,7 @@ namespace sw
         for ( uint32 index = 0; index < nodeCount; ++index )
         {
             const FractureNode& data = graph._listNode[listNode[index]];
-            for ( uint32 leaf = data._firstLeaf; leaf < data._firstLeaf + data._leafCount; ++leaf )
+            for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd(); ++leaf )
             {
                 for ( const uint32 link : getLeafLinks( leaf ) )
                 {
@@ -558,7 +558,7 @@ namespace sw
             for ( const uint32 node : group._listNode )
             {
                 const FractureNode& data = _pGraph->_listNode[node];
-                for ( uint32 leaf = data._firstLeaf; leaf < data._firstLeaf + data._leafCount; ++leaf )
+                for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd(); ++leaf )
                 {
                     _listLeafGroup[leaf] = group._id;
                 }
@@ -715,7 +715,7 @@ namespace sw
                     return false;
                 node += step;
                 const FractureNode& data = graph._listNode[static_cast<size_t>( node )];
-                for ( uint32 leaf = data._firstLeaf; leaf < data._firstLeaf + data._leafCount; ++leaf )
+                for ( uint32 leaf = data._firstLeaf; leaf < data.getLeafEnd(); ++leaf )
                 {
                     if ( leaf >= graph._leafCount || listLeafActive[leaf] != Internal::kNoActiveNode )
                         return false;

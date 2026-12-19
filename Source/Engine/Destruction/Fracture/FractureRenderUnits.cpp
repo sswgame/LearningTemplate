@@ -126,6 +126,18 @@ namespace sw
         struct FractureRenderUnitsInternal
         {
             static constexpr int32 kNoParent = -1; ///< 조각 본은 모두 루트다
+
+            /** @brief 조각 @p piece 의 삼각형 중 표면 슬롯이 @p slot 인 것마다 @p visit( 첫 정점 번호 ) 를 부릅니다. */
+            template <typename TVisit>
+            static void forEachSlotTriangle( const FractureAsset& asset, uint32 piece, FractureSurfaceSlot slot, TVisit&& visit )
+            {
+                const FracturePiece& range = asset._listPiece[piece];
+                for ( uint32 vertex = range._firstVertex; vertex < range._firstVertex + range._vertexCount; vertex += 3 )
+                {
+                    if ( asset._listTriangleSlot[vertex / 3] == static_cast<uint8>( slot ) )
+                        visit( vertex );
+                }
+            }
         };
     } // namespace
 
@@ -150,19 +162,16 @@ namespace sw
         vector<MeshSkinVertex> listSkin;
         for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
         {
-            const FracturePiece& range = asset._listPiece[piece];
-            for ( uint32 vertex = 0; vertex < range._vertexCount; vertex += 3 )
+            FractureRenderUnitsInternal::forEachSlotTriangle( asset, piece, slot, [&]( uint32 firstVertex )
             {
-                if ( asset._listTriangleSlot[( range._firstVertex + vertex ) / 3] != static_cast<uint8>( slot ) )
-                    continue;
                 for ( uint32 corner = 0; corner < 3; ++corner )
                 {
-                    listVertex.push_back( asset._listVertex[range._firstVertex + vertex + corner] );
+                    listVertex.push_back( asset._listVertex[firstVertex + corner] );
                     MeshSkinVertex skin;
                     skin._arrJoint[0] = static_cast<uint16>( piece );
                     listSkin.push_back( skin );
                 }
-            }
+            } );
         }
         if ( listVertex.empty() )
             return nullptr;
@@ -186,15 +195,12 @@ namespace sw
             const BoneTransform& pose = listPose[piece];
             if ( pose._scale._x <= 0.0f )
                 continue;
-            const float3&        centroid = asset._graph._listNode[piece]._centroid;
-            const FracturePiece& range    = asset._listPiece[piece];
-            for ( uint32 vertex = 0; vertex < range._vertexCount; vertex += 3 )
+            const float3& centroid = asset._graph._listNode[piece]._centroid;
+            FractureRenderUnitsInternal::forEachSlotTriangle( asset, piece, slot, [&]( uint32 firstVertex )
             {
-                if ( asset._listTriangleSlot[( range._firstVertex + vertex ) / 3] != static_cast<uint8>( slot ) )
-                    continue;
                 for ( uint32 corner = 0; corner < 3; ++corner )
                 {
-                    MeshVertex   baked    = asset._listVertex[range._firstVertex + vertex + corner];
+                    MeshVertex   baked    = asset._listVertex[firstVertex + corner];
                     const float3 local    = baked.getPosition() - centroid;
                     const float3 position = float3::transform( float3::multiply( local, pose._scale ), pose._rotation ) +
                                             pose._translation;
@@ -203,7 +209,7 @@ namespace sw
                     baked.setNormal( normal );
                     listVertex.push_back( baked );
                 }
-            }
+            } );
         }
         if ( listVertex.empty() )
             return nullptr;

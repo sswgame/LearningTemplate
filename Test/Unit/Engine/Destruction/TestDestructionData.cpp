@@ -355,7 +355,7 @@ SW_TEST_CASE( FractureGraphTest, DisconnectedLeavesAreNotClusteredTogether )
     for ( uint32 node = graph._leafCount; node < graph.getRootNode(); ++node )
     {
         const FractureNode& cluster = graph._listNode[node];
-        for ( uint32 leaf = cluster._firstLeaf; leaf + 1 < cluster._firstLeaf + cluster._leafCount; ++leaf )
+        for ( uint32 leaf = cluster._firstLeaf; leaf + 1 < cluster.getLeafEnd(); ++leaf )
         {
             const uint32 oldA = listOrder[leaf];
             const uint32 oldB = listOrder[leaf + 1];
