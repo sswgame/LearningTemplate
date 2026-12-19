@@ -2,7 +2,12 @@
 #include "pch.h"
 
 #include "Core/Concurrency/DiskIOForbiddenScope.h"
+#include "Core/File/FileUtil.h"
+#include "Core/Path/AbsolutePath.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Content/ContentHash.h"
+#include "Engine/Content/CookJob.h"
 #include "Engine/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
@@ -449,7 +454,7 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderReflectsEachBytecodeOnce )
     unique_ptr<HashedSPIRVProvider> pOwnedProvider = make_unique<HashedSPIRVProvider>();
     HashedSPIRVProvider* const      pProvider      = pOwnedProvider.get();
     SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
-    const LiveShaderBytecodeProvider live{ false };
+    const LiveShaderBytecodeProvider live{ false, Duration::fromHours( 1 ) };
 
     // 공급자 몫(컴파일)은 인자로 받은 캐시가 맡는다 — 리플렉션과 기억 표만 실시간 공급자의 것이다.
     const shared_ptr<const ShaderReflectionData> pFirst = live.acquireReflection( cache, makeDesc( "PSMain" ) );
@@ -468,6 +473,46 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderReflectsEachBytecodeOnce )
     const shared_ptr<const ShaderReflectionData> pUnhashed = live.acquireReflection( cache, makeDesc( "PSMain" ) );
     SW_REQUIRE_TRUE( pUnhashed != nullptr );
     SW_EXPECT_TRUE( live.acquireReflection( cache, makeDesc( "PSMain" ) ) != pUnhashed );
+}
+
+/**
+ * @brief [ShaderCacheTest] 실시간 공급자의 적중 판정은 기록의 입력 해시를 세션 안에서 한 번만 구하고, 이 프로세스가 파일을 쓰면 세션을 새로 지어 다시 구한다. 시간 창이 0 이면 판정마다 새로 구한다
+ * @details 입력 파일이 방금 쓴 것이라 내용 해시 캐시(도장)가 남기지 않는다 — 읽은 바이트 수(`getHashedByteCount`)가 세션의 기억을 그대로 보인다.
+ *          기록의 키는 일부러 어긋나 있어 판정은 늘 false 다(키 비교 전에 입력을 보는 차례만 센다). 변이: 세션을 판정마다 새로 지으면 둘째 판정에서, 쓰기 횟수를 보지 않으면 셋째 판정에서 진다.
+ */
+SW_TEST_CASE( ShaderCacheTest, LiveProviderHashesEachInputOncePerSession )
+{
+    const AbsolutePath inputPath = test::makeScratchPath( "LiveSessionInput.hlsli" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( inputPath, "aaaa" ).has_value() );
+    CookInput input;
+    input._kind        = CookInputKind::DiskFile;
+    input._source      = inputPath.str();
+    input._contentHash = ContentHash::computeBytes( reinterpret_cast<const uint8*>( "aaaa" ), 4 );
+    ShaderCompileResult result;
+    result._bSuccess = true;
+    result._record._listInput.push_back( input );
+    ShaderCompileDesc desc = makeDesc( "PSMain" );
+    desc._enginePolicy     = ShaderEnginePolicy{};
+
+    const ContentHashCacheSubsystem& hashCache = engine::getSubsystem<ContentHashCacheSubsystem>();
+    const LiveShaderBytecodeProvider sessionProvider{ false, Duration::fromHours( 1 ) };
+    const uint64                     base = hashCache.getHashedByteCount();
+    SW_EXPECT_FALSE( sessionProvider.isCurrent( result, desc ) );
+    SW_EXPECT_EQUAL( base + 4, hashCache.getHashedByteCount() );
+    SW_EXPECT_FALSE( sessionProvider.isCurrent( result, desc ) );
+    SW_EXPECT_EQUAL( base + 4, hashCache.getHashedByteCount() ); // 같은 세션 — 파일을 다시 읽지 않는다
+
+    const uint64 serialBefore = ContentHash::getWriteSerial();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( inputPath, "bbbb" ).has_value() );
+    SW_REQUIRE_TRUE( ContentHash::getWriteSerial() != serialBefore );
+    SW_EXPECT_FALSE( sessionProvider.isCurrent( result, desc ) );
+    SW_EXPECT_EQUAL( base + 8, hashCache.getHashedByteCount() ); // 쓰기 뒤 새 세션 — 바뀐 내용을 읽는다
+
+    const LiveShaderBytecodeProvider noWindowProvider{ false, Duration::zero() };
+    const uint64                     noWindowBase = hashCache.getHashedByteCount();
+    SW_EXPECT_FALSE( noWindowProvider.isCurrent( result, desc ) );
+    SW_EXPECT_FALSE( noWindowProvider.isCurrent( result, desc ) );
+    SW_EXPECT_EQUAL( noWindowBase + 8, hashCache.getHashedByteCount() );
 }
 
 SW_TEST_FILE_END()

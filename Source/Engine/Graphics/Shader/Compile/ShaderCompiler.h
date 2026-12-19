@@ -336,8 +336,10 @@ namespace sw
          * @details 스레드 계약: 워커에서 동시에 불린다(병렬 쿠킹). 공유 상태는 읽기 전용(`AssetPaths` 읽기)이거나 원자값이다.
          *          서로 다른 @p desc 만 동시에 넣는다 — 같은 셰이더 변형을 두 스레드가 동시에 컴파일하면 같은 캐시 파일을 함께 쓴다.
          * @param pClaims 지금 컴파일하는 글의 표(실행 중 컴파일). 글이 같은 요청이 동시에 오면 한 스레드만 컴파일한다. nullptr 이면 기다리지 않는다
+         * @param pSession 한동안 같은 파일을 보는 요청들의 표(실행 중 컴파일 공급자가 든다). 있으면 DDC 적중을 그 표로 먼저 보고(소스 풀기 · 입력 해시를 요청마다 되풀이하지 않는다),
+         *        빗나가면 표 없이 디스크를 새로 보고 컴파일한다. nullptr 이면 늘 디스크를 본다
          */
-        static ShaderCompileResult compileHLSL( const ShaderCompileDesc& desc, ShaderCompileClaims* pClaims = nullptr );
+        static ShaderCompileResult compileHLSL( const ShaderCompileDesc& desc, ShaderCompileClaims* pClaims = nullptr, ShaderCompileSession* pSession = nullptr );
         /**
          * @brief 요청 묶음을 병렬로 컴파일하고 결과를 요청 차례대로 돌려줍니다(핫 리로드 · 테스트).
          * @details 요청마다 DDC 를 보고, 없는 것만 한 번 전처리해 닿는 글이 서로 다른 것만 하나씩 컴파일한다 — 글이 같은 변형은 그 결과를 함께 받는다(지면 같은 오류를 받는다).
@@ -376,8 +378,11 @@ namespace sw
          * @details @p listDesc 는 `compileBatch` 에 넣는 것과 같다(엔진 define 은 안에서 더한다). 소스마다의 기록을 먼저 보고, 없으면 요청마다의 기록을 본다.
          */
         [[nodiscard]] static vector<optional<uint64>> findCurrentBytecodeHashes( const vector<ShaderCompileDesc>& listDesc );
-        /** @brief 컴파일 결과 @p result 가 요청 @p desc 에 지금도 맞으면 true 입니다(메모리 캐시). 입력을 기록하지 않은 결과는 맞을 수 없습니다. */
-        [[nodiscard]] static bool isResultCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc );
+        /**
+         * @brief 컴파일 결과 @p result 가 요청 @p desc 에 지금도 맞으면 true 입니다(메모리 캐시). 입력을 기록하지 않은 결과는 맞을 수 없습니다.
+         * @details 입력의 지금 해시는 @p session 이 든다 — 메모리 적중마다 기록의 include 를 하나씩 찾고 도장을 보지 않는다. 표가 낡는 때는 `LiveShaderBytecodeProvider` 가 정한다.
+         */
+        [[nodiscard]] static bool isResultCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc, ShaderCompileSession& session );
 
         /**
          * @brief 컴파일러 도구의 지문입니다. 컴파일러를 부르는 코드의 지문(`CookCodeDigest` "ShaderCompiler" — 인자 · 플래그를 고치면 저절로 바뀐다), Vulkan 타깃 버전, 설치된 컴파일러 버전(vcpkg 설치 기록)을 섞는다.
