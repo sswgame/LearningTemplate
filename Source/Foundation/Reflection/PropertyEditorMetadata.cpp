@@ -33,8 +33,7 @@ namespace sw
             }
 
             /** @brief 타입 · 프로퍼티 · 함수 · 열거자가 함께 든 표시 이름 · 툴팁 · 커스텀 메타 칸을 넣습니다. 그 칸이 아니면 false 입니다. */
-            template <typename TMetadata>
-            static bool applyDisplayRow( TMetadata& outMetadata, const EditorMetadataRow& row )
+            static bool applyDisplayRow( EditorDisplayMetadata& outMetadata, const EditorMetadataRow& row )
             {
                 switch ( row._field )
                 {
@@ -60,13 +59,19 @@ namespace sw
                 }
             }
 
+            /** @brief 타입 · 프로퍼티 · 함수의 범주 칸과 표시 칸을 넣습니다. 그 칸이 아니면 false 입니다. */
+            static bool applyDisplayRow( EditorCategoryMetadata& outMetadata, const EditorMetadataRow& row )
+            {
+                if ( row._field != EditorMetadataField::Category )
+                    return applyDisplayRow( static_cast<EditorDisplayMetadata&>( outMetadata ), row );
+                outMetadata._category = row._pText;
+                return true;
+            }
+
             static void applyRow( TypeEditorMetadata& outMetadata, const EditorMetadataRow& row )
             {
                 switch ( row._field )
                 {
-                    case EditorMetadataField::Category:
-                        outMetadata._category = row._pText;
-                        break;
                     case EditorMetadataField::HideInMenu:
                         outMetadata._bHideInMenu = SW_TRUE;
                         break;
@@ -80,11 +85,6 @@ namespace sw
             {
                 switch ( row._field )
                 {
-                    case EditorMetadataField::Category:
-                    {
-                        outMetadata._category = row._pText;
-                        break;
-                    }
                     case EditorMetadataField::EditCondition:
                     {
                         outMetadata._editCondition = row._pText;
@@ -144,9 +144,6 @@ namespace sw
             {
                 switch ( row._field )
                 {
-                    case EditorMetadataField::Category:
-                        outMetadata._category = row._pText;
-                        break;
                     case EditorMetadataField::EditorPreview:
                         outMetadata._editorPreview = row._pText;
                         break;
@@ -198,11 +195,13 @@ namespace sw
         return iter != _mapCustomMeta.end() ? &iter->second : nullptr;
     }
 
-    TypeEditorMetadata::TypeEditorMetadata() noexcept
+    EditorCategoryMetadata::EditorCategoryMetadata() noexcept
         : _category{ constant::reflection::kDefaultCategory }
-        , _displayName{}
-        , _tooltip{}
-        , _bHideInMenu{ SW_FALSE }
+    {
+    }
+
+    TypeEditorMetadata::TypeEditorMetadata() noexcept
+        : _bHideInMenu{ SW_FALSE }
         , _reservedFlags{ 0 }
     {
     }
@@ -214,10 +213,7 @@ namespace sw
     }
 
     PropertyEditorMetadata::PropertyEditorMetadata() noexcept
-        : _category{ constant::reflection::kDefaultCategory }
-        , _displayName{}
-        , _tooltip{}
-        , _editCondition{}
+        : _editCondition{}
         , _fileFilter{}
         , _watch{}
         , _uiMinRange{ 0.0f }
@@ -239,10 +235,7 @@ namespace sw
     }
 
     FunctionEditorMetadata::FunctionEditorMetadata() noexcept
-        : _category{ constant::reflection::kDefaultCategory }
-        , _displayName{}
-        , _tooltip{}
-        , _editorPreview{}
+        : _editorPreview{}
         , _devCommand{}
         , _watch{}
         , _bCallInEditor{ SW_FALSE }
@@ -259,9 +252,7 @@ namespace sw
     }
 
     EnumeratorEditorMetadata::EnumeratorEditorMetadata() noexcept
-        : _displayName{}
-        , _tooltip{}
-        , _color{}
+        : _color{}
         , _unit{}
         , _bHidden{ SW_FALSE }
         , _reservedFlags{ 0 }

@@ -28,12 +28,24 @@ namespace sw
         const string* findCustomMeta( const hashed_string& key ) const noexcept;
     };
 
-    /** @brief `REFLECT()` 에 적은 에디터 메타데이터입니다. 멤버 이름은 생성기 DTO(`ParsedTypeInfo`)와 같다 — 생성 코드가 이름으로 넣는다. */
-    struct SW_API TypeEditorMetadata : EditorMetadata
+    /** @brief 표시 이름 · 툴팁을 드는 에디터 메타데이터입니다(타입 · 프로퍼티 · 함수 · 열거자). 표의 Display 줄(`PredefinedAnnotationField.xxx`)이 여기에 들어간다. */
+    struct SW_API EditorDisplayMetadata : EditorMetadata
     {
-        string                 _category;
-        string                 _displayName;
-        string                 _tooltip;
+        string _displayName;
+        string _tooltip;
+    };
+
+    /** @brief 범주까지 드는 에디터 메타데이터입니다(타입 · 프로퍼티 · 함수). 범주를 적지 않으면 기본 범주다. */
+    struct SW_API EditorCategoryMetadata : EditorDisplayMetadata
+    {
+        string _category;
+
+        EditorCategoryMetadata() noexcept;
+    };
+
+    /** @brief `REFLECT()` 에 적은 에디터 메타데이터입니다. 멤버 이름은 생성기 DTO(`ParsedTypeInfo`)와 같다 — 생성 코드가 이름으로 넣는다. */
+    struct SW_API TypeEditorMetadata : EditorCategoryMetadata
+    {
         uint8                  _bHideInMenu   : 1; ///< "Add Component" 메뉴에서 숨긴다
         [[maybe_unused]] uint8 _reservedFlags : 7;
 
@@ -44,11 +56,8 @@ namespace sw
     };
 
     /** @brief `PROPERTY()` 에 적은 에디터 메타데이터입니다. 이벤트(멀티캐스트 델리게이트 PROPERTY)도 같은 형식의 표시 칸을 쓴다. */
-    struct SW_API PropertyEditorMetadata : EditorMetadata
+    struct SW_API PropertyEditorMetadata : EditorCategoryMetadata
     {
-        string _category;
-        string _displayName;
-        string _tooltip;
         /** @brief `EditCondition = "…"` 에 적은 글입니다(문서 · 덤프). 판정은 생성된 `PropertyMetadata::_pEditCondition` 이 합니다. */
         string _editCondition;
         /** @brief `FileFilter = "*.png;*.dds"` 로 적은, 경로 필드가 받는 파일 형식입니다. */
@@ -74,11 +83,8 @@ namespace sw
     };
 
     /** @brief `FUNCTION()` 에 적은 에디터 메타데이터입니다. */
-    struct SW_API FunctionEditorMetadata : EditorMetadata
+    struct SW_API FunctionEditorMetadata : EditorCategoryMetadata
     {
-        string                 _category;
-        string                 _displayName;
-        string                 _tooltip;
         string                 _editorPreview;     ///< `FUNCTION( EditorPreview = "..." )` 의 값이다. 에디터 뷰포트 미리보기가 이 값으로 메서드를 찾는다
         string                 _devCommand;        ///< `FUNCTION( DevCommand = "..." )` — 이 이름의 개발 명령(`ReflectedDevEntrySubsystem`)
         string                 _watch;             ///< `FUNCTION( Watch = "..." )` — 이 이름의 자동화 감시 값(`ReflectedDevEntrySubsystem`)
@@ -94,10 +100,8 @@ namespace sw
     };
 
     /** @brief 열거자 하나 뒤에 적은 `ENUMERATOR( … )` 의 에디터 메타데이터입니다(언리얼 `UMETA` — DisplayName · ToolTip · Hidden). 멤버 이름은 생성기 DTO(`ParsedEnumeratorInfo`)와 같다. */
-    struct SW_API EnumeratorEditorMetadata : EditorMetadata
+    struct SW_API EnumeratorEditorMetadata : EditorDisplayMetadata // _displayName 은 현지화 원문이다. 그릴 글은 `LocalizedText::findEnum` 이 표에서 찾는다
     {
-        string                 _displayName; ///< 현지화 원문이다. 그릴 글은 `LocalizedText::findEnum` 이 표에서 찾는다
-        string                 _tooltip;
         hashed_string          _color;             ///< 테마 색 토큰 이름(`Signal.Error`). 그릴 때 해시로 찾으므로 해시 이름으로 든다
         string                 _unit;              ///< 값 옆에 붙는 단위 글(`B/s`)
         uint8                  _bHidden       : 1; ///< 에디터 선택지에서 숨긴다. 값은 그대로 읽고 쓴다
@@ -196,39 +200,42 @@ namespace sw
     };
 
     /**
+     * @brief 생성 단위 하나가 올리는 줄 표(타입 · 열거형 공통)입니다. 생성 코드가 `{ { FQN, 줄, 개수 } }` 로 채운다.
+     * @details 타입 · 열거형 줄은 채우는 대상(`fill`)과 등록 목록만 다르다. 등록 목록은 형식마다 따로라 그 둘은 파생이 든다.
+     */
+    struct EditorMetadataRowTable
+    {
+        const utf8*              _pFqn; ///< 타입 · 열거형 FQN(`TypeInfo::_fullyQualifiedName`)
+        const EditorMetadataRow* _pRow;
+        uint32                   _rowCount;
+
+        const utf8* getEntryName() const { return _pFqn; }
+    };
+
+    /**
      * @struct TypeEditorMetadataSource
      * @brief 개발 전용 생성 단위 하나가 올리는 타입 줄입니다(그 단위의 정적 저장소에 있다). 줄 목록(정적 등록)은 이 형식의 static 멤버가 다룬다.
      * @details 타입을 등록하는 `TypeRegistry` 가 FQN 으로 찾아 묶음을 만든다. 배포 구성은 생성 단위를 짓지 않아 목록이 비어 있다.
      */
-    struct SW_API TypeEditorMetadataSource
+    struct SW_API TypeEditorMetadataSource : EditorMetadataRowTable
     {
         static constexpr const utf8* kEntryKind = "Type editor metadata";
-
-        const utf8*              _pFqn; ///< 타입 FQN(`TypeInfo::_fullyQualifiedName`)
-        const EditorMetadataRow* _pRow;
-        uint32                   _rowCount;
 
         /** @brief 줄들을 묶음에 넣습니다. */
         void fill( TypeEditorMetadataSet& outSet ) const;
 
-        const utf8* getEntryName() const { return _pFqn; }
         /** @brief FQN 을 이름으로 든 줄 목록입니다. 함수 정적이라 다른 TU · DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 선다. 같은 FQN 은 거절한다(핫 리로드의 교체 이미지는 대체한다). */
         static RegistrationList<const TypeEditorMetadataSource>& getEntries();
     };
 
     /** @struct EnumEditorMetadataSource @brief 개발 전용 생성 단위 하나가 올리는 열거형 줄입니다(`TypeEditorMetadataSource` 의 짝). */
-    struct SW_API EnumEditorMetadataSource
+    struct SW_API EnumEditorMetadataSource : EditorMetadataRowTable
     {
         static constexpr const utf8* kEntryKind = "Enum editor metadata";
-
-        const utf8*              _pFqn;
-        const EditorMetadataRow* _pRow;
-        uint32                   _rowCount;
 
         /** @brief 줄들을 열거형 묶음에 넣습니다. */
         void fill( EnumEditorMetadata& outMetadata ) const;
 
-        const utf8*                                              getEntryName() const { return _pFqn; }
         static RegistrationList<const EnumEditorMetadataSource>& getEntries();
     };
 
