@@ -56,7 +56,8 @@ namespace sw
     {
         // 중첩 노드는 `PrefabCache::flattenNestedInstances` 가 순환을 막으며 원본의 중첩까지 뒤 노드로 펼쳐 두었다 — 여기서 다시 따라가지 않는다.
         // 노드는 펼친 상태 글로 짓는다. 쿠킹 변환이 자산을 고치면 스폰 원형이 버려진다(`PrefabAsset::discardSpawnTemplate`).
-        GameObjectManager scratch;
+        // 씬 밖 매니저다 — 타입별 버킷 순회는 등록 훅 없이도 컴포넌트를 본다(훅이 엔진 서비스에 남기는 흔적이 없다).
+        GameObjectManager scratch( GameObjectManager::TransientTag{} );
         if ( PrefabCookerInternal::instantiateState( scratch, asset ) == false )
             return false;
         for ( const PrefabInstanceNode& node : asset.getNestedInstances() )
