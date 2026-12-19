@@ -42,13 +42,12 @@ namespace
             result._bSuccess = true;
             return result;
         }
-        [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override { return _cooked.isCurrent( result, desc ); }
-        [[nodiscard]] bool getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override { return _cooked.isCurrent( result, desc ); }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
         {
             (void)cache;
             (void)desc;
-            (void)outReflection;
-            return false;
+            return nullptr;
         }
 
     private:

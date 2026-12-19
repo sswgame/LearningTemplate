@@ -330,7 +330,7 @@ namespace sw
 
 namespace sw
 {
-    bool ShaderReflectionManifestCache::tryGet( const ShaderCompileDesc& desc, ShaderReflectionData& outReflection )
+    shared_ptr<const ShaderReflectionData> ShaderReflectionManifestCache::tryGet( const ShaderCompileDesc& desc )
     {
         const ScopedMemoryTag                memoryScope{ ShaderReflectionLibrary::kMemoryTag };
         const string_view                    ext      = ShaderCooker::getExtensionForFormat( desc._targetFormat );
@@ -338,7 +338,7 @@ namespace sw
         if ( location.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShaderReflectionLibrary.ShaderSourceNotInside", "Shader source is not inside a domain 'shaders' folder: '%#'", desc._source.c_str() );
-            return false;
+            return nullptr;
         }
         string binDirRel = location->_binFolder;
         binDirRel += '/';
@@ -362,12 +362,11 @@ namespace sw
             manifestIter = _mapManifest.emplace( binDirRel, std::move( loaded ) ).first;
         }
 
+        // 매니페스트가 든 한 벌을 나눠 준다 — 머티리얼마다 리플렉션(버퍼 · 변수 목록)을 통째로 베끼던 것이 쿠킹본 실행의 Material.Upload 비용이었다.
         const auto entryIter = manifestIter->second.find( key );
         if ( entryIter == manifestIter->second.end() )
-            return false;
-
-        outReflection = *entryIter->second;
-        return true;
+            return nullptr;
+        return entryIter->second;
     }
 
     void ShaderReflectionManifestCache::clear()

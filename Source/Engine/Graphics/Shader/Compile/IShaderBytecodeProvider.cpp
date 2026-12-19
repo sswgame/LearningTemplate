@@ -69,11 +69,12 @@ namespace sw
         return true;
     }
 
-    bool CookedShaderBytecodeProvider::getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const
+    shared_ptr<const ShaderReflectionData> CookedShaderBytecodeProvider::acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const
     {
         // 쿠킹 시점에 뽑아 둔 매니페스트만 읽는다. DXIL 리플렉션은 dxcompiler.dll 이 필요해서 실행 중에 하면 컴파일러를 같이 배포해야 한다.
-        if ( cache.getReflectionManifests().tryGet( desc, outReflection ) )
-            return true;
+        shared_ptr<const ShaderReflectionData> pReflection = cache.getReflectionManifests().tryGet( desc );
+        if ( pReflection != nullptr )
+            return pReflection;
         // 빠진 것은 파일이 아니라 (경로 · 스테이지 · 진입점 · 퍼뮤테이션) 조합이다. 쿠커가 쓰는 파일 이름 그대로
         // 적어야 "그 셰이더는 쿠킹했는데?" 로 끝나지 않는다. define 목록까지 붙여 어느 조합인지 바로 보이게 한다.
         const string missingKey = ShaderBytecodeProviderInternal::makeBinaryFileName( desc );
@@ -85,7 +86,7 @@ namespace sw
             defineList += define.makeText();
         }
         SW_LOG_ERROR_ID( "ShaderCacheSubsystem.ReflectionManifestNoEntry", "The reflection manifest has no entry for '%#' (%#, define: %#) - the shader must be re-cooked.", desc._source.c_str(), missingKey.c_str(), defineList.c_str() );
-        return false;
+        return nullptr;
     }
 
     LiveShaderBytecodeProvider::LiveShaderBytecodeProvider( bool bDebugCodegen )
@@ -109,7 +110,7 @@ namespace sw
         return ShaderCompiler::isResultCurrent( result, ShaderCacheSubsystem::makeLiveCompileDesc( desc, _bDebugCodegen != SW_FALSE ) );
     }
 
-    bool LiveShaderBytecodeProvider::getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const
+    shared_ptr<const ShaderReflectionData> LiveShaderBytecodeProvider::acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const
     {
         // 쿠킹된 매니페스트는 읽지 않는다 - 바이트코드를 실행 중에 얻으므로 리플렉션도 그 바이트코드에서 만든다. 쿠킹본과 섞으면 레이아웃과 바이트코드가 어긋난다
         // (바인더가 슬롯을 빼먹어 DX12 가 빈 루트 디스크립터를 읽고 DEVICE_HUNG 으로 죽은 적이 있다).
@@ -117,7 +118,7 @@ namespace sw
         if ( result._bSuccess == false || result._bytecode.empty() )
         {
             SW_LOG_WARNING_ID( "ShaderCacheSubsystem.RuntimeShaderReflectionFailed", "Runtime shader reflection failed: '%#' (%#)", desc._source.c_str(), result._errorMessage.c_str() );
-            return false;
+            return nullptr;
         }
         // 같은 바이트코드는 한 번만 리플렉션한다(머티리얼 여럿이 같은 셰이더 · 변형을 쓴다). 해시가 없는 결과는 기억하지 않는다.
         const uint64 bytecodeHash = result._record._outputHash;
@@ -126,24 +127,21 @@ namespace sw
             ScopedLock<mutex> lock{ _reflectionMutex };
             const auto        iter = _mapReflectionByBytecode.find( bytecodeHash );
             if ( iter != _mapReflectionByBytecode.end() )
-            {
-                outReflection = *iter->second;
-                return true;
-            }
+                return iter->second;
         }
         expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( result._bytecode, desc._targetFormat );
         if ( reflected.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShaderCacheSubsystem.RuntimeShaderReflectionUnreadable", "Runtime shader reflection could not read '%#': %#", desc._source.c_str(), reflected.error() );
-            return false;
+            return nullptr;
         }
-        outReflection = std::move( *reflected );
+        shared_ptr<const ShaderReflectionData> pReflection = sw::make_shared<const ShaderReflectionData>( std::move( *reflected ) );
         if ( bytecodeHash != 0 )
         {
-            shared_ptr<const ShaderReflectionData> pShared = sw::make_shared<const ShaderReflectionData>( outReflection );
-            ScopedLock<mutex>                      lock{ _reflectionMutex };
-            _mapReflectionByBytecode.emplace( bytecodeHash, std::move( pShared ) );
+            // 두 스레드가 같은 바이트코드를 함께 리플렉션했으면 먼저 넣은 한 벌을 모두가 쓴다.
+            ScopedLock<mutex> lock{ _reflectionMutex };
+            return _mapReflectionByBytecode.emplace( bytecodeHash, std::move( pReflection ) ).first->second;
         }
-        return true;
+        return pReflection;
     }
 } // namespace sw

@@ -6,8 +6,10 @@
 #include "Engine/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/Shader/Reflection/SPIRVTestBuilder.h"
 
 SW_TEST_FILE_BEGIN( TestShaderCacheMemoryHits )
 
@@ -30,13 +32,12 @@ namespace
             (void)desc;
             return result;
         }
-        [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override { return _cooked.isCurrent( result, desc ); }
-        [[nodiscard]] bool getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override { return _cooked.isCurrent( result, desc ); }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
         {
             (void)cache;
             (void)desc;
-            (void)outReflection;
-            return false;
+            return nullptr;
         }
 
     private:
@@ -123,12 +124,11 @@ namespace
             (void)desc;
             return result._bytecode == vector<uint8>{ static_cast<uint8>( _revision ) };
         }
-        [[nodiscard]] bool getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
         {
             (void)cache;
             (void)desc;
-            (void)outReflection;
-            return false;
+            return nullptr;
         }
     };
 } // namespace
@@ -238,8 +238,8 @@ namespace
             stale._bSuccess = true;
             return stale;
         }
-        [[nodiscard]] bool isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
-        [[nodiscard]] bool getReflection( ShaderCacheSubsystem&, const ShaderCompileDesc&, ShaderReflectionData& ) const override { return false; }
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
     };
 } // namespace
 
@@ -290,11 +290,12 @@ namespace
             (void)desc;
             return false;
         }
-        [[nodiscard]] bool getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
         {
-            (void)outReflection;
             note();
-            return cache.getOrCompile( desc )._bSuccess;
+            if ( cache.getOrCompile( desc )._bSuccess == false )
+                return nullptr;
+            return sw::make_shared<const ShaderReflectionData>();
         }
 
     private:
@@ -337,8 +338,8 @@ namespace
             result._bSuccess = true;
             return result;
         }
-        [[nodiscard]] bool isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
-        [[nodiscard]] bool getReflection( ShaderCacheSubsystem&, const ShaderCompileDesc&, ShaderReflectionData& ) const override { return false; }
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
     };
 
     /**
@@ -382,7 +383,7 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogRecompilesFailedShader )
 
 /**
  * @brief [ShaderCacheTest] 디스크 IO 가 금지된 스레드(렌더 스레드의 패킷)의 동기 요청은 공급자를 로드 스레드에서 돌린다 — 답은 같다
- * @details 공급자는 소스 지문 · DDC · 팩을 읽는다. 변이: `getOrCompile` · `getReflection` 이 부른 스레드에서 공급자를 부르면 금지 수가 0 이 아니다.
+ * @details 공급자는 소스 지문 · DDC · 팩을 읽는다. 변이: `getOrCompile` · `acquireReflection` 이 부른 스레드에서 공급자를 부르면 금지 수가 0 이 아니다.
  */
 SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
 {
@@ -396,12 +397,71 @@ SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
         {
             SW_EXPECT_TRUE( cache.getOrCompile( makeDesc( "PSMain" ) )._bSuccess );
         }
-        ShaderReflectionData reflection{};
-        SW_EXPECT_TRUE( cache.getReflection( makeDesc( "PSOther" ), reflection ) );
+        SW_EXPECT_TRUE( cache.acquireReflection( makeDesc( "PSOther" ) ) != nullptr );
         SW_EXPECT_TRUE( DiskIOForbiddenScope::isActive() );
     }
     SW_EXPECT_EQUAL( 5u, pProvider->_loadCount ); // 컴파일 셋 + 리플렉션과 그 안의 컴파일
     SW_EXPECT_EQUAL( 0u, pProvider->_forbiddenCount );
+}
+
+namespace
+{
+    /**
+     * @brief 손으로 지은 SPIR-V(cbuffer 하나)를 내고 바이트코드 해시(`CookRecord::_outputHash`)를 `_outputHash` 로 적는 공급자입니다.
+     * @details 해시가 바뀌면 메모리 캐시 항목이 낡는다(소스를 고쳐 다시 컴파일한 흉내). 실시간 공급자의 리플렉션 기억을 컴파일러 없이 시험한다.
+     */
+    class HashedSPIRVProvider final : public IShaderBytecodeProvider
+    {
+    public:
+        uint64 _outputHash{ 1 };
+
+        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
+        {
+            (void)desc;
+            ShaderCompileResult result;
+            result._bytecode           = test::SPIRVTestBuilder::makeConstantBufferModule().toBytes();
+            result._record._outputHash = _outputHash;
+            result._bSuccess           = true;
+            return result;
+        }
+        [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override
+        {
+            (void)desc;
+            return result._record._outputHash == _outputHash;
+        }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
+    };
+} // namespace
+
+/**
+ * @brief [ShaderCacheTest] 실시간 공급자는 같은 바이트코드의 리플렉션을 한 벌만 만들어 나눠 주고, 바이트코드 해시가 바뀌면 새로 만든다. 해시가 없는 결과는 기억하지 않는다
+ * @details 변이: 기억 표를 빼면 둘째 조회가 다른 포인터라 진다. 키를 요청(진입점)으로 바꾸면 `PSOther` 가, 해시를 보지 않으면 다시 컴파일한 뒤의 조회가 진다.
+ */
+SW_TEST_CASE( ShaderCacheTest, LiveProviderReflectsEachBytecodeOnce )
+{
+    ShaderCacheSubsystem            cache;
+    unique_ptr<HashedSPIRVProvider> pOwnedProvider = make_unique<HashedSPIRVProvider>();
+    HashedSPIRVProvider* const      pProvider      = pOwnedProvider.get();
+    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+    const LiveShaderBytecodeProvider live{ false };
+
+    // 공급자 몫(컴파일)은 인자로 받은 캐시가 맡는다 — 리플렉션과 기억 표만 실시간 공급자의 것이다.
+    const shared_ptr<const ShaderReflectionData> pFirst = live.acquireReflection( cache, makeDesc( "PSMain" ) );
+    SW_REQUIRE_TRUE( pFirst != nullptr );
+    SW_EXPECT_EQUAL( size_t( 1 ), pFirst->_listConstantBuffer.size() );
+    SW_EXPECT_TRUE( live.acquireReflection( cache, makeDesc( "PSMain" ) ) == pFirst );
+    SW_EXPECT_TRUE( live.acquireReflection( cache, makeDesc( "PSOther" ) ) == pFirst ); // 요청이 달라도 바이트가 같으면 같은 칸이다
+
+    pProvider->_outputHash                                   = 2;
+    const shared_ptr<const ShaderReflectionData> pRecompiled = live.acquireReflection( cache, makeDesc( "PSMain" ) );
+    SW_REQUIRE_TRUE( pRecompiled != nullptr );
+    SW_EXPECT_TRUE( pRecompiled != pFirst );
+    SW_EXPECT_TRUE( live.acquireReflection( cache, makeDesc( "PSMain" ) ) == pRecompiled );
+
+    pProvider->_outputHash                                 = 0;
+    const shared_ptr<const ShaderReflectionData> pUnhashed = live.acquireReflection( cache, makeDesc( "PSMain" ) );
+    SW_REQUIRE_TRUE( pUnhashed != nullptr );
+    SW_EXPECT_TRUE( live.acquireReflection( cache, makeDesc( "PSMain" ) ) != pUnhashed );
 }
 
 SW_TEST_FILE_END()

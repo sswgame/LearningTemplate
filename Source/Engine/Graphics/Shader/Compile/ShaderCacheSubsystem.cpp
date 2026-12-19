@@ -305,18 +305,18 @@ namespace sw
         return *_pProvider;
     }
 
-    bool ShaderCacheSubsystem::getReflection( const ShaderCompileDesc& desc, ShaderReflectionData& outReflection )
+    shared_ptr<const ShaderReflectionData> ShaderCacheSubsystem::acquireReflection( const ShaderCompileDesc& desc )
     {
         // 공급자가 매니페스트 · 컴파일 결과를 읽는다(`getOrCompile` 과 같은 이유).
         if ( DiskIOForbiddenScope::isActive() )
         {
-            bool bFound = false;
-            runOnLoadThread( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, &desc, &outReflection, &bFound]()
-            { bFound = getReflection( desc, outReflection ); } ) );
-            return bFound;
+            shared_ptr<const ShaderReflectionData> pReflection;
+            runOnLoadThread( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, &desc, &pReflection]()
+            { pReflection = acquireReflection( desc ); } ) );
+            return pReflection;
         }
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        return getProvider().getReflection( *this, desc, outReflection );
+        return getProvider().acquireReflection( *this, desc );
     }
 
     ShaderCompileResult ShaderCacheSubsystem::loadOrCompile( const ShaderCompileDesc& desc, const string& inCacheKey, uint64 replaceCountAtStart )

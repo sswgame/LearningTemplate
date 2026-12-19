@@ -23,35 +23,6 @@ namespace
     }
 
     using SPIRVBuilder = test::SPIRVTestBuilder;
-
-    /** @brief `cbuffer Params { float4x3 world; float3 tint; }`(binding 2, set 1)을 담은 모듈입니다. 행렬은 DXC 처럼 float3 열 4 개다. */
-    SPIRVBuilder makeConstantBufferModule()
-    {
-        enum : uint32
-        {
-            kFloat = 1,
-            kFloat3,
-            kMatrix,
-            kBlock,
-            kPointer,
-            kVariable
-        };
-        SPIRVBuilder builder;
-        builder.addName( SPIRVOp::Name, { kVariable }, "Params" );
-        builder.addName( SPIRVOp::MemberName, { kBlock, 0 }, "world" );
-        builder.addName( SPIRVOp::MemberName, { kBlock, 1 }, "tint" );
-        builder.add( SPIRVOp::Decorate, { kVariable, word( SPIRVDecoration::Binding ), 2 } );
-        builder.add( SPIRVOp::Decorate, { kVariable, word( SPIRVDecoration::DescriptorSet ), 1 } );
-        builder.add( SPIRVOp::MemberDecorate, { kBlock, 0, word( SPIRVDecoration::Offset ), 0 } );
-        builder.add( SPIRVOp::MemberDecorate, { kBlock, 1, word( SPIRVDecoration::Offset ), 64 } );
-        builder.add( SPIRVOp::TypeFloat, { kFloat, 32 } );
-        builder.add( SPIRVOp::TypeVector, { kFloat3, kFloat, 3 } );
-        builder.add( SPIRVOp::TypeMatrix, { kMatrix, kFloat3, 4 } );
-        builder.add( SPIRVOp::TypeStruct, { kBlock, kMatrix, kFloat3 } );
-        builder.add( SPIRVOp::TypePointer, { kPointer, word( SPIRVStorageClass::Uniform ), kBlock } );
-        builder.add( SPIRVOp::Variable, { kPointer, kVariable, word( SPIRVStorageClass::Uniform ) } );
-        return builder;
-    }
 } // namespace
 
 /**
@@ -60,7 +31,7 @@ namespace
  */
 SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsConstantBufferLayout )
 {
-    const expected<ShaderReflectionData> reflected = ShaderReflectionUtil::reflectSPIRV( makeConstantBufferModule().toBytes() );
+    const expected<ShaderReflectionData> reflected = ShaderReflectionUtil::reflectSPIRV( SPIRVBuilder::makeConstantBufferModule().toBytes() );
     SW_REQUIRE_TRUE( reflected.has_value() );
     const ShaderReflectionData& data = *reflected;
     SW_REQUIRE_EQUAL( size_t( 1 ), data._listConstantBuffer.size() );
@@ -87,20 +58,20 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsConstantBufferLayout )
 /** @brief [ShaderReflectionSPIRVTest] 길이가 모듈 끝을 넘는 명령어 · 고리 진 타입(벡터의 성분이 자기 자신)에서도 멈추지 않고 읽은 데까지 답한다 */
 SW_TEST_CASE( ShaderReflectionSPIRVTest, MalformedModulesDoNotHang )
 {
-    SPIRVBuilder cyclic = makeConstantBufferModule();
+    SPIRVBuilder cyclic = SPIRVBuilder::makeConstantBufferModule();
     cyclic.add( SPIRVOp::TypeVector, { 3, 3, 2 } ); // 열 타입을 자기 성분을 가리키는 벡터로 덮는다
     const expected<ShaderReflectionData> cyclicData = ShaderReflectionUtil::reflectSPIRV( cyclic.toBytes() );
     SW_REQUIRE_TRUE( cyclicData.has_value() );
     SW_EXPECT_EQUAL( size_t( 1 ), cyclicData->_listConstantBuffer.size() ); // 재귀가 스택을 넘기지 않는다
 
-    SPIRVBuilder truncated = makeConstantBufferModule();
+    SPIRVBuilder truncated = SPIRVBuilder::makeConstantBufferModule();
     truncated._listWord.push_back( ( 50u << 16 ) | word( SPIRVOp::TypeStruct ) ); // 모듈 끝을 넘는 길이
     const expected<ShaderReflectionData> truncatedData = ShaderReflectionUtil::reflectSPIRV( truncated.toBytes() );
     SW_REQUIRE_TRUE( truncatedData.has_value() );
     SW_EXPECT_EQUAL( size_t( 1 ), truncatedData->_listConstantBuffer.size() ); // 앞까지 읽은 표로 답한다
 
     // 읽을 수 없는 모듈은 빈 결과가 아니라 오류다 — 빈 레이아웃으로 PSO 가 서면 슬롯이 조용히 빠진다.
-    vector<uint8> badMagic = makeConstantBufferModule().toBytes();
+    vector<uint8> badMagic = SPIRVBuilder::makeConstantBufferModule().toBytes();
     badMagic[0]            = 0;
     SW_EXPECT_FALSE( ShaderReflectionUtil::reflectSPIRV( badMagic ).has_value() );
     SW_EXPECT_FALSE( ShaderReflectionUtil::reflectSPIRV( vector<uint8>( 18, 0 ) ).has_value() );
@@ -115,7 +86,7 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReflectFailsInsteadOfReturningEmpty )
     SW_EXPECT_FALSE( ShaderReflectionData::reflect( vector<uint8>{}, RHIBackend::Vulkan ).has_value() );
     SW_EXPECT_FALSE( ShaderReflectionData::reflect( vector<uint8>( 64, 0 ), RHIBackend::WebGPU ).has_value() );
     SW_EXPECT_FALSE( ShaderReflectionData::reflect( vector<uint8>( 64, 0 ), RHIBackend::Count ).has_value() );
-    SW_EXPECT_TRUE( ShaderReflectionData::reflect( makeConstantBufferModule().toBytes(), RHIBackend::Vulkan ).has_value() );
+    SW_EXPECT_TRUE( ShaderReflectionData::reflect( SPIRVBuilder::makeConstantBufferModule().toBytes(), RHIBackend::Vulkan ).has_value() );
 }
 
 /**
@@ -124,13 +95,13 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReflectFailsInsteadOfReturningEmpty )
  */
 SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsComputeThreadGroupSize )
 {
-    SPIRVBuilder compute = makeConstantBufferModule();
+    SPIRVBuilder compute = SPIRVBuilder::makeConstantBufferModule();
     compute.add( SPIRVOp::ExecutionMode, { 50u, word( SPIRVExecutionMode::LocalSize ), 8u, 4u, 2u } );
     const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( compute.toBytes(), RHIBackend::Vulkan );
     SW_REQUIRE_TRUE( reflected.has_value() );
     SW_EXPECT_TRUE( reflected->_groupSize._x == 8u && reflected->_groupSize._y == 4u && reflected->_groupSize._z == 2u );
 
-    SPIRVBuilder pixel = makeConstantBufferModule();
+    SPIRVBuilder pixel = SPIRVBuilder::makeConstantBufferModule();
     pixel.add( SPIRVOp::ExecutionMode, { 50u, word( SPIRVExecutionMode::OriginUpperLeft ) } );
     const expected<ShaderReflectionData> reflectedPixel = ShaderReflectionData::reflect( pixel.toBytes(), RHIBackend::Vulkan );
     SW_REQUIRE_TRUE( reflectedPixel.has_value() );
@@ -157,7 +128,7 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, SumsWorkgroupVariableBytes )
         kArrayVariable,
         kStructVariable
     };
-    SPIRVBuilder compute = makeConstantBufferModule();
+    SPIRVBuilder compute = SPIRVBuilder::makeConstantBufferModule();
     compute.add( SPIRVOp::TypeInt, { kUint, 32u, 0u } );
     compute.add( SPIRVOp::TypeFloat, { kFloat, 32u } );
     compute.add( SPIRVOp::TypeVector, { kFloat4, kFloat, 4u } );
@@ -172,7 +143,7 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, SumsWorkgroupVariableBytes )
     SW_REQUIRE_TRUE( reflected.has_value() );
     SW_EXPECT_EQUAL( 2068u, reflected->_groupSharedBytes );
 
-    const expected<ShaderReflectionData> reflectedPlain = ShaderReflectionData::reflect( makeConstantBufferModule().toBytes(), RHIBackend::Vulkan );
+    const expected<ShaderReflectionData> reflectedPlain = ShaderReflectionData::reflect( SPIRVBuilder::makeConstantBufferModule().toBytes(), RHIBackend::Vulkan );
     SW_REQUIRE_TRUE( reflectedPlain.has_value() );
     SW_EXPECT_EQUAL( 0u, reflectedPlain->_groupSharedBytes );
 }
@@ -191,7 +162,7 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsPushConstantBlockEnd )
         kPointer,
         kVariable
     };
-    SPIRVBuilder module = makeConstantBufferModule();
+    SPIRVBuilder module = SPIRVBuilder::makeConstantBufferModule();
     module.addName( SPIRVOp::Name, { kVariable }, "SwRootConstants" );
     module.add( SPIRVOp::MemberDecorate, { kBlock, 0, word( SPIRVDecoration::Offset ), 0 } );
     module.add( SPIRVOp::MemberDecorate, { kBlock, 1, word( SPIRVDecoration::Offset ), 8 } );
@@ -205,7 +176,7 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsPushConstantBlockEnd )
     SW_EXPECT_EQUAL( size_t( 1 ), reflected->_listConstantBuffer.size() );
     SW_EXPECT_EQUAL( size_t( 1 ), reflected->_listResource.size() );
 
-    const expected<ShaderReflectionData> reflectedPlain = ShaderReflectionData::reflect( makeConstantBufferModule().toBytes(), RHIBackend::Vulkan );
+    const expected<ShaderReflectionData> reflectedPlain = ShaderReflectionData::reflect( SPIRVBuilder::makeConstantBufferModule().toBytes(), RHIBackend::Vulkan );
     SW_REQUIRE_TRUE( reflectedPlain.has_value() );
     SW_EXPECT_EQUAL( 0u, reflectedPlain->findRootConstantBytes() );
 }
@@ -224,7 +195,7 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsWrappedPushConstantBlockEnd )
         kPointer,
         kVariable
     };
-    SPIRVBuilder module = makeConstantBufferModule();
+    SPIRVBuilder module = SPIRVBuilder::makeConstantBufferModule();
     module.add( SPIRVOp::MemberDecorate, { kInner, 0, word( SPIRVDecoration::Offset ), 0 } );
     module.add( SPIRVOp::MemberDecorate, { kInner, 1, word( SPIRVDecoration::Offset ), 4 } );
     module.add( SPIRVOp::MemberDecorate, { kInner, 2, word( SPIRVDecoration::Offset ), 8 } );

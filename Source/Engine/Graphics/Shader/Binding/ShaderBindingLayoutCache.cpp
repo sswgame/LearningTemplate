@@ -26,8 +26,10 @@ namespace sw
             static bool reflectStage( const ShaderCompileDesc& compileDesc, ShaderReflectionData& outReflection )
             {
                 // 출처(쿠킹된 매니페스트 · 실행 중 바이트코드)는 셰이더 캐시가 기동 때 고른 공급자 하나가 정한다.
-                if ( engine::getSubsystem<ShaderCacheSubsystem>().getReflection( compileDesc, outReflection ) == false )
+                const shared_ptr<const ShaderReflectionData> pReflection = engine::getSubsystem<ShaderCacheSubsystem>().acquireReflection( compileDesc );
+                if ( pReflection == nullptr )
                     return false;
+                outReflection = *pReflection; // 아래에서 레지스터 번호로 고쳐 쓰므로 여기서만 사본을 뜬다(레이아웃 키마다 한 번)
 
                 // 리플렉션을 얻는 순간 계약과 대조한다. 어긋나면 로그에 이름과 숫자로 남는다(검증 에러는 안 난다).
                 const string& shaderPath = compileDesc._source.str();

@@ -568,14 +568,14 @@ namespace sw
         _shaderLayoutBackend         = backend;
         _shaderLayoutCacheGeneration = inputs._shaderReflectionGeneration;
 
-        ShaderReflectionData reflection{};
-        if ( reflectMaterialSchema( backend, reflection ) == false )
+        const shared_ptr<const ShaderReflectionData> pReflection = reflectMaterialSchema( backend );
+        if ( pReflection == nullptr )
         {
             SW_LOG_ERROR_ID( "Material.ShaderReflectionMaterialNot", "Shader reflection for material '%#' not found ('%#') - clearing the bytes and not uploading.", _desc._name.c_str(), _desc._shaderPath.c_str() );
             discardBytesAfterLayoutError();
             return false;
         }
-        const bool bAllPacked = syncPropertiesFromReflection( reflection );
+        const bool bAllPacked = syncPropertiesFromReflection( *pReflection );
         return bAllPacked && _elementStride != 0;
     }
 
@@ -584,7 +584,7 @@ namespace sw
         return { MaterialPermutation::makeTextureCountDefine( getTextureSlotCount() ) };
     }
 
-    bool Material::reflectMaterialSchema( RHIBackend targetFormat, ShaderReflectionData& outReflection ) const
+    shared_ptr<const ShaderReflectionData> Material::reflectMaterialSchema( RHIBackend targetFormat ) const
     {
         ShaderCompileDesc desc{};
         desc._source       = ShaderSourceID{ _desc._shaderPath };
@@ -592,21 +592,22 @@ namespace sw
         desc._stage        = ShaderStage::Pixel;
         desc._targetFormat = targetFormat;
         ShaderMacroDefine::appendParsed( getShaderLayoutDefines(), desc._listDefine );
-        ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
-        if ( shaderCache.getReflection( desc, outReflection ) == false )
-            return false;
+        ShaderCacheSubsystem&                  shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
+        shared_ptr<const ShaderReflectionData> pReflection = shaderCache.acquireReflection( desc );
+        if ( pReflection == nullptr )
+            return nullptr;
         // 머티리얼을 정점 셰이더만 읽는 셰이더(바람에 흔드는 식생 · 파도를 옮기는 물)는 픽셀 스테이지에 스키마가 없다 — 정점 스테이지에서 찾는다.
         // 두 스테이지가 함께 읽는 셰이더는 GL(ARB_gl_spirv)이 링크를 거절하므로 스키마는 한 스테이지에만 있다.
-        if ( hasMaterialSchema( outReflection ) == false )
+        if ( hasMaterialSchema( *pReflection ) == false )
         {
-            ShaderCompileDesc    vertexDesc = desc;
-            ShaderReflectionData vertexReflection{};
-            vertexDesc._entryPoint = ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint;
-            vertexDesc._stage      = ShaderStage::Vertex;
-            if ( shaderCache.getReflection( vertexDesc, vertexReflection ) && hasMaterialSchema( vertexReflection ) )
-                outReflection = std::move( vertexReflection );
+            ShaderCompileDesc vertexDesc                             = desc;
+            vertexDesc._entryPoint                                   = ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint;
+            vertexDesc._stage                                        = ShaderStage::Vertex;
+            shared_ptr<const ShaderReflectionData> pVertexReflection = shaderCache.acquireReflection( vertexDesc );
+            if ( pVertexReflection != nullptr && hasMaterialSchema( *pVertexReflection ) )
+                return pVertexReflection;
         }
-        return true;
+        return pReflection;
     }
 
     bool Material::isShaderLayoutSynced( RHIBackend backend, const MaterialRenderInputs& inputs ) const

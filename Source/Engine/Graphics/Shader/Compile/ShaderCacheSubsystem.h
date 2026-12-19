@@ -138,8 +138,9 @@ namespace sw
         /**
          * @brief 요청 @p desc 의 바인딩 리플렉션을 구합니다. 쿠킹본 정책은 쿠킹된 매니페스트, 소스 정책은 이 캐시가 얻은 바이트코드에서 만든다(공급자가 정한다).
          * @details 매니페스트와 바이트코드는 같은 출처여야 한다 — 섞으면 레이아웃과 바이트코드가 어긋난다. 머티리얼 스키마와 바인딩 레이아웃이 이 하나로 구한다.
+         *          공급자가 든 한 벌을 나눠 준다(복사하지 않는다). 못 구하면 nullptr 입니다.
          */
-        [[nodiscard]] bool getReflection( const ShaderCompileDesc& desc, ShaderReflectionData& outReflection );
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( const ShaderCompileDesc& desc );
         /** @brief 컴파일 캐시를 비웁니다. */
         void clearCache();
 
