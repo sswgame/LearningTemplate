@@ -38,6 +38,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 
 namespace sw
 {
@@ -145,8 +146,11 @@ namespace sw
 
         DataCatalogReferenceRules();
 
-        /** @brief `kTableAssetID` 를 읽습니다. 쿠킹 작업 안이면 표도 그 작업의 입력이 된다. 읽지 못하거나 깨졌으면 오류를 남기고 false 입니다(규칙 없이 통과시키지 않는다). */
-        [[nodiscard]] bool loadFromAsset();
+        /**
+         * @brief `kTableAssetID` 를 읽은 표입니다. 쿠킹 작업 안이면 표도 그 작업의 입력이 된다. 읽지 못하거나 깨졌으면 오류를 남기고 nullptr 입니다(규칙 없이 통과시키지 않는다).
+         * @details 글이 지난번과 같으면 푼 표 한 벌을 나눠 준다(카탈로그를 읽을 때마다 표를 복사하지 않는다). 표는 읽은 뒤 바꾸지 않으므로 나눠 쥐어도 된다.
+         */
+        [[nodiscard]] static shared_ptr<const DataCatalogReferenceRules> load();
         /** @brief 표 글을 읽습니다(테스트). 줄마다 `owner` · `attribute` · `target` 이 필수이고, 모르는 속성 · 원소는 오류입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view tableText, string_view sourceName );
 

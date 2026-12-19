@@ -1517,10 +1517,10 @@ namespace sw::editor
     {
         outListID.clear();
         // 어느 카탈로그인지는 쿠커와 같은 표가 정한다(언리얼 `FDataTableRowHandle` 의 행 고르기가 표를 묻는 자리) — 코드가 따로 경로를 적지 않는다.
-        DataCatalogReferenceRules rules;
-        if ( rules.loadFromAsset() == false )
+        const shared_ptr<const DataCatalogReferenceRules> pRules = DataCatalogReferenceRules::load();
+        if ( pRules == nullptr )
             return false;
-        const DataCatalogKeyTarget* pTarget = rules.findKeyTarget( tag );
+        const DataCatalogKeyTarget* pTarget = pRules->findKeyTarget( tag );
         if ( pTarget == nullptr )
             return false;
         vector<EditorAssetIndexEntry> listEntry;

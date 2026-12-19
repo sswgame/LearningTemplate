@@ -147,8 +147,8 @@ namespace sw
         [[nodiscard]] bool syncPropertiesFromReflection( const ShaderReflectionData& reflectionData );
         /** @brief 리플렉션에 머티리얼 스키마(`g_SwMaterials` 원소 또는 MaterialCB)가 있으면 true 입니다. */
         static bool hasMaterialSchema( const ShaderReflectionData& reflectionData );
-        /** @brief 셰이더의 머티리얼 스키마가 든 리플렉션을 `getShaderLayoutDefines` 로 구합니다(픽셀 스테이지, 없으면 정점 스테이지). 얻지 못하면 false 입니다. */
-        [[nodiscard]] bool reflectMaterialSchema( RHIBackend targetFormat, ShaderReflectionData& outReflection ) const;
+        /** @brief 셰이더의 머티리얼 스키마가 든 리플렉션을 `getShaderLayoutDefines` 로 구합니다(픽셀 스테이지, 없으면 정점 스테이지). 셰이더 캐시가 든 한 벌이고, 얻지 못하면 nullptr 입니다. */
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> reflectMaterialSchema( RHIBackend targetFormat ) const;
         /**
          * @brief @p backend 의 셰이더 리플렉션(g_SwMaterials 원소 레이아웃)으로 프로퍼티 오프셋과 원소 stride 를 맞춥니다.
          * @details 이미 맞춰져 있으면(`isShaderLayoutSynced`) 아무것도 하지 않는다. 게임 스레드만 부른다 — 초기화(`initialize`)와 렌더 사본을 만들기 직전

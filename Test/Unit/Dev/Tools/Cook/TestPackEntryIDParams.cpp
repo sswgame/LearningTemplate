@@ -244,8 +244,9 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     SW_REQUIRE_FALSE( setID.empty() );
 
     // `CatalogKey<Tag>` 칸은 참조 표(리플렉션과 대조된다 — `DataCatalogReferencesTest.FieldTableMatchesReflection`)가 알고, 카탈로그 줄의 종류 이름이 그 표의 항목 종류를 가리킨다.
-    DataCatalogReferenceRules catalogKeys;
-    SW_REQUIRE_TRUE( catalogKeys.loadFromAsset() );
+    const shared_ptr<const DataCatalogReferenceRules> pCatalogKeys = DataCatalogReferenceRules::load();
+    SW_REQUIRE_TRUE( pCatalogKeys != nullptr );
+    const DataCatalogReferenceRules& catalogKeys = *pCatalogKeys;
     for ( const PackEntryCatalog& rule : rules._listEntryCatalog )
     {
         if ( rule._catalogKeyTag.empty() )

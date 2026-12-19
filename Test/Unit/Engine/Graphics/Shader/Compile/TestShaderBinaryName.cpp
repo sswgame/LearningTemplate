@@ -42,13 +42,12 @@ namespace
             result._bSuccess = true;
             return result;
         }
-        [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override { return _cooked.isCurrent( result, desc ); }
-        [[nodiscard]] bool getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override { return _cooked.isCurrent( result, desc ); }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
         {
             (void)cache;
             (void)desc;
-            (void)outReflection;
-            return false;
+            return nullptr;
         }
 
     private:
@@ -122,8 +121,8 @@ SW_TEST_CASE( ShaderBinaryNameTest, CacheKeyKeepsDefineBoundaries )
     split._listDefine.push_back( ShaderMacroDefine{ "A", "1" } );
     split._listDefine.push_back( ShaderMacroDefine{ "B", "1" } );
 
-    SW_REQUIRE_TRUE( cache.getOrCompile( joined )._bSuccess );
-    SW_REQUIRE_TRUE( cache.getOrCompile( split )._bSuccess );
+    SW_REQUIRE_TRUE( cache.getOrCompile( joined )->_bSuccess );
+    SW_REQUIRE_TRUE( cache.getOrCompile( split )->_bSuccess );
     SW_EXPECT_EQUAL( uint64( 2 ), cache.getProviderLoadCount().get() );
     SW_EXPECT_EQUAL( uint64( 0 ), cache.getMemoryHitCount().get() );
 }

@@ -77,12 +77,12 @@ namespace sw
 
         /**
          * @brief 셰이더 하나의 리플렉션을 쿠킹된 매니페스트에서 조회합니다(쿠킹본 정책의 공급자 `CookedShaderBytecodeProvider` 가 부른다 — 소스 정책은 실행 중 바이트코드에서 만든다).
-         * @details 매니페스트는 경로별로 한 번만 읽어 캐시합니다. 팩 파일과 낱개 파일을 가리지 않고 읽습니다. 리플렉션을 구하는 입구는 `ShaderCacheSubsystem::getReflection` 하나입니다.
+         * @details 매니페스트는 경로별로 한 번만 읽어 캐시합니다. 팩 파일과 낱개 파일을 가리지 않고 읽습니다. 리플렉션을 구하는 입구는 `ShaderCacheSubsystem::acquireReflection` 하나입니다.
          *          주의: 한쪽(ShaderBindingLayoutCache)만 다른 출처를 쓰고 Material 이 XML 순서 패킹으로 남으면 셰이더는 24바이트 원소를 읽는데
          *          엔진은 256바이트(상수 버퍼 크기) stride 로 업로드해, 한 배치의 두 번째 머티리얼부터 통째로 어긋납니다.
-         * @return 매니페스트에 없으면 false 입니다.
+         * @return 매니페스트가 든 한 벌입니다(복사하지 않는다). 매니페스트에 없으면 nullptr 입니다.
          */
-        [[nodiscard]] bool tryGet( const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) SW_EXCLUDES_LOCK( _mutex );
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> tryGet( const ShaderCompileDesc& desc ) SW_EXCLUDES_LOCK( _mutex );
         /** @brief 매니페스트를 모두 버리고 세대를 올립니다(셰이더를 다시 쿠킹한 뒤, 라이브 셰이더를 편집한 뒤, 셰이더 캐시 종료). */
         void clear() SW_EXCLUDES_LOCK( _mutex );
         /**

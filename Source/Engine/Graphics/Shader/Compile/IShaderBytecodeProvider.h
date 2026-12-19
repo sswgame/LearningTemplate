@@ -8,6 +8,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
@@ -33,8 +36,11 @@ namespace sw
          * @details @p desc 는 지금 요청이다 — 그 엔진 설정 사본(`ShaderCompileDesc::_enginePolicy`)이 판정에 들어 설정이 바뀌면 옛 항목이 빗나간다. 로드 워커에서 불려 설정을 직접 읽지 않는다.
          */
         [[nodiscard]] virtual bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const = 0;
-        /** @brief 요청 @p desc 의 바인딩 리플렉션을 구합니다. 바이트코드와 같은 출처다(섞으면 레이아웃과 바이트코드가 어긋난다). */
-        [[nodiscard]] virtual bool getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const = 0;
+        /**
+         * @brief 요청 @p desc 의 바인딩 리플렉션을 구합니다. 바이트코드와 같은 출처다(섞으면 레이아웃과 바이트코드가 어긋난다). 못 구하면 nullptr 입니다.
+         * @details 공급자가 든 한 벌을 나눠 준다(조회마다 베끼지 않는다). 고쳐 써야 하는 쪽만 사본을 뜬다.
+         */
+        [[nodiscard]] virtual shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const = 0;
     };
 
     /**
@@ -45,9 +51,9 @@ namespace sw
     class CookedShaderBytecodeProvider final : public IShaderBytecodeProvider
     {
     public:
-        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override;
-        [[nodiscard]] bool                isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override;
-        [[nodiscard]] bool                getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override;
+        [[nodiscard]] ShaderCompileResult                    load( const ShaderCompileDesc& desc ) const override;
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override;
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override;
     };
 
     /**
@@ -61,12 +67,18 @@ namespace sw
         /** @brief @p bDebugCodegen 은 기동에서 뜬 디버그 코드젠 깃발입니다(`ShaderCacheSubsystem::isLiveDebugCodegen`) — 컴파일 워커가 진단 정책을 직접 읽지 않는다. */
         explicit LiveShaderBytecodeProvider( bool bDebugCodegen );
         ~LiveShaderBytecodeProvider() override;
-        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override;
-        [[nodiscard]] bool                isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override;
-        [[nodiscard]] bool                getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override;
+        [[nodiscard]] ShaderCompileResult                    load( const ShaderCompileDesc& desc ) const override;
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override;
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override;
 
     private:
-        unique_ptr<ShaderCompileClaims> _pClaims;       ///< 글이 같은 요청이 동시에 오면 한 스레드만 컴파일한다(여러 로드 워커가 부른다)
-        uint8                           _bDebugCodegen; ///< 실시간 컴파일의 디버그 코드젠(만들 때 받은 사본)
+        unique_ptr<ShaderCompileClaims> _pClaims; ///< 글이 같은 요청이 동시에 오면 한 스레드만 컴파일한다(여러 로드 워커가 부른다)
+        mutable mutex                   _reflectionMutex;
+        /**
+         * @brief 바이트코드 해시(`CookRecord::_outputHash`) → 그 바이트코드의 리플렉션입니다. 머티리얼마다 같은 셰이더를 다시 리플렉션하지 않는다.
+         * @details 바이트 내용으로 찾으므로 소스를 고쳐 다시 컴파일하면 다른 칸을 본다(낡은 값을 줄 길이 없다). 백엔드마다 바이트코드가 달라 형식은 키에 넣지 않는다.
+         */
+        mutable unordered_map<uint64, shared_ptr<const ShaderReflectionData>> _mapReflectionByBytecode SW_GUARDED_BY( _reflectionMutex );
+        uint8                                                                                          _bDebugCodegen; ///< 실시간 컴파일의 디버그 코드젠(만들 때 받은 사본)
     };
 } // namespace sw

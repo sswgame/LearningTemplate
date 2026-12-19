@@ -169,6 +169,15 @@ SW_TEST_CASE( DataInheritanceTest, TextWithoutBaseIsUntouched )
     SW_EXPECT_EQUAL( string( "x.xml" ), DataInheritance::findBasePath( "<Doc _base=\"x.xml\" />" ) );
 }
 
+/** @brief [DataInheritanceTest] 부모는 루트 시작 태그에서만 읽는다 — 선언 · 주석을 건너뛰고, 따옴표 안의 `>` 는 태그 끝이 아니며, 자식 원소의 `_base` 는 부모가 아니다 */
+SW_TEST_CASE( DataInheritanceTest, BasePathComesFromRootStartTag )
+{
+    SW_EXPECT_EQUAL( string( "x.xml" ), DataInheritance::findBasePath( "<?xml version=\"1.0\"?>\n<!-- <Doc _base=\"no.xml\"> -->\n<Doc note=\"a>b\" _base=\"x.xml\"><Item/></Doc>" ) );
+    SW_EXPECT_EQUAL( string( "y.xml" ), DataInheritance::findBasePath( "<Doc _base='y.xml'>\n  <Item _base=\"child.xml\" />\n</Doc>" ) );
+    SW_EXPECT_TRUE( DataInheritance::findBasePath( "<Doc>\n  <Item _base=\"child.xml\" />\n</Doc>" ).empty() );
+    SW_EXPECT_TRUE( DataInheritance::findBasePath( "<Doc _base=\"x.xml\"" ).empty() ); // 시작 태그가 닫히지 않았다
+}
+
 /** @brief [DataInheritanceTest] 순환은 오류다 */
 SW_TEST_CASE( DataInheritanceTest, CycleIsAnError )
 {

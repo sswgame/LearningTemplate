@@ -155,7 +155,7 @@ namespace sw
         }
     }
 
-    ShaderCompileResult RHIShaderRequest::compile( const ShaderCompileDesc& desc )
+    shared_ptr<const ShaderCompileResult> RHIShaderRequest::compile( const ShaderCompileDesc& desc )
     {
         return engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( desc );
     }
@@ -179,8 +179,8 @@ namespace sw
             // 붙는 스테이지는 listStages 하나가 정하고, 컴파일 결과는 같은 스테이지의 칸에 싣는다.
             for ( ShaderCompileDesc* pStage : request.listStages() )
             {
-                ShaderCompileResult result = compile( *pStage );
-                if ( result._bSuccess == false )
+                const shared_ptr<const ShaderCompileResult> pResult = compile( *pStage );
+                if ( pResult->_bSuccess == false )
                 {
                     const utf8* const pStageTag  = ShaderStageInfo::find( pStage->_stage )._pTag;
                     const bool        bMainStage = pStage->_stage == ShaderStage::Vertex || pStage->_stage == ShaderStage::Pixel;
@@ -190,19 +190,19 @@ namespace sw
                         SW_LOG_ERROR_ID( "RHI.PipelineOptionalStageCompileFailed", "createPipelineState: optional stage %# compile failed '%#'", pStageTag, desc._vertexShaderPath );
                     return false;
                 }
-                RHIShaderRequestInternal::getOutputStage( outStages, pStage->_stage ) = RHICompiledShaderStage{ std::move( result._bytecode ), pStage->_entryPoint };
+                RHIShaderRequestInternal::getOutputStage( outStages, pStage->_stage ) = RHICompiledShaderStage{ pResult->_bytecode, pStage->_entryPoint }; // 스테이지가 바이트를 가져간다 — 캐시의 한 벌에서 한 번만 베낀다
             }
             // 정점 리플렉션이 실패하면 끊는다 — 빈 결과로 물러나면 속성 마스크가 0 이라 정점 입력 없는 PSO 가 조용히 선다.
             // 리플렉션의 출처는 바이트코드와 같다(쿠킹본 정책은 매니페스트 — 배포본에는 DXIL 리플렉터(`dxcompiler.dll`)가 없다).
-            ShaderReflectionData reflected{};
-            if ( engine::getSubsystem<ShaderCacheSubsystem>().getReflection( request._vertex, reflected ) == false )
+            const shared_ptr<const ShaderReflectionData> pReflected = engine::getSubsystem<ShaderCacheSubsystem>().acquireReflection( request._vertex );
+            if ( pReflected == nullptr )
             {
                 SW_LOG_ERROR_ID( "RHI.PipelineVertexReflectionFailed", "createPipelineState: vertex shader reflection failed '%#'", desc._vertexShaderPath );
                 return false;
             }
-            outStages._consumedAttributeMask     = computeConsumedVertexAttributeMask( reflected );
+            outStages._consumedAttributeMask     = computeConsumedVertexAttributeMask( *pReflected );
             outStages._vertexSlotMask            = toVertexSlotMask( outStages._consumedAttributeMask );
-            outStages._vertex._rootConstantBytes = reflected.findRootConstantBytes();
+            outStages._vertex._rootConstantBytes = pReflected->findRootConstantBytes();
             for ( RHICompiledShaderStage* pStage : { &outStages._vertex, &outStages._pixel, &outStages._geometry, &outStages._hull, &outStages._domain } )
             {
                 RHIShaderRequestInternal::recordRequiredFeatures( *pStage, targetFormat );
@@ -223,23 +223,23 @@ namespace sw
 
     bool RHIShaderRequest::buildComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat, RHICompiledShaderStage& outStage )
     {
-        const ShaderCompileDesc csDesc   = resolveCompute( shaderPath, entryPoint, listDefine, targetFormat );
-        ShaderCompileResult     csResult = compile( csDesc );
-        if ( csResult._bSuccess == false || csResult._bytecode.empty() )
+        const ShaderCompileDesc                     csDesc    = resolveCompute( shaderPath, entryPoint, listDefine, targetFormat );
+        const shared_ptr<const ShaderCompileResult> pCSResult = compile( csDesc );
+        if ( pCSResult->_bSuccess == false || pCSResult->_bytecode.empty() )
         {
             SW_LOG_ERROR_ID( "RHI.ComputeShaderCompileFailed", "createComputePipelineState: compute shader compile failed '%#'", shaderPath );
             return false;
         }
         // 스레드 그룹 크기는 셰이더가 정본이다 — 공급자(쿠킹 매니페스트 · 실행 중 리플렉션)에서 받고, 못 읽으면 PSO 를 만들지 않는다(그룹 수를 짐작하지 않는다).
-        ShaderReflectionData reflection;
-        if ( engine::getSubsystem<ShaderCacheSubsystem>().getReflection( csDesc, reflection ) == false || reflection._groupSize.isValid() == false )
+        const shared_ptr<const ShaderReflectionData> pReflection = engine::getSubsystem<ShaderCacheSubsystem>().acquireReflection( csDesc );
+        if ( pReflection == nullptr || pReflection->_groupSize.isValid() == false )
         {
             SW_LOG_ERROR_ID( "RHI.ComputeReflectionFailed", "createComputePipelineState: compute shader '%#' [%#] has no thread group size in its reflection", shaderPath, csDesc._entryPoint.c_str() );
             return false;
         }
-        outStage                    = RHICompiledShaderStage{ std::move( csResult._bytecode ), csDesc._entryPoint, reflection._groupSize };
-        outStage._groupSharedBytes  = reflection._groupSharedBytes;
-        outStage._rootConstantBytes = reflection.findRootConstantBytes();
+        outStage                    = RHICompiledShaderStage{ pCSResult->_bytecode, csDesc._entryPoint, pReflection->_groupSize };
+        outStage._groupSharedBytes  = pReflection->_groupSharedBytes;
+        outStage._rootConstantBytes = pReflection->findRootConstantBytes();
         RHIShaderRequestInternal::recordRequiredFeatures( outStage, targetFormat );
         return true;
     }

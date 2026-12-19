@@ -291,14 +291,15 @@ namespace sw
         {
             if ( MaterialPacking::isTextureType( prop._type ) == false )
                 continue;
-            const uint32 ordinal = nextOrdinal++;
+            const uint32        ordinal  = nextOrdinal++;
+            const hashed_string propName = hashed_string( prop._name.c_str() ); // 칸 · 검사 · 덮어쓰기가 같은 이름을 쓴다 — 한 번만 intern 한다
             if ( prop._assetPath.empty() )
             {
-                slotAt( ordinal ) = TextureSlot{ hashed_string( prop._name.c_str() ) }; // 빈 칸도 자리를 가진다 — 인스턴스가 이 서수로 덮어쓴다
+                slotAt( ordinal ) = TextureSlot{ propName }; // 빈 칸도 자리를 가진다 — 인스턴스가 이 서수로 덮어쓴다
                 // 텍스처가 붙지 않은 필드는 머티리얼 데이터에 kInvalidDescriptorIndex 로 실려 셰이더로 간다(`BindlessIndexCheck::TraceAbsent` 면 자리를 남긴다).
                 IBindlessIndexValidator* const pValidator = pRHI->findBindlessIndexValidator();
                 if ( pValidator != nullptr && pValidator->isEnabled() )
-                    pValidator->recordAbsent( hashed_string( _desc._name.c_str() ), hashed_string( prop._name.c_str() ), 0 ); // 수준은 검사가 정하고 자리마다 한 번만 남긴다
+                    pValidator->recordAbsent( hashed_string( _desc._name.c_str() ), propName, 0 ); // 수준은 검사가 정하고 자리마다 한 번만 남긴다
                 continue;
             }
             // 읽기가 칸 수를 넘는 머티리얼을 거절했다(`Material.TooManyTextures`). 읽은 뒤 프로퍼티를 더한 길(에디터)도 흰색으로 그리지 않고 초기화가 진다.
@@ -336,8 +337,8 @@ namespace sw
             const Texture2D* const pLoadedTexture = load.isValid() && borrowedPath.empty() ? load.getOperation()->getTexture() : nullptr;
             if ( Texture2D::isAwaitingColorSpace( prop._assetPath, pLoadedTexture ) )
                 _bAwaitingColorSpace = SW_TRUE;
-            slotAt( ordinal ) = TextureSlot{ hashed_string( prop._name.c_str() ), srv, prop._assetPath, std::move( load ), std::move( borrowedPath ) };
-            setTextureParameter( hashed_string( prop._name.c_str() ), Texture2D::getMaterialTextureIndex( *pRHI, srv, ordinal, pLoadedTexture ) );
+            slotAt( ordinal ) = TextureSlot{ propName, srv, prop._assetPath, std::move( load ), std::move( borrowedPath ) };
+            setTextureParameter( propName, Texture2D::getMaterialTextureIndex( *pRHI, srv, ordinal, pLoadedTexture ) );
         }
         MaterialCache* const pCache = MaterialCache::findBound();
         if ( _bAwaitingColorSpace != SW_FALSE && pCache != nullptr )
@@ -567,14 +568,14 @@ namespace sw
         _shaderLayoutBackend         = backend;
         _shaderLayoutCacheGeneration = inputs._shaderReflectionGeneration;
 
-        ShaderReflectionData reflection{};
-        if ( reflectMaterialSchema( backend, reflection ) == false )
+        const shared_ptr<const ShaderReflectionData> pReflection = reflectMaterialSchema( backend );
+        if ( pReflection == nullptr )
         {
             SW_LOG_ERROR_ID( "Material.ShaderReflectionMaterialNot", "Shader reflection for material '%#' not found ('%#') - clearing the bytes and not uploading.", _desc._name.c_str(), _desc._shaderPath.c_str() );
             discardBytesAfterLayoutError();
             return false;
         }
-        const bool bAllPacked = syncPropertiesFromReflection( reflection );
+        const bool bAllPacked = syncPropertiesFromReflection( *pReflection );
         return bAllPacked && _elementStride != 0;
     }
 
@@ -583,7 +584,7 @@ namespace sw
         return { MaterialPermutation::makeTextureCountDefine( getTextureSlotCount() ) };
     }
 
-    bool Material::reflectMaterialSchema( RHIBackend targetFormat, ShaderReflectionData& outReflection ) const
+    shared_ptr<const ShaderReflectionData> Material::reflectMaterialSchema( RHIBackend targetFormat ) const
     {
         ShaderCompileDesc desc{};
         desc._source       = ShaderSourceID{ _desc._shaderPath };
@@ -591,21 +592,22 @@ namespace sw
         desc._stage        = ShaderStage::Pixel;
         desc._targetFormat = targetFormat;
         ShaderMacroDefine::appendParsed( getShaderLayoutDefines(), desc._listDefine );
-        ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
-        if ( shaderCache.getReflection( desc, outReflection ) == false )
-            return false;
+        ShaderCacheSubsystem&                  shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
+        shared_ptr<const ShaderReflectionData> pReflection = shaderCache.acquireReflection( desc );
+        if ( pReflection == nullptr )
+            return nullptr;
         // 머티리얼을 정점 셰이더만 읽는 셰이더(바람에 흔드는 식생 · 파도를 옮기는 물)는 픽셀 스테이지에 스키마가 없다 — 정점 스테이지에서 찾는다.
         // 두 스테이지가 함께 읽는 셰이더는 GL(ARB_gl_spirv)이 링크를 거절하므로 스키마는 한 스테이지에만 있다.
-        if ( hasMaterialSchema( outReflection ) == false )
+        if ( hasMaterialSchema( *pReflection ) == false )
         {
-            ShaderCompileDesc    vertexDesc = desc;
-            ShaderReflectionData vertexReflection{};
-            vertexDesc._entryPoint = ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint;
-            vertexDesc._stage      = ShaderStage::Vertex;
-            if ( shaderCache.getReflection( vertexDesc, vertexReflection ) && hasMaterialSchema( vertexReflection ) )
-                outReflection = std::move( vertexReflection );
+            ShaderCompileDesc vertexDesc                             = desc;
+            vertexDesc._entryPoint                                   = ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint;
+            vertexDesc._stage                                        = ShaderStage::Vertex;
+            shared_ptr<const ShaderReflectionData> pVertexReflection = shaderCache.acquireReflection( vertexDesc );
+            if ( pVertexReflection != nullptr && hasMaterialSchema( *pVertexReflection ) )
+                return pVertexReflection;
         }
-        return true;
+        return pReflection;
     }
 
     bool Material::isShaderLayoutSynced( RHIBackend backend, const MaterialRenderInputs& inputs ) const

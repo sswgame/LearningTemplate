@@ -35,6 +35,56 @@ namespace sw
     {
         struct DataInheritanceInternal
         {
+            /**
+             * @brief 루트 원소의 시작 태그를 닫는 `>`(빈 원소면 `/>`) 앞까지 돌려줍니다. 앞의 선언(`<?…?>`) · 주석 · `<!…>` 는 건너뜁니다. 태그가 닫히지 않으면 빈 값입니다.
+             * @details 따옴표 안의 `>` 는 속성 값이라 세지 않는다.
+             */
+            static optional<string_view> findRootStartTag( string_view text )
+            {
+                size_t offset = 0;
+                for ( ;; )
+                {
+                    offset = text.find( '<', offset );
+                    if ( offset == string_view::npos )
+                        return nullopt;
+                    const string_view rest = text.substr( offset );
+                    if ( StringUtil::startsWith( rest, "<?" ) || StringUtil::startsWith( rest, "<!" ) )
+                    {
+                        string_view closing = ">";
+                        if ( StringUtil::startsWith( rest, "<!--" ) )
+                            closing = "-->";
+                        else if ( StringUtil::startsWith( rest, "<?" ) )
+                            closing = "?>";
+                        const size_t end = text.find( closing, offset + 2 );
+                        if ( end == string_view::npos )
+                            return nullopt;
+                        offset = end + closing.size();
+                        continue;
+                    }
+                    utf8 quote = 0;
+                    for ( size_t index = offset + 1; index < text.size(); ++index )
+                    {
+                        const utf8 character = text[index];
+                        if ( quote != 0 )
+                        {
+                            if ( character == quote )
+                                quote = 0;
+                            continue;
+                        }
+                        if ( character == '"' || character == '\'' )
+                        {
+                            quote = character;
+                            continue;
+                        }
+                        if ( character != '>' )
+                            continue;
+                        const size_t end = text[index - 1] == '/' ? index - 1 : index;
+                        return text.substr( offset, end - offset );
+                    }
+                    return nullopt;
+                }
+            }
+
             /** @brief 부모의 조건 원소 다음에 자식의 조건 원소를 붙입니다 — 조건은 바꾸지 않고 쌓는다(합친 결과에서 위에서 아래로 얹는다). */
             static void appendWhenElements( const XMLNode& parent, const XMLNode& child, const XMLNode& out )
             {
@@ -747,8 +797,15 @@ namespace sw
             return {};
         if ( isLikelyXMLText( text ) == false )
             return {};
+        // 루트 시작 태그만 푼다. 문서 전체를 풀면 부모를 가진 파일 하나를 읽는 동안 같은 글을 서너 번 다시 푼다(부르는 쪽 · 합치기 앞 · 사슬 모으기).
+        // 본문이 깨진 문서는 뒤의 전체 파싱이 오류로 멈춘다.
+        const optional<string_view> rootTag = DataInheritanceInternal::findRootStartTag( text );
+        if ( rootTag.has_value() == false )
+            return {};
+        string tagText{ *rootTag };
+        tagText += "/>";
         XMLDocument doc;
-        if ( doc.parse( text ) == false )
+        if ( doc.parse( tagText ) == false )
             return {};
         return resolveBaseText( doc.getRoot().getAttributeText( kBaseAttribute ) );
     }

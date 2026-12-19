@@ -73,8 +73,11 @@ namespace sw
         /** @brief 이 항목을 만든 컴파일 요청. 수동 리로드가 이것으로 다시 컴파일합니다. */
         ShaderCompileDesc _desc;
         uint64            _replaceSerial{ 0 }; ///< 재컴파일이 이 항목을 바꾼 번호입니다(`ShaderCacheSubsystem::replaceCompiled`). 로드가 넣은 항목은 0.
-        /** @brief 컴파일 결과입니다. 지금도 맞는지는 공급자가 본다(`IShaderBytecodeProvider::isCurrent` — 실행 중 컴파일은 결과의 쿠킹 기록으로). */
-        ShaderCompileResult _result;
+        /**
+         * @brief 컴파일 결과입니다(늘 있다). 지금도 맞는지는 공급자가 본다(`IShaderBytecodeProvider::isCurrent` — 실행 중 컴파일은 결과의 쿠킹 기록으로).
+         * @details 한 벌을 메모리 적중 · 로드 작업 · 부른 쪽이 함께 든다. 값으로 들면 적중마다 바이트코드를 세 번 베꼈다(항목 꺼내기 · 로드 작업 · 반환).
+         */
+        shared_ptr<const ShaderCompileResult> _pResult;
     };
 
     /** @brief 이전 성공 판이 없는 컴파일 실패에 사람이 고른 일입니다(`ShaderCacheSubsystem::registerCompileRetryDialog`). */
@@ -133,13 +136,17 @@ namespace sw
          *        컴파일합니다(엔진 태스크가 없으면 이 자리에서). PSO 를 만들기 전에 미리 데워 둘 때 씁니다.
          */
         ShaderHandle request( const ShaderCompileDesc& desc );
-        /** @brief 캐시에 있으면 반환하고, 없거나 소스가 바뀌었으면 컴파일한 뒤 캐시합니다. `request` 와 같은 로드 작업을 기다립니다(새 로드는 이 자리에서). */
-        ShaderCompileResult getOrCompile( const ShaderCompileDesc& desc );
+        /**
+         * @brief 캐시에 있으면 반환하고, 없거나 소스가 바뀌었으면 컴파일한 뒤 캐시합니다. 메모리 적중은 로드 작업 없이 이 자리에서 답하고, 아니면 `request` 와 같은 로드 작업을 기다립니다(새 로드는 이 자리에서).
+         * @return 캐시가 든 한 벌입니다(늘 있다, 실패하면 오류 글을 담은 결과). 바이트를 가져가야 하는 쪽만 사본을 뜬다.
+         */
+        shared_ptr<const ShaderCompileResult> getOrCompile( const ShaderCompileDesc& desc );
         /**
          * @brief 요청 @p desc 의 바인딩 리플렉션을 구합니다. 쿠킹본 정책은 쿠킹된 매니페스트, 소스 정책은 이 캐시가 얻은 바이트코드에서 만든다(공급자가 정한다).
          * @details 매니페스트와 바이트코드는 같은 출처여야 한다 — 섞으면 레이아웃과 바이트코드가 어긋난다. 머티리얼 스키마와 바인딩 레이아웃이 이 하나로 구한다.
+         *          공급자가 든 한 벌을 나눠 준다(복사하지 않는다). 못 구하면 nullptr 입니다.
          */
-        [[nodiscard]] bool getReflection( const ShaderCompileDesc& desc, ShaderReflectionData& outReflection );
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( const ShaderCompileDesc& desc );
         /** @brief 컴파일 캐시를 비웁니다. */
         void clearCache();
 
@@ -220,8 +227,10 @@ namespace sw
         static string makeCacheKey( const ShaderCompileDesc& desc );
         /** @brief `request` 와 `getOrCompile` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(`ExecutionPlacement`). */
         ShaderHandle requestWith( const ShaderCompileDesc& desc, ExecutionPlacement placement );
+        /** @brief @p desc 에 엔진 설정 사본(`_enginePolicy`)을 실은 사본입니다(이미 실렸으면 그대로). 로드 작업과 메모리 적중 판정이 같은 설정으로 본다. */
+        ShaderCompileDesc makeLoadDescLocked( const ShaderCompileDesc& desc ) const SW_REQUIRES_LOCK( _mutexCache );
         /** @brief 로드 단계 본문입니다 — 인메모리 캐시 다음, 쿠킹본 정책은 팩의 쿠킹본만, 소스 정책은 컴파일(셰이더 DDC 를 먼저 본다)입니다(이 스레드). */
-        ShaderCompileResult loadOrCompile( const ShaderCompileDesc& desc, const string& cacheKey, uint64 replaceCountAtStart );
+        shared_ptr<const ShaderCompileResult> loadOrCompile( const ShaderCompileDesc& desc, const string& cacheKey, uint64 replaceCountAtStart );
         /** @brief 실패 @p failed 를 걸린 창에 묻고, 다시 컴파일을 고를 때마다 @p provider 로 다시 얻습니다. 창이 없거나 건너뛰면 마지막 실패를 돌려준다. */
         ShaderCompileResult retryFailedCompile( const IShaderBytecodeProvider& provider, const ShaderCompileDesc& desc, const string& cacheKey, ShaderCompileResult failed );
         /** @brief 기동 때 고른 공급자입니다. 초기화 전에 부르면 멈춘다. */

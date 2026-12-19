@@ -59,21 +59,21 @@ namespace sw::test
                 result._bSuccess = true;
                 return result;
             }
-            [[nodiscard]] bool isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
-            [[nodiscard]] bool getReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override
+            [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
+            [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& desc ) const override
             {
-                outReflection = ShaderReflectionData{};
+                shared_ptr<ShaderReflectionData> pReflection = sw::make_shared<ShaderReflectionData>();
                 if ( desc._stage == ShaderStage::Vertex )
                 {
                     ShaderVertexInputInfo input{};
                     input._semantic = "POSITION";
-                    outReflection._listVertexInput.push_back( input );
-                    return true;
+                    pReflection->_listVertexInput.push_back( input );
+                    return pReflection;
                 }
                 if ( desc._stage != ShaderStage::Compute )
-                    return false;
-                outReflection._groupSize = RHIThreadGroupSize{ 1, 1, 1 };
-                return true;
+                    return nullptr;
+                pReflection->_groupSize = RHIThreadGroupSize{ 1, 1, 1 };
+                return pReflection;
             }
         };
 

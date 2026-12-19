@@ -42,5 +42,34 @@ namespace sw::test
             std::memcpy( bytes.data(), _listWord.data(), bytes.size() );
             return bytes;
         }
+
+        /** @brief `cbuffer Params { float4x3 world; float3 tint; }`(binding 2, set 1)을 담은 모듈입니다. 행렬은 DXC 처럼 float3 열 4 개다. */
+        static SPIRVTestBuilder makeConstantBufferModule()
+        {
+            enum : uint32
+            {
+                kFloat = 1,
+                kFloat3,
+                kMatrix,
+                kBlock,
+                kPointer,
+                kVariable
+            };
+            SPIRVTestBuilder builder;
+            builder.addName( SPIRVOp::Name, { kVariable }, "Params" );
+            builder.addName( SPIRVOp::MemberName, { kBlock, 0 }, "world" );
+            builder.addName( SPIRVOp::MemberName, { kBlock, 1 }, "tint" );
+            builder.add( SPIRVOp::Decorate, { kVariable, static_cast<uint32>( SPIRVDecoration::Binding ), 2 } );
+            builder.add( SPIRVOp::Decorate, { kVariable, static_cast<uint32>( SPIRVDecoration::DescriptorSet ), 1 } );
+            builder.add( SPIRVOp::MemberDecorate, { kBlock, 0, static_cast<uint32>( SPIRVDecoration::Offset ), 0 } );
+            builder.add( SPIRVOp::MemberDecorate, { kBlock, 1, static_cast<uint32>( SPIRVDecoration::Offset ), 64 } );
+            builder.add( SPIRVOp::TypeFloat, { kFloat, 32 } );
+            builder.add( SPIRVOp::TypeVector, { kFloat3, kFloat, 3 } );
+            builder.add( SPIRVOp::TypeMatrix, { kMatrix, kFloat3, 4 } );
+            builder.add( SPIRVOp::TypeStruct, { kBlock, kMatrix, kFloat3 } );
+            builder.add( SPIRVOp::TypePointer, { kPointer, static_cast<uint32>( SPIRVStorageClass::Uniform ), kBlock } );
+            builder.add( SPIRVOp::Variable, { kPointer, kVariable, static_cast<uint32>( SPIRVStorageClass::Uniform ) } );
+            return builder;
+        }
     };
 } // namespace sw::test
