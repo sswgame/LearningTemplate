@@ -160,7 +160,7 @@ namespace sw
         const optional<uint32> stride = NetClock::computeStride( _net._netTickInterval );
         if ( stride.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Hub.PawnTickIntervalNotMultiple", "[Hub] pawn replication tick interval %# s is not a multiple of the server tick (%# s) - pawns stay local", getTickDeltaTime(), NetClock::kTickStep );
+            SW_LOG_ERROR_ID( "Hub.PawnTickIntervalNotMultiple", "[Hub] pawn replication tick interval %# s is not a multiple of the server tick (%# s) - pawns stay local", _net.getTickDeltaTime(), NetClock::kTickStep );
             return;
         }
         _stride              = *stride;
@@ -185,7 +185,7 @@ namespace sw
         CharacterControllerComponent* pController = pLocal != nullptr ? pLocal->getComponent<CharacterControllerComponent>() : nullptr;
         if ( pController != nullptr )
             _localBodySuspension = pController->suspend();
-        SW_LOG_INFO_ID( "Hub.PawnReplicationStarted", "[Hub] a server-authoritative pawn stands for each connected account (%# Hz)", MathUtil::roundToInt<int32>( 1.0f / getTickDeltaTime() ) );
+        SW_LOG_INFO_ID( "Hub.PawnReplicationStarted", "[Hub] a server-authoritative pawn stands for each connected account (%# Hz)", MathUtil::roundToInt<int32>( 1.0f / _net.getTickDeltaTime() ) );
     }
 
     void HubPawnReplicationComponent::stopRole( GameObjectManager& manager )
@@ -353,7 +353,7 @@ namespace sw
             if ( pRemote != nullptr )
                 pRemote->receiveIntent( inputTick, bOwnPawn ? input._intent : input._intent.makeLookOnly() );                                        // 상호작용(타기 · 내리기)은 이 의도로 서버의 폰이 한다
             state = simulateTick( manager, hub, *pObject, state, input, pawn._avatarID, CharacterMotionPass::Live, std::move( previousFloorTick ) ); // 바닥은 앞 명령의 바닥 틱에서 싣는다
-            if ( hub.findServer()->moveAvatar( pawn._avatarID, Internal::getPosition( state ), StepSeconds{ getTickDeltaTime() }, state._mountNumber != 0 ) == HubActionResult::Ok )
+            if ( hub.findServer()->moveAvatar( pawn._avatarID, Internal::getPosition( state ), StepSeconds{ _net.getTickDeltaTime() }, state._mountNumber != 0 ) == HubActionResult::Ok )
             {
                 pawn._acceptedPosition = Internal::getPosition( state );
             }
@@ -499,7 +499,7 @@ namespace sw
         _predictedPawn.resetPrediction();
         _previousPosition = AbsolutePosition{ manager.getWorldOrigin().toAbsolute( pController->getMotionState()._position ) };
         _localAvatarID    = avatarID; // 입력 틱은 이어 센다 — 줄이면 서버의 입력 창이 낡은 틱으로 본다
-        SW_LOG_INFO_ID( "Hub.PawnPredicted", "[Hub] this client predicts the pawn of avatar %# (%# Hz)", avatarID, MathUtil::roundToInt<int32>( 1.0f / getTickDeltaTime() ) );
+        SW_LOG_INFO_ID( "Hub.PawnPredicted", "[Hub] this client predicts the pawn of avatar %# (%# Hz)", avatarID, MathUtil::roundToInt<int32>( 1.0f / _net.getTickDeltaTime() ) );
         return true;
     }
 
@@ -721,13 +721,13 @@ namespace sw
         {
             const MountMovementComponent* const pMount = findMount( manager, state._mountNumber );
             if ( pMount != nullptr )
-                next._ride = pMount->simulate( local._ride, intent, getTickDeltaTime() );
+                next._ride = pMount->simulate( local._ride, intent, _net.getTickDeltaTime() );
         }
         else
         {
             CharacterMovementComponent* const pMovement = pawnObject.getComponent<CharacterMovementComponent>();
             if ( pMovement != nullptr )
-                next._walk = pMovement->simulate( local._walk, intent, getTickDeltaTime(), pass );
+                next._walk = pMovement->simulate( local._walk, intent, _net.getTickDeltaTime(), pass );
         }
         next                  = toAbsoluteState( origin, next );
         float3& movedPosition = bRiding ? next._ride._position : next._walk._motion._position;
