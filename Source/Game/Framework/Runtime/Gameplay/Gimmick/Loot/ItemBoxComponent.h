@@ -1,6 +1,6 @@
 /**
  * @file ItemBoxComponent.h
- * @brief 닿은 것 · 상호작용한 것에 시드를 고정한 가중치 뽑기로 아이템을 주고 다시 나타나는 아이템 상자입니다(보물 상자 · 낚시터도 이것이다).
+ * @brief 닿은 것 · 상호작용한 것에 시드를 고정한 가중치 뽑기로 아이템을 주고 다시 나타나는 아이템 상자입니다(보물 상자 · 낚시터 · 채집 지점도 이것이다).
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Serialization/Reference/CatalogKey.h"
@@ -50,6 +51,8 @@ namespace sw
      * @class ItemBoxComponent
      * @brief 들어온 것(`TriggerComponent`: 겹침 또는 거리) · 상호작용을 끝낸 것(둘 다 활성자 태그로 거름)이 받을 가방(`IItemReceiver`)에 후보 중 가중치로 뽑은 아이템을 넣고(`GimmickUtil::giveItem`), `_respawnDelay` 뒤에 다시 열립니다.
      * @details 보물 상자는 `_openBy = Use` · `_maxOpenCount = 1` · `_bHideWhenOpened = false`(연 채 남는다), 낚시터는 `Use` · `_respawnDelay = 0`(늘 있다)이다. 쓸 수 없는 동안 상호작용도 끈다.
+     *          채집 지점(약초 · 광맥 · 나무)은 `Use` 에 `_openCountPerRespawn`(다시 나타날 때까지 열 수 있는 횟수)을 준다. 나무는 `_fallDuration` 동안 마지막에 연 쪽의 반대로
+     *          밑동(오브젝트 원점)을 축으로 쓰러진 뒤 사라진다. 쓰러지는 각은 시간의 제곱이고(무너지는 것처럼 빨라진다), 다시 나타나는 시간은 다 쓰러진 뒤부터 센다.
      *          뽑기는 시드(`_seed`)와 지금까지 연 횟수로 정한다. 같은 순서로 열면 같은 아이템이 나오므로 리플레이와 롤백에 쓸 수 있다. 순위 가중치 같은 게임 규칙은
      *          게임의 아이템 규칙(카트 경기 `KartRace` 의 아이템)이 자기 상자로 정한다.
      */
@@ -70,10 +73,6 @@ namespace sw
         void stepOnce();
         /** @brief @p target 에게 엽니다. 겹침 · 상호작용 완료가 부릅니다. 비어 있거나(숨은 동안) 받을 가방이 없거나 차면 열지 않고 무효 이름을 반환합니다. 게임 스레드(틱 밖)에서 부릅니다. */
         hashed_string open( const GameObject& target );
-        void          setChoices( const vector<ItemBoxChoice>& listChoice ) { _listChoice = listChoice; }
-
-        void setMaxOpenCount( int32 maxOpenCount ) { _maxOpenCount = maxOpenCount; }
-        void setOpenBy( ItemBoxOpenBy openBy ) { _openBy = openBy; }
 
         bool  isAvailable() const { return _respawnStepsLeft <= 0 && ( _maxOpenCount <= 0 || _openCount < _maxOpenCount ); }
         int32 getOpenCount() const { return _openCount; }
@@ -85,6 +84,10 @@ namespace sw
     private:
         /** @brief 같은 오브젝트의 상호작용을 끝낸 쪽(활성자 태그로 거름)에게 엽니다. */
         void handleUsed( const GameObject& user );
+        /** @brief 다 쓴 몸을 숨깁니다. `_fallDuration` 이 있으면 @p opener 의 반대쪽으로 쓰러지기를 시작하고, 다 쓰러지면 `stepOnce` 가 숨깁니다. */
+        void hideBody( GameObject& owner, const GameObject& opener );
+        /** @brief 쓰러진 정도(0 = 서 있음, 1 = 누움)를 트랜스폼에 씁니다. */
+        void applyFall( float32 amount );
 
     private:
         Subscription _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)
@@ -98,11 +101,23 @@ namespace sw
         vector<ItemBoxChoice> _listChoice{};
         PROPERTY( Category = "Item Box", DisplayName = "Respawn Delay", Min = 0.0, Units = s )
         Duration _respawnDelay;
+        PROPERTY( Category = "Item Box", DisplayName = "Open Count Per Respawn", Min = 1, Tooltip = "How many times it opens before it hides and respawns (a gathering node's uses)" )
+        int32 _openCountPerRespawn{ 1 };
+        PROPERTY( Category = "Item Box", DisplayName = "Fall Duration", Min = 0.0, Tooltip = "Topple away from the last opener over this time before it hides (a felled tree); 0 = hide at once", Units = s )
+        Duration _fallDuration{};
         PROPERTY( Category = "Item Box", DisplayName = "Seed" )
         uint32 _seed{ 1u };
         PROPERTY( RuntimeState, Category = "Item Box", DisplayName = "Open Count", Tooltip = "Runtime" )
         int32 _openCount{ 0 };
+        PROPERTY( RuntimeState, Category = "Item Box", DisplayName = "Cycle Open Count", Tooltip = "Opens since it last respawned (runtime)" )
+        int32 _cycleOpenCount{ 0 };
         PROPERTY( RuntimeState, Category = "Item Box", DisplayName = "Respawn Steps Left", Tooltip = "Runtime" )
         int32 _respawnStepsLeft{ 0 };
+        PROPERTY( RuntimeState, Category = "Item Box", DisplayName = "Fall Steps Left", Tooltip = "Runtime" )
+        int32 _fallStepsLeft{ 0 };
+        PROPERTY( RuntimeState, Category = "Item Box", DisplayName = "Fall Yaw", Tooltip = "Direction it falls toward (runtime)", Units = rad )
+        float32 _fallYaw{ 0.0f };
+        PROPERTY( RuntimeState, Category = "Item Box", DisplayName = "Standing Rotation", Tooltip = "Local rotation to stand up with again (runtime)", Units = rad )
+        float3 _standingRotation{};
     };
 } // namespace sw

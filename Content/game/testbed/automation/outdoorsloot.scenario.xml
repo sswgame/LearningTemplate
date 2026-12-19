@@ -58,10 +58,10 @@
 	<AdvanceSimulation frames="4"/>
 	<Tap slot="Key.E" hold="2"/>
 	<WaitUntil watch="Inventory.ItemCount" target="PlayerController" key="wood_log" equals="4" timeoutFrames="20"/>
-	<WaitUntil watch="Object.Property" target="Tree" key="GatheringNodeComponent._fallStepsLeft" atLeast="1" timeoutFrames="5"/> <!-- 쓰러지는 중 -->
-	<WaitUntil watch="Object.Property" target="Tree" key="GatheringNodeComponent._fallStepsLeft" equals="0" timeoutFrames="120"/>
-	<Expect watch="Object.Property" target="Tree" key="GatheringNodeComponent._usesTaken" equals="2"/>
-	<WaitUntil watch="Object.Property" target="Tree" key="GatheringNodeComponent._usesTaken" equals="0" timeoutFrames="240"/> <!-- 다시 섰다 -->
+	<WaitUntil watch="Object.Property" target="Tree" key="ItemBoxComponent._fallStepsLeft" atLeast="1" timeoutFrames="5"/> <!-- 쓰러지는 중 -->
+	<WaitUntil watch="Object.Property" target="Tree" key="ItemBoxComponent._fallStepsLeft" equals="0" timeoutFrames="120"/>
+	<Expect watch="Object.Property" target="Tree" key="ItemBoxComponent._cycleOpenCount" equals="2"/>
+	<WaitUntil watch="Object.Property" target="Tree" key="ItemBoxComponent._cycleOpenCount" equals="0" timeoutFrames="240"/> <!-- 다시 섰다 -->
 	<WaitUntil watch="Interaction.Focus" target="Player" is="Tree" timeoutFrames="20"/>
 
 	<!-- ④ 낚시 -->
