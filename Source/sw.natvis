@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <AutoVisualizer xmlns="http://schemas.microsoft.com/vstudio/debugger/natvis/2010">
 
+  <!--
+    컨테이너 항목은 자체 구현의 배치를 읽는다. `SW_ENABLE_STL_CONTAINER` 구성에서 array · vector(small_vector) · string · deque · map · set · unordered_map · unordered_set 은
+    std 형식 별칭이라 sw:: 이름이 맞지 않고 표준 라이브러리의 natvis 가 보인다.
+  -->
+
   <!-- sw::array<T, N> -->
   <Type Name="sw::array&lt;*,*&gt;">
     <DisplayString>{{ size={$T2} }}</DisplayString>
@@ -32,9 +37,7 @@
     </Expand>
   </Type>
 
-  <!-- 아래 항목은 자체 저장의 배치를 먼저 읽고, 칸 이름이 다르면(`SW_ENABLE_STL_CONTAINER` 의 std 저장을 멤버로 든 해시 컨테이너) Priority="Low" 항목으로 넘어간다. -->
-
-  <!-- sw::vector<T, Alloc> — 자체 구현(_pData · _size · _capacity). std 구성의 sw::vector · sw::string 은 std 형식이라 표준 라이브러리의 natvis 가 보이고 -->
+  <!-- sw::vector<T, Alloc>(small_vector 포함) — _pData · _size · _capacity -->
   <Type Name="sw::vector&lt;*,*&gt;">
     <DisplayString>{{ size={_size} }}</DisplayString>
     <Expand>
@@ -126,7 +129,7 @@
   </Type>
 
   <!--
-    아래 항목은 자체 컨테이너를 멤버로 읽는다. std 구성에서 sw::map · sw::set 은 std 형식 별칭이라 표준 라이브러리의 natvis 가 보인다.
+    아래 항목은 자체 컨테이너를 멤버로 읽는다.
     sw::vector · sw::array 를 멤버로 든 형식(KeyedRingBuffer · DynamicBitset · LRUCache 등)은 std 구성에서 식이 깨져 원시 멤버로 보인다.
     원자 칸은 MSVC std::atomic 의 내부 이름 대신 주소를 값 형식으로 읽는다(RingBuffer 가 같은 배치를 static_assert 하고 reinterpret_cast 로 연다).
   -->
@@ -386,6 +389,66 @@
           <Exec>i++</Exec>
         </Loop>
       </CustomListItems>
+    </Expand>
+  </Type>
+
+  <!-- sw::IntrusiveList<T> — 머리부터 _pNext 를 따라 링크의 주인 객체를 보인다 -->
+  <Type Name="sw::IntrusiveList&lt;*&gt;">
+    <DisplayString Condition="_pHead == 0">empty</DisplayString>
+    <DisplayString>{{ head={_pHead->_pOwner} }}</DisplayString>
+    <Expand>
+      <LinkedListItems>
+        <HeadPointer>_pHead</HeadPointer>
+        <NextPointer>_pNext</NextPointer>
+        <ValueNode>*_pOwner</ValueNode>
+      </LinkedListItems>
+    </Expand>
+  </Type>
+
+  <!-- sw::UniqueList<T, TKey> — 넣은 차례 목록(_list)을 보인다. 중복 검사 집합은 원시 보기에 남는다 -->
+  <Type Name="sw::UniqueList&lt;*,*&gt;">
+    <DisplayString>{_list}</DisplayString>
+    <Expand>
+      <ExpandedItem>_list</ExpandedItem>
+    </Expand>
+  </Type>
+
+  <!-- sw::UnionFind — 칸 i 가 원소 i 의 부모다(루트는 자기 자신) -->
+  <Type Name="sw::UnionFind">
+    <DisplayString>{_listParent}</DisplayString>
+    <Expand>
+      <ExpandedItem>_listParent</ExpandedItem>
+    </Expand>
+  </Type>
+
+  <!-- sw::DependencyGraph — 칸 i 가 노드 i 가 기다리는 노드 번호 목록이다 -->
+  <Type Name="sw::DependencyGraph">
+    <DisplayString>{_listDependency}</DisplayString>
+    <Expand>
+      <ExpandedItem>_listDependency</ExpandedItem>
+    </Expand>
+  </Type>
+
+  <!--
+    sw::IDAllocator<TID, Policy> — 정책마다 멤버가 달라 Priority 차례로 맞는 배치를 고른다(RingBuffer 와 같은 까닭).
+    Reuse 는 빈 슬롯 스택(끝이 다음에 나간다), Monotonic · AtomicMonotonic 은 다음에 내줄 값을 원자 칸의 주소로 읽는다.
+  -->
+  <Type Name="sw::IDAllocator&lt;*,*&gt;" Priority="High">
+    <DisplayString>free {_listIndex}</DisplayString>
+    <Expand>
+      <ExpandedItem>_listIndex</ExpandedItem>
+    </Expand>
+  </Type>
+  <Type Name="sw::IDAllocator&lt;*,*&gt;" Priority="Medium">
+    <DisplayString>{{ next={*($T1*)&amp;_next} }}</DisplayString>
+  </Type>
+
+  <!-- sw::SecretBuffer — 담은 비밀이 조사식 창에 그대로 뜨지 않게 크기 · 용량만 보인다(바이트는 원시 보기로만) -->
+  <Type Name="sw::SecretBuffer">
+    <DisplayString>{{ size={_bytes._size} }}</DisplayString>
+    <Expand>
+      <Item Name="[size]">_bytes._size</Item>
+      <Item Name="[capacity]">_bytes._capacity</Item>
     </Expand>
   </Type>
 
