@@ -15,8 +15,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 
-#include "Foundation/Reflection/PropertyRoleUtil.h"
-
 /**
  * @brief 시야 거리 배율입니다. 사용자 설정 `graphics.viewDistance` 가 넣고, 원근 카메라의 먼 평면에 곱한다(`getProjectionMatrix` — 절두체 컬링이 같은 평면으로 자른다).
  * @details Object 가 UserSettings 보다 아래 층이라 이 변수는 읽는 쪽인 여기에 둔다(설정은 이름으로 넣는다).
@@ -25,17 +23,6 @@ SW_GLOBAL_VARIABLE( float32, gv_viewDistanceScale, 1.0f, "시야 거리 배율 �
 
 namespace sw
 {
-    CameraDepthOfFieldValues CameraDepthOfFieldValues::blend( const CameraDepthOfFieldValues& from, const CameraDepthOfFieldValues& to, float32 weight )
-    {
-        CameraDepthOfFieldValues values = PropertyRoleUtil::blendValues( from, to, weight );
-        // 흐림은 구경(초점 길이 / f 값)에 비례하므로 f 값의 역수를 섞는다. 0 은 역수 0(핀홀)이라 켜고 끄는 블렌드가 점점 흐려지고 점점 맑아진다.
-        const float32 fromOpening = from._aperture > 0.0f ? 1.0f / from._aperture : 0.0f;
-        const float32 toOpening   = to._aperture > 0.0f ? 1.0f / to._aperture : 0.0f;
-        const float32 opening     = MathUtil::lerp( fromOpening, toOpening, weight );
-        values._aperture          = opening > 0.0f ? 1.0f / opening : 0.0f;
-        return values;
-    }
-
     CameraComponent::CameraComponent()
         : _viewOffset{ 0.0f, 0.0f, 0.0f }
         , _drawnAspect{ 0.0f }
