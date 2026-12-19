@@ -23,7 +23,7 @@ namespace sw
             static inline FileWritePolicySlots s_policySlots{};
 
             /** @brief @p path 에 체크아웃하지 않은 파일이 있으면 경로와 이유를 오류로 남기고 true 입니다. */
-            [[nodiscard]] static bool refuseNotOpenForEdit( const AbsolutePath& path )
+            [[nodiscard]] static bool rejectNotOpenForEdit( const AbsolutePath& path )
             {
                 const optional<AbsolutePath> lockedPath = FileWritePolicy::findNotOpenForEdit( path );
                 if ( lockedPath.has_value() == false )
@@ -75,7 +75,7 @@ namespace sw
                 return unexpected( Error{ ErrorKind::AccessDenied, "the write filter refused the change", path.str() } );
             }
         }
-        if ( FileWritePolicyInternal::refuseNotOpenForEdit( path ) )
+        if ( FileWritePolicyInternal::rejectNotOpenForEdit( path ) )
             return unexpected( Error{ ErrorKind::AccessDenied, "the file is read-only (not checked out)", path.str() } );
         return validateCreateAllowed( path );
     }

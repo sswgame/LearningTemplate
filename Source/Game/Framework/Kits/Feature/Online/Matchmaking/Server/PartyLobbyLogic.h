@@ -297,7 +297,7 @@ namespace sw
         uint64                              _serverID;
         IDAllocator<uint64>                 _lobbyListIDAllocator;
         SharedWindowCounter                 _inviteWindow; ///< 보낸 계정 · 받는 계정 초대 한도의 서버 전체 셈이다
-        ServiceStoreTracker                 _store;        ///< 초대의 차단 읽기를 맡긴 저장소다(`setBlockList`)
+        ServiceStoreTracker                 _store;        ///< 초대의 차단 읽기를 맡긴 저장소다(`initialize`)
         const IAccountBlockList*            _pBlockList;   ///< 친구 키트의 차단 목록이다. 없으면 null 이다
         int32                               _maxPartySize;
         PartyLobbyPolicy                    _policy; ///< 레코드 수명(`initialize`)

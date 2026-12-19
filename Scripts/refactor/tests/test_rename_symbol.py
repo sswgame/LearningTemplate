@@ -400,6 +400,12 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertEqual(len(find_banned_names_cycle_problem({"OldA": "OldB — a", "OldB": "OldC — b", "OldC": "OldA — c"})), 1)
         self.assertEqual(find_banned_names_cycle_problem({"OldA": "OldB — a", "OldB": "NewC — b"}), [])
 
+    def test_why_in_guide_form_is_not_prefixed_twice(self) -> None:
+        """쌍 표의 까닭이 이미 `새 이름 — 까닭` 꼴이면 새 이름을 다시 붙이지 않는다."""
+        pairs = self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "NewWidgetPanel — 패널 이름"}])
+        self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
+        self.assertEqual(json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"]["OldWidgetPanel"], "NewWidgetPanel — 패널 이름")
+
     def test_reapply_reads_the_banned_names_table(self) -> None:
         self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "패널 이름"}])]), 0)
         self.write("Source/Engine/Merged.cpp", "OldWidgetPanel b;\n")   # 옛 바탕 갈래가 옛 이름을 다시 들여왔다

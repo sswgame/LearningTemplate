@@ -170,7 +170,7 @@ namespace sw::editor
             _pendingNestedPath = string{ newPath };
     }
 
-    void PrefabEditorViewModel::refusePendingNested()
+    void PrefabEditorViewModel::rejectPendingNested()
     {
         if ( _pendingNestedPath.empty() )
             return;

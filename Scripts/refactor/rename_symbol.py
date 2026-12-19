@@ -556,7 +556,8 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
                 del table["_bannedNames"][new]
                 print(f"    금지 이름 표에서 되돌린 이름 {new} 의 줄을 지웠다")
             if ban:
-                table["_bannedNames"][old] = f"{new} — {pair.get('why', '')}"   # 날짜 · 이력은 git 에 둔다. 끝에 붙은 새 키는 dump_naming_table 이 표지 위로 옮긴다
+                why = pair.get("why", "")   # 날짜 · 이력은 git 에 둔다. 끝에 붙은 새 키는 dump_naming_table 이 표지 위로 옮긴다
+                table["_bannedNames"][old] = why if why.startswith(f"{new} — ") else f"{new} — {why}"   # 쌍 표가 안내 꼴로 적었으면 새 이름을 다시 붙이지 않는다(76 줄이 겹쳤다)
             map_text[naming_path] = dump_naming_table(table)
         except (KeyError, TypeError, ValueError) as error:
             print(f"{TAG} 거절 {old} → {new}: 금지 이름 표 {BANNED_NAMES_PATH} 를 고칠 수 없다({error})", file=sys.stderr)

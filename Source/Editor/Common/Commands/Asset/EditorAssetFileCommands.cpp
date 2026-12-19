@@ -430,22 +430,22 @@ namespace sw::editor
                 return pHotReload != nullptr && pHotReload->isImportBusy();
             }
 
-            /** @brief 지우기 전 확인이다 — 임포트 중(`isImportBusy`), 열린 문서(`refuseOpenDocumentDelete`), 읽기 전용(`AssetWriter::warnIfReadOnly`, 저장 · 옮기기와 같은 확인). 거절하면 이유를 알리고 true 입니다. */
-            [[nodiscard]] static bool refuseDelete( const AbsolutePath& absolutePath )
+            /** @brief 지우기 전 확인이다 — 임포트 중(`isImportBusy`), 열린 문서(`rejectOpenDocumentDelete`), 읽기 전용(`AssetWriter::warnIfReadOnly`, 저장 · 옮기기와 같은 확인). 거절하면 이유를 알리고 true 입니다. */
+            [[nodiscard]] static bool rejectDelete( const AbsolutePath& absolutePath )
             {
                 if ( isImportBusy() )
                 {
                     SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeleteRefusedImportBusy", "Not deleted - an asset import is running, try again when it finishes: '%#'", absolutePath.str() );
                     return true;
                 }
-                return refuseOpenDocumentDelete( absolutePath ) || AssetWriter::warnIfReadOnly( absolutePath, AssetWriteKind::Delete );
+                return rejectOpenDocumentDelete( absolutePath ) || AssetWriter::warnIfReadOnly( absolutePath, AssetWriteKind::Delete );
             }
 
             /**
              * @brief @p absolutePath(파일, 또는 폴더면 그 아래)에 열린 문서가 있으면 지우기를 거절하고 이유를 알린 뒤 true 입니다(감사 P0-4).
              * @details 연 문서를 지우면 다음 저장(Ctrl+S)이 파일을 되살린다. 유니티 · Godot 는 GUID · UID 로 연 문서를 끊고, 이 엔진은 경로가 정체라 거절이 그 자리다.
              */
-            [[nodiscard]] static bool refuseOpenDocumentDelete( const AbsolutePath& absolutePath )
+            [[nodiscard]] static bool rejectOpenDocumentDelete( const AbsolutePath& absolutePath )
             {
                 const string deletedID = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
                 if ( deletedID.empty() )
@@ -924,7 +924,7 @@ namespace sw::editor
 
     bool EditorAssetFileCommands::deleteAsset( const AbsolutePath& absolutePath, AssetDeleteMode mode )
     {
-        if ( absolutePath.empty() || EditorAssetFileCommandsInternal::refuseDelete( absolutePath ) )
+        if ( absolutePath.empty() || EditorAssetFileCommandsInternal::rejectDelete( absolutePath ) )
             return false;
         // 휴지통을 쓸 수 없는 곳(Linux 에서 홈을 모를 때)은 지운다.
         if ( mode == AssetDeleteMode::RecycleBin && PlatformFileUtil::hasRecycleBin() )

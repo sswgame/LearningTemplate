@@ -25,7 +25,7 @@ namespace sw
                 ControlIntentTrackKind _kind{ ControlIntentTrackKind::Pawn };
             };
 
-            static unexpected<Error> refuse( string_view label, const utf8* pReason, uint32 tick )
+            static unexpected<Error> reject( string_view label, const utf8* pReason, uint32 tick )
             {
                 Error                                   error{ ErrorKind::InvalidArgument, pReason, label };
                 StringBuilder<constant::buffer::kMax64> tickBuilder;
@@ -112,18 +112,18 @@ namespace sw
                 continue;
             // 마지막 틱 값은 고리의 빈 칸 표시라 그 틱의 의도는 담기지 않는다(`KeyedRingBuffer::kEmpty`). 파일 값이라 읽는 자리에서 거절한다.
             if ( chunk._tick == constant::invalid_index::kUint32 )
-                return Internal::refuse( label, "intent chunk stands at the reserved last tick", chunk._tick );
+                return Internal::reject( label, "intent chunk stands at the reserved last tick", chunk._tick );
             BitReader    reader( chunk._bytes.data(), static_cast<int32>( chunk._bytes.size() ) );
             const uint64 newTrackCount = reader.readVarUint();
             if ( reader.hasFailed() || newTrackCount > static_cast<uint64>( kMaxTrackCount ) - listLoading.size() )
-                return Internal::refuse( label, "intent chunk has a broken pawn count", chunk._tick );
+                return Internal::reject( label, "intent chunk has a broken pawn count", chunk._tick );
             for ( uint64 newIndex = 0; newIndex < newTrackCount; ++newIndex )
             {
                 if ( reader.readBlob( nameBytes, kMaxNameBytes ) == false )
-                    return Internal::refuse( label, "intent chunk has a broken pawn name", chunk._tick );
+                    return Internal::reject( label, "intent chunk has a broken pawn name", chunk._tick );
                 const uint64 kind = reader.readVarUint();
                 if ( reader.hasFailed() || kind >= static_cast<uint64>( ControlIntentTrackKind::Count ) )
-                    return Internal::refuse( label, "intent chunk has an unknown track kind", chunk._tick );
+                    return Internal::reject( label, "intent chunk has an unknown track kind", chunk._tick );
                 Internal::LoadingTrack& loading = listLoading.emplace_back();
                 loading._pawnName               = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
                 loading._kind                   = static_cast<ControlIntentTrackKind>( kind );
@@ -131,12 +131,12 @@ namespace sw
             // 의도 하나는 적어도 한 비트다. 남은 비트보다 많은 수는 깨진 덩이다(돌기 전에 거른다).
             const uint64 intentCount = reader.readVarUint();
             if ( reader.hasFailed() || intentCount > static_cast<uint64>( reader.getBitsRemaining() ) )
-                return Internal::refuse( label, "intent chunk has a broken intent count", chunk._tick );
+                return Internal::reject( label, "intent chunk has a broken intent count", chunk._tick );
             for ( uint64 intentIndex = 0; intentIndex < intentCount; ++intentIndex )
             {
                 const uint64 trackIndex = reader.readVarUint();
                 if ( reader.hasFailed() || trackIndex >= listLoading.size() )
-                    return Internal::refuse( label, "intent chunk names an unknown pawn", chunk._tick );
+                    return Internal::reject( label, "intent chunk names an unknown pawn", chunk._tick );
                 Internal::LoadingTrack& loading = listLoading[static_cast<size_t>( trackIndex )];
                 if ( loading._listIntent.empty() || uint64{ chunk._tick } != uint64{ loading._firstTick } + loading._listIntent.size() )
                 {
@@ -145,10 +145,10 @@ namespace sw
                     loading._firstTick = chunk._tick;
                 }
                 if ( loading._listIntent.emplace_back().read( reader ) == false )
-                    return Internal::refuse( label, "intent chunk ends inside an intent", chunk._tick );
+                    return Internal::reject( label, "intent chunk ends inside an intent", chunk._tick );
             }
             if ( reader.hasFailed() )
-                return Internal::refuse( label, "intent chunk is cut", chunk._tick );
+                return Internal::reject( label, "intent chunk is cut", chunk._tick );
         }
         vector<ControlIntentTrack> listTrack;
         listTrack.reserve( listLoading.size() );

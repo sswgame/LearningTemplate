@@ -44,12 +44,12 @@ SW_TEST_CASE( PrefabEditorViewModelTest, NestedRequestIsRefusedOrFails )
 {
     EditorSelectionSubsystem selection;
     PrefabEditorViewModel    model;
-    model.refusePendingNested();
+    model.rejectPendingNested();
     model.enterPendingNested( nullptr, selection );
     SW_EXPECT_TRUE( model.getStatus().empty() );
 
     model.requestNested( "game/a/part.prefab.xml" );
-    model.refusePendingNested();
+    model.rejectPendingNested();
     const string refused = model.getStatus();
     SW_EXPECT_FALSE( refused.empty() );
     model.enterPendingNested( nullptr, selection ); // 거절한 요청은 남지 않았다

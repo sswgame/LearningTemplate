@@ -34,7 +34,7 @@ SW_TEST_FILE_BEGIN( TestFile )
 namespace
 {
     /** @brief 모든 쓰기를 거절하는 쓰기 게이트입니다(`FileWritePolicy::registerWriteFilter`). */
-    sw::expected<void> refuseEveryWrite( const sw::FileWriteTarget& target )
+    sw::expected<void> rejectEveryWrite( const sw::FileWriteTarget& target )
     {
         return sw::unexpected( sw::Error{ sw::ErrorKind::Unsupported, "test gate refuses every write", target.getPath().str() } );
     }
@@ -222,7 +222,9 @@ SW_TEST_CASE( FileTest, PlainFileNameStaysInItsFolder )
     SW_EXPECT_TRUE( sw::PathText::isPlainFileName( "dark" ) );
     SW_EXPECT_TRUE( sw::PathText::isPlainFileName( "a..b.tokens.json" ) );
     SW_EXPECT_TRUE( sw::PathText::isPlainFileName( ".hidden" ) );
-    const sw::string_view arrRefused[] = { "", ".", "..", "../dark", "a/b", "a\\b", "C:dark", sw::string_view{ "a\0b", 3 } };
+    const sw::string_view arrRefused[] = {
+        "", ".", "..", "../dark", "a/b", "a\\b", "C:dark", sw::string_view{ "a\0b", 3 }
+    };
     for ( const sw::string_view name : arrRefused )
     {
         SW_EXPECT_FALSE( sw::PathText::isPlainFileName( name ) );
@@ -252,17 +254,17 @@ SW_TEST_CASE( FileTest, StripFolderPrefixKeepsComponentBoundaryAndCase )
 SW_TEST_CASE( FileTest, SameDiskPathMatchesComparableKeys )
 {
     const sw::string_view arrPair[][2] = {
-        { "C:/Proj/A.txt", "c:\\proj\\a.txt" },
-        { "C:/Proj/A.txt", "C:/Proj/A.txt/" },
-        { "C:/Proj/A.txt", "C:/Proj/A.txt\\\\" },
-        { "/proj/Data", "/proj/data" },
-        { "/proj/data", "/proj/data2" },
-        { "/", "///" },
-        { "/", "" },
-        { "C:/", "C:" },
-        { "C:/", "c:\\" },
-        { "", "" },
-        { "a/b", "a/c" },
+        {"C:/Proj/A.txt",   "c:\\proj\\a.txt"},
+        {"C:/Proj/A.txt",    "C:/Proj/A.txt/"},
+        {"C:/Proj/A.txt", "C:/Proj/A.txt\\\\"},
+        {   "/proj/Data",        "/proj/data"},
+        {   "/proj/data",       "/proj/data2"},
+        {            "/",               "///"},
+        {            "/",                  ""},
+        {          "C:/",                "C:"},
+        {          "C:/",              "c:\\"},
+        {             "",                  ""},
+        {          "a/b",               "a/c"},
     };
     for ( const auto& pair : arrPair )
     {
@@ -1040,11 +1042,11 @@ SW_TEST_CASE( FileTest, WriteFilterRefusesEveryMutatingEntry )
     bool bRemoved  = false;
     {
         SW_EXPECT_LOG( "File.WriteRefused" ); // 게이트가 거절한 쓰기는 오류로 남는다
-        sw::FileWritePolicy::WriteFilterSubscription filter = sw::FileWritePolicy::registerWriteFilter( &refuseEveryWrite );
-        bWritten                                     = isDenied( sw::FileUtil::writeFile( path, "changed" ) );
-        bAppended                                    = isDenied( sw::FileUtil::writeFile( path, "more", sw::FileWriteParams{ sw::FileWritePlacement::Append } ) );
-        bTrashed                                     = isDenied( sw::FileUtil::moveToRecycleBin( sw::vector<sw::AbsolutePath>{ path } ) );
-        bRemoved                                     = isDenied( sw::FileUtil::removeFile( path ) );
+        sw::FileWritePolicy::WriteFilterSubscription filter = sw::FileWritePolicy::registerWriteFilter( &rejectEveryWrite );
+        bWritten                                            = isDenied( sw::FileUtil::writeFile( path, "changed" ) );
+        bAppended                                           = isDenied( sw::FileUtil::writeFile( path, "more", sw::FileWriteParams{ sw::FileWritePlacement::Append } ) );
+        bTrashed                                            = isDenied( sw::FileUtil::moveToRecycleBin( sw::vector<sw::AbsolutePath>{ path } ) );
+        bRemoved                                            = isDenied( sw::FileUtil::removeFile( path ) );
         filter.reset();
     }
 

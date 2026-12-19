@@ -239,7 +239,7 @@ namespace sw
         /** @details 음수이거나 없는 가게이거나, 그 배율이면 어느 진열을 되파는 값보다 싸게 팔게 되면 false 입니다(오류를 남기고 0 으로 자르지 않습니다). */
         [[nodiscard]] bool setPriceModifier( const hashed_string& shopID, float32 buyModifier, float32 sellModifier );
         /** @brief 이 가게가 @p category 를 더 이상 사들이지 않게 합니다. */
-        void refuseCategory( const hashed_string& shopID, const hashed_string& category );
+        void addRefusedCategory( const hashed_string& shopID, const hashed_string& category );
 
         ShopResult evaluateBuy( const hashed_string& shopID, const hashed_string& itemID, int32 count, const Wallet& wallet, const Inventory& inventory ) const;
         /** @brief 삽니다. @p pOutPaid 가 있으면 실제로 낸 금액을 기록합니다. 성공했을 때만 기록합니다. */

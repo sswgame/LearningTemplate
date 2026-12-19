@@ -69,7 +69,7 @@ namespace sw
              * @details 등급 거절(모자란 등급 · 등급의 상한 · 같거나 높은 등급의 대상 · 자기 계정 대상)은 모두 이 함수로만 나가 감사를 빠뜨릴 수 없다. 감사 줄은 읽기 집합 조건 없이 바깥 연결로 커밋한다(효과가 없어 조건이 필요 없다).
              * @param pReason 감사 줄 `_after` 에 붙는 거절 갈래(`role` · `role-limit` · `target-role` · `self-role` · `self-grant`)
              */
-            static AdminServiceResult refuseForRole( IServiceStoreConnection& connection, const AdminCommand& command, const utf8* pReason, AdminReply& outReply )
+            static AdminServiceResult rejectForRole( IServiceStoreConnection& connection, const AdminCommand& command, const utf8* pReason, AdminReply& outReply )
             {
                 ServiceAuditEntry audit;
                 audit._instigator = ServiceAuditLog::makeOperatorInstigator( command._adminID );
@@ -124,7 +124,7 @@ namespace sw
                 if ( AdminStoreLogic::readRole( connection, command._request._accountID, targetRole, targetVersion ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 if ( targetRole != AdminRole::None && targetRole >= instigatorRole )
-                    return refuseForRole( connection, command, "target-role", outReply );
+                    return rejectForRole( connection, command, "target-role", outReply );
                 return AdminResult::Ok;
             }
 
@@ -652,12 +652,12 @@ namespace sw
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );
         const AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionKind );
         if ( required == AdminRole::Count || role < required )
-            return AdminStoreLogicInternal::refuseForRole( connection, command, "role", outReply );
+            return AdminStoreLogicInternal::rejectForRole( connection, command, "role", outReply );
         if ( AdminStoreLogicInternal::isWellFormed( command ) == false )
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kInvalidRequest ) );
         const utf8* const pSelfRefusal = AdminStoreLogicInternal::findSelfTargetRefusal( command ); // 저장소를 읽지 않는 판정이라 시도 밖에서 한 번 본다
         if ( pSelfRefusal != nullptr )
-            return AdminStoreLogicInternal::refuseForRole( connection, command, pSelfRefusal, outReply );
+            return AdminStoreLogicInternal::rejectForRole( connection, command, pSelfRefusal, outReply );
         if ( AdminMethod::isForwardedMethod( command._method ) )
             return AdminStoreLogicInternal::finish( outReply, AdminResult::Ok ); // 등급과 형식만 확인했다. 효과와 감사 기록은 서비스가 넘긴 키트(서버 디렉터리, 라이브 운영)가 쓴다
         if ( command._method == AdminMethod::LookupAccount::kID )
@@ -688,10 +688,10 @@ namespace sw
             if ( readRole( attempt, command._adminID, attemptRole, attemptVersion ) != ServiceStoreResult::Ok )
                 return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );
             if ( attemptRole < required )
-                return AdminStoreLogicInternal::refuseForRole( attempt, command, "role", outReply );
+                return AdminStoreLogicInternal::rejectForRole( attempt, command, "role", outReply );
             // 등급의 상한(제재 길이 · 지급 양)도 이 시도의 등급으로 본다. 시도 밖의 등급으로 보면 그사이 강등된 Super 의 큰 지급이 Operator 로 들어간다.
             if ( AdminStoreLogicInternal::isWithinRoleLimit( command, attemptRole ) == false )
-                return AdminStoreLogicInternal::refuseForRole( attempt, command, "role-limit", outReply );
+                return AdminStoreLogicInternal::rejectForRole( attempt, command, "role-limit", outReply );
             vector<uint8>            listStoredReply;
             const ServiceStoreResult found = ServiceIdempotency::findReply( attempt, idempotent, listStoredReply );
             if ( found == ServiceStoreResult::Invalid )

@@ -31,10 +31,10 @@ namespace sw::test
         static FileWritePolicy::WriteFilterSubscription bind( string refusedPath )
         {
             s_refusedPath = std::move( refusedPath ); // 게이트를 걸기 전에 둔다 — 건 순간부터 다른 스레드의 쓰기가 묻는다
-            return FileWritePolicy::registerWriteFilter( &refuse );
+            return FileWritePolicy::registerWriteFilter( &reject );
         }
 
-        static expected<void> refuse( const FileWriteTarget& target )
+        static expected<void> reject( const FileWriteTarget& target )
         {
             const string_view path = target.getPath().str();
             if ( PathText::isSameDiskPath( path, s_refusedPath ) )

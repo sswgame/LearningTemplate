@@ -194,7 +194,7 @@ namespace sw
         return true;
     }
 
-    void ShopManager::refuseCategory( const hashed_string& shopID, const hashed_string& category )
+    void ShopManager::addRefusedCategory( const hashed_string& shopID, const hashed_string& category )
     {
         ShopState* pRuntime            = findRuntimeMutable( shopID );
         const bool bAddRefusedCategory = pRuntime != nullptr && category.empty() == false && VectorUtil::contains( pRuntime->_listExtraRefused, category ) == false;

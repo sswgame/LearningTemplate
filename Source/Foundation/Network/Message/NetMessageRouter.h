@@ -261,18 +261,18 @@ namespace sw
         /** @brief 서버가 보낸 서버 시계를 읽습니다. 다른 월드의 것이면 버리고, 깨졌거나 서버가 받은 것이면 연결을 끊습니다. */
         void receiveWorldClock( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size );
         /** @brief 깨진 라우터 메시지를 보낸 연결을 세고 끊습니다. */
-        void refuseMalformed( INetPeers& peers, int32 connectionID, uint8 kind );
+        void rejectMalformed( INetPeers& peers, int32 connectionID, uint8 kind );
         /** @brief 종류 @p kind 를 역할 @p role 쪽이 받을 수 있으면 true 입니다(맡은 처리기의 방향 선언). */
         [[nodiscard]] bool isInboundAllowed( uint8 kind, NetPeerRole role ) const;
         /** @brief 반대 방향 종류를 보낸 연결 @p connectionID 를 세고 끊습니다. 같은 `poll` 의 남은 메시지도 넘기지 않는다. */
-        void refuseWrongDirection( INetPeers& peers, int32 connectionID, uint8 kind, NetPeerRole role );
+        void rejectWrongDirection( INetPeers& peers, int32 connectionID, uint8 kind, NetPeerRole role );
         /**
          * @brief 서버 — 이번 `poll` 에 연결 @p connectionID 가 보낸 종류 @p kind 를 하나 세고, 상한을 넘었으면 true 입니다.
          * @details 처리기가 없는 종류의 신뢰 채널(@p channel) 메시지는 보류되므로 `kMissingHandlerMaxPerPoll` 칸에 센다. 처리기가 없는 비신뢰 · 엔진 영역은 버려질 뿐이라 세지 않는다.
          */
         bool countOverLimit( int32 connectionID, uint8 kind, NetChannelKind channel );
         /** @brief 상한을 넘은 메시지를 버립니다 — 비신뢰는 세고, 신뢰는 연결을 끊습니다. */
-        void refuseOverLimit( INetPeers& peers, int32 connectionID, uint8 kind, NetChannelKind channel );
+        void rejectOverLimit( INetPeers& peers, int32 connectionID, uint8 kind, NetChannelKind channel );
         /** @brief 들고 있는 상대 판과 이 쪽 판을 견주어 다른 연결을 끊습니다. 다르면 true 입니다. */
         bool disconnectOnWireVersionMismatch( INetPeers& peers, int32 connectionID );
 
@@ -315,20 +315,20 @@ namespace sw
         DevCounter                                    _otherWorldCount;     ///< 앞 월드의 것이라 버린 메시지 수
         DevCounter                                    _deliveryFailedCount; ///< 보류했다가 전하지 못한 메시지 수
         uint64                                        _unclaimedNotificationCount;
-        unordered_map<int32, vector<PeerWireVersion>> _mapPeerWireVersion;    ///< 연결마다 상대가 알린 표 판. 연결이 닫히면 지운다
-        unordered_map<int32, PresenceCount>           _mapPresenceCount;      ///< 연결마다 들고 남을 알린 수. 연결이 닫히면 지운다
-        vector<int32>                                 _listRefusedConnection; ///< 이번 `poll` 에서 판이 달라 끊은 연결 — 남은 메시지를 넘기지 않는다
-        vector<vector<HeldMessage>>                   _listHeldByConnection;  ///< 연결 번호마다 보류 중인 메시지(온 순서). 앞지르기는 같은 연결 안에서만 따지므로 연결의 줄만 본다. 바깥 줄은 줄이지 않는다
-        ClockFunction                                 _pClock;                ///< 보류 시한의 시계
-        uint32                                        _sessionSerial;         ///< 지금 세션의 번호(`closeSession` 이 올린다)
-        NetClock                                      _worldClock;            ///< 이쪽 월드의 서버 시계(세대가 바뀌면 처음부터)
-        uint32                                        _worldLinkSerial;       ///< 월드를 올린 횟수(`getWorldLinkSerial`)
-        uint32                                        _sentClock;             ///< 서버 — 마지막으로 알린 시계(`kClockSendTicks` 단위)
-        uint64                                        _worldSceneID;          ///< 서버가 연 월드의 씬(서버는 연 것, 클라이언트는 알림)
-        optional<uint64>                              _localSceneID;          ///< 클라이언트: 이쪽에 선 씬(`setLocalScene`). 아직 없으면 비어 있어 문서 없는 월드의 씬 번호(0)와 가른다
-        uint8                                         _announcedGeneration;   ///< 서버가 연 월드의 세대(서버는 연 것, 클라이언트는 알림). 0 이면 아직 없다
-        uint8                                         _worldGeneration;       ///< 이쪽 월드의 세대. 클라이언트의 씬이 다르면 0
-        uint8                                         _bWireVersionsChanged;  ///< 등록이 바뀌었다 — 다음 `poll` 이 상대 모두에게 알리고 들고 있는 상대 판과 견준다
+        unordered_map<int32, vector<PeerWireVersion>> _mapPeerWireVersion;     ///< 연결마다 상대가 알린 표 판. 연결이 닫히면 지운다
+        unordered_map<int32, PresenceCount>           _mapPresenceCount;       ///< 연결마다 들고 남을 알린 수. 연결이 닫히면 지운다
+        vector<int32>                                 _listRejectedConnection; ///< 이번 `poll` 에서 판이 달라 끊은 연결 — 남은 메시지를 넘기지 않는다
+        vector<vector<HeldMessage>>                   _listHeldByConnection;   ///< 연결 번호마다 보류 중인 메시지(온 순서). 앞지르기는 같은 연결 안에서만 따지므로 연결의 줄만 본다. 바깥 줄은 줄이지 않는다
+        ClockFunction                                 _pClock;                 ///< 보류 시한의 시계
+        uint32                                        _sessionSerial;          ///< 지금 세션의 번호(`closeSession` 이 올린다)
+        NetClock                                      _worldClock;             ///< 이쪽 월드의 서버 시계(세대가 바뀌면 처음부터)
+        uint32                                        _worldLinkSerial;        ///< 월드를 올린 횟수(`getWorldLinkSerial`)
+        uint32                                        _sentClock;              ///< 서버 — 마지막으로 알린 시계(`kClockSendTicks` 단위)
+        uint64                                        _worldSceneID;           ///< 서버가 연 월드의 씬(서버는 연 것, 클라이언트는 알림)
+        optional<uint64>                              _localSceneID;           ///< 클라이언트: 이쪽에 선 씬(`setLocalScene`). 아직 없으면 비어 있어 문서 없는 월드의 씬 번호(0)와 가른다
+        uint8                                         _announcedGeneration;    ///< 서버가 연 월드의 세대(서버는 연 것, 클라이언트는 알림). 0 이면 아직 없다
+        uint8                                         _worldGeneration;        ///< 이쪽 월드의 세대. 클라이언트의 씬이 다르면 0
+        uint8                                         _bWireVersionsChanged;   ///< 등록이 바뀌었다 — 다음 `poll` 이 상대 모두에게 알리고 들고 있는 상대 판과 견준다
         /** @brief 이 객체가 내준 처리기 등록 구독입니다. 풀리면 `releaseHandler` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
         SubscriptionList<INetMessageHandler*> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<INetMessageHandler*>::ReleaseFunction, &NetMessageRouter::releaseHandler, this ) };
     };

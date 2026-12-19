@@ -35,7 +35,7 @@ namespace
         StackProbePanel()
             : EditorDocumentPanel{ EditorAssetType{}, EditorDocumentLoadPolicy::OnFocus }
             , _bLossyApply{ SW_FALSE }
-            , _bRefuseApply{ SW_FALSE }
+            , _bRejectApply{ SW_FALSE }
         {
         }
 
@@ -58,7 +58,7 @@ namespace
         /** @brief 글을 적용할 때 끝 글자를 잃게 합니다 — 적용 → 직렬화가 같은 글이 아닌 패널(되돌리기가 문서를 다른 상태로 돌린다)을 흉내 낸다. */
         void makeApplyLossy() { _bLossyApply = SW_TRUE; }
         /** @brief 글을 읽지 못하는 패널을 흉내 냅니다 — 적용이 문서를 그대로 두고 false 를 돌려준다. */
-        void refuseApply( bool bRefuse ) { _bRefuseApply = bRefuse ? SW_TRUE : SW_FALSE; }
+        void setRejectApply( bool bReject ) { _bRejectApply = bReject ? SW_TRUE : SW_FALSE; }
 
     protected:
         void                drawDocumentContent() override {}
@@ -71,7 +71,7 @@ namespace
         string             captureDocumentText() const override { return _text; }
         bool               applyDocumentText( string_view text ) override
         {
-            if ( _bRefuseApply == SW_TRUE )
+            if ( _bRejectApply == SW_TRUE )
                 return false;
             _text = string{ _bLossyApply == SW_TRUE && text.empty() == false ? text.substr( 0, text.size() - 1 ) : text };
             return true;
@@ -81,7 +81,7 @@ namespace
         string _text{ "a" };
         string _diskText{ "a" };
         uint8  _bLossyApply  : 1;
-        uint8  _bRefuseApply : 1;
+        uint8  _bRejectApply : 1;
     };
 } // namespace
 
@@ -144,14 +144,14 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, RefusedApplyKeepsTheStackPosition )
     panel.edit( "ab" );
     CommandStack& stack = panel.getDocumentCommandStack();
 
-    panel.refuseApply( true );
+    panel.setRejectApply( true );
     SW_EXPECT_LOG( "CommandStack.UndoNotApplied" );
     SW_EXPECT_FALSE( stack.undo() );
     SW_EXPECT_EQUAL( size_t{ 1 }, stack.getCurrentIndex() ); // 옮기면 글은 "ab" 인데 스택은 저장한 판이라 깨끗하다고 보인다
     SW_EXPECT_TRUE( panel.getText() == "ab" );
     SW_EXPECT_TRUE( panel.isDocumentDirty() );
 
-    panel.refuseApply( false );
+    panel.setRejectApply( false );
     SW_EXPECT_TRUE( stack.undo() );
     SW_EXPECT_TRUE( panel.getText() == "a" );
     SW_EXPECT_FALSE( panel.isDocumentDirty() );

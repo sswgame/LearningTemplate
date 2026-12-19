@@ -45,7 +45,7 @@ namespace sw
         , _unclaimedNotificationCount{ 0 }
         , _mapPeerWireVersion{}
         , _mapPresenceCount{}
-        , _listRefusedConnection{}
+        , _listRejectedConnection{}
         , _listHeldByConnection{}
         , _pClock{ &MonotonicClock::now }
         , _sessionSerial{ 0 }
@@ -139,7 +139,7 @@ namespace sw
         rebuildKindTable();
         _mapPeerWireVersion.clear();
         _mapPresenceCount.clear();
-        _listRefusedConnection.clear();
+        _listRejectedConnection.clear();
         for ( vector<HeldMessage>& listHeld : _listHeldByConnection )
         {
             listHeld.clear(); // 바깥 줄은 두어 다시 주는 반복의 번호가 그대로 맞는다
@@ -248,7 +248,7 @@ namespace sw
         }
         if ( body.hasFailed() || count > kMaxRangeCount )
         {
-            refuseMalformed( peers, connectionID, pData[0] );
+            rejectMalformed( peers, connectionID, pData[0] );
             return;
         }
         _mapPeerWireVersion[connectionID] = std::move( listPeer );
@@ -365,14 +365,14 @@ namespace sw
     {
         if ( peers.isServer() == false )
         {
-            refuseWrongDirection( peers, connectionID, pData[0], NetPeerRole::Client );
+            rejectWrongDirection( peers, connectionID, pData[0], NetPeerRole::Client );
             return;
         }
         BitReader   body( pData + 1, size - 1 );
         const uint8 generation = static_cast<uint8>( body.readBits( 8 ) );
         if ( body.hasFailed() )
         {
-            refuseMalformed( peers, connectionID, pData[0] );
+            rejectMalformed( peers, connectionID, pData[0] );
             return;
         }
         PresenceCount&             presence = _mapPresenceCount[connectionID];
@@ -381,7 +381,7 @@ namespace sw
             presence = PresenceCount{ now, 0 };
         if ( ++presence._count > kMaxPresencePerWindow )
         {
-            refuseMalformed( peers, connectionID, pData[0] );
+            rejectMalformed( peers, connectionID, pData[0] );
             return;
         }
         removeFromWorld( peers, connectionID ); // 다시 들어온 것도 처음부터다
@@ -405,7 +405,7 @@ namespace sw
     {
         if ( peers.isServer() )
         {
-            refuseWrongDirection( peers, connectionID, pData[0], NetPeerRole::Server );
+            rejectWrongDirection( peers, connectionID, pData[0], NetPeerRole::Server );
             return;
         }
         BitReader    body( pData + 1, size - 1 );
@@ -413,7 +413,7 @@ namespace sw
         const uint64 sceneID    = body.readVarUint();
         if ( body.hasFailed() || generation == 0 )
         {
-            refuseMalformed( peers, connectionID, pData[0] );
+            rejectMalformed( peers, connectionID, pData[0] );
             return;
         }
         _announcedGeneration = generation;
@@ -421,12 +421,12 @@ namespace sw
         updateClientWorld( peers );
     }
 
-    void NetMessageRouter::refuseMalformed( INetPeers& peers, int32 connectionID, uint8 kind )
+    void NetMessageRouter::rejectMalformed( INetPeers& peers, int32 connectionID, uint8 kind )
     {
         _malformedCount.add();
         SW_LOG_WARNING_ONCE_ID( "Net.RouterMessageMalformed", "NetMessageRouter: connection %# sent a broken router message of kind 0x%02x - disconnecting it", connectionID, static_cast<int32>( kind ) );
         peers.disconnect( connectionID, NetLinger::none() );
-        _listRefusedConnection.push_back( connectionID );
+        _listRejectedConnection.push_back( connectionID );
     }
 
     void NetMessageRouter::advanceWorldClock( INetPeers& peers, GameSeconds frameTime )
@@ -450,7 +450,7 @@ namespace sw
     {
         if ( peers.isServer() )
         {
-            refuseWrongDirection( peers, connectionID, pData[0], NetPeerRole::Server );
+            rejectWrongDirection( peers, connectionID, pData[0], NetPeerRole::Server );
             return;
         }
         BitReader    body( pData + 1, size - 1 );
@@ -458,7 +458,7 @@ namespace sw
         const uint32 serverTick = body.readVarUint<uint32>();
         if ( body.hasFailed() || generation == 0 )
         {
-            refuseMalformed( peers, connectionID, pData[0] );
+            rejectMalformed( peers, connectionID, pData[0] );
             return;
         }
         if ( generation == _worldGeneration )
@@ -559,7 +559,7 @@ namespace sw
         const uint64 key    = body.readVarUint();
         if ( body.hasFailed() || reason > static_cast<uint32>( NetDeliveryFailure::WorldChanged ) )
         {
-            refuseMalformed( peers, connectionID, pData[0] );
+            rejectMalformed( peers, connectionID, pData[0] );
             return;
         }
         forEachHandler( [connectionID, kind, key, reason]( INetMessageHandler& handler )
@@ -648,7 +648,7 @@ namespace sw
                 {
                     if ( isInboundAllowed( held._buffer.data()[0], role ) == false )
                     {
-                        refuseWrongDirection( peers, held._connectionID, held._buffer.data()[0], role );
+                        rejectWrongDirection( peers, held._connectionID, held._buffer.data()[0], role );
                         continue;
                     }
                     const bool bEarlierWaits = isBlockedByMissingHandler( held._connectionID, held._rangeBase );
@@ -658,7 +658,7 @@ namespace sw
                     if ( bHeadReadable && pHandler->getHoldLimit( held._buffer.data()[0] ) != 0u )
                         held._key = pHandler->readMessageHoldKey( held._buffer.data()[0], BitReader( held._buffer.data() + headSize, size - headSize ) );
                 }
-                const bool bBlocked = held._reason == HoldReason::MissingHandler || VectorUtil::contains( _listRefusedConnection, held._connectionID ) ||
+                const bool bBlocked = held._reason == HoldReason::MissingHandler || VectorUtil::contains( _listRejectedConnection, held._connectionID ) ||
                                       ( pHandler->getHoldLimit( held._buffer.data()[0] ) != 0u && isBlockedByHeld( held._connectionID, held._rangeBase, held._key ) );
                 if ( bBlocked == false )
                     result = dispatch( role, NetMessageContext{ held._buffer.data(), size, held._connectionID, held._channel, held._buffer.data()[0] }, held._buffer.data(), size );
@@ -686,7 +686,7 @@ namespace sw
                              "NetMessageRouter: connection %# uses message table version %# for range 0x%02x but this build uses %# - disconnecting it (the two builds disagree on that kit's messages)",
                              connectionID, peer._wireVersion, static_cast<int32>( peer._rangeBase ), ownVersion );
             peers.disconnect( connectionID, NetLinger::none() );
-            _listRefusedConnection.push_back( connectionID );
+            _listRejectedConnection.push_back( connectionID );
             _mapPeerWireVersion.erase( iter );
             return true;
         }
@@ -755,13 +755,13 @@ namespace sw
         return ( role == NetPeerRole::Server ? entry._bToServer : entry._bToClient ) != SW_FALSE;
     }
 
-    void NetMessageRouter::refuseWrongDirection( INetPeers& peers, int32 connectionID, uint8 kind, NetPeerRole role )
+    void NetMessageRouter::rejectWrongDirection( INetPeers& peers, int32 connectionID, uint8 kind, NetPeerRole role )
     {
         _malformedCount.add();
         SW_LOG_WARNING_ONCE_ID( "Net.RouterWrongDirection", "NetMessageRouter: connection %# sent message kind 0x%02x that does not travel toward the %# - disconnecting it", connectionID,
                                 static_cast<int32>( kind ), role == NetPeerRole::Server ? "server" : "client" );
         peers.disconnect( connectionID, NetLinger::none() );
-        _listRefusedConnection.push_back( connectionID );
+        _listRejectedConnection.push_back( connectionID );
     }
 
     // 신뢰 메시지를 넘기면 연결을 끊는다 — 정상 클라이언트는 확인받지 못한 신뢰 메시지를 창까지만 보내므로 상한이 창 이상이면 닿지 않는다
@@ -794,7 +794,7 @@ namespace sw
         return false;
     }
 
-    void NetMessageRouter::refuseOverLimit( INetPeers& peers, int32 connectionID, uint8 kind, NetChannelKind channel )
+    void NetMessageRouter::rejectOverLimit( INetPeers& peers, int32 connectionID, uint8 kind, NetChannelKind channel )
     {
         _overLimitCount.add();
         const bool bReliable = isReliable( channel );
@@ -804,7 +804,7 @@ namespace sw
         SW_LOG_WARNING_ID( "Net.RouterRequestLimit", "NetMessageRouter: connection %# sent more than %# reliable messages of kind 0x%02x in one poll - disconnecting it", connectionID,
                            static_cast<int32>( maxPerPoll ), static_cast<int32>( kind ) );
         peers.disconnect( connectionID, NetLinger::none() );
-        _listRefusedConnection.push_back( connectionID );
+        _listRejectedConnection.push_back( connectionID );
     }
 
     NetHandleResult NetMessageRouter::dispatch( NetPeerRole role, const NetMessageContext& context, const uint8* pData, int32 size )
@@ -846,7 +846,7 @@ namespace sw
     int32 NetMessageRouter::poll( INetPeers& peers, vector<NetReceivedMessage>* pOutUnhandled, vector<NetEndpointEvent>* pOutListEvent )
     {
         peers.pollInbound( _inbound );
-        _listRefusedConnection.clear();
+        _listRejectedConnection.clear();
         std::fill( _listPollCount.begin(), _listPollCount.end(), uint16{ 0 } );
         const NetPeerRole role = peers.isServer() ? NetPeerRole::Server : NetPeerRole::Client;
         announceEnteredPeers( peers );
@@ -904,14 +904,14 @@ namespace sw
         {
             const uint8* pData = _inbound._bytes.data() + message._offset;
             _kindStats.add( pData, message._size );
-            if ( VectorUtil::contains( _listRefusedConnection, message._connectionID ) )
+            if ( VectorUtil::contains( _listRejectedConnection, message._connectionID ) )
                 continue; // 판이 달라 끊은 연결이다 — 다른 표로 읽지 않는다
             // 라우터가 스스로 읽는 종류도 poll 당 상한 안에서만 읽는다(아래 처리기 종류의 상한보다 먼저 처리되므로 따로 센다).
             const bool bRouterKind  = message._size > 0 && NetMessageRange::isRouterKind( pData[0] );
             const bool bCountRouter = bRouterKind && role == NetPeerRole::Server;
             if ( bCountRouter && countOverLimit( message._connectionID, pData[0], message._channel ) )
             {
-                refuseOverLimit( peers, message._connectionID, pData[0], message._channel );
+                rejectOverLimit( peers, message._connectionID, pData[0], message._channel );
                 continue;
             }
             if ( message._size > 0 && pData[0] == NetMessageRange::kRouterWireVersionKind )
@@ -942,13 +942,13 @@ namespace sw
             const bool bWrongDirection = message._size > 0 && _arrKind[pData[0]]._pHandler != nullptr && isInboundAllowed( pData[0], role ) == false;
             if ( bWrongDirection )
             {
-                refuseWrongDirection( peers, message._connectionID, pData[0], role );
+                rejectWrongDirection( peers, message._connectionID, pData[0], role );
                 continue;
             }
             const bool bOverLimit = role == NetPeerRole::Server && message._size > 0 && countOverLimit( message._connectionID, pData[0], message._channel );
             if ( bOverLimit )
             {
-                refuseOverLimit( peers, message._connectionID, pData[0], message._channel );
+                rejectOverLimit( peers, message._connectionID, pData[0], message._channel );
                 continue;
             }
             // 처리기 없는 메시지를 부르는 쪽이 받아 가면(테스트 · 하니스) 보류하지 않는다.

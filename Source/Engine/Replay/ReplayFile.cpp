@@ -29,7 +29,7 @@ namespace sw
                 const uint32 crc       = reader.readUint32();
                 return reader.hasFailed() == false && crc == Hash::compute<HashAlgorithm::CRC32>( pData + recordStart, recordEnd - recordStart );
             }
-            static bool refuseTruncated( string_view sourceName, const utf8* pReason )
+            static bool rejectTruncated( string_view sourceName, const utf8* pReason )
             {
                 SW_LOG_ERROR_ID( "Replay.Truncated", "Replay '%#' is not read: %#", sourceName, pReason );
                 return false;
@@ -108,14 +108,14 @@ namespace sw
     bool ReplayFile::read( const uint8* pData, size_t byteCount, optional<uint64> expectedBuildID, string_view sourceName )
     {
         if ( pData == nullptr || byteCount < kHeadBytes )
-            return ReplayFileInternal::refuseTruncated( sourceName, "the bytes are shorter than the head" );
+            return ReplayFileInternal::rejectTruncated( sourceName, "the bytes are shorter than the head" );
         ByteReader reader( pData, byteCount );
         // 표 · 판을 CRC 보다 먼저 본다 — 다른 형식 · 다른 판의 파일은 깨진 파일이 아니라 다른 파일이다.
         if ( kFormat.read( reader, sourceName ) == false )
             return false;
         const uint64 buildID = reader.readUint64();
         if ( ReplayFileInternal::readCRC( reader, pData, 0 ) == false )
-            return ReplayFileInternal::refuseTruncated( sourceName, "the head CRC does not match" );
+            return ReplayFileInternal::rejectTruncated( sourceName, "the head CRC does not match" );
         if ( expectedBuildID.has_value() && buildID != *expectedBuildID )
         {
             SW_LOG_ERROR_ID( "Replay.BuildMismatch", "Replay '%#' is not read: recorded by build %# and this build is %# - a replay only plays on the build that recorded it", sourceName, buildID,
@@ -129,27 +129,27 @@ namespace sw
             const size_t recordStart = reader.getOffset();
             const uint32 first       = reader.readUint32();
             if ( reader.hasFailed() )
-                return ReplayFileInternal::refuseTruncated( sourceName, "the end mark is missing" );
+                return ReplayFileInternal::rejectTruncated( sourceName, "the end mark is missing" );
             if ( first == ReplayFileInternal::kEndTag )
             {
                 const uint32 chunkCount = reader.readUint32();
                 if ( ReplayFileInternal::readCRC( reader, pData, recordStart ) == false )
-                    return ReplayFileInternal::refuseTruncated( sourceName, "the end mark is cut or its CRC does not match" );
+                    return ReplayFileInternal::rejectTruncated( sourceName, "the end mark is cut or its CRC does not match" );
                 if ( chunkCount != listChunk.size() )
-                    return ReplayFileInternal::refuseTruncated( sourceName, "the end mark counts another number of chunks" );
+                    return ReplayFileInternal::rejectTruncated( sourceName, "the end mark counts another number of chunks" );
                 if ( reader.getRemainingByteCount() != 0 )
-                    return ReplayFileInternal::refuseTruncated( sourceName, "there are bytes after the end mark" );
+                    return ReplayFileInternal::rejectTruncated( sourceName, "there are bytes after the end mark" );
                 break;
             }
             const uint32 tick      = reader.readUint32();
             const uint32 dataBytes = reader.readUint32();
             if ( reader.hasFailed() || dataBytes > reader.getRemainingByteCount() )
-                return ReplayFileInternal::refuseTruncated( sourceName, "a chunk is cut" );
+                return ReplayFileInternal::rejectTruncated( sourceName, "a chunk is cut" );
             const uint8* const pChunkData = reader.readView( dataBytes );
             if ( ReplayFileInternal::readCRC( reader, pData, recordStart ) == false )
-                return ReplayFileInternal::refuseTruncated( sourceName, "a chunk is cut or its CRC does not match" );
+                return ReplayFileInternal::rejectTruncated( sourceName, "a chunk is cut or its CRC does not match" );
             if ( first >= static_cast<uint32>( ReplayTrack::Count ) )
-                return ReplayFileInternal::refuseTruncated( sourceName, "a chunk names an unknown track" );
+                return ReplayFileInternal::rejectTruncated( sourceName, "a chunk names an unknown track" );
             listChunk.push_back( ReplayChunk{ vector<uint8>( pChunkData, pChunkData + dataBytes ), tick, static_cast<ReplayTrack>( first ) } );
         }
 
