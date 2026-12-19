@@ -95,7 +95,7 @@ namespace sw
             return;
         }
         const string_view   meshID = getEffectiveMeshID();
-        const hashed_string hashedMeshID( string{ meshID }.c_str() );
+        const hashed_string hashedMeshID( meshID ); // 메시 컴포넌트마다 불리는 길이라 글 사본을 만들지 않는다
         const bool          bSameID          = _resolvedMeshID == hashedMeshID;
         const bool          bLoadedOrLoading = _mesh != nullptr || _meshLoad.isLoading();
         if ( bSameID && bLoadedOrLoading )
@@ -435,7 +435,7 @@ namespace sw
         _mesh = std::move( mesh );
         _meshLoad.reset(); // 런타임 지정이 이긴다 — 읽던 에셋이 도착해도 덮지 않는다
         // 지금 id 의 메시로 삼는다 — 시작 · 로드 뒤 해석이 런타임 지정을 덮지 않고, id 가 바뀌면 그 id 의 것으로 바뀐다.
-        _resolvedMeshID = hashed_string( string{ getEffectiveMeshID() }.c_str() );
+        _resolvedMeshID = hashed_string( getEffectiveMeshID() );
         onMeshAssigned();
         notifyMeshFollowers();
     }

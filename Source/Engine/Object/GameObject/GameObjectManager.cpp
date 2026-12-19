@@ -261,7 +261,12 @@ namespace sw
     }
 
     GameObjectManager::GameObjectManager( TransientTag )
-        : GameObjectManager( SceneEngineSubsystems::makeFromBoundEngine() )
+        : GameObjectManager( SceneEngineSubsystems::makeFromBoundEngine(), TransientTag{} )
+    {
+    }
+
+    GameObjectManager::GameObjectManager( const SceneEngineSubsystems& services, TransientTag )
+        : GameObjectManager( services )
     {
         _bTransient = SW_TRUE;
     }

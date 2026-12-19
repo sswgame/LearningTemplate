@@ -895,16 +895,15 @@ namespace sw
         outIdentity._listComponent.reserve( componentCount );
         for ( uint32 entryIndex = 0; entryIndex < componentCount; ++entryIndex )
         {
-            string                         typeName;
             ObjectIdentity::ComponentEntry entry;
-            typeName              = reader.readString();
-            entry._componentID    = reader.readPod<decltype( entry._componentID )>();
-            entry._stableKey      = reader.readString();
-            const bool bEntryRead = reader.hasFailed() == false;
+            const string_view              typeName = reader.readStringView(); // 컴포넌트마다 도는 길이라 형식 이름 글을 복사하지 않는다
+            entry._componentID                      = reader.readPod<decltype( entry._componentID )>();
+            entry._stableKey                        = reader.readString();
+            const bool bEntryRead                   = reader.hasFailed() == false;
             if ( bEntryRead == false )
                 return 0;
-            entry._typeFqn = hashed_string( typeName.data(), static_cast<uint32>( typeName.size() ) );
-            outIdentity._listComponent.push_back( entry );
+            entry._typeFqn = hashed_string( typeName );
+            outIdentity._listComponent.push_back( std::move( entry ) );
         }
         return reader.getOffset();
     }

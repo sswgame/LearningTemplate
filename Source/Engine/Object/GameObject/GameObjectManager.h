@@ -112,6 +112,8 @@ namespace sw
          *          언리얼 Transient 패키지의 아키타입(월드에 등록하지 않은 컴포넌트) · Godot 트리에 들지 않은 노드(`_enter_tree` 없음) 자리다.
          */
         explicit GameObjectManager( TransientTag );
+        /** @brief @p services 를 받는 씬 밖 매니저입니다(`GameObjectManager( TransientTag )` 와 같고 서비스 묶음만 부르는 쪽이 고른다 — 상태 복원의 검증용 매니저가 라이브 씬의 묶음을 받는다). */
+        GameObjectManager( const SceneEngineSubsystems& services, TransientTag );
         /** @brief 등록된 오브젝트를 모두 파괴합니다. */
         ~GameObjectManager();
 

@@ -181,6 +181,19 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, TransientManagerCallsNoHooks )
     SW_EXPECT_TRUE( pLiveRoot->isRegistered() );
 }
 
+/** @brief [PrefabSpawnTemplateTest] 서비스 묶음을 받는 씬 밖 매니저(상태 복원의 검증용 매니저)도 훅을 부르지 않고, 받은 묶음을 그대로 쓴다 */
+SW_TEST_CASE( PrefabSpawnTemplateTest, TransientManagerWithServicesCallsNoHooks )
+{
+    GameObjectManager live;
+    GameObjectManager probe( live.getSceneEngineSubsystems(), GameObjectManager::TransientTag{} );
+    SW_EXPECT_TRUE( probe.getSceneEngineSubsystems()._pAssetManager == live.getSceneEngineSubsystems()._pAssetManager );
+    GameObject* pProbeObject = probe.createGameObject( hashed_string( "Probe" ) );
+    SW_REQUIRE_NOT_NULL( pProbeObject );
+    const SceneComponent* pProbeRoot = pProbeObject->addComponent<SceneComponent>();
+    SW_REQUIRE_NOT_NULL( pProbeRoot );
+    SW_EXPECT_FALSE( pProbeRoot->isRegistered() );
+}
+
 /**
  * @brief [PrefabSpawnTemplateTest] 워커 로드(`request` — 비동기 시작)가 지은 원형으로 스폰해도 상태 글을 읽은 것과 같다
  * @details 원형은 씬 밖 매니저에서 짓는다 — 워커에서 컴포넌트 훅을 부르면 `GameObjectManager::registerComponent` 의 단언이 진다(감사 A-15).
