@@ -655,8 +655,12 @@ namespace sw
             NavTileRebaker::collectObstacleVolumes( _listObstacle, *pVolume );
         pRuntime->_pNavMesh = NavMeshBackend::createNavMesh();
 
-        const uint64        inputHash = pGeometry->computeHash();
-        const CookedInstall cooked    = _bIgnoreCooked == false ? installCooked( *pRuntime, *pType, inputHash ) : CookedInstall::Bake;
+        uint64 inputHash = 0;
+        {
+            SW_PROFILE_SCOPE( "Nav.inputHash" );
+            inputHash = pGeometry->computeHash();
+        }
+        const CookedInstall cooked = _bIgnoreCooked == false ? installCooked( *pRuntime, *pType, inputHash ) : CookedInstall::Bake;
         if ( cooked == CookedInstall::Refused )
         {
             _listFailedAgentType.push_back( pType->_name );

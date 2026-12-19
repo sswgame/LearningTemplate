@@ -16,6 +16,7 @@
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
 #include "Engine/Navigation/NavMeshSettings.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/SceneDocument.h"
 
 namespace sw
@@ -290,8 +291,12 @@ namespace sw
         const NavTileGrid& grid      = navMesh.getTileGrid();
         const uint32       tileCount = static_cast<uint32>( grid.getTileCount() );
         // 색인 셀은 타일보다 잘게 나눈다. 타일 하나가 몇 셀만 훑게 된다.
-        geometry.rebuildSpatialIndex( NavMeshGeometry::computeIndexCellSize( grid._tileWorldSize ) );
+        {
+            SW_PROFILE_SCOPE( "Nav.bake.index" );
+            geometry.rebuildSpatialIndex( NavMeshGeometry::computeIndexCellSize( grid._tileWorldSize ) );
+        }
 
+        SW_PROFILE_SCOPE( "Nav.bake.tiles" );
         vector<NavMeshAssetInternal::TileBake> listBake( tileCount );
         NavMeshAssetInternal::BakeJob          job{};
         job._pNavMesh     = &navMesh;
