@@ -15,6 +15,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -213,19 +214,13 @@ namespace sw
         /** @brief 카탈로그를 읽지 못했음을 알립니다. */
         void reportCatalogFailure( const utf8* pKind, const string& path ) const;
 
-        /** @brief 전역 변수 하나의 이름과 값(글)입니다. */
-        struct GlobalValue
-        {
-            string _name;
-            string _value;
-        };
-        /** @brief 범위 밖 상태의 한 시점 사본입니다 — 게임 범위의 칸 · 입력 레이어 스택 · 켜진 입력 레이어 · 전역 변수 값(이름 순). */
+        /** @brief 범위 밖 상태의 한 시점 사본입니다 — 게임 범위의 칸 · 입력 레이어 스택 · 켜진 입력 레이어 · 전역 변수 이름 → 값(글). */
         struct StateSnapshot
         {
             vector<uint64>        _listServiceType{};
             vector<hashed_string> _listInputLayer{};
             vector<hashed_string> _listEnabledInputLayer{}; ///< 스택 밖에서 켠 레이어도 빈 스택에서는 살아난다 — 켬도 따로 견준다
-            vector<GlobalValue>   _listGlobalValue{};
+            map<string, string>   _mapGlobalValue{};        ///< 사이에 모듈이 변수를 더하거나 빼도 이름으로 맞춰 본다
         };
         /** @brief 지금 상태를 찍습니다. */
         StateSnapshot captureState() const;

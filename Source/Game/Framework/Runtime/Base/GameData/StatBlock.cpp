@@ -17,27 +17,21 @@
 
 namespace sw
 {
-    StatValue* StatBlock::findMutableValue( const hashed_string& name )
+    float32& StatBlock::getOrCreateValue( const hashed_string& name )
     {
-        return VectorUtil::findBy<&StatValue::_name>( _listValue, name );
+        if ( StatValue* const pValue = VectorUtil::findBy<&StatValue::_name>( _listValue, name ) )
+            return pValue->_value;
+        return _listValue.emplace_back( StatValue{ name, 0.0f } )._value;
     }
 
     void StatBlock::setValue( const hashed_string& name, float32 value )
     {
-        StatValue* pValue = findMutableValue( name );
-        if ( pValue != nullptr )
-            pValue->_value = value;
-        else
-            _listValue.push_back( StatValue{ name, value } );
+        getOrCreateValue( name ) = value;
     }
 
     void StatBlock::addValue( const hashed_string& name, float32 value )
     {
-        StatValue* pValue = findMutableValue( name );
-        if ( pValue != nullptr )
-            pValue->_value += value;
-        else
-            _listValue.push_back( StatValue{ name, value } );
+        getOrCreateValue( name ) += value;
     }
 
     float32 StatBlock::getValue( const hashed_string& name ) const
@@ -54,11 +48,8 @@ namespace sw
 
     optional<float32> StatBlock::findValue( const hashed_string& name ) const
     {
-        for ( const StatValue& value : _listValue )
-        {
-            if ( value._name == name )
-                return value._value;
-        }
+        if ( const StatValue* const pValue = VectorUtil::findBy<&StatValue::_name>( _listValue, name ) )
+            return pValue->_value;
         return nullopt;
     }
 

@@ -27,6 +27,8 @@ namespace sw
 
         /** @brief 세 값이 모두 적혔고 보통 배속(1)이 범위 안이면 true 입니다. */
         bool isValid() const { return 0.0f < _minTimeScale && _minTimeScale <= 1.0f && 1.0f <= _maxTimeScale && 1.0f < _stepFactor; }
+        /** @brief 배속이 범위 안인지입니다. NaN 은 밖이다. */
+        bool contains( float32 timeScale ) const { return _minTimeScale <= timeScale && timeScale <= _maxTimeScale; }
     };
 } // namespace sw
 

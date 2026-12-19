@@ -79,6 +79,28 @@ namespace sw
                 const NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
                 return pNetSession != nullptr && pNetSession->getRole() == NetSessionRole::Server && MinigameSubsystem::findActivePlayScene() == nullptr;
             }
+
+            /**
+             * @brief 맵이 @p sceneID 인 미니게임 이름을 둘까지 모읍니다. 둘이면 그 씬이 어느 미니게임의 맵인지 정할 수 없다.
+             * @param pAccept 정의를 더 거르는 함수입니다(nullptr 이면 맵만 본다).
+             */
+            static void collectOwnersOfMap( const ContentPackList& packs, string_view sceneID, bool ( *pAccept )( const MinigameDefinition& ), vector<string>& outListName )
+            {
+                vector<string> listName;
+                packs.collectOwners( MinigameSubsystem::kManifestKind, listName );
+                for ( string& name : listName )
+                {
+                    const expected<string> assetPath = packs.resolveKind( MinigameSubsystem::kManifestKind, name ); // 이름은 매니페스트에서 모았다
+                    MinigameDefinition     definition;
+                    const bool             bMap = assetPath.has_value() && MinigameDefinition::loadFromAsset( AssetID{ *assetPath }, definition ) && definition._map.isSet() &&
+                                      definition._map.get() == sceneID && ( pAccept == nullptr || pAccept( definition ) );
+                    if ( bMap == false )
+                        continue;
+                    outListName.push_back( std::move( name ) );
+                    if ( outListName.size() == 2 )
+                        return;
+                }
+            }
         };
     } // namespace
 
@@ -156,33 +178,28 @@ namespace sw
         const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( packRoot );
         if ( packs.has_value() == false || sceneID.empty() )
             return {};
-        vector<string> listName;
-        ( *packs )->collectOwners( kManifestKind, listName );
-        string found;
-        for ( const string& name : listName )
+        vector<string> listOwner;
+        MinigameSubsystemInternal::collectOwnersOfMap( **packs, sceneID, nullptr, listOwner );
+        return listOwner.size() == 1 ? listOwner.front() : string{}; // 두 미니게임이 같은 맵을 쓰면 어느 쪽 전용 데이터인지 정할 수 없다
+    }
+
+    shared_ptr<const ContentPackList> MinigameSubsystem::loadPackList() const
+    {
+        expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( _gamePack._packRoot.get() ); // 부를 때마다 목록을 다시 읽지 않는다
+        if ( packs.has_value() == false )
         {
-            const expected<string> assetPath = ( *packs )->resolveKind( kManifestKind, name );
-            MinigameDefinition     definition;
-            const bool             bMap = assetPath.has_value() && MinigameDefinition::loadFromAsset( AssetID{ *assetPath }, definition ) && definition._map.isSet() && definition._map.get() == sceneID;
-            if ( bMap == false )
-                continue;
-            if ( found.empty() == false )
-                return {}; // 두 미니게임이 같은 맵을 쓴다 — 어느 쪽 전용 데이터인지 정할 수 없다
-            found = name;
+            SW_LOG_ERROR_ID( "MinigameSubsystem.ManifestUnreadable", "The minigames of pack '%#' cannot be listed: %#", _gamePack._packRoot.c_str(), packs.error() );
+            return nullptr;
         }
-        return found;
+        return std::move( *packs );
     }
 
     void MinigameSubsystem::collectNames( vector<string>& outListName ) const
     {
         outListName.clear();
-        const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( _gamePack._packRoot.get() );
-        if ( packs.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "MinigameSubsystem.ManifestUnreadable", "The minigames of pack '%#' cannot be listed: %#", _gamePack._packRoot.c_str(), packs.error() );
-            return;
-        }
-        ( *packs )->collectOwners( kManifestKind, outListName );
+        const shared_ptr<const ContentPackList> pPacks = loadPackList();
+        if ( pPacks != nullptr )
+            pPacks->collectOwners( kManifestKind, outListName );
     }
 
     void MinigameSubsystem::collectPortals( vector<MinigameDefinition>& outListPortal ) const
@@ -451,8 +468,7 @@ namespace sw
         }
         const string mapPath = definition._map.get();
         const bool   bSub    = definition._entry == MinigameEntry::SubLevel;
-        _stack.push( MinigameFrame{ std::move( definition ), std::move( returnPoint ) } );
-        _stack.findTop()->updateSaveBlock( _owner.getSaveLock() );
+        _stack.push( MinigameFrame{ std::move( definition ), std::move( returnPoint ) }, _owner.getSaveLock() );
         _pActive = std::move( pScope );
         if ( bSub )
         {
@@ -556,7 +572,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.ReturnRequestRefused", "Leaving minigame '%#' is refused - the scene to return to '%#' could not be requested (an entry with no scene to return to needs GameSettings entranceScene or startMap)",
                              result._minigame.c_str(), scenePath.c_str() );
-            _stack.push( std::move( frame ) ); // 칸은 그대로다
+            _stack.push( std::move( frame ), _owner.getSaveLock() ); // 칸은 그대로다(쥔 저장 막기도)
             activateTop();
             return false;
         }
@@ -625,8 +641,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "MinigameSubsystem.SavedEntryChanged", "Minigame '%#' is entered in another way than when the save was made - it is not loaded", definition._name.c_str() );
                 return false;
             }
-            saved.push( MinigameFrame{ std::move( definition ), std::move( frame._returnPoint ) } );
-            saved.findTop()->updateSaveBlock( _owner.getSaveLock() );
+            saved.push( MinigameFrame{ std::move( definition ), std::move( frame._returnPoint ) }, _owner.getSaveLock() );
         }
         // 들어가기와 같은 순서다 — 지금 것을 끄고 세이브의 맨 위를 켠 뒤 맵을 요청한다(맵의 컴포넌트가 씬 적용 때 서비스를 찾는다). 지면 지금 칸을 다시 켠다.
         deactivateScope();
@@ -899,31 +914,21 @@ namespace sw
         const bool         bFlowFree   = bSceneNamed && _stack.isEmpty() && isEntering() == false && isLeaving() == false;
         if ( bFlowFree == false )
             return;
-        const string                                      sceneID = pScene->getSourcePath();
-        const expected<shared_ptr<const ContentPackList>> packs   = ContentPackList::loadCached( _gamePack._packRoot.get() ); // 이름마다 목록을 다시 읽지 않는다
-        if ( packs.has_value() == false )
+        const string                            sceneID = pScene->getSourcePath();
+        const shared_ptr<const ContentPackList> pPacks  = loadPackList();
+        if ( pPacks == nullptr )
+            return;
+        vector<string> listOwner;
+        // 매치는 배정으로만 들어간다 — 혼자 하는 미니게임과 맵을 나눠도 이 씬은 하나로 정해진다
+        MinigameSubsystemInternal::collectOwnersOfMap( *pPacks, sceneID, []( const MinigameDefinition& definition )
+        { return definition._entry == MinigameEntry::SceneSwitch && definition.isMatch() == false; }, listOwner );
+        if ( listOwner.size() > 1 )
         {
-            SW_LOG_ERROR_ID( "MinigameSubsystem.ManifestUnreadable", "The minigames of pack '%#' cannot be listed: %#", _gamePack._packRoot.c_str(), packs.error() );
+            SW_LOG_WARNING_ID( "MinigameSubsystem.SceneOfSeveralMinigames", "Scene '%#' is the map of minigames '%#' and '%#' - the world plays it without a minigame", sceneID.c_str(),
+                               listOwner[0].c_str(), listOwner[1].c_str() );
             return;
         }
-        string         found;
-        vector<string> listName;
-        ( *packs )->collectOwners( kManifestKind, listName );
-        for ( const string& name : listName )
-        {
-            MinigameDefinition     definition;
-            const expected<string> assetPath = ( *packs )->resolveKind( kManifestKind, name ); // 이름은 매니페스트에서 모았다
-            const bool             bSameMap  = assetPath.has_value() && MinigameDefinition::loadFromAsset( AssetID{ *assetPath }, definition ) && definition._entry == MinigameEntry::SceneSwitch &&
-                                  definition.isMatch() == false && definition._map.isSet() && definition._map.get() == sceneID; // 매치는 배정으로만 들어간다 — 혼자 하는 미니게임과 맵을 나눠도 이 씬은 하나로 정해진다
-            if ( bSameMap == false )
-                continue;
-            if ( found.empty() == false )
-            {
-                SW_LOG_WARNING_ID( "MinigameSubsystem.SceneOfSeveralMinigames", "Scene '%#' is the map of minigames '%#' and '%#' - the world plays it without a minigame", sceneID.c_str(), found.c_str(), name.c_str() );
-                return;
-            }
-            found = name;
-        }
+        const string       found = listOwner.empty() ? string{} : listOwner.front();
         MinigameDefinition definition;
         const bool         bDefinitionLoaded = found.empty() == false && loadDefinition( found, definition );
         const bool         bCanEnter         = bDefinitionLoaded && validateEntry( definition, MinigameSubsystemInternal::isNetSessionActive() ) && validateDepth( found );
@@ -935,8 +940,7 @@ namespace sw
             SW_LOG_ERROR_ID( "MinigameSubsystem.NotActivated", "Minigame '%#' of the active scene could not be activated (see the messages above)", found.c_str() );
             return;
         }
-        _stack.push( MinigameFrame{ std::move( definition ), MinigameReturnPoint{ MinigameEntranceReturn{} } } );
-        _stack.findTop()->updateSaveBlock( _owner.getSaveLock() );
+        _stack.push( MinigameFrame{ std::move( definition ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, _owner.getSaveLock() );
         _pActive = std::move( pScope );
         SW_LOG_INFO_ID( "MinigameSubsystem.EnteredOfScene", "The world starts playing in minigame '%#' - the active scene is its map", found.c_str() );
     }

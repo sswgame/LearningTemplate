@@ -67,7 +67,7 @@ namespace sw
 
             /**
              * @brief @p pInBuffer 의 머리를 읽어 @p outHeader 를 채우고 @p arch 를 섹션 앞에 둡니다. 머리가 없거나 판이 다르거나 잘렸으면 false 입니다(머리 · 판은 까닭을 남긴다).
-             * @details 봉투 읽기와 머리만 읽기(`readSceneID`)가 같은 길을 쓴다 — 머리 형식을 두 곳에서 따로 읽지 않는다.
+             * @details 봉투 읽기와 머리만 읽기(`readSaveInfo`)가 같은 길을 쓴다 — 머리 형식을 두 곳에서 따로 읽지 않는다.
              */
             static bool readHeader( const void* pInBuffer, uint32 size, Archive& arch, Header& outHeader )
             {
@@ -109,7 +109,7 @@ namespace sw
             /**
              * @brief 세이브 머리의 씬 정체 @p savedSceneID 가 지금 활성 씬과 같은지 봅니다. 아니면 까닭을 오류로 남기고 false 입니다.
              * @details 복원은 활성 씬을 비우고 채우므로, 다른 씬(타이틀 · 다른 맵) 위에서 풀면 그 씬에 다른 맵의 오브젝트가 선다. 언리얼 게임은 세이브에 맵 이름을 적고
-             *          `OpenLevel` 뒤에 적용한다 — 슬롯 불러오기는 `GameInstance` 가 머리(`readSceneID`)를 보고 그 씬을 먼저 연다. 여기는 그 흐름을 거치지 않은 읽기의 마지막 막기다.
+             *          `OpenLevel` 뒤에 적용한다 — 슬롯 불러오기는 `GameInstance` 가 머리(`readSaveInfo`)를 보고 그 씬을 먼저 연다. 여기는 그 흐름을 거치지 않은 읽기의 마지막 막기다.
              */
             static bool validateScene( const string& savedSceneID, const string& activeSceneID )
             {
@@ -399,12 +399,6 @@ namespace sw
                 const ISnapshotFaultHook* const pFaultHook = ISnapshotFaultHook::find();
                 return pFaultHook != nullptr && pFaultHook->shouldBreakReplace();
             }
-            /** @brief 활성 씬의 에셋 id(`Scene::getSourcePath`)입니다. 씬 매니저나 활성 씬이 없으면(씬 없는 스냅샷) 빈 글입니다. */
-            static string findActiveSceneID()
-            {
-                const Scene* const pScene = game::findActiveScene();
-                return pScene != nullptr ? pScene->getSourcePath() : string{};
-            }
         };
     } // namespace
 } // namespace sw
@@ -473,7 +467,7 @@ namespace sw
         arch.writeFormatHead( StateEnvelopeInternal::kFormat );
         arch << ObjectStateSerializer::getProcessToken();
         // 이 세이브를 찍은 씬 — 읽는 쪽이 같은 씬 위인지 봉투를 풀기 전에 본다(씬이 없으면 빈 글). 세이브가 남은 뒤 씬을 옮겨도 풀리게 GUID 로 적는다.
-        const string sceneID = GameStateSnapshotInternal::findActiveSceneID();
+        const string sceneID = findActiveSceneID();
         arch.writeString( AssetIndex::makeIndexedReferenceText( sceneID ) );
         // 이 세이브를 만든 콘텐츠 구성(켠 모드) — 읽는 쪽이 같은 구성인지 봉투를 풀기 전에 본다(없으면 빈 글).
         const IContentConfiguration* const pContent = StateEnvelopeInternal::findContent();
@@ -534,7 +528,7 @@ namespace sw
         if ( StateEnvelopeInternal::readHeader( pInBuffer, size, arch, header ) == false )
             return rejected;
         if ( StateEnvelopeInternal::validateContent( header._contentText ) == false ||
-             StateEnvelopeInternal::validateScene( header._sceneID, GameStateSnapshotInternal::findActiveSceneID() ) == false )
+             StateEnvelopeInternal::validateScene( header._sceneID, findActiveSceneID() ) == false )
             return rejected;
         const bool              bSameProcess = ( header._processToken == ObjectStateSerializer::getProcessToken() );
         const SceneObjectFormat format       = bSameProcess ? SceneObjectFormat::RestoreIdentity : SceneObjectFormat::WithIdentity;
@@ -654,31 +648,19 @@ namespace sw
         return true;
     }
 
-    optional<string> GameStateSnapshot::readSceneID( const void* pInBuffer, uint32 size )
-    {
-        Archive                       arch( static_cast<const uint8*>( pInBuffer ), size );
-        StateEnvelopeInternal::Header header;
-        if ( StateEnvelopeInternal::readHeader( pInBuffer, size, arch, header ) == false )
-            return nullopt;
-        return header._sceneID;
-    }
-
-    optional<vector<uint8>> GameStateSnapshot::readMinigameBytes( const void* pInBuffer, uint32 size )
-    {
-        Archive                       arch( static_cast<const uint8*>( pInBuffer ), size );
-        StateEnvelopeInternal::Header header;
-        if ( StateEnvelopeInternal::readHeader( pInBuffer, size, arch, header ) == false )
-            return nullopt;
-        return std::move( header._minigameBytes );
-    }
-
     optional<GameStateSnapshot::SaveInfo> GameStateSnapshot::readSaveInfo( const void* pInBuffer, uint32 size )
     {
         Archive                       arch( static_cast<const uint8*>( pInBuffer ), size );
         StateEnvelopeInternal::Header header;
         if ( StateEnvelopeInternal::readHeader( pInBuffer, size, arch, header ) == false )
             return nullopt;
-        return SaveInfo{ std::move( header._sceneID ), header._playTime, UnixMilliseconds{ static_cast<int64>( header._savedTime ) } };
+        return SaveInfo{ std::move( header._sceneID ), std::move( header._minigameBytes ), header._playTime, UnixMilliseconds{ static_cast<int64>( header._savedTime ) } };
+    }
+
+    string GameStateSnapshot::findActiveSceneID()
+    {
+        const Scene* const pScene = game::findActiveScene();
+        return pScene != nullptr ? pScene->getSourcePath() : string{};
     }
 
     GameStateSnapshot::SceneObjectWrite GameStateSnapshot::serializeSceneObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const

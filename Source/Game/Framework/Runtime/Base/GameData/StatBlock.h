@@ -84,8 +84,8 @@ namespace sw
         void validateRead( ValidationContext& context ) const;
 
     private:
-        /** @brief 고칠 값 칸입니다. 공개 `findValue`(읽기 전용, 없음은 nullopt)와 이름을 달리해 비 const 호출이 이쪽으로 잘못 가지 않게 한다. */
-        StatValue* findMutableValue( const hashed_string& name );
+        /** @brief 이름의 값 칸이고, 없으면 0 으로 덧붙인 칸입니다(`setValue` · `addValue` 가 함께 쓴다). */
+        float32& getOrCreateValue( const hashed_string& name );
 
     private:
         PROPERTY( RuntimeState )

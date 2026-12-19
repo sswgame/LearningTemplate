@@ -69,7 +69,7 @@ namespace sw
 
         /** @brief 이 칸 안에서 저장할 수 있으면 true 입니다 — 정의가 허락하고(`MinigameDefinition::_bSaveAllowed`), 덮은 씬이 있으면 그 세이브 봉투를 찍어 두었다. */
         bool canSave() const;
-        /** @brief 저장할 수 없는 칸이면 @p saveLock 에 막기를 걸고, 할 수 있으면 풉니다. 칸을 쌓거나 정의를 바꾼 뒤 부른다. */
+        /** @brief 저장할 수 없는 칸이면 @p saveLock 에 막기를 걸고, 할 수 있으면 풉니다. 쌓기(`MinigameStack::push`)는 스스로 부르고, 쌓인 칸의 정의 · 돌아올 자리를 바꾼 쪽이 부른다. */
         void updateSaveBlock( SaveLock& saveLock );
         /** @brief 매치 칸이면 정의의 점수 값(`_matchScore`)을 결과 값 목록에서 뺍니다 — 점수는 매치 서버가 순위표에 낸다(`MinigameSubsystem::findMatchScore`). 허브 보상 표로 가지 않게 한다. */
         void removeMatchScore( vector<MinigameResultValue>& inoutListValue ) const;
@@ -144,8 +144,8 @@ namespace sw
         /** @brief 칸을 하나 더 쌓아도 깊이 @p depthLimit 를 넘지 않으면 true 입니다. 한도가 0 이면(설정이 없다) false 입니다. */
         bool canPush( uint32 depthLimit ) const { return depthLimit > 0 && getDepth() < depthLimit; }
 
-        /** @brief 칸을 맨 위에 쌓습니다. 한도는 부르는 쪽이 `canPush` 로 먼저 본다. */
-        void push( MinigameFrame frame );
+        /** @brief 칸을 맨 위에 쌓고 그 칸의 저장 막기를 @p saveLock 에 겁니다(`MinigameFrame::updateSaveBlock`). 한도는 부르는 쪽이 `canPush` 로 먼저 본다. */
+        void push( MinigameFrame frame, SaveLock& saveLock );
         /** @brief 맨 위 칸을 꺼냅니다. 비었으면 false 이고 @p outFrame 은 그대로입니다. */
         [[nodiscard]] bool pop( MinigameFrame& outFrame );
         /** @brief 칸마다 미니게임 이름 · 돌아올 자리와, 넘기지 못한 결과를 씁니다. 둘 다 없으면 빈 바이트입니다. */
@@ -178,8 +178,6 @@ namespace sw
         const MinigameFrame* findCovered() const { return _listFrame.size() < 2 ? nullptr : &_listFrame[_listFrame.size() - 2]; }
         /** @brief 쌓인 매치 칸의 매치입니다(매치는 한 번에 하나). 없으면 0 입니다. */
         uint64 findMatchID() const;
-        /** @brief 씬 전환 칸(찍은 바탕 씬을 쥔 칸)이 하나라도 있으면 true 입니다. */
-        bool hasSuspendedScene() const;
 
     private:
         vector<MinigameFrame>         _listFrame;  ///< 아래부터 위로

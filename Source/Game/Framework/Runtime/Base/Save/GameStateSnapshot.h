@@ -83,7 +83,7 @@ namespace sw
          *          2) 교체 — 검증을 지난 봉투만 활성 씬을 비우고 채운다. 언리얼 `LoadGameFromSlot` 이 별도 `USaveGame` 으로 풀고 월드는 성공 뒤에만 건드리는 나눔이다.
          *          성공하면 부르는 쪽은 읽기 훅을 부르고 `endRestore` 로 저장소를 비운다. 실패하면 훅을 부르지 않고, 까닭이 `Rejected`(아무것도 바꾸지 않았다)인지
          *          `SceneBroken`(교체 중에 졌다 — 세이브를 막아야 한다)인지 돌려준다.
-         *          머리의 씬 정체(찍을 때 활성 씬의 에셋 id)가 지금 활성 씬과 다르면 `Rejected` 다 — 그 씬을 연 뒤에 읽는다(`readSceneID` 로 먼저 본다).
+         *          머리의 씬 정체(찍을 때 활성 씬의 에셋 id)가 지금 활성 씬과 다르면 `Rejected` 다 — 그 씬을 연 뒤에 읽는다(`readSaveInfo` 로 먼저 본다).
          *          리플렉션 상태가 있으면 그 타입은 기본 생성할 수 있어야 한다(검증 사본) — 아니면 `Rejected` 다.
          *          머리의 프로세스 토큰은 같은 프로세스에서 원래 id 를 되살리는 빠른 길만 고른다. 다른 실행의 봉투는 새 id 를 받는다.
          * @param pOutMapObjectID 있으면 성공 때 씬 섹션 오브젝트의 찍을 때 id → 지금 id 표를 담는다(같은 프로세스면 같은 값). 봉투 밖에서 오브젝트 id 로
@@ -96,22 +96,21 @@ namespace sw
          * @return 빠진 단계 · 단계 실패면 오류를 남기고 false 입니다. 머리가 없거나 새 판인 바이트는 true 다(읽기가 까닭을 남기고 거절한다).
          */
         [[nodiscard]] static bool upgradeEnvelope( vector<uint8>& inoutBytes );
-        /**
-         * @brief 봉투의 머리만 읽어 찍을 때 활성 씬의 지금 에셋 id 를 돌려줍니다(씬 없이 찍었으면 빈 글). 머리가 없거나 판이 다르거나 잘렸거나 그 씬이 없으면 없음입니다(까닭은 알린다).
-         * @details 섹션은 풀지 않는다 — 불러오기가 그 씬을 먼저 열지 정하는 자리다(언리얼 게임이 세이브의 맵 이름을 보고 `OpenLevel` 하는 것과 같다).
-         */
-        [[nodiscard]] static optional<string> readSceneID( const void* pInBuffer, uint32 size );
-        /** @brief 봉투의 머리만 읽어 찍을 때의 미니게임 칸 스택 바이트를 돌려줍니다(미니게임 밖이면 빈 바이트). 머리를 읽지 못하면 없음입니다(`readSceneID` 와 같은 길). */
-        [[nodiscard]] static optional<vector<uint8>> readMinigameBytes( const void* pInBuffer, uint32 size );
-        /** @brief 봉투 머리에 실린 이 세이브의 정보입니다(불러오기 목록 · 이어 하기의 플레이 시간). */
+        /** @brief 봉투 머리에 실린 이 세이브의 정보입니다(불러올 씬 · 미니게임 칸 · 불러오기 목록 · 이어 하기의 플레이 시간). */
         struct SaveInfo
         {
             string           _sceneID;         ///< 찍은 씬의 지금 에셋 id(씬 없이 찍었으면 빈 글)
+            vector<uint8>    _minigameBytes;   ///< 찍을 때의 미니게임 칸 스택 바이트(미니게임 밖이면 빈 바이트)
             float64          _playTime{ 0.0 }; ///< 찍을 때까지의 플레이 시간(초)
             UnixMilliseconds _savedTime{ 0 };  ///< 찍은 벽시계 시각(UTC)
         };
-        /** @brief 봉투의 머리만 읽어 이 세이브의 정보를 돌려줍니다. 머리를 읽지 못하면 없음입니다(`readSceneID` 와 같은 길). */
+        /**
+         * @brief 봉투의 머리만 읽어 이 세이브의 정보를 돌려줍니다. 머리가 없거나 판이 다르거나 잘렸거나 그 씬이 없으면 없음입니다(까닭은 알린다).
+         * @details 섹션은 풀지 않는다 — 불러오기가 그 씬을 먼저 열지 정하는 자리다(언리얼 게임이 세이브의 맵 이름을 보고 `OpenLevel` 하는 것과 같다).
+         */
         [[nodiscard]] static optional<SaveInfo> readSaveInfo( const void* pInBuffer, uint32 size );
+        /** @brief 활성 씬의 에셋 id(`Scene::getSourcePath`)입니다 — 봉투 머리의 씬 정체가 이것이다. 활성 씬이 없으면(씬 없는 스냅샷) 빈 글입니다. */
+        [[nodiscard]] static string findActiveSceneID();
 
     private:
         /** @brief 다시 선 오브젝트 하나에 돌려줄 컴포넌트 상태입니다. */

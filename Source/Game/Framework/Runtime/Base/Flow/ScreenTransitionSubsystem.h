@@ -42,8 +42,6 @@ namespace sw
         /** @brief 페이드 알파와 페이즈를 갱신합니다. */
         void update( float32 deltaTime );
 
-        /** @brief 현재 페이드가 끝났는지 반환합니다. */
-        bool isFinished() const;
         /** @brief 페이드가 진행 중인지 반환합니다. */
         bool isBusy() const { return _phase != FadePhase::Idle; }
         /** @brief 현재 페이드 페이즈를 반환합니다. */
@@ -52,12 +50,10 @@ namespace sw
         float32 getOverlayAlpha() const { return _alpha; }
 
     private:
-        Duration               _duration; ///< 현재 구간 길이
-        float32                _elapsed;
-        float32                _alpha; ///< 0=투명, 1=검정
-        FadePhase              _phase;
-        uint8                  _bFinished : 1;
-        [[maybe_unused]] uint8 _reserved  : 7;
+        Duration  _duration; ///< 현재 구간 길이
+        float32   _elapsed;
+        float32   _alpha; ///< 0=투명, 1=검정
+        FadePhase _phase;
     };
 } // namespace sw
 

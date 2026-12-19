@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -91,6 +92,8 @@ namespace sw
         };
 
         void writeState();
+        /** @brief 이름이 @p name 인 항목의 차례입니다(`_listEntry` · `_listPending` 공통). 없으면 빈 값입니다. */
+        [[nodiscard]] optional<size_t> findEntryIndex( string_view name ) const;
 
     private:
         vector<MinigameNetEntry> _listEntry;

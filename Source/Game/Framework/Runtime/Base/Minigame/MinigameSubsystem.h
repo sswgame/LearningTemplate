@@ -45,6 +45,7 @@
 
 namespace sw
 {
+    class ContentPackList;
     class GameFeatureScope;
     class GameObject;
     class IGameStateHost;
@@ -280,6 +281,8 @@ namespace sw
         void enterMinigameOfActiveScene();
         /** @brief 팩 매니페스트가 적은 미니게임 이름을 적은 순서로 모읍니다. 매니페스트를 읽지 못하면 까닭을 남기고 빈 목록입니다. */
         void collectNames( vector<string>& outListName ) const;
+        /** @brief 게임 팩의 매니페스트 목록입니다. 읽지 못하면 까닭을 남기고 nullptr 입니다. */
+        shared_ptr<const ContentPackList> loadPackList() const;
         /** @brief 장치 밖 씬 이동: 기다리던 진입 · 나가기, 칸 스택, 켜진 미니게임을 모두 버린다(이동이 이미 들어왔으므로 맵은 바꾸지 않는다). */
         void clearForOutsideTravel( const string& scenePath );
         /** @brief @p name 의 정의를 읽고 이름 · 참조를 봅니다. 지면 알리고 false 입니다. */

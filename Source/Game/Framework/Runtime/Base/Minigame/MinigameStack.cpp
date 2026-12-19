@@ -217,9 +217,9 @@ namespace sw
         return listTaken;
     }
 
-    void MinigameStack::push( MinigameFrame frame )
+    void MinigameStack::push( MinigameFrame frame, SaveLock& saveLock )
     {
-        _listFrame.push_back( std::move( frame ) );
+        _listFrame.emplace_back( std::move( frame ) ).updateSaveBlock( saveLock );
     }
 
     bool MinigameStack::pop( MinigameFrame& outFrame )
@@ -233,21 +233,8 @@ namespace sw
 
     uint64 MinigameStack::findMatchID() const
     {
-        for ( const MinigameFrame& frame : _listFrame )
-        {
-            if ( frame._matchID != 0 )
-                return frame._matchID;
-        }
-        return 0;
-    }
-
-    bool MinigameStack::hasSuspendedScene() const
-    {
-        for ( const MinigameFrame& frame : _listFrame )
-        {
-            if ( std::holds_alternative<MinigameSuspendedScene>( frame._returnPoint ) )
-                return true;
-        }
-        return false;
+        const MinigameFrame* const pMatch = VectorUtil::findIf( _listFrame, []( const MinigameFrame& frame )
+        { return frame._matchID != 0; } );
+        return pMatch != nullptr ? pMatch->_matchID : 0;
     }
 } // namespace sw

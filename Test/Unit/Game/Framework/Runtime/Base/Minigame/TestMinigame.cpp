@@ -196,22 +196,22 @@ namespace
     {
         MinigameDefinition definition = makeMinigame( name, MinigameEntry::SceneSwitch );
         definition._bSaveAllowed      = false;
-        stack.push( MinigameFrame{ std::move( definition ), makeSuspendedScene( scenePath, false ) } );
-        stack.findTop()->updateSaveBlock( saveLock );
+        stack.push( MinigameFrame{ std::move( definition ), makeSuspendedScene( scenePath, false ) }, saveLock );
     }
 } // namespace
 
 /** @brief [MinigameTest] 쌓기: 맨 위가 켜진 미니게임이고 그 아래가 덮인 미니게임이다. 꺼내면 위부터 나오고, 빈 스택에서 꺼내기는 거절된다 */
 SW_TEST_CASE( MinigameTest, StackPushesAndPopsFromTheTop )
 {
+    SaveLock      saveLock;
     MinigameStack stack;
     MinigameFrame popped;
     SW_EXPECT_TRUE( stack.isEmpty() );
     SW_EXPECT_FALSE( stack.pop( popped ) ); // 빈 스택 나가기 — 나갈 칸이 없다
     SW_EXPECT_NULL( stack.findTop() );
 
-    stack.push( MinigameFrame{ makeMinigame( "board", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } } );
-    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/test/maps/board.scene.xml", hashed_string( "cardtable" ) } } } );
+    stack.push( MinigameFrame{ makeMinigame( "board", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveLock );
+    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/test/maps/board.scene.xml", hashed_string( "cardtable" ) } } }, saveLock );
     SW_EXPECT_EQUAL( 2u, stack.getDepth() );
     SW_REQUIRE_NOT_NULL( stack.findTop() );
     SW_EXPECT_TRUE( stack.findTop()->_definition._name == hashed_string( "cardtable" ) );
@@ -268,21 +268,23 @@ SW_TEST_CASE( MinigameTest, MatchScoreLeavesTheRewardValues )
     SW_REQUIRE_TRUE( listValue.size() == 1 );
     SW_EXPECT_TRUE( listValue[0]._name == hashed_string( "gold" ) );
 
+    SaveLock      saveLock;
     MinigameStack stack;
     SW_EXPECT_EQUAL( uint64{ 0 }, stack.findMatchID() );
-    stack.push( std::move( frame ) );
+    stack.push( std::move( frame ), saveLock );
     SW_EXPECT_EQUAL( uint64{ 41 }, stack.findMatchID() );
 }
 
 /** @brief [MinigameTest] 깊이 한도: 한도까지만 쌓을 수 있고, 한도가 없으면(0 — 설정 빠짐) 하나도 쌓지 않는다(기본값으로 메우지 않는다) */
 SW_TEST_CASE( MinigameTest, StackDepthLimitIsEnforced )
 {
+    SaveLock      saveLock;
     MinigameStack stack;
     SW_EXPECT_FALSE( stack.canPush( 0 ) );
     SW_EXPECT_TRUE( stack.canPush( 2 ) );
-    stack.push( MinigameFrame{ makeMinigame( "a", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } } );
+    stack.push( MinigameFrame{ makeMinigame( "a", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveLock );
     SW_EXPECT_TRUE( stack.canPush( 2 ) );
-    stack.push( MinigameFrame{ makeMinigame( "b", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } } );
+    stack.push( MinigameFrame{ makeMinigame( "b", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveLock );
     SW_EXPECT_FALSE( stack.canPush( 2 ) );
 }
 
@@ -309,18 +311,14 @@ SW_TEST_CASE( MinigameTest, SaveLockIsHeldWhileABlockingFrameExists )
 {
     SaveLock      saveLock;
     MinigameStack stack;
-    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/test/maps/town.scene.xml", hashed_string( "cardtable" ) } } } );
-    stack.findTop()->updateSaveBlock( saveLock );
+    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/test/maps/town.scene.xml", hashed_string( "cardtable" ) } } }, saveLock );
     SW_EXPECT_FALSE( saveLock.isBlocked() );
-    SW_EXPECT_FALSE( stack.hasSuspendedScene() );
-    stack.push( MinigameFrame{ makeMinigame( "farm", MinigameEntry::SceneSwitch ), makeSuspendedScene( "game/test/maps/town.scene.xml", true ) } );
-    stack.findTop()->updateSaveBlock( saveLock );
+    stack.push( MinigameFrame{ makeMinigame( "farm", MinigameEntry::SceneSwitch ), makeSuspendedScene( "game/test/maps/town.scene.xml", true ) }, saveLock );
     SW_EXPECT_FALSE( saveLock.isBlocked() );
     pushBlockingFrame( stack, saveLock, "arcade", "game/test/maps/farm.scene.xml" );
     SW_EXPECT_TRUE( saveLock.isBlocked() );
     SW_REQUIRE_NOT_NULL( saveLock.findBlockReason() );
     SW_EXPECT_TRUE( *saveLock.findBlockReason() == hashed_string( MinigameFrame::kSaveBlockReason ) );
-    SW_EXPECT_TRUE( stack.hasSuspendedScene() );
     {
         MinigameFrame leaving;
         SW_REQUIRE_TRUE( stack.pop( leaving ) );
@@ -350,9 +348,9 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     vector<uint8> bytes;
     stack.writeSaveState( bytes );
     SW_EXPECT_TRUE( bytes.empty() ); // 미니게임 밖의 세이브
-    stack.push( MinigameFrame{ makeMinigame( "farm", MinigameEntry::SceneSwitch ), makeSuspendedScene( "game/test/maps/town.scene.xml", true ) } );
-    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/test/maps/farm.scene.xml", hashed_string( "cardtable" ) } } } );
-    stack.push( MinigameFrame{ makeMinigame( "pond", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } } );
+    stack.push( MinigameFrame{ makeMinigame( "farm", MinigameEntry::SceneSwitch ), makeSuspendedScene( "game/test/maps/town.scene.xml", true ) }, saveLock );
+    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/test/maps/farm.scene.xml", hashed_string( "cardtable" ) } } }, saveLock );
+    stack.push( MinigameFrame{ makeMinigame( "pond", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveLock );
     stack.pushResult( "game/test/maps/town.scene.xml", MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), { MinigameResultValue{ hashed_string( MinigameResultValue::kMoneyName ), 30 } } } );
     stack.writeSaveState( bytes );
 
@@ -410,8 +408,9 @@ SW_TEST_CASE( MinigameTest, ResultReachesSubscribers )
     vector<MinigameResult>              listReceived;
     Subscription                        subscription = finished.add( SW_DELEGATE_LAMBDA( Delegate<void( const MinigameResult& )>, [&listReceived]( const MinigameResult& result )
                            { listReceived.push_back( result ); } ) );
+    SaveLock                            saveLock;
     MinigameStack                       stack;
-    stack.push( MinigameFrame{ makeMinigame( "fishing", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } } );
+    stack.push( MinigameFrame{ makeMinigame( "fishing", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveLock );
     MinigameFrame popped;
     SW_REQUIRE_TRUE( stack.pop( popped ) );
     finished.broadcast( MinigameResult{ popped._definition._name, hashed_string( "win" ), {} } );

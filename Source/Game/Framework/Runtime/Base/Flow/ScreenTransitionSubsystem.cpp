@@ -18,27 +18,23 @@ namespace sw
         , _elapsed{ 0.0f }
         , _alpha{ 0.0f }
         , _phase{ FadePhase::Idle }
-        , _bFinished{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 
     void ScreenFade::beginFadeOut( Duration duration )
     {
         // 지금 어둡기에서 잇는다 - 까만 화면에서 새 전환을 걸어도(전환 액션이 또 전환을 건다) 밝아졌다 어두워지지 않는다.
-        _phase     = FadePhase::FadingOut;
-        _duration  = duration < kMinFadeDuration ? kMinFadeDuration : duration;
-        _elapsed   = _alpha * _duration.toSecondsFloat32();
-        _bFinished = SW_FALSE;
+        _phase    = FadePhase::FadingOut;
+        _duration = duration < kMinFadeDuration ? kMinFadeDuration : duration;
+        _elapsed  = _alpha * _duration.toSecondsFloat32();
     }
 
     void ScreenFade::beginFadeIn( Duration duration )
     {
-        _phase     = FadePhase::FadingIn;
-        _duration  = duration < kMinFadeDuration ? kMinFadeDuration : duration;
-        _elapsed   = 0.0f;
-        _alpha     = 1.0f;
-        _bFinished = SW_FALSE;
+        _phase    = FadePhase::FadingIn;
+        _duration = duration < kMinFadeDuration ? kMinFadeDuration : duration;
+        _elapsed  = 0.0f;
+        _alpha    = 1.0f;
     }
 
     void ScreenFade::update( float32 deltaTime )
@@ -54,9 +50,8 @@ namespace sw
             _alpha = t;
             if ( t >= 1.0f )
             {
-                _phase     = FadePhase::HoldBlack;
-                _alpha     = 1.0f;
-                _bFinished = SW_TRUE;
+                _phase = FadePhase::HoldBlack;
+                _alpha = 1.0f;
             }
         }
         else if ( _phase == FadePhase::FadingIn )
@@ -64,20 +59,14 @@ namespace sw
             _alpha = 1.0f - t;
             if ( t >= 1.0f )
             {
-                _phase     = FadePhase::Idle;
-                _alpha     = 0.0f;
-                _bFinished = SW_TRUE;
+                _phase = FadePhase::Idle;
+                _alpha = 0.0f;
             }
         }
         else if ( _phase == FadePhase::HoldBlack )
         {
             _alpha = 1.0f;
         }
-    }
-
-    bool ScreenFade::isFinished() const
-    {
-        return _bFinished == SW_TRUE;
     }
 
     // ------------------------------------------------------------------------------
