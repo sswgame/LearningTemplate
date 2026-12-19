@@ -387,7 +387,7 @@ namespace
             // 상태가 싣는 안쪽 칸(Transient 가 아닌 칸) 가운데 바꿀 수 있는 첫 칸이다. 첫 칸이 바꿀 수 없는 형식이어도 구조체는 바뀐다.
             for ( const PropertyInfo& inner : pType->getPropertiesWithBase() )
             {
-                if ( inner._metadata->_bTransient == SW_FALSE && changeStateValue( registry, inner, pValue, inner._typeName, inner.getRawPointer( pValue ) ) )
+                if ( inner._metadata->hasFlag( PropertyMetadataFlag::kTransient ) == false && changeStateValue( registry, inner, pValue, inner._typeName, inner.getRawPointer( pValue ) ) )
                     return true;
             }
             return false;
@@ -446,7 +446,7 @@ SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
             return;
         for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
         {
-            if ( prop._metadata->_bRuntimeState == SW_TRUE )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRuntimeState ) )
             {
                 listStateType.push_back( type._fullyQualifiedName );
                 return;
@@ -460,7 +460,7 @@ SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
         const TypeInfo& type = *registry.findType( typeName );
         for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
         {
-            if ( prop._metadata->_bRuntimeState == SW_FALSE )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRuntimeState ) == false )
                 continue;
             GameObjectManager manager;
             GameObject*       pObject   = manager.createGameObject( hashed_string( "StateHashProbe" ) );

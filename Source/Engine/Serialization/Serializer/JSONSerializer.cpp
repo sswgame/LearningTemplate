@@ -717,7 +717,7 @@ namespace sw
             const optional<uint32> matchedIndex = PropertySerializer::findPropertyIndexByKey( listProp, keyRaw );
             const PropertyInfo*    pMatched     = matchedIndex.has_value() ? &listProp[*matchedIndex] : nullptr;
 
-            if ( pMatched == nullptr || pMatched->_metadata->_bTransient == SW_TRUE )
+            if ( pMatched == nullptr || pMatched->_metadata->hasFlag( PropertyMetadataFlag::kTransient ) )
             {
                 if ( pOutListOrphan == nullptr )
                 {

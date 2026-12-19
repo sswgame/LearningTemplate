@@ -69,7 +69,7 @@ namespace sw
                     if ( prop._bIsBitField == SW_TRUE || prop.hasValueAccessor() )
                         return; // 비트필드는 경로가 아니고, 접근자 칸은 값이 객체 밖이라 주소로 고칠 수 없다
                     const PropertyInfo& topProperty = pTopProperty != nullptr ? *pTopProperty : prop;
-                    const bool          bAssetPath  = prop._metadata->_bAssetPath == SW_TRUE;
+                    const bool          bAssetPath  = prop._metadata->hasFlag( PropertyMetadataFlag::kAssetPath );
                     void* const         pValue      = prop.getValuePointer<void>( pInstance );
                     if ( prop._bIsContainer == SW_FALSE )
                     {

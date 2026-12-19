@@ -26,28 +26,6 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 1) 프로퍼티
     // ------------------------------------------------------------------------------
-    /** @brief 런타임 프로퍼티 메타데이터의 켜진 플래그 비트입니다(`PropertyMetadata` 의 같은 이름 비트필드). 이름은 멤버 `_bX` 의 X 다 — 생성기가 표(`PredefinedAnnotationField.xxx`)의 멤버 이름으로 짓는다. */
-    struct PropertyMetadataFlag
-    {
-        static constexpr uint32 kHasMinRange    = 1u << 0;
-        static constexpr uint32 kHasMaxRange    = 1u << 1;
-        static constexpr uint32 kReadOnly       = 1u << 2;
-        static constexpr uint32 kXMLAttribute   = 1u << 3;
-        static constexpr uint32 kAssetPath      = 1u << 4;
-        static constexpr uint32 kTransient      = 1u << 5;
-        static constexpr uint32 kSkipIfEmpty    = 1u << 6;
-        static constexpr uint32 kReplicated     = 1u << 7;
-        static constexpr uint32 kRequired       = 1u << 8;
-        static constexpr uint32 kInheritKey     = 1u << 9;
-        static constexpr uint32 kSaveGame       = 1u << 10;
-        static constexpr uint32 kInterp         = 1u << 11;
-        static constexpr uint32 kRuntimeState   = 1u << 12;
-        static constexpr uint32 kRequiredAtRoot = 1u << 13;
-        static constexpr uint32 kInheritParent  = 1u << 14;
-        static constexpr uint32 kLooseNumber    = 1u << 15;
-        static constexpr uint32 kHandRead       = 1u << 16;
-    };
-
     /** @brief 런타임 프로퍼티 메타데이터의 글 칸입니다. 이름은 멤버 `_x` 의 X 다(`PropertyMetadataFlag` 와 같은 약속). */
     enum class PropertyMetadataTextKind : uint8
     {

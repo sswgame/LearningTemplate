@@ -210,16 +210,16 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyDescTableSharesDefaultMetadata )
     SW_EXPECT_TRUE( plain.matchesName( sw::hashed_string( "oldValue" ) ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "value" ).getHash(), plain.getNameHash() );
     SW_EXPECT_EQUAL( size_t{ 4 }, plain.getOffset() );
-    SW_EXPECT_TRUE( flagged._metadata->_bTransient == SW_TRUE );
+    SW_EXPECT_TRUE( flagged._metadata->hasFlag( PropertyMetadataFlag::kTransient ) );
 
     const sw::PropertyInfo other;
     SW_EXPECT_TRUE( &*plain._metadata == &*other._metadata ); // 둘 다 공유 기본값
     SW_EXPECT_TRUE( &*flagged._metadata != &*other._metadata );
 
     sw::PropertyInfo copy             = plain;
-    copy._metadata.edit()._bTransient = SW_TRUE; // 고치는 쪽만 제 사본을 짓는다
-    SW_EXPECT_TRUE( plain._metadata->_bTransient == SW_FALSE );
-    SW_EXPECT_TRUE( copy._metadata->_bTransient == SW_TRUE );
+    copy._metadata.edit()._flags |= PropertyMetadataFlag::kTransient; // 고치는 쪽만 제 사본을 짓는다
+    SW_EXPECT_TRUE( plain._metadata->hasFlag( PropertyMetadataFlag::kTransient ) == false );
+    SW_EXPECT_TRUE( copy._metadata->hasFlag( PropertyMetadataFlag::kTransient ) );
 }
 
 /**
@@ -236,10 +236,10 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataDescFillsItsColumns )
                                                      sw::ReflectUnitKind::None, 12u, kText, 3u };
     sw::PropertyMetadata                      metadata;
     kDesc.applyTo( metadata );
-    SW_EXPECT_TRUE( metadata._bHasMinRange == SW_TRUE );
-    SW_EXPECT_TRUE( metadata._bHasMaxRange == SW_FALSE );
-    SW_EXPECT_TRUE( metadata._bReplicated == SW_TRUE );
-    SW_EXPECT_TRUE( metadata._bTransient == SW_FALSE );
+    SW_EXPECT_TRUE( metadata.hasFlag( PropertyMetadataFlag::kHasMinRange ) );
+    SW_EXPECT_TRUE( metadata.hasFlag( PropertyMetadataFlag::kHasMaxRange ) == false );
+    SW_EXPECT_TRUE( metadata.hasFlag( PropertyMetadataFlag::kReplicated ) );
+    SW_EXPECT_TRUE( metadata.hasFlag( PropertyMetadataFlag::kTransient ) == false );
     SW_EXPECT_EQUAL( 2.0f, metadata._minRange );
     SW_EXPECT_EQUAL( 1.0f, metadata._maxRange );
     SW_EXPECT_EQUAL( 12u, metadata._maxCount );
@@ -287,9 +287,9 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataSupport )
     prop._metadata.edit()._pEditor      = &editor;
     prop._metadata.edit()._minRange     = 0.0f;
     prop._metadata.edit()._maxRange     = 100.0f;
-    prop._metadata.edit()._bHasMinRange = SW_TRUE;
-    prop._metadata.edit()._bHasMaxRange = SW_TRUE;
-    prop._metadata.edit()._bReadOnly    = SW_TRUE;
+    prop._metadata.edit()._flags |= PropertyMetadataFlag::kHasMinRange;
+    prop._metadata.edit()._flags |= PropertyMetadataFlag::kHasMaxRange;
+    prop._metadata.edit()._flags |= PropertyMetadataFlag::kReadOnly;
 
     SW_EXPECT_EQUAL( sw::string( "Rendering" ), prop._metadata->getEditor()._category );
     SW_EXPECT_EQUAL( sw::string( "Light Intensity" ), prop._metadata->getEditor()._displayName );
@@ -297,7 +297,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataSupport )
     SW_EXPECT_NEAR( 0.0f, prop._metadata->_minRange, 1e-4f );
     SW_EXPECT_NEAR( 100.0f, prop._metadata->_maxRange, 1e-4f );
     SW_EXPECT_TRUE( prop._metadata->hasFullRange() );
-    SW_EXPECT_TRUE( prop._metadata->_bReadOnly );
+    SW_EXPECT_TRUE( prop._metadata->hasFlag( sw::PropertyMetadataFlag::kReadOnly ) );
 }
 
 /**
@@ -422,8 +422,8 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, HandReadMarksOnlyTheMarkedField )
     const sw::PropertyInfo* pCount  = pInfo->findProperty( sw::hashed_string( "_count" ) );
     SW_REQUIRE_NOT_NULL( pLayout );
     SW_REQUIRE_NOT_NULL( pCount );
-    SW_EXPECT_TRUE( pLayout->_metadata->_bHandRead == SW_TRUE );
-    SW_EXPECT_TRUE( pCount->_metadata->_bHandRead == SW_FALSE );
+    SW_EXPECT_TRUE( pLayout->_metadata->hasFlag( PropertyMetadataFlag::kHandRead ) );
+    SW_EXPECT_TRUE( pCount->_metadata->hasFlag( PropertyMetadataFlag::kHandRead ) == false );
 }
 
 /**
@@ -747,7 +747,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyAnnotationMetadataCodegen )
     SW_EXPECT_EQUAL( sw::string( "Stats" ), hp->_metadata->getEditor()._category );
     SW_EXPECT_EQUAL( sw::string( "Hit Points" ), hp->_metadata->getEditor()._displayName );
     SW_EXPECT_EQUAL( sw::string( "Current HP" ), hp->_metadata->getEditor()._tooltip );
-    SW_EXPECT_TRUE( hp->_metadata->_bReadOnly );
+    SW_EXPECT_TRUE( hp->_metadata->hasFlag( sw::PropertyMetadataFlag::kReadOnly ) );
 }
 
 /**
@@ -783,7 +783,7 @@ SW_TEST_CASE( ReflectionMetadataTest, PropertyMetadataQuery )
     const sw::PropertyInfo* pHealth = pType->findProperty( sw::hashed_string( "_health" ) );
     SW_REQUIRE_NOT_NULL( pHealth );
 
-    SW_EXPECT_TRUE( pHealth->_metadata->_bTransient == SW_TRUE );
+    SW_EXPECT_TRUE( pHealth->_metadata->hasFlag( PropertyMetadataFlag::kTransient ) );
     SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._bHideInInspector == SW_TRUE );
     SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._displayName == "Health Points" );
     SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._category == "Stats" );
@@ -799,7 +799,7 @@ SW_TEST_CASE( ReflectionMetadataTest, PropertyMetadataQuery )
 
     const sw::PropertyInfo* pArmor = pType->findProperty( sw::hashed_string( "_armor" ) );
     SW_REQUIRE_NOT_NULL( pArmor );
-    SW_EXPECT_TRUE( pArmor->_metadata->_bTransient == SW_FALSE );
+    SW_EXPECT_TRUE( pArmor->_metadata->hasFlag( PropertyMetadataFlag::kTransient ) == false );
     SW_EXPECT_TRUE( pArmor->_metadata->getEditor()._bHideInInspector == SW_FALSE );
 }
 
@@ -1574,7 +1574,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredRangeNeedsARangeReadableType )
     const auto makeRanged = []( const utf8* pTypeName, const bool bRanged )
     {
         sw::PropertyInfo prop( sw::hashed_string( "_value" ), sw::hashed_string( pTypeName ), 0 );
-        prop._metadata.edit()._bHasMinRange = bRanged ? SW_TRUE : SW_FALSE;
+        prop._metadata.edit()._flags = bRanged ? sw::PropertyMetadataFlag::kHasMinRange : 0u;
         return prop;
     };
     SW_EXPECT_TRUE( makeRanged( "UnixMilliseconds", true ).isDeclaredRangeReadable() );
@@ -1608,7 +1608,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RangedAliasPropertyRegistersWithoutRel
     sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
 
     sw::PropertyInfo prop( sw::hashed_string( "_count" ), sw::hashed_string( "int" ), 0 );
-    prop._metadata.edit()._bHasMinRange = SW_TRUE;
+    prop._metadata.edit()._flags |= PropertyMetadataFlag::kHasMinRange;
     sw::TypeInfo type;
     type._name               = sw::hashed_string( "RangedAlias" );
     type._fullyQualifiedName = sw::hashed_string( "swtest::RangedAlias" );
@@ -1664,8 +1664,8 @@ SW_TEST_CASE( ReflectionTypeInfoTest, OneSidedRangeOnlyBoundsThatSide )
     SW_REQUIRE_NOT_NULL( pLight );
     const sw::PropertyInfo* pIntensity = pLight->findProperty( sw::hashed_string( "_intensity" ) );
     SW_REQUIRE_NOT_NULL( pIntensity );
-    SW_EXPECT_TRUE( pIntensity->_metadata->_bHasMinRange == SW_TRUE );
-    SW_EXPECT_TRUE( pIntensity->_metadata->_bHasMaxRange == SW_FALSE );
+    SW_EXPECT_TRUE( pIntensity->_metadata->hasFlag( PropertyMetadataFlag::kHasMinRange ) );
+    SW_EXPECT_TRUE( pIntensity->_metadata->hasFlag( PropertyMetadataFlag::kHasMaxRange ) == false );
     SW_EXPECT_FALSE( pIntensity->_metadata->hasFullRange() );
 
     const sw::TypeInfo* pSequence = registry.findType( sw::hashed_string( "sw::SequencePlayerComponent" ) );
@@ -1789,9 +1789,8 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, SchemaLayoutHashFollowsTheAuthoredProp
         if ( flags != 0 )
         {
             sw::PropertyMetadata& metadata = property._metadata.edit();
-            metadata._bTransient           = ( flags & 1u ) != 0 ? SW_TRUE : SW_FALSE;
-            metadata._bRuntimeState        = ( flags & 2u ) != 0 ? SW_TRUE : SW_FALSE;
-            metadata._bSaveGame            = ( flags & 4u ) != 0 ? SW_TRUE : SW_FALSE;
+            metadata._flags = ( ( flags & 1u ) != 0 ? sw::PropertyMetadataFlag::kTransient : 0u ) | ( ( flags & 2u ) != 0 ? sw::PropertyMetadataFlag::kRuntimeState : 0u ) |
+                              ( ( flags & 4u ) != 0 ? sw::PropertyMetadataFlag::kSaveGame : 0u );
         }
         sw::TypeInfo info;
         info._name               = sw::hashed_string( "SchemaLayoutHashType" );
@@ -2296,7 +2295,7 @@ namespace
         {
             info._listProperty.push_back( sw::PropertyInfo{ sw::hashed_string( kArrName[index] ), sw::hashed_string( "int32" ), static_cast<size_t>( index ) * 4u } );
         }
-        info._listProperty[0]._metadata.edit()._bSaveGame = SW_TRUE;
+        info._listProperty[0]._metadata.edit()._flags |= PropertyMetadataFlag::kSaveGame;
         return info;
     }
 } // namespace

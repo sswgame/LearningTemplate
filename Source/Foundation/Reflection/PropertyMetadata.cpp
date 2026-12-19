@@ -47,23 +47,7 @@ namespace sw
         , _maxRange{ 1.0f }
         , _maxCount{ 0 }
         , _unit{}
-        , _bHasMinRange{ SW_FALSE }
-        , _bHasMaxRange{ SW_FALSE }
-        , _bReadOnly{ SW_FALSE }
-        , _bXMLAttribute{ SW_FALSE }
-        , _bAssetPath{ SW_FALSE }
-        , _bTransient{ SW_FALSE }
-        , _bSkipIfEmpty{ SW_FALSE }
-        , _bReplicated{ SW_FALSE }
-        , _bRequired{ SW_FALSE }
-        , _bInheritKey{ SW_FALSE }
-        , _bSaveGame{ SW_FALSE }
-        , _bInterp{ SW_FALSE }
-        , _bRuntimeState{ SW_FALSE }
-        , _bRequiredAtRoot{ SW_FALSE }
-        , _bInheritParent{ SW_FALSE }
-        , _bLooseNumber{ SW_FALSE }
-        , _bHandRead{ SW_FALSE }
+        , _flags{ 0 }
     {
     }
 
@@ -74,33 +58,15 @@ namespace sw
 
     void PropertyMetadataDesc::applyTo( PropertyMetadata& outMetadata ) const
     {
-        const auto toFlag = [this]( const uint32 flag ) -> uint8
-        { return ( _flags & flag ) != 0 ? SW_TRUE : SW_FALSE; };
-        outMetadata._bHasMinRange    = toFlag( PropertyMetadataFlag::kHasMinRange );
-        outMetadata._bHasMaxRange    = toFlag( PropertyMetadataFlag::kHasMaxRange );
-        outMetadata._bReadOnly       = toFlag( PropertyMetadataFlag::kReadOnly );
-        outMetadata._bXMLAttribute   = toFlag( PropertyMetadataFlag::kXMLAttribute );
-        outMetadata._bAssetPath      = toFlag( PropertyMetadataFlag::kAssetPath );
-        outMetadata._bTransient      = toFlag( PropertyMetadataFlag::kTransient );
-        outMetadata._bSkipIfEmpty    = toFlag( PropertyMetadataFlag::kSkipIfEmpty );
-        outMetadata._bReplicated     = toFlag( PropertyMetadataFlag::kReplicated );
-        outMetadata._bRequired       = toFlag( PropertyMetadataFlag::kRequired );
-        outMetadata._bInheritKey     = toFlag( PropertyMetadataFlag::kInheritKey );
-        outMetadata._bSaveGame       = toFlag( PropertyMetadataFlag::kSaveGame );
-        outMetadata._bInterp         = toFlag( PropertyMetadataFlag::kInterp );
-        outMetadata._bRuntimeState   = toFlag( PropertyMetadataFlag::kRuntimeState );
-        outMetadata._bRequiredAtRoot = toFlag( PropertyMetadataFlag::kRequiredAtRoot );
-        outMetadata._bInheritParent  = toFlag( PropertyMetadataFlag::kInheritParent );
-        outMetadata._bLooseNumber    = toFlag( PropertyMetadataFlag::kLooseNumber );
-        outMetadata._bHandRead       = toFlag( PropertyMetadataFlag::kHandRead );
-        outMetadata._minRange        = _minRange;
-        outMetadata._maxRange        = _maxRange;
-        outMetadata._unit            = _unit;
-        outMetadata._maxCount        = _maxCount;
-        outMetadata._pApplyDefault   = _pApplyDefault;
-        outMetadata._pReadMinRange   = _pReadMinRange;
-        outMetadata._pReadMaxRange   = _pReadMaxRange;
-        outMetadata._pEditCondition  = _pEditCondition;
+        outMetadata._flags          = _flags;
+        outMetadata._minRange       = _minRange;
+        outMetadata._maxRange       = _maxRange;
+        outMetadata._unit           = _unit;
+        outMetadata._maxCount       = _maxCount;
+        outMetadata._pApplyDefault  = _pApplyDefault;
+        outMetadata._pReadMinRange  = _pReadMinRange;
+        outMetadata._pReadMaxRange  = _pReadMaxRange;
+        outMetadata._pEditCondition = _pEditCondition;
         for ( uint32 index = 0; index < _textCount; ++index )
         {
             const utf8* const pText = _pText[index]._pText;
@@ -132,8 +98,8 @@ namespace sw
         if ( bFieldBound && pOwner == nullptr )
             reportFatalError( "computeAllowedRange: a field-bound Min/Max needs the owner object" );
         PropertyAllowedRange range;
-        range._bHasMin = _bHasMinRange != SW_FALSE || _pReadMinRange != nullptr;
-        range._bHasMax = _bHasMaxRange != SW_FALSE || _pReadMaxRange != nullptr;
+        range._bHasMin = hasFlag( PropertyMetadataFlag::kHasMinRange ) || _pReadMinRange != nullptr;
+        range._bHasMax = hasFlag( PropertyMetadataFlag::kHasMaxRange ) || _pReadMaxRange != nullptr;
         range._min     = _pReadMinRange != nullptr ? _pReadMinRange( pOwner ) : static_cast<float64>( _minRange );
         range._max     = _pReadMaxRange != nullptr ? _pReadMaxRange( pOwner ) : static_cast<float64>( _maxRange );
         return range;

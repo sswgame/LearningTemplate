@@ -301,7 +301,7 @@ namespace sw
                         return ReflectVisitFlow::Continue;
 
                     const ValueAddress propValue{ prop.getRawPointer( pInstance ) };
-                    const bool         bSkipsEmpty = prop._metadata->_bSkipIfEmpty == SW_TRUE && context.shouldWriteEmptyValues() == false;
+                    const bool         bSkipsEmpty = prop._metadata->hasFlag( PropertyMetadataFlag::kSkipIfEmpty ) && context.shouldWriteEmptyValues() == false;
                     switch ( PropertySerializer::classifyProperty( prop ) )
                     {
                         case PropertyFieldKind::BitField:

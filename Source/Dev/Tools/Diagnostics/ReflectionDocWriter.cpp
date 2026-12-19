@@ -98,24 +98,24 @@ namespace sw
             {
                 const PropertyMetadata& meta = *prop._metadata;
                 string                  text;
-                if ( meta._bReadOnly == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kReadOnly ) )
                     appendFlag( text, "ReadOnly" );
-                if ( meta._bTransient == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kTransient ) )
                     appendFlag( text, "Transient" );
-                if ( meta._bReplicated == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kReplicated ) )
                 {
                     if ( meta._repNotify.empty() )
                         appendFlag( text, "Replicated" );
                     else
                         appendFlag( text, "RepNotify=%#", meta._repNotify.c_str() );
                 }
-                if ( meta._bSaveGame == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kSaveGame ) )
                     appendFlag( text, "SaveGame" );
-                if ( meta._bRuntimeState == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kRuntimeState ) )
                     appendFlag( text, "RuntimeState" );
-                if ( meta._bInterp == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kInterp ) )
                     appendFlag( text, "Interp" );
-                if ( meta._bAssetPath == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kAssetPath ) )
                 {
                     if ( meta._assetType.empty() )
                         appendFlag( text, "Asset" );
@@ -136,15 +136,15 @@ namespace sw
 
             static string makeRange( const PropertyMetadata& meta )
             {
-                if ( meta._bHasMinRange == SW_FALSE && meta._bHasMaxRange == SW_FALSE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kHasMinRange ) == false && meta.hasFlag( PropertyMetadataFlag::kHasMaxRange ) == false )
                     return string();
                 StringBuilder<constant::buffer::kMax64> text;
-                if ( meta._bHasMinRange == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kHasMinRange ) )
                     text.appendFormat( "%#", meta._minRange );
                 else
                     text.append( '-' );
                 text.append( " ~ " );
-                if ( meta._bHasMaxRange == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kHasMaxRange ) )
                     text.appendFormat( "%#", meta._maxRange );
                 else
                     text.append( '-' );

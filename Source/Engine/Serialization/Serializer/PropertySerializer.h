@@ -153,9 +153,9 @@ namespace sw
          */
         static bool shouldSerializeProperty( const TypeInfo& owner, const PropertyInfo& prop, const SerializeContext& context )
         {
-            if ( prop._metadata->_bTransient == SW_TRUE || prop._metadata->_bHandRead == SW_TRUE ) // 손 읽기 칸은 이름만 선언하고 값이 없다(로더가 읽는다) — 어느 목적의 직렬화에도 싣지 않는다
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kTransient ) || prop._metadata->hasFlag( PropertyMetadataFlag::kHandRead ) ) // 손 읽기 칸은 이름만 선언하고 값이 없다(로더가 읽는다) — 어느 목적의 직렬화에도 싣지 않는다
                 return false;
-            const bool bStateBytesOnly = prop._metadata->_bRuntimeState == SW_TRUE && owner._metadata->_bStateBytesRoot == SW_TRUE;
+            const bool bStateBytesOnly = prop._metadata->hasFlag( PropertyMetadataFlag::kRuntimeState ) && owner._metadata->_bStateBytesRoot == SW_TRUE;
             switch ( context.getPurpose() )
             {
                 case SerializePurpose::Authoring:
@@ -163,7 +163,7 @@ namespace sw
                 case SerializePurpose::Snapshot:
                     return bStateBytesOnly == false;
                 case SerializePurpose::SaveGame:
-                    return bStateBytesOnly == false && ( prop._metadata->_bSaveGame == SW_TRUE || owner.hasSaveGameProperty() == false );
+                    return bStateBytesOnly == false && ( prop._metadata->hasFlag( PropertyMetadataFlag::kSaveGame ) || owner.hasSaveGameProperty() == false );
             }
             return false;
         }
@@ -175,7 +175,7 @@ namespace sw
          */
         static bool isForbiddenInFile( const PropertyInfo& prop, const SerializeContext& context )
         {
-            return context.getPurpose() == SerializePurpose::Authoring && prop._metadata->_bTransient == SW_FALSE && prop._metadata->_bRuntimeState == SW_TRUE;
+            return context.getPurpose() == SerializePurpose::Authoring && prop._metadata->hasFlag( PropertyMetadataFlag::kTransient ) == false && prop._metadata->hasFlag( PropertyMetadataFlag::kRuntimeState );
         }
 
         /** @brief 저작 파일에 있으면 안 되는 필드(`isForbiddenInFile`)를 타입과 필드 이름으로 오류 로그에 남깁니다. */

@@ -596,7 +596,7 @@ namespace sw::editor
                 row._bModified         = EditorDefaultObjectSubsystem::isDefaultValue( prop, instance, defaultInstance ) ? SW_FALSE : SW_TRUE;
                 const bool bHasDefault = defaultInstance.get() != nullptr || prop._metadata->_defaultValue.empty() == false;
                 row._bCanReset         = ( bHasDefault && prop._bIsContainer == SW_FALSE ) ? SW_TRUE : SW_FALSE; // 되돌리기는 값 글을 넣는 편집이라 컨테이너에는 길이 없다(`PropertyEditKind::SetText`)
-                row._bTransient        = prop._metadata->_bTransient == SW_TRUE ? SW_TRUE : SW_FALSE;
+                row._bTransient        = prop._metadata->hasFlag( PropertyMetadataFlag::kTransient ) ? SW_TRUE : SW_FALSE;
                 // 타입 핸들은 선택기만이 입력 길이다. 글로 붙이면 대상 타입을 확인하지 않은 값이 들어간다.
                 row._bPasteAllowed = prop._handleTargetTypeName.empty() ? SW_TRUE : SW_FALSE;
             }
@@ -639,7 +639,7 @@ namespace sw::editor
         bind._rootRowID         = rootRowID == constant::invalid_index::kUint32 ? rowID : rootRowID;
         bind._child             = child;
 
-        const bool bReadOnly = prop._metadata->_bReadOnly != SW_FALSE;
+        const bool bReadOnly = prop._metadata->hasFlag( PropertyMetadataFlag::kReadOnly );
         row._child           = child;
         row._label           = PropertyGridLayout::getPropertyLabel( prop );
         row._tooltip         = prop._metadata->getEditor()._tooltip.c_str();
@@ -662,7 +662,7 @@ namespace sw::editor
             const void* pAssetRef = PropertyGridViewModelInternal::isAssetReference( prop._typeName ) ? prop.getValuePointer<void>( instance.get() ) : nullptr;
             row._valueText        = pAssetRef != nullptr ? PropertyGridViewModelInternal::formatValueText( pAssetRef, prop._typeName )
                                                          : PropertySerializer::formatPropertyText( prop, instance, SerializeContext::getDefault( SerializePurpose::Authoring ) );
-            row._bAssetPath       = prop._metadata->_bAssetPath;
+            row._bAssetPath       = prop._metadata->hasFlag( PropertyMetadataFlag::kAssetPath ) ? SW_TRUE : SW_FALSE;
             return;
         }
 
@@ -764,7 +764,7 @@ namespace sw::editor
         const uint64 parentKey  = _listBinding[rowID]._key;
         const uint16 childDepth = static_cast<uint16>( outState._listRow[rowID]._depth + 1 );
         const bool   bDisabled  = outState._listRow[rowID]._bDisabled != SW_FALSE;
-        const bool   bReadOnly  = prop._metadata->_bReadOnly != SW_FALSE;
+        const bool   bReadOnly  = prop._metadata->hasFlag( PropertyMetadataFlag::kReadOnly );
         const auto   setParent  = [&outState, rowID]( uint32 childRowID )
         { outState._listRow[childRowID]._parentRowID = rowID; };
 

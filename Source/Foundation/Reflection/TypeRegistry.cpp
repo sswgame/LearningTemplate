@@ -760,28 +760,20 @@ namespace sw
                     out.appendFormat( "  [%# element=%#%#%#]", toString( prop._containerKind ), prop._elementTypeName.c_str(),
                                       prop._keyTypeName.empty() ? "" : " key=", prop._keyTypeName.c_str() );
                 }
-                if ( prop._metadata->_bHasMinRange == SW_TRUE )
+                if ( prop._metadata->hasFlag( PropertyMetadataFlag::kHasMinRange ) )
                     out.appendFormat( "  Min=%#", prop._metadata->_minRange );
-                if ( prop._metadata->_bHasMaxRange == SW_TRUE )
+                if ( prop._metadata->hasFlag( PropertyMetadataFlag::kHasMaxRange ) )
                     out.appendFormat( "  Max=%#", prop._metadata->_maxRange );
                 if ( prop._metadata->_maxCount != 0 )
                     out.appendFormat( "  MaxCount=%#", prop._metadata->_maxCount );
                 if ( prop._metadata->_defaultValue.empty() == false )
                     out.appendFormat( "  Default=\"%#\"", prop._metadata->_defaultValue.c_str() );
-                const pair<bool, const utf8*> arrFlag[] = {
-                    {    prop._metadata->_bReadOnly != SW_FALSE,     "ReadOnly"},
-                    {   prop._metadata->_bTransient != SW_FALSE,    "Transient"},
-                    {prop._metadata->_bXMLAttribute != SW_FALSE, "XMLAttribute"},
-                    {   prop._metadata->_bAssetPath != SW_FALSE,    "AssetPath"},
-                    { prop._metadata->_bSkipIfEmpty != SW_FALSE,  "SkipIfEmpty"},
-                    {    prop._metadata->_bRequired != SW_FALSE,     "Required"},
-                    {  prop._metadata->_bInheritKey != SW_FALSE,   "InheritKey"},
-                    {prop._metadata->_bRuntimeState != SW_FALSE, "RuntimeState"},
-                };
-                for ( const auto& [bSet, pFlagName] : arrFlag )
+                constexpr uint32 kRangeFlags = PropertyMetadataFlag::kHasMinRange | PropertyMetadataFlag::kHasMaxRange; // 경계는 위에서 값으로 적었다
+                for ( uint32 bit = 0; bit < SW_COUNT_OF( PropertyMetadataFlag::kArrName ); ++bit )
                 {
-                    if ( bSet )
-                        out.appendFormat( "  [%#]", pFlagName );
+                    const uint32 flag = 1u << bit;
+                    if ( ( flag & kRangeFlags ) == 0 && prop._metadata->hasFlag( flag ) )
+                        out.appendFormat( "  [%#]", PropertyMetadataFlag::kArrName[bit] );
                 }
                 for ( const hashed_string& alias : prop._listAlias )
                 {

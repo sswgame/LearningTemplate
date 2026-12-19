@@ -451,9 +451,9 @@ namespace sw
         {
             if ( prop._metadata->isAuthored() )
                 layoutHash = Hasher{}.add( layoutHash ).add( TypeInfoInternal::computePropertyLayoutHash( prop ) ).finish();
-            if ( prop._metadata->_bSaveGame == SW_TRUE )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kSaveGame ) )
                 bSaveGame = true;
-            if ( prop._metadata->_bRequired == SW_TRUE )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) )
                 bRequired = true;
             if ( bPOD == false )
                 continue;

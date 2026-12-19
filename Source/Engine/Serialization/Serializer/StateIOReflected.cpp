@@ -172,8 +172,8 @@ namespace sw
             static bool isCarried( const PropertyInfo& prop, const bool bStateRoleOnly )
             {
                 if ( bStateRoleOnly )
-                    return prop._metadata->_bRuntimeState == SW_TRUE;
-                return prop._metadata->_bTransient == SW_FALSE;
+                    return prop._metadata->hasFlag( PropertyMetadataFlag::kRuntimeState );
+                return prop._metadata->hasFlag( PropertyMetadataFlag::kTransient ) == false;
             }
 
             /** @brief 실을 수 없는 칸 하나입니다. @p pContext 가 있으면 오류로 적고(검증기 `validateStateLayout`), 없으면 멈춥니다(실제 저장 · 읽기). */

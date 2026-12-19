@@ -371,7 +371,7 @@ namespace sw::editor
     {
         using Internal = ReflectedXMLDocumentInternal;
         // 손 읽기 칸(`PROPERTY( HandRead )`)은 글 꼴이 주인 것이라 반사 글로 고쳐 쓰면 다음 읽기가 못 읽는다.
-        const bool bHandRead = property._metadata->_bHandRead == SW_TRUE;
+        const bool bHandRead = property._metadata->hasFlag( PropertyMetadataFlag::kHandRead );
         if ( isEditable() == false || pItem == nullptr )
             return false;
         if ( bHandRead )

@@ -216,7 +216,7 @@ namespace sw
                 continue;
             const string value        = pList != nullptr ? Internal::formatList( prop, *pList, pInstance, context ) : PropertySerializer::formatPropertyText( prop, ObjectAddress{ pInstance }, context );
             const string defaultValue = pList != nullptr ? Internal::formatList( prop, *pList, pDefaults, context ) : PropertySerializer::formatPropertyText( prop, ObjectAddress{ pDefaults }, context );
-            if ( prop._metadata->_bRequired == SW_FALSE && value == defaultValue )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) == false && value == defaultValue )
                 continue;
             text += text.empty() ? "" : ", ";
             text += XMLFields::getAttributeName( prop );

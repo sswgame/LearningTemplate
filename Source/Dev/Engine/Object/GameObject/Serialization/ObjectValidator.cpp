@@ -43,7 +43,7 @@ namespace sw
                 const SerializeContext& serialize  = SerializeContext::getDefault( SerializePurpose::Authoring );
                 for ( const PropertyInfo& prop : typeInfo.getPropertiesWithBase() )
                 {
-                    const bool bRequiredScalar = prop._metadata->_bRequired != SW_FALSE && prop._bIsContainer != SW_TRUE;
+                    const bool bRequiredScalar = prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) && prop._bIsContainer != SW_TRUE;
                     if ( bRequiredScalar == false || PropertyConstraints::isNameValueType( prop._typeName ) == false )
                         continue;
                     StringBuilder<constant::buffer::kMax8192> text;

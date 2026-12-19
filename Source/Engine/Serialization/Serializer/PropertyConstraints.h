@@ -41,7 +41,7 @@ namespace sw
             bool          bText = false;
             for ( size_t propIndex = 0; propIndex < listProperty.size() && scope == RequiredScope::Root; ++propIndex )
             {
-                if ( listProperty[propIndex]._metadata->_bInheritParent == SW_FALSE )
+                if ( listProperty[propIndex]._metadata->hasFlag( PropertyMetadataFlag::kInheritParent ) == false )
                     continue;
                 bText = false;
                 text.clear();

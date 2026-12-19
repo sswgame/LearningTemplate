@@ -71,7 +71,7 @@ namespace sw
                 if ( prop._bIsContainer == SW_TRUE && pOptional == nullptr )
                     return true;
                 const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( pOptional != nullptr ? prop._elementTypeName : prop._typeName );
-                const bool                bLoose       = prop._metadata->_bLooseNumber == SW_TRUE;
+                const bool                bLoose       = prop._metadata->hasFlag( PropertyMetadataFlag::kLooseNumber );
                 switch ( ReflectBuiltinInfo::getBuiltinClass( builtinIndex ) )
                 {
                     case ReflectBuiltinClass::Bool:
@@ -162,7 +162,7 @@ namespace sw
             }
             const PropertyInfo& prop = listProperty[propIndex];
             // `PROPERTY( HandRead )` 칸은 키만 이 형식의 칸으로 받고 값은 주인의 손 코드가 읽는다(`XMLFields::readProperties` 와 같은 규칙).
-            if ( prop._metadata->_bHandRead == SW_TRUE )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kHandRead ) )
                 continue;
             const JSONValue field  = object.get( key );
             listWritten[propIndex] = 1;
@@ -259,7 +259,7 @@ namespace sw
         for ( size_t propIndex = 0; pDefaults != nullptr && propIndex < listProperty.size(); ++propIndex )
         {
             const string& keyName   = listKeyName[propIndex];
-            const bool    bHandRead = listProperty[propIndex]._metadata->_bHandRead == SW_TRUE || VectorUtil::containsIf( listHandRead, [&keyName]( string_view handRead )
+            const bool    bHandRead = listProperty[propIndex]._metadata->hasFlag( PropertyMetadataFlag::kHandRead ) || VectorUtil::containsIf( listHandRead, [&keyName]( string_view handRead )
                { return hashed_string::matchesWrittenName( keyName, handRead ); } );
             if ( listWritten[propIndex] != 0 || bHandRead )
                 continue;

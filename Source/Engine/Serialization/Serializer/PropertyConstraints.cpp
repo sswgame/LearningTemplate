@@ -219,7 +219,7 @@ namespace sw
 
     bool PropertyConstraints::isRequiredValueMissing( const PropertyInfo& prop, const bool bWritten, const string_view* pWrittenText, const RequiredScope scope )
     {
-        const bool bRequiredHere = prop._metadata->_bRequired == SW_TRUE || ( prop._metadata->_bRequiredAtRoot == SW_TRUE && scope == RequiredScope::Root );
+        const bool bRequiredHere = prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) || ( prop._metadata->hasFlag( PropertyMetadataFlag::kRequiredAtRoot ) && scope == RequiredScope::Root );
         if ( bRequiredHere == false )
             return false;
         if ( bWritten == false )
@@ -233,7 +233,7 @@ namespace sw
 
     bool PropertyConstraints::isRequiredEnumTable( const PropertyInfo& prop )
     {
-        const bool bRequired    = prop._metadata->_bRequired == SW_TRUE || prop._metadata->_bRequiredAtRoot == SW_TRUE;
+        const bool bRequired    = prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) || prop._metadata->hasFlag( PropertyMetadataFlag::kRequiredAtRoot );
         const bool bNoContainer = prop._bIsContainer == SW_FALSE || prop._containerWrapper == nullptr;
         if ( bRequired == false || bNoContainer )
             return false;

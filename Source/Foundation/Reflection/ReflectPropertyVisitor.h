@@ -39,31 +39,22 @@ namespace sw
 
     /**
      * @brief 칸 역할(`PROPERTY( Replicated )` · `SaveGame` · `RuntimeState` · `Interp`)의 비트 집합입니다. 비면 모든 칸입니다.
-     * @details 역할을 묻는 곳마다 메타데이터 플래그를 따로 읽지 않게 한 형식이다 — 걷는 쪽이 이 집합 하나로 거른다.
+     * @details 역할을 묻는 곳마다 메타데이터 플래그를 따로 읽지 않게 한 형식이다 — 걷는 쪽이 이 집합 하나로 거른다. 비트는 `PropertyMetadataFlag` 그대로다.
      */
     struct PropertyRoleMask
     {
-        uint8 _bits{ 0 };
+        uint32 _bits{ 0 };
 
         static constexpr PropertyRoleMask makeAll() noexcept { return PropertyRoleMask{}; }
-        static constexpr PropertyRoleMask makeReplicated() noexcept { return PropertyRoleMask{ 1u << 0 }; }
-        static constexpr PropertyRoleMask makeSaveGame() noexcept { return PropertyRoleMask{ 1u << 1 }; }
-        static constexpr PropertyRoleMask makeRuntimeState() noexcept { return PropertyRoleMask{ 1u << 2 }; }
-        static constexpr PropertyRoleMask makeInterp() noexcept { return PropertyRoleMask{ 1u << 3 }; }
+        static constexpr PropertyRoleMask makeReplicated() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::kReplicated }; }
+        static constexpr PropertyRoleMask makeSaveGame() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::kSaveGame }; }
+        static constexpr PropertyRoleMask makeRuntimeState() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::kRuntimeState }; }
+        static constexpr PropertyRoleMask makeInterp() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::kInterp }; }
 
-        constexpr PropertyRoleMask operator|( const PropertyRoleMask other ) const noexcept { return PropertyRoleMask{ static_cast<uint8>( _bits | other._bits ) }; }
+        constexpr PropertyRoleMask operator|( const PropertyRoleMask other ) const noexcept { return PropertyRoleMask{ _bits | other._bits }; }
 
         /** @brief 칸이 집합의 역할 하나라도 가지면(집합이 비면 늘) true 입니다. */
-        bool matches( const PropertyMetadata& metadata ) const noexcept
-        {
-            if ( _bits == 0 )
-                return true;
-            const bool bReplicated   = ( _bits & makeReplicated()._bits ) != 0 && metadata._bReplicated == SW_TRUE;
-            const bool bSaveGame     = ( _bits & makeSaveGame()._bits ) != 0 && metadata._bSaveGame == SW_TRUE;
-            const bool bRuntimeState = ( _bits & makeRuntimeState()._bits ) != 0 && metadata._bRuntimeState == SW_TRUE;
-            const bool bInterp       = ( _bits & makeInterp()._bits ) != 0 && metadata._bInterp == SW_TRUE;
-            return bReplicated || bSaveGame || bRuntimeState || bInterp;
-        }
+        bool matches( const PropertyMetadata& metadata ) const noexcept { return _bits == 0 || metadata.hasFlag( _bits ); }
     };
 
     /** @brief 방문한 칸 하나입니다. @p TObject 는 `void`(쓰기) 또는 `const void`(읽기)입니다. */

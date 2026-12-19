@@ -160,7 +160,7 @@ namespace sw
             for ( const PropertyInfo& property : pType->_listProperty )
             {
                 const PropertyMetadata& metadata   = *property._metadata;
-                const uint32            mergeFlags = ( metadata._bRequired == SW_TRUE ? 1u : 0u ) | ( metadata._bInheritKey == SW_TRUE ? 2u : 0u ) | ( metadata._bAssetPath == SW_TRUE ? 4u : 0u );
+                const uint32            mergeFlags = ( metadata.hasFlag( PropertyMetadataFlag::kRequired ) ? 1u : 0u ) | ( metadata.hasFlag( PropertyMetadataFlag::kInheritKey ) ? 2u : 0u ) | ( metadata.hasFlag( PropertyMetadataFlag::kAssetPath ) ? 4u : 0u );
                 textBuilder.appendFormat( "|%#:%#:%#:%#", property._name.view(), mergeFlags, metadata._assetType, metadata._defaultValue );
                 for ( const hashed_string& alias : property._listAlias )
                 {
