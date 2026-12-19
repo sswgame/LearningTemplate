@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -64,7 +65,7 @@ namespace sw
         if ( indexStride == sizeof( uint16 ) )
         {
             // 칸 수를 알아 한 번에 잡고 곧바로 쓴다(push_back 은 칸마다 용량 검사 · 경합 표시를 치른다).
-            listShortIndex.resizeForOverwrite( indexCount );
+            VectorUtil::resizeForOverwrite( listShortIndex, indexCount );
             uint16* pShort = listShortIndex.data();
             for ( const uint32 index : listIndex )
             {
