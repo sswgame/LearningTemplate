@@ -524,7 +524,7 @@ namespace sw
         return nullptr;
     }
 
-    SceneNavigationSubsystem::CookedInstall SceneNavigationSubsystem::installCooked( NavMeshState& runtime, const NavAgentTypeDef& agentType, uint64 inputHash )
+    SceneNavigationSubsystem::CookedInstall SceneNavigationSubsystem::installCooked( NavMeshState& runtime, const NavAgentTypeDef& agentType, const NavMeshGeometry& geometry )
     {
         // 스트리밍 씬은 셀이 반경 안에서만 오르므로 지금 모은 기하가 씬 전체가 아니다 — 전체 입력 해시 대신 타일마다 그 영역의 입력 해시를 타일을 올릴 때 견준다
         // (`updateTileStreaming`). 머리만 읽어 타일을 원점 둘레로 올리고 내린다(언리얼 World Partition 의 내비 데이터 청크).
@@ -557,9 +557,15 @@ namespace sw
         const NavMeshAssetEntry* pEntry = pAsset->findEntry( agentType._name );
         if ( pEntry == nullptr )
             return reject( "has no entry for this agent type" );
-        const bool bInputChanged = bStreamTiles == false && pEntry->_inputHash != inputHash;
-        if ( pEntry->_settingsHash != NavMeshSettings::computeAgentTypeHash( agentType ) || bInputChanged )
+        if ( pEntry->_settingsHash != NavMeshSettings::computeAgentTypeHash( agentType ) )
             return reject( "does not match the scene or the settings" );
+        // 전체 입력 해시는 정점 · 번호를 모두 훑는다 — 쿠킹본이 없거나 설정이 다르거나 스트리밍 씬이면 견줄 것이 없으니 재지 않는다(소스 실행의 매 기동 비용).
+        if ( bStreamTiles == false )
+        {
+            SW_PROFILE_SCOPE( "Nav.inputHash" );
+            if ( pEntry->_inputHash != geometry.computeHash() )
+                return reject( "does not match the scene or the settings" );
+        }
         const Stopwatch stopwatch;
         if ( bStreamTiles )
         {
@@ -655,12 +661,7 @@ namespace sw
             NavTileRebaker::collectObstacleVolumes( _listObstacle, *pVolume );
         pRuntime->_pNavMesh = NavMeshBackend::createNavMesh();
 
-        uint64 inputHash = 0;
-        {
-            SW_PROFILE_SCOPE( "Nav.inputHash" );
-            inputHash = pGeometry->computeHash();
-        }
-        const CookedInstall cooked = _bIgnoreCooked == false ? installCooked( *pRuntime, *pType, inputHash ) : CookedInstall::Bake;
+        const CookedInstall cooked = _bIgnoreCooked == false ? installCooked( *pRuntime, *pType, *pGeometry ) : CookedInstall::Bake;
         if ( cooked == CookedInstall::Refused )
         {
             _listFailedAgentType.push_back( pType->_name );

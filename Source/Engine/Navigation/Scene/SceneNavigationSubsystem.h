@@ -368,8 +368,11 @@ namespace sw
             Bake,      ///< 쿠킹본이 없거나(소스 실행이면) 맞지 않는다 — 런타임에 굽는다
             Refused,   ///< 쿠킹본만 읽는 실행(`ContentSource::Cooked`)인데 쿠킹본이 없거나 맞지 않는다 — 굽지 않고 오류로 멈춘다
         };
-        /** @brief 쿠킹본이 맞으면 그것으로 채웁니다. 낡은 쿠킹본을 받아 굽는 것은 소스 실행뿐이다 — 배포가 매 기동 조용히 느려지지 않게. */
-        CookedInstall installCooked( NavMeshState& runtime, const NavAgentTypeDef& agentType, uint64 inputHash );
+        /**
+         * @brief 쿠킹본이 맞으면 그것으로 채웁니다. 낡은 쿠킹본을 받아 굽는 것은 소스 실행뿐이다 — 배포가 매 기동 조용히 느려지지 않게.
+         * @details @p geometry 의 전체 입력 해시는 견줄 항목(스트리밍이 아닌 씬 · 설정이 맞는 항목)이 있을 때만 잰다.
+         */
+        CookedInstall installCooked( NavMeshState& runtime, const NavAgentTypeDef& agentType, const NavMeshGeometry& geometry );
         /** @brief 알린 영역을 재베이크 줄로 바꿉니다(`NavTileRebaker::processDirtyAreas` 에 이 씬의 입력을 넘긴다). 갱신은 `Defer`, 그 자리에서 끝내는 `flushTileBakes` 는 `Wait` 다. */
         void processDirtyAreas( NavMeshArrival arrival );
         /** @brief 재베이크 줄의 타일을 모두 지금 베이크해 끼우고 장애물 캐시 줄도 비웁니다. @p arrival 이 `Defer` 면 메시를 읽는 중인 영역은 남는다(`flushTileBakes` 는 `Wait`). */
