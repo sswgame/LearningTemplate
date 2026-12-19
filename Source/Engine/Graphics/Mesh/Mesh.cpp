@@ -85,30 +85,38 @@ namespace sw
                 }
             }
 
-            /** @brief 정점 번호를 묶는 키(바이트) 순서로 세웁니다. 같은 키가 이웃하게 됩니다. */
-            struct WeldLess
+            /** @brief 정렬 한 칸 — 묶는 키 사본과 정점 번호입니다. 키를 옆에 두어 비교가 정점 배열을 다시 읽지 않는다(캐시 미스가 정렬 비용의 대부분이다). */
+            struct WeldItem
             {
-                const vector<MeshVertex>* _pListVertex{ nullptr };
-
-                bool operator()( uint32 lhs, uint32 rhs ) const
-                {
-                    const int32 order = Memory::compare( &( *_pListVertex )[lhs], &( *_pListVertex )[rhs], kWeldKeyBytes );
-                    if ( order != 0 )
-                        return order < 0;
-                    return lhs < rhs; // 같은 키 안에서는 번호 순 — 정렬 결과가 결정적이다
-                }
+                uint8  _arrKey[kWeldKeyBytes];
+                uint32 _vertexIndex;
             };
+
+            /** @brief 키(바이트) 순서, 같은 키 안에서는 번호 순입니다 — 정렬 결과가 결정적이다. */
+            static bool isWeldItemLess( const WeldItem& lhs, const WeldItem& rhs )
+            {
+                const int32 order = Memory::compare( lhs._arrKey, rhs._arrKey, kWeldKeyBytes );
+                if ( order != 0 )
+                    return order < 0;
+                return lhs._vertexIndex < rhs._vertexIndex;
+            }
 
             /** @brief 키의 0 부호를 맞춘 뒤(`normalizeSignedZeros`) 정점 번호를 묶는 키 순서로 세운 목록입니다. 탄젠트 · 이음매 계산이 같이 쓴다. */
             static vector<uint32> makeWeldOrder( vector<MeshVertex>& inoutListVertex )
             {
                 normalizeSignedZeros( inoutListVertex );
-                vector<uint32> listOrder( inoutListVertex.size() );
-                for ( uint32 vertexIndex = 0; vertexIndex < static_cast<uint32>( listOrder.size() ); ++vertexIndex )
+                vector<WeldItem> listItem( inoutListVertex.size() );
+                for ( uint32 vertexIndex = 0; vertexIndex < static_cast<uint32>( listItem.size() ); ++vertexIndex )
                 {
-                    listOrder[vertexIndex] = vertexIndex;
+                    Memory::copy( listItem[vertexIndex]._arrKey, &inoutListVertex[vertexIndex], kWeldKeyBytes );
+                    listItem[vertexIndex]._vertexIndex = vertexIndex;
                 }
-                VectorUtil::sort( listOrder, WeldLess{ &inoutListVertex } );
+                VectorUtil::sort( listItem, isWeldItemLess );
+                vector<uint32> listOrder( listItem.size() );
+                for ( size_t itemIndex = 0; itemIndex < listItem.size(); ++itemIndex )
+                {
+                    listOrder[itemIndex] = listItem[itemIndex]._vertexIndex;
+                }
                 return listOrder;
             }
 
