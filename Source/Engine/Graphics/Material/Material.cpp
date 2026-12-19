@@ -291,14 +291,15 @@ namespace sw
         {
             if ( MaterialPacking::isTextureType( prop._type ) == false )
                 continue;
-            const uint32 ordinal = nextOrdinal++;
+            const uint32        ordinal  = nextOrdinal++;
+            const hashed_string propName = hashed_string( prop._name.c_str() ); // 칸 · 검사 · 덮어쓰기가 같은 이름을 쓴다 — 한 번만 intern 한다
             if ( prop._assetPath.empty() )
             {
-                slotAt( ordinal ) = TextureSlot{ hashed_string( prop._name.c_str() ) }; // 빈 칸도 자리를 가진다 — 인스턴스가 이 서수로 덮어쓴다
+                slotAt( ordinal ) = TextureSlot{ propName }; // 빈 칸도 자리를 가진다 — 인스턴스가 이 서수로 덮어쓴다
                 // 텍스처가 붙지 않은 필드는 머티리얼 데이터에 kInvalidDescriptorIndex 로 실려 셰이더로 간다(`BindlessIndexCheck::TraceAbsent` 면 자리를 남긴다).
                 IBindlessIndexValidator* const pValidator = pRHI->findBindlessIndexValidator();
                 if ( pValidator != nullptr && pValidator->isEnabled() )
-                    pValidator->recordAbsent( hashed_string( _desc._name.c_str() ), hashed_string( prop._name.c_str() ), 0 ); // 수준은 검사가 정하고 자리마다 한 번만 남긴다
+                    pValidator->recordAbsent( hashed_string( _desc._name.c_str() ), propName, 0 ); // 수준은 검사가 정하고 자리마다 한 번만 남긴다
                 continue;
             }
             // 읽기가 칸 수를 넘는 머티리얼을 거절했다(`Material.TooManyTextures`). 읽은 뒤 프로퍼티를 더한 길(에디터)도 흰색으로 그리지 않고 초기화가 진다.
@@ -336,8 +337,8 @@ namespace sw
             const Texture2D* const pLoadedTexture = load.isValid() && borrowedPath.empty() ? load.getOperation()->getTexture() : nullptr;
             if ( Texture2D::isAwaitingColorSpace( prop._assetPath, pLoadedTexture ) )
                 _bAwaitingColorSpace = SW_TRUE;
-            slotAt( ordinal ) = TextureSlot{ hashed_string( prop._name.c_str() ), srv, prop._assetPath, std::move( load ), std::move( borrowedPath ) };
-            setTextureParameter( hashed_string( prop._name.c_str() ), Texture2D::getMaterialTextureIndex( *pRHI, srv, ordinal, pLoadedTexture ) );
+            slotAt( ordinal ) = TextureSlot{ propName, srv, prop._assetPath, std::move( load ), std::move( borrowedPath ) };
+            setTextureParameter( propName, Texture2D::getMaterialTextureIndex( *pRHI, srv, ordinal, pLoadedTexture ) );
         }
         MaterialCache* const pCache = MaterialCache::findBound();
         if ( _bAwaitingColorSpace != SW_FALSE && pCache != nullptr )

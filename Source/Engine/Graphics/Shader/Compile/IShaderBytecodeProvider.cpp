@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
 
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/File/ByteRange.h"
 
 #include "Engine/Content/AssetIO.h"
@@ -89,6 +90,8 @@ namespace sw
 
     LiveShaderBytecodeProvider::LiveShaderBytecodeProvider( bool bDebugCodegen )
         : _pClaims{ make_unique<ShaderCompileClaims>() }
+        , _reflectionMutex{}
+        , _mapReflectionByBytecode{}
         , _bDebugCodegen{ static_cast<uint8>( bDebugCodegen ? SW_TRUE : SW_FALSE ) }
     {
     }
@@ -116,6 +119,18 @@ namespace sw
             SW_LOG_WARNING_ID( "ShaderCacheSubsystem.RuntimeShaderReflectionFailed", "Runtime shader reflection failed: '%#' (%#)", desc._source.c_str(), result._errorMessage.c_str() );
             return false;
         }
+        // 같은 바이트코드는 한 번만 리플렉션한다(머티리얼 여럿이 같은 셰이더 · 변형을 쓴다). 해시가 없는 결과는 기억하지 않는다.
+        const uint64 bytecodeHash = result._record._outputHash;
+        if ( bytecodeHash != 0 )
+        {
+            ScopedLock<mutex> lock{ _reflectionMutex };
+            const auto        iter = _mapReflectionByBytecode.find( bytecodeHash );
+            if ( iter != _mapReflectionByBytecode.end() )
+            {
+                outReflection = *iter->second;
+                return true;
+            }
+        }
         expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( result._bytecode, desc._targetFormat );
         if ( reflected.has_value() == false )
         {
@@ -123,6 +138,12 @@ namespace sw
             return false;
         }
         outReflection = std::move( *reflected );
+        if ( bytecodeHash != 0 )
+        {
+            shared_ptr<const ShaderReflectionData> pShared = sw::make_shared<const ShaderReflectionData>( outReflection );
+            ScopedLock<mutex>                      lock{ _reflectionMutex };
+            _mapReflectionByBytecode.emplace( bytecodeHash, std::move( pShared ) );
+        }
         return true;
     }
 } // namespace sw

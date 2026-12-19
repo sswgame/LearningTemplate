@@ -8,6 +8,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
@@ -66,7 +69,13 @@ namespace sw
         [[nodiscard]] bool                getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const override;
 
     private:
-        unique_ptr<ShaderCompileClaims> _pClaims;       ///< 글이 같은 요청이 동시에 오면 한 스레드만 컴파일한다(여러 로드 워커가 부른다)
-        uint8                           _bDebugCodegen; ///< 실시간 컴파일의 디버그 코드젠(만들 때 받은 사본)
+        unique_ptr<ShaderCompileClaims> _pClaims; ///< 글이 같은 요청이 동시에 오면 한 스레드만 컴파일한다(여러 로드 워커가 부른다)
+        mutable mutex                   _reflectionMutex;
+        /**
+         * @brief 바이트코드 해시(`CookRecord::_outputHash`) → 그 바이트코드의 리플렉션입니다. 머티리얼마다 같은 셰이더를 다시 리플렉션하지 않는다.
+         * @details 바이트 내용으로 찾으므로 소스를 고쳐 다시 컴파일하면 다른 칸을 본다(낡은 값을 줄 길이 없다). 백엔드마다 바이트코드가 달라 형식은 키에 넣지 않는다.
+         */
+        mutable unordered_map<uint64, shared_ptr<const ShaderReflectionData>> _mapReflectionByBytecode SW_GUARDED_BY( _reflectionMutex );
+        uint8                                                                                          _bDebugCodegen; ///< 실시간 컴파일의 디버그 코드젠(만들 때 받은 사본)
     };
 } // namespace sw
