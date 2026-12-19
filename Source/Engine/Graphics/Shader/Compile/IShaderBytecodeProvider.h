@@ -71,7 +71,10 @@ namespace sw
     class LiveShaderBytecodeProvider final : public IShaderBytecodeProvider
     {
     public:
-        /** @brief 세션을 새로 짓는 간격입니다. 바깥 도구가 고친 헤더가 메모리 적중 판정에 보이기까지의 상한이다(이 프로세스가 쓴 파일은 곧바로 보인다). */
+        /**
+         * @brief 세션을 새로 짓는 간격입니다. 바깥 도구가 고친 헤더가 메모리 적중 판정에 보이기까지의 상한이다(이 프로세스가 쓴 파일은 곧바로 보인다).
+         * @note shortcut: 바깥 편집기의 헤더 수정은 최대 한 창 늦게 보인다(그 사이 적중은 옛 바이트코드), 파일 감시 없이 시각 비교만 한다 — 셰이더 핫 리로드의 재컴파일이 이 창과 무관하게 느껴져야 하면 감시 이벤트로 세션을 버린다.
+         */
         static constexpr Duration kSessionWindow = Duration::fromMilliseconds( 500 );
 
         /**

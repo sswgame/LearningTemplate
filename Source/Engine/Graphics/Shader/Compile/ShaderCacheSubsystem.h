@@ -227,7 +227,10 @@ namespace sw
         static string makeCacheKey( const ShaderCompileDesc& desc );
         /** @brief `request` 와 `getOrCompile` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(`ExecutionPlacement`). */
         ShaderHandle requestWith( const ShaderCompileDesc& desc, ExecutionPlacement placement );
-        /** @brief @p desc 에 엔진 설정 사본(`_enginePolicy`)을 실은 사본입니다(이미 실렸으면 그대로). 로드 작업과 메모리 적중 판정이 같은 설정으로 본다. */
+        /**
+         * @brief @p desc 에 엔진 설정 사본(`_enginePolicy`)을 실은 사본입니다. 로드 작업과 메모리 적중 판정이 같은 설정으로 본다.
+         * @details 요청이 실어 온 값은 덮는다. 메모리 키에는 설정이 없어(`makeCacheKey`) 한 키가 두 설정을 보면 적중이 모두 낡음으로 판정돼 항목이 매번 다시 로드된다 — 주인은 이 캐시 하나다.
+         */
         ShaderCompileDesc makeLoadDescLocked( const ShaderCompileDesc& desc ) const SW_REQUIRES_LOCK( _mutexCache );
         /**
          * @brief 메모리 캐시의 @p cached 가 요청 @p desc 에도 맞는지 공급자에게 묻고(`IShaderBytecodeProvider::isCurrent`, 구간 `Shader.memoryHitCheck`) 맞으면 적중으로 셉니다.

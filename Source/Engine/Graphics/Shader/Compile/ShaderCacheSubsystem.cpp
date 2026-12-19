@@ -242,8 +242,7 @@ namespace sw
     {
         // 로드 워커는 설정을 직접 읽지 않는다(제자리 덮기의 울타리는 렌더 스레드만 기다린다). 실행 중 컴파일의 적중 판정도 이 사본이 없으면 늘 빗나간다.
         ShaderCompileDesc loadDesc = desc;
-        if ( loadDesc._enginePolicy.has_value() == false )
-            loadDesc._enginePolicy = _enginePolicy;
+        loadDesc._enginePolicy     = _enginePolicy;
         return loadDesc;
     }
 

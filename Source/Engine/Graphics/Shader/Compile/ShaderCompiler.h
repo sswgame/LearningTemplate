@@ -242,7 +242,7 @@ namespace sw
         uint8 _bDebugCodegen = SW_FALSE;
         /**
          * @brief 이 컴파일에 들어가는 엔진 설정 값의 사본입니다(`ShaderEnginePolicy`). 컴파일(`ShaderCompiler::compileHLSL`)은 이것이 없으면 오류로 진다 — 워커가 설정을 직접 읽어 채우지 않는다.
-         * @details 요청을 만드는 쪽이 비워 두면 `ShaderCacheSubsystem` 가 요청을 받을 때 자기 사본을 싣고, 쿠커는 쿠킹 시작에 뜬 사본을 싣는다. 메모리 캐시 키에는 넣지 않는다(지문이 섞는다).
+         * @details `ShaderCacheSubsystem` 는 요청을 받을 때 자기 사본을 싣는다(요청이 실어 온 값은 덮는다). 캐시를 거치지 않는 쪽(쿠커 · 재컴파일기)은 쿠킹 시작에 뜬 사본을 싣는다. 메모리 캐시 키에는 넣지 않는다(지문이 섞는다).
          */
         optional<ShaderEnginePolicy> _enginePolicy;
     };
