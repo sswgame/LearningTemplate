@@ -52,7 +52,7 @@ namespace sw
 {
     namespace
     {
-        struct DebugHUDEngineSectionsInternal
+        struct EngineDebugSectionsInternal
         {
             /** @brief 그래프 막대 높이의 상한(밀리초)입니다. 30 FPS 의 두 배이며, 넘는 프레임은 상한에 붙입니다. */
             static constexpr float32 kGraphMaxMilliseconds = 66.7f;
@@ -333,33 +333,7 @@ namespace sw
                     writer.addLine( row._key, row._value );
                 }
             }
-        };
-    } // namespace
-} // namespace sw
 
-namespace sw
-{
-    SW_DEBUG_HUD_SECTION( fps, "fps", "Frame rate", 0, DebugHUDSectionFlag::kDefaultOn, &DebugHUDEngineSectionsInternal::writeFPS );
-    SW_DEBUG_HUD_SECTION( timing, "timing", "Thread times", 10, DebugHUDSectionFlag::kDefaultOn | DebugHUDSectionFlag::kUsesFrameProfiler,
-                          &DebugHUDEngineSectionsInternal::writeTiming );
-    SW_DEBUG_HUD_SECTION( draw, "draw", "Rendering", 20, DebugHUDSectionFlag::kUsesFrameProfiler, &DebugHUDEngineSectionsInternal::writeDraw );
-    SW_DEBUG_HUD_SECTION( memory, "memory", "Memory", 30, DebugHUDSectionFlag::kNone, &DebugHUDEngineSectionsInternal::writeMemory );
-    SW_DEBUG_HUD_SECTION( objects, "objects", "Scene", 40, DebugHUDSectionFlag::kDefaultOn, &DebugHUDEngineSectionsInternal::writeObjects );
-    SW_DEBUG_HUD_CATEGORY( physics, "physics", "Physics", 50, DebugHUDSectionFlag::kNone, &DebugHUDEngineSectionsInternal::writePhysics, &DebugHUDEngineSectionsInternal::drawPhysics, "Physics" );
-    SW_DEBUG_HUD_CATEGORY( audio, "audio", "Audio", 60, DebugHUDSectionFlag::kNone, &DebugHUDEngineSectionsInternal::writeAudio, nullptr, "Audio" );
-    SW_DEBUG_HUD_CATEGORY( input, "input", "Input", 70, DebugHUDSectionFlag::kNone, &DebugHUDEngineSectionsInternal::writeInput, nullptr, "Input" );
-    SW_DEBUG_HUD_SECTION( camera, "camera", "Camera", 80, DebugHUDSectionFlag::kNone, &DebugHUDEngineSectionsInternal::writeCamera );
-    SW_DEBUG_HUD_SECTION( overlay, "overlay", "Game values", 90, DebugHUDSectionFlag::kDefaultOn, &DebugHUDEngineSectionsInternal::writeOverlay );
-    // 맨 위 — 지켜보는 사람이 가장 먼저 읽는 줄이다. 실행이 켠다(사용자 켬 · 끔 · 설정 파일과 무관).
-    SW_DEBUG_HUD_SECTION( scenario, "scenario", "Scenario", DebugHUDEngineSectionsInternal::kScenarioSectionOrder, DebugHUDSectionFlag::kAutomationRun, &DebugHUDEngineSectionsInternal::writeScenario );
-} // namespace sw
-
-namespace sw
-{
-    namespace
-    {
-        struct SceneNavigationDebugInternal
-        {
             /** @brief HUD 섹션 순서 — NPC 섹션(230) 바로 아래다(대상 NPC 의 판단 다음에 그 길찾기를 읽는다). 섹션은 공개 조회만 읽는다(배포 엔진에는 HUD 가 없다). */
             static constexpr int32 kStreamSectionOrder = 231;
 
@@ -428,14 +402,34 @@ namespace sw
             }
         };
     } // namespace
+} // namespace sw
 
-    SW_DEBUG_HUD_CATEGORY( navstream, "navstream", "Navigation streaming (tiles, coarse graph, routes)", SceneNavigationDebugInternal::kStreamSectionOrder, DebugHUDSectionFlag::kNone,
-                           &SceneNavigationDebugInternal::writeStreamSection, &SceneNavigationDebugInternal::drawStream, "Nav" );
-    SW_DEBUG_HUD_CATEGORY( navmesh, "navmesh", "Navigation mesh polygons", SceneNavigationDebugInternal::kMeshSectionOrder, DebugHUDSectionFlag::kNone, nullptr, &SceneNavigationDebugInternal::drawMesh, nullptr );
-    SW_DEBUG_HUD_CATEGORY( navagents, "navagents", "Navigation agents (path, velocity)", SceneNavigationDebugInternal::kAgentSectionOrder, DebugHUDSectionFlag::kNone, nullptr,
-                           &SceneNavigationDebugInternal::drawAgents, nullptr );
-    SW_DEBUG_HUD_CATEGORY( navobstacles, "navobstacles", "Navigation obstacles", SceneNavigationDebugInternal::kObstacleSectionOrder, DebugHUDSectionFlag::kNone, nullptr,
-                           &SceneNavigationDebugInternal::drawObstacles, nullptr );
-    SW_DEBUG_HUD_CATEGORY( navsurface, "navsurface", "Navigation walkable surface (mesh in the game view)", SceneNavigationDebugInternal::kSurfaceSectionOrder, DebugHUDSectionFlag::kDrawsWhileHidden, nullptr,
-                           &SceneNavigationDebugInternal::drawSurface, nullptr );
+namespace sw
+{
+    SW_DEBUG_HUD_SECTION( fps, "fps", "Frame rate", 0, DebugHUDSectionFlag::kDefaultOn, &EngineDebugSectionsInternal::writeFPS );
+    SW_DEBUG_HUD_SECTION( timing, "timing", "Thread times", 10, DebugHUDSectionFlag::kDefaultOn | DebugHUDSectionFlag::kUsesFrameProfiler,
+                          &EngineDebugSectionsInternal::writeTiming );
+    SW_DEBUG_HUD_SECTION( draw, "draw", "Rendering", 20, DebugHUDSectionFlag::kUsesFrameProfiler, &EngineDebugSectionsInternal::writeDraw );
+    SW_DEBUG_HUD_SECTION( memory, "memory", "Memory", 30, DebugHUDSectionFlag::kNone, &EngineDebugSectionsInternal::writeMemory );
+    SW_DEBUG_HUD_SECTION( objects, "objects", "Scene", 40, DebugHUDSectionFlag::kDefaultOn, &EngineDebugSectionsInternal::writeObjects );
+    SW_DEBUG_HUD_CATEGORY( physics, "physics", "Physics", 50, DebugHUDSectionFlag::kNone, &EngineDebugSectionsInternal::writePhysics, &EngineDebugSectionsInternal::drawPhysics, "Physics" );
+    SW_DEBUG_HUD_CATEGORY( audio, "audio", "Audio", 60, DebugHUDSectionFlag::kNone, &EngineDebugSectionsInternal::writeAudio, nullptr, "Audio" );
+    SW_DEBUG_HUD_CATEGORY( input, "input", "Input", 70, DebugHUDSectionFlag::kNone, &EngineDebugSectionsInternal::writeInput, nullptr, "Input" );
+    SW_DEBUG_HUD_SECTION( camera, "camera", "Camera", 80, DebugHUDSectionFlag::kNone, &EngineDebugSectionsInternal::writeCamera );
+    SW_DEBUG_HUD_SECTION( overlay, "overlay", "Game values", 90, DebugHUDSectionFlag::kDefaultOn, &EngineDebugSectionsInternal::writeOverlay );
+    // 맨 위 — 지켜보는 사람이 가장 먼저 읽는 줄이다. 실행이 켠다(사용자 켬 · 끔 · 설정 파일과 무관).
+    SW_DEBUG_HUD_SECTION( scenario, "scenario", "Scenario", EngineDebugSectionsInternal::kScenarioSectionOrder, DebugHUDSectionFlag::kAutomationRun, &EngineDebugSectionsInternal::writeScenario );
+} // namespace sw
+
+namespace sw
+{
+    SW_DEBUG_HUD_CATEGORY( navstream, "navstream", "Navigation streaming (tiles, coarse graph, routes)", EngineDebugSectionsInternal::kStreamSectionOrder, DebugHUDSectionFlag::kNone,
+                           &EngineDebugSectionsInternal::writeStreamSection, &EngineDebugSectionsInternal::drawStream, "Nav" );
+    SW_DEBUG_HUD_CATEGORY( navmesh, "navmesh", "Navigation mesh polygons", EngineDebugSectionsInternal::kMeshSectionOrder, DebugHUDSectionFlag::kNone, nullptr, &EngineDebugSectionsInternal::drawMesh, nullptr );
+    SW_DEBUG_HUD_CATEGORY( navagents, "navagents", "Navigation agents (path, velocity)", EngineDebugSectionsInternal::kAgentSectionOrder, DebugHUDSectionFlag::kNone, nullptr,
+                           &EngineDebugSectionsInternal::drawAgents, nullptr );
+    SW_DEBUG_HUD_CATEGORY( navobstacles, "navobstacles", "Navigation obstacles", EngineDebugSectionsInternal::kObstacleSectionOrder, DebugHUDSectionFlag::kNone, nullptr,
+                           &EngineDebugSectionsInternal::drawObstacles, nullptr );
+    SW_DEBUG_HUD_CATEGORY( navsurface, "navsurface", "Navigation walkable surface (mesh in the game view)", EngineDebugSectionsInternal::kSurfaceSectionOrder, DebugHUDSectionFlag::kDrawsWhileHidden, nullptr,
+                           &EngineDebugSectionsInternal::drawSurface, nullptr );
 } // namespace sw

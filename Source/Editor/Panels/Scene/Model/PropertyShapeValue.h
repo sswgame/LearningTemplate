@@ -134,7 +134,7 @@ namespace sw::editor
     /**
      * @struct PropertyShapeValue
      * @brief 선언 하나의 지금 값입니다: 모양, 틀, 저장 값(float32 는 `_number`, float3 는 `_vector`), 둘째 값(`_range`: 원뿔 길이 · 캡슐 반 높이),
-     *        저장 → 월드 배율(`_numberScale` · `_rangeScale` · `_vectorScale` — 쓰는 쪽 규칙으로 정한다, `PropertyShapeDecl::makeValue`).
+     *        저장 → 월드 배율(`_numberScale` · `_rangeScale` · `_vectorScale` — 쓰는 쪽 규칙으로 정한다, `PropertyShapeInfo::makeValue`).
      */
     struct SW_EDITOR_API PropertyShapeValue
     {

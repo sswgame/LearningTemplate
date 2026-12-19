@@ -980,7 +980,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PackKindsComeFromLibraryData )
     };
     {
         MaterialGraphNodeLibraryDef def;
-        SW_REQUIRE_TRUE( readDef( "<MaterialGraphNodeDecl _name=\"TestPackTriple\" _category=\"Test\" _inputs=\"In:any!\" _outputs=\"Out:any=$In * 3.0f\" />", def ) );
+        SW_REQUIRE_TRUE( readDef( "<MaterialGraphNodeKindDef _name=\"TestPackTriple\" _category=\"Test\" _inputs=\"In:any!\" _outputs=\"Out:any=$In * 3.0f\" />", def ) );
         MaterialGraphNodeLibrary library;
         SW_REQUIRE_TRUE( library.addKinds( def, "test.matnodes.xml" ) );
         SW_EXPECT_EQUAL( size_t{ 1 }, library.getKindCount() );
@@ -996,8 +996,8 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PackKindsComeFromLibraryData )
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     SW_EXPECT_LOG( "MaterialGraph.PackKindRejected" );
     MaterialGraphNodeLibraryDef rejected;
-    SW_REQUIRE_TRUE( readDef( "<MaterialGraphNodeDecl _name=\"Add\" _inputs=\"A:float!\" _outputs=\"Out:float=$A\" />"
-                              "<MaterialGraphNodeDecl _name=\"TestPackLeak\" _inputs=\"A:float!\" _outputs=\"Out:float=$A; } float leak() { return 0\" />",
+    SW_REQUIRE_TRUE( readDef( "<MaterialGraphNodeKindDef _name=\"Add\" _inputs=\"A:float!\" _outputs=\"Out:float=$A\" />"
+                              "<MaterialGraphNodeKindDef _name=\"TestPackLeak\" _inputs=\"A:float!\" _outputs=\"Out:float=$A; } float leak() { return 0\" />",
                               rejected ) );
     MaterialGraphNodeLibrary library;
     SW_EXPECT_FALSE( library.addKinds( rejected, "test.matnodes.xml" ) );

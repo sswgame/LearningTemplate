@@ -36,7 +36,7 @@ namespace sw
 
     namespace
     {
-        struct AnimationRewindInternal
+        struct AnimationRewindRecorderInternal
         {
             /** @brief 기록 창 길이의 하한입니다. 기본값은 `gv_animationRewindSeconds` 하나다. */
             static constexpr Duration kMinWindow = Duration::fromMilliseconds( 100 );
@@ -57,121 +57,7 @@ namespace sw
             }
 
             static float32 dequantize( int16 value, float32 range ) { return static_cast<float32>( value ) / 32767.0f * range; }
-        };
 
-        /**
-         * @class AnimationRewindObserver
-         * @brief 애니메이션 시스템 하나에 붙는 되감기 관찰자입니다(`SW_ANIMATION_FRAME_OBSERVER`). 평가 앞에서 요청을 따르고 되감는 동안에는 평가 대신 기록된 포즈 · 상태를 걸며,
-         *        평가 뒤에 이번 프레임을 기록합니다.
-         */
-        class AnimationRewindObserver final : public IAnimationFrameObserver
-        {
-        public:
-            static constexpr const utf8* kObserverName = "AnimationRewind";
-
-            AnimationRewindObserver()
-                : _recorder{}
-                , _scratchPose{}
-                , _bApplied{ SW_FALSE }
-            {
-            }
-
-            const utf8* getObserverName() const override { return kObserverName; }
-
-            bool replaceEvaluation( AnimationSubsystem& system ) override
-            {
-                // 요청(콘솔 · 패널 · -gv_animationRewind)을 따르고, 되감는 동안에는 평가 대신 기록된 포즈를 건다.
-                _recorder.syncWithRequest();
-                if ( _recorder.isScrubbing() )
-                {
-                    applyScrub( system );
-                    return true;
-                }
-                if ( _bApplied == SW_TRUE )
-                {
-                    // 되감기가 끝났다 — 걸어 둔 포즈를 지금 상태로 다시 만든다(쉬던 유닛도).
-                    _bApplied = SW_FALSE;
-                    for ( SkeletalMeshComponent* pSkeletalMesh : system.getSkeletalMeshes() )
-                    {
-                        pSkeletalMesh->markPoseDirty();
-                    }
-                }
-                return false;
-            }
-
-            void onEvaluated( AnimationSubsystem& system, float32 deltaSeconds ) override
-            {
-                record( system );
-                _recorder.endFrame( deltaSeconds );
-            }
-
-            bool isReplacingEvaluation() const override { return _recorder.isScrubbing(); }
-
-            AnimationRewindRecorder& getRecorder() { return _recorder; }
-
-        private:
-            /** @brief 이번 프레임을 기록합니다. 일한 유닛(포즈와 상태)과, 상태만 남기는 LOD 클라이언트를 기록합니다. */
-            void record( AnimationSubsystem& system )
-            {
-                if ( _recorder.isEnabled() == false )
-                    return;
-                SW_PROFILE_SCOPE( "GT.Animation.rewindRecord" );
-                const uint64 frameIndex = system.getFrameIndex();
-                for ( const SkeletalMeshComponent* pSkeletalMesh : system.getActiveComponents().getSkeletalMeshes() )
-                {
-                    _recorder.recordMesh( *pSkeletalMesh, frameIndex );
-                }
-                // 진단 훅(`collectDebugState`)이 등록 · 해제를 불러도 안전한 순회다(해제된 클라이언트는 건너뛴다).
-                AnimationDebugState state;
-                system.forEachLODClient( [this, &state, frameIndex]( IAnimationLODClient& client )
-                {
-                    const Component* pTarget = client.findRewindTarget();
-                    if ( pTarget == nullptr )
-                        return;
-                    state.reset();
-                    client.collectDebugState( state );
-                    _recorder.recordState( *pTarget, AnimationRewindKind::Sprite, state, frameIndex );
-                } );
-            }
-
-            /** @brief 되감는 동안 기록된 포즈를 유닛마다, 기록된 상태를 스프라이트 애니메이터마다 적용합니다(평가하지 않습니다). */
-            void applyScrub( AnimationSubsystem& system )
-            {
-                const float64 scrubTime = _recorder.getScrubTime();
-                for ( SkeletalMeshComponent* pSkeletalMesh : system.getSkeletalMeshes() )
-                {
-                    const AnimationRewindTrack* pTrack = _recorder.findTrack( pSkeletalMesh->getHandle() );
-                    const AnimationRewindFrame* pFrame = ( pTrack != nullptr ) ? pTrack->findFrame( scrubTime ) : nullptr;
-                    if ( pFrame == nullptr || pFrame->_boneCount == 0 )
-                        continue;
-                    AnimationRewindRecorder::decodePose( *pFrame, _scratchPose );
-                    if ( pSkeletalMesh->applyRewindPose( _scratchPose ) )
-                        _bApplied = SW_TRUE;
-                }
-                // 적용 훅(`applyRewindState`)이 등록 · 해제를 불러도 안전한 순회다(해제된 클라이언트는 건너뛴다).
-                system.forEachLODClient( [this, scrubTime]( IAnimationLODClient& client )
-                {
-                    const Component*            pTarget = client.findRewindTarget();
-                    const AnimationRewindTrack* pTrack  = ( pTarget != nullptr ) ? _recorder.findTrack( pTarget->getHandle() ) : nullptr;
-                    const AnimationRewindFrame* pFrame  = ( pTrack != nullptr ) ? pTrack->findFrame( scrubTime ) : nullptr;
-                    if ( pFrame != nullptr )
-                        client.applyRewindState( pFrame->_state );
-                } );
-            }
-
-        private:
-            AnimationRewindRecorder _recorder;
-            Pose                    _scratchPose;  ///< 되감기 포즈를 해석할 임시 포즈다(재사용)
-            uint8                   _bApplied : 1; ///< 지난 프레임에 되감기 포즈를 적용했다는 표시다. 되감기가 끝나면 다시 평가하게 한다
-        };
-
-        unique_ptr<IAnimationFrameObserver> createRewindObserver()
-        {
-            return make_unique<AnimationRewindObserver>();
-        }
-
-        struct AnimationDevCommandsInternal
-        {
             /** @brief 디버그 섹션 `animrewind` 의 순서입니다(`sequence` 바로 뒤). */
             static constexpr int32 kSectionOrder = 295;
 
@@ -287,6 +173,117 @@ namespace sw
                 return DevCommandReply::ok( describeRewind( rewind ) );
             }
         };
+
+        /**
+         * @class AnimationRewindObserver
+         * @brief 애니메이션 시스템 하나에 붙는 되감기 관찰자입니다(`SW_ANIMATION_FRAME_OBSERVER`). 평가 앞에서 요청을 따르고 되감는 동안에는 평가 대신 기록된 포즈 · 상태를 걸며,
+         *        평가 뒤에 이번 프레임을 기록합니다.
+         */
+        class AnimationRewindObserver final : public IAnimationFrameObserver
+        {
+        public:
+            static constexpr const utf8* kObserverName = "AnimationRewind";
+
+            AnimationRewindObserver()
+                : _recorder{}
+                , _scratchPose{}
+                , _bApplied{ SW_FALSE }
+            {
+            }
+
+            const utf8* getObserverName() const override { return kObserverName; }
+
+            bool replaceEvaluation( AnimationSubsystem& system ) override
+            {
+                // 요청(콘솔 · 패널 · -gv_animationRewind)을 따르고, 되감는 동안에는 평가 대신 기록된 포즈를 건다.
+                _recorder.syncWithRequest();
+                if ( _recorder.isScrubbing() )
+                {
+                    applyScrub( system );
+                    return true;
+                }
+                if ( _bApplied == SW_TRUE )
+                {
+                    // 되감기가 끝났다 — 걸어 둔 포즈를 지금 상태로 다시 만든다(쉬던 유닛도).
+                    _bApplied = SW_FALSE;
+                    for ( SkeletalMeshComponent* pSkeletalMesh : system.getSkeletalMeshes() )
+                    {
+                        pSkeletalMesh->markPoseDirty();
+                    }
+                }
+                return false;
+            }
+
+            void onEvaluated( AnimationSubsystem& system, float32 deltaSeconds ) override
+            {
+                record( system );
+                _recorder.endFrame( deltaSeconds );
+            }
+
+            bool isReplacingEvaluation() const override { return _recorder.isScrubbing(); }
+
+            AnimationRewindRecorder& getRecorder() { return _recorder; }
+
+        private:
+            /** @brief 이번 프레임을 기록합니다. 일한 유닛(포즈와 상태)과, 상태만 남기는 LOD 클라이언트를 기록합니다. */
+            void record( AnimationSubsystem& system )
+            {
+                if ( _recorder.isEnabled() == false )
+                    return;
+                SW_PROFILE_SCOPE( "GT.Animation.rewindRecord" );
+                const uint64 frameIndex = system.getFrameIndex();
+                for ( const SkeletalMeshComponent* pSkeletalMesh : system.getActiveComponents().getSkeletalMeshes() )
+                {
+                    _recorder.recordMesh( *pSkeletalMesh, frameIndex );
+                }
+                // 진단 훅(`collectDebugState`)이 등록 · 해제를 불러도 안전한 순회다(해제된 클라이언트는 건너뛴다).
+                AnimationDebugState state;
+                system.forEachLODClient( [this, &state, frameIndex]( IAnimationLODClient& client )
+                {
+                    const Component* pTarget = client.findRewindTarget();
+                    if ( pTarget == nullptr )
+                        return;
+                    state.reset();
+                    client.collectDebugState( state );
+                    _recorder.recordState( *pTarget, AnimationRewindKind::Sprite, state, frameIndex );
+                } );
+            }
+
+            /** @brief 되감는 동안 기록된 포즈를 유닛마다, 기록된 상태를 스프라이트 애니메이터마다 적용합니다(평가하지 않습니다). */
+            void applyScrub( AnimationSubsystem& system )
+            {
+                const float64 scrubTime = _recorder.getScrubTime();
+                for ( SkeletalMeshComponent* pSkeletalMesh : system.getSkeletalMeshes() )
+                {
+                    const AnimationRewindTrack* pTrack = _recorder.findTrack( pSkeletalMesh->getHandle() );
+                    const AnimationRewindFrame* pFrame = ( pTrack != nullptr ) ? pTrack->findFrame( scrubTime ) : nullptr;
+                    if ( pFrame == nullptr || pFrame->_boneCount == 0 )
+                        continue;
+                    AnimationRewindRecorder::decodePose( *pFrame, _scratchPose );
+                    if ( pSkeletalMesh->applyRewindPose( _scratchPose ) )
+                        _bApplied = SW_TRUE;
+                }
+                // 적용 훅(`applyRewindState`)이 등록 · 해제를 불러도 안전한 순회다(해제된 클라이언트는 건너뛴다).
+                system.forEachLODClient( [this, scrubTime]( IAnimationLODClient& client )
+                {
+                    const Component*            pTarget = client.findRewindTarget();
+                    const AnimationRewindTrack* pTrack  = ( pTarget != nullptr ) ? _recorder.findTrack( pTarget->getHandle() ) : nullptr;
+                    const AnimationRewindFrame* pFrame  = ( pTrack != nullptr ) ? pTrack->findFrame( scrubTime ) : nullptr;
+                    if ( pFrame != nullptr )
+                        client.applyRewindState( pFrame->_state );
+                } );
+            }
+
+        private:
+            AnimationRewindRecorder _recorder;
+            Pose                    _scratchPose;  ///< 되감기 포즈를 해석할 임시 포즈다(재사용)
+            uint8                   _bApplied : 1; ///< 지난 프레임에 되감기 포즈를 적용했다는 표시다. 되감기가 끝나면 다시 평가하게 한다
+        };
+
+        unique_ptr<IAnimationFrameObserver> createRewindObserver()
+        {
+            return make_unique<AnimationRewindObserver>();
+        }
     } // namespace
 
     const AnimationRewindFrame* AnimationRewindTrack::findFrame( float64 time ) const
@@ -325,7 +322,7 @@ namespace sw
         , _mapTrackIndex{}
         , _clock{ 0.0 }
         , _scrubTime{ 0.0 }
-        , _window{ AnimationRewindInternal::clampWindow( getRequestedWindowSeconds() ) }
+        , _window{ AnimationRewindRecorderInternal::clampWindow( getRequestedWindowSeconds() ) }
         , _bEnabled{ SW_FALSE }
         , _bScrubbing{ SW_FALSE }
         , _reserved{ 0 }
@@ -344,7 +341,7 @@ namespace sw
 
     void AnimationRewindRecorder::setRequestedWindowSeconds( Duration seconds )
     {
-        gv_animationRewindSeconds = AnimationRewindInternal::clampWindow( seconds ).toSecondsFloat32();
+        gv_animationRewindSeconds = AnimationRewindRecorderInternal::clampWindow( seconds ).toSecondsFloat32();
     }
 
     Duration AnimationRewindRecorder::getRequestedWindowSeconds()
@@ -357,7 +354,7 @@ namespace sw
         const bool bRequested = isRecordingRequested();
         if ( bRequested != isEnabled() )
             setEnabled( bRequested );
-        const Duration requestedSeconds = AnimationRewindInternal::clampWindow( getRequestedWindowSeconds() );
+        const Duration requestedSeconds = AnimationRewindRecorderInternal::clampWindow( getRequestedWindowSeconds() );
         if ( requestedSeconds != _window )
             setWindowSeconds( requestedSeconds );
     }
@@ -379,7 +376,7 @@ namespace sw
 
     void AnimationRewindRecorder::setWindowSeconds( Duration seconds )
     {
-        _window = AnimationRewindInternal::clampWindow( seconds );
+        _window = AnimationRewindRecorderInternal::clampWindow( seconds );
         trimToWindow();
     }
 
@@ -520,7 +517,7 @@ namespace sw
             for ( uint32 order = 0; order < track._count; ++order )
             {
                 const AnimationRewindFrame& frame = track.getFrame( order );
-                byteCount += AnimationRewindInternal::kFrameOverheadBytes + frame._poseByte.size() +
+                byteCount += AnimationRewindRecorderInternal::kFrameOverheadBytes + frame._poseByte.size() +
                              ( frame._state._listNotify.size() + frame._state._listCurveName.size() ) * sizeof( hashed_string ) +
                              frame._state._listCurveValue.size() * sizeof( float32 );
             }
@@ -556,7 +553,7 @@ namespace sw
         outFrame._bHasScale        = bScaled;
         outFrame._poseByte.clear();
         outFrame._poseByte.reserve( static_cast<size_t>( boneCount ) *
-                                    ( AnimationRewindInternal::kRotationTranslationBytes + ( bScaled ? AnimationRewindInternal::kScaleBytes : 0u ) ) );
+                                    ( AnimationRewindRecorderInternal::kRotationTranslationBytes + ( bScaled ? AnimationRewindRecorderInternal::kScaleBytes : 0u ) ) );
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             // 회전은 w ≥ 0 쪽으로 맞춰(같은 회전) 성분마다 [-1, 1] 을 int16 으로.
@@ -566,18 +563,18 @@ namespace sw
             const float32 arrRotation[4] = { rotation._x * sign, rotation._y * sign, rotation._z * sign, rotation._w * sign };
             for ( const float32 component : arrRotation )
             {
-                ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( component, 1.0f ) );
+                ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindRecorderInternal::quantize( component, 1.0f ) );
             }
             const float3& translation = pose.getTranslations()[boneIndex];
-            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( translation._x, translationRange ) );
-            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( translation._y, translationRange ) );
-            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( translation._z, translationRange ) );
+            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindRecorderInternal::quantize( translation._x, translationRange ) );
+            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindRecorderInternal::quantize( translation._y, translationRange ) );
+            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindRecorderInternal::quantize( translation._z, translationRange ) );
             if ( bScaled == false )
                 continue;
             const float3& scale = pose.getScales()[boneIndex];
-            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( scale._x, scaleRange ) );
-            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( scale._y, scaleRange ) );
-            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindInternal::quantize( scale._z, scaleRange ) );
+            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindRecorderInternal::quantize( scale._x, scaleRange ) );
+            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindRecorderInternal::quantize( scale._y, scaleRange ) );
+            ByteOrderCodec::appendInt16( outFrame._poseByte, AnimationRewindRecorderInternal::quantize( scale._z, scaleRange ) );
         }
     }
 
@@ -586,7 +583,7 @@ namespace sw
         outPose.resize( frame._boneCount );
         // 스케일을 실었는지는 표지로 안다. 모든 스케일이 0 이면 범위도 0 이라, 범위로 가르면 보폭을 14 바이트로 읽어 뒤 본이 어긋난다.
         const bool   bScaled   = frame._bHasScale;
-        const uint32 boneBytes = AnimationRewindInternal::kRotationTranslationBytes + ( bScaled ? AnimationRewindInternal::kScaleBytes : 0u );
+        const uint32 boneBytes = AnimationRewindRecorderInternal::kRotationTranslationBytes + ( bScaled ? AnimationRewindRecorderInternal::kScaleBytes : 0u );
         if ( frame._poseByte.size() != static_cast<size_t>( boneBytes ) * frame._boneCount )
             return;
         // 길이는 위에서 맞췄다 — 뼈마다 적은 순서대로 읽는다(중괄호 초기화는 왼쪽부터 평가한다).
@@ -594,19 +591,19 @@ namespace sw
         for ( uint32 boneIndex = 0; boneIndex < frame._boneCount; ++boneIndex )
         {
             BoneTransform transform{};
-            transform._rotation = quaternion{ AnimationRewindInternal::dequantize( reader.readInt16(), 1.0f ),
-                                              AnimationRewindInternal::dequantize( reader.readInt16(), 1.0f ),
-                                              AnimationRewindInternal::dequantize( reader.readInt16(), 1.0f ),
-                                              AnimationRewindInternal::dequantize( reader.readInt16(), 1.0f ) }
+            transform._rotation = quaternion{ AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
+                                              AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
+                                              AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ),
+                                              AnimationRewindRecorderInternal::dequantize( reader.readInt16(), 1.0f ) }
                                       .normalize();
-            transform._translation = float3{ AnimationRewindInternal::dequantize( reader.readInt16(), frame._translationRange ),
-                                             AnimationRewindInternal::dequantize( reader.readInt16(), frame._translationRange ),
-                                             AnimationRewindInternal::dequantize( reader.readInt16(), frame._translationRange ) };
+            transform._translation = float3{ AnimationRewindRecorderInternal::dequantize( reader.readInt16(), frame._translationRange ),
+                                             AnimationRewindRecorderInternal::dequantize( reader.readInt16(), frame._translationRange ),
+                                             AnimationRewindRecorderInternal::dequantize( reader.readInt16(), frame._translationRange ) };
             if ( bScaled )
             {
-                transform._scale = float3{ AnimationRewindInternal::dequantize( reader.readInt16(), frame._scaleRange ),
-                                           AnimationRewindInternal::dequantize( reader.readInt16(), frame._scaleRange ),
-                                           AnimationRewindInternal::dequantize( reader.readInt16(), frame._scaleRange ) };
+                transform._scale = float3{ AnimationRewindRecorderInternal::dequantize( reader.readInt16(), frame._scaleRange ),
+                                           AnimationRewindRecorderInternal::dequantize( reader.readInt16(), frame._scaleRange ),
+                                           AnimationRewindRecorderInternal::dequantize( reader.readInt16(), frame._scaleRange ) };
             }
             outPose.setBoneTransform( boneIndex, transform );
         }
@@ -628,11 +625,11 @@ namespace sw
     }
 
     SW_DEV_COMMAND( AnimationRewind, "anim.rewind", "anim.rewind [on|off]", "Show or switch animation rewind recording (gv_animationRewind)",
-                    &AnimationDevCommandsInternal::runAnimationRewind );
+                    &AnimationRewindRecorderInternal::runAnimationRewind );
     SW_DEV_COMMAND( AnimationRewindSeconds, "anim.rewind.seconds", "anim.rewind.seconds <seconds>", "Set how many seconds of animation history are kept",
-                    &AnimationDevCommandsInternal::runAnimationRewindSeconds );
+                    &AnimationRewindRecorderInternal::runAnimationRewindSeconds );
     SW_DEV_COMMAND( AnimationRewindScrub, "anim.rewind.scrub", "anim.rewind.scrub <seconds ago>|resume",
                     "Freeze animation and show the recorded poses of the active scene that many seconds ago, or resume",
-                    &AnimationDevCommandsInternal::runAnimationRewindScrub );
-    SW_DEBUG_HUD_SECTION( animrewind, "animrewind", "Animation rewind (recording, target track)", AnimationDevCommandsInternal::kSectionOrder, DebugHUDSectionFlag::kNone, &AnimationDevCommandsInternal::writeSection );
+                    &AnimationRewindRecorderInternal::runAnimationRewindScrub );
+    SW_DEBUG_HUD_SECTION( animrewind, "animrewind", "Animation rewind (recording, target track)", AnimationRewindRecorderInternal::kSectionOrder, DebugHUDSectionFlag::kNone, &AnimationRewindRecorderInternal::writeSection );
 } // namespace sw

@@ -270,20 +270,20 @@ namespace sw
              * @brief Custom 노드의 입력 선언 글(`A:float|B:float3=0 0 0`)을 읽습니다. 핀은 함수 인자가 되어 벡터 형식이어야 하고(`any` 는 받지 않는다) 이름이 겹치지 않아야 한다.
              * @return 문제가 없으면 nullptr 입니다. 글 조각은 @p text 를 가리킵니다.
              */
-            [[nodiscard]] static const utf8* findCustomPinProblem( string_view text, vector<MaterialGraphPinDecl>& outListPin )
+            [[nodiscard]] static const utf8* findCustomPinProblem( string_view text, vector<MaterialGraphInputInfo>& outListPin )
             {
                 outListPin.clear();
                 for ( const string_view entry : StringUtil::split( text, "|" ) )
                 {
                     if ( entry.empty() )
                         continue;
-                    MaterialGraphPinDecl pin;
-                    const bool           bVectorPin = MaterialGraphNodeRegistry::parsePinDecl( entry, pin ) && isVectorKind( pin._type );
+                    MaterialGraphInputInfo pin;
+                    const bool             bVectorPin = MaterialGraphNodeRegistry::parseInputInfo( entry, pin ) && isVectorKind( pin._type );
                     if ( bVectorPin == false )
                         return "Inputs must be 'Name:type' entries split by '|' with type float, float2, float3 or float4";
                     if ( isFreeName( pin._name ) == false )
                         return "an input name is not an identifier, is an HLSL word or 'context', or starts with sw_custom_";
-                    if ( VectorUtil::containsIf( outListPin, [&pin]( const MaterialGraphPinDecl& existing )
+                    if ( VectorUtil::containsIf( outListPin, [&pin]( const MaterialGraphInputInfo& existing )
                     { return existing._name == pin._name; } ) )
                         return "two inputs have the same name";
                     outListPin.push_back( pin );
@@ -436,10 +436,10 @@ namespace sw
                 bool                       _bLayerMaskSampled{ false };
 
                 /** @brief 생성 글이 읽는 정점 단계 입력입니다(표 차례). 노드 이름이 아니라 식을 보므로 Custom 본문이 읽어도 열린다. */
-                [[nodiscard]] vector<const MaterialGraphVaryingDecl*> makeUsedVaryingList() const
+                [[nodiscard]] vector<const MaterialGraphVaryingInfo*> makeUsedVaryingList() const
                 {
-                    vector<const MaterialGraphVaryingDecl*> listVarying;
-                    for ( const MaterialGraphVaryingDecl& varying : MaterialGraphNodeRegistry::getVaryingTable() )
+                    vector<const MaterialGraphVaryingInfo*> listVarying;
+                    for ( const MaterialGraphVaryingInfo& varying : MaterialGraphNodeRegistry::getVaryingTable() )
                     {
                         string access{ "context._user." };
                         access.append( varying._name );
@@ -484,14 +484,14 @@ namespace sw
                         }
                         const bool bSubgraphNode = pKind->getRole() == MaterialGraphNodeRole::Subgraph;
                         // Custom 의 핀은 값 `Inputs` 가 정한다. 선언이 틀렸으면 핀을 보지 않는다(`emitCustom` 이 그 문제를 남긴다).
-                        const string                 customInputs = pKind->getRole() == MaterialGraphNodeRole::Custom ? readSettingText( *pKind, node, "Inputs" ) : string{};
-                        vector<MaterialGraphPinDecl> listCustomPin;
-                        const bool                   bCustomPins = pKind->getRole() == MaterialGraphNodeRole::Custom && findCustomPinProblem( customInputs, listCustomPin ) == nullptr;
-                        const auto                   hasInput    = [&]( string_view pin )
+                        const string                   customInputs = pKind->getRole() == MaterialGraphNodeRole::Custom ? readSettingText( *pKind, node, "Inputs" ) : string{};
+                        vector<MaterialGraphInputInfo> listCustomPin;
+                        const bool                     bCustomPins = pKind->getRole() == MaterialGraphNodeRole::Custom && findCustomPinProblem( customInputs, listCustomPin ) == nullptr;
+                        const auto                     hasInput    = [&]( string_view pin )
                         {
                             if ( pKind->getRole() != MaterialGraphNodeRole::Custom )
                                 return pKind->findInputIndex( pin ).has_value();
-                            return bCustomPins == false || VectorUtil::containsIf( listCustomPin, [pin]( const MaterialGraphPinDecl& customPin )
+                            return bCustomPins == false || VectorUtil::containsIf( listCustomPin, [pin]( const MaterialGraphInputInfo& customPin )
                             { return customPin._name == pin; } );
                         };
                         for ( const MaterialGraphLink& link : node._listLink )
@@ -663,7 +663,7 @@ namespace sw
                     const MaterialGraphValue* pValue = node.findValue( name );
                     if ( pValue != nullptr )
                         return pValue->_value;
-                    const MaterialGraphSettingDecl* pSetting = kind.findSetting( name );
+                    const MaterialGraphSettingInfo* pSetting = kind.findSetting( name );
                     return pSetting != nullptr ? string{ pSetting->_default } : string{};
                 }
 
@@ -696,7 +696,7 @@ namespace sw
                 {
                     for ( uint32 index = 0; index < kind.getSettingCount(); ++index )
                     {
-                        const MaterialGraphSettingDecl& setting = kind.getSetting( index );
+                        const MaterialGraphSettingInfo& setting = kind.getSetting( index );
                         if ( setting._type == MaterialGraphValueKind::String )
                             continue;
                         Value        value;
@@ -774,7 +774,7 @@ namespace sw
                     bool          bAllRead = true;
                     for ( uint32 index = 0; index < kind.getInputCount(); ++index )
                     {
-                        const MaterialGraphPinDecl& pin = kind.getInput( index );
+                        const MaterialGraphInputInfo& pin = kind.getInput( index );
                         listValue.push_back( resolveInput( graph, listResult, node, pin._name, pin._type, pin._default, scope ) );
                         bAllRead = bAllRead && listValue.back()._type != MaterialGraphValueKind::Invalid;
                     }
@@ -783,9 +783,9 @@ namespace sw
                     vector<string>               listInput;
                     for ( uint32 index = 0; index < kind.getInputCount(); ++index )
                     {
-                        const MaterialGraphPinDecl&  pin    = kind.getInput( index );
-                        const MaterialGraphValueKind wanted = pin._type == MaterialGraphValueKind::Any ? anyType : pin._type;
-                        string                       expression;
+                        const MaterialGraphInputInfo& pin    = kind.getInput( index );
+                        const MaterialGraphValueKind  wanted = pin._type == MaterialGraphValueKind::Any ? anyType : pin._type;
+                        string                        expression;
                         if ( coerceInput( listValue[index], pin._name, wanted, node, scope, expression ) == false )
                             bAllRead = false;
                         listInput.push_back( std::move( expression ) );
@@ -806,7 +806,7 @@ namespace sw
                     const uint32 variable = _nextVariable++;
                     for ( uint32 index = 0; index < kind.getOutputCount(); ++index )
                     {
-                        const MaterialGraphOutputDecl& output = kind.getOutput( index );
+                        const MaterialGraphOutputInfo& output = kind.getOutput( index );
                         const MaterialGraphValueKind   type   = output._type == MaterialGraphValueKind::Any ? anyType : output._type;
                         // 생성 HLSL 의 이름이라 잘리면 셰이더가 깨진다. 출력 이름 길이는 노드 정의가 정하므로 힙으로 늘어나는 빌더에 쓴다.
                         StringBuilder<constant::buffer::kMax64> variableName;
@@ -878,9 +878,9 @@ namespace sw
                  */
                 void emitCustom( const MaterialGraphDef& graph, const vector<NodeResult>& listResult, const MaterialGraphNodeDef& node, const MaterialGraphNodeKind& kind, string_view scope, NodeResult& outResult )
                 {
-                    const string                 inputsText = readSettingText( kind, node, "Inputs" );
-                    vector<MaterialGraphPinDecl> listPin;
-                    const utf8*                  pProblem = findCustomPinProblem( inputsText, listPin );
+                    const string                   inputsText = readSettingText( kind, node, "Inputs" );
+                    vector<MaterialGraphInputInfo> listPin;
+                    const utf8*                    pProblem = findCustomPinProblem( inputsText, listPin );
                     if ( pProblem != nullptr )
                     {
                         report( scope, node._name, "BadCustom", pProblem );
@@ -894,7 +894,7 @@ namespace sw
                     }
                     string arguments;
                     bool   bAllRead = true;
-                    for ( const MaterialGraphPinDecl& pin : listPin )
+                    for ( const MaterialGraphInputInfo& pin : listPin )
                     {
                         string expression;
                         if ( readInput( graph, listResult, node, pin._name, pin._type, pin._default, scope, expression ) == false )
@@ -922,7 +922,7 @@ namespace sw
                         StringBuilder<constant::buffer::kMax64> functionName;
                         functionName.appendFormat( "%#%#", kCustomFunctionPrefix, variable );
                         _functions.append( "// " ).append( scope ).append( node._name ).append( " (Custom)\n" ).append( pOutputType ).append( " " ).append( functionName.view() ).append( "( PixelContext context" );
-                        for ( const MaterialGraphPinDecl& pin : listPin )
+                        for ( const MaterialGraphInputInfo& pin : listPin )
                         {
                             _functions.append( ", " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( pin._type ) ).append( " " ).append( pin._name );
                         }
@@ -999,8 +999,8 @@ namespace sw
                     const uint32 modelBit = makeModelBit( _pShadingModel->_id );
                     for ( uint32 index = 0; index < kind.getInputCount(); ++index )
                     {
-                        const MaterialGraphPinDecl& pin  = kind.getInput( index );
-                        const OutputPinUse*         pUse = findOutputPinUse( pin._name );
+                        const MaterialGraphInputInfo& pin  = kind.getInput( index );
+                        const OutputPinUse*           pUse = findOutputPinUse( pin._name );
                         if ( pUse != nullptr )
                         {
                             const bool bSet  = node.findLink( pin._name ) != nullptr || node.findValue( pin._name ) != nullptr;
@@ -1473,7 +1473,7 @@ namespace sw
         session._bPostProcess = isPostProcessGraph( graph );
         vector<MaterialGraphCompileResultInternal::NamedValue> listUnused;
         const bool                                             bEmitted    = session.emitGraph( graph, {}, {}, true, listUnused );
-        const vector<const MaterialGraphVaryingDecl*>          listVarying = session.makeUsedVaryingList();
+        const vector<const MaterialGraphVaryingInfo*>          listVarying = session.makeUsedVaryingList();
         // 후처리 뼈대에는 정점 단계가 없다(풀스크린 삼각형) — 보간 칸을 읽는 식은 그 그래프에서 컴파일되지 않는다.
         if ( session._bPostProcess && listVarying.empty() == false )
         {
@@ -1524,7 +1524,7 @@ namespace sw
             varyingFill.append( "MaterialVaryings computeMaterialVaryings( VertexContext context )\n{\n    MaterialVaryings varyings;\n" );
             for ( size_t index = 0; index < listVarying.size(); ++index )
             {
-                const MaterialGraphVaryingDecl&         varying = *listVarying[index];
+                const MaterialGraphVaryingInfo&         varying = *listVarying[index];
                 StringBuilder<constant::buffer::kMax32> semantic;
                 semantic.appendFormat( "TEXCOORD%#", static_cast<uint32>( MaterialGraphNodeRegistry::kFirstVaryingSemantic + index ) );
                 hlsl.append( "    " ).append( varying._hlslType ).append( " " ).append( varying._name ).append( " : " ).append( semantic.view() ).append( ";\n" );
@@ -1653,11 +1653,11 @@ namespace sw
         if ( pKind->getRole() == MaterialGraphNodeRole::Custom )
         {
             // 선언이 틀렸으면 입력 핀 없이 그린다 — 문제는 컴파일이 노드에 붙인다.
-            const string                 inputsText = MaterialGraphCompileResultInternal::Session::readSettingText( *pKind, node, "Inputs" );
-            vector<MaterialGraphPinDecl> listPin;
+            const string                   inputsText = MaterialGraphCompileResultInternal::Session::readSettingText( *pKind, node, "Inputs" );
+            vector<MaterialGraphInputInfo> listPin;
             if ( MaterialGraphCompileResultInternal::findCustomPinProblem( inputsText, listPin ) == nullptr )
             {
-                for ( const MaterialGraphPinDecl& pin : listPin )
+                for ( const MaterialGraphInputInfo& pin : listPin )
                 {
                     outListInput.push_back( MaterialGraphPinInfo{ string{ pin._name }, pin._type } );
                 }

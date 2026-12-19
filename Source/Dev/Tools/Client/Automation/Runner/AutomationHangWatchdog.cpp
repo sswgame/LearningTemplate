@@ -38,17 +38,14 @@ namespace sw
 {
     namespace
     {
-        struct AutomationHangWatchInternal
+        struct AutomationHangWatchdogInternal
         {
             /** @brief 행 보고 글 버퍼의 크기(바이트)입니다. 재현 명령(1 KB)과 이름들을 이스케이프한 크기를 잡는다. 모자라면 `format` 이 0 을 내고 보고를 쓰지 않는다. */
             static constexpr uint32 kReportCapacity = 8192;
 
             /** @brief `reason` 글의 버퍼 크기(바이트)입니다. 고정 문구(200 자 안팎)와 숫자 둘에 마지막 단계(`kLastStepBytes`)를 더해도 넉넉하다. */
             static constexpr uint32 kReasonCapacity = AutomationHangPayload::kLastStepBytes + 512;
-        };
 
-        struct AutomationHangCommandInternal
-        {
             /**
              * @brief 한 번에 멈출 수 있는 가장 긴 시간입니다. 행 감시가 먼저 프로세스를 끝내므로 정상 실행에서는 닿지 않는다 — 감시 없이 손으로 부른 실행이
              *        영영 멈추지 않게 하는 상한이고, 정지 시한(`AutomationTimeLimits::kProcessStall`)보다 짧다(값은 `Config/Dev/TimeLimits.json`).
@@ -95,7 +92,7 @@ namespace sw
     uint32 AutomationHangPayload::format( const AutomationHangPayload& payload, string_view resultName, string_view failureKindName, uint32 elapsedMilliseconds, utf8* pOutText,
                                           uint32 capacity )
     {
-        using Internal = AutomationHangWatchInternal;
+        using Internal = AutomationHangWatchdogInternal;
         if ( pOutText == nullptr || capacity == 0 )
             return 0;
         // 게임 스레드가 멈춘 채 힙 잠금을 쥐고 있을 수 있다 — 고정 버퍼 쓰기기와 스택 버퍼만 쓰고 할당하지 않는다.
@@ -198,7 +195,7 @@ namespace sw
 
     void AutomationHangWatchdog::handleHang( uint32 elapsedMilliseconds ) const
     {
-        using Internal = AutomationHangWatchInternal;
+        using Internal = AutomationHangWatchdogInternal;
         AutomationHangPayload payload;
         // 게임 스레드의 갱신과 겹치면 몇 번만 다시 읽는다. 한 번도 쓰지 못했거나 갱신 도중에 멈췄으면 빈 값으로 쓴다.
         if ( _snapshot.readRetrying( payload ) == false )
@@ -228,5 +225,5 @@ namespace sw
     }
 
     SW_DEV_COMMAND( AutomationHang, "automation.hang", "automation.hang <seconds>", "Block the calling game thread for that many seconds (hang watchdog checks)",
-                    &AutomationHangCommandInternal::runHang );
+                    &AutomationHangWatchdogInternal::runHang );
 } // namespace sw

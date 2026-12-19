@@ -1,4 +1,4 @@
-// 선언형 모양(`Meta = "Shape=…"`) — 메타 읽기(PropertyShapeDecl), 모양 선 · 손잡이 계산(PropertyShapeValue · PropertyShapeHandle), 편집 요청으로 쓰기.
+// 선언형 모양(`Meta = "Shape=…"`) — 메타 읽기(PropertyShapeInfo), 모양 선 · 손잡이 계산(PropertyShapeValue · PropertyShapeHandle), 편집 요청으로 쓰기.
 // 명령 순서(공통 `EditorHandleDragTracker`)는 TestEditorHandleDragTracker 가 본다.
 #include "pch.h"
 
@@ -299,17 +299,17 @@ SW_TEST_CASE( PropertyShapeTest, LightComponentsDeclareTheirShapes )
     SW_REQUIRE_NOT_NULL( pPointType );
     SW_REQUIRE_NOT_NULL( pSpotType );
 
-    sw::vector<sw::editor::PropertyShapeDecl> listDecl;
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pPointType, listDecl ).has_value() );
+    sw::vector<sw::editor::PropertyShapeInfo> listDecl;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pPointType, listDecl ).has_value() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listDecl.size() );
     SW_EXPECT_TRUE( listDecl[0]._kind == PropertyShapeKind::Sphere );
     SW_EXPECT_TRUE( listDecl[0]._pProperty->_name == sw::hashed_string( "_radius" ) );
     SW_EXPECT_NULL( listDecl[0]._pRangeProperty );
 
     listDecl.clear();
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pSpotType, listDecl ).has_value() );
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pSpotType, listDecl ).has_value() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listDecl.size() );
-    for ( const sw::editor::PropertyShapeDecl& decl : listDecl )
+    for ( const sw::editor::PropertyShapeInfo& decl : listDecl )
     {
         SW_EXPECT_TRUE( decl._kind == PropertyShapeKind::Cone );
         SW_REQUIRE_NOT_NULL( decl._pRangeProperty );
@@ -323,12 +323,12 @@ SW_TEST_CASE( PropertyShapeTest, LightComponentsDeclareTheirShapes )
 SW_TEST_CASE( PropertyShapeTest, EveryRegisteredDeclarationIsWellFormed )
 {
     const sw::TypeRegistry&                   registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
-    sw::vector<sw::editor::PropertyShapeDecl> listDecl;
+    sw::vector<sw::editor::PropertyShapeInfo> listDecl;
     sw::string                                failures; // 틀린 타입 이름 — 비교가 실패하면 글로 보인다
     registry.forEachType( [&]( const sw::TypeInfo& type )
     {
         listDecl.clear();
-        if ( sw::editor::PropertyShapeDecl::collect( type, listDecl ).has_value() == false )
+        if ( sw::editor::PropertyShapeInfo::collect( type, listDecl ).has_value() == false )
         {
             failures += type._fullyQualifiedName.c_str();
             failures += ' ';
@@ -425,8 +425,8 @@ SW_TEST_CASE( PropertyShapeTest, DeclarationParamsAreRead )
     SW_REQUIRE_NOT_NULL( pCharacterType );
     SW_REQUIRE_NOT_NULL( pVolumeType );
 
-    sw::vector<sw::editor::PropertyShapeDecl> listDecl;
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pCharacterType, listDecl ).has_value() );
+    sw::vector<sw::editor::PropertyShapeInfo> listDecl;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pCharacterType, listDecl ).has_value() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listDecl.size() );
     SW_EXPECT_TRUE( listDecl[0]._kind == PropertyShapeKind::Capsule );
     SW_EXPECT_EQUAL( uint8{ 1 }, listDecl[0]._bBaseOrigin );
@@ -434,9 +434,9 @@ SW_TEST_CASE( PropertyShapeTest, DeclarationParamsAreRead )
     SW_EXPECT_TRUE( listDecl[0]._pRangeProperty->_name == sw::hashed_string( "_halfHeight" ) );
 
     listDecl.clear();
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pVolumeType, listDecl ).has_value() );
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pVolumeType, listDecl ).has_value() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listDecl.size() ); // 상자 · 구 — 어느 쪽을 그릴지는 고르는 열거(_kind)가 정한다
-    for ( const sw::editor::PropertyShapeDecl& decl : listDecl )
+    for ( const sw::editor::PropertyShapeInfo& decl : listDecl )
     {
         SW_EXPECT_TRUE( decl._axes == sw::editor::PropertyShapeAxes::World );
     }
@@ -506,8 +506,8 @@ SW_TEST_CASE( PropertyShapeTest, CharacterCapsuleUsesThePhysicsScaleRule )
 {
     const sw::TypeInfo* pType = sw::findStaticType<sw::CharacterControllerComponent>();
     SW_REQUIRE_NOT_NULL( pType );
-    sw::vector<sw::editor::PropertyShapeDecl> listDecl;
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pType, listDecl ).has_value() );
+    sw::vector<sw::editor::PropertyShapeInfo> listDecl;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, listDecl ).has_value() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listDecl.size() );
     SW_EXPECT_TRUE( listDecl[0]._scaleRule == sw::editor::PropertyShapeScaleRule::Physics );
 
@@ -556,17 +556,17 @@ SW_TEST_CASE( PropertyShapeTest, PhysicsShapeDeclaresBoxSphereAndCapsuleBySelect
 {
     const sw::TypeInfo* pType = sw::findStaticType<sw::PhysicsShapeDesc3D>();
     SW_REQUIRE_NOT_NULL( pType );
-    sw::vector<sw::editor::PropertyShapeDecl> listDecl;
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pType, listDecl ).has_value() );
+    sw::vector<sw::editor::PropertyShapeInfo> listDecl;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, listDecl ).has_value() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listDecl.size() );
-    for ( const sw::editor::PropertyShapeDecl& decl : listDecl )
+    for ( const sw::editor::PropertyShapeInfo& decl : listDecl )
     {
         SW_REQUIRE_NOT_NULL( decl._pSelectorProperty );
         SW_REQUIRE_NOT_NULL( decl._pCenterProperty );
         SW_REQUIRE_NOT_NULL( decl._pRotationProperty );
         SW_EXPECT_TRUE( decl._scaleRule == sw::editor::PropertyShapeScaleRule::Physics );
     }
-    const sw::editor::PropertyShapeDecl& radius = listDecl[1];
+    const sw::editor::PropertyShapeInfo& radius = listDecl[1];
     SW_REQUIRE_NOT_NULL( radius._pRangeProperty );
     SW_EXPECT_TRUE( radius._pRangeProperty->_name == sw::hashed_string( "_halfHeight" ) );
 
@@ -706,8 +706,8 @@ SW_TEST_CASE( PropertyShapeTest, PlanarShapeUsesFloat2ValueCenterAndAngle )
     using Internal            = PropertyShapeTestInternal;
     const sw::TypeInfo* pType = sw::findStaticType<sw::PhysicsShapeDesc2D>();
     SW_REQUIRE_NOT_NULL( pType );
-    sw::vector<sw::editor::PropertyShapeDecl> listDecl;
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pType, listDecl ).has_value() );
+    sw::vector<sw::editor::PropertyShapeInfo> listDecl;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, listDecl ).has_value() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listDecl.size() );
     SW_EXPECT_TRUE( listDecl[0]._scaleRule == sw::editor::PropertyShapeScaleRule::Physics2D );
 
@@ -750,7 +750,7 @@ SW_TEST_CASE( PropertyShapeTest, NumberShapeOnAVectorUsesItsX )
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pProp = pType->findPropertyInHierarchy( sw::hashed_string( "_halfExtents" ) );
     SW_REQUIRE_NOT_NULL( pProp );
-    sw::editor::PropertyShapeDecl decl{};
+    sw::editor::PropertyShapeInfo decl{};
     decl._pProperty = pProp;
     decl._kind      = PropertyShapeKind::Sphere;
 
@@ -822,10 +822,10 @@ SW_TEST_CASE( PropertyShapeTest, NavObstacleShapeFollowsSelectorCenterAndYaw )
     using Internal            = PropertyShapeTestInternal;
     const sw::TypeInfo* pType = sw::findStaticType<sw::NavMeshObstacleComponent>();
     SW_REQUIRE_NOT_NULL( pType );
-    sw::vector<sw::editor::PropertyShapeDecl> listDecl;
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pType, listDecl ).has_value() );
+    sw::vector<sw::editor::PropertyShapeInfo> listDecl;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeInfo::collect( *pType, listDecl ).has_value() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listDecl.size() );
-    const sw::editor::PropertyShapeDecl& decl = listDecl[0];
+    const sw::editor::PropertyShapeInfo& decl = listDecl[0];
     SW_EXPECT_TRUE( decl._axes == sw::editor::PropertyShapeAxes::Yaw );
     SW_REQUIRE_NOT_NULL( decl._pSelectorProperty );
     SW_REQUIRE_NOT_NULL( decl._pCenterProperty );

@@ -172,10 +172,7 @@ namespace sw
                 reply.appendFormat( "bugreport.goto -> %# (camera %#)", folder.str(), formatFloat3( report._cameraPosition ) );
                 return DevCommandReply::ok( string( reply.view() ) );
             }
-        };
 
-        struct BugReportDevCommandsInternal
-        {
             /** @brief `bugreport [메모…]` — 낱말을 공백으로 다시 이은 것이 메모다. */
             static DevCommandResult runBugReport( const vector<string>& listArgument )
             {
@@ -532,15 +529,15 @@ namespace sw
     }
 
     SW_DEV_COMMAND( BugReport, "bugreport", "bugreport [note...]", "Collect a bug report (info, screenshot, log, scene copy, repro) under Saved/BugReports/<time>",
-                    &BugReportDevCommandsInternal::runBugReport );
+                    &BugReportInternal::runBugReport );
     SW_DEV_COMMAND( BugReportInputStart, "bugreport.input.start", "bugreport.input.start <frames>",
                     "Start the session input recording that the next bugreport saves (fixed capacity; stops itself at <frames>)",
-                    &BugReportDevCommandsInternal::runInputStart );
+                    &BugReportInternal::runInputStart );
     SW_DEV_COMMAND( BugReportInputStop, "bugreport.input.stop", "bugreport.input.stop", "Stop the session input recording (the frames stay for the next bugreport)",
-                    &BugReportDevCommandsInternal::runInputStop );
+                    &BugReportInternal::runInputStop );
     SW_DEV_COMMAND( BugReportReplay, "bugreport.replay", "bugreport.replay [folder]",
                     "bugreport.goto, then play the folder's input.swreplay as exclusive virtual input (warns when the environment differs)",
-                    &BugReportDevCommandsInternal::runReplay );
+                    &BugReportInternal::runReplay );
     SW_DEV_COMMAND( BugReportGoto, "bugreport.goto", "bugreport.goto [folder]", "Open the scene of a BugReport folder (default: the latest) and move the view camera there",
-                    &BugReportDevCommandsInternal::runBugReportGoto );
+                    &BugReportInternal::runBugReportGoto );
 } // namespace sw

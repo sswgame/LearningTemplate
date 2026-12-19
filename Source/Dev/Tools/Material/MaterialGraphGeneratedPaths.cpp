@@ -29,7 +29,7 @@ namespace sw
 {
     namespace
     {
-        struct MaterialGraphCookInternal
+        struct MaterialGraphGeneratedPathsInternal
         {
             static constexpr string_view kMaterialsSegment      = "/materials/";
             static constexpr string_view kShaderSuffix          = ".hlsl";
@@ -166,20 +166,18 @@ namespace sw
                         SW_LOG_WARNING_ID( "MaterialGraph.StaleShaderNotRemoved", "Could not remove old generated shader '%#'", filePath.str() );
                 }
             }
-        };
 
-        /**
-         * @brief 생성물을 셰이더 쿠킹 없이 다시 쓰거나(`--refresh-material-graphs`) 낡았는지만 보는(`--check-material-graphs`) 헤드리스 작업입니다.
-         * @details 쿠킹(`--cook-shaders`)도 시작할 때 다시 쓰지만 `-cooked-dir` 와 전체 컴파일이 따라온다. 그래프를 고친 뒤 생성물만 맞추는 길이다(언리얼 커맨드릿의 `-run=` 과 같은 자리).
-         */
-        struct MaterialGraphCommandletInternal
-        {
-            static bool isRequested( const CommandLine& commandLine )
+            /**
+             * @brief 생성물을 셰이더 쿠킹 없이 다시 쓰거나(`--refresh-material-graphs`) 낡았는지만 보는(`--check-material-graphs`) 헤드리스 작업을 부를지입니다.
+             * @details 쿠킹(`--cook-shaders`)도 시작할 때 다시 쓰지만 `-cooked-dir` 와 전체 컴파일이 따라온다. 그래프를 고친 뒤 생성물만 맞추는 길이다(언리얼 커맨드릿의 `-run=` 과 같은 자리).
+             */
+            static bool isCommandletRequested( const CommandLine& commandLine )
             {
                 return commandLine.isFlagGiven( CommandLineArgument::REFRESH_MATERIAL_GRAPHS ) || commandLine.isFlagGiven( CommandLineArgument::CHECK_MATERIAL_GRAPHS );
             }
 
-            static bool run( CommandletContext& context )
+            /** @brief 위 헤드리스 작업의 몸통입니다. */
+            static bool runCommandlet( CommandletContext& context )
             {
                 const WriteMode   mode         = context._commandLine.isFlagGiven( CommandLineArgument::CHECK_MATERIAL_GRAPHS ) ? WriteMode::CheckOnly : WriteMode::Apply;
                 const AssetPaths& assetPaths   = engine::getSubsystem<AssetPaths>();
@@ -196,11 +194,11 @@ namespace sw
         };
     } // namespace
 
-    SW_COMMANDLET( materialGraphs, "MaterialGraphs", CommandletPriority::kMaterialGraphs, Client, Direct, Source, &MaterialGraphCommandletInternal::isRequested, &MaterialGraphCommandletInternal::run );
+    SW_COMMANDLET( materialGraphs, "MaterialGraphs", CommandletPriority::kMaterialGraphs, Client, Direct, Source, &MaterialGraphGeneratedPathsInternal::isCommandletRequested, &MaterialGraphGeneratedPathsInternal::runCommandlet );
 
     bool MaterialGraphGeneratedPaths::makeGeneratedPaths( string_view graphID, MaterialGraphGeneratedPaths& outPaths )
     {
-        using Internal          = MaterialGraphCookInternal;
+        using Internal          = MaterialGraphGeneratedPathsInternal;
         const size_t segment    = graphID.find( Internal::kMaterialsSegment );
         const bool   bGraphFile = StringUtil::endsWith( graphID, MaterialGraphDef::kExtension, TextCase::IgnoreCase );
         if ( segment == string_view::npos || bGraphFile == false )
@@ -242,7 +240,7 @@ namespace sw
         // 같은 줄기를 받아 한쪽 미리보기가 다른 쪽 셰이더를 옛 것으로 지운다(`removeStaleShaders`). 그래프 경로의 해시를 붙여 그래프마다 줄기를 따로 둔다.
         StringBuilder<constant::buffer::kMax32> graphHash;
         graphHash.appendFormat( "%#", Fmt( Hash::compute( paths._materialPath, TextCase::Exact ),
-                                           Format( MaterialGraphCookInternal::kPreviewHashDigitCount, Format::Padding::Zero ).hex() ) );
+                                           Format( MaterialGraphGeneratedPathsInternal::kPreviewHashDigitCount, Format::Padding::Zero ).hex() ) );
         MaterialGraphGeneratedPaths preview;
         preview._shadersFolder = string{ AssetPaths::getDomainName( AssetDomainRole::Scratch ) };
         preview._shadersFolder.append( "/shaders/matgraph" );
@@ -256,9 +254,9 @@ namespace sw
     string MaterialGraphGeneratedPaths::makeShaderPath( const MaterialGraphGeneratedPaths& paths, const MaterialGraphCompileResult& result )
     {
         StringBuilder<constant::buffer::kMax16> hash;
-        hash.appendFormat( "%#", Fmt( result._contentHash, Format( MaterialGraphCookInternal::kHashDigitCount, Format::Padding::Zero ).hex() ) );
+        hash.appendFormat( "%#", Fmt( result._contentHash, Format( MaterialGraphGeneratedPathsInternal::kHashDigitCount, Format::Padding::Zero ).hex() ) );
         string path = paths._shadersFolder;
-        path.append( "/" ).append( paths._stem ).append( "_" ).append( hash.view() ).append( MaterialGraphCookInternal::kShaderSuffix );
+        path.append( "/" ).append( paths._stem ).append( "_" ).append( hash.view() ).append( MaterialGraphGeneratedPathsInternal::kShaderSuffix );
         return path;
     }
 
@@ -270,7 +268,7 @@ namespace sw
 
     bool MaterialGraphGeneratedPaths::writeGenerated( const AssetPaths& assetPaths, string_view graphID, const MaterialGraphGeneratedPaths& paths, const MaterialGraphCompileResult& result, uint32* pOutWrittenCount )
     {
-        using Internal          = MaterialGraphCookInternal;
+        using Internal          = MaterialGraphGeneratedPathsInternal;
         const string shaderPath = makeShaderPath( paths, result );
         // 셰이더를 먼저 쓴다 — 머티리얼이 가리키는 파일이 늘 있어야 감시가 먼저 머티리얼을 다시 읽어도 컴파일이 된다.
         const optional<AbsolutePath> shaderDiskPath = openForWrite( assetPaths, shaderPath );
@@ -288,7 +286,7 @@ namespace sw
 
     bool MaterialGraphGeneratedPaths::validateGenerated( const AssetPaths& assetPaths, string_view graphID, const MaterialGraphGeneratedPaths& paths, const MaterialGraphCompileResult& result )
     {
-        using Internal                    = MaterialGraphCookInternal;
+        using Internal                    = MaterialGraphGeneratedPathsInternal;
         const string         shaderPath   = makeShaderPath( paths, result );
         const string         materialText = MaterialGraphCompileResult::makeMaterialText( result, paths._stem, shaderPath, graphID );
         vector<AbsolutePath> listStale;

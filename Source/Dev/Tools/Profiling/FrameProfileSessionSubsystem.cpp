@@ -36,10 +36,10 @@ namespace sw
 {
     namespace
     {
-        /** @brief 프레임 간격 히스토그램(칸 너비 `FrameProfileSessionSubsystem::kPacingBinMicro`)에서 백분위를 읽습니다. */
-        struct FramePacingInternal
+        /** @brief 프레임 간격 백분위 읽기와 캐시 계측(`CacheStats`) 보고입니다 — 측정 창 보고만 쓴다(개발 도구 전용이라 배포 엔진에 두지 않는다). */
+        struct FrameProfileSessionSubsystemInternal
         {
-            /** @brief 누적이 @p rank(1 부터)에 처음 닿는 칸의 가운데 값(마이크로초)입니다. */
+            /** @brief 프레임 간격 히스토그램(칸 너비 `FrameProfileSessionSubsystem::kPacingBinMicro`)에서 누적이 @p rank(1 부터)에 처음 닿는 칸의 가운데 값(마이크로초)입니다. */
             static int64 findBinMiddleMicro( const uint32* pArrBin, uint32 binCount, uint64 rank )
             {
                 uint64 seen     = 0;
@@ -52,11 +52,7 @@ namespace sw
                 }
                 return static_cast<int64>( binIndex ) * FrameProfileSessionSubsystem::kPacingBinMicro + FrameProfileSessionSubsystem::kPacingBinMicro / 2;
             }
-        };
 
-        /** @brief 캐시 계측(`CacheStats`) 보고입니다 — 측정 창 보고만 쓴다(개발 도구 전용이라 배포 엔진에 두지 않는다). */
-        struct CacheStatsReportInternal
-        {
             static constexpr uint32 kItemCountTextSize  = 24;   ///< 항목 수 글 칸(int64 열 자리 + 부호)
             static constexpr uint64 kPermille           = 1000; ///< 적중률을 천분율로 셈한다
             static constexpr uint64 kPermillePerPercent = 10;   ///< 천분율 → 백분율 소수 한 자리
@@ -288,7 +284,7 @@ namespace sw
         if ( bHasDevice )
             pRHI->getDevice().getMemoryTracker().report( pRHI->getDevice().getBackendName() );
         // 캐시 적중 · 실패 표도 같은 자리에서 남긴다.
-        CacheStatsReportInternal::logReport( "profile window" );
+        FrameProfileSessionSubsystemInternal::logReport( "profile window" );
         // 기계 판독 보고(`-gv_profileReportPath`). 실패는 `saveToFile` 이 오류로 남긴다.
         if ( gv_profileReportPath.get().empty() )
             return;
@@ -391,8 +387,8 @@ namespace sw
             return pacing;
 
         // 순위는 다른 프레임 통계와 같은 최근접 순위다(`SampleStatistics`).
-        pacing._medianMicro = FramePacingInternal::findBinMiddleMicro( pArrBin, binCount, SampleStatistics::getNearestRank( total, SampleStatistics::kPercentMedian ) );
-        pacing._p95Micro    = FramePacingInternal::findBinMiddleMicro( pArrBin, binCount, SampleStatistics::getNearestRank( total, SampleStatistics::kPercentHigh ) );
+        pacing._medianMicro = FrameProfileSessionSubsystemInternal::findBinMiddleMicro( pArrBin, binCount, SampleStatistics::getNearestRank( total, SampleStatistics::kPercentMedian ) );
+        pacing._p95Micro    = FrameProfileSessionSubsystemInternal::findBinMiddleMicro( pArrBin, binCount, SampleStatistics::getNearestRank( total, SampleStatistics::kPercentHigh ) );
 
         // 칸 아래 끝이 문턱 이상인 칸만 센다 — 문턱이 걸친 칸을 빼서 놓침을 부풀리지 않는다.
         const int64 oneAndHalf = pacing._medianMicro * 3 / 2;

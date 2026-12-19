@@ -72,7 +72,7 @@ namespace sw::editor
                 } ) == false;
             }
 
-            /** @brief 모양 @p kind 의 표식 비트입니다(`PropertyShapeDecl::_kindMask`). */
+            /** @brief 모양 @p kind 의 표식 비트입니다(`PropertyShapeInfo::_kindMask`). */
             static constexpr uint16 toKindBit( PropertyShapeKind kind ) { return EnumUtil::bit<uint16>( kind ); }
 
             /** @brief 모양 @p kind 가 둘째 값(`ShapeRange=` — 원뿔 길이 · 캡슐 반 높이)을 쓰면 true 입니다. */
@@ -265,9 +265,9 @@ namespace sw::editor
 
             /** @brief 인스턴스 @p pInstance 의 선언 @p listDecl 마다 지금 그리는 모양이면 @p visit( 선언, 값, 자리 ) 를 부릅니다. */
             template <typename Visit>
-            static void visitDeclarations( const vector<PropertyShapeDecl>& listDecl, const void* pInstance, const PropertyShapeFrame& frame, const PropertyShapeOwner& owner, Visit& visit )
+            static void visitDeclarations( const vector<PropertyShapeInfo>& listDecl, const void* pInstance, const PropertyShapeFrame& frame, const PropertyShapeOwner& owner, Visit& visit )
             {
-                for ( const PropertyShapeDecl& decl : listDecl )
+                for ( const PropertyShapeInfo& decl : listDecl )
                 {
                     // 조건이 거짓인 프로퍼티(모양 열거가 다른 쪽을 고른 부피)는 인스펙터가 막는 것처럼 그리지도 끌지도 않는다.
                     if ( PropertyEditConditionExpr::getEditState( *decl._pProperty, ObjectAddress{ pInstance } ) != PropertyEditState::Enabled )
@@ -286,7 +286,7 @@ namespace sw::editor
             template <typename Visit>
             static void forEachInstanceShape( const TypeInfo& type, const void* pInstance, const PropertyShapeFrame& frame, PropertyShapeHandleSession& session, Visit&& visit )
             {
-                vector<PropertyShapeDecl> listDecl;
+                vector<PropertyShapeInfo> listDecl;
                 session.collectDeclarations( type, listDecl );
                 visitDeclarations( listDecl, pInstance, frame, PropertyShapeOwner{}, visit );
 
@@ -334,13 +334,13 @@ namespace sw::editor
                     const optional<PropertyShapeFrame> frame = findFrame( *pComponent );
                     if ( frame.has_value() == false )
                         return;
-                    forEachInstanceShape( *pType, pComponent, *frame, session, [&]( const PropertyShapeDecl& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
+                    forEachInstanceShape( *pType, pComponent, *frame, session, [&]( const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
                     { visit( *pComponent, decl, value, owner ); } );
                 } );
             }
 
             /** @brief 선언 @p decl 의 값 @p value 가 내는 손잡이를 @p outListHandle 뒤에 붙이고, 원소 선언이면 그 자리 @p owner 를 적습니다. */
-            static void appendHandles( uint64 componentID, const PropertyShapeDecl& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner, vector<PropertyShapeHandle>& outListHandle )
+            static void appendHandles( uint64 componentID, const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner, vector<PropertyShapeHandle>& outListHandle )
             {
                 const size_t        first     = outListHandle.size();
                 const hashed_string rangeName = decl._pRangeProperty != nullptr ? decl._pRangeProperty->_name : hashed_string{};
@@ -364,7 +364,7 @@ namespace sw::editor
                 const GameObject*            pObject = editor::isEditorShellActive() ? editor::getMainSceneSelection().getPrimaryObject() : nullptr;
                 if ( pObject == nullptr )
                     return found;
-                forEachShape( *pObject, PropertyShapeHandleSession::get(), [&]( const Component& /*component*/, const PropertyShapeDecl& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
+                forEachShape( *pObject, PropertyShapeHandleSession::get(), [&]( const Component& /*component*/, const PropertyShapeInfo& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
                 {
                     if ( found.has_value() == false && pAccept( value._kind ) )
                         found = value;
@@ -416,7 +416,7 @@ namespace sw::editor
         };
     } // namespace
 
-    expected<void> PropertyShapeDecl::collect( const TypeInfo& type, vector<PropertyShapeDecl>& outListDecl )
+    expected<void> PropertyShapeInfo::collect( const TypeInfo& type, vector<PropertyShapeInfo>& outListDecl )
     {
         using Internal = PropertyShapeViewModelInternal;
         static const hashed_string s_shapeKey( "Shape" );
@@ -447,7 +447,7 @@ namespace sw::editor
                 }
                 listKind.push_back( *kind );
             }
-            PropertyShapeDecl decl{};
+            PropertyShapeInfo decl{};
             decl._pProperty = &prop;
             decl._kind      = listKind.front();
             for ( const PropertyShapeKind kind : listKind )
@@ -543,7 +543,7 @@ namespace sw::editor
         return {};
     }
 
-    optional<PropertyShapeKind> PropertyShapeDecl::findSelectedKind( const void* pInstance ) const
+    optional<PropertyShapeKind> PropertyShapeInfo::findSelectedKind( const void* pInstance ) const
     {
         if ( _pSelectorProperty == nullptr )
             return _kind;
@@ -557,7 +557,7 @@ namespace sw::editor
         return kind;
     }
 
-    PropertyShapeValue PropertyShapeDecl::makeValue( const void* pInstance, const PropertyShapeFrame& frame ) const
+    PropertyShapeValue PropertyShapeInfo::makeValue( const void* pInstance, const PropertyShapeFrame& frame ) const
     {
         PropertyShapeValue value{};
         value._frame       = frame;
@@ -645,7 +645,7 @@ namespace sw::editor
             return;
         PropertyShapeHandleSession& session = PropertyShapeHandleSession::get();
         PropertyShapeViewModelInternal::forEachShape( *pObject, session,
-                                                      [&]( const Component& component, const PropertyShapeDecl& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
+                                                      [&]( const Component& component, const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
         { PropertyShapeViewModelInternal::appendHandles( component.getComponentID(), decl, value, owner, outState._listHandle ); } );
         outState._object     = pObject->getHandle();
         outState._bAvailable = outState._listHandle.empty() == false;
@@ -831,7 +831,7 @@ namespace sw::editor
         return getEditorState<PropertyShapeHandleSession>();
     }
 
-    void PropertyShapeHandleSession::collectDeclarations( const TypeInfo& type, vector<PropertyShapeDecl>& outListDecl )
+    void PropertyShapeHandleSession::collectDeclarations( const TypeInfo& type, vector<PropertyShapeInfo>& outListDecl )
     {
         // 선택한 오브젝트 · 컴포넌트마다 프레임마다 부른다 — 메타 글을 다시 풀지 않게 타입마다 모아 둔다. 핫 리로드가 타입을 바꾸면 세대가 올라 비운다.
         // 알린 타입 목록도 주소가 열쇠라 함께 비운다. 다시 읽은 타입이 옛 주소에 놓여도 틀린 선언을 다시 알린다.
@@ -849,7 +849,7 @@ namespace sw::editor
             return;
         }
         outListDecl.clear();
-        const expected<void> result = PropertyShapeDecl::collect( type, outListDecl );
+        const expected<void> result = PropertyShapeInfo::collect( type, outListDecl );
         if ( result.has_value() )
         {
             _mapDeclaration[&type] = outListDecl;
@@ -866,7 +866,7 @@ namespace sw::editor
     void PropertyShapeHandleSession::collectInstanceHandles( const TypeInfo& type, const void* pInstance, const PropertyShapeFrame& frame, uint64 componentID,
                                                              vector<PropertyShapeHandle>& outListHandle )
     {
-        PropertyShapeViewModelInternal::forEachInstanceShape( type, pInstance, frame, *this, [&]( const PropertyShapeDecl& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
+        PropertyShapeViewModelInternal::forEachInstanceShape( type, pInstance, frame, *this, [&]( const PropertyShapeInfo& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )
         { PropertyShapeViewModelInternal::appendHandles( componentID, decl, value, owner, outListHandle ); } );
     }
 
@@ -886,7 +886,7 @@ namespace sw::editor
             if ( bActive == false )
                 continue;
             PropertyShapeViewModelInternal::forEachShape( *pObject, session,
-                                                          [&]( const Component& /*component*/, const PropertyShapeDecl& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
+                                                          [&]( const Component& /*component*/, const PropertyShapeInfo& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
             { value.addLines( prototype, outDrawList ); } );
         }
     }

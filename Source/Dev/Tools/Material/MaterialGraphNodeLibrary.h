@@ -7,7 +7,7 @@
  * @code
  *     <MaterialGraphNodeLibraryDef formatVersion="0">
  *         <_listKind>
- *             <MaterialGraphNodeDecl _name="HeightTint" _category="Hub" _inputs="Color:float3!|Height:float=0.5"
+ *             <MaterialGraphNodeKindDef _name="HeightTint" _category="Hub" _inputs="Color:float3!|Height:float=0.5"
  *                                    _outputs="Out:float3=tintByHeight( $Color, $Height )" _include="game/testbed/shaders/custom/wave_bands.hlsli" />
  *         </_listKind>
  *     </MaterialGraphNodeLibraryDef>
@@ -32,7 +32,7 @@ namespace sw
 
     /** @brief 팩이 선언한 노드 종류 하나입니다. 글은 `MaterialGraphNodeKind` 생성자의 인자와 같다. */
     REFLECT()
-    struct SW_DEV_TOOLS_API MaterialGraphNodeDecl
+    struct SW_DEV_TOOLS_API MaterialGraphNodeKindDef
     {
         REFLECT_BODY();
 
@@ -68,7 +68,7 @@ namespace sw
         PROPERTY( Name = "formatVersion", Required, Tooltip = "Schema version of the file" )
         uint32 _formatVersion{ 0 };
         PROPERTY( Tooltip = "Node kinds the file declares" )
-        vector<MaterialGraphNodeDecl> _listKind{};
+        vector<MaterialGraphNodeKindDef> _listKind{};
 
         /** @brief 파일의 판이 지금 판인지 봅니다(읽기가 부른다). */
         void validate( ValidationContext& context ) const;

@@ -165,72 +165,45 @@ namespace sw
                 outValue.setNumber( bHit ? static_cast<float64>( hit._distance ) : 0.0 );
                 return true;
             }
-        };
-    } // namespace
 
-    SW_AUTOMATION_SCENE_WATCH( physicsAwakeBodies, "Physics.AwakeBodies", "Dynamic rigid bodies (3D and 2D) of the scene that are not asleep - 0 once everything has come to rest",
-                               &PhysicsWatchesInternal::tryGetAwakeBodies, Simulation );
-    SW_AUTOMATION_SCENE_WATCH( physicsStreamingHeldBodies, "Physics.StreamingHeldBodies",
-                               "Dynamic rigid bodies and character controllers held out of the simulation because the streaming cell under them is not loaded",
-                               &PhysicsWatchesInternal::tryGetStreamingHeldBodies, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( objectStreamingHeld, "Object.StreamingHeld",
-                               "1 when the target's rigid body or character controller is held out of the simulation because the streaming cell under it is not loaded and nothing supports it",
-                               &PhysicsWatchesInternal::tryGetObjectStreamingHeld, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( objectSpeed, "Object.Speed", "Speed of the target's rigid body or character controller (m/s)", &PhysicsWatchesInternal::tryGetObjectSpeed, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( physicsOverlapCount, "Physics.OverlapCount", "Overlap (trigger or sensor) object pairs the target is in - inside a trigger counts 1, the trigger counts its occupants",
-                               &PhysicsWatchesInternal::tryGetOverlapCount, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( physicsTraceDistance, "Physics.TraceDistance", "Distance (m) a ray of the trace channel (key) cast from the target along its local +X travels before it hits; 0 when it hits nothing",
-                               &PhysicsWatchesInternal::tryGetTraceDistance, true, true, Simulation );
-
-    namespace
-    {
-        /** @brief 감시 값 `Cloth.HorizontalOffset` 입니다. 대상 천의 아랫줄 가운데가 윗줄 가운데에서 수평으로 벗어난 거리(m)입니다 — 바람에 날린 정도. */
-        [[nodiscard]] bool tryGetClothHorizontalOffset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-        {
-            const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( outValue );
-            if ( pCloth == nullptr )
-                return false;
-            const vector<float3>& listVertex = pCloth->getVertices();
-            const size_t          columns    = pCloth->getColumnCount();
-            if ( columns == 0 || listVertex.size() < columns * 2 )
+            /** @brief 감시 값 `Cloth.HorizontalOffset` 입니다. 대상 천의 아랫줄 가운데가 윗줄 가운데에서 수평으로 벗어난 거리(m)입니다 — 바람에 날린 정도. */
+            [[nodiscard]] static bool tryGetClothHorizontalOffset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                outValue.setText( "cloth not created" );
-                return false;
+                const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( outValue );
+                if ( pCloth == nullptr )
+                    return false;
+                const vector<float3>& listVertex = pCloth->getVertices();
+                const size_t          columns    = pCloth->getColumnCount();
+                if ( columns == 0 || listVertex.size() < columns * 2 )
+                {
+                    outValue.setText( "cloth not created" );
+                    return false;
+                }
+                float3 offset{};
+                for ( size_t column = 0; column < columns; ++column )
+                {
+                    offset += listVertex[listVertex.size() - columns + column] - listVertex[column];
+                }
+                outValue.setNumber( static_cast<float64>( float2{ offset._x, offset._z }.getLength() / static_cast<float32>( columns ) ) );
+                return true;
             }
-            float3 offset{};
-            for ( size_t column = 0; column < columns; ++column )
+
+            /** @brief 감시 값 `Cloth.HighestY` · `Cloth.LowestY` 입니다 — 대상 천의 정점 월드 높이(m) 가운데 가장 높은 · 낮은 값. 천이 없으면(아직 만들지 않았거나 실패) 값이 없습니다. */
+            template <bool bHighest>
+            [[nodiscard]] static bool tryGetClothHeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                offset += listVertex[listVertex.size() - columns + column] - listVertex[column];
+                const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( outValue );
+                if ( pCloth == nullptr || pCloth->getVertices().empty() )
+                    return false;
+                float32 height = pCloth->getVertices().front()._y;
+                for ( const float3& vertex : pCloth->getVertices() )
+                {
+                    height = bHighest ? MathUtil::max( height, vertex._y ) : MathUtil::min( height, vertex._y );
+                }
+                outValue.setNumber( static_cast<float64>( height ) );
+                return true;
             }
-            outValue.setNumber( static_cast<float64>( float2{ offset._x, offset._z }.getLength() / static_cast<float32>( columns ) ) );
-            return true;
-        }
 
-        /** @brief 감시 값 `Cloth.HighestY` · `Cloth.LowestY` 입니다 — 대상 천의 정점 월드 높이(m) 가운데 가장 높은 · 낮은 값. 천이 없으면(아직 만들지 않았거나 실패) 값이 없습니다. */
-        template <bool bHighest>
-        [[nodiscard]] bool tryGetClothHeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-        {
-            const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( outValue );
-            if ( pCloth == nullptr || pCloth->getVertices().empty() )
-                return false;
-            float32 height = pCloth->getVertices().front()._y;
-            for ( const float3& vertex : pCloth->getVertices() )
-            {
-                height = bHighest ? MathUtil::max( height, vertex._y ) : MathUtil::min( height, vertex._y );
-            }
-            outValue.setNumber( static_cast<float64>( height ) );
-            return true;
-        }
-    } // namespace
-
-    SW_AUTOMATION_QUERY_WATCH( clothHorizontalOffset, "Cloth.HorizontalOffset", "Horizontal distance (m) from the top edge centre to the bottom edge centre of the target's cloth", &tryGetClothHorizontalOffset, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( clothHighestY, "Cloth.HighestY", "World height (m) of the target cloth's highest vertex", &tryGetClothHeight<true>, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( clothLowestY, "Cloth.LowestY", "World height (m) of the target cloth's lowest vertex", &tryGetClothHeight<false>, true, false, Simulation );
-
-    namespace
-    {
-        struct RigidBodyPushCommandInternal
-        {
             /**
              * @brief `object.push <name> <vx> <vy> <vz>` — 이름 붙은 오브젝트의 강체 선속도(m/s)를 정합니다(언리얼 SetPhysicsLinearVelocity · 유니티 Rigidbody.velocity).
              * @details 시나리오가 상자를 바닥에 끌고 공을 굴려 끌림 · 구름 반응을 본다(`rigidbodyreactions`). 강체가 없으면 그 까닭이 답이다.
@@ -251,6 +224,25 @@ namespace sw
         };
     } // namespace
 
+    SW_AUTOMATION_SCENE_WATCH( physicsAwakeBodies, "Physics.AwakeBodies", "Dynamic rigid bodies (3D and 2D) of the scene that are not asleep - 0 once everything has come to rest",
+                               &PhysicsWatchesInternal::tryGetAwakeBodies, Simulation );
+    SW_AUTOMATION_SCENE_WATCH( physicsStreamingHeldBodies, "Physics.StreamingHeldBodies",
+                               "Dynamic rigid bodies and character controllers held out of the simulation because the streaming cell under them is not loaded",
+                               &PhysicsWatchesInternal::tryGetStreamingHeldBodies, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectStreamingHeld, "Object.StreamingHeld",
+                               "1 when the target's rigid body or character controller is held out of the simulation because the streaming cell under it is not loaded and nothing supports it",
+                               &PhysicsWatchesInternal::tryGetObjectStreamingHeld, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectSpeed, "Object.Speed", "Speed of the target's rigid body or character controller (m/s)", &PhysicsWatchesInternal::tryGetObjectSpeed, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( physicsOverlapCount, "Physics.OverlapCount", "Overlap (trigger or sensor) object pairs the target is in - inside a trigger counts 1, the trigger counts its occupants",
+                               &PhysicsWatchesInternal::tryGetOverlapCount, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( physicsTraceDistance, "Physics.TraceDistance", "Distance (m) a ray of the trace channel (key) cast from the target along its local +X travels before it hits; 0 when it hits nothing",
+                               &PhysicsWatchesInternal::tryGetTraceDistance, true, true, Simulation );
+
+    SW_AUTOMATION_QUERY_WATCH( clothHorizontalOffset, "Cloth.HorizontalOffset", "Horizontal distance (m) from the top edge centre to the bottom edge centre of the target's cloth",
+                               &PhysicsWatchesInternal::tryGetClothHorizontalOffset, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( clothHighestY, "Cloth.HighestY", "World height (m) of the target cloth's highest vertex", &PhysicsWatchesInternal::tryGetClothHeight<true>, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( clothLowestY, "Cloth.LowestY", "World height (m) of the target cloth's lowest vertex", &PhysicsWatchesInternal::tryGetClothHeight<false>, true, false, Simulation );
+
     SW_DEV_COMMAND( ObjectPush, "object.push", "object.push <name> <vx> <vy> <vz>", "Set the linear velocity (m/s) of a named object's rigid body (slide and roll reaction checks)",
-                    &RigidBodyPushCommandInternal::runPush );
+                    &PhysicsWatchesInternal::runPush );
 } // namespace sw

@@ -53,7 +53,7 @@ namespace sw
     };
 
     /** @brief 입력 핀 선언 하나입니다. `Name:type`, 필수면 `!`, 기본이 있으면 `=수치` 또는 `=HLSL 식`. */
-    struct MaterialGraphPinDecl
+    struct MaterialGraphInputInfo
     {
         string_view            _name;
         string_view            _default; ///< 잇지 않았을 때의 값. 비면 없다
@@ -62,7 +62,7 @@ namespace sw
     };
 
     /** @brief 출력 핀 선언 하나입니다. `Name:type=HLSL 식`. 식의 `$Name` 은 입력 핀 또는 앞선 출력 핀, `%Name` 은 설정입니다. */
-    struct MaterialGraphOutputDecl
+    struct MaterialGraphOutputInfo
     {
         string_view            _name;
         string_view            _expression;
@@ -70,7 +70,7 @@ namespace sw
     };
 
     /** @brief 설정 선언 하나입니다. `Name:type=기본값`. 잇지 못하는 값이고 노드 값(`_listValue`)에 적습니다. */
-    struct MaterialGraphSettingDecl
+    struct MaterialGraphSettingInfo
     {
         string_view            _name;
         string_view            _default;
@@ -111,24 +111,24 @@ namespace sw
         /** @brief 등록표입니다(등록 순서). 정적 초기화 순서에 기대지 않게 함수 지역 정적이다. 만들 때 `NamedEntryRegistry::subscribeEntry` 로 올리고, 사라지면 그 구독이 내린다. */
         static RegistrationList<const MaterialGraphNodeKind>& getEntries();
 
-        [[nodiscard]] const utf8*                 getName() const { return _pName; }
-        [[nodiscard]] const utf8*                 getCategory() const { return _pCategory; }
-        [[nodiscard]] MaterialGraphNodeRole       getRole() const { return _role; }
-        [[nodiscard]] MaterialGraphNodeDomain     getDomain() const { return _domain; }
-        [[nodiscard]] uint32                      getInputCount() const { return _inputCount; }
-        [[nodiscard]] uint32                      getOutputCount() const { return _outputCount; }
-        [[nodiscard]] uint32                      getSettingCount() const { return _settingCount; }
-        [[nodiscard]] const MaterialGraphPinDecl& getInput( uint32 index ) const
+        [[nodiscard]] const utf8*                   getName() const { return _pName; }
+        [[nodiscard]] const utf8*                   getCategory() const { return _pCategory; }
+        [[nodiscard]] MaterialGraphNodeRole         getRole() const { return _role; }
+        [[nodiscard]] MaterialGraphNodeDomain       getDomain() const { return _domain; }
+        [[nodiscard]] uint32                        getInputCount() const { return _inputCount; }
+        [[nodiscard]] uint32                        getOutputCount() const { return _outputCount; }
+        [[nodiscard]] uint32                        getSettingCount() const { return _settingCount; }
+        [[nodiscard]] const MaterialGraphInputInfo& getInput( uint32 index ) const
         {
             SW_CHECK_INDEX( index, _inputCount );
             return _arrInput[index];
         }
-        [[nodiscard]] const MaterialGraphOutputDecl& getOutput( uint32 index ) const
+        [[nodiscard]] const MaterialGraphOutputInfo& getOutput( uint32 index ) const
         {
             SW_CHECK_INDEX( index, _outputCount );
             return _arrOutput[index];
         }
-        [[nodiscard]] const MaterialGraphSettingDecl& getSetting( uint32 index ) const
+        [[nodiscard]] const MaterialGraphSettingInfo& getSetting( uint32 index ) const
         {
             SW_CHECK_INDEX( index, _settingCount );
             return _arrSetting[index];
@@ -144,7 +144,7 @@ namespace sw
         /** @brief 입력 핀 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findInputIndex( string_view name ) const;
         /** @brief 설정입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] const MaterialGraphSettingDecl* findSetting( string_view name ) const;
+        [[nodiscard]] const MaterialGraphSettingInfo* findSetting( string_view name ) const;
         /** @brief 선언 글이 문법에 맞지 않으면 그 까닭입니다. 맞으면 nullptr 입니다(`MaterialGraphNodeRegistry::collectProblems`). */
         [[nodiscard]] const utf8* getProblem() const { return _pProblem; }
 
@@ -156,9 +156,9 @@ namespace sw
         string_view              _include;
         string_view              _source;
         MaterialPropertyKind     _parameterPropertyType;
-        MaterialGraphPinDecl     _arrInput[kMaxInput];
-        MaterialGraphOutputDecl  _arrOutput[kMaxOutput];
-        MaterialGraphSettingDecl _arrSetting[kMaxSetting];
+        MaterialGraphInputInfo   _arrInput[kMaxInput];
+        MaterialGraphOutputInfo  _arrOutput[kMaxOutput];
+        MaterialGraphSettingInfo _arrSetting[kMaxSetting];
         uint32                   _inputCount;
         uint32                   _outputCount;
         uint32                   _settingCount;
@@ -172,7 +172,7 @@ namespace sw
      * @details 언리얼 머티리얼 컴파일러가 쓰인 입력만 보간 칸에 싣는 것과 같다. 새 정점 단계 입력은 `MaterialGraphNodes.cpp` 의 표 한 줄과 그 칸을 읽는 노드 한 줄이고, 셰이더는 고치지 않는다.
      *          PassCB 값(`g_ViewPosition` · `g_SourceTexel`)은 모든 패스에 걸려 있어 여는 칸이 없고 노드 식이 바로 읽는다.
      */
-    struct MaterialGraphVaryingDecl
+    struct MaterialGraphVaryingInfo
     {
         string_view _name;             ///< `MaterialVaryings` 칸 이름(`_objectPosition`)
         string_view _hlslType;         ///< 보간 한정자를 앞에 붙인 HLSL 형식(`nointerpolation float3`)
@@ -189,13 +189,13 @@ namespace sw
         static constexpr uint32 kMaxVarying           = 7;
         static constexpr uint32 kFirstVaryingSemantic = 8;
         /** @brief 정점 단계 입력 표입니다(`MaterialGraphNodes.cpp`). 생성물은 표 차례로 칸을 싣는다. */
-        [[nodiscard]] SW_DEV_TOOLS_API static span<const MaterialGraphVaryingDecl> getVaryingTable();
+        [[nodiscard]] SW_DEV_TOOLS_API static span<const MaterialGraphVaryingInfo> getVaryingTable();
         /** @brief 등록 순서의 종류 목록을 @p outListKind 에 담습니다(편집기 메뉴). */
         SW_DEV_TOOLS_API static void collectKinds( vector<const MaterialGraphNodeKind*>& outListKind );
         /** @brief 문법이 틀린 등록을 글로 @p outListProblem 에 더합니다(단위 테스트가 본다). */
         SW_DEV_TOOLS_API static void collectProblems( vector<string>& outListProblem );
         /** @brief 입력 핀 선언 한 줄(`Name:type`, `!` · `=기본`)을 읽습니다. 글 조각은 @p entry 를 가리킵니다. `Name:type` 꼴이 아니거나 형식을 모르면 false 입니다. */
-        [[nodiscard]] SW_DEV_TOOLS_API static bool parsePinDecl( string_view entry, MaterialGraphPinDecl& outPin );
+        [[nodiscard]] SW_DEV_TOOLS_API static bool parseInputInfo( string_view entry, MaterialGraphInputInfo& outPin );
         /** @brief 형식 이름(`float3`)의 형식입니다. 모르면 `Invalid` 입니다. */
         [[nodiscard]] SW_DEV_TOOLS_API static MaterialGraphValueKind parseValueType( string_view name );
         /** @brief 형식의 HLSL 이름입니다(`float3`). */
