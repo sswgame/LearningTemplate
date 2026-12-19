@@ -17,6 +17,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/Physics/IPhysicsSceneFwd.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 
 namespace sw
@@ -28,13 +29,8 @@ namespace sw
         using Rotation  = quaternion; ///< 바디 회전이다.
         using Angular   = float3;     ///< 각속도와 토크다(축 × 크기).
         using ShapeDesc = PhysicsShapeDesc3D;
+        using Scene     = IPhysicsScene3D; ///< 이 차원의 씬 인터페이스다(3D 만의 기능까지 든다).
 
-        /** @brief 씬이 바퀴 차를 구현하는지입니다(`IPhysicsScene::supportsVehicle`). */
-        static constexpr bool kSupportsVehicle = true;
-        /** @brief 씬이 소프트 바디를 구현하는지입니다(`IPhysicsScene::supportsSoftBody`). */
-        static constexpr bool kSupportsSoftBody = true;
-        /** @brief 씬이 부력을 구현하는지입니다(`IPhysicsScene::supportsBuoyancy`). */
-        static constexpr bool kSupportsBuoyancy = true;
         /** @brief 씬이 시뮬레이션 상태(속도 · 잠 · 접촉 캐시)를 바이트로 뜨고 되돌리는지입니다(`IPhysicsScene::supportsSimulationState`). */
         static constexpr bool kSupportsSimulationState = true;
 
@@ -52,13 +48,8 @@ namespace sw
         using Rotation  = float32;
         using Angular   = float32;
         using ShapeDesc = PhysicsShapeDesc2D;
+        using Scene     = IPhysicsScene2D; ///< 이 차원의 씬 인터페이스다. 바퀴 차 · 소프트 바디 · 부력은 Box2D 에 없어 선언도 없다.
 
-        /** @brief 평면 물리에는 바퀴 차가 없습니다. 씬의 바퀴 차 함수는 거절 결과를 냅니다. */
-        static constexpr bool kSupportsVehicle = false;
-        /** @brief 평면 물리에는 소프트 바디가 없습니다(Box2D 에 없다). 씬의 소프트 바디 함수는 거절 결과를 냅니다. */
-        static constexpr bool kSupportsSoftBody = false;
-        /** @brief 평면 물리에는 부력이 없습니다(Box2D 에 잠긴 넓이 계산이 없다). 씬의 `applyBuoyancy` 는 false 입니다. */
-        static constexpr bool kSupportsBuoyancy = false;
         /** @brief Box2D v3 에는 월드 상태를 뜨는 API 가 없어 2D 씬은 접촉 캐시를 리플레이 키에 싣지 못합니다. */
         static constexpr bool kSupportsSimulationState = false;
 

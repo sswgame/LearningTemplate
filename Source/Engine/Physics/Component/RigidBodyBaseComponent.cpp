@@ -25,7 +25,7 @@ namespace sw
             static constexpr bool kPlanar = std::is_same_v<TDimension, PhysicsDimension2D>;
 
             template <typename TDimension>
-            static IPhysicsScene<TDimension>* getScene( ScenePhysicsSubsystem& physics )
+            static typename TDimension::Scene* getScene( ScenePhysicsSubsystem& physics )
             {
                 if constexpr ( kPlanar<TDimension> )
                     return physics.getScene2D();
@@ -34,7 +34,7 @@ namespace sw
             }
 
             template <typename TDimension>
-            static IPhysicsScene<TDimension>* findScene( const ScenePhysicsSubsystem& physics )
+            static typename TDimension::Scene* findScene( const ScenePhysicsSubsystem& physics )
             {
                 if constexpr ( kPlanar<TDimension> )
                     return physics.findScene2D();
