@@ -280,6 +280,13 @@ SW_TEST_CASE( RegistrationListTest, NameIndexFollowsTheCaseRuleAndSurvivesRemova
     SW_EXPECT_TRUE( ignoreCase.add( &middle, "Bar" ) == RegistrationResult::Added );
     SW_EXPECT_EQUAL( &upper, ignoreCase.findByName( "fOO" ) );
     SW_EXPECT_EQUAL( &middle, ignoreCase.findByName( "BAR" ) );
+    // 순번 찾기도 같은 규칙이고, 올린 철자는 그 순번의 이름으로 읽는다(리그 노드 종류의 등록 이름).
+    const optional<uint32> middleIndex = ignoreCase.findIndexByName( "bar" );
+    SW_REQUIRE_TRUE( middleIndex.has_value() );
+    SW_EXPECT_EQUAL( 1u, *middleIndex );
+    SW_EXPECT_EQUAL( string( "Bar" ), ignoreCase.getNameAt( *middleIndex ) );
+    SW_EXPECT_FALSE( ignoreCase.findIndexByName( "Baz" ).has_value() );
+    SW_EXPECT_FALSE( ignoreCase.findIndexByName( "" ).has_value() );
     SW_EXPECT_TRUE( ignoreCase.remove( &upper ) );
     SW_EXPECT_NULL( ignoreCase.findByName( "foo" ) );
     SW_EXPECT_TRUE( ignoreCase.add( &lower, "FOO" ) == RegistrationResult::Added );

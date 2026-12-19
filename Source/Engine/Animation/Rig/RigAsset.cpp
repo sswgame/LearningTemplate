@@ -83,17 +83,14 @@ namespace sw
 
     unique_ptr<RigNode> RigNodeRegistrySubsystem::createNode( const hashed_string& typeName ) const
     {
-        for ( uint32 index = 0; index < _registry.getCount(); ++index )
-        {
-            if ( StringUtil::equals( string_view{ _registry.getNameAt( index ) }, typeName.view(), TextCase::IgnoreCase ) == false )
-                continue;
-            const RigNodeFactory pFactory = *_registry.getAt( index );
-            unique_ptr<RigNode>  node     = pFactory != nullptr ? pFactory() : nullptr;
-            if ( node != nullptr )
-                node->_typeName = hashed_string( string_view{ _registry.getNameAt( index ) } ); // 데이터의 철자가 아니라 등록 이름이다 — 이름 찾기는 대소문자를 무시해 "jiggle" 로 적은 노드가 종류 비교(`kTypeName`)에서 빠졌다
-            return node;
-        }
-        return nullptr;
+        const optional<uint32> found = _registry.findIndexByName( typeName.view() ); // 목록이 대소문자를 무시한다
+        if ( found.has_value() == false )
+            return nullptr;
+        const RigNodeFactory pFactory = *_registry.getAt( *found );
+        unique_ptr<RigNode>  node     = pFactory != nullptr ? pFactory() : nullptr;
+        if ( node != nullptr )
+            node->_typeName = hashed_string( string_view{ _registry.getNameAt( *found ) } ); // 데이터의 철자가 아니라 등록 이름이다 — 이름 찾기는 대소문자를 무시해 "jiggle" 로 적은 노드가 종류 비교(`kTypeName`)에서 빠졌다
+        return node;
     }
 
     vector<hashed_string> RigNodeRegistrySubsystem::getTypeNames() const

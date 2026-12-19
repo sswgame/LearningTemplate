@@ -634,6 +634,15 @@ namespace sw
             return found != _mapNameToItem.end() ? found->second : nullptr;
         }
 
+        /** @brief `findByName` 과 같은 규칙(목록의 대소문자 설정)으로 찾은 항목의 순번입니다. 올린 이름의 철자는 `getNameAt` 으로 읽는다. */
+        [[nodiscard]] optional<uint32> findIndexByName( string_view name ) const
+        {
+            const optional<size_t> index = findIndex( findByName( name ) );
+            if ( index.has_value() == false )
+                return nullopt;
+            return static_cast<uint32>( *index );
+        }
+
         /** @brief 올라 있는 항목 수입니다. */
         uint32 getCount() const override { return static_cast<uint32>( _listItem.size() ); }
         /** @brief 순서대로 index 번째 항목입니다. */
