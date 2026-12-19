@@ -94,9 +94,6 @@ namespace sw
         static constexpr AssetTypeDef kAssetType =
             AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
-        /** @brief @p itemID 를 만드는 레시피 목록입니다. 제작 화면의 "이걸 만들려면" 에 씁니다. */
-        void findRecipesFor( const hashed_string& itemID, vector<const RecipeDef*>& outListRecipe ) const;
-
     private:
         static constexpr const utf8* kXMLRootName = "RecipeCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
@@ -115,7 +112,7 @@ namespace sw
         hashed_string _recipeID{};
         float32       _remaining{ 0.0f };
         int32         _count{ 1 }; ///< 남은 횟수(하나씩 끝남)
-        /** @brief 남은 횟수마다 인벤토리에서 꺼낸 재료 조각(개체 상태째, 앞이 먼저 끝난다). 취소는 이것을 그대로 돌려준다. 재료를 바깥(`ConsumeInputsDelegate`)에서 가져왔으면 비어 있다. */
+        /** @brief 남은 횟수마다 인벤토리에서 꺼낸 재료 조각(개체 상태째, 앞이 먼저 끝난다). 취소는 이것을 그대로 돌려준다. */
         vector<vector<InventorySlot>> _listUnitInput{};
     };
 } // namespace sw
@@ -135,26 +132,16 @@ namespace sw
         /** @brief 한 번에 만드는 횟수의 상한입니다. 횟수는 명령 바이트로 오므로 재료 곱(int64)과 횟수만큼 도는 재료 꺼내기를 묶는다. */
         static constexpr int32 kMaxBatch = 9999;
 
-        /** @brief 재료를 인벤토리 대신 다른 곳(신선도별 재고, 원가 장부)에서 가져오는 함수입니다. 인자는 (재료 목록, 횟수)이고, 재료를 모두 가져왔으면 true 를 반환합니다. */
-        using ConsumeInputsDelegate = Delegate<bool( const ItemStackList& inputs, int32 count )>;
-
         Crafter();
 
-        void initialize( const RecipeCatalog& catalog );
-        /**
-         * @brief 재료를 가져오는 쪽을 바꿉니다. 지정해 두면 `craft` 와 `enqueue` 가 인벤토리에서 빼지 않고 이 함수를 부릅니다. 이 함수가 false 를 반환하면 `MissingInputs` 입니다.
-         * @details 지정한 동안 `craft` 는 재료를 빼기 전에 결과를 넣을 공간을 확인한다. 재료를 되돌릴 방법이 없기 때문이다. `cancel` 이 돌려주는 재료는 인벤토리로 간다.
-         */
-        void                 setConsumeInputsHandler( const ConsumeInputsDelegate& handler ) { _consumeInputs = handler; }
+        void                 initialize( const RecipeCatalog& catalog );
         const RecipeCatalog* getCatalog() const { return _pCatalog; }
         void                 learnRecipe( const hashed_string& recipeID ) { _uniqueLearnedRecipe.insert( recipeID ); }
         bool                 isLearned( const hashed_string& recipeID ) const;
 
         /** @brief 지금 @p count 번 만들 수 있는지 판정합니다. */
         CraftResult evaluate( const hashed_string& recipeID, const Inventory& inventory, const hashed_string& station, int32 level, int32 count = 1 ) const;
-        /** @brief 재료만 보고 몇 번 만들 수 있는지 계산합니다. 레시피, 작업대, 레벨, 도구가 맞지 않으면 0 입니다. */
-        int32 computeMaxCraftCount( const hashed_string& recipeID, const Inventory& inventory, const hashed_string& station, int32 level ) const;
-        /** @brief 바로 만듭니다. 재료를 소모하고 결과를 넣습니다. */
+        /** @brief 바로 만듭니다. 재료를 소모하고 결과를 넣습니다. 결과를 모두 넣을 자리가 없으면 재료를 되돌리고 `NoRoom` 입니다. */
         CraftResult craft( const hashed_string& recipeID, Inventory& inventory, const hashed_string& station, int32 level, int32 count = 1 );
 
         /** @brief 대기열에 넣습니다. 재료는 지금 가져갑니다. */
@@ -178,7 +165,6 @@ namespace sw
 
     private:
         const RecipeCatalog*         _pCatalog;
-        ConsumeInputsDelegate        _consumeInputs;
         unordered_set<hashed_string> _uniqueLearnedRecipe;
         deque<CraftJob>              _listJob;
     };

@@ -98,9 +98,11 @@ namespace sw
     private:
         using Combatant = TurnOrderCombatant;
 
-        Combatant*   findCombatant( int32 combatantID );
-        void         makeRoundQueue( vector<int32>& outListQueue, const vector<Combatant>& listCombatant, GameRandom& random ) const;
-        static int32 popTimeline( vector<Combatant>& listCombatant );
+        Combatant* findCombatant( int32 combatantID );
+        /** @brief 이번 라운드 순서를 `_listRoundQueue` 에 새로 정합니다(동률은 `_random`). */
+        void makeRoundQueue();
+        /** @brief 타임라인제의 다음 차례를 꺼내고 모두의 게이지를 그만큼 흘립니다. */
+        int32 popTimeline();
 
     private:
         PROPERTY( RuntimeState )

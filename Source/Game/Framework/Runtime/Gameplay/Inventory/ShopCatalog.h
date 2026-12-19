@@ -191,15 +191,21 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 시세가 떨어진 아이템 하나입니다. */
+    struct ShopSellFactor
+    {
+        hashed_string _itemID{};
+        float32       _factor{ 1.0f }; ///< 1 이면 보통
+    };
+
     /** @brief 가게 하나의 현재 상태입니다. */
     struct ShopState
     {
         vector<ShopBuybackEntry> _listBuyback{}; ///< 되살 수 있는 판매(오래된 것이 앞). 길이는 `ShopDef::_buybackLimit` 까지
         hashed_string            _shopID{};
-        vector<int32>            _listStockCount{};    ///< `ShopDef::_listStock` 과 같은 순서의 재고(-1 이면 무한)
-        vector<hashed_string>    _listSaturatedItem{}; ///< 시세가 떨어진 아이템
-        vector<float32>          _listSellFactor{};    ///< 그 아이템의 시세(1 이면 보통)
-        vector<hashed_string>    _listExtraRefused{};  ///< 실행 중에 추가한 "사들이지 않는 분류"
+        vector<int32>            _listStockCount{};   ///< `ShopDef::_listStock` 과 같은 순서의 재고(-1 이면 무한)
+        vector<ShopSellFactor>   _listSellFactor{};   ///< 시세가 떨어진 아이템
+        vector<hashed_string>    _listExtraRefused{}; ///< 실행 중에 추가한 "사들이지 않는 분류"
         float32                  _buyModifier{ 1.0f };
         float32                  _sellModifier{ 1.0f };
         int32                    _daysSinceRestock{ 0 };
@@ -222,12 +228,15 @@ namespace sw
 
         ShopManager();
 
-        /** @brief 가게 · 아이템 카탈로그를 빌려 모든 가게를 처음 재고로 엽니다. 가게가 없는 판은 줄 없는 가게 카탈로그를 준다. */
+        /**
+         * @brief 가게 · 아이템 카탈로그를 빌려 모든 가게를 처음 재고로 엽니다. 가게가 없는 판은 줄 없는 가게 카탈로그를 준다.
+         * @details 되파는 값보다 싸게 파는 진열이 있는 가게는 오류를 남기고 열지 않는다(사고 되팔기만으로 돈이 는다).
+         */
         void initialize( const ShopCatalog& shopCatalog, const ItemCatalog& itemCatalog );
         /** @brief 잠금 조건을 평가할 문맥입니다(플래그 · 태그 칸). 빌려 씁니다. 없으면 조건이 있는 항목은 항상 잠겨 있습니다. */
         void setConditionContext( const GameplayContext* pContext ) { _pConditionContext = pContext; }
         /** @brief 가격 배율입니다. 평판, 할인, 그날의 매입률(리썰 컴퍼니)에 씁니다. 사기와 팔기를 따로 정합니다. */
-        /** @details 음수이거나 없는 가게이면 false 입니다(음수는 오류를 남기고 0 으로 자르지 않습니다). */
+        /** @details 음수이거나 없는 가게이거나, 그 배율이면 어느 진열을 되파는 값보다 싸게 팔게 되면 false 입니다(오류를 남기고 0 으로 자르지 않습니다). */
         [[nodiscard]] bool setPriceModifier( const hashed_string& shopID, float32 buyModifier, float32 sellModifier );
         /** @brief 이 가게가 @p category 를 더 이상 사들이지 않게 합니다. */
         void refuseCategory( const hashed_string& shopID, const hashed_string& category );
@@ -279,6 +288,11 @@ namespace sw
         void  settleSale( const hashed_string& shopID, const hashed_string& itemID, int32 count, int64 total, vector<InventorySlot>&& listPiece, Wallet& wallet, int64* pOutReceived );
         int32 computeBasePrice( const ShopStockDef& stock ) const;
         bool  isRefused( const ShopDef& shop, const ShopState& runtime, const hashed_string& itemID ) const;
+        /**
+         * @brief 이 배율로 사는 값이 같은 가게에 되파는 값(시세 1)보다 싼 첫 진열입니다. 없으면 nullptr 입니다.
+         * @details 카탈로그 읽기는 배율 비만 본다. 진열 고정 단가(`<Stock price>`)와 실행 중 배율은 아이템 값을 아는 여기서만 견줄 수 있다.
+         */
+        const ShopStockDef* findSellAboveBuyStock( const ShopDef& shop, float32 buyModifier, float32 sellModifier ) const;
 
     private:
         vector<ShopState>             _listRuntime;

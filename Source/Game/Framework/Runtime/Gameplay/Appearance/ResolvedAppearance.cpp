@@ -949,7 +949,7 @@ namespace sw
                 // 숨김은 합집합이라 결과는 순서와 상관없지만, 같은 부품을 여럿이 숨기면 우선순위가 높은 규칙이 숨긴 이유가 된다(데이터 파일의 적힌 순서가 아니다).
                 // 같은 우선순위는 id 순 — 이유가 데이터 편집 순서로 흔들리지 않는다.
                 VectorUtil::sort<SortStability::Stable>( listFired, []( const AppearanceRuleDef* pLeft, const AppearanceRuleDef* pRight )
-                { return pLeft->_priority != pRight->_priority ? pLeft->_priority > pRight->_priority : string_view( pLeft->_id.c_str() ) < string_view( pRight->_id.c_str() ); } );
+                { return pLeft->_priority != pRight->_priority ? pLeft->_priority > pRight->_priority : pLeft->_id.lexicalLess( pRight->_id ); } );
                 for ( const AppearanceRuleDef* pRule : listFired )
                 {
                     for ( const AppearanceRuleAction& action : pRule->_listAction )

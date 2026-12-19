@@ -338,7 +338,6 @@ namespace sw
             if ( entry._value._type != BlackboardValueKind::None )
                 outListKey.push_back( entry._name );
         }
-        VectorUtil::sort( outListKey, []( const hashed_string& left, const hashed_string& right )
-        { return string_view( left.c_str() ) < string_view( right.c_str() ); } );
+        VectorUtil::sort( outListKey, HashedStringLexicalLess{} );
     }
 } // namespace sw

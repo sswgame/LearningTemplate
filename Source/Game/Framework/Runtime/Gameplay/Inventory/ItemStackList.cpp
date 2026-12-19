@@ -91,12 +91,8 @@ namespace sw
 
     int32 ItemStackList::getItemCount( const hashed_string& itemID ) const
     {
-        for ( const ItemStack& stack : _listStack )
-        {
-            if ( stack._itemID == itemID )
-                return stack._count;
-        }
-        return 0;
+        const ItemStack* pStack = VectorUtil::findBy<&ItemStack::_itemID>( _listStack, itemID );
+        return pStack != nullptr ? pStack->_count : 0;
     }
 
     int32 ItemStackList::getTotalCount() const

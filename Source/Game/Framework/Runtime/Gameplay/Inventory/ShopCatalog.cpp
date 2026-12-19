@@ -9,7 +9,6 @@
 #include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -21,8 +20,6 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
-
-#include "Foundation/Reflection/TypeFqn.h"
 
 #include <limits>
 
@@ -41,9 +38,16 @@ namespace sw
                 return static_cast<int32>( MathUtil::roundToInt<int64>( clamped ) );
             }
 
-            static optional<int32> findSaturationIndex( const ShopState& runtime, const hashed_string& itemID )
+            /** 한 개 사는 값 — 진열 단가 × 가게 사기 배율 × 실행 중 사기 배율. */
+            static int32 computeBuyUnitPrice( int32 basePrice, const ShopDef& shop, float32 buyModifier )
             {
-                return VectorUtil::findIndex<int32>( runtime._listSaturatedItem, itemID );
+                return roundPrice( static_cast<float32>( basePrice ) * shop._buyMultiplier * buyModifier );
+            }
+
+            /** 시세 1 에서 한 개 파는 값(반올림 전) — 아이템 값 × 가게 팔기 배율 × 실행 중 팔기 배율. */
+            static float32 computeSellUnitValue( const ItemDef& item, const ShopDef& shop, float32 sellModifier )
+            {
+                return static_cast<float32>( item._value ) * shop._sellMultiplier * sellModifier;
             }
 
             /** 판 돈 @p total(0 이상)을 더하면 넘친다. 조각을 꺼내기 전에 봐야 지갑이 거절해도 물건만 사라지지 않는다. */
@@ -61,146 +65,15 @@ namespace sw
                 }
                 return count;
             }
-        };
-    } // namespace
 
-    namespace
-    {
-        struct ShopStateInternal
-        {
             static constexpr uint32 kShopMinBytes      = 32; ///< 가게 하나 — 이름(4) + 개수 네 개(16) + 배율 두 개(8) + 날짜(4) 이상
             static constexpr uint32 kSaturatedMinBytes = 8;  ///< 시세가 떨어진 아이템 하나 — 이름(4) + 시세(4)
         };
-
-        struct WalletInternal
-        {
-            static void finishRead( void* pValuePointer ) { static_cast<Wallet*>( pValuePointer )->finishStateRead(); }
-        };
     } // namespace
-
-    // 지갑을 칸으로 든 형식(키트 · 샘플)의 상태 읽기도 같은 뒤처리를 받게 형식에 단다.
-    SW_SERIALIZE_POST_READ( sw::Wallet, Wallet, &WalletInternal::finishRead );
 } // namespace sw
 
 namespace sw
 {
-    // ------------------------------------------------------------------------------
-    // Wallet
-    // ------------------------------------------------------------------------------
-    hashed_string Wallet::getDefaultCurrency()
-    {
-        return hashed_string( "Gold" );
-    }
-
-    bool Wallet::add( const hashed_string& currency, int64 amount )
-    {
-        if ( amount <= 0 || currency.empty() )
-            return false;
-        WalletBalance& balance = getOrCreateBalance( currency );
-        if ( balance._amount > MathUtil::kMaxInt64 - amount ) // int64 넘침은 정의되지 않은 동작이다 — 잔액을 바꾸지 않고 알린다
-        {
-            SW_LOG_ERROR_ID( "Wallet.BalanceOverflow", "wallet refused to add %# %# - the balance %# would overflow", amount, currency.c_str(), balance._amount );
-            return false;
-        }
-        balance._amount += amount;
-        ++_revision;
-        _eventBuffer.push( WalletEvent{ currency, amount, balance._amount } );
-        return true;
-    }
-
-    bool Wallet::trySpend( const hashed_string& currency, int64 amount )
-    {
-        if ( amount < 0 || currency.empty() )
-            return false;
-        if ( amount == 0 )
-            return true;
-        if ( canAfford( currency, amount ) == false )
-            return false;
-        WalletBalance& balance = getOrCreateBalance( currency );
-        balance._amount -= amount;
-        ++_revision;
-        _eventBuffer.push( WalletEvent{ currency, -amount, balance._amount } );
-        return true;
-    }
-
-    bool Wallet::charge( const hashed_string& currency, int64 amount )
-    {
-        if ( amount <= 0 || currency.empty() )
-            return false;
-        WalletBalance& balance = getOrCreateBalance( currency );
-        if ( balance._amount < MathUtil::kMinInt64 + amount )
-        {
-            SW_LOG_ERROR_ID( "Wallet.BalanceOverflow", "wallet refused to charge %# %# - the balance %# would overflow", amount, currency.c_str(), balance._amount );
-            return false;
-        }
-        balance._amount -= amount;
-        ++_revision;
-        _eventBuffer.push( WalletEvent{ currency, -amount, balance._amount } );
-        return true;
-    }
-
-    void Wallet::setBalance( const hashed_string& currency, int64 amount )
-    {
-        if ( currency.empty() )
-            return;
-        getOrCreateBalance( currency )._amount = MathUtil::max<int64>( 0, amount );
-        ++_revision;
-    }
-
-    void Wallet::clear()
-    {
-        _listBalance.clear();
-        _eventBuffer.clear();
-        ++_revision;
-    }
-
-    void Wallet::pollEvents( vector<WalletEvent>& outListEvent )
-    {
-        _eventBuffer.moveAllTo( outListEvent );
-    }
-
-    void Wallet::serializeState( StateIO& io )
-    {
-        io.reflected( *this );
-    }
-
-    void Wallet::validateRead( ValidationContext& context ) const
-    {
-        for ( size_t index = 0; index < _listBalance.size(); ++index )
-        {
-            const WalletBalance& balance = _listBalance[index];
-            if ( balance._currency.empty() )
-                context.addError( "wallet holds a currency without a name" );
-            // 잔액을 읽고 바꾸는 길은 같은 이름의 첫 칸만 본다 — 뒤 칸은 화면 · 세이브에만 남는 둘째 잔액이 된다.
-            for ( size_t other = index + 1; other < _listBalance.size(); ++other )
-            {
-                if ( _listBalance[other]._currency == balance._currency )
-                    context.addError( "wallet holds the same currency twice" );
-            }
-        }
-    }
-
-    void Wallet::finishStateRead()
-    {
-        _eventBuffer.clear();
-        ++_revision;
-    }
-
-    int64 Wallet::getBalance( const hashed_string& currency ) const
-    {
-        const WalletBalance* pBalance = VectorUtil::findBy<&WalletBalance::_currency>( _listBalance, currency );
-        return pBalance != nullptr ? pBalance->_amount : 0;
-    }
-
-    WalletBalance& Wallet::getOrCreateBalance( const hashed_string& currency )
-    {
-        WalletBalance* pBalance = VectorUtil::findBy<&WalletBalance::_currency>( _listBalance, currency );
-        if ( pBalance != nullptr )
-            return *pBalance;
-        _listBalance.push_back( WalletBalance{ currency, 0 } );
-        return _listBalance.back();
-    }
-
     // ------------------------------------------------------------------------------
     // ShopDef / ShopCatalog
     // ------------------------------------------------------------------------------
@@ -279,6 +152,13 @@ namespace sw
         _eventBuffer.clear();
         for ( const ShopDef& shop : shopCatalog.getAll() )
         {
+            const ShopStockDef* pLeak = findSellAboveBuyStock( shop, 1.0f, 1.0f );
+            if ( pLeak != nullptr )
+            {
+                SW_LOG_ERROR_ID( "Shop.StockBelowSellPrice", "가게 '%#' 가 '%#' 를 되사는 값보다 싸게 판다 — 사고 되팔기만으로 돈이 늘어 이 가게를 열지 않는다", shop._id.c_str(),
+                                 pLeak->_itemID.key().c_str() );
+                continue;
+            }
             ShopState runtime;
             runtime._shopID = shop._id;
             for ( const ShopStockDef& stock : shop._listStock )
@@ -298,9 +178,17 @@ namespace sw
             SW_LOG_ERROR_ID( "Shop.ShopStateRefusedPriceModifiers", "ShopManager: refused price modifiers %# / %# for %# - neither may be negative or non-finite", buyModifier, sellModifier, shopID.c_str() );
             return false;
         }
-        ShopState* pRuntime = findRuntimeMutable( shopID );
-        if ( pRuntime == nullptr )
+        ShopState*     pRuntime = findRuntimeMutable( shopID );
+        const ShopDef* pShop    = _pShopCatalog != nullptr ? _pShopCatalog->find( shopID ) : nullptr;
+        if ( pRuntime == nullptr || pShop == nullptr )
             return false;
+        const ShopStockDef* pLeak = findSellAboveBuyStock( *pShop, buyModifier, sellModifier );
+        if ( pLeak != nullptr )
+        {
+            SW_LOG_ERROR_ID( "Shop.StockBelowSellPrice", "가격 배율 %# / %# 이면 가게 '%#' 가 '%#' 를 되사는 값보다 싸게 판다 — 배율을 바꾸지 않는다", buyModifier, sellModifier,
+                             shopID.c_str(), pLeak->_itemID.key().c_str() );
+            return false;
+        }
         pRuntime->_buyModifier  = buyModifier;
         pRuntime->_sellModifier = sellModifier;
         return true;
@@ -351,13 +239,13 @@ namespace sw
         ShopState*     pRuntime   = findRuntimeMutable( shopID );
         const int32    stockIndex = findStockIndex( *pShop, itemID ).value(); // evaluateBuy 가 진열을 확인했다
         const int64    total      = static_cast<int64>( computeBuyPrice( shopID, itemID ).value() ) * count;
-        // 넣기를 먼저 하고 돈을 쓴다. 어느 쪽이 지든 넣기 전 가방으로 되돌려 돈만 빠지는 길이 없다(`buyBack` 과 같은 차례).
+        // 넣기를 먼저 하고 돈을 쓴다. 넣기는 전부 아니면 없음이고, 돈이 지면 넣기 전 가방으로 되돌려 돈만 빠지는 길이 없다(`buyBack` 과 같은 차례).
         const Inventory before = inventory;
-        if ( inventory.addItem( itemID, count ) != count )
-        {
-            inventory = before;
+        InventorySlot   bought;
+        bought._itemID = itemID;
+        bought._count  = count;
+        if ( inventory.addStack( bought ) == false )
             return ShopResult::NoRoom;
-        }
         if ( wallet.trySpend( pShop->_currency, total ) == false )
         {
             inventory = before;
@@ -406,10 +294,10 @@ namespace sw
 
     ShopResult ShopManager::sell( const hashed_string& shopID, int32 slot, int32 count, Wallet& wallet, Inventory& inventory, int64* pOutReceived )
     {
-        const bool bNoSlotItem = slot < 0 || slot >= inventory.getSlotCount() || inventory.getSlot( slot ).isEmpty();
-        if ( bNoSlotItem )
+        const InventorySlot* pSlot = inventory.findFilledSlot( slot );
+        if ( pSlot == nullptr )
             return ShopResult::NotOwned;
-        const hashed_string itemID = inventory.getSlot( slot )._itemID;
+        const hashed_string itemID = pSlot->_itemID;
         const ShopResult    result = evaluateSell( shopID, itemID, count, inventory );
         if ( result != ShopResult::Ok )
             return result;
@@ -441,15 +329,13 @@ namespace sw
             *pOutReceived = total;
         if ( pShop->_saturation > 0.0f )
         {
-            optional<int32> saturationIndex = ShopInternal::findSaturationIndex( *pRuntime, itemID );
-            if ( saturationIndex.has_value() == false )
+            ShopSellFactor* pFactor = VectorUtil::findBy<&ShopSellFactor::_itemID>( pRuntime->_listSellFactor, itemID );
+            if ( pFactor == nullptr )
             {
-                saturationIndex = static_cast<int32>( pRuntime->_listSaturatedItem.size() );
-                pRuntime->_listSaturatedItem.push_back( itemID );
-                pRuntime->_listSellFactor.push_back( 1.0f );
+                pRuntime->_listSellFactor.push_back( ShopSellFactor{ itemID, 1.0f } );
+                pFactor = &pRuntime->_listSellFactor.back();
             }
-            float32& factor = pRuntime->_listSellFactor[static_cast<size_t>( *saturationIndex )];
-            factor          = MathUtil::max( pShop->_minSellFactor, factor - pShop->_saturation * static_cast<float32>( count ) );
+            pFactor->_factor = MathUtil::max( pShop->_minSellFactor, pFactor->_factor - pShop->_saturation * static_cast<float32>( count ) );
         }
         _eventBuffer.push( ShopEvent{ shopID, itemID, total, count, ShopEvent::Kind::Sold } );
     }
@@ -465,16 +351,9 @@ namespace sw
         const ShopBuybackEntry& entry = pRuntime->_listBuyback[static_cast<size_t>( buybackIndex )];
         if ( wallet.canAfford( pShop->_currency, entry._price ) == false )
             return ShopResult::NotEnoughMoney;
-        // 조각마다 `addStack` 은 그 조각만 원자적이다 — 하나라도 안 들어가면 넣기 전 인벤토리로 되돌린다
         const Inventory before = inventory;
-        for ( const InventorySlot& piece : entry._listPiece )
-        {
-            if ( inventory.addStack( piece ) == false )
-            {
-                inventory = before;
-                return ShopResult::NoRoom;
-            }
-        }
+        if ( inventory.addStacks( entry._listPiece ) == false )
+            return ShopResult::NoRoom;
         if ( wallet.trySpend( pShop->_currency, entry._price ) == false )
         {
             inventory = before;
@@ -497,9 +376,9 @@ namespace sw
             const ShopDef* pShop = _pShopCatalog->find( runtime._shopID );
             if ( pShop == nullptr )
                 continue;
-            for ( float32& factor : runtime._listSellFactor )
+            for ( ShopSellFactor& factor : runtime._listSellFactor )
             {
-                factor = MathUtil::min( 1.0f, factor + pShop->_recoveryPerDay );
+                factor._factor = MathUtil::min( 1.0f, factor._factor + pShop->_recoveryPerDay );
             }
             if ( pShop->_restockDays <= 0 )
                 continue;
@@ -535,8 +414,7 @@ namespace sw
         const optional<int32> stockIndex = findStockIndex( *pShop, itemID );
         if ( stockIndex.has_value() == false )
             return nullopt;
-        const int32 basePrice = computeBasePrice( pShop->_listStock[static_cast<size_t>( *stockIndex )] );
-        return ShopInternal::roundPrice( static_cast<float32>( basePrice ) * pShop->_buyMultiplier * pRuntime->_buyModifier );
+        return ShopInternal::computeBuyUnitPrice( computeBasePrice( pShop->_listStock[static_cast<size_t>( *stockIndex )] ), *pShop, pRuntime->_buyModifier );
     }
 
     int64 ShopManager::computeSellTotal( const hashed_string& shopID, const hashed_string& itemID, int32 count ) const
@@ -547,7 +425,7 @@ namespace sw
         const bool       bInvalidSellRequest = pShop == nullptr || pRuntime == nullptr || pItem == nullptr || count <= 0;
         if ( bInvalidSellRequest )
             return 0;
-        const float32 unitValue = static_cast<float32>( pItem->_value ) * pShop->_sellMultiplier * pRuntime->_sellModifier;
+        const float32 unitValue = ShopInternal::computeSellUnitValue( *pItem, *pShop, pRuntime->_sellModifier );
         float32       factor    = getSellFactor( shopID, itemID );
         int64         total     = 0;
         for ( int32 unitIndex = 0; unitIndex < count; ++unitIndex )
@@ -577,8 +455,8 @@ namespace sw
         const ShopState* pRuntime = findRuntime( shopID );
         if ( pRuntime == nullptr )
             return 1.0f;
-        const optional<int32> saturationIndex = ShopInternal::findSaturationIndex( *pRuntime, itemID );
-        return saturationIndex.has_value() ? pRuntime->_listSellFactor[static_cast<size_t>( *saturationIndex )] : 1.0f;
+        const ShopSellFactor* pFactor = VectorUtil::findBy<&ShopSellFactor::_itemID>( pRuntime->_listSellFactor, itemID );
+        return pFactor != nullptr ? pFactor->_factor : 1.0f;
     }
 
     bool ShopManager::isUnlocked( const ShopStockDef& stock ) const
@@ -625,32 +503,35 @@ namespace sw
         return shop.isRefusedCategory( pItem->_category ) || VectorUtil::contains( runtime._listExtraRefused, pItem->_category );
     }
 
+    const ShopStockDef* ShopManager::findSellAboveBuyStock( const ShopDef& shop, float32 buyModifier, float32 sellModifier ) const
+    {
+        for ( const ShopStockDef& stock : shop._listStock )
+        {
+            const ItemDef* pItem = _pItemCatalog != nullptr ? _pItemCatalog->find( stock._itemID.key() ) : nullptr;
+            if ( pItem == nullptr || shop.isRefusedCategory( pItem->_category ) )
+                continue; // 되사지 않는 것은 되팔 수 없다
+            const int32 buyPrice  = ShopInternal::computeBuyUnitPrice( computeBasePrice( stock ), shop, buyModifier );
+            const int32 sellPrice = ShopInternal::roundPrice( ShopInternal::computeSellUnitValue( *pItem, shop, sellModifier ) );
+            if ( buyPrice < sellPrice )
+                return &stock;
+        }
+        return nullptr;
+    }
+
     void ShopManager::serializeState( StateIO& io )
     {
         const auto serializeShop = [&]( ShopState& shop )
         {
             io.value( shop._shopID );
             io.list( shop._listStockCount );
-            uint32 saturatedCount = static_cast<uint32>( shop._listSaturatedItem.size() );
-            io.count( ShopStateInternal::kSaturatedMinBytes, saturatedCount );
+            io.list( shop._listSellFactor, ShopInternal::kSaturatedMinBytes, [&io]( ShopSellFactor& factor )
+            {
+                io.value( factor._itemID );
+                io.value( factor._factor );
+                io.check( MathUtil::isFinite( factor._factor ) && 0.0f <= factor._factor );
+            } );
             if ( io.isOk() == false )
                 return;
-            if ( io.isReading() )
-            {
-                shop._listSaturatedItem.resize( saturatedCount );
-                shop._listSellFactor.resize( saturatedCount, 1.0f );
-            }
-            for ( uint32 index = 0; index < saturatedCount; ++index )
-            {
-                io.value( shop._listSaturatedItem[index] );
-                float32 sellFactor = index < shop._listSellFactor.size() ? shop._listSellFactor[index] : 1.0f;
-                io.value( sellFactor );
-                if ( io.isReading() )
-                {
-                    io.check( MathUtil::isFinite( sellFactor ) && 0.0f <= sellFactor );
-                    shop._listSellFactor[index] = sellFactor;
-                }
-            }
             io.list( shop._listExtraRefused );
             io.value( shop._buyModifier );
             io.value( shop._sellModifier );
@@ -680,7 +561,7 @@ namespace sw
         };
         io.header( kStateFormat );
         uint32 shopCount = static_cast<uint32>( _listRuntime.size() );
-        io.count( ShopStateInternal::kShopMinBytes, shopCount );
+        io.count( ShopInternal::kShopMinBytes, shopCount );
         if ( io.isOk() == false )
             return;
         if ( io.isWriting() )

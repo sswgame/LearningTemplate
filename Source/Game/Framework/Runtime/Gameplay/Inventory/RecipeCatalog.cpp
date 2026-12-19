@@ -41,23 +41,18 @@ namespace sw
                 return bValid;
             }
 
-            /** @brief 결과를 모두 넣을 공간이 있는지 확인합니다. 재료를 뺀 뒤의 상태를 가정하지 않고 보수적으로 판정합니다. */
-            static bool hasRoomForOutputs( const Inventory& inventory, const ItemStackList& outputs, int32 count )
+            /** @brief 줄마다 @p count 번 치 새 조각을 만듭니다. 결과 줄이 둘 이상이어도 자리 판정과 넣기가 `Inventory::addStacks` 한 번으로 같은 목록을 본다. */
+            static vector<InventorySlot> makeStacks( const ItemStackList& items, int32 count )
             {
-                for ( const auto& item : outputs.getItems() )
-                {
-                    if ( inventory.hasRoomFor( item._itemID, item._count * count ) == false )
-                        return false;
-                }
-                return true;
-            }
-
-            static void giveItems( Inventory& inventory, const ItemStackList& items, int32 count )
-            {
+                vector<InventorySlot> listStack;
                 for ( const auto& item : items.getItems() )
                 {
-                    (void)inventory.addItem( item._itemID, item._count * count );
+                    InventorySlot stack;
+                    stack._itemID = item._itemID;
+                    stack._count  = item._count * count;
+                    listStack.push_back( stack );
                 }
+                return listStack;
             }
 
             /** @brief 한 번 치 재료를 꺼내 조각으로 돌려줍니다. 재료 수는 `evaluate` 가 미리 확인했다. */
@@ -71,30 +66,6 @@ namespace sw
                 return listTaken;
             }
 
-            /** @brief 꺼낸 조각을 개체 상태째 모두 돌려줍니다. 하나라도 자리가 없으면 인벤토리를 그대로 두고 false 입니다. */
-            static bool returnPieces( Inventory& inventory, const vector<vector<InventorySlot>>& listUnitInput )
-            {
-                const Inventory before = inventory;
-                for ( const vector<InventorySlot>& listPiece : listUnitInput )
-                {
-                    for ( const InventorySlot& piece : listPiece )
-                    {
-                        if ( inventory.addStack( piece ) == false )
-                        {
-                            inventory = before;
-                            return false;
-                        }
-                    }
-                }
-                return true;
-            }
-        };
-    } // namespace
-
-    namespace
-    {
-        struct CraftingStateInternal
-        {
             static constexpr uint32 kJobMinBytes = 12; ///< 작업 하나 — 이름(4) + 남은 시간(4) + 개수(4)
         };
     } // namespace
@@ -140,22 +111,11 @@ namespace sw
         return GameDataXML::addUnique( recipe, context, *this );
     }
 
-    void RecipeCatalog::findRecipesFor( const hashed_string& itemID, vector<const RecipeDef*>& outListRecipe ) const
-    {
-        outListRecipe.clear();
-        for ( const RecipeDef& recipe : getAll() )
-        {
-            if ( recipe._outputs.hasItem( itemID ) )
-                outListRecipe.push_back( &recipe );
-        }
-    }
-
     // ------------------------------------------------------------------------------
     // Crafter
     // ------------------------------------------------------------------------------
     Crafter::Crafter()
         : _pCatalog{ nullptr }
-        , _consumeInputs{}
         , _uniqueLearnedRecipe{}
         , _listJob{}
     {
@@ -203,46 +163,22 @@ namespace sw
         return CraftResult::Ok;
     }
 
-    int32 Crafter::computeMaxCraftCount( const hashed_string& recipeID, const Inventory& inventory, const hashed_string& station, int32 level ) const
-    {
-        if ( evaluate( recipeID, inventory, station, level, 1 ) != CraftResult::Ok )
-            return 0;
-        const RecipeDef* pRecipe  = _pCatalog->find( recipeID );
-        int32            maxCount = kMaxBatch;
-        for ( const auto& item : pRecipe->_inputs.getItems() )
-        {
-            maxCount = MathUtil::min( maxCount, inventory.getItemCount( item._itemID ) / MathUtil::max( 1, item._count ) );
-        }
-        return maxCount;
-    }
-
     CraftResult Crafter::craft( const hashed_string& recipeID, Inventory& inventory, const hashed_string& station, int32 level, int32 count )
     {
         const CraftResult result = evaluate( recipeID, inventory, station, level, count );
         if ( result != CraftResult::Ok )
             return result;
         const RecipeDef* pRecipe = _pCatalog->find( recipeID );
-        if ( _consumeInputs.isBound() )
-        {
-            // 재료는 다른 곳에서 가져온다. 되돌릴 방법이 없으므로 결과를 넣을 공간을 먼저 확인한다.
-            if ( CraftingInternal::hasRoomForOutputs( inventory, pRecipe->_outputs, count ) == false )
-                return CraftResult::NoRoom;
-            if ( _consumeInputs( pRecipe->_inputs, count ) == false )
-                return CraftResult::MissingInputs;
-            CraftingInternal::giveItems( inventory, pRecipe->_outputs, count );
-            return CraftResult::Ok;
-        }
-        const Inventory before = inventory; // 자리가 없으면 꺼낸 재료를 개체 상태째 되돌린다
+        const Inventory  before  = inventory; // 자리가 없으면 꺼낸 재료를 개체 상태째 되돌린다
         for ( int32 unit = 0; unit < count; ++unit )
         {
             (void)CraftingInternal::takeUnit( inventory, pRecipe->_inputs );
         }
-        if ( CraftingInternal::hasRoomForOutputs( inventory, pRecipe->_outputs, count ) == false )
+        if ( inventory.addStacks( CraftingInternal::makeStacks( pRecipe->_outputs, count ) ) == false )
         {
             inventory = before;
             return CraftResult::NoRoom;
         }
-        CraftingInternal::giveItems( inventory, pRecipe->_outputs, count );
         return CraftResult::Ok;
     }
 
@@ -253,17 +189,9 @@ namespace sw
             return result;
         const RecipeDef* pRecipe = _pCatalog->find( recipeID );
         CraftJob         job;
-        if ( _consumeInputs.isBound() )
+        for ( int32 unit = 0; unit < count; ++unit )
         {
-            if ( _consumeInputs( pRecipe->_inputs, count ) == false )
-                return CraftResult::MissingInputs;
-        }
-        else
-        {
-            for ( int32 unit = 0; unit < count; ++unit )
-            {
-                job._listUnitInput.push_back( CraftingInternal::takeUnit( inventory, pRecipe->_inputs ) );
-            }
+            job._listUnitInput.push_back( CraftingInternal::takeUnit( inventory, pRecipe->_inputs ) );
         }
         job._recipeID  = recipeID;
         job._remaining = pRecipe->_time;
@@ -276,20 +204,13 @@ namespace sw
     {
         if ( index >= _listJob.size() )
             return false;
-        const CraftJob&  job     = _listJob[index];
-        const RecipeDef* pRecipe = _pCatalog->find( job._recipeID );
-        if ( job._listUnitInput.empty() == false )
+        vector<InventorySlot> listPiece;
+        for ( const vector<InventorySlot>& listUnitPiece : _listJob[index]._listUnitInput )
         {
-            if ( CraftingInternal::returnPieces( inventory, job._listUnitInput ) == false )
-                return false;
+            listPiece.insert( listPiece.end(), listUnitPiece.begin(), listUnitPiece.end() );
         }
-        else if ( pRecipe != nullptr )
-        {
-            // 바깥에서 가져온 재료는 개체가 없다 — 정의대로 인벤토리에 돌려준다
-            if ( CraftingInternal::hasRoomForOutputs( inventory, pRecipe->_inputs, job._count ) == false )
-                return false;
-            CraftingInternal::giveItems( inventory, pRecipe->_inputs, job._count );
-        }
+        if ( inventory.addStacks( listPiece ) == false )
+            return false;
         _listJob.erase( _listJob.begin() + static_cast<std::ptrdiff_t>( index ) );
         return true;
     }
@@ -314,15 +235,16 @@ namespace sw
                 if ( job._remaining > 0.0f )
                     return;
             }
-            if ( CraftingInternal::hasRoomForOutputs( bag, pRecipe->_outputs, 1 ) == false )
+            const vector<InventorySlot> listOutput = CraftingInternal::makeStacks( pRecipe->_outputs, 1 );
+            Inventory                   probe      = bag; // 결과 전부의 자리를 한꺼번에 본다(줄마다 보면 앞 줄이 뒤 줄의 자리를 먹는다)
+            if ( probe.addStacks( listOutput ) == false )
                 return; // 공간이 생길 때까지 기다린다
-            for ( const auto& item : pRecipe->_outputs.getItems() )
+            for ( const InventorySlot& output : listOutput )
             {
-                (void)receiver.receiveItem( item._itemID, item._count ); // 자리는 위에서 봤다(`giveItems` 와 같은 판정)
+                (void)receiver.receiveStack( output ); // 자리는 위에서 봤다
             }
             outListFinished.push_back( job._recipeID );
-            if ( job._listUnitInput.empty() == false )
-                job._listUnitInput.erase( job._listUnitInput.begin() ); // 이 한 번의 재료는 다 썼다
+            job._listUnitInput.erase( job._listUnitInput.begin() ); // 이 한 번의 재료는 다 썼다(작업마다 남은 횟수만큼 있다, 읽기가 확인한다)
             if ( --job._count > 0 )
                 job._remaining = pRecipe->_time; // 남은 횟수가 있으면 다음 것을 이어서 만든다
             else
@@ -334,10 +256,7 @@ namespace sw
     {
         io.header( kStateFormat );
         vector<hashed_string> listLearned( _uniqueLearnedRecipe.begin(), _uniqueLearnedRecipe.end() );
-        VectorUtil::sort( listLearned, []( const hashed_string& left, const hashed_string& right )
-        {
-            return string_view( left.c_str() ) < string_view( right.c_str() );
-        } );
+        VectorUtil::sort( listLearned, HashedStringLexicalLess{} );
         io.list( listLearned );
         if ( io.isReading() )
         {
@@ -348,7 +267,7 @@ namespace sw
             }
         }
         uint32 jobCount = static_cast<uint32>( _listJob.size() );
-        io.count( CraftingStateInternal::kJobMinBytes, jobCount );
+        io.count( CraftingInternal::kJobMinBytes, jobCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
@@ -362,10 +281,10 @@ namespace sw
             const bool bJobValid = job._recipeID.empty() == false && 0.0f <= job._remaining && 0 < job._count;
             if ( io.check( bJobValid ) == false )
                 return;
-            // 꺼낸 재료는 남은 횟수만큼이거나(인벤토리) 없다(바깥 재료). 횟수마다 조각 수, 조각마다 슬롯 하나
+            // 꺼낸 재료는 남은 횟수만큼 있다(`update` 가 하나 끝날 때마다 앞의 것을 지운다). 횟수마다 조각 수, 조각마다 슬롯 하나
             uint32 unitCount = static_cast<uint32>( job._listUnitInput.size() );
             io.count( sizeof( uint32 ), unitCount );
-            if ( io.check( unitCount == 0 || unitCount == static_cast<uint32>( job._count ) ) == false )
+            if ( io.check( unitCount == static_cast<uint32>( job._count ) ) == false )
                 return;
             if ( io.isReading() )
                 job._listUnitInput.assign( unitCount, vector<InventorySlot>{} );

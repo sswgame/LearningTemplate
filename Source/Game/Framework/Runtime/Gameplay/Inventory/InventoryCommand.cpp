@@ -19,17 +19,8 @@ namespace sw
     {
         struct InventoryCommandInternal
         {
+            /** 범위만 본다 — 빈 칸은 `EmptySlot` 으로 따로 알린다(`Inventory::findFilledSlot` 은 둘을 가르지 않는다). */
             static bool isBagSlot( const Inventory& bag, int32 slot ) { return 0 <= slot && slot < bag.getSlotCount(); }
-
-            static bool hasEquipSlot( const Equipment& equipment, const hashed_string& name )
-            {
-                for ( const EquipmentSlot& slot : equipment.getSlots() )
-                {
-                    if ( slot._name == name )
-                        return true;
-                }
-                return false;
-            }
 
             static InventoryCommandResult toResult( EquipResult result )
             {
@@ -82,7 +73,7 @@ namespace sw
         }
         if ( _kind == InventoryCommandKind::Unequip )
         {
-            if ( Internal::hasEquipSlot( equipment, _equipSlot ) == false )
+            if ( equipment.hasSlot( _equipSlot ) == false )
                 return InventoryCommandResult::InvalidSlot;
             const InventorySlot* pWorn = equipment.findEquipped( _equipSlot );
             if ( pWorn == nullptr || pWorn->isEmpty() )
@@ -114,7 +105,7 @@ namespace sw
             case InventoryCommandKind::Equip:
             {
                 const hashed_string slot = _equipSlot.empty() ? equipment.findSlotFor( from._itemID ) : _equipSlot;
-                if ( slot.empty() || Internal::hasEquipSlot( equipment, slot ) == false )
+                if ( slot.empty() || equipment.hasSlot( slot ) == false )
                     return InventoryCommandResult::InvalidSlot;
                 return Internal::toResult( equipment.evaluateEquip( slot, from._itemID ) );
             }

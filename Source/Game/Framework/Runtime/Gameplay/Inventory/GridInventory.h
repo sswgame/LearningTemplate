@@ -77,8 +77,6 @@ namespace sw
 
         /** @brief 칸 수가 1 미만이거나 `kMaxSide` 를 넘으면 오류를 남기고 false 입니다(조용히 1 로 맞추지 않습니다). */
         [[nodiscard]] bool initialize( const ShapeDelegate& shapeLookup, int32 width, int32 height );
-        /** @brief 격자를 키웁니다(허리 가방, 가방 업그레이드). 줄이는 것과 `kMaxSide` 를 넘는 것은 안 되고 false 를 반환합니다. 놓인 아이템은 그대로입니다. */
-        [[nodiscard]] bool growGrid( int32 width, int32 height );
         void               clear();
 
         /** @brief 이 아이템을 이 위치와 방향으로 놓을 수 있는지 판정합니다. @p ignoreInstanceID 의 셀은 빈 것으로 취급합니다(옮기기에 씁니다). */
@@ -95,8 +93,6 @@ namespace sw
         int32 takeFromInstance( uint32 instanceID, int32 count );
         /** @brief 옮깁니다. 방향도 바꿀 수 있습니다. 목적지가 막혀 있으면 그대로 두고 false 를 반환합니다. */
         [[nodiscard]] bool moveItem( uint32 instanceID, int32 x, int32 y, bool bRotated );
-        /** @brief 왼쪽 위 셀을 고정한 채 제자리에서 회전합니다. 막히면 false 입니다. */
-        [[nodiscard]] bool rotateItem( uint32 instanceID );
 
         /** @brief 셀을 차지한 아이템 번호입니다. 셀이 비었거나 격자 밖이면 비어 있습니다. */
         optional<uint32>        findInstanceAt( int32 x, int32 y ) const;

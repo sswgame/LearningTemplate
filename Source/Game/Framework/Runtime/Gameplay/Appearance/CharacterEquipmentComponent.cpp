@@ -195,8 +195,6 @@ namespace sw
         const InventoryCommandResult result            = command.apply( _bag, _equipment, listDropped );
         if ( _equipment.getRevision() != equipmentRevision )
             updateAppearance();
-        if ( listDropped.empty() )
-            return result;
         // 꺼낸 조각은 캐릭터 앞에 줍는 아이템으로 놓는다. 재생도 이 길을 지나 같은 픽업이 선다.
         constexpr float32           kDropForward = 1.0f; // 캐릭터 기준(m) 발 앞 한 걸음
         GameObjectManager* const    pManager     = getOwner()->getMutableManager();
@@ -210,6 +208,8 @@ namespace sw
             if ( pPickup == nullptr && addToBag( dropped ) == false )
                 SW_LOG_ERROR_ID( "CharacterEquipment.DroppedItemLost", "Dropped %# x%# could neither be placed in the world nor returned to the bag", dropped._itemID.c_str(), dropped._count );
         }
+        // 명령이 비운 칸으로 넘친 아이템(벗겨진 장비 · 줄어든 가방의 세이브)을 돌려받는다. 명령마다 한 번이라 플레이어가 칸을 비우면 꺼낼 수 있다.
+        (void)_bag.moveOverflowToSlots();
         return result;
     }
 
