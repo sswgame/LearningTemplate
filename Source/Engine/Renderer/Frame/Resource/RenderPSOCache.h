@@ -26,6 +26,7 @@ namespace sw
     struct RHIPipelineStateDesc;
     enum class RHIBackend : uint32;
     class ShaderBindingLayout;
+    class ShaderBindingLayoutCache;
     struct ShaderBindingSlot;
 
     /**
@@ -102,6 +103,13 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief PSO 생성 desc 로 레이아웃을 만들고(캐시) 핸들에 연결합니다. 0 핸들은 무시합니다. desc 는 값으로 받아 보관한다(다 쓴 서술은 옮겨 넘긴다). */
         void registerLayout( RHIPipelineStateHandle pso, RHIPipelineStateDesc desc, RHIBackend targetFormat );
+        /**
+         * @brief 레이아웃 캐시입니다(스레드 안전, 저장소가 소유). PSO 를 만들기 전에 작업 풀에서 레이아웃을 구하는 쪽(`PreparedGraphicsPSO::prepare`)이 쓴다.
+         * @details 렌더 스레드에서 구하면 스테이지마다 리플렉션이 셰이더 로드 스레드를 기다린다(디스크 금지 범위). 구한 레이아웃은 `linkLayout` 으로 핸들에 잇는다.
+         */
+        ShaderBindingLayoutCache& getBindingLayoutCache();
+        /** @brief 미리 구한 @p layout(같은 @p desc 로 레이아웃 캐시에서 구한 것)을 핸들에 잇습니다. 0 핸들은 무시합니다. desc 는 값으로 받아 보관한다. */
+        void linkLayout( RHIPipelineStateHandle pso, const ShaderBindingLayout& layout, RHIPipelineStateDesc desc );
         /** @brief PSO 핸들의 바인딩 레이아웃입니다. 없으면 nullptr 입니다. */
         const ShaderBindingLayout* findLayout( RHIPipelineStateHandle pso ) const;
         /**

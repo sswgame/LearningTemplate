@@ -22,12 +22,12 @@
 #include "Engine/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
+#include "Engine/Graphics/RHI/RHICompiledGraphicsStages.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
-#include "Engine/Graphics/Shader/Compile/RHIShaderRequest.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Extension/IRenderExtension.h"
@@ -35,6 +35,7 @@
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Renderer/Frame/Resource/MaterialPSOVariantManager.h"
+#include "Engine/Renderer/Frame/Resource/PreparedGraphicsPSO.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
@@ -84,22 +85,6 @@ namespace sw
         {
             desc._depthStencilFormat = ( desc._renderState._bEnableDepthTest != SW_FALSE ) ? constant::render::kDepthStencilFormat : RHIFormat::Unknown;
         }
-
-        /** @brief 셋업의 셰이더 미리 데우기 잡입니다(`FramePSOManager::warmShaders`). 워커는 요청 배열을 읽기만 하고, 캐시는 자기 잠금으로 같은 요청을 한 번만 컴파일한다. */
-        struct ShaderWarmJob
-        {
-            const ShaderCompileDesc* _pShader{ nullptr };
-            ShaderCacheSubsystem*    _pShaders{ nullptr };
-
-            void run( uint32 start, uint32 end ) const
-            {
-                for ( uint32 index = start; index < end; ++index )
-                {
-                    // 결과는 버린다 — 실패는 뒤의 PSO 생성이 같은 요청으로 다시 받아 경로와 함께 알린다.
-                    (void)_pShaders->getOrCompile( _pShader[index] );
-                }
-            }
-        };
 
         /**
          * @brief 패스 셰이더가 실제로 읽는 엔진 역할(`g_<역할>Index`, 리플렉션의 `Used`)이 그 패스 형식의 입력 계약 안인지 봅니다. 밖이면 오류이고 false 입니다.
@@ -159,6 +144,7 @@ namespace sw
             hashed_string              _pipelinePassName;      ///< 파이프라인 패스면 그 이름입니다(PSO 의 열쇠). 비면 엔진 슬롯 `_passType` 이다
             uint64                     _readableRoleMask{ 0 }; ///< 셰이더가 읽어도 되는 역할(`RenderPassKindInfo::getReadableRoleMask` — 패스면 그 서술의 기록 칸이 든다). 0 은 아무것도 읽지 못한다
             const RenderGraphPassDesc* _pPassDesc{ nullptr };  ///< 파이프라인 패스면 그 서술(파이프라인 에셋이 관리자보다 오래 산다). 풀스크린 패스의 이름 칸을 PSO 리플렉션과 견준다
+            PreparedGraphicsPSO        _prepared{};            ///< 앞단(작업 풀)이 지은 스테이지 · 레이아웃
         };
         /** @brief 셋업이 만들 컴퓨트 패스 PSO 하나입니다(셰이더 경로 · define 은 쿠커와 같은 `RenderPassKindInfo::selectShader`). */
         struct ComputePSOJob
@@ -169,6 +155,10 @@ namespace sw
             hashed_string               _pipelinePassName; ///< 파이프라인 컴퓨트 패스면 그 이름입니다(비면 엔진 슬롯 `_passType`)
             RenderPassKind              _passType{ RenderPassKind::Invalid };
             ComputeShaderParameterTable _parameters{}; ///< 셰이더의 매개변수 표(PSO 를 만들 때 리플렉션에 푼다)
+            RHICompiledShaderStage      _stage{};      ///< 앞단(작업 풀)이 지은 스테이지(`IRHIDevice::compileComputeStage`)
+            RHIPipelineStateDesc        _layoutDesc{}; ///< 레이아웃 · 핫 리로드 대조에 적는 서술(컴퓨트 경로 · 진입점 · define 만)
+            const ShaderBindingLayout*  _pLayout{ nullptr };
+            bool                        _bCompiled{ false };
         };
 
         IRHIDevice* const&         _pDevice; ///< 렌더러의 `_pDevice` 변수를 참조합니다(생성자 참고). nullptr 이면 아무것도 만들지 않는다
@@ -183,6 +173,9 @@ namespace sw
         vector<hashed_string> _listPassPSOOwner;
         /// @brief 머티리얼 PSO 변형(배치 조건 · 변형 생성 · 비동기 빌더 · 배치 PSO 표)입니다. 위 저장소 · 패스 PSO 주인을 참조로 읽는다.
         MaterialPSOVariantManager _variants;
+        /// @brief `warmGraphicsShaders` 가 지었고 `getOrCreateGlobalPSO` 가 아직 꺼내지 않은 코드 PSO 의 앞단입니다(키 = 서술 지문, 렌더 스레드만 쓴다).
+        ///        핫 리로드 · 해제가 비운다 — 옛 바이트코드 · 버린 레이아웃을 들고 있다.
+        unordered_map<uint64, PreparedGraphicsPSO> _mapPreparedGlobalPSO;
         Impl( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const GPUScene& gpuScene, const RenderFrameSettings& frameSettings )
             : _pDevice{ pDevice }
             , _pipeline{ pipeline }
@@ -192,6 +185,7 @@ namespace sw
             , _pCache{ &_cache }
             , _listPassPSOOwner{}
             , _variants{ pDevice, _pCache, pipeline, gpuScene, frameSettings, _listPassPSOOwner }
+            , _mapPreparedGlobalPSO{}
         {
         }
 
@@ -208,20 +202,6 @@ namespace sw
             // gv_rhiBackend(전역) 대신 이 관리자가 실제로 물려 있는 디바이스의 백엔드를 넘긴다.
             // 한 프로세스에 여러 IRHIDevice 가 동시에 있으면 전역값이 어긋날 수 있다.
             _pCache->registerLayout( pso, desc, _pDevice->getBackendType() );
-        }
-
-        void warmShaders( const vector<ShaderCompileDesc>& listShader ) const
-        {
-            // 셰이더 읽기 · 컴파일(DXC · FXC, 병렬 쿠킹이 이미 워커에서 돌린다)은 디바이스를 쓰지 않아 모든 백엔드에서 워커로 나눈다. PSO 생성은 나누지 않는다 —
-            // 드라이버 생성이 직렬이라 병렬 이득이 9 % 로 기각됐고(`MaterialPSOBuilder.h`), GL 은 컨텍스트가 이 스레드에 묶여 워커가 만들 수 없다
-            // (언리얼도 셰이더 컴파일은 ShaderCompileWorker 로 나누고 PSO 는 RHI 스레드가 만든다).
-            if ( listShader.empty() || engine::isEveryEngineSubsystemBound() == false )
-                return;
-            SW_PROFILE_SCOPE( "RT.PSO.prewarmShaders" );
-            ShaderWarmJob warmJob{};
-            warmJob._pShader  = listShader.data();
-            warmJob._pShaders = &engine::getSubsystem<ShaderCacheSubsystem>();
-            engine::parallelFor( static_cast<uint32>( listShader.size() ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &ShaderWarmJob::run, &warmJob ) );
         }
 
         void collectOutputPSOJobs( vector<PassPSOJob>& inoutListJob )
@@ -399,7 +379,7 @@ namespace sw
     {
         if ( _impl->_pDevice == nullptr )
             return;
-        // 그래픽스 · 컴퓨트 패스는 desc 를 먼저 모으고(아래 1), 셰이더를 워커가 나눠 데운 뒤(2), PSO 를 이 스레드가 차례로 만든다(3).
+        // 그래픽스 · 컴퓨트 패스는 desc 를 먼저 모으고(아래 1), 앞단(컴파일 · 레이아웃)을 워커가 나눠 지은 뒤(2), PSO 를 이 스레드가 차례로 만든다(3).
         vector<Impl::PassPSOJob>    listJob;
         vector<Impl::ComputePSOJob> listComputeJob;
         // 엔진 PSO 는 패스 종류의 표(RenderPassKindInfo)를 enum 순서로 훑어 만든다. 셰이더 경로는 파이프라인 XML 패스 설정이 먼저이고
@@ -529,39 +509,45 @@ namespace sw
         // 출력 패스(Present · Canvas)의 포맷별 변종도 PSO 등록 단계에서 만든다. 기록 중에는 PSO 를 만들 수 없다(findOutputPSO 주석 참고).
         _impl->collectOutputPSOJobs( listJob );
 
-        // 2) 셰이더 데우기 — 패스 PSO 셋의 셰이더를 한 번에 나눈다. 기능이 서술을 든 PSO(조명 타일 · 입자 · 쿠키 아틀라스 · 층 굽기)는 그 기능이 `warmGraphicsShaders` 로 데운다.
-        vector<ShaderCompileDesc> listShader;
-        for ( const Impl::PassPSOJob& job : listJob )
+        // 2) 앞단 — 스테이지 컴파일 · 정점 리플렉션 · 바인딩 레이아웃을 작업 풀이 나눈다. 렌더 스레드에서 하면 그 하나하나가 디스크 금지 범위라 셰이더 로드 스레드를 기다린다.
+        //    본문은 제 잡의 서술을 읽고 제 칸만 쓴다(공유 쓰기는 셰이더 · 레이아웃 캐시 안의 잠금). 기능이 서술을 든 PSO(조명 타일 · 입자 · 쿠키 아틀라스 · 층 굽기)는
+        //    그 기능이 `warmGraphicsShaders` 로 데운다.
         {
-            RHIShaderRequest::appendGraphicsStages( _impl->_pDevice->getBackendType(), job._desc, listShader );
+            SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
+            const IRHIDevice&         device  = *_impl->_pDevice;
+            ShaderBindingLayoutCache& layouts = _impl->_pCache->getBindingLayoutCache();
+            engine::parallelFor( span<Impl::PassPSOJob>( listJob ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, Impl::PassPSOJob& job )
+            { job._prepared.prepare( device, job._desc, layouts ); } );
+            engine::parallelFor( span<Impl::ComputePSOJob>( listComputeJob ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, Impl::ComputePSOJob& computeJob )
+            {
+                computeJob._bCompiled = device.compileComputeStage( computeJob._shaderPath, string_view( computeJob._entryPoint ), computeJob._listDefine, computeJob._stage );
+                if ( computeJob._bCompiled == false )
+                    return;
+                computeJob._layoutDesc._computeShaderPath = computeJob._shaderPath;
+                computeJob._layoutDesc._computeEntryPoint = computeJob._entryPoint;
+                computeJob._layoutDesc._listShaderDefine  = computeJob._listDefine;
+                computeJob._pLayout                       = &layouts.getOrCreate( computeJob._layoutDesc, device.getBackendType() );
+            } );
         }
-        const RHIBackend targetFormat = _impl->_pDevice->getBackendType();
-        for ( const Impl::ComputePSOJob& computeJob : listComputeJob )
-        {
-            listShader.push_back( RHIShaderRequest::resolveCompute( computeJob._shaderPath, string_view( computeJob._entryPoint ), computeJob._listDefine, targetFormat ) );
-        }
-        _impl->warmShaders( listShader );
 
-        // 3) PSO 생성 — 이 스레드가 차례로(드라이버 생성은 직렬이고 GL 은 컨텍스트가 이 스레드에 묶인다).
+        // 3) PSO 생성 — 이 스레드가 모은 차례로. 핸들 칸 번호가 만드는 차례를 따르고(결정적 실행의 결과가 같아야 한다), GL 은 컨텍스트가 이 스레드에 묶인다.
+        //    직렬로 남는 몫은 드라이버 호출뿐이다(병렬 생성 이득 9 % 로 기각, `MaterialPSOBuilder.h`).
         for ( const Impl::ComputePSOJob& computeJob : listComputeJob )
         {
             RHIPipelineState pso;
             // 다른 패스의 PSO 로 대신하지 않는다 — 이 패스는 그리지 않고 여기서 이유를 한 번 남긴다.
-            if ( pso.createCompute( *_impl->_pDevice, computeJob._shaderPath, string_view( computeJob._entryPoint ), computeJob._listDefine ) == false )
+            const bool bCreated = computeJob._bCompiled && pso.createCompute( *_impl->_pDevice, computeJob._stage, computeJob._shaderPath );
+            if ( bCreated == false )
             {
                 Impl::logPassPSOFailed( computeJob._passType, computeJob._shaderPath.c_str() );
                 continue;
             }
             // 레이아웃을 적는다 — 셰이더 핫 리로드가 그 셰이더의 PSO 만 놓고(`RenderPSOCache::releasePSOsUsingShader`), 매개변수 표를 여기서 한 번 리플렉션에 푼다(기록은 이름을 찾지 않는다).
-            RHIPipelineStateDesc computeDesc{};
-            computeDesc._computeShaderPath = computeJob._shaderPath;
-            computeDesc._computeEntryPoint = computeJob._entryPoint;
-            computeDesc._listShaderDefine  = computeJob._listDefine;
-            _impl->registerLayout( pso._handle, computeDesc );
-            const ShaderBindingLayout* const pLayout = findLayout( pso._handle );
-            ComputeShaderBindings            bindings;
+            const ShaderBindingLayout& layout = *computeJob._pLayout;
+            _impl->_pCache->linkLayout( pso._handle, layout, computeJob._layoutDesc );
+            ComputeShaderBindings bindings;
             // 셰이더가 선언한 자원을 표가 모르면 그 PSO 를 쓰지 않는다 — 걸지 않은 칸을 읽는 디스패치를 만들지 않는다(이름은 resolve 가 남겼다).
-            if ( pLayout == nullptr || ComputeShaderBindings::resolve( *pLayout, computeJob._parameters, computeJob._shaderPath, bindings ) == false )
+            if ( ComputeShaderBindings::resolve( layout, computeJob._parameters, computeJob._shaderPath, bindings ) == false )
             {
                 SW_LOG_ERROR_ID( "FramePSOManager.ComputeParametersUnresolved", "Compute PSO for pass %# (shader '%#') does not match its parameter table - the pass draws nothing", computeJob._passType,
                                  computeJob._shaderPath.c_str() );
@@ -575,11 +561,13 @@ namespace sw
         }
         for ( const Impl::PassPSOJob& job : listJob )
         {
-            RHIPipelineState pso = RenderPSOCache::createPipelineStateTimed( *_impl->_pDevice, job._desc );
-            _impl->registerLayout( pso._handle, job._desc );
-            const ShaderBindingLayout* const pLayout = pso.isValid() ? findLayout( pso._handle ) : nullptr;
+            RHIPipelineState                 pso     = job._prepared.create( *_impl->_pDevice, job._desc ); // 실패는 아래가 패스와 함께 알린다
+            const ShaderBindingLayout* const pLayout = job._prepared.findLayout( pso );
             if ( pLayout != nullptr )
+            {
+                _impl->_pCache->linkLayout( pso._handle, *pLayout, job._desc );
                 (void)validatePassInputContract( job._passType, job._readableRoleMask, *pLayout ); // 오류는 남겼다 — 그래도 그린다(다른 패스로 대신하지 않는다)
+            }
             const bool bHasLayout      = pLayout != nullptr && pLayout->isEmpty() == false;
             const bool bFullscreenPass = job._pPassDesc != nullptr && job._pPassDesc->_type == RenderPassKind::Fullscreen;
             if ( bHasLayout && bFullscreenPass )
@@ -614,10 +602,12 @@ namespace sw
         // 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 놓는다 — 다른 미리보기 창과 주 시점이 아직 그 PSO 로 그린다.
         if ( hasOwnCache() )
             _impl->_pCache->releaseAll( _impl->_pDevice );
+        _impl->_mapPreparedGlobalPSO.clear(); // 레이아웃 표가 비었다 — 앞단의 레이아웃 포인터를 남기지 않는다
     }
 
     void FramePSOManager::onShaderRecompiled( string_view shaderPath )
     {
+        _impl->_mapPreparedGlobalPSO.clear(); // 옛 바이트코드다 — 다음 데우기 · 생성이 새로 짓는다(어느 셰이더인지 가리지 않는다, 핫 리로드는 드물다)
         // 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 이미 놓았다 — 빌린 쪽은 자기 파이프라인에서 빠진 것만 채운다(`createPassPSOs`).
         if ( hasOwnCache() )
             (void)_impl->_pCache->releasePSOsUsingShader( _impl->_pDevice, shaderPath ); // 놓은 수는 쓰지 않는다 — 빈 자리는 createPassPSOs · 지연 생성이 채운다
@@ -705,29 +695,69 @@ namespace sw
         RHIPipelineStateHandle existing{ 0 };
         if ( _impl->_pCache->findGlobalPSO( descHash, existing ) )
             return existing;
-        RHIPipelineState             pso    = RenderPSOCache::createPipelineStateTimed( *_impl->_pDevice, desc );
+        // 데운 앞단이 있으면 드라이버 생성만 남았다(`warmGraphicsShaders`). 없으면 앞단부터 이 스레드가 한다.
+        RHIPipelineState           pso;
+        const ShaderBindingLayout* pLayout{ nullptr };
+        const auto                 itPrepared = _impl->_mapPreparedGlobalPSO.find( descHash );
+        if ( itPrepared != _impl->_mapPreparedGlobalPSO.end() )
+        {
+            pso     = itPrepared->second.create( *_impl->_pDevice, desc );
+            pLayout = itPrepared->second.findLayout( pso );
+            _impl->_mapPreparedGlobalPSO.erase( itPrepared );
+        }
+        else
+        {
+            pso = RenderPSOCache::createPipelineStateTimed( *_impl->_pDevice, desc );
+        }
         const RHIPipelineStateHandle handle = pso._handle;
         if ( handle == nullptr )
             SW_LOG_ERROR_ID( "FramePSOManager.GlobalPSOCouldNot", "The %# PSO could not be created from '%#' (see the shader error above) - it is not drawn", pPurpose, desc._pixelShaderPath );
+        else if ( pLayout != nullptr )
+            _impl->_pCache->linkLayout( handle, *pLayout, desc );
         else
             _impl->registerLayout( handle, desc );
         _impl->_pCache->setGlobalPSO( _impl->_pDevice, descHash, std::move( pso ) );
         return handle;
     }
 
-    void FramePSOManager::warmGraphicsShaders( const vector<RHIPipelineStateDesc>& listDesc ) const
+    void FramePSOManager::warmGraphicsShaders( const vector<RHIPipelineStateDesc>& listDesc )
     {
         if ( _impl->_pDevice == nullptr )
             return;
-        vector<ShaderCompileDesc> listShader;
+        struct WarmSlot
+        {
+            const RHIPipelineStateDesc* _pDesc{ nullptr };
+            uint64                      _descHash{ 0 };
+            PreparedGraphicsPSO         _prepared{};
+        };
+        vector<WarmSlot> listSlot;
         for ( const RHIPipelineStateDesc& desc : listDesc )
         {
+            const uint64           descHash = desc.computeHash();
             RHIPipelineStateHandle existing{ 0 };
-            if ( _impl->_pCache->findGlobalPSO( desc.computeHash(), existing ) )
-                continue; // 이미 PSO 가 있다 — 셰이더도 데워져 있다
-            RHIShaderRequest::appendGraphicsStages( _impl->_pDevice->getBackendType(), desc, listShader );
+            const bool             bQueued  = VectorUtil::containsIf( listSlot, [descHash]( const WarmSlot& slot )
+                         { return slot._descHash == descHash; } );
+            const bool             bPending = bQueued || _impl->_mapPreparedGlobalPSO.find( descHash ) != _impl->_mapPreparedGlobalPSO.end();
+            if ( bPending || _impl->_pCache->findGlobalPSO( descHash, existing ) )
+                continue; // 이미 PSO 나 앞단이 있다
+            WarmSlot& slot = listSlot.emplace_back();
+            slot._pDesc    = &desc;
+            slot._descHash = descHash;
         }
-        _impl->warmShaders( listShader );
+        if ( listSlot.empty() )
+            return;
+        // 앞단(컴파일 · 정점 리플렉션 · 레이아웃)만 작업 풀이 나눈다. PSO 는 기능이 `getOrCreateGlobalPSO` 로 제 차례에 만든다 — 만드는 차례가 바뀌지 않아 핸들 값이 그대로다.
+        {
+            SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
+            const IRHIDevice&         device  = *_impl->_pDevice;
+            ShaderBindingLayoutCache& layouts = _impl->_pCache->getBindingLayoutCache();
+            engine::parallelFor( span<WarmSlot>( listSlot ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, WarmSlot& slot )
+            { slot._prepared.prepare( device, *slot._pDesc, layouts ); } );
+        }
+        for ( WarmSlot& slot : listSlot )
+        {
+            _impl->_mapPreparedGlobalPSO.insert_or_assign( slot._descHash, std::move( slot._prepared ) );
+        }
     }
 
     RHIPipelineStateHandle FramePSOManager::findGlobalPSO( uint64 descHash ) const

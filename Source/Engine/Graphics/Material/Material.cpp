@@ -3,11 +3,13 @@
 #include "Engine/Graphics/Material/Material.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Hash/Hash.h"
 
 #include "Engine/Asset/AssetLoadScope.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
@@ -563,19 +565,57 @@ namespace sw
             return false;
         if ( isShaderLayoutSynced( backend, inputs ) )
             return _elementStride != 0;
+        ShaderReflectionData reflection{};
+        const bool           bFound = reflectMaterialSchema( backend, reflection );
+        return applyShaderLayout( backend, inputs, bFound ? &reflection : nullptr );
+    }
+
+    bool Material::applyShaderLayout( RHIBackend backend, const MaterialRenderInputs& inputs, const ShaderReflectionData* pReflection )
+    {
         _bShaderLayoutSynced         = SW_TRUE;
         _shaderLayoutBackend         = backend;
         _shaderLayoutCacheGeneration = inputs._shaderReflectionGeneration;
-
-        ShaderReflectionData reflection{};
-        if ( reflectMaterialSchema( backend, reflection ) == false )
+        if ( pReflection == nullptr )
         {
             SW_LOG_ERROR_ID( "Material.ShaderReflectionMaterialNot", "Shader reflection for material '%#' not found ('%#') - clearing the bytes and not uploading.", _desc._name.c_str(), _desc._shaderPath.c_str() );
             discardBytesAfterLayoutError();
             return false;
         }
-        const bool bAllPacked = syncPropertiesFromReflection( reflection );
+        const bool bAllPacked = syncPropertiesFromReflection( *pReflection );
         return bAllPacked && _elementStride != 0;
+    }
+
+    void Material::ensureShaderLayouts( const vector<Material*>& listMaterial, const MaterialRenderInputs& inputs )
+    {
+        struct PendingLayout
+        {
+            Material*            _pMaterial{ nullptr };
+            RHIBackend           _backend{};
+            ShaderReflectionData _reflection{};
+            bool                 _bFound{ false };
+        };
+        vector<PendingLayout>    listPending;
+        unordered_set<Material*> uniqueSeen;
+        for ( Material* const pMaterial : listMaterial )
+        {
+            const bool bNoDevice = pMaterial == nullptr || pMaterial->_pRHIDevice == nullptr;
+            if ( bNoDevice || pMaterial->_desc._shaderPath.empty() )
+                continue;
+            const RHIBackend backend = pMaterial->_pRHIDevice->getBackendType();
+            if ( pMaterial->isShaderLayoutSynced( backend, inputs ) || uniqueSeen.insert( pMaterial ).second == false )
+                continue;
+            PendingLayout pending{};
+            pending._pMaterial = pMaterial;
+            pending._backend   = backend;
+            listPending.push_back( std::move( pending ) );
+        }
+        // 본문은 머티리얼을 읽기만 하고(경로 · define · 셰이더 캐시) 제 칸(`_reflection` · `_bFound`)에만 쓴다. 공유 쓰기(맞추기)는 끝난 뒤 목록 차례로 한다.
+        engine::parallelFor( span<PendingLayout>( listPending ), ParallelSchedule::byCost(), []( uint32, PendingLayout& pending )
+        { pending._bFound = pending._pMaterial->reflectMaterialSchema( pending._backend, pending._reflection ); } );
+        for ( PendingLayout& pending : listPending )
+        {
+            (void)pending._pMaterial->applyShaderLayout( pending._backend, inputs, pending._bFound ? &pending._reflection : nullptr ); // 실패 오류는 맞추는 쪽이 남겼다
+        }
     }
 
     vector<string> Material::getShaderLayoutDefines() const

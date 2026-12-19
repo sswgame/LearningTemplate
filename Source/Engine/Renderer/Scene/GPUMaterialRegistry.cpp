@@ -351,6 +351,18 @@ namespace sw
         else
         {
             SW_PROFILE_COUNT( "GT.Material.refreshBindingsAll", 1 );
+            // 리플렉션 세대가 바뀌면(핫 리로드 · 매니페스트) 모든 머티리얼이 낡는다. 원소마다 맞추면 리플렉션을 하나씩 기다리므로 부모 머티리얼을 원소 차례로 모아
+            // 리플렉션만 나눠 구하고 맞추기는 같은 차례로 한다(`Material::ensureShaderLayouts`). 인스턴스는 부모의 레이아웃을 쓴다(`MaterialInstance::getRenderBinding`).
+            vector<Material*> listMaterial;
+            for ( const MaterialGroupState& state : _listMaterialGroupState )
+            {
+                for ( const ElementRecord& record : state._listEntryRecord )
+                {
+                    if ( record._material != nullptr )
+                        listMaterial.push_back( record._material.get() );
+                }
+            }
+            Material::ensureShaderLayouts( listMaterial, inputs );
             for ( uint32 groupIndex = 0; groupIndex < _listMaterialGroupState.size(); ++groupIndex )
             {
                 const uint32 entryCount = static_cast<uint32>( _listMaterialGroupState[groupIndex]._listEntryRecord.size() );
