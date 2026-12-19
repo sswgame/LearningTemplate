@@ -143,8 +143,8 @@ SW_TEST_CASE( BitStreamTest, VectorFloatsMatchComponentFloatsAndRejectNonFinite 
     const float3 vector3 = reader.readFiniteFloat3();
     const float4 vector4 = reader.readFiniteFloat4();
     SW_EXPECT_FALSE( reader.hasFailed() );
-    SW_EXPECT_EQUAL( -2.5f, vector3.y );
-    SW_EXPECT_EQUAL( 8.0f, vector4.w );
+    SW_EXPECT_TRUE( vector3 == float3( 1.0f, -2.5f, 3.0f ) ); // 성분 차례가 바뀌면 진다
+    SW_EXPECT_TRUE( vector4 == float4( 0.5f, 0.25f, -1.0f, 8.0f ) );
 
     BitWriter nanWriter;
     nanWriter.writeFloat3( float3( 1.0f, std::numeric_limits<float32>::quiet_NaN(), 3.0f ) );
