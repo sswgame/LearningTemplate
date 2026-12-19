@@ -106,11 +106,7 @@ namespace sw
 namespace sw
 {
     CameraDirectorComponent::CameraDirectorComponent()
-        : _photoMoveSpeed{ PhotoModeSettings{}._moveSpeed }
-        , _photoLookSensitivity{ PhotoModeSettings{}._lookSensitivity }
-        , _photoZoomStep{ PhotoModeSettings{}._zoomStep }
-        , _photoMaxExposureOffset{ PhotoModeSettings{}._maxExposureOffset }
-        , _photoHiddenUILayers{ EnumUtil::setFlag( EnumUtil::setFlag( UILayerMask::HUD, UILayerMask::GameMenu ), UILayerMask::Overlay ) }
+        : _photoHiddenUILayers{ EnumUtil::setFlag( EnumUtil::setFlag( UILayerMask::HUD, UILayerMask::GameMenu ), UILayerMask::Overlay ) }
         , _overrideDef{}
         , _presetBeforeOverride{}
         , _viewRequest{}
@@ -644,12 +640,7 @@ namespace sw
             return;
         const PhotoModeInput input = _photoControls.read( unscaledDeltaTime );
         // 조절 값은 PROPERTY 가 기준이다 — 에디터에서 바꾼 값이 다음 프레임부터 바로 듣도록 매 프레임 옮긴다.
-        PhotoModeSettings settings  = _photoMode.getSettings();
-        settings._moveSpeed         = _photoMoveSpeed;
-        settings._lookSensitivity   = _photoLookSensitivity;
-        settings._zoomStep          = _photoZoomStep;
-        settings._maxExposureOffset = _photoMaxExposureOffset;
-        _photoMode.setSettings( settings );
+        _photoMode.setSettings( _photoSettings );
         _photoMode.applyInput( input, unscaledDeltaTime );
     }
 

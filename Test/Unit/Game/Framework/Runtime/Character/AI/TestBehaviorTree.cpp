@@ -374,14 +374,14 @@ SW_TEST_CASE( BehaviorTreeTest, BlackboardComparisonsNeedAValue )
         BehaviorTree tree;
         const int32  root  = tree.addSelector( nullopt, "Root" ).value();
         const int32  index = tree.addBlackboardCondition( root, kHpKey, compare, 5.0f ).value();
-        return BehaviorTree::evaluateCondition( tree.getNode( index ), world );
+        return tree.getNode( index )._condition.evaluate( world );
     };
     const auto evaluatePresence = [&]( bool bSet )
     {
         BehaviorTree tree;
         const int32  root  = tree.addSelector( nullopt, "Root" ).value();
         const int32  index = tree.addBlackboardPresence( root, kHpKey, bSet ).value();
-        return BehaviorTree::evaluateCondition( tree.getNode( index ), world );
+        return tree.getNode( index )._condition.evaluate( world );
     };
     SW_EXPECT_FALSE( evaluatePresence( true ) );
     SW_EXPECT_TRUE( evaluatePresence( false ) );

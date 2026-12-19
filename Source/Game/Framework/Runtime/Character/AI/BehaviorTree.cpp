@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -30,7 +31,7 @@ namespace sw
             {
                 const Blackboard*      pBlackboard = context.find<BlackboardSlot>();
                 const BlackboardValue* pValue      = pBlackboard != nullptr ? pBlackboard->findValue( args._name ) : nullptr;
-                const bool             bSet        = pValue != nullptr && pValue->_type != BlackboardValueKind::None;
+                const bool             bSet        = pValue != nullptr && pValue->isSet();
                 return bSet ? static_cast<float64>( pValue->computeNumeric() ) : std::numeric_limits<float64>::quiet_NaN();
             }
 
@@ -406,11 +407,6 @@ namespace sw
         return true;
     }
 
-    bool BehaviorTree::evaluateCondition( const BehaviorNode& node, const GameplayContext& context )
-    {
-        return node._condition.evaluate( context );
-    }
-
     // ------------------------------------------------------------------------------
     // BehaviorTreeRunner
     // ------------------------------------------------------------------------------
@@ -590,7 +586,7 @@ namespace sw
             const BehaviorNode& node = _pTree->getNode( index );
             if ( node._type != BehaviorNodeKind::BlackboardCondition || BehaviorTreeInternal::shouldAbortLowerPriority( node._abortMode ) == false )
                 continue;
-            const uint8 bNow                                 = BehaviorTree::evaluateCondition( node, _actionContext._world ) ? SW_TRUE : SW_FALSE;
+            const uint8 bNow                                 = node._condition.evaluate( _actionContext._world ) ? SW_TRUE : SW_FALSE;
             const bool  bRisen                               = bNow != SW_FALSE && _listLastCondition[static_cast<size_t>( index )] == SW_FALSE;
             _listLastCondition[static_cast<size_t>( index )] = bNow;
             // 노드 번호가 앞 = 깊이 우선 순서가 앞 = 우선순위가 높다. 도는 가지 안의 조건(자기 조상)은 Self 쪽 일이다.
@@ -759,7 +755,7 @@ namespace sw
             case BehaviorNodeKind::BlackboardCondition:
             {
                 const bool bCheck = bFirst || BehaviorTreeInternal::shouldAbortSelf( node._abortMode );
-                if ( bCheck && BehaviorTree::evaluateCondition( node, _actionContext._world ) == false )
+                if ( bCheck && node._condition.evaluate( _actionContext._world ) == false )
                 {
                     if ( bFirst == false )
                         abortNode( node._firstChild.value() ); // 관찰 중단 Self — 조건이 깨졌다
@@ -838,25 +834,20 @@ namespace sw
 
     BehaviorTreeRunner* BehaviorTreeRunner::findSlotRunner( const hashed_string& slot )
     {
-        for ( const SlotBinding& binding : _listSlot )
-        {
-            if ( binding._slot == slot )
-                return binding._pRunner.get();
-        }
-        return nullptr;
+        const SlotBinding* pBinding = VectorUtil::findBy<&SlotBinding::_slot>( _listSlot, slot );
+        return pBinding != nullptr ? pBinding->_pRunner.get() : nullptr;
     }
 
     void BehaviorTreeRunner::setSlotTree( const hashed_string& slot, const BehaviorTree* pTree )
     {
-        for ( size_t index = 0; index < _listSlot.size(); ++index )
+        const optional<size_t> index = VectorUtil::findIndexBy<&SlotBinding::_slot>( _listSlot, slot );
+        if ( index.has_value() )
         {
-            if ( _listSlot[index]._slot != slot )
-                continue;
-            _listSlot[index]._pRunner->reset(); // 도는 가지의 뒷정리
+            _listSlot[*index]._pRunner->reset(); // 도는 가지의 뒷정리
             if ( pTree != nullptr )
-                _listSlot[index]._pRunner->initialize( pTree );
+                _listSlot[*index]._pRunner->initialize( pTree );
             else
-                _listSlot.erase( _listSlot.begin() + static_cast<ptrdiff_t>( index ) );
+                VectorUtil::removeAt( _listSlot, *index );
             return;
         }
         if ( pTree == nullptr )

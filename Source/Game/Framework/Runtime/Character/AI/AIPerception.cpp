@@ -147,16 +147,7 @@ namespace sw
 {
     namespace
     {
-        struct LightExposureInternal
-        {
-            static constexpr float32 kSunDistance = 100.0f;
-
-            /** @brief 라이트까지 막는 것이 있으면 true 입니다. 가림을 검사할 때만 씁니다. */
-            static bool isOccluded( const GameObjectManager& manager, const float3& position, const float3& lightPosition, uint64 ignoreObjectID, uint64 lightObjectID )
-            {
-                return WorldQuery::hasLineOfSight( manager, position, lightPosition, ignoreObjectID, lightObjectID ) == false;
-            }
-        };
+        constexpr float32 kSunDistance = 100.0f;
     } // namespace
 } // namespace sw
 
@@ -164,7 +155,6 @@ namespace sw
 {
     float32 LightExposure::computeExposure( const GameObjectManager& manager, const float3& position, bool bOcclusion, uint64 ignoreObjectID )
     {
-        using Internal   = LightExposureInternal;
         float32 exposure = 0.0f;
         // 빛은 씬의 컴포넌트 레지스트리가 종류별 칸으로 든다(`LightComponent::onRegister`). 씬을 훑지 않고 오브젝트마다 컴포넌트를 세 번 찾지 않는다.
         // 칸 번호가 곧 빛 종류라 그 칸의 항목은 그 타입이다. 활성(`isActive`)은 소유 오브젝트의 계층 활성을 함께 본다.
@@ -174,8 +164,8 @@ namespace sw
             const DirectionalLightComponent* pSun = static_cast<const DirectionalLightComponent*>( pLight );
             if ( pSun->isPendingDestroy() || pSun->isActiveInHierarchy() == false )
                 continue;
-            const float3 toward = position - pSun->getLightDirection().normalize() * Internal::kSunDistance;
-            if ( bOcclusion == false || Internal::isOccluded( manager, position, toward, ignoreObjectID, pSun->getOwner()->getObjectID() ) == false )
+            const float3 toward = position - pSun->getLightDirection().normalize() * kSunDistance;
+            if ( bOcclusion == false || WorldQuery::hasLineOfSight( manager, position, toward, ignoreObjectID, pSun->getOwner()->getObjectID() ) )
                 exposure += pSun->getIntensity();
         }
         for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Point ) ) )
@@ -186,7 +176,7 @@ namespace sw
                 continue;
             const float32 distance = float3::getDistance( position, pPoint->getLightPosition() );
             const float32 falloff  = MathUtil::max( 0.0f, 1.0f - distance / pPoint->getRadius() );
-            const bool    bBlocked = bOcclusion && falloff > 0.0f && Internal::isOccluded( manager, position, pPoint->getLightPosition(), ignoreObjectID, pPoint->getOwner()->getObjectID() );
+            const bool    bBlocked = bOcclusion && falloff > 0.0f && WorldQuery::hasLineOfSight( manager, position, pPoint->getLightPosition(), ignoreObjectID, pPoint->getOwner()->getObjectID() ) == false;
             if ( bBlocked == false )
                 exposure += pPoint->getIntensity() * falloff * falloff;
         }
@@ -200,7 +190,7 @@ namespace sw
             const float32 distance = offset.getLength();
             const float32 falloff  = MathUtil::max( 0.0f, 1.0f - distance / pSpot->getRadius() );
             const bool    bInCone  = distance <= MathUtil::kLooseEpsilon || pSpot->getLightDirection().normalize().dot( offset / distance ) >= MathUtil::cos( pSpot->getOuterConeAngle() );
-            const bool    bBlocked = bOcclusion && falloff > 0.0f && Internal::isOccluded( manager, position, pSpot->getLightPosition(), ignoreObjectID, pSpot->getOwner()->getObjectID() );
+            const bool    bBlocked = bOcclusion && falloff > 0.0f && WorldQuery::hasLineOfSight( manager, position, pSpot->getLightPosition(), ignoreObjectID, pSpot->getOwner()->getObjectID() ) == false;
             if ( bInCone && bBlocked == false )
                 exposure += pSpot->getIntensity() * falloff * falloff;
         }

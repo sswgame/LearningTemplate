@@ -98,6 +98,12 @@ SW_TEST_CASE( CameraDirectorTest, StateRoundTripKeepsTheBlendStack )
         (void)director.step( Util::kStep, target );
     }
     SW_REQUIRE_TRUE( director.isBlending() ); // 0.1 초 — 0.5 초 블렌드의 중간이다
+    // 프리셋이 아직 쓰지 않는 상태 칸도 싣는다 — 암 · look-ahead · 흔들림 위상이 빠지면 되살린 카메라가 처음부터 다시 쌓는다.
+    CameraModeState& state = director.getModeState();
+    state._armLength       = 3.5f;
+    state._lookAhead       = float3{ 0.25f, 0.0f, -0.5f };
+    state._bobPhase        = 1.25f;
+    state._bAimValid       = SW_TRUE;
 
     Archive written;
     director.writeState( written );
@@ -106,6 +112,11 @@ SW_TEST_CASE( CameraDirectorTest, StateRoundTripKeepsTheBlendStack )
     SW_REQUIRE_TRUE( restored.readState( reading, catalog ) );
     SW_EXPECT_TRUE( restored.getActivePresetID() == director.getActivePresetID() );
     SW_EXPECT_EQUAL( director.getLayerCount(), restored.getLayerCount() );
+    const CameraModeState& restoredState = restored.getModeState();
+    SW_EXPECT_NEAR( 3.5f, restoredState._armLength, 1.0e-6f );
+    SW_EXPECT_NEAR( -0.5f, restoredState._lookAhead._z, 1.0e-6f );
+    SW_EXPECT_NEAR( 1.25f, restoredState._bobPhase, 1.0e-6f );
+    SW_EXPECT_TRUE( restoredState._bAimValid == SW_TRUE );
 
     const CameraPose expected = director.step( Util::kStep, target );
     const CameraPose actual   = restored.step( Util::kStep, target );

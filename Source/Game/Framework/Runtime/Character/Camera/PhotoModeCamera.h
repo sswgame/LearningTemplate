@@ -12,11 +12,12 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
-#include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class InputMap;
+    struct CameraPose;
 
     /** @brief 포토 모드 한 프레임의 입력입니다. 단위는 입력 맵 값 그대로입니다. */
     struct PhotoModeInput
@@ -32,21 +33,36 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 포토 모드의 조절 값입니다. 기본값은 일반적인 자유 카메라 감각입니다. */
+    /** @brief 포토 모드의 조절 값입니다. 기본값은 일반적인 자유 카메라 감각입니다. 디렉터 컴포넌트가 이 값 하나를 속성으로 듭니다. */
+    REFLECT()
     struct PhotoModeSettings
     {
-        float32 _moveSpeed{ 5.0f };                ///< 원근 시점의 이동 속도(m/s)
-        float32 _orthoPanScreensPerSecond{ 0.5f }; ///< 직교 시점의 이동 속도(초당 화면 높이의 몇 배)
-        float32 _lookSensitivity{ 0.0025f };       ///< 둘러보기 감도(rad / 입력 단위)
-        float32 _rollSpeed{ 1.0f };                ///< 기울이기 속도(rad/s)
-        float32 _zoomStep{ 0.9f };                 ///< 휠 한 칸의 배율. 시야각이나 화면 높이에 곱하며, 1 보다 작으면 확대다
-        float32 _minFieldOfViewY{ 0.17f };         ///< 최소 수직 시야각(rad, 약 10°)
-        float32 _maxFieldOfViewY{ 1.75f };         ///< 최대 수직 시야각(rad, 약 100°)
-        float32 _minOrthoHeight{ 1.0f };           ///< 최소 화면 높이(m)
-        float32 _maxOrthoHeight{ 500.0f };         ///< 최대 화면 높이(m)
-        float32 _exposureStep{ 0.25f };            ///< 노출 한 단계(EV)
-        float32 _maxExposureOffset{ 4.0f };        ///< 노출 보정 한계(±EV)
-        float32 _pitchLimit{ 1.55f };              ///< 피치 한계(±rad). 정수직을 넘어 뒤집히지 않게 한다
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.0, Tooltip = "Camera move speed in a perspective view (m/s)" )
+        float32 _moveSpeed{ 5.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Pan speed in an orthographic view (screen heights per second)" )
+        float32 _orthoPanScreensPerSecond{ 0.5f };
+        PROPERTY( Min = 0.0, Tooltip = "Look sensitivity (rad per input unit)" )
+        float32 _lookSensitivity{ 0.0025f };
+        PROPERTY( Min = 0.0, Tooltip = "Roll speed (rad/s)" )
+        float32 _rollSpeed{ 1.0f };
+        PROPERTY( Min = 0.01, Max = 1.0, Tooltip = "Scale per wheel notch applied to the field of view or ortho height (below 1 zooms in)" )
+        float32 _zoomStep{ 0.9f };
+        PROPERTY( Min = 0.0, Tooltip = "Minimum vertical field of view (rad)" )
+        float32 _minFieldOfViewY{ 0.17f };
+        PROPERTY( Min = 0.0, Tooltip = "Maximum vertical field of view (rad)" )
+        float32 _maxFieldOfViewY{ 1.75f };
+        PROPERTY( Min = 0.0, Tooltip = "Minimum ortho height", Units = m )
+        float32 _minOrthoHeight{ 1.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Maximum ortho height", Units = m )
+        float32 _maxOrthoHeight{ 500.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Exposure change per step", Meta = "Units=EV" )
+        float32 _exposureStep{ 0.25f };
+        PROPERTY( Min = 0.0, Tooltip = "Exposure compensation limit (+/- EV)", Meta = "Units=EV" )
+        float32 _maxExposureOffset{ 4.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Pitch limit (+/- rad) so the view does not flip over the vertical" )
+        float32 _pitchLimit{ 1.55f };
     };
 } // namespace sw
 

@@ -62,17 +62,6 @@ namespace sw
                     io.value( key._value );
                 } );
             }
-
-            static void serializeModeState( StateIO& io, CameraModeState& state )
-            {
-                io.value( state._panOffset );
-                io.value( state._yawOffset );
-                io.value( state._pitchOffset );
-                io.value( state._rotateYaw );
-                io.value( state._rotateYawShown );
-                io.value( state._zoom );
-                io.value( state._time );
-            }
         };
     } // namespace
 } // namespace sw
@@ -373,7 +362,7 @@ namespace sw
             io.value( layer._weight );
             Internal::serializePose( io, layer._dampedPose );
             Internal::serializePose( io, layer._pose );
-            Internal::serializeModeState( io, layer._state );
+            io.reflected( layer._state ); // RuntimeState 칸 전부(암 길이 · 조준 · look-ahead · 흔들림 위상)
             if ( io.isOk() == false )
                 return;
             if ( io.isWriting() )

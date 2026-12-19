@@ -212,27 +212,22 @@ namespace sw
 
     bool SpawnDirector::notifyDespawned( uint32 spawnID )
     {
-        for ( size_t index = 0; index < _listAlive.size(); ++index )
-        {
-            if ( _listAlive[index]._spawnID != spawnID )
-                continue;
-            const int32          entryIndex = _listAlive[index]._entryIndex;
-            const SpawnEntryDef& entry      = _pTable->getEntries()[static_cast<size_t>( entryIndex )];
-            _listAlive.erase( _listAlive.begin() + static_cast<ptrdiff_t>( index ) );
-            --_listAliveCount[static_cast<size_t>( entryIndex )];
-            const float32 refund = _bRefundOnDespawn == SW_TRUE ? entry._cost : 0.0f;
-            _budget              = MathUtil::min( _pTable->getMaxBudget(), _budget + refund );
+        const optional<SpawnAlive> alive = VectorUtil::extractBy<&SpawnAlive::_spawnID>( _listAlive, spawnID );
+        if ( alive.has_value() == false )
+            return false;
+        const SpawnEntryDef& entry = _pTable->getEntries()[static_cast<size_t>( alive->_entryIndex )];
+        --_listAliveCount[static_cast<size_t>( alive->_entryIndex )];
+        const float32 refund = _bRefundOnDespawn == SW_TRUE ? entry._cost : 0.0f;
+        _budget              = MathUtil::min( _pTable->getMaxBudget(), _budget + refund );
 
-            SpawnEvent event;
-            event._kind    = SpawnEvent::Kind::Despawned;
-            event._entryID = entry._id;
-            event._time    = _time;
-            event._cost    = refund;
-            event._spawnID = spawnID;
-            _eventBuffer.push( event );
-            return true;
-        }
-        return false;
+        SpawnEvent event;
+        event._kind    = SpawnEvent::Kind::Despawned;
+        event._entryID = entry._id;
+        event._time    = _time;
+        event._cost    = refund;
+        event._spawnID = spawnID;
+        _eventBuffer.push( event );
+        return true;
     }
 
     void SpawnDirector::pollEvents( vector<SpawnEvent>& outListEvent )

@@ -248,8 +248,6 @@ namespace sw
         static BehaviorNodeShape getShape( BehaviorNodeKind type );
         /** @brief @p type 노드가 자식 @p childCount 개를 가질 수 있으면 true 입니다(합성 하나 이상, 데코레이터 정확히 하나, 잎 0 개). */
         static bool isChildCountValid( BehaviorNodeKind type, size_t childCount );
-        /** @brief 조건 데코레이터의 식이 참인지 봅니다. 블랙보드는 문맥의 칸(`BlackboardSlot`)입니다. */
-        static bool evaluateCondition( const BehaviorNode& node, const GameplayContext& context );
 
     private:
         [[nodiscard]] expected<int32> addNode( optional<int32> parent, BehaviorNodeKind type, const utf8* pName );
