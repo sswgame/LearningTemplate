@@ -46,7 +46,7 @@
 	<EditorWaitStable/>
 	<!-- 새 자식이 고른 것이 된다 — 주 씬 컴포넌트 밖 컴포넌트 둘을 달아 컴포넌트 위아래 옮기기가 켜지게 한다 -->
 	<DevCommand line="component.add PointLightComponent"/>
-	<DevCommand line="component.add TypedHandleTestComponent"/>
+	<DevCommand line="component.add EditorPropertyTestComponent"/>
 	<EditorWaitStable/>
 	<DevCommand line="select.type SceneComponent"/>
 	<EditorWaitStable/>
