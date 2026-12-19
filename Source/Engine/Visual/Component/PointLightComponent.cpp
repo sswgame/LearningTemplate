@@ -26,35 +26,14 @@ namespace sw
     } // namespace
 
     PointLightComponent::PointLightComponent()
-        : LightComponent( shaderslot::kLightTypePoint, PointLightComponentInternal::kDefaultColor, PointLightComponentInternal::kDefaultIntensity )
-        , _bCastShadow{ SW_FALSE }
-        , _reservedPointLight{ 0 }
+        : LocalShadowLightComponent( shaderslot::kLightTypePoint, PointLightComponentInternal::kDefaultColor, PointLightComponentInternal::kDefaultIntensity )
     {
     }
 
     void PointLightComponent::setRadius( float32 radius )
     {
-        // 반경 0 은 셰이더에서 0 으로 나누는 자리다. 아주 작은 값으로 막는다.
-        _radius = MathUtil::max( radius, 0.01f );
+        _radius = MathUtil::max( radius, kMinRadius );
         onPropertyChanged( hashed_string( "_radius" ) );
-    }
-
-    void PointLightComponent::setShadowSettings( const LightShadowSettings& settings )
-    {
-        _shadowSettings = settings.makeClamped();
-        onPropertyChanged( hashed_string( "_shadowSettings" ) );
-    }
-
-    void PointLightComponent::setCookieTexturePath( string_view path )
-    {
-        _cookieTexturePath = path;
-        onPropertyChanged( hashed_string( "_cookieTexturePath" ) );
-    }
-
-    void PointLightComponent::setCastShadow( bool bCastShadow )
-    {
-        _bCastShadow = bCastShadow ? SW_TRUE : SW_FALSE;
-        onPropertyChanged( hashed_string( "_bCastShadow" ) );
     }
 
     void PointLightComponent::writeGPULightKindProperties( GPULight& outLight ) const

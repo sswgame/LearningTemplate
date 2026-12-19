@@ -413,8 +413,6 @@
     "Source/Engine/Visual/2D/SpriteComponent.h": {"float": 1},
     "Source/Engine/Visual/2D/SpriteRenderUtil.cpp": {"hex": 1},
     "Source/Engine/Visual/Component/DirectionalLightComponent.cpp": {"float": 3},
-    "Source/Engine/Visual/Component/PointLightComponent.cpp": {"float": 1},
-    "Source/Engine/Visual/Component/SpotLightComponent.cpp": {"float": 1},
     "Source/Engine/Window/FramePacer.cpp": {"integer": 1},
     "Source/Engine/Window/Linux/Wayland/WaylandShell.cpp": {"minus-one": 1},
     "Source/Engine/Window/Linux/Wayland/WaylandSplashBackend.cpp": {"hex": 1},

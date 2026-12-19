@@ -19,22 +19,8 @@ namespace sw
         , _bOnGround{ SW_TRUE }
         , _bNetDriven{ SW_FALSE }
         , _reserved{ 0 }
-        , _suspendCount{ 0 }
-        , _suspensionIDAllocator{}
-        , _suspensionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &ShooterBodyMovementComponent::releaseSuspension, this ) }
+        , _suspensionCounter{}
     {
-    }
-
-    Subscription ShooterBodyMovementComponent::suspend()
-    {
-        _suspendCount.fetch_add( 1, std::memory_order_relaxed );
-        return _suspensionSubscriptions.issue( _suspensionIDAllocator.allocate() );
-    }
-
-    void ShooterBodyMovementComponent::releaseSuspension( uint64 suspensionID )
-    {
-        (void)suspensionID;
-        _suspendCount.fetch_sub( 1, std::memory_order_relaxed );
     }
 
     SpawnStateReset ShooterBodyMovementComponent::resetToSpawnState()

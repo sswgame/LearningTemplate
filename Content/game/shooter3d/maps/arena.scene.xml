@@ -570,14 +570,8 @@
 					                              _radius="0.35" />
 					<ShooterNetPawnComponent _localID="11501936812592707388" _componentName="ShooterNetPawnComponent"
 					                         _bActive="true"
-					                         _netTickInterval="0.033333335"
-					                         _smoothingHalfLife="0.05"
-					                         _smoothingSnapDistance="2"
-					                         _reconcileTolerance="0.01"
-					                         _interestCellSize="16"
-					                         _interestEnterRadius="60"
-					                         _interestLeaveRadius="70"
 					                         _pawnHitHeight="1.8">
+						<_net _netTickInterval="0.033333335" _smoothingHalfLife="0.05" _smoothingSnapDistance="2" _reconcileTolerance="0.01" _interestCellSize="16" _interestEnterRadius="60" _interestLeaveRadius="70" />
 						<!-- 매치 서버의 둘째 자리 — 첫 자리(씬의 몸)는 ShooterPlayerComponent._spawnPosition 이다. 둘 사이에 막는 상자가 없다(login-connect-session respawn 이 여기서 서로 쏜다). -->
 						<_listGuestSpawn>
 							<item>4,0,-16</item>

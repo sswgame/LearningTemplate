@@ -6,9 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Graphics/Texture/Texture2DAssetKind.h"
-#include "Engine/Visual/Component/LightComponent.h"
-#include "Engine/Visual/LightShadowSettings.h"
+#include "Engine/Visual/Component/LocalShadowLightComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -25,7 +23,7 @@ namespace sw
      *       칸이 모자라면 앞의 빛부터 받고 나머지는 그림자 없이 비춥니다.
      */
     REFLECT( Category = "Rendering 3D", DisplayName = "Point Light", Tooltip = "Omnidirectional light with a finite radius", Meta = "Icon=LightPoint, IconColor=Light, Billboard" )
-    class SW_API PointLightComponent : public LightComponent
+    class SW_API PointLightComponent : public LocalShadowLightComponent
     {
     public:
         REFLECT_BODY();
@@ -40,25 +38,6 @@ namespace sw
         /** @brief 반경을 설정합니다. */
         void setRadius( float32 radius );
 
-        /** @brief 그림자를 드리우면 true 입니다. */
-        bool castsShadow() const override { return _bCastShadow == SW_TRUE; }
-        /** @brief 그림자 사용 여부를 설정합니다. */
-        void setCastShadow( bool bCastShadow );
-
-        /** @brief 그림자 모양 값(원천 크기 · 접촉 그림자 길이)입니다. 점광은 늘 갖는다. */
-        const LightShadowSettings* findShadowSettings() const override { return &_shadowSettings; }
-        /** @brief 그림자 모양 값을 설정합니다. */
-        void setShadowSettings( const LightShadowSettings& settings );
-
-        /**
-         * @brief 쿠키(빛에 곱하는 텍스처)의 경로입니다. 비면 쿠키가 없습니다.
-         * @details 텍스처는 빛 로컬 방향의 옥타헤드럴 사상이다. 가운데가 로컬 +Z, +U 가 로컬 +X 쪽이다(lighting.hlsli LightExtension::samplePointCookie). 큐브맵 쿠키는 옥타헤드럴로 바꿔 넣는다.
-         *          아틀라스 칸은 스폿 · 2D 빛 쿠키와 나눠 쓴다(`LightCookieAtlas`).
-         */
-        hashed_string getCookieTexturePath() const override { return _cookieTexturePath.key(); }
-        /** @brief 쿠키 텍스처 경로를 정합니다. 빈 경로는 쿠키를 끈다. */
-        void setCookieTexturePath( string_view path );
-
     protected:
         /** @brief 월드 위치와 반경(`_positionRadius`)을 씁니다. */
         void writeGPULightKindProperties( GPULight& outLight ) const override;
@@ -70,12 +49,5 @@ namespace sw
     private:
         PROPERTY( Category = "Light", DisplayName = "Radius", Min = 0.0, Tooltip = "Distance at which the light reaches zero", Units = m, Meta = "Shape=Sphere" )
         float32 _radius{ kDefaultRadius };
-        PROPERTY( Category = "Shadow", DisplayName = "Shadow Shape", Tooltip = "Light source size for soft shadows and contact shadow length" )
-        LightShadowSettings _shadowSettings{};
-        PROPERTY( Category = "Light", DisplayName = "Cookie Texture", Tooltip = "Octahedral texture multiplied into the light color; its center faces the light's local +Z" )
-        AssetRef<Texture2D> _cookieTexturePath;
-        PROPERTY( Category = "Shadow", DisplayName = "Cast Shadow", Tooltip = "Render this light into six cells of the shadow atlas" )
-        uint8                  _bCastShadow        : 1;
-        [[maybe_unused]] uint8 _reservedPointLight : 7;
     };
 } // namespace sw

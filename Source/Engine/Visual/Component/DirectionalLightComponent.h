@@ -6,8 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Visual/Component/LightComponent.h"
-#include "Engine/Visual/LightShadowSettings.h"
+#include "Engine/Visual/Component/ShadowCastingLightComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -87,7 +86,7 @@ namespace sw
      *       회전이 없는 루트면 기본 방향 그대로이고, 부모가 돌면 따라 돕니다.
      */
     REFLECT( Category = "Rendering 3D", DisplayName = "Directional Light", Tooltip = "Scene key light and shadow volume", Meta = "Icon=LightDirectional, IconColor=Light, Billboard" )
-    class SW_API DirectionalLightComponent : public LightComponent
+    class SW_API DirectionalLightComponent : public ShadowCastingLightComponent
     {
     public:
         REFLECT_BODY();
@@ -130,11 +129,6 @@ namespace sw
         /** @brief 그림자 카메라 거리를 설정합니다. */
         void setShadowDistance( float32 distance );
 
-        /** @brief 그림자를 드리우면 true 입니다. */
-        bool castsShadow() const override { return _bCastShadow == SW_TRUE; }
-        /** @brief 그림자 사용 여부를 설정합니다. */
-        void setCastShadow( bool bCastShadow );
-
         /** @brief 원근 카메라에 맞출 때 쓸 캐스케이드 수(1~4)입니다. 직교 카메라 · 고정 볼륨은 늘 하나입니다. */
         uint32 getShadowCascadeCount() const { return _shadowCascadeCount; }
         /** @brief 캐스케이드 수를 설정합니다(1~4 로 자릅니다). */
@@ -175,11 +169,6 @@ namespace sw
         /** @brief 그림자를 받는 높이 띠를 설정합니다. 두 값이 같으면 띠로 자르지 않습니다. */
         void setShadowReceiverHeightRange( float32 minHeight, float32 maxHeight );
 
-        /** @brief 그림자 모양 값(원천 크기 · 접촉 그림자 길이)입니다. 방향광은 늘 갖는다. */
-        const LightShadowSettings* findShadowSettings() const override { return &_shadowSettings; }
-        /** @brief 그림자 모양 값을 설정합니다. */
-        void setShadowSettings( const LightShadowSettings& settings );
-
     protected:
         /** @brief 방향(`_directionType.xyz`)을 씁니다. */
         void writeGPULightKindProperties( GPULight& outLight ) const override;
@@ -201,10 +190,5 @@ namespace sw
         uint32 _shadowCascadeCount{ 1 };
         PROPERTY( Category = "Shadow", DisplayName = "Distance Fade", Min = 0.0, Max = 1.0, Tooltip = "Fraction of the shadow view distance over which shadows fade out at its end (0 = hard cut)" )
         float32 _shadowFadeFraction{ 0.0f };
-        PROPERTY( Category = "Shadow", DisplayName = "Shadow Shape", Tooltip = "Light source size for soft shadows and contact shadow length" )
-        LightShadowSettings _shadowSettings{};
-        PROPERTY( Category = "Shadow", DisplayName = "Cast Shadow", Tooltip = "Render this light into the shadow map" )
-        uint8                  _bCastShadow   : 1;
-        [[maybe_unused]] uint8 _reservedLight : 7;
     };
 } // namespace sw

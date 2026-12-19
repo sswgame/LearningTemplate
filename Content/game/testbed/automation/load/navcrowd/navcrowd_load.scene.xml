@@ -52,7 +52,9 @@
 			<GameObject _schemaVersion="0" _name="NavLoad" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<NavCrowdSpawnerComponent _localID="17996514828739565035" _agentType="Humanoid" _agentCount="1000" _halfExtent="30" _wanderRadius="6" _maxSpeed="3.5" _seed="7" _probeInterval="4" />
+					<NavCrowdSpawnerComponent _localID="17996514828739565035" _agentType="Humanoid" _agentCount="1000" _maxSpeed="3.5">
+						<_wander _homeHalfExtent="30" _wanderRadius="6" _seed="7" _asyncPathInterval="4" />
+					</NavCrowdSpawnerComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

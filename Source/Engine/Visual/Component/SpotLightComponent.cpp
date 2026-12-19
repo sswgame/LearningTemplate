@@ -30,36 +30,15 @@ namespace sw
     } // namespace
 
     SpotLightComponent::SpotLightComponent()
-        : LightComponent( shaderslot::kLightTypeSpot, SpotLightComponentInternal::kDefaultColor, SpotLightComponentInternal::kDefaultIntensity )
+        : LocalShadowLightComponent( shaderslot::kLightTypeSpot, SpotLightComponentInternal::kDefaultColor, SpotLightComponentInternal::kDefaultIntensity )
         , _innerConeAngle{ Radians::fromRadians( SpotLightComponentInternal::kDefaultInnerCone ) }
         , _outerConeAngle{ Radians::fromRadians( SpotLightComponentInternal::kDefaultOuterCone ) }
-        , _bCastShadow{ SW_FALSE }
-        , _reservedSpotLight{ 0 }
     {
-    }
-
-    void SpotLightComponent::setShadowSettings( const LightShadowSettings& settings )
-    {
-        _shadowSettings = settings.makeClamped();
-        onPropertyChanged( hashed_string( "_shadowSettings" ) );
-    }
-
-    void SpotLightComponent::setCookieTexturePath( string_view path )
-    {
-        _cookieTexturePath = path;
-        onPropertyChanged( hashed_string( "_cookieTexturePath" ) );
-    }
-
-    void SpotLightComponent::setCastShadow( bool bCastShadow )
-    {
-        _bCastShadow = bCastShadow ? SW_TRUE : SW_FALSE;
-        onPropertyChanged( hashed_string( "_bCastShadow" ) );
     }
 
     void SpotLightComponent::setRadius( float32 radius )
     {
-        // 반경 0 은 셰이더에서 0 으로 나누는 자리다. 아주 작은 값으로 막는다.
-        _radius = MathUtil::max( radius, 0.01f );
+        _radius = MathUtil::max( radius, kMinRadius );
         onPropertyChanged( hashed_string( "_radius" ) );
     }
 

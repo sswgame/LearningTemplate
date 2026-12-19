@@ -46,6 +46,12 @@ namespace sw
 
         /** @brief 조명 채널 기본값(채널 0)입니다. 셰이더 `shaderslot::kLightingChannelDefaultMask` 와 같다(.cpp 의 static_assert — 이 헤더를 읽는 GameFramework 가드가 슬롯 헤더를 막는다). */
         static constexpr uint32 kLightingChannelDefaultMask = 0x1u;
+        /**
+         * @brief 반경을 가진 빛(점광 · 스폿 · 면광원)의 반경 하한(m)입니다. 0 은 셰이더 감쇠가 0 으로 나누는 자리다.
+         * @details 셰이더의 나눗셈 하한(`kLightFalloffEpsilon`, 1e-4)과 다른 편집 하한이다. 반경 칸은 기즈모 Meta · 기본값 · 툴팁이 종류마다 달라 파생에 있고,
+         *          그림자 바탕(`ShadowCastingLightComponent`)과 묶음이 엇갈려(방향광 · 점광 · 스폿 대 점광 · 스폿 · 면광원) 다중 상속 없이는 바탕 하나로 모을 수 없어 하한만 여기 둔다.
+         */
+        static constexpr float32 kMinRadius = 0.01f;
 
         /** @brief 기본 소멸자입니다. */
         ~LightComponent() override = default;

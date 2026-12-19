@@ -35,15 +35,14 @@
 #include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/PredictedPawnReplicator.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
+#include "Game/Framework/Runtime/Character/Movement/PawnFloorPlacement.h"
 #include "Game/Samples/Hub/HubNetIDs.h"
+#include "Game/Samples/Hub/HubPawnNetSession.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 
@@ -190,9 +189,9 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        bool   isActive() const { return _role != NetSessionRole::None; }
-        bool   isServer() const { return _role == NetSessionRole::Server; }
-        bool   isClient() const { return _role == NetSessionRole::Client; }
+        bool   isActive() const { return _session.getRole() != NetSessionRole::None; }
+        bool   isServer() const { return _session.isServer(); }
+        bool   isClient() const { return _session.isClient(); }
         uint32 getCorrectionCount() const { return _predictedPawn.getCorrectionCount(); }
 
         /**
@@ -222,23 +221,19 @@ namespace sw
         uint32 getRemotePawnCount() const { return static_cast<uint32>( _remotePawnTable.getCount() ); }
         /** @brief 자기 몸이 디딘 움직이는 바닥의 번호입니다(클라이언트, 0 이면 없다). */
         FUNCTION( Watch = "Shooter.FloorNumber", Tooltip = "Number of the moving floor the own body stands on (0 none)" )
-        int32 getFloorNumber() const { return static_cast<int32>( _floorNumber ); }
-        /** @brief 그 바닥 기준의 자기 몸 자리입니다(`getFloorNumber` 가 0 이면 뜻이 없다). */
-        const float3& getFloorLocalPosition() const { return _floorLocalPosition; }
+        int32 getFloorNumber() const { return _floor.getNumber(); }
         /** @brief 움직이는 바닥 위에 보이는 첫 남의 몸이 디딘 바닥의 번호입니다(0 이면 없다). */
         FUNCTION( Watch = "Shooter.RemoteFloorNumber", Tooltip = "Number of the moving floor another player is shown standing on (0 none)" )
-        int32 getRemoteFloorNumber() const;
-        /** @brief 그 남의 몸을 그린 자리입니다(바닥 기준). */
-        float3 getRemoteFloorLocalPosition() const;
+        int32 getRemoteFloorNumber() const { return findRemoteFloor().getNumber(); }
         // 바닥 기준 자리의 감시 값입니다. 두 클라이언트 시나리오가 `<Record>` 로 남기고 `Scripts login-connect-session match` 가 견준다. 바닥 위가 아니면 값이 없다.
         FUNCTION( Watch = "Shooter.FloorX", Tooltip = "Own body's X on the moving floor it stands on (floor space; no value off the floor)" )
-        optional<float32> findFloorX() const { return _floorNumber != 0 ? optional<float32>( _floorLocalPosition._x ) : nullopt; }
+        optional<float32> findFloorX() const { return _floor.findX(); }
         FUNCTION( Watch = "Shooter.FloorZ", Tooltip = "Own body's Z on the moving floor it stands on (floor space; no value off the floor)" )
-        optional<float32> findFloorZ() const { return _floorNumber != 0 ? optional<float32>( _floorLocalPosition._z ) : nullopt; }
+        optional<float32> findFloorZ() const { return _floor.findZ(); }
         FUNCTION( Watch = "Shooter.RemoteFloorX", Tooltip = "Another player's shown X on the moving floor (floor space; no value off the floor)" )
-        optional<float32> findRemoteFloorX() const { return getRemoteFloorNumber() != 0 ? optional<float32>( getRemoteFloorLocalPosition()._x ) : nullopt; }
+        optional<float32> findRemoteFloorX() const { return findRemoteFloor().findX(); }
         FUNCTION( Watch = "Shooter.RemoteFloorZ", Tooltip = "Another player's shown Z on the moving floor (floor space; no value off the floor)" )
-        optional<float32> findRemoteFloorZ() const { return getRemoteFloorNumber() != 0 ? optional<float32>( getRemoteFloorLocalPosition()._z ) : nullopt; }
+        optional<float32> findRemoteFloorZ() const { return findRemoteFloor().findZ(); }
         /** @brief @p from 에서 가장 가까운 남의 몸의 발입니다(클라이언트). 보이는 남이 없으면 비어 있습니다. */
         optional<AbsolutePosition> findNearestRemotePawn( const AbsolutePosition& from ) const;
         /** @brief 입력 틱 @p commandTick 의 예측 스윕이 맞힌 적을 다음 입력에 실어 서버로 주장합니다(클라이언트, 틱 뒤). */
@@ -258,7 +253,7 @@ namespace sw
         /** @brief 마지막 판정이 되감은 서버 틱 수입니다(서버). 클라이언트의 보간 지연 + 왕복 지연만큼입니다. */
         float64 getLastRewindTicks() const { return _lastRewindTicks; }
 
-        /** @brief 두 상태가 같다고 볼 만큼 가까운가입니다(재조정 판정 — 자리 `_reconcileTolerance` 안, 땅 여부가 같음). */
+        /** @brief 두 상태가 같다고 볼 만큼 가까운가입니다(재조정 판정 — 자리 `HubPawnNetSettings::_reconcileTolerance` 안, 땅 여부가 같음). */
         bool isClose( const ShooterMoveState& left, const ShooterMoveState& right ) const;
 
     private:
@@ -285,17 +280,16 @@ namespace sw
         /** @brief 클라이언트 — 남의 몸 모습 하나입니다. */
         struct RemotePawn
         {
-            GameObjectHandle _object{};
-            AbsolutePosition _position{};
-            float3           _floorLocalPosition{}; ///< 바닥 기준으로 그린 자리(`_floorNumber` 일 때)
-            uint32           _netObjectID{ 0 };
-            uint8            _floorNumber{ 0 }; ///< 디딘 움직이는 바닥의 번호(0 이면 없다)
-            uint8            _weaponIndex{ 0 };
-            uint8            _bArmed{ SW_FALSE }; ///< 몸의 손에 무기 아이템을 쥐였다
+            GameObjectHandle   _object{};
+            AbsolutePosition   _position{};
+            PawnFloorPlacement _floor{}; ///< 그린 자리가 디딘 바닥과 그 바닥 기준 자리
+            uint32             _netObjectID{ 0 };
+            uint8              _weaponIndex{ 0 };
+            uint8              _bArmed{ SW_FALSE }; ///< 몸의 손에 무기 아이템을 쥐였다
         };
 
-        /** @brief 움직이는 바닥 위에 보이는 첫 남의 몸입니다. 없으면 nullptr 입니다. */
-        const RemotePawn* findRemoteRider() const;
+        /** @brief 움직이는 바닥 위에 보이는 첫 남의 몸의 바닥 자리입니다. 없으면 바닥 밖입니다. */
+        PawnFloorPlacement findRemoteFloor() const { return PawnFloorPlacement::findFirstRider( _remotePawnTable.getEntries() ); }
 
         /** @brief 의도 하나로 몸을 한 걸음 옮깁니다(서버). 디딘 바닥은 @p fromFloorTick(앞 명령의 바닥 틱) 자세에서 @p floorTick 자세로 싣습니다. */
         void stepMovement( ShooterBodyMovementComponent& movement, const ShooterGameModeComponent& gameMode, int64 fromFloorTick, int64 floorTick, const ControlIntent& intent );
@@ -324,7 +318,7 @@ namespace sw
         /** @brief 판을 두는 자리입니다 — 연결이 조종하거나, 아무도 없는 서버의 씬 몸이다. */
         bool isPlaying( const ServerPawn& pawn ) const;
         /** @brief 고정 틱 길이를 float 초로 읽습니다 — 이동 시뮬레이션 · 예측 · 바닥 시각은 float 걸음을 받는다. */
-        float32 getTickDeltaTime() const { return _netTickInterval.toSecondsFloat32(); }
+        float32 getTickDeltaTime() const { return _net.getTickDeltaTime(); }
         /** @brief 바닥 틱 @p floorTick 의 바닥 시계 시각(초 — 시간 위치)입니다 — 서버 · 예측 · 랙 보정이 같은 식으로 바닥 자세를 묻는다. */
         float64           computeFloorTime( int64 floorTick ) const { return TickedFloorOffset::toSeconds( static_cast<float64>( floorTick ), _stride ); }
         uint32            makePawnNetObjectID( const ServerPawn& pawn ) const { return kPawnNetObjectID + static_cast<uint32>( &pawn - _listServerPawn.data() ); }
@@ -364,32 +358,15 @@ namespace sw
         optional<int64> findDisplayFloorTick() const;
 
     private:
-        PROPERTY( Category = "Network", DisplayName = "Tick Interval", Min = 0.001, Tooltip = "Fixed step of the networked movement; server simulation and client prediction use the same step", Units = s )
-        Duration _netTickInterval;
-        PROPERTY( Category = "Network", DisplayName = "Smoothing Half Life", Min = 0.001, Tooltip = "Time for half of a prediction correction to fade out on screen", Units = s )
-        Duration _smoothingHalfLife;
-        PROPERTY( Category = "Network", DisplayName = "Smoothing Snap Distance", Min = 0.001, Units = m, Tooltip = "Corrections larger than this are applied at once instead of fading (teleport)" )
-        float32 _smoothingSnapDistance{ 2.0f };
-        PROPERTY( Category = "Network", DisplayName = "Reconcile Tolerance", Min = 0.0, Units = m, Tooltip = "Predicted and server positions closer than this count as the same" )
-        float32 _reconcileTolerance{ 0.01f };
-        PROPERTY( Category = "Network", DisplayName = "Interest Cell Size", Min = 0.001, Units = m, Tooltip = "Cell size of the server's interest grid" )
-        float32 _interestCellSize{ 16.0f };
-        PROPERTY( Category = "Network", DisplayName = "Interest Enter Radius", Min = 0.0, Units = m, Tooltip = "Entities inside this radius of a client's pawn start replicating to it" )
-        float32 _interestEnterRadius{ 60.0f };
-        PROPERTY( Category = "Network", DisplayName = "Interest Leave Radius", Min = 0.0, Units = m, Tooltip = "Entities stop replicating once outside this radius (not smaller than the enter radius)" )
-        float32 _interestLeaveRadius{ 70.0f };
+        PROPERTY( Category = "Network", DisplayName = "Replication", Tooltip = "Fixed step, correction smoothing and interest area of the pawn replication" )
+        HubPawnNetSettings _net;
         PROPERTY( Category = "Network", DisplayName = "Guest Spawns", Units = m, Tooltip = "Feet position of each further player of a server; the scene body is the first seat, so the server seats one more than this list" )
         vector<float3> _listGuestSpawn{};
         PROPERTY( Category = "Network", DisplayName = "Pawn Hit Height", Min = 0.001, Units = m, Tooltip = "Top of a player's hit capsule above the feet (server rewind)" )
         float32 _pawnHitHeight{ 1.8f };
 
         PROPERTY( Transient )
-        ReplicationServer _server;
-        PROPERTY( Transient )
-        ReplicationClient _client;
-        PROPERTY( Transient )
-        InterestReplicationPolicy _interest;
-        Subscription              _routerSubscription; ///< 세션 라우터에 단 `_server` 또는 `_client` 의 등록(처리기보다 뒤에 선언 — 먼저 풀린다)
+        HubPawnNetSession _session;
         PROPERTY( Transient )
         PredictedPawnReplicator<ShooterMoveState, ControlIntent> _predictedPawn; ///< 클라이언트 — 자기 몸의 고정 틱 · 발동 · 예측 · 보정
         PROPERTY( Transient )
@@ -433,17 +410,13 @@ namespace sw
         PROPERTY( Transient )
         uint32 _rejectedClaimCount; ///< 서버 — 거절한 주장 수
         PROPERTY( Transient )
-        float3 _floorLocalPosition; ///< 클라이언트 — 디딘 바닥 기준의 자리
+        PawnFloorPlacement _floor; ///< 클라이언트 — 자기 몸이 디딘 바닥과 그 바닥 기준 자리
         PROPERTY( Transient )
         int32 _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
         PROPERTY( Transient )
         int32 _pendingStepCount; ///< 클라이언트 — 이번 프레임 틱 뒤에 돌 입력 틱 수
         PROPERTY( Transient )
-        NetSessionRole _role;
-        PROPERTY( Transient )
         uint8 _bFloorTickKnown;
-        PROPERTY( Transient )
-        uint8 _floorNumber; ///< 클라이언트 — 디딘 바닥의 번호
         PROPERTY( Transient )
         uint8                  _bSeatsReported : 1; ///< 서버 — 자리 수를 매칭에 알렸다
         [[maybe_unused]] uint8 _reserved       : 7;

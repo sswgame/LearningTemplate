@@ -45,47 +45,40 @@ namespace sw
 {
     NavWanderComponent::NavWanderComponent()
         : _random{}
-        , _pSceneNavigation{ nullptr }
-        , _probe{}
-        , _cancelCheck{}
+        , _asyncPathTest{}
         , _retargetCount{ 0 }
         , _arrivalCount{ 0 }
-        , _probeResultCount{ 0 }
+        , _asyncPathResultCount{ 0 }
     {
     }
 
-    void NavWanderComponent::setWander( const float3& homeCenter, float32 homeHalfExtent, float32 wanderRadius, uint32 seed, uint32 probeInterval )
+    void NavWanderComponent::setWander( const float3& homeCenter, const NavWanderSettings& settings )
     {
-        _homeCenter     = homeCenter;
-        _homeHalfExtent = homeHalfExtent;
-        _wanderRadius   = wanderRadius;
-        _seed           = seed;
-        _probeInterval  = probeInterval;
+        _homeCenter = homeCenter;
+        _wander     = settings;
     }
 
     void NavWanderComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _pSceneNavigation = &manager.getSubsystem<SceneNavigationSubsystem>();
+        _asyncPathTest.setNavigation( &manager.getSubsystem<SceneNavigationSubsystem>() );
     }
 
     void NavWanderComponent::onUnregister( GameObjectManager& manager )
     {
-        _pSceneNavigation = nullptr;
+        _asyncPathTest.setNavigation( nullptr );
         Component::onUnregister( manager );
     }
 
     void NavWanderComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _random.setSeed( DeterministicRandom32::deriveSeed( _seed, NavWanderInternal::kWanderSalt ) );
+        _random.setSeed( DeterministicRandom32::deriveSeed( _wander._seed, NavWanderInternal::kWanderSalt ) );
     }
 
     void NavWanderComponent::onEndPlay()
     {
-        // 요청자가 사라진다 — 줄에 남은 질의를 버린다(언리얼 `AbortAsyncFindPathRequest`). 씬의 내비게이션보다 먼저 놓는다.
-        _probe.cancel();
-        _cancelCheck.cancel();
+        _asyncPathTest.cancel();
         Component::onEndPlay();
     }
 
@@ -93,9 +86,11 @@ namespace sw
     {
         Component::onTick( context );
         NavMeshAgentComponent* pAgent = findSiblingComponent<NavMeshAgentComponent>();
-        if ( pAgent == nullptr || _pSceneNavigation == nullptr )
+        if ( pAgent == nullptr || _asyncPathTest.hasNavigation() == false )
             return;
-        collectProbeResults();
+        NavPath path;
+        if ( _asyncPathTest.takeResult( path ) == PathRequestState::Ready )
+            ++_asyncPathResultCount;
         const NavMoveStatus status = pAgent->getMoveStatus();
         if ( status == NavMoveStatus::Moving )
             return;
@@ -104,43 +99,29 @@ namespace sw
         retarget( *pAgent );
     }
 
-    void NavWanderComponent::collectProbeResults()
-    {
-        _cancelCheck.update( *_pSceneNavigation );
-        if ( _probe.isValid() == false )
-            return;
-        NavPath                path;
-        const PathRequestState state = _pSceneNavigation->takePathResult( _probe, path );
-        if ( state == PathRequestState::Ready )
-            ++_probeResultCount;
-    }
-
     void NavWanderComponent::retarget( NavMeshAgentComponent& agent )
     {
         const float3  from    = agent.getAgentPosition();
         const float3  home    = getOwner()->getManager()->getWorldOrigin().toLocal( _homeCenter ); // 데이터가 적은 절대 자리다
-        const float32 minX    = home._x - _homeHalfExtent;
-        const float32 maxX    = home._x + _homeHalfExtent;
-        const float32 minZ    = home._z - _homeHalfExtent;
-        const float32 maxZ    = home._z + _homeHalfExtent;
-        const float32 offsetX = _random.nextRange( -_wanderRadius, _wanderRadius );
-        const float32 offsetZ = _random.nextRange( -_wanderRadius, _wanderRadius );
+        const float32 minX    = home._x - _wander._homeHalfExtent;
+        const float32 maxX    = home._x + _wander._homeHalfExtent;
+        const float32 minZ    = home._z - _wander._homeHalfExtent;
+        const float32 maxZ    = home._z + _wander._homeHalfExtent;
+        const float32 offsetX = _random.nextRange( -_wander._wanderRadius, _wander._wanderRadius );
+        const float32 offsetZ = _random.nextRange( -_wander._wanderRadius, _wander._wanderRadius );
         const float3  destination{ MathUtil::clamp( from._x + offsetX, minX, maxX ), from._y, MathUtil::clamp( from._z + offsetZ, minZ, maxZ ) };
         agent.setDestination( destination );
         ++_retargetCount;
-        const bool bProbeDue = _probeInterval > 0 && ( _retargetCount % _probeInterval ) == 0 && _probe.isValid() == false;
-        if ( bProbeDue == false )
-            return;
-        _probe = _pSceneNavigation->requestPath( agent.getAgentType(), from, destination );
-        // 버리기 시험은 하나 걸러 낸다.
-        if ( ( ( _retargetCount / _probeInterval ) % 2u ) == 0 )
-            _cancelCheck.request( *_pSceneNavigation, agent.getAgentType(), from, destination );
+        const uint32 interval      = _wander._asyncPathInterval;
+        const bool   bAsyncPathDue = interval > 0 && ( _retargetCount % interval ) == 0 && _asyncPathTest.isWaiting() == false;
+        if ( bAsyncPathDue )
+            _asyncPathTest.request( agent.getAgentType(), from, destination );
     }
 
     SW_AUTOMATION_WATCH( testbedNavWanderArrivals, "TestbedNav.WanderArrivals", "Destinations the wandering navmesh agents reached so far (all wanderers)",
                          &NavWanderInternal::sumWanderers<&NavWanderComponent::getArrivalCount>, Simulation );
-    SW_AUTOMATION_WATCH( testbedNavWanderProbeResults, "TestbedNav.WanderProbeResults", "Async path queries the wanderers received a result for (all wanderers)",
-                         &NavWanderInternal::sumWanderers<&NavWanderComponent::getProbeResultCount>, Simulation );
+    SW_AUTOMATION_WATCH( testbedNavWanderAsyncPathResults, "TestbedNav.WanderAsyncPathResults", "Async path queries the wanderers received a result for (all wanderers)",
+                         &NavWanderInternal::sumWanderers<&NavWanderComponent::getAsyncPathResultCount>, Simulation );
     SW_AUTOMATION_WATCH( testbedNavWanderCancelLeaks, "TestbedNav.WanderCancelLeaks", "Cancelled async path queries that still delivered a result (must stay 0)",
                          &NavWanderInternal::sumWanderers<&NavWanderComponent::getCancelLeakCount>, Simulation );
 } // namespace sw

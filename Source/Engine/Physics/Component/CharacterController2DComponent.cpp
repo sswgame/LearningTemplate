@@ -14,9 +14,7 @@
 namespace sw
 {
     CharacterController2DComponent::CharacterController2DComponent()
-        : PhysicsComponent{ PhysicsComponentPhase::Character }
-        , _maxSlopeAngle{ Radians::fromRadians( MathUtil::kHalfPi * 0.5f ) }
-        , _character{}
+        : CharacterControllerBaseComponent{}
         , _state{}
         , _commandSlot{ this }
         , _previousPosition{}
@@ -77,12 +75,6 @@ namespace sw
     void CharacterController2DComponent::setHalfHeight( float32 halfHeight )
     {
         _halfHeight = halfHeight;
-        requestRebuild();
-    }
-
-    void CharacterController2DComponent::setMaxSlopeAngle( float32 angle )
-    {
-        _maxSlopeAngle = Radians::fromRadians( angle );
         requestRebuild();
     }
 

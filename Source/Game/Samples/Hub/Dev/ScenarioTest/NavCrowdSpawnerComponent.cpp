@@ -41,16 +41,10 @@ namespace sw
         hashed_string _agentType{};
         PROPERTY( Category = "Crowd", Min = 0, Tooltip = "How many wandering agents to spawn" )
         uint32 _agentCount{ 0 };
-        PROPERTY( Category = "Crowd", Min = 0.0, Tooltip = "Half size of the box the agents spawn and wander in, around this object", Units = m )
-        float32 _halfExtent{ 20.0f };
-        PROPERTY( Category = "Crowd", Min = 0.0, Tooltip = "Farthest a new destination lies from an agent", Units = m )
-        float32 _wanderRadius{ 6.0f };
         PROPERTY( Category = "Crowd", Min = 0.0, Tooltip = "Top speed of each agent", Units = "m/s" )
         float32 _maxSpeed{ 3.5f };
-        PROPERTY( Category = "Crowd", Tooltip = "Seed of the destination sequences (agent index is mixed in)" )
-        uint32 _seed{ 1 };
-        PROPERTY( Category = "Crowd", Tooltip = "Every Nth new destination of an agent also asks an async path query (0 = never)" )
-        uint32 _probeInterval{ 4 };
+        PROPERTY( Category = "Crowd", DisplayName = "Wander", Tooltip = "Wander settings of every agent; the home box is centred on this object" )
+        NavWanderSettings _wander;
     };
 
     NavCrowdSpawnerComponent::NavCrowdSpawnerComponent()
@@ -71,7 +65,7 @@ namespace sw
     {
         const SceneComponent* pScene = getOwner()->getPrimarySceneComponent();
         const float3          center = pScene != nullptr ? pScene->getWorldPosition() : float3{};
-        const CrowdGridLayout grid( _agentCount, _halfExtent );
+        const CrowdGridLayout grid( _agentCount, _wander._homeHalfExtent );
         for ( uint32 index = 0; index < _agentCount; ++index )
         {
             GameObject* pObject = manager.createGameObject( hashed_string( "NavWanderer" ) );
@@ -87,7 +81,9 @@ namespace sw
             pAgent->setAgentType( _agentType );
             pAgent->setMaxSpeed( _maxSpeed );
             pAgent->setDriveMode( NavAgentDriveMode::Transform );
-            pWander->setWander( center, _halfExtent, _wanderRadius, DeterministicRandom32::deriveSeed( _seed, index ), _probeInterval );
+            NavWanderSettings agentWander = _wander;
+            agentWander._seed             = DeterministicRandom32::deriveSeed( _wander._seed, index );
+            pWander->setWander( center, agentWander );
         }
     }
 } // namespace sw

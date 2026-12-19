@@ -78,8 +78,7 @@ namespace sw
         , _clipSource{ *this }
         , _playable{}
         , _graphPlayer{}
-        , _listFiredNotify{}
-        , _pNotifyListener{ nullptr }
+        , _notifyDispatch{}
         , _lodClient{ *this }
         , _pRangeClip{ nullptr }
         , _pAnimationSystem{ nullptr }
@@ -165,21 +164,16 @@ namespace sw
             (void)configurePlayable( _currentAnimation );
 
         // 시간 · 반복 · 끝 · "끝나면 다음" 은 상태 기계가 한다(스켈레탈 애니메이터와 같은 `AnimationGraphPlayer`).
-        _listFiredNotify.clear();
-        _graphPlayer.update( context.getDeltaTime().count(), nullptr, _pNotifyListener != nullptr ? &_listFiredNotify : nullptr );
+        vector<AnimationFiredNotify>* const pListFired = _notifyDispatch.beginFrame();
+        const bool                          bListening = _notifyDispatch.getListener() != nullptr;
+        _graphPlayer.update( context.getDeltaTime().count(), nullptr, bListening ? pListFired : nullptr );
         syncStateFromPlayer();
-        if ( _pNotifyListener != nullptr )
+        if ( bListening )
         {
             // 워커다 — 받는 쪽(알림 디스패치)이 베껴 두고 틱 뒤 게임 스레드에서 처리한다.
             const IAnimationPlayable* const arrActive[1] = { &_playable };
-            AnimationNotifyFrame            frame{};
-            frame._listFired          = vector_reference<const AnimationFiredNotify>{ _listFiredNotify.data(), _listFiredNotify.size() };
-            frame._listActivePlayable = vector_reference<const IAnimationPlayable* const>{ arrActive, 1 };
-            frame._deltaSeconds       = context.getDeltaTime().count();
-            frame._bFromTick          = SW_TRUE;
-            frame._bRestarted         = _bRangeChanged;
-            _bRangeChanged            = SW_FALSE;
-            _pNotifyListener->onAnimationNotifiesFired( frame );
+            _notifyDispatch.dispatch( vector_reference<const IAnimationPlayable* const>{ arrActive, 1 }, context.getDeltaTime().count(), true, _bRangeChanged == SW_TRUE );
+            _bRangeChanged = SW_FALSE;
         }
 
         const AnimationPlayer& player        = _graphPlayer.getPlayer();

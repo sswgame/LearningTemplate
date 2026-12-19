@@ -22,9 +22,7 @@
 namespace sw
 {
     CharacterControllerComponent::CharacterControllerComponent()
-        : PhysicsComponent{ PhysicsComponentPhase::Character }
-        , _maxSlopeAngle{ Radians::fromRadians( MathUtil::kHalfPi * 0.5f ) }
-        , _character{}
+        : CharacterControllerBaseComponent{}
         , _state{}
         , _commandSlot{ this }
         , _frameRootMotionVelocity{}
@@ -49,9 +47,7 @@ namespace sw
         , _bInnerBody{ SW_TRUE }
         , _bGrounded{ SW_FALSE }
         , _reserved{ 0 }
-        , _suspendCount{ 0 }
-        , _suspensionIDAllocator{}
-        , _suspensionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CharacterControllerComponent::releaseSuspension, this ) }
+        , _suspensionCounter{}
     {
     }
 
@@ -122,17 +118,6 @@ namespace sw
         } );
     }
 
-    Subscription CharacterControllerComponent::suspend()
-    {
-        _suspendCount.fetch_add( 1, std::memory_order_relaxed );
-        return _suspensionSubscriptions.issue( _suspensionIDAllocator.allocate() );
-    }
-
-    void CharacterControllerComponent::releaseSuspension( uint64 /*suspensionID*/ )
-    {
-        _suspendCount.fetch_sub( 1, std::memory_order_relaxed );
-    }
-
     void CharacterControllerComponent::discardPendingCommands()
     {
         _commandSlot.edit( []( CharacterCommand3D& command )
@@ -172,12 +157,6 @@ namespace sw
     void CharacterControllerComponent::setStepHeight( float32 stepHeight )
     {
         _stepHeight = stepHeight;
-        requestRebuild();
-    }
-
-    void CharacterControllerComponent::setMaxSlopeAngle( float32 angle )
-    {
-        _maxSlopeAngle = Radians::fromRadians( angle );
         requestRebuild();
     }
 

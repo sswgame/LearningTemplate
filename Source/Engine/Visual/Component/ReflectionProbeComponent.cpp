@@ -17,7 +17,6 @@ namespace sw
 {
     ReflectionProbeComponent::ReflectionProbeComponent()
         : _probeData{}
-        , _probeDataRevision{ 0 }
     {
     }
 
@@ -46,12 +45,13 @@ namespace sw
 
     const ReflectionProbeAsset* ReflectionProbeComponent::findProbeData() const
     {
-        if ( _probeData._listTexel.empty() )
+        const ReflectionProbeAsset& data = _probeData.get();
+        if ( data._listTexel.empty() )
             return nullptr;
         // 프로브를 옮기고 다시 베이크하지 않았으면 옛 자리의 반사다 — 쓰지 않는다.
-        if ( matchesCapturePosition( _probeData ) == false )
+        if ( matchesCapturePosition( data ) == false )
             return nullptr;
-        return &_probeData;
+        return &data;
     }
 
     bool ReflectionProbeComponent::applyProbeData( ReflectionProbeAsset&& data, string_view path )
@@ -64,9 +64,8 @@ namespace sw
                              valid.has_value() ? string_view{ "captured at another position" } : valid.error().message() );
             return false;
         }
-        _probeData     = std::move( data );
+        _probeData.assign( std::move( data ) );
         _probeDataPath = path;
-        ++_probeDataRevision;
         return true;
     }
 
@@ -85,26 +84,14 @@ namespace sw
 
     void ReflectionProbeComponent::reloadProbeData()
     {
-        // 아래의 읽기 · 비우기가 모두 데이터를 바꾼다 — 갈래마다 올리지 않고 들어올 때 한 번 올린다.
-        ++_probeDataRevision;
-        _probeData.clear();
-        if ( _probeDataPath.empty() )
-            return;
-        const expected<void> loaded = _probeData.loadFromAsset( _probeDataPath.id() );
+        const expected<void> loaded = _probeData.reload( _probeDataPath );
         if ( loaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ReflectionProbe.ReflectionProbeDataCould", "Reflection probe data '%#' could not be loaded (%#) - the probe gives no reflection until it is baked again", _probeDataPath.c_str(),
                              loaded.error() );
             return;
         }
-        const expected<void> valid = ValidationContext::validateToExpected( _probeData, {} );
-        if ( valid.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "ReflectionProbe.ReflectionProbeDataBroken", "Reflection probe data '%#' is broken (%#) - bake the probe again", _probeDataPath.c_str(), valid.error() );
-            _probeData.clear();
-            return;
-        }
-        if ( matchesCapturePosition( _probeData ) == false )
+        if ( _probeDataPath.empty() == false && matchesCapturePosition( _probeData.get() ) == false )
             SW_LOG_ERROR_ID( "ReflectionProbe.ReflectionProbeDataCaptured", "Reflection probe data '%#' was captured at another position - bake the probe again", _probeDataPath.c_str() );
     }
 } // namespace sw

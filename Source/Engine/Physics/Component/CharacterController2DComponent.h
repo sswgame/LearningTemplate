@@ -6,12 +6,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
-#include "Core/Math/Radians.h"
-#include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/PhysicsBodyType.h"
-#include "Engine/Physics/PhysicsFieldSample.h"
+#include "Engine/Physics/Component/CharacterControllerBaseComponent.h"
 #include "Engine/Physics/Scene/PhysicsCommandSlot.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -34,7 +30,7 @@ namespace sw
      *          이동 요청은 어느 틱에서든 부를 수 있습니다(다음 물리 프레임에 든다).
      */
     REFLECT( Category = "Physics 2D", DisplayName = "Character Controller 2D", Tooltip = "2D capsule mover: slides on walls, blocked by steep slopes", Meta = "Icon=Character" )
-    class SW_API CharacterController2DComponent : public PhysicsComponent
+    class SW_API CharacterController2DComponent : public CharacterControllerBaseComponent
     {
     public:
         REFLECT_BODY();
@@ -52,8 +48,6 @@ namespace sw
         void launch( const float2& velocity );
         /** @brief 이번 물리 프레임은 사다리를 이 속도(미터/초)로 오릅니다. 중력을 쓰지 않고 이동 방식이 `Climbing` 이 됩니다(3D `CharacterControllerComponent::applyClimbVelocity` 와 같은 계약 — 프레임마다 다시 부르고 점프가 이긴다). */
         void applyClimbVelocity( const float2& velocity );
-        /** @brief 지난 스텝의 이동 방식입니다(걷기 · 낙하 · 오르기). */
-        CharacterMovementMode getMovementMode() const { return _movementMode; }
         /** @brief 마지막 스텝에 바닥을 딛고 있었는지입니다. */
         bool isGrounded() const { return _bGrounded; }
         /** @brief 마지막 스텝의 바닥 법선입니다. */
@@ -62,8 +56,6 @@ namespace sw
         float2 getVelocity() const { return _state._velocity; }
         /** @brief 마지막 스텝 뒤의 발 자리입니다(보간 전). */
         float2 getSimulatedPosition() const { return _state._position; }
-        /** @brief 캐릭터 핸들입니다(시작 전이면 무효). */
-        PhysicsCharacterHandle getCharacterHandle() const { return _character; }
         /** @brief 마지막 스텝의 이동 결과 전부입니다(이동 디버거가 읽는다). */
         const PhysicsCharacterState2D& getCharacterState() const { return _state; }
         /** @brief 조종이 요청한 수평 속도(`setMoveVelocity`)입니다 — "요청 → 실제" 를 비교한다. 아무 스레드에서 읽어도 된다. */
@@ -77,8 +69,6 @@ namespace sw
         void               setRadius( float32 radius );
         float32            getHalfHeight() const { return _halfHeight; }
         void               setHalfHeight( float32 halfHeight );
-        float32            getMaxSlopeAngle() const { return _maxSlopeAngle.radians(); }
-        void               setMaxSlopeAngle( float32 angle );
 
     protected:
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
@@ -97,22 +87,9 @@ namespace sw
         float32 _radius{ 0.3f };
         PROPERTY( Category = "Character", Min = 0.0, Tooltip = "Half the cylinder part; height = 2 * (half height + radius)", Units = m )
         float32 _halfHeight{ 0.4f };
-        PROPERTY( Category = "Character", Min = 0.0, Max = 89.95, Tooltip = "Steepest walkable floor" )
-        Radians _maxSlopeAngle;
-        PROPERTY( Category = "Character", Tooltip = "Multiplier on scene gravity (0 floats)" )
-        float32 _gravityScale{ 1.0f };
-        PROPERTY( DefaultName, Category = "Character", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
-        hashed_string _layer{ "Character" };
-        // 이어받는 운동 상태 — 상태 칸이라 스냅샷 복원 · 상태 해시가 싣는다(3D 컨트롤러와 같다).
-        PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: vertical speed" )
-        float32 _verticalSpeed{ 0.0f };
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: horizontal velocity kept in the air" )
         float32 _airVelocity{ 0.0f }; ///< 발사 · 떠난 바닥이 실어 나르던 수평 속도 — 땅에 다시 닿으면 0
-        PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: movement mode of the last step" )
-        CharacterMovementMode _movementMode{ CharacterMovementMode::Walking };
 
-        PROPERTY( Transient )
-        PhysicsCharacterHandle _character;
         PROPERTY( Transient )
         PhysicsCharacterState2D                _state;
         PhysicsCommandSlot<CharacterCommand2D> _commandSlot; ///< 입력 칸 — 이동 요청 · 점프 대기(`PhysicsPoseStorageSubsystem::getCommandPool`)

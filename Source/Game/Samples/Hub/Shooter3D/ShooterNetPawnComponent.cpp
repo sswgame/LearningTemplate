@@ -122,12 +122,7 @@ namespace sw
 namespace sw
 {
     ShooterNetPawnComponent::ShooterNetPawnComponent()
-        : _netTickInterval{ Duration::fromSeconds( 1.0 / 30.0 ) }
-        , _smoothingHalfLife{ Duration::fromMilliseconds( 50 ) }
-        , _server{}
-        , _client{ kSnapshotTypes }
-        , _interest{}
-        , _routerSubscription{}
+        : _session{ kSnapshotTypes }
         , _predictedPawn{}
         , _bytesScratch{}
         , _listClaim{}
@@ -149,12 +144,10 @@ namespace sw
         , _sentClaimCount{ 0 }
         , _confirmedClaimCount{ 0 }
         , _rejectedClaimCount{ 0 }
-        , _floorLocalPosition{}
+        , _floor{}
         , _floorTickOffset{ 0 }
         , _pendingStepCount{ 0 }
-        , _role{ NetSessionRole::None }
         , _bFloorTickKnown{ SW_FALSE }
-        , _floorNumber{ 0 }
         , _bSeatsReported{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -165,7 +158,7 @@ namespace sw
     void ShooterNetPawnComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _role = NetSessionRole::None;
+        _session.stop();
         // 넷 링크는 이 컴포넌트의 월드(오브젝트 매니저)에 올라 있다 — 전역 세션을 찾지 않는다. 한 프로세스에 월드가 여럿이어도(가상 서버 하니스) 각자 자기 링크를 본다.
         const NetLinkValue*           pLink      = SceneNetLinkSubsystem::findBoundFor( *this );
         ShooterBodyMovementComponent* pMovement  = findMovement();
@@ -173,7 +166,7 @@ namespace sw
         if ( bNoSession )
             return; // 혼자 하는 게임 — 몸 이동은 프레임마다 예전 길로 돈다
         const NetLinkValue&    link   = *pLink;
-        const optional<uint32> stride = NetClock::computeStride( _netTickInterval );
+        const optional<uint32> stride = NetClock::computeStride( _net._netTickInterval );
         if ( stride.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShooterNetPawn.TickIntervalNotMultiple", "Shooter net pawn: tick interval %# s is not a multiple of the server tick (%# s) - the networked movement stays off", getTickDeltaTime(), NetClock::kTickStep );
@@ -181,33 +174,24 @@ namespace sw
         }
         _stride = *stride;
 
-        PredictionSmootherDesc smoothing;
-        smoothing._halfLife     = _smoothingHalfLife;
-        smoothing._snapDistance = _smoothingSnapDistance;
-        if ( _predictedPawn.initialize( _netTickInterval, smoothing ) == false )
+        if ( _predictedPawn.initialize( _net._netTickInterval, _net.makeSmoothing() ) == false )
         {
-            SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnSmoothing", "Shooter net pawn: smoothing half life %# s is not usable - the networked movement stays off", _smoothingHalfLife.toSecondsFloat32() );
+            SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnSmoothing", "Shooter net pawn: smoothing half life %# s is not usable - the networked movement stays off", _net._smoothingHalfLife.toSecondsFloat32() );
             return;
         }
-        if ( link._role == NetPeerRole::Server )
+        const bool bServer = link._role == NetPeerRole::Server;
+        if ( bServer && _listGuestSpawn.size() >= kMaxSeat )
         {
-            if ( _listGuestSpawn.size() >= kMaxSeat )
-            {
-                SW_LOG_ERROR_ID( "ShooterNetPawn.TooManySeats", "Shooter net pawn: %# guest spawns do not fit %# seats - the networked movement stays off", static_cast<uint32>( _listGuestSpawn.size() ), kMaxSeat );
-                return;
-            }
-            ReplicationServerDesc settings;
-            settings._netTickInterval = _netTickInterval;
-            const bool bInitialized   = _interest.initialize( _interestCellSize, _interestEnterRadius, _interestLeaveRadius ) &&
-                                      _server.initialize( link._pPeers, settings, &_interest );
-            if ( bInitialized )
-                _routerSubscription = link._pRouter->registerHandler( &_server );
-            if ( _routerSubscription.isActive() == false )
-            {
-                SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnReplication", "Shooter net pawn: the replication server did not start (reason above) - the networked movement stays off" );
-                return;
-            }
-            _role = NetSessionRole::Server;
+            SW_LOG_ERROR_ID( "ShooterNetPawn.TooManySeats", "Shooter net pawn: %# guest spawns do not fit %# seats - the networked movement stays off", static_cast<uint32>( _listGuestSpawn.size() ), kMaxSeat );
+            return;
+        }
+        if ( _session.start( link, _net ) == false )
+        {
+            SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnReplication", "Shooter net pawn: the replication %# did not start (reason above) - the networked movement stays off", bServer ? "server" : "client" );
+            return;
+        }
+        if ( bServer )
+        {
             (void)MeleeSweepHistory::getOrCreate( *getOwner()->getMutableManager() ); // 서버만 켠다 — 권위 있는 스윕이 여기에 적힌다
             _listServerPawn.clear();
             _listServerPawn.resize( _listGuestSpawn.size() + 1u );
@@ -217,31 +201,18 @@ namespace sw
             }
             _listServerPawn.front()._object = getOwner()->getHandle();
         }
-        else
-        {
-            ReplicationClientDesc settings;
-            settings._netTickInterval = _netTickInterval;
-            if ( _client.initialize( link._pPeers, link._pRouter->getWorldClock(), settings ) )
-                _routerSubscription = link._pRouter->registerHandler( &_client );
-            if ( _routerSubscription.isActive() == false )
-            {
-                SW_LOG_ERROR_ID( "ShooterNetPawn.ShooterNetPawnReplication2", "Shooter net pawn: the replication client did not start (reason above) - the networked movement stays off" );
-                return;
-            }
-            _role = NetSessionRole::Client;
-        }
         _predictedPawn.restart();
-        _tick             = _role == NetSessionRole::Server ? link._pRouter->getWorldClock().getWholeTick( _stride ) : 0u;
+        _tick             = bServer ? link._pRouter->getWorldClock().getWholeTick( _stride ) : 0u;
         _pawnNetObjectID  = 0;
         _pendingStepCount = 0;
         _bFloorTickKnown  = SW_FALSE;
         _bSeatsReported   = SW_FALSE;
         pMovement->setNetDriven( true );
         // 클라이언트가 알리는 서버 틱을 읽는 바닥이 이 틱 뒤에 돌게 한다(바닥 서브틱의 선행 조건).
-        ControlSystem* pControl = _role == NetSessionRole::Client ? ControlSystem::find( *getOwner()->getManager() ) : nullptr;
+        ControlSystem* pControl = _session.isClient() ? ControlSystem::find( *getOwner()->getManager() ) : nullptr;
         if ( pControl != nullptr )
             pControl->setServerTickSource( getTickHandle() );
-        SW_LOG_INFO_ID( "ShooterNetPawn.ShooterNetPawnMovement", "Shooter net pawn: %# movement at %# Hz", _role == NetSessionRole::Server ? "server-authoritative" : "predicted", MathUtil::roundToInt<int32>( 1.0f / getTickDeltaTime() ) );
+        SW_LOG_INFO_ID( "ShooterNetPawn.ShooterNetPawnMovement", "Shooter net pawn: %# movement at %# Hz", _session.isServer() ? "server-authoritative" : "predicted", MathUtil::roundToInt<int32>( 1.0f / getTickDeltaTime() ) );
     }
 
     void ShooterNetPawnComponent::onEndPlay()
@@ -252,9 +223,10 @@ namespace sw
 
     void ShooterNetPawnComponent::stopRole()
     {
-        _routerSubscription.reset();
+        const bool bServer = _session.isServer();
+        _session.stop();
         GameObjectManager* const pManager = findMutableManager(); // 아래에서 원격 폰을 지우므로 어차피 쓰기 매니저가 필요하다
-        if ( _role == NetSessionRole::Server && pManager != nullptr )
+        if ( bServer && pManager != nullptr )
             MeleeSweepHistory::release( *pManager );
         ControlSystem* pControl = pManager != nullptr ? ControlSystem::find( *pManager ) : nullptr;
         if ( pControl != nullptr && pControl->getServerTickSource() == getTickHandle() )
@@ -278,13 +250,12 @@ namespace sw
         _predictedPawn.clearTriggers();
         if ( pControl != nullptr )
             pControl->publishViewTick( ControlViewTick::makePresent() );
-        _role = NetSessionRole::None;
     }
 
     void ShooterNetPawnComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _role != NetSessionRole::None && _routerSubscription.isActive() == false )
+        if ( _session.isLinkLost() )
         {
             // 플레이 중에 세션이 닫혔다 — 닫힌 창구로 입력을 보내지 않고, 아무도 옮기지 않는 몸(netDriven)도 남기지 않는다. 조종 시스템을 쓰므로 틱 뒤에 놓는다.
             context.deferPostTickOnComponent( *this, []( ShooterNetPawnComponent& netPawn )
@@ -292,17 +263,17 @@ namespace sw
             return;
         }
         ShooterBodyMovementComponent* pMovement = findMovement();
-        const bool                    bIdle     = _role == NetSessionRole::None || pMovement == nullptr || findGameMode() == nullptr || context.getDeltaTime().count() <= 0.0f;
+        const bool                    bIdle     = isActive() == false || pMovement == nullptr || findGameMode() == nullptr || context.getDeltaTime().count() <= 0.0f;
         if ( bIdle )
             return;
         // 발동은 한 프레임만 참이다 — 입력 틱(30 Hz)이 없던 프레임의 발동이 사라지지 않게 매 프레임 모은다.
-        if ( _role == NetSessionRole::Client )
+        if ( _session.isClient() )
             collectPendingTriggers( *pMovement );
         // 걸음은 여러 몸을 옮기고 바로 판정한다(물리 질의 · 남의 체력) — 서버 · 클라이언트 모두 틱 뒤(게임 스레드)의 한 자리에서 돈다.
-        if ( _role == NetSessionRole::Server )
+        if ( _session.isServer() )
         {
             // 입력 몫도 틱과 같은 시계(게임 시간)로 채운다 — 클라이언트의 입력 틱이 이 시계로 돌고, 고정 간격으로 되풀이하는 넷 재생에서도 같은 몫이 된다.
-            _server.accumulateInputBudget( context.getDeltaTime().count() );
+            _session.getServer().accumulateInputBudget( context.getDeltaTime().count() );
             context.deferPostTickOnComponent( *this, []( ShooterNetPawnComponent& netPawn, GameObjectManager& manager )
             { netPawn.runServerFrame( manager ); } );
             return;
@@ -321,7 +292,7 @@ namespace sw
         const NetLinkValue*             pLink     = SceneNetLinkSubsystem::findBoundFor( *this );
         const ShooterGameModeComponent* pGameMode = findGameMode();
         const bool                      bLinked   = pGameMode != nullptr && pLink != nullptr;
-        if ( _role != NetSessionRole::Server || bLinked == false )
+        if ( _session.isServer() == false || bLinked == false )
             return;
         if ( _bSeatsReported == SW_FALSE )
         {
@@ -344,7 +315,7 @@ namespace sw
 
     void ShooterNetPawnComponent::stepServer( GameObjectManager& manager, INetPeers& peers, const ShooterGameModeComponent& gameMode )
     {
-        _server.beginTick( _tick ); // 입력을 꺼내기 전에 — 보던 틱은 서버의 지금 틱으로 자른다(`getClientViewTick`)
+        _session.getServer().beginTick( _tick ); // 입력을 꺼내기 전에 — 보던 틱은 서버의 지금 틱으로 자른다(`getClientViewTick`)
         assignSeats( peers );
         for ( ServerPawn& pawn : _listServerPawn )
         {
@@ -352,11 +323,11 @@ namespace sw
         }
         recordBodies( manager );
         publishPawnStates( manager );
-        GimmickSnapshotCodec::encodeScene( _server, manager, kGimmickNetObjectIDBase, kGimmickTypeID );
-        _server.endTick();
+        GimmickSnapshotCodec::encodeScene( _session.getServer(), manager, kGimmickNetObjectIDBase, kGimmickTypeID );
+        _session.getServer().endTick();
         sendOwnerStates( manager );
-        _interest.updateRelevancy();
-        _server.sendSnapshots();
+        _session.getInterest().updateRelevancy();
+        _session.getServer().sendSnapshots();
     }
 
     void ShooterNetPawnComponent::assignSeats( INetPeers& peers )
@@ -370,7 +341,7 @@ namespace sw
             if ( bGone )
             {
                 // 나감 처리(점수 · 빈 자리)는 이 프레임의 걸음 뒤다 — 끊긴 연결의 주체는 이미 0 이라 앉을 때 적어 둔 계정을 쓴다
-                _interest.removeObserver( pawn._connectionID );
+                _session.getInterest().removeObserver( pawn._connectionID );
                 pawn._leftAccountID   = pawn._accountID;
                 pawn._accountID       = 0;
                 pawn._connectionID    = constant::invalid_index::kInt32;
@@ -426,7 +397,7 @@ namespace sw
         ControlIntent intent;
         uint32        pawnNetObjectID = 0; // 자리는 연결이 정한다 — 입력이 적은 폰 번호는 쓰지 않는다
         // 명령마다 바닥은 그 명령의 틱이다(꺼내기가 고친다). 모르면 서버의 지금 틱이다.
-        pawn._lastInputTick = pawn.pollIntents( _server, _tick, static_cast<int64>( _tick ), intent, pawnNetObjectID, _listClaim, [&]( uint32 inputTick, const optional<int64>& previousFloorTick )
+        pawn._lastInputTick = pawn.pollIntents( _session.getServer(), _tick, static_cast<int64>( _tick ), intent, pawnNetObjectID, _listClaim, [&]( uint32 inputTick, const optional<int64>& previousFloorTick )
         {
             if ( pRemote != nullptr )
             {
@@ -468,7 +439,7 @@ namespace sw
             const ShooterPlayerComponent*       pPlayer     = pObject != nullptr ? pObject->getComponent<ShooterPlayerComponent>() : nullptr;
             if ( pMovement == nullptr || isPlaying( pawn ) == false )
             {
-                _interest.removeNetObject( netObjectID );
+                _session.getInterest().removeNetObject( netObjectID );
                 continue;
             }
             const ShooterMoveState move = pMovement->getState();
@@ -496,12 +467,12 @@ namespace sw
                 state._floorNumber = floorNumber;
             }
             if ( ReplicatedLayout::writeFullBytes( state, _bytesScratch ) )
-                _server.setNetObject( netObjectID, kPawnTypeID, _bytesScratch );
+                _session.getServer().setNetObject( netObjectID, kPawnTypeID, _bytesScratch );
             else
                 SW_LOG_ERROR_ID( "ShooterNetPawn.StateOutOfRange", "Pawn state is outside the replicated range (%#, %#, %#) - not replicated this tick", move._position._x, move._position._y, move._position._z );
-            _interest.setNetObjectPosition( netObjectID, AbsolutePosition{ move._position } );
+            _session.getInterest().setNetObjectPosition( netObjectID, AbsolutePosition{ move._position } );
             if ( pawn._connectionID >= 0 )
-                _interest.setObserver( pawn._connectionID, AbsolutePosition{ move._position } );
+                _session.getInterest().setObserver( pawn._connectionID, AbsolutePosition{ move._position } );
         }
     }
 
@@ -526,8 +497,8 @@ namespace sw
                 state._health            = pPlayer->getHealth();
                 state._bOut              = pPlayer->isOut() ? SW_TRUE : SW_FALSE;
             }
-            if ( ReplicatedLayout::writeFullBytes( state, _bytesScratch ) )                             // 칸 선언이 곧 바이트다 — 스키마는 핸드셰이크가 확인했다(`HubGame::onRegisterReplicatedTypes`)
-                (void)_server.setOwnerState( pawn._connectionID, *pawn._lastInputTick, _bytesScratch ); // 상태는 상한(작은 고정 크기) 안이다
+            if ( ReplicatedLayout::writeFullBytes( state, _bytesScratch ) )                                          // 칸 선언이 곧 바이트다 — 스키마는 핸드셰이크가 확인했다(`HubGame::onRegisterReplicatedTypes`)
+                (void)_session.getServer().setOwnerState( pawn._connectionID, *pawn._lastInputTick, _bytesScratch ); // 상태는 상한(작은 고정 크기) 안이다
         }
     }
 
@@ -620,7 +591,7 @@ namespace sw
             pawn.destroyObjects( manager );
             pawn._remoteController = GameObjectHandle{};
             pawn._object           = GameObjectHandle{};
-            _interest.removeNetObject( makePawnNetObjectID( pawn ) );
+            _session.getInterest().removeNetObject( makePawnNetObjectID( pawn ) );
         }
         if ( isMatchServer() == false )
             return;
@@ -696,9 +667,9 @@ namespace sw
         ShooterBodyMovementComponent*   pMovement = findMovement();
         const ShooterGameModeComponent* pGameMode = findGameMode();
         const bool                      bHasParts = pMovement != nullptr && pGameMode != nullptr;
-        if ( _role != NetSessionRole::Client || bHasParts == false )
+        if ( _session.isClient() == false || bHasParts == false )
             return;
-        const NetSnapshot* pLatest = _client.getLatest();
+        const NetSnapshot* pLatest = _session.getClient().getLatest();
         if ( pLatest != nullptr && pLatest->_tick != _gimmickTick )
         {
             _gimmickTick = pLatest->_tick;
@@ -713,7 +684,7 @@ namespace sw
         // 이번 프레임에 그린 시각이다 — 다음 프레임의 입력은 이 화면을 보고 낸 것이라 발동에 이 값이 실린다.
         ControlSystem* const pControl = ControlSystem::find( manager );
         if ( pControl != nullptr )
-            pControl->publishViewTick( _client.getViewTick() );
+            pControl->publishViewTick( _session.getClient().getViewTick() );
     }
 
     void ShooterNetPawnComponent::stepClient( GameObjectManager& manager, ShooterBodyMovementComponent& movement, const ShooterGameModeComponent& gameMode )
@@ -727,7 +698,7 @@ namespace sw
         const ControlIntent intent = takeNetIntent( movement );
         // 입력 하나의 상한을 넘는 주장은 다음 입력 틱에 싣는다. 주장의 걸음은 휘두른 입력 틱이다.
         const size_t claimCount = MathUtil::min( _listClaim.size(), static_cast<size_t>( NetClientServerMessage::kMaxClaimsPerIntent ) );
-        if ( _client.sendIntent( _tick, intent, vector_reference<const MeleeHitClaim>( _listClaim.data(), claimCount ) ) == false )
+        if ( _session.getClient().sendIntent( _tick, intent, vector_reference<const MeleeHitClaim>( _listClaim.data(), claimCount ) ) == false )
             SW_LOG_WARNING_ID( "ShooterNetPawn.ShooterNetPawnInput", "Shooter net pawn: intent of tick %# was not sent", _tick );
         _sentClaimCount += static_cast<uint32>( claimCount );
         _listClaim.erase( _listClaim.begin(), _listClaim.begin() + static_cast<std::ptrdiff_t>( claimCount ) );
@@ -737,7 +708,7 @@ namespace sw
             SW_LOG_WARNING_ID( "ShooterNetPawn.ShooterNetPawnPrediction", "Shooter net pawn: prediction tick %# does not follow %# - not recorded", _tick, _predictedPawn.getLatestTick() );
 
         // 서버가 새 소유자 상태(그 입력 틱까지 처리한 내 몸)를 보냈으면 예측을 맞춘다.
-        const NetOwnerState* pOwner = _client.findOwnerState();
+        const NetOwnerState* pOwner = _session.getClient().findOwnerState();
         ShooterOwnerNetState serverOwner;
         const bool           bNewOwnerState = _predictedPawn.isNewOwnerState( pOwner ) && ReplicatedLayout::readFullBytes( pOwner->_buffer, serverOwner );
         if ( bNewOwnerState )
@@ -765,10 +736,10 @@ namespace sw
         ShooterNetPawnComponentInternal::applyStep( movement, before, current, getTickDeltaTime() );
         float3  floorPosition;
         float32 floorYaw   = 0.0f;
-        _floorNumber       = current._bOnGround == SW_TRUE ? ShooterFloorStep::findNumber( _listFloorScratch, current._position ) : uint8{ 0 };
-        const bool bRiding = _floorNumber != 0 && floorTick.has_value() && gameMode.computeFloorPose( _floorNumber, computeFloorTime( *floorTick ), floorPosition, floorYaw );
+        _floor._number     = current._bOnGround == SW_TRUE ? ShooterFloorStep::findNumber( _listFloorScratch, current._position ) : uint8{ 0 };
+        const bool bRiding = _floor._number != 0 && floorTick.has_value() && gameMode.computeFloorPose( _floor._number, computeFloorTime( *floorTick ), floorPosition, floorYaw );
         if ( bRiding )
-            _floorLocalPosition = ShooterFloorStep::toLocal( floorPosition, floorYaw, current._position );
+            _floor._localPosition = ShooterFloorStep::toLocal( floorPosition, floorYaw, current._position );
         // 서버와 같은 순서다 — 이동한 자리에서 이 명령의 발동을 예측한다.
         ShooterPlayerComponent* const pPlayer = findSiblingComponent<ShooterPlayerComponent>();
         if ( pPlayer != nullptr && movement.isSuspended() == false )
@@ -881,14 +852,14 @@ namespace sw
                 collectBodyPoses( manager, *pObject, record._listBody );
                 if ( ShooterNetPawnComponentInternal::writeEnemy( view, _bytesScratch ) )
                 {
-                    _server.setNetObject( view._netObjectID, kEnemyTypeID, _bytesScratch );
+                    _session.getServer().setNetObject( view._netObjectID, kEnemyTypeID, _bytesScratch );
                 }
                 else
                 {
                     SW_LOG_ERROR_ID( "ShooterNetPawn.EnemyOutOfRange", "Enemy %# is outside the replicated range (%#, %#, %#) - not replicated this tick", view._netObjectID,
                                      view._position._value._x, view._position._value._y, view._position._value._z );
                 }
-                _interest.setNetObjectPosition( view._netObjectID, view._position );
+                _session.getInterest().setNetObjectPosition( view._netObjectID, view._position );
                 _listNetObjectScratch.push_back( view._netObjectID );
             }
         }
@@ -897,7 +868,7 @@ namespace sw
         for ( const uint32 netObjectID : _listEnemyNetObjectID )
         {
             if ( std::binary_search( _listNetObjectScratch.begin(), _listNetObjectScratch.end(), netObjectID ) == false )
-                _interest.removeNetObject( netObjectID );
+                _session.getInterest().removeNetObject( netObjectID );
         }
         _listEnemyNetObjectID.swap( _listNetObjectScratch );
     }
@@ -943,14 +914,14 @@ namespace sw
         ServerPawn* const             pPawn      = VectorUtil::findBy<&ServerPawn::_object>( _listServerPawn, pawnObject.getHandle() );
         const ShooterPlayerComponent* pPlayer    = pawnObject.getComponent<ShooterPlayerComponent>();
         const bool                    bBothFound = pPawn != nullptr && pPlayer != nullptr;
-        if ( _role == NetSessionRole::Server && bBothFound )
+        if ( _session.isServer() && bBothFound )
             reportMatchScore( *pPawn, *pPlayer, pPawn->_accountID );
     }
 
     bool ShooterNetPawnComponent::isMatchServer() const
     {
         const MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
-        return _role == NetSessionRole::Server && pFlow != nullptr && pFlow->findMatchScore().has_value();
+        return _session.isServer() && pFlow != nullptr && pFlow->findMatchScore().has_value();
     }
 
     void ShooterNetPawnComponent::reportSeatCapacity()
@@ -1016,10 +987,10 @@ namespace sw
     void ShooterNetPawnComponent::collectReplicatedEnemies( vector<ShooterReplicatedEnemy>& outListEnemy ) const
     {
         vector<uint32> listNetObject;
-        _client.collectVisibleNetObjects( listNetObject );
+        _session.getClient().collectVisibleNetObjects( listNetObject );
         for ( const uint32 netObjectID : listNetObject )
         {
-            const optional<NetStateSample<ShooterEnemyNetState>> sample = _client.sampleState<ShooterEnemyNetState>( netObjectID, kEnemyTypeID );
+            const optional<NetStateSample<ShooterEnemyNetState>> sample = _session.getClient().sampleState<ShooterEnemyNetState>( netObjectID, kEnemyTypeID );
             if ( sample.has_value() == false )
                 continue;
             const ShooterEnemyNetState& from  = sample->_from;
@@ -1027,7 +998,7 @@ namespace sw
             ShooterReplicatedEnemy&     enemy = outListEnemy.emplace_back();
             enemy._netObjectID                = netObjectID;
             enemy._position                   = AbsolutePosition{ sample->_ratio.interpolate( from._position, to._position ) };
-            enemy._velocity                   = sample->_ratio.computeVelocity( from._position, to._position, _netTickInterval );
+            enemy._velocity                   = sample->_ratio.computeVelocity( from._position, to._position, _net._netTickInterval );
             enemy._yaw                        = sample->_ratio.interpolateAngle( from._yaw, to._yaw );
             enemy._phase                      = static_cast<ShooterEnemyPhase>( sample->_ratio.choose( from._phase, to._phase ) );
             enemy._kindIndex                  = sample->_ratio.choose( from._kindIndex, to._kindIndex );
@@ -1038,16 +1009,16 @@ namespace sw
     void ShooterNetPawnComponent::syncRemotePawnList( GameObjectManager& manager )
     {
         const ShooterPlayerComponent* pSelf = findPlayer();
-        if ( _role != NetSessionRole::Client || pSelf == nullptr )
+        if ( _session.isClient() == false || pSelf == nullptr )
             return;
         _listNetObjectScratch.clear();
         if ( _pawnNetObjectID != 0 ) // 내 몸을 알기 전에는 남을 가리지 못한다
-            _client.collectVisibleNetObjects( _listNetObjectScratch );
+            _session.getClient().collectVisibleNetObjects( _listNetObjectScratch );
         _remotePawnTable.retainVisible( _listNetObjectScratch, [&manager]( const RemotePawn& remote )
         { ShooterPlayerComponent::destroyBodyObject( manager, remote._object ); } );
         for ( const uint32 netObjectID : _listNetObjectScratch )
         {
-            const optional<NetStateSample<ShooterPawnNetState>> sample = netObjectID != _pawnNetObjectID ? _client.sampleState<ShooterPawnNetState>( netObjectID, kPawnTypeID ) : nullopt;
+            const optional<NetStateSample<ShooterPawnNetState>> sample = netObjectID != _pawnNetObjectID ? _session.getClient().sampleState<ShooterPawnNetState>( netObjectID, kPawnTypeID ) : nullopt;
             if ( sample.has_value() == false )
                 continue;
             const ShooterPawnNetState& from        = sample->_from;
@@ -1061,7 +1032,7 @@ namespace sw
             pose._bAlive          = ratio.choose( from._bAlive, to._bAlive );
             pose._bOnGround       = ratio.choose( from._bOnGround, to._bOnGround );
             pose._bTwoHanded      = pSelf->getWeapon( weaponIndex ).getDef()._bTwoHanded;
-            const float3 velocity = ratio.computeVelocity( from._position, to._position, _netTickInterval );
+            const float3 velocity = ratio.computeVelocity( from._position, to._position, _net._netTickInterval );
             // 바닥 위의 남은 이 화면의 바닥에 얹는다 — 바닥은 예측 시각에 그려진다.
             const uint8                     floorNumber = ratio.choose( from._floorNumber, to._floorNumber );
             const optional<int64>           floorTick   = findDisplayFloorTick();
@@ -1076,17 +1047,17 @@ namespace sw
                 pose._feet = AbsolutePosition{ ShooterFloorStep::toAbsolute( floorPosition, floorYaw, pose._feet._value ) };
                 pose._yaw  = MathUtil::wrapAngle( pose._yaw + floorYaw );
             }
-            RemotePawn* const pRemote    = &_remotePawnTable.acquire( netObjectID, [pSelf, &manager]( RemotePawn& added )
-               {
+            RemotePawn* const pRemote      = &_remotePawnTable.acquire( netObjectID, [pSelf, &manager]( RemotePawn& added )
+                 {
                 added._object = pSelf->spawnBodyObject( manager, "RemotePlayerBody" );
                 if ( GameObject* const pBody = manager.resolveGameObject( added._object ) )
                     pBody->setTransient( true ); // 받은 복제에서 다시 세운다
                 added._bArmed = SW_FALSE;
             } );
-            pose._velocity               = float3{ velocity._x, 0.0f, velocity._z };
-            pRemote->_position           = pose._feet;
-            pRemote->_floorNumber        = floorNumber;
-            pRemote->_floorLocalPosition = floorNumber != 0 ? ShooterFloorStep::toLocal( floorPosition, floorYaw, pose._feet._value ) : float3{};
+            pose._velocity                 = float3{ velocity._x, 0.0f, velocity._z };
+            pRemote->_position             = pose._feet;
+            pRemote->_floor._number        = floorNumber;
+            pRemote->_floor._localPosition = floorNumber != 0 ? ShooterFloorStep::toLocal( floorPosition, floorYaw, pose._feet._value ) : float3{};
 
             GameObject*             pObject = manager.resolveGameObject( pRemote->_object );
             ShooterAvatarComponent* pAvatar = pObject != nullptr ? pObject->getComponent<ShooterAvatarComponent>() : nullptr;
@@ -1117,24 +1088,6 @@ namespace sw
                 nearest = remote._position;
         }
         return nearest;
-    }
-
-    const ShooterNetPawnComponent::RemotePawn* ShooterNetPawnComponent::findRemoteRider() const
-    {
-        return VectorUtil::findIf( _remotePawnTable.getEntries(), []( const RemotePawn& remote )
-        { return remote._floorNumber != 0; } );
-    }
-
-    int32 ShooterNetPawnComponent::getRemoteFloorNumber() const
-    {
-        const RemotePawn* pRemote = findRemoteRider();
-        return pRemote != nullptr ? static_cast<int32>( pRemote->_floorNumber ) : 0;
-    }
-
-    float3 ShooterNetPawnComponent::getRemoteFloorLocalPosition() const
-    {
-        const RemotePawn* pRemote = findRemoteRider();
-        return pRemote != nullptr ? pRemote->_floorLocalPosition : float3{};
     }
 
     void ShooterNetPawnComponent::collectBodyPoses( const GameObjectManager& manager, const GameObject& object, vector<RigidTransform>& outListBody )
@@ -1294,6 +1247,6 @@ namespace sw
     bool ShooterNetPawnComponent::isClose( const ShooterMoveState& left, const ShooterMoveState& right ) const
     {
         const float3 delta = left._position - right._position;
-        return delta.getLength() <= _reconcileTolerance && left._bOnGround == right._bOnGround;
+        return delta.getLength() <= _net._reconcileTolerance && left._bOnGround == right._bOnGround;
     }
 } // namespace sw

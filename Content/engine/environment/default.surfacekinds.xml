@@ -13,7 +13,7 @@
 	              높이장 · 충돌은 고치지 않는다. 비가 오면 꺼진 자리에 물이 고인다(셰이더 — 깊이 × 젖음).
 	  _feetWetness (발걸음만) 발을 적시는 정도 — 물 · 젖은 진흙을 밟은 발은 그 뒤 _wetFeetSteps 걸음 동안 마른 땅에 젖은 자국(크기 _wetPrintSize, _wetPrintDrySpeed 로 마름)을 남긴다.
 	  _decal      (탄 맞음 · 충돌만) 면에 세우는 데칼 프리팹, _decalSize 는 한 변. 상한 · 깊이는 EngineConfig _rigidBodyReaction.
-	  Impact · Slide · Roll 은 강체 접촉에서 난다(SurfaceReactionSubsystem — 문턱 · 반복 억제 · 반복 소리 상한도 _rigidBodyReaction). 끌림 · 구름은 RigidBodyReactionComponent 를 단 몸만 내고,
+	  Impact · Slide · Roll 은 강체 접촉에서 난다(SurfaceReactionSubsystem — 문턱 · 반복 억제 · 반복 소리 상한도 _rigidBodyReaction). 끌림 · 구름은 강체의 _bNotifyContactStay 를 켠 몸만 내고,
 	              소리 이벤트는 반복이며 파라미터 _speedParameter(접촉 속도 m/s)가 음량 · 음높이를 움직인다.
 	  _sound      오디오 이벤트 — 이벤트 라이브러리는 게임 것이라 엔진 표는 비워 두고 게임이 덮어쓰기 층으로 적는다(사격장: game/shooter3d/layers/surfacereactions).
 	땅의 젖음은 지면 머티리얼이 젖는 바로 그 값이다 — 파라미터 묶음 _wetnessCollection 의 _wetnessParameter x(날씨 Weather.x)와 지형 레이어의 늘 젖음 중 큰 쪽.

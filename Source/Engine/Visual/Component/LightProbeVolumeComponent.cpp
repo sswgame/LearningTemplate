@@ -56,7 +56,6 @@ namespace sw
     LightProbeVolumeComponent::LightProbeVolumeComponent()
         : _bRealtime{ SW_FALSE }
         , _probeData{}
-        , _probeDataRevision{ 0 }
         , _pRealtimeVoxelScene{}
         , _realtimeVoxelSetGeneration{ 0 }
         , _realtimeVoxelChangeGeneration{ 0 }
@@ -131,12 +130,13 @@ namespace sw
 
     const LightProbeGrid* LightProbeVolumeComponent::findProbeData() const
     {
-        if ( _probeData._listProbe.empty() )
+        const LightProbeGrid& grid = _probeData.get();
+        if ( grid._listProbe.empty() )
             return nullptr;
         // 볼륨을 옮기거나 크기를 바꾸고 다시 베이크하지 않았으면 옛 격자의 빛이다 — 쓰지 않는다.
-        if ( _probeData._layout.matches( computeLayout(), MathUtil::kCoarseEpsilon ) == false )
+        if ( grid._layout.matches( computeLayout(), MathUtil::kCoarseEpsilon ) == false )
             return nullptr;
-        return &_probeData;
+        return &grid;
     }
 
     bool LightProbeVolumeComponent::applyProbeData( LightProbeGrid&& grid, string_view path )
@@ -149,9 +149,8 @@ namespace sw
                              valid.has_value() ? string_view{ "grid layout differs" } : valid.error().message() );
             return false;
         }
-        _probeData     = std::move( grid );
+        _probeData.assign( std::move( grid ) );
         _probeDataPath = path;
-        ++_probeDataRevision;
         return true;
     }
 
@@ -190,19 +189,14 @@ namespace sw
 
     void LightProbeVolumeComponent::reloadProbeData()
     {
-        // 아래의 읽기 · 비우기가 모두 데이터를 바꾼다 — 갈래마다 올리지 않고 들어올 때 한 번 올린다.
-        ++_probeDataRevision;
-        _probeData.clear();
-        if ( _probeDataPath.empty() )
-            return;
-        const expected<void> loaded = _probeData.loadFromAsset( _probeDataPath.id() );
+        const expected<void> loaded = _probeData.reload( _probeDataPath );
         if ( loaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "LightProbeVolume.LightProbeDataCould", "Light probe data '%#' could not be loaded (%#) - the volume gives no indirect light until it is baked again", _probeDataPath.c_str(),
                              loaded.error() );
             return;
         }
-        if ( _probeData._layout.matches( computeLayout(), MathUtil::kCoarseEpsilon ) == false )
+        if ( _probeDataPath.empty() == false && _probeData.get()._layout.matches( computeLayout(), MathUtil::kCoarseEpsilon ) == false )
             SW_LOG_ERROR_ID( "LightProbeVolume.LightProbeDataBaked", "Light probe data '%#' was baked for a different volume layout - bake the volume again", _probeDataPath.c_str() );
     }
 } // namespace sw

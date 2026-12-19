@@ -18,6 +18,7 @@
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
+#include "Engine/Animation/IAnimationNotifyListener.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationPhaseTaskLink.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
@@ -42,7 +43,6 @@ namespace sw
     class AnimationGraphAsset;
     class AnimationClip;
     class AnimationSet;
-    class IAnimationNotifyListener;
     class IRootMotionModifier;
     class SkeletalAnimatorComponent;
 
@@ -335,12 +335,10 @@ namespace sw
          */
         string makeClipPath( const hashed_string& clipName ) const;
 
-        /** @brief 이번 프레임에 울린 알림입니다(다음 평가까지 유효). 이름에 따른 처리기 연결은 받는 쪽(`setNotifyListener`)이 맡습니다. */
-        const vector<AnimationFiredNotify>& getFiredNotifies() const { return _listFiredNotify; }
         /** @brief 알림을 받는 쪽을 등록합니다(소유하지 않으며, nullptr 이면 해제합니다). 매 평가 프레임의 게임 스레드 마무리에서 루트 모션 적용 전에 불립니다. */
-        void setNotifyListener( IAnimationNotifyListener* pListener ) { _pNotifyListener = pListener; }
+        void setNotifyListener( IAnimationNotifyListener* pListener ) { _notifyDispatch.setListener( pListener ); }
         /** @brief 등록된 알림 수신자를 반환합니다. */
-        IAnimationNotifyListener* getNotifyListener() const { return _pNotifyListener; }
+        IAnimationNotifyListener* getNotifyListener() const { return _notifyDispatch.getListener(); }
         /**
          * @brief 루트 모션을 옮기기 전에 고치는 쪽을 등록하고 그 구독을 돌려줍니다(소유하지 않는다). 등록한 순서대로 불립니다.
          * @details 고치는 쪽이 구독을 들고, 놓으면 빠집니다. 애니메이터가 먼저 사라지면 구독은 무효가 됩니다. nullptr 이면 빈 구독입니다.
@@ -726,7 +724,7 @@ namespace sw
         PROPERTY( Transient )
         vector<float32> _listScratchSampleWeight;
         PROPERTY( Transient )
-        vector<AnimationFiredNotify> _listFiredNotify;
+        AnimationNotifyDispatch _notifyDispatch; ///< 받는 쪽과 이번 프레임에 울린 알림(다음 평가까지 유효)
         PROPERTY( Transient )
         vector<const IAnimationPlayable*> _listActivePlayable; ///< 받는 쪽에 넘길 재생 중인 항목이다(재사용)
         PROPERTY( Transient )
@@ -760,9 +758,8 @@ namespace sw
         PROPERTY( Transient )
         IDAllocator<uint64> _sequencerOverrideIDAllocator;
         PROPERTY( Transient )
-        BoneTransform             _rootMotionDelta;
-        AnimationPhaseTaskLink    _phaseTaskLink; ///< 같은 오브젝트의 유닛에 건 단계 작업
-        IAnimationNotifyListener* _pNotifyListener;
+        BoneTransform          _rootMotionDelta;
+        AnimationPhaseTaskLink _phaseTaskLink; ///< 같은 오브젝트의 유닛에 건 단계 작업
         PROPERTY( Transient )
         float32 _lastDeltaSeconds; ///< 마지막 시간 단계의 델타 시간(배율 적용)
         PROPERTY( Transient )

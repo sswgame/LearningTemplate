@@ -10,6 +10,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -165,6 +166,13 @@ namespace sw
         explicit RigidBodyBaseComponent( float32 defaultDamping );
         ~RigidBodyBaseComponent() override = default;
 
+        /** @brief 유지 사건을 켰으면(`_bNotifyContactStay`) 물리 씬에 이 오브젝트의 유지 듣기를 겁니다. */
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 유지 듣기 구독을 놓습니다. */
+        void onUnregister( GameObjectManager& manager ) override;
+        /** @brief 인스펙터가 `_bNotifyContactStay` 를 바꾸면 유지 듣기를 다시 겁니다. */
+        void onPropertyChanged( hashed_string propertyName ) override;
+
         PhysicsBodyType getBodyType() const { return _bodyType; }
         /** @brief 바디 종류를 바꿉니다. 시작했으면 다음 물리 프레임에 바디에도 듭니다. */
         void setBodyType( PhysicsBodyType type ) { _bodyType = type; }
@@ -188,6 +196,10 @@ namespace sw
         void    setGravityFactor( float32 factor );
 
     private:
+        /** @brief 유지 사건을 켰고 등록됐으면 유지 듣기를 걸고, 아니면 놓습니다. */
+        void applyContactStayListener();
+
+    private:
         PROPERTY( Category = "Body", Tooltip = "Static never moves, Kinematic follows the transform, Dynamic is simulated" )
         PhysicsBodyType _bodyType{ PhysicsBodyType::Dynamic };
         PROPERTY( DefaultName, Category = "Body", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
@@ -204,6 +216,8 @@ namespace sw
         float32 _angularDamping;
         PROPERTY( Category = "Body", Tooltip = "Multiplier on gravity (0 floats)" )
         float32 _gravityFactor{ 1.0f };
+        PROPERTY( Transient )
+        Subscription _contactStaySubscription; ///< 유지 듣기 구독(`_bNotifyContactStay` 를 켠 동안)
         PROPERTY( Category = "Body", Tooltip = "Detects overlaps without blocking" )
         uint8 _bTrigger : 1;
         PROPERTY( Category = "Body", Tooltip = "Continuous collision for fast bodies" )
@@ -212,5 +226,7 @@ namespace sw
         uint8 _bLockRotation : 1;
         PROPERTY( Category = "Body", Tooltip = "Draw the pose interpolated between the last two physics steps" )
         uint8 _bInterpolate : 1;
+        PROPERTY( Category = "Body", Tooltip = "Reports touching contacts every step (Stay), so Slide and Roll surface reactions play for this body (impacts play without it)" )
+        uint8 _bNotifyContactStay : 1;
     };
 } // namespace sw
