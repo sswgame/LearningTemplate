@@ -331,11 +331,6 @@ namespace sw
     {
     }
 
-    float3 DirectionalLightComponent::getLightDirection() const
-    {
-        return computeLightDirection( float3::Forward );
-    }
-
     void DirectionalLightComponent::setAmbient( float32 ambient )
     {
         _ambient = MathUtil::max( ambient, 0.0f );

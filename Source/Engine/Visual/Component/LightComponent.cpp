@@ -27,6 +27,16 @@ namespace sw
         {
             static constexpr float32 kMinTemperature = 1000.0f;
             static constexpr float32 kMaxTemperature = 15000.0f;
+
+            /** @brief @p channels 에 조명 채널 밖 비트가 있으면 오류를 남기고 true 입니다(세터의 거절과 로드의 떼어 내기가 같은 글을 남긴다). */
+            static bool reportOutOfRangeChannels( hashed_string ownerName, uint32 channels )
+            {
+                if ( ( channels & ~shaderslot::kLightingChannelAllMask ) == 0u )
+                    return false;
+                SW_LOG_ERROR_ID( "LightComponent.LightingChannelOutOfRange", "light '%#': lighting channels 0x%# use bits beyond the %# channels (0..%#) the deferred G-buffer carries",
+                                 ownerName.c_str(), Fmt( channels, Format().hex() ), GPULightExtension::kLightingChannelCount, GPULightExtension::kLightingChannelCount - 1u );
+                return true;
+            }
         };
     } // namespace
 
@@ -89,6 +99,11 @@ namespace sw
         return float3{ world._41, world._42, world._43 };
     }
 
+    float3 LightComponent::getLightDirection() const
+    {
+        return computeLightDirection( float3::Forward );
+    }
+
     void LightComponent::writeGPULight( GPULight& outLight ) const
     {
         outLight                 = GPULight{};
@@ -107,24 +122,16 @@ namespace sw
         const bool bCookie             = getCookieTexturePath().empty() == false;
         if ( bCookie || _iesProfile.empty() == false )
         {
-            // 쿠키 +U · IES 수평각 0° 는 로컬 +X 를 돌린 것이다(빛은 로컬 +Z 를 비춘다). 부모 배율이 고르지 않아도 빛 축과 직각이 되게 맞춘다.
-            const float3 forward      = computeLightDirection( float3::Forward );
-            const float3 right        = computeLightDirection( float3::UnitX );
-            outExtension._forwardAxis = forward;
-            outExtension._cookieAxis  = ( right - forward * right.dot( forward ) ).normalizeOr( forward.cross( float3::Up ).normalizeOr( float3::UnitX, MathUtil::kEpsilon ), MathUtil::kEpsilon );
+            outExtension._forwardAxis = getLightDirection();
+            outExtension._cookieAxis  = computeLightRightAxis();
         }
         outExtension._bCookie = bCookie ? SW_TRUE : SW_FALSE;
     }
 
     bool LightComponent::setLightingChannels( uint32 channels )
     {
-        if ( ( channels & ~shaderslot::kLightingChannelAllMask ) != 0u )
-        {
-            SW_LOG_ERROR_ID( "LightComponent.LightingChannelOutOfRange", "light '%#': lighting channels 0x%# use bits beyond the %# channels (0..%#) the deferred G-buffer carries",
-                             getOwnerName().c_str(), Fmt( channels, Format().hex() ), GPULightExtension::kLightingChannelCount,
-                             GPULightExtension::kLightingChannelCount - 1u );
+        if ( LightComponentInternal::reportOutOfRangeChannels( getOwnerName(), channels ) )
             return false;
-        }
         _lightingChannels = channels;
         onPropertyChanged( hashed_string( "_lightingChannels" ) );
         return true;
@@ -145,11 +152,8 @@ namespace sw
 
     void LightComponent::dropOutOfRangeLightingChannels()
     {
-        if ( ( _lightingChannels & ~shaderslot::kLightingChannelAllMask ) == 0u )
+        if ( LightComponentInternal::reportOutOfRangeChannels( getOwnerName(), _lightingChannels ) == false )
             return;
-        SW_LOG_ERROR_ID( "LightComponent.LightingChannelOutOfRange", "light '%#': lighting channels 0x%# use bits beyond the %# channels (0..%#) the deferred G-buffer carries",
-                         getOwnerName().c_str(), Fmt( _lightingChannels, Format().hex() ), GPULightExtension::kLightingChannelCount,
-                         GPULightExtension::kLightingChannelCount - 1u );
         _lightingChannels &= shaderslot::kLightingChannelAllMask; // 오류는 남겼다. 그림자 거르기 · 조명이 같은 값을 읽게 밖 비트를 뗀다
     }
 
@@ -169,5 +173,12 @@ namespace sw
         else
             worldDirection = worldDirection.normalize();
         return worldDirection;
+    }
+
+    float3 LightComponent::computeLightRightAxis() const
+    {
+        const float3 forward = getLightDirection();
+        const float3 right   = computeLightDirection( float3::UnitX );
+        return ( right - forward * right.dot( forward ) ).normalizeOr( forward.cross( float3::Up ).normalizeOr( float3::UnitX, MathUtil::kEpsilon ), MathUtil::kEpsilon );
     }
 } // namespace sw
