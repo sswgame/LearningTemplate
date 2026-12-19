@@ -8,6 +8,8 @@
 
 #include "Engine/Asset/AssetRef.h"
 
+#include "Foundation/Reflection/ReflectionValidation.h"
+
 namespace sw
 {
     /**
@@ -15,7 +17,7 @@ namespace sw
      * @brief 베이크 에셋 하나(`LightProbeGrid` · `ReflectionProbeAsset`)를 읽어 들고, 내용이 바뀔 때마다 개정 번호를 올립니다.
      * @details 개정 번호는 컴포넌트 번호와 함께 내용을 가리는 열쇠다 — 같으면 프로브 버퍼 원소를 다시 펼치지 않는다(`LightProbeElementBuilder`).
      *          @p TProbeAsset 은 `clear()` 와 `loadFromAsset( const AssetID& ) -> expected<void>` 를 갖고, 읽기가 지면 자기를 바꾸지 않으며 읽은 값은 검증까지 마친 것이어야 한다.
-     *          놓인 자리가 지금 컴포넌트와 맞는지(격자 모양 · 찍은 위치)는 종류마다 달라 컴포넌트가 본다.
+     *          놓인 자리가 지금 컴포넌트와 맞는지(격자 모양 · 찍은 위치)는 종류마다 달라 컴포넌트가 `assignIfFits` 에 넘긴다.
      */
     template <typename TProbeAsset>
     class BakedProbeData
@@ -26,11 +28,22 @@ namespace sw
         /** @brief 데이터를 바꿀 때마다 오르는 번호입니다. */
         uint32 getRevision() const { return _revision; }
 
-        /** @brief 베이크 도구가 넘긴 데이터를 받아 듭니다. 맞는지는 부르는 쪽이 먼저 본다. */
-        void assign( TProbeAsset&& data )
+        /**
+         * @brief 베이크 도구가 넘긴 데이터를 검증하고, @p fits 가 지금 컴포넌트에 맞다고 하면 받아 듭니다. 아니면 바꾸지 않고 그 까닭을 돌려준다(로그는 부르는 쪽이 남긴다).
+         * @param fits 검증을 지난 데이터가 놓인 자리(격자 모양 · 찍은 위치)와 맞는지 보는 함수
+         * @param pMismatchReason 맞지 않을 때의 오류 문장(문자열 리터럴)
+         */
+        template <typename TFits>
+        [[nodiscard]] expected<void> assignIfFits( TProbeAsset&& data, const TFits& fits, const utf8* pMismatchReason )
         {
+            expected<void> valid = ValidationContext::validateToExpected( data, {} );
+            if ( valid.has_value() == false )
+                return valid;
+            if ( fits( data ) == false )
+                return unexpected( Error{ ErrorKind::InvalidArgument, pMismatchReason } );
             _data = std::move( data );
             ++_revision;
+            return {};
         }
 
         /** @brief @p path 의 데이터를 다시 읽습니다. 경로가 비면 비우고 성공이다. 읽지 못하면 빈 채로 그 오류를 돌려준다(로그는 부르는 쪽이 남긴다). */

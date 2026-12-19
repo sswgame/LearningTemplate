@@ -10,8 +10,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Foundation/Reflection/ReflectionValidation.h"
-
 namespace sw
 {
     namespace
@@ -141,15 +139,15 @@ namespace sw
 
     bool LightProbeVolumeComponent::applyProbeData( LightProbeGrid&& grid, string_view path )
     {
-        const expected<void> valid    = ValidationContext::validateToExpected( grid, {} );
-        const bool           bMatches = valid.has_value() && grid._layout.matches( computeLayout(), MathUtil::kCoarseEpsilon );
-        if ( bMatches == false )
+        const LightProbeGridLayout layout   = computeLayout();
+        const auto                 fitsHere = [&layout]( const LightProbeGrid& candidate )
+        { return candidate._layout.matches( layout, MathUtil::kCoarseEpsilon ); };
+        const expected<void> assigned = _probeData.assignIfFits( std::move( grid ), fitsHere, "grid layout differs" );
+        if ( assigned.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "LightProbeVolume.LightProbeDataDoes", "Light probe data for '%#' does not fit this volume (%#)", string( path ).c_str(),
-                             valid.has_value() ? string_view{ "grid layout differs" } : valid.error().message() );
+            SW_LOG_ERROR_ID( "LightProbeVolume.LightProbeDataDoes", "Light probe data for '%#' does not fit this volume (%#)", string( path ).c_str(), assigned.error() );
             return false;
         }
-        _probeData.assign( std::move( grid ) );
         _probeDataPath = path;
         return true;
     }

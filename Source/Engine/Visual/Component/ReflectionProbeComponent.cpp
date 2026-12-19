@@ -11,8 +11,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Foundation/Reflection/ReflectionValidation.h"
-
 namespace sw
 {
     ReflectionProbeComponent::ReflectionProbeComponent()
@@ -56,15 +54,14 @@ namespace sw
 
     bool ReflectionProbeComponent::applyProbeData( ReflectionProbeAsset&& data, string_view path )
     {
-        const expected<void> valid    = ValidationContext::validateToExpected( data, {} );
-        const bool           bMatches = valid.has_value() && matchesCapturePosition( data );
-        if ( bMatches == false )
+        const auto fitsHere = [this]( const ReflectionProbeAsset& candidate )
+        { return matchesCapturePosition( candidate ); };
+        const expected<void> assigned = _probeData.assignIfFits( std::move( data ), fitsHere, "captured at another position" );
+        if ( assigned.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ReflectionProbe.ReflectionProbeDataDoes", "Reflection probe data for '%#' does not fit this probe (%#)", string( path ).c_str(),
-                             valid.has_value() ? string_view{ "captured at another position" } : valid.error().message() );
+            SW_LOG_ERROR_ID( "ReflectionProbe.ReflectionProbeDataDoes", "Reflection probe data for '%#' does not fit this probe (%#)", string( path ).c_str(), assigned.error() );
             return false;
         }
-        _probeData.assign( std::move( data ) );
         _probeDataPath = path;
         return true;
     }
