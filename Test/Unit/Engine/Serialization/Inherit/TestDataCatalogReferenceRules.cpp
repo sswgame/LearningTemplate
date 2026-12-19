@@ -151,7 +151,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, ShippedTableLoads )
     SW_EXPECT_FALSE( rules.isCookedRoot( "Minigame" ) ); // 카탈로그 프레임의 루트가 아니다
 }
 
-/** @brief [DataCatalogReferencesTest] 공유 판(`loadShared`)은 사본 읽기(`loadFromAsset`)와 같은 표다. 캐시 칸이 서 있으면 글이 그대로인 동안 두 번 물어도 같은 판이다 */
+/** @brief [DataCatalogReferencesTest] 공유 판(`loadShared`)은 사본 읽기(`loadFromAsset`)와 같은 표이고, 두 번 물어도 같은 내용이다(같은 판인지는 캐시 칸이 서 있는 실행에서만 정해져 여기서는 보지 않는다) */
 SW_TEST_CASE( DataCatalogReferencesTest, SharedTableMatchesCopiedTable )
 {
     const shared_ptr<const DataCatalogReferenceRules> pFirst  = DataCatalogReferenceRules::loadShared();
