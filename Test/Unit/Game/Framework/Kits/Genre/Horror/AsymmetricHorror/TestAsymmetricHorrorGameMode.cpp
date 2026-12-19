@@ -72,8 +72,8 @@ namespace
             *pType->findProperty( "_escapeReward" )->getValuePointer<int32>( pDirector )                           = 10;
             *pType->findProperty( "_checkPassedSound" )->getValuePointer<hashed_string>( pDirector )               = hashed_string( "AsymmetricHorrorSkillCheckPassed" );
             *pType->findProperty( "_checkFailedSound" )->getValuePointer<hashed_string>( pDirector )               = hashed_string( "AsymmetricHorrorSkillCheckFailed" );
-            *pType->findProperty( "_wonSound" )->getValuePointer<hashed_string>( pDirector )                       = hashed_string( "AsymmetricHorrorWon" );
-            *pType->findProperty( "_lostSound" )->getValuePointer<hashed_string>( pDirector )                      = hashed_string( "AsymmetricHorrorLost" );
+            *pType->findPropertyInHierarchy( "_wonSound" )->getValuePointer<hashed_string>( pDirector )            = hashed_string( "AsymmetricHorrorWon" );
+            *pType->findPropertyInHierarchy( "_lostSound" )->getValuePointer<hashed_string>( pDirector )           = hashed_string( "AsymmetricHorrorLost" );
             return pDirector;
         }
 

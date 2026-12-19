@@ -127,8 +127,8 @@ SW_TEST_CASE( RestaurantGameModeTest, RestaurantWithoutShopsDoesNotOpen )
     *pType->findProperty( "_stationSound" )->getValuePointer<hashed_string>( pGameMode ) = hashed_string( "RestaurantStation" );
     *pType->findProperty( "_openSound" )->getValuePointer<hashed_string>( pGameMode )    = hashed_string( "RestaurantOpen" );
     *pType->findProperty( "_closeSound" )->getValuePointer<hashed_string>( pGameMode )   = hashed_string( "RestaurantClose" );
-    *pType->findProperty( "_wonSound" )->getValuePointer<hashed_string>( pGameMode )     = hashed_string( "RestaurantWon" );
-    *pType->findProperty( "_lostSound" )->getValuePointer<hashed_string>( pGameMode )    = hashed_string( "RestaurantLost" );
+    *pType->findPropertyInHierarchy( "_wonSound" )->getValuePointer<hashed_string>( pGameMode )  = hashed_string( "RestaurantWon" );
+    *pType->findPropertyInHierarchy( "_lostSound" )->getValuePointer<hashed_string>( pGameMode ) = hashed_string( "RestaurantLost" );
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();

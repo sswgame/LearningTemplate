@@ -119,8 +119,8 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, OutingWithoutElementChartDoesNotOpen
     *pType->findProperty( "_encounterSound" )->getValuePointer<hashed_string>( pGameMode ) = hashed_string( "MonsterCollectorEncounter" );
     *pType->findProperty( "_evolvedSound" )->getValuePointer<hashed_string>( pGameMode )   = hashed_string( "MonsterCollectorEvolved" );
     *pType->findProperty( "_restSound" )->getValuePointer<hashed_string>( pGameMode )      = hashed_string( "MonsterCollectorRest" );
-    *pType->findProperty( "_wonSound" )->getValuePointer<hashed_string>( pGameMode )       = hashed_string( "MonsterCollectorWon" );
-    *pType->findProperty( "_lostSound" )->getValuePointer<hashed_string>( pGameMode )      = hashed_string( "MonsterCollectorLost" );
+    *pType->findPropertyInHierarchy( "_wonSound" )->getValuePointer<hashed_string>( pGameMode )  = hashed_string( "MonsterCollectorWon" );
+    *pType->findPropertyInHierarchy( "_lostSound" )->getValuePointer<hashed_string>( pGameMode ) = hashed_string( "MonsterCollectorLost" );
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();
