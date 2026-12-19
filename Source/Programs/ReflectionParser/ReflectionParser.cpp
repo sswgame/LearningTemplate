@@ -9,6 +9,8 @@
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Config/ParserParams.h"
+#include "Programs/ReflectionParser/Emit/CodeGenerator.h"
+#include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/Run/ReflectionPipeline.h"
 
@@ -37,6 +39,15 @@ namespace sw
         private:
             sw::unique_ptr<sw::AsyncLogBackend> _logger;
         };
+
+        /** @brief 내장 표로 `ReflectBuiltins.gen.cpp` 를 씁니다(글은 `CodeGenerator`, 쓰기는 `GeneratedFileUtil`). */
+        [[nodiscard]] bool writeReflectBuiltinsGen( const ParserParams& params )
+        {
+            if ( GeneratedFileUtil::writeIfChanged( params._emitBuiltinsGenPath, CodeGenerator::makeReflectBuiltinsText( params._moduleName ) ) == false )
+                return false;
+            SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.EmittedTYPERegistrars", "Emitted TYPE registrars → %#", params._emitBuiltinsGenPath.str() );
+            return true;
+        }
     } // namespace
 } // namespace sw
 
@@ -76,7 +87,7 @@ int32 main( int32 argc, utf8* argv[] )
 
     // ReflectBuiltins.gen.cpp 전용 모드 — clang 을 부르지 않아 설정을 읽지 않는다.
     if ( params.isBuiltinsGenMode() )
-        return sw::ParserSession::emitReflectBuiltinsGen( params._emitBuiltinsGenPath, params._moduleName ) ? 0 : 1;
+        return sw::writeReflectBuiltinsGen( params ) ? 0 : 1;
 
     if ( session._config.load( params._configPath, params._listTargetArgument, params._listTargetOption ) == false )
         return 1;

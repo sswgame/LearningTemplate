@@ -137,7 +137,7 @@ namespace sw
          * @brief 반사 인자로 만들 수 없는 형식입니다(글 · 네트워크 값으로 지을 수 없는 호출 대상). 기본값이 있으면 반사 인자 목록에서 빠지고
          *        호출기가 C++ 기본값을 쓴다(`MemberCollectorInternal::fillParameters`). 없으면 생성 오류다.
          */
-        inline constexpr const utf8* kArrNonArgumentType[] = { "sw::Delegate", "sw::MulticastDelegateImpl" };
+        inline constexpr const utf8* kArrNonArgumentType[] = { "sw::Delegate", kMulticastDelegate };
         /** @brief 가변 길이 시퀀스로 싣는 템플릿입니다. */
         inline constexpr const utf8* kArrVectorTemplate[] = { "sw::vector", "std::vector" };
         /** @brief 고정 길이 시퀀스로 싣는 템플릿입니다. */
@@ -146,12 +146,12 @@ namespace sw
          * @brief 이름 · 경로 칸 형식입니다(글 형식 `kArrStringTemplate` 과 함께) — 다른 데이터를 가리키는 칸이라 C++ 문자열 기본값이 엔진이 정한 기본값인지 묻는다
          *        (`PROPERTY( DefaultName )` · `Required`). 이것들의 `vector` 도 같다.
          */
-        inline constexpr const utf8* kArrNameFieldType[] = { "sw::hashed_string", "sw::DataPath", "sw::AssetID", "sw::TagID", "sw::FlagName", "sw::AssetRef" };
+        inline constexpr const utf8* kArrNameFieldType[] = { "sw::hashed_string", kDataPath, "sw::AssetID", "sw::TagID", "sw::FlagName", kAssetRef };
         /**
          * @brief 값이 아니라 구독 · 연결 · 공유 에셋 · 잠금인 형식입니다 — 싣고 되살릴 값이 없어 상태 선언(`PROPERTY( Transient )` · `PROPERTY( CustomState )`)을 묻지 않는다
          *        (포인터 · 참조 · const 값 · `shared_ptr<const T>` 도 같다, `MemberCollectorInternal::hasStateValue`).
          */
-        inline constexpr const utf8* kArrNonStateType[] = { "sw::Subscription", "sw::SubscriptionListImpl", "sw::Delegate", "sw::MulticastDelegateImpl",
+        inline constexpr const utf8* kArrNonStateType[] = { "sw::Subscription", "sw::SubscriptionListImpl", "sw::Delegate", kMulticastDelegate,
                                                             "sw::DelegateSlotImpl", "sw::SharedAssetRef", "sw::SharedAssetBinding", "sw::AssetHandle", "sw::BoundAssetRef", "sw::AssetReloadWatch",
                                                             "sw::ConsumerLease", "sw::DevCounter", "sw::IdentityToken", "sw::ThreadRole", "sw::mutex", "std::weak_ptr" };
         /** @brief 나눠 쥐는 포인터 템플릿입니다(인자가 const 면 바꿀 수 없는 공유 데이터라 상태가 아니다). */

@@ -8,15 +8,11 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Programs/ReflectionParser/Emit/CodeEmit.h"
-#include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
-
-#include "sw/config/ConfigConstants.h"
 
 // Layout 칸의 멤버 목록 — `f32(_x,_y)` 는 토큰 붙이기로 `SW_BUILTIN_LAYOUT_MEMBERS_f32(_x,_y)` 가 되어 `"_x,_y"` 를 낸다(모양은 `SW_BUILTIN_LAYOUT_KIND_*`).
 #define SW_BUILTIN_LAYOUT_MEMBERS_none       ""
@@ -133,7 +129,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief C 고정 배열(`T _arr[N]`)이 타는 `array` 줄이 고정 시퀀스인지입니다(`ContainerTreeBuilder`). 아니면 C 배열이 다른 래퍼로 실린다. */
+            /** @brief C 고정 배열(`T _arr[N]`)이 타는 `array` 줄이 고정 시퀀스인지입니다(`PropertyResolver`). 아니면 C 배열이 다른 래퍼로 실린다. */
             template <size_t N>
             static constexpr bool hasFixedArrayRow( const ContainerRow ( &arrRow )[N] )
             {
@@ -244,51 +240,23 @@ namespace sw
                          static_cast<uint32>( SW_COUNT_OF( Builtins::kArrContainerRow ) ) );
     }
 
-    bool ParserSession::emitReflectBuiltinsGen( const AbsolutePath& outCppAbsPath, const string_view moduleName )
+    vector<BuiltinTypeRegistration> ParserSession::collectBuiltinTypeRegistrations()
     {
-        CodeEmitBuffer out;
-        out.appendFormat( "%#\n// Source: %#\n\n", sw::config::kTextReflectionBanner, sw::config::kFileReflectBuiltins );
-        out.append( "#include \"pch.h\"\n"
-                    "#include \"Core/Base/Duration.h\"\n"
-                    "#include \"Core/Math/Color.h\"\n"
-                    "#include \"Core/Math/PackedValues.h\"\n"
-                    "#include \"Core/String/Name/TagID.h\"\n"
-                    "#include \"Core/Time/TimePoint.h\"\n"
-                    "#include \"Engine/Object/HasSerializeState.h\"\n\n"
-                    "namespace sw::generated\n"
-                    "{\n" );
+        vector<BuiltinTypeRegistration> listRegistration;
+        listRegistration.reserve( SW_COUNT_OF( Builtins::kArrTypeRow ) );
         for ( const Builtins::TypeRow& row : Builtins::kArrTypeRow )
         {
-            const string_view                         canonical = row._pCanonical;
-            StringBuilder<constant::buffer::kMax1024> aliasTable;
-            for ( const string& alias : Builtins::makeRegistryAliases( row ) )
+            BuiltinTypeRegistration registration;
+            registration._canonical = row._pCanonical;
+            registration._cppType   = row._pCppType;
+            for ( string& alias : Builtins::makeRegistryAliases( row ) )
             {
-                if ( alias == canonical )
-                    continue;
-                aliasTable.appendFormat( "%#\"%#\"", aliasTable.size() > 0 ? ", " : "\t\tstatic constexpr const ::utf8* kAliases[] = { ", alias );
+                if ( alias != registration._canonical )
+                    registration._listAlias.push_back( std::move( alias ) );
             }
-            const bool bAlias = aliasTable.size() > 0;
-            if ( bAlias )
-                aliasTable.append( " };\n" );
-
-            out.appendFormat( "\t// --- %# ---\n\tstatic const ::sw::TypeDesc& getBuiltin_%#Desc()\n\t{\n%#", canonical, canonical, aliasTable.view() );
-            out.appendFormat( "\t\tstatic constexpr ::sw::TypeDesc kType = ::sw::TypeDesc::makePrimitive( \"%#\", \"%#\", sizeof( %# ) )%#;\n\t\treturn kType;\n\t}\n", canonical, moduleName,
-                              row._pCppType, bAlias ? ".withAliases( kAliases )" : "" );
-            out.appendFormat( "\tstatic ::sw::TypeRegistrar s_Builtin_%#_registrar{ &getBuiltin_%#Desc };\n\n", canonical, canonical );
+            listRegistration.push_back( std::move( registration ) );
         }
-        out.appendFormat( "\tvoid forceLinkBuiltinTypes();\n"
-                          "\tvoid forceLinkBuiltinTypes()\n"
-                          "\t{\n"
-                          "\t\tvolatile const void* pAnchor = &s_Builtin_%#_registrar;\n"
-                          "\t\t(void)pAnchor;\n"
-                          "\t}\n"
-                          "} // namespace sw::generated\n",
-                          Builtins::kArrTypeRow[0]._pCanonical );
-
-        if ( GeneratedFileUtil::writeIfChanged( outCppAbsPath, out.toString() ) == false )
-            return false;
-        SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.EmittedTYPERegistrars", "Emitted %# TYPE registrars → %#", static_cast<uint32>( SW_COUNT_OF( Builtins::kArrTypeRow ) ), outCppAbsPath.str() );
-        return true;
+        return listRegistration;
     }
 } // namespace sw
 

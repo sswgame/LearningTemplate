@@ -15,6 +15,17 @@
 
 namespace sw
 {
+    /** @brief 내장 표 TYPE 줄 하나의 런타임 등록 이름입니다(`ReflectBuiltins.gen.cpp` 의 primitive TypeRegistrar 한 개). */
+    struct BuiltinTypeRegistration
+    {
+        string         _canonical;
+        string         _cppType;
+        vector<string> _listAlias; ///< 런타임 레지스트리에 올릴 별칭(한정 이름 포함, 정규 이름 제외)
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @struct ParserSession
      * @brief 파서 실행 한 번 동안 살아 있는 표들입니다. 시작할 때 채우고 그 뒤로는 읽기만 합니다.
@@ -32,9 +43,9 @@ namespace sw
          */
         void loadReflectBuiltins();
         /**
-         * @brief 내장 표의 TYPE 줄마다 primitive TypeRegistrar 를 담은 .gen.cpp 를 씁니다.
-         * @param moduleName 내장 타입이 오르는 런타임 모듈 이름(`--module`)입니다.
+         * @brief 내장 표의 TYPE 줄을 적힌 차례대로 등록 이름으로 돌려줍니다. 글로 옮기는 일은 Emit(`CodeGenerator::makeReflectBuiltinsText`)이 한다.
+         * @details 표가 이 TU 에 컴파일돼 있어 읽기는 여기 두고, 파싱 쪽(TypeMap)이 방출(Emit)을 보지 않게 글 만들기와 나눴다(언리얼 UHT 의 파싱 · 출력 분리).
          */
-        static bool emitReflectBuiltinsGen( const AbsolutePath& outCppAbsPath, const string_view moduleName );
+        static vector<BuiltinTypeRegistration> collectBuiltinTypeRegistrations();
     };
 } // namespace sw

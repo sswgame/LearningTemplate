@@ -5335,7 +5335,7 @@
     "ReflectBuiltinsLoaderInternal": "ParserSessionBuiltinsInternal — 표를 글로 읽지 않고 X-macro 로 컴파일한다",
     "toCppExpr": "CodeEmit::enumeratorExpr — 생성 코드의 열거자 식은 파서가 toString 글로 만든다",
     "defaultContainerWrapperStem": "AnnotationLookupInternal::getDefaultWrapperStem — 파서만 쓰는 도우미는 파서에 둔다",
-    "containerElementTypeMember": "CodeGeneratorPropertyInternal::getElementTypeMember — 파서만 쓰는 도우미는 파서에 둔다",
+    "containerElementTypeMember": "CodeGeneratorInternal::getElementTypeMember — 파서만 쓰는 도우미는 파서에 둔다",
     "CookStore": "CookCache — 쿡 증분 캐시(기록 + DDC)는 Cache(NamingCpp 용어)",
     "ComponentDataStore": "ComponentDataPool — 페이지를 칸 번호로 나눠 주는 메모리 풀이다. Store 는 영속 계약만(NamingCpp 용어)",
     "PhysicsPoseStoreSubsystem": "PhysicsPoseStorageSubsystem — 같은 틀의 SceneTransformStorageSubsystem 과 한 이름. Store 는 영속 계약만",
@@ -8388,6 +8388,8 @@
     "ContainerTreeBuilderInternal": "PropertyResolverInternal — ContainerTreeBuilder.cpp 를 PropertyResolver.cpp 로 합쳤다",
     "isNameFieldCheckSkipped": "ParserConfig::isCheckSkipped — 같은 값 두 벌이던 경로 표를 parsing.check_skip_paths 하나로 합쳤다",
     "isStateDeclarationSkipped": "ParserConfig::isCheckSkipped — 같은 값 두 벌이던 경로 표를 parsing.check_skip_paths 하나로 합쳤다",
+    "CodeGeneratorPropertyInternal": "CodeGeneratorInternal — 크기로 나눴던 프로퍼티 서술자 표 .cpp 를 CodeGenerator.cpp 로 합쳤다(integ7 병합)",
+    "emitReflectBuiltinsGen": "CodeGenerator::makeReflectBuiltinsText — 파싱(TypeMap)이 방출(Emit)을 보지 않게 글 만들기를 Emit 으로 옮겼다(integ7 병합)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
