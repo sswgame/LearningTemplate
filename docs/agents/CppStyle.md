@@ -166,7 +166,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | `SW_DEV_GAME_API` | `GameFrameworkDev.dll`(Shipping 에는 짓지 않는다) | CMake `sw_configure_dll_exports` DEV_GAME |
 
 - 라이브러리 매크로의 값은 CMake 만 준다(언리얼 UBT `<MODULE>_API`). 매크로만 담는 헤더는 두지 않는다. 링크하지 않은 타깃은 매크로가 없어 그것을 쓴 선언에서 컴파일이 멈추고, 런타임 타깃(엔진 · GameFramework · 키트)은 TargetLayers 가드가 `Dev/` include 부터 막는다. 매크로를 쓰는 헤더는 원시 값이 든 `Core/Base/Macros.h` 를 include 한다. 소스를 직접 컴파일해 기본값을 받는 타깃은 두지 않는다. 그 라이브러리를 링크하거나 그 DLL 의 OBJECT 부분(`sw_configure_dll_exports( … OBJECT … )`)으로 짓는다.
-- 배포 호스트가 개발 DLL 함수를 부르는 자리(`makeHostDevLayer`)는 `if constexpr ( build::kShipping == false )` 갈래에서만 부른다. 그 DLL 을 링크하지 않는 타깃은 내보내기 속성 없는 선언을 보고(`#if defined( SW_DEV_TOOLS_API )` … `#else`), 버려지는 갈래의 사용이라 정의가 없어도 링크된다.
+- 배포 호스트가 개발 DLL 함수를 부르는 자리(`createHostDevLayer`)는 `if constexpr ( build::kShipping == false )` 갈래에서만 부른다. 그 DLL 을 링크하지 않는 타깃은 내보내기 속성 없는 선언을 보고(`#if defined( SW_DEV_TOOLS_API )` … `#else`), 버려지는 갈래의 사용이라 정의가 없어도 링크된다.
 - 키트 헤더에서 `SW_GAME_API` 를 쓰지 않는다. 키트 TU 의 `SW_GAME_API` 는 가져오기라 클래스가 import 로 잡힌다.
 - 같은 종류의 다른 키트가 include 하는 키트 헤더는 제 매크로가 필요하다: 공유 매크로는 include 하는 키트의 TU 에서도 dllexport 로 풀린다.
 - 키트 TU 는 내보내기 매크로를 손으로 정의하지 않는다(키트마다 자기 몫 하나를 매니페스트 `_listTarget` 으로 CMake 가 고른다). 순수 인터페이스(순수 가상 · `= default` 만)에는 내보내기 매크로를 붙이지 않는다(`cpp-style` 규칙 30 강제).

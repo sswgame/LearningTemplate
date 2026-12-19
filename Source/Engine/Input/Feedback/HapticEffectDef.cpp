@@ -78,7 +78,7 @@ namespace sw
         return float2{ _listKey.front()._low, _listKey.front()._high };
     }
 
-    shared_ptr<const HapticEffectDef> HapticEffectDef::makeConstant( float32 lowFrequency, float32 highFrequency, Duration length )
+    shared_ptr<const HapticEffectDef> HapticEffectDef::createConstant( float32 lowFrequency, float32 highFrequency, Duration length )
     {
         shared_ptr<HapticEffectDef> pEffect = make_shared<HapticEffectDef>();
         pEffect->_listKey.push_back( HapticKeyDef{ 0.0f, lowFrequency, highFrequency } );

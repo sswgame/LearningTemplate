@@ -280,7 +280,7 @@ SW_TEST_CASE( SkyTest, SunTransmittanceReddensTowardTheHorizon )
 SW_TEST_CASE( SkyTest, TransmittanceTableMatchesDirectIntegral )
 {
     const SkyAtmosphere                         atmosphere;
-    const shared_ptr<const SkyAtmosphereTables> pTables = atmosphere.makeTables( float3{ 0.3f, 0.3f, 0.3f } );
+    const shared_ptr<const SkyAtmosphereTables> pTables = atmosphere.createTables( float3{ 0.3f, 0.3f, 0.3f } );
     SW_REQUIRE_NOT_NULL( pTables.get() );
     const float32 arrCosZenith[] = { 1.0f, 0.5f, 0.1f, 0.02f };
     for ( const float32 cosZenith : arrCosZenith )

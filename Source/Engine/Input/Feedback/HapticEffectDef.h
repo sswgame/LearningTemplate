@@ -79,7 +79,7 @@ namespace sw
         float2 evaluate( float32 time ) const;
 
         /** @brief @p length 동안 같은 세기인 효과를 만듭니다(`GamepadDevice::playVibration`). */
-        static shared_ptr<const HapticEffectDef> makeConstant( float32 lowFrequency, float32 highFrequency, Duration length );
+        static shared_ptr<const HapticEffectDef> createConstant( float32 lowFrequency, float32 highFrequency, Duration length );
     };
 
     /** @brief 이 종류의 공유 캐시입니다 — 인스턴스화는 `HapticEffect.cpp` 의 정의 줄이 한다. */

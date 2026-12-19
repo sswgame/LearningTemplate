@@ -95,16 +95,16 @@ namespace sw
 
         /**
          * @brief @p listAffected 의 핸들을 가진 항목을 @p destroy 로 놓고 지운다. 하나라도 지웠으면 true 다.
-         * @param bEraseInvalid 실패(0)로 적힌 항목도 지운다 — 고친 셰이더로 다시 만들어 본다(모듈 프로그램 · 파이프라인 컴퓨트).
+         * @param bRemoveInvalid 실패(0)로 적힌 항목도 지운다 — 고친 셰이더로 다시 만들어 본다(모듈 프로그램 · 파이프라인 컴퓨트).
          */
         template <typename TMap, typename TDestroy>
-        static bool eraseAffected( TMap& map, const vector<RHIPipelineStateHandle>& listAffected, bool bEraseInvalid, const TDestroy& destroy )
+        static bool removeAffected( TMap& map, const vector<RHIPipelineStateHandle>& listAffected, bool bRemoveInvalid, const TDestroy& destroy )
         {
-            bool bErased{ false };
+            bool bRemoved{ false };
             for ( auto it = map.begin(); it != map.end(); )
             {
                 RHIPipelineState& pso       = getPSO( it->second );
-                const bool        bInvalid  = bEraseInvalid && pso.isValid() == false;
+                const bool        bInvalid  = bRemoveInvalid && pso.isValid() == false;
                 const bool        bAffected = VectorUtil::contains( listAffected, pso._handle );
                 if ( bInvalid == false && bAffected == false )
                 {
@@ -112,10 +112,10 @@ namespace sw
                     continue;
                 }
                 destroy( pso );
-                bErased = true;
-                it      = map.erase( it );
+                bRemoved = true;
+                it       = map.erase( it );
             }
-            return bErased;
+            return bRemoved;
         }
 
         /** @brief 칸의 옛 PSO 를 놓고(`releaseReplacedPSO`) 새 PSO 를 넣는다. */
@@ -143,11 +143,11 @@ namespace sw
                         ++it;
                 }
             }
-            eraseLayouts( vector_reference<const RHIPipelineStateHandle>{ &handle, 1 } );
+            removeLayouts( vector_reference<const RHIPipelineStateHandle>{ &handle, 1 } );
         }
 
         /** @brief 놓은 핸들의 레이아웃 · desc 를 지운다. */
-        void eraseLayouts( vector_reference<const RHIPipelineStateHandle> listReleased )
+        void removeLayouts( vector_reference<const RHIPipelineStateHandle> listReleased )
         {
             ScopedLock<shared_mutex> lock{ _layoutMutex };
             for ( const RHIPipelineStateHandle pso : listReleased )
@@ -437,12 +437,12 @@ namespace sw
         };
 
         // 2) 엔진 · 출력 · 모듈 프로그램 PSO. 패스 PSO 를 놓았는지 기억한다(아래 변형). 실패(0)로 적힌 모듈 프로그램 · 파이프라인 컴퓨트도 지운다.
-        const bool bEngineReleased  = Impl::eraseAffected( impl._mapEnginePSO, listAffected, false, destroy );
-        const bool bPassPSOReleased = Impl::eraseAffected( impl._mapPipelinePassPSO, listAffected, false, destroy );
+        const bool bEngineReleased  = Impl::removeAffected( impl._mapEnginePSO, listAffected, false, destroy );
+        const bool bPassPSOReleased = Impl::removeAffected( impl._mapPipelinePassPSO, listAffected, false, destroy );
         const bool bPassReleased    = bEngineReleased || bPassPSOReleased;
-        (void)Impl::eraseAffected( impl._mapOutputPSO, listAffected, false, destroy );
-        (void)Impl::eraseAffected( impl._mapGlobalPSO, listAffected, true, destroy );
-        (void)Impl::eraseAffected( impl._mapPipelineComputePSO, listAffected, true, destroy );
+        (void)Impl::removeAffected( impl._mapOutputPSO, listAffected, false, destroy );
+        (void)Impl::removeAffected( impl._mapGlobalPSO, listAffected, true, destroy );
+        (void)Impl::removeAffected( impl._mapPipelineComputePSO, listAffected, true, destroy );
 
         // 3) 머티리얼 변형. 소유한 것만 파괴한다 — `_owned` 가 비면 패스 PSO 그대로다.
         // 만드는 중인 것은 모두 무효로 하고 지운다 — 옛 바이트코드를 집었을 수 있고, 패스 PSO 를 놓았으면 그 키를 다시 찾는 쪽이 없다. 다음 셋업이 다시 넣는다.
@@ -466,7 +466,7 @@ namespace sw
         }
 
         // 4) 놓은 핸들의 레이아웃 · desc, 그리고 그 셰이더의 레이아웃 캐시. PSO 를 먼저 놓아야 지운 레이아웃을 가리키는 항목이 남지 않는다.
-        impl.eraseLayouts( listReleased );
+        impl.removeLayouts( listReleased );
         impl._bindingLayoutCache.invalidateByShaderPath( shaderPath );
         return static_cast<uint32>( listReleased.size() );
     }
@@ -487,7 +487,7 @@ namespace sw
             }
             impl._mapMaterialPSO.clear();
         }
-        impl.eraseLayouts( listReleased );
+        impl.removeLayouts( listReleased );
         return static_cast<uint32>( listReleased.size() );
     }
 

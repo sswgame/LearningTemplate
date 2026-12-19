@@ -264,7 +264,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorSwapsPairedBonesAcrossTheAxis )
     SkeletonMirrorTable table;
     SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<SkeletonMirrorTable><_listPair><SkeletonMirrorPair _bone="arm_l" _mirroredBone="arm_r" /></_listPair></SkeletonMirrorTable>)", "arms" ) );
     vector<uint32> listMirrored;
-    SW_REQUIRE_TRUE( table.buildBoneMap( skeleton, listMirrored, "arms" ) );
+    SW_REQUIRE_TRUE( table.tryMakeBoneMap( skeleton, listMirrored, "arms" ) );
     SW_REQUIRE_EQUAL( size_t{ 4 }, listMirrored.size() );
     SW_EXPECT_EQUAL( 2u, listMirrored[1] );
     SW_EXPECT_EQUAL( 3u, listMirrored[3] ); // 척추는 자기 자신
@@ -325,7 +325,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorRecomputesTheFrameOffsetWhenTheRefere
     SkeletonMirrorTable table;
     SW_REQUIRE_TRUE( table.loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
     vector<uint32> listMirrored;
-    SW_REQUIRE_TRUE( table.buildBoneMap( first, listMirrored, "arms" ) );
+    SW_REQUIRE_TRUE( table.tryMakeBoneMap( first, listMirrored, "arms" ) );
 
     const Util::FixedPlayable clip( 1.0f );
     Util::RecordingSampler    sampler;
@@ -441,7 +441,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorTableRejectsBadPairs )
         SkeletonMirrorTable                      table;
         StringBuilder<constant::buffer::kMax512> text;
         text.appendFormat( "<SkeletonMirrorTable><_listPair>%#</_listPair></SkeletonMirrorTable>", pPairs );
-        return table.loadFromDetachedText( text.view(), "bad" ) && table.buildBoneMap( skeleton, listMirrored, "bad" );
+        return table.loadFromDetachedText( text.view(), "bad" ) && table.tryMakeBoneMap( skeleton, listMirrored, "bad" );
     };
     SW_EXPECT_LOG( "SkeletonMirrorTable.UnknownBone" );
     SW_EXPECT_FALSE( build( R"(<SkeletonMirrorPair _bone="arm_l" _mirroredBone="leg_r" />)" ) );

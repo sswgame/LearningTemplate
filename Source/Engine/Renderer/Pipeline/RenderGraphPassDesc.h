@@ -210,7 +210,7 @@ namespace sw
         VolumetricClouds,
         /**
          * @brief 대기 전달률 LUT 입니다(sky.hlsl 의 `SW_PASS_SKY_TRANSMITTANCE_LUT` — Hillaire 2020, 언리얼 SkyAtmosphere 의 TransmittanceLUT 자리). 고정 크기 첨부(SkyTransmittanceLUT, 256x64)에
-         *        텍셀마다 (반지름, 천정 코사인)에서 대기 끝까지의 전달률을 쓴다. 대기 모드가 아닌 뷰 · 표면 값 보기는 기록하지 않고 출력이 없다(`kCullWhenUnconsumed` 고르기). C++ 거울은 `SkyAtmosphere::makeTables`.
+         *        텍셀마다 (반지름, 천정 코사인)에서 대기 끝까지의 전달률을 쓴다. 대기 모드가 아닌 뷰 · 표면 값 보기는 기록하지 않고 출력이 없다(`kCullWhenUnconsumed` 고르기). C++ 거울은 `SkyAtmosphere::createTables`.
          */
         SkyTransmittanceLUT,
         /** @brief 대기 다중 산란 LUT 입니다(`SW_PASS_SKY_MULTI_SCATTERING_LUT`, 32x32 — 구 64 방향의 2 차 산란 ÷ (1 − f_ms)). 전달률 LUT 를 읽는다. 켜지는 조건은 전달률 LUT 와 같다. */

@@ -10,7 +10,7 @@
  *          - `using ValueType`(공유 에셋은 `const T` 라 나눠 준 객체를 제자리에서 바꿀 길이 없다(A-7), 메시는 제자리 리로드라 `Mesh`) · `using LoadOperation`
  *          - `static constexpr AssetRetention kRetention`: 값의 수명(공유 에셋 · 메시는 `Weak`, 프리팹은 `Strong`)
  *          - `static string makeKey( string_view path )`: 표의 키(핫 리로드가 넘긴 철자도 같은 칸에 닿게 맞춘 경로)
- *          - `static shared_ptr<LoadOperation> makeOperation( string_view path, 요청 인자... )`
+ *          - `static shared_ptr<LoadOperation> createOperation( string_view path, 요청 인자... )`
  *          - `static void joinLoading( LoadOperation&, 요청 인자... )`: 읽는 중인 로드에 붙는 요청이 로드에 남길 것(메시의 CPU 정점 요청)
  *          - `static bool acceptLive( ValueType&, 요청 인자... )`: 표에 산 값을 그대로 줄지(거짓이면 파일을 다시 읽는 로드로 간다)
  *          로드 작업은 `_pAsset`(`shared_ptr<ValueType>`) 칸을 두고 이 표를 friend 로 둔다(적중은 읽지 않고 그 칸을 채워 `Ready` 로 만든다).
@@ -69,14 +69,14 @@ namespace sw
         /**
          * @brief 경로의 로드 작업을 받습니다. 표의 값을 줄 수 있으면 준비된 로드 작업, 누가 읽는 중이면 그 로드 작업(적중), 아니면 새 로드 작업을 @p placement 에서 시작합니다(실패).
          * @details 빈 경로는 조회가 아니다(세지 않고 실패한 로드 작업). 셈은 잠금 밖에서 @p stats 에 적는다.
-         * @param args 정책의 요청 인자(`makeOperation` · `joinLoading` · `acceptLive` 에 그대로 넘긴다)
+         * @param args 정책의 요청 인자(`createOperation` · `joinLoading` · `acceptLive` 에 그대로 넘긴다)
          */
         template <typename... TArgs>
         shared_ptr<LoadOperation> request( string_view path, ExecutionPlacement placement, const CacheStatsHandle& stats, const TArgs&... args )
         {
             if ( path.empty() )
             {
-                shared_ptr<LoadOperation> pFailed = TPolicy::makeOperation( path, args... );
+                shared_ptr<LoadOperation> pFailed = TPolicy::createOperation( path, args... );
                 pFailed->markFailedWithoutLoad( "the asset path is empty" );
                 return pFailed;
             }
@@ -88,7 +88,7 @@ namespace sw
                 shared_ptr<ValueType> live = _table.findLive( key );
                 if ( live != nullptr && TPolicy::acceptLive( *live, args... ) )
                 {
-                    pOperation          = TPolicy::makeOperation( path, args... );
+                    pOperation          = TPolicy::createOperation( path, args... );
                     pOperation->_pAsset = std::move( live );
                     pOperation->markReadyWithoutLoad();
                     stats.recordHit();
@@ -107,7 +107,7 @@ namespace sw
                 else
                 {
                     // 진행 중 표를 잡은 채 값 표를 본다. 로드는 값 표에 넣은 뒤 진행 중 표에서 빠지므로, 여기서 둘 다 없으면 정말 아무도 읽지 않았다.
-                    pOperation                 = TPolicy::makeOperation( path, args... );
+                    pOperation                 = TPolicy::createOperation( path, args... );
                     shared_ptr<ValueType> live = _table.findLive( key );
                     if ( live != nullptr && TPolicy::acceptLive( *live, args... ) )
                     {

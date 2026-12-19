@@ -793,7 +793,7 @@ namespace sw
         /** @brief 텍스처의 첫 업로드가 끝났는지(또는 올린 적이 없는지) 봅니다(`IRHIDevice::describeTextureNative`). */
         [[nodiscard]] bool isTextureFirstUploadComplete( RHITextureHandle texture ) const;
         /** @brief 텍스처를 파괴할 때 전송 시리얼 칸을 지웁니다. */
-        void eraseTextureTransfer( RHITextureHandle texture );
+        void removeTextureTransfer( RHITextureHandle texture );
         /**
          * @brief 즉시 제출 모드(`setImmediateSubmit`)면 모아 둔 리스트를 지금 큐에 넣습니다. 그 앞에 여기까지 기록된 업로드 복사를 끼웁니다.
          * @details 즉시 모드가 아니면 아무것도 하지 않는다(endFrame 의 한 번의 제출에 같이 나간다). 잘라 담은 순서 그대로 내보내므로 실행

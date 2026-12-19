@@ -205,7 +205,7 @@ namespace sw::engine
         void requireDependency( uint64 typeHash, uint64 lookupHash, const utf8* pLookup ) const;
 
     private:
-        EngineSubsystemStageState& _state;       ///< 단계 하나를 짓는 동안의 공장 상태(`EngineRegistrationList::buildSubsystems`)
+        EngineSubsystemStageState& _state;       ///< 단계 하나를 짓는 동안의 공장 상태(`EngineRegistrationList::createSubsystems`)
         SubsystemCollection&       _scope;       ///< 넣는 범위
         uint32                     _recordIndex; ///< 지금 도는 공장의 자리(단계 상태 안)
     };
@@ -262,7 +262,7 @@ namespace sw::engine
          * @brief @p stage 의 공장을 이름 순으로 부릅니다. 공장이 받는 타입(`EngineSubsystemFactoryScope::get`)의 공장은 그 자리에서 먼저 돈다.
          * @details 모으지 못하거나 받기가 어긋나면(순환 · 더 늦은 단계 · 등록 없이 같은 단계에 걸린 타입) 이유를 남기고 멈춘다 — 폴백이 없다.
          */
-        void buildSubsystems( EngineSubsystemStage stage, SubsystemCollection& scope, EngineSubsystemBuild& build ) const;
+        void createSubsystems( EngineSubsystemStage stage, SubsystemCollection& scope, EngineSubsystemBuild& build ) const;
         /** @brief @p typeHash 의 공장 등록입니다(단계와 무관). 없으면 nullptr 입니다. */
         [[nodiscard]] const EngineSubsystemRegistration* findSubsystemRegistration( uint64 typeHash ) const;
 
@@ -309,7 +309,7 @@ namespace sw::engine
 
     /**
      * @brief 등록 줄 형식 @p T 의 할당 용도입니다 — 서브시스템이면 그 형식의 `kSubsystemMemoryTag`, 인터페이스만 거는 줄(서브시스템이 아닌 창구)은 `Subsystem` 기본값과 같은 EngineMisc 다.
-     * @details 공장 본문이 태그를 적지 않게 등록 줄이 형식에서 읽는다(`buildSubsystems` 가 공장마다 건다). 등록 줄은 형식을 완전히 보는 .cpp 에 있다.
+     * @details 공장 본문이 태그를 적지 않게 등록 줄이 형식에서 읽는다(`createSubsystems` 가 공장마다 건다). 등록 줄은 형식을 완전히 보는 .cpp 에 있다.
      */
     template <class T, class = void>
     struct EngineSubsystemMemoryTag

@@ -43,7 +43,7 @@ namespace sw
         return loadFromDetachedText( bComposed ? string_view{ flatText } : string_view{ text }, path );
     }
 
-    bool SkeletonMirrorTable::buildBoneMap( const Skeleton& skeleton, vector<uint32>& outListMirroredBone, string_view sourceLabel ) const
+    bool SkeletonMirrorTable::tryMakeBoneMap( const Skeleton& skeleton, vector<uint32>& outListMirroredBone, string_view sourceLabel ) const
     {
         outListMirroredBone.resize( skeleton.getBoneCount() );
         for ( uint32 boneIndex = 0; boneIndex < skeleton.getBoneCount(); ++boneIndex )
@@ -112,7 +112,7 @@ namespace sw
         {
             _builtSkeletonID = skeleton.getContentID();
             _builtRevision   = _table->getRevision();
-            (void)_table->buildBoneMap( skeleton, _listMirroredBone, sourceLabel ); // 틀리면 오류를 남기고 비운다 — 같은 내용으로 다시 만들지 않는다
+            (void)_table->tryMakeBoneMap( skeleton, _listMirroredBone, sourceLabel ); // 틀리면 오류를 남기고 비운다 — 같은 내용으로 다시 만들지 않는다
         }
         return _listMirroredBone.empty() ? nullptr : &_listMirroredBone;
     }

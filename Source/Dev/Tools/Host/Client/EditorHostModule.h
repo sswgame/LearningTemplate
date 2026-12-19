@@ -2,7 +2,7 @@
  * @file EditorHostModule.h
  * @brief 에디터를 켠 개발 실행(`-EnableEditor`)의 호스트 모듈입니다. 게임 호스트 루프(`GameHostLoop`)에 끼어 에디터 인스턴스, 리로드,
  *        UI · 렌더 훅, 창 최소 크기, 장치 교체 뒤 재생성(`recreate`)을 맡습니다.
- * @details 개발 계층(`IHostDevLayer::makeEditorHostModule`)이 만들고 부팅 열(`HostLaunch::makeHostLoop`)이 동적 적재기를 든 루프에 붙인다 — DevTools 에만 있어 배포 App 은 에디터 코드를 컴파일하지 않는다
+ * @details 개발 계층(`IHostDevLayer::createEditorHostModule`)이 만들고 부팅 열(`HostLaunch::makeHostLoop`)이 동적 적재기를 든 루프에 붙인다 — DevTools 에만 있어 배포 App 은 에디터 코드를 컴파일하지 않는다
  *          (언리얼이 `UEditorEngine` 을 배포 타깃에 넣지 않는 자리). 인스턴스 없이 에디터 모듈만 올려 부르는 헤드리스 작업은 `EditorModuleHeadlessSession` 이다.
  *          에디터 모듈은 동적 라이브러리뿐이라 정적 모듈 구성(웹 · Android 개발)은 이 폴더를 짓지 않는다(DevTools CMakeLists) — 그 구성의 `-EnableEditor` 는 개발 계층이 이유를 남기고 멈춘다.
  * @note 루프는 Engine 의 창구 `IHostLoop` 로만 본다(DevTools 는 층 격자상 Host 칸 헤더를 보지 않는다).

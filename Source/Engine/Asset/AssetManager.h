@@ -242,7 +242,7 @@ namespace sw
          */
         [[nodiscard]] bool installAssetIndex( ContentSource source );
         /** @brief 바닥 층(쿠킹 도메인마다 `assetindex.xml`, 소스면 저작 스캔 한 층)을 지어 @p outListLayer 에 담습니다. 못 지으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool buildBaseIndexLayers( ContentSource source, const vector<string>& listDomain, vector<AssetIndexLayer>& outListLayer ) const;
+        [[nodiscard]] bool tryMakeBaseIndexLayers( ContentSource source, const vector<string>& listDomain, vector<AssetIndexLayer>& outListLayer ) const;
         /** @brief 설정 다시 읽기 알림입니다. 엔진 설정이면 사본을 다시 뜹니다. */
         void onConfigReloaded( const hashed_string& configTypeName );
         /** @brief 디스크 도메인 떼기 알림입니다(`AssetPaths::onDiskDomainUnmounted`). 등록된 캐시마다 그 도메인 칸을 뗀다(`AssetCacheBase::evictDomain`). */
@@ -265,7 +265,7 @@ namespace sw
         vector<ReloadEntry>              _listReloadEntry;                 ///< 리로드 함수가 있는 캐시만(배포는 늘 비었다)
         Subscription                     _configReloadedSubscription;      ///< 설정 다시 읽기 알림 구독(`publishLoadPolicy`)
         Subscription                     _diskDomainUnmountedSubscription; ///< 디스크 도메인 떼기 알림 구독(`onDiskDomainUnmounted`)
-        vector<AssetIndexLayer>          _listBaseIndexLayer;              ///< 마지막으로 지은 바닥 층(`buildBaseIndexLayers`) — 다시 짓기가 패치 층을 뒤에 쌓는다
+        vector<AssetIndexLayer>          _listBaseIndexLayer;              ///< 마지막으로 지은 바닥 층(`tryMakeBaseIndexLayers`) — 다시 짓기가 패치 층을 뒤에 쌓는다
         uint8                            _bSourceIndexBaseReady : 1;       ///< 소스 바닥 층(콘텐츠 스캔)을 지었으면 1 — 다시 짓기가 스캔을 건너뛴다
 
         SW_SUBSYSTEM_SLOT( AssetManager, Required, GameVisible );

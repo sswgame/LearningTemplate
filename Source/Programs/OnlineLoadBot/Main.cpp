@@ -62,7 +62,7 @@ namespace sw
             [[nodiscard]] bool initialize( vector<utf8*>& listEngineArgument )
             {
                 // 봇은 배포에 없는 개발 도구라 개발 계층을 늘 준다 — 헤드리스 작업(단위 테스트)의 등록자가 DevTools.dll 에 있다.
-                if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &ToolHostScope::loadModules, this ), "OnlineLoadBot", makeHostDevLayer() ) == false )
+                if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &ToolHostScope::loadModules, this ), "OnlineLoadBot", createHostDevLayer() ) == false )
                 {
                     SW_LOW_LEVEL_ERROR( "OnlineLoadBot: the host scope did not start" );
                     return false;

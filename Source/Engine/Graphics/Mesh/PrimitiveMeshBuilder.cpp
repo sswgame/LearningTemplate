@@ -287,7 +287,7 @@ namespace sw
          * @brief 원점 중심 UV 구입니다(지름 1). @p stackCount 는 위아래 분할 수(2 이상), @p sliceCount 는 둘레 분할 수(3 이상)입니다.
          * @details 큐브 하나만으로는 검증이 부족합니다. 삼각형이 12개뿐이고 면이 축에 정렬돼 있어서 래스터화, 보간, 컬링 어느 것도 제대로 검증하지 못합니다.
          */
-        shared_ptr<Mesh> buildSphere( const uint32 stackCount, const uint32 sliceCount )
+        shared_ptr<Mesh> createBuiltinSphere( const uint32 stackCount, const uint32 sliceCount )
         {
             shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
             vector<MeshVertex> listVert;
@@ -316,7 +316,7 @@ namespace sw
         }
 
         /** @brief 원점 중심 실린더입니다(지름 1, 높이 1). 옆면과 위아래 뚜껑으로 이루어집니다. */
-        shared_ptr<Mesh> buildCylinder( const uint32 sliceCount )
+        shared_ptr<Mesh> createBuiltinCylinder( const uint32 sliceCount )
         {
             shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
             vector<MeshVertex> listVert;
@@ -339,7 +339,7 @@ namespace sw
         }
 
         /** @brief 원점 중심 캡슐입니다(지름 1, 원통부 높이 1). 반구, 옆면, 반구로 이루어집니다. */
-        shared_ptr<Mesh> buildCapsule( const uint32 stackCount, const uint32 sliceCount )
+        shared_ptr<Mesh> createBuiltinCapsule( const uint32 stackCount, const uint32 sliceCount )
         {
             shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
             vector<MeshVertex> listVert;
@@ -386,7 +386,7 @@ namespace sw
         }
 
         /** @brief 원점 중심 원뿔입니다(밑지름 1, 높이 1). 옆면과 밑면으로 이루어집니다. */
-        shared_ptr<Mesh> buildCone( const uint32 sliceCount )
+        shared_ptr<Mesh> createBuiltinCone( const uint32 sliceCount )
         {
             shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
             vector<MeshVertex> listVert;
@@ -422,7 +422,7 @@ namespace sw
         }
 
         /** @brief 원점 중심 단위 2D 쿼드입니다(범위 [-0.5,0.5]). XY 평면이라 화면을 마주 봅니다. */
-        shared_ptr<Mesh> buildRect()
+        shared_ptr<Mesh> createBuiltinQuad()
         {
             shared_ptr<Mesh>   mesh     = Mesh::create( MeshCPUAccess::Keep );
             vector<MeshVertex> listVert = {
@@ -442,11 +442,11 @@ namespace sw
          * @details 앞면은 -Z 를 향합니다. 카메라의 기본 방향(+Z 를 보고 화면 오른쪽이 +X, 위가 +Y)이 마주 보는 면이고 2D 게임의 화면입니다.
          *          그 면의 u 는 +X 로 늘어납니다. 뒷면(+Z 를 향하며, -Z 를 보는 카메라가 봅니다. 씬의 기본 GameCamera 가 그렇습니다)은 u 가 -X 로 늘어 글자가
          *          뒤집히지 않습니다. v 는 두 면 모두 위가 0 입니다.
-         *          주의: 스프라이트에 3D 쿼드(`buildRect`, +Z 한 면, u 가 +X)를 쓰지 마십시오. 그 면은 -Z 를 보는 카메라에서만 보이는데
+         *          주의: 스프라이트에 3D 쿼드(`createBuiltinQuad`, +Z 한 면, u 가 +X)를 쓰지 마십시오. 그 면은 -Z 를 보는 카메라에서만 보이는데
          *          그 카메라의 화면 오른쪽은 -X 라서 모든 스프라이트가 좌우로 뒤집혀 그려지고, 2D 카메라(+Z 를 봄)에서는 후면 컬링으로
          *          아예 사라집니다. 유니티 스프라이트도 양면입니다(Cull Off). 투명 패스는 후면을 걸러 내므로 한 시점에서는 한 면만 그려집니다.
          */
-        shared_ptr<Mesh> buildSpriteQuad()
+        shared_ptr<Mesh> createBuiltinSprite()
         {
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             // 감김은 이 엔진의 앞면 규약((b - a) x (c - a) 가 그 면의 노멀)을 따른다. 앞 · 뒷면의 u 방향은 `makeSpriteVertex` 주석.
@@ -517,7 +517,7 @@ namespace sw
          * @details 잎은 양면(두 감김)입니다. 패스의 후면 컬링 아래에서도 어느 쪽에서나 보입니다. 노멀은 잎 면보다 위쪽으로 기울여(풀밭이 하늘
          *          빛을 받는 흔한 근사) 양면이 같은 빛을 받습니다. 잎 배치는 고정 시드를 쓰므로 늘 같은 풀 포기가 나옵니다.
          */
-        shared_ptr<Mesh> buildGrassClump( const uint32 bladeCount )
+        shared_ptr<Mesh> createBuiltinGrassClump( const uint32 bladeCount )
         {
             // 고정 씨앗 — 포기 모양이 실행마다 같아야 스크린샷이 비교된다.
             DeterministicRandom32 random{ 0x2545F491u };
@@ -572,7 +572,7 @@ namespace sw
             return mesh;
         }
 
-        using PrimitiveBuildFunction = shared_ptr<Mesh> ( * )();
+        using PrimitiveCreateFunction = shared_ptr<Mesh> ( * )();
 
         constexpr uint32 kSphereStackCount  = 12; ///< 구의 위아래 분할 수
         constexpr uint32 kCapsuleStackCount = 6;  ///< 캡슐 반구 하나의 위아래 분할 수
@@ -580,26 +580,26 @@ namespace sw
         constexpr uint32 kGrassBladeCount   = 8;  ///< 풀 포기의 잎 수
 
         /** @brief 내장 도형 생성 함수입니다. 차례는 이름 표(`MeshAssetFormat::kArrBuiltinName`)와 같다 — 이름을 더하고 함수를 빠뜨리면 컴파일이 멈춘다. */
-        constexpr PrimitiveBuildFunction kArrPrimitiveBuild[] = {
+        constexpr PrimitiveCreateFunction kArrPrimitiveCreate[] = {
             &PrimitiveMeshBuilder::createUnitCube, // Cube
-            &buildRect,                            // Quad
-            &buildSpriteQuad,                      // Sprite
+            &createBuiltinQuad,                    // Quad
+            &createBuiltinSprite,                  // Sprite
             []
         { return PrimitiveMeshBuilder::createPlane(); }, // Plane
             []
         { return PrimitiveMeshBuilder::createPlane( PrimitiveMeshBuilder::kDensePlaneSegmentCount ); }, // PlaneDense
             []
-        { return buildSphere( kSphereStackCount, kRoundSliceCount ); }, // Sphere
+        { return createBuiltinSphere( kSphereStackCount, kRoundSliceCount ); }, // Sphere
             []
-        { return buildCylinder( kRoundSliceCount ); }, // Cylinder
+        { return createBuiltinCylinder( kRoundSliceCount ); }, // Cylinder
             []
-        { return buildCapsule( kCapsuleStackCount, kRoundSliceCount ); }, // Capsule
+        { return createBuiltinCapsule( kCapsuleStackCount, kRoundSliceCount ); }, // Capsule
             []
-        { return buildCone( kRoundSliceCount ); }, // Cone
+        { return createBuiltinCone( kRoundSliceCount ); }, // Cone
             []
-        { return buildGrassClump( kGrassBladeCount ); }, // GrassClump
+        { return createBuiltinGrassClump( kGrassBladeCount ); }, // GrassClump
         };
-        static_assert( SW_COUNT_OF( kArrPrimitiveBuild ) == SW_COUNT_OF( MeshAssetFormat::kArrBuiltinName ), "내장 도형 이름마다 생성 함수가 하나다" );
+        static_assert( SW_COUNT_OF( kArrPrimitiveCreate ) == SW_COUNT_OF( MeshAssetFormat::kArrBuiltinName ), "내장 도형 이름마다 생성 함수가 하나다" );
 
         /**
          * @brief 프리미티브 id 의 이름 표 칸입니다. 모르면 nullptr 입니다.
@@ -627,7 +627,7 @@ namespace sw
         if ( pName == nullptr )
             return {};
 
-        shared_ptr<Mesh> pMesh = kArrPrimitiveBuild[pName - MeshAssetFormat::kArrBuiltinName]();
+        shared_ptr<Mesh> pMesh = kArrPrimitiveCreate[pName - MeshAssetFormat::kArrBuiltinName]();
         if ( pMesh == nullptr )
             return pMesh;
         vector<MeshVertex> listVertex = pMesh->getCPUView().getVertices();

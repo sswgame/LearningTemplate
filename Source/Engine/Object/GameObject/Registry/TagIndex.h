@@ -97,7 +97,7 @@ namespace sw
         /** @brief 잠금을 쥔 채 @p record 의 칸에서 소유 오브젝트를 뺍니다(그 칸의 수를 하나 내리고 0 이면 뺀다). */
         void removeFromBucketsLocked( const Record& record ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 작업 칸 하나를 질의가 도는 목록 사본으로 만듭니다. 오브젝트는 한 번씩 든다(태그 컴포넌트가 둘이어도). */
-        static shared_ptr<const vector<GameObject*>> makeBucketSnapshot( const unordered_map<GameObject*, uint32>& bucket );
+        static shared_ptr<const vector<GameObject*>> createBucketSnapshot( const unordered_map<GameObject*, uint32>& bucket );
 
     private:
         mutable shared_mutex _mutex;

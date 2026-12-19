@@ -369,7 +369,7 @@ namespace sw
         return true;
     }
 
-    unique_ptr<PreloadJob> SceneSubsystem::makeScenePreload( string_view path ) const
+    unique_ptr<PreloadJob> SceneSubsystem::createScenePreload( string_view path ) const
     {
         if ( gv_scenePreload == false )
             return nullptr;
@@ -393,7 +393,7 @@ namespace sw
         if ( _pAheadPreload != nullptr && _aheadPreloadPath == path )
             _pScenePreload = std::move( _pAheadPreload );
         else
-            _pScenePreload = makeScenePreload( path );
+            _pScenePreload = createScenePreload( path );
         _pAheadPreload.reset();
     }
 
@@ -401,7 +401,7 @@ namespace sw
     {
         if ( _pAheadPreload == nullptr || _aheadPreloadPath != path )
         {
-            _pAheadPreload    = makeScenePreload( path );
+            _pAheadPreload    = createScenePreload( path );
             _aheadPreloadPath = string( path );
         }
         _aheadHeldFrames = 0;

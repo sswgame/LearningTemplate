@@ -496,7 +496,7 @@ namespace sw
             }
 
 #if SW_WITH_DYNAMIC_MODULES
-            unique_ptr<IHostModule> makeEditorHostModule( IHostLoop& loop, Engine& engine, ModuleHotReloadManager& reloadManager ) override
+            unique_ptr<IHostModule> createEditorHostModule( IHostLoop& loop, Engine& engine, ModuleHotReloadManager& reloadManager ) override
             {
                 return make_unique<EditorHostModule>( loop, engine, reloadManager );
             }

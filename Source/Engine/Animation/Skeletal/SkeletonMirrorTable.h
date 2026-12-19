@@ -70,7 +70,7 @@ namespace sw
          * @brief 본마다 짝 본 번호(`outListMirroredBone[i]`, 짝이 없으면 i)를 만듭니다. `MirrorPoseNode` 가 평가에 받는 표입니다.
          * @return 스켈레톤에 없는 본 · 자기 자신과 짝 · 두 짝에 든 본이 있으면 오류를 남기고 false 입니다(표는 빕니다).
          */
-        [[nodiscard]] bool buildBoneMap( const Skeleton& skeleton, vector<uint32>& outListMirroredBone, string_view sourceLabel ) const;
+        [[nodiscard]] bool tryMakeBoneMap( const Skeleton& skeleton, vector<uint32>& outListMirroredBone, string_view sourceLabel ) const;
 
         /** @brief 스켈레톤 경로 옆의 미러 표 경로입니다(`Skeleton::makeSidePath`). 스켈레톤 확장자가 아니면 빈 문자열입니다. */
         static string makePathForSkeleton( string_view skeletonPath );
@@ -90,7 +90,7 @@ namespace sw
 {
     /**
      * @class SkeletonMirrorBoneMap
-     * @brief 스켈레톤 하나와 그 미러 표로 만든 본마다 짝 본 번호(`SkeletonMirrorTable::buildBoneMap`)를 들고, 표가 다시 읽히거나 스켈레톤이 바뀌면 다시 만듭니다.
+     * @brief 스켈레톤 하나와 그 미러 표로 만든 본마다 짝 본 번호(`SkeletonMirrorTable::tryMakeBoneMap`)를 들고, 표가 다시 읽히거나 스켈레톤이 바뀌면 다시 만듭니다.
      * @details 스켈레톤 곁 파일을 고르는 쪽(`SkeletalMeshComponent` — 본 LOD 와 같은 규칙)이 하나 들고, 포즈 노드 평가가 `find` 로 받는다(`AnimationPoseParams::_pMirroredBone`).
      *          짝 표가 틀리면 같은 내용으로 다시 만들지 않는다 — 오류는 표가 바뀔 때마다 한 번이다.
      */

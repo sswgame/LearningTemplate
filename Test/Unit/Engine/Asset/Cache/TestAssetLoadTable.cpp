@@ -326,7 +326,7 @@ namespace
         static constexpr sw::AssetRetention kRetention = sw::AssetRetention::Weak;
 
         static sw::string                        makeKey( sw::string_view path ) { return sw::string{ path }; }
-        static sw::shared_ptr<FakeLoadOperation> makeOperation( sw::string_view path, bool bKeep ) { return sw::make_shared<FakeLoadOperation>( path, bKeep ); }
+        static sw::shared_ptr<FakeLoadOperation> createOperation( sw::string_view path, bool bKeep ) { return sw::make_shared<FakeLoadOperation>( path, bKeep ); }
         static void                              joinLoading( FakeLoadOperation& operation, bool bKeep )
         {
             if ( bKeep )

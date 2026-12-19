@@ -162,7 +162,7 @@ namespace sw
 
                 bool tryFindAssetID( const AssetGUID& guid, string& outAssetID ) const override
                 {
-                    // 쿠커는 원본 콘텐츠를 굽는다 — 기동이 지은 원본 색인(`AssetManager::buildBaseIndexLayers`)이 GUID 의 자리다.
+                    // 쿠커는 원본 콘텐츠를 굽는다 — 기동이 지은 원본 색인(`AssetManager::tryMakeBaseIndexLayers`)이 GUID 의 자리다.
                     optional<string> assetID = AssetIndex::resolve( guid );
                     if ( assetID.has_value() == false )
                         return false;

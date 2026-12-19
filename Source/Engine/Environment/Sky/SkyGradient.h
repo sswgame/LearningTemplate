@@ -118,12 +118,12 @@ namespace sw
          * @brief 이 매질과 땅 반사율 @p groundAlbedo 의 LUT 둘(전달률 · 다중 산란)을 굽습니다. sky.hlsl 의 전달률 · 다중 산란 패스와 같은 식이다.
          * @details 해 방향과 무관하다. 굽기는 수십 ms 라 매질이 바뀔 때만 부른다(`SkyGradient::prepareAtmosphereTables`).
          */
-        [[nodiscard]] shared_ptr<const SkyAtmosphereTables> makeTables( const float3& groundAlbedo ) const;
+        [[nodiscard]] shared_ptr<const SkyAtmosphereTables> createTables( const float3& groundAlbedo ) const;
         /**
          * @brief 방향 @p direction(단위 벡터)에서 오는 산란 복사휘도(단일 + 다중)입니다. 해 복사휘도 1 당이다. 하늘 보기 LUT 텍셀 하나와 같은 적분이다.
          * @param toSun 해 쪽 단위 방향(눈 기준 월드)
          * @param groundAlbedo 시선이 행성 표면을 만났을 때의 땅 반사율(선형 RGB)
-         * @param tables 이 매질 · 이 반사율로 구운 LUT(`makeTables`)
+         * @param tables 이 매질 · 이 반사율로 구운 LUT(`createTables`)
          */
         [[nodiscard]] float3 evaluateScattering( const float3& direction, const float3& toSun, const float3& groundAlbedo, const SkyAtmosphereTables& tables ) const;
     };

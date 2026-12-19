@@ -170,11 +170,11 @@ namespace sw
              *          bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)이면 레지스트리에서 텍스처 · 버퍼 bindless 인덱스를 채운다. 해결에 실패해도 그 멤버는 반드시 INVALID(0xFFFFFFFF)로
              *          채운다 — 0 으로 두면 셰이더가 힙 0번을 잘못 읽는다(InstanceData::loadWorld / Bindless::sampleIndex 는 kInvalidIndex 비교로 폴백).
              */
-            static bool buildEngineConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
-                                                   const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex, EngineCbBytes& outBytes,
-                                                   const hashed_string* pSkipAutoIndexKey = nullptr )
+            static bool fillEngineConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
+                                                  const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex, EngineCbBytes& outBytes,
+                                                  const hashed_string* pSkipAutoIndexKey = nullptr )
             {
-                SW_PROFILE_SCOPE( "RT.Bind.buildEngineCB" ); // 슬롯 0 채움 + 멤버마다 이름 조회(PassCB 해시 · 올리기 둘 다 여기를 지난다)
+                SW_PROFILE_SCOPE( "RT.Bind.fillEngineCB" ); // 슬롯 0 채움 + 멤버마다 이름 조회(PassCB 해시 · 올리기 둘 다 여기를 지난다)
                 const uint32 alignedSize = MathUtil::align( plan._size, 16u );
                 // 슬롯은 EngineConstantRing::kSlotBytes 로 만들었다 — 레이아웃이 더 크면 슬롯 뒤를 쓰게 되므로 올리지 않고 알린다(GL 은 GL_INVALID_VALUE, 다른 백엔드는 조용히 넘쳤다).
                 if ( alignedSize > EngineConstantRing::kSlotBytes )
@@ -335,7 +335,7 @@ namespace sw
         if ( plan.isEmpty() )
             return kInvalidDescriptorIndex;
         Internal::EngineCbBytes bytes;
-        if ( Internal::buildEngineConstantBuffer( plan, registry, values, nullptr, false, bytes ) == false )
+        if ( Internal::fillEngineConstantBuffer( plan, registry, values, nullptr, false, bytes ) == false )
             return kInvalidDescriptorIndex;
         const uint64 bytesHash = Hash::compute( bytes._arrByte, bytes._size );
 
@@ -383,7 +383,7 @@ namespace sw
     {
         using Internal = ShaderParameterBinderInternal;
         Internal::EngineCbBytes bytes;
-        if ( plan.isEmpty() || Internal::buildEngineConstantBuffer( plan, registry, values, nullptr, false, bytes, pSkipAutoIndexKey ) == false )
+        if ( plan.isEmpty() || Internal::fillEngineConstantBuffer( plan, registry, values, nullptr, false, bytes, pSkipAutoIndexKey ) == false )
             return plan._layoutHash; // 읽는 칸이 없거나 올리지 못하는 배치다 — 배치만 같으면 같은 칸이다
         // 뺀 칸이 있는 셈과 없는 셈이 같은 해시로 겹치지 않게 뺀 키도 섞는다(뺀 자리는 0 이라 번호 0 과 구별되지 않는다).
         const uint64 skipKey = pSkipAutoIndexKey != nullptr ? static_cast<uint64>( pSkipAutoIndexKey->getHash() ) : 0u;
@@ -414,7 +414,7 @@ namespace sw
         if ( bUploadEngineCb )
         {
             Internal::EngineCbBytes bytes;
-            if ( Internal::buildEngineConstantBuffer( passPlan, registry, values, pIndexCheck, bCheckIndex, bytes ) )
+            if ( Internal::fillEngineConstantBuffer( passPlan, registry, values, pIndexCheck, bCheckIndex, bytes ) )
             {
                 Internal::countConstantBufferUpload( EngineConstantBuffer::Pass, bytes._size );
                 cmd.updateConstantBufferSlice( engineBuffers._passSlice, bytes._arrByte, bytes._size );

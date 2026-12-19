@@ -2863,7 +2863,7 @@ namespace sw
         return foundIt == _mapTextureTransferMarks.end() || _transferSerials.isFirstUploadComplete( foundIt->second );
     }
 
-    void D3D12RHIDevice::eraseTextureTransfer( RHITextureHandle texture )
+    void D3D12RHIDevice::removeTextureTransfer( RHITextureHandle texture )
     {
         ScopedLock<mutex> lock{ _textureTransferMutex };
         _mapTextureTransferMarks.erase( texture );

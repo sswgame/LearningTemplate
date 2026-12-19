@@ -67,7 +67,7 @@ namespace sw
             if ( workingIt == _mapKeyToObject.end() || workingIt->second.empty() )
                 fresh->_mapKeyToObject.erase( key );
             else
-                fresh->_mapKeyToObject.insert_or_assign( key, makeBucketSnapshot( workingIt->second ) );
+                fresh->_mapKeyToObject.insert_or_assign( key, createBucketSnapshot( workingIt->second ) );
         }
         _listDirtyKey.clear();
         pSnapshot = fresh.get();
@@ -176,7 +176,7 @@ namespace sw
         }
     }
 
-    shared_ptr<const vector<GameObject*>> TagIndex::makeBucketSnapshot( const unordered_map<GameObject*, uint32>& bucket )
+    shared_ptr<const vector<GameObject*>> TagIndex::createBucketSnapshot( const unordered_map<GameObject*, uint32>& bucket )
     {
         shared_ptr<vector<GameObject*>> pList = make_shared<vector<GameObject*>>();
         pList->reserve( bucket.size() );

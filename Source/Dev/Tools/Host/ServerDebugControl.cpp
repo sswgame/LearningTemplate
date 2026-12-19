@@ -261,7 +261,7 @@ namespace sw
         return LoopCommandResult::Applied;
     }
 
-    unique_ptr<IServerDebugControl> createServerDebugControl( const ServerTickCountDelegate& tickCount ) // 선언은 HostDevLayer.cpp(IHostDevLayer::makeServerDebugControl)
+    unique_ptr<IServerDebugControl> createServerDebugControl( const ServerTickCountDelegate& tickCount ) // 선언은 HostDevLayer.cpp(IHostDevLayer::createServerDebugControl)
     {
         return make_unique<ServerDebugControl>( tickCount );
     }

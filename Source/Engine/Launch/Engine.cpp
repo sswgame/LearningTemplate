@@ -220,7 +220,7 @@ namespace sw
             _sharedScope.setParentScope( &_coreScope );
             // 무엇을 만드는지와 만드는 법은 서브시스템마다 제 .cpp 의 등록 줄이다(중앙 목록이 없다). 만드는 순서는 공장이 받는 타입(`get<T>`)이 정한다. 호스트가 직접 쓰는 것은 범위에서 타입으로 찾는다.
             engine::EngineSubsystemBuild serviceBuild;
-            engine::EngineRegistrationList::getGlobal().buildSubsystems( engine::EngineSubsystemStage::Shared, _sharedScope, serviceBuild );
+            engine::EngineRegistrationList::getGlobal().createSubsystems( engine::EngineSubsystemStage::Shared, _sharedScope, serviceBuild );
             _pEventDispatcher = _sharedScope.find<EventDispatcherSubsystem>();
             _pDebugKeyActions = _sharedScope.find<DebugKeyActionsSubsystem>(); // 셸 디버그 키 맵 — 엔진 종료가 입력 매니저보다 먼저 맵을 놓는다
             // 모듈 서브시스템의 자식 범위를 매다는 자리 — 기동 단계(모듈을 올리고 내리는 단계)보다 오래 살아야 해 공용 범위에 둔다. 프로세스 범위는 범위 사슬의
@@ -244,7 +244,7 @@ namespace sw
                                                commandLine.getCommandLine().isArgumentProvided( CommandLineArgument::SCENARIO ) };
             engine::EngineSubsystemBuild startupBuild;
             startupBuild._pStartupSetup = &startupSetup;
-            engine::EngineRegistrationList::getGlobal().buildSubsystems( engine::EngineSubsystemStage::Startup, _startup, startupBuild );
+            engine::EngineRegistrationList::getGlobal().createSubsystems( engine::EngineSubsystemStage::Startup, _startup, startupBuild );
             // 호스트가 건 확장(개발 도구 `DevTools` 의 셰이더 · 설정 리로드 · 디버그 HUD)이 같은 범위에 더한다 — 엔진은 무엇인지 모른다.
             if ( _startupExtension.isBound() )
                 _startupExtension( _startup );

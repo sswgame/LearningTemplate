@@ -1,7 +1,7 @@
 /**
  * @file DynamicGameModuleLoader.h
  * @brief 동적 모듈 구성의 게임 모듈 적재기입니다. 게임 호스트 루프(`GameHostLoop`)가 멤버로 들고, 라이브러리 올리기와 핫 리로드 콜백을 맡습니다.
- * @details 개발 계층(`IHostDevLayer::makeGameModuleLoader`)이 핫 리로드 컨트롤러의 매니저를 넘겨 만든다. 매니저 구현이 하나(`ModuleHotReloadManager`)라 창구 없이 구체 형식을 쥔다.
+ * @details 개발 계층(`IHostDevLayer::createGameModuleLoader`)이 핫 리로드 컨트롤러의 매니저를 넘겨 만든다. 매니저 구현이 하나(`ModuleHotReloadManager`)라 창구 없이 구체 형식을 쥔다.
  *          정적 모듈 구성(배포 · 웹 · Android 개발)은 이 폴더를 짓지 않아 `StaticGameModuleLoader` 를 쓴다. 언리얼 HotReload 가 Core `FModuleManager` 위의 Developer 모듈인 자리다.
  * @note 루프는 Engine 의 창구(`IHostLoop`)로만 본다. DevTools(Engine.Dev 칸)는 Host 칸의 `GameHostLoop` 헤더를 include 하지 않는다(층 격자).
  */

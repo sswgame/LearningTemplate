@@ -306,7 +306,7 @@ namespace sw::engine
         return {};
     }
 
-    void EngineRegistrationList::buildSubsystems( EngineSubsystemStage stage, SubsystemCollection& scope, EngineSubsystemBuild& build ) const
+    void EngineRegistrationList::createSubsystems( EngineSubsystemStage stage, SubsystemCollection& scope, EngineSubsystemBuild& build ) const
     {
         vector<const EngineSubsystemRegistration*> listRecord;
         const expected<void>                       collected = collectStageSubsystems( stage, listRecord );
