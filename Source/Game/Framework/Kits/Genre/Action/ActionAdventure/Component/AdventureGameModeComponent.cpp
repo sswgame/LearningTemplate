@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/Component/AdventureGameModeComponent.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -97,7 +96,7 @@ namespace sw
             const AdventureRegionDef* const pArena = regions.find( _encounterRegion );
             if ( pArena != nullptr )
             {
-                _playerPosition = float2{ MathUtil::clamp( next._x, pArena->_min._x, pArena->_max._x ), MathUtil::clamp( next._y, pArena->_min._y, pArena->_max._y ) };
+                _playerPosition = next.clamped( pArena->_min, pArena->_max );
                 return;
             }
         }

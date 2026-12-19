@@ -507,9 +507,8 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( isAlive() == false )
             return; // 흥정은 명령이 진행한다
-        const float2 step  = WalkSweep::walkOnGround( findManager(), getPlayerPosition(), _commandMove * ( _moveSpeed * deltaTime ), _bodyRadius );
-        _playerPosition._x = MathUtil::clamp( _playerPosition._x + step._x, _fieldMin._x, _fieldMax._x );
-        _playerPosition._y = MathUtil::clamp( _playerPosition._y + step._y, _fieldMin._y, _fieldMax._y );
+        const float2 step = WalkSweep::walkOnGround( findManager(), getPlayerPosition(), _commandMove * ( _moveSpeed * deltaTime ), _bodyRadius );
+        _playerPosition   = ( _playerPosition + step ).clamped( _fieldMin, _fieldMax );
         if ( _phase == MonsterHuntPhase::Hunt )
             updateHunt( frameTime );
     }
