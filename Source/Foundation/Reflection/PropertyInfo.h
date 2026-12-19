@@ -30,7 +30,7 @@ namespace sw
         hashed_string              _keyTypeName;
         const IContainerWrapper*   _wrapper{};       ///< 생성 코드의 정적 래퍼 객체다(상태가 없다 — 모듈의 수명)
         const NestedContainerInfo* _elementNested{}; ///< 원소나 값이 컨테이너일 때 쓴다. 같은 프로퍼티의 다음 단계(`PropertyInfo::_pNestedLevels`)다
-        /** @brief 프로퍼티 맨 바깥 단계의 원소 · 키 이름에 묶은 사실입니다(`PropertyInfo::getContainerShape` 가 채운다). 그 이름의 값에만 쓴다 — 안쪽 단계는 비어 이름으로 찾는다. */
+        /** @brief 프로퍼티 맨 바깥 단계의 원소 · 키 이름에 묶은 사실입니다(`PropertyInfo` 생성자가 채운다). 그 이름의 값에만 쓴다 — 안쪽 단계는 비어 이름으로 찾는다. */
         const ReflectValueBinding* _pElementBinding = nullptr;
         const ReflectValueBinding* _pKeyBinding     = nullptr;
 
@@ -59,11 +59,11 @@ namespace sw
     struct SW_API PropertyInfo
     {
         /**
-         * @brief 컨테이너 래퍼입니다. 생성 코드의 정적 `const` 객체(`ContainerWrapperOf`)를 가리킨다 — 상태가 없어 프로퍼티마다 힙에 짓지 않는다.
-         * @details 함수 포인터(`_pRepNotify` 등)와 같이 그 타입을 등록한 모듈의 수명이다. 모듈을 내리면 타입 등록이 먼저 지워진다.
+         * @brief 컨테이너 모양의 맨 바깥 단계입니다(종류 · 원소 · 키 형식 이름 · 래퍼 · 원소 · 키 묶음). 안쪽 단계는 `_elementNested` 가 `_pNestedLevels` 를 가리킨다.
+         * @details 래퍼(`_wrapper`)는 생성 코드의 정적 `const` 객체(`ContainerWrapperOf`)라 프로퍼티마다 힙에 짓지 않는다. 함수 포인터(`_pRepNotify` 등)와 같이
+         *          그 타입을 등록한 모듈의 수명이다. 컨테이너가 아니면 종류가 None 이고 이름 · 래퍼가 비어 있다.
          */
-        const IContainerWrapper*   _containerWrapper;
-        const NestedContainerInfo* _nestedContainer; ///< 컨테이너일 때 중첩 구조 전체다(`_pNestedLevels` 의 맨 바깥 단계)
+        NestedContainerInfo _container;
 
         /**
          * @brief 값이 객체 밖에 있을 때 그 주소를 찾는 함수입니다. nullptr 이면 값은 `인스턴스 + _offset` 에 있습니다. 참조를 반환하는 메서드에 `PROPERTY` 를 붙이면 생성됩니다.
@@ -78,29 +78,26 @@ namespace sw
 
         hashed_string _name;
         hashed_string _typeName;
-        hashed_string _elementTypeName;
-        hashed_string _keyTypeName;
         /**
          * @brief 타입 핸들(`TComponentHandle<T>`)이 가리키는 컴포넌트 타입 `T` 의 이름입니다. 타입 핸들이 아니면 비어 있습니다.
-         * @details 값(`_typeName`) 또는 시퀀스 원소(`_elementTypeName`)는 내장 `ComponentHandle` 로 기록되고, 대상 타입은 여기에만 있습니다.
+         * @details 값(`_typeName`) 또는 시퀀스 원소(`_container._elementTypeName`)는 내장 `ComponentHandle` 로 기록되고, 대상 타입은 여기에만 있습니다.
          *          파서가 값 하나와 시퀀스 원소만 허용하므로 필드당 하나면 충분합니다.
          */
         hashed_string                        _handleTargetTypeName;
         vector<hashed_string>                _listAlias; ///< `PROPERTY( Alias = … )` 로 적은 다른 키 목록이다. 이름을 바꾸기 전의 키를 적는다
         ReflectMetadataBox<PropertyMetadata> _metadata;  ///< `PROPERTY()` 에 적은 메타데이터(`PropertyMetadata.h`)
         /**
-         * @brief 값(`_typeName`) · 원소(`_elementTypeName`) · 키(`_keyTypeName`) 형식에 묶은 레지스트리 사실입니다(세대마다 한 번 찾는다, `ReflectValueBinding`).
+         * @brief 값(`_typeName`) · 원소(`_container._elementTypeName`) · 키(`_container._keyTypeName`) 형식에 묶은 레지스트리 사실입니다(세대마다 한 번 찾는다, `ReflectValueBinding`).
          * @details 직렬화기가 값 · 원소마다 이름으로 처리기 · 열거형 · 구조체를 다시 찾지 않게 한다. 묶음은 이름과 함께 쓴다 — 칸 이름을 바꾼 사본은 다시 묶는다.
          *          서술자로 만든 프로퍼티만 갖고(기본 생성은 없다 — 이름으로 찾는다), 사본끼리 나눈다.
          */
         shared_ptr<PropertyValueBindings> _pValueBindings;
-        /** @brief 중첩 단계들입니다(바깥 → 안). 서술자(`NestedContainerDesc`)에서 짓고 사본끼리 나눈다 — 단계의 `_elementNested` 가 이 목록의 다음 원소를 가리킨다. */
+        /** @brief 맨 바깥 단계(`_container`) 안쪽의 중첩 단계들입니다(바깥 → 안). 서술자(`NestedContainerDesc`)에서 짓고 사본끼리 나눈다 — 단계의 `_elementNested` 가 이 목록의 다음 원소를 가리킨다. */
         shared_ptr<const vector<NestedContainerInfo>> _pNestedLevels;
 
-        uint32        _bitOffset;
-        ContainerKind _containerKind;
-        uint8         _bIsContainer : 1;
-        uint8         _bIsBitField  : 1;
+        uint32 _bitOffset;
+        uint8  _bIsContainer : 1;
+        uint8  _bIsBitField  : 1;
         /** @brief `PROPERTY( ExternalKey = … )` 로 적은 이름입니다. 직렬화 키는 `_name` 그대로이고 앞 밑줄 규칙(`constant::reflection::makePropertyAttributeName`)을 거치지 않는다. */
         uint8                  _bExternalKey  : 1;
         [[maybe_unused]] uint8 _reservedFlags : 5;
@@ -165,17 +162,15 @@ namespace sw
         /** @brief 이 프로퍼티가 직렬화 가능한 컨테이너 래퍼를 가지고 있는지 반환합니다. */
         bool hasContainerWrapper() const noexcept
         {
-            return _containerWrapper != nullptr;
+            return _container._wrapper != nullptr;
         }
 
-        /** @brief 단일 컨테이너와 중첩 컨테이너를 똑같이 다루기 위한 구조 정보를 반환합니다. */
-        NestedContainerInfo getContainerShape() const;
         /** @brief 값 · 원소 · 키 형식에 묶은 사실입니다. 묶음이 없으면(기본 생성) nullptr 이고 부르는 쪽은 이름으로 찾는다. */
         const ReflectValueBinding* findValueBinding() const noexcept;
         const ReflectValueBinding* findElementBinding() const noexcept;
         const ReflectValueBinding* findKeyBinding() const noexcept;
         /**
-         * @brief 값(`_typeName`) · 원소(`_elementTypeName`) 형식의 레지스트리 사실(형식 · 열거형 · 내장형 자리)입니다. 값마다 이름으로 형식을 찾는 자리가 이것 하나를 쓴다.
+         * @brief 값(`_typeName`) · 원소(`_container._elementTypeName`) 형식의 레지스트리 사실(형식 · 열거형 · 내장형 자리)입니다. 값마다 이름으로 형식을 찾는 자리가 이것 하나를 쓴다.
          * @details 엔진 레지스트리면 세대 묶음에서 원자 읽기로 답한다(이름 해시 조회 · 공유 잠금이 없다). 묶음이 없거나(기본 생성) 레지스트리를 따로 준 자리는 이름으로 찾는다 —
          *          묶음은 엔진 레지스트리의 사실이다. 언리얼 `FStructProperty::Struct` · `FEnumProperty::Enum` 처럼 프로퍼티가 풀린 형식을 들고 있는 자리다.
          */

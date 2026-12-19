@@ -689,7 +689,7 @@ namespace sw::editor
             return;
         }
 
-        if ( prop._bIsContainer && prop._containerWrapper != nullptr )
+        if ( prop._bIsContainer && prop._container._wrapper != nullptr )
         {
             // 모든 분기가 무언가를 보인다. 아무것도 보이지 않으면 값이 비었는지, 그리지 못하는 것인지 화면만 보고는 구분할 수 없다.
             void* pContainer = prop.getRawPointer( instance.get() );
@@ -701,10 +701,10 @@ namespace sw::editor
                 return;
             }
             fixed_string<constant::buffer::kMax128> header;
-            const ISequenceContainerWrapper*        pSeq = prop._containerWrapper->asSequence();
+            const ISequenceContainerWrapper*        pSeq = prop._container._wrapper->asSequence();
             if ( pSeq == nullptr )
             {
-                const IMapContainerWrapper* pMap = prop._containerWrapper->asMap();
+                const IMapContainerWrapper* pMap = prop._container._wrapper->asMap();
                 if ( pMap == nullptr )
                 {
                     row._valueText = Internal::makeNoInspectorText( prop );
@@ -712,7 +712,7 @@ namespace sw::editor
                 }
                 row._kind         = PropertyRowKind::Map;
                 row._elementCount = static_cast<uint32>( pMap->getSize( pContainer ) );
-                header.assignFormatTruncated( "[%# -> %#] (%# entries)", prop._keyTypeName.c_str(), prop._elementTypeName.c_str(), row._elementCount );
+                header.assignFormatTruncated( "[%# -> %#] (%# entries)", prop._container._keyTypeName.c_str(), prop._container._elementTypeName.c_str(), row._elementCount );
                 // 열거자마다 한 칸인 맵(`EnumArray`)은 항목을 더하거나 지울 수 없다 — 값만 고친다.
                 row._bCanAddRemove = ( bReadOnly == false && pMap->isFixedSize() == false ) ? SW_TRUE : SW_FALSE;
             }
@@ -727,9 +727,9 @@ namespace sw::editor
                 // optional 은 원소 하나가 곧 값이다. 머리에 "값 있음" 체크를 두고 값 행을 펼쳐 둔다(언리얼 디테일 패널의 TOptional 체크와 같은 꼴).
                 row._bOptional = pSeq->isOptional() ? SW_TRUE : SW_FALSE;
                 if ( row._bOptional != SW_FALSE )
-                    header.assignFormatTruncated( row._elementCount != 0 ? "[%#]" : "[%#] (unset)", prop._elementTypeName.c_str() );
+                    header.assignFormatTruncated( row._elementCount != 0 ? "[%#]" : "[%#] (unset)", prop._container._elementTypeName.c_str() );
                 else
-                    header.assignFormatTruncated( "[%#] (%# elements)", prop._elementTypeName.c_str(), row._elementCount );
+                    header.assignFormatTruncated( "[%#] (%# elements)", prop._container._elementTypeName.c_str(), row._elementCount );
             }
             row._valueText = header.c_str();
         }
@@ -768,7 +768,7 @@ namespace sw::editor
         const auto   setParent  = [&outState, rowID]( uint32 childRowID )
         { outState._listRow[childRowID]._parentRowID = rowID; };
 
-        if ( prop._bIsContainer == false || prop._containerWrapper == nullptr )
+        if ( prop._bIsContainer == false || prop._container._wrapper == nullptr )
         {
             const TypeInfo* pFieldType = getTypeRegistry().findType( prop._typeName );
             void*           pNestedPtr = prop.getRawPointer( instance.get() );
@@ -795,10 +795,10 @@ namespace sw::editor
         // 원소 위젯도 같은 규칙을 받아야 한다. `ReadOnly` 가 단추만 가리면 `ReadOnly` 컨테이너의 원소가 그대로 편집된다.
         const bool bElementDisabled = bDisabled || EditorSessionPolicy::allowsContainerElementEdits( bReadOnly, true ) == false;
 
-        const ISequenceContainerWrapper* pSeq = prop._containerWrapper->asSequence();
+        const ISequenceContainerWrapper* pSeq = prop._container._wrapper->asSequence();
         if ( pSeq == nullptr )
         {
-            const IMapContainerWrapper* pMap = prop._containerWrapper->asMap();
+            const IMapContainerWrapper* pMap = prop._container._wrapper->asMap();
             if ( pMap == nullptr )
                 return;
             // 값은 맵 노드 안에서 바로 고친다(값 프로퍼티는 오프셋 0 이라 값 주소가 곧 객체 주소다). 지우기는 맵 행 번호로 부른다.
@@ -812,7 +812,7 @@ namespace sw::editor
                 PropertyValueRow& entry               = outState._listRow[childRowID];
                 entry._parentRowID                    = rowID;
                 entry._ordinal                        = ordinal;
-                entry._label                          = Internal::formatValueText( pKey, prop._keyTypeName );
+                entry._label                          = Internal::formatValueText( pKey, prop._container._keyTypeName );
                 entry._bRemovable                     = bReadOnly ? SW_FALSE : SW_TRUE;
                 _listBinding[childRowID]._parentRowID = rowID;
                 _listBinding[childRowID]._ordinal     = ordinal;
@@ -835,8 +835,8 @@ namespace sw::editor
                 bind._parentRowID         = rowID; // 값 자리가 컨테이너 행과 같다 — 경로 마디가 없다(`_child` 는 None)
                 element._parentRowID      = rowID;
                 element._ordinal          = static_cast<uint32>( elementIndex );
-                element._valueText        = Internal::formatValueText( pSeq->getElementConst( pContainer, elementIndex ), prop._elementTypeName );
-                element._typeName         = prop._elementTypeName;
+                element._valueText        = Internal::formatValueText( pSeq->getElementConst( pContainer, elementIndex ), prop._container._elementTypeName );
+                element._typeName         = prop._container._elementTypeName;
                 element._propName         = prop._name;
                 element._bRemovable       = bReadOnly ? SW_FALSE : SW_TRUE;
                 element._bReadOnly        = bElementDisabled ? SW_TRUE : SW_FALSE;
@@ -1156,14 +1156,14 @@ namespace sw::editor
         if ( prop._handleTargetTypeName.empty() == false )
             return false;
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-        if ( const EnumInfo* pEnumInfo = prop._containerWrapper == nullptr ? getTypeRegistry().findEnum( prop._typeName ) : nullptr )
+        if ( const EnumInfo* pEnumInfo = prop._container._wrapper == nullptr ? getTypeRegistry().findEnum( prop._typeName ) : nullptr )
         {
             // 판정은 이름 읽기만 한다 — 적용 길(`parseTextValue`)은 모르는 이름을 경고로 남기므로, 클립보드를 칸마다 재 보는 판정이 경고를 쏟지 않게 한다.
             const bool bQuoted     = text.size() >= 2 && text.front() == '"' && text.back() == '"'; // 플래그 조합은 따옴표로 복사된다(`parseTextValue` 와 같은 규칙)
             int64      parsedValue = 0;
             return pEnumInfo->tryParseText( bQuoted ? text.substr( 1, text.size() - 2 ) : text, parsedValue );
         }
-        const PropertyGridBuiltinValue* pBuiltin = prop._containerWrapper == nullptr ? PropertyGridBuiltinValue::findBuiltin( prop._typeName.c_str() ) : nullptr;
+        const PropertyGridBuiltinValue* pBuiltin = prop._container._wrapper == nullptr ? PropertyGridBuiltinValue::findBuiltin( prop._typeName.c_str() ) : nullptr;
         if ( pBuiltin == nullptr )
             return true; // 적용이 거른다 — 읽지 못하면 값은 그대로다(`PropertySerializer::applyPropertyText`)
         if ( pBuiltin->_widget == PropertyGridValueWidget::Text || pBuiltin->_widget == PropertyGridValueWidget::Name )
@@ -1227,7 +1227,7 @@ namespace sw::editor
     void PropertyGridViewModel::submitContainerEdit( uint32 rowID, PropertyEditKind kind, uint32 ordinal, string_view text, string_view undoLabel )
     {
         const RowBinding* pBinding = findValueBinding( rowID );
-        if ( pBinding == nullptr || pBinding->_pProp->_containerWrapper == nullptr )
+        if ( pBinding == nullptr || pBinding->_pProp->_container._wrapper == nullptr )
             return;
         PropertyEditRequest request;
         request._kind    = kind;

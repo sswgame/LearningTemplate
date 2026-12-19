@@ -400,7 +400,7 @@ namespace sw::editor
             return;
         for ( const PropertyInfo& prop : pType->getPropertiesWithBase() )
         {
-            if ( prop._containerKind != ContainerKind::None )
+            if ( prop._container._kind != ContainerKind::None )
                 continue; // 컨테이너는 텍스트 한 줄로 되돌릴 수 없다
             BaselineValue value{};
             value._name = prop._name.c_str();
@@ -423,7 +423,7 @@ namespace sw::editor
             return;
         pWidget->notifyPropertyWritten( prop ); // 인스펙터는 칸에 바로 쓴다 — 파생 상태 · 이름 표 · 무효화를 맞춘다
         setDirty( true );
-        if ( prop._containerKind != ContainerKind::None )
+        if ( prop._container._kind != ContainerKind::None )
         {
             captureBaseline( *pWidget ); // 컨테이너 편집은 되돌리기 항목을 남기지 못한다 — 그 뒤의 값을 기준으로 잡는다
             return;

@@ -270,7 +270,7 @@ namespace sw
                     , _context{ context }
                     , _pOutListOrphan{ pOutListOrphan }
                     , _propForOrphan{ propForOrphan }
-                    , _shape{ propForOrphan.getContainerShape() }
+                    , _shape{ propForOrphan._container }
                 {
                     _listCursor.push_back( root );
                 }
@@ -487,14 +487,14 @@ namespace sw
                         if ( prop.getDurationKeyUnit() != 0 )
                             writeKeyUnitNumber( parent, prop, PropertySerializer::formatKeyUnitDuration( prop, element ) );
                         else
-                            writeJSONValue( parent.set( prop._name.c_str() ), element, prop._elementTypeName, prop.findElementBinding(), context );
+                            writeJSONValue( parent.set( prop._name.c_str() ), element, prop._container._elementTypeName, prop.findElementBinding(), context );
                         break;
                     }
                     case PropertyFieldKind::Container:
                     {
                         // 프로퍼티 이름 아래에 바로 배열/오브젝트로 쓴다.
-                        const NestedContainerInfo shape = prop.getContainerShape();
-                        ContainerWriter           writer( parent.set( prop._name.c_str() ), context, shape );
+                        const NestedContainerInfo& shape = prop._container;
+                        ContainerWriter            writer( parent.set( prop._name.c_str() ), context, shape );
                         ContainerVisitor::write( propValue, shape, writer, context );
                         break;
                     }
@@ -556,13 +556,13 @@ namespace sw
                         pOptional->addElementDefault( propValue.get() );
                         const MutableValueAddress element{ pOptional->getElement( propValue.get(), 0 ) };
                         if ( prop.getDurationKeyUnit() == 0 )
-                            return readJSONValue( element, prop._elementTypeName, prop.findElementBinding(), field, context );
+                            return readJSONValue( element, prop._container._elementTypeName, prop.findElementBinding(), field, context );
                         return readKeyUnitNumber( field, prop, element );
                     }
                     case PropertyFieldKind::Container:
                     {
                         ContainerReader reader( field, context, pOutListOrphan, prop );
-                        return ContainerVisitor::toFieldResult( ContainerVisitor::read( propValue, prop.getContainerShape(), reader, context ) );
+                        return ContainerVisitor::toFieldResult( ContainerVisitor::read( propValue, prop._container, reader, context ) );
                     }
                     case PropertyFieldKind::KeyUnitDuration:
                     {
@@ -637,7 +637,7 @@ namespace sw
             {
                 if ( value.isArray() == false )
                     return;
-                const bool bOwnedPointer = ValueSerializer::isOwnedPointerElementType( prop._elementTypeName );
+                const bool bOwnedPointer = ValueSerializer::isOwnedPointerElementType( prop._container._elementTypeName );
                 for ( size_t elementIndex = 0; elementIndex < value.size(); ++elementIndex )
                 {
                     const JSONValue element = value.at( elementIndex );

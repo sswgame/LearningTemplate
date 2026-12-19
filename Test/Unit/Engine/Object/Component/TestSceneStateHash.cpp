@@ -281,7 +281,7 @@ namespace
         }
         if ( prop._bIsContainer == SW_TRUE )
         {
-            const ISequenceContainerWrapper* pSequence = prop._containerWrapper != nullptr ? prop._containerWrapper->asSequence() : nullptr;
+            const ISequenceContainerWrapper* pSequence = prop._container._wrapper != nullptr ? prop._container._wrapper->asSequence() : nullptr;
             if ( pSequence == nullptr )
                 return false;
             if ( pSequence->isFixedSize() == false )
@@ -290,7 +290,7 @@ namespace
                 return true;
             }
             // 고정 배열(C 배열 · std::array)은 원소 수가 그대로라 늘려도 해시가 같다. 해시는 원소마다 접으므로 첫 원소를 바꾼다.
-            return pSequence->getSize( pValue ) > 0 && changeLeafValue( registry, prop, prop._elementTypeName, pSequence->getElement( pValue, 0 ) );
+            return pSequence->getSize( pValue ) > 0 && changeLeafValue( registry, prop, prop._container._elementTypeName, pSequence->getElement( pValue, 0 ) );
         }
         return changeLeafValue( registry, prop, typeName, pValue );
     }

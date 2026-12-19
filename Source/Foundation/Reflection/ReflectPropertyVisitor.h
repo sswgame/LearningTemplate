@@ -180,7 +180,7 @@ namespace sw
                 return pStruct != nullptr ? visitObject<TObject>( *pStruct, pValue, visitor, depth + 1 ) : ReflectVisitFlow::Continue;
             }
             if ( _params._bIntoContainers == SW_TRUE )
-                return prop._containerWrapper != nullptr ? visitContainer<TObject>( pValue, prop.getContainerShape(), visitor, depth ) : ReflectVisitFlow::Continue;
+                return prop._container._wrapper != nullptr ? visitContainer<TObject>( pValue, prop._container, visitor, depth ) : ReflectVisitFlow::Continue;
             const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
             const TypeInfo*                  pElement  = pSequence != nullptr ? findElementStructType( prop ) : nullptr;
             if ( pElement == nullptr )
@@ -328,9 +328,9 @@ namespace sw
                 const TypeInfo* pStruct = findStruct( prop._typeName );
                 return pStruct != nullptr && typeHoldsLeaf( *pStruct ) ? ReflectVisitFlow::Continue : ReflectVisitFlow::SkipChildren;
             }
-            if ( prop._containerWrapper == nullptr )
+            if ( prop._container._wrapper == nullptr )
                 return ReflectVisitFlow::SkipChildren;
-            const NestedContainerInfo shape = prop.getContainerShape();
+            const NestedContainerInfo& shape = prop._container;
             if ( shapeHoldsLeaf( shape ) == false )
                 return ReflectVisitFlow::SkipChildren;
             bool bVisitInside = true;
@@ -513,7 +513,7 @@ namespace sw
             {
                 if ( prop._bIsContainer == SW_TRUE )
                 {
-                    bHolds = prop._containerWrapper != nullptr && shapeHoldsLeaf( prop.getContainerShape() );
+                    bHolds = prop._container._wrapper != nullptr && shapeHoldsLeaf( prop._container );
                 }
                 else
                 {

@@ -265,13 +265,17 @@ SW_TEST_CASE( ReflectionTypeInfoTest, NestedContainerDescOwnsItsLevels )
         const sw::PropertyInfo original{ kDesc };
         copy = original;
     }
-    SW_REQUIRE_NOT_NULL( copy._nestedContainer );
     SW_EXPECT_TRUE( copy._bIsContainer == SW_TRUE );
-    SW_EXPECT_TRUE( copy._keyTypeName.empty() );
-    SW_EXPECT_TRUE( copy._nestedContainer->_elementTypeName == sw::hashed_string( "vector<int32>" ) );
-    SW_REQUIRE_NOT_NULL( copy._nestedContainer->_elementNested );
-    SW_EXPECT_TRUE( copy._nestedContainer->_elementNested->_elementTypeName == sw::hashed_string( "int32" ) );
-    SW_EXPECT_TRUE( copy._nestedContainer->_elementNested->_elementNested == nullptr );
+    SW_EXPECT_TRUE( copy._container._kind == sw::ContainerKind::Sequence );
+    SW_EXPECT_TRUE( copy._container._typeName == sw::hashed_string( "vector" ) );
+    SW_EXPECT_TRUE( copy._container._keyTypeName.empty() );
+    SW_EXPECT_TRUE( copy._container._elementTypeName == sw::hashed_string( "vector<int32>" ) );
+    SW_REQUIRE_NOT_NULL( copy._container._elementNested );
+    SW_EXPECT_TRUE( copy._container._elementNested->_elementTypeName == sw::hashed_string( "int32" ) );
+    SW_EXPECT_TRUE( copy._container._elementNested->_elementNested == nullptr );
+    // 맨 바깥 단계의 묶음은 사본이 나눠 든 묶음을 가리킨다 — 원본이 사라져도 같은 자리다
+    SW_EXPECT_TRUE( copy._container._pElementBinding == copy.findElementBinding() );
+    SW_EXPECT_TRUE( copy._container._pKeyBinding == copy.findKeyBinding() );
 }
 
 /**
@@ -1785,7 +1789,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, SchemaLayoutHashFollowsTheAuthoredProp
     const auto computeHash = []( const utf8* pTypeName, const uint32 flags, const utf8* pElementTypeName )
     {
         sw::PropertyInfo property{ sw::hashed_string( "_value" ), sw::hashed_string( pTypeName ), 0 };
-        property._elementTypeName = sw::hashed_string( pElementTypeName );
+        property._container._elementTypeName = sw::hashed_string( pElementTypeName );
         if ( flags != 0 )
         {
             sw::PropertyMetadata& metadata = property._metadata.edit();

@@ -140,7 +140,7 @@ namespace sw
             /** @brief 시퀀스 원소가 반사 구조체면 그 타입입니다. 등록 판정(`computeHasValidator`)의 길이라 준 조회(@p resolver)로 찾는다. */
             static const TypeInfo* findSequenceElementType( const PropertyInfo& prop, const TypeResolver& resolver )
             {
-                return hasSequenceElement( prop ) ? resolver.findStructType( prop._elementTypeName ) : nullptr;
+                return hasSequenceElement( prop ) ? resolver.findStructType( prop._container._elementTypeName ) : nullptr;
             }
 
             /**
@@ -204,7 +204,7 @@ namespace sw
                         validate( *pNested, pValue, context, bReadOnly, depth + 1, registry, inoutPass );
                         continue;
                     }
-                    const ISequenceContainerWrapper* pSequence    = prop._containerWrapper->asSequence();
+                    const ISequenceContainerWrapper* pSequence    = prop._container._wrapper->asSequence();
                     const size_t                     elementCount = pSequence->getSize( pValue );
                     for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                     {

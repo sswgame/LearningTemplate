@@ -167,12 +167,12 @@ SW_TEST_CASE( ReflectVisitTest, LeafHoldingSettlesOnTypeCycles )
     sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
     const sw::PropertyInfo*          pList    = sw::NestedContainerSubject::StaticType()->findProperty( sw::hashed_string( "_listInner" ) );
     SW_REQUIRE_NOT_NULL( pList );
-    SW_REQUIRE_NOT_NULL( pList->_containerWrapper );
+    SW_REQUIRE_NOT_NULL( pList->_container._wrapper );
 
     // 칸 배치는 원소 래퍼를 빌린 벡터 하나 뒤에 int32 하나다(값은 걷지 않고 타입 그래프만 묻는다).
     constexpr size_t                listSize = sizeof( sw::vector<sw::NestedInner> );
-    const sw::PropertyContainerDesc listOfB{ sw::ContainerKind::Sequence, "swtest::LeafCycleB", nullptr, pList->_containerWrapper, nullptr };
-    const sw::PropertyContainerDesc listOfA{ sw::ContainerKind::Sequence, "swtest::LeafCycleA", nullptr, pList->_containerWrapper, nullptr };
+    const sw::PropertyContainerDesc listOfB{ sw::ContainerKind::Sequence, "swtest::LeafCycleB", nullptr, pList->_container._wrapper, nullptr };
+    const sw::PropertyContainerDesc listOfA{ sw::ContainerKind::Sequence, "swtest::LeafCycleA", nullptr, pList->_container._wrapper, nullptr };
     const sw::PropertyDesc          propertiesA[] = {
         { "_listB", "vector<swtest::LeafCycleB>", 0u, nullptr, &listOfB },
         { "_leaf", "int32", listSize },

@@ -70,7 +70,7 @@ namespace sw
                     return field.isBool();
                 if ( prop._bIsContainer == SW_TRUE && pOptional == nullptr )
                     return true;
-                const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( pOptional != nullptr ? prop._elementTypeName : prop._typeName );
+                const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( pOptional != nullptr ? prop._container._elementTypeName : prop._typeName );
                 const bool                bLoose       = prop._metadata->hasFlag( PropertyMetadataFlag::kLooseNumber );
                 switch ( ReflectBuiltinInfo::getBuiltinClass( builtinIndex ) )
                 {
@@ -204,11 +204,11 @@ namespace sw
                 continue;
             }
             // 고정 배열의 길이가 다르면 남는 칸이 조용히 옛 값으로 남는다. 저작 파일에서는 오류다(일반 읽기는 판이 달라진 데이터를 위해 받는다).
-            const ISequenceContainerWrapper* const pSequence    = prop._bIsContainer == SW_TRUE && prop._containerWrapper != nullptr ? prop._containerWrapper->asSequence() : nullptr;
+            const ISequenceContainerWrapper* const pSequence    = prop._bIsContainer == SW_TRUE && prop._container._wrapper != nullptr ? prop._container._wrapper->asSequence() : nullptr;
             const bool                             bWrongLength = pSequence != nullptr && pSequence->isFixedSize() && field.size() != pSequence->getSize( prop.getRawPointer( pInstance ) );
             // 구조체 원소의 vector · deque 는 원소마다 이 함수로 들어간다. 직렬화기의 객체 읽기에 넘기면 바깥 문서의 새 키가 오류가 되고, 빠진 필수 키 오류 글에 원소 번호 · 키 이름이 없다.
             const bool            bVariableLength = pSequence != nullptr && pSequence->allowsInPlaceElementWrite() && pSequence->isFixedSize() == false && pSequence->isOptional() == false;
-            const TypeInfo* const pElementType    = bVariableLength && prop.findFlatSequence() != nullptr ? ValueSerializer::findNestedObjectType( prop._elementTypeName, prop.findElementBinding(), context ) : nullptr;
+            const TypeInfo* const pElementType    = bVariableLength && prop.findFlatSequence() != nullptr ? ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context ) : nullptr;
             if ( pElementType != nullptr )
             {
                 // 원소의 오류는 안에서 원소 번호와 함께 남는다.

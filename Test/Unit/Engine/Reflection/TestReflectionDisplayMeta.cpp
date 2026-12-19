@@ -52,9 +52,9 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, FixedCArrayRoundTripsInEveryFormat )
     const sw::PropertyInfo* pSlot = pType->findPropertyInHierarchy( "_arrSlot" );
     SW_REQUIRE_NOT_NULL( pSlot );
     SW_REQUIRE_TRUE( pSlot->_bIsContainer == SW_TRUE );
-    SW_REQUIRE_NOT_NULL( pSlot->_containerWrapper );
-    SW_REQUIRE_NOT_NULL( pSlot->_containerWrapper->asSequence() );
-    SW_EXPECT_TRUE( pSlot->_containerWrapper->asSequence()->isFixedSize() );
+    SW_REQUIRE_NOT_NULL( pSlot->_container._wrapper );
+    SW_REQUIRE_NOT_NULL( pSlot->_container._wrapper->asSequence() );
+    SW_EXPECT_TRUE( pSlot->_container._wrapper->asSequence()->isFixedSize() );
 
     sw::DisplayMetaSubject source;
     source._arrSlot[0]  = 7;

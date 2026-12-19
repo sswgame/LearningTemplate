@@ -129,7 +129,7 @@ namespace sw
                     const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
                     if ( pSequence == nullptr )
                         return true;
-                    const TypeInfo* pElement     = ValueSerializer::findNestedObjectType( prop._elementTypeName, prop.findElementBinding(), context );
+                    const TypeInfo* pElement     = ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context );
                     const bool      bNumberRange = pElement == nullptr && prop._metadata->hasAllowedRange();
                     if ( pElement == nullptr && bNumberRange == false )
                         return true;
@@ -234,10 +234,10 @@ namespace sw
     bool PropertyConstraints::isRequiredEnumTable( const PropertyInfo& prop )
     {
         const bool bRequired    = prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) || prop._metadata->hasFlag( PropertyMetadataFlag::kRequiredAtRoot );
-        const bool bNoContainer = prop._bIsContainer == SW_FALSE || prop._containerWrapper == nullptr;
+        const bool bNoContainer = prop._bIsContainer == SW_FALSE || prop._container._wrapper == nullptr;
         if ( bRequired == false || bNoContainer )
             return false;
-        const IMapContainerWrapper* const pMap = prop._containerWrapper->asMap();
+        const IMapContainerWrapper* const pMap = prop._container._wrapper->asMap();
         return pMap != nullptr && pMap->isFixedSize(); // 고정 크기 맵은 `EnumArrayWrapper` 하나다
     }
 
@@ -245,7 +245,7 @@ namespace sw
     {
         if ( isRequiredEnumTable( prop ) == false )
             return;
-        const EnumInfo* const pEnum = engine::getSubsystem<TypeRegistry>().findEnum( prop._keyTypeName );
+        const EnumInfo* const pEnum = engine::getSubsystem<TypeRegistry>().findEnum( prop._container._keyTypeName );
         if ( pEnum == nullptr )
             return; // 열거형을 모르면 키를 읽지도 못한다 — 읽기가 orphan 으로 알렸다
         for ( const EnumeratorInfo& enumerator : pEnum->_listEnumerator )

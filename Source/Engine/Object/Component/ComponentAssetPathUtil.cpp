@@ -82,7 +82,7 @@ namespace sw
                     const ReflectValueFacts elementFacts = prop.resolveElementFacts( registry ); // 칸마다 한 번
                     for ( size_t index = 0; index < pSequence->getSize( pValue ); ++index )
                     {
-                        visitValue( pSequence->getElement( pValue, index ), prop._elementTypeName, elementFacts, bAssetPath, topProperty, visit );
+                        visitValue( pSequence->getElement( pValue, index ), prop._container._elementTypeName, elementFacts, bAssetPath, topProperty, visit );
                     }
                 }, true ); // 상속 칸도 — 기반 타입의 경로 칸이 빠지지 않게
             }

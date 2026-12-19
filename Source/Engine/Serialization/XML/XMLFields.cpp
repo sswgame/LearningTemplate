@@ -39,7 +39,7 @@ namespace sw
                 {
                     sequence.addElementDefault( pContainer );
                     void* const pElement = sequence.getElement( pContainer, sequence.getSize( pContainer ) - 1 );
-                    bValid               = ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._elementTypeName, token, context ) && bValid;
+                    bValid               = ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, token, context ) && bValid;
                 } );
                 // 읽지 못한 낱말의 자리에는 기본값이 남아 있다 — 범위 검사가 그 값을 또 오류로 알리지 않게 비운다.
                 if ( bValid == false )
@@ -264,7 +264,7 @@ namespace sw
             const bool bOptional = PropertySerializer::findOptional( prop ) != nullptr;
             // 손 읽기 칸은 글 꼴도 주인 것이라 손 쓰기가 맡는다. 반사 글로 쓰면 손 읽기가 그 글을 못 읽는다.
             const bool bNotAttribute = ( prop._bIsContainer == SW_TRUE && bOptional == false ) || prop._metadata->hasFlag( PropertyMetadataFlag::kHandRead );
-            if ( bNotAttribute || ValueSerializer::canCarryValueType( bOptional ? prop._elementTypeName : prop._typeName, context ) == false )
+            if ( bNotAttribute || ValueSerializer::canCarryValueType( bOptional ? prop._container._elementTypeName : prop._typeName, context ) == false )
                 continue;
             if ( PropertySerializer::isOptionalEmpty( prop, ObjectAddress{ pInstance } ) )
                 continue;

@@ -297,7 +297,7 @@ namespace sw
             if ( prop.isDeclaredRangeReadable() == false )
             {
                 reportFatalError( "%#::%# declares Min/Max but the range check cannot read a %# value - drop the range or use a number, time point or vector field",
-                                  info._fullyQualifiedName.c_str(), prop._name.c_str(), prop._bIsContainer == SW_TRUE ? prop._elementTypeName.c_str() : prop._typeName.c_str() );
+                                  info._fullyQualifiedName.c_str(), prop._name.c_str(), prop._bIsContainer == SW_TRUE ? prop._container._elementTypeName.c_str() : prop._typeName.c_str() );
             }
             if ( prop.isDeclaredMaxCountReadable() == false )
             {
@@ -757,8 +757,8 @@ namespace sw
                     out.appendFormat( "  @offset %#", static_cast<uint64>( prop.getOffset() ) );
                 if ( prop._bIsContainer == SW_TRUE )
                 {
-                    out.appendFormat( "  [%# element=%#%#%#]", toString( prop._containerKind ), prop._elementTypeName.c_str(),
-                                      prop._keyTypeName.empty() ? "" : " key=", prop._keyTypeName.c_str() );
+                    out.appendFormat( "  [%# element=%#%#%#]", toString( prop._container._kind ), prop._container._elementTypeName.c_str(),
+                                      prop._container._keyTypeName.empty() ? "" : " key=", prop._container._keyTypeName.c_str() );
                 }
                 if ( prop._metadata->hasFlag( PropertyMetadataFlag::kHasMinRange ) )
                     out.appendFormat( "  Min=%#", prop._metadata->_minRange );

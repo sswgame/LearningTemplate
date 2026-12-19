@@ -86,7 +86,7 @@ namespace sw
         }
         const bool                       bSingle   = prop._bIsContainer == SW_FALSE && prop._typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
         const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
-        const bool                       bSequence = pSequence != nullptr && prop._elementTypeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
+        const bool                       bSequence = pSequence != nullptr && prop._container._elementTypeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
         if ( bSingle == false && bSequence == false )
         {
             context.addError( "Reflection.NameSourceFieldType", "%# has NameSource '%#' but is not a hashed_string or vector<hashed_string> field", prop._name.c_str(), sourceName.c_str() );

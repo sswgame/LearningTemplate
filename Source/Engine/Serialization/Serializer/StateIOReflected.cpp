@@ -212,7 +212,7 @@ namespace sw
                         inoutCanonical += ';';
                         continue;
                     }
-                    const hashed_string& leafType = pSequence != nullptr ? prop._elementTypeName : prop._typeName;
+                    const hashed_string& leafType = pSequence != nullptr ? prop._container._elementTypeName : prop._typeName;
                     if ( pSequence != nullptr )
                         inoutCanonical += pSequence->isFixedSize() ? "[fixed " : "[";
                     if ( prop._bIsBitField == SW_TRUE )

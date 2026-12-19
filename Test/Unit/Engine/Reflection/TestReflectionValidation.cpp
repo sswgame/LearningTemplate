@@ -225,11 +225,11 @@ SW_TEST_CASE( ReflectionValidationTest, MutuallyHoldingTypesAreWalkedOnce )
     sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
     const sw::PropertyInfo*          pList    = sw::ValidatedSubject::StaticType()->findProperty( sw::hashed_string( "_listPart" ) );
     SW_REQUIRE_NOT_NULL( pList );
-    SW_REQUIRE_NOT_NULL( pList->_containerWrapper );
+    SW_REQUIRE_NOT_NULL( pList->_container._wrapper );
 
     constexpr size_t                listSize = sizeof( sw::vector<sw::ValidatedPart> );
-    const sw::PropertyContainerDesc listOfB{ sw::ContainerKind::Sequence, "swtest::ValidatorCycleB", nullptr, pList->_containerWrapper, nullptr };
-    const sw::PropertyContainerDesc listOfA{ sw::ContainerKind::Sequence, "swtest::ValidatorCycleA", nullptr, pList->_containerWrapper, nullptr };
+    const sw::PropertyContainerDesc listOfB{ sw::ContainerKind::Sequence, "swtest::ValidatorCycleB", nullptr, pList->_container._wrapper, nullptr };
+    const sw::PropertyContainerDesc listOfA{ sw::ContainerKind::Sequence, "swtest::ValidatorCycleA", nullptr, pList->_container._wrapper, nullptr };
     const sw::PropertyDesc          propertiesA[] = {
         { "_first", "vector<swtest::ValidatorCycleB>", 0u, nullptr, &listOfB },
         { "_second", "vector<swtest::ValidatorCycleB>", listSize, nullptr, &listOfB },

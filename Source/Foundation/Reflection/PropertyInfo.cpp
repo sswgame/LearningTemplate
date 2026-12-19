@@ -88,21 +88,17 @@ namespace sw
     }
 
     PropertyInfo::PropertyInfo() noexcept
-        : _containerWrapper{ nullptr }
-        , _nestedContainer{ nullptr }
+        : _container{}
         , _pValueAccessor{ nullptr }
         , _pRepNotify{ nullptr }
         , _pStateValue{ nullptr }
         , _name{}
         , _typeName{}
-        , _elementTypeName{}
-        , _keyTypeName{}
         , _listAlias{}
         , _metadata{}
         , _pValueBindings{}
         , _pNestedLevels{}
         , _bitOffset{ 0 }
-        , _containerKind{ ContainerKind::None }
         , _bIsContainer{ SW_FALSE }
         , _bIsBitField{ SW_FALSE }
         , _bExternalKey{ SW_FALSE }
@@ -115,7 +111,7 @@ namespace sw
     int64 PropertyInfo::getDurationKeyUnit() const noexcept
     {
         const hashed_string& durationName = ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinOf<Duration>::kIndex );
-        const bool           bDuration    = _bIsContainer == SW_TRUE ? _elementTypeName == durationName : _typeName == durationName;
+        const bool           bDuration    = _bIsContainer == SW_TRUE ? _container._elementTypeName == durationName : _typeName == durationName;
         return bDuration ? ReflectUnit::getNanosecondsOf( _metadata->_unit ) : 0;
     }
 
@@ -259,7 +255,7 @@ namespace sw
             return false;
         if ( _bIsContainer == SW_FALSE )
             return getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) ) != 0;
-        return findFlatSequence() != nullptr && getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _elementTypeName ) ) != 0;
+        return findFlatSequence() != nullptr && getRangeComponentCount( ReflectBuiltinInfo::findBuiltinIndex( _container._elementTypeName ) ) != 0;
     }
 
     bool PropertyInfo::readMaxCountLength( const ReflectBuiltinIndex builtinIndex, const void* pValue, size_t& outLength ) const
@@ -269,9 +265,9 @@ namespace sw
             return false;
         if ( _bIsContainer == SW_TRUE )
         {
-            if ( _containerWrapper == nullptr )
+            if ( _container._wrapper == nullptr )
                 return false;
-            outLength = _containerWrapper->getSize( pValue );
+            outLength = _container._wrapper->getSize( pValue );
             return true;
         }
         switch ( findMaxCountTextKind( builtinIndex, _typeName ) )
@@ -301,7 +297,7 @@ namespace sw
         if ( _bIsBitField == SW_TRUE || hasValueAccessor() )
             return false;
         if ( _bIsContainer == SW_TRUE )
-            return _containerWrapper != nullptr;
+            return _container._wrapper != nullptr;
         return findMaxCountTextKind( ReflectBuiltinInfo::findBuiltinIndex( _typeName ), _typeName ) != MaxCountTextKind::None; // 등록 때 한 번이라 이름으로 찾는다
     }
 
@@ -369,37 +365,15 @@ namespace sw
 
     ReflectValueFacts PropertyInfo::resolveElementFacts( const TypeRegistry& registry ) const
     {
-        return resolvePropertyFacts( findElementBinding(), _elementTypeName, registry );
-    }
-
-    NestedContainerInfo PropertyInfo::getContainerShape() const
-    {
-        if ( _nestedContainer != nullptr )
-        {
-            NestedContainerInfo shape = *_nestedContainer;
-            shape._pElementBinding    = findElementBinding();
-            shape._pKeyBinding        = findKeyBinding();
-            return shape;
-        }
-
-        NestedContainerInfo flat{};
-        flat._pElementBinding = findElementBinding();
-        flat._pKeyBinding     = findKeyBinding();
-        flat._kind            = _containerKind;
-        flat._typeName        = _typeName;
-        flat._elementTypeName = _elementTypeName;
-        flat._keyTypeName     = _keyTypeName;
-        flat._wrapper         = _containerWrapper;
-        return flat;
+        return resolvePropertyFacts( findElementBinding(), _container._elementTypeName, registry );
     }
 
     const ISequenceContainerWrapper* PropertyInfo::findFlatSequence() const
     {
-        const bool bNested     = _nestedContainer != nullptr && _nestedContainer->_elementNested != nullptr;
-        const bool bNoSequence = _bIsContainer == SW_FALSE || _containerWrapper == nullptr;
-        if ( bNoSequence || bNested )
+        const bool bNoSequence = _bIsContainer == SW_FALSE || _container._wrapper == nullptr;
+        if ( bNoSequence || _container._elementNested != nullptr )
             return nullptr;
-        return _containerWrapper->asSequence();
+        return _container._wrapper->asSequence();
     }
 
     const ISequenceContainerWrapper* PropertyInfo::findStateSequence() const
@@ -414,15 +388,18 @@ namespace sw
                                 const IContainerWrapper* pContainerWrapper )
         : PropertyInfo()
     {
-        _containerWrapper = pContainerWrapper;
-        _name             = name;
-        _typeName         = typeName;
-        _elementTypeName  = elementTypeName;
-        _keyTypeName      = keyTypeName;
-        _pValueBindings   = make_shared<PropertyValueBindings>();
-        _containerKind    = containerKind;
-        _bIsContainer     = bIsContainer ? SW_TRUE : SW_FALSE;
-        _offset           = offset;
+        _name                       = name;
+        _typeName                   = typeName;
+        _pValueBindings             = make_shared<PropertyValueBindings>();
+        _container._kind            = containerKind;
+        _container._typeName        = typeName;
+        _container._elementTypeName = elementTypeName;
+        _container._keyTypeName     = keyTypeName;
+        _container._wrapper         = pContainerWrapper;
+        _container._pElementBinding = &_pValueBindings->_element; // 사본끼리 묶음을 나누므로(`_pValueBindings`) 주소가 사본에서도 맞다
+        _container._pKeyBinding     = &_pValueBindings->_key;
+        _bIsContainer               = bIsContainer ? SW_TRUE : SW_FALSE;
+        _offset                     = offset;
     }
 
     PropertyInfo::PropertyInfo( const PropertyDesc& desc )
@@ -433,15 +410,20 @@ namespace sw
         if ( desc._pContainer != nullptr )
         {
             const PropertyContainerDesc& container = *desc._pContainer;
-            _containerKind                         = container._kind;
+            _container._kind                       = container._kind;
             _bIsContainer                          = container._kind != ContainerKind::None ? SW_TRUE : SW_FALSE;
-            _containerWrapper                      = container._pWrapper;
+            _container._wrapper                    = container._pWrapper;
             if ( container._pElementTypeName != nullptr )
-                _elementTypeName = hashed_string( container._pElementTypeName );
+                _container._elementTypeName = hashed_string( container._pElementTypeName );
             if ( container._pKeyTypeName != nullptr )
-                _keyTypeName = hashed_string( container._pKeyTypeName );
-            _pNestedLevels   = makeNestedLevels( container._pNested );
-            _nestedContainer = _pNestedLevels != nullptr ? _pNestedLevels->data() : nullptr;
+                _container._keyTypeName = hashed_string( container._pKeyTypeName );
+            // 단계 표의 맨 바깥 줄은 위 칸과 같은 종류 · 이름 · 래퍼다(생성기가 같은 값으로 낸다). 그 줄에서는 컨테이너 형식 이름만 받고, 안쪽 단계만 목록으로 짓는다.
+            if ( container._pNested != nullptr )
+            {
+                _container._typeName      = hashed_string( container._pNested->_pTypeName );
+                _pNestedLevels            = makeNestedLevels( container._pNested->_pElementNested );
+                _container._elementNested = _pNestedLevels != nullptr ? _pNestedLevels->data() : nullptr;
+            }
         }
         if ( desc._pBinding == nullptr )
             return;

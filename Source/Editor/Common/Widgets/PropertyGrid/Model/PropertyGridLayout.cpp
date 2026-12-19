@@ -78,7 +78,7 @@ namespace sw::editor
     PropertyInfo PropertyGridLayout::makeElementProperty( const PropertyInfo& containerProp )
     {
         PropertyInfo elementProp{};
-        elementProp._typeName             = containerProp._elementTypeName;
+        elementProp._typeName             = containerProp._container._elementTypeName;
         elementProp._name                 = containerProp._name;
         elementProp._metadata             = containerProp._metadata;
         elementProp._handleTargetTypeName = containerProp._handleTargetTypeName;

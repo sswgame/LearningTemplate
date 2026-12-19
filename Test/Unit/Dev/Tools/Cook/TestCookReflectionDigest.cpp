@@ -93,7 +93,7 @@ SW_TEST_CASE( CookReflectionDigestTest, RolesAndMetadataChangeTheDigest )
     SW_EXPECT_TRUE( plain != computeEdited( []( PropertyMetadata& metadata )
     { metadata._defaultValue = "7"; } ) );
 
-    type._listProperty[0]._elementTypeName = hashed_string( "float32" );
+    type._listProperty[0]._container._elementTypeName = hashed_string( "float32" );
     SW_EXPECT_TRUE( plain != DigestTestUtil::computeWith( type ) );
 }
 

@@ -603,7 +603,7 @@ namespace sw
                     if ( bContainer == false )
                         pFieldType = ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
                     else if ( bSequence )
-                        pFieldType = ValueSerializer::findNestedObjectType( prop._elementTypeName, prop.findElementBinding(), context );
+                        pFieldType = ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context );
                     // 글 목록(글 · 경로 원소)에 InheritKey 를 달면 원소의 글이 열쇠다 — 손 형식의 `kTextKey` 목록과 같은 규칙
                     const bool bTextList = bSequence && pFieldType == nullptr;
                     if ( bTextList && prop._metadata->hasFlag( PropertyMetadataFlag::kInheritKey ) )

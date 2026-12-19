@@ -716,8 +716,8 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pScore = pType->findPropertyInHierarchy( "_arrScore" );
     SW_REQUIRE_NOT_NULL( pScore );
-    SW_REQUIRE_NOT_NULL( pScore->_containerWrapper );
-    const sw::IMapContainerWrapper* pMap = pScore->_containerWrapper->asMap();
+    SW_REQUIRE_NOT_NULL( pScore->_container._wrapper );
+    const sw::IMapContainerWrapper* pMap = pScore->_container._wrapper->asMap();
     SW_REQUIRE_NOT_NULL( pMap );
     SW_EXPECT_TRUE( pMap->isFixedSize() );
 
@@ -832,12 +832,12 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldIsRegisteredAsOptionalSeque
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pDelay = pType->findPropertyInHierarchy( "_delay" );
     SW_REQUIRE_NOT_NULL( pDelay );
-    SW_REQUIRE_NOT_NULL( pDelay->_containerWrapper );
-    const sw::ISequenceContainerWrapper* pSequence = pDelay->_containerWrapper->asSequence();
+    SW_REQUIRE_NOT_NULL( pDelay->_container._wrapper );
+    const sw::ISequenceContainerWrapper* pSequence = pDelay->_container._wrapper->asSequence();
     SW_REQUIRE_NOT_NULL( pSequence );
     SW_EXPECT_TRUE( pSequence->isOptional() );
     SW_EXPECT_FALSE( pSequence->isFixedSize() );
-    SW_EXPECT_TRUE( pDelay->_elementTypeName == sw::hashed_string( "Duration" ) );
+    SW_EXPECT_TRUE( pDelay->_container._elementTypeName == sw::hashed_string( "Duration" ) );
     SW_EXPECT_TRUE( pDelay->getDurationKeyUnit() != 0 );
     SW_EXPECT_TRUE( sw::PropertySerializer::findOptional( *pDelay ) == pSequence );
 
