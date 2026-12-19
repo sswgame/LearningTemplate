@@ -29,7 +29,7 @@ namespace sw
         LocalStoreResult readPreviousSlot( const string& slot, vector<uint8>& outEnvelopeBytes ) override;
         LocalStoreResult writeSlot( const string& slot, const vector<uint8>& envelopeBytes ) override;
         LocalStoreResult eraseSlot( const string& slot ) override;
-        LocalStoreResult listSlots( const string& groupPrefix, vector<LocalSlotInfo>& outListSlotInfo ) override;
+        LocalStoreResult listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outListSlotInfo ) override;
 
         /** @brief 다음 쓰기 하나를 도중에 꺼진 것처럼 만듭니다. 적지 않고 IOError 로 끝냅니다. */
         void failNextWrite();

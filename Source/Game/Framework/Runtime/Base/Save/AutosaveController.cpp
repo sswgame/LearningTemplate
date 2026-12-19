@@ -154,7 +154,7 @@ namespace sw
         _saveRequest = Subscription{};
         _infoRequest = Subscription{};
         // 슬롯 기록은 첫 프레임이 읽는다(`update`) — 편집 중인 에디터는 게임 프레임이 돌지 않아 여기서 맡기면 완료가 영영 안 넘어오고 시나리오가 자리를 잡지 못했다.
-        _listSlot.assign( static_cast<size_t>( _settings._slotCount ), AutosaveSlotInfo{} );
+        _listSlot.assign( static_cast<size_t>( _settings._slotCount ), AutosaveSlotRecord{} );
         _listScanRequest.clear();
         _scanPendingCount = _settings._slotCount;
         return true;
@@ -244,7 +244,7 @@ namespace sw
         return submitRestore( findLatestSlot( AutosaveTrigger::Checkpoint ), true );
     }
 
-    bool AutosaveController::submitRestore( const AutosaveSlotInfo* pSlot, bool bCheckpoint )
+    bool AutosaveController::submitRestore( const AutosaveSlotRecord* pSlot, bool bCheckpoint )
     {
         const bool bCanLoad = pSlot != nullptr && _onLoad.isBound();
         const bool bBusy    = bCanLoad && ( isScanning() || isRestoring() );
@@ -293,21 +293,21 @@ namespace sw
         _restoringSlot.clear();
     }
 
-    void AutosaveController::collectSlots( vector<AutosaveSlotInfo>& outListSlot ) const
+    void AutosaveController::collectSlots( vector<AutosaveSlotRecord>& outListSlot ) const
     {
         outListSlot.clear();
-        for ( const AutosaveSlotInfo& slot : _listSlot )
+        for ( const AutosaveSlotRecord& slot : _listSlot )
         {
             if ( slot._sequence != 0 )
                 outListSlot.push_back( slot );
         }
-        VectorUtil::sort( outListSlot, Descending<&AutosaveSlotInfo::_sequence>{} );
+        VectorUtil::sort( outListSlot, Descending<&AutosaveSlotRecord::_sequence>{} );
     }
 
-    const AutosaveSlotInfo* AutosaveController::findLatestSlot( optional<AutosaveTrigger> trigger ) const
+    const AutosaveSlotRecord* AutosaveController::findLatestSlot( optional<AutosaveTrigger> trigger ) const
     {
-        const AutosaveSlotInfo* pLatest = nullptr;
-        for ( const AutosaveSlotInfo& slot : _listSlot )
+        const AutosaveSlotRecord* pLatest = nullptr;
+        for ( const AutosaveSlotRecord& slot : _listSlot )
         {
             const bool bOfTrigger = slot._sequence != 0 && ( trigger.has_value() == false || slot._trigger == *trigger );
             const bool bNewer     = pLatest == nullptr || slot._sequence > pLatest->_sequence;
@@ -392,9 +392,9 @@ namespace sw
         if ( isStoreReady() == false )
             return false;
         // 가장 새 칸의 다음 칸 — 가장 새 칸은 건드리지 않는다(저장 도중 꺼져도 남는다).
-        const AutosaveSlotInfo* pLatest = findLatestSlot();
-        const int32             slot    = pLatest != nullptr ? ( pLatest->_slot + 1 ) % _settings._slotCount : 0;
-        AutosaveSlotInfo        info{};
+        const AutosaveSlotRecord* pLatest = findLatestSlot();
+        const int32               slot    = pLatest != nullptr ? ( pLatest->_slot + 1 ) % _settings._slotCount : 0;
+        AutosaveSlotRecord        info{};
         info._slotName = _settings.makeSlotName( slot );
         info._label    = label;
         info._sequence = _nextSequence;
@@ -420,13 +420,13 @@ namespace sw
 
     void AutosaveController::onSlotWritten( const LocalStoreCompletion& completion )
     {
-        const AutosaveSlotInfo& info = _savingSlot;
+        const AutosaveSlotRecord& info = _savingSlot;
         if ( completion._result != LocalStoreResult::Ok )
         {
             // 상태 슬롯은 원자 쓰기라 옛 상태가 남았는데 기록은 새 순번으로 쓰였을 수 있다 - 기록을 지워 그 칸을 빈 칸으로 둔다(옛 상태를 새것으로 되돌리지 않는다).
             SW_LOG_WARNING_ID( "Autosave.WriteFailed", "Autosave (%#) to %# failed (local store result %#) - the previous slots are kept", getEnumName( info._trigger ), completion._slot.c_str(),
                                static_cast<int32>( completion._result ) );
-            _listSlot[static_cast<size_t>( info._slot )] = AutosaveSlotInfo{};
+            _listSlot[static_cast<size_t>( info._slot )] = AutosaveSlotRecord{};
             _infoRequest                                 = _pStore->submitErase( _settings.makeInfoSlotName( info._slot ), SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &AutosaveController::onInfoWritten, this ) );
             return;
         }
@@ -451,7 +451,7 @@ namespace sw
 
     void AutosaveController::scanSlots()
     {
-        _listSlot.assign( static_cast<size_t>( _settings._slotCount ), AutosaveSlotInfo{} );
+        _listSlot.assign( static_cast<size_t>( _settings._slotCount ), AutosaveSlotRecord{} );
         _nextSequence = 1;
         _listScanRequest.clear();
         _scanPendingCount = _settings._slotCount;
@@ -473,8 +473,8 @@ namespace sw
         {
             ++slot;
         }
-        AutosaveSlotInfo info{};
-        const bool       bRead = completion._result == LocalStoreResult::Ok && slot < _settings._slotCount &&
+        AutosaveSlotRecord info{};
+        const bool         bRead = completion._result == LocalStoreResult::Ok && slot < _settings._slotCount &&
                            readSlotInfo( completion._bytes, info );
         if ( bRead == false )
         {
@@ -488,7 +488,7 @@ namespace sw
         _nextSequence                          = MathUtil::max( _nextSequence, info._sequence + 1 );
     }
 
-    bool AutosaveController::writeSlotInfo( const AutosaveSlotInfo& info, vector<uint8>& outBytes )
+    bool AutosaveController::writeSlotInfo( const AutosaveSlotRecord& info, vector<uint8>& outBytes )
     {
         Archive archive;
         archive.writeFormatHead( AutosaveInternal::kInfoFormat );
@@ -502,7 +502,7 @@ namespace sw
         return true;
     }
 
-    bool AutosaveController::readSlotInfo( const vector<uint8>& bytes, AutosaveSlotInfo& outInfo )
+    bool AutosaveController::readSlotInfo( const vector<uint8>& bytes, AutosaveSlotRecord& outInfo )
     {
         Archive archive( bytes.data(), bytes.size() );
         if ( archive.validateFormatHead( AutosaveInternal::kInfoFormat ).has_value() == false ) // 부르는 쪽이 칸 이름과 함께 알린다

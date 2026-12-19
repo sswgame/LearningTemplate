@@ -10,11 +10,11 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 
 #include "Programs/OnlineLoadBot/LoadBotLocalServer.h"
+#include "Programs/OnlineLoadBot/LoadBotMetrics.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
-#include "Programs/OnlineLoadBot/LoadBotMetrics.h"
 
 SW_TEST_FILE_BEGIN( TestLoadBotLedgerAudit )
 
@@ -61,7 +61,7 @@ namespace
             }
             return ServiceRecordReader::readPage( _inner, table, query._keyPrefix, query._cursorKey, query._maxCount, query._order, outListRecord )._result;
         }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override { return ServiceCommitRunner::commitOnce( _inner, transaction, pOutInfo ); }
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override { return ServiceCommitRunner::commitOnce( _inner, transaction, pOutInfo ); }
 
     private:
         IServiceStoreConnection& _inner;

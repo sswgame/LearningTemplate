@@ -4,9 +4,9 @@
  * @details 저장 함수가 손으로 `requireVersion` 을 걸지 않으므로(입구가 읽은 레코드를 커밋 조건으로 붙인다), "읽기와 커밋 사이" 경쟁 테스트는 이 길로 돌아야 실제 서비스와 같다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Core/Base/Macros.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -32,7 +32,7 @@ namespace sw
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _inner.readRecord( table, key, outRecord ); }
 
     private:
-        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
         {
             ++_commitCount;
             if ( _conflictCount > 0 )

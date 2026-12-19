@@ -244,7 +244,7 @@ SW_TEST_CASE_F( SkinLayerSelectionTest, ShareCodeRoundTripsLayersAndHiddenSlots 
     requantized.quantize();
     SW_EXPECT_TRUE( requantized == decoded._listSkinLayer[1] );
 
-    CharacterAppearanceSpec spec;
+    ExpandedAppearance spec;
     spec._bodyVisual              = hashed_string( "body" );
     spec._listSkinLayer           = decoded._listSkinLayer;
     spec._listSkinLayer[0]._color = SRGBColor{ 0.75f, 0.1f, 0.1f, 1.0f };

@@ -655,7 +655,7 @@ namespace sw
             requestAssemble();
     }
 
-    bool CharacterAppearanceComponent::computeSpec( CharacterAppearanceSpec& outSpec )
+    bool CharacterAppearanceComponent::computeSpec( ExpandedAppearance& outSpec )
     {
         (void)_restore.open( *this ); // 같은 오브젝트가 시작 전에 사양을 물어도 세이브의 선택으로 답한다
         const AppearanceDatabase* pDatabase = findDatabase();
@@ -1018,7 +1018,7 @@ namespace sw
             return;
         }
 
-        CharacterAppearanceSpec spec;
+        ExpandedAppearance spec;
         if ( expandSpec( *pDatabase, spec ) == false )
             return;
         // 장비의 캐릭터 조건이 새 몸을 먼저 본다 — 깨진 장비를 벗긴 뒤의 차림을 조립한다.
@@ -1080,12 +1080,12 @@ namespace sw
         requestMeshAssembly( *pManager );
     }
 
-    bool CharacterAppearanceComponent::expandSpec( const AppearanceDatabase& database, CharacterAppearanceSpec& outSpec ) const
+    bool CharacterAppearanceComponent::expandSpec( const AppearanceDatabase& database, ExpandedAppearance& outSpec ) const
     {
-        const bool              bSelection = _bSelectionSet == SW_TRUE;
-        const hashed_string     presetID   = bSelection ? _selection._basePresetID : _presetID.key();
-        const uint32            seed       = bSelection ? _selection._seed : static_cast<uint32>( _seed );
-        CharacterAppearanceSpec base;
+        const bool          bSelection = _bSelectionSet == SW_TRUE;
+        const hashed_string presetID   = bSelection ? _selection._basePresetID : _presetID.key();
+        const uint32        seed       = bSelection ? _selection._seed : static_cast<uint32>( _seed );
+        ExpandedAppearance  base;
         if ( database.getPresets().expand( presetID, seed, database.getSlotCatalog(), database.getSets(), database.getSchemas(), base ) == false )
         {
             SW_LOG_ERROR_ID( "CharacterAppearance.AppearancePresetCouldNot", "Appearance preset '%#' could not be expanded", presetID.c_str() );

@@ -104,9 +104,9 @@ namespace sw
                     return ServiceStoreResult::Ok;
                 }
 
-                ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override
+                ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
                 {
-                    ServiceCommitInfo info;
+                    ServiceCommitResponse info;
                     if ( _mode == ConnectionMode::Unusable )
                         return ServiceStoreResult::Unavailable;
                     if ( _mode == ConnectionMode::SnapshotRead || transaction.isWellFormed() == false )
@@ -178,7 +178,7 @@ namespace sw
                  * @details PostgreSQL 은 직렬화 가능 격리(SSI)라 이 재검증이 술어 읽기로 잡혀, 재검증 뒤 커밋 전에 끼는 삽입과 서로 어긋나면 한쪽이 직렬화 실패(Conflict)다.
                  *          SQLite 는 `BEGIN IMMEDIATE` 로 쓰기 트랜잭션이 하나씩 돈다.
                  */
-                ServiceStoreResult validateRanges( const vector<ServiceWrite>& listWrite, ServiceCommitInfo& outInfo )
+                ServiceStoreResult validateRanges( const vector<ServiceWrite>& listWrite, ServiceCommitResponse& outInfo )
                 {
                     for ( size_t writeIndex = 0; writeIndex < listWrite.size(); ++writeIndex )
                     {
@@ -203,7 +203,7 @@ namespace sw
                     return ServiceStoreResult::Ok;
                 }
 
-                ServiceStoreResult applyWrites( const ServiceTransaction& transaction, ServiceCommitInfo& outInfo )
+                ServiceStoreResult applyWrites( const ServiceTransaction& transaction, ServiceCommitResponse& outInfo )
                 {
                     const ServiceStoreResult ranged = validateRanges( transaction.getWrites(), outInfo );
                     if ( ranged != ServiceStoreResult::Ok )

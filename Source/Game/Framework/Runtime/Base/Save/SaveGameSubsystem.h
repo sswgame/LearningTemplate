@@ -79,7 +79,7 @@ namespace sw
          * @return 읽기를 맡겼으면 true 입니다. 슬롯이 없거나 틀리거나 넷 세션이 열려 있으면 알리고 이벤트 없이 false 입니다.
          */
         [[nodiscard]] FUNCTION( DevCommand = "game.load", Tooltip = "Load the scene and game state from a save slot (empty: the default slot of gamesettings)" ) bool load( string_view slot = {}, const AppliedFunction& onApplied = {} );
-        /** @brief 이 진행의 플레이 시간(초)입니다 — 세이브마다 봉투 머리에 실리고(`GameStateSnapshot::readSaveInfo`) 불러오면 그 시간부터 이어 센다. */
+        /** @brief 이 진행의 플레이 시간(초)입니다 — 세이브마다 봉투 머리에 실리고(`GameStateSnapshot::readSaveHeader`) 불러오면 그 시간부터 이어 센다. */
         float64 getPlayTime() const { return _playTime; }
         void    setPlayTime( float64 playTime ) { _playTime = playTime; }
         /** @brief 플레이 시간을 @p deltaTime 만큼 셉니다. 타이틀과 씬을 여는 동안은 세지 않습니다(게임 인스턴스가 프레임마다 부른다). */

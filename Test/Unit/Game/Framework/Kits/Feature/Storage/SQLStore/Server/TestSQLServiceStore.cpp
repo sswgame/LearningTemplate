@@ -79,7 +79,7 @@ namespace
         }
 
         /** @brief @p store 에서 트랜잭션 하나를 커밋합니다. */
-        static ServiceStoreResult commit( ServiceStore& store, const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr )
+        static ServiceStoreResult commit( ServiceStore& store, const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo = nullptr )
         {
             ServiceStoreResult result = ServiceStoreResult::Invalid;
             const bool         bDone  = run( store, [&]( IServiceStoreConnection& connection )
@@ -159,9 +159,9 @@ namespace
         }
 
         /** @brief 커밋하고 결과와 어긋난 쓰기 번호를 적습니다. 커밋 정보는 @p outInfo 에 남습니다. */
-        static void recordCommit( vector<string>& inoutListLine, IServiceStoreConnection& connection, string_view step, const ServiceTransaction& transaction, ServiceCommitInfo& outInfo )
+        static void recordCommit( vector<string>& inoutListLine, IServiceStoreConnection& connection, string_view step, const ServiceTransaction& transaction, ServiceCommitResponse& outInfo )
         {
-            outInfo                         = ServiceCommitInfo{};
+            outInfo                         = ServiceCommitResponse{};
             const ServiceStoreResult result = ServiceCommitRunner::commitOnce( connection, transaction, &outInfo );
             addLine( inoutListLine, step, result, outInfo._conflictIndex );
         }
@@ -175,9 +175,9 @@ namespace
 
         static vector<string> runScenario( IServiceStoreConnection& connection )
         {
-            vector<string>    listLine;
-            ServiceRecord     record;
-            ServiceCommitInfo info;
+            vector<string>        listLine;
+            ServiceRecord         record;
+            ServiceCommitResponse info;
 
             recordRead( listLine, connection, "read missing", kTable, "a", record );
             listLine.push_back( record._version == ServiceRecord::kAbsentVersion ? "absent version" : "some version" );
@@ -378,7 +378,7 @@ namespace
             transaction.requireRange( kRangeTable, ServiceListQuery{ "q/", cursor, maxCount, order }, digest );
             if ( writeKey.empty() == false )
                 ServiceStoreTestAccess::putBytes( transaction, kRangeTable, writeKey, SQLServiceStoreTestUtil::makeBytes( "w" ) );
-            ServiceCommitInfo        info;
+            ServiceCommitResponse    info;
             const ServiceStoreResult result = ServiceCommitRunner::commitOnce( connection, transaction, &info ); // 인자 자리에 두면 info 를 커밋 앞에 읽을 수 있다(인자 평가 순서는 정해지지 않는다)
             ServiceStoreParity::addLine( inoutListLine, step, result, info._conflictIndex );
         }
@@ -439,7 +439,7 @@ SW_TEST_CASE( ServiceStoreParityTest, RangeConditionsAnswerLikeMemory, ._timeout
     vector<string>        listMemoryLine;
     SW_REQUIRE_TRUE( SQLServiceStoreTestUtil::run( memory, [&]( IServiceStoreConnection& connection )
     { listMemoryLine = ServiceRangeParity::runScenario( connection ); } ) );
-    // 어긋난 쓰기 번호(`ServiceCommitInfo::_conflictIndex`)는 먼저 건 범위 조건의 번호 0 이다.
+    // 어긋난 쓰기 번호(`ServiceCommitResponse::_conflictIndex`)는 먼저 건 범위 조건의 번호 0 이다.
     const vector<string> listExpected{ "unchanged: 0 -1", "inserted: 2 0", "outside: 0 -1", "own write: 0 -1",
                                        "past the page: 0 -1", "updated: 2 0", "erased: 2 0", "inserted before cursor: 2 0",
                                        "inserted after cursor: 0 -1" };
@@ -488,7 +488,7 @@ SW_TEST_CASE( SQLServiceStoreTest, CommitWrapsWritesInOneTransaction )
     ServiceStoreTestAccess::putBytes( transaction, kTable, "a", SQLServiceStoreTestUtil::makeBytes( "1" ) );
     ServiceStoreTestAccess::putBytes( transaction, kTable, "b", SQLServiceStoreTestUtil::makeBytes( "2" ), ServiceRecord::kAbsentVersion );
     transaction.erase( kTable, "c" );
-    ServiceCommitInfo info;
+    ServiceCommitResponse info;
     SW_EXPECT_TRUE( SQLServiceStoreTestUtil::commit( fixture._store, transaction, &info ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( uint64( 77 ), info._commitVersion );
 
@@ -560,7 +560,7 @@ SW_TEST_CASE( SQLServiceStoreTest, FailedWriteRollsBackAndNeverCommits )
         fixture._driver.addResult( "INSERT INTO sw_record", failure._driverResult );
         ServiceTransaction transaction;
         ServiceStoreTestAccess::putBytes( transaction, kTable, "a", SQLServiceStoreTestUtil::makeBytes( "1" ) );
-        ServiceCommitInfo info;
+        ServiceCommitResponse info;
         SW_EXPECT_TRUE( SQLServiceStoreTestUtil::commit( fixture._store, transaction, &info ) == failure._storeResult );
         SW_EXPECT_EQUAL( -1, info._conflictIndex ); // 어느 쓰기인지 모른다
         SW_EXPECT_EQUAL( uint64( 0 ), info._commitVersion );
@@ -577,7 +577,7 @@ SW_TEST_CASE( SQLServiceStoreTest, UnmatchedConditionReportsTheWriteIndex )
     ServiceTransaction transaction;
     ServiceStoreTestAccess::putBytes( transaction, kTable, "a", SQLServiceStoreTestUtil::makeBytes( "1" ) );
     ServiceStoreTestAccess::putBytes( transaction, kTable, "b", SQLServiceStoreTestUtil::makeBytes( "2" ), 5 );
-    ServiceCommitInfo info;
+    ServiceCommitResponse info;
     SW_EXPECT_TRUE( SQLServiceStoreTestUtil::commit( fixture._store, transaction, &info ) == ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( 1, info._conflictIndex );
     SW_EXPECT_EQUAL( 1, fixture._driver.countSQL( "ROLLBACK" ) );
@@ -624,7 +624,7 @@ SW_TEST_CASE( SQLServiceStoreTest, FailedCommitClosesTheTransaction )
     fixture._driver.addResult( "COMMIT", SQLResult::Busy, 1 );
     ServiceTransaction transaction;
     ServiceStoreTestAccess::putBytes( transaction, kTable, "a", SQLServiceStoreTestUtil::makeBytes( "1" ) );
-    ServiceCommitInfo info;
+    ServiceCommitResponse info;
     SW_EXPECT_TRUE( SQLServiceStoreTestUtil::commit( fixture._store, transaction, &info ) == ServiceStoreResult::Unavailable );
     SW_EXPECT_EQUAL( uint64( 0 ), info._commitVersion ); // 결함: 적용됐는지 모르는 커밋이 버전을 알렸다
     SW_EXPECT_EQUAL( string( "ROLLBACK" ), fixture._driver.getSQLLog().back() );
@@ -638,7 +638,7 @@ SW_TEST_CASE( SQLServiceStoreTest, SerializationFailureAtCommitIsConflict )
     fixture._driver.addResult( "COMMIT", SQLResult::SerializationFailure, 1 );
     ServiceTransaction transaction;
     ServiceStoreTestAccess::putBytes( transaction, kTable, "a", SQLServiceStoreTestUtil::makeBytes( "1" ) );
-    ServiceCommitInfo info;
+    ServiceCommitResponse info;
     SW_EXPECT_TRUE( SQLServiceStoreTestUtil::commit( fixture._store, transaction, &info ) == ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( -1, info._conflictIndex );
     SW_EXPECT_EQUAL( uint64( 0 ), info._commitVersion );

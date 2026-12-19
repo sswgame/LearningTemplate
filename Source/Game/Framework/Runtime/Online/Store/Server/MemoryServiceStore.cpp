@@ -43,7 +43,7 @@ namespace sw
                     return ServiceStoreResult::Unavailable;
                 }
 
-                ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override
+                ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
                 {
                     (void)transaction;
                     (void)pOutInfo;
@@ -136,9 +136,9 @@ namespace sw
         }
     }
 
-    ServiceStoreResult MemoryServiceDatabase::commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo )
+    ServiceStoreResult MemoryServiceDatabase::commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo )
     {
-        ServiceCommitInfo        info;
+        ServiceCommitResponse    info;
         ScopedLock<mutex>        lock{ _mutex };
         const ServiceStoreResult validateResult = validate( transaction, info );
         if ( validateResult != ServiceStoreResult::Ok )
@@ -258,7 +258,7 @@ namespace sw
         return entryIt == tableIt->second.end() ? nullptr : &entryIt->second;
     }
 
-    ServiceStoreResult MemoryServiceDatabase::validate( const ServiceTransaction& transaction, ServiceCommitInfo& outInfo ) const
+    ServiceStoreResult MemoryServiceDatabase::validate( const ServiceTransaction& transaction, ServiceCommitResponse& outInfo ) const
     {
         if ( transaction.isWellFormed() == false )
             return ServiceStoreResult::Invalid;
@@ -311,7 +311,7 @@ namespace sw
         return _copy.listRecords( table, query, outListRecord );
     }
 
-    ServiceStoreResult MemoryServiceSnapshot::commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo )
+    ServiceStoreResult MemoryServiceSnapshot::commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo )
     {
         (void)transaction;
         (void)pOutInfo;

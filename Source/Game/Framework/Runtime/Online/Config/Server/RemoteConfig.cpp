@@ -76,7 +76,7 @@ namespace sw
         transaction.put( getTable(), key, value, expectedVersion );
         // 같은 버전 위의 같은 키 바꾸기는 같은 감사 키 — 재시도가 줄을 둘 만들지 않는다
         ServiceAuditLog::stageEntry( transaction, audit, expectedVersion, Hash::compute( key.data(), key.size(), TextCase::Exact ) );
-        ServiceCommitInfo        info;
+        ServiceCommitResponse    info;
         ServiceStoreRead<uint64> write;
         write._result = ServiceCommitRunner::commitOnce( connection, transaction, &info );
         write._value  = info._commitVersion;

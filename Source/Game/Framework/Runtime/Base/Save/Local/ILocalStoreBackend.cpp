@@ -87,7 +87,7 @@ namespace sw
             }
             case LocalStoreOperation::List:
             {
-                completion._result = storage.listSlots( request._slot, completion._listSlotInfo );
+                completion._result = storage.listSlots( request._slot, completion._listSlotEntry );
                 break;
             }
         }

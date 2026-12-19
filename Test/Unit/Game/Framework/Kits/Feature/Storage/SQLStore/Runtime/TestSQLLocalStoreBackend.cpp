@@ -3,14 +3,14 @@
 #include "Core/File/FileUtil.h"
 
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQLLocalStoreBackend.h"
+#include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
+#include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
-#include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
-#include "Game/Framework/Runtime/Base/Save/Local/LocalSealContext.h"
 
 SW_TEST_FILE_BEGIN( TestSQLLocalStoreBackend )
 
@@ -100,7 +100,7 @@ SW_TEST_CASE( SQLLocalStoreBackendTest, ListIsARangeInNameOrder )
     SW_REQUIRE_TRUE( storage->writeSlot( "save2/x", SQLLocalStoreBackendTestUtil::makeBytes( "x" ) ) == LocalStoreResult::Ok );
     SW_REQUIRE_TRUE( storage->writeSlot( "cfg", SQLLocalStoreBackendTestUtil::makeBytes( "c" ) ) == LocalStoreResult::Ok );
 
-    vector<LocalSlotInfo> listInfo;
+    vector<LocalSlotEntry> listInfo;
     SW_REQUIRE_TRUE( storage->listSlots( "save/", listInfo ) == LocalStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 2 ), listInfo.size() );
     SW_EXPECT_EQUAL( string( "save/a" ), listInfo[0]._slot );

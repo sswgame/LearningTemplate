@@ -26,7 +26,7 @@ namespace sw
         return _databaseID.isValid() && _databaseID == database.getInstanceID();
     }
 
-    void CharacterAppearanceState::initialize( const AppearanceDatabase& database, const CharacterAppearanceSpec& spec )
+    void CharacterAppearanceState::initialize( const AppearanceDatabase& database, const ExpandedAppearance& spec )
     {
         _databaseID   = database.getInstanceID();
         _spec         = spec;
@@ -36,7 +36,7 @@ namespace sw
         ++_specRevision;
     }
 
-    void CharacterAppearanceState::setSpec( const CharacterAppearanceSpec& spec )
+    void CharacterAppearanceState::setSpec( const ExpandedAppearance& spec )
     {
         _spec = spec;
         ++_specRevision;
@@ -77,7 +77,7 @@ namespace sw
         const bool   bUnchanged        = _resolveCount > 0 && _resolvedSpecRevision == _specRevision && _resolvedDatabaseRevision == database.getRevision() && _pLastEquipment == pEquipment && _resolvedEquipmentRevision == equipmentRevision;
         if ( bUnchanged )
             return false;
-        CharacterAppearanceSpec input = _spec;
+        ExpandedAppearance input = _spec;
         if ( pEquipment != nullptr )
             input.applyEquipment( *pEquipment );
         ResolvedAppearance resolved;

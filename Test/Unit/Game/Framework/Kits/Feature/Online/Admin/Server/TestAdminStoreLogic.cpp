@@ -58,15 +58,15 @@ namespace
         command._roleLimit._operatorMaxGrant = kOperatorMaxGrant;
         command._roleLimit._superMaxGrant    = kSuperMaxGrant;
         command._pNameIndex                  = &kStoreLogicNameIndex;
-        command._method             = AdminMethod::AdjustAsset::kID;
-        command._adminID            = adminID;
-        command._keyHigh            = 1;
-        command._keyLow             = keyLow;
-        command._now                = kNow;
-        command._request._accountID = kPlayer;
-        command._request._assetID   = sw::LedgerAssetID::parseOrEmpty( "cur.gold" );
-        command._request._amount    = amount;
-        command._request._memo      = "ticket-123";
+        command._method                      = AdminMethod::AdjustAsset::kID;
+        command._adminID                     = adminID;
+        command._keyHigh                     = 1;
+        command._keyLow                      = keyLow;
+        command._now                         = kNow;
+        command._request._accountID          = kPlayer;
+        command._request._assetID            = sw::LedgerAssetID::parseOrEmpty( "cur.gold" );
+        command._request._amount             = amount;
+        command._request._memo               = "ticket-123";
         return command;
     }
 
@@ -121,7 +121,7 @@ namespace
         {
             return _database.listRecords( table, query, outListRecord );
         }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
         {
             if ( _cutCount == 0 )
             {

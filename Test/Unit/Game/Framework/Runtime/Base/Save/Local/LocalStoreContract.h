@@ -135,11 +135,11 @@ namespace sw::test
             LocalStoreCompletion listed;
             SW_REQUIRE_TRUE( waitCompletion( fixture.getStore(), fixture.getStore().submitList( "save/" ), listed ) );
             SW_REQUIRE_TRUE( listed._result == LocalStoreResult::Ok );
-            SW_REQUIRE_EQUAL( size_t( 3 ), listed._listSlotInfo.size() );
-            SW_EXPECT_TRUE( listed._listSlotInfo[0]._slot == "save/a" && listed._listSlotInfo[2]._slot == "save/c" );
-            SW_EXPECT_TRUE( listed._listSlotInfo[0]._byteCount > 0 );
+            SW_REQUIRE_EQUAL( size_t( 3 ), listed._listSlotEntry.size() );
+            SW_EXPECT_TRUE( listed._listSlotEntry[0]._slot == "save/a" && listed._listSlotEntry[2]._slot == "save/c" );
+            SW_EXPECT_TRUE( listed._listSlotEntry[0]._byteCount > 0 );
             SW_REQUIRE_TRUE( waitCompletion( fixture.getStore(), fixture.getStore().submitList( "" ), listed ) );
-            SW_EXPECT_EQUAL( size_t( 4 ), listed._listSlotInfo.size() );
+            SW_EXPECT_EQUAL( size_t( 4 ), listed._listSlotEntry.size() );
             SW_EXPECT_TRUE( read( fixture.getStore(), "cfg/keys" )._bytes == makeText( "k" ) );
         }
 

@@ -646,7 +646,7 @@ namespace sw
         if ( readStateEnvelope( SerializePurpose::Snapshot, pInBuffer, size ).has_value() == false )
             return false;
         // 다시 선 인스턴스(핫 리로드 · 백엔드 교체)는 같은 진행이다 — 플레이 시간을 잇는다. 미니게임에서 돌아오는 복원은 이 길이 아니라 시간을 되감지 않는다.
-        const optional<GameStateSnapshot::SaveInfo> info = GameStateSnapshot::readSaveInfo( pInBuffer, size );
+        const optional<GameStateSnapshot::SaveHeader> info = GameStateSnapshot::readSaveHeader( pInBuffer, size );
         if ( info.has_value() )
             getSubsystem<SaveGameSubsystem>().setPlayTime( info->_playTime );
         return true;

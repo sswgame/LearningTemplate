@@ -64,9 +64,9 @@ namespace
     /** @brief 슬롯 · 외형을 읽은 데이터베이스와 요청 하나입니다. 장비는 형상 변경으로 입혀 아이템 표 없이 외형을 고릅니다. */
     struct AppearanceResolverTest
     {
-        AppearanceDatabase      _database;
-        CharacterAppearanceSpec _spec;
-        ResolvedAppearance      _resolved;
+        AppearanceDatabase _database;
+        ExpandedAppearance _spec;
+        ResolvedAppearance _resolved;
 
         AppearanceResolverTest()
             : _database{}
@@ -579,7 +579,7 @@ SW_TEST_CASE( CharacterAppearanceSpecTest, ApplyEquipmentCopiesTheInstanceState 
     vector<InventorySlot> listRemoved;
     SW_REQUIRE_TRUE( equipment.equip( hashed_string( "Head" ), item, listRemoved ) == EquipResult::Ok );
 
-    CharacterAppearanceSpec spec;
+    ExpandedAppearance spec;
     spec._listSlot.resize( 2 );
     spec._listSlot[0]._slot   = hashed_string( "Head" );
     spec._listSlot[0]._state  = hashed_string( "Kept" );

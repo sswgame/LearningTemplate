@@ -11,7 +11,7 @@ namespace sw::test
     struct AppearanceTestSlot
     {
         /** @brief @p inoutSpec 에 슬롯 @p pSlot 요청을 더하고 그 요청을 돌려줍니다. 아이템 id 와 보이는 외형은 둘 다 @p pVisual 이라 케이스가 필요한 칸만 고친다. */
-        static AppearanceSlotRequest& equip( CharacterAppearanceSpec& inoutSpec, const utf8* pSlot, const utf8* pVisual )
+        static AppearanceSlotRequest& equip( ExpandedAppearance& inoutSpec, const utf8* pSlot, const utf8* pVisual )
         {
             AppearanceSlotRequest request;
             request._slot          = hashed_string( pSlot );

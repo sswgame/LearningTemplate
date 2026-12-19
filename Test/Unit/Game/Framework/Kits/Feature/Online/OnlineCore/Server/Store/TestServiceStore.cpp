@@ -17,10 +17,10 @@ SW_TEST_FILE_BEGIN( TestServiceStore )
 
 namespace
 {
-    const sw::hashed_string          kTable{ "test_table" };
-    constexpr sw::AccountID          kOwner   = 0xA1;
-    constexpr uint64                 kHash    = 0x77;
-    const sw::UnixMilliseconds       kWritten = sw::UnixMilliseconds{ 1'700'000'000'000 };
+    const sw::hashed_string    kTable{ "test_table" };
+    constexpr sw::AccountID    kOwner   = 0xA1;
+    constexpr uint64           kHash    = 0x77;
+    const sw::UnixMilliseconds kWritten = sw::UnixMilliseconds{ 1'700'000'000'000 };
 
     sw::vector<uint8> makeBytesOf( sw::string_view text )
     {
@@ -30,7 +30,10 @@ namespace
     /** @brief 멱등 요청(키 위 64 비트는 7)입니다. */
     sw::ServiceIdempotentRequest makeRequest( sw::AccountID ownerID, sw::string_view scope, uint64 keyLow, uint64 requestHash )
     {
-        return sw::ServiceIdempotentRequest{ ownerID, scope, sw::NetIdempotencyKey{ 7, keyLow }, requestHash };
+        return sw::ServiceIdempotentRequest{
+            ownerID, scope, sw::NetIdempotencyKey{ 7, keyLow },
+              requestHash
+        };
     }
 
     /** @brief 효과 없이 멱등 기록 하나(범위 `scope`, 키 7 / @p keyLow)를 `kWritten` 시각으로 넣습니다. */
@@ -63,7 +66,7 @@ SW_TEST_CASE( ServiceStoreTest, VersionConditions )
 
     sw::ServiceTransaction stale;
     sw::ServiceStoreTestAccess::putBytes( stale, kTable, "a", makeBytesOf( "3" ), read._version );
-    sw::ServiceCommitInfo info;
+    sw::ServiceCommitResponse info;
     SW_EXPECT_TRUE( database.commit( stale, &info ) == sw::ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( 0, info._conflictIndex );
     SW_REQUIRE_TRUE( database.readRecord( kTable, "a", read ) == sw::ServiceStoreResult::Ok );
@@ -85,7 +88,7 @@ SW_TEST_CASE( ServiceStoreTest, CommitsAreAtomic )
     sw::ServiceTransaction mixed;
     sw::ServiceStoreTestAccess::putBytes( mixed, kTable, "fresh", makeBytesOf( "y" ), sw::ServiceRecord::kAbsentVersion );
     sw::ServiceStoreTestAccess::putBytes( mixed, kTable, "taken", makeBytesOf( "z" ), sw::ServiceRecord::kAbsentVersion ); // 어긋난다
-    sw::ServiceCommitInfo info;
+    sw::ServiceCommitResponse info;
     SW_EXPECT_TRUE( database.commit( mixed, &info ) == sw::ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( 1, info._conflictIndex );
     SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
@@ -135,7 +138,7 @@ SW_TEST_CASE( ServiceStoreTest, IdempotencyRecordsTheFirstReply )
     SW_REQUIRE_TRUE( database.readRecord( kTable, "effect", effect ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( sw::ServiceStoreTestAccess::getBytes( effect ) == makeBytesOf( "done" ) );
 
-    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner, "a2", 9, kRequestHash ), reply ) == sw::ServiceStoreResult::NotFound ); // 범위가 다르면 다른 요청
+    SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner, "a2", 9, kRequestHash ), reply ) == sw::ServiceStoreResult::NotFound );     // 범위가 다르면 다른 요청
     SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner + 1, "a1", 9, kRequestHash ), reply ) == sw::ServiceStoreResult::NotFound ); // 주인이 다르면 다른 요청
 }
 
@@ -148,8 +151,8 @@ SW_TEST_CASE( ServiceStoreTest, IdempotencyRecordsExpireAfterTheRetention )
     SW_REQUIRE_TRUE( commitIdempotency( database, kOwner, 1 ) == sw::ServiceStoreResult::Ok );
     SW_REQUIRE_EQUAL( 1, database.countRecords( sw::ServiceIdempotency::getExpiryTable().getName() ) );
 
-    const sw::Duration  retention = sw::Duration::fromSeconds( 10 * sw::constant::time::kSecondsPerDay );
-    sw::ServiceTTLRule  rule      = sw::ServiceIdempotency::makeTTLRule( retention );
+    const sw::Duration        retention = sw::Duration::fromSeconds( 10 * sw::constant::time::kSecondsPerDay );
+    sw::ServiceTTLRule        rule      = sw::ServiceIdempotency::makeTTLRule( retention );
     sw::ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, kWritten + retention - sw::Duration::fromSeconds( 1 ), 100, 100, report ) == sw::ServiceStoreResult::Ok );
     sw::vector<uint8> reply;
@@ -177,7 +180,7 @@ SW_TEST_CASE( ServiceStoreTest, IdempotencyDeleteAccountRemovesOnlyThatOwner )
     SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner, "scope", 1, kHash ), reply ) == sw::ServiceStoreResult::NotFound );
     SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner + 1, "scope", 1, kHash ), reply ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, database.countRecords( sw::ServiceIdempotency::getTable().getName() ) );
-    SW_EXPECT_EQUAL( 1, database.countRecords( sw::ServiceIdempotency::getExpiryTable().getName() ) ); // 지운 기록의 색인 줄도 함께 갔다
+    SW_EXPECT_EQUAL( 1, database.countRecords( sw::ServiceIdempotency::getExpiryTable().getName() ) );         // 지운 기록의 색인 줄도 함께 갔다
     SW_EXPECT_TRUE( sw::ServiceIdempotency::deleteAccount( database, kOwner ) == sw::ServiceStoreResult::Ok ); // 멱등
 }
 

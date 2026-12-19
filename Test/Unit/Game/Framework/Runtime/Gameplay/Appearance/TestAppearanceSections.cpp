@@ -73,7 +73,7 @@ SW_TEST_CASE( AppearanceSectionsTest, VariantsChangeNamedSections )
     using Util = AppearanceSectionsTestUtil;
     AppearanceDatabase database;
     Util::loadAll( database );
-    CharacterAppearanceSpec spec;
+    ExpandedAppearance spec;
     spec._bodyVisual            = hashed_string( "body" );
     AppearanceSlotRequest& suit = test::AppearanceTestSlot::equip( spec, "Torso", "suit" );
     suit._damage                = 0.5f;
@@ -115,7 +115,7 @@ SW_TEST_CASE( AppearanceSectionsTest, RulesSwapSectionsNarrowestLast )
         <Rule id="All" priority="1"><When occupied="Torso"/><SwapMaterial target="Torso" material="all.material"/></Rule>
         <Rule id="Glow" priority="1"><When occupied="Torso"/><MaterialValue target="Torso" part="Suit" section="cloth" name="_glow" value="1 0.5 0 1"/></Rule>
     </AppearanceRuleCatalog>)" );
-    CharacterAppearanceSpec spec;
+    ExpandedAppearance spec;
     spec._bodyVisual = hashed_string( "body" );
     (void)test::AppearanceTestSlot::equip( spec, "Torso", "suit" );
     ResolvedAppearance resolved;
@@ -136,7 +136,7 @@ SW_TEST_CASE( AppearanceSectionsTest, RigidAndSpritePartsAreSocketBound )
     using Util = AppearanceSectionsTestUtil;
     AppearanceDatabase database;
     Util::loadAll( database );
-    CharacterAppearanceSpec spec;
+    ExpandedAppearance spec;
     spec._bodyVisual = hashed_string( "body" );
     ResolvedAppearance bare;
     ResolvedAppearance::resolve( database, spec, bare );
@@ -251,7 +251,7 @@ SW_TEST_CASE( AppearanceSectionsTest, DyeChangesResolveHashButNotMeshHash )
     Util::load( database, R"(<CustomizationSchemaCatalog><Schema id="Dye">
         <Color name="Tint" default="1 1 1 1"><Drive kind="MaterialColor" target="_color"/></Color>
     </Schema></CustomizationSchemaCatalog>)" );
-    CharacterAppearanceSpec spec;
+    ExpandedAppearance spec;
     spec._bodyVisual               = hashed_string( "body" );
     AppearanceSlotRequest& request = test::AppearanceTestSlot::equip( spec, "Torso", "cloak" );
     ResolvedAppearance     plain;

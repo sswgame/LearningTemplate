@@ -251,7 +251,7 @@ namespace sw
             if ( Internal::stageSession( trade, _serverID, ServiceRecord::kAbsentVersion, transaction ) == false )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
             transaction.put( getOwnerTable(), TradeOwnerKey{ _serverID, tradeID }.view(), ServiceRecord::kAbsentVersion );
-            ServiceCommitInfo        info;
+            ServiceCommitResponse    info;
             const ServiceStoreResult committed = attempt.commit( transaction, &info );
             if ( committed == ServiceStoreResult::Ok )
             {

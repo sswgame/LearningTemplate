@@ -223,8 +223,8 @@ namespace sw
         }
         // 머리만 읽어 찍은 씬과 미니게임을 본다. 같은 씬 · 같은 미니게임(또는 씬 없이 찍은 세이브)이면 바로 적용하고, 아니면 그 미니게임을 켜고 그 씬을 연 뒤 적용한다 —
         // 언리얼 게임이 세이브의 맵 이름으로 `OpenLevel` 한 뒤 적용하는 것과 같다(유니티는 `LoadSceneAsync` 의 완료에서 적용). 미니게임은 URL 로 경험 · 게임 모드를 함께 싣는 자리다.
-        const optional<GameStateSnapshot::SaveInfo> info = GameStateSnapshot::readSaveInfo( bytes.data(), static_cast<uint32>( bytes.size() ) );
-        MinigameSavedState                          minigameState;
+        const optional<GameStateSnapshot::SaveHeader> info = GameStateSnapshot::readSaveHeader( bytes.data(), static_cast<uint32>( bytes.size() ) );
+        MinigameSavedState                            minigameState;
         if ( info.has_value() == false || MinigameStack::readSaveState( info->_minigameBytes, minigameState ) == false )
         {
             publishSlotLoaded( slot, false, onApplied, sessionTravel ); // 머리가 틀린 까닭은 읽기가 남겼다
@@ -283,7 +283,7 @@ namespace sw
         // 씬을 여는 사이 세션이 열렸을 수 있다.
         if ( SaveGameSubsystemInternal::isRestoreRefused( slot ) || _owner.restoreSnapshot( SerializePurpose::SaveGame, bytes, nullptr ) == false )
             return false;
-        const optional<GameStateSnapshot::SaveInfo> info = GameStateSnapshot::readSaveInfo( bytes.data(), static_cast<uint32>( bytes.size() ) );
+        const optional<GameStateSnapshot::SaveHeader> info = GameStateSnapshot::readSaveHeader( bytes.data(), static_cast<uint32>( bytes.size() ) );
         if ( info.has_value() == false )
             return true; // 복원이 같은 머리를 읽었다 — 여기 오지 않는다
         _playTime = info->_playTime;

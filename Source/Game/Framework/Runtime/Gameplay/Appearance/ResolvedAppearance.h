@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    struct CharacterAppearanceSpec;
+    struct ExpandedAppearance;
 
     class AppearanceDatabase;
 
@@ -258,7 +258,7 @@ namespace sw
 
         // 순수 함수입니다. 같은 데이터와 같은 입력이면 같은 결과와 같은 해시가 나옵니다. 스레드, 시간, 주소는 결과에 영향을 주지 않습니다.
         // 정해진 순서로 한 번 돈다. 펼친 프리셋(입력), 꾸미기(값 정규화와 조건), 슬롯(형상 변경과 숨김), 슬롯 점유, 세트 완성 표현, 피해 단계,
-        static void resolve( const AppearanceDatabase& database, const CharacterAppearanceSpec& spec, ResolvedAppearance& outResolved );
+        static void resolve( const AppearanceDatabase& database, const ExpandedAppearance& spec, ResolvedAppearance& outResolved );
         /** @brief 결과 전체의 해시입니다. 설명은 포함하지 않습니다. */
         static uint64 computeHash( const ResolvedAppearance& resolved );
         /** @brief 병합 메시에 들어가는 것만으로 계산한 해시입니다. */

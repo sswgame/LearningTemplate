@@ -51,17 +51,17 @@ namespace sw
         return _mapSlot.erase( slot ) > 0 ? LocalStoreResult::Ok : LocalStoreResult::NotFound;
     }
 
-    LocalStoreResult MemoryLocalStoreBackend::listSlots( const string& groupPrefix, vector<LocalSlotInfo>& outListSlotInfo )
+    LocalStoreResult MemoryLocalStoreBackend::listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outListSlotInfo )
     {
         ScopedLock<mutex> lock{ _mutex };
         for ( const auto& [slot, entry] : _mapSlot )
         {
             if ( StringUtil::startsWith( slot, groupPrefix ) == false )
                 continue;
-            LocalSlotInfo& slotInfo = outListSlotInfo.emplace_back();
-            slotInfo._slot          = slot;
-            slotInfo._byteCount     = static_cast<int64>( entry._envelope.size() );
-            slotInfo._writtenAt     = entry._writtenAt;
+            LocalSlotEntry& slotInfo = outListSlotInfo.emplace_back();
+            slotInfo._slot           = slot;
+            slotInfo._byteCount      = static_cast<int64>( entry._envelope.size() );
+            slotInfo._writtenAt      = entry._writtenAt;
         }
         return LocalStoreResult::Ok;
     }

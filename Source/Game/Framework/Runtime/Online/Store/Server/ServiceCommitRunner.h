@@ -36,7 +36,7 @@ namespace sw
     public:
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override { return _readSet.readRecord( table, key, outRecord ); }
         /** @brief 읽은 레코드를 조건으로 붙여 커밋합니다. `Conflict` 면 시도 함수는 빈 값을 돌려주어 다시 불리거나, 어긋난 쓰기 번호로 업무 답을 정합니다. */
-        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override;
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override;
         /** @brief 결과 정보를 받지 않는 커밋입니다. 가상 함수에 기본 인자를 두면 부르는 형식의 값이 쓰여 오버로드로 둔다. */
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction ) { return commit( transaction, nullptr ); }
         /**
@@ -108,7 +108,7 @@ namespace sw
          * @brief 다시 하지 않는 커밋 하나입니다 — 충돌이 곧 답인 쓰기(차지 · 기대 버전을 받은 바꾸기)와 다음 회차가 다시 보는 정리에 씁니다.
          * @details 요청에 답하는 "읽고 판단하고 쓰기" 는 `run` 을 쓴다 — 여기서 충돌을 받으면 다시 읽을 길이 없다.
          */
-        [[nodiscard]] static ServiceStoreResult commitOnce( IServiceStoreConnection& connection, const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr );
+        [[nodiscard]] static ServiceStoreResult commitOnce( IServiceStoreConnection& connection, const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo = nullptr );
 
         /**
          * @brief 모아 쓰는 @p inoutTransaction 이 쓰기 @p nextWriteCount 개를 더 받으면 상한(`ServiceTransaction::kMaxWriteCount`)을 넘을 때 지금까지를 `commitOnce` 하고 비웁니다.

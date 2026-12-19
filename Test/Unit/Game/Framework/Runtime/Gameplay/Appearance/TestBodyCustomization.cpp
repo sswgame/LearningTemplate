@@ -67,9 +67,9 @@ namespace
 
     struct BodyCustomizationTest
     {
-        AppearanceDatabase      _database;
-        CharacterAppearanceSpec _spec;
-        ResolvedAppearance      _resolved;
+        AppearanceDatabase _database;
+        ExpandedAppearance _spec;
+        ResolvedAppearance _resolved;
 
         BodyCustomizationTest()
             : _database{}
@@ -217,7 +217,7 @@ SW_TEST_CASE( BodyProfileTest, InheritsAndOverridesByKey )
     SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "BodyProfileCatalog", schema, bListed ) );
     SW_REQUIRE_TRUE( bListed );
     test::MapDataInheritanceSource source;
-    string         flatText;
+    string                         flatText;
     SW_REQUIRE_TRUE( DataCatalogInheritance::flatten( kProfilesXML, "bodyprofiles.xml", schema, source, flatText ) );
     XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( flatText ) );
@@ -322,7 +322,7 @@ SW_TEST_CASE( BodyCustomizationLoadTest, HairChannelDrivesHairMaterial )
                                                            "test" ) );
     SW_REQUIRE_TRUE( database.finishLoad( nullptr ) );
 
-    CharacterAppearanceSpec spec;
+    ExpandedAppearance spec;
     spec._bodyVisual = hashed_string( "body" );
     spec._schema     = hashed_string( "Folk" );
     spec._customization.setNumber( hashed_string( "HairLength" ), -0.25f );
