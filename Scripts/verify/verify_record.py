@@ -9,8 +9,8 @@ Scripts/verify/verify_record.py
   `_nonInputPaths`)면 그 단계를 건너뛴다. 거꾸로 적는 목록이다 — 단계마다 입력 경로를 적으면 git 밖 입력(도구 · 드라이버 · 임포트 산출물 · 셰이더 요청 기록)까지
   닫지 못해 빠진 경로가 "검증 안 된 단계 건너뛰기" 가 된다. 이 목록에서 빠뜨리면 더 돌 뿐이다(Bazel 은 샌드박스가 입력을 강제하지만 여기는 강제할 것이 없다).
   바뀐 파일만 보는 갈래(tidy · changed)의 범위 기준도 이 기록에서 고른다(`find_scope_base`).
-- `build/verify.ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`environment_setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지
-  본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
+- `build/verify.ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`environment_setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지(또는
+  이것의 후손이고 그 뒤 바뀐 파일이 모두 `_nonInputPaths` 인지) 본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
 - 기록 JSON(stages · failed_tests)은 `update_record` 하나로 고친다(잠금 + 임시 파일 원자 교체). 깨진 파일은 `read_record` 가 까닭을 찍고 멈춘다.
 - `build/verify.failed_tests.json`: 기록 칸(`changed` · `cpu.nogpu` · `cpu.nogpu.files` · `cpu.server` · `gpu-release` · `linux`) → {진 커밋 sha, 진 이름(`changed` · `cpu.nogpu.files` 는 못 끝낸 몫을 고른 파일 경로)}.
   다음 실행이 같은 단계에서 이어 돈다(`find_resume_point`): 진 커밋이 그 단계의 범위 기준(마지막 통과 커밋)의 자손이고 이 커밋의 조상이면 진 이름과 진 커밋 뒤 바뀐 것만 돈다.
@@ -298,8 +298,9 @@ def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequ
     return ExitCode.PASSED
 
 
-def find_unverified_pushes(list_line: Iterable[str], verified_sha: str, list_protected: Sequence[str]) -> list[str]:
-    """pre-push 표준 입력 줄 가운데 보호 ref 로 가는데 검증한 sha 가 아닌 것(지우기 포함)의 까닭."""
+def find_unverified_pushes(list_line: Iterable[str], verified_sha: str, list_protected: Sequence[str],
+                           is_covered: Callable[[str], bool] = lambda sha: False) -> list[str]:
+    """pre-push 표준 입력 줄 가운데 보호 ref 로 가는데 검증한 sha 가 아닌 것(지우기 포함)의 까닭. `is_covered` 는 검증한 sha 를 덮는 후손(입력이 아닌 파일만 바뀜)을 통과시킨다."""
     list_problem: list[str] = []
     for line in list_line:
         parts = line.split()
@@ -308,7 +309,7 @@ def find_unverified_pushes(list_line: Iterable[str], verified_sha: str, list_pro
         local_sha, remote_ref = parts[1], parts[2]
         if set(local_sha) <= ZERO_SHA_CHARACTERS:
             list_problem.append(f"{remote_ref} 를 지우는 push 는 막는다")
-        elif local_sha != verified_sha:
+        elif local_sha != verified_sha and not is_covered(local_sha):
             list_problem.append(f"{remote_ref} 로 가는 {local_sha[:10]} 는 검증한 커밋({verified_sha[:10] or '없음'})이 아니다")
     return list_problem
 
@@ -317,7 +318,18 @@ def run_pre_push(project_root: Path, list_line: Sequence[str]) -> int:
     main_tree = get_main_working_tree(project_root)
     ok_path = main_tree / OK_FILE
     verified_sha = ok_path.read_text(encoding="utf-8").strip() if ok_path.is_file() else ""
-    list_problem = find_unverified_pushes(list_line, verified_sha, read_verify_list("_verifiedPushRefs", main_tree))
+    list_non_input = read_verify_list("_nonInputPaths", main_tree)
+
+    def is_covered(sha: str) -> bool:
+        """검증한 커밋의 후손이고 그 뒤 바뀐 파일이 모두 입력이 아닌 경로(단계 건너뛰기와 같은 목록)면 같은 검증이 덮는다."""
+        if not verified_sha or run_git(["merge-base", "--is-ancestor", verified_sha, sha], cwd=main_tree).return_code != 0:
+            return False
+        try:
+            return not find_input_changes(list_changed_files(main_tree, verified_sha, sha), list_non_input)
+        except RuntimeError:
+            return False
+
+    list_problem = find_unverified_pushes(list_line, verified_sha, read_verify_list("_verifiedPushRefs", main_tree), is_covered)
     for problem in list_problem:
         print(f"[pre-push] {problem} — `bash Scripts/verify/preflight.sh --no-linux` 의 끝 줄 WINDOWS_OK=<sha> 를 push 한다({ok_path})", file=sys.stderr)
     return ExitCode.FAILURE if list_problem else ExitCode.PASSED
