@@ -342,10 +342,16 @@ namespace sw
 
         // 모프 구간은 바뀐 메시만 올린다. 레스트 포즈 · 스킨 가중치는 변하지 않으므로 한 번만 올린다 — 매 프레임 올리면 이 클래스가 없애려던
         // 바로 그 비용(정점 재업로드)을 다시 치르게 된다.
-        const bool bMorphChanged = updateMorphMeshes( phase, listMorphMesh, bRepack );
-        const bool bSameSkin     = Mesh::isSameContentList( listSkinMesh, _listBuiltSkinContentID ) && listSkinSlot == _listBuiltSkinSlot && listSkinLOD == _listBuiltSkinLOD;
+        bool bMorphChanged = false;
+        {
+            SW_PROFILE_SCOPE( "RT.Deform.updateMorphMeshes" );
+            bMorphChanged = updateMorphMeshes( phase, listMorphMesh, bRepack );
+        }
+        const bool bSameSkin = Mesh::isSameContentList( listSkinMesh, _listBuiltSkinContentID ) && listSkinSlot == _listBuiltSkinSlot && listSkinLOD == _listBuiltSkinLOD;
         if ( bMorphChanged == false && bSameSkin )
             return;
+        // 여기부터는 배치가 바뀐 프레임뿐이다. 안쪽 `RT.Deform.rebuildSkinSources` 와의 차이가 인스턴스 표 · 결과 버퍼 몫이다(캐릭터 하나의 LOD 만 바뀌어도 온다).
+        SW_PROFILE_SCOPE( "RT.Deform.rebuildSkinLayout" );
 
         _listBuiltSkinSlot  = listSkinSlot;
         _listBuiltSkinLOD   = listSkinLOD;
