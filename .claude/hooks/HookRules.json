@@ -617,8 +617,8 @@
         "PowerShell",
         "Monitor"
       ],
-      "_comment": "Select-String · Get-Content 도 grep 처럼 명령 자리(줄 머리 · ; · ( · { · && · || · 변수 대입 뒤)에 올 때만 건다. 실행 결과를 `| Select-String` 으로 거르는 것은 `| grep` 과 같아 된다(CLAUDE.md 코드 인텔리전스 우선).",
-      "shell": "(?m)(?:^|[;({]|&&|\\|\\||\\bxargs\\s+(?:-\\S+\\s+)*|\\bgit\\s+(?:-C\\s+\\S+\\s+)?)\\s*(?:grep|egrep|fgrep|rg|sed|awk|cat|find|Select-String|Get-Content)(?![-\\w])|\\$\\w+\\s*=\\s*\\(?\\s*(?:Select-String|Get-Content)\\b",
+      "_comment": "실행 결과를 `| Select-String` 으로 거르는 것은 `| grep` 과 같아 된다(CLAUDE.md 코드 인텔리전스 우선). Select-String 이 파일을 읽는 꼴만 건다: 명령 자리(줄 머리 · ; · ( · { · && · ||)에 올 때, -Path · -LiteralPath 를 받을 때, 같은 줄 앞의 파일 목록(Get-ChildItem · gci · dir · ls)을 받을 때. Get-Content 는 파이프로 받아도 파일을 읽어 어디서든 건다.",
+      "shell": "(?m)(?:^|[;({]|&&|\\|\\||\\bxargs\\s+(?:-\\S+\\s+)*|\\bgit\\s+(?:-C\\s+\\S+\\s+)?)\\s*(?:grep|egrep|fgrep|rg|sed|awk|cat|find|Select-String)(?![-\\w])|\\bGet-Content\\b|\\bSelect-String\\b[^|;\\n]*\\s-(?:Path|LiteralPath)\\b|(?<![-\\w])(?:Get-ChildItem|gci|dir|ls)(?![-\\w])[^;\\n]*\\|\\s*Select-String\\b",
       "requiresAny": [
         "never"
       ],

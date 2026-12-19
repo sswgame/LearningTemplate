@@ -336,7 +336,11 @@ class ToolPolicyTest(unittest.TestCase):
                               ("Bash", "sed -i 's/a/b/' Source/A.h"), ("Bash", "ls; find . -name '*.h'"), ("Bash", "ls | xargs grep foo"),
                               ("Bash", "cat > msg.txt <<'EOF'\nx\nEOF"), ("PowerShell", "Select-String -Path a.h -Pattern x"), ("Monitor", "awk '{print}' a.log"),
                               ("PowerShell", "Get-Content Source/A.h | Select-String x"), ("PowerShell", "$t = Get-Content a.h; $t"), ("PowerShell", "ls; Get-Content a.h"),
-                              ("PowerShell", "Get-ChildItem *.h | ForEach-Object { Get-Content $_ }"), ("PowerShell", "(Get-Content a.h).Count")):
+                              ("PowerShell", "Get-ChildItem *.h | ForEach-Object { Get-Content $_ }"), ("PowerShell", "(Get-Content a.h).Count"),
+                              # 파이프 뒤라도 파일을 읽는 꼴: 목록을 받은 Get-Content · Select-String, -Path 를 준 Select-String
+                              ("PowerShell", "ls Source/*.h | Get-Content"), ("PowerShell", "Get-ChildItem Source -Filter *.h | Get-Content"),
+                              ("PowerShell", "Get-ChildItem -Recurse Source -Filter *.h | Select-String Foo"), ("PowerShell", "gci Source | Select-String Foo"),
+                              ("PowerShell", "py x | Select-String -Path Source/A.h -Pattern y"), ("PowerShell", "py x | Select-String -LiteralPath a.h y")):
             self.assertIn("no-shell-code-exploration", self.pre(tool, {"command": command})["hookSpecificOutput"]["permissionDecisionReason"], command)
         self.post("Skill", {"skill": "preflight"})
         for command in ("ctest -R foo | grep Passed", "git log --grep stash", "git cat-file -p HEAD", "git gc", "codegraph query Foo",
@@ -344,7 +348,8 @@ class ToolPolicyTest(unittest.TestCase):
             self.assertIsNone(self.pre("Bash", {"command": command}), command)
         # 실행 결과를 PowerShell 로 거르는 것은 `| grep` 과 같다(2026-12-19)
         for command in ("py -3 -m Scripts lint 2>&1 | Select-String 'error'", "git log --oneline | Select-String fix | Select-Object -First 5",
-                        "Get-Process | Where-Object { $_.Name -match 'App' }", "py -3 tool.py | Out-String | Select-String -Pattern x"):
+                        "Get-Process | Where-Object { $_.Name -match 'App' }", "py -3 tool.py | Out-String | Select-String -Pattern x",
+                        "git ls-files | Select-String x", "git log | Select-String x", "git ls-files Source | Select-String -Pattern 'Foo'"):
             self.assertIsNone(self.pre("PowerShell", {"command": command}), command)
 
     def test_text_search_needs_symbol_tool_first(self):
