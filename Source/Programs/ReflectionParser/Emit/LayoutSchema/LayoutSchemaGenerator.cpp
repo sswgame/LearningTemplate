@@ -143,7 +143,7 @@ namespace sw
                 (void)state.addDependency( LayoutSchemaGeneratorInternal::kBaseFieldName, type._parentFQN ); // 기반은 의존 0 번이다(런타임 `LayoutSchema::_pBaseCast`)
             }
             state._listInlineFqn.push_back( type._fullyQualifiedName );
-            LayoutSchemaValueEmitter::emitProperties( state, type, canonical, state._tables._listRootNode );
+            state.emitProperties( type, canonical, state._tables._listRootNode );
 
             if ( state._bError == SW_TRUE )
                 bValid = false;
@@ -209,7 +209,7 @@ namespace sw
         LayoutCanonicalBuilder canonical;
         canonical.appendFormat( "R=%#|", type._fullyQualifiedName );
         state._listInlineFqn.push_back( type._fullyQualifiedName );
-        LayoutSchemaValueEmitter::emitProperties( state, replicatedType, canonical, state._tables._listRootNode );
+        state.emitProperties( replicatedType, canonical, state._tables._listRootNode );
         if ( state._bError == SW_TRUE )
             return false;
         if ( state._reason.empty() == false )

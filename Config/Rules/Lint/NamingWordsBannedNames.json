@@ -4006,8 +4006,8 @@
     "FixedCodecGenerator": "LayoutSchemaGenerator — LayoutSchema 생성기",
     "FixedCodecGeneratorInternal": "LayoutSchemaGeneratorInternal — LayoutSchemaGenerator 의 .cpp 내부 이름공간",
     "FixedCodecEmitState": "LayoutSchemaEmitState — LayoutSchema 생성 상태",
-    "FixedCodecValueEmitter": "LayoutSchemaValueEmitter — LayoutSchema 생성기의 값 칸 내기",
-    "FixedCodecValueEmitterInternal": "LayoutSchemaValueEmitterInternal — LayoutSchemaValueEmitter 의 .cpp 내부 이름공간",
+    "FixedCodecValueEmitter": "LayoutSchemaEmitState::emitProperties — LayoutSchema 생성기의 값 칸 내기",
+    "FixedCodecValueEmitterInternal": "LayoutSchemaEmitStateInternal — LayoutSchemaEmitState.cpp 내부 이름공간",
     "FixedCodecNode": "LayoutSchemaNode — LayoutSchema 생성기",
     "FixedCodecBound": "LayoutSchemaBound — LayoutSchema 생성기",
     "FixedCodecBoundResolver": "LayoutSchemaBoundResolver — LayoutSchema 생성기",
@@ -8293,6 +8293,8 @@
     "isExemptMessage": "isRunnerMessage — 실행기 줄(kRunnerPrefix)인지 보는 함수다 — 게이트 면제 판정에 쓰이지 않는다(감사 109)",
     "BlackboardKeyHash": "NameHash — 이름 해시 형식은 hashed_string.h 의 NameHash 하나다",
     "AnimationParameterHash": "NameHash — 이름 해시 형식은 hashed_string.h 의 NameHash 하나다",
+    "LayoutSchemaValueEmitterInternal": "LayoutSchemaEmitStateInternal — 값 방출 .cpp 가 LayoutSchemaEmitState.cpp 로 합쳐져 TU 이름을 따른다",
+    "LayoutSchemaValueEmitter": "LayoutSchemaEmitState::emitProperties — 정적 전용 형식을 상태 형식의 멤버로 옮겼다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
