@@ -37,7 +37,7 @@ namespace sw
 
     /** @brief 종류의 헤더가 `SW_DECLARE_SHARED_ASSET_CACHE` 로 캐시를 선언했으면 참입니다. 정의 줄(`SW_SHARED_ASSET_CACHE` · `SW_MODULE_SHARED_ASSET_CACHE`)이 단언한다. */
     template <typename AssetType>
-    struct SharedAssetCacheDecl
+    struct SharedAssetCacheDeclarationInfo
     {
         static constexpr bool kValue = false;
     };
@@ -168,7 +168,7 @@ namespace sw
  */
 #define SW_DECLARE_SHARED_ASSET_CACHE( ExternMacro, AssetType ) \
     template <>                                                 \
-    struct SharedAssetCacheDecl<AssetType>                      \
+    struct SharedAssetCacheDeclarationInfo<AssetType>           \
     {                                                           \
         static constexpr bool kValue = true;                    \
     };                                                          \
