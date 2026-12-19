@@ -22,48 +22,36 @@ namespace sw
         constexpr uint32 kWidgetStyleComponentCount<float4> = 4;
         static_assert( sizeof( float2 ) == 2 * sizeof( float32 ) && sizeof( float4 ) == 4 * sizeof( float32 ), "vector members are read as contiguous float32 components" );
 
+        /** @brief 서술자 표의 한 줄입니다. 수치 필드는 `WidgetStyle` 안의 오프셋과 성분 수로 읽고 쓰고 견줍니다(성분 수 0 은 수치가 아닌 필드). */
+        struct WidgetStyleFieldRow
+        {
+            uint32 _flags{ 0 };
+            uint32 _offset{ 0 };
+            uint32 _componentCount{ 0 };
+
+            template <UIStyleField Field>
+            static constexpr WidgetStyleFieldRow make()
+            {
+                using Member = UIStyleFieldMember<Field>;
+                return WidgetStyleFieldRow{ Member::kFlags, static_cast<uint32>( Member::kOffset ), kWidgetStyleComponentCount<typename Member::Type> };
+            }
+
+            /** @brief 열거자마다 `UIStyleFieldMember` 줄에서 한 줄을 만듭니다(자리 번호가 곧 필드 번호라 순서가 어긋날 수 없다). */
+            template <size_t... Index>
+            static constexpr EnumArray<UIStyleField, WidgetStyleFieldRow> makeTable( std::index_sequence<Index...> )
+            {
+                EnumArray<UIStyleField, WidgetStyleFieldRow> arrRow{};
+                ( ( arrRow[static_cast<UIStyleField>( Index )] = make<static_cast<UIStyleField>( Index )>() ), ... );
+                return arrRow;
+            }
+        };
+
         struct WidgetStyleInternal
         {
-            using Table = UIStyleFieldTable;
+            using FieldRow = WidgetStyleFieldRow;
 
-            /** @brief 서술자 표의 한 줄입니다. 수치 필드는 `WidgetStyle` 안의 오프셋과 성분 수로 읽고 쓰고 견줍니다(성분 수 0 은 수치가 아닌 필드). */
-            struct FieldRow
-            {
-                UIStyleField _field{ UIStyleField::Count };
-                uint32       _flags{ 0 };
-                uint32       _offset{ 0 };
-                uint32       _componentCount{ 0 };
-            };
-
-// 오프셋과 성분 수는 필드 → 멤버 표(`UIStyleFieldMember`)에서 나온다. 이 줄은 필드 이름과 플래그만 적는다.
-#define SW_UI_STYLE_FIELD_ROW( field, flags )                                                                \
-    FieldRow                                                                                                 \
-    {                                                                                                        \
-        UIStyleField::field, flags, static_cast<uint32>( UIStyleFieldMember<UIStyleField::field>::kOffset ), \
-            kWidgetStyleComponentCount<UIStyleFieldMember<UIStyleField::field>::Type>                        \
-    }
-
-            /** @brief 필드마다 한 줄입니다. `UIStyleField` 순서(`WidgetStyle` PROPERTY 선언 순서)이며 아래 static_assert 가 줄마다 번호를 대어 봅니다. */
-            static constexpr auto kArrRow = makeKeyedEnumTable<UIStyleField, FieldRow>( {
-                { UIStyleField::BackgroundColor,  SW_UI_STYLE_FIELD_ROW( BackgroundColor,                                         0 )},
-                {    UIStyleField::CornerRadius,     SW_UI_STYLE_FIELD_ROW( CornerRadius,                                         0 )},
-                {     UIStyleField::BorderWidth,      SW_UI_STYLE_FIELD_ROW( BorderWidth,                                         0 )},
-                {     UIStyleField::BorderColor,      SW_UI_STYLE_FIELD_ROW( BorderColor,                                         0 )},
-                {     UIStyleField::ShadowColor,      SW_UI_STYLE_FIELD_ROW( ShadowColor,                                         0 )},
-                {    UIStyleField::ShadowOffset,     SW_UI_STYLE_FIELD_ROW( ShadowOffset,                                         0 )},
-                {      UIStyleField::ShadowBlur,       SW_UI_STYLE_FIELD_ROW( ShadowBlur,                                         0 )},
-                {         UIStyleField::Padding,          SW_UI_STYLE_FIELD_ROW( Padding,                     Table::kAffectsLayout )},
-                {            UIStyleField::Font,             SW_UI_STYLE_FIELD_ROW( Font, Table::kAffectsLayout | Table::kInherited )},
-                {        UIStyleField::FontSize,         SW_UI_STYLE_FIELD_ROW( FontSize, Table::kAffectsLayout | Table::kInherited )},
-                {       UIStyleField::TextColor,        SW_UI_STYLE_FIELD_ROW( TextColor,                         Table::kInherited )},
-                {UIStyleField::TextOutlineColor, SW_UI_STYLE_FIELD_ROW( TextOutlineColor,                         Table::kInherited )},
-                {UIStyleField::TextOutlineWidth, SW_UI_STYLE_FIELD_ROW( TextOutlineWidth,                         Table::kInherited )},
-                {  UIStyleField::FocusRingColor,   SW_UI_STYLE_FIELD_ROW( FocusRingColor,                                         0 )},
-                {         UIStyleField::Opacity,          SW_UI_STYLE_FIELD_ROW( Opacity,                    Table::kAffectsSubtree )},
-                {      UIStyleField::Transition,       SW_UI_STYLE_FIELD_ROW( Transition,                                         0 )},
-                {            UIStyleField::Size,             SW_UI_STYLE_FIELD_ROW( Size,                     Table::kAffectsLayout )},
-            } ); // UIStyleField 와 줄 수 · 순서가 다르면 makeKeyedEnumTable 이 컴파일을 멈춘다
-#undef SW_UI_STYLE_FIELD_ROW
+            // 클래스 본문 안에서는 자기 constexpr 멤버 함수를 상수식에 못 쓰므로 표를 만드는 함수는 줄 형식이 든다.
+            static constexpr EnumArray<UIStyleField, FieldRow> kArrRow = FieldRow::makeTable( std::make_index_sequence<kEnumCount<UIStyleField>>{} );
 
             /** @brief 수치가 아닌 줄 수입니다. `isSameValue` 가 따로 견주는 필드(Font · Transition)와 같은 수여야 합니다(아래 static_assert). */
             static constexpr uint32 countNonNumericRows()
@@ -76,13 +64,15 @@ namespace sw
                 return count;
             }
 
-            /** @brief 줄마다 자리 번호가 그 줄의 필드 번호와 같으면 true 입니다(줄 순서가 어긋나면 컴파일이 멈춘다). */
-            static constexpr bool isRowOrderMatching()
+            /** @brief 필드 번호 순서로 멤버 오프셋이 커지면 true 입니다. 열거자 순서가 PROPERTY 선언 순서와 같다는 뜻이다(이름 짝은 `UIStyleTest.FieldTableMatchesReflection`). */
+            static constexpr bool isDeclarationOrder()
             {
+                const FieldRow* pPrevious = nullptr;
                 for ( const UIStyleField field : EnumRange<UIStyleField>{} )
                 {
-                    if ( kArrRow[field]._field != field )
+                    if ( pPrevious != nullptr && kArrRow[field]._offset <= pPrevious->_offset )
                         return false;
+                    pPrevious = &kArrRow[field];
                 }
                 return true;
             }
@@ -116,7 +106,7 @@ namespace sw
         // 클래스 본문 안에서는 멤버 constexpr 함수를 상수식에 못 쓰므로 정의가 끝난 뒤에 확인한다.
         static_assert( WidgetStyleInternal::kArrRow[UIStyleField::Font]._componentCount == 0 && WidgetStyleInternal::kArrRow[UIStyleField::Transition]._componentCount == 0 && WidgetStyleInternal::countNonNumericRows() == 2,
                        "Font and Transition must be the only non-numeric style fields; a new one needs its own comparison in isSameValue" );
-        static_assert( WidgetStyleInternal::isRowOrderMatching(), "descriptor rows must follow the UIStyleField order" );
+        static_assert( WidgetStyleInternal::isDeclarationOrder(), "UIStyleField must follow the WidgetStyle member declaration order" );
     } // namespace
 } // namespace sw
 
