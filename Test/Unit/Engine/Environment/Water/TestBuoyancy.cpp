@@ -104,9 +104,9 @@ SW_TEST_CASE( BuoyancyTest, CrateFloatsWhereBuoyancyMatchesItsWeight )
         manager.update( GameSeconds{ Internal::kFrame } );
     }
     SW_EXPECT_NEAR( 1.0f, pFloating->getWorldPosition()._y, 0.02f );
-    SW_EXPECT_TRUE( pFloating->getOwner()->getComponent<BuoyancyComponent>()->isInWater() );
+    SW_EXPECT_TRUE( pFloating->findSiblingComponent<BuoyancyComponent>()->isInWater() );
     SW_EXPECT_TRUE( pOutside->getWorldPosition()._y < -10.0f );
-    SW_EXPECT_FALSE( pOutside->getOwner()->getComponent<BuoyancyComponent>()->isInWater() );
+    SW_EXPECT_FALSE( pOutside->findSiblingComponent<BuoyancyComponent>()->isInWater() );
 }
 
 SW_TEST_FILE_END()

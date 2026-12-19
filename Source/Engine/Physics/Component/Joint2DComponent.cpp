@@ -171,7 +171,7 @@ namespace sw
         if ( consumeRebuild() )
             releasePhysics( physics );
 
-        const RigidBody2DComponent* pBodyA = getOwner()->getComponent<RigidBody2DComponent>();
+        const RigidBody2DComponent* pBodyA = findSiblingComponent<RigidBody2DComponent>();
         const RigidBody2DComponent* pBodyB = findConnectedBody();
         const PhysicsBodyHandle     bodyA  = pBodyA != nullptr ? pBodyA->getBodyHandle() : PhysicsBodyHandle{};
         const PhysicsBodyHandle     bodyB  = pBodyB != nullptr ? pBodyB->getBodyHandle() : PhysicsBodyHandle{};

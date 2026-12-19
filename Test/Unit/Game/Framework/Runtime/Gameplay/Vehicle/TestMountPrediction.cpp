@@ -82,7 +82,7 @@ SW_TEST_CASE( MountPredictionTest, NetStepMatchesTheTick )
     IntentTrackControllerComponent* pTrack  = manager.createGameObject( hashed_string( "Track" ) )->addComponent<IntentTrackControllerComponent>();
     manager.beginPlay();
     const vector<ControlIntent> listIntent = makeRideIntents();
-    pTrack->play( *pTicked->getOwner()->getComponent<PawnComponent>(), vector<ControlIntent>( listIntent ), false );
+    pTrack->play( *pTicked->findSiblingComponent<PawnComponent>(), vector<ControlIntent>( listIntent ), false );
     MountMoveState state = pTicked->getState();
     for ( const ControlIntent& intent : listIntent )
     {

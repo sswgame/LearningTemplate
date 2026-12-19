@@ -106,7 +106,7 @@ namespace sw
             return;
         if ( consumeRebuild() )
             releasePhysics( physics );
-        const RigidBodyComponent* pBody   = getOwner()->getComponent<RigidBodyComponent>();
+        const RigidBodyComponent* pBody   = findSiblingComponent<RigidBodyComponent>();
         const PhysicsBodyHandle   chassis = pBody != nullptr ? pBody->getBodyHandle() : PhysicsBodyHandle{};
         // 차체가 다시 지어졌거나 사라졌으면 차를 다시 짓는다(차체를 지우면 백엔드가 차도 지운다). 차가 사라지는 길은 이 컴포넌트와 차체 삭제(차체
         // 핸들이 바뀐다)뿐이라 프레임마다 백엔드에 묻지 않고 Debug 에서만 확인한다.

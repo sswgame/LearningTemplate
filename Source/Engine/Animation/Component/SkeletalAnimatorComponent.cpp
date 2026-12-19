@@ -1349,7 +1349,7 @@ namespace sw
         if ( bMoves )
         {
             CharacterControllerComponent* pController =
-                _bRootMotionThroughController == SW_TRUE ? skeletalMesh.getOwner()->getComponent<CharacterControllerComponent>() : nullptr;
+                _bRootMotionThroughController == SW_TRUE ? skeletalMesh.findSiblingComponent<CharacterControllerComponent>() : nullptr;
             if ( pController != nullptr && pController->hasBegunPlay() )
                 pController->addRootMotionDisplacement( frame._worldTranslation );
             else

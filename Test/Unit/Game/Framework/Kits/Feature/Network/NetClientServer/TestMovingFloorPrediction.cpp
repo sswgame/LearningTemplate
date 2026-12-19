@@ -209,7 +209,7 @@ SW_TEST_CASE( MovingFloorPredictionTest, BodiesReturnAfterTheNetStep )
 {
     FloorTestWorld world;
     world.build( FloorTestKind::PingPong );
-    const RigidBodyComponent* pBody  = world._pFloor->getOwner()->getComponent<RigidBodyComponent>();
+    const RigidBodyComponent* pBody  = world._pFloor->findSiblingComponent<RigidBodyComponent>();
     const float3              before = pBody->getWorldPosition();
     world.step( makeInput( 1, 1000 ) );
     const float3 local = world.computeFloorLocal( 1 );

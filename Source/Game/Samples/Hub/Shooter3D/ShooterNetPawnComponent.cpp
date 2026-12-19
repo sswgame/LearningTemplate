@@ -645,7 +645,7 @@ namespace sw
         if ( isMatchServer() == false )
             return;
         // 매치 서버의 판은 아무도 남지 않았을 때 다음에 배정받은 사람이 처음부터 잇는다 — 앞사람의 처치 수 · 적을 물려받지 않는다. 남은 사람이 있으면 그 판은 이어지고 빈 몸만 되돌린다.
-        ShooterPlayerComponent* const pScenePlayer = getOwner()->getComponent<ShooterPlayerComponent>();
+        ShooterPlayerComponent* const pScenePlayer = findSiblingComponent<ShooterPlayerComponent>();
         if ( pScenePlayer != nullptr && hasConnectedPlayer() == false )
             pScenePlayer->restartRound();
         else if ( seatIndex == 0 && pPlayer != nullptr )
@@ -772,7 +772,7 @@ namespace sw
             _floorTickOffset                    = serverOwner._floorTickOffset;
             _bFloorTickKnown                    = serverOwner._bFloorTickKnown;
             const ShooterMoveState& serverState = serverOwner._move;
-            ShooterPlayerComponent* pPlayer     = getOwner()->getComponent<ShooterPlayerComponent>();
+            ShooterPlayerComponent* pPlayer     = findSiblingComponent<ShooterPlayerComponent>();
             if ( pPlayer != nullptr )
                 pPlayer->applyServerReport( serverOwner._confirmedHitCount, serverOwner._killCount, serverOwner._health, serverOwner._bOut == SW_TRUE );
             uint32 replayTick = pOwner->_inputTick; // 다시 돌리는 명령은 서버 틱 다음부터 하나씩 차례다
@@ -796,7 +796,7 @@ namespace sw
         if ( bRiding )
             _floorLocalPosition = ShooterFloorStep::toLocal( floorPosition, floorYaw, current._position );
         // 서버와 같은 순서다 — 이동한 자리에서 이 명령의 발동을 예측한다.
-        ShooterPlayerComponent* const pPlayer = getOwner()->getComponent<ShooterPlayerComponent>();
+        ShooterPlayerComponent* const pPlayer = findSiblingComponent<ShooterPlayerComponent>();
         if ( pPlayer != nullptr && movement.isSuspended() == false )
             pPlayer->stepNetCommand( manager, intent, StepSeconds{ getTickDeltaTime() }, _tick );
     }

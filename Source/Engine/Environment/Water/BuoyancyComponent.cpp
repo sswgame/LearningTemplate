@@ -47,7 +47,7 @@ namespace sw
     void BuoyancyComponent::onRegister( GameObjectManager& manager )
     {
         PhysicsComponent::onRegister( manager );
-        const RigidBodyComponent* pRigid = getOwner()->getComponent<RigidBodyComponent>();
+        const RigidBodyComponent* pRigid = findSiblingComponent<RigidBodyComponent>();
         _rigidBody                       = pRigid != nullptr ? TComponentHandle<RigidBodyComponent>{ pRigid } : TComponentHandle<RigidBodyComponent>{};
         if ( pRigid == nullptr )
             SW_LOG_ERROR_ID( "Buoyancy.RigidBodyMissing", "Buoyancy on '%#' needs a RigidBodyComponent on the same object - add it before this component", getOwner()->getName().c_str() );

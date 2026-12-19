@@ -87,7 +87,7 @@ namespace sw
         _appliedScale = scale;
         context.deferPostTickOnComponent( *this, []( FlickerLightComponent& flicker )
         {
-            LightComponent* pResolved = flicker.getOwner()->getComponent<LightComponent>();
+            LightComponent* pResolved = flicker.findSiblingComponent<LightComponent>();
             if ( pResolved != nullptr )
                 pResolved->setIntensity( flicker._baseIntensity * flicker._appliedScale );
         } );

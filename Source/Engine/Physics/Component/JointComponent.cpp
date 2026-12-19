@@ -108,7 +108,7 @@ namespace sw
         if ( consumeRebuild() )
             releasePhysics( physics ); // 지은 바디 핸들도 비워서 아래 바디 비교가 거절 표시를 푼다
 
-        const RigidBodyComponent* pBodyA = getOwner()->getComponent<RigidBodyComponent>();
+        const RigidBodyComponent* pBodyA = findSiblingComponent<RigidBodyComponent>();
         const RigidBodyComponent* pBodyB = findConnectedBody();
         const PhysicsBodyHandle   bodyA  = pBodyA != nullptr ? pBodyA->getBodyHandle() : PhysicsBodyHandle{};
         const PhysicsBodyHandle   bodyB  = pBodyB != nullptr ? pBodyB->getBodyHandle() : PhysicsBodyHandle{};

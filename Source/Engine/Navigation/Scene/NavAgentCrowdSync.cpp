@@ -34,7 +34,7 @@ namespace sw
             {
                 if ( agent.getDriveMode() != NavAgentDriveMode::CharacterController )
                     return nullptr;
-                return agent.getOwner()->getComponent<CharacterControllerComponent>();
+                return agent.findSiblingComponent<CharacterControllerComponent>();
             }
         };
     } // namespace

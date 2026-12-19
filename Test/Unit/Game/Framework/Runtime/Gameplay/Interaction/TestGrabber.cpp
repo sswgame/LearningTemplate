@@ -275,7 +275,7 @@ SW_TEST_CASE( GrabberTest, PawnButtonPicksUpAndPutsDown )
     GrabberComponent*     pGrabber = Util::spawnButtonGrabber( manager );
     SW_REQUIRE_NOT_NULL( pGrabber );
     Util::spawnAt( manager, "Crate", float3{ 1.0f, 0.0f, 0.0f } )->addTag( "Test.Grabbable"_tag );
-    PawnComponent* pPawn = pGrabber->getOwner()->getComponent<PawnComponent>();
+    PawnComponent* pPawn = pGrabber->findSiblingComponent<PawnComponent>();
     SW_REQUIRE_NOT_NULL( pPawn );
     RemoteControllerComponent* pRemote = RemoteControllerComponent::spawnForConnection( manager, hashed_string( "Remote" ), 0, *pPawn );
     SW_REQUIRE_NOT_NULL( pRemote );
