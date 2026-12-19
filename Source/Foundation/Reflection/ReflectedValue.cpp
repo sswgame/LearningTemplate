@@ -112,7 +112,7 @@ namespace sw
         static_assert( ReflectBuiltinTraitTable::isStateCarried( ReflectBuiltinIndex::k##Canon ),                                                                        \
                        "ReflectBuiltins.xxx: a State row needs a num, f32 or i32 layout or a hand handler (ReflectBuiltinTraitTable::hasStateHandHandler)" );            \
     };
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
     } // namespace
 } // namespace sw
@@ -462,7 +462,7 @@ namespace sw
             {
                 static const array<hashed_string, kBuiltinTypeCount> s_arrName{ {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, ... ) hashed_string( #Canon ),
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 } };
                 return s_arrName;
@@ -659,7 +659,7 @@ namespace sw
       &formatBuiltin<CppType>, &readNumberAs<CppType>,                                           \
       &readIntegerAs<CppType>, &writeNumberAs<CppType>,                                          \
       getReflectBuiltinClass<CppType>(), static_cast<uint8>( SW_BUILTIN_LAYOUT_COUNT_##Layout ), static_cast<uint8>( std::is_integral_v<CppType> ? SW_TRUE : SW_FALSE ) },
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
             };
             static_assert( SW_COUNT_OF( kArrBuiltinRow ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kArrBuiltinRow must have one row per ReflectBuiltins.xxx type" );

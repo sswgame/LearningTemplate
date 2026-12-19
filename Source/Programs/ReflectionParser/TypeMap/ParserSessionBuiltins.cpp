@@ -1,9 +1,10 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/ReflectionSchema/ContainerKind.h"
+#include "Core/ReflectionSchema/ReflectBuiltinTraits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -17,288 +18,166 @@
 
 #include "sw/config/ConfigConstants.h"
 
+// Layout 칸의 멤버 목록 — `f32(_x,_y)` 는 토큰 붙이기로 `SW_BUILTIN_LAYOUT_MEMBERS_f32(_x,_y)` 가 되어 `"_x,_y"` 를 낸다(모양은 `SW_BUILTIN_LAYOUT_KIND_*`).
+#define SW_BUILTIN_LAYOUT_MEMBERS_none       ""
+#define SW_BUILTIN_LAYOUT_MEMBERS_num        ""
+#define SW_BUILTIN_LAYOUT_MEMBERS_angle      ""
+#define SW_BUILTIN_LAYOUT_MEMBERS_ticks      ""
+#define SW_BUILTIN_LAYOUT_MEMBERS_f32( ... ) #__VA_ARGS__
+#define SW_BUILTIN_LAYOUT_MEMBERS_i32( ... ) #__VA_ARGS__
+
 namespace sw
 {
-    // ------------------------------------------------------------------------------
-    // maps — ReflectBuiltins 매크로·스킵 토큰
-    // ------------------------------------------------------------------------------
-    namespace builtinmacro
-    {
-        inline constexpr const utf8* kType           = "SW_REFLECT_BUILTIN_TYPE";
-        inline constexpr const utf8* kContainer      = "SW_REFLECT_BUILTIN_CONTAINER";
-        inline constexpr const utf8* kSkipNamespace  = "-";
-        inline constexpr const utf8* kSkipAlias      = "_";
-        inline constexpr const utf8* kTextConvPacked = "packed"; ///< TYPE 줄의 세 번째 칸(글 처리기)이 압축 타입을 뜻하는 값
-        inline constexpr const utf8* kWidgetPacked   = "Packed"; ///< TYPE 줄의 Widget 칸 — 성분 실수로 편집한다(`PackedValueTraits` 가 있어야 하니 글 처리기도 packed 여야 한다)
-        // Layout 칸(여섯 번째)의 철자 — 엔진 `ReflectedValue.h` 의 `SW_BUILTIN_LAYOUT_KIND_*` 와 같다.
-        inline constexpr const utf8* kLayoutNone   = "none";
-        inline constexpr const utf8* kLayoutNumber = "num";
-        inline constexpr const utf8* kLayoutF32    = "f32";
-        inline constexpr const utf8* kLayoutI32    = "i32";
-        inline constexpr const utf8* kLayoutAngle  = "angle";
-        inline constexpr const utf8* kLayoutTicks  = "ticks";
-        // Roles 칸의 철자 — `|` 로 잇는다(엔진 `ReflectBuiltinRole` 의 이름과 같다).
-        inline constexpr const utf8* kRoleNone      = "None";
-        inline constexpr const utf8* kRoleInterp    = "Interp";
-        inline constexpr const utf8* kRoleState     = "State";
-        inline constexpr const utf8* kRoleFixed     = "Fixed"; ///< CONTAINER 줄만 — 크기가 고정이다
-        inline constexpr utf8        kRoleSeparator = '|';
-    } // namespace builtinmacro
-
     namespace
     {
-        struct ReflectBuiltinsLoaderInternal
+        /**
+         * @brief 내장 표(`Core/ReflectionSchema/ReflectBuiltins.xxx`)를 파서에 컴파일한 줄들과 그 칸 규칙입니다.
+         * @details 표는 X-macro 로 펼쳐 상수 배열이 된다. 모르는 Layout 철자 · 컨테이너 종류 · 역할 이름은 펼친 식이 컴파일되지 않고, 칸끼리의 규칙은 아래 `static_assert` 가 본다.
+         *          틀린 줄은 파서 빌드가 멈춰 생성 코드가 틀린 표로 나가지 않는다(언리얼 UHT 가 엔진 형식 표를 코드로 드는 것과 같은 자리).
+         */
+        struct ParserSessionBuiltinsInternal
         {
-            /** @brief TYPE 줄의 칸 자리입니다(정규 이름 · C++ 타입 · 글 처리기 · 네임스페이스 · 위젯 · 모양 · 역할 · 별칭…). */
-            static constexpr size_t kTextConvColumn   = 2;
-            static constexpr size_t kNamespaceColumn  = 3;
-            static constexpr size_t kWidgetColumn     = 4;
-            static constexpr size_t kLayoutColumn     = 5;
-            static constexpr size_t kRolesColumn      = 6;
-            static constexpr size_t kFirstAliasColumn = 7;
-            /** @brief TYPE 줄의 칸 수 하한(별칭 앞 칸 모두)입니다. 별칭이 없으면 `_` 를 둔다. */
-            static constexpr size_t kMinTypeArgumentCount = kFirstAliasColumn + 1;
-            /** @brief CONTAINER 줄의 칸 수 하한(매칭 이름 · 종류 · 래퍼 · 역할)입니다. */
-            static constexpr size_t kMinContainerArgumentCount = 4;
+            // Roles 칸 철자(`Interp|State` · `State|Fixed`)를 식으로 읽게 하는 비트입니다. TYPE 줄은 Interp · State, CONTAINER 줄은 State · Fixed 만 받는다.
+            static constexpr uint32 None   = 0;
+            static constexpr uint32 Interp = static_cast<uint32>( ReflectBuiltinRole::Interp );
+            static constexpr uint32 State  = static_cast<uint32>( ReflectBuiltinRole::State );
+            static constexpr uint32 Fixed  = 1u << 2;
 
-            /** @brief builtins 표의 매크로 한 줄입니다. */
-            struct BuiltinRow
+            static constexpr uint32      kTypeRoleMask      = Interp | State;
+            static constexpr uint32      kContainerRoleMask = State | Fixed;
+            static constexpr const utf8* kTextConvNumber    = "num";
+            static constexpr const utf8* kTextConvPacked    = "packed"; ///< 압축 타입(`PackedValueTraits` 의 성분 규칙)
+            static constexpr const utf8* kTextConvNone      = "none";
+            static constexpr const utf8* kWidgetPacked      = "Packed"; ///< 성분 실수로 편집한다 — `PackedValueTraits` 가 있어야 하니 글 처리기도 packed 여야 한다
+            static constexpr const utf8* kSkipNamespace     = "-";
+            static constexpr const utf8* kSkipAlias         = "_";
+
+            /** @brief TYPE 줄 하나입니다. 칸 글은 표의 철자 그대로다. */
+            struct TypeRow
             {
-                vector<string>         _listArgument;
-                uint8                  _bContainer : 1; ///< SW_REFLECT_BUILTIN_CONTAINER 이면 1, TYPE 이면 0
-                [[maybe_unused]] uint8 _reserved   : 7;
-
-                BuiltinRow()
-                    : _listArgument{}
-                    , _bContainer{ SW_FALSE }
-                    , _reserved{ 0 }
-                {
-                }
+                const utf8*          _pCanonical;
+                const utf8*          _pCppType;
+                const utf8*          _pTextConv;
+                const utf8*          _pNamespace; ///< `-` 면 네임스페이스 없음
+                const utf8*          _pWidget;
+                const utf8*          _pLayoutMember; ///< f32 · i32 의 멤버 이름을 쉼표로 이은 글. 그 밖의 모양은 빈 글
+                const utf8*          _pAlias;        ///< 별칭을 쉼표로 이은 글. 없으면 `_`
+                uint32               _roles;
+                ReflectBuiltinLayout _layout;
             };
 
-            /** @brief 매크로 호출 한 줄(`<매크로>( … )`)에서 인자 목록을 추출합니다. 줄이 그 매크로 이름과 `(` 로 시작하지 않으면 false 입니다. */
-            [[nodiscard]] static bool parseMacroLine( const string_view line, const utf8* pMacroName, vector<string>& outListMacroArgument )
+            /** @brief CONTAINER 줄 하나입니다. */
+            struct ContainerRow
             {
-                if ( StringUtil::startsWith( line, pMacroName ) == false )
-                    return false;
-                const string_view call                = StringUtil::trim( line.substr( string_view( pMacroName ).size() ) );
-                const size_t      close               = call.rfind( ')' );
-                const bool        bInvalidMacroParens = call.empty() || call.front() != '(' || close == string_view::npos;
-                if ( bInvalidMacroParens )
-                    return false;
-                outListMacroArgument = TypeSpelling::splitCommaRespectingAngles( call.substr( 1, close - 1 ) );
-                return outListMacroArgument.empty() == false;
-            }
+                const utf8*   _pMatch;
+                const utf8*   _pWrapperStem;
+                uint32        _roles;
+                ContainerKind _kind;
+            };
+
+            static constexpr TypeRow kArrTypeRow[] = {
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Roles, ... ) \
+    { #Canon, #CppType, #TextConv, #Ns, #Widget, SW_BUILTIN_LAYOUT_MEMBERS_##Layout, #__VA_ARGS__, Roles, SW_BUILTIN_LAYOUT_KIND_##Layout },
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
+#undef SW_REFLECT_BUILTIN_TYPE
+            };
+
+            static constexpr ContainerRow kArrContainerRow[] = {
+#define SW_REFLECT_BUILTIN_TYPE( ... )
+#define SW_REFLECT_BUILTIN_CONTAINER( Match, Kind, WrapperStem, Roles ) { #Match, #WrapperStem, Roles, ContainerKind::Kind },
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
+#undef SW_REFLECT_BUILTIN_TYPE
+            };
+
+            static constexpr bool isSame( const utf8* pLeft, const utf8* pRight ) { return string_view( pLeft ) == string_view( pRight ); }
 
             /**
-             * @brief builtins 표를 읽어 TYPE · CONTAINER 줄을 적힌 순서대로 돌려줍니다. 주석 · 전처리 줄은 건너뜁니다.
-             * @details 맵 채우기와 `ReflectBuiltins.gen.cpp` 쓰기가 함께 씁니다.
+             * @brief TYPE 줄의 칸이 서로 맞는지입니다. 글 처리기는 num · packed · none, Interp 는 섞는 길이 있는 모양(num · f32 · angle)에만,
+             *        Widget=Packed 는 글 처리기 packed 에만, f32 · i32 는 멤버가 하나 이상이다. 같은 규칙을 엔진도 컴파일 때 본다(`ReflectedValue.cpp`).
              */
-            [[nodiscard]] static bool readRows( const AbsolutePath& absPath, vector<BuiltinRow>& outListRow )
+            static constexpr bool isValidTypeRow( const TypeRow& row )
             {
-                string text;
-                if ( FileUtil::readTextFile( absPath, text ).has_value() == false )
+                const bool bKnownTextConv = isSame( row._pTextConv, kTextConvNumber ) || isSame( row._pTextConv, kTextConvPacked ) || isSame( row._pTextConv, kTextConvNone );
+                const bool bKnownRoles    = ( row._roles & ~kTypeRoleMask ) == 0;
+                const bool bInterpLayout  = row._layout == ReflectBuiltinLayout::Number || row._layout == ReflectBuiltinLayout::Float32 || row._layout == ReflectBuiltinLayout::Angle;
+                const bool bInterpOk      = ( row._roles & Interp ) == 0 || bInterpLayout;
+                const bool bWidgetOk      = isSame( row._pWidget, kWidgetPacked ) == false || isSame( row._pTextConv, kTextConvPacked );
+                const bool bMemberLayout  = row._layout == ReflectBuiltinLayout::Float32 || row._layout == ReflectBuiltinLayout::Int32;
+                const bool bMembersOk     = bMemberLayout == ( string_view( row._pLayoutMember ).empty() == false );
+                return bKnownTextConv && bKnownRoles && bInterpOk && bWidgetOk && bMembersOk;
+            }
+
+            /** @brief CONTAINER 줄의 칸이 서로 맞는지입니다. 종류는 Sequence · Map, State 는 시퀀스에만(상태 직렬화 · 해시가 원소 차례대로 싣는다). */
+            static constexpr bool isValidContainerRow( const ContainerRow& row )
+            {
+                const bool bKnownKind  = row._kind == ContainerKind::Sequence || row._kind == ContainerKind::Map;
+                const bool bKnownRoles = ( row._roles & ~kContainerRoleMask ) == 0;
+                const bool bStateOk    = ( row._roles & State ) == 0 || row._kind == ContainerKind::Sequence;
+                return bKnownKind && bKnownRoles && bStateOk;
+            }
+
+            /** @brief 같은 래퍼 줄기의 줄은 종류 · 역할이 같은지입니다 — 래퍼 하나가 두 모양을 가질 수 없다. */
+            template <size_t N>
+            static constexpr bool isOneShapePerWrapper( const ContainerRow ( &arrRow )[N] )
+            {
+                for ( size_t first = 0; first < N; ++first )
                 {
-                    SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.FailedReadBuiltins", "Failed to read builtins: %#", absPath.str() );
-                    return false;
+                    for ( size_t second = first + 1; second < N; ++second )
+                    {
+                        const bool bSameStem  = isSame( arrRow[first]._pWrapperStem, arrRow[second]._pWrapperStem );
+                        const bool bSameShape = arrRow[first]._kind == arrRow[second]._kind && arrRow[first]._roles == arrRow[second]._roles;
+                        if ( bSameStem && bSameShape == false )
+                            return false;
+                    }
                 }
+                return true;
+            }
 
-                for ( const string_view rawLine : StringUtil::split( text, "\r\n", StringUtil::kSplitDropEmpty ) )
+            /** @brief C 고정 배열(`T _arr[N]`)이 타는 `array` 줄이 고정 시퀀스인지입니다(`ContainerTreeBuilder`). 아니면 C 배열이 다른 래퍼로 실린다. */
+            template <size_t N>
+            static constexpr bool hasFixedArrayRow( const ContainerRow ( &arrRow )[N] )
+            {
+                for ( const ContainerRow& row : arrRow )
                 {
-                    const string_view line         = StringUtil::trim( rawLine );
-                    const bool        bSkippedLine = line.empty() || line.front() == '#' || line.front() == '/';
-                    if ( bSkippedLine )
-                        continue;
+                    if ( isSame( row._pMatch, annotation::kFixedArrayTypeName ) )
+                        return row._kind == ContainerKind::Sequence && ( row._roles & Fixed ) != 0;
+                }
+                return false;
+            }
 
-                    // 틀린 줄을 건너뛰면 그 타입 · 컨테이너가 조용히 빠져 직렬화가 엉뚱한 래퍼를 쓴다 - 줄 하나라도 틀리면 멈춘다.
-                    BuiltinRow row;
-                    size_t     minArgumentCount = 0;
-                    bool       bParsed          = false;
-                    if ( StringUtil::startsWith( line, builtinmacro::kType ) )
-                    {
-                        bParsed          = parseMacroLine( line, builtinmacro::kType, row._listArgument );
-                        minArgumentCount = kMinTypeArgumentCount;
-                    }
-                    else if ( StringUtil::startsWith( line, builtinmacro::kContainer ) )
-                    {
-                        row._bContainer  = SW_TRUE;
-                        bParsed          = parseMacroLine( line, builtinmacro::kContainer, row._listArgument );
-                        minArgumentCount = kMinContainerArgumentCount;
-                    }
-                    else
-                    {
-                        continue;
-                    }
-                    if ( bParsed == false || row._listArgument.size() < minArgumentCount )
-                    {
-                        SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.MalformedBuiltinsLineNeeds", "%#: malformed builtins line (needs at least %# arguments): %#", absPath.str(), static_cast<uint32>( minArgumentCount ), line );
+            template <typename TRow, size_t N>
+            static constexpr bool areAllValid( const TRow ( &arrRow )[N], bool ( *isValid )( const TRow& ) )
+            {
+                for ( const TRow& row : arrRow )
+                {
+                    if ( isValid( row ) == false )
                         return false;
-                    }
-                    outListRow.push_back( std::move( row ) );
                 }
                 return true;
             }
 
-            /** @brief TYPE 줄의 네임스페이스 칸입니다. `-` 면 비어 있습니다. */
-            static string_view getNamespace( const vector<string>& listArgument )
+            /** @brief 쉼표로 이은 칸 글(`"_x,_y"` · `"signed char, int8_t"`)을 나눕니다. 꺾쇠 안의 쉼표는 나누지 않고, 빈 자리 표시 `_` 는 뺍니다. */
+            static vector<string> splitList( const utf8* pText )
             {
-                return listArgument[kNamespaceColumn] == builtinmacro::kSkipNamespace ? string_view{} : string_view( listArgument[kNamespaceColumn] );
+                vector<string> listItem = TypeSpelling::splitCommaRespectingAngles( pText );
+                VectorUtil::removeIf( listItem, []( const string& item )
+                { return item.empty() || item == kSkipAlias; } );
+                return listItem;
             }
 
-            /** @brief TYPE 줄의 별칭들입니다(역할 칸 다음부터). `_` 는 빈 자리 표시라 뺍니다. */
-            static vector<string> getAliases( const vector<string>& listArgument )
-            {
-                vector<string> listAlias;
-                for ( size_t argumentIndex = kFirstAliasColumn; argumentIndex < listArgument.size(); ++argumentIndex )
-                {
-                    if ( listArgument[argumentIndex] != builtinmacro::kSkipAlias )
-                        listAlias.push_back( listArgument[argumentIndex] );
-                }
-                return listAlias;
-            }
-
-            /** @brief Layout 칸(`none` · `num` · `angle` · `ticks` · `f32(멤버, …)` · `i32(멤버, …)`)을 읽습니다. 모르는 철자 · 빈 멤버 목록 · 식별자가 아닌 멤버는 false 입니다. */
-            [[nodiscard]] static bool parseLayout( const string_view text, BuiltinTypeTraits& outTraits )
-            {
-                const bool bPlainLayout = text == builtinmacro::kLayoutNone || text == builtinmacro::kLayoutNumber || text == builtinmacro::kLayoutAngle || text == builtinmacro::kLayoutTicks;
-                if ( bPlainLayout )
-                {
-                    outTraits._layout = text == builtinmacro::kLayoutNone   ? ReflectBuiltinLayout::None
-                                      : text == builtinmacro::kLayoutNumber ? ReflectBuiltinLayout::Number
-                                      : text == builtinmacro::kLayoutAngle  ? ReflectBuiltinLayout::Angle
-                                                                            : ReflectBuiltinLayout::Ticks;
-                    return true;
-                }
-                const size_t open  = text.find( '(' );
-                const bool   bCall = open != string_view::npos && text.back() == ')';
-                if ( bCall == false )
-                    return false;
-                const string_view head = StringUtil::trim( text.substr( 0, open ) );
-                if ( head == builtinmacro::kLayoutF32 )
-                    outTraits._layout = ReflectBuiltinLayout::Float32;
-                else if ( head == builtinmacro::kLayoutI32 )
-                    outTraits._layout = ReflectBuiltinLayout::Int32;
-                else
-                    return false;
-                for ( const string_view member : StringUtil::split( text.substr( open + 1, text.size() - open - 2 ), ",", StringUtil::kSplitDropEmpty ) )
-                {
-                    const string_view name = StringUtil::trim( member );
-                    if ( StringUtil::isIdentifier( name ) == false )
-                        return false;
-                    outTraits._listMember.emplace_back( name );
-                }
-                return outTraits._listMember.empty() == false;
-            }
-
-            /** @brief Roles 칸(`None` 또는 `Interp` · `State` 를 `|` 로 이은 것)을 읽습니다. 모르는 이름 · 겹친 이름 · 다른 이름과 섞인 `None` 은 false 입니다. */
-            [[nodiscard]] static bool parseRoles( const string_view text, BuiltinTypeTraits& outTraits )
-            {
-                if ( text == builtinmacro::kRoleNone )
-                    return true;
-                for ( const string_view role : StringUtil::split( text, string_view{ &builtinmacro::kRoleSeparator, 1 }, StringUtil::kSplitDropEmpty ) )
-                {
-                    const string_view        name = StringUtil::trim( role );
-                    const ReflectBuiltinRole bit  = name == builtinmacro::kRoleInterp ? ReflectBuiltinRole::Interp
-                                                  : name == builtinmacro::kRoleState  ? ReflectBuiltinRole::State
-                                                                                      : ReflectBuiltinRole::None;
-                    if ( bit == ReflectBuiltinRole::None || outTraits.hasRole( bit ) )
-                        return false;
-                    outTraits._roles |= bit;
-                }
-                return true;
-            }
-
-            /**
-             * @brief TYPE 줄의 위젯 · 모양 · 역할 칸을 읽고 서로 맞는지 봅니다. 어긋나면 그 줄을 알리고 false 입니다(파서가 시작할 때 멈춘다).
-             * @details Interp 는 섞는 길이 있는 모양(num · f32 · angle)에만, Widget=Packed 는 글 처리기 packed 에만(`PackedValueTraits` 가 있어야 성분으로 편집한다).
-             *          같은 규칙을 엔진이 컴파일 때도 본다(`ReflectedValue.cpp`) — 파서가 먼저 멈춰 생성 코드가 틀린 표로 나가지 않게 한다.
-             */
-            [[nodiscard]] static bool readTraits( const string_view absPath, const vector<string>& listArgument, BuiltinTypeTraits& outTraits )
-            {
-                const string& canonical = listArgument[0];
-                outTraits._bPacked      = listArgument[kTextConvColumn] == builtinmacro::kTextConvPacked ? SW_TRUE : SW_FALSE;
-                if ( parseLayout( listArgument[kLayoutColumn], outTraits ) == false )
-                {
-                    SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.BadLayout", "%#: '%#' has layout '%#' - use none, num, angle, ticks, f32(members) or i32(members)", absPath, canonical,
-                                     listArgument[kLayoutColumn] );
-                    return false;
-                }
-                if ( parseRoles( listArgument[kRolesColumn], outTraits ) == false )
-                {
-                    SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.BadRoles", "%#: '%#' has roles '%#' - use None, or Interp and State joined by |", absPath, canonical,
-                                     listArgument[kRolesColumn] );
-                    return false;
-                }
-                const bool bInterpLayout = outTraits._layout == ReflectBuiltinLayout::Number || outTraits._layout == ReflectBuiltinLayout::Float32 || outTraits._layout == ReflectBuiltinLayout::Angle;
-                if ( outTraits.hasRole( ReflectBuiltinRole::Interp ) && bInterpLayout == false )
-                {
-                    SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.InterpNeedsLayout", "%#: '%#' has the Interp role but layout '%#' - Interp needs num, f32 or angle", absPath, canonical,
-                                     listArgument[kLayoutColumn] );
-                    return false;
-                }
-                if ( listArgument[kWidgetColumn] == builtinmacro::kWidgetPacked && outTraits._bPacked == SW_FALSE )
-                {
-                    SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.PackedWidgetNeedsPacked", "%#: '%#' uses the Packed widget but its text converter is '%#' - the Packed widget needs packed",
-                                     absPath, canonical, listArgument[kTextConvColumn] );
-                    return false;
-                }
-                return true;
-            }
-
-            /**
-             * @brief CONTAINER 줄(매칭 이름 · 종류 · 래퍼 줄기 · 역할)을 읽습니다. 역할은 `None` 또는 `State` · `Fixed` 를 `|` 로 이은 것입니다.
-             * @details State 는 시퀀스에만(상태 직렬화 · 해시가 원소 차례대로 싣는다), 종류는 Sequence · Map 만. 어긋나면 그 줄을 알리고 false 입니다.
-             */
-            [[nodiscard]] static bool readContainerRule( const string_view absPath, const vector<string>& listArgument, ContainerTypeRule& outRule )
-            {
-                outRule._match        = listArgument[0];
-                outRule._type         = listArgument[2];
-                const bool bKnownKind = tryParseContainerKind( listArgument[1], outRule._kind ) && outRule._kind != ContainerKind::None;
-                if ( bKnownKind == false )
-                {
-                    SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.BadContainerKind", "%#: container '%#' has kind '%#' - use Sequence or Map", absPath, outRule._match, listArgument[1] );
-                    return false;
-                }
-                bool bRolesOk = true;
-                if ( listArgument[3] != builtinmacro::kRoleNone )
-                {
-                    for ( const string_view role : StringUtil::split( listArgument[3], string_view{ &builtinmacro::kRoleSeparator, 1 }, StringUtil::kSplitDropEmpty ) )
-                    {
-                        const string_view name = StringUtil::trim( role );
-                        if ( name == builtinmacro::kRoleState && outRule._bState == SW_FALSE )
-                            outRule._bState = SW_TRUE;
-                        else if ( name == builtinmacro::kRoleFixed && outRule._bFixed == SW_FALSE )
-                            outRule._bFixed = SW_TRUE;
-                        else
-                            bRolesOk = false;
-                    }
-                }
-                if ( bRolesOk == false )
-                {
-                    SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.BadContainerRoles", "%#: container '%#' has roles '%#' - use None, or State and Fixed joined by |", absPath, outRule._match,
-                                     listArgument[3] );
-                    return false;
-                }
-                if ( outRule._bState == SW_TRUE && outRule._kind != ContainerKind::Sequence )
-                {
-                    SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.ContainerStateNeedsSequence", "%#: container '%#' has the State role but is a %# - State needs a Sequence", absPath,
-                                     outRule._match, listArgument[1] );
-                    return false;
-                }
-                return true;
-            }
+            static string_view getNamespace( const TypeRow& row ) { return isSame( row._pNamespace, kSkipNamespace ) ? string_view{} : string_view( row._pNamespace ); }
 
             /**
              * @brief 런타임 레지스트리에 올릴 별칭 목록입니다. 네임스페이스가 있으면 한정 이름도 함께 올립니다.
              * @details 공백이 든 별칭(`unsigned int`)이나 이미 한정된 별칭(`sw::string`)은 한정하지 않습니다.
              */
-            static vector<string> makeRegistryAliases( const vector<string>& listArgument )
+            static vector<string> makeRegistryAliases( const TypeRow& row )
             {
-                const string_view nameSpace = getNamespace( listArgument );
+                const string_view nameSpace = getNamespace( row );
                 vector<string>    listAlias;
                 if ( nameSpace.empty() == false )
-                    listAlias.push_back( TypeSpelling::joinScope( nameSpace, listArgument[0] ) );
-                for ( const string& alias : getAliases( listArgument ) )
+                    listAlias.push_back( TypeSpelling::joinScope( nameSpace, row._pCanonical ) );
+                for ( const string& alias : splitList( row._pAlias ) )
                 {
                     listAlias.push_back( alias );
                     const bool bQualifiable = nameSpace.empty() == false && TypeSpelling::isQualified( alias ) == false && alias.find( ' ' ) == string::npos;
@@ -308,75 +187,67 @@ namespace sw
                 return listAlias;
             }
         };
+
+        using Builtins = ParserSessionBuiltinsInternal;
+
+        static_assert( Builtins::areAllValid( Builtins::kArrTypeRow, &Builtins::isValidTypeRow ), "a ReflectBuiltins.xxx TYPE row breaks a column rule (isValidTypeRow)" );
+        static_assert( Builtins::areAllValid( Builtins::kArrContainerRow, &Builtins::isValidContainerRow ), "a ReflectBuiltins.xxx CONTAINER row breaks a column rule (isValidContainerRow)" );
+        static_assert( Builtins::isOneShapePerWrapper( Builtins::kArrContainerRow ), "two ReflectBuiltins.xxx CONTAINER rows share a wrapper but differ in kind or roles - one wrapper has one shape" );
+        static_assert( Builtins::hasFixedArrayRow( Builtins::kArrContainerRow ), "ReflectBuiltins.xxx needs a CONTAINER row 'array' with kind Sequence and the Fixed role (C arrays use it)" );
+
+        // 검사가 틀린 줄을 진짜 거절하는지 본다. 모르는 Layout 철자(`i64(_x,_y)`)는 `SW_BUILTIN_LAYOUT_KIND_i64` 가 없어 표가 컴파일되지 않는다.
+        static_assert( Builtins::isValidTypeRow( { "bool", "bool", "none", "-", "Checkbox", "", "_", Builtins::Interp | Builtins::State, ReflectBuiltinLayout::None } ) == false,
+                       "Interp needs num, f32 or angle" );
+        static_assert( Builtins::isValidTypeRow( { "TagID", "sw::TagID", "none", "sw", "Packed", "", "_", Builtins::State, ReflectBuiltinLayout::None } ) == false,
+                       "the Packed widget needs the packed text converter" );
+        static_assert( Builtins::isValidContainerRow( { "map", "Map", Builtins::State, ContainerKind::Map } ) == false, "State needs a Sequence" );
+        constexpr Builtins::ContainerRow kArrSplitWrapperRow[] = {
+            {"vector", "Vector", Builtins::State, ContainerKind::Sequence},
+            {"TArray", "Vector",  Builtins::None, ContainerKind::Sequence},
+        };
+        static_assert( Builtins::isOneShapePerWrapper( kArrSplitWrapperRow ) == false, "one wrapper has one shape" );
     } // namespace
 } // namespace sw
 
 namespace sw
 {
-    bool ParserSession::loadReflectBuiltins( const AbsolutePath& absPath )
+    void ParserSession::loadReflectBuiltins()
     {
-        vector<ReflectBuiltinsLoaderInternal::BuiltinRow> listRow;
-        if ( ReflectBuiltinsLoaderInternal::readRows( absPath, listRow ) == false )
-            return false;
-
-        // 새 표에 읽고 다 읽었을 때만 바꾼다 — 진 읽기가 앞 표를 비우거나 반쯤 채운 채 남기지 않는다.
         TypeNameMap      typeNameMap;
         ContainerTypeMap containerTypeMap;
         typeNameMap.setStripPrefixes( _config._listTypeStripPrefix );
 
-        uint32 typeCount      = 0;
-        uint32 containerCount = 0;
-        for ( const ReflectBuiltinsLoaderInternal::BuiltinRow& row : listRow )
+        for ( const Builtins::TypeRow& row : Builtins::kArrTypeRow )
         {
-            const vector<string>& listArgument = row._listArgument;
-            if ( row._bContainer == SW_TRUE )
-            {
-                ContainerTypeRule rule;
-                if ( ReflectBuiltinsLoaderInternal::readContainerRule( absPath.str(), listArgument, rule ) == false )
-                    return false;
-                if ( containerTypeMap.registerRule( rule ) == false )
-                {
-                    SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.BadCONTAINERRow", "%#: bad CONTAINER row '%#'", absPath.str(), listArgument[0] );
-                    return false;
-                }
-                ++containerCount;
-            }
-            else
-            {
-                BuiltinTypeTraits traits;
-                if ( ReflectBuiltinsLoaderInternal::readTraits( absPath.str(), listArgument, traits ) == false )
-                    return false;
-                typeNameMap.registerEntry( listArgument[0], string( ReflectBuiltinsLoaderInternal::getNamespace( listArgument ) ),
-                                           ReflectBuiltinsLoaderInternal::getAliases( listArgument ) );
-                typeNameMap.registerTraits( listArgument[0], traits );
-                ++typeCount;
-            }
+            BuiltinTypeTraits traits;
+            traits._layout     = row._layout;
+            traits._roles      = static_cast<ReflectBuiltinRole>( row._roles );
+            traits._bPacked    = Builtins::isSame( row._pTextConv, Builtins::kTextConvPacked ) ? SW_TRUE : SW_FALSE;
+            traits._listMember = Builtins::splitList( row._pLayoutMember );
+            typeNameMap.registerEntry( row._pCanonical, string( Builtins::getNamespace( row ) ), Builtins::splitList( row._pAlias ) );
+            typeNameMap.registerTraits( row._pCanonical, traits );
         }
-
-        // C 고정 배열(`T _arr[N]`)은 표의 `array` 줄을 탄다(`ContainerTreeBuilder`) — 그 줄이 고정 시퀀스가 아니면 C 배열이 다른 래퍼로 실린다.
-        const ContainerTypeRule* pFixedArray    = containerTypeMap.findByMatch( annotation::kFixedArrayTypeName );
-        const bool               bFixedArrayRow = pFixedArray != nullptr && pFixedArray->_kind == ContainerKind::Sequence && pFixedArray->_bFixed == SW_TRUE;
-        if ( bFixedArrayRow == false )
+        for ( const Builtins::ContainerRow& row : Builtins::kArrContainerRow )
         {
-            SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.MissingFixedArrayRow", "%#: needs a CONTAINER row '%#' with kind Sequence and the Fixed role (C arrays use it)", absPath.str(),
-                             annotation::kFixedArrayTypeName );
-            return false;
+            ContainerTypeRule rule;
+            rule._match  = row._pMatch;
+            rule._type   = row._pWrapperStem;
+            rule._kind   = row._kind;
+            rule._bState = ( row._roles & Builtins::State ) != 0 ? SW_TRUE : SW_FALSE;
+            rule._bFixed = ( row._roles & Builtins::Fixed ) != 0 ? SW_TRUE : SW_FALSE;
+            containerTypeMap.registerRule( rule );
         }
 
         _typeNameMap      = std::move( typeNameMap );
         _containerTypeMap = std::move( containerTypeMap );
-        SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.TypesContainers", "types=%# containers=%# (%#)", typeCount, containerCount, absPath.str() );
-        return true; // 고정 배열 줄이 있으니 컨테이너가 하나 이상이다
+        SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.TypesContainers", "types=%# containers=%#", static_cast<uint32>( SW_COUNT_OF( Builtins::kArrTypeRow ) ),
+                         static_cast<uint32>( SW_COUNT_OF( Builtins::kArrContainerRow ) ) );
     }
 
-    bool ParserSession::emitReflectBuiltinsGen( const AbsolutePath& builtinsAbsPath, const AbsolutePath& outCppAbsPath, const string_view moduleName ) const
+    bool ParserSession::emitReflectBuiltinsGen( const AbsolutePath& outCppAbsPath, const string_view moduleName )
     {
-        vector<ReflectBuiltinsLoaderInternal::BuiltinRow> listRow;
-        if ( ReflectBuiltinsLoaderInternal::readRows( builtinsAbsPath, listRow ) == false )
-            return false;
-
         CodeEmitBuffer out;
-        out.appendFormat( "%#\n// Source: %#\n\n", sw::config::kTextReflectionBanner, builtinsAbsPath.str() );
+        out.appendFormat( "%#\n// Source: %#\n\n", sw::config::kTextReflectionBanner, sw::config::kFileReflectBuiltins );
         out.append( "#include \"pch.h\"\n"
                     "#include \"Core/Base/Duration.h\"\n"
                     "#include \"Core/Math/Color.h\"\n"
@@ -386,17 +257,13 @@ namespace sw
                     "#include \"Engine/Object/HasSerializeState.h\"\n\n"
                     "namespace sw::generated\n"
                     "{\n" );
-        uint32 typeCount = 0;
-        for ( const ReflectBuiltinsLoaderInternal::BuiltinRow& row : listRow )
+        for ( const Builtins::TypeRow& row : Builtins::kArrTypeRow )
         {
-            if ( row._bContainer == SW_TRUE )
-                continue;
-
-            const string&                             canonical = row._listArgument[0];
+            const string_view                         canonical = row._pCanonical;
             StringBuilder<constant::buffer::kMax1024> aliasTable;
-            for ( const string& alias : ReflectBuiltinsLoaderInternal::makeRegistryAliases( row._listArgument ) )
+            for ( const string& alias : Builtins::makeRegistryAliases( row ) )
             {
-                if ( alias.empty() || alias == canonical )
+                if ( alias == canonical )
                     continue;
                 aliasTable.appendFormat( "%#\"%#\"", aliasTable.size() > 0 ? ", " : "\t\tstatic constexpr const ::utf8* kAliases[] = { ", alias );
             }
@@ -406,27 +273,28 @@ namespace sw
 
             out.appendFormat( "\t// --- %# ---\n\tstatic const ::sw::TypeDesc& getBuiltin_%#Desc()\n\t{\n%#", canonical, canonical, aliasTable.view() );
             out.appendFormat( "\t\tstatic constexpr ::sw::TypeDesc kType = ::sw::TypeDesc::makePrimitive( \"%#\", \"%#\", sizeof( %# ) )%#;\n\t\treturn kType;\n\t}\n", canonical, moduleName,
-                              row._listArgument[1], bAlias ? ".withAliases( kAliases )" : "" );
+                              row._pCppType, bAlias ? ".withAliases( kAliases )" : "" );
             out.appendFormat( "\tstatic ::sw::TypeRegistrar s_Builtin_%#_registrar{ &getBuiltin_%#Desc };\n\n", canonical, canonical );
-            ++typeCount;
         }
-
-        if ( typeCount == 0 )
-        {
-            SW_LOG_ERROR_ID( "ReflectBuiltinsLoader.EmitNoTYPERows", "emit: no TYPE rows in %#", builtinsAbsPath.str() );
-            return false;
-        }
-        out.append( "\tvoid forceLinkBuiltinTypes();\n"
-                    "\tvoid forceLinkBuiltinTypes()\n"
-                    "\t{\n"
-                    "\t\tvolatile const void* pAnchor = &s_Builtin_int8_registrar;\n"
-                    "\t\t(void)pAnchor;\n"
-                    "\t}\n"
-                    "} // namespace sw::generated\n" );
+        out.appendFormat( "\tvoid forceLinkBuiltinTypes();\n"
+                          "\tvoid forceLinkBuiltinTypes()\n"
+                          "\t{\n"
+                          "\t\tvolatile const void* pAnchor = &s_Builtin_%#_registrar;\n"
+                          "\t\t(void)pAnchor;\n"
+                          "\t}\n"
+                          "} // namespace sw::generated\n",
+                          Builtins::kArrTypeRow[0]._pCanonical );
 
         if ( GeneratedFileUtil::writeIfChanged( outCppAbsPath, out.toString() ) == false )
             return false;
-        SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.EmittedTYPERegistrars", "Emitted %# TYPE registrars → %#", typeCount, outCppAbsPath.str() );
+        SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.EmittedTYPERegistrars", "Emitted %# TYPE registrars → %#", static_cast<uint32>( SW_COUNT_OF( Builtins::kArrTypeRow ) ), outCppAbsPath.str() );
         return true;
     }
 } // namespace sw
+
+#undef SW_BUILTIN_LAYOUT_MEMBERS_none
+#undef SW_BUILTIN_LAYOUT_MEMBERS_num
+#undef SW_BUILTIN_LAYOUT_MEMBERS_angle
+#undef SW_BUILTIN_LAYOUT_MEMBERS_ticks
+#undef SW_BUILTIN_LAYOUT_MEMBERS_f32
+#undef SW_BUILTIN_LAYOUT_MEMBERS_i32

@@ -85,7 +85,7 @@ namespace sw
             {
                 static constexpr ValueNumberFn kArrValueNumber[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickValueNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).isStateNumber()>(),
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 };
                 return builtinIndex < ReflectBuiltinIndex::kCount ? kArrValueNumber[static_cast<size_t>( builtinIndex )] : nullptr;
@@ -268,7 +268,7 @@ namespace sw
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... )                                     \
     static_assert( sizeof( CppType ) > 0 && StateIO::findStateValue<CppType>() == nullptr, \
                    "ReflectBuiltins.xxx 의 내장 줄 '" #Canon "' 형식에 상태 코덱이 있다 - 생성 코드가 묶지 않으니 표 밖의 종류별 형식으로 감싸 그 형식에 코덱을 둔다" );
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 
     const TypeInfo& StateIO::requireReflectedType( const hashed_string& fqn )

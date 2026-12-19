@@ -39,14 +39,14 @@ namespace sw
 
         /** @brief 정규 이름(`array` · `vector` …)이 같은 규칙입니다. 없으면 nullptr 입니다. */
         const ContainerTypeRule* findByMatch( string_view match ) const;
-        /** @brief 래퍼 줄기(`Vector` · `Array` …)가 같은 첫 규칙입니다. 같은 줄기의 규칙은 종류 · 역할이 같다(`registerRule` 이 본다). 없으면 nullptr 입니다. */
+        /** @brief 래퍼 줄기(`Vector` · `Array` …)가 같은 첫 규칙입니다. 같은 줄기의 규칙은 종류 · 역할이 같다(파서 빌드의 `static_assert`, `ParserSessionBuiltins.cpp`). 없으면 nullptr 입니다. */
         const ContainerTypeRule* findByWrapperStem( string_view wrapperStem ) const;
 
         /**
-         * @brief 규칙을 등록합니다. 매칭 · 래퍼가 비었거나, 같은 래퍼 줄기의 앞 규칙과 종류 · 역할이 다르면 이유를 알리고 false 입니다.
-         * @details 래퍼 하나가 두 모양을 가질 수 없다 — 생성 코드는 래퍼 형식에서 종류 · 역할을 컴파일 때 다시 대조한다(`ContainerWrapperOf::matchesTable`).
+         * @brief 표(`ReflectBuiltins.xxx`)의 CONTAINER 줄 하나를 규칙으로 더합니다.
+         * @details 줄의 칸 규칙(래퍼 하나는 모양 하나)은 파서 빌드가 본다. 생성 코드는 래퍼 형식에서 종류 · 역할을 컴파일 때 다시 대조한다(`ContainerWrapperOf::matchesTable`).
          */
-        [[nodiscard]] bool registerRule( const ContainerTypeRule& rule );
+        void registerRule( const ContainerTypeRule& rule );
 
         /** @brief 등록 규칙을 비웁니다. */
         void clear();

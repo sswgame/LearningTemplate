@@ -1,16 +1,12 @@
-# 리플렉션 파서의 도구 입력 사례 하나를 돈다 — 산출물이 입력만으로 정해지는가(결정성)와, 도구 입력(설정 · 내장 표)이 깨졌을 때 멈추는가.
+# 리플렉션 파서의 도구 입력 사례 하나를 돈다 — 산출물이 입력만으로 정해지는가(결정성)와, 도구 입력(설정)이 깨졌을 때 멈추는가.
+# 내장 표(`ReflectBuiltins.xxx`)는 파서에 컴파일되어 칸 규칙을 파서 빌드의 static_assert 가 본다(`ParserSessionBuiltins.cpp`).
 #   MODE=determinism        같은 입력으로 두 번 생성한다(둘째는 스탬프를 지워 다시 파싱하게 한다). 산출물 바이트가 같고, 내용이 같으면 다시 쓰지 않아 시각도 그대로다
 #                           (`GeneratedFileUtil::writeIfChanged` — 다시 쓰면 그 파일을 include 하는 TU 가 모두 다시 컴파일된다).
 #   MODE=args-changed       같은 입력 · 같은 도구로 `--module` 만 바꿔 다시 돈다. 파일 시각은 그대로라도 다시 파싱해야 한다(스탬프의 `args` 줄 — A-8).
-#   MODE=broken-config      설정 파일이 JSON 이 아니다.
-#   MODE=broken-builtins-interp   내장 표의 bool 줄에 Interp 역할을 단다 — 섞는 길이 없는 모양(none)이라 시작할 때 멈춰야 한다.
-#   MODE=broken-builtins-widget   내장 표의 TagID 줄 위젯을 Packed 로 바꾼다 — 글 처리기가 packed 가 아니다.
-#   MODE=broken-builtins-layout   내장 표의 int2 줄 Layout 을 모르는 철자(i64)로 바꾼다.
-#   MODE=broken-builtins-container  내장 표의 TArray 줄에서 State 를 뺀다 — 같은 래퍼(Vector)의 vector 줄과 역할이 다르다.
-#   깨진 입력은 0 이 아닌 종료여야 한다 — 기본값으로 이어 가면 빌드가 틀린 생성 코드로 지나간다(폴백 없음).
-# 입력: MODE · TARGET_ARGS · PARSER · FIXTURE · WORK_DIR · SOURCE_ROOT · GENERATED_DIR · BUILTINS · CONFIG · GEN_CPP_SUFFIX
+#   MODE=broken-config      설정 파일이 JSON 이 아니다. 깨진 입력은 0 이 아닌 종료여야 한다 — 기본값으로 이어 가면 빌드가 틀린 생성 코드로 지나간다(폴백 없음).
+# 입력: MODE · TARGET_ARGS · PARSER · FIXTURE · WORK_DIR · SOURCE_ROOT · GENERATED_DIR · CONFIG · GEN_CPP_SUFFIX
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmake")
-sw_require_script_args(SCRIPT RunParserToolInputs DEFINED MODE TARGET_ARGS PARSER FIXTURE WORK_DIR SOURCE_ROOT GENERATED_DIR BUILTINS CONFIG GEN_CPP_SUFFIX)
+sw_require_script_args(SCRIPT RunParserToolInputs DEFINED MODE TARGET_ARGS PARSER FIXTURE WORK_DIR SOURCE_ROOT GENERATED_DIR CONFIG GEN_CPP_SUFFIX)
 
 file(REMOVE_RECURSE "${WORK_DIR}")
 file(MAKE_DIRECTORY "${WORK_DIR}/out")
@@ -30,7 +26,6 @@ function(sw_run_parser out_exit_code out_text)
 		COMMAND "${PARSER}"
 			--input "${FIXTURE}"
 			--output "${WORK_DIR}/out"
-			--builtins "${BUILTINS}"
 			--module "${module_name}"
 			--module-local
 			--config "${config}"
@@ -131,35 +126,6 @@ endif()
 if(MODE STREQUAL "broken-config")
 	set(config "${WORK_DIR}/broken.json")
 	file(WRITE "${config}" "{ \"tuning\": ")
-elseif(MODE MATCHES "^broken-builtins-")
-	# 내장 표 한 줄만 바꾼 사본 — 바꿀 줄이 없으면 이 사례는 아무것도 증명하지 않으므로 멈춘다.
-	if(MODE STREQUAL "broken-builtins-interp")
-		set(builtins_from "SW_REFLECT_BUILTIN_TYPE( bool, bool, none, -, Checkbox, none, State, _ )")
-		set(builtins_to "SW_REFLECT_BUILTIN_TYPE( bool, bool, none, -, Checkbox, none, Interp|State, _ )")
-		set(expected_text "Interp needs num, f32 or angle")
-	elseif(MODE STREQUAL "broken-builtins-widget")
-		set(builtins_from "SW_REFLECT_BUILTIN_TYPE( TagID, sw::TagID, none, sw, Tag, none, State, _ )")
-		set(builtins_to "SW_REFLECT_BUILTIN_TYPE( TagID, sw::TagID, none, sw, Packed, none, State, _ )")
-		set(expected_text "the Packed widget needs packed")
-	elseif(MODE STREQUAL "broken-builtins-layout")
-		set(builtins_from "SW_REFLECT_BUILTIN_TYPE( int2, sw::int2, packed, sw, Packed, i32(_x,_y), State, _ )")
-		set(builtins_to "SW_REFLECT_BUILTIN_TYPE( int2, sw::int2, packed, sw, Packed, i64(_x,_y), State, _ )")
-		set(expected_text "f32(members) or i32(members)")
-	elseif(MODE STREQUAL "broken-builtins-container")
-		set(builtins_from "SW_REFLECT_BUILTIN_CONTAINER( TArray, Sequence, Vector, State )")
-		set(builtins_to "SW_REFLECT_BUILTIN_CONTAINER( TArray, Sequence, Vector, None )")
-		set(expected_text "one wrapper has one shape")
-	else()
-		message(FATAL_ERROR "RunParserToolInputs: unknown MODE '${MODE}'")
-	endif()
-	file(READ "${BUILTINS}" builtins_text)
-	string(FIND "${builtins_text}" "${builtins_from}" builtins_found)
-	if(builtins_found EQUAL -1)
-		message(FATAL_ERROR "${MODE}: '${builtins_from}' is not in ${BUILTINS} - update this case with the table")
-	endif()
-	string(REPLACE "${builtins_from}" "${builtins_to}" builtins_text "${builtins_text}")
-	set(BUILTINS "${WORK_DIR}/broken.ReflectBuiltins.xxx")
-	file(WRITE "${BUILTINS}" "${builtins_text}")
 else()
 	message(FATAL_ERROR "RunParserToolInputs: unknown MODE '${MODE}'")
 endif()

@@ -182,7 +182,6 @@ function(sw_make_reflection_parser_args OUT_VAR TARGET_NAME)
 	endforeach()
 
 	list(APPEND parser_args "--output" "${ARG_OUTPUT_DIR}")
-	list(APPEND parser_args "--builtins" "${reflect_builtins}")
 
 	list(APPEND parser_args "--module" "${ARG_MODULE}")
 	sw_collect_reflection_target_args(list_target_arg)
@@ -410,7 +409,6 @@ function(sw_add_reflection_step TARGET_NAME)
 		endif()
 	endif()
 
-	set(reflect_builtins "${CMAKE_SOURCE_DIR}/${SW_FILE_REFLECT_BUILTINS}")
 	sw_make_reflection_parser_args(parser_args ${TARGET_NAME})
 
 	# 파서가 런타임에 읽는 설정. 바뀌면 clang 인자/SDK 경로가 달라지므로 재생성해야 함.
@@ -474,7 +472,6 @@ function(sw_add_reflection_step TARGET_NAME)
 		COMMAND "$<TARGET_FILE:ReflectionParser>" "@${reflect_response_file}" "@${reflect_target_file}"
 		DEPFILE "${reflect_depfile}"
 		DEPENDS ${ARG_HEADERS} "${reflect_input_list}" "${reflect_response_file}" "${reflect_target_file}" ReflectionParser "$<TARGET_FILE:ReflectionParser>"
-		"${reflect_builtins}"
 		${parser_configs}
 		COMMENT "[Reflection] Running ReflectionParser for target: ${TARGET_NAME}"
 		VERBATIM
@@ -518,13 +515,12 @@ function(sw_add_reflection_step TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 2) sw_add_reflect_builtins_step — Foundation/Reflection/ReflectBuiltins.xxx → TypeRegistrar .gen.cpp
+# 2) sw_add_reflect_builtins_step — Core/ReflectionSchema/ReflectBuiltins.xxx → TypeRegistrar .gen.cpp
 # Engine 전용. Unity 배치에서 제외
 # ------------------------------------------------------------------------------
 function(sw_add_reflect_builtins_step TARGET_NAME)
 	sw_require_reflection_parser(${TARGET_NAME})
 
-	set(reflect_builtins "${CMAKE_SOURCE_DIR}/${SW_FILE_REFLECT_BUILTINS}")
 	set(out_dir "${CMAKE_BINARY_DIR}/generated/${TARGET_NAME}")
 	set(gen_file "${out_dir}/ReflectBuiltins${SW_EXT_REFLECTION_GEN_CPP}")
 	file(MAKE_DIRECTORY "${out_dir}")
@@ -545,11 +541,10 @@ function(sw_add_reflect_builtins_step TARGET_NAME)
 		OUTPUT "${gen_file}" "${builtin_stamp}"
 		COMMAND ${CMAKE_COMMAND} -E make_directory "${out_dir}"
 		COMMAND "$<TARGET_FILE:ReflectionParser>"
-		"--builtins" "${reflect_builtins}"
 		"--module" "${TARGET_NAME}"
 		"--emit-builtins-gen" "${gen_file}"
 		COMMAND ${CMAKE_COMMAND} -E touch "${builtin_stamp}"
-		DEPENDS ReflectionParser "${reflect_builtins}"
+		DEPENDS ReflectionParser "$<TARGET_FILE:ReflectionParser>"
 		COMMENT "[Reflection] Emitting ReflectBuiltins.gen.cpp for ${TARGET_NAME}"
 		VERBATIM
 	)

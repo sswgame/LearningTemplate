@@ -2,7 +2,7 @@
  * @file ParserSession.h
  * @brief 파서 실행 한 번이 들고 다니는 표 묶음입니다. `main` 이 소유하고 아래로 내려 줍니다.
  *
- * @details 싱글턴으로 두지 않습니다 — 표를 채우는 곳(ReflectBuiltinsLoader)과 읽는 곳(AstVisitor · CodeGenerator · AnnotationLookup)이
+ * @details 싱글턴으로 두지 않습니다 — 표를 채우는 곳(`loadReflectBuiltins`)과 읽는 곳(AstVisitor · CodeGenerator · AnnotationLookup)이
  *          전역을 통해 이어지면 무엇이 언제 채워지는지가 호출 그래프에 드러나지 않습니다. 같은 이유로 `TypeNameMap::normalize` 를
  *          감싸는 자유 함수도 두지 않습니다.
  */
@@ -27,14 +27,14 @@ namespace sw
         bool             _bModuleLocal{ false }; ///< `--module-local`: 대상의 타입이 모듈 경계를 넘지 않아 버스 본문 타입의 내보내기 검사를 하지 않는다(`DeclarationValidator`)
 
         /**
-         * @brief builtins 헤더(`ReflectBuiltins.xxx`)의 등록으로 이름 · 컨테이너 표를 새로 짓습니다(정의는 `TypeMap/ParserSessionBuiltins.cpp`).
-         * @details 이름 표의 떼어 낼 수식어는 읽어 둔 `_config` 에서 받는다. 못 읽으면 false 이고 두 표는 부르기 전 그대로입니다.
+         * @brief 파서에 컴파일된 내장 표(`Core/ReflectionSchema/ReflectBuiltins.xxx`)로 이름 · 컨테이너 표를 새로 짓습니다(정의는 `TypeMap/ParserSessionBuiltins.cpp`).
+         * @details 이름 표의 떼어 낼 수식어는 읽어 둔 `_config` 에서 받는다. 표의 칸 규칙은 파서 빌드가 `static_assert` 로 봐 실행 중에는 실패하지 않는다.
          */
-        [[nodiscard]] bool loadReflectBuiltins( const AbsolutePath& absPath );
+        void loadReflectBuiltins();
         /**
-         * @brief builtins 헤더를 훑어 primitive TypeRegistrar .gen.cpp 를 씁니다.
+         * @brief 내장 표의 TYPE 줄마다 primitive TypeRegistrar 를 담은 .gen.cpp 를 씁니다.
          * @param moduleName 내장 타입이 오르는 런타임 모듈 이름(`--module`)입니다.
          */
-        bool emitReflectBuiltinsGen( const AbsolutePath& builtinsAbsPath, const AbsolutePath& outCppAbsPath, const string_view moduleName ) const;
+        static bool emitReflectBuiltinsGen( const AbsolutePath& outCppAbsPath, const string_view moduleName );
     };
 } // namespace sw
