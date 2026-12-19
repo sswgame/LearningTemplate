@@ -1,12 +1,12 @@
 #include "pch.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -113,27 +113,28 @@ namespace sw
         /** @brief `connect` 의 본문입니다 — 메인 런타임 스레드에서 돈다. */
         StreamConnectionHandle connectOnMainThread( const NetAddress& remote );
 
-        /** @brief 연결 칸 하나입니다. 칸 번호가 핸들의 번호, `_generation` 이 세대입니다(닫힌 칸을 다시 쓰면 오른다). */
+        /** @brief 연결 칸 하나입니다. 칸 번호 · 세대(핸들)는 `_slotTable` 이 맡는다(닫힌 칸을 다시 쓰면 세대가 오른다). */
         struct Slot
         {
-            int32             _socket{ 0 }; ///< Emscripten 소켓 번호(0 = 빈 칸)
-            uint32            _generation{ 0 };
+            int32             _socket{ 0 }; ///< Emscripten 소켓 번호
             NetAddress        _remote{};
             uint8             _bOpen{ SW_FALSE };    ///< onopen 을 받았다
             uint8             _bClosing{ SW_FALSE }; ///< 이쪽이 닫았다 — 닫힘 까닭은 LocalClose
             StreamReceiveHold _receiveHold{};        ///< 위 층이 읽기를 멈춘 동안 받은 바이트
         };
+        /** @brief 연결 표입니다. 모든 호출은 `_mutex` 아래다. */
+        using SlotTable = SlotHandleTable<Slot, SlotTableSync::External, void, StreamConnectionHandle>;
 
-        [[nodiscard]] optional<uint32> findSlotLocked( int32 socket ) const;
-        [[nodiscard]] optional<uint32> findSlotLocked( StreamConnectionHandle handle ) const;
-        /** @brief 칸을 비우고 소켓을 놓습니다. 닫힘을 알릴 까닭을 돌려줍니다. */
-        StreamCloseReason releaseSlotLocked( uint32 slotIndex, bool bWasClean );
+        /** @brief 소켓 번호의 연결 핸들입니다. 없으면 무효 핸들입니다. */
+        [[nodiscard]] StreamConnectionHandle findHandleLocked( int32 socket ) const;
+        /** @brief 칸을 비웁니다. 닫힘을 알릴 까닭을 돌려줍니다. 소켓 지우기는 부르는 쪽이 잠금을 놓은 뒤 한다. */
+        StreamCloseReason releaseSlotLocked( StreamConnectionHandle handle, bool bWasClean );
 
     private:
         IStreamHandler*      _pHandler;
         StreamTransportDesc  _settings;
-        mutable mutex        _mutex; ///< `_listSlot` · `_stats` — 보내기는 아무 스레드에서나 온다
-        vector<Slot>         _listSlot;
+        mutable mutex        _mutex; ///< `_slotTable` · `_stats` — 보내기는 아무 스레드에서나 온다
+        SlotTable            _slotTable;
         StreamTransportStats _stats;
     };
 } // namespace sw
@@ -144,7 +145,7 @@ namespace sw
         : _pHandler{ nullptr }
         , _settings{}
         , _mutex{}
-        , _listSlot{}
+        , _slotTable{}
         , _stats{}
     {
     }
@@ -169,14 +170,14 @@ namespace sw
         vector<EMSCRIPTEN_WEBSOCKET_T> listSocket; // 닫고 지우기는 잠금 밖에서 한다(`send` 의 위임 교착과 같은 까닭)
         {
             ScopedLock<mutex> lock{ _mutex };
-            for ( size_t slotIndex = 0; slotIndex < _listSlot.size(); ++slotIndex )
+            _slotTable.forEachHandle( [&]( StreamConnectionHandle handle, const Slot& slot )
             {
-                Slot& slot = _listSlot[slotIndex];
-                if ( slot._socket == 0 )
-                    continue;
-                listClosed.push_back( StreamConnectionHandle::make( static_cast<uint32>( slotIndex ), slot._generation ) );
+                listClosed.push_back( handle );
                 listSocket.push_back( slot._socket );
-                (void)releaseSlotLocked( static_cast<uint32>( slotIndex ), true );
+            } );
+            for ( const StreamConnectionHandle handle : listClosed )
+            {
+                (void)releaseSlotLocked( handle, true ); // 도는 동안 표를 고치지 않는다(`forEachHandle` 의 계약)
             }
         }
         for ( const EMSCRIPTEN_WEBSOCKET_T socket : listSocket )
@@ -237,17 +238,11 @@ namespace sw
         }
         StreamConnectionHandle handle;
         {
+            Slot slot;
+            slot._socket = socket;
+            slot._remote = remote;
             ScopedLock<mutex> lock{ _mutex };
-            const uint32      slotIndex = findSlotLocked( 0 ).value_or( static_cast<uint32>( _listSlot.size() ) ); // 빈 칸이 없으면 끝에 새 칸
-            if ( slotIndex == _listSlot.size() )
-                _listSlot.push_back( Slot{} );
-            Slot& slot       = _listSlot[slotIndex];
-            slot._socket     = socket;
-            slot._generation = SlotHandle::nextGeneration( slot._generation );
-            slot._remote     = remote;
-            slot._bOpen      = SW_FALSE;
-            slot._bClosing   = SW_FALSE;
-            handle           = StreamConnectionHandle::make( slotIndex, slot._generation );
+            handle = _slotTable.insert( std::move( slot ) );
         }
         // 콜백을 건 뒤에야 이벤트가 온다 — 소켓은 메인 스레드에 있고 이벤트는 이 호출이 돌아간 뒤 브라우저 이벤트 루프에서 온다.
         (void)emscripten_websocket_set_onopen_callback_on_thread( socket, this, &onOpen, EM_CALLBACK_THREAD_CONTEXT_MAIN_RUNTIME_THREAD );
@@ -263,14 +258,13 @@ namespace sw
         // `_mutex` 를 기다리면 서로 기다린다 — 소켓 번호만 잠금 안에서 베끼고 위임 호출은 잠금 밖에서 한다. 그 사이 닫힌 소켓은 호출이 실패해 Closed 다.
         EMSCRIPTEN_WEBSOCKET_T socket = 0;
         {
-            ScopedLock<mutex>      lock{ _mutex };
-            const optional<uint32> slotIndex = findSlotLocked( handle );
-            if ( slotIndex.has_value() == false )
+            ScopedLock<mutex> lock{ _mutex };
+            const Slot*       pSlot = _slotTable.get( handle );
+            if ( pSlot == nullptr )
                 return StreamSendResult::Closed;
-            const Slot& slot = _listSlot[*slotIndex];
-            if ( slot._bOpen == SW_FALSE || slot._bClosing != SW_FALSE )
+            if ( pSlot->_bOpen == SW_FALSE || pSlot->_bClosing != SW_FALSE )
                 return StreamSendResult::Closed; // 열리기 전 보내기는 위 층이 onStreamOpened 를 기다리는 약속이다
-            socket = slot._socket;
+            socket = pSlot->_socket;
         }
         size_t     buffered  = 0;
         const bool bMeasured = emscripten_websocket_get_buffered_amount( socket, &buffered ) == EMSCRIPTEN_RESULT_SUCCESS;
@@ -290,15 +284,12 @@ namespace sw
         (void)mode; // 브라우저 close 는 늘 쌓인 것을 다 보낸 뒤 닫는다(HTML 명세) — 끊기(RST)는 없다
         EMSCRIPTEN_WEBSOCKET_T socket = 0;
         {
-            ScopedLock<mutex>      lock{ _mutex };
-            const optional<uint32> slotIndex = findSlotLocked( handle );
-            if ( slotIndex.has_value() == false )
+            ScopedLock<mutex> lock{ _mutex };
+            Slot* const       pSlot = _slotTable.get( handle );
+            if ( pSlot == nullptr || pSlot->_bClosing != SW_FALSE )
                 return;
-            Slot& slot = _listSlot[*slotIndex];
-            if ( slot._bClosing != SW_FALSE )
-                return;
-            slot._bClosing = SW_TRUE;
-            socket         = slot._socket;
+            pSlot->_bClosing = SW_TRUE;
+            socket           = pSlot->_socket;
         }
         (void)emscripten_websocket_close( socket, WebSocketProtocol::kCloseCodeNormal, "" ); // 잠금 밖 — `send` 와 같은 까닭. 닫힘은 onclose 가 알린다(LocalClose)
     }
@@ -314,10 +305,10 @@ namespace sw
             close( handle, StreamCloseMode::Abort );
             return;
         }
-        ScopedLock<mutex>      lock{ _mutex };
-        const optional<uint32> slotIndex = findSlotLocked( handle );
-        if ( slotIndex.has_value() )
-            _listSlot[*slotIndex]._receiveHold.setPaused( bPaused );
+        ScopedLock<mutex> lock{ _mutex };
+        Slot* const       pSlot = _slotTable.get( handle );
+        if ( pSlot != nullptr )
+            pSlot->_receiveHold.setPaused( bPaused );
     }
 
     int32 WebSocketStreamTransport::pollIO( int32 timeoutMilli )
@@ -331,15 +322,14 @@ namespace sw
         vector<HeldChunk> listReleased;
         {
             ScopedLock<mutex> lock{ _mutex };
-            for ( size_t slotIndex = 0; slotIndex < _listSlot.size(); ++slotIndex )
+            _slotTable.forEachHandle( [&]( StreamConnectionHandle handle, Slot& slot )
             {
-                Slot& slot = _listSlot[slotIndex];
-                if ( slot._socket == 0 || slot._bClosing != SW_FALSE )
-                    continue;
+                if ( slot._bClosing != SW_FALSE )
+                    return;
                 SecretBuffer bytes = slot._receiveHold.takeReleasable();
                 if ( bytes.empty() == false )
-                    listReleased.push_back( HeldChunk{ StreamConnectionHandle::make( static_cast<uint32>( slotIndex ), slot._generation ), std::move( bytes ) } );
-            }
+                    listReleased.push_back( HeldChunk{ handle, std::move( bytes ) } );
+            } );
         }
         for ( const HeldChunk& released : listReleased )
         {
@@ -350,9 +340,9 @@ namespace sw
 
     NetAddress WebSocketStreamTransport::getRemoteAddress( StreamConnectionHandle handle ) const
     {
-        ScopedLock<mutex>      lock{ _mutex };
-        const optional<uint32> slotIndex = findSlotLocked( handle );
-        return slotIndex.has_value() ? _listSlot[*slotIndex]._remote : NetAddress{};
+        ScopedLock<mutex> lock{ _mutex };
+        const Slot* const pSlot = _slotTable.get( handle );
+        return pSlot != nullptr ? pSlot->_remote : NetAddress{};
     }
 
     StreamTransportStats WebSocketStreamTransport::getStats() const
@@ -366,14 +356,13 @@ namespace sw
         StreamConnectionHandle handle;
         NetAddress             remote;
         {
-            ScopedLock<mutex>      lock{ _mutex };
-            const optional<uint32> slotIndex = findSlotLocked( socket );
-            if ( slotIndex.has_value() == false )
+            ScopedLock<mutex> lock{ _mutex };
+            handle            = findHandleLocked( socket );
+            Slot* const pSlot = _slotTable.get( handle );
+            if ( pSlot == nullptr )
                 return;
-            Slot& slot  = _listSlot[*slotIndex];
-            slot._bOpen = SW_TRUE;
-            handle      = StreamConnectionHandle::make( *slotIndex, slot._generation );
-            remote      = slot._remote;
+            pSlot->_bOpen = SW_TRUE;
+            remote        = pSlot->_remote;
             ++_stats._arrTotal[StreamTransportStat::ConnectedCount];
             ++_stats._openCount;
         }
@@ -385,16 +374,15 @@ namespace sw
         StreamConnectionHandle  handle;
         StreamReceiveHoldResult holdResult = StreamReceiveHoldResult::Deliver;
         {
-            ScopedLock<mutex>      lock{ _mutex };
-            const optional<uint32> slotIndex = findSlotLocked( socket );
-            if ( slotIndex.has_value() == false )
+            ScopedLock<mutex> lock{ _mutex };
+            handle            = findHandleLocked( socket );
+            Slot* const pSlot = _slotTable.get( handle );
+            if ( pSlot == nullptr )
                 return;
-            Slot& slot = _listSlot[*slotIndex];
-            handle     = StreamConnectionHandle::make( *slotIndex, slot._generation );
             _stats._arrTotal[StreamTransportStat::ReceivedBytes] += static_cast<uint64>( size );
             ++_stats._arrTotal[StreamTransportStat::ReceiveCallCount];
             if ( bText == false )
-                holdResult = slot._receiveHold.accept( pData, size, _settings._maxHeldReceiveBytes );
+                holdResult = pSlot->_receiveHold.accept( pData, size, _settings._maxHeldReceiveBytes );
         }
         // 수락 쪽은 이진만 보낸다 — 텍스트는 다른 서버다. 멈춘 동안 든 바이트가 상한을 넘으면 느린 소비자다(OS 소켓이면 TCP 윈도우가 상대를 멈췄다).
         if ( bText || holdResult == StreamReceiveHoldResult::Overflow )
@@ -411,36 +399,32 @@ namespace sw
         StreamConnectionHandle handle;
         StreamCloseReason      reason = StreamCloseReason::None;
         {
-            ScopedLock<mutex>      lock{ _mutex };
-            const optional<uint32> slotIndex = findSlotLocked( socket );
-            if ( slotIndex.has_value() == false )
+            ScopedLock<mutex> lock{ _mutex };
+            handle = findHandleLocked( socket );
+            if ( handle.isValid() == false )
                 return; // shutdown 이 이미 알렸다
-            handle = StreamConnectionHandle::make( *slotIndex, _listSlot[*slotIndex]._generation );
-            reason = releaseSlotLocked( *slotIndex, bWasClean );
+            reason = releaseSlotLocked( handle, bWasClean );
         }
         (void)emscripten_websocket_delete( socket );
         _pHandler->onStreamClosed( handle, reason );
     }
 
-    optional<uint32> WebSocketStreamTransport::findSlotLocked( int32 socket ) const
+    StreamConnectionHandle WebSocketStreamTransport::findHandleLocked( int32 socket ) const
     {
-        return VectorUtil::findIndexBy<&Slot::_socket, uint32>( _listSlot, socket );
+        StreamConnectionHandle found;
+        _slotTable.forEachHandle( [&]( StreamConnectionHandle handle, const Slot& slot )
+        {
+            if ( slot._socket == socket )
+                found = handle;
+        } );
+        return found;
     }
 
-    optional<uint32> WebSocketStreamTransport::findSlotLocked( StreamConnectionHandle handle ) const
+    StreamCloseReason WebSocketStreamTransport::releaseSlotLocked( StreamConnectionHandle handle, bool bWasClean )
     {
-        const uint32 slotIndex = handle.index();
-        if ( handle.isValid() == false || slotIndex >= _listSlot.size() )
-            return nullopt;
-        const Slot& slot = _listSlot[slotIndex];
-        if ( slot._socket == 0 || slot._generation != handle.generation() )
-            return nullopt;
-        return slotIndex;
-    }
-
-    StreamCloseReason WebSocketStreamTransport::releaseSlotLocked( uint32 slotIndex, bool bWasClean )
-    {
-        Slot&             slot   = _listSlot[slotIndex];
+        Slot slot;
+        if ( _slotTable.take( handle, slot ) == false )
+            return StreamCloseReason::None;
         StreamCloseReason reason = StreamCloseReason::RemoteClose;
         if ( slot._bOpen == SW_FALSE )
             reason = StreamCloseReason::ConnectFailed; // 열리기 전 닫힘 — 거절 · 주소 · 시한(브라우저는 까닭을 가리지 않는다)
@@ -451,11 +435,7 @@ namespace sw
         if ( slot._bOpen != SW_FALSE )
             --_stats._openCount;
         ++_stats._arrTotal[StreamTransportStat::ClosedCount];
-        slot._socket   = 0; // 소켓 지우기(`emscripten_websocket_delete`)는 부르는 쪽이 잠금을 놓은 뒤 한다 — `send` 의 위임 교착과 같은 까닭
-        slot._bOpen    = SW_FALSE;
-        slot._bClosing = SW_FALSE;
-        slot._receiveHold.clear();
-        return reason;
+        return reason; // 꺼낸 칸의 든 바이트는 `SecretBuffer` 가 지우며 놓는다
     }
 } // namespace sw
 

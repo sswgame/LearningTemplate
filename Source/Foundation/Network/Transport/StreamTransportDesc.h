@@ -26,7 +26,7 @@ namespace sw
 {
     /**
      * @brief 스트림 연결 하나 — 슬롯 번호 + 세대(`SlotHandle` 한 벌)입니다. 세대 0 은 무효. 닫힌 슬롯을 다시 쓰면 세대가 올라 옛 핸들은 아무것도 가리키지 않습니다.
-     * @details 예전에는 같은 모양(번호 · 세대 · packed)을 손으로 다시 짰다. 전송 구현은 칸 표를 `SlotHandleTable`(루프백) 또는 연결마다의 세대(+ `SlotHandle::nextGeneration`)로 든다.
+     * @details 전송 구현은 칸 표를 `SlotHandleTable`(루프백 · 웹) 또는 연결마다의 세대(+ `SlotHandle::nextGeneration`, IOCP · epoll)로 든다.
      */
     using StreamConnectionHandle = SlotHandle;
 } // namespace sw
