@@ -4,13 +4,17 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternGameModeComponent.h"
-#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseMountComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
 namespace sw
 {
@@ -69,9 +73,6 @@ namespace sw
 
     void WesternHorseComponent::onEndPlay()
     {
-        WesternHorseMountComponent* pMount = findSiblingComponent<WesternHorseMountComponent>();
-        if ( pMount != nullptr && pMount->findHorse() == &_horse )
-            pMount->linkHorse( nullptr );
         _bOpened = SW_FALSE;
         _restore.close();
         Component::onEndPlay();
@@ -91,6 +92,7 @@ namespace sw
             }
             (void)_restore.open( *this );
         }
+        ride( context.getDeltaTime().count() );
         _horse.update( context.getDeltaTime(), context.getDeltaTime().count() * _gameHoursPerSecond );
         vector<WesternHorseEvent> listEvent;
         _horse.pollEvents( listEvent );
@@ -106,16 +108,10 @@ namespace sw
         const WesternGameModeComponent* pGameMode = pManager != nullptr ? GameModeComponent::resolve<WesternGameModeComponent>( *pManager, _gameMode ) : nullptr;
         const WesternCatalog*           pCatalog  = pGameMode != nullptr ? pGameMode->findWesternCatalog() : nullptr;
         const ItemCatalog*              pItems    = pGameMode != nullptr ? pGameMode->findItemCatalog() : nullptr;
-        WesternHorseMountComponent*     pMount    = findSiblingComponent<WesternHorseMountComponent>();
         const utf8*                     pName     = getOwnerName().c_str();
         if ( pCatalog == nullptr || pItems == nullptr ) // 둘은 디렉터가 함께 연다
         {
             SW_LOG_ERROR_ID( "WesternHorse.HorseNoWesternCatalog", "[Western] horse '%#' has no western catalog - %#", pName, pGameMode == nullptr ? "Game Mode does not point at a western game mode" : "the game mode did not start" );
-            return false;
-        }
-        if ( pMount == nullptr )
-        {
-            SW_LOG_ERROR_ID( "WesternHorse.HorseNoWesternHorse", "[Western] horse '%#' has no Western Horse Mount on its object", pName );
             return false;
         }
         if ( _horse.initialize( *pCatalog, *pItems, _breed.key(), static_cast<uint32>( _seed ) ) == false )
@@ -123,9 +119,74 @@ namespace sw
             SW_LOG_ERROR_ID( "WesternHorse.HorseBreedNotWestern", "[Western] horse '%#' breed '%#' is not in the western catalog", pName, _breed.c_str() );
             return false;
         }
-        pMount->linkHorse( &_horse );
         _bOpened = SW_TRUE;
         return true;
+    }
+
+    void WesternHorseComponent::ride( float32 deltaTime )
+    {
+        MountMovementComponent* pMovement = findSiblingComponent<MountMovementComponent>();
+        if ( pMovement == nullptr )
+            return;
+        _horse.setRidden( isRidden() );
+        // 유대 능력이 없는 말은 질주하지 않는다.
+        const bool bCanGallop = _gallopAbility.empty() || _horse.hasAbility( _gallopAbility );
+        pMovement->setMaxGait( bCanGallop ? MountGait::Gallop : MountGait::Canter );
+        if ( pMovement->getGait() == MountGait::Gallop )
+        {
+            if ( _horse.gallop( deltaTime ) == false )
+                pMovement->setGallopAllowed( false );
+        }
+        else if ( pMovement->isGallopAllowed() == false && _horse.getStamina().getRatio() >= _resumeGallopRatio )
+        {
+            pMovement->setGallopAllowed( true );
+        }
+    }
+
+    WesternHorseReaction WesternHorseComponent::frighten( float32 amount )
+    {
+        if ( _bOpened == SW_FALSE )
+            return WesternHorseReaction::Calm;
+        const WesternHorseReaction reaction = _horse.frighten( amount );
+        const GameObjectManager*   pManager = findManager();
+        if ( reaction == WesternHorseReaction::Bucked && pManager != nullptr )
+        {
+            pManager->executeOrDeferPostTickOnComponent( *this, []( WesternHorseComponent& component )
+            { component.throwRiders(); } );
+        }
+        return reaction;
+    }
+
+    void WesternHorseComponent::throwRiders()
+    {
+        GameObject*        pOwner   = getOwner();
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager == nullptr )
+            return;
+        // 좌석 레지스트리에서 이 말의 좌석만 고른다. 내리기는 레지스트리를 바꾸지 않지만, 내린 탑승자를 먼저 모은 뒤에 내린다.
+        vector<GameObjectHandle> listRider;
+        for ( const VehicleSeatComponent* pSeat : pManager->getComponentRegistry().getAll<VehicleSeatComponent>() )
+        {
+            const bool bOwnerRiderSeat = pSeat != nullptr && pSeat->getOwner() == pOwner && pSeat->isFree() == false;
+            if ( bOwnerRiderSeat )
+                listRider.push_back( pSeat->getOccupant() );
+        }
+        for ( const GameObjectHandle& rider : listRider )
+        {
+            GameObject*    pRider     = pManager->resolveGameObject( rider );
+            PawnComponent* pRiderPawn = pRider != nullptr ? pRider->getComponent<PawnComponent>() : nullptr;
+            if ( pRiderPawn != nullptr )
+                (void)VehicleSeatComponent::dismount( *pRiderPawn, true );
+        }
+    }
+
+    bool WesternHorseComponent::isRidden() const
+    {
+        const GameObjectManager* pManager = findManager();
+        if ( pManager == nullptr )
+            return false;
+        const VehicleSeatComponent* pSeat = VehicleSeatComponent::findDriverSeat( *pManager, getOwner() );
+        return pSeat != nullptr && pSeat->isFree() == false;
     }
 
     void WesternHorseComponent::serializeState( StateIO& io )

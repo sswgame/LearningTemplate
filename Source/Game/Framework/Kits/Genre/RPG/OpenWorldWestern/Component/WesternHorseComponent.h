@@ -1,6 +1,7 @@
 /**
  * @file WesternHorseComponent.h
- * @brief 말 한 마리의 상태(`WesternHorse` — 스태미나 · 유대 · 겁)를 가지고 같은 오브젝트의 `WesternHorseMountComponent` 에 빌려 주며, 시간을 흘립니다.
+ * @brief 말 한 마리의 상태(`WesternHorse` — 스태미나 · 유대 · 겁)를 가지고 탈것 이동에 잇습니다. 질주는 스태미나(`WesternHorse::gallop`)가 버틸 때만 하고, 유대 능력이 없으면
+ *        질주할 수 없으며, 타는 동안 유대가 쌓이고, 겁이 나서 탄 사람을 떨어뜨리면 강제로 하차합니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -27,19 +28,20 @@ namespace sw
 
     /**
      * @class WesternHorseComponent
-     * @brief 말 오브젝트(폰, `MountMovementComponent`, 좌석, `WesternHorseMountComponent`)에 붙습니다. 품종(`_breed`)은 디렉터(`WesternGameModeComponent`)가 연 서부극 카탈로그의 `<Horse id>` 입니다.
-     * @details 첫 틱에 디렉터(`_gameMode`)의 카탈로그로 말을 열고 같은 오브젝트의 `WesternHorseMountComponent` 에 빌려 준다(`linkHorse`). 디렉터가 판을 열지 못했거나
-     *          품종이 카탈로그에 없거나 탈것 컴포넌트가 없으면 오류를 한 번 남기고 서지 않는다(기본 품종으로 바꾸지 않는다).
-     *          PostUpdate 틱에서 시간을 흘린다 — 탈것 컴포넌트(PostPhysics)가 그 프레임의 질주로 스태미나를 쓴 뒤다. 게임 시간은 실제 초 × `_gameHoursPerSecond` 이다.
+     * @brief 말 오브젝트(폰, `MountMovementComponent`, 좌석)에 붙습니다. 품종(`_breed`)은 디렉터(`WesternGameModeComponent`)가 연 서부극 카탈로그의 `<Horse id>` 입니다.
+     * @details 첫 틱에 디렉터(`_gameMode`)의 카탈로그로 말을 연다. 디렉터가 판을 열지 못했거나 품종이 카탈로그에 없으면 오류를 한 번 남기고 서지 않는다(기본 품종으로 바꾸지 않는다).
+     *          PostUpdate 틱 하나가 탈것을 몬 뒤(`ride`) 시간을 흘린다. 걸음새는 PrePhysics 의 탈것 이동이 이번 프레임에 이미 골랐으므로 그 질주로 스태미나를 쓰고,
+     *          바닥나면 질주를 막았다가 `_resumeGallopRatio` 만큼 돌아오면 푼다(막기 · 풀기는 다음 프레임의 걸음새 고르기가 읽는다). 게임 시간은 실제 초 × `_gameHoursPerSecond` 이다.
+     *          겁은 `frighten` 으로 주며, 반응이 `Bucked` 면 앉은 이를 모두 강제로 내린다(결정 9: 탑승 중 쓰러지거나 말이 떨어뜨리면 강제 하차).
      *          상태는 스냅숏에 싣는다(`writeState` · `readState`, 이 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다). 복원 바이트는 말을 연 뒤에 적용한다.
      */
-    REFLECT( Category = "Western", DisplayName = "Western Horse", Tooltip = "Owns one WesternHorse (stamina, bond, fear), lends it to the Western Horse Mount and runs its time" )
+    REFLECT( Category = "Western", DisplayName = "Western Horse", Tooltip = "Owns one WesternHorse (stamina, bond, fear), ties it to mount movement (gallop on stamina, bond abilities, buck the rider off) and runs its time" )
     class SW_KIT_API WesternHorseComponent : public Component
     {
     public:
         REFLECT_BODY();
 
-        static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 탈것 컴포넌트(PostPhysics)가 이번 프레임 질주로 스태미나를 쓴 뒤에 회복 · 코어 감소를 흘린다.
+        static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 걸음새는 PrePhysics 의 탈것 이동이 고른다. 그 뒤에 질주로 스태미나를 쓰고 회복 · 코어 감소를 흘린다.
 
         static constexpr FormatDesc kStateFormat{ "WWHS" };
 
@@ -60,10 +62,18 @@ namespace sw
         optional<float32> findStaminaRatio() const { return _bOpened == SW_TRUE ? optional<float32>( _horse.getStamina().getRatio() ) : nullopt; }
         /** @brief 먹이를 줍니다(`WesternHorse::feed` — 코어 · 게이지 회복, 유대 경험치). 말을 열지 않았거나 카탈로그에 없는 먹이면 false 입니다. */
         [[nodiscard]] bool feed( const hashed_string& foodID ) { return _bOpened == SW_TRUE && _horse.feed( foodID ); }
+        /** @brief 겁을 줍니다(총소리, 뱀). 반응이 `Bucked` 면 앉은 이를 모두 강제로 내리며, 틱 안이면 틱 뒤에 내립니다. 말을 열지 않았으면 `Calm` 입니다. */
+        WesternHorseReaction frighten( float32 amount );
 
     private:
-        /** @brief 디렉터의 카탈로그로 말을 열고 탈것 컴포넌트에 빌려 줍니다. 열지 못하면 까닭을 오류로 남기고 false 입니다. */
+        /** @brief 디렉터의 카탈로그로 말을 엽니다. 열지 못하면 까닭을 오류로 남기고 false 입니다. */
         [[nodiscard]] bool initializeHorse();
+        /** @brief 같은 오브젝트의 탈것 이동에 탄 사람 · 걸음새 상한 · 질주 허용을 맞추고 이번 프레임 질주로 스태미나를 씁니다. 탈것 이동이 없으면 아무것도 하지 않는다. */
+        void ride( float32 deltaTime );
+        /** @brief 이 말의 좌석에 앉은 이를 모두 강제로 내립니다. */
+        void throwRiders();
+        /** @brief 운전석에 누가 앉아 있는지 반환합니다. */
+        bool isRidden() const;
 
     private:
         PROPERTY( Category = "Horse", DisplayName = "Game Mode", Tooltip = "Object with the western game mode whose catalog has this breed" )
@@ -74,13 +84,17 @@ namespace sw
         int32 _seed{ 1 };
         PROPERTY( Category = "Horse", DisplayName = "Game Hours Per Second", Min = 0.0, Tooltip = "Game time that passes per real second (core drain, brush cooldown)" )
         float32 _gameHoursPerSecond{ 0.0f };
+        PROPERTY( Category = "Western", DisplayName = "Gallop Ability", Tooltip = "Bond ability the horse needs before it can gallop (empty: any horse gallops)" )
+        hashed_string _gallopAbility{};
+        PROPERTY( Category = "Western", DisplayName = "Resume Gallop Ratio", Min = 0.0, Max = 1.0, Tooltip = "Stamina ratio at which a horse that ran out may gallop again" )
+        float32 _resumeGallopRatio{ 0.25f };
 
         PROPERTY( CustomState )
         WesternHorse _horse;
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 말을 열기 전에 받은 상태
         PROPERTY( CustomState )
-        uint8 _bOpened : 1; ///< 말을 열고 탈것 컴포넌트에 빌려 주었다
+        uint8 _bOpened : 1; ///< 말을 열었다
         PROPERTY( Transient )
         uint8                  _bFailed  : 1; ///< 열지 못했다(오류를 남겼다 — 다시 시도하지 않는다)
         [[maybe_unused]] uint8 _reserved : 6;
