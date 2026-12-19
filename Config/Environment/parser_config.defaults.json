@@ -34,11 +34,7 @@
             "struct ",
             "enum "
         ],
-        "name_field_skip_paths": [
-            "/Test/Unit/",
-            "/Test/Framework/"
-        ],
-        "state_declaration_skip_paths": [
+        "check_skip_paths": [
             "/Test/Unit/",
             "/Test/Framework/"
         ]

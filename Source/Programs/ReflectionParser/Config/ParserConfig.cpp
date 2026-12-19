@@ -35,8 +35,7 @@ namespace sw
             constexpr const utf8* kParsingComponentBaseTypes = "component_base_types";
             constexpr const utf8* kParsingSubsystemBaseTypes = "subsystem_base_types";
             constexpr const utf8* kParsingTypeStripPrefixes  = "type_strip_prefixes";
-            constexpr const utf8* kParsingNameFieldSkipPaths = "name_field_skip_paths";
-            constexpr const utf8* kParsingStateSkipPaths     = "state_declaration_skip_paths";
+            constexpr const utf8* kParsingCheckSkipPaths     = "check_skip_paths";
 
             // tuning.*
             constexpr const utf8* kMaxParallelParses         = "max_parallel_parses";
@@ -183,8 +182,7 @@ namespace sw
                 {&ParserConfig::_listComponentBaseType, jsonkey::kParsingComponentBaseTypes,  true},
                 {&ParserConfig::_listSubsystemBaseType, jsonkey::kParsingSubsystemBaseTypes,  true},
                 {  &ParserConfig::_listTypeStripPrefix,  jsonkey::kParsingTypeStripPrefixes,  true},
-                {&ParserConfig::_listNameFieldSkipPath, jsonkey::kParsingNameFieldSkipPaths, false},
-                {    &ParserConfig::_listStateSkipPath,     jsonkey::kParsingStateSkipPaths, false},
+                {    &ParserConfig::_listCheckSkipPath,     jsonkey::kParsingCheckSkipPaths, false},
             };
 
             static void applyParsingSection( ParserConfig& config, const nlohmann::json& jsonSection )
@@ -390,8 +388,7 @@ namespace sw
         , _listComponentBaseType{}
         , _listSubsystemBaseType{}
         , _listTypeStripPrefix{}
-        , _listNameFieldSkipPath{}
-        , _listStateSkipPath{}
+        , _listCheckSkipPath{}
         , _listLoadedFile{}
         , _maxParallelParses{ 0 }
         , _minTranslationUnitsForPch{ 0 }
@@ -506,13 +503,8 @@ namespace sw
         return listArgument;
     }
 
-    bool ParserConfig::isNameFieldCheckSkipped( const string_view headerPath ) const
+    bool ParserConfig::isCheckSkipped( const string_view headerPath ) const
     {
-        return ParserConfigInternal::hasAnyPathPart( headerPath, _listNameFieldSkipPath );
-    }
-
-    bool ParserConfig::isStateDeclarationSkipped( const string_view headerPath ) const
-    {
-        return ParserConfigInternal::hasAnyPathPart( headerPath, _listStateSkipPath );
+        return ParserConfigInternal::hasAnyPathPart( headerPath, _listCheckSkipPath );
     }
 } // namespace sw

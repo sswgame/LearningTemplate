@@ -670,7 +670,7 @@ namespace sw
         // 이름 · 경로 칸의 C++ 문자열 기본값 — 데이터가 그 칸을 안 적으면 맞지 않는 이름이 조용히 쓰인다(판정은 `validatePropertyFlags`). 테스트 형식은 기본값 자체를 시험하므로 보지 않는다.
         CXFile declarationFile = nullptr;
         clang_getExpansionLocation( clang_getCursorLocation( cursor ), &declarationFile, nullptr, nullptr, nullptr );
-        const bool bNameCheckSkipped  = declarationFile != nullptr && session._config.isNameFieldCheckSkipped( CursorReader::takeString( clang_getFileName( declarationFile ) ) );
+        const bool bNameCheckSkipped  = declarationFile != nullptr && session._config.isCheckSkipped( CursorReader::takeString( clang_getFileName( declarationFile ) ) );
         const bool bHasLiteralDefault = bNameCheckSkipped == false && CursorReader::hasStringLiteralDefault( cursor, prop._memberName );
         if ( bHasLiteralDefault && CursorReader::isNameFieldType( clang_getCursorType( cursor ) ) )
             prop._bHasNameLiteralDefault = SW_TRUE;
@@ -987,7 +987,7 @@ namespace sw
         {
             bStateType = bStateType || prop._bRuntimeState == SW_TRUE || prop._bSaveGame == SW_TRUE;
         }
-        const bool bUndeclaredAllowed = bStateType == false || _pSession->_config.isStateDeclarationSkipped( headerPath );
+        const bool bUndeclaredAllowed = bStateType == false || _pSession->_config.isCheckSkipped( headerPath );
         const bool bSerializer        = bStateType && MemberCollectorInternal::hasStateSerializer( recordCursor );
         bool       bValid             = true;
         for ( const CollectedField& field : _listField )
