@@ -33,6 +33,7 @@
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/ScenePreloadList.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubLevelSubsystem.h"
 
@@ -1296,6 +1297,13 @@ namespace sw
             if ( pObject != nullptr )
                 outMap.emplace( fileID, pObject );
         }
+    }
+
+    void Scene::collectPreloadAssetPaths( vector<string>& outListPath ) const
+    {
+        outListPath.clear();
+        if ( _objectManager != nullptr )
+            ScenePreloadList::collect( SceneIterationKey{}, *_objectManager, outListPath );
     }
 
     void Scene::collectSavedIDMap( ObjectSavedIDMap& outMap )

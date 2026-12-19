@@ -354,8 +354,10 @@ namespace sw
         {
             mutex                    _mutex;
             unique_ptr<Scene> _scene SW_GUARDED_BY( _mutex ); ///< 워커가 지은 씬 — 워커가 넣고 게임 스레드가 꺼낸다
-            atomic<bool>             _bReady{ SW_FALSE };
-            atomic<bool>             _bAccepting{ true };
+            /// 쿠킹 목록(`ScenePreloadList`)이 없는 씬에서 워커가 지은 씬으로 모은 미리 읽을 에셋 — 게임 스레드가 나눈 등록 앞에서 꺼내 미리 읽기를 세운다
+            vector<string> _listPreloadAsset SW_GUARDED_BY( _mutex );
+            atomic<bool>                     _bReady{ SW_FALSE };
+            atomic<bool>                     _bAccepting{ true };
             /// 지금 로드의 중단 원천(`dispatchLoad` 가 로드마다 새로 만들고 토큰을 잡 인자로 넘긴다 — 게임 스레드만 만진다). `requestAsyncLoadStop`(종료)과
             /// 다른 경로의 요청이 대기열에 들 때(밀려난 로드) 올린다. `Scene::instantiate` 가 씬 오브젝트마다 읽는다
             StopSource               _stop;
@@ -408,6 +410,10 @@ namespace sw
         void updateChunkWait();
         /** @brief 씬 @p path 의 프리로드 목록으로 세트를 만듭니다(붙들기 포함). 목록이 없거나 비었거나 껐으면 nullptr 입니다. */
         unique_ptr<PreloadJob> createScenePreload( string_view path ) const;
+        /** @brief 경로 @p listAsset 로 세트를 만듭니다(붙들기 포함). 비었으면 nullptr 입니다. 쿠킹 목록과 워커가 모은 목록이 같은 설정으로 선다. */
+        unique_ptr<PreloadJob> createScenePreload( vector<string> listAsset ) const;
+        /** @brief 워커가 모은 목록(`AsyncLoadSlot::_listPreloadAsset`)을 꺼내, 세운 미리 읽기가 없고 대기열이 비었으면 세트를 세우고 첫 요청을 냅니다. */
+        void beginCollectedScenePreload();
         /** @brief 요청한 씬의 프리로드를 시작합니다 — 미리 읽던 씬(`preloadScene`)이면 그 세트를 이어받는다. 목록이 없으면 아무것도 하지 않습니다(`tryGetLoadProgress` 참고). */
         void beginScenePreload( string_view path );
         /** @brief 프리로드 세트를 한 프레임 진행하고, 로드가 끝난 뒤 붙든 프레임이 차면 놓습니다(`updateTransitions` 가 부른다). */
