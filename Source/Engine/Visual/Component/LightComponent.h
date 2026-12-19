@@ -30,9 +30,9 @@ namespace sw
      * @details 언리얼 `ULightComponent` 의 자리입니다. 색 · 세기의 세터 · 등록과 해제 · 위치 · 방향 함수는 여기 하나입니다. 새 종류는 파생
      *          하나(GPU 원소의 자기 칸은 `writeGPULightKindProperties` 재정의) + 셰이더 분기 하나 + 처리 표(`LightKindTable`) 한 줄입니다. 수집(`collectSceneLights`)은 종류를 모릅니다.
      *
-     *          방향 규약. 파생의 기본 방향은 로컬 방향이고, 월드 회전(부모 포함)이 그것을 돌립니다. 회전이 없는 루트 빛은 기본
-     *          방향을 그대로 씁니다. 주의: "로컬 회전이 0 이면 기본 방향, 아니면 전방(+Z)" 처럼 갈라 두면 부모의 회전을 무시하고, 회전이
-     *          임계값을 넘는 순간 방향이 기본 방향에서 +Z 로 튄다.
+     *          방향 규약. 3D 빛은 로컬 앞(+Z)을 비추고(`getLightDirection`), 2D 빛은 로컬 +X 를 쓴다(`computeLightDirection`). 월드 회전(부모 포함)이
+     *          로컬 방향을 돌리고, 회전이 없는 루트 빛은 로컬 방향을 그대로 씁니다. 주의: "로컬 회전이 0 이면 기본 방향, 아니면 전방(+Z)" 처럼 갈라 두면
+     *          부모의 회전을 무시하고, 회전이 임계값을 넘는 순간 방향이 기본 방향에서 +Z 로 튄다.
      *
      *          `REFLECT( Abstract )` 라 만들 수 없고 컴포넌트 팩토리도 없습니다. 색 · 세기 PROPERTY(`_color` · `_intensity`)는 저장된 씬 ·
      *          바이너리 · 기본값이 이름으로 묶입니다.
@@ -93,6 +93,11 @@ namespace sw
 
         /** @brief 이 빛의 월드 위치입니다. */
         float3 getLightPosition() const;
+        /**
+         * @brief 3D 빛이 나아가는 방향(정규화)입니다. 로컬 앞(+Z)을 월드 회전으로 돌린 것이다(카메라와 같은 규약, 언리얼 `ULightComponent::GetDirection`).
+         * @details 방향광 · 스폿은 비추는 방향, 면광원은 빛이 나가는 면의 노멀, 점광은 쿠키 · IES 의 앞 축이다.
+         */
+        float3 getLightDirection() const;
 
         /**
          * @brief 이 빛 하나를 GPU 원소로 씁니다. 공통 칸(색 · 세기 · 종류)은 여기서, 종류마다 다른 칸은 파생의 `writeGPULightKindProperties` 가 채웁니다. 그림자 모양 값이 있는 종류는 그 뒤에 덧칸(`_extra.xy`)을 싣습니다(`findShadowSettings`).
@@ -170,6 +175,11 @@ namespace sw
          * @details 스케일이 0 이라 방향이 사라지면 기본 방향을 그대로 돌려줍니다. 회전에 대해 연속이고 부모를 따릅니다.
          */
         float3 computeLightDirection( const float3& defaultLocalDirection ) const;
+        /**
+         * @brief 로컬 +X 를 월드 회전으로 돌려 빛 방향(`getLightDirection`)과 직각으로 맞춘 축(정규화)입니다. 쿠키 +U · IES 수평각 0° · 면광원 너비 축이 이것이다.
+         * @details 부모 배율이 고르지 않으면 돌린 X 가 빛 방향과 직각이 아닐 수 있어 빛 방향 성분을 뺀다. 둘이 나란하면 빛 방향과 위(+Y)의 외적을 쓴다.
+         */
+        float3 computeLightRightAxis() const;
 
         /**
          * @brief 종류마다 다른 GPU 칸(위치 · 반경 · 방향 · 원뿔)을 씁니다. `writeGPULight` 가 공통 칸을 채운 뒤 부릅니다.

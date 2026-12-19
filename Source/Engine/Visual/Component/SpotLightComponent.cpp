@@ -57,11 +57,6 @@ namespace sw
         onPropertyChanged( hashed_string( "_outerConeAngle" ) );
     }
 
-    float3 SpotLightComponent::getLightDirection() const
-    {
-        return computeLightDirection( float3::Forward );
-    }
-
     void SpotLightComponent::writeGPULightKindProperties( GPULight& outLight ) const
     {
         const float3 position      = getLightPosition();

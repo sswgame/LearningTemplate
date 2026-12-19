@@ -53,18 +53,12 @@ namespace sw
         onPropertyChanged( hashed_string( "_bTwoSided" ) );
     }
 
-    float3 RectLightComponent::getLightDirection() const
-    {
-        return computeLightDirection( float3::Forward );
-    }
-
     void RectLightComponent::writeGPULightKindProperties( GPULight& outLight ) const
     {
-        const float3 position   = getLightPosition();
-        const float3 normal     = getLightDirection();
-        const float3 widthWorld = computeLightDirection( float3::UnitX );
-        // 부모 배율이 고르지 않으면 돌린 X 가 노멀과 직각이 아닐 수 있다. 셰이더는 높이 축을 cross( 노멀, 너비 축 ) 으로 만들므로 여기서 직각으로 맞춘다.
-        const float3  widthAxis  = ( widthWorld - normal * widthWorld.dot( normal ) ).normalizeOr( normal.cross( float3::Up ).normalizeOr( float3::UnitX, MathUtil::kEpsilon ), MathUtil::kEpsilon );
+        const float3 position = getLightPosition();
+        const float3 normal   = getLightDirection();
+        // 셰이더는 높이 축을 cross( 노멀, 너비 축 ) 으로 만들므로 너비 축은 노멀과 직각이어야 한다.
+        const float3  widthAxis  = computeLightRightAxis();
         const float32 halfWidth  = MathUtil::max( _sourceWidth, kMinSourceSize ) * 0.5f;
         const float32 halfHeight = MathUtil::max( _sourceHeight, kMinSourceSize ) * 0.5f;
         // 경계 구는 사각형에서 반경 안의 모든 점을 덮는다 — 라이트 그리드 · 빛 고르기가 점광과 같은 식으로 본다.

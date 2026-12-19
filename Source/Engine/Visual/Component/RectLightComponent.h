@@ -55,9 +55,6 @@ namespace sw
         /** @brief 양면 여부를 설정합니다. */
         void setTwoSided( bool bTwoSided );
 
-        /** @brief 빛이 나가는 면의 노멀(정규화)입니다. 로컬 앞(+Z)을 월드 회전으로 돌린 것이다(스폿과 같은 규약). */
-        float3 getLightDirection() const;
-
     protected:
         /** @brief 중심 · 경계 구 반경 · 노멀 · 너비 축 · 반 크기 · 양면 여부를 씁니다(binding_slots.hlsli 8 절의 SW_LIGHT_TYPE_RECT 배치). LTC 표 자리(`_params.w`)는 모으는 쪽이 채운다. */
         void writeGPULightKindProperties( GPULight& outLight ) const override;
