@@ -58,28 +58,35 @@ namespace sw
                 if ( listConstrained.empty() )
                     return;
                 const vector<float32> listSource = inoutListAmount;
-                for ( uint32 vertex = 0; vertex < inoutListAmount.size(); ++vertex )
+                // 정점마다 제약 정점 전부를 훑는다(정점 × 제약). 정점끼리 독립이라 구간으로 나눠 돌린다. 본문은 부품 · 원본 사본 · 제약 목록을 읽기만 하고 제 구간의 칸에만 쓴다.
+                engine::parallelFor(
+                    static_cast<uint32>( inoutListAmount.size() ), ParallelSchedule::byCost(),
+                    [&part, &listSource, &listConstrained, falloffWidth]( uint32 start, uint32 end, span<float32> outAmount )
                 {
-                    if ( listSource[vertex] > 0.0f )
-                        continue;
-                    const float3& position        = part._listBindPosition[vertex];
-                    uint32        nearest         = listConstrained.front();
-                    float32       nearestDistance = MathUtil::kMaxFloat;
-                    for ( const uint32 constrained : listConstrained )
+                    for ( uint32 vertex = start; vertex < end; ++vertex )
                     {
-                        const float32 distanceSquared = float3::getDistanceSquared( position, part._listBindPosition[constrained] );
-                        if ( distanceSquared < nearestDistance )
+                        if ( listSource[vertex] > 0.0f )
+                            continue;
+                        const float3& position        = part._listBindPosition[vertex];
+                        uint32        nearest         = listConstrained.front();
+                        float32       nearestDistance = MathUtil::kMaxFloat;
+                        for ( const uint32 constrained : listConstrained )
                         {
-                            nearestDistance = distanceSquared;
-                            nearest         = constrained;
+                            const float32 distanceSquared = float3::getDistanceSquared( position, part._listBindPosition[constrained] );
+                            if ( distanceSquared < nearestDistance )
+                            {
+                                nearestDistance = distanceSquared;
+                                nearest         = constrained;
+                            }
                         }
+                        const float3& axis        = part._listFalloffAxis[vertex];
+                        const float3  offset      = position - part._listBindPosition[nearest];
+                        const float32 axialSpan   = axis == float3::Zero ? offset.getLength() : MathUtil::abs( offset.dot( axis ) );
+                        const float32 weight      = CharacterGeometryUtil::computeFalloff( axialSpan / falloffWidth );
+                        outAmount[vertex - start] = listSource[nearest] * weight;
                     }
-                    const float3& axis      = part._listFalloffAxis[vertex];
-                    const float3  offset    = position - part._listBindPosition[nearest];
-                    const float32 axialSpan = axis == float3::Zero ? offset.getLength() : MathUtil::abs( offset.dot( axis ) );
-                    const float32 weight    = CharacterGeometryUtil::computeFalloff( axialSpan / falloffWidth );
-                    inoutListAmount[vertex] = listSource[nearest] * weight;
-                }
+                },
+                    span<float32>( inoutListAmount ) );
             }
         };
 
@@ -161,19 +168,27 @@ namespace sw
 
             static void applySurface( FitSolveState& state, const FitPairContext& pair, float32 strength, float32 margin, float32 search, float32 falloffWidth )
             {
-                const FitPartState&    inner   = state._listPart[pair._innerPart];
-                const SurfaceBVH&      surface = state.getLayerSurface( pair._outerPart );
-                vector<float32>        listAmount( inner._listPosition.size(), 0.0f );
-                vector<GeometryRayHit> listHit;
-                for ( uint32 vertex = 0; vertex < inner._listPosition.size(); ++vertex )
+                const FitPartState& inner       = state._listPart[pair._innerPart];
+                const SurfaceBVH&   surface     = state.getLayerSurface( pair._outerPart );
+                const uint16        outerFilter = static_cast<uint16>( pair._outerPart );
+                vector<float32>     listAmount( inner._listPosition.size(), 0.0f );
+                // 정점마다 광선 하나라 구간으로 나눠 돌린다. 본문은 안쪽 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 · 교차 스크래치에만 쓴다.
+                engine::parallelFor(
+                    static_cast<uint32>( listAmount.size() ), ParallelSchedule::byCost(),
+                    [&inner, &surface, outerFilter, search, margin]( uint32 start, uint32 end, span<float32> outAmount )
                 {
-                    // 안쪽(법선 반대)으로 쏴서 바깥 부품을 지나는 가장 깊은 면이 바깥 겹의 안면이다. 그보다 안으로 당긴다.
-                    const float3 inward = -inner._listNormal[vertex];
-                    surface.collectHits( inner._listPosition[vertex], inward, search, listHit, static_cast<uint16>( pair._outerPart ) );
-                    if ( listHit.empty() )
-                        continue;
-                    listAmount[vertex] = listHit.back()._distance + margin;
-                }
+                    vector<SlotHandle>     listScratch;
+                    vector<GeometryRayHit> listHit;
+                    for ( uint32 vertex = start; vertex < end; ++vertex )
+                    {
+                        // 안쪽(법선 반대)으로 쏴서 바깥 부품을 지나는 가장 깊은 면이 바깥 겹의 안면이다. 그보다 안으로 당긴다.
+                        const float3 inward = -inner._listNormal[vertex];
+                        surface.collectHits( inner._listPosition[vertex], inward, search, listScratch, listHit, outerFilter );
+                        if ( listHit.empty() == false )
+                            outAmount[vertex - start] = listHit.back()._distance + margin;
+                    }
+                },
+                    span<float32>( listAmount ) );
                 FitOperatorInternal::spreadWithFalloff( inner, falloffWidth, listAmount );
                 for ( uint32 vertex = 0; vertex < listAmount.size(); ++vertex )
                 {

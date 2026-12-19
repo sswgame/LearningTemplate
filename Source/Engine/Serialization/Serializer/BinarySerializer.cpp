@@ -559,7 +559,6 @@ namespace sw
                 ++propCount;
             return ReflectVisitFlow::Continue;
         } );
-        outListBuffer.reserve( outListBuffer.size() + sizeof( uint32 ) + static_cast<size_t>( propCount ) * 32 );
         SW_ASSERT( propCount <= BinarySerializerInternal::kTaggedCountMask );
         // 머리의 위 8비트가 버전이다(`kTaggedVersionShift` 설명 참고). 읽는 쪽이 이 스트림의 enum 을 이름으로 읽을지 값으로 읽을지 여기서 안다.
         const uint32 versionByte = static_cast<uint32>( kCurrentBinaryWireVersion ) | BinarySerializerInternal::kVersionedBit | ( bSchemaLayout ? BinarySerializerInternal::kSchemaLayoutBit : 0u );

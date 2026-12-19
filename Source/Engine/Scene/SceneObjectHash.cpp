@@ -300,7 +300,6 @@ namespace sw
 
     void SceneObjectHash::appendDigest( const vector<SceneObjectHash>& listObject, vector<uint8>& outBytes )
     {
-        outBytes.reserve( outBytes.size() + listObject.size() * kDigestEntryBytes );
         for ( const SceneObjectHash& object : listObject )
         {
             ByteOrderCodec::appendUint32( outBytes, SceneStateHashInternal::hashDigestName( object._name ) );

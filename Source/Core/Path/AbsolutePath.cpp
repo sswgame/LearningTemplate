@@ -141,13 +141,14 @@ namespace sw
         if ( _path.empty() || relative.find( '\0' ) != string_view::npos )
             return {};
         const size_t rootLength = PathRules::getRootLength( _path );
-        string       joined     = _path;
+        string       joined;
+        joined.reserve( _path.size() + 1 + relative.size() ); // 사본을 뜬 뒤 다시 키우지 않게 총량을 먼저 잡는다
+        joined.append( _path );
         while ( joined.size() > rootLength && joined.back() == '/' )
         {
             joined.pop_back();
         }
         const size_t floorLength = joined.size(); // `..` 는 이 길이 밑으로 내려가지 못한다(상위 탈출)
-        joined.reserve( joined.size() + 1 + relative.size() );
         return appendCollapsedSegments( joined, floorLength, relative ) ? joined : string{};
     }
 

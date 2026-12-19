@@ -285,6 +285,31 @@ SW_TEST_CASE( ByteStreamTest, WriteBytesWithoutDataFails )
 }
 
 /**
+ * @brief [ByteStreamTest] 앞 내용이 있는 버퍼에 `reserve` 를 되풀이해도 용량이 꼭 맞게가 아니라 두 배 이상으로 늘어 재할당이 로그 횟수로 끝나는지 검증
+ */
+SW_TEST_CASE( ByteStreamTest, ReserveOnFilledBufferGrowsGeometrically )
+{
+    vector<uint8> bytes;
+    ByteWriter    writer{ bytes };
+    writer.reserve( 64 );
+    SW_EXPECT_TRUE( bytes.capacity() >= size_t( 64 ) );
+    uint32 growCount = 0;
+    for ( uint32 index = 0; index < 1000; ++index )
+    {
+        const size_t capacityBefore = bytes.capacity();
+        writer.reserve( 4 );
+        writer.writeUint32( index );
+        if ( bytes.capacity() != capacityBefore )
+        {
+            ++growCount;
+            SW_EXPECT_TRUE( bytes.capacity() >= capacityBefore * 2 );
+        }
+    }
+    SW_EXPECT_EQUAL( size_t( 4000 ), bytes.size() );
+    SW_EXPECT_TRUE( growCount <= 8u ); // 64 → 4000 바이트는 두 배씩 여섯 번이다. 꼭 맞게 잡으면 천 번이다
+}
+
+/**
  * @brief [ByteStreamTest] 끝 검사 `finish()` 는 끈적한 실패 하나로 판정한다 — 끝까지 읽으면 성공, 남은 바이트 · 지난 실패(읽기 부족 · markFailed)는 오류이고 뒤 읽기가 실패를 지우지 않는다
  */
 SW_TEST_CASE( ByteStreamTest, FinishReportsStickyFailureAndTrailingBytes )

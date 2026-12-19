@@ -189,8 +189,8 @@ namespace sw
             _bStartTagOpen = SW_FALSE;
             return;
         }
-        // 이름은 버퍼 안의 위치로 기억했다. 자기 버퍼에서 덧붙이므로 먼저 자리를 잡아 덧붙이는 동안 버퍼가 옮겨지지 않게 한다.
-        _pString->reserve( _pString->size() + element._nameSize + 3 );
+        // 이름은 버퍼 안의 위치로 기억했다. 자기 버퍼에서 덧붙여도 `append` 가 겹친 글을 먼저 떠서 옮긴다(std 와 같은 계약).
+        // 여기서 `size() + n` 으로 꼭 맞게 잡으면 닫는 태그마다 버퍼를 통째로 옮겨 제곱이 된다.
         append( "</" );
         append( string_view{ _pString->data() + element._nameOffset, element._nameSize } );
         append( ">" );

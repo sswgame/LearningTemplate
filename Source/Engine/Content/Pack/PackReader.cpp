@@ -340,7 +340,6 @@ namespace sw
     void PackReader::collectAllEntryPaths( vector<string>& outListPath ) const
     {
         ScopedLock<mutex> lock{ _fileMutex };
-        outListPath.reserve( outListPath.size() + _listEntry.size() );
         for ( EntryIndex entryIndex = 0; entryIndex < _listEntry.size(); ++entryIndex )
         {
             outListPath.emplace_back( getEntryPath( entryIndex ) );
@@ -350,7 +349,6 @@ namespace sw
     void PackReader::collectPathHashes( vector<uint64>& outListPathHash ) const
     {
         ScopedLock<mutex> lock{ _fileMutex };
-        outListPathHash.reserve( outListPathHash.size() + _listEntry.size() );
         for ( const PackFileEntryOnDisk& entry : _listEntry )
         {
             outListPathHash.push_back( entry._pathHash );

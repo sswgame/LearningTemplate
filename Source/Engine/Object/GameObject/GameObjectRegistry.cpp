@@ -763,8 +763,8 @@ namespace sw
             UniqueLock<shared_mutex> lock{ _mutex };
             if ( _listPendingAdd.empty() )
                 return;
+            // 본 목록에 꼭 맞게 잡지 않는다 — 스폰이 있는 프레임마다 목록 전체를 옮기게 된다. push_back 의 두 배 늘리기에 맡긴다.
             firstNewIndex = _listGameObject.size();
-            _listGameObject.reserve( firstNewIndex + _listPendingAdd.size() );
             for ( GameObject* pTarget : _listPendingAdd )
             {
                 if ( pTarget != nullptr )

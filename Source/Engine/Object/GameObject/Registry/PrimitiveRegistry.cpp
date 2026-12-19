@@ -65,8 +65,9 @@ namespace sw
         _listPrimitiveSerial.resize( newCount, 0u );
         // 아래에서 더티 비트를 버린다 — 버린 표시를 잃지 않게 모든 칸이 바뀐 것으로 친다(늘리기는 두 배씩이라 드물다).
         _listMeshChangeGeneration.assign( newCount, ++_meshChangeGeneration );
-        // 스택이라 끝에서 꺼낸다 — 작은 번호부터 쓰이게 큰 번호를 먼저 넣는다.
-        _listFreePrimitiveSlot.reserve( _listFreePrimitiveSlot.size() + ( newCount - oldCount ) );
+        // 스택이라 끝에서 꺼낸다 — 작은 번호부터 쓰이게 큰 번호를 먼저 넣는다. 빈 스택일 때만 부르므로(`add`) 새 칸 수가 곧 총량이다.
+        SW_ASSERT( _listFreePrimitiveSlot.empty() );
+        _listFreePrimitiveSlot.reserve( newCount - oldCount );
         for ( uint32 slot = newCount; slot > oldCount; --slot )
         {
             _listFreePrimitiveSlot.push_back( slot - 1 );

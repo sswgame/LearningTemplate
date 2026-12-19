@@ -138,6 +138,44 @@ SW_TEST_CASE( SceneNavigationBakeTest, StaleCookedNavMeshIsRefusedInCookedConten
 }
 
 /**
+ * @brief [SceneNavigationBakeTest] 전체 입력 해시를 견줄 항목이 있을 때만 재도록 옮긴 뒤에도(`installCooked`) 설정은 맞고 씬 입력만 다른 쿠킹본을
+ *        쿠킹 실행은 거절하고 소스 실행은 굽는다
+ */
+SW_TEST_CASE( SceneNavigationBakeTest, CookedNavMeshWithOtherInputIsRefusedInCookedContent )
+{
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.CookedNavmeshRefused" );
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.CookedNavmeshBakedAtRuntime" );
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
+    const hashed_string   agentName = settings._listAgentType[0]._name;
+    NavMeshAssetEntry     staleEntry;
+    staleEntry._agentType    = agentName;
+    staleEntry._settingsHash = NavMeshSettings::computeAgentTypeHash( settings._listAgentType[0] );
+    staleEntry._inputHash    = 1u; // 바닥 기하의 해시가 아니다
+    shared_ptr<NavMeshAsset> pStale = make_shared<NavMeshAsset>();
+    pStale->setEntry( staleEntry );
+    PackManager* pPacks = engine::findSubsystem<PackManager>();
+    SW_REQUIRE_NOT_NULL( pPacks );
+
+    for ( const ContentSource source : { ContentSource::Cooked, ContentSource::Source } )
+    {
+        Scene scene{ "NavBake" };
+        SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
+        GameObjectManager&        objects    = *scene.getObjectManager();
+        SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+        FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
+        const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+        navigation.setSettings( settings );
+        navigation.setCookedAsset( pStale );
+        const test::ScopedContentSource contentSource{ *pPacks, source };
+        const INavMesh*                 pNavMesh = navigation.ensureNavMesh( agentName );
+        if ( source == ContentSource::Cooked )
+            SW_EXPECT_NULL( pNavMesh );
+        else
+            SW_EXPECT_NOT_NULL( pNavMesh );
+    }
+}
+
+/**
  * @brief [SceneNavigationBakeTest] 결함: 표면이 없는 씬을 소스 실행은 모은 기하 전체로 굽고 쿠킹 실행은 내비 없이 두어, 같은 씬이 실행마다 다르게 걸었다
  *        — 두 실행 모두 표면이 맡지 않는 종류는 내비메시가 없고 경고를 남긴다(언리얼 NavMeshBoundsVolume)
  */

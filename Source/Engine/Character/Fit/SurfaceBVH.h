@@ -46,8 +46,8 @@ namespace sw
         /** @brief `findNearestHit` 와 같되 후보를 @p inoutListScratch 에 받습니다. 상태를 바꾸지 않아 스크래치만 다르면 여러 스레드가 함께 묻습니다. 없으면 비었습니다. */
         [[nodiscard]] optional<GeometryRayHit> findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
                                                                uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
-        /** @brief 모든 교차를 거리 순으로 채웁니다(비우고 채움). */
-        void collectHits( const float3& origin, const float3& direction, float32 maxDistance, vector<GeometryRayHit>& outListHit,
+        /** @brief 모든 교차를 거리 순으로 채웁니다(비우고 채움). 후보는 @p inoutListScratch 에 받아 스크래치만 다르면 여러 스레드가 함께 묻습니다. */
+        void collectHits( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch, vector<GeometryRayHit>& outListHit,
                           uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
         /** @brief @p maxDistance 안에서 가장 가까운 표면 점을 찾습니다. */
         [[nodiscard]] bool findClosestPoint( const float3& point, float32 maxDistance, GeometryClosestPoint& outClosest,

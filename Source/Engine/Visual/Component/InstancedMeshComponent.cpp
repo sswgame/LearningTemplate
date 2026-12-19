@@ -134,7 +134,6 @@ namespace sw
     void InstancedMeshComponent::collectDrawnTransforms( vector<float4x4>& inoutListWorld ) const
     {
         const float4x4 world = getWorldMatrix();
-        inoutListWorld.reserve( inoutListWorld.size() + _listInstance.size() );
         for ( const InstancedMeshTransform& transform : _listInstance )
         {
             inoutListWorld.push_back( makeLocalMatrix( transform ) * world );

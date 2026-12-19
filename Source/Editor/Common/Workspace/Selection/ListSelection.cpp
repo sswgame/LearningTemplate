@@ -205,7 +205,6 @@ namespace sw::editor
             return;
         const int32 first = getRangeFirst();
         const int32 last  = getRangeLast();
-        _listIndex.reserve( _listIndex.size() + static_cast<size_t>( last - first + 1 ) );
         for ( int32 index = first; index <= last; ++index )
         {
             _listIndex.push_back( index );

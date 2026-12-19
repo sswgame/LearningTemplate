@@ -333,7 +333,6 @@ namespace sw
         }
         vector<PhysicsBodyHandle> listCreated;
         createValidBodies( span<const BodyDesc>{ listValidDesc.data(), listValidDesc.size() }, listCreated );
-        outListBody.reserve( outListBody.size() + listDesc.size() );
         size_t createdIndex = 0;
         for ( const uint8 bValid : listValid )
         {

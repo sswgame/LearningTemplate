@@ -942,7 +942,6 @@ namespace sw
         // 넓은 단계 트리를 한 번에 고치려고, 움직이는 것과 정적인 것을 따로 모아 배치로 넣는다.
         vector<JPH::BodyID> listMovingID;
         vector<JPH::BodyID> listStaticID;
-        outListBody.reserve( outListBody.size() + listDesc.size() );
         for ( const PhysicsBodyDesc3D& desc : listDesc )
         {
             const PhysicsBodyHandle handle  = createBodyUnadded( desc );
@@ -3105,7 +3104,6 @@ namespace sw
         JPH::AllHitCollisionCollector<JPH::CastRayCollector> collector;
         _system.GetNarrowPhaseQuery().CastRay( ray, settings, collector, JPH::BroadPhaseLayerFilter{}, filters._layer, filters._body );
         const size_t firstIndex = outListHit.size();
-        outListHit.reserve( firstIndex + collector.mHits.size() );
         for ( const JPH::RayCastResult& hit : collector.mHits )
         {
             PhysicsCastHit3D result;
@@ -3129,7 +3127,6 @@ namespace sw
         JPH::AllHitCollisionCollector<JPH::CastShapeCollector> collector;
         _system.GetNarrowPhaseQuery().CastShape( cast, settings, JPH::RVec3::sZero(), collector, JPH::BroadPhaseLayerFilter{}, filters._layer, filters._body );
         const size_t firstIndex = outListHit.size();
-        outListHit.reserve( firstIndex + collector.mHits.size() );
         for ( const JPH::ShapeCastResult& hit : collector.mHits )
         {
             PhysicsCastHit3D result;
@@ -3202,7 +3199,6 @@ namespace sw
                                                     JPH::BroadPhaseLayerFilter{}, filters._layer, filters._body );
         // 같은 바디의 여러 서브 셰이프가 따로 잡힌다. 출력 끝에 바로 붙이고 그 구간만 바디 순으로 정렬해 한 번씩 남긴다(임시 버퍼를 할당하지 않는다).
         const size_t firstIndex = outListBody.size();
-        outListBody.reserve( firstIndex + collector.mHits.size() );
         for ( const JPH::CollideShapeResult& hit : collector.mHits )
         {
             const PhysicsBodyHandle body = findHandle( hit.mBodyID2 );
