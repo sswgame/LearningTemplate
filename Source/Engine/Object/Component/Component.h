@@ -139,14 +139,14 @@ namespace sw
     };
 
     /**
-     * @struct SubTickInfo
+     * @struct SubTickRecord
      * @brief 컴포넌트에 등록된 서브틱 하나의 메타데이터와 선행 조건 정보입니다.
      * @details 활성 플래그는 둘이다. `_bActive` 는 틱 레지스트리가 읽는 값이라 틱 중이면 틱이 끝난 뒤에 바뀐다.
      *          `_bRunnable` 은 실행 직전에 보는 값이라 틱 중에도 바로 바뀐다. 다른 워커가 쓰므로 원자값이다.
      *          틱 동안 목록의 구조는 바뀌지 않으므로(구조 변경은 미룬다) 원소를 가리키는 포인터를 써도 된다.
      *          서브틱 1~63 은 컴포넌트의 원자 마스크가 같은 일을 O(1) 로 처리한다. `_bRunnable` 은 64 번부터의 원본이다.
      */
-    struct SubTickInfo
+    struct SubTickRecord
     {
         uint32                      _subTickID;
         Duration                    _interval; ///< 주기. 0 이면 매 프레임
@@ -157,7 +157,7 @@ namespace sw
         reflected_atomic<uint8>     _bRunnable; ///< 목록 재배치 · 복사가 값만 옮긴다(복사되는 원자 값)
         vector<SubTickPrerequisite> _listPrerequisite;
 
-        SubTickInfo()
+        SubTickRecord()
             : _subTickID{ 0 }
             , _interval{}
             , _group{ TickGroup::DuringPhysics }
@@ -614,7 +614,7 @@ namespace sw
          *          부른 순서대로 처리하므로 이어서 부른 선행 조건 추가도 등록 뒤에 실행된다). 목록은 이 컴포넌트를 틱하는 워커가 읽는데(64 번부터의 활성 여부,
          *          자기 틱 안의 등록과 해제), 다른 오브젝트의 틱이 목록을 늘리면 벡터가 다시 할당되어 그 워커가 해제된 메모리를 읽는다. 두 워커가 같은 컴포넌트에
          *          등록하면 `push_back` 이 겹친다(형제 함수인 `setCanEverTick` 도 같은 이유로 미룬다). 미루더라도 핸들은 바로 반환한다.
-         *          실행 여부(서브틱 1~63 은 원자 마스크, 64 번부터는 `SubTickInfo::_bRunnable`)는 틱 중에 바꿀 수 있도록 원자값이다. 해제하거나 끄면 이 값을 바로
+         *          실행 여부(서브틱 1~63 은 원자 마스크, 64 번부터는 `SubTickRecord::_bRunnable`)는 틱 중에 바꿀 수 있도록 원자값이다. 해제하거나 끄면 이 값을 바로
          *          내려서, 이번 틱의 남은 항목이 곧바로 건너뛴다.
          */
         SubTickHandle registerSubTick( TickGroup group, uint32 subTickID, TickPhase phase = TickPhase::Normal, uint8 priority = 0, Duration interval = Duration::zero() );
@@ -681,7 +681,7 @@ namespace sw
          * @details 틱 레지스트리가 항목의 선행 조건을 찾을 때 쓴다. 틱 중에는 목록 모양이 얼어 있다(구조 변경은 미룬다).
          */
         const vector<SubTickPrerequisite>* findTickPrerequisites( uint32 subTickID ) const;
-        /** @brief 등록된 서브틱마다 @p func( const SubTickInfo& ) 를 부릅니다. 주 틱 선행 조건 칸(id 0)은 틱 항목이 아니라서 건너뜁니다. */
+        /** @brief 등록된 서브틱마다 @p func( const SubTickRecord& ) 를 부릅니다. 주 틱 선행 조건 칸(id 0)은 틱 항목이 아니라서 건너뜁니다. */
         template <typename TFunc>
         void forEachSubTick( TFunc&& func ) const
         {
@@ -765,7 +765,7 @@ namespace sw
         PROPERTY( Transient )
         uint32 _poolEntrySlot;
         PROPERTY( Transient )
-        vector<SubTickInfo> _listSubTick; ///< 등록된 서브틱 목록. 맨 앞의 id 0 칸은 주 틱 선행 조건만 든다(`addTickPrerequisite`)
+        vector<SubTickRecord> _listSubTick; ///< 등록된 서브틱 목록. 맨 앞의 id 0 칸은 주 틱 선행 조건만 든다(`addTickPrerequisite`)
         PROPERTY( Transient )
         Duration _tickInterval; ///< 주 틱의 주기다. 붙을 때 형식의 `kTickInterval` 을 한 번 적는다(`GameObject::attachCreatedComponent`)
     };

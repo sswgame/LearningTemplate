@@ -27,7 +27,7 @@ namespace sw
         }
     } // namespace
 
-    void TestbedDrawDemoProxy::collectDrawElements( ExtensionDrawCollector& out, [[maybe_unused]] const ExtensionFrameInfo& frame ) const
+    void TestbedDrawDemoProxy::collectDrawElements( ExtensionDrawCollector& out, [[maybe_unused]] const ExtensionFrameContext& frame ) const
     {
         for ( const ExtensionDrawElement& element : _listElement )
         {

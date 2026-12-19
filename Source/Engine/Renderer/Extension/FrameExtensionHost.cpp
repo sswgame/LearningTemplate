@@ -84,7 +84,7 @@ namespace sw
         // (언리얼 SceneViewExtension 의 IsActiveThisFrame). 선언한 파이프라인에서 목록에 빠진 셰이더는 아래 2) 가 오류로 알린다(쿠킹되지 않는다).
         if ( _pipeline.getDesc()._listExtensionShader.empty() )
             return false;
-        const ExtensionFrameInfo      frameInfo{ outputWidth, outputHeight };
+        const ExtensionFrameContext   frameInfo{ outputWidth, outputHeight };
         const ExtensionPassBuilder    builder = registry.copyDeclarations(); // 등록 때 받은 선언이다 — 프레임마다 바뀌는 것은 실행 콜백과 프록시 요소뿐이다
         ExtensionDrawCollector        collector;
         vector<IExtensionSceneProxy*> listProxy;

@@ -22,7 +22,7 @@ namespace sw
     {
     public:
         void setElements( const vector<ExtensionDrawElement>& listElement ) { _listElement = listElement; }
-        void collectDrawElements( ExtensionDrawCollector& out, const ExtensionFrameInfo& frame ) const override;
+        void collectDrawElements( ExtensionDrawCollector& out, const ExtensionFrameContext& frame ) const override;
 
     private:
         vector<ExtensionDrawElement> _listElement;

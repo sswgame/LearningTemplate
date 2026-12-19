@@ -131,16 +131,16 @@ namespace sw
         outListOrder.clear();
         outLatestBuild = string( installedBuild );
         // 시작 빌드마다 (마지막 패치 번호, 패치 수)를 한 번 색인한다 — 걸음마다 목록 전체를 훑으면 쌓인 패치 수의 제곱이다.
-        struct StartInfo
+        struct StartRecord
         {
             size_t _lastIndex{ 0 };
             int32  _count{ 0 };
         };
-        unordered_map<string, StartInfo> mapStart;
+        unordered_map<string, StartRecord> mapStart;
         for ( size_t manifestIndex = 0; manifestIndex < listManifest.size(); ++manifestIndex )
         {
-            StartInfo& start = mapStart[listManifest[manifestIndex]._fromBuild];
-            start._lastIndex = manifestIndex;
+            StartRecord& start = mapStart[listManifest[manifestIndex]._fromBuild];
+            start._lastIndex   = manifestIndex;
             ++start._count;
         }
         while ( true )

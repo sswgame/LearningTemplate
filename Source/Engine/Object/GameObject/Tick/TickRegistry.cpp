@@ -170,7 +170,7 @@ namespace sw
                     prerequisiteCount += mainPrerequisiteCount;
                 }
             }
-            pComp->forEachSubTick( [&listItem, &prerequisiteCount, pComp]( const SubTickInfo& subTick )
+            pComp->forEachSubTick( [&listItem, &prerequisiteCount, pComp]( const SubTickRecord& subTick )
             {
                 if ( subTick._bActive != SW_TRUE )
                     return;
