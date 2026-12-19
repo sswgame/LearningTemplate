@@ -13,7 +13,6 @@
 #include "Engine/Behavior/ConditionRegistry.h"
 #include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
-#include "Engine/Serialization/Serializer/SerializeContext.h"
 
 namespace sw
 {
@@ -128,32 +127,24 @@ namespace sw
 
 namespace sw
 {
-    void AssetTagName::registerSerializeHandler( SerializeContext& context )
+    bool AssetTagName::assign( string_view text )
     {
-        // 빈 글은 칸을 비운다. 필수 칸이면 그 구조체의 읽기가 오류로 알린다(`DataPath` 와 같다).
-        context.registerTextHandler(
-            hashed_string( kTypeName ),
-            []( const void* pPointer )
-        { return static_cast<const AssetTagName*>( pPointer )->getTag(); },
-            []( void* pPointer, string_view stringView )
+        const string_view trimmed = StringUtil::trim( text );
+        if ( trimmed.empty() )
         {
-            const string_view text = StringUtil::trim( stringView );
-            if ( text.empty() )
-            {
-                *static_cast<AssetTagName*>( pPointer ) = AssetTagName{};
-                return true;
-            }
-            expected<AssetTagName> tag = AssetTags::resolveTag( text );
-            if ( tag.has_value() == false )
-            {
-                vector<string> listAxis;
-                AssetTags::collectAxisNames( listAxis );
-                SW_LOG_ERROR_ID( "AssetTags.InvalidTag", "'%#' 는 에셋 태그(축.값)가 아니다: %# (축: %#)", text, tag.error(), StringUtil::join( listAxis, ", " ).c_str() );
-                return false;
-            }
-            *static_cast<AssetTagName*>( pPointer ) = std::move( *tag );
+            *this = AssetTagName{};
             return true;
-        } );
+        }
+        expected<AssetTagName> tag = AssetTags::resolveTag( trimmed );
+        if ( tag.has_value() == false )
+        {
+            vector<string> listAxis;
+            AssetTags::collectAxisNames( listAxis );
+            SW_LOG_ERROR_ID( "AssetTags.InvalidTag", "'%#' 는 에셋 태그(축.값)가 아니다: %# (축: %#)", trimmed, tag.error(), StringUtil::join( listAxis, ", " ).c_str() );
+            return false;
+        }
+        *this = std::move( *tag );
+        return true;
     }
 } // namespace sw
 

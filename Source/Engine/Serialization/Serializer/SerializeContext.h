@@ -81,6 +81,19 @@ namespace sw
         void registerBinaryHandler( hashed_string typeName, BinaryWriteFn writeFn, BinaryReadFn readFn );
         /** @brief 텍스트 읽기/쓰기 커스텀 핸들러를 등록합니다. */
         void registerTextHandler( hashed_string typeName, TextWriteFn writeFn, TextReadFn readFn );
+        /**
+         * @brief 저장 글 하나로 읽고 쓰는 값 형식 @p T 의 텍스트 핸들러를 `T::kTypeName` 으로 등록합니다. 쓰기는 `T::toText`, 읽기는 `bool T::assign( string_view )` 다.
+         * @details 에셋 참조 · 데이터 경로 · 카탈로그 키 · 에셋 태그가 쓴다. 상태 코덱(`StateIO::textValue`)도 같은 두 함수라 데이터 글과 상태 글이 갈리지 않는다.
+         */
+        template <typename T>
+        void registerTextValue()
+        {
+            registerTextHandler(
+                hashed_string( T::kTypeName ), []( const void* pValuePointer )
+            { return static_cast<const T*>( pValuePointer )->toText(); },
+                []( void* pValuePointer, string_view valueString )
+            { return static_cast<T*>( pValuePointer )->assign( valueString ); } );
+        }
 
         /**
          * @brief 바이너리 엄격 읽기가 타입에 없는 이름의 필드를 건너뛰고 계속할지 설정합니다. 켜면 (타입, 이름)마다 한 번 경고하고, 끄면(기본) 읽기가 실패합니다.

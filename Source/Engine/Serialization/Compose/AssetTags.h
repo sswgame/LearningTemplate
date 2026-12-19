@@ -116,11 +116,14 @@ namespace sw
         /** @brief 태그의 축입니다. 빈 칸이면 nullptr 이다. */
         const AssetTagAxis* getAxis() const { return _pAxis; }
 
-        /** @brief 글 처리기를 둡니다(`SerializeContext` 기본 표). 읽기는 `AssetTags::resolveTag` 로 풀고, 틀리면 까닭을 오류 로그(`AssetTags.InvalidTag`)로 남기고 실패한다. */
-        static void registerSerializeHandler( SerializeContext& context );
-
     private:
-        friend class AssetTags; ///< 값은 축 표를 보는 `resolveTag` 만 짓는다
+        friend class AssetTags;        ///< 값은 축 표를 보는 `resolveTag` 만 짓는다
+        friend class SerializeContext; ///< 글 처리기(`registerTextValue`)가 `toText` · `assign` 으로 읽고 쓴다
+
+        /** @brief 저장 글(`축.값`)입니다. */
+        [[nodiscard]] string toText() const { return _tag; }
+        /** @brief 저장 글을 `AssetTags::resolveTag` 로 풀어 넣습니다. 빈 글은 칸을 비운다 — 필수 칸이면 그 구조체의 읽기가 오류로 알린다. 틀리면 까닭을 오류 로그(`AssetTags.InvalidTag`)로 남기고 false 이며 값은 그대로다. */
+        [[nodiscard]] bool assign( string_view text );
 
         AssetTagName( string_view tag, const AssetTagAxis& axis )
             : _tag{ tag }
