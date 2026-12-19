@@ -326,23 +326,24 @@ namespace sw
         string                         cacheKey = inCacheKey;
 
         // 0) 인메모리 캐시 조회 — 공급자가 지금도 맞다고 할 때만(실행 중 컴파일은 기록의 입력이 모두 그대로인지). 파일을 보는 일이라 잠금 밖에서 한다.
-        ShaderCacheEntry cachedEntry{};
-        bool             bCached = false;
+        // 결과만 베낀다 — 항목째 베끼면 요청(define 목록)까지 적중마다 한 벌 더 지었고, 돌려줄 때 바이트코드를 또 베꼈다.
+        ShaderCompileResult cachedResult{};
+        bool                bCached = false;
         {
             ScopedLock<mutex> lock{ _mutexCache };
             const auto        iter = _mapCache.find( cacheKey );
             if ( iter != _mapCache.end() )
             {
-                cachedEntry = iter->second;
-                bCached     = true;
+                cachedResult = iter->second._result;
+                bCached      = true;
             }
         }
         if ( bCached )
         {
-            if ( provider.isCurrent( cachedEntry._result, desc ) )
+            if ( provider.isCurrent( cachedResult, desc ) )
             {
                 _memoryHitCount.add();
-                return cachedEntry._result;
+                return cachedResult;
             }
         }
 
@@ -355,7 +356,7 @@ namespace sw
             // 마지막 성공 판이 없는 실패만 묻는다(있으면 아래가 그 판으로 그린다). 창이 떠 있는 시간도 컴파일 시간으로 센다 — 행 감시 · 자동화 시한이 이 몫을 뺀다.
             if constexpr ( build::kShipping == false )
             {
-                const bool bNoLastSuccess = bCached == false || cachedEntry._result._bSuccess == false;
+                const bool bNoLastSuccess = bCached == false || cachedResult._bSuccess == false;
                 if ( result._bSuccess == false && bNoLastSuccess )
                     result = retryFailedCompile( provider, desc, cacheKey, std::move( result ) );
             }
@@ -374,10 +375,10 @@ namespace sw
             return result;
         }
         // 낡은 항목이 있으면(편집하다 깨진 소스) 마지막 성공 판으로 그린다 — 언리얼 · 유니티도 컴파일이 깨진 셰이더는 이전 판을 쓴다. 오류는 위에서 이미 남겼다.
-        if ( bCached && cachedEntry._result._bSuccess )
+        if ( bCached && cachedResult._bSuccess )
         {
             SW_LOG_WARNING_ID( "ShaderCacheSubsystem.KeptLastGoodShader", "Shader '%#' (%#) failed to compile - keeping the last compiled version", desc._source.c_str(), desc._entryPoint.c_str() );
-            return cachedEntry._result;
+            return cachedResult;
         }
         return result;
     }
