@@ -124,8 +124,19 @@ namespace sw
             HubServerLink& _owner;
         };
 
+        /** @brief 들인 접속 하나 — 세션 객체와 그 세션 대상 등록입니다. 등록이 뒤 멤버라 대상보다 먼저 내린다. */
+        struct AdmittedAgent
+        {
+            unique_ptr<HubAvatarAgent> _pAgent;
+            Subscription               _sessionTarget;
+        };
+
         /** @brief 읽힌 진행으로 아바타를 세우고 세션 대상으로 등록합니다. 그 사이 연결이 닫혔으면 버립니다. */
         void completeAdmission( const HubProfileLoad& load );
+        /** @brief 계정 @p accountID 의 진행을 읽는 중인 연결입니다. 없으면 음수입니다. */
+        int32 findPendingConnection( uint64 accountID ) const;
+        /** @brief 들이지 않을 연결을 끊고 그 계정을 놓습니다(들인 계정은 `releaseAgent` 가 놓는다). */
+        void refuseAdmission( int32 connectionID, uint64 accountID );
         /** @brief 진행을 쓰고 아바타를 내보냅니다. */
         void releaseAgent( int32 connectionID );
         void sendProgress( const HubAvatarAgent& agent );
@@ -140,23 +151,22 @@ namespace sw
         void removePublishedNetObject( uint32 netObjectID );
 
     private:
-        HubSimulation                                    _world;
-        HubProfileStore                                  _profiles;
-        NetEvents                                        _netEvents;
-        RemoteCallServer                                 _remoteCalls;
-        StreamingCellGrid                                _grid; ///< 복제기보다 먼저 선언한다 — 복제기가 빌려 쓴다
-        MMOReplicator                                    _replicator;
-        unordered_map<int32, unique_ptr<HubAvatarAgent>> _mapAgent;          ///< 연결 → 세션 객체(들인 접속)
-        unordered_map<int32, Subscription>               _mapSessionTarget;  ///< 연결 → 세션 대상(`_mapAgent` 의 것)의 등록 — 뒤 멤버라 대상보다 먼저 내린다
-        unordered_map<int32, uint64>                     _mapPendingAccount; ///< 진행을 읽는 중인 연결 → 계정
-        vector<HubProfileLoad>                           _listLoadScratch;
-        vector<uint8>                                    _listStateScratch;
-        unordered_map<uint32, HubPublishedNetObject>     _mapPublished;     ///< 복제 객체 id → 복제기에 마지막으로 올린 값
-        vector<Subscription>                             _listSubscription; ///< 라우터 등록. 처리기들보다 뒤에 선언한다 — 먼저 풀린다
-        HubServerStats                                   _stats;
-        Subscription                                     _beforeWithdraw; ///< 저장소가 내려가기 직전의 알림(`flushProfiles`)
-        INetPeers*                                       _pPeers;
-        const NetMessageRouter*                          _pRouter; ///< 월드의 서버 시계(`getWorldClock`)를 읽는다. 서 있는 동안만 있다
-        Countdown                                        _autosaveTimer;
+        HubSimulation                                _world;
+        HubProfileStore                              _profiles;
+        NetEvents                                    _netEvents;
+        RemoteCallServer                             _remoteCalls;
+        StreamingCellGrid                            _grid; ///< 복제기보다 먼저 선언한다 — 복제기가 빌려 쓴다
+        MMOReplicator                                _replicator;
+        unordered_map<int32, AdmittedAgent>          _mapAgent;          ///< 연결 → 들인 접속
+        unordered_map<int32, uint64>                 _mapPendingAccount; ///< 진행을 읽는 중인 연결 → 계정
+        vector<HubProfileLoad>                       _listLoadScratch;
+        vector<uint8>                                _listStateScratch;
+        unordered_map<uint32, HubPublishedNetObject> _mapPublished;     ///< 복제 객체 id → 복제기에 마지막으로 올린 값
+        vector<Subscription>                         _listSubscription; ///< 라우터 등록. 처리기들보다 뒤에 선언한다 — 먼저 풀린다
+        HubServerStats                               _stats;
+        Subscription                                 _beforeWithdraw; ///< 저장소가 내려가기 직전의 알림(`flushProfiles`)
+        INetPeers*                                   _pPeers;
+        const NetMessageRouter*                      _pRouter; ///< 월드의 서버 시계(`getWorldClock`)를 읽는다. 서 있는 동안만 있다
+        Countdown                                    _autosaveTimer;
     };
 } // namespace sw

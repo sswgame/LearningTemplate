@@ -38,8 +38,7 @@ namespace sw
     void HubSimulationComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        HubSimulation rulesCheck;
-        _bRulesValid = rulesCheck.initialize( _rules ) ? SW_TRUE : SW_FALSE;
+        _bRulesValid = _rules.validate() ? SW_TRUE : SW_FALSE;
         _bLinkTried  = SW_FALSE;
         tryStartLink();
     }

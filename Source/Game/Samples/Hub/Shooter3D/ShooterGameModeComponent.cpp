@@ -3,6 +3,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -57,9 +58,9 @@ namespace sw
                     return effect == hashed_string( kEffectAmmo ) || effect == hashed_string( kEffectRepair );
                 return effect.empty() || effect == hashed_string( kEffectElite );
             }
-            /** @brief 플레이어 통계 id 입니다(`game/hub/data/hub.stats.xml`). */
-            /** @brief 매치 결과 이름과 처치 수 값 이름입니다(`minigames/shooter3d_match` 의 matchScore). */
-            static constexpr const utf8* kValueKills        = "kills";
+            /** @brief 처치 수 값 이름입니다(`minigames/shooter3d_match` 의 matchScore). */
+            static constexpr const utf8* kValueKills = "kills";
+            // 플레이어 통계 id 다(`game/hub/data/hub.stats.xml`).
             static constexpr const utf8* kStatEnemiesKilled = "enemies_killed";
             static constexpr const utf8* kStatBestWave      = "best_wave";
 
@@ -1068,7 +1069,7 @@ namespace sw
         if ( pPlayer == nullptr )
             return;
         [[maybe_unused]] const WeaponState& weapon  = pPlayer->getCurrentWeapon();
-        [[maybe_unused]] const uint32       percent = pPlayer->getShotCount() > 0u ? pPlayer->getHitCount() * 100u / pPlayer->getShotCount() : 0u;
+        [[maybe_unused]] const int32        percent = MathUtil::roundToInt<int32>( pPlayer->computeShotAccuracy() * constant::ratio::kPercent<float64> );
         SW_LOG_INFO_ID( "ShooterGameMode.WaveIntensityKillsHP", "[Shooter] wave %# (%#, intensity %.2f) · kills %# · HP %# · %# %#/%# · skeletons %# · accuracy %#%%", getWave(), _director.getPhase().c_str(),
                         _director.getIntensity(), _killCount, static_cast<int32>( pPlayer->getHealth() ), weapon.getDef()._name.c_str(), weapon.getMagazineAmmo(),
                         weapon.getReserveAmmo(), static_cast<uint32>( _listEnemyView.size() ), percent );

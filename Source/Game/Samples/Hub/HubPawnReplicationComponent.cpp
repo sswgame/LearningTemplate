@@ -239,8 +239,10 @@ namespace sw
             if ( pMount != nullptr )
                 (void)pMount->setNetDriven( false ); // 끄기는 실패하지 않는다
         }
-        _localAvatarID = 0;
-        _role          = NetSessionRole::None;
+        _localAvatarID   = 0;
+        _floorTickOffset = 0; // 새 세션의 서버는 바닥 틱 차이를 다시 정한다. 앞 서버의 차이를 첫 소유자 상태 전까지 더하지 않는다
+        _bFloorTickKnown = SW_FALSE;
+        _role            = NetSessionRole::None;
     }
 
     // ------------------------------------------------------------------------------
@@ -397,7 +399,8 @@ namespace sw
         state._bFloorTickKnown              = pawn._bFloorTickKnown;
         if ( lastTick.has_value() == false )
             return; // 입력이 오지 않았다 — 언리얼 서버처럼 원격 폰은 입력이 올 때까지 그 자리다
-        if ( writeState( state, _bytesScratch ) )
+        // 칸 선언이 곧 바이트다 — 스키마는 핸드셰이크가 확인했다(`HubGame::onRegisterReplicatedTypes`).
+        if ( ReplicatedLayout::writeFullBytes( state, _bytesScratch ) )
         {
             (void)_server.setOwnerState( pawn._connectionID, *lastTick, _bytesScratch ); // 상태는 상한(작은 고정 크기) 안이다
         }
@@ -440,7 +443,7 @@ namespace sw
                 pose._yaw                = MathUtil::wrapAngle( pose._yaw - floorRotation.getEulerAngles()._y );
                 pose._floorNumber        = floorNumber;
             }
-            if ( writePose( pose, _bytesScratch ) )
+            if ( ReplicatedLayout::writeFullBytes( pose, _bytesScratch ) )
                 _server.setNetObject( pawn._avatarID, kPawnTypeID, _bytesScratch );
         }
         for ( size_t mountIndex = 0; mountIndex < _listMount.size(); ++mountIndex )
@@ -454,7 +457,7 @@ namespace sw
             pose._position = origin.toAbsolute( state._position );
             pose._yaw      = state._facingYaw;
             pose._gait     = state._gait;
-            if ( writePose( pose, _bytesScratch ) )
+            if ( ReplicatedLayout::writeFullBytes( pose, _bytesScratch ) )
                 _server.setNetObject( netObjectID, kMountTypeID, _bytesScratch );
             _interest.setNetObjectPosition( netObjectID, AbsolutePosition{ pose._position } );
         }
@@ -558,7 +561,7 @@ namespace sw
         // 서버가 새 소유자 상태(그 입력 틱까지 처리한 내 폰)를 보냈으면 예측을 맞춘다.
         const NetOwnerState* pOwner = _client.findOwnerState();
         HubPawnState         serverState;
-        const bool           bNewOwnerState = _predictedPawn.isNewOwnerState( pOwner ) && readState( pOwner->_buffer, serverState );
+        const bool           bNewOwnerState = _predictedPawn.isNewOwnerState( pOwner ) && ReplicatedLayout::readFullBytes( pOwner->_buffer, serverState );
         if ( bNewOwnerState )
         {
             _floorTickOffset                       = serverState._floorTickOffset;
@@ -824,12 +827,8 @@ namespace sw
 
     const HubPawnReplicationComponent::RemotePawn* HubPawnReplicationComponent::findRemoteRider() const
     {
-        for ( const RemotePawn& remote : _remotePawnTable.getEntries() )
-        {
-            if ( remote._floorNumber != 0 )
-                return &remote;
-        }
-        return nullptr;
+        return VectorUtil::findIf( _remotePawnTable.getEntries(), []( const RemotePawn& remote )
+        { return remote._floorNumber != 0; } );
     }
 
     int32 HubPawnReplicationComponent::getRemoteFloorNumber() const
@@ -943,31 +942,6 @@ namespace sw
         const size_t mountIndex = static_cast<size_t>( mountNumber ) - 1u;
         GameObject*  pObject    = mountNumber != 0 && mountIndex < _listMount.size() ? manager.resolveGameObject( _listMount[mountIndex] ) : nullptr;
         return pObject != nullptr ? pObject->getComponent<MountMovementComponent>() : nullptr;
-    }
-
-    bool HubPawnReplicationComponent::writeState( const HubPawnState& state, vector<uint8>& outBytes )
-    {
-        // 칸 선언이 곧 바이트다 — 스키마는 핸드셰이크가 확인했다(`HubGame::onRegisterReplicatedTypes`).
-        BitWriter writer{ std::move( outBytes ) };
-        writer.clear();
-        const bool bWritten = ReplicatedLayout::writeFull( state, writer );
-        outBytes            = writer.releaseBytes();
-        return bWritten;
-    }
-
-    bool HubPawnReplicationComponent::readState( const vector<uint8>& bytes, HubPawnState& outState )
-    {
-        BitReader reader( bytes.data(), static_cast<int32>( bytes.size() ) );
-        return ReplicatedLayout::readFull( reader, outState, nullptr ) == LayoutReadResult::Ok;
-    }
-
-    bool HubPawnReplicationComponent::writePose( const HubPawnPose& pose, vector<uint8>& outBytes )
-    {
-        BitWriter writer{ std::move( outBytes ) };
-        writer.clear();
-        const bool bWritten = ReplicatedLayout::writeFull( pose, writer );
-        outBytes            = writer.releaseBytes();
-        return bWritten;
     }
 
     bool HubPawnReplicationComponent::isClose( const HubPawnState& left, const HubPawnState& right, float32 tolerance )

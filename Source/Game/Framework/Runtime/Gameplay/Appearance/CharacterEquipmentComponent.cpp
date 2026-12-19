@@ -270,6 +270,13 @@ namespace sw
         return pVisual != nullptr ? database.getSchemas().findSchema( pVisual->_customization ) : nullptr;
     }
 
+    CharacterEquipmentComponent* CharacterEquipmentComponent::findStarted( GameObjectManager& manager, const hashed_string& objectName )
+    {
+        GameObject*                  pObject    = manager.findGameObjectByName( objectName );
+        CharacterEquipmentComponent* pCharacter = pObject != nullptr ? pObject->getComponent<CharacterEquipmentComponent>() : nullptr;
+        return pCharacter != nullptr && pCharacter->isStarted() ? pCharacter : nullptr;
+    }
+
     bool CharacterEquipmentComponent::upgradeSavedItem( const AppearanceDatabase& database, InventorySlot& inoutItem )
     {
         const CustomizationSchemaDef* pSchema = findItemSchema( database, inoutItem._itemID );

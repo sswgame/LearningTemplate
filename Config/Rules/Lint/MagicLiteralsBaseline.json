@@ -633,7 +633,7 @@
     "Source/Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.cpp": {"float": 1},
     "Source/Game/Samples/Hub/Shooter3D/ShooterAvatarComponent.cpp": {"float": 2},
     "Source/Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.cpp": {"float": 3},
-    "Source/Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.cpp": {"float": 3, "integer": 2},
+    "Source/Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.cpp": {"float": 3, "integer": 1},
     "Source/Game/Samples/Hub/Shooter3D/ShooterNetSimGame.cpp": {"float": 2},
     "Source/Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.cpp": {"float": 6, "hex": 1},
     "Source/Host/App/App.cpp": {"minus-one": 1, "float": 4},

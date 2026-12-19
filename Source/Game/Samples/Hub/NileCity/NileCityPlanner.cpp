@@ -49,12 +49,11 @@ namespace sw
                 return int2{ x, y };
             }
 
-            /** @brief 구역 번호(1 · 2 · 3)의 시작 인구입니다. 1 구역은 처음부터, 2 · 3 구역은 배치의 인구 임계값이다. 모르는 번호면 그 번호가 대상인 오류입니다. */
-            [[nodiscard]] static expected<int32> findBlockPopulation( const NileCityLayout& layout, int32 block )
+            /** @brief 구역 번호(1 · 2 · 3)의 시작 인구입니다. 1 구역은 처음부터, 2 · 3 구역은 배치의 인구 임계값이다. 번호 범위는 `readPlanFile` 이 이미 거절했다. */
+            [[nodiscard]] static int32 findBlockPopulation( const NileCityLayout& layout, int32 block )
             {
                 const int32 arrBlockPopulation[] = { 0, layout._secondBlockPeople, layout._thirdBlockPeople };
-                if ( block < 1 || block > 3 )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the block is not 1..3", to_string( block ) } );
+                SW_ASSERT( 1 <= block && block <= 3 );
                 return arrBlockPopulation[block - 1];
             }
         };
@@ -191,13 +190,11 @@ namespace sw
         // 인구 임계값은 구역(block)의 시작 인구 + extra 다. 칸의 x 는 수이거나 배치의 이름(road · farm)이다.
         for ( const NileAutoPlanStep& planStep : listPlanStep )
         {
-            const NileAutoPlanStepDef& def        = planStep._def;
-            const expected<int2>       from       = Internal::parseCell( layout, def._from );
-            const expected<int2>       to         = def._to.empty() ? from : Internal::parseCell( layout, def._to );
-            const expected<int32>      population = Internal::findBlockPopulation( layout, def._block );
-            const Error*               pError     = from.has_value() == false ? &from.error() : to.has_value() == false     ? &to.error()
-                                                                                          : population.has_value() == false ? &population.error()
-                                                                                                                            : nullptr;
+            const NileAutoPlanStepDef& def    = planStep._def;
+            const expected<int2>       from   = Internal::parseCell( layout, def._from );
+            const expected<int2>       to     = def._to.empty() ? from : Internal::parseCell( layout, def._to );
+            const Error*               pError = from.has_value() == false ? &from.error() : to.has_value() == false ? &to.error()
+                                                                                                                    : nullptr;
             if ( pError != nullptr )
             {
                 SW_LOG_ERROR_ID( "NileCityPlanner.AutoPlanStepBlock", "[Nile] auto plan '%#': step from '%#' to '%#' (block %#) does not resolve on this layout: %#", planPath, def._from, def._to,
@@ -207,7 +204,7 @@ namespace sw
             }
             const int2  fromCell      = *from;
             const int2  toCell        = *to;
-            const int32 minPopulation = *population + def._extra;
+            const int32 minPopulation = Internal::findBlockPopulation( layout, def._block ) + def._extra;
             if ( planStep._bRoad )
             {
                 addRoad( fromCell, toCell, minPopulation );

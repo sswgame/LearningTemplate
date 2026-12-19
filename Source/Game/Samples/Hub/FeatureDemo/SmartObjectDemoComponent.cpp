@@ -143,9 +143,9 @@ namespace sw
         inoutClaim = 0;
     }
 
-    void SmartObjectDemoComponent::updateGame( GameSeconds frameTime )
+    void SmartObjectDemoComponent::updateGame( GameSeconds /*frameTime*/ )
     {
-        (void)frameTime; // 시각은 명령으로만 흐른다
+        // 시각은 명령으로만 흐른다
     }
 
     void SmartObjectDemoComponent::serializeGameState( StateIO& io )

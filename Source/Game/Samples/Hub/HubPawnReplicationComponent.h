@@ -155,10 +155,6 @@ namespace sw
         FUNCTION( Watch = "Hub.PawnCorrections", Tooltip = "Times the server state rewound the predicted pawn" )
         uint32 getCorrectionCount() const { return _predictedPawn.getCorrectionCount(); }
 
-        /** @brief 소유자 상태를 바이트로 씁니다. 칸이 선언 범위 밖(NaN 포함)이면 false 입니다. */
-        [[nodiscard]] static bool writeState( const HubPawnState& state, vector<uint8>& outBytes );
-        /** @brief 소유자 상태를 읽습니다. 깨졌거나 범위 밖이면 false 이고 @p outState 는 그대로입니다. */
-        [[nodiscard]] static bool readState( const vector<uint8>& bytes, HubPawnState& outState );
         /** @brief 절대 자리의 상태를 원점 @p origin 인 씬의 상태로 옮깁니다(몸에 넣기 전). 타지 않았으면 말 상태는 뜻이 없어 그대로입니다. */
         [[nodiscard]] static HubPawnState toLocalState( const WorldOrigin& origin, const HubPawnState& state );
         /** @brief 씬의 상태를 절대 자리의 상태로 옮깁니다(몸에서 읽은 뒤). */
@@ -261,10 +257,9 @@ namespace sw
         /** @brief 네트 틱 @p netTick 을 씬의 바닥이 읽는 조종 틱으로 알립니다. */
         void publishFloorTick( ControlSystem& control, int64 netTick ) const;
         /** @brief 클라이언트가 지금 그리는 바닥 틱(소수)입니다. */
-        float64                   computeDisplayFloorTick() const;
-        void                      updateFloorSlip( GameObjectManager& manager, const GameObject& pawnObject, bool bWalking );
-        static uint32             makePawnNetObjectID( uint32 avatarID, uint8 mountNumber ) { return mountNumber != 0 ? kMountNetObjectIDBase + mountNumber - 1u : avatarID; }
-        [[nodiscard]] static bool writePose( const HubPawnPose& pose, vector<uint8>& outBytes );
+        float64       computeDisplayFloorTick() const;
+        void          updateFloorSlip( GameObjectManager& manager, const GameObject& pawnObject, bool bWalking );
+        static uint32 makePawnNetObjectID( uint32 avatarID, uint8 mountNumber ) { return mountNumber != 0 ? kMountNetObjectIDBase + mountNumber - 1u : avatarID; }
 
     private:
         PROPERTY( Required, Category = "Network", DisplayName = "Pawn Prefab", Tooltip = "Body spawned for each connected account (on the server) and for each other player (on a client)" )

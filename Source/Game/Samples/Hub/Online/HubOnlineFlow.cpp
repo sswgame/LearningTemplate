@@ -40,6 +40,9 @@ namespace sw
         /** @brief 개발 명령이 아닌 요청의 답을 로그로 남깁니다(개발 명령 · 감시 값은 `Dev/HubOnlineDevCommands.cpp`). */
         struct HubOnlineFlowInternal
         {
+            /** @brief 씬의 넷 링크를 뗍니다. 씬의 처리기는 다음 프레임에 내려가므로 세션은 그 뒤에 닫거나 연다. */
+            static void detachSceneNetLink() { game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} ); }
+
             static void onLiveEvents( const OnlineResult<LiveOpsStateReply>& result )
             {
                 if ( result.isOk() )
@@ -213,7 +216,7 @@ namespace sw
             }
             else if ( reply._operation == AccountMethodName::IssueGameTicket )
             {
-                onGameTicket( session, reply._ticket );
+                onGameTicket( reply._ticket );
             }
         }
         pollMatches( session );
@@ -271,15 +274,14 @@ namespace sw
         return true;
     }
 
-    void HubOnlineFlow::onGameTicket( OnlineSessionSubsystem& session, const NetGameTicket& ticket )
+    void HubOnlineFlow::onGameTicket( const NetGameTicket& ticket )
     {
         const bool bMatch = _matchState == HubMatchState::MatchTicket;
         if ( bMatch == false && _matchState != HubMatchState::HubTicket )
             return; // 매치와 상관없는 티켓(개발 명령)이다
         // 세션을 여는 것은 앞 세션(허브)을 닫는 일이다 — 링크를 먼저 떼고 한 프레임을 돌려, 씬의 컴포넌트가 앞 세션의 처리기를 내린 뒤에 연다(`update`).
-        game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} );
+        HubOnlineFlowInternal::detachSceneNetLink();
         _pendingTicket = ticket;
-        (void)session;
     }
 
     void HubOnlineFlow::openTicketSession( OnlineSessionSubsystem& session )
@@ -369,7 +371,7 @@ namespace sw
         if ( bPlaying && minigames.getStack().findMatchID() == 0 )
         {
             // 나갔다(판 끝 · 나가기 · 장치 밖 씬 이동). 곧 서는 허브 씬이 매치 세션에 붙지 않게 링크를 먼저 뗀다 — 세션은 매치 씬이 내려간 뒤에 닫는다.
-            game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} );
+            HubOnlineFlowInternal::detachSceneNetLink();
             _matchState = HubMatchState::Leaving;
         }
         if ( _matchState == HubMatchState::Leaving && minigames.isLeaving() == false )
@@ -392,7 +394,7 @@ namespace sw
 
     void HubOnlineFlow::leaveHub()
     {
-        game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} );
+        HubOnlineFlowInternal::detachSceneNetLink();
         _bReconnectHub     = SW_FALSE;
         _reconnectDeadline = MonotonicNanoseconds{};
         _matchState        = HubMatchState::HubLost;
@@ -441,13 +443,13 @@ namespace sw
             return;
         }
         _matchState = HubMatchState::HubLost;
-        game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} ); // 씬의 처리기가 내려간 뒤(다음 프레임)에 세션을 닫는다
+        HubOnlineFlowInternal::detachSceneNetLink(); // 씬의 처리기가 내려간 뒤(다음 프레임)에 세션을 닫는다
     }
 
     void HubOnlineFlow::reconnectHub( OnlineSessionSubsystem& session )
     {
         NetSessionSubsystem& netSession = game::getSubsystem<NetSessionSubsystem>();
-        game::getSubsystem<SceneSubsystem>().setNetLink( NetLinkValue{} );
+        HubOnlineFlowInternal::detachSceneNetLink();
         netSession.shutdown();
         if ( _hubAddress.isValid() == false )
         {
@@ -645,11 +647,6 @@ namespace sw
             if ( update._snapshot._state == TradeState::Settled )
                 ++_tradeSettledCount;
         }
-    }
-
-    void HubOnlineFlow::requestLogin( OnlineSessionSubsystem& session, string_view loginName, string_view password )
-    {
-        (void)session.get<AccountClient>().login( loginName, password );
     }
 
     void HubOnlineFlow::requestMailList( OnlineSessionSubsystem& session )

@@ -4,6 +4,7 @@
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -16,6 +17,7 @@
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 namespace sw
 {
@@ -676,14 +678,9 @@ namespace sw
 
     void CharacterControllerComponent::copyTuning( const CharacterControllerComponent& source )
     {
-        _radius        = source._radius;
-        _halfHeight    = source._halfHeight;
-        _stepHeight    = source._stepHeight;
-        _maxSlopeAngle = source._maxSlopeAngle;
-        _gravityScale  = source._gravityScale;
-        _mass          = source._mass;
-        _layer         = source._layer;
-        _bInnerBody    = source._bInnerBody;
+        // 튜닝 칸은 선언이 정한다 — 새 칸도 사본 몸에 함께 실린다. 기반(PhysicsComponent)에는 저작 칸이 없다.
+        if ( PropertySerializer::copyAuthoredProperties( *StaticType(), ObjectAddress{ &source }, MutableObjectAddress{ this } ) == false )
+            SW_LOG_ERROR_ID( "CharacterController.TuningCopyFailed", "CharacterControllerComponent: 캡슐 설정 칸을 사본 몸에 옮기지 못했다" );
         requestRebuild();
     }
 

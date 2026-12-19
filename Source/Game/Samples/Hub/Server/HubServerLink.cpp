@@ -50,7 +50,6 @@ namespace sw
         , _grid{}
         , _replicator{}
         , _mapAgent{}
-        , _mapSessionTarget{}
         , _mapPendingAccount{}
         , _listLoadScratch{}
         , _listStateScratch{}
@@ -116,16 +115,10 @@ namespace sw
         _beforeWithdraw.reset();
         // 모듈 리로드는 저장소보다 링크를 먼저 내린다. 합쳐 둔 쓰기까지 저장소에 닿게 기다린다. 저장소가 먼저 내려갔으면(서버 종료) 이미 맡겨 바뀐 것이 없다.
         flushProfiles();
-        vector<int32> listConnection;
         for ( const auto& entry : _mapAgent )
         {
-            listConnection.push_back( entry.first );
+            _world.removeAvatar( entry.second._pAgent->_avatarID );
         }
-        for ( const int32 connectionID : listConnection )
-        {
-            _world.removeAvatar( _mapAgent[connectionID]->_avatarID );
-        }
-        _mapSessionTarget.clear();
         _mapAgent.clear();
         _mapPendingAccount.clear();
         _listSubscription.clear();
@@ -169,8 +162,8 @@ namespace sw
         pollProfiles();
         for ( const auto& entry : _mapAgent )
         {
-            if ( _world.consumeDirtyFlag( entry.second->_avatarID ) )
-                sendProgress( *entry.second );
+            if ( _world.consumeDirtyFlag( entry.second._pAgent->_avatarID ) )
+                sendProgress( *entry.second._pAgent );
         }
         if ( _autosaveTimer.updateRepeat( GameSeconds{ deltaSeconds }, _world.getRules()._autosave, true ) )
             saveAll();
@@ -183,7 +176,7 @@ namespace sw
         outListSession.clear();
         for ( const auto& entry : _mapAgent )
         {
-            const HubAvatar* pAvatar = _world.findAvatar( entry.second->_avatarID );
+            const HubAvatar* pAvatar = _world.findAvatar( entry.second._pAgent->_avatarID );
             if ( pAvatar != nullptr )
                 outListSession.push_back( HubAvatarSession{ AbsolutePosition{ pAvatar->_profile._position }, pAvatar->_avatarID, entry.first } );
         }
@@ -208,16 +201,12 @@ namespace sw
             return;
         }
         // 같은 계정이 이미 들어와 있거나 읽는 중이면 앞 연결을 저장하고 끊는다 — 저장이 읽기보다 먼저 맡겨지므로 새 연결은 그 진행을 읽는다.
-        int32 previousConnectionID = constant::invalid_index::kInt32;
+        int32 previousConnectionID = findPendingConnection( accountID );
         for ( const auto& entry : _mapAgent )
         {
-            const HubAvatar* pAvatar = _world.findAvatar( entry.second->_avatarID );
-            if ( pAvatar != nullptr && pAvatar->_accountID == accountID )
-                previousConnectionID = entry.first;
-        }
-        for ( const auto& entry : _mapPendingAccount )
-        {
-            if ( entry.second == accountID )
+            const HubAvatar* pAvatar      = _world.findAvatar( entry.second._pAgent->_avatarID );
+            const bool       bSameAccount = pAvatar != nullptr && pAvatar->_accountID == accountID;
+            if ( previousConnectionID < 0 && bSameAccount )
                 previousConnectionID = entry.first;
         }
         if ( previousConnectionID >= 0 && previousConnectionID != connectionID )
@@ -276,20 +265,13 @@ namespace sw
 
     void HubServerLink::completeAdmission( const HubProfileLoad& load )
     {
-        int32 connectionID = constant::invalid_index::kInt32;
-        for ( const auto& entry : _mapPendingAccount )
-        {
-            if ( entry.second == load._accountID )
-                connectionID = entry.first;
-        }
+        const int32 connectionID = findPendingConnection( load._accountID );
         if ( connectionID < 0 )
             return; // 읽는 사이 연결이 닫혔다
         _mapPendingAccount.erase( connectionID );
         if ( load._bOk == SW_FALSE )
         {
-            ++_stats._refusedCount;
-            _profiles.releaseAccount( load._accountID ); // 들이지 않은 계정은 놓는다(들인 계정은 `releaseAgent` 가 놓는다)
-            _pPeers->disconnect( connectionID, NetLinger::none() );
+            refuseAdmission( connectionID, load._accountID );
             return;
         }
         HubProfile profile = load._profile;
@@ -304,9 +286,7 @@ namespace sw
         if ( sessionTarget.isActive() == false )
         {
             _world.removeAvatar( pAgent->_avatarID );
-            ++_stats._refusedCount;
-            _profiles.releaseAccount( load._accountID );
-            _pPeers->disconnect( connectionID, NetLinger::none() );
+            refuseAdmission( connectionID, load._accountID );
             return;
         }
         _replicator.setObserver( connectionID, pAgent->_avatarID );
@@ -315,8 +295,24 @@ namespace sw
                         profile._level, load._bFound != SW_FALSE ? "stored progress" : "new account" );
         sendProgress( *pAgent );
         (void)_world.consumeDirtyFlag( pAgent->_avatarID );
-        _mapAgent[connectionID]         = std::move( pAgent );
-        _mapSessionTarget[connectionID] = std::move( sessionTarget );
+        _mapAgent[connectionID] = AdmittedAgent{ std::move( pAgent ), std::move( sessionTarget ) };
+    }
+
+    int32 HubServerLink::findPendingConnection( uint64 accountID ) const
+    {
+        for ( const auto& entry : _mapPendingAccount )
+        {
+            if ( entry.second == accountID )
+                return entry.first;
+        }
+        return constant::invalid_index::kInt32;
+    }
+
+    void HubServerLink::refuseAdmission( int32 connectionID, uint64 accountID )
+    {
+        ++_stats._refusedCount;
+        _profiles.releaseAccount( accountID );
+        _pPeers->disconnect( connectionID, NetLinger::none() );
     }
 
     void HubServerLink::releaseAgent( int32 connectionID )
@@ -324,16 +320,17 @@ namespace sw
         const auto iter = _mapAgent.find( connectionID );
         if ( iter == _mapAgent.end() )
             return;
-        _mapSessionTarget.erase( connectionID );
+        iter->second._sessionTarget.reset();
         _replicator.removeObserver( connectionID );
-        const HubAvatar* pAvatar = _world.findAvatar( iter->second->_avatarID );
+        const uint32     avatarID = iter->second._pAgent->_avatarID;
+        const HubAvatar* pAvatar  = _world.findAvatar( avatarID );
         if ( pAvatar != nullptr )
         {
             _profiles.requestSave( pAvatar->_accountID, pAvatar->_profile );
             _profiles.releaseAccount( pAvatar->_accountID );
         }
-        removePublishedNetObject( iter->second->_avatarID );
-        _world.removeAvatar( iter->second->_avatarID );
+        removePublishedNetObject( avatarID );
+        _world.removeAvatar( avatarID );
         _mapAgent.erase( iter );
     }
 
@@ -384,11 +381,7 @@ namespace sw
         // 상태 바이트는 칸 선언(`HubNetObjectState`)이 정한다. 위치 · 종류는 복제 객체 칸이 싣는다.
         HubNetObjectState state;
         state._stateValue = value._stateValue;
-        BitWriter writer( std::move( _listStateScratch ) );
-        writer.clear();
-        const bool bWritten = ReplicatedLayout::writeFull( state, writer );
-        _listStateScratch   = writer.releaseBytes();
-        if ( bWritten == false )
+        if ( ReplicatedLayout::writeFullBytes( state, _listStateScratch ) == false )
         {
             SW_LOG_ERROR_ID( "HubServerLink.EntityStateOutOfRange", "HubServerLink: entity %# has a state outside the replicated range - not published", netObjectID );
             return;

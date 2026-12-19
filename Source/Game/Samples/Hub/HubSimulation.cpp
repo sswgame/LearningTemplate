@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/HubSimulation.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -12,6 +13,15 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 놓인 것이 처음 나거나 다시 날 때의 체력입니다(버섯은 한 번에 캔다). */
+        int32 computeSpawnHealth( const HubRules& rules, HubPlacementKind kind )
+        {
+            return kind == HubPlacementKind::Creature ? rules._creatureHealth : 1;
+        }
+    } // namespace
+
     AbsolutePosition HubRules::clampInside( const AbsolutePosition& position ) const
     {
         const float3& value = position._value;
@@ -33,60 +43,75 @@ namespace sw
     {
     }
 
-    bool HubSimulation::initialize( const HubRules& rules )
+    bool HubRules::isInside( float32 x, float32 z ) const
     {
-        _rules = rules;
-        _listPlacement.clear();
+        const bool bFinite = MathUtil::isFinite( x ) && MathUtil::isFinite( z );
+        return bFinite && MathUtil::abs( x ) <= _worldHalfExtent && MathUtil::abs( z ) <= _worldHalfExtent;
+    }
+
+    bool HubRules::validate() const
+    {
         bool bValid = true;
-        if ( rules._listLevelExperience.empty() || static_cast<int32>( rules._listLevelExperience.size() ) > kMaxLevelStep )
+        if ( _listLevelExperience.empty() || static_cast<int32>( _listLevelExperience.size() ) > HubSimulation::kMaxLevelStep )
         {
-            SW_LOG_ERROR_ID( "Hub.LevelTableInvalid", "Hub rules: the level table needs 1..%# entries - got %#", kMaxLevelStep, static_cast<uint32>( rules._listLevelExperience.size() ) );
+            SW_LOG_ERROR_ID( "Hub.LevelTableInvalid", "Hub rules: the level table needs 1..%# entries - got %#", HubSimulation::kMaxLevelStep,
+                             static_cast<uint32>( _listLevelExperience.size() ) );
             bValid = false;
         }
-        for ( size_t index = 0; index < rules._listLevelExperience.size(); ++index )
+        for ( size_t index = 0; index < _listLevelExperience.size(); ++index )
         {
-            const int32 previous = index == 0 ? 0 : rules._listLevelExperience[index - 1];
-            if ( rules._listLevelExperience[index] > previous )
+            const int32 previous = index == 0 ? 0 : _listLevelExperience[index - 1];
+            if ( _listLevelExperience[index] > previous )
                 continue;
             SW_LOG_ERROR_ID( "Hub.LevelTableNotAscending", "Hub rules: level table entry %# (%#) must be above the one before (%#)", static_cast<uint32>( index ),
-                             rules._listLevelExperience[index], previous );
+                             _listLevelExperience[index], previous );
             bValid = false;
         }
-        if ( rules._listPlacement.empty() || rules._listPlacement.size() > kMaxPlacement )
+        if ( _listPlacement.empty() || _listPlacement.size() > HubSimulation::kMaxPlacement )
         {
-            SW_LOG_ERROR_ID( "Hub.PlacementListInvalid", "Hub rules: the hub needs 1..%# creatures and herbs - got %#", kMaxPlacement, static_cast<uint32>( rules._listPlacement.size() ) );
+            SW_LOG_ERROR_ID( "Hub.PlacementListInvalid", "Hub rules: the hub needs 1..%# creatures and herbs - got %#", HubSimulation::kMaxPlacement,
+                             static_cast<uint32>( _listPlacement.size() ) );
             bValid = false;
         }
-        if ( rules._listAvatarStart.empty() )
+        if ( _listAvatarStart.empty() )
         {
             SW_LOG_ERROR_ID( "Hub.AvatarStartMissing", "Hub rules: the hub needs at least one avatar start point" );
             bValid = false;
         }
-        for ( const RespawnSpawnPoint& start : rules._listAvatarStart )
+        for ( const RespawnSpawnPoint& start : _listAvatarStart )
         {
-            if ( isInsideHub( start._position._x, start._position._z ) )
+            if ( isInside( start._position._x, start._position._z ) )
                 continue;
-            SW_LOG_ERROR_ID( "Hub.AvatarStartOutside", "Hub rules: the avatar start point '%#' lies outside the hub (half extent %#)", start._id.c_str(), rules._worldHalfExtent );
+            SW_LOG_ERROR_ID( "Hub.AvatarStartOutside", "Hub rules: the avatar start point '%#' lies outside the hub (half extent %#)", start._id.c_str(), _worldHalfExtent );
             bValid = false;
         }
-        for ( size_t index = 0; bValid && index < rules._listPlacement.size(); ++index )
+        for ( size_t index = 0; index < _listPlacement.size(); ++index )
+        {
+            const HubPlacement& spawn = _listPlacement[index];
+            if ( isInside( spawn._position._x, spawn._position._z ) )
+                continue;
+            SW_LOG_ERROR_ID( "Hub.PlacementOutside", "Hub rules: spawn %# lies outside the hub (half extent %#)", static_cast<uint32>( index ), _worldHalfExtent );
+            bValid = false;
+        }
+        return bValid;
+    }
+
+    bool HubSimulation::initialize( const HubRules& rules )
+    {
+        _rules = rules;
+        _listPlacement.clear();
+        if ( rules.validate() == false )
+            return false;
+        for ( size_t index = 0; index < rules._listPlacement.size(); ++index )
         {
             const HubPlacement& spawn = rules._listPlacement[index];
-            if ( isInsideHub( spawn._position._x, spawn._position._z ) == false )
-            {
-                SW_LOG_ERROR_ID( "Hub.PlacementOutside", "Hub rules: spawn %# lies outside the hub (half extent %#)", static_cast<uint32>( index ), rules._worldHalfExtent );
-                bValid = false;
-                break;
-            }
-            HubPlacementState state;
+            HubPlacementState   state;
             state._def         = spawn;
             state._placementID = kPlacementIDBase + static_cast<uint32>( index );
-            state._health      = spawn._kind == HubPlacementKind::Creature ? rules._creatureHealth : 1;
+            state._health      = computeSpawnHealth( rules, spawn._kind );
             _listPlacement.push_back( state );
         }
-        if ( bValid == false )
-            _listPlacement.clear();
-        return bValid;
+        return true;
     }
 
     uint32 HubSimulation::addAvatar( uint64 accountID, const HubProfile& profile )
@@ -98,7 +123,7 @@ namespace sw
         avatar._bChanged   = SW_TRUE;
         avatar._moveBudget = _rules._maxMoveStep; // 들어온 자리에서 한 걸음은 바로 걷는다
         // 저장된 자리가 지금 허브 밖이면(규칙이 바뀌었다) 나는 자리에서 다시 시작한다 — 진행은 그대로다.
-        if ( isInsideHub( avatar._profile._position._x, avatar._profile._position._z ) == false )
+        if ( _rules.isInside( avatar._profile._position._x, avatar._profile._position._z ) == false )
             avatar._profile._position = chooseAvatarStart();
         const uint32 avatarID = avatar._avatarID;
         _mapAvatar[avatarID]  = avatar;
@@ -190,7 +215,7 @@ namespace sw
         // 예산은 이 걸음의 시간이 채운다 — 걸음을 낸 시간(입력 몫)과 같은 시계다.
         const float32 speedLimit = bRiding ? _rules._rideSpeed : _rules._moveSpeed;
         pAvatar->_moveBudget     = MathUtil::min( _rules._maxMoveStep, pAvatar->_moveBudget + speedLimit * MathUtil::max( stepSeconds.count(), 0.0f ) );
-        if ( isInsideHub( target._x, target._z ) == false || MathUtil::isFinite( target._y ) == false )
+        if ( _rules.isInside( target._x, target._z ) == false || MathUtil::isFinite( target._y ) == false )
             return HubActionResult::StepTooLong;
         // 걸음 길이만 보면 몰아서 아무 속도로나 갈 수 있었다(감사 K-1 — 공격에는 서버 쿨다운이 있는데 이동에는 없었다). 간 거리를
         // 걸음의 시간이 채우는 예산으로 막는다(언리얼 UCharacterMovementComponent 의 시간 불일치 감지 자리).
@@ -274,20 +299,14 @@ namespace sw
             if ( spawn._respawn.isActive() )
                 continue;
             spawn._bPresent = SW_TRUE;
-            spawn._health   = spawn._def._kind == HubPlacementKind::Creature ? _rules._creatureHealth : 1;
+            spawn._health   = computeSpawnHealth( _rules, spawn._def._kind );
         }
     }
 
     bool HubSimulation::isPlacementOfKind( uint32 placementID, HubPlacementKind kind ) const
     {
-        const bool bInRange = placementID >= kPlacementIDBase && placementID - kPlacementIDBase < static_cast<uint32>( _listPlacement.size() );
-        return bInRange && _listPlacement[placementID - kPlacementIDBase]._def._kind == kind;
-    }
-
-    bool HubSimulation::isInsideHub( float32 x, float32 z ) const
-    {
-        const bool bFinite = MathUtil::isFinite( x ) && MathUtil::isFinite( z );
-        return bFinite && MathUtil::abs( x ) <= _rules._worldHalfExtent && MathUtil::abs( z ) <= _rules._worldHalfExtent;
+        const HubPlacementState* pPlacement = findPlacement( placementID );
+        return pPlacement != nullptr && pPlacement->_def._kind == kind;
     }
 
     const HubAvatar* HubSimulation::findAvatar( uint32 avatarID ) const
@@ -392,13 +411,7 @@ namespace sw
         if ( pParty == nullptr )
             return;
         vector<uint32>& listMember = pParty->_listMember;
-        for ( size_t index = 0; index < listMember.size(); ++index )
-        {
-            if ( listMember[index] != avatar._avatarID )
-                continue;
-            listMember.erase( listMember.begin() + static_cast<ptrdiff_t>( index ) );
-            break;
-        }
+        VectorUtil::removeSingle( listMember, avatar._avatarID );
         for ( const uint32 memberID : listMember )
         {
             findAvatarMutable( memberID )->_bChanged = SW_TRUE;

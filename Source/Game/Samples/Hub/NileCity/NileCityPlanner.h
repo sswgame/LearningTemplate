@@ -26,15 +26,22 @@ namespace sw
     class Wallet;
 
     /**
-     * @brief 자동 계획의 튜닝값입니다. 값은 `NileGameModeComponent` 의 PROPERTY 가 채운다(기본값도 그 생성자에 있다).
+     * @brief 자동 계획의 튜닝값입니다. `NileGameModeComponent` 의 칸(`_layout`)이 씬 데이터로 든다.
      * @details 길이 단위는 칸입니다. 계획표의 다른 좌표(구역 경계 · 집 줄)는 순서표 자체다(`data/autoplan.xml`).
      */
+    REFLECT()
     struct NileCityLayout
     {
-        int32 _roadX{};             ///< 범람원 농장과 도시 사이 남북 도로
-        int32 _farmX{};             ///< 3×3 농장의 왼쪽 — 어느 줄에서나 범람원이어야 한다
-        int32 _secondBlockPeople{}; ///< 2 구역을 짓기 시작하는 인구
-        int32 _thirdBlockPeople{};  ///< 3 구역을 짓기 시작하는 인구
+        REFLECT_BODY();
+
+        PROPERTY( DisplayName = "Road X", Tooltip = "Tile x of the north-south road between the floodplain farms and the city", Min = 0 )
+        int32 _roadX{ 17 };
+        PROPERTY( DisplayName = "Farm X", Tooltip = "Left tile x of the 3x3 farms; must be floodplain on every row", Min = 0 )
+        int32 _farmX{ 14 };
+        PROPERTY( DisplayName = "Second Block Population", Tooltip = "Population at which the auto plan starts the second block", Min = 0 )
+        int32 _secondBlockPeople{ 60 };
+        PROPERTY( DisplayName = "Third Block Population", Tooltip = "Population at which the auto plan starts the third block", Min = 0 )
+        int32 _thirdBlockPeople{ 160 };
     };
 } // namespace sw
 
@@ -103,7 +110,7 @@ namespace sw
          */
         [[nodiscard]] bool reset( const NileCityLayout& layout, const AssetID& assetID );
         /**
-         * @brief 자동 계획 파일 @p planPath 의 단계를 배치 없이 읽습니다(원소 이름 · 칸의 형식과 필수 칸까지). 칸 좌표는 풀지 않는다.
+         * @brief 자동 계획 파일 @p assetID 의 단계를 배치 없이 읽습니다(원소 이름 · 칸의 형식과 필수 칸까지). 칸 좌표는 풀지 않는다.
          * @return 파일이나 단계 하나라도 읽지 못하면 오류를 남기고 false 이며 @p outListStep 은 빈다. 데이터 종류 등록(`NileAutoPlanDataKinds.cpp`)도 이것으로 읽어 본다.
          */
         [[nodiscard]] static bool readPlanFile( const AssetID& assetID, vector<NileAutoPlanStep>& outListStep );

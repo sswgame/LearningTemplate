@@ -1,10 +1,8 @@
 /**
  * @file HubGame.cpp
- * @brief 최소 SWGame 템플릿 (키트 없음)
+ * @brief 허브 게임(마을 · 미니게임 · 온라인 흐름)의 게임 인스턴스입니다.
  *
- * @details 새 게임의 출발점이다. 실제 게임 로직은 없고, 측정용 벤치 하네스(`Client/Dev/StressTestScene`)를
- *          `-gv_stressTestMeshes=N` 이 주어졌을 때만 깨운다. 이 폴더를 복사해 새 게임을 시작할
- *          때는 `Client/` 폴더와 아래 `_clientPart` 를 지우면 된다.
+ * @details 측정용 벤치 하네스(`Client/Dev/StressTestScene`)는 `-gv_stressTestMeshes=N` 이 주어졌을 때만 깨운다.
  *          벤치 · 렌더 확장 시연 · UI 시연은 그리는 개발 장치라 클라이언트 전용 · 개발 전용 소스(`Client/Dev/`)다 — 게임은 그 부분을 `IGameClientPart` 로만 들고,
  *          전용 서버와 배포 구성은 그 소스를 짓지 않아(공장이 없다) 첫 씬을 연다.
  *          장르 키트 시연(`KitDemo/`)은 씬 하나씩이고 미니게임(`minigames` 의 `.minigame.xml`, `MinigameSubsystem`)으로 들어간다 — 키트가 범위에 걸 것(액션 룸의 몬스터 정의)은
@@ -49,7 +47,7 @@
 
 namespace sw
 {
-    /** @brief 기동만 지정하는 빈 게임 팩 */
+    /** @brief 허브 게임 인스턴스입니다. 모드 · 온라인 흐름 · 클라이언트 개발 부분을 들고, 허브 · 사격장의 복제 스키마와 상태 컴포넌트를 올립니다. */
     class HubGame : public GameInstance
     {
     public:

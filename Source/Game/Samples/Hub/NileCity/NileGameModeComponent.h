@@ -63,8 +63,8 @@ namespace sw
         /** @brief 이번 걸음의 도시 알림에서 달 · 진화 · 범람을 세고 달마다 로그를 남깁니다. */
         void logCityEvents();
         bool isAutoPlanOn() const;
-        /** @brief 자동 계획 PROPERTY 를 플래너에 넘길 설정으로 모읍니다. */
-        NileCityLayout makeCityLayout() const;
+        /** @brief @p outPlanner 를 배치(`_layout`)와 자동 계획 파일로 다시 세웁니다. 계획을 읽지 못하면 false 이고 이유는 플래너가 남깁니다. */
+        [[nodiscard]] bool resetPlanner( NileCityPlanner& outPlanner ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Auto Plan", Tooltip = "Build order the auto plan follows (roads, buildings and population thresholds); required" )
@@ -76,14 +76,8 @@ namespace sw
         AssetRef<TileMapXMLData> _tileMapPath;
         PROPERTY( Category = "Map", DisplayName = "Terrains", Tooltip = "Terrains (city catalog) the map's data layer 'terrain' numbers from 0; every value of the layer needs one" )
         vector<CatalogKey<CityTerrainDef>> _listTerrain{};
-        PROPERTY( Category = "Auto Plan", DisplayName = "Road X", Tooltip = "Tile x of the north-south road between the floodplain farms and the city", Min = 0 )
-        int32 _roadX{ 17 };
-        PROPERTY( Category = "Auto Plan", DisplayName = "Farm X", Tooltip = "Left tile x of the 3x3 farms; must be floodplain on every row", Min = 0 )
-        int32 _farmX{ 14 };
-        PROPERTY( Category = "Auto Plan", DisplayName = "Second Block Population", Tooltip = "Population at which the auto plan starts the second block", Min = 0 )
-        int32 _secondBlockPeople{ 60 };
-        PROPERTY( Category = "Auto Plan", DisplayName = "Third Block Population", Tooltip = "Population at which the auto plan starts the third block", Min = 0 )
-        int32 _thirdBlockPeople{ 160 };
+        PROPERTY( Category = "Auto Plan", DisplayName = "Layout", Tooltip = "Road, farm and block thresholds the auto plan builds by" )
+        NileCityLayout _layout{};
 
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 도시 금고. 키트 하나만 쓰는 게임이라 디렉터가 보관하고 빌려 준다(읽기는 제자리 대입이라 빌린 주소가 그대로다).

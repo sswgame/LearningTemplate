@@ -74,9 +74,9 @@ namespace sw
         refreshState();
     }
 
-    void TurnOrderDemoComponent::updateGame( GameSeconds frameTime )
+    void TurnOrderDemoComponent::updateGame( GameSeconds /*frameTime*/ )
     {
-        (void)frameTime;
+        // 순서는 명령으로만 바뀐다
     }
 
     void TurnOrderDemoComponent::serializeGameState( StateIO& io )

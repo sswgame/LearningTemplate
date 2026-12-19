@@ -3,9 +3,11 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 
 #include "Core/Delegate/Delegate.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Serialization/Serializer/PropertySerializer.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
@@ -46,13 +48,9 @@ namespace sw
 
     void ShooterBodyMovementComponent::copyTuning( const ShooterBodyMovementComponent& source )
     {
-        _sprintButton = source._sprintButton;
-        _jumpButton   = source._jumpButton;
-        _walkSpeed    = source._walkSpeed;
-        _sprintSpeed  = source._sprintSpeed;
-        _jumpSpeed    = source._jumpSpeed;
-        _gravity      = source._gravity;
-        _radius       = source._radius;
+        // 튜닝 칸은 선언이 정한다 — 새 칸도 서버가 세운 몸에 함께 실린다.
+        if ( PropertySerializer::copyAuthoredProperties( *StaticType(), ObjectAddress{ &source }, MutableObjectAddress{ this } ) == false )
+            SW_LOG_ERROR_ID( "ShooterBodyMovement.TuningCopyFailed", "[Shooter] 이동 설정 칸을 서버가 세운 몸에 옮기지 못했다" );
     }
 
     bool ShooterBodyMovementComponent::stepMovement( const vector<ShooterArenaBox>& listBox, const vector<ShooterFloorStep>& listFloor, float32 deltaTime )

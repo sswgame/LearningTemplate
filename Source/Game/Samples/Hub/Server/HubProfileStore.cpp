@@ -122,20 +122,28 @@ namespace sw
         return bEncoded;
     }
 
-    ServiceStore* HubProfileStore::findStore( const utf8* pPurpose, uint64 accountID ) const
+    ServiceStore* HubProfileStore::findBoundStore() const
     {
-        ServiceStore* const pStore = _source.isBound() ? _source() : nullptr;
-        if ( pStore == nullptr )
-        {
-            SW_LOG_ERROR_ID( "Hub.ProfileStoreMissing", "[Hub] no profile store for the %# of account %# - the dedicated server's online services (store) are not running", pPurpose,
-                             accountID );
-        }
-        return pStore;
+        return _source.isBound() ? _source() : nullptr;
+    }
+
+    ServiceStore* HubProfileStore::findStoreOrPushFailure( const utf8* pPurpose, uint64 accountID, bool bWrite ) const
+    {
+        ServiceStore* const pStore = findBoundStore();
+        if ( pStore != nullptr )
+            return pStore;
+        SW_LOG_ERROR_ID( "Hub.ProfileStoreMissing", "[Hub] no profile store for the %# of account %# - the dedicated server's online services (store) are not running", pPurpose,
+                         accountID );
+        Completion failed;
+        failed._accountID = accountID;
+        failed._bWrite    = bWrite ? SW_TRUE : SW_FALSE;
+        _pInbox->push( std::move( failed ) ); // 다음 `poll` 이 받지 않은 일로 낸다
+        return nullptr;
     }
 
     bool HubProfileStore::waitCompletions( const Deadline& deadline ) const
     {
-        ServiceStore* const pStore = _source.isBound() ? _source() : nullptr;
+        ServiceStore* const pStore = findBoundStore();
         if ( pStore == nullptr )
             return false;
         (void)pStore->waitCompletions( deadline );
@@ -157,14 +165,9 @@ namespace sw
     void HubProfileStore::submitRead( uint64 accountID )
     {
         ++_pendingJobCount;
-        ServiceStore* const pStore = findStore( "read", accountID );
+        ServiceStore* const pStore = findStoreOrPushFailure( "read", accountID, false );
         if ( pStore == nullptr )
-        {
-            Completion failed;
-            failed._accountID = accountID;
-            _pInbox->push( std::move( failed ) ); // 다음 `poll` 이 받지 않는 읽기로 낸다
             return;
-        }
         pStore->submit( make_unique<HubProfileStoreInternal::ReadJob>( _pInbox, accountID ) );
     }
 
@@ -208,15 +211,9 @@ namespace sw
         state._bWriting     = SW_TRUE;
         state._writingBytes = bytes;
         ++_pendingJobCount;
-        ServiceStore* const pStore = findStore( "save", accountID );
+        ServiceStore* const pStore = findStoreOrPushFailure( "save", accountID, true );
         if ( pStore == nullptr )
-        {
-            Completion failed;
-            failed._accountID = accountID;
-            failed._bWrite    = SW_TRUE;
-            _pInbox->push( std::move( failed ) );
             return;
-        }
         pStore->submit( make_unique<HubProfileStoreInternal::WriteJob>( _pInbox, accountID, profile, std::move( bytes ), state._version ) );
     }
 

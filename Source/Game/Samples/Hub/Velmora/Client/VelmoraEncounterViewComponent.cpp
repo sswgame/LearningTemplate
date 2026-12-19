@@ -22,9 +22,6 @@
 
 namespace sw
 {
-    class GameObjectManager;
-    class VelmoraEncounterGameModeComponent;
-
     /**
      * @class VelmoraEncounterViewComponent
      * @brief 공격 · 대시 누름을 프레임마다 전투 입력 명령으로 넘기고 열린 룸을 그립니다.

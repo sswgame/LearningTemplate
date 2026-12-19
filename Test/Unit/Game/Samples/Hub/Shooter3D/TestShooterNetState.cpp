@@ -85,10 +85,10 @@ SW_TEST_CASE( ShooterNetStateTest, OwnerStateRoundTripsAsOneDeclaration )
     sent._bOut                = SW_TRUE;
     sent._health              = 62.5f;
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( ShooterNetPawnComponent::writeOwnerState( sent, bytes ) );
+    SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( sent, bytes ) );
 
     ShooterOwnerNetState received;
-    SW_REQUIRE_TRUE( ShooterNetPawnComponent::readOwnerState( bytes, received ) );
+    SW_REQUIRE_TRUE( ReplicatedLayout::readFullBytes( bytes, received ) );
     SW_EXPECT_TRUE( received._move._position == sent._move._position );
     SW_EXPECT_EQUAL( sent._move._verticalSpeed, received._move._verticalSpeed );
     SW_EXPECT_EQUAL( sent._move._bOnGround, received._move._bOnGround );
@@ -99,7 +99,7 @@ SW_TEST_CASE( ShooterNetStateTest, OwnerStateRoundTripsAsOneDeclaration )
     SW_EXPECT_EQUAL( sent._health, received._health );
 
     const vector<uint8> truncated( bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>( bytes.size() / 2 ) );
-    SW_EXPECT_FALSE( ShooterNetPawnComponent::readOwnerState( truncated, received ) );
+    SW_EXPECT_FALSE( ReplicatedLayout::readFullBytes( truncated, received ) );
 }
 
 /** @brief [ShooterNetPawnTest] 플레이 중에 세션이 닫히면 역할을 놓고 몸이 혼자 하는 길로 돌아온다 — 아무도 옮기지 않는 몸(netDriven)이 남지 않는다. */

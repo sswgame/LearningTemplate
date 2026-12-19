@@ -260,10 +260,6 @@ namespace sw
 
         /** @brief 두 상태가 같다고 볼 만큼 가까운가입니다(재조정 판정 — 자리 `_reconcileTolerance` 안, 땅 여부가 같음). */
         bool isClose( const ShooterMoveState& left, const ShooterMoveState& right ) const;
-        /** @brief 소유자 상태를 바이트로 씁니다. 칸이 범위 밖(NaN 포함)이면 false 입니다. */
-        [[nodiscard]] static bool writeOwnerState( const ShooterOwnerNetState& state, vector<uint8>& outBytes );
-        /** @brief 소유자 상태를 읽습니다. 깨졌거나 범위 밖이면 false 입니다. */
-        [[nodiscard]] static bool readOwnerState( const vector<uint8>& bytes, ShooterOwnerNetState& outState );
 
     private:
         /** @brief 한 자리가 확인을 기다리는 맞음 주장의 상한입니다. 넘는 주장은 거절한다(보내는 쪽이 줄을 늘릴 수 없다). */
@@ -281,6 +277,9 @@ namespace sw
             uint8                    _bLeft{ SW_FALSE };          ///< 연결이 떠났고 나감 처리를 기다린다(그 사이 새 연결을 앉히지 않는다)
             uint8                    _bBodyRequested{ SW_FALSE }; ///< 이 연결의 몸 · 원격 조종자를 세워 봤다(실패해도 되풀이하지 않는다)
             uint8                    _bScoreReported{ SW_FALSE }; ///< 이 계정의 매치 점수를 냈다(한 사람에 한 번)
+
+            /** @brief 새 연결을 앉힐 수 있는 자리인가입니다(조종자가 없고 나감 처리를 기다리지 않는다). */
+            bool isFreeSeat() const { return _connectionID < 0 && _bLeft == SW_FALSE; }
         };
 
         /** @brief 클라이언트 — 남의 몸 모습 하나입니다. */
@@ -294,6 +293,9 @@ namespace sw
             uint8            _weaponIndex{ 0 };
             uint8            _bArmed{ SW_FALSE }; ///< 몸의 손에 무기 아이템을 쥐였다
         };
+
+        /** @brief 움직이는 바닥 위에 보이는 첫 남의 몸입니다. 없으면 nullptr 입니다. */
+        const RemotePawn* findRemoteRider() const;
 
         /** @brief 의도 하나로 몸을 한 걸음 옮깁니다(서버). 디딘 바닥은 @p fromFloorTick(앞 명령의 바닥 틱) 자세에서 @p floorTick 자세로 싣습니다. */
         void stepMovement( ShooterBodyMovementComponent& movement, const ShooterGameModeComponent& gameMode, int64 fromFloorTick, int64 floorTick, const ControlIntent& intent );
@@ -322,7 +324,9 @@ namespace sw
         /** @brief 판을 두는 자리입니다 — 연결이 조종하거나, 아무도 없는 서버의 씬 몸이다. */
         bool isPlaying( const ServerPawn& pawn ) const;
         /** @brief 고정 틱 길이를 float 초로 읽습니다 — 이동 시뮬레이션 · 예측 · 바닥 시각은 float 걸음을 받는다. */
-        float32           getTickDeltaTime() const { return _netTickInterval.toSecondsFloat32(); }
+        float32 getTickDeltaTime() const { return _netTickInterval.toSecondsFloat32(); }
+        /** @brief 바닥 틱 @p floorTick 의 바닥 시계 시각(초 — 시간 위치)입니다 — 서버 · 예측 · 랙 보정이 같은 식으로 바닥 자세를 묻는다. */
+        float64           computeFloorTime( int64 floorTick ) const { return static_cast<float64>( floorTick ) * static_cast<float64>( getTickDeltaTime() ); }
         uint32            makePawnNetObjectID( const ServerPawn& pawn ) const { return kPawnNetObjectID + static_cast<uint32>( &pawn - _listServerPawn.data() ); }
         const ServerPawn* findServerPawn( GameObjectHandle object ) const;
         // 클라이언트

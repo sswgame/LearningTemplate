@@ -131,8 +131,7 @@ namespace sw
 
             size_t countEnemies( const ShooterPlayerComponent& player ) const
             {
-                const GameObject*               pGameModeObject = _pManager->resolveGameObject( player.getGameMode() );
-                const ShooterGameModeComponent* pGameMode       = pGameModeObject != nullptr ? pGameModeObject->getComponent<ShooterGameModeComponent>() : nullptr;
+                const ShooterGameModeComponent* pGameMode = player.findMutableGameMode<ShooterGameModeComponent>( *_pManager );
                 return pGameMode != nullptr ? pGameMode->getEnemyViews().size() : 0u;
             }
 

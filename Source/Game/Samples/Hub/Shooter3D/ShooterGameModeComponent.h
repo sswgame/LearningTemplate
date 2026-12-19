@@ -172,9 +172,8 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ShooterGameModeComponent );
 
-        /** @brief `ShooterEnemyView::_kindIndex` 의 정예 표시입니다. */
-        static constexpr uint32 kMaxFloor       = 8; ///< 씬에 둘 수 있는 움직이는 바닥 수(`ShooterPawnNetState::_floorNumber` 의 Max)
-        static constexpr uint8  kEliteKindIndex = 255;
+        static constexpr uint32 kMaxFloor       = 8;   ///< 씬에 둘 수 있는 움직이는 바닥 수(`ShooterPawnNetState::_floorNumber` 의 Max)
+        static constexpr uint8  kEliteKindIndex = 255; ///< `ShooterEnemyView::_kindIndex` 의 정예 표시
 
         /**
          * @brief 감독 프로필의 항목이 고르는 일(`effect`)이 모두 이 게임이 아는 낱말인지 봅니다(조우: 빈 글 · Elite, 보상: Ammo · Repair).

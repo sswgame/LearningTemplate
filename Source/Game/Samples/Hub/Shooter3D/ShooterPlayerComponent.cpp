@@ -23,6 +23,7 @@
 #include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/Telemetry/TelemetryEvent.h"
 #include "Engine/Telemetry/TelemetrySubsystem.h"
@@ -64,10 +65,10 @@ namespace sw
             static constexpr Duration kHitMarkerDuration = Duration::fromMilliseconds( 150 );
 
             /**
-             * @brief 몸 리그가 체형의 다리 길이로 몸을 올린 높이(`rest_leg_lift` 를 내는 노드 — 발 디딤)입니다. 리그가 없거나 아직 묶이지 않았으면 0 입니다.
+             * @brief 몸 리그가 체형의 다리 길이로 몸을 올린 높이(`rest_leg_lift` 를 내는 노드 — 발 디딤)입니다. 그 노드가 없는 리그면 0 입니다.
              * @details 쉬는 자세의 값이라 걷기 클립의 골반 출렁임이 섞이지 않는다 — 눈높이 · 조준 원점이 프레임마다 흔들리지 않는다.
+             *          리그가 아직 서지 않았으면 모른다(빈 값). 되살린 직후 몸이 다시 서기 전에 0 으로 덮지 않게 한다.
              */
-            /** @brief 몸 리그의 다리 들림입니다. 리그가 아직 서지 않았으면 모른다(빈 값) — 되살린 직후 몸이 다시 서기 전에 0 으로 덮지 않게. */
             static optional<float32> readBodyLegLift( const GameObject* pBody )
             {
                 const PoseModifierComponent* pRig = pBody != nullptr ? pBody->getComponent<PoseModifierComponent>() : nullptr;
@@ -215,29 +216,10 @@ namespace sw
     void ShooterPlayerComponent::copySetup( const ShooterPlayerComponent& source, const float3& spawnPosition )
     {
         linkGameMode( source.getGameMode() );
+        // 설정 칸은 선언이 정한다 — 새 설정도 서버가 세운 손님 몸에 함께 실린다.
+        if ( PropertySerializer::copyAuthoredProperties( *StaticType(), ObjectAddress{ &source }, MutableObjectAddress{ this } ) == false )
+            SW_LOG_ERROR_ID( "ShooterPlayer.SetupCopyFailed", "[Shooter] 씬 플레이어의 설정 칸을 서버가 세운 몸에 옮기지 못했다" );
         _spawnPosition     = spawnPosition;
-        _bodyPrefab        = source._bodyPrefab;
-        _listWeaponID      = source._listWeaponID;
-        _eyeHeight         = source._eyeHeight;
-        _maxHealth         = source._maxHealth;
-        _regenDelay        = source._regenDelay;
-        _regenPerSecond    = source._regenPerSecond;
-        _down              = source._down;
-        _hitboxLayer       = source._hitboxLayer;
-        _shotImpulse       = source._shotImpulse;
-        _meleeDamage       = source._meleeDamage;
-        _meleeImpulse      = source._meleeImpulse;
-        _meleeReach        = source._meleeReach;
-        _meleeRadius       = source._meleeRadius;
-        _meleeArc          = source._meleeArc;
-        _meleeDuration     = source._meleeDuration;
-        _hitEffectLifetime = source._hitEffectLifetime;
-        _bodyDecalReach    = source._bodyDecalReach;
-        _tracerLifetime    = source._tracerLifetime;
-        _muzzleFlashColor  = source._muzzleFlashColor;
-        _landSound         = source._landSound;
-        _hitEnemySound     = source._hitEnemySound;
-        _hitCoverSound     = source._hitCoverSound;
         _bRemoteBody       = SW_TRUE;
         _bFirstPerson      = SW_FALSE;
         _bViewWeaponSynced = SW_TRUE; // 손에 든 1인칭 총이 없다
@@ -451,8 +433,7 @@ namespace sw
             return;
         const HealthDamageResult  result    = _healthMachine.applyDamage( amount );
         const GameObjectManager*  pManager  = findManager();
-        const GameObject*         pObject   = pManager != nullptr ? pManager->resolveGameObject( getGameMode() ) : nullptr;
-        ShooterGameModeComponent* pGameMode = pObject != nullptr ? pObject->getComponent<ShooterGameModeComponent>() : nullptr;
+        ShooterGameModeComponent* pGameMode = pManager != nullptr ? findMutableGameMode<ShooterGameModeComponent>( *pManager ) : nullptr;
         if ( result._bIgnored == SW_TRUE )
             return;
         ++_hitReactionCount;
@@ -470,7 +451,7 @@ namespace sw
                 TelemetryEvent roundEnded( "progression.roundEnded" );
                 roundEnded.setInt( "wave", pGameMode->getWave() ).setInt( "kills", pGameMode->getKillCount() );
                 roundEnded.setFloat( "seconds", static_cast<float64>( pGameMode->getPacingDirector().getTime() ) );
-                roundEnded.setFloat( "accuracy", _shotCount > 0u ? static_cast<float64>( _hitCount ) / static_cast<float64>( _shotCount ) : 0.0 );
+                roundEnded.setFloat( "accuracy", computeShotAccuracy() );
                 (void)pTelemetry->record( roundEnded );
             }
         }
@@ -485,15 +466,27 @@ namespace sw
         if ( confirmedHitCount <= _hitCount )
             return;
         _hitCount = confirmedHitCount;
-        _hitMarkerTimer.start( ShooterPlayerComponentInternal::kHitMarkerDuration );
-        _soundQueue.queueEvent( _hitEnemySound );
+        showEnemyHit();
     }
 
     void ShooterPlayerComponent::recordMeleeHit()
     {
+        ++_meleeHitCount;
         ++_hitCount;
+        showEnemyHit();
+    }
+
+    void ShooterPlayerComponent::showEnemyHit()
+    {
         _hitMarkerTimer.start( ShooterPlayerComponentInternal::kHitMarkerDuration );
         _soundQueue.queueEvent( _hitEnemySound );
+    }
+
+    float64 ShooterPlayerComponent::computeShotAccuracy() const
+    {
+        // 클라이언트의 `_hitCount` 는 서버가 인정한 수(근접 포함)라 근접 몫을 모른다. 명중률은 판정하는 쪽(서버 · 혼자)의 값이다.
+        const uint32 shotHitCount = _hitCount > _meleeHitCount ? _hitCount - _meleeHitCount : 0u;
+        return _shotCount > 0u ? static_cast<float64>( shotHitCount ) / static_cast<float64>( _shotCount ) : 0.0;
     }
 
     void ShooterPlayerComponent::addWaveAmmo()
@@ -530,15 +523,18 @@ namespace sw
 
     float3 ShooterPlayerComponent::computeAimOrigin() const
     {
-        const GameObjectManager* const pManager = findManager();
-        const AbsolutePosition         eye      = getFeetPosition() + float3{ 0.0f, computeEyeHeight(), 0.0f };
-        return pManager != nullptr ? pManager->getWorldOrigin().toLocal( eye ) : eye._value;
+        return computeEyeAbove( getFeetPosition() );
     }
 
     float3 ShooterPlayerComponent::getEyePosition() const
     {
+        return computeEyeAbove( getDisplayFeetPosition() );
+    }
+
+    float3 ShooterPlayerComponent::computeEyeAbove( const AbsolutePosition& feet ) const
+    {
         const GameObjectManager* const pManager = findManager();
-        const AbsolutePosition         eye      = getDisplayFeetPosition() + float3{ 0.0f, computeEyeHeight(), 0.0f };
+        const AbsolutePosition         eye      = feet + float3{ 0.0f, computeEyeHeight(), 0.0f };
         return pManager != nullptr ? pManager->getWorldOrigin().toLocal( eye ) : eye._value;
     }
 
@@ -891,8 +887,7 @@ namespace sw
             if ( bAnyHit )
             {
                 ++_hitCount;
-                _hitMarkerTimer.start( ShooterPlayerComponentInternal::kHitMarkerDuration );
-                _soundQueue.queueEvent( _hitEnemySound );
+                showEnemyHit();
             }
             else if ( bHitCover )
             {
@@ -1100,8 +1095,7 @@ namespace sw
     void ShooterPlayerComponent::restartRound()
     {
         GameObjectManager*        pManager  = findMutableManager();
-        GameObject*               pObject   = pManager != nullptr ? pManager->resolveGameObject( getGameMode() ) : nullptr;
-        ShooterGameModeComponent* pGameMode = pObject != nullptr ? pObject->getComponent<ShooterGameModeComponent>() : nullptr;
+        ShooterGameModeComponent* pGameMode = pManager != nullptr ? findMutableGameMode<ShooterGameModeComponent>( *pManager ) : nullptr;
         if ( pGameMode != nullptr )
             pGameMode->restartRound();
         resetMatch();
@@ -1149,9 +1143,8 @@ namespace sw
 
     ShooterNetPawnComponent* ShooterPlayerComponent::findNetPawn( GameObjectManager& manager ) const
     {
-        const GameObject*               pGameModeObject = manager.resolveGameObject( getGameMode() );
-        const ShooterGameModeComponent* pGameMode       = pGameModeObject != nullptr ? pGameModeObject->getComponent<ShooterGameModeComponent>() : nullptr;
-        GameObject*                     pSession        = pGameMode != nullptr ? manager.resolveGameObject( pGameMode->getPlayer() ) : nullptr;
+        const ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( manager );
+        GameObject*                     pSession  = pGameMode != nullptr ? manager.resolveGameObject( pGameMode->getPlayer() ) : nullptr;
         return pSession != nullptr ? pSession->getComponent<ShooterNetPawnComponent>() : nullptr;
     }
 
@@ -1205,8 +1198,7 @@ namespace sw
         // 쏜 광선을 적의 히트박스에 묻고 맞음을 보낸다. 적은 움찔하거나 쓰러지고, 디렉터가 다음 틱에 센다. 탄도선 · 탄착 · 소리도 여기서 쌓인다.
         resolveShots( *pManager );
         resolveMelee( *pManager );
-        const GameObject*         pGameModeObject = pManager->resolveGameObject( getGameMode() );
-        ShooterGameModeComponent* pGameMode       = pGameModeObject != nullptr ? pGameModeObject->getComponent<ShooterGameModeComponent>() : nullptr;
+        ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( *pManager );
         if ( pGameMode != nullptr )
         {
             for ( const EffectRequest& effect : _listPendingEffect )

@@ -27,6 +27,7 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Serialization/Serializer/SerializerSample.h"
 
 #include <algorithm>
@@ -239,6 +240,35 @@ SW_TEST_CASE( PropertySerializerTest, BitFieldHelpersTouchOnlyTheirOwnBit )
     SW_REQUIRE_TRUE( applyPropertyTextCoerced( first, MutableObjectAddress{ &cleared }, "1", getContext() ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( cleared._bFirst ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( cleared._bSecond ) );
+}
+
+/** @brief [PropertySerializerTest] 저작 칸 복사는 선언된 설정을 값 · 글 · 비트필드째 옮긴다 — 서버가 세운 사본 몸이 씬 원본의 설정을 받는 길이다 */
+SW_TEST_CASE( PropertySerializerTest, AuthoredPropertiesCopyEverySetting )
+{
+    SerializerSample source;
+    source._count   = 42;
+    source._name    = "copied";
+    source._mode    = SerializerSampleMode::Fast;
+    source._bSecond = 1;
+    SerializerSample target;
+    target._bFirst = 1;
+    SW_REQUIRE_TRUE( PropertySerializer::copyAuthoredProperties( getSampleType(), ObjectAddress{ &source }, MutableObjectAddress{ &target } ) );
+    SW_EXPECT_EQUAL( 42, target._count );
+    SW_EXPECT_EQUAL( string( "copied" ), target._name );
+    SW_EXPECT_TRUE( target._mode == SerializerSampleMode::Fast );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( target._bFirst ) ); // 원본의 비트도 설정이다 — 꺼진 값이 옮겨진다
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( target._bSecond ) );
+
+    // 실행 중 값(Transient · RuntimeState)은 설정이 아니라 사본의 것으로 남는다.
+    PurposePlainSample stateSource;
+    stateSource._plain     = 3;
+    stateSource._transient = 4;
+    stateSource._runtime   = 5;
+    PurposePlainSample stateTarget;
+    SW_REQUIRE_TRUE( PropertySerializer::copyAuthoredProperties( *PurposePlainSample::StaticType(), ObjectAddress{ &stateSource }, MutableObjectAddress{ &stateTarget } ) );
+    SW_EXPECT_EQUAL( 3, stateTarget._plain );
+    SW_EXPECT_EQUAL( 0, stateTarget._transient );
+    SW_EXPECT_EQUAL( 0, stateTarget._runtime );
 }
 
 /** @brief [ValueSerializerTest] 바이너리 실수 칸은 NaN · 무한대를 거절하고 값 · 위치를 그대로 둔다 — 텍스트 읽기 · `Archive` 와 같은 규칙이다 */

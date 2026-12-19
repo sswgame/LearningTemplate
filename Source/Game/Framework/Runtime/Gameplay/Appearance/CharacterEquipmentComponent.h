@@ -71,6 +71,11 @@ namespace sw
          * @details 지금 판에 뜻이 없는 값은 그 값만 빼고 오류 로그를 남긴다(나머지는 읽는다). 더 새 판(다운그레이드)이면 알리고 false 다 — 부르는 쪽은 읽기를 거절하고 세이브는 그대로다.
          */
         [[nodiscard]] static bool upgradeSavedItem( const AppearanceDatabase& database, InventorySlot& inoutItem );
+        /**
+         * @brief @p manager 에서 이름이 @p objectName 인 오브젝트의 시작한 장비 컴포넌트입니다. 없거나 아직 시작하지 않았으면 nullptr 입니다.
+         * @details 부르는 쪽의 매니저에서 찾는다. 활성 씬에서 찾으면 리플레이 · 넷 시뮬 월드의 컴포넌트가 다른 월드의 캐릭터를 잡는다.
+         */
+        static CharacterEquipmentComponent* findStarted( GameObjectManager& manager, const hashed_string& objectName );
 
         /**
          * @brief 가방 · 장비 명령 하나를 검사하고 적용합니다(인벤토리 화면 · 패드 · 개발 명령 모두 이 길). 장비가 바뀌면 외형을 다시 빌려 줍니다.
