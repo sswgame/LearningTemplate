@@ -259,7 +259,7 @@ namespace sw
         EMSCRIPTEN_WEBSOCKET_T socket = 0;
         {
             ScopedLock<mutex> lock{ _mutex };
-            const Slot*       pSlot = _slotTable.get( handle );
+            const Slot*       pSlot = _slotTable.find( handle );
             if ( pSlot == nullptr )
                 return StreamSendResult::Closed;
             if ( pSlot->_bOpen == SW_FALSE || pSlot->_bClosing != SW_FALSE )
@@ -285,7 +285,7 @@ namespace sw
         EMSCRIPTEN_WEBSOCKET_T socket = 0;
         {
             ScopedLock<mutex> lock{ _mutex };
-            Slot* const       pSlot = _slotTable.get( handle );
+            Slot* const       pSlot = _slotTable.find( handle );
             if ( pSlot == nullptr || pSlot->_bClosing != SW_FALSE )
                 return;
             pSlot->_bClosing = SW_TRUE;
@@ -306,7 +306,7 @@ namespace sw
             return;
         }
         ScopedLock<mutex> lock{ _mutex };
-        Slot* const       pSlot = _slotTable.get( handle );
+        Slot* const       pSlot = _slotTable.find( handle );
         if ( pSlot != nullptr )
             pSlot->_receiveHold.setPaused( bPaused );
     }
@@ -341,7 +341,7 @@ namespace sw
     NetAddress WebSocketStreamTransport::getRemoteAddress( StreamConnectionHandle handle ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const Slot* const pSlot = _slotTable.get( handle );
+        const Slot* const pSlot = _slotTable.find( handle );
         return pSlot != nullptr ? pSlot->_remote : NetAddress{};
     }
 
@@ -358,7 +358,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             handle            = findHandleLocked( socket );
-            Slot* const pSlot = _slotTable.get( handle );
+            Slot* const pSlot = _slotTable.find( handle );
             if ( pSlot == nullptr )
                 return;
             pSlot->_bOpen = SW_TRUE;
@@ -376,7 +376,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             handle            = findHandleLocked( socket );
-            Slot* const pSlot = _slotTable.get( handle );
+            Slot* const pSlot = _slotTable.find( handle );
             if ( pSlot == nullptr )
                 return;
             _stats._arrTotal[StreamTransportStat::ReceivedBytes] += static_cast<uint64>( size );

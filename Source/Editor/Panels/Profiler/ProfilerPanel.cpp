@@ -159,7 +159,7 @@ namespace sw::editor
             }
 
             /** @brief 살아 있는 할당이 큰 호출 스택 표입니다(최대 100 개). */
-            static void drawTopCallStacks( const vector<CallStackAllocInfo>& listTopStack )
+            static void drawTopCallStacks( const vector<CallStackAllocationStats>& listTopStack )
             {
                 if ( listTopStack.empty() )
                 {

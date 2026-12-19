@@ -136,13 +136,13 @@ namespace sw
         const bool bDetailedTracking = _pProfiler != nullptr && _pProfiler->isDetailedTrackingEnabled();
         if ( bDetailedTracking == false || _allocationSiteLimit == 0 )
             return;
-        using Internal                            = MemorySnapshotSourcesInternal;
-        const vector<CallStackAllocInfo> listSite = _pProfiler->getTopCallStacks( TopCallStackOrder::LiveBytes );
-        const size_t                     rowCount = listSite.size() < _allocationSiteLimit ? listSite.size() : _allocationSiteLimit;
+        using Internal                                  = MemorySnapshotSourcesInternal;
+        const vector<CallStackAllocationStats> listSite = _pProfiler->getTopCallStacks( TopCallStackOrder::LiveBytes );
+        const size_t                           rowCount = listSite.size() < _allocationSiteLimit ? listSite.size() : _allocationSiteLimit;
         outSheet._listRow.reserve( rowCount );
         for ( size_t index = 0; index < rowCount; ++index )
         {
-            const CallStackAllocInfo& site = listSite[index];
+            const CallStackAllocationStats& site = listSite[index];
             // 기호는 여기서 푼다 — 원격 스냅숏은 주소가 아니라 글로 와야 한다(받는 프로세스의 모듈 배치가 다르다).
             outSheet._listRow.push_back( MemoryRow{
                 { Internal::text( Internal::foldStackText( CallStackCapture::symbolize( site._stack ) ) ), Internal::number( site._currentBytes ),

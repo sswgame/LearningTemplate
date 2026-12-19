@@ -147,13 +147,13 @@ namespace sw
 
     ID3D12Resource* D3D12RHIDevice::resolveBuffer( RHIBufferHandle handle ) const
     {
-        const BufferRecord* const pRecord = _gpuBuffers.get( handle );
+        const BufferRecord* const pRecord = _gpuBuffers.find( handle );
         return pRecord != nullptr ? pRecord->_resource.Get() : nullptr;
     }
 
     ID3D12Resource* D3D12RHIDevice::resolveTexture( RHITextureHandle handle ) const
     {
-        const TextureRecord* const pRecord = _gpuTextures.get( handle );
+        const TextureRecord* const pRecord = _gpuTextures.find( handle );
         return pRecord != nullptr ? pRecord->_resource.Get() : nullptr;
     }
 
@@ -181,7 +181,7 @@ namespace sw
             barrier.Transition.StateAfter  = bLeave ? detourState : tracked;
             pList->ResourceBarrier( 1, &barrier );
         };
-        const TextureRecord* const pRecord = _gpuTextures.get( texture );
+        const TextureRecord* const pRecord = _gpuTextures.find( texture );
         if ( pRecord == nullptr )
         {
             emit( D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES, D3D12_RESOURCE_STATE_COMMON );
@@ -192,7 +192,7 @@ namespace sw
 
     bool D3D12RHIDevice::findOffscreenTargetView( RHITextureHandle texture, uint32 slice, uint32 mip, OffscreenTargetView& outView )
     {
-        const TextureRecord* const pTextureRecord = _gpuTextures.get( texture );
+        const TextureRecord* const pTextureRecord = _gpuTextures.find( texture );
         if ( pTextureRecord == nullptr )
             return false;
 
@@ -2797,7 +2797,7 @@ namespace sw
         if ( _copyQueue == nullptr )
             return false;
         // 복사 큐는 COMMON 상태의 리소스만 받는다(배리어 없이 암시적 승격 · 감쇠). 만든 텍스처는 모두 추적 상태가 있고 전체 COMMON 에서 출발한다(createTextureResource).
-        const TextureRecord* const pRecord = _gpuTextures.get( texture );
+        const TextureRecord* const pRecord = _gpuTextures.find( texture );
         if ( pRecord == nullptr || findTextureTransferSerial( texture ) != 0 )
             return false;
         D3D12_RESOURCE_STATES state{ D3D12_RESOURCE_STATE_COMMON };

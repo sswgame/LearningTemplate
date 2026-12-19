@@ -179,17 +179,17 @@ SW_TEST_CASE( NetLiveItemListTest, ConnectionTableActivatesOnceAndForgetsReset )
     NetConnectionTable<Slot> table;
     auto                     activate = []( Slot& slot )
     { ++slot._initCount; };
-    SW_EXPECT_TRUE( table.acquire( -1, activate ) == nullptr );
+    SW_EXPECT_TRUE( table.getOrCreate( -1, activate ) == nullptr );
     SW_EXPECT_TRUE( table.find( 3 ) == nullptr );
-    SW_REQUIRE_TRUE( table.acquire( 3, activate ) != nullptr );
-    SW_EXPECT_EQUAL( 1, table.acquire( 3, activate )->_initCount ); // 이미 켜진 칸은 다시 채우지 않는다
+    SW_REQUIRE_TRUE( table.getOrCreate( 3, activate ) != nullptr );
+    SW_EXPECT_EQUAL( 1, table.getOrCreate( 3, activate )->_initCount ); // 이미 켜진 칸은 다시 채우지 않는다
     SW_EXPECT_EQUAL( size_t{ 4 }, table.getSlots().size() );
     SW_EXPECT_TRUE( table.find( 1 ) == nullptr ); // 늘리며 생긴 칸은 꺼져 있다
 
     table.reset( 3 );
     table.reset( 99 );
     SW_EXPECT_TRUE( table.find( 3 ) == nullptr );
-    SW_EXPECT_EQUAL( 1, table.acquire( 3, activate )->_initCount ); // 다시 켜면 기본값에서 한 번 채운다
+    SW_EXPECT_EQUAL( 1, table.getOrCreate( 3, activate )->_initCount ); // 다시 켜면 기본값에서 한 번 채운다
 }
 
 SW_TEST_FILE_END()

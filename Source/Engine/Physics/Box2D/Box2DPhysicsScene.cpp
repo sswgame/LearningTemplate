@@ -644,7 +644,7 @@ namespace sw
         ShapeDescList listDesc;
         for ( const PhysicsShapeHandle& child : listChild )
         {
-            const ShapeRecord* pChild = _shapes.get( child.getSlot() );
+            const ShapeRecord* pChild = _shapes.find( child.getSlot() );
             if ( pChild == nullptr )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.CreateCompoundShapeChildShapeHandle", "createCompoundShape: a child shape handle is stale" );
@@ -658,7 +658,7 @@ namespace sw
             }
         }
         ShapeRecord record;
-        record._material   = _shapes.get( listChild[0].getSlot() )->_material;
+        record._material   = _shapes.find( listChild[0].getSlot() )->_material;
         record._pListShape = make_shared<const ShapeDescList>( std::move( listDesc ) );
         return PhysicsShapeHandle::fromSlot( _shapes.insert( std::move( record ) ) );
     }
@@ -672,12 +672,12 @@ namespace sw
 
     const Box2DPhysicsScene::BodyRecord* Box2DPhysicsScene::findBody( PhysicsBodyHandle body ) const
     {
-        return _bodies.get( body.getSlot() );
+        return _bodies.find( body.getSlot() );
     }
 
     Box2DPhysicsScene::BodyRecord* Box2DPhysicsScene::findBody( PhysicsBodyHandle body )
     {
-        return _bodies.get( body.getSlot() );
+        return _bodies.find( body.getSlot() );
     }
 
     PhysicsBodyHandle Box2DPhysicsScene::findHandleOfShape( b2ShapeId shapeID ) const
@@ -699,7 +699,7 @@ namespace sw
         hashed_string                   defaultMaterial = desc._material;
         if ( desc._sharedShape.isValid() )
         {
-            const ShapeRecord* pShapeRecord = _shapes.get( desc._sharedShape.getSlot() );
+            const ShapeRecord* pShapeRecord = _shapes.find( desc._sharedShape.getSlot() );
             if ( pShapeRecord == nullptr )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.CreateBodySharedShapeHandle", "createBody: the shared shape handle is stale" );
@@ -1281,12 +1281,12 @@ namespace sw
 
     bool Box2DPhysicsScene::isJointValid( PhysicsJointHandle joint ) const
     {
-        return _joints.get( joint.getSlot() ) != nullptr;
+        return _joints.find( joint.getSlot() ) != nullptr;
     }
 
     void Box2DPhysicsScene::setJointMotor( PhysicsJointHandle joint, const PhysicsJointMotor& motor )
     {
-        const JointRecord* pRecord = _joints.get( joint.getSlot() );
+        const JointRecord* pRecord = _joints.find( joint.getSlot() );
         if ( pRecord == nullptr || b2Joint_IsValid( pRecord->_jointID ) == false )
             return;
         const b2JointId jointID   = pRecord->_jointID;
@@ -1346,7 +1346,7 @@ namespace sw
 
     float32 Box2DPhysicsScene::getJointPosition( PhysicsJointHandle joint ) const
     {
-        const JointRecord* pRecord = _joints.get( joint.getSlot() );
+        const JointRecord* pRecord = _joints.find( joint.getSlot() );
         if ( pRecord == nullptr || b2Joint_IsValid( pRecord->_jointID ) == false )
             return 0.0f;
         switch ( pRecord->_type )
@@ -1401,7 +1401,7 @@ namespace sw
 
     bool Box2DPhysicsScene::setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
     {
-        CharacterRecord* pRecord = _characters.get( character.getSlot() );
+        CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord == nullptr )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SetCharacterSizeStaleCharacter", "setCharacterSize: the character handle is stale" );
@@ -1436,7 +1436,7 @@ namespace sw
 
     void Box2DPhysicsScene::destroyCharacter( PhysicsCharacterHandle character )
     {
-        const CharacterRecord* pRecord = _characters.get( character.getSlot() );
+        const CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord != nullptr && pRecord->_innerBody.isValid() )
             destroyBody( pRecord->_innerBody );
         _characters.erase( character.getSlot() );
@@ -1452,7 +1452,7 @@ namespace sw
 
     PhysicsCharacterState2D Box2DPhysicsScene::moveCharacter( PhysicsCharacterHandle character, const float2& velocity, float32 deltaTime )
     {
-        CharacterRecord* pRecord = _characters.get( character.getSlot() );
+        CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord == nullptr )
             return PhysicsCharacterState2D{};
         PhysicsCharacterState2D& state  = pRecord->_state;
@@ -1524,7 +1524,7 @@ namespace sw
 
     void Box2DPhysicsScene::setCharacterPosition( PhysicsCharacterHandle character, const float2& position )
     {
-        CharacterRecord* pRecord = _characters.get( character.getSlot() );
+        CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord == nullptr )
             return;
         pRecord->_state._position   = position;
@@ -1545,7 +1545,7 @@ namespace sw
 
     bool Box2DPhysicsScene::getCharacterState( PhysicsCharacterHandle character, PhysicsCharacterState2D& outState ) const
     {
-        const CharacterRecord* pRecord = _characters.get( character.getSlot() );
+        const CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord == nullptr )
             return false;
         outState = pRecord->_state;

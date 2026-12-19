@@ -106,7 +106,7 @@ namespace sw
         if ( body.readEnd() == false )
             return NetHandleResult::Malformed;                             // 적용 전에 본다 — 남는 바이트가 있는 스냅샷은 복원하지 않는다
         _inputWindow.acknowledge( _decodeScratch._firstMissingInputTick ); // 서버가 빈틈없이 받은 다음 틱이다. 그 이전 입력은 다시 싣지 않는다
-        std::swap( _listSnapshot.acquire( tick ), _decodeScratch );        // 가장 새 틱도 이 스냅샷이 된다. 밀려난 이전 스냅샷의 버퍼는 다음 복원에 재사용한다
+        std::swap( _listSnapshot.claim( tick ), _decodeScratch );          // 가장 새 틱도 이 스냅샷이 된다. 밀려난 이전 스냅샷의 버퍼는 다음 복원에 재사용한다
         _pWorldClock->observe( tick * _stride );
         _renderClock.observeSample( tick );
         _bracket = computeBracket(); // 링 버퍼 슬롯이 바뀌었다 — 찾아 둔 구간의 포인터가 밀려난 스냅샷을 가리킬 수 있다

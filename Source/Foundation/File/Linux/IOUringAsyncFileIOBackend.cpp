@@ -302,7 +302,7 @@ namespace sw
             pOperation->_iov.iov_base    = request._result._bytes.data() + request._bytesDone;
             pOperation->_iov.iov_len     = static_cast<size_t>( chunkBytes );
 
-            io_uring_sqe* pSqe = acquireSqe();
+            io_uring_sqe* pSqe = allocateSqe();
             if ( pSqe == nullptr )
             {
                 _listOperation.finish( pOperation, AsyncIOStatus::ReadFailed );
@@ -321,7 +321,7 @@ namespace sw
         /** @brief eventfd 8 바이트 읽기를 걸어 둡니다. 다른 스레드가 `wake` 하면 이것이 끝나 enter 가 돌아온다. 칸을 얻지 못하면 false 입니다(링 실패). */
         [[nodiscard]] bool armWakeRead()
         {
-            io_uring_sqe* pSqe = acquireSqe();
+            io_uring_sqe* pSqe = allocateSqe();
             if ( pSqe == nullptr )
                 return false;
             pSqe->opcode      = IORING_OP_READV;
@@ -341,7 +341,7 @@ namespace sw
          * @details 큐가 제출한 수를 상한으로 제한해 SQ 는 차지 않는다. 그래도 찼으면(짧은 읽기의 이어 읽기가 몰린 경우) 쌓인 것을 먼저 제출해 슬롯을 낸다.
          *          제출이 다시 할 수 없는 오류를 내면 칸을 덮어쓰지 않는다 — 아직 제출하지 않은 SQE 를 덮으면 그 읽기의 완료가 오지 않는다.
          */
-        [[nodiscard]] io_uring_sqe* acquireSqe()
+        [[nodiscard]] io_uring_sqe* allocateSqe()
         {
             if ( _bRingFailed )
                 return nullptr;

@@ -496,7 +496,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 3) 태스크 만들기 · 의존성 · 제출
     // ------------------------------------------------------------------------------
-    void TaskSubsystem::deallocateNode( TaskNode* pNode )
+    void TaskSubsystem::freeTaskNode( TaskNode* pNode )
     {
         // 한 번도 큐에 들어가지 않고 마지막 핸들이 놓였다 — 만들기만 하고 제출하지 않은 태스크다. 취소된 태스크처럼 완료 처리한다: 활성 수를 내리고
         // 부모 · 스테이지 · 후속을 해제한다. 그러지 않으면 `waitAll` · 부모 · 후속이 영영 기다린다. `clear()` 뒤라면 그 수는 이미 0 으로 놓였으니
@@ -512,7 +512,7 @@ namespace sw
             completeTask( pNode );
             pNode->_refCount.store( 0, std::memory_order_relaxed );
         }
-        _nodePool->deallocate( pNode );
+        _nodePool->free( pNode );
     }
 
     TaskNode* TaskSubsystem::createTaskNode( string_view name, TaskThreadAffinity affinity )
@@ -662,7 +662,7 @@ namespace sw
             }
             // 취소됐다 — 본문(청크)은 돌지 않는다. 그룹을 돌려주고 부모는 빈 본문으로 끝낸다.
             if ( launch._pGroup != nullptr )
-                _nodePool->deallocateGroup( launch._pGroup );
+                _nodePool->freeGroup( launch._pGroup );
         }
         scheduleReadyTask( pNode, bWakeWorker, ppContinuation );
     }
@@ -1026,7 +1026,7 @@ namespace sw
         // 부모가 남아 있으면 끝나지 못한 그룹이다(`clear` 가 티켓을 버렸다). 준비시키지 않고 참조만 놓는다.
         if ( pGroup->_pParent != nullptr )
             pGroup->_pParent->release();
-        _nodePool->deallocateGroup( pGroup );
+        _nodePool->freeGroup( pGroup );
     }
 
     void TaskSubsystem::launchParallelGroup( TaskNode* pParent, const ParallelGroupLaunch& launch )
@@ -1051,7 +1051,7 @@ namespace sw
         ParallelGroup* pGroup = std::get<ParallelGroupLaunch>( pNode->_callable )._pGroup;
         pNode->_callable      = std::monostate{};
         if ( pGroup != nullptr )
-            _nodePool->deallocateGroup( pGroup );
+            _nodePool->freeGroup( pGroup );
     }
 
     void TaskSubsystem::runGroupTicket( ParallelGroup* pGroup )

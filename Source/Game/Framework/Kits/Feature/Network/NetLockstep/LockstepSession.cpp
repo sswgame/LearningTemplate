@@ -95,7 +95,7 @@ namespace sw
         if ( pTickInput == nullptr )
         {
             // 그 틱에 처음 온 입력이다. 슬롯의 이전 값(지난 바퀴에 꺼낸 틱)을 비운다.
-            pTickInput = &_listTickInput.acquire( tick );
+            pTickInput = &_listTickInput.claim( tick );
             pTickInput->_listInput.assign( static_cast<size_t>( _playerCount ), vector<uint8>{} );
             pTickInput->_listHas.assign( static_cast<size_t>( _playerCount ), SW_FALSE );
         }
@@ -232,7 +232,7 @@ namespace sw
         vector<int64>* pListChecksum = _listTickChecksum.find( tick );
         if ( pListChecksum == nullptr )
         {
-            pListChecksum = &_listTickChecksum.acquire( tick );
+            pListChecksum = &_listTickChecksum.claim( tick );
             pListChecksum->assign( static_cast<size_t>( _playerCount ), constant::invalid_index::kInt32 );
         }
         ( *pListChecksum )[static_cast<size_t>( player )] = static_cast<int64>( checksum );

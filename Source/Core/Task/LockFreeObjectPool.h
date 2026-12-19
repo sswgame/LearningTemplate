@@ -4,12 +4,12 @@
  * @details 렌더 스레드와 워커 스레드가 객체를 자주 만들고 지울 때 생기는 병목을 줄이려고 만들었습니다.
  *
  * 빈 슬롯은 슬롯 번호를 잇는 lock-free 스택(Treiber 스택, 머리에 ABA 태그)으로 들고 있습니다.
- *   - acquire(): 여러 스레드가 동시에 불러도 됩니다
- *   - release(): 여러 스레드가 동시에 불러도 됩니다. 기다리지 않습니다(스택은 슬롯 수만큼의 자리를 늘 가진다)
+ *   - allocate(): 여러 스레드가 동시에 불러도 됩니다
+ *   - free(): 여러 스레드가 동시에 불러도 됩니다. 기다리지 않습니다(스택은 슬롯 수만큼의 자리를 늘 가진다)
  *
  * 소유권 모델:
- *   - acquire()    → T* 를 반환합니다(nullptr 이면 풀이 바닥났습니다)
- *   - release(T*&) → 소멸자를 부르고 풀에 돌려준 뒤, 포인터를 nullptr 로 만듭니다
+ *   - allocate()   → T* 를 반환합니다(nullptr 이면 풀이 바닥났습니다)
+ *   - free(T*&)    → 소멸자를 부르고 풀에 돌려준 뒤, 포인터를 nullptr 로 만듭니다
  *     * 포인터를 참조로 받아 반납 직후 비우므로, 해제한 객체를 다시 쓰는 실수를 막습니다
  */
 #pragma once
@@ -23,8 +23,8 @@
 namespace sw
 {
     // ------------------------------------------------------------------------------
-    // 1) LockFreeObjectPool — acquire(placement new) / release(~T 뒤 스택에 반납)
-    //    바닥나면 acquire 는 nullptr
+    // 1) LockFreeObjectPool — allocate(placement new) / free(~T 뒤 스택에 반납)
+    //    바닥나면 allocate 는 nullptr
     // ------------------------------------------------------------------------------
     /**
      * @class LockFreeObjectPool
@@ -53,13 +53,13 @@ namespace sw
 
         /**
          * @brief 풀이 파괴되기 전에 모든 객체가 반납됐는지 확인합니다.
-         * @warning SW_DEBUG 빌드에서는 누수를 일찍 찾도록 assert 합니다. acquire 한 채로 풀이 파괴되면 그 객체의 T 소멸자는 불리지 않습니다.
+         * @warning SW_DEBUG 빌드에서는 누수를 일찍 찾도록 assert 합니다. allocate 한 채로 풀이 파괴되면 그 객체의 T 소멸자는 불리지 않습니다.
          */
         ~LockFreeObjectPool()
         {
             SW_ASSERT( getActiveCount() == 0 &&
-                       "[LockFreeObjectPool] Objects are still acquired. "
-                       "Release all objects before destroying the pool." );
+                       "[LockFreeObjectPool] Objects are still allocated. "
+                       "Free all objects before destroying the pool." );
         }
 
         /** @brief 복사를 금지합니다. */
@@ -74,7 +74,7 @@ namespace sw
          * @return 쓸 수 있는 객체 포인터. 풀이 바닥났으면 nullptr 입니다.
          */
         template <typename... Args>
-        SW_INLINE T* acquire( Args&&... args )
+        SW_INLINE T* allocate( Args&&... args )
         {
             const uint32 slotIndex = popFreeSlot();
             if ( slotIndex == kEmptyIndex )
@@ -107,24 +107,24 @@ namespace sw
          * @brief 객체의 소멸자를 부르고 메모리를 풀에 돌려준 뒤, 포인터를 nullptr 로 만듭니다.
          * @param pPointer 반납할 객체 포인터(참조로 받아 반납 뒤 nullptr 로 만듭니다)
          */
-        SW_INLINE void release( T*& pPointer )
+        SW_INLINE void free( T*& pPointer )
         {
             if ( pPointer == nullptr )
                 return;
 
             if ( isOwnerOf( pPointer ) == false )
             {
-                SW_LOG_ASSERT( false, "LockFreeObjectPool::release: the pointer is not from this pool's storage." );
+                SW_LOG_ASSERT( false, "LockFreeObjectPool::free: the pointer is not from this pool's storage." );
                 pPointer = nullptr;
                 return;
             }
 
-            // 이중 반납은 슬롯의 "쓰는 중" 표시로 가려낸다. 소멸자를 부르기 전에 해야 한다. 같은 슬롯이 스택에 두 번 들어가면 두 `acquire` 가
+            // 이중 반납은 슬롯의 "쓰는 중" 표시로 가려낸다. 소멸자를 부르기 전에 해야 한다. 같은 슬롯이 스택에 두 번 들어가면 두 `allocate` 가
             // 같은 메모리를 받아 서로의 객체를 덮어쓴다(`ParallelGroupPool` 이 이 풀을 쓴다).
             const uint32 slotIndex = getSlotIndex( pPointer );
             if ( _arrSlotInUse[slotIndex].exchange( 0, std::memory_order_acq_rel ) == 0 )
             {
-                SW_LOG_ASSERT( false, "LockFreeObjectPool::release: slot %# was already released (double release).", slotIndex );
+                SW_LOG_ASSERT( false, "LockFreeObjectPool::free: slot %# was already freed (double free).", slotIndex );
                 pPointer = nullptr;
                 return;
             }
@@ -141,7 +141,7 @@ namespace sw
             return static_cast<uint32>( ( reinterpret_cast<uintptr_t>( pPointer ) - reinterpret_cast<uintptr_t>( _arrStorage ) ) / sizeof( T ) );
         }
 
-        /** @brief 지금 acquire 된 객체 수를 반환합니다. */
+        /** @brief 지금 allocate 된 객체 수를 반환합니다. */
         SW_INLINE uint32 getActiveCount() const { return _activeCount.load( std::memory_order_relaxed ); }
 
         /** @brief 풀에 남은 빈 객체 수를 반환합니다. */
@@ -194,7 +194,7 @@ namespace sw
         alignas( alignof( T ) ) uint8 _arrStorage[Capacity * sizeof( T )]; ///< 여러 스레드가 동시에 만지는 블록이라 레이스 탐지기가 붙은 sw::array 대신 C 배열(Core/Container/array.h 머리말)
         atomic<uint64> _freeHead{ packHead( 0, kEmptyIndex ) };
         atomic<uint32> _arrNext[Capacity]{};      ///< 빈 슬롯 스택에서 이 슬롯 다음 번호
-        atomic<uint8>  _arrSlotInUse[Capacity]{}; ///< 슬롯마다 "나가 있음" 표시. 이중 반납을 가려낸다(`release`).
+        atomic<uint8>  _arrSlotInUse[Capacity]{}; ///< 슬롯마다 "나가 있음" 표시. 이중 반납을 가려낸다(`free`).
         atomic<uint32> _activeCount{ 0 };
     };
 } // namespace sw

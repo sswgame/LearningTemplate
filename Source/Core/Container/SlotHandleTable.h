@@ -4,7 +4,7 @@
  * @details 핸들 표 한 벌: 빈 칸 재사용 정책은 `IDAllocator<uint32, IDPolicy::Reuse>`(LIFO), 낡은 핸들 가리기는 슬롯의 세대, 주소 고정은 `PagedArray` 가 맡습니다.
  *          맨 인덱스만 필요하면(셰이더에 넘기는 bindless 번호 · 결정적 저장 바이트에 드는 슬롯 순서) `IDAllocator<uint32, IDPolicy::Reuse>` 를 바로 쓰고,
  *          다시 쓰면 안 되는 id 는 `IDAllocator` 입니다(언리얼 `TSparseArray` + 세대 핸들 · 유니티 `Entity`(index, version) 와 같은 자리).
- *          잠금 정책(`SlotTableSync`)이 둘입니다: `Internal`(기본 — 표가 뮤텍스를 들고 `get` 은 락 없이 원자값으로 읽는다)과
+ *          잠금 정책(`SlotTableSync`)이 둘입니다: `Internal`(기본 — 표가 뮤텍스를 들고 `find` 은 락 없이 원자값으로 읽는다)과
  *          `External`(부르는 쪽이 제 잠금 · 스레드 하나로 지킨다 — 뮤텍스 · 원자값 없이 같은 규칙). 칸 번호 + 세대를 손으로 짜지 않는다.
  *          칸 번호를 표가 내지 않고 바깥이 정한 영속 키(게임 오브젝트 id)로 고르는 포인터 표는 핸들 자리에 `SlotKeyedBy` 를 주는 특수화다.
  */
@@ -24,7 +24,7 @@ namespace sw
     /** @brief 핸들 표를 누가 지키는지입니다(`SlotHandleTable` 의 정책). */
     enum class SlotTableSync : uint8
     {
-        Internal, ///< 표가 제 뮤텍스로 고치기를 직렬화하고, `get` 은 락 없이 동시에 읽는다(RHI 자원 표 — 렌더 스레드가 읽는 동안 게임 스레드가 만든다)
+        Internal, ///< 표가 제 뮤텍스로 고치기를 직렬화하고, `find` 은 락 없이 동시에 읽는다(RHI 자원 표 — 렌더 스레드가 읽는 동안 게임 스레드가 만든다)
         External, ///< 부르는 쪽이 제 잠금 · 스레드 하나로 모든 호출을 지킨다 — 표는 잠그지 않는다(전송의 망 잠금 · 경로 줄의 잠금 아래에서 쓰는 표)
     };
 
@@ -53,17 +53,17 @@ namespace sw
     /**
      * @brief T 슬롯을 세대(generation)와 함께 보관합니다. @p kSync 가 `Internal`(기본)인 정의입니다 — `External` 은 아래 특수화입니다.
      * @details 슬롯 저장소로 `PagedArray` 를 쓰므로 슬롯이 늘어나도 이미 돌려준 원소 주소가 바뀌지 않습니다. 주의: `vector` 로
-     *          바꾸면 한 스레드가 `insert()` 로 재할당을 일으킬 때 다른 스레드가 `get()` 으로 받아 둔 포인터가 댕글링 포인터가
+     *          바꾸면 한 스레드가 `insert()` 로 재할당을 일으킬 때 다른 스레드가 `find()` 으로 받아 둔 포인터가 댕글링 포인터가
      *          됩니다(RHI 백엔드에서 렌더 스레드가 리소스를 그리는 동안 게임 스레드가 리소스를 만들면 바로 이 상황입니다).
      *
-     *          동시성 계약: `get` 은 락 없이 동시에 불러도 안전합니다(드로우마다 불리는 뜨거운 경로라 일부러 락을 두지
+     *          동시성 계약: `find` 은 락 없이 동시에 불러도 안전합니다(드로우마다 불리는 뜨거운 경로라 일부러 락을 두지
      *          않았습니다). 나머지(`insert` / `erase` / `take` / `clear` / `forEach*` / `size`)는 내부 뮤텍스로 서로 직렬화됩니다.
-     *          락 없는 `get` 이 성립하는 이유는 두 가지입니다. 새 청크는 슬롯을 모두 초기화한 뒤에 발행되고(`PagedArray::getOrCreate`),
+     *          락 없는 `find` 이 성립하는 이유는 두 가지입니다. 새 청크는 슬롯을 모두 초기화한 뒤에 발행되고(`PagedArray::getOrCreate`),
      *          슬롯의 점유 여부와 세대는 원자값 하나에 함께 들어 있습니다. 다만 "쓰는 중인 슬롯의 값을 동시에 읽는 것" 까지
      *          막아 주지는 않습니다. 사용 중인 자원을 파괴하지 않을 책임(예: GPU 펜스 기반 지연 해제)은 상위 계층에 있습니다.
      *
      *          재사용 정책(@p TReuseClock): `void`(기본)면 놓은 칸을 곧바로 다시 씁니다(LIFO). 시계 형식을 주면 놓은 칸을 그 시계의 키로 세워 두고,
-     *          워터마크가 키에 닿은 뒤에야 다시 씁니다 — 락 없는 `get` 이 준 포인터를 쥔 스레드가 같은 칸의 새 값을 옛 핸들의 값으로 읽지 않게.
+     *          워터마크가 키에 닿은 뒤에야 다시 씁니다 — 락 없는 `find` 이 준 포인터를 쥔 스레드가 같은 칸의 새 값을 옛 핸들의 값으로 읽지 않게.
      *          시계는 `uint64 getReuseKey() const`(지금 놓는 칸의 키, 놓는 순서로 커진다) · `uint64 getReuseWatermark() const`(키가 이 값 이하면 다시 써도 된다)를
      *          락 없이 답해야 하고 표보다 오래 삽니다(RHI 의 `RHIFrameFenceRing`). 언리얼이 RHI 자원을 프레임 펜스 뒤에 놓는 것과 같은 자리입니다.
      *          RHI 장치의 자원 표가 이 정책을 쓴다. 놓은 칸은 놓을 때 기록 중이던 프레임이 GPU 에서 끝난 뒤(또는 GPU 유휴 대기 뒤)에만 다시 쓰므로, 기록 · 업로드 워커가
@@ -137,10 +137,10 @@ namespace sw
         }
 
         /** @brief 핸들이 유효하면 슬롯 포인터를, 아니면 nullptr 을 반환합니다. 락을 잡지 않습니다. */
-        T* get( THandle handle ) { return const_cast<T*>( static_cast<const SlotHandleTable*>( this )->get( handle ) ); }
+        T* find( THandle handle ) { return const_cast<T*>( static_cast<const SlotHandleTable*>( this )->find( handle ) ); }
 
         /** @brief 핸들이 유효하면 슬롯 포인터를, 아니면 nullptr 을 반환합니다. 락을 잡지 않습니다. 지연 재사용 표라면 받은 포인터는 그 프레임의 기록 안에서만 쥡니다. */
-        const T* get( THandle handle ) const
+        const T* find( THandle handle ) const
         {
             const SlotHandle slot = handle.getSlot();
             if ( slot.isValid() == false )
@@ -156,7 +156,7 @@ namespace sw
         }
 
         /**
-         * @brief 칸 @p index 가 점유 중이면 그 칸의 지금 핸들을, 아니면 무효 핸들을 반환합니다. 락을 잡지 않습니다(`get` 과 같은 계약).
+         * @brief 칸 @p index 가 점유 중이면 그 칸의 지금 핸들을, 아니면 무효 핸들을 반환합니다. 락을 잡지 않습니다(`find` 과 같은 계약).
          * @details 핸들 전체(64 비트)를 담지 못하는 외부 칸(32 비트 대상의 포인터 크기 사용자 데이터)에 칸 번호만 싣고 되찾을 때 쓴다. 칸의 주인이 그 칸을 비울 때 외부 칸도 함께 지워야 한다.
          */
         [[nodiscard]] THandle findHandle( uint32 index ) const
@@ -364,7 +364,7 @@ namespace sw
 
     /**
      * @brief 부르는 쪽이 지키는 핸들 표입니다(`SlotTableSync::External`). 칸 재사용 · 세대 규칙은 기본 정의와 같고 잠금 · 원자값이 없습니다.
-     * @details 모든 호출(읽기 포함)을 부르는 쪽의 잠금 하나 또는 스레드 하나가 직렬화해야 합니다. 칸은 `vector` 라 `insert` 가 앞서 받은 `get` 포인터를
+     * @details 모든 호출(읽기 포함)을 부르는 쪽의 잠금 하나 또는 스레드 하나가 직렬화해야 합니다. 칸은 `vector` 라 `insert` 가 앞서 받은 `find` 포인터를
      *          무효로 만들 수 있습니다 — 포인터는 그 잠금 구간 안에서만 씁니다. 언리얼 `TSparseArray`(잠금 없음) + 세대 핸들과 같은 자리입니다.
      */
     template <typename T, typename THandle>
@@ -384,10 +384,10 @@ namespace sw
         }
 
         /** @brief 핸들이 점유된 칸의 지금 세대를 가리키면 값 포인터를, 아니면 nullptr 을 반환합니다. */
-        T* get( THandle handle ) { return const_cast<T*>( static_cast<const SlotHandleTable*>( this )->get( handle ) ); }
+        T* find( THandle handle ) { return const_cast<T*>( static_cast<const SlotHandleTable*>( this )->find( handle ) ); }
 
         /** @brief 핸들이 점유된 칸의 지금 세대를 가리키면 값 포인터를, 아니면 nullptr 을 반환합니다. */
-        const T* get( THandle handle ) const
+        const T* find( THandle handle ) const
         {
             const Slot* pSlot = findOccupiedSlot( handle.getSlot() );
             return pSlot != nullptr ? std::addressof( pSlot->_value ) : nullptr;

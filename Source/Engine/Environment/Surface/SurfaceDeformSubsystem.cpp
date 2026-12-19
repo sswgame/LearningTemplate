@@ -139,7 +139,7 @@ namespace sw
 
     bool SurfaceDeformSubsystem::movePersistentStamp( SurfaceStampHandle handle, const float3& point, float32 yaw )
     {
-        PersistentStamp* const pHeld = _persistentStampTable.get( handle );
+        PersistentStamp* const pHeld = _persistentStampTable.find( handle );
         if ( pHeld == nullptr )
             return false;
         pHeld->_point = point;

@@ -23,7 +23,7 @@ namespace sw
             /** @brief 고리의 @p tick 칸을 잡아 바이트와 틱을 넣습니다. */
             static void fillEntry( KeyedRingBuffer<NetInputEntry>& inoutList, uint32 tick, const uint8* pData, int32 byteCount )
             {
-                NetInputEntry& entry = inoutList.acquire( tick );
+                NetInputEntry& entry = inoutList.claim( tick );
                 if ( byteCount > 0 )
                     entry._bytes.assign( pData, pData + byteCount );
                 else
@@ -222,7 +222,7 @@ namespace sw
                 (void)skipEntry( reader ); // 창 밖 · 이미 가진 것 — 다시 보낸 것이 대부분이라 버퍼를 잡지 않고 넘긴다
                 continue;
             }
-            NetInputEntry& entry = _listEntry.acquire( tick );
+            NetInputEntry& entry = _listEntry.claim( tick );
             (void)readEntry( reader, entry ); // 위에서 끝까지 훑었다 — 깨지지 않는다
             entry._tick = tick;
             if ( pOutListNewTick != nullptr )

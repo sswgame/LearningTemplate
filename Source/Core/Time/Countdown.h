@@ -76,7 +76,7 @@ namespace sw
          * @details 이미 끝나 있었으면 늦음을 지우고 false 를 반환한다. 0 이하면(일시정지, 0 스텝) 아무것도 하지 않는다.
          *          다른 시계의 길이와 맨 float 는 컴파일되지 않는다(결함 이력 모양 1).
          */
-        constexpr bool update( Seconds deltaTime ) { return tickSeconds( deltaTime.count() ); }
+        constexpr bool update( Seconds deltaTime ) { return updateSeconds( deltaTime.count() ); }
         /**
          * @brief 반복 간격 하나를 한 스텝 돌립니다.
          * @details 흘린 뒤 @p bWant(누르고 있음, 사정거리 안)이고 끝나 있으면 `restart( interval )` 하고 true 를 반환한다. 이번 스텝에 한 번만 true 이다.
@@ -137,7 +137,7 @@ namespace sw
         }
 
         /** @brief `update` 의 몸통입니다. */
-        constexpr bool tickSeconds( float32 deltaTime )
+        constexpr bool updateSeconds( float32 deltaTime )
         {
             if ( deltaTime <= 0.0f )
                 return false;
@@ -152,7 +152,7 @@ namespace sw
         /** @brief `updateRepeat` 의 몸통입니다. */
         constexpr bool repeatSeconds( float32 deltaTime, float32 startRemaining, bool bWant )
         {
-            (void)tickSeconds( deltaTime ); // 끝난 걸음인지는 아래 isActive 로 본다. 원하지 않는 걸음에도 시간은 흐른다.
+            (void)updateSeconds( deltaTime ); // 끝난 걸음인지는 아래 isActive 로 본다. 원하지 않는 걸음에도 시간은 흐른다.
             if ( bWant == false || isActive() )
                 return false;
             restartSeconds( startRemaining );

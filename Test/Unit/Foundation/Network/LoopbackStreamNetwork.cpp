@@ -184,8 +184,8 @@ namespace sw
                     const StreamTransportDesc& sideSettings = link._arrSide[side]->_settings.get();
                     link._arrQueue[side].configure( sideSettings._sendHighWatermarkBytes, sideSettings._sendLowWatermarkBytes, sideSettings._maxQueuedSendBytes );
                 }
-                *_slotTable.get( handle )            = LoopbackHandleSlot{ linkIndex, 0 };
-                *pPeer->_slotTable.get( peerHandle ) = LoopbackHandleSlot{ linkIndex, 1 };
+                *_slotTable.find( handle )            = LoopbackHandleSlot{ linkIndex, 0 };
+                *pPeer->_slotTable.find( peerHandle ) = LoopbackHandleSlot{ linkIndex, 1 };
                 pushEventLocked( LoopbackEvent{ {}, remote, handle, StreamCloseReason::None, LoopbackEventKind::Opened, StreamOpenOrigin::Connected } );
                 pPeer->pushEventLocked( LoopbackEvent{ {}, NetAddress::makeLoopback( _localPort ), peerHandle, StreamCloseReason::None, LoopbackEventKind::Opened, StreamOpenOrigin::Accepted } );
                 ++_stats._arrTotal[StreamTransportStat::ConnectedCount];
@@ -197,7 +197,7 @@ namespace sw
             {
                 ScopedLock<mutex> lock{ _pState->_mutex };
                 LoopbackLink*     pLink                   = findLinkLocked( handle );
-                const uint8       side                    = pLink != nullptr ? _slotTable.get( handle )->_side : 0;
+                const uint8       side                    = pLink != nullptr ? _slotTable.find( handle )->_side : 0;
                 const bool        bLinkUnavailableForSend = pLink == nullptr || pLink->_arrFinRequested[side] == SW_TRUE || pLink->_arrClosed[side] == SW_TRUE;
                 if ( bLinkUnavailableForSend )
                     return StreamSendResult::Closed;
@@ -213,7 +213,7 @@ namespace sw
                 LoopbackLink*     pLink = findLinkLocked( handle );
                 if ( pLink == nullptr )
                     return;
-                const LoopbackHandleSlot& slot = *_slotTable.get( handle ); // 링크를 찾았으면 칸이 산다
+                const LoopbackHandleSlot& slot = *_slotTable.find( handle ); // 링크를 찾았으면 칸이 산다
                 const uint8               side = slot._side;
                 if ( mode == StreamCloseMode::Abort )
                 {
@@ -232,7 +232,7 @@ namespace sw
                 ScopedLock<mutex> lock{ _pState->_mutex };
                 LoopbackLink*     pLink = findLinkLocked( handle );
                 if ( pLink != nullptr )
-                    pLink->_arrPaused[_slotTable.get( handle )->_side] = bPaused ? SW_TRUE : SW_FALSE;
+                    pLink->_arrPaused[_slotTable.find( handle )->_side] = bPaused ? SW_TRUE : SW_FALSE;
             }
 
             // 핸드셰이크 기한 · 주소당 상한은 흉내 내지 않는다(플랫폼 전송의 슬롯 표가 잰다 — TestStreamTransport).
@@ -290,7 +290,7 @@ namespace sw
                 const LoopbackLink* pLink = const_cast<LoopbackStreamTransport*>( this )->findLinkLocked( handle );
                 if ( pLink == nullptr )
                     return NetAddress{};
-                const uint8                    peerSide = static_cast<uint8>( 1 - _slotTable.get( handle )->_side );
+                const uint8                    peerSide = static_cast<uint8>( 1 - _slotTable.find( handle )->_side );
                 const LoopbackStreamTransport* pPeer    = pLink->_arrSide[peerSide];
                 if ( pPeer == nullptr )
                     return NetAddress{}; // 저쪽 전송을 이미 내렸다
@@ -327,7 +327,7 @@ namespace sw
                         const uint8                  otherSide   = static_cast<uint8>( 1 - slot._side );
                         LoopbackStreamTransport*     pOther      = link._arrSide[otherSide];
                         const StreamConnectionHandle otherHandle = link._arrHandle[otherSide];
-                        const bool                   bOtherFreed = pOther == nullptr || pOther->_slotTable.get( otherHandle ) == nullptr;
+                        const bool                   bOtherFreed = pOther == nullptr || pOther->_slotTable.find( otherHandle ) == nullptr;
                         if ( bOtherFreed )
                         {
                             link = LoopbackLink{};
@@ -348,7 +348,7 @@ namespace sw
 
             LoopbackLink* findLinkLocked( StreamConnectionHandle handle )
             {
-                const LoopbackHandleSlot* const pSlot = _slotTable.get( handle );
+                const LoopbackHandleSlot* const pSlot = _slotTable.find( handle );
                 if ( pSlot == nullptr || pSlot->_linkIndex < 0 )
                     return nullptr; // 낡은 핸들이거나 연결하지 못한 칸
                 return &_pState->_listLink[static_cast<size_t>( pSlot->_linkIndex )];

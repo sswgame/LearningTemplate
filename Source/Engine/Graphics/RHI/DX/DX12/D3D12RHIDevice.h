@@ -589,11 +589,11 @@ namespace sw
         /** @brief 불투명 텍스처 핸들로 GPU 리소스를 찾습니다. */
         ID3D12Resource* resolveTexture( RHITextureHandle handle ) const;
         /** @brief 버퍼 레코드입니다. 핸들이 무효면 nullptr 입니다(락 없음). */
-        BufferRecord*       findBufferRecord( RHIBufferHandle handle ) { return _gpuBuffers.get( handle ); }
-        const BufferRecord* findBufferRecord( RHIBufferHandle handle ) const { return _gpuBuffers.get( handle ); }
+        BufferRecord*       findBufferRecord( RHIBufferHandle handle ) { return _gpuBuffers.find( handle ); }
+        const BufferRecord* findBufferRecord( RHIBufferHandle handle ) const { return _gpuBuffers.find( handle ); }
         /** @brief 텍스처 레코드입니다. 핸들이 무효면 nullptr 입니다(락 없음). */
-        TextureRecord*       findTextureRecord( RHITextureHandle handle ) { return _gpuTextures.get( handle ); }
-        const TextureRecord* findTextureRecord( RHITextureHandle handle ) const { return _gpuTextures.get( handle ); }
+        TextureRecord*       findTextureRecord( RHITextureHandle handle ) { return _gpuTextures.find( handle ); }
+        const TextureRecord* findTextureRecord( RHITextureHandle handle ) const { return _gpuTextures.find( handle ); }
         /**
          * @brief 전송 리스트 @p pList 에 텍스처를 추적 상태에서 @p detourState 로(@p bLeave) 또는 그 반대로 옮기는 배리어를 기록합니다. 추적 값은 바꾸지 않는다.
          * @details 복사 전이는 추적 상태에서 출발해 같은 상태로 돌아와야 SRV 바인딩 경로(COMMON 암묵 승격)가 그대로 맞는다. 상태가 서브리소스마다 갈라졌으면 서브리소스마다 낸다(R-10).
@@ -1037,7 +1037,7 @@ namespace sw
         /// @brief 프레임을 기록하는 스레드입니다(프레임 밖이면 빈 값). 이 스레드의 갱신은 프레임 스트림에, 다른 스레드의 갱신은 업로드 리스트에 기록한다. 업로드 스레드도 읽어 atomic 입니다.
         atomic<std::thread::id> _frameThreadID{ std::thread::id{} };
 
-        /// @brief 버퍼 · 텍스처 레코드입니다. 칸 찾기는 락이 없고(`SlotHandleTable::get`), 추적 상태도 칸 안의 원자값이라 배리어가 락을 잡지 않는다.
+        /// @brief 버퍼 · 텍스처 레코드입니다. 칸 찾기는 락이 없고(`SlotHandleTable::find`), 추적 상태도 칸 안의 원자값이라 배리어가 락을 잡지 않는다.
         SlotHandleTable<BufferRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle>   _gpuBuffers;
         SlotHandleTable<TextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle> _gpuTextures;
         /// @brief 이 stride 로 적힌 버퍼는 원시 버퍼다(`RHIBufferUsage::Raw` — SRV · UAV 가 R32_TYPELESS RAW 뷰).

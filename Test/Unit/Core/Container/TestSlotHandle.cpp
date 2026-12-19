@@ -36,20 +36,20 @@ SW_TEST_CASE( SlotHandleTableTest, GenerationInvalidatesStaleHandles )
     SlotHandleTable<uint32> table;
     const SlotHandle        first = table.insert( 42u );
     SW_EXPECT_TRUE( first.isValid() );
-    uint32* slot = table.get( first );
+    uint32* slot = table.find( first );
     SW_REQUIRE_NOT_NULL( slot );
     SW_EXPECT_EQUAL( 42u, *slot );
 
     uint32 taken{ 0 };
     SW_EXPECT_TRUE( table.take( first, taken ) );
     SW_EXPECT_EQUAL( 42u, taken );
-    SW_EXPECT_TRUE( table.get( first ) == nullptr );
+    SW_EXPECT_TRUE( table.find( first ) == nullptr );
 
     const SlotHandle second = table.insert( 99u );
     SW_EXPECT_EQUAL( first.index(), second.index() );
     SW_EXPECT_NOT_EQUAL( first, second );
-    SW_EXPECT_TRUE( table.get( first ) == nullptr );
-    uint32* reused = table.get( second );
+    SW_EXPECT_TRUE( table.find( first ) == nullptr );
+    uint32* reused = table.find( second );
     SW_REQUIRE_NOT_NULL( reused );
     SW_EXPECT_EQUAL( 99u, *reused );
 }
@@ -62,19 +62,19 @@ SW_TEST_CASE( SlotHandleTableTest, MultiSlotAndFreeListRecycling )
     SlotHandle             h2 = table.insert( 300 );
     SlotHandle             h3 = table.insert( 400 );
 
-    SW_EXPECT_EQUAL( 100, *table.get( h0 ) );
-    SW_EXPECT_EQUAL( 200, *table.get( h1 ) );
-    SW_EXPECT_EQUAL( 300, *table.get( h2 ) );
-    SW_EXPECT_EQUAL( 400, *table.get( h3 ) );
+    SW_EXPECT_EQUAL( 100, *table.find( h0 ) );
+    SW_EXPECT_EQUAL( 200, *table.find( h1 ) );
+    SW_EXPECT_EQUAL( 300, *table.find( h2 ) );
+    SW_EXPECT_EQUAL( 400, *table.find( h3 ) );
 
     // h1(index 1)과 h3(index 3) 삭제
     table.erase( h1 );
     table.erase( h3 );
 
-    SW_EXPECT_TRUE( table.get( h1 ) == nullptr );
-    SW_EXPECT_TRUE( table.get( h3 ) == nullptr );
-    SW_EXPECT_TRUE( table.get( h0 ) != nullptr );
-    SW_EXPECT_TRUE( table.get( h2 ) != nullptr );
+    SW_EXPECT_TRUE( table.find( h1 ) == nullptr );
+    SW_EXPECT_TRUE( table.find( h3 ) == nullptr );
+    SW_EXPECT_TRUE( table.find( h0 ) != nullptr );
+    SW_EXPECT_TRUE( table.find( h2 ) != nullptr );
 
     // 새로운 아이템 삽입 (프리 리스트에서 재활용)
     SlotHandle hRecycle1 = table.insert( 500 );
@@ -83,10 +83,10 @@ SW_TEST_CASE( SlotHandleTableTest, MultiSlotAndFreeListRecycling )
     // 재활용된 슬롯은 인덱스는 같으나 generation이 증가하여 고유함
     SW_EXPECT_TRUE( hRecycle1.index() == h3.index() || hRecycle1.index() == h1.index() );
     SW_EXPECT_TRUE( hRecycle2.index() == h3.index() || hRecycle2.index() == h1.index() );
-    SW_EXPECT_TRUE( table.get( h1 ) == nullptr );
-    SW_EXPECT_TRUE( table.get( h3 ) == nullptr );
-    SW_EXPECT_EQUAL( 500, *table.get( hRecycle1 ) );
-    SW_EXPECT_EQUAL( 600, *table.get( hRecycle2 ) );
+    SW_EXPECT_TRUE( table.find( h1 ) == nullptr );
+    SW_EXPECT_TRUE( table.find( h3 ) == nullptr );
+    SW_EXPECT_EQUAL( 500, *table.find( hRecycle1 ) );
+    SW_EXPECT_EQUAL( 600, *table.find( hRecycle2 ) );
 }
 
 SW_TEST_CASE( SlotHandleTableTest, ForEachAndIteration )
@@ -114,8 +114,8 @@ SW_TEST_CASE( SlotHandleTableTest, ForEachAndIteration )
         ++visitedCount;
     } );
     SW_EXPECT_EQUAL( 2u, visitedCount );
-    SW_EXPECT_EQUAL( 11, *table.get( h0 ) );
-    SW_EXPECT_EQUAL( 31, *table.get( h2 ) );
+    SW_EXPECT_EQUAL( 11, *table.find( h0 ) );
+    SW_EXPECT_EQUAL( 31, *table.find( h2 ) );
 
     // 3) forEachHandle (const)
     const SlotHandleTable<int32>& constTable = table;
@@ -136,18 +136,18 @@ SW_TEST_CASE( SlotHandleTableTest, ClearAndInvalidHandleSafety )
 
     // 1) 무효 핸들 접근
     SlotHandle invalidHandle{};
-    SW_EXPECT_TRUE( table.get( invalidHandle ) == nullptr );
+    SW_EXPECT_TRUE( table.find( invalidHandle ) == nullptr );
     int32 takenValue{ 0 };
     SW_EXPECT_FALSE( table.take( invalidHandle, takenValue ) );
 
     // 2) 범위 밖의 인덱스 핸들
     SlotHandle outOfRange = SlotHandle::make( 9999u, 1u );
-    SW_EXPECT_TRUE( table.get( outOfRange ) == nullptr );
+    SW_EXPECT_TRUE( table.find( outOfRange ) == nullptr );
 
     // 3) clear
     table.clear();
-    SW_EXPECT_TRUE( table.get( h0 ) == nullptr );
-    SW_EXPECT_TRUE( table.get( h1 ) == nullptr );
+    SW_EXPECT_TRUE( table.find( h0 ) == nullptr );
+    SW_EXPECT_TRUE( table.find( h1 ) == nullptr );
 }
 
 SW_TEST_CASE( SlotHandleTableTest, StressGenerationRolloverAndRandomChurn )
@@ -167,13 +167,13 @@ SW_TEST_CASE( SlotHandleTableTest, StressGenerationRolloverAndRandomChurn )
     for ( size_t index = 0; index < kCount; index += 2 )
     {
         table.erase( listHandles[index] );
-        SW_EXPECT_TRUE( table.get( listHandles[index] ) == nullptr );
+        SW_EXPECT_TRUE( table.find( listHandles[index] ) == nullptr );
     }
 
     // 홀수 인덱스는 여전히 유효해야 함
     for ( size_t index = 1; index < kCount; index += 2 )
     {
-        int32* pElement = table.get( listHandles[index] );
+        int32* pElement = table.find( listHandles[index] );
         SW_REQUIRE_NOT_NULL( pElement );
         SW_EXPECT_EQUAL( static_cast<int32>( index * 10 ), *pElement );
     }
@@ -189,13 +189,13 @@ SW_TEST_CASE( SlotHandleTableTest, StressGenerationRolloverAndRandomChurn )
     // 이전 짝수 핸들은 여전히 nullptr이어야 함 (stale handle 무효화)
     for ( size_t index = 0; index < kCount; index += 2 )
     {
-        SW_EXPECT_TRUE( table.get( listHandles[index] ) == nullptr );
+        SW_EXPECT_TRUE( table.find( listHandles[index] ) == nullptr );
     }
 
     // 신규 할당된 핸들은 정상 조회되어야 함
     for ( size_t index = 0; index < kCount / 2; ++index )
     {
-        int32* pElement = table.get( listReusedHandles[index] );
+        int32* pElement = table.find( listReusedHandles[index] );
         SW_REQUIRE_NOT_NULL( pElement );
         SW_EXPECT_EQUAL( static_cast<int32>( 10000 + index ), *pElement );
     }
@@ -214,19 +214,19 @@ SW_TEST_CASE( SlotHandleTableTest, CraftedGenerationDoesNotAliasTheOccupiedBit )
     SlotHandleTable<int32> table;
     const SlotHandle       handle = table.insert( 77 );
     SW_REQUIRE_TRUE( handle.isValid() );
-    SW_REQUIRE_NOT_NULL( table.get( handle ) );
+    SW_REQUIRE_NOT_NULL( table.find( handle ) );
 
     // 슬롯의 상태 워드에서 점유 비트가 켜지는 자리(최상위)를 세대에 얹은 핸들.
     const SlotHandle craftedHigh = SlotHandle::make( handle.index(), handle.generation() | 0x80000000u );
-    SW_EXPECT_TRUE_MSG( table.get( craftedHigh ) == nullptr,
+    SW_EXPECT_TRUE_MSG( table.find( craftedHigh ) == nullptr,
                         "최상위 비트를 켠 세대가 점유 비트와 겹쳐 통과했습니다" );
 
     // 최상위 비트만 켠 것도 마찬가지다.
     const SlotHandle craftedOnlyBit = SlotHandle::make( handle.index(), 0x80000000u );
-    SW_EXPECT_TRUE( table.get( craftedOnlyBit ) == nullptr );
+    SW_EXPECT_TRUE( table.find( craftedOnlyBit ) == nullptr );
 
     // 진짜 핸들은 그대로 읽힌다.
-    int32* pValue = table.get( handle );
+    int32* pValue = table.find( handle );
     SW_REQUIRE_NOT_NULL( pValue );
     SW_EXPECT_EQUAL( 77, *pValue );
 
@@ -236,10 +236,10 @@ SW_TEST_CASE( SlotHandleTableTest, CraftedGenerationDoesNotAliasTheOccupiedBit )
     SW_REQUIRE_EQUAL( handle.index(), reused.index() );
     SW_EXPECT_TRUE( reused.generation() != handle.generation() );
     SW_EXPECT_TRUE( ( reused.generation() & 0x80000000u ) == 0 );
-    SW_EXPECT_TRUE( table.get( handle ) == nullptr );
-    SW_EXPECT_TRUE( table.get( SlotHandle::make( reused.index(), reused.generation() | 0x80000000u ) ) == nullptr );
-    SW_REQUIRE_NOT_NULL( table.get( reused ) );
-    SW_EXPECT_EQUAL( 88, *table.get( reused ) );
+    SW_EXPECT_TRUE( table.find( handle ) == nullptr );
+    SW_EXPECT_TRUE( table.find( SlotHandle::make( reused.index(), reused.generation() | 0x80000000u ) ) == nullptr );
+    SW_REQUIRE_NOT_NULL( table.find( reused ) );
+    SW_EXPECT_EQUAL( 88, *table.find( reused ) );
 }
 
 /**
@@ -250,16 +250,16 @@ SW_TEST_CASE( SlotHandleTableTest, ClearKeepsOldHandlesInvalid )
 {
     sw::SlotHandleTable<int32> table;
     const sw::SlotHandle       oldHandle = table.insert( 100 );
-    SW_REQUIRE_NOT_NULL( table.get( oldHandle ) );
+    SW_REQUIRE_NOT_NULL( table.find( oldHandle ) );
 
     table.clear();
     SW_EXPECT_TRUE( table.empty() );
-    SW_EXPECT_TRUE( table.get( oldHandle ) == nullptr );
+    SW_EXPECT_TRUE( table.find( oldHandle ) == nullptr );
 
     const sw::SlotHandle newHandle = table.insert( 200 );
-    SW_REQUIRE_NOT_NULL( table.get( newHandle ) );
-    SW_EXPECT_EQUAL( 200, *table.get( newHandle ) );
-    SW_EXPECT_TRUE_MSG( table.get( oldHandle ) == nullptr, "비우기 전의 핸들이 새 값을 가리킵니다" );
+    SW_REQUIRE_NOT_NULL( table.find( newHandle ) );
+    SW_EXPECT_EQUAL( 200, *table.find( newHandle ) );
+    SW_EXPECT_TRUE_MSG( table.find( oldHandle ) == nullptr, "비우기 전의 핸들이 새 값을 가리킵니다" );
 }
 
 /**
@@ -271,8 +271,8 @@ SW_TEST_CASE( SlotHandleTableTest, ExternalSyncFollowsTheSameRules )
     const sw::SlotHandle                                    first  = table.insert( 1 );
     const sw::SlotHandle                                    second = table.insert( 2 );
     SW_EXPECT_EQUAL( 2u, table.size() );
-    SW_REQUIRE_NOT_NULL( table.get( second ) );
-    SW_EXPECT_EQUAL( 2, *table.get( second ) );
+    SW_REQUIRE_NOT_NULL( table.find( second ) );
+    SW_EXPECT_EQUAL( 2, *table.find( second ) );
 
     int32 taken = 0;
     SW_EXPECT_TRUE( table.take( first, taken ) );
@@ -281,22 +281,22 @@ SW_TEST_CASE( SlotHandleTableTest, ExternalSyncFollowsTheSameRules )
     const sw::SlotHandle reused = table.insert( 3 );
     SW_EXPECT_EQUAL( first.index(), reused.index() );
     SW_EXPECT_TRUE( reused.generation() != first.generation() );
-    SW_EXPECT_TRUE( table.get( first ) == nullptr );
+    SW_EXPECT_TRUE( table.find( first ) == nullptr );
 
     uint32 visited = 0;
     table.forEachHandle( [&]( sw::SlotHandle handle, int32& value )
     {
         ++visited;
-        SW_EXPECT_TRUE( table.get( handle ) == &value );
+        SW_EXPECT_TRUE( table.find( handle ) == &value );
     } );
     SW_EXPECT_EQUAL( 2u, visited );
 
     table.clear();
     SW_EXPECT_TRUE( table.empty() );
     const sw::SlotHandle fresh = table.insert( 4 );
-    SW_EXPECT_TRUE( table.get( reused ) == nullptr && table.get( second ) == nullptr ); // 비우기 전 핸들은 새 값을 가리키지 않는다
-    SW_REQUIRE_NOT_NULL( table.get( fresh ) );
-    SW_EXPECT_EQUAL( 4, *table.get( fresh ) );
+    SW_EXPECT_TRUE( table.find( reused ) == nullptr && table.find( second ) == nullptr ); // 비우기 전 핸들은 새 값을 가리키지 않는다
+    SW_REQUIRE_NOT_NULL( table.find( fresh ) );
+    SW_EXPECT_EQUAL( 4, *table.find( fresh ) );
     SW_EXPECT_EQUAL( 1u, sw::SlotHandle::nextGeneration( 0x7FFF'FFFFu, 0x7FFF'FFFFu ) ); // 한 바퀴 돌면 0 을 건너뛴다
 }
 
@@ -329,12 +329,12 @@ SW_TEST_CASE( SlotHandleTableTest, DeferredReuseWaitsForTheWatermark )
 
     const sw::SlotHandle beforeWatermark = table.insert( 8u );
     SW_EXPECT_NOT_EQUAL( first.index(), beforeWatermark.index() );
-    SW_EXPECT_TRUE( table.get( first ) == nullptr );
+    SW_EXPECT_TRUE( table.find( first ) == nullptr );
 
     clock._reuseWatermark               = 1;
     const sw::SlotHandle afterWatermark = table.insert( 9u );
     SW_EXPECT_EQUAL( first.index(), afterWatermark.index() );
-    SW_EXPECT_TRUE( table.get( first ) == nullptr );
+    SW_EXPECT_TRUE( table.find( first ) == nullptr );
     SW_EXPECT_EQUAL( 2u, table.size() );
 }
 

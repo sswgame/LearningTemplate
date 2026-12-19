@@ -126,8 +126,8 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.GPUScene.build.skinPalettes" );
 
         inoutSnapshot._listSkinPalette.clear();
-        shared_ptr<vector<float4>>  listRow    = _paletteRowPool.acquire();
-        shared_ptr<vector<float32>> listWeight = _morphWeightPool.acquire();
+        shared_ptr<vector<float4>>  listRow    = _paletteRowPool.allocate();
+        shared_ptr<vector<float32>> listWeight = _morphWeightPool.allocate();
         listRow->reserve( _paletteRowCountHint );
         listWeight->reserve( _morphWeightCountHint );
         // 레벨(평가 순서)이 아니라 등록된 유닛 전부를 본다. 유닛 하나가 빠지면(시체를 정리함) 레벨은 다음 평가까지 비어 있어, 레벨로 모으면
@@ -1836,7 +1836,7 @@ namespace sw
         const uint32               meshCount   = static_cast<uint32>( primitives.getAll().size() );
         const uint32               opaqueCount = _snapshot.getOpaqueInstanceCount();
         const uint32               firstSlot   = meshCount + batch.getFirstEntrySlot();
-        shared_ptr<vector<uint32>> pListSlot   = _vfxInstanceSlotPool.acquire();
+        shared_ptr<vector<uint32>> pListSlot   = _vfxInstanceSlotPool.allocate();
         pListSlot->assign( batch.getCount(), constant::invalid_index::kUint32 );
         for ( uint32 entryIndex = 0; entryIndex < batch.getCount(); ++entryIndex )
         {

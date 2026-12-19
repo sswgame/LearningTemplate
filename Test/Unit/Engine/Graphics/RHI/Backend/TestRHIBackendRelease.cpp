@@ -491,18 +491,18 @@ SW_TEST_CASE( RHIResourceSlotTableTest, ReleasedSlotWaitsForTheCompletedSerial )
     RHIFrameFenceRing                                                                    ring;
     SlotHandleTable<uint32, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle> table{ ring };
     const RHIBufferHandle                                                                first  = table.insert( 42u );
-    const uint32* const                                                                  pFirst = table.get( first );
+    const uint32* const                                                                  pFirst = table.find( first );
     SW_REQUIRE_NOT_NULL( pFirst );
     uint32 taken{ 0 };
     SW_REQUIRE_TRUE( table.take( first, taken ) ); // 기록 중 시리얼 1 에서 놓는다
 
     const RHIBufferHandle second = table.insert( 99u );
     SW_EXPECT_EQUAL( 42u, *pFirst ); // 쥔 포인터가 새 값을 옛 핸들의 값으로 읽지 않는다
-    SW_EXPECT_TRUE( table.get( second ) != pFirst );
+    SW_EXPECT_TRUE( table.find( second ) != pFirst );
     SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), ring.markSubmitted() ); // 냈지만 GPU 가 아직 읽을 수 있다
-    SW_EXPECT_TRUE( table.get( table.insert( 7u ) ) != pFirst );
+    SW_EXPECT_TRUE( table.find( table.insert( 7u ) ) != pFirst );
     ring.markCompleted( 1 );
-    SW_EXPECT_TRUE( table.get( table.insert( 8u ) ) == pFirst );
+    SW_EXPECT_TRUE( table.find( table.insert( 8u ) ) == pFirst );
 }
 
 /**
@@ -514,11 +514,11 @@ SW_TEST_CASE( RHIResourceSlotTableTest, WaitIdleReturnsReleasedSlots )
     test::FakeRHIDevice                                                                  device;
     SlotHandleTable<uint32, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle> table{ device._frameFenceRing };
     const RHIBufferHandle                                                                first  = table.insert( 42u );
-    const uint32* const                                                                  pFirst = table.get( first );
+    const uint32* const                                                                  pFirst = table.find( first );
     uint32                                                                               taken{ 0 };
     SW_REQUIRE_TRUE( table.take( first, taken ) );
     device.waitIdle( RHIWaitIdleReason::Resize );
-    SW_EXPECT_TRUE( table.get( table.insert( 7u ) ) == pFirst );
+    SW_EXPECT_TRUE( table.find( table.insert( 7u ) ) == pFirst );
 }
 
 /**
@@ -531,14 +531,14 @@ SW_TEST_CASE( RHIResourceSlotTableTest, WaitIdleInsideAFrameKeepsReleasedSlots )
     SlotHandleTable<uint32, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle> table{ device._frameFenceRing };
     device.beginFrame();
     const RHIBufferHandle first  = table.insert( 42u );
-    const uint32* const   pFirst = table.get( first );
+    const uint32* const   pFirst = table.find( first );
     uint32                taken{ 0 };
     SW_REQUIRE_TRUE( table.take( first, taken ) );
     device.waitIdle( RHIWaitIdleReason::Resize );
-    SW_EXPECT_TRUE( table.get( table.insert( 7u ) ) != pFirst );
+    SW_EXPECT_TRUE( table.find( table.insert( 7u ) ) != pFirst );
     device.endFrame();
     device.completeGPUFrames();
-    SW_EXPECT_TRUE( table.get( table.insert( 8u ) ) == pFirst );
+    SW_EXPECT_TRUE( table.find( table.insert( 8u ) ) == pFirst );
 }
 
 /**
@@ -550,20 +550,20 @@ SW_TEST_CASE( RHIResourceSlotTableTest, GenerationInvalidatesStaleHandles )
     SlotHandleTable<uint32, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle> table{ ring };
     const RHIBufferHandle                                                                first = table.insert( 42u );
     SW_EXPECT_TRUE( first != nullptr );
-    uint32* pSlot = table.get( first );
+    uint32* pSlot = table.find( first );
     SW_REQUIRE_NOT_NULL( pSlot );
     SW_EXPECT_EQUAL( 42u, *pSlot );
 
     uint32 taken{ 0 };
     SW_EXPECT_TRUE( table.take( first, taken ) );
     SW_EXPECT_EQUAL( 42u, taken );
-    SW_EXPECT_TRUE( table.get( first ) == nullptr );
+    SW_EXPECT_TRUE( table.find( first ) == nullptr );
 
     const RHIBufferHandle second = table.insert( 99u );
     SW_EXPECT_TRUE( second != nullptr );
     SW_EXPECT_TRUE( second != first );
-    SW_EXPECT_TRUE( table.get( first ) == nullptr );
-    uint32* pReused = table.get( second );
+    SW_EXPECT_TRUE( table.find( first ) == nullptr );
+    uint32* pReused = table.find( second );
     SW_REQUIRE_NOT_NULL( pReused );
     SW_EXPECT_EQUAL( 99u, *pReused );
 }
@@ -580,12 +580,12 @@ SW_TEST_CASE( RHIResourceSlotTableTest, RejectsHandleOfAnotherGeneration )
     const SlotHandle                                                                     slot            = live.getSlot();
     const RHIBufferHandle                                                                otherGeneration = RHIBufferHandle::fromSlot( SlotHandle::make( slot.index(), slot.generation() + 1u ) );
 
-    SW_EXPECT_TRUE( table.get( otherGeneration ) == nullptr );
+    SW_EXPECT_TRUE( table.find( otherGeneration ) == nullptr );
     SW_EXPECT_FALSE( table.erase( otherGeneration ) );
-    SW_REQUIRE_NOT_NULL( table.get( live ) ); // 거절한 핸들이 산 칸을 비우지 않았다
+    SW_REQUIRE_NOT_NULL( table.find( live ) ); // 거절한 핸들이 산 칸을 비우지 않았다
     SW_EXPECT_TRUE( table.erase( live ) );
     SW_EXPECT_FALSE( table.erase( live ) );
-    SW_EXPECT_TRUE( table.get( live ) == nullptr );
+    SW_EXPECT_TRUE( table.find( live ) == nullptr );
 }
 
 /**

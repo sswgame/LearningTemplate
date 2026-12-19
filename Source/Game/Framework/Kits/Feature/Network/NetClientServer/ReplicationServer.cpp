@@ -74,7 +74,7 @@ namespace sw
 
     ReplicationServer::ClientState& ReplicationServer::acquireClient( int32 connectionID )
     {
-        ClientState* const pClient = _clientTable.acquire( connectionID, [this]( ClientState& client )
+        ClientState* const pClient = _clientTable.getOrCreate( connectionID, [this]( ClientState& client )
         {
             client._listSent.initialize( _settings._historySize ); // 범위(2 이상 · 1 이상)는 `initialize` 가 봤다
             client._input.initialize( _settings._inputBufferSize, NetClientServerMessage::kInputFormat, NetInputWindowMode::FollowNewest );
@@ -190,7 +190,7 @@ namespace sw
 
     void ReplicationServer::sendSnapshotRange( uint32 start, uint32 end )
     {
-        SnapshotScratch& scratch = _snapshotScratch.acquire( _parallel );
+        SnapshotScratch& scratch = _snapshotScratch.getCurrent( _parallel );
         for ( uint32 index = start; index < end; ++index )
         {
             sendSnapshot( _pRangeConnection[index], *_ppRangeClient[index], scratch );
@@ -273,7 +273,7 @@ namespace sw
         const NetDeltaSource source{ world._listNetObject, listRelevantIndex, listOrder, client._ownerState, world._tick, client._input.getFirstMissingTick() };
         BitWriter&           writer = scratch._messageWriter.beginMessage<NetClientServerMessage::Table, NetClientServerMessage::Snapshot>();
         // 보낸 기록은 그 틱의 슬롯에 바로 쓴다. 같은 틱을 두 번 보내서 기준 슬롯과 겹치면 사본을 거친다. 슬롯의 이전 버퍼는 남는다.
-        NetSentSnapshot& slot = client._listSent.acquire( world._tick );
+        NetSentSnapshot& slot = client._listSent.claim( world._tick );
         if ( &slot == pBaseline )
         {
             NetSentSnapshot written;

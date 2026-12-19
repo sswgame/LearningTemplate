@@ -23,7 +23,7 @@ namespace sw
     {
     public:
         /** @brief 비어 있고 아무도 쥐지 않은 배열을 돌려줍니다. 없으면 새로 만듭니다. */
-        [[nodiscard]] shared_ptr<vector<T>> acquire()
+        [[nodiscard]] shared_ptr<vector<T>> allocate()
         {
             for ( const shared_ptr<vector<T>>& pList : _listSlot )
             {

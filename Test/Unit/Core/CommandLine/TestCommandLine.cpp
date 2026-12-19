@@ -487,7 +487,7 @@ SW_TEST_CASE( CommandLineTest, EnumLookupMatchesStringLookup )
 
 /**
  * @brief 값을 빠뜨린 비-bool 인자는 조용히 무시되지 않는다
- * @details 값 없이 적을 수 있는 것은 bool 뿐이고(`ArgumentInfo::isFlagArgument`), 나머지는 경고를 남기고 무시되므로
+ * @details 값 없이 적을 수 있는 것은 bool 뿐이고(`ArgumentRecord::isFlagArgument`), 나머지는 경고를 남기고 무시되므로
  *          적지 않은 것으로 남는다. "값 없이 적어도 되는가" 를 타입과 따로 정하면 값을 빠뜨린 `-gv_benchMeshes` 가
  *          int32 자리에 bool `true` 를 밀어 넣어 경고 한 줄 없이 스위치가 아무 일도 안 한다.
  */

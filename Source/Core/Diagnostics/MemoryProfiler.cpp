@@ -432,7 +432,7 @@ namespace sw
 
                 const MemoryProfilerInternal::ScopedInsideProfiler insideProfiler;
                 ScopedLock<mutex>                                  lock{ _stackMapMutex };
-                auto&                                              info = _mapCallStackAllocInfo[outHash];
+                auto&                                              info = _mapCallStackStats[outHash];
                 if ( info._stack._frameCount == 0 )
                     info._stack = stack;
                 info._currentBytes += size;
@@ -473,8 +473,8 @@ namespace sw
         {
             const MemoryProfilerInternal::ScopedInsideProfiler insideProfiler;
             ScopedLock<mutex>                                  lock{ _stackMapMutex };
-            auto                                               it = _mapCallStackAllocInfo.find( callStackHash );
-            if ( it != _mapCallStackAllocInfo.end() )
+            auto                                               it = _mapCallStackStats.find( callStackHash );
+            if ( it != _mapCallStackStats.end() )
             {
                 if ( it->second._currentBytes >= size )
                     it->second._currentBytes -= size;
@@ -660,22 +660,22 @@ namespace sw
         return liveCount;
     }
 
-    vector<CallStackAllocInfo> MemoryProfiler::getTopCallStacks( TopCallStackOrder order ) const
+    vector<CallStackAllocationStats> MemoryProfiler::getTopCallStacks( TopCallStackOrder order ) const
     {
         // 결과 버퍼는 가드 밖에서 잡아 호출한 쪽의 태그로 센다. 가드(`t_bIsInsideProfiler`) 안에서 잡으면 세지 않는 블록이 된다
         // (그 해제도 세지 않으므로 어긋나지는 않는다). 표가 자란 만큼만 여유를 두고, 가드 안에서는 그 용량 안에서만 넣어 다시 할당하지 않는다.
         size_t entryCount{ 0 };
         {
             ScopedLock<mutex> lock{ _stackMapMutex };
-            entryCount = _mapCallStackAllocInfo.size();
+            entryCount = _mapCallStackStats.size();
         }
-        vector<CallStackAllocInfo> listResult;
+        vector<CallStackAllocationStats> listResult;
         listResult.reserve( entryCount + entryCount / 4 + 16 );
 
         {
             const MemoryProfilerInternal::ScopedInsideProfiler insideProfiler;
             ScopedLock<mutex>                                  lock{ _stackMapMutex };
-            for ( const auto& [hash, info] : _mapCallStackAllocInfo )
+            for ( const auto& [hash, info] : _mapCallStackStats )
             {
                 const bool bIncluded = ( order == TopCallStackOrder::LiveBytes ) ? ( info._currentBytes > 0 ) : ( info._totalCount > 0 );
                 if ( bIncluded && listResult.size() < listResult.capacity() )
@@ -683,9 +683,9 @@ namespace sw
             }
         }
         if ( order == TopCallStackOrder::LiveBytes )
-            VectorUtil::sort( listResult, Descending<&CallStackAllocInfo::_currentBytes>{} );
+            VectorUtil::sort( listResult, Descending<&CallStackAllocationStats::_currentBytes>{} );
         else
-            VectorUtil::sort( listResult, Descending<&CallStackAllocInfo::_totalCount>{} );
+            VectorUtil::sort( listResult, Descending<&CallStackAllocationStats::_totalCount>{} );
         return listResult;
     }
 

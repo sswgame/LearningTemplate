@@ -168,7 +168,7 @@ namespace sw
             case NetChannelKind::Unreliable:
             {
                 QueuedUnreliable& queued = _listOutgoingUnreliable.emplace_back();
-                queued._buffer           = acquireBuffer();
+                queued._buffer           = allocateBuffer();
                 queued._buffer.assign( pData, static_cast<size_t>( size ) );
                 return true;
             }
@@ -190,7 +190,7 @@ namespace sw
             return false;
         }
         QueuedUnreliable& queued = _listOutgoingUnreliable.emplace_back();
-        queued._buffer           = acquireBuffer();
+        queued._buffer           = allocateBuffer();
         queued._buffer.assign( pData, static_cast<size_t>( size ) );
         queued._notificationTag = tag;
         queued._bNotified       = SW_TRUE;
@@ -307,7 +307,7 @@ namespace sw
     {
         SecretBuffer& message = queue._listMessage.front();
         queue._byteCount -= static_cast<int32>( message.size() ) + kIncomingMessageOverheadBytes;
-        recycleBuffer( message );
+        freeBuffer( message );
         queue._listMessage.pop_front();
     }
 
@@ -329,14 +329,14 @@ namespace sw
             if ( _bReceiveOverflowed == SW_FALSE )
                 SW_LOG_WARNING_ID( "Net.ReceiveOverflow", "NetConnection: the receive queue of channel %# exceeds %# bytes - dropping the connection", static_cast<int32>( channel ), kMaxPendingReceiveBytes );
             _bReceiveOverflowed = SW_TRUE;
-            recycleBuffer( buffer );
+            freeBuffer( buffer );
             return;
         }
         queue._byteCount += bytes;
         queue._listMessage.push_back( std::move( buffer ) ); // 옮긴 쪽은 빈다(`SecretBuffer` 의 옮기기)
     }
 
-    SecretBuffer NetConnection::acquireBuffer()
+    SecretBuffer NetConnection::allocateBuffer()
     {
         if ( _listSpareBuffer.empty() )
             return SecretBuffer{};
@@ -345,7 +345,7 @@ namespace sw
         return buffer;
     }
 
-    void NetConnection::recycleBuffer( SecretBuffer& buffer )
+    void NetConnection::freeBuffer( SecretBuffer& buffer )
     {
         const size_t capacity    = buffer.capacity();
         const bool   bReusable   = 0 < capacity && capacity <= static_cast<size_t>( kMaxSingleMessageSize );
@@ -430,7 +430,7 @@ namespace sw
             QueuedUnreliable& expired = _listOutgoingUnreliable.front();
             if ( expired._bNotified == SW_TRUE )
                 _listDeliveryNotification.push_back( NetDeliveryNotification{ expired._notificationTag, constant::invalid_index::kInt32, expired._buffer.data()[0], NetDeliveryResult::Lost } ); // 싣지도 못했다
-            recycleBuffer( expired._buffer );
+            freeBuffer( expired._buffer );
             _listOutgoingUnreliable.pop_front();
             ++_stats._expiredUnreliableCount;
         }
@@ -509,7 +509,7 @@ namespace sw
                 sent._arrNotifiedKind[sent._notifiedCount] = front._buffer.data()[0];
                 ++sent._notifiedCount;
             }
-            recycleBuffer( front._buffer );
+            freeBuffer( front._buffer );
             _listOutgoingUnreliable.pop_front();
         }
     }
@@ -571,13 +571,13 @@ namespace sw
         // 메시지 버퍼는 다시 쓸 줄에서 받는다. 넘기지 않은 것(중복 · 깨진 패킷)은 다음 패킷이 줄로 돌린다.
         for ( ParsedMessage& parsed : _listParsedScratch )
         {
-            recycleBuffer( parsed._buffer );
+            freeBuffer( parsed._buffer );
         }
         _listParsedScratch.clear();
         while ( reader.readBool() )
         {
             ParsedMessage& message = _listParsedScratch.emplace_back();
-            message._buffer        = acquireBuffer();
+            message._buffer        = allocateBuffer();
             message._channel       = static_cast<NetChannelKind>( reader.readBits( NetConnectionInternal::kChannelBits ) );
             if ( message._channel >= NetChannelKind::Count )
                 return false; // 채널 슬롯 넷을 모두 쓰면 닿지 않는 분기다. 채널이 늘어도 깨진 값을 거르도록 남겨 둔다.

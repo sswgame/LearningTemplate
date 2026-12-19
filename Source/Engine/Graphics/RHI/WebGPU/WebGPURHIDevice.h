@@ -437,10 +437,10 @@ namespace sw
         void appendConstantRing( uint64 capacity );
 
         /** @brief 핸들의 버퍼 레코드입니다. 없으면 nullptr 입니다. */
-        WebGPUBufferRecord*        findBuffer( RHIBufferHandle buffer ) { return _buffers.get( buffer ); }
-        const WebGPUBufferRecord*  findBuffer( RHIBufferHandle buffer ) const { return _buffers.get( buffer ); }
-        WebGPUTextureRecord*       findTexture( RHITextureHandle texture ) { return _textures.get( texture ); }
-        const WebGPUTextureRecord* findTexture( RHITextureHandle texture ) const { return _textures.get( texture ); }
+        WebGPUBufferRecord*        findBuffer( RHIBufferHandle buffer ) { return _buffers.find( buffer ); }
+        const WebGPUBufferRecord*  findBuffer( RHIBufferHandle buffer ) const { return _buffers.find( buffer ); }
+        WebGPUTextureRecord*       findTexture( RHITextureHandle texture ) { return _textures.find( texture ); }
+        const WebGPUTextureRecord* findTexture( RHITextureHandle texture ) const { return _textures.find( texture ); }
 
         /** @brief 지금 프레임 인코더입니다. 프레임 밖이면 nullptr 입니다. */
         WGPUCommandEncoder getFrameEncoder() const { return _frameEncoder; }

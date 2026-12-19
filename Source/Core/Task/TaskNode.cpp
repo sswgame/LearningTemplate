@@ -36,9 +36,9 @@ namespace sw
         // 매니저가 살아 있으면 완료 처리(만들기만 한 태스크)를 거쳐 돌려준다. 이미 없으면 풀로 바로 돌려준다 — 풀은 마지막 참조까지 산다.
         TaskSubsystem* const pOwner = _pPool->getOwner();
         if ( pOwner != nullptr )
-            pOwner->deallocateNode( this );
+            pOwner->freeTaskNode( this );
         else
-            _pPool->deallocate( this );
+            _pPool->free( this );
     }
 
     void StageNode::release()
@@ -46,7 +46,7 @@ namespace sw
         if ( _refCount.fetch_sub( 1, std::memory_order_acq_rel ) != 1 )
             return;
         if ( _pPool != nullptr )
-            _pPool->deallocateStage( this );
+            _pPool->freeStage( this );
     }
 } // namespace sw
 
@@ -137,7 +137,7 @@ namespace sw
         return pMemory;
     }
 
-    void TaskNodePool::deallocate( TaskNode* pNode )
+    void TaskNodePool::free( TaskNode* pNode )
     {
         if ( pNode == nullptr )
             return;
@@ -239,7 +239,7 @@ namespace sw
         return pStage;
     }
 
-    void TaskNodePool::deallocateStage( StageNode* pStage )
+    void TaskNodePool::freeStage( StageNode* pStage )
     {
         if ( pStage == nullptr )
             return;
@@ -286,18 +286,18 @@ namespace sw
 
     ParallelGroup* TaskNodePool::allocateGroup()
     {
-        ParallelGroup* pGroup = _groupPool.acquire();
+        ParallelGroup* pGroup = _groupPool.allocate();
         if ( pGroup != nullptr )
             return pGroup;
-        return make_unique<ParallelGroup>().release(); // 풀이 비면 힙에서 만든다. `deallocateGroup` 이 주소로 갈라서 푼다
+        return make_unique<ParallelGroup>().release(); // 풀이 비면 힙에서 만든다. `freeGroup` 이 주소로 갈라서 푼다
     }
 
-    void TaskNodePool::deallocateGroup( ParallelGroup* pGroup )
+    void TaskNodePool::freeGroup( ParallelGroup* pGroup )
     {
         if ( pGroup == nullptr )
             return;
         if ( _groupPool.isOwnerOf( pGroup ) )
-            _groupPool.release( pGroup );
+            _groupPool.free( pGroup );
         else
             sw_delete( pGroup );
     }

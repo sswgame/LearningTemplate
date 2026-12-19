@@ -86,7 +86,7 @@ namespace sw
          * @brief 지금 스레드의 슬롯입니다. 나누는 본문 안에서 부른다(`prepare` 뒤).
          * @details `prepare` 를 빠뜨렸거나 다른 매니저로 나눴으면 슬롯 번호가 배열 밖이다. Release 에서 사라지는 단언이면 배열 밖에 쓰므로 모든 구성에서 멈춘다.
          */
-        TScratch& acquire( const NetParallelFor& parallel )
+        TScratch& getCurrent( const NetParallelFor& parallel )
         {
             const uint32 slot = parallel.getCurrentSlot();
             if ( _pSlot == nullptr || slot >= _slotCount )

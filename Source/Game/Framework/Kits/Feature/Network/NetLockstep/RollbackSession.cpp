@@ -178,7 +178,7 @@ namespace sw
         _rollbackCount.add();
         for ( int32 replay = frame; replay < _frame; ++replay )
         {
-            FrameRecord& record = _listRecord.acquire( static_cast<uint32>( replay ) );
+            FrameRecord& record = _listRecord.claim( static_cast<uint32>( replay ) );
             if ( replay != frame )
                 _pGame->saveState( record._listState );
             record._listInput.resize( static_cast<size_t>( _playerCount ) );
@@ -245,7 +245,7 @@ namespace sw
             _timeSyncWaitCount.add();
             return false;
         }
-        FrameRecord& record = _listRecord.acquire( static_cast<uint32>( _frame ) );
+        FrameRecord& record = _listRecord.claim( static_cast<uint32>( _frame ) );
         _pGame->saveState( record._listState );
         record._listInput.resize( static_cast<size_t>( _playerCount ) );
         for ( int32 player = 0; player < _playerCount; ++player )

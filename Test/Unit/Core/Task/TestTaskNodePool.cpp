@@ -145,7 +145,7 @@ SW_TEST_CASE( TaskNodePoolTest, DeallocateClearsCallableAndReleasesSuccessors )
     SW_EXPECT_TRUE( std::holds_alternative<std::monostate>( pNode->_callable ) );
     SW_EXPECT_NULL( pNode->_pAnyOfSuccessor );
     SW_EXPECT_TRUE( pNode->_successors._listNode.empty() );
-    SW_EXPECT_FALSE( pNode->_successors._bClosed ); // 다시 열렸다
+    SW_EXPECT_FALSE( pNode->_successors._bClosed );                                // 다시 열렸다
     SW_EXPECT_EQUAL( sw::string_view(), sw::string_view( pNode->_name.c_str() ) ); // 이름도 비웠다
 
     pSuccessor->release();
@@ -393,13 +393,13 @@ SW_TEST_CASE( TaskNodePoolTest, GroupsOverflowToHeapAndReturn )
     }
     for ( ParallelGroup* pGroup : listGroup )
     {
-        pool.deallocateGroup( pGroup );
+        pool.freeGroup( pGroup );
     }
-    pool.deallocateGroup( nullptr ); // 아무 일도 없다
+    pool.freeGroup( nullptr ); // 아무 일도 없다
 
     ParallelGroup* pAgain = pool.allocateGroup();
     SW_EXPECT_NOT_NULL( pAgain );
-    pool.deallocateGroup( pAgain );
+    pool.freeGroup( pAgain );
 }
 
 /**

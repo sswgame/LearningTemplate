@@ -428,19 +428,19 @@ namespace sw
         /** @brief 태스크 노드를 꺼내 기본 상태로 되돌려 줍니다(소유자 · 이름 · 호출 대상은 부르는 쪽이 채웁니다). */
         TaskNode* allocate();
         /** @brief 태스크 노드를 비우고 돌려줍니다(후속 태스크의 참조를 놓고 호출 대상을 파괴합니다). */
-        void deallocate( TaskNode* pNode );
+        void free( TaskNode* pNode );
 
         /** @brief 스테이지 노드를 꺼냅니다. 풀에 남은 것이 없을 때만 새로 만듭니다(늘어난 용량은 그 뒤로도 남습니다). */
         StageNode* allocateStage();
         /** @brief 마지막 참조가 놓인 스테이지를 돌려줍니다. */
-        void deallocateStage( StageNode* pStage );
+        void freeStage( StageNode* pStage );
         /** @brief 강제 정리(`clear`)용입니다. 남은 태스크가 있는 스테이지의 수를 비우고 그 참조를 놓습니다(핸들의 참조는 둔다). 아무것도 돌고 있지 않을 때만 부르십시오. */
         void resetAllStages();
 
         /** @brief 병렬 그룹을 꺼냅니다. 풀이 비어 있으면 힙에서 만듭니다. */
         ParallelGroup* allocateGroup();
         /** @brief 병렬 그룹을 돌려줍니다. 풀의 주소면 풀로, 아니면 힙으로 돌려줍니다. */
-        void deallocateGroup( ParallelGroup* pGroup );
+        void freeGroup( ParallelGroup* pGroup );
 
         /**
          * @brief 아직 끝나지 않은 태스크 하나의 이름입니다(없으면 빈 문자열, Shipping 은 이름이 없다). 대기 시간 초과 때 원인을 로그에 적는 진단용입니다.

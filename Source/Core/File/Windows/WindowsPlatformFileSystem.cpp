@@ -231,7 +231,7 @@ namespace sw
             }
 
             /** @brief 핸들로 지웁니다. 링크 자체를 연 핸들이면 링크만 사라진다. 읽기 전용도 지운다. */
-            static bool deleteByHandle( const HANDLE handle )
+            static bool removeByHandle( const HANDLE handle )
             {
                 // POSIX 방식 지우기(Windows 10 1809+)는 남이 연 핸들이 있어도 이름을 바로 뗀다.
                 FILE_DISPOSITION_INFO_EX deleteInfoEx{ FILE_DISPOSITION_FLAG_DELETE | FILE_DISPOSITION_FLAG_POSIX_SEMANTICS | FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE };
@@ -423,7 +423,7 @@ namespace sw
         ScopedWindowsHandle handle = Internal::openChild( parent, name, DELETE | FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES, FILE_OPEN, 0 );
         if ( handle.isValid() == false )
             return false;
-        const bool  bRemoved  = Internal::deleteByHandle( handle.get() );
+        const bool  bRemoved  = Internal::removeByHandle( handle.get() );
         const DWORD lastError = GetLastError();
         handle.reset(); // 지우기 표시는 마지막 핸들이 닫힐 때 듣는다. 닫은 뒤에 오류 코드를 되돌린다
         SetLastError( lastError );
@@ -506,7 +506,7 @@ namespace sw
         }
         const DWORD lastError = GetLastError();
         if ( bOk == false )
-            (void)Internal::deleteByHandle( targetHandle.get() ); // 반쯤 쓴 사본을 남기지 않는다
+            (void)Internal::removeByHandle( targetHandle.get() ); // 반쯤 쓴 사본을 남기지 않는다
         // 사본 → 원본 차례로 닫은 뒤 오류 코드를 되돌린다
         targetHandle.reset();
         sourceHandle.reset();

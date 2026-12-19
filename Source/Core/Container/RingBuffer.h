@@ -171,12 +171,12 @@ namespace sw
         void push( const T& item )
         {
             if ( getCapacity() > 0 )
-                _arrItem[acquireSlot()] = item;
+                _arrItem[allocateSlot()] = item;
         }
         void push( T&& item )
         {
             if ( getCapacity() > 0 )
-                _arrItem[acquireSlot()] = std::move( item );
+                _arrItem[allocateSlot()] = std::move( item );
         }
 
         /** @brief 가장 오래된 값을 뺍니다. 비어 있으면 부르지 않습니다. */
@@ -242,7 +242,7 @@ namespace sw
         const T* getIteratorSlot( size_t index ) const { return &( *this )[static_cast<uint32>( index )]; }
 
         /** @brief 새 값이 들어갈 슬롯을 돌려줍니다. 가득 차 있으면 가장 오래된 슬롯이며 시작을 한 칸 민다. */
-        uint32 acquireSlot()
+        uint32 allocateSlot()
         {
             const uint32 capacity = getCapacity();
             const uint32 slot     = ( _head + _count ) % capacity;
