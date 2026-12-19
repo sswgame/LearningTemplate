@@ -12,6 +12,8 @@
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
+#include "Engine/Graphics/Shader/Compile/RHIShaderRequest.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
@@ -26,6 +28,27 @@ namespace sw
                 RHIPipelineState pso;
                 (void)pso.createGraphics( device, job._desc );
                 return MaterialPSOBuilder::Result{ job._key, std::move( job._desc ), std::move( pso ), nullptr, job._generation };
+            }
+
+            /**
+             * @brief @p listJob 이 컴파일할 스테이지를 작업 풀에서 나눠 셰이더 캐시에 올립니다(결과는 캐시에 남는다).
+             * @details 요청 때 낸 셰이더 로드(`MaterialPSOVariantManager::requestShaders`)는 낮은 우선순위 태스크라 아직 줄에 있을 수 있다. 그러면 뒤의 직렬 생성이
+             *          렌더 스레드의 디스크 금지 범위 때문에 셰이더 로드 스레드 하나에 맡겨 그 스레드가 줄의 로드를 하나씩 집어 돌린다. 프레임이 이 자리를 기다리므로
+             *          풀 워커가 먼저 집어 나란히 돌린다(같은 캐시 키라 같은 바이트코드). 본문은 제 서술만 읽고, 공유 쓰기는 셰이더 캐시 안의 잠금이다.
+             */
+            static void compileStages( const vector<MaterialPSOBuilder::Job>& listJob, const RHIBackend backend )
+            {
+                if ( engine::isEveryEngineSubsystemBound() == false )
+                    return;
+                SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
+                vector<ShaderCompileDesc> listShader;
+                for ( const MaterialPSOBuilder::Job& job : listJob )
+                {
+                    RHIShaderRequest::appendGraphicsStages( backend, job._desc, listShader );
+                }
+                ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
+                engine::parallelFor( span<ShaderCompileDesc>( listShader ), ParallelSchedule::byCost(), [&shaderCache]( uint32, ShaderCompileDesc& shader )
+                { (void)shaderCache.getOrCompile( shader ); } ); // 실패는 뒤의 PSO 생성이 경로와 함께 알린다
             }
         };
     } // namespace
@@ -164,7 +187,8 @@ namespace sw
             // 줄을 한 번에 꺼낸다 — 하나씩 꺼내면 앞에서 지울 때마다 뒤 작업을 당겨 드레인이 작업 수의 제곱이 된다.
             if ( popAllJobs( _listCallerJob, pDevice ) )
             {
-                SW_PROFILE_SCOPE( "RT.PSO.create" );
+                MaterialPSOBuilderInternal::compileStages( _listCallerJob, pDevice->getBackendType() );
+                SW_PROFILE_SCOPE( "RT.PSO.createVariant" );
                 for ( Job& job : _listCallerJob )
                 {
                     listBuilt.push_back( MaterialPSOBuilderInternal::build( std::move( job ), *pDevice ) );
@@ -177,7 +201,7 @@ namespace sw
             Job job;
             while ( popJob( job, pDevice ) )
             {
-                SW_PROFILE_SCOPE( "RT.PSO.create" );
+                SW_PROFILE_SCOPE( "RT.PSO.createVariant" );
                 listBuilt.push_back( MaterialPSOBuilderInternal::build( std::move( job ), *pDevice ) );
                 if ( budget.isExhausted() )
                     break;

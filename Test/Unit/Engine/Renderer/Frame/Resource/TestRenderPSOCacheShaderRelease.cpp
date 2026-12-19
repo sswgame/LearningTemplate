@@ -242,7 +242,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, DiscardsVariantsQueuedBeforeReloa
 /**
  * @brief [RenderPSOCacheTest] 부른 스레드의 생성은 급한 줄 → 미리 만들기 줄의 넣은 차례로 결과를 낸다 — 예산이 없어 한 번에 꺼내도, 예산으로 여러 번에 나눠도 같다
  * @details 가짜 장치는 앞단을 묶지 않아 생성이 실패 결과로 끝난다(차례만 본다). 변이: 한 번에 꺼낼 때 미리 만들기 줄을 먼저 옮기면 첫 묶음이 진다.
- *          레이아웃 병렬 구간이 끝난 차례로 결과를 붙이면 차례가 흔들려 진다. 만드는 중 수를 덜 빼면 남은 수 단언이 진다.
+ *          만드는 중 수를 덜 빼면 남은 수 단언이 진다. 작업 풀이 없는 테스트라 레이아웃 구간은 직렬로 돈다(병렬 차례는 이 테스트가 보지 않는다).
  */
 SW_TEST_CASE( RenderPSOCacheTest, CallerBuildKeepsUrgentThenLowSubmitOrder )
 {
