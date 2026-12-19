@@ -621,11 +621,11 @@ namespace sw
         for ( const DeferredAtMostCheck& check : _listDeferredAtMost )
         {
             float64                                  value = 0.0;
-            const AutomationDeferredValue::State     state = check._pValue->findValue( value );
+            const AsyncLoadState                     state = check._pValue->findValue( value );
             StringBuilder<constant::buffer::kMax256> text;
-            if ( state == AutomationDeferredValue::State::Pending )
+            if ( state == AsyncLoadState::Pending )
                 text.appendFormat( "%#: the value was never measured (background work did not finish)", check._description );
-            else if ( state == AutomationDeferredValue::State::Missing )
+            else if ( state == AsyncLoadState::Failed )
                 text.appendFormat( "%#: the value could not be measured", check._description );
             else if ( value > check._limit )
                 text.appendFormat( "%#, got %#", check._description, to_string( value ) );

@@ -1067,9 +1067,9 @@ namespace sw
             {
                 if ( tile._pMemoryBytes != nullptr )
                 {
-                    tile._pRead         = make_shared<NavStreamTile::Read>();
-                    tile._pRead->_bytes = *tile._pMemoryBytes;
-                    tile._pRead->_state.store( 1, std::memory_order_release );
+                    tile._pRead                   = make_shared<NavStreamTile::Read>();
+                    tile._pRead->getValueToFill() = *tile._pMemoryBytes;
+                    tile._pRead->publish( AsyncLoadState::Ready );
                     return true;
                 }
                 const shared_ptr<NavStreamTile::Read> pRead = make_shared<NavStreamTile::Read>();
@@ -1077,8 +1077,8 @@ namespace sw
                                                                                              SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pRead]( bool bSuccess, vector<uint8>& bytes )
                                            {
                     if ( bSuccess )
-                        pRead->_bytes.swap( bytes );
-                    pRead->_state.store( static_cast<uint8>( bSuccess ? 1 : 2 ), std::memory_order_release );
+                        pRead->getValueToFill().swap( bytes );
+                    pRead->publish( bSuccess ? AsyncLoadState::Ready : AsyncLoadState::Failed );
                 } ) );
                 if ( tile._readHandle.isValid() == false )
                 {
@@ -1160,16 +1160,16 @@ namespace sw
                     continue;
                 if ( bFinishEachFrame && tile._readHandle.isValid() )
                     tile._readHandle.wait();
-                const uint8 readState = tile._pRead->_state.load( std::memory_order_acquire );
-                if ( readState == 0 )
+                const AsyncLoadState readState = tile._pRead->getState();
+                if ( readState == AsyncLoadState::Pending )
                     continue;
                 NavTileData install{};
                 install._tileX = tile._tileX;
                 install._tileZ = tile._tileZ;
-                install._bytes = std::move( tile._pRead->_bytes );
+                install._bytes = std::move( tile._pRead->getValue() );
                 tile._pRead.reset();
                 tile._readHandle = AsyncReadHandle{};
-                if ( readState != 1 || runtime._pNavMesh->replaceTile( install ) == false )
+                if ( readState != AsyncLoadState::Ready || runtime._pNavMesh->replaceTile( install ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneNavigationSubsystem.NavTileStreamFailed", "Navmesh '%#' could not stream in tile (%#, %#) - it stays out", runtime._agentType.c_str(), tile._tileX, tile._tileZ );
                     tile._state = AsyncLoadState::Failed;

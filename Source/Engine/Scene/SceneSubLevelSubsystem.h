@@ -32,6 +32,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Concurrency/AsyncLoadSlot.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -162,8 +163,8 @@ namespace sw
         void restoreState( Scene& scene, State state );
 
     private:
-        /** @brief 워커와 나누는 읽기 결과입니다(정의는 .cpp). 워커가 노드를 채운 뒤 상태를 올리고, 게임 스레드는 상태를 본 뒤에만 가져간다. */
-        struct DocumentRead;
+        /** @brief 워커와 나누는 읽기 결과입니다. 워커가 노드를 채운 뒤 단계를 올리고, 게임 스레드는 단계를 본 뒤에만 가져간다. */
+        using DocumentRead = AsyncLoadSlot<vector<SceneDocument::SceneObjectNode>>;
 
         /** @brief 하위 레벨 하나입니다. `Scene::CellBuild` 가 `_listNode` 를 가리키므로 따로 든다(`unique_ptr`). */
         struct SubLevel

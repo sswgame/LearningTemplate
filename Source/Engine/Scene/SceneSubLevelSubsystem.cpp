@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
-#include "Core/Concurrency/atomic.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -28,13 +27,6 @@ namespace sw
     // 짓는 일은 파괴를 처리한 뒤(`DestroyPost`)다 — 스트리밍 셀 · 데이터 레이어와 같은 자리다. 만든 오브젝트는 다음 프레임 병합에서 틱에 든다.
     // 앵커를 세울 때 자리 · 회전을 놓으므로(`beginBuild`) Transform 도 쓰기다.
     SW_SCENE_SUBSYSTEM( SceneSubLevelSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{} ) )
-
-    /** @brief 워커가 채우는 읽기 결과입니다. 워커는 `_listNode` 를 채운 뒤 `_state` 를 release 로 올리고, 게임 스레드는 acquire 로 본 뒤에만 `_listNode` 를 가져간다. */
-    struct SceneSubLevelSubsystem::DocumentRead
-    {
-        atomic<uint8>                          _state{ static_cast<uint8>( AsyncLoadState::Pending ) };
-        vector<SceneDocument::SceneObjectNode> _listNode;
-    };
 
     SceneSubLevelSubsystem::SceneSubLevelSubsystem( GameObjectManager& manager )
         : _pScene{ nullptr }
@@ -244,16 +236,16 @@ namespace sw
             bUsable = false;
         }
         if ( bUsable )
-            makeMemberNodes( doc, name, anchorFileID, pRead->_listNode );
-        pRead->_state.store( static_cast<uint8>( bUsable ? AsyncLoadState::Ready : AsyncLoadState::Failed ), std::memory_order_release );
+            makeMemberNodes( doc, name, anchorFileID, pRead->getValueToFill() );
+        pRead->publish( bUsable ? AsyncLoadState::Ready : AsyncLoadState::Failed );
     }
 
     void SceneSubLevelSubsystem::collectDocument( SubLevel& subLevel )
     {
-        const AsyncLoadState state = static_cast<AsyncLoadState>( subLevel._pRead->_state.load( std::memory_order_acquire ) );
+        const AsyncLoadState state = subLevel._pRead->getState();
         if ( state == AsyncLoadState::Pending )
             return;
-        subLevel._listNode = std::move( subLevel._pRead->_listNode );
+        subLevel._listNode = std::move( subLevel._pRead->getValue() );
         subLevel._state    = state == AsyncLoadState::Ready ? SubLevelState::Queued : SubLevelState::Failed; // 까닭은 읽은 쪽이 남겼다
         subLevel._pRead.reset();
     }

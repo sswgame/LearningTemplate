@@ -18,7 +18,7 @@ namespace sw
             abandon();
             return;
         }
-        _value = value;
-        _state.store( static_cast<uint8>( State::Ready ), std::memory_order_release );
+        _slot.getValueToFill() = value;
+        _slot.publish( AsyncLoadState::Ready );
     }
 } // namespace sw
