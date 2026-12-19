@@ -28,6 +28,7 @@
 #include "Engine/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -339,6 +340,8 @@ namespace sw
         }
         if ( bCached )
         {
+            // 동기 로드(`GT.Load.sync`) 안의 몫을 가른다 — 실행 중 컴파일의 적중 판정은 기록의 include 마다 파일을 찾고 도장을 본다.
+            SW_PROFILE_SCOPE( "Shader.memoryHitCheck" );
             if ( provider.isCurrent( cachedEntry._result, desc ) )
             {
                 _memoryHitCount.add();
@@ -350,6 +353,7 @@ namespace sw
         _providerLoadCount.add();
         ShaderCompileResult result;
         {
+            SW_PROFILE_SCOPE( "Shader.providerLoad" );
             BusyScope busy{ _compileBusy };
             result = provider.load( desc );
             // 마지막 성공 판이 없는 실패만 묻는다(있으면 아래가 그 판으로 그린다). 창이 떠 있는 시간도 컴파일 시간으로 센다 — 행 감시 · 자동화 시한이 이 몫을 뺀다.
