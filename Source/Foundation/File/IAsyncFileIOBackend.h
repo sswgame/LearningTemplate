@@ -81,8 +81,8 @@ namespace sw
         uint64                    _offset;     ///< 구간 시작 — `AsyncFileIOQueue::prepare` 뒤에는 OS 파일 안 위치(파일의 `_baseOffset` 을 더한 것)다
         uint64                    _size;       ///< 구간 크기(`ByteRange::kToEnd` 는 `prepare` 가 실제 크기로 바꾼다)
         uint64                    _bytesDone;  ///< 백엔드가 지금까지 읽은 바이트(짧은 읽기를 이어 읽는다)
-        atomic<uint8>             _state;      ///< `AsyncReadState`
-        atomic<uint8>             _doneStatus; ///< 완료 콜백까지 끝난 뒤의 `AsyncIOStatus`(그 전에는 Pending)
+        atomic<AsyncReadState>    _state;
+        atomic<AsyncIOStatus>     _doneStatus; ///< 완료 콜백까지 끝난 뒤의 상태(그 전에는 Pending)
         atomic<bool>              _bCancelRequested;
         /// 완료 전달을 누가 실행하는가 — 0 아직 없음, 1 태스크로 냈다(아직 안 돌았다), 2 누군가 집었다. 태스크와 기다리는 쪽 가운데 먼저 집은 하나만 돈다(`AsyncFileIOQueue::claimDelivery`)
         atomic<uint8> _deliveryClaim;

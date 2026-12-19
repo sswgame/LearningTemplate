@@ -81,7 +81,7 @@ namespace sw
         , _bCallbacksBound{ SW_FALSE }
         , _bPassResourcesReady{ SW_FALSE }
         , _bLightGridPSOMissingLogged{ SW_FALSE }
-        , _viewMode{ static_cast<uint8>( RenderViewMode::Lit ) }
+        , _viewMode{ RenderViewMode::Lit }
         , _sceneViewMode{ RenderViewMode::Lit }
         , _supportedViewModeMask{ ~0u }
         , _publishedViewRectWidth{ 0 }
@@ -1840,8 +1840,8 @@ namespace sw
         // 범위 밖 값을 Lit 으로 바꾸지 않는다 — 들어오는 번호는 부르는 쪽이 거른다(RenderViewModeInfo::isValidMode).
         if ( acceptViewMode( viewMode, "setViewMode" ) == false )
             return;
-        const uint8 previous = _viewMode.exchange( static_cast<uint8>( viewMode ), std::memory_order_relaxed );
-        if ( previous == static_cast<uint8>( viewMode ) )
+        const RenderViewMode previous = _viewMode.exchange( viewMode, std::memory_order_relaxed );
+        if ( previous == viewMode )
             return;
 
         // 바뀔 때만 남긴다. 뷰 모드는 화면 전체를 바꾸는 상태다. 로그가 없으면 "왜 와이어프레임인가" 를 화면만 보고 되짚어야 한다.
@@ -1850,8 +1850,7 @@ namespace sw
 
     RenderViewMode FrameRenderer::getViewMode() const
     {
-        // setViewMode 가 범위 밖 값을 받지 않으므로 그대로 바꾼다.
-        return static_cast<RenderViewMode>( _viewMode.load( std::memory_order_relaxed ) );
+        return _viewMode.load( std::memory_order_relaxed );
     }
 
     void FrameRenderer::setSceneViewMode( RenderViewMode viewMode )

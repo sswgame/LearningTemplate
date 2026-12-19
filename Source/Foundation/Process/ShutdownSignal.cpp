@@ -4,12 +4,12 @@
 
 namespace sw
 {
-    static_assert( std::atomic<uint8>::is_always_lock_free, "ShutdownSignal is written from signal handlers - it needs a lock-free atomic" );
+    static_assert( std::atomic<ShutdownCause>::is_always_lock_free, "ShutdownSignal is written from signal handlers - it needs a lock-free atomic" );
     static_assert( std::atomic<uint32>::is_always_lock_free, "ShutdownSignal counts interrupts in signal handlers - it needs a lock-free atomic" );
 
-    atomic<uint8>  ShutdownSignal::_s_requestedCause{ static_cast<uint8>( ShutdownCause::None ) };
-    atomic<bool>   ShutdownSignal::_s_bInstalled{ false };
-    atomic<uint32> ShutdownSignal::_s_interruptCount{ 0 };
+    atomic<ShutdownCause> ShutdownSignal::_s_requestedCause{ ShutdownCause::None };
+    atomic<bool>          ShutdownSignal::_s_bInstalled{ false };
+    atomic<uint32>        ShutdownSignal::_s_interruptCount{ 0 };
 
     bool ShutdownSignal::tryBeginInstall()
     {
@@ -31,12 +31,12 @@ namespace sw
 
     void ShutdownSignal::request( ShutdownCause cause )
     {
-        uint8 expected = static_cast<uint8>( ShutdownCause::None );
-        (void)_s_requestedCause.compare_exchange_strong( expected, static_cast<uint8>( cause ), std::memory_order_acq_rel, std::memory_order_acquire );
+        ShutdownCause expected = ShutdownCause::None;
+        (void)_s_requestedCause.compare_exchange_strong( expected, cause, std::memory_order_acq_rel, std::memory_order_acquire );
     }
 
     ShutdownCause ShutdownSignal::getRequestedCause()
     {
-        return static_cast<ShutdownCause>( _s_requestedCause.load( std::memory_order_acquire ) );
+        return _s_requestedCause.load( std::memory_order_acquire );
     }
 } // namespace sw

@@ -27,7 +27,7 @@ namespace sw
     GPUFrameClock::GPUFrameClock()
         : _frame{}
         , _packedSample{ 0 }
-        , _state{ static_cast<uint8>( GPUFrameClockState::Off ) }
+        , _state{ GPUFrameClockState::Off }
         , _bWanted{ SW_FALSE }
         , _closedSlotFrames{ 0 }
         , _nextSerial{ 1 }
@@ -117,12 +117,12 @@ namespace sw
 
     GPUFrameClockState GPUFrameClock::getState() const
     {
-        return static_cast<GPUFrameClockState>( _state.load( std::memory_order_relaxed ) );
+        return _state.load( std::memory_order_relaxed );
     }
 
     void GPUFrameClock::setState( GPUFrameClockState state )
     {
-        _state.store( static_cast<uint8>( state ), std::memory_order_relaxed );
+        _state.store( state, std::memory_order_relaxed );
     }
 
     GPUFrameSample GPUFrameClock::getLatest() const

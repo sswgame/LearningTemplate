@@ -27,7 +27,7 @@ namespace sw
 
     public:
         RHITrackedState()
-            : _value{ static_cast<uint32>( TState{} ) }
+            : _value{ TState{} }
         {
         }
         RHITrackedState( const RHITrackedState& other )
@@ -40,27 +40,27 @@ namespace sw
             return *this;
         }
         /** @brief 지금 상태입니다. */
-        TState load() const { return static_cast<TState>( _value.load( std::memory_order_relaxed ) ); }
+        TState load() const { return _value.load( std::memory_order_relaxed ); }
         /** @brief 상태를 덮어씁니다(배리어를 이미 낸 쪽 — 복사 전이 · 업로드 · 버린 프레임 되돌리기). */
-        void store( TState state ) { _value.store( static_cast<uint32>( state ), std::memory_order_relaxed ); }
+        void store( TState state ) { _value.store( state, std::memory_order_relaxed ); }
         /**
          * @brief 상태를 @p desired 로 바꿉니다. 바꿨으면 true 이고 @p outBefore 에 옛 상태를 담는다 — 그 배리어는 부른 쪽이 낸다.
          *        이미 @p desired 면 false 다(다른 워커가 먼저 옮겼거나 옮길 것이 없다).
          */
         bool transitionTo( TState desired, TState& outBefore )
         {
-            uint32 current = _value.load( std::memory_order_relaxed );
+            TState current = _value.load( std::memory_order_relaxed );
             do
             {
-                if ( current == static_cast<uint32>( desired ) )
+                if ( current == desired )
                     return false;
-            } while ( _value.compare_exchange_weak( current, static_cast<uint32>( desired ), std::memory_order_relaxed ) == false );
-            outBefore = static_cast<TState>( current );
+            } while ( _value.compare_exchange_weak( current, desired, std::memory_order_relaxed ) == false );
+            outBefore = current;
             return true;
         }
 
     private:
-        atomic<uint32> _value;
+        atomic<TState> _value;
     };
 
     /**

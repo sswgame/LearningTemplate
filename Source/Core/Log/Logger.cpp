@@ -47,7 +47,7 @@ namespace sw
         }
 
         /// @brief 런타임 상세도입니다. 기본값은 Info 이고, 배포본은 컴파일 상한(Warning)이 더 낮아 자동으로 잘립니다.
-        atomic<int32> s_runtimeVerbosity{ static_cast<int32>( LogLevel::Info ) };
+        atomic<LogLevel> s_runtimeVerbosity{ LogLevel::Info };
         /// @brief 줄 꼬리표의 시계입니다. 낮은 63 비트가 번호 + 1(0 = 정하지 않음 — 꼬리표 없음), 맨 위 비트가 종류(`LogClock::Frame` 이면 1)입니다.
         atomic<uint64>   s_clockPacked{ 0 };
         constexpr uint64 kClockFrameBit   = uint64( 1 ) << 63;
@@ -88,12 +88,12 @@ namespace sw
 
     void Logger::setRuntimeVerbosity( LogLevel level )
     {
-        s_runtimeVerbosity.store( static_cast<int32>( level ), std::memory_order_relaxed );
+        s_runtimeVerbosity.store( level, std::memory_order_relaxed );
     }
 
     LogLevel Logger::getRuntimeVerbosity()
     {
-        return static_cast<LogLevel>( s_runtimeVerbosity.load( std::memory_order_relaxed ) );
+        return s_runtimeVerbosity.load( std::memory_order_relaxed );
     }
 
     void Logger::setClockNumber( LogClock clock, uint64 number )

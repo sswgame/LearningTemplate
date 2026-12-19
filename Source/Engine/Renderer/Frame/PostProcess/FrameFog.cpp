@@ -31,7 +31,7 @@ namespace sw
             static constexpr float32 kCompareSplit = 0.5f;
             /// 주 렌더러의 마지막 볼륨 상태입니다. 렌더 스레드 하나가 쓰고(`publishMainVolumeState`) 게임 스레드가 읽는다 — 값 하나라 원자 변수로 둔다.
             /** @brief 상태입니다 — 엔진 범위의 `FrameFogVolumeSubsystem` 가 든다. */
-            static std::atomic<uint8>& lastMainVolumeState();
+            static atomic<FogVolumeState>& lastMainVolumeState();
         };
     } // namespace
 
@@ -45,20 +45,20 @@ namespace sw
         SW_SUBSYSTEM_NAME( "FrameFogVolumeSubsystem" );
 
         FrameFogVolumeSubsystem()
-            : _state{ static_cast<uint8>( FogVolumeState::NoFog ) }
+            : _state{ FogVolumeState::NoFog }
         {
         }
 
         /** @brief 든 상태입니다. */
-        std::atomic<uint8>& getState() { return _state; }
+        atomic<FogVolumeState>& getState() { return _state; }
 
     private:
-        std::atomic<uint8> _state;
+        atomic<FogVolumeState> _state;
 
         SW_SUBSYSTEM_SLOT( FrameFogVolumeSubsystem, Required, HostOnly );
     };
 
-    std::atomic<uint8>& FrameFogInternal::lastMainVolumeState()
+    atomic<FogVolumeState>& FrameFogInternal::lastMainVolumeState()
     {
         return engine::getSubsystem<FrameFogVolumeSubsystem>().getState();
     }
@@ -131,12 +131,12 @@ namespace sw
 
     FogVolumeState FrameFog::getLastMainVolumeState()
     {
-        return static_cast<FogVolumeState>( FrameFogInternal::lastMainVolumeState().load( std::memory_order_relaxed ) );
+        return FrameFogInternal::lastMainVolumeState().load( std::memory_order_relaxed );
     }
 
     void FrameFog::publishMainVolumeState( FogVolumeState state )
     {
-        FrameFogInternal::lastMainVolumeState().store( static_cast<uint8>( state ), std::memory_order_relaxed );
+        FrameFogInternal::lastMainVolumeState().store( state, std::memory_order_relaxed );
     }
 } // namespace sw
 

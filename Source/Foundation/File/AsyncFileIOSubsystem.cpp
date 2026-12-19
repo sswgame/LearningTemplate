@@ -97,8 +97,8 @@ namespace sw
         , _offset{ 0 }
         , _size{ 0 }
         , _bytesDone{ 0 }
-        , _state{ static_cast<uint8>( AsyncReadState::Queued ) }
-        , _doneStatus{ static_cast<uint8>( AsyncIOStatus::Pending ) }
+        , _state{ AsyncReadState::Queued }
+        , _doneStatus{ AsyncIOStatus::Pending }
         , _bCancelRequested{ false }
         , _deliveryClaim{ 0 }
         , _priority{ Priority::Normal }
@@ -214,14 +214,14 @@ namespace sw
 
     bool AsyncReadHandle::isDone() const
     {
-        return _pRequest != nullptr && _pRequest->_state.load( std::memory_order_acquire ) == static_cast<uint8>( AsyncReadState::Done );
+        return _pRequest != nullptr && _pRequest->_state.load( std::memory_order_acquire ) == AsyncReadState::Done;
     }
 
     AsyncIOStatus AsyncReadHandle::getStatus() const
     {
         if ( _pRequest == nullptr )
             return AsyncIOStatus::Pending;
-        return static_cast<AsyncIOStatus>( _pRequest->_doneStatus.load( std::memory_order_acquire ) );
+        return _pRequest->_doneStatus.load( std::memory_order_acquire );
     }
 
     bool AsyncReadHandle::cancel() const
@@ -304,7 +304,7 @@ namespace sw
             if ( _bStopping )
                 return _stopStatus;
             pRequest->_pQueue = this;
-            pRequest->_state.store( static_cast<uint8>( AsyncReadState::Queued ), std::memory_order_release );
+            pRequest->_state.store( AsyncReadState::Queued, std::memory_order_release );
             _arrQueue[AsyncFileIOInternal::toQueueIndex( pRequest->_priority )].push_back( pRequest );
             ++_outstandingCount;
         }
@@ -319,7 +319,7 @@ namespace sw
         AsyncReadRequest& request = *pRequest;
         request._pQueue           = nullptr;
         request._result._status   = status;
-        request._state.store( static_cast<uint8>( AsyncReadState::Delivering ), std::memory_order_release );
+        request._state.store( AsyncReadState::Delivering, std::memory_order_release );
         {
             const ScopedMemoryTag memoryTag{ request._memoryTag };
             if ( request._onComplete.isBound() )
@@ -327,8 +327,8 @@ namespace sw
             request._onComplete = {};
             request._onOpen     = {};
         }
-        request._doneStatus.store( static_cast<uint8>( status ), std::memory_order_release );
-        request._state.store( static_cast<uint8>( AsyncReadState::Done ), std::memory_order_release );
+        request._doneStatus.store( status, std::memory_order_release );
+        request._state.store( AsyncReadState::Done, std::memory_order_release );
         request._doneSignal.notifyAll();
     }
 
@@ -336,7 +336,7 @@ namespace sw
     {
         {
             ScopedLock<mutex>    lock{ _mutex };
-            const AsyncReadState state = static_cast<AsyncReadState>( pRequest->_state.load( std::memory_order_acquire ) );
+            const AsyncReadState state = pRequest->_state.load( std::memory_order_acquire );
             if ( state == AsyncReadState::InFlight )
             {
                 pRequest->_bCancelRequested.store( true, std::memory_order_release );
@@ -346,7 +346,7 @@ namespace sw
                 return false;
             // 큐에서 빼지 않고 상태만 바꾼다 — 꺼내는 쪽(`popQueuedLocked` · `stop`)이 `Queued` 가 아닌 칸을 버린다. 잠금 안에서 큐를 훑어 지우면
             // 스트리밍이 몇 천 개를 한꺼번에 취소할 때 취소마다 큐 길이만큼 돌았다(언리얼 IoDispatcher 도 취소를 표시하고 꺼낼 때 거른다).
-            pRequest->_state.store( static_cast<uint8>( AsyncReadState::Delivering ), std::memory_order_release );
+            pRequest->_state.store( AsyncReadState::Delivering, std::memory_order_release );
         }
 
         // OS 에 넘기기 전에 뺐다 — 결과는 취소다. 콜백은 다른 완료와 같은 경로(태스크 워커)로 간다.
@@ -364,9 +364,9 @@ namespace sw
             {
                 shared_ptr<AsyncReadRequest> pRequest = std::move( queue.front() );
                 queue.pop_front();
-                if ( pRequest->_state.load( std::memory_order_acquire ) != static_cast<uint8>( AsyncReadState::Queued ) )
+                if ( pRequest->_state.load( std::memory_order_acquire ) != AsyncReadState::Queued )
                     continue; // 큐에 있는 동안 취소했다(`cancel`) — 그 전달은 취소가 이미 냈다
-                pRequest->_state.store( static_cast<uint8>( AsyncReadState::InFlight ), std::memory_order_release );
+                pRequest->_state.store( AsyncReadState::InFlight, std::memory_order_release );
                 ++_inFlightCount;
                 return pRequest;
             }
@@ -449,7 +449,7 @@ namespace sw
             if ( _inFlightCount > 0 )
                 --_inFlightCount;
             bCanceled = request._bCancelRequested.load( std::memory_order_acquire );
-            request._state.store( static_cast<uint8>( AsyncReadState::Delivering ), std::memory_order_release );
+            request._state.store( AsyncReadState::Delivering, std::memory_order_release );
         }
         if ( bCanceled )
             status = AsyncIOStatus::Canceled;
@@ -506,11 +506,11 @@ namespace sw
             request._onComplete = {};
             request._onOpen     = {}; // 열기 전에 취소된 요청
         }
-        request._doneStatus.store( static_cast<uint8>( request._result._status ), std::memory_order_release );
+        request._doneStatus.store( request._result._status, std::memory_order_release );
         {
             // `Done` 과 남은 수는 한 잠금 아래에서 바꾼다 — 요청이 끝난 것을 본 쪽은 남은 수에서도 빠진 것을 본다.
             ScopedLock<mutex> lock{ _mutex };
-            request._state.store( static_cast<uint8>( AsyncReadState::Done ), std::memory_order_release );
+            request._state.store( AsyncReadState::Done, std::memory_order_release );
             if ( _outstandingCount > 0 )
                 --_outstandingCount;
             // `waitIdle` 은 0 이 될 때만 깨운다 — 완료마다 모두 깨우지 않는다. 잠금 안에서 알린다: 밖에서 알리면 그 사이 깨어난
@@ -544,9 +544,9 @@ namespace sw
             {
                 for ( shared_ptr<AsyncReadRequest>& pRequest : queue )
                 {
-                    if ( pRequest->_state.load( std::memory_order_acquire ) != static_cast<uint8>( AsyncReadState::Queued ) )
+                    if ( pRequest->_state.load( std::memory_order_acquire ) != AsyncReadState::Queued )
                         continue; // 이미 취소해 전달한 칸이다 — 두 번 끝내지 않는다
-                    pRequest->_state.store( static_cast<uint8>( AsyncReadState::Delivering ), std::memory_order_release );
+                    pRequest->_state.store( AsyncReadState::Delivering, std::memory_order_release );
                     listCanceled.push_back( std::move( pRequest ) );
                 }
                 queue.clear();

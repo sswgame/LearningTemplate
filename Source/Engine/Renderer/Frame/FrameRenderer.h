@@ -643,10 +643,10 @@ namespace sw
         uint8                       _bPassResourcesReady        : 1;
         uint8                       _bLightGridPSOMissingLogged : 1; ///< 라이트 그리드 컴퓨트 PSO 가 없다는 것을 한 번만 알리는 래치다(셋업 단계에서만 쓴다)
         /**
-         * @brief 주 출력의 보기 모드(`RenderViewMode`)입니다.
+         * @brief 주 출력의 보기 모드입니다.
          * @details 게임 스레드(패킷)와 직접 경로가 프레임 시작에 읽어 뷰 설정에 싣고, 드로우는 뷰 설정만 본다. 쓰는 쪽이 다른 스레드이므로 atomic 이다.
          */
-        atomic<uint8> _viewMode;
+        atomic<RenderViewMode> _viewMode;
         /** @brief 에디터 씬 뷰의 보기 모드입니다. UI 스레드가 쓰고, 게임 스레드가 패킷을 만들 때 읽습니다. 씬 뷰 툴바가 바꾸는 도구 상태라 자동화 단계 사이에 Lit 으로 돌아간다. */
         ToolState<RenderViewMode> _sceneViewMode;
         /// @brief 이 파이프라인이 그릴 수 있는 보기 모드의 비트(`1 << RenderViewMode`, `RenderPipelineAsset::supportsViewMode`)입니다. 렌더 스레드가 파이프라인을 고칠 때 쓰고 에디터가 읽는다.

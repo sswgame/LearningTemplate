@@ -36,13 +36,13 @@ namespace sw
             _offlineView.store( offlineView, std::memory_order_relaxed );
             _cbAlignedSize.store( cbAlignedSize, std::memory_order_relaxed );
             _bTexture.store( bTexture ? SW_TRUE : SW_FALSE, std::memory_order_relaxed );
-            _registry.store( static_cast<uint8>( registry ), std::memory_order_release );
+            _registry.store( registry, std::memory_order_release );
         }
         /** @brief 칸을 비웁니다(값은 남긴다 — 겹친 읽기가 옛 값을 받아도 펜스까지 산 자원이다). */
-        void retire() { _registry.store( static_cast<uint8>( RHIBindlessReadRegistry::Empty ), std::memory_order_release ); }
+        void retire() { _registry.store( RHIBindlessReadRegistry::Empty, std::memory_order_release ); }
 
         /** @brief 칸이 @p registry 에 살아 있는지 봅니다(acquire — 참이면 값을 읽어도 된다). */
-        bool isIn( RHIBindlessReadRegistry registry ) const { return _registry.load( std::memory_order_acquire ) == static_cast<uint8>( registry ); }
+        bool isIn( RHIBindlessReadRegistry registry ) const { return _registry.load( std::memory_order_acquire ) == registry; }
         /** @brief SRV 표에 살아 있고 종류가 @p space 와 맞는지 봅니다(힙 하나를 나누므로 텍스처 자리에 버퍼 뷰가 있으면 Texture2D 로 읽는 셰이더가 틀린 디스크립터를 읽는다). */
         bool isLive( RHIBindlessIndexSpace space ) const
         {
@@ -57,10 +57,10 @@ namespace sw
         uint32 getCBAlignedSize() const { return _cbAlignedSize.load( std::memory_order_relaxed ); }
 
     private:
-        atomic<uint64> _gpuAddress{ 0 };    ///< 버퍼의 GPU 주소(텍스처는 0)
-        atomic<uint64> _offlineView{ 0 };   ///< 오프라인 힙 뷰(D3D12 `D3D12_CPU_DESCRIPTOR_HANDLE::ptr`)
-        atomic<uint32> _cbAlignedSize{ 0 }; ///< 링 상수 버퍼면 프레임 슬롯 크기, 아니면 0
-        atomic<uint8>  _bTexture{ SW_FALSE };
-        atomic<uint8>  _registry{ static_cast<uint8>( RHIBindlessReadRegistry::Empty ) };
+        atomic<uint64>                  _gpuAddress{ 0 };    ///< 버퍼의 GPU 주소(텍스처는 0)
+        atomic<uint64>                  _offlineView{ 0 };   ///< 오프라인 힙 뷰(D3D12 `D3D12_CPU_DESCRIPTOR_HANDLE::ptr`)
+        atomic<uint32>                  _cbAlignedSize{ 0 }; ///< 링 상수 버퍼면 프레임 슬롯 크기, 아니면 0
+        atomic<uint8>                   _bTexture{ SW_FALSE };
+        atomic<RHIBindlessReadRegistry> _registry{ RHIBindlessReadRegistry::Empty };
     };
 } // namespace sw

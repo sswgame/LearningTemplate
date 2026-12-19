@@ -8,10 +8,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/atomic.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
-
-#include <atomic>
 
 namespace sw
 {
@@ -83,9 +82,9 @@ namespace sw
         /// @brief 마지막으로 읽은 프레임입니다(렌더 스레드). `readBack` 이 돌려주는 포인터가 가리킨다.
         RHITimestampFrame _frame;
         /// @brief 상위 32 비트가 순번, 하위 32 비트가 GPU ms(float 비트)입니다. 두 값을 한 번에 싣기 위해 64 비트 하나로 둔다.
-        std::atomic<uint64> _packedSample;
-        std::atomic<uint8>  _state;
-        std::atomic<uint8>  _bWanted;
+        atomic<uint64>             _packedSample;
+        atomic<GPUFrameClockState> _state;
+        atomic<uint8>              _bWanted;
         /// @brief 켠 뒤 슬롯이 열리지 않은 프레임 수입니다(렌더 스레드).
         uint32 _closedSlotFrames;
         /// @brief 다음 표본의 순번입니다(렌더 스레드).
