@@ -171,12 +171,13 @@ SW_TEST_CASE( RespawnRulesTest, ReadsAttributesAndPolicies )
 }
 
 /**
- * @brief [RespawnRulesTest] 정책 없음 · 모르는 자식 원소 · 같은 정책 두 번 · 통화 없는 비용 · 모두 요청 전용 · 범위 밖 값은 읽기와 흐름 시작을 거절한다(대신 정한 정책으로 돌지 않는다)
+ * @brief [RespawnRulesTest] 정책 없음 · 모르는 자식 원소 · 같은 정책 두 번 · 통화 없는 비용 · 모두 요청 전용 · 범위 밖 값 · 뒤에 저절로 시도할 정책이 없는 시한 있는 고르기는 읽기와 흐름 시작을 거절한다(대신 정한 정책으로 돌지 않는다)
  */
 SW_TEST_CASE( RespawnRulesTest, InvalidRulesAreRejected )
 {
     SW_EXPECT_LOG( "RespawnRules.Invalid" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_LOG( "RespawnFlow.RefusedRules" );
     SW_EXPECT_LOG( "RespawnFlow.RefusedRules" );
     SW_EXPECT_LOG( "RespawnFlow.RefusedRules" );
     SW_EXPECT_LOG( "RespawnFlow.RefusedRules" );
@@ -216,6 +217,17 @@ SW_TEST_CASE( RespawnRulesTest, InvalidRulesAreRejected )
     negativeDelay._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::LastCheckpoint ) );
     negativeDelay._delay = sw::Duration::fromSeconds( -1 );
     SW_EXPECT_FALSE( flow.initialize( negativeDelay ) );
+
+    // 시한 있는 고르기 뒤에는 저절로 시도할 정책이 있어야 한다. 요청 전용만 있으면 시한 뒤 흐름이 Search 에서 멈춘다.
+    sw::RespawnRules timedChoiceLast;
+    timedChoiceLast._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::LastCheckpoint ) );
+    timedChoiceLast._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::PlayerChoice ) );
+    timedChoiceLast._listPolicy.push_back( RespawnFlowTestUtil::makePolicy( sw::RespawnPolicyKind::InPlace ) );
+    timedChoiceLast._listPolicy[1]._choiceTimeout = sw::Duration::fromSeconds( 5 );
+    timedChoiceLast._listPolicy[2]._bRequestOnly  = true;
+    SW_EXPECT_FALSE( flow.initialize( timedChoiceLast ) );
+    timedChoiceLast._listPolicy[1]._choiceTimeout = sw::Duration::zero(); // 시한이 없으면 요청을 기다린다
+    SW_EXPECT_TRUE( timedChoiceLast.describeErrors().empty() );
     SW_EXPECT_FALSE( flow.notifyDied( sw::float3{}, 0.0f ) ); // 규칙 없는 흐름은 죽음을 받지 않는다
 }
 
