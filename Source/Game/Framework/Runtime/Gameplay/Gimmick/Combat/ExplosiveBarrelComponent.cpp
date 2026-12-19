@@ -125,14 +125,13 @@ namespace sw
         }
         for ( GimmickTriggerComponent* pTrigger : registry.getAll<GimmickTriggerComponent>() )
         {
-            GameObject* const pObject = pTrigger->getOwner();
-            consider( pObject, pObject != nullptr ? pObject->getComponent<FractureBaseComponent>() : nullptr );
+            consider( pTrigger->getOwner(), pTrigger->findSiblingComponent<FractureBaseComponent>() );
         }
         const ComponentRegistry::InterfaceView<IHealthSource> healthView = registry.getAllInterfaces<IHealthSource>();
         for ( size_t index = 0; index < healthView.size(); ++index )
         {
-            GameObject* const pObject = healthView.getComponent( index )->getOwner();
-            consider( pObject, pObject != nullptr ? pObject->getComponent<FractureBaseComponent>() : nullptr );
+            const Component* const pHealth = healthView.getComponent( index );
+            consider( pHealth->getOwner(), pHealth->findSiblingComponent<FractureBaseComponent>() );
         }
         for ( const BlastTarget& target : listTarget )
         {

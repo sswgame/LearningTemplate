@@ -1359,7 +1359,7 @@ namespace sw
         }
         _listSpawnedPart = std::move( listKeep );
 
-        SceneComponent* pBodyScene = body.getOwner() != nullptr ? body.getOwner()->getPrimarySceneComponent() : nullptr;
+        SceneComponent* pBodyScene = body.findOwnerScene();
         for ( size_t partIndex = 0; partIndex < _state.getResolved()._listPart.size(); ++partIndex )
         {
             const ResolvedPart& part      = _state.getResolved()._listPart[partIndex];

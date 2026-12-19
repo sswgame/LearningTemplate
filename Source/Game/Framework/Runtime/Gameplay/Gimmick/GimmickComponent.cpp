@@ -48,17 +48,17 @@ namespace sw
             }
 
             /** @brief 무버가 따르는 스플라인입니다. 대상에 없으면 회로 주인의 것입니다. */
-            static const SplineComponent* findMoverSpline( const GameObject& target, const GameObject* pOwner )
+            static const SplineComponent* findMoverSpline( const GameObject& target, const Component& self )
             {
                 const SplineComponent* pSpline = target.getComponent<SplineComponent>();
-                return pSpline == nullptr && pOwner != nullptr ? pOwner->getComponent<SplineComponent>() : pSpline;
+                return pSpline != nullptr ? pSpline : self.findSiblingComponent<SplineComponent>();
             }
 
             /** @brief 무버는 대상(없으면 회로 주인)의 스플라인에서 @p distance 위치로 옮깁니다. `faceForward` 면 진행 방향으로 돌립니다. */
-            static void applyMover( const Gimmick& circuit, GimmickParamSlot faceForward, GameObject& target, const GameObject* pOwner, SceneComponent* pScene,
+            static void applyMover( const Gimmick& circuit, GimmickParamSlot faceForward, GameObject& target, const Component& self, SceneComponent* pScene,
                                     const GimmickRestPose& pose, float32 distance )
             {
-                const SplineComponent* pSpline            = findMoverSpline( target, pOwner );
+                const SplineComponent* pSpline            = findMoverSpline( target, self );
                 const bool             bSplineUnavailable = pScene == nullptr || pSpline == nullptr || pSpline->getWorldPath().isValid() == false;
                 if ( bSplineUnavailable )
                     return;
@@ -405,7 +405,6 @@ namespace sw
 
     void GimmickComponent::resolveNodeBindings()
     {
-        const GameObject*        pOwner   = getOwner();
         const GameObjectManager* pManager = findManager();
         _listBinding.assign( static_cast<size_t>( _circuit.getNodeCount() ), Binding::None );
         _listNodeTag.assign( static_cast<size_t>( _circuit.getNodeCount() ), TagContainer{} );
@@ -453,7 +452,7 @@ namespace sw
             }
             if ( binding == Binding::Mover )
             {
-                const SplineComponent* pSpline = GimmickComponentInternal::findMoverSpline( *pTarget, pOwner );
+                const SplineComponent* pSpline = GimmickComponentInternal::findMoverSpline( *pTarget, *this );
                 if ( pSpline != nullptr && pSpline->getWorldPath().isValid() )
                     _circuit.setPathLength( node, pSpline->getWorldPath().getLength() );
             }
@@ -695,7 +694,7 @@ namespace sw
             }
             case Binding::Mover:
             {
-                Internal::applyMover( _circuit, getBoundParam( node, 0 ), *pTarget, getOwner(), pScene, pose, value );
+                Internal::applyMover( _circuit, getBoundParam( node, 0 ), *pTarget, *this, pScene, pose, value );
                 break;
             }
             case Binding::Hazard:

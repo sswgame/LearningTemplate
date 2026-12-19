@@ -259,9 +259,8 @@ namespace sw
         ControllerComponent* pPreviousController = pSeat->_previousVehicleController.isValid() ? manager.resolveComponent( pSeat->_previousVehicleController ) : nullptr;
         pSeat->clearOccupancy();
         // 사라진 탑승자의 조종자가 탈것을 쥔 채 남지 않는다. 내릴 때처럼 탈 때 쥐고 있던 조종자가 되찾는다.
-        const GameObject* pVehicle       = pSeat->getOwner();
-        PawnComponent*    pVehiclePawn   = pVehicle != nullptr ? pVehicle->getComponent<PawnComponent>() : nullptr;
-        const bool        bHasController = pController != nullptr && pVehiclePawn != nullptr;
+        PawnComponent* pVehiclePawn   = pSeat->findSiblingComponent<PawnComponent>();
+        const bool     bHasController = pController != nullptr && pVehiclePawn != nullptr;
         if ( bHasController && pController->findPawn() == pVehiclePawn )
             pController->unpossess();
         const bool bHasPrevious = pPreviousController != nullptr && pVehiclePawn != nullptr;

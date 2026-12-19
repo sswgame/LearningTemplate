@@ -181,7 +181,6 @@ namespace sw
 
     void ShooterAvatarComponent::sampleGunJerk( bool bMoving )
     {
-        const GameObject*                   pOwner      = getOwner();
         const GameObjectManager*            pManager    = findManager();
         const SceneComponent*               pScene      = findOwnerScene();
         const CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
@@ -205,11 +204,10 @@ namespace sw
     void ShooterAvatarComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*                   pOwner              = getOwner();
         const GameObject*             pObject             = context.getManager().resolveGameObject( _player );
         const ShooterPlayerComponent* pPlayer             = pObject != nullptr ? pObject->getComponent<ShooterPlayerComponent>() : nullptr;
         SkeletalAnimatorComponent*    pAnimator           = findSiblingComponent<SkeletalAnimatorComponent>();
-        SceneComponent*               pScene              = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        SceneComponent*               pScene              = findOwnerScene();
         const bool                    bMissingAvatarParts = ( pPlayer == nullptr && _bReplicated == SW_FALSE ) || pScene == nullptr || context.getDeltaTime().count() <= 0.0f;
         if ( bMissingAvatarParts )
             return;
@@ -278,7 +276,7 @@ namespace sw
         // 두 손 무기는 리그가 몸을 돌리고 오른손을 견착 자리에 IK 로 둔다(왼손은 총의 SupportHand). 상체 층(권총 클립)은 손가락 쥠과 몸의 반동만 맡는다 —
         // 한 손 권총 자세로 소총을 들면 머리 옆으로 간다. 언리얼 ALS · 유니티 Animation Rigging 의 두 손 무기 IK 와 같은 자리다.
         const bool             bTwoHanded = pose._bTwoHanded == SW_TRUE;
-        PoseModifierComponent* pRig       = pOwner->getComponent<PoseModifierComponent>();
+        PoseModifierComponent* pRig       = findSiblingComponent<PoseModifierComponent>();
         if ( pRig != nullptr )
             pRig->setSlotWeight( _twoHandHoldSlot, bTwoHanded ? _aimWeight : 0.0f );
     }

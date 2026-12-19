@@ -221,8 +221,7 @@ namespace sw
 
     float3 AIControllerComponent::computeMoveDirection( const PawnComponent& pawn, const float3& pawnPosition )
     {
-        GameObject*            pPawnOwner = pawn.getOwner();
-        NavMeshAgentComponent* pAgent     = pPawnOwner != nullptr ? pPawnOwner->getComponent<NavMeshAgentComponent>() : nullptr;
+        NavMeshAgentComponent* pAgent = pawn.findSiblingComponent<NavMeshAgentComponent>();
         if ( pAgent != nullptr )
             return updateAgentMoveDirection( *pAgent );
         if ( _bHasDestination == SW_FALSE )

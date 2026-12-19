@@ -348,9 +348,8 @@ namespace sw
         _bPairedStartPending                       = SW_FALSE;
         GameObject*                pOwner          = getOwner();
         InteractableComponent*     pTarget         = manager.resolveComponent( target );
-        GameObject*                pTargetObject   = pTarget != nullptr ? pTarget->getOwner() : nullptr;
         SkeletalAnimatorComponent* pAnimator       = findSiblingComponent<SkeletalAnimatorComponent>();
-        SkeletalAnimatorComponent* pTargetAnimator = pTargetObject != nullptr ? pTargetObject->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        SkeletalAnimatorComponent* pTargetAnimator = pTarget != nullptr ? pTarget->findSiblingComponent<SkeletalAnimatorComponent>() : nullptr;
         if ( pAnimator == nullptr || pTargetAnimator == nullptr )
         {
             SW_LOG_ERROR_ID( "Interaction.InteractionPairedAnimationNeeds", "'%#': interaction paired animation needs a SkeletalAnimatorComponent on the interactor and the interactable", pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );

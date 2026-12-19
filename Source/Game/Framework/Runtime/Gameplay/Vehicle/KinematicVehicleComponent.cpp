@@ -109,7 +109,7 @@ namespace sw
         _driftIndex                 = PawnComponent::findOwnerButton( *this, _driftButton );
         _boostIndex                 = PawnComponent::findOwnerButton( *this, _boostButton );
         _jumpIndex                  = PawnComponent::findOwnerButton( *this, _jumpButton );
-        const SceneComponent* pRoot = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pRoot = findOwnerScene();
         if ( pOwner == nullptr || pRoot == nullptr )
             return;
 
