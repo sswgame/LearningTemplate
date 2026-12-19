@@ -31,7 +31,7 @@ namespace sw
     {
         PhysicsComponent::onBeginPlay();
         if ( _sailArea > 0.0f && _sailEfficiency._listKey.empty() )
-            SW_LOG_ERROR_ID( "Boat.SailCurveEmpty", "'%#' has a sail (area %# m2) without Sail Efficiency keys - the sail gives no force", getOwner()->getName().c_str(), _sailArea );
+            SW_LOG_ERROR_ID( "Boat.SailCurveEmpty", "'%#' has a sail (area %# m2) without Sail Efficiency keys - the sail gives no force", getOwnerName().c_str(), _sailArea );
     }
 
     void BoatComponent::setHelmInput( const BoatHelmInput& input )
@@ -109,7 +109,7 @@ namespace sw
             return;
         IPhysicsScene3D*          pScene   = physics.findScene3D();
         const RigidBodyComponent* pRigid   = findSiblingComponent<RigidBodyComponent>();
-        const GameObjectManager*  pManager = getOwner()->getManager();
+        const GameObjectManager*  pManager = findManager();
         PhysicsBodyHandle         body{};
         float3                    bodyPosition{};
         quaternion                bodyRotation{};
@@ -129,11 +129,11 @@ namespace sw
         recordTilt( _state._roll, _state._pitch, context.getFixedDeltaTime() );
 
         // 잠긴 비율은 같은 오브젝트의 폰툰이 정한다(뜨기의 정본). 물 밖이면 키 · 노 · 저항이 없다.
-        const BuoyancyComponent* pFloat       = getOwner()->getComponent<BuoyancyComponent>();
+        const BuoyancyComponent* pFloat       = findSiblingComponent<BuoyancyComponent>();
         const size_t             pontoonCount = pFloat != nullptr ? pFloat->getPontoons().size() : 0;
         if ( pontoonCount == 0 )
         {
-            SW_LOG_ERROR_ONCE_ID( "Boat.NoPontoons", "'%#' has a BoatComponent without a BuoyancyComponent with pontoons - it never touches the water", getOwner()->getName().c_str() );
+            SW_LOG_ERROR_ONCE_ID( "Boat.NoPontoons", "'%#' has a BoatComponent without a BuoyancyComponent with pontoons - it never touches the water", getOwnerName().c_str() );
             return;
         }
         const float32 submergedRatio = static_cast<float32>( pFloat->getSubmergedPontoonCount() ) / static_cast<float32>( pontoonCount );
