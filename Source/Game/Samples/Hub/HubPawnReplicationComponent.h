@@ -31,17 +31,15 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/PredictedPawnReplicator.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/PawnFloorPlacement.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 #include "Game/Samples/Hub/HubNetIDs.h"
+#include "Game/Samples/Hub/HubPawnNetSession.h"
 #include "Game/Samples/Hub/IHubServer.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -199,7 +197,7 @@ namespace sw
         };
 
         /** @brief 고정 틱 길이를 float 초로 읽습니다 — 이동 시뮬레이션 · 예측 · 바닥 시각은 float 걸음을 받는다. */
-        float32 getTickDeltaTime() const { return _netTickInterval.toSecondsFloat32(); }
+        float32 getTickDeltaTime() const { return _net.getTickDeltaTime(); }
         /** @brief 바닥 위에 보이는 첫 남의 폰의 바닥 자리입니다. 없으면 바닥 밖입니다. */
         PawnFloorPlacement findRemoteFloor() const { return PawnFloorPlacement::findFirstRider( _remotePawnTable.getEntries() ); }
         /** @brief 넷 걸음 한 프레임입니다(틱 뒤 · 게임 스레드). */
@@ -266,31 +264,14 @@ namespace sw
         vector<GameObjectHandle> _listMount{};
         PROPERTY( Category = "Network", DisplayName = "Moving Floors", Tooltip = "Floors that move as a function of the tick (at most 16), in an order the server and the clients share" )
         vector<GameObjectHandle> _listFloor;
-        PROPERTY( Category = "Network", DisplayName = "Tick Interval", Min = 0.001, Tooltip = "Fixed step of the networked movement; the server simulation and the client prediction use the same step", Units = s )
-        Duration _netTickInterval{ Duration::fromSeconds( 1.0 / 30.0 ) };
-        PROPERTY( Category = "Network", DisplayName = "Smoothing Half Life", Min = 0.001, Tooltip = "Time for half of a prediction correction to fade out on screen", Units = s )
-        Duration _smoothingHalfLife{ Duration::fromMilliseconds( 50 ) };
-        PROPERTY( Category = "Network", DisplayName = "Smoothing Snap Distance", Min = 0.001, Units = m, Tooltip = "Corrections larger than this are applied at once instead of fading (teleport)" )
-        float32 _smoothingSnapDistance{ 2.0f };
-        PROPERTY( Category = "Network", DisplayName = "Reconcile Tolerance", Min = 0.0, Units = m, Tooltip = "Predicted and server positions closer than this count as the same" )
-        float32 _reconcileTolerance{ 0.01f };
         PROPERTY( Category = "Network", DisplayName = "Spawn Search Radius", Min = 0.0, Units = m, Tooltip = "A new pawn whose spot is blocked stands on a free spot within this distance" )
         float32 _spawnSearchRadius{ 3.0f };
-        PROPERTY( Category = "Network", DisplayName = "Interest Cell Size", Min = 0.001, Units = m, Tooltip = "Cell size of the server's interest grid" )
-        float32 _interestCellSize{ 16.0f };
-        PROPERTY( Category = "Network", DisplayName = "Interest Enter Radius", Min = 0.0, Units = m, Tooltip = "Pawns and horses inside this radius of a client's pawn start replicating to it" )
-        float32 _interestEnterRadius{ 60.0f };
-        PROPERTY( Category = "Network", DisplayName = "Interest Leave Radius", Min = 0.0, Units = m, Tooltip = "They stop replicating once outside this radius (not smaller than the enter radius)" )
-        float32 _interestLeaveRadius{ 70.0f };
+        PROPERTY( Category = "Network", DisplayName = "Replication", Tooltip = "Fixed step, correction smoothing and interest area of the pawn replication" )
+        HubPawnNetSettings _net;
 
         PROPERTY( Transient )
-        ReplicationServer _server;
-        PROPERTY( Transient )
-        ReplicationClient _client;
-        PROPERTY( Transient )
-        InterestReplicationPolicy _interest;
-        Subscription              _routerSubscription;  ///< 라우터에 단 `_server` 또는 `_client` 의 등록(처리기보다 뒤에 선언 — 먼저 풀린다)
-        Subscription              _localBodySuspension; ///< 서버 — 아무도 조종하지 않는 씬의 플레이어 몸의 멈춤
+        HubPawnNetSession _session;
+        Subscription      _localBodySuspension; ///< 서버 — 아무도 조종하지 않는 씬의 플레이어 몸의 멈춤
         PROPERTY( Transient )
         PredictedPawnReplicator<HubPawnState, HubPawnInput> _predictedPawn; ///< 클라이언트 — 자기 폰의 고정 틱 · 발동 · 예측 · 보정
         PROPERTY( Transient )
@@ -327,8 +308,6 @@ namespace sw
         uint32 _localAvatarID; ///< 클라이언트 — 예측하는 자기 아바타(0 이면 아직 없다)
         PROPERTY( Transient )
         uint32 _gimmickTick; ///< 클라이언트 — 기믹 상태를 마지막으로 적용한 스냅샷 틱
-        PROPERTY( Transient )
-        NetSessionRole _role;
         PROPERTY( Transient )
         uint8 _bFloorTickKnown; ///< 클라이언트 — `_floorTickOffset` 을 받았다
         PROPERTY( Transient )

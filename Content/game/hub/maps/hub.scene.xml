@@ -175,14 +175,8 @@
 					                             _bActive="true"
 					                             _pawnPrefab="guid:827ff06a965e4f129ef50af195085978"
 					                             _localPawn="4"
-					                             _netTickInterval="0.0333333"
-					                             _smoothingHalfLife="0.05"
-					                             _smoothingSnapDistance="2"
-					                             _reconcileTolerance="0.01"
-					                             _spawnSearchRadius="3"
-					                             _interestCellSize="16"
-					                             _interestEnterRadius="60"
-					                             _interestLeaveRadius="70">
+					                             _spawnSearchRadius="3">
+						<_net _netTickInterval="0.0333333" _smoothingHalfLife="0.05" _smoothingSnapDistance="2" _reconcileTolerance="0.01" _interestCellSize="16" _interestEnterRadius="60" _interestLeaveRadius="70" />
 						<_listMount>
 							<item>5</item>
 							<item>6</item>

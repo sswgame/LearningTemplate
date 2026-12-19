@@ -35,16 +35,14 @@
 #include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/PredictedPawnReplicator.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
-#include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Movement/PawnFloorPlacement.h"
 #include "Game/Samples/Hub/HubNetIDs.h"
+#include "Game/Samples/Hub/HubPawnNetSession.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 
@@ -191,9 +189,9 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        bool   isActive() const { return _role != NetSessionRole::None; }
-        bool   isServer() const { return _role == NetSessionRole::Server; }
-        bool   isClient() const { return _role == NetSessionRole::Client; }
+        bool   isActive() const { return _session.getRole() != NetSessionRole::None; }
+        bool   isServer() const { return _session.isServer(); }
+        bool   isClient() const { return _session.isClient(); }
         uint32 getCorrectionCount() const { return _predictedPawn.getCorrectionCount(); }
 
         /**
@@ -255,7 +253,7 @@ namespace sw
         /** @brief 마지막 판정이 되감은 서버 틱 수입니다(서버). 클라이언트의 보간 지연 + 왕복 지연만큼입니다. */
         float64 getLastRewindTicks() const { return _lastRewindTicks; }
 
-        /** @brief 두 상태가 같다고 볼 만큼 가까운가입니다(재조정 판정 — 자리 `_reconcileTolerance` 안, 땅 여부가 같음). */
+        /** @brief 두 상태가 같다고 볼 만큼 가까운가입니다(재조정 판정 — 자리 `HubPawnNetSettings::_reconcileTolerance` 안, 땅 여부가 같음). */
         bool isClose( const ShooterMoveState& left, const ShooterMoveState& right ) const;
 
     private:
@@ -320,7 +318,7 @@ namespace sw
         /** @brief 판을 두는 자리입니다 — 연결이 조종하거나, 아무도 없는 서버의 씬 몸이다. */
         bool isPlaying( const ServerPawn& pawn ) const;
         /** @brief 고정 틱 길이를 float 초로 읽습니다 — 이동 시뮬레이션 · 예측 · 바닥 시각은 float 걸음을 받는다. */
-        float32 getTickDeltaTime() const { return _netTickInterval.toSecondsFloat32(); }
+        float32 getTickDeltaTime() const { return _net.getTickDeltaTime(); }
         /** @brief 바닥 틱 @p floorTick 의 바닥 시계 시각(초 — 시간 위치)입니다 — 서버 · 예측 · 랙 보정이 같은 식으로 바닥 자세를 묻는다. */
         float64           computeFloorTime( int64 floorTick ) const { return TickedFloorOffset::toSeconds( static_cast<float64>( floorTick ), _stride ); }
         uint32            makePawnNetObjectID( const ServerPawn& pawn ) const { return kPawnNetObjectID + static_cast<uint32>( &pawn - _listServerPawn.data() ); }
@@ -360,32 +358,15 @@ namespace sw
         optional<int64> findDisplayFloorTick() const;
 
     private:
-        PROPERTY( Category = "Network", DisplayName = "Tick Interval", Min = 0.001, Tooltip = "Fixed step of the networked movement; server simulation and client prediction use the same step", Units = s )
-        Duration _netTickInterval;
-        PROPERTY( Category = "Network", DisplayName = "Smoothing Half Life", Min = 0.001, Tooltip = "Time for half of a prediction correction to fade out on screen", Units = s )
-        Duration _smoothingHalfLife;
-        PROPERTY( Category = "Network", DisplayName = "Smoothing Snap Distance", Min = 0.001, Units = m, Tooltip = "Corrections larger than this are applied at once instead of fading (teleport)" )
-        float32 _smoothingSnapDistance{ 2.0f };
-        PROPERTY( Category = "Network", DisplayName = "Reconcile Tolerance", Min = 0.0, Units = m, Tooltip = "Predicted and server positions closer than this count as the same" )
-        float32 _reconcileTolerance{ 0.01f };
-        PROPERTY( Category = "Network", DisplayName = "Interest Cell Size", Min = 0.001, Units = m, Tooltip = "Cell size of the server's interest grid" )
-        float32 _interestCellSize{ 16.0f };
-        PROPERTY( Category = "Network", DisplayName = "Interest Enter Radius", Min = 0.0, Units = m, Tooltip = "Entities inside this radius of a client's pawn start replicating to it" )
-        float32 _interestEnterRadius{ 60.0f };
-        PROPERTY( Category = "Network", DisplayName = "Interest Leave Radius", Min = 0.0, Units = m, Tooltip = "Entities stop replicating once outside this radius (not smaller than the enter radius)" )
-        float32 _interestLeaveRadius{ 70.0f };
+        PROPERTY( Category = "Network", DisplayName = "Replication", Tooltip = "Fixed step, correction smoothing and interest area of the pawn replication" )
+        HubPawnNetSettings _net;
         PROPERTY( Category = "Network", DisplayName = "Guest Spawns", Units = m, Tooltip = "Feet position of each further player of a server; the scene body is the first seat, so the server seats one more than this list" )
         vector<float3> _listGuestSpawn{};
         PROPERTY( Category = "Network", DisplayName = "Pawn Hit Height", Min = 0.001, Units = m, Tooltip = "Top of a player's hit capsule above the feet (server rewind)" )
         float32 _pawnHitHeight{ 1.8f };
 
         PROPERTY( Transient )
-        ReplicationServer _server;
-        PROPERTY( Transient )
-        ReplicationClient _client;
-        PROPERTY( Transient )
-        InterestReplicationPolicy _interest;
-        Subscription              _routerSubscription; ///< 세션 라우터에 단 `_server` 또는 `_client` 의 등록(처리기보다 뒤에 선언 — 먼저 풀린다)
+        HubPawnNetSession _session;
         PROPERTY( Transient )
         PredictedPawnReplicator<ShooterMoveState, ControlIntent> _predictedPawn; ///< 클라이언트 — 자기 몸의 고정 틱 · 발동 · 예측 · 보정
         PROPERTY( Transient )
@@ -434,8 +415,6 @@ namespace sw
         int32 _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
         PROPERTY( Transient )
         int32 _pendingStepCount; ///< 클라이언트 — 이번 프레임 틱 뒤에 돌 입력 틱 수
-        PROPERTY( Transient )
-        NetSessionRole _role;
         PROPERTY( Transient )
         uint8 _bFloorTickKnown;
         PROPERTY( Transient )
