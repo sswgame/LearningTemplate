@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
@@ -18,6 +19,7 @@
 
 namespace sw
 {
+    struct MeshVertex;
     struct PhysicsShapeDesc3D;
 
     /**
@@ -85,8 +87,13 @@ namespace sw
          * @param area 영역 번호(테이블 순서) 또는 `kNotWalkableArea` 입니다(그 삼각형 위는 걷지 않지만 막기는 합니다. 지붕과 벽이 그렇습니다).
          */
         [[nodiscard]] bool addTriangles( const void* pFirstPoint, uint32 pointCount, uint32 stride, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
-        /** @brief 번호 없는 삼각형 목록(점 셋이 한 삼각형)을 더합니다. 정점 위치만 읽고 @p stride 바이트씩 건넙니다(메시 정점 구조체를 그대로). */
-        [[nodiscard]] bool addTriangleList( const void* pFirstPosition, uint32 vertexCount, uint32 stride, const float4x4& world, uint8 area );
+        /**
+         * @brief 메시 정점 @p listVertex 의 위치로 번호 삼각형을 더합니다. 정점 구조체에서 위치만 건너 읽는다(메시마다 위치 사본을 만들지 않는다).
+         * @details 첫 위치 주소는 여기서 한 번 구한다 — 부르는 쪽마다 빈 목록을 따로 거르던 식이 갈렸다. 빈 목록은 빈 입력이라 false 다.
+         */
+        [[nodiscard]] bool addTriangles( vector_reference<const MeshVertex> listVertex, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
+        /** @brief 번호 없는 삼각형 목록(정점 셋이 한 삼각형)을 메시 정점 @p listVertex 의 위치로 더합니다. 셋 미만이면 빈 입력이라 false 다. */
+        [[nodiscard]] bool addTriangleList( vector_reference<const MeshVertex> listVertex, const float4x4& world, uint8 area );
         /** @brief 축 상자(로컬 반 크기)를 @p world 로 옮겨 열두 삼각형으로 더합니다. */
         [[nodiscard]] bool addBox( const float3& halfExtents, const float4x4& world, uint8 area );
         /**

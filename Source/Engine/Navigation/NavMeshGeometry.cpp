@@ -9,6 +9,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 
 namespace sw
@@ -220,23 +221,26 @@ namespace sw
         return true;
     }
 
-    bool NavMeshGeometry::addTriangleList( const void* pFirstPosition, uint32 vertexCount, uint32 stride, const float4x4& world, uint8 area )
+    bool NavMeshGeometry::addTriangles( vector_reference<const MeshVertex> listVertex, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area )
     {
-        using Internal                  = NavMeshGeometryInternal;
-        const bool bInvalidTriangleList = pFirstPosition == nullptr || vertexCount < 3 || stride < sizeof( float3 );
-        if ( bInvalidTriangleList )
+        const void* pFirstPoint = listVertex.empty() ? nullptr : static_cast<const void*>( &listVertex[0]._arrPosition[0] );
+        return addTriangles( pFirstPoint, static_cast<uint32>( listVertex.size() ), sizeof( MeshVertex ), pIndex, indexCount, world, area );
+    }
+
+    bool NavMeshGeometry::addTriangleList( vector_reference<const MeshVertex> listVertex, const float4x4& world, uint8 area )
+    {
+        using Internal = NavMeshGeometryInternal;
+        if ( listVertex.size() < 3 )
             return false;
-        const uint32 usable = vertexCount - vertexCount % 3;
-        if ( Internal::canIndexVertices( _listVertex.size(), usable ) == false )
+        const size_t usableCount = listVertex.size() - listVertex.size() % 3;
+        if ( Internal::canIndexVertices( _listVertex.size(), usableCount ) == false )
             return false;
+        const uint32   usable        = static_cast<uint32>( usableCount ); // 위 검사가 uint32 안을 보였다
         const float4x4 absoluteWorld = _worldOrigin.isZero() ? world : _worldOrigin.toAbsolute( world );
         const size_t   base          = _listVertex.size();
-        const uint8*   pBytes        = static_cast<const uint8*>( pFirstPosition );
         for ( uint32 vertexIndex = 0; vertexIndex < usable; ++vertexIndex )
         {
-            float3 localPoint{};
-            Memory::copy( &localPoint, pBytes + static_cast<size_t>( vertexIndex ) * stride, sizeof( float3 ) );
-            _listVertex.push_back( float3::transform( localPoint, absoluteWorld ) );
+            _listVertex.push_back( float3::transform( listVertex[vertexIndex].getPosition(), absoluteWorld ) );
         }
         if ( commitVerticesFrom( base, "triangle list" ) == false )
             return false;
