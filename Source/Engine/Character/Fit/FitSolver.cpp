@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/FitPartDef.h"
 #include "Engine/Character/Fit/FitTables.h"
@@ -328,20 +329,20 @@ namespace sw
             part._listDisplacementCount.assign( geometry.getVertexCount(), 0 );
             part._listCovered.assign( geometry.getTriangleCount(), SW_FALSE );
             part._listHidden.assign( geometry.getTriangleCount(), SW_FALSE );
-            if ( input._pBindBones != nullptr )
-            {
-                SW_PROFILE_SCOPE( "Fit.prepare.regions" );
-                tables.assignRegions( geometry, *input._pBindBones, part._listVertexRegion );
-            }
-            else
-            {
+            if ( input._pBindBones == nullptr )
                 part._listVertexRegion.assign( geometry.getVertexCount(), CharacterGeometryConstant::kNoGroup );
-            }
             SW_PROFILE_SCOPE( "Fit.prepare.falloff" );
             FitSolverInternal::computeFalloffAxes( geometry, input._pBindBones, part._listFalloffAxis );
         }
         if ( bValid == false )
             return false;
+        if ( input._pBindBones != nullptr )
+        {
+            // 부품마다 입력 · 결과 칸이 따로라 나눠 돌린다(표 · 바인드 본은 읽기만 한다).
+            SW_PROFILE_SCOPE( "Fit.prepare.regions" );
+            engine::parallelFor( span<FitPartState>( outState._listPart ), ParallelSchedule::serialBelow( 2 ), [&tables, &input]( uint32 /*partIndex*/, FitPartState& part )
+            { tables.assignRegions( *part._pInput->_pGeometry, *input._pBindBones, part._listVertexRegion ); } );
+        }
 
         outState._listLayerSurface.clear();
         outState._listLayerSurface.resize( listLayerName.size() );
@@ -352,10 +353,8 @@ namespace sw
                                                                                           part._pInput->_pGeometry->_listIndex );
         }
         SW_PROFILE_SCOPE( "Fit.prepare.bvh" );
-        for ( SurfaceBVH& surface : outState._listLayerSurface )
-        {
-            surface.build();
-        }
+        engine::parallelFor( span<SurfaceBVH>( outState._listLayerSurface ), ParallelSchedule::serialBelow( 2 ), []( uint32 /*layerIndex*/, SurfaceBVH& surface )
+        { surface.build(); } );
         return true;
     }
 
