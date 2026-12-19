@@ -649,7 +649,7 @@ namespace sw
 
     bool OpenGLRHICommandContext::bindVertexInputsForDraw()
     {
-        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO  = _pDevice->_pipelineStates.get( _bindings._graphicsPSO );
+        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO  = _pDevice->_pipelineStates.find( _bindings._graphicsPSO );
         const RHIVertexLayout                             input = pPSO != nullptr ? pPSO->_vertexLayout : RHIVertexLayout{}; // 없는 PSO 는 bindDrawPipeline 이 멈췄다
         // GL 은 슬롯마다 버퍼를 걸지 않고 속성마다 포인터를 건다 — 순회는 슬롯의 GL 버퍼만 풀어 두고, 속성은 아래 공용 표로 건다.
         GLuint     arrBuffer[constant::render::kVertexBufferSlotCount]{};
@@ -705,7 +705,7 @@ namespace sw
 
     void OpenGLRHICommandContext::bindDrawPipeline( uint32& outMode )
     {
-        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.get( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
+        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.find( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
                                                                                   []( const OpenGLRHIDevice::OpenGLPipelineStateRecord& record )
         { return record._program != 0; } );
         outMode                                                = kArrGlPrimitive[pPSO->_topology];
@@ -722,7 +722,7 @@ namespace sw
 
     uint32 OpenGLRHICommandContext::resolveComputeProgram() const
     {
-        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.get( _bindings._computePSO ), RHIBindPoint::Compute,
+        const OpenGLRHIDevice::OpenGLPipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.find( _bindings._computePSO ), RHIBindPoint::Compute,
                                                                                   []( const OpenGLRHIDevice::OpenGLPipelineStateRecord& record )
         { return record._program != 0; } );
         return pPSO->_program;

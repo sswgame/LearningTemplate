@@ -781,7 +781,7 @@ namespace sw
         ShapeDescList listDesc; // 선 그리기용이다. 자식 서술자를 이어 붙인다.
         for ( const PhysicsShapeHandle& child : listChild )
         {
-            const ShapeRecord* pChild = _shapes.get( child.getSlot() );
+            const ShapeRecord* pChild = _shapes.find( child.getSlot() );
             if ( pChild == nullptr )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.CreateCompoundShapeChildShapeHandle", "createCompoundShape: a child shape handle is stale" );
@@ -812,7 +812,7 @@ namespace sw
 
     const JoltPhysicsScene::BodyRecord* JoltPhysicsScene::findBody( PhysicsBodyHandle body ) const
     {
-        return _bodies.get( body.getSlot() );
+        return _bodies.find( body.getSlot() );
     }
 
     JPH::BodyID JoltPhysicsScene::findBodyID( PhysicsBodyHandle body ) const
@@ -823,7 +823,7 @@ namespace sw
 
     JoltPhysicsScene::BodyRecord* JoltPhysicsScene::findBody( PhysicsBodyHandle body )
     {
-        return _bodies.get( body.getSlot() );
+        return _bodies.find( body.getSlot() );
     }
 
     PhysicsBodyHandle JoltPhysicsScene::findHandle( const JPH::BodyID& bodyID ) const
@@ -850,7 +850,7 @@ namespace sw
         JPH::RefConst<JPH::Shape> pShape;
         if ( desc._sharedShape.isValid() )
         {
-            const ShapeRecord* pShapeRecord = _shapes.get( desc._sharedShape.getSlot() );
+            const ShapeRecord* pShapeRecord = _shapes.find( desc._sharedShape.getSlot() );
             if ( pShapeRecord == nullptr )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.CreateBodySharedShapeHandle", "createBody: the shared shape handle is stale" );
@@ -1983,7 +1983,7 @@ namespace sw
         state._listCharacter.reserve( listCharacter.size() );
         for ( const SimulationCharacter& character : listCharacter )
         {
-            const CharacterRecord& record = *_characters.get( character._character.getSlot() );
+            const CharacterRecord& record = *_characters.find( character._character.getSlot() );
             JPH::StateRecorderImpl characterRecorder;
             record._pCharacter->SaveState( characterRecorder );
             // 엔진 상태 가운데 Jolt 캐릭터에서 다시 셀 수 없는 몫(옮겨진 거리로 센 속도, 바닥이 실어 준 속도 · 요 속도)이다.
@@ -2194,7 +2194,7 @@ namespace sw
         }
         for ( MovedJoint& joint : listMovedJoint )
         {
-            JointRecord&           record = *_joints.get( joint._slot );
+            JointRecord&           record = *_joints.find( joint._slot );
             JPH::StateRecorderImpl recorder;
             record._pConstraint->SaveState( recorder );
             joint._pSettings = record._pConstraint->GetConstraintSettings();
@@ -2242,7 +2242,7 @@ namespace sw
         }
         const auto rebuildJoint = [this, &bodyInterface]( const MovedJoint& joint )
         {
-            JointRecord&                           record      = *_joints.get( joint._slot );
+            JointRecord&                           record      = *_joints.find( joint._slot );
             const BodyRecord* const                pRecordA    = findBody( record._bodyA );
             const BodyRecord* const                pRecordB    = record._bodyB.isValid() ? findBody( record._bodyB ) : nullptr;
             const JPH::Ref<JPH::TwoBodyConstraint> pConstraint = bodyInterface.CreateConstraint( static_cast<const JPH::TwoBodyConstraintSettings*>( joint._pSettings.GetPtr() ),
@@ -2259,7 +2259,7 @@ namespace sw
         {
             for ( size_t jointIndex = 0; jointIndex < rebuiltJointCount; ++jointIndex )
             {
-                _system.RemoveConstraint( _joints.get( listMovedJoint[jointIndex]._slot )->_pConstraint.GetPtr() );
+                _system.RemoveConstraint( _joints.find( listMovedJoint[jointIndex]._slot )->_pConstraint.GetPtr() );
             }
             // 새 바디가 옛 번호를 쥐었을 수 있어 모두 지운 뒤에 되돌린다.
             for ( const JPH::BodyID& bodyID : listCreatedID )
@@ -2357,7 +2357,7 @@ namespace sw
         listCharacterRollback.reserve( listCharacterLive.size() );
         for ( const uint32 liveIndex : listCharacterLive )
         {
-            CharacterRecord&       record = *_characters.get( listCharacter[liveIndex]._character.getSlot() );
+            CharacterRecord&       record = *_characters.find( listCharacter[liveIndex]._character.getSlot() );
             JPH::StateRecorderImpl characterRecorder;
             record._pCharacter->SaveState( characterRecorder );
             listCharacterRollback.push_back( CharacterRollback{ &record, characterRecorder.GetData(), record._state, record._carriedVelocity, record._groundYawRate } );
@@ -2418,7 +2418,7 @@ namespace sw
         }
         for ( size_t index = 0; index < listSavedCharacter.size(); ++index )
         {
-            CharacterRecord&                record           = *_characters.get( listCharacter[listCharacterLive[index]]._character.getSlot() );
+            CharacterRecord&                record           = *_characters.find( listCharacter[listCharacterLive[index]]._character.getSlot() );
             const SavedSimulationCharacter& saved            = listSavedCharacter[index];
             JPH::CharacterVirtual&          virtualCharacter = *record._pCharacter;
             if ( JoltPhysicsSceneInternal::restoreRecorded( virtualCharacter, saved._bytes ) == false )
@@ -2666,12 +2666,12 @@ namespace sw
 
     bool JoltPhysicsScene::isJointValid( PhysicsJointHandle joint ) const
     {
-        return _joints.get( joint.getSlot() ) != nullptr;
+        return _joints.find( joint.getSlot() ) != nullptr;
     }
 
     void JoltPhysicsScene::setJointMotor( PhysicsJointHandle joint, const PhysicsJointMotor& motor )
     {
-        JointRecord* pRecord = _joints.get( joint.getSlot() );
+        JointRecord* pRecord = _joints.find( joint.getSlot() );
         if ( pRecord == nullptr || pRecord->_pConstraint == nullptr )
             return;
         JoltPhysicsSceneInternal::applyMotor( *pRecord->_pConstraint, pRecord->_type, motor );
@@ -2681,7 +2681,7 @@ namespace sw
 
     void JoltPhysicsScene::driveJointToRotation( PhysicsJointHandle joint, const quaternion& targetRotationA, const quaternion& targetRotationB, float32 maxTorque )
     {
-        JointRecord* pRecord = _joints.get( joint.getSlot() );
+        JointRecord* pRecord = _joints.find( joint.getSlot() );
         if ( pRecord == nullptr || pRecord->_pConstraint == nullptr )
             return;
         if ( pRecord->_type != PhysicsJointType::Cone )
@@ -2709,7 +2709,7 @@ namespace sw
 
     float32 JoltPhysicsScene::getJointPosition( PhysicsJointHandle joint ) const
     {
-        const JointRecord* pRecord = _joints.get( joint.getSlot() );
+        const JointRecord* pRecord = _joints.find( joint.getSlot() );
         if ( pRecord == nullptr || pRecord->_pConstraint == nullptr )
             return 0.0f;
         switch ( pRecord->_type )
@@ -2833,7 +2833,7 @@ namespace sw
 
     PhysicsCharacterState3D JoltPhysicsScene::moveCharacter( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime )
     {
-        CharacterRecord* pRecord = _characters.get( character.getSlot() );
+        CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord == nullptr || pRecord->_pCharacter == nullptr )
             return PhysicsCharacterState3D{};
         // 일괄 이동과 같은 두 단계를 바로 잇는다 — 다음 캐릭터는 이 캐릭터의 새 자리를 본다.
@@ -2844,7 +2844,7 @@ namespace sw
 
     PhysicsCharacterState3D JoltPhysicsScene::replayCharacterMove( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime )
     {
-        CharacterRecord* pRecord = _characters.get( character.getSlot() );
+        CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord == nullptr || pRecord->_pCharacter == nullptr )
             return PhysicsCharacterState3D{};
         runCharacterMove( *pRecord, velocity, deltaTime, _tempAllocator );
@@ -2956,7 +2956,7 @@ namespace sw
         _listCharacterMoveJob.clear();
         for ( const PhysicsCharacterMove3D& move : listMove )
         {
-            CharacterRecord* pRecord = _characters.get( move._character.getSlot() );
+            CharacterRecord* pRecord = _characters.find( move._character.getSlot() );
             if ( pRecord == nullptr || pRecord->_pCharacter == nullptr )
                 continue;
             if ( pRecord->_moveSequence == _characterMoveSequence )
@@ -3008,7 +3008,7 @@ namespace sw
 
     bool JoltPhysicsScene::setValidCharacterSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
     {
-        CharacterRecord* pRecord = _characters.get( character.getSlot() );
+        CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord == nullptr || pRecord->_pCharacter == nullptr )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SetCharacterSizeStaleCharacter", "setCharacterSize: the character handle is stale" );
@@ -3040,7 +3040,7 @@ namespace sw
 
     void JoltPhysicsScene::setCharacterPosition( PhysicsCharacterHandle character, const float3& position )
     {
-        CharacterRecord* pRecord = _characters.get( character.getSlot() );
+        CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord == nullptr || pRecord->_pCharacter == nullptr )
             return;
         pRecord->_pCharacter->SetPosition( JoltUtil::toJolt( position ) );
@@ -3051,7 +3051,7 @@ namespace sw
 
     void JoltPhysicsScene::refreshCharacterContacts( PhysicsCharacterHandle character )
     {
-        CharacterRecord* pRecord = _characters.get( character.getSlot() );
+        CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord == nullptr || pRecord->_pCharacter == nullptr )
             return;
         // 속도를 먼저 지운다 — 접촉 찾기는 속도의 방향을 보므로, 남아 있으면 같은 자리의 접촉이 앞 이동에 따라 갈린다.
@@ -3075,7 +3075,7 @@ namespace sw
 
     bool JoltPhysicsScene::getCharacterState( PhysicsCharacterHandle character, PhysicsCharacterState3D& outState ) const
     {
-        const CharacterRecord* pRecord = _characters.get( character.getSlot() );
+        const CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord == nullptr )
             return false;
         outState = pRecord->_state;

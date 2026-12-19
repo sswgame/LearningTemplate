@@ -96,8 +96,8 @@ namespace sw
             track._ring.reset();
             track._firstTick = tick;
         }
-        track._ring.acquire( tick ) = intent;
-        track._lastTick             = tick;
+        track._ring.claim( tick ) = intent;
+        track._lastTick           = tick;
     }
 
     expected<void> ControlIntentHistory::readChunks( const ReplayFile& file, string_view label )
@@ -163,7 +163,7 @@ namespace sw
             track._ring.initialize( static_cast<int32>( count > 0 ? count : 1 ) );
             for ( uint32 offset = 0; offset < count; ++offset )
             {
-                track._ring.acquire( loading._firstTick + offset ) = loading._listIntent[offset];
+                track._ring.claim( loading._firstTick + offset ) = loading._listIntent[offset];
             }
         }
         _listTrack = std::move( listTrack );

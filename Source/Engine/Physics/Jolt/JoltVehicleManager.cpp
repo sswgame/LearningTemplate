@@ -100,12 +100,12 @@ namespace sw
 
     bool JoltVehicleManager::isValid( PhysicsVehicleHandle vehicle ) const
     {
-        return _vehicles.get( vehicle.getSlot() ) != nullptr;
+        return _vehicles.find( vehicle.getSlot() ) != nullptr;
     }
 
     PhysicsBodyHandle JoltVehicleManager::setInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake )
     {
-        Record* pRecord = _vehicles.get( vehicle.getSlot() );
+        Record* pRecord = _vehicles.find( vehicle.getSlot() );
         if ( pRecord == nullptr || pRecord->_pConstraint == nullptr )
             return PhysicsBodyHandle{};
         JPH::WheeledVehicleController* pController = static_cast<JPH::WheeledVehicleController*>( pRecord->_pConstraint->GetController() );
@@ -119,7 +119,7 @@ namespace sw
     bool JoltVehicleManager::getState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const
     {
         outState              = PhysicsVehicleState{};
-        const Record* pRecord = _vehicles.get( vehicle.getSlot() );
+        const Record* pRecord = _vehicles.find( vehicle.getSlot() );
         if ( pRecord == nullptr || pRecord->_pConstraint == nullptr )
             return false;
         {

@@ -383,7 +383,7 @@ namespace sw
                         continue;
                     }
                 }
-                const WebGPUBufferRecord* pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
+                const WebGPUBufferRecord* pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.find( entry._buffer ) : nullptr;
                 if ( pBuffer == nullptr )
                 {
                     if ( index != kInvalidDescriptorIndex )
@@ -414,7 +414,7 @@ namespace sw
                     continue;
                 }
                 const RHIBindlessResourceEntry entry   = _pDevice->_bindless.findBuffer( RHIBufferSRVIndex{ index } );
-                const WebGPUBufferRecord*      pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
+                const WebGPUBufferRecord*      pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.find( entry._buffer ) : nullptr;
                 if ( pBuffer == nullptr && index != kInvalidDescriptorIndex )
                     diagnostics.reportDescriptorNotRegistered( "t", slot, index );
                 // 읽기 버퍼 자리는 버퍼 전체를 storage 로 건다. 구간 등록(상수 페이지)이나 Storage 용도가 없는 버퍼를 그대로 걸면 묶음 생성이 검증 오류다
@@ -447,7 +447,7 @@ namespace sw
             {
                 const RHIDescriptorIndex       index   = slot < RHIShaderSlots::kConstantBufferCount ? slots.get( RHIShaderSlotKind::ConstantBuffer, slot ) : kInvalidDescriptorIndex;
                 const RHIBindlessResourceEntry entry   = _pDevice->_bindless.findBuffer( RHIBufferSRVIndex{ index } );
-                const WebGPUBufferRecord*      pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.get( entry._buffer ) : nullptr;
+                const WebGPUBufferRecord*      pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.find( entry._buffer ) : nullptr;
                 if ( pBuffer == nullptr )
                 {
                     if ( index != kInvalidDescriptorIndex )
@@ -497,7 +497,7 @@ namespace sw
     bool WebGPURHICommandContext::prepareDraw()
     {
         const WebGPUPipelineRecord* pPipeline =
-            requirePipeline( _pDevice->_pipelines.get( _bindings._graphicsPSO ), RHIBindPoint::Graphics, []( const WebGPUPipelineRecord& record )
+            requirePipeline( _pDevice->_pipelines.find( _bindings._graphicsPSO ), RHIBindPoint::Graphics, []( const WebGPUPipelineRecord& record )
         { return record._renderPipeline != nullptr; } );
         if ( _state._boundRenderPSO != _bindings._graphicsPSO )
         {
@@ -578,7 +578,7 @@ namespace sw
     WGPUComputePassEncoder WebGPURHICommandContext::prepareDispatch()
     {
         const WebGPUPipelineRecord* pPipeline =
-            requirePipeline( _pDevice->_pipelines.get( _bindings._computePSO ), RHIBindPoint::Compute, []( const WebGPUPipelineRecord& record )
+            requirePipeline( _pDevice->_pipelines.find( _bindings._computePSO ), RHIBindPoint::Compute, []( const WebGPUPipelineRecord& record )
         { return record._computePipeline != nullptr; } );
         const WGPUComputePassEncoder pass = ensureComputePass();
         if ( pass == nullptr )

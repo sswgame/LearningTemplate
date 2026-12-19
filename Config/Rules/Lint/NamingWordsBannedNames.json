@@ -8517,6 +8517,7 @@
     "recycleBuffer": "freeBuffer — NetConnection::freeBuffer — allocateBuffer 의 짝(NamingCpp allocate / free)",
     "ArgumentInfo": "ArgumentRecord — CommandLine::ArgumentRecord — 지금 값 · 파싱 여부를 든 대상별 기록은 Record, Info 는 정적 사실 표만(NamingCpp 형식 끝말)",
     "_mapCallStackAllocInfo": "_mapCallStackStats — CallStackAllocationStats 를 담는 맵 — 형식 이름을 따른다(Info 는 정적 사실 표만)",
+    "acquireSqe": "allocateSqe — IOUringAsyncFileIOBackend::allocateSqe — SQ 칸 내주기는 allocate(NamingCpp 칸 내주기 동사). acquire 는 경로로 읽어 공유하는 얻기만 쓴다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

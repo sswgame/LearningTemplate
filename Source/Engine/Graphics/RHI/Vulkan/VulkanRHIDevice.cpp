@@ -526,22 +526,22 @@ namespace sw
 
     VulkanRHIDevice::VulkanBufferRecord* VulkanRHIDevice::resolveAllocatedBuffer( RHIBufferHandle handle )
     {
-        return _gpuBuffers.get( handle );
+        return _gpuBuffers.find( handle );
     }
 
     const VulkanRHIDevice::VulkanBufferRecord* VulkanRHIDevice::resolveAllocatedBuffer( RHIBufferHandle handle ) const
     {
-        return _gpuBuffers.get( handle );
+        return _gpuBuffers.find( handle );
     }
 
     VulkanRHIDevice::VulkanTextureRecord* VulkanRHIDevice::resolveTexture( RHITextureHandle handle )
     {
-        return _gpuTextures.get( handle );
+        return _gpuTextures.find( handle );
     }
 
     const VulkanRHIDevice::VulkanTextureRecord* VulkanRHIDevice::resolveTexture( RHITextureHandle handle ) const
     {
-        return _gpuTextures.get( handle );
+        return _gpuTextures.find( handle );
     }
 
     bool VulkanRHIDevice::queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget )

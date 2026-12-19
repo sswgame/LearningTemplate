@@ -910,7 +910,7 @@ namespace sw
 
     bool OpenGLRHIDevice::destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased )
     {
-        OpenGLRHIDevice::OpenGLPipelineStateRecord* pRecordPointer = _pipelineStates.get( pso );
+        OpenGLRHIDevice::OpenGLPipelineStateRecord* pRecordPointer = _pipelineStates.find( pso );
         if ( pRecordPointer == nullptr )
             return false;
 

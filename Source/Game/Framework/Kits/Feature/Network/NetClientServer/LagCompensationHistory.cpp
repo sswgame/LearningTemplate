@@ -52,7 +52,7 @@ namespace sw
 
     void LagCompensationHistory::record( uint32 tick, const vector<LagRecord>& listRecord )
     {
-        _listFrame.acquire( tick ) = listRecord;
+        _listFrame.claim( tick ) = listRecord;
     }
 
     const LagRecord* LagCompensationHistory::findRecord( const vector<LagRecord>& listRecord, uint32 netObjectID )

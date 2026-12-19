@@ -247,13 +247,13 @@ namespace sw
 
     ID3D11Buffer* D3D11RHIDevice::resolveBuffer( RHIBufferHandle handle ) const
     {
-        const BufferRecord* pRecord = _gpuBuffers.get( handle );
+        const BufferRecord* pRecord = _gpuBuffers.find( handle );
         return pRecord != nullptr ? pRecord->_buffer.Get() : nullptr;
     }
 
     ID3D11ShaderResourceView* D3D11RHIDevice::resolveBufferSRV( RHIBufferHandle handle ) const
     {
-        const BufferRecord* pRecord = _gpuBuffers.get( handle );
+        const BufferRecord* pRecord = _gpuBuffers.find( handle );
         return pRecord != nullptr ? pRecord->_srv.Get() : nullptr;
     }
 
@@ -278,12 +278,12 @@ namespace sw
 
     D3D11RHIDevice::TextureRecord* D3D11RHIDevice::resolveTexture( RHITextureHandle handle )
     {
-        return _gpuTextures.get( handle );
+        return _gpuTextures.find( handle );
     }
 
     const D3D11RHIDevice::TextureRecord* D3D11RHIDevice::resolveTexture( RHITextureHandle handle ) const
     {
-        return _gpuTextures.get( handle );
+        return _gpuTextures.find( handle );
     }
 
     RHITextureHandle D3D11RHIDevice::storeTexture( TextureRecord record )

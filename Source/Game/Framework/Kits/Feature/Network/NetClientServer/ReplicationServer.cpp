@@ -273,7 +273,7 @@ namespace sw
         const NetDeltaSource source{ world._listNetObject, listRelevantIndex, listOrder, client._ownerState, world._tick, client._input.getFirstMissingTick() };
         BitWriter&           writer = scratch._messageWriter.beginMessage<NetClientServerMessage::Table, NetClientServerMessage::Snapshot>();
         // 보낸 기록은 그 틱의 슬롯에 바로 쓴다. 같은 틱을 두 번 보내서 기준 슬롯과 겹치면 사본을 거친다. 슬롯의 이전 버퍼는 남는다.
-        NetSentSnapshot& slot = client._listSent.acquire( world._tick );
+        NetSentSnapshot& slot = client._listSent.claim( world._tick );
         if ( &slot == pBaseline )
         {
             NetSentSnapshot written;

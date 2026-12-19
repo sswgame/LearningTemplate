@@ -406,8 +406,8 @@ namespace sw
                     pRemote->setNextInputTick( inputTick );
                 pRemote->receiveIntent( inputTick, intent ); // 폰의 시선 · 감시 값(다음 조종 시스템 틱). 판정은 아래 걸음이 한다
             }
-            pawn._nextInputTick                        = inputTick + 1u;
-            pawn._viewTickByInput.acquire( inputTick ) = intent._viewTick.getServerTick( static_cast<float64>( _tick ) );
+            pawn._nextInputTick                      = inputTick + 1u;
+            pawn._viewTickByInput.claim( inputTick ) = intent._viewTick.getServerTick( static_cast<float64>( _tick ) );
             for ( const MeleeHitClaim& claim : _listClaim )
             {
                 if ( claim._step <= inputTick && pawn._listPendingClaim.size() < kMaxPendingClaim )

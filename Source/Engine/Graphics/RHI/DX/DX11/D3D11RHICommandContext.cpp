@@ -188,7 +188,7 @@ namespace sw
 
     void D3D11RHICommandContext::bindComputePipelineForDispatch()
     {
-        const D3D11RHIDevice::D3D11PipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.get( _bindings._computePSO ), RHIBindPoint::Compute,
+        const D3D11RHIDevice::D3D11PipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.find( _bindings._computePSO ), RHIBindPoint::Compute,
                                                                                    []( const D3D11RHIDevice::D3D11PipelineStateRecord& record )
         { return record._cs != nullptr; } );
         syncNativeState();
@@ -527,7 +527,7 @@ namespace sw
 
     bool D3D11RHICommandContext::bindGraphicsPipelineForDraw()
     {
-        const D3D11RHIDevice::D3D11PipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.get( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
+        const D3D11RHIDevice::D3D11PipelineStateRecord* pPSO = requirePipeline( _pDevice->_pipelineStates.find( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
                                                                                 []( const D3D11RHIDevice::D3D11PipelineStateRecord& record )
         { return record._vs != nullptr; } );
 

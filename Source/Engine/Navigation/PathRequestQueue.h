@@ -169,7 +169,7 @@ namespace sw
             if ( ticket._pQueue != this )
                 return PathRequestState::Unknown;
             ScopedLock<SpinLock> lock{ _lock };
-            const Slot*          pSlot = _slotTable.get( ticket._handle );
+            const Slot*          pSlot = _slotTable.find( ticket._handle );
             return pSlot != nullptr ? pSlot->_state : PathRequestState::Unknown;
         }
 
@@ -184,7 +184,7 @@ namespace sw
             PathRequestState state = PathRequestState::Unknown;
             {
                 ScopedLock<SpinLock> lock{ _lock };
-                Slot* const          pSlot = _slotTable.get( inoutTicket._handle );
+                Slot* const          pSlot = _slotTable.find( inoutTicket._handle );
                 if ( pSlot != nullptr && pSlot->_state == PathRequestState::Pending )
                     return PathRequestState::Pending;
                 if ( pSlot != nullptr )
@@ -213,7 +213,7 @@ namespace sw
                 {
                     // 줄에 선 뒤 취소했으면 칸의 세대가 올랐다 — 넘기지 않는다(상한에 세지 않는다).
                     const PathRequestHandle& handle = _listPending[takenCount];
-                    Slot* const              pSlot  = _slotTable.get( handle );
+                    Slot* const              pSlot  = _slotTable.find( handle );
                     if ( pSlot == nullptr )
                         continue;
                     _listInFlightJob.push_back( std::move( pSlot->_job ) );
@@ -268,7 +268,7 @@ namespace sw
                 ScopedLock<SpinLock> lock{ _lock };
                 for ( size_t jobIndex = 0; jobIndex < _listInFlightJob.size(); ++jobIndex )
                 {
-                    Slot* const pSlot = _slotTable.get( _listInFlightHandle[jobIndex] );
+                    Slot* const pSlot = _slotTable.find( _listInFlightHandle[jobIndex] );
                     if ( pSlot == nullptr )
                         continue; // 넘긴 뒤 취소했다 — 결과를 버린다
                     pSlot->_job   = std::move( _listInFlightJob[jobIndex] );

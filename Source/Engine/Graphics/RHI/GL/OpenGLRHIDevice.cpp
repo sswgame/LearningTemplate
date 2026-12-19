@@ -167,7 +167,7 @@ namespace sw
         }
         for ( const OpenGLPendingBufferCreate& pending : listPending )
         {
-            OpenGLBufferRecord* pRecord = _gpuBuffers.get( pending._buffer );
+            OpenGLBufferRecord* pRecord = _gpuBuffers.find( pending._buffer );
             if ( pRecord == nullptr )
                 continue; // 만들기 전에 놓았다. 지울 GL 이름이 없다
             const void* pData = pending._listInitialByte.empty() ? nullptr : pending._listInitialByte.data();
@@ -317,13 +317,13 @@ namespace sw
         // 대기열이 비면 원자 읽기 하나로 끝난다. 컨텍스트가 없는 스레드는 만들 수 없어 이름 0 을 받는다(부르는 쪽 규칙 위반).
         if ( _pendingBufferCount.load( std::memory_order_acquire ) != 0 && isGraphicsContextCurrent() )
             createPendingBuffers();
-        const OpenGLBufferRecord* pSlot = _gpuBuffers.get( handle );
+        const OpenGLBufferRecord* pSlot = _gpuBuffers.find( handle );
         return pSlot != nullptr ? pSlot->_glName : 0;
     }
 
     uint32 OpenGLRHIDevice::resolveGlBufferSize( RHIBufferHandle handle ) const
     {
-        const OpenGLBufferRecord* pSlot = _gpuBuffers.get( handle );
+        const OpenGLBufferRecord* pSlot = _gpuBuffers.find( handle );
         return pSlot != nullptr ? pSlot->_sizeBytes : 0;
     }
 
@@ -336,12 +336,12 @@ namespace sw
 
     OpenGLRHIDevice::OpenGLTextureRecord* OpenGLRHIDevice::resolveTexture( RHITextureHandle handle )
     {
-        return _gpuTextures.get( handle );
+        return _gpuTextures.find( handle );
     }
 
     const OpenGLRHIDevice::OpenGLTextureRecord* OpenGLRHIDevice::resolveTexture( RHITextureHandle handle ) const
     {
-        return _gpuTextures.get( handle );
+        return _gpuTextures.find( handle );
     }
 
     bool OpenGLRHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const

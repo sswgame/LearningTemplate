@@ -55,7 +55,7 @@ namespace sw
     {
         if ( tick < _nextInputTick )
             return; // 이미 지난 틱이다 — 되풀이로 메웠다
-        _received.acquire( tick ) = intent;
+        _received.claim( tick ) = intent;
     }
 
     void RemoteControllerComponent::clearReceived()

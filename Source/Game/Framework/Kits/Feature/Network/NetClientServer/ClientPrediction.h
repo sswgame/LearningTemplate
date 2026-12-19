@@ -56,7 +56,7 @@ namespace sw
             const bool bContiguous = _bHasRecord == false || tick == _latestTick + 1u;
             if ( bContiguous == false )
                 return false;
-            Entry& entry      = _listEntry.acquire( tick );
+            Entry& entry      = _listEntry.claim( tick );
             entry._input      = input;
             entry._stateAfter = stateAfter;
             _latestTick       = tick;

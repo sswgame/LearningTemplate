@@ -152,13 +152,13 @@ namespace sw
 
     bool JoltSoftBodyManager::isValid( PhysicsSoftBodyHandle softBody ) const
     {
-        return _softBodies.get( softBody.getSlot() ) != nullptr;
+        return _softBodies.find( softBody.getSlot() ) != nullptr;
     }
 
     bool JoltSoftBodyManager::getVertices( PhysicsSoftBodyHandle softBody, vector<float3>& outListPosition ) const
     {
         outListPosition.clear();
-        const Record* pRecord = _softBodies.get( softBody.getSlot() );
+        const Record* pRecord = _softBodies.find( softBody.getSlot() );
         if ( pRecord == nullptr )
             return false;
         JPH::BodyLockRead lock( _system.GetBodyLockInterface(), pRecord->_bodyID );
@@ -177,7 +177,7 @@ namespace sw
 
     void JoltSoftBodyManager::setPinnedTransform( PhysicsSoftBodyHandle softBody, const float3& position, const quaternion& rotation )
     {
-        const Record* pRecord = _softBodies.get( softBody.getSlot() );
+        const Record* pRecord = _softBodies.find( softBody.getSlot() );
         if ( pRecord == nullptr || pRecord->_listPinnedVertex.empty() )
             return;
         {
@@ -202,7 +202,7 @@ namespace sw
 
     void JoltSoftBodyManager::setSkinningPose( PhysicsSoftBodyHandle softBody, const vector<float4x4>& listJointWorld, bool bHardSkinAll )
     {
-        const Record* pRecord = _softBodies.get( softBody.getSlot() );
+        const Record* pRecord = _softBodies.find( softBody.getSlot() );
         if ( pRecord == nullptr )
             return;
         if ( pRecord->_jointCount == 0 || listJointWorld.size() != pRecord->_jointCount )
@@ -232,7 +232,7 @@ namespace sw
 
     void JoltSoftBodyManager::setIterationCount( PhysicsSoftBodyHandle softBody, uint32 iterationCount )
     {
-        const Record* pRecord = _softBodies.get( softBody.getSlot() );
+        const Record* pRecord = _softBodies.find( softBody.getSlot() );
         if ( pRecord == nullptr || iterationCount == 0 )
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SoftBodyIterationCount", "Soft body iteration count %# is not 1 or more, or the handle is stale", iterationCount );
@@ -246,7 +246,7 @@ namespace sw
 
     void JoltSoftBodyManager::applyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds )
     {
-        const Record* pRecord = _softBodies.get( softBody.getSlot() );
+        const Record* pRecord = _softBodies.find( softBody.getSlot() );
         if ( pRecord == nullptr )
             return;
         {

@@ -21,7 +21,7 @@ namespace sw
         // 받는 쪽 컴포넌트만 처음 기록할 때 슬롯을 잡는다. 권한 쪽이나 파괴를 받지 않는 컴포넌트는 슬롯을 갖지 않는다.
         if ( _listRecentHash.getCapacity() != static_cast<int32>( kRecentHashCount ) )
             _listRecentHash.initialize( static_cast<int32>( kRecentHashCount ) );
-        _listRecentHash.acquire( eventCount ) = hash;
+        _listRecentHash.claim( eventCount ) = hash;
     }
 
     bool FractureNetworkSync::findStateHash( uint32 eventCount, uint64& outHash ) const

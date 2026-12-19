@@ -275,7 +275,7 @@ namespace sw
         const bool   bFromNow = tick > _tick; // 이 복제기가 단 값이 아니다(재초기화 전의 통지)
         if ( bTooOld || bFromNow )
             return;
-        pObserver->_updateResult.acquire( tick ) = notification._result == NetDeliveryResult::Delivered ? SW_TRUE : SW_FALSE;
+        pObserver->_updateResult.claim( tick ) = notification._result == NetDeliveryResult::Delivered ? SW_TRUE : SW_FALSE;
     }
 
     void MMOReplicator::onConnectionClosed( int32 connectionID, NetDisconnectReason reason )

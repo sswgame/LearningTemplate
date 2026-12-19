@@ -740,7 +740,7 @@ namespace sw
         VkCommandBuffer cmd = commandBuffer();
         if ( _pDevice->_objects._pipelineLayout.get() == VK_NULL_HANDLE )
             return false;
-        const VulkanRHIDevice::VulkanPipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.get( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
+        const VulkanRHIDevice::VulkanPipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.find( _bindings._graphicsPSO ), RHIBindPoint::Graphics,
                                                                                      []( const VulkanRHIDevice::VulkanPipelineStateRecord& record )
         { return record._pipeline.isValid(); } );
         if ( _pState->_boundNativeGraphicsPSO != _bindings._graphicsPSO )
@@ -767,7 +767,7 @@ namespace sw
 
     bool VulkanRHICommandContext::prepareDispatch()
     {
-        const VulkanRHIDevice::VulkanPipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.get( _bindings._computePSO ), RHIBindPoint::Compute,
+        const VulkanRHIDevice::VulkanPipelineStateRecord* pRecord = requirePipeline( _pDevice->_pipelineStates.find( _bindings._computePSO ), RHIBindPoint::Compute,
                                                                                      []( const VulkanRHIDevice::VulkanPipelineStateRecord& record )
         { return record._pipeline.isValid(); } );
         if ( _pState->_boundNativeComputePSO != _bindings._computePSO )
