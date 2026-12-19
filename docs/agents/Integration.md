@@ -33,6 +33,7 @@
 
 ## 병합 · 검증 · push
 
+- 로컬 main 은 늘 origin/main 을 포함한다(사용자 결정 2026-12-20). push 하거나 작업자를 띄우거나 갈래를 합치기 전에 `git fetch origin` 으로 `git rev-list --count main..origin/main` 이 0 인지 보고, 아니면 먼저 `git merge origin/main` 한다. 규칙 · 훅 커밋이 로컬에 없으면 옛 훅이 작업자 호출을 거절한다.
 - 빌드 도중에는 합치지 않는다. 검증은 바뀐 것에 닿는 것만 하고 전체 체인을 묶음마다 돌리지 않는다.
 - 갈래끼리 서로의 개명을 모르므로 병합 뒤 금지 이름 린트 · 층 가드 · 구성 오류가 옛 이름을 잡는다. 한 곳씩 말고 남은 옛 이름을 한 번에 바꾼다.
 - preflight 는 `build/verify.lock` 을 확인하고 띄운다(파이프 금지는 훅 `no-piped-preflight`). 단계가 끝날 때마다 끝 줄을 확인한다.
