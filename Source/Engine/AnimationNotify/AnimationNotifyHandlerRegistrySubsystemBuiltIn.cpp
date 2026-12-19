@@ -48,6 +48,29 @@ namespace sw
         {
             static constexpr uint32 kAllLayers = 0xFFFFFFFFu;
 
+            // 처리기 인자 이름입니다. 처리기의 `kArrParam`(테이블이 받는 이름)과 읽는 쪽(`static const hashed_string`)이 같은 상수를 쓴다.
+            static constexpr const utf8* kParamSound       = "sound";
+            static constexpr const utf8* kParamSocket      = "socket";
+            static constexpr const utf8* kParamPrefab      = "prefab";
+            static constexpr const utf8* kParamOffset      = "offset";
+            static constexpr const utf8* kParamAttach      = "attach";
+            static constexpr const utf8* kParamDistance    = "distance";
+            static constexpr const utf8* kParamSocketA     = "socketA";
+            static constexpr const utf8* kParamSocketB     = "socketB";
+            static constexpr const utf8* kParamSamples     = "samples";
+            static constexpr const utf8* kParamRadius      = "radius";
+            static constexpr const utf8* kParamDamage      = "damage";
+            static constexpr const utf8* kParamImpulse     = "impulse";
+            static constexpr const utf8* kParamFoliage     = "foliage";
+            static constexpr const utf8* kParamAmplitude   = "amplitude";
+            static constexpr const utf8* kParamDuration    = "duration";
+            static constexpr const utf8* kParamFrequency   = "frequency";
+            static constexpr const utf8* kParamEvent       = "event";
+            static constexpr const utf8* kParamTarget      = "target";
+            static constexpr const utf8* kParamTranslation = "translation";
+            static constexpr const utf8* kParamRotation    = "rotation";
+            static constexpr const utf8* kParamVertical    = "vertical";
+
             /** @brief 처리기가 한 일 하나를 컴포넌트에 적습니다. */
             static void record( AnimationNotifyContext& context, const hashed_string& detail, const float3& position, uint64 targetObjectID, AnimationNotifyPhase phase )
             {
@@ -78,8 +101,8 @@ namespace sw
                 vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
                 void                                             onNotify( AnimationNotifyContext& context ) const override
                 {
-                    static const hashed_string s_sound( "sound" );
-                    static const hashed_string s_socket( "socket" );
+                    static const hashed_string s_sound( kParamSound );
+                    static const hashed_string s_socket( kParamSocket );
                     const string               sound    = context._entry.getTextParam( s_sound );
                     const float3               position = context._component.findSocketWorldPosition( context._entry.getNameParam( s_socket ) );
                     ISoundPlayer*              pSound   = findSoundPlayer( context );
@@ -90,8 +113,8 @@ namespace sw
 
             private:
                 static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                    { "sound", AnimationNotifyParamKind::Text,  true},
-                    {"socket", AnimationNotifyParamKind::Name, false},
+                    { kParamSound, AnimationNotifyParamKind::Text,  true},
+                    {kParamSocket, AnimationNotifyParamKind::Name, false},
                 };
             };
 
@@ -102,10 +125,10 @@ namespace sw
                 vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
                 void                                             onNotify( AnimationNotifyContext& context ) const override
                 {
-                    static const hashed_string s_prefab( "prefab" );
-                    static const hashed_string s_socket( "socket" );
-                    static const hashed_string s_offset( "offset" );
-                    static const hashed_string s_attach( "attach" );
+                    static const hashed_string s_prefab( kParamPrefab );
+                    static const hashed_string s_socket( kParamSocket );
+                    static const hashed_string s_offset( kParamOffset );
+                    static const hashed_string s_attach( kParamAttach );
                     // 프리팹 인자는 참조 글이다(GUID 참조 · 옮기는 동안의 경로 글) — 선언 구조체의 칸으로 받아 경로를 푼다(틀린 글 · 지운 에셋은 그 읽기가 오류를 남기고 비운다).
                     AnimationNotifySpawnPrefabParams params;
                     (void)params._prefab.assign( context._entry.getTextParam( s_prefab ) );
@@ -133,10 +156,10 @@ namespace sw
 
             private:
                 static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                    {"prefab",   AnimationNotifyParamKind::Text,  true},
-                    {"socket",   AnimationNotifyParamKind::Name, false},
-                    {"offset", AnimationNotifyParamKind::Vector, false},
-                    {"attach",   AnimationNotifyParamKind::Bool, false},
+                    {kParamPrefab,   AnimationNotifyParamKind::Text,  true},
+                    {kParamSocket,   AnimationNotifyParamKind::Name, false},
+                    {kParamOffset, AnimationNotifyParamKind::Vector, false},
+                    {kParamAttach,   AnimationNotifyParamKind::Bool, false},
                 };
             };
 
@@ -153,8 +176,8 @@ namespace sw
                 vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
                 void                                             onNotify( AnimationNotifyContext& context ) const override
                 {
-                    static const hashed_string s_socket( "socket" );
-                    static const hashed_string s_distance( "distance" );
+                    static const hashed_string s_socket( kParamSocket );
+                    static const hashed_string s_distance( kParamDistance );
                     const float3               foot     = context._component.findSocketWorldPosition( context._entry.getNameParam( s_socket ) );
                     const float32              distance = MathUtil::max( context._entry.getFloatParam( s_distance ), 0.01f );
                     // 발 위 반 거리에서 아래로 쏜다. 발이 바닥에 조금 묻혀 있어도 바닥을 맞힌다.
@@ -182,8 +205,8 @@ namespace sw
 
             private:
                 static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                    { "socket", AnimationNotifyParamKind::Name, true },
-                    { "distance", AnimationNotifyParamKind::Float, false, 0.5f },
+                    { kParamSocket, AnimationNotifyParamKind::Name, true },
+                    { kParamDistance, AnimationNotifyParamKind::Float, false, 0.5f },
                 };
             };
 
@@ -221,9 +244,9 @@ namespace sw
                 /** @brief 칼날 위 표본점(소켓 A → B, 양 끝 포함)입니다. 소켓이 없으면 오류를 남기고 비웁니다(루트를 칼날로 쓰지 않는다 — 발밑만 쓸어 아무도 맞지 않는 채 조용했다). */
                 static void collectBlade( const AnimationNotifyContext& context, vector<float3>& outListPoint )
                 {
-                    static const hashed_string s_socketA( "socketA" );
-                    static const hashed_string s_socketB( "socketB" );
-                    static const hashed_string s_samples( "samples" );
+                    static const hashed_string s_socketA( kParamSocketA );
+                    static const hashed_string s_socketB( kParamSocketB );
+                    static const hashed_string s_samples( kParamSamples );
                     outListPoint.clear();
                     const hashed_string socketA = context._entry.getNameParam( s_socketA );
                     const hashed_string socketB = context._entry.getNameParam( s_socketB );
@@ -253,10 +276,10 @@ namespace sw
 
                 static void sweep( AnimationNotifyContext& context, AnimationNotifyStateData& state, const vector<float3>& listCurrent )
                 {
-                    static const hashed_string s_radius( "radius" );
-                    static const hashed_string s_damage( "damage" );
-                    static const hashed_string s_impulse( "impulse" );
-                    static const hashed_string s_foliage( "foliage" );
+                    static const hashed_string s_radius( kParamRadius );
+                    static const hashed_string s_damage( kParamDamage );
+                    static const hashed_string s_impulse( kParamImpulse );
+                    static const hashed_string s_foliage( kParamFoliage );
                     MeleeHitParams             params;
                     params._kind      = context._fired._name;
                     params._radius    = MathUtil::max( context._entry.getFloatParam( s_radius ), 0.0f );
@@ -281,13 +304,13 @@ namespace sw
                 }
 
                 static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                    { "socketA", AnimationNotifyParamKind::Name, true },
-                    { "socketB", AnimationNotifyParamKind::Name, true },
-                    { "radius", AnimationNotifyParamKind::Float, false },
-                    { "damage", AnimationNotifyParamKind::Float, false, 1.0f },
-                    { "impulse", AnimationNotifyParamKind::Float, false },
-                    { "samples", AnimationNotifyParamKind::Float, false, 3.0f },
-                    { "foliage", AnimationNotifyParamKind::Float, false },
+                    { kParamSocketA, AnimationNotifyParamKind::Name, true },
+                    { kParamSocketB, AnimationNotifyParamKind::Name, true },
+                    { kParamRadius, AnimationNotifyParamKind::Float, false },
+                    { kParamDamage, AnimationNotifyParamKind::Float, false, 1.0f },
+                    { kParamImpulse, AnimationNotifyParamKind::Float, false },
+                    { kParamSamples, AnimationNotifyParamKind::Float, false, 3.0f },
+                    { kParamFoliage, AnimationNotifyParamKind::Float, false },
                 };
             };
 
@@ -298,11 +321,11 @@ namespace sw
                 vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
                 void                                             onNotify( AnimationNotifyContext& context ) const override
                 {
-                    static const hashed_string s_amplitude( "amplitude" );
-                    static const hashed_string s_duration( "duration" );
-                    static const hashed_string s_frequency( "frequency" );
-                    static const hashed_string s_radius( "radius" );
-                    static const hashed_string s_socket( "socket" );
+                    static const hashed_string s_amplitude( kParamAmplitude );
+                    static const hashed_string s_duration( kParamDuration );
+                    static const hashed_string s_frequency( kParamFrequency );
+                    static const hashed_string s_radius( kParamRadius );
+                    static const hashed_string s_socket( kParamSocket );
                     CameraShakeRequest         request;
                     request._origin         = context._component.findSocketWorldPosition( context._entry.getNameParam( s_socket ) );
                     request._sourceObjectID = context._owner.getObjectID();
@@ -319,11 +342,11 @@ namespace sw
 
             private:
                 static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                    { "amplitude", AnimationNotifyParamKind::Float, false, 0.1f },
-                    { "duration", AnimationNotifyParamKind::Float, false, 0.3f },
-                    { "frequency", AnimationNotifyParamKind::Float, false, 30.0f },
-                    { "radius", AnimationNotifyParamKind::Float, false },
-                    { "socket", AnimationNotifyParamKind::Name, false },
+                    { kParamAmplitude, AnimationNotifyParamKind::Float, false, 0.1f },
+                    { kParamDuration, AnimationNotifyParamKind::Float, false, 0.3f },
+                    { kParamFrequency, AnimationNotifyParamKind::Float, false, 30.0f },
+                    { kParamRadius, AnimationNotifyParamKind::Float, false },
+                    { kParamSocket, AnimationNotifyParamKind::Name, false },
                 };
             };
 
@@ -340,7 +363,7 @@ namespace sw
             private:
                 static void deliver( AnimationNotifyContext& context, AnimationNotifyPhase phase )
                 {
-                    static const hashed_string s_event( "event" );
+                    static const hashed_string s_event( kParamEvent );
                     AnimationNotifyInfo        info;
                     info._notify = context._fired._name;
                     info._event  = context._entry.getNameParam( s_event );
@@ -351,7 +374,7 @@ namespace sw
                 }
 
                 static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                    { "event", AnimationNotifyParamKind::Name, true },
+                    { kParamEvent, AnimationNotifyParamKind::Name, true },
                 };
             };
 
@@ -366,10 +389,10 @@ namespace sw
                 bool                                             supportsState() const override { return true; }
                 void                                             onNotifyBegin( AnimationNotifyContext& context ) const override
                 {
-                    static const hashed_string s_target( "target" );
-                    static const hashed_string s_translation( "translation" );
-                    static const hashed_string s_rotation( "rotation" );
-                    static const hashed_string s_vertical( "vertical" );
+                    static const hashed_string s_target( kParamTarget );
+                    static const hashed_string s_translation( kParamTranslation );
+                    static const hashed_string s_rotation( kParamRotation );
+                    static const hashed_string s_vertical( kParamVertical );
                     MotionWarpingComponent*    pWarping = context._owner.getComponent<MotionWarpingComponent>();
                     if ( pWarping == nullptr || context._fired._pSource == nullptr )
                         return;
@@ -386,7 +409,7 @@ namespace sw
                 }
                 void onNotifyEnd( AnimationNotifyContext& context ) const override
                 {
-                    static const hashed_string s_target( "target" );
+                    static const hashed_string s_target( kParamTarget );
                     MotionWarpingComponent*    pWarping = context._owner.getComponent<MotionWarpingComponent>();
                     if ( pWarping != nullptr )
                         pWarping->endWindow( context._entry.getNameParam( s_target ), context._fired._pSource );
@@ -394,10 +417,10 @@ namespace sw
 
             private:
                 static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                    { "target", AnimationNotifyParamKind::Name, true },
-                    { "translation", AnimationNotifyParamKind::Bool, false, 0.0f, true },
-                    { "rotation", AnimationNotifyParamKind::Bool, false, 0.0f, true },
-                    { "vertical", AnimationNotifyParamKind::Bool, false },
+                    { kParamTarget, AnimationNotifyParamKind::Name, true },
+                    { kParamTranslation, AnimationNotifyParamKind::Bool, false, 0.0f, true },
+                    { kParamRotation, AnimationNotifyParamKind::Bool, false, 0.0f, true },
+                    { kParamVertical, AnimationNotifyParamKind::Bool, false },
                 };
             };
         };
