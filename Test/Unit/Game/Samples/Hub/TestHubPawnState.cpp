@@ -109,15 +109,20 @@ SW_TEST_CASE( HubPawnStateTest, StatesSurviveAnOriginShift )
 /** @brief [HubPawnStateTest] 바닥 틱 차이는 서버가 정한다 — 몰려 온 입력에는 그대로라 명령마다 한 틱씩 가고, 시계가 벌어졌을 때만 다시 맞춘다 */
 SW_TEST_CASE( HubPawnStateTest, FloorTickOffsetStaysUntilTheClocksDrift )
 {
-    HubPawnState state;
-    TickedFloorOffset::update( 500, 20, state._floorTickOffset, state._bFloorTickKnown );
-    SW_EXPECT_EQUAL( 480, state._floorTickOffset );
-    TickedFloorOffset::update( 503, 21, state._floorTickOffset, state._bFloorTickKnown ); // 세 틱치를 한 서버 틱에 몰아 푼다
-    TickedFloorOffset::update( 503, 22, state._floorTickOffset, state._bFloorTickKnown );
-    TickedFloorOffset::update( 503, 23, state._floorTickOffset, state._bFloorTickKnown );
-    SW_EXPECT_EQUAL( 480, state._floorTickOffset );
-    TickedFloorOffset::update( 600, 24, state._floorTickOffset, state._bFloorTickKnown ); // 클라이언트가 오래 멈췄다
-    SW_EXPECT_EQUAL( 576, state._floorTickOffset );
+    HubPawnState       state;
+    TickedFloorOffset& offset = state._floorTickOffset;
+    SW_EXPECT_FALSE( offset.findTick( 20 ).has_value() );
+    SW_EXPECT_EQUAL( int64{ 500 }, offset.update( 500, 20 ) );
+    SW_EXPECT_EQUAL( 480, offset._offset );
+    (void)offset.update( 503, 21 ); // 세 틱치를 한 서버 틱에 몰아 푼다
+    (void)offset.update( 503, 22 );
+    SW_EXPECT_EQUAL( int64{ 503 }, offset.update( 503, 23 ) );
+    SW_EXPECT_EQUAL( 480, offset._offset );
+    SW_EXPECT_EQUAL( int64{ 600 }, offset.update( 600, 24 ) ); // 클라이언트가 오래 멈췄다
+    SW_EXPECT_EQUAL( 576, offset._offset );
+    offset.reset();
+    SW_EXPECT_FALSE( offset.findTick( 24 ).has_value() );
+    SW_EXPECT_EQUAL( 0, offset._offset ); // 모르면 차이를 그대로 더하는 그리기 시각이 입력 틱이 된다
 }
 
 SW_TEST_FILE_END()

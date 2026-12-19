@@ -145,9 +145,8 @@ namespace sw
         , _confirmedClaimCount{ 0 }
         , _rejectedClaimCount{ 0 }
         , _floor{}
-        , _floorTickOffset{ 0 }
+        , _floorTickOffset{}
         , _pendingStepCount{ 0 }
-        , _bFloorTickKnown{ SW_FALSE }
         , _bSeatsReported{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -205,8 +204,8 @@ namespace sw
         _tick             = bServer ? link._pRouter->getWorldClock().getWholeTick( _stride ) : 0u;
         _pawnNetObjectID  = 0;
         _pendingStepCount = 0;
-        _bFloorTickKnown  = SW_FALSE;
-        _bSeatsReported   = SW_FALSE;
+        _floorTickOffset.reset();
+        _bSeatsReported = SW_FALSE;
         pMovement->setNetDriven( true );
         // 클라이언트가 알리는 서버 틱을 읽는 바닥이 이 틱 뒤에 돌게 한다(바닥 서브틱의 선행 조건).
         ControlSystem* pControl = _session.isClient() ? ControlSystem::find( *getOwner()->getManager() ) : nullptr;
@@ -342,12 +341,12 @@ namespace sw
             {
                 // 나감 처리(점수 · 빈 자리)는 이 프레임의 걸음 뒤다 — 끊긴 연결의 주체는 이미 0 이라 앉을 때 적어 둔 계정을 쓴다
                 _session.getInterest().removeObserver( pawn._connectionID );
-                pawn._leftAccountID   = pawn._accountID;
-                pawn._accountID       = 0;
-                pawn._connectionID    = constant::invalid_index::kInt32;
-                pawn._nextInputTick   = kInputTickUnknown;
-                pawn._bFloorTickKnown = SW_FALSE; // 다음 사람의 입력 시계는 다르다 — 앞사람의 바닥 틱에서 싣지 않는다
-                pawn._bLeft           = SW_TRUE;
+                pawn._leftAccountID = pawn._accountID;
+                pawn._accountID     = 0;
+                pawn._connectionID  = constant::invalid_index::kInt32;
+                pawn._nextInputTick = kInputTickUnknown;
+                pawn._floorTickOffset.reset(); // 다음 사람의 입력 시계는 다르다 — 앞사람의 바닥 틱에서 싣지 않는다
+                pawn._bLeft = SW_TRUE;
                 if ( RemoteControllerComponent* pRemote = findRemoteController( *getOwner()->getManager(), pawn ) )
                     pRemote->clearReceived(); // 나간 사람의 마지막 의도를 되풀이하지 않는다
             }
@@ -396,8 +395,8 @@ namespace sw
             return; // 막 앉아 몸이 아직 서지 않았다
         ControlIntent intent;
         uint32        pawnNetObjectID = 0; // 자리는 연결이 정한다 — 입력이 적은 폰 번호는 쓰지 않는다
-        // 명령마다 바닥은 그 명령의 틱이다(꺼내기가 고친다). 모르면 서버의 지금 틱이다.
-        pawn._lastInputTick = pawn.pollIntents( _session.getServer(), _tick, static_cast<int64>( _tick ), intent, pawnNetObjectID, _listClaim, [&]( uint32 inputTick, const optional<int64>& previousFloorTick )
+        // 명령마다 바닥은 그 명령의 틱이다(꺼내기가 고친다).
+        pawn._lastInputTick = pawn.pollIntents( _session.getServer(), _tick, intent, pawnNetObjectID, _listClaim, [&]( uint32 inputTick, const optional<int64>& previousFloorTick )
         {
             if ( pRemote != nullptr )
             {
@@ -489,7 +488,6 @@ namespace sw
             state._move            = pMovement->getState();
             state._pawnNetObjectID = makePawnNetObjectID( pawn );
             state._floorTickOffset = pawn._floorTickOffset;
-            state._bFloorTickKnown = pawn._bFloorTickKnown;
             if ( pPlayer != nullptr )
             {
                 state._confirmedHitCount = pPlayer->getHitCount();
@@ -646,7 +644,7 @@ namespace sw
 
     optional<int64> ShooterNetPawnComponent::findDisplayFloorTick() const
     {
-        return TickedFloorOffset::findTick( _floorTickOffset, _bFloorTickKnown, _tick );
+        return _floorTickOffset.findTick( _tick );
     }
 
     void ShooterNetPawnComponent::stepMovement( ShooterBodyMovementComponent& movement, const ShooterGameModeComponent& gameMode, int64 fromFloorTick, int64 floorTick, const ControlIntent& intent )
@@ -715,7 +713,6 @@ namespace sw
         {
             _pawnNetObjectID                    = serverOwner._pawnNetObjectID;
             _floorTickOffset                    = serverOwner._floorTickOffset;
-            _bFloorTickKnown                    = serverOwner._bFloorTickKnown;
             const ShooterMoveState& serverState = serverOwner._move;
             ShooterPlayerComponent* pPlayer     = findSiblingComponent<ShooterPlayerComponent>();
             if ( pPlayer != nullptr )
@@ -727,7 +724,7 @@ namespace sw
                 [&movement, &gameMode, &replayTick, this]( const ShooterMoveState& state, const ControlIntent& tickIntent )
             {
                 ++replayTick;
-                computeFloorSteps( gameMode, TickedFloorOffset::findTick( _floorTickOffset, _bFloorTickKnown, replayTick ), _listFloorScratch );
+                computeFloorSteps( gameMode, _floorTickOffset.findTick( replayTick ), _listFloorScratch );
                 return ShooterNetPawnComponentInternal::simulateTick( movement, gameMode.getBoxes(), _listFloorScratch, state, tickIntent, _net.getTickDeltaTime() );
             },
                 [this]( const ShooterMoveState& left, const ShooterMoveState& right )

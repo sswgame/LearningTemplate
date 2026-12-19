@@ -146,10 +146,7 @@ namespace sw
         uint8 _bOut{ SW_FALSE }; ///< 매치에서 정해진 횟수만큼 쓰러졌다 — 이 사람의 판이 끝났다
 
         PROPERTY( Replicated )
-        int32 _floorTickOffset{ 0 }; ///< 입력 틱에 더하면 그 명령을 푸는 바닥 틱이다(`TickedFloorOffset` — 서버가 정한다)
-
-        PROPERTY( Replicated, Min = 0, Max = 1 )
-        uint8 _bFloorTickKnown{ SW_FALSE };
+        TickedFloorOffset _floorTickOffset{}; ///< 서버가 정한다
 
         PROPERTY( Replicated, Min = -100000, Max = 100000 )
         float32 _health{ 0.0f }; ///< 범위는 NaN · 무한대를 읽기에서 거절하는 경계다
@@ -410,11 +407,9 @@ namespace sw
         PROPERTY( Transient )
         PawnFloorPlacement _floor; ///< 클라이언트 — 자기 몸이 디딘 바닥과 그 바닥 기준 자리
         PROPERTY( Transient )
-        int32 _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
+        TickedFloorOffset _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
         PROPERTY( Transient )
         int32 _pendingStepCount; ///< 클라이언트 — 이번 프레임 틱 뒤에 돌 입력 틱 수
-        PROPERTY( Transient )
-        uint8 _bFloorTickKnown;
         PROPERTY( Transient )
         uint8                  _bSeatsReported : 1; ///< 서버 — 자리 수를 매칭에 알렸다
         [[maybe_unused]] uint8 _reserved       : 7;
