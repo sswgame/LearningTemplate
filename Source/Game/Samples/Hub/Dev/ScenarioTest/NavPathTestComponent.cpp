@@ -151,7 +151,7 @@ namespace sw
 
     void NavPathTestComponent::updateProbe()
     {
-        NavMeshAgentComponent* pAgent    = getOwner()->getComponent<NavMeshAgentComponent>();
+        NavMeshAgentComponent* pAgent    = findSiblingComponent<NavMeshAgentComponent>();
         const hashed_string    agentType = pAgent != nullptr ? pAgent->getAgentType() : hashed_string{};
         NavPath                path;
         _cancelCheck.update( *_pSceneNavigation );

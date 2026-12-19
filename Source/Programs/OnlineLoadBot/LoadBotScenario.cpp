@@ -4,6 +4,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -13,233 +14,24 @@
 
 #include <iterator>
 
-// 단계의 칸은 동작 종류마다 리플렉션 구조체 하나다. 받는 키 · 필수 · 범위는 그 구조체의 `PROPERTY` 가 정본이고, 시나리오 키는 앞 밑줄을 그대로 쓴다(`ExternalKey`).
-// 횟수 · 양 · 시간은 시나리오가 정한다(읽는 코드에 숨은 기본값이 없다). 시간 칸의 단위는 `PROPERTY( Units = ms )` 가 정한다.
+// 동작의 칸 구조체는 단계가 그대로 들어 `LoadBotScenario.h` 에 있다. 여기는 시나리오 뿌리 · 단계 머리처럼 읽기만 쓰는 형식이다.
 namespace sw
 {
-    /** @brief `login` · `matchmaking_queue` 의 칸입니다. 로그인 방식의 허용 값은 동작 표가 본다. */
+    /** @brief 부하 값 셋입니다(k6 `vus` · `rampUp` · `duration` 자리). 시나리오 파일 하나가 단계와 함께 든다. */
     REFLECT()
-    struct LoadBotModeParams
+    struct LoadBotLoad
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_mode" )
-        string _mode{};
-
-        void applyTo( LoadBotStep& outStep ) const { outStep._text = _mode; }
-    };
-
-    /** @brief `wait` 의 칸입니다. `_maxWait` 가 없으면 `_minWait` 만큼 기다린다(고정 대기). */
-    REFLECT()
-    struct LoadBotWaitParams
-    {
-        REFLECT_BODY();
-        PROPERTY( Required, ExternalKey = "_minWait", Units = ms )
-        Duration _minWait{};
-        PROPERTY( ExternalKey = "_maxWait", Units = ms )
-        optional<Duration> _maxWait{};
-
-        void applyTo( LoadBotStep& outStep ) const
-        {
-            outStep._minDuration = _minWait;
-            outStep._maxDuration = _maxWait.value_or( _minWait );
-        }
-    };
-
-    /** @brief `repeat` 의 칸입니다(자식 `_listStep` 은 단계 읽기가 따로 읽는다). */
-    REFLECT()
-    struct LoadBotRepeatParams
-    {
-        REFLECT_BODY();
-        PROPERTY( Required, Min = 1, ExternalKey = "_count" )
-        int32 _count{ 1 };
-
-        void applyTo( LoadBotStep& outStep ) const { outStep._count = _count; }
-    };
-
-    /** @brief `directory_assign` 의 칸입니다. */
-    REFLECT()
-    struct LoadBotKindParams
-    {
-        REFLECT_BODY();
-        PROPERTY( ExternalKey = "_kind" )
-        string _kind{};
-
-        void applyTo( LoadBotStep& outStep ) const { outStep._text = _kind; }
-    };
-
-    /** @brief `chat_join` 의 칸입니다. */
-    REFLECT()
-    struct LoadBotChannelParams
-    {
-        REFLECT_BODY();
-        PROPERTY( ExternalKey = "_channel" )
-        string _channel{};
-
-        void applyTo( LoadBotStep& outStep ) const { outStep._text = _channel; }
-    };
-
-    /** @brief `chat_send` 의 칸입니다. */
-    REFLECT()
-    struct LoadBotChatSendParams
-    {
-        REFLECT_BODY();
-        PROPERTY( ExternalKey = "_channel" )
-        string _channel{};
-        PROPERTY( ExternalKey = "_text" )
-        string _text{};
-
-        void applyTo( LoadBotStep& outStep ) const
-        {
-            outStep._text       = _channel;
-            outStep._secondText = _text;
-        }
-    };
-
-    /** @brief `chat_history` 의 칸입니다. */
-    REFLECT()
-    struct LoadBotChatHistoryParams
-    {
-        REFLECT_BODY();
-        PROPERTY( ExternalKey = "_channel" )
-        string _channel{};
-        PROPERTY( Required, Min = 1, ExternalKey = "_count" )
-        int32 _count{ 1 };
-
-        void applyTo( LoadBotStep& outStep ) const
-        {
-            outStep._text  = _channel;
-            outStep._count = _count;
-        }
-    };
-
-    /** @brief `social_presence` 의 칸입니다. 상태의 허용 값은 동작 표가 본다. */
-    REFLECT()
-    struct LoadBotPresenceParams
-    {
-        REFLECT_BODY();
-        PROPERTY( ExternalKey = "_status" )
-        string _status{};
-        PROPERTY( ExternalKey = "_activity" )
-        string _activity{};
-
-        void applyTo( LoadBotStep& outStep ) const
-        {
-            outStep._text       = _status;
-            outStep._secondText = _activity;
-        }
-    };
-
-    /** @brief `leaderboard_top` · `leaderboard_around` 의 칸입니다. */
-    REFLECT()
-    struct LoadBotBoardRangeParams
-    {
-        REFLECT_BODY();
-        PROPERTY( ExternalKey = "_board" )
-        string _board{};
-        PROPERTY( Required, Min = 1, ExternalKey = "_count" )
-        int32 _count{ 1 };
-
-        void applyTo( LoadBotStep& outStep ) const
-        {
-            outStep._text  = _board;
-            outStep._count = _count;
-        }
-    };
-
-    /** @brief `wait_match` 의 칸입니다. */
-    REFLECT()
-    struct LoadBotTimeoutParams
-    {
-        REFLECT_BODY();
-        PROPERTY( Required, ExternalKey = "_timeout", Units = ms )
-        Duration _timeout{};
-
-        void applyTo( LoadBotStep& outStep ) const
-        {
-            outStep._minDuration = _timeout;
-            outStep._maxDuration = _timeout;
-        }
-    };
-
-    /** @brief `economy_purchase` 의 칸입니다. */
-    REFLECT()
-    struct LoadBotOfferParams
-    {
-        REFLECT_BODY();
-        PROPERTY( ExternalKey = "_offer" )
-        string _offer{};
-
-        void applyTo( LoadBotStep& outStep ) const { outStep._text = _offer; }
-    };
-
-    /** @brief `economy_redeem` 의 칸입니다. */
-    REFLECT()
-    struct LoadBotProductParams
-    {
-        REFLECT_BODY();
-        PROPERTY( ExternalKey = "_product" )
-        string _product{};
-
-        void applyTo( LoadBotStep& outStep ) const { outStep._text = _product; }
-    };
-
-    /** @brief `trade` 의 칸입니다. */
-    REFLECT()
-    struct LoadBotTradeParams
-    {
-        REFLECT_BODY();
-        PROPERTY( ExternalKey = "_asset" )
-        string _asset{};
-        PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
-        int64 _amount{ 1 };
-        PROPERTY( Required, ExternalKey = "_timeout", Units = ms )
-        Duration _timeout{};
-
-        void applyTo( LoadBotStep& outStep ) const
-        {
-            outStep._text        = _asset;
-            outStep._amount      = _amount;
-            outStep._minDuration = _timeout;
-            outStep._maxDuration = _timeout;
-        }
-    };
-
-    /** @brief `guild_deposit` · `guild_withdraw` 의 칸입니다. */
-    REFLECT()
-    struct LoadBotAssetParams
-    {
-        REFLECT_BODY();
-        PROPERTY( ExternalKey = "_asset" )
-        string _asset{};
-        PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
-        int64 _amount{ 1 };
-
-        void applyTo( LoadBotStep& outStep ) const
-        {
-            outStep._text   = _asset;
-            outStep._amount = _amount;
-        }
-    };
-
-    /** @brief `leaderboard_submit` 의 칸입니다. */
-    REFLECT()
-    struct LoadBotBoardSubmitParams
-    {
-        REFLECT_BODY();
-        PROPERTY( ExternalKey = "_board" )
-        string _board{};
-        PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
-        int64 _amount{ 1 };
-
-        void applyTo( LoadBotStep& outStep ) const
-        {
-            outStep._text   = _board;
-            outStep._amount = _amount;
-        }
+        PROPERTY( Required, Min = 1, ExternalKey = "_clients" )
+        int32 _clients{ 0 }; ///< 봇 수(도착률 실행기는 봇 풀)
+        PROPERTY( Required, Min = 0, Units = s, ExternalKey = "_rampUp" )
+        Duration _rampUp{}; ///< 봇을 고르게 띄우는 시간
+        PROPERTY( Required, Min = 0, Units = s, ExternalKey = "_duration" )
+        Duration _duration{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
     };
 
     /**
-     * @brief 시나리오 뿌리의 칸입니다. 단계 목록 `_listStep` 은 단계 읽기가 따로 읽는다.
+     * @brief 시나리오 뿌리의 칸입니다. 단계 목록 `_listStep` 은 단계 읽기가 따로 읽는다. 시나리오 이름은 파일 이름이다(`loadFromFile`).
      * @details 보내기 방식 · 실행기는 시나리오 철자(`closed` · `per_vu_iterations`)라 글로 받아 `loadFromDetachedText` · `readExecutor` 가 열거로 바꾼다. 빈 글도 그 자리에서 거절한다(숨은 기본값 없음).
      *          도착률 칸 둘은 `constant_arrival_rate` 만 받고 거기서는 둘 다 필수다. 칸끼리 걸린 규칙이라 `readExecutor` 가 본다.
      */
@@ -247,8 +39,8 @@ namespace sw
     struct LoadBotScenarioRoot
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_name" )
-        string _name{};
+        PROPERTY( Required, ExternalKey = "_load" )
+        LoadBotLoad _load{};
         PROPERTY( ExternalKey = "_seed" )
         uint32 _seed{ 1 };
         PROPERTY( DefaultName, ExternalKey = "_region" )
@@ -290,14 +82,14 @@ namespace sw
 {
     namespace
     {
-        /** @brief 단계의 칸을 동작의 구조체 @p TParams 로 읽어 단계에 옮깁니다. `_action` · `_weight`(와 @p bParent 면 자식 `_listStep`)는 단계 읽기가 따로 읽는다. */
+        /** @brief 단계의 칸을 동작의 구조체 @p TParams 로 읽어 단계에 담습니다. `_action` · `_weight`(와 @p bParent 면 자식 `_listStep`)는 단계 읽기가 따로 읽는다. */
         template <typename TParams, bool bParent = false>
         [[nodiscard]] bool readStepParams( const JSONValue& value, string_view actionName, LoadBotStep& outStep )
         {
             const PropertyReadResult<TParams> read = bParent ? JSONFields::readProperties<TParams>( value, actionName, &XMLFields::isFieldName<LoadBotParentStepHead> )
                                                              : JSONFields::readProperties<TParams>( value, actionName, &XMLFields::isFieldName<LoadBotStepHead> );
             if ( read._bValid )
-                read._value.applyTo( outStep );
+                outStep._params = read._value;
             return read._bValid;
         }
 
@@ -368,6 +160,16 @@ namespace sw
             static const ActionRow& getRow( LoadBotAction action ) { return kArrAction[action]; }
 
             static constexpr ReadLimits kRepeatLimits = ReadLimits::depthOnly( 8 ); ///< `repeat` · `pick` 이 단계 목록을 품는 중첩 상한
+
+            /** @brief 동작 표의 허용 목록이 보는 글 칸입니다 — 로그인 방식(`_mode`) · 상태(`_status`). 그 밖의 칸 구조체는 빈 글입니다. */
+            static string_view findCheckedText( const LoadBotStepParams& params )
+            {
+                const LoadBotModeParams* pMode = std::get_if<LoadBotModeParams>( &params );
+                if ( pMode != nullptr )
+                    return pMode->_mode;
+                const LoadBotPresenceParams* pPresence = std::get_if<LoadBotPresenceParams>( &params );
+                return pPresence != nullptr ? string_view( pPresence->_status ) : string_view{};
+            }
 
             /** @brief 첫 칸 값이 그 동작이 받는 값인지 봅니다. 허용 목록이 없거나 값이 비면(기본) 참입니다. */
             static bool isAllowedText( const ActionRow& row, string_view value )
@@ -463,12 +265,13 @@ namespace sw
             bParamsRead = JSONFields::readProperties<LoadBotStepHead>( value, actionName )._bValid;
         if ( bParamsRead == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the action has an unknown, missing or unreadable key (the log names it)", actionName } );
-        const bool bInvalidStepTiming = outStep._minDuration < Duration::zero() || outStep._maxDuration < outStep._minDuration;
-        if ( bInvalidStepTiming )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the action has a negative time or _maxWait below _minWait", actionName } );
-        const bool bBadText = isAllowedText( row, outStep._text ) == false;
-        if ( bBadText )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the action has an unknown value", actionName }.appendDetail( " / " ).appendDetail( outStep._text ) );
+        // 음수 시간은 칸의 `Min = 0` 이 막는다. 두 칸에 걸린 규칙만 여기서 본다.
+        const LoadBotWaitParams* pWait = std::get_if<LoadBotWaitParams>( &outStep._params );
+        if ( pWait != nullptr && pWait->getMaxWait() < pWait->_minWait )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "_maxWait 가 _minWait 보다 작다", actionName } );
+        const string_view checkedText = findCheckedText( outStep._params );
+        if ( isAllowedText( row, checkedText ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the action has an unknown value", actionName }.appendDetail( " / " ).appendDetail( checkedText ) );
         if ( bRepeat || bPick )
             return readStepList( value.get( "_listStep" ), outStep._listStep, depth + 1, bPick );
         return {};
@@ -504,7 +307,10 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "cannot read the scenario", path.str() } );
         expected<LoadBotScenario> scenario = loadFromDetachedText( text );
         if ( scenario.has_value() )
+        {
+            scenario->_name = string( PathText::removeExtension( PathText::getFileNamePart( path.str() ) ) ); // 보고서 · 로그의 시나리오 이름은 파일 이름이다
             return scenario;
+        }
         Error error = scenario.error();
         error.prependDetail( ": " ).prependDetail( path.str() ); // 어느 파일인지 — 문장은 안쪽 리터럴 그대로다
         return unexpected( error );
@@ -524,9 +330,11 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "scenario root has an unknown or unreadable key (the log names it)" } );
         const LoadBotScenarioRoot& head = rootRead._value;
         LoadBotScenario            scenario;
-        scenario._name   = head._name;
-        scenario._seed   = head._seed;
-        scenario._region = head._region;
+        scenario._botCount = head._load._clients;
+        scenario._rampUp   = head._load._rampUp;
+        scenario._duration = head._load._duration;
+        scenario._seed     = head._seed;
+        scenario._region   = head._region;
         // 보내기 방식은 시나리오가 정한다. 같은 수치도 닫힌 루프인지 열린 루프인지에 따라 부하 결과가 달라진다.
         const optional<uint8> pacing = LoadBotScenarioInternal::findNameIndex( LoadBotScenarioInternal::kArrPacingName, head._pacing );
         if ( pacing.has_value() == false )

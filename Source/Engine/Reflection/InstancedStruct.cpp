@@ -31,7 +31,7 @@ namespace sw
                 void* const pContainer = prop.getRawPointer( pInstance );
                 pList->addElementDefault( pContainer );
                 void* const pElement = pList->getElement( pContainer, pList->getSize( pContainer ) - 1 );
-                return ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._elementTypeName, token, context );
+                return ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, token, context );
             }
 
             /** @brief 목록 칸의 글입니다. 원소를 쉼표로 잇습니다. */
@@ -43,7 +43,7 @@ namespace sw
                 for ( size_t index = 0; index < count; ++index )
                 {
                     text += index == 0 ? "" : ", ";
-                    text += ValueSerializer::formatValueText( ValueAddress{ list.getElement( pContainer, index ) }, prop._elementTypeName, context );
+                    text += ValueSerializer::formatValueText( ValueAddress{ list.getElement( pContainer, index ) }, prop._container._elementTypeName, context );
                 }
                 return text;
             }
@@ -216,7 +216,7 @@ namespace sw
                 continue;
             const string value        = pList != nullptr ? Internal::formatList( prop, *pList, pInstance, context ) : PropertySerializer::formatPropertyText( prop, ObjectAddress{ pInstance }, context );
             const string defaultValue = pList != nullptr ? Internal::formatList( prop, *pList, pDefaults, context ) : PropertySerializer::formatPropertyText( prop, ObjectAddress{ pDefaults }, context );
-            if ( prop._metadata->_bRequired == SW_FALSE && value == defaultValue )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) == false && value == defaultValue )
                 continue;
             text += text.empty() ? "" : ", ";
             text += XMLFields::getAttributeName( prop );

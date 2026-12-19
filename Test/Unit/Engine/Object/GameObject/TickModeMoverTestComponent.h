@@ -80,7 +80,7 @@ namespace sw
 
         void writeOwnPosition( const float3& position )
         {
-            SceneComponent* pRoot = getOwner()->getComponent<SceneComponent>();
+            SceneComponent* pRoot = findSiblingComponent<SceneComponent>();
             if ( pRoot != nullptr )
                 pRoot->setLocalPosition( position );
         }
@@ -114,7 +114,7 @@ namespace sw
             if ( _pLeaderRoot == nullptr )
                 return;
             _value                = _pLeaderRoot->getLocalPosition()._x + 1.0f;
-            SceneComponent* pRoot = getOwner()->getComponent<SceneComponent>();
+            SceneComponent* pRoot = findSiblingComponent<SceneComponent>();
             if ( pRoot != nullptr )
                 pRoot->setLocalPosition( float3{ _value, 0.0f, 0.0f } );
         }

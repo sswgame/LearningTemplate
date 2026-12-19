@@ -46,7 +46,7 @@ SW_TEST_CASE( ReserveUniquePathTest, ConcurrentCallersNeverGetTheSameName )
         vector<thread> listThread;
         for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
-            listThread.emplace_back( ThreadTestAccess::getKey(), [&base, &listPerThread, threadIndex]
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&base, &listPerThread, threadIndex]
             {
                 for ( int32 call = 0; call < kCallCount; ++call )
                 {

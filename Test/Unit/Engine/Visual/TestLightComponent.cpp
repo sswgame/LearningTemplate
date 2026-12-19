@@ -32,7 +32,7 @@ SW_TEST_CASE( LightComponentTest, ShadowSettingsMatchTheContactShadowAbility )
     EnumArray<LightKind, uint32> arrSeenCount{};
     registry.forEachType( [&]( const TypeInfo& type )
     {
-        const bool bAddableLight = type._bAbstract != SW_TRUE && type.isDerivedFrom( pBase ) && type._addComponent != nullptr;
+        const bool bAddableLight = type.hasFlag( TypeDescFlag::kAbstract ) == false && type.isDerivedFrom( pBase ) && type._addComponent != nullptr;
         if ( bAddableLight == false )
             return;
         GameObject* pOwner = manager.createGameObject( type._name );

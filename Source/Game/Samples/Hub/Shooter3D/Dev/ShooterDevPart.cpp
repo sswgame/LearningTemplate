@@ -161,7 +161,7 @@ namespace sw
                 // 플레이어를 따라가는 디렉터는 하나다 — 둘이면 오류로 카메라 칸이 0 이다(등록 순서로 고르지 않는다).
                 const CameraDirectorComponent* pCameraDirector = manager.getComponentRegistry().findUnique<CameraDirectorComponent>( [&player]( const CameraDirectorComponent& director )
                 { return director.isPendingDestroy() == false && director.getTarget() == player && director.getOwner() != nullptr; } );
-                const CameraComponent*         pCamera         = pCameraDirector != nullptr ? pCameraDirector->getOwner()->getComponent<CameraComponent>() : nullptr;
+                const CameraComponent*         pCamera         = pCameraDirector != nullptr ? pCameraDirector->findSiblingComponent<CameraComponent>() : nullptr;
                 if ( pCamera != nullptr )
                 {
                     const float4x4 world = pCamera->getWorldMatrix();

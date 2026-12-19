@@ -8,10 +8,12 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/Serialization/VarIntUtil.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/TokenBucket.h"
 
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -120,7 +122,7 @@ namespace sw
     void StreamMessageEndpoint::shutdown()
     {
         // 전송을 먼저 종료한다(소유자의 일). 그 뒤에는 콜백이 오지 않으므로 테이블과 큐를 비운다.
-        unordered_map<uint64, shared_ptr<Connection>> mapConnection;
+        StreamConnectionMap<Connection> mapConnection;
         {
             ScopedLock<mutex> lock{ _tableMutex };
             mapConnection = std::move( _mapConnection );
@@ -129,11 +131,11 @@ namespace sw
         }
         // 다른 스레드의 `sendFrame` 이 표에서 찾은 연결을 쥐고 설정 · 전송을 읽는 중일 수 있다. 연결 잠금을 잡아 그 보내기가 끝나기를 기다리고 떼어 둔다 —
         // 잠금을 늦게 잡은 보내기는 뗀 것을 보고 Closed 로 돌아간다. 그 뒤에야 설정 · 전송을 놓는다.
-        for ( const auto& [packed, connection] : mapConnection )
+        mapConnection.forEach( []( Connection& connection )
         {
-            ScopedLock<mutex> connectionLock{ connection->_mutex };
-            connection->_bDetached = SW_TRUE;
-        }
+            ScopedLock<mutex> connectionLock{ connection._mutex };
+            connection._bDetached = SW_TRUE;
+        } );
         ScopedLock<mutex> lock{ _tableMutex };
         _pTransport.reset();
         _settings.reset(); // initialize 가 한 번 정한다 — 다시 시작할 수 있게 비운다
@@ -142,8 +144,7 @@ namespace sw
     shared_ptr<StreamMessageEndpoint::Connection> StreamMessageEndpoint::findConnection( StreamConnectionHandle handle ) const
     {
         ScopedLock<mutex> lock{ _tableMutex };
-        const auto        found = _mapConnection.find( handle.packed() );
-        return found != _mapConnection.end() ? found->second : shared_ptr<Connection>{};
+        return _mapConnection.find( handle );
     }
 
     void StreamMessageEndpoint::pushEvent( Event&& event, const uint8* pBody, int32 bodySize )
@@ -183,7 +184,7 @@ namespace sw
             connection->_tlsSession = _settings->_security._pTLSContext->createSession();
         {
             ScopedLock<mutex> lock{ _tableMutex };
-            _mapConnection[handle.packed()] = connection;
+            _mapConnection.insert( handle, connection );
             if ( _settings->_handshakeTimeout > Duration::zero() )
                 _listUnopened.push_back( connection ); // poll 의 핸드셰이크 시한이 이 목록만 훑는다
         }
@@ -342,11 +343,9 @@ namespace sw
         shared_ptr<Connection> connection;
         {
             ScopedLock<mutex> lock{ _tableMutex };
-            const auto        found = _mapConnection.find( handle.packed() );
-            if ( found != _mapConnection.end() )
+            connection = _mapConnection.take( handle );
+            if ( connection != nullptr )
             {
-                connection = found->second;
-                _mapConnection.erase( found );
                 VectorUtil::removeIf( _listUnopened, [&connection]( const shared_ptr<Connection>& pending )
                 { return pending == connection; } );
             }
@@ -580,5 +579,68 @@ namespace sw
             }
         }
         return frameCount;
+    }
+} // namespace sw
+
+namespace sw
+{
+    bool NetCompressionDesc::compressEnvelope( const NetCompressionDesc& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
+                                               CompressionCodecRegistrySubsystem* pRegistry )
+    {
+        outBytes.secureZero();
+        const bool bCompressionSkipped = settings._codec == CompressionCodecKind::None || size < settings._minInputBytes || size <= 0;
+        if ( bCompressionSkipped )
+            return false;
+        const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( settings._codec, pRegistry );
+        if ( pCodec == nullptr )
+            return false;
+        vector<uint8> listHeader; // 코덱 표식 · 원래 크기 — 비밀이 아니다
+        listHeader.push_back( CompressionCodecKindInfo::toByte( settings._codec ) );
+        const size_t headerSize = 1 + VarIntUtil::encodeVarUint64( static_cast<uint64>( size ), listHeader );
+        uint8* const pOut       = outBytes.resetForWrite( static_cast<size_t>( kMaxEnvelopeHeaderSize ) + pCodec->compressBound( static_cast<size_t>( size ) ) );
+        Memory::copy( pOut, listHeader.data(), headerSize );
+        size_t compressedSize = 0;
+        if ( pCodec->compress( pData, static_cast<size_t>( size ), pOut + headerSize, outBytes.size() - headerSize, compressedSize, settings._level ) == false ||
+             static_cast<int64>( compressedSize + headerSize ) >= static_cast<int64>( size ) )
+        {
+            outBytes.secureZero();
+            return false; // 줄지 않았다 — 원문을 보낸다
+        }
+        outBytes.truncate( headerSize + compressedSize );
+        return true;
+    }
+
+    bool NetCompressionDesc::decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio, SecretBuffer& outBytes, CompressionCodecRegistrySubsystem* pRegistry )
+    {
+        outBytes.secureZero();
+        const bool bHasEnvelope = pData != nullptr && size >= 2;
+        if ( bHasEnvelope == false || maxRatio < 1 )
+            return false;
+        size_t      sizeEnd   = 1;
+        uint32      rawSize   = 0;
+        const bool  bReadSize = VarIntUtil::decodeVarUint32( pData, static_cast<size_t>( size ), sizeEnd, rawSize );
+        const int32 sizeBytes = static_cast<int32>( sizeEnd ) - 1;
+        // 몸 상한만 보면 작은 봉투 여럿이 한 청크 안에서 저마다 상한까지 불어난다. 비율은 청크 전체가 낳는 바이트를 묶는다.
+        const bool bOverRatio               = static_cast<uint64>( rawSize ) > static_cast<uint64>( size ) * static_cast<uint64>( maxRatio );
+        const bool bInvalidCompressedHeader = bReadSize == false || rawSize == 0 || rawSize > static_cast<uint32>( maxRawSize ) || bOverRatio;
+        if ( bInvalidCompressedHeader )
+            return false; // 폭탄 · 깨진 크기 — 코덱을 부르기 전에 끊는다
+        CompressionCodecKind codec = CompressionCodecKind::None;
+        if ( CompressionCodecKindInfo::tryFromByte( pData[0], codec ) == false || codec == CompressionCodecKind::None )
+            return false;
+        const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( codec, pRegistry );
+        if ( pCodec == nullptr )
+            return false;
+        if ( rawSize > pCodec->decompressBound( static_cast<size_t>( size - 1 - sizeBytes ) ) )
+            return false; // 압축 바이트로는 나올 수 없는 원본 크기 — resize 전에 끊는다(B-5)
+        uint8* const pOut       = outBytes.resetForWrite( rawSize );
+        size_t       written    = 0;
+        const int32  headerSize = 1 + sizeBytes;
+        if ( pCodec->decompress( pData + headerSize, static_cast<size_t>( size - headerSize ), pOut, outBytes.size(), written ) == false || written != rawSize )
+        {
+            outBytes.secureZero();
+            return false;
+        }
+        return true;
     }
 } // namespace sw

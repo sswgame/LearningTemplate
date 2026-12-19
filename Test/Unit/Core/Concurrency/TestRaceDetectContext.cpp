@@ -35,8 +35,8 @@ SW_TEST_CASE( DataRaceDetectorTest, ConcurrentReadsAreNotARace )
         }
         finishedCount.fetch_add( 1 );
     };
-    thread first( ThreadTestAccess::getKey(), readMany );
-    thread second( ThreadTestAccess::getKey(), readMany );
+    thread first( ThreadTestAccess::getKey(), "TestWorker", readMany );
+    thread second( ThreadTestAccess::getKey(), "TestWorker", readMany );
     first.join();
     second.join();
     SW_EXPECT_EQUAL( 2u, finishedCount.load() );
@@ -73,7 +73,7 @@ SW_TEST_CASE( DataRaceDetectorTest, OwnerIsReleasedSoAnotherThreadCanEnter )
     context.exitWrite();
 
     atomic<uint32> otherThreadDone{ 0 };
-    thread         other( ThreadTestAccess::getKey(), [&context, &otherThreadDone]()
+    thread         other( ThreadTestAccess::getKey(), "TestWorker", [&context, &otherThreadDone]()
             {
         context.enterWrite();
         context.exitWrite();
@@ -115,8 +115,8 @@ SW_TEST_CASE( DataRaceDetectorTest, ReadWriteReentryOnSameThreadIsNotARace )
         }
         finishedCount.fetch_add( 1 );
     };
-    thread first( ThreadTestAccess::getKey(), readMany );
-    thread second( ThreadTestAccess::getKey(), readMany );
+    thread first( ThreadTestAccess::getKey(), "TestWorker", readMany );
+    thread second( ThreadTestAccess::getKey(), "TestWorker", readMany );
     first.join();
     second.join();
     SW_EXPECT_EQUAL( 2u, finishedCount.load() );
@@ -137,7 +137,7 @@ SW_TEST_CASE( DataRaceDetectorTest, CopyStartsUnowned )
     RaceDetectContext copied = original;
 
     atomic<uint32> otherThreadDone{ 0 };
-    thread         other( ThreadTestAccess::getKey(), [&copied, &otherThreadDone]()
+    thread         other( ThreadTestAccess::getKey(), "TestWorker", [&copied, &otherThreadDone]()
             {
         copied.enterWrite();
         copied.exitWrite();
@@ -201,7 +201,7 @@ namespace
         static void accessWhileOtherThreadCopies( TContainer& source, CopyLatch& latch, FAccess&& access )
         {
             TContainer target;
-            thread     copyThread( ThreadTestAccess::getKey(), [&target, &source]()
+            thread     copyThread( ThreadTestAccess::getKey(), "TestWorker", [&target, &source]()
                     {
                 target = source;
             } );

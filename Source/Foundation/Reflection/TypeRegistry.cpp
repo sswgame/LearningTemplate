@@ -9,10 +9,6 @@
 #include "Core/Container/pair.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/Math/MathUtil.h"
-#include "Core/Math/MatrixMath.h"
-#include "Core/Math/VectorMath.h"
-#include "Core/Memory/MemoryBlock.h"
 #include "Core/ReflectionSchema/ContainerKind.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/Registry/RegistrationList.h"
@@ -22,14 +18,13 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/DescRegistrar.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeLookupCache.h"
-#include "Foundation/Reflection/TypeRegistrar.h"
 
 /**
  * @file TypeRegistry.cpp
@@ -171,6 +166,40 @@ namespace sw
                     }
                 }
             }
+
+            /** @brief @p pSlot 의 옛 판을 @p listRetired 로 물리고 @p pNew 를 넣습니다. 옛 판을 가리키는 포인터가 레지스트리가 사는 동안 유효하게 남는다. */
+            template <typename T>
+            static void replaceRetiring( unique_ptr<T>& pSlot, unique_ptr<T> pNew, vector<unique_ptr<T>>& listRetired )
+            {
+                if ( pSlot != nullptr )
+                    listRetired.push_back( std::move( pSlot ) );
+                pSlot = std::move( pNew );
+            }
+
+            /** @brief @p listInfo 의 항목마다 @p mapEditor 에서 같은 키(@p getKey)의 에디터 메타데이터를 찾아 잇습니다. */
+            template <typename TList, typename TMap, typename TKeyOf>
+            static void linkEditorMetadata( TList& listInfo, TMap& mapEditor, TKeyOf getKey )
+            {
+                for ( auto& info : listInfo )
+                {
+                    const auto iter = mapEditor.find( getKey( info ) );
+                    if ( iter != mapEditor.end() )
+                        info._metadata.edit()._pEditor = &iter->second;
+                }
+            }
+
+            /** @brief 살아 있는 타입을 모두 @p outListType 에 담습니다(묘비 제외). */
+            template <typename TMap, typename TTypePointer>
+            static void appendAliveTypes( const TMap& mapType, vector<TTypePointer>& outListType )
+            {
+                outListType.reserve( outListType.size() + mapType.size() );
+                for ( const auto& [fqn, pInfo] : mapType )
+                {
+                    (void)fqn;
+                    if ( pInfo->isAlive() )
+                        outListType.push_back( pInfo.get() );
+                }
+            }
         };
     } // namespace
 
@@ -268,7 +297,7 @@ namespace sw
             if ( prop.isDeclaredRangeReadable() == false )
             {
                 reportFatalError( "%#::%# declares Min/Max but the range check cannot read a %# value - drop the range or use a number, time point or vector field",
-                                  info._fullyQualifiedName.c_str(), prop._name.c_str(), prop._bIsContainer == SW_TRUE ? prop._elementTypeName.c_str() : prop._typeName.c_str() );
+                                  info._fullyQualifiedName.c_str(), prop._name.c_str(), prop._bIsContainer == SW_TRUE ? prop._container._elementTypeName.c_str() : prop._typeName.c_str() );
             }
             if ( prop.isDeclaredMaxCountReadable() == false )
             {
@@ -293,7 +322,7 @@ namespace sw
         else
             stored._typeID = _s_typeIDCounter.fetch_add( 1, std::memory_order_relaxed ) + 1;
 
-        const hashed_string canonicalName = stored._name.empty() == false ? stored._name : stored._fullyQualifiedName;
+        const hashed_string canonicalName = stored.getCanonicalName();
         const hashed_string shortName     = stored._name; // 아래에서 `stored` 를 옮긴다
 
         // 같은 FQN 이 있으면(핫 리로드 · 묘비) 새 객체로 판을 바꾼다. 옛 객체를 제자리에서 덮으면(`operator=`) 잠금 없이 든 포인터로 목록을 읽던
@@ -306,8 +335,7 @@ namespace sw
             unique_ptr<TypeInfo>& pSlot = existingIt->second;
             pSlot->_castHeader._bAlive.store( SW_FALSE, std::memory_order_release );
             _pBatchRoot->_uniqueType.erase( pSlot.get() ); // 배치 안 재등록 — 물러난 판은 자손 찾기의 뿌리가 아니다(새 판을 아래에서 넣는다)
-            _listRetiredClassType.push_back( std::move( pSlot ) );
-            pSlot = make_unique<TypeInfo>( std::move( stored ) );
+            TypeRegistryInternal::replaceRetiring( pSlot, make_unique<TypeInfo>( std::move( stored ) ), _listRetiredClassType );
         }
         else
         {
@@ -419,9 +447,7 @@ namespace sw
         // 옛 판은 내용 그대로 레지스트리가 사는 동안 남고, 그 판을 가리키던 이름 · 별칭은 새 판으로 옮긴다(세대를 담은 캐시 `EnumNameCache` 는 세대가 올라 다시 찾는다).
         unique_ptr<EnumInfo>& pOwned   = _mapFqnToEnum[enumName];
         EnumInfo* const       pRetired = pOwned.get();
-        if ( pRetired != nullptr )
-            _listRetiredEnum.push_back( std::move( pOwned ) );
-        pOwned              = make_unique<EnumInfo>( std::move( info ) );
+        TypeRegistryInternal::replaceRetiring( pOwned, make_unique<EnumInfo>( std::move( info ) ), _listRetiredEnum );
         EnumInfo* pEnumInfo = pOwned.get();
         if ( pRetired != nullptr )
         {
@@ -474,28 +500,13 @@ namespace sw
         unique_ptr<TypeEditorMetadataSet> pSet = make_unique<TypeEditorMetadataSet>();
         pSource->fill( *pSet );
         info._metadata.edit()._pEditor = &pSet->_type;
-        for ( PropertyInfo& prop : info._listProperty )
-        {
-            const auto iter = pSet->_mapProperty.find( prop._name );
-            if ( iter != pSet->_mapProperty.end() )
-                prop._metadata.edit()._pEditor = &iter->second;
-        }
-        for ( EventInfo& event : info._listEvent )
-        {
-            const auto iter = pSet->_mapEvent.find( event._name );
-            if ( iter != pSet->_mapEvent.end() )
-                event._metadata.edit()._pEditor = &iter->second;
-        }
-        for ( FunctionInfo& method : info._listMethod )
-        {
-            const auto iter = pSet->_mapFunction.find( method._hashName );
-            if ( iter != pSet->_mapFunction.end() )
-                method._metadata.edit()._pEditor = &iter->second;
-        }
-        unique_ptr<TypeEditorMetadataSet>& pSlot = _mapTypeEditorMetadata[info._fullyQualifiedName];
-        if ( pSlot != nullptr )
-            _listRetiredTypeEditorMetadata.push_back( std::move( pSlot ) );
-        pSlot = std::move( pSet );
+        TypeRegistryInternal::linkEditorMetadata( info._listProperty, pSet->_mapProperty, []( const PropertyInfo& prop )
+        { return prop._name; } );
+        TypeRegistryInternal::linkEditorMetadata( info._listEvent, pSet->_mapEvent, []( const EventInfo& event )
+        { return event._name; } );
+        TypeRegistryInternal::linkEditorMetadata( info._listMethod, pSet->_mapFunction, []( const FunctionInfo& method )
+        { return method._hashName; } );
+        TypeRegistryInternal::replaceRetiring( _mapTypeEditorMetadata[info._fullyQualifiedName], std::move( pSet ), _listRetiredTypeEditorMetadata );
     }
 
     void TypeRegistry::attachEditorMetadata( EnumInfo& info )
@@ -505,11 +516,8 @@ namespace sw
             return;
         unique_ptr<EnumEditorMetadata> pMetadata = make_unique<EnumEditorMetadata>();
         pSource->fill( *pMetadata );
-        info._pEditor                         = pMetadata.get();
-        unique_ptr<EnumEditorMetadata>& pSlot = _mapEnumEditorMetadata[info._fullyQualifiedName];
-        if ( pSlot != nullptr )
-            _listRetiredEnumEditorMetadata.push_back( std::move( pSlot ) );
-        pSlot = std::move( pMetadata );
+        info._pEditor = pMetadata.get();
+        TypeRegistryInternal::replaceRetiring( _mapEnumEditorMetadata[info._fullyQualifiedName], std::move( pMetadata ), _listRetiredEnumEditorMetadata );
     }
 
     void TypeRegistry::registerPendingTypes( TypeRegistrar* pClassHead, EnumRegistrar* pEnumHead )
@@ -710,19 +718,11 @@ namespace sw
             return missing.toString();
         }
 
-        // 부모 체인은 기반부터 찍으려고 모은다. 찾을 수 없는 부모 이름도 그대로 적는다(부모가 늦게 등록된 경우가 여기서 보인다).
-        vector<const TypeInfo*> listChain;
-        hashed_string           unresolvedParent;
-        for ( const TypeInfo* pCurrent = pType; pCurrent != nullptr && listChain.size() < 64; )
-        {
-            listChain.push_back( pCurrent );
-            if ( pCurrent->_parentFQN.empty() )
-                break;
-            const TypeInfo* pParent = findType( pCurrent->_parentFQN );
-            if ( pParent == nullptr )
-                unresolvedParent = pCurrent->_parentFQN;
-            pCurrent = pParent;
-        }
+        // 부모 사슬은 기반부터 찍는다. 사슬이 고리 · 상한이 아닌데 끝 타입에 부모 이름이 남았으면 찾을 수 없는 부모다(부모가 늦게 등록된 경우가 여기서 보인다).
+        const TypeChain     listChain        = pType->getTypeChain();
+        const TypeInfo&     chainEnd         = *listChain[listChain.size() - 1];
+        const bool          bChainCut        = listChain.isLoop() || listChain._bCapped != SW_FALSE;
+        const hashed_string unresolvedParent = bChainCut ? hashed_string{} : chainEnd._parentFQN;
 
         StringBuilder<constant::buffer::kMax8192> out;
         out.appendFormat( "TYPE %# (module %#, %# bytes%#)\n", pType->_fullyQualifiedName.c_str(),
@@ -731,7 +731,7 @@ namespace sw
         if ( listChain.size() > 1 )
         {
             out.append( "  parents: " );
-            const span<const TypeInfo* const> listParent( listChain.data() + 1, listChain.size() - 1 ); // 첫 칸은 자기 자신이다
+            const span<const TypeInfo* const> listParent( listChain.begin() + 1, listChain.size() - 1 ); // 첫 칸은 자기 자신이다
             StringUtil::appendJoined( out, listParent, " -> ", []( const TypeInfo* pParent )
             { return pParent->_fullyQualifiedName.c_str(); } );
             out.append( "\n" );
@@ -742,7 +742,7 @@ namespace sw
                               unresolvedParent.c_str() );
         }
 
-        for ( size_t chainIndex = listChain.size(); chainIndex-- > 0; )
+        for ( uint32 chainIndex = listChain.size(); chainIndex-- > 0; )
         {
             const TypeInfo& level = *listChain[chainIndex];
             out.appendFormat( "  [%#]\n", level._fullyQualifiedName.c_str() );
@@ -757,31 +757,23 @@ namespace sw
                     out.appendFormat( "  @offset %#", static_cast<uint64>( prop.getOffset() ) );
                 if ( prop._bIsContainer == SW_TRUE )
                 {
-                    out.appendFormat( "  [%# element=%#%#%#]", toString( prop._containerKind ), prop._elementTypeName.c_str(),
-                                      prop._keyTypeName.empty() ? "" : " key=", prop._keyTypeName.c_str() );
+                    out.appendFormat( "  [%# element=%#%#%#]", toString( prop._container._kind ), prop._container._elementTypeName.c_str(),
+                                      prop._container._keyTypeName.empty() ? "" : " key=", prop._container._keyTypeName.c_str() );
                 }
-                if ( prop._metadata->_bHasMinRange == SW_TRUE )
+                if ( prop._metadata->hasFlag( PropertyMetadataFlag::kHasMinRange ) )
                     out.appendFormat( "  Min=%#", prop._metadata->_minRange );
-                if ( prop._metadata->_bHasMaxRange == SW_TRUE )
+                if ( prop._metadata->hasFlag( PropertyMetadataFlag::kHasMaxRange ) )
                     out.appendFormat( "  Max=%#", prop._metadata->_maxRange );
                 if ( prop._metadata->_maxCount != 0 )
                     out.appendFormat( "  MaxCount=%#", prop._metadata->_maxCount );
                 if ( prop._metadata->_defaultValue.empty() == false )
                     out.appendFormat( "  Default=\"%#\"", prop._metadata->_defaultValue.c_str() );
-                const pair<bool, const utf8*> arrFlag[] = {
-                    {    prop._metadata->_bReadOnly != SW_FALSE,     "ReadOnly"},
-                    {   prop._metadata->_bTransient != SW_FALSE,    "Transient"},
-                    {prop._metadata->_bXMLAttribute != SW_FALSE, "XMLAttribute"},
-                    {   prop._metadata->_bAssetPath != SW_FALSE,    "AssetPath"},
-                    { prop._metadata->_bSkipIfEmpty != SW_FALSE,  "SkipIfEmpty"},
-                    {    prop._metadata->_bRequired != SW_FALSE,     "Required"},
-                    {  prop._metadata->_bInheritKey != SW_FALSE,   "InheritKey"},
-                    {prop._metadata->_bRuntimeState != SW_FALSE, "RuntimeState"},
-                };
-                for ( const auto& [bSet, pFlagName] : arrFlag )
+                constexpr uint32 kRangeFlags = PropertyMetadataFlag::kHasMinRange | PropertyMetadataFlag::kHasMaxRange; // 경계는 위에서 값으로 적었다
+                for ( uint32 bit = 0; bit < SW_COUNT_OF( PropertyMetadataFlag::kArrName ); ++bit )
                 {
-                    if ( bSet )
-                        out.appendFormat( "  [%#]", pFlagName );
+                    const uint32 flag = 1u << bit;
+                    if ( ( flag & kRangeFlags ) == 0 && prop._metadata->hasFlag( flag ) )
+                        out.appendFormat( "  [%#]", PropertyMetadataFlag::kArrName[bit] );
                 }
                 for ( const hashed_string& alias : prop._listAlias )
                 {
@@ -843,13 +835,7 @@ namespace sw
         vector<TypeInfo*> listType;
         {
             UniqueLock<shared_mutex> lock{ _mutex };
-            listType.reserve( _mapFqnToClassType.size() );
-            for ( const auto& [fqn, pInfo] : _mapFqnToClassType )
-            {
-                (void)fqn;
-                if ( pInfo->isAlive() )
-                    listType.push_back( pInfo.get() );
-            }
+            TypeRegistryInternal::appendAliveTypes( _mapFqnToClassType, listType );
             relinkAffectedLocked( listType );
         }
         // 로그는 잠금 밖에서 남긴다(링크 · 상속 목록 · 판정은 위 잠금 안에서 바꿨다) — 리스너가 레지스트리를 다시 물어도 멈추지 않게.
@@ -923,17 +909,14 @@ namespace sw
         {
             if ( pInfo->isAlive() == false )
                 continue;
-            const hashed_string canonicalName = pInfo->_name.empty() == false ? pInfo->_name : pInfo->_fullyQualifiedName;
-            assignWireTypeNameLocked( fqn, canonicalName, WireTypeKind::Class, wireNameClash );
+            assignWireTypeNameLocked( fqn, pInfo->getCanonicalName(), WireTypeKind::Class, wireNameClash );
         }
         for ( const auto& [alias, fqn] : _mapAliasToFqn )
         {
             const auto typeIt = _mapFqnToClassType.find( fqn );
             if ( typeIt == _mapFqnToClassType.end() )
                 continue;
-            const TypeInfo&     info          = *typeIt->second;
-            const hashed_string canonicalName = info._name.empty() == false ? info._name : info._fullyQualifiedName;
-            assignWireTypeNameLocked( alias, canonicalName, WireTypeKind::Class, wireNameClash );
+            assignWireTypeNameLocked( alias, typeIt->second->getCanonicalName(), WireTypeKind::Class, wireNameClash );
         }
         for ( const auto& [name, pEnumInfo] : _mapNameToEnum )
         {
@@ -978,7 +961,7 @@ namespace sw
 
         // insert_or_assign: 핫 리로드로 다시 등록할 때 옛 별칭이 남지 않게 한다.
         const TypeInfo&     stored        = *typeIt->second;
-        const hashed_string canonicalName = stored._name.empty() == false ? stored._name : stored._fullyQualifiedName;
+        const hashed_string canonicalName = stored.getCanonicalName();
         const hashed_string aliasHash{ pAliasName };
 
         // 별칭이 이미 다른 살아 있는 타입을 가리키면 덮지 않는다 — 예전에는 조용히 덮어, 그 옛 이름으로 저장된 씬 · 세이브가 다른 타입으로 풀렸다.
@@ -1075,20 +1058,8 @@ namespace sw
     const TypeInfo* TypeRegistry::findType( const hashed_string& nameOrFqn ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-
         // 해제된 타입(모듈 해제, 묘비)은 없는 것으로 답한다. 객체는 남아 있어도 이름 조회는 살아 있는 것만 반환한다.
-        const auto it = _mapFqnToClassType.find( nameOrFqn );
-        if ( it != _mapFqnToClassType.end() )
-            return it->second->isAlive() ? it->second.get() : nullptr;
-
-        const auto aliasIt = _mapAliasToFqn.find( nameOrFqn );
-        if ( aliasIt == _mapAliasToFqn.end() )
-            return nullptr;
-
-        const auto canonicalIt = _mapFqnToClassType.find( aliasIt->second );
-        if ( canonicalIt == _mapFqnToClassType.end() || canonicalIt->second->isAlive() == false )
-            return nullptr;
-        return canonicalIt->second.get();
+        return findTypeLocked( nameOrFqn, false );
     }
 
     const atomic<uint32>& getTypeTableGenerationCounter()
@@ -1164,13 +1135,7 @@ namespace sw
     {
         vector<const TypeInfo*>        listType;
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        listType.reserve( _mapFqnToClassType.size() );
-        for ( const auto& [fqn, pTypeInfo] : _mapFqnToClassType )
-        {
-            (void)fqn;
-            if ( pTypeInfo->isAlive() )
-                listType.push_back( pTypeInfo.get() );
-        }
+        TypeRegistryInternal::appendAliveTypes( _mapFqnToClassType, listType );
         return listType;
     }
 
@@ -1211,16 +1176,23 @@ namespace sw
         const TypeInfo* pInfo = findType( nameOrFqn );
         if ( pInfo == nullptr )
             return nameOrFqn;
-        return pInfo->_name.empty() == false ? pInfo->_name : pInfo->_fullyQualifiedName;
+        return pInfo->getCanonicalName();
     }
 
     bool TypeRegistry::isType( const hashed_string& nameOrFqn, const hashed_string& canonicalName ) const
     {
-        const TypeInfo* pLhs = findType( nameOrFqn );
-        const TypeInfo* pRhs = findType( canonicalName );
-        if ( pLhs != nullptr && pRhs != nullptr )
-            return pLhs->_typeID == pRhs->_typeID;
-        return canonicalTypeName( nameOrFqn ) == canonicalTypeName( canonicalName );
+        return makeResolver().isSameType( nameOrFqn, canonicalName );
+    }
+
+    TypeResolver TypeRegistry::makeResolver() const
+    {
+        return TypeResolver{ this, []( const void* pContext, const hashed_string& name )
+        { return static_cast<const TypeRegistry*>( pContext )->findType( name ); } };
+    }
+
+    const TypeInfo* TypeRegistry::findStructType( const hashed_string& nameOrFqn ) const
+    {
+        return makeResolver().findStructType( nameOrFqn );
     }
 
     bool TypeRegistry::isType( const hashed_string& nameOrFqn, const utf8* pCanonicalName ) const
@@ -1228,19 +1200,16 @@ namespace sw
         return pCanonicalName != nullptr && isType( nameOrFqn, hashed_string( pCanonicalName ) );
     }
 
-    SW_DEFINE_REGISTRATION_CHAIN( TypeRegistrar::getChain, TypeRegistrar )
+    template <typename TDesc>
+    SW_DEFINE_REGISTRATION_CHAIN( DescRegistrar<TDesc>::getChain, DescRegistrar<TDesc> )
 
-    TypeRegistrar::TypeRegistrar( const TypeDesc& ( *pGetDesc )() )
+    template <typename TDesc>
+    DescRegistrar<TDesc>::DescRegistrar( const TDesc& ( *pGetDesc )() )
         : _pGetDesc{ pGetDesc }
         , _pNext{ getChain().pushFront( this ) }
     {
     }
 
-    SW_DEFINE_REGISTRATION_CHAIN( EnumRegistrar::getChain, EnumRegistrar )
-
-    EnumRegistrar::EnumRegistrar( const EnumInfoDesc& ( *pGetDesc )() )
-        : _pGetDesc{ pGetDesc }
-        , _pNext{ getChain().pushFront( this ) }
-    {
-    }
+    template struct SW_API DescRegistrar<TypeDesc>;
+    template struct SW_API DescRegistrar<EnumInfoDesc>;
 } // namespace sw

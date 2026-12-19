@@ -469,7 +469,7 @@ SW_TEST_CASE( LogTest, DeferredLineKeepsTheMomentItWasLogged )
         SW_REQUIRE_TRUE( sw::test::waitUntil( [loggedTo]()
         { return sw::WallClock::nowUnixMilliseconds() > loggedTo; } ) ); // 쓰는 순간의 시각이 남긴 순간과 갈린다
         sw::Logger::setClockNumber( sw::LogClock::Frame, 11 );
-        sw::thread other( sw::ThreadTestAccess::getKey(), []()
+        sw::thread other( sw::ThreadTestAccess::getKey(), "TestWorker", []()
         { SW_LOG_INFO_ID( "TestLog.DeferredMoment", "%#other", kCapturePrefix ); } );
         other.join();
         SW_REQUIRE_EQUAL( 1u, capture.getCount() ); // 다른 스레드의 줄은 미루지 않는다
@@ -582,7 +582,7 @@ SW_TEST_CASE( LogTest, ConcurrentMultiThreadedLogging )
     sw::thread arrWorker[kThreadCount];
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        arrWorker[threadIndex] = sw::thread( sw::ThreadTestAccess::getKey(), [threadIndex]
+        arrWorker[threadIndex] = sw::thread( sw::ThreadTestAccess::getKey(), "TestWorker", [threadIndex]
         {
             for ( uint32 logIndex = 0; logIndex < kLogsPerThread; ++logIndex )
             {
@@ -639,7 +639,7 @@ SW_TEST_CASE( LogTest, ShutdownQueueDrainConsistency )
  */
 SW_TEST_CASE( LogTest, ConcurrentListenerAttachDetach )
 {
-    sw::thread emitter( sw::ThreadTestAccess::getKey(), []
+    sw::thread emitter( sw::ThreadTestAccess::getKey(), "TestWorker", []
     {
         for ( uint32 index = 0; index < 500; ++index )
         {
@@ -1192,7 +1192,7 @@ SW_TEST_CASE( LogTest, FullQueueKeepsLineOrder )
     constexpr uint32   kQueueCapacity = 4096; // `AsyncLogBackend` 의 큐 칸 수
     constexpr uint32   kLineCount     = 5000; // 큐보다 많다
     sw::atomic<uint32> startedCount{ 0 };
-    sw::thread         writer( sw::ThreadTestAccess::getKey(), [&logger, &startedCount]()
+    sw::thread         writer( sw::ThreadTestAccess::getKey(), "TestWorker", [&logger, &startedCount]()
             {
         utf8 arrLine[64]{};
         for ( uint32 index = 0; index < kLineCount; ++index )

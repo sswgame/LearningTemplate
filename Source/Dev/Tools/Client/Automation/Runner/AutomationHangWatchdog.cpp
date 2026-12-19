@@ -4,7 +4,6 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
@@ -161,7 +160,7 @@ namespace sw
         AutomationHangPayload::assign( _arrResultName, AutomationHangPayload::kResultBytes, getEnumName( AutomationResult::TimedOut ) );
         AutomationHangPayload::assign( _arrFailureKindName, AutomationHangPayload::kResultBytes, getEnumName( AutomationFailureKind::Hang ) );
         _state.store( static_cast<uint32>( State::Running ) );
-        _thread = thread( DevToolsThreadAccess::getKey(), [this]()
+        _thread = thread( DevToolsThreadAccess::getKey(), "AutomationHangWatch", [this]()
         { run(); } );
     }
 
@@ -178,7 +177,6 @@ namespace sw
 
     void AutomationHangWatchdog::run()
     {
-        ThreadName::setCurrentThreadName( "AutomationHangWatch" );
         while ( _state.load() == static_cast<uint32>( State::Running ) )
         {
             Duration elapsed = SystemMonotonicClock::get().now() - _settings._start;

@@ -32,16 +32,22 @@ namespace sw
             /** @brief 덮어쓰기 글 · 보고 줄의 실수 반올림 단위(0.01)의 역수입니다. */
             static constexpr float64 kHundredths = 100.0;
 
-            /** @brief ` key=value` 를 덧붙입니다. 실수는 0.01 단위로 반올림해 가장 짧게 쓴다(초 → ms 처럼 단위를 바꾼 값의 끝자리 오차를 지운다). */
-            static void appendValue( string& inoutText, string_view key, float64 value )
+            /** @brief 실수를 0.01 단위로 반올림해 가장 짧게 덧붙입니다(초 → ms 처럼 단위를 바꾼 값의 끝자리 오차를 지운다). */
+            static void appendRounded( string& inoutText, float64 value )
             {
                 utf8 arrBuffer[constant::buffer::kMax32];
                 (void)StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, static_cast<float32>( MathUtil::round( value * kHundredths ) / kHundredths ) );
+                inoutText += arrBuffer;
+            }
+
+            /** @brief 덮어쓰기 글에 `key=value` 를 덧붙입니다(앞에 칸이 있으면 공백으로 가른다). */
+            static void appendValue( string& inoutText, string_view key, float64 value )
+            {
                 if ( inoutText.empty() == false )
                     inoutText += ' ';
                 inoutText += key;
                 inoutText += '=';
-                inoutText += arrBuffer;
+                appendRounded( inoutText, value );
             }
 
             /**
@@ -91,38 +97,20 @@ namespace sw
                 return true;
             }
 
-            /**
-             * @struct ReportField
-             * @brief 보고 줄의 칸 하나 — 키와 그 칸을 쓰는 함수 · 읽는 함수입니다. `NetEmulationReport::makeLine` 과 `tryParseLine` 이 이 표 하나를 돈다.
-             */
-            struct ReportField
-            {
-                string_view _key;
-                void ( *_pAppend )( string& inoutText, string_view key, const NetEmulationReport& report );
-                bool ( *_pParse )( string_view text, NetEmulationReport& outReport );
-            };
+            using ReportField = DebugReplyLine::Field<NetEmulationReport>;
 
-            static void appendReportValue( string& inoutText, string_view key, int32 value ) { appendInteger( inoutText, key, value ); }
-            static void appendReportValue( string& inoutText, string_view key, uint64 value ) { appendInteger( inoutText, key, value ); }
-            static void appendReportValue( string& inoutText, string_view key, float32 value ) { appendValue( inoutText, key, static_cast<float64>( value ) ); }
-
-            template <typename TInteger>
-            static void appendInteger( string& inoutText, string_view key, TInteger value )
-            {
-                inoutText += ' ';
-                inoutText += key;
-                inoutText += '=';
-                StringUtil::appendNumber( inoutText, value );
-            }
+            static void appendReportValue( string& inoutText, int32 value ) { StringUtil::appendNumber( inoutText, value ); }
+            static void appendReportValue( string& inoutText, uint64 value ) { StringUtil::appendNumber( inoutText, value ); }
+            static void appendReportValue( string& inoutText, float32 value ) { appendRounded( inoutText, static_cast<float64>( value ) ); }
 
             [[nodiscard]] static bool parseReportValue( string_view text, int32& outValue ) { return StringUtil::parseInt( text, outValue ); }
             [[nodiscard]] static bool parseReportValue( string_view text, uint64& outValue ) { return StringUtil::parseUint64( text, outValue ); }
             [[nodiscard]] static bool parseReportValue( string_view text, float32& outValue ) { return StringUtil::parseFloat( text, outValue ); }
 
             template <auto TMember>
-            static void appendReportMember( string& inoutText, string_view key, const NetEmulationReport& report )
+            static void appendReportMember( string& inoutText, const NetEmulationReport& report )
             {
-                appendReportValue( inoutText, key, report.*TMember );
+                appendReportValue( inoutText, report.*TMember );
             }
             template <auto TMember>
             [[nodiscard]] static bool parseReportMember( string_view text, NetEmulationReport& outReport )
@@ -131,7 +119,6 @@ namespace sw
             }
 
             static const ConditionField* findConditionField( string_view key );
-            static const ReportField*    findReportField( string_view key );
         };
 
         /** @brief 덮어쓰기 글의 칸 표입니다. `makeOverrideText` 가 이 차례로 쓴다. */
@@ -158,11 +145,6 @@ namespace sw
         {
             return VectorUtil::findBy<&ConditionField::_key>( kArrConditionField, key );
         }
-
-        const NetEmulationInternal::ReportField* NetEmulationInternal::findReportField( string_view key )
-        {
-            return VectorUtil::findBy<&ReportField::_key>( kArrReportField, key );
-        }
     } // namespace
 } // namespace sw
 
@@ -179,7 +161,7 @@ namespace sw
         using Internal                = NetEmulationInternal;
         NetEmulationConditions parsed = base;
         optional<Error>        failure;
-        StringUtil::forEachToken( text, " 	", [&parsed, &failure]( string_view token ) -> bool
+        StringUtil::forEachToken( text, " \t", [&parsed, &failure]( string_view token ) -> bool
         {
             string_view key;
             string_view valueText;
@@ -228,34 +210,13 @@ namespace sw
     string NetEmulationReport::makeLine() const
     {
         string text{ kLinePrefix };
-        for ( const NetEmulationInternal::ReportField& field : kArrReportField )
-        {
-            field._pAppend( text, field._key, *this );
-        }
+        DebugReplyLine::appendKeyValues( text, kArrReportField, *this );
         return DebugReplyLine::makeFixed( std::move( text ) );
     }
 
     bool NetEmulationReport::tryParseLine( string_view line, NetEmulationReport& outReport )
     {
-        const size_t prefixAt = line.find( kLinePrefix );
-        if ( prefixAt == string_view::npos )
-            return false;
-        NetEmulationReport parsed;
-        bool               bOk = true;
-        StringUtil::forEachToken( line.substr( prefixAt + string_view( kLinePrefix ).size() ), " \t", [&parsed, &bOk]( string_view token ) -> bool
-        {
-            string_view key;
-            string_view value;
-            if ( StringUtil::trySplitKeyValue( token, key, value ) == false )
-                return true; // 머리 뒤의 다른 글(로그 꼬리)은 건너뛴다
-            // 모르는 키는 다른 형식의 줄이다 — 건너뛰지 않고 거절한다
-            const NetEmulationInternal::ReportField* pField = NetEmulationInternal::findReportField( key );
-            bOk                                             = pField != nullptr && pField->_pParse( value, parsed );
-            return bOk;
-        } );
-        if ( bOk )
-            outReport = parsed;
-        return bOk;
+        return DebugReplyLine::tryParseKeyValues( line, kLinePrefix, kArrReportField, outReport );
     }
 
     NetEmulationTransport::NetEmulationTransport( INetTransport* pInner, uint32 seed )
@@ -366,12 +327,12 @@ namespace sw
             ++_stats._sentCount;
             return _pInner->send( to, pData, size );
         }
-        if ( nextRandom() < conditions._lossRate )
+        if ( _random.nextFloat() < conditions._lossRate )
         {
             ++_stats._droppedCount;
             return true; // 손실은 보내는 쪽이 모른다
         }
-        const bool  bDuplicate = nextRandom() < conditions._duplicateRate;
+        const bool  bDuplicate = _random.nextFloat() < conditions._duplicateRate;
         const int32 copyCount  = bDuplicate ? 2 : 1;
         _stats._duplicatedCount += bDuplicate ? 1u : 0u;
         for ( int32 copy = 0; copy < copyCount; ++copy )
@@ -382,12 +343,9 @@ namespace sw
                 ++_stats._queueDropCount;
                 continue;
             }
-            Duration delay = conditions._latency + conditions._jitter.scaledBy( static_cast<float64>( nextRandom() * 2.0f - 1.0f ) );
-            if ( nextRandom() < conditions._reorderRate )
-            {
-                delay += conditions._reorderDelay;
-                ++_stats._reorderedCount;
-            }
+            bool           bReordered = false;
+            const Duration delay      = drawDelayLocked( conditions, bReordered );
+            _stats._reorderedCount += bReordered ? 1u : 0u;
             MonotonicNanoseconds departTime = _time;
             if ( conditions._bandwidthBytesPerSecond > 0 )
             {
@@ -396,16 +354,16 @@ namespace sw
                 link._busyUntil = departTime + Duration::fromSeconds( size ) / conditions._bandwidthBytesPerSecond;
                 departTime      = link._busyUntil;
             }
-            Pending pending;
+            Delayed pending;
             pending._buffer.assign( pData, static_cast<size_t>( size ) );
-            if ( conditions._corruptRate > 0.0f && nextRandom() < conditions._corruptRate )
+            if ( conditions._corruptRate > 0.0f && _random.nextFloat() < conditions._corruptRate )
             {
                 // 한 바이트를 뒤집는다 — 받는 쪽 체크섬이 걸러야 한다. 깨짐 난수는 켰을 때만 뽑아 다른 조건의 수열을 바꾸지 않는다.
-                const int32 index = MathUtil::min( size - 1, static_cast<int32>( nextRandom() * static_cast<float32>( size ) ) );
+                const int32 index = MathUtil::min( size - 1, static_cast<int32>( _random.nextFloat() * static_cast<float32>( size ) ) );
                 pending._buffer.data()[index] ^= NetEmulationInternal::kCorruptMask;
                 ++_stats._corruptedCount;
             }
-            pending._to          = to;
+            pending._address     = to;
             pending._deliverTime = departTime + MathUtil::max( Duration::zero(), delay );
             pending._order       = _order++;
             link._queuedBytes += static_cast<uint64>( size );
@@ -428,7 +386,7 @@ namespace sw
         size_t dueIndex = _listIncoming.size();
         for ( size_t index = 0; index < _listIncoming.size(); ++index )
         {
-            const Incoming& incoming = _listIncoming[index];
+            const Delayed& incoming = _listIncoming[index];
             if ( incoming._deliverTime > _time )
                 continue;
             const bool bEarlier = dueIndex == _listIncoming.size() || incoming._deliverTime < _listIncoming[dueIndex]._deliverTime ||
@@ -438,8 +396,8 @@ namespace sw
         }
         if ( dueIndex == _listIncoming.size() )
             return false;
-        Incoming& due = _listIncoming[dueIndex];
-        outFrom       = due._from;
+        Delayed& due = _listIncoming[dueIndex];
+        outFrom      = due._address;
         outBuffer.swap( due._buffer );
         VectorUtil::removeAt( _listIncoming, dueIndex );
         return true;
@@ -452,20 +410,19 @@ namespace sw
         while ( _pInner->receive( from, _receivedBytes ) )
         {
             const bool bOutage = _time < _outageUntil;
-            if ( bOutage || nextRandom() < conditions._lossRate )
+            if ( bOutage || _random.nextFloat() < conditions._lossRate )
             {
                 ++( bOutage ? _stats._outageDroppedCount : _stats._incomingDroppedCount );
                 _receivedBytes.secureZero(); // 버린 데이터그램을 다음 받기까지 들고 있지 않는다
                 continue;
             }
-            Duration delay = conditions._latency + conditions._jitter.scaledBy( static_cast<float64>( nextRandom() * 2.0f - 1.0f ) );
-            if ( nextRandom() < conditions._reorderRate )
-                delay += conditions._reorderDelay;
-            Incoming& incoming    = _listIncoming.emplace_back();
-            incoming._buffer      = std::move( _receivedBytes );
-            incoming._from        = from;
-            incoming._deliverTime = _time + MathUtil::max( Duration::zero(), delay );
-            incoming._order       = _order++;
+            bool           bReordered = false; // 받는 쪽 뒤바꿈은 `_incomingDelayedCount` 로만 센다
+            const Duration delay      = drawDelayLocked( conditions, bReordered );
+            Delayed&       incoming   = _listIncoming.emplace_back();
+            incoming._buffer          = std::move( _receivedBytes );
+            incoming._address         = from;
+            incoming._deliverTime     = _time + MathUtil::max( Duration::zero(), delay );
+            incoming._order           = _order++;
             _stats._incomingDelayedCount += delay > Duration::zero() ? 1u : 0u;
         }
     }
@@ -477,28 +434,28 @@ namespace sw
 
     void NetEmulationTransport::update( MonotonicNanoseconds now )
     {
-        vector<Pending> listDue;
+        vector<Delayed> listDue;
         {
             ScopedLock<mutex> lock{ _mutex };
             _time = MathUtil::max( _time, now );
             // 때가 된 것을 전할 때 · 보낸 순서로 넘긴다.
-            const auto dueEnd = std::partition( _listPending.begin(), _listPending.end(), [this]( const Pending& pending ) SW_REQUIRES_LOCK( _mutex )
+            const auto dueEnd = std::partition( _listPending.begin(), _listPending.end(), [this]( const Delayed& pending ) SW_REQUIRES_LOCK( _mutex )
             { return pending._deliverTime <= _time; } );
             listDue.assign( std::make_move_iterator( _listPending.begin() ), std::make_move_iterator( dueEnd ) );
             _listPending.erase( _listPending.begin(), dueEnd );
-            VectorUtil::sort( listDue, Ascending<&Pending::_deliverTime, &Pending::_order>{} );
-            for ( const Pending& pending : listDue )
+            VectorUtil::sort( listDue, Ascending<&Delayed::_deliverTime, &Delayed::_order>{} );
+            for ( const Delayed& pending : listDue )
             {
-                LinkState& link   = getOrCreateLink( pending._to );
+                LinkState& link   = getOrCreateLink( pending._address );
                 link._queuedBytes = link._queuedBytes >= pending._buffer.size() ? link._queuedBytes - pending._buffer.size() : 0;
                 ++_stats._sentCount;
             }
         }
         if ( _pInner == nullptr )
             return;
-        for ( const Pending& pending : listDue )
+        for ( const Delayed& pending : listDue )
         {
-            (void)_pInner->send( pending._to, pending._buffer.data(), static_cast<int32>( pending._buffer.size() ) ); // 안쪽 실패는 손실과 같다
+            (void)_pInner->send( pending._address, pending._buffer.data(), static_cast<int32>( pending._buffer.size() ) ); // 안쪽 실패는 손실과 같다
         }
         _pInner->update( now );
     }
@@ -509,11 +466,11 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             // 엔드포인트 스레드는 자기 기한까지만 잔다 — 늦춘 패킷의 때를 넘겨 자면 흉내 낸 지연에 잠든 시간이 더해진다. 시각은 마지막 `update` 기준이다.
-            for ( const Pending& pending : _listPending )
+            for ( const Delayed& pending : _listPending )
             {
                 wait = MathUtil::min( wait, pending._deliverTime - _time );
             }
-            for ( const Incoming& incoming : _listIncoming )
+            for ( const Delayed& incoming : _listIncoming )
             {
                 wait = MathUtil::min( wait, incoming._deliverTime - _time );
             }
@@ -567,8 +524,12 @@ namespace sw
         return _listLink.back();
     }
 
-    float32 NetEmulationTransport::nextRandom()
+    Duration NetEmulationTransport::drawDelayLocked( const NetEmulationConditions& conditions, bool& outReordered )
     {
-        return _random.nextFloat();
+        Duration delay = conditions._latency + conditions._jitter.scaledBy( static_cast<float64>( _random.nextFloat() * 2.0f - 1.0f ) );
+        outReordered   = _random.nextFloat() < conditions._reorderRate;
+        if ( outReordered )
+            delay += conditions._reorderDelay;
+        return delay;
     }
 } // namespace sw

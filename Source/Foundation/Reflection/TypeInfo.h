@@ -317,12 +317,16 @@ namespace sw
      * @details 레지스트리는 독점 잠금 안에서 잠그지 않는 조회를 준다(판정을 잠금 안에서 구해 발행 전에 끝낸다 — shared_mutex 는 재귀가 아니다).
      *          레지스트리 밖 사본은 공개 조회(`TypeRegistry::findType`)를 쓴다.
      */
-    struct TypeResolver
+    struct SW_API TypeResolver
     {
         const void* _pContext;
         const TypeInfo* ( *_pFind )( const void* pContext, const hashed_string& name );
 
         const TypeInfo* find( const hashed_string& name ) const { return _pFind( _pContext, name ); }
+        /** @brief 두 이름이 같은 타입인지 봅니다(별칭 포함). 둘 다 찾으면 `_typeID` 로, 아니면 정규 이름(`_name`, 없으면 FQN, 못 찾으면 그 이름)으로 견준다. */
+        bool isSameType( const hashed_string& name, const hashed_string& target ) const;
+        /** @brief 이름이 반사 구조체(내장 값 타입이 아님)면 그 타입입니다. 빈 이름 · 모르는 이름 · 원시 타입은 nullptr 입니다. */
+        const TypeInfo* findStructType( const hashed_string& name ) const;
     };
 
     /// @brief 등록된 타입의 정보입니다. FQN, 프로퍼티, 메서드, 생성 가능 여부를 담습니다.
@@ -382,20 +386,11 @@ namespace sw
          * @details 같은 FQN 을 다시 등록하면(핫 리로드) 주소는 그대로 두고 목록을 바꾸므로 이 값이 바뀐다 — 오래 든 프로퍼티 참조(`PropertyHandle`)가 낡았음을 안다.
          */
         uint32 _contentGeneration;
-        /** @brief `REFLECT( Abstract )` 이거나 C++ 추상 클래스입니다. 생성할 수 없습니다(`UCLASS( Abstract )` 에 해당). */
-        uint8 _bAbstract : 1;
-        /** @brief `REFLECT( Static )` 타입(함수 라이브러리)입니다. `FunctionMetadata::_bStatic` 과는 다릅니다. */
-        uint8 _bStatic : 1;
-        /** @brief 내장 스칼라나 문자열 타입입니다(int32, bool, sw::string 등). REFLECT 코드젠이 없습니다. */
-        uint8 _bPrimitive : 1;
-        /** @brief `REFLECT( Interface )` 형식입니다 — 상태 없는 계약(순수 가상 + vptr 하나, 생성 코드의 `static_assert` 가 지킨다). 만들 수 없고 컴포넌트가 포트 멤버로 내보낸다. */
-        uint8 _bInterface : 1;
-        /** @brief 씬 레지스트리(`ComponentRegistry`)의 자기 목록을 가지는 컴포넌트입니다(`SW_REGISTERED_COMPONENT` — 이 형식이 스스로 표시한 것만). */
-        uint8                  _bRegisteredComponent : 1;
-        [[maybe_unused]] uint8 _reservedFlags        : 3;
+        /** @brief 켜진 `TypeDescFlag` 비트입니다. 서술자(`TypeDesc::_flags`)를 그대로 옮긴다. */
+        uint32 _flags;
         /** @brief 인스턴스 정렬(`alignof`, 128 이하)입니다. `ReflectedInstance::create` 가 이 정렬로 블록을 잡는다(AVX 멤버 같은 큰 정렬을 어긋난 주소에 짓지 않게). */
         uint8                  _alignment;
-        [[maybe_unused]] uint8 _reservedPadding[2];
+        [[maybe_unused]] uint8 _reservedPadding[3];
 
         static constexpr uint8 kDerivedPODFastPath         = 1u << 0;
         static constexpr uint8 kDerivedHasSaveGameProperty = 1u << 1;
@@ -428,10 +423,13 @@ namespace sw
         bool isHiddenInMenu() const noexcept;
 
         /** @brief 팩토리나 `$ctor` 로 인스턴스를 만들 수 있으면 true 입니다. */
-        bool canConstruct() const noexcept { return _bAbstract == SW_FALSE && _bStatic == SW_FALSE && _bPrimitive == SW_FALSE; }
+        bool canConstruct() const noexcept { return hasFlag( TypeDescFlag::kAbstract | TypeDescFlag::kStatic | TypeDescFlag::kPrimitive ) == false; }
+
+        /** @brief @p flag(`TypeDescFlag` 비트를 OR 한 값)의 비트가 하나라도 켜졌으면 true 입니다. */
+        bool hasFlag( const uint32 flag ) const noexcept { return ( _flags & flag ) != 0; }
 
         /** @brief REFLECT 없이 등록된 내장 타입(int32, float32, …)이면 true 입니다. */
-        bool isPrimitive() const noexcept { return _bPrimitive != SW_FALSE; }
+        bool isPrimitive() const noexcept { return hasFlag( TypeDescFlag::kPrimitive ); }
 
         /**
          * @brief 저작 저장이 쓰는 칸(`PropertyMetadata::isAuthored`)의 상속 포함 배치 해시입니다(`computeDerivedFlags` 가 구한 값). 이름 · 형식(컨테이너면 원소 · 키까지)의 차례가 같으면 같다.
@@ -536,6 +534,8 @@ namespace sw
         void rebuildDerivedCaches();
         /** @brief 레지스트리에 살아 있으면 true 입니다. 모듈을 해제하면 내려가고 다시 등록하면 올라갑니다. 사본은 항상 true 입니다. */
         bool isAlive() const { return _castHeader.isAlive(); }
+        /** @brief 짧은 이름이 있으면 그것, 없으면 FQN 입니다. 별칭 · 와이어 이름 표가 이 타입을 부르는 이름이다. */
+        const hashed_string& getCanonicalName() const { return _name.empty() ? _fullyQualifiedName : _name; }
         /**
          * @brief 묘비로 남길 때 모듈이 가지고 있던 내용을 비웁니다. 이름, id, 모듈만 남습니다.
          * @details 프로퍼티와 메서드 목록은 그 모듈의 코드(델리게이트, `$ctor`, 소멸 함수)를 가리킨다. 모듈이 언로드된 뒤에
@@ -561,7 +561,7 @@ namespace sw
          */
         const vector<hashed_string>& getRegisteredComponentTypes() const;
         /** @brief `REFLECT( Interface )` 형식이면 true 입니다. */
-        bool isInterface() const noexcept { return _bInterface != SW_FALSE; }
+        bool isInterface() const noexcept { return hasFlag( TypeDescFlag::kInterface ); }
         /**
          * @brief 이름이나 별칭이 @p nameText 와 같은 이름인 프로퍼티를 상속 포함으로 찾습니다(`PropertyInfo::matchesNameText`). 없으면 nullptr 입니다.
          * @details XML · JSON 의 태그 · 속성 이름을 프로퍼티에 맞출 때 씁니다. `findProperty( hashed_string )` 처럼 대소문자를 무시하고, 철자가 갈렸으면 경고를 남깁니다.
@@ -696,6 +696,11 @@ namespace sw
         const TypeInfo* getParentType() const;
         /** @brief 지금 발행된 상속 판입니다(부모가 있는 타입만). 짓지 않았으면 멈춘다 — 목록과 맵을 같은 판에서 읽도록 한 번만 부른다. */
         const TypeInheritedPropertySlot::Snapshot& loadInheritedProperties() const;
+        /** @brief 파생 판정 깃발입니다. 아직 구하지 않았으면 단언으로 멈춘다(판정 접근자 여섯의 공통 앞부분). */
+        uint8 loadBuiltDerivedFlags() const;
+        /** @brief 선언 멤버(파생 캐시 · 조상 표 · 내용 세대 밖)를 @p source 에서 가져오고 파생 캐시를 비웁니다. 복사 · 이동 대입이 함께 쓴다(값 범주대로 목록을 복사하거나 옮긴다). */
+        template <typename TSource>
+        void assignDeclared( TSource&& source );
     };
 
 } // namespace sw

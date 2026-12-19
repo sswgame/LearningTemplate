@@ -62,7 +62,7 @@ namespace sw
                 }
                 emit.pop();
                 emit.line( "};" );
-                emit.linef( "static const ::sw::%#EditorMetadataSource    s_%#_editorMetadata{ %#, kRows_%#, %#u };", pKind, id, CodeEmit::quoted( fqn ), id,
+                emit.linef( "static const ::sw::%#EditorMetadataSource    s_%#_editorMetadata{ { %#, kRows_%#, %#u } };", pKind, id, CodeEmit::quoted( fqn ), id,
                             static_cast<uint32>( listRow.size() ) );
                 emit.linef( "static const ::sw::%#EditorMetadataRegistrar s_%#_editorMetadataRegistrar{ &s_%#_editorMetadata };", pKind, id, id );
                 emit.blank();

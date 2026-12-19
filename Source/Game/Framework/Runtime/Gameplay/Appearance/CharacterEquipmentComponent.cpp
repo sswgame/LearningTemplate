@@ -95,7 +95,7 @@ namespace sw
         }
         _bStarted = SW_TRUE;
         // 세이브의 차림을 놓기 전에 캐릭터를 안다 — 외형이 아직 조립하지 않아도 전개는 알 수 있다.
-        CharacterAppearanceComponent* pAppearance = getOwner()->getComponent<CharacterAppearanceComponent>();
+        CharacterAppearanceComponent* pAppearance = findSiblingComponent<CharacterAppearanceComponent>();
         CharacterAppearanceSpec       spec;
         if ( pAppearance != nullptr && pAppearance->computeSpec( spec ) )
             setCharacterSpec( spec );

@@ -52,9 +52,7 @@ namespace sw
             {
                 if ( prop._bIsContainer == SW_FALSE )
                     return hasSecret( prop._typeName, context, depth );
-                if ( hasSecret( prop._elementTypeName, context, depth ) || hasSecret( prop._keyTypeName, context, depth ) )
-                    return true;
-                for ( const NestedContainerInfo* pLevel = prop._nestedContainer; pLevel != nullptr; pLevel = pLevel->_elementNested )
+                for ( const NestedContainerInfo* pLevel = &prop._container; pLevel != nullptr; pLevel = pLevel->_elementNested )
                 {
                     if ( hasSecret( pLevel->_elementTypeName, context, depth ) || hasSecret( pLevel->_keyTypeName, context, depth ) )
                         return true;

@@ -3,7 +3,7 @@
  * @brief `REFLECT()` · `PROPERTY()` · `FUNCTION()` 에 적은 런타임 메타데이터(속성 키 표)입니다. 기본값, 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.
  * @details 속성 키를 더할 때마다 바뀌는 구조라 `TypeInfo.h` 에서 갈랐습니다. `TypeInfo.h` 는
  *          `ReflectMetadataBox` 로 이 구조를 값처럼 들 뿐 정의를 모르므로, `GameObject.h` · `Component.h` 를 거쳐 그 헤더를 읽는 TU 는
- *          이 파일이 바뀌어도 다시 컴파일되지 않습니다. 메타데이터 칸(`info._metadata->_bTransient` 등)을 읽거나 쓰는 TU 만 이 파일을 include 합니다.
+ *          이 파일이 바뀌어도 다시 컴파일되지 않습니다. 메타데이터 칸(`info._metadata->hasFlag( … )` 등)을 읽거나 쓰는 TU 만 이 파일을 include 합니다.
  *          생성 코드(.gen.cpp)는 `ReflectGenerated.h` 가 include 합니다.
  *          에디터 · 문서만 읽는 칸(카테고리 · 툴팁 · 커스텀 메타 · 편집 조건 · 슬라이더 범위)은 옆 표(`PropertyEditorMetadata.h`)에 있고 여기서는 포인터(`_pEditor`)로만
  *          가리킨다 — 그래서 이 구조체들의 배치는 구성(개발 · 배포)마다 같다(언리얼 `WITH_METADATA` 는 같은 칸을 `#if` 로 가른다).
@@ -21,7 +21,7 @@ namespace sw
     struct PropertyEditorMetadata;
     struct TypeEditorMetadata;
 
-    /// @brief `REFLECT()` 를 붙인 클래스와 구조체의 메타데이터입니다. 에디터 메타데이터를 가리키는 칸과 생성기가 모은 재정의 특성을 담습니다(틱 레인은 생성된 `SW_REGISTER_TICK_TYPE` 줄이 `TickBatchRegistrySubsystem` 에 싣는다).
+    /// @brief `REFLECT()` 를 붙인 클래스와 구조체의 메타데이터입니다. 에디터 메타데이터와 저장 판을 담습니다(재정의 특성은 `TypeInfo::_flags` 의 `TypeDescFlag` 비트).
     struct SW_API TypeMetadata
     {
         /** @brief 에디터 메타데이터(`PropertyEditorMetadata.h`)입니다. 타입을 등록할 때 `TypeRegistry` 가 붙이고, 없으면(배포 · 적은 것 없음) nullptr 입니다. 읽기는 `getEditor` 로. */
@@ -32,17 +32,6 @@ namespace sw
          *          이 값을 머리에 싣고, 옛 판은 이 타입에 등록한 패치 사슬(`SW_TYPE_VERSION_PATCH`)이 올린다.
          */
         uint32 _version;
-        /**
-         * @brief 이 타입(또는 조상)이 틱 함수 · 상태 함수를 가졌는지입니다. 생성 코드가 컴파일 타임 트레이트로 대입한다 — 엔진의 판정과 같은 답이다.
-         * @details `onTick` 은 `HasOnTickOverride_v`(주 틱을 켜는 판정과 같다), `onSubTick` 은 `HasOnSubTickOverride_v` 이고 컴포넌트만 켠다.
-         *          `serializeState` 는 `generated::HasSerializeState`(상태 해시 · 롤백 대상, W-R4)다. 일괄 틱 등록은 직접 선언 여부를 따로 컴파일에서 본다(`makeDeclaredTickEntry`).
-         *          `_bStateBytesRoot` 는 RuntimeState 칸을 상태 바이트로만 싣는 컴포넌트다(`Component::kStateBytesRoot`, 물려받은 것도 센다). 상태 칸 전수 테스트가 이것으로 컴포넌트를 고른다.
-         */
-        uint8                  _bOverridesTick           : 1;
-        uint8                  _bOverridesSubTick        : 1;
-        uint8                  _bOverridesSerializeState : 1;
-        uint8                  _bStateBytesRoot          : 1;
-        [[maybe_unused]] uint8 _reservedTraits           : 4;
 
         TypeMetadata() noexcept;
 
@@ -79,6 +68,84 @@ namespace sw
 
 namespace sw
 {
+    /**
+     * @brief 런타임 프로퍼티 메타데이터의 플래그 비트입니다(`PropertyMetadata::_flags` · `PropertyMetadataDesc::_flags`).
+     * @details 이름은 생성기 표(`PredefinedAnnotationField.xxx`)의 멤버 `_bX` 의 X 다 — 생성기가 그 이름으로 `PropertyMetadataFlag::kX` 를 낸다.
+     */
+    struct PropertyMetadataFlag
+    {
+        /**
+         * @brief 아래 경계와 위 경계를 각각 적었는지입니다(`PROPERTY( Min = … )`, `Max = …`). 적은 쪽만 막습니다.
+         * @details 경계 표시를 하나로 합치면 `Min = 0` 만 적은 프로퍼티의 위 경계가 기본값 1 로 남아, 인스펙터가 그 값을 1 에서 막는다.
+         *          슬라이더는 두 경계가 모두 있을 때만 그린다(`hasFullRange`).
+         */
+        static constexpr uint32 kHasMinRange = 1u << 0;
+        static constexpr uint32 kHasMaxRange = 1u << 1;
+        static constexpr uint32 kReadOnly    = 1u << 2;
+        /** @brief 부모 엘리먼트의 XML attribute 로 직렬화합니다(`PROPERTY( XMLAttribute )`). */
+        static constexpr uint32 kXMLAttribute = 1u << 3;
+        static constexpr uint32 kAssetPath    = 1u << 4;
+        /** @brief 직렬화(JSON, XML, 바이너리, Diff)의 저장과 로드 대상에서 뺍니다(`Transient`, `NonSerialized`). */
+        static constexpr uint32 kTransient = 1u << 5;
+        /**
+         * @brief 값이 비어 있으면 쓸 때 생략합니다(`PROPERTY( SkipIfEmpty )`).
+         * @details 리플렉션 직렬화는 기본적으로 모든 PROPERTY 를 쓴다. 그래야 "파일에 없음"과 "명시적으로 비어 있음"을 구분할 수 있기 때문이다.
+         *          그런데 선택적 필드(쓰지 않는 셰이더 스테이지의 진입점 같은 것)까지 모두 쓰면 파일을 읽기 어려워진다.
+         *          이 플래그를 쓰면 스키마가 생략 여부를 직접 선언한다. 생략해도 된다고 선언한 필드만 생략하므로 모호함이 생기지 않는다.
+         * @note 읽기에는 영향이 없다. 파일에 없으면 멤버 초기값이 그대로 남는다.
+         */
+        static constexpr uint32 kSkipIfEmpty = 1u << 6;
+        /** @brief 네트워크 복제 대상입니다(`Replicated`, `RepNotify`). 네트워크 계층이 `PropertyRoleUtil::collectReplicatedProperties` 로 모읍니다. */
+        static constexpr uint32 kReplicated = 1u << 7;
+        /**
+         * @brief 데이터 파일이 반드시 적어야 하는 칸입니다(`PROPERTY( Required )`). 빠지면 엄격한 읽기(`XMLFields::readProperties`)가 이름과 함께 오류를 냅니다.
+         * @details 초기값은 형식일 뿐 기본값이 아니라는 표시다. 표시가 없는 칸은 초기값이 스키마 기본값이다.
+         */
+        static constexpr uint32 kRequired = 1u << 8;
+        /**
+         * @brief 이 칸이 목록 원소의 열쇠입니다(`PROPERTY( InheritKey )`). 부모를 가리키는 데이터(`_base`)가 이 원소의 목록을 이 칸의 값으로 합칩니다(`DataInheritance`).
+         * @details 열쇠가 없는 목록은 합치지 않고 자식이 적으면 통째로 바뀝니다. 언리얼은 배열 원소에 열쇠가 없어 통째로 델타를 쓰고, 유니티는 인덱스로 짚어 끼워 넣으면 어긋납니다 — 이름으로 짚으면 둘 다 없습니다.
+         */
+        static constexpr uint32 kInheritKey = 1u << 9;
+        /**
+         * @brief 세이브 대상입니다(`SaveGame`).
+         * @details 타입(기반 포함)에 `SaveGame` 프로퍼티가 하나라도 있으면 세이브 직렬화(`SerializePurpose::SaveGame`)는 그 프로퍼티만 쓴다.
+         *          하나도 없는 타입은 모든 프로퍼티를 쓴다(`TypeInfo::hasSaveGameProperty`).
+         */
+        static constexpr uint32 kSaveGame = 1u << 10;
+        /** @brief 시퀀서 값 트랙이 섞을 수 있는 프로퍼티입니다(`Interp`). 숫자, float2, float3, float4, quaternion 만 허용하며 파서가 나머지를 막습니다. */
+        static constexpr uint32 kInterp = 1u << 11;
+        /**
+         * @brief 플레이 중에만 의미가 있는 상태입니다(`RuntimeState`). 저작 저장(`SerializePurpose::Authoring`)은 쓰지 않고, 스냅샷과 세이브는 씁니다.
+         * @details 판정 표는 `PropertySerializer::shouldSerializeProperty` 한 곳이다. 저작 파일을 읽을 때 이 칸이 있으면 로드 오류다(옛 데이터를 다시 쓴다).
+         *          `Transient` · `Required` 와 함께 붙이면 파서가 멈춘다.
+         */
+        static constexpr uint32 kRuntimeState = 1u << 12;
+        /**
+         * @brief 부모가 없는 원소만 반드시 적는 칸입니다(`PROPERTY( RequiredAtRoot )`). 부모를 가리키는 칸(`kInheritParent`)이 적힌 원소는 물려받은 값을 쓴다.
+         * @details 판정은 `PropertyConstraints::isRequiredValueMissing` 한 곳이다 — 손 읽기가 "부모가 없으면 이 칸 필수" 를 따로 적지 않는다(문화권 표의 `digits`).
+         */
+        static constexpr uint32 kRequiredAtRoot = 1u << 13;
+        /** @brief 이 칸이 같은 표의 부모 원소를 가리킵니다(`PROPERTY( InheritParent )`). 비어 있지 않게 적히면 그 원소는 상속한다. */
+        static constexpr uint32 kInheritParent = 1u << 14;
+        /**
+         * @brief 바깥 문서(`JSONFields::readExternal` · `overlayExternal`)가 글 칸에 정수를, 수 칸에 숫자 글을 적어도 받습니다(`PROPERTY( LooseNumber )`).
+         * @details 바깥 문서는 칸 형식과 JSON 형식이 맞아야 읽는다(글 칸은 글, 정수 칸은 정수, 불리언 칸은 true · false). 같은 키를 숫자로도 글로도 보내는 공급자(스팀 주문 번호 · 구글 int64)만 그 칸에 단다.
+         *          설정 파일 읽기(`readProperties`)는 이 표시와 상관없다.
+         */
+        static constexpr uint32 kLooseNumber = 1u << 15;
+        /**
+         * @brief 주인의 손 코드가 읽는 칸입니다(`PROPERTY( HandRead )`). 리플렉션 자동 읽기(`readProperties`)는 이 칸을 건너뛴다.
+         * @details 건너뛸 칸을 이름 목록으로 적으면 칸 이름을 바꿀 때 목록이 따라오지 않는다(언리얼 `UPROPERTY( SkipSerialization )` 자리).
+         */
+        static constexpr uint32 kHandRead = 1u << 16;
+
+        /** @brief 비트 자리(`1u << 자리`)마다 플래그 이름입니다. 진단 · 문서가 이 표 하나를 읽는다. */
+        static constexpr const utf8* kArrName[] = { "HasMinRange", "HasMaxRange", "ReadOnly", "XMLAttribute", "AssetPath", "Transient", "SkipIfEmpty", "Replicated", "Required",
+                                                    "InheritKey", "SaveGame", "Interp", "RuntimeState", "RequiredAtRoot", "InheritParent", "LooseNumber", "HandRead" };
+        static_assert( ( kHandRead << 1 ) == ( 1u << SW_COUNT_OF( kArrName ) ), "kArrName must have one name per flag bit" );
+    };
+
     /// @brief `PROPERTY()` 에 적은 런타임 메타데이터입니다. 기본값, 범위, 직렬화 · 복제 · 세이브 플래그를 담습니다.
     struct SW_API PropertyMetadata
     {
@@ -108,7 +175,7 @@ namespace sw
         /**
          * @brief 필드 이름 꼴 허용 범위(`PROPERTY( Min = "-_halfSize", Max = "_halfSize" )`)의 아래 · 위 경계를 인스턴스에서 읽는 함수입니다. 없으면 nullptr 입니다.
          * @details 경계가 실행 시간에 정해지므로 숫자(`_minRange`) 하나로는 담지 못한다. 생성기가 같은 타입의 필드 하나를 가리키는 경계에만 만든다.
-         *          이름을 실행 시간에 찾지 않고 컴파일된 멤버 읽기라, 이름이 틀리면 생성된 코드가 컴파일되지 않는다. 숫자 경계(`_bHasMinRange`)와 함께 있지 않다.
+         *          이름을 실행 시간에 찾지 않고 컴파일된 멤버 읽기라, 이름이 틀리면 생성된 코드가 컴파일되지 않는다. 숫자 경계(`kHasMinRange`)와 함께 있지 않다.
          *          읽기 공통 끝도 이 경계를 지키므로 Shipping 에도 있다(`computeAllowedRange`).
          *          바깥 타입의 필드를 가리키는 경계와 성분 목록(`"-_a, 0, -_a"`)은 레이아웃 스키마만 쓴다(인스펙터는 바깥 인스턴스를 모르고 벡터 성분에 범위를 두지 않는다).
          */
@@ -131,82 +198,26 @@ namespace sw
         uint32 _maxCount;
         /** @brief `PROPERTY( Units = … )` 의 저장 단위입니다(없으면 None). 표 · 변환은 `ReflectUnit.h`. 자유 글 단위(`Meta = "Units=HP"`)는 커스텀 메타로 남는다. */
         ReflectUnitKind _unit;
-        /**
-         * @brief 아래 경계와 위 경계를 각각 적었는지 나타냅니다(`PROPERTY( Min = … )`, `Max = …`). 적은 쪽만 막습니다.
-         * @details 경계 표시를 하나로 합치면 `Min = 0` 만 적은 프로퍼티의 위 경계가 기본값 1 로 남아, 인스펙터가 그 값을 1 에서 막는다.
-         *          슬라이더는 두 경계가 모두 있을 때만 그린다(`hasFullRange`).
-         */
-        uint8 _bHasMinRange : 1;
-        uint8 _bHasMaxRange : 1;
-        uint8 _bReadOnly    : 1;
-        /** @brief 부모 엘리먼트의 XML attribute 로 직렬화합니다(`PROPERTY( XMLAttribute )`). */
-        uint8 _bXMLAttribute : 1;
-        uint8 _bAssetPath    : 1;
-        /** @brief 직렬화(JSON, XML, 바이너리, Diff)의 저장과 로드 대상에서 뺍니다(`Transient`, `NonSerialized`). */
-        uint8 _bTransient : 1;
-        /**
-         * @brief 값이 비어 있으면 쓸 때 생략합니다(`PROPERTY( SkipIfEmpty )`).
-         * @details 리플렉션 직렬화는 기본적으로 모든 PROPERTY 를 쓴다. 그래야 "파일에 없음"과 "명시적으로 비어 있음"을 구분할 수 있기 때문이다.
-         *          그런데 선택적 필드(쓰지 않는 셰이더 스테이지의 진입점 같은 것)까지 모두 쓰면 파일을 읽기 어려워진다.
-         *          이 플래그를 쓰면 스키마가 생략 여부를 직접 선언한다. 생략해도 된다고 선언한 필드만 생략하므로 모호함이 생기지 않는다.
-         * @note 읽기에는 영향이 없다. 파일에 없으면 멤버 초기값이 그대로 남는다.
-         */
-        uint8 _bSkipIfEmpty : 1;
-        /** @brief 네트워크 복제 대상입니다(`Replicated`, `RepNotify`). 네트워크 계층이 `PropertyRoleUtil::collectReplicatedProperties` 로 모읍니다. */
-        uint8 _bReplicated : 1;
-        /**
-         * @brief 데이터 파일이 반드시 적어야 하는 칸입니다(`PROPERTY( Required )`). 빠지면 엄격한 읽기(`XMLFields::readProperties`)가 이름과 함께 오류를 냅니다.
-         * @details 초기값은 형식일 뿐 기본값이 아니라는 표시다. 표시가 없는 칸은 초기값이 스키마 기본값이다.
-         */
-        uint8 _bRequired : 1;
-        /**
-         * @brief 이 칸이 목록 원소의 열쇠입니다(`PROPERTY( InheritKey )`). 부모를 가리키는 데이터(`_base`)가 이 원소의 목록을 이 칸의 값으로 합칩니다(`DataInheritance`).
-         * @details 열쇠가 없는 목록은 합치지 않고 자식이 적으면 통째로 바뀝니다. 언리얼은 배열 원소에 열쇠가 없어 통째로 델타를 쓰고, 유니티는 인덱스로 짚어 끼워 넣으면 어긋납니다 — 이름으로 짚으면 둘 다 없습니다.
-         */
-        uint8 _bInheritKey : 1;
-        /**
-         * @brief 세이브 대상입니다(`SaveGame`).
-         * @details 타입(기반 포함)에 `SaveGame` 프로퍼티가 하나라도 있으면 세이브 직렬화(`SerializePurpose::SaveGame`)는 그 프로퍼티만 쓴다.
-         *          하나도 없는 타입은 모든 프로퍼티를 쓴다(`TypeInfo::hasSaveGameProperty`).
-         */
-        uint8 _bSaveGame : 1;
-        /** @brief 시퀀서 값 트랙이 섞을 수 있는 프로퍼티입니다(`Interp`). 숫자, float2, float3, float4, quaternion 만 허용하며 파서가 나머지를 막습니다. */
-        uint8 _bInterp : 1;
-        /**
-         * @brief 플레이 중에만 의미가 있는 상태입니다(`RuntimeState`). 저작 저장(`SerializePurpose::Authoring`)은 쓰지 않고, 스냅샷과 세이브는 씁니다.
-         * @details 판정 표는 `PropertySerializer::shouldSerializeProperty` 한 곳이다. 저작 파일을 읽을 때 이 칸이 있으면 로드 오류다(옛 데이터를 다시 쓴다).
-         *          `Transient` · `Required` 와 함께 붙이면 파서가 멈춘다.
-         */
-        uint8 _bRuntimeState : 1;
-        /**
-         * @brief 부모가 없는 원소만 반드시 적는 칸입니다(`PROPERTY( RequiredAtRoot )`). 부모를 가리키는 칸(`_bInheritParent`)이 적힌 원소는 물려받은 값을 쓴다.
-         * @details 판정은 `PropertyConstraints::isRequiredValueMissing` 한 곳이다 — 손 읽기가 "부모가 없으면 이 칸 필수" 를 따로 적지 않는다(문화권 표의 `digits`).
-         */
-        uint8 _bRequiredAtRoot : 1;
-        /** @brief 이 칸이 같은 표의 부모 원소를 가리킵니다(`PROPERTY( InheritParent )`). 비어 있지 않게 적히면 그 원소는 상속한다. */
-        uint8 _bInheritParent : 1;
-        /**
-         * @brief 바깥 문서(`JSONFields::readExternal` · `overlayExternal`)가 글 칸에 정수를, 수 칸에 숫자 글을 적어도 받습니다(`PROPERTY( LooseNumber )`).
-         * @details 바깥 문서는 칸 형식과 JSON 형식이 맞아야 읽는다(글 칸은 글, 정수 칸은 정수, 불리언 칸은 true · false). 같은 키를 숫자로도 글로도 보내는 공급자(스팀 주문 번호 · 구글 int64)만 그 칸에 단다.
-         *          설정 파일 읽기(`readProperties`)는 이 표시와 상관없다.
-         */
-        uint8 _bLooseNumber : 1;
-        /**
-         * @brief 주인의 손 코드가 읽는 칸입니다(`PROPERTY( HandRead )`). 리플렉션 자동 읽기(`readProperties`)는 이 칸을 건너뛴다.
-         * @details 건너뛸 칸을 이름 목록으로 적으면 칸 이름을 바꿀 때 목록이 따라오지 않는다(언리얼 `UPROPERTY( SkipSerialization )` 자리).
-         */
-        uint8 _bHandRead : 1;
+        /** @brief 켜진 플래그(`PropertyMetadataFlag`) 비트입니다. 서술자(`PropertyMetadataDesc::_flags`)와 같은 비트라 등록이 그대로 옮긴다. */
+        uint32 _flags;
 
         /** @brief 범위와 플래그를 끈 기본값으로 만듭니다. */
         PropertyMetadata() noexcept;
 
+        /** @brief @p flag(`PropertyMetadataFlag` 비트를 OR 한 값)의 비트가 하나라도 켜졌으면 true 입니다. */
+        bool hasFlag( const uint32 flag ) const noexcept { return ( _flags & flag ) != 0; }
+
         /** @brief 아래 경계와 위 경계가 모두 있으면(슬라이더로 그릴 수 있으면) true 입니다. */
-        bool hasFullRange() const noexcept { return _bHasMinRange != SW_FALSE && _bHasMaxRange != SW_FALSE; }
+        bool hasFullRange() const noexcept
+        {
+            constexpr uint32 kBothRange = PropertyMetadataFlag::kHasMinRange | PropertyMetadataFlag::kHasMaxRange;
+            return ( _flags & kBothRange ) == kBothRange;
+        }
 
         /** @brief 허용 범위의 경계를 하나라도 적었는지(숫자 경계든 필드 경계든)입니다. 인스턴스 없이 묻습니다. */
         bool hasAllowedRange() const noexcept
         {
-            return _bHasMinRange != SW_FALSE || _bHasMaxRange != SW_FALSE || _pReadMinRange != nullptr || _pReadMaxRange != nullptr;
+            return hasFlag( PropertyMetadataFlag::kHasMinRange | PropertyMetadataFlag::kHasMaxRange ) || _pReadMinRange != nullptr || _pReadMaxRange != nullptr;
         }
 
         /**
@@ -235,7 +246,7 @@ namespace sw
         }
 
         /** @brief 저작 저장(`SerializePurpose::Authoring`)이 쓰는 칸이면 true 입니다. 저장 목적 판정과 쿠킹 배치 해시(`TypeInfo::getSchemaLayoutHash`)가 같은 칸을 보게 여기 하나다. */
-        bool isAuthored() const noexcept { return _bTransient == SW_FALSE && _bRuntimeState == SW_FALSE; }
+        bool isAuthored() const noexcept { return hasFlag( PropertyMetadataFlag::kTransient | PropertyMetadataFlag::kRuntimeState ) == false; }
 
         /** @brief 에디터 메타데이터입니다. 붙지 않았으면 기본값(`PropertyEditorMetadata::getDefault`)입니다. */
         const PropertyEditorMetadata& getEditor() const noexcept;
@@ -244,6 +255,16 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 런타임 메서드 메타데이터의 플래그 비트입니다(`FunctionMetadata::_flags` · `FunctionDesc::_flags`, 이름 약속은 `PropertyMetadataFlag`). */
+    struct FunctionMetadataFlag
+    {
+        static constexpr uint8 kReliable    = 1u << 0;
+        static constexpr uint8 kValidate    = 1u << 1;
+        static constexpr uint8 kConstructor = 1u << 2; ///< REFLECT 타입의 생성자 호출기다. objPtr 에 placement new 한다
+        static constexpr uint8 kStatic      = 1u << 3; ///< C++ static 멤버 함수(`TypeDescFlag::kStatic` 의 함수 라이브러리 타입과 다르다)
+        static constexpr uint8 kConst       = 1u << 4; ///< const 멤버 함수
+    };
+
     /// @brief `FUNCTION()` 에 적은 런타임 메타데이터입니다. NetRole, static, const 를 담습니다.
     struct SW_API FunctionMetadata
     {
@@ -253,17 +274,15 @@ namespace sw
          * @brief `MaxCallsPerSecond = N` — 원격 호출 서버가 연결마다 이 함수에 거는 초당 상한(`RemoteCallServer`). 0 은 적지 않았다는 뜻이다.
          * @details 적지 않은 함수는 연결 상한(`RemoteCallServerDesc`)만 받는다 — 함수 상한의 기본값이 아니라 "함수 상한 없음" 이라는 계약이다.
          */
-        uint32                 _maxCallsPerSecond;
-        FunctionNetRole        _netRole;
-        uint8                  _bReliable    : 1;
-        uint8                  _bValidate    : 1;
-        uint8                  _bConstructor : 1; ///< REFLECT 타입의 생성자 호출기다. objPtr 에 placement new 한다
-        uint8                  _bStatic      : 1; ///< C++ static 멤버 함수
-        uint8                  _bConst       : 1; ///< const 멤버 함수
-        [[maybe_unused]] uint8 _reserved     : 3;
+        uint32          _maxCallsPerSecond;
+        FunctionNetRole _netRole;
+        uint8           _flags; ///< 켜진 `FunctionMetadataFlag` 비트
 
         /** @brief 플래그를 끈 기본값으로 만듭니다. */
         FunctionMetadata() noexcept;
+
+        /** @brief @p flag(`FunctionMetadataFlag` 비트를 OR 한 값)의 비트가 하나라도 켜졌으면 true 입니다. */
+        bool hasFlag( const uint8 flag ) const noexcept { return ( _flags & flag ) != 0; }
 
         /** @brief 에디터 메타데이터입니다. 붙지 않았으면 기본값(`FunctionEditorMetadata::getDefault`)입니다. */
         const FunctionEditorMetadata& getEditor() const noexcept;

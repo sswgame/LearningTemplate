@@ -787,7 +787,7 @@ namespace sw
             }
             SW_LOG_INFO_ID( "ScenarioPerBackend.PerBackendStartedLog", "[Scenario] per-backend: %# started (log %#)", child._backend.c_str(), child._logPath.c_str() );
             Process* pProcess  = &child._process;
-            child._flushThread = thread( DevToolsThreadAccess::getKey(), [pProcess]()
+            child._flushThread = thread( DevToolsThreadAccess::getKey(), "AutomationLogFlush", [pProcess]()
             {
                 string line;
                 while ( pProcess->readOutputLine( line ) )

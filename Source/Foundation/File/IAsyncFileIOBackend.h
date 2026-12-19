@@ -95,12 +95,18 @@ namespace sw
         FutexBroadcast _doneSignal;
         /** @brief 빈 요청입니다. 매니저가 채웁니다. */
         AsyncReadRequest();
+
+        /** @brief OS 에 걸 다음 조각의 바이트입니다(남은 구간을 `constant::file::kMaxFileReadChunkBytes` 로 자른다). */
+        uint64 nextChunkBytes() const;
+        /** @brief 방금 끝난 조각이 @p lastTransferredBytes 를 읽었을 때 이어 읽을 구간이 남았으면 true 입니다(0 바이트면 파일 끝이라 멈춘다). */
+        bool hasMoreToRead( uint64 lastTransferredBytes ) const { return lastTransferredBytes > 0 && _bytesDone < _size; }
     };
 } // namespace sw
 
 namespace sw
 {
     class AsyncFileIOQueue;
+    class thread;
 
     /**
      * @class IAsyncFileIOBackend
@@ -122,6 +128,8 @@ namespace sw
         static unique_ptr<IAsyncFileIOBackend> createPlatform( AsyncFileIOQueue& queue, AsyncIOBackendKind kind, uint32 maxInFlightCount );
         /** @brief 읽은 바이트 수와 OS 결과로 요청 결과를 정합니다(짧게 끝났으면 파일 끝 — `OutOfRange`). */
         static AsyncIOStatus classifyReadResult( bool bReadSucceeded, uint64 bytesDone, uint64 bytesRequested );
+        /** @brief 플랫폼 백엔드(IOCP · io_uring)가 실패한 뒤 OS 에 걸린 읽기가 놓이기를 기다리는 시한입니다. 지나면 남은 연산 · 버퍼를 새게 두고 실패로 끝낸다(종료가 무기한 멈추지 않게). */
+        static constexpr Duration kFailureReap = Duration::fromSeconds( 5 );
 
         virtual ~IAsyncFileIOBackend() = default;
 
@@ -133,6 +141,10 @@ namespace sw
         virtual void wake() = 0;
         /** @brief 백엔드 종류입니다. */
         virtual AsyncIOBackendKind getKind() const = 0;
+
+    protected:
+        /** @brief IO 스레드 하나를 쓰는 백엔드(IOCP · io_uring)의 `stop` 입니다. 스레드가 있으면 깨워(`wake`) 합류합니다. */
+        void wakeAndJoin( thread& ioThread );
     };
 } // namespace sw
 

@@ -393,7 +393,7 @@ SW_TEST_CASE( AssetHandleTest, WaitSleepsWhileAnotherThreadLoads )
     pOperation->_pLoadEntered                     = &bEntered;
     pOperation->_pLoadRelease                     = &bRelease;
 
-    thread loader{ ThreadTestAccess::getKey(), [&]
+    thread loader{ ThreadTestAccess::getKey(), "TestWorker", [&]
     {
         pOperation->runLoadIfUnclaimed();
     } };
@@ -401,7 +401,7 @@ SW_TEST_CASE( AssetHandleTest, WaitSleepsWhileAnotherThreadLoads )
     {
         ThreadUtil::yield();
     }
-    thread waiter{ ThreadTestAccess::getKey(), [&]
+    thread waiter{ ThreadTestAccess::getKey(), "TestWorker", [&]
     {
         pOperation->wait();
         bWaited.store( true );

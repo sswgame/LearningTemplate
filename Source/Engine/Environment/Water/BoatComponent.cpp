@@ -108,7 +108,7 @@ namespace sw
         if ( isSimulated() == false )
             return;
         IPhysicsScene3D*          pScene   = physics.findScene3D();
-        const RigidBodyComponent* pRigid   = getOwner()->getComponent<RigidBodyComponent>();
+        const RigidBodyComponent* pRigid   = findSiblingComponent<RigidBodyComponent>();
         const GameObjectManager*  pManager = getOwner()->getManager();
         PhysicsBodyHandle         body{};
         float3                    bodyPosition{};

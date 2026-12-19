@@ -21,6 +21,15 @@ namespace sw
     {
         struct DeclarationValidatorInternal
         {
+            /** @brief 받는 단위 철자를 `a, b, c` 꼴 한 줄로 씁니다(오류 글). */
+            static string makeUnitList()
+            {
+                string text;
+                StringUtil::appendJoined( text, kArrReflectUnit, ", ", []( const ReflectUnit& unit )
+                { return unit._pName; } );
+                return text;
+            }
+
             /** @brief 검증 함수(`void fn( ValidationContext& )`)가 그 이름으로 선언됐는지 봅니다. */
             static bool isValidatorDeclared( const vector<ParsedMethodSignature>& listMethodSignature, const string_view name )
             {
@@ -319,7 +328,7 @@ namespace sw
             if ( ReflectUnit::findUnit( prop._units ) == nullptr )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYUnitsUnknown", site, "PROPERTY( Units = %# ) on '%#' - unknown unit. Known: %#. A free-form label is written Meta = \"Units=…\".",
-                                        prop._units, owner, ReflectUnit::makeUnitList() );
+                                        prop._units, owner, DeclarationValidatorInternal::makeUnitList() );
                 return false;
             }
             // 도로 적는 칸은 형식이 단위를 말한다(`Radians` · `EulerAngles` — 글은 도, 값은 라디안). 실수 칸에 도를 담으면 같은 각 칸이 자리마다 도이기도 라디안이기도 하다.

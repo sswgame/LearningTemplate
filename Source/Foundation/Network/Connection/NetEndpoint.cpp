@@ -528,7 +528,7 @@ namespace sw
             {
                 writer.writeBlob( _credentials._arrToken, _credentials._tokenSize );
                 // 증명은 세션 비밀로 유도한 키로 빈 데이터를 봉인한 태그다. AAD가 이 응답의 솔트, 챌린지 값, 공개 키, 토큰이라 다른 응답에 옮겨 붙일 수 없다.
-                (void)NetPacketSealer::computeProofTag( *_settings._security._pProvider, _settings._security._algorithm, _credentials._secret, slot._clientSalt,
+                (void)NetPacketSealer::computeProofTag( *_settings._security._pProvider, _credentials._secret, slot._clientSalt,
                                                         slot._serverSalt, slot._security->_keyPair._arrPublicKey, _credentials._arrToken, _credentials._tokenSize,
                                                         arrTag ); // 실패하면 0 태그가 나가고, 서버가 증명 실패로 거절한다.
             }
@@ -579,7 +579,7 @@ namespace sw
             const bool  bRemoteLimited = isAuthFailureLimited( remote, packet._now );
             const int32 tokenSize      = static_cast<int32>( listToken.size() );
             const bool  bKnown         = bRemoteLimited == false && _settings._security._pAuthenticator->findSessionSecret( listToken.data(), tokenSize, secret, principalID ) &&
-                                NetPacketSealer::isProofTagValid( provider, _settings._security._algorithm, secret, clientSalt, challenge, arrClientPublic, listToken.data(),
+                                NetPacketSealer::isProofTagValid( provider, secret, clientSalt, challenge, arrClientPublic, listToken.data(),
                                                                   tokenSize, arrProof );
             if ( bKnown == false )
             {

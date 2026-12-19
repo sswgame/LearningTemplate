@@ -5,6 +5,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/FatalFormat.h"
 #include "Core/Log/Logger.h"
+#include "Core/ReflectionSchema/ContainerKind.h"
 #include "Core/ReflectionSchema/FunctionNetRole.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -260,6 +261,51 @@ namespace sw
                 readCountValue( value, target._maxCallsPerSecond, target._maxCallsPerSecondName );
             }
 
+            /** @brief 식별자 글을 FunctionNetRole 로 읽습니다. 소스 철자를 읽는 일은 파서만 한다(런타임 헤더에는 열거와 `toString` 만 둔다). */
+            [[nodiscard]] static constexpr bool tryParseFunctionNetRole( const string_view spelling, FunctionNetRole& outRole ) noexcept
+            {
+#define REGISTER_FUNCTION_NET_ROLE( Name ) \
+    if ( spelling == #Name )               \
+    {                                      \
+        outRole = FunctionNetRole::Name;   \
+        return true;                       \
+    }
+#include "Core/Predefined/PredefinedFunctionNetRole.xxx"
+
+#undef REGISTER_FUNCTION_NET_ROLE
+                return false;
+            }
+
+            /** @brief 식별자 글을 ContainerKind 로 읽습니다(`REFLECT_CONTAINER( Map )`). */
+            [[nodiscard]] static constexpr bool tryParseContainerKind( const string_view spelling, ContainerKind& outKind ) noexcept
+            {
+#define REGISTER_CONTAINER_KIND( Name ) \
+    if ( spelling == #Name )            \
+    {                                   \
+        outKind = ContainerKind::Name;  \
+        return true;                    \
+    }
+#include "Core/Predefined/PredefinedContainerKind.xxx"
+
+#undef REGISTER_CONTAINER_KIND
+                return false;
+            }
+
+            /** @brief @p spelling 을 읽으면 @p expected 가 되는지 봅니다(아래 static_assert 의 자체 검사). */
+            static constexpr bool isParsedAs( const string_view spelling, const FunctionNetRole expected ) noexcept
+            {
+                FunctionNetRole role = FunctionNetRole::Local;
+                return tryParseFunctionNetRole( spelling, role ) && role == expected;
+            }
+            static constexpr bool isParsedAs( const string_view spelling, const ContainerKind expected ) noexcept
+            {
+                ContainerKind kind = ContainerKind::None;
+                return tryParseContainerKind( spelling, kind ) && kind == expected;
+            }
+
+            /** @brief 줄기를 적지 않은 `REFLECT_CONTAINER` 의 래퍼 줄기입니다(MapWrapper · VectorWrapper). */
+            static const utf8* getDefaultWrapperStem( const ContainerKind kind ) noexcept { return kind == ContainerKind::Map ? "Map" : "Vector"; }
+
             /** @brief 넷 역할은 토큰 자체가 값입니다(`FUNCTION( Server )` → "Server"). */
             static void applyNetRole( ParsedFunctionInfo& target, const string_view value )
             {
@@ -364,6 +410,12 @@ namespace sw
                 return listTerm.empty() == false;
             }
         };
+
+        // 철자 읽기는 표(.xxx)가 정한다. 맞는 철자는 그 값으로, 모르는 철자는 실패로 읽는지 파서 빌드가 본다.
+        static_assert( AnnotationLookupInternal::isParsedAs( "Server", FunctionNetRole::Server ) && AnnotationLookupInternal::isParsedAs( "Client", FunctionNetRole::Client ) );
+        static_assert( AnnotationLookupInternal::isParsedAs( "InvalidRole", FunctionNetRole::Local ) == false );
+        static_assert( AnnotationLookupInternal::isParsedAs( "Sequence", ContainerKind::Sequence ) && AnnotationLookupInternal::isParsedAs( "Map", ContainerKind::Map ) );
+        static_assert( AnnotationLookupInternal::isParsedAs( "InvalidKind", ContainerKind::None ) == false );
 
         // ------------------------------------------------------------------------------
         // 필드 표 — PredefinedAnnotationField.xxx 를 스코프마다 한 번씩 전개한다.
@@ -633,9 +685,9 @@ namespace sw
         const vector<string> listToken = splitAnnotationArgs( annotationArgumentText( spelling, annotation::kReflectContainer._pPrefix ) );
         if ( listToken.empty() || listToken.size() > 2 )
             return false;
-        if ( tryParseContainerKind( listToken[0], outKind ) == false || outKind == ContainerKind::None )
+        if ( AnnotationLookupInternal::tryParseContainerKind( listToken[0], outKind ) == false || outKind == ContainerKind::None )
             return false;
-        outWrapperStem = ( listToken.size() == 2 ) ? listToken[1] : string( defaultContainerWrapperStem( outKind ) );
+        outWrapperStem = ( listToken.size() == 2 ) ? listToken[1] : string( AnnotationLookupInternal::getDefaultWrapperStem( outKind ) );
         return true;
     }
 
@@ -661,7 +713,7 @@ namespace sw
                 if ( pField != nullptr && pField->_value != AnnotationValue::Bool )
                     pField = nullptr;
                 FunctionNetRole role        = FunctionNetRole::Local;
-                const bool      bRoleParsed = pField == nullptr && tryParseFunctionNetRole( token, role );
+                const bool      bRoleParsed = pField == nullptr && AnnotationLookupInternal::tryParseFunctionNetRole( token, role );
                 if ( bRoleParsed && role != FunctionNetRole::Local )
                 {
                     pField = scope.findField( annotation::kNetRoleField );

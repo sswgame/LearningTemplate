@@ -41,7 +41,7 @@ namespace sw
             /** @brief 칸 @p prop 의 이름을 지우는 것이 고침인지입니다. 빈 이름이 오류인 출처나 `Required` 칸에서 지우면 다른 오류가 날 뿐이다. */
             static bool canClear( const PropertyInfo& prop, const PropertyNameSource& source )
             {
-                return source._emptyName == PropertyNameEmpty::Allowed && prop._metadata->_bRequired == SW_FALSE;
+                return source._emptyName == PropertyNameEmpty::Allowed && prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) == false;
             }
 
             /** @brief 올라온 출처 이름을 ", " 로 이은 글입니다(모르는 출처 오류에 보인다). */
@@ -86,7 +86,7 @@ namespace sw
         }
         const bool                       bSingle   = prop._bIsContainer == SW_FALSE && prop._typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
         const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
-        const bool                       bSequence = pSequence != nullptr && prop._elementTypeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
+        const bool                       bSequence = pSequence != nullptr && prop._container._elementTypeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );
         if ( bSingle == false && bSequence == false )
         {
             context.addError( "Reflection.NameSourceFieldType", "%# has NameSource '%#' but is not a hashed_string or vector<hashed_string> field", prop._name.c_str(), sourceName.c_str() );

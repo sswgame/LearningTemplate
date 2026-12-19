@@ -154,7 +154,7 @@ namespace sw
         if ( pValue == nullptr )
             return false;
         if ( prop._bIsContainer == SW_TRUE && prop.hasContainerWrapper() )
-            return ValueSerializer::serializeNestedContainerBinary( ValueAddress{ pValue }, prop.getContainerShape(), outBytes, context );
+            return ValueSerializer::serializeNestedContainerBinary( ValueAddress{ pValue }, prop._container, outBytes, context );
         return ValueSerializer::serializeValueBinary( ValueAddress{ pValue }, prop._typeName, prop.findValueBinding(), outBytes, context );
     }
 
@@ -172,7 +172,7 @@ namespace sw
         if ( pA == nullptr || pB == nullptr )
             return pA == pB;
         if ( prop._bIsContainer == SW_TRUE && prop.hasContainerWrapper() )
-            return PropertySerializerInternal::isContainerEqual( ValueAddress{ pA }, ValueAddress{ pB }, prop.getContainerShape(), context );
+            return PropertySerializerInternal::isContainerEqual( ValueAddress{ pA }, ValueAddress{ pB }, prop._container, context );
         return PropertySerializerInternal::isValueEqual( ValueAddress{ pA }, ValueAddress{ pB }, prop._typeName, prop.findValueBinding(), context );
     }
 
@@ -207,7 +207,7 @@ namespace sw
                 pOptional->addElementDefault( pContainer );
                 void* const pElement = pOptional->getElement( pContainer, 0 );
                 const bool  bRead    = prop.getDurationKeyUnit() != 0 ? readKeyUnitDuration( prop, MutableValueAddress{ pElement }, text )
-                                                                      : ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._elementTypeName, text, context );
+                                                                      : ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, text, context );
                 if ( bRead == false )
                     pOptional->clear( pContainer ); // 읽지 못한 글은 값이 아니다 — 기본값으로 채운 원소를 남기지 않는다
                 return bRead;
@@ -306,7 +306,7 @@ namespace sw
         if ( pValue == nullptr )
             return FieldReadResult::FieldFailed;
         const FieldReadResult valueResult = ( prop._bIsContainer == SW_TRUE && prop.hasContainerWrapper() )
-                                              ? ValueSerializer::deserializeNestedContainerBinary( MutableValueAddress{ pValue }, prop.getContainerShape(), pPayload, payloadSize, offset, context, wireVersion )
+                                              ? ValueSerializer::deserializeNestedContainerBinary( MutableValueAddress{ pValue }, prop._container, pPayload, payloadSize, offset, context, wireVersion )
                                               : ValueSerializer::deserializeValueBinary( MutableValueAddress{ pValue }, prop._typeName, prop.findValueBinding(), pPayload, payloadSize, offset, context, wireVersion );
         switch ( valueResult )
         {
@@ -324,7 +324,7 @@ namespace sw
     {
         const ISequenceContainerWrapper* const pSequence = prop.findFlatSequence();
         const bool                             bNotList  = pSequence == nullptr || pSequence->isOptional();
-        if ( bNotList || ValueSerializer::canCarryValueType( prop._elementTypeName, context ) == false )
+        if ( bNotList || ValueSerializer::canCarryValueType( prop._container._elementTypeName, context ) == false )
             return nullptr; // optional 은 목록이 아니라 값 하나다(`applyPropertyText`)
         return pSequence;
     }
@@ -352,18 +352,14 @@ namespace sw
             return false;
 
         // 원소가 다시 컨테이너면 안으로 내려간다. 소유 포인터 원소는 런타임 팩토리가 타입을 정한다(이름에 `*`).
-        NestedContainerInfo shape = prop.getContainerShape();
+        const NestedContainerInfo* pLevel = &prop._container;
         while ( true )
         {
-            if ( shape._keyTypeName.empty() == false && ValueSerializer::canCarryValueType( shape._keyTypeName, context ) == false )
+            if ( pLevel->_keyTypeName.empty() == false && ValueSerializer::canCarryValueType( pLevel->_keyTypeName, context ) == false )
                 return false;
-            if ( shape._elementNested != nullptr )
-            {
-                const NestedContainerInfo inner = *shape._elementNested;
-                shape                           = inner;
-                continue;
-            }
-            return ValueSerializer::isOwnedPointerElementType( shape._elementTypeName ) || ValueSerializer::canCarryValueType( shape._elementTypeName, context );
+            if ( pLevel->_elementNested == nullptr )
+                return ValueSerializer::isOwnedPointerElementType( pLevel->_elementTypeName ) || ValueSerializer::canCarryValueType( pLevel->_elementTypeName, context );
+            pLevel = pLevel->_elementNested;
         }
     }
 
@@ -389,11 +385,11 @@ namespace sw
                 if ( pElement == nullptr )
                     return {};
                 return prop.getDurationKeyUnit() != 0 ? formatKeyUnitDuration( prop, ValueAddress{ pElement } )
-                                                      : ValueSerializer::formatValueText( ValueAddress{ pElement }, prop._elementTypeName, context );
+                                                      : ValueSerializer::formatValueText( ValueAddress{ pElement }, prop._container._elementTypeName, context );
             }
             case PropertyFieldKind::Container:
             {
-                const NestedContainerInfo                 shape = prop.getContainerShape();
+                const NestedContainerInfo&                shape = prop._container;
                 StringBuilder<constant::buffer::kMax8192> ss;
                 ss.append( "[" );
                 ss.append( static_cast<uint64>( shape._wrapper != nullptr ? shape._wrapper->getSize( pValue ) : 0 ) );

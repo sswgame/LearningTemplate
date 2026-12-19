@@ -9,6 +9,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/Name/HashedStringPoolStorage.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -79,7 +80,7 @@ SW_TEST_CASE( StringTest, ClearedInternTableIsRebuiltNotLeftEmpty )
 {
     const uint32 predefinedCount = static_cast<uint32>( sw::PredefinedNameType::Count );
 
-    sw::hashed_string::AllocationInfo info;
+    sw::HashedStringPoolStorage info;
     SW_EXPECT_EQUAL( predefinedCount, info._entryCount.load() );
     SW_REQUIRE_TRUE( info._arrChunk[0].load() != nullptr );
 
@@ -2006,14 +2007,14 @@ SW_TEST_CASE( StringTest, FixedStringConcurrentSizeReadsWriteNothing )
     constexpr uint32           kReadCount = 20000;
 
     uint32     arrMismatch[2] = { 0, 0 };
-    sw::thread first( ThreadTestAccess::getKey(), [&shared, &arrMismatch]()
+    sw::thread first( ThreadTestAccess::getKey(), "TestWorker", [&shared, &arrMismatch]()
     {
         for ( uint32 index = 0; index < kReadCount; ++index )
         {
             arrMismatch[0] += ( shared.size() == 18u ) ? 0u : 1u;
         }
     } );
-    sw::thread second( ThreadTestAccess::getKey(), [&shared, &arrMismatch]()
+    sw::thread second( ThreadTestAccess::getKey(), "TestWorker", [&shared, &arrMismatch]()
     {
         for ( uint32 index = 0; index < kReadCount; ++index )
         {

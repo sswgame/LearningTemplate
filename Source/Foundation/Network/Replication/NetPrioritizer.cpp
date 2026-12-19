@@ -24,6 +24,11 @@ namespace sw
 
     NetPrioritizer::Entry* NetPrioritizer::findEntry( uint32 netObjectID )
     {
+        return const_cast<Entry*>( static_cast<const NetPrioritizer&>( *this ).findEntry( netObjectID ) );
+    }
+
+    const NetPrioritizer::Entry* NetPrioritizer::findEntry( uint32 netObjectID ) const
+    {
         const size_t index = findLowerIndex( netObjectID );
         return index < _listEntry.size() && _listEntry[index]._netObjectID == netObjectID ? &_listEntry[index] : nullptr;
     }
@@ -94,11 +99,10 @@ namespace sw
 
     bool NetPrioritizer::findUnconfirmedSendTick( uint32 netObjectID, uint32& outSentTick ) const
     {
-        const size_t index               = findLowerIndex( netObjectID );
-        const bool   bNoUnconfirmedEntry = index == _listEntry.size() || _listEntry[index]._netObjectID != netObjectID || _listEntry[index]._bUnconfirmed == SW_FALSE;
-        if ( bNoUnconfirmedEntry )
+        const Entry* pEntry = findEntry( netObjectID );
+        if ( pEntry == nullptr || pEntry->_bUnconfirmed == SW_FALSE )
             return false;
-        outSentTick = _listEntry[index]._unconfirmedTick;
+        outSentTick = pEntry->_unconfirmedTick;
         return true;
     }
 
@@ -128,7 +132,7 @@ namespace sw
 
     float32 NetPrioritizer::getAccumulated( uint32 netObjectID ) const
     {
-        const size_t index = findLowerIndex( netObjectID );
-        return index < _listEntry.size() && _listEntry[index]._netObjectID == netObjectID ? _listEntry[index]._accumulated : 0.0f;
+        const Entry* pEntry = findEntry( netObjectID );
+        return pEntry != nullptr ? pEntry->_accumulated : 0.0f;
     }
 } // namespace sw

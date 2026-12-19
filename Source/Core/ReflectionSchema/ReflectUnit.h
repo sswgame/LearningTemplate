@@ -106,9 +106,6 @@ namespace sw
          */
         static constexpr int64 getNanosecondsOf( ReflectUnitKind kind ) noexcept;
 
-        /** @brief 받는 철자를 `a, b, c` 꼴 한 줄로 씁니다(오류 메시지용). */
-        static string makeUnitList();
-
         /**
          * @brief @p value 를 @p fromUnit 에서 @p toUnit 으로 바꿉니다.
          * @return 모르는 단위이거나 차원이 다르면 false(@p outValue 는 그대로)
@@ -175,14 +172,6 @@ namespace sw
     inline const ReflectUnit* ReflectUnit::findUnit( const string_view name ) noexcept
     {
         return findUnit( getKindOf( name ) );
-    }
-
-    inline string ReflectUnit::makeUnitList()
-    {
-        string text;
-        StringUtil::appendJoined( text, kArrReflectUnit, ", ", []( const ReflectUnit& unit )
-        { return unit._pName; } );
-        return text;
     }
 
     inline bool ReflectUnit::convert( const float64 value, const string_view fromUnit, const string_view toUnit, float64& outValue ) noexcept

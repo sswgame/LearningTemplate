@@ -99,7 +99,7 @@ namespace sw
         }
 
         _bIsWatching  = true;
-        _workerThread = sw::thread( DevToolsThreadAccess::getKey(), &LinuxFileWatcher::workerThreadMain, this, Memory::getCurrentMemoryTag() );
+        _workerThread = sw::thread( DevToolsThreadAccess::getKey(), "FileWatcher", &LinuxFileWatcher::workerThreadMain, this, Memory::getCurrentMemoryTag() );
 
         SW_LOG_INFO_ID( "LinuxFileWatcher.StartedWatchingDirectory", "Started watching directory: %#", _folderPath.c_str() );
         return true;

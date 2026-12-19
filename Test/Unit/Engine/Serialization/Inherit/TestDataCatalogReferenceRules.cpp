@@ -454,7 +454,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
             record._owner           = string( type._name.view() );
             record._field           = string( prop._name.view() );
             record._typeName        = string( prop._typeName.view() );
-            record._elementTypeName = string( prop._elementTypeName.view() );
+            record._elementTypeName = string( prop._container._elementTypeName.view() );
             record._tag             = prop._metadata->_catalogKeyTag;
             record._attribute       = XMLFields::getAttributeName( prop );
             record._bContainer      = prop._bIsContainer != SW_FALSE;

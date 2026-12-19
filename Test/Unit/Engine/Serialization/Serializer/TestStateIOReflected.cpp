@@ -416,12 +416,12 @@ SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
     const sw::TypeRegistry& registry   = sw::engine::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo*     pComponent = registry.findType( sw::hashed_string( "sw::Component" ) );
     SW_REQUIRE_NOT_NULL( pComponent );
-    SW_EXPECT_TRUE( pComponent->_metadata->_bStateBytesRoot == SW_FALSE );                  // 표시는 기반이 켜야 한다 — 컴포넌트의 기본은 오브젝트 상태다
+    SW_EXPECT_TRUE( pComponent->hasFlag( TypeDescFlag::kStateBytesRoot ) == false );                  // 표시는 기반이 켜야 한다 — 컴포넌트의 기본은 오브젝트 상태다
     const sw::hashed_string refusedFixture = sw::typeFqn<sw::StateIOReflectedTestHandle>(); // 멈추는지 보는 픽스처(ObjectHandlesAreRefused)
     sw::ValidationContext   context;
     registry.forEachType( [&]( const sw::TypeInfo& type )
     {
-        const bool bStateBytes = type.isDerivedFrom( pComponent ) == false || type._metadata->_bStateBytesRoot == SW_TRUE;
+        const bool bStateBytes = type.isDerivedFrom( pComponent ) == false || type.hasFlag( TypeDescFlag::kStateBytesRoot );
         if ( bStateBytes && type._fullyQualifiedName != refusedFixture )
             sw::StateIO::validateStateLayout( type, context );
     } );

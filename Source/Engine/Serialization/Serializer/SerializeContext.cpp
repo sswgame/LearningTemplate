@@ -25,12 +25,12 @@
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Serialization/Serializer/ReflectedAny.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"
-#include "Foundation/Reflection/ReflectedAny.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -723,7 +723,7 @@ namespace sw
             SerializeContext context{ SerializePurpose::Authoring };
 
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) SerializeContextInternal::regBuiltinBin<CppType>( context, #Canon );
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 
 #undef SW_REFLECT_BUILTIN_TYPE
 
@@ -740,7 +740,7 @@ namespace sw
 #define SW_BUILTIN_TEXT_packed( Canon, CppType ) SerializeContextInternal::registerPackedTextHandler<CppType>( context, #Canon );
 
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) SW_BUILTIN_TEXT_##TextConv( Canon, CppType )
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 
 #undef SW_REFLECT_BUILTIN_TYPE
 #undef SW_BUILTIN_TEXT_none

@@ -144,7 +144,7 @@ namespace sw
             releasePhysics( physics );
         (void)consumeTeleport(); // 지형은 오너의 순간이동이 아니라 다시 읽기(세대)로 옮겨 간다
 
-        const TerrainComponent* pTerrain = getOwner()->getComponent<TerrainComponent>();
+        const TerrainComponent* pTerrain = findSiblingComponent<TerrainComponent>();
         if ( pTerrain == nullptr || pTerrain->getHeightfield().isValid() == false )
         {
             releasePhysics( physics );

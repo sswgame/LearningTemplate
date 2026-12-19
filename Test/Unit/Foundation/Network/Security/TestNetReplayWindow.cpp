@@ -174,14 +174,14 @@ SW_TEST_CASE( NetSessionKeysTest, ConnectProofIsPRFOverTheTranscript )
     arrPublicKey[0]        = 0x5A;
     const uint8 arrToken[] = { 1, 2, 3 };
     uint8       arrTag[NetSecurityConstant::kAEADTagSize]{};
-    SW_REQUIRE_TRUE( NetPacketSealer::computeProofTag( provider, NetAEADAlgorithm::ChaCha20Poly1305, secret, 0x1111u, 0x2222u, arrPublicKey, arrToken, 3, arrTag ) );
+    SW_REQUIRE_TRUE( NetPacketSealer::computeProofTag( provider, secret, 0x1111u, 0x2222u, arrPublicKey, arrToken, 3, arrTag ) );
     static constexpr char kLabel[] = "sw.net.connect-proof.v2";
     SW_REQUIRE_EQUAL( sizeof( kLabel ) + 16u + sizeof( arrPublicKey ) + sizeof( arrToken ), provider._lastDeriveInfo.size() );
     SW_EXPECT_TRUE( std::memcmp( provider._lastDeriveInfo.data(), kLabel, sizeof( kLabel ) ) == 0 );
     SW_EXPECT_EQUAL( 0x22, static_cast<int32>( provider._lastDeriveInfo[sizeof( kLabel ) + 8] ) ); // 서버 솔트(리틀 엔디언)
-    SW_EXPECT_TRUE( NetPacketSealer::isProofTagValid( provider, NetAEADAlgorithm::ChaCha20Poly1305, secret, 0x1111u, 0x2222u, arrPublicKey, arrToken, 3, arrTag ) );
+    SW_EXPECT_TRUE( NetPacketSealer::isProofTagValid( provider, secret, 0x1111u, 0x2222u, arrPublicKey, arrToken, 3, arrTag ) );
     arrTag[0] ^= 0xFF;
-    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, NetAEADAlgorithm::ChaCha20Poly1305, secret, 0x1111u, 0x2222u, arrPublicKey, arrToken, 3, arrTag ) );
+    SW_EXPECT_FALSE( NetPacketSealer::isProofTagValid( provider, secret, 0x1111u, 0x2222u, arrPublicKey, arrToken, 3, arrTag ) );
 }
 
 SW_TEST_FILE_END()

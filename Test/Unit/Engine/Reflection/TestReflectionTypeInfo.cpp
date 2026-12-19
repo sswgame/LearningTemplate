@@ -13,12 +13,12 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Serialization/Serializer/ReflectedAny.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyHandle.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
-#include "Foundation/Reflection/ReflectedAny.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionInvoke.h"
 #include "Foundation/Reflection/TypeDesc.h"
@@ -28,6 +28,7 @@
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Reflection/ScopedTestModule.h"
+#include "Unit/Engine/Reflection/TypeRegistryTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestReflectionTypeInfo )
 
@@ -209,16 +210,16 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyDescTableSharesDefaultMetadata )
     SW_EXPECT_TRUE( plain.matchesName( sw::hashed_string( "oldValue" ) ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "value" ).getHash(), plain.getNameHash() );
     SW_EXPECT_EQUAL( size_t{ 4 }, plain.getOffset() );
-    SW_EXPECT_TRUE( flagged._metadata->_bTransient == SW_TRUE );
+    SW_EXPECT_TRUE( flagged._metadata->hasFlag( sw::PropertyMetadataFlag::kTransient ) );
 
     const sw::PropertyInfo other;
     SW_EXPECT_TRUE( &*plain._metadata == &*other._metadata ); // 둘 다 공유 기본값
     SW_EXPECT_TRUE( &*flagged._metadata != &*other._metadata );
 
     sw::PropertyInfo copy             = plain;
-    copy._metadata.edit()._bTransient = SW_TRUE; // 고치는 쪽만 제 사본을 짓는다
-    SW_EXPECT_TRUE( plain._metadata->_bTransient == SW_FALSE );
-    SW_EXPECT_TRUE( copy._metadata->_bTransient == SW_TRUE );
+    copy._metadata.edit()._flags |= sw::PropertyMetadataFlag::kTransient; // 고치는 쪽만 제 사본을 짓는다
+    SW_EXPECT_TRUE( plain._metadata->hasFlag( sw::PropertyMetadataFlag::kTransient ) == false );
+    SW_EXPECT_TRUE( copy._metadata->hasFlag( sw::PropertyMetadataFlag::kTransient ) );
 }
 
 /**
@@ -235,10 +236,10 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataDescFillsItsColumns )
                                                      sw::ReflectUnitKind::None, 12u, kText, 3u };
     sw::PropertyMetadata                      metadata;
     kDesc.applyTo( metadata );
-    SW_EXPECT_TRUE( metadata._bHasMinRange == SW_TRUE );
-    SW_EXPECT_TRUE( metadata._bHasMaxRange == SW_FALSE );
-    SW_EXPECT_TRUE( metadata._bReplicated == SW_TRUE );
-    SW_EXPECT_TRUE( metadata._bTransient == SW_FALSE );
+    SW_EXPECT_TRUE( metadata.hasFlag( sw::PropertyMetadataFlag::kHasMinRange ) );
+    SW_EXPECT_TRUE( metadata.hasFlag( sw::PropertyMetadataFlag::kHasMaxRange ) == false );
+    SW_EXPECT_TRUE( metadata.hasFlag( sw::PropertyMetadataFlag::kReplicated ) );
+    SW_EXPECT_TRUE( metadata.hasFlag( sw::PropertyMetadataFlag::kTransient ) == false );
     SW_EXPECT_EQUAL( 2.0f, metadata._minRange );
     SW_EXPECT_EQUAL( 1.0f, metadata._maxRange );
     SW_EXPECT_EQUAL( 12u, metadata._maxCount );
@@ -264,13 +265,17 @@ SW_TEST_CASE( ReflectionTypeInfoTest, NestedContainerDescOwnsItsLevels )
         const sw::PropertyInfo original{ kDesc };
         copy = original;
     }
-    SW_REQUIRE_NOT_NULL( copy._nestedContainer );
     SW_EXPECT_TRUE( copy._bIsContainer == SW_TRUE );
-    SW_EXPECT_TRUE( copy._keyTypeName.empty() );
-    SW_EXPECT_TRUE( copy._nestedContainer->_elementTypeName == sw::hashed_string( "vector<int32>" ) );
-    SW_REQUIRE_NOT_NULL( copy._nestedContainer->_elementNested );
-    SW_EXPECT_TRUE( copy._nestedContainer->_elementNested->_elementTypeName == sw::hashed_string( "int32" ) );
-    SW_EXPECT_TRUE( copy._nestedContainer->_elementNested->_elementNested == nullptr );
+    SW_EXPECT_TRUE( copy._container._kind == sw::ContainerKind::Sequence );
+    SW_EXPECT_TRUE( copy._container._typeName == sw::hashed_string( "vector" ) );
+    SW_EXPECT_TRUE( copy._container._keyTypeName.empty() );
+    SW_EXPECT_TRUE( copy._container._elementTypeName == sw::hashed_string( "vector<int32>" ) );
+    SW_REQUIRE_NOT_NULL( copy._container._elementNested );
+    SW_EXPECT_TRUE( copy._container._elementNested->_elementTypeName == sw::hashed_string( "int32" ) );
+    SW_EXPECT_TRUE( copy._container._elementNested->_elementNested == nullptr );
+    // 맨 바깥 단계의 묶음은 사본이 나눠 든 묶음을 가리킨다 — 원본이 사라져도 같은 자리다
+    SW_EXPECT_TRUE( copy._container._pElementBinding == copy.findElementBinding() );
+    SW_EXPECT_TRUE( copy._container._pKeyBinding == copy.findKeyBinding() );
 }
 
 /**
@@ -286,9 +291,9 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataSupport )
     prop._metadata.edit()._pEditor      = &editor;
     prop._metadata.edit()._minRange     = 0.0f;
     prop._metadata.edit()._maxRange     = 100.0f;
-    prop._metadata.edit()._bHasMinRange = SW_TRUE;
-    prop._metadata.edit()._bHasMaxRange = SW_TRUE;
-    prop._metadata.edit()._bReadOnly    = SW_TRUE;
+    prop._metadata.edit()._flags |= sw::PropertyMetadataFlag::kHasMinRange;
+    prop._metadata.edit()._flags |= sw::PropertyMetadataFlag::kHasMaxRange;
+    prop._metadata.edit()._flags |= sw::PropertyMetadataFlag::kReadOnly;
 
     SW_EXPECT_EQUAL( sw::string( "Rendering" ), prop._metadata->getEditor()._category );
     SW_EXPECT_EQUAL( sw::string( "Light Intensity" ), prop._metadata->getEditor()._displayName );
@@ -296,7 +301,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataSupport )
     SW_EXPECT_NEAR( 0.0f, prop._metadata->_minRange, 1e-4f );
     SW_EXPECT_NEAR( 100.0f, prop._metadata->_maxRange, 1e-4f );
     SW_EXPECT_TRUE( prop._metadata->hasFullRange() );
-    SW_EXPECT_TRUE( prop._metadata->_bReadOnly );
+    SW_EXPECT_TRUE( prop._metadata->hasFlag( sw::PropertyMetadataFlag::kReadOnly ) );
 }
 
 /**
@@ -421,8 +426,8 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, HandReadMarksOnlyTheMarkedField )
     const sw::PropertyInfo* pCount  = pInfo->findProperty( sw::hashed_string( "_count" ) );
     SW_REQUIRE_NOT_NULL( pLayout );
     SW_REQUIRE_NOT_NULL( pCount );
-    SW_EXPECT_TRUE( pLayout->_metadata->_bHandRead == SW_TRUE );
-    SW_EXPECT_TRUE( pCount->_metadata->_bHandRead == SW_FALSE );
+    SW_EXPECT_TRUE( pLayout->_metadata->hasFlag( sw::PropertyMetadataFlag::kHandRead ) );
+    SW_EXPECT_TRUE( pCount->_metadata->hasFlag( sw::PropertyMetadataFlag::kHandRead ) == false );
 }
 
 /**
@@ -587,7 +592,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RegisterTypeDescAliasesAndInheritedMet
     SW_REQUIRE_EQUAL( size_t{ 3 }, listVisited.size() );
     SW_EXPECT_TRUE( listVisited[0]->_hashName == sw::hashed_string( "stop" ) );
     SW_EXPECT_TRUE( listVisited[1]->_hashName == sw::hashed_string( "play" ) );
-    SW_EXPECT_TRUE( listVisited[1]->_metadata->_bConst == SW_TRUE ); // 기반 것이 아니라 파생이 다시 선언한 것
+    SW_EXPECT_TRUE( listVisited[1]->_metadata->hasFlag( sw::FunctionMetadataFlag::kConst ) ); // 기반 것이 아니라 파생이 다시 선언한 것
     SW_EXPECT_TRUE( listVisited[2]->_hashName == sw::hashed_string( "rewind" ) );
 }
 
@@ -677,7 +682,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, MethodTableBuildsMethodList )
     SW_EXPECT_TRUE( method._listParameter[0].hasDefaultValue() );
     SW_EXPECT_EQUAL( sw::string( "1" ), method._listParameter[0]._defaultArgument );
     SW_EXPECT_TRUE( method._pReturnType != nullptr );
-    SW_EXPECT_TRUE( method._metadata->_bConst == SW_TRUE );
+    SW_EXPECT_TRUE( method._metadata->hasFlag( sw::FunctionMetadataFlag::kConst ) );
 
     int32                  dummy = 0;
     MethodTableTestSubject subject{ 5, dummy };
@@ -715,8 +720,8 @@ SW_TEST_CASE( ReflectionTypeInfoTest, ReflectCtorPlacementNew )
     const sw::FunctionInfo* valueCtor   = typeInfo->findMethod( sw::hashed_string( "$ctor(int32)" ) );
     SW_REQUIRE_TRUE( defaultCtor != nullptr );
     SW_REQUIRE_TRUE( valueCtor != nullptr );
-    SW_EXPECT_EQUAL( 1, static_cast<int32>( defaultCtor->_metadata->_bConstructor ) );
-    SW_EXPECT_EQUAL( 1, static_cast<int32>( valueCtor->_metadata->_bConstructor ) );
+    SW_EXPECT_TRUE( defaultCtor->_metadata->hasFlag( sw::FunctionMetadataFlag::kConstructor ) );
+    SW_EXPECT_TRUE( valueCtor->_metadata->hasFlag( sw::FunctionMetadataFlag::kConstructor ) );
 
     alignas( sw::CtorDemoSubject ) uint8 defaultStorage[sizeof( sw::CtorDemoSubject )]{};
     sw::CtorDemoSubject*                 defaultInstance = reinterpret_cast<sw::CtorDemoSubject*>( defaultStorage );
@@ -746,7 +751,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyAnnotationMetadataCodegen )
     SW_EXPECT_EQUAL( sw::string( "Stats" ), hp->_metadata->getEditor()._category );
     SW_EXPECT_EQUAL( sw::string( "Hit Points" ), hp->_metadata->getEditor()._displayName );
     SW_EXPECT_EQUAL( sw::string( "Current HP" ), hp->_metadata->getEditor()._tooltip );
-    SW_EXPECT_TRUE( hp->_metadata->_bReadOnly );
+    SW_EXPECT_TRUE( hp->_metadata->hasFlag( sw::PropertyMetadataFlag::kReadOnly ) );
 }
 
 /**
@@ -782,7 +787,7 @@ SW_TEST_CASE( ReflectionMetadataTest, PropertyMetadataQuery )
     const sw::PropertyInfo* pHealth = pType->findProperty( sw::hashed_string( "_health" ) );
     SW_REQUIRE_NOT_NULL( pHealth );
 
-    SW_EXPECT_TRUE( pHealth->_metadata->_bTransient == SW_TRUE );
+    SW_EXPECT_TRUE( pHealth->_metadata->hasFlag( sw::PropertyMetadataFlag::kTransient ) );
     SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._bHideInInspector == SW_TRUE );
     SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._displayName == "Health Points" );
     SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._category == "Stats" );
@@ -798,7 +803,7 @@ SW_TEST_CASE( ReflectionMetadataTest, PropertyMetadataQuery )
 
     const sw::PropertyInfo* pArmor = pType->findProperty( sw::hashed_string( "_armor" ) );
     SW_REQUIRE_NOT_NULL( pArmor );
-    SW_EXPECT_TRUE( pArmor->_metadata->_bTransient == SW_FALSE );
+    SW_EXPECT_TRUE( pArmor->_metadata->hasFlag( sw::PropertyMetadataFlag::kTransient ) == false );
     SW_EXPECT_TRUE( pArmor->_metadata->getEditor()._bHideInInspector == SW_FALSE );
 }
 
@@ -1573,7 +1578,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredRangeNeedsARangeReadableType )
     const auto makeRanged = []( const utf8* pTypeName, const bool bRanged )
     {
         sw::PropertyInfo prop( sw::hashed_string( "_value" ), sw::hashed_string( pTypeName ), 0 );
-        prop._metadata.edit()._bHasMinRange = bRanged ? SW_TRUE : SW_FALSE;
+        prop._metadata.edit()._flags = bRanged ? sw::PropertyMetadataFlag::kHasMinRange : 0u;
         return prop;
     };
     SW_EXPECT_TRUE( makeRanged( "UnixMilliseconds", true ).isDeclaredRangeReadable() );
@@ -1607,7 +1612,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RangedAliasPropertyRegistersWithoutRel
     sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
 
     sw::PropertyInfo prop( sw::hashed_string( "_count" ), sw::hashed_string( "int" ), 0 );
-    prop._metadata.edit()._bHasMinRange = SW_TRUE;
+    prop._metadata.edit()._flags |= sw::PropertyMetadataFlag::kHasMinRange;
     sw::TypeInfo type;
     type._name               = sw::hashed_string( "RangedAlias" );
     type._fullyQualifiedName = sw::hashed_string( "swtest::RangedAlias" );
@@ -1663,8 +1668,8 @@ SW_TEST_CASE( ReflectionTypeInfoTest, OneSidedRangeOnlyBoundsThatSide )
     SW_REQUIRE_NOT_NULL( pLight );
     const sw::PropertyInfo* pIntensity = pLight->findProperty( sw::hashed_string( "_intensity" ) );
     SW_REQUIRE_NOT_NULL( pIntensity );
-    SW_EXPECT_TRUE( pIntensity->_metadata->_bHasMinRange == SW_TRUE );
-    SW_EXPECT_TRUE( pIntensity->_metadata->_bHasMaxRange == SW_FALSE );
+    SW_EXPECT_TRUE( pIntensity->_metadata->hasFlag( sw::PropertyMetadataFlag::kHasMinRange ) );
+    SW_EXPECT_TRUE( pIntensity->_metadata->hasFlag( sw::PropertyMetadataFlag::kHasMaxRange ) == false );
     SW_EXPECT_FALSE( pIntensity->_metadata->hasFullRange() );
 
     const sw::TypeInfo* pSequence = registry.findType( sw::hashed_string( "sw::SequencePlayerComponent" ) );
@@ -1784,13 +1789,12 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, SchemaLayoutHashFollowsTheAuthoredProp
     const auto computeHash = []( const utf8* pTypeName, const uint32 flags, const utf8* pElementTypeName )
     {
         sw::PropertyInfo property{ sw::hashed_string( "_value" ), sw::hashed_string( pTypeName ), 0 };
-        property._elementTypeName = sw::hashed_string( pElementTypeName );
+        property._container._elementTypeName = sw::hashed_string( pElementTypeName );
         if ( flags != 0 )
         {
             sw::PropertyMetadata& metadata = property._metadata.edit();
-            metadata._bTransient           = ( flags & 1u ) != 0 ? SW_TRUE : SW_FALSE;
-            metadata._bRuntimeState        = ( flags & 2u ) != 0 ? SW_TRUE : SW_FALSE;
-            metadata._bSaveGame            = ( flags & 4u ) != 0 ? SW_TRUE : SW_FALSE;
+            metadata._flags = ( ( flags & 1u ) != 0 ? sw::PropertyMetadataFlag::kTransient : 0u ) | ( ( flags & 2u ) != 0 ? sw::PropertyMetadataFlag::kRuntimeState : 0u ) |
+                              ( ( flags & 4u ) != 0 ? sw::PropertyMetadataFlag::kSaveGame : 0u );
         }
         sw::TypeInfo info;
         info._name               = sw::hashed_string( "SchemaLayoutHashType" );
@@ -2196,11 +2200,11 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeAliasDoesNotOverwriteALiveTarget )
     registerEmptyTestClass( "AliasTargetFirst", "sw::AliasTargetFirst", "TestAliasConflict" );
     registerEmptyTestClass( "AliasTargetSecond", "sw::AliasTargetSecond", "TestAliasConflict" );
 
-    registry.registerTypeAlias( "sw::AliasConflictOldName", "sw::AliasTargetFirst" );
-    registry.registerTypeAlias( "sw::AliasConflictOldName", "sw::AliasTargetFirst" ); // 같은 타입으로 다시 — 오류가 아니다
+    TypeRegistryTestAccess::registerTypeAlias( registry, "sw::AliasConflictOldName", "sw::AliasTargetFirst" );
+    TypeRegistryTestAccess::registerTypeAlias( registry, "sw::AliasConflictOldName", "sw::AliasTargetFirst" ); // 같은 타입으로 다시 — 오류가 아니다
     {
         SW_EXPECT_LOG( "Reflection.TypeAliasConflict" );
-        registry.registerTypeAlias( "sw::AliasConflictOldName", "sw::AliasTargetSecond" );
+        TypeRegistryTestAccess::registerTypeAlias( registry, "sw::AliasConflictOldName", "sw::AliasTargetSecond" );
     }
     const sw::TypeInfo* const pResolved = registry.findType( sw::hashed_string( "sw::AliasConflictOldName" ) );
     SW_REQUIRE_NOT_NULL( pResolved );
@@ -2222,12 +2226,12 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistr
     SW_REQUIRE_NOT_NULL( pBase );
     SW_REQUIRE_NOT_NULL( pDerived );
     sw::atomic<bool> bStop{ false };
-    sw::thread       writer( sw::ThreadTestAccess::getKey(), [&registry, &bStop]()
+    sw::thread       writer( sw::ThreadTestAccess::getKey(), "TestWorker", [&registry, &bStop]()
           {
         while ( bStop.load() == false )
         {
-            registry.registerTypeAlias( "sw::DerivedTypesStressAlias", "sw::SampleTestSubject" ); // 쓰기 잠금 + 세대 올림
-            registry.registerTypeAlias( "sw::DerivedTypesStressBaseAlias", "sw::DummyBase" );     // 자손(DummySubject)의 링크 · 표를 다시 짓게 한다
+            TypeRegistryTestAccess::registerTypeAlias( registry, "sw::DerivedTypesStressAlias", "sw::SampleTestSubject" ); // 쓰기 잠금 + 세대 올림
+            TypeRegistryTestAccess::registerTypeAlias( registry, "sw::DerivedTypesStressBaseAlias", "sw::DummyBase" );     // 자손(DummySubject)의 링크 · 표를 다시 짓게 한다
             // 쉬지 않고 쓰기 잠금을 다시 잡으면 SRW 잠금(푼 스레드가 곧바로 다시 잡는다)의 읽기 쪽이 굶어 시한을 넘긴다 — 이 테스트가 보는 것은 교착 · 사슬 끊김이지
             // 기아가 아니다(실제 별칭 등록은 모듈 로드 때뿐이다). yield 로는 양보되지 않아(2026-11-17 측정: 쓰기 4800 회/초, 읽기 35 바퀴에서 멈춤) 잠깐 잔다.
             sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 1 ) );
@@ -2260,11 +2264,11 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDe
     const size_t propertyCount = pDerived->getPropertiesWithBase().size();
     SW_REQUIRE_EQUAL( size_t( 3 ), propertyCount );
     sw::atomic<bool> bStop{ false };
-    sw::thread       writer( sw::ThreadTestAccess::getKey(), [&registry, &bStop]()
+    sw::thread       writer( sw::ThreadTestAccess::getKey(), "TestWorker", [&registry, &bStop]()
           {
         while ( bStop.load() == false )
         {
-            registry.registerTypeAlias( "sw::InheritedRelinkStressBaseAlias", "sw::DummyBase" ); // 자손(DummySubject)의 상속 목록을 다시 짓게 한다
+            TypeRegistryTestAccess::registerTypeAlias( registry, "sw::InheritedRelinkStressBaseAlias", "sw::DummyBase" ); // 자손(DummySubject)의 상속 목록을 다시 짓게 한다
             sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 1 ) );                        // 읽기 쪽 기아를 막는다(DerivedTypesQueryDoesNotNestTheRegistryLock 과 같은 이유)
         }
     } );
@@ -2295,7 +2299,7 @@ namespace
         {
             info._listProperty.push_back( sw::PropertyInfo{ sw::hashed_string( kArrName[index] ), sw::hashed_string( "int32" ), static_cast<size_t>( index ) * 4u } );
         }
-        info._listProperty[0]._metadata.edit()._bSaveGame = SW_TRUE;
+        info._listProperty[0]._metadata.edit()._flags |= sw::PropertyMetadataFlag::kSaveGame;
         return info;
     }
 } // namespace
@@ -2348,7 +2352,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeInfoStaysReadableWhileTheSameTypeI
     SW_REQUIRE_NOT_NULL( pHeld );
 
     sw::atomic<bool> bStop{ false };
-    sw::thread       writer( sw::ThreadTestAccess::getKey(), [&registry, &bStop]()
+    sw::thread       writer( sw::ThreadTestAccess::getKey(), "TestWorker", [&registry, &bStop]()
           {
         uint32 round = 0;
         while ( bStop.load() == false )

@@ -65,7 +65,7 @@ namespace sw
             const float3 offset                         = conveyor._velocity * conveyor._pendingSeconds;
             const float3 velocity                       = conveyor._velocity;
             conveyor._pendingSeconds                    = 0.0f;
-            const GimmickTriggerComponent* pBeltTrigger = conveyor.getOwner()->getComponent<GimmickTriggerComponent>();
+            const GimmickTriggerComponent* pBeltTrigger = conveyor.findSiblingComponent<GimmickTriggerComponent>();
             if ( pBeltTrigger == nullptr )
                 return;
             for ( const GameObjectHandle& handle : pBeltTrigger->getOccupants() )

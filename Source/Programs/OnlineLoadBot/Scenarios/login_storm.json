@@ -1,5 +1,5 @@
 {
-    "_name": "login_storm",
+    "_load": { "_clients": 5000, "_rampUp": 10, "_duration": 120 },
     "_seed": 2,
     "_region": "kr",
     "_pacing": "closed",

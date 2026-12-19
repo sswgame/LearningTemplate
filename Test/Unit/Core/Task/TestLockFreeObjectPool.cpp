@@ -180,7 +180,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, Concurrent )
     sw::vector<sw::thread> workers;
     for ( int32 threadIndex = 0; threadIndex < kNumThreads; ++threadIndex )
     {
-        workers.emplace_back( ThreadTestAccess::getKey(), [&pool, &successfulAcquires, threadIndex]()
+        workers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool, &successfulAcquires, threadIndex]()
         {
             for ( int32 iter = 0; iter < kIterations; ++iter )
             {
@@ -228,7 +228,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, LosesNoBlockUnderContention )
     sw::vector<sw::thread> workers;
     for ( int32 threadIndex = 0; threadIndex < kThreads; ++threadIndex )
     {
-        workers.emplace_back( ThreadTestAccess::getKey(), [&pool]()
+        workers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool]()
         {
             for ( int32 iter = 0; iter < kIterations; ++iter )
             {
@@ -288,7 +288,7 @@ SW_TEST_CASE( LockFreeObjectPoolTest, ConcurrentReleaseOfEveryBlockKeepsAllBlock
         sw::vector<sw::thread>    workers;
         for ( uint32 threadIndex = 0; threadIndex < kThreads; ++threadIndex )
         {
-            workers.emplace_back( ThreadTestAccess::getKey(), [&pool, &listShared, threadIndex]()
+            workers.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pool, &listShared, threadIndex]()
             {
                 for ( uint32 takeIndex = threadIndex; takeIndex < kCapacity; takeIndex += kThreads )
                 {

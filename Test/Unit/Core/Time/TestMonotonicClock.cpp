@@ -107,7 +107,7 @@ SW_TEST_CASE( MonotonicClockTest, SleepTimerIsClosedWhenTheThreadEnds )
     SW_REQUIRE_TRUE( GetProcessHandleCount( GetCurrentProcess(), &before ) != FALSE );
     for ( uint32 index = 0; index < kThreadCount; ++index )
     {
-        sw::thread sleeper( sw::ThreadTestAccess::getKey(), []
+        sw::thread sleeper( sw::ThreadTestAccess::getKey(), "TestWorker", []
         {
             sw::MonotonicClock::sleepUntil( sw::MonotonicClock::now() + sw::Duration::fromMicroseconds( 100 ) );
         } );

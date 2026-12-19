@@ -837,7 +837,7 @@ BANNED_CALL = re.compile(r"(?=[:acdefgtuCFGLmnpQrsSvw_])(?:std::(?<!\wstd::)(?:(
                          r"|(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
                          r"|(?P<system>(?:_?w?system|_?w?popen|CreateProcess\w*|posix_spawnp?|fork|exec[lv]p?e?)\s*\()"
                          r"|(?P<osclock>(?:QueryPerformance(?:Counter|Frequency)|clock_gettime|gettimeofday|GetTickCount(?:64)?|timeGetTime)\s*\()"
-                         r"|(?P<dlopen>(?:dlopen|dlsym|dlclose|dlerror|LoadLibrary\w*|FreeLibrary|GetProcAddress)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()"
+                         r"|(?P<dlopen>(?:dlopen|dlsym|dlclose|dlerror|LoadLibrary\w*|FreeLibrary|GetProcAddress|GetModuleHandleEx\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()"
                          r"|(?P<malloc>(?:malloc|calloc|realloc|_aligned_(?:malloc|realloc|free)|aligned_alloc|posix_memalign)\s*\()"
                          r"|(?P<new>new\s+(?!\()[A-Za-z_:]))"
                          r"|(?P<libm>(?<![\w>)\]])::(?:a?(?:sin|cos|tan)|atan2)f?\s*\(|(?<![\w.>:])(?:a?(?:sin|cos|tan)|atan2)f\s*\())")
@@ -857,7 +857,7 @@ BANNED_FACILITY = {
     "assert": ("assert", "SW_ASSERT"),
     "rand": ("rand", "DeterministicRandom32 · GameRandom · SecureRandom"),
     "system": ("system · 프로세스 띄우기", "Process::execute · Process::launch"),
-    "dlopen": ("dlopen 류", "DynamicLibrary::loadAt · DynamicLibraryView::findSymbol"),
+    "dlopen": ("dlopen 류", "DynamicLibrary::loadAt · DynamicLibraryView::findSymbol · DynamicLibrary::findImageBaseContaining"),
     "sscanf": ("sscanf", "StringUtil 의 수 읽기 · split"),
     "async": ("std::async", "TaskSubsystem · sw::thread"),
     "malloc": ("malloc 류", "MemoryBlock · LinearAllocator · PoolAllocator"),

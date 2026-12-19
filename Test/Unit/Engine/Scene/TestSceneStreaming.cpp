@@ -164,22 +164,6 @@ namespace
         string                    _fileName;
         mutable atomic<uint32>    _latch; ///< 0 이면 붙든다
     };
-
-    /** @brief 가짜 소스를 지금 소스로 걸고, 사라질 때 이전 소스로 되돌립니다. */
-    class ScopedContentFileSource
-    {
-    public:
-        explicit ScopedContentFileSource( const IContentFileSource& source )
-            : _pPrevious{ IContentFileSource::exchangeCurrent( &source ) }
-        {
-        }
-        ~ScopedContentFileSource() { (void)IContentFileSource::exchangeCurrent( _pPrevious ); }
-        ScopedContentFileSource( const ScopedContentFileSource& )            = delete;
-        ScopedContentFileSource& operator=( const ScopedContentFileSource& ) = delete;
-
-    private:
-        const IContentFileSource* _pPrevious;
-    };
 } // namespace
 
 /**
@@ -376,7 +360,7 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
     SW_EXPECT_TRUE( cooked._listStreamingCell[0]._listSceneObjectNode.empty() ); // 색인만 상주한다
 
     LatchedContentFileSource      latched{ IContentFileSource::getCurrent(), kFileName };
-    const ScopedContentFileSource contentSource{ latched };
+    const IContentFileSource::CurrentSubscription contentSource = IContentFileSource::setCurrent( &latched );
     Scene                         scene{ "Cooked" };
     SW_REQUIRE_TRUE( scene.instantiate( cooked ) );
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();

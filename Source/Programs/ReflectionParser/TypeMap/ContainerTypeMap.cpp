@@ -2,8 +2,6 @@
 
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 
-#include "Core/Log/Logger.h"
-
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
@@ -19,20 +17,9 @@ namespace sw
         _listRule.clear();
     }
 
-    bool ContainerTypeMap::registerRule( const ContainerTypeRule& rule )
+    void ContainerTypeMap::registerRule( const ContainerTypeRule& rule )
     {
-        if ( rule._match.empty() || rule._type.empty() )
-            return false;
-        const ContainerTypeRule* pSameStem = findByWrapperStem( rule._type );
-        const bool               bMismatch = pSameStem != nullptr && ( pSameStem->_kind != rule._kind || pSameStem->_bState != rule._bState || pSameStem->_bFixed != rule._bFixed );
-        if ( bMismatch )
-        {
-            SW_LOG_ERROR_ID( "ContainerTypeMap.WrapperStemDisagrees", "'%#' and '%#' share the wrapper %#Wrapper but differ in kind or roles - one wrapper has one shape",
-                             pSameStem->_match, rule._match, rule._type );
-            return false;
-        }
         _listRule.push_back( rule );
-        return true;
     }
 
     const ContainerTypeRule* ContainerTypeMap::findByMatch( const string_view match ) const

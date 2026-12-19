@@ -260,7 +260,7 @@ namespace sw::editor
             static const TypeInfo* findOwnerType( const PropertyInfo& prop, const TypeRegistry& registry )
             {
                 const bool bSequence = prop.findFlatSequence() != nullptr;
-                return registry.findType( bSequence ? prop._elementTypeName : prop._typeName );
+                return registry.findType( bSequence ? prop._container._elementTypeName : prop._typeName );
             }
 
             /** @brief 인스턴스 @p pInstance 의 선언 @p listDecl 마다 지금 그리는 모양이면 @p visit( 선언, 값, 자리 ) 를 부릅니다. */
@@ -308,7 +308,7 @@ namespace sw::editor
                     const void* pList = pSequence != nullptr ? prop.getRawPointer( pInstance ) : nullptr;
                     if ( pList == nullptr || pSequence->getSize( pList ) == 0 )
                         continue;
-                    const TypeInfo* pElementType = registry.findType( prop._elementTypeName );
+                    const TypeInfo* pElementType = registry.findType( prop._container._elementTypeName );
                     if ( pElementType == nullptr )
                         continue; // 내장 원소(float3 · 이름)다
                     session.collectDeclarations( *pElementType, listDecl );

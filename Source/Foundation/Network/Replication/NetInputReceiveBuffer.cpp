@@ -9,6 +9,30 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 보내는 창과 받는 버퍼가 같은 규칙으로 입력 한 칸을 검사하고 채웁니다. */
+        struct NetInputBufferInternal
+        {
+            /** @brief 형식이 받는 크기이고, 크기가 있으면 바이트도 있는지입니다. */
+            static bool isValidData( const NetInputFormat& format, const uint8* pData, int32 byteCount )
+            {
+                return format.isValidEntrySize( byteCount ) && ( byteCount == 0 || pData != nullptr );
+            }
+
+            /** @brief 고리의 @p tick 칸을 잡아 바이트와 틱을 넣습니다. */
+            static void fillEntry( KeyedRingBuffer<NetInputEntry>& inoutList, uint32 tick, const uint8* pData, int32 byteCount )
+            {
+                NetInputEntry& entry = inoutList.acquire( tick );
+                if ( byteCount > 0 )
+                    entry._bytes.assign( pData, pData + byteCount );
+                else
+                    entry._bytes.clear();
+                entry._tick = tick;
+            }
+        };
+    } // namespace
+
     NetInputSendWindow::NetInputSendWindow()
         : _listEntry{}
         , _format{}
@@ -37,7 +61,7 @@ namespace sw
 
     bool NetInputSendWindow::tryAppend( uint32 tick, const uint8* pData, int32 byteCount )
     {
-        const bool bValidData        = _format.isValidEntrySize( byteCount ) && ( byteCount == 0 || pData != nullptr );
+        const bool bValidData        = NetInputBufferInternal::isValidData( _format, pData, byteCount );
         const bool bCannotStoreInput = _listEntry.getCapacity() == 0 || bValidData == false || tick == KeyedRingBuffer<NetInputEntry>::kEmpty;
         if ( bCannotStoreInput )
             return false;
@@ -47,12 +71,7 @@ namespace sw
             reset(); // 틱이 줄었다 — 새 판이다. 옛 확인은 이 판의 것이 아니다
         if ( _bHasEntry == SW_FALSE || tick != _latestTick + 1u )
             _oldestTick = tick; // 처음이거나 틱이 건너뛰었다 — 그 앞과 이어 실을 수 없다
-        NetInputEntry& entry = _listEntry.acquire( tick );
-        if ( byteCount > 0 )
-            entry._bytes.assign( pData, pData + byteCount );
-        else
-            entry._bytes.clear();
-        entry._tick = tick;
+        NetInputBufferInternal::fillEntry( _listEntry, tick, pData, byteCount );
         _latestTick = tick;
         _bHasEntry  = SW_TRUE;
         // 고리 한 바퀴보다 오래된 것은 덮였다 — 그만큼 확인이 없으면 가장 오래된 것부터 잊는다.
@@ -162,19 +181,13 @@ namespace sw
 
     bool NetInputReceiveBuffer::store( uint32 tick, const uint8* pData, int32 byteCount )
     {
-        const bool bValidData = _format.isValidEntrySize( byteCount ) && ( byteCount == 0 || pData != nullptr );
-        if ( bValidData == false )
+        if ( NetInputBufferInternal::isValidData( _format, pData, byteCount ) == false )
             return false;
         if ( _mode == NetInputWindowMode::FollowNewest )
             followTick( tick );
         if ( canStore( tick ) == false )
             return false;
-        NetInputEntry& entry = _listEntry.acquire( tick );
-        if ( byteCount > 0 )
-            entry._bytes.assign( pData, pData + byteCount );
-        else
-            entry._bytes.clear();
-        entry._tick = tick;
+        NetInputBufferInternal::fillEntry( _listEntry, tick, pData, byteCount );
         advanceFirstMissingTick();
         return true;
     }

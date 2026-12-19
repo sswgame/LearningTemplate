@@ -57,7 +57,7 @@ namespace sw::editor
                     if ( bStopped )
                         return;
                     keyText.clear();
-                    ValueSerializer::valueToText( keyText, ValueAddress{ pKey }, prop._keyTypeName, context );
+                    ValueSerializer::valueToText( keyText, ValueAddress{ pKey }, prop._container._keyTypeName, context );
                     bStopped = fn( ordinal++, keyText.view(), pValue );
                 };
                 if constexpr ( std::is_const_v<TContainer> )
@@ -89,19 +89,19 @@ namespace sw::editor
             /** @brief 컨테이너 프로퍼티 @p prop(인스턴스 @p pInstance)의 @p node 자리 값 주소입니다. 없으면 nullptr 입니다. */
             static void* findContainerValue( const PropertyInfo& prop, void* pInstance, const PropertyPathNode& node )
             {
-                if ( prop._containerWrapper == nullptr )
+                if ( prop._container._wrapper == nullptr )
                     return nullptr;
                 void* const pContainer = prop.getRawPointer( pInstance );
                 if ( pContainer == nullptr )
                     return nullptr;
                 if ( node._step == PropertyPathStep::Element )
                 {
-                    const ISequenceContainerWrapper* pSeq = prop._containerWrapper->asSequence();
+                    const ISequenceContainerWrapper* pSeq = prop._container._wrapper->asSequence();
                     if ( pSeq == nullptr || static_cast<size_t>( node._ordinal ) >= pSeq->getSize( pContainer ) )
                         return nullptr;
                     return pSeq->getElement( pContainer, node._ordinal );
                 }
-                const IMapContainerWrapper* pMap = prop._containerWrapper->asMap();
+                const IMapContainerWrapper* pMap = prop._container._wrapper->asMap();
                 return pMap != nullptr ? findMapEntry( prop, *pMap, pContainer, node._keyText )._pValue : nullptr;
             }
 
@@ -193,7 +193,7 @@ namespace sw::editor
 
             static bool addMapEntry( const PropertyInfo& prop, void* pContainer, string_view keyText )
             {
-                const IMapContainerWrapper* pMapWrapper = prop._containerWrapper->asMap();
+                const IMapContainerWrapper* pMapWrapper = prop._container._wrapper->asMap();
                 if ( pMapWrapper == nullptr )
                     return false;
                 const IMapContainerWrapper& mapWrapper = *pMapWrapper;
@@ -206,9 +206,9 @@ namespace sw::editor
                 mapWrapper.defaultConstructKey( pKey );
                 mapWrapper.defaultConstructValue( pValue );
                 bool bInserted = false;
-                if ( ValueSerializer::parseTextValue( MutableValueAddress{ pKey }, prop._keyTypeName, keyText, context ) )
+                if ( ValueSerializer::parseTextValue( MutableValueAddress{ pKey }, prop._container._keyTypeName, keyText, context ) )
                 {
-                    const string stagedText = ValueSerializer::formatValueText( ValueAddress{ pKey }, prop._keyTypeName, context );
+                    const string stagedText = ValueSerializer::formatValueText( ValueAddress{ pKey }, prop._container._keyTypeName, context );
                     if ( findMapEntry( prop, mapWrapper, pContainer, stagedText )._pValue == nullptr )
                     {
                         mapWrapper.insertKeyValue( pContainer, pKey, pValue );
@@ -224,15 +224,15 @@ namespace sw::editor
             static bool editContainer( const Slot& slot, const PropertyEditRequest& request )
             {
                 const PropertyInfo& prop = *slot._pProp;
-                if ( prop._containerWrapper == nullptr )
+                if ( prop._container._wrapper == nullptr )
                     return false;
                 void* const pContainer = prop.getRawPointer( slot._instance.get() );
                 if ( pContainer == nullptr )
                     return false;
-                const ISequenceContainerWrapper* pSeq    = prop._containerWrapper->asSequence();
+                const ISequenceContainerWrapper* pSeq    = prop._container._wrapper->asSequence();
                 const SerializeContext&          context = SerializeContext::getDefault( SerializePurpose::Authoring );
                 const auto                       fill    = [&]( void* pElement ) -> bool
-                { return ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._elementTypeName, request._text, context ); };
+                { return ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, request._text, context ); };
                 switch ( request._kind )
                 {
                     case PropertyEditKind::AddElement:
@@ -250,7 +250,7 @@ namespace sw::editor
                     case PropertyEditKind::RemoveMapEntry:
                     {
                         // 요청은 한 틱 뒤 게임 단계에 적용되고 그 사이 맵 순회 차례가 같다는 계약이 없어 키 글로 찾는다.
-                        const IMapContainerWrapper* pMap = prop._containerWrapper->asMap();
+                        const IMapContainerWrapper* pMap = prop._container._wrapper->asMap();
                         if ( pMap == nullptr )
                             return false;
                         const MapEntry entry = findMapEntry( prop, *pMap, pContainer, request._text );
@@ -321,7 +321,7 @@ namespace sw::editor
 
     bool PropertyEditRequest::tryFindMapKeyText( const PropertyInfo& prop, const void* pContainer, size_t ordinal, string& outKeyText )
     {
-        const IMapContainerWrapper* pMap = prop._containerWrapper != nullptr ? prop._containerWrapper->asMap() : nullptr;
+        const IMapContainerWrapper* pMap = prop._container._wrapper != nullptr ? prop._container._wrapper->asMap() : nullptr;
         if ( pMap == nullptr || pContainer == nullptr )
             return false;
         bool bFound = false;

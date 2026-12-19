@@ -842,7 +842,7 @@ SW_TEST_CASE( ConfigManagerTest, EngineConfigOverwriteRejectsOtherThread )
 
     SW_EXPECT_LOG( "Config.EngineConfigWrongThread" );
     bool       bApplied = true;
-    sw::thread worker( sw::ThreadTestAccess::getKey(), [&manager, &bApplied]()
+    sw::thread worker( sw::ThreadTestAccess::getKey(), "TestWorker", [&manager, &bApplied]()
     {
         bApplied = manager.applyRenderQuality( "low" );
     } );

@@ -37,20 +37,6 @@ namespace sw
         private:
             sw::unique_ptr<sw::AsyncLogBackend> _logger;
         };
-
-        struct ReflectionParserInternal
-        {
-            /** @brief 파싱에 쓰는 표를 채웁니다: builtins(필수). 애노테이션 키 표는 파서에 컴파일되어 있다(`PredefinedAnnotationField.xxx`). */
-            [[nodiscard]] static bool loadTables( const ParserParams& params, ParserSession& session )
-            {
-                if ( session.loadReflectBuiltins( params._builtinsPath ) == false )
-                {
-                    SW_LOG_ERROR_ID( "ReflectionParser.FailedLoad", "Failed to load %#: %#", cli::kBuiltins, params._builtinsPath.str() );
-                    return false;
-                }
-                return true;
-            }
-        };
     } // namespace
 } // namespace sw
 
@@ -61,7 +47,7 @@ namespace sw
  *  1) CLI (`ParserParams` — 플래그는 표 한 줄씩)
  *  2) 설정(`ParserConfig`)
  *  3) builtins-gen 전용 모드면 ReflectBuiltins.gen.cpp 를 쓰고 끝
- *  4) builtins · 철자 표(필드 표와 대조)
+ *  4) 컴파일된 내장 표(`ReflectBuiltins.xxx`)로 이름 · 컨테이너 표를 짓는다. 애노테이션 키 표도 파서에 컴파일되어 있다(`PredefinedAnnotationField.xxx`)
  *  5) `ReflectionPipeline` — 증분 판정 → 키워드 거르기 → 파싱 · 수집 → 코드젠 → FlagOps 우산
  */
 int32 main( int32 argc, utf8* argv[] )
@@ -90,10 +76,11 @@ int32 main( int32 argc, utf8* argv[] )
 
     // ReflectBuiltins.gen.cpp 전용 모드 — clang 을 부르지 않아 설정을 읽지 않는다.
     if ( params.isBuiltinsGenMode() )
-        return session.emitReflectBuiltinsGen( params._builtinsPath, params._emitBuiltinsGenPath, params._moduleName ) ? 0 : 1;
+        return sw::ParserSession::emitReflectBuiltinsGen( params._emitBuiltinsGenPath, params._moduleName ) ? 0 : 1;
 
-    if ( session._config.load( params._configPath, params._listTargetArgument, params._listTargetOption ) == false || sw::ReflectionParserInternal::loadTables( params, session ) == false )
+    if ( session._config.load( params._configPath, params._listTargetArgument, params._listTargetOption ) == false )
         return 1;
+    session.loadReflectBuiltins();
 
     sw::ReflectionPipeline pipeline( params, session );
     const int32            errorCount = pipeline.run( timer.getElapsed() );

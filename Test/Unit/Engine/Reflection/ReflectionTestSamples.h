@@ -22,9 +22,9 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineMinimal.h"
+#include "Engine/Serialization/Serializer/ReflectedAny.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 
-#include "Foundation/Reflection/ReflectedAny.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 

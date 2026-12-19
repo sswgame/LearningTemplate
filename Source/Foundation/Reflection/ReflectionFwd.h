@@ -1,19 +1,51 @@
 /**
  * @file ReflectionFwd.h
- * @brief 리플렉션 표 형식(`TypeInfo` · `PropertyInfo` · `EnumInfo` · `FunctionInfo` · `EventInfo` · `TypeRegistry`)의 이름만 알리는 전방 선언 헤더입니다. Engine 형식이 물려받는 빈 바탕 둘도 둡니다.
+ * @brief 리플렉션 표 형식(`TypeInfo` · `PropertyInfo` · `EnumInfo` · `FunctionInfo` · `EventInfo` · `TypeRegistry`)의 이름만 알리는 전방 선언 헤더입니다. Engine 형식이 물려받는 빈 바탕 둘과
+ *        타입 플래그 비트(`TypeDescFlag`)도 둡니다.
  * @details 이 형식을 포인터 · 참조로만 받는 헤더가 `TypeRegistry.h` · `TypeInfo.h`(EnumInfo · FunctionInfo · PropertyInfo 묶음)를 끌어오지 않게 한다(언리얼의 `*Fwd.h` 와 같은 자리,
  *          docs/agents/CppStyle.md Includes and layers). 멤버를 읽거나 레지스트리를 부르는 파일은 정의 헤더를 직접 include 한다.
+ *          `TypeDescFlag` 는 서술자(`TypeDesc.h`)와 형식 정보(`TypeInfo.h`)가 함께 쓰는데 두 헤더는 서로를 include 하지 않아 둘이 함께 읽는 이 헤더에 둔다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {
+    /** @brief 타입의 플래그 비트입니다. 서술자(`TypeDesc::_flags`)가 적고 등록이 `TypeInfo::_flags` 로 그대로 옮긴다. */
+    struct TypeDescFlag
+    {
+        static constexpr uint32 kAbstract  = 1u << 0; ///< `REFLECT( Abstract )` 이거나 C++ 추상 클래스다. 생성할 수 없다(`UCLASS( Abstract )` 자리)
+        static constexpr uint32 kStatic    = 1u << 1; ///< `REFLECT( Static )` 타입(함수 라이브러리)이다. `FunctionMetadataFlag::kStatic` 과 다르다
+        static constexpr uint32 kPrimitive = 1u << 2; ///< 내장 스칼라나 문자열 타입이다(int32, bool, sw::string 등). REFLECT 코드젠이 없다
+        /** @brief `REFLECT( Interface )` 형식이다 — 상태 없는 계약(순수 가상 + vptr 하나, 생성 코드의 `static_assert` 가 지킨다). 만들 수 없고 컴포넌트가 포트 멤버로 내보낸다. */
+        static constexpr uint32 kInterface = 1u << 3;
+        /**
+         * @brief 이 타입(또는 조상)이 틱 함수 · 상태 함수를 가졌는지다. 생성 코드가 컴파일 타임 트레이트로 켠다(`generated::makeTypeDesc`) — 엔진의 판정과 같은 답이다.
+         * @details `onTick` 은 `HasOnTickOverride_v`(주 틱을 켜는 판정과 같다), `onSubTick` 은 `HasOnSubTickOverride_v` 이고 컴포넌트만 켠다.
+         *          `serializeState` 는 `generated::HasSerializeState`(상태 해시 · 롤백 대상)다. 일괄 틱 등록은 직접 선언 여부를 따로 컴파일에서 본다(`makeDeclaredTickEntry`).
+         */
+        static constexpr uint32 kOverridesTick           = 1u << 4;
+        static constexpr uint32 kOverridesSubTick        = 1u << 5;
+        static constexpr uint32 kOverridesSerializeState = 1u << 6;
+        static constexpr uint32 kRegisteredComponent     = 1u << 7; ///< 씬 레지스트리(`ComponentRegistry`)의 자기 목록을 가지는 컴포넌트(`SW_REGISTERED_COMPONENT`, 스스로 표시한 것만)
+        /** @brief RuntimeState 칸을 상태 바이트로만 싣는 컴포넌트다(`Component::kStateBytesRoot`, 물려받은 것도 센다). 상태 칸 전수 테스트가 이것으로 컴포넌트를 고른다. */
+        static constexpr uint32 kStateBytesRoot = 1u << 8;
+    };
+
     struct TypeInfo;
+    struct TypeResolver;
     struct PropertyInfo;
     struct EnumInfo;
     struct FunctionInfo;
     struct EventInfo;
     class TypeRegistry;
+    struct TypeDesc;
+    struct EnumInfoDesc;
+
+    template <typename TDesc>
+    struct DescRegistrar;
+    using TypeRegistrar = DescRegistrar<TypeDesc>;     ///< 생성 코드의 타입 등록자(`DescRegistrar.h`)
+    using EnumRegistrar = DescRegistrar<EnumInfoDesc>; ///< 생성 코드의 열거형 등록자
 
     /** @brief 상태 바이트 스트림(Engine `StateIO`)의 빈 바탕입니다. 반사 몸통은 Engine 아래 층이라 값 형식 코덱이 이 이름으로 받고 `StateIO` 가 물려받습니다. */
     class StateIOBase

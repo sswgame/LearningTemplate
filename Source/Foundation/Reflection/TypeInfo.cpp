@@ -2,18 +2,10 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
-#include "Core/Concurrency/mutex.h"
-#include "Core/Container/pair.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Math/MathUtil.h"
-#include "Core/Math/MatrixMath.h"
-#include "Core/Math/VectorMath.h"
-#include "Core/Memory/MemoryBlock.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
@@ -33,6 +25,18 @@ namespace sw
     {
         struct TypeInfoInternal
         {
+            /** @brief @p prop 의 이름과 별칭을 @p inoutMap 에 넣습니다. 같은 이름이면 나중 것(파생)이 덮는다. */
+            template <typename TMap>
+            static void addPropertyNames( TMap& inoutMap, const PropertyInfo& prop )
+            {
+                inoutMap[prop._name] = &prop;
+                for ( const hashed_string& alias : prop._listAlias )
+                {
+                    if ( alias.empty() == false )
+                        inoutMap[alias] = &prop;
+                }
+            }
+
             /** @brief 조상 테이블에 적는 이름입니다. FQN 의 intern 인덱스이고, 없으면 짧은 이름의 인덱스입니다. 둘 다 없으면 None 입니다. */
             static uint32 canonicalNameIndex( const TypeInfo& type )
             {
@@ -92,8 +96,8 @@ namespace sw
             static uint64 computePropertyLayoutHash( const PropertyInfo& prop )
             {
                 Hasher hasher;
-                hasher.add( prop.getNameHash() ).add( computeTypeNameHash( prop._typeName ) ).add( computeTypeNameHash( prop._elementTypeName ) ).add( computeTypeNameHash( prop._keyTypeName ) );
-                for ( const NestedContainerInfo* pLevel = prop._nestedContainer; pLevel != nullptr; pLevel = pLevel->_elementNested )
+                hasher.add( prop.getNameHash() ).add( computeTypeNameHash( prop._typeName ) );
+                for ( const NestedContainerInfo* pLevel = &prop._container; pLevel != nullptr; pLevel = pLevel->_elementNested )
                 {
                     hasher.add( computeTypeNameHash( pLevel->_elementTypeName ) ).add( computeTypeNameHash( pLevel->_keyTypeName ) );
                 }
@@ -105,36 +109,21 @@ namespace sw
     TypeInfo::TypeInfo( const TypeDesc& desc )
         : TypeInfo()
     {
-        const auto toFlag = [&desc]( const uint32 flag ) -> uint8
-        { return ( desc._flags & flag ) != 0 ? SW_TRUE : SW_FALSE; };
-        _name                 = hashed_string( desc._pName );
-        _fullyQualifiedName   = hashed_string( desc._pFullyQualifiedName );
-        _parentFQN            = hashed_string( desc._pParentFQN );
-        _moduleName           = hashed_string( desc._pModuleName );
-        _size                 = desc._size;
-        _alignment            = static_cast<uint8>( desc._alignment );
-        _destroyInstance      = desc._pDestroyInstance;
-        _addComponent         = desc._pAddComponent;
-        _pReadValidate        = desc._pReadValidate;
-        _pLayoutSchema        = desc._pLayoutSchema;
-        _bAbstract            = toFlag( TypeDescFlag::kAbstract );
-        _bStatic              = toFlag( TypeDescFlag::kStatic );
-        _bPrimitive           = toFlag( TypeDescFlag::kPrimitive );
-        _bInterface           = toFlag( TypeDescFlag::kInterface );
-        _bRegisteredComponent = toFlag( TypeDescFlag::kRegisteredComponent );
+        _name               = hashed_string( desc._pName );
+        _fullyQualifiedName = hashed_string( desc._pFullyQualifiedName );
+        _parentFQN          = hashed_string( desc._pParentFQN );
+        _moduleName         = hashed_string( desc._pModuleName );
+        _size               = desc._size;
+        _alignment          = static_cast<uint8>( desc._alignment );
+        _destroyInstance    = desc._pDestroyInstance;
+        _addComponent       = desc._pAddComponent;
+        _pReadValidate      = desc._pReadValidate;
+        _pLayoutSchema      = desc._pLayoutSchema;
+        _flags              = desc._flags;
 
-        // 적은 것이 없는 타입은 메타데이터 공유 기본값을 쓴다(힙 없음).
-        constexpr uint32 kMetadataFlags =
-            TypeDescFlag::kOverridesTick | TypeDescFlag::kOverridesSubTick | TypeDescFlag::kOverridesSerializeState | TypeDescFlag::kStateBytesRoot;
-        if ( ( desc._flags & kMetadataFlags ) != 0 || desc._version != 0 )
-        {
-            TypeMetadata& metadata             = _metadata.edit();
-            metadata._bOverridesTick           = toFlag( TypeDescFlag::kOverridesTick );
-            metadata._bOverridesSubTick        = toFlag( TypeDescFlag::kOverridesSubTick );
-            metadata._bOverridesSerializeState = toFlag( TypeDescFlag::kOverridesSerializeState );
-            metadata._bStateBytesRoot          = toFlag( TypeDescFlag::kStateBytesRoot );
-            metadata._version                  = desc._version;
-        }
+        // 판을 적지 않은 타입은 메타데이터 공유 기본값을 쓴다(힙 없음).
+        if ( desc._version != 0 )
+            _metadata.edit()._version = desc._version;
 
         for ( uint32 index = 0; index < desc._interfaceCount; ++index )
         {
@@ -189,6 +178,29 @@ namespace sw
         return _metadata->getEditor()._bHideInMenu != SW_FALSE;
     }
 
+    bool TypeResolver::isSameType( const hashed_string& name, const hashed_string& target ) const
+    {
+        const auto canonicalName = []( const TypeInfo* pType, const hashed_string& typeName )
+        {
+            if ( pType == nullptr )
+                return typeName;
+            return pType->getCanonicalName();
+        };
+        const TypeInfo* pLhs = find( name );
+        const TypeInfo* pRhs = find( target );
+        if ( pLhs != nullptr && pRhs != nullptr )
+            return pLhs->_typeID == pRhs->_typeID;
+        return canonicalName( pLhs, name ) == canonicalName( pRhs, target );
+    }
+
+    const TypeInfo* TypeResolver::findStructType( const hashed_string& name ) const
+    {
+        if ( name.empty() )
+            return nullptr;
+        const TypeInfo* pType = find( name );
+        return pType != nullptr && pType->isPrimitive() == false ? pType : nullptr;
+    }
+
     TypeInfo::TypeInfo() noexcept
         : _size{ 0 }
         , _destroyInstance{ nullptr }
@@ -208,14 +220,9 @@ namespace sw
         , _derived{}
         , _typeID{ 0 }
         , _contentGeneration{ 0 }
-        , _bAbstract{ SW_FALSE }
-        , _bStatic{ SW_FALSE }
-        , _bPrimitive{ SW_FALSE }
-        , _bInterface{ SW_FALSE }
-        , _bRegisteredComponent{ SW_FALSE }
-        , _reservedFlags{ 0 }
+        , _flags{ 0 }
         , _alignment{ alignof( std::max_align_t ) }
-        , _reservedPadding{ 0, 0 }
+        , _reservedPadding{ 0, 0, 0 }
     {
     }
 
@@ -251,12 +258,7 @@ namespace sw
             _derived._mapNameToMethod.reserve( _listMethod.size() );
             for ( const PropertyInfo& propertyInfo : _listProperty )
             {
-                _derived._mapNameToProperty[propertyInfo._name] = &propertyInfo;
-                for ( const hashed_string& alias : propertyInfo._listAlias )
-                {
-                    if ( alias.empty() == false )
-                        _derived._mapNameToProperty[alias] = &propertyInfo;
-                }
+                TypeInfoInternal::addPropertyNames( _derived._mapNameToProperty, propertyInfo );
             }
             for ( const FunctionInfo& method : _listMethod )
             {
@@ -293,12 +295,7 @@ namespace sw
         pSnapshot->_mapNameToProperty.reserve( listProperty.size() * 2 );
         for ( const PropertyInfo* pProp : listProperty )
         {
-            pSnapshot->_mapNameToProperty[pProp->_name] = pProp;
-            for ( const hashed_string& alias : pProp->_listAlias )
-            {
-                if ( alias.empty() == false )
-                    pSnapshot->_mapNameToProperty[alias] = pProp;
-            }
+            TypeInfoInternal::addPropertyNames( pSnapshot->_mapNameToProperty, *pProp );
         }
         // 인터페이스 표도 기반부터 접는다. 같은 인터페이스가 두 번이면 앞(기반)의 것을 두고, 칸이 차면 멈춘다 — 둘 다 등록 검사가 오류로 알린다
         // (`TypeRegistry::reportInterfaceProblems` — 여기는 독점 잠금 안이라 로그를 남기지 않는다).
@@ -308,7 +305,7 @@ namespace sw
             {
                 (void)pSnapshot->_interfaces.add( entry._interfaceName, entry._portOffset );
             }
-            if ( chain[level - 1]->_bRegisteredComponent == SW_TRUE )
+            if ( chain[level - 1]->hasFlag( TypeDescFlag::kRegisteredComponent ) )
                 pSnapshot->_listRegisteredComponentType.push_back( chain[level - 1]->_fullyQualifiedName );
         }
         _derived._inheritedProperties.publish( std::move( pSnapshot ) );
@@ -320,11 +317,11 @@ namespace sw
         clearAncestorDisplay(); // 조상 테이블은 캐스트가 맨 앞 주소로 읽는 `_castHeader` 에 있어 묶음 밖이다
     }
 
-    TypeInfo& TypeInfo::operator=( const TypeInfo& other )
+    template <typename TSource>
+    void TypeInfo::assignDeclared( TSource&& source )
     {
-        if ( this == &other )
-            return *this;
-
+        // 목록 · 메타데이터만 값 범주를 따른다(이동 대입이면 옮긴다). 나머지는 복사해도 값이 같다.
+        const TypeInfo& other = source;
         _size                 = other._size;
         _alignment            = other._alignment;
         _destroyInstance      = other._destroyInstance;
@@ -335,21 +332,21 @@ namespace sw
         _fullyQualifiedName   = other._fullyQualifiedName;
         _parentFQN            = other._parentFQN;
         _moduleName           = other._moduleName;
-        _listProperty         = other._listProperty;
-        _listMethod           = other._listMethod;
-        _listEvent            = other._listEvent;
-        _listRemovedField     = other._listRemovedField;
+        _listProperty         = std::forward<TSource>( source )._listProperty;
+        _listMethod           = std::forward<TSource>( source )._listMethod;
+        _listEvent            = std::forward<TSource>( source )._listEvent;
+        _listRemovedField     = std::forward<TSource>( source )._listRemovedField;
         _ownInterfaces        = other._ownInterfaces;
-        _metadata             = other._metadata;
+        _metadata             = std::forward<TSource>( source )._metadata;
         _typeID               = other._typeID;
-        _bAbstract            = other._bAbstract;
-        _bStatic              = other._bStatic;
-        _bPrimitive           = other._bPrimitive;
-        _bInterface           = other._bInterface;
-        _bRegisteredComponent = other._bRegisteredComponent;
-
+        _flags                = other._flags;
         invalidateDerivedCaches();
+    }
 
+    TypeInfo& TypeInfo::operator=( const TypeInfo& other )
+    {
+        if ( this != &other )
+            assignDeclared( other );
         return *this;
     }
 
@@ -358,30 +355,7 @@ namespace sw
         if ( this == &other )
             return *this;
 
-        _size                 = other._size;
-        _alignment            = other._alignment;
-        _destroyInstance      = other._destroyInstance;
-        _addComponent         = other._addComponent;
-        _pReadValidate        = other._pReadValidate;
-        _pLayoutSchema        = other._pLayoutSchema;
-        _name                 = other._name;
-        _fullyQualifiedName   = other._fullyQualifiedName;
-        _parentFQN            = other._parentFQN;
-        _moduleName           = other._moduleName;
-        _listProperty         = std::move( other._listProperty );
-        _listMethod           = std::move( other._listMethod );
-        _listEvent            = std::move( other._listEvent );
-        _listRemovedField     = std::move( other._listRemovedField );
-        _ownInterfaces        = other._ownInterfaces;
-        _metadata             = std::move( other._metadata );
-        _typeID               = other._typeID;
-        _bAbstract            = other._bAbstract;
-        _bStatic              = other._bStatic;
-        _bPrimitive           = other._bPrimitive;
-        _bInterface           = other._bInterface;
-        _bRegisteredComponent = other._bRegisteredComponent;
-
-        invalidateDerivedCaches();
+        assignDeclared( std::move( other ) );
 
         other._typeID          = 0;
         other._size            = 0;
@@ -392,46 +366,42 @@ namespace sw
         return *this;
     }
 
-    bool TypeInfo::hasSaveGameProperty() const
+    uint8 TypeInfo::loadBuiltDerivedFlags() const
     {
         const uint8 flags = _derived._derivedFlags.load( std::memory_order_acquire );
         SW_ASSERT( ( flags & kDerivedFlagsBuilt ) != 0 && "판정을 구하지 않은 TypeInfo 다 — 레지스트리 밖 사본은 computeDerivedFlags 를 먼저 부른다" );
-        return ( flags & kDerivedHasSaveGameProperty ) != 0;
+        return flags;
+    }
+
+    bool TypeInfo::hasSaveGameProperty() const
+    {
+        return ( loadBuiltDerivedFlags() & kDerivedHasSaveGameProperty ) != 0;
     }
 
     uint32 TypeInfo::getSchemaLayoutHash() const
     {
-        const uint8 flags = _derived._derivedFlags.load( std::memory_order_acquire );
-        SW_ASSERT( ( flags & kDerivedFlagsBuilt ) != 0 && "판정을 구하지 않은 TypeInfo 다 — 레지스트리 밖 사본은 computeDerivedFlags 를 먼저 부른다" );
+        (void)loadBuiltDerivedFlags(); // 해시는 깃발의 acquire 뒤에 읽는다
         return _derived._schemaLayoutHash.load( std::memory_order_relaxed );
     }
 
     bool TypeInfo::usesPODCopyFastPath() const
     {
-        const uint8 flags = _derived._derivedFlags.load( std::memory_order_acquire );
-        SW_ASSERT( ( flags & kDerivedFlagsBuilt ) != 0 && "판정을 구하지 않은 TypeInfo 다 — 레지스트리 밖 사본은 computeDerivedFlags 를 먼저 부른다" );
-        return ( flags & kDerivedPODFastPath ) != 0;
+        return ( loadBuiltDerivedFlags() & kDerivedPODFastPath ) != 0;
     }
 
     bool TypeInfo::hasValidator() const
     {
-        const uint8 flags = _derived._derivedFlags.load( std::memory_order_acquire );
-        SW_ASSERT( ( flags & kDerivedFlagsBuilt ) != 0 && "판정을 구하지 않은 TypeInfo 다 — 레지스트리 밖 사본은 computeDerivedFlags 를 먼저 부른다" );
-        return ( flags & kDerivedHasValidator ) != 0;
+        return ( loadBuiltDerivedFlags() & kDerivedHasValidator ) != 0;
     }
 
     bool TypeInfo::hasReadValidator() const
     {
-        const uint8 flags = _derived._derivedFlags.load( std::memory_order_acquire );
-        SW_ASSERT( ( flags & kDerivedFlagsBuilt ) != 0 && "판정을 구하지 않은 TypeInfo 다 — 레지스트리 밖 사본은 computeDerivedFlags 를 먼저 부른다" );
-        return ( flags & kDerivedHasReadValidator ) != 0;
+        return ( loadBuiltDerivedFlags() & kDerivedHasReadValidator ) != 0;
     }
 
     bool TypeInfo::hasRequiredProperty() const
     {
-        const uint8 flags = _derived._derivedFlags.load( std::memory_order_acquire );
-        SW_ASSERT( ( flags & kDerivedFlagsBuilt ) != 0 && "판정을 구하지 않은 TypeInfo 다 — 레지스트리 밖 사본은 computeDerivedFlags 를 먼저 부른다" );
-        return ( flags & kDerivedHasRequiredProperty ) != 0;
+        return ( loadBuiltDerivedFlags() & kDerivedHasRequiredProperty ) != 0;
     }
 
     void TypeInfo::computeDerivedFlags()
@@ -447,21 +417,6 @@ namespace sw
             hashed_string{ PredefinedNameType::NameType_string },
             hashed_string{ PredefinedNameType::NameType_hashed_string },
         };
-        // `TypeRegistry::isType` 와 같은 판정이다(별칭 포함) — 잠금 안에서도 부를 수 있게 찾기는 @p resolver 로 한다.
-        const auto canonicalName = []( const TypeInfo* pType, const hashed_string& name )
-        {
-            if ( pType == nullptr )
-                return name;
-            return pType->_name.empty() == false ? pType->_name : pType->_fullyQualifiedName;
-        };
-        const auto isSameType = [&resolver, &canonicalName]( const hashed_string& name, const hashed_string& target )
-        {
-            const TypeInfo* pLhs = resolver.find( name );
-            const TypeInfo* pRhs = resolver.find( target );
-            if ( pLhs != nullptr && pRhs != nullptr )
-                return pLhs->_typeID == pRhs->_typeID;
-            return canonicalName( pLhs, name ) == canonicalName( pRhs, target );
-        };
 
         // 부모의 프로퍼티까지 본다. 자기 것만 보면 부모가 문자열이나 컨테이너를 가진 타입도 통째 복사로 간다.
         bool   bPOD       = true;
@@ -472,14 +427,14 @@ namespace sw
         {
             if ( prop._metadata->isAuthored() )
                 layoutHash = Hasher{}.add( layoutHash ).add( TypeInfoInternal::computePropertyLayoutHash( prop ) ).finish();
-            if ( prop._metadata->_bSaveGame == SW_TRUE )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kSaveGame ) )
                 bSaveGame = true;
-            if ( prop._metadata->_bRequired == SW_TRUE )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) )
                 bRequired = true;
             if ( bPOD == false )
                 continue;
             // 값이 객체 밖에 있는 프로퍼티는 객체를 통째로 복사해도 따라오지 않는다(그 위치를 찾는 슬롯 번호가 복사돼 두 객체가 한 위치를 나눠 쓴다).
-            const bool bNotPODProperty = prop._bIsContainer == SW_TRUE || prop._containerKind != ContainerKind::None || prop.hasValueAccessor();
+            const bool bNotPODProperty = prop._bIsContainer == SW_TRUE || prop._container._kind != ContainerKind::None || prop.hasValueAccessor();
             if ( bNotPODProperty )
             {
                 bPOD = false;
@@ -487,7 +442,7 @@ namespace sw
             }
             for ( const hashed_string& dynamicType : kArrDynamicTypes )
             {
-                if ( isSameType( prop._typeName, dynamicType ) )
+                if ( resolver.isSameType( prop._typeName, dynamicType ) ) // 잠금 안에서도 부르므로 찾기는 @p resolver 로 한다
                 {
                     bPOD = false;
                     break;

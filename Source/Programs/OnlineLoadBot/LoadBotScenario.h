@@ -1,6 +1,6 @@
 /**
  * @file LoadBotScenario.h
- * @brief 부하 테스트 시나리오 — JSON 에서 읽은 씨앗 · 지역 · 단계 나무(반복은 자식 단계)와, 부하 선언(Automation `<Load>`)에서 받은 봇 수 · 늘리는 시간 · 길이입니다.
+ * @brief 부하 테스트 시나리오 — JSON 에서 읽은 씨앗 · 지역 · 단계 나무(반복은 자식 단계)와 부하 값(`_load` 의 봇 수 · 늘리는 시간 · 길이)입니다.
  * @details 키는 저장소의 다른 데이터처럼 `_camelCase` 이고 대소문자를 가린다. 모르는 동작 · 모르는 칸은 읽기 오류다(조용히 넘기지 않는다).
  *          글 칸의 `{bot}` 은 봇 번호, `{seq}` 는 그 봇이 이 동작을 낸 순번(0 부터)으로 바뀐다 — 같은 글을 되풀이하면 도배 막이에 걸린다.
  *          - 행동 비율은 `pick` 단계의 자식마다 적은 `_weight`(필수, 1 이상)로 정한다 — 코드에 숨은 비율이 없다(k6 · Gatling 의 `randomSwitch` 와 같은 모양).
@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Base/Duration.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -16,6 +17,10 @@
 #include "Core/CoreFwd.h"
 
 #include "Programs/OnlineLoadBot/LoadBotSchedule.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+#include <variant>
 
 namespace sw
 {
@@ -61,27 +66,198 @@ namespace sw
     const utf8* toString( LoadBotAction action );
 } // namespace sw
 
+// 단계의 칸은 동작 종류마다 리플렉션 구조체 하나이고, 단계는 그 구조체를 그대로 든다(`LoadBotStep::_params`).
+// 받는 키 · 필수 · 범위는 구조체의 `PROPERTY` 가 정본이고, 시나리오 키는 앞 밑줄을 그대로 쓴다(`ExternalKey`).
+// 횟수 · 양 · 시간은 시나리오가 정한다(읽는 코드에 숨은 기본값이 없다). 시간 칸의 단위는 `PROPERTY( Units = ms )` 가 정한다.
 namespace sw
 {
-    /** @brief 단계 하나입니다. 동작마다 쓰는 칸만 채운다(읽기 표는 `LoadBotScenario.cpp`). */
+    /** @brief `login` · `matchmaking_queue` 의 칸입니다. 로그인 방식의 허용 값은 동작 표가 본다. */
+    REFLECT()
+    struct LoadBotModeParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_mode" )
+        string _mode{};
+    };
+
+    /** @brief `wait` 의 칸입니다. `_maxWait` 가 없으면 `_minWait` 만큼 기다린다(고정 대기). */
+    REFLECT()
+    struct LoadBotWaitParams
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Min = 0, ExternalKey = "_minWait", Units = ms )
+        Duration _minWait{};
+        PROPERTY( ExternalKey = "_maxWait", Units = ms )
+        optional<Duration> _maxWait{};
+
+        /** @brief 기다릴 시간의 위입니다. `_maxWait` 가 없으면 `_minWait` 입니다. */
+        Duration getMaxWait() const { return _maxWait.value_or( _minWait ); }
+    };
+
+    /** @brief `repeat` 의 칸입니다(자식 `_listStep` 은 단계 읽기가 따로 읽는다). */
+    REFLECT()
+    struct LoadBotRepeatParams
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Min = 1, ExternalKey = "_count" )
+        int32 _count{ 1 };
+    };
+
+    /** @brief `directory_assign` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotKindParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_kind" )
+        string _kind{};
+    };
+
+    /** @brief `chat_join` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotChannelParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_channel" )
+        string _channel{};
+    };
+
+    /** @brief `chat_send` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotChatSendParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_channel" )
+        string _channel{};
+        PROPERTY( ExternalKey = "_text" )
+        string _text{};
+    };
+
+    /** @brief `chat_history` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotChatHistoryParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_channel" )
+        string _channel{};
+        PROPERTY( Required, Min = 1, ExternalKey = "_count" )
+        int32 _count{ 1 };
+    };
+
+    /** @brief `social_presence` 의 칸입니다. 상태의 허용 값은 동작 표가 본다. */
+    REFLECT()
+    struct LoadBotPresenceParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_status" )
+        string _status{};
+        PROPERTY( ExternalKey = "_activity" )
+        string _activity{};
+    };
+
+    /** @brief `leaderboard_top` · `leaderboard_around` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotBoardRangeParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_board" )
+        string _board{};
+        PROPERTY( Required, Min = 1, ExternalKey = "_count" )
+        int32 _count{ 1 };
+    };
+
+    /** @brief `wait_match` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotTimeoutParams
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Min = 0, ExternalKey = "_timeout", Units = ms )
+        Duration _timeout{};
+    };
+
+    /** @brief `economy_purchase` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotOfferParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_offer" )
+        string _offer{};
+    };
+
+    /** @brief `economy_redeem` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotProductParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_product" )
+        string _product{};
+    };
+
+    /** @brief `trade` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotTradeParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_asset" )
+        string _asset{};
+        PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
+        int64 _amount{ 1 };
+        PROPERTY( Required, Min = 0, ExternalKey = "_timeout", Units = ms )
+        Duration _timeout{};
+    };
+
+    /** @brief `guild_deposit` · `guild_withdraw` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotAssetParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_asset" )
+        string _asset{};
+        PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
+        int64 _amount{ 1 };
+    };
+
+    /** @brief `leaderboard_submit` 의 칸입니다. */
+    REFLECT()
+    struct LoadBotBoardSubmitParams
+    {
+        REFLECT_BODY();
+        PROPERTY( ExternalKey = "_board" )
+        string _board{};
+        PROPERTY( Required, Min = 1, ExternalKey = "_amount" )
+        int64 _amount{ 1 };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 단계의 칸입니다. 칸 없는 동작과 `pick` 은 monostate 이고, 동작 → 구조체는 읽기 표(`LoadBotScenario.cpp` 의 `kArrAction`)가 정한다. */
+    using LoadBotStepParams = std::variant<std::monostate, LoadBotModeParams, LoadBotWaitParams, LoadBotRepeatParams, LoadBotKindParams, LoadBotChannelParams,
+                                           LoadBotChatSendParams, LoadBotChatHistoryParams, LoadBotPresenceParams, LoadBotBoardRangeParams, LoadBotTimeoutParams,
+                                           LoadBotOfferParams, LoadBotProductParams, LoadBotTradeParams, LoadBotAssetParams, LoadBotBoardSubmitParams>;
+
+    /** @brief 단계 하나입니다. */
     struct LoadBotStep
     {
-        // 동작마다 받는 `_text` 낱말 — 시나리오 검사(`LoadBotScenario.cpp`)와 봇(`LoadBot.cpp`)이 이 표를 함께 쓴다
+        // 동작마다 받는 첫 글 칸의 낱말 — 시나리오 검사(`LoadBotScenario.cpp`)와 봇(`LoadBot.cpp`)이 이 표를 함께 쓴다
         static constexpr string_view kLoginModeGuest    = "guest"; ///< `login` 의 기본
         static constexpr string_view kLoginModePassword = "password";
         static constexpr string_view kArrLoginMode[]    = { kLoginModeGuest, kLoginModePassword };
         /** @brief `social_presence` 의 상태 낱말. 칸 i 가 `SocialPresenceStatus` 값 i 다(Offline = 0). 비우면 online 이다. */
         static constexpr string_view kArrPresenceStatus[] = { "offline", "online", "away", "busy", "in_game" };
 
-        vector<LoadBotStep> _listStep{};    ///< Repeat 의 자식
-        string              _text{};        ///< 채널 · 표 · 모드 · 종류 · 상태 · 로그인 방식 — 동작마다 한 칸
-        string              _secondText{};  ///< 채팅 글 · 활동 글
-        int64               _amount{ 0 };   ///< 거래 · 길드 창고 양, 점수(`_amount`)
-        Duration            _minDuration{}; ///< Wait 는 아래(`_minWait`), WaitMatch · Trade 는 시한(`_timeout`)
-        Duration            _maxDuration{}; ///< Wait 의 위(`_maxWait`)
-        int32               _count{ 1 };    ///< Repeat 는 횟수, 순위 · 기록은 줄 수
-        int32               _weight{ 0 };   ///< `pick` 의 자식만 — 고를 비율(1 이상)
+        vector<LoadBotStep> _listStep{}; ///< `repeat` · `pick` 의 자식
+        LoadBotStepParams   _params{};
+        int32               _weight{ 0 }; ///< `pick` 의 자식만 — 고를 비율(1 이상)
         LoadBotAction       _action{ LoadBotAction::Wait };
+
+        /** @brief 동작의 칸 구조체입니다. 읽기 표가 그 동작에 정한 구조체만 부른다(다른 형식이면 단언). */
+        template <typename TParams>
+        const TParams& getParams() const
+        {
+            const TParams* pParams = std::get_if<TParams>( &_params );
+            SW_ASSERT( pParams != nullptr && "단계의 칸 형식이 동작 표와 다르다" );
+            return *pParams;
+        }
     };
 } // namespace sw
 
@@ -90,8 +266,8 @@ namespace sw
     /** @brief 봇을 띄우는 실행기입니다. 시나리오 `_executor` 칸(필수). */
     enum class LoadBotExecutor : uint8
     {
-        PerUserIterations = 0, ///< `per_vu_iterations` — 봇 `<Load clients>` 개를 늘리는 시간 동안 고르게 띄우고 봇마다 한 바퀴(동시 사용자 수가 정해진 닫힌 모델)
-        ConstantArrivalRate    ///< `constant_arrival_rate` — 길이 동안 초당 `_arrivalRatePerSecond` 개씩 띄운다. `<Load clients>` 는 봇 풀이고 모자라면 그 도착은 버린다(k6 `dropped_iterations`)
+        PerUserIterations = 0, ///< `per_vu_iterations` — 봇 `_load._clients` 개를 늘리는 시간 동안 고르게 띄우고 봇마다 한 바퀴(동시 사용자 수가 정해진 닫힌 모델)
+        ConstantArrivalRate    ///< `constant_arrival_rate` — 길이 동안 초당 `_arrivalRatePerSecond` 개씩 띄운다. `_load._clients` 는 봇 풀이고 모자라면 그 도착은 버린다(k6 `dropped_iterations`)
     };
 
     /** @brief 시나리오 · 보고서의 철자입니다(`closed` · `open`, `per_vu_iterations` · `constant_arrival_rate`). 읽기와 쓰기가 같은 표를 쓴다. */
@@ -102,12 +278,9 @@ namespace sw
     struct LoadBotScenario
     {
         vector<LoadBotStep> _listStep{};
-        string              _name{};
+        string              _name{}; ///< 파일 이름(확장자 뺌, `loadFromFile`). 글에서 읽으면 비어 있다
         string              _region{ "kr" };
-        /**
-         * @brief 부하 값 셋은 JSON 이 아니라 부하 선언(Automation `<Load clients rampUp duration>`) 한 곳에서 온다(봇 `--load`).
-         * @details 봇 수 · 증가 시간 · 지속 시간은 JSON 과 명령줄에서 중복 설정하지 않고 부하 선언의 `Load clients rampUp duration`에서 받는다.
-         */
+        // 부하 값 셋은 시나리오의 `_load{ _clients, _rampUp, _duration }` 한 곳에서 온다(명령줄 · 다른 파일에 두 벌 두지 않는다).
         Duration        _rampUp{};
         Duration        _duration{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
         int32           _botCount{ 0 };

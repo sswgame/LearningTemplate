@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/SecretBuffer.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Memory/Memory.h"
 
 #include "Foundation/Network/NetAddress.h"
@@ -60,6 +61,52 @@ namespace sw
 
     private:
         TOwner& _owner;
+    };
+
+    /**
+     * @brief 연결 핸들에서 연결마다의 상태(`shared_ptr<T>`)로 가는 표입니다(장식자 · 메시지 엔드포인트 · 데이터그램 전송). 잠금은 주인이 쥔다 — 주인마다 표와 한 잠금 아래 지킬 칸이 따로 있다.
+     * @details 찾은 상태는 `shared_ptr` 로 돌려준다. 잠금을 놓은 뒤 I/O 스레드가 연결을 닫아 표에서 빼도 쥔 쪽은 끝까지 쓴다.
+     *          핸들은 안쪽 전송이 발행하므로 표가 핸들을 발행하는 `SlotHandleTable` 을 쓰지 않는다.
+     */
+    template <typename T>
+    class StreamConnectionMap
+    {
+    public:
+        /** @brief @p handle 의 상태입니다. 없으면 nullptr 입니다. */
+        [[nodiscard]] shared_ptr<T> find( StreamConnectionHandle handle ) const
+        {
+            const auto found = _mapState.find( handle.packed() );
+            return found != _mapState.end() ? found->second : shared_ptr<T>{};
+        }
+
+        /** @brief @p handle 의 상태를 @p pState 로 둡니다(같은 핸들이 있으면 바꾼다). */
+        void insert( StreamConnectionHandle handle, shared_ptr<T> pState ) { _mapState[handle.packed()] = std::move( pState ); }
+
+        /** @brief @p handle 의 상태를 표에서 빼 돌려줍니다. 없으면 nullptr 입니다. */
+        shared_ptr<T> take( StreamConnectionHandle handle )
+        {
+            const auto found = _mapState.find( handle.packed() );
+            if ( found == _mapState.end() )
+                return shared_ptr<T>{};
+            shared_ptr<T> pState = std::move( found->second );
+            _mapState.erase( found );
+            return pState;
+        }
+
+        /** @brief 상태마다 fn(T&) 를 부릅니다. 도는 동안 표를 고치지 않습니다. */
+        template <typename Fn>
+        void forEach( Fn&& fn ) const
+        {
+            for ( const auto& entry : _mapState )
+            {
+                fn( *entry.second );
+            }
+        }
+
+        void clear() { _mapState.clear(); }
+
+    private:
+        unordered_map<uint64, shared_ptr<T>> _mapState; ///< 키 `StreamConnectionHandle::packed`
     };
 } // namespace sw
 

@@ -146,7 +146,7 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
     {
         // 호스트는 스레드를 띄우기 전에 고른다 — 클러스터의 호스트 목록을 여러 스레드가 동시에 만지지 않게(데이터 경쟁 검출기가 잡는다).
         NetEndpoint& client = cluster.getClient( sender % 2 );
-        listSender.emplace_back( ThreadTestAccess::getKey(), [&client, sender]()
+        listSender.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&client, sender]()
         {
             for ( int32 sequence = 0; sequence < kMessagePerSender; ++sequence )
             {
@@ -172,7 +172,7 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
     {
         arrLastSequence[receiver].assign( kSenderCount, -1 );
         arrCount[receiver].assign( kSenderCount, 0 );
-        listReceiver.emplace_back( ThreadTestAccess::getKey(), [&, receiver]()
+        listReceiver.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&, receiver]()
         {
             int32          connectionID = -1;
             NetChannelKind channel      = NetChannelKind::Unreliable;
@@ -247,7 +247,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
 
     atomic<bool> bStop{ false };
     // 보내는 스레드 — 연결된 번호마다 신뢰 · 비신뢰를 넣고 방송한다(닫힌 번호면 거절될 뿐이다).
-    sw::thread sender( ThreadTestAccess::getKey(), [&server, &bStop]()
+    sw::thread sender( ThreadTestAccess::getKey(), "TestWorker", [&server, &bStop]()
     {
         vector<int32> listConnection;
         int32         sequence = 0;
@@ -267,7 +267,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsChurnWhileGameThreadsSendAndPoll
     } );
     // 꺼내는 스레드 — 끊김 사건을 꺼내 슬롯을 놓는다(`pollInbound`).
     atomic<int32> disconnectedCount{ 0 };
-    sw::thread    poller( ThreadTestAccess::getKey(), [&server, &bStop, &disconnectedCount]()
+    sw::thread    poller( ThreadTestAccess::getKey(), "TestWorker", [&server, &bStop, &disconnectedCount]()
        {
         NetInbound inbound;
         while ( bStop.load() == false )

@@ -751,7 +751,7 @@ SW_TEST_CASE( FileTest, ConcurrentWriteTargetsShareMissingParents )
             sw::vector<sw::thread> listThread;
             for ( int32 index = 0; index < kOpenerCount; ++index )
             {
-                listThread.emplace_back( sw::ThreadTestAccess::getKey(), [&root, &openCount, &bCreated, &failCount]
+                listThread.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&root, &openCount, &bCreated, &failCount]
                 {
                     for ( bool bLast = false; bLast == false; )
                     {

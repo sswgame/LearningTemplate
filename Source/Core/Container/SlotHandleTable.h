@@ -439,6 +439,18 @@ namespace sw
             }
         }
 
+        /** @brief 점유된 칸마다 fn(THandle, const T&) 를 칸 번호 순으로 부릅니다. */
+        template <typename Fn>
+        void forEachHandle( Fn&& fn ) const
+        {
+            for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( _listSlot.size() ); ++slotIndex )
+            {
+                const Slot& slot = _listSlot[slotIndex];
+                if ( slot.isOccupied() )
+                    fn( THandle::fromSlot( SlotHandle::make( slotIndex, slot.generation() ) ), slot._value );
+            }
+        }
+
         /** @brief 지금 점유된 칸 수를 반환합니다. */
         uint32 size() const { return static_cast<uint32>( _listSlot.size() - _freeSlot.size() ) - _retiredCount; }
 

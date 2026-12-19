@@ -12,7 +12,6 @@
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
-#include "Foundation/Reflection/ReflectBuiltinClass.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"

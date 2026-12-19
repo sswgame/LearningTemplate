@@ -504,7 +504,7 @@ SW_TEST_CASE( EventTest, PushFromWorkerThreadsReachesPollingThread )
     sw::thread arrWorker[kThreadCount];
     for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        arrWorker[threadIndex] = sw::thread( sw::ThreadTestAccess::getKey(), [&dispatcher]()
+        arrWorker[threadIndex] = sw::thread( sw::ThreadTestAccess::getKey(), "TestWorker", [&dispatcher]()
         {
             for ( int32 eventIndex = 0; eventIndex < kEventsPerThread; ++eventIndex )
             {
@@ -540,7 +540,7 @@ SW_TEST_CASE( EventTest, BusThreadIsTheThreadThatProcessesEvents )
 {
     sw::EventDispatcherSubsystem dispatcher;
     bool                         bOtherThreadBeforeOwner = false;
-    sw::thread                   before( sw::ThreadTestAccess::getKey(), [&dispatcher, &bOtherThreadBeforeOwner]()
+    sw::thread                   before( sw::ThreadTestAccess::getKey(), "TestWorker", [&dispatcher, &bOtherThreadBeforeOwner]()
                       { bOtherThreadBeforeOwner = dispatcher.isBusThread(); } );
     before.join();
     SW_EXPECT_TRUE( bOtherThreadBeforeOwner );
@@ -549,7 +549,7 @@ SW_TEST_CASE( EventTest, BusThreadIsTheThreadThatProcessesEvents )
     dispatcher.processEvents(); // 이 스레드가 주인이 된다
     SW_EXPECT_TRUE( dispatcher.isBusThread() );
     bool       bOtherThreadAfterOwner = true;
-    sw::thread after( sw::ThreadTestAccess::getKey(), [&dispatcher, &bOtherThreadAfterOwner]()
+    sw::thread after( sw::ThreadTestAccess::getKey(), "TestWorker", [&dispatcher, &bOtherThreadAfterOwner]()
     { bOtherThreadAfterOwner = dispatcher.isBusThread(); } );
     after.join();
     SW_EXPECT_FALSE( bOtherThreadAfterOwner );

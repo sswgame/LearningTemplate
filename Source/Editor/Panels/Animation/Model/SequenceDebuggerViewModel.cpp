@@ -37,7 +37,7 @@ namespace sw::editor
                         outListPlayer.push_back( pPlayer );
                 } );
                 VectorUtil::removeIf( outListPlayer, []( const SequencePlayerComponent* pPlayer )
-                { return pPlayer->getOwner()->getComponent<SequencePlayerComponent>() != pPlayer; } ); // 오브젝트마다 하나 — 고른 것은 오브젝트 핸들이다
+                { return pPlayer->findSiblingComponent<SequencePlayerComponent>() != pPlayer; } ); // 오브젝트마다 하나 — 고른 것은 오브젝트 핸들이다
                 VectorUtil::sort( outListPlayer, []( const SequencePlayerComponent* pLeft, const SequencePlayerComponent* pRight )
                 { return pLeft->getOwner()->getObjectID() < pRight->getOwner()->getObjectID(); } );
             }

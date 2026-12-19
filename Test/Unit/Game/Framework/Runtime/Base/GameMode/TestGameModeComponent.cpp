@@ -29,7 +29,7 @@ using namespace sw;
 /**
  * @brief [GameModeTest] 상태 바이트로 오는 컴포넌트(디렉터와 그 파생)의 상태 칸을 모두 `StateIO::reflected` 가 싣는다
  * @details 디렉터는 컴포넌트인데 상태 칸을 상태 바이트(`reflectedAs`)에도 싣는다. 그래서 오브젝트 상태가 나르는 핸들 칸도 여기서는 저장하는 순간 멈춘다.
- *          고르는 기준은 형식 정보의 표시(`Component::kStateBytesRoot` → `TypeMetadata::_bStateBytesRoot`)다. 컴포넌트가 아닌 형식은
+ *          고르는 기준은 형식 정보의 표시(`Component::kStateBytesRoot` → `TypeDescFlag::kStateBytesRoot`)다. 컴포넌트가 아닌 형식은
  *          StateIOReflectedTest.EveryRuntimeStateFieldIsCarried 가 본다.
  */
 SW_TEST_CASE( GameModeTest, EveryRuntimeStateFieldIsCarried )
@@ -40,12 +40,12 @@ SW_TEST_CASE( GameModeTest, EveryRuntimeStateFieldIsCarried )
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_REQUIRE_NOT_NULL( pDerived );
     // 표시가 형식 정보까지 실리고 파생이 물려받아야 아래 걷기가 디렉터를 고른다
-    SW_EXPECT_TRUE( pGameMode->_metadata->_bStateBytesRoot == SW_TRUE );
-    SW_EXPECT_TRUE( pDerived->_metadata->_bStateBytesRoot == SW_TRUE );
+    SW_EXPECT_TRUE( pGameMode->hasFlag( TypeDescFlag::kStateBytesRoot ) );
+    SW_EXPECT_TRUE( pDerived->hasFlag( TypeDescFlag::kStateBytesRoot ) );
     ValidationContext context;
     registry.forEachType( [&]( const TypeInfo& type )
     {
-        if ( type._metadata->_bStateBytesRoot == SW_TRUE )
+        if ( type.hasFlag( TypeDescFlag::kStateBytesRoot ) )
             StateIO::validateStateLayout( type, context );
     } );
     for ( const ValidationIssue& issue : context.getIssues() )

@@ -11,9 +11,11 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/Serializer/JSONSerializer.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <algorithm>
 
@@ -24,7 +26,7 @@ namespace sw
         struct LoadBotMetricsInternal
         {
             static constexpr size_t kActionCount          = kEnumCount<LoadBotAction>;
-            static constexpr int32  kJSONIndent           = 2;
+            static constexpr uint8  kJSONIndent           = 2;
             static constexpr int64  kMicrosecondsPerTenth = 100;
             static constexpr int32  kActionColumnWidth    = 22;
             static constexpr int32  kNumberColumnWidth    = 10;
@@ -72,6 +74,60 @@ namespace sw
             }
         };
     } // namespace
+} // namespace sw
+
+// 보고서 JSON 의 모양이다. 칸 이름이 곧 키라 키를 손으로 다시 적지 않는다(`JSONSerializer::serialize`).
+namespace sw
+{
+    /** @brief 연결 사건 수입니다. */
+    REFLECT()
+    struct LoadBotConnectionReport
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        int64 _opened{ 0 };
+        PROPERTY()
+        int64 _failed{ 0 };
+        PROPERTY()
+        int64 _closed{ 0 };
+    };
+
+    /** @brief 보고서 JSON 하나입니다. */
+    REFLECT()
+    struct LoadBotReport
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _scenario{};
+        PROPERTY()
+        int32 _botCount{ 0 };
+        PROPERTY()
+        string _pacing{}; ///< `open` · `closed` — 지연이 보내려던 시각 기준인지(열린 루프) 보고서만 보고 안다
+        PROPERTY()
+        int64 _elapsedMs{ 0 };
+        PROPERTY()
+        vector<LoadBotActionSummary> _listAction{};
+        PROPERTY()
+        map<string, int64> _mapError{};
+        PROPERTY()
+        map<string, int64> _mapPush{}; ///< 알림 종류 번호(글) → 받은 수
+        PROPERTY()
+        LoadBotConnectionReport _connection{};
+        PROPERTY()
+        int64 _matchCount{ 0 };
+        PROPERTY()
+        string _executor{}; ///< `constant_arrival_rate` · `per_vu_iterations`
+        PROPERTY()
+        int64 _droppedArrivalCount{ 0 };
+        PROPERTY()
+        int64 _busyCount{ 0 };
+        PROPERTY()
+        int64 _busyBasisPoints{ 0 }; ///< 만분율 — kBusy / 끝낸 동작
+        PROPERTY()
+        int64 _conflictRetryBasisPoints{ 0 }; ///< 만분율 — 저장소 충돌 / 커밋
+        PROPERTY()
+        LoadBotServerStats _server{};
+    };
 } // namespace sw
 
 namespace sw
@@ -207,65 +263,29 @@ namespace sw
 
     expected<string> LoadBotMetrics::formatJSON( const LoadBotScenario& scenario, Duration elapsed ) const
     {
-        vector<LoadBotActionSummary> listSummary;
-        summarize( listSummary );
-        JSONDocument    document;
-        const JSONValue root = document.makeObject();
-        root.set( "_scenario" ).setString( scenario._name );
-        root.set( "_botCount" ).setInt( scenario._botCount );
-        root.set( "_pacing" ).setString( toString( scenario._pacing ) ); // 지연이 보내려던 시각 기준인지(열린 루프) 보고서만 보고 안다
-        root.set( "_elapsedMs" ).setInt( elapsed.toMilliseconds() );
-        const JSONValue listAction = root.set( "_listAction" );
-        listAction.setArray();
-        for ( const LoadBotActionSummary& summary : listSummary )
-        {
-            const JSONValue entry = listAction.pushBack();
-            entry.setObject();
-            entry.set( "_name" ).setString( summary._actionName );
-            entry.set( "_count" ).setInt( summary._count );
-            entry.set( "_errorCount" ).setInt( summary._errorCount );
-            entry.set( "_p50Us" ).setInt( summary._p50Us );
-            entry.set( "_p95Us" ).setInt( summary._p95Us );
-            entry.set( "_p99Us" ).setInt( summary._p99Us );
-            entry.set( "_maxUs" ).setInt( summary._maxUs );
-        }
-        const JSONValue mapError = root.set( "_mapError" );
-        mapError.setObject();
-        for ( const auto& [errorKey, count] : _mapErrorKeyToCount )
-        {
-            mapError.set( errorKey ).setInt( count );
-        }
-        const JSONValue mapPush = root.set( "_mapPush" );
-        mapPush.setObject();
+        using Internal = LoadBotMetricsInternal;
+        LoadBotReport report;
+        report._scenario  = scenario._name;
+        report._botCount  = scenario._botCount;
+        report._pacing    = toString( scenario._pacing );
+        report._elapsedMs = elapsed.toMilliseconds();
+        summarize( report._listAction );
+        report._mapError = _mapErrorKeyToCount;
         for ( const auto& [pushKind, count] : _mapPushKindToCount )
         {
-            mapPush.set( to_string( pushKind ) ).setInt( count );
+            report._mapPush[to_string( pushKind )] = count;
         }
-        const JSONValue connection = root.set( "_connection" );
-        connection.setObject();
-        connection.set( "_opened" ).setInt( _openedCount );
-        connection.set( "_failed" ).setInt( _failedCount );
-        connection.set( "_closed" ).setInt( _disconnectCount );
-        root.set( "_matchCount" ).setInt( getDistinctMatchCount() );
-        root.set( "_executor" ).setString( toString( scenario._executor ) );
-        root.set( "_droppedArrivalCount" ).setInt( _droppedArrivalCount );
-        const int64 busyCount = getBusyCount();
-        root.set( "_busyCount" ).setInt( busyCount );
-        root.set( "_busyBasisPoints" ).setInt( LoadBotMetricsInternal::computeBasisPoints( busyCount, getTotalCompletedCount() ) ); // 만분율 — kBusy / 끝낸 동작
-        const LoadBotServerStats& serverStats = _serverStats;
-        const JSONValue           server      = root.set( "_server" );
-        server.setObject();
-        server.set( "_bRead" ).setBool( serverStats._bRead == SW_TRUE );
-        server.set( "_commitCount" ).setInt( serverStats._commitCount );
-        server.set( "_conflictCount" ).setInt( serverStats._conflictCount );
-        server.set( "_conflictRetryBasisPoints" ).setInt( LoadBotMetricsInternal::computeBasisPoints( serverStats._conflictCount, serverStats._commitCount ) ); // 만분율 — 충돌 / 커밋
-        server.set( "_bLedgerBalanced" ).setBool( serverStats._bBalanced == SW_TRUE );
-        server.set( "_ledgerAssetCount" ).setInt( serverStats._assetCount );
-        server.set( "_ledgerMismatchedAssetCount" ).setInt( serverStats._mismatchedAssetCount );
-        server.set( "_ledgerJournalCount" ).setInt( serverStats._journalCount );
-        server.set( "_ledgerNegativeEscrowCount" ).setInt( serverStats._negativeEscrowCount );
-        server.set( "_ledgerUnreadableRecordCount" ).setInt( serverStats._unreadableRecordCount );
-        return document.dump( LoadBotMetricsInternal::kJSONIndent );
+        report._connection._opened       = _openedCount;
+        report._connection._failed       = _failedCount;
+        report._connection._closed       = _disconnectCount;
+        report._matchCount               = getDistinctMatchCount();
+        report._executor                 = toString( scenario._executor );
+        report._droppedArrivalCount      = _droppedArrivalCount;
+        report._busyCount                = getBusyCount();
+        report._busyBasisPoints          = Internal::computeBasisPoints( report._busyCount, getTotalCompletedCount() );
+        report._conflictRetryBasisPoints = Internal::computeBasisPoints( _serverStats._conflictCount, _serverStats._commitCount );
+        report._server                   = _serverStats;
+        return JSONSerializer::serialize( &report, *LoadBotReport::StaticType(), SerializeWriteParams().withIndent( Internal::kJSONIndent ) );
     }
 
     int64 LoadBotMetrics::getCompletedCount( LoadBotAction action ) const
@@ -322,3 +342,5 @@ namespace sw
         return static_cast<int64>( std::unique( listMatchID.begin(), listMatchID.end() ) - listMatchID.begin() );
     }
 } // namespace sw
+
+#include "LoadBotMetrics.cpp.gen.inl"

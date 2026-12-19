@@ -161,7 +161,7 @@ namespace sw::editor
             {
                 vector<PropertyGridBuiltinValue> listRow{
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, ... ) makeRow<CppType>( #Canon ),
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 };
                 for ( size_t index = 0; index < listRow.size(); ++index )

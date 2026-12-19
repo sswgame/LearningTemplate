@@ -244,7 +244,7 @@ namespace sw
         {
             if ( listArgument.size() > function._listParameter.size() || listArgument.size() > static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ) )
                 return WriteResult::BadArgument;
-            outChannel        = function._metadata->_bReliable != SW_FALSE ? NetChannelKind::ReliableOrdered : NetChannelKind::Unreliable;
+            outChannel        = function._metadata->hasFlag( FunctionMetadataFlag::kReliable ) ? NetChannelKind::ReliableOrdered : NetChannelKind::Unreliable;
             BitWriter& writer = messageWriter.beginMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( outChannel );
             writer.writeVarUint( sequence );
             writer.writeVarUint( targetID );

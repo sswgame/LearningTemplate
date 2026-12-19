@@ -41,7 +41,7 @@ namespace sw
             bool          bText = false;
             for ( size_t propIndex = 0; propIndex < listProperty.size() && scope == RequiredScope::Root; ++propIndex )
             {
-                if ( listProperty[propIndex]._metadata->_bInheritParent == SW_FALSE )
+                if ( listProperty[propIndex]._metadata->hasFlag( PropertyMetadataFlag::kInheritParent ) == false )
                     continue;
                 bText = false;
                 text.clear();
@@ -113,7 +113,7 @@ namespace sw
                     collectMissingEnumKeys( prop, vector<string_view>( listKey.begin(), listKey.end() ), path, outListPath );
                 }
                 const bool      bContainer = prop._bIsContainer == SW_TRUE;
-                const TypeInfo* pNested    = ValueSerializer::findNestedObjectType( bContainer ? prop._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), context );
+                const TypeInfo* pNested    = ValueSerializer::findNestedObjectType( bContainer ? prop._container._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), context );
                 if ( bContainer == false )
                 {
                     if ( pNested != nullptr && TSource::isObject( child ) )

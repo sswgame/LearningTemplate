@@ -7,6 +7,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/SlotHandle.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -25,7 +26,7 @@ namespace sw
 {
     /**
      * @brief 스트림 연결 하나 — 슬롯 번호 + 세대(`SlotHandle` 한 벌)입니다. 세대 0 은 무효. 닫힌 슬롯을 다시 쓰면 세대가 올라 옛 핸들은 아무것도 가리키지 않습니다.
-     * @details 예전에는 같은 모양(번호 · 세대 · packed)을 손으로 다시 짰다. 전송 구현은 칸 표를 `SlotHandleTable`(루프백) 또는 연결마다의 세대(+ `SlotHandle::nextGeneration`)로 든다.
+     * @details 전송 구현은 칸 표를 `SlotHandleTable`(루프백 · 웹) 또는 연결마다의 세대(+ `SlotHandle::nextGeneration`, IOCP · epoll)로 든다.
      */
     using StreamConnectionHandle = SlotHandle;
 } // namespace sw
@@ -125,16 +126,34 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 전송 누계 통계의 칸입니다. 값 사본(`StreamTransportStats`)과 원자 계수(`StreamTransportCounters`)가 같은 칸 목록으로 색인한다. */
+    enum class StreamTransportStat : uint8
+    {
+        AcceptedCount,
+        ConnectedCount,
+        ClosedCount,
+        ReceivedBytes,
+        SentBytes,
+        ReceiveCallCount, ///< 완료된 읽기 수(IOCP 완료 · epoll 읽기)
+        SendCallCount,    ///< 완료된 쓰기 수
+        Count
+    };
+
     /** @brief 전송 통계(누계)입니다. */
     struct StreamTransportStats
     {
-        uint64 _acceptedCount{ 0 };
-        uint64 _connectedCount{ 0 };
-        uint64 _closedCount{ 0 };
-        uint64 _receivedBytes{ 0 };
-        uint64 _sentBytes{ 0 };
-        uint64 _receiveCallCount{ 0 }; ///< 완료된 읽기 수(IOCP 완료 · epoll 읽기)
-        uint64 _sendCallCount{ 0 };    ///< 완료된 쓰기 수
-        int32  _openCount{ 0 };        ///< 지금 열린 연결
+        EnumArray<StreamTransportStat, uint64> _arrTotal{};
+        int32                                  _openCount{ 0 }; ///< 지금 열린 연결
+
+        /** @brief 리슨마다 전송을 둔 호스트가 합칠 때 씁니다. */
+        StreamTransportStats& operator+=( const StreamTransportStats& other )
+        {
+            for ( const StreamTransportStat stat : EnumRange<StreamTransportStat>{} )
+            {
+                _arrTotal[stat] += other._arrTotal[stat];
+            }
+            _openCount += other._openCount;
+            return *this;
+        }
     };
 } // namespace sw

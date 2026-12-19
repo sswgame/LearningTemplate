@@ -4,6 +4,7 @@
 
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Time/MonotonicClock.h"
 
 namespace sw
@@ -36,8 +37,7 @@ namespace sw
     shared_ptr<WebSocketAcceptTransport::Connection> WebSocketAcceptTransport::findConnection( StreamConnectionHandle handle ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        found = _mapConnection.find( handle.packed() );
-        return found != _mapConnection.end() ? found->second : nullptr;
+        return _mapConnection.find( handle );
     }
 
     StreamSendResult WebSocketAcceptTransport::send( StreamConnectionHandle handle, const uint8* pData, int32 size )
@@ -94,11 +94,22 @@ namespace sw
             if ( connection->_mode == ConnectionMode::WebSocket )
             {
                 // 닫는 까닭 코드를 앞에 둔 Close 프레임(RFC 6455 5.5.1) — 브라우저의 close 이벤트가 깨끗한 닫힘(wasClean)으로 본다
-                const uint8 arrCode[] = { static_cast<uint8>( WebSocketProtocol::kCloseCodeNormal >> 8 ), static_cast<uint8>( WebSocketProtocol::kCloseCodeNormal & 0xFFu ) };
+                uint8 arrCode[sizeof( uint16 )]{};
+                ByteOrderCodec::writeUint16<ByteOrder::Big>( arrCode, WebSocketProtocol::kCloseCodeNormal );
                 (void)sendFrameLocked( handle, *connection, WebSocketFrameKind::Close, arrCode, static_cast<int32>( sizeof( arrCode ) ) );
             }
         }
         _pInner->close( handle, mode );
+    }
+
+    void WebSocketAcceptTransport::replyCloseAndClose( StreamConnectionHandle handle, Connection& connection, const uint8* pPayload, int32 payloadSize )
+    {
+        {
+            ScopedLock<mutex> lock{ connection._sendMutex };
+            (void)sendFrameLocked( handle, connection, WebSocketFrameKind::Close, pPayload, payloadSize );
+            connection._mode = ConnectionMode::Rejected; // Close 뒤의 프레임(RFC 6455 5.5.1 은 보내지 않는다)은 위로 올리지 않는다
+        }
+        _pInner->close( handle, StreamCloseMode::Graceful );
     }
 
     void WebSocketAcceptTransport::handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
@@ -108,7 +119,7 @@ namespace sw
             shared_ptr<Connection> connection = make_shared<Connection>();
             connection->_pingBucket.initialize( kPingBurst, kPingRefillInterval, MonotonicClock::now() );
             ScopedLock<mutex> lock{ _mutex };
-            _mapConnection[handle.packed()] = std::move( connection );
+            _mapConnection.insert( handle, std::move( connection ) );
         }
         _pHandler->onStreamOpened( handle, remote, origin );
     }
@@ -117,7 +128,7 @@ namespace sw
     {
         {
             ScopedLock<mutex> lock{ _mutex };
-            _mapConnection.erase( handle.packed() );
+            (void)_mapConnection.take( handle );
         }
         _pHandler->onStreamClosed( handle, reason );
     }
@@ -275,23 +286,14 @@ namespace sw
                 case WebSocketFrameKind::Close:
                 {
                     // 저쪽이 닫는다 — 같은 코드로 답하고 닫는다(RFC 6455 5.5.1). 위 층은 안쪽의 닫힘 까닭을 받는다.
-                    {
-                        ScopedLock<mutex> lock{ connection._sendMutex };
-                        (void)sendFrameLocked( handle, connection, WebSocketFrameKind::Close, frame._pPayload, frame._payloadSize );
-                        connection._mode = ConnectionMode::Rejected; // Close 뒤의 프레임(RFC 6455 5.5.1 은 보내지 않는다)은 위로 올리지 않는다
-                    }
-                    _pInner->close( handle, StreamCloseMode::Graceful );
+                    replyCloseAndClose( handle, connection, frame._pPayload, frame._payloadSize );
                     return;
                 }
                 case WebSocketFrameKind::Text: // 이 관은 이진만 쓴다 — 텍스트는 프로토콜 오류다
                 {
-                    {
-                        ScopedLock<mutex> lock{ connection._sendMutex };
-                        const uint8       arrCode[] = { static_cast<uint8>( WebSocketProtocol::kCloseCodeProtocol >> 8 ), static_cast<uint8>( WebSocketProtocol::kCloseCodeProtocol & 0xFFu ) };
-                        (void)sendFrameLocked( handle, connection, WebSocketFrameKind::Close, arrCode, static_cast<int32>( sizeof( arrCode ) ) );
-                        connection._mode = ConnectionMode::Rejected;
-                    }
-                    _pInner->close( handle, StreamCloseMode::Graceful );
+                    uint8 arrCode[sizeof( uint16 )]{};
+                    ByteOrderCodec::writeUint16<ByteOrder::Big>( arrCode, WebSocketProtocol::kCloseCodeProtocol );
+                    replyCloseAndClose( handle, connection, arrCode, static_cast<int32>( sizeof( arrCode ) ) );
                     return;
                 }
             }

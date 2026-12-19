@@ -9,6 +9,7 @@
 #include "Core/Base/SourceLocation.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/IntrusiveList.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Registry/ModuleObjectRegistrar.h"
@@ -187,11 +188,10 @@ namespace sw
         static void endRegistration( const StaticRegistrarSite* pPrevious );
 
     private:
-        const void*                  _pItem; ///< 올린 항목의 주소(함수 포인터 항목이면 nullptr — 찾지 않는다)
-        SourceLocation               _site;
-        mutable StaticRegistrarSite* _pPrevious; ///< 사슬 이웃 — 정적 `const` 등록자도 이웃이 오르내릴 때 고친다
-        mutable StaticRegistrarSite* _pNext;
-        ModuleObjectAttachTiming     _attachTiming; ///< 만들 때 모듈 이미지를 올리는 중이었는가
+        const void*                                    _pItem; ///< 올린 항목의 주소(함수 포인터 항목이면 nullptr — 찾지 않는다)
+        SourceLocation                                 _site;
+        mutable IntrusiveListLink<StaticRegistrarSite> _link{ this }; ///< 사슬 자리 — 정적 `const` 등록자도 이웃이 오르내릴 때 고친다
+        ModuleObjectAttachTiming                       _attachTiming; ///< 만들 때 모듈 이미지를 올리는 중이었는가
     };
 
     /**

@@ -111,6 +111,13 @@ namespace sw
          * @details 막는 호출이다(논블로킹 connect + 쓰기 가능 기다림 + `SO_ERROR`). 개발 도구의 짧은 요청(`PlainHTTPClient`)용이고, 서버 · 게임 연결은 스트림 전송(`IStreamTransport`)을 쓴다.
          */
         static uint64 connectTCPSocket( const NetAddress& to, int32 timeoutMilli );
+        /**
+         * @brief 자식 프로세스에 물려주지 않는 TCP 소켓을 엽니다(Windows 는 겹친 I/O 깃발도 함께 — IOCP 전송이 쓴다). 실패하면 `kInvalidSocket` 입니다.
+         * @details 막는 모드 그대로다. 소켓 라이브러리(`initialize`)는 부르는 쪽이 먼저 연다.
+         */
+        static uint64 openStreamSocket( NetAddressFamily family );
+        /** @brief IPv6 소켓을 이중 스택으로 둡니다(`IPV6_V6ONLY` 끔 — IPv4 상대도 받는다). 실패하면 false 이고, 부르는 쪽은 IPv4 로 대신 열지 않고 멈춘다. */
+        [[nodiscard]] static bool setDualStack( uint64 socketHandle );
         /** @brief `sendStream` 의 오류 반환값입니다. */
         static constexpr int32 kStreamSendFailed = -1;
         /** @brief 이은 TCP 소켓에 보냅니다. 보낸 바이트 수, 지금 못 보내면 0, 오류면 `kStreamSendFailed` 입니다. */

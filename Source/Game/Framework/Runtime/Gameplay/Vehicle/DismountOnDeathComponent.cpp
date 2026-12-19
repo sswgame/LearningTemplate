@@ -63,7 +63,7 @@ namespace sw
         if ( _bFallen == SW_FALSE || getOwner() == nullptr )
             return;
         _bFallen = SW_FALSE;
-        if ( SocketBindingComponent* const pBinding = getOwner()->getComponent<SocketBindingComponent>() )
+        if ( SocketBindingComponent* const pBinding = findSiblingComponent<SocketBindingComponent>() )
             pBinding->endPhysics();
         _movementSuspension.reset();
     }

@@ -578,7 +578,7 @@ namespace sw
         for ( const pair<uint64, const SplineRoadComponent*>& ordered : listOrdered )
         {
             const SplineRoadComponent& road    = *ordered.second;
-            const SplineComponent*     pSpline = road.getOwner()->getComponent<SplineComponent>();
+            const SplineComponent*     pSpline = road.findSiblingComponent<SplineComponent>();
             TerrainHeightLayer         layer;
             if ( pSpline == nullptr || buildTerrainLayer( pSpline->getWorldPath(), road.getShape(), road.getTerrainFalloff(), heightfield, layer ) == false )
             {

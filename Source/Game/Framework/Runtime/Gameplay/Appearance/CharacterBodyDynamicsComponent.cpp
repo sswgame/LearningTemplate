@@ -301,7 +301,7 @@ namespace sw
         const float32 emotion            = pupil._emotionCurve.empty() ? 0.0f : computeTriggerStrength( pupil._emotionCurve );
         const float32 target             = MathUtil::saturate( pupil.computeTargetSize( _eyeLuminance ) + emotion * pupil._emotionScale );
         _pupilSize                       = pupil.advance( _pupilSize, target, seconds );
-        SkeletalMeshComponent* pBody     = getOwner()->getComponent<SkeletalMeshComponent>();
+        SkeletalMeshComponent* pBody     = findSiblingComponent<SkeletalMeshComponent>();
         MaterialInstance*      pInstance = pBody != nullptr ? CharacterSurfaceBinding::acquireInstance( *pBody ) : nullptr;
         if ( pInstance != nullptr )
             pInstance->setScalarParameter( pupil._parameter, _pupilSize ); // 눈 셰이딩 기능(머티리얼 작업)이 같은 이름을 읽는다

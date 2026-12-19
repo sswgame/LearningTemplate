@@ -85,7 +85,7 @@ namespace sw
             {
                 static constexpr ValueNumberFn kArrValueNumber[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickValueNumber<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).isStateNumber()>(),
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 };
                 return builtinIndex < ReflectBuiltinIndex::kCount ? kArrValueNumber[static_cast<size_t>( builtinIndex )] : nullptr;
@@ -172,8 +172,8 @@ namespace sw
             static bool isCarried( const PropertyInfo& prop, const bool bStateRoleOnly )
             {
                 if ( bStateRoleOnly )
-                    return prop._metadata->_bRuntimeState == SW_TRUE;
-                return prop._metadata->_bTransient == SW_FALSE;
+                    return prop._metadata->hasFlag( PropertyMetadataFlag::kRuntimeState );
+                return prop._metadata->hasFlag( PropertyMetadataFlag::kTransient ) == false;
             }
 
             /** @brief 실을 수 없는 칸 하나입니다. @p pContext 가 있으면 오류로 적고(검증기 `validateStateLayout`), 없으면 멈춥니다(실제 저장 · 읽기). */
@@ -212,7 +212,7 @@ namespace sw
                         inoutCanonical += ';';
                         continue;
                     }
-                    const hashed_string& leafType = pSequence != nullptr ? prop._elementTypeName : prop._typeName;
+                    const hashed_string& leafType = pSequence != nullptr ? prop._container._elementTypeName : prop._typeName;
                     if ( pSequence != nullptr )
                         inoutCanonical += pSequence->isFixedSize() ? "[fixed " : "[";
                     if ( prop._bIsBitField == SW_TRUE )
@@ -268,7 +268,7 @@ namespace sw
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... )                                     \
     static_assert( sizeof( CppType ) > 0 && StateIO::findStateValue<CppType>() == nullptr, \
                    "ReflectBuiltins.xxx 의 내장 줄 '" #Canon "' 형식에 상태 코덱이 있다 - 생성 코드가 묶지 않으니 표 밖의 종류별 형식으로 감싸 그 형식에 코덱을 둔다" );
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 
     const TypeInfo& StateIO::requireReflectedType( const hashed_string& fqn )

@@ -559,7 +559,7 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowReportsAllocationsFromOtherThreads )
 
     void* const      pForeign = reinterpret_cast<void*>( 0x10000 );
     AllocationRecord foreignBlock;
-    thread           worker( ThreadTestAccess::getKey(), [&profiler, pForeign, &foreignBlock]()
+    thread           worker( ThreadTestAccess::getKey(), "TestWorker", [&profiler, pForeign, &foreignBlock]()
               {
         foreignBlock = profiler.recordAllocation( pForeign, 512, MemoryTag::Physics );
     } );
@@ -706,7 +706,7 @@ SW_TEST_CASE( MemoryProfilerTest, TagsFollowTheBlockAcrossThreads )
     vector<void*> listBlock( kBlockCount, nullptr );
     void**        ppBlock = listBlock.data();
     void*         pExplicit{ nullptr };
-    thread        worker( ThreadTestAccess::getKey(), [ppBlock, &pExplicit]()
+    thread        worker( ThreadTestAccess::getKey(), "TestWorker", [ppBlock, &pExplicit]()
            {
         const ScopedMemoryTag uiScope{ MemoryTag::UI };
         for ( uint32 index = 0; index < kBlockCount; ++index )

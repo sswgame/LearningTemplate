@@ -51,12 +51,12 @@ namespace sw
                 {
                     const PropertyInfo& prop                   = field._property;
                     const bool          bContainer             = prop._bIsContainer == SW_TRUE;
-                    const bool          bOwnedPointerContainer = bContainer && ValueSerializer::isOwnedPointerElementType( prop._elementTypeName );
+                    const bool          bOwnedPointerContainer = bContainer && ValueSerializer::isOwnedPointerElementType( prop._container._elementTypeName );
                     if ( prop._metadata->isAuthored() == false || bOwnedPointerContainer )
                         return ReflectVisitFlow::SkipChildren;
                     const uint64 path = Hasher{}.add( field._depth ).add( field._owner._fullyQualifiedName.getHash() ).add( prop.getNameHash() ).finish();
                     // 처리기가 없는 구조체 값은 안쪽 칸이 값이다. 구조체 원소의 시퀀스는 개수를 접고 안쪽 칸으로 내려간다.
-                    const bool                       bStructValue = ValueSerializer::findNestedObjectType( bContainer ? prop._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), context ) != nullptr;
+                    const bool                       bStructValue = ValueSerializer::findNestedObjectType( bContainer ? prop._container._elementTypeName : prop._typeName, bContainer ? prop.findElementBinding() : prop.findValueBinding(), context ) != nullptr;
                     const ISequenceContainerWrapper* pSequence    = prop.findFlatSequence();
                     const bool                       bPlainField  = bContainer == false && prop._bIsBitField == SW_FALSE;
                     if ( bStructValue && bPlainField )
@@ -160,7 +160,7 @@ namespace sw
             for ( const PropertyInfo& property : pType->_listProperty )
             {
                 const PropertyMetadata& metadata   = *property._metadata;
-                const uint32            mergeFlags = ( metadata._bRequired == SW_TRUE ? 1u : 0u ) | ( metadata._bInheritKey == SW_TRUE ? 2u : 0u ) | ( metadata._bAssetPath == SW_TRUE ? 4u : 0u );
+                const uint32            mergeFlags = ( metadata.hasFlag( PropertyMetadataFlag::kRequired ) ? 1u : 0u ) | ( metadata.hasFlag( PropertyMetadataFlag::kInheritKey ) ? 2u : 0u ) | ( metadata.hasFlag( PropertyMetadataFlag::kAssetPath ) ? 4u : 0u );
                 textBuilder.appendFormat( "|%#:%#:%#:%#", property._name.view(), mergeFlags, metadata._assetType, metadata._defaultValue );
                 for ( const hashed_string& alias : property._listAlias )
                 {

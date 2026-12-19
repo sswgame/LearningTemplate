@@ -143,7 +143,7 @@ SW_TEST_CASE( CacheStatsTest, ConcurrentRecordsAreAllCounted )
     sw::vector<sw::thread> listThread;
     for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
     {
-        listThread.emplace_back( ThreadTestAccess::getKey(), [handle]()
+        listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [handle]()
         {
             for ( uint32 index = 0; index < kRecordCount; ++index )
             {

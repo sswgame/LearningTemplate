@@ -184,7 +184,7 @@ SW_TEST_CASE_F( CrashReportTest, ContextStoreKeepsEveryKeyWhenTwoThreadsWrite )
     };
 
     uint32 mixedPairCount = 0;
-    thread writer( ThreadTestAccess::getKey(), [&writeKeys]() { writeKeys( 0 ); } );
+    thread writer( ThreadTestAccess::getKey(), "TestWorker", [&writeKeys]() { writeKeys( 0 ); } );
     writeKeys( 1 );
     writer.join();
 

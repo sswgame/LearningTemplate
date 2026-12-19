@@ -281,7 +281,7 @@ namespace
         }
         if ( prop._bIsContainer == SW_TRUE )
         {
-            const ISequenceContainerWrapper* pSequence = prop._containerWrapper != nullptr ? prop._containerWrapper->asSequence() : nullptr;
+            const ISequenceContainerWrapper* pSequence = prop._container._wrapper != nullptr ? prop._container._wrapper->asSequence() : nullptr;
             if ( pSequence == nullptr )
                 return false;
             if ( pSequence->isFixedSize() == false )
@@ -290,7 +290,7 @@ namespace
                 return true;
             }
             // 고정 배열(C 배열 · std::array)은 원소 수가 그대로라 늘려도 해시가 같다. 해시는 원소마다 접으므로 첫 원소를 바꾼다.
-            return pSequence->getSize( pValue ) > 0 && changeLeafValue( registry, prop, prop._elementTypeName, pSequence->getElement( pValue, 0 ) );
+            return pSequence->getSize( pValue ) > 0 && changeLeafValue( registry, prop, prop._container._elementTypeName, pSequence->getElement( pValue, 0 ) );
         }
         return changeLeafValue( registry, prop, typeName, pValue );
     }
@@ -387,7 +387,7 @@ namespace
             // 상태가 싣는 안쪽 칸(Transient 가 아닌 칸) 가운데 바꿀 수 있는 첫 칸이다. 첫 칸이 바꿀 수 없는 형식이어도 구조체는 바뀐다.
             for ( const PropertyInfo& inner : pType->getPropertiesWithBase() )
             {
-                if ( inner._metadata->_bTransient == SW_FALSE && changeStateValue( registry, inner, pValue, inner._typeName, inner.getRawPointer( pValue ) ) )
+                if ( inner._metadata->hasFlag( PropertyMetadataFlag::kTransient ) == false && changeStateValue( registry, inner, pValue, inner._typeName, inner.getRawPointer( pValue ) ) )
                     return true;
             }
             return false;
@@ -441,12 +441,12 @@ SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
     SW_REQUIRE_NOT_NULL( pComponent );
     registry.forEachType( [&]( const TypeInfo& type )
     {
-        const bool bAddableComponent = type._bAbstract != SW_TRUE && type.isDerivedFrom( pComponent ) && type._addComponent != nullptr;
+        const bool bAddableComponent = type.hasFlag( TypeDescFlag::kAbstract ) == false && type.isDerivedFrom( pComponent ) && type._addComponent != nullptr;
         if ( bAddableComponent == false )
             return;
         for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
         {
-            if ( prop._metadata->_bRuntimeState == SW_TRUE )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRuntimeState ) )
             {
                 listStateType.push_back( type._fullyQualifiedName );
                 return;
@@ -460,7 +460,7 @@ SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
         const TypeInfo& type = *registry.findType( typeName );
         for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
         {
-            if ( prop._metadata->_bRuntimeState == SW_FALSE )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRuntimeState ) == false )
                 continue;
             GameObjectManager manager;
             GameObject*       pObject   = manager.createGameObject( hashed_string( "StateHashProbe" ) );
@@ -562,7 +562,7 @@ SW_TEST_CASE( StateHashTest, EveryStateRowCanBeChanged )
 {
     const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) SW_EXPECT_TRUE_MSG( ( canChangeStateRow<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::State )>( registry, ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinIndex::k##Canon ) ) ), #Canon );
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 }
 

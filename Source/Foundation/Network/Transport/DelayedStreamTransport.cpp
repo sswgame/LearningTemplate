@@ -3,7 +3,6 @@
 #include "Foundation/Network/Transport/DelayedStreamTransport.h"
 
 #include "Core/Base/Constants.h"
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Time/IClock.h"
 
@@ -47,7 +46,7 @@ namespace sw
             _maxQueuedBytes = settings._maxQueuedSendBytes;
         }
         if ( _bManualPoll == SW_FALSE )
-            _timerThread = sw::thread( FoundationThreadAccess::getKey(), &DelayedStreamTransport::runTimer, this );
+            _timerThread = sw::thread( FoundationThreadAccess::getKey(), "DelayedStream", &DelayedStreamTransport::runTimer, this );
         return true;
     }
 
@@ -131,7 +130,6 @@ namespace sw
 
     void DelayedStreamTransport::runTimer()
     {
-        ThreadName::setCurrentThreadName( "DelayedStream" );
         while ( _stop.isStopRequested() == false )
         {
             (void)flushDue();

@@ -72,7 +72,7 @@ namespace sw
                     void* const         pPropPointer = field._pValue;
                     if ( pPropPointer == nullptr )
                         return ReflectVisitFlow::Continue;
-                    const NestedContainerInfo shape = prop.getContainerShape();
+                    const NestedContainerInfo& shape = prop._container;
                     if ( shape._wrapper != nullptr )
                     {
                         if ( bConstruct )

@@ -1,5 +1,5 @@
 {
-    "_name": "chat_and_match",
+    "_load": { "_clients": 1000, "_rampUp": 20, "_duration": 180 },
     "_seed": 1,
     "_region": "kr",
     "_pacing": "closed",

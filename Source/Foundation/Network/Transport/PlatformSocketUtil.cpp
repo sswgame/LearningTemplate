@@ -142,13 +142,7 @@ namespace sw
             }
         }
 #endif
-        bool bOk = true;
-        if ( family == NetAddressFamily::Ipv6 )
-        {
-            // 이중 스택 — `::` 에 묶은 소켓이 IPv4 상대도 받는다(언리얼 · 유니티 Transport 의 기본과 같다). Windows 기본값은 켜짐이라 명시해 끈다.
-            const int32 v6Only = 0;
-            bOk                = setsockopt( native, IPPROTO_IPV6, IPV6_V6ONLY, reinterpret_cast<const utf8*>( &v6Only ), sizeof( v6Only ) ) == 0;
-        }
+        bool                      bOk         = family != NetAddressFamily::Ipv6 || setDualStack( static_cast<uint64>( native ) );
         const NetAddress          bindAddress = family == NetAddressFamily::Ipv6 ? ( bLoopbackOnly ? NetAddress::makeIpv6Loopback( port ) : NetAddress::makeIpv6AnyInterface( port ) )
                                                                                  : ( bLoopbackOnly ? NetAddress::makeLoopback( port ) : NetAddress::makeAnyInterface( port ) );
         const NativeSocketAddress local       = NativeSocketAddress::toNative( bindAddress );
@@ -333,6 +327,19 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
+    }
+
+    uint64 PlatformSocketUtil::openStreamSocket( NetAddressFamily family )
+    {
+        const PlatformSocketUtilInternal::NativeSocket native = PlatformSocketUtilInternal::openNonInherited( family, SOCK_STREAM, IPPROTO_TCP );
+        return native == PlatformSocketUtilInternal::kNativeInvalid ? kInvalidSocket : static_cast<uint64>( native );
+    }
+
+    bool PlatformSocketUtil::setDualStack( uint64 socketHandle )
+    {
+        // `::` 에 묶은 소켓이 IPv4 상대도 받는다(언리얼 · 유니티 Transport 의 기본과 같다). Windows 기본값은 켜짐이라 명시해 끈다.
+        const int32 v6Only = 0;
+        return setsockopt( PlatformSocketUtilInternal::toNative( socketHandle ), IPPROTO_IPV6, IPV6_V6ONLY, reinterpret_cast<const utf8*>( &v6Only ), sizeof( v6Only ) ) == 0;
     }
 
     bool PlatformSocketUtil::waitReadable( uint64 socketHandle, int32 timeoutMilli )

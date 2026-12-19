@@ -208,7 +208,7 @@ SW_TEST_CASE( RingBufferTest, ProducerConsumerThreadsKeepSequence )
     constexpr uint32                   kTotalSample = 1u << 18;
     constexpr uint32                   kChunk       = 96; // 용량(256)의 약수가 아니라 묶음이 끝에서 갈린다
     RingBufferTestInternal::SampleRing ring( 256 );
-    sw::thread                         producer( ThreadTestAccess::getKey(), &RingBufferTestInternal::produceSequence, &ring, kTotalSample, kChunk );
+    sw::thread                         producer( ThreadTestAccess::getKey(), "TestWorker", &RingBufferTestInternal::produceSequence, &ring, kTotalSample, kChunk );
 
     vector<float32> listOut( 64 );
     uint32          received = 0;

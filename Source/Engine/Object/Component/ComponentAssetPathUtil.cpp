@@ -15,7 +15,7 @@
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
-#include "Foundation/Reflection/ReflectValueBinding.h"
+#include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -43,48 +43,40 @@ namespace sw
                 return nullopt;
             }
 
-            /** @brief 값 하나(@p pValue, 형식 @p typeName · @p facts)를 돈다 — 경로 칸(@p bAssetPath)이면 그 값, 아니면 구조체 안으로 내려간다. */
-            static void visitValue( void* pValue, const hashed_string& typeName, const ReflectValueFacts& facts, bool bAssetPath, const PropertyInfo& topProperty, const AssetPathVisitor& visit )
+            /** @brief 경로 칸의 값 하나(@p pValue, 형식 @p typeName)가 에셋 경로 형식이면 알린다. */
+            static void visitPathValue( void* pValue, const hashed_string& typeName, const PropertyInfo& topProperty, const AssetPathVisitor& visit )
             {
-                if ( pValue == nullptr )
-                    return;
-                if ( bAssetPath )
-                {
-                    const optional<AssetPathValueKind> kind = findValueKind( typeName );
-                    if ( kind.has_value() )
-                        visit( AssetPathValue{ pValue, *kind, &topProperty } );
-                    return;
-                }
-                const TypeInfo* const pNested = facts.findStructType();
-                if ( pNested != nullptr )
-                    visitObject( *pNested, pValue, &topProperty, visit );
+                const optional<AssetPathValueKind> kind = pValue != nullptr ? findValueKind( typeName ) : nullopt;
+                if ( kind.has_value() )
+                    visit( AssetPathValue{ pValue, *kind, &topProperty } );
             }
 
-            /** @brief @p type 인스턴스 @p pInstance 의 칸마다 돈다. @p pTopProperty 가 nullptr 이면 이 인스턴스가 컴포넌트다(칸 자신이 맨 위 칸). */
-            static void visitObject( const TypeInfo& type, void* pInstance, const PropertyInfo* pTopProperty, const AssetPathVisitor& visit )
+            /**
+             * @brief 칸 하나를 봅니다(값 순회는 `ReflectPropertyVisitor`, 기반 칸 · 구조체 값 · 구조체 원소까지). 경로 칸이면 그 값(시퀀스면 원소마다)을 알리고 내려가지 않는다.
+             * @param inoutTopProperty 지금 칸이 든 맨 위 칸이다 — 깊이 0 칸에서 정하고 안쪽 칸이 물려받는다
+             */
+            static ReflectVisitFlow visitField( const ReflectVisitField& field, const PropertyInfo*& inoutTopProperty, const AssetPathVisitor& visit )
             {
-                const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>(); // 필수 서비스: 리플렉션 컴포넌트가 있으면 레지스트리가 있다
-                type.forEachProperty( [pInstance, pTopProperty, &visit, &registry]( const PropertyInfo& prop )
+                const PropertyInfo& prop = field._property;
+                if ( field._depth == 0 )
+                    inoutTopProperty = &prop;
+                if ( field._pValue == nullptr || prop.hasValueAccessor() )
+                    return ReflectVisitFlow::SkipChildren;                                                                             // 비트필드는 경로가 아니고, 접근자 칸은 값이 객체 밖이라 주소로 고칠 수 없다
+                const ISequenceContainerWrapper* const pSequence = prop._bIsContainer == SW_TRUE ? prop.findStateSequence() : nullptr; // 원소를 제자리에서 쓰는 평평한 시퀀스만 — 경로를 주소로 고친다
+                if ( prop._bIsContainer == SW_TRUE && pSequence == nullptr )
+                    return ReflectVisitFlow::SkipChildren;
+                if ( prop._metadata->hasFlag( PropertyMetadataFlag::kAssetPath ) == false )
+                    return ReflectVisitFlow::Continue;
+                if ( pSequence == nullptr )
                 {
-                    if ( prop._bIsBitField == SW_TRUE || prop.hasValueAccessor() )
-                        return; // 비트필드는 경로가 아니고, 접근자 칸은 값이 객체 밖이라 주소로 고칠 수 없다
-                    const PropertyInfo& topProperty = pTopProperty != nullptr ? *pTopProperty : prop;
-                    const bool          bAssetPath  = prop._metadata->_bAssetPath == SW_TRUE;
-                    void* const         pValue      = prop.getValuePointer<void>( pInstance );
-                    if ( prop._bIsContainer == SW_FALSE )
-                    {
-                        visitValue( pValue, prop._typeName, prop.resolveValueFacts( registry ), bAssetPath, topProperty, visit );
-                        return;
-                    }
-                    const ISequenceContainerWrapper* const pSequence = prop.findStateSequence(); // 원소를 제자리에서 쓰는 평평한 시퀀스만 — 경로를 주소로 고친다
-                    if ( pSequence == nullptr || pValue == nullptr )
-                        return;
-                    const ReflectValueFacts elementFacts = prop.resolveElementFacts( registry ); // 칸마다 한 번
-                    for ( size_t index = 0; index < pSequence->getSize( pValue ); ++index )
-                    {
-                        visitValue( pSequence->getElement( pValue, index ), prop._elementTypeName, elementFacts, bAssetPath, topProperty, visit );
-                    }
-                }, true ); // 상속 칸도 — 기반 타입의 경로 칸이 빠지지 않게
+                    visitPathValue( field._pValue, prop._typeName, *inoutTopProperty, visit );
+                    return ReflectVisitFlow::SkipChildren;
+                }
+                for ( size_t index = 0; index < pSequence->getSize( field._pValue ); ++index )
+                {
+                    visitPathValue( pSequence->getElement( field._pValue, index ), prop._container._elementTypeName, *inoutTopProperty, visit );
+                }
+                return ReflectVisitFlow::SkipChildren;
             }
         };
     } // namespace
@@ -128,6 +120,11 @@ namespace sw
 
     void ComponentAssetPathUtil::forEachAssetPath( const TypeInfo& type, void* pInstance, const AssetPathVisitor& visit )
     {
-        ComponentAssetPathUtilInternal::visitObject( type, pInstance, nullptr, visit );
+        ReflectVisitParams params;
+        params._bIntoValues = SW_TRUE;
+        const ReflectPropertyVisitor propertyVisitor{ engine::getSubsystem<TypeRegistry>(), params }; // 필수 서비스: 리플렉션 컴포넌트가 있으면 레지스트리가 있다
+        const PropertyInfo*          pTopProperty = nullptr;
+        (void)propertyVisitor.visitProperties( type, pInstance, [&pTopProperty, &visit]( const ReflectVisitField& field )
+        { return ComponentAssetPathUtilInternal::visitField( field, pTopProperty, visit ); } ); // 깊이 한도는 걷기가 로그를 남기고 멈춘다
     }
 } // namespace sw

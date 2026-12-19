@@ -37,7 +37,7 @@ SW_TEST_CASE( RenderDiagnosticsTest, OtherThreadsReadOnlyThePublishedCopy )
     SW_EXPECT_EQUAL( next, RenderDiagnostics::get()._fogDebugSlice );
 
     uint8  seenOnOtherThread = 0;
-    thread other( ThreadTestAccess::getKey(), [&seenOnOtherThread]()
+    thread other( ThreadTestAccess::getKey(), "TestWorker", [&seenOnOtherThread]()
     {
         seenOnOtherThread = RenderDiagnostics::get()._fogDebugSlice;
     } );

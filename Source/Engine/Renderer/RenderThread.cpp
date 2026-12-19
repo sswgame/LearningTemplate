@@ -3,7 +3,6 @@
 #include "Engine/Renderer/RenderThread.h"
 
 #include "Core/Concurrency/DiskIOForbiddenScope.h"
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
@@ -220,7 +219,7 @@ namespace sw
 
         _stop     = StopSource{};
         _bRunning = SW_TRUE;
-        _thread   = sw::thread( EngineThreadAccess::getKey(), &RenderThread::threadMain, this );
+        _thread   = sw::thread( EngineThreadAccess::getKey(), "RenderThread", &RenderThread::threadMain, this );
         // 다른 스레드가 장치 대기를 부르면 이 스레드가 받은 작업을 먼저 끝내게 한다(`IRHIDevice::waitIdle`).
         if ( pDevice != nullptr )
             pDevice->setRenderThreadFlush( &RenderThread::pollPacketsThunk, this, _thread.get_id() );
@@ -403,7 +402,6 @@ namespace sw
     void RenderThread::threadMain()
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        ThreadName::setCurrentThreadName( "RenderThread" );
         _bContextBound = false;
         _packetThread.attachToCurrentThread(); // 이 스레드가 패킷을 실행한다 — 다른 스레드가 패킷 실행 역할로 들어오면 Debug 가 단언한다
 

@@ -17,6 +17,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Reflection/ScopedTestModule.h"
+#include "Unit/Engine/Reflection/TypeRegistryTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestReflectionEnum )
 
@@ -121,33 +122,14 @@ SW_TEST_CASE( ReflectionEnumFlagTest, GeneratedOperatorsWithRegistryAndEnumUtil 
 }
 
 /**
- * @brief [ReflectionSchemaNamesTest] ContainerKind · FunctionNetRole 이름 변환과 파싱
+ * @brief [ReflectionSchemaNamesTest] ContainerKind · FunctionNetRole 이름 변환(소스 철자 읽기는 파서 빌드의 static_assert 가 본다, AnnotationLookup.cpp)
  */
 SW_TEST_CASE( ReflectionSchemaNamesTest, ContainerKindAndNetRoleNames )
 {
-    sw::ContainerKind parsedKind = sw::ContainerKind::None;
-    SW_EXPECT_TRUE( sw::tryParseContainerKind( "Sequence", parsedKind ) );
-    SW_EXPECT_TRUE( parsedKind == sw::ContainerKind::Sequence );
-    SW_EXPECT_TRUE( sw::tryParseContainerKind( "Map", parsedKind ) );
-    SW_EXPECT_TRUE( parsedKind == sw::ContainerKind::Map );
-    SW_EXPECT_FALSE( sw::tryParseContainerKind( "InvalidKind", parsedKind ) );
-
     SW_EXPECT_EQUAL( sw::string( "Sequence" ), sw::string( sw::toString( sw::ContainerKind::Sequence ) ) );
     SW_EXPECT_EQUAL( sw::string( "Map" ), sw::string( sw::toString( sw::ContainerKind::Map ) ) );
-    SW_EXPECT_EQUAL( sw::string( "sw::ContainerKind::Sequence" ), sw::string( sw::toCppExpr( sw::ContainerKind::Sequence ) ) );
-    SW_EXPECT_EQUAL( sw::string( "Vector" ), sw::string( sw::defaultContainerWrapperStem( sw::ContainerKind::Sequence ) ) );
-    SW_EXPECT_EQUAL( sw::string( "Map" ), sw::string( sw::defaultContainerWrapperStem( sw::ContainerKind::Map ) ) );
-
-    sw::FunctionNetRole parsedRole = sw::FunctionNetRole::Local;
-    SW_EXPECT_TRUE( sw::tryParseFunctionNetRole( "Server", parsedRole ) );
-    SW_EXPECT_TRUE( parsedRole == sw::FunctionNetRole::Server );
-    SW_EXPECT_TRUE( sw::tryParseFunctionNetRole( "Client", parsedRole ) );
-    SW_EXPECT_TRUE( parsedRole == sw::FunctionNetRole::Client );
-    SW_EXPECT_FALSE( sw::tryParseFunctionNetRole( "InvalidRole", parsedRole ) );
-
     SW_EXPECT_EQUAL( sw::string( "Server" ), sw::string( sw::toString( sw::FunctionNetRole::Server ) ) );
     SW_EXPECT_EQUAL( sw::string( "Client" ), sw::string( sw::toString( sw::FunctionNetRole::Client ) ) );
-    SW_EXPECT_EQUAL( sw::string( "sw::FunctionNetRole::Server" ), sw::string( sw::toCppExpr( sw::FunctionNetRole::Server ) ) );
 }
 
 /**
@@ -349,7 +331,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoAddressIsStableAndShared )
     SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "sw::CameraRole" ) ) == pRole );
 
     // 별칭은 같은 객체다 — 다시 등록되면 새 판이 서고(옛 판은 내용 그대로 남는다) 별칭도 새 판을 가리켜 늘어난 열거자를 본다.
-    registry.registerEnumAlias( "OldGrowthEnum0", "swtest::GrowthEnum0" );
+    TypeRegistryTestAccess::registerEnumAlias( registry, "OldGrowthEnum0", "swtest::GrowthEnum0" );
     const sw::EnumInfo* pGrowth = registry.findEnum( sw::hashed_string( "swtest::GrowthEnum0" ) );
     SW_REQUIRE_NOT_NULL( pGrowth );
     SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "OldGrowthEnum0" ) ) == pGrowth );
@@ -383,12 +365,12 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumAliasDoesNotOverwriteAnotherEnum )
     const sw::EnumInfo* pA = registry.findEnum( sw::hashed_string( "swtest::AliasEnumA" ) );
     SW_REQUIRE_NOT_NULL( pA );
 
-    registry.registerEnumAlias( "OldAliasEnum", "swtest::AliasEnumA" );
+    TypeRegistryTestAccess::registerEnumAlias( registry, "OldAliasEnum", "swtest::AliasEnumA" );
     SW_EXPECT_LOG( "Reflection.EnumAliasConflict" );
-    registry.registerEnumAlias( "OldAliasEnum", "swtest::AliasEnumB" );
+    TypeRegistryTestAccess::registerEnumAlias( registry, "OldAliasEnum", "swtest::AliasEnumB" );
     SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "OldAliasEnum" ) ) == pA );
 
-    registry.registerEnumAlias( "OldAliasEnum", "swtest::AliasEnumA" ); // 같은 열거형으로 다시 거는 것(핫 리로드)은 받는다
+    TypeRegistryTestAccess::registerEnumAlias( registry, "OldAliasEnum", "swtest::AliasEnumA" ); // 같은 열거형으로 다시 거는 것(핫 리로드)은 받는다
     SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "OldAliasEnum" ) ) == pA );
 }
 

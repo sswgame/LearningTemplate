@@ -446,7 +446,7 @@ namespace sw
         { return string_view{ pLeft->getOwner()->getName().c_str() } < string_view{ pRight->getOwner()->getName().c_str() }; } );
         for ( const InterpToMovementComponent* pMover : listMover )
         {
-            const RigidBodyComponent* pBody     = pMover->getOwner()->getComponent<RigidBodyComponent>();
+            const RigidBodyComponent* pBody     = pMover->findSiblingComponent<RigidBodyComponent>();
             const bool                bHasShape = pBody != nullptr && pBody->getShapes().empty() == false;
             if ( bHasShape == false || pBody->getShapes().front()._type != PhysicsShapeType3D::Box )
                 continue; // 상자가 아닌 장치는 디딜 윗면이 없다

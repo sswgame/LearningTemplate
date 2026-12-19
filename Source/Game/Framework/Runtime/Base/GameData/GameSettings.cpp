@@ -135,9 +135,9 @@ namespace sw
                     const utf8* const pItemText = item.getText() != nullptr ? item.getText() : "";
                     pSequence->addElementDefault( pList );
                     void* const pElement = pSequence->getElement( pList, pSequence->getSize( pList ) - 1 );
-                    if ( ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, pFound->_elementTypeName, pItemText, context ) == false )
+                    if ( ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, pFound->_container._elementTypeName, pItemText, context ) == false )
                     {
-                        issues.addError( "GameSettings.GameSettingsCannotRead", "<%#><item>%#</item></%#> cannot be read as %#", pName, pItemText, pName, pFound->_elementTypeName.c_str() );
+                        issues.addError( "GameSettings.GameSettingsCannotRead", "<%#><item>%#</item></%#> cannot be read as %#", pName, pItemText, pName, pFound->_container._elementTypeName.c_str() );
                         bOk = false;
                     }
                 }

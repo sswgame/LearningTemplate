@@ -77,7 +77,7 @@ namespace sw
     /**
      * @class LoadBotArrivalSchedule
      * @brief 도착률 실행기(`constant_arrival_rate`)의 도착 시각표입니다. 0 에 첫 도착, 그 뒤 `1 / 속도` 초마다 하나, 길이 안에서만 — 서버 속도와 무관하다(열린 모델).
-     * @details k6 `constant-arrival-rate` 의 `rate` · `duration` 과 같다. 실행기가 틱마다 `computeDueCount` 만큼 봇을 띄우고, 풀(`<Load clients>`)이 모자라면 그 도착을 버린 수로 센다.
+     * @details k6 `constant-arrival-rate` 의 `rate` · `duration` 과 같다. 실행기가 틱마다 `computeDueCount` 만큼 봇을 띄우고, 풀(`_load._clients`)이 모자라면 그 도착을 버린 수로 센다.
      *          받는 값은 실행 시작부터 지난 길이다(가짜 시계 테스트가 같은 값을 준다).
      */
     class LoadBotArrivalSchedule

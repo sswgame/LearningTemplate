@@ -191,7 +191,7 @@ SW_TEST_CASE( AssetRefTest, ParserMarksTheFieldAsAPath )
 {
     const PropertyInfo& prop = XTestUtil::getReference();
     SW_EXPECT_TRUE( prop._typeName == hashed_string( AssetRefBase::kTypeName ) );
-    SW_EXPECT_TRUE( prop._metadata->_bAssetPath != SW_FALSE );
+    SW_EXPECT_TRUE( prop._metadata->hasFlag( PropertyMetadataFlag::kAssetPath ) );
     SW_EXPECT_EQUAL( prop._metadata->_assetType, string( "AssetRefSampleTarget" ) );
 }
 

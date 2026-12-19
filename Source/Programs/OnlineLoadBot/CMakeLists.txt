@@ -4,28 +4,24 @@
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# 1) 기대는 키트 — 온라인 클라이언트 키트 모두와 같은 기능의 서버 키트(한 프로세스 서버 조립 `LoadBotLocalServer`). 하나라도 꺼져 있으면 짓지 않는다.
+# 1) 기대는 키트 — 온라인 · 저장 키트(`Kits/Feature/Online` · `Kits/Feature/Storage`)의 Runtime · Server 모듈 전부(한 프로세스 서버 조립 `LoadBotLocalServer`). 하나라도 꺼져 있으면 짓지 않는다.
+#    목록은 그 폴더의 매니페스트(`<모듈>.module.json`)에서 낸다 — 새 온라인 키트가 손 목록에서 빠져 그 단위 테스트가 어느 실행에도 등록되지 않는 일이 없다.
+#    시나리오가 쓰지 않는 키트(관리)도 싣는다 — 봇이 온라인 키트 단위 테스트의 호스트다(`UnitTests.OnlineKits`). 싣기만 하고 켜는 것은 설정 파일의 `_mapKit` 이다.
+#    Client 모듈(`Game_Client_*`)과 Editor 플러그인은 봇이 싣지 않는다.
 # ------------------------------------------------------------------------------
-set(load_bot_kit
-	# 서버 키트의 공통 기반(서버 전용 코어) — 모듈을 이 순서로 올리므로 서버 키트보다 앞이다
-	Game_Server_OnlineCore
-	Game_Account Game_Server_Account
-	Game_Chat Game_Server_Chat
-	Game_Leaderboard Game_Server_Leaderboard
-	Game_LiveOps Game_Server_LiveOps
-	Game_Matchmaking Game_Server_Matchmaking
-	Game_ServerDirectory Game_Server_ServerDirectory
-	Game_Social Game_Server_Social
-	# 원장 경로 키트(경제 · 우편 · 거래 — 봇 시나리오의 구매 · 영수증 · 우편 · 거래)와 시나리오가 쓰지 않는 키트(관리)도 싣는다 — 봇이 온라인 키트 단위 테스트의 호스트다
-	# (`UnitTests.OnlineKits`). 싣기만 하고 켜는 것은 설정 파일의 `_mapKit` 이다.
-	Game_Economy Game_Server_Economy
-	Game_Mailbox Game_Server_Mailbox
-	Game_Trade Game_Server_Trade
-	Game_Admin Game_Server_Admin
-	# 저장 드라이버 — 설정이 `postgres` · `sqlite` · `resp` 를 고르는 길과 그 테스트. 예전에는 봇도 게임도 싣지 않아 이 두 키트의 테스트가 어느 실행에도 등록되지 않았다.
-	Game_SQLStore Game_Server_SQLStore
-	Game_Server_CacheStore
+file(GLOB load_bot_manifest_list CONFIGURE_DEPENDS
+	"${CMAKE_SOURCE_DIR}/Source/Game/Framework/Kits/Feature/Online/*/Runtime/*.module.json"
+	"${CMAKE_SOURCE_DIR}/Source/Game/Framework/Kits/Feature/Online/*/Server/*.module.json"
+	"${CMAKE_SOURCE_DIR}/Source/Game/Framework/Kits/Feature/Storage/*/Runtime/*.module.json"
+	"${CMAKE_SOURCE_DIR}/Source/Game/Framework/Kits/Feature/Storage/*/Server/*.module.json"
 )
+set(load_bot_kit)
+foreach(manifest IN LISTS load_bot_manifest_list)
+	get_filename_component(manifest_name "${manifest}" NAME)
+	string(REGEX REPLACE "\\.module\\.json$" "" kit "${manifest_name}")
+	list(APPEND load_bot_kit "${kit}")
+endforeach()
+# 목록 순서는 뜻이 없다 — 올리는 순서는 모듈 카탈로그가 매니페스트 의존으로 위상 정렬한다(`ModuleCatalog::addProgramModule` · `sortLoadOrder`).
 foreach(kit IN LISTS load_bot_kit)
 	if(NOT TARGET ${kit})
 		message(STATUS "[OnlineLoadBot] ${kit} is not built in this configuration - skipping the load bot.")
@@ -49,7 +45,6 @@ target_link_libraries(OnlineLoadBotCore
 	PRIVATE
 		sw_public_source_includes # "Programs/OnlineLoadBot/..." 는 Source/ 기준 전체 경로다
 		Engine
-		EngineDev # 부하 선언을 시나리오 형식(`Dev/Engine/Automation/AutomationScenario.h`)으로 읽는다
 		GameFramework
 		${load_bot_kit}
 		sw_global_options

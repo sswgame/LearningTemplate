@@ -211,7 +211,7 @@ SW_TEST_CASE( AssetLoadTableTest, ReloadWhileWorkerReads )
     sw::atomic<bool>                    bStop{ false };
     sw::atomic<int32>                   changedCount{ 0 };
     sw::atomic<int32>                   backwardCount{ 0 };
-    sw::thread                          reader{ sw::ThreadTestAccess::getKey(), [&]
+    sw::thread                          reader{ sw::ThreadTestAccess::getKey(), "TestWorker", [&]
     {
         int32 lastRefGeneration = 0;
         while ( bStop.load( std::memory_order_acquire ) == false )

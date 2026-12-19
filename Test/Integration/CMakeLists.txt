@@ -140,7 +140,6 @@ if(TARGET OnlineLoadBot)
 	sw_add_test(OnlineLoadBot.localServer LABEL nogpu TIMEOUT 120
 		COMMAND $<TARGET_FILE:OnlineLoadBot>
 			--scenario=${load_bot_dir}/Scenarios/smoke.json
-			--load=${load_bot_dir}/Scenarios/smoke.load.xml
 			--local-server=0
 			--online-config=${load_bot_dir}/LoadBot.online.json
 			--light-hash
@@ -149,7 +148,7 @@ if(TARGET OnlineLoadBot)
 
 	# 대상 인자의 짝 규칙 — 전용 서버에 붙는 길(`--server` · `--tls` · `--game`)과 외부 저장소(`--store-config` — PostgreSQL · RESP)는 띄울 서버 · 서비스가 있어야 해
 	# 여기서 돌지 않는다(`Net.*` 항목 몫 — Test/Integration/Net). 대신 그 인자를 읽고 맞지 않는 짝을 거절하는지 본다(종료 코드가 아니라 거절 글로 판정한다).
-	set(load_bot_base_argument --scenario=${load_bot_dir}/Scenarios/smoke.json --load=${load_bot_dir}/Scenarios/smoke.load.xml -unattended)
+	set(load_bot_base_argument --scenario=${load_bot_dir}/Scenarios/smoke.json -unattended)
 	sw_add_test(OnlineLoadBot.RejectsTwoTargets LABEL nogpu TIMEOUT 60
 		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --server=127.0.0.1:1 --local-server=0
 		PROPERTIES PASS_REGULAR_EXPRESSION "exactly one of --server")
@@ -242,7 +241,6 @@ if(TARGET ReflectionParser)
 				"-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/ReflectionParser/${parser_fixture_name}"
 				"-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
 				"-DGENERATED_DIR=${CMAKE_BINARY_DIR}/generated"
-				"-DBUILTINS=${CMAKE_SOURCE_DIR}/${SW_FILE_REFLECT_BUILTINS}"
 				"-DCONFIG=${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_DEFAULTS}"
 				"-DTYPES_LIST_NAME=${SW_FILE_REFLECTED_TYPES_LIST}"
 				"-DASSET_FIELDS_LIST_NAME=${SW_FILE_ASSET_REFERENCE_FIELD_LIST}"
@@ -252,8 +250,9 @@ if(TARGET ReflectionParser)
 				"-DTARGET_ARGS=${parser_test_target_args}"
 				-P "${CMAKE_CURRENT_SOURCE_DIR}/ReflectionParser/RunParserFixture.cmake")
 	endforeach()
-	# 도구 입력 — 같은 입력 두 번이면 같은 바이트 · 시각 그대로, 명령줄만 바꾸면 다시 파싱, 설정 · 철자 표 · 내장 표가 깨지면 0 이 아닌 종료(`ReflectionParser/RunParserToolInputs.cmake`).
-	foreach(parser_tool_mode IN ITEMS determinism args-changed broken-config broken-builtins-interp broken-builtins-widget broken-builtins-layout broken-builtins-container)
+	# 도구 입력 — 같은 입력 두 번이면 같은 바이트 · 시각 그대로, 명령줄만 바꾸면 다시 파싱, 설정이 깨지면 0 이 아닌 종료(`ReflectionParser/RunParserToolInputs.cmake`).
+	# 내장 표(`ReflectBuiltins.xxx`)는 파서에 컴파일되어 칸 규칙을 파서 빌드의 static_assert 가 본다(`ParserSessionBuiltins.cpp`).
+	foreach(parser_tool_mode IN ITEMS determinism args-changed broken-config)
 		sw_add_test(ReflectionParser.ToolInputs.${parser_tool_mode} LABEL nogpu TIMEOUT 120 WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
 			COMMAND ${CMAKE_COMMAND}
 				"-DMODE=${parser_tool_mode}"
@@ -262,7 +261,6 @@ if(TARGET ReflectionParser)
 				"-DWORK_DIR=${CMAKE_BINARY_DIR}/Testing/ReflectionParser/ToolInputs.${parser_tool_mode}"
 				"-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
 				"-DGENERATED_DIR=${CMAKE_BINARY_DIR}/generated"
-				"-DBUILTINS=${CMAKE_SOURCE_DIR}/${SW_FILE_REFLECT_BUILTINS}"
 				"-DCONFIG=${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_DEFAULTS}"
 				"-DGEN_CPP_SUFFIX=${SW_EXT_REFLECTION_GEN_CPP}"
 				"-DTARGET_ARGS=${parser_test_target_args}"

@@ -140,14 +140,11 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
     MemoryContentFileSource memorySource;
     const AbsolutePath      fetchedFolder = test::makeScratchPath( "downloaded" ); // 메모리 원천의 자리 — 디스크에는 없다
     memorySource.addFile( fetchedFolder.join( "engine.pack" ), std::move( packBytes ) );
-    const IContentFileSource* const pPrevious = IContentFileSource::exchangeCurrent( &memorySource );
-    {
-        PackManager        packs;
-        PackFolderScan folder;
-        SW_EXPECT_TRUE( PackManifestXML::readFolder( fetchedFolder, nullptr, folder ) && packs.mountPackFolder( folder ) );
-        SW_EXPECT_TRUE( Internal::read( packs, "engine/data/a.txt" ) == "from memory" );
-    }
-    (void)IContentFileSource::exchangeCurrent( pPrevious );
+    const IContentFileSource::CurrentSubscription binding = IContentFileSource::setCurrent( &memorySource );
+    PackManager                                   packs;
+    PackFolderScan                                folder;
+    SW_EXPECT_TRUE( PackManifestXML::readFolder( fetchedFolder, nullptr, folder ) && packs.mountPackFolder( folder ) );
+    SW_EXPECT_TRUE( Internal::read( packs, "engine/data/a.txt" ) == "from memory" );
 }
 
 /**

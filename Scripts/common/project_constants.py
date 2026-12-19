@@ -81,7 +81,7 @@ DIR_SOURCE_EDITOR = "Source/Editor"
 # 게임 폴더(`<게임>/SWGame.module.json`)를 담는 폴더. 경로는 조각(`"Source" / "Games"`)으로 잇지 않고 여기 한 줄로 둔다(move-source 가 이 글을 고친다).
 DIR_SOURCE_GAMES = "Source/Game/Samples"
 
-FILE_REFLECT_BUILTINS = "Source/Foundation/Reflection/ReflectBuiltins.xxx"
+FILE_REFLECT_BUILTINS = "Source/Core/ReflectionSchema/ReflectBuiltins.xxx"
 # 리플렉션 대상마다 파서가 쓰는 타입 목록(`<FQN>\t<모듈>` 줄) — 콘텐츠 모듈 검사가 읽는다
 FILE_REFLECTED_TYPES_LIST = "ReflectedTypes.list"
 # 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generators/asset_reference_field_list.py 가 모은다

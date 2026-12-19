@@ -2,20 +2,10 @@
 
 #include "Foundation/Reflection/FunctionInfo.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/atomic.h"
-#include "Core/Concurrency/mutex.h"
-#include "Core/Container/pair.h"
 #include "Core/Log/FatalFormat.h"
-#include "Core/Math/MathUtil.h"
-#include "Core/Math/MatrixMath.h"
-#include "Core/Math/VectorMath.h"
-#include "Core/Memory/MemoryBlock.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
-#include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -66,13 +56,7 @@ namespace sw
 
     void FunctionDesc::applyTo( FunctionMetadata& outMetadata ) const
     {
-        const auto toFlag = [this]( const uint8 flag ) -> uint8
-        { return ( _flags & flag ) != 0 ? SW_TRUE : SW_FALSE; };
-        outMetadata._bReliable         = toFlag( FunctionMetadataFlag::kReliable );
-        outMetadata._bValidate         = toFlag( FunctionMetadataFlag::kValidate );
-        outMetadata._bConstructor      = toFlag( FunctionMetadataFlag::kConstructor );
-        outMetadata._bStatic           = toFlag( FunctionMetadataFlag::kStatic );
-        outMetadata._bConst            = toFlag( FunctionMetadataFlag::kConst );
+        outMetadata._flags             = _flags;
         outMetadata._netRole           = _netRole;
         outMetadata._maxCallsPerSecond = _maxCallsPerSecond;
     }

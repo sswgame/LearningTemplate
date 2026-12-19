@@ -301,8 +301,8 @@ class FacilityBanTest(unittest.TestCase):
         # 장치가 감싼 원시 함수의 짝(쓰기 · 지우기 · 플랫폼 이름)도 읽기와 같이 짚는다(사용자 결정 2026-12-19).
         code = strip_code("void f()\n{\n    (void)::setenv( a, b, 1 );\n    unsetenv( a );\n    SetEnvironmentVariableW( a, b );\n    FreeLibrary( h );\n"
                           "    void* s = GetProcAddress( h, n );\n    QueryPerformanceFrequency( &f );\n    const float64 c = std::cos( x );\n    const float64 t = ::atan2( y, x );\n"
-                          "    pid_t p = fork();\n}\n")
-        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5, 6, 7, 8, 9, 10, 11])
+                          "    pid_t p = fork();\n    GetModuleHandleExW( flags, pAddress, &h );\n}\n")
+        self.assertEqual([line for line, *_ in find_facility_ban_problems(code, "Source/A.cpp")], [3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
 
     def test_engine_facility_calls_and_member_names_pass(self) -> None:
         code = strip_code("void f()\n{\n    (void)Process::trySetEnvironment( a, b );\n    const float32 s = MathUtil::sin( x );\n    pool.free( p );\n"
@@ -347,7 +347,7 @@ class FacilityBanTest(unittest.TestCase):
                            r"|(?<![\w.>])(?:(?P<printf>(?:f|v|vf|w|fw)?printf\s*\()|(?P<assert>assert\s*\()|(?P<rand>s?rand\s*\()"
                            r"|(?P<system>(?:_?w?system|_?w?popen|CreateProcess\w*|posix_spawnp?|fork|exec[lv]p?e?)\s*\()"
                            r"|(?P<osclock>(?:QueryPerformance(?:Counter|Frequency)|clock_gettime|gettimeofday|GetTickCount(?:64)?|timeGetTime)\s*\()"
-                           r"|(?P<dlopen>(?:dlopen|dlsym|dlclose|dlerror|LoadLibrary\w*|FreeLibrary|GetProcAddress)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()"
+                           r"|(?P<dlopen>(?:dlopen|dlsym|dlclose|dlerror|LoadLibrary\w*|FreeLibrary|GetProcAddress|GetModuleHandleEx\w*)\s*\()|(?P<sscanf>(?:sw|s)scanf(?:_s)?\s*\()"
                            r"|(?P<malloc>(?:malloc|calloc|realloc|_aligned_(?:malloc|realloc|free)|aligned_alloc|posix_memalign)\s*\()"
                            r"|(?P<new>new\s+(?!\()[A-Za-z_:]))"
                            r"|(?P<libm>(?<![\w>)\]])::(?:a?(?:sin|cos|tan)|atan2)f?\s*\(|(?<![\w.>:])(?:a?(?:sin|cos|tan)|atan2)f\s*\()")

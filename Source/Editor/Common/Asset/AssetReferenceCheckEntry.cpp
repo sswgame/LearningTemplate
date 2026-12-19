@@ -45,7 +45,7 @@ namespace sw::editor
                 {
                     for ( const PropertyInfo& property : type._listProperty )
                     {
-                        if ( property._metadata->_bAssetPath == SW_FALSE || params.isField( property._name.c_str() ) )
+                        if ( property._metadata->hasFlag( PropertyMetadataFlag::kAssetPath ) == false || params.isField( property._name.c_str() ) )
                             continue;
                         SW_LOG_ERROR_ID( "AssetReferenceCheck.FieldNotListed", "%#.%# is an asset path field but '%#' is not in %# - its paths would not be checked or fixed on move. The build rewrites that file: commit it",
                                          type._fullyQualifiedName.c_str(), property._name.c_str(), property._name.c_str(), AssetReferenceFields::kGeneratedFile );

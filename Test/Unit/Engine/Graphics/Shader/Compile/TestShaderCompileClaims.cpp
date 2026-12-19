@@ -33,8 +33,8 @@ SW_TEST_CASE( ShaderCompileClaimsTest, OneThreadHoldsATextAtATime )
             insideCount.fetch_sub( 1 );
         }
     };
-    thread first{ ThreadTestAccess::getKey(), body };
-    thread second{ ThreadTestAccess::getKey(), body };
+    thread first{ ThreadTestAccess::getKey(), "TestWorker", body };
+    thread second{ ThreadTestAccess::getKey(), "TestWorker", body };
     first.join();
     second.join();
     SW_EXPECT_EQUAL( 0u, maxInsideCount.load() );

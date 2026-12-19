@@ -51,7 +51,7 @@ namespace sw
         void registerEntry( const string& canonical, const string& nameSpace,
                             const vector<string>& aliases );
 
-        /** @brief 정규 이름 @p canonical 의 모양 · 역할을 적습니다(`ReflectBuiltinsLoader` 가 줄마다 한 번). */
+        /** @brief 정규 이름 @p canonical 의 모양 · 역할을 적습니다(`ParserSession::loadReflectBuiltins` 가 줄마다 한 번). */
         void registerTraits( const string& canonical, const BuiltinTypeTraits& traits );
         /** @brief 정규 이름 @p canonical 의 모양 · 역할입니다. 내장 타입이 아니면(열거형 · 구조체) nullptr 입니다. */
         const BuiltinTypeTraits* findTraits( const string& canonical ) const;

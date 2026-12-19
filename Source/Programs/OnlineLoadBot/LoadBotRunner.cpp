@@ -49,12 +49,12 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "load bot runner needs a clock (_pClock)" } );
         const bool bDurationValid = _scenario._duration > Duration::zero() && _scenario._rampUp >= Duration::zero();
         if ( _scenario._botCount <= 0 || bDurationValid == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the load (bots, ramp-up, duration) is not set - it comes from the <Load> declaration (--load)" } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the scenario _load needs _clients > 0 and _duration > 0" } );
         if ( _scenario._executor == LoadBotExecutor::ConstantArrivalRate )
         {
             // 도착률은 길이 동안 고른 속도다 — 늘리는 시간을 받으면 그 값이 무엇을 뜻하는지 숨는다(조용히 버리지 않는다)
             if ( _scenario._rampUp != Duration::zero() || _scenario._arrivalRatePerSecond <= 0 )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "constant_arrival_rate needs rampUp=\"0\" in <Load> and _arrivalRatePerSecond > 0" } );
+                return unexpected( Error{ ErrorKind::InvalidArgument, "constant_arrival_rate needs _load._rampUp 0 and _arrivalRatePerSecond > 0" } );
             _arrivalSchedule = LoadBotArrivalSchedule{ _scenario._arrivalRatePerSecond, _scenario._duration };
         }
         StreamTransportDesc transportSettings;

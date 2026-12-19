@@ -69,7 +69,7 @@ namespace sw
             {
                 static constexpr BlendFn kArrBlend[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) pickBlend<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::Interp )>(),
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
                 };
                 static_assert( SW_COUNT_OF( kArrBlend ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kArrBlend must have one row per ReflectBuiltins.xxx type" );
@@ -99,7 +99,7 @@ namespace sw
     void PropertyRoleUtil::collectReplicatedProperties( const TypeInfo& type, vector<const PropertyInfo*>& outListProperty )
     {
         PropertyRoleUtilInternal::collectProperties( type, outListProperty, []( const PropertyMetadata& metadata )
-        { return metadata._bReplicated == SW_TRUE; } );
+        { return metadata.hasFlag( PropertyMetadataFlag::kReplicated ); } );
     }
 
     bool PropertyRoleUtil::callRepNotify( const PropertyInfo& prop, const MutableObjectAddress instance, const ValueAddress oldValue )
@@ -118,7 +118,7 @@ namespace sw
     void PropertyRoleUtil::collectInterpProperties( const TypeInfo& type, vector<const PropertyInfo*>& outListProperty )
     {
         PropertyRoleUtilInternal::collectProperties( type, outListProperty, []( const PropertyMetadata& metadata )
-        { return metadata._bInterp == SW_TRUE; } );
+        { return metadata.hasFlag( PropertyMetadataFlag::kInterp ); } );
     }
 
     bool PropertyRoleUtil::applyInterpolated( const PropertyInfo& prop, const MutableObjectAddress instance, const ValueAddress from, const ValueAddress to, const float32 alpha )

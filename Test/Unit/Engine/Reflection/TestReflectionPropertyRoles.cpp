@@ -54,13 +54,13 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AnnotationsReachPropertyMetadata )
     SW_REQUIRE_NOT_NULL( pSessionScore );
     SW_REQUIRE_NOT_NULL( pOpacity );
 
-    SW_EXPECT_TRUE( pHealth->_metadata->_bReplicated == SW_TRUE );
+    SW_EXPECT_TRUE( pHealth->_metadata->hasFlag( sw::PropertyMetadataFlag::kReplicated ) );
     SW_EXPECT_TRUE( pHealth->_metadata->_repNotify == sw::hashed_string( "onHealthReplicated" ) );
     SW_EXPECT_NOT_NULL( pHealth->_pRepNotify );
 
-    SW_EXPECT_TRUE( pGold->_metadata->_bSaveGame == SW_TRUE );
-    SW_EXPECT_TRUE( pSessionScore->_metadata->_bSaveGame == SW_FALSE );
-    SW_EXPECT_TRUE( pOpacity->_metadata->_bInterp == SW_TRUE );
+    SW_EXPECT_TRUE( pGold->_metadata->hasFlag( sw::PropertyMetadataFlag::kSaveGame ) );
+    SW_EXPECT_TRUE( pSessionScore->_metadata->hasFlag( sw::PropertyMetadataFlag::kSaveGame ) == false );
+    SW_EXPECT_TRUE( pOpacity->_metadata->hasFlag( sw::PropertyMetadataFlag::kInterp ) );
 
     sw::vector<const sw::PropertyInfo*> listReplicated;
     sw::PropertyRoleUtil::collectReplicatedProperties( *pType, listReplicated );
@@ -272,7 +272,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, EveryRegisteredRolePropertyIsUsable )
     {
         for ( const sw::PropertyInfo& prop : type._listProperty )
         {
-            if ( prop._metadata->_bInterp == SW_TRUE && sw::PropertyRoleUtil::isInterpolatable( prop ) == false )
+            if ( prop._metadata->hasFlag( sw::PropertyMetadataFlag::kInterp ) && sw::PropertyRoleUtil::isInterpolatable( prop ) == false )
             {
                 sw::StringBuilder<sw::constant::buffer::kMax256> failure;
                 failure.appendFormat( "%#::%# (Interp) ", type._fullyQualifiedName.c_str(), prop._name.c_str() );
@@ -440,7 +440,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, HandReadPropertiesAreNeverSerialized )
     uint32                     plainCount{ 0 };
     for ( const sw::PropertyInfo& prop : pOwner->getPropertiesWithBase() )
     {
-        const bool bHandRead = prop._metadata->_bHandRead == SW_TRUE;
+        const bool bHandRead = prop._metadata->hasFlag( sw::PropertyMetadataFlag::kHandRead );
         SW_EXPECT_EQUAL( bHandRead == false, sw::PropertySerializer::shouldSerializeProperty( *pOwner, prop, saveContext ) );
         ( bHandRead ? handReadCount : plainCount ) += 1;
     }

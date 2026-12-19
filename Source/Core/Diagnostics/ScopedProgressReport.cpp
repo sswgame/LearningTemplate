@@ -12,7 +12,7 @@ namespace sw
     ScopedProgressReport::ScopedProgressReport( string what )
         : _what{ std::move( what ) }
         , _start{ MonotonicClock::now() }
-        , _thread{ ThreadCreationKey{}, &ScopedProgressReport::run, this }
+        , _thread{ ThreadCreationKey{}, "ProgressReport", &ScopedProgressReport::run, this }
     {
     }
 

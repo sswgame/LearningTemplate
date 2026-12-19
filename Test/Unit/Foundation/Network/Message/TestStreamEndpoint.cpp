@@ -108,9 +108,9 @@ SW_TEST_CASE( StreamEndpointTest, PendingReceiveCapPausesTransportUntilPolled )
         (void)pair._serverTransport->pollIO( 0 );
         (void)pair._clientTransport->pollIO( 0 );
     }
-    SW_EXPECT_TRUE( pair._clientTransport->getStats()._sentBytes > 0 );
+    SW_EXPECT_TRUE( pair._clientTransport->getStats()._arrTotal[StreamTransportStat::SentBytes] > 0 );
     // 멈췄으면 클라이언트 쪽 보낼 줄(아직 넘겨받지 않은 바이트)이 남아 있다 — 서버가 받은 것은 상한 + 한 덩어리 근처.
-    SW_EXPECT_TRUE( pair._serverTransport->getStats()._receivedBytes < uint64{ 40 } * 1006u );
+    SW_EXPECT_TRUE( pair._serverTransport->getStats()._arrTotal[StreamTransportStat::ReceivedBytes] < uint64{ 40 } * 1006u );
     pair.step( 200 );
     SW_EXPECT_EQUAL( 40, static_cast<int32>( serverRecord._listMessage.size() ) );
 }
@@ -139,7 +139,7 @@ SW_TEST_CASE( StreamEndpointTest, EmptyFramesCountTowardThePendingReceiveCap )
         (void)pair._clientTransport->pollIO( 0 );
     }
     const uint64 wireBytes = static_cast<uint64>( kFrameCount ) * static_cast<uint64>( StreamFrameView::kHeaderSize );
-    SW_EXPECT_TRUE( pair._serverTransport->getStats()._receivedBytes < wireBytes );
+    SW_EXPECT_TRUE( pair._serverTransport->getStats()._arrTotal[StreamTransportStat::ReceivedBytes] < wireBytes );
     pair.step( 400 );
     SW_EXPECT_EQUAL( kFrameCount, static_cast<int32>( serverRecord._listMessage.size() ) );
 }

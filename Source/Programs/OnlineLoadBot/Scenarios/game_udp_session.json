@@ -1,5 +1,5 @@
 {
-    "_name": "game_udp_session",
+    "_load": { "_clients": 100, "_rampUp": 10, "_duration": 60 },
     "_pacing": "closed",
     "_executor": "per_vu_iterations",
     "_listStep": [

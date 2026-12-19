@@ -19,22 +19,18 @@
 
 namespace sw
 {
-    namespace
+    void ThreadName::copyTruncatedAtCharacter( const utf8* pName, utf8* pOutName, uint32 maxBytes )
     {
-        /** @brief @p pName 을 @p maxBytes 바이트 안에서 UTF-8 글자 경계로 잘라 @p pOut(`maxBytes + 1` 칸)에 담습니다. 두 플랫폼이 같은 규칙으로 자른다. */
-        [[maybe_unused]] void copyTruncatedAtCharacter( const utf8* pName, utf8* pOut, size_t maxBytes ) // 웹은 이름을 그대로 넘겨 쓰지 않는다
+        size_t length = 0;
+        while ( length < maxBytes && pName[length] != '\0' )
         {
-            size_t length = 0;
-            while ( length < maxBytes && pName[length] != '\0' )
-            {
-                ++length;
-            }
-            // 잘렸으면 `pName[length]` 가 잘려 나가는 첫 바이트다.
-            length = CharUtil::backOffToUTF8CharacterStart( pName, length );
-            std::memcpy( pOut, pName, length );
-            pOut[length] = '\0';
+            ++length;
         }
-    } // namespace
+        // 잘렸으면 `pName[length]` 가 잘려 나가는 첫 바이트다.
+        length = CharUtil::backOffToUTF8CharacterStart( pName, length );
+        std::memcpy( pOutName, pName, length );
+        pOutName[length] = '\0';
+    }
 
     void ThreadName::setCurrentThreadName( const utf8* pName )
     {
@@ -43,8 +39,8 @@ namespace sw
 
 #if defined( SW_PLATFORM_WINDOWS )
         // SetThreadDescription 은 UTF-16 을 받는다. 63 바이트 안의 UTF-8 은 63 단위 안의 UTF-16 이라 넘치지 않는다(넘치면 변환이 실패해 이름이 아예 붙지 않았다).
-        utf8 arrShort[constant::buffer::kMax64]{};
-        copyTruncatedAtCharacter( pName, arrShort, constant::buffer::kMax64 - 1 );
+        utf8 arrShort[kMaxLength + 1]{};
+        copyTruncatedAtCharacter( pName, arrShort, kMaxLength );
         utf16       arrWide[constant::buffer::kMax64]{};
         const int32 written = MultiByteToWideChar( CP_UTF8, 0, arrShort, -1, arrWide, static_cast<int32>( constant::buffer::kMax64 ) );
         if ( written <= 0 )

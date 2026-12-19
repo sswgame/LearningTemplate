@@ -23,16 +23,7 @@ namespace sw
             /** @brief 잘림 표시 칸의 키입니다(`DebugReplyLine::kTruncatedMarker` 의 ` ` · `=` 사이). 쓰기는 `DebugReplyLine::makeCapped` 가 한다. */
             static constexpr string_view kTruncatedKey = string_view( DebugReplyLine::kTruncatedMarker ).substr( 1, string_view( DebugReplyLine::kTruncatedMarker ).size() - 2 );
 
-            /**
-             * @struct Field
-             * @brief 줄의 칸 하나 — 키와 그 칸의 값을 쓰는 함수 · 읽는 함수입니다. `makeLine` 과 `tryParseLine` 이 이 표 하나를 돈다(두 쪽이 키 글을 따로 적지 않는다).
-             */
-            struct Field
-            {
-                string_view _key;
-                void ( *_pAppend )( string& inoutText, const NetStatsReport& report ); ///< nullptr 이면 다른 곳이 쓰는 칸이다(복제 셈 · 잘림 표시)
-                bool ( *_pParse )( string_view text, NetStatsReport& outReport );
-            };
+            using Field = DebugReplyLine::Field<NetStatsReport>;
 
             static void appendValue( string& inoutText, int32 value ) { StringUtil::appendNumber( inoutText, value ); }
             static void appendValue( string& inoutText, uint64 value ) { StringUtil::appendNumber( inoutText, value ); }
@@ -70,9 +61,6 @@ namespace sw
                 return parseValue( text, outReport.*TMember );
             }
 
-            /** @brief 표에서 키가 @p key 인 칸입니다. 없으면 nullptr 입니다. */
-            static const Field* findField( string_view key );
-
             static bool isLargerKind( const NetStatsKindEntry& left, const NetStatsKindEntry& right )
             {
                 if ( left._byteCount != right._byteCount )
@@ -80,18 +68,24 @@ namespace sw
                 return left._kind < right._kind;
             }
 
-            /** @brief `<종류>:<수>:<바이트>` 하나를 읽습니다. */
-            [[nodiscard]] static bool tryParseKindEntry( string_view text, NetStatsKindEntry& outEntry )
+            /** @brief `<머리>:<수>:<바이트>` 하나를 머리 글과 두 수로 나눕니다(종류 칸 · 복제 칸이 같은 꼴이다). 콜론이 둘이 아니거나 수가 아니면 false 입니다. */
+            [[nodiscard]] static bool tryParseCountedItem( string_view text, string_view& outHead, uint64& outCount, uint64& outBytes )
             {
                 const size_t firstColon  = text.find( ':' );
                 const size_t secondColon = firstColon == string_view::npos ? string_view::npos : text.find( ':', firstColon + 1 );
                 if ( secondColon == string_view::npos )
                     return false;
-                int32      kind   = 0;
-                const bool bValid = StringUtil::parseInt( text.substr( 0, firstColon ), kind ) &&
-                                    StringUtil::parseUint64( text.substr( firstColon + 1, secondColon - firstColon - 1 ), outEntry._messageCount ) &&
-                                    StringUtil::parseUint64( text.substr( secondColon + 1 ), outEntry._byteCount );
-                const bool bInvalidEntry = bValid == false || kind < 0 || NetMessageKindStatsTable::kKindCount <= kind;
+                outHead = text.substr( 0, firstColon );
+                return StringUtil::parseUint64( text.substr( firstColon + 1, secondColon - firstColon - 1 ), outCount ) && StringUtil::parseUint64( text.substr( secondColon + 1 ), outBytes );
+            }
+
+            /** @brief `<종류>:<수>:<바이트>` 하나를 읽습니다. */
+            [[nodiscard]] static bool tryParseKindEntry( string_view text, NetStatsKindEntry& outEntry )
+            {
+                string_view kindText;
+                int32       kind          = 0;
+                const bool  bValid        = tryParseCountedItem( text, kindText, outEntry._messageCount, outEntry._byteCount ) && StringUtil::parseInt( kindText, kind );
+                const bool  bInvalidEntry = bValid == false || kind < 0 || NetMessageKindStatsTable::kKindCount <= kind;
                 if ( bInvalidEntry )
                     return false;
                 outEntry._kind = static_cast<uint8>( kind );
@@ -121,7 +115,7 @@ namespace sw
                     const NetMessageKindStats& entry = stats.get( static_cast<uint8>( kind ) );
                     if ( entry._messageCount == 0 )
                         continue;
-                    outListEntry.push_back( NetStatsKindEntry{ entry._messageCount, entry._byteCount, static_cast<uint8>( kind ) } );
+                    outListEntry.push_back( NetStatsKindEntry{ entry, static_cast<uint8>( kind ) } );
                 }
                 VectorUtil::sort( outListEntry, &isLargerKind );
                 if ( outListEntry.size() > static_cast<size_t>( NetStatsReport::kMaxKindEntry ) )
@@ -164,15 +158,12 @@ namespace sw
                 bool bValid = true;
                 StringUtil::forEachToken( value, ",", [&outListEntry, &bValid]( string_view token ) -> bool
                 {
-                    const size_t         firstColon  = token.find( ':' );
-                    const size_t         secondColon = firstColon == string_view::npos ? string_view::npos : token.find( ':', firstColon + 1 );
+                    string_view          name;
                     NetStatsReplicaEntry entry;
-                    bValid = secondColon != string_view::npos && NetStatsReport::isValidReplicaName( token.substr( 0, firstColon ) ) &&
-                             StringUtil::parseUint64( token.substr( firstColon + 1, secondColon - firstColon - 1 ), entry._updateCount ) &&
-                             StringUtil::parseUint64( token.substr( secondColon + 1 ), entry._byteCount );
+                    bValid = tryParseCountedItem( token, name, entry._updateCount, entry._byteCount ) && NetStatsReport::isValidReplicaName( name );
                     if ( bValid )
                     {
-                        entry._name = string( token.substr( 0, firstColon ) );
+                        entry._name = string( name );
                         outListEntry.push_back( std::move( entry ) );
                     }
                     return bValid;
@@ -196,11 +187,6 @@ namespace sw
             { NetStatsReportInternal::kReplicasKey,                                                                         nullptr,       &NetStatsReportInternal::parseMember<&NetStatsReport::_listReplicaEntry>},
             {NetStatsReportInternal::kTruncatedKey,                                                                         nullptr,     &NetStatsReportInternal::parseMember<&NetStatsReport::_truncatedLineBytes>},
         };
-
-        const NetStatsReportInternal::Field* NetStatsReportInternal::findField( string_view key )
-        {
-            return VectorUtil::findBy<&Field::_key>( kArrStatsField, key );
-        }
     } // namespace
 } // namespace sw
 
@@ -228,15 +214,7 @@ namespace sw
     string NetStatsReport::makeLine() const
     {
         string text{ kLinePrefix };
-        for ( const NetStatsReportInternal::Field& field : kArrStatsField )
-        {
-            if ( field._pAppend == nullptr )
-                continue;
-            text += ' ';
-            text += field._key;
-            text += '=';
-            field._pAppend( text, *this );
-        }
+        DebugReplyLine::appendKeyValues( text, kArrStatsField, *this );
         // 종류 칸은 각 `kMaxKindEntry` 개라 머리는 상한에 한참 못 미친다. 길이가 열린 칸은 복제 셈(이름 길이 제한 없음)뿐이라 거기서만 줄인다.
         return DebugReplyLine::makeCapped( std::move( text ), [this]( string& inoutText, size_t maxBytes )
         {
@@ -246,24 +224,6 @@ namespace sw
 
     bool NetStatsReport::tryParseLine( string_view line, NetStatsReport& outReport )
     {
-        const size_t prefixAt = line.find( kLinePrefix );
-        if ( prefixAt == string_view::npos )
-            return false;
-        NetStatsReport parsed;
-        bool           bValid = true;
-        StringUtil::forEachToken( line.substr( prefixAt + string_view( kLinePrefix ).size() ), " \t", [&parsed, &bValid]( string_view token ) -> bool
-        {
-            string_view key;
-            string_view value;
-            if ( StringUtil::trySplitKeyValue( token, key, value ) == false )
-                return true; // 머리 뒤의 다른 글(로그 꼬리)은 건너뛴다
-            // 모르는 키는 다른 형식의 줄이다 — 건너뛰지 않고 거절한다
-            const NetStatsReportInternal::Field* pField = NetStatsReportInternal::findField( key );
-            bValid                                      = pField != nullptr && pField->_pParse( value, parsed );
-            return bValid;
-        } );
-        if ( bValid )
-            outReport = std::move( parsed );
-        return bValid;
+        return DebugReplyLine::tryParseKeyValues( line, kLinePrefix, kArrStatsField, outReport );
     }
 } // namespace sw

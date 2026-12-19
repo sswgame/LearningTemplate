@@ -81,7 +81,7 @@ namespace sw
         mutable mutex                                     _mutex;             ///< 아래 표 · 편지함 · 깃발을 지킨다. 쥔 채 스트림 전송을 부르지 않는다(전송이 자기 잠금을 쥐고 콜백을 부를 수 있다)
         std::condition_variable_any                       _receivedCondition; ///< 편지함이 차거나 깨움이 왔다
         unordered_map<NetAddress, StreamConnectionHandle> _mapHandleByAddress;
-        unordered_map<uint64, shared_ptr<Peer>>           _mapPeer; ///< 키 `StreamConnectionHandle::packed`
+        StreamConnectionMap<Peer>                         _mapPeer;
         deque<NetReceivedDatagram>                        _listInbox;
         unordered_map<NetAddress, int32>                  _mapInboxCountByAddress; ///< 주소(연결)마다 편지함에 둔 데이터그램 수 — 연결 몫(`kMaxInboxPacketsPerConnection`)과 견준다
         NetAddress                                        _localAddress;           ///< `_mutex` 아래에서 쓰고 읽는다(네트워크 스레드가 읽는다)

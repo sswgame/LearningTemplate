@@ -4,6 +4,8 @@
 
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Hash/RandomMix.h"
+#include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -50,7 +52,7 @@ namespace sw
                 vector<uint8> bytes;
                 if ( HexUtil::decodeBytes( padded, bytes ) == false )
                     return false;
-                outValue = static_cast<uint16>( ( bytes[0] << 8 ) | bytes[1] );
+                outValue = ByteReader( bytes.data(), bytes.size() ).readUint16<ByteOrder::Big>();
                 return true;
             }
 
@@ -104,8 +106,7 @@ namespace sw
                 }
                 for ( int32 index = 0; index < kGroupCount; ++index )
                 {
-                    outArrByte[static_cast<size_t>( index ) * 2]     = static_cast<uint8>( arrGroup[index] >> 8 );
-                    outArrByte[static_cast<size_t>( index ) * 2 + 1] = static_cast<uint8>( arrGroup[index] & 0xFFu );
+                    ByteOrderCodec::writeUint16<ByteOrder::Big>( outArrByte + static_cast<size_t>( index ) * sizeof( uint16 ), arrGroup[index] );
                 }
                 return true;
             }
@@ -119,11 +120,11 @@ namespace sw
             /** @brief IPv6 주소 16 바이트를 RFC 5952 로 씁니다(소문자, 앞 0 없음, 0 이 둘 이상 이어진 가장 긴 첫 구간을 `::` 로). */
             static void appendIpv6( const uint8 ( &arrByte )[NetAddress::kByteCount], string& outText )
             {
-                uint16 arrGroup[kGroupCount]{};
-                for ( int32 index = 0; index < kGroupCount; ++index )
+                uint16     arrGroup[kGroupCount]{};
+                ByteReader reader( arrByte, sizeof( arrByte ) );
+                for ( uint16& group : arrGroup )
                 {
-                    const size_t first = static_cast<size_t>( index ) * 2;
-                    arrGroup[index]    = static_cast<uint16>( ( arrByte[first] << 8 ) | arrByte[first + 1] );
+                    group = reader.readUint16<ByteOrder::Big>();
                 }
                 int32 gapStart = kGroupCount; // 줄일 구간이 없으면 끝(어느 묶음과도 같지 않다)
                 int32 gapCount = 1;           // 0 하나는 줄이지 않는다

@@ -39,31 +39,22 @@ namespace sw
 
     /**
      * @brief 칸 역할(`PROPERTY( Replicated )` · `SaveGame` · `RuntimeState` · `Interp`)의 비트 집합입니다. 비면 모든 칸입니다.
-     * @details 역할을 묻는 곳마다 메타데이터 플래그를 따로 읽지 않게 한 형식이다 — 걷는 쪽이 이 집합 하나로 거른다.
+     * @details 역할을 묻는 곳마다 메타데이터 플래그를 따로 읽지 않게 한 형식이다 — 걷는 쪽이 이 집합 하나로 거른다. 비트는 `PropertyMetadataFlag` 그대로다.
      */
     struct PropertyRoleMask
     {
-        uint8 _bits{ 0 };
+        uint32 _bits{ 0 };
 
         static constexpr PropertyRoleMask makeAll() noexcept { return PropertyRoleMask{}; }
-        static constexpr PropertyRoleMask makeReplicated() noexcept { return PropertyRoleMask{ 1u << 0 }; }
-        static constexpr PropertyRoleMask makeSaveGame() noexcept { return PropertyRoleMask{ 1u << 1 }; }
-        static constexpr PropertyRoleMask makeRuntimeState() noexcept { return PropertyRoleMask{ 1u << 2 }; }
-        static constexpr PropertyRoleMask makeInterp() noexcept { return PropertyRoleMask{ 1u << 3 }; }
+        static constexpr PropertyRoleMask makeReplicated() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::kReplicated }; }
+        static constexpr PropertyRoleMask makeSaveGame() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::kSaveGame }; }
+        static constexpr PropertyRoleMask makeRuntimeState() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::kRuntimeState }; }
+        static constexpr PropertyRoleMask makeInterp() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::kInterp }; }
 
-        constexpr PropertyRoleMask operator|( const PropertyRoleMask other ) const noexcept { return PropertyRoleMask{ static_cast<uint8>( _bits | other._bits ) }; }
+        constexpr PropertyRoleMask operator|( const PropertyRoleMask other ) const noexcept { return PropertyRoleMask{ _bits | other._bits }; }
 
         /** @brief 칸이 집합의 역할 하나라도 가지면(집합이 비면 늘) true 입니다. */
-        bool matches( const PropertyMetadata& metadata ) const noexcept
-        {
-            if ( _bits == 0 )
-                return true;
-            const bool bReplicated   = ( _bits & makeReplicated()._bits ) != 0 && metadata._bReplicated == SW_TRUE;
-            const bool bSaveGame     = ( _bits & makeSaveGame()._bits ) != 0 && metadata._bSaveGame == SW_TRUE;
-            const bool bRuntimeState = ( _bits & makeRuntimeState()._bits ) != 0 && metadata._bRuntimeState == SW_TRUE;
-            const bool bInterp       = ( _bits & makeInterp()._bits ) != 0 && metadata._bInterp == SW_TRUE;
-            return bReplicated || bSaveGame || bRuntimeState || bInterp;
-        }
+        bool matches( const PropertyMetadata& metadata ) const noexcept { return _bits == 0 || metadata.hasFlag( _bits ); }
     };
 
     /** @brief 방문한 칸 하나입니다. @p TObject 는 `void`(쓰기) 또는 `const void`(읽기)입니다. */
@@ -98,9 +89,36 @@ namespace sw
         }
     };
 
+    namespace internal
+    {
+        /** @brief 방문자가 객체 끝 갈고리 `onObjectEnd( const TypeInfo&, TObject* pInstance, uint32 depth )` 를 가지면 true 입니다. */
+        template <typename TVisitor, typename = void>
+        struct ReflectVisitorObjectEnd : std::false_type
+        {
+        };
+        template <typename TVisitor>
+        struct ReflectVisitorObjectEnd<TVisitor, std::void_t<decltype( &TVisitor::onObjectEnd )>> : std::true_type
+        {
+        };
+
+        /** @brief 방문자가 깊이 한도 갈고리 `ReflectVisitFlow onDepthLimit( const TypeInfo&, uint32 depth )` 를 가지면 true 입니다. */
+        template <typename TVisitor, typename = void>
+        struct ReflectVisitorDepthLimit : std::false_type
+        {
+        };
+        template <typename TVisitor>
+        struct ReflectVisitorDepthLimit<TVisitor, std::void_t<decltype( &TVisitor::onDepthLimit )>> : std::true_type
+        {
+        };
+    } // namespace internal
+
     /**
      * @class ReflectPropertyVisitor
      * @brief 파일 머리말 참고. 레지스트리와 걷기 설정을 들고, 방문자를 받아 칸을 돕니다.
+     * @details 방문자는 칸마다 부르는 `operator()` 에 더해 갈고리 둘을 골라 가질 수 있다.
+     *          - `onObjectEnd( type, pInstance, depth )` — 한 객체의 칸(과 그 안)을 다 돈 뒤(객체 단위 검사 · 검증이 칸 뒤에 돈다).
+     *          - `onDepthLimit( type, depth )` — 깊이 한도에 닿은 객체 앞에서. 돌려준 값이 그 자리의 걸음이다(Continue 면 그 갈래만 끊고 형제를 돈다).
+     *            없으면 오류 로그를 남기고 걷기를 멈춘다 — 직렬화 · 해시는 덜 걸은 값을 성공으로 내면 안 된다.
      */
     class ReflectPropertyVisitor
     {
@@ -157,9 +175,16 @@ namespace sw
         {
             if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
             {
-                SW_LOG_ERROR_ID( "Reflection.ValueNestingTooDeep", "Walking '%#' went deeper than %# nested values - stopped; the rest of this value is not visited",
-                                 type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
-                return ReflectVisitFlow::Stop;
+                if constexpr ( internal::ReflectVisitorDepthLimit<std::decay_t<TVisitor>>::value )
+                {
+                    return visitor.onDepthLimit( type, depth );
+                }
+                else
+                {
+                    SW_LOG_ERROR_ID( "Reflection.ValueNestingTooDeep", "Walking '%#' went deeper than %# nested values - stopped; the rest of this value is not visited",
+                                     type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
+                    return ReflectVisitFlow::Stop;
+                }
             }
             const PropertyListView listProperty = depth == 0 && _params._bWithBase == SW_FALSE ? PropertyListView{ type._listProperty } : type.getPropertiesWithBase();
             for ( const PropertyInfo& prop : listProperty )
@@ -177,6 +202,8 @@ namespace sw
                 if ( visitValue( prop, pValue, visitor, depth ) == ReflectVisitFlow::Stop )
                     return ReflectVisitFlow::Stop;
             }
+            if constexpr ( internal::ReflectVisitorObjectEnd<std::decay_t<TVisitor>>::value )
+                visitor.onObjectEnd( type, pInstance, depth );
             return ReflectVisitFlow::Continue;
         }
 
@@ -189,23 +216,13 @@ namespace sw
                 return pStruct != nullptr ? visitObject<TObject>( *pStruct, pValue, visitor, depth + 1 ) : ReflectVisitFlow::Continue;
             }
             if ( _params._bIntoContainers == SW_TRUE )
-                return prop._containerWrapper != nullptr ? visitContainer<TObject>( pValue, prop.getContainerShape(), visitor, depth ) : ReflectVisitFlow::Continue;
+                return prop._container._wrapper != nullptr ? visitContainer<TObject>( pValue, prop._container, visitor, depth ) : ReflectVisitFlow::Continue;
             const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
             const TypeInfo*                  pElement  = pSequence != nullptr ? findElementStructType( prop ) : nullptr;
             if ( pElement == nullptr )
                 return ReflectVisitFlow::Continue;
-            const size_t elementCount = pSequence->getSize( pValue );
-            for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
-            {
-                TObject* pElementValue = nullptr;
-                if constexpr ( std::is_const_v<TObject> )
-                    pElementValue = pSequence->getElementConst( pValue, elementIndex );
-                else
-                    pElementValue = pSequence->getElement( pValue, elementIndex );
-                if ( visitObject<TObject>( *pElement, pElementValue, visitor, depth + 1 ) == ReflectVisitFlow::Stop )
-                    return ReflectVisitFlow::Stop;
-            }
-            return ReflectVisitFlow::Continue;
+            return visitSequenceElements( *pSequence, pValue, [this, pElement, &visitor, depth]( TObject* pElementValue )
+            { return visitObject<TObject>( *pElement, pElementValue, visitor, depth + 1 ); } );
         }
 
         /** @brief 컨테이너 @p pContainer(모양 @p shape)의 원소 · 맵 값 가운데 반사 구조체로 내려갑니다(`_bIntoContainers`). 중첩 컨테이너는 같은 깊이로 따라 들어간다. */
@@ -214,7 +231,7 @@ namespace sw
         {
             if ( pContainer == nullptr || shape._wrapper == nullptr )
                 return ReflectVisitFlow::Continue;
-            const TypeInfo* pElement = shape._elementNested == nullptr ? findStructType( shape._elementTypeName ) : nullptr;
+            const TypeInfo* pElement = shape._elementNested == nullptr ? getRegistry().findStructType( shape._elementTypeName ) : nullptr;
             if ( shape._elementNested == nullptr && pElement == nullptr )
                 return ReflectVisitFlow::Continue;
             const auto visitElement = [this, &shape, pElement, &visitor, depth]( TObject* pElementValue )
@@ -224,20 +241,7 @@ namespace sw
             };
             const ISequenceContainerWrapper* pSequence = shape._wrapper->asSequence();
             if ( pSequence != nullptr )
-            {
-                const size_t elementCount = pSequence->getSize( pContainer );
-                for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
-                {
-                    TObject* pElementValue = nullptr;
-                    if constexpr ( std::is_const_v<TObject> )
-                        pElementValue = pSequence->getElementConst( pContainer, elementIndex );
-                    else
-                        pElementValue = pSequence->getElement( pContainer, elementIndex );
-                    if ( visitElement( pElementValue ) == ReflectVisitFlow::Stop )
-                        return ReflectVisitFlow::Stop;
-                }
-                return ReflectVisitFlow::Continue;
-            }
+                return visitSequenceElements( *pSequence, pContainer, visitElement );
             const IMapContainerWrapper* pMap = shape._wrapper->asMap();
             if ( pMap == nullptr )
                 return ReflectVisitFlow::Continue;
@@ -262,13 +266,22 @@ namespace sw
             return flow == ReflectVisitFlow::Stop ? ReflectVisitFlow::Stop : ReflectVisitFlow::Continue;
         }
 
-        /** @brief 이름이 반사 구조체(내장 값 타입이 아님)면 그 타입입니다. 컨테이너 모양에는 칸의 값 묶음이 없어 이름으로 찾는다. */
-        const TypeInfo* findStructType( const hashed_string& typeName ) const
+        /** @brief 시퀀스 @p pSequence(값 @p pContainer)의 원소마다 @p visitElement 를 부릅니다. Stop 이면 멈춘다. */
+        template <typename TObject, typename TVisitElement>
+        static ReflectVisitFlow visitSequenceElements( const ISequenceContainerWrapper& sequence, TObject* pContainer, TVisitElement&& visitElement )
         {
-            if ( typeName.empty() )
-                return nullptr;
-            const TypeInfo* pType = getRegistry().findType( typeName );
-            return ( pType != nullptr && pType->isPrimitive() == false ) ? pType : nullptr;
+            const size_t elementCount = sequence.getSize( pContainer );
+            for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
+            {
+                TObject* pElementValue = nullptr;
+                if constexpr ( std::is_const_v<TObject> )
+                    pElementValue = sequence.getElementConst( pContainer, elementIndex );
+                else
+                    pElementValue = sequence.getElement( pContainer, elementIndex );
+                if ( visitElement( pElementValue ) == ReflectVisitFlow::Stop )
+                    return ReflectVisitFlow::Stop;
+            }
+            return ReflectVisitFlow::Continue;
         }
 
     private:
@@ -351,9 +364,9 @@ namespace sw
                 const TypeInfo* pStruct = findStruct( prop._typeName );
                 return pStruct != nullptr && typeHoldsLeaf( *pStruct ) ? ReflectVisitFlow::Continue : ReflectVisitFlow::SkipChildren;
             }
-            if ( prop._containerWrapper == nullptr )
+            if ( prop._container._wrapper == nullptr )
                 return ReflectVisitFlow::SkipChildren;
-            const NestedContainerInfo shape = prop.getContainerShape();
+            const NestedContainerInfo& shape = prop._container;
             if ( shapeHoldsLeaf( shape ) == false )
                 return ReflectVisitFlow::SkipChildren;
             bool bVisitInside = true;
@@ -495,10 +508,7 @@ namespace sw
         /** @brief 이름이 리플렉션 구조체(내장 값 타입이 아님)이면 그 타입입니다. */
         const TypeInfo* findStruct( const hashed_string& typeName ) const
         {
-            if ( typeName.empty() || typeName == _leafTypeName )
-                return nullptr;
-            const TypeInfo* pType = _registry.findType( typeName );
-            return ( pType != nullptr && pType->isPrimitive() == false ) ? pType : nullptr;
+            return typeName == _leafTypeName ? nullptr : _registry.findStructType( typeName );
         }
 
         bool shapeHoldsLeaf( const NestedContainerInfo& shape )
@@ -539,7 +549,7 @@ namespace sw
             {
                 if ( prop._bIsContainer == SW_TRUE )
                 {
-                    bHolds = prop._containerWrapper != nullptr && shapeHoldsLeaf( prop.getContainerShape() );
+                    bHolds = prop._container._wrapper != nullptr && shapeHoldsLeaf( prop._container );
                 }
                 else
                 {

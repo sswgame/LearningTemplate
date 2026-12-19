@@ -139,7 +139,7 @@ namespace sw
         }
         pChannel->request( LinuxSplashWakeReason::Redraw, &initialState ); // 첫 `waitForEvents` 가 곧 첫 그림을 받는다
         _pChannel = pChannel;
-        _thread   = thread{ EngineThreadAccess::getKey(), &LinuxSplashThread::run, pChannel, std::move( body ) };
+        _thread   = thread{ EngineThreadAccess::getKey(), "Splash", &LinuxSplashThread::run, pChannel, std::move( body ) };
 
         bool bReady = false;
         if ( pChannel->waitUntilReported( readyTimeout, bReady ) == false )

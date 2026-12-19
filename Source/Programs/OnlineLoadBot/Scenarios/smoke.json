@@ -1,5 +1,5 @@
 {
-    "_name": "smoke",
+    "_load": { "_clients": 8, "_rampUp": 1, "_duration": 30 },
     "_seed": 7,
     "_region": "kr",
     "_pacing": "closed",

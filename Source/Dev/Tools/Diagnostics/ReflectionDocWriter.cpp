@@ -98,24 +98,24 @@ namespace sw
             {
                 const PropertyMetadata& meta = *prop._metadata;
                 string                  text;
-                if ( meta._bReadOnly == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kReadOnly ) )
                     appendFlag( text, "ReadOnly" );
-                if ( meta._bTransient == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kTransient ) )
                     appendFlag( text, "Transient" );
-                if ( meta._bReplicated == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kReplicated ) )
                 {
                     if ( meta._repNotify.empty() )
                         appendFlag( text, "Replicated" );
                     else
                         appendFlag( text, "RepNotify=%#", meta._repNotify.c_str() );
                 }
-                if ( meta._bSaveGame == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kSaveGame ) )
                     appendFlag( text, "SaveGame" );
-                if ( meta._bRuntimeState == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kRuntimeState ) )
                     appendFlag( text, "RuntimeState" );
-                if ( meta._bInterp == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kInterp ) )
                     appendFlag( text, "Interp" );
-                if ( meta._bAssetPath == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kAssetPath ) )
                 {
                     if ( meta._assetType.empty() )
                         appendFlag( text, "Asset" );
@@ -123,7 +123,7 @@ namespace sw
                         appendFlag( text, "Asset=%#", meta._assetType );
                 }
                 if ( prop._bIsContainer == SW_TRUE )
-                    appendFlag( text, toString( prop._containerKind ) );
+                    appendFlag( text, toString( prop._container._kind ) );
                 const PropertyEditorMetadata& editor = meta.getEditor(); // 에디터 메타데이터가 붙지 않은 구성(배포)은 기본값이라 빈 칸이다
                 if ( editor._editCondition.empty() == false )
                     appendFlag( text, "EditCondition=`%#`", editor._editCondition );
@@ -136,15 +136,15 @@ namespace sw
 
             static string makeRange( const PropertyMetadata& meta )
             {
-                if ( meta._bHasMinRange == SW_FALSE && meta._bHasMaxRange == SW_FALSE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kHasMinRange ) == false && meta.hasFlag( PropertyMetadataFlag::kHasMaxRange ) == false )
                     return string();
                 StringBuilder<constant::buffer::kMax64> text;
-                if ( meta._bHasMinRange == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kHasMinRange ) )
                     text.appendFormat( "%#", meta._minRange );
                 else
                     text.append( '-' );
                 text.append( " ~ " );
-                if ( meta._bHasMaxRange == SW_TRUE )
+                if ( meta.hasFlag( PropertyMetadataFlag::kHasMaxRange ) )
                     text.appendFormat( "%#", meta._maxRange );
                 else
                     text.append( '-' );
@@ -169,7 +169,7 @@ namespace sw
         out.appendFormat( "## %#\n\n", type._fullyQualifiedName.c_str() );
         if ( type._parentFQN.empty() == false )
             out.appendFormat( "- 부모: `%#`\n", type._parentFQN.c_str() );
-        if ( type._bAbstract == SW_TRUE )
+        if ( type.hasFlag( TypeDescFlag::kAbstract ) )
             out.append( "- Abstract\n" );
         if ( type._addComponent != nullptr )
             out.append( "- 컴포넌트(이름으로 만들 수 있다)\n" );
@@ -207,7 +207,7 @@ namespace sw
         bool bFunctionHeader = false;
         for ( const FunctionInfo& function : type._listMethod )
         {
-            if ( function._metadata->_bConstructor == SW_TRUE )
+            if ( function._metadata->hasFlag( FunctionMetadataFlag::kConstructor ) )
                 continue;
             if ( bFunctionHeader == false )
             {

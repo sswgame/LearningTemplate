@@ -126,7 +126,7 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
     SW_REQUIRE_TRUE( mutex::getLockObserver() == &observer._observer );
 
     std::thread::id workerID;
-    thread          worker{ ThreadTestAccess::getKey(), [&workerID]()
+    thread          worker{ ThreadTestAccess::getKey(), "TestWorker", [&workerID]()
     { workerID = std::this_thread::get_id(); } };
     worker.join();
     registration.reset();
@@ -186,7 +186,7 @@ SW_TEST_CASE( ThreadTest, JoinWhileHoldingALockTheThreadWaitsForIsADeadlock )
     void* const  pHeldLock = reinterpret_cast<void*>( 0x4000 );
     atomic<bool> bWorkerWaiting{ false };
     detector.recordLockAcquired( pHeldLock, LockAccess::Exclusive );
-    thread     worker{ ThreadTestAccess::getKey(), [&detector, &bWorkerWaiting, &capture, pHeldLock]()
+    thread     worker{ ThreadTestAccess::getKey(), "TestWorker", [&detector, &bWorkerWaiting, &capture, pHeldLock]()
     {
         detector.recordLockAttempt( pHeldLock, LockAccess::Exclusive ); // 합류하는 쪽이 쥔 락을 기다린다
         bWorkerWaiting.store( true );
@@ -210,7 +210,7 @@ SW_TEST_CASE( ThreadTest, DestructorRequestsStopAndJoins )
     atomic<bool>  bFinished{ false };
     atomic<int32> loopCount{ 0 };
     {
-        thread worker{ ThreadTestAccess::getKey(), [&bStarted, &bFinished, &loopCount]( const StopToken& stopToken )
+        thread worker{ ThreadTestAccess::getKey(), "TestWorker", [&bStarted, &bFinished, &loopCount]( const StopToken& stopToken )
         {
             while ( stopToken.isStopRequested() == false )
             {
@@ -234,9 +234,9 @@ SW_TEST_CASE( ThreadTest, DestructorRequestsStopAndJoins )
 SW_TEST_CASE( ThreadTest, MoveAssignJoinsTheCurrentThreadFirst )
 {
     atomic<int32> finishedCount{ 0 };
-    thread        worker{ ThreadTestAccess::getKey(), [&finishedCount]()
+    thread        worker{ ThreadTestAccess::getKey(), "TestWorker", [&finishedCount]()
     { finishedCount.fetch_add( 1 ); } };
-    thread        next{ ThreadTestAccess::getKey(), [&finishedCount]( const StopToken& stopToken )
+    thread        next{ ThreadTestAccess::getKey(), "TestWorker", [&finishedCount]( const StopToken& stopToken )
     {
         while ( stopToken.isStopRequested() == false )
         {
@@ -259,7 +259,7 @@ SW_TEST_CASE( ThreadTest, MemberFunctionTakesTheStopTokenAsLastArgument )
 {
     StopTokenLastArgumentOwner owner;
     {
-        thread worker{ ThreadTestAccess::getKey(), &StopTokenLastArgumentOwner::run, &owner, 7 };
+        thread worker{ ThreadTestAccess::getKey(), "TestWorker", &StopTokenLastArgumentOwner::run, &owner, 7 };
         (void)test::waitUntil( [&owner]() { return owner._loopCount.load() != 0; }, Duration::fromMilliseconds( 5000 ) ); // 판정은 아래 단언이다
     }
     SW_EXPECT_EQUAL( 7, owner._seenValue.load() );
@@ -283,7 +283,7 @@ SW_TEST_CASE( ThreadTest, JoinUnderTheLoaderLockAssertsAndDetaches )
     // 뗀 스레드는 이 함수보다 오래 살 수 있다 — 플래그는 스레드와 나눠 갖는다.
     const std::shared_ptr<atomic<bool>> pStarted = std::make_shared<atomic<bool>>( false );
     const std::shared_ptr<atomic<bool>> pRelease = std::make_shared<atomic<bool>>( false );
-    thread                              worker{ ThreadTestAccess::getKey(), [pStarted, pRelease]()
+    thread                              worker{ ThreadTestAccess::getKey(), "TestWorker", [pStarted, pRelease]()
     {
         pStarted->store( true );
         while ( pRelease->load() == false )
@@ -318,7 +318,7 @@ SW_TEST_CASE( ThreadTest, JoinUnderTheLoaderLockAssertsAndDetaches )
 SW_TEST_CASE( ThreadTest, EntryPointPreparesTheCrashStack )
 {
     atomic<bool> bPrepared{ false };
-    thread       worker{ ThreadTestAccess::getKey(), [&bPrepared]()
+    thread       worker{ ThreadTestAccess::getKey(), "TestWorker", [&bPrepared]()
     {
 #if defined( SW_PLATFORM_WINDOWS )
         ULONG      guaranteeBytes = 0;

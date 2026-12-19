@@ -142,7 +142,7 @@ namespace sw
         Gdiplus::GdiplusStartup( reinterpret_cast<ULONG_PTR*>( &_gdiplusToken ), &gdiplusStartupInput, nullptr );
 
         const wstring wsTitle = StringUtil::isNullOrEmpty( pTitle ) ? L"SW Engine Splash" : StringUtil::utf8ToUTF16( pTitle );
-        _thread               = thread{ EngineThreadAccess::getKey(), &Win32SplashBackend::runMessageLoop, _pState, wsTitle };
+        _thread               = thread{ EngineThreadAccess::getKey(), "Splash", &Win32SplashBackend::runMessageLoop, _pState, wsTitle };
 
         bool bReady = false;
         if ( state._startup.waitUntilReported( kStartupTimeout, bReady ) == false ) // 스레드가 뒤늦게 창을 만들면 `markReady` 의 false 를 보고 스스로 부수고 끝난다

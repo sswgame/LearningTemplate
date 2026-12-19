@@ -213,8 +213,18 @@ namespace sw
 #endif
     }
 
-    void thread::notifyStarted()
+    thread::StartName thread::makeStartName( const utf8* pName )
     {
+        if ( pName == nullptr || pName[0] == '\0' )
+            SW_LOW_LEVEL_FATAL( "sw::thread 에 이름이 없다 - 디버거 · 프로파일러 · 크래시 보고가 같은 이름으로 보도록 생성자에 이름을 준다" );
+        StartName name;
+        ThreadName::copyTruncatedAtCharacter( pName, name._arrText, ThreadName::kMaxLength );
+        return name;
+    }
+
+    void thread::notifyStarted( const utf8* pName )
+    {
+        ThreadName::setCurrentThreadName( pName );
         ThreadCrashStack::initializeCurrentThread();
         ThreadUtil::setSimulationFloatingPointMode();
         ThreadInternal::notifyAcquired( ThreadInternal::getJoinKey( std::this_thread::get_id() ) );

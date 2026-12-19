@@ -108,7 +108,7 @@ SW_TEST_CASE( PackedValueSerializationTest, EveryBuiltinTypeHasBinaryAndTextHand
         SW_EXPECT_NOT_NULL( context.findTextReader( typeName ) );    \
         ++rowCount;                                                  \
     }
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
     SW_EXPECT_EQUAL( static_cast<uint32>( ReflectBuiltinIndex::kCount ), rowCount );
 }

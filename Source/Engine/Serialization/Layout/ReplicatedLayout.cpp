@@ -22,7 +22,7 @@ namespace sw
         uint32 ownCount = 0;
         for ( const PropertyInfo& prop : type._listProperty )
         {
-            if ( prop._metadata->_bReplicated == SW_TRUE )
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kReplicated ) )
                 ++ownCount;
         }
         vector<const PropertyInfo*> listWithBase;

@@ -53,7 +53,7 @@ namespace sw::editor
                     return pItemType != nullptr && pItemType->isDerivedFrom( pType ) ? pItemType : nullptr;
                 }
                 if ( pProperty->_bIsContainer == SW_TRUE )
-                    return ValueSerializer::findNestedObjectType( pProperty->_elementTypeName, pProperty->findElementBinding(), context );
+                    return ValueSerializer::findNestedObjectType( pProperty->_container._elementTypeName, pProperty->findElementBinding(), context );
                 return ValueSerializer::findNestedObjectType( pProperty->_typeName, pProperty->findValueBinding(), context );
             }
 

@@ -1,7 +1,7 @@
 /**
  * @file TypeRegistry.h
  * @brief 리플렉션 형식 정보를 등록하고 찾는 TypeRegistry 입니다.
- * @details 형식 정보는 포인터로만 다룬다 — `TypeInfo` · `EnumInfo` 의 멤버를 읽는 파일이 그 헤더를 직접 include 한다. 생성 코드의 등록자는 `TypeRegistrar.h` 다.
+ * @details 형식 정보는 포인터로만 다룬다 — `TypeInfo` · `EnumInfo` 의 멤버를 읽는 파일이 그 헤더를 직접 include 한다. 생성 코드의 등록자는 `DescRegistrar.h` 다.
  */
 #pragma once
 #include "Core/Base/EnumUtil.h"
@@ -17,11 +17,7 @@
 namespace sw
 {
     struct EnumEditorMetadata;
-    struct EnumInfoDesc;
-    struct EnumRegistrar;
-    struct TypeDesc;
     struct TypeEditorMetadataSet;
-    struct TypeRegistrar;
 
     /**
      * @class TypeRegistry
@@ -78,13 +74,6 @@ namespace sw
         void registerEnum( EnumInfo info );
 
         /**
-         * @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical TypeInfo 에 연결합니다(직렬화와 컴포넌트 키 호환).
-         * @details REFLECT(Alias=…) 와 ReflectBuiltins 별칭 코드젠이 부른다. 별칭이 이미 다른 살아 있는 타입을 가리키면 덮지 않고 오류다(`Reflection.TypeAliasConflict`).
-         */
-        void registerTypeAlias( const utf8* pAliasName, const utf8* pCanonicalName );
-        /** @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical EnumInfo 에 연결합니다. */
-        void registerEnumAlias( const utf8* pAliasName, const utf8* pCanonicalName );
-        /**
          * @brief 지운 타입 이름(`REFLECT( RemovedType = … )`)을 등록합니다. 그 이름의 32 비트 해시는 옛 세이브의 타입 태그에 남아 있어 비워 두지 않는다.
          * @details 새 타입 · enum 이 그 이름이나 해시를 쓰면 등록이 `Reflection.TypeNameHashClash` 오류를 남기고 들이지 않는다. 해시로 찾으면 빈 이름이라
          *          옛 태그를 새 타입으로 잘못 옮기지 않는다. 언리얼 CoreRedirects 의 지운 클래스 기록과 같은 자리다(그쪽은 ini 데이터, 여기는 뒤를 이은 타입의 선언).
@@ -96,6 +85,10 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 이름 또는 FQN으로 TypeInfo를 찾습니다. */
         const TypeInfo* findType( const hashed_string& nameOrFqn ) const;
+        /** @brief 이름이 반사 구조체(내장 값 타입이 아님)면 그 타입입니다(`TypeResolver::findStructType`). 컨테이너 모양처럼 칸의 값 묶음이 없는 곳이 이름으로 찾는다. */
+        const TypeInfo* findStructType( const hashed_string& nameOrFqn ) const;
+        /** @brief 이 레지스트리의 `findType` 으로 찾는 해석기입니다. 레지스트리가 살아 있는 동안만 쓴다. */
+        TypeResolver makeResolver() const;
         /**
          * @brief 타입 테이블이 바뀔 때마다 오르는 세대입니다. 기록해 둔 빈 결과(`TypeLookupCache` 의 미등록, 찾지 못한 부모)를
          *        다시 찾을지 이 값으로 정합니다.
@@ -220,6 +213,16 @@ namespace sw
         }
 
     private:
+        friend struct TypeRegistryTestAccess; ///< 테스트만 별칭을 서술자 없이 건다(별칭 충돌 · 재등록 경합)
+
+        /**
+         * @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical TypeInfo 에 연결합니다(직렬화와 컴포넌트 키 호환).
+         * @details `registerType` 이 서술자의 별칭(`REFLECT( Alias = … )`)마다 부른다. 별칭이 이미 다른 살아 있는 타입을 가리키면 덮지 않고 오류다(`Reflection.TypeAliasConflict`).
+         */
+        void registerTypeAlias( const utf8* pAliasName, const utf8* pCanonicalName );
+        /** @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical EnumInfo 에 연결합니다(`registerEnum` 이 부른다). */
+        void registerEnumAlias( const utf8* pAliasName, const utf8* pCanonicalName );
+
         /** @brief 타입 해시 표 항목의 종류입니다. 같은 이름이 종류가 다른 대상을 가리키면(클래스와 enum, 지운 이름의 재사용) 조용한 승자 없이 충돌이다. */
         enum class WireTypeKind : uint8
         {
@@ -243,8 +246,8 @@ namespace sw
         /** @brief 열거형 @p info 에 에디터 메타데이터를 붙입니다(`attachEditorMetadata` 의 짝). 잠금 안에서 부른다. */
         void attachEditorMetadata( EnumInfo& info ) SW_REQUIRES_LOCK( _mutex );
 
-        /** @brief 이름 · 별칭으로 타입을 찾습니다(잠금 안). @p bIncludeDead 이면 묘비도 돌려줍니다 — 해제가 내려가는 타입의 자손을 찾을 때 쓴다. */
-        TypeInfo* findTypeLocked( const hashed_string& nameOrFqn, bool bIncludeDead ) const SW_REQUIRES_LOCK( _mutex );
+        /** @brief 이름 · 별칭으로 타입을 찾습니다(읽기 잠금 이상 안). @p bIncludeDead 이면 묘비도 돌려줍니다 — 해제가 내려가는 타입의 자손을 찾을 때 쓴다. */
+        TypeInfo* findTypeLocked( const hashed_string& nameOrFqn, bool bIncludeDead ) const SW_REQUIRES_SHARED_LOCK( _mutex );
         /**
          * @brief 판정(`TypeInfo::computeDerivedFlags`)이 잠금 안에서 칸 타입을 찾는 길(`TypeResolver::_pFind`)입니다. @p pContext 는 이 레지스트리, 살아 있는 타입만 답한다.
          * @details 함수 포인터로 넘겨 분석이 잠금을 따라가지 못한다 — 부르는 쪽은 독점 잠금을 쥔 `relinkAffectedLocked` 하나다.

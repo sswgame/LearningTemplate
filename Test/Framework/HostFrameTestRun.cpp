@@ -70,7 +70,7 @@ namespace sw::test
         : _pState{ make_unique<State>() }
     {
         State* const pState = _pState.get();
-        pState->_thread     = thread( ThreadTestAccess::getKey(), &State::run, pState, std::move( params ) );
+        pState->_thread     = thread( ThreadTestAccess::getKey(), "HostFrameTest", &State::run, pState, std::move( params ) );
         UniqueLock<mutex> lock{ pState->_mutex };
         pState->waitForRunner( lock );
     }

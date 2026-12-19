@@ -37,7 +37,7 @@ SW_TEST_CASE( RenderFrameSettingsTest, ConsoleChangeReachesTheNextPacketOnly )
     SW_REQUIRE_TRUE( motionBlurValue.set( "false" ) );
     SW_EXPECT_EQUAL( uint8{ SW_TRUE }, framePacket._settings._bMotionBlur );
     uint8  seenOnRecordWorker = SW_FALSE;
-    thread recordWorker( ThreadTestAccess::getKey(), [&framePacket, &seenOnRecordWorker]()
+    thread recordWorker( ThreadTestAccess::getKey(), "TestWorker", [&framePacket, &seenOnRecordWorker]()
     {
         seenOnRecordWorker = framePacket._settings._bMotionBlur;
     } );

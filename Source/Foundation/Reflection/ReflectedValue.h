@@ -42,7 +42,7 @@ namespace sw
     enum class ReflectBuiltinIndex : uint8
     {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, ... ) k##Canon,
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
         kCount,
         kNone ///< 내장 타입이 아니다(열거형 · 구조체)
@@ -58,7 +58,7 @@ namespace sw
 
         static constexpr ReflectBuiltinTraits kArrTraits[] = {
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Roles, ... ) { SW_BUILTIN_LAYOUT_KIND_##Layout, Roles },
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
         };
         static_assert( sizeof( kArrTraits ) / sizeof( kArrTraits[0] ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kArrTraits must have one row per ReflectBuiltins.xxx type" );
@@ -124,7 +124,7 @@ namespace sw
     {                                                                                \
         static constexpr ReflectBuiltinIndex kIndex = ReflectBuiltinIndex::k##Canon; \
     };
-#include "Foundation/Reflection/ReflectBuiltins.xxx"
+#include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
 } // namespace sw
 
@@ -134,7 +134,7 @@ namespace sw
 
     /**
      * @brief 내장 타입이 값 하나로 어떻게 읽히는지의 갈래입니다. 숫자 · 글 · 불리언을 가르는 곳(스키마 이주 · UI 바인딩)이 타입 이름 목록 대신 이것만 봅니다.
-     * @details 갈래는 타입에서 한 곳(`ReflectBuiltinClass.h` 의 `ReflectBuiltinClassOf`)이 정한다 — 표에 줄을 더하면 갈래가 따라오고, 압축 타입은 성분이 하나일 때만 Number 다.
+     * @details 갈래는 타입에서 한 곳(아래 `getReflectBuiltinClass`)이 정한다 — 표에 줄을 더하면 갈래가 따라오고, 압축 타입은 성분이 하나일 때만 Number 다.
      *          UI 바인딩 값(`UIBindingValue::_kind`)도 이 갈래를 쓴다. 리플렉션 열거다(바인딩 오류 글이 이름을 낸다).
      */
     ENUM()
@@ -147,6 +147,25 @@ namespace sw
         Other,  ///< 그 밖(벡터 · 쿼터니언 · 행렬 · 핸들 · 성분이 여럿인 압축 타입 · atomic)
         Count   ///< 끝 표식(갈래 수, `kEnumCount`). 값으로 쓰지 않는다
     };
+
+    /**
+     * @brief @p T 의 갈래입니다. 새 갈래의 타입은 여기에 분기를 더한다(분기가 없으면 Other 라 숫자로 읽히지 않는다).
+     * @details 상수 식이라 표를 짓는 곳(`if constexpr`)이 쓴다. 런타임 질의는 `ReflectBuiltinInfo::getBuiltinClass` 가 같은 값을 돌려줍니다.
+     */
+    template <typename T>
+    constexpr ReflectBuiltinClass getReflectBuiltinClass()
+    {
+        if constexpr ( std::is_same_v<T, bool> )
+            return ReflectBuiltinClass::Bool;
+        else if constexpr ( std::is_integral_v<T> || std::is_floating_point_v<T> )
+            return ReflectBuiltinClass::Number;
+        else if constexpr ( std::is_same_v<T, string> || std::is_same_v<T, hashed_string> )
+            return ReflectBuiltinClass::Text;
+        else if constexpr ( kIsPackedValue<T> )
+            return PackedValueTraits<T>::kComponentCount == 1 ? ReflectBuiltinClass::Number : ReflectBuiltinClass::Other;
+        else
+            return ReflectBuiltinClass::Other;
+    }
 
     /** @brief 내장 타입 자리(`ReflectBuiltinIndex`) 하나를 묻는 정적 함수 모음입니다. 몸통은 `ReflectedValue.cpp` 에 있습니다. */
     struct ReflectBuiltinInfo

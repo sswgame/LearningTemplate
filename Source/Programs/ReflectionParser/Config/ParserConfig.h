@@ -92,7 +92,6 @@ namespace sw
         inline constexpr const utf8* kInput           = "--input";
         inline constexpr const utf8* kOutput          = "--output";
         inline constexpr const utf8* kInclude         = "--include";
-        inline constexpr const utf8* kBuiltins        = "--builtins";
         inline constexpr const utf8* kModule          = "--module";
         inline constexpr const utf8* kConfig          = "--config";
         inline constexpr const utf8* kEmitBuiltinsGen = "--emit-builtins-gen";
