@@ -117,6 +117,9 @@ namespace sw
             uint64    _digest{ 0 }; ///< `ServiceTransaction::computeRangeDigest` — 읽은 레코드의 키 · 버전 순서열
             int32     _maxCount{ 0 };
             SortOrder _order{ SortOrder::Ascending };
+
+            /** @brief 같은 인자(커서 · 개수 · 방향)의 읽기인지입니다. 지문은 견주지 않는다. */
+            bool isSameQuery( const Range& other ) const { return _cursorKey == other._cursorKey && _maxCount == other._maxCount && _order == other._order; }
         };
 
         string        _key{};
@@ -301,8 +304,6 @@ namespace sw
     class SW_GAME_API IServiceStoreConnection
     {
     public:
-        static constexpr int32 kMaxRecordSize = 64 * 1024;
-
         IServiceStoreConnection()          = default;
         virtual ~IServiceStoreConnection() = default;
 

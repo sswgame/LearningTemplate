@@ -232,8 +232,7 @@ namespace sw
     class SW_GAME_API ICacheStore
     {
     public:
-        static constexpr int32 kMaxValueSize = 64 * 1024;
-        static constexpr int64 kMaxAbsScore  = 1ll << 53;
+        static constexpr int64 kMaxAbsScore = 1ll << 53;
 
         ICacheStore()          = default;
         virtual ~ICacheStore() = default;

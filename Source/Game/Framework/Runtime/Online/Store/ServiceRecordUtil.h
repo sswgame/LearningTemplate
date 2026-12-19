@@ -33,6 +33,7 @@
 #include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "Game/Framework/Runtime/Online/Bus/MixedBuildCodec.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
@@ -58,9 +59,8 @@ namespace sw
     /** @brief 저장소 레코드 값의 A 코덱입니다. @p T 는 `REFLECT_BODY()` 를 가진 타입이고 판은 그 타입의 `REFLECT( Version )` 입니다. */
     struct ServiceRecordUtil
     {
-        /** @brief 쓴 값 하나의 상한입니다. 받는 그릇의 상한과 같다(`IServiceStoreConnection::kMaxRecordSize` · `ICacheStore::kMaxValueSize` — 쓰는 곳이 static_assert 로 맞춘다). */
-        static constexpr size_t kMaxEncodedSize = size_t{ 64 } * 1024;
-        static_assert( kMaxEncodedSize <= BinarySerializer::kMaxSecretObjectSize, "a record patch writes the new body into a secret archive - every record must fit its object limit" );
+        static_assert( static_cast<size_t>( OnlineLimit::kMaxRecordSize ) <= BinarySerializer::kMaxSecretObjectSize,
+                       "a record patch writes the new body into a secret archive - every record must fit its object limit" );
 
         /** @brief @p T 의 레코드 판입니다(`REFLECT( Version = N )`, 없으면 0). */
         template <typename T>
@@ -72,7 +72,7 @@ namespace sw
         /**
          * @brief 판 머리와 @p record 를 @p outBytes 에 씁니다. 못 쓰면 오류 로그를 남기고 false 이며 @p outBytes 는 비어 있습니다.
          * @details 읽기(`readDurable`)가 거절할 레코드는 쓰지 않습니다. 실을 수 없는 필드가 있거나, 코덱이 있는 타입인데 선언된 범위를 벗어나거나, 읽기 검사가 오류를 적거나,
-         *          `kMaxEncodedSize` 를 넘으면 실패입니다. 쓰고 나서 읽지 못하는 영속 레코드는 손상과 구별되지 않기 때문입니다. false 를 받은 호출부는 저장소 작업을 하지 않고 요청을 실패로 돌려줍니다.
+         *          `OnlineLimit::kMaxRecordSize` 를 넘으면 실패입니다. 쓰고 나서 읽지 못하는 영속 레코드는 손상과 구별되지 않기 때문입니다. false 를 받은 호출부는 저장소 작업을 하지 않고 요청을 실패로 돌려줍니다.
          *          계정 레코드의 비밀번호 해시 · 세션 토큰 요약(`Secret32`)이 지나가므로 쓰는 길은 지우는 블록(`BinarySerializer::serializeSecret`)이다.
          */
         template <typename T>
@@ -80,19 +80,20 @@ namespace sw
         {
             const uint32 version = getVersion<T>();
             outBytes.secureZero();
-            BitWriter  scratch  = BitWriter::makeSecret();
-            const bool bInRange = LayoutSerializer::findSchema<T>().has_value() == false || LayoutSerializer::write( record, scratch );
-            const bool bValid   = PropertyConstraints::isEveryReadValueAccepted( *T::StaticType(), ObjectAddress{ &record } ); // 읽기 끝이 손상으로 볼 레코드는 쓰지 않는다
-            bool       bWritten = false;
+            BitWriter        scratch  = BitWriter::makeSecret();
+            const bool       bInRange = LayoutSerializer::findSchema<T>().has_value() == false || LayoutSerializer::write( record, scratch );
+            const bool       bValid   = PropertyConstraints::isEveryReadValueAccepted( *T::StaticType(), ObjectAddress{ &record } ); // 읽기 끝이 손상으로 볼 레코드는 쓰지 않는다
+            constexpr size_t kMaxSize = static_cast<size_t>( OnlineLimit::kMaxRecordSize );
+            bool             bWritten = false;
             // 모르는 칸을 드는 레코드는 읽을 때 담은 칸을 받은 그대로 뒤에 싣는다(옛 빌드가 고쳐 써도 새 빌드의 값이 남는다).
             if constexpr ( ServiceRecordKeepsUnknown<T>::value )
             {
                 bWritten = bInRange && bValid &&
-                           BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxEncodedSize, outBytes, SerializeWriteParams::versioned( version ).withUnknown( record._unknownProperties._listField ) );
+                           BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxSize, outBytes, SerializeWriteParams::versioned( version ).withUnknown( record._unknownProperties._listField ) );
             }
             else
             {
-                bWritten = bInRange && bValid && BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxEncodedSize, outBytes, SerializeWriteParams::versioned( version ) );
+                bWritten = bInRange && bValid && BinarySerializer::serializeSecret( &record, *T::StaticType(), kMaxSize, outBytes, SerializeWriteParams::versioned( version ) );
             }
             if ( bWritten )
                 return true;

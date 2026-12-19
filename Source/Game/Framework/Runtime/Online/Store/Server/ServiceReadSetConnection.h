@@ -43,6 +43,9 @@ namespace sw
         // 읽은 쪽(인자 · 결과 지문)을 기억해 다음 커밋에 범위 조건(`requireRange`)으로 건다
         [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
 
+        struct ReadEntry;
+        ReadEntry* findRead( const hashed_string& table, string_view key );
+
     private:
         /** @brief 읽은 레코드 하나의 표 · 키 · 버전입니다. */
         struct ReadEntry
@@ -52,15 +55,17 @@ namespace sw
             uint64        _version{ ServiceRecord::kAbsentVersion };
         };
 
-        /** @brief 목록 읽기 하나의 인자와 그때 본 결과의 지문입니다. */
+        /** @brief 목록 읽기 하나의 표 · 접두어와 범위 조건(인자 · 그때 본 결과의 지문)입니다. */
         struct RangeEntry
         {
-            hashed_string _table{};
-            string        _keyPrefix{};
-            string        _cursorKey{};
-            uint64        _digest{ 0 };
-            int32         _maxCount{ 0 };
-            SortOrder     _order{ SortOrder::Ascending };
+            hashed_string       _table{};
+            string              _keyPrefix{};
+            ServiceWrite::Range _range{};
+
+            bool isSameQuery( const hashed_string& table, string_view keyPrefix, const ServiceWrite::Range& range ) const
+            {
+                return _table == table && _keyPrefix == keyPrefix && _range.isSameQuery( range );
+            }
         };
 
         IServiceStoreConnection& _inner;

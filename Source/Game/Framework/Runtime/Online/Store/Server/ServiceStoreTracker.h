@@ -119,24 +119,14 @@ namespace sw
         template <typename TRun, typename TComplete>
         void submit( TRun&& run, TComplete&& complete )
         {
-            SW_ASSERT( _pStore != nullptr );
-            if ( _pStore == nullptr )
-                return;
-            ++_openCount;
-            _pStore->submit( make_unique<ServiceStoreFunctionJob<std::decay_t<TRun>, std::decay_t<TComplete>>>( *this, ServiceStoreJobKind::ReadWrite, std::forward<TRun>( run ),
-                                                                                                                std::forward<TComplete>( complete ) ) );
+            submitJob( ServiceStoreJobKind::ReadWrite, std::forward<TRun>( run ), std::forward<TComplete>( complete ) );
         }
 
         /** @brief `submit` 과 같되 @p run 의 모든 읽기가 일이 시작한 한 시점을 본다(`ServiceStoreJobKind::SnapshotRead` — 읽기 전용, 커밋은 `Invalid`). 테이블 전체를 훑는 검사가 쓴다. */
         template <typename TRun, typename TComplete>
         void submitSnapshotRead( TRun&& run, TComplete&& complete )
         {
-            SW_ASSERT( _pStore != nullptr );
-            if ( _pStore == nullptr )
-                return;
-            ++_openCount;
-            _pStore->submit( make_unique<ServiceStoreFunctionJob<std::decay_t<TRun>, std::decay_t<TComplete>>>( *this, ServiceStoreJobKind::SnapshotRead, std::forward<TRun>( run ),
-                                                                                                                std::forward<TComplete>( complete ) ) );
+            submitJob( ServiceStoreJobKind::SnapshotRead, std::forward<TRun>( run ), std::forward<TComplete>( complete ) );
         }
 
         /** @brief 맡겼지만 완료가 아직 불리지 않은 일 수입니다. */
@@ -171,6 +161,18 @@ namespace sw
         {
             SW_ASSERT( _openCount > 0 );
             --_openCount;
+        }
+
+    private:
+        template <typename TRun, typename TComplete>
+        void submitJob( ServiceStoreJobKind kind, TRun&& run, TComplete&& complete )
+        {
+            SW_ASSERT( _pStore != nullptr );
+            if ( _pStore == nullptr )
+                return;
+            ++_openCount;
+            _pStore->submit(
+                make_unique<ServiceStoreFunctionJob<std::decay_t<TRun>, std::decay_t<TComplete>>>( *this, kind, std::forward<TRun>( run ), std::forward<TComplete>( complete ) ) );
         }
 
     private:
