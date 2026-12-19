@@ -344,6 +344,9 @@ namespace sw::editor
 
     bool EditorSceneObjectCommands::hasTargetObjects( const EditorCommandTarget& target )
     {
+        // 켜짐 검사는 메뉴 · 단축키 표가 프레임마다 부른다. 대상이 지금 선택이면 목록을 만들지 않고 묻는다(`collectTargetObjects` 와 같은 판정).
+        if ( target._listSelectedID.empty() )
+            return editor::getActiveObjectManager() != nullptr && editor::getMainSceneSelection().hasLiveSelectedObject();
         vector<GameObject*> listObject;
         collectTargetObjects( target, listObject );
         return listObject.empty() == false;
