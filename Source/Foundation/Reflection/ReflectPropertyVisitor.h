@@ -194,18 +194,8 @@ namespace sw
             const TypeInfo*                  pElement  = pSequence != nullptr ? findElementStructType( prop ) : nullptr;
             if ( pElement == nullptr )
                 return ReflectVisitFlow::Continue;
-            const size_t elementCount = pSequence->getSize( pValue );
-            for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
-            {
-                TObject* pElementValue = nullptr;
-                if constexpr ( std::is_const_v<TObject> )
-                    pElementValue = pSequence->getElementConst( pValue, elementIndex );
-                else
-                    pElementValue = pSequence->getElement( pValue, elementIndex );
-                if ( visitObject<TObject>( *pElement, pElementValue, visitor, depth + 1 ) == ReflectVisitFlow::Stop )
-                    return ReflectVisitFlow::Stop;
-            }
-            return ReflectVisitFlow::Continue;
+            return visitSequenceElements( *pSequence, pValue, [this, pElement, &visitor, depth]( TObject* pElementValue )
+            { return visitObject<TObject>( *pElement, pElementValue, visitor, depth + 1 ); } );
         }
 
         /** @brief 컨테이너 @p pContainer(모양 @p shape)의 원소 · 맵 값 가운데 반사 구조체로 내려갑니다(`_bIntoContainers`). 중첩 컨테이너는 같은 깊이로 따라 들어간다. */
@@ -214,7 +204,7 @@ namespace sw
         {
             if ( pContainer == nullptr || shape._wrapper == nullptr )
                 return ReflectVisitFlow::Continue;
-            const TypeInfo* pElement = shape._elementNested == nullptr ? findStructType( shape._elementTypeName ) : nullptr;
+            const TypeInfo* pElement = shape._elementNested == nullptr ? getRegistry().findStructType( shape._elementTypeName ) : nullptr;
             if ( shape._elementNested == nullptr && pElement == nullptr )
                 return ReflectVisitFlow::Continue;
             const auto visitElement = [this, &shape, pElement, &visitor, depth]( TObject* pElementValue )
@@ -224,20 +214,7 @@ namespace sw
             };
             const ISequenceContainerWrapper* pSequence = shape._wrapper->asSequence();
             if ( pSequence != nullptr )
-            {
-                const size_t elementCount = pSequence->getSize( pContainer );
-                for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
-                {
-                    TObject* pElementValue = nullptr;
-                    if constexpr ( std::is_const_v<TObject> )
-                        pElementValue = pSequence->getElementConst( pContainer, elementIndex );
-                    else
-                        pElementValue = pSequence->getElement( pContainer, elementIndex );
-                    if ( visitElement( pElementValue ) == ReflectVisitFlow::Stop )
-                        return ReflectVisitFlow::Stop;
-                }
-                return ReflectVisitFlow::Continue;
-            }
+                return visitSequenceElements( *pSequence, pContainer, visitElement );
             const IMapContainerWrapper* pMap = shape._wrapper->asMap();
             if ( pMap == nullptr )
                 return ReflectVisitFlow::Continue;
@@ -262,13 +239,22 @@ namespace sw
             return flow == ReflectVisitFlow::Stop ? ReflectVisitFlow::Stop : ReflectVisitFlow::Continue;
         }
 
-        /** @brief 이름이 반사 구조체(내장 값 타입이 아님)면 그 타입입니다. 컨테이너 모양에는 칸의 값 묶음이 없어 이름으로 찾는다. */
-        const TypeInfo* findStructType( const hashed_string& typeName ) const
+        /** @brief 시퀀스 @p pSequence(값 @p pContainer)의 원소마다 @p visitElement 를 부릅니다. Stop 이면 멈춘다. */
+        template <typename TObject, typename TVisitElement>
+        static ReflectVisitFlow visitSequenceElements( const ISequenceContainerWrapper& sequence, TObject* pContainer, TVisitElement&& visitElement )
         {
-            if ( typeName.empty() )
-                return nullptr;
-            const TypeInfo* pType = getRegistry().findType( typeName );
-            return ( pType != nullptr && pType->isPrimitive() == false ) ? pType : nullptr;
+            const size_t elementCount = sequence.getSize( pContainer );
+            for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
+            {
+                TObject* pElementValue = nullptr;
+                if constexpr ( std::is_const_v<TObject> )
+                    pElementValue = sequence.getElementConst( pContainer, elementIndex );
+                else
+                    pElementValue = sequence.getElement( pContainer, elementIndex );
+                if ( visitElement( pElementValue ) == ReflectVisitFlow::Stop )
+                    return ReflectVisitFlow::Stop;
+            }
+            return ReflectVisitFlow::Continue;
         }
 
     private:
@@ -495,10 +481,7 @@ namespace sw
         /** @brief 이름이 리플렉션 구조체(내장 값 타입이 아님)이면 그 타입입니다. */
         const TypeInfo* findStruct( const hashed_string& typeName ) const
         {
-            if ( typeName.empty() || typeName == _leafTypeName )
-                return nullptr;
-            const TypeInfo* pType = _registry.findType( typeName );
-            return ( pType != nullptr && pType->isPrimitive() == false ) ? pType : nullptr;
+            return typeName == _leafTypeName ? nullptr : _registry.findStructType( typeName );
         }
 
         bool shapeHoldsLeaf( const NestedContainerInfo& shape )

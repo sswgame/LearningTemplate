@@ -92,6 +92,10 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 이름 또는 FQN으로 TypeInfo를 찾습니다. */
         const TypeInfo* findType( const hashed_string& nameOrFqn ) const;
+        /** @brief 이름이 반사 구조체(내장 값 타입이 아님)면 그 타입입니다(`TypeResolver::findStructType`). 컨테이너 모양처럼 칸의 값 묶음이 없는 곳이 이름으로 찾는다. */
+        const TypeInfo* findStructType( const hashed_string& nameOrFqn ) const;
+        /** @brief 이 레지스트리의 `findType` 으로 찾는 해석기입니다. 레지스트리가 살아 있는 동안만 쓴다. */
+        TypeResolver makeResolver() const;
         /**
          * @brief 타입 테이블이 바뀔 때마다 오르는 세대입니다. 기록해 둔 빈 결과(`TypeLookupCache` 의 미등록, 찾지 못한 부모)를
          *        다시 찾을지 이 값으로 정합니다.

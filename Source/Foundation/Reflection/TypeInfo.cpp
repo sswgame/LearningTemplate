@@ -208,6 +208,14 @@ namespace sw
         return canonicalName( pLhs, name ) == canonicalName( pRhs, target );
     }
 
+    const TypeInfo* TypeResolver::findStructType( const hashed_string& name ) const
+    {
+        if ( name.empty() )
+            return nullptr;
+        const TypeInfo* pType = find( name );
+        return pType != nullptr && pType->isPrimitive() == false ? pType : nullptr;
+    }
+
     TypeInfo::TypeInfo() noexcept
         : _size{ 0 }
         , _destroyInstance{ nullptr }

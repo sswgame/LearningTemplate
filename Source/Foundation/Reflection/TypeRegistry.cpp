@@ -1211,9 +1211,18 @@ namespace sw
 
     bool TypeRegistry::isType( const hashed_string& nameOrFqn, const hashed_string& canonicalName ) const
     {
-        const TypeResolver resolver{ this, []( const void* pContext, const hashed_string& name )
+        return makeResolver().isSameType( nameOrFqn, canonicalName );
+    }
+
+    TypeResolver TypeRegistry::makeResolver() const
+    {
+        return TypeResolver{ this, []( const void* pContext, const hashed_string& name )
         { return static_cast<const TypeRegistry*>( pContext )->findType( name ); } };
-        return resolver.isSameType( nameOrFqn, canonicalName );
+    }
+
+    const TypeInfo* TypeRegistry::findStructType( const hashed_string& nameOrFqn ) const
+    {
+        return makeResolver().findStructType( nameOrFqn );
     }
 
     bool TypeRegistry::isType( const hashed_string& nameOrFqn, const utf8* pCanonicalName ) const

@@ -114,17 +114,6 @@ namespace sw
                 }
             }
 
-            /** @brief 값으로 든 반사 구조체의 타입입니다(내장 타입 · 열거형은 아니다). 없으면 nullptr 입니다. */
-            static const TypeInfo* findNestedType( const hashed_string& typeName, const TypeResolver& resolver )
-            {
-                if ( typeName.empty() )
-                    return nullptr;
-                const TypeInfo* pType = resolver.find( typeName );
-                if ( pType == nullptr || pType->isPrimitive() )
-                    return nullptr;
-                return pType;
-            }
-
             /** @brief 원소로 내려갈 시퀀스면 true 입니다(맵 · 중첩 컨테이너는 내려가지 않는다). */
             static bool hasSequenceElement( const PropertyInfo& prop )
             {
@@ -134,7 +123,7 @@ namespace sw
             /** @brief 시퀀스 원소가 반사 구조체면 그 타입입니다. 등록 판정(`computeHasValidator`)의 길이라 준 조회(@p resolver)로 찾는다. */
             static const TypeInfo* findSequenceElementType( const PropertyInfo& prop, const TypeResolver& resolver )
             {
-                return hasSequenceElement( prop ) ? findNestedType( prop._elementTypeName, resolver ) : nullptr;
+                return hasSequenceElement( prop ) ? resolver.findStructType( prop._elementTypeName ) : nullptr;
             }
 
             /**
@@ -155,7 +144,7 @@ namespace sw
                 {
                     if ( bReadOnly == false && hasNameSourceCheck( prop ) )
                         return true;
-                    const TypeInfo* pNested          = prop._bIsContainer == SW_TRUE ? findSequenceElementType( prop, resolver ) : findNestedType( prop._typeName, resolver );
+                    const TypeInfo* pNested          = prop._bIsContainer == SW_TRUE ? findSequenceElementType( prop, resolver ) : resolver.findStructType( prop._typeName );
                     const bool      bNestedValidator = pNested != nullptr && computeHasValidator( *pNested, resolver, bReadOnly, inoutVisited );
                     if ( bNestedValidator )
                         return true;

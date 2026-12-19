@@ -9,6 +9,7 @@
 namespace sw
 {
     struct TypeInfo;
+    struct TypeResolver;
     struct PropertyInfo;
     struct EnumInfo;
     struct FunctionInfo;
