@@ -77,13 +77,6 @@ namespace sw
                 }
                 _listOverride.push_back( boneOverride );
             }
-            else if ( child.isNamed( "Mirror" ) )
-            {
-                auto [pair, bPairRead] = reader.readProperties<SkeletonMirrorPair>( child );
-                const bool bBothNamed  = pair._bone.empty() == false && pair._mirroredBone.empty() == false;
-                if ( bPairRead && bBothNamed )
-                    addMirrorPair( pair._bone, pair._mirroredBone );
-            }
             else
             {
                 reader.reportUnknownElement( child );
@@ -106,12 +99,6 @@ namespace sw
                 node.setAttribute( "rotation", CharacterDataReader::formatRotation( boneOverride._rotation ).c_str() );
             if ( ( boneOverride._fieldMask & BoneOverride::kScaleBit ) != 0 )
                 node.setAttribute( "scale", CharacterDataReader::formatFloat3( boneOverride._scale ).c_str() );
-        }
-        for ( const SkeletonMirrorPair& pair : _listMirrorPair )
-        {
-            XMLNode node = root.appendChild( "Mirror" );
-            node.setAttribute( "bone", pair._bone.view() );
-            node.setAttribute( "mirroredBone", pair._mirroredBone.view() );
         }
         return document.saveToString();
     }
@@ -144,30 +131,10 @@ namespace sw
         return VectorUtil::findBy<&BoneOverride::_bone>( _listOverride, bone );
     }
 
-    void ReferencePoseOverride::addMirrorPair( const hashed_string& left, const hashed_string& right )
+    bool ReferencePoseOverride::mirrorOverride( const hashed_string& sourceBone, const hashed_string& targetBone )
     {
-        if ( findMirrorBone( left ).empty() == false )
-            return;
-        _listMirrorPair.push_back( SkeletonMirrorPair{ left, right } );
-    }
-
-    hashed_string ReferencePoseOverride::findMirrorBone( const hashed_string& bone ) const
-    {
-        for ( const SkeletonMirrorPair& pair : _listMirrorPair )
-        {
-            if ( pair._bone == bone )
-                return pair._mirroredBone;
-            if ( pair._mirroredBone == bone )
-                return pair._bone;
-        }
-        return hashed_string{};
-    }
-
-    bool ReferencePoseOverride::mirrorOverride( const hashed_string& sourceBone )
-    {
-        const hashed_string targetBone = findMirrorBone( sourceBone );
-        const BoneOverride* pSource    = findOverride( sourceBone );
-        if ( targetBone.empty() || pSource == nullptr )
+        const BoneOverride* pSource = findOverride( sourceBone );
+        if ( pSource == nullptr )
             return false;
         // 축에 수직인 면으로 반사한다. 위치는 그 축 성분의 부호를, 회전은 나머지 두 허수 성분의 부호를 뒤집는다.
         BoneOverride mirrored    = *pSource;
@@ -199,20 +166,6 @@ namespace sw
                 StringBuilder<constant::buffer::kMax128> message;
                 message.appendFormat( "reference pose overrides unknown bone '%#'", boneOverride._bone.c_str() );
                 pOutIssues->addError( "Character.OverrideBoneUnknown", "%#", message.view() );
-            }
-        }
-        for ( const SkeletonMirrorPair& pair : _listMirrorPair )
-        {
-            const bool bLeftKnown  = bones.findBone( pair._bone ).has_value();
-            const bool bRightKnown = bones.findBone( pair._mirroredBone ).has_value();
-            if ( bLeftKnown && bRightKnown )
-                continue;
-            bValid = false;
-            if ( pOutIssues != nullptr )
-            {
-                StringBuilder<constant::buffer::kMax128> message;
-                message.appendFormat( "mirror pair names unknown bone '%#'", bLeftKnown ? pair._mirroredBone.c_str() : pair._bone.c_str() );
-                pOutIssues->addError( "Character.MirrorPairBoneUnknown", "%#", message.view() );
             }
         }
         return bValid;

@@ -1,6 +1,6 @@
 /**
  * @file ReferencePoseOverride.h
- * @brief 스켈레톤 레퍼런스 포즈 덮어쓰기(`*.refpose.xml`)입니다. 본별 위치, 회전, 스케일과 좌우 대칭 쌍을 담습니다.
+ * @brief 스켈레톤 레퍼런스 포즈 덮어쓰기(`*.refpose.xml`)입니다. 본별 위치, 회전, 스케일과 대칭 축을 담습니다.
  * @details 스켈레톤은 glTF 에서 다시 임포트되는 산출물이라 고치면 재임포트가 지웁니다. 그래서 레퍼런스 포즈 편집은 소켓처럼 **따로 둔 덮어쓰기
  *          데이터**입니다. 계층 추가와 삭제는 DCC 에서 합니다. 적은 필드만 바꿉니다(위치만 적으면 회전과 스케일은 임포트 값을 씁니다).
  *
@@ -8,9 +8,9 @@
  *          @code
  *          <ReferencePose mirrorAxis="X">
  *            <Bone name="upperarm_l" rotation="0 0 -40"/>
- *            <Mirror bone="upperarm_l" mirroredBone="upperarm_r"/>
  *          </ReferencePose>
  *          @endcode
+ *          좌우 짝은 이 파일에 두지 않는다. 대칭 편집은 짝을 이름 규칙(`MirrorNameRules`)에서 그때 구한다(언리얼 MirrorDataTable 처럼 짝 표는 따로 한 벌).
  *          덮어쓴 포즈는 새 레퍼런스 포즈이므로, 스키닝 쪽은 덮어쓴 모델 변환으로 레퍼런스 역행렬을 다시 만듭니다(통합 쪽 일).
  */
 #pragma once
@@ -23,7 +23,6 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
 #include "Engine/Base/EngineFwd.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/MirrorNameRules.h"
@@ -94,20 +93,16 @@ namespace sw
 
         /** @brief 본 덮어쓰기를 추가합니다(같은 본이면 적은 필드를 합칩니다). */
         void setOverride( const BoneOverride& boneOverride );
-        /** @brief 본의 덮어쓰기를 지웁니다(임포트 값으로 돌아갑니다). 없으면 false 입니다. 대칭 쌍은 그대로 둡니다. */
+        /** @brief 본의 덮어쓰기를 지웁니다(임포트 값으로 돌아갑니다). 없으면 false 입니다. */
         [[nodiscard]] bool removeOverride( const hashed_string& bone );
         /** @brief 본의 덮어쓰기입니다. 없으면 nullptr 입니다. */
         const BoneOverride* findOverride( const hashed_string& bone ) const;
-        /** @brief 대칭 짝을 더합니다. */
-        void addMirrorPair( const hashed_string& left, const hashed_string& right );
-        /** @brief 짝의 다른 쪽 본입니다. 짝이 없으면 빈 이름입니다. */
-        hashed_string findMirrorBone( const hashed_string& bone ) const;
         /**
-         * @brief @p sourceBone 의 덮어쓰기를 대칭면(`_mirrorAxis` 에 수직인 면)으로 뒤집어 짝 본에 적습니다(좌우 대칭 편집).
-         * @return 짝이나 원본 덮어쓰기가 없으면 false 입니다.
+         * @brief @p sourceBone 의 덮어쓰기를 대칭면(`_mirrorAxis` 에 수직인 면)으로 뒤집어 짝 본 @p targetBone 에 적습니다(좌우 대칭 편집).
+         * @return 원본 덮어쓰기가 없으면 false 입니다.
          */
-        bool mirrorOverride( const hashed_string& sourceBone );
-        /** @brief 덮어쓰기와 쌍의 본 이름이 @p bones 에 모두 있으면 true 를 반환하고, 아니면 문제(종류 id 와 글)를 @p pOutIssues 에 추가하고 false 를 반환합니다. */
+        bool mirrorOverride( const hashed_string& sourceBone, const hashed_string& targetBone );
+        /** @brief 덮어쓰기의 본 이름이 @p bones 에 모두 있으면 true 를 반환하고, 아니면 문제(종류 id 와 글)를 @p pOutIssues 에 추가하고 false 를 반환합니다. */
         bool validateBones( const CharacterBoneArray& bones, ValidationContext* pOutIssues ) const;
         /** @brief 본 배열의 로컬 변환에 덮어쓰기를 적용하고 모델 변환을 다시 계산합니다. */
         void apply( CharacterBoneArray& inoutBones ) const;
@@ -123,8 +118,7 @@ namespace sw
         void readRoot( const XMLNode& root, CharacterDataReader& reader );
 
     private:
-        vector<BoneOverride>       _listOverride;
-        vector<SkeletonMirrorPair> _listMirrorPair; ///< 미러 표(`SkeletonMirrorTable`)와 같은 줄 형식이다
-        CoordinateAxis             _mirrorAxis{ CoordinateAxis::X };
+        vector<BoneOverride> _listOverride;
+        CoordinateAxis       _mirrorAxis{ CoordinateAxis::X };
     };
 } // namespace sw
