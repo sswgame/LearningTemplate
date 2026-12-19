@@ -274,6 +274,11 @@ namespace sw
             if ( SceneAudioInternal::isUsable( pEmitter ) )
                 _listEmitterSnapshot.push_back( pEmitter );
         }
+        // 집합은 포인터 해시 순서로 돈다(실행마다 다르다). 컴포넌트 id 순으로 맞춰 엔진에 넣는 순서 · 가림 측정 순환이 실행마다 같게 한다.
+        VectorUtil::sort( _listEmitterSnapshot, []( const AudioEmitterComponent* pLeft, const AudioEmitterComponent* pRight )
+        {
+            return pLeft->getComponentID() < pRight->getComponentID();
+        } );
     }
 
     void SceneAudioSubsystem::updateEmitters( AudioEngine& audioEngine, float32 deltaSeconds, bool bListenerMoved )
