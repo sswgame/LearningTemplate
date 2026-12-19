@@ -333,9 +333,7 @@ namespace sw
         void freeLocked()
         {
             _generation = SlotHandle::nextGeneration( _generation ); // 핸들 표와 같은 세대 규칙(0 은 건너뛴다)
-            if ( _generation == 0 )
-                _generation = 1;
-            _phase = StreamConnectionPhase::Free;
+            _phase      = StreamConnectionPhase::Free;
             _sendQueue.clear(); // 걸린 작업이 모두 돌아온 뒤다 — 닫을 때 비우면 OS 가 아직 읽는 보내기 버퍼(IOCP `WSASend`)를 놓는다
         }
 

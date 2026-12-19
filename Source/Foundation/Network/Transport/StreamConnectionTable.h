@@ -129,21 +129,17 @@ namespace sw
         /** @brief 살아 있는 @p handle 의 시작 교환(TLS · 프록시 첫머리)이 끝났음을 그 연결의 잠금 안에서 적습니다. 없는 슬롯이면 아무것도 하지 않는다. */
         void markHandshakeComplete( StreamConnectionHandle handle )
         {
-            TConnection* const pConnection = find( handle );
-            if ( pConnection == nullptr )
-                return;
-            ScopedLock<mutex> lock{ pConnection->getMutex() };
-            pConnection->markHandshakeCompleteLocked( handle );
+            visitLocked( handle, [handle]( TConnection& connection )
+            { connection.markHandshakeCompleteLocked( handle ); } );
         }
 
         /** @brief 살아 있는 @p handle 의 상대 주소입니다(그 연결의 잠금 안에서 읽는다). 없는 슬롯 · 지난 세대면 빈 주소다. */
         NetAddress findRemote( StreamConnectionHandle handle ) const
         {
-            TConnection* const pConnection = find( handle );
-            if ( pConnection == nullptr )
-                return NetAddress{};
-            ScopedLock<mutex> lock{ pConnection->getMutex() };
-            return pConnection->findRemoteLocked( handle );
+            NetAddress remote{};
+            visitLocked( handle, [handle, &remote]( TConnection& connection )
+            { remote = connection.findRemoteLocked( handle ); } );
+            return remote;
         }
 
         /** @brief 핸들의 슬롯입니다. 잠금을 잡지 않는다. 무효 · 범위 밖 · 아직 없는 칸이면 nullptr 이다. 세대는 부르는 쪽이 연결 잠금 안에서 본다. */
@@ -214,6 +210,17 @@ namespace sw
         }
 
     private:
+        /** @brief @p handle 의 슬롯이 있으면 그 연결의 잠금 안에서 @p fn(TConnection&) 을 부릅니다. 세대는 @p fn 이 `…Locked( handle )` 로 본다. */
+        template <typename Fn>
+        void visitLocked( StreamConnectionHandle handle, Fn&& fn ) const
+        {
+            TConnection* const pConnection = find( handle );
+            if ( pConnection == nullptr )
+                return;
+            ScopedLock<mutex> lock{ pConnection->getMutex() };
+            fn( *pConnection );
+        }
+
         template <typename FnOpenLocked>
         TConnection* allocateLocked( FnOpenLocked& fnOpenLocked, StreamConnectionHandle& outHandle )
         {
