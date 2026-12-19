@@ -30,6 +30,7 @@
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h"
+#include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -161,16 +162,13 @@ namespace sw
         float2 _startPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Field", DisplayName = "Rest", Tooltip = "Absolute ground-plane position (X, Z) of the camp" )
         float2 _restPosition{ 0.0f, 2.0f };
-        PROPERTY( Category = "Field", DisplayName = "Field Min", Tooltip = "Lowest ground-plane corner the player can walk to" )
-        float2 _fieldMin{ -8.0f, -4.0f };
-        PROPERTY( Category = "Field", DisplayName = "Field Max", Tooltip = "Highest ground-plane corner the player can walk to" )
-        float2 _fieldMax{ 16.0f, 4.0f };
+        PROPERTY( Category = "Field", DisplayName = "Walk", Tooltip = "Speed, body radius and the ground-plane box the player can walk in" )
+        GroundWalkSettings _walkSettings{
+            {-8.0f, -4.0f},
+            {16.0f,  4.0f}
+        };
         PROPERTY( Category = "Field", DisplayName = "Use Radius", Tooltip = "Distance at which the camp can be used", Min = 0.1, Units = m )
         float32 _useRadius{ 1.0f };
-        PROPERTY( Category = "Field", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
-        float32 _moveSpeed{ 4.0f };
-        PROPERTY( Category = "Field", DisplayName = "Body Radius", Tooltip = "Radius of the walking body against the static bodies of the scene", Min = 0.05, Units = m )
-        float32 _bodyRadius{ 0.3f };
         PROPERTY( Category = "Field", DisplayName = "Step Length", Tooltip = "Distance walked per encounter step", Min = 0.1, Units = m )
         float32 _stepLength{ 1.0f };
         PROPERTY( Category = "Rules", DisplayName = "Seed", Min = 1 )

@@ -81,10 +81,7 @@
 					                       _startPosition="0,0"
 					                       _goalPosition="12,0"
 					                       _restPosition="8,0.8"
-					                       _trailMin="-1,-2.5"
-					                       _trailMax="13,2.5"
 					                       _useRadius="1"
-					                       _moveSpeed="4"
 					                       _stepLength="1"
 					                       _seed="7"
 					                       _startGold="10"
@@ -96,6 +93,7 @@
 					                       _restClass="ember_sage"
 					                       _classChangeLevel="1"
 					                       _resultHold="3" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
+						<_walkSettings _moveSpeed="4" _min="-1,-2.5" _max="13,2.5" />
 						<_arrEventSound>
 							<entry key="Attack"></entry>
 							<entry key="TimedHit">JRPGTimed</entry>

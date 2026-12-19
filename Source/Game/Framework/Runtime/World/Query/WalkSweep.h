@@ -9,6 +9,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct AbsolutePosition;
@@ -32,5 +34,33 @@ namespace sw
         static float2 walkOnGround( const GameObjectManager* pManager, const AbsolutePosition& foot, const float2& delta, float32 radius );
         /** @brief 땅 높이 0 의 절대 자리 @p ground(x · z)에 선 몸이 @p delta 만큼 걸어(`walkOnGround`) 닿은 자리를 [@p min, @p max] 로 자른 새 자리입니다. 점 이동 디렉터의 플레이어 한 걸음이다. */
         static float2 walkWithin( const GameObjectManager* pManager, const float2& ground, const float2& delta, float32 radius, const float2& min, const float2& max );
+    };
+
+    /**
+     * @struct GroundWalkSettings
+     * @brief 점 이동 디렉터(JRPG · 몬스터 수집 · 몬스터 사냥)의 플레이어가 걷는 설정입니다 — 빠르기 · 몸 반지름 · 걸을 수 있는 네모.
+     * @details 설정만 든다. 자리(RuntimeState)와 입력 축(Transient)은 싣는 역할이 달라 디렉터 칸으로 둔다 — 한 구조체에 섞으면 설정이 세이브에 실리거나 자리가 빠진다.
+     *          네모의 기본값은 디렉터마다 달라 디렉터가 칸 기본값으로 준다.
+     */
+    REFLECT()
+    struct SW_GAME_API GroundWalkSettings
+    {
+        REFLECT_BODY();
+
+        // 네모가 앞이라 디렉터는 `{ min, max }` 만 적고 빠르기 · 반지름은 아래 기본값을 받는다.
+        PROPERTY( DisplayName = "Min", Tooltip = "Lowest ground-plane corner the player can walk to" )
+        float2 _min{ 0.0f, 0.0f };
+        PROPERTY( DisplayName = "Max", Tooltip = "Highest ground-plane corner the player can walk to" )
+        float2 _max{ 0.0f, 0.0f };
+        PROPERTY( DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
+        float32 _moveSpeed{ 4.0f };
+        PROPERTY( DisplayName = "Body Radius", Tooltip = "Radius of the walking body against the static bodies of the scene", Min = 0.05, Units = m )
+        float32 _bodyRadius{ 0.3f };
+
+        /** @brief 땅 위 절대 자리 @p ground 에서 입력 축 @p move 로 @p deltaTime 초 걸어(`WalkSweep::walkWithin`) 닿은 새 자리입니다. */
+        float2 walk( const GameObjectManager* pManager, const float2& ground, const float2& move, float32 deltaTime ) const
+        {
+            return WalkSweep::walkWithin( pManager, ground, move * ( _moveSpeed * deltaTime ), _bodyRadius, _min, _max );
+        }
     };
 } // namespace sw

@@ -32,6 +32,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -186,16 +187,13 @@ namespace sw
         float2 _goalPosition{ 12.0f, 0.0f };
         PROPERTY( Category = "Trail", DisplayName = "Rest", Tooltip = "Absolute ground-plane position (X, Z) of the inn" )
         float2 _restPosition{ 0.0f, 2.0f };
-        PROPERTY( Category = "Trail", DisplayName = "Trail Min", Tooltip = "Lowest ground-plane corner the party can walk to" )
-        float2 _trailMin{ -2.0f, -3.0f };
-        PROPERTY( Category = "Trail", DisplayName = "Trail Max", Tooltip = "Highest ground-plane corner the party can walk to" )
-        float2 _trailMax{ 14.0f, 3.0f };
+        PROPERTY( Category = "Trail", DisplayName = "Walk", Tooltip = "Speed, body radius and the ground-plane box the party can walk in" )
+        GroundWalkSettings _walkSettings{
+            {-2.0f, -3.0f},
+            {14.0f,  3.0f}
+        };
         PROPERTY( Category = "Trail", DisplayName = "Use Radius", Tooltip = "Distance at which the inn and the boss react", Min = 0.1, Units = m )
         float32 _useRadius{ 1.0f };
-        PROPERTY( Category = "Trail", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
-        float32 _moveSpeed{ 4.0f };
-        PROPERTY( Category = "Trail", DisplayName = "Body Radius", Tooltip = "Radius of the walking body against the static bodies of the scene", Min = 0.05, Units = m )
-        float32 _bodyRadius{ 0.3f };
         PROPERTY( Category = "Trail", DisplayName = "Step Length", Tooltip = "Distance walked per encounter step", Min = 0.1, Units = m )
         float32 _stepLength{ 1.0f };
         PROPERTY( Category = "Battle", DisplayName = "Battle Settings" )

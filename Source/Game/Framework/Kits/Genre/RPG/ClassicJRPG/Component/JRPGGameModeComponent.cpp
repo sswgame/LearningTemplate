@@ -12,7 +12,6 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
-#include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
 namespace sw
 {
@@ -362,7 +361,7 @@ namespace sw
     void JRPGGameModeComponent::updateExplore( float32 deltaTime )
     {
         const float2 before = _playerPosition;
-        _playerPosition     = WalkSweep::walkWithin( findManager(), before, _commandMove * ( _moveSpeed * deltaTime ), _bodyRadius, _trailMin, _trailMax );
+        _playerPosition     = _walkSettings.walk( findManager(), before, _commandMove, deltaTime );
 
         _stride.add( float2::getDistance( before, _playerPosition ) / _stepLength );
         const int32 stepCount = _stride.takeWhole();
@@ -629,7 +628,7 @@ namespace sw
         if ( io.check( _party.getMemberCount() > 0 && bBattleConsistent ) == false )
             return;
         // 자리는 상태 칸이라 앞에서 읽혔다. 길 밖 · NaN 은 길 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
-        if ( io.check( AABB2D{ _trailMin, _trailMax }.contains( _playerPosition ) ) == false )
+        if ( io.check( AABB2D{ _walkSettings._min, _walkSettings._max }.contains( _playerPosition ) ) == false )
             return;
         const size_t stepCount    = static_cast<size_t>( _party.getMemberCount() ) + 1;
         const bool   bTimingValid = _listTimingOffset.size() == stepCount && _listTimingPressed.size() == stepCount && static_cast<size_t>( _timingStep ) < stepCount;

@@ -34,7 +34,8 @@ namespace
   <Area id="trail" rate="1" grace="3"><Group enemies="bramble,bramble" weight="1"/></Area>
 </JRPGCatalog>)";
 
-    constexpr const utf8* kJRPGSceneXML = R"(<JRPGGameModeComponent _area="trail" _startPosition="0,0" _goalPosition="8,0" _trailMin="0,-1" _trailMax="10,1" _moveSpeed="4" _stepLength="1" _startGold="5" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
+    constexpr const utf8* kJRPGSceneXML = R"(<JRPGGameModeComponent _area="trail" _startPosition="0,0" _goalPosition="8,0" _stepLength="1" _startGold="5" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
+  <_walkSettings _moveSpeed="4" _min="0,-1" _max="10,1" />
   <_arrEventSound>
     <entry key="Attack"></entry>
     <entry key="TimedHit">JRPGTimed</entry>
@@ -68,8 +69,9 @@ namespace
 </ItemCatalog>)";
 
     // 타이밍 · 장비 · 전직을 쓰는 판 — 쉼터는 시작 자리다.
-    constexpr const utf8* kJRPGFullSceneXML = R"(<JRPGGameModeComponent _area="trail" _startPosition="0,0" _goalPosition="8,0" _restPosition="0,0.5" _trailMin="0,-1" _trailMax="10,1" _moveSpeed="4" _stepLength="1" _startGold="5"
+    constexpr const utf8* kJRPGFullSceneXML = R"(<JRPGGameModeComponent _area="trail" _startPosition="0,0" _goalPosition="8,0" _restPosition="0,0.5" _stepLength="1" _startGold="5"
   _timingTarget="0.25" _timingDuration="0.5" _restClass="sage" _classChangeLevel="1" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
+  <_walkSettings _moveSpeed="4" _min="0,-1" _max="10,1" />
   <_arrEventSound>
     <entry key="Attack"></entry>
     <entry key="TimedHit">JRPGTimed</entry>

@@ -104,10 +104,7 @@
 					                              _bagSlotCount="8"
 					                              _startPosition="0,0"
 					                              _spawnPosition="16,0"
-					                              _fieldMin="-2,-4"
-					                              _fieldMax="20,4"
 					                              _senseRadius="3"
-					                              _moveSpeed="4"
 					                              _playerMaxHP="100"
 					                              _fastDamage="20"
 					                              _strongDamage="35"
@@ -138,6 +135,7 @@
 					                              _wonSound="MonsterHuntWon"
 					                              _lostSound="MonsterHuntLost"
 					                              _resultHold="3">
+						<_walkSettings _moveSpeed="4" _min="-2,-4" _max="20,4" />
 						<_listBrewItem>
 							<item>mire_fat</item>
 							<item>mire_fat</item>

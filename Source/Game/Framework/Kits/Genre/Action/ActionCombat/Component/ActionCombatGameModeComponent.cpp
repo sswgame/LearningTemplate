@@ -68,8 +68,7 @@ namespace sw
 
     ActionCombatRoomFrameInput ActionCombatGameModeComponent::consumeInput( float32 deltaTime )
     {
-        _playerPosition._x += _commandMove._x * _playerSpeed * deltaTime;
-        _playerPosition._y += _commandMove._y * _playerSpeed * deltaTime;
+        _playerPosition += _commandMove * ( _playerSpeed * deltaTime );
         FacingDirectionInfo::turnByAxisX( _facing, _commandMove._x );
 
         ActionCombatRoomFrameInput input;
