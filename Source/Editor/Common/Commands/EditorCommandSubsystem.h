@@ -340,6 +340,8 @@ namespace sw::editor
     private:
         /** @brief `_listCommand` 의 메뉴 경로와 순서 필드에서 `_listMenu` 를 다시 만듭니다. */
         void rebuildMenus();
+        /** @brief `isEnabled` 의 몸통입니다. 편집 허용 답(@p bSceneEditsAllowed)을 부른 쪽이 준다 — 값 묶음(`publishEnabledState`)은 명령마다 세션을 다시 찾지 않고 한 번 묻는다. */
+        static bool isEnabledWithSceneEdits( const EditorCommandDesc& desc, const EditorCommandTarget& target, bool bSceneEditsAllowed );
 
     private:
         /** @brief `request` 가 게임 스레드에 넘긴 명령 하나입니다. */

@@ -29,15 +29,16 @@ namespace sw::editor
     BugReportViewModel::BugReportViewModel( const AbsolutePath& rootFolder )
         : _rootFolder{ rootFolder }
         , _listRow{}
-        , _bRowsDirty{ SW_TRUE }
+        , _requestedGeneration{ 1 }
+        , _readGeneration{ 0 }
     {
     }
 
     void BugReportViewModel::gather( BugReportViewState& outState )
     {
-        if ( _bRowsDirty )
+        if ( _readGeneration != _requestedGeneration )
         {
-            _bRowsDirty = SW_FALSE;
+            _readGeneration = _requestedGeneration;
             readRows();
         }
         outState._listRow = _listRow;
@@ -49,7 +50,7 @@ namespace sw::editor
         BugReportInputs inputs = BugReport::makeInputs( note );
         inputs._root           = _rootFolder;
         const bool bCaptured   = BugReport::capture( inputs, directory );
-        _bRowsDirty            = SW_TRUE;
+        refresh();
         if ( bCaptured )
             editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyBugReportSaved" ), directory.str(), NotificationKind::Success } );
         else

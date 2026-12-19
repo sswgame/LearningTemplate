@@ -7,7 +7,6 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Automation/EditorStabilityWait.h"
-#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
@@ -260,7 +259,6 @@ namespace sw::editor
 
     void EditorSelfTestRunner::runFrame()
     {
-        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.selfTest" );
         EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
         if ( pSession != nullptr ) // 에디터 범위가 없으면 돌릴 실행도 없다
             pSession->advanceFrame();

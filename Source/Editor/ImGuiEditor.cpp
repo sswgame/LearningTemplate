@@ -240,30 +240,56 @@ namespace sw::editor
             }
 
             /**
-             * @brief 등록된 프레임 단계를 `_order` 순서로 모두 부릅니다.
+             * @brief 단계 등록 목록 하나의 계측 구간(`GT.Editor.step.<id>`)입니다. 목록 세대가 바뀔 때만 다시 받는다(에디터 범위 상태 — 모듈을 다시 올리면 새로 받는다).
+             * @details 구간을 단계 몸통이 아니라 도는 쪽이 열어, 새 단계가 구간 없이 들어오지 못한다(`SceneFrameSystemList` 가 시스템 이름으로 구간을 여는 것과 같은 자리).
+             *          목록마다 한 스레드가 돈다(UI 단계는 UI 프레임, 게임 단계는 게임 스레드).
+             */
+            template <typename TRegistration>
+            struct StepScopes
+            {
+                uint32                 _generation{ constant::invalid_index::kUint32 };
+                vector<ProfileScopeID> _listScopeID;
+
+                /** @brief 순서대로 @p index 번째 단계의 구간입니다. 단계가 목록을 바꿨으면 그 자리에서 다시 받는다. */
+                const ProfileScopeID& getOrCreate( uint32 index )
+                {
+                    using Registry          = NamedEntryRegistry<TRegistration>;
+                    const uint32 generation = Registry::getList().getGeneration();
+                    if ( generation != _generation )
+                    {
+                        _generation = generation;
+                        _listScopeID.clear();
+                        for ( uint32 scopeIndex = 0; scopeIndex < Registry::getCount(); ++scopeIndex )
+                        {
+                            _listScopeID.push_back( EditorProfileScope::registerNamedScope( "GT.Editor.step.", Registry::getAt( scopeIndex )._pID, __func__, __FILE__,
+                                                                                            static_cast<uint32>( __LINE__ ) ) );
+                        }
+                    }
+                    return _listScopeID[index];
+                }
+            };
+
+            /**
+             * @brief 등록된 단계를 `_order` 순서로 모두 부르고 단계마다 구간을 엽니다.
              * @details 개수와 항목을 매번 다시 읽는다. 단계가 모듈을 로드하거나 언로드해 목록이 바뀌어도 지난 배열을 읽지 않는다.
              */
-            static void runGameSteps( const EditorPlaySessionWriteKey& key )
+            template <typename TRegistration, typename... TArgs>
+            static void runSteps( const TArgs&... args )
             {
-                using Registry = NamedEntryRegistry<EditorGameStepRegistration>;
-                for ( uint32 index = 0; index < Registry::getCount(); ++index ) // 개수를 매번 다시 읽는다(`runFrameSteps` 와 같다)
+                using Registry                    = NamedEntryRegistry<TRegistration>;
+                StepScopes<TRegistration>& scopes = getEditorState<StepScopes<TRegistration>>();
+                for ( uint32 index = 0; index < Registry::getCount(); ++index )
                 {
-                    const EditorGameStepRegistration& registration = Registry::getAt( index );
-                    if ( registration._pfnRun != nullptr )
-                        registration._pfnRun( key );
+                    const TRegistration& registration = Registry::getAt( index );
+                    if ( registration._pfnRun == nullptr )
+                        continue;
+                    const ScopedFrameProfile scope{ scopes.getOrCreate( index ) };
+                    registration._pfnRun( args... );
                 }
             }
 
-            static void runFrameSteps()
-            {
-                using Registry = NamedEntryRegistry<EditorFrameStepRegistration>;
-                for ( uint32 index = 0; index < Registry::getCount(); ++index )
-                {
-                    const EditorFrameStepRegistration& registration = Registry::getAt( index );
-                    if ( registration._pfnRun != nullptr )
-                        registration._pfnRun();
-                }
-            }
+            static void runGameSteps( const EditorPlaySessionWriteKey& key ) { runSteps<EditorGameStepRegistration>( key ); }
+            static void runFrameSteps() { runSteps<EditorFrameStepRegistration>(); }
 
             /// @brief ImGui 는 io.DeltaTime 이 0 이하이면 단언한다. 엔진 경과가 0 인 프레임(일시 정지 직후)에도 이 값 아래로 내리지 않는다.
             static constexpr float32 kMinDeltaTime = 0.00001f;
@@ -806,7 +832,10 @@ namespace sw::editor
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.prepareFrameState" ); // 이 구간이 빠져 있어 명령 사용 가능 판정의 파일 읽기(프레임당 211 ms)가 `GT.Editor.updateUI` 안에 숨었다
         // 프레임 앞의 상태 정리는 단계로 옮기지 않는다. 메뉴 · 패널이 이번 프레임에 읽을 값이라 프레임을 열기 전이어야 한다.
         // 확장 모듈은 에디터가 뜬 뒤에도 로드되고 언로드된다. 등록 세대가 바뀌었으면 인스턴스를 맞추고, 같으면 비교 한 번으로 끝난다.
-        EditorBuiltinSubsystems::syncExtensionRegistrations();
+        {
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.syncExtensions" );
+            EditorBuiltinSubsystems::syncExtensionRegistrations();
+        }
         // 토큰 파일이 바뀌었으면(핫 리로드) 프레임을 열기 전에 다시 읽어 이번 프레임부터 새 스타일로 그린다.
         if ( _editorScope->get<EditorThemeSubsystem>().takeTokensChanged() )
             EditorThemeUtil::reloadThemes();
@@ -815,9 +844,15 @@ namespace sw::editor
             (void)EditorPreferencesStore::loadNewSections( EditorPreferencesStore::getDefaultFilePath() ); // 입힌 수는 쓰지 않는다
         EditorPlaySessionSubsystem::beginUIFrame();                                                        // 이번 UI 프레임이 읽는 플레이 상태(게임 스레드가 넘긴 값)
         // 되돌리기 알림이 남긴 선택 고칠 일 — 선택은 UI 상태라 기록 쪽은 id 만 남기고 UI 가 입힌다(`EditorSelectionUpdateQueue`). 게임 단계 · 자동화가 움직인 스택의 몫이다.
-        _editorScope->get<EditorObjectEditBindingSubsystem>().applySelectionUpdates( editor::getMainSceneSelection() );
+        {
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.selectionUpdates" );
+            _editorScope->get<EditorObjectEditBindingSubsystem>().applySelectionUpdates( editor::getMainSceneSelection() );
+        }
         // History 창이 읽는 되돌리기 스냅샷도 UI 바로 앞에서 다시 짓는다 — 게임 단계 끝 스냅샷 뒤에 스택이 바뀐 몫(씬 틱 · 자동화 · 리로드 뒤 첫 프레임 · 포커스 바뀜)이 한 프레임 늦지 않게(켜짐 값 묶음과 같은 자리).
-        _editorScope->get<EditorUndoHistorySubsystem>().publishSnapshot();
+        {
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.undoSnapshot" );
+            _editorScope->get<EditorUndoHistorySubsystem>().publishSnapshot();
+        }
         _editorScope->get<EditorRenderViewSubsystem>().beginFrameFocus();
         _editorScope->get<EditorRenderViewSubsystem>().clearViewDrawnMarks();
     }
@@ -845,10 +880,20 @@ namespace sw::editor
         // 프레임 열기는 단계로 옮기지 않는다. 메뉴 · 툴바는 도크스페이스보다 먼저 그려야 도크 영역이 그만큼 줄고, 도크스페이스는 어느 단계보다 먼저 열려야
         // 패널이 그 안에 도킹된다. 그래서 순서가 ImGui 가 정한 것이고 셸이 소유한 도킹 레이아웃(`_dockLayout`)을 쓴다.
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.newFrame" );
-        beginFrame();
-        EditorMenuBar::drawThemeDialog();
-        EditorMenuBar::draw( _dockLayout );
-        EditorPlayToolbar::draw(); // 메뉴 바 아래에 둔다. 도크스페이스보다 먼저 그려야 도크 영역이 그만큼 줄어든다
+        {
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.beginImGuiFrame" );
+            beginFrame();
+        }
+        {
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.menuBar" );
+            EditorMenuBar::drawThemeDialog();
+            EditorMenuBar::draw( _dockLayout );
+        }
+        {
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.playToolbar" );
+            EditorPlayToolbar::draw(); // 메뉴 바 아래에 둔다. 도크스페이스보다 먼저 그려야 도크 영역이 그만큼 줄어든다
+        }
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.dockspace" );
         _dockLayout.beginDockspace();
     }
 
@@ -925,6 +970,7 @@ namespace sw::editor
         // UI → 게임 값 묶음 — 이 UI 프레임이 쓴 값(그린 뷰 · 미리보기 눈 · 게임 뷰 초점 · UI 쪽 다시 그릴 까닭)을 한 번에 넘긴다. 게임 스레드는 이 사본만 읽는다(`EditorUIFrameOutput`).
         if ( _editorScope != nullptr )
         {
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.publishUIFrame" );
             EditorRenderViewSubsystem& views = _editorScope->get<EditorRenderViewSubsystem>();
             views.publishUIFrame( EditorRedrawUtil::collectUIReasons( views ) );
         }
