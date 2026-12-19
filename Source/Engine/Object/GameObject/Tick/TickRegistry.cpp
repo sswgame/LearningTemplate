@@ -292,7 +292,7 @@ namespace sw
                 pBatchList->_pFunction = pFunction;
                 pBatchList->_subTickID = item._subTickID;
                 pBatchList->_interval  = item._interval;
-                // 목록마다 구간 하나 — 워커 합인 `GT.Scene.tick.waveRange` 가 어느 타입의 몫인지 가른다. 가상 호출 목록은 타입이 섞여 `virtual` 로 적는다.
+                // 목록마다 구간 하나 — 워커 합인 `GT.Scene.tick.waveRange` 가 어느 타입의 몫인지 가른다. 가상 호출 목록은 타입이 섞여 `virtual` 로 적는다. 목록 키는 함수라, 기반의 일괄 함수를 물려 쓰는 파생 타입은 목록을 처음 만든 타입의 이름에 합쳐진다.
                 const hashed_string typeName  = item._pComponent->getTypeName();
                 const utf8* const   pTypeName = pFunction == &tickBatchVirtual ? "virtual" : typeName.c_str();
                 pBatchList->_scopeID          = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.tick.type.", pTypeName, nullptr, __func__, __FILE__, __LINE__ );
