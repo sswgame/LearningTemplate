@@ -30,5 +30,7 @@ namespace sw
          * @param pManager 씬이 없는 몸(테스트가 씬 없이 만든 디렉터)이면 nullptr 를 적는다 — 그때 막는 바디가 없다.
          */
         static float2 walkOnGround( const GameObjectManager* pManager, const AbsolutePosition& foot, const float2& delta, float32 radius );
+        /** @brief 땅 높이 0 의 절대 자리 @p ground(x · z)에 선 몸이 @p delta 만큼 걸어(`walkOnGround`) 닿은 자리를 [@p min, @p max] 로 자른 새 자리입니다. 점 이동 디렉터의 플레이어 한 걸음이다. */
+        static float2 walkWithin( const GameObjectManager* pManager, const float2& ground, const float2& delta, float32 radius, const float2& min, const float2& max );
     };
 } // namespace sw

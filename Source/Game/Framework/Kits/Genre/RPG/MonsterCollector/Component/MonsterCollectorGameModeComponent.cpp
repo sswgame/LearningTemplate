@@ -157,8 +157,7 @@ namespace sw
     void MonsterCollectorGameModeComponent::updateExplore( float32 deltaTime )
     {
         const float2 before = _playerPosition;
-        const float2 step   = WalkSweep::walkOnGround( findManager(), getPlayerPosition(), _commandMove * ( _moveSpeed * deltaTime ), _bodyRadius );
-        _playerPosition     = ( before + step ).clamped( _fieldMin, _fieldMax );
+        _playerPosition     = WalkSweep::walkWithin( findManager(), before, _commandMove * ( _moveSpeed * deltaTime ), _bodyRadius, _fieldMin, _fieldMax );
 
         _stride.add( float2::getDistance( before, _playerPosition ) / _stepLength );
         const StepEncounterRule rule{ StepEncounterMode::Chance, _encounterRate, _graceSteps };
