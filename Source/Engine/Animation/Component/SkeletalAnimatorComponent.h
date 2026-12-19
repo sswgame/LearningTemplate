@@ -127,6 +127,18 @@ namespace sw
         uint32 countActiveSamples() const;
         /** @brief 상태 시각 @p time(한 바퀴 위의 초)을 표본 클립의 시각으로 옮깁니다(같은 위상). */
         float32 computeSampleTime( uint32 sampleIndex, float32 time ) const;
+        /** @brief 상태의 걸음 @p step 의 양 끝 시각을 표본 클립의 시각으로 옮깁니다(감긴 횟수는 그대로). */
+        AnimationTimeStep computeSampleStep( uint32 sampleIndex, const AnimationTimeStep& step ) const;
+        /** @brief 가중치가 0 보다 큰 표본마다 @p visit( 표본 번호, 가중치 ) 를 부릅니다. 포즈 샘플 · 루트 모션 · 커브가 같은 표본 집합을 본다. */
+        template <typename TVisit>
+        void forEachActiveSample( TVisit&& visit ) const
+        {
+            for ( uint32 sampleIndex = 0; sampleIndex < getSampleCount(); ++sampleIndex )
+            {
+                if ( _listWeight[sampleIndex] > 0.0f )
+                    visit( sampleIndex, _listWeight[sampleIndex] );
+            }
+        }
 
     private:
         /** @brief 표본 @p sampleIndex 가 지금 알림을 내는지 봅니다(데이터의 알림 방법과 가중치). */
@@ -519,6 +531,8 @@ namespace sw
         void loadGraph();
         /** @brief 시작 때의 그래프 읽기입니다. 클립은 비동기로 요청하고(`requestClipLoads`), 다 읽혔으면 그 자리에서 마무리합니다. */
         void loadGraphForBeginPlay();
+        /** @brief 두 그래프 읽기(`loadGraph` · `loadGraphForBeginPlay`)의 머리입니다. 애니메이션 셋 · 그래프 파일 · 연결 레이어 그래프를 다시 읽고 파라미터를 선언합니다. */
+        void readGraphAsset();
         /** @brief 그래프가 이름 붙인 클립(노드 · 블렌드 표본 · 레이어, 연결 레이어의 그래프까지)과 그래프 밖 시작 상태의 클립을 비동기로 요청합니다(이미 표에 있는 것은 빼고). */
         void requestClipLoads();
         /** @brief @p graph 의 노드와 블렌드 표본이 이름 붙인 클립을 비동기로 요청합니다. */
@@ -579,8 +593,8 @@ namespace sw
         LinkedLayerGraph* findLinkedGraph( const hashed_string& slot ) const;
         /** @brief `_listLinkedLayer` 가 바뀌었습니다. 그래프를 다시 읽고 레이어를 다시 만듭니다. 주 상태 기계는 그대로 돕니다. */
         void refreshLinkedLayers();
-        /** @brief 연결 레이어 그래프의 지금 포즈를 @p inoutPose 에 씁니다. */
-        void sampleLinkedGraphIntoPose( const LinkedLayerGraph& linked, const Skeleton& skeleton, Pose& inoutPose, const uint8* pBoneMask );
+        /** @brief @p player 의 지금 칸을 @p inoutPose 에 샘플하고, 페이드 중이면 다음 칸을 @p scratchPose 에 샘플해 섞습니다(주 그래프 · 연결 레이어 그래프가 같이 쓴다). */
+        void samplePlayerIntoPose( const AnimationPlayer& player, const Skeleton& skeleton, Pose& inoutPose, Pose& scratchPose, const uint8* pBoneMask );
         /** @brief @p player 의 재생 중인 항목(현재 · 다음 슬롯과 블렌드 스페이스의 알림 표본)을 덧붙입니다. */
         void appendPlayerPlayables( const AnimationPlayer& player, vector<const IAnimationPlayable*>& inoutListPlayable ) const;
         /** @brief 그래프의 "layers" 로 그래프 레이어를 다시 만듭니다. 클립을 못 찾은 레이어가 있으면 오류를 남기고 false 입니다. */
