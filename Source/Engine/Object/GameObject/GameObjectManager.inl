@@ -91,6 +91,15 @@ namespace sw
         return pObject != nullptr ? pObject->getTickSafeComponent<T>() : nullptr;
     }
 
+    template <typename TSystem, typename... TComponents>
+    void GameObjectManager::removeFrameSystemIfUnused()
+    {
+        static_assert( sizeof...( TComponents ) != 0, "시스템을 쓰는 컴포넌트 형식을 모두 적는다" );
+        const ComponentRegistry& registry = getComponentRegistry();
+        if ( ( registry.getAll<TComponents>().empty() && ... ) )
+            removeFrameSystem<TSystem>();
+    }
+
     template <typename T, typename TFunc>
     void GameObjectManager::forEachActiveRegistered( vector<ComponentHandle>& inoutScratch, TFunc&& func )
     {
