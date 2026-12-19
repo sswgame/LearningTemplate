@@ -15,6 +15,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
@@ -397,7 +398,9 @@ namespace sw
     GameStateSnapshot::GameStateSnapshot()
         : _listCodec{}
         , _listCodecSubscription{}
-        , _mapCapturedState{}
+        , _listCapturedState{}
+        , _capturedBytes{}
+        , _captureScratch{}
     {
     }
 
@@ -412,7 +415,9 @@ namespace sw
 
     void GameStateSnapshot::beginCapture()
     {
-        _mapCapturedState.clear();
+        SW_PROFILE_SCOPE( "GT.StateCapture.components" );
+        _listCapturedState.clear();
+        _capturedBytes.clear();
         GameObjectManager* pManager = game::findActiveObjectManager();
         if ( pManager == nullptr )
             return;
@@ -444,9 +449,24 @@ namespace sw
                 }
                 bStateful = bStateful || inserted.first->second == SW_TRUE;
             }
-            if ( bStateful )
-                ComponentStateCodec::captureObject( *pObject, _mapCapturedState[pObject->getObjectID()] );
+            if ( bStateful == false )
+                return;
+            // 씬 섹션에 싣는 꼴(길이 접두사 + 바이트) 그대로 쌓아 두어, 싣는 쪽은 복사만 한다.
+            ComponentStateCodec::captureObject( *pObject, _captureScratch );
+            const size_t offset = _capturedBytes.size();
+            ByteWriter{ _capturedBytes }.writeByteVector( _captureScratch );
+            _listCapturedState.push_back( CapturedState{ pObject->getObjectID(), offset, _capturedBytes.size() - offset } );
         } );
+        // 순회 차례는 약속되지 않는다 — 찾기(`findCapturedState`)가 id 로 반 가르기를 한다. 실는 차례는 씬 섹션의 오브젝트 차례라 바이트는 그대로다.
+        VectorUtil::sort( _listCapturedState, []( const CapturedState& lhs, const CapturedState& rhs )
+        { return lhs._objectID < rhs._objectID; } );
+    }
+
+    const GameStateSnapshot::CapturedState* GameStateSnapshot::findCapturedState( uint64 objectID ) const
+    {
+        const auto found = std::lower_bound( _listCapturedState.begin(), _listCapturedState.end(), objectID, []( const CapturedState& state, uint64 id )
+        { return state._objectID < id; } );
+        return ( found != _listCapturedState.end() && found->_objectID == objectID ) ? &*found : nullptr;
     }
 
     bool GameStateSnapshot::writeEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, float64 playTime, const vector<uint8>& minigameBytes,
@@ -472,9 +492,15 @@ namespace sw
         //
         // 씬 없이 커스텀 상태만 찍는 것은 지원하는 사용법이라(GameFrameworkTest.GameInstanceSnapshotAndFileRoundTrip) 빈 섹션으로 잇고 Info 로 단서만 남긴다.
         // 오브젝트를 못 쓴 것은 세이브 실패다. 빈 씬 섹션으로 성공하면 불러올 때 씬이 통째로 비고, 상용 엔진도 부분 저장을 성공으로 치지 않는다.
-        vector<uint8>          bytesScene;
-        const SceneObjectWrite sceneWrite = serializeSceneObjects( purpose, bytesScene );
-        _mapCapturedState.clear();
+        vector<uint8>    bytesScene;
+        SceneObjectWrite sceneWrite = SceneObjectWrite::NoScene;
+        {
+            // 찍기 구간(세이브만 재는 `GT.Save.capture`)을 나눠 잰다 — 이 아래 구간은 스냅숏 목적(되감기 · 미니게임 덮인 씬)도 함께 센다.
+            SW_PROFILE_SCOPE( "GT.StateCapture.objects" );
+            sceneWrite = serializeSceneObjects( purpose, bytesScene );
+        }
+        _listCapturedState.clear(); // 용량은 남긴다 — 다음 캡처가 이어 쓴다
+        _capturedBytes.clear();
         if ( sceneWrite == SceneObjectWrite::ObjectFailed )
             return false;
         if ( sceneWrite == SceneObjectWrite::NoScene )
@@ -485,6 +511,7 @@ namespace sw
         if ( pStateType != nullptr && pStateInstance != nullptr )
         {
             // 값 하나라도 싣지 못하면 세이브 전체를 실패로 돌려준다. 써 두면 로드에서 그 값이 빠진다. 이유는 직렬화기가 알린다.
+            SW_PROFILE_SCOPE( "GT.StateCapture.reflected" );
             vector<uint8> bytesState;
             if ( BinarySerializer::serialize( pStateInstance, *pStateType, bytesState, {}, SerializeContext::getDefault( purpose ) ) == false )
                 return false;
@@ -498,7 +525,10 @@ namespace sw
         // 3) 씬 몫 — 살아 있는 오브젝트의 파일 id(다른 실행에서 새 id 를 받아도 셀 · 물리 상태가 파일 id 로 찾는다)와 스트리밍 셀 상태(셀에 든 오브젝트는 씬 섹션 대신 여기).
         vector<uint8> bytesScenePart;
         if ( bytesScene.empty() == false )
+        {
+            SW_PROFILE_SCOPE( "GT.StateCapture.scenePart" );
             ScenePartInternal::write( GameFrameworkSceneIterationAccess::getKey(), game::findActiveScene(), bytesScenePart );
+        }
         arch.writeSection( bytesScenePart.data(), bytesScenePart.size() );
 
         // 봉투는 한 번 써서 그대로 넘긴다.
@@ -637,6 +667,32 @@ namespace sw
         return true;
     }
 
+    bool GameStateSnapshot::replaceMinigameSection( const vector<uint8>& envelope, const vector<uint8>& minigameBytes, vector<uint8>& outBytes )
+    {
+        // 머리 차례는 `writeEnvelope` · `StateEnvelopeInternal::readHeader` 와 같다: 형식 머리 · 프로세스 토큰 · 씬 참조 · 콘텐츠 구성 글 · 미니게임 섹션 · 나머지.
+        Archive arch( envelope.data(), envelope.size() );
+        if ( envelope.size() < sizeof( uint32 ) || arch.readFormatHead( StateEnvelopeInternal::kFormat, "state snapshot" ) == false )
+            return false;
+        uint64 processToken = 0;
+        arch >> processToken;
+        (void)arch.readStringView(); // 씬 참조 — 건너뛴다(그대로 옮긴다)
+        (void)arch.readStringView(); // 콘텐츠 구성 글
+        const uint64  sectionBegin = arch.getOffset();
+        vector<uint8> oldMinigameBytes;
+        if ( arch.isError() || arch.readSection( oldMinigameBytes ) == false )
+            return false;
+        const uint64 sectionEnd = arch.getOffset();
+
+        Archive section;
+        section.writeSection( minigameBytes.data(), minigameBytes.size() );
+        outBytes.clear();
+        outBytes.reserve( envelope.size() - static_cast<size_t>( sectionEnd - sectionBegin ) + static_cast<size_t>( section.getSize() ) );
+        outBytes.insert( outBytes.end(), envelope.begin(), envelope.begin() + static_cast<ptrdiff_t>( sectionBegin ) );
+        outBytes.insert( outBytes.end(), section.getData(), section.getData() + section.getSize() );
+        outBytes.insert( outBytes.end(), envelope.begin() + static_cast<ptrdiff_t>( sectionEnd ), envelope.end() );
+        return true;
+    }
+
     optional<GameStateSnapshot::SaveInfo> GameStateSnapshot::readSaveInfo( const void* pInBuffer, uint32 size )
     {
         Archive                       arch( static_cast<const uint8*>( pInBuffer ), size );
@@ -688,9 +744,9 @@ namespace sw
                 return SceneObjectWrite::ObjectFailed;
             }
             // PROPERTY 밖 상태는 `beginCapture` 가 떠 둔 것이다.
-            const auto stateIt = _mapCapturedState.find( pSavedObject->getObjectID() );
-            if ( stateIt != _mapCapturedState.end() )
-                writer.writeByteVector( stateIt->second );
+            const CapturedState* const pState = findCapturedState( pSavedObject->getObjectID() );
+            if ( pState != nullptr )
+                writer.writeBytes( _capturedBytes.data() + pState->_offset, pState->_size ); // 길이 접두사까지 뜰 때 붙였다
             else
                 writer.writeUint32( 0 ); // 빈 상태 섹션(길이 0)
         }

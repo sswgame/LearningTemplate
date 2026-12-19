@@ -96,6 +96,12 @@ namespace sw
          * @return 빠진 단계 · 단계 실패면 오류를 남기고 false 입니다. 머리가 없거나 새 판인 바이트는 true 다(읽기가 까닭을 남기고 거절한다).
          */
         [[nodiscard]] static bool upgradeEnvelope( vector<uint8>& inoutBytes );
+        /**
+         * @brief 봉투 @p envelope 의 머리에 실린 미니게임 칸 스택만 @p minigameBytes 로 바꾼 봉투를 @p outBytes 에 씁니다. 머리를 읽지 못하면 false 입니다(까닭은 머리 읽기가 남긴다).
+         * @details 같은 틱에 같은 목적으로 찍는 두 봉투는 칸 스택만 다르다 — 미니게임에 들어가기 직전의 자동 저장(바깥 칸 스택)과 덮인 씬의 세이브 사본(빈 칸 스택)이다.
+         *          씬을 두 번 직렬화하지 않고 하나를 찍어 머리만 바꾼다. 섹션 바이트 · 플레이 시간 · 저장 시각은 그대로 옮긴다.
+         */
+        [[nodiscard]] static bool replaceMinigameSection( const vector<uint8>& envelope, const vector<uint8>& minigameBytes, vector<uint8>& outBytes );
         /** @brief 봉투 머리에 실린 이 세이브의 정보입니다(불러올 씬 · 미니게임 칸 · 불러오기 목록 · 이어 하기의 플레이 시간). */
         struct SaveInfo
         {
@@ -151,10 +157,22 @@ namespace sw
                                                            vector<RestoredState>& outListState, unordered_map<uint64, uint64>& outMapObjectID );
         /** @brief 코덱을 이 스냅샷이 사는 동안 엔진에 등록합니다(이름은 형식의 것) — 세이브 · 핫 리로드 · 셀 · 레이어 묶음 · 하위 레벨 · 씬 전환이 함께 쓴다. */
         void addCodec( const ComponentStateCodec& codec );
+        /** @brief `beginCapture` 가 뜬 오브젝트 하나의 컴포넌트 상태 자리입니다 — `_capturedBytes` 안의 [시작, 시작 + 길이) 가 길이 접두사를 붙인 상태 기록이다. */
+        struct CapturedState
+        {
+            uint64 _objectID{ 0 };
+            size_t _offset{ 0 };
+            size_t _size{ 0 };
+        };
+        /** @brief 뜬 상태를 오브젝트 id 차례로 찾습니다(`serializeSceneObjects`). 뜨지 않은 오브젝트면 nullptr 입니다. */
+        const CapturedState* findCapturedState( uint64 objectID ) const;
 
     private:
         vector<unique_ptr<ComponentStateCodec>> _listCodec;             ///< `addCodec` 이 등록한 코덱(주소가 흔들리지 않게 따로 든다)
         vector<Subscription>                    _listCodecSubscription; ///< 코덱마다의 등록. 코덱 뒤에 선언해 소멸이 코덱보다 먼저 등록을 뺀다
-        unordered_map<uint64, vector<uint8>>    _mapCapturedState;      ///< `beginCapture` 가 뜬 오브젝트 id → 컴포넌트 상태(`writeEnvelope` 가 싣고 비운다)
+        // 뜬 상태는 바이트 버퍼 하나와 id 차례의 자리 표로 든다 — 오브젝트마다 맵 칸 · 바이트 벡터를 잡지 않고, 반복 캡처(리플레이 키 · 세이브)가 용량을 이어 쓴다.
+        vector<CapturedState> _listCapturedState; ///< `beginCapture` 가 뜬 오브젝트(id 오름차순, `writeEnvelope` 가 싣고 비운다)
+        vector<uint8>         _capturedBytes;     ///< `_listCapturedState` 가 가리키는 길이 접두사 붙은 상태 기록들
+        vector<uint8>         _captureScratch;    ///< 오브젝트 하나를 뜰 때 쓰는 버퍼(`ComponentStateCodec::captureObject`)
     };
 } // namespace sw

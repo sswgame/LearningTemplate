@@ -362,10 +362,34 @@ namespace sw
         return 0;
     }
 
+    bool AutosaveController::saveCaptured( AutosaveTrigger trigger, const hashed_string& label, vector<uint8>&& stateBytes, float64 playTime )
+    {
+        if ( isBlocked() || isBusy() )
+            return false;
+        _bPending = SW_FALSE;
+        return submitSave( trigger, label, std::move( stateBytes ), playTime );
+    }
+
+    bool AutosaveController::isStoreReady() const
+    {
+        return _pStore != nullptr && _listSlot.empty() == false;
+    }
+
     bool AutosaveController::performSave( AutosaveTrigger trigger, const hashed_string& label )
     {
-        const bool bBound = _pStore != nullptr && _onSave.isBound();
-        if ( bBound == false || _listSlot.empty() )
+        if ( isStoreReady() == false || _onSave.isBound() == false )
+            return false;
+        vector<uint8> stateBytes;
+        float64       playTime = 0.0;
+        _bSaving               = SW_TRUE;
+        const bool bCaptured   = _onSave( stateBytes, playTime );
+        _bSaving               = SW_FALSE;
+        return bCaptured && submitSave( trigger, label, std::move( stateBytes ), playTime );
+    }
+
+    bool AutosaveController::submitSave( AutosaveTrigger trigger, const hashed_string& label, vector<uint8>&& stateBytes, float64 playTime )
+    {
+        if ( isStoreReady() == false )
             return false;
         // 가장 새 칸의 다음 칸 — 가장 새 칸은 건드리지 않는다(저장 도중 꺼져도 남는다).
         const AutosaveSlotInfo* pLatest = findLatestSlot();
@@ -376,13 +400,10 @@ namespace sw
         info._sequence = _nextSequence;
         info._slot     = slot;
         info._trigger  = trigger;
+        info._playTime = playTime;
 
-        vector<uint8> stateBytes;
-        _bSaving             = SW_TRUE;
-        const bool bCaptured = _onSave( stateBytes, info._playTime );
-        _bSaving             = SW_FALSE;
         vector<uint8> infoBytes;
-        if ( bCaptured == false || writeSlotInfo( info, infoBytes ) == false )
+        if ( writeSlotInfo( info, infoBytes ) == false )
             return false;
 
         LocalStoreWriteParams stateParams{};

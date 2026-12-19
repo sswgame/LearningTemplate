@@ -87,11 +87,12 @@ namespace sw
 
     private:
         vector<Entry>                         _listEntry;
-        FrameSystemParallelPlan               _parallelPlan;    ///< 프레임마다 다시 만들고(선언은 늘 같은 답이다) 용량만 둔다
-        vector<SceneFrameAccess>              _listAccess;      ///< 계획 계산용 칸
+        FrameSystemParallelPlan               _parallelPlan;    ///< 목록이 바뀐 뒤 첫 `run` 에서만 다시 만든다(선언은 늘 같은 답이다)
+        vector<SceneFrameAccess>              _listAccess;      ///< 계획을 만든 접근 선언(칸 번호가 `_listEntry` 와 같다)
         vector<FrameSystemParallelEntry>      _listParallelJob; ///< 한 파도의 워커 일 칸
         vector<unique_ptr<ISceneFrameSystem>> _listRetired;     ///< 도는 중에 뗀 시스템(단계 끝에 놓는다)
-        uint8                                 _bRunning : 1;
-        [[maybe_unused]] uint8                _reserved : 7;
+        uint8                                 _bRunning   : 1;
+        uint8                                 _bPlanDirty : 1; ///< 붙이기 · 떼기 · 비우기 · 빈 칸 걷기 뒤에 선다 — 다음 `run` 이 계획을 다시 만든다
+        [[maybe_unused]] uint8                _reserved   : 6;
     };
 } // namespace sw

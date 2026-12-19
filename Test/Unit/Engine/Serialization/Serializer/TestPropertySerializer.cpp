@@ -1115,6 +1115,49 @@ SW_TEST_CASE( ValueSerializerTest, BuiltinHandlerIndexMatchesName )
     SW_EXPECT_TRUE( getContext().findBinaryWriter( int32Index ) != derived.findBinaryWriter( int32Index ) );
 }
 
+/**
+ * @brief [ValueSerializerTest] 빌린 문맥이 덮은 내장형 처리기는 그 종류 · 그 형식만 가리고, 나머지는 빌린 표로 간다 — 사본에 더한 등록은 원본에 새지 않는다
+ * @details 문맥 표는 등록한 내장형만 칸을 둔다(오브젝트 문맥이 핸들 처리기 둘만 덮는다). 칸을 잘못 고르거나 빈 칸이 빌린 표를 가리면 이 케이스가 진다.
+ */
+SW_TEST_CASE( ValueSerializerTest, BuiltinOverrideShadowsOnlyItsSlot )
+{
+    const ReflectBuiltinIndex int32Index   = ReflectBuiltinOf<int32>::kIndex;
+    const ReflectBuiltinIndex float32Index = ReflectBuiltinOf<float32>::kIndex;
+    SerializeContext          derived      = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
+    derived.registerBinaryHandler(
+        hashed_string( "int32" ), []( const void*, vector<uint8>& outBuffer )
+    { outBuffer.push_back( 0xAB ); },
+        []( void*, const uint8*, size_t, size_t& )
+    { return false; } );
+    // 덮지 않은 종류(글)와 덮지 않은 형식(float32)은 빌린 표의 처리기다.
+    SW_EXPECT_TRUE( derived.findTextWriter( int32Index ) == getContext().findTextWriter( int32Index ) );
+    SW_EXPECT_TRUE( derived.findBinaryWriter( float32Index ) == getContext().findBinaryWriter( float32Index ) );
+
+    // 같은 형식의 글 처리기를 더해도 이진 처리기는 그대로다(한 칸에 넷이 함께 산다).
+    derived.registerTextHandler(
+        hashed_string( "int32" ), []( const void* )
+    { return string( "custom" ); },
+        []( void*, string_view )
+    { return false; } );
+    const int32 value = 7;
+    SW_EXPECT_TRUE( ( *derived.findTextWriter( int32Index ) )( &value ) == "custom" );
+    vector<uint8> custom;
+    ( *derived.findBinaryWriter( hashed_string( "int32" ) ) )( &value, custom );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), custom.size() );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0xAB ), custom[0] );
+
+    // 사본은 표를 나누다가 등록할 때 떼어 낸다.
+    SerializeContext copy = derived;
+    copy.registerBinaryHandler(
+        hashed_string( "float32" ), []( const void*, vector<uint8>& outBuffer )
+    { outBuffer.push_back( 0xCD ); },
+        []( void*, const uint8*, size_t, size_t& )
+    { return false; } );
+    SW_EXPECT_TRUE( copy.findBinaryWriter( float32Index ) != getContext().findBinaryWriter( float32Index ) );
+    SW_EXPECT_TRUE( derived.findBinaryWriter( float32Index ) == getContext().findBinaryWriter( float32Index ) );
+    SW_EXPECT_TRUE( ( *copy.findTextWriter( int32Index ) )( &value ) == "custom" );
+}
+
 /** @brief [PropertyConstraintsTest] 이름 값 형식은 정규 이름으로 가른다 — 파서가 모은 `AssetRef` · `CatalogKey` 와 이름 · 경로 형식은 이름 값, 글(`string`)은 아니다 */
 SW_TEST_CASE( PropertyConstraintsTest, NameValueTypeByCanonicalName )
 {

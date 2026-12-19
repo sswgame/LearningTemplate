@@ -209,20 +209,26 @@ namespace sw
         uint32                         count = 0;
         vector<uint8>                  stateBytes;
         vector<DerivedBodyState>       listBody;
+        vector<string_view>            listTakenType; // 컴포넌트마다 비우고 다시 쓴다(컴포넌트마다 새로 잡지 않는다)
+        string                         componentKey;
         const GameObjectManager* const pManager = object.getManager();
         for ( Component* pComponent : object.getComponents() )
         {
             if ( pComponent == nullptr || pComponent->isTransient() )
-                continue; // 파생 컴포넌트는 상태가 아니다
-            if ( pManager != nullptr )
+                continue;         // 파생 컴포넌트는 상태가 아니다
+            componentKey.clear(); // 실을 기록이 처음 나올 때 한 번 만든다
+            // 파생이 없는 주인(대부분)은 장부 잠금 하나로 거른다 — `hasDerivedStateOf` 가 거짓이면 두 모으기(읽은 상태 · 산 기록)가 모두 비어 있다.
+            listBody.clear();
+            if ( pManager != nullptr && pManager->hasDerivedStateOf( *pComponent ) )
                 ComponentStateCodecInternal::collectDerivedBodies( *pManager, *pComponent, listBody );
             if ( listBody.empty() == false )
             {
                 ComponentStateCodecInternal::writeDerivedBodies( listBody, stateBytes );
-                arch << ComponentStateCodecInternal::kDerivedBodiesName << string_view( ComponentStableKey::formatKey( ComponentStableKey::getLocalID( pComponent ) ) ) << stateBytes;
+                componentKey = ComponentStableKey::formatKey( ComponentStableKey::getLocalID( pComponent ) );
+                arch << ComponentStateCodecInternal::kDerivedBodiesName << string_view( componentKey ) << stateBytes;
                 ++count;
             }
-            vector<string_view> listTakenType;
+            listTakenType.clear();
             for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
             {
                 const string_view typeName{ pCodec->_pTypeName };
@@ -233,7 +239,9 @@ namespace sw
                 pCodec->_pWrite( *pComponent, stateBytes );
                 if ( stateBytes.empty() )
                     continue; // 지금 실을 상태가 없다고 답한 컴포넌트 — 되돌린 쪽은 데이터의 처음 상태로 시작한다
-                arch << typeName << string_view( ComponentStableKey::formatKey( ComponentStableKey::getLocalID( pComponent ) ) ) << stateBytes;
+                if ( componentKey.empty() )
+                    componentKey = ComponentStableKey::formatKey( ComponentStableKey::getLocalID( pComponent ) );
+                arch << typeName << string_view( componentKey ) << stateBytes;
                 ++count;
             }
         }

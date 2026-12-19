@@ -139,6 +139,32 @@ SW_TEST_CASE( AutosaveTest, RestoredProgressForgetsThePreviousRun )
     SW_EXPECT_FALSE( manager.hasPendingRequest() );
 }
 
+/** @brief [AutosaveTest] 이미 찍은 바이트를 맡기면 저장 델리게이트를 부르지 않고 그 바이트와 플레이 시간을 슬롯에 쓰며, 앞 저장이 끝나기 전에는 맡지 않는다 */
+SW_TEST_CASE( AutosaveTest, SaveCapturedWritesGivenBytesWithoutCapturing )
+{
+    sw::MemoryLocalStoreBackend                   database;
+    FakeGame                                      game;
+    const sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
+    sw::AutosaveController                        manager;
+    SW_REQUIRE_TRUE( manager.initialize( makeSettings(), *store, game._saveLock, game.makeSave(), game.makeLoad( *store ) ) );
+    step( manager, *store, 0.0f );
+
+    const sw::string captured{ "captured" };
+    SW_REQUIRE_TRUE( manager.saveCaptured( sw::AutosaveTrigger::AreaChanged, sw::hashed_string{}, sw::vector<uint8>( captured.begin(), captured.end() ), 42.0 ) );
+    SW_EXPECT_FALSE( manager.saveCaptured( sw::AutosaveTrigger::AreaChanged, sw::hashed_string{}, sw::vector<uint8>( captured.begin(), captured.end() ), 43.0 ) );
+    SW_EXPECT_FALSE( manager.saveNow( sw::AutosaveTrigger::Manual ) );
+    store->update();
+    SW_EXPECT_TRUE( game._listSavedState.empty() ); // 델리게이트로 다시 찍지 않았다
+    SW_REQUIRE_EQUAL( 1u, manager.getSaveCount() );
+    SW_REQUIRE_TRUE( manager.findLatestSlot() != nullptr );
+    SW_EXPECT_NEAR( 42.0, manager.findLatestSlot()->_playTime, 1.0e-9 );
+    SW_EXPECT_TRUE( manager.findLatestSlot()->_trigger == sw::AutosaveTrigger::AreaChanged );
+
+    SW_REQUIRE_TRUE( manager.restoreLatest() );
+    store->update();
+    SW_EXPECT_EQUAL( captured, game._loadedState ); // 맡긴 바이트가 그대로 돌아온다
+}
+
 /**
  * @brief [AutosaveTest] 새 저장은 가장 새 슬롯의 다음에 쓰고(가장 새 것을 건드리지 않는다), 다시 시작한 관리자는 저장소의 슬롯 기록에서 순번과 슬롯을 잇는다
  */

@@ -1,10 +1,13 @@
 // GameStateSnapshotTest — 상태 스냅샷 봉투: 왕복, 머리(SWST) · 판이 다른 버퍼, 잘린 버퍼, 실패한 읽기가 실어 둔 상태를 남기지 않고 씬을 건드리지 않는 것, 머리의 콘텐츠 구성(켠 모드) · 씬 정체(nogpu, 씬 테스트만 지역 씬 매니저).
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Content/AssetIndex.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Scene/Scene.h"
@@ -78,6 +81,21 @@ namespace
             return nullptr;
         return pManager;
     }
+
+    /** @brief 오브젝트마다 다른 상태(주인 이름 첫 글자 한 바이트)를 싣는 `SceneComponent` 코덱의 함수들입니다 — 되돌린 상태가 제 오브젝트로 왔는지 본다. */
+    struct OwnerByteState
+    {
+        /// 되돌릴 때마다 (받은 주인의 바이트, 되돌린 바이트) 둘을 차례로 붙인다.
+        static inline sw::vector<uint8> s_listRestoredPair{};
+
+        static uint8 makeOwnerByte( const sw::Component& component ) { return static_cast<uint8>( component.getOwner()->getName().c_str()[0] ); }
+        static void  write( sw::Component& component, sw::vector<uint8>& outBytes ) { outBytes.assign( 1, makeOwnerByte( component ) ); }
+        static void  restore( sw::Component& component, sw::vector<uint8>&& bytes )
+        {
+            s_listRestoredPair.push_back( makeOwnerByte( component ) );
+            s_listRestoredPair.push_back( bytes.size() == 1 ? bytes[0] : uint8{ 0 } );
+        }
+    };
 } // namespace
 
 SW_TEST_FILE_END()
@@ -128,6 +146,45 @@ SW_TEST_CASE( GameStateSnapshotTest, EnvelopeRoundTrips )
     SW_EXPECT_TRUE( saveInfo->_savedTime > UnixMilliseconds{ 0 } );
 }
 
+/**
+ * @brief [GameStateSnapshotTest] 머리의 칸 스택만 바꾼 봉투는 그 칸 스택으로 바로 쓴 봉투와 같은 바이트다 — 나머지(섹션 · 플레이 시간 · 저장 시각)는 그대로 옮긴다
+ * @details 미니게임 앞의 자동 저장 · 넷 세션 앞 저장이 씬을 다시 직렬화하지 않고 이 바꾸기로 봉투를 만든다(`GameStateSnapshot::replaceMinigameSection`).
+ */
+SW_TEST_CASE( GameStateSnapshotTest, ReplacedMinigameSectionMatchesDirectWrite )
+{
+    GameStateSnapshot   snapshot;
+    const vector<uint8> withStack = captureEmptyEnvelope( snapshot );
+    vector<uint8>       directEmpty;
+    snapshot.beginCapture();
+    SW_REQUIRE_TRUE( snapshot.writeEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, 12.5, vector<uint8>{}, directEmpty ) );
+
+    vector<uint8> replacedEmpty;
+    SW_REQUIRE_TRUE( GameStateSnapshot::replaceMinigameSection( withStack, vector<uint8>{}, replacedEmpty ) );
+    SW_EXPECT_TRUE( replacedEmpty == directEmpty );
+    vector<uint8> replacedBack;
+    SW_REQUIRE_TRUE( GameStateSnapshot::replaceMinigameSection( replacedEmpty, makeMinigameBytes(), replacedBack ) );
+    SW_EXPECT_TRUE( replacedBack == withStack );
+
+    // 세이브는 저장 시각을 싣는다 — 바꾼 봉투도 같은 시각 · 플레이 시간이고 칸 스택만 다르다.
+    vector<uint8> saveBytes;
+    snapshot.beginCapture();
+    SW_REQUIRE_TRUE( snapshot.writeEnvelope( SerializePurpose::SaveGame, nullptr, nullptr, 12.5, vector<uint8>{}, saveBytes ) );
+    vector<uint8> saveWithStack;
+    SW_REQUIRE_TRUE( GameStateSnapshot::replaceMinigameSection( saveBytes, makeMinigameBytes(), saveWithStack ) );
+    const optional<GameStateSnapshot::SaveInfo> before = GameStateSnapshot::readSaveInfo( saveBytes.data(), static_cast<uint32>( saveBytes.size() ) );
+    const optional<GameStateSnapshot::SaveInfo> after  = GameStateSnapshot::readSaveInfo( saveWithStack.data(), static_cast<uint32>( saveWithStack.size() ) );
+    SW_REQUIRE_TRUE( before.has_value() && after.has_value() );
+    SW_EXPECT_TRUE( after->_minigameBytes == makeMinigameBytes() );
+    SW_EXPECT_TRUE( after->_savedTime == before->_savedTime );
+    SW_EXPECT_NEAR( before->_playTime, after->_playTime, 1.0e-9 );
+
+    vector<uint8> foreign = withStack;
+    foreign[0]            = static_cast<uint8>( foreign[0] ^ 0xFFu );
+    vector<uint8> notWritten;
+    SW_EXPECT_LOG( "Format.HeadRefused" );
+    SW_EXPECT_FALSE( GameStateSnapshot::replaceMinigameSection( foreign, vector<uint8>{}, notWritten ) );
+}
+
 /** @brief [GameStateSnapshotTest] 머리가 없거나 판이 다른 버퍼는 이유를 대며 거절한다 — 옛 형식 리더를 두지 않는다 */
 SW_TEST_CASE( GameStateSnapshotTest, RejectsForeignHeaderAndOtherVersion )
 {
@@ -162,6 +219,59 @@ SW_TEST_CASE( GameStateSnapshotTest, ComponentStatesTravelThroughTheCodec )
     test::ScopedSceneStateRegistration::s_listRestored.clear();
     SW_EXPECT_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) ) );
     SW_EXPECT_TRUE( ( test::ScopedSceneStateRegistration::s_listRestored == vector<uint8>{ test::ScopedSceneStateRegistration::kStateByte } ) );
+}
+
+/**
+ * @brief [GameStateSnapshotTest] 상태를 가진 오브젝트가 여럿이고 사이에 상태 없는 오브젝트가 끼어도 되돌린 상태가 제 오브젝트로 온다
+ * @details 뜬 상태는 바이트 버퍼 하나와 id 차례의 자리 표로 든다(`GameStateSnapshot::findCapturedState`). 찾기 · 자리가 어긋나면 다른 오브젝트의 바이트가 실린다.
+ */
+SW_TEST_CASE( GameStateSnapshotTest, CapturedStatesReturnToTheirOwnObjects )
+{
+    OwnerByteState::s_listRestoredPair.clear();
+    ComponentStateCodec codec{ "SceneComponent", &SceneComponent::StaticType, &OwnerByteState::write, &OwnerByteState::restore };
+    Subscription        registration = ComponentStateCodec::subscribe( &codec ); // 코덱 뒤에 선언해 먼저 풀린다
+    SW_REQUIRE_TRUE( registration.isActive() );
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameStateSnapshot           snapshot;
+    GameObjectManager* const    pManager = openSceneWithOneObject( sceneManager, "scenes/a.scene" ); // "Marker" 는 상태가 없다
+    SW_REQUIRE_NOT_NULL( pManager );
+    const utf8* const arrStatefulName[] = { "A", "C", "D" };
+    SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "A" ) )->addComponent<SceneComponent>() );
+    SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "B" ) ) ); // 상태 있는 둘 사이의 상태 없는 오브젝트
+    SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "C" ) )->addComponent<SceneComponent>() );
+    SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "D" ) )->addComponent<SceneComponent>() );
+    pManager->mergePendingAdds();
+    // 맨 앞의 Marker 를 지우면 저장소가 끝의 D 를 그 칸으로 옮긴다(`GameObjectRegistry::processDeferredDestruction`). 순회 차례(D · A · B · C)가 id 차례와 달라야
+    // 자리 표의 정렬이 빠졌을 때 이 케이스가 진다.
+    pManager->destroyGameObject( pManager->findGameObjectByName( hashed_string( "Marker" ) ) );
+    pManager->processDeferredDestruction();
+    vector<uint8> listVisitByte;
+    pManager->forEachGameObject( SceneIterationTestAccess::getKey(), [&listVisitByte]( const GameObject* pObject )
+    { listVisitByte.push_back( static_cast<uint8>( pObject->getName().c_str()[0] ) ); } );
+    SW_REQUIRE_TRUE( listVisitByte.empty() == false );
+    SW_REQUIRE_EQUAL( static_cast<uint8>( 'D' ), listVisitByte[0] );
+
+    const vector<uint8> bytes = captureEmptyEnvelope( snapshot );
+    SW_REQUIRE_TRUE( bytes.empty() == false );
+    OwnerByteState::s_listRestoredPair.clear();
+    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) ) );
+
+    const vector<uint8>& listPair = OwnerByteState::s_listRestoredPair;
+    SW_REQUIRE_EQUAL( static_cast<size_t>( SW_COUNT_OF( arrStatefulName ) * 2 ), listPair.size() );
+    vector<uint8> listOwnerByte;
+    for ( size_t index = 0; index < listPair.size(); index += 2 )
+    {
+        SW_EXPECT_EQUAL( listPair[index], listPair[index + 1] ); // 제 오브젝트의 바이트다
+        listOwnerByte.push_back( listPair[index] );
+    }
+    for ( const utf8* const pName : arrStatefulName )
+    {
+        SW_EXPECT_TRUE( VectorUtil::contains( listOwnerByte, static_cast<uint8>( pName[0] ) ) );
+    }
+    OwnerByteState::s_listRestoredPair = vector<uint8>{};
 }
 
 /**

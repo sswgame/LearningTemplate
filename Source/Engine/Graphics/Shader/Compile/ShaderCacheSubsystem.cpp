@@ -28,6 +28,7 @@
 #include "Engine/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -288,10 +289,14 @@ namespace sw
                     currentDesc = makeLoadDescLocked( desc );
                 }
             }
-            if ( pCached != nullptr && getProvider().isCurrent( *pCached, currentDesc ) )
+            if ( pCached != nullptr )
             {
-                _memoryHitCount.add();
-                return pCached;
+                SW_PROFILE_SCOPE( "Shader.memoryHitCheck" ); // 로드 단계의 적중 판정과 같은 구간 — 이 길은 `GT.Load.sync` 밖이다
+                if ( getProvider().isCurrent( *pCached, currentDesc ) )
+                {
+                    _memoryHitCount.add();
+                    return pCached;
+                }
             }
         }
         const ShaderHandle handle = requestWith( desc, ExecutionPlacement::CallingThread );
@@ -361,16 +366,22 @@ namespace sw
                 pCached = iter->second._pResult;
         }
         const bool bCached = pCached != nullptr;
-        if ( bCached && provider.isCurrent( *pCached, desc ) )
+        if ( bCached )
         {
-            _memoryHitCount.add();
-            return pCached;
+            // 동기 로드(`GT.Load.sync`) 안의 몫을 가른다 — 실행 중 컴파일의 적중 판정은 기록의 include 마다 파일을 찾고 도장을 본다.
+            SW_PROFILE_SCOPE( "Shader.memoryHitCheck" );
+            if ( provider.isCurrent( *pCached, desc ) )
+            {
+                _memoryHitCount.add();
+                return pCached;
+            }
         }
 
         // 1) 공급자 — 쿠킹본 정책은 팩의 쿠킹본, 소스 정책은 실행 중 컴파일(셰이더 DDC 를 먼저 본다).
         _providerLoadCount.add();
         ShaderCompileResult result;
         {
+            SW_PROFILE_SCOPE( "Shader.providerLoad" );
             BusyScope busy{ _compileBusy };
             result = provider.load( desc );
             // 마지막 성공 판이 없는 실패만 묻는다(있으면 아래가 그 판으로 그린다). 창이 떠 있는 시간도 컴파일 시간으로 센다 — 행 감시 · 자동화 시한이 이 몫을 뺀다.
