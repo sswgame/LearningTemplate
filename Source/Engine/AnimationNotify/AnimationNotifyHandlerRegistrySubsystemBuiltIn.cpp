@@ -191,6 +191,7 @@ namespace sw
              * @class HitWindowHandler
              * @brief 구간 동안 두 소켓 사이 칼날을 프레임마다 쓸어서 맞힙니다. 판정은 `MeleeHit::sweep` 한 길이고, 이 처리기는 소켓에서 칼날을 만들고
              *        맞음을 기록에 남기기만 합니다. 한 구간에 오브젝트 하나는 한 번만 맞고, 클라이언트는 맞음을 기록만 하고 전달하지 않습니다(서버 권위).
+             *        `foliage`(m)가 0 보다 크면 칼날이 지난 벨 수 있는 풀(`FoliageComponent::cut`)도 벤다.
              */
             class HitWindowHandler final : public IAnimationNotifyHandler
             {
@@ -290,7 +291,7 @@ namespace sw
                 };
             };
 
-            /** @class CameraShakeHandler @brief 카메라 충격을 요청합니다(듣는 카메라가 받는다). */
+            /** @class CameraShakeHandler @brief 카메라 충격을 요청합니다(같은 씬의 `CameraRegistry::getShakeChannel` 을 듣는 카메라가 받는다). */
             class CameraShakeHandler final : public IAnimationNotifyHandler
             {
             public:

@@ -280,8 +280,9 @@ namespace sw
 {
     /**
      * @class AnimationNotifyHandlerRegistrySubsystem
-     * @brief 이름에서 처리기로 가는 테이블입니다(엔진 서비스 범위가 소유한다). 만들 때 엔진 내장 처리기(PlaySound, SpawnPrefab, Footstep, HitWindow, CameraShake, AbilityEvent,
-     *        MotionWarp)를 가지고 있습니다. 추가한 처리기는 엔진이 끝날 때까지 살아 있으므로, 핫 리로드되는 모듈의 처리기는 추가하지 말고 이벤트(`AbilityEvent`)로 받으세요.
+     * @brief 이름에서 처리기로 가는 테이블입니다(엔진 서비스 범위가 소유한다). 만들 때 엔진 내장 처리기를 가지고 있습니다 — 이름 · 하는 일 · 인자(`kArrParam`)는
+     *        `AnimationNotifyHandlerRegistrySubsystemBuiltIn.cpp` 의 처리기 클래스가 정본이다. 추가한 처리기는 엔진이 끝날 때까지 살아 있으므로,
+     *        핫 리로드되는 모듈의 처리기는 추가하지 말고 이벤트(`AbilityEvent`)로 받으세요.
      */
     class SW_API AnimationNotifyHandlerRegistrySubsystem final : public Subsystem
     {
@@ -318,17 +319,3 @@ namespace sw
      */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, AnimationNotifyTable );
 } // namespace sw
-
-/*
- * 엔진 내장 알림 처리기의 등록과, 엔진이 모르는 쪽(카메라, 게임)에 넘기는 요청 인터페이스입니다.
- * 처리기 종류(테이블의 `handler` 이름과 인자)는 다음과 같다.
- *          | 이름 | 하는 일 | 인자 |
- *          |---|---|---|
- *          | `PlaySound` | 소켓 위치에서 소리를 낸다 | sound(필수), socket |
- *          | `SpawnPrefab` | 소켓 변환에 프리팹(이펙트, 탄피)을 만든다 | prefab(필수), socket, offset, attach |
- *          | `Footstep` | 소켓 아래를 표면 질의(`SurfaceSample`: 콜라이더 재질 · 지형 레이어 · 물, 땅의 젖음)로 읽어 씬의 발걸음 반응(`SurfaceFootprintSubsystem`, 그 종류의 마른 · 젖은 반응: 소리 · 튀는 효과 · 발자국 · 젖은 자국)에 알린다 | socket(필수), distance |
- *          | `HitWindow` | 구간 알림이다. 두 소켓 사이 칼날을 프레임마다 쓸어(지난 위치에서 현재 위치까지, `MeleeHit::sweep`) 맞은 오브젝트에 한 번씩 맞음 사건(`GameObjectEvents::_hitReceived`)을 낸다. 클라이언트는 기록만 한다. `foliage`(m)가 0 보다 크면 칼날이 지난 벨 수 있는 풀(`FoliageComponent::cut`)도 벤다 | socketA, socketB(필수), radius, damage, impulse, samples, foliage |
- *          | `CameraShake` | 카메라 충격을 요청한다(같은 씬의 `CameraRegistry::getShakeChannel` 을 듣는 카메라가 받는다) | amplitude, duration, frequency, radius, socket |
- *          | `AbilityEvent` | 같은 오브젝트의 알림 사건(`GameObjectEvents::_animationNotify`)을 낸다(구간이면 시작과 끝) | event(필수) |
- *          | `MotionWarp` | 구간 알림이다. `MotionWarpingComponent` 에 워프 창을 열어, 구간 끝에 이름 붙은 목표에 닿게 루트 모션을 휜다 | target(필수), translation, rotation, vertical |
- */
