@@ -358,6 +358,7 @@ SW_TEST_CASE( NetConnectionTest, MalformedPayloadIsNotAcknowledged )
 
     SecretBuffer         buffer;
     int32                receivedCount = 0;
+    int32                receivedValue = 0;
     MonotonicNanoseconds time          = kStart + Duration::fromMilliseconds( 100 );
     for ( int32 round = 0; round < 40 && receivedCount == 0; ++round )
     {
@@ -373,10 +374,11 @@ SW_TEST_CASE( NetConnectionTest, MalformedPayloadIsNotAcknowledged )
         while ( receiver.receiveMessage( NetChannelKind::ReliableOrdered, buffer ) )
         {
             ++receivedCount;
+            receivedValue = NetTestUtil::readMessageValue( buffer ); // 빈 큐의 다음 호출이 버퍼를 비우므로 받은 자리에서 읽는다
         }
     }
     SW_REQUIRE_EQUAL( 1, receivedCount );
-    SW_EXPECT_EQUAL( 777, NetTestUtil::readMessageValue( buffer ) );
+    SW_EXPECT_EQUAL( 777, receivedValue );
     // 이번에는 온전한 패킷이 확인된다.
     BitWriter finalReply;
     receiver.writePacket( time + Duration::fromMilliseconds( 50 ), finalReply, 300 );

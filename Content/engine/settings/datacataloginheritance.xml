@@ -8,12 +8,17 @@
 <DataCatalogInheritanceTable>
 	<Document root="AudioEventLibrary">
 		<Field name="_listParameter" key="_name"/>
-		<Field name="_listAttenuation" key="_name"/>
+		<Field name="_listAttenuation" key="_name">
+			<Field name="_customCurve"/>
+			<Field name="_lowPassCurve"/>
+		</Field>
 		<Field name="_listEvent" key="_name"/>
 	</Document>
 	<Document root="AudioGraphDef">
 		<Field name="_listNode" key="_name">
-			<Field name="_listParameter" key="_name"/>
+			<Field name="_listParameter" key="_name">
+				<Field name="_curve"/>
+			</Field>
 		</Field>
 	</Document>
 	<Document root="AudioMixerDef">
@@ -21,7 +26,10 @@
 			<Field name="_listSend" key="_bus"/>
 			<Field name="_listDuck" key="_sourceBus"/>
 		</Field>
-		<Field name="_listAttenuation" key="_name"/>
+		<Field name="_listAttenuation" key="_name">
+			<Field name="_customCurve"/>
+			<Field name="_lowPassCurve"/>
+		</Field>
 		<Field name="_occlusion"/>
 		<Field name="_listSnapshot" key="_name">
 			<Field name="_listBusVolume" key="_bus"/>

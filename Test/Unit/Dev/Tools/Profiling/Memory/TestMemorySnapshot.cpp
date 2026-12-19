@@ -138,7 +138,8 @@ SW_TEST_CASE( MemorySnapshotTest, UncountedAssetCacheStillHasCacheRow )
     SW_EXPECT_FALSE( listRow[0]._bCounted );
     SW_EXPECT_EQUAL( string( "test cache without lookups" ), listRow[0]._uncountedReason );
 
-    const MemorySheet& caches = sources.collect( "label", "local" ).getSheet( MemorySheetKind::Caches );
+    const MemorySnapshot snapshot = sources.collect( "label", "local" ); // 임시의 시트를 참조로 쥐면 줄이 끝나며 사라진다
+    const MemorySheet&   caches   = snapshot.getSheet( MemorySheetKind::Caches );
     SW_REQUIRE_EQUAL( size_t{ 1 }, caches._listRow.size() );
     SW_EXPECT_EQUAL( 2ull, caches._listRow[0]._listCell[1]._value );
     SW_EXPECT_EQUAL( 0ull, caches._listRow[0]._listCell[2]._value );
