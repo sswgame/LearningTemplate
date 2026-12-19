@@ -2189,7 +2189,7 @@
 		       text="엔진 사용자 설정에 저장됩니다 (debug.hud, debug.hudSections, debug.hudCorner, debug.hudOpacity)" />
 		<entry source="Saved multiplayer setups (Saved/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
 		       text="저장한 멀티플레이 구성입니다(Saved/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다" />
-		<entry source="Saved {path}" text="{path} 저장됨" />
+		<entry source="Saved {path}" text="{path} 를 저장했습니다" />
 		<entry source="Saves the active scene to disk" text="현재 활성화된 씬을 디스크에 저장합니다" />
 		<entry source="Saves the focused asset or the active scene"
 		       text="현재 포커스된 에셋 또는 활성 씬을 저장합니다" />

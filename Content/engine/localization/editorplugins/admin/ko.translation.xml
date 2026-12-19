@@ -12,12 +12,6 @@
 		<entry key="EdPlugin.AdminLoginNeedsCredentials"
 		       text="계정 이름과 비밀번호가 필요합니다"
 		       sourceHash="5b12ba664f442860" />
-		<entry key="EdPlugin.AdminLoginNoHandler"
-		       text="로그인 처리기가 등록되지 않았습니다 — 도구 조립 코드가 registerCredentialsHandler 로 등록해야 합니다"
-		       sourceHash="37385da1a8d9aedf" />
-		<entry key="EdPlugin.AdminLoginRefused"
-		       text="로그인 처리기가 계정 이름이나 비밀번호를 거절했습니다"
-		       sourceHash="bb66c712e049b8cb" />
 		<entry key="EdPlugin.AdminRefreshFailed"
 		       text="{status} — 새로 고침 실패: {reply}"
 		       sourceHash="64e42ef6827e997c" />
@@ -35,9 +29,6 @@
 		       text="계정을 찾으면 잔액과 제재가 보입니다"
 		       sourceHash="5be35335366b396f" />
 		<entry key="EdPlugin.Lookup" text="찾기" sourceHash="3b29e8112bce0f0b" />
-		<entry key="EdPlugin.NoLoginHandlerIsBoundGMCommandsAre"
-		       text="로그인 처리기가 없습니다: GM 명령은 로그인하지 않은 것으로 거절됩니다"
-		       sourceHash="0a0746e5bde7cb37" />
 		<entry key="EdPlugin.OpenReports" text="열린 신고" sourceHash="f38f9ccb5aa4a4d2" />
 		<entry key="EdPlugin.PostAnnouncement" text="공지 올리기" sourceHash="37e6931da5f87431" />
 		<entry key="EdPlugin.RefundRevokeMayLeaveADebt"

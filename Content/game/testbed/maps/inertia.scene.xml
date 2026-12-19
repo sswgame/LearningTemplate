@@ -119,7 +119,11 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="8,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="1.2,0.6,2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1.5" />
 					<PawnComponent _localID="11149290121538025405" _maxPitch="80.21409" _bLockMouse="false">
-						<_listButton />
+						<_listButton>
+							<item>Drift</item>
+							<item>Boost</item>
+							<item>Jump</item>
+						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
 					<KinematicVehicleComponent _localID="3610959554269325066" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _bUsePhysicsGround="true" />
@@ -132,7 +136,11 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="-12,0.97,25" _localRotation="0,3.14159265,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="1.2,0.6,2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1.5" />
 					<PawnComponent _localID="11149290121538025405" _maxPitch="80.21409" _bLockMouse="false">
-						<_listButton />
+						<_listButton>
+							<item>Drift</item>
+							<item>Boost</item>
+							<item>Jump</item>
+						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
 					<KinematicVehicleComponent _localID="3610959554269325066" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _bUsePhysicsGround="true" />
@@ -145,7 +153,11 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="16,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.3,0" _localRotation="0,0,0" _localScale="1.2,0.6,2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="1.5" />
 					<PawnComponent _localID="11149290121538025405" _maxPitch="80.21409" _bLockMouse="false">
-						<_listButton />
+						<_listButton>
+							<item>Drift</item>
+							<item>Boost</item>
+							<item>Jump</item>
+						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
 					<KinematicVehicleComponent _localID="3610959554269325066" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _bUsePhysicsGround="true" />
@@ -159,7 +171,11 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="17,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.6,0" _localRotation="0,0,0" _localScale="0.45,1.2,0.35" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.7" />
 					<PawnComponent _localID="11149290121538025405" _maxPitch="80.21409" _bLockMouse="false">
-						<_listButton />
+						<_listButton>
+							<item>Drift</item>
+							<item>Boost</item>
+							<item>Jump</item>
+						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
 				</_listComponent>

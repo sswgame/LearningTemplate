@@ -2642,11 +2642,6 @@
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerSessionTab.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdLabel.Freeze" source="Freeze">
-			<origins>
-				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdLabel.GroupByModule" source="Group by Module">
 			<origins>
 				<item>Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp</item>
@@ -3451,7 +3446,7 @@
 		</entry>
 		<entry key="EdStatus.SaveFailedPath" source="Failed to save {path} (see the log)">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp</item>
+				<item>Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.SaveFailedSeeLog" source="Save failed - see the log">
@@ -3469,7 +3464,7 @@
 		</entry>
 		<entry key="EdStatus.SavedPath" source="Saved {path}">
 			<origins>
-				<item>Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp</item>
+				<item>Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdStatus.SettingsResetToDefaults" source="Reset to the default values - Save writes the file">
@@ -4895,15 +4890,11 @@
 		</entry>
 		<entry key="EdVerb.Cancel" source="Cancel">
 			<origins>
-				<item>Source/Editor/Common/GUI/EditorPlayToolbar.cpp</item>
 				<item>Source/Editor/Common/GUI/Status/EditorStatusBarItems.cpp</item>
 				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
 				<item>Source/Editor/Panels/Animation/SequencerPanel.cpp</item>
-				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
-				<item>Source/Editor/Panels/Modules/ModulesPanel.cpp</item>
 				<item>Source/Editor/Panels/Preferences/ShortcutsPanel.cpp</item>
-				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Clear" source="Clear">
@@ -5018,8 +5009,6 @@
 				<item>Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp</item>
 				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
-				<item>Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp</item>
-				<item>Source/Editor/Panels/Inspector/InspectorPanel.cpp</item>
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerSyncTab.cpp</item>
 				<item>Source/Editor/Panels/Prefab/PrefabEditorPanel.cpp</item>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
@@ -7693,19 +7682,9 @@
 				<item>Source/Editor/Panels/Material/MaterialPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorMaterial.SaveFailedStatus" source="Save failed">
-			<origins>
-				<item>Source/Editor/Panels/Material/Model/MaterialViewModel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorMaterial.SaveTip" source="Write the material file and reload it in the running scene.">
 			<origins>
 				<item>Source/Editor/Panels/Material/MaterialPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorMaterial.SavedStatus" source="Saved">
-			<origins>
-				<item>Source/Editor/Panels/Material/Model/MaterialViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorMaterial.ShaderTip"
@@ -9896,19 +9875,9 @@
 				<item>Source/Editor/Panels/Animation/SpriteClipPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSpriteClip.SaveFailedStatus" source="Save failed">
-			<origins>
-				<item>Source/Editor/Panels/Animation/Model/SpriteClipViewModel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorSpriteClip.SaveTip" source="Write the frames, animations and keys to the clip file.">
 			<origins>
 				<item>Source/Editor/Panels/Animation/SpriteClipPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorSpriteClip.SavedStatus" source="Saved {path}">
-			<origins>
-				<item>Source/Editor/Panels/Animation/Model/SpriteClipViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorSpriteClip.SliceColumnsTip" source="Number of grid columns the atlas is cut into, 1 to 64.">
@@ -10111,19 +10080,9 @@
 				<item>Source/Editor/Panels/TileMap/TileMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorTileMap.SaveFailedStatus" source="Save failed">
-			<origins>
-				<item>Source/Editor/Panels/TileMap/Model/TileMapViewModel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorTileMap.SaveTip" source="Write the map to Path.">
 			<origins>
 				<item>Source/Editor/Panels/TileMap/TileMapPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorTileMap.SavedStatus" source="Saved {path}">
-			<origins>
-				<item>Source/Editor/Panels/TileMap/Model/TileMapViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorTileMap.SizeOutOfRange" source="Size is out of range.">

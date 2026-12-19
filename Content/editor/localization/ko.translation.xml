@@ -884,7 +884,6 @@
 		<entry key="EdLabel.ExpandAll" text="모두 펼치기" sourceHash="f1f5ac34e94bd146" />
 		<entry key="EdLabel.FitView" text="화면에 맞추기" sourceHash="62b31c2d4492453d" />
 		<entry key="EdLabel.Follow" text="따라가기" sourceHash="4fd78d90908a11f0" />
-		<entry key="EdLabel.Freeze" text="멈춤" sourceHash="af63b1436123eb22" />
 		<entry key="EdLabel.GroupByModule" text="모듈별로 묶기" sourceHash="83c16ec15138122f" />
 		<entry key="EdLabel.Interact" text="조작" sourceHash="ee1a91137da362cf" />
 		<entry key="EdLabel.Joints" text="관절" sourceHash="db858522545d708c" />
@@ -2707,11 +2706,9 @@
 		<entry key="EditorMaterial.ReloadTip"
 		       text="저장하지 않은 편집을 버리고 디스크에서 머티리얼을 다시 읽습니다."
 		       sourceHash="90cc0d5165eaf27f" />
-		<entry key="EditorMaterial.SaveFailedStatus" text="저장하지 못했습니다" sourceHash="61de646c0ea33e4d" />
 		<entry key="EditorMaterial.SaveTip"
 		       text="머티리얼 파일을 쓰고 실행 중인 씬에서 다시 읽습니다."
 		       sourceHash="64496bcc94e5a1f6" />
-		<entry key="EditorMaterial.SavedStatus" text="저장했습니다" sourceHash="44fa1773e1e78784" />
 		<entry key="EditorMaterial.ShaderTip"
 		       text="이 머티리얼이 렌더링에 쓰는 HLSL 셰이더입니다. .hlsl 파일을 여기에 놓거나 콘텐츠 브라우저에서 고릅니다."
 		       sourceHash="94bbffb6145f5c46" />
@@ -3674,11 +3671,9 @@
 		<entry key="EditorSpriteClip.PreviewTip"
 		       text="고른 애니메이션을 재생합니다. 고른 것이 없으면 모든 프레임을 재생합니다."
 		       sourceHash="de66c11a73741e2b" />
-		<entry key="EditorSpriteClip.SaveFailedStatus" text="저장하지 못했습니다" sourceHash="61de646c0ea33e4d" />
 		<entry key="EditorSpriteClip.SaveTip"
 		       text="프레임, 애니메이션, 키를 클립 파일에 씁니다."
 		       sourceHash="cff7bd7a17775107" />
-		<entry key="EditorSpriteClip.SavedStatus" text="{path} 저장됨" sourceHash="64082e1c62b27c21" />
 		<entry key="EditorSpriteClip.SliceColumnsTip"
 		       text="아틀라스를 나눌 격자의 열 수(1~64)입니다."
 		       sourceHash="83576dd15e3a5e5a" />
@@ -3788,9 +3783,7 @@
 		<entry key="EditorTileMap.ResetViewTip"
 		       text="확대와 이동을 처음으로 되돌립니다 (휠: 확대, 가운데 · 오른쪽 끌기: 이동)"
 		       sourceHash="579b8521b0b26c63" />
-		<entry key="EditorTileMap.SaveFailedStatus" text="저장하지 못했습니다" sourceHash="61de646c0ea33e4d" />
 		<entry key="EditorTileMap.SaveTip" text="맵을 Path 에 씁니다." sourceHash="84b5e4dde56de435" />
-		<entry key="EditorTileMap.SavedStatus" text="{path} 저장됨" sourceHash="64082e1c62b27c21" />
 		<entry key="EditorTileMap.SizeOutOfRange"
 		       text="크기가 범위를 벗어났습니다."
 		       sourceHash="7e2e7b1eb079c31a" />

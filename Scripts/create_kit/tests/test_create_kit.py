@@ -42,7 +42,7 @@ class NewKitTest(unittest.TestCase):
                     self.assertIn(line[len(prefix):].rstrip('"'), self._files, relative)
 
     def test_code_uses_only_names_the_repository_has(self) -> None:
-        set_own = {"getEntry", "getEntries", "hasEntry", "validateEntries", "ReadsEntriesAndRejectsDuplicates", "applyPlayerDamage", "getPlayerHealthRatio"}
+        set_own = {"getEntry", "findEntry", "getEntries", "hasEntry", "validateEntries", "ReadsEntriesAndRejectsDuplicates", "applyPlayerDamage", "getPlayerHealthRatio"}
         self.assertEqual(find_problems(self._files, f"Game/Framework/Kits/{GROUP}/ZzFishing", "ZzFishing", set_own), [])
 
     def test_skeleton_passes_the_naming_lint(self) -> None:

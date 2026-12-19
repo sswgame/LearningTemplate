@@ -27,17 +27,6 @@
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPlugin.AdminLoginNoHandler"
-		       source="no login handler is registered - the tool assembly must register one (registerCredentialsHandler)">
-			<origins>
-				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPlugin.AdminLoginRefused" source="the login handler refused the account name or the password">
-			<origins>
-				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdPlugin.AdminRefreshFailed" source="{status} - refresh failed: {reply}">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp</item>
@@ -99,12 +88,6 @@
 			</origins>
 		</entry>
 		<entry key="EdPlugin.Lookup" source="Lookup">
-			<origins>
-				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPlugin.NoLoginHandlerIsBoundGMCommandsAre"
-		       source="No login handler is bound: GM commands are refused as not logged in">
 			<origins>
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>

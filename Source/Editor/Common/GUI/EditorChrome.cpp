@@ -278,15 +278,16 @@ namespace sw::editor
 
     void EditorChrome::sameLineIfFits( float32 itemWidth )
     {
-        if ( itemWidth <= getRemainingLineWidth() )
+        // 칸 폭을 정확히 채우게 짠 줄(에셋 칸의 입력란 + 단추 셋)은 마지막 단추가 남은 폭과 같다 — 부동소수 오차로 한 줄 아래로 꺾이면 행 높이가 변해 스크롤 막대가 깜박였다.
+        constexpr float32 kFitTolerance = 0.5f;
+        if ( itemWidth <= getRemainingLineWidth() + kFitTolerance )
             ImGui::SameLine();
     }
 
     float32 EditorChrome::getRemainingLineWidth()
     {
-        const ImGuiStyle& style = ImGui::GetStyle();
-        const float32     limit = ImGui::GetWindowPos().x + ImGui::GetWindowWidth() - style.WindowPadding.x;
-        return limit - ( ImGui::GetItemRectMax().x + style.ItemSpacing.x );
+        // 오른쪽 끝은 지금 칸의 작업 영역이다(표 칸 · 스크롤 막대를 이미 뺀다). 창 폭으로 재면 막대가 있을 때만 여유가 생겨 막대 유무에 따라 줄 꺾임이 갈렸다.
+        return ImGui::GetCurrentWindowRead()->WorkRect.Max.x - ( ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x );
     }
 
     void EditorChrome::setNextWindowExtent( const EditorTextExtent& extent, EditorSizeCond cond )

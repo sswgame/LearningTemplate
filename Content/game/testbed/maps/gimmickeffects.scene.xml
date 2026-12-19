@@ -97,7 +97,11 @@
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.4,0" _localRotation="0,0,0" _localScale="1.2,0.6,2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="2" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="None" _bLockMouse="false">
-						<_listButton />
+						<_listButton>
+							<item>Drift</item>
+							<item>Boost</item>
+							<item>Jump</item>
+						</_listButton>
 						<_listAnalog />
 					</PawnComponent>
 					<KinematicVehicleComponent _localID="3610959554269325066" _driftButton="Drift" _boostButton="Boost" _jumpButton="Jump" _tuning="guid:ac43c1f814fc7ab0ced13bbe596abca2" _bUsePhysicsGround="true" />
