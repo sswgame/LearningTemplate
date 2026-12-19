@@ -91,10 +91,16 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             const bool        bRunning = _bEngineRunning == SW_TRUE;
-            // 잠금 아래에서 묶는다 — 람다 본문은 스레드 안전 분석이 잠금을 쥔 것으로 보지 못한다.
-            const RegistrationList<const DevFeatureRegistration>& registration = _registration;
-            vector<Attached>                                      listGone     = VectorUtil::extractIf( _listAttached, [&registration, bRunning]( const Attached& attached )
-                                                     { return bRunning == false || registration.contains( attached._pRegistration ) == false; } );
+            // 등록 목록은 잠금 아래 이 반복에서 읽고 표시만 한다 — 람다 본문은 스레드 안전 분석이 잠금을 쥔 것으로 보지 못한다(참조로 묶어도 같다).
+            vector<uint8> listGoneMark( _listAttached.size(), 0 );
+            for ( size_t index = 0; index < _listAttached.size(); ++index )
+            {
+                const bool bGone    = bRunning == false || _registration.contains( _listAttached[index]._pRegistration ) == false;
+                listGoneMark[index] = bGone ? 1 : 0;
+            }
+            size_t           markIndex = 0;
+            vector<Attached> listGone  = VectorUtil::extractIf( _listAttached, [&listGoneMark, &markIndex]( const Attached& )
+             { return listGoneMark[markIndex++] != 0; } );             // 앞에서부터 원소마다 한 번씩 불린다
             for ( size_t index = listGone.size(); index > 0; --index ) // 뒤에 붙은 것부터 — 풀기는 붙인 역순이다
             {
                 listReleased.push_back( std::move( listGone[index - 1]._pLease ) );
