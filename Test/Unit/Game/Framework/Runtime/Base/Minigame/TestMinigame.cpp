@@ -23,6 +23,7 @@
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Content/ScopedScratchPack.h"
 
 SW_TEST_FILE_BEGIN( TestMinigame )
 
@@ -75,6 +76,34 @@ SW_TEST_CASE( MinigameTest, ReadsDefinition )
     SW_EXPECT_TRUE( definition._listInputContext[1] == hashed_string( "menu" ) );
     SW_REQUIRE_TRUE( definition._listUI.size() == 1 );
     SW_REQUIRE_TRUE( definition._listCatalog.size() == 1 );
+}
+
+/**
+ * @brief [MinigameTest] 정의는 공유 캐시의 한 벌이다 — 같은 경로를 다시 받으면 같은 객체이고(허브 입구 · 맵 주인 찾기가 활성화마다 XML 을 다시 읽지 않는다), 다시 읽기는 새 판을 준다
+ * @details 음성 대조: 캐시 없이 `loadFromAsset` 으로 읽던 때는 부를 때마다 새 사본이라 두 포인터가 달랐다(hub_portals 에서 활성화마다 모든 정의를 다시 읽었다).
+ */
+SW_TEST_CASE( MinigameTest, DefinitionIsOneSharedCopy )
+{
+    const test::ScopedScratchPack    pack;
+    const test::ScopedScratchDomain& domain = pack.getDomain();
+    (void)domain.makeDiskFolder( "minigames" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "minigames/arcade.minigame.xml" ), kValidXML ).has_value() );
+    SW_REQUIRE_TRUE( pack.declareData( { { MinigameDefinition::kDataKind, "minigames/arcade.minigame.xml" } } ) );
+    const string definitionID = test::ScopedScratchDomain::makeID( "minigames/arcade.minigame.xml" ).str();
+
+    const shared_ptr<const MinigameDefinition> pHeld  = SharedAssetCache<MinigameDefinition>::acquire( definitionID ).snapshot();
+    const shared_ptr<const MinigameDefinition> pAgain = SharedAssetCache<MinigameDefinition>::acquire( definitionID ).snapshot();
+    SW_REQUIRE_TRUE( pHeld != nullptr );
+    SW_EXPECT_TRUE( pHeld.get() == pAgain.get() );
+    SW_EXPECT_TRUE( pHeld->_name == hashed_string( "arcade" ) );
+    SW_EXPECT_FALSE( pHeld->hasPortal() );
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "minigames/arcade.minigame.xml" ), R"(<Minigame name="arcade" map="a/a.scene.xml" entry="SceneSwitch" portalSlot="2"/>)" ).has_value() );
+    SW_REQUIRE_TRUE( SharedAssetCache<MinigameDefinition>::reloadShared( definitionID ) );
+    const shared_ptr<const MinigameDefinition> pFresh = SharedAssetCache<MinigameDefinition>::acquire( definitionID ).snapshot();
+    SW_REQUIRE_TRUE( pFresh != nullptr );
+    SW_EXPECT_EQUAL( 2, pFresh->_portalSlot );
+    SW_EXPECT_FALSE( pHeld->hasPortal() ); // 쥔 판은 바뀌지 않는다(A-7)
 }
 
 /** @brief [MinigameTest] 허브 입구: portalSlot 을 적은 정의만 입구를 가지고, 자리 순으로 들며, 겹친 자리는 오류를 남기고 뺀다 */

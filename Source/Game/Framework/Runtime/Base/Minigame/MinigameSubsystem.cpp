@@ -93,9 +93,10 @@ namespace sw
                 for ( string& name : listName )
                 {
                     const expected<string> assetPath = packs.resolveKind( MinigameSubsystem::kManifestKind, name ); // 이름은 매니페스트에서 모았다
-                    MinigameDefinition     definition;
-                    const bool             bMap = assetPath.has_value() && MinigameDefinition::loadFromAsset( AssetID{ *assetPath }, definition ) && definition._map.isSet() &&
-                                      definition._map.get() == sceneID && ( pAccept == nullptr || pAccept( definition ) );
+                    if ( assetPath.has_value() == false )
+                        continue;
+                    const SharedAssetRef<MinigameDefinition> pDefinition = SharedAssetCache<MinigameDefinition>::acquire( *assetPath );
+                    const bool                               bMap        = pDefinition != nullptr && pDefinition->_map.isSet() && pDefinition->_map.get() == sceneID && ( pAccept == nullptr || pAccept( *pDefinition ) );
                     if ( bMap == false )
                         continue;
                     outListName.push_back( std::move( name ) );
@@ -255,16 +256,19 @@ namespace sw
             return false;
         }
         const string& assetPath = *found;
-        if ( MinigameDefinition::loadFromAsset( AssetID{ assetPath }, outDefinition ) == false )
+        // 공유 캐시의 한 벌을 베낀다 — 허브 입구 · 진입마다 XML 을 다시 읽지 않는다. 칸 스택이 정의를 값으로 들어 사본은 남긴다.
+        const SharedAssetRef<MinigameDefinition> pDefinition = SharedAssetCache<MinigameDefinition>::acquire( assetPath );
+        if ( pDefinition == nullptr )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.NotLoaded", "Minigame '%#' (%#) could not be read (see the messages above)", name, assetPath.c_str() );
             return false;
         }
-        if ( outDefinition._name != hashed_string( name ) )
+        if ( pDefinition->_name != hashed_string( name ) )
         {
-            SW_LOG_ERROR_ID( "MinigameSubsystem.NameMismatch", "%#: name=\"%#\" differs from its pack manifest owner '%#'", assetPath.c_str(), outDefinition._name.c_str(), name );
+            SW_LOG_ERROR_ID( "MinigameSubsystem.NameMismatch", "%#: name=\"%#\" differs from its pack manifest owner '%#'", assetPath.c_str(), pDefinition->_name.c_str(), name );
             return false;
         }
+        outDefinition = *pDefinition;
         return true;
     }
 

@@ -39,6 +39,7 @@ namespace sw
     class DerivedKey; ///< 정의는 `DerivedKey.h`(파생 장부 형식 셋)
     class FixedStepContext;
     class FixedStepTickList;
+    class FrameTimeBudget;
     class GameObject;
     class GameObjectManager;
     class GameObjectRegistry;
@@ -257,11 +258,12 @@ namespace sw
         /** @brief `beginDeferredRegistration` 의 짝입니다. 바깥 짝이면 미룬 등록을 붙은 순서로, 이어 미룬 로드 뒤 처리를 부릅니다(게임 스레드). */
         void endDeferredRegistration();
         /**
-         * @brief 바깥 짝의 미룬 등록을 @p maxCount 개까지(등록 뒤 로드 뒤 처리, 합쳐서 센다) 불러 큰 씬을 받는 프레임을 나눕니다. 0 이면 한도가 없습니다(게임 스레드).
-         * @details 언리얼 `LevelStreamingComponentsRegistrationGranularity` 와 같은 자리다. 다 끝나면 true 이고 미루기가 풀린다(`endDeferredRegistration` 을 부르지 않는다). 남았으면 false 이고
-         *          다음 프레임에 다시 부른다 — 그동안 이 매니저는 활성 씬이 아니어야 한다(`SceneSubsystem` 가 씬을 받기 전에 부른다). 바깥 짝 하나만 쥔 동안만 부른다.
+         * @brief 바깥 짝의 미룬 등록을 @p maxCount 개까지(등록 뒤 로드 뒤 처리, 합쳐서 센다), 그리고 시작한 @p budget 이 닳을 때까지 불러 큰 씬을 받는 프레임을 나눕니다. 0 이면 개수 한도가 없습니다(게임 스레드).
+         * @details 언리얼 `LevelStreamingComponentsRegistrationGranularity`(개수) · `s.AsyncLoadingTimeLimit`(시간)과 같은 자리다. 예산이 닳아도 부를 때마다 하나는 부른다(나아감 보장).
+         *          다 끝나면 true 이고 미루기가 풀린다(`endDeferredRegistration` 을 부르지 않는다). 남았으면 false 이고 다음 프레임에 다시 부른다 — 그동안 이 매니저는 활성 씬이 아니어야 한다
+         *          (`SceneSubsystem` 가 씬을 받기 전에 부른다). 바깥 짝 하나만 쥔 동안만 부른다.
          */
-        [[nodiscard]] bool processDeferredRegistration( uint32 maxCount );
+        [[nodiscard]] bool processDeferredRegistration( uint32 maxCount, const FrameTimeBudget& budget );
         /**
          * @brief 막 붙은 컴포넌트를 등록합니다(`GameObject::attachCreatedComponent`). 미루는 중이면 줄에 세우고, 씬 밖 매니저(`TransientTag`)면 부르지 않습니다.
          * @details 워커에서 세운 매니저가 워커에서 훅을 부르면 단언한다(감사 A-15) — 씬 로드는 등록을 미루고, 씬 밖 상태 읽기는 `TransientTag` 로 만든다.
@@ -401,12 +403,15 @@ namespace sw
         void deferFrameSystemPass( TPass pass )
         {
             GameObjectManager* pManager = this;
-            deferPostTick( [pManager, pass]()
+            const auto         task     = [pManager, pass]()
             {
                 TSystem* pSystem = pManager->findFrameSystem<TSystem>();
                 if ( pSystem != nullptr )
                     pass( *pSystem, *pManager );
-            } );
+            };
+            // 시스템마다 프레임마다 거는 일이다. @p pass 의 캡처가 커서 인라인 버퍼를 넘으면 호출마다 힙을 잡으므로 컴파일에서 막는다.
+            static_assert( PostTickDelegate::kStoresInline<std::decay_t<decltype( task )>>, "frame system pass must fit the delegate inline buffer" );
+            deferPostTick( task );
         }
 
         /**
@@ -420,7 +425,7 @@ namespace sw
          * @details 틱 중이면 틱 뒤로 미루고 아니면 바로 실행하는 의미는 executeOrDeferPostTick 과 같습니다.
          *          핸들을 받지 않고 컴포넌트를 받습니다. 타입(`TComponent`)은 @p self 에서 추론하고 핸들은 여기서 만들므로, 다른 컴포넌트의 핸들에
          *          이 타입의 일을 거는 실수(핸들과 템플릿 인자가 어긋나는 것)가 형식으로 없습니다. `const` 멤버 함수 안의 `*this` 도 받습니다.
-         *          func 는 붙잡은 값이 없는 람다여야 하며(델리게이트 인라인 버퍼를 넘지 않게) `func( TComponent& )` 또는
+         *          func 는 붙잡은 값이 없는 람다여야 하며(감싼 일이 델리게이트 인라인 버퍼를 넘지 않게 — `makeComponentPostTickTask` 의 static_assert) `func( TComponent& )` 또는
          *          `func( TComponent&, GameObjectManager& )` 로 부릅니다.
          *          const 매니저에서도 부릅니다(명령 버퍼). 일을 거는 것은 씬을 바꾸지 않는다 — 틱 중에는 늘 큐로 가고, 쓰기 가능한 매니저는 틱 밖 · 틱 뒤에
          *          도는 @p func 만 받는다(언리얼 Mass 의 읽기 전용 처리기도 `Defer()` 명령 버퍼는 연다). 그래서 틱에서 부르는 예약 도우미가 쓰기 가능한 매니저를 꺼내지 않는다.
@@ -749,11 +754,11 @@ namespace sw
             size_t                  _registerCursor{ 0 };
             size_t                  _postLoadCursor{ 0 };
 
-            /** @brief 남은 것을 @p maxCount 개까지 부릅니다(0 은 한도 없음). 다 불렀으면 true 입니다. */
-            [[nodiscard]] bool poll( GameObjectManager& manager, uint32 maxCount );
+            /** @brief 남은 것을 @p maxCount 개까지(0 은 한도 없음), @p budget 이 닳을 때까지(하나는 부른다) 부릅니다. 다 불렀으면 true 입니다. */
+            [[nodiscard]] bool poll( GameObjectManager& manager, uint32 maxCount, const FrameTimeBudget& budget );
         };
-        /** @brief 줄에 선 것과 나누다 만 묶음을 합쳐 @p maxCount 개까지 부릅니다(0 은 한도 없음). 다 불렀으면 true 이고, 남았으면 `_pollBatch` 에 둡니다. */
-        [[nodiscard]] bool processQueuedRegistration( uint32 maxCount );
+        /** @brief 줄에 선 것과 나누다 만 묶음을 합쳐 `poll` 의 한도까지 부릅니다. 다 불렀으면 true 이고, 남았으면 `_pollBatch` 에 둡니다. */
+        [[nodiscard]] bool processQueuedRegistration( uint32 maxCount, const FrameTimeBudget& budget );
 
     private:
         // 단위들은 소유만 한다. 선언 순서가 생성 순서다 — 뒤 단위가 앞 단위를 참조로 받는다(틱 디스패치 → 계층 · 레지스트리 · 틱 중 규칙,

@@ -48,7 +48,7 @@ namespace sw
         const TComponentHandle<TComponent> handle{ &self };
         // 명령 버퍼: 쓰기 가능한 매니저는 이 일이 도는 때(틱 밖 · 틱 뒤)에만 @p func 로 나간다 — 거는 쪽(const 매니저 · 틱)은 받지 않는다.
         GameObjectManager* pManager = const_cast<GameObjectManager*>( this );
-        return PostTickDelegate( [pManager, handle, func]()
+        const auto         task     = [pManager, handle, func]()
         {
             TComponent* pComponent = pManager->resolveComponent( handle );
             // 삭제 대기 컴포넌트는 핸들로 아직 찾히지만 일을 받지 않는다(틱 · 이벤트와 같은 규칙).
@@ -58,7 +58,10 @@ namespace sw
                 func( *pComponent, *pManager );
             else
                 func( *pComponent );
-        } );
+        };
+        // 컴포넌트마다 프레임마다 거는 일이다. 캡처가 늘어 델리게이트 인라인 버퍼를 넘으면 호출마다 힙을 잡으므로 컴파일에서 막는다.
+        static_assert( PostTickDelegate::kStoresInline<std::decay_t<decltype( task )>>, "post-tick component task must fit the delegate inline buffer" );
+        return PostTickDelegate( task );
     }
 
     template <typename T>

@@ -109,6 +109,7 @@ namespace sw
                         const uint32         rangeEnd  = MathUtil::min( end, _pBatchStart[listIndex + 1] );
                         if ( cursor < rangeEnd )
                         {
+                            const ScopedFrameProfile typeScope{ batchList._scopeID };
                             batchList._pFunction( scope._threadState, batchList._listElement.data() + ( cursor - _pBatchStart[listIndex] ), rangeEnd - cursor,
                                                   TickBatchCall{ _dispatch._time, batchList._subTickID, batchList._interval } );
                         }

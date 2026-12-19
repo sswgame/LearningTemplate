@@ -20,6 +20,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
@@ -1179,20 +1180,20 @@ namespace sw
         SW_ASSERT( _deferredRegistrationDepth != 0 );
         if ( --_deferredRegistrationDepth != 0 )
             return;
-        (void)processQueuedRegistration( 0 );
+        (void)processQueuedRegistration( 0, FrameTimeBudget{} );
     }
 
-    bool GameObjectManager::processDeferredRegistration( uint32 maxCount )
+    bool GameObjectManager::processDeferredRegistration( uint32 maxCount, const FrameTimeBudget& budget )
     {
         SW_ASSERT( _deferredRegistrationDepth == 1 );
         --_deferredRegistrationDepth; // 훅이 만든 컴포넌트는 미루지 않고 바로 등록한다(한 번에 부를 때와 같다)
-        const bool bDone = processQueuedRegistration( maxCount );
+        const bool bDone = processQueuedRegistration( maxCount, budget );
         if ( bDone == false )
             ++_deferredRegistrationDepth;
         return bDone;
     }
 
-    bool GameObjectManager::processQueuedRegistration( uint32 maxCount )
+    bool GameObjectManager::processQueuedRegistration( uint32 maxCount, const FrameTimeBudget& budget )
     {
         // 묶음을 꺼내 들고 부른다 — 훅이 프리팹을 지으면 이 함수가 다시 불리는데, 그 안쪽 미루기는 제 묶음만 끝내야 한다.
         DeferredRegistrationBatch batch = std::move( _pollBatch );
@@ -1201,19 +1202,22 @@ namespace sw
         batch._listPostLoad.insert( batch._listPostLoad.end(), _listDeferredPostLoad.begin(), _listDeferredPostLoad.end() );
         _listDeferredRegister.clear();
         _listDeferredPostLoad.clear();
-        if ( batch.poll( *this, maxCount ) )
+        if ( batch.poll( *this, maxCount, budget ) )
             return true;
         _pollBatch = std::move( batch );
         return false;
     }
 
-    bool GameObjectManager::DeferredRegistrationBatch::poll( GameObjectManager& manager, uint32 maxCount )
+    bool GameObjectManager::DeferredRegistrationBatch::poll( GameObjectManager& manager, uint32 maxCount, const FrameTimeBudget& budget )
     {
         // 등록을 모두 끝낸 뒤 로드 뒤 처리를 부른다 — 바로 붙이던 때와 같이 `onPostLoad` 가 같은 배치의 다른 컴포넌트가 등록된 뒤를 본다.
-        uint32 calledCount = 0;
+        // 예산은 하나를 부른 뒤부터 본다 — 닳은 예산으로 불러도 멈춰 있지 않는다.
+        uint32     calledCount = 0;
+        const auto isStopped   = [&]()
+        { return ( maxCount != 0 && calledCount == maxCount ) || ( calledCount != 0 && budget.isExhausted() ); };
         while ( _registerCursor < _listRegister.size() )
         {
-            if ( maxCount != 0 && calledCount == maxCount )
+            if ( isStopped() )
                 return false;
             Component* pComp = manager.resolveComponent( _listRegister[_registerCursor++] );
             if ( pComp != nullptr && pComp->isPendingDestroy() == false ) // 받기 전에 파괴가 정해졌다 — 등록하지 않으므로 해체도 해제를 부르지 않는다
@@ -1222,7 +1226,7 @@ namespace sw
         }
         while ( _postLoadCursor < _listPostLoad.size() )
         {
-            if ( maxCount != 0 && calledCount == maxCount )
+            if ( isStopped() )
                 return false;
             Component* pComp = manager.resolveComponent( _listPostLoad[_postLoadCursor++] );
             if ( pComp != nullptr && pComp->isPendingDestroy() == false )

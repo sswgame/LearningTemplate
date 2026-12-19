@@ -8,6 +8,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Input/Map/InputMap.h"
+#include "Engine/Module/ModuleSharedAssetCache.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -108,4 +109,11 @@ namespace sw
         SW_LOG_ERROR_ID( "MinigameDefinition.InputContextsConflict", "%#: the input contexts cannot be on together - a virtual cursor layer and a layer that binds the same stick or buttons (listed above)", sourceName );
         return false;
     }
+} // namespace sw
+
+namespace sw
+{
+    /** 정의는 공유 캐시의 한 벌이다 — 파일이 바뀌면 다시 읽기가 새 판을 넣는다(언리얼 `UPrimaryDataAsset` 을 에셋 매니저가 한 번 올려 두는 자리). */
+    SW_MODULE_SHARED_ASSET_CACHE( MinigameDefinition, MinigameDefinition, SW_GAME_API,
+                                  MinigameDefinition::kAssetType.withLoader( AssetTypeLoader::with<MinigameDefinition, &MinigameDefinition::loadFromAsset>( MemoryTag::Game ) ) );
 } // namespace sw

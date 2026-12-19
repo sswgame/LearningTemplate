@@ -833,11 +833,19 @@ namespace sw
     ObjectIdentity ObjectStateSerializer::captureIdentity( const GameObject* pGameObject )
     {
         ObjectIdentity identity;
-        if ( pGameObject == nullptr )
-            return identity;
+        captureIdentity( pGameObject, identity );
+        return identity;
+    }
 
-        identity._objectID = pGameObject->getObjectID();
-        identity._listComponent.reserve( pGameObject->getComponents().size() );
+    void ObjectStateSerializer::captureIdentity( const GameObject* pGameObject, ObjectIdentity& outIdentity )
+    {
+        outIdentity._objectID = 0;
+        outIdentity._listComponent.clear(); // 용량은 남긴다 — 오브젝트를 돌며 같은 그릇에 뜨는 쪽(`GameStateSnapshot::serializeSceneObjects`)이 오브젝트마다 목록을 잡지 않게
+        if ( pGameObject == nullptr )
+            return;
+
+        outIdentity._objectID = pGameObject->getObjectID();
+        outIdentity._listComponent.reserve( pGameObject->getComponents().size() );
         for ( const Component* pComp : pGameObject->getComponents() )
         {
             if ( pComp == nullptr || pComp->isPartOfSavedState() == false )
@@ -846,10 +854,9 @@ namespace sw
             // 컴포넌트는 id 를 되찾지 못해 되돌리기 뒤 핸들이 끊기고, 짧은 타입 이름을 적으면 이름이 같은 다른 타입이 id 를 가져간다.
             // 타입 정보가 없으면(모듈이 내려감) 빈 값이고, 복원은 빈 값을 맞추지 않는다(그 컴포넌트는 새 id 를 받는다).
             const TypeInfo* pTypeInfo = pComp->findCachedTypeInfo();
-            identity._listComponent.push_back( ObjectIdentity::ComponentEntry{ pTypeInfo != nullptr ? pTypeInfo->_fullyQualifiedName : hashed_string{}, pComp->getComponentID(),
-                                                                               ComponentStableKey::makeKey( pComp ) } );
+            outIdentity._listComponent.push_back( ObjectIdentity::ComponentEntry{ pTypeInfo != nullptr ? pTypeInfo->_fullyQualifiedName : hashed_string{}, pComp->getComponentID(),
+                                                                                  ComponentStableKey::makeKey( pComp ) } );
         }
-        return identity;
     }
 
     void ObjectStateSerializer::writeIdentity( const ObjectIdentity& identity, vector<uint8>& outBuffer )

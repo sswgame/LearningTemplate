@@ -36,6 +36,19 @@ namespace
         ~DelegateLiveCapture() { --s_liveCount; }
     };
 
+    /** @brief 포인터 넷(32 B)을 든 함수 객체입니다. 엔진 래퍼의 틱 뒤 일(매니저 포인터 + 컴포넌트 핸들 + 빈 함수 객체)과 크기가 같다. 불린 자리(`this`)를 적는다. */
+    struct FourPointerCallable
+    {
+        static inline const void* s_pCalledFrom = nullptr;
+
+        const void* _pFirst{ nullptr };
+        const void* _pSecond{ nullptr };
+        const void* _pThird{ nullptr };
+        const void* _pFourth{ nullptr };
+
+        void operator()() const { s_pCalledFrom = this; }
+    };
+
     /** @brief 구독을 내고 풀린 수를 세는 출처입니다(여러 스레드가 동시에 만들고 푸는 목록 잠금 확인용). */
     class CountingSubscriptionSourceImpl : public sw::SubscriptionSource
     {
@@ -692,6 +705,26 @@ SW_TEST_CASE( DelegateTest, MovingAnInlineLambdaDestroysTheSource )
         SW_EXPECT_EQUAL( 1, DelegateLiveCapture::s_liveCount );
     }
     SW_EXPECT_EQUAL( 0, DelegateLiveCapture::s_liveCount );
+}
+
+/**
+ * @brief [DelegateTest] 32 B 함수 객체는 델리게이트 안(인라인 버퍼)에 들고, 옮긴 뒤에도 새 델리게이트 안에서 불린다
+ * @details 틱 뒤 큐의 컴포넌트 일(`GameObjectManager::makeComponentPostTickTask`)이 32 B 다. 버퍼가 24 B 이던 때는 그 일이 건마다 힙을 잡았다.
+ *          불린 자리가 델리게이트 객체 밖이면 힙에 간 것이다.
+ */
+SW_TEST_CASE( DelegateTest, ThirtyTwoByteCallableStaysInline )
+{
+    static_assert( sizeof( FourPointerCallable ) == 32 );
+    static_assert( sw::Delegate<void()>::kStoresInline<FourPointerCallable> );
+
+    sw::Delegate<void()> source = SW_DELEGATE_LAMBDA( sw::Delegate<void()>, FourPointerCallable{} );
+    sw::Delegate<void()> moved  = std::move( source );
+    FourPointerCallable::s_pCalledFrom = nullptr;
+    moved();
+    const uint8* pBegin  = reinterpret_cast<const uint8*>( &moved );
+    const uint8* pCalled = static_cast<const uint8*>( FourPointerCallable::s_pCalledFrom );
+    const bool   bInside = pBegin <= pCalled && pCalled < pBegin + sizeof( moved );
+    SW_EXPECT_TRUE_MSG( bInside, "32 B 함수 객체가 델리게이트 밖(힙)에서 불렸다 — 인라인 버퍼가 줄었다" );
 }
 
 /**

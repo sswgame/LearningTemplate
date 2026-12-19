@@ -45,7 +45,8 @@ namespace sw
 {
     namespace
     {
-        constexpr int32 kPreloadAheadFrames = 3600; ///< 열기 전에 미리 읽은 씬을 붙드는 기본 프레임 수(60 fps 1 분)
+        constexpr int32 kPreloadAheadFrames             = 3600; ///< 열기 전에 미리 읽은 씬을 붙드는 기본 프레임 수(60 fps 1 분)
+        constexpr int32 kRegisterBudgetMicrosecondsBase = 4000; ///< 받은 씬의 등록에 프레임마다 쓰는 기본 시간(60 fps 프레임의 4 분의 1)
     } // namespace
 
     SW_GLOBAL_VARIABLE( bool, gv_scenePreload, true, "씬 로드 요청 때 쿠킹이 구운 프리로드 목록(<씬>.preload.json)의 파일을 미리 읽는다 (끄면 씬이 에셋을 잡을 때 읽는다)" );
@@ -56,6 +57,8 @@ namespace sw
     // 언리얼 PIE 가 에디터 데이터로 World Partition 을 스트리밍하는 자리 — 셀은 쿠킹본에만 있어 소스 콘텐츠 실행(개발 · 시나리오)은 셀 경계를 밟지 못한다.
     SW_GLOBAL_VARIABLE( bool, gv_sceneStreamSourceCells, false, "스트리밍하는 씬을 소스(XML)로 열 때 쿠커처럼 메모리에서 셀로 나눠 스트리밍한다 (쿠킹본은 이미 셀이 있다)" );
     SW_GLOBAL_VARIABLE( int32, gv_sceneRegisterComponentsPerFrame, 2000, "비동기로 지은 씬을 받을 때 프레임마다 부르는 컴포넌트 등록 · 로드 뒤 처리 수 (0 = 한 프레임에 모두)" );
+    // 개수만으로는 hub_portals 의 등록 한 번이 8 ~ 21 ms 였다(2000 개 안에 다 들었다) — 언리얼 `s.AsyncLoadingTimeLimit`(5 ms) 처럼 시간으로도 끊는다.
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_sceneRegisterBudgetMicroseconds, kRegisterBudgetMicrosecondsBase, "비동기로 지은 씬을 받을 때 프레임마다 컴포넌트 등록 · 로드 뒤 처리에 쓰는 시간 (마이크로초, 0 = 시간 한도 없음)", 0, MathUtil::kMaxInt32 );
 
     SceneSubsystem::SceneSubsystem()
         : _listLoadedScene{}
@@ -224,10 +227,15 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         Scene* const          pScene = scene.get();
         pScene->setHandleSerial( _sceneSerialAllocator.allocate() );
-        pScene->finishHeldRegistration(); // 워커에서 지은 씬의 등록 · 로드 뒤 처리(게임 스레드) — 기본값 걸기 · 카메라 고르기가 레지스트리를 본다
+        // 하위 구간은 `GT.Scene.transitions.apply` 봉우리(결정적 실행은 등록을 여기서 한 번에 한다)를 등록 · 기본값 · 시작 · 내리기로 가른다.
+        {
+            SW_PROFILE_SCOPE( "GT.Scene.apply.register" );
+            pScene->finishHeldRegistration(); // 워커에서 지은 씬의 등록 · 로드 뒤 처리(게임 스레드) — 기본값 걸기 · 카메라 고르기가 레지스트리를 본다
+        }
         // 기본 머티리얼 · 기본 카메라 · 메시 기본값을 건다(디바이스가 없는 테스트는 건너뛴다). 머티리얼 없는 메시가 그려지려면 필요하다.
         if ( _pRenderBinding != nullptr )
         {
+            SW_PROFILE_SCOPE( "GT.Scene.apply.defaults" );
             if ( pScene->initialize() == false )
                 SW_LOG_WARNING_ID( "SceneSubsystem.SceneCouldNotAcquire", "Scene '%#' could not acquire its default material", pScene->getName() );
             _pRenderBinding->applySceneDefaults( *pScene );
@@ -243,14 +251,20 @@ namespace sw
         if ( role == SceneRole::Loaded && pPrevious != nullptr )
             return pScene;
 
-        activateScene( pScene );
+        {
+            SW_PROFILE_SCOPE( "GT.Scene.apply.activate" ); // 나가는 씬의 endPlay · 들어오는 씬의 beginPlay
+            activateScene( pScene );
+        }
         ++_sceneGeneration;
         if ( role == SceneRole::Loaded )
             return pScene;
 
         broadcastSceneObjectsInvalidated();
         if ( pPrevious != nullptr )
+        {
+            SW_PROFILE_SCOPE( "GT.Scene.apply.unload" );
             unloadScene( pPrevious );
+        }
         if ( _services._pAssetManager != nullptr )
             _services._pAssetManager->clearStreamingCompletionRecord();
         return pScene;
@@ -824,7 +838,9 @@ namespace sw
         const bool bDiscard = pScene == nullptr || bTypeTableChanged || ( _queuedPath.empty() == false && PathText::isSameAssetID( pScene->getSourcePath(), _queuedPath ) == false );
         if ( bAllAtOnce || bDiscard )
             return true; // `applyScene` 이 끝낸다
-        return pScene->processHeldRegistration( limit.getMaxCount() );
+        FrameTimeBudget budget = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( static_cast<int64>( gv_sceneRegisterBudgetMicroseconds ) ) );
+        budget.start();
+        return pScene->processHeldRegistration( limit.getMaxCount(), budget );
     }
 
     /**

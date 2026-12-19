@@ -42,8 +42,17 @@ namespace sw
             Destroy
         };
 
-        using manager_function                    = void* (*)( DelegateManagerOp, void*, const void* );
-        static constexpr size_t kInlineBufferSize = 24;
+        using manager_function = void* (*)( DelegateManagerOp, void*, const void* );
+        /**
+         * @brief 람다를 힙 없이 담는 자리의 크기입니다. 엔진 래퍼의 흔한 캡처(매니저 포인터 8 + 컴포넌트 핸들 16 + 빈 함수 객체)가 32 B 라 그만큼 둔다.
+         * @details MSVC `std::function` 은 함수 객체를 약 48 B 까지 제자리에 둔다(STL `_Space_size` = (`_Small_object_num_ptrs` - 1) 포인터, vtable 포인터 포함).
+         *          그보다 작게 둬 델리게이트 하나가 64 B 를 넘지 않게 한다. 넘는 람다는 힙에 간다(`kStoresInline`).
+         */
+        static constexpr size_t kInlineBufferSize = 32;
+
+        /** @brief 람다를 인라인 버퍼에 두는지입니다(아니면 힙). 이동이 예외를 던지면 버퍼 안에 둘 수 없다(`moveFrom` 이 noexcept). 래퍼가 힙으로 가지 않음을 `static_assert` 로 못박을 때 쓴다. */
+        template <typename Lambda>
+        static constexpr bool kStoresInline = sizeof( Lambda ) <= kInlineBufferSize && alignof( Lambda ) <= alignof( std::max_align_t ) && std::is_nothrow_move_constructible_v<Lambda>;
 
         /** @brief 컴파일 타임 함수 포인터로 바인딩합니다. */
         template <auto Function, typename = std::enable_if_t<std::is_invocable_r_v<R, decltype( Function ), Args...>>>
@@ -198,7 +207,7 @@ namespace sw
                 return ( const_cast<Lambda*>( pInstance )->operator() )( std::forward<Args>( args )... );
             } );
 
-            if constexpr ( kIsInline<Lambda> )
+            if constexpr ( kStoresInline<Lambda> )
             {
                 sw_placement_new( &newDelegate._inlineBuffer ) Lambda( lambdaFunc );
                 newDelegate._pInstance = &newDelegate._inlineBuffer;
@@ -215,10 +224,6 @@ namespace sw
 
     private:
         using stub_function = R ( * )( const void*, Args... );
-
-        /** @brief 람다를 인라인 버퍼에 두는지입니다(아니면 힙). 이동이 예외를 던지면 버퍼 안에 둘 수 없다(`moveFrom` 이 noexcept). */
-        template <typename Lambda>
-        static constexpr bool kIsInline = sizeof( Lambda ) <= kInlineBufferSize && alignof( Lambda ) <= alignof( std::max_align_t ) && std::is_nothrow_move_constructible_v<Lambda>;
 
         /** @brief 바인딩을 해제합니다. */
         void release()
@@ -257,7 +262,7 @@ namespace sw
         template <typename Lambda>
         static void* lambdaManager( DelegateManagerOp managerOp, void* pDestination, const void* pSrc )
         {
-            constexpr bool bIsSBO = kIsInline<Lambda>;
+            constexpr bool bIsSBO = kStoresInline<Lambda>;
 
             switch ( managerOp )
             {
@@ -311,6 +316,9 @@ namespace sw
         manager_function _managerFunc{ nullptr };
         alignas( std::max_align_t ) uint8 _inlineBuffer[kInlineBufferSize]{}; ///< 람다 자리라 크기가 계약이다 — 레이스 칸이 붙는 sw::array 대신 C 배열
     };
+
+    // 틱 뒤 큐 · 멀티캐스트 항목이 델리게이트를 값으로 든다. 버퍼 32 B 의 두 배(64 B, 캐시 줄 하나)를 넘지 않게 막는다 — 칸이 늘면 버퍼 크기를 다시 정한다.
+    static_assert( sizeof( Delegate<void()> ) <= 2 * Delegate<void()>::kInlineBufferSize, "Delegate must stay within twice its inline buffer (one cache line)" );
 } // namespace sw
 
 namespace sw

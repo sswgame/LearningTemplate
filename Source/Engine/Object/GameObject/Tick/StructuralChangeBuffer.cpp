@@ -206,9 +206,17 @@ namespace sw
         // 병렬 onTick 이 미룬 스폰 · 데미지 · 태그, 그리고 그것이 만든 오브젝트의 병합.
         {
             SW_PROFILE_SCOPE( "GT.Scene.tick.postTick" );
-            _postTickQueue.flush();
-            manager.mergePendingAdds();
+            // 셋 다 비었으면 잠금 한 번에 돌아가므로 이 구간의 몫은 미룬 콜백 · 새 오브젝트 · 시작 수를 따른다. 어느 쪽인지 하위 구간이 가른다.
+            {
+                SW_PROFILE_SCOPE( "GT.Scene.tick.postTick.queue" );
+                _postTickQueue.flush();
+            }
+            {
+                SW_PROFILE_SCOPE( "GT.Scene.tick.postTick.merge" );
+                manager.mergePendingAdds();
+            }
             // 틱이 만든 것(스폰)은 같은 프레임 안에 시작한다.
+            SW_PROFILE_SCOPE( "GT.Scene.tick.postTick.beginPlay" );
             manager.dispatchPendingBeginPlay();
         }
     }

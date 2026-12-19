@@ -528,23 +528,43 @@ namespace sw
         }
         if ( _pGameFeatureScope != nullptr )
             _pGameFeatureScope->rebindReloadedCatalogs();
-        getSubsystem<MinigameSubsystem>().update(); // 트리거가 틱 뒤에 맡긴 진입 — 돌아올 씬의 스냅숏은 틱 밖에서 찍는다
-        getSubsystem<GameSceneSubsystem>().update();
-        getSubsystem<LocalStoreSubsystem>().update(); // 끝난 세이브 · 자동 저장 요청의 콜백(세이브 이벤트)
-        // 받은 이벤트와 메시지를 게임 프레임 앞에서 처리기에 나눠 준다. 세션을 열지 않았으면 바로 돌아온다. 필수 서비스라 없으면 멈춘다.
-        game::getSubsystem<NetSessionSubsystem>().update();
-        updateNetSaveBlock();
-        getSubsystem<OnlineSessionSubsystem>().update(); // 키트 응답 · 알림을 게임 프레임 앞에서 처리기에 넘긴다
-        getSubsystem<PlayerStatsSubsystem>().update();   // 플랫폼에 모아 둔 업적 · 통계 쓰기를 내보낸다(통계가 없는 게임은 바로 돌아온다)
-        if ( _pAppearanceWatcher != nullptr )
-            _pAppearanceWatcher->update( *_pAppearanceDatabase, _pItemCatalog.get() );
-        getSubsystem<SaveGameSubsystem>().updatePlayTime( deltaTime );
-        onUpdate( deltaTime );
+        // 단계마다 구간을 건다 — GT.Game.update 의 튀는 프레임(p99 33 ms)이 어느 단계인지 프로파일 덤프가 가른다.
+        {
+            SW_PROFILE_SCOPE( "GT.Game.update.minigame" );
+            getSubsystem<MinigameSubsystem>().update(); // 트리거가 틱 뒤에 맡긴 진입 — 돌아올 씬의 스냅숏은 틱 밖에서 찍는다
+        }
+        {
+            SW_PROFILE_SCOPE( "GT.Game.update.sceneFlow" );
+            getSubsystem<GameSceneSubsystem>().update();
+        }
+        {
+            SW_PROFILE_SCOPE( "GT.Game.update.services" );
+            getSubsystem<LocalStoreSubsystem>().update(); // 끝난 세이브 · 자동 저장 요청의 콜백(세이브 이벤트)
+            // 받은 이벤트와 메시지를 게임 프레임 앞에서 처리기에 나눠 준다. 세션을 열지 않았으면 바로 돌아온다. 필수 서비스라 없으면 멈춘다.
+            game::getSubsystem<NetSessionSubsystem>().update();
+            updateNetSaveBlock();
+            getSubsystem<OnlineSessionSubsystem>().update(); // 키트 응답 · 알림을 게임 프레임 앞에서 처리기에 넘긴다
+            getSubsystem<PlayerStatsSubsystem>().update();   // 플랫폼에 모아 둔 업적 · 통계 쓰기를 내보낸다(통계가 없는 게임은 바로 돌아온다)
+            if ( _pAppearanceWatcher != nullptr )
+                _pAppearanceWatcher->update( *_pAppearanceDatabase, _pItemCatalog.get() );
+            getSubsystem<SaveGameSubsystem>().updatePlayTime( deltaTime );
+        }
+        {
+            SW_PROFILE_SCOPE( "GT.Game.update.game" );
+            onUpdate( deltaTime );
+        }
         if ( _pDevPart != nullptr )
+        {
+            SW_PROFILE_SCOPE( "GT.Game.update.dev" );
             _pDevPart->update( deltaTime );
+        }
         if ( _pAutosave != nullptr )
+        {
+            SW_PROFILE_SCOPE( "GT.Game.update.autosave" );
             _pAutosave->update( deltaTime );
+        }
         // 마지막 자리다: 키는 씬 틱 바로 앞의 상태여야 재생이 그 틱부터 같다(호스트가 이 뒤에 같은 dt 로 씬을 돌린다).
+        SW_PROFILE_SCOPE( "GT.Game.update.replay" );
         getSubsystem<ReplaySubsystem>().update( deltaTime );
     }
 

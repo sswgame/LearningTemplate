@@ -53,6 +53,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Object/GameObject/Tick/TickItem.h"
+#include "Engine/Profiling/ProfileScopeID.h"
 
 namespace sw
 {
@@ -148,6 +149,7 @@ namespace sw
         uint32                   _subTickID{ 0 };       ///< 목록 키의 둘째 칸 — 0 은 주 틱
         Duration                 _interval{};           ///< 목록 키의 셋째 칸 — 주기, 0 은 매 프레임
         vector<TickBatchElement> _listElement;          ///< 계층에서 켜진 Batch 모드 오브젝트의 그 항목
+        ProfileScopeID           _scopeID{};            ///< 구간 `GT.Scene.tick.type.<타입>`(파도 목록을 만들 때 받는다). 스테이지 목록은 비어 있어 재지 않는다
     };
 
     /**

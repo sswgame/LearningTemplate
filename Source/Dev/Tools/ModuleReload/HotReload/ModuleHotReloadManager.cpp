@@ -441,6 +441,8 @@ namespace sw
             }
         }
 
+        if ( listPendingRoot.empty() )
+            return; // 의존 표는 모듈 수만큼 이름 · 목록을 복사한다 — 리로드가 없는 프레임마다 짓지 않는다
         BLOCK( "Reload Cascade" )
         {
             vector<string>                            listSubgraph;
