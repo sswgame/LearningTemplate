@@ -215,7 +215,7 @@ namespace sw
     private:
         RegionRecord*       findRecordMutable( const hashed_string& regionID );
         const RegionRecord* findRecord( const hashed_string& regionID ) const;
-        RegionRecord&       acquireRecord( const hashed_string& regionID );
+        RegionRecord&       getOrCreateRecord( const hashed_string& regionID );
         void                applyReport( const PendingReport& report );
         /** @brief 이 사건의 신고 대기를 모두 지웁니다(한 사람이 신고했다). */
         void discardIncident( uint32 incidentID );

@@ -300,7 +300,7 @@ namespace sw
         const vector<JRPGCommand>& getCommands() const { return _listCommand; }
         int32                      getComboPoints() const { return _comboPoints; }
         int32                      getRound() const { return _round; }
-        int64                      getRewardExp() const { return _rewardExp; }
+        int64                      getRewardXP() const { return _rewardExp; }
         int64                      getRewardGold() const { return _rewardGold; }
 
     private:

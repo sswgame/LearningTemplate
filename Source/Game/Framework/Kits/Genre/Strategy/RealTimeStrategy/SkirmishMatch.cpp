@@ -215,7 +215,7 @@ namespace sw
         }
         _listEvent.insert( _listEvent.end(), _listFrameEvent.begin(), _listFrameEvent.end() );
 
-        if ( isOver() )
+        if ( isMatchEnded() )
         {
             if ( _bReportedOver == SW_FALSE )
             {

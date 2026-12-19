@@ -511,7 +511,7 @@ namespace sw
     {
         const float32 deltaTime = step.count();
         ++_tick;
-        if ( isEnded() == false )
+        if ( isMatchEnded() == false )
         {
             for ( int32 pilot = 0; pilot < getPilotCount(); ++pilot )
             {
@@ -547,7 +547,7 @@ namespace sw
                 }
             }
         }
-        if ( isEnded() && _bEndReported == SW_FALSE )
+        if ( isMatchEnded() && _bEndReported == SW_FALSE )
         {
             _bEndReported = SW_TRUE;
             for ( MechPilot& pilot : _listPilot )

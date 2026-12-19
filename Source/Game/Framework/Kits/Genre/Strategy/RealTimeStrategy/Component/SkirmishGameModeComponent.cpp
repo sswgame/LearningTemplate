@@ -170,7 +170,7 @@ namespace sw
         stepMatch( frameTime );
         _match.pollEvents( _listStepEvent );
         const RTSSimulation& world = _match.getWorld();
-        if ( world.isMatchOver() == false )
+        if ( world.isMatchEnded() == false )
             return;
         const optional<int32> winningTeam = world.getWinningTeam();
         if ( winningTeam.has_value() == false )

@@ -147,7 +147,7 @@ namespace sw
     {
         if ( _pService == nullptr )
             return;
-        _pService->eraseDeletedAccountsFromCache( now );
+        _pService->removeDeletedAccountsFromCache( now );
         _calls.publishPendingCount();
         _listCompletionScratch.clear();
         _pService->takeCompletions( _listCompletionScratch );

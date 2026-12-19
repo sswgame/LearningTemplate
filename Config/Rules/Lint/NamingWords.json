@@ -158,7 +158,6 @@
     "parallelFor": "병렬 for 루프 — 언리얼 ParallelFor · TBB parallel_for 와 같은 업계 이름이고 For 게터가 아니다",
     "MailboxServiceResult": "우편 업무 값과 전송 공통 범주를 두 층으로 가른 온라인 키트의 업무 층",
     "OnlineServiceResult": "온라인 공통 범주(OnlineResult 는 호출 결과를 담는 형식이다)",
-    "MetroidvaniaDefenseOutcome": "같은 이름의 Result 형식이 이미 있다",
     "ServiceRecordUnknownFields": "모르는 칸을 그대로 지키는 레코드",
     "admitCustomer": "가게 손님 입장(게임 말)",
     "admitGuest": "손님 입장(게임 말)",

@@ -72,7 +72,7 @@ namespace sw
         return true;
     }
 
-    ReplicationServer::ClientState& ReplicationServer::acquireClient( int32 connectionID )
+    ReplicationServer::ClientState& ReplicationServer::getOrCreateClient( int32 connectionID )
     {
         ClientState* const pClient = _clientTable.getOrCreate( connectionID, [this]( ClientState& client )
         {
@@ -161,13 +161,13 @@ namespace sw
     {
         if ( _pHost == nullptr )
             return;
-        // 클라이언트 상태는 나눠 실행하기 전에 모두 확보한다. `acquireClient` 는 목록을 키울 수 있기 때문이다. 나눠 실행하는 동안에는 아무도 목록을 건드리지 않는다.
+        // 클라이언트 상태는 나눠 실행하기 전에 모두 확보한다. `getOrCreateClient` 는 목록을 키울 수 있기 때문이다. 나눠 실행하는 동안에는 아무도 목록을 건드리지 않는다.
         _pHost->collectInWorld( _listConnectionScratch ); // 씬을 읽는 중이거나 다른 씬에 있는 연결에는 보내지 않는다
         _listClientScratch.resize( _listConnectionScratch.size() );
         bool bNeedsAllIndex = false; // 첫 스냅샷을 받는 연결이 있으면 휴면 복제 객체까지 후보로 둔다
         for ( size_t index = 0; index < _listConnectionScratch.size(); ++index )
         {
-            bNeedsAllIndex = acquireClient( _listConnectionScratch[index] )._bFullyEvaluated == SW_FALSE || bNeedsAllIndex;
+            bNeedsAllIndex = getOrCreateClient( _listConnectionScratch[index] )._bFullyEvaluated == SW_FALSE || bNeedsAllIndex;
         }
         for ( size_t index = 0; index < _listConnectionScratch.size(); ++index )
         {
@@ -324,7 +324,7 @@ namespace sw
 
     NetHandleResult ReplicationServer::receive( NetClientServerMessage::SnapshotAck, const NetMessageContext& context, const NetSnapshotAckBody& body )
     {
-        ClientState& client    = acquireClient( context._connectionID );
+        ClientState& client    = getOrCreateClient( context._connectionID );
         const uint32 tick      = body._tick;
         const bool   bNewerAck = client._bHasAck == SW_FALSE || tick > client._ackedTick;
         if ( bNewerAck && tick <= _world._tick )
@@ -337,7 +337,7 @@ namespace sw
 
     NetHandleResult ReplicationServer::receive( NetClientServerMessage::Input, const NetMessageContext& context, BitReader& body )
     {
-        ClientState& client = acquireClient( context._connectionID );
+        ClientState& client = getOrCreateClient( context._connectionID );
         return handleInput( client, body ) ? NetHandleResult::Handled : NetHandleResult::Malformed;
     }
 

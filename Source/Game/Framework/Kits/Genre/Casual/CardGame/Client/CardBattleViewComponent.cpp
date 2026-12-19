@@ -195,7 +195,7 @@ namespace sw
         (void)ensureHUDViewModel( _hudViewModel );
         const CardBattle&              battle  = director.getBattle();
         const CardBattleEffect* const  pIntent = director.findEnemyIntent();
-        const CardBattleCardDef* const pPicked = _selectedCard < director.getHandCount() ? battle.getCardDef( battle.getHand().getAt( _selectedCard ) ) : nullptr;
+        const CardBattleCardDef* const pPicked = _selectedCard < director.getHandCount() ? battle.findCardDef( battle.getHand().getAt( _selectedCard ) ) : nullptr;
         _hudViewModel->setPlayerHP( battle.getPlayerHP() );
         _hudViewModel->setPlayerBlock( battle.getPlayerBlock() );
         _hudViewModel->setEnemyHP( battle.getEnemy()._hp );

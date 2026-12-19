@@ -493,7 +493,7 @@ namespace sw
                     finishGame( MatchResult::Win );
                     return;
                 }
-                SW_LOG_INFO_ID( "JRPG.BattleWon", "[JRPG] won in %# rounds - %# experience, %# gold", _battle.getRound(), _battle.getRewardExp(), _battle.getRewardGold() );
+                SW_LOG_INFO_ID( "JRPG.BattleWon", "[JRPG] won in %# rounds - %# experience, %# gold", _battle.getRound(), _battle.getRewardXP(), _battle.getRewardGold() );
                 _phase = JRPGGamePhase::Explore;
                 return;
             }

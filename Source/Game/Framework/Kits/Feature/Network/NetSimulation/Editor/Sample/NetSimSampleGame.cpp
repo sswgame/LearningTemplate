@@ -135,7 +135,7 @@ namespace sw
                 const uint32 clientTick = body._clientTick;
                 const int32  x          = body._moveX;
                 const int32  y          = body._moveY;
-                PendingMove& pending    = acquirePendingMove( context._connectionID );
+                PendingMove& pending    = getOrCreatePendingMove( context._connectionID );
                 // 비신뢰 채널이라 순서가 뒤바뀔 수 있다 — 더 낡은 틱의 입력은 버린다.
                 if ( pending._bHasInput && clientTick <= pending._clientTick )
                     return NetHandleResult::Handled;
@@ -242,7 +242,7 @@ namespace sw
                 return VectorUtil::findBy<&PendingMove::_connectionID>( _listPendingMove, connectionID );
             }
 
-            PendingMove& acquirePendingMove( int32 connectionID )
+            PendingMove& getOrCreatePendingMove( int32 connectionID )
             {
                 PendingMove* pFound = findPendingMove( connectionID );
                 if ( pFound != nullptr )

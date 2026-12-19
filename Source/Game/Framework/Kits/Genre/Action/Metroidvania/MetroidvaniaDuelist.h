@@ -25,9 +25,9 @@ namespace sw
     class Archive;
     class MetroidvaniaCatalog;
 
-    /** @brief 공격을 받은 결과입니다. */
+    /** @brief 공격을 받은 결과의 갈래입니다(`MetroidvaniaDefenseResult::_result`). */
     ENUM()
-    enum class MetroidvaniaDefenseResult : uint8
+    enum class MetroidvaniaDefenseKind : uint8
     {
         Hit = 0,     ///< 그냥 맞았다
         Blocked,     ///< 막았다(스태미나를 쓰고 체력은 조금 깎인다)
@@ -38,12 +38,12 @@ namespace sw
     };
 
     /** @brief `receiveAttack` 한 번의 결과입니다. */
-    struct MetroidvaniaDefenseOutcome
+    struct MetroidvaniaDefenseResult
     {
-        hashed_string             _parryGrade{};         ///< 패리 창의 등급(Parried 일 때)
-        float32                   _healthDamage{ 0.0f }; ///< 실제로 깎인 체력
-        MetroidvaniaDefenseResult _result{ MetroidvaniaDefenseResult::Hit };
-        uint8                     _bStaggered{ SW_FALSE }; ///< 이번에 강인도가 무너졌다
+        hashed_string           _parryGrade{};         ///< 패리 창의 등급(Parried 일 때)
+        float32                 _healthDamage{ 0.0f }; ///< 실제로 깎인 체력
+        MetroidvaniaDefenseKind _result{ MetroidvaniaDefenseKind::Hit };
+        uint8                   _bStaggered{ SW_FALSE }; ///< 이번에 강인도가 무너졌다
     };
 } // namespace sw
 
@@ -85,7 +85,7 @@ namespace sw
          * @brief 공격이 지금 닿았음을 알립니다. 패리 창, 막기, 맞기 순서로 판정합니다.
          * @param poiseDamage 강인도 피해(막으면 반만 들어가고 패리하면 없다)
          */
-        MetroidvaniaDefenseOutcome receiveAttack( float32 damage, float32 poiseDamage, int32 attackerID = constant::invalid_index::kInt32 );
+        MetroidvaniaDefenseResult receiveAttack( float32 damage, float32 poiseDamage, int32 attackerID = constant::invalid_index::kInt32 );
         /**
          * @brief 내가 @p target 을 칠 때의 피해를 계산합니다. 패리 직후(반격 창)이거나 상대 강인도가 무너졌으면 반격 배율을 곱하고, 반격 창은 그 한 번으로 닫힙니다.
          */

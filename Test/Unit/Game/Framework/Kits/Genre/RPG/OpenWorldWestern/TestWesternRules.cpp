@@ -206,7 +206,7 @@ namespace
         {
             // 품종 id(손) 뒤에 리플렉션 상태 칸(능력, 코어 둘, 유대, 나머지 수, 난수)은 말 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::WesternHorse          reflected;
-            const sw::TypeInfo* const pType                                                                      = sw::WesternHorse::StaticType();
+            const sw::TypeInfo* const pType = sw::WesternHorse::StaticType();
             pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )->setSeed( 7 );
             *pType->findProperty( "_listAbility" )->getValuePointer<sw::vector<sw::hashed_string>>( &reflected ) = listAbility;
             *pType->findProperty( "_healthCore" )->getValuePointer<float32>( &reflected )                        = healthCore;
@@ -214,7 +214,7 @@ namespace
             *pType->findProperty( "_hoursSinceBrush" )->getValuePointer<float32>( &reflected )                   = hoursSinceBrush;
             sw::LevelProgress bond;
             bond.setLevel( _catalog.getBondCurve(), bondLevel );
-            *pType->findProperty( "_bond" )->getValuePointer<sw::LevelProgress>( &reflected )    = bond;
+            *pType->findProperty( "_bond" )->getValuePointer<sw::LevelProgress>( &reflected ) = bond;
             *pType->findProperty( "_health" )->getValuePointer<sw::RegenGauge>( &reflected )  = _horse.getHealth();
             *pType->findProperty( "_stamina" )->getValuePointer<sw::RegenGauge>( &reflected ) = _horse.getStamina();
             sw::Archive written;
@@ -240,7 +240,7 @@ namespace
             *pType->findProperty( "_arrCore" )->getValuePointer<float32>( &reflected )             = healthCore; // 고정 배열의 첫 칸이 체력 코어다
             *pType->findProperty( "_deadEyeLevel" )->getValuePointer<int32>( &reflected )          = deadEyeLevel;
             *pType->findProperty( "_bDeadEyeActive" )->getValuePointer<uint8>( &reflected )        = bDeadEyeActive;
-            sw::RegenGauge* const pGauge = pType->findProperty( "_arrGauge" )->getValuePointer<sw::RegenGauge>( &reflected ); // 고정 배열의 첫 칸
+            sw::RegenGauge* const pGauge                                                           = pType->findProperty( "_arrGauge" )->getValuePointer<sw::RegenGauge>( &reflected ); // 고정 배열의 첫 칸
             for ( const sw::WesternCore core : { sw::WesternCore::Health, sw::WesternCore::Stamina, sw::WesternCore::DeadEye } )
             {
                 pGauge[static_cast<size_t>( core )] = _survival.getGauge( core );
@@ -587,20 +587,20 @@ SW_TEST_CASE_F( WesternHorseTest, BondLevelsUnlockAbilities )
     SW_EXPECT_EQUAL( 1, _horse.getBondLevel() );
     SW_EXPECT_FALSE( _horse.hasAbility( "rear" ) );
 
-    _horse.addBondExperience( 0.0f );
-    _horse.addBondExperience( -5.0f );
+    _horse.addBondXP( 0.0f );
+    _horse.addBondXP( -5.0f );
     SW_EXPECT_NEAR( 0.0f, _horse.getBondExperience(), kWesternTolerance );
 
-    _horse.addBondExperience( 9.5f );
+    _horse.addBondXP( 9.5f );
     SW_EXPECT_EQUAL( 1, _horse.getBondLevel() );
     SW_EXPECT_NEAR( 9.5f, _horse.getBondExperience(), kWesternTolerance );
-    _horse.addBondExperience( 0.5f );
+    _horse.addBondXP( 0.5f );
     SW_EXPECT_EQUAL( 2, _horse.getBondLevel() );
     SW_EXPECT_TRUE( _horse.hasAbility( "rear" ) );
     SW_EXPECT_NEAR( 110.0f, _horse.getStamina().getMax(), kWesternTolerance );
     SW_EXPECT_EQUAL( 1, popCount( _horse, sw::WesternHorseEvent::Kind::AbilityUnlocked ) );
 
-    _horse.addBondExperience( 1000.0f );
+    _horse.addBondXP( 1000.0f );
     SW_EXPECT_EQUAL( 3, _horse.getBondLevel() );
     SW_EXPECT_TRUE( _horse.hasAbility( "rear" ) );
     SW_EXPECT_TRUE( _horse.hasAbility( "drift" ) );
@@ -609,7 +609,7 @@ SW_TEST_CASE_F( WesternHorseTest, BondLevelsUnlockAbilities )
     SW_EXPECT_NEAR( 105.0f, _horse.getHealth().getMax(), kWesternTolerance );
     SW_EXPECT_EQUAL( 2, popCount( _horse, sw::WesternHorseEvent::Kind::AbilityUnlocked ) );
 
-    _horse.addBondExperience( 1000.0f );
+    _horse.addBondXP( 1000.0f );
     SW_EXPECT_EQUAL( 3, _horse.getBondLevel() );
 }
 
@@ -636,7 +636,7 @@ SW_TEST_CASE_F( WesternHorseTest, BondSourcesFollowTheirRules )
     SW_EXPECT_TRUE( _horse.brush() );
     SW_EXPECT_NEAR( 30.5f, _horse.getBondExperience(), kWesternTolerance );
 
-    _horse.addBondExperience( 100.0f ); // 최고 단계에서는 더 쌓이지 않는다
+    _horse.addBondXP( 100.0f ); // 최고 단계에서는 더 쌓이지 않는다
     SW_EXPECT_NEAR( 30.5f, _horse.getBondExperience(), kWesternTolerance );
 
     sw::WesternHorse fed;
@@ -723,7 +723,7 @@ SW_TEST_CASE_F( WesternHorseTest, FearBuildsAndThrowsRider )
     SW_EXPECT_NEAR( 0.0f, _horse.getFear(), kWesternTolerance );
     SW_EXPECT_NEAR( 5.0f, _horse.getBondExperience(), kWesternTolerance );
 
-    _horse.addBondExperience( 100.0f ); // 3 단계 — 저항 0.5 + 0.3
+    _horse.addBondXP( 100.0f ); // 3 단계 — 저항 0.5 + 0.3
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Calm, _horse.frighten( 1.0f ) );
     SW_EXPECT_NEAR( 0.2f, _horse.getFear(), kWesternTolerance );
 
@@ -776,7 +776,7 @@ SW_TEST_CASE_F( WesternHorseTest, StateRoundTripsAcrossBreeds )
 {
     sw::WesternHorse coin;
     SW_REQUIRE_TRUE( coin.initialize( _catalog, _items, "coin", 5 ) );
-    coin.addBondExperience( 12.5f );
+    coin.addBondXP( 12.5f );
     coin.setRidden( true );
 
     sw::Archive written;

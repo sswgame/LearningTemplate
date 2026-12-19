@@ -620,7 +620,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, HookStagesLeadToSacrifice )
     advance( 0.7f );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Sacrificed );
     SW_EXPECT_EQUAL( SW_FALSE, survivor( 0 )._bBledOut );
-    SW_EXPECT_TRUE( _match.isEnded() );
+    SW_EXPECT_TRUE( _match.isMatchEnded() );
     SW_EXPECT_TRUE( _match.getMatch().getWinningTeam() == _match.getMatch().findParticipant( _match.getKiller()._participant )->_team );
 }
 
@@ -651,7 +651,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, RescueAndLastHook )
     hangOnHook( 0 );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Sacrificed );
     SW_EXPECT_EQUAL( -1, _match.getKiller()._carrying );
-    SW_EXPECT_FALSE( _match.isEnded() ); // 한 명이 남았다
+    SW_EXPECT_FALSE( _match.isMatchEnded() ); // 한 명이 남았다
 }
 
 /**
@@ -1139,11 +1139,11 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, GateEscapeAndCollapse )
     SW_EXPECT_TRUE( _match.escape( 0 ) );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Escaped );
     SW_EXPECT_EQUAL( 1, _match.countStandingSurvivors() );
-    SW_EXPECT_FALSE( _match.isEnded() );
+    SW_EXPECT_FALSE( _match.isMatchEnded() );
 
     advance( 2.2f );
     SW_EXPECT_TRUE( survivor( 1 )._state == SurvivorState::Sacrificed );
-    SW_EXPECT_TRUE( _match.isEnded() );
+    SW_EXPECT_TRUE( _match.isMatchEnded() );
     SW_EXPECT_FALSE( _match.getMatch().getWinningTeam().has_value() );
 
     SW_EXPECT_FALSE( _match.escape( 1 ) ); // 끝난 판은 아무것도 받지 않는다
@@ -1164,7 +1164,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, EveryoneEscapingWins )
     SW_REQUIRE_TRUE( _match.startOpenGate( 0, 0 ) );
     advance( 1.2f );
     SW_EXPECT_TRUE( _match.escape( 0 ) );
-    SW_EXPECT_TRUE( _match.isEnded() );
+    SW_EXPECT_TRUE( _match.isMatchEnded() );
     SW_EXPECT_TRUE( _match.getMatch().getWinningTeam() == _match.getMatch().findParticipant( survivor( 0 )._participant )->_team );
 }
 
@@ -1214,7 +1214,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, HatchOpensForLastSurvivor )
     SW_EXPECT_TRUE( _match.escape( 1 ) );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::Escaped ) );
     SW_EXPECT_TRUE( survivor( 1 )._state == SurvivorState::Escaped );
-    SW_EXPECT_TRUE( _match.isEnded() );
+    SW_EXPECT_TRUE( _match.isMatchEnded() );
 }
 
 /**

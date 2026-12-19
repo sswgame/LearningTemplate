@@ -123,12 +123,12 @@ namespace sw
         /** @brief 쓰러뜨린 종의 노력치를 더합니다(능력치 하나당 252, 합 510 에서 멈춥니다). 능력치는 다시 계산합니다. */
         static void addEffortValues( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const MonsterSpeciesDef& defeated );
         /** @brief 쓰러뜨려서 받는 경험치 ⌊b × L / 7⌋ 입니다. 트레이너전이면 ×1.5 입니다. */
-        static int64 computeExpYield( const MonsterSpeciesDef& defeated, int32 defeatedLevel, bool bTrainer );
+        static int64 computeXPYield( const MonsterSpeciesDef& defeated, int32 defeatedLevel, bool bTrainer );
         /**
          * @brief 경험치를 더하고 오른 레벨 수를 반환합니다. 레벨마다 능력치와 친밀도를 올리고 그 레벨의 기술을 배우며(슬롯이 차면 막힘 알림),
          *        마지막에 레벨과 친밀도 진화 조건을 확인합니다.
          */
-        static int32 gainExp( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, int64 amount, vector<MonsterGrowthEvent>& outListEvent );
+        static int32 addXP( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, int64 amount, vector<MonsterGrowthEvent>& outListEvent );
         /** @brief 기술을 배웁니다. 빈 슬롯이 있으면 거기에, 없으면 @p replaceSlot 을 바꿉니다(−1이면 실패). 이미 아는 기술도 실패합니다. */
         [[nodiscard]] static bool learnMove( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& moveID,
                                              int32 replaceSlot = constant::invalid_index::kInt32 );

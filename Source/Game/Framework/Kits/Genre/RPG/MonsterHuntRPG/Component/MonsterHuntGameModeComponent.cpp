@@ -335,7 +335,7 @@ namespace sw
         const bool bHunting = isMatchInProgress() && _phase == MonsterHuntPhase::Hunt;
         if ( bHunting == false || _attackCooldown.isActive() )
             return false;
-        if ( _combat.performAction( bStrong ? MonsterHuntAction::StrongAttack : MonsterHuntAction::FastAttack ) != MonsterHuntCombatResult::Ok )
+        if ( _combat.spendActionCost( bStrong ? MonsterHuntAction::StrongAttack : MonsterHuntAction::FastAttack ) != MonsterHuntCombatResult::Ok )
             return false;
         _attackCooldown.start( _attackCooldownDuration );
         const hashed_string& swingSound = bStrong ? _strongSound : _fastSound;
@@ -355,7 +355,7 @@ namespace sw
     bool MonsterHuntGameModeComponent::submitDodge()
     {
         const bool bHunting = isMatchInProgress() && _phase == MonsterHuntPhase::Hunt;
-        if ( bHunting == false || _combat.performAction( MonsterHuntAction::Dodge ) != MonsterHuntCombatResult::Ok )
+        if ( bHunting == false || _combat.spendActionCost( MonsterHuntAction::Dodge ) != MonsterHuntCombatResult::Ok )
             return false;
         _dodge.start( _dodgeDuration );
         getSoundQueue().queueEvent( _dodgeSound );

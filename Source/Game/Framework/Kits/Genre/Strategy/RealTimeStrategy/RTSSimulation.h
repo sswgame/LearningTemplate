@@ -247,7 +247,7 @@ namespace sw
             ResourcesDeposited, ///< _value 가 양이다
             SupplyBlocked,
             UnderAttack,
-            PlayerDefeated ///< 한 플레이어의 탈락이다. 판의 끝은 알림이 아니라 상태(`RTSSimulation::isMatchOver` · `getWinningTeam`)이고, 디렉터가 그것을 보고 `finishMatch` 한다
+            PlayerDefeated ///< 한 플레이어의 탈락이다. 판의 끝은 알림이 아니라 상태(`RTSSimulation::isMatchEnded` · `getWinningTeam`)이고, 디렉터가 그것을 보고 `finishMatch` 한다
         };
         hashed_string   _defID{};
         float3          _position{};
@@ -405,7 +405,7 @@ namespace sw
         /** @brief 남은 팀이 하나면 그 팀을 반환합니다. 판이 아직 이어지거나 무승부면 없습니다. */
         optional<int32> getWinningTeam() const;
         /** @brief 남은 팀이 하나 이하라 판이 끝났으면 true 입니다. 마지막 팀들이 같은 걸음에 함께 탈락하면 이긴 팀 없이 끝난다(무승부). */
-        bool isMatchOver() const { return _bMatchOver != SW_FALSE; }
+        bool isMatchEnded() const { return _bMatchOver != SW_FALSE; }
 
         const NavGrid&    getGrid() const { return _grid; }
         const RTSCatalog* getCatalog() const { return _pCatalog; }

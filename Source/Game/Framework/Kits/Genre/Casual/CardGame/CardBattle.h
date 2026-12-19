@@ -197,7 +197,7 @@ namespace sw
 {
     /**
      * @class CardBattle
-     * @brief 한 전투를 진행합니다. 카드 한 장은 `Card` 이고 번호는 이 전투 안에서의 카드 index 입니다. 정의는 `getCardDef` 로 찾습니다. 시드를 쓰므로 결과가 결정적입니다.
+     * @brief 한 전투를 진행합니다. 카드 한 장은 `Card` 이고 번호는 이 전투 안에서의 카드 index 입니다. 정의는 `findCardDef` 로 찾습니다. 시드를 쓰므로 결과가 결정적입니다.
      */
     REFLECT()
     class SW_KIT_API CardBattle
@@ -226,7 +226,7 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        const CardBattleCardDef* getCardDef( const Card& card ) const;
+        const CardBattleCardDef* findCardDef( const Card& card ) const;
         const CardPile&          getDrawPile() const { return _drawPile; }
         const CardPile&          getHand() const { return _hand; }
         const CardPile&          getDiscardPile() const { return _discardPile; }

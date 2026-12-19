@@ -191,11 +191,11 @@ namespace sw
          * @brief 탈퇴한 계정의 통계 · 업적 · 점수 · 시즌 결과를 지웁니다(키트 조립이 `AfterDeleteAccountMember` 로 훅에 건다). 저장소 스레드에서 부르며 `start` 뒤 바뀌지 않는 보드 정의를 읽습니다.
          * @details 통계 · 업적과 쓰기의 멱등 기록(`ServiceIdempotency::deleteAccount`)은 계정 접두어로, 점수는 보드마다 남아 있을 수 있는 기간(초기화 없음 · 시즌 전부 · 일간/주간은 보존 기간 안)의 키로, 시즌 결과는 시즌마다 키로 지운다.
          *          캐시 순위 멤버와 이름 키는 서비스 스레드만 지울 수 있어, 처음 부르면 계정을 잠금 아래 대기에 넣고 Conflict 로 답한다(탈퇴 대기열에 남는다).
-         *          `eraseDeletedAccountsFromCache` 가 지운 뒤의 회차가 Ok 다. 초기화 없는 보드의 순위는 만료가 없어서, 지우지 않으면 탈퇴한 이름이 Top 에 남는다.
+         *          `removeDeletedAccountsFromCache` 가 지운 뒤의 회차가 Ok 다. 초기화 없는 보드의 순위는 만료가 없어서, 지우지 않으면 탈퇴한 이름이 Top 에 남는다.
          */
         [[nodiscard]] ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const;
         /** @brief `deleteAccount` 가 넘긴 계정을 모든 보드의 현재 기간 캐시 순위와 이름 캐시에서 지웁니다. 서비스 스레드의 틱마다 부릅니다. */
-        void eraseDeletedAccountsFromCache( UnixMilliseconds now );
+        void removeDeletedAccountsFromCache( UnixMilliseconds now );
 
         /**
          * @brief 점수를 냅니다. 서버 게임 로직이 부르며, 클라이언트 제출은 바인딩이 `_bClientSubmit` 보드만 넘깁니다. 요청 태그가 0이면 완료가 없습니다.

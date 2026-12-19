@@ -58,12 +58,12 @@ namespace sw
         if ( def._listControlPoint.size() < 3 || def._width <= 0.0f )
         {
             SW_LOG_WARNING_ID( "KartTrack.TrackNeedsLeastControl", "track '%#' needs at least 3 control points and a positive width", def._id.c_str() );
-            return buildFromSpline();
+            return rebuildFromSpline();
         }
         // 조절점 i 와 i+1 사이를 i-1, i+2 를 이웃으로 보간하는 닫힌 곡선이다. 표를 못 만들면 빈 곡선으로 아래에서 거절된다.
         if ( _spline.initialize( def._listControlPoint, SplineKind::CatmullRom, true, MathUtil::max( 1, def._samplesPerSegment ) ) == false )
             _spline.clear();
-        return buildFromSpline();
+        return rebuildFromSpline();
     }
 
     bool KartTrack::initialize( const KartTrackDef& def, const SplinePath& spline )
@@ -76,10 +76,10 @@ namespace sw
             SW_LOG_WARNING_ID( "KartTrack.SplineNotClosed", "track '%#' needs a closed spline centre line and a positive width", def._id.c_str() );
             _spline.clear();
         }
-        return buildFromSpline();
+        return rebuildFromSpline();
     }
 
-    bool KartTrack::buildFromSpline()
+    bool KartTrack::rebuildFromSpline()
     {
         _listGate.clear();
         _listItemBoxPosition.clear();

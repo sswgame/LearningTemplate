@@ -255,8 +255,8 @@ namespace sw
         Duration _respawnDelayDuration{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Result", DisplayName = "Seed", Tooltip = "Seed of the loot rolls (not 0)", Min = 1 )
         uint32 _seed{ 7 };
-        PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDefenseResult Sounds", Tooltip = "Sound event per MetroidvaniaDefenseResult; an empty value is silent (every key must be written)" )
-        EnumArray<MetroidvaniaDefenseResult, hashed_string> _arrDefenseSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDefenseKind Sounds", Tooltip = "Sound event per MetroidvaniaDefenseKind; an empty value is silent (every key must be written)" )
+        EnumArray<MetroidvaniaDefenseKind, hashed_string> _arrDefenseSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDeathRestEventKind Sounds", Tooltip = "Sound event per MetroidvaniaDeathRestEventKind; an empty value is silent (every key must be written)" )
         EnumArray<MetroidvaniaDeathRestEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Swing Sound" )

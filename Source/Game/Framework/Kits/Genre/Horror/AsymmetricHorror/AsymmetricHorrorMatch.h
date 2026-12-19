@@ -393,7 +393,7 @@ namespace sw
         bool              isCollapseStarted() const { return _bCollapseStarted == SW_TRUE; }
         float32           getCollapseRemaining() const { return _collapseRemaining.getRemaining(); }
         const MatchState& getMatch() const { return _match; }
-        bool              isEnded() const { return _match.getPhase() == MatchPhase::Ended; }
+        bool              isMatchEnded() const { return _match.getPhase() == MatchPhase::Ended; }
         int32             countStandingSurvivors() const;
         uint32            getTick() const { return _tick; }
 

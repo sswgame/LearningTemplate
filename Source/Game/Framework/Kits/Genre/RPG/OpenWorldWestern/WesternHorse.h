@@ -87,7 +87,7 @@ namespace sw
         WesternHorseReaction frighten( float32 amount );
         /** @brief 달랩니다. 겁을 지우고 유대 경험치를 조금 줍니다. */
         void calm();
-        void addBondExperience( float32 amount );
+        void addBondXP( float32 amount );
         void takeDamage( float32 amount ) { (void)_health.reduce( amount ); }
 
         /** @brief 지금 유대 단계를 반환합니다(카탈로그의 `level`). */

@@ -38,7 +38,7 @@ namespace sw
         return true;
     }
 
-    MonsterHuntCombatResult MonsterHuntCombat::performAction( MonsterHuntAction action )
+    MonsterHuntCombatResult MonsterHuntCombat::spendActionCost( MonsterHuntAction action )
     {
         const float32 cost = getActionCost( action );
         if ( cost <= 0.0f )

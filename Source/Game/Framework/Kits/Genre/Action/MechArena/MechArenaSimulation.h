@@ -319,7 +319,7 @@ namespace sw
         /** @brief 켜진 스킬들의 배율 곱입니다("attack", "defense", "speed", "boostRegen", "downResist"). */
         float32 computeModifier( int32 pilot, const hashed_string& name ) const;
         uint32  getTick() const { return _tick; }
-        bool    isEnded() const { return _match.getPhase() == MatchPhase::Ended; }
+        bool    isMatchEnded() const { return _match.getPhase() == MatchPhase::Ended; }
         /** @brief 지금 모드에서 그 종류의 무기 슬롯 번호(메카 전체 번호, `MechPilot::_listWeaponState` 의 자리)입니다. 없으면 비어 있습니다. */
         optional<int32> findSlot( const MechPilot& pilot, MechWeaponKind kind ) const;
         /** @brief @p other 가 @p team 의 적이고 지금 맞힐 수 있는지 반환합니다(근접, 광선, 탄, 록온 후보, 게임 모드의 봇이 같은 판정을 씁니다). */

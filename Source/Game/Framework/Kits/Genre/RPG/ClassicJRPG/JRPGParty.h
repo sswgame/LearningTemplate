@@ -148,7 +148,7 @@ namespace sw
          */
         JRPGClassChangeResult changeClass( int32 memberIndex, const hashed_string& classID, int32 minLevel = kClassChangeMinLevel );
         /** @brief 경험치를 더하고 오른 레벨 수를 반환합니다. 레벨마다 직업 성장치를 더하고 그 레벨의 주문을 배웁니다. */
-        int32 addExp( int32 memberIndex, int64 amount );
+        int32 addXP( int32 memberIndex, int64 amount );
         /** @brief 전투 보상을 나눕니다. 살아 있는 멤버가 경험치를 똑같이 나눠 받고(나머지는 버림), 골드는 지갑으로 갑니다. 한 멤버가 받은 경험치를 반환합니다. */
         int64 distributeRewards( int64 exp, int64 gold );
         /** @brief 여관을 씁니다. 살아 있는 멤버 수 × @p pricePerMember 를 내고 HP 와 MP 를 채웁니다. 쓰러진 멤버는 그대로 두며, 돈이 모자라면 false 를 반환합니다. */

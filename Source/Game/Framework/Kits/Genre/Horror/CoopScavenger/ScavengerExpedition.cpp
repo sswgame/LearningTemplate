@@ -122,7 +122,7 @@ namespace sw
     ScavengerActionResult ScavengerExpedition::routeTo( const hashed_string& moonID )
     {
         const bool bInOrbit = _phase == ScavengerPhase::InOrbit && _pCatalog != nullptr;
-        if ( bInOrbit == false || isEnded() )
+        if ( bInOrbit == false || isMatchEnded() )
             return ScavengerActionResult::WrongPhase;
         const ScavengerMoonDef* pMoon = _pCatalog->findMoon( moonID );
         if ( pMoon == nullptr )
@@ -139,7 +139,7 @@ namespace sw
     ScavengerActionResult ScavengerExpedition::land()
     {
         const bool bOverMoon = _phase == ScavengerPhase::InOrbit && _pMoon != nullptr;
-        if ( bOverMoon == false || isEnded() )
+        if ( bOverMoon == false || isMatchEnded() )
             return ScavengerActionResult::WrongPhase;
         const ScavengerCatalog& catalog = *_pCatalog;
         _phase                          = ScavengerPhase::Landed;
@@ -333,7 +333,7 @@ namespace sw
 
     ShopResult ScavengerExpedition::buyFromTerminal( const hashed_string& itemID, int32 count )
     {
-        if ( _pCatalog == nullptr || isEnded() )
+        if ( _pCatalog == nullptr || isMatchEnded() )
             return ShopResult::UnknownShop;
         return _shop.buy( _pCatalog->getTerminalShopID(), itemID, count, *_pWallet, *_pShipStorage );
     }
@@ -491,7 +491,7 @@ namespace sw
         _facility.clear();
         _indoorDirector.initialize( nullptr, 1u );
         _outdoorDirector.initialize( nullptr, 1u );
-        if ( isEnded() == false )
+        if ( isMatchEnded() == false )
             resetCrew();
     }
 

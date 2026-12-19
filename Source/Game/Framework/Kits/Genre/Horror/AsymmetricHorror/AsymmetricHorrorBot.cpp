@@ -180,7 +180,7 @@ namespace sw
         const AsymmetricHorrorKiller& killer = inoutMatch.getKiller();
         inoutMatch.collectKillerStimuli( _listStimulus );
         _perception.sense( killer._position, killer._forward, _listStimulus, nullptr, deltaTime );
-        const bool bBusy = killer.canAct() == false || inoutMatch.isEnded();
+        const bool bBusy = killer.canAct() == false || inoutMatch.isMatchEnded();
         if ( bBusy || handleDowned( inoutMatch, stage, deltaTime ) )
             return;
         if ( chase( inoutMatch, stage, deltaTime ) )

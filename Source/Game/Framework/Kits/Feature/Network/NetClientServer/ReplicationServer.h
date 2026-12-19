@@ -252,7 +252,7 @@ namespace sw
             NetMessageWriter          _messageWriter{};
         };
 
-        ClientState& acquireClient( int32 connectionID );
+        ClientState& getOrCreateClient( int32 connectionID );
         void         sendSnapshotRange( uint32 start, uint32 end );
         void         sendSnapshot( int32 connectionID, ClientState& client, SnapshotScratch& scratch );
         /** @brief 이 클라이언트가 확인을 기다리는 전송을 판정합니다. 확인한 틱이 보낸 틱을 지났는데 확인된 스냅샷에 그때 보낸 상태가 없으면 잃은 것으로 보고 우선도를 되돌립니다. */

@@ -626,7 +626,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, GaugeRespawnsThenEndsTheMatch )
 
     kill( 0, 1 );
     step( 1 );
-    SW_EXPECT_TRUE( _world.isEnded() );
+    SW_EXPECT_TRUE( _world.isMatchEnded() );
     SW_EXPECT_TRUE( _world.getMatch().getWinningTeam() == 0 );
     SW_EXPECT_TRUE( pilot( 0 )._state == MechPilotState::Retired );
     SW_EXPECT_TRUE( pilot( 1 )._state == MechPilotState::Retired );
@@ -646,13 +646,13 @@ SW_TEST_CASE_F( MechArenaRulesTest, TimeLimitComparesGauges )
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
     kill( 0, 1 );
     step( 6 );
-    SW_EXPECT_TRUE( _world.isEnded() );
+    SW_EXPECT_TRUE( _world.isMatchEnded() );
     SW_EXPECT_TRUE( _world.getMatch().getWinningTeam() == 0 );
 
     SW_REQUIRE_TRUE( openDuel( "gunner", "gunner" ) );
     _listEvent.clear();
     step( 6 );
-    SW_EXPECT_TRUE( _world.isEnded() );
+    SW_EXPECT_TRUE( _world.isMatchEnded() );
     SW_EXPECT_FALSE( _world.getMatch().getWinningTeam().has_value() );
     // 무승부는 알림에서 팀이 없고, 와이어 칸(스냅샷)에서만 -1 이다
     SW_REQUIRE_EQUAL( 1, countEvents( MechArenaEvent::Kind::MatchEnded ) );
@@ -680,7 +680,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, EliminatedTeamRetiresWhileTheMatchGoesOn )
 
     kill( 0, 2 );
     step( 1 );
-    SW_EXPECT_FALSE( _world.isEnded() );
+    SW_EXPECT_FALSE( _world.isMatchEnded() );
     SW_EXPECT_TRUE( pilot( 0 )._state == MechPilotState::Active );
     SW_EXPECT_TRUE( pilot( 1 )._state == MechPilotState::Active );
     SW_EXPECT_TRUE( pilot( 2 )._state == MechPilotState::Retired );
@@ -870,7 +870,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, StateRoundTripContinuesIdentically )
     SW_REQUIRE_TRUE( pilot( 0 )._comboStage >= 0 );
     kill( 0, 1 );
     step( 1 );
-    SW_REQUIRE_TRUE( _world.isEnded() );
+    SW_REQUIRE_TRUE( _world.isMatchEnded() );
     SW_EXPECT_TRUE( readInFreshWorld( StateIOTestUtil::computeStateBytes( _world ) ) );
 }
 

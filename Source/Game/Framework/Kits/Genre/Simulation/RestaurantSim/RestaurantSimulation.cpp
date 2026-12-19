@@ -555,7 +555,7 @@ namespace sw
             order._bReady      = SW_TRUE;
             cook._taskCustomer = RestaurantCustomer::kNoCustomer;
             _eventBuffer.push( RestaurantEvent{ order._dishID, order._quality, order._customerID, RestaurantEvent::Kind::DishCooked } );
-            grantXP( cook, _settings._cookXP );
+            addXP( cook, _settings._cookXP );
             order._cook = constant::invalid_index::kInt32;
         }
 
@@ -599,13 +599,13 @@ namespace sw
                 const CustomerTypeDef* pType = _pCatalog->findCustomerType( customer._typeID );
                 customer._eatRemaining       = pType != nullptr ? pType->_eatMinutes : 0.0f;
                 customer._state              = customer._eatRemaining > 0.0f ? CustomerState::Eating : CustomerState::WaitingCheckout;
-                grantXP( staff, _settings._serveXP );
+                addXP( staff, _settings._serveXP );
             }
             else if ( customer._bCheckingOut != SW_FALSE )
             {
                 customer._bCheckingOut = SW_FALSE;
                 settlePayment( customer );
-                grantXP( staff, _settings._checkoutXP );
+                addXP( staff, _settings._checkoutXP );
             }
         }
     }
@@ -841,7 +841,7 @@ namespace sw
             _listSatisfaction.erase( _listSatisfaction.begin(), _listSatisfaction.begin() + static_cast<ptrdiff_t>( _listSatisfaction.size() - window ) );
     }
 
-    void RestaurantSimulation::grantXP( StaffMember& staff, int64 amount )
+    void RestaurantSimulation::addXP( StaffMember& staff, int64 amount )
     {
         if ( _pStaffCurve == nullptr || amount <= 0 )
             return;

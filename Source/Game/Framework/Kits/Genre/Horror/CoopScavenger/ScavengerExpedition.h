@@ -227,7 +227,7 @@ namespace sw
     private:
         bool isValidPlayer( int32 player ) const { return 0 <= player && player < static_cast<int32>( _listCrew.size() ); }
         /** @brief 할당량이 판 결과를 냈으면(마감을 못 채웠다) true 입니다. 끝난 원정은 궤도에 머물고 이동 · 착륙 · 구매를 거절한다. */
-        bool    isEnded() const { return _quota.getResult() != MatchResult::Ongoing; }
+        bool    isMatchEnded() const { return _quota.getResult() != MatchResult::Ongoing; }
         float32 computeWeatherValue( const hashed_string& name ) const;
         /** @brief 살아 있는 승무원입니다. 번호가 범위 밖이거나 죽었으면 nullptr 입니다. */
         ScavengerCrewMember* findAliveMember( int32 player );

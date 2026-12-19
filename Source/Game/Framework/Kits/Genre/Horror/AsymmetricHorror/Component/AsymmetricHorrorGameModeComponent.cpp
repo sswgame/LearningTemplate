@@ -192,7 +192,7 @@ namespace sw
             else if ( event._kind == AsymmetricHorrorEvent::Kind::Escaped )
                 SW_LOG_INFO_ID( "AsymmetricHorror.Escaped", "[AsymmetricHorror] a survivor escaped through the %#", event._value > 0.0f ? "hatch" : "gate" );
         }
-        if ( _match.isEnded() == false )
+        if ( _match.isMatchEnded() == false )
             return;
         const optional<int32> winner = _match.getMatch().getWinningTeam();
         MatchResult           result = winner.has_value() ? MatchResult::Lose : MatchResult::Draw;
