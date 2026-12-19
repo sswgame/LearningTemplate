@@ -34,8 +34,7 @@ namespace sw
     public:
         void onPeerEnteredWorld( int32 connectionID )
         {
-            if ( VectorUtil::contains( _listConnection, connectionID ) == false )
-                _listConnection.push_back( connectionID );
+            VectorUtil::addUnique( _listConnection, connectionID );
         }
         /** @brief 아직 받지 못한 채 떠난 연결을 뺍니다. */
         void onPeerLeftWorld( int32 connectionID ) { (void)VectorUtil::removeSingle( _listConnection, connectionID ); }
@@ -179,8 +178,8 @@ namespace sw
                             continue;
                         }
                         ++count._rejectedCount;
-                        if ( peers.getConnectionState( connectionID ) == NetConnectionState::Connected && VectorUtil::contains( listRetry, connectionID ) == false )
-                            listRetry.push_back( connectionID );
+                        if ( peers.getConnectionState( connectionID ) == NetConnectionState::Connected )
+                            VectorUtil::addUnique( listRetry, connectionID );
                     }
                 }
                 _joining.clear();

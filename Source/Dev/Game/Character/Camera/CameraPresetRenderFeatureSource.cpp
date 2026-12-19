@@ -32,8 +32,8 @@ namespace sw
                 {
                     const CameraPose pose              = CameraModeState::evaluatePreset( pCatalog->getAt( index ), CameraTarget{} );
                     const bool       bUsesDepthOfField = pose._bOrthographic == SW_FALSE && pose._depthOfField.hasDepthOfField();
-                    if ( bUsesDepthOfField && VectorUtil::contains( outList, RenderPipelineFeature::DepthOfField ) == false )
-                        outList.push_back( RenderPipelineFeature::DepthOfField );
+                    if ( bUsesDepthOfField )
+                        VectorUtil::addUnique( outList, RenderPipelineFeature::DepthOfField );
                 }
                 return true;
             }

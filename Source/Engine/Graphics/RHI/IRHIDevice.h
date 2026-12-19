@@ -602,31 +602,23 @@ namespace sw
         // 리소스: PSO, 렌더 패스, 버퍼, 텍스처
         // ------------------------------------------------------------------------------
         /**
-         * @brief 그래픽스 파이프라인 상태(PSO)를 만듭니다.
-         * @details 모든 PSO 생성이 지나는 한 입구다 — 셰이더 컴파일과 드라이버 링크 · 특수화(GL 은 프레임 하나에 수십 초)를 컴파일 바쁜 시간
-         *          (`ShaderCacheSubsystem::getCompileBusyTimeAccumulator`)에 센다. 자동화 시한이 그 시간을 뺀다.
-         *          셰이더는 여기서 한 번 컴파일한다: 서술체 해석 → 기동 능력으로 선택 스테이지 거절 → 컴파일 → 정점 리플렉션(실패면 끊는다) → 정점 속성 마스크.
-         *          백엔드는 그 바이트코드 서술(`RHICompiledGraphicsStages`)만 받는다(`createPipelineStateNative`). 실패는 오류 로그와 핸들 0 이다.
-         */
-        RHIPipelineStateHandle createPipelineState( const RHIResourceCreateKey&, const RHIPipelineStateDesc& desc );
-        /**
-         * @brief `createPipelineState` 의 앞단입니다: 서술체 해석 · 선택 스테이지 거절 · 컴파일 · 정점 리플렉션 · 장치 기능 대조를 해 @p outStages 에 싣습니다. 실패면 오류를 남기고 false 다.
+         * @brief 그래픽스 PSO 의 앞단입니다: 서술체 해석 · 선택 스테이지 거절 · 컴파일 · 정점 리플렉션 · 장치 기능 대조를 해 @p outStages 에 싣습니다. 실패면 오류를 남기고 false 다.
          * @details 장치 자원을 만지지 않고 기동 뒤 바뀌지 않는 셰이더 형식 · 능력만 읽어 작업 풀에서 나눠 불러도 된다. 렌더 스레드는 디스크 금지 범위라 컴파일 · 리플렉션마다
          *          셰이더 로드 스레드를 기다리므로, 여러 PSO 를 만드는 쪽은 이것을 풀에서 먼저 돌리고 생성(아래)만 차례로 부른다(언리얼 PSO 프리캐시가 셰이더를 먼저 모으는 자리).
          */
         [[nodiscard]] bool compilePipelineStages( const RHIPipelineStateDesc& desc, RHICompiledGraphicsStages& outStages ) const;
         /**
          * @brief 앞단을 마친 @p stages(같은 @p desc 로 `compilePipelineStages` 가 지은 것)로 PSO 를 만듭니다. 실패는 오류 로그와 핸들 0 이다.
-         * @details 핸들 칸 번호가 부른 차례를 따르므로 결정적 실행은 한 스레드가 늘 같은 차례로 부른다(병렬로 부르면 핸들 값이 실행마다 달라진다).
+         * @details 모든 그래픽스 PSO 생성이 지나는 한 입구다 — 드라이버 링크 · 특수화(GL 은 프레임 하나에 수십 초)를 컴파일 바쁜 시간(`ShaderCacheSubsystem::getCompileBusyTimeAccumulator`)에 센다.
+         *          자동화 시한이 그 시간을 뺀다. 백엔드는 그 바이트코드 서술(`RHICompiledGraphicsStages`)만 받는다(`createPipelineStateNative`).
+         *          핸들 칸 번호가 부른 차례를 따르므로 결정적 실행은 한 스레드가 늘 같은 차례로 부른다(병렬로 부르면 핸들 값이 실행마다 달라진다).
          */
         RHIPipelineStateHandle createPipelineState( const RHIResourceCreateKey&, const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages );
 
         /**
-         * @brief 컴퓨트 파이프라인 상태(PSO)를 만듭니다.
+         * @brief 컴퓨트 PSO 의 앞단(컴파일 · 리플렉션 · 장치 기능 · groupshared 대조)입니다. 작업 풀에서 불러도 된다(`compilePipelineStages` 와 같은 까닭). 빈 경로 · 실패면 false 다.
          * @param listDefine 컴파일 매크로("NAME" 또는 "NAME=VALUE")입니다 — 그래픽스 PSO 의 `RHIPipelineStateDesc::_listShaderDefine` 과 같은 퍼뮤테이션입니다(셰이더 assert 변형이 쓴다).
          */
-        RHIPipelineStateHandle createComputePipelineState( const RHIResourceCreateKey&, string_view shaderPath, string_view entryPoint = {}, const vector<string>& listDefine = {} );
-        /** @brief 컴퓨트 PSO 의 앞단(컴파일 · 리플렉션 · 장치 기능 · groupshared 대조)입니다. 작업 풀에서 불러도 된다(`compilePipelineStages` 와 같은 까닭). 빈 경로 · 실패면 false 다. */
         [[nodiscard]] bool compileComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHICompiledShaderStage& outStage ) const;
         /** @brief 앞단을 마친 @p stage 로 컴퓨트 PSO 를 만듭니다(@p label 은 셰이더 경로 — 라벨 · 로그). 차례는 `createPipelineState` 와 같은 규칙이다. */
         RHIPipelineStateHandle createComputePipelineState( const RHIResourceCreateKey&, const RHICompiledShaderStage& stage, string_view label );

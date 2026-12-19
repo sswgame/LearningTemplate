@@ -96,8 +96,7 @@ namespace sw
                         variantDesc._listStaticSwitch[listRuntimeSwitch[bit]]._bEnabled = ( combo & ( 1u << bit ) ) != 0 ? 1 : 0;
                     }
                     Material::computeShaderDefines( desc, listProperty, variantDesc, qualityLevel, maxShaderLOD, listDefine );
-                    if ( VectorUtil::contains( outListDefine, listDefine ) == false )
-                        outListDefine.push_back( listDefine );
+                    VectorUtil::addUnique( outListDefine, listDefine );
                 }
             }
         };

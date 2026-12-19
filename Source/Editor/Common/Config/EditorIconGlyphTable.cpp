@@ -117,11 +117,8 @@ namespace sw::editor
         if ( const utf8* pGlyph = pTable->findGlyph( name ) )
             return pGlyph;
         const utf8* const pMissing = pTable->findGlyph( s_missingName );
-        if ( VectorUtil::contains( pTable->_listReported, name ) == false )
-        {
-            pTable->_listReported.push_back( name );
+        if ( VectorUtil::addUnique( pTable->_listReported, name ) )
             SW_LOG_ERROR_ID( "EditorIcon.UnknownName", "Editor icon '%#' is not in the icon table (editor/fonts/sweditoricons.glyphs.xml)", name.c_str() );
-        }
         return pMissing != nullptr ? pMissing : "?";
     }
 

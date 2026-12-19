@@ -412,9 +412,8 @@ namespace sw::test
                         return;
                     }
                     // id 마다 처음 한 번만 담아, 같은 로그가 되풀이돼도 할당이 늘지 않는다.
-                    if ( entry._pID != nullptr && VectorUtil::containsIf( state._listUndeclaredLogID, [&]( const string& id )
-                    { return id == entry._pID; } ) == false )
-                        state._listUndeclaredLogID.push_back( string( entry._pID ) );
+                    if ( entry._pID != nullptr )
+                        VectorUtil::addUnique( state._listUndeclaredLogID, string_view{ entry._pID } );
                     const string_view id = entry._pID != nullptr ? string_view{ entry._pID } : string_view{};
                     if ( LogCheck::isFailure( LogCheck::classify( entry._level, id, false, false ) ) == false )
                         return;

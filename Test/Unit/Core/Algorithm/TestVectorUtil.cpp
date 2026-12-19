@@ -253,6 +253,21 @@ SW_TEST_CASE( VectorUtilTest, UpsertByReplacesInPlaceOrAppends )
 }
 
 /**
+ * @brief [VectorUtilTest] addUniqueBy 는 키가 같은 원소가 없을 때만 끝에 넣고, 있으면 먼저 있던 원소를 그대로 둔다
+ * @details 변이: 키 대신 원소 전체를 견주면 둘째 호출(`_order` 만 다름)이 들어가 크기가 3 이 된다.
+ */
+SW_TEST_CASE( VectorUtilTest, AddUniqueByKeepsTheFirstOfAKey )
+{
+    sw::vector<KeyedItem> listItem{
+        {1, 0, 0}
+    };
+    SW_EXPECT_TRUE( sw::VectorUtil::addUniqueBy<&KeyedItem::_id>( listItem, KeyedItem{ 2, 0, 1 } ) );
+    SW_EXPECT_FALSE( sw::VectorUtil::addUniqueBy<&KeyedItem::_id>( listItem, KeyedItem{ 2, 0, 9 } ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listItem.size() );
+    SW_EXPECT_EQUAL( 1, listItem[1]._order );
+}
+
+/**
  * @brief [VectorUtilTest] 찾기 · allOf 는 C 배열도 받는다(`std::size` · `std::begin` 으로 돈다)
  */
 SW_TEST_CASE( VectorUtilTest, SearchesAcceptCArrays )

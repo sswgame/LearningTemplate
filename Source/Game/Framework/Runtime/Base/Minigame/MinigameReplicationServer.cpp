@@ -158,8 +158,8 @@ namespace sw
         _joining.onPeerEnteredWorld( connectionID );
         for ( size_t index = 0; index < _listEntry.size(); ++index )
         {
-            if ( _listEntry[index]._bReleased == SW_FALSE && VectorUtil::contains( _listPending[index]._listConnection, connectionID ) == false )
-                _listPending[index]._listConnection.push_back( connectionID );
+            if ( _listEntry[index]._bReleased == SW_FALSE )
+                VectorUtil::addUnique( _listPending[index]._listConnection, connectionID );
         }
     }
 

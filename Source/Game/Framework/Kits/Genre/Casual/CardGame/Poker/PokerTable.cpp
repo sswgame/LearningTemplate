@@ -62,8 +62,8 @@ namespace sw
         vector<int32> listLevel;
         for ( const int32 contribution : listContribution )
         {
-            if ( contribution > 0 && VectorUtil::contains( listLevel, contribution ) == false )
-                listLevel.push_back( contribution );
+            if ( contribution > 0 )
+                VectorUtil::addUnique( listLevel, contribution );
         }
         VectorUtil::sort( listLevel );
 

@@ -45,8 +45,7 @@ namespace sw
                 }
                 for ( const ContentPackListEntry& pack : packs->getPacks() )
                 {
-                    if ( VectorUtil::contains( outListPack, pack._packRoot ) == false )
-                        outListPack.push_back( pack._packRoot );
+                    VectorUtil::addUnique( outListPack, pack._packRoot );
                 }
                 return true;
             }

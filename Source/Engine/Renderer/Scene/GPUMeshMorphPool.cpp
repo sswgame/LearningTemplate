@@ -192,7 +192,7 @@ namespace sw
         restRegion._sourceOffset      = static_cast<uint32>( _listScratchSkinRest.size() ) * kStride;
         restRegion._destinationOffset = restBase * kStride;
         restRegion._sizeBytes         = restCount * kStride;
-        RHIStructuredBuffer::appendRegion( _listScratchSkinRestRegion, restRegion );
+        RHIBufferCopyRegion::append( _listScratchSkinRestRegion, restRegion );
         for ( const MeshVertex& vertex : mesh.getCPUView().getVertices() )
         {
             _listScratchSkinRest.push_back( GPUMeshMorphPoolInternal::makeRestVertex( vertex ) );
@@ -226,7 +226,7 @@ namespace sw
             deltaRegion._sourceOffset      = static_cast<uint32>( _listScratchSkinRest.size() ) * kStride;
             deltaRegion._destinationOffset = deltaBase * kStride;
             deltaRegion._sizeBytes         = deltaCount * kStride;
-            RHIStructuredBuffer::appendRegion( _listScratchSkinRestRegion, deltaRegion );
+            RHIBufferCopyRegion::append( _listScratchSkinRestRegion, deltaRegion );
         }
         const size_t deltaFirst = _listScratchSkinRest.size();
         _listScratchSkinRest.resize( deltaFirst + listDeltaStart[vertexCount] );
@@ -250,7 +250,7 @@ namespace sw
         weightRegion._sourceOffset      = static_cast<uint32>( _listScratchSkinWeight.size() * sizeof( float4 ) );
         weightRegion._destinationOffset = weightBase * kWeightStride;
         weightRegion._sizeBytes         = restCount * kWeightStride;
-        RHIStructuredBuffer::appendRegion( _listScratchSkinWeightRegion, weightRegion );
+        RHIBufferCopyRegion::append( _listScratchSkinWeightRegion, weightRegion );
         const vector<MeshSkinVertex>& listSkin = mesh.getSkinVertices();
         for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
         {
@@ -554,7 +554,7 @@ namespace sw
             region._sourceOffset      = static_cast<uint32>( _listScratchRest.size() * sizeof( GPUMorphVertex ) );
             region._destinationOffset = entry._arrBase[0] * static_cast<uint32>( sizeof( GPUMorphVertex ) );
             region._sizeBytes         = entry._arrCount[0] * static_cast<uint32>( sizeof( GPUMorphVertex ) );
-            RHIStructuredBuffer::appendRegion( _listScratchRegion, region );
+            RHIBufferCopyRegion::append( _listScratchRegion, region );
             appendRestVertices( *pMesh, entry._payload._slot );
         } );
         if ( bPlaced == false )

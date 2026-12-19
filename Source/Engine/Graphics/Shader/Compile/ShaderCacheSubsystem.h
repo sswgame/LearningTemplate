@@ -229,6 +229,11 @@ namespace sw
         ShaderHandle requestWith( const ShaderCompileDesc& desc, ExecutionPlacement placement );
         /** @brief @p desc 에 엔진 설정 사본(`_enginePolicy`)을 실은 사본입니다(이미 실렸으면 그대로). 로드 작업과 메모리 적중 판정이 같은 설정으로 본다. */
         ShaderCompileDesc makeLoadDescLocked( const ShaderCompileDesc& desc ) const SW_REQUIRES_LOCK( _mutexCache );
+        /**
+         * @brief 메모리 캐시의 @p cached 가 요청 @p desc 에도 맞는지 공급자에게 묻고(`IShaderBytecodeProvider::isCurrent`, 구간 `Shader.memoryHitCheck`) 맞으면 적중으로 셉니다.
+         * @details `getOrCompile` 의 앞 판정과 로드 단계(`loadOrCompile`)가 같은 판정 · 계수를 쓴다. 파일을 볼 수 있어 잠금 밖에서 부른다.
+         */
+        [[nodiscard]] bool takeMemoryHit( const ShaderCompileResult& cached, const ShaderCompileDesc& desc );
         /** @brief 로드 단계 본문입니다 — 인메모리 캐시 다음, 쿠킹본 정책은 팩의 쿠킹본만, 소스 정책은 컴파일(셰이더 DDC 를 먼저 본다)입니다(이 스레드). */
         shared_ptr<const ShaderCompileResult> loadOrCompile( const ShaderCompileDesc& desc, const string& cacheKey, uint64 replaceCountAtStart );
         /** @brief 실패 @p failed 를 걸린 창에 묻고, 다시 컴파일을 고를 때마다 @p provider 로 다시 얻습니다. 창이 없거나 건너뛰면 마지막 실패를 돌려준다. */

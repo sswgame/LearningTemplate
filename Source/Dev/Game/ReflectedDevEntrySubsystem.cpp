@@ -360,8 +360,7 @@ namespace sw
         vector<hashed_string> listModule;
         registry.forEachType( [&listModule]( const TypeInfo& type )
         {
-            if ( VectorUtil::contains( listModule, type._moduleName ) == false )
-                listModule.push_back( type._moduleName );
+            VectorUtil::addUnique( listModule, type._moduleName );
         } );
         for ( const hashed_string& moduleName : listModule )
         {

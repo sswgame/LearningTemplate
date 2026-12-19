@@ -108,10 +108,7 @@ namespace sw::editor
         // 모델에서 사라진 슬롯의 리맵도 보인다 — 남은 줄을 지울 수 있게.
         for ( const AssetMaterialRemap& remap : meta._listMaterialRemap )
         {
-            const bool bListed = VectorUtil::containsIf( listSlot, [&remap]( const ModelMaterialSlot& slot )
-            { return slot._slot == remap._slot; } );
-            if ( bListed == false )
-                listSlot.push_back( ModelMaterialSlot{ remap._slot, remap._material } );
+            (void)VectorUtil::addUniqueBy<&ModelMaterialSlot::_slot>( listSlot, ModelMaterialSlot{ remap._slot, remap._material } );
         }
         VectorUtil::sort( listSlot, []( const ModelMaterialSlot& left, const ModelMaterialSlot& right )
         { return left._slot < right._slot; } );

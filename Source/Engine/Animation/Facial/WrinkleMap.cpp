@@ -51,8 +51,8 @@ namespace sw
                 if ( VectorUtil::contains( listExpressionName, source._expression ) )
                     continue;
                 bValid = false;
-                if ( pOutMissing != nullptr && VectorUtil::contains( *pOutMissing, source._expression ) == false )
-                    pOutMissing->push_back( source._expression );
+                if ( pOutMissing != nullptr )
+                    VectorUtil::addUnique( *pOutMissing, source._expression );
             }
         }
         return bValid;

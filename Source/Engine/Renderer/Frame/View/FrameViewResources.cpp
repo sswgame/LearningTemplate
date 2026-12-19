@@ -155,8 +155,8 @@ namespace sw
             /** @brief @p name 을 이번 프레임에 도는 패스가 쓰는 첨부 목록에 한 번 넣습니다. */
             static void addWritten( const hashed_string& name, vector<hashed_string>& outListWritten )
             {
-                if ( name.empty() == false && VectorUtil::contains( outListWritten, name ) == false )
-                    outListWritten.push_back( name );
+                if ( name.empty() == false )
+                    VectorUtil::addUnique( outListWritten, name );
             }
 
             /** @brief 도는 패스가 쓰는 첨부(모든 출력과 깊이 첨부 — 깊이는 읽기만 해도 렌더 패스에 걸린다)를 넣습니다. */
@@ -653,9 +653,8 @@ namespace sw
         auto ageIdle = [&]( const hashed_string& name )
         {
             const bool bWritten = name.empty() || VectorUtil::contains( _listScratchWrittenAttachment, name );
-            if ( bWritten || VectorUtil::contains( _listScratchAgedAttachment, name ) )
+            if ( bWritten || VectorUtil::addUnique( _listScratchAgedAttachment, name ) == false )
                 return;
-            _listScratchAgedAttachment.push_back( name );
             bReleased = pool.releaseIfIdle( _pDevice, name, false ) || bReleased;
         };
         for ( const RenderGraphPassDesc& pass : _pipeline.getGraphPass() )

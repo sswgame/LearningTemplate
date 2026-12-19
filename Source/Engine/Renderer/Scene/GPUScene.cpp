@@ -516,7 +516,7 @@ namespace sw
             _listScratchCopyRegion.reserve( _listScratchSlotRun.size() );
             for ( const GPUInstanceDirtyRange& run : _listScratchSlotRun )
             {
-                _listScratchCopyRegion.push_back( RHIBufferCopyRegion{ run._start * stride, run._start * stride, run._count * stride } );
+                RHIBufferCopyRegion::append( _listScratchCopyRegion, RHIBufferCopyRegion{ run._start * stride, run._start * stride, run._count * stride } );
             }
             result = buffer.uploadRegions( phase, pData, static_cast<uint64>( count ) * stride, _listScratchCopyRegion );
         }
@@ -1047,7 +1047,7 @@ namespace sw
                 Memory::copy( pMirror, _listMaterialScratch.data(), stride );
                 ++uploadedCount;
                 const uint32 offset = element * stride;
-                RHIStructuredBuffer::appendRegion( _listMaterialRegionScratch, RHIBufferCopyRegion{ offset, offset, stride } ); // 이웃한 원소는 한 조각으로 붙는다
+                RHIBufferCopyRegion::append( _listMaterialRegionScratch, RHIBufferCopyRegion{ offset, offset, stride } ); // 이웃한 원소는 한 조각으로 붙는다
             }
             SW_PROFILE_COUNT( "RT.GPUScene.materialElementsUploaded", uploadedCount );
             // 못 올렸으면 거울을 버린다. 다음 호출이 통째로 짓고 다시 낸다.

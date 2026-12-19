@@ -9,7 +9,9 @@ namespace sw
     bool RHIPipelineState::createGraphics( IRHIDevice& device, const RHIPipelineStateDesc& desc )
     {
         release( &device );
-        _handle = device.createPipelineState( RHIResourceCreateKey{}, desc );
+        RHICompiledGraphicsStages stages;
+        if ( device.compilePipelineStages( desc, stages ) )
+            _handle = device.createPipelineState( RHIResourceCreateKey{}, desc, stages );
         return isValid();
     }
 
@@ -17,13 +19,6 @@ namespace sw
     {
         release( &device );
         _handle = device.createPipelineState( RHIResourceCreateKey{}, desc, stages );
-        return isValid();
-    }
-
-    bool RHIPipelineState::createCompute( IRHIDevice& device, string_view shaderPath, string_view entryPoint, const vector<string>& listDefine )
-    {
-        release( &device );
-        _handle = device.createComputePipelineState( RHIResourceCreateKey{}, shaderPath, entryPoint, listDefine );
         return isValid();
     }
 

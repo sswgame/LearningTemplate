@@ -26,7 +26,6 @@ namespace sw
         , _listScratchBusy{}
         , _listScratchByte{}
         , _listScratchIndex{}
-        , _listScratchRegion{}
         , _listScratchIndexRegion{}
         , _liveVertexCount{ 0 }
         , _listPendingCopy{}
@@ -178,7 +177,6 @@ namespace sw
     bool GPUMeshVertexPool::placeAddedMeshes( IRHIDevice* pDevice )
     {
         _listScratchIndex.clear();
-        _listScratchRegion.clear();
         _listScratchIndexRegion.clear();
         // 자리가 없으면 이번에 받은 자리는 모두 지워진다. 이번에 자리만 받고 아직 채우지 않은 메시는 옛 풀에 내용이 없어, repack 이 옛 풀(남이 쓰던 빈 구간)에서 복사하지 않고 원본에서 채운다.
         const bool bPlaced = _spans.placeAdded( [this]( const IdentityToken&, Entry& entry )
@@ -186,8 +184,8 @@ namespace sw
             const uint32 indexBase  = entry._arrBase[kIndexSpan];
             const uint32 indexCount = entry._arrCount[kIndexSpan];
             _liveVertexCount += entry._arrCount[kVertexSpan];
-            RHIStructuredBuffer::appendRegion( _listScratchIndexRegion, RHIBufferCopyRegion{ static_cast<uint32>( _listScratchIndex.size() * sizeof( uint32 ) ), indexBase * static_cast<uint32>( sizeof( uint32 ) ),
-                                                                                             indexCount * static_cast<uint32>( sizeof( uint32 ) ) } );
+            RHIBufferCopyRegion::append( _listScratchIndexRegion, RHIBufferCopyRegion{ static_cast<uint32>( _listScratchIndex.size() * sizeof( uint32 ) ), indexBase * static_cast<uint32>( sizeof( uint32 ) ),
+                                                                                       indexCount * static_cast<uint32>( sizeof( uint32 ) ) } );
             appendDrawIndices( *entry._payload._pMesh );
         } );
         if ( bPlaced == false )

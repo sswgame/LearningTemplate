@@ -53,11 +53,8 @@ namespace sw::editor
             const auto               itFound = std::lower_bound( state._listRow.begin(), state._listRow.end(), title, []( const EditorPanelTitles& row, string_view key )
                           { return string_view( row._title ) < key; } );
             const EditorPanelTitles* pRow    = itFound != state._listRow.end() && string_view( itFound->_title ) == title ? &*itFound : nullptr;
-            if ( pRow == nullptr && VectorUtil::contains( state._listReported, string( pTitle ) ) == false )
-            {
-                state._listReported.push_back( string( pTitle ) );
+            if ( pRow == nullptr && VectorUtil::addUnique( state._listReported, title ) )
                 SW_LOG_ERROR_ID( "EditorPanel.NoName", "Panel '%#' has no row in %# - its tab shows the title", pTitle, editor::getSubsystem<const EditorDefaultAssets>()._panelNames.get() );
-            }
             return pRow;
         }
     } // namespace

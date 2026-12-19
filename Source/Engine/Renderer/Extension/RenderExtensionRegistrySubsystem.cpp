@@ -37,11 +37,8 @@ namespace sw
         pExtension->declarePasses( entry._declaration );
         {
             ScopedLock<mutex> lock{ _mutex };
-            if ( VectorUtil::containsBy<&ExtensionEntry::_pExtension>( _listExtension, pExtension ) == false )
-            {
-                _listExtension.push_back( std::move( entry ) );
+            if ( VectorUtil::addUniqueBy<&ExtensionEntry::_pExtension>( _listExtension, std::move( entry ) ) )
                 return _subscriptions.issue( pExtension );
-            }
         }
         // 같은 확장 객체의 둘째 등록이다. 풀기는 첫 구독이 쥐므로 둘째는 빈 구독이고, 놓아도 첫 등록을 풀지 않는다.
         reportRegistrationRejected( RegistrationResult::DuplicateName, "Module render extension", "(same instance)", nullptr, DuplicateNamePolicy::Reject );

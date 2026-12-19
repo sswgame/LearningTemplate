@@ -120,34 +120,9 @@ namespace sw
     {
         collectChangedRegions( pPrevious, previousCount, pCurrent, currentCount, _elementSize, mergeGapElements, scratchListRegion );
         if ( pAlwaysRegion != nullptr && pAlwaysRegion->_sizeBytes > 0 )
-            scratchListRegion.push_back( *pAlwaysRegion );
-        outUploadedBytes = sumRegionBytes( scratchListRegion );
+            RHIBufferCopyRegion::append( scratchListRegion, *pAlwaysRegion );
+        outUploadedBytes = RHIBufferCopyRegion::sumBytes( scratchListRegion );
         return uploadRegions( phase, pCurrent, static_cast<uint64>( currentCount ) * _elementSize, scratchListRegion );
-    }
-
-    uint32 RHIStructuredBuffer::sumRegionBytes( const vector<RHIBufferCopyRegion>& listRegion )
-    {
-        uint32 byteCount = 0;
-        for ( const RHIBufferCopyRegion& region : listRegion )
-        {
-            byteCount += region._sizeBytes;
-        }
-        return byteCount;
-    }
-
-    void RHIStructuredBuffer::appendRegion( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region )
-    {
-        if ( inoutListRegion.empty() == false )
-        {
-            RHIBufferCopyRegion& last       = inoutListRegion.back();
-            const bool           bContinues = last._sourceOffset + last._sizeBytes == region._sourceOffset && last._destinationOffset + last._sizeBytes == region._destinationOffset;
-            if ( bContinues )
-            {
-                last._sizeBytes += region._sizeBytes;
-                return;
-            }
-        }
-        inoutListRegion.push_back( region );
     }
 
     void RHIStructuredBuffer::collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride,
@@ -160,21 +135,10 @@ namespace sw
         const uint8* const pPreviousByte = static_cast<const uint8*>( pPrevious );
         const uint8* const pCurrentByte  = static_cast<const uint8*>( pCurrent );
         const uint32       comparedCount = pPrevious != nullptr ? MathUtil::min( previousCount, currentCount ) : 0u;
-        // 바뀐 구간 하나를 더한다. 앞 구간과의 사이가 붙일 만큼 짧으면 앞 구간을 늘린다.
-        auto addRun = [&]( uint32 firstElement, uint32 endElement )
-        {
-            if ( outListRegion.empty() == false )
-            {
-                RHIBufferCopyRegion& last          = outListRegion.back();
-                const uint32         lastEndOffset = last._destinationOffset + last._sizeBytes;
-                if ( firstElement * stride <= lastEndOffset + mergeGapElements * stride )
-                {
-                    last._sizeBytes = endElement * stride - last._destinationOffset;
-                    return;
-                }
-            }
-            outListRegion.push_back( RHIBufferCopyRegion{ firstElement * stride, firstElement * stride, ( endElement - firstElement ) * stride } );
-        };
+        // 바뀐 구간 하나를 더한다. 원본과 목적 오프셋이 같아 앞 구간과의 사이가 두 쪽 같은 간격이고, 붙일 만큼 짧으면 `append` 가 앞 구간을 늘린다.
+        const uint32 mergeGapBytes = mergeGapElements * stride;
+        auto         addRun        = [&]( uint32 firstElement, uint32 endElement )
+        { RHIBufferCopyRegion::append( outListRegion, RHIBufferCopyRegion{ firstElement * stride, firstElement * stride, ( endElement - firstElement ) * stride }, mergeGapBytes ); };
         uint32 element = 0;
         while ( element < comparedCount )
         {

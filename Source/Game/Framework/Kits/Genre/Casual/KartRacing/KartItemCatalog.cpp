@@ -59,8 +59,7 @@ namespace sw
             return added; // 같은 순위 구간을 두 번 적었다. 앞 표를 지킨다
         for ( const LootEntry& entry : listEntry )
         {
-            if ( VectorUtil::contains( _listItemID, entry._itemID ) == false )
-                _listItemID.push_back( entry._itemID );
+            VectorUtil::addUnique( _listItemID, entry._itemID );
         }
         _listRankTable.push_back( rank ); // 표 id 가 처음이라 같은 구간 줄이 아직 없다
         return added;

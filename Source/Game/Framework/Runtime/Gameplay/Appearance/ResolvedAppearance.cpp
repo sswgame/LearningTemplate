@@ -950,9 +950,8 @@ namespace sw
                             const bool bPartOnly = action._kind == AppearanceRuleActionKind::HideTarget && action._part.empty() == false;
                             if ( bPartOnly )
                             {
-                                if ( entry._owner == action._target && VectorUtil::contains( entry._listHiddenPart, action._part ) == false )
+                                if ( entry._owner == action._target && VectorUtil::addUnique( entry._listHiddenPart, action._part ) )
                                 {
-                                    entry._listHiddenPart.push_back( action._part );
                                     out._listHiddenByRule.push_back( ResolvedHiddenPart{ entry._owner, action._part, pRule->_id } );
                                     addTrace( out, AppearanceTraceStep::Rule, pRule->_id, "part '%#.%#' hidden", entry._owner.c_str(), action._part.c_str() );
                                 }

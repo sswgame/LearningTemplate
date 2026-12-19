@@ -82,11 +82,8 @@ namespace sw
                     if ( from == to )
                         return;
                     vector<size_t>& listAdjacent = _adjacency[from];
-                    if ( VectorUtil::contains( listAdjacent, to ) == false )
-                    {
-                        listAdjacent.push_back( to );
+                    if ( VectorUtil::addUnique( listAdjacent, to ) )
                         ++_mapInDegree[to];
-                    }
                 }
             };
 
@@ -730,10 +727,7 @@ namespace sw
                     const bool bNoForward   = forwardIt == mapForward.end() || forwardIt->second.empty();
                     if ( bTextureRead == false || bNoForward )
                         continue;
-                    const bool bDeclared = VectorUtil::containsIf( pass._listAccess, [&forwardIt]( const RenderGraphResourceAccess& declared )
-                    { return declared._resource == forwardIt->second; } );
-                    if ( bDeclared == false )
-                        pass._listAccess.push_back( RenderGraphResourceAccess{ forwardIt->second, access._access, access._viewable } );
+                    (void)VectorUtil::addUniqueBy<&RenderGraphResourceAccess::_resource>( pass._listAccess, RenderGraphResourceAccess{ forwardIt->second, access._access, access._viewable } );
                 }
                 size_t subLevel = 0;
                 for ( ; subLevel < listSubLevelAccess.size(); ++subLevel )

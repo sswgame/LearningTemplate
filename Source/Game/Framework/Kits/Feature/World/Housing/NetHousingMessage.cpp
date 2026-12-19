@@ -277,8 +277,8 @@ namespace sw
             listFresh = _listJoined;
             for ( const SnapshotRequestEntry& request : _listSnapshotRequest )
             {
-                if ( request._plotHash == plotHash && VectorUtil::contains( listFresh, request._connectionID ) == false )
-                    listFresh.push_back( request._connectionID );
+                if ( request._plotHash == plotHash )
+                    VectorUtil::addUnique( listFresh, request._connectionID );
             }
             sendPlotChanges( getOrCreateEntry( plotHash ), plot, listFresh );
         }

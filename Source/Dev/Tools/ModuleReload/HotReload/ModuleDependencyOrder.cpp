@@ -48,8 +48,8 @@ namespace sw
         listSubgraph.reserve( listModuleName.size() );
         for ( const string& name : listModuleName )
         {
-            if ( ContainerUtil::contains( mapDependsOn, name ) && VectorUtil::contains( listSubgraph, string_view{ name } ) == false )
-                listSubgraph.push_back( name );
+            if ( ContainerUtil::contains( mapDependsOn, name ) )
+                VectorUtil::addUnique( listSubgraph, string_view{ name } );
         }
         if ( listSubgraph.empty() )
             return true;

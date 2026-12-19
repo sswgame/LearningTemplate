@@ -668,7 +668,7 @@ namespace sw
         for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
-            upload._listRegion.push_back( RHIBufferCopyRegion{ cursor, region._destinationOffset, region._sizeBytes } );
+            RHIBufferCopyRegion::append( upload._listRegion, RHIBufferCopyRegion{ cursor, region._destinationOffset, region._sizeBytes } ); // 원본은 모은 바이트라 늘 이어지고, 목적이 이어지면 한 조각이다
             cursor += region._sizeBytes;
         }
         ScopedLock<mutex> lock{ _queuedUploadMutex };
@@ -785,14 +785,6 @@ namespace sw
         return submitTextureReadbackNative( readback );
     }
 
-    RHIPipelineStateHandle IRHIDevice::createPipelineState( const RHIResourceCreateKey& key, const RHIPipelineStateDesc& desc )
-    {
-        RHICompiledGraphicsStages stages;
-        if ( compilePipelineStages( desc, stages ) == false )
-            return nullptr;
-        return createPipelineState( key, desc, stages );
-    }
-
     bool IRHIDevice::compilePipelineStages( const RHIPipelineStateDesc& desc, RHICompiledGraphicsStages& outStages ) const
     {
         if ( _bResourceFrontBound == SW_FALSE )
@@ -838,14 +830,6 @@ namespace sw
         }
         recordPipelineShaderInfo( pso, info );
         return pso;
-    }
-
-    RHIPipelineStateHandle IRHIDevice::createComputePipelineState( const RHIResourceCreateKey& key, string_view shaderPath, string_view entryPoint, const vector<string>& listDefine )
-    {
-        RHICompiledShaderStage computeStage;
-        if ( compileComputeStage( shaderPath, entryPoint, listDefine, computeStage ) == false )
-            return nullptr;
-        return createComputePipelineState( key, computeStage, shaderPath );
     }
 
     bool IRHIDevice::compileComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHICompiledShaderStage& outStage ) const

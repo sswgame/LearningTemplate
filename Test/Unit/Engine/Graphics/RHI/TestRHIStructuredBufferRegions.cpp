@@ -63,19 +63,37 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, GrownTailAndNoPrevious )
 SW_TEST_CASE( RHIStructuredBufferRegionsTest, AppendRegionMergesOnlyWhenBothSidesContinue )
 {
     vector<RHIBufferCopyRegion> listRegion;
-    RHIStructuredBuffer::appendRegion( listRegion, RHIBufferCopyRegion{ 0, 64, 16 } );
-    RHIStructuredBuffer::appendRegion( listRegion, RHIBufferCopyRegion{ 16, 80, 32 } );
+    RHIBufferCopyRegion::append( listRegion, RHIBufferCopyRegion{ 0, 64, 16 } );
+    RHIBufferCopyRegion::append( listRegion, RHIBufferCopyRegion{ 16, 80, 32 } );
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
     SW_EXPECT_EQUAL( listRegion[0]._sourceOffset, 0u );
     SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 64u );
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 48u );
 
-    RHIStructuredBuffer::appendRegion( listRegion, RHIBufferCopyRegion{ 48, 256, 16 } ); // 원본만 이어진다
-    RHIStructuredBuffer::appendRegion( listRegion, RHIBufferCopyRegion{ 128, 272, 16 } ); // 목적만 이어진다
+    RHIBufferCopyRegion::append( listRegion, RHIBufferCopyRegion{ 48, 256, 16 } ); // 원본만 이어진다
+    RHIBufferCopyRegion::append( listRegion, RHIBufferCopyRegion{ 128, 272, 16 } ); // 목적만 이어진다
     SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 3 ) );
     SW_EXPECT_EQUAL( listRegion[1]._destinationOffset, 256u );
     SW_EXPECT_EQUAL( listRegion[2]._sourceOffset, 128u );
     SW_EXPECT_EQUAL( listRegion[2]._sizeBytes, 16u );
+}
+
+/**
+ * @brief [RHIStructuredBufferRegionsTest] 조각 붙이기의 간격: 원본 · 목적 간격이 같고 한도 이하면 사이 바이트까지 한 조각이고, 간격이 서로 다르거나 한도를 넘거나 앞서지 않으면 새 조각입니다.
+ */
+SW_TEST_CASE( RHIStructuredBufferRegionsTest, AppendRegionMergesAcrossAnEqualGapWithinTheLimit )
+{
+    vector<RHIBufferCopyRegion> listRegion;
+    RHIBufferCopyRegion::append( listRegion, RHIBufferCopyRegion{ 0, 64, 16 }, 8 );
+    RHIBufferCopyRegion::append( listRegion, RHIBufferCopyRegion{ 24, 88, 8 }, 8 ); // 두 쪽 모두 8 바이트 떨어져 있다
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 32u );
+
+    RHIBufferCopyRegion::append( listRegion, RHIBufferCopyRegion{ 48, 112, 8 }, 8 ); // 16 바이트 — 한도 밖
+    RHIBufferCopyRegion::append( listRegion, RHIBufferCopyRegion{ 60, 130, 4 }, 8 ); // 간격이 서로 다르다
+    RHIBufferCopyRegion::append( listRegion, RHIBufferCopyRegion{ 0, 140, 4 }, 8 );  // 원본이 앞서지 않는다
+    SW_EXPECT_EQUAL( listRegion.size(), static_cast<size_t>( 4 ) );
+    SW_EXPECT_EQUAL( RHIBufferCopyRegion::sumBytes( listRegion ), 32u + 8u + 4u + 4u );
 }
 
 SW_TEST_FILE_END()

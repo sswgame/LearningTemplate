@@ -530,8 +530,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
             {
                 problem.clear();
                 problem.appendFormat( "%# derives from the key holder %# but has no <Derived type base> row with that base - the cook would not see the inherited key fields", typeName, parentName );
-                if ( VectorUtil::contains( listProblem, string( problem.view() ) ) == false )
-                    listProblem.push_back( string( problem.view() ) );
+                VectorUtil::addUnique( listProblem, problem.view() );
             }
         }
     }

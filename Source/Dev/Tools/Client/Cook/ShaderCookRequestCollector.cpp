@@ -520,8 +520,7 @@ namespace sw
                     for ( const uint32 cap : listShaderLODCap )
                     {
                         const uint32 shaderLOD = cap < assetLOD ? cap : assetLOD;
-                        if ( VectorUtil::contains( listShaderLOD, shaderLOD ) == false )
-                            listShaderLOD.push_back( shaderLOD );
+                        VectorUtil::addUnique( listShaderLOD, shaderLOD );
                     }
                     vector<vector<string>> listRuntimeDefine;
                     vector<uint64>         listPermutationHash;
