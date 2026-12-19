@@ -290,22 +290,26 @@ namespace sw
             int32                _count{ 0 };
         };
 
-        static constexpr uint8 kDirectionToServerBit = 1u << 0;
-        static constexpr uint8 kDirectionToClientBit = 1u << 1;
+        /** @brief 종류 하나의 처리기 · 방향 · 수신 상한입니다(`rebuildKindTable` 이 짓는다). */
+        struct KindEntry
+        {
+            INetMessageHandler* _pHandler{ nullptr };
+            INetMessageHandler* _pNotificationHandler{ nullptr }; ///< 그 종류를 전달 통지로 보내는 처리기(`getNotifiedKindMask`)
+            uint16              _maxPerPoll{ 0 };                 ///< 서버 수신 상한(0 이면 세지 않는다)
+            uint8               _limitIndex{ 0 };                 ///< 상한이 있는 종류의 셈 칸 번호
+            uint8               _bToServer{ SW_FALSE };           ///< 맡은 처리기가 적은 방향(`NetMessageDirectionMask`)
+            uint8               _bToClient{ SW_FALSE };
+        };
 
     private:
         vector<INetMessageHandler*>                   _listHandler;       ///< 등록 순서대로 보관한다. 사건만 받는 처리기는 등록마다 하나씩 오르므로(중복 허용) `RegistrationList` 가 아니다.
         vector<INetMessageHandler*>                   _listNewHandler;    ///< 지난 `poll` 뒤에 단 처리기 — 이미 들어와 있는 연결을 알려 줄 것
         uint32                                        _handlerVisitDepth; ///< 겹친 `forEachHandler` 깊이. 0 이 아니면 풀린 처리기 칸을 지우지 않고 nullptr 로 둔다
-        INetMessageHandler*                           _arrKindHandler[kKindCount];
-        INetMessageHandler*                           _arrNotificationHandler[kKindCount]; ///< 종류마다 그 종류를 전달 통지로 보내는 처리기(`getNotifiedKindMask`).
-        uint8                                         _arrKindDirection[kKindCount];       ///< 종류마다 맡은 처리기가 적은 방향 비트(`kDirectionToServerBit` · `kDirectionToClientBit`).
-        uint16                                        _arrKindMaxPerPoll[kKindCount];      ///< 종류마다 서버 수신 상한(0 이면 세지 않는다)
-        uint8                                         _arrKindLimitIndex[kKindCount];      ///< 상한이 있는 종류의 셈 칸 번호
-        vector<uint16>                                _listPollCount;                      ///< 이번 `poll` 의 셈([연결 × (`_limitedKindCount` + 2) + 칸 번호], 끝 두 칸은 처리기 없는 종류 · 라우터 종류). `poll` 마다 0 으로 채운다
-        int32                                         _limitedKindCount;                   ///< 상한이 있는 종류 수
-        NetMessageKindStatsTable                      _kindStats;                          ///< `poll` 가 메시지마다 더한다(꺼내는 반복 안의 덧셈 둘 — 따로 훑지 않는다).
-        NetInbound                                    _inbound;                            ///< `poll` 가 다시 쓰는 버퍼.
+        KindEntry                                     _arrKind[kKindCount];
+        vector<uint16>                                _listPollCount;    ///< 이번 `poll` 의 셈([연결 × (`_limitedKindCount` + 2) + 칸 번호], 끝 두 칸은 처리기 없는 종류 · 라우터 종류). `poll` 마다 0 으로 채운다
+        int32                                         _limitedKindCount; ///< 상한이 있는 종류 수
+        NetMessageKindStatsTable                      _kindStats;        ///< `poll` 가 메시지마다 더한다(꺼내는 반복 안의 덧셈 둘 — 따로 훑지 않는다).
+        NetInbound                                    _inbound;          ///< `poll` 가 다시 쓰는 버퍼.
         DevCounter                                    _malformedCount;
         DevCounter                                    _overLimitCount;      ///< 수신 상한을 넘어 버린 비신뢰 메시지 수
         DevCounter                                    _otherWorldCount;     ///< 앞 월드의 것이라 버린 메시지 수
