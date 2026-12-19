@@ -1211,11 +1211,9 @@ namespace sw
 
     bool TypeRegistry::isType( const hashed_string& nameOrFqn, const hashed_string& canonicalName ) const
     {
-        const TypeInfo* pLhs = findType( nameOrFqn );
-        const TypeInfo* pRhs = findType( canonicalName );
-        if ( pLhs != nullptr && pRhs != nullptr )
-            return pLhs->_typeID == pRhs->_typeID;
-        return canonicalTypeName( nameOrFqn ) == canonicalTypeName( canonicalName );
+        const TypeResolver resolver{ this, []( const void* pContext, const hashed_string& name )
+        { return static_cast<const TypeRegistry*>( pContext )->findType( name ); } };
+        return resolver.isSameType( nameOrFqn, canonicalName );
     }
 
     bool TypeRegistry::isType( const hashed_string& nameOrFqn, const utf8* pCanonicalName ) const

@@ -317,12 +317,14 @@ namespace sw
      * @details 레지스트리는 독점 잠금 안에서 잠그지 않는 조회를 준다(판정을 잠금 안에서 구해 발행 전에 끝낸다 — shared_mutex 는 재귀가 아니다).
      *          레지스트리 밖 사본은 공개 조회(`TypeRegistry::findType`)를 쓴다.
      */
-    struct TypeResolver
+    struct SW_API TypeResolver
     {
         const void* _pContext;
         const TypeInfo* ( *_pFind )( const void* pContext, const hashed_string& name );
 
         const TypeInfo* find( const hashed_string& name ) const { return _pFind( _pContext, name ); }
+        /** @brief 두 이름이 같은 타입인지 봅니다(별칭 포함). 둘 다 찾으면 `_typeID` 로, 아니면 정규 이름(`_name`, 없으면 FQN, 못 찾으면 그 이름)으로 견준다. */
+        bool isSameType( const hashed_string& name, const hashed_string& target ) const;
     };
 
     /// @brief 등록된 타입의 정보입니다. FQN, 프로퍼티, 메서드, 생성 가능 여부를 담습니다.
@@ -696,6 +698,11 @@ namespace sw
         const TypeInfo* getParentType() const;
         /** @brief 지금 발행된 상속 판입니다(부모가 있는 타입만). 짓지 않았으면 멈춘다 — 목록과 맵을 같은 판에서 읽도록 한 번만 부른다. */
         const TypeInheritedPropertySlot::Snapshot& loadInheritedProperties() const;
+        /** @brief 파생 판정 깃발입니다. 아직 구하지 않았으면 단언으로 멈춘다(판정 접근자 여섯의 공통 앞부분). */
+        uint8 loadBuiltDerivedFlags() const;
+        /** @brief 선언 멤버(파생 캐시 · 조상 표 · 내용 세대 밖)를 @p source 에서 가져오고 파생 캐시를 비웁니다. 복사 · 이동 대입이 함께 쓴다(값 범주대로 목록을 복사하거나 옮긴다). */
+        template <typename TSource>
+        void assignDeclared( TSource&& source );
     };
 
 } // namespace sw
