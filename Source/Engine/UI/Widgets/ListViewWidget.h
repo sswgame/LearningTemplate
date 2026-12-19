@@ -17,6 +17,8 @@
 
 namespace sw
 {
+    struct UIScrollRange;
+
     /**
      * @class ListViewWidget
      * @brief 줄 높이가 고정인 가상 목록입니다. 보이는 줄 수 + 1 만큼만 줄 위젯을 만들고(`setRowFactory`), 항목 k 는 항상 줄 위젯 k % 줄 수가 맡습니다
@@ -75,6 +77,8 @@ namespace sw
         /** @brief 보이는 줄 수 + 1 개까지 줄 위젯을 만듭니다(레이아웃 중에 만들며, 새 줄은 곧바로 배치됩니다). */
         void    ensureRowCount( uint32 rowCount );
         float32 getMaxScrollOffset() const;
+        /** @brief 목록의 스크롤 축(항목 수 × 줄 높이, 보이는 높이)입니다. */
+        UIScrollRange getScrollRange() const;
 
     private:
         static constexpr float32 kMinRowHeight = 1.0f; ///< 줄 높이의 하한(UI 단위) — 보이는 줄 수를 나누는 값이라 0 이 될 수 없다

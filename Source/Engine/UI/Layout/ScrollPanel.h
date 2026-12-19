@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/UI/WidgetTree/PanelWidget.h"
@@ -13,6 +14,33 @@
 
 namespace sw
 {
+    /**
+     * @struct UIScrollRange
+     * @brief 스크롤 한 축의 길이(내용 · 보이는 길이)입니다. 오프셋 끝 자르기와 보이게 하기 규칙을 스크롤 패널(`ScrollPanel`, 축마다)과 가상화 목록(`ListViewWidget`)이 같이 쓴다.
+     */
+    struct UIScrollRange
+    {
+        float32 _contentLength{ 0.0f };
+        float32 _viewLength{ 0.0f };
+
+        /** @brief 오프셋의 최댓값 `max( 0, 내용 − 보이는 길이 )` 입니다. */
+        float32 getMaxOffset() const { return MathUtil::max( 0.0f, _contentLength - _viewLength ); }
+        /** @brief 오프셋을 `[0, getMaxOffset()]` 로 자릅니다. */
+        float32 clampOffset( float32 offset ) const { return MathUtil::clamp( offset, 0.0f, getMaxOffset() ); }
+        /**
+         * @brief 보이는 좌표(지금 오프셋을 뺀 값)의 구간 [@p begin, @p end) 가 [@p margin, 보이는 길이 − @p margin] 에 들어오게 오프셋에 더할 길이입니다. 이미 보이면 0 입니다.
+         * @details 구간이 보이는 길이보다 길면 시작을 맞춘다(끝을 맞추면 시작이 잘려 나간다).
+         */
+        float32 computeRevealDelta( float32 begin, float32 end, float32 margin ) const
+        {
+            if ( begin < margin )
+                return begin - margin;
+            if ( end > _viewLength - margin )
+                return MathUtil::min( end - ( _viewLength - margin ), begin - margin );
+            return 0.0f;
+        }
+    };
+
     /**
      * @class ScrollPanel
      * @brief 첫 자식(내용)을 스크롤 축으로는 무한 가용 크기로 측정하고, `-오프셋` 위치에 놓고 자릅니다(`shouldClipChildren`).

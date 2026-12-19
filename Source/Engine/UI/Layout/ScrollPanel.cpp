@@ -15,16 +15,6 @@ namespace sw
     {
         struct ScrollPanelInternal
         {
-            /** @brief 한 축에서 [begin, end) 가 [margin, view − margin] 에 들어오도록 오프셋에 더할 길이입니다(0 이면 이미 보입니다). */
-            static float32 computeRevealDelta( float32 begin, float32 end, float32 viewLength, float32 margin )
-            {
-                if ( begin < margin )
-                    return begin - margin;
-                if ( end > viewLength - margin )
-                    return MathUtil::min( end - ( viewLength - margin ), begin - margin );
-                return 0.0f;
-            }
-
             /** @brief 점이 로컬 사각형 안이면 true 입니다(왼쪽과 위쪽 변은 포함). */
             static bool isInside( const float2& point, const float2& position, const float2& size )
             {
@@ -83,7 +73,9 @@ namespace sw
 
     float2 ScrollPanel::getMaxScrollOffset() const
     {
-        return float2{ MathUtil::max( 0.0f, _contentSize._x - _viewportSize._x ), MathUtil::max( 0.0f, _contentSize._y - _viewportSize._y ) };
+        const UIScrollRange rangeX{ _contentSize._x, _viewportSize._x };
+        const UIScrollRange rangeY{ _contentSize._y, _viewportSize._y };
+        return float2{ rangeX.getMaxOffset(), rangeY.getMaxOffset() };
     }
 
     bool ScrollPanel::scrollIntoView( const Widget& widget )
@@ -106,9 +98,9 @@ namespace sw
         const float32         top    = target._position._y - view._position._y;
         float2                delta{};
         if ( _bScrollHorizontal )
-            delta._x = getHorizontalScrollSign() * ScrollPanelInternal::computeRevealDelta( left, left + target._size._x, view._size._x, _navigationMargin );
+            delta._x = getHorizontalScrollSign() * UIScrollRange{ _contentSize._x, view._size._x }.computeRevealDelta( left, left + target._size._x, _navigationMargin );
         if ( _bScrollVertical )
-            delta._y = ScrollPanelInternal::computeRevealDelta( top, top + target._size._y, view._size._y, _navigationMargin );
+            delta._y = UIScrollRange{ _contentSize._y, view._size._y }.computeRevealDelta( top, top + target._size._y, _navigationMargin );
         return scrollBy( delta );
     }
 
@@ -258,9 +250,10 @@ namespace sw
 
     float2 ScrollPanel::clampOffset( const float2& scrollOffset ) const
     {
-        const float2 maxOffset = getMaxScrollOffset();
-        return float2{ _bScrollHorizontal ? MathUtil::clamp( scrollOffset._x, 0.0f, maxOffset._x ) : 0.0f,
-                       _bScrollVertical ? MathUtil::clamp( scrollOffset._y, 0.0f, maxOffset._y ) : 0.0f };
+        const UIScrollRange rangeX{ _contentSize._x, _viewportSize._x };
+        const UIScrollRange rangeY{ _contentSize._y, _viewportSize._y };
+        return float2{ _bScrollHorizontal ? rangeX.clampOffset( scrollOffset._x ) : 0.0f,
+                       _bScrollVertical ? rangeY.clampOffset( scrollOffset._y ) : 0.0f };
     }
 
     float2 ScrollPanel::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
