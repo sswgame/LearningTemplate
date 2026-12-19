@@ -82,5 +82,7 @@ namespace sw
         unordered_map<hashed_string, unique_ptr<CacheEntry>> _mapEntry SW_GUARDED_BY( _mutex );
         /// 표에서 뺀 항목이다. 핫 리로드 한 번에 그 셰이더의 변형 수만큼 쌓인다. 언리얼은 셰이더 맵을 참조 수로 살리는데, 여기서는 캐시 수명 끝까지 들고 있는 것으로 줄였다.
         vector<unique_ptr<CacheEntry>> _listRetired SW_GUARDED_BY( _mutex );
+        /// 무효화(`invalidateByShaderPath` · `clear`)마다 올린다. 리플렉션을 시작할 때와 넣을 때 값이 다르면 그 레이아웃은 표에 넣지 않는다.
+        uint64 _invalidateSerial SW_GUARDED_BY( _mutex ){ 0 };
     };
 } // namespace sw

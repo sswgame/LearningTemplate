@@ -68,11 +68,13 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         const hashed_string   key = makeCacheKey( desc, targetFormat );
 
+        uint64 invalidateSerialAtStart{ 0 };
         {
             ScopedLock<mutex> lock{ _mutex };
             auto              it = _mapEntry.find( key );
             if ( it != _mapEntry.end() )
                 return it->second->_layout;
+            invalidateSerialAtStart = _invalidateSerial;
         }
 
         // 스테이지 · 진입점 · define 은 PSO 를 만드는 요청 해석(`RHIShaderRequest`)과 같은 함수로 푼다 — 따로 풀던 때는 지오메트리 스테이지가 빠져 GS 만 읽는 자원이 레이아웃에 없었다.
@@ -109,9 +111,16 @@ namespace sw
 
         ScopedLock<mutex> lock{ _mutex };
         auto              it = _mapEntry.find( key );
-        if ( it == _mapEntry.end() )
-            it = _mapEntry.emplace( key, std::move( entry ) ).first;
-        return it->second->_layout;
+        if ( it != _mapEntry.end() )
+            return it->second->_layout;
+        // 리플렉션하는 동안 무효화가 지나갔으면 옛 셰이더를 읽었을 수 있다(빌더 스레드는 렌더 스레드의 핫 리로드와 함께 돈다). 표에 넣지 않고 부른 쪽에만 준다 —
+        // 그 PSO 는 같은 리로드의 세대 버림(`MaterialPSOBuilder::discardPending`)으로 쓰이지 않고, 다음 요청이 새 셰이더로 다시 짓는다.
+        if ( _invalidateSerial != invalidateSerialAtStart )
+        {
+            _listRetired.push_back( std::move( entry ) );
+            return _listRetired.back()->_layout;
+        }
+        return _mapEntry.emplace( key, std::move( entry ) ).first->second->_layout;
     }
 
     bool ShaderBindingLayoutCache::matchesShaderPath( string_view sourcePath, string_view shaderPath )
@@ -124,6 +133,7 @@ namespace sw
     void ShaderBindingLayoutCache::invalidateByShaderPath( string_view shaderRelativePath )
     {
         ScopedLock<mutex> lock{ _mutex };
+        ++_invalidateSerial;
         for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); )
         {
             bool bMatch = false;
@@ -148,6 +158,7 @@ namespace sw
     void ShaderBindingLayoutCache::clear()
     {
         ScopedLock<mutex> lock{ _mutex };
+        ++_invalidateSerial;
         for ( auto& [key, entry] : _mapEntry )
         {
             _listRetired.push_back( std::move( entry ) );

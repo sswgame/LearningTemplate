@@ -48,7 +48,7 @@ namespace sw
         unordered_map<MaterialPSOKey, MaterialPSOEntry> _mapMaterialPSO SW_GUARDED_BY( _materialPSOMutex );
         mutable shared_mutex                                            _materialPSOMutex; ///< `_layoutMutex` 와 같은 까닭의 공유 잠금
         /// @brief 머티리얼 변형의 생성 줄과 전용 스레드입니다. 캐시가 소유해 미리보기 렌더러와 함께 씁니다(해제는 `releaseAll` 이 스레드부터 합류합니다).
-        MaterialPSOBuilder _materialPSOBuilder;
+        MaterialPSOBuilder _materialPSOBuilder{ _bindingLayoutCache };
         uint64             _pollFrameNumber{ ~uint64{ 0 } }; ///< `_buildBudget` 을 연 장치 프레임(렌더 스레드)
         FrameTimeBudget    _buildBudget{};                   ///< 그 프레임의 생성 예산과 쓴 시간(결정적 실행이면 무제한)
         /// @brief 빌더의 완료 목록과 맞바꾸는 그릇입니다(렌더 스레드). 저장소를 오가며 재사용해 결과가 있는 프레임마다 목록을 새로 잡지 않는다.
@@ -158,6 +158,14 @@ namespace sw
                 _mapPSODesc.erase( pso );
             }
         }
+
+        /** @brief 핸들에 레이아웃과 그 PSO 를 만든 desc 를 잇는다. */
+        void linkLayout( RHIPipelineStateHandle pso, const ShaderBindingLayout& layout, RHIPipelineStateDesc&& desc )
+        {
+            ScopedLock<shared_mutex> lock{ _layoutMutex };
+            _mapPSOLayout[pso] = &layout;
+            _mapPSODesc[pso]   = std::move( desc );
+        }
     };
 
     RenderPSOCache::RenderPSOCache()
@@ -177,9 +185,7 @@ namespace sw
         if ( pso == nullptr )
             return;
         const ShaderBindingLayout& layout = _impl->_bindingLayoutCache.getOrCreate( desc, targetFormat );
-        ScopedLock<shared_mutex>   lock{ _impl->_layoutMutex };
-        _impl->_mapPSOLayout[pso] = &layout;
-        _impl->_mapPSODesc[pso]   = std::move( desc );
+        _impl->linkLayout( pso, layout, std::move( desc ) );
     }
 
     const ShaderBindingLayout* RenderPSOCache::findLayout( RHIPipelineStateHandle pso ) const
@@ -363,7 +369,9 @@ namespace sw
                 setMaterialPSO( result._key, MaterialPSOEntry::failed() );
                 continue;
             }
-            registerLayout( result._pso._handle, std::move( result._desc ), pDevice->getBackendType() ); // 서술은 이 뒤에 읽지 않는다 — 옮겨 셰이더 경로 · define 글을 다시 복사하지 않는다
+            // 레이아웃은 만든 쪽(빌더 스레드 · `buildOnCaller` 의 작업 풀)이 이미 구했다 — 여기서 리플렉션하지 않는다. 서술은 이 뒤에 읽지 않아 옮긴다.
+            SW_ASSERT( result._pLayout != nullptr );
+            impl.linkLayout( result._pso._handle, *result._pLayout, std::move( result._desc ) );
             setMaterialPSO( result._key, MaterialPSOEntry::ready( std::move( result._pso ) ) );
             ++readyCount;
         }
