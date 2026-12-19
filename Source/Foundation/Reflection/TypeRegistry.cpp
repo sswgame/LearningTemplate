@@ -9,10 +9,6 @@
 #include "Core/Container/pair.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/Math/MathUtil.h"
-#include "Core/Math/MatrixMath.h"
-#include "Core/Math/VectorMath.h"
-#include "Core/Memory/MemoryBlock.h"
 #include "Core/ReflectionSchema/ContainerKind.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/Registry/RegistrationList.h"
@@ -23,7 +19,6 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Reflection/DescRegistrar.h"
-#include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

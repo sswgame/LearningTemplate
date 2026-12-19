@@ -2,22 +2,14 @@
 
 #include "Foundation/Reflection/PropertyInfo.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
-#include "Core/Concurrency/atomic.h"
-#include "Core/Concurrency/mutex.h"
 #include "Core/Container/DynamicBitset.h"
-#include "Core/Container/pair.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/MatrixMath.h"
-#include "Core/Math/VectorMath.h"
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/ReflectionSchema/ReflectUnit.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
-#include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
