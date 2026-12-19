@@ -199,7 +199,7 @@ namespace sw
         {
             if ( pType == nullptr )
                 return typeName;
-            return pType->_name.empty() == false ? pType->_name : pType->_fullyQualifiedName;
+            return pType->getCanonicalName();
         };
         const TypeInfo* pLhs = find( name );
         const TypeInfo* pRhs = find( target );

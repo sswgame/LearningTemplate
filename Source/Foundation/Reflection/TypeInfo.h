@@ -540,6 +540,8 @@ namespace sw
         void rebuildDerivedCaches();
         /** @brief 레지스트리에 살아 있으면 true 입니다. 모듈을 해제하면 내려가고 다시 등록하면 올라갑니다. 사본은 항상 true 입니다. */
         bool isAlive() const { return _castHeader.isAlive(); }
+        /** @brief 짧은 이름이 있으면 그것, 없으면 FQN 입니다. 별칭 · 와이어 이름 표가 이 타입을 부르는 이름이다. */
+        const hashed_string& getCanonicalName() const { return _name.empty() ? _fullyQualifiedName : _name; }
         /**
          * @brief 묘비로 남길 때 모듈이 가지고 있던 내용을 비웁니다. 이름, id, 모듈만 남습니다.
          * @details 프로퍼티와 메서드 목록은 그 모듈의 코드(델리게이트, `$ctor`, 소멸 함수)를 가리킨다. 모듈이 언로드된 뒤에

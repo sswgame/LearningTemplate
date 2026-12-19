@@ -243,8 +243,8 @@ namespace sw
         /** @brief 열거형 @p info 에 에디터 메타데이터를 붙입니다(`attachEditorMetadata` 의 짝). 잠금 안에서 부른다. */
         void attachEditorMetadata( EnumInfo& info ) SW_REQUIRES_LOCK( _mutex );
 
-        /** @brief 이름 · 별칭으로 타입을 찾습니다(잠금 안). @p bIncludeDead 이면 묘비도 돌려줍니다 — 해제가 내려가는 타입의 자손을 찾을 때 쓴다. */
-        TypeInfo* findTypeLocked( const hashed_string& nameOrFqn, bool bIncludeDead ) const SW_REQUIRES_LOCK( _mutex );
+        /** @brief 이름 · 별칭으로 타입을 찾습니다(읽기 잠금 이상 안). @p bIncludeDead 이면 묘비도 돌려줍니다 — 해제가 내려가는 타입의 자손을 찾을 때 쓴다. */
+        TypeInfo* findTypeLocked( const hashed_string& nameOrFqn, bool bIncludeDead ) const SW_REQUIRES_SHARED_LOCK( _mutex );
         /**
          * @brief 판정(`TypeInfo::computeDerivedFlags`)이 잠금 안에서 칸 타입을 찾는 길(`TypeResolver::_pFind`)입니다. @p pContext 는 이 레지스트리, 살아 있는 타입만 답한다.
          * @details 함수 포인터로 넘겨 분석이 잠금을 따라가지 못한다 — 부르는 쪽은 독점 잠금을 쥔 `relinkAffectedLocked` 하나다.
