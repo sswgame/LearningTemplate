@@ -92,6 +92,14 @@ namespace sw
         uint64             _requestTag{ 0 };
         LoginServiceResult _result{ LoginResult::Ok };
         LoginOperation     _operation{ LoginOperation::Login };
+
+        /** @brief 세션(토큰 · 신원)을 주는 작업(Login · GuestLogin · PlatformLogin · Resume)이면 true 입니다. */
+        bool isGrantOperation() const
+        {
+            return _operation == LoginOperation::Login || _operation == LoginOperation::GuestLogin || _operation == LoginOperation::PlatformLogin || _operation == LoginOperation::Resume;
+        }
+        /** @brief 신원(표시 이름 · 게스트 플래그)을 바꾸는 연동 작업(LinkCredential · LinkPlatform)이면 true 입니다. */
+        bool isLinkOperation() const { return _operation == LoginOperation::LinkCredential || _operation == LoginOperation::LinkPlatform; }
     };
 } // namespace sw
 

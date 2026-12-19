@@ -10,21 +10,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct AccountServiceInternal
-        {
-            static bool isGrantOperation( LoginOperation operation )
-            {
-                return operation == LoginOperation::Login || operation == LoginOperation::GuestLogin || operation == LoginOperation::PlatformLogin ||
-                       operation == LoginOperation::Resume;
-            }
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     AccountService::AccountService( MetricRegistry& metricRegistry )
         : _logins{}
         , _mapAccountToSession{}
@@ -356,13 +341,13 @@ namespace sw
             // 응답은 계정을 연결에 묶은 뒤에 보내야 하므로 먼저 써 둔다. 쓰지 못하면 같은 약속(kInternal)으로 응답한다.
             // 응답 몸은 저장소 작업이 만든 세션 토큰을 실으므로 작업 전에 쓸 수 없다. 클라이언트가 받지 못한 세션은 로그아웃 작업으로 지운다.
             // 그 작업의 완료는 짝이 되는 요청이 없어 버려진다.
-            if ( bOk && AccountServiceInternal::isGrantOperation( completion._operation ) )
+            if ( bOk && completion.isGrantOperation() )
                 _pLoginLogic->logout( completion._grant._token, _now, 0 );
             (void)_calls.fail( callID, OnlineError::kInternal );
             return;
         }
 
-        if ( bOk && AccountServiceInternal::isGrantOperation( completion._operation ) )
+        if ( bOk && completion.isGrantOperation() )
         {
             const AccountID   accountID  = completion._grant._identity._accountID;
             AccountLinkResult linkResult = host.linkAccount( call._connection, accountID );
@@ -382,8 +367,7 @@ namespace sw
             _mapAccountToSession[accountID] = BoundSession{ completion._grant._token, call._connection };
             _presence.recordOnline( completion._grant._identity );
         }
-        const bool bLinkOperation   = completion._operation == LoginOperation::LinkCredential || completion._operation == LoginOperation::LinkPlatform;
-        const bool bPresenceRefresh = bOk && bLinkOperation && _mapAccountToSession.find( completion._identity._accountID ) != _mapAccountToSession.end();
+        const bool bPresenceRefresh = bOk && completion.isLinkOperation() && _mapAccountToSession.find( completion._identity._accountID ) != _mapAccountToSession.end();
         if ( bPresenceRefresh )
             _presence.recordOnline( completion._identity ); // 표시 이름이나 게스트 플래그가 바뀌었다
         (void)_calls.respondBody( callID, body, retention, static_cast<int32>( completion._result._result ) );

@@ -1250,17 +1250,14 @@ namespace sw
             _eventBuffer.push( event );
         }
         // 신원 캐시는 접속해 있는 계정만 가진다.
-        const bool bGrantOperation = completion._operation == LoginOperation::Login || completion._operation == LoginOperation::Resume ||
-                                     completion._operation == LoginOperation::GuestLogin || completion._operation == LoginOperation::PlatformLogin;
-        const bool bLinkOperation = completion._operation == LoginOperation::LinkCredential || completion._operation == LoginOperation::LinkPlatform;
-        const bool bRegisterGrant = completion._result == LoginResult::Ok && bGrantOperation && completion._grant._identity._accountID != kInvalidAccountID;
+        const bool bRegisterGrant = completion._result == LoginResult::Ok && completion.isGrantOperation() && completion._grant._identity._accountID != kInvalidAccountID;
         if ( bRegisterGrant )
         {
             const AccountIdentity& identity                                                = completion._grant._identity;
             _mapAccountToIdentity[identity._accountID]                                     = identity;
             _mapNameKeyToAccount[LoginLogicInternal::makeNameKey( identity._displayName )] = identity._accountID;
         }
-        const bool bUpdateLinkedIdentity = completion._result == LoginResult::Ok && bLinkOperation && isAccountOnline( completion._identity._accountID );
+        const bool bUpdateLinkedIdentity = completion._result == LoginResult::Ok && completion.isLinkOperation() && isAccountOnline( completion._identity._accountID );
         if ( bUpdateLinkedIdentity )
         {
             // 연동이 표시 이름과 게스트 플래그를 바꿨으므로 이전 이름 인덱스를 지우고 새 것으로 바꾼다.
