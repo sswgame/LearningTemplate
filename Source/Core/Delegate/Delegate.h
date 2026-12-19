@@ -26,6 +26,43 @@ namespace sw
     template <typename T>
     using MulticastDelegate = SubscriptionSourceOf<MulticastDelegateImpl<T>>;
 
+    /**
+     * @struct DelegateHeapStats
+     * @brief 델리게이트가 람다를 인라인 버퍼에 담지 못해 힙에 둔 횟수를 호출처(람다 형식)마다 셉니다. 검사 구성(`SW_DO_CHECKS`) 전용이다 — 배포 · 검사를 끈 구성은 부르는 줄이 컴파일되지 않는다.
+     * @details 칸은 Core 의 .cpp 가 든다. 헤더 템플릿의 정적 칸이면 모듈 DLL 마다 사본이 생겨 수가 갈리고, 모듈을 내리면 이름 글도 사라진다(이름은 복사해 둔다).
+     *          호출처 이름은 람다 형식이 든 함수 시그니처다. MSVC 는 `<lambda_해시>` 와 감싼 함수, Clang · GCC 는 파일:줄까지 적는다.
+     *          프레임 합은 `Delegate.heapAllocs` 프로파일 카운터, 호출처 표는 개발 명령 `memory.delegates` 가 읽는다.
+     */
+    struct SW_API DelegateHeapStats
+    {
+        /** @brief 호출처 하나의 누계입니다. */
+        struct Site
+        {
+            const utf8* _pName;       ///< 람다 형식이 든 시그니처(Core 가 든 사본)
+            uint64      _createCount; ///< 만들 때 힙에 둔 수
+            uint64      _copyCount;   ///< 힙 람다를 복사해 새로 잡은 수(멀티캐스트 사본 · const& 로 받아 담는 칸)
+        };
+
+        /** @brief 시그니처 @p pSignature 의 호출처 번호입니다. 같은 이름은 같은 번호다(모듈을 다시 읽어도 이어 센다). */
+        static uint32 registerSite( const utf8* pSignature );
+        /** @brief 호출처 @p site 가 만들 때 힙에 둔 것을 셉니다. */
+        static void recordCreate( uint32 site );
+        /** @brief 호출처 @p site 의 힙 람다를 복사한 것을 셉니다. */
+        static void recordCopy( uint32 site );
+        /** @brief 지난번 이후의 힙 할당 수(만들기 + 복사)를 꺼내고 0 으로 되돌립니다. 엔진 프레임 끝이 읽는다. 검사를 끈 구성은 0 이다. */
+        static uint64 takeFrameCount();
+        /** @brief 호출처마다의 누계를 @p outListSite 에 채웁니다(먼저 비운다, 등록 순서). */
+        static void collectSites( vector<Site>& outListSite );
+
+        /** @brief 람다 형식 @p Lambda 의 호출처 번호입니다. 처음 부를 때 한 번 등록한다. */
+        template <typename Lambda>
+        static uint32 findSite()
+        {
+            static const uint32 s_site = registerSite( SW_FUNCTION_SIGNATURE );
+            return s_site;
+        }
+    };
+
     // ------------------------------------------------------------------------------
     // 2) Delegate — create / operator() / isBound. 람다는 SBO 또는 힙에 둔다
     // ------------------------------------------------------------------------------
@@ -43,12 +80,14 @@ namespace sw
         };
 
         using manager_function = void* (*)( DelegateManagerOp, void*, const void* );
+        /** @brief 델리게이트 하나의 크기 상한입니다(캐시 줄 하나). 틱 뒤 큐 · 멀티캐스트 항목이 델리게이트를 값으로 든다. */
+        static constexpr size_t kObjectSize = 64;
         /**
-         * @brief 람다를 힙 없이 담는 자리의 크기입니다. 엔진 래퍼의 흔한 캡처(매니저 포인터 8 + 컴포넌트 핸들 16 + 빈 함수 객체)가 32 B 라 그만큼 둔다.
-         * @details MSVC `std::function` 은 함수 객체를 약 48 B 까지 제자리에 둔다(STL `_Space_size` = (`_Small_object_num_ptrs` - 1) 포인터, vtable 포인터 포함).
-         *          그보다 작게 둬 델리게이트 하나가 64 B 를 넘지 않게 한다. 넘는 람다는 힙에 간다(`kStoresInline`).
+         * @brief 람다를 힙 없이 담는 자리의 크기입니다. 상한에서 포인터 셋(대상 · 호출 · 관리 함수)을 뺀 나머지 전부다 — 64 비트에서 40 B(포인터 다섯, `this` + 글 하나 + 값 하나).
+         * @details MSVC `std::function` 은 함수 객체를 약 48 B 까지 제자리에 두지만 객체가 64 B 다. 버퍼를 맨 앞에 둬 정렬 패딩 없이 상한을 다 쓴다.
+         *          넘는 람다는 힙에 간다(`kStoresInline`, 검사 구성에서 `DelegateHeapStats` 가 센다).
          */
-        static constexpr size_t kInlineBufferSize = 32;
+        static constexpr size_t kInlineBufferSize = kObjectSize - 3 * sizeof( void* );
 
         /** @brief 람다를 인라인 버퍼에 두는지입니다(아니면 힙). 이동이 예외를 던지면 버퍼 안에 둘 수 없다(`moveFrom` 이 noexcept). 래퍼가 힙으로 가지 않음을 `static_assert` 로 못박을 때 쓴다. */
         template <typename Lambda>
@@ -214,6 +253,9 @@ namespace sw
             }
             else
             {
+#if defined( SW_DO_CHECKS )
+                DelegateHeapStats::recordCreate( DelegateHeapStats::findSite<Lambda>() );
+#endif
                 Lambda* pHeapLambda                                       = make_unique<Lambda>( lambdaFunc ).release(); // 소유는 델리게이트의 포인터 칸으로 간다. 해제는 관리 함수(`sw_delete`)
                 *reinterpret_cast<Lambda**>( &newDelegate._inlineBuffer ) = pHeapLambda;
                 newDelegate._pInstance                                    = pHeapLambda;
@@ -275,6 +317,9 @@ namespace sw
                     }
                     else
                     {
+#if defined( SW_DO_CHECKS )
+                        DelegateHeapStats::recordCopy( DelegateHeapStats::findSite<Lambda>() );
+#endif
                         Lambda* pNewHeap                       = make_unique<Lambda>( **static_cast<Lambda* const*>( pSrc ) ).release();
                         *static_cast<Lambda**>( pDestination ) = pNewHeap;
                         return pNewHeap;
@@ -311,14 +356,15 @@ namespace sw
         }
 
     private:
+        // 버퍼가 맨 앞이다 — 포인터 셋 뒤에 두면 `max_align_t` 가 16 인 곳(Clang · GCC)에서 버퍼 앞에 패딩 8 B 가 생겨 상한을 넘는다.
+        alignas( std::max_align_t ) uint8 _inlineBuffer[kInlineBufferSize]{}; ///< 람다 자리라 크기가 계약이다 — 레이스 칸이 붙는 sw::array 대신 C 배열
         const void*      _pInstance{ nullptr };
         stub_function    _stubFunc{ nullptr };
         manager_function _managerFunc{ nullptr };
-        alignas( std::max_align_t ) uint8 _inlineBuffer[kInlineBufferSize]{}; ///< 람다 자리라 크기가 계약이다 — 레이스 칸이 붙는 sw::array 대신 C 배열
     };
 
-    // 틱 뒤 큐 · 멀티캐스트 항목이 델리게이트를 값으로 든다. 버퍼 32 B 의 두 배(64 B, 캐시 줄 하나)를 넘지 않게 막는다 — 칸이 늘면 버퍼 크기를 다시 정한다.
-    static_assert( sizeof( Delegate<void()> ) <= 2 * Delegate<void()>::kInlineBufferSize, "Delegate must stay within twice its inline buffer (one cache line)" );
+    // 칸이 늘면 버퍼(`kInlineBufferSize`)를 다시 정한다 — 상한을 넘기면 델리게이트를 값으로 든 큐마다 캐시 줄이 둘이 된다.
+    static_assert( sizeof( Delegate<void()> ) == Delegate<void()>::kObjectSize, "Delegate must fill exactly one cache line (buffer + three pointers)" );
 } // namespace sw
 
 namespace sw
@@ -503,11 +549,12 @@ namespace sw
         /**
          * @brief 새 델리게이트를 등록하고 그 등록을 소유하는 구독을 반환합니다.
          * @details 구독이 사라지면 항목이 빠집니다. 반환값을 버리면 그 자리에서 풀리므로 받지 않는 호출은 컴파일되지 않습니다(`[[nodiscard]]`).
+         *          값으로 받아 옮겨 담는다 — `const&` 로 받아 복사하면 힙 람다는 더할 때마다 한 번 더 잡는다.
          */
-        [[nodiscard]] Subscription add( const delegate_type& newDelegate )
+        [[nodiscard]] Subscription add( delegate_type newDelegate )
         {
             const uint64 id = ++_lastID;
-            ( _broadcastDepth > 0 ? _listPendingAdd : _listDelegate ).push_back( DelegateEntry{ id, newDelegate } );
+            ( _broadcastDepth > 0 ? _listPendingAdd : _listDelegate ).push_back( DelegateEntry{ id, std::move( newDelegate ) } );
             return issueSubscription( id );
         }
 

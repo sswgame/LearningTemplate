@@ -44,10 +44,10 @@ namespace
             count( path.str() );
             return _inner.readFile( path, range, outBytes );
         }
-        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override
+        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override
         {
             count( path.str() );
-            return _inner.readAsync( io, path, range, priority, onComplete );
+            return _inner.readAsync( io, path, range, priority, std::move( onComplete ) );
         }
 
     private:

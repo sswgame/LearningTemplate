@@ -240,15 +240,18 @@ namespace sw
         /** @brief 실제로 고른 백엔드입니다(`Auto` 가 무엇이 됐는지). 시작 전이면 `Auto`, 내린 뒤에는 쓰던 백엔드입니다. */
         AsyncIOBackendKind getBackendKind() const;
 
-        /** @brief 파일의 @p range 를 읽습니다(전체는 `ByteRange::whole()`). */
-        AsyncReadHandle read( const DiskPath& filePath, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete = {} );
+        /**
+         * @brief 파일의 @p range 를 읽습니다(전체는 `ByteRange::whole()`).
+         * @details 콜백은 값으로 받아 요청에 옮겨 담는다(아래 둘도 같다). 캡처가 델리게이트 인라인 버퍼를 넘는 완료(팩 읽기 계획을 든 완료)는 `const&` 면 읽기마다 힙을 한 번 더 잡는다.
+         */
+        AsyncReadHandle read( const DiskPath& filePath, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete = {} );
         /** @brief 이미 연 파일의 @p range 를 읽습니다(팩처럼 한 파일을 여러 번 읽을 때 — 열기가 없다). */
-        AsyncReadHandle read( const AsyncFileHandle& file, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete = {} );
+        AsyncReadHandle read( const AsyncFileHandle& file, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete = {} );
         /**
          * @brief 백엔드 스레드에서 @p onOpen 으로 연 파일의 @p range 를 읽습니다. 여는 일이 오래 막는 소스(망에서 받아 거울에 두는 Fileserve)가 부른 스레드를 막지 않게 한다.
          * @details 큐의 우선순위 · 취소 · 완료 계약은 다른 읽기와 같다. 큐에서 취소되면 열지 않는다. @p onOpen 은 요청이 끝날 때까지 살아 있는 것만 붙든다.
          */
-        AsyncReadHandle openAndRead( const AsyncFileOpenDelegate& onOpen, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete = {} );
+        AsyncReadHandle openAndRead( AsyncFileOpenDelegate onOpen, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete = {} );
         /** @brief 파일의 @p range 를 읽어 결과를 `TaskFuture` 로 돌려줍니다(`then` 으로 이어 붙인다). */
         TaskFuture<AsyncReadResult> readFuture( const DiskPath& filePath, ByteRange range, Priority priority );
 

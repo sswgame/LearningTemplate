@@ -46,14 +46,14 @@ namespace sw
             }
 
             /** @brief 읽기 입구 셋이 함께 쓰는 요청 칸(구간 · 우선순위 · 부른 쪽 메모리 태그 · 완료 콜백)을 채운 새 요청입니다. 파일 칸은 부른 쪽이 채운다. */
-            static shared_ptr<AsyncReadRequest> makeRequest( ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete )
+            static shared_ptr<AsyncReadRequest> makeRequest( ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete )
             {
                 shared_ptr<AsyncReadRequest> pRequest = sw::make_shared<AsyncReadRequest>();
                 pRequest->_offset                     = range._offset;
                 pRequest->_size                       = range._size;
                 pRequest->_priority                   = priority;
                 pRequest->_memoryTag                  = Memory::getCurrentMemoryTag();
-                pRequest->_onComplete                 = onComplete;
+                pRequest->_onComplete                 = std::move( onComplete );
                 return pRequest;
             }
         };
@@ -783,9 +783,9 @@ namespace sw
         return _backend != nullptr ? _backend->getKind() : AsyncIOBackendKind::Auto;
     }
 
-    AsyncReadHandle AsyncFileIOSubsystem::read( const DiskPath& filePath, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete )
+    AsyncReadHandle AsyncFileIOSubsystem::read( const DiskPath& filePath, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete )
     {
-        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOInternal::makeRequest( range, priority, onComplete );
+        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOInternal::makeRequest( range, priority, std::move( onComplete ) );
         pRequest->_path                             = filePath;
         if ( filePath.empty() )
         {
@@ -795,9 +795,9 @@ namespace sw
         return submit( pRequest );
     }
 
-    AsyncReadHandle AsyncFileIOSubsystem::read( const AsyncFileHandle& file, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete )
+    AsyncReadHandle AsyncFileIOSubsystem::read( const AsyncFileHandle& file, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete )
     {
-        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOInternal::makeRequest( range, priority, onComplete );
+        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOInternal::makeRequest( range, priority, std::move( onComplete ) );
         pRequest->_pFile                            = file.getOpenFile();
         if ( pRequest->_pFile == nullptr )
         {
@@ -807,10 +807,10 @@ namespace sw
         return submit( pRequest );
     }
 
-    AsyncReadHandle AsyncFileIOSubsystem::openAndRead( const AsyncFileOpenDelegate& onOpen, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete )
+    AsyncReadHandle AsyncFileIOSubsystem::openAndRead( AsyncFileOpenDelegate onOpen, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete )
     {
-        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOInternal::makeRequest( range, priority, onComplete );
-        pRequest->_onOpen                           = onOpen;
+        const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOInternal::makeRequest( range, priority, std::move( onComplete ) );
+        pRequest->_onOpen                           = std::move( onOpen );
         return submit( pRequest );
     }
 

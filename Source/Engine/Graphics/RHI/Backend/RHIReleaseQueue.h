@@ -47,16 +47,19 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 2) enqueue, tick, flush
         // ------------------------------------------------------------------------------
-        /** @brief GPU 펜스 값이 완료된 뒤에 해제합니다. 해제는 결과를 묻지 않는다 — 기다리지 못한 비우기에서도 놓는다. */
-        void enqueueGPURelease( const RHIResourceReleaseDelegate& releaseDelegate, uint64 fenceValue );
+        /**
+         * @brief GPU 펜스 값이 완료된 뒤에 해제합니다. 해제는 결과를 묻지 않는다 — 기다리지 못한 비우기에서도 놓는다.
+         * @details 델리게이트는 값으로 받아 옮겨 담는다(아래 둘도 같다). `const&` 로 받아 복사하면 캡처가 인라인 버퍼를 넘는 해제(뷰 목록을 든 텍스처 해제)는 넣을 때마다 힙을 한 번 더 잡는다.
+         */
+        void enqueueGPURelease( RHIResourceReleaseDelegate releaseDelegate, uint64 fenceValue );
         /** @brief GPU 펜스 값이 완료되면 `Completed`, 그 전에 큐를 버리면 `Abandoned` 로 알립니다. */
-        void enqueueCompletion( const RHIFrameCompletionDelegate& completionDelegate, uint64 fenceValue );
+        void enqueueCompletion( RHIFrameCompletionDelegate completionDelegate, uint64 fenceValue );
 
         /**
          * @brief 추적기에 오른 자원 @p key 를 펜스 값이 완료된 뒤에 놓고, 놓은 뒤 추적기에서 줄입니다(해제 요청 시점이 아니라).
          * @details 추적기를 줄이는 일이 해제 콜백 안에 있으면 백엔드마다 적어야 하고 빠뜨리면 그 종류의 바이트가 끝없이 는다 — 항목이 키를 든다. @p release 는 비어 있어도 된다(놓을 네이티브 객체가 없다).
          */
-        void enqueueResource( const RHIResourceReleaseDelegate& release, const RHIMemoryKey& key, uint64 fenceValue );
+        void enqueueResource( RHIResourceReleaseDelegate release, const RHIMemoryKey& key, uint64 fenceValue );
 
         /** @brief 펜스가 지날 때까지 @p owned 를 쥐고 있기만 하는 해제입니다(COM 참조 — 놓는 것이 곧 해제다). */
         template <class Owned>

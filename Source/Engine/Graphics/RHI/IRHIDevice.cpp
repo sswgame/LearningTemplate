@@ -80,7 +80,7 @@ namespace sw
                 bLive = destroyBufferNative( RHIBufferHandle{ packed }, released );
                 removeBufferKind( RHIBufferHandle{ packed } );
                 if ( bLive )
-                    retireResource( released, RHIMemoryKey::makeBuffer( RHIBufferHandle{ packed } ) );
+                    retireResource( std::move( released ), RHIMemoryKey::makeBuffer( RHIBufferHandle{ packed } ) );
                 break;
             }
             case RHIHandleKind::Texture:
@@ -90,7 +90,7 @@ namespace sw
                 bLive = destroyTextureNative( RHITextureHandle{ packed }, released );
                 removeUploadedTexture( RHITextureHandle{ packed } );
                 if ( bLive )
-                    retireResource( released, RHIMemoryKey::makeTexture( RHITextureHandle{ packed } ) );
+                    retireResource( std::move( released ), RHIMemoryKey::makeTexture( RHITextureHandle{ packed } ) );
                 break;
             }
             case RHIHandleKind::PipelineState:
@@ -98,7 +98,7 @@ namespace sw
                 RHIReleasedResource released;
                 bLive = destroyPipelineStateNative( RHIPipelineStateHandle{ packed }, released );
                 if ( bLive )
-                    enqueueGPURelease( released._release );
+                    enqueueGPURelease( std::move( released._release ) );
                 removePipelineShaderInfo( RHIPipelineStateHandle{ packed } );
                 break;
             }
@@ -359,17 +359,18 @@ namespace sw
             reportFatalError( "%#: could not open the next frame segment (out of memory or device lost) - a frame is never dropped halfway", pBackend );
     }
 
-    void IRHIDevice::retireResource( const RHIReleasedResource& released, const RHIMemoryKey& key )
+    void IRHIDevice::retireResource( RHIReleasedResource released, const RHIMemoryKey& key )
     {
         const bool bTransferPending = released._transferSerial != 0 && _transferSerials.isComplete( released._transferSerial ) == false;
         if ( bTransferPending == false )
         {
-            _releaseQueue.enqueueResource( released._release, key, _frameFenceRing.getRecordingSerial() );
+            _releaseQueue.enqueueResource( std::move( released._release ), key, _frameFenceRing.getRecordingSerial() );
             return;
         }
         // 전송과 프레임이 같은 큐라 다음 프레임 펜스도 앞서 낸 전송을 덮지만, 해제가 그 큐 공유에 기대지 않게 전송 완료를 직접 본다.
-        _transferReleaseQueue.enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [this, release = released._release, key]()
-        { _releaseQueue.enqueueResource( release, key, _frameFenceRing.getRecordingSerial() ); } ),
+        // 델리게이트를 든 람다라 늘 힙이다(전송이 끝나지 않은 채 놓는 드문 길). 한 번만 불리므로 든 해제를 옮겨 넘긴다.
+        _transferReleaseQueue.enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [this, release = std::move( released._release ), key]() mutable
+        { _releaseQueue.enqueueResource( std::move( release ), key, _frameFenceRing.getRecordingSerial() ); } ),
                                                  released._transferSerial );
     }
 

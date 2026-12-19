@@ -107,7 +107,7 @@ namespace sw
         _listCompleted.clear();
     }
 
-    StreamingRequest AssetStreamingQueueSubsystem::requestAssetData( string_view assetPath, Priority priority, const OnStreamingDataCompleteDelegate& onComplete )
+    StreamingRequest AssetStreamingQueueSubsystem::requestAssetData( string_view assetPath, Priority priority, OnStreamingDataCompleteDelegate onComplete )
     {
         if ( assetPath.empty() )
             return StreamingRequest{};
@@ -123,12 +123,13 @@ namespace sw
 
             // 같은 경로를 읽는 중이면 그 읽기에 편승한다(읽기는 하나, 요청자는 따로).
             PathState& state = _mapPath[pathString];
-            state._listCallback.push_back( RequestCallback{ request._requestID, onComplete } );
+            state._listCallback.push_back( RequestCallback{ request._requestID, std::move( onComplete ) } );
             if ( state._bActive )
                 return request;
 
             state._bActive    = true;
             state._generation = ++_lastGeneration;
+            state._priority   = priority;
             generation        = state._generation;
             if ( AssetLoadOperation::canLoadOnWorker() )
                 bIssueRead = true;
@@ -140,12 +141,9 @@ namespace sw
         // 그 조회만 수백 ms 다. 찾은 뒤의 바이트 읽기는 비동기 IO 이므로 워커를 막지 않는다.
         if ( bIssueRead )
         {
-            TaskHandle handle = engine::getSubsystem<TaskSubsystem>().emplaceTask(
-                "AssetStreamingResolve",
-                SW_DELEGATE_LAMBDA( TaskDelegate, [this, pathString, generation, priority]()
-            {
-                issueDataRead( pathString, generation, priority );
-            } ) );
+            // 캡처는 포인터 + 글 + 세대(레이스 검사 칸이 없는 구성에서 40 B)라 델리게이트 안에 든다. 우선순위 같은 나머지는 칸(`PathState`)에서 읽는다.
+            TaskHandle handle = engine::getSubsystem<TaskSubsystem>().emplaceTask( "AssetStreamingResolve", SW_DELEGATE_LAMBDA( TaskDelegate, [this, pathString, generation]()
+            { issueDataRead( pathString, generation ); } ) );
             handle.setPriority( AsyncFileIOSubsystem::toTaskPriority( priority ) );
             {
                 const ScopedDeferredLog deferredLog;
@@ -174,13 +172,16 @@ namespace sw
         return ( state._bActive && state._generation == generation ) ? &state : nullptr;
     }
 
-    void AssetStreamingQueueSubsystem::issueDataRead( const string& pathString, uint64 generation, Priority priority )
+    void AssetStreamingQueueSubsystem::issueDataRead( const string& pathString, uint64 generation )
     {
         // 찾기 태스크가 도는 사이 취소 · 다시 요청됐으면 걸지 않는다(취소가 이미 콜백을 실패로 돌려보냈다).
+        Priority priority{ Priority::Normal };
         {
-            ScopedLock<mutex> lock{ _mutex };
-            if ( findActivePathStateLocked( pathString, generation ) == nullptr )
+            ScopedLock<mutex>      lock{ _mutex };
+            const PathState* const pActive = findActivePathStateLocked( pathString, generation );
+            if ( pActive == nullptr )
                 return;
+            priority = pActive->_priority;
         }
         const AsyncReadHandle handle = AssetIO::readBinaryAssetAsync( AssetID{ pathString }, ByteRange::whole(), priority,
                                                                       SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [this, pathString, generation]( bool bSuccess, vector<uint8>& bytes )
@@ -221,14 +222,15 @@ namespace sw
         state._bSucceeded = bSuccess;
         state._io         = AsyncReadHandle{};
 
-        const vector<RequestCallback> listCallback = std::move( state._listCallback );
+        vector<RequestCallback> listCallback = std::move( state._listCallback );
         state._listCallback.clear();
-        const auto pushData = [&]( const RequestCallback& callback, vector<uint8>&& itemBytes )
+        // 콜백은 옮긴다 — 복사하면 캡처가 인라인 버퍼를 넘는 콜백은 완료마다 힙을 한 번 더 잡는다.
+        const auto pushData = [&]( RequestCallback& callback, vector<uint8>&& itemBytes )
         {
             CompletedItem item{};
             item._requestID = callback._requestID;
             item._path      = pathString;
-            item._callback  = callback._callback;
+            item._callback  = std::move( callback._callback );
             item._bSuccess  = bSuccess;
             item._bytes     = std::move( itemBytes );
             pushCompleted( std::move( item ) );
@@ -261,14 +263,14 @@ namespace sw
             if ( itState != _mapPath.end() )
             {
                 vector<RequestCallback>& listPendingRequest = itState->second._listCallback;
-                for ( const RequestCallback& pending : listPendingRequest )
+                for ( RequestCallback& pending : listPendingRequest )
                 {
                     if ( pending._requestID != request._requestID )
                         continue;
                     CompletedItem item{};
                     item._requestID = request._requestID;
                     item._path      = request._path;
-                    item._callback  = pending._callback;
+                    item._callback  = std::move( pending._callback ); // 바로 아래에서 이 칸을 지운다
                     item._bSuccess  = false;
                     pushCompleted( std::move( item ) );
                 }

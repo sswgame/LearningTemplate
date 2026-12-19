@@ -27,8 +27,11 @@ namespace sw
     class RHIRetireList
     {
     public:
-        /** @brief @p item 을 키 @p readyKey 와 함께 넣습니다. 기준값이 @p readyKey 이상이 되면 꺼낼 수 있습니다. */
-        void push( const TItem& item, uint64 readyKey ) { _listEntry.push_back( Entry{ item, readyKey } ); }
+        /**
+         * @brief @p item 을 키 @p readyKey 와 함께 넣습니다. 기준값이 @p readyKey 이상이 되면 꺼낼 수 있습니다.
+         * @details 넣고 꺼낼 때 항목을 옮긴다(복사하지 않는다) — 항목은 대개 해제 델리게이트라, 캡처가 인라인 버퍼를 넘으면 복사마다 힙을 잡는다.
+         */
+        void push( TItem item, uint64 readyKey ) { _listEntry.push_back( Entry{ std::move( item ), readyKey } ); }
 
         /** @brief 기준값 @p threshold 에서 꺼낼 수 있는 항목 수입니다. */
         size_t countReady( uint64 threshold ) const
@@ -45,7 +48,7 @@ namespace sw
             { return entry._readyKey > threshold; } );
             for ( typename vector<Entry>::iterator iter = partitionIter; iter != _listEntry.end(); ++iter )
             {
-                outListItem.push_back( iter->_item );
+                outListItem.push_back( std::move( iter->_item ) ); // 아래에서 지운다
             }
             _listEntry.erase( partitionIter, _listEntry.end() );
         }
@@ -97,9 +100,9 @@ namespace sw
         /** @brief 키와 상관없이 모든 항목을 넣은 순서대로 @p outListItem 뒤에 붙이고 비웁니다(종료 · GPU 유휴 뒤 남은 해제를 모두 실행할 때). */
         void extractAll( vector<TItem>& outListItem )
         {
-            for ( const Entry& entry : _listEntry )
+            for ( Entry& entry : _listEntry )
             {
-                outListItem.push_back( entry._item );
+                outListItem.push_back( std::move( entry._item ) );
             }
             _listEntry.clear();
         }

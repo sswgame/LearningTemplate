@@ -29,20 +29,20 @@ namespace sw
         abandonAll();
     }
 
-    void RHIReleaseQueue::enqueueGPURelease( const RHIResourceReleaseDelegate& releaseDelegate, uint64 fenceValue )
+    void RHIReleaseQueue::enqueueGPURelease( RHIResourceReleaseDelegate releaseDelegate, uint64 fenceValue )
     {
         if ( releaseDelegate.isBound() == false )
             return;
 
         ScopedLock<SpinLock> lock{ _spinLock };
-        _listGPUEntry.push( ReleaseEntry{ releaseDelegate, RHIMemoryKey{} }, fenceValue );
+        _listGPUEntry.push( ReleaseEntry{ std::move( releaseDelegate ), RHIMemoryKey{} }, fenceValue );
     }
 
-    void RHIReleaseQueue::enqueueResource( const RHIResourceReleaseDelegate& release, const RHIMemoryKey& key, uint64 fenceValue )
+    void RHIReleaseQueue::enqueueResource( RHIResourceReleaseDelegate release, const RHIMemoryKey& key, uint64 fenceValue )
     {
         SW_ASSERT( _pTracker != nullptr && "a tracked release needs the tracker given at construction" );
         ScopedLock<SpinLock> lock{ _spinLock };
-        _listGPUEntry.push( ReleaseEntry{ release, key }, fenceValue );
+        _listGPUEntry.push( ReleaseEntry{ std::move( release ), key }, fenceValue );
     }
 
     void RHIReleaseQueue::runReleases( const vector<ReleaseEntry>& listEntry )
@@ -56,13 +56,13 @@ namespace sw
         }
     }
 
-    void RHIReleaseQueue::enqueueCompletion( const RHIFrameCompletionDelegate& completionDelegate, uint64 fenceValue )
+    void RHIReleaseQueue::enqueueCompletion( RHIFrameCompletionDelegate completionDelegate, uint64 fenceValue )
     {
         if ( completionDelegate.isBound() == false )
             return;
 
         ScopedLock<SpinLock> lock{ _spinLock };
-        _listCompletionEntry.push( completionDelegate, fenceValue );
+        _listCompletionEntry.push( std::move( completionDelegate ), fenceValue );
     }
 
     void RHIReleaseQueue::releaseCompleted( uint64 completedFence )

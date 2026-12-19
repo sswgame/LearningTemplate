@@ -49,6 +49,24 @@ namespace
         void operator()() const { s_pCalledFrom = this; }
     };
 
+    /** @brief 포인터 다섯을 든 함수 객체입니다(64 비트에서 40 B — `this` + 글 하나 + 값 하나인 캡처와 크기가 같다). 불린 자리를 적는다. */
+    struct FivePointerCallable
+    {
+        static inline const void* s_pCalledFrom = nullptr;
+
+        const void* _arrPointer[5]{};
+
+        void operator()() const { s_pCalledFrom = this; }
+    };
+
+    /** @brief 호출처 @p site 의 누계입니다(없으면 0 인 칸). */
+    sw::DelegateHeapStats::Site findDelegateHeapSite( uint32 site )
+    {
+        sw::vector<sw::DelegateHeapStats::Site> listSite;
+        sw::DelegateHeapStats::collectSites( listSite );
+        return site < listSite.size() ? listSite[site] : sw::DelegateHeapStats::Site{ nullptr, 0, 0 };
+    }
+
     /** @brief 구독을 내고 풀린 수를 세는 출처입니다(여러 스레드가 동시에 만들고 푸는 목록 잠금 확인용). */
     class CountingSubscriptionSourceImpl : public sw::SubscriptionSource
     {
@@ -725,6 +743,64 @@ SW_TEST_CASE( DelegateTest, ThirtyTwoByteCallableStaysInline )
     const uint8* pCalled = static_cast<const uint8*>( FourPointerCallable::s_pCalledFrom );
     const bool   bInside = pBegin <= pCalled && pCalled < pBegin + sizeof( moved );
     SW_EXPECT_TRUE_MSG( bInside, "32 B 함수 객체가 델리게이트 밖(힙)에서 불렸다 — 인라인 버퍼가 줄었다" );
+}
+
+/**
+ * @brief [DelegateTest] 델리게이트는 캐시 줄 하나(64 B)를 다 쓰고, 포인터 다섯(64 비트에서 40 B)인 함수 객체까지 안에 둔다
+ * @details 버퍼가 포인터 셋 뒤에 있으면 `max_align_t` 가 16 인 곳에서 앞에 패딩이 생겨 버퍼가 32 B 로 줄었다. 그때는 `this` + 글 + 세대 같은 40 B 캡처가 만들 때마다 힙을 잡았다.
+ */
+SW_TEST_CASE( DelegateTest, FivePointerCallableStaysInlineWithinOneCacheLine )
+{
+    static_assert( sizeof( sw::Delegate<void()> ) == 64 );
+    static_assert( sizeof( FivePointerCallable ) == 5 * sizeof( void* ) );
+    static_assert( sw::Delegate<void()>::kStoresInline<FivePointerCallable> );
+
+    const sw::Delegate<void()> source = SW_DELEGATE_LAMBDA( sw::Delegate<void()>, FivePointerCallable{} );
+    FivePointerCallable::s_pCalledFrom = nullptr;
+    source();
+    const uint8* pBegin  = reinterpret_cast<const uint8*>( &source );
+    const uint8* pCalled = static_cast<const uint8*>( FivePointerCallable::s_pCalledFrom );
+    const bool   bInside = pBegin <= pCalled && pCalled < pBegin + sizeof( source );
+    SW_EXPECT_TRUE_MSG( bInside, "40 B 함수 객체가 델리게이트 밖(힙)에서 불렸다 — 인라인 버퍼가 포인터 다섯보다 작아졌다" );
+}
+
+/**
+ * @brief [DelegateTest] 인라인 버퍼를 넘는 람다는 만들 때 · 복사할 때마다 그 호출처에 힙 할당으로 세고, 옮기기 · 멤버 함수 바인딩 · 작은 람다는 세지 않는다
+ * @details 프레임 합(`Delegate.heapAllocs`)과 호출처 표(`memory.delegates`)가 이 수를 읽는다. 복사를 세지 않으면 `const&` 로 받아 담는 칸의 할당이 보이지 않는다.
+ */
+SW_TEST_CASE( DelegateTest, HeapLambdaCountsCreatesAndCopiesAtItsSite )
+{
+    int32       callCount = 0;
+    const void* arrPadding[6]{};
+    const auto  big = [&callCount, arrPadding]()
+    {
+        (void)arrPadding;
+        ++callCount;
+    };
+    using BigLambda = std::decay_t<decltype( big )>;
+    static_assert( sw::Delegate<void()>::kStoresInline<BigLambda> == false );
+    const uint32                      site   = sw::DelegateHeapStats::findSite<BigLambda>();
+    const sw::DelegateHeapStats::Site before = findDelegateHeapSite( site );
+
+    sw::Delegate<void()> created = SW_DELEGATE_LAMBDA( sw::Delegate<void()>, big );
+    sw::Delegate<void()> copied  = created;
+    sw::Delegate<void()> moved   = std::move( copied );
+    DummyListener        listener;
+    const sw::Delegate<void( int32 )> method = SW_DELEGATE_METHOD( sw::Delegate<void( int32 )>, &DummyListener::memberFunc, &listener );
+    const sw::Delegate<void()>        small  = SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&callCount]()
+    { ++callCount; } );
+    moved();
+    created();
+
+    const sw::DelegateHeapStats::Site after = findDelegateHeapSite( site );
+    SW_EXPECT_EQUAL( 2, callCount );
+    // 검사를 끈 구성(`SW_NO_CHECKS` 벤치)은 세지 않아 늘어나는 수가 0 이다.
+    constexpr uint64 kOne = sw::build::kDoChecks ? 1u : 0u;
+    SW_EXPECT_TRUE( sw::build::kDoChecks == false || after._pName != nullptr );
+    SW_EXPECT_EQUAL( before._createCount + kOne, after._createCount );
+    SW_EXPECT_EQUAL( before._copyCount + kOne, after._copyCount );
+    (void)method;
+    (void)small;
 }
 
 /**

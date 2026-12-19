@@ -15,13 +15,13 @@ namespace sw::editor
 
     EditorDrawReleaseQueue::~EditorDrawReleaseQueue() = default;
 
-    void EditorDrawReleaseQueue::enqueue( const RHIResourceReleaseDelegate& releaseDelegate )
+    void EditorDrawReleaseQueue::enqueue( RHIResourceReleaseDelegate releaseDelegate )
     {
         if ( releaseDelegate.isBound() == false )
             return;
 
         ScopedLock<mutex> lock{ _mutex };
-        _listEntry.push( releaseDelegate, _lastPublishedSequence + 1 );
+        _listEntry.push( std::move( releaseDelegate ), _lastPublishedSequence + 1 );
     }
 
     void EditorDrawReleaseQueue::markSnapshotPublished( uint64 snapshotSequence )
@@ -42,9 +42,9 @@ namespace sw::editor
             _listEntry.extractReadyReserving( lock, renderedSnapshotSequence, listReady );
         }
 
-        for ( const RHIResourceReleaseDelegate& releaseDelegate : listReady )
+        for ( RHIResourceReleaseDelegate& releaseDelegate : listReady )
         {
-            device.enqueueGPURelease( releaseDelegate );
+            device.enqueueGPURelease( std::move( releaseDelegate ) );
         }
         return static_cast<uint32>( listReady.size() );
     }

@@ -322,13 +322,13 @@ namespace sw
          *          콜백은 백엔드가 완료를 확인하는 스레드에서 불리고, `waitIdle` 과 `shutdown` 이 남은 콜백을 모두 부른다.
          *          놓기 전용이다 — 기다리지 못한 비우기(잃은 장치 · 시간 초과 · 종료)에서도 불린다. "GPU 가 끝났다" 를 믿고 읽거나 다시 쓰는 일은 `notifyFrameCompletion` 으로 한다.
          */
-        void enqueueGPURelease( const RHIResourceReleaseDelegate& releaseDelegate ) { _releaseQueue.enqueueGPURelease( releaseDelegate, _frameFenceRing.getRecordingSerial() ); }
+        void enqueueGPURelease( RHIResourceReleaseDelegate releaseDelegate ) { _releaseQueue.enqueueGPURelease( std::move( releaseDelegate ), _frameFenceRing.getRecordingSerial() ); }
         /**
          * @brief 지금 기록 중인 프레임의 GPU 작업이 끝나면 @p completionDelegate 를 `Completed` 로, 끝났는지 모른 채 큐를 비우면 `Abandoned` 로 부릅니다.
          * @details 되읽기(`AsyncBufferReadback`)와 구간 재사용 펜스(`RHIFence`)가 쓴다. 기준 프레임 · 부르는 스레드 · 렌더 스레드 제약은 `enqueueGPURelease` 와 같다.
          *          `Completed` 는 대기를 확인한 경우(펜스 · 쿼리 · WebGPU 프레임 펜스)뿐이다. 언리얼 `FRHIGPUFence` 의 "끝났나" 질의와 같은 자리를 콜백으로 둔다.
          */
-        void notifyFrameCompletion( const RHIFrameCompletionDelegate& completionDelegate ) { _releaseQueue.enqueueCompletion( completionDelegate, _frameFenceRing.getRecordingSerial() ); }
+        void notifyFrameCompletion( RHIFrameCompletionDelegate completionDelegate ) { _releaseQueue.enqueueCompletion( std::move( completionDelegate ), _frameFenceRing.getRecordingSerial() ); }
         /** @brief 해제 큐에서 아직 불리지 않은 해제 · 통지 수입니다(전송을 기다리는 해제는 그 전송이 끝난 뒤부터 센다). `waitIdle` 과 `shutdown` 뒤에는 0 이어야 합니다(`shutdown` 이 단언한다). */
         uint32 getPendingReleaseCount() const { return _releaseQueue.getPendingReleaseCount(); }
         /**
@@ -1569,7 +1569,7 @@ namespace sw
          */
         void requireRegistryMutableNow( const utf8* pWhat ) const;
         /** @brief 백엔드가 표에서 뺀 자원을 GPU(전송 · 프레임)가 다 쓴 뒤로 미룹니다. @p key 는 추적기에서 줄일 자원입니다. */
-        void retireResource( const RHIReleasedResource& released, const RHIMemoryKey& key );
+        void retireResource( RHIReleasedResource released, const RHIMemoryKey& key );
         /** @brief 미룬 핸들 중 기다리던 프레임이 @p retiredFrameCount 이하인 것만 해제합니다(`notifyRenderFrameRetired`). 기한과 무관하게 모두 놓을 때(`flushDeferredHandleReleases`)는 uint64 최댓값을 준다. */
         void releaseRetiredHandles( uint64 retiredFrameCount );
         /** @brief 할당 수 지표(`RT.RHI.liveBuffers` · `RT.RHI.constantBufferPages`)를 냅니다. `beginFrame` 이 프레임에 한 번 부른다. */
