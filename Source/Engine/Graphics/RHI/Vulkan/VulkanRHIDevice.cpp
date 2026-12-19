@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
@@ -2922,11 +2923,8 @@ namespace sw
 
         // 제출한 리스트가 바꾼 레이아웃은 실제로 일어났으므로 되돌릴 기록에서 뺀다.
         ScopedLock<mutex> layoutLock{ _droppedLayoutMutex };
-        for ( size_t index = _listDroppedFrameLayout.size(); index > 0; --index )
-        {
-            if ( _listDroppedFrameLayout[index - 1]._cmd == listBuffer )
-                _listDroppedFrameLayout.erase( _listDroppedFrameLayout.begin() + static_cast<std::ptrdiff_t>( index - 1 ) );
-        }
+        VectorUtil::removeIf( _listDroppedFrameLayout, [listBuffer]( const auto& dropped )
+        { return dropped._cmd == listBuffer; } );
     }
 
     void VulkanRHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )

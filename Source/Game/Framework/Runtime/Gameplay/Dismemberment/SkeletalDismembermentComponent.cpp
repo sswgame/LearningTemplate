@@ -289,19 +289,19 @@ namespace sw
             return;
         _bRestorePending = false;
         severCurrentMesh( *pUnit ); // 표보다 먼저 선 메시는 사건 때 자르지 못했다
-        for ( size_t index = 0; index < _listSeveredRegion.size(); )
+        // 영역 적용은 이 목록을 건드리지 않아, 표에 없는 영역은 제자리에서 한 번에 뺀다(앞에서부터 한 번씩 불린다).
+        VectorUtil::removeIf( _listSeveredRegion, [this, pOwner]( const hashed_string& region )
         {
-            const optional<uint32> regionIndex = findRegionIndex( _listSeveredRegion[index] );
+            const optional<uint32> regionIndex = findRegionIndex( region );
             if ( regionIndex.has_value() )
             {
                 applySeveredRegion( *regionIndex );
-                ++index;
-                continue;
+                return false;
             }
-            SW_LOG_WARNING_ID( "SkeletalDismemberment.RestoreSkipped", "'%#': the saved severed region '%#' is not in '%#' - it stays whole", pOwner->getName().c_str(), _listSeveredRegion[index].c_str(),
+            SW_LOG_WARNING_ID( "SkeletalDismemberment.RestoreSkipped", "'%#': the saved severed region '%#' is not in '%#' - it stays whole", pOwner->getName().c_str(), region.c_str(),
                                _regionTablePath.c_str() );
-            _listSeveredRegion.erase( _listSeveredRegion.begin() + static_cast<ptrdiff_t>( index ) );
-        }
+            return true;
+        } );
     }
 
     void SkeletalDismembermentComponent::onEndPlay()

@@ -89,14 +89,13 @@ namespace sw
         }
 
         // 사라진 씬의 채우기를 내리고(머티리얼 · 인스턴스 소유를 놓는다) 렌더 스레드에 그 씬의 렌더러를 내리게 한다. 요청만 끊긴 씬(창을 가렸다)은 남긴다 — 다시 보일 때 다시 짓지 않는다.
-        for ( size_t index = _listEntry.size(); index > 0; --index )
+        VectorUtil::removeIf( _listEntry, [&packet, &sceneManager]( ScenePreviewEntry& entry )
         {
-            ScenePreviewEntry& entry = _listEntry[index - 1];
             if ( sceneManager.findScene( entry._sceneKey ) != nullptr )
-                continue;
+                return false;
             packet._deltas._listRetiredSceneKey.push_back( entry._sceneKey );
             entry._collector->shutdown();
-            _listEntry.erase( _listEntry.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-        }
+            return true;
+        } );
     }
 } // namespace sw

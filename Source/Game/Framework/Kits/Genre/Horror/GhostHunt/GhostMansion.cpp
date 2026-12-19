@@ -285,18 +285,15 @@ namespace sw
     void GhostMansion::grantPendingKeys()
     {
         // 열쇠를 잃으면 그 문을 영영 열 수 없어 진행이 막힌다 - 가방이 차면 맡아 두었다가 자리가 나면 준다.
-        for ( size_t index = 0; index < _listPendingKeyRoom.size(); )
+        // 가방 · 이벤트 버퍼는 이 목록을 건드리지 않아, 준 방은 제자리에서 한 번에 뺀다(앞에서부터 한 번씩 불린다).
+        VectorUtil::removeIf( _listPendingKeyRoom, [this]( const hashed_string& roomID )
         {
-            const hashed_string roomID = _listPendingKeyRoom[index];
-            const GhostRoomDef* pRoom  = _pCatalog->findRoom( roomID );
+            const GhostRoomDef* pRoom = _pCatalog->findRoom( roomID );
             if ( pRoom == nullptr || _pInventory->addItem( pRoom->_keyReward, 1 ) == 0 )
-            {
-                ++index;
-                continue;
-            }
-            _listPendingKeyRoom.erase( _listPendingKeyRoom.begin() + static_cast<ptrdiff_t>( index ) );
+                return false;
             pushEvent( GhostMansionEventKind::KeyAwarded, pRoom->_keyReward, roomID );
-        }
+            return true;
+        } );
     }
 
     void GhostMansion::revealBoo( size_t booIndex )

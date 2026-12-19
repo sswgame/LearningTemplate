@@ -152,13 +152,11 @@ namespace sw
         if ( deltaTime <= 0.0f || _pCatalog == nullptr )
             return;
         _floatingToxicity = MathUtil::max( 0.0f, _floatingToxicity - _pCatalog->getAlchemy()._toxicityDecay * deltaTime );
-        for ( size_t index = _listEffect.size(); index > 0; --index )
+        VectorUtil::removeIf( _listEffect, [frameTime]( MonsterHuntActiveEffect& effect )
         {
-            MonsterHuntActiveEffect& effect = _listEffect[index - 1];
             effect._remaining.update( frameTime );
-            if ( effect._remaining.isActive() == false )
-                _listEffect.erase( _listEffect.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-        }
+            return effect._remaining.isActive() == false;
+        } );
     }
 
     float32 MonsterHuntAlchemy::getToxicity() const

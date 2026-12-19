@@ -137,6 +137,27 @@ SW_TEST_CASE( VectorUtilTest, RemoveIfKeepsOrderAndCounts )
 }
 
 /**
+ * @brief [VectorUtilTest] extractIf 는 조건에 맞는 원소를 차례대로 돌려주고 남은 순서를 지킨다
+ */
+SW_TEST_CASE( VectorUtilTest, ExtractIfReturnsMatchesInOrderAndKeepsTheRest )
+{
+    sw::vector<int32> list{ 1, 2, 3, 4, 5, 6 };
+    sw::vector<int32> extracted = sw::VectorUtil::extractIf( list, []( int32 value )
+                                                             { return value % 2 == 0; } );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, extracted.size() );
+    SW_EXPECT_EQUAL( 2, extracted[0] );
+    SW_EXPECT_EQUAL( 4, extracted[1] );
+    SW_EXPECT_EQUAL( 6, extracted[2] );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, list.size() );
+    SW_EXPECT_EQUAL( 1, list[0] );
+    SW_EXPECT_EQUAL( 3, list[1] );
+    SW_EXPECT_EQUAL( 5, list[2] );
+    SW_EXPECT_TRUE( sw::VectorUtil::extractIf( list, []( int32 value )
+                    { return value > 100; } )
+                        .empty() );
+}
+
+/**
  * @brief [VectorUtilTest] removeValue 는 같은 값을 모두 지우고 남은 순서를 지키며 지운 개수를 돌려준다
  */
 SW_TEST_CASE( VectorUtilTest, RemoveValueKeepsOrderAndCounts )

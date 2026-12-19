@@ -413,11 +413,7 @@ namespace sw::editor
         VectorUtil::removeAt( inoutDef._listNode, nodeIndex );
         for ( AudioGraphNodeDef& node : inoutDef._listNode )
         {
-            for ( size_t inputIndex = node._listInput.size(); inputIndex > 0; --inputIndex )
-            {
-                if ( node._listInput[inputIndex - 1] == name )
-                    VectorUtil::removeAt( node._listInput, inputIndex - 1 );
-            }
+            (void)VectorUtil::removeValue( node._listInput, name );
         }
         if ( inoutDef._output == name )
             inoutDef._output = hashed_string{};

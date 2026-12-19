@@ -3,6 +3,7 @@
  * @brief 어트리뷰트, 이펙트, 어빌리티, 태그를 한 오브젝트에서 함께 돌리는 컴포넌트입니다(언리얼의 `UAbilitySystemComponent` 에 해당).
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -64,13 +65,11 @@ namespace sw
         /** @brief 지우기 표시된 원소를 목록에서 빼 @p outListRemoved 끝에 옮깁니다(뒤에서부터). 부른 쪽이 잠근 채 버린다. */
         void takePendingRemovals( vector<unique_ptr<T>>& outListRemoved )
         {
-            for ( size_t index = _list.size(); index > 0; --index )
+            vector<unique_ptr<T>> listPending = VectorUtil::extractIf( _list, []( const unique_ptr<T>& pElement )
+            { return pElement->_bPendingRemove == SW_TRUE; } );
+            for ( size_t index = listPending.size(); index > 0; --index )
             {
-                unique_ptr<T>& pElement = _list[index - 1];
-                if ( pElement->_bPendingRemove != SW_TRUE )
-                    continue;
-                outListRemoved.push_back( std::move( pElement ) );
-                _list.erase( _list.begin() + static_cast<ptrdiff_t>( index - 1 ) );
+                outListRemoved.push_back( std::move( listPending[index - 1] ) );
             }
         }
 

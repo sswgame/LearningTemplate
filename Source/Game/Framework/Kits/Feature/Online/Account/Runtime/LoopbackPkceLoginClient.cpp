@@ -139,16 +139,11 @@ namespace sw
         {
             (void)_exchangeTable.answer( response._requestID, response );
         }
-        for ( size_t pendingIndex = 0; pendingIndex < _listPending.size(); )
+        const vector<PendingLogin> listTimedOut = VectorUtil::extractIf( _listPending, [now]( const PendingLogin& pending )
+        { return now >= pending._deadline; } );
+        for ( const PendingLogin& pending : listTimedOut )
         {
-            PendingLogin& pending = _listPending[pendingIndex];
-            if ( now < pending._deadline )
-            {
-                ++pendingIndex;
-                continue;
-            }
             finish( pending, false, true, "sign-in timed out", SecretBuffer{} );
-            _listPending.erase( _listPending.begin() + static_cast<ptrdiff_t>( pendingIndex ) );
         }
     }
 

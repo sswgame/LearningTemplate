@@ -185,10 +185,7 @@ namespace sw
             }
         }
         // 끝이 울린 창은 이번 프레임까지 휘고 닫는다.
-        for ( size_t windowIndex = _listWindow.size(); windowIndex > 0; --windowIndex )
-        {
-            if ( _listWindow[windowIndex - 1]._bEnding )
-                _listWindow.erase( _listWindow.begin() + static_cast<ptrdiff_t>( windowIndex - 1 ) );
-        }
+        VectorUtil::removeIf( _listWindow, []( const auto& window )
+        { return window._bEnding; } );
     }
 } // namespace sw

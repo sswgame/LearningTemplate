@@ -523,22 +523,18 @@ namespace sw
 
     void MatchQueueLogic::updateRatingWaits( UnixMilliseconds now )
     {
-        for ( size_t index = 0; index < _listRatingWait.size(); )
+        const vector<RatingWait> listFinished = VectorUtil::extractIf( _listRatingWait, [this, now]( const RatingWait& wait )
         {
-            const RatingWait&   wait    = _listRatingWait[index];
             const MatchModeDef* pMode   = findMode( wait._join._modeID );
             bool                bLoaded = true;
             for ( const AccountID accountID : wait._listAccount )
             {
                 bLoaded = bLoaded && ( pMode == nullptr || isRatingLoaded( *pMode, accountID ) ); // 모르는 모드는 기다리지 않고 `submitTicket` 이 거절한다
             }
-            if ( bLoaded == false && now - wait._join._now < _dependencies._policy._ratingWait )
-            {
-                ++index;
-                continue;
-            }
-            const RatingWait finished = std::move( _listRatingWait[index] );
-            _listRatingWait.erase( _listRatingWait.begin() + static_cast<ptrdiff_t>( index ) );
+            return bLoaded || now - wait._join._now >= _dependencies._policy._ratingWait;
+        } );
+        for ( const RatingWait& finished : listFinished )
+        {
             submitTicket( finished._join, finished._listAccount, finished._partyID );
             releaseRetained( finished );
         }

@@ -79,15 +79,14 @@ namespace sw
     void UIInputConsumption::update( const InputSubsystem& input )
     {
         // 뗀 프레임은 남기고(뗌으로 발화하는 액션도 막는다) 그 다음 프레임에 뺀다. 그 사이 다시 눌렀으면 새 누름이므로 뺀다.
-        for ( size_t index = _listConsumedSlot.size(); index > 0; --index )
+        VectorUtil::removeIf( _listConsumedSlot, [&input]( ConsumedSlot& entry )
         {
-            ConsumedSlot& entry = _listConsumedSlot[index - 1];
-            const bool    bDown = UIInputConsumptionInternal::isSlotDown( input, entry._slot );
             if ( entry._bReleased == SW_TRUE )
-                _listConsumedSlot.erase( _listConsumedSlot.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-            else if ( bDown == false )
+                return true;
+            if ( UIInputConsumptionInternal::isSlotDown( input, entry._slot ) == false )
                 entry._bReleased = SW_TRUE;
-        }
+            return false;
+        } );
         for ( uint32 bitIndex = 0; bitIndex < 8u; ++bitIndex )
         {
             const uint8 bit = static_cast<uint8>( 1u << bitIndex );

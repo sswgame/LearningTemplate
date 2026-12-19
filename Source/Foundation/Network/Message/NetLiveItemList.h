@@ -151,13 +151,18 @@ namespace sw
         template <typename FIsLive, typename FSendEnd, typename FWriteJoinStart, typename FSendNew>
         NetLateJoinSendCount update( NetMessageWriter& writer, INetPeers& peers, FIsLive&& isLive, FSendEnd&& sendEnd, FWriteJoinStart&& writeJoinStart, FSendNew&& sendNew )
         {
+            // 끝 메시지는 뒤에서부터 보내는 차례를 지키고, 끝난 항목은 표시했다가 한 번에 뺀다.
+            vector<uint8> listEnded( _listItem.size(), 0 );
             for ( size_t index = _listItem.size(); index > 0; --index )
             {
                 if ( isLive( _listItem[index - 1] ) )
                     continue;
                 sendEnd( _listItem[index - 1] );
-                VectorUtil::removeAt( _listItem, index - 1 );
+                listEnded[index - 1] = 1;
             }
+            size_t endedIndex = 0;
+            VectorUtil::removeIf( _listItem, [&listEnded, &endedIndex]( const TItem& )
+            { return listEnded[endedIndex++] != 0; } ); // 앞에서부터 원소마다 한 번씩 불린다
             NetLateJoinSendCount count{};
             if ( _joining.empty() == false )
             {

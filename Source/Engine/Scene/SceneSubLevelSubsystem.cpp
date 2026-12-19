@@ -257,6 +257,7 @@ namespace sw
             return;
 
         // 1. 빼기 — 목록에서 지운다(짓는 중이면 짓기 진행도 함께 놓는다).
+        // 내리는 동안 목록은 그대로 두고(내리기가 목록을 읽을 수 있다) 다 내린 뒤 한 번에 뺀다.
         for ( size_t index = _listSubLevel.size(); index > 0; --index )
         {
             SubLevel& subLevel = *_listSubLevel[index - 1];
@@ -264,8 +265,9 @@ namespace sw
                 continue;
             subLevel._pBuild.reset();
             unloadSubLevel( subLevel );
-            _listSubLevel.erase( _listSubLevel.begin() + static_cast<ptrdiff_t>( index - 1 ) );
         }
+        VectorUtil::removeIf( _listSubLevel, []( const unique_ptr<SubLevel>& pSubLevel )
+        { return pSubLevel->_state == SubLevelState::Removing; } );
 
         // 2. 짓기 — 더한 순서대로, 셀과 같은 시간 예산. 결정적 실행은 읽기를 그 프레임에 기다리고 예산(`FrameTimeBudget`)도 무제한이라 다 짓는다.
         FrameTimeBudget budget = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( static_cast<int64>( _pScene->getSceneSettings()._addToWorldBudgetMicroseconds ) ) );

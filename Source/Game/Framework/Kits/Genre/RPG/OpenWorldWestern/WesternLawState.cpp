@@ -117,18 +117,20 @@ namespace sw
 
     bool WesternLawState::silenceWitness( uint64 witnessID )
     {
-        bool bRemoved = false;
-        for ( size_t index = _listPending.size(); index > 0; --index )
+        const vector<PendingReport> listRemoved = VectorUtil::extractIf( _listPending, [witnessID]( const PendingReport& report )
+        { return report._witnessID == witnessID; } );
+        // 사건의 마지막 남은 신고가 빠질 때 한 번 알린다 — 뒤에서부터 보며, 남은 신고도 같은 증인의 앞선 신고도 없는 것만 센다.
+        for ( size_t index = listRemoved.size(); index > 0; --index )
         {
-            const PendingReport report = _listPending[index - 1];
-            if ( report._witnessID != witnessID )
+            const PendingReport& report = listRemoved[index - 1];
+            if ( VectorUtil::containsBy<&PendingReport::_incidentID>( _listPending, report._incidentID ) )
                 continue;
-            _listPending.erase( _listPending.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-            bRemoved = true;
-            if ( VectorUtil::containsBy<&PendingReport::_incidentID>( _listPending, report._incidentID ) == false )
+            const bool bEarlierOfIncident = std::any_of( listRemoved.begin(), listRemoved.begin() + static_cast<ptrdiff_t>( index - 1 ), [&report]( const PendingReport& earlier )
+            { return earlier._incidentID == report._incidentID; } );
+            if ( bEarlierOfIncident == false )
                 pushEvent( WesternLawEvent::Kind::ReportPrevented, report._regionID, 0, report._incidentID, report._crimeID, witnessID );
         }
-        return bRemoved;
+        return listRemoved.empty() == false;
     }
 
     void WesternLawState::discardIncident( uint32 incidentID )
