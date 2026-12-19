@@ -30,30 +30,10 @@ namespace sw
     } // namespace
 
     SpotLightComponent::SpotLightComponent()
-        : LightComponent( shaderslot::kLightTypeSpot, SpotLightComponentInternal::kDefaultColor, SpotLightComponentInternal::kDefaultIntensity )
+        : LocalShadowLightComponent( shaderslot::kLightTypeSpot, SpotLightComponentInternal::kDefaultColor, SpotLightComponentInternal::kDefaultIntensity )
         , _innerConeAngle{ Radians::fromRadians( SpotLightComponentInternal::kDefaultInnerCone ) }
         , _outerConeAngle{ Radians::fromRadians( SpotLightComponentInternal::kDefaultOuterCone ) }
-        , _bCastShadow{ SW_FALSE }
-        , _reservedSpotLight{ 0 }
     {
-    }
-
-    void SpotLightComponent::setShadowSettings( const LightShadowSettings& settings )
-    {
-        _shadowSettings = settings.makeClamped();
-        onPropertyChanged( hashed_string( "_shadowSettings" ) );
-    }
-
-    void SpotLightComponent::setCookieTexturePath( string_view path )
-    {
-        _cookieTexturePath = path;
-        onPropertyChanged( hashed_string( "_cookieTexturePath" ) );
-    }
-
-    void SpotLightComponent::setCastShadow( bool bCastShadow )
-    {
-        _bCastShadow = bCastShadow ? SW_TRUE : SW_FALSE;
-        onPropertyChanged( hashed_string( "_bCastShadow" ) );
     }
 
     void SpotLightComponent::setRadius( float32 radius )
