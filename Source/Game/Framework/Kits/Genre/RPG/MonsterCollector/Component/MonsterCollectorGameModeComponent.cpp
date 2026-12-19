@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/Component/MonsterCollectorGameModeComponent.h"
 
+#include "Core/Math/AABB2D.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -157,8 +158,7 @@ namespace sw
     {
         const float2 before = _playerPosition;
         const float2 step   = WalkSweep::walkOnGround( findManager(), getPlayerPosition(), _commandMove * ( _moveSpeed * deltaTime ), _bodyRadius );
-        _playerPosition._x  = MathUtil::clamp( before._x + step._x, _fieldMin._x, _fieldMax._x );
-        _playerPosition._y  = MathUtil::clamp( before._y + step._y, _fieldMin._y, _fieldMax._y );
+        _playerPosition     = ( before + step ).clamped( _fieldMin, _fieldMax );
 
         _stride.add( float2::getDistance( before, _playerPosition ) / _stepLength );
         const StepEncounterRule rule{ StepEncounterMode::Chance, _encounterRate, _graceSteps };
@@ -344,7 +344,7 @@ namespace sw
         const bool bBattleOpen = _battle.getResult() == MatchResult::Ongoing && _battle.getParty( MonsterBattle::kPlayerTeam ).empty() == false &&
                                  _battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
         // 자리는 상태 칸이라 앞에서 읽혔다. 들판 밖 · NaN 은 들판 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
-        const bool bInField = _fieldMin._x <= _playerPosition._x && _playerPosition._x <= _fieldMax._x && _fieldMin._y <= _playerPosition._y && _playerPosition._y <= _fieldMax._y;
+        const bool bInField = AABB2D{ _fieldMin, _fieldMax }.contains( _playerPosition );
         io.check( _storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) && bInField );
     }
 } // namespace sw

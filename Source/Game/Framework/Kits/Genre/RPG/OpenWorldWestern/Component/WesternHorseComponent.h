@@ -84,9 +84,9 @@ namespace sw
         int32 _seed{ 1 };
         PROPERTY( Category = "Horse", DisplayName = "Game Hours Per Second", Min = 0.0, Tooltip = "Game time that passes per real second (core drain, brush cooldown)" )
         float32 _gameHoursPerSecond{ 0.0f };
-        PROPERTY( Category = "Western", DisplayName = "Gallop Ability", Tooltip = "Bond ability the horse needs before it can gallop (empty: any horse gallops)" )
+        PROPERTY( Category = "Horse", DisplayName = "Gallop Ability", Tooltip = "Bond ability the horse needs before it can gallop (empty: any horse gallops)" )
         hashed_string _gallopAbility{};
-        PROPERTY( Category = "Western", DisplayName = "Resume Gallop Ratio", Min = 0.0, Max = 1.0, Tooltip = "Stamina ratio at which a horse that ran out may gallop again" )
+        PROPERTY( Category = "Horse", DisplayName = "Resume Gallop Ratio", Min = 0.0, Max = 1.0, Tooltip = "Stamina ratio at which a horse that ran out may gallop again" )
         float32 _resumeGallopRatio{ 0.25f };
 
         PROPERTY( CustomState )

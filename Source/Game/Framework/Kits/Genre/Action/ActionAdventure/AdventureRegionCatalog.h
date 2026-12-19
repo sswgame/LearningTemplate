@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/AABB2D.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -86,7 +87,7 @@ namespace sw
         vector<AdventureSpawnDef> _listHallSpawn{};
         vector<AdventureSpawnDef> _listBossSpawn{};
 
-        bool contains( const float2& position ) const { return _min._x <= position._x && position._x <= _max._x && _min._y <= position._y && position._y <= _max._y; }
+        bool contains( const float2& position ) const { return AABB2D{ _min, _max }.contains( position ); }
         bool hasEncounter() const { return _listHallSpawn.empty() == false || _listBossSpawn.empty() == false; }
         /** @brief 판 깃발 @p flags 로 본 진행입니다(방문 · 봉화 켬 · 전투 깸). */
         bool isVisited( const GameFlags& flags ) const;

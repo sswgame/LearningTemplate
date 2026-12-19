@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/Component/JRPGGameModeComponent.h"
 
+#include "Core/Math/AABB2D.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -362,8 +363,7 @@ namespace sw
     {
         const float2 before = _playerPosition;
         const float2 step   = WalkSweep::walkOnGround( findManager(), getPlayerPosition(), _commandMove * ( _moveSpeed * deltaTime ), _bodyRadius );
-        _playerPosition._x  = MathUtil::clamp( before._x + step._x, _trailMin._x, _trailMax._x );
-        _playerPosition._y  = MathUtil::clamp( before._y + step._y, _trailMin._y, _trailMax._y );
+        _playerPosition     = ( before + step ).clamped( _trailMin, _trailMax );
 
         _stride.add( float2::getDistance( before, _playerPosition ) / _stepLength );
         const int32 stepCount = _stride.takeWhole();
@@ -630,8 +630,7 @@ namespace sw
         if ( io.check( _party.getMemberCount() > 0 && bBattleConsistent ) == false )
             return;
         // 자리는 상태 칸이라 앞에서 읽혔다. 길 밖 · NaN 은 길 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
-        const bool bOnTrail = _trailMin._x <= _playerPosition._x && _playerPosition._x <= _trailMax._x && _trailMin._y <= _playerPosition._y && _playerPosition._y <= _trailMax._y;
-        if ( io.check( bOnTrail ) == false )
+        if ( io.check( AABB2D{ _trailMin, _trailMax }.contains( _playerPosition ) ) == false )
             return;
         const size_t stepCount    = static_cast<size_t>( _party.getMemberCount() ) + 1;
         const bool   bTimingValid = _listTimingOffset.size() == stepCount && _listTimingPressed.size() == stepCount && static_cast<size_t>( _timingStep ) < stepCount;

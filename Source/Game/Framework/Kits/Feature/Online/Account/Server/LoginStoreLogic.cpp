@@ -731,11 +731,10 @@ namespace sw
             ++session._rotation;
             ServiceTransaction transaction;
             Internal::stageSession( transaction, sessionKey, session, sessionRaw._version );
-            const ServiceStoreResult commitResult = attempt.commit( transaction );
-            if ( commitResult == ServiceStoreResult::Conflict )
-                return nullopt; // 같은 토큰으로 그사이 돌아온 쪽이 있다. 다시 읽으면 비밀이 달라서 InvalidToken 이 된다
-            if ( commitResult != ServiceStoreResult::Ok )
-                return LoginServiceResult::fail( OnlineError::kUnavailable );
+            // 충돌이면 같은 토큰으로 그사이 돌아온 쪽이 있다. 다시 읽으면 비밀이 달라서 InvalidToken 이 된다
+            const optional<LoginServiceResult> answer = attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
+            if ( answer.has_value() == false || *answer != LoginResult::Ok )
+                return answer;
 
             _result._listOnline.push_back( LoginSessionRef{ session._accountID, token._sessionID, LoginRevokeReason::None } );
             _result._listEvent.push_back( LoginEvent{ session._accountID, token._sessionID, LoginRevokeReason::None, LoginEvent::Kind::Resumed } );
@@ -785,12 +784,8 @@ namespace sw
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             if ( linkedSessionID == token._sessionID )
                 transaction.erase( Internal::getAccountSessionTable(), accountKey, linkRaw._version );
-            const ServiceStoreResult commitResult = attempt.commit( transaction );
-            if ( commitResult == ServiceStoreResult::Conflict )
-                return nullopt; // 다른 쪽이 같은 계정의 세션을 건드렸다 — 지우지 않고 Ok 로 답하면 로그아웃한 토큰이 살아 있다
-            if ( commitResult != ServiceStoreResult::Ok )
-                return LoginServiceResult::fail( OnlineError::kUnavailable );
-            return LoginServiceResult{ LoginResult::Ok };
+            // 충돌이면 다른 쪽이 같은 계정의 세션을 건드렸다 — 지우지 않고 Ok 로 답하면 로그아웃한 토큰이 살아 있어 다시 읽는다
+            return attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
         } );
         if ( erased != LoginResult::Ok )
             return erased;
@@ -842,13 +837,10 @@ namespace sw
                 return staged;
             if ( sessionID == 0 )
                 return LoginResult::Ok;
-            const ServiceStoreResult commitResult = attempt.commit( transaction );
-            if ( commitResult == ServiceStoreResult::Conflict )
-                return nullopt;
-            if ( commitResult != ServiceStoreResult::Ok )
-                return LoginServiceResult::fail( OnlineError::kUnavailable );
-            _result._listRevoked.push_back( LoginSessionRef{ accountID, sessionID, reason } );
-            return LoginResult::Ok;
+            const optional<LoginServiceResult> answer = attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
+            if ( answer.has_value() && *answer == LoginResult::Ok )
+                _result._listRevoked.push_back( LoginSessionRef{ accountID, sessionID, reason } );
+            return answer;
         } );
     }
 
@@ -1075,11 +1067,9 @@ namespace sw
                 return staged;
             ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.delete.request", now );
             ServiceAuditLog::stageEntry( transaction, audit, identity._accountID, static_cast<uint64>( profile._deletionDue.count() ) );
-            const ServiceStoreResult commitResult = attempt.commit( transaction );
-            if ( commitResult == ServiceStoreResult::Conflict )
-                return nullopt;
-            if ( commitResult != ServiceStoreResult::Ok )
-                return LoginServiceResult::fail( OnlineError::kUnavailable );
+            const optional<LoginServiceResult> answer = attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
+            if ( answer.has_value() == false || *answer != LoginResult::Ok )
+                return answer;
             if ( sessionID != 0 )
                 _result._listRevoked.push_back( LoginSessionRef{ identity._accountID, sessionID, LoginRevokeReason::AccountDeleted } );
             outDue = profile._deletionDue;
@@ -1434,11 +1424,10 @@ namespace sw
         const LoginServiceResult staged            = stageSessionOpen( accountID, now, inoutTransaction, token, expiresAt, replacedSessionID );
         if ( staged != LoginResult::Ok )
             return staged;
-        const ServiceStoreResult commitResult = attempt.commit( inoutTransaction );
-        if ( commitResult == ServiceStoreResult::Conflict )
-            return nullopt;
-        if ( commitResult != ServiceStoreResult::Ok )
-            return LoginServiceResult::fail( OnlineError::kUnavailable ); // 적용됐는지 알 수 없다. 클라이언트가 다시 로그인하면 그 세션을 밀어낸다
+        // 저장소 오류는 적용됐는지 알 수 없어 kUnavailable 이다. 클라이언트가 다시 로그인하면 그 세션을 밀어낸다
+        const optional<LoginServiceResult> answer = attempt.commitAnswer( inoutTransaction, LoginServiceResult{ LoginResult::Ok } );
+        if ( answer.has_value() == false || *answer != LoginResult::Ok )
+            return answer;
 
         if ( replacedSessionID != 0 )
             _result._listRevoked.push_back( LoginSessionRef{ accountID, replacedSessionID, LoginRevokeReason::DuplicateLogin } );
