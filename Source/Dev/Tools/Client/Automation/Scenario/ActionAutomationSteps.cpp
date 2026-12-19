@@ -85,7 +85,7 @@ namespace sw
             static expected<const ActionBinding*> findBinding( IAutomationStepContext& runner, const string& name, AutomationActionDevice deviceChoice, bool ( ActionBinding::*pAccept )() const,
                                                                const utf8* pWhat )
             {
-                const InputSubsystem* pInput = runner.getInputManager();
+                const InputSubsystem* pInput = runner.findInputManager();
                 if ( pInput == nullptr )
                     return unexpected( Error{ ErrorKind::Unsupported, "there is no input manager" } );
                 const InputMap&     inputMap = pInput->getInputMap();

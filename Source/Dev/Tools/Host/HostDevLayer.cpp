@@ -236,7 +236,7 @@ namespace sw
             /** @brief 핫 리로드 매니저입니다. `initializeModuleReload` 가 성공한 뒤에만 부른다(호스트의 부팅 열 차례). 없으면 부른 쪽의 잘못이라 모든 구성에서 멈춘다. */
             ModuleHotReloadManager& getReloadManager()
             {
-                ModuleHotReloadManager* const pReloadManager = _moduleReload.getModuleHotReloadManager();
+                ModuleHotReloadManager* const pReloadManager = _moduleReload.findModuleHotReloadManager();
                 if ( pReloadManager == nullptr )
                     internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
                 return *pReloadManager;

@@ -104,7 +104,7 @@ namespace sw
 
     private:
         /** @brief 전역 변수 표입니다. 없으면 nullptr 입니다. */
-        GlobalVariableManager* getVariables() const;
+        GlobalVariableManager* findVariables() const;
         /** @brief 출력 줄을 더합니다(넘치면 오래된 것을 버립니다). */
         void appendOutput( string_view text, bool bError );
 

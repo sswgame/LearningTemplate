@@ -56,7 +56,7 @@ namespace sw
             {
                 const AutomationRebuildModuleParams params      = step.readValidatedProperties<AutomationRebuildModuleParams>();
                 ModuleHotReloadController* const    pController = engine::findSubsystem<ModuleHotReloadController>();
-                if ( pController == nullptr || pController->getModuleHotReloadManager() == nullptr )
+                if ( pController == nullptr || pController->findModuleHotReloadManager() == nullptr )
                 {
                     context.recordFailure( step, "this host has no module hot reload controller - RebuildModule needs a dynamic-module dev build" );
                     return true;

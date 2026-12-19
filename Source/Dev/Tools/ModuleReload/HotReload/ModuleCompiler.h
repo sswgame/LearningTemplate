@@ -43,7 +43,7 @@ namespace sw
         /** @brief 칸의 프로세스를 끊습니다(없으면 아무 일도 없다). 어느 스레드에서나 부른다. */
         void terminate();
         /** @brief 칸의 프로세스입니다(없으면 nullptr). 칸을 채우고 비우는 빌드 스레드만 부른다. */
-        [[nodiscard]] Process* getProcess() const;
+        [[nodiscard]] Process* findProcess() const;
         /** @brief 칸의 프로세스가 끝나기를 잠금 밖에서 기다린 뒤 칸을 비우고 종료 코드를 돌려줍니다. 빌드 스레드만 부른다. */
         [[nodiscard]] expected<int32> waitAndRelease();
 

@@ -41,7 +41,7 @@ namespace sw
             (void)_pProcess->terminate( 1 ); // 이미 끝난 프로세스면 false 다 — 기다리는 쪽이 종료 코드를 받는다
     }
 
-    Process* ModuleBuildProcessSlot::getProcess() const
+    Process* ModuleBuildProcessSlot::findProcess() const
     {
         ScopedLock<mutex> lock{ _mutex };
         return _pProcess.get();
@@ -49,7 +49,7 @@ namespace sw
 
     expected<int32> ModuleBuildProcessSlot::waitAndRelease()
     {
-        Process* const pProcess = getProcess();
+        Process* const pProcess = findProcess();
         if ( pProcess == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "no build process was running" } );
         // 잠금 밖에서 기다린다. 칸은 이 스레드만 비우므로 기다리는 동안 프로세스가 살고, `terminate` 는 그 사이에도 끊는다(`Process::terminate` 는 `waitForExit` 과 겹쳐도 된다).
@@ -176,7 +176,7 @@ namespace sw
     void ModuleCompiler::relayBuildOutput()
     {
         string         outputLine;
-        Process* const pProcess = _currentProcess.getProcess();
+        Process* const pProcess = _currentProcess.findProcess();
         while ( pProcess != nullptr && pProcess->readOutputLine( outputLine ) )
         {
             if ( outputLine.empty() )

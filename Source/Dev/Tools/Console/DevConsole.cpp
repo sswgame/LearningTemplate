@@ -192,7 +192,7 @@ namespace sw
     {
     }
 
-    GlobalVariableManager* DevConsole::getVariables() const
+    GlobalVariableManager* DevConsole::findVariables() const
     {
         if ( _pVariables != nullptr )
             return _pVariables;
@@ -217,13 +217,13 @@ namespace sw
         {
             if ( listToken.size() != 2 )
                 return DevConsoleInternal::fail( DevConsoleResult::Failed, "usage: get <variable>" );
-            return DevConsoleInternal::readVariable( getVariables(), listToken[1] );
+            return DevConsoleInternal::readVariable( findVariables(), listToken[1] );
         }
         if ( StringUtil::equals( head, "set", TextCase::IgnoreCase ) )
         {
             if ( listToken.size() < 3 )
                 return DevConsoleInternal::fail( DevConsoleResult::Failed, "usage: set <variable> <value>" );
-            return DevConsoleInternal::writeJoinedVariable( getVariables(), listToken[1], listToken, 2 );
+            return DevConsoleInternal::writeJoinedVariable( findVariables(), listToken[1], listToken, 2 );
         }
 
         if ( const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( head ) )
@@ -239,7 +239,7 @@ namespace sw
             return DevConsoleInternal::fail( DevConsoleResult::Failed, std::move( reason ) );
         }
 
-        GlobalVariableManager* pVariables = getVariables();
+        GlobalVariableManager* pVariables = findVariables();
         if ( pVariables != nullptr && pVariables->findVariable( head ) != nullptr )
         {
             if ( listToken.size() == 1 )
@@ -259,7 +259,7 @@ namespace sw
             return DevConsoleResult::Empty;
 
         // 친 줄은 기록 · 출력 · 로그 세 곳에 남는다 — 모두 비밀 인자를 가린 이 줄만 쓴다(실행은 원래 줄).
-        const string maskedLine = DevConsoleInternal::makeMaskedLine( getVariables(), trimmed );
+        const string maskedLine = DevConsoleInternal::makeMaskedLine( findVariables(), trimmed );
         if ( _listHistory.empty() || _listHistory.back() != maskedLine )
             _listHistory.push_back( maskedLine );
         if ( _listHistory.size() > kMaxHistoryCount )
@@ -328,7 +328,7 @@ namespace sw
         const size_t                                    tokenCount = listToken.size() + ( bAppend ? 1 : 0 );
 
         const string_view      partial      = bAppend ? string_view{} : string_view{ listToken.back() };
-        GlobalVariableManager* pVariables   = getVariables();
+        GlobalVariableManager* pVariables   = findVariables();
         const auto             addVariables = [pVariables, &partial, &outListCandidate]()
         {
             if ( pVariables == nullptr )
@@ -405,7 +405,7 @@ namespace sw
 
     string DevConsole::makeMaskedLine( string_view line ) const
     {
-        return DevConsoleInternal::makeMaskedLine( getVariables(), line );
+        return DevConsoleInternal::makeMaskedLine( findVariables(), line );
     }
 
     bool DevConsole::moveHistoryBack( string& outLine )

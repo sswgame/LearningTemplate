@@ -278,7 +278,7 @@ namespace sw
         /** @brief 입력 단계가 이벤트를 넣는 가상 입력 원천입니다. 다른 모듈의 입력 단계(액션 단계)도 준비 함수에서 씁니다. */
         VirtualInputScript& getInputScript() override { return _inputScript; }
         /** @brief 시나리오를 돌리는 입력 관리자입니다(시작 프레임부터, 그 전에는 nullptr). 액션 단계가 입력 맵의 바인딩을 읽습니다. */
-        InputSubsystem* getInputManager() const override { return _pInputManager; }
+        InputSubsystem* findInputManager() const override { return _pInputManager; }
 
         /**
          * @brief 시나리오를 판정 @p runResult 로 바로 끝냅니다. 이미 끝났으면 무시합니다.

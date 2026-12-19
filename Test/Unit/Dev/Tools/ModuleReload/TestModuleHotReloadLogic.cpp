@@ -263,7 +263,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, CancelBeforePublishEndsTheBuild )
     const expected<int32> waited = slot.waitAndRelease();
     SW_REQUIRE_TRUE( waited.has_value() );
     SW_EXPECT_TRUE( *waited != 0 );
-    SW_EXPECT_NULL( slot.getProcess() );
+    SW_EXPECT_NULL( slot.findProcess() );
 }
 
 /**
@@ -276,7 +276,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, TerminateReachesAWaitingBuild )
     slot.publish( BuildProcessSlotTestUtil::launchLongChild(), StopToken{} );
     expected<int32> waited = sw::unexpected( Error{ ErrorKind::NotFound, "not waited" } );
     sw::thread      waiter( ThreadTestAccess::getKey(), "TestWorker", [&slot, &waited]()
-    { waited = slot.waitAndRelease(); } );
+         { waited = slot.waitAndRelease(); } );
     slot.terminate();
     waiter.join();
     SW_REQUIRE_TRUE( waited.has_value() );

@@ -3929,7 +3929,7 @@
     "LiveReloadManagerInternal": "ModuleHotReloadManagerInternal — LiveReloadManager → ModuleHotReloadManager 를 따른다",
     "pLiveReloadManager": "pModuleHotReloadManager — LiveReloadManager → ModuleHotReloadManager 를 따른다",
     "_pLiveReloadManager": "_pModuleHotReloadManager — LiveReloadManager → ModuleHotReloadManager 를 따른다",
-    "getLiveReloadManager": "ModuleHotReloadController::getModuleHotReloadManager — 적재기 DynamicGameModuleLoader 가 매니저를 직접 쥔다",
+    "getLiveReloadManager": "ModuleHotReloadController::findModuleHotReloadManager — 적재기 DynamicGameModuleLoader 가 매니저를 직접 쥔다",
     "_liveReloadManager": "_moduleHotReloadManager — LiveReloadManager → ModuleHotReloadManager 를 따른다",
     "_loadedSourceStamp": "_loadedSourceStat — 로드한 원본의 FileStat 칸",
     "LiveReloadLogicTest": "ModuleHotReloadLogicTest — LiveReloadManager → ModuleHotReloadManager 를 따른다",
@@ -8587,6 +8587,9 @@
     "NetSessionCommandsInternal": "NetSessionDevCommandsInternal — TU 전용 도우미 구조체는 TU 이름을 딴다(CppStyle Internal 규칙)",
     "AssetLoadProfilerInternal": "AssetLoadProfilerSubsystemInternal — TU 전용 도우미 구조체는 TU 이름을 딴다(CppStyle Internal 규칙)",
     "GeneratedFilesInternal": "GeneratedFileUtilInternal — TU 전용 도우미 구조체는 TU 이름을 딴다(CppStyle Internal 규칙)",
+    "getDevLayer": "findDevLayer — 없을 수 있는 조회는 find(NamingCpp 조회 줄) — 배포는 늘 nullptr 이고 부르는 곳이 모두 nullptr 를 본다",
+    "getVariables": "findVariables — 없을 수 있는 조회는 find(NamingCpp 조회 줄) — 넘긴 표가 없으면 엔진 서비스를 찾아 없으면 nullptr",
+    "getModuleHotReloadManager": "findModuleHotReloadManager — 없을 수 있는 조회는 find(NamingCpp 조회 줄) — 씬 뒤 훅이 매니저를 내리면 nullptr 이고 부르는 곳이 모두 본다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

@@ -35,7 +35,7 @@ namespace sw
             static const ModuleHotReloadController* findController()
             {
                 const ModuleHotReloadController* pController = engine::findSubsystem<ModuleHotReloadController>();
-                const bool                       bLive       = pController != nullptr && pController->getModuleHotReloadManager() != nullptr;
+                const bool                       bLive       = pController != nullptr && pController->findModuleHotReloadManager() != nullptr;
                 return bLive ? pController : nullptr;
             }
 
@@ -43,7 +43,7 @@ namespace sw
             static const ModuleHotReloadManager* findManager()
             {
                 const ModuleHotReloadController* pController = findController();
-                return pController != nullptr ? pController->getModuleHotReloadManager() : nullptr;
+                return pController != nullptr ? pController->findModuleHotReloadManager() : nullptr;
             }
 
             /** @brief `module.reload <모듈>` — 그 모듈과 그것에 의존하는 모듈의 리로드를 예약합니다(리로드는 이후 프레임에서 끝납니다. 끝은 `Module.ReloadPending` 으로 봅니다). */
@@ -233,7 +233,7 @@ namespace sw
             _pState->_moduleHotReloadManager->update();
     }
 
-    ModuleHotReloadManager* ModuleHotReloadController::getModuleHotReloadManager() const
+    ModuleHotReloadManager* ModuleHotReloadController::findModuleHotReloadManager() const
     {
         return _pState->_moduleHotReloadManager.get();
     }
