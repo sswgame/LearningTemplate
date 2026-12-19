@@ -30,6 +30,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/ISceneRenderBinding.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneCellSplitter.h"
@@ -711,7 +712,11 @@ namespace sw
     void SceneSubsystem::updateTransitions()
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        updateScenePreload();
+        // 하위 구간은 `GT.Scene.transitions` 의 평균(미리 읽기 · 나눈 등록)과 봉우리(씬 교체)를 갈라 보게 한다.
+        {
+            SW_PROFILE_SCOPE( "GT.Scene.transitions.preload" );
+            updateScenePreload();
+        }
         if ( _chunkWaitPath.empty() == false )
         {
             updateChunkWait();
@@ -719,7 +724,12 @@ namespace sw
         }
         if ( _asyncLoad == nullptr || _asyncLoad->_bReady.load( std::memory_order_acquire ) == false )
             return;
-        if ( processPendingSceneRegistration() == false )
+        bool bRegistrationDone = false;
+        {
+            SW_PROFILE_SCOPE( "GT.Scene.transitions.register" );
+            bRegistrationDone = processPendingSceneRegistration();
+        }
+        if ( bRegistrationDone == false )
             return; // 남은 등록은 다음 프레임에 — 그동안 로드는 진행 중으로 보인다(`isTransitioning`)
 
         unique_ptr<Scene> pendingScene;
@@ -785,6 +795,7 @@ namespace sw
         }
 
         // 렌더 스레드만 비운다 — 새 씬이 기본 자원을 표에 올리는 동안 기록하지 않게 한다. 이전 씬의 자원은 `releaseHandle` 과 해제 큐가 GPU 뒤로 미루므로 GPU 를 기다리지 않는다.
+        SW_PROFILE_SCOPE( "GT.Scene.transitions.apply" );
         if ( _pRenderBinding != nullptr )
             _pRenderBinding->flushRenderThread();
 
