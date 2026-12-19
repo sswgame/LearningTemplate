@@ -21,9 +21,7 @@ foreach(manifest IN LISTS load_bot_manifest_list)
 	string(REGEX REPLACE "\\.module\\.json$" "" kit "${manifest_name}")
 	list(APPEND load_bot_kit "${kit}")
 endforeach()
-# 서버 키트의 공통 기반(서버 전용 코어)을 맨 앞에 둔다 — 의존 목록(`SW_LOADBOT_DEPENDENCIES`)이 서버 키트보다 먼저 적는다.
-list(REMOVE_ITEM load_bot_kit Game_Server_OnlineCore)
-list(PREPEND load_bot_kit Game_Server_OnlineCore)
+# 목록 순서는 뜻이 없다 — 올리는 순서는 모듈 카탈로그가 매니페스트 의존으로 위상 정렬한다(`ModuleCatalog::addProgramModule` · `sortLoadOrder`).
 foreach(kit IN LISTS load_bot_kit)
 	if(NOT TARGET ${kit})
 		message(STATUS "[OnlineLoadBot] ${kit} is not built in this configuration - skipping the load bot.")
