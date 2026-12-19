@@ -668,7 +668,7 @@ namespace sw
         for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
-            upload._listRegion.push_back( RHIBufferCopyRegion{ cursor, region._destinationOffset, region._sizeBytes } );
+            RHIBufferCopyRegion::append( upload._listRegion, RHIBufferCopyRegion{ cursor, region._destinationOffset, region._sizeBytes } ); // 원본은 모은 바이트라 늘 이어지고, 목적이 이어지면 한 조각이다
             cursor += region._sizeBytes;
         }
         ScopedLock<mutex> lock{ _queuedUploadMutex };

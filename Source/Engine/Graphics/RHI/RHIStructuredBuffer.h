@@ -79,15 +79,11 @@ namespace sw
         [[nodiscard]] RHISubmitResult upload( const RHIUploadPhase& phase, const void* pData, uint32 byteSize, uint32 byteOffset = 0 ) const;
         /** @brief 여러 조각을 한 번의 호출로 업로드합니다(`IRHIDevice::updateBufferRegions`). 조각의 `_sourceOffset` 은 @p pBaseSource 기준이고 @p sourceBytes 를 넘으면 거절한다. 결과는 `upload` 와 같다. */
         [[nodiscard]] RHISubmitResult uploadRegions( const RHIUploadPhase& phase, const void* pBaseSource, uint64 sourceBytes, const vector<RHIBufferCopyRegion>& listRegion ) const;
-        /** @brief 조각들의 바이트 합입니다(업로드 바이트 계측). */
-        [[nodiscard]] static uint32 sumRegionBytes( const vector<RHIBufferCopyRegion>& listRegion );
-        /** @brief @p region 을 @p inoutListRegion 끝에 붙입니다. 마지막 조각의 원본 · 목적 끝에 둘 다 바로 이어지면 새 조각을 두지 않고 마지막 조각을 늘린다(조각마다 백엔드가 복사 명령을 하나 더 낸다). */
-        static void appendRegion( vector<RHIBufferCopyRegion>& inoutListRegion, const RHIBufferCopyRegion& region );
 
         /**
          * @brief 지난번에 올린 원소 배열과 이번 배열을 원소 단위로 견주어 바뀐 구간만 조각으로 냅니다(인스턴스 버퍼의 바뀐 구간 업로드와 같은 일을 라이트 · 프로브도 한다).
          * @details 두 배열은 같은 원소 크기 @p stride 이고 같은 자리가 같은 버퍼 칸이다. 이번이 더 길면 늘어난 꼬리는 모두 바뀐 것이다. 사이가 @p mergeGapElements 원소 이하인
-         *          두 구간은 하나로 붙인다(조각마다 백엔드가 복사 명령을 하나 더 낸다). 원본과 목적 오프셋은 같다(이번 배열이 원본 블롭이다).
+         *          두 구간은 하나로 붙인다(`RHIBufferCopyRegion::append` 의 간격 합치기). 원본과 목적 오프셋은 같다(이번 배열이 원본 블롭이다).
          * @param outListRegion 앞 내용은 지운다. 바뀐 것이 없으면 빈다.
          */
         static void collectChangedRegions( const void* pPrevious, uint32 previousCount, const void* pCurrent, uint32 currentCount, uint32 stride, uint32 mergeGapElements,
