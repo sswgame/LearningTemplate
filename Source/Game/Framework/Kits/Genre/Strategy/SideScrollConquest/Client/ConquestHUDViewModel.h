@@ -29,7 +29,7 @@ namespace sw
         ConquestHUDViewModel();
         ~ConquestHUDViewModel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 내 거점 수입니다. */
         void setTerritory( int32 territory );

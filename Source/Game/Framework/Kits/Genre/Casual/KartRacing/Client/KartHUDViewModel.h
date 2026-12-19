@@ -27,7 +27,7 @@ namespace sw
         KartHUDViewModel();
         ~KartHUDViewModel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 지금 순위입니다(1 부터). */
         void setPlace( int32 place );

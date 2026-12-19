@@ -13,11 +13,6 @@ namespace sw
 
     BattleRoyaleHUDViewModel::~BattleRoyaleHUDViewModel() = default;
 
-    const TypeInfo* BattleRoyaleHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void BattleRoyaleHUDViewModel::setHealth( float32 ratio )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _healthRatio, MathUtil::clamp( ratio, 0.0f, 1.0f ) );

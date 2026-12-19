@@ -29,7 +29,7 @@ namespace sw
         MetroidvaniaHUDViewModel();
         ~MetroidvaniaHUDViewModel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 체력 · 스태미나 비율(0..1)과 남은 물약입니다. */
         void setVitals( float32 healthRatio, float32 staminaRatio, int32 flaskCount );

@@ -14,11 +14,6 @@ namespace sw
 
     SettingsConfirmViewModel::~SettingsConfirmViewModel() = default;
 
-    const TypeInfo* SettingsConfirmViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void SettingsConfirmViewModel::setSecondsLeft( float32 secondsLeft )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _secondsLeft, secondsLeft );

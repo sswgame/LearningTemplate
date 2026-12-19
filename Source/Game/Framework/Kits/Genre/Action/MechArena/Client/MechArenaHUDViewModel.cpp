@@ -13,11 +13,6 @@ namespace sw
 
     MechArenaHUDViewModel::~MechArenaHUDViewModel() = default;
 
-    const TypeInfo* MechArenaHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void MechArenaHUDViewModel::setPilot( float32 healthRatio, float32 boostRatio, int32 ammo )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _healthRatio, MathUtil::clamp( healthRatio, 0.0f, 1.0f ) );

@@ -37,7 +37,7 @@ namespace sw
         ImageWidget();
         ~ImageWidget() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 이미지를 바꿉니다(크기가 따라 바뀔 수 있어 kLayout 입니다). nullptr 이면 단색 상자입니다. */
         void                               setImage( shared_ptr<const Texture2D> image );

@@ -13,11 +13,6 @@ namespace sw
 
     LoadingScreenViewModel::~LoadingScreenViewModel() = default;
 
-    const TypeInfo* LoadingScreenViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void LoadingScreenViewModel::setProgress( optional<float32> progress )
     {
         if ( progress.has_value() )

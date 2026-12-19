@@ -13,11 +13,6 @@ namespace sw
 
     AsymmetricHorrorHUDViewModel::~AsymmetricHorrorHUDViewModel() = default;
 
-    const TypeInfo* AsymmetricHorrorHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void AsymmetricHorrorHUDViewModel::setRemainingGenerators( int32 value )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _remainingGenerators, value );

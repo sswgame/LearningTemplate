@@ -25,11 +25,6 @@ namespace sw
 
     ListViewWidget::~ListViewWidget() = default;
 
-    const TypeInfo* ListViewWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void ListViewWidget::synchronizeProperties()
     {
         PanelWidget::synchronizeProperties();

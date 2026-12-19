@@ -32,7 +32,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
         /** @brief 서버를 골랐을 때 불립니다. 화면은 곧 닫힌다. */
         using ServerPickedDelegate = Delegate<void( const ServerListEntry& server )>;
 

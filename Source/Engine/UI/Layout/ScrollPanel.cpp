@@ -42,11 +42,6 @@ namespace sw
 
     ScrollPanel::~ScrollPanel() = default;
 
-    const TypeInfo* ScrollPanel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void ScrollPanel::setScrollAxes( bool bHorizontal, bool bVertical )
     {
         if ( _bScrollHorizontal == bHorizontal && _bScrollVertical == bVertical )

@@ -23,7 +23,7 @@ namespace sw
         ActionCombatRoomHUDViewModel();
         ~ActionCombatRoomHUDViewModel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 문이 잠겼다는 표시를 보이거나 숨깁니다. */
         void setGateLockedShown( bool bShown );

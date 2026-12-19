@@ -29,7 +29,7 @@ namespace sw
         WrapPanel();
         ~WrapPanel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         UIOrientation getOrientation() const { return _orientation; }
         /** @brief 흐름 방향을 바꿉니다(가로면 줄이 아래로 쌓인다). kLayout. */

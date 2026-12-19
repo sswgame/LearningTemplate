@@ -13,11 +13,6 @@ namespace sw
 
     MetroidvaniaHUDViewModel::~MetroidvaniaHUDViewModel() = default;
 
-    const TypeInfo* MetroidvaniaHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void MetroidvaniaHUDViewModel::setVitals( float32 healthRatio, float32 staminaRatio, int32 flaskCount )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _healthRatio, MathUtil::clamp( healthRatio, 0.0f, 1.0f ) );

@@ -72,11 +72,6 @@ namespace sw
 
     TextWidget::~TextWidget() = default;
 
-    const TypeInfo* TextWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void TextWidget::setText( string_view text )
     {
         if ( _text == text )

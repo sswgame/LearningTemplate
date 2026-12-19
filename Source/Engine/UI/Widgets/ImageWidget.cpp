@@ -17,11 +17,6 @@ namespace sw
 
     ImageWidget::~ImageWidget() = default;
 
-    const TypeInfo* ImageWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void ImageWidget::setImage( shared_ptr<const Texture2D> image )
     {
         if ( _image == image )

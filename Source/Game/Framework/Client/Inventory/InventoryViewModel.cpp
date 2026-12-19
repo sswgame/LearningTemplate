@@ -10,9 +10,4 @@ namespace sw
     }
 
     InventoryViewModel::~InventoryViewModel() = default;
-
-    const TypeInfo* InventoryViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
 } // namespace sw

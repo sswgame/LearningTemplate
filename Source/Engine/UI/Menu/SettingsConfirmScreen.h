@@ -26,8 +26,8 @@ namespace sw
         SettingsConfirmViewModel();
         ~SettingsConfirmViewModel() override;
 
-        const TypeInfo* getTypeInfo() const override;
-        void            setSecondsLeft( float32 secondsLeft );
+        REFLECT_TYPE_INFO_OVERRIDE();
+        void setSecondsLeft( float32 secondsLeft );
 
     private:
         PROPERTY( DisplayName = "Seconds Left", Units = s )

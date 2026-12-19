@@ -27,7 +27,7 @@ namespace sw
         SurvivalHorrorHUDViewModel();
         ~SurvivalHorrorHUDViewModel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 가방에 든 물건 수입니다. */
         void setItems( int32 value );

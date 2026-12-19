@@ -40,7 +40,7 @@ namespace sw
         static constexpr const utf8* kPickCommand  = "Pick";
         static constexpr const utf8* kCloseCommand = "Close";
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         ShopScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~ShopScreen() override;

@@ -27,9 +27,9 @@ namespace sw
         QuantityDialogViewModel();
         ~QuantityDialogViewModel() override;
 
-        const TypeInfo* getTypeInfo() const override;
-        void            setTitle( const string& title );
-        void            setCount( int32 count );
+        REFLECT_TYPE_INFO_OVERRIDE();
+        void setTitle( const string& title );
+        void setCount( int32 count );
 
     private:
         PROPERTY( DisplayName = "Title" )

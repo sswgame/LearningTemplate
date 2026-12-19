@@ -13,11 +13,6 @@ namespace sw
 
     RhythmHUDViewModel::~RhythmHUDViewModel() = default;
 
-    const TypeInfo* RhythmHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void RhythmHUDViewModel::setScore( int32 score )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _score, score );

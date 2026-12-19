@@ -29,7 +29,7 @@ namespace sw
         CardBattleHUDViewModel();
         ~CardBattleHUDViewModel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 내 체력입니다. */
         void setPlayerHP( int32 playerHP );

@@ -13,11 +13,6 @@ namespace sw
 
     GhostHuntHUDViewModel::~GhostHuntHUDViewModel() = default;
 
-    const TypeInfo* GhostHuntHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void GhostHuntHUDViewModel::setDarkRooms( int32 value )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _darkRooms, value );

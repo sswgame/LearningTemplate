@@ -30,7 +30,7 @@ namespace sw
         BoxPanel();
         ~BoxPanel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         UIOrientation getOrientation() const { return _orientation; }
         /** @brief 주축 방향을 바꿉니다. 바뀌면 kLayout. */

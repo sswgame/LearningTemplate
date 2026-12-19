@@ -28,7 +28,7 @@ namespace sw
         BorderPanel();
         ~BorderPanel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 배경 브러시를 바꿉니다. kPaint. */
         void           setBackground( const UIBrush& brush );

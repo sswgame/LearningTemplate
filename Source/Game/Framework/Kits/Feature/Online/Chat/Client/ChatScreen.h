@@ -31,7 +31,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo*         getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
         static constexpr size_t kVisibleLines = 15; ///< 화면에 보이는 줄 수의 상한이다
 
         ChatScreen( const UIScreenDef& desc, unique_ptr<Widget> root );

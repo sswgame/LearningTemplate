@@ -17,11 +17,6 @@ namespace sw
 
     BorderPanel::~BorderPanel() = default;
 
-    const TypeInfo* BorderPanel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void BorderPanel::setBackground( const UIBrush& brush )
     {
         _background = brush;

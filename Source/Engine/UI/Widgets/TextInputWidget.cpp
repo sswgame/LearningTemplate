@@ -122,11 +122,6 @@ namespace sw
 
     TextInputWidget::~TextInputWidget() = default;
 
-    const TypeInfo* TextInputWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void TextInputWidget::setText( string_view text )
     {
         if ( _text == text )

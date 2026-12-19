@@ -13,11 +13,6 @@ namespace sw
 
     WesternHUDViewModel::~WesternHUDViewModel() = default;
 
-    const TypeInfo* WesternHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void WesternHUDViewModel::setRideStatus( string_view rideStatus )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _rideStatus, string( rideStatus ) );

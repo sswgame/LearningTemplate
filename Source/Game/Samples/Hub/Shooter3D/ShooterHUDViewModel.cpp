@@ -13,11 +13,6 @@ namespace sw
 
     ShooterHUDViewModel::~ShooterHUDViewModel() = default;
 
-    const TypeInfo* ShooterHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void ShooterHUDViewModel::setHealth( float32 health, float32 ratio )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _health, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( MathUtil::max( 0.0f, health ) ) ) );

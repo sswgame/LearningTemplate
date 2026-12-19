@@ -40,7 +40,7 @@ namespace sw
         ListViewWidget();
         ~ListViewWidget() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
         /** @brief 줄 높이의 하한을 지킵니다. */
         void synchronizeProperties() override;
 

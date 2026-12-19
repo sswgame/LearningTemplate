@@ -44,7 +44,7 @@ namespace sw
         TextInputWidget();
         ~TextInputWidget() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
         /** @brief 커서를 글 안으로 제한하고 보이는 글(글 · 힌트)과 색을 맞춥니다. */
         void synchronizeProperties() override;
 

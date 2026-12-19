@@ -271,7 +271,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
         ApplyEffectsAbility() = default;
 
         void activateAbility( const AbilityEventData* pTriggerEvent ) override;

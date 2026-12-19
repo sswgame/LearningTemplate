@@ -13,11 +13,6 @@ namespace sw
 
     SurvivalHorrorHUDViewModel::~SurvivalHorrorHUDViewModel() = default;
 
-    const TypeInfo* SurvivalHorrorHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void SurvivalHorrorHUDViewModel::setItems( int32 value )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _items, value );

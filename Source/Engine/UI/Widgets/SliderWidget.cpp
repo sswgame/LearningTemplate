@@ -51,11 +51,6 @@ namespace sw
 
     SliderWidget::~SliderWidget() = default;
 
-    const TypeInfo* SliderWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void SliderWidget::setRange( float32 minValue, float32 maxValue, float32 step )
     {
         // NaN · 무한대 범위는 값 자르기 · 비율 계산을 NaN 으로 만든다. 부른 쪽 결함이라 단언하고 범위를 그대로 둔다.
@@ -222,11 +217,6 @@ namespace sw
     }
 
     ProgressBarWidget::~ProgressBarWidget() = default;
-
-    const TypeInfo* ProgressBarWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
 
     void ProgressBarWidget::setPercent( float32 percent )
     {

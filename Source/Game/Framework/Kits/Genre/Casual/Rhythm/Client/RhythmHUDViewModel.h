@@ -27,7 +27,7 @@ namespace sw
         RhythmHUDViewModel();
         ~RhythmHUDViewModel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 점수입니다. */
         void setScore( int32 score );

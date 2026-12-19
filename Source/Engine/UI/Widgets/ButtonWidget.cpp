@@ -24,11 +24,6 @@ namespace sw
 
     ButtonWidget::~ButtonWidget() = default;
 
-    const TypeInfo* ButtonWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void ButtonWidget::setStateBrushes( const UIBrush& hovered, const UIBrush& pressed, const UIBrush& disabled )
     {
         _hoveredBrush  = hovered;

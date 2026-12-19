@@ -29,7 +29,7 @@ namespace sw
         PartyHUDViewModel();
         ~PartyHUDViewModel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 지금 라운드입니다(1 부터). */
         void setRound( int32 round );

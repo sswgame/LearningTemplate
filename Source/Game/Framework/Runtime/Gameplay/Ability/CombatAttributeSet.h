@@ -59,7 +59,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        const TypeInfo* getTypeInfo() const override { return StaticType(); }
+        REFLECT_TYPE_INFO_OVERRIDE();
         CombatAttributeSet();
 
         /** @brief 체력이 0 에 닿을 때 붙는 태그("State.Dead")입니다. */

@@ -43,7 +43,7 @@ namespace sw
         TextWidget();
         ~TextWidget() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /**
          * @brief 텍스트를 바꿉니다. 현지화 키 · 인자가 있는 현지화 메시지(`SW_LOCALIZED_MESSAGE( … ).str()`)이거나 텍스트 그대로여야 합니다(`Menu.Pause.Title`, `Paused`). 바뀌면 kLayout 입니다.

@@ -11,11 +11,6 @@ namespace sw
 
     KartHUDViewModel::~KartHUDViewModel() = default;
 
-    const TypeInfo* KartHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void KartHUDViewModel::setPlace( int32 place )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _place, place );

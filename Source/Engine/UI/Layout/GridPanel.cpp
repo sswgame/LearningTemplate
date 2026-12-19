@@ -213,11 +213,6 @@ namespace sw
 
     GridPanel::~GridPanel() = default;
 
-    const TypeInfo* GridPanel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void GridPanel::setColumns( const vector<UIGridTrack>& listColumn )
     {
         _listColumn = listColumn;

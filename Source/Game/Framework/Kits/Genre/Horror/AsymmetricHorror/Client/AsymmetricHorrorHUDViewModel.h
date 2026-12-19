@@ -27,7 +27,7 @@ namespace sw
         AsymmetricHorrorHUDViewModel();
         ~AsymmetricHorrorHUDViewModel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 전원까지 남은 발전기 수입니다. */
         void setRemainingGenerators( int32 value );

@@ -16,11 +16,6 @@ namespace sw
 
     ConfirmDialogViewModel::~ConfirmDialogViewModel() = default;
 
-    const TypeInfo* ConfirmDialogViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void ConfirmDialogViewModel::apply( const ConfirmDialogDesc& desc )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _title, desc._title );

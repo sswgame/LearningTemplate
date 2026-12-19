@@ -13,11 +13,6 @@ namespace sw
 
     OverlayPanel::~OverlayPanel() = default;
 
-    const TypeInfo* OverlayPanel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     float2 OverlayPanel::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
     {
         return UILayoutPass::measureOverlayChildren( *this, context, availableSize );

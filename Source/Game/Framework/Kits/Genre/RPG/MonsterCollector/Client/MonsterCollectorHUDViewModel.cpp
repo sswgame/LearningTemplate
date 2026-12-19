@@ -11,11 +11,6 @@ namespace sw
 
     MonsterCollectorHUDViewModel::~MonsterCollectorHUDViewModel() = default;
 
-    const TypeInfo* MonsterCollectorHUDViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void MonsterCollectorHUDViewModel::setPhase( MonsterCollectorPhase phase, MatchResult result, bool bAwaitingSwitch )
     {
         const bool bOngoing = result == MatchResult::Ongoing;

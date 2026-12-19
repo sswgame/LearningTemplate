@@ -68,7 +68,7 @@ namespace sw
         ScrollPanel();
         ~ScrollPanel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 스크롤 축을 정합니다(기본은 세로만). kLayout 입니다. */
         void setScrollAxes( bool bHorizontal, bool bVertical );

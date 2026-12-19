@@ -48,8 +48,8 @@ namespace sw
         ConfirmDialogViewModel();
         ~ConfirmDialogViewModel() override;
 
-        const TypeInfo* getTypeInfo() const override;
-        void            apply( const ConfirmDialogDesc& desc );
+        REFLECT_TYPE_INFO_OVERRIDE();
+        void apply( const ConfirmDialogDesc& desc );
 
     private:
         PROPERTY( DisplayName = "Title" )

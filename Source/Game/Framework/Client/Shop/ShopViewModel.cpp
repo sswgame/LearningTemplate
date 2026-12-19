@@ -10,9 +10,4 @@ namespace sw
     }
 
     ShopViewModel::~ShopViewModel() = default;
-
-    const TypeInfo* ShopViewModel::getTypeInfo() const
-    {
-        return StaticType();
-    }
 } // namespace sw

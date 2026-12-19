@@ -15,11 +15,6 @@ namespace sw
 
     SafeZonePanel::~SafeZonePanel() = default;
 
-    const TypeInfo* SafeZonePanel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     float2 SafeZonePanel::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
     {
         return UILayoutPass::measureOverlayChildren( *this, context, availableSize );

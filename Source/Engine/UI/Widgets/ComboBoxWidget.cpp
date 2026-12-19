@@ -113,11 +113,6 @@ namespace sw
 
     ComboBoxWidget::~ComboBoxWidget() = default;
 
-    const TypeInfo* ComboBoxWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     UIScreenHandle ComboBoxWidget::getPopupScreen() const
     {
         const UISubsystem* const pUI    = findUISubsystem();

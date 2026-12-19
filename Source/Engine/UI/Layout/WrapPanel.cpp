@@ -40,11 +40,6 @@ namespace sw
 
     WrapPanel::~WrapPanel() = default;
 
-    const TypeInfo* WrapPanel::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void WrapPanel::setOrientation( UIOrientation orientation )
     {
         if ( _orientation == orientation )

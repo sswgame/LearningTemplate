@@ -28,7 +28,7 @@ namespace sw
         ScavengerHUDViewModel();
         ~ScavengerHUDViewModel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         /** @brief 이번 주기에 더 팔아야 할 값입니다. */
         void setQuotaLeft( int32 value );

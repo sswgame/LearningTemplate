@@ -39,11 +39,6 @@ namespace sw
 
     CheckBoxWidget::~CheckBoxWidget() = default;
 
-    const TypeInfo* CheckBoxWidget::getTypeInfo() const
-    {
-        return StaticType();
-    }
-
     void CheckBoxWidget::setChecked( bool bChecked )
     {
         if ( _bChecked == bChecked )

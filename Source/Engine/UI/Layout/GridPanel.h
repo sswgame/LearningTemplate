@@ -62,7 +62,7 @@ namespace sw
         GridPanel();
         ~GridPanel() override;
 
-        const TypeInfo* getTypeInfo() const override;
+        REFLECT_TYPE_INFO_OVERRIDE();
 
         const vector<UIGridTrack>& getColumns() const { return _listColumn; }
         /** @brief 열 트랙을 바꿉니다. kLayout 입니다. */
