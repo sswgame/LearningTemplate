@@ -47,4 +47,33 @@ SW_TEST_CASE( ObjectStateHierarchyTest, ReloadingTheParentKeepsTheChildLocal )
     SW_EXPECT_TRUE( pChildScene->getWorldPosition() == float3( 0.0f, 0.5f, 0.0f ) );
 }
 
+/**
+ * @brief [ObjectStateHierarchyTest] 그릇 하나에 오브젝트 둘의 정체를 차례로 뜨면 뒤 오브젝트의 것만 남고 용량은 그대로다
+ * @details 스냅샷이 오브젝트를 돌며 그릇 하나를 다시 쓴다(`GameStateSnapshot::serializeSceneObjects`). 앞 오브젝트의 컴포넌트가 남으면 복원이 남의 컴포넌트 id 를 돌려준다.
+ */
+SW_TEST_CASE( ObjectStateHierarchyTest, RefilledIdentityHoldsOnlyTheLastObject )
+{
+    GameObjectManager manager;
+    GameObject*       pFirst  = manager.createGameObject( hashed_string( "First" ) );
+    GameObject*       pSecond = manager.createGameObject( hashed_string( "Second" ) );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    const SceneComponent* pFirstScene = pFirst->addComponent<SceneComponent>();
+    SW_REQUIRE_NOT_NULL( pFirstScene );
+
+    ObjectIdentity identity;
+    ObjectStateSerializer::captureIdentity( pFirst, identity );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, identity._listComponent.size() );
+    SW_EXPECT_EQUAL( pFirstScene->getComponentID(), identity._listComponent[0]._componentID );
+    const ObjectIdentity returned = ObjectStateSerializer::captureIdentity( pFirst );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, returned._listComponent.size() );
+    SW_EXPECT_EQUAL( identity._listComponent[0]._stableKey, returned._listComponent[0]._stableKey );
+    const size_t capacity = identity._listComponent.capacity();
+
+    ObjectStateSerializer::captureIdentity( pSecond, identity ); // 컴포넌트가 없는 오브젝트 — 앞 오브젝트의 칸이 남으면 진다
+    SW_EXPECT_EQUAL( pSecond->getObjectID(), identity._objectID );
+    SW_EXPECT_TRUE( identity._listComponent.empty() );
+    SW_EXPECT_EQUAL( capacity, identity._listComponent.capacity() );
+}
+
 SW_TEST_FILE_END()

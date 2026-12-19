@@ -696,9 +696,11 @@ namespace sw
         ByteWriter writer{ outBytes };
         writer.writeUint32( static_cast<uint32>( listValidObject.size() ) );
 
+        ObjectIdentity identity; // 오브젝트마다 다시 채운다 — 컴포넌트 목록을 오브젝트마다 새로 잡지 않는다
         for ( GameObject* pSavedObject : listValidObject )
         {
-            ObjectStateSerializer::writeIdentity( ObjectStateSerializer::captureIdentity( pSavedObject ), outBytes );
+            ObjectStateSerializer::captureIdentity( pSavedObject, identity );
+            ObjectStateSerializer::writeIdentity( identity, outBytes );
             // 개수를 이미 앞에 적었으므로 하나라도 못 쓰면 개수와 본문이 어긋난다. 그래서 통째로 실패로 처리한다.
             if ( ObjectStateSerializer::save( pSavedObject, outBytes, ObjectSaveParams{ purpose } ) == false )
             {

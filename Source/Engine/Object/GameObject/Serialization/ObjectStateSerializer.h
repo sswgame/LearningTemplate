@@ -402,6 +402,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 오브젝트와 컴포넌트의 현재 ID 를 기록합니다. 삭제 대기 컴포넌트는 제외합니다. */
         static ObjectIdentity captureIdentity( const GameObject* pGameObject );
+        /** @brief `captureIdentity` 와 같되 @p outIdentity 를 비우고 다시 채웁니다. 목록 용량은 남아, 오브젝트를 돌며 그릇 하나를 다시 쓰는 쪽이 오브젝트마다 할당하지 않습니다. */
+        static void captureIdentity( const GameObject* pGameObject, ObjectIdentity& outIdentity );
 
         /** @brief ID 목록을 바이너리로 덧붙입니다(스냅샷 봉투에 싣는 용도). */
         static void writeIdentity( const ObjectIdentity& identity, vector<uint8>& outBuffer );
