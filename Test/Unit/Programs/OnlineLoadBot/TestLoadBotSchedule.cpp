@@ -113,7 +113,27 @@ SW_TEST_CASE( LoadBotScheduleTest, PickRequiresWeights )
     SW_REQUIRE_TRUE( pick.has_value() );
     SW_REQUIRE_EQUAL( size_t( 2 ), pick->_listStep[0]._listStep.size() );
     SW_EXPECT_EQUAL( 3, pick->_listStep[0]._listStep[0]._weight );
-    SW_EXPECT_EQUAL( int64( 2 ), pick->_listStep[0]._listStep[1]._amount );
+    SW_EXPECT_EQUAL( int64( 2 ), pick->_listStep[0]._listStep[1].getParams<LoadBotAssetParams>()._amount );
+}
+
+/** @brief [LoadBotScheduleTest] 단계는 동작의 칸 구조체를 그대로 든다 — 음수 시간 · `_maxWait` < `_minWait` · 표 밖 로그인 방식은 읽기 오류다 */
+SW_TEST_CASE( LoadBotScheduleTest, StepKeepsActionParams )
+{
+    constexpr string_view kHead = R"({ "_load": { "_clients": 1, "_rampUp": 0, "_duration": 1 }, "_pacing": "closed", "_executor": "per_vu_iterations", "_listStep": [ )";
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "wait", "_minWait": -1 } ] })" ) ).has_value() );
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "wait", "_minWait": 20, "_maxWait": 10 } ] })" ) ).has_value() );
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "wait_match", "_timeout": -1 } ] })" ) ).has_value() );
+    SW_EXPECT_FALSE( LoadBotScenario::loadFromDetachedText( string( kHead ).append( R"({ "_action": "login", "_mode": "token" } ] })" ) ).has_value() );
+    const expected<LoadBotScenario> scenario = LoadBotScenario::loadFromDetachedText(
+        string( kHead ).append( R"({ "_action": "wait", "_minWait": 10 }, { "_action": "chat_send", "_channel": "lobby", "_text": "hi" }, { "_action": "matchmaking_queue", "_mode": "duel" } ] })" ) );
+    SW_REQUIRE_TRUE( scenario.has_value() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), scenario->_listStep.size() );
+    const LoadBotWaitParams& wait = scenario->_listStep[0].getParams<LoadBotWaitParams>();
+    SW_EXPECT_TRUE( wait.getMaxWait() == Duration::fromMilliseconds( 10 ) );
+    const LoadBotChatSendParams& send = scenario->_listStep[1].getParams<LoadBotChatSendParams>();
+    SW_EXPECT_EQUAL( string( "lobby" ), send._channel );
+    SW_EXPECT_EQUAL( string( "hi" ), send._text );
+    SW_EXPECT_EQUAL( string( "duel" ), scenario->_listStep[2].getParams<LoadBotModeParams>()._mode ); // 로그인 방식 표는 `login` 에만 걸린다
 }
 
 /** @brief [LoadBotScheduleTest] 도착 시각표: 0 에 첫 도착, 그 뒤 1 / 속도마다 하나, 길이 안의 수(속도 × 길이)를 넘지 않는다 */

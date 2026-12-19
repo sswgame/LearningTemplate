@@ -348,14 +348,15 @@ namespace sw
         _pendingAction = step._action;
         if ( step._action == LoadBotAction::Wait )
         {
-            const int32 waitMs = _random.nextInt( static_cast<int32>( step._minDuration.toMilliseconds() ), static_cast<int32>( step._maxDuration.toMilliseconds() ) );
-            _waitUntil         = _schedule.addWait( Duration::fromMilliseconds( waitMs ), now ); // 열린 루프에서 이미 지났으면 다음 틱에 바로 보낸다
+            const LoadBotWaitParams& wait   = step.getParams<LoadBotWaitParams>();
+            const int32              waitMs = _random.nextInt( static_cast<int32>( wait._minWait.toMilliseconds() ), static_cast<int32>( wait.getMaxWait().toMilliseconds() ) );
+            _waitUntil                      = _schedule.addWait( Duration::fromMilliseconds( waitMs ), now ); // 열린 루프에서 이미 지났으면 다음 틱에 바로 보낸다
             advance();
             return;
         }
         if ( step._action == LoadBotAction::Repeat )
         {
-            _listFrame.push_back( Frame{ &step._listStep, 0, step._count, SW_FALSE } ); // 단계를 묶기만 한다 — 시각표를 건드리지 않는다
+            _listFrame.push_back( Frame{ &step._listStep, 0, step.getParams<LoadBotRepeatParams>()._count, SW_FALSE } ); // 단계를 묶기만 한다 — 시각표를 건드리지 않는다
             return;
         }
         if ( step._action == LoadBotAction::Pick )
@@ -369,7 +370,7 @@ namespace sw
             case LoadBotAction::WaitMatch:
             {
                 _awaitKind = AwaitKind::Match;
-                _waitUntil = now + step._minDuration;
+                _waitUntil = now + step.getParams<LoadBotTimeoutParams>()._timeout;
                 return;
             }
             case LoadBotAction::Disconnect:
@@ -460,7 +461,7 @@ namespace sw
     void LoadBot::startLogin( const LoadBotStep& step )
     {
         _awaitKind      = AwaitKind::Response;
-        _bPasswordLogin = step._text == LoadBotStep::kLoginModePassword ? SW_TRUE : SW_FALSE;
+        _bPasswordLogin = step.getParams<LoadBotModeParams>()._mode == LoadBotStep::kLoginModePassword ? SW_TRUE : SW_FALSE;
         if ( _bPasswordLogin == SW_TRUE )
         {
             _pendingAccountOperation = AccountMethodName::Register;                              // 처음이면 가입 — 이름이 있으면 그대로 로그인
@@ -491,8 +492,9 @@ namespace sw
             }
             case LoadBotAction::DirectoryAssign:
             {
+                const string&           kind = step.getParams<LoadBotKindParams>()._kind;
                 ServerAssignmentRequest request;
-                request._kind   = step._text.empty() ? string( LoadBotInternal::kDefaultKind ) : step._text;
+                request._kind   = kind.empty() ? string( LoadBotInternal::kDefaultKind ) : kind;
                 request._region = region;
                 callKit<ServerDirectoryMethod::AssignServer>( _directoryClient, request ); // NoServer · Maintenance 결과는 실패로 센다
                 return true;
@@ -500,57 +502,62 @@ namespace sw
             case LoadBotAction::ChatJoin:
             {
                 ChatChannelRequest request;
-                request._channelID = step._text;
+                request._channelID = step.getParams<LoadBotChannelParams>()._channel;
                 callKit<ChatMethod::Join>( _chatClient, request );
                 return true;
             }
             case LoadBotAction::ChatSend:
             {
-                ChatSendRequest request;
-                request._channelID = step._text;
-                request._text      = expandText( step._secondText );
+                const LoadBotChatSendParams& params = step.getParams<LoadBotChatSendParams>();
+                ChatSendRequest              request;
+                request._channelID = params._channel;
+                request._text      = expandText( params._text );
                 callKit<ChatMethod::Send>( _chatClient, request );
                 return true;
             }
             case LoadBotAction::ChatHistory:
             {
-                ChatHistoryRequest request;
-                request._channelID = step._text;
-                request._maxCount  = step._count;
+                const LoadBotChatHistoryParams& params = step.getParams<LoadBotChatHistoryParams>();
+                ChatHistoryRequest              request;
+                request._channelID = params._channel;
+                request._maxCount  = params._count;
                 callKit<ChatMethod::History>( _chatClient, request );
                 return true;
             }
             case LoadBotAction::SocialPresence:
             {
-                const optional<SocialPresenceStatus> status = LoadBotInternal::findStatus( step._text );
+                const LoadBotPresenceParams&         params = step.getParams<LoadBotPresenceParams>();
+                const optional<SocialPresenceStatus> status = LoadBotInternal::findStatus( params._status );
                 if ( status.has_value() == false )
                     return false;
                 SocialPresenceRequest request;
                 request._status = *status;
-                request._text   = step._secondText;
+                request._text   = params._activity;
                 callKit<SocialMethod::SetPresence>( _socialClient, request );
                 return true;
             }
             case LoadBotAction::LeaderboardTop:
             {
-                LeaderboardTopRequest request;
-                request._boardID = step._text;
-                request._count   = step._count;
+                const LoadBotBoardRangeParams& params = step.getParams<LoadBotBoardRangeParams>();
+                LeaderboardTopRequest          request;
+                request._boardID = params._board;
+                request._count   = params._count;
                 callKit<LeaderboardMethod::GetTop>( _leaderboardClient, request );
                 return true;
             }
             case LoadBotAction::LeaderboardAround:
             {
-                LeaderboardAroundRequest request;
-                request._boardID = step._text;
-                request._radius  = step._count;
+                const LoadBotBoardRangeParams& params = step.getParams<LoadBotBoardRangeParams>();
+                LeaderboardAroundRequest       request;
+                request._boardID = params._board;
+                request._radius  = params._count;
                 callKit<LeaderboardMethod::GetAround>( _leaderboardClient, request );
                 return true;
             }
             case LoadBotAction::MatchmakingQueue:
             {
                 MatchmakingModeRequest request;
-                request._modeID = step._text;
+                request._modeID = step.getParams<LoadBotModeParams>()._mode;
                 request._region = region;
                 callKit<MatchmakingMethod::QueueJoin>( _matchmakingClient, request );
                 return true;
@@ -573,7 +580,7 @@ namespace sw
             case LoadBotAction::EconomyPurchase:
             {
                 EconomyPurchaseRequest request;
-                request._offerID = step._text;
+                request._offerID = step.getParams<LoadBotOfferParams>()._offer;
                 request._count   = LoadBotInternal::kPurchaseCount;
                 callKit<EconomyMethod::Purchase>( _economyClient, request );
                 return true;
@@ -582,7 +589,7 @@ namespace sw
             {
                 EconomyRedeemRequest request;
                 request._storeName = string( LoadBotInternal::kFakeStoreName );
-                request._payload   = makeReceiptPayload( step._text );
+                request._payload   = makeReceiptPayload( step.getParams<LoadBotProductParams>()._product );
                 callKit<EconomyMethod::RedeemReceipt>( _economyClient, request );
                 return true;
             }
@@ -600,25 +607,28 @@ namespace sw
             }
             case LoadBotAction::GuildDeposit:
             {
-                GuildAssetRequest request;
-                request._assetID = LedgerAssetID::parseOrEmpty( step._text ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
-                request._amount  = step._amount;
+                const LoadBotAssetParams& params = step.getParams<LoadBotAssetParams>();
+                GuildAssetRequest         request;
+                request._assetID = LedgerAssetID::parseOrEmpty( params._asset ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
+                request._amount  = params._amount;
                 callKit<SocialMethod::GuildDeposit>( _socialClient, request );
                 return true;
             }
             case LoadBotAction::GuildWithdraw:
             {
-                GuildAssetRequest request;                                    // 맡긴 사람을 비우면 공용 창고(이전 가능 자산) — 길드장인 봇이 꺼낸다
-                request._assetID = LedgerAssetID::parseOrEmpty( step._text ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
-                request._amount  = step._amount;
+                const LoadBotAssetParams& params = step.getParams<LoadBotAssetParams>();
+                GuildAssetRequest         request;                               // 맡긴 사람을 비우면 공용 창고(이전 가능 자산) — 길드장인 봇이 꺼낸다
+                request._assetID = LedgerAssetID::parseOrEmpty( params._asset ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
+                request._amount  = params._amount;
                 callKit<SocialMethod::GuildWithdraw>( _socialClient, request );
                 return true;
             }
             case LoadBotAction::LeaderboardSubmit:
             {
-                LeaderboardSubmitRequest request;
-                request._boardID = step._text;
-                request._score   = step._amount;
+                const LoadBotBoardSubmitParams& params = step.getParams<LoadBotBoardSubmitParams>();
+                LeaderboardSubmitRequest        request;
+                request._boardID = params._board;
+                request._score   = params._amount;
                 callKit<LeaderboardMethod::SubmitScore>( _leaderboardClient, request );
                 return true;
             }
@@ -680,17 +690,18 @@ namespace sw
         _listTradeReply.clear();
         (void)_tradeClient.pollReplies( _listTradeReply ); // 지난 거래의 늦은 답(취소 등)을 버린다
         _listTradeLeg.clear();
+        const LoadBotTradeParams& params = step.getParams<LoadBotTradeParams>();
         if ( ( _botIndex & 1 ) == 0 )
         {
-            LedgerAssetAmount& leg = _listTradeLeg.emplace_back();              // 신청하는 쪽만 내놓는다 — 받는 쪽은 빈 제시로 잠근다
-            leg._assetID           = LedgerAssetID::parseOrEmpty( step._text ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
-            leg._amount            = step._amount;
+            LedgerAssetAmount& leg = _listTradeLeg.emplace_back();                 // 신청하는 쪽만 내놓는다 — 받는 쪽은 빈 제시로 잠근다
+            leg._assetID           = LedgerAssetID::parseOrEmpty( params._asset ); // 규칙 밖 글은 빈 id 로 보내 서버의 거절을 본다
+            leg._amount            = params._amount;
         }
         _tradeID           = 0;
         _bTradeCallPending = SW_FALSE;
         _bTradeInvited     = SW_FALSE;
         _awaitKind         = AwaitKind::Trade;
-        _waitUntil         = now + step._minDuration;
+        _waitUntil         = now + params._timeout;
     }
 
     void LoadBot::pollTrade( MonotonicNanoseconds now )
