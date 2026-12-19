@@ -137,7 +137,7 @@ namespace sw
     class PackReachGraph
     {
     public:
-        /** @param catalogKeys `CatalogKey<Tag>` 칸을 아는 참조 표입니다(`DataCatalogReferenceRules::loadFromAsset`). 그 칸 값은 `PackEntryCatalog::_catalogKeyTag` 가 같은 카탈로그의 항목을 부른다 */
+        /** @param catalogKeys `CatalogKey<Tag>` 칸을 아는 참조 표입니다(`DataCatalogReferenceRules::load`). 그 칸 값은 `PackEntryCatalog::_catalogKeyTag` 가 같은 카탈로그의 항목을 부른다 */
         PackReachGraph( const AssetReferenceFields& params, const DataCatalogReferenceRules& catalogKeys, const PackCookRules& rules, const PackReachFiles& files, const IPackReachSource& source );
         ~PackReachGraph();
 

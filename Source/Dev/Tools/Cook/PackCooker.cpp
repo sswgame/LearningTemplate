@@ -304,11 +304,12 @@ namespace sw
              */
             [[nodiscard]] static bool validateLayeredCatalogs( const PackCookParams& params, const PackDiskReachSource& files, const PackSelection& selection )
             {
-                DataCatalogReferenceRules references;
-                if ( references.loadFromAsset() == false )
+                const shared_ptr<const DataCatalogReferenceRules> pReferences = DataCatalogReferenceRules::load();
+                if ( pReferences == nullptr )
                     return false;
-                DataInheritanceDiskSource source{ params._contentRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
-                bool                      bValid = true;
+                const DataCatalogReferenceRules& references = *pReferences;
+                DataInheritanceDiskSource        source{ params._contentRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
+                bool                             bValid = true;
                 for ( const vector<string>& listRoot : selection._listGameLayerRoot )
                 {
                     unordered_map<string, vector<string>> mapTargetLayer; // 원본 id → 층 파일(아래 층이 먼저)
@@ -401,9 +402,10 @@ namespace sw
              */
             [[nodiscard]] static bool validateCatalogKeys( const PackCookParams& params, const PackSelection& selection, const vector<PackDomainCandidates>& listCandidates )
             {
-                DataCatalogReferenceRules references;
-                if ( references.loadFromAsset() == false )
+                const shared_ptr<const DataCatalogReferenceRules> pReferences = DataCatalogReferenceRules::load();
+                if ( pReferences == nullptr )
                     return false;
+                const DataCatalogReferenceRules& references = *pReferences;
                 if ( references.getFieldRows().empty() )
                     return true;
                 DataCatalogKeyCheck       check( references );
@@ -487,11 +489,11 @@ namespace sw
             /** @brief 리치 그래프(`PackReachGraph`)의 입력입니다. 그래프가 참조로 들므로 그래프보다 오래 산다. */
             struct PackReachInputs
             {
-                AssetReferenceFields         _properties;
-                DataCatalogReferenceRules    _catalogKeys; ///< `CatalogKey<Tag>` 칸 표(항목 단위 카탈로그의 항목을 부르는 형식 있는 칸)
-                PackReachFiles               _files;
-                PackDiskReachSource          _source;
-                vector<PackDomainCandidates> _listCandidates;
+                AssetReferenceFields                        _properties;
+                shared_ptr<const DataCatalogReferenceRules> _pCatalogKeys; ///< `CatalogKey<Tag>` 칸 표(항목 단위 카탈로그의 항목을 부르는 형식 있는 칸). 채운 뒤에는 늘 있다
+                PackReachFiles                              _files;
+                PackDiskReachSource                         _source;
+                vector<PackDomainCandidates>                _listCandidates;
             };
 
             /**
@@ -507,7 +509,8 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackCooker.ReferenceFieldsUnreadable", "Pack cook: the asset reference fields under %# could not be read - references cannot be followed", params._projectRoot.str() );
                     return false;
                 }
-                if ( outInputs._catalogKeys.loadFromAsset() == false )
+                outInputs._pCatalogKeys = DataCatalogReferenceRules::load();
+                if ( outInputs._pCatalogKeys == nullptr )
                     return false; // 읽기가 표 이름과 까닭을 남겼다
 
                 // 게임은 게임 프리셋의 팩 루트다(`mergeGameCookRules` 가 굽는 게임마다 팩 목록을 읽어 @p gamePackLists 에 둔다 — 프리셋을 다시 읽지 않는다).
@@ -566,7 +569,7 @@ namespace sw
                 if ( loadReachInputs( config, params, listDomain, gamePackLists, inputs ) == false )
                     return false;
                 // 그래프 하나를 전체 고르기 · 기동 필수 · 씬마다의 고르기가 함께 걷는다 — 글마다 한 번 읽고 푼다.
-                PackReachGraph   graph( inputs._properties, inputs._catalogKeys, config._cookRules, inputs._files, inputs._source );
+                PackReachGraph   graph( inputs._properties, *inputs._pCatalogKeys, config._cookRules, inputs._files, inputs._source );
                 PackReachableSet reach;
                 const bool       bReached = collectReach( graph, reach );
                 logSelection( inputs._listCandidates, reach );
@@ -1403,10 +1406,11 @@ namespace sw
                     return kFailed;
 
                 // 카탈로그 참조 규칙 — 표도 이 작업의 입력이다(에셋 읽기). 못 읽으면 검사 없이 굽지 않는다.
-                DataCatalogReferenceRules references;
-                if ( references.loadFromAsset() == false )
+                const shared_ptr<const DataCatalogReferenceRules> pReferences = DataCatalogReferenceRules::load();
+                if ( pReferences == nullptr )
                     return kFailed;
-                vector<PackItem> listItem;
+                const DataCatalogReferenceRules& references = *pReferences;
+                vector<PackItem>                 listItem;
                 for ( const PackItem& item : listing._listItem )
                 {
                     if ( part.contains( item._pathHash ) )
@@ -1749,7 +1753,7 @@ namespace sw
         PackCookerInternal::PackReachInputs inputs;
         if ( PackCookerInternal::loadReachInputs( plan._config, params, plan._listDomain, plan._gamePackLists, inputs ) == false )
             return false;
-        PackReachGraph   graph( inputs._properties, inputs._catalogKeys, plan._config._cookRules, inputs._files, inputs._source );
+        PackReachGraph   graph( inputs._properties, *inputs._pCatalogKeys, plan._config._cookRules, inputs._files, inputs._source );
         PackReachableSet reach;
         if ( PackCookerInternal::collectReach( graph, reach ) == false )
             return false;

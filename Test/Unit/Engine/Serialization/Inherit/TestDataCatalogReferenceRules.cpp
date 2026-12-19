@@ -142,8 +142,9 @@ SW_TEST_CASE( DataCatalogReferencesTest, RootMentionPrefilter )
 SW_TEST_CASE( DataCatalogReferencesTest, ShippedTableLoads )
 {
     SW_EXPECT_TRUE( AssetCookRoot::hasRoot( DataCatalogReferenceRules::kTableAssetID ) );
-    DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromAsset() );
+    const shared_ptr<const DataCatalogReferenceRules> pRules = DataCatalogReferenceRules::load();
+    SW_REQUIRE_TRUE( pRules != nullptr );
+    const DataCatalogReferenceRules& rules = *pRules;
     SW_EXPECT_TRUE( rules.hasRulesFor( "JRPGCatalog" ) );
     SW_EXPECT_TRUE( rules.hasRulesFor( "ConquestCatalog" ) );
     SW_EXPECT_TRUE( rules.isCookedRoot( "QuestCatalog" ) );
@@ -435,8 +436,9 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         bool   _bContainer{ false };      // NOLINT(sw-bool-flag): 테스트 안의 집합체다
         bool   _bComponentOwner{ false }; // NOLINT(sw-bool-flag): 테스트 안의 집합체다
     };
-    DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromAsset() );
+    const shared_ptr<const DataCatalogReferenceRules> pRules = DataCatalogReferenceRules::load();
+    SW_REQUIRE_TRUE( pRules != nullptr );
+    const DataCatalogReferenceRules&  rules = *pRules;
     const hashed_string               keyTypeName( CatalogKeyBase::kTypeName );
     vector<PropertyRecord>            listRecord;
     vector<std::pair<string, string>> listParent; // (형식, 부모 형식 이름 — 이름공간 뺌)
