@@ -204,7 +204,7 @@ namespace sw::editor
         const AbsolutePath&                     getSelectedFolderPath() const { return _selectedFolderAbs; }
         const vector<ContentBrowserBreadcrumb>& getBreadcrumbs() const { return _listBreadcrumb; }
         /** @brief 폴더 트리의 하위 폴더입니다. 처음 볼 때 한 번 디스크에서 읽는다. 참조는 재귀 중에도 유효하다. */
-        const vector<AbsolutePath>& getOrScanChildFolders( const AbsolutePath& folderAbs ) { return _folderCache.getOrScanChildFolders( folderAbs ); }
+        const vector<AbsolutePath>& acquireChildFolders( const AbsolutePath& folderAbs ) { return _folderCache.acquireChildFolders( folderAbs ); }
         /** @brief 폴더 트리 캐시를 비웁니다. 다음 그리기에서 디스크를 다시 읽는다. */
         void clearFolderTreeCache() { _folderCache.clear(); }
         /** @brief 폴더 목록을 다시 읽도록 예약했거나 읽는 중이면 true 입니다. */

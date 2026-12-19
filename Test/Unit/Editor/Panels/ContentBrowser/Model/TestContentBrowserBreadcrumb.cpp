@@ -157,26 +157,26 @@ SW_TEST_CASE( ContentBrowserFolderCacheTest, ScansOncePerFolderAndSortsChildren 
 {
     Util::s_scanCount = 0;
     ContentBrowserFolderCache   cache{ &Util::scanFolders };
-    const vector<AbsolutePath>& listChild = cache.getOrScanChildFolders( Util::makePath( "a" ) );
+    const vector<AbsolutePath>& listChild = cache.acquireChildFolders( Util::makePath( "a" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listChild.size() );
     SW_EXPECT_TRUE( listChild[0] == Util::makePath( "alpha" ) );
     SW_EXPECT_EQUAL( 1u, Util::s_scanCount );
 
-    (void)cache.getOrScanChildFolders( Util::withTrailingSlash( Util::makePath( "a" ) ) ); // 같은 폴더다
+    (void)cache.acquireChildFolders( Util::withTrailingSlash( Util::makePath( "a" ) ) ); // 같은 폴더다
     SW_EXPECT_EQUAL( 1u, Util::s_scanCount );
     SW_EXPECT_EQUAL( 1u, cache.getCachedFolderCount() );
 
-    const vector<AbsolutePath>& listOther = cache.getOrScanChildFolders( Util::makePath( "b" ) );
+    const vector<AbsolutePath>& listOther = cache.acquireChildFolders( Util::makePath( "b" ) );
     SW_EXPECT_EQUAL( 2u, Util::s_scanCount );
     SW_EXPECT_EQUAL( size_t{ 2 }, listChild.size() ); // 표가 늘어도 앞서 받은 참조가 유효하다
     SW_EXPECT_EQUAL( size_t{ 2 }, listOther.size() );
 
     cache.clear();
-    (void)cache.getOrScanChildFolders( Util::makePath( "a" ) );
+    (void)cache.acquireChildFolders( Util::makePath( "a" ) );
     SW_EXPECT_EQUAL( 3u, Util::s_scanCount );
 
     ContentBrowserFolderCache noScan{ nullptr };
-    SW_EXPECT_TRUE( noScan.getOrScanChildFolders( Util::makePath( "a" ) ).empty() );
+    SW_EXPECT_TRUE( noScan.acquireChildFolders( Util::makePath( "a" ) ).empty() );
 }
 
 SW_TEST_CASE( ContentBrowserHistoryTest, BackAndForwardTraverseTheVisits )

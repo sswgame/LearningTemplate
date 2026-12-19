@@ -952,7 +952,7 @@ namespace sw::editor
         const bool bDefaultOpen = depth == 0;
 
         // 하위 폴더는 처음 그릴 때 한 번만 디스크에서 읽는다. Refresh 와 파일 감시가 캐시를 비운다. 참조는 재귀 중에도 유효하다.
-        const vector<AbsolutePath>& listChild    = _model.getOrScanChildFolders( absPath );
+        const vector<AbsolutePath>& listChild    = _model.acquireChildFolders( absPath );
         const bool                  hasChildDirs = listChild.empty() == false;
 
         const EditorIDScope idScope( absPath.c_str() );
