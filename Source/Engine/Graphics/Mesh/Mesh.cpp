@@ -60,9 +60,6 @@ namespace sw
             /** @brief 묶는 키의 앞쪽 — 위치만의 바이트 수입니다. */
             static constexpr size_t kPositionKeyBytes = SW_OFFSET_OF( MeshVertex, _arrNormal );
 
-            static bool isSamePosition( const MeshVertex& lhs, const MeshVertex& rhs ) { return Memory::compare( &lhs, &rhs, kPositionKeyBytes ) == 0; }
-            static bool isSameWeldKey( const MeshVertex& lhs, const MeshVertex& rhs ) { return Memory::compare( &lhs, &rhs, kWeldKeyBytes ) == 0; }
-
             /**
              * @brief 묶는 키의 -0 을 +0 으로 바꿉니다 — 키는 바이트로 비교하므로 값이 같은 두 0 이 다른 묶음이 되지 않게 한다.
              * @details 외적으로 구한 노멀은 같은 면의 두 삼각형에서도 0 의 부호가 갈린다(큐브 면의 대각선이 이음매로 읽혔다).
@@ -101,8 +98,14 @@ namespace sw
                 return lhs._vertexIndex < rhs._vertexIndex;
             }
 
-            /** @brief 키의 0 부호를 맞춘 뒤(`normalizeSignedZeros`) 정점 번호를 묶는 키 순서로 세운 목록입니다. 탄젠트 · 이음매 계산이 같이 쓴다. */
-            static vector<uint32> makeWeldOrder( vector<MeshVertex>& inoutListVertex )
+            static bool isSamePosition( const WeldItem& lhs, const WeldItem& rhs ) { return Memory::compare( lhs._arrKey, rhs._arrKey, kPositionKeyBytes ) == 0; }
+            static bool isSameWeldKey( const WeldItem& lhs, const WeldItem& rhs ) { return Memory::compare( lhs._arrKey, rhs._arrKey, kWeldKeyBytes ) == 0; }
+
+            /**
+             * @brief 키의 0 부호를 맞춘 뒤(`normalizeSignedZeros`) 정점을 묶는 키 순서로 세운 목록입니다(칸마다 키 사본과 정점 번호). 탄젠트 · 이음매 계산이 같이 쓴다.
+             * @details 묶음 경계도 이 목록의 이웃한 키 사본으로 판정한다(정렬 순서로 정점 배열을 다시 읽으면 비교마다 캐시 미스다). 뒤 계산은 탄젠트만 쓰고 키(위치 · 노멀 · UV)는 바꾸지 않는다.
+             */
+            static vector<WeldItem> makeWeldOrder( vector<MeshVertex>& inoutListVertex )
             {
                 normalizeSignedZeros( inoutListVertex );
                 vector<WeldItem> listItem( inoutListVertex.size() );
@@ -112,12 +115,7 @@ namespace sw
                     listItem[vertexIndex]._vertexIndex = vertexIndex;
                 }
                 VectorUtil::sort( listItem, isWeldItemLess );
-                vector<uint32> listOrder( listItem.size() );
-                for ( size_t itemIndex = 0; itemIndex < listItem.size(); ++itemIndex )
-                {
-                    listOrder[itemIndex] = listItem[itemIndex]._vertexIndex;
-                }
-                return listOrder;
+                return listItem;
             }
 
             /** @brief 삼각형의 변 하나입니다 — 위치 번호 쌍(작은 쪽이 앞)과 그 끝의 묶음 번호입니다. */
@@ -689,11 +687,11 @@ namespace sw
     void Mesh::computeTangents( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex )
     {
         // 1) 의 면 계산은 키를 바꾸지 않으므로 정렬 순서를 먼저 세워 2) · 3) 이 쓴다.
-        const vector<uint32> listOrder   = MeshInternal::makeWeldOrder( inoutListVertex );
-        const uint32         vertexCount = static_cast<uint32>( inoutListVertex.size() );
-        const uint32         indexCount  = static_cast<uint32>( listIndex.size() );
-        vector<float3>       listTangent( vertexCount, float3{} );
-        vector<float3>       listBitangent( vertexCount, float3{} );
+        const vector<MeshInternal::WeldItem> listOrder   = MeshInternal::makeWeldOrder( inoutListVertex );
+        const uint32                         vertexCount = static_cast<uint32>( inoutListVertex.size() );
+        const uint32                         indexCount  = static_cast<uint32>( listIndex.size() );
+        vector<float3>                       listTangent( vertexCount, float3{} );
+        vector<float3>                       listBitangent( vertexCount, float3{} );
 
         // 1) 면마다 UV 기울기 → 탄젠트 · 바이탄젠트(정규화)를 모서리 각도로 가중해 그 정점에 더한다.
         for ( uint32 triangleStart = 0; triangleStart + 2 < indexCount; triangleStart += 3 )
@@ -739,11 +737,13 @@ namespace sw
         }
 
         // 2) 위치 · 노멀 · UV 가 비트까지 같은 정점끼리 묶어 합친다(삼각형 목록 정점이나 색 · 스킨만 다른 정점은 이웃 면의 같은 정점이 따로 있다).
-        uint32 groupStart = 0;
+        // 손잡이는 묶음 합 · 적기가 함께 읽으므로 정점마다 한 번 구해 둔다(정렬 순서 칸).
+        vector<uint8> listSide( vertexCount );
+        uint32        groupStart = 0;
         while ( groupStart < vertexCount )
         {
             uint32 groupEnd = groupStart + 1;
-            while ( groupEnd < vertexCount && MeshInternal::isSameWeldKey( inoutListVertex[listOrder[groupStart]], inoutListVertex[listOrder[groupEnd]] ) )
+            while ( groupEnd < vertexCount && MeshInternal::isSameWeldKey( listOrder[groupStart], listOrder[groupEnd] ) )
             {
                 ++groupEnd;
             }
@@ -752,15 +752,16 @@ namespace sw
             float3 arrGroupBitangent[2]{};
             for ( uint32 orderIndex = groupStart; orderIndex < groupEnd; ++orderIndex )
             {
-                const uint32 vertexIndex = listOrder[orderIndex];
+                const uint32 vertexIndex = listOrder[orderIndex]._vertexIndex;
                 const uint32 side        = MeshInternal::computeHandednessSide( inoutListVertex[vertexIndex], listTangent[vertexIndex], listBitangent[vertexIndex] );
+                listSide[orderIndex]     = static_cast<uint8>( side );
                 arrGroupTangent[side] += listTangent[vertexIndex];
                 arrGroupBitangent[side] += listBitangent[vertexIndex];
             }
             for ( uint32 orderIndex = groupStart; orderIndex < groupEnd; ++orderIndex )
             {
-                const uint32 vertexIndex = listOrder[orderIndex];
-                const uint32 side        = MeshInternal::computeHandednessSide( inoutListVertex[vertexIndex], listTangent[vertexIndex], listBitangent[vertexIndex] );
+                const uint32 vertexIndex = listOrder[orderIndex]._vertexIndex;
+                const uint32 side        = listSide[orderIndex];
                 MeshInternal::storeTangent( inoutListVertex[vertexIndex], arrGroupTangent[side], arrGroupBitangent[side] );
             }
             groupStart = groupEnd;
@@ -771,14 +772,14 @@ namespace sw
         while ( groupStart < vertexCount )
         {
             uint32 groupEnd = groupStart + 1;
-            while ( groupEnd < vertexCount && MeshInternal::isSamePosition( inoutListVertex[listOrder[groupStart]], inoutListVertex[listOrder[groupEnd]] ) )
+            while ( groupEnd < vertexCount && MeshInternal::isSamePosition( listOrder[groupStart], listOrder[groupEnd] ) )
             {
                 ++groupEnd;
             }
-            const bool bSeam = MeshInternal::isSameWeldKey( inoutListVertex[listOrder[groupStart]], inoutListVertex[listOrder[groupEnd - 1]] ) == false;
+            const bool bSeam = MeshInternal::isSameWeldKey( listOrder[groupStart], listOrder[groupEnd - 1] ) == false;
             for ( uint32 orderIndex = groupStart; bSeam && orderIndex < groupEnd; ++orderIndex )
             {
-                float32& tangentW = inoutListVertex[listOrder[orderIndex]]._arrTangent[3];
+                float32& tangentW = inoutListVertex[listOrder[orderIndex]._vertexIndex]._arrTangent[3];
                 tangentW          = MeshVertex::makeSeamTangentW( tangentW, MeshVertex::kSeamEdgeMaskAll ); // 변은 가르지 않았다 — 임포트 · 내장 도형은 `refineSeamEdges` 가 가른다
             }
             groupStart = groupEnd;
@@ -788,16 +789,16 @@ namespace sw
     void Mesh::refineSeamEdges( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex )
     {
         // 1) 묶음(위치 · 노멀 · UV 가 같은 정점들)과 위치에 정렬 순서로 번호를 매긴다.
-        const vector<uint32> listOrder   = MeshInternal::makeWeldOrder( inoutListVertex );
-        const uint32         vertexCount = static_cast<uint32>( inoutListVertex.size() );
-        vector<uint32>       listWeld( vertexCount );
-        vector<uint32>       listWeldPosition;
-        vector<uint8>        listSeamPosition;
+        const vector<MeshInternal::WeldItem> listOrder   = MeshInternal::makeWeldOrder( inoutListVertex );
+        const uint32                         vertexCount = static_cast<uint32>( inoutListVertex.size() );
+        vector<uint32>                       listWeld( vertexCount );
+        vector<uint32>                       listWeldPosition;
+        vector<uint8>                        listSeamPosition;
         for ( uint32 orderIndex = 0; orderIndex < vertexCount; ++orderIndex )
         {
-            const uint32 vertexIndex  = listOrder[orderIndex];
-            const bool   bNewPosition = orderIndex == 0 || MeshInternal::isSamePosition( inoutListVertex[listOrder[orderIndex - 1]], inoutListVertex[vertexIndex] ) == false;
-            const bool   bNewWeld     = bNewPosition || MeshInternal::isSameWeldKey( inoutListVertex[listOrder[orderIndex - 1]], inoutListVertex[vertexIndex] ) == false;
+            const uint32 vertexIndex  = listOrder[orderIndex]._vertexIndex;
+            const bool   bNewPosition = orderIndex == 0 || MeshInternal::isSamePosition( listOrder[orderIndex - 1], listOrder[orderIndex] ) == false;
+            const bool   bNewWeld     = bNewPosition || MeshInternal::isSameWeldKey( listOrder[orderIndex - 1], listOrder[orderIndex] ) == false;
             if ( bNewPosition )
                 listSeamPosition.push_back( uint8{ 0 } );
             else if ( bNewWeld )
