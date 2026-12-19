@@ -262,6 +262,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _mapEntry = unordered_map<string, Entry>{};
+        ++_writeSerial; // "전부 다시 본다"(수동 리로드)는 해시를 기억해 둔 쪽(`ShaderCompileSession`)도 버리게 한다 — 바깥 편집기가 고친 헤더를 시간 창 안에서도 곧바로 본다
     }
 } // namespace sw
 

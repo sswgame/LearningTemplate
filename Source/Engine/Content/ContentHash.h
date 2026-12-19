@@ -68,8 +68,8 @@ namespace sw
         /** @brief 캐시를 비웁니다(수동 리로드의 "전부 다시 본다"). 이 프로세스의 쓰기는 쓰기 관찰자가 이미 받으므로 테스트가 부를 일은 없다. */
         static void clearCache();
         /**
-         * @brief 이 프로세스가 파일을 쓴 횟수입니다(쓰기 관찰자가 센다). 값이 그대로면 이 프로세스가 쓴 파일은 없다 — 입력 해시를 한동안 기억해 두는 쪽(`ShaderCompileSession`)이 기억을 버릴 때를 정한다.
-         * @details 바깥 도구(git · 외부 편집기)의 쓰기는 보지 못한다. 그 몫은 기억하는 쪽의 시간 창이 막는다.
+         * @brief 이 프로세스가 파일을 쓰거나 캐시를 비운(`clearCache`) 횟수입니다(쓰기는 쓰기 관찰자가 센다). 값이 그대로면 이 프로세스가 쓴 파일도, 수동 리로드도 없었다 — 입력 해시를 한동안 기억해 두는 쪽(`ShaderCompileSession`)이 기억을 버릴 때를 정한다.
+         * @details 바깥 도구(git · 외부 편집기)의 쓰기는 보지 못한다. 그 몫은 기억하는 쪽의 시간 창과 수동 리로드(Ctrl+F8 이 `clearCache` 를 부른다)가 막는다.
          */
         [[nodiscard]] static uint64 getWriteSerial();
     };

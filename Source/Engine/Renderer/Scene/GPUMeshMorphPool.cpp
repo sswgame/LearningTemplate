@@ -103,19 +103,26 @@ namespace sw
                 const vector<MeshSkinVertex>& listSkin    = mesh.getSkinVertices();
                 const vector<MeshSkinVertex>& listLODSkin = mesh.getLODSkinVertices();
                 const uint32                  vertexCount = mesh.getVertexCount();
+                // 칸 수는 메시가 센 정점 수라 목록 길이와 다를 수 있다 — 놓은 메시(`MeshCPUAccess` 가 Keep 아님)는 정점 목록이 비어 있다(`getCPUView` 가 오류를 남겼다).
+                // 목록에 있는 칸만 쓰고 나머지는 스크래치를 잡을 때의 값으로 둔다(범위 밖을 읽지 않는다).
                 for ( uint32 index = begin; index < end; ++index )
                 {
                     float4* const pOut = pWeight + static_cast<size_t>( index ) * kWeightPerVertex;
                     if ( index < vertexCount )
                     {
-                        pRest[index] = makeRestVertex( listVertex[index] );
-                        writeSkinWeight( listSkin[index], pStart[index], pStart[index + 1u] - pStart[index], pOut );
+                        if ( index < listVertex.size() )
+                            pRest[index] = makeRestVertex( listVertex[index] );
+                        if ( index < listSkin.size() )
+                            writeSkinWeight( listSkin[index], pStart[index], pStart[index + 1u] - pStart[index], pOut );
                     }
                     else
                     {
                         // 낮은 단계 정점 수는 `Mesh` 가 `getDrawVertexCount() - getVertexCount()` 로 정한 것과 같다(가중치 칸도 그만큼 잡혀 있다).
-                        pRest[index] = makeRestVertex( listLOD[index - vertexCount] );
-                        writeSkinWeight( listLODSkin[index - vertexCount], 0u, 0u, pOut );
+                        const size_t lodIndex = index - vertexCount;
+                        if ( lodIndex < listLOD.size() )
+                            pRest[index] = makeRestVertex( listLOD[lodIndex] );
+                        if ( lodIndex < listLODSkin.size() )
+                            writeSkinWeight( listLODSkin[lodIndex], 0u, 0u, pOut );
                     }
                 }
             }
