@@ -7,6 +7,18 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @brief 구간 정점만 넘기는 단순화와 메시 전체를 넘기는 기준 경로를 견주는 창구입니다. */
+    struct CharacterLODSettingsTestAccess
+    {
+        static bool buildLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& listRule, bool bRangeVertices )
+        {
+            return CharacterLODSettings::buildLODsImpl( inoutMesh, settings, listRule, bRangeVertices );
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestCharacterLODSettings )
 
 using namespace sw;
@@ -70,6 +82,132 @@ namespace
                 SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
             SW_EXPECT_TRUE( mesh->setSections( std::move( listSection ) ) );
             return mesh;
+        }
+
+        /** @brief 울퉁불퉁한 높이(z)입니다 — 어느 정점을 지워도 모양이 조금 바뀐다. */
+        static float32 bumpHeight( uint32 x, uint32 y ) { return static_cast<float32>( ( x * 7u + y * 3u ) % 5u ) * 0.05f; }
+
+        /** @brief ( @p originX .. + @p size, 0 .. @p size ) 격자의 정점과 삼각형을 더합니다. @p bChecker 면 높이가 바둑판(0 · 1)이다. */
+        static void addGrid( uint32 originX, uint32 size, const float32 ( &arrNormal )[3], bool bChecker, vector<MeshVertex>& inoutListVertex, vector<uint32>& inoutListIndex )
+        {
+            const uint32 first = static_cast<uint32>( inoutListVertex.size() );
+            for ( uint32 y = 0; y <= size; ++y )
+            {
+                for ( uint32 x = 0; x <= size; ++x )
+                {
+                    MeshVertex vertex{};
+                    vertex._arrPosition[0] = static_cast<float32>( originX + x );
+                    vertex._arrPosition[1] = static_cast<float32>( y );
+                    vertex._arrPosition[2] = bChecker ? static_cast<float32>( ( x + y ) % 2u ) : bumpHeight( originX + x, y );
+                    vertex._arrNormal[0]   = arrNormal[0];
+                    vertex._arrNormal[1]   = arrNormal[1];
+                    vertex._arrNormal[2]   = arrNormal[2];
+                    vertex._arrColor[3]    = 1.0f;
+                    inoutListVertex.push_back( vertex );
+                }
+            }
+            for ( uint32 y = 0; y < size; ++y )
+            {
+                for ( uint32 x = 0; x < size; ++x )
+                {
+                    const uint32 corner = first + y * ( size + 1u ) + x;
+                    inoutListIndex.insert( inoutListIndex.end(), { corner, corner + 1u, corner + size + 2u, corner, corner + size + 2u, corner + size + 1u } );
+                }
+            }
+        }
+
+        /** @brief 위치 하나에 정점 @p count 개를 더합니다(삼각형은 부르는 쪽이 잇는다). */
+        static void addVerticesAt( float32 x, float32 y, float32 z, uint32 count, vector<MeshVertex>& inoutListVertex )
+        {
+            for ( uint32 index = 0; index < count; ++index )
+            {
+                MeshVertex vertex{};
+                vertex._arrPosition[0] = x;
+                vertex._arrPosition[1] = y;
+                vertex._arrPosition[2] = z;
+                vertex._arrNormal[2]   = 1.0f;
+                inoutListVertex.push_back( vertex );
+            }
+        }
+
+        /**
+         * @brief 구간 셋인 메시입니다 — 단순화가 구간 밖 정점을 보는 자리를 모두 건드린다.
+         * @details s0 · s1 은 x = kGrid 열을 같은 위치 · 다른 법선으로 나눠 가진다(구간을 넘는 위치 묶음). s1 에는 떨어진 삼각형 하나(prune 조각)가 있다.
+         *          s2 는 x 가 가장 큰 바둑판이다(다른 구간의 축 끝, 목표에 못 닿아 다시 줄이는 구간). 어느 구간도 쓰지 않는 정점 묶음(하나 · 둘 · 셋)이 y · z 의 끝을 갖는다.
+         */
+        static shared_ptr<Mesh> makeSharedSeamMesh()
+        {
+            constexpr float32      arrUp[3]     = { 0.0f, 0.0f, 1.0f };
+            constexpr float32      arrTilted[3] = { 0.0f, 0.6f, 0.8f };
+            vector<MeshVertex>     listVertex;
+            vector<uint32>         listIndex;
+            vector<MeshSection>    listSection;
+            const utf8* const      arrName[3] = { "s0", "s1", "s2" };
+            for ( uint32 section = 0; section < 3u; ++section )
+            {
+                const uint32 firstIndex = static_cast<uint32>( listIndex.size() );
+                if ( section == 0u )
+                    addGrid( 0u, kGrid, arrUp, false, listVertex, listIndex );
+                if ( section == 1u )
+                {
+                    addGrid( kGrid, kGrid, arrTilted, false, listVertex, listIndex );
+                    const uint32 detached = static_cast<uint32>( listVertex.size() );
+                    addVerticesAt( 20.0f, 20.0f, 0.1f, 1u, listVertex );
+                    addVerticesAt( 20.2f, 20.0f, 0.1f, 1u, listVertex );
+                    addVerticesAt( 20.0f, 20.2f, 0.1f, 1u, listVertex );
+                    listIndex.insert( listIndex.end(), { detached, detached + 1u, detached + 2u } );
+                }
+                if ( section == 2u )
+                    addGrid( 3u * kGrid, kGrid / 2u, arrUp, true, listVertex, listIndex );
+                MeshSection meshSection;
+                meshSection._name       = hashed_string( arrName[section] );
+                meshSection._firstIndex = firstIndex;
+                meshSection._indexCount = static_cast<uint32>( listIndex.size() ) - firstIndex;
+                listSection.push_back( meshSection );
+            }
+            addVerticesAt( 5.0f, -5.0f, 0.0f, 1u, listVertex ); // y 최소
+            addVerticesAt( 1.0f, 1.0f, -1.0f, 2u, listVertex ); // z 최소
+            addVerticesAt( 2.0f, 2.0f, 9.0f, 3u, listVertex );  // z 최대
+            vector<MeshSkinVertex> listSkin( listVertex.size() );
+            shared_ptr<Mesh>       mesh = Mesh::create( MeshCPUAccess::Keep );
+            SW_EXPECT_TRUE( mesh->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ) );
+            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 1u ) ) );
+            SW_EXPECT_TRUE( mesh->setSections( std::move( listSection ) ) );
+            return mesh;
+        }
+
+        /** @brief 두 메시의 낮은 단계(인덱스 · 정점 · 범위 · 오차)가 비트까지 같은지 봅니다. */
+        static void expectSameLODs( const Mesh& expected, const Mesh& actual )
+        {
+            SW_REQUIRE_EQUAL( expected.getLODCount(), actual.getLODCount() );
+            SW_EXPECT_TRUE( expected.getLODIndices() == actual.getLODIndices() );
+            for ( size_t lodIndex = 0; lodIndex < expected.getLODs().size(); ++lodIndex )
+            {
+                const MeshLOD& lhs = expected.getLODs()[lodIndex];
+                const MeshLOD& rhs = actual.getLODs()[lodIndex];
+                SW_EXPECT_TRUE( lhs._error == rhs._error );
+                SW_EXPECT_EQUAL( lhs._firstIndex, rhs._firstIndex );
+                SW_EXPECT_EQUAL( lhs._indexCount, rhs._indexCount );
+                SW_EXPECT_EQUAL( lhs._firstVertex, rhs._firstVertex );
+                SW_EXPECT_EQUAL( lhs._vertexCount, rhs._vertexCount );
+                SW_REQUIRE_EQUAL( lhs._listSectionRange.size(), rhs._listSectionRange.size() );
+                for ( size_t section = 0; section < lhs._listSectionRange.size(); ++section )
+                {
+                    SW_EXPECT_EQUAL( lhs._listSectionRange[section]._firstIndex, rhs._listSectionRange[section]._firstIndex );
+                    SW_EXPECT_EQUAL( lhs._listSectionRange[section]._indexCount, rhs._listSectionRange[section]._indexCount );
+                }
+            }
+            const vector<MeshVertex>& listExpected = expected.getCPUView().getLODVertices();
+            const vector<MeshVertex>& listActual   = actual.getCPUView().getLODVertices();
+            SW_REQUIRE_EQUAL( listExpected.size(), listActual.size() );
+            for ( size_t vertex = 0; vertex < listExpected.size(); ++vertex )
+            {
+                for ( size_t axis = 0; axis < 3u; ++axis )
+                {
+                    SW_EXPECT_TRUE( listExpected[vertex]._arrPosition[axis] == listActual[vertex]._arrPosition[axis] );
+                    SW_EXPECT_TRUE( listExpected[vertex]._arrNormal[axis] == listActual[vertex]._arrNormal[axis] );
+                }
+            }
         }
     };
 } // namespace
@@ -220,6 +358,36 @@ SW_TEST_CASE( CharacterMeshLODTest, RigidSkinSourceIsSharedAndKeepsSectionsAndLe
     SW_EXPECT_EQUAL( expected._indexCount, actual._indexCount );
     SW_EXPECT_EQUAL( expected._listSectionRange[1]._firstIndex, actual._listSectionRange[1]._firstIndex );
     SW_EXPECT_TRUE( mesh->getLODIndices() == rigid->getLODIndices() );
+}
+
+/**
+ * @brief [CharacterMeshLODTest] 구간마다 그 구간이 쓰는 정점만 단순화에 넘겨도 메시 전체를 넘긴 것과 단계가 비트까지 같은지 검증
+ *        — 구간을 넘는 위치 묶음, 다른 구간 · 쓰지 않는 정점이 가진 축 끝, prune 조각, 경계 잠금 · permissive 조합, 목표에 못 닿아 다시 줄이는 구간
+ */
+SW_TEST_CASE( CharacterMeshLODTest, RangeVerticesMatchWholeMeshSimplification )
+{
+    using Internal = CharacterMeshLODTestInternal;
+    CharacterLODSettings settingsLoose;
+    settingsLoose._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.02f, true, false, false } );
+    settingsLoose._listLevel.push_back( CharacterLODLevelRule{ 0.25f, 0.05f, false, true, true } );
+    settingsLoose._listLevel.push_back( CharacterLODLevelRule{ 0.1f, 0.3f, false, true, true } );
+    CharacterLODSettings settingsLocked;
+    settingsLocked._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.05f, true, false, true } );
+    settingsLocked._listLevel.push_back( CharacterLODLevelRule{ 0.2f, 0.2f, true, true, false } );
+    const vector<CharacterLODSectionRule> listRule{ CharacterLODSectionRule{ hashed_string( "s2" ), 0.1f, 0u } };
+
+    for ( const CharacterLODSettings* pSettings : { &settingsLoose, &settingsLocked } )
+    {
+        for ( const bool bRuled : { false, true } )
+        {
+            const vector<CharacterLODSectionRule> listUsedRule = bRuled ? listRule : vector<CharacterLODSectionRule>{};
+            const shared_ptr<Mesh>                whole        = Internal::makeSharedSeamMesh();
+            const shared_ptr<Mesh>                ranged       = Internal::makeSharedSeamMesh();
+            SW_REQUIRE_TRUE( CharacterLODSettingsTestAccess::buildLODs( *whole, *pSettings, listUsedRule, false ) );
+            SW_REQUIRE_TRUE( CharacterLODSettingsTestAccess::buildLODs( *ranged, *pSettings, listUsedRule, true ) );
+            Internal::expectSameLODs( *whole, *ranged );
+        }
+    }
 }
 
 SW_TEST_FILE_END()
