@@ -47,11 +47,11 @@ namespace sw
         void waitForReleases( uint32 ownReleaseCount ) noexcept;
 
     private:
-        SpinLock            _lock;                ///< 아래 칸과 구독의 `_pPrevious` · `_pNext` · `_id` 를 지킨다
-        SubscriptionSource* _pSource{ nullptr };  ///< 구독을 낸 출처. 닫히면 nullptr
-        Subscription*       _pHead{ nullptr };    ///< 살아 있는 구독의 침입형 목록 머리
-        atomic<uint32>      _refCount{ 1 };       ///< 출처 1 + 블록을 가리키는 구독 수. 0 이 되면 블록을 지운다
-        atomic<uint32>      _releasingCount{ 0 }; ///< 잠금 밖 `releaseSubscription` 안에 있는 구독 수. 맨 위 비트는 닫는 쪽이 기다린다는 표시(서 있을 때만 해제가 깨운다)
+        SpinLock                    _lock;                ///< 아래 칸과 구독의 `_link` · `_id` 를 지킨다
+        SubscriptionSource*         _pSource{ nullptr };  ///< 구독을 낸 출처. 닫히면 nullptr
+        IntrusiveList<Subscription> _listSubscription;    ///< 살아 있는 구독의 침입형 목록
+        atomic<uint32>              _refCount{ 1 };       ///< 출처 1 + 블록을 가리키는 구독 수. 0 이 되면 블록을 지운다
+        atomic<uint32>              _releasingCount{ 0 }; ///< 잠금 밖 `releaseSubscription` 안에 있는 구독 수. 맨 위 비트는 닫는 쪽이 기다린다는 표시(서 있을 때만 해제가 깨운다)
     };
 
     namespace
@@ -106,34 +106,20 @@ namespace sw
 
     bool SubscriptionControl::isLinkedLocked( const Subscription& subscription ) const noexcept
     {
-        return subscription._pPrevious != nullptr || _pHead == &subscription;
+        return _listSubscription.contains( subscription._link );
     }
 
     void SubscriptionControl::unlinkLocked( Subscription& subscription ) noexcept
     {
-        if ( subscription._pPrevious != nullptr )
-            subscription._pPrevious->_pNext = subscription._pNext;
-        else
-            _pHead = subscription._pNext;
-        if ( subscription._pNext != nullptr )
-            subscription._pNext->_pPrevious = subscription._pPrevious;
-        subscription._pPrevious = nullptr;
-        subscription._pNext     = nullptr;
-        subscription._id        = 0;
+        _listSubscription.remove( subscription._link );
+        subscription._id = 0;
     }
 
     void SubscriptionControl::unlinkAllLocked() noexcept
     {
-        Subscription* pCurrent = _pHead;
-        while ( pCurrent != nullptr )
-        {
-            Subscription* const pNext = pCurrent->_pNext;
-            pCurrent->_pPrevious      = nullptr;
-            pCurrent->_pNext          = nullptr;
-            pCurrent->_id             = 0;
-            pCurrent                  = pNext;
-        }
-        _pHead = nullptr;
+        _listSubscription.forEach( []( Subscription& subscription )
+        { subscription._id = 0; } );
+        _listSubscription.clear();
     }
 
     void SubscriptionControl::waitForReleases( uint32 ownReleaseCount ) noexcept
@@ -207,19 +193,10 @@ namespace sw
         other._pControl = nullptr;
         if ( pControl->isLinkedLocked( other ) )
         {
-            _pPrevious = other._pPrevious;
-            _pNext     = other._pNext;
-            _id        = other._id;
-            if ( _pPrevious != nullptr )
-                _pPrevious->_pNext = this;
-            else
-                pControl->_pHead = this;
-            if ( _pNext != nullptr )
-                _pNext->_pPrevious = this;
+            _id = other._id;
+            pControl->_listSubscription.replace( other._link, _link );
         }
-        other._pPrevious = nullptr;
-        other._pNext     = nullptr;
-        other._id        = 0;
+        other._id = 0;
     }
 
     // ------------------------------------------------------------------------------
@@ -266,10 +243,7 @@ namespace sw
         subscription._id       = id;
         {
             ScopedLock<SpinLock> lock{ pControl->_lock };
-            subscription._pNext = pControl->_pHead;
-            if ( pControl->_pHead != nullptr )
-                pControl->_pHead->_pPrevious = &subscription;
-            pControl->_pHead = &subscription;
+            pControl->_listSubscription.pushFront( subscription._link );
         }
         // 반환이 옮기면(NRVO 가 아니면) 이동 생성자가 목록 자리를 새 객체로 고친다.
         return subscription;
@@ -291,14 +265,10 @@ namespace sw
         if ( pControl == nullptr || pControl == getClosedControl() )
             return;
         ScopedLock<SpinLock> lock{ pControl->_lock };
-        for ( Subscription* pCurrent = pControl->_pHead; pCurrent != nullptr; pCurrent = pCurrent->_pNext )
-        {
-            if ( pCurrent->_id == id )
-            {
-                pControl->unlinkLocked( *pCurrent );
-                return;
-            }
-        }
+        Subscription* const  pFound = pControl->_listSubscription.findIf( [id]( const Subscription& subscription )
+        { return subscription._id == id; } );
+        if ( pFound != nullptr )
+            pControl->unlinkLocked( *pFound );
     }
 
     void SubscriptionSource::detachAllSubscriptions() noexcept

@@ -24,9 +24,9 @@ namespace sw
          */
         struct RegistrationListChain
         {
-            SpinLock              _lock;
-            RegistrationListBase* _pHead{ nullptr };
-            uint32                _count{ 0 };
+            SpinLock                            _lock;
+            IntrusiveList<RegistrationListBase> _listRegistration;
+            uint32                              _count{ 0 };
             /// @brief 목록이 저장소를 키울 때 기준선 때 저장소를 보관하는지입니다(`RegistrationListBase::setStorageKeptOnGrowth`). 각 목록이 자기 소유자 잠금 안에서 읽는다.
             atomic<bool> _bStorageKeptOnGrowth{ false };
         };
@@ -41,13 +41,13 @@ namespace sw
          */
         struct StaticRegistrationState
         {
-            static constexpr uint32 kKeptLineCount = 16;
-            static constexpr uint32 kLineBytes     = 512;
-            SpinLock                _chainLock;
-            StaticRegistrarSite*    _pHead{ nullptr };
-            SpinLock                _rejectedLock;
-            uint32                  _rejectedCount{ 0 };
-            utf8                    _arrRejectedLine[kKeptLineCount][kLineBytes]{};
+            static constexpr uint32            kKeptLineCount = 16;
+            static constexpr uint32            kLineBytes     = 512;
+            SpinLock                           _chainLock;
+            IntrusiveList<StaticRegistrarSite> _listSite;
+            SpinLock                           _rejectedLock;
+            uint32                             _rejectedCount{ 0 };
+            utf8                               _arrRejectedLine[kKeptLineCount][kLineBytes]{};
         };
 
         StaticRegistrationState s_staticRegistration; // 모든 멤버가 상수 초기화다
@@ -98,28 +98,16 @@ namespace sw
         : ModuleObjectRegistrar{ attachTiming }
         , _pItem{ pItem }
         , _site{ site }
-        , _pPrevious{ nullptr }
-        , _pNext{ nullptr }
         , _attachTiming{ attachTiming }
     {
         ScopedLock<SpinLock> lock{ s_staticRegistration._chainLock };
-        _pNext = s_staticRegistration._pHead;
-        if ( s_staticRegistration._pHead != nullptr )
-            s_staticRegistration._pHead->_pPrevious = this;
-        s_staticRegistration._pHead = this;
+        s_staticRegistration._listSite.pushFront( _link );
     }
 
     StaticRegistrarSite::~StaticRegistrarSite()
     {
         ScopedLock<SpinLock> lock{ s_staticRegistration._chainLock };
-        if ( _pPrevious != nullptr )
-            _pPrevious->_pNext = _pNext;
-        else
-            s_staticRegistration._pHead = _pNext;
-        if ( _pNext != nullptr )
-            _pNext->_pPrevious = _pPrevious;
-        _pPrevious = nullptr;
-        _pNext     = nullptr;
+        s_staticRegistration._listSite.remove( _link );
     }
 
     const StaticRegistrarSite* StaticRegistrarSite::beginRegistration() const
@@ -145,13 +133,12 @@ namespace sw
     {
         if ( pItem == nullptr )
             return nullopt;
-        ScopedLock<SpinLock> lock{ s_staticRegistration._chainLock };
-        for ( const StaticRegistrarSite* pSite = s_staticRegistration._pHead; pSite != nullptr; pSite = pSite->_pNext )
-        {
-            if ( pSite->_pItem == pItem )
-                return pSite->_site;
-        }
-        return nullopt;
+        ScopedLock<SpinLock>             lock{ s_staticRegistration._chainLock };
+        const StaticRegistrarSite* const pSite = s_staticRegistration._listSite.findIf( [pItem]( const StaticRegistrarSite& site )
+        { return site._pItem == pItem; } );
+        if ( pSite == nullptr )
+            return nullopt;
+        return pSite->_site;
     }
 
     vector<string> collectRejectedStaticRegistrations()
@@ -215,15 +202,9 @@ namespace sw
 
     RegistrationListBase::RegistrationListBase( const utf8* pListName )
         : _pListName{ pListName }
-        , _pPrevious{ nullptr }
-        , _pNext{ nullptr }
-        , _bLinked{ SW_TRUE }
     {
         ScopedLock<SpinLock> lock{ s_chain._lock };
-        _pNext = s_chain._pHead;
-        if ( s_chain._pHead != nullptr )
-            s_chain._pHead->_pPrevious = this;
-        s_chain._pHead = this;
+        s_chain._listRegistration.pushFront( _link );
         ++s_chain._count;
     }
 
@@ -235,17 +216,9 @@ namespace sw
     void RegistrationListBase::unlink()
     {
         ScopedLock<SpinLock> lock{ s_chain._lock };
-        if ( _bLinked == false )
+        if ( s_chain._listRegistration.contains( _link ) == false )
             return;
-        if ( _pPrevious != nullptr )
-            _pPrevious->_pNext = _pNext;
-        else
-            s_chain._pHead = _pNext;
-        if ( _pNext != nullptr )
-            _pNext->_pPrevious = _pPrevious;
-        _pPrevious = nullptr;
-        _pNext     = nullptr;
-        _bLinked   = SW_FALSE;
+        s_chain._listRegistration.remove( _link );
         --s_chain._count;
     }
 
@@ -255,9 +228,10 @@ namespace sw
         // 잠금 안에서 할당하지 않는다 — 할당 경로가 목록을 만들면 교착한다. 용량을 잠금 밖에서 잡고, 그 사이 늘어난 목록은 이번 열거에서 뺀다.
         outListRegistration.reserve( getListCount() );
         ScopedLock<SpinLock> lock{ s_chain._lock };
-        for ( const RegistrationListBase* pList = s_chain._pHead; pList != nullptr && outListRegistration.size() < outListRegistration.capacity(); pList = pList->_pNext )
+        for ( const IntrusiveListLink<RegistrationListBase>* pLink = s_chain._listRegistration.getHead(); pLink != nullptr && outListRegistration.size() < outListRegistration.capacity();
+              pLink                                                = pLink->getNext() )
         {
-            outListRegistration.push_back( pList );
+            outListRegistration.push_back( pLink->getOwner() );
         }
     }
 

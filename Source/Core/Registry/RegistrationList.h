@@ -13,6 +13,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
+#include "Core/Container/IntrusiveList.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -72,10 +73,8 @@ namespace sw
         void unlink();
 
     private:
-        const utf8*           _pListName;
-        RegistrationListBase* _pPrevious;
-        RegistrationListBase* _pNext;
-        uint8                 _bLinked : 1;
+        const utf8*                             _pListName;
+        IntrusiveListLink<RegistrationListBase> _link{ this }; ///< 살아 있는 목록 사슬의 자리(사슬 잠금 안에서만)
     };
 } // namespace sw
 
