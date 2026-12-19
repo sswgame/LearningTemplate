@@ -20,9 +20,7 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshVertexAnimation.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
-#include "Engine/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -82,28 +80,12 @@ namespace sw
 {
     bool AnimationCrowdSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        return StagedRead::into( *this, [&]( AnimationCrowdSettings& staged )
-        {
-            return XMLReadUtil::readDetachedDocument( xml, sourceLabel, "AnimationCrowdSettings", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-            { return staged.parseRoot( root, context ); } );
-        } );
+        return ReflectedXMLFile::loadDescFromDetachedText( xml, sourceLabel, *this );
     }
 
     bool AnimationCrowdSettings::loadFromAsset( const AssetID& assetID )
     {
-        return StagedRead::into( *this, [&assetID]( AnimationCrowdSettings& staged )
-        {
-            return XMLReadUtil::readAssetDocument( assetID, "AnimationCrowdSettings", [&staged]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-            { return staged.parseRoot( root, context ); } );
-        } );
-    }
-
-    bool AnimationCrowdSettings::parseRoot( const XMLNode& root, ValidationContext& context )
-    {
-        // 셋 다 필수다. 범위 밖 값은 자르지 않고 거절한다(칸 · 범위는 PROPERTY 가 정본이다).
-        auto [settings, bRead] = XMLFields::readProperties<AnimationCrowdSettings>( root, context );
-        *this                  = std::move( settings );
-        return bRead && root.reportUnknownChildren( nullptr, 0, context );
+        return ReflectedXMLFile::loadDesc( assetID, *this );
     }
 
     AnimationCrowdBucket::AnimationCrowdBucket( const AnimationCrowdBucketKey& key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,

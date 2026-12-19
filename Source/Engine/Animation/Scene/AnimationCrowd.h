@@ -30,17 +30,11 @@
 
 namespace sw
 {
-    class ValidationContext;
-} // namespace sw
-
-namespace sw
-{
     struct MeshVertexAnimation;
 
     class AnimationClip;
     class Mesh;
     class Skeleton;
-    class XMLNode;
 
     /**
      * @enum AnimationCrowdMode
@@ -106,12 +100,8 @@ namespace sw
 
         /** @brief XML 을 읽습니다. 모르는 속성이나 범위 밖 값은 오류이고 false 를 반환합니다(값은 부르기 전 그대로입니다). */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
-        /** @brief 에셋 경로의 파일을 읽습니다. */
+        /** @brief 에셋 경로의 파일을 읽습니다(`ReflectedXMLFile::loadDesc` — LOD 표와 같은 리플렉션 읽기). */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-
-    private:
-        /** @brief 찾은 루트를 새 값에 읽습니다. 글 입구와 에셋 입구가 `XMLReadUtil` 의 문서 읽기로 함께 쓴다. */
-        [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& context );
     };
 } // namespace sw
 
