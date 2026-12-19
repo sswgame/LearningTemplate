@@ -99,17 +99,11 @@ namespace sw
             [[nodiscard]] bool parse( RigXMLReader& reader ) override
             {
 
-                auto [params, bOk]          = reader.readProperties<RigSpringChainParams>(); // 범위(비율 0..1, 스텝 > 0 등)는 PROPERTY 가 본다
-                _params                     = params;
-                bOk                         = reader.readNameList( "bones", Requirement::Required, _listBoneName ) && bOk;
-                _settings._stiffness        = _params._stiffness;
-                _settings._damping          = _params._damping;
-                _settings._axisPull         = _params._axisPull;
-                _settings._gravityScale     = _params._gravityScale;
-                _settings._particleRadius   = _params._particleRadius;
-                _settings._fixedStep        = _params._fixedStep.toSecondsFloat32();
-                _settings._maxSubStep       = _params._maxSubsteps;
-                _settings._teleportDistance = _params._teleportDistance;
+                auto [settings, bOk]       = reader.readProperties<RigSpringSettings>(); // 범위(비율 0..1, 스텝 > 0 등)는 PROPERTY 가 본다
+                auto [params, bParamsRead] = reader.readProperties<RigSpringChainParams>();
+                _settings                  = settings;
+                _params                    = params;
+                bOk                        = reader.readNameList( "bones", Requirement::Required, _listBoneName ) && bParamsRead && bOk;
                 // "gravity" 는 적었는지가 뜻이다 — 적으면 월드 중력 대신 그 값(덮어쓰기), 없으면 월드 중력 × gravity_scale.
                 _settings._gravityOverride     = float3{ MathUtil::kMaxFloat, 0.0f, 0.0f }; // 표식이다. "gravity" 를 읽었는지 구분한다.
                 bOk                            = reader.readAttribute( "gravity", Requirement::Optional, _settings._gravityOverride ) && bOk;
@@ -121,14 +115,9 @@ namespace sw
                 {
                     RigXMLReader colliderReader( colliders.at( index ), reader.getIssues() );
                     auto [colliderParams, bColliderRead] = colliderReader.readProperties<RigSpringColliderParams>();
-                    bOk                                  = colliderReader.finish() && bColliderRead;
-                    NamedCollider namedCollider{};
-                    namedCollider._boneName         = colliderParams._bone;
-                    namedCollider._targetName       = colliderParams._target;
-                    namedCollider._collider._shape  = colliderParams._shape;
-                    namedCollider._collider._pointA = colliderParams._a;
-                    namedCollider._collider._pointB = colliderParams._b;
-                    namedCollider._collider._radius = colliderParams._radius;
+                    auto [collider, bShapeRead]          = colliderReader.readProperties<RigSpringCollider>();
+                    bOk                                  = colliderReader.finish() && bColliderRead && bShapeRead;
+                    const NamedCollider namedCollider{ collider, colliderParams._bone, colliderParams._target };
                     if ( bOk && namedCollider._boneName.empty() == namedCollider._targetName.empty() )
                     {
                         reader.fail( "a spring collider needs exactly one of 'bone' or 'target'" );
@@ -141,18 +130,12 @@ namespace sw
                 _settings._listParticle.clear();
                 for ( size_t index = 0; bOk && joints.isValid() && index < joints.size(); ++index )
                 {
-                    RigXMLReader         jointReader( joints.at( index ), reader.getIssues() );
-                    RigSpringJointParams jointParams;
-                    jointParams._stiffness = _settings._stiffness;
-                    jointParams._axisPull  = _settings._axisPull;
-                    jointParams._damping   = _settings._damping;
-                    jointParams._radius    = _settings._particleRadius;
+                    RigXMLReader jointReader( joints.at( index ), reader.getIssues() );
                     // 덮어쓰기 사슬은 관절 중력이 사슬 중력을 갈아 끼우므로 적지 않은 관절은 사슬 값에서 시작한다. 덮어쓰지 않는 사슬은 더하는 값이라 0 이 사슬 값이다.
-                    jointParams._gravity = _settings._gravityOverride;
-                    bOk                  = jointReader.overlayProperties( jointParams );
-                    bOk                  = jointReader.finish() && bOk;
-                    _settings._listParticle.push_back(
-                        RigSpringParticleSettings{ jointParams._gravity, jointParams._stiffness, jointParams._axisPull, jointParams._damping, jointParams._radius } );
+                    RigSpringParticleSettings particle{ _settings._gravityOverride, _settings._stiffness, _settings._axisPull, _settings._damping, _settings._particleRadius };
+                    bOk = jointReader.overlayProperties( particle );
+                    bOk = jointReader.finish() && bOk;
+                    _settings._listParticle.push_back( particle );
                 }
                 if ( bOk && _listBoneName.size() < 2 )
                 {
@@ -268,7 +251,7 @@ namespace sw
             }
 
         private:
-            RigSpringChainParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
+            RigSpringChainParams _params{}; ///< 물성 밖의 파일 칸(RigNodeParams.h). 물성은 `_settings`(RigSpringSettings 의 PROPERTY)다
             struct NamedCollider
             {
                 RigSpringCollider _collider{};
