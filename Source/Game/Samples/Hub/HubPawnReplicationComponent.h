@@ -42,6 +42,7 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 #include "Game/Samples/Hub/HubNetIDs.h"
 #include "Game/Samples/Hub/IHubServer.h"
+#include "Game/Samples/Hub/PawnFloorPlacement.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -163,23 +164,19 @@ namespace sw
         static bool isClose( const HubPawnState& left, const HubPawnState& right, float32 tolerance );
         /** @brief 자기 폰이 디딘 움직이는 바닥의 번호입니다(0 이면 없다). */
         FUNCTION( Watch = "Hub.PawnFloor", Tooltip = "Number of the moving floor the own pawn stands on (0 none)" )
-        int32 getFloorNumber() const { return static_cast<int32>( _floorNumber ); }
-        /** @brief 그 바닥 기준의 자기 폰 자리입니다(`getFloorNumber` 가 0 이면 뜻이 없다). */
-        const float3& getFloorLocalPosition() const { return _floorLocalPosition; }
+        int32 getFloorNumber() const { return _floor.getNumber(); }
         /** @brief 움직이는 바닥 위에 보이는 첫 남의 폰이 디딘 바닥의 번호입니다(0 이면 없다). */
         FUNCTION( Watch = "Hub.RemotePawnFloor", Tooltip = "Number of the moving floor another player's pawn is shown standing on (0 none)" )
-        int32 getRemoteFloorNumber() const;
-        /** @brief 그 남의 폰을 그린 자리입니다(바닥 기준). */
-        float3 getRemoteFloorLocalPosition() const;
+        int32 getRemoteFloorNumber() const { return findRemoteFloor().getNumber(); }
         // 바닥 기준 자리의 감시 값입니다. 두 클라이언트 시나리오가 `<Record>` 로 남기고 `Scripts login-connect-session mmo` 가 견준다. 바닥 위가 아니면 값이 없다.
         FUNCTION( Watch = "Hub.PawnFloorX", Tooltip = "Own pawn's X on the moving floor it stands on (floor space; no value off the floor)" )
-        optional<float32> findFloorX() const { return _floorNumber != 0 ? optional<float32>( _floorLocalPosition._x ) : nullopt; }
+        optional<float32> findFloorX() const { return _floor.findX(); }
         FUNCTION( Watch = "Hub.PawnFloorZ", Tooltip = "Own pawn's Z on the moving floor it stands on (floor space; no value off the floor)" )
-        optional<float32> findFloorZ() const { return _floorNumber != 0 ? optional<float32>( _floorLocalPosition._z ) : nullopt; }
+        optional<float32> findFloorZ() const { return _floor.findZ(); }
         FUNCTION( Watch = "Hub.RemotePawnFloorX", Tooltip = "Another player's shown X on the moving floor (floor space; no value off the floor)" )
-        optional<float32> findRemoteFloorX() const { return getRemoteFloorNumber() != 0 ? optional<float32>( getRemoteFloorLocalPosition()._x ) : nullopt; }
+        optional<float32> findRemoteFloorX() const { return findRemoteFloor().findX(); }
         FUNCTION( Watch = "Hub.RemotePawnFloorZ", Tooltip = "Another player's shown Z on the moving floor (floor space; no value off the floor)" )
-        optional<float32> findRemoteFloorZ() const { return getRemoteFloorNumber() != 0 ? optional<float32>( getRemoteFloorLocalPosition()._z ) : nullopt; }
+        optional<float32> findRemoteFloorZ() const { return findRemoteFloor().findZ(); }
 
     private:
         /** @brief 서버 — 접속 하나의 폰입니다(몸 · 원격 조종자 · 연결 · 바닥 틱은 `ServerPawnSlot`). */
@@ -195,17 +192,16 @@ namespace sw
         /** @brief 클라이언트 — 남의 폰 모습 하나입니다. */
         struct RemotePawn
         {
-            GameObjectHandle _object{};
-            Subscription     _seatSuspension{};     ///< 타고 있는 동안의 캡슐 멈춤
-            float3           _floorLocalPosition{}; ///< 그린 바닥 기준의 자리(`_floorNumber` 일 때)
-            uint32           _netObjectID{ 0 };
-            uint8            _floorNumber{ 0 }; ///< 디딘 바닥의 번호(0 이면 없다)
+            GameObjectHandle   _object{};
+            Subscription       _seatSuspension{}; ///< 타고 있는 동안의 캡슐 멈춤
+            PawnFloorPlacement _floor{};          ///< 그린 자리가 디딘 바닥과 그 바닥 기준 자리
+            uint32             _netObjectID{ 0 };
         };
 
         /** @brief 고정 틱 길이를 float 초로 읽습니다 — 이동 시뮬레이션 · 예측 · 바닥 시각은 float 걸음을 받는다. */
         float32 getTickDeltaTime() const { return _netTickInterval.toSecondsFloat32(); }
-        /** @brief 바닥 위에 보이는 첫 남의 폰입니다. 없으면 nullptr 입니다. */
-        const RemotePawn* findRemoteRider() const;
+        /** @brief 바닥 위에 보이는 첫 남의 폰의 바닥 자리입니다. 없으면 바닥 밖입니다. */
+        PawnFloorPlacement findRemoteFloor() const { return PawnFloorPlacement::findFirstRider( _remotePawnTable.getEntries() ); }
         /** @brief 넷 걸음 한 프레임입니다(틱 뒤 · 게임 스레드). */
         void runNetFrame( GameObjectManager& manager );
         /** @brief 허브 링크가 섰으면 역할에 맞는 복제기를 한 번 세웁니다. */
@@ -311,7 +307,7 @@ namespace sw
         vector<uint8>    _bytesScratch;
         TickedFloorStep* _pFloorStep; ///< 이번 넷 프레임의 바닥 장치(프레임 동안만, 소유하지 않음)
         PROPERTY( Transient )
-        float3 _floorLocalPosition; ///< 클라이언트 — 디딘 바닥 기준의 자리(밀림 감시)
+        PawnFloorPlacement _floor; ///< 클라이언트 — 자기 폰이 디딘 바닥과 그 바닥 기준 자리(밀림 감시)
         // 감시 값만 읽는 칸이라 getter 없이 올린다. 바닥 위에서 걷지 않는데 자라면 실려 가지 못한 것이다(클라이언트, 바닥 위가 아니면 0).
         PROPERTY( Transient, ReadOnly, Watch = "Hub.PawnFloorSlip", Units = m, Tooltip = "Distance the own pawn slid on the moving floor it stands on (metres)" )
         float32 _floorSlip{ 0.0f };
@@ -333,8 +329,6 @@ namespace sw
         uint32 _gimmickTick; ///< 클라이언트 — 기믹 상태를 마지막으로 적용한 스냅샷 틱
         PROPERTY( Transient )
         NetSessionRole _role;
-        PROPERTY( Transient )
-        uint8 _floorNumber; ///< 클라이언트 — 디딘 바닥(밀림 감시)
         PROPERTY( Transient )
         uint8 _bFloorTickKnown; ///< 클라이언트 — `_floorTickOffset` 을 받았다
         PROPERTY( Transient )

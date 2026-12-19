@@ -90,7 +90,7 @@ namespace sw
         , _listNetObjectScratch{}
         , _bytesScratch{}
         , _pFloorStep{ nullptr }
-        , _floorLocalPosition{}
+        , _floor{}
         , _floorTickOffset{ 0 }
         , _previousPosition{}
         , _pendingFrameSeconds{ 0.0f }
@@ -100,7 +100,6 @@ namespace sw
         , _localAvatarID{ 0 }
         , _gimmickTick{ 0 }
         , _role{ NetSessionRole::None }
-        , _floorNumber{ 0 }
         , _bFloorTickKnown{ SW_FALSE }
         , _bStartTried{ SW_FALSE }
         , _reserved{ 0 }
@@ -707,8 +706,8 @@ namespace sw
                 GameObject* pSpawned = spawnPawnObject( manager, HubPawnReplicationComponentInternal::kRemotePawnName, position );
                 added._object        = pSpawned != nullptr ? pSpawned->getHandle() : GameObjectHandle{};
             } );
-            pRemote->_floorNumber                     = floorNumber;
-            pRemote->_floorLocalPosition              = floorNumber != 0 ? float3::transform( position - floorPosition, std::as_const( floorRotation ).inverse() ) : float3{};
+            pRemote->_floor._number                   = floorNumber;
+            pRemote->_floor._localPosition            = floorNumber != 0 ? float3::transform( position - floorPosition, std::as_const( floorRotation ).inverse() ) : float3{};
             GameObject*                   pObject     = manager.resolveGameObject( pRemote->_object );
             SceneComponent*               pRoot       = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             CharacterMovementComponent*   pMovement   = pObject != nullptr ? pObject->getComponent<CharacterMovementComponent>() : nullptr;
@@ -805,32 +804,14 @@ namespace sw
         float3                            floorPosition;
         quaternion                        floorRotation;
         const bool                        bOnFloor             = computeFloorPose( manager, floorNumber, static_cast<float64>( static_cast<int64>( _tick ) + _floorTickOffset ), floorPosition, floorRotation );
-        const bool                        bStandingOnSameFloor = bOnFloor && bWalking == false && floorNumber == _floorNumber;
+        const bool                        bStandingOnSameFloor = bOnFloor && bWalking == false && floorNumber == _floor._number;
         if ( bStandingOnSameFloor == false )
             _floorSlip = 0.0f;
         const float3 local = bOnFloor ? float3::transform( pMovement->getState()._motion._position - floorPosition, std::as_const( floorRotation ).inverse() ) : float3{};
         if ( bStandingOnSameFloor )
-            _floorSlip += float3::getDistance( local, _floorLocalPosition );
-        _floorNumber        = bOnFloor ? floorNumber : uint8{ 0 };
-        _floorLocalPosition = local;
-    }
-
-    const HubPawnReplicationComponent::RemotePawn* HubPawnReplicationComponent::findRemoteRider() const
-    {
-        return VectorUtil::findIf( _remotePawnTable.getEntries(), []( const RemotePawn& remote )
-        { return remote._floorNumber != 0; } );
-    }
-
-    int32 HubPawnReplicationComponent::getRemoteFloorNumber() const
-    {
-        const RemotePawn* pRemote = findRemoteRider();
-        return pRemote != nullptr ? static_cast<int32>( pRemote->_floorNumber ) : 0;
-    }
-
-    float3 HubPawnReplicationComponent::getRemoteFloorLocalPosition() const
-    {
-        const RemotePawn* pRemote = findRemoteRider();
-        return pRemote != nullptr ? pRemote->_floorLocalPosition : float3{};
+            _floorSlip += float3::getDistance( local, _floor._localPosition );
+        _floor._number        = bOnFloor ? floorNumber : uint8{ 0 };
+        _floor._localPosition = local;
     }
 
     HubPawnState HubPawnReplicationComponent::captureState( GameObjectManager& manager, const GameObject& pawnObject ) const

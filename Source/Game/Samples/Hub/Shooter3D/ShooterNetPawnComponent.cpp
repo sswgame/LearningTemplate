@@ -149,12 +149,11 @@ namespace sw
         , _sentClaimCount{ 0 }
         , _confirmedClaimCount{ 0 }
         , _rejectedClaimCount{ 0 }
-        , _floorLocalPosition{}
+        , _floor{}
         , _floorTickOffset{ 0 }
         , _pendingStepCount{ 0 }
         , _role{ NetSessionRole::None }
         , _bFloorTickKnown{ SW_FALSE }
-        , _floorNumber{ 0 }
         , _bSeatsReported{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -765,10 +764,10 @@ namespace sw
         ShooterNetPawnComponentInternal::applyStep( movement, before, current, getTickDeltaTime() );
         float3  floorPosition;
         float32 floorYaw   = 0.0f;
-        _floorNumber       = current._bOnGround == SW_TRUE ? ShooterFloorStep::findNumber( _listFloorScratch, current._position ) : uint8{ 0 };
-        const bool bRiding = _floorNumber != 0 && floorTick.has_value() && gameMode.computeFloorPose( _floorNumber, computeFloorTime( *floorTick ), floorPosition, floorYaw );
+        _floor._number     = current._bOnGround == SW_TRUE ? ShooterFloorStep::findNumber( _listFloorScratch, current._position ) : uint8{ 0 };
+        const bool bRiding = _floor._number != 0 && floorTick.has_value() && gameMode.computeFloorPose( _floor._number, computeFloorTime( *floorTick ), floorPosition, floorYaw );
         if ( bRiding )
-            _floorLocalPosition = ShooterFloorStep::toLocal( floorPosition, floorYaw, current._position );
+            _floor._localPosition = ShooterFloorStep::toLocal( floorPosition, floorYaw, current._position );
         // 서버와 같은 순서다 — 이동한 자리에서 이 명령의 발동을 예측한다.
         ShooterPlayerComponent* const pPlayer = findSiblingComponent<ShooterPlayerComponent>();
         if ( pPlayer != nullptr && movement.isSuspended() == false )
@@ -1076,17 +1075,17 @@ namespace sw
                 pose._feet = AbsolutePosition{ ShooterFloorStep::toAbsolute( floorPosition, floorYaw, pose._feet._value ) };
                 pose._yaw  = MathUtil::wrapAngle( pose._yaw + floorYaw );
             }
-            RemotePawn* const pRemote    = &_remotePawnTable.acquire( netObjectID, [pSelf, &manager]( RemotePawn& added )
-               {
+            RemotePawn* const pRemote      = &_remotePawnTable.acquire( netObjectID, [pSelf, &manager]( RemotePawn& added )
+                 {
                 added._object = pSelf->spawnBodyObject( manager, "RemotePlayerBody" );
                 if ( GameObject* const pBody = manager.resolveGameObject( added._object ) )
                     pBody->setTransient( true ); // 받은 복제에서 다시 세운다
                 added._bArmed = SW_FALSE;
             } );
-            pose._velocity               = float3{ velocity._x, 0.0f, velocity._z };
-            pRemote->_position           = pose._feet;
-            pRemote->_floorNumber        = floorNumber;
-            pRemote->_floorLocalPosition = floorNumber != 0 ? ShooterFloorStep::toLocal( floorPosition, floorYaw, pose._feet._value ) : float3{};
+            pose._velocity                 = float3{ velocity._x, 0.0f, velocity._z };
+            pRemote->_position             = pose._feet;
+            pRemote->_floor._number        = floorNumber;
+            pRemote->_floor._localPosition = floorNumber != 0 ? ShooterFloorStep::toLocal( floorPosition, floorYaw, pose._feet._value ) : float3{};
 
             GameObject*             pObject = manager.resolveGameObject( pRemote->_object );
             ShooterAvatarComponent* pAvatar = pObject != nullptr ? pObject->getComponent<ShooterAvatarComponent>() : nullptr;
@@ -1117,24 +1116,6 @@ namespace sw
                 nearest = remote._position;
         }
         return nearest;
-    }
-
-    const ShooterNetPawnComponent::RemotePawn* ShooterNetPawnComponent::findRemoteRider() const
-    {
-        return VectorUtil::findIf( _remotePawnTable.getEntries(), []( const RemotePawn& remote )
-        { return remote._floorNumber != 0; } );
-    }
-
-    int32 ShooterNetPawnComponent::getRemoteFloorNumber() const
-    {
-        const RemotePawn* pRemote = findRemoteRider();
-        return pRemote != nullptr ? static_cast<int32>( pRemote->_floorNumber ) : 0;
-    }
-
-    float3 ShooterNetPawnComponent::getRemoteFloorLocalPosition() const
-    {
-        const RemotePawn* pRemote = findRemoteRider();
-        return pRemote != nullptr ? pRemote->_floorLocalPosition : float3{};
     }
 
     void ShooterNetPawnComponent::collectBodyPoses( const GameObjectManager& manager, const GameObject& object, vector<RigidTransform>& outListBody )

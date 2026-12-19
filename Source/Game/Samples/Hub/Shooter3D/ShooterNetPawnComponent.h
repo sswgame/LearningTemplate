@@ -44,6 +44,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Samples/Hub/HubNetIDs.h"
+#include "Game/Samples/Hub/PawnFloorPlacement.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 
@@ -222,23 +223,19 @@ namespace sw
         uint32 getRemotePawnCount() const { return static_cast<uint32>( _remotePawnTable.getCount() ); }
         /** @brief 자기 몸이 디딘 움직이는 바닥의 번호입니다(클라이언트, 0 이면 없다). */
         FUNCTION( Watch = "Shooter.FloorNumber", Tooltip = "Number of the moving floor the own body stands on (0 none)" )
-        int32 getFloorNumber() const { return static_cast<int32>( _floorNumber ); }
-        /** @brief 그 바닥 기준의 자기 몸 자리입니다(`getFloorNumber` 가 0 이면 뜻이 없다). */
-        const float3& getFloorLocalPosition() const { return _floorLocalPosition; }
+        int32 getFloorNumber() const { return _floor.getNumber(); }
         /** @brief 움직이는 바닥 위에 보이는 첫 남의 몸이 디딘 바닥의 번호입니다(0 이면 없다). */
         FUNCTION( Watch = "Shooter.RemoteFloorNumber", Tooltip = "Number of the moving floor another player is shown standing on (0 none)" )
-        int32 getRemoteFloorNumber() const;
-        /** @brief 그 남의 몸을 그린 자리입니다(바닥 기준). */
-        float3 getRemoteFloorLocalPosition() const;
+        int32 getRemoteFloorNumber() const { return findRemoteFloor().getNumber(); }
         // 바닥 기준 자리의 감시 값입니다. 두 클라이언트 시나리오가 `<Record>` 로 남기고 `Scripts login-connect-session match` 가 견준다. 바닥 위가 아니면 값이 없다.
         FUNCTION( Watch = "Shooter.FloorX", Tooltip = "Own body's X on the moving floor it stands on (floor space; no value off the floor)" )
-        optional<float32> findFloorX() const { return _floorNumber != 0 ? optional<float32>( _floorLocalPosition._x ) : nullopt; }
+        optional<float32> findFloorX() const { return _floor.findX(); }
         FUNCTION( Watch = "Shooter.FloorZ", Tooltip = "Own body's Z on the moving floor it stands on (floor space; no value off the floor)" )
-        optional<float32> findFloorZ() const { return _floorNumber != 0 ? optional<float32>( _floorLocalPosition._z ) : nullopt; }
+        optional<float32> findFloorZ() const { return _floor.findZ(); }
         FUNCTION( Watch = "Shooter.RemoteFloorX", Tooltip = "Another player's shown X on the moving floor (floor space; no value off the floor)" )
-        optional<float32> findRemoteFloorX() const { return getRemoteFloorNumber() != 0 ? optional<float32>( getRemoteFloorLocalPosition()._x ) : nullopt; }
+        optional<float32> findRemoteFloorX() const { return findRemoteFloor().findX(); }
         FUNCTION( Watch = "Shooter.RemoteFloorZ", Tooltip = "Another player's shown Z on the moving floor (floor space; no value off the floor)" )
-        optional<float32> findRemoteFloorZ() const { return getRemoteFloorNumber() != 0 ? optional<float32>( getRemoteFloorLocalPosition()._z ) : nullopt; }
+        optional<float32> findRemoteFloorZ() const { return findRemoteFloor().findZ(); }
         /** @brief @p from 에서 가장 가까운 남의 몸의 발입니다(클라이언트). 보이는 남이 없으면 비어 있습니다. */
         optional<AbsolutePosition> findNearestRemotePawn( const AbsolutePosition& from ) const;
         /** @brief 입력 틱 @p commandTick 의 예측 스윕이 맞힌 적을 다음 입력에 실어 서버로 주장합니다(클라이언트, 틱 뒤). */
@@ -285,17 +282,16 @@ namespace sw
         /** @brief 클라이언트 — 남의 몸 모습 하나입니다. */
         struct RemotePawn
         {
-            GameObjectHandle _object{};
-            AbsolutePosition _position{};
-            float3           _floorLocalPosition{}; ///< 바닥 기준으로 그린 자리(`_floorNumber` 일 때)
-            uint32           _netObjectID{ 0 };
-            uint8            _floorNumber{ 0 }; ///< 디딘 움직이는 바닥의 번호(0 이면 없다)
-            uint8            _weaponIndex{ 0 };
-            uint8            _bArmed{ SW_FALSE }; ///< 몸의 손에 무기 아이템을 쥐였다
+            GameObjectHandle   _object{};
+            AbsolutePosition   _position{};
+            PawnFloorPlacement _floor{}; ///< 그린 자리가 디딘 바닥과 그 바닥 기준 자리
+            uint32             _netObjectID{ 0 };
+            uint8              _weaponIndex{ 0 };
+            uint8              _bArmed{ SW_FALSE }; ///< 몸의 손에 무기 아이템을 쥐였다
         };
 
-        /** @brief 움직이는 바닥 위에 보이는 첫 남의 몸입니다. 없으면 nullptr 입니다. */
-        const RemotePawn* findRemoteRider() const;
+        /** @brief 움직이는 바닥 위에 보이는 첫 남의 몸의 바닥 자리입니다. 없으면 바닥 밖입니다. */
+        PawnFloorPlacement findRemoteFloor() const { return PawnFloorPlacement::findFirstRider( _remotePawnTable.getEntries() ); }
 
         /** @brief 의도 하나로 몸을 한 걸음 옮깁니다(서버). 디딘 바닥은 @p fromFloorTick(앞 명령의 바닥 틱) 자세에서 @p floorTick 자세로 싣습니다. */
         void stepMovement( ShooterBodyMovementComponent& movement, const ShooterGameModeComponent& gameMode, int64 fromFloorTick, int64 floorTick, const ControlIntent& intent );
@@ -433,7 +429,7 @@ namespace sw
         PROPERTY( Transient )
         uint32 _rejectedClaimCount; ///< 서버 — 거절한 주장 수
         PROPERTY( Transient )
-        float3 _floorLocalPosition; ///< 클라이언트 — 디딘 바닥 기준의 자리
+        PawnFloorPlacement _floor; ///< 클라이언트 — 자기 몸이 디딘 바닥과 그 바닥 기준 자리
         PROPERTY( Transient )
         int32 _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
         PROPERTY( Transient )
@@ -442,8 +438,6 @@ namespace sw
         NetSessionRole _role;
         PROPERTY( Transient )
         uint8 _bFloorTickKnown;
-        PROPERTY( Transient )
-        uint8 _floorNumber; ///< 클라이언트 — 디딘 바닥의 번호
         PROPERTY( Transient )
         uint8                  _bSeatsReported : 1; ///< 서버 — 자리 수를 매칭에 알렸다
         [[maybe_unused]] uint8 _reserved       : 7;
