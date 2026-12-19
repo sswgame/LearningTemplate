@@ -283,6 +283,29 @@ namespace sw
         };
         using SkinSourcePool  = GPUSpanPool<SkinSourcePolicy>;
         using SkinSourceEntry = SkinSourcePool::Entry;
+        /// @brief 올릴 원본 하나를 스크래치에 채우는 일입니다. 위치는 스크래치 안의 원소 번호이고 원본마다 겹치지 않는다. `fillSkinSources` 는 이 일을 정점 구간(`SkinFillChunk`)으로 잘라 병렬로 돌린다.
+        struct SkinFillJob
+        {
+            const Mesh* _pMesh{ nullptr };
+            uint32      _vertexCount{ 0 }; ///< LOD 0 정점 수(모프 차이가 가리키는 정점의 범위. 레스트 · 가중치 칸 수는 이 뒤에 낮은 단계 정점이 붙은 그릴 정점 수다)
+            uint32      _deltaCount{ 0 };  ///< 모프 차이 수(0 이면 차이 단계를 건너뛴다)
+            uint32      _restFirst{ 0 };   ///< `_listScratchSkinRest` 에서 이 원본의 레스트(LOD 0 뒤에 낮은 단계)가 시작하는 원소
+            uint32      _deltaFirst{ 0 };  ///< 같은 스크래치에서 이 원본의 모프 차이가 시작하는 원소
+            uint32      _weightFirst{ 0 }; ///< `_listScratchSkinWeight` 에서 이 원본의 가중치가 시작하는 원소(정점마다 `kSkinFloat4PerVertex` 개)
+            uint32      _startFirst{ 0 };  ///< `_listScratchSkinDeltaStart` 에서 이 원본의 칸(LOD 0 정점 수 + 1)이 시작하는 원소
+        };
+
+        /// @brief 채울 일 하나의 그릴 정점 범위 [`_begin`, `_end`) 입니다. 구간끼리 쓰는 스크래치 칸이 겹치지 않는다.
+        struct SkinFillChunk
+        {
+            uint32 _job{ 0 };
+            uint32 _begin{ 0 };
+            uint32 _end{ 0 };
+        };
+        /// @brief 채우기 구간의 최소 정점 수입니다. 정점 하나가 레스트 · 가중치 float4 넷을 쓰는 수십 ns 라 이 크기면 구간 하나가 디스패치(7~34 us)보다 크다.
+        static constexpr uint32 kSkinFillChunkVertices = 4096u;
+        /// @brief 원본 하나를 자르는 구간 수의 상한입니다. 차이 세기 · 쓰기는 구간마다 모든 차이를 훑어 제 정점 것만 고르므로 훑는 양이 이 수 배를 넘지 않게 묶는다.
+        static constexpr uint32 kSkinFillMaxChunks = 32u;
 
         /// @brief 모프 구간의 최소 용량(정점 수)입니다. 미리보기 메시 하나가 들어올 때마다 다시 채우지 않게 합니다.
         static constexpr uint32 kMinMorphVertices = 4u * 1024u;
@@ -292,9 +315,13 @@ namespace sw
 
         /** @brief 스킨 원본 집합을 맞춥니다. 새로 들어온 원본의 구간만 올리고, 나간 원본의 구간은 미뤄 돌려받습니다. */
         void rebuildSkinSources( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh );
-        /** @brief 원본의 레스트 · 차이 · 가중치를 올릴 조각으로 모읍니다(`flushSkinSourceUpload` 가 올립니다). */
-        void appendSkinSourceData( const SkinSourceEntry& source );
-        /** @brief 모은 조각을 레스트 · 가중치 버퍼에 올립니다. 못 올리면(`Busy`) 다음 update 가 처음부터 다시 꾸린다(`recordUploadResult`). */
+        /** @brief 올릴 스킨 원본 스크래치와 채울 일 목록을 비웁니다(용량은 남긴다). */
+        void clearSkinUploadScratch();
+        /** @brief 원본의 올릴 조각과 스크래치 자리를 정해 채울 일 목록에 올립니다(채우기는 `fillSkinSources`, 올리기는 `flushSkinSourceUpload`). */
+        void queueSkinSourceData( const SkinSourceEntry& source );
+        /** @brief 올려 둔 원본들의 레스트 · 차이 · 가중치를 스크래치에 채웁니다. 정점 구간마다 자리가 겹치지 않아 병렬로 돌고 결과는 순서와 무관하다. */
+        void fillSkinSources();
+        /** @brief 올려 둔 원본을 채워 레스트 · 가중치 버퍼에 올립니다. 못 올리면(`Busy`) 다음 update 가 처음부터 다시 꾸린다(`recordUploadResult`). */
         void flushSkinSourceUpload( IRHIDevice* pDevice );
         /**
          * @brief 갱신 결과를 `_uploadRetry` 에 적습니다. `Busy` 면 다음 update 가 모프 · 스킨 원본 구간을 처음부터 다시 꾸려 통째로 올린다. 어느 구간을 못 올렸는지는 따로 들지 않는다.
@@ -356,9 +383,10 @@ namespace sw
         vector<float4>              _listScratchSkinWeight;
         vector<RHIBufferCopyRegion> _listScratchSkinRestRegion;
         vector<RHIBufferCopyRegion> _listScratchSkinWeightRegion;
-        /// @brief 원본 하나의 정점별 모프 차이 구간 시작(정점 수 + 1, 카운팅 정렬)과 채우는 커서입니다. 정점마다 작은 목록을 만들지 않으려고 원본 사이에 재사용한다.
-        vector<uint32> _listScratchSkinDeltaStart;
-        vector<uint32> _listScratchSkinDeltaCursor;
+        /// @brief 원본마다의 정점별 모프 차이 구간 시작(원본마다 정점 수 + 1 칸, 카운팅 정렬)입니다. 원본이 제 칸을 받아 병렬로 채워도 겹치지 않고, 프레임마다 할당하지 않는다.
+        vector<uint32>        _listScratchSkinDeltaStart;
+        vector<SkinFillJob>   _listScratchSkinFillJob;
+        vector<SkinFillChunk> _listScratchSkinFillChunk;
         /// @brief 칸에서 이번 프레임 팔레트 항목 위치를 찾는 표입니다(`uploadSkinPalettes` 가 프레임마다 다시 채우며, 인스턴스마다 목록을 훑지 않기 위한 것입니다).
         vector<uint32> _listScratchPaletteIndex;
         /// @brief 팔레트를 풀 순서로 다시 모으는 버퍼입니다(프레임마다 재사용합니다).

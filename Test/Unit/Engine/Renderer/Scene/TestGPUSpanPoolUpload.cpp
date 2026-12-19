@@ -106,6 +106,165 @@ namespace
             return value;
         }
     };
+
+    /** @brief 스킨 원본의 채우기를 직렬로 셌을 값과 견주는 도구입니다. 메시의 모든 값이 정점 번호로 정해져 구간이 섞이면 어긋난다. */
+    struct SkinFillTestUtil
+    {
+        static constexpr uint32 kTagStride = 100000u;
+
+        /** @brief 그릴 정점 번호 @p drawIndex 의 레스트 위치 x 입니다(원본 @p tag 마다 다르다). */
+        static float32 getRestX( uint32 tag, uint32 drawIndex ) { return static_cast<float32>( tag * kTagStride + drawIndex ); }
+
+        static MeshSkinVertex makeSkinVertex( uint32 drawIndex )
+        {
+            MeshSkinVertex skin{};
+            skin._arrWeight[0] = static_cast<float32>( 1u + drawIndex );
+            skin._arrJoint[0]  = static_cast<uint16>( drawIndex % 2u );
+            return skin;
+        }
+
+        /**
+         * @brief 스킨드 메시를 만듭니다. 정점 @p vertexCount 개에 모프 타깃 @p targetCount 개, 또는 낮은 단계 정점 @p lodVertexCount 개(모프와 낮은 단계는 같이 둘 수 없다).
+         * @details 가중치 · 본 번호는 그릴 정점 번호에서, 차이는 (타깃 · 정점)에서 값이 정해진다. 타깃은 정점을 올림차순 · 내림차순으로 번갈아 훑고, 11 의 배수 정점은 한 타깃에서 차이가 둘이다.
+         */
+        static shared_ptr<Mesh> makeSkinMesh( uint32 tag, uint32 vertexCount, uint32 lodVertexCount, uint32 targetCount )
+        {
+            vector<MeshVertex>     listVertex( vertexCount );
+            vector<MeshSkinVertex> listSkin( vertexCount );
+            for ( uint32 index = 0; index < vertexCount; ++index )
+            {
+                listVertex[index]._arrPosition[0] = getRestX( tag, index );
+                listVertex[index]._arrNormal[2]   = 1.0f;
+                listSkin[index]                   = makeSkinVertex( index );
+            }
+            shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+            SW_EXPECT_TRUE( mesh->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2 } ) );
+            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
+            if ( lodVertexCount > 0 )
+            {
+                MeshLODLevel level{};
+                level._listVertex.resize( lodVertexCount );
+                level._listSkinVertex.resize( lodVertexCount );
+                for ( uint32 index = 0; index < lodVertexCount; ++index )
+                {
+                    level._listVertex[index]._arrPosition[0] = getRestX( tag, vertexCount + index );
+                    level._listVertex[index]._arrNormal[2]   = 1.0f;
+                    level._listSkinVertex[index]             = makeSkinVertex( vertexCount + index );
+                }
+                Mesh::computeTangents( level._listVertex );
+                level._listIndex = { 0, 1, 2 };
+                level._error     = 0.5f;
+                vector<MeshLODLevel> listLevel;
+                listLevel.push_back( std::move( level ) );
+                SW_EXPECT_TRUE( mesh->setLODs( std::move( listLevel ) ) );
+            }
+            if ( targetCount > 0 )
+            {
+                vector<MeshMorphTarget> listTarget( targetCount );
+                for ( uint32 targetIndex = 0; targetIndex < targetCount; ++targetIndex )
+                {
+                    for ( uint32 step = 0; step < vertexCount; ++step )
+                    {
+                        const uint32 vertexIndex = targetIndex % 2u == 1u ? vertexCount - 1u - step : step;
+                        if ( ( vertexIndex * 7u + targetIndex ) % 5u != 0u )
+                            continue;
+                        const float32 x = static_cast<float32>( targetIndex * kTagStride + vertexIndex );
+                        listTarget[targetIndex]._listDelta.push_back( MeshMorphDelta{ vertexIndex, float3{ x, 0.0f, 0.0f }, float3{} } );
+                        if ( vertexIndex % 11u == 0u )
+                            listTarget[targetIndex]._listDelta.push_back( MeshMorphDelta{ vertexIndex, float3{ x, 0.0f, 0.0f }, float3{ 1.0f, 0.0f, 0.0f } } );
+                    }
+                }
+                SW_EXPECT_TRUE( mesh->setMorphTargets( std::move( listTarget ) ) );
+            }
+            SW_EXPECT_TRUE( mesh->hasSkin() );
+            return mesh;
+        }
+
+        /** @brief 메시마다 올라간 레스트 · 가중치 · 차이가 메시에서 직접 센 값(정점별로 모은 차이, 정점 안은 타깃 · 차이 차례)과 같은지 봅니다. */
+        static void expectSource( const ContentRecordingRHIDevice& device, RHIBufferHandle restBuffer, RHIBufferHandle weightBuffer, const GPUSkinInstanceRow& row, const Mesh& mesh )
+        {
+            constexpr size_t kWeightStride = shaderslot::kSkinFloat4PerVertex * sizeof( float4 );
+            const uint32     vertexCount   = mesh.getVertexCount();
+            const uint32     drawCount     = mesh.getDrawVertexCount();
+            SW_REQUIRE_TRUE( device.getContentBytes( restBuffer ) >= static_cast<size_t>( row._restBase + drawCount ) * sizeof( GPUMorphVertex ) );
+            SW_REQUIRE_TRUE( device.getContentBytes( weightBuffer ) >= static_cast<size_t>( row._sourceBase + drawCount ) * kWeightStride );
+
+            struct ExpectedDelta
+            {
+                uint32  _target;
+                float32 _x;
+                float32 _normalX;
+            };
+            vector<vector<ExpectedDelta>> listByVertex( vertexCount );
+            uint32                        deltaTotal = 0;
+            for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( mesh.getMorphTargets().size() ); ++targetIndex )
+            {
+                for ( const MeshMorphDelta& delta : mesh.getMorphTargets()[targetIndex]._listDelta )
+                {
+                    listByVertex[delta._vertexIndex].push_back( ExpectedDelta{ targetIndex, delta._position._x, delta._normal._x } );
+                    ++deltaTotal;
+                }
+            }
+            if ( deltaTotal > 0 )
+                SW_REQUIRE_TRUE( device.getContentBytes( restBuffer ) >= static_cast<size_t>( row._deltaBase + deltaTotal ) * sizeof( GPUMorphVertex ) );
+
+            const MeshCPUView cpuView = mesh.getCPUView();
+            uint32            start   = 0;
+            for ( uint32 drawIndex = 0; drawIndex < drawCount; ++drawIndex )
+            {
+                const MeshVertex&    vertex = drawIndex < vertexCount ? cpuView.getVertices()[drawIndex] : cpuView.getLODVertices()[drawIndex - vertexCount];
+                const GPUMorphVertex rest   = device.read<GPUMorphVertex>( restBuffer, static_cast<size_t>( row._restBase + drawIndex ) * sizeof( GPUMorphVertex ) );
+                SW_EXPECT_EQUAL( vertex._arrPosition[0], rest._position._x );
+
+                const size_t weightOffset = static_cast<size_t>( row._sourceBase + drawIndex ) * kWeightStride;
+                const float4 weight       = device.read<float4>( weightBuffer, weightOffset );
+                const float4 joint        = device.read<float4>( weightBuffer, weightOffset + sizeof( float4 ) );
+                const float4 range        = device.read<float4>( weightBuffer, weightOffset + 2u * sizeof( float4 ) );
+                SW_EXPECT_EQUAL( static_cast<float32>( 1u + drawIndex ), weight._x );
+                SW_EXPECT_EQUAL( static_cast<float32>( drawIndex % 2u ), joint._x );
+                const uint32 expectedCount = drawIndex < vertexCount ? static_cast<uint32>( listByVertex[drawIndex].size() ) : 0u;
+                SW_EXPECT_EQUAL( drawIndex < vertexCount ? static_cast<float32>( start ) : 0.0f, range._x );
+                SW_EXPECT_EQUAL( static_cast<float32>( expectedCount ), range._y );
+                for ( uint32 deltaIndex = 0; deltaIndex < expectedCount; ++deltaIndex )
+                {
+                    const ExpectedDelta& expected = listByVertex[drawIndex][deltaIndex];
+                    const GPUMorphVertex delta    = device.read<GPUMorphVertex>( restBuffer, static_cast<size_t>( row._deltaBase + start + deltaIndex ) * sizeof( GPUMorphVertex ) );
+                    SW_EXPECT_EQUAL( expected._x, delta._position._x );
+                    SW_EXPECT_EQUAL( static_cast<float32>( expected._target ), delta._position._w );
+                    SW_EXPECT_EQUAL( expected._normalX, delta._normal._x );
+                }
+                start += expectedCount;
+            }
+        }
+
+        /** @brief 메시 목록을 한 갱신에 올리고 줄 i 가 메시 i 의 값과 같은지 봅니다(구간이 한 프레임 안에서 병렬로 채워진다). */
+        static void expectFilledTogether( const vector<shared_ptr<Mesh>>& listOwned )
+        {
+            ContentRecordingRHIDevice    device;
+            const RHIUploadPhase         phase = RHIUploadPhaseTestAccess::open( device );
+            vector<Mesh*>                listMesh;
+            vector<AnimationSkinSlotKey> listSlot;
+            vector<uint32>               listLOD;
+            for ( uint32 index = 0; index < static_cast<uint32>( listOwned.size() ); ++index )
+            {
+                listMesh.push_back( listOwned[index].get() );
+                listSlot.push_back( AnimationSkinSlotKey{ index, 0u } );
+                listLOD.push_back( kInvalidPoolBase );
+            }
+            GPUMeshMorphPool pool;
+            pool.update( phase, vector<Mesh*>{}, listMesh, listSlot, listLOD, GPUSpanPoolUploadTestUtil::kMaxPoolVertices );
+            const RHIBufferHandle restBuffer     = pool.getSkinRestBuffer()._buffer;
+            const RHIBufferHandle weightBuffer   = pool.getSkinWeightBuffer()._buffer;
+            const RHIBufferHandle instanceBuffer = pool.getSkinInstanceBuffer()._buffer;
+            SW_REQUIRE_TRUE( device.getContentBytes( instanceBuffer ) >= listOwned.size() * sizeof( GPUSkinInstanceRow ) );
+            for ( uint32 index = 0; index < static_cast<uint32>( listOwned.size() ); ++index )
+            {
+                const GPUSkinInstanceRow row = device.read<GPUSkinInstanceRow>( instanceBuffer, index * sizeof( GPUSkinInstanceRow ) );
+                expectSource( device, restBuffer, weightBuffer, row, *listOwned[index] );
+            }
+            pool.release( &device );
+        }
+    };
 } // namespace
 
 /**
@@ -445,6 +604,89 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceGroupsMorphDeltasByVertex )
         SW_EXPECT_EQUAL( arrExpectedCount[vertexIndex], range._y );
     }
     pool.release( &device );
+}
+
+/**
+ * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 한 갱신에 든 여러 원본은 제 구간에 제 차이 · 가중치를 채웁니다(원본별 병렬 채우기가 구간을 섞지 않는다)
+ * @details 원본 24 개(정점 4 개)가 모두 한 프레임에 들어온다. 원본 i 는 타깃 하나가 정점 i % 4 에 차이 하나(위치 x = 10 × (i + 1))를 건다.
+ *          인스턴스 표 줄 i 의 차이 시작 · 가중치 시작에서 원본 i 의 차이와 정점별 (상대 시작 · 수)를 읽는다. 원본 사이 칸이 겹치면 값이 섞인다.
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourcesFilledTogetherKeepTheirOwnRanges )
+{
+    ContentRecordingRHIDevice device;
+    const RHIUploadPhase      phase        = RHIUploadPhaseTestAccess::open( device );
+    constexpr uint32          kVertexCount = 4u;
+    constexpr uint32          kSourceCount = 24u;
+    vector<shared_ptr<Mesh>>  listOwned    = Util::makeMeshes( kSourceCount, kVertexCount );
+    vector<Mesh*>             listMesh;
+    vector<AnimationSkinSlotKey> listSlot;
+    vector<uint32>               listLOD;
+    for ( uint32 index = 0; index < kSourceCount; ++index )
+    {
+        Mesh& mesh = *listOwned[index];
+        SW_REQUIRE_TRUE( mesh.setSkin( vector<MeshSkinVertex>( kVertexCount ), MeshSkinBinding::makeIdentity( 2u ) ) );
+        vector<MeshMorphTarget> listTarget( 1 );
+        listTarget[0]._listDelta = { MeshMorphDelta{ index % kVertexCount, float3{ 10.0f * static_cast<float32>( index + 1u ), 0.0f, 0.0f }, float3{} } };
+        SW_REQUIRE_TRUE( mesh.setMorphTargets( std::move( listTarget ) ) );
+        listMesh.push_back( &mesh );
+        listSlot.push_back( AnimationSkinSlotKey{ index, 0u } );
+        listLOD.push_back( kInvalidPoolBase );
+    }
+
+    GPUMeshMorphPool pool;
+    pool.update( phase, vector<Mesh*>{}, listMesh, listSlot, listLOD, Util::kMaxPoolVertices );
+    const RHIBufferHandle restBuffer     = pool.getSkinRestBuffer()._buffer;
+    const RHIBufferHandle weightBuffer   = pool.getSkinWeightBuffer()._buffer;
+    const RHIBufferHandle instanceBuffer = pool.getSkinInstanceBuffer()._buffer;
+    SW_REQUIRE_TRUE( device.getContentBytes( instanceBuffer ) >= kSourceCount * sizeof( GPUSkinInstanceRow ) );
+    constexpr size_t kWeightStride = shaderslot::kSkinFloat4PerVertex * sizeof( float4 );
+    for ( uint32 index = 0; index < kSourceCount; ++index )
+    {
+        const GPUSkinInstanceRow row = device.read<GPUSkinInstanceRow>( instanceBuffer, index * sizeof( GPUSkinInstanceRow ) );
+        SW_REQUIRE_TRUE( device.getContentBytes( restBuffer ) >= ( static_cast<size_t>( row._deltaBase ) + 1u ) * sizeof( GPUMorphVertex ) );
+        const GPUMorphVertex delta = device.read<GPUMorphVertex>( restBuffer, static_cast<size_t>( row._deltaBase ) * sizeof( GPUMorphVertex ) );
+        SW_EXPECT_EQUAL( 10.0f * static_cast<float32>( index + 1u ), delta._position._x );
+        SW_REQUIRE_TRUE( device.getContentBytes( weightBuffer ) >= ( static_cast<size_t>( row._sourceBase ) + kVertexCount ) * kWeightStride );
+        const uint32 deltaVertex = index % kVertexCount;
+        for ( uint32 vertexIndex = 0; vertexIndex < kVertexCount; ++vertexIndex )
+        {
+            const float4 range = device.read<float4>( weightBuffer, ( static_cast<size_t>( row._sourceBase ) + vertexIndex ) * kWeightStride + 2u * sizeof( float4 ) );
+            SW_EXPECT_EQUAL( vertexIndex > deltaVertex ? 1.0f : 0.0f, range._x );
+            SW_EXPECT_EQUAL( vertexIndex == deltaVertex ? 1.0f : 0.0f, range._y );
+        }
+    }
+    pool.release( &device );
+}
+
+/**
+ * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 거대 원본 하나(정점 구간 여럿으로 나뉜다)도 정점별 값 · 차이 모음이 직렬로 센 값과 같습니다
+ * @details 정점 20000 · 타깃 셋의 원본이다. 채우기 구간은 4096 정점이라 다섯 구간으로 나뉘고, 차이는 구간 경계를 가로질러 정점별로 모인다(정점 안은 타깃 · 차이 차례).
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceHugeSourceFilledInChunksMatchesSerial )
+{
+    vector<shared_ptr<Mesh>> listOwned;
+    listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 1u, 20000u, 0u, 3u ) );
+    SkinFillTestUtil::expectFilledTogether( listOwned );
+}
+
+/**
+ * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 작은 원본 여럿 사이에 낀 거대 원본(모프 · 낮은 단계)도 한 갱신에서 제 구간 값을 지킵니다
+ * @details 작은 원본 20 개(정점 50, 짝수 번째만 모프 타깃 둘), 낮은 단계 정점 20 개가 붙은 정점 4090 짜리(그릴 정점 4110 개라 첫 구간 끝 4096 이 낮은 단계 안이다), 모프 정점 9000 짜리가 섞인다.
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceSmallAndHugeSourcesFilledTogetherMatchSerial )
+{
+    vector<shared_ptr<Mesh>> listOwned;
+    for ( uint32 index = 0; index < 10u; ++index )
+    {
+        listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 10u + index, 50u, 0u, index % 2u == 0u ? 2u : 0u ) );
+    }
+    listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 2u, 4090u, 20u, 0u ) );
+    for ( uint32 index = 10; index < 20u; ++index )
+    {
+        listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 10u + index, 50u, 0u, index % 2u == 0u ? 2u : 0u ) );
+    }
+    listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 3u, 9000u, 0u, 2u ) );
+    SkinFillTestUtil::expectFilledTogether( listOwned );
 }
 
 SW_TEST_FILE_END()

@@ -63,14 +63,18 @@ namespace sw
         const void*    pIndexBytes = listIndex.data();
         if ( indexStride == sizeof( uint16 ) )
         {
-            listShortIndex.reserve( indexCount );
+            // 칸 수를 알아 한 번에 잡고 곧바로 쓴다(push_back 은 칸마다 용량 검사 · 경합 표시를 치른다).
+            listShortIndex.resizeForOverwrite( indexCount );
+            uint16* pShort = listShortIndex.data();
             for ( const uint32 index : listIndex )
             {
-                listShortIndex.push_back( static_cast<uint16>( index ) );
+                *pShort = static_cast<uint16>( index );
+                ++pShort;
             }
             for ( const uint32 index : listLODIndex )
             {
-                listShortIndex.push_back( static_cast<uint16>( index ) );
+                *pShort = static_cast<uint16>( index );
+                ++pShort;
             }
             pIndexBytes = listShortIndex.data();
         }
