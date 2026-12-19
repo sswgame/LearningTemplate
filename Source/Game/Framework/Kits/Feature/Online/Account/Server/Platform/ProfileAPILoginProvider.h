@@ -9,8 +9,8 @@
  *              "ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"<변수>","identityParam":"identity","identity":"<서비스 이름>",
  *              "resultPath":"response.params.result","resultValue":"OK","subjectPath":"response.params.steamid"}`
  *            · 키는 설정 파일에 쓰지 않고 환경 변수(서버 비밀)에서 읽는다. 읽지 못하면 제공자를 만들지 않는다(`create` 가 nullptr — 서버 기동 실패).
- *            · 받을 서비스 이름(`identity`)은 필수다. 스팀은 그 이름으로 만든 티켓(`GetAuthTicketForWebApi( pchIdentity )`)만 확인하므로, 클라이언트는 같은 글을
- *              `IPlatformServices::requestAuthTicket` 에 넘긴다(partner.steamgames.com ISteamUserAuth · ISteamUser 문서, 2026-11-07 확인).
+ *            · 받을 서비스 이름(`identity`)은 필수다. 스팀은 그 이름으로 만든 티켓(`GetAuthTicketForWebApi( pchIdentity )`)만 확인하므로, 클라이언트는 같은 글로
+ *              티켓을 받는다(partner.steamgames.com ISteamUserAuth · ISteamUser 문서, 2026-11-07 확인).
  *            · 티켓은 16 진 글이어야 한다(쿼리에 그대로 싣는다). 아니면 확인하지 않고 거절한다.
  *            · 200 인데 결과 글이 성공 값과 다르거나 주체가 없으면 거절이다.
  */

@@ -20,7 +20,6 @@
 
 namespace sw
 {
-    class BitReader;
     class BitWriter;
     class ValidationContext;
 
@@ -90,9 +89,8 @@ namespace sw
         bool                      operator==( const LedgerHolder& other ) const;
         bool                      operator!=( const LedgerHolder& other ) const { return ( *this == other ) == false; }
 
+        /** @brief 분개 내용 해시(`Ledger` 의 멱등 비교)의 재료를 씁니다. 저장된 해시와 맞아야 하므로 꼴을 바꾸지 않는다. 읽는 쪽은 없다. */
         static void write( BitWriter& outWriter, const LedgerHolder& holder );
-
-        [[nodiscard]] static bool read( BitReader& reader, LedgerHolder& outHolder );
     };
 } // namespace sw
 
@@ -169,9 +167,8 @@ namespace sw
         PROPERTY()
         int64 _amount{ 0 };
 
+        /** @brief 분개 내용 해시의 재료를 씁니다(`LedgerHolder::write`). */
         static void write( BitWriter& outWriter, const LedgerPosting& posting );
-
-        [[nodiscard]] static bool read( BitReader& reader, LedgerPosting& outPosting );
     };
 
     /**

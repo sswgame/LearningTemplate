@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
-#include "Core/Container/vector.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -75,14 +74,5 @@ namespace sw
     void ServiceKeyUtil::writeString( BitWriter& outWriter, string_view text )
     {
         outWriter.writeBlob( reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) );
-    }
-
-    bool ServiceKeyUtil::readString( BitReader& reader, int32 maxSize, string& outText )
-    {
-        vector<uint8> bytes;
-        if ( reader.readBlob( bytes, maxSize ) == false )
-            return false;
-        outText.assign( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
-        return true;
     }
 } // namespace sw

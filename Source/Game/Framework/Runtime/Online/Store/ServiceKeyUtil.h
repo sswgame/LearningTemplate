@@ -1,6 +1,6 @@
 /**
  * @file ServiceKeyUtil.h
- * @brief 서비스 저장소의 키와 레코드 바이트 도우미입니다. 고정 16자 16 진수(키 순서가 수 순서와 같다)와 레코드 문자열 쓰기, 읽기를 둡니다.
+ * @brief 서비스 저장소의 키와 레코드 바이트 도우미입니다. 고정 16자 16 진수(키 순서가 수 순서와 같다)와 해시 재료 문자열 쓰기를 둡니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -10,7 +10,6 @@
 
 namespace sw
 {
-    class BitReader;
     class BitWriter;
 
     /** @brief 서비스 저장소 키 · 레코드 도우미입니다. */
@@ -36,9 +35,7 @@ namespace sw
          */
         static string makePrefixUpperBound( string_view prefix );
 
-        /** @brief 길이 + UTF-8 바이트를 씁니다. */
+        /** @brief 길이 + UTF-8 바이트를 씁니다. 원장 분개의 내용 해시(`Ledger` 의 멱등 비교) 재료라 꼴을 바꾸지 않는다. */
         static void writeString( BitWriter& outWriter, string_view text );
-        /** @brief `writeString` 으로 쓴 것을 읽습니다. 길이가 @p maxSize 를 넘거나 모자라면 false 입니다. */
-        [[nodiscard]] static bool readString( BitReader& reader, int32 maxSize, string& outText );
     };
 } // namespace sw

@@ -1,10 +1,9 @@
 // ServiceKeyUtilTest — 저장소 키 · 레코드 도우미: 고정폭 16 진 키의 순서 · 왕복과 거절(길이 · 대문자 · 글자),
 // 강형 키(`ServiceKey`)의 만들기 · 읽기 · 접두 · 레이아웃 오류와 저장된 키 글 표본의 바이트 왕복,
-// 길이 붙은 문자열의 상한 그대로 · 상한 + 1 · 잘린 몸, 토큰 글 허용 목록(상한 · 부호 · 거절할 바이트).
+// 토큰 글 허용 목록(상한 · 부호 · 거절할 바이트).
 #include "pch.h"
 
 #include "Core/Path/PathKey.h"
-#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/TimePoint.h"
 
@@ -317,26 +316,6 @@ SW_TEST_CASE( ServiceKeyUtilTest, HandSlicedKeySamplesRoundTripByteForByte )
     SW_REQUIRE_TRUE( deviceMade.has_value() );
     SW_EXPECT_EQUAL( device, deviceMade->view() );
     SW_EXPECT_EQUAL( string( "000000000000000b/" ), ServiceKey<TestDeviceKeyShape>::makePrefix( uint64( 11 ) ) );
-}
-
-/** @brief [ServiceKeyUtilTest] 길이 붙은 문자열은 상한 그대로를 받고, 상한 + 1 과 길이보다 짧은 몸은 거절한다 */
-SW_TEST_CASE( ServiceKeyUtilTest, ReadStringHonoursTheCapAndTheBody )
-{
-    // 틀리면: 상한을 보지 않으면 상한 + 1 단언이, 몸 길이를 보지 않으면 잘린 몸 단언이 진다.
-    BitWriter writer;
-    ServiceKeyUtil::writeString( writer, "abcd" );
-    const vector<uint8> bytes = writer.releaseBytes();
-
-    string    text;
-    BitReader atCap( bytes.data(), static_cast<int32>( bytes.size() ) );
-    SW_REQUIRE_TRUE( ServiceKeyUtil::readString( atCap, 4, text ) );
-    SW_EXPECT_EQUAL( string( "abcd" ), text );
-
-    BitReader oversized( bytes.data(), static_cast<int32>( bytes.size() ) );
-    SW_EXPECT_FALSE( ServiceKeyUtil::readString( oversized, 3, text ) );
-
-    BitReader truncated( bytes.data(), static_cast<int32>( bytes.size() ) - 1 );
-    SW_EXPECT_FALSE( ServiceKeyUtil::readString( truncated, 4, text ) );
 }
 
 /** @brief [ServiceKeyUtilTest] 토큰 글은 소문자 · 숫자 · 넘긴 부호만 받고, 빈 글 · 상한 넘김 · 그 밖의 바이트(대문자 · 공백 · 널 · 비 ASCII · 넘기지 않은 부호)는 거절한다 */

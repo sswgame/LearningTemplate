@@ -822,7 +822,7 @@ namespace sw
                         return false;
                     if ( ServiceCommitRunner::commitWhenFull( connection, transaction, player.getWrites().size() ) != ServiceStoreResult::Ok )
                         return false;
-                    Ledger::appendWrites( player, transaction );
+                    transaction.append( player );
                 }
                 return ServiceCommitRunner::commitRemaining( connection, transaction ) == ServiceStoreResult::Ok;
             }

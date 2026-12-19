@@ -191,5 +191,7 @@ namespace sw
         [[nodiscard]] static bool decodeRecord( const ServiceRecord& raw, ServiceMailRecord& outRecord );
         /** @brief 보낼 수 있는 우편이면 true 입니다. 글자, 개수, 길이, 재원 규칙을 봅니다. */
         static bool isValidMessage( const ServiceMailMessage& message );
+        /** @brief 제목 · 본문 · 보낸이 길이와 첨부(수 상한 · 빈 자산 · 양)가 규칙 안이면 true 입니다. 우편(`isValidMessage`)과 캠페인(`ServiceMailCampaign::stageCreate`)이 같은 규칙을 쓴다. */
+        [[nodiscard]] static bool isValidContent( string_view titleKey, string_view body, string_view senderName, const vector<LedgerAssetAmount>& listAttachment );
     };
 } // namespace sw

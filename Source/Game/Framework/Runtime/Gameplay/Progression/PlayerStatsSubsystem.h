@@ -2,8 +2,8 @@
  * @file PlayerStatsSubsystem.h
  * @brief 플레이어의 통계 · 업적 · 플랫폼 서비스를 한 줄로 잇는 게임 인스턴스 서브시스템입니다 — 게임이 통계를 올리면(`getStats().increment`) 업적이 풀리고 플랫폼이 받습니다.
  * @details - 통계 · 업적 정의는 팩 gamesettings 의 `<statCatalog>`(`*.stats.xml`)다. 적지 않은 게임에는 아무 일도 하지 않는다(`isActive` 가 false).
- *          - 플랫폼은 지금 SDK 없는 로컬 구현(`LocalPlatformServices`, 사용자 설정 파일 옆 `platform/<게임>/`) 하나다. 스팀은 SDK 다리를 쥔 플러그인이 같은 자리에
- *            `SteamPlatformServices` 를 넣는다(라이선스 · 외부 계정이라 저장소가 링크하지 않는다).
+ *          - 플랫폼은 지금 SDK 없는 로컬 구현(`LocalPlatformServices`, 사용자 설정 파일 옆 `platform/<게임>/`) 하나다. 스팀은 SDK 를 쥔 플러그인이 `IPlatformServices` 를
+ *            구현해 같은 자리에 넣는다(라이선스 · 외부 계정이라 저장소가 링크하지 않는다).
  *          - 통계와 푼 업적은 플랫폼의 클라우드 파일(`stats.bin` · `achievements.bin`)로 저장한다 — 스팀 게임이 진행을 Steam Cloud 에 두는 것과 같은 길이고,
  *            로컬 구현은 그 파일을 폴더에 둔다. 기동에서 읽고, 업적이 풀릴 때와 종료 때 쓴다.
  *          - 사용자 설정이 있는 호스트(클라이언트)에서만 선다. 전용 서버는 플레이어 통계를 갖지 않는다(서버 권위 통계는 순위표 키트의 몫이다).
@@ -25,7 +25,6 @@ namespace sw
 {
     struct GameSettings;
 
-    class IPlatformServices;
     class LocalPlatformServices;
 
     /**
@@ -61,10 +60,8 @@ namespace sw
         PlayerStats&              getStats() { return _stats; }
         const PlayerStats&        getStats() const { return _stats; }
         const AchievementTracker& getAchievements() const { return _achievements; }
-        /** @brief 플랫폼 서비스입니다. 서지 않았으면 nullptr 입니다. */
-        IPlatformServices* findPlatform() const { return _pPlatform.get(); }
-        /** @brief 플랫폼이 로컬 구현이면 그것입니다(감시 값 · 개발 명령이 플랫폼 쪽 상태를 본다). 아니면 nullptr 입니다. */
-        const LocalPlatformServices* findLocalPlatform() const { return _pLocalPlatform; }
+        /** @brief 로컬 플랫폼입니다(감시 값 · 개발 명령이 플랫폼 쪽 상태를 본다). 서지 않았으면 nullptr 입니다. */
+        const LocalPlatformServices* findLocalPlatform() const { return _pPlatform.get(); }
         /** @brief 통계 · 업적 정의입니다. 서지 않았으면 nullptr 입니다. */
         const StatCatalog* findCatalog() const { return _catalog.findBound(); }
 
@@ -75,12 +72,11 @@ namespace sw
         void               onAchievementUnlocked( const AchievementDef& achievement );
 
     private:
-        const GameSettings&             _settings;
-        SharedAssetBinding<StatCatalog> _catalog; ///< 연 카탈로그와 통계 · 업적이 가리키는 판 — 다시 읽히면 `update` 가 새 판에 다시 묶는다
-        unique_ptr<IPlatformServices>   _pPlatform;
-        PlayerStats                     _stats;
-        AchievementTracker              _achievements; ///< `_stats` 를 듣는다 - 뒤에 선언해 먼저 사라진다
-        Subscription                    _unlockSubscription;
-        LocalPlatformServices*          _pLocalPlatform; ///< `_pPlatform` 이 로컬 구현일 때 그 객체(빌림)
+        const GameSettings&               _settings;
+        SharedAssetBinding<StatCatalog>   _catalog;   ///< 연 카탈로그와 통계 · 업적이 가리키는 판 — 다시 읽히면 `update` 가 새 판에 다시 묶는다
+        unique_ptr<LocalPlatformServices> _pPlatform; ///< 게임 코드는 `IPlatformServices` 로만 부른다(추적기 · 클라우드 파일). 스토어 SDK 플러그인이 생기면 이 칸의 형식을 넓힌다
+        PlayerStats                       _stats;
+        AchievementTracker                _achievements; ///< `_stats` 를 듣는다 - 뒤에 선언해 먼저 사라진다
+        Subscription                      _unlockSubscription;
     };
 } // namespace sw

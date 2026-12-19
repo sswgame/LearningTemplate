@@ -4,7 +4,6 @@
 
 #include "Core/Serialization/BitWriter.h"
 
-#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerItemInstance.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
@@ -106,19 +105,9 @@ namespace sw
 
     bool ServiceMailCampaign::stageCreate( const ServiceMailCampaign& campaign, ServiceTransaction& inoutTransaction )
     {
-        const bool bAttachmentCountOk = campaign._listAttachment.empty() == false &&
-                                        static_cast<int32>( campaign._listAttachment.size() ) <= ServiceMailConstant::kMaxAttachmentCount;
-        const bool bTextOk = campaign._titleKey.size() <= static_cast<size_t>( ServiceMailConstant::kMaxTitleSize ) &&
-                             campaign._body.size() <= static_cast<size_t>( ServiceMailConstant::kMaxBodySize ) &&
-                             campaign._senderName.size() <= static_cast<size_t>( ServiceMailConstant::kMaxSenderNameSize );
-        const bool bShapeOk = campaign._campaignID != 0 && campaign._start < campaign._end && bAttachmentCountOk && bTextOk;
-        if ( bShapeOk == false )
+        const bool bShapeOk = campaign._campaignID != 0 && campaign._start < campaign._end && campaign._listAttachment.empty() == false; // 캠페인은 보상을 주려고 연다
+        if ( bShapeOk == false || ServiceMail::isValidContent( campaign._titleKey, campaign._body, campaign._senderName, campaign._listAttachment ) == false )
             return false;
-        for ( const LedgerAssetAmount& attachment : campaign._listAttachment )
-        {
-            if ( attachment._assetID.isEmpty() || LedgerItemInstance::isValidAmount( attachment._assetID.getText(), attachment._amount ) == false )
-                return false;
-        }
         const ServiceMailCampaignKey campaignKey{ campaign._campaignID };
         inoutTransaction.put( getCampaignTable(), campaignKey.view(), campaign, ServiceRecord::kAbsentVersion );
         // 끝난 캠페인은 받을 수 없다 - 레코드와 계정마다의 수령 표식(접두어 `<id>/` 묶음)을 끝난 뒤 TTL 쓸기가 지운다. 표식이 수십만이어도 줄은 하나다
@@ -130,23 +119,13 @@ namespace sw
 
     ServiceStoreResult ServiceMailCampaign::listCampaigns( IServiceStoreConnection& connection, vector<ServiceMailCampaign>& outListCampaign )
     {
-        string cursor;
-        while ( true )
+        return ServiceRecordReader::visitAll( connection, getCampaignTable(), "", ServiceMailCampaignInternal::kPageSize, [&]( const ServiceRecord& record ) -> bool
         {
-            vector<ServiceRecord>    listRecord;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, getCampaignTable(), "", cursor, ServiceMailCampaignInternal::kPageSize, SortOrder::Ascending, listRecord )._result;
-            if ( listed != ServiceStoreResult::Ok )
-                return listed;
-            for ( const ServiceRecord& record : listRecord )
-            {
-                ServiceMailCampaign campaign;
-                if ( decode( record, campaign ) ) // 읽지 못한 레코드는 표가 오류 로그를 남기고 건너뛴다
-                    outListCampaign.push_back( std::move( campaign ) );
-            }
-            if ( static_cast<int32>( listRecord.size() ) < ServiceMailCampaignInternal::kPageSize )
-                return ServiceStoreResult::Ok;
-            cursor = listRecord.back()._key;
-        }
+            ServiceMailCampaign campaign;
+            if ( decode( record, campaign ) ) // 읽지 못한 레코드는 표가 오류 로그를 남기고 건너뛴다
+                outListCampaign.push_back( std::move( campaign ) );
+            return true;
+        } );
     }
 
     bool ServiceMailCampaign::decode( const ServiceRecord& raw, ServiceMailCampaign& outCampaign )
