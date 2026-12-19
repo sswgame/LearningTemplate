@@ -294,16 +294,19 @@ namespace sw
         const uint32 jobLimit = MathUtil::max( 1u, maxConcurrent );
         for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
         {
+            // 넘긴 타일을 빼며 남는 타일을 앞으로 당긴다(차례 유지) — 원소마다 지우면 뒤 원소를 매번 당긴다.
             vector<int2>& listDirty = pRuntime->_listDirtyTile;
-            for ( size_t dirtyIndex = 0; dirtyIndex < listDirty.size() && pRuntime->_listJob.size() < jobLimit; )
+            size_t        keptCount = 0;
+            for ( size_t dirtyIndex = 0; dirtyIndex < listDirty.size(); ++dirtyIndex )
             {
-                const int2 tile = listDirty[dirtyIndex];
-                if ( pRuntime->isTileInFlight( tile ) )
+                const int2 tile    = listDirty[dirtyIndex];
+                const bool bLaunch = pRuntime->_listJob.size() < jobLimit && pRuntime->isTileInFlight( tile ) == false;
+                if ( bLaunch == false )
                 {
-                    ++dirtyIndex;
+                    listDirty[keptCount] = tile;
+                    ++keptCount;
                     continue;
                 }
-                listDirty.erase( listDirty.begin() + static_cast<ptrdiff_t>( dirtyIndex ) );
                 unique_ptr<NavTileBakeJob> pJob = make_unique<NavTileBakeJob>();
                 pJob->_pNavMesh                 = pRuntime->_pNavMesh.get();
                 pJob->_pGeometry                = pRuntime->_pGeometry;
@@ -325,6 +328,7 @@ namespace sw
                     pRaw->run();
                 }
             }
+            listDirty.erase( listDirty.begin() + static_cast<ptrdiff_t>( keptCount ), listDirty.end() );
         }
     }
 

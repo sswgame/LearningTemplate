@@ -2,6 +2,7 @@
 
 #include "Engine/Input/Feedback/HapticPlayback.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
@@ -39,15 +40,12 @@ namespace sw
     {
         if ( _listActive.empty() )
             return;
-        for ( size_t index = 0; index < _listActive.size(); )
+        for ( ActiveEffect& active : _listActive )
         {
-            ActiveEffect& active = _listActive[index];
             active._time += deltaSeconds;
-            if ( active._pEffect->_loopMode == LoopMode::Once && active._time >= active._pEffect->getDuration().toSecondsFloat32() )
-                _listActive.erase( _listActive.begin() + static_cast<ptrdiff_t>( index ) );
-            else
-                ++index;
         }
+        VectorUtil::removeIf( _listActive, []( const ActiveEffect& active )
+        { return active._pEffect->_loopMode == LoopMode::Once && active._time >= active._pEffect->getDuration().toSecondsFloat32(); } );
         if ( _listActive.empty() )
         {
             output.stopVibration();

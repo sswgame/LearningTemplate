@@ -261,22 +261,19 @@ namespace sw
             if ( itState != _mapPath.end() )
             {
                 vector<RequestCallback>& listPendingRequest = itState->second._listCallback;
-                for ( size_t index = 0; index < listPendingRequest.size(); )
+                for ( const RequestCallback& pending : listPendingRequest )
                 {
-                    if ( listPendingRequest[index]._requestID != request._requestID )
-                    {
-                        ++index;
+                    if ( pending._requestID != request._requestID )
                         continue;
-                    }
                     CompletedItem item{};
                     item._requestID = request._requestID;
                     item._path      = request._path;
-                    item._callback  = listPendingRequest[index]._callback;
+                    item._callback  = pending._callback;
                     item._bSuccess  = false;
                     pushCompleted( std::move( item ) );
-                    listPendingRequest.erase( listPendingRequest.begin() + static_cast<ptrdiff_t>( index ) );
-                    bRemoved = true;
                 }
+                bRemoved = VectorUtil::removeIf( listPendingRequest, [&request]( const RequestCallback& pending )
+                { return pending._requestID == request._requestID; } ) > 0;
             }
 
             // 이미 끝나 `update` 를 기다리는 이 요청자의 완료도 실패로 바꾼다 — 취소가 돌아온 뒤 이 요청자에게 성공이 오지 않는다는 것이 계약이다.

@@ -64,16 +64,17 @@ namespace sw
 
     int32 Inventory::moveOverflowToSlots()
     {
-        int32 reclaimed = 0;
-        for ( size_t index = 0; index < _listOverflow.size(); )
+        size_t movedCount = 0;
+        while ( movedCount < _listOverflow.size() && placeInEmptySlot( _listOverflow[movedCount] ) ) // 빈 슬롯이 없으면 멈춘다 — 남은 것은 다음에
         {
-            if ( placeInEmptySlot( _listOverflow[index] ) == false )
-                break; // 빈 슬롯이 없다 — 남은 것은 다음에
-            _listOverflow.erase( _listOverflow.begin() + static_cast<ptrdiff_t>( index ) );
-            ++reclaimed;
+            ++movedCount;
         }
-        if ( reclaimed > 0 )
+        if ( movedCount > 0 )
+        {
+            _listOverflow.erase( _listOverflow.begin(), _listOverflow.begin() + static_cast<ptrdiff_t>( movedCount ) ); // 옮긴 앞쪽을 한 번에 지운다
             ++_revision;
+        }
+        const int32 reclaimed = static_cast<int32>( movedCount );
         return reclaimed;
     }
 

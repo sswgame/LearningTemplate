@@ -81,18 +81,13 @@ namespace sw
             ScopedLock<mutex> runLock{ _runMutex }; // flush
             ScopedLock<mutex> lock{ _mutex };
             removed = VectorUtil::extractBy<&ProxyEntry::_id>( _listProxy, id );
-            for ( size_t index = 0; index < _listPendingUpdate.size(); )
+            for ( PendingUpdate& pending : _listPendingUpdate )
             {
-                if ( _listPendingUpdate[index]._id == id )
-                {
-                    listDroppedUpdate.push_back( std::move( _listPendingUpdate[index] ) );
-                    _listPendingUpdate.erase( _listPendingUpdate.begin() + static_cast<ptrdiff_t>( index ) );
-                }
-                else
-                {
-                    ++index;
-                }
+                if ( pending._id == id )
+                    listDroppedUpdate.push_back( std::move( pending ) ); // 번호는 옮긴 뒤에도 남아 아래 지우기가 본다
             }
+            VectorUtil::removeIf( _listPendingUpdate, [id]( const PendingUpdate& pending )
+            { return pending._id == id; } );
         }
         // 소멸은 잠금 밖이다 — 프록시와 갱신 함수의 소멸 코드는 이 함수를 부른 모듈 안에 있다(모듈이 내려가기 전).
         removed.reset();
