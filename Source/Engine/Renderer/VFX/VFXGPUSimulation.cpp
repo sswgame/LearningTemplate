@@ -784,16 +784,13 @@ namespace sw
 
     void VFXGPUSimulation::recordEmitterPasses( const RenderGraphPassContext& context, const Dispatch& dispatch ) const
     {
-        IRHIPassCommandList& cmd   = *context.getCommandList();
-        const EmitterState&  state = *dispatch._pState;
-        const uint32         slot  = state._frameSlot;
-        // 루트 상수 둘: 매개변수 구간의 첫 행, 패스 번호 | 단계 번호 << SW_VFX_PASS_STEP_SHIFT(vfx_simulate.hlsl).
-        const auto recordPass = [&]( uint32 pass, uint32 stepIndex, uint32 groupCount )
+        IRHIPassCommandList& cmd        = *context.getCommandList();
+        const EmitterState&  state      = *dispatch._pState;
+        const uint32         slot       = state._frameSlot;
+        const auto           recordPass = [&]( uint32 pass, uint32 stepIndex, uint32 groupCount )
         {
-            const uint32 arrRoot[2]{ dispatch._paramRow, pass | ( stepIndex << SW_VFX_PASS_STEP_SHIFT ) };
-            static_assert( sizeof( arrRoot ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/vfx_simulate.hlsl", shaderslot::cbname::kRootConstants ),
-                           "vfx_simulate.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
-            cmd.setComputeRootConstants( 2, arrRoot, 0 );
+            const shadermath::VFXSimulateRootConstants root{ dispatch._paramRow, pass | ( stepIndex << SW_VFX_PASS_STEP_SHIFT ) };
+            cmd.setComputeRootConstants( sizeof( root ) / sizeof( uint32 ), &root, 0 );
             cmd.dispatchCompute( groupCount, 1, 1 );
         };
         if ( VFXGPUSimulationInternal::usesMultiGroup( state._clock.getDef() ) == false )

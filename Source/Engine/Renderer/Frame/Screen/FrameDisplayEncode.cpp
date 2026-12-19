@@ -21,18 +21,6 @@ namespace sw
     {
         struct FrameDisplayEncodeInternal
         {
-            /// display_encode.hlsl 의 루트 상수입니다 — `SwRootConstants` 와 같은 순서 · 크기다.
-            struct RootConstants
-            {
-                uint32  _source{ 0 };
-                float32 _sourceWidth{ 0.0f };
-                float32 _sourceHeight{ 0.0f };
-                float32 _scale{ 1.0f };
-                uint32  _quarterTurns{ 0 }; ///< 미리 돌린 백버퍼에 쓸 때의 회전 수(fullscreen.hlsli)
-            };
-            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/display_encode.hlsl", shaderslot::cbname::kRootConstants ),
-                           "display_encode.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
-
             /// 장면 출력 RT 의 포맷 — `RenderPassKind::DisplayCompositeUI` · scRGB 인코딩의 고정 포맷과 같다(RenderPassKindInfo.cpp).
             static constexpr RHIFormat kSceneFormat = RHIFormat::R16G16B16A16_FLOAT;
             /// SDR 화면이 신호를 보이는 감마의 역 — display_encode.hlsli `kDisplaySignalGamma` 와 같은 정의다.
@@ -154,7 +142,7 @@ namespace sw
     void FrameDisplayEncode::drawFullscreen( IRHICommandList& cmd, RHIPipelineStateHandle pso, RHITextureSRVIndex srv, float32 scale, uint32 quarterTurns ) const
     {
         cmd.setPipelineState( pso );
-        FrameDisplayEncodeInternal::RootConstants constants{};
+        shadermath::DisplayEncodeRootConstants constants{};
         constants._source       = cmd.bindTextureParameter( EngineTextureRole::SourceColor, srv );
         constants._sourceWidth  = static_cast<float32>( getWidth() );
         constants._sourceHeight = static_cast<float32>( getHeight() );

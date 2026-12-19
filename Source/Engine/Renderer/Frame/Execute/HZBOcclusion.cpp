@@ -29,21 +29,6 @@ namespace sw
 {
     namespace
     {
-        struct HZBOcclusionInternal
-        {
-            /// hzb_build.hlsl 의 루트 상수입니다 — `SwRootConstants` 와 같은 순서 · 크기다.
-            struct RootConstants
-            {
-                uint32 _depthIndex{ 0 }; ///< 깊이 사본의 RW 텍스처 번호(네이티브). 에뮬은 RW 슬롯 0 의 서수 0
-                uint32 _depthWidth{ 0 };
-                uint32 _depthHeight{ 0 };
-                uint32 _mip{ 0 };
-                uint32 _tileColumns{ 0 }; ///< 0 이면 가림 타일을 쓰지 않는다
-                uint32 _tileRows{ 0 };
-            };
-            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/hzb_build.hlsl", shaderslot::cbname::kRootConstants ),
-                           "hzb_build.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
-        };
         static_assert( ( 1u << ( HZBLayout::kTileMip + 1u ) ) == FrameRendererUtil::kOcclusionTileSize, "16 px 밉의 텍셀 하나가 가림 타일 한 변이어야 한다(hzb_build.hlsl kTileMip)" );
     } // namespace
 
@@ -74,7 +59,6 @@ namespace sw
     bool HZBOcclusion::record( const RenderGraphPassContext& graphContext, uint32 viewSlot, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight,
                                const float4x4& viewProj, bool bWriteTiles, FrameViewTarget& target ) const
     {
-        using Internal    = HZBOcclusionInternal;
         target._bHZBValid = SW_FALSE;
         // 버퍼가 없는 뷰는 등록하지 않았다(`registerFrameResources`) 짓지 않는다. 있는데 선언 · 등록이 없으면 그래프가 전이를 내지 않았으므로 짓지 않는다(오류는 문맥이 남겼다).
         // 프레임 패스는 파이프라인 XML 의 `HZBBuild` 가, 뷰 패스는 부르는 패스 종류가 두 이름을 UAV 로 선언한다.
@@ -102,7 +86,7 @@ namespace sw
         parameters.set( HZBBuildShader::TileDepths, target._occlusionTiles._uav );
         if ( parameters.apply( cmd, pipeline ) == false )
             return false;
-        Internal::RootConstants constants{};
+        shadermath::HZBBuildRootConstants constants{};
         constants._depthIndex  = cmd.bindComputeRWTexture( HZBBuildShader::kDepthHistorySlot, target._depthHistory._uav );
         constants._depthWidth  = depthWidth;
         constants._depthHeight = depthHeight;

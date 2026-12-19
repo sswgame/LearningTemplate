@@ -34,22 +34,6 @@ namespace sw
         {
             /// `gv_upscaler` 의 FSR 1 선택지 순번입니다(engine.settings.xml 의 graphics.upscaler — off 0, spatial 1).
             static constexpr int32 kUpscalerSpatial = 1;
-
-            /// fsr1.hlsl 의 루트 상수입니다 — `SwRootConstants` 와 같은 순서 · 크기다.
-            struct RootConstants
-            {
-                uint32  _source{ 0 };
-                float32 _inputWidth{ 0.0f };
-                float32 _inputHeight{ 0.0f };
-                float32 _outputWidth{ 0.0f };
-                float32 _outputHeight{ 0.0f };
-                float32 _inputTextureWidth{ 0.0f }; ///< EASU: 원본 텍스처 전체 크기(게더 UV) — 입력 크기는 그 안의 뷰 사각형이다
-                float32 _inputTextureHeight{ 0.0f };
-                float32 _sharpness{ 0.0f };
-                uint32  _quarterTurns{ 0 }; ///< RCAS 가 미리 돌린 백버퍼에 쓸 때의 회전 수(fullscreen.hlsli). EASU 는 0
-            };
-            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/fsr1.hlsl", shaderslot::cbname::kRootConstants ),
-                           "fsr1.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
         };
     } // namespace
 
@@ -113,7 +97,7 @@ namespace sw
                                      .setExtent( RHIPhysicalExtent{ view._upscaleIntermediate._desc._width, view._upscaleIntermediate._desc._height } ) );
         context.setPipeline( _psoManager.getEnginePSO( RenderPassKind::UpscaleEasu ) );
         // 원본 — 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor 칸(fsr1.hlsl 이 같은 이름으로 읽는다). PSO 뒤에 건다(setPipelineState 가 슬롯 상태를 비운다).
-        FrameUpscaleInternal::RootConstants constants{};
+        shadermath::FSRRootConstants constants{};
         constants._source             = cmd.bindTextureParameter( EngineTextureRole::SourceColor, source._srv );
         constants._inputWidth         = static_cast<float32>( view.scaleToRect( source, true ) );
         constants._inputHeight        = static_cast<float32>( view.scaleToRect( source, false ) );
@@ -134,7 +118,7 @@ namespace sw
         const RHIPipelineStateHandle pso = _psoManager.findOutputPSO( RenderPassKind::UpscaleRcas, targetFormat ); // 셋업에 없으면 멈춘다
         IRHIPassCommandList&         cmd = *context._pCmd;
         context.setPipeline( pso );
-        FrameUpscaleInternal::RootConstants constants{};
+        shadermath::FSRRootConstants constants{};
         constants._source       = cmd.bindTextureParameter( EngineTextureRole::SourceColor, view._upscaleIntermediate._srv );
         constants._outputWidth  = static_cast<float32>( view._upscaleIntermediate._desc._width ); // 픽셀 = 정점 UV × 중간 RT 크기(SV_Position 은 GL 기본 프레임버퍼에서 원점이 다르다)
         constants._outputHeight = static_cast<float32>( view._upscaleIntermediate._desc._height );

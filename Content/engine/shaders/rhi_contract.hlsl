@@ -5,9 +5,10 @@
 
 SW_DECLARE_STRUCTURED_BUFFER( float4, g_RHIContractValues, SW_SLOT_PASS_SRV );
 
+#include "root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
-    float4 g_RHIContractColor;
+    RHIContractRootConstants g_Root;
 };
 SW_ROOT_CONSTANTS_END
 // 검사 텍스처에만 쓴다(화면에 쓰지 않는다).
@@ -18,5 +19,5 @@ static uint SurfaceRotation::getQuarterTurns()
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
-    return SW_ROOT( g_RHIContractColor ) + g_RHIContractValues[0];
+    return SW_ROOT( g_Root )._color + g_RHIContractValues[0];
 }

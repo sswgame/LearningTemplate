@@ -611,7 +611,7 @@
 // 셰이더와 그 CPU 짝(굽기 · 기준 구현 · 같은 판정)이 같은 식을 돌려야 맞는 값이다. 짝은 줄마다 적는다.
 // 가림 판정의 클립 w 하한(gpu_cull.hlsl · C++ HZBScreenRect::projectBox) — 이보다 작으면 카메라 뒤 · 눈 가까이로 본다.
 #define SW_OCCLUSION_MIN_CLIP_W 1.0e-4f
-// 디퍼드 타일 분류 컴퓨트의 일 종류(deferred_tile_classify.hlsl g_TileMode · C++ FrameRecorderPasses).
+// 디퍼드 타일 분류 컴퓨트의 일 종류(deferred_tile_classify.hlsl 루트 상수 `_mode` · C++ FrameRecorderPasses).
 #define SW_DEFERRED_TILE_MODE_CLEAR    0u
 #define SW_DEFERRED_TILE_MODE_CLASSIFY 1u
 // 이음매 정점 탄젠트 w 의 부호화(common.hlsli · C++ MeshVertex). 크기는 (1 + 변 묶음) / 배율이고, 문턱보다 작으면(0 은 아니다) 이음매 정점이다.
@@ -675,7 +675,7 @@
 // numthreads 와 groupshared 배열 크기에 들어가 접미 없는 정수다.
 #define SW_GPU_SORT_GROUP_ELEMENTS 512
 #define SW_GPU_SORT_GROUP_THREADS  256
-// 다단 정렬의 단계 종류(instance_sort.hlsl SW_SORT_MULTI_PASS 의 g_SortStage · C++ GPUSortStageKind).
+// 다단 정렬의 단계 종류(instance_sort.hlsl SW_SORT_MULTI_PASS 의 루트 상수 `_stage` · C++ GPUSortStageKind).
 #define SW_SORT_STAGE_BLOCK    0u
 #define SW_SORT_STAGE_FLIP     1u
 #define SW_SORT_STAGE_DISTANCE 2u

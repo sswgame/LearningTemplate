@@ -18,20 +18,7 @@ namespace sw
     {
         struct CanvasRendererInternal
         {
-            /** @brief 루트 상수입니다. canvas.hlsl 의 SwRootConstants 배치를 그대로 옮긴다. */
-            struct RootConstants
-            {
-                uint32  _quadBase;                                    ///< 이 일괄의 첫 사각형
-                uint32  _arrTexture[shaderslot::kCanvasTextureCount]; ///< 일괄 텍스처(bindless 전역 번호 또는 서수, 없으면 무효 번호)
-                float32 _targetWidth;
-                float32 _targetHeight;
-                uint32  _colorVision;
-                uint32  _linearMask;   ///< 칸마다 한 비트: 샘플이 선형인 이미지(`Texture2D::isSampledLinear`, 셰이더가 감마 공간으로 다시 부호화)
-                uint32  _quarterTurns; ///< 미리 돌린 백버퍼의 회전 수(`RHISurfaceRotation::getQuarterTurns`)
-            };
-            static_assert( shaderslot::kCanvasTextureCount <= std::numeric_limits<uint32>::digits, "canvas linear mask holds one bit per texture slot" );
-            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/canvas.hlsl", shaderslot::cbname::kRootConstants ),
-                           "canvas.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
+            static_assert( shaderslot::kCanvasTextureCount == std::extent_v<decltype( shadermath::CanvasRootConstants::_textures )>, "루트 상수의 일괄 텍스처 칸 수가 캔버스 텍스처 칸 수와 같아야 한다" );
 
             /** @brief 사각형 하나의 정점 수입니다 — canvas.hlsl 이 SV_VertexID 로 모서리 여섯을 만든다(정점 입력이 없는 PSO 라 정점 버퍼를 걸지 않는다). */
             static constexpr uint32 kVerticesPerQuad = 6;
@@ -108,7 +95,7 @@ namespace sw
                 continue;
             cmd.setScissorRect( batch._bScissor == SW_TRUE ? target.mapLogicalRect( batch._scissor ) : wholeTarget );
 
-            CanvasRendererInternal::RootConstants root{};
+            shadermath::CanvasRootConstants root{};
             root._quadBase     = quadBase + batch._firstQuad;
             root._targetWidth  = static_cast<float32>( targetWidth );
             root._targetHeight = static_cast<float32>( targetHeight );
@@ -121,11 +108,11 @@ namespace sw
                     srv = findTextureSRV( batch._arrTexture[slot] );
                 if ( srv == kInvalidDescriptorIndex )
                 {
-                    root._arrTexture[slot] = constant::invalid_index::kUint32;
+                    root._textures[slot] = constant::invalid_index::kUint32;
                     continue;
                 }
                 // 네이티브는 전역 번호, 에뮬은 머티리얼 칸의 서수(MaterialTexture::sampleIndex 가 고른다). 캔버스는 감마 공간이라 표지 없이 아래 선형 칸 표로 고친다.
-                root._arrTexture[slot] = cmd.bindTextureParameter( RHITextureParameter::materialSlot( slot ), srv );
+                root._textures[slot] = cmd.bindTextureParameter( RHITextureParameter::materialSlot( slot ), srv );
                 // 글리프 아틀라스 페이지는 신호 값 그대로라 텍스처 객체 · 경로 이미지만 본다(sRGB 형식 · 선형 렌더 텍스처는 미니맵 같은 카메라 출력).
                 const Texture2D* pImage = findImageTexture( batch._arrTexture[slot] );
                 if ( pImage != nullptr && pImage->isSampledLinear() )

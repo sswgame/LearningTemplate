@@ -40,22 +40,6 @@ namespace sw
     {
         struct FrameAutoExposureInternal
         {
-            /// 측정 셰이더의 루트 상수입니다 — auto_exposure.hlsl 의 `SwRootConstants` 와 같은 순서 · 크기다.
-            struct RootConstants
-            {
-                uint32  _source{ 0 };  ///< HDR 원본의 bindless 번호(네이티브). 에뮬은 엔진 텍스처 슬롯 0
-                uint32  _history{ 0 }; ///< 지난 칸의 bindless 번호(네이티브). 에뮬은 AutoExposure 칸
-                float32 _minEv{ 0.0f };
-                float32 _maxEv{ 0.0f };
-                float32 _rateUp{ 1.0f };
-                float32 _rateDown{ 1.0f };
-                uint32  _sourceWidth{ 0 }; ///< 원본에서 뷰 사각형이 덮는 크기(px) — 사각형 밖(자동 렌더 배율로 그리지 않은 곳)을 재지 않는다
-                uint32  _sourceHeight{ 0 };
-                uint32  _output{ kInvalidDescriptorIndex }; ///< 이번 칸의 RW 번호(히스토그램 컴퓨트). 풀스크린은 쓰지 않는다
-            };
-            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/auto_exposure.hlsl", shaderslot::cbname::kRootConstants ),
-                           "auto_exposure.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
-
             /** @brief 지수 적응에서 @p deltaSeconds 동안 목표로 다가가는 비율(1 - e^(-속도 · dt))입니다. 기록을 버리는 프레임은 1(측정값 그대로)입니다. */
             static float32 computeAdaptRate( float32 speed, float32 deltaSeconds, bool bReset )
             {
@@ -176,11 +160,11 @@ namespace sw
         if ( source._texture == nullptr )
             return;
 
-        const RHITextureSlot&                    current  = view._autoExposureHistory.getCurrent();
-        const RHITextureSlot&                    previous = view._autoExposureHistory.getPrevious();
-        const RHITextureHandle                   target   = current._texture;
-        IRHIPassCommandList&                     cmd      = *context._pCmd;
-        FrameAutoExposureInternal::RootConstants constants{};
+        const RHITextureSlot&                 current  = view._autoExposureHistory.getCurrent();
+        const RHITextureSlot&                 previous = view._autoExposureHistory.getPrevious();
+        const RHITextureHandle                target   = current._texture;
+        IRHIPassCommandList&                  cmd      = *context._pCmd;
+        shadermath::AutoExposureRootConstants constants{};
         // 원본 · 지난 칸 · 이번 칸의 번호는 PSO 뒤에 거는 호출(`bindComputeTextureParameter` · `bindComputeRWTexture` · `bindTextureParameter`)이 정한다.
         constants._minEv        = view._autoExposureParams._x;
         constants._maxEv        = view._autoExposureParams._y;

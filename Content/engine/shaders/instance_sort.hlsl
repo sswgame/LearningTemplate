@@ -60,18 +60,17 @@ uint loadVisibleCount( uint batchIndex )
 }
 
 #if defined( SW_SORT_MULTI_PASS )
+    #include "root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
-    uint g_SortBatch; // 정렬할 배치
-    uint g_SortStage; // 아래 kSortStage*
-    uint g_SortSpan;  // 뒤집기 합치기의 블록 칸 수 · 펼치기의 거리
+    InstanceSortRootConstants g_Root;
 };
 SW_ROOT_CONSTANTS_END
 
 /// 단계(값은 binding_slots.hlsli 12 절, C++ `GPUSortStageKind` 도 같은 정의를 받는다).
 static const uint kSortStageBlock    = SW_SORT_STAGE_BLOCK;    // 512 칸 블록을 그룹공유로 정렬한다(그룹 하나가 블록 하나)
-static const uint kSortStageFlip     = SW_SORT_STAGE_FLIP;     // 블록 g_SortSpan 의 앞 절반과 뒤집은 뒤 절반을 견준다(스레드 하나가 쌍 하나)
-static const uint kSortStageDistance = SW_SORT_STAGE_DISTANCE; // 거리 g_SortSpan 의 쌍을 견준다(스레드 하나가 쌍 하나, 거리 512 이상)
+static const uint kSortStageFlip     = SW_SORT_STAGE_FLIP;     // 블록 `_span` 의 앞 절반과 뒤집은 뒤 절반을 견준다(스레드 하나가 쌍 하나)
+static const uint kSortStageDistance = SW_SORT_STAGE_DISTANCE; // 거리 `_span` 의 쌍을 견준다(스레드 하나가 쌍 하나, 거리 512 이상)
 static const uint kSortStageMerge    = SW_SORT_STAGE_MERGE;    // 거리 256 부터 1 까지의 펼치기를 블록 안에서 한 번에 한다
 static const uint kSortStageResolve  = SW_SORT_STAGE_RESOLVE;  // 정렬한 차례를 칸으로 바꿔 쓴다(스레드 하나가 칸 하나)
 
@@ -120,9 +119,9 @@ uint computePairLow( uint pairIndex, uint halfSpan )
 SW_NUMTHREADS( SW_SORT_THREADS, 1, 1 )
 void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID, uint3 dispatchThreadID : SV_DispatchThreadID )
 {
-    const uint      stage      = SW_ROOT( g_SortStage );
-    const uint      batchIndex = SW_ROOT( g_SortBatch );
-    const uint      span       = SW_ROOT( g_SortSpan );
+    const uint      stage      = SW_ROOT( g_Root )._stage;
+    const uint      batchIndex = SW_ROOT( g_Root )._batch;
+    const uint      span       = SW_ROOT( g_Root )._span;
     const BatchData info       = g_BatchInfo[batchIndex];
     const uint      slots      = g_Sort._segment.y + info._visibleBase;
     const uint      count      = loadVisibleCount( batchIndex );

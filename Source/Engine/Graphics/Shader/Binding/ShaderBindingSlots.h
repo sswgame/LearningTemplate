@@ -23,6 +23,7 @@
 #include "lens_flare_sprite.hlsli"
 #include "light_data.hlsli"
 #include "local_fog_volume_data.hlsli"
+#include "root_constant_blocks.hlsli"
 #include "scene_compute_params.hlsli"
 #include "vfx_simulate.hlsli"
 
@@ -983,8 +984,9 @@ namespace sw
          *          새 구조체는 셰이더와 C++ 가 함께 컴파일하는 헤더(shader_shared.hlsli 뼈대, `sw::shadermath`)에 한 번 선언하고 줄의 바이트 수를 그 sizeof 로 채운다.
          *          그러면 구조체를 고칠 때 이 표를 손댈 일이 없고, 셰이더 쪽 실제 배치(16 바이트 칸 · std430)만 굽기 검사가 리플렉션으로 본다.
          *          언리얼 SHADER_PARAMETER_STRUCT 도 구조체를 한 곳(C++)에 적는다. 여기는 셰이더 글이 원본이라 C++ 가 같은 파일을 읽는다.
-         *          루트 상수 블록(`cbname::kRootConstants`)은 셰이더마다 내용이 달라 셰이더 경로를 함께 적는다. 그 C++ 구조체가 Renderer · Editor 층이라 sizeof 를 못 읽어 숫자로 두고,
-         *          C++ 쪽은 `static_assert( sizeof == findBytes( 셰이더, kRootConstants ) )`, 셰이더 쪽은 굽기 검사가 블록 마지막 멤버의 끝과 견준다.
+         *          루트 상수 블록(`cbname::kRootConstants`)은 셰이더마다 내용이 달라 셰이더 경로를 함께 적는다. 구조체는 root_constant_blocks.hlsli 에 두 언어로 한 번 선언하고 줄은 그 sizeof 다.
+         *          셰이더 쪽은 굽기 검사가 블록 마지막 멤버의 끝과 견준다. 숫자로 남은 줄은 그 C++ 형식이 단어 하나 · 단어 배열 패커(`TextureLayerBakeConstants`) ·
+         *          엔진 헤더가 include 할 수 없는 에디터 셰이더(imgui.hlsl)라 C++ 쪽 `static_assert( … == findBytes( 셰이더, kRootConstants ) )` 가 본다.
          *          블록을 데이터로 정하는 셰이더(compute_pass · post_compute 의 패스 셰이더, binding.hlsli 의 머티리얼 셰이더)는 줄이 없고 개발 구성의 드로우별 검사(`RHIRootConstants::consumeForDraw`)가 본다.
          */
         struct SW_API GPUStructSize
@@ -1065,23 +1067,24 @@ namespace sw
             { cbname::kSort, sizeof( shadermath::GPUSortParams ) },
             { "MorphParams", sizeof( shadermath::GPUMorphParams ) },
             { "SkinParams", sizeof( shadermath::GPUSkinParams ) },
-            // 루트 상수 블록(셰이더마다 SW_ROOT_CONSTANTS_BEGIN 의 마지막 멤버 끝) — 같은 셰이더를 그리는 C++ 구조체가 static_assert 로 이 줄을 본다
-            { cbname::kRootConstants, 36, "engine/shaders/fsr1.hlsl" }, // FrameUpscale
-            { cbname::kRootConstants, 36, "engine/shaders/auto_exposure.hlsl" }, // FrameAutoExposure
-            { cbname::kRootConstants, 24, "engine/shaders/hzb_build.hlsl" }, // HZBOcclusion
-            { cbname::kRootConstants, 20, "engine/shaders/display_encode.hlsl" }, // FrameDisplayEncode
-            { cbname::kRootConstants, 20, "engine/shaders/deferred_tile_classify.hlsl" }, // FrameRecorder::executeTiledLighting
-            { cbname::kRootConstants, 12, "engine/shaders/instance_sort.hlsl" }, // FramePassRecorder::dispatchMultiPassSort
+            // 루트 상수 블록(셰이더마다 SW_ROOT_CONSTANTS_BEGIN 의 마지막 멤버 끝, root_constant_blocks.hlsli 두 언어 공유 선언)
+            { cbname::kRootConstants, sizeof( shadermath::FSRRootConstants ), "engine/shaders/fsr1.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::AutoExposureRootConstants ), "engine/shaders/auto_exposure.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::HZBBuildRootConstants ), "engine/shaders/hzb_build.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::DisplayEncodeRootConstants ), "engine/shaders/display_encode.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::DeferredTileRootConstants ), "engine/shaders/deferred_tile_classify.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::InstanceSortRootConstants ), "engine/shaders/instance_sort.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::CanvasRootConstants ), "engine/shaders/canvas.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::ParticleRootConstants ), "engine/shaders/particle.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::VFXSimulateRootConstants ), "engine/shaders/vfx_simulate.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::NanCheckRootConstants ), "engine/shaders/gpu_nan_check.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::RHIContractRootConstants ), "engine/shaders/rhi_contract.hlsl" },
+            // 숫자 줄 — C++ 쪽 static_assert 가 본다(단어 하나 · 단어 배열 패커 · 에디터 셰이더)
             { cbname::kRootConstants, 4, "engine/shaders/depth_history.hlsl" }, // FramePassRecorder::drawDepthCopy
             { cbname::kRootConstants, 44, "engine/shaders/layer_bake.hlsl" }, // TextureLayerBakeConstants
-            { cbname::kRootConstants, 40, "engine/shaders/canvas.hlsl" }, // CanvasRenderer
             { cbname::kRootConstants, 4, "engine/shaders/canvas_marker.hlsl" }, // CanvasMarkerProjection
-            { cbname::kRootConstants, 64, "engine/shaders/particle.hlsl" }, // VFXParticleRenderer
-            { cbname::kRootConstants, 8, "engine/shaders/vfx_simulate.hlsl" }, // VFXGPUSimulation::recordEmitterPasses
             { cbname::kRootConstants, 4, "engine/shaders/vfx_particle_sort.hlsl" }, // VFXGPUSimulation::recordSort
             { cbname::kRootConstants, 4, "engine/shaders/vfx_mesh_instance.hlsl" }, // VFXGPUSimulation::recordMeshInstances
-            { cbname::kRootConstants, 16, "engine/shaders/gpu_nan_check.hlsl" }, // GPUNanCheck
-            { cbname::kRootConstants, 16, "engine/shaders/rhi_contract.hlsl" }, // RHIContractCheck
             { cbname::kRootConstants, 36, "editor/shaders/imgui.hlsl" }, // ImGuiRenderer
         };
 

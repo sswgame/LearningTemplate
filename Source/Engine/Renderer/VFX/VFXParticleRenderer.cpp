@@ -25,17 +25,8 @@ namespace sw
     {
         struct VFXParticleRendererInternal
         {
-            /** @brief 루트 상수입니다. particle.hlsl 의 SwRootConstants 배치를 그대로 옮긴다. 크기 배율은 셰이더가 열에서 구한다. */
-            struct RootConstants
-            {
-                uint32 _draw; ///< 그리기 기록 번호
-                uint32 _texture;
-                uint32 _flags;
-                uint32 _drawCount;
-                uint32 _arrWorldColumn[VFXGPUSimulation::kWorldColumnWordCount]; ///< 방출기 행렬의 열 0..2(`VFXGPUSimulation::writeWorldColumns`)
-            };
-            static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/particle.hlsl", shaderslot::cbname::kRootConstants ),
-                           "particle.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
+            static_assert( sizeof( shadermath::ParticleRootConstants::_worldColumn ) == VFXGPUSimulation::kWorldColumnWordCount * sizeof( uint32 ),
+                           "루트 상수의 열 칸이 writeWorldColumns 가 쓰는 단어 수와 같아야 한다" );
             /** @brief 플래그 칸의 비트입니다(particle.hlsl 의 kParticleFlag* 와 같다). 비트 2 · 3 은 정렬, 위 비트는 순서 구간이다. */
             static constexpr uint32 kFlagAdditive  = 1u << 0;
             static constexpr uint32 kFlagRibbon    = 1u << 1;
@@ -226,7 +217,7 @@ namespace sw
                 boundParticles = particleSRV;
             }
 
-            Root::RootConstants root{};
+            shadermath::ParticleRootConstants root{};
             root._draw      = batchIndex;
             root._drawCount = static_cast<uint32>( listBatch.size() );
             root._flags     = ( batch._bAdditive == SW_TRUE ? Root::kFlagAdditive : 0u ) | ( batch._bRibbon == SW_TRUE ? Root::kFlagRibbon : 0u ) |
@@ -247,7 +238,7 @@ namespace sw
                 SW_LOG_ERROR_ONCE_ID( "VFXParticleRenderer.OrderRangeTooFar", "Particle order list is too long for the root flags (%# entries) - an emitter draws unsorted", slot._order._first );
             // 입자 구간(시작 · 수)은 그리기 기록에 있다(prepareFrame). 셰이더가 그 밖의 입자를 읽지 않는다(particle.hlsl loadParticle).
             root._texture = Texture2D::bindMaterialTexture( cmd, srv, 0, _textures.findReady( batch._texturePath ) ); // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수
-            VFXGPUSimulation::writeWorldColumns( batch._world, root._arrWorldColumn );
+            VFXGPUSimulation::writeWorldColumns( batch._world, &root._worldColumn[0][0] );
             cmd.setGraphicsRootConstants( sizeof( root ) / sizeof( uint32 ), &root, 0 );
             ++drawnBatchCount;
             if ( bGPUBatch )

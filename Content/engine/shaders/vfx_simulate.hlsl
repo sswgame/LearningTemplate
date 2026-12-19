@@ -32,9 +32,9 @@
  * 반경 0 의 죽은 점광을 쓴다(그리드에 들지 않는다 — 지난 프레임의 빛이 남지 않는다). 색은 입자 색(rgb), 세기는 방출기 세기 × 입자 알파, 반경은 C++ 가 방출기 배율을 곱해 올린다.
  *
  * 바인딩 계약: 읽기 t0 매개변수(g_VFXParams), 쓰기 u0 입자 상태(풀 크기 × 2 — 두 반쪽), u1 렌더 입력(풀 크기), u2 간접 인자, u3 라이트 버퍼(라이트를 쓰는 방출기만 건다),
- * 깊이 히스토리는 RW 텍스처 슬롯 0(SW_SLOT_COMPUTE_TEXUAV0, 네이티브는 bindless 번호). 루트 상수 g_VFXParamBase · g_VFXPass. C++: VFXGPUSimulation::recordDispatches — 방출기마다 풀이 작으면 dispatchCompute( 1, 1, 1 ) 하나, 크면 패스마다 하나.
+ * 깊이 히스토리는 RW 텍스처 슬롯 0(SW_SLOT_COMPUTE_TEXUAV0, 네이티브는 bindless 번호). 루트 상수 `VFXSimulateRootConstants`(root_constant_blocks.hlsli). C++: VFXGPUSimulation::recordDispatches — 방출기마다 풀이 작으면 dispatchCompute( 1, 1, 1 ) 하나, 크면 패스마다 하나.
  *
- * 두 경로(같은 PSO - 루트 상수 g_VFXPass 가 고른다. 결과는 같다): 풀이 SW_VFX_MULTI_GROUP_MIN_POOL 보다 작으면 위 그대로 그룹 하나가 한 디스패치로 모든 단계를 돈다(SW_VFX_PASS_SINGLE).
+ * 두 경로(같은 PSO - 루트 상수 `_pass` 가 고른다. 결과는 같다): 풀이 SW_VFX_MULTI_GROUP_MIN_POOL 보다 작으면 위 그대로 그룹 하나가 한 디스패치로 모든 단계를 돈다(SW_VFX_PASS_SINGLE).
  * 크면 단계마다 디스패치 셋 + 앞뒤 하나다(언리얼 Niagara GPU 의 입자 압축 · 유니티 VFX Graph 의 dead list 와 같은 선 - 그룹마다 생존 수를 세고 접두사 합으로 시작 위치를 받아 쓴다):
  *   BEGIN(그룹 1) 재생 시작이면 수를 지운다 -> 단계마다 [INTEGRATE(그룹 = 풀 / 256 올림) -> SCAN(그룹 1) -> COMPACT(그룹 = 풀 / 256 올림)] -> OUTPUT(렌더 입력 · 라이트).
  *   INTEGRATE: 슬롯 하나가 스레드 하나다. 살아 있던 슬롯은 원본 반쪽에서 읽고, 새 슬롯(살아 있는 수 이후)은 같은 난수 수열(입자 번호 + 씨앗)로 바로 만든다 - 생성 결과를 메모리에 쓰고 다시 읽는
@@ -60,10 +60,10 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( VFXParticleState, g_VFXStateRW, 0 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( GPUParticle, g_VFXParticlesRW, 1 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( LightData, g_VFXLightsRW, 3 );
 
+#include "root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
-    uint g_VFXParamBase; // 이 방출기 매개변수 구간의 첫 행
-    uint g_VFXPass;      // 패스 번호 | ( 단계 번호 << SW_VFX_PASS_STEP_SHIFT ) - SW_VFX_PASS_*
+    VFXSimulateRootConstants g_Root;
 };
 SW_ROOT_CONSTANTS_END
 
@@ -90,7 +90,7 @@ uint popDeadSlot( uint poolSize, uint slot )
 
 uint4 loadParamRow( uint row )
 {
-    return g_VFXParams[SW_ROOT( g_VFXParamBase ) + row];
+    return g_VFXParams[SW_ROOT( g_Root )._paramBase + row];
 }
 
 /** @brief 행 @p firstRow 부터의 행렬(행벡터 규약)로 점을 옮깁니다(w 로 나누지 않는다). */
@@ -649,8 +649,8 @@ void passOutput( uint thread, uint group )
 SW_NUMTHREADS( SW_VFX_SIMULATE_THREAD_COUNT, 1, 1 )
 void CSMain( uint3 groupThreadID : SV_GroupThreadID, uint3 groupId : SV_GroupID )
 {
-    const uint passKind  = SW_ROOT( g_VFXPass ) & ( ( 1u << SW_VFX_PASS_STEP_SHIFT ) - 1u );
-    const uint stepIndex = SW_ROOT( g_VFXPass ) >> SW_VFX_PASS_STEP_SHIFT;
+    const uint passKind  = SW_ROOT( g_Root )._pass & ( ( 1u << SW_VFX_PASS_STEP_SHIFT ) - 1u );
+    const uint stepIndex = SW_ROOT( g_Root )._pass >> SW_VFX_PASS_STEP_SHIFT;
     if ( passKind == SW_VFX_PASS_BEGIN )
         passBegin( groupThreadID.x );
     else if ( passKind == SW_VFX_PASS_INTEGRATE )

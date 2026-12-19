@@ -1157,16 +1157,7 @@ namespace sw
 
     void FramePassRecorder::dispatchMultiPassSort( const RenderGraphPassContext& graphContext, const RenderView& renderView, RHIBufferSRVIndex rankSRV )
     {
-        IRHIPassCommandList& cmd = *graphContext.getCommandList();
-        // 셰이더의 SwRootConstants(instance_sort.hlsl `SW_SORT_MULTI_PASS`)와 같은 배치다.
-        struct RootConstants
-        {
-            uint32 _batch{ 0 };
-            uint32 _stage{ 0 };
-            uint32 _span{ 0 };
-        };
-        static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/instance_sort.hlsl", shaderslot::cbname::kRootConstants ),
-                       "instance_sort.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
+        IRHIPassCommandList&                        cmd       = *graphContext.getCommandList();
         const vector<GPUScene::MultiPassSortBatch>& listBatch = _state._gpuScene.getMultiPassSortBatches();
         const ComputePipeline                       pipeline  = _psoManager.getComputePSO( RenderPassKind::InstanceSortMultiPass );
         const bool                                  bNoSort   = listBatch.empty() || pipeline.isValid() == false;
@@ -1180,7 +1171,7 @@ namespace sw
             {
                 // 앞 단계가 쓴 목록을 다음 단계가 읽는다(상태는 그대로 UAV).
                 graphContext.uavBarrier( ViewGraphResource::cullVisibleInstances(), 0 );
-                const RootConstants constants{ batch._batchIndex, static_cast<uint32>( stage._kind ), stage._span };
+                const shadermath::InstanceSortRootConstants constants{ batch._batchIndex, static_cast<uint32>( stage._kind ), stage._span };
                 cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
                 cmd.dispatchThreads( stage._threadCount, 1, 1 );
             }

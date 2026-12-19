@@ -4,7 +4,7 @@
 // 비율이 1 이면(처음 · 컷 프레임) 지난 값을 섞지 않는다 — 새 기록에는 값이 없어 NaN 일 수 있으므로 lerp 가 아니라 고르기다.
 // 두 구현이 같은 식(아래 AutoExposure)을 쓴다:
 //   - SW_PASS_AUTO_EXPOSURE_HISTOGRAM(컴퓨트, RenderPassKind::AutoExposureHistogram) — 한 그룹 256 스레드가 128² 표본을 그룹 공유 히스토그램에 모으고
-//     한 스레드가 컷 · 적응해 이번 칸에 RW 칸 0 의 번호(g_AutoExposureOutput)로 쓴다.
+//     한 스레드가 컷 · 적응해 이번 칸에 RW 칸 0 의 번호(루트 상수 `_output`)로 쓴다.
 //   - 풀스크린 1x1(PSMain, RenderPassKind::AutoExposure) — 컴퓨트가 없는 백엔드의 길. 한 픽셀이 32² 표본으로 같은 히스토그램을 지역 배열에 모은다.
 // 원본 · 지난 EV 는 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor · AutoExposure 칸(C++ 의 `bindComputeTextureParameter` · `bindTextureParameter` 가 건다)이다.
 // 톤맵(post_grade.hlsli)이 이 칸을 g_AutoExposureIndex 로 읽어 2^-EV 를 곱한다. C++: FrameAutoExposure::recordAutoExposure — 톤맵하는 패스 앞에 같은 리스트로 기록한다.
@@ -19,17 +19,10 @@
     #error "SW_AUTO_EXPOSURE_* is not defined - the engine injects it from EngineConfig _render._autoExposure*"
 #endif
 
+#include "root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
-    uint  g_AutoExposureSource;      // HDR 원본의 bindless 번호(네이티브). 에뮬은 쓰지 않는다
-    uint  g_AutoExposureHistory;     // 지난 EV(1x1)의 bindless 번호(네이티브). 에뮬은 쓰지 않는다
-    float g_AutoExposureMinEv;       // 목표 EV 의 하한
-    float g_AutoExposureMaxEv;       // 목표 EV 의 상한
-    float g_AutoExposureRateUp;      // 장면이 밝아질 때(목표 EV > 지난 EV) 이번 프레임에 다가가는 비율(0..1)
-    float g_AutoExposureRateDown;    // 장면이 어두워질 때 다가가는 비율(0..1)
-    uint  g_AutoExposureSourceWidth; // 원본에서 뷰 사각형이 덮는 크기(px) — 텍스처 전체가 아니다(자동 렌더 배율)
-    uint  g_AutoExposureSourceHeight;
-    uint  g_AutoExposureOutput; // 이번 기록 칸의 RW 번호(히스토그램 컴퓨트). 풀스크린은 쓰지 않는다
+    AutoExposureRootConstants g_Root;
 };
 SW_ROOT_CONSTANTS_END
 // 1x1 EV 텍스처에만 쓴다(화면에 쓰지 않는다).
@@ -53,17 +46,17 @@ struct AutoExposure
 
 static float3 AutoExposure::loadSource( int2 texel )
 {
-    return Bindless::loadEngineTexel( SW_ROOT( g_AutoExposureSource ), SW_EMU_SLOT_SourceColor, texel ).rgb;
+    return Bindless::loadEngineTexel( SW_ROOT( g_Root )._source, SW_EMU_SLOT_SourceColor, texel ).rgb;
 }
 
 static float2 AutoExposure::getSourceSize()
 {
-    return float2( SW_ROOT( g_AutoExposureSourceWidth ), SW_ROOT( g_AutoExposureSourceHeight ) );
+    return float2( SW_ROOT( g_Root )._sourceWidth, SW_ROOT( g_Root )._sourceHeight );
 }
 
 static float AutoExposure::loadHistory()
 {
-    return Bindless::loadEngineTexel( SW_ROOT( g_AutoExposureHistory ), SW_EMU_SLOT_AutoExposure, int2( 0, 0 ) ).r;
+    return Bindless::loadEngineTexel( SW_ROOT( g_Root )._history, SW_EMU_SLOT_AutoExposure, int2( 0, 0 ) ).r;
 }
 
 /** @brief 휘도가 드는 칸 — log2 휘도의 [LOG_MIN, LOG_MAX] 를 고르게 나눈다. 범위 밖은 끝 칸이다(temporal_math.hlsli — C++ 단위 테스트가 같은 식을 잰다). */
@@ -81,9 +74,9 @@ static float AutoExposure::computeBinCenterLog( uint bin )
 static float2 AutoExposure::computeAdaptedEv( float meanLog )
 {
     const float measuredEv = meanLog - log2( kMiddleGrey );
-    const float targetEv   = clamp( measuredEv, SW_ROOT( g_AutoExposureMinEv ), SW_ROOT( g_AutoExposureMaxEv ) );
+    const float targetEv   = clamp( measuredEv, SW_ROOT( g_Root )._minEv, SW_ROOT( g_Root )._maxEv );
     const float previousEv = AutoExposure::loadHistory();
-    const float rate       = ( targetEv > previousEv ) ? SW_ROOT( g_AutoExposureRateUp ) : SW_ROOT( g_AutoExposureRateDown );
+    const float rate       = ( targetEv > previousEv ) ? SW_ROOT( g_Root )._rateUp : SW_ROOT( g_Root )._rateDown;
     const float adaptedEv  = ( rate >= 1.0f ) ? targetEv : lerp( previousEv, targetEv, rate );
     return float2( adaptedEv, targetEv );
 }
@@ -148,7 +141,7 @@ void CSMain( uint groupIndex : SV_GroupIndex )
     float meanLog = 0.0f;
     SW_AUTO_EXPOSURE_PERCENTILE_MEAN_LOG( s_arrHistogram, meanLog );
     const float2 ev = AutoExposure::computeAdaptedEv( meanLog );
-    Bindless::storeRwTexture2D( SW_ROOT( g_AutoExposureOutput ), uint2( 0, 0 ), float4( ev, 0.0f, 1.0f ) );
+    Bindless::storeRwTexture2D( SW_ROOT( g_Root )._output, uint2( 0, 0 ), float4( ev, 0.0f, 1.0f ) );
 }
 
 #else

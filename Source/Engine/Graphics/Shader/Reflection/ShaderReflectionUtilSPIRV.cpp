@@ -163,6 +163,30 @@ namespace sw
                     }
                 }
 
+                /**
+                 * @brief 블록 구조체의 멤버를 CB 멤버 표에 넣습니다. 블록이 구조체 하나만 감쌌으면 한 겹 벗깁니다. 블록이 구조체가 아니면 false 입니다.
+                 * @details 엔진 cbuffer 는 맨 필드지만, `cbuffer { name_t x; }` 처럼 구조체 하나로 감싼 블록(두 언어 공유 선언의 상수 버퍼 · 루트 상수)은 블록 멤버가
+                 *          구조체 하나다. 엔진 · 머티리얼 패커는 필드 이름으로, 루트 상수 검사는 마지막 필드 끝으로 보므로 한 겹 벗긴다(DX 리플렉터와 같은 규칙).
+                 */
+                bool appendBlockMembers( uint32 blockTypeID, ShaderBufferInfo& outBuffer )
+                {
+                    const SPIRVType* pBlock = findStructType( blockTypeID );
+                    if ( pBlock == nullptr )
+                        return false;
+                    const auto&  listMember = pBlock->_listMemberTypeID;
+                    const uint32 innerID    = ( listMember.size() == 1 && findStructType( listMember[0] ) != nullptr ) ? listMember[0] : 0;
+                    if ( innerID == 0 )
+                    {
+                        appendStructMembers( blockTypeID, 0, outBuffer );
+                        return true;
+                    }
+                    const auto&  offsetMap  = _mapMemberOffset[blockTypeID];
+                    const auto   offIt      = offsetMap.find( 0u ); // 키가 uint32 다. 부호 있는 리터럴이면 이종 키 오버로드로 샌다
+                    const uint32 baseOffset = ( offIt != offsetMap.end() ) ? offIt->second : 0;
+                    appendStructMembers( innerID, baseOffset, outBuffer );
+                    return true;
+                }
+
                 /** @brief 진짜 cbuffer(Uniform 저장 클래스) 하나를 CB 레이아웃(멤버 오프셋 포함)으로 냅니다. */
                 void appendConstantBuffer( const BindingSlot& slot, uint32 blockTypeID, ShaderReflectionData& outData )
                 {
@@ -171,28 +195,8 @@ namespace sw
                     bufferInfo._registerSpace = slot._space;
                     bufferInfo._bindPoint     = slot._bindPoint;
                     bufferInfo._totalSize     = 0;
-
-                    const SPIRVType* pBlock = findStructType( blockTypeID );
-                    if ( pBlock != nullptr )
-                    {
-                        // 엔진 cbuffer 는 맨 필드지만, `cbuffer { name_t x; }` 처럼 구조체 하나로 감싼 cbuffer 는 블록 멤버가
-                        // 구조체 하나다. 엔진과 머티리얼 패커는 필드 이름으로 찾으므로 한 겹 벗긴다(DX 리플렉터와 같은 규칙).
-                        const auto&  listMember = pBlock->_listMemberTypeID;
-                        const uint32 innerID    = ( listMember.size() == 1 && findStructType( listMember[0] ) != nullptr ) ? listMember[0] : 0;
-                        if ( innerID != 0 )
-                        {
-                            const auto&  offsetMap  = _mapMemberOffset[blockTypeID];
-                            const auto   offIt      = offsetMap.find( 0u ); // 키가 uint32 다. 부호 있는 리터럴이면 이종 키 오버로드로 샌다
-                            const uint32 baseOffset = ( offIt != offsetMap.end() ) ? offIt->second : 0;
-                            appendStructMembers( innerID, baseOffset, bufferInfo );
-                        }
-                        else
-                        {
-                            appendStructMembers( blockTypeID, 0, bufferInfo );
-                        }
+                    if ( appendBlockMembers( blockTypeID, bufferInfo ) )
                         bufferInfo._totalSize = MathUtil::align( bufferInfo._totalSize, 256u );
-                    }
-
                     outData._listConstantBuffer.push_back( std::move( bufferInfo ) );
                 }
 
@@ -299,7 +303,7 @@ namespace sw
                             continue;
                         bool             bIsArray{ false };
                         ShaderBufferInfo block{};
-                        appendStructMembers( resolveBlockStruct( var._typeID, bIsArray ), 0, block );
+                        (void)appendBlockMembers( resolveBlockStruct( var._typeID, bIsArray ), block );
                         endBytes = MathUtil::max( endBytes, block._totalSize ); // 블록 크기를 올리기 전이라 멤버 offset + size 의 최댓값이다
                     }
                     return endBytes;

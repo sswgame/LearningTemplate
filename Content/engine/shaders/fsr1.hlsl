@@ -21,23 +21,15 @@
 #define SW_OWN_ROOT_CONSTANTS 1
 #include "binding.hlsli"
 #include "fullscreen.hlsli"
-
+#include "root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN
 {
-    uint  g_FSRSource;     // 원본(EASU: 배율 크기 장면, RCAS: 중간 RT)의 bindless 번호(네이티브). 에뮬은 쓰지 않는다
-    float g_FSRInputWidth; // EASU: 원본 픽셀 크기
-    float g_FSRInputHeight;
-    float g_FSROutputWidth; // EASU: 출력(중간 RT) 픽셀 크기. RCAS: 중간 RT(= 대상 뷰포트) 픽셀 크기 — UV 를 픽셀로 옮긴다
-    float g_FSROutputHeight;
-    float g_FSRInputTextureWidth; // EASU: 원본 텍스처 전체 크기 — 게더 UV 의 텍셀(입력 크기는 그 안의 뷰 사각형, 자동 렌더 배율)
-    float g_FSRInputTextureHeight;
-    float g_FSRSharpness;    // RCAS: 선명도를 줄이는 단계(0 = 가장 선명, 1 단계마다 절반 — AMD FsrRcasCon 의 sharpness)
-    uint  g_FSRQuarterTurns; // RCAS: 미리 돌린 백버퍼에 쓸 때의 회전 수(fullscreen.hlsli). EASU 는 0
+    FSRRootConstants g_Root;
 };
 SW_ROOT_CONSTANTS_END
 static uint SurfaceRotation::getQuarterTurns()
 {
-    return SW_ROOT( g_FSRQuarterTurns );
+    return SW_ROOT( g_Root )._quarterTurns;
 }
 
 /// RCAS 의 엽(lobe) 상한이다(AMD FSR_RCAS_LIMIT — 0.25 - 1/16).
@@ -73,14 +65,14 @@ float min3( float first, float second, float third )
 // ---- 원본 읽기 ----
 float4 gatherSourceChannel( float2 uv, uint channel )
 {
-    return Bindless::gatherEngineChannel( SW_ROOT( g_FSRSource ), SW_EMU_SLOT_SourceColor, channel, uv );
+    return Bindless::gatherEngineChannel( SW_ROOT( g_Root )._source, SW_EMU_SLOT_SourceColor, channel, uv );
 }
 
 float3 loadSourceClamped( int2 texel )
 {
-    const int2 size    = int2( Bindless::getEngineTextureSize( SW_ROOT( g_FSRSource ), SW_EMU_SLOT_SourceColor ) );
+    const int2 size    = int2( Bindless::getEngineTextureSize( SW_ROOT( g_Root )._source, SW_EMU_SLOT_SourceColor ) );
     const int2 clamped = clamp( texel, int2( 0, 0 ), size - int2( 1, 1 ) );
-    return Bindless::loadEngineTexel( SW_ROOT( g_FSRSource ), SW_EMU_SLOT_SourceColor, clamped ).rgb;
+    return Bindless::loadEngineTexel( SW_ROOT( g_Root )._source, SW_EMU_SLOT_SourceColor, clamped ).rgb;
 }
 
 // ---- EASU (ffx_fsr1.h FsrEasuTapF · FsrEasuSetF · FsrEasuF) ----
@@ -129,9 +121,9 @@ void accumulateEasuDirection( inout float2 inoutDirection, inout float inoutEdge
 
 float3 computeEasu( uint2 outputPixel )
 {
-    const float2 inputSize  = float2( SW_ROOT( g_FSRInputWidth ), SW_ROOT( g_FSRInputHeight ) );
-    const float2 outputSize = float2( SW_ROOT( g_FSROutputWidth ), SW_ROOT( g_FSROutputHeight ) );
-    const float2 inputTexel = 1.0f / float2( SW_ROOT( g_FSRInputTextureWidth ), SW_ROOT( g_FSRInputTextureHeight ) );
+    const float2 inputSize  = float2( SW_ROOT( g_Root )._inputWidth, SW_ROOT( g_Root )._inputHeight );
+    const float2 outputSize = float2( SW_ROOT( g_Root )._outputWidth, SW_ROOT( g_Root )._outputHeight );
+    const float2 inputTexel = 1.0f / float2( SW_ROOT( g_Root )._inputTextureWidth, SW_ROOT( g_Root )._inputTextureHeight );
     // FsrEasuCon — 출력 정수 위치를 원본 픽셀 위치로(con0), 'F' 탭의 왼쪽 위와 게더 넷의 가운데(con1 · con2 · con3).
     const float2 scale       = inputSize / outputSize;
     float2       position    = float2( outputPixel ) * scale + ( 0.5f * scale - 0.5f );
@@ -249,7 +241,7 @@ float3 computeRcas( int2 pixel )
     const float3 hitMinimum = min( ringMinimum, colorE ) * rcp( 4.0f * ringMaximum );
     const float3 hitMaximum = ( peak.x - max( ringMaximum, colorE ) ) * rcp( 4.0f * ringMinimum + peak.y );
     const float3 lobeRGB    = max( -hitMinimum, hitMaximum );
-    const float  sharpness  = exp2( -SW_ROOT( g_FSRSharpness ) );
+    const float  sharpness  = exp2( -SW_ROOT( g_Root )._sharpness );
     const float  lobe       = max( -kRcasLimit, min( max3( lobeRGB.r, lobeRGB.g, lobeRGB.b ), 0.0f ) ) * sharpness;
     // 해석 — 톤이 바뀌지 않게 중간 정밀도 근사 역수.
     const float resolveScale = approximateReciprocalMedium( 4.0f * lobe + 1.0f );
@@ -259,12 +251,12 @@ float3 computeRcas( int2 pixel )
 #if defined( SW_PASS_FSR_RCAS )
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
-    const int2 pixel = int2( floor( input._uv * float2( SW_ROOT( g_FSROutputWidth ), SW_ROOT( g_FSROutputHeight ) ) ) );
+    const int2 pixel = int2( floor( input._uv * float2( SW_ROOT( g_Root )._outputWidth, SW_ROOT( g_Root )._outputHeight ) ) );
     return float4( computeRcas( pixel ), 1.0f );
 }
 #else
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
-    return float4( computeEasu( uint2( input._uv * float2( SW_ROOT( g_FSROutputWidth ), SW_ROOT( g_FSROutputHeight ) ) ) ), 1.0f );
+    return float4( computeEasu( uint2( input._uv * float2( SW_ROOT( g_Root )._outputWidth, SW_ROOT( g_Root )._outputHeight ) ) ), 1.0f );
 }
 #endif

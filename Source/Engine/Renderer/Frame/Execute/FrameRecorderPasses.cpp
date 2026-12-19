@@ -495,17 +495,6 @@ namespace sw
 
     bool FrameRecorder::executeTiledLighting( const PassExecuteInput& input, const hashed_string& target )
     {
-        // 셰이더의 SwRootConstants(deferred_tile_classify.hlsl)와 같은 배치다.
-        struct RootConstants
-        {
-            uint32 _albedoIndex{ kInvalidDescriptorIndex }; ///< G버퍼 알베도의 bindless SRV
-            uint32 _width{ 0 };                             ///< 뷰 사각형 크기(px)
-            uint32 _height{ 0 };
-            uint32 _capacity{ 0 }; ///< 종류 하나의 목록 칸 수
-            uint32 _mode{ 0 };     ///< 0 간접 인자 지우기 · 1 분류
-        };
-        static_assert( sizeof( RootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/deferred_tile_classify.hlsl", shaderslot::cbname::kRootConstants ),
-                       "deferred_tile_classify.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
         constexpr uint32 kModeClear    = SW_DEFERRED_TILE_MODE_CLEAR;
         constexpr uint32 kModeClassify = SW_DEFERRED_TILE_MODE_CLASSIFY;
 
@@ -519,7 +508,7 @@ namespace sw
         if ( bTileBuffersRegistered == false || pAlbedoInput == nullptr )
             return false;
         const TransientAttachmentPool::Attachment albedo = activePool().find( pAlbedoInput->_attachment );
-        RootConstants                             constants{};
+        shadermath::DeferredTileRootConstants     constants{};
         constants._width     = view.scaleToRect( albedo, true );
         constants._height    = view.scaleToRect( albedo, false );
         constants._capacity  = view._deferredTileCapacity;

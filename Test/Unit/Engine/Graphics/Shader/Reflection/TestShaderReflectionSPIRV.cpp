@@ -241,6 +241,35 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsPushConstantBlockEnd )
     SW_EXPECT_EQUAL( 0u, reflectedPlain->findRootConstantBytes() );
 }
 
+/**
+ * @brief [ShaderReflectionSPIRVTest] 두 언어 공유 구조체 하나로 감싼 루트 상수 블록(`{ RootData g_Root; }`)도 바이트는 안쪽 마지막 멤버 끝이다
+ * @details 안쪽 구조체 `{ uint; uint; uint; }`(오프셋 0 · 4 · 8)는 12 바이트다. 변이: 푸시 상수 블록을 한 겹 벗기지 않으면 구조체 멤버 크기가 0 이라 0 이 나와 진다.
+ */
+SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsWrappedPushConstantBlockEnd )
+{
+    enum : uint32
+    {
+        kUint = 100,
+        kInner,
+        kBlock,
+        kPointer,
+        kVariable
+    };
+    SPIRVBuilder module = makeConstantBufferModule();
+    module.add( SPIRVOp::MemberDecorate, { kInner, 0, word( SPIRVDecoration::Offset ), 0 } );
+    module.add( SPIRVOp::MemberDecorate, { kInner, 1, word( SPIRVDecoration::Offset ), 4 } );
+    module.add( SPIRVOp::MemberDecorate, { kInner, 2, word( SPIRVDecoration::Offset ), 8 } );
+    module.add( SPIRVOp::MemberDecorate, { kBlock, 0, word( SPIRVDecoration::Offset ), 0 } );
+    module.add( SPIRVOp::TypeInt, { kUint, 32u, 0u } );
+    module.add( SPIRVOp::TypeStruct, { kInner, kUint, kUint, kUint } );
+    module.add( SPIRVOp::TypeStruct, { kBlock, kInner } );
+    module.add( SPIRVOp::TypePointer, { kPointer, word( SPIRVStorageClass::PushConstant ), kBlock } );
+    module.add( SPIRVOp::Variable, { kPointer, kVariable, word( SPIRVStorageClass::PushConstant ) } );
+    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( module.toBytes(), RHIBackend::Vulkan );
+    SW_REQUIRE_TRUE( reflected.has_value() );
+    SW_EXPECT_EQUAL( 12u, reflected->findRootConstantBytes() );
+}
+
 namespace
 {
     /** @brief 진입점 하나(@p executionModel)와 저장 클래스 @p storageClass 의 uint 변수 하나에 쓰는 모듈입니다. @p bBufferBlock 이면 Uniform + BufferBlock 구조체 배열(옛 SSBO)이다. */

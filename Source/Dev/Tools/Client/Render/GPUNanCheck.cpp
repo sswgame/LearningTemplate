@@ -13,20 +13,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /// gpu_nan_check.hlsl 의 루트 상수입니다 — 선언 순서 · 크기가 같아야 한다.
-        struct GPUNanCheckRootConstants
-        {
-            uint32 _textureIndex;
-            uint32 _width;
-            uint32 _height;
-            uint32 _slot;
-        };
-        static_assert( sizeof( GPUNanCheckRootConstants ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/gpu_nan_check.hlsl", shaderslot::cbname::kRootConstants ),
-                       "gpu_nan_check.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
-    } // namespace
-
     GPUNanCheck::GPUNanCheck()
         : _pDevice{ nullptr }
         , _buffer{}
@@ -125,7 +111,7 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "GPUNanCheck.NaNCheckMoreOutputs", "NaN check has more than %# outputs - the rest are not scanned", kMaxSlot );
             return;
         }
-        GPUNanCheckRootConstants constants{ srv, width, height, slot };
+        shadermath::NanCheckRootConstants constants{ srv, width, height, slot };
         commands.transitionBuffer( _buffer._buffer, RHIBufferState::UnorderedAccess );
         ComputeShaderParameters<GPUNanCheckShader> parameters;
         parameters.set( GPUNanCheckShader::Counts, _buffer._uav );
