@@ -838,7 +838,7 @@ namespace sw
         const bool bDiscard = pScene == nullptr || bTypeTableChanged || ( _queuedPath.empty() == false && PathText::isSameAssetID( pScene->getSourcePath(), _queuedPath ) == false );
         if ( bAllAtOnce || bDiscard )
             return true; // `applyScene` 이 끝낸다
-        FrameTimeBudget budget = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( static_cast<int64>( gv_sceneRegisterBudgetMicroseconds ) ) );
+        FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( gv_sceneRegisterBudgetMicroseconds );
         budget.start();
         return pScene->processHeldRegistration( limit.getMaxCount(), budget );
     }

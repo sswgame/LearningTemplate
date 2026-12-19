@@ -33,6 +33,7 @@
 | 판 경과 · "N 걸음 전" · 마지막으로 받은 걸음 | `StepCount<TTag>`(uint64 걸음 수, 초는 `getElapsed( step )`, 쿨다운 · 만료는 `getElapsedSince( 그 걸음, step )`), "아직 없음" 은 `optional<StepCount<TTag>>`(상태 코덱 `StateIO::value( optional<T>& )`) | Core/Time/StepCount.h | 맨 `float32 _time += dt` · `rebase` · `-1e9` 같은 "아직 없음" 마법값 |
 | 실제 시간 간격(입력 · UI) | `RealCountdown`(= `CountdownT<RealClockTag>`) | Core/Time/Countdown.h | `Countdown` 에 실제 시간을 넣기 |
 | 프레임 관찰자(훅)가 받는 이번 프레임 시간 | `EngineFrameContext::_deltaTime`(`GameSeconds`) · `_unscaledDeltaTime`(`RealSeconds`) | Engine/Base/EngineFrameHooks.h | 맨 `float32` 시간 칸, 훅 안에서 `GameTimeScaleSubsystem` 을 다시 읽기 |
+| "이번 프레임에 N 까지" 나눠 하는 일의 시간 예산(결정적 실행이면 스스로 무제한) | `FrameTimeBudget`(`fromDuration`, 마이크로초 정수 설정 · 전역 변수는 `fromMicroseconds`, 쓴 시간은 `start` · `stop` 사이), 개수 상한은 `FrameCountLimit::fromCount` | Engine/Base/FrameTimeBudget.h | `fromDuration( Duration::fromMicroseconds( static_cast<int64>( x ) ) )` 사본, 쓰는 곳마다 결정적 실행 깃발을 읽어 예산 끄기 |
 | 초당 분수 비율 → 정수 발생, 거리 · 시간을 단위 길이로 센 걸음 · 주기 | `RateAccumulator`(`add( 거리 / 단위 )` · `takeWhole`) | Core/Time/Countdown.h | 손 누적기 · `while ( x >= 단위 ) x -= 단위` · 몫 세는 도움 함수 |
 
 ## 글
@@ -80,6 +81,7 @@
 | 상태 바이트 쓰기 · 읽기(한 함수가 두 방향을 낸다) | `StateIO`(`value` · `list( 목록, 원소 최소 바이트, 함수 )` · `section`, 제 끝을 아는 바깥 스트림(Jolt `StateRecorder`)은 마지막 칸 `remainingBytes`) | Engine/Serialization/Serializer/StateIO.h | 한 상태 형식에 쓰기 함수와 읽기 함수를 따로 두기, 상태 바이트 함수(세이브 몫 · 리플레이 키 · 되감기 키)에서 `ByteOrderCodec` · `ByteReader` 로 칸을 손으로 맞추기(이름과 상관없이 린트 `code-patterns` 의 `statePair` 가 막는다), 바깥 스트림을 남은 바이트로 손으로 잘라 넘기기 |
 | 저장 글 하나로 읽고 쓰는 값 형식(에셋 참조 · 데이터 경로 · 카탈로그 키 · 에셋 태그)의 글 처리기와 상태 코덱 | 형식에 `kTypeName` · `toText` · `bool assign( string_view )` 를 두고, 글 처리기는 기본 문맥이 `SerializeContext::registerTextValue<T>()` 로, 상태 코덱은 `serializeState( TStateIO& io )` 에서 `io.textValue( *this )` 한 줄로 낸다(대입을 막는 형식은 두 함수를 private 에 두고 `SerializeContext` · `StateIO` 를 friend 로) | Engine/Serialization/Serializer/SerializeContext.h · StateIO.h | 형식마다 `registerTextHandler` 에 넘기는 `static_cast` 람다 두 개, `serializeState` 에 `toText` → `io.value` → `check( assign )` 를 다시 적기, 처리기 등록만 하는 `registerSerializeHandler` |
 | 리플렉트 형식의 가상 `getTypeInfo` 오버라이드 | `REFLECT_TYPE_INFO_OVERRIDE()`(`StaticType()` 을 돌려준다, 파서 모드에서는 선언만) | Foundation/Reflection/ReflectionMacros.h | 형식마다 `.cpp` 에 둔 `getTypeInfo() const { return StaticType(); }` 정의와 헤더의 인라인 사본 |
+| 파서 없이 XML 원문을 훑을 때 태그를 닫는 `>` 찾기 | `XMLDocument::findTagEnd`(두 따옴표 안의 `>` 를 건너뛴다, 닫히지 않으면 npos) | Engine/Serialization/XML/XMLDocument.h | 파일마다 둔 따옴표 건너뛰기 루프, `"` 만 세는 판 |
 | XML 노드의 자식 돌기(이름으로 거르기 포함) | `XMLNode::children( 이름 )` → `XMLChildRange` | Engine/Serialization/XML/XMLDocument.h | `findChild` · `findNextSibling` 손 루프 |
 | 프로퍼티 컨테이너의 단계(바깥 → 안) 돌기 | `prop._container.getLevels()` → `NestedContainerLevelRange` | Foundation/Reflection/PropertyInfo.h | `for ( pLevel = &prop._container; pLevel != nullptr; pLevel = pLevel->_elementNested )` · `while` 손 루프 |
 

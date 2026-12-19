@@ -27,6 +27,11 @@ namespace sw
         return FrameTimeBudget{ engine::getRunPolicy().shouldFinishAssetJobsEachFrame() ? 0 : budget.toNanoseconds() };
     }
 
+    FrameTimeBudget FrameTimeBudget::fromMicroseconds( const int64 microseconds ) noexcept
+    {
+        return fromDuration( Duration::fromMicroseconds( microseconds ) );
+    }
+
     FrameCountLimit FrameCountLimit::fromCount( const uint32 maxCount ) noexcept
     {
         // 상한 안에 무엇이 드느냐가 워커 도착 순서에 달리므로 결정적 실행은 이번 프레임에 모두 한다.
