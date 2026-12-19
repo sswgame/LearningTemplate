@@ -320,11 +320,13 @@ namespace sw
         const TComponentHandle<AbilitySystemComponent> targetHandle{ pTarget };
         if ( pManager == nullptr )
             return;
-        pManager->executeOrDeferPostTickOnScene( [targetHandle, eventTag, payload]( GameObjectManager& sceneManager )
+        // 사건 자료 사본은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+        const shared_ptr<const AbilityEventData> pPayload = sw::make_shared<const AbilityEventData>( payload );
+        pManager->executeOrDeferPostTickOnScene( [targetHandle, eventTag, pPayload]( GameObjectManager& sceneManager )
         {
             AbilitySystemComponent* pResolved = sceneManager.resolveComponent( targetHandle );
             if ( pResolved != nullptr )
-                (void)pResolved->handleGameplayEvent( eventTag, payload );
+                (void)pResolved->handleGameplayEvent( eventTag, *pPayload );
         } );
     }
 

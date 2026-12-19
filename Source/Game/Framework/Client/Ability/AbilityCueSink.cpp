@@ -29,9 +29,11 @@ namespace sw
 
         void presentCue( const GameObjectManager& manager, const AbilityPresentationDef& presentation, const float3& position ) override
         {
-            const AbilityPresentationDef cueDef = presentation;
-            manager.executeOrDeferPostTickOnScene( [cueDef, position]( GameObjectManager& sceneManager )
+            // 연출 정의 사본은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+            const shared_ptr<const AbilityPresentationDef> pCueDef = sw::make_shared<const AbilityPresentationDef>( presentation );
+            manager.executeOrDeferPostTickOnScene( [pCueDef, position]( GameObjectManager& sceneManager )
             {
+                const AbilityPresentationDef& cueDef = *pCueDef;
                 if ( cueDef._prefab.empty() == false )
                 {
                     GameObject*     pSpawned = PrefabCache::spawnInScene( sceneManager, cueDef._prefab.view(), SpawnLifetime::Derived );

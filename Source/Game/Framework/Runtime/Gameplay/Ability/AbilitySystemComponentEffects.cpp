@@ -142,11 +142,12 @@ namespace sw
         if ( pManager == nullptr )
             return ActiveEffectHandle{};
         const TComponentHandle<AbilitySystemComponent> targetHandle{ pTarget };
-        pManager->executeOrDeferPostTickOnScene( [targetHandle, spec]( GameObjectManager& sceneManager )
+        // 스펙 사본은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다(아래 대상 판도 같다).
+        pManager->executeOrDeferPostTickOnScene( [targetHandle, pSpec = sw::make_shared<const AbilityEffectSpec>( spec )]( GameObjectManager& sceneManager )
         {
             AbilitySystemComponent* pResolved = sceneManager.resolveComponent( targetHandle );
             if ( pResolved != nullptr )
-                (void)pResolved->applyGameplayEffectSpecToSelf( spec ); // 미룬 적용은 핸들을 돌려줄 곳이 없다
+                (void)pResolved->applyGameplayEffectSpecToSelf( *pSpec ); // 미룬 적용은 핸들을 돌려줄 곳이 없다
         } );
         return ActiveEffectHandle{};
     }
@@ -157,12 +158,12 @@ namespace sw
         const bool               bValidRequest = target.isValid() && spec.isValid();
         if ( pManager == nullptr || bValidRequest == false )
             return;
-        pManager->executeOrDeferPostTickOnScene( [target, spec]( GameObjectManager& sceneManager )
+        pManager->executeOrDeferPostTickOnScene( [target, pSpec = sw::make_shared<const AbilityEffectSpec>( spec )]( GameObjectManager& sceneManager )
         {
             GameObject*             pTargetObject = sceneManager.resolveGameObject( target );
             AbilitySystemComponent* pResolved     = pTargetObject != nullptr ? pTargetObject->getComponent<AbilitySystemComponent>() : nullptr;
             if ( pResolved != nullptr )
-                (void)pResolved->applyGameplayEffectSpecToSelf( spec );
+                (void)pResolved->applyGameplayEffectSpecToSelf( *pSpec );
             else
                 SW_LOG_TRACE_ID( "AbilitySystemComponent.EffectTargetMissing", "effect target %# has no AbilitySystemComponent (gone or a plain object) - not applied", target.objectID() );
         } );

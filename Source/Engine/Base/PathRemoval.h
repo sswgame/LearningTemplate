@@ -5,6 +5,7 @@
  *          반복문 안에서 `FileUtil::removeFile` 을 하나씩 부르지 않고 이것을 쓴다. 서비스가 연결되지 않은 곳(테스트 · 도구)과 일이 적을 때는 현재 스레드가 차례로 지운다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
@@ -25,5 +26,5 @@ namespace sw::engine
      * @param outListRemoved @p listPath 와 같은 길이로 채웁니다. 칸이 `SW_TRUE` 면 그 경로를 지웠거나 이미 없었습니다.
      * @return 지운 경로 수(`outListRemoved` 의 `SW_TRUE` 수)입니다.
      */
-    uint32 removePaths( span<const AbsolutePath> listPath, PathRemoval kind, vector<uint8>& outListRemoved );
+    SW_API uint32 removePaths( span<const AbsolutePath> listPath, PathRemoval kind, vector<uint8>& outListRemoved );
 } // namespace sw::engine

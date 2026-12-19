@@ -442,10 +442,11 @@ namespace sw
             return;
         vector<GameObjectHandle> listPart;
         pAppearance->collectPartObjects( listPart );
-        // 강체를 동적으로 바꾸는 일은 물리 단계와 겹치지 않게 틱 뒤에 한다.
-        pManager->executeOrDeferPostTickOnScene( [listPart]( GameObjectManager& sceneManager )
+        // 강체를 동적으로 바꾸는 일은 물리 단계와 겹치지 않게 틱 뒤에 한다. 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+        const shared_ptr<const vector<GameObjectHandle>> pListPart = sw::make_shared<const vector<GameObjectHandle>>( std::move( listPart ) );
+        pManager->executeOrDeferPostTickOnScene( [pListPart]( GameObjectManager& sceneManager )
         {
-            for ( const GameObjectHandle part : listPart )
+            for ( const GameObjectHandle part : *pListPart )
             {
                 GameObject*             pPart      = sceneManager.resolveGameObject( part );
                 SocketBindingComponent* pBinding   = pPart != nullptr ? pPart->getComponent<SocketBindingComponent>() : nullptr;

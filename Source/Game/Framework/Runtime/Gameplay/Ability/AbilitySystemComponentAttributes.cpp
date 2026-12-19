@@ -295,16 +295,17 @@ namespace sw
         const GameObjectManager* pManager = findManager();
         if ( bDied && pManager != nullptr )
         {
-            const bool             bHasHit    = _pExecutingContext != nullptr && _pExecutingContext->_bHasHit == SW_TRUE;
-            const HitInfo          hit        = bHasHit ? _pExecutingContext->_hit : HitInfo{};
-            const GameObjectHandle instigator = bHasHit ? _pExecutingContext->_instigator : GameObjectHandle{};
-            const GameObjectHandle target     = pOwner->getHandle();
-            pManager->executeOrDeferPostTickOnScene( [hit, instigator, target]( GameObjectManager& sceneManager )
+            const bool bHasHit = _pExecutingContext != nullptr && _pExecutingContext->_bHasHit == SW_TRUE;
+            // 맞음 정보 사본은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+            const shared_ptr<const HitInfo> pHit       = sw::make_shared<const HitInfo>( bHasHit ? _pExecutingContext->_hit : HitInfo{} );
+            const GameObjectHandle          instigator = bHasHit ? _pExecutingContext->_instigator : GameObjectHandle{};
+            const GameObjectHandle          target     = pOwner->getHandle();
+            pManager->executeOrDeferPostTickOnScene( [pHit, instigator, target]( GameObjectManager& sceneManager )
             {
                 const GameObject* const pTarget = sceneManager.resolveGameObject( target );
                 if ( pTarget == nullptr )
                     return;
-                HitInfo fatalHit      = hit;
+                HitInfo fatalHit      = *pHit;
                 fatalHit._pInstigator = sceneManager.resolveGameObject( instigator );
                 CharacterRayHit::deliverFatalHit( *pTarget, fatalHit );
             } );

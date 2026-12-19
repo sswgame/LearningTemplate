@@ -365,11 +365,13 @@ namespace sw
         request._shooterUnitID = pFromView->_unitID;
         // 어빌리티는 워커(유닛의 틱)에서 쏘고, 오브젝트는 틱이 끝난 뒤 게임 스레드에서 스폰한다. 그 사이 디렉터가 사라질 수 있으니 핸들로 다시 찾는다.
         const TComponentHandle<ArenaGameModeComponent> self{ this };
-        pManager->executeOrDeferPostTickOnScene( [self, request]( GameObjectManager& sceneManager )
+        // 요청 사본은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+        const shared_ptr<const ProjectileRequest> pRequest = sw::make_shared<const ProjectileRequest>( request );
+        pManager->executeOrDeferPostTickOnScene( [self, pRequest]( GameObjectManager& sceneManager )
         {
             ArenaGameModeComponent* pGameMode = sceneManager.resolveComponent( self );
             if ( pGameMode != nullptr )
-                pGameMode->spawnProjectile( request );
+                pGameMode->spawnProjectile( *pRequest );
         } );
     }
 

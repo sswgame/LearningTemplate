@@ -328,15 +328,21 @@ namespace sw
 
     void InteractorComponent::deferPairedAnimationStart( TickContext& context, const InteractionStepDef& step )
     {
-        const TComponentHandle<InteractorComponent>   self{ this };
-        const TComponentHandle<InteractableComponent> target = _focusComponent;
-        _bPairedStartPending                                 = SW_TRUE;
+        /** @brief 틱 뒤에 넘길 대상과 단계 정의 사본입니다 — 델리게이트 인라인 버퍼(40 B)에 들지 않아 공유 상태 하나로 붙잡는다. */
+        struct PairedStart
+        {
+            TComponentHandle<InteractableComponent> _target;
+            InteractionStepDef                      _step;
+        };
+        const TComponentHandle<InteractorComponent> self{ this };
+        const shared_ptr<const PairedStart>         pStart = sw::make_shared<const PairedStart>( PairedStart{ _focusComponent, step } );
+        _bPairedStartPending                               = SW_TRUE;
         // 세션은 다른 오브젝트(대상)의 애니메이터를 바꾸므로 틱 워커가 아닌 틱 뒤 게임 스레드에서 시작한다.
-        context.deferPostTickOnScene( [self, target, step]( GameObjectManager& manager )
+        context.deferPostTickOnScene( [self, pStart]( GameObjectManager& manager )
         {
             InteractorComponent* pSelf = manager.resolveComponent( self );
             if ( pSelf != nullptr )
-                pSelf->startPairedAnimation( manager, target, step );
+                pSelf->startPairedAnimation( manager, pStart->_target, pStart->_step );
         } );
     }
 
