@@ -83,7 +83,7 @@ namespace sw
                 if ( bEncoded == false )
                     SW_LOG_WARNING_ID( "Screenshot.BytesNotEncoded", "Screenshot byte request '%#' was not encoded", write._name.c_str() );
                 if ( write._pMailbox != nullptr )
-                    write._pMailbox->reportCompletedPNGBytes( write._ticket, bEncoded, std::move( pngBytes ) );
+                    write._pMailbox->reportCompleted( write._ticket, bEncoded, std::move( pngBytes ) );
             }
 
             /** @brief 워커 잡 본문입니다. 풀어 쓰고(실패는 쓰는 쪽이 경로와 함께 Error 로 남긴다) 처리했음을 알린다 - 기다리는 쪽은 처리 수로 끝을 알고, 그때 파일은 다 써졌다. */
@@ -912,10 +912,7 @@ namespace sw
         SW_LOG_WARNING_ID( "Screenshot.NotWritten", "Screenshot was not written: %#", pWrite->_name.c_str() );
         if ( pWrite->_pMailbox == nullptr )
             return; // 우편함이 먼저 내려갔으면 알릴 곳이 없다
-        if ( pWrite->_output == ScreenshotOutput::PNGBytes )
-            pWrite->_pMailbox->reportCompletedPNGBytes( pWrite->_ticket, false, {} );
-        else
-            pWrite->_pMailbox->reportCompleted( pWrite->_ticket, false );
+        pWrite->_pMailbox->reportCompleted( pWrite->_ticket, false );
     }
 
     void RenderThread::discardPendingRenderTargetRead()

@@ -51,7 +51,7 @@ namespace sw
         string           _name;                                ///< 로그에 남길 이름(파일이면 그 경로 글)
         RHITextureHandle _texture{ 0 };                        ///< 0 이면 화면에 나간 이미지(Present 결과), 아니면 그 렌더 타깃
         RHIFormat        _format{ RHIFormat::R8G8B8A8_UNORM }; ///< `_texture` 의 포맷
-        uint32           _ticket{ 0 };                         ///< `requestFile` · `requestPNGBytes` 가 돌려준 표 — 끝 알림(`reportCompleted` · `reportCompletedPNGBytes`)이 이 표로 결과를 남긴다
+        uint32           _ticket{ 0 };                         ///< `requestFile` · `requestPNGBytes` 가 돌려준 표 — 끝 알림(`reportCompleted`)이 이 표로 결과를 남긴다
         ScreenshotOutput _output{ ScreenshotOutput::File };
     };
 
@@ -167,10 +167,11 @@ namespace sw
         [[nodiscard]] uint32 requestPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat );
         /** @brief 줄 맨 앞의 요청을 꺼냅니다. 요청이 없으면 false 입니다. */
         [[nodiscard]] bool take( ScreenshotRequest& outRequest );
-        /** @brief 표 @p ticket 의 요청을 처리했음을 알립니다(성공과 실패 모두). 결과는 그 표로만 읽는다(`findResult`). */
-        void reportCompleted( uint32 ticket, bool bWritten );
-        /** @brief 바이트 요청 표 @p ticket 을 처리했음을 알립니다. @p bEncoded 이면 @p pngBytes 를 그 표에 둔다(`takePNGBytes`). */
-        void reportCompletedPNGBytes( uint32 ticket, bool bEncoded, vector<uint8> pngBytes );
+        /**
+         * @brief 표 @p ticket 의 요청을 처리했음을 알립니다(성공과 실패 모두). 결과는 그 표로만 읽는다(`findResult`).
+         * @param pngBytes 바이트 요청이 성공했을 때의 PNG 바이트입니다(`takePNGBytes`). 파일 요청과 실패는 비워 둔다.
+         */
+        void reportCompleted( uint32 ticket, bool bWritten, vector<uint8> pngBytes = {} );
         /** @brief 표 @p ticket 의 지금 상태입니다. */
         [[nodiscard]] ScreenshotTicketState findResult( uint32 ticket ) const;
         /** @brief 바이트 요청 표 @p ticket 이 성공했으면 그 PNG 바이트를 @p outPNGBytes 로 옮기고 true 입니다(한 번만 받는다). 다른 요청의 결과는 표가 달라 읽히지 않는다. */

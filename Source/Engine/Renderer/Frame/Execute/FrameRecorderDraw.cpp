@@ -68,6 +68,7 @@
 #include "Engine/Renderer/Scene/GPUMeshBatchPSO.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/HasStaticType.h"
 
 namespace sw
@@ -978,7 +979,7 @@ namespace sw
             if ( _psoManager.findBatchPSORow( pso, bTransparentPass, arrDrawMode[drawRound], state._pBatchPSO, state._listVariant ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NoBatchPSORow", "Pass '%#' draws scene batches with a PSO that the frame PSO table does not have (view mode %#) - the batches are not drawn", context._passName,
-                                      RenderViewModeInfo::find( arrDrawMode[drawRound] )._pName );
+                                      getEnumName( arrDrawMode[drawRound] ) );
                 continue;
             }
             SW_ASSERT( state._listVariant.size() == state._batches.size() );

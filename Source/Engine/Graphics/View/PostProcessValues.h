@@ -34,7 +34,7 @@ namespace sw
 
     /**
      * @enum ToneCurve
-     * @brief 톤맵 곡선입니다(유니티 HDRP Tonemapping 볼륨의 Mode, Godot Environment 의 Tonemap Mode 자리). 값은 셰이더 `g_DisplayOutput.y` 로 가고 display_encode.hlsli 의 `kToneCurve*` 와 짝이다.
+     * @brief 톤맵 곡선입니다(유니티 HDRP Tonemapping 볼륨의 Mode, Godot Environment 의 Tonemap Mode 자리). 값은 셰이더 `g_DisplayOutput.y` 로 가고 binding_slots.hlsli `SW_TONE_CURVE_*` 와 같다(FrameRecorder.cpp 가 static_assert 로 맞춘다).
      * @details 기본은 Reinhard 다. 언리얼 기본은 ACES 계열 필름 곡선이고 Godot 4.4 는 AgX 를 더했지만, 기존 장면 · 골든이 Reinhard 에 맞춰져 있어 다른 곡선은 볼륨 · 카메라가 고른다.
      *          HDR 출력은 세 곡선 모두 같은 어깨로 입력을 나눈다(`f(x / 어깨)`, Reinhard 는 지금 식 `x / (x + 어깨)` 와 같다).
      */

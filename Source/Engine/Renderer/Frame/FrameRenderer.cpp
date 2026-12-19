@@ -1780,7 +1780,7 @@ namespace sw
         if ( supportsViewMode( viewMode ) )
             return true;
         SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNotSupported", "%#: view mode %# needs a device capability (wireframe fill) or a pass and input this pipeline '%#' does not have - the mode is not applied", pCaller,
-                         RenderViewModeInfo::find( viewMode )._pName, _pipeline._path );
+                         getEnumName( viewMode ), _pipeline._path );
         return false;
     }
 
@@ -1794,7 +1794,7 @@ namespace sw
             return;
 
         // 바뀔 때만 남긴다. 뷰 모드는 화면 전체를 바꾸는 상태다. 로그가 없으면 "왜 와이어프레임인가" 를 화면만 보고 되짚어야 한다.
-        SW_LOG_INFO_ID( "FrameRenderer.MainOutputViewMode", "Main output view mode: %#", RenderViewModeInfo::find( viewMode )._pName );
+        SW_LOG_INFO_ID( "FrameRenderer.MainOutputViewMode", "Main output view mode: %#", getEnumName( viewMode ) );
     }
 
     RenderViewMode FrameRenderer::getViewMode() const
@@ -1811,7 +1811,7 @@ namespace sw
         _sceneViewMode.set( viewMode );
         if ( previous == viewMode )
             return;
-        SW_LOG_INFO_ID( "FrameRenderer.SceneViewMode", "Scene view mode: %#", RenderViewModeInfo::find( viewMode )._pName );
+        SW_LOG_INFO_ID( "FrameRenderer.SceneViewMode", "Scene view mode: %#", getEnumName( viewMode ) );
     }
 
     RenderViewMode FrameRenderer::getSceneViewMode() const

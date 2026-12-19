@@ -92,20 +92,11 @@ namespace sw
         return true;
     }
 
-    void ScreenshotRequestQueueSubsystem::reportCompleted( uint32 ticket, bool bWritten )
+    void ScreenshotRequestQueueSubsystem::reportCompleted( uint32 ticket, bool bWritten, vector<uint8> pngBytes )
     {
         {
             const ScopedLock<mutex> lock{ _mutex };
-            _arrResult[ticket % kResultHistoryCount] = TicketResult{ ticket, bWritten, {} };
-        }
-        _completedSerial.fetch_add( 1, std::memory_order_acq_rel );
-    }
-
-    void ScreenshotRequestQueueSubsystem::reportCompletedPNGBytes( uint32 ticket, bool bEncoded, vector<uint8> pngBytes )
-    {
-        {
-            const ScopedLock<mutex> lock{ _mutex };
-            _arrResult[ticket % kResultHistoryCount] = TicketResult{ ticket, bEncoded, bEncoded ? std::move( pngBytes ) : vector<uint8>{} };
+            _arrResult[ticket % kResultHistoryCount] = TicketResult{ ticket, bWritten, bWritten ? std::move( pngBytes ) : vector<uint8>{} };
         }
         _completedSerial.fetch_add( 1, std::memory_order_acq_rel );
     }

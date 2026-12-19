@@ -28,6 +28,8 @@
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include <imgui.h>
 
 namespace sw::editor
@@ -123,7 +125,7 @@ namespace sw::editor
                             for ( uint32 modeIndex = 0; modeIndex < kEnumCount<RenderViewMode>; ++modeIndex )
                             {
                                 const RenderViewMode mode  = static_cast<RenderViewMode>( modeIndex );
-                                const utf8*          pName = RenderViewModeInfo::find( mode )._pName;
+                                const utf8*          pName = getEnumName( mode );
                                 // 이 디바이스 · 파이프라인이 그리지 못하는 모드(2D 의 노출 False Color 같은)는 회색으로 끈다. 언리얼도 지원하지 않는 버퍼 보기를 메뉴에서 끈다.
                                 const bool bSupported = ( state._supportedViewModeMask & ( 1u << modeIndex ) ) != 0u;
                                 {

@@ -30,12 +30,12 @@ struct CameraGrade
     static float3 applyScreenBuffer( float2 uv, float3 hdrColor, float3 viewOutput );
 };
 
-/// 보기 모드가 고른 화면 버퍼(PassCB `g_DisplayOutput.w`). C++ `RenderViewScreenBuffer`(RenderViewMode.h)와 같은 차례다.
-static const uint kScreenBufferNone               = 0u;
-static const uint kScreenBufferAmbientOcclusion   = 1u;
-static const uint kScreenBufferVelocity           = 2u;
-static const uint kScreenBufferPreTonemapHDRColor = 3u;
-static const uint kScreenBufferExposureFalseColor = 4u;
+/// 보기 모드가 고른 화면 버퍼(PassCB `g_DisplayOutput.w`). 값은 binding_slots.hlsli `SW_SCREEN_BUFFER_*`(C++ `RenderViewScreenBuffer`).
+static const uint kScreenBufferNone               = SW_SCREEN_BUFFER_NONE;
+static const uint kScreenBufferAmbientOcclusion   = SW_SCREEN_BUFFER_AMBIENT_OCCLUSION;
+static const uint kScreenBufferVelocity           = SW_SCREEN_BUFFER_VELOCITY;
+static const uint kScreenBufferPreTonemapHDRColor = SW_SCREEN_BUFFER_PRE_TONEMAP_HDR_COLOR;
+static const uint kScreenBufferExposureFalseColor = SW_SCREEN_BUFFER_EXPOSURE_FALSE_COLOR;
 /// Velocity 보기: UV 속도에 곱하는 배율. 한 프레임에 화면 1/16 을 움직이면 축의 색이 다 찬다.
 static const float kScreenBufferVelocityScale = 8.0f;
 /// Exposure False Color 띠: -6 EV 부터 2 EV 간격의 일곱 색(보라 · 파랑 · 청록 · 회색 · 초록 · 노랑 · 빨강).

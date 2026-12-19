@@ -74,6 +74,13 @@
 
 namespace sw
 {
+    // PassCB g_DisplayOutput 의 y(톤 곡선) · w(화면 버퍼)는 열거 값 그대로 간다 — 셰이더 번호(binding_slots.hlsli)와 어긋나면 여기서 컴파일이 멈춘다.
+    static_assert( static_cast<uint32>( RenderViewScreenBuffer::None ) == SW_SCREEN_BUFFER_NONE && static_cast<uint32>( RenderViewScreenBuffer::AmbientOcclusion ) == SW_SCREEN_BUFFER_AMBIENT_OCCLUSION );
+    static_assert( static_cast<uint32>( RenderViewScreenBuffer::Velocity ) == SW_SCREEN_BUFFER_VELOCITY && static_cast<uint32>( RenderViewScreenBuffer::PreTonemapHDRColor ) == SW_SCREEN_BUFFER_PRE_TONEMAP_HDR_COLOR );
+    static_assert( static_cast<uint32>( RenderViewScreenBuffer::ExposureFalseColor ) == SW_SCREEN_BUFFER_EXPOSURE_FALSE_COLOR );
+    static_assert( static_cast<uint32>( ToneCurve::Reinhard ) == SW_TONE_CURVE_REINHARD && static_cast<uint32>( ToneCurve::ACES ) == SW_TONE_CURVE_ACES );
+    static_assert( static_cast<uint32>( ToneCurve::Agx ) == SW_TONE_CURVE_AGX && static_cast<uint32>( ToneCurve::LUT ) == SW_TONE_CURVE_LUT );
+
     namespace
     {
         /// 블룸 세기(y) · 무릎(z)의 고정 값입니다. 문턱(x) · 산란(w)은 뷰의 후처리 값이 채운다.

@@ -152,9 +152,9 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, PNGBytesAreTakenOnceByTicket )
     SW_EXPECT_EQUAL( string{ "thumb.a" }, request._name );
     SW_EXPECT_TRUE( request._path.empty() );
     SW_EXPECT_EQUAL( ticketA, request._ticket );
-    queue.reportCompletedPNGBytes( request._ticket, true, vector<uint8>{ 1, 2, 3 } );
+    queue.reportCompleted(request._ticket, true, vector<uint8>{ 1, 2, 3 } );
     SW_REQUIRE_TRUE( queue.take( request ) );
-    queue.reportCompletedPNGBytes( request._ticket, true, vector<uint8>{ 4 } );
+    queue.reportCompleted(request._ticket, true, vector<uint8>{ 4 } );
     SW_REQUIRE_TRUE( queue.take( request ) );
     SW_EXPECT_TRUE( request._output == ScreenshotOutput::File );
     queue.reportCompleted( request._ticket, true );
