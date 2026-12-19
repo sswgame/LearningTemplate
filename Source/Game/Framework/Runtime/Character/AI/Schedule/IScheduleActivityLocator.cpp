@@ -13,10 +13,92 @@
 
 namespace sw
 {
+    ScheduleReservationList::ScheduleReservationList()
+        : _listReservation{}
+        , _reservationIDAllocator{}
+    {
+        clear();
+    }
+
+    void ScheduleReservationList::clear()
+    {
+        _listReservation.clear();
+        _reservationIDAllocator.restore( 1 );
+    }
+
+    const ScheduleReservation* ScheduleReservationList::findByID( uint32 reservationID ) const
+    {
+        return VectorUtil::findBy<&ScheduleReservation::_id>( _listReservation, reservationID );
+    }
+
+    int32 ScheduleReservationList::countOthersOverlapping( const hashed_string& npc, const ScheduleSlotKey& slot, int32 day, int32 startMinute, int32 endMinute ) const
+    {
+        return VectorUtil::countIf( _listReservation, [&]( const ScheduleReservation& reservation )
+        {
+            return reservation._npc != npc && reservation._slot == slot && reservation._day == day && reservation.overlaps( startMinute, endMinute );
+        } );
+    }
+
+    bool ScheduleReservationList::tryExtend( size_t index, const ScheduleReserveRequest& request, int32 capacity )
+    {
+        ScheduleReservation& reservation = _listReservation[index];
+        const int32          startMinute = MathUtil::min( reservation._startMinute, request._startMinute );
+        const int32          endMinute   = MathUtil::max( reservation._endMinute, request._endMinute );
+        if ( countOthersOverlapping( request._npc, reservation._slot, request._day, startMinute, endMinute ) >= capacity )
+            return false;
+        reservation._startMinute = startMinute;
+        reservation._endMinute   = endMinute;
+        return true;
+    }
+
+    uint32 ScheduleReservationList::add( const ScheduleReserveRequest& request, const ScheduleSlotKey& slot )
+    {
+        ScheduleReservation reservation;
+        reservation._npc         = request._npc;
+        reservation._kind        = request._objectKind;
+        reservation._id          = _reservationIDAllocator.allocate();
+        reservation._slot        = slot;
+        reservation._day         = request._day;
+        reservation._startMinute = request._startMinute;
+        reservation._endMinute   = request._endMinute;
+        _listReservation.push_back( reservation );
+        return reservation._id;
+    }
+
+    void ScheduleReservationList::removeAt( size_t index )
+    {
+        _listReservation.erase( _listReservation.begin() + static_cast<ptrdiff_t>( index ) );
+    }
+
+    void ScheduleReservationList::release( uint32 reservationID )
+    {
+        VectorUtil::removeSingleBy<&ScheduleReservation::_id>( _listReservation, reservationID );
+    }
+
+    bool ScheduleReservationList::restore( const ScheduleReservationSaveState& state, const ScheduleSlotKey& slot )
+    {
+        const bool bBadID = state._id == 0 || state._id == std::numeric_limits<uint32>::max() || VectorUtil::containsBy<&ScheduleReservation::_id>( _listReservation, state._id );
+        if ( bBadID )
+            return false;
+        ScheduleReservation reservation;
+        reservation._npc         = state._npc;
+        reservation._kind        = state._kind;
+        reservation._id          = state._id;
+        reservation._slot        = slot;
+        reservation._day         = state._day;
+        reservation._startMinute = state._startMinute;
+        reservation._endMinute   = state._endMinute;
+        _listReservation.push_back( reservation );
+        _reservationIDAllocator.restore( MathUtil::max( _reservationIDAllocator.getNextValue(), state._id + 1 ) );
+        return true;
+    }
+} // namespace sw
+
+namespace sw
+{
     ScheduleSpotLocator::ScheduleSpotLocator()
         : _pCatalog{ nullptr }
-        , _listReservation{}
-        , _reservationIDAllocator{}
+        , _reservationList{}
     {
     }
 
@@ -28,8 +110,7 @@ namespace sw
 
     void ScheduleSpotLocator::clear()
     {
-        _listReservation.clear();
-        _reservationIDAllocator.restore( 1 );
+        _reservationList.clear();
     }
 
     bool ScheduleSpotLocator::reserve( const ScheduleReserveRequest& request, ScheduleLocation& outLocation, uint32& outReservationID )
@@ -37,23 +118,17 @@ namespace sw
         if ( _pCatalog == nullptr )
             return false;
         const vector<ScheduleSpotDef>& listSpot = _pCatalog->getSpots();
-        // 멱등 — 같은 NPC · 종류 · 날의 겹치는 창이면 이미 가진 예약이다. 창은 요청까지 넓힌다(옛 창만 들면 나머지 시간을 남이 겹쳐 잡는다).
-        for ( Reservation& reservation : _listReservation )
+        // 멱등 — 같은 NPC · 종류 · 날의 겹치는 창이면 이미 가진 예약이다.
+        for ( size_t reservationIndex = 0; reservationIndex < _reservationList.getCount(); ++reservationIndex )
         {
-            const bool bSameOwner = reservation._npc == request._npc && reservation._kind == request._objectKind && reservation._day == request._day;
-            const bool bOverlaps  = reservation._startMinute < request._endMinute && request._startMinute < reservation._endMinute;
-            if ( bSameOwner == false || bOverlaps == false )
+            const ScheduleReservation& reservation = _reservationList.getAll()[reservationIndex];
+            if ( reservation.isHeldFor( request ) == false )
                 continue;
-            const ScheduleSpotDef& spot        = listSpot[static_cast<size_t>( reservation._spotIndex )];
-            const int32            startMinute = MathUtil::min( reservation._startMinute, request._startMinute );
-            const int32            endMinute   = MathUtil::max( reservation._endMinute, request._endMinute );
-            const bool             bWidens     = startMinute != reservation._startMinute || endMinute != reservation._endMinute;
-            if ( bWidens && countOthersOverlapping( request._npc, reservation._spotIndex, request._day, startMinute, endMinute ) >= spot._capacity )
+            const ScheduleSpotDef& spot = listSpot[static_cast<size_t>( reservation._slot._index )];
+            if ( _reservationList.tryExtend( reservationIndex, request, spot._capacity ) == false )
                 continue; // 나머지 시간은 남의 것이다 — 새로 고른다
-            reservation._startMinute = startMinute;
-            reservation._endMinute   = endMinute;
-            outLocation              = spot.getLocation();
-            outReservationID         = reservation._id;
+            outLocation      = spot.getLocation();
+            outReservationID = reservation._id;
             return true;
         }
 
@@ -63,7 +138,9 @@ namespace sw
         for ( int32 spotIndex = 0; spotIndex < static_cast<int32>( listSpot.size() ); ++spotIndex )
         {
             const ScheduleSpotDef& spot = listSpot[static_cast<size_t>( spotIndex )];
-            if ( spot._kind != request._objectKind || countOthersOverlapping( request._npc, spotIndex, request._day, request._startMinute, request._endMinute ) >= spot._capacity )
+            if ( spot._kind != request._objectKind )
+                continue;
+            if ( _reservationList.countOthersOverlapping( request._npc, ScheduleSlotKey{ 0, spotIndex }, request._day, request._startMinute, request._endMinute ) >= spot._capacity )
                 continue;
             const bool    bInArea  = request._area.empty() == false && spot._area == request._area;
             const float32 distance = float3::getDistance( spot._position, request._near );
@@ -78,23 +155,14 @@ namespace sw
         if ( bestIndex < 0 )
             return false;
 
-        Reservation reservation;
-        reservation._npc         = request._npc;
-        reservation._kind        = request._objectKind;
-        reservation._id          = _reservationIDAllocator.allocate();
-        reservation._spotIndex   = bestIndex;
-        reservation._day         = request._day;
-        reservation._startMinute = request._startMinute;
-        reservation._endMinute   = request._endMinute;
-        _listReservation.push_back( reservation );
+        outReservationID = _reservationList.add( request, ScheduleSlotKey{ 0, bestIndex } );
         outLocation      = listSpot[static_cast<size_t>( bestIndex )].getLocation();
-        outReservationID = reservation._id;
         return true;
     }
 
     void ScheduleSpotLocator::release( uint32 reservationID )
     {
-        VectorUtil::removeSingleBy<&Reservation::_id>( _listReservation, reservationID );
+        _reservationList.release( reservationID );
     }
 
     void ScheduleSpotLocator::fillState( vector<ScheduleReservationSaveState>& outListReservation ) const
@@ -102,10 +170,10 @@ namespace sw
         outListReservation.clear();
         if ( _pCatalog == nullptr )
             return;
-        for ( const Reservation& reservation : _listReservation )
+        for ( const ScheduleReservation& reservation : _reservationList.getAll() )
         {
             ScheduleReservationSaveState state;
-            state._spot        = _pCatalog->getSpots()[static_cast<size_t>( reservation._spotIndex )]._id;
+            state._spot        = _pCatalog->getSpots()[static_cast<size_t>( reservation._slot._index )]._id;
             state._npc         = reservation._npc;
             state._kind        = reservation._kind;
             state._id          = reservation._id;
@@ -124,32 +192,10 @@ namespace sw
         const vector<ScheduleSpotDef>& listSpot = _pCatalog->getSpots();
         for ( const ScheduleReservationSaveState& state : listReservation )
         {
-            // 0 은 "예약 없음" 이고 겹친 id 는 `release` 가 하나만 지워, 남은 쪽이 그날 자리를 끝까지 쥔다. 깨진 저장의 그 줄만 버린다(최댓값은 다음 id 가 0 으로 돈다).
-            const bool bBadID = state._id == 0 || state._id == std::numeric_limits<uint32>::max() || VectorUtil::containsBy<&Reservation::_id>( _listReservation, state._id );
-            if ( bBadID )
-                continue;
             const optional<int32> spotIndex = VectorUtil::findIndexBy<&ScheduleSpotDef::_id, int32>( listSpot, state._spot );
             if ( spotIndex.has_value() == false )
                 continue; // 데이터에서 지운 자리 — 다시 세운 계획이 새 자리를 고른다
-            Reservation reservation;
-            reservation._npc         = state._npc;
-            reservation._kind        = state._kind;
-            reservation._id          = state._id;
-            reservation._spotIndex   = *spotIndex;
-            reservation._day         = state._day;
-            reservation._startMinute = state._startMinute;
-            reservation._endMinute   = state._endMinute;
-            _listReservation.push_back( reservation );
-            _reservationIDAllocator.restore( MathUtil::max( _reservationIDAllocator.getNextValue(), state._id + 1 ) );
+            _reservationList.restore( state, ScheduleSlotKey{ 0, *spotIndex } );
         }
-    }
-
-    int32 ScheduleSpotLocator::countOthersOverlapping( const hashed_string& npc, int32 spotIndex, int32 day, int32 startMinute, int32 endMinute ) const
-    {
-        return VectorUtil::countIf( _listReservation, [&]( const Reservation& reservation )
-        {
-            const bool bOverlaps = reservation._startMinute < endMinute && startMinute < reservation._endMinute;
-            return reservation._npc != npc && reservation._spotIndex == spotIndex && reservation._day == day && bOverlaps;
-        } );
     }
 } // namespace sw

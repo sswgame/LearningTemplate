@@ -6,7 +6,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
-#include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -18,16 +17,13 @@
 #include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectComponent.h"
 
-#include <limits>
-
 namespace sw
 {
     SmartObjectScheduleLocator::SmartObjectScheduleLocator()
         : _pScene{ nullptr }
         , _pManager{ nullptr }
         , _defaultArea{}
-        , _listReservation{}
-        , _reservationIDAllocator{}
+        , _reservationList{}
     {
     }
 
@@ -40,8 +36,7 @@ namespace sw
 
     void SmartObjectScheduleLocator::clear()
     {
-        _listReservation.clear();
-        _reservationIDAllocator.restore( 1 );
+        _reservationList.clear();
     }
 
     void SmartObjectScheduleLocator::collectCandidates( const hashed_string& kind, vector<Candidate>& outListCandidate ) const
@@ -64,37 +59,30 @@ namespace sw
                 if ( pSmart->computeSlotTransform( slot, candidate._position, yaw ) == false )
                     continue;
                 candidate._position = _pManager->getWorldOrigin().toAbsolute( candidate._position ); // 일정은 절대 자리로 산다
-                candidate._objectID = pOwner->getObjectID();
-                candidate._slot     = slot;
+                candidate._slot     = ScheduleSlotKey{ pOwner->getObjectID(), slot };
                 outListCandidate.push_back( candidate );
             }
         }
         // 순회 순서에 기대지 않는다 — (오브젝트 id, 슬롯) 순이라 같은 씬이면 늘 같은 후보 순서다.
-        VectorUtil::sort( outListCandidate, Ascending<&Candidate::_objectID, &Candidate::_slot>{} );
+        VectorUtil::sort( outListCandidate, []( const Candidate& a, const Candidate& b )
+        {
+            return Ascending<&ScheduleSlotKey::_objectID, &ScheduleSlotKey::_index>{}( a._slot, b._slot );
+        } );
     }
 
-    bool SmartObjectScheduleLocator::computeReservationPosition( const Reservation& reservation, float3& outPosition ) const
+    bool SmartObjectScheduleLocator::computeSlotPosition( const ScheduleSlotKey& slot, float3& outPosition ) const
     {
         if ( _pManager == nullptr )
             return false;
-        const GameObject* pObject = _pManager->findGameObjectByID( reservation._objectID );
+        const GameObject* pObject = _pManager->findGameObjectByID( slot._objectID );
         if ( pObject == nullptr )
             return false;
         const SmartObjectComponent* pSmart = pObject->getComponent<SmartObjectComponent>();
         float32                     yaw{ 0.0f };
-        if ( pSmart == nullptr || pSmart->computeSlotTransform( reservation._slot, outPosition, yaw ) == false )
+        if ( pSmart == nullptr || pSmart->computeSlotTransform( slot._index, outPosition, yaw ) == false )
             return false;
         outPosition = _pManager->getWorldOrigin().toAbsolute( outPosition );
         return true;
-    }
-
-    bool SmartObjectScheduleLocator::isTakenByOther( const hashed_string& npc, uint64 objectID, int32 slot, int32 day, int32 startMinute, int32 endMinute ) const
-    {
-        return VectorUtil::containsIf( _listReservation, [&]( const Reservation& reservation )
-        {
-            const bool bOverlaps = reservation._startMinute < endMinute && startMinute < reservation._endMinute;
-            return reservation._npc != npc && reservation._objectID == objectID && reservation._slot == slot && reservation._day == day && bOverlaps;
-        } );
     }
 
     bool SmartObjectScheduleLocator::reserve( const ScheduleReserveRequest& request, ScheduleLocation& outLocation, uint32& outReservationID )
@@ -104,28 +92,21 @@ namespace sw
         const hashed_string area = request._area.empty() ? _defaultArea : request._area;
 
         // 멱등 — 같은 NPC · 종류 · 날의 겹치는 창이면 이미 가진 예약이다. 오브젝트가 사라졌으면 그 예약은 버리고 새로 고른다.
-        // 창은 요청까지 넓힌다(옛 창만 들면 나머지 시간을 남이 겹쳐 잡는다).
-        for ( size_t reservationIndex = 0; reservationIndex < _listReservation.size(); ++reservationIndex )
+        for ( size_t reservationIndex = 0; reservationIndex < _reservationList.getCount(); ++reservationIndex )
         {
-            Reservation& reservation = _listReservation[reservationIndex];
-            const bool   bSameOwner  = reservation._npc == request._npc && reservation._kind == request._objectKind && reservation._day == request._day;
-            const bool   bOverlaps   = reservation._startMinute < request._endMinute && request._startMinute < reservation._endMinute;
-            if ( bSameOwner == false || bOverlaps == false )
+            const ScheduleReservation& reservation = _reservationList.getAll()[reservationIndex];
+            if ( reservation.isHeldFor( request ) == false )
                 continue;
             float3 position{};
-            if ( computeReservationPosition( reservation, position ) )
+            if ( computeSlotPosition( reservation._slot, position ) )
             {
-                const int32 startMinute = MathUtil::min( reservation._startMinute, request._startMinute );
-                const int32 endMinute   = MathUtil::max( reservation._endMinute, request._endMinute );
-                if ( isTakenByOther( request._npc, reservation._objectID, reservation._slot, request._day, startMinute, endMinute ) )
+                if ( _reservationList.tryExtend( reservationIndex, request, kSlotCapacity ) == false )
                     continue; // 나머지 시간은 남의 것이다 — 새로 고른다
-                reservation._startMinute = startMinute;
-                reservation._endMinute   = endMinute;
-                outLocation              = ScheduleLocation{ position, area };
-                outReservationID         = reservation._id;
+                outLocation      = ScheduleLocation{ position, area };
+                outReservationID = reservation._id;
                 return true;
             }
-            _listReservation.erase( _listReservation.begin() + static_cast<ptrdiff_t>( reservationIndex ) );
+            _reservationList.removeAt( reservationIndex );
             break;
         }
 
@@ -136,7 +117,7 @@ namespace sw
         for ( int32 candidateIndex = 0; candidateIndex < static_cast<int32>( listCandidate.size() ); ++candidateIndex )
         {
             const Candidate& candidate = listCandidate[static_cast<size_t>( candidateIndex )];
-            if ( isTakenByOther( request._npc, candidate._objectID, candidate._slot, request._day, request._startMinute, request._endMinute ) )
+            if ( _reservationList.countOthersOverlapping( request._npc, candidate._slot, request._day, request._startMinute, request._endMinute ) >= kSlotCapacity )
                 continue;
             const float32 distance = float3::getDistance( candidate._position, request._near );
             if ( bestIndex < 0 || distance < bestDistance )
@@ -149,43 +130,37 @@ namespace sw
             return false;
 
         const Candidate& chosen = listCandidate[static_cast<size_t>( bestIndex )];
-        Reservation      reservation;
-        reservation._npc         = request._npc;
-        reservation._kind        = request._objectKind;
-        reservation._id          = _reservationIDAllocator.allocate();
-        reservation._objectID    = chosen._objectID;
-        reservation._slot        = chosen._slot;
-        reservation._day         = request._day;
-        reservation._startMinute = request._startMinute;
-        reservation._endMinute   = request._endMinute;
-        _listReservation.push_back( reservation );
-        outLocation      = ScheduleLocation{ chosen._position, area };
-        outReservationID = reservation._id;
+        outReservationID        = _reservationList.add( request, chosen._slot );
+        outLocation             = ScheduleLocation{ chosen._position, area };
         return true;
     }
 
     void SmartObjectScheduleLocator::release( uint32 reservationID )
     {
-        VectorUtil::removeSingleBy<&Reservation::_id>( _listReservation, reservationID );
+        _reservationList.release( reservationID );
+    }
+
+    SmartObjectComponent* SmartObjectScheduleLocator::findReservedSmartObject( uint32 reservationID, int32& outSlot ) const
+    {
+        const ScheduleReservation* pReservation = _reservationList.findByID( reservationID );
+        if ( _pManager == nullptr || pReservation == nullptr )
+            return nullptr;
+        GameObject* pObject = _pManager->findGameObjectByID( pReservation->_slot._objectID );
+        outSlot             = pReservation->_slot._index;
+        return pObject != nullptr ? pObject->getComponent<SmartObjectComponent>() : nullptr;
     }
 
     bool SmartObjectScheduleLocator::claimReserved( uint32 reservationID, const GameObject& npc )
     {
-        const Reservation* pReservation = VectorUtil::findBy<&Reservation::_id>( _listReservation, reservationID );
-        if ( _pManager == nullptr || pReservation == nullptr )
-            return false;
-        GameObject*           pObject = _pManager->findGameObjectByID( pReservation->_objectID );
-        SmartObjectComponent* pSmart  = pObject != nullptr ? pObject->getComponent<SmartObjectComponent>() : nullptr;
-        return pSmart != nullptr && pSmart->claimSlot( npc, pReservation->_slot );
+        int32                 slot{ 0 };
+        SmartObjectComponent* pSmart = findReservedSmartObject( reservationID, slot );
+        return pSmart != nullptr && pSmart->claimSlot( npc, slot );
     }
 
     bool SmartObjectScheduleLocator::releaseClaim( uint32 reservationID, const GameObject& npc )
     {
-        const Reservation* pReservation = VectorUtil::findBy<&Reservation::_id>( _listReservation, reservationID );
-        if ( _pManager == nullptr || pReservation == nullptr )
-            return false;
-        GameObject*           pObject = _pManager->findGameObjectByID( pReservation->_objectID );
-        SmartObjectComponent* pSmart  = pObject != nullptr ? pObject->getComponent<SmartObjectComponent>() : nullptr;
+        int32                 slot{ 0 };
+        SmartObjectComponent* pSmart = findReservedSmartObject( reservationID, slot );
         return pSmart != nullptr && pSmart->releaseSlot( npc );
     }
 
@@ -194,13 +169,13 @@ namespace sw
         outListReservation.clear();
         if ( _pScene == nullptr )
             return;
-        for ( const Reservation& reservation : _listReservation )
+        for ( const ScheduleReservation& reservation : _reservationList.getAll() )
         {
             float3 position{};
-            if ( computeReservationPosition( reservation, position ) == false )
+            if ( computeSlotPosition( reservation._slot, position ) == false )
                 continue; // 사라진 오브젝트 — 복원도 버린다
             ScheduleReservationSaveState state;
-            if ( SceneObjectReference::makeReference( *_pScene, reservation._objectID, state._object ) == false )
+            if ( SceneObjectReference::makeReference( *_pScene, reservation._slot._objectID, state._object ) == false )
             {
                 SW_LOG_ERROR_ID( "SmartObject.ReservationHasNoIdentity", "The smart object reserved by '%#' has no saved identity in scene '%#' - the reservations are not saved",
                                  reservation._npc.c_str(), _pScene->getSourcePath() );
@@ -210,7 +185,7 @@ namespace sw
             state._npc         = reservation._npc;
             state._kind        = reservation._kind;
             state._id          = reservation._id;
-            state._slot        = reservation._slot;
+            state._slot        = reservation._slot._index;
             state._day         = reservation._day;
             state._startMinute = reservation._startMinute;
             state._endMinute   = reservation._endMinute;
@@ -225,25 +200,13 @@ namespace sw
             return;
         for ( const ScheduleReservationSaveState& state : listReservation )
         {
-            // 깨진 저장의 id(0 · 최댓값 · 겹침)는 버린다 — 까닭은 `ScheduleSpotLocator::restoreState` 와 같다.
-            const bool bBadID = state._id == 0 || state._id == std::numeric_limits<uint32>::max() || VectorUtil::containsBy<&Reservation::_id>( _listReservation, state._id );
-            if ( bBadID )
-                continue;
-            Reservation reservation;
-            if ( SceneObjectReference::resolveInScene( *_pScene, state._object, reservation._objectID ) != SceneObjectResolveResult::Resolved )
+            ScheduleSlotKey slot{ 0, state._slot };
+            if ( SceneObjectReference::resolveInScene( *_pScene, state._object, slot._objectID ) != SceneObjectResolveResult::Resolved )
                 continue; // 지웠거나 내려간(`ObjectNotLoaded`) 오브젝트다. 예약은 살아 있는 오브젝트 id 로만 들므로 다시 세운 계획이 새 자리를 고른다
-            reservation._npc         = state._npc;
-            reservation._kind        = state._kind;
-            reservation._id          = state._id;
-            reservation._slot        = state._slot;
-            reservation._day         = state._day;
-            reservation._startMinute = state._startMinute;
-            reservation._endMinute   = state._endMinute;
             float3 position{};
-            if ( computeReservationPosition( reservation, position ) == false )
+            if ( computeSlotPosition( slot, position ) == false )
                 continue;
-            _listReservation.push_back( reservation );
-            _reservationIDAllocator.restore( MathUtil::max( _reservationIDAllocator.getNextValue(), state._id + 1 ) );
+            _reservationList.restore( state, slot ); // 깨진 저장의 id(0 · 최댓값 · 겹침)는 표가 버린다
         }
     }
 } // namespace sw

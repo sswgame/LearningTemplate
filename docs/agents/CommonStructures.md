@@ -156,6 +156,8 @@
 | 에디터 미리보기 씬에 피사체 오브젝트 하나 두기 | `editor::spawnPreviewSubject( Scene& )`(컴포넌트는 부르는 쪽이 붙인다) | Editor/Common/Workspace/EditorSubsystems.h | 패널마다 둔 피사체 이름 상수, 초기화 함수 포인터를 받는 핸들 판 |
 | 워커가 한 번 채우고 주인 스레드가 가져가는 비동기 결과(밉 구간 바이트 · 내비 타일 · 스트리밍 셀 · 하위 레벨 문서 · 자동화 미룬 값) | `AsyncLoadSlot<TValue>`(워커는 `getValueToFill` 뒤 `publish( Ready · Failed )`, 주인은 `getState` 가 `Pending` 이 아닐 때 `getValue`). 보통 완료 콜백과 `shared_ptr` 로 나눠 든다 | Core/Concurrency/AsyncLoadSlot.h | 쓰는 곳마다 둔 `{ atomic<uint8> _state; 값 }` 구조체, `static_cast<uint8>( AsyncLoadState )` 저장, 0 · 1 · 2 같은 자체 단계 수, 단계마다 따로 둔 열거(옛 `AutomationDeferredValue::State`) |
 | 코드가 상수로 두는 이름 키(글자 리터럴 + 컴파일 때 해시, 형식이 붙은 블랙보드 키 · 애니메이션 파라미터) | `HashedNameLiteral` 을 상속하고 `using HashedNameLiteral::HashedNameLiteral;` 로 생성자를 받는다. 해시 형식은 `NameHash` | Core/String/Name/hashed_string.h | 키 형식마다 둔 `_pName` · `_hash` 칸과 `const utf8 ( &name )[N]` 생성자 사본, 형식마다 둔 해시 별칭(옛 `BlackboardKeyHash` · `AnimationParameterHash`) |
+| 마디가 제 링크를 품는 이중 연결 목록(살아 있는 등록 목록 · 구독 · 따라가기 사슬, 할당 없음 · 상수 초기화) | `IntrusiveList<T>` + 주인 멤버 `IntrusiveListLink<T> _link{ this }`(넣기 · 빼기 · 자리 옮기기 `replace` · `contains` · `forEach` · `findIf`), 잠금은 목록 주인이 잡는다 | Core/Container/IntrusiveList.h | 형식마다 손으로 짠 앞 · 뒤 포인터 고치기, "올라 있나" 를 따로 든 비트(옛 `RegistrationListBase::_bLinked`) |
+| NPC 일정의 활동 슬롯 시간 창 예약(멱등 예약 · 창 넓히기 · 정원 · 저장 복원의 id 검사) | `ScheduleReservationList`(슬롯 열쇠 `ScheduleSlotKey` = 오브젝트 id + 슬롯 번호, 카탈로그 자리는 오브젝트 id 0), 예약 한 줄은 `ScheduleReservation`. 제공자는 슬롯 고르기 · 자리 구하기만 한다 | Game/Framework/Runtime/Character/AI/Schedule/IScheduleActivityLocator.h | 제공자마다 든 `Reservation` 구조체 · id 할당기 · 겹침 판정 사본(옛 `ScheduleSpotLocator::countOthersOverlapping` · `SmartObjectScheduleLocator::isTakenByOther`) |
 
 ## 만들지 않은 공용 형식
 
