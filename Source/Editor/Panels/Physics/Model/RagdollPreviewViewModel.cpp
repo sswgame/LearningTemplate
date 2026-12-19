@@ -143,7 +143,7 @@ namespace sw::editor
     void* RagdollPreviewViewModel::editSelectedBody()
     {
         PhysicsAsset* pAsset = static_cast<PhysicsAsset*>( _pDocument->getInstance() );
-        return pAsset != nullptr && _selectedBody.isIn( pAsset->_listBody.size() ) ? &pAsset->_listBody[static_cast<size_t>( _selectedBody.get() )] : nullptr;
+        return pAsset != nullptr && _selectedBody.isActiveInRange( pAsset->_listBody.size() ) ? &pAsset->_listBody[static_cast<size_t>( _selectedBody.get() )] : nullptr;
     }
 
     const TypeInfo* RagdollPreviewViewModel::getBodyType()

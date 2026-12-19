@@ -431,7 +431,7 @@ namespace sw::editor
         }
 
         bExecute                        = resolvePendingExecute( filteredCount, bIndexOutstanding, bExecute );
-        const bool bExecuteSelectedItem = bExecute && filteredCount > 0 && _selectedIndex.isIn( static_cast<size_t>( filteredCount ) );
+        const bool bExecuteSelectedItem = bExecute && filteredCount > 0 && _selectedIndex.isActiveInRange( static_cast<size_t>( filteredCount ) );
         if ( bExecuteSelectedItem )
         {
             const EditorSearchItem* pTarget = listFiltered[static_cast<size_t>( _selectedIndex.get() )];

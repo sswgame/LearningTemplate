@@ -97,7 +97,7 @@ namespace sw::editor
             }
 
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory.isIn( _viewState._listCategory.size() ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory.isActiveInRange( _viewState._listCategory.size() ) )
                 _viewModel.resetCategory( _viewState._listCategory[static_cast<size_t>( _selectedCategory.get() )]._id );
             EditorAutomationMarks::record( "userSettings.resetTab" );
 

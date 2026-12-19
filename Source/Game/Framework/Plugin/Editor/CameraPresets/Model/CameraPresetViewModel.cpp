@@ -79,7 +79,7 @@ namespace sw::editor
 
     const CameraPresetDef* CameraPresetViewModel::findSelectedPreset() const
     {
-        if ( _selectedIndex.isIn( _pCatalog->getCount() ) == false )
+        if ( _selectedIndex.isActiveInRange( _pCatalog->getCount() ) == false )
             return nullptr;
         return &_pCatalog->getAt( static_cast<size_t>( _selectedIndex.get() ) );
     }

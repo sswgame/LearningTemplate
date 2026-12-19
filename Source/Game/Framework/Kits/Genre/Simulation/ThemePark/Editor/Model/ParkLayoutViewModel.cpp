@@ -181,7 +181,7 @@ namespace sw::editor
 
     void ParkLayoutViewModel::rebuild( const ParkLayout& layout, const CoasterLayoutCatalog& catalog )
     {
-        const bool          bHadSelection = _selectedRide.isIn( _listRide.size() );
+        const bool          bHadSelection = _selectedRide.isActiveInRange( _listRide.size() );
         const hashed_string selectedID    = bHadSelection ? _listRide[static_cast<size_t>( _selectedRide.get() )]._id : hashed_string{};
         const string        selectedName  = bHadSelection ? _listRide[static_cast<size_t>( _selectedRide.get() )]._name : string{};
 

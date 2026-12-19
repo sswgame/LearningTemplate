@@ -153,7 +153,7 @@ namespace sw::editor
         refreshActive();
     }
 
-    void ListSelection::onErased( int32 index )
+    void ListSelection::onItemRemoved( int32 index )
     {
         if ( index < 0 )
             return;

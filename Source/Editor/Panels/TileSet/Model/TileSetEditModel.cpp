@@ -172,7 +172,7 @@ namespace sw::editor
 
     const TileBrush* TileSetEditModel::findSelectedBrush() const
     {
-        return _brushSelection.isIn( _content._listBrush.size() ) ? &_content._listBrush[static_cast<size_t>( _brushSelection.get() )] : nullptr;
+        return _brushSelection.isActiveInRange( _content._listBrush.size() ) ? &_content._listBrush[static_cast<size_t>( _brushSelection.get() )] : nullptr;
     }
 
     TileBrush* TileSetEditModel::editSelectedBrush()
@@ -202,7 +202,7 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Remove Tile Brush", [&]()
         {
-            if ( _brushSelection.eraseFrom( _content._listBrush ) == false )
+            if ( _brushSelection.removeActiveFrom( _content._listBrush ) == false )
                 return false;
             _ruleSelection.clear(); // 규칙 번호는 지운 브러시의 것이다 — 남기면 다음 브러시의 같은 번호 규칙을 고친다
             clampSelection();
@@ -285,14 +285,14 @@ namespace sw::editor
         return getEditRecorder().edit( "Remove Tile Rule", [&]()
         {
             TileBrush* pBrush = editSelectedBrush();
-            if ( pBrush == nullptr || _ruleSelection.isIn( pBrush->_listRule.size() ) == false )
+            if ( pBrush == nullptr || _ruleSelection.isActiveInRange( pBrush->_listRule.size() ) == false )
                 return false;
             if ( pBrush->_listRule.size() <= 1 )
             {
                 _status = SW_LOCKEY( "EdStatus", "RuleTileKeepsOneRule" );
                 return false;
             }
-            return _ruleSelection.eraseFrom( pBrush->_listRule );
+            return _ruleSelection.removeActiveFrom( pBrush->_listRule );
         } );
     }
 
@@ -317,7 +317,7 @@ namespace sw::editor
         return getEditRecorder().edit( "Edit Tile Rule Pattern", [&]()
         {
             TileBrush* pBrush           = editSelectedBrush();
-            const bool bRuleInRange     = _ruleSelection.isIn( pBrush != nullptr ? pBrush->_listRule.size() : 0 );
+            const bool bRuleInRange     = _ruleSelection.isActiveInRange( pBrush != nullptr ? pBrush->_listRule.size() : 0 );
             const bool bRuleSelected    = pBrush != nullptr && bRuleInRange;
             const bool bNeighborInRange = 0 <= neighbor && neighbor < 8;
             if ( bRuleSelected == false || bNeighborInRange == false )
@@ -352,7 +352,7 @@ namespace sw::editor
             return nullptr;
         if ( _ruleSelection.isSet() == false )
             return &pBrush->_defaultVisual;
-        return _ruleSelection.isIn( pBrush->_listRule.size() ) ? &pBrush->_listRule[static_cast<size_t>( _ruleSelection.get() )]._visual : nullptr;
+        return _ruleSelection.isActiveInRange( pBrush->_listRule.size() ) ? &pBrush->_listRule[static_cast<size_t>( _ruleSelection.get() )]._visual : nullptr;
     }
 
     TileVisual* TileSetEditModel::editSelectedVisual()

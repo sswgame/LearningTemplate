@@ -295,7 +295,7 @@ namespace sw::editor
         if ( itemIndex < 0 || itemIndex >= static_cast<int32>( _asset._listItem.size() ) )
             return false;
         VectorUtil::removeAt( _asset._listItem, itemIndex );
-        _itemSelection.onErased( itemIndex );
+        _itemSelection.onItemRemoved( itemIndex );
         return true;
     }
 
@@ -400,12 +400,12 @@ namespace sw::editor
 
     SequenceKeyTrack* SequenceEditModel::findSelectedTrack()
     {
-        return _trackSelection.isIn( _asset._listTrack.size() ) ? &_asset._listTrack[static_cast<size_t>( _trackSelection.get() )] : nullptr;
+        return _trackSelection.isActiveInRange( _asset._listTrack.size() ) ? &_asset._listTrack[static_cast<size_t>( _trackSelection.get() )] : nullptr;
     }
 
     const SequenceKeyTrack* SequenceEditModel::findSelectedTrack() const
     {
-        return _trackSelection.isIn( _asset._listTrack.size() ) ? &_asset._listTrack[static_cast<size_t>( _trackSelection.get() )] : nullptr;
+        return _trackSelection.isActiveInRange( _asset._listTrack.size() ) ? &_asset._listTrack[static_cast<size_t>( _trackSelection.get() )] : nullptr;
     }
 
     SequenceKeyTrack* SequenceEditModel::findCurveTrack()
@@ -875,7 +875,7 @@ namespace sw::editor
 
     bool SequenceEditModel::hasSelectedItem() const
     {
-        return _itemSelection.isIn( _asset._listItem.size() );
+        return _itemSelection.isActiveInRange( _asset._listItem.size() );
     }
 
     // 위젯이 문서를 바로 고친 자리의 확정
