@@ -102,217 +102,202 @@ namespace sw
             _tables._listEnum.push_back( &enumInfo );
     }
 
-    /** @brief `Min` · `Max` 의 항을 숫자나 앞선 필드의 식으로 풀고, 스키마 호출에 넣을 범위 식을 만듭니다. */
-    struct LayoutSchemaBoundResolver
-    {
-        /**
-         * @brief `Min` 또는 `Max` 글을 항마다 풉니다.
-         * @return 생성 오류이거나 이름을 찾지 못했으면 false 입니다. 이름을 못 찾은 것은 `state._unresolvedName` 에 남습니다.
-         */
-        [[nodiscard]] static bool tryResolveBounds( LayoutSchemaEmitState& state, const ParsedPropertyInfo& prop, const string& text, bool bInteger, bool bDuration,
-                                                    vector<LayoutSchemaBound>& outListBound );
-        /** @brief 원소 @p elementIndex 의 범위입니다. 항이 하나면 모든 원소가 같습니다. */
-        static const LayoutSchemaBound& pickBound( const vector<LayoutSchemaBound>& listBound, size_t elementIndex );
-        /** @brief 정수 자리의 `::sw::LayoutBound` 식입니다. */
-        static string makeIntegerBound( const LayoutSchemaBound& bound );
-        /** @brief 실수 자리의 `::sw::LayoutBound` 식입니다. @p bFloat32 면 `Step` 자리라 숫자를 float32 로 바꿉니다. */
-        static string makeFloatBound( const LayoutSchemaBound& bound, bool bFloat32 );
-
-    private:
-        enum class FindResult : uint8
-        {
-            Found,
-            NotFound,
-            Error,
-        };
-
-        static string makeFieldBound( const LayoutSchemaBound& bound );
-
-        /**
-         * @brief 범위 이름을 안쪽 범위부터 바깥으로 찾습니다. 찾은 필드는 앞에 선언된 Transient 아닌 정수 · 실수여야 합니다.
-         * @param bIntegerSite 범위를 받는 값이 정수입니다. 그러면 범위 필드도 정수여야 합니다. 실수 필드를 정수로 바꾸면 소수부가 잘리기 때문입니다.
-         * @param bDurationSite 범위를 받는 값이 시간 길이입니다. 시간 길이끼리만 범위가 된다(둘 다 int64 나노초라 그대로 견준다).
-         */
-        static FindResult findRangeName( LayoutSchemaEmitState& state, const ParsedPropertyInfo& prop, const string& name, const bool bIntegerSite, const bool bDurationSite,
-                                         LayoutSchemaBound& outBound )
-        {
-            for ( size_t frameIndex = state._listScope.size(); frameIndex > 0; --frameIndex )
-            {
-                const LayoutSchemaScopeFrame&     frame        = state._listScope[frameIndex - 1];
-                const vector<ParsedPropertyInfo>& listProperty = frame._pType->_listProperty;
-                for ( size_t index = 0; index < listProperty.size(); ++index )
-                {
-                    const ParsedPropertyInfo& candidate = listProperty[index];
-                    if ( candidate._memberName != name )
-                        continue;
-                    if ( index >= frame._limit )
-                    {
-                        fixed_string<constant::buffer::kMax512> message;
-                        message.assignFormatTruncated( "range field '%#' must be declared before this field - the reader needs its value first", name );
-                        state.reportError( prop, message.view() );
-                        return FindResult::Error;
-                    }
-                    const LayoutValueKind kind      = candidate._layoutType != nullptr ? candidate._layoutType->_kind : LayoutValueKind::Ineligible;
-                    const bool            bDuration = candidate._layoutType != nullptr && candidate._layoutType->_bDuration == SW_TRUE;
-                    const bool            bNumeric  = kind == LayoutValueKind::Integer || kind == LayoutValueKind::Float32 || kind == LayoutValueKind::Float64;
-                    const bool            bStored   = candidate._bTransient == SW_FALSE && candidate._bIsBitField == SW_FALSE;
-                    // 시간 길이 칸의 메모리는 나노초이고 다른 수 칸은 제 단위다. 한쪽만 시간 길이면 같은 수가 다른 길이를 뜻한다.
-                    if ( bDuration != bDurationSite )
-                    {
-                        fixed_string<constant::buffer::kMax512> message;
-                        message.assignFormatTruncated( "range field '%#' and this field differ in kind - a Duration field takes its range only from another Duration field (memory is nanoseconds, other numbers are in their own unit)",
-                                                       name );
-                        state.reportError( prop, message.view() );
-                        return FindResult::Error;
-                    }
-                    if ( ( bNumeric && bStored ) == false )
-                    {
-                        fixed_string<constant::buffer::kMax512> message;
-                        message.assignFormatTruncated( "range field '%#' must be a non-transient integer or floating-point field", name );
-                        state.reportError( prop, message.view() );
-                        return FindResult::Error;
-                    }
-                    if ( bIntegerSite && kind != LayoutValueKind::Integer )
-                    {
-                        fixed_string<constant::buffer::kMax512> message;
-                        message.assignFormatTruncated( "range field '%#' is floating-point but this field is an integer - the fraction would be cut", name );
-                        state.reportError( prop, message.view() );
-                        return FindResult::Error;
-                    }
-                    outBound._ownerFqn   = frame._pType->_fullyQualifiedName;
-                    outBound._fieldName  = name;
-                    outBound._scopeDepth = static_cast<uint32>( frameIndex - 1 );
-                    return FindResult::Found;
-                }
-            }
-            return FindResult::NotFound;
-        }
-    };
-
-    bool LayoutSchemaBoundResolver::tryResolveBounds( LayoutSchemaEmitState& state, const ParsedPropertyInfo& prop, const string& text, const bool bInteger, const bool bDuration,
-                                                      vector<LayoutSchemaBound>& outListBound )
-    {
-        outListBound.clear();
-        if ( text.empty() )
-        {
-            outListBound.emplace_back();
-            return true;
-        }
-        for ( const ParsedRangeTerm& term : ParsedRangeExpr::splitTerms( text ) )
-        {
-            LayoutSchemaBound bound;
-            bound._bPresent = SW_TRUE;
-            bound._text     = string( term._text );
-            if ( term._kind == RangeTermKind::Invalid )
-            {
-                fixed_string<constant::buffer::kMax512> message;
-                message.assignFormatTruncated( "range term '%#' is not a number", bound._text );
-                state.reportError( prop, message.view() );
-                return false;
-            }
-            if ( term._kind == RangeTermKind::Number )
-            {
-                bound._value    = term._number;
-                bound._bLiteral = SW_TRUE;
-                // 경계는 float32 로 보관합니다(`PropertyMetadata::_minRange`). 정수 경계는 float32 로 정확히 나타나야 두 형식이 같은 값을 봅니다.
-                const bool bWholeNumber = std::floor( bound._value ) == bound._value;
-                const bool bExact       = static_cast<float64>( static_cast<float32>( bound._value ) ) == bound._value;
-                if ( bInteger && bWholeNumber == false )
-                {
-                    fixed_string<constant::buffer::kMax512> message;
-                    message.assignFormatTruncated( "integer range term '%#' is not a whole number", bound._text );
-                    state.reportError( prop, message.view() );
-                    return false;
-                }
-                if ( bInteger && bExact == false )
-                {
-                    fixed_string<constant::buffer::kMax512> message;
-                    message.assignFormatTruncated( "integer range term '%#' is not exactly representable as float32 - Min/Max are stored as float32", bound._text );
-                    state.reportError( prop, message.view() );
-                    return false;
-                }
-                outListBound.push_back( std::move( bound ) );
-                continue;
-            }
-
-            const bool       bNegative = term._bNegate == SW_TRUE;
-            const string     name( term._name );
-            const FindResult result = findRangeName( state, prop, name, bInteger, bDuration, bound );
-            if ( result == FindResult::Error )
-                return false;
-            if ( result == FindResult::NotFound )
-            {
-                if ( state._listScope.size() > 1 )
-                {
-                    fixed_string<constant::buffer::kMax512> message;
-                    message.assignFormatTruncated( "range name '%#' is not a field of this type or of any enclosing type", name );
-                    state.reportError( prop, message.view() );
-                    return false;
-                }
-                // 자기 타입에는 없습니다. 같은 헤더의 바깥 타입이 펼치며 풀 수 있고, 그 타입 혼자서는 스키마가 없습니다.
-                if ( state._unresolvedName.empty() )
-                {
-                    state._unresolvedName   = name;
-                    state._unresolvedMember = prop._memberName;
-                    state._unresolvedLine   = prop._line;
-                }
-                fixed_string<constant::buffer::kMax512> reason;
-                reason.assignFormatTruncated( "range name '%#' refers to a field of an enclosing type", name );
-                state.markIneligible( prop, reason.view() );
-                return false;
-            }
-            bound._bNegate = bNegative ? SW_TRUE : SW_FALSE;
-            outListBound.push_back( std::move( bound ) );
-        }
-        return true;
-    }
-
-    const LayoutSchemaBound& LayoutSchemaBoundResolver::pickBound( const vector<LayoutSchemaBound>& listBound, const size_t elementIndex )
-    {
-        return listBound.size() == 1 ? listBound.front() : listBound[elementIndex];
-    }
-
-    string LayoutSchemaBoundResolver::makeFieldBound( const LayoutSchemaBound& bound )
-    {
-        StringBuilder<constant::buffer::kMax1024> text;
-        text.appendFormat( "::sw::LayoutBound::field( %#u, offsetof( ::%#, %# ), ::sw::getLayoutScalarType< decltype( ::%#::%# ) >(), %# )", bound._scopeDepth, bound._ownerFqn,
-                           bound._fieldName, bound._ownerFqn, bound._fieldName, bound._bNegate == SW_TRUE ? "true" : "false" );
-        return text.toString();
-    }
-
-    string LayoutSchemaBoundResolver::makeIntegerBound( const LayoutSchemaBound& bound )
-    {
-        if ( bound._bPresent == SW_FALSE )
-            return "::sw::LayoutBound::none()";
-        if ( bound._bLiteral == SW_FALSE )
-            return makeFieldBound( bound );
-        StringBuilder<constant::buffer::kMax256> text;
-        text.appendFormat( "::sw::LayoutBound::integer( %# )", static_cast<int64>( bound._value ) );
-        return text.toString();
-    }
-
-    string LayoutSchemaBoundResolver::makeFloatBound( const LayoutSchemaBound& bound, const bool bFloat32 )
-    {
-        if ( bound._bPresent == SW_FALSE )
-            return "::sw::LayoutBound::none()";
-        if ( bound._bLiteral == SW_FALSE )
-            return makeFieldBound( bound );
-        // 숫자는 적힌 글을 C++ 리터럴로 그대로 내 컴파일러가 값을 정한다. `Step` 자리는 float32 로 바꾼 값이고, 넓혀 실어도 되돌리면 같다.
-        StringBuilder<constant::buffer::kMax256> text;
-        if ( bFloat32 )
-            text.appendFormat( "::sw::LayoutBound::real( static_cast<float64>( static_cast<float32>( %# ) ) )", bound._text );
-        else
-            text.appendFormat( "::sw::LayoutBound::real( static_cast<float64>( %# ) )", bound._text );
-        return text.toString();
-    }
-} // namespace sw
-
-namespace sw
-{
     namespace
     {
         struct LayoutSchemaEmitStateInternal
         {
+            // `Min` · `Max` 의 항을 숫자나 앞선 필드의 식으로 풀고, 스키마 호출에 넣을 범위 식을 만든다.
+            enum class FindResult : uint8
+            {
+                Found,
+                NotFound,
+                Error,
+            };
+
+            /**
+             * @brief 범위 이름을 안쪽 범위부터 바깥으로 찾습니다. 찾은 필드는 앞에 선언된 Transient 아닌 정수 · 실수여야 합니다.
+             * @param bIntegerSite 범위를 받는 값이 정수입니다. 그러면 범위 필드도 정수여야 합니다. 실수 필드를 정수로 바꾸면 소수부가 잘리기 때문입니다.
+             * @param bDurationSite 범위를 받는 값이 시간 길이입니다. 시간 길이끼리만 범위가 된다(둘 다 int64 나노초라 그대로 견준다).
+             */
+            static FindResult findRangeName( LayoutSchemaEmitState& state, const ParsedPropertyInfo& prop, const string& name, const bool bIntegerSite, const bool bDurationSite,
+                                             LayoutSchemaBound& outBound )
+            {
+                for ( size_t frameIndex = state._listScope.size(); frameIndex > 0; --frameIndex )
+                {
+                    const LayoutSchemaScopeFrame&     frame        = state._listScope[frameIndex - 1];
+                    const vector<ParsedPropertyInfo>& listProperty = frame._pType->_listProperty;
+                    for ( size_t index = 0; index < listProperty.size(); ++index )
+                    {
+                        const ParsedPropertyInfo& candidate = listProperty[index];
+                        if ( candidate._memberName != name )
+                            continue;
+                        if ( index >= frame._limit )
+                        {
+                            fixed_string<constant::buffer::kMax512> message;
+                            message.assignFormatTruncated( "range field '%#' must be declared before this field - the reader needs its value first", name );
+                            state.reportError( prop, message.view() );
+                            return FindResult::Error;
+                        }
+                        const LayoutValueKind kind      = candidate._layoutType != nullptr ? candidate._layoutType->_kind : LayoutValueKind::Ineligible;
+                        const bool            bDuration = candidate._layoutType != nullptr && candidate._layoutType->_bDuration == SW_TRUE;
+                        const bool            bNumeric  = kind == LayoutValueKind::Integer || kind == LayoutValueKind::Float32 || kind == LayoutValueKind::Float64;
+                        const bool            bStored   = candidate._bTransient == SW_FALSE && candidate._bIsBitField == SW_FALSE;
+                        // 시간 길이 칸의 메모리는 나노초이고 다른 수 칸은 제 단위다. 한쪽만 시간 길이면 같은 수가 다른 길이를 뜻한다.
+                        if ( bDuration != bDurationSite )
+                        {
+                            fixed_string<constant::buffer::kMax512> message;
+                            message.assignFormatTruncated( "range field '%#' and this field differ in kind - a Duration field takes its range only from another Duration field (memory is nanoseconds, other numbers are in their own unit)",
+                                                           name );
+                            state.reportError( prop, message.view() );
+                            return FindResult::Error;
+                        }
+                        if ( ( bNumeric && bStored ) == false )
+                        {
+                            fixed_string<constant::buffer::kMax512> message;
+                            message.assignFormatTruncated( "range field '%#' must be a non-transient integer or floating-point field", name );
+                            state.reportError( prop, message.view() );
+                            return FindResult::Error;
+                        }
+                        if ( bIntegerSite && kind != LayoutValueKind::Integer )
+                        {
+                            fixed_string<constant::buffer::kMax512> message;
+                            message.assignFormatTruncated( "range field '%#' is floating-point but this field is an integer - the fraction would be cut", name );
+                            state.reportError( prop, message.view() );
+                            return FindResult::Error;
+                        }
+                        outBound._ownerFqn   = frame._pType->_fullyQualifiedName;
+                        outBound._fieldName  = name;
+                        outBound._scopeDepth = static_cast<uint32>( frameIndex - 1 );
+                        return FindResult::Found;
+                    }
+                }
+                return FindResult::NotFound;
+            }
+
+            /**
+             * @brief `Min` 또는 `Max` 글을 항마다 풉니다.
+             * @return 생성 오류이거나 이름을 찾지 못했으면 false 입니다. 이름을 못 찾은 것은 `state._unresolvedName` 에 남습니다.
+             */
+            [[nodiscard]] static bool tryResolveBounds( LayoutSchemaEmitState& state, const ParsedPropertyInfo& prop, const string& text, const bool bInteger, const bool bDuration,
+                                                        vector<LayoutSchemaBound>& outListBound )
+            {
+                outListBound.clear();
+                if ( text.empty() )
+                {
+                    outListBound.emplace_back();
+                    return true;
+                }
+                for ( const ParsedRangeTerm& term : ParsedRangeExpr::splitTerms( text ) )
+                {
+                    LayoutSchemaBound bound;
+                    bound._bPresent = SW_TRUE;
+                    bound._text     = string( term._text );
+                    if ( term._kind == RangeTermKind::Invalid )
+                    {
+                        fixed_string<constant::buffer::kMax512> message;
+                        message.assignFormatTruncated( "range term '%#' is not a number", bound._text );
+                        state.reportError( prop, message.view() );
+                        return false;
+                    }
+                    if ( term._kind == RangeTermKind::Number )
+                    {
+                        bound._value    = term._number;
+                        bound._bLiteral = SW_TRUE;
+                        // 경계는 float32 로 보관합니다(`PropertyMetadata::_minRange`). 정수 경계는 float32 로 정확히 나타나야 두 형식이 같은 값을 봅니다.
+                        const bool bWholeNumber = std::floor( bound._value ) == bound._value;
+                        const bool bExact       = static_cast<float64>( static_cast<float32>( bound._value ) ) == bound._value;
+                        if ( bInteger && bWholeNumber == false )
+                        {
+                            fixed_string<constant::buffer::kMax512> message;
+                            message.assignFormatTruncated( "integer range term '%#' is not a whole number", bound._text );
+                            state.reportError( prop, message.view() );
+                            return false;
+                        }
+                        if ( bInteger && bExact == false )
+                        {
+                            fixed_string<constant::buffer::kMax512> message;
+                            message.assignFormatTruncated( "integer range term '%#' is not exactly representable as float32 - Min/Max are stored as float32", bound._text );
+                            state.reportError( prop, message.view() );
+                            return false;
+                        }
+                        outListBound.push_back( std::move( bound ) );
+                        continue;
+                    }
+
+                    const bool       bNegative = term._bNegate == SW_TRUE;
+                    const string     name( term._name );
+                    const FindResult result = findRangeName( state, prop, name, bInteger, bDuration, bound );
+                    if ( result == FindResult::Error )
+                        return false;
+                    if ( result == FindResult::NotFound )
+                    {
+                        if ( state._listScope.size() > 1 )
+                        {
+                            fixed_string<constant::buffer::kMax512> message;
+                            message.assignFormatTruncated( "range name '%#' is not a field of this type or of any enclosing type", name );
+                            state.reportError( prop, message.view() );
+                            return false;
+                        }
+                        // 자기 타입에는 없습니다. 같은 헤더의 바깥 타입이 펼치며 풀 수 있고, 그 타입 혼자서는 스키마가 없습니다.
+                        if ( state._unresolvedName.empty() )
+                        {
+                            state._unresolvedName   = name;
+                            state._unresolvedMember = prop._memberName;
+                            state._unresolvedLine   = prop._line;
+                        }
+                        fixed_string<constant::buffer::kMax512> reason;
+                        reason.assignFormatTruncated( "range name '%#' refers to a field of an enclosing type", name );
+                        state.markIneligible( prop, reason.view() );
+                        return false;
+                    }
+                    bound._bNegate = bNegative ? SW_TRUE : SW_FALSE;
+                    outListBound.push_back( std::move( bound ) );
+                }
+                return true;
+            }
+
+            /** @brief 원소 @p elementIndex 의 범위입니다. 항이 하나면 모든 원소가 같습니다. */
+            static const LayoutSchemaBound& pickBound( const vector<LayoutSchemaBound>& listBound, const size_t elementIndex )
+            {
+                return listBound.size() == 1 ? listBound.front() : listBound[elementIndex];
+            }
+
+            static string makeFieldBound( const LayoutSchemaBound& bound )
+            {
+                StringBuilder<constant::buffer::kMax1024> text;
+                text.appendFormat( "::sw::LayoutBound::field( %#u, offsetof( ::%#, %# ), ::sw::getLayoutScalarType< decltype( ::%#::%# ) >(), %# )", bound._scopeDepth, bound._ownerFqn,
+                                   bound._fieldName, bound._ownerFqn, bound._fieldName, bound._bNegate == SW_TRUE ? "true" : "false" );
+                return text.toString();
+            }
+
+            /** @brief 정수 자리의 `::sw::LayoutBound` 식입니다. */
+            static string makeIntegerBound( const LayoutSchemaBound& bound )
+            {
+                if ( bound._bPresent == SW_FALSE )
+                    return "::sw::LayoutBound::none()";
+                if ( bound._bLiteral == SW_FALSE )
+                    return makeFieldBound( bound );
+                StringBuilder<constant::buffer::kMax256> text;
+                text.appendFormat( "::sw::LayoutBound::integer( %# )", static_cast<int64>( bound._value ) );
+                return text.toString();
+            }
+
+            /** @brief 실수 자리의 `::sw::LayoutBound` 식입니다. @p bFloat32 면 `Step` 자리라 숫자를 float32 로 바꿉니다. */
+            static string makeFloatBound( const LayoutSchemaBound& bound, const bool bFloat32 )
+            {
+                if ( bound._bPresent == SW_FALSE )
+                    return "::sw::LayoutBound::none()";
+                if ( bound._bLiteral == SW_FALSE )
+                    return makeFieldBound( bound );
+                // 숫자는 적힌 글을 C++ 리터럴로 그대로 내 컴파일러가 값을 정한다. `Step` 자리는 float32 로 바꾼 값이고, 넓혀 실어도 되돌리면 같다.
+                StringBuilder<constant::buffer::kMax256> text;
+                if ( bFloat32 )
+                    text.appendFormat( "::sw::LayoutBound::real( static_cast<float64>( static_cast<float32>( %# ) ) )", bound._text );
+                else
+                    text.appendFormat( "::sw::LayoutBound::real( static_cast<float64>( %# ) )", bound._text );
+                return text.toString();
+            }
+
             /** @brief 가변 길이 단계 수입니다(vector · 문자열). 중첩 REFLECT 타입 안은 그 타입의 키가 맡으므로 세지 않습니다. */
             static int32 countVariableLengthLevels( const ParsedLayoutType& type )
             {
@@ -368,7 +353,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax2048> call;
                 call.appendFormat( "::sw::LayoutFieldDesc::makeInteger( %#, ::sw::getLayoutScalarType< %# >(), %#, %#", site._offsetExpr, site._typeExpr,
-                                   LayoutSchemaBoundResolver::makeIntegerBound( minBound ), LayoutSchemaBoundResolver::makeIntegerBound( maxBound ) );
+                                   LayoutSchemaEmitStateInternal::makeIntegerBound( minBound ), LayoutSchemaEmitStateInternal::makeIntegerBound( maxBound ) );
                 return LayoutSchemaNode( call.toString(), LayoutSchemaNode::ChildArgs::None );
             }
 
@@ -379,18 +364,18 @@ namespace sw
                 if ( prop._bHasStep == SW_TRUE )
                 {
                     // `Step` 은 float32 · float32 수학 타입만 받는다(아니면 `emitProperty` 가 생성 오류로 멈춘다). 간격은 %.9g 라 float32 로 되돌려도 같은 값이다.
-                    call.appendFormat( "::sw::LayoutFieldDesc::makeFloat32( %#, %#, %#, static_cast<float32>( %# )", site._offsetExpr, LayoutSchemaBoundResolver::makeFloatBound( minBound, true ),
-                                       LayoutSchemaBoundResolver::makeFloatBound( maxBound, true ), CodeEmit::floatText( static_cast<float64>( prop._step ) ) );
+                    call.appendFormat( "::sw::LayoutFieldDesc::makeFloat32( %#, %#, %#, static_cast<float32>( %# )", site._offsetExpr, LayoutSchemaEmitStateInternal::makeFloatBound( minBound, true ),
+                                       LayoutSchemaEmitStateInternal::makeFloatBound( maxBound, true ), CodeEmit::floatText( static_cast<float64>( prop._step ) ) );
                 }
                 else if ( kind == LayoutValueKind::Float32 )
                 {
-                    call.appendFormat( "::sw::LayoutFieldDesc::makeFloat32( %#, %#, %#, 0.0f", site._offsetExpr, LayoutSchemaBoundResolver::makeFloatBound( minBound, false ),
-                                       LayoutSchemaBoundResolver::makeFloatBound( maxBound, false ) );
+                    call.appendFormat( "::sw::LayoutFieldDesc::makeFloat32( %#, %#, %#, 0.0f", site._offsetExpr, LayoutSchemaEmitStateInternal::makeFloatBound( minBound, false ),
+                                       LayoutSchemaEmitStateInternal::makeFloatBound( maxBound, false ) );
                 }
                 else
                 {
-                    call.appendFormat( "::sw::LayoutFieldDesc::makeFloat64( %#, %#, %#", site._offsetExpr, LayoutSchemaBoundResolver::makeFloatBound( minBound, false ),
-                                       LayoutSchemaBoundResolver::makeFloatBound( maxBound, false ) );
+                    call.appendFormat( "::sw::LayoutFieldDesc::makeFloat64( %#, %#, %#", site._offsetExpr, LayoutSchemaEmitStateInternal::makeFloatBound( minBound, false ),
+                                       LayoutSchemaEmitStateInternal::makeFloatBound( maxBound, false ) );
                 }
                 return LayoutSchemaNode( call.toString(), LayoutSchemaNode::ChildArgs::None );
             }
@@ -574,14 +559,14 @@ namespace sw
                     case LayoutValueKind::Integer:
                     {
                         outCanonical.append( "int" );
-                        outListNode.push_back( makeInteger( site, LayoutSchemaBoundResolver::pickBound( site._listMin, 0 ), LayoutSchemaBoundResolver::pickBound( site._listMax, 0 ) ) );
+                        outListNode.push_back( makeInteger( site, LayoutSchemaEmitStateInternal::pickBound( site._listMin, 0 ), LayoutSchemaEmitStateInternal::pickBound( site._listMax, 0 ) ) );
                         break;
                     }
                     case LayoutValueKind::Float32:
                     case LayoutValueKind::Float64:
                     {
                         outCanonical.append( type._kind == LayoutValueKind::Float32 ? "f32" : "f64" );
-                        outListNode.push_back( makeFloat( site, type._kind, LayoutSchemaBoundResolver::pickBound( site._listMin, 0 ), LayoutSchemaBoundResolver::pickBound( site._listMax, 0 ) ) );
+                        outListNode.push_back( makeFloat( site, type._kind, LayoutSchemaEmitStateInternal::pickBound( site._listMin, 0 ), LayoutSchemaEmitStateInternal::pickBound( site._listMax, 0 ) ) );
                         break;
                     }
                     case LayoutValueKind::Math:
@@ -600,8 +585,8 @@ namespace sw
                             expr.clear();
                             expr.appendFormat( "decltype( ::sw::%#::%# )", type._typeName, listMember[memberIndex] );
                             child._typeExpr                   = expr.toString();
-                            const LayoutSchemaBound& minBound = LayoutSchemaBoundResolver::pickBound( site._listMin, memberIndex );
-                            const LayoutSchemaBound& maxBound = LayoutSchemaBoundResolver::pickBound( site._listMax, memberIndex );
+                            const LayoutSchemaBound& minBound = LayoutSchemaEmitStateInternal::pickBound( site._listMin, memberIndex );
+                            const LayoutSchemaBound& maxBound = LayoutSchemaEmitStateInternal::pickBound( site._listMax, memberIndex );
                             if ( type._bIntegerMath == SW_TRUE )
                                 node._listChild.push_back( makeInteger( child, minBound, maxBound ) );
                             else
@@ -698,8 +683,8 @@ namespace sw
                     // 시간 길이의 경계는 `Units` 의 단위로 센 수라 소수(0.5 ms)도 받는다 — 아래에서 정수 나노초로 바꾼다.
                     const bool bDuration = leaf._bDuration == SW_TRUE;
                     const bool bInteger  = ( leafKind == LayoutValueKind::Integer && bDuration == false ) || bIntegerMath;
-                    if ( LayoutSchemaBoundResolver::tryResolveBounds( state, prop, prop._minRangeExpr._text, bInteger, bDuration, site._listMin ) == false ||
-                         LayoutSchemaBoundResolver::tryResolveBounds( state, prop, prop._maxRangeExpr._text, bInteger, bDuration, site._listMax ) == false )
+                    if ( LayoutSchemaEmitStateInternal::tryResolveBounds( state, prop, prop._minRangeExpr._text, bInteger, bDuration, site._listMin ) == false ||
+                         LayoutSchemaEmitStateInternal::tryResolveBounds( state, prop, prop._maxRangeExpr._text, bInteger, bDuration, site._listMax ) == false )
                         return;
                     const bool bMinCountMismatch = site._listMin.size() != 1 && site._listMin.size() != elementCount;
                     const bool bMaxCountMismatch = site._listMax.size() != 1 && site._listMax.size() != elementCount;

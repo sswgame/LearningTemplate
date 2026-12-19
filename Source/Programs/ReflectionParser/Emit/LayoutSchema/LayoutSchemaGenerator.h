@@ -104,7 +104,7 @@ namespace sw
 
     /**
      * @brief 최상위 타입 하나의 스키마를 만드는 동안의 상태입니다. 서술자 칸(`LayoutSchemaNode`)과 진단을 소유합니다.
-     * @details 범위 풀기(`LayoutSchemaBoundResolver`)와 값 칸 방출(`emitProperties`, 정의는 `LayoutSchemaEmitState.cpp`)이 함께 씁니다.
+     * @details 범위 풀기와 값 칸 방출(`emitProperties`)이 함께 씁니다. 둘 다 `LayoutSchemaEmitState.cpp` 에 있습니다.
      */
     struct LayoutSchemaEmitState
     {
