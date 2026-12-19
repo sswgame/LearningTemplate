@@ -236,13 +236,7 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
-        using Reader                           = XMLCatalogEntryReader<CharacterBodyProfileDef>;
-        using Element                          = XMLCatalogElement<Reader>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&BodyProfileInternal::readEntry>( "BodyProfile" ),
-        };
-        Reader reader{ _profileCatalog, source };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLCatalogEntryReader<CharacterBodyProfileDef>::readRoot<&BodyProfileInternal::readEntry>( _profileCatalog, root, "BodyProfile", context, source );
         return context.getIssues().size() == errorCountBefore;
     }
 } // namespace sw

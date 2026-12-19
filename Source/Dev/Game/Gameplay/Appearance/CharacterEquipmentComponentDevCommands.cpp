@@ -133,7 +133,7 @@ namespace sw
                 const hashed_string                slot       = hashed_string( listArgument[1] );
                 const InventorySlot*               pWorn      = pEquipment->getEquipment().findEquipped( slot );
                 const AppearanceDatabase*          pDatabase  = game::findSubsystem<AppearanceDatabase>();
-                const CustomizationSchemaDef*      pSchema    = pWorn != nullptr && pDatabase != nullptr ? CharacterEquipmentComponent::findItemSchema( *pDatabase, pWorn->_itemID ) : nullptr;
+                const CustomizationSchemaDef*      pSchema    = pWorn != nullptr && pDatabase != nullptr ? pDatabase->findItemSchema( pWorn->_itemID ) : nullptr;
                 const CustomizationParamDef*       pParam     = pSchema != nullptr ? pSchema->findParameter( hashed_string( listArgument[2] ) ) : nullptr;
                 if ( pParam == nullptr )
                 {

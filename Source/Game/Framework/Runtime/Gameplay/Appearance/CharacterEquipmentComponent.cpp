@@ -251,7 +251,7 @@ namespace sw
         if ( _bStarted == SW_FALSE || bSlotFilled == false )
             return false;
         const AppearanceDatabase*     pDatabase = game::findSubsystem<AppearanceDatabase>();
-        const CustomizationSchemaDef* pSchema   = pDatabase != nullptr ? findItemSchema( *pDatabase, pWorn->_itemID ) : nullptr;
+        const CustomizationSchemaDef* pSchema   = pDatabase != nullptr ? pDatabase->findItemSchema( pWorn->_itemID ) : nullptr;
         InventorySlot                 dyed      = *pWorn;
         CustomizationValueSet         values    = dyed.getCustomization();
         const bool                    bApplied  = pSchema != nullptr && pSchema->applyValue( value, false, values );
@@ -263,13 +263,6 @@ namespace sw
         return true;
     }
 
-    const CustomizationSchemaDef* CharacterEquipmentComponent::findItemSchema( const AppearanceDatabase& database, const hashed_string& itemID )
-    {
-        const ItemDef*       pItem   = database.getItemCatalog() != nullptr ? database.getItemCatalog()->find( itemID ) : nullptr;
-        const ItemVisualDef* pVisual = pItem != nullptr ? database.getVisuals().findVisual( pItem->_visualID ) : nullptr;
-        return pVisual != nullptr ? database.getSchemas().findSchema( pVisual->_customization ) : nullptr;
-    }
-
     CharacterEquipmentComponent* CharacterEquipmentComponent::findStarted( GameObjectManager& manager, const hashed_string& objectName )
     {
         GameObject*                  pObject    = manager.findGameObjectByName( objectName );
@@ -279,7 +272,7 @@ namespace sw
 
     bool CharacterEquipmentComponent::upgradeSavedItem( const AppearanceDatabase& database, InventorySlot& inoutItem )
     {
-        const CustomizationSchemaDef* pSchema = findItemSchema( database, inoutItem._itemID );
+        const CustomizationSchemaDef* pSchema = database.findItemSchema( inoutItem._itemID );
         if ( pSchema == nullptr || inoutItem.getCustomization().isEmpty() )
             return true; // 스키마가 없는 아이템의 값은 그릴 때도 쓰이지 않는다
         CustomizationValueSet upgraded;

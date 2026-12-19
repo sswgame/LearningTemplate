@@ -297,13 +297,7 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
-        using Reader                           = XMLCatalogEntryReader<AppearanceRuleDef>;
-        using Element                          = XMLCatalogElement<Reader>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&AppearanceRuleInternal::readEntry>( "Rule" ),
-        };
-        Reader reader{ _ruleCatalog, source };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLCatalogEntryReader<AppearanceRuleDef>::readRoot<&AppearanceRuleInternal::readEntry>( _ruleCatalog, root, "Rule", context, source );
         reportConflicts( context, source );
         return context.getIssues().size() == errorCountBefore;
     }

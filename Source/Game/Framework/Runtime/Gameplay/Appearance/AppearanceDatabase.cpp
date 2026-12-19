@@ -58,6 +58,14 @@ namespace sw
             {
                 return ( reader._content.*pCatalog ).load( node, context, reader._source );
             }
+
+            /** @brief 어느 외형의 부품 하나라도 @p predicate 를 만족하면 true 입니다. */
+            template <typename TPredicate>
+            [[nodiscard]] static bool containsPart( const ItemVisualCatalog& visuals, TPredicate predicate )
+            {
+                return VectorUtil::containsIf( visuals.getVisuals(), [&predicate]( const ItemVisualDef& visual )
+                { return VectorUtil::containsIf( visual._listPart, predicate ); } );
+            }
         };
     } // namespace
 } // namespace sw
@@ -103,12 +111,8 @@ namespace sw
 
     bool AppearanceDatabase::isDataFile( string_view fileName )
     {
-        for ( const AppearanceDatabaseInternal::DataFile& file : AppearanceDatabaseInternal::kArrDataFile )
-        {
-            if ( fileName == file._pFileName )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( AppearanceDatabaseInternal::kArrDataFile, [fileName]( const AppearanceDatabaseInternal::DataFile& file )
+        { return fileName == file._pFileName; } );
     }
 
     bool AppearanceDatabase::loadFromFolder( string_view folder, const ItemCatalog* pItemCatalog )
@@ -282,6 +286,11 @@ namespace sw
         return pItem != nullptr ? _content._visuals.findVisual( pItem->_visualID ) : nullptr;
     }
 
+    const CustomizationSchemaDef* AppearanceDatabase::findVisualSchema( const ItemVisualDef* pVisual ) const
+    {
+        return pVisual != nullptr ? _content._schemas.findSchema( pVisual->_customization ) : nullptr;
+    }
+
     bool AppearanceDatabase::isOwnerName( const hashed_string& name ) const
     {
         if ( _content._slotCatalog.hasSlot( name ) )
@@ -296,38 +305,20 @@ namespace sw
 
     bool AppearanceDatabase::isVariantDeclared( const hashed_string& variant ) const
     {
-        for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
-        {
-            for ( const AppearancePartDef& part : visual._listPart )
-            {
-                if ( part.findVariant( variant ) != nullptr )
-                    return true;
-            }
-        }
-        return false;
+        return AppearanceDatabaseInternal::containsPart( _content._visuals, [&variant]( const AppearancePartDef& part )
+        { return part.findVariant( variant ) != nullptr; } );
     }
 
     bool AppearanceDatabase::isPartDeclared( const hashed_string& part ) const
     {
-        for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
-        {
-            if ( visual.findPart( part ) != nullptr )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _content._visuals.getVisuals(), [&part]( const ItemVisualDef& visual )
+        { return visual.findPart( part ) != nullptr; } );
     }
 
     bool AppearanceDatabase::isSectionDeclared( const hashed_string& section ) const
     {
-        for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
-        {
-            for ( const AppearancePartDef& part : visual._listPart )
-            {
-                if ( part.findSection( section ) != nullptr )
-                    return true;
-            }
-        }
-        return false;
+        return AppearanceDatabaseInternal::containsPart( _content._visuals, [&section]( const AppearancePartDef& part )
+        { return part.findSection( section ) != nullptr; } );
     }
 
     void AppearanceDatabase::validateItems()
@@ -349,12 +340,8 @@ namespace sw
         if ( EquipmentCondition::findConditionCycle( *_content._pItemCatalog, &_content._sets, listCycle ) )
         {
             StringBuilder<constant::buffer::kMax512> chain;
-            for ( const hashed_string& itemID : listCycle )
-            {
-                if ( chain.size() > 0 )
-                    chain.append( " -> " );
-                chain.append( itemID.c_str() );
-            }
+            StringUtil::appendJoined( chain, listCycle, " -> ", []( const hashed_string& itemID )
+            { return itemID.c_str(); } );
             _content._loadIssues.addError( "Appearance.EquipmentConditionCycle", "equip conditions form a cycle: %#", chain.view() );
         }
     }

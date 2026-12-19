@@ -115,6 +115,10 @@ namespace sw
 
         /** @brief 아이템의 외형입니다. 형상 변경이 없을 때의 외형이며, 없으면 nullptr 입니다. */
         const ItemVisualDef* findItemVisual( const hashed_string& itemID ) const;
+        /** @brief 외형 @p pVisual 이 쓰는 꾸미기 스키마입니다. 외형이 없거나 스키마가 없으면 nullptr 입니다. */
+        const CustomizationSchemaDef* findVisualSchema( const ItemVisualDef* pVisual ) const;
+        /** @brief 아이템 @p itemID 의 외형이 쓰는 꾸미기 스키마입니다(아이템 → 외형 → 스키마). 어느 하나라도 없으면 nullptr 입니다. */
+        const CustomizationSchemaDef* findItemSchema( const hashed_string& itemID ) const { return findVisualSchema( findItemVisual( itemID ) ); }
         /** @brief 이름이 외형 주인(슬롯 또는 어떤 스키마의 매개변수)이면 true 입니다. */
         bool isOwnerName( const hashed_string& name ) const;
 

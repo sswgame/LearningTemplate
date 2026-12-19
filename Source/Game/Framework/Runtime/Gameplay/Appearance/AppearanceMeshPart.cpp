@@ -34,12 +34,11 @@ namespace sw
         {
             /**
              * @brief 베이크한 메시 캐시의 항목 하나입니다. 결과와 원본을 강한 참조로 쥔다 — 수명은 그리는 유닛(씬)이 아니라 캐시의 예산이다.
-             * @details 예전에는 약한 참조라 씬을 바꾸면 결과가 사라지고, 원본 메시도 내려가 다시 읽히면 내용 토큰(키)이 달라져 같은 차림을 다시 지었다(Debug 에서 차림 하나에 수 초).
+             * @details 약한 참조면 씬을 바꿀 때 결과가 사라지고, 원본 메시도 내려가 다시 읽히면 내용 토큰(키)이 달라져 같은 차림을 다시 짓는다(Debug 에서 차림 하나에 수 초).
              */
             struct BakedEntry
             {
-                vector<shared_ptr<Mesh>> _listMesh{};          ///< 구운 메시. 원본을 그리는 부품은 nullptr(`_listBaked` 가 가른다)
-                vector<uint8>            _listBaked{};         ///< 그 자리를 구웠는가
+                vector<shared_ptr<Mesh>> _listMesh{};          ///< 구운 메시. 원본을 그리는 부품은 nullptr
                 vector<shared_ptr<Mesh>> _listSource{};        ///< 키에 섞은 원본 메시 — 쥐어 두어 다음 씬도 같은 원본 객체(같은 내용 토큰 → 같은 키)를 받는다
                 vector<IdentityToken>    _listSourceContent{}; ///< 구울 때의 원본 내용 토큰 — 원본이 다시 읽혀(핫 리로드) 토큰이 바뀌면 낡은 항목이다
                 uint64                   _byteCount{ 0 };      ///< 구운 메시와 쥔 원본의 정점 · 인덱스 바이트(예산 계산 — 원본을 여러 항목이 나누면 겹쳐 센다)
@@ -187,13 +186,7 @@ namespace sw
             DevCounter          _hitCount;                    ///< `tryGet` 이 내준 횟수(감시 값만 읽는 개발 전용 칸 — 원자라 잠금 밖에서도 된다)
 
             // Subsystem: 세울 것이 없다(처음 구운 차림부터 채운다). 예산은 남길 때 읽는다. 모듈 서브시스템 초기화 때는 게임 서비스가 아직 걸리지 않았을 수 있다.
-            void shutdownSubsystem() override
-            {
-                EntryMap          retired; // 메시를 엔진 서비스보다 먼저, 잠금을 놓은 뒤 놓는다
-                ScopedLock<mutex> lock{ _mutex };
-                std::swap( retired, _mapEntry );
-                _cachedBytes = 0;
-            }
+            void shutdownSubsystem() override { clearEntries(); } // 메시를 엔진 서비스보다 먼저 놓는다
 
             /**
              * @brief 게임 인스턴스가 끝나면 구운 메시를 모두 놓습니다.
@@ -203,16 +196,22 @@ namespace sw
             {
                 if ( boundary != GameInstanceBoundary::Ended )
                     return;
-                EntryMap          retired; // 잠금을 놓은 뒤 놓는다
-                ScopedLock<mutex> lock{ _mutex };
-                std::swap( retired, _mapEntry );
-                _cachedBytes = 0;
+                clearEntries();
                 _hitCount.reset();
             }
             const utf8* findGameInstanceState() const override
             {
                 ScopedLock<mutex> lock{ _mutex };
                 return _mapEntry.empty() ? nullptr : "baked appearance meshes";
+            }
+
+            /** @brief 모든 항목을 뺍니다. 메시는 잠금을 놓은 뒤 놓는다(`retired` 가 잠금보다 늦게 사라진다). */
+            void clearEntries()
+            {
+                EntryMap          retired;
+                ScopedLock<mutex> lock{ _mutex };
+                std::swap( retired, _mapEntry );
+                _cachedBytes = 0;
             }
 
             /**
@@ -437,7 +436,6 @@ namespace sw
         for ( const shared_ptr<Mesh>& mesh : listMesh )
         {
             entry._listMesh.push_back( mesh );
-            entry._listBaked.push_back( mesh != nullptr ? SW_TRUE : SW_FALSE );
             entry._byteCount += Internal::computeMeshBytes( mesh.get() );
         }
         for ( const shared_ptr<Mesh>& source : listSource )

@@ -141,13 +141,7 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
-        using Reader                           = XMLCatalogEntryReader<EquipmentSetDef>;
-        using Element                          = XMLCatalogElement<Reader>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&EquipmentSetCatalogInternal::readEntry>( "Set" ),
-        };
-        Reader reader{ _setCatalog, source };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLCatalogEntryReader<EquipmentSetDef>::readRoot<&EquipmentSetCatalogInternal::readEntry>( _setCatalog, root, "Set", context, source );
         return context.getIssues().size() == errorCountBefore;
     }
 

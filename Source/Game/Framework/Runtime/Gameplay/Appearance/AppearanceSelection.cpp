@@ -101,11 +101,6 @@ namespace sw
                 return database.findItemVisual( itemID );
             }
 
-            static const CustomizationSchemaDef* findVisualSchema( const AppearanceDatabase& database, const ItemVisualDef* pVisual )
-            {
-                return pVisual != nullptr ? database.getSchemas().findSchema( pVisual->_customization ) : nullptr;
-            }
-
             static void writeVarCount( BitWriter& writer, size_t count ) { writer.writeVarUint( static_cast<uint64>( count ) ); }
 
             /**
@@ -135,7 +130,7 @@ namespace sw
                     return migrateInPlaceResult;
                 for ( AppearanceSlotRequest& request : inoutSelection._listSlot )
                 {
-                    const CustomizationSchemaDef* pSchema = findVisualSchema( database, findShownVisual( database, request._itemID, request._visibleVisual ) );
+                    const CustomizationSchemaDef* pSchema = database.findVisualSchema( findShownVisual( database, request._itemID, request._visibleVisual ) );
                     expected<void>                result  = migrateInPlace( pSchema, request._customization, &listDropped );
                     if ( result.has_value() == false )
                         return result;
@@ -525,7 +520,7 @@ namespace sw
                 accepted._visibleVisual = hashed_string{};
             }
             const ItemVisualDef*          pShown      = Internal::findShownVisual( database, accepted._itemID, accepted._visibleVisual );
-            const CustomizationSchemaDef* pItemSchema = Internal::findVisualSchema( database, pShown );
+            const CustomizationSchemaDef* pItemSchema = database.findVisualSchema( pShown );
             CustomizationValueSet         filtered;
             Internal::migrateOrDrop( pItemSchema, accepted._customization, outReport );
             Internal::filterItemValues( pItemSchema, accepted._customization, filtered, outReport );
@@ -657,7 +652,7 @@ namespace sw
                 writer.writeUint32( CustomizationSchemaDef::toSavedHash( part ) );
             }
             const ItemVisualDef* pShown = Internal::findShownVisual( database, request._itemID, request._visibleVisual );
-            Internal::writeValues( writer, request._customization, Internal::findVisualSchema( database, pShown ) );
+            Internal::writeValues( writer, request._customization, database.findVisualSchema( pShown ) );
         }
         // 피부 층. 격자는 `SkinLayerValue::quantize` 와 같다 — 받는 쪽의 굽기 결과가 보낸 쪽과 같다.
         Internal::writeVarCount( writer, selection._listSkinLayer.size() );
@@ -738,7 +733,7 @@ namespace sw
                 const uint32 partHash = reader.readUint32();
                 request._listDetachedPart.push_back( pShown != nullptr ? Internal::findByHash<&AppearancePartDef::_name>( partHash, pShown->_listPart ) : CustomizationSchemaDef::makeHashPlaceholder( partHash ) );
             }
-            if ( Internal::readValues( reader, Internal::findVisualSchema( database, pShown ), request._customization ) == false )
+            if ( Internal::readValues( reader, database.findVisualSchema( pShown ), request._customization ) == false )
                 return false;
             outSelection._listSlot.push_back( request );
         }

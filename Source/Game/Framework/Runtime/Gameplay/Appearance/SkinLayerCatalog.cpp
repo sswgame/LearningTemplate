@@ -262,13 +262,7 @@ namespace sw
         clear();
         const size_t errorCountBefore = context.getIssues().size();
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, source );
-        using Reader                           = XMLCatalogEntryReader<SkinLayerDef>;
-        using Element                          = XMLCatalogElement<Reader>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&SkinLayerInternal::readEntry>( "SkinLayer" ),
-        };
-        Reader reader{ _layerCatalog, source };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLCatalogEntryReader<SkinLayerDef>::readRoot<&SkinLayerInternal::readEntry>( _layerCatalog, root, "SkinLayer", context, source );
         return context.getIssues().size() == errorCountBefore;
     }
 

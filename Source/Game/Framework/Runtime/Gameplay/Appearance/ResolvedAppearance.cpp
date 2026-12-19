@@ -104,28 +104,24 @@ namespace sw
                 static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "APRE" );
             };
 
-            /** @brief 해석 결과의 해시입니다. 접는 규칙(이름은 소문자 글자, 실수는 -0 · NaN 정규화)은 상태 해시(`Hasher`) 하나를 따른다. 프로세스나 기계가 달라도 같은 값이다. */
-            struct HashBuilder
+            // 해석 결과의 해시는 상태 해시(`Hasher`)의 접는 규칙(이름은 소문자 글자, 실수는 -0 · NaN 정규화)을 따라 프로세스 · 기계가 달라도 같다.
+            static void addPlacement( Hasher& inoutHasher, const AppearancePlacement& placement )
             {
-                Hasher _builder;
-
-                void addUint64( uint64 value ) { _builder.add( value ); }
-                void addName( const hashed_string& name ) { _builder.add( name ); }
-                void addInt( int32 value ) { _builder.add( value ); }
-                void addFloat( float32 value ) { _builder.add( value ); }
-                void addFloat3( const float3& value ) { _builder.add( value ); }
-                void addFloat4( const float4& value ) { _builder.add( value ); }
-                void addPlacement( const AppearancePlacement& placement )
+                inoutHasher.add( static_cast<uint32>( placement._listSocket.size() ) );
+                for ( const hashed_string& socket : placement._listSocket )
                 {
-                    addInt( static_cast<int32>( placement._listSocket.size() ) );
-                    for ( const hashed_string& socket : placement._listSocket )
-                    {
-                        addName( socket );
-                    }
-                    addFloat3( placement._offset );
-                    addFloat3( placement._rotation.radians() );
+                    inoutHasher.add( socket );
                 }
-            };
+                inoutHasher.add( placement._offset ).add( placement._rotation.radians() );
+            }
+
+            static void addSections( Hasher& inoutHasher, const ResolvedPart& part )
+            {
+                for ( const AppearanceSectionDef& section : part._listSection )
+                {
+                    inoutHasher.add( section._name ).add( section._material.key() ).add( section._lodDetail ).add( section._lodDropLevel );
+                }
+            }
 
             template <typename... Args>
             static void addTrace( ResolvedAppearance& out, AppearanceTraceStep step, const hashed_string& source, string_view format, Args&&... args )
@@ -196,8 +192,6 @@ namespace sw
                 }
                 return nullopt;
             }
-
-            static hashed_string getDefaultState( const ItemVisualDef& visual ) { return visual._defaultState; }
 
             /** @brief 주인 항목 @p ownerIndex 의 외형입니다. 항목이 없으면(비었거나 범위 밖) nullptr 입니다. */
             static const ItemVisualDef* findOwnerVisual( const vector<Entry>& listEntry, optional<int32> ownerIndex )
@@ -407,7 +401,7 @@ namespace sw
                                 Entry entry;
                                 entry._pVisual = pOptionVisual;
                                 entry._owner   = param._name;
-                                entry._state   = getDefaultState( *pOptionVisual );
+                                entry._state   = pOptionVisual->_defaultState;
                                 inoutListEntry.push_back( entry );
                             }
                             else
@@ -732,22 +726,13 @@ namespace sw
                 if ( inoutEntry._state.empty() == false && visual.findState( inoutEntry._state ) == nullptr )
                 {
                     addTrace( out, AppearanceTraceStep::Output, inoutEntry._owner, "visual '%#' has no state '%#' - default state used", visual._id.c_str(), inoutEntry._state.c_str() );
-                    inoutEntry._state = getDefaultState( visual );
+                    inoutEntry._state = visual._defaultState;
                 }
                 vector<const ItemVisualDef*>  listExtraVisual;
                 const AppearanceSlotRequest*  pRequest = inoutEntry._pRequest;
-                const CustomizationSchemaDef* pSchema  = visual._customization.empty() ? nullptr : database.getSchemas().findSchema( visual._customization );
+                const CustomizationSchemaDef* pSchema  = database.findVisualSchema( &visual );
                 if ( pRequest != nullptr && pSchema != nullptr )
-                {
-                    CustomizationValueSet normalized;
-                    vector<hashed_string> listDropped;
-                    traceNotUpgraded( *pSchema, pRequest->_customization, pSchema->normalize( pRequest->_customization, normalized, &listDropped ), inoutEntry._owner, out );
-                    for ( const hashed_string& dropped : listDropped )
-                    {
-                        addTrace( out, AppearanceTraceStep::Customization, inoutEntry._owner, "'%#' is not in schema '%#' - dropped", dropped.c_str(), pSchema->_id.c_str() );
-                    }
-                    applyCustomization( *pSchema, normalized, inoutEntry._owner, entryIndex, database, inoutListEntry, listExtraVisual, out );
-                }
+                    applyCustomization( *pSchema, normalizeValues( *pSchema, pRequest->_customization, inoutEntry._owner, out ), inoutEntry._owner, entryIndex, database, inoutListEntry, listExtraVisual, out );
                 const Entry entry      = inoutListEntry[static_cast<size_t>( entryIndex )];
                 int32       stageIndex = constant::invalid_index::kInt32;
                 if ( pRequest != nullptr )
@@ -760,22 +745,30 @@ namespace sw
                 for ( const ItemVisualDef* pExtraVisual : listExtraVisual )
                 {
                     Entry extra  = entry;
-                    extra._state = getDefaultState( *pExtraVisual );
+                    extra._state = pExtraVisual->_defaultState;
                     emitParts( *pExtraVisual, extra, constant::invalid_index::kInt32, listDecision, out );
                 }
             }
 
             /**
-             * @brief 정규화(옛 판 값을 지금 판으로 올린다)가 값을 올리지 못했으면(더 새 판) 추적에 남깁니다. 그때 정규화는 스키마 기본값이다.
+             * @brief @p values 를 스키마의 지금 판으로 정규화하고, 올리지 못한 판(더 새 판 — 그때는 스키마 기본값)과 버린 값을 추적에 남깁니다.
              * @details 해석은 실패하지 않는다(콘텐츠가 바뀌어도 모습은 나와야 한다). 원본 값은 그대로라 새 빌드 · 콘텐츠가 다시 읽으면 그 값이 돌아온다.
              */
-            static void traceNotUpgraded( const CustomizationSchemaDef& schema, const CustomizationValueSet& values, const expected<void>& result, const hashed_string& owner, ResolvedAppearance& out )
+            static CustomizationValueSet normalizeValues( const CustomizationSchemaDef& schema, const CustomizationValueSet& values, const hashed_string& owner, ResolvedAppearance& out )
             {
+                CustomizationValueSet normalized;
+                vector<hashed_string> listDropped;
+                const expected<void>  result = schema.normalize( values, normalized, &listDropped );
                 if ( result.has_value() == false )
                 {
                     addTrace( out, AppearanceTraceStep::Customization, owner, "values of schema '%#' version %# cannot be migrated to version %# (%#) - schema defaults used", schema._id.c_str(),
                               values.getSchemaVersion().value_or( 0 ), schema.getVersion(), result.error() );
                 }
+                for ( const hashed_string& dropped : listDropped )
+                {
+                    addTrace( out, AppearanceTraceStep::Customization, owner, "'%#' is not in schema '%#' - dropped", dropped.c_str(), schema._id.c_str() );
+                }
+                return normalized;
             }
 
             /** @brief 1 단계입니다. 몸 항목을 넣고 캐릭터 꾸미기를 적용합니다. */
@@ -787,22 +780,15 @@ namespace sw
                 {
                     Entry body;
                     body._pVisual = pBody;
-                    body._state   = getDefaultState( *pBody );
+                    body._state   = pBody->_defaultState;
                     inoutListEntry.push_back( body );
                     bodyIndex = static_cast<int32>( inoutListEntry.size() ) - 1;
                 }
                 const CustomizationSchemaDef* pSchema = database.getSchemas().findSchema( spec._schema );
                 if ( pSchema == nullptr )
                     return;
-                CustomizationValueSet normalized;
-                vector<hashed_string> listDropped;
-                traceNotUpgraded( *pSchema, spec._customization, pSchema->normalize( spec._customization, normalized, &listDropped ), hashed_string{}, out );
-                for ( const hashed_string& dropped : listDropped )
-                {
-                    addTrace( out, AppearanceTraceStep::Customization, dropped, "'%#' is not in schema '%#' - dropped", dropped.c_str(), pSchema->_id.c_str() );
-                }
                 vector<const ItemVisualDef*> listUnused;
-                applyCustomization( *pSchema, normalized, hashed_string{}, bodyIndex, database, inoutListEntry, listUnused, out );
+                applyCustomization( *pSchema, normalizeValues( *pSchema, spec._customization, hashed_string{}, out ), hashed_string{}, bodyIndex, database, inoutListEntry, listUnused, out );
             }
 
             /** @brief 2 단계입니다. 슬롯마다 장비 항목을 넣습니다. 형상 변경(transmog)과 조건이 깨진 장비의 숨김을 여기서 정합니다. */
@@ -840,7 +826,7 @@ namespace sw
                     entry._pRequest = &request;
                     entry._owner    = request._slot;
                     entry._itemID   = request._itemID;
-                    entry._state    = request._state.empty() ? getDefaultState( *pVisual ) : request._state;
+                    entry._state    = request._state.empty() ? pVisual->_defaultState : request._state;
                     if ( request._visibleVisual.empty() == false )
                         addTrace( out, AppearanceTraceStep::Output, request._slot, "'%#' shows visual '%#' (transmog)", request._itemID.c_str(), visualID.c_str() );
                     if ( request._bSuppressed == SW_TRUE )
@@ -905,7 +891,7 @@ namespace sw
                     Entry complete;
                     complete._pVisual = pCompleteVisual;
                     complete._owner   = set._listCompleteSlot.front();
-                    complete._state   = getDefaultState( *pCompleteVisual );
+                    complete._state   = pCompleteVisual->_defaultState;
                     inoutListEntry.push_back( complete );
                     addTrace( out, AppearanceTraceStep::SetComplete, set._id, "set complete - visual '%#' replaces %# slot(s)", set._completeVisual.c_str(),
                               static_cast<int32>( set._listCompleteSlot.size() ) );
@@ -1119,138 +1105,82 @@ namespace sw
 
     uint64 ResolvedAppearance::computeMeshHash( const ResolvedAppearance& resolved )
     {
-        AppearanceResolverInternal::HashBuilder builder;
-        builder.addName( resolved._bodyType );
-        builder.addName( resolved._bodyShape );
-        builder.addName( resolved._face );
+        Hasher hasher;
+        hasher.add( resolved._bodyType ).add( resolved._bodyShape ).add( resolved._face );
         for ( const ResolvedPart& part : resolved._listPart )
         {
             if ( part.isSkinnedFollower() == false )
                 continue; // 휘지 않는 조각 · 프리팹 · 스프라이트는 병합 · 베이크 메시에 들지 않는다
-            builder.addName( part._owner );
-            builder.addName( part._partName );
-            builder.addName( part._asset );
-            builder.addName( part._material );
-            builder.addName( part._skeleton );
-            builder.addName( part._fit );
-            builder.addName( part._fitTables );
-            builder.addName( part._bodyShapes );
-            builder.addInt( part._bDeforms );
+            hasher.add( part._owner ).add( part._partName ).add( part._asset ).add( part._material ).add( part._skeleton );
+            hasher.add( part._fit ).add( part._fitTables ).add( part._bodyShapes ).add( part._bDeforms );
             // LOD 규칙은 합친 메시의 낮은 단계를 바꾼다 — 같은 차림을 나누는 캐시 키(`AppearanceBakedMeshCache`)에 든다.
-            builder.addFloat( part._lodDetail );
-            builder.addUint64( part._lodDropLevel );
-            for ( const AppearanceSectionDef& section : part._listSection ) // 구간 머티리얼(변형 · 규칙 반영)은 병합 메시의 구간이 된다 — 병합 캐시 키가 이 해시다
-            {
-                builder.addName( section._name );
-                builder.addName( section._material.key() );
-                builder.addFloat( section._lodDetail );
-                builder.addUint64( section._lodDropLevel );
-            }
+            hasher.add( part._lodDetail ).add( part._lodDropLevel );
+            AppearanceResolverInternal::addSections( hasher, part ); // 구간 머티리얼(변형 · 규칙 반영)은 병합 메시의 구간이 된다 — 병합 캐시 키가 이 해시다
         }
         for ( const ResolvedMorph& morph : resolved._listMorph )
         {
-            builder.addName( morph._owner );
-            builder.addName( morph._name );
-            builder.addFloat( morph._weight );
+            hasher.add( morph._owner ).add( morph._name ).add( morph._weight );
         }
         // 머티리얼 값(염색 · 스칼라)은 넣지 않는다 — 메시가 아니라 부품마다의 머티리얼 인스턴스에 걸린다(`CharacterAppearanceComponent::applyMaterialValues`). 넣었더니 색마다
         // 같은 메시를 다시 굽고 합쳤다(구운 메시 캐시 키가 이 해시다 — 언리얼 Mutable 도 파라미터만 바뀌면 메시를 다시 만들지 않는다). 해석 해시(`computeHash`)에는 든다.
         for ( const ResolvedBoneProportion& proportion : resolved._listBoneProportion )
         {
-            builder.addName( proportion._owner );
-            builder.addName( proportion._name );
-            builder.addFloat( proportion._value );
+            hasher.add( proportion._owner ).add( proportion._name ).add( proportion._value );
         }
         for ( const hashed_string& region : resolved._listHiddenRegion )
         {
-            builder.addName( region );
+            hasher.add( region );
         }
-        return builder._builder.finish();
+        return hasher.finish();
     }
 
     uint64 ResolvedAppearance::computeHash( const ResolvedAppearance& resolved )
     {
-        AppearanceResolverInternal::HashBuilder builder;
-        builder.addUint64( computeMeshHash( resolved ) );
+        using Internal = AppearanceResolverInternal;
+        Hasher hasher;
+        hasher.add( computeMeshHash( resolved ) );
         for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
         {
-            builder.addName( value._owner );
-            builder.addName( value._part );
-            builder.addName( value._section );
-            builder.addName( value._name );
-            builder.addFloat4( value._value );
-            builder.addInt( value._channel );
-            builder.addInt( static_cast<int32>( value._target ) );
-            builder.addInt( static_cast<int32>( value._shape ) );
+            hasher.add( value._owner ).add( value._part ).add( value._section ).add( value._name ).add( value._value ).add( value._channel ).add( value._target ).add( value._shape );
         }
-        builder.addName( resolved._presetID );
-        builder.addName( resolved._bodyProfile );
+        hasher.add( resolved._presetID ).add( resolved._bodyProfile );
         for ( const ResolvedSkinLayer& layer : resolved._listSkinLayer ) // 굽기 텍스처가 바뀌는 값(메시 해시에는 넣지 않는다 — 병합 메시는 그대로다)
         {
-            builder.addName( layer._value._layer );
-            builder.addFloat4( layer._value._color.toEncoded() );
-            builder.addFloat( layer._value._opacity );
-            builder.addFloat( layer._value._offset._x );
-            builder.addFloat( layer._value._offset._y );
-            builder.addFloat( layer._value._scale._x );
-            builder.addFloat( layer._value._scale._y );
-            builder.addFloat( layer._value._rotation.radians() );
-            builder.addInt( layer._value._bMirror );
+            const SkinLayerValue& value = layer._value;
+            hasher.add( value._layer ).add( value._color.toEncoded() ).add( value._opacity ).add( value._offset ).add( value._scale ).add( value._rotation.radians() ).add( value._bMirror );
         }
         for ( const AppearanceSlotItem& item : resolved._listSlotItem )
         {
-            builder.addName( item._slot );
-            builder.addName( item._itemID );
+            hasher.add( item._slot ).add( item._itemID );
         }
         for ( const ResolvedPart& part : resolved._listPart )
         {
-            builder.addName( part._owner );
-            builder.addName( part._itemID );
-            builder.addName( part._visualID );
-            builder.addName( part._partName );
-            builder.addName( part._variant );
-            builder.addName( part._materialVariant );
-            builder.addName( part._asset );
-            builder.addName( part._material );
-            builder.addName( part._skeleton );
-            builder.addName( part._socketSet );
-            builder.addName( part._rig );
-            builder.addName( part._state );
-            builder.addName( part._damageStage );
-            builder.addInt( part._layer );
-            builder.addInt( static_cast<int32>( part._kind ) );
-            builder.addInt( part._bDeforms );
-            builder.addPlacement( part._placement );
+            hasher.add( part._owner ).add( part._itemID ).add( part._visualID ).add( part._partName ).add( part._variant ).add( part._materialVariant ).add( part._asset );
+            hasher.add( part._material ).add( part._skeleton ).add( part._socketSet ).add( part._rig ).add( part._state ).add( part._damageStage );
+            hasher.add( part._layer ).add( part._kind ).add( part._bDeforms );
+            Internal::addPlacement( hasher, part._placement );
+            Internal::addSections( hasher, part ); // 휘지 않는 부품의 구간 머티리얼은 메시 해시에 없다
         }
         for ( const ResolvedAttachment& attachment : resolved._listAttachment )
         {
-            builder.addName( attachment._owner );
-            builder.addName( attachment._parameter );
-            builder.addName( attachment._option );
-            builder.addName( attachment._asset );
-            builder.addPlacement( attachment._placement );
+            hasher.add( attachment._owner ).add( attachment._parameter ).add( attachment._option ).add( attachment._asset );
+            Internal::addPlacement( hasher, attachment._placement );
         }
         for ( const ResolvedSocketSource& source : resolved._listSocketSource )
         {
-            builder.addName( source._owner );
-            builder.addName( source._partName );
-            builder.addName( source._socketSet );
+            hasher.add( source._owner ).add( source._partName ).add( source._socketSet );
         }
         for ( const AppearanceSocketOverride& socketOverride : resolved._listSocketOverride )
         {
-            builder.addName( socketOverride._name );
-            builder.addPlacement( socketOverride._placement );
+            hasher.add( socketOverride._name );
+            Internal::addPlacement( hasher, socketOverride._placement );
         }
         for ( const ResolvedDetachedPart& detached : resolved._listDetachedPart )
         {
-            builder.addName( detached._owner );
-            builder.addName( detached._itemID );
-            builder.addName( detached._partName );
-            builder.addName( detached._asset );
-            builder.addPlacement( detached._placement );
-            builder.addFloat3( detached._impulse );
-            builder.addInt( detached._bFromDamageStage );
+            hasher.add( detached._owner ).add( detached._itemID ).add( detached._partName ).add( detached._asset );
+            Internal::addPlacement( hasher, detached._placement );
+            hasher.add( detached._impulse ).add( detached._bFromDamageStage );
         }
-        return builder._builder.finish();
+        return hasher.finish();
     }
 } // namespace sw
