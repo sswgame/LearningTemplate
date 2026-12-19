@@ -387,14 +387,49 @@ namespace sw
          * @details `list.erase( std::remove_if( ... ), list.end() )` 에서 `erase` 의 둘째 인자를 빠뜨리면 한 개만 지워지는데도 컴파일됩니다.
          *          그 형태를 손으로 적지 않고 이것을 씁니다. 순서가 상관없으면 `removeAtSwap` 이 원소를 덜 옮깁니다.
          *          지운 개수는 알림이라 버려도 됩니다(`[[nodiscard]]` 가 아닙니다).
+         *          `predicate` 는 원소마다 앞에서부터 한 번씩 불리고 원소를 바꿔도 됩니다(`std::remove_if` 는 이 둘을 약속하지 않아 손 압축으로 돈다).
+         *          부르는 동안 목록은 반쯤 압축된 상태라 `predicate` 가 같은 목록을 읽어서는 안 됩니다.
          */
         template <typename TVector, typename TPredicate>
         static size_t removeIf( TVector& list, TPredicate predicate )
         {
-            const auto   newEnd      = std::remove_if( list.begin(), list.end(), predicate );
-            const size_t removeCount = static_cast<size_t>( list.end() - newEnd );
-            list.erase( newEnd, list.end() );
+            size_t keptCount = 0;
+            for ( size_t index = 0; index < list.size(); ++index )
+            {
+                if ( predicate( list[index] ) )
+                    continue;
+                if ( keptCount != index )
+                    list[keptCount] = std::move( list[index] );
+                ++keptCount;
+            }
+            const size_t removeCount = list.size() - keptCount;
+            list.erase( list.begin() + static_cast<ptrdiff_t>( keptCount ), list.end() );
             return removeCount;
+        }
+
+        /**
+         * @brief `predicate` 가 true 인 원소를 모두 목록에서 빼 차례대로 돌려줍니다. 남은 원소의 순서는 지킵니다(`removeIf` 의 꺼내는 판).
+         * @details 빼는 일이 끝난 뒤에 돌려받은 원소를 처리하므로, 처리 중 콜백이 같은 목록에 넣거나 지워도 반복이 어긋나지 않습니다.
+         *          `predicate` 는 원소마다 앞에서부터 한 번씩 불립니다.
+         */
+        template <typename TVector, typename TPredicate>
+        [[nodiscard]] static TVector extractIf( TVector& list, TPredicate predicate )
+        {
+            TVector extracted;
+            size_t  keptCount = 0;
+            for ( size_t index = 0; index < list.size(); ++index )
+            {
+                if ( predicate( list[index] ) )
+                {
+                    extracted.push_back( std::move( list[index] ) );
+                    continue;
+                }
+                if ( keptCount != index )
+                    list[keptCount] = std::move( list[index] );
+                ++keptCount;
+            }
+            list.erase( list.begin() + static_cast<ptrdiff_t>( keptCount ), list.end() );
+            return extracted;
         }
 
         /**

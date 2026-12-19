@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -105,15 +106,12 @@ namespace sw
         if ( bFetchKeys )
             startJWKSFetch( now );
 
-        for ( size_t pendingIndex = 0; pendingIndex < _listPending.size(); )
+        // 평가 · 키 받기는 이 목록을 건드리지 않아, 끝난 티켓은 제자리에서 한 번에 뺀다.
+        VectorUtil::removeIf( _listPending, [this, now]( PendingTicket& pending )
         {
-            PendingTicket& pending  = _listPending[pendingIndex];
-            const bool     bWaiting = pending._waitedFetchGeneration > _fetchGeneration;
+            const bool bWaiting = pending._waitedFetchGeneration > _fetchGeneration;
             if ( bWaiting )
-            {
-                ++pendingIndex;
-                continue;
-            }
+                return false;
             PlatformLoginVerification verification;
             verification._verificationID = pending._verificationID;
             if ( evaluate( pending, now, verification ) == Decision::NeedKey )
@@ -125,8 +123,7 @@ namespace sw
                     if ( _jwksRequestID == 0 )
                         startJWKSFetch( now );
                     pending._waitedFetchGeneration = _fetchGeneration + 1;
-                    ++pendingIndex;
-                    continue;
+                    return false;
                 }
                 // 받아 봤는데도 키가 없다. 받기가 실패했으면 제공자 문제이고, 받았다면 티켓이 틀린 것이다(모르는 kid).
                 if ( _bLastFetchFailed == SW_TRUE )
@@ -135,8 +132,8 @@ namespace sw
                     verification._bRejected = SW_TRUE;
             }
             _verificationBuffer.push( std::move( verification ) );
-            _listPending.erase( _listPending.begin() + static_cast<ptrdiff_t>( pendingIndex ) );
-        }
+            return true;
+        } );
     }
 
     void OidcLoginProvider::startJWKSFetch( UnixMilliseconds now )

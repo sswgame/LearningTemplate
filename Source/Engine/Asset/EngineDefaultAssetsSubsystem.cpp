@@ -2,6 +2,7 @@
 
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Registry/RegistrationChain.h"
 
@@ -48,14 +49,13 @@ namespace sw
 
     void EngineDefaultAssetsSubsystem::releaseDefaultSettings( string_view moduleName )
     {
-        for ( size_t index = _listLoadedSettings.size(); index > 0; --index )
+        VectorUtil::removeIf( _listLoadedSettings, [moduleName]( LoadedSettings& loaded )
         {
-            LoadedSettings& loaded = _listLoadedSettings[index - 1];
             if ( string_view{ loaded._moduleName } != moduleName )
-                continue;
-            loaded._binding.reset(); // 지우기는 뒤 줄을 당겨 대입하고 대입은 값부터 바꾼다. 값을 놓기 전에 칸에서 먼저 뗀다
-            _listLoadedSettings.erase( _listLoadedSettings.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-        }
+                return false;
+            loaded._binding.reset(); // 지우기는 뒤 줄을 당겨 대입하고 대입은 값부터 바꾼다. 값을 놓기 전에 칸에서 먼저 뗀다(지울 칸은 덮이기 전에 여기서 불린다)
+            return true;
+        } );
     }
 
     void EngineDefaultAssetsSubsystem::releaseAllDefaultSettings()

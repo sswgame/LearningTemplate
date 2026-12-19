@@ -138,8 +138,10 @@ namespace sw
             if ( occupancy._bEntered == SW_TRUE )
                 updateModuleTargets( manager, profile, source, occupancy, false, 0.0f );
             appendLog( source, occupancy, ZoneLogEvent::Exit );
-            _listOccupancy.erase( _listOccupancy.begin() + static_cast<ptrdiff_t>( index - 1 ) );
         }
+        // 나감을 다 알린 뒤 한 번에 뺀다(알리는 동안 목록은 그대로다).
+        VectorUtil::removeIf( _listOccupancy, [this]( const OccupantRecord& occupancy )
+        { return occupancy._touchGeneration != _generation; } );
         // 처리기가 오브젝트를 만들고 지우면(재로 바뀜) 목록이 흔들리지 않게 차례로 다룬다 — 사건 안에서 이 목록은 바뀌지 않는다.
         for ( size_t index = 0; index < _listOccupancy.size(); ++index )
         {
@@ -215,15 +217,18 @@ namespace sw
                 return; // 앞 모듈의 할 일이 지웠다(재로 바뀜 · 파괴) — 남은 대상의 이탈은 다음 갱신이 부른다
             if ( pOccupant != nullptr )
                 resolveRoleTargets( manager, module, *pOccupant, listTarget );
-            for ( size_t heldIndex = listHeld.size(); heldIndex > 0; --heldIndex )
+            // 이번에 알리지 않은 대상을 먼저 다 빼고(처리기가 목록을 건드려도 반복이 어긋나지 않는다) 뒤에서부터 나감을 알린다.
+            vector<ModuleTarget> listExited = VectorUtil::extractIf( listHeld, [&manager, &listTarget, moduleIndex]( const ModuleTarget& held )
             {
-                ModuleTarget held = listHeld[heldIndex - 1];
                 if ( held._module != moduleIndex )
-                    continue;
+                    return false;
                 GameObject* const pTarget = manager.resolveGameObject( held._target );
-                if ( pTarget != nullptr && std::find( listTarget.begin(), listTarget.end(), pTarget ) != listTarget.end() )
-                    continue;
-                listHeld.erase( listHeld.begin() + static_cast<ptrdiff_t>( heldIndex - 1 ) );
+                return pTarget == nullptr || std::find( listTarget.begin(), listTarget.end(), pTarget ) == listTarget.end();
+            } );
+            for ( size_t exitedIndex = listExited.size(); exitedIndex > 0; --exitedIndex )
+            {
+                ModuleTarget&     held    = listExited[exitedIndex - 1];
+                GameObject* const pTarget = manager.resolveGameObject( held._target );
                 if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
                     dispatch( manager, module, source, occupancy, *pTarget, held._memory, Event::Exit, 0.0f );
             }

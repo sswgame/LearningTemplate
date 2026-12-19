@@ -218,15 +218,20 @@ namespace sw
         bool          bSkinned = false;
         ItemStackList listItem;
         // 사체의 전리품 테이블(고기 · 깃털)을 굴려 빌린 가방에 넣는다(RDR2 의 손질 → 가방과 같다).
+        // 굴림 차례(뒤에서부터)가 결정적 결과이므로 그대로 두고, 손질한 사체는 표시했다가 한 번에 뺀다.
+        vector<uint8> listSkinned( _listCarcass.size(), 0 );
         for ( size_t carcassIndex = _listCarcass.size(); carcassIndex > 0; --carcassIndex )
         {
             WesternPelt pelt;
             if ( WesternCarcass::skin( *_pCatalog, _listCarcass[carcassIndex - 1], _pInventory != nullptr ? _pLoot : nullptr, _random, pelt, listItem ) == false )
                 continue;
             _listPelt.push_back( pelt );
-            _listCarcass.erase( _listCarcass.begin() + static_cast<ptrdiff_t>( carcassIndex - 1 ) );
-            bSkinned = true;
+            listSkinned[carcassIndex - 1] = 1;
+            bSkinned                      = true;
         }
+        size_t carcassIndex = 0;
+        VectorUtil::removeIf( _listCarcass, [&listSkinned, &carcassIndex]( const auto& )
+        { return listSkinned[carcassIndex++] != 0; } ); // 앞에서부터 원소마다 한 번씩 불린다
         for ( const ItemStack& stack : listItem.getItems() )
         {
             const int32 added = _pInventory->addItem( stack._itemID, stack._count );

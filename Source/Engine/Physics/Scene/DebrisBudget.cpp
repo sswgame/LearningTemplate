@@ -13,13 +13,13 @@ namespace sw
 
     void DebrisBudget::removeOwner( DebrisOwnerID owner )
     {
-        for ( size_t index = _listRecord.size(); index > 0; --index )
+        VectorUtil::removeIf( _listRecord, [this, owner]( const Record& record )
         {
-            if ( _listRecord[index - 1]._owner != owner )
-                continue;
-            _pendingRemovalCount -= _listRecord[index - 1]._bRemovalPending ? 1u : 0u;
-            _listRecord.erase( _listRecord.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-        }
+            if ( record._owner != owner )
+                return false;
+            _pendingRemovalCount -= record._bRemovalPending ? 1u : 0u;
+            return true;
+        } );
     }
 
     void DebrisBudget::addBody( DebrisOwnerID owner, uint32 groupID, bool bLarge )

@@ -638,6 +638,8 @@ namespace sw
             return;
         uint32 aliveEnemyCount    = 0;
         bool   bAnyEnemyLingering = false;
+        // 정리한 유닛은 표시했다가 한 번에 뺀다(순서는 그대로 뒤에서부터 돈다).
+        vector<uint8> listRetired( _listUnit.size(), 0 );
         for ( size_t unitIndex = _listUnit.size(); unitIndex > 0; --unitIndex )
         {
             ArenaUnit&              unit           = _listUnit[unitIndex - 1];
@@ -646,7 +648,7 @@ namespace sw
             if ( pAbilitySystem == nullptr )
             {
                 retireUnit( *pManager, unit ); // 몸이 사라졌다 — 조종자는 돌려준다
-                _listUnit.erase( _listUnit.begin() + static_cast<ptrdiff_t>( unitIndex - 1 ) );
+                listRetired[unitIndex - 1] = 1;
                 continue;
             }
             if ( unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) )
@@ -670,7 +672,7 @@ namespace sw
                 if ( unit._death->isActive() == false )
                 {
                     retireUnit( *pManager, unit );
-                    _listUnit.erase( _listUnit.begin() + static_cast<ptrdiff_t>( unitIndex - 1 ) );
+                    listRetired[unitIndex - 1] = 1;
                     continue;
                 }
                 if ( unit._kind != ArenaUnitKind::Player )
@@ -680,6 +682,9 @@ namespace sw
             if ( unit._kind != ArenaUnitKind::Player )
                 ++aliveEnemyCount;
         }
+        size_t retiredIndex = 0;
+        VectorUtil::removeIf( _listUnit, [&listRetired, &retiredIndex]( const ArenaUnit& )
+        { return listRetired[retiredIndex++] != 0; } ); // 앞에서부터 원소마다 한 번씩 불린다
         const bool bWaveCleared = aliveEnemyCount == 0 && bAnyEnemyLingering == false && _listPendingUnit.empty();
         if ( bWaveCleared )
             requestWave( true );

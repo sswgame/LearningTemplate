@@ -189,6 +189,8 @@ namespace sw::editor
         _syncedGeneration = list.getGeneration();
 
         // 1) 등록 목록에서 사라진 줄의 인스턴스를 종료한다(모듈을 내리기 전 — 줄이 빠진 그 자리에서 불린다)
+        // 종료하는 동안 목록은 그대로 두고(종료가 패널 목록을 읽는다) 종료한 줄은 표시했다가 한 번에 뺀다.
+        vector<uint8> listGone( _listPanel.size(), 0 );
         for ( size_t index = _listPanel.size(); index-- > 0; )
         {
             EditorPanelEntry& entry = _listPanel[index];
@@ -202,8 +204,11 @@ namespace sw::editor
                     _listRememberedOpenID.push_back( entry._id );
                 entry._pInstance->shutdown();
             }
-            VectorUtil::removeAt( _listPanel, index );
+            listGone[index] = 1;
         }
+        size_t goneIndex = 0;
+        VectorUtil::removeIf( _listPanel, [&listGone, &goneIndex]( const EditorPanelEntry& )
+        { return listGone[goneIndex++] != 0; } ); // 앞에서부터 원소마다 한 번씩 불린다
         // 2) 등록 순서대로 다시 줄 세우고 새 줄은 만든다 — 그리기 순서와 Panel 메뉴 순서가 등록 목록과 같다
         vector<EditorPanelEntry> listSorted;
         listSorted.reserve( PanelRegistry::getCount() + _listPanel.size() );

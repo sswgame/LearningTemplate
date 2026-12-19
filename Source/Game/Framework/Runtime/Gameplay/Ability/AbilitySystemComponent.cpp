@@ -456,11 +456,8 @@ namespace sw
         }
 
         // 3) 그 모듈이 정의한 어트리뷰트 세트: 값도 함께 사라진다. 모듈을 다시 로드하면 게임이 세트를 다시 준다.
-        for ( size_t setIndex = _listAttributeSet.size(); setIndex > 0; --setIndex )
-        {
-            if ( isOfModule( _listAttributeSet[setIndex - 1]->getTypeInfo() ) )
-                _listAttributeSet.erase( _listAttributeSet.begin() + static_cast<ptrdiff_t>( setIndex - 1 ) );
-        }
+        VectorUtil::removeIf( _listAttributeSet, [&isOfModule]( const auto& pSet )
+        { return isOfModule( pSet->getTypeInfo() ); } );
     }
 
     void AbilitySystemComponent::onRegister( GameObjectManager& manager )

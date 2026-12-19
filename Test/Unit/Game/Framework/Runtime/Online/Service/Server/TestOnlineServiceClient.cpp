@@ -30,6 +30,22 @@ namespace
     const OnlineProtocolEntry kKillerProtocol{ "OnlineServiceClientTest.Killer", test::TestEmptyProtocolTable<OnlineMethodRange::kGame + OnlineMethodRange::kSize>{} };
     const OnlineProtocolEntry kVictimProtocol{ "OnlineServiceClientTest.Victim", test::TestEmptyProtocolTable<OnlineMethodRange::kGame + 2 * OnlineMethodRange::kSize>{} };
 
+    /** @brief 응답을 받으면 같은 클라이언트에 새 요청을 보내는 수신자입니다(시한 알림 중 모은 목록에 다시 넣는 재진입). */
+    struct ResendOnResponse
+    {
+        OnlineServiceClient* _pClient{ nullptr };
+        DoneRecorder*        _pResendRecorder{ nullptr };
+        int32                _responseCount{ 0 };
+
+        void onResponse( const OnlineResponse& response )
+        {
+            (void)response;
+            ++_responseCount;
+            (void)_pClient->sendRequest( OnlineMethodRange::kGame + 3, BitWriter{}, OnlineRequestParams{}, _pResendRecorder->makeDelegate() );
+        }
+        OnlineResponseDelegate makeDelegate() { return SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResendOnResponse::onResponse, this ); }
+    };
+
     /** @brief 수명 순서만 보는 빈 키트(테스트 로그인과 같은 영역). */
     class LifetimeClientService final : public OnlineClientService
     {
@@ -120,6 +136,74 @@ SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedWhileFailingQueuedCallsGetsNo
     (void)client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, OnlineRequestParams{}, onResponse );
     (void)client.sendRequest( OnlineMethodRange::kGame + 2, BitWriter{}, OnlineRequestParams{}, onResponse );
     client.shutdown(); // 첫 실패 알림이 키트를 파괴한다
+
+    SW_EXPECT_EQUAL( responseCount, 1 );
+    SW_EXPECT_TRUE( kit == nullptr );
+}
+
+/**
+ * @brief [OnlineServiceClientTest] 시한이 지난 모은 요청을 알리는 중 콜백이 새 요청을 보내도 지난 요청은 한 번씩만 알리고 새 요청은 시한 전이라 남는다
+ * @details 시한 알림은 지난 요청을 목록에서 뺀 뒤 알린다. 콜백이 같은 목록에 다시 넣어도 반복이 어긋나지 않는다.
+ */
+SW_TEST_CASE( OnlineServiceClientTest, QueuedCallsPastDeadlineAreFailedOnceEvenWhenTheCallbackSendsAgain )
+{
+    DoneRecorder                 resendRecorder; // 클라이언트보다 오래 산다 — 클라이언트 소멸이 남은 요청을 이 수신자에게 실패로 알린다
+    ResendOnResponse             first;
+    ResendOnResponse             second;
+    LoopbackStreamNetwork        network( 5u );
+    unique_ptr<IStreamTransport> transport = network.createTransport();
+    OnlineServiceClient          client;
+    OnlineServiceClientDesc      settings{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() };
+    settings._serverAddress                    = NetAddress::makeLoopback( 1 ); // 서버는 없다 — 요청은 모인다
+    settings._transportSettings._ioThreadCount = 0;
+    {
+        const auto result = client.initialize( transport.get(), settings );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+    }
+
+    first._pClient          = &client;
+    first._pResendRecorder  = &resendRecorder;
+    second._pClient         = &client;
+    second._pResendRecorder = &resendRecorder;
+    OnlineRequestParams shortParams;
+    shortParams._timeout = Duration::fromSeconds( 1 );
+    (void)client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, shortParams, first.makeDelegate() );
+    (void)client.sendRequest( OnlineMethodRange::kGame + 2, BitWriter{}, shortParams, second.makeDelegate() );
+    client.update( MonotonicMilliseconds{ 5000 } ); // 둘 다 시한이 지났다
+
+    SW_EXPECT_EQUAL( first._responseCount, 1 );
+    SW_EXPECT_EQUAL( second._responseCount, 1 );
+    SW_EXPECT_TRUE( resendRecorder._listErrorCode.empty() ); // 콜백이 보낸 새 요청은 시한(기본 10 초) 전이라 모여 있다
+}
+
+/**
+ * @brief [OnlineServiceClientTest] 시한 알림 중 콜백이 키트를 파괴하면 남은 그 키트의 지난 요청은 알리지 않는다
+ * @details 지난 요청을 지역 목록으로 뺀 뒤에도 취소 표시(`_listDrainingCall`)가 닿아야 한다. 닿지 않으면 파괴된 키트의 델리게이트를 부른다.
+ */
+SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedWhileDeadlineNotifyGetsNoMoreCalls )
+{
+    LoopbackStreamNetwork                   network( 5u );
+    unique_ptr<IStreamTransport>            transport = network.createTransport();
+    OnlineServiceClient                     client;
+    int32                                   responseCount = 0;
+    unique_ptr<SelfDestroyingClientService> kit           = make_unique<SelfDestroyingClientService>();
+    kit->_pOwner                                          = &kit;
+    kit->_pResponseCount                                  = &responseCount;
+    SW_REQUIRE_TRUE( client.registerClientService( kit.get() ) );
+    OnlineServiceClientDesc settings{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() };
+    settings._serverAddress                    = NetAddress::makeLoopback( 1 );
+    settings._transportSettings._ioThreadCount = 0;
+    {
+        const auto result = client.initialize( transport.get(), settings );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+    }
+
+    const OnlineResponseDelegate onResponse = SW_DELEGATE_METHOD( OnlineResponseDelegate, &SelfDestroyingClientService::onResponse, kit.get() );
+    OnlineRequestParams          shortParams;
+    shortParams._timeout = Duration::fromSeconds( 1 );
+    (void)client.sendRequest( OnlineMethodRange::kGame + 1, BitWriter{}, shortParams, onResponse );
+    (void)client.sendRequest( OnlineMethodRange::kGame + 2, BitWriter{}, shortParams, onResponse );
+    client.update( MonotonicMilliseconds{ 5000 } ); // 첫 시한 알림이 키트를 파괴한다
 
     SW_EXPECT_EQUAL( responseCount, 1 );
     SW_EXPECT_TRUE( kit == nullptr );

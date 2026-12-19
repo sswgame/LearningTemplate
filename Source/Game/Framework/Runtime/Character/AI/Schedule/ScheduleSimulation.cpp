@@ -1206,17 +1206,10 @@ namespace sw
 
     void ScheduleSimulation::popExpiredInterruptions( int32 npcIndex, int32 minute )
     {
-        NPCState& npc      = _listNPC[static_cast<size_t>( npcIndex )];
-        bool      bRemoved = false;
-        for ( size_t interruptionIndex = npc._listInterruption.size(); interruptionIndex > 0; --interruptionIndex )
-        {
-            const Interruption& interruption = npc._listInterruption[interruptionIndex - 1];
-            if ( interruption._expireMinute < 0 || interruption._expireMinute > minute )
-                continue;
-            npc._listInterruption.erase( npc._listInterruption.begin() + static_cast<ptrdiff_t>( interruptionIndex - 1 ) );
-            bRemoved = true;
-        }
-        if ( bRemoved && npc._listInterruption.empty() )
+        NPCState&    npc          = _listNPC[static_cast<size_t>( npcIndex )];
+        const size_t removedCount = VectorUtil::removeIf( npc._listInterruption, [minute]( const Interruption& interruption )
+        { return 0 <= interruption._expireMinute && interruption._expireMinute <= minute; } );
+        if ( removedCount > 0 && npc._listInterruption.empty() )
             resumeNPC( npcIndex );
     }
 

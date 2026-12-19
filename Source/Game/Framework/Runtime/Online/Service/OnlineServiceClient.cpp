@@ -199,20 +199,20 @@ namespace sw
         }
         updateRetries();
         // 모은 요청의 시한 — 맡긴 때부터 센다(연결을 기다리다 시한을 넘기면 DeadlineExceeded).
-        for ( size_t index = 0; index < _listQueuedCall.size(); )
+        // 지난 요청을 먼저 빼고 알린다 — 콜백이 모은 목록에 새 요청을 넣어도 반복이 어긋나지 않는다.
+        vector<QueuedCall> listExpired = VectorUtil::extractIf( _listQueuedCall, [now]( const QueuedCall& call )
+        { return call._deadline <= now; } );
+        _listDrainingCall.push_back( &listExpired ); // 콜백이 키트를 파괴하면 cancelRequests 가 남은 항목을 표시한다
+        for ( const QueuedCall& call : listExpired )
         {
-            if ( _listQueuedCall[index]._deadline > now )
-            {
-                ++index;
+            if ( call._bCancelled == SW_TRUE )
                 continue;
-            }
-            const QueuedCall call = std::move( _listQueuedCall[index] );
-            _listQueuedCall.erase( _listQueuedCall.begin() + static_cast<ptrdiff_t>( index ) );
             NetResponse response;
             response._method = call._method;
             response._status = NetRequestStatus::DeadlineExceeded;
             deliver( call._onResponse, call._requestID, response );
         }
+        _listDrainingCall.pop_back();
     }
 
     uint64 OnlineServiceClient::sendRequest( uint16 method, const BitWriter& body, const OnlineRequestParams& params, const OnlineResponseDelegate& onResponse )
@@ -501,17 +501,13 @@ namespace sw
 
     void OnlineServiceClient::updateRetries()
     {
-        bool bMoved = false;
-        for ( size_t index = 0; index < _listRetryCall.size(); )
+        const MonotonicMilliseconds now     = _now;
+        vector<QueuedCall>          listDue = VectorUtil::extractIf( _listRetryCall, [now]( const QueuedCall& call )
+                 { return call._retryAtMs <= now; } );
+        const bool                  bMoved  = listDue.empty() == false;
+        for ( QueuedCall& call : listDue )
         {
-            if ( _listRetryCall[index]._retryAtMs > _now )
-            {
-                ++index;
-                continue;
-            }
-            _listQueuedCall.push_back( std::move( _listRetryCall[index] ) ); // 연결 · 세션 보류를 다른 요청과 같이 따른다
-            _listRetryCall.erase( _listRetryCall.begin() + static_cast<ptrdiff_t>( index ) );
-            bMoved = true;
+            _listQueuedCall.push_back( std::move( call ) ); // 연결 · 세션 보류를 다른 요청과 같이 따른다
         }
         if ( bMoved && _state == OnlineClientState::Ready )
             flushQueuedCalls();

@@ -83,14 +83,9 @@ namespace sw
         }
 
         // 이번 목록에 없는 대상(위젯 컴포넌트가 사라졌다)은 돌려준다.
-        for ( size_t index = _listTarget.size(); index > 0; --index )
-        {
-            CanvasTargetLease& state = _listTarget[index - 1];
-            if ( state._bSeen == SW_TRUE )
-                continue;
-            // 핸들이 쥔 참조를 놓는다(캐시에 돌려준다).
-            _listTarget.erase( _listTarget.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-        }
+        // 지운 칸의 핸들이 쥔 참조를 놓는다(캐시에 돌려준다).
+        VectorUtil::removeIf( _listTarget, []( const CanvasTargetLease& state )
+        { return state._bSeen != SW_TRUE; } );
     }
 
     void CanvasTextureLeases::acquirePathTextures( const CanvasDrawList& list )

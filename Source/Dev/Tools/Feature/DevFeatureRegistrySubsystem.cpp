@@ -91,13 +91,11 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             const bool        bRunning = _bEngineRunning == SW_TRUE;
-            for ( size_t index = _listAttached.size(); index > 0; --index ) // 뒤에 붙은 것부터 — 풀기는 붙인 역순이다
+            vector<Attached>  listGone = VectorUtil::extractIf( _listAttached, [this, bRunning]( const Attached& attached )
+             { return bRunning == false || _registration.contains( attached._pRegistration ) == false; } );
+            for ( size_t index = listGone.size(); index > 0; --index ) // 뒤에 붙은 것부터 — 풀기는 붙인 역순이다
             {
-                Attached& attached = _listAttached[index - 1];
-                if ( bRunning && _registration.contains( attached._pRegistration ) )
-                    continue;
-                listReleased.push_back( std::move( attached._pLease ) );
-                VectorUtil::removeAt( _listAttached, index - 1 );
+                listReleased.push_back( std::move( listGone[index - 1]._pLease ) );
             }
             for ( const DevFeatureRegistration* const pRegistration : _registration.getItems() )
             {

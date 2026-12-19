@@ -142,11 +142,8 @@ namespace sw
                 {
                     outListGroup[listAssign[index]].push_back( listCurrent[index] );
                 }
-                for ( size_t group = outListGroup.size(); group > 0; --group )
-                {
-                    if ( outListGroup[group - 1].empty() )
-                        outListGroup.erase( outListGroup.begin() + static_cast<std::ptrdiff_t>( group - 1 ) );
-                }
+                VectorUtil::removeIf( outListGroup, []( const vector<uint32>& group )
+                { return group.empty(); } );
             }
 
             /** @brief 묶음마다 연결로 이어진 덩어리로 다시 나눕니다. */

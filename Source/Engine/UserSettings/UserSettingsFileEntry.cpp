@@ -2,6 +2,7 @@
 
 #include "Engine/UserSettings/UserSettingsFileEntry.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -52,11 +53,10 @@ namespace sw
                 {
                     if ( step._fromVersion != fromVersion )
                         continue;
-                    for ( size_t entryIndex = inoutListEntry.size(); entryIndex > 0; --entryIndex )
+                    VectorUtil::removeIf( inoutListEntry, [&step]( UserSettingsFileEntry& entry )
                     {
-                        UserSettingsFileEntry& entry = inoutListEntry[entryIndex - 1];
                         if ( StringUtil::equals( entry._key, step._key ) == false )
-                            continue;
+                            return false;
                         switch ( step._operation )
                         {
                             case UserSettingsUpgradeOperation::Rename:
@@ -66,8 +66,7 @@ namespace sw
                             }
                             case UserSettingsUpgradeOperation::Remove:
                             {
-                                inoutListEntry.erase( inoutListEntry.begin() + static_cast<ptrdiff_t>( entryIndex - 1 ) );
-                                break;
+                                return true;
                             }
                             case UserSettingsUpgradeOperation::MapValue:
                             {
@@ -91,7 +90,8 @@ namespace sw
                                 break;
                             }
                         }
-                    }
+                        return false;
+                    } );
                 }
                 SW_LOG_TRACE_ID( "UserSettings.UpgradedUserSettingsVersion", "%#: upgraded user settings '%#' from version %#", sourceName, owner._owner.c_str(), fromVersion );
             }

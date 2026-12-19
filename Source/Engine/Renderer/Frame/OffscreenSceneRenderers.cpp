@@ -2,6 +2,8 @@
 
 #include "Engine/Renderer/Frame/OffscreenSceneRenderers.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
@@ -80,14 +82,13 @@ namespace sw
 
     void OffscreenSceneRenderers::retire( SceneKey sceneKey )
     {
-        for ( size_t index = _listEntry.size(); index > 0; --index )
+        VectorUtil::removeIf( _listEntry, [sceneKey]( Entry& entry )
         {
-            Entry& entry = _listEntry[index - 1];
             if ( entry._sceneKey != sceneKey )
-                continue;
+                return false;
             entry._renderer->shutdown();
-            _listEntry.erase( _listEntry.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-        }
+            return true;
+        } );
         publishCounts();
     }
 

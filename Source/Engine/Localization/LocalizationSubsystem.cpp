@@ -361,15 +361,8 @@ namespace sw
         bool                 bRemoved{ false };
         {
             UniqueLock<shared_mutex> lock{ _mutex };
-            for ( size_t index = _listProject.size(); index > 0; --index )
-            {
-                const MountedProject& mounted = _listProject[index - 1];
-                if ( mounted._scope == LocalizationScope::Module && VectorUtil::contains( listRegistered, mounted._projectPath ) == false )
-                {
-                    _listProject.erase( _listProject.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-                    bRemoved = true;
-                }
-            }
+            bRemoved = VectorUtil::removeIf( _listProject, [&listRegistered]( const MountedProject& mounted )
+            { return mounted._scope == LocalizationScope::Module && VectorUtil::contains( listRegistered, mounted._projectPath ) == false; } ) > 0;
             for ( const string& path : listRegistered )
             {
                 const bool bMounted = VectorUtil::containsIf( _listProject, [&]( const MountedProject& mounted )
@@ -405,13 +398,9 @@ namespace sw
         string language;
         {
             UniqueLock<shared_mutex> lock{ _mutex };
-            const size_t             before = _listProject.size();
-            for ( size_t index = _listProject.size(); index > 0; --index )
-            {
-                if ( _listProject[index - 1]._scope == scope )
-                    _listProject.erase( _listProject.begin() + static_cast<ptrdiff_t>( index - 1 ) );
-            }
-            if ( before == _listProject.size() )
+            const size_t             removedCount = VectorUtil::removeIf( _listProject, [scope]( const auto& project )
+                        { return project._scope == scope; } );
+            if ( removedCount == 0 )
                 return;
             rebuildTablesLocked();
             rebuildLookupChainLocked();
