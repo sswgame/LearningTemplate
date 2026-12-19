@@ -24,6 +24,13 @@ namespace sw
             /** @brief 면의 값을 세 정점에 고르게 나누는 몫입니다. */
             static constexpr float32 kFaceVertexShare = 1.0f / 3.0f;
 
+            /** @brief 소프트 바디의 운동 속성입니다. 이 관리자의 기록은 모두 소프트 바디라 바로 내려 캐스트한다. */
+            static JPH::SoftBodyMotionProperties*       getMotion( JPH::Body& body ) { return static_cast<JPH::SoftBodyMotionProperties*>( body.GetMotionProperties() ); }
+            static const JPH::SoftBodyMotionProperties* getMotion( const JPH::Body& body )
+            {
+                return static_cast<const JPH::SoftBodyMotionProperties*>( body.GetMotionProperties() );
+            }
+
             /** @brief 엔진 행렬(행-벡터, 이동은 4 행)을 Jolt 행렬(열-벡터, 이동은 4 열)로 옮깁니다 — 엔진의 행이 Jolt 의 열이다. */
             static JPH::Mat44 toJoltMatrix( const float4x4& matrix )
             {
@@ -158,7 +165,7 @@ namespace sw
         if ( lock.Succeeded() == false )
             return false;
         const JPH::Body&                     body      = lock.GetBody();
-        const JPH::SoftBodyMotionProperties* pMotion   = static_cast<const JPH::SoftBodyMotionProperties*>( body.GetMotionProperties() );
+        const JPH::SoftBodyMotionProperties* pMotion   = JoltSoftBodyManagerInternal::getMotion( body );
         const JPH::RMat44                    transform = body.GetCenterOfMassTransform();
         outListPosition.reserve( pMotion->GetVertices().size() );
         for ( const JPH::SoftBodyVertex& vertex : pMotion->GetVertices() )
@@ -178,7 +185,7 @@ namespace sw
             if ( lock.Succeeded() == false )
                 return;
             JPH::Body&                     body    = lock.GetBody();
-            JPH::SoftBodyMotionProperties* pMotion = static_cast<JPH::SoftBodyMotionProperties*>( body.GetMotionProperties() );
+            JPH::SoftBodyMotionProperties* pMotion = JoltSoftBodyManagerInternal::getMotion( body );
             // 서술자 로컬 → 월드(고정 자세) → 질량 중심 기준(Jolt 정점의 좌표)
             const JPH::RMat44 pinnedToBody = body.GetCenterOfMassTransform().InversedRotationTranslation() *
                                              JPH::RMat44::sRotationTranslation( JoltUtil::toJolt( rotation ), JoltUtil::toJolt( position ) );
@@ -208,7 +215,7 @@ namespace sw
             if ( lock.Succeeded() == false )
                 return;
             JPH::Body&                     body    = lock.GetBody();
-            JPH::SoftBodyMotionProperties* pMotion = static_cast<JPH::SoftBodyMotionProperties*>( body.GetMotionProperties() );
+            JPH::SoftBodyMotionProperties* pMotion = JoltSoftBodyManagerInternal::getMotion( body );
             // Jolt 는 뼈 행렬을 질량 중심 변환 기준으로 받는다 — 월드 뼈를 그 역으로 옮긴다.
             const JPH::RMat44  centerOfMass = body.GetCenterOfMassTransform();
             const JPH::Mat44   worldToBody  = centerOfMass.InversedRotationTranslation().ToMat44();
@@ -234,7 +241,7 @@ namespace sw
         JPH::BodyLockWrite lock( _system.GetBodyLockInterface(), pRecord->_bodyID );
         if ( lock.Succeeded() == false )
             return;
-        static_cast<JPH::SoftBodyMotionProperties*>( lock.GetBody().GetMotionProperties() )->SetNumIterations( iterationCount ); // 다음 스텝부터다
+        JoltSoftBodyManagerInternal::getMotion( lock.GetBody() )->SetNumIterations( iterationCount ); // 다음 스텝부터다
     }
 
     void JoltSoftBodyManager::applyWind( PhysicsSoftBodyHandle softBody, const float3& windVelocity, float32 dragDensity, float32 seconds )
@@ -247,7 +254,7 @@ namespace sw
             if ( lock.Succeeded() == false )
                 return;
             JPH::Body&                     body    = lock.GetBody();
-            JPH::SoftBodyMotionProperties* pMotion = static_cast<JPH::SoftBodyMotionProperties*>( body.GetMotionProperties() );
+            JPH::SoftBodyMotionProperties* pMotion = JoltSoftBodyManagerInternal::getMotion( body );
             // 정점의 자리 · 속도는 몸 로컬이다 — 바람을 몸 로컬로 돌려 면마다 잰다.
             const JPH::Vec3 wind = body.GetRotation().Conjugated() * JoltUtil::toJolt( windVelocity );
             _listWindForce.assign( pMotion->GetVertices().size(), float3{} );
@@ -292,7 +299,7 @@ namespace sw
             if ( lock.Succeeded() == false )
                 return;
             const JPH::Body&                     body      = lock.GetBody();
-            const JPH::SoftBodyMotionProperties* pMotion   = static_cast<const JPH::SoftBodyMotionProperties*>( body.GetMotionProperties() );
+            const JPH::SoftBodyMotionProperties* pMotion   = JoltSoftBodyManagerInternal::getMotion( body );
             const JPH::RMat44                    transform = body.GetCenterOfMassTransform();
             for ( const JPH::SoftBodySharedSettings::Edge& edge : pMotion->GetSettings()->mEdgeConstraints )
             {

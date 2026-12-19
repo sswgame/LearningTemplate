@@ -497,6 +497,8 @@ namespace sw
         PhysicsBodyHandle createBodyUnadded( const PhysicsBodyDesc3D& desc );
         const BodyRecord* findBody( PhysicsBodyHandle body ) const;
         BodyRecord*       findBody( PhysicsBodyHandle body );
+        /** @brief @p body 의 Jolt 번호입니다. 없는 바디면 무효 번호입니다(질의의 무시할 바디 · 관절의 둘째 바디). */
+        JPH::BodyID findBodyID( PhysicsBodyHandle body ) const;
         /** @brief 켜진 바디 하나의 셰이프를 지금 자세로 선으로 냅니다(`drawDebug` 와 `drawBodyDebug` 가 나눠 쓴다). */
         void drawBodyRecord( const BodyRecord& record, IPhysicsDebugRenderer& renderer ) const;
         /** @brief 광선 닿음 하나를 엔진 결과로 옮깁니다(법선과 재질 이름은 바디를 잠그고 읽는다). */

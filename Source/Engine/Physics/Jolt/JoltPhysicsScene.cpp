@@ -164,6 +164,19 @@ namespace sw
                 uint8                   _bIncludeTriggers : 1;
             };
 
+            /** @brief 질의 하나의 레이어 · 바디 필터입니다. 무시할 바디는 부르는 쪽이 Jolt 번호로 풀어 준다(`findBodyID`). */
+            struct QueryFilters
+            {
+                LayerMaskFilter _layer;
+                QueryBodyFilter _body;
+
+                QueryFilters( const JoltPhysicsScene& scene, JPH::BodyID ignoreBody, const PhysicsQueryFilter& filter )
+                    : _layer{ filter._layerMask }
+                    , _body{ scene, ignoreBody, filter }
+                {
+                }
+            };
+
             /**
              * @brief 캐릭터는 트리거와 캐릭터 속 바디에 막히지 않습니다.
              * @details 캐릭터끼리는 캐릭터 대 캐릭터 충돌(`_characterSnapshot`)이 막는다. 속 바디는 갱신 끝에야 따라와 한 갱신 늦은 자리라, 그것에도 막히면
@@ -355,6 +368,12 @@ namespace sw
                 recorder.Rewind();
                 object.RestoreState( recorder );
                 return recorder.IsFailed() == false;
+            }
+            /** @brief 기록기가 바로 내준 바이트(`StateRecorderImpl::GetData`)로 되돌립니다. */
+            template <typename TJoltObject>
+            static bool restoreRecorded( TJoltObject& object, const std::string& bytes )
+            {
+                return restoreRecorded( object, span<const uint8>{ reinterpret_cast<const uint8*>( bytes.data() ), bytes.size() } );
             }
 
             /**
@@ -794,6 +813,12 @@ namespace sw
     const JoltPhysicsScene::BodyRecord* JoltPhysicsScene::findBody( PhysicsBodyHandle body ) const
     {
         return _bodies.get( body.getSlot() );
+    }
+
+    JPH::BodyID JoltPhysicsScene::findBodyID( PhysicsBodyHandle body ) const
+    {
+        const BodyRecord* const pRecord = findBody( body );
+        return pRecord != nullptr ? pRecord->_bodyID : JPH::BodyID{};
     }
 
     JoltPhysicsScene::BodyRecord* JoltPhysicsScene::findBody( PhysicsBodyHandle body )
@@ -2222,8 +2247,7 @@ namespace sw
             const BodyRecord* const                pRecordB    = record._bodyB.isValid() ? findBody( record._bodyB ) : nullptr;
             const JPH::Ref<JPH::TwoBodyConstraint> pConstraint = bodyInterface.CreateConstraint( static_cast<const JPH::TwoBodyConstraintSettings*>( joint._pSettings.GetPtr() ),
                                                                                                  pRecordA->_bodyID, pRecordB != nullptr ? pRecordB->_bodyID : JPH::BodyID{} );
-            const span<const uint8>                state{ reinterpret_cast<const uint8*>( joint._state.data() ), joint._state.size() };
-            if ( pConstraint == nullptr || JoltPhysicsSceneInternal::restoreRecorded( *pConstraint, state ) == false )
+            if ( pConstraint == nullptr || JoltPhysicsSceneInternal::restoreRecorded( *pConstraint, joint._state ) == false )
                 return false;
             record._pConstraint = pConstraint;
             _system.AddConstraint( pConstraint.GetPtr() );
@@ -2253,7 +2277,7 @@ namespace sw
                     continue;
                 }
                 // 이 바디에서 방금 뜬 바이트라 지지 않아야 한다. 지면 바디는 다시 넣되 지은 때의 자세로 선다.
-                if ( JoltPhysicsSceneInternal::restoreRecorded( *pBody, span<const uint8>{ reinterpret_cast<const uint8*>( removed._state.data() ), removed._state.size() } ) == false )
+                if ( JoltPhysicsSceneInternal::restoreRecorded( *pBody, removed._state ) == false )
                 {
                     SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateRollbackBodyState", "restoreSimulationState: body id %# was put back after a failed rebuild but its motion state could not be read back",
                                      removed._liveID.GetIndexAndSequenceNumber() );
@@ -2283,7 +2307,7 @@ namespace sw
         {
             const RemovedBody& removed = listRemoved[listRebuild.size() + moveIndex];
             JPH::Body* const   pBody   = bodyInterface.CreateBody( listRemovedSettings[listRebuild.size() + moveIndex] );
-            const bool         bRead   = pBody != nullptr && JoltPhysicsSceneInternal::restoreRecorded( *pBody, span<const uint8>{ reinterpret_cast<const uint8*>( removed._state.data() ), removed._state.size() } );
+            const bool         bRead   = pBody != nullptr && JoltPhysicsSceneInternal::restoreRecorded( *pBody, removed._state );
             if ( bRead == false )
             {
                 if ( pBody != nullptr )
@@ -2338,8 +2362,6 @@ namespace sw
             record._pCharacter->SaveState( characterRecorder );
             listCharacterRollback.push_back( CharacterRollback{ &record, characterRecorder.GetData(), record._state, record._carriedVelocity, record._groundYawRate } );
         }
-        const auto toBytes = []( const std::string& data )
-        { return span<const uint8>{ reinterpret_cast<const uint8*>( data.data() ), data.size() }; };
         const auto rollBack = [&]()
         {
             rollbackRecorder.Rewind();
@@ -2347,12 +2369,12 @@ namespace sw
             bool bRolledBack = _system.RestoreState( rollbackRecorder );
             for ( size_t index = 0; index < listConstraint.size(); ++index )
             {
-                bRolledBack = JoltPhysicsSceneInternal::restoreRecorded( *listConstraint[index]._pConstraint, toBytes( listConstraintRollback[index] ) ) && bRolledBack;
+                bRolledBack = JoltPhysicsSceneInternal::restoreRecorded( *listConstraint[index]._pConstraint, listConstraintRollback[index] ) && bRolledBack;
             }
             for ( const CharacterRollback& saved : listCharacterRollback )
             {
                 CharacterRecord& record = *saved._pRecord;
-                bRolledBack             = JoltPhysicsSceneInternal::restoreRecorded( *record._pCharacter, toBytes( saved._bytes ) ) && bRolledBack;
+                bRolledBack             = JoltPhysicsSceneInternal::restoreRecorded( *record._pCharacter, saved._bytes ) && bRolledBack;
                 record._pCharacter->SetPosition( record._pCharacter->GetPosition() );
                 commitCharacterMove( record, 0.0f, false );
                 record._state           = saved._state;
@@ -3064,12 +3086,10 @@ namespace sw
 
     bool JoltPhysicsScene::raycast( const float3& origin, const float3& direction, float32 maxDistance, const PhysicsQueryFilter& filter, PhysicsCastHit3D& outHit ) const
     {
-        const BodyRecord*                               pIgnore = findBody( filter._ignoreBody );
-        const JoltPhysicsSceneInternal::LayerMaskFilter layerFilter{ filter._layerMask };
-        const JoltPhysicsSceneInternal::QueryBodyFilter bodyFilter{ *this, pIgnore != nullptr ? pIgnore->_bodyID : JPH::BodyID{}, filter };
-        const JPH::RRayCast                             ray{ JoltUtil::toJolt( origin ), JoltUtil::toJolt( direction ) * maxDistance };
-        JPH::RayCastResult                              hit;
-        if ( _system.GetNarrowPhaseQuery().CastRay( ray, hit, JPH::BroadPhaseLayerFilter{}, layerFilter, bodyFilter ) == false )
+        const JoltPhysicsSceneInternal::QueryFilters filters{ *this, findBodyID( filter._ignoreBody ), filter };
+        const JPH::RRayCast                          ray{ JoltUtil::toJolt( origin ), JoltUtil::toJolt( direction ) * maxDistance };
+        JPH::RayCastResult                           hit;
+        if ( _system.GetNarrowPhaseQuery().CastRay( ray, hit, JPH::BroadPhaseLayerFilter{}, filters._layer, filters._body ) == false )
             return false;
         makeRayHit( ray, hit, maxDistance, outHit );
         return true;
@@ -3078,14 +3098,12 @@ namespace sw
     uint32 JoltPhysicsScene::raycastAll( const float3& origin, const float3& direction, float32 maxDistance, const PhysicsQueryFilter& filter,
                                          vector<PhysicsCastHit3D>& outListHit ) const
     {
-        const BodyRecord*                               pIgnore = findBody( filter._ignoreBody );
-        const JoltPhysicsSceneInternal::LayerMaskFilter layerFilter{ filter._layerMask };
-        const JoltPhysicsSceneInternal::QueryBodyFilter bodyFilter{ *this, pIgnore != nullptr ? pIgnore->_bodyID : JPH::BodyID{}, filter };
-        const JPH::RRayCast                             ray{ JoltUtil::toJolt( origin ), JoltUtil::toJolt( direction ) * maxDistance };
+        const JoltPhysicsSceneInternal::QueryFilters filters{ *this, findBodyID( filter._ignoreBody ), filter };
+        const JPH::RRayCast                          ray{ JoltUtil::toJolt( origin ), JoltUtil::toJolt( direction ) * maxDistance };
         // `raycast`(CastRay 의 가장 가까운 닿음)와 같은 판정이 되도록 볼록 셰이프를 속이 찬 것으로 보고, 메시는 뒷면을 버린다(Jolt 기본값).
         JPH::RayCastSettings                                 settings;
         JPH::AllHitCollisionCollector<JPH::CastRayCollector> collector;
-        _system.GetNarrowPhaseQuery().CastRay( ray, settings, collector, JPH::BroadPhaseLayerFilter{}, layerFilter, bodyFilter );
+        _system.GetNarrowPhaseQuery().CastRay( ray, settings, collector, JPH::BroadPhaseLayerFilter{}, filters._layer, filters._body );
         const size_t firstIndex = outListHit.size();
         outListHit.reserve( firstIndex + collector.mHits.size() );
         for ( const JPH::RayCastResult& hit : collector.mHits )
@@ -3104,14 +3122,12 @@ namespace sw
         const JPH::RefConst<JPH::Shape> pShape = createJoltShape( span<const PhysicsShapeDesc3D>{ &shape, 1 }, hashed_string{}, false );
         if ( pShape == nullptr )
             return 0;
-        const BodyRecord*                                      pIgnore = findBody( filter._ignoreBody );
-        const JoltPhysicsSceneInternal::LayerMaskFilter        layerFilter{ filter._layerMask };
-        const JoltPhysicsSceneInternal::QueryBodyFilter        bodyFilter{ *this, pIgnore != nullptr ? pIgnore->_bodyID : JPH::BodyID{}, filter };
+        const JoltPhysicsSceneInternal::QueryFilters           filters{ *this, findBodyID( filter._ignoreBody ), filter };
         const JPH::RMat44                                      start = JPH::RMat44::sRotationTranslation( JoltUtil::toJolt( rotation ), JoltUtil::toJolt( position ) );
         const JPH::RShapeCast                                  cast  = JPH::RShapeCast::sFromWorldTransform( pShape.GetPtr(), JPH::Vec3::sReplicate( 1.0f ), start, JoltUtil::toJolt( direction ) * maxDistance );
         JPH::ShapeCastSettings                                 settings;
         JPH::AllHitCollisionCollector<JPH::CastShapeCollector> collector;
-        _system.GetNarrowPhaseQuery().CastShape( cast, settings, JPH::RVec3::sZero(), collector, JPH::BroadPhaseLayerFilter{}, layerFilter, bodyFilter );
+        _system.GetNarrowPhaseQuery().CastShape( cast, settings, JPH::RVec3::sZero(), collector, JPH::BroadPhaseLayerFilter{}, filters._layer, filters._body );
         const size_t firstIndex = outListHit.size();
         outListHit.reserve( firstIndex + collector.mHits.size() );
         for ( const JPH::ShapeCastResult& hit : collector.mHits )
@@ -3159,14 +3175,12 @@ namespace sw
         const JPH::RefConst<JPH::Shape> pShape = createJoltShape( span<const PhysicsShapeDesc3D>{ &shape, 1 }, hashed_string{}, false );
         if ( pShape == nullptr )
             return false;
-        const BodyRecord*                                          pIgnore = findBody( filter._ignoreBody );
-        const JoltPhysicsSceneInternal::LayerMaskFilter            layerFilter{ filter._layerMask };
-        const JoltPhysicsSceneInternal::QueryBodyFilter            bodyFilter{ *this, pIgnore != nullptr ? pIgnore->_bodyID : JPH::BodyID{}, filter };
+        const JoltPhysicsSceneInternal::QueryFilters               filters{ *this, findBodyID( filter._ignoreBody ), filter };
         const JPH::RMat44                                          start = JPH::RMat44::sRotationTranslation( JoltUtil::toJolt( rotation ), JoltUtil::toJolt( position ) );
         const JPH::RShapeCast                                      cast  = JPH::RShapeCast::sFromWorldTransform( pShape.GetPtr(), JPH::Vec3::sReplicate( 1.0f ), start, JoltUtil::toJolt( direction ) * maxDistance );
         JPH::ShapeCastSettings                                     settings;
         JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> collector;
-        _system.GetNarrowPhaseQuery().CastShape( cast, settings, JPH::RVec3::sZero(), collector, JPH::BroadPhaseLayerFilter{}, layerFilter, bodyFilter );
+        _system.GetNarrowPhaseQuery().CastShape( cast, settings, JPH::RVec3::sZero(), collector, JPH::BroadPhaseLayerFilter{}, filters._layer, filters._body );
         if ( collector.HadHit() == false )
             return false;
         makeShapeCastHit( collector.mHit, maxDistance, outHit );
@@ -3179,15 +3193,13 @@ namespace sw
         const JPH::RefConst<JPH::Shape> pShape = createJoltShape( span<const PhysicsShapeDesc3D>{ &shape, 1 }, hashed_string{}, false );
         if ( pShape == nullptr )
             return 0;
-        const BodyRecord*                               pIgnore = findBody( filter._ignoreBody );
-        const JoltPhysicsSceneInternal::LayerMaskFilter layerFilter{ filter._layerMask };
-        const JoltPhysicsSceneInternal::QueryBodyFilter bodyFilter{ *this, pIgnore != nullptr ? pIgnore->_bodyID : JPH::BodyID{}, filter };
-        const JPH::RMat44                               transform = JPH::RMat44::sRotationTranslation( JoltUtil::toJolt( rotation ), JoltUtil::toJolt( position ) ) *
+        const JoltPhysicsSceneInternal::QueryFilters filters{ *this, findBodyID( filter._ignoreBody ), filter };
+        const JPH::RMat44                            transform = JPH::RMat44::sRotationTranslation( JoltUtil::toJolt( rotation ), JoltUtil::toJolt( position ) ) *
                                       JPH::Mat44::sTranslation( pShape->GetCenterOfMass() );
         JPH::CollideShapeSettings                                 settings;
         JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
         _system.GetNarrowPhaseQuery().CollideShape( pShape.GetPtr(), JPH::Vec3::sReplicate( 1.0f ), transform, settings, JPH::RVec3::sZero(), collector,
-                                                    JPH::BroadPhaseLayerFilter{}, layerFilter, bodyFilter );
+                                                    JPH::BroadPhaseLayerFilter{}, filters._layer, filters._body );
         // 같은 바디의 여러 서브 셰이프가 따로 잡힌다. 출력 끝에 바로 붙이고 그 구간만 바디 순으로 정렬해 한 번씩 남긴다(임시 버퍼를 할당하지 않는다).
         const size_t firstIndex = outListBody.size();
         outListBody.reserve( firstIndex + collector.mHits.size() );
