@@ -140,6 +140,8 @@
 | 에셋 하나를 대상으로 에디터 명령 만들기 · 부르기(위젯 · 드로어의 "콘텐츠 브라우저에서 보기" 등) | `EditorCommandSubsystem::makeAssetTarget` · `executeOnAsset` | Editor/Common/Commands/EditorCommandSubsystem.h | 위젯 층에 둔 대상 만들기 사본(옛 `PropertyGridLayout::makeAssetCommandTarget`), 드로어마다 손으로 쓴 명령 부르기 |
 | 씬(널일 수 있음)의 오브젝트 관리자 찾기 | `Scene::findObjectManager( const Scene* )` | Engine/Scene/Scene.h | 에디터 층에 둔 같은 이름의 자유 함수 |
 | 에디터 미리보기 씬에 피사체 오브젝트 하나 두기 | `editor::spawnPreviewSubject( Scene& )`(컴포넌트는 부르는 쪽이 붙인다) | Editor/Common/Workspace/EditorSubsystems.h | 패널마다 둔 피사체 이름 상수, 초기화 함수 포인터를 받는 핸들 판 |
+| 워커가 한 번 채우고 주인 스레드가 가져가는 비동기 결과(밉 구간 바이트 · 내비 타일 · 스트리밍 셀 · 하위 레벨 문서 · 자동화 미룬 값) | `AsyncLoadSlot<TValue>`(워커는 `getValueToFill` 뒤 `publish( Ready · Failed )`, 주인은 `getState` 가 `Pending` 이 아닐 때 `getValue`). 보통 완료 콜백과 `shared_ptr` 로 나눠 든다 | Core/Concurrency/AsyncLoadSlot.h | 쓰는 곳마다 둔 `{ atomic<uint8> _state; 값 }` 구조체, `static_cast<uint8>( AsyncLoadState )` 저장, 0 · 1 · 2 같은 자체 단계 수, 단계마다 따로 둔 열거(옛 `AutomationDeferredValue::State`) |
+| 코드가 상수로 두는 이름 키(글자 리터럴 + 컴파일 때 해시, 형식이 붙은 블랙보드 키 · 애니메이션 파라미터) | `HashedNameLiteral` 을 상속하고 `using HashedNameLiteral::HashedNameLiteral;` 로 생성자를 받는다. 해시 형식은 `NameHash` | Core/String/Name/hashed_string.h | 키 형식마다 둔 `_pName` · `_hash` 칸과 `const utf8 ( &name )[N]` 생성자 사본, 형식마다 둔 해시 별칭(옛 `BlackboardKeyHash` · `AnimationParameterHash`) |
 
 ## 만들지 않은 공용 형식
 

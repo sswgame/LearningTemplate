@@ -109,28 +109,17 @@ namespace sw
         static constexpr BlackboardValueKind kKind = BlackboardValueKind::Object;
     };
 
-    using BlackboardKeyHash = decltype( hashed_string::computeHash( {} ) ); ///< 이름 해시 형식(`hashed_string::hash_type` 은 비공개라 반환 형식으로 받는다)
-
     /**
      * @brief 형식이 붙은 블랙보드 키입니다. 쓰는 쪽이 `static constexpr BlackboardKey<float32> kHealth{ "Health" };` 로 한 번 선언하고 그 상수로만 읽고 쓴다.
-     * @details 언리얼 `FBlackboardKeySelector` 자리다. 실수로 둔 키를 위치로 읽는 호출은 컴파일되지 않는다.
-     *          해시를 컴파일 때 구해 두므로 찾을 때 이름을 intern 하지 않는다(`hashed_string::computeHash` 와 `getHash` 는 같은 값).
+     * @details 언리얼 `FBlackboardKeySelector` 자리다. 실수로 둔 키를 위치로 읽는 호출은 컴파일되지 않는다. 이름 · 해시는 `HashedNameLiteral` 이 든다.
      */
     template <typename T>
-    struct BlackboardKey
+    struct BlackboardKey : HashedNameLiteral
     {
         using ValueType                            = T;
         static constexpr BlackboardValueKind kKind = BlackboardValueTraits<T>::kKind;
 
-        const utf8*       _pName;
-        BlackboardKeyHash _hash;
-
-        template <size_t N>
-        constexpr BlackboardKey( const utf8 ( &name )[N] )
-            : _pName{ name }
-            , _hash{ hashed_string::computeHash( std::basic_string_view<utf8>{ name, N - 1 } ) }
-        {
-        }
+        using HashedNameLiteral::HashedNameLiteral;
     };
 
     /**
@@ -221,18 +210,18 @@ namespace sw
         struct Entry
         {
             hashed_string       _name{};
-            BlackboardKeyHash   _hash{ 0 };
+            NameHash            _hash{ 0 };
             BlackboardValueKind _kind{ BlackboardValueKind::None };
             BlackboardValue     _value{};
         };
 
-        void             declareKey( const hashed_string& name, BlackboardKeyHash hash, BlackboardValueKind kind );
-        optional<uint32> findIndex( BlackboardKeyHash hash ) const;
+        void             declareKey( const hashed_string& name, NameHash hash, BlackboardValueKind kind );
+        optional<uint32> findIndex( NameHash hash ) const;
         optional<uint32> findIndexByName( const hashed_string& name ) const;
         /** @brief 코드 키의 칸 번호입니다. 선언하지 않은 키면 오류 로그와 어설트이고 비어 있습니다(선언을 빠뜨린 코드다). */
-        optional<uint32>       requireIndex( BlackboardKeyHash hash, const utf8* pName ) const;
-        const BlackboardValue* findDeclared( BlackboardKeyHash hash, const utf8* pName ) const;
-        BlackboardValue*       acquireValue( BlackboardKeyHash hash, const utf8* pName );
+        optional<uint32>       requireIndex( NameHash hash, const utf8* pName ) const;
+        const BlackboardValue* findDeclared( NameHash hash, const utf8* pName ) const;
+        BlackboardValue*       acquireValue( NameHash hash, const utf8* pName );
         void                   clearAt( const optional<uint32>& index );
 
         static void    storeValue( BlackboardValue& value, float32 number ) { value._float = number; }

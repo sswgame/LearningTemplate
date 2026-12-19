@@ -178,27 +178,17 @@ namespace sw
         Trigger, ///< 켜 두면 그것을 조건으로 쓴 전이가 일어날 때 꺼진다
     };
 
-    using AnimationParameterHash = decltype( hashed_string::computeHash( {} ) ); ///< 이름 해시 형식(`hashed_string::hash_type` 은 비공개라 반환 형식으로 받는다)
-
     /**
      * @brief 형식이 붙은 파라미터 키입니다. 쓰는 쪽이 `static constexpr AnimationFloatParameter kMove{ "Move" };` 로 한 번 선언하고 그 상수로만 읽고 쓴다.
      * @details 유니티 `Animator.StringToHash` 로 미리 구해 둔 id, 언리얼 AnimInstance 변수 자리다. 종류가 형식이라 트리거를 실수 값으로 쓰는 호출은 컴파일되지 않는다.
-     *          해시는 컴파일 때 구한다(`hashed_string::computeHash` 와 `getHash` 는 같은 값).
+     *          이름 · 해시는 `HashedNameLiteral` 이 든다.
      */
     template <AnimationParameterKind TKind>
-    struct AnimationParameterKey
+    struct AnimationParameterKey : HashedNameLiteral
     {
         static constexpr AnimationParameterKind kKind = TKind;
 
-        const utf8*            _pName;
-        AnimationParameterHash _hash;
-
-        template <size_t N>
-        constexpr AnimationParameterKey( const utf8 ( &name )[N] )
-            : _pName{ name }
-            , _hash{ hashed_string::computeHash( std::basic_string_view<utf8>{ name, N - 1 } ) }
-        {
-        }
+        using HashedNameLiteral::HashedNameLiteral;
     };
     using AnimationFloatParameter   = AnimationParameterKey<AnimationParameterKind::Float>;
     using AnimationBoolParameter    = AnimationParameterKey<AnimationParameterKind::Bool>;
@@ -269,10 +259,10 @@ namespace sw
         const vector<AnimationParameterEntry>& getEntries() const { return _listEntry; }
 
     private:
-        optional<uint32>         findIndex( AnimationParameterHash hash, AnimationParameterKind kind ) const;
+        optional<uint32>         findIndex( NameHash hash, AnimationParameterKind kind ) const;
         AnimationParameterEntry* findEntryByName( const hashed_string& name );
-        void                     store( AnimationParameterHash hash, const utf8* pName, AnimationParameterKind kind, float32 value );
-        float32                  load( AnimationParameterHash hash, const utf8* pName, AnimationParameterKind kind ) const;
+        void                     store( NameHash hash, const utf8* pName, AnimationParameterKind kind, float32 value );
+        float32                  load( NameHash hash, const utf8* pName, AnimationParameterKind kind ) const;
 
     private:
         PROPERTY( RuntimeState )

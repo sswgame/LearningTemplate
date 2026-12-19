@@ -71,7 +71,7 @@ namespace sw
     {
     }
 
-    void Blackboard::declareKey( const hashed_string& name, BlackboardKeyHash hash, BlackboardValueKind kind )
+    void Blackboard::declareKey( const hashed_string& name, NameHash hash, BlackboardValueKind kind )
     {
         const optional<uint32> index = findIndex( hash );
         if ( index.has_value() )
@@ -99,12 +99,12 @@ namespace sw
         declareKey( name, name.getHash(), kind );
     }
 
-    optional<uint32> Blackboard::findIndex( BlackboardKeyHash hash ) const
+    optional<uint32> Blackboard::findIndex( NameHash hash ) const
     {
         return VectorUtil::findIndexBy<&Entry::_hash, uint32>( _listEntry, hash );
     }
 
-    optional<uint32> Blackboard::requireIndex( BlackboardKeyHash hash, const utf8* pName ) const
+    optional<uint32> Blackboard::requireIndex( NameHash hash, const utf8* pName ) const
     {
         const optional<uint32> index = findIndex( hash );
         if ( index.has_value() == false )
@@ -113,13 +113,13 @@ namespace sw
         return index;
     }
 
-    const BlackboardValue* Blackboard::findDeclared( BlackboardKeyHash hash, const utf8* pName ) const
+    const BlackboardValue* Blackboard::findDeclared( NameHash hash, const utf8* pName ) const
     {
         const optional<uint32> index = requireIndex( hash, pName );
         return index.has_value() ? &_listEntry[*index]._value : nullptr;
     }
 
-    BlackboardValue* Blackboard::acquireValue( BlackboardKeyHash hash, const utf8* pName )
+    BlackboardValue* Blackboard::acquireValue( NameHash hash, const utf8* pName )
     {
         const optional<uint32> index = requireIndex( hash, pName );
         if ( index.has_value() == false )
