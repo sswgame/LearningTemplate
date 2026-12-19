@@ -180,18 +180,4 @@ namespace sw
         hash        = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( BitUtil::floatToBits( _shrink ) ) );
         return static_cast<size_t>( hash );
     }
-
-    shared_ptr<FractureLeafShapeManager> FractureLeafShapeTableSubsystem::acquire( IPhysicsScene3D& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink,
-                                                                                   const hashed_string& material )
-    {
-        return _table.acquire( Key{ &scene, asset.get(), material, scale, shrink }, [&]( const Key& )
-        { return sw::make_shared<FractureLeafShapeManager>( scene, asset, scale, shrink, material ); } );
-    }
-
-    shared_ptr<FractureLeafShapeManager> FractureLeafShapeTableSubsystem::acquire( IPhysicsScene2D& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink,
-                                                                                   const hashed_string& material )
-    {
-        return _table.acquire( Key{ &scene, asset.get(), material, scale, shrink }, [&]( const Key& )
-        { return sw::make_shared<FractureLeafShapeManager>( scene, asset, scale, shrink, material ); } );
-    }
 } // namespace sw

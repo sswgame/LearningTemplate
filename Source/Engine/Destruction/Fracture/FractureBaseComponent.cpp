@@ -201,12 +201,63 @@ namespace sw
             static quaternion inverse( const quaternion& rotation ) { return rotation.inverse(); }
         };
 
-        /** @brief 3D(Jolt) 어댑터입니다. */
-        class FracturePhysics3D final : public IFracturePhysics
+        /** @brief 3D(Jolt) 자세 · 속도는 그대로 넘긴다. */
+        struct FracturePhysicsAxes3D
+        {
+            static float3     toVector( const float3& value ) { return value; }
+            static quaternion toRotation( const quaternion& rotation ) { return rotation; }
+            static float3     toAngular( const float3& value ) { return value; }
+            static float3     fromVector( const float3& value, float32 /*depth*/ ) { return value; }
+            static quaternion fromRotation( const quaternion& rotation ) { return rotation; }
+            static float3     fromAngular( const float3& value ) { return value; }
+
+            /** @brief 앵커 World 판정에 쓸 잎 껍질입니다(조금 줄여 맞닿은 면은 닿지 않게). */
+            static PhysicsShapeDesc3D makeQueryShape( const FractureAsset& asset, uint32 leaf, float32 scale )
+            {
+                PhysicsShapeDesc3D shape;
+                shape._type = PhysicsShapeType3D::ConvexHull;
+                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -0.01f, shape._listPoint );
+                return shape;
+            }
+        };
+
+        /** @brief 2D(Box2D)는 XY 평면과 Z 축 회전을 쓴다. 껍질은 XY 볼록 다각형(최대 8 점)이고, 깊이(Z)는 오브젝트의 값을 그대로 둔다. */
+        struct FracturePhysicsAxes2D
+        {
+            static float2     toVector( const float3& value ) { return float2{ value._x, value._y }; }
+            static float32    toRotation( const quaternion& rotation ) { return FractureComponentBaseInternal::getAngleZ( rotation ); }
+            static float32    toAngular( const float3& value ) { return value._z; }
+            static float3     fromVector( const float2& value, float32 depth ) { return float3{ value._x, value._y, depth }; }
+            static quaternion fromRotation( float32 angle ) { return FractureComponentBaseInternal::makeRotationZ( angle ); }
+            static float3     fromAngular( float32 value ) { return float3{ 0.0f, 0.0f, value }; }
+
+            static PhysicsShapeDesc2D makeQueryShape( const FractureAsset& asset, uint32 leaf, float32 scale )
+            {
+                vector<float3> listPoint;
+                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -0.01f, listPoint );
+                PhysicsShapeDesc2D shape;
+                shape._type = PhysicsShapeType2D::Polygon;
+                FractureLeafShapeManager::makeConvexPolygon( listPoint, FractureLeafShapeManager::kMaxPolygonPoint2D, shape._listPoint );
+                return shape;
+            }
+        };
+
+        /**
+         * @brief 조각 바디 어댑터입니다(@p TDimension 의 씬, @p TAxes 가 3D 자세 · 속도와 씬 값을 오간다). 3D · 2D 가 같은 몸통을 쓴다.
+         * @details 2D 의 깊이(Z)는 마지막으로 바디를 만든 자리의 것이다 — 자세를 읽을 때 되돌려 준다(3D 는 쓰지 않는다).
+         */
+        template <typename TDimension, typename TAxes>
+        class FracturePhysics final : public IFracturePhysics
         {
         public:
-            explicit FracturePhysics3D( IPhysicsScene3D& scene )
+            using Scene    = typename TDimension::Scene;
+            using Vector   = typename TDimension::Vector;
+            using Rotation = typename TDimension::Rotation;
+            using BodyDesc = PhysicsBodyDesc<TDimension>;
+
+            explicit FracturePhysics( Scene& scene )
                 : _scene{ scene }
+                , _depth{ 0.0f }
             {
             }
 
@@ -218,14 +269,15 @@ namespace sw
             void createStaticLeafBodies( vector_reference<const uint32> listLeaf, const float3& position, const quaternion& rotation, uint8 layer, uint64 userData,
                                          vector<PhysicsBodyHandle>& outListBody ) override
             {
-                vector<PhysicsBodyDesc3D> listDesc;
+                _depth = position._z;
+                vector<BodyDesc> listDesc;
                 listDesc.reserve( listLeaf.size() );
                 for ( const uint32 leaf : listLeaf )
                 {
-                    PhysicsBodyDesc3D desc;
+                    BodyDesc desc;
                     desc._sharedShape = _leafShapes->getOrCreateShape( leaf );
-                    desc._position    = position;
-                    desc._rotation    = rotation;
+                    desc._position    = TAxes::toVector( position );
+                    desc._rotation    = TAxes::toRotation( rotation );
                     desc._type        = PhysicsBodyType::Static;
                     desc._layer       = layer;
                     desc._userData    = userData;
@@ -238,7 +290,8 @@ namespace sw
             PhysicsBodyHandle createGroupBody( vector_reference<const uint32> listLeaf, const float3& position, const quaternion& rotation, float32 mass,
                                                const float3& linearVelocity, const float3& angularVelocity, uint8 layer, uint64 userData, PhysicsShapeHandle& outShape ) override
             {
-                PhysicsBodyDesc3D desc;
+                _depth = position._z;
+                BodyDesc desc;
                 outShape = PhysicsShapeHandle{};
                 if ( listLeaf.size() == 1 )
                 {
@@ -256,10 +309,10 @@ namespace sw
                     outShape          = _scene.createCompoundShape( listChild );
                     desc._sharedShape = outShape;
                 }
-                desc._position        = position;
-                desc._rotation        = rotation;
-                desc._linearVelocity  = linearVelocity;
-                desc._angularVelocity = angularVelocity;
+                desc._position        = TAxes::toVector( position );
+                desc._rotation        = TAxes::toRotation( rotation );
+                desc._linearVelocity  = TAxes::toVector( linearVelocity );
+                desc._angularVelocity = TAxes::toAngular( angularVelocity );
                 desc._mass            = mass;
                 desc._layer           = layer;
                 desc._userData        = userData;
@@ -273,136 +326,26 @@ namespace sw
 
             [[nodiscard]] bool readPose( PhysicsBodyHandle body, float3& outPosition, quaternion& outRotation ) const override
             {
-                return _scene.getBodyTransform( body, outPosition, outRotation );
-            }
-
-            void readVelocity( PhysicsBodyHandle body, float3& outLinear, float3& outAngular ) const override
-            {
-                outLinear  = _scene.getLinearVelocity( body );
-                outAngular = _scene.getAngularVelocity( body );
-            }
-
-            bool isSleeping( PhysicsBodyHandle body ) const override { return _scene.isBodySleeping( body ); }
-            void addImpulseAtPoint( PhysicsBodyHandle body, const float3& impulse, const float3& point ) override { _scene.addImpulseAtPoint( body, impulse, point ); }
-            void setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) override { _scene.setBodyEnabled( body, bEnabled ); }
-            void setBodyKinematic( PhysicsBodyHandle body ) override { _scene.setBodyType( body, PhysicsBodyType::Kinematic ); }
-
-            void moveKinematic( PhysicsBodyHandle body, const float3& position, const quaternion& rotation, float32 deltaTime ) override
-            {
-                _scene.moveKinematic( body, position, rotation, deltaTime );
-            }
-
-            bool overlapsStaticWorld( const FractureAsset& asset, uint32 leaf, float32 scale, const float3& position, const quaternion& rotation,
-                                      uint64 ignoreUserData ) const override
-            {
-                PhysicsShapeDesc3D shape;
-                shape._type = PhysicsShapeType3D::ConvexHull;
-                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -0.01f, shape._listPoint );
-                vector<PhysicsBodyHandle> listBody;
-                (void)_scene.overlapShape( shape, position, rotation, PhysicsQueryFilter{}, listBody );
-                return VectorUtil::containsIf( listBody, [&]( const PhysicsBodyHandle& body )
-                { return _scene.getBodyType( body ) == PhysicsBodyType::Static && _scene.getBodyUserData( body ) != ignoreUserData; } );
-            }
-
-        private:
-            IPhysicsScene3D& _scene;
-        };
-
-        /** @brief 2D(Box2D) 어댑터입니다. 껍질은 XY 볼록 다각형(최대 8 점)이고, 깊이(Z)는 오브젝트의 값을 그대로 씁니다. */
-        class FracturePhysics2D final : public IFracturePhysics
-        {
-        public:
-            explicit FracturePhysics2D( IPhysicsScene2D& scene )
-                : _scene{ scene }
-                , _depth{ 0.0f }
-            {
-            }
-
-            void acquireLeafShapes( FractureLeafShapeTableSubsystem& table, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink, const hashed_string& material ) override
-            {
-                _leafShapes = table.acquire( _scene, asset, scale, shrink, material );
-            }
-
-            void createStaticLeafBodies( vector_reference<const uint32> listLeaf, const float3& position, const quaternion& rotation, uint8 layer, uint64 userData,
-                                         vector<PhysicsBodyHandle>& outListBody ) override
-            {
-                _depth = position._z;
-                vector<PhysicsBodyDesc2D> listDesc;
-                listDesc.reserve( listLeaf.size() );
-                for ( const uint32 leaf : listLeaf )
-                {
-                    PhysicsBodyDesc2D desc;
-                    desc._sharedShape = _leafShapes->getOrCreateShape( leaf );
-                    desc._position    = float2{ position._x, position._y };
-                    desc._rotation    = FractureComponentBaseInternal::getAngleZ( rotation );
-                    desc._type        = PhysicsBodyType::Static;
-                    desc._layer       = layer;
-                    desc._userData    = userData;
-                    desc._material    = _leafShapes->getMaterial();
-                    listDesc.push_back( desc );
-                }
-                _scene.createBodies( listDesc, outListBody );
-            }
-
-            PhysicsBodyHandle createGroupBody( vector_reference<const uint32> listLeaf, const float3& position, const quaternion& rotation, float32 mass,
-                                               const float3& linearVelocity, const float3& angularVelocity, uint8 layer, uint64 userData, PhysicsShapeHandle& outShape ) override
-            {
-                _depth = position._z;
-                PhysicsBodyDesc2D desc;
-                outShape = PhysicsShapeHandle{};
-                if ( listLeaf.size() == 1 )
-                {
-                    desc._sharedShape = _leafShapes->getOrCreateShape( listLeaf[0] );
-                }
-                else
-                {
-                    vector<PhysicsShapeHandle> listChild;
-                    listChild.reserve( listLeaf.size() );
-                    for ( const uint32 leaf : listLeaf )
-                    {
-                        listChild.push_back( _leafShapes->getOrCreateShape( leaf ) );
-                    }
-                    outShape          = _scene.createCompoundShape( listChild );
-                    desc._sharedShape = outShape;
-                }
-                desc._position        = float2{ position._x, position._y };
-                desc._rotation        = FractureComponentBaseInternal::getAngleZ( rotation );
-                desc._linearVelocity  = float2{ linearVelocity._x, linearVelocity._y };
-                desc._angularVelocity = angularVelocity._z;
-                desc._mass            = mass;
-                desc._layer           = layer;
-                desc._userData        = userData;
-                desc._material        = _leafShapes->getMaterial();
-                desc._type            = PhysicsBodyType::Dynamic;
-                return _scene.createBody( desc );
-            }
-
-            void destroyBodies( vector_reference<const PhysicsBodyHandle> listBody ) override { _scene.destroyBodies( listBody ); }
-            void destroyShape( PhysicsShapeHandle shape ) override { _scene.destroyShape( shape ); }
-
-            [[nodiscard]] bool readPose( PhysicsBodyHandle body, float3& outPosition, quaternion& outRotation ) const override
-            {
-                float2  position{};
-                float32 angle = 0.0f;
-                if ( _scene.getBodyTransform( body, position, angle ) == false )
+                Vector   position{};
+                Rotation rotation{};
+                if ( _scene.getBodyTransform( body, position, rotation ) == false )
                     return false;
-                outPosition = float3{ position._x, position._y, _depth };
-                outRotation = FractureComponentBaseInternal::makeRotationZ( angle );
+                outPosition = TAxes::fromVector( position, _depth );
+                outRotation = TAxes::fromRotation( rotation );
                 return true;
             }
 
             void readVelocity( PhysicsBodyHandle body, float3& outLinear, float3& outAngular ) const override
             {
-                const float2 linear = _scene.getLinearVelocity( body );
-                outLinear           = float3{ linear._x, linear._y, 0.0f };
-                outAngular          = float3{ 0.0f, 0.0f, _scene.getAngularVelocity( body ) };
+                outLinear  = TAxes::fromVector( _scene.getLinearVelocity( body ), 0.0f );
+                outAngular = TAxes::fromAngular( _scene.getAngularVelocity( body ) );
             }
 
             bool isSleeping( PhysicsBodyHandle body ) const override { return _scene.isBodySleeping( body ); }
 
             void addImpulseAtPoint( PhysicsBodyHandle body, const float3& impulse, const float3& point ) override
             {
-                _scene.addImpulseAtPoint( body, float2{ impulse._x, impulse._y }, float2{ point._x, point._y } );
+                _scene.addImpulseAtPoint( body, TAxes::toVector( impulse ), TAxes::toVector( point ) );
             }
 
             void setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) override { _scene.setBodyEnabled( body, bEnabled ); }
@@ -410,27 +353,26 @@ namespace sw
 
             void moveKinematic( PhysicsBodyHandle body, const float3& position, const quaternion& rotation, float32 deltaTime ) override
             {
-                _scene.moveKinematic( body, float2{ position._x, position._y }, FractureComponentBaseInternal::getAngleZ( rotation ), deltaTime );
+                _scene.moveKinematic( body, TAxes::toVector( position ), TAxes::toRotation( rotation ), deltaTime );
             }
 
             bool overlapsStaticWorld( const FractureAsset& asset, uint32 leaf, float32 scale, const float3& position, const quaternion& rotation,
                                       uint64 ignoreUserData ) const override
             {
-                vector<float3> listPoint;
-                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -0.01f, listPoint );
-                PhysicsShapeDesc2D shape;
-                shape._type = PhysicsShapeType2D::Polygon;
-                FractureLeafShapeManager::makeConvexPolygon( listPoint, FractureLeafShapeManager::kMaxPolygonPoint2D, shape._listPoint );
+                const auto                shape = TAxes::makeQueryShape( asset, leaf, scale );
                 vector<PhysicsBodyHandle> listBody;
-                (void)_scene.overlapShape( shape, float2{ position._x, position._y }, FractureComponentBaseInternal::getAngleZ( rotation ), PhysicsQueryFilter{}, listBody );
+                (void)_scene.overlapShape( shape, TAxes::toVector( position ), TAxes::toRotation( rotation ), PhysicsQueryFilter{}, listBody );
                 return VectorUtil::containsIf( listBody, [&]( const PhysicsBodyHandle& body )
                 { return _scene.getBodyType( body ) == PhysicsBodyType::Static && _scene.getBodyUserData( body ) != ignoreUserData; } );
             }
 
         private:
-            IPhysicsScene2D& _scene;
-            float32          _depth;
+            Scene&  _scene;
+            float32 _depth; ///< 2D 바디의 깊이(Z) — 3D 는 쓰지 않는다
         };
+
+        using FracturePhysics3D = FracturePhysics<PhysicsDimension3D, FracturePhysicsAxes3D>;
+        using FracturePhysics2D = FracturePhysics<PhysicsDimension2D, FracturePhysicsAxes2D>;
     } // namespace
 } // namespace sw
 
