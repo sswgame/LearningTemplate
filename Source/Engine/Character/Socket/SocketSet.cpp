@@ -314,28 +314,12 @@ namespace sw
 
     void SocketSet::addSocket( const SocketDef& socket )
     {
-        for ( SocketDef& existing : _listSocket )
-        {
-            if ( existing._name == socket._name )
-            {
-                existing = socket;
-                return;
-            }
-        }
-        _listSocket.push_back( socket );
+        VectorUtil::upsertBy<&SocketDef::_name>( _listSocket, socket );
     }
 
     void SocketSet::addVirtualBone( const VirtualBoneDef& virtualBone )
     {
-        for ( VirtualBoneDef& existing : _listVirtualBone )
-        {
-            if ( existing._name == virtualBone._name )
-            {
-                existing = virtualBone;
-                return;
-            }
-        }
-        _listVirtualBone.push_back( virtualBone );
+        VectorUtil::upsertBy<&VirtualBoneDef::_name>( _listVirtualBone, virtualBone );
     }
 
     const SocketDef* SocketSet::findSocket( const hashed_string& name ) const

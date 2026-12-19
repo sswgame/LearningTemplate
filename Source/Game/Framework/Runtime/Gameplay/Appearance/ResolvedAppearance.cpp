@@ -150,15 +150,12 @@ namespace sw
 
             static void setMorph( ResolvedAppearance& out, const hashed_string& owner, const hashed_string& name, float32 weight )
             {
-                for ( ResolvedMorph& morph : out._listMorph )
-                {
-                    if ( morph._owner == owner && morph._name == name )
-                    {
-                        morph._weight = weight;
-                        return;
-                    }
-                }
-                out._listMorph.push_back( ResolvedMorph{ owner, name, weight } );
+                ResolvedMorph* pMorph = VectorUtil::findIf( out._listMorph, [&owner, &name]( const ResolvedMorph& morph )
+                { return morph._owner == owner && morph._name == name; } );
+                if ( pMorph == nullptr )
+                    out._listMorph.push_back( ResolvedMorph{ owner, name, weight } );
+                else
+                    pMorph->_weight = weight;
             }
 
             static void addMaterialValue( ResolvedAppearance& out, const hashed_string& owner, const hashed_string& part, const hashed_string& section, const hashed_string& name, const float4& value,
@@ -1020,17 +1017,7 @@ namespace sw
                     AppearanceSocketOverride socketOverride;
                     socketOverride._name      = action._name;
                     socketOverride._placement = action._placement;
-                    bool bReplaced            = false;
-                    for ( AppearanceSocketOverride& existing : out._listSocketOverride )
-                    {
-                        if ( existing._name == socketOverride._name )
-                        {
-                            existing  = socketOverride;
-                            bReplaced = true;
-                        }
-                    }
-                    if ( bReplaced == false )
-                        out._listSocketOverride.push_back( socketOverride );
+                    VectorUtil::upsertBy<&AppearanceSocketOverride::_name>( out._listSocketOverride, socketOverride );
                     addTrace( out, AppearanceTraceStep::Rule, decision._pRule->_id, "socket '%#' overridden", action._name.c_str() );
                 }
             }

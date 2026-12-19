@@ -182,28 +182,12 @@ namespace sw
 
     void FitTables::addLayer( const FitLayerDef& layer )
     {
-        for ( FitLayerDef& existing : _listLayer )
-        {
-            if ( existing._name == layer._name )
-            {
-                existing = layer;
-                return;
-            }
-        }
-        _listLayer.push_back( layer );
+        VectorUtil::upsertBy<&FitLayerDef::_name>( _listLayer, layer );
     }
 
     void FitTables::addRegion( const BodyRegionDef& region )
     {
-        for ( BodyRegionDef& existing : _listRegion )
-        {
-            if ( existing._name == region._name )
-            {
-                existing = region;
-                return;
-            }
-        }
-        _listRegion.push_back( region );
+        VectorUtil::upsertBy<&BodyRegionDef::_name>( _listRegion, region );
     }
 
     void FitTables::addInteraction( const FitInteractionDef& interaction )

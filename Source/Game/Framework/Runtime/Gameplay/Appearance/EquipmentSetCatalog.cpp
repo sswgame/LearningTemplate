@@ -156,18 +156,15 @@ namespace sw
         outListPiece = def._listPiece;
         if ( bodyType.empty() )
             return;
-        for ( const EquipmentSetVariantDef& variant : def._listVariant )
+        // 체형마다 변형은 하나, 변형 조각의 슬롯은 세트 조각에 있다(둘 다 로드가 본다).
+        const EquipmentSetVariantDef* pVariant = VectorUtil::findBy<&EquipmentSetVariantDef::_bodyType>( def._listVariant, bodyType );
+        if ( pVariant == nullptr )
+            return;
+        for ( const EquipmentSetPieceDef& replacement : pVariant->_listPiece )
         {
-            if ( variant._bodyType != bodyType )
-                continue;
-            for ( const EquipmentSetPieceDef& replacement : variant._listPiece )
-            {
-                for ( EquipmentSetPieceDef& piece : outListPiece )
-                {
-                    if ( piece._slot == replacement._slot )
-                        piece._listItem = replacement._listItem;
-                }
-            }
+            EquipmentSetPieceDef* pPiece = VectorUtil::findBy<&EquipmentSetPieceDef::_slot>( outListPiece, replacement._slot );
+            if ( pPiece != nullptr )
+                pPiece->_listItem = replacement._listItem;
         }
     }
 
@@ -176,14 +173,11 @@ namespace sw
         const EquipmentSetDef* pDef = findSet( setID );
         if ( pDef == nullptr )
             return EquipmentSetProgress{};
-        return computeProgressWith( *pDef, bodyType, [&]( const hashed_string& slot )
+        return computeProgressWith( *pDef, bodyType, [&listSlot]( const hashed_string& slot )
         {
-            for ( const EquipmentSlot& equipSlot : listSlot )
-            {
-                if ( equipSlot._name == slot )
-                    return equipSlot._item.isEmpty() || equipSlot._bSuppressed == SW_TRUE ? hashed_string{} : equipSlot._item._itemID;
-            }
-            return hashed_string{};
+            const EquipmentSlot* pSlot = VectorUtil::findBy<&EquipmentSlot::_name>( listSlot, slot );
+            const bool           bWorn = pSlot != nullptr && pSlot->_item.isEmpty() == false && pSlot->_bSuppressed == SW_FALSE;
+            return bWorn ? pSlot->_item._itemID : hashed_string{};
         } );
     }
 

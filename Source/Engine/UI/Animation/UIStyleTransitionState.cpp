@@ -135,15 +135,7 @@ namespace sw
             {
                 UIStyleTransition::Entry entry = source;
                 entry._field                   = field;
-                for ( UIStyleTransition::Entry& existing : inoutTransition._listEntry )
-                {
-                    if ( existing._field == field )
-                    {
-                        existing = entry;
-                        return;
-                    }
-                }
-                inoutTransition._listEntry.push_back( entry );
+                VectorUtil::upsertBy<&UIStyleTransition::Entry::_field>( inoutTransition._listEntry, entry );
             }
 
             /** @brief 필드 @p field 의 진행 중인 채널이 있으면 그 지금 값을 @p outFrom 에 담고 채널을 뺍니다(새 채널이 그 값에서 이어 간다). */

@@ -201,6 +201,24 @@ SW_TEST_CASE( VectorUtilTest, RemoveAtAndExtractByKeepOrder )
 }
 
 /**
+ * @brief [VectorUtilTest] upsertBy 는 키가 같은 원소를 제자리에서 바꾸고, 없으면 끝에 덧붙인다(덮어쓰기 병합)
+ */
+SW_TEST_CASE( VectorUtilTest, UpsertByReplacesInPlaceOrAppends )
+{
+    sw::vector<KeyedItem> listItem{
+        {1, 0, 0},
+        {2, 0, 1}
+    };
+    SW_EXPECT_EQUAL( 5, ( sw::VectorUtil::upsertBy<&KeyedItem::_id>( listItem, KeyedItem{ 1, 0, 5 } )._order ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listItem.size() );
+    SW_EXPECT_EQUAL( 5, listItem[0]._order );
+    (void)sw::VectorUtil::upsertBy<&KeyedItem::_id>( listItem, KeyedItem{ 3, 0, 7 } );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listItem.size() );
+    SW_EXPECT_EQUAL( 3, listItem[2]._id );
+    SW_EXPECT_EQUAL( 1, listItem[1]._order );
+}
+
+/**
  * @brief [VectorUtilTest] 찾기 · allOf 는 C 배열도 받는다(`std::size` · `std::begin` 으로 돈다)
  */
 SW_TEST_CASE( VectorUtilTest, SearchesAcceptCArrays )

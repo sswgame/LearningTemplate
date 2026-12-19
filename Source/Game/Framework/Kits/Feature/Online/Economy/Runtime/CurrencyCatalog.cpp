@@ -39,15 +39,7 @@ namespace sw
 
     void CurrencyCatalog::addCurrency( const CurrencyDef& def )
     {
-        for ( CurrencyDef& existing : _listCurrency )
-        {
-            if ( existing._id == def._id )
-            {
-                existing = def;
-                return;
-            }
-        }
-        _listCurrency.push_back( def );
+        VectorUtil::upsertBy<&CurrencyDef::_id>( _listCurrency, def );
     }
 
     const CurrencyDef* CurrencyCatalog::findCurrency( string_view id ) const
