@@ -32,16 +32,22 @@ namespace sw
             /** @brief 덮어쓰기 글 · 보고 줄의 실수 반올림 단위(0.01)의 역수입니다. */
             static constexpr float64 kHundredths = 100.0;
 
-            /** @brief ` key=value` 를 덧붙입니다. 실수는 0.01 단위로 반올림해 가장 짧게 쓴다(초 → ms 처럼 단위를 바꾼 값의 끝자리 오차를 지운다). */
-            static void appendValue( string& inoutText, string_view key, float64 value )
+            /** @brief 실수를 0.01 단위로 반올림해 가장 짧게 덧붙입니다(초 → ms 처럼 단위를 바꾼 값의 끝자리 오차를 지운다). */
+            static void appendRounded( string& inoutText, float64 value )
             {
                 utf8 arrBuffer[constant::buffer::kMax32];
                 (void)StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, static_cast<float32>( MathUtil::round( value * kHundredths ) / kHundredths ) );
+                inoutText += arrBuffer;
+            }
+
+            /** @brief 덮어쓰기 글에 `key=value` 를 덧붙입니다(앞에 칸이 있으면 공백으로 가른다). */
+            static void appendValue( string& inoutText, string_view key, float64 value )
+            {
                 if ( inoutText.empty() == false )
                     inoutText += ' ';
                 inoutText += key;
                 inoutText += '=';
-                inoutText += arrBuffer;
+                appendRounded( inoutText, value );
             }
 
             /**
@@ -91,38 +97,20 @@ namespace sw
                 return true;
             }
 
-            /**
-             * @struct ReportField
-             * @brief 보고 줄의 칸 하나 — 키와 그 칸을 쓰는 함수 · 읽는 함수입니다. `NetEmulationReport::makeLine` 과 `tryParseLine` 이 이 표 하나를 돈다.
-             */
-            struct ReportField
-            {
-                string_view _key;
-                void ( *_pAppend )( string& inoutText, string_view key, const NetEmulationReport& report );
-                bool ( *_pParse )( string_view text, NetEmulationReport& outReport );
-            };
+            using ReportField = DebugReplyLine::Field<NetEmulationReport>;
 
-            static void appendReportValue( string& inoutText, string_view key, int32 value ) { appendInteger( inoutText, key, value ); }
-            static void appendReportValue( string& inoutText, string_view key, uint64 value ) { appendInteger( inoutText, key, value ); }
-            static void appendReportValue( string& inoutText, string_view key, float32 value ) { appendValue( inoutText, key, static_cast<float64>( value ) ); }
-
-            template <typename TInteger>
-            static void appendInteger( string& inoutText, string_view key, TInteger value )
-            {
-                inoutText += ' ';
-                inoutText += key;
-                inoutText += '=';
-                StringUtil::appendNumber( inoutText, value );
-            }
+            static void appendReportValue( string& inoutText, int32 value ) { StringUtil::appendNumber( inoutText, value ); }
+            static void appendReportValue( string& inoutText, uint64 value ) { StringUtil::appendNumber( inoutText, value ); }
+            static void appendReportValue( string& inoutText, float32 value ) { appendRounded( inoutText, static_cast<float64>( value ) ); }
 
             [[nodiscard]] static bool parseReportValue( string_view text, int32& outValue ) { return StringUtil::parseInt( text, outValue ); }
             [[nodiscard]] static bool parseReportValue( string_view text, uint64& outValue ) { return StringUtil::parseUint64( text, outValue ); }
             [[nodiscard]] static bool parseReportValue( string_view text, float32& outValue ) { return StringUtil::parseFloat( text, outValue ); }
 
             template <auto TMember>
-            static void appendReportMember( string& inoutText, string_view key, const NetEmulationReport& report )
+            static void appendReportMember( string& inoutText, const NetEmulationReport& report )
             {
-                appendReportValue( inoutText, key, report.*TMember );
+                appendReportValue( inoutText, report.*TMember );
             }
             template <auto TMember>
             [[nodiscard]] static bool parseReportMember( string_view text, NetEmulationReport& outReport )
@@ -131,7 +119,6 @@ namespace sw
             }
 
             static const ConditionField* findConditionField( string_view key );
-            static const ReportField*    findReportField( string_view key );
         };
 
         /** @brief 덮어쓰기 글의 칸 표입니다. `makeOverrideText` 가 이 차례로 쓴다. */
@@ -157,11 +144,6 @@ namespace sw
         const NetEmulationInternal::ConditionField* NetEmulationInternal::findConditionField( string_view key )
         {
             return VectorUtil::findBy<&ConditionField::_key>( kArrConditionField, key );
-        }
-
-        const NetEmulationInternal::ReportField* NetEmulationInternal::findReportField( string_view key )
-        {
-            return VectorUtil::findBy<&ReportField::_key>( kArrReportField, key );
         }
     } // namespace
 } // namespace sw
@@ -228,34 +210,13 @@ namespace sw
     string NetEmulationReport::makeLine() const
     {
         string text{ kLinePrefix };
-        for ( const NetEmulationInternal::ReportField& field : kArrReportField )
-        {
-            field._pAppend( text, field._key, *this );
-        }
+        DebugReplyLine::appendKeyValues( text, kArrReportField, *this );
         return DebugReplyLine::makeFixed( std::move( text ) );
     }
 
     bool NetEmulationReport::tryParseLine( string_view line, NetEmulationReport& outReport )
     {
-        const size_t prefixAt = line.find( kLinePrefix );
-        if ( prefixAt == string_view::npos )
-            return false;
-        NetEmulationReport parsed;
-        bool               bOk = true;
-        StringUtil::forEachToken( line.substr( prefixAt + string_view( kLinePrefix ).size() ), " \t", [&parsed, &bOk]( string_view token ) -> bool
-        {
-            string_view key;
-            string_view value;
-            if ( StringUtil::trySplitKeyValue( token, key, value ) == false )
-                return true; // 머리 뒤의 다른 글(로그 꼬리)은 건너뛴다
-            // 모르는 키는 다른 형식의 줄이다 — 건너뛰지 않고 거절한다
-            const NetEmulationInternal::ReportField* pField = NetEmulationInternal::findReportField( key );
-            bOk                                             = pField != nullptr && pField->_pParse( value, parsed );
-            return bOk;
-        } );
-        if ( bOk )
-            outReport = parsed;
-        return bOk;
+        return DebugReplyLine::tryParseKeyValues( line, kLinePrefix, kArrReportField, outReport );
     }
 
     NetEmulationTransport::NetEmulationTransport( INetTransport* pInner, uint32 seed )

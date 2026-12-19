@@ -23,16 +23,7 @@ namespace sw
             /** @brief 잘림 표시 칸의 키입니다(`DebugReplyLine::kTruncatedMarker` 의 ` ` · `=` 사이). 쓰기는 `DebugReplyLine::makeCapped` 가 한다. */
             static constexpr string_view kTruncatedKey = string_view( DebugReplyLine::kTruncatedMarker ).substr( 1, string_view( DebugReplyLine::kTruncatedMarker ).size() - 2 );
 
-            /**
-             * @struct Field
-             * @brief 줄의 칸 하나 — 키와 그 칸의 값을 쓰는 함수 · 읽는 함수입니다. `makeLine` 과 `tryParseLine` 이 이 표 하나를 돈다(두 쪽이 키 글을 따로 적지 않는다).
-             */
-            struct Field
-            {
-                string_view _key;
-                void ( *_pAppend )( string& inoutText, const NetStatsReport& report ); ///< nullptr 이면 다른 곳이 쓰는 칸이다(복제 셈 · 잘림 표시)
-                bool ( *_pParse )( string_view text, NetStatsReport& outReport );
-            };
+            using Field = DebugReplyLine::Field<NetStatsReport>;
 
             static void appendValue( string& inoutText, int32 value ) { StringUtil::appendNumber( inoutText, value ); }
             static void appendValue( string& inoutText, uint64 value ) { StringUtil::appendNumber( inoutText, value ); }
@@ -69,9 +60,6 @@ namespace sw
             {
                 return parseValue( text, outReport.*TMember );
             }
-
-            /** @brief 표에서 키가 @p key 인 칸입니다. 없으면 nullptr 입니다. */
-            static const Field* findField( string_view key );
 
             static bool isLargerKind( const NetStatsKindEntry& left, const NetStatsKindEntry& right )
             {
@@ -199,11 +187,6 @@ namespace sw
             { NetStatsReportInternal::kReplicasKey,                                                                         nullptr,       &NetStatsReportInternal::parseMember<&NetStatsReport::_listReplicaEntry>},
             {NetStatsReportInternal::kTruncatedKey,                                                                         nullptr,     &NetStatsReportInternal::parseMember<&NetStatsReport::_truncatedLineBytes>},
         };
-
-        const NetStatsReportInternal::Field* NetStatsReportInternal::findField( string_view key )
-        {
-            return VectorUtil::findBy<&Field::_key>( kArrStatsField, key );
-        }
     } // namespace
 } // namespace sw
 
@@ -231,15 +214,7 @@ namespace sw
     string NetStatsReport::makeLine() const
     {
         string text{ kLinePrefix };
-        for ( const NetStatsReportInternal::Field& field : kArrStatsField )
-        {
-            if ( field._pAppend == nullptr )
-                continue;
-            text += ' ';
-            text += field._key;
-            text += '=';
-            field._pAppend( text, *this );
-        }
+        DebugReplyLine::appendKeyValues( text, kArrStatsField, *this );
         // 종류 칸은 각 `kMaxKindEntry` 개라 머리는 상한에 한참 못 미친다. 길이가 열린 칸은 복제 셈(이름 길이 제한 없음)뿐이라 거기서만 줄인다.
         return DebugReplyLine::makeCapped( std::move( text ), [this]( string& inoutText, size_t maxBytes )
         {
@@ -249,24 +224,6 @@ namespace sw
 
     bool NetStatsReport::tryParseLine( string_view line, NetStatsReport& outReport )
     {
-        const size_t prefixAt = line.find( kLinePrefix );
-        if ( prefixAt == string_view::npos )
-            return false;
-        NetStatsReport parsed;
-        bool           bValid = true;
-        StringUtil::forEachToken( line.substr( prefixAt + string_view( kLinePrefix ).size() ), " \t", [&parsed, &bValid]( string_view token ) -> bool
-        {
-            string_view key;
-            string_view value;
-            if ( StringUtil::trySplitKeyValue( token, key, value ) == false )
-                return true; // 머리 뒤의 다른 글(로그 꼬리)은 건너뛴다
-            // 모르는 키는 다른 형식의 줄이다 — 건너뛰지 않고 거절한다
-            const NetStatsReportInternal::Field* pField = NetStatsReportInternal::findField( key );
-            bValid                                      = pField != nullptr && pField->_pParse( value, parsed );
-            return bValid;
-        } );
-        if ( bValid )
-            outReport = std::move( parsed );
-        return bValid;
+        return DebugReplyLine::tryParseKeyValues( line, kLinePrefix, kArrStatsField, outReport );
     }
 } // namespace sw

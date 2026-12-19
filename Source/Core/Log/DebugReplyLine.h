@@ -1,6 +1,6 @@
 /**
  * @file DebugReplyLine.h
- * @brief 서버 디버깅의 "한 줄 답"(개발 명령이 로그 한 줄로 내는 보고)의 길이 상한과, 그 상한을 강제하는 줄 만들기입니다.
+ * @brief 서버 디버깅의 "한 줄 답"(개발 명령이 로그 한 줄로 내는 보고)의 길이 상한과, 그 상한을 강제하는 줄 만들기 · `key=value` 칸 표 쓰기와 읽기입니다.
  * @details 한 줄 답은 자식 프로세스의 로그 한 줄로 나가 부모의 파이프 읽기를 거친다. 그 길이 상한이 이 파일의 `kMaxBytes` 하나다 —
  *          줄을 쓰는 곳(`SceneObjectHash` · `StateHashHistorySubsystem` · `NetStatsReport` · `NetEmulationReport`)과 읽는 곳, 에디터의 질의 한도가 모두 이 상수를 본다.
  *          길이가 열린 줄은 `makeCapped` 로, 길이가 정해진 줄은 `makeFixed` 로 만든다 — 개별 보고가 상한을 따로 지키지 않는다.
@@ -80,6 +80,68 @@ namespace sw
         [[nodiscard]] static string makeFixed( string text )
         {
             return makeCapped( std::move( text ), []( string&, size_t ) {} );
+        }
+
+        /**
+         * @brief `key=value` 답 줄의 칸 하나입니다. 보고 형식이 칸 표 하나를 두고 쓰기(`appendKeyValues`)와 읽기(`tryParseKeyValues`)가 같은 표를 돈다(두 쪽이 키 글을 따로 적지 않는다).
+         * @tparam TReport 줄 하나에 담기는 보고 형식
+         */
+        template <typename TReport>
+        struct Field
+        {
+            string_view _key;
+            void ( *_pAppend )( string& inoutText, const TReport& report ); ///< `=` 뒤의 값을 쓴다. nullptr 이면 다른 곳이 쓰는 칸이다(꼬리 · 잘림 표시)
+            bool ( *_pParse )( string_view text, TReport& outReport );
+        };
+
+        /** @brief @p arrField 차례로 ` key=value` 를 붙입니다(`_pAppend` 가 없는 칸은 건너뛴다). */
+        template <typename TReport, size_t N>
+        static void appendKeyValues( string& inoutText, const Field<TReport> ( &arrField )[N], const TReport& report )
+        {
+            for ( const Field<TReport>& field : arrField )
+            {
+                if ( field._pAppend == nullptr )
+                    continue;
+                inoutText += ' ';
+                inoutText += field._key;
+                inoutText += '=';
+                field._pAppend( inoutText, report );
+            }
+        }
+
+        /**
+         * @brief @p line 에서 @p prefix 를 찾아 뒤의 ` key=value` 를 @p arrField 로 읽습니다.
+         * @details `=` 없는 토큰(로그 꼬리)은 건너뛰고, 모르는 키나 읽지 못한 값은 다른 형식의 줄이라 거절한다. 머리가 없거나 거절이면 false 이고 @p outReport 를 바꾸지 않는다.
+         */
+        template <typename TReport, size_t N>
+        [[nodiscard]] static bool tryParseKeyValues( string_view line, string_view prefix, const Field<TReport> ( &arrField )[N], TReport& outReport )
+        {
+            const size_t prefixAt = line.find( prefix );
+            if ( prefixAt == string_view::npos )
+                return false;
+            TReport parsed{};
+            bool    bValid = true;
+            StringUtil::forEachToken( line.substr( prefixAt + prefix.size() ), " \t", [&arrField, &parsed, &bValid]( string_view token ) -> bool
+            {
+                string_view key;
+                string_view value;
+                if ( StringUtil::trySplitKeyValue( token, key, value ) == false )
+                    return true;
+                const Field<TReport>* pField = nullptr;
+                for ( const Field<TReport>& field : arrField )
+                {
+                    if ( field._key == key )
+                    {
+                        pField = &field;
+                        break;
+                    }
+                }
+                bValid = pField != nullptr && pField->_pParse( value, parsed );
+                return bValid;
+            } );
+            if ( bValid )
+                outReport = std::move( parsed );
+            return bValid;
         }
     };
 } // namespace sw
