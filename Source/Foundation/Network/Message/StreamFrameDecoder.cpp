@@ -2,10 +2,18 @@
 
 #include "Foundation/Network/Message/StreamFrameDecoder.h"
 
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
 namespace sw
 {
+    void StreamFrameView::writeHeader( uint8 ( &arrOutHeader )[kHeaderSize], StreamFrameKind kind, uint8 flags, int32 bodySize )
+    {
+        ByteOrderCodec::writeUint32( arrOutHeader, static_cast<uint32>( bodySize ) + 2 );
+        arrOutHeader[sizeof( uint32 )]     = static_cast<uint8>( kind );
+        arrOutHeader[sizeof( uint32 ) + 1] = flags;
+    }
+
     StreamFrameDecoder::StreamFrameDecoder( int32 maxBodySize )
         : _bytes{}
         , _maxBodySize{ maxBodySize }

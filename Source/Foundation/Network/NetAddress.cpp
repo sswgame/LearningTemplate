@@ -4,6 +4,7 @@
 
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Hash/RandomMix.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -104,8 +105,7 @@ namespace sw
                 }
                 for ( int32 index = 0; index < kGroupCount; ++index )
                 {
-                    outArrByte[static_cast<size_t>( index ) * 2]     = static_cast<uint8>( arrGroup[index] >> 8 );
-                    outArrByte[static_cast<size_t>( index ) * 2 + 1] = static_cast<uint8>( arrGroup[index] & 0xFFu );
+                    ByteOrderCodec::writeUint16<ByteOrder::Big>( outArrByte + static_cast<size_t>( index ) * sizeof( uint16 ), arrGroup[index] );
                 }
                 return true;
             }
