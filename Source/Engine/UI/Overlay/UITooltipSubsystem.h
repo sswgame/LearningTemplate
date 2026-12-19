@@ -84,12 +84,11 @@ namespace sw
         void hide();
 
     private:
-        UISubsystem*  _pUI;                ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr)
-        Subscription  _updateSubscription; ///< UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`) 구독
-        UIOwnedScreen _screen;
-        WidgetID      _hoverOwner;          ///< 지금 머무는 주인(설명 글을 가진 위젯)
-        WidgetID      _shownOwner;          ///< 툴팁을 띄운 주인
-        RealCountdown _hoverDelay;          ///< `_hoverOwner` 위에서 툴팁을 띄우기까지 남은 시간(`gv_uiTooltipDelay`)
-        uint8         _bDocumentFailed : 1; ///< 문서를 열지 못했는지(같은 오류를 매 프레임 내지 않게)
+        UISubsystem*    _pUI;                ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr)
+        Subscription    _updateSubscription; ///< UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`) 구독
+        UIOverlayScreen _screen;             ///< 툴팁 화면(열지 못했거나 위젯이 없으면 다시 열지 않는다)
+        WidgetID        _hoverOwner;         ///< 지금 머무는 주인(설명 글을 가진 위젯)
+        WidgetID        _shownOwner;         ///< 툴팁을 띄운 주인
+        RealCountdown   _hoverDelay;         ///< `_hoverOwner` 위에서 툴팁을 띄우기까지 남은 시간(`gv_uiTooltipDelay`)
     };
 } // namespace sw

@@ -133,8 +133,6 @@ namespace sw
         void announceVisible();
         /** @brief 같은 글의 알림을 찾습니다(없으면 nullptr). */
         Entry* findSameText( const string& text );
-        /** @brief 알림 화면을 엽니다(이미 열렸으면 그것). 열지 못하면 nullptr 입니다. */
-        UIScreen* acquireScreen();
         /** @brief 항목 위젯을 만들어 화면의 `Stack` 에 붙입니다. */
         void showEntry( Entry& entry );
         /** @brief 항목 위젯의 텍스트와 센 횟수를 씁니다. */
@@ -168,7 +166,7 @@ namespace sw
         UISubsystem*        _pUI;                ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr — `post` 는 쌓기만 한다)
         Subscription        _updateSubscription; ///< UI 갱신 칸(`UISubsystem::onUpdateAfterScreens`) 구독
         uint64              _nextOrder;
-        UIOwnedScreen       _screen;
+        UIOverlayScreen     _screen; ///< 알림 화면(열지 못했거나 `Stack` 이 없으면 다시 열지 않는다)
 
         SW_SUBSYSTEM_SLOT( UINotificationSubsystem, Required );
     };

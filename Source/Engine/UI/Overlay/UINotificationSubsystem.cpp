@@ -218,25 +218,17 @@ namespace sw
         { return entry._desc._text == text; } );
     }
 
-    UIScreen* UINotificationSubsystem::acquireScreen()
-    {
-        UIScreen* pScreen = _screen.find();
-        if ( pScreen != nullptr )
-            return pScreen;
-        _screen = UIOwnedScreen( *_pUI, _pUI->openScreen( _pUI->getEngineDefaultAssets()._uiNotifications.get() ) );
-        return _screen.find();
-    }
-
     void UINotificationSubsystem::showEntry( Entry& entry )
     {
         using Internal    = UINotificationSubsystemInternal;
-        UIScreen* pScreen = acquireScreen();
+        UIScreen* pScreen = _screen.acquire( *_pUI, _pUI->getEngineDefaultAssets()._uiNotifications.get() );
         if ( pScreen == nullptr )
-            return; // 문서를 만들지 못했다. 오류는 문서 생성 단계가 남겼다
+            return; // 문서를 열지 못했다. 오류는 한 번 남겼다
         PanelWidget* pStack = pScreen->getTree().findWidget<PanelWidget>( Internal::kStackName );
         if ( pStack == nullptr )
         {
             SW_LOG_ERROR_ID( "UINotificationSubsystem.NotificationDocumentNoPanel", "[UI] Notification document %# has no '%#' panel", _pUI->getEngineDefaultAssets()._uiNotifications.get().c_str(), Internal::kStackName );
+            _screen.markFailed();
             return;
         }
         // 같은 조각을 항목마다 붙이므로 붙이기 전에 이름을 항목 번호로 가른다(붙은 뒤에는 "name is used twice" 경고가 난다).

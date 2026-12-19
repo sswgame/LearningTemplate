@@ -1,8 +1,9 @@
 /**
  * @file UIOwnedScreen.h
- * @brief 연 쪽이 닫아야 하는 화면 하나를 소유하는 이동 전용 값입니다.
+ * @brief 연 쪽이 닫아야 하는 화면 하나를 소유하는 이동 전용 값과, 그것으로 필요할 때 여는 오버레이 화면(`UIOverlayScreen`)입니다.
  */
 #pragma once
+#include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
 
 #include "Engine/UI/Screen/UIScreenDef.h"
@@ -45,5 +46,30 @@ namespace sw
         Subscription   _closeSubscription; ///< 풀리면 UI 시스템이 화면을 닫는다(`UISubsystem::ownScreen`)
         UISubsystem*   _pUISystem;         ///< 화면을 연 UI 시스템. `_closeSubscription` 이 살아 있는 동안만 본다
         UIScreenHandle _handle;
+    };
+
+    /**
+     * @class UIOverlayScreen
+     * @brief 필요할 때 여는 엔진 화면 하나입니다(알림 · 자막 · 툴팁 오버레이). `acquire` 가 처음 열고, 남이 닫았으면 다시 엽니다.
+     * @details 열지 못했거나 문서에 필요한 위젯이 없어 부르는 쪽이 `markFailed` 하면 다시 열지 않는다 — 같은 오류를 매 프레임 내지 않는다.
+     */
+    class SW_API UIOverlayScreen
+    {
+    public:
+        UIOverlayScreen() noexcept;
+
+        /** @brief 떠 있는 화면입니다. 없으면 @p ui 로 문서 @p documentPath 를 열어 소유합니다. 실패로 표시됐거나 열지 못하면 nullptr 이고, 열지 못하면 오류를 남기고 실패로 표시합니다. */
+        UIScreen* acquire( UISubsystem& ui, string_view documentPath );
+        /** @brief 화면을 닫고 다시 열지 않게 합니다(문서가 모자라다는 오류는 부르는 쪽이 남긴다). */
+        void markFailed() noexcept;
+        /** @brief 화면을 닫습니다(실패 표시는 그대로다). */
+        void           reset() noexcept { _screen.reset(); }
+        bool           isHeld() const noexcept { return _screen.isHeld(); }
+        UIScreenHandle getHandle() const noexcept { return _screen.getHandle(); }
+        UIScreen*      find() const { return _screen.find(); }
+
+    private:
+        UIOwnedScreen _screen;
+        uint8         _bFailed : 1; ///< 열지 못했거나 문서가 모자랐다(`markFailed`)
     };
 } // namespace sw

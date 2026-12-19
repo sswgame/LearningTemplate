@@ -2,6 +2,8 @@
 
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 
+#include "Core/Log/Logger.h"
+
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
 
@@ -56,5 +58,32 @@ namespace sw
     {
         UIScreen* const pScreen = _closeSubscription.isActive() ? _pUISystem->findScreen( _handle ) : nullptr;
         return pScreen != nullptr && pScreen->isClosing() == false ? pScreen : nullptr;
+    }
+
+    UIOverlayScreen::UIOverlayScreen() noexcept
+        : _screen{}
+        , _bFailed{ SW_FALSE }
+    {
+    }
+
+    UIScreen* UIOverlayScreen::acquire( UISubsystem& ui, string_view documentPath )
+    {
+        UIScreen* pScreen = _screen.find();
+        if ( pScreen != nullptr || _bFailed )
+            return pScreen;
+        _screen = UIOwnedScreen( ui, ui.openScreen( documentPath ) ); // 남이 닫은 화면이면 그 핸들을 놓고 다시 연다
+        pScreen = _screen.find();
+        if ( pScreen == nullptr )
+        {
+            SW_LOG_ERROR_ID( "UIOverlayScreen.CouldNotOpen", "[UI] Overlay screen '%#' could not be opened - it is not shown", documentPath );
+            markFailed();
+        }
+        return pScreen;
+    }
+
+    void UIOverlayScreen::markFailed() noexcept
+    {
+        _screen.reset();
+        _bFailed = SW_TRUE;
     }
 } // namespace sw
