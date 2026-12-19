@@ -51,10 +51,14 @@ namespace sw
         float3 computeSlotPosition( int32 slot ) const;
 
     private:
-        /** @brief 프리팹 @p prefab 을 이름 @p pName 으로 @p position 에 세우고 그 트리거 @p TTrigger 에 @p definition 의 이름을 넣고 그 트리거를 돌려줍니다. 지면 오류를 남기고 nullptr 입니다. */
+        /** @brief 세운 볼륨 종류입니다(파생 열쇠 `DerivedKey` 의 앞 칸 — 바꾸면 복원이 트리거 바디를 짝짓지 못한다). */
+        static constexpr uint32 kPortalVolumeKind  = 0;
+        static constexpr uint32 kPreloadVolumeKind = 1;
+
+        /** @brief 프리팹 @p prefab 을 이름 @p pName 으로 @p definition 의 자리에 세우고 그 트리거 @p TTrigger 를 돌려줍니다. 지면 오류를 남기고 nullptr 입니다. */
         template <typename TTrigger>
-        [[nodiscard]] TTrigger* spawnVolume( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, const MinigameDefinition& definition );
-        /** @brief 정의마다 입구(와 미리 읽기 볼륨)를 세웁니다. */
+        [[nodiscard]] TTrigger* spawnVolume( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, uint32 volumeKind, const MinigameDefinition& definition );
+        /** @brief 정의마다 입구(와 진입 동작 `minigame.preload` 를 넣은 미리 읽기 볼륨)를 세웁니다. */
         void spawnPortals( GameObjectManager& manager, const MinigameSubsystem& flow );
 
     private:
@@ -62,7 +66,7 @@ namespace sw
         AssetRef<PrefabAsset> _portalPrefab;
         PROPERTY( Category = "Minigame", DisplayName = "Columns", Min = 1, Tooltip = "Portal slots per row along X; the next row goes along Z" )
         int32 _columnCount{ 8 };
-        PROPERTY( Category = "Minigame", DisplayName = "Preload Prefab", Tooltip = "Volume with a MinigamePreloadTriggerComponent spawned around each entrance (empty: map files are read on entry)" )
+        PROPERTY( Category = "Minigame", DisplayName = "Preload Prefab", Tooltip = "Activator volume (TriggerComponent) spawned around each entrance; its enter action reads the minigame's map files ahead (empty: map files are read on entry)" )
         AssetRef<PrefabAsset> _preloadPrefab;
         PROPERTY( Category = "Minigame", DisplayName = "Slot Spacing", Tooltip = "Distance between slots along X and Z", Units = m )
         float2 _slotSpacing{ 7.0f, 7.0f };

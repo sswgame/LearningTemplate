@@ -22,9 +22,15 @@
 
 #include "Foundation/Object/ComponentHandle.h"
 
+#include <type_traits>
+
 namespace sw
 {
     class GameObjectManager;
+    class RemoveStacksOnJumpComponent;
+    class TagPostProcessComponent;
+    class ZoneContactComponent;
+    class ZoneVolumeComponent;
 
     /**
      * @class ZoneSystem
@@ -36,14 +42,34 @@ namespace sw
         /** @brief 매니저의 프레임 시스템 키입니다. */
         static constexpr const utf8* kFrameSystemKey = "ZoneSystem";
 
+        /** @brief 형식 목록입니다. `kContains` 가 목록에 든 형식인지 답합니다. */
+        template <typename... TComponents>
+        struct ComponentList
+        {
+            template <typename TComponent>
+            static constexpr bool kContains = ( std::is_same_v<TComponent, TComponents> || ... );
+        };
+        /** @brief 시스템을 붙이고 떼는 지역 컴포넌트입니다. 떼기는 이 목록이 모두 비었는지 보므로, 목록에 없는 형식은 붙이고 떼지 못한다(`static_assert`). */
+        using ZoneComponents = ComponentList<ZoneVolumeComponent, ZoneContactComponent, RemoveStacksOnJumpComponent, TagPostProcessComponent>;
+
         ZoneSystem();
 
         /** @brief 매니저에 붙은 시스템입니다. 없으면 nullptr 입니다. */
         static ZoneSystem* find( const GameObjectManager& manager );
-        /** @brief 매니저의 시스템을 반환합니다. 없으면 붙입니다(게임 스레드, 틱 밖). */
-        static ZoneSystem& getOrCreate( GameObjectManager& manager );
-        /** @brief 지역 컴포넌트가 하나도 등록되어 있지 않으면 시스템을 뗍니다. */
-        static void releaseIfUnused( GameObjectManager& manager );
+        /** @brief 매니저의 시스템을 반환합니다. 없으면 붙입니다(@p TComponent 의 `onRegister`, 게임 스레드, 틱 밖). */
+        template <typename TComponent>
+        static ZoneSystem& getOrCreate( GameObjectManager& manager )
+        {
+            static_assert( ZoneComponents::kContains<TComponent>, "ZoneComponents 에 없는 형식이다. 떼기가 세지 않아 이 형식이 남아 있는데 시스템이 떨어진다" );
+            return attach( manager );
+        }
+        /** @brief 지역 컴포넌트(`ZoneComponents`)가 하나도 등록되어 있지 않으면 시스템을 뗍니다(@p TComponent 의 `onUnregister`). */
+        template <typename TComponent>
+        static void releaseIfUnused( GameObjectManager& manager )
+        {
+            static_assert( ZoneComponents::kContains<TComponent>, "ZoneComponents 에 없는 형식이다" );
+            detachIfUnused( manager );
+        }
 
         /** @brief 이번 프레임의 지역 일(`runFramePass`) 하나를 틱 뒤 큐에 넣습니다. */
         void runMain( GameObjectManager& manager, GameSeconds deltaTime ) override;
@@ -55,6 +81,10 @@ namespace sw
          * @details 볼륨과 접촉은 흐른 시간이 없으면(일시정지) 돌지 않는다 — 예전 틱이 `deltaTime <= 0` 에서 미루지 않던 규칙이다. 점프 탈출 · 화면은 시간과 무관하게 돈다(화면은 흐른 시간만큼 가중치를 옮긴다).
          */
         void runFramePass( GameObjectManager& manager, GameSeconds deltaTime );
+
+    private:
+        static ZoneSystem& attach( GameObjectManager& manager );
+        static void        detachIfUnused( GameObjectManager& manager );
 
     private:
         vector<ComponentHandle> _listHandleScratch; ///< 타입 하나를 도는 동안의 핸들 사본(재사용 버퍼)

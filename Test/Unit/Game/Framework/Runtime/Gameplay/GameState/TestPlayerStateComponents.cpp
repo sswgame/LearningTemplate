@@ -89,6 +89,25 @@ SW_TEST_CASE( PlayerStateComponentsTest, InventoryRestoresHeldBytesWhenOpened )
     SW_EXPECT_EQUAL( 2, pRestored->getInventory().getItemCount( seedItem ) );
 }
 
+/** @brief [PlayerStateComponentsTest] 결함: 열기 전 가방을 뜨면 빈 판을 실어, 그것을 받은 가방이 새 판(`Fresh`) 대신 복원(`Restored`)으로 열려 디렉터가 시작 아이템을 건너뛰었다 — 열기 전에는 실을 것이 없다 */
+SW_TEST_CASE( PlayerStateComponentsTest, UnopenedInventoryCapturesNothing )
+{
+    GameObjectManager   manager;
+    InventoryComponent* pBag = manager.createGameObject( hashed_string( "Player" ) )->addComponent<InventoryComponent>();
+    SW_REQUIRE_NOT_NULL( pBag );
+    const vector<uint8> saved = captureState( *pBag );
+    SW_EXPECT_TRUE( saved.empty() );
+
+    InventoryComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<InventoryComponent>();
+    SW_REQUIRE_NOT_NULL( pRestored );
+    ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( saved ) );
+    const ItemCatalog itemCatalog{};
+    InventoryDesc     settings;
+    settings._slotCount = 4;
+    SW_EXPECT_TRUE( pRestored->initialize( itemCatalog, settings ) == GameStateInitResult::Fresh );
+    SW_EXPECT_TRUE( pRestored->isFreshGame() );
+}
+
 /** @brief [PlayerStateComponentsTest] 가방 슬롯 수는 반드시 적는다 — 기본 설정(슬롯 0)은 "가방 없음" 이 아니라 범위 밖 설정으로 거절한다 */
 SW_TEST_CASE( PlayerStateComponentsTest, InventoryRefusesMissingSlotCount )
 {

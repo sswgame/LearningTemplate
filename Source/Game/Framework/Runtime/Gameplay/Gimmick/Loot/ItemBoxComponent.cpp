@@ -3,7 +3,9 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Loot/ItemBoxComponent.h"
 
 #include "Core/Hash/RandomMix.h"
+#include "Core/Math/MathUtil.h"
 
+#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Object/GameObject/Tick/TickTurn.h"
@@ -80,15 +82,47 @@ namespace sw
         if ( GimmickUtil::giveItem( *pOwner, target, choice._item.key(), choice._count ) == false )
             return hashed_string{};
         ++_openCount;
-        const bool bSpent = _maxOpenCount > 0 && _openCount >= _maxOpenCount;
-        if ( bSpent == false && _respawnDelay > Duration::zero() )
+        ++_cycleOpenCount;
+        const bool bSpent        = _maxOpenCount > 0 && _openCount >= _maxOpenCount;
+        const bool bCycleDone    = _cycleOpenCount >= _openCountPerRespawn;
+        const bool bWaitsRespawn = bCycleDone && _respawnDelay > Duration::zero();
+        if ( bSpent == false && bWaitsRespawn )
             _respawnStepsLeft = TickTurn::countIntervals( kTickInterval, _respawnDelay, 1 );
+        if ( bCycleDone && bWaitsRespawn == false )
+            _cycleOpenCount = 0; // 다시 나타나기를 기다리지 않는다(낚시터)
         if ( isAvailable() )
-            return choice._item.key(); // 늘 있는 상자(낚시터)
-        if ( _bHideWhenOpened )
-            GimmickUtil::setBodyActive( *pOwner, false, this );
+            return choice._item.key(); // 늘 있는 상자(낚시터) · 아직 남은 채집 지점
         GimmickUtil::setInteractableEnabled( *pOwner, false );
+        if ( _bHideWhenOpened )
+            hideBody( *pOwner, target );
         return choice._item.key();
+    }
+
+    void ItemBoxComponent::hideBody( GameObject& owner, const GameObject& opener )
+    {
+        const SceneComponent* pRoot = owner.getPrimarySceneComponent();
+        if ( _fallDuration <= Duration::zero() || pRoot == nullptr )
+        {
+            GimmickUtil::setBodyActive( owner, false, this );
+            return;
+        }
+        const SceneComponent* pOpener = opener.getPrimarySceneComponent();
+        const float3          away    = pOpener != nullptr ? pRoot->getWorldPosition() - pOpener->getWorldPosition() : float3{ 0.0f, 0.0f, 1.0f };
+        _fallYaw                      = MathUtil::atan2( away._x, away._z );
+        _standingRotation             = pRoot->getLocalRotation();
+        _fallStepsLeft                = TickTurn::countIntervals( kTickInterval, _fallDuration, 1 );
+    }
+
+    void ItemBoxComponent::applyFall( float32 amount )
+    {
+        SceneComponent* pRoot = findOwnerScene();
+        if ( pRoot == nullptr )
+            return;
+        // 쓰러지는 쪽을 앞(+Z)으로 본 요에서 앞으로 눕힌다(피치). 서 있던 회전은 그 앞에 얹고, 오브젝트 원점이 밑동이라 축은 밑동이다.
+        const quaternion standing = quaternion::makeFromYawPitchRoll( _standingRotation._y, _standingRotation._x, _standingRotation._z );
+        const float3     axis{ MathUtil::cos( _fallYaw ), 0.0f, -MathUtil::sin( _fallYaw ) };
+        const quaternion fallen = quaternion::concatenate( standing, quaternion::makeFromAxisAngle( axis, MathUtil::kHalfPi * amount ) ).normalize();
+        pRoot->setLocalRotation( amount > 0.0f ? fallen.getEulerAngles() : _standingRotation );
     }
 
     void ItemBoxComponent::onTick( TickContext& context )
@@ -99,12 +133,27 @@ namespace sw
 
     void ItemBoxComponent::stepOnce()
     {
+        GameObject* pOwner = getOwner();
+        if ( pOwner == nullptr )
+            return;
+        if ( _fallStepsLeft > 0 )
+        {
+            --_fallStepsLeft;
+            const int32   total = TickTurn::countIntervals( kTickInterval, _fallDuration, 1 );
+            const float32 time  = 1.0f - static_cast<float32>( _fallStepsLeft ) / static_cast<float32>( total );
+            applyFall( time * time );
+            if ( _fallStepsLeft == 0 )
+                GimmickUtil::setBodyActive( *pOwner, false, this );
+            return; // 다시 나타나는 시간은 다 쓰러진 뒤부터 센다
+        }
         if ( _respawnStepsLeft <= 0 )
             return;
         --_respawnStepsLeft;
-        GameObject* pOwner = getOwner();
-        if ( _respawnStepsLeft > 0 || pOwner == nullptr )
+        if ( _respawnStepsLeft > 0 )
             return;
+        _cycleOpenCount = 0;
+        if ( _bHideWhenOpened && _fallDuration > Duration::zero() )
+            applyFall( 0.0f );
         GimmickUtil::setBodyActive( *pOwner, true, this );
         GimmickUtil::setInteractableEnabled( *pOwner, true );
     }

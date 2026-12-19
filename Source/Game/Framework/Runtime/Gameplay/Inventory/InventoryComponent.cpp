@@ -85,24 +85,21 @@ namespace sw
 
     void InventoryComponent::serializeState( StateIO& io )
     {
-        if ( _restore.writeHeldBytes( io ) )
-            return;
+        const bool bNothingToWrite = io.isWriting() && ( _restore.writeHeldBytes( io ) || _restore.isOpen() == false );
+        if ( bNothingToWrite )
+            return; // 들고 있던 바이트를 썼거나 아직 열지 않았다(빈 판을 실으면 다음 열기가 새 판 대신 복원이 되어 시작값을 건너뛴다)
         io.reflected( *this );
         io.end();
     }
 
     ItemGrantResult InventoryComponent::ItemReceiverPort::receiveItem( const hashed_string& item, int32 count )
     {
-        Inventory& bag = getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory;
-        if ( bag.hasRoomFor( item, count ) == false )
-            return ItemGrantResult::NoRoom; // 열리기 전(슬롯 없음)도 자리가 없다
-        (void)bag.addItem( item, count );   // 자리를 먼저 봤으므로 모두 들어간다
-        return ItemGrantResult::Granted;
+        // 열리기 전 가방은 슬롯이 없어 자리가 없다.
+        return grantToBag( &getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory, item, count );
     }
 
     ItemGrantResult InventoryComponent::ItemReceiverPort::receiveStack( const InventorySlot& stack )
     {
-        Inventory& bag = getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory;
-        return bag.addStack( stack ) ? ItemGrantResult::Granted : ItemGrantResult::NoRoom;
+        return grantStackToBag( &getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory, stack );
     }
 } // namespace sw

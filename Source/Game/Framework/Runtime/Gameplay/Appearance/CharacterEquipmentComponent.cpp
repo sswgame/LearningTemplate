@@ -148,16 +148,13 @@ namespace sw
     ItemGrantResult CharacterEquipmentComponent::ItemReceiverPort::receiveItem( const hashed_string& item, int32 count )
     {
         CharacterEquipmentComponent& owner = getPortOwner<CharacterEquipmentComponent>( *this, offsetof( CharacterEquipmentComponent, _itemReceiverPort ) );
-        if ( owner.isStarted() == false || owner._bag.hasRoomFor( item, count ) == false )
-            return ItemGrantResult::NoRoom;
-        (void)owner._bag.addItem( item, count ); // 자리를 먼저 봤으므로 모두 들어간다
-        return ItemGrantResult::Granted;
+        return grantToBag( owner.isStarted() ? &owner._bag : nullptr, item, count );
     }
 
     ItemGrantResult CharacterEquipmentComponent::ItemReceiverPort::receiveStack( const InventorySlot& stack )
     {
         CharacterEquipmentComponent& owner = getPortOwner<CharacterEquipmentComponent>( *this, offsetof( CharacterEquipmentComponent, _itemReceiverPort ) );
-        return owner.addToBag( stack ) ? ItemGrantResult::Granted : ItemGrantResult::NoRoom;
+        return grantStackToBag( owner.isStarted() ? &owner._bag : nullptr, stack );
     }
 
     bool CharacterEquipmentComponent::addToBag( const InventorySlot& item )

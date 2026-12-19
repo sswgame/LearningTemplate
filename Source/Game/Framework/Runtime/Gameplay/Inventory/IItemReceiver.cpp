@@ -6,6 +6,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 
 namespace sw
 {
@@ -17,5 +18,18 @@ namespace sw
         const GameObjectManager* pManager          = target.getManager();
         const GameObject*        pControllerObject = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, target ) : nullptr;
         return pControllerObject != nullptr ? pControllerObject->findInterface<IItemReceiver>() : nullptr;
+    }
+
+    ItemGrantResult IItemReceiver::grantToBag( Inventory* pBag, const hashed_string& item, int32 count )
+    {
+        if ( pBag == nullptr || pBag->hasRoomFor( item, count ) == false )
+            return ItemGrantResult::NoRoom;
+        (void)pBag->addItem( item, count ); // 자리를 먼저 봤으므로 모두 들어간다
+        return ItemGrantResult::Granted;
+    }
+
+    ItemGrantResult IItemReceiver::grantStackToBag( Inventory* pBag, const InventorySlot& stack )
+    {
+        return pBag != nullptr && pBag->addStack( stack ) ? ItemGrantResult::Granted : ItemGrantResult::NoRoom;
     }
 } // namespace sw

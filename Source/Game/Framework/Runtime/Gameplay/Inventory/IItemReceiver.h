@@ -12,6 +12,7 @@
 namespace sw
 {
     class GameObject;
+    class Inventory;
     struct InventorySlot;
 
     /** @brief `IItemReceiver::receiveItem` 의 결과입니다. 넣거나 하나도 넣지 않는다(일부만 넣지 않는다). */
@@ -45,5 +46,10 @@ namespace sw
          * @return 없으면 nullptr 입니다. 다른 오브젝트를 읽으므로 게임 스레드(틱 밖)에서 부릅니다.
          */
         [[nodiscard]] static IItemReceiver* findForTarget( const GameObject& target );
+
+        /** @brief 가방 주인 포트의 `receiveItem` 몸통입니다. @p pBag 에 모두 들어갈 자리가 있을 때만 넣습니다. 가방이 없으면(아직 열리지 않음) 자리가 없다. */
+        [[nodiscard]] static ItemGrantResult grantToBag( Inventory* pBag, const hashed_string& item, int32 count );
+        /** @brief 가방 주인 포트의 `receiveStack` 몸통입니다. 가방이 없으면 자리가 없다. */
+        [[nodiscard]] static ItemGrantResult grantStackToBag( Inventory* pBag, const InventorySlot& stack );
     };
 } // namespace sw

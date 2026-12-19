@@ -46,13 +46,13 @@ namespace sw
     {
         SceneComponent::onRegister( manager );
         ZoneOccupantIndex::addLayerReader( manager );
-        (void)ZoneSystem::getOrCreate( manager );
+        (void)ZoneSystem::getOrCreate<ZoneVolumeComponent>( manager );
     }
 
     void ZoneVolumeComponent::onUnregister( GameObjectManager& manager )
     {
         ZoneOccupantIndex::removeLayerReader( manager );
-        ZoneSystem::releaseIfUnused( manager );
+        ZoneSystem::releaseIfUnused<ZoneVolumeComponent>( manager );
         SceneComponent::onUnregister( manager );
     }
 

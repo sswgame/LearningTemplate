@@ -217,7 +217,11 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,2,0" _localRotation="0,0,0" _localScale="0.5,4,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:8c9750760f544d393d0405c50debad00" _boundsRadius="3" />
 					<MeshComponent _localID="163494941664531515" _localPosition="0,4.2,0" _localRotation="0,0,0" _localScale="2,1.6,2" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="2" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Chop" _catalogPath="guid:02cba15920e9420c894816cf06098313" _priority="0" _bEnabled="true" />
-					<GatheringNodeComponent _localID="17749173230493077954" _item="wood_log" _count="2" _uses="2" _respawnDelay="2" _fallDuration="1" />
+					<ItemBoxComponent _localID="17749173230493077954" _openBy="Use" _openCountPerRespawn="2" _fallDuration="1" _respawnDelay="2">
+						<_listChoice>
+							<ItemBoxChoice _item="wood_log" _weight="1" _count="2" />
+						</_listChoice>
+					</ItemBoxComponent>
 					<MinimapMarkerComponent _localID="15882014908331153694" _color="0.4,0.9,0.4,1" _size="8" _bClampToEdge="false" />
 				</_listComponent>
 			</GameObject>

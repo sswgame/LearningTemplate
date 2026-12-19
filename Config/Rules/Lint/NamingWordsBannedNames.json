@@ -1,6 +1,8 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "GatheringNodeComponent": "ItemBoxComponent(_openBy=Use · _openCountPerRespawn · _fallDuration) — 써서 아이템을 주고 숨었다 다시 나타나는 지점은 상자 하나다(병합 단일화, 2026-12-19)",
+    "MinigamePreloadTriggerComponent": "TriggerComponent + 진입 동작 minigame.preload — 상태 없는 볼륨 반응은 컴포넌트 없이 _onEnter 데이터 동작이다(병합 단일화, 2026-12-19)",
     "exchangeCurrent": "IContentFileSource::setCurrent — 지금 소스 칸은 ObserverSlot 구독이라 앞 값을 손으로 되돌리지 않는다(감사 FIO-09, 2026-12-19)",
     "basic_hashed_string": "hashed_string — 글자 · 길이 형식이 하나뿐이라 템플릿이 아닌 클래스이고 intern 표는 hashed_string.cpp 에 있다(감사 ST-01, 2026-12-19)",
     "computePunctualDistanceFalloff": "ShadingMath::computeRadiusFalloff — 점 · 스폿 광원의 거리 감쇠는 함수 하나다(병합 단일화, 2026-12-19)",
