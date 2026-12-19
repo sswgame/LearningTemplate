@@ -565,7 +565,7 @@ namespace sw
 
     void FractureBaseComponent::handleCollisionBegin( const CollisionInfo& collision )
     {
-        const bool bIgnoreCollision = _bAuthority == false || _bStateReady == SW_FALSE || collision._impulse <= getProfile()._minImpulse;
+        const bool bIgnoreCollision = _bAuthority == false || _bStateReady == SW_FALSE || collision._impulse <= getProfile()._impact._minImpulse;
         if ( bIgnoreCollision )
             return;
         // 갓 갈라진 조각끼리는 맞닿은 채 생성된다. 그 밀어냄은 피해가 아니다(같은 오브젝트 조각끼리, 생성 후 kSpawnGraceTime 안).
@@ -834,7 +834,7 @@ namespace sw
             event._direction             = float3::transform( pending._worldDirection, FractureComponentBaseInternal::inverse( rotation ) );
             event._radius                = pending._event._radius / scale;
             if ( pending._kind == FracturePendingDamage::Kind::WorldPoint && pending._event._kind == DestructionDamageKind::Impact )
-                event._radius = getProfile()._impactRadius / scale;
+                event._radius = getProfile()._impact._radius / scale;
             outListEvent.push_back( event );
             return;
         }
@@ -860,7 +860,7 @@ namespace sw
             event._position              = toMeshSpace( *pRuntime, pending._worldPoint );
             event._direction             = float3::transform( pending._worldDirection, FractureComponentBaseInternal::inverse( pRuntime->_rotation ) );
             event._groupID               = pRuntime->_groupID;
-            event._radius                = pending._event._kind == DestructionDamageKind::Impact ? getProfile()._impactRadius / _objectScale : pending._event._radius / _objectScale;
+            event._radius                = pending._event._kind == DestructionDamageKind::Impact ? getProfile()._impact._radius / _objectScale : pending._event._radius / _objectScale;
             outListEvent.push_back( event );
             return;
         }
@@ -948,7 +948,7 @@ namespace sw
         const bool bLeafShapesCurrent = _physics == nullptr || _asset == nullptr || _pLeafShapeTable == nullptr || scale == _leafShapeScale;
         if ( bLeafShapesCurrent )
             return;
-        _physics->acquireLeafShapes( *_pLeafShapeTable, _asset, scale, getProfile()._hullShrink, getProfile()._physicsMaterial );
+        _physics->acquireLeafShapes( *_pLeafShapeTable, _asset, scale, getProfile()._debris._hullShrink, getProfile()._root._physicsMaterial );
         _leafShapeScale = scale;
     }
 
@@ -1165,14 +1165,14 @@ namespace sw
         }
         inoutRuntime._volume                = volume * cube;
         inoutRuntime._spawnOrder            = _nextSpawnOrder++;
-        const bool                   bChunk = inoutRuntime._volume >= getProfile()._keepCollisionVolume;
+        const bool                   bChunk = inoutRuntime._volume >= getProfile()._debris._keepCollisionVolume;
         const ScenePhysicsSubsystem* pScene = getScenePhysics();
         const optional<uint8>        layer  = pScene != nullptr ? pScene->resolveLayer( bChunk ? _chunkLayer : _debrisLayer ) : optional<uint8>{};
         if ( layer.has_value() == false )
             return; // 씬 물리가 없거나 프로필을 못 풀었다 — 조각 바디 없이 남는다(바디 생성 실패와 같은 길, `resolveLayer` 가 알렸다)
         inoutRuntime._layer = *layer;
         const uint64 selfID = getOwner() != nullptr ? getOwner()->getObjectID() : 0;
-        inoutRuntime._body  = _physics->createGroupBody( listLeaf, inoutRuntime._position, inoutRuntime._rotation, inoutRuntime._volume * getProfile()._density, linearVelocity,
+        inoutRuntime._body  = _physics->createGroupBody( listLeaf, inoutRuntime._position, inoutRuntime._rotation, inoutRuntime._volume * getProfile()._root._density, linearVelocity,
                                                          angularVelocity, *layer, selfID, inoutRuntime._shape );
         if ( inoutRuntime._body.isValid() )
             addDebrisBody( inoutRuntime._groupID, bChunk );
@@ -1262,7 +1262,7 @@ namespace sw
                 }
                 runtime._sleepTime = _physics->isSleeping( runtime._body ) ? runtime._sleepTime + deltaTime : 0.0f;
                 // 잠들어 쉰 덩어리다. 작은 것은 바디를 제거하고(자세 고정, 정적 렌더링에 합쳐진다), 큰 것은 잠든 바디로 충돌을 유지한다.
-                const bool bRemoveOnSleep = runtime._sleepTime >= getProfile()._sleepRemoveTime.toSecondsFloat32() && runtime._volume < getProfile()._keepCollisionVolume;
+                const bool bRemoveOnSleep = runtime._sleepTime >= getProfile()._debris._sleepRemoveTime.toSecondsFloat32() && runtime._volume < getProfile()._debris._keepCollisionVolume;
                 if ( bRemoveOnSleep )
                 {
                     outListDestroy.push_back( runtime._body );
@@ -1271,13 +1271,13 @@ namespace sw
                     runtime._bFrozen = SW_TRUE;
                 }
             }
-            const bool bSmall              = runtime._volume < getProfile()._smallDebrisVolume;
-            const bool bSmallDebrisExpired = bSmall && runtime._bFading == SW_FALSE && runtime._age >= getProfile()._debrisLifetime.toSecondsFloat32();
+            const bool bSmall              = runtime._volume < getProfile()._debris._smallVolume;
+            const bool bSmallDebrisExpired = bSmall && runtime._bFading == SW_FALSE && runtime._age >= getProfile()._debris._lifetime.toSecondsFloat32();
             if ( bSmallDebrisExpired )
                 runtime._bFading = SW_TRUE;
             if ( runtime._bFading == SW_TRUE )
             {
-                const float32 fadeSeconds = getProfile()._fadeTime.toSecondsFloat32();
+                const float32 fadeSeconds = getProfile()._debris._fadeTime.toSecondsFloat32();
                 runtime._fade             = fadeSeconds > 0.0f ? runtime._fade - deltaTime / fadeSeconds : 0.0f;
                 bMoved                    = true;
                 if ( runtime._fade <= 0.0f )
@@ -1324,7 +1324,7 @@ namespace sw
         // 사라질 순서는 (큰 덩어리 여부, 생성 순서, 목록 위치)의 오름차순이다. 한 번 지울 때 바뀌는 것은 지운 덩어리뿐이라 한 번 정렬해 앞에서부터 꺼내면
         // 매번 전체를 훑는 것과 같은 순서이며(생성 순서가 같으면 앞선 목록 위치가 먼저), 초과분이 커도 O(N log N) 이다.
         vector<uint32> listEvictOrder;
-        if ( liveBodyCount > getProfile()._maxDebrisBody )
+        if ( liveBodyCount > getProfile()._debris._maxBodies )
         {
             for ( uint32 index = 0; index < static_cast<uint32>( _listRuntime.size() ); ++index )
             {
@@ -1336,8 +1336,8 @@ namespace sw
             {
                 const FractureGroupState& left        = _listRuntime[lhs];
                 const FractureGroupState& right       = _listRuntime[rhs];
-                const bool                bLeftLarge  = left._volume >= getProfile()._keepCollisionVolume;
-                const bool                bRightLarge = right._volume >= getProfile()._keepCollisionVolume;
+                const bool                bLeftLarge  = left._volume >= getProfile()._debris._keepCollisionVolume;
+                const bool                bRightLarge = right._volume >= getProfile()._debris._keepCollisionVolume;
                 if ( bLeftLarge != bRightLarge )
                     return bLeftLarge == false;
                 if ( left._spawnOrder != right._spawnOrder )
@@ -1346,7 +1346,7 @@ namespace sw
             } );
         }
         size_t evictCursor = 0;
-        while ( liveBodyCount > getProfile()._maxDebrisBody )
+        while ( liveBodyCount > getProfile()._debris._maxBodies )
         {
             if ( evictCursor >= listEvictOrder.size() )
                 break;

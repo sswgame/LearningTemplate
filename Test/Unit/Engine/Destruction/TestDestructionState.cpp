@@ -103,9 +103,9 @@ namespace
         {
             DestructionProfile profile;
             profile._listStrainThreshold = { threshold };
-            profile._density             = 1.0f;
-            profile._linkStrength        = 1.0e6f;
-            profile._supportStrength     = 1.0e6f;
+            profile._root._density            = 1.0f;
+            profile._link._strength       = 1.0e6f;
+            profile._link._supportStrength    = 1.0e6f;
             return profile;
         }
 
@@ -397,7 +397,7 @@ SW_TEST_CASE( DestructionStateTest, LinkStrainAccumulatesOnlyBetweenActiveNodes 
                                                             { 0, 1, 2.0f }
     } );
     DestructionProfile  profile = Util::makeProfile();
-    profile._linkStrength       = 1.0f;
+    profile._link._strength      = 1.0f;
     DestructionState state;
     state.initialize( graph, profile, Util::kGravity, {} );
 
@@ -456,7 +456,7 @@ SW_TEST_CASE( DestructionStateTest, OverloadedLinkCollapsesOnlyWhenAnchored )
                                                             { 0, 1, 1.0f }
     } );
     DestructionProfile  profile = Util::makeProfile();
-    profile._supportStrength    = gravity * 0.5f;
+    profile._link._supportStrength   = gravity * 0.5f;
 
     DestructionState  falling;
     DestructionChange change;
@@ -486,7 +486,7 @@ SW_TEST_CASE( DestructionStateTest, LinkBrokenOnTheLastSupportPassStillSplitsThe
     const uint32        top     = graph._leafCount - 1;
     SW_REQUIRE_TRUE( ValidationContext::validateToExpected( graph, {} ).has_value() );
     DestructionProfile profile = Util::makeProfile();
-    profile._supportStrength   = gravity; // 약한 연결이 버티는 하중은 꼭대기 무게의 1/10 이다
+    profile._link._supportStrength  = gravity; // 약한 연결이 버티는 하중은 꼭대기 무게의 1/10 이다
     vector<uint8> listAnchor( graph._leafCount, 0 );
     listAnchor[0] = 1;
 
@@ -516,7 +516,7 @@ SW_TEST_CASE( DestructionStateTest, GroupMassUsesActiveNodeVolumes )
     graph._listNode[2]._volume   = 4.0f;
     graph._listNode[2]._centroid = float3{ 0.75f, 0.0f, 0.0f };
     DestructionProfile profile   = Util::makeProfile();
-    profile._density             = 2.0f;
+    profile._root._density            = 2.0f;
     DestructionState state;
     state.initialize( graph, profile, Util::kGravity, {} );
 

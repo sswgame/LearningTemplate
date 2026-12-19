@@ -396,7 +396,7 @@ namespace sw
                         outGraph._listNeighbor[other].push_back( OverloadNeighbor{ index, 0.0f, pair } );
                     }
                     outGraph._listPairLink[pair].push_back( link );
-                    outGraph._listPairCapacity[pair] += linkData._area * _profile._supportStrength;
+                    outGraph._listPairCapacity[pair] += linkData._area * _profile._link._supportStrength;
                 }
             }
         }
@@ -448,7 +448,7 @@ namespace sw
             const uint32 current = listQueue[order - 1];
             if ( listDepth[current] == 0 )
                 continue;
-            const float32 load          = fractureGraph._listNode[listNode[current]]._volume * _profile._density * _gravity + listIncoming[current];
+            const float32 load          = fractureGraph._listNode[listNode[current]]._volume * _profile._root._density * _gravity + listIncoming[current];
             float32       totalCapacity = 0.0f;
             for ( const OverloadNeighbor& neighbor : graph._listNeighbor[current] )
             {
@@ -579,7 +579,7 @@ namespace sw
             moment += data._centroid * data._volume;
         }
         outCenter = volume > 0.0f ? moment / volume : float3{};
-        return volume * _profile._density;
+        return volume * _profile._root._density;
     }
 
     uint64 DestructionState::computeStateHash() const
@@ -840,7 +840,7 @@ namespace sw
             if ( _listLinkBroken[link] != SW_FALSE || _listLeafActive[data._leafA] == _listLeafActive[data._leafB] )
                 continue;
             _listLinkStrain[link] += 0.5f * ( _listScratchStrain[data._leafA] + _listScratchStrain[data._leafB] );
-            if ( _listLinkStrain[link] < data._area * _profile._linkStrength )
+            if ( _listLinkStrain[link] < data._area * _profile._link._strength )
                 continue;
             _listLinkBroken[link] = SW_TRUE;
             ++outChange._brokenLinkCount;

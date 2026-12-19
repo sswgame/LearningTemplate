@@ -32,8 +32,8 @@ namespace sw
     class XMLNode;
 
     /**
-     * @brief 파괴 테이블의 원소마다 받는 칸입니다(`DestructionProfile::readRoot` 가 지금 값으로 채운 뒤 읽는다 — 적지 않은 칸 · 원소는 `DestructionProfile` 의 초기값이 남는다).
-     * @details 범위(양수 · 음수 아님)는 여기 PROPERTY 가 정본이다.
+     * @brief 파괴 테이블의 원소마다 받는 칸입니다. `DestructionProfile` 이 원소마다 하나씩 들고, `readRoot` 가 그 위에 덮어 읽는다(적지 않은 칸 · 원소는 여기 초기값이 남는다).
+     * @details 기본값과 범위(양수 · 음수 아님)는 여기가 정본이다.
      */
     REFLECT()
     struct SW_API DestructionRootParams
@@ -41,9 +41,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0.0001 )
-        float32 _density{ 0.0f };
+        float32 _density{ 2000.0f }; ///< 킬로그램/세제곱미터다(2D 는 /제곱미터). 지지 하중과 바디 질량에 쓴다.
         PROPERTY()
-        hashed_string _physicsMaterial{};
+        hashed_string _physicsMaterial{}; ///< 조각 바디의 물리 재질 이름이다.
     };
 
     REFLECT()
@@ -52,9 +52,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0.0001 )
-        float32 _strength{ 0.0f };
+        float32 _strength{ 400.0f }; ///< 연결이 끊기는 변형이다(맞닿은 넓이 1 제곱미터당).
         PROPERTY( Min = 0.0001 )
-        float32 _supportStrength{ 0.0f };
+        float32 _supportStrength{ 30000.0f }; ///< 연결이 버티는 하중이다(뉴턴, 맞닿은 넓이 1 제곱미터당). 넘으면 무게로 무너진다.
     };
 
     REFLECT()
@@ -63,11 +63,11 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0.0 )
-        float32 _impulseToStrain{ 0.0f };
+        float32 _impulseToStrain{ 0.4f }; ///< 충돌 충격량(뉴턴초) 1 당 변형이다.
         PROPERTY( Min = 0.0 )
-        float32 _minImpulse{ 0.0f };
+        float32 _minImpulse{ 40.0f }; ///< 이보다 작은 충격량은 피해로 보지 않는다.
         PROPERTY( Min = 0.0, Units = m )
-        float32 _radius{ 0.0f };
+        float32 _radius{ 0.35f }; ///< 충돌 피해가 퍼지는 반경이다(미터).
     };
 
     REFLECT()
@@ -76,19 +76,19 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0.0001, Units = s )
-        Duration _lifetime{};
+        Duration _lifetime{ Duration::fromSeconds( 10 ) }; ///< 작은 파편이 사라지기 시작하는 시간이다.
         PROPERTY()
-        uint32 _maxBodies{ 0 };
+        uint32 _maxBodies{ 96 }; ///< 한 오브젝트가 동시에 가질 수 있는 떨어진 덩어리 바디의 상한이다. 넘으면 오래된 작은 것부터 사라진다.
         PROPERTY( Min = 0.0 )
-        float32 _smallVolume{ 0.0f };
+        float32 _smallVolume{ 0.002f }; ///< 이보다 작은 떨어진 덩어리는 작은 파편으로 본다(수명과 페이드를 적용한다).
         PROPERTY( Min = 0.0, Units = s )
-        Duration _fadeTime{};
+        Duration _fadeTime{ Duration::fromMilliseconds( 500 ) }; ///< 사라질 때 줄어드는 시간이다.
         PROPERTY( Min = 0.0, Units = s )
-        Duration _sleepRemoveTime{};
+        Duration _sleepRemoveTime{ Duration::fromMilliseconds( 1500 ) }; ///< 잠든 덩어리가 이만큼 쉬면 바디를 제거하고 정적 렌더링에 합친다.
         PROPERTY( Min = 0.0 )
-        float32 _keepCollisionVolume{ 0.0f };
+        float32 _keepCollisionVolume{ 0.05f }; ///< 이보다 큰 덩어리는 쉬어도 바디(충돌)를 남긴다. 네트워크에서도 이 값이 덩어리(서버가 자세를 복제하고 플레이어와 충돌한다)와 파편(클라이언트의 꾸밈이며 Debris 레이어)을 가른다.
         PROPERTY( Min = 0.0, Units = m )
-        float32 _hullShrink{ 0.0f };
+        float32 _hullShrink{ 0.01f }; ///< 조각 껍질을 무게 중심 쪽으로 줄이는 거리다(미터). 이웃 조각과 겹쳐 튀지 않게 한다.
     };
 
     REFLECT()
@@ -97,7 +97,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0.0001 )
-        float32 _poseRate{ 0.0f };
+        float32 _poseRate{ 10.0f }; ///< 서버가 움직이는 덩어리의 자세를 보내는 빈도(Hz)다. 멈추면 최종 자세를 한 번 확정한다.
     };
 
     /** @brief 파괴 재질 테이블 하나입니다. 파일 머리말을 참고하세요. 단위는 변형(피해와 같은 단위), 미터, 킬로그램, 초, 뉴턴입니다. */
@@ -107,24 +107,12 @@ namespace sw
         /** @brief 이 데이터 종류입니다(등록은 `DestructionProfile.cpp` 의 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<DestructionProfile>` 는 경로 규칙으로 가른다. */
         static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "destruction", AssetPathRule{ {}, {}, ".destruction.xml" }, {} );
 
-        vector<float32> _listStrainThreshold; ///< 깊이별 변형 임계값이다. 이만큼 쌓이면 묶음은 자식으로 갈라지고 잎은 떨어져 나간다. 더 깊으면 마지막 값을 쓴다.
-        hashed_string   _physicsMaterial;     ///< 조각 바디의 물리 재질 이름이다.
-        float32         _density;             ///< 킬로그램/세제곱미터다(2D 는 /제곱미터). 지지 하중과 바디 질량에 쓴다.
-        float32         _linkStrength;        ///< 연결이 끊기는 변형이다(맞닿은 넓이 1 제곱미터당).
-        float32         _supportStrength;     ///< 연결이 버티는 하중이다(뉴턴, 맞닿은 넓이 1 제곱미터당). 넘으면 무게로 무너진다.
-        float32         _impulseToStrain;     ///< 충돌 충격량(뉴턴초) 1 당 변형이다.
-        float32         _minImpulse;          ///< 이보다 작은 충격량은 피해로 보지 않는다.
-        float32         _impactRadius;        ///< 충돌 피해가 퍼지는 반경이다(미터).
-        Duration        _debrisLifetime;      ///< 작은 파편이 사라지기 시작하는 시간
-        float32         _smallDebrisVolume;   ///< 이보다 작은 떨어진 덩어리는 작은 파편으로 본다(수명과 페이드를 적용한다).
-        Duration        _fadeTime;            ///< 사라질 때 줄어드는 시간이다.
-        Duration        _sleepRemoveTime;     ///< 잠든 덩어리가 이만큼 쉬면 바디를 제거하고 정적 렌더링에 합친다.
-        float32         _keepCollisionVolume; ///< 이보다 큰 덩어리는 쉬어도 바디(충돌)를 남긴다. 네트워크에서도 이 값이 덩어리(서버가 자세를 복제하고 플레이어와 충돌한다)와 파편(클라이언트의 꾸밈이며 Debris 레이어)을 가른다.
-        float32         _hullShrink;          ///< 조각 껍질을 무게 중심 쪽으로 줄이는 거리다(미터). 이웃 조각과 겹쳐 튀지 않게 한다.
-        uint32          _maxDebrisBody;       ///< 한 오브젝트가 동시에 가질 수 있는 떨어진 덩어리 바디의 상한이다. 넘으면 오래된 작은 것부터 사라진다.
-        float32         _networkPoseRate;     ///< 서버가 움직이는 덩어리의 자세를 보내는 빈도(Hz)다. 멈추면 최종 자세를 한 번 확정한다.
-
-        DestructionProfile();
+        vector<float32>          _listStrainThreshold{ 60.0f, 90.0f, 40.0f }; ///< 깊이별 변형 임계값이다. 이만큼 쌓이면 묶음은 자식으로 갈라지고 잎은 떨어져 나간다. 더 깊으면 마지막 값을 쓴다.
+        DestructionRootParams    _root;                                       ///< 루트 원소의 속성이다.
+        DestructionLinkParams    _link;                                       ///< `<Links>` 다.
+        DestructionImpactParams  _impact;                                     ///< `<Impact>` 다.
+        DestructionDebrisParams  _debris;                                     ///< `<Debris>` 다.
+        DestructionNetworkParams _network;                                    ///< `<Network>` 다.
 
         /** @brief 깊이의 임계값을 반환합니다. 표는 비지 않는다(읽기가 빈 표를 오류로 거절한다). */
         float32 getStrainThreshold( uint32 depth ) const;
