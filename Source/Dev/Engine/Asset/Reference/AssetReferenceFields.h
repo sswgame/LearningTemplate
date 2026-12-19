@@ -4,7 +4,7 @@
  * @details 칸 이름은 파서가 낸 표(`kGeneratedFile`) 하나다 — 경로 칸은 모두 리플렉션 선언(`AssetRef<T>` · `DataPath`)이고 손으로 적는 이름 표는 없다
  *          (손으로 읽던 XML 칸은 `XMLFields` 로 읽는 스키마 구조체로 옮겼다 — 언리얼이 `FSoftObjectPath` 칸만 참조로 보는 것과 같다).
  *          참조 글은 GUID(`guid:<32자>`)이거나 경로다(정체성이 없는 폴더 · 작업 사본 · 임포트 산출물끼리 · 코드 · CMake). 둘 다 끊어지면 여기서 잡고, 같은 데이터 파일을
- *          다섯 곳이 읽는다: 커밋 전 검사(`Scripts/lint/asset_reference_scan.py`), `py -3 -m Scripts move-asset`, 헤드리스 검사(`App --check-asset-refs` — ctest
+ *          다섯 곳이 읽는다: 커밋 전 검사(`Scripts/assets/asset_reference_scan.py`), `py -3 -m Scripts move-asset`, 헤드리스 검사(`App --check-asset-refs` — ctest
  *          `ToolCheckAssetRefs`), 에디터 이름 바꾸기 · 옮기기(`EditorAssetFileCommands::moveAsset`), 팩 쿠킹의 참조 따라가기(`PackReachableSet` — 쓰는 것만 담는다).
  *          뽑기 규칙은 파이썬 쪽(`asset_reference_scan.py` 의 `_extract*`)과 같은 것이다 — 두 쪽이 같은 답을 내는지 공통 사례(`Test/Unit/Dev/Engine/Asset/Reference/AssetReferenceCases.json`)를 두 언어의 테스트가 읽어 본다(언어가 달라 코드를 나눌 수 없는 자리라 둘이다).
  *          임포트 산출물 폴더는 정체성 규칙(`AssetIdentityRules` — `Config/Dev/AssetIdentity.json`)의 것을 쓴다.
@@ -132,7 +132,7 @@ namespace sw
         string _value;   ///< 칸의 글
     };
 
-    /** @brief 칸 목록 파일(`AssetReferenceFields::kConfigFile`)의 스키마입니다. 키는 칸 이름 그대로이고 `Scripts/lint/asset_reference_scan.py` 도 같은 키를 읽는다. */
+    /** @brief 칸 목록 파일(`AssetReferenceFields::kConfigFile`)의 스키마입니다. 키는 칸 이름 그대로이고 `Scripts/assets/asset_reference_scan.py` 도 같은 키를 읽는다. */
     REFLECT()
     struct SW_DEV_ENGINE_API AssetReferenceFieldsConfig
     {
