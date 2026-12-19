@@ -60,6 +60,7 @@ namespace sw
         , _freeNode{}
         , _mapHandleToNode{}
         , _rootIndex{ constant::invalid_index::kInt32 }
+        , _bHandleMapPending{ SW_FALSE }
     {
     }
 
@@ -95,6 +96,7 @@ namespace sw
         if ( handle.isValid() == false )
             return;
 
+        ensureHandleMap();
         if ( _mapHandleToNode.find( handle ) != _mapHandleToNode.end() )
             remove( handle );
 
@@ -110,6 +112,7 @@ namespace sw
 
     void BVHTree3D::remove( SlotHandle handle )
     {
+        ensureHandleMap();
         auto it = _mapHandleToNode.find( handle );
         if ( it == _mapHandleToNode.end() )
             return;
@@ -126,30 +129,45 @@ namespace sw
         _listNode.clear();
         _freeNode.clear();
         _mapHandleToNode.clear();
+        _bHandleMapPending = SW_FALSE;
     }
 
     void BVHTree3D::build( vector<BVHBuildItem> listItem )
     {
         clear();
-        _mapHandleToNode.reserve( listItem.size() );
         _listNode.reserve( listItem.size() * 2 );
         if ( listItem.empty() )
             return;
+        // 핸들 → 잎 표는 `insert` · `remove` 만 읽는다. 질의만 하는 트리(피팅 표면 · 소켓)가 잎마다 해시 표에 넣지 않게 첫 고침까지 미룬다.
+        _bHandleMapPending                                   = SW_TRUE;
         _rootIndex                                           = buildRange( listItem, 0, listItem.size() );
         _listNode[static_cast<size_t>( _rootIndex )]._parent = constant::invalid_index::kInt32;
+    }
+
+    void BVHTree3D::ensureHandleMap()
+    {
+        if ( _bHandleMapPending == SW_FALSE )
+            return;
+        _bHandleMapPending = SW_FALSE;
+        // `build` 뒤 첫 고침이라 빈 칸이 없다 — 노드는 모두 살아 있다.
+        _mapHandleToNode.reserve( ( _listNode.size() + 1 ) / 2 );
+        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        {
+            if ( _listNode[nodeIndex].isLeaf() )
+                _mapHandleToNode[_listNode[nodeIndex]._handle] = static_cast<int32>( nodeIndex );
+        }
     }
 
     int32 BVHTree3D::buildRange( vector<BVHBuildItem>& inoutListItem, size_t first, size_t last )
     {
         if ( last - first == 1 )
         {
-            const BVHBuildItem& item       = inoutListItem[first];
-            const int32         leafIndex  = allocateNode();
-            BVHNode3D&          leaf       = _listNode[static_cast<size_t>( leafIndex )];
-            leaf._bounds                   = item._bounds;
-            leaf._handle                   = item._handle;
-            leaf._height                   = 0;
-            _mapHandleToNode[item._handle] = leafIndex;
+            const BVHBuildItem& item      = inoutListItem[first];
+            const int32         leafIndex = allocateNode();
+            BVHNode3D&          leaf      = _listNode[static_cast<size_t>( leafIndex )];
+            leaf._bounds                  = item._bounds;
+            leaf._handle                  = item._handle;
+            leaf._height                  = 0;
             return leafIndex;
         }
         // 중심점이 가장 넓게 퍼진 축에서 중간값으로 가른다(두 쪽의 개수 차 1 이하라 높이 차도 1 이하다).
@@ -444,7 +462,8 @@ namespace sw
 
     size_t BVHTree3D::getHandleCount() const
     {
-        return _mapHandleToNode.size();
+        // 미룬 동안은 `build` 가 지은 그대로다 — 잎 N 개에 노드 2N - 1 개.
+        return _bHandleMapPending == SW_TRUE ? ( _listNode.size() + 1 ) / 2 : _mapHandleToNode.size();
     }
 
     size_t BVHTree3D::getNodeCount() const

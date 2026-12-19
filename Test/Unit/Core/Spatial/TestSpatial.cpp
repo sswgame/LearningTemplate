@@ -312,6 +312,24 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildMatchesIncrementalInsert )
     inserted.querySphere( float3{ 20.0f, 8.0f, 4.0f }, 9.0f, listInserted );
     expectSameSet( listBuilt, listInserted );
 
+    // 핸들 표는 `build` 가 미루고 첫 고침이 채운다 — 지은 트리에서 빼기 · 옮기기가 맞는 잎을 찾는다.
+    const SlotHandle firstHandle = SlotHandle::make( 0, 1 );
+    built.remove( firstHandle );
+    SW_EXPECT_EQUAL( inserted.getHandleCount() - 1u, built.getHandleCount() );
+    built.queryAABB( listItem[0]._bounds, listBuilt );
+    SW_EXPECT_FALSE( containsHandle( listBuilt, firstHandle ) );
+    const SlotHandle movedHandle = SlotHandle::make( 1, 1 );
+    const AABB       movedBox{
+        {100.0f, 100.0f, 100.0f},
+        {102.0f, 102.0f, 102.0f}
+    };
+    built.insert( movedHandle, movedBox );
+    SW_EXPECT_EQUAL( inserted.getHandleCount() - 1u, built.getHandleCount() );
+    built.queryAABB( listItem[1]._bounds, listBuilt );
+    SW_EXPECT_FALSE( containsHandle( listBuilt, movedHandle ) );
+    built.queryAABB( movedBox, listBuilt );
+    SW_EXPECT_TRUE( containsHandle( listBuilt, movedHandle ) );
+
     // 빈 목록으로 다시 짓기: 지난 잎이 남지 않는다.
     built.build( vector<BVHBuildItem>{} );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( built.getHandleCount() ) );

@@ -90,6 +90,8 @@ namespace sw
         void refitUpward( int32 startIndex );
         /** @brief 노드 @p nodeIndex 의 자식 @p upIndex 를 위로 회전합니다(@p stayIndex 는 남는 다른 자식, @p bUpIsRight 는 올린 쪽이 오른쪽 자식인지). */
         void rotateUp( int32 nodeIndex, int32 upIndex, int32 stayIndex, bool bUpIsRight );
+        /** @brief `build` 가 미룬 핸들 → 잎 표를 잎을 훑어 채웁니다(`insert` · `remove` 앞). 미룬 것이 없으면 아무것도 하지 않습니다. */
+        void ensureHandleMap();
 
         static AABB    combineAABB( const AABB& a, const AABB& b );
         static float32 getSurfaceArea( const AABB& box );
@@ -99,5 +101,6 @@ namespace sw
         IDAllocator<uint32, IDPolicy::Reuse> _freeNode;
         unordered_map<SlotHandle, int32>     _mapHandleToNode;
         int32                                _rootIndex;
+        uint8                                _bHandleMapPending : 1; ///< `build` 뒤 핸들 표를 아직 채우지 않았다 — 질의만 하는 정적 트리(피팅 표면)는 끝까지 채우지 않는다
     };
 } // namespace sw
