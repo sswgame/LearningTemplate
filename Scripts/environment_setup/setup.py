@@ -32,15 +32,11 @@ from common.project_constants import (
     FILE_PARSER_CONFIG,
     FILE_PARSER_DEFAULTS,
     FILE_TOOLCHAIN_CONFIG,
-    KEY_CLANG_FLAGS,
     KEY_LLVM_PATH,
     KEY_NINJA_PATH,
-    KEY_PARSER_ARGS_DEFAULT,
     KEY_PARSER_ARGS_EXTRA,
     KEY_PARSER_ARGS_FORCE_INCLUDE,
-    KEY_PARSER_ARGS_PLATFORM,
     KEY_PARSER_ARGS_SECTION,
-    KEY_TUNING,
     KEY_VCPKG_ROOT,
     KEY_WINDOWS_SDK_DIR,
     KEY_WINDOWS_SDK_VERSION,
@@ -72,21 +68,6 @@ def _union_str_list(base: Any, extra: Any) -> list[str]:
     if isinstance(extra, list):
         combined.extend(str(item) for item in extra)
     return list(dict.fromkeys(combined))
-
-
-def _normalize_parser_config(raw: dict) -> dict:
-    """parser_args, clang_flags, tuning 등 중첩 스키마 구조를 정규화합니다."""
-    out = dict(raw)
-    args_section = _as_dict(out.get(KEY_PARSER_ARGS_SECTION))
-    out[KEY_PARSER_ARGS_SECTION] = {
-        KEY_PARSER_ARGS_DEFAULT: list(args_section.get(KEY_PARSER_ARGS_DEFAULT, [])),
-        KEY_PARSER_ARGS_PLATFORM: _as_dict(args_section.get(KEY_PARSER_ARGS_PLATFORM)),
-        KEY_PARSER_ARGS_EXTRA: list(args_section.get(KEY_PARSER_ARGS_EXTRA, [])),
-        KEY_PARSER_ARGS_FORCE_INCLUDE: list(args_section.get(KEY_PARSER_ARGS_FORCE_INCLUDE, [])),
-    }
-    out[KEY_CLANG_FLAGS] = _as_dict(out.get(KEY_CLANG_FLAGS))
-    out[KEY_TUNING] = _as_dict(out.get(KEY_TUNING))
-    return out
 
 
 # ==============================================================================
@@ -224,11 +205,8 @@ class EnvironmentSetupManager:
         seed_raw = require_config(self.project_root / DIR_CONFIG_ENV / FILE_PARSER_DEFAULTS)
         local_raw = read_optional_config(self.parser_config_file)
 
-        seed = _normalize_parser_config(seed_raw)
-        local = _normalize_parser_config({} if local_raw is None else local_raw)   # 로컬 오버라이드는 처음엔 없다
-
-        seed_args = _as_dict(seed.get(KEY_PARSER_ARGS_SECTION))
-        local_args = _as_dict(local.get(KEY_PARSER_ARGS_SECTION))
+        seed_args = _as_dict(_as_dict(seed_raw).get(KEY_PARSER_ARGS_SECTION))
+        local_args = _as_dict(_as_dict(local_raw).get(KEY_PARSER_ARGS_SECTION))   # 로컬 오버라이드는 처음엔 없다(None)
         args_data: dict[str, list[str]] = {}
         for list_key in (KEY_PARSER_ARGS_EXTRA, KEY_PARSER_ARGS_FORCE_INCLUDE):
             seed_items = set(_union_str_list(seed_args.get(list_key), []))

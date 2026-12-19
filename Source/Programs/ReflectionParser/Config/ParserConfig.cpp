@@ -18,8 +18,38 @@ namespace sw
 {
     namespace
     {
+        /** @brief parser_config.defaults.json 의 섹션 · 키입니다. */
+        namespace jsonkey
+        {
+            constexpr const utf8* kParserArgsSection  = "parser_args";
+            constexpr const utf8* kArgsDefault        = "default";
+            constexpr const utf8* kArgsExtra          = "extra";
+            constexpr const utf8* kArgsForceInclude   = "force_include";
+            constexpr const utf8* kParsing            = "parsing";
+            constexpr const utf8* kTuning             = "tuning";
+            constexpr const utf8* kTargetOptionMap    = "target_options";
+            constexpr const utf8* kTargetOptionPass   = "target_option_pass_prefixes";
+            constexpr const utf8* kTargetOptionIgnore = "target_option_ignored_prefixes";
+
+            // parsing.*
+            constexpr const utf8* kParsingComponentBaseTypes = "component_base_types";
+            constexpr const utf8* kParsingSubsystemBaseTypes = "subsystem_base_types";
+            constexpr const utf8* kParsingTypeStripPrefixes  = "type_strip_prefixes";
+            constexpr const utf8* kParsingNameFieldSkipPaths = "name_field_skip_paths";
+            constexpr const utf8* kParsingStateSkipPaths     = "state_declaration_skip_paths";
+
+            // tuning.*
+            constexpr const utf8* kMaxParallelParses         = "max_parallel_parses";
+            constexpr const utf8* kMinTranslationUnitsForPch = "min_translation_units_for_pch";
+        } // namespace jsonkey
+
         struct ParserConfigInternal
         {
+            // clang 드라이버 문법이라 설정이 아니다(libclang 이 바뀌어도 같다).
+            static constexpr const utf8* kIncludePrefix = "-I";
+            static constexpr const utf8* kForceInclude  = "-include";
+            static constexpr const utf8* kResourceDir   = "-resource-dir";
+
             /** @brief 헤더 경로(구분자는 두 OS 것 모두)가 @p listPart 의 조각(`/Test/Unit/` 처럼 앞뒤 `/` 를 붙여 폴더 경계를 적는다) 하나를 가졌는지 봅니다. */
             static bool hasAnyPathPart( const string_view headerPath, const vector<string>& listPart )
             {
@@ -102,40 +132,12 @@ namespace sw
                 return true;
             }
 
-            /** @brief 타깃 인자의 `-DSW_PLATFORM_*` 로 설정 표(`parser_args.platform`)의 열쇠를 고릅니다. 모르는 플랫폼이면 nullopt 입니다. */
-            [[nodiscard]] static optional<string_view> findTargetPlatformKey( const vector<string>& listTargetArgument )
-            {
-                constexpr std::pair<string_view, string_view> kArrPlatform[] = {
-                    {"-DSW_PLATFORM_WINDOWS", "windows"},
-                    {  "-DSW_PLATFORM_LINUX",   "linux"},
-                    {"-DSW_PLATFORM_ANDROID", "android"},
-                    {    "-DSW_PLATFORM_WEB",     "web"},
-                };
-                for ( const string& targetArgument : listTargetArgument )
-                {
-                    for ( const auto& [macro, key] : kArrPlatform )
-                    {
-                        if ( targetArgument == macro )
-                            return key;
-                    }
-                }
-                return nullopt;
-            }
-
             static void appendUnique( vector<string>& inoutListDestination, const vector<string>& listSource )
             {
                 for ( const string& item : listSource )
                 {
                     VectorUtil::addUnique( inoutListDestination, item );
                 }
-            }
-
-            /** @brief JSON 객체에서 pKey의 문자열 값을 destination에 덮어씁니다 (키 없으면 그대로). */
-            static void assignIfPresent( string& destination, const nlohmann::json& jsonSection, const utf8* pKey )
-            {
-                const auto it = jsonSection.find( pKey );
-                if ( it != jsonSection.end() && it->is_string() )
-                    destination = it->get_ref<const std::string&>().c_str();
             }
 
             /** @brief JSON 객체에서 pKey의 uint 값을 읽습니다 (키 없으면 defaultValue). */
@@ -169,28 +171,12 @@ namespace sw
                     outListValue = collectStringArray( *it );
             }
 
-            /** @brief 설정 글 칸 하나(멤버 · 키)입니다. `clang_flags` 칸은 모두 필수다(`hasRequiredValues` 가 같은 표를 본다). */
-            struct StringBinding
-            {
-                string ParserConfig::* _member;
-                const utf8*            _pKey;
-            };
-
             /** @brief 설정 목록 칸 하나입니다. `_bRequired` 면 빈 목록이 오류다(`hasRequiredValues` 가 같은 표를 본다). */
             struct ListBinding
             {
                 vector<string> ParserConfig::* _member;
                 const utf8*                    _pKey;
                 bool                           _bRequired{ false };
-            };
-
-            static constexpr StringBinding kArrClangFlagBinding[] = {
-                {         &ParserConfig::_flagIncludePrefix,      jsonkey::kFlagIncludePrefix},
-                {           &ParserConfig::_flagResourceDir,        jsonkey::kFlagResourceDir},
-                {          &ParserConfig::_flagForceInclude,       jsonkey::kFlagForceInclude},
-                {      &ParserConfig::_flagFmsCompatibility,   jsonkey::kFlagFmsCompatibility},
-                {         &ParserConfig::_flagFmsExtensions,      jsonkey::kFlagFmsExtensions},
-                {&ParserConfig::_flagFmsCompatVersionPrefix, jsonkey::kFlagFmsCompatVerPrefix},
             };
 
             static constexpr ListBinding kArrParsingBinding[] = {
@@ -200,14 +186,6 @@ namespace sw
                 {&ParserConfig::_listNameFieldSkipPath, jsonkey::kParsingNameFieldSkipPaths, false},
                 {    &ParserConfig::_listStateSkipPath,     jsonkey::kParsingStateSkipPaths, false},
             };
-
-            static void applyClangFlagsSection( ParserConfig& config, const nlohmann::json& jsonSection )
-            {
-                for ( const StringBinding& binding : kArrClangFlagBinding )
-                {
-                    assignIfPresent( config.*binding._member, jsonSection, binding._pKey );
-                }
-            }
 
             static void applyParsingSection( ParserConfig& config, const nlohmann::json& jsonSection )
             {
@@ -281,13 +259,6 @@ namespace sw
             [[nodiscard]] static bool hasRequiredValues( const ParserConfig& config, const string& defaultsPath )
             {
                 bool bComplete = true;
-                for ( const StringBinding& binding : kArrClangFlagBinding )
-                {
-                    if ( ( config.*binding._member ).empty() == false )
-                        continue;
-                    SW_LOG_ERROR_ID( "ParserConfig.Required", "%#: '%#.%#' is required", defaultsPath, jsonkey::kClangFlags, binding._pKey );
-                    bComplete = false;
-                }
                 for ( const ListBinding& binding : kArrParsingBinding )
                 {
                     if ( binding._bRequired == false || ( config.*binding._member ).empty() == false )
@@ -323,7 +294,7 @@ namespace sw
                     applyFn( config, *itLocal );
             }
 
-            static vector<string> loadArgsFromDocument( const nlohmann::json& doc, const utf8* pPlatformKey )
+            static vector<string> loadArgsFromDocument( const nlohmann::json& doc )
             {
                 vector<string> outList;
                 const auto     itArgs = doc.find( jsonkey::kParserArgsSection );
@@ -332,12 +303,6 @@ namespace sw
 
                 const nlohmann::json& argsSection = *itArgs;
                 appendUnique( outList, collectStringArray( argsSection.value( jsonkey::kArgsDefault, nlohmann::json{} ) ) );
-
-                // 열쇠는 대상 플랫폼(타깃 매크로)이 정한다 — 파서를 지은 호스트로 가르지 않는다(교차 빌드).
-                const auto            itPlatform     = argsSection.find( jsonkey::kArgsPlatform );
-                const nlohmann::json& platformSource = ( itPlatform != argsSection.end() && itPlatform->is_object() ) ? *itPlatform : argsSection;
-                appendUnique( outList, collectStringArray( platformSource.value( pPlatformKey, nlohmann::json{} ) ) );
-
                 appendUnique( outList, collectStringArray( argsSection.value( jsonkey::kArgsExtra, nlohmann::json{} ) ) );
                 return outList;
             }
@@ -413,21 +378,6 @@ namespace sw
                     return {};
                 return collectStringArray( itArgs->value( jsonkey::kArgsForceInclude, nlohmann::json{} ) );
             }
-
-#if defined( SW_PLATFORM_POSIX )
-            static bool isMsvcCompatArgument( const string& argument, const ParserConfig& config )
-            {
-                if ( argument == config._flagFmsCompatibility || argument == config._flagFmsExtensions )
-                    return true;
-                return StringUtil::startsWith( argument, config._flagFmsCompatVersionPrefix );
-            }
-
-            static void eraseMsvcCompatArgs( vector<string>& inoutListArgument, const ParserConfig& config )
-            {
-                VectorUtil::removeIf( inoutListArgument, [&config]( const string& argument )
-                { return isMsvcCompatArgument( argument, config ); } );
-            }
-#endif
         };
     } // namespace
 } // namespace sw
@@ -437,12 +387,6 @@ namespace sw
     ParserConfig::ParserConfig() noexcept
         : _listBaseArgument{}
         , _listForceInclude{}
-        , _flagIncludePrefix{}
-        , _flagResourceDir{}
-        , _flagForceInclude{}
-        , _flagFmsCompatibility{}
-        , _flagFmsExtensions{}
-        , _flagFmsCompatVersionPrefix{}
         , _listComponentBaseType{}
         , _listSubsystemBaseType{}
         , _listTypeStripPrefix{}
@@ -462,15 +406,6 @@ namespace sw
 
     bool ParserConfig::readDocuments( const AbsolutePath& defaultsPath, const vector<string>& listTargetArgument, const vector<string>& listTargetOption )
     {
-        // 대상 플랫폼은 CMake 가 넘긴 타깃 매크로가 정한다(교차 빌드에서 파서를 지은 호스트와 다르다). 표에 없는 플랫폼은 오류다.
-        const optional<string_view> platformParserKey = ParserConfigInternal::findTargetPlatformKey( listTargetArgument );
-        if ( platformParserKey.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "ParserConfig.NoTargetPlatform", "%# names no SW_PLATFORM_* macro the parser knows (-DSW_PLATFORM_WINDOWS / LINUX / ANDROID / WEB)", cli::kTargetArgument );
-            return false;
-        }
-        const string kPlatformParserKey{ *platformParserKey };
-
         if ( defaultsPath.empty() )
         {
             SW_LOG_ERROR_ID( "ParserConfig.MustAbsolutePathGot", "%# must be an absolute path to %# (got '%#')", cli::kConfig, sw::config::kFileParserDefaults, defaultsPath.str() );
@@ -487,24 +422,18 @@ namespace sw
 
         BLOCK( "Load Base Arguments from Config" )
         {
-            vector<string> listMerged = ParserConfigInternal::loadArgsFromDocument( defaultsDoc, kPlatformParserKey.c_str() );
-            ParserConfigInternal::appendUnique( listMerged, ParserConfigInternal::loadArgsFromDocument( localDoc, kPlatformParserKey.c_str() ) );
+            vector<string> listMerged = ParserConfigInternal::loadArgsFromDocument( defaultsDoc );
+            ParserConfigInternal::appendUnique( listMerged, ParserConfigInternal::loadArgsFromDocument( localDoc ) );
             _listBaseArgument = std::move( listMerged );
         }
 
-        BLOCK( "Load clang_flags / parsing / tuning" )
+        BLOCK( "Load parsing / tuning" )
         {
-            ParserConfigInternal::mergeConfigSection( *this, defaultsDoc, localDoc, jsonkey::kClangFlags, ParserConfigInternal::applyClangFlagsSection );
             ParserConfigInternal::mergeConfigSection( *this, defaultsDoc, localDoc, jsonkey::kParsing, ParserConfigInternal::applyParsingSection );
             ParserConfigInternal::mergeConfigSection( *this, defaultsDoc, localDoc, jsonkey::kTuning, ParserConfigInternal::applyTuningSection );
             if ( ParserConfigInternal::hasRequiredValues( *this, defaultsPath.str() ) == false )
                 return false;
         }
-
-#if defined( SW_PLATFORM_POSIX )
-        // clang_flags 를 읽고 검사한 뒤에 지운다 — 앞에서 지우면 빈 접두사(`_flagFmsCompatVersionPrefix`)가 모든 인자와 맞아 목록이 통째로 빈다.
-        ParserConfigInternal::eraseMsvcCompatArgs( _listBaseArgument, *this );
-#endif
 
         BLOCK( "Load force_include" )
         {
@@ -554,7 +483,7 @@ namespace sw
                              resourceDir.str() );
             return false;
         }
-        _listBaseArgument.emplace_back( _flagResourceDir );
+        _listBaseArgument.emplace_back( ParserConfigInternal::kResourceDir );
         _listBaseArgument.emplace_back( resourceDir.str() );
         return true;
     }
@@ -566,12 +495,12 @@ namespace sw
         for ( const string& includePath : listIncludePath )
         {
             StringBuilder<constant::buffer::kMax1024> argument;
-            argument.appendFormat( "%#%#", _flagIncludePrefix, includePath );
+            argument.appendFormat( "%#%#", ParserConfigInternal::kIncludePrefix, includePath );
             listArgument.emplace_back( argument.view() );
         }
         for ( const string& forceInclude : _listForceInclude )
         {
-            listArgument.push_back( _flagForceInclude );
+            listArgument.emplace_back( ParserConfigInternal::kForceInclude );
             listArgument.push_back( forceInclude );
         }
         return listArgument;

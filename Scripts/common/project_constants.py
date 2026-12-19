@@ -136,12 +136,8 @@ DIR_TOOLS_CACHE = "Tools/_cache"
 
 # Reflection Parser (parser_config.json)
 KEY_PARSER_ARGS_SECTION = "parser_args"
-KEY_PARSER_ARGS_DEFAULT = "default"
-KEY_PARSER_ARGS_PLATFORM = "platform"
 KEY_PARSER_ARGS_EXTRA = "extra"
 KEY_PARSER_ARGS_FORCE_INCLUDE = "force_include"
-KEY_CLANG_FLAGS = "clang_flags"
-KEY_TUNING = "tuning"
 
 # Toolchain Paths (toolchain_config.json)
 KEY_LLVM_PATH = "llvm_path"

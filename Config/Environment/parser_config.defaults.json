@@ -9,26 +9,12 @@
             "-Wno-everything",
             "-Werror=ignored-attributes"
         ],
-        "platform": {
-            "windows": [],
-            "linux": [],
-            "android": [],
-            "web": []
-        },
         "extra": [
             "-fno-spell-checking"
         ],
         "force_include": [
             "Core/CoreMinimal.h"
         ]
-    },
-    "clang_flags": {
-        "include_prefix": "-I",
-        "resource_dir": "-resource-dir",
-        "force_include": "-include",
-        "fms_compatibility": "-fms-compatibility",
-        "fms_extensions": "-fms-extensions",
-        "fms_compat_version_prefix": "-fms-compatibility-version"
     },
     "parsing": {
         "component_base_types": [
