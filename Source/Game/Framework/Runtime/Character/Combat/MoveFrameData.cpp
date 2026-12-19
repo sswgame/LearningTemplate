@@ -7,7 +7,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
-#include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -15,21 +14,6 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-
-namespace sw
-{
-    namespace
-    {
-        struct FrameDataInternal
-        {
-            static int32 computeAdvantage( const MoveFrameData& move, int32 contactFrame, bool bOnBlock )
-            {
-                const int32 stun = bOnBlock ? move._blockstun : move._hitstun;
-                return stun - ( move.getTotalFrames() - contactFrame );
-            }
-        };
-    } // namespace
-} // namespace sw
 
 namespace sw
 {
@@ -46,14 +30,6 @@ namespace sw
     MoveCancelWindow::MoveCancelWindow()
         : _bOnHitOnly{ SW_FALSE }
     {
-    }
-
-    // ------------------------------------------------------------------------------
-    // MoveFrameData
-    // ------------------------------------------------------------------------------
-    int32 MoveFrameData::computeFrameAdvantage( bool bOnBlock ) const
-    {
-        return FrameDataInternal::computeAdvantage( *this, _startup, bOnBlock );
     }
 
     // ------------------------------------------------------------------------------
@@ -249,7 +225,8 @@ namespace sw
 
     int32 MoveTimeline::computeFrameAdvantage( bool bOnBlock ) const
     {
-        return FrameDataInternal::computeAdvantage( _move, _frame, bOnBlock );
+        const int32 stun = bOnBlock ? _move._blockstun : _move._hitstun;
+        return stun - ( _move.getTotalFrames() - _frame );
     }
 
     GuardResult MoveTimeline::computeGuardResult( AttackHeight height, GuardStance stance, bool bUnblockable )

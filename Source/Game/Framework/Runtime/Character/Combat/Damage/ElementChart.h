@@ -98,8 +98,6 @@ namespace sw
         float32 getMultiplier( const hashed_string& attack, const hashed_string& defend ) const;
         /** @brief 방어 속성 모두의 배율을 곱합니다(복합 타입). 방어 속성이 없으면 1 입니다. */
         float32 computeMultiplier( const hashed_string& attack, const vector<hashed_string>& listDefend ) const;
-        /** @brief 곱이 0 인가(한 방어 속성이라도 면역)입니다. */
-        bool isImmune( const hashed_string& attack, const vector<hashed_string>& listDefend ) const;
         /**
          * @brief @p element 의 상태이상을 굴립니다. 적은 순서대로 하나씩 굴려 처음 걸린 것을 돌려주고, 없으면 빈 이름입니다.
          * @details 항목마다 난수를 하나씩 쓰고, 걸리면 거기서 멈춥니다. 시드가 같으면 같은 결과입니다.

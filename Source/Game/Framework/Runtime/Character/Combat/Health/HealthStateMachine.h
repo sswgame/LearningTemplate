@@ -240,6 +240,8 @@ namespace sw
         void enterDowned( optional<int32> instigatorID );
         void enterDead( optional<int32> instigatorID );
         void finishRevive();
+        /** @brief 살리는 중인 상태(깃발 · 살리는 쪽 · 배율)를 지우고, @p bKeepProgress 가 아니면 진행도 0 으로 둡니다. */
+        void clearRevive( bool bKeepProgress );
         void pushEvent( HealthEventKind type, float32 amount, optional<int32> instigatorID );
 
     private:

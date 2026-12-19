@@ -101,16 +101,14 @@ namespace sw
     void SplineComponent::bakeWorldPath()
     {
         ++_pathRevision;
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? this : nullptr;
-        if ( pScene == nullptr )
+        if ( getOwner() == nullptr )
         {
             _listBakedWorldPoint = _listControlPoint;
             if ( _worldPath.initialize( _listControlPoint, _type, _bClosed, _samplesPerSegment ) == false )
                 _worldPath.clear();
             return;
         }
-        const float4x4 worldMatrix = pScene->getWorldMatrix();
+        const float4x4 worldMatrix = getWorldMatrix();
         _listBakedWorldPoint.clear();
         _listBakedWorldPoint.reserve( _listControlPoint.size() );
         for ( const float3& point : _listControlPoint )
