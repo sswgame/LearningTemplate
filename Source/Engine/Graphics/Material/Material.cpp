@@ -218,7 +218,7 @@ namespace sw
             releaseRHI( _pRHIDevice );
     }
 
-    bool Material::initialize( IRHIDevice* pRHI, const AssetID& assetID )
+    bool Material::initialize( IRHIDevice* pRHI, const AssetID& assetID, const optional<string>& assetText )
     {
         const string_view assetRelativePath = assetID.view();
         if ( pRHI == nullptr )
@@ -239,7 +239,8 @@ namespace sw
 
         // 못 읽은 머티리얼은 빈 값으로 올리지 않고 실패한다. 대신 그릴 것(마젠타 `missingmaterial`)은 부르는 쪽 한 곳이 정한다(`MeshComponent::resolveMaterialAsset`).
         AssetLoadScope loadScope( kAssetType.getNameText(), assetRelativePath );
-        if ( loadFromAsset( assetID ) == false )
+        const bool     bLoaded = assetText.has_value() && loadAssetText( *assetText, assetID );
+        if ( bLoaded == false )
         {
             SW_LOG_ERROR_ID( "Material.MaterialFileCouldNot", "Material file '%#' could not be loaded", assetRelativePath );
             return false;
@@ -434,7 +435,8 @@ namespace sw
         // 한 번도 initialize 되지 않은 머티리얼이다. 복원할 내용 자체가 없다.
         if ( pDevice == nullptr || _assetPath.empty() )
             return true;
-        return initialize( pDevice, AssetID{ _assetPath } );
+        const AssetID assetID{ _assetPath };
+        return initialize( pDevice, assetID, readAssetText( assetID ) );
     }
 
     void Material::clearRHI( IRHIDevice* pDevice )
@@ -1111,12 +1113,23 @@ namespace sw
         return true;
     }
 
-    bool Material::loadFromAsset( const AssetID& assetID )
+    optional<string> Material::readAssetText( const AssetID& assetID )
     {
         string text;
         if ( AssetIO::readTextAsset( assetID, text ) == false )
-            return false;
-        return loadComposed( text, assetID.view(), AssetComposeContext::forSchema( &MaterialXML::makeInheritanceSchema ).withAsset( assetID ) );
+            return nullopt;
+        return text;
+    }
+
+    bool Material::loadFromAsset( const AssetID& assetID )
+    {
+        const optional<string> text = readAssetText( assetID );
+        return text.has_value() && loadAssetText( *text, assetID );
+    }
+
+    bool Material::loadAssetText( string_view assetText, const AssetID& assetID )
+    {
+        return loadComposed( assetText, assetID.view(), AssetComposeContext::forSchema( &MaterialXML::makeInheritanceSchema ).withAsset( assetID ) );
     }
 
     bool Material::loadFromDiskFile( const AbsolutePath& diskPath )

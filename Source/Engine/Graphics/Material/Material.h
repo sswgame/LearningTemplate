@@ -95,8 +95,13 @@ namespace sw
         /** @brief 이동 대입을 금지합니다. */
         Material& operator=( Material&& ) = delete;
 
-        /** @brief 머티리얼 에셋을 로드하고 텍스처를 요청하고 셰이더 레이아웃을 맞춥니다(게임 스레드). 상수 버퍼는 렌더 스레드의 프록시가 만든다. */
-        [[nodiscard]] bool initialize( IRHIDevice* pRHI, const AssetID& assetID );
+        /**
+         * @brief 머티리얼 에셋을 로드하고 텍스처를 요청하고 셰이더 레이아웃을 맞춥니다(게임 스레드). 상수 버퍼는 렌더 스레드의 프록시가 만든다.
+         * @param assetText @p assetID 의 파일 글(`readAssetText` 의 결과). 비었으면 읽지 못한 것이라 실패로 남긴다 — 파일 읽기는 부르는 쪽이 앞당긴다(`MaterialCache::initializePending` 이 여럿을 병렬로 읽는다).
+         */
+        [[nodiscard]] bool initialize( IRHIDevice* pRHI, const AssetID& assetID, const optional<string>& assetText );
+        /** @brief @p assetID 의 파일 글을 읽습니다. 못 읽으면 비어 있습니다. 머티리얼 상태를 만지지 않아 워커에서 불러도 됩니다. */
+        [[nodiscard]] static optional<string> readAssetText( const AssetID& assetID );
         /** @brief (디바이스 통보 — `_renderResourceHook`) 빌린 텍스처를 살아 있는 디바이스의 캐시에 돌려줍니다. */
         void releaseRHI( IRHIDevice* pRHI );
         /** @brief (디바이스 통보 — `_renderResourceHook`) 디바이스가 이미 없을 때 부릅니다. 텍스처 참조만 놓습니다. */
@@ -383,6 +388,8 @@ namespace sw
     private:
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다. */
         [[nodiscard]] bool loadComposed( string_view xmlText, string_view sourceLabel, const AssetComposeContext& context );
+        /** @brief @p assetID 에서 읽은 글 @p assetText 를 그 id 를 실은 문맥으로 읽습니다(`loadFromAsset` · `initialize` 가 함께 쓴다). */
+        [[nodiscard]] bool loadAssetText( string_view assetText, const AssetID& assetID );
 
         /** @brief 부모와 상관없이 모든 칸을 적은 XML 입니다 — `saveToString` 이 이것과 부모의 같은 글을 맞대 차이만 남긴다. */
         string saveFullToString() const;
