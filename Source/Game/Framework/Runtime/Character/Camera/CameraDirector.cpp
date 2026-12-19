@@ -19,32 +19,12 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "CDIR" };
             static constexpr uint32     kLayerMinBytes = 64; ///< 층 하나의 최소 바이트(이름 · 블렌드 · 진행 · 포즈 둘 · 상태)
 
+            /** @brief 포즈의 상태 칸 전부(후처리 · 렌즈 포함)와, 섞기만 채우는 둘째 LUT 짝(저작 칸이 아니라 리플렉션 밖)을 싣는다. 얼린 층은 이 포즈를 그대로 낸다. */
             static void serializePose( StateIO& io, CameraPose& pose )
             {
-                float4 rotation{ pose._rotation._x, pose._rotation._y, pose._rotation._z, pose._rotation._w };
-                io.value( pose._position );
-                io.value( rotation );
-                if ( io.isReading() )
-                    pose._rotation = quaternion( rotation );
-                io.value( pose._fieldOfViewY );
-                io.value( pose._orthoHeight );
-                io.value( pose._nearPlane );
-                io.value( pose._farPlane );
-                io.value( pose._depthOfField._focusDistance );
-                io.value( pose._depthOfField._aperture );
-                io.value( pose._depthOfField._sensorHeight );
-                io.value( pose._lensShift );
-                io.value( pose._postProcess._exposureCompensation );
-                io.value( pose._postProcess._bloomScale );
-                io.value( pose._postProcess._vignetteIntensity );
-                io.value( pose._postProcess._saturation );
-                io.value( pose._postProcess._contrast );
-                io.value( pose._postProcess._letterboxAspectRatio );
-                io.value( pose._postProcess._autoExposureMinEv );
-                io.value( pose._postProcess._autoExposureMaxEv );
-                io.value( pose._postProcess._autoExposureSpeedUp );
-                io.value( pose._postProcess._autoExposureSpeedDown );
-                io.value( pose._bOrthographic );
+                io.reflected( pose );
+                pose._postProcess._colorGradingLUTBlend.serializeState( io );
+                io.value( pose._postProcess._colorGradingLUTBlendWeight );
             }
 
             static void serializeBlend( StateIO& io, BlendCurveDef& blend )

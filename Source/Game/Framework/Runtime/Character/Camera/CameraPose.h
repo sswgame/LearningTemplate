@@ -11,6 +11,8 @@
 #include "Engine/Graphics/View/CameraDepthOfFieldValues.h"
 #include "Engine/Graphics/View/PostProcessValues.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class CameraComponent;
@@ -31,20 +33,34 @@ namespace sw
      *          렌즈 시프트(`_lensShift`)도 카메라 컴포넌트에 써서 투영 행렬이 비대칭이 된다(`CameraComponent::getLensShift`).
      *          가림 구멍(`_occlusionHole`)도 포즈에 싣는다. 디렉터 카메라를 뷰 타깃으로 따라가는 카메라 매니저는 포즈만 옮겨 그리므로, 카메라에만 두면
      *          화면을 그리는 카메라에 구멍이 닿지 않는다(언리얼 PlayerCameraManager 도 뷰 타깃의 POV 와 후처리를 함께 받는다).
+     *          상태(디렉터의 블렌드 스택)는 `StateIO::reflected` 로 `RuntimeState` 칸 전부를 싣는다 — 손으로 칸을 고르면 새 후처리 칸이 빠진다.
      */
+    REFLECT()
     struct SW_GAME_API CameraPose
     {
-        quaternion               _rotation{};
-        float3                   _position{};
-        PostProcessValues        _postProcess{};
-        CameraDepthOfFieldValues _depthOfField{};        ///< 초점 거리(m), 조리개 f 값(0 = 없음), 센서 높이(mm)
-        float4                   _occlusionHole{};       ///< 가림 구멍(`CameraComponent::getOcclusionHole` 과 같은 꼴, 반지름 0 이면 없음). 디렉터가 프레임마다 다시 정해 상태 저장에 싣지 않는다
-        float2                   _lensShift{};           ///< 투영 중심을 화면 크기 비율만큼 옮긴다(건축 사진의 시프트 렌즈). +x 오른쪽, +y 위
-        float32                  _fieldOfViewY{ 0.70f }; ///< 수직 시야각(rad) — 원근일 때
-        float32                  _orthoHeight{ 10.0f };  ///< 화면 높이(m) — 직교일 때
-        float32                  _nearPlane{ 0.1f };
-        float32                  _farPlane{ 100.0f };
-        uint8                    _bOrthographic{ SW_FALSE };
+        REFLECT_BODY();
+
+        PROPERTY( RuntimeState )
+        quaternion _rotation{};
+        PROPERTY( RuntimeState )
+        float3 _position{};
+        PROPERTY( RuntimeState )
+        PostProcessValues _postProcess{};
+        PROPERTY( RuntimeState )
+        CameraDepthOfFieldValues _depthOfField{};  ///< 초점 거리(m), 조리개 f 값(0 = 없음), 센서 높이(mm)
+        float4                   _occlusionHole{}; ///< 가림 구멍(`CameraComponent::getOcclusionHole` 과 같은 꼴, 반지름 0 이면 없음). 디렉터가 프레임마다 다시 정해 상태 저장에 싣지 않는다
+        PROPERTY( RuntimeState )
+        float2 _lensShift{}; ///< 투영 중심을 화면 크기 비율만큼 옮긴다(건축 사진의 시프트 렌즈). +x 오른쪽, +y 위
+        PROPERTY( RuntimeState )
+        float32 _fieldOfViewY{ 0.70f }; ///< 수직 시야각(rad) — 원근일 때
+        PROPERTY( RuntimeState )
+        float32 _orthoHeight{ 10.0f }; ///< 화면 높이(m) — 직교일 때
+        PROPERTY( RuntimeState )
+        float32 _nearPlane{ 0.1f };
+        PROPERTY( RuntimeState )
+        float32 _farPlane{ 100.0f };
+        PROPERTY( RuntimeState )
+        uint8 _bOrthographic{ SW_FALSE };
 
         /**
          * @brief 포즈를 카메라에 씁니다. 렌즈와 월드 위치, 회전을 쓰고 스케일은 지금 것을 지킵니다.

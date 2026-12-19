@@ -132,6 +132,45 @@ SW_TEST_CASE( CameraDirectorTest, StateRoundTripKeepsTheBlendStack )
     SW_EXPECT_EQUAL( 1u, untouched.getLayerCount() );
 }
 
+/**
+ * @brief [CameraDirectorTest] 상태 왕복: 얼린 층(다른 화면에서 넘어온 블렌드 출발점)의 후처리 칸이 모두 살아 다음 프레임 후처리가 같다
+ * @details 얼린 층은 저장한 포즈를 그대로 낸다. 포즈의 칸을 손으로 고르면 블룸 문턱 · 화이트 밸런스 · 톤 곡선 같은 칸이 기본값으로 돌아와 화면이 튄다.
+ */
+SW_TEST_CASE( CameraDirectorTest, StateRoundTripKeepsTheFrozenPostProcess )
+{
+    namespace Util = CameraDirectorTestUtil;
+    CameraPresetCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( Util::kCatalogXML, "test.cameras.xml" ) );
+
+    const CameraTarget target{};
+    CameraDirector     director;
+    SW_REQUIRE_TRUE( director.activatePreset( catalog, hashed_string( "orbit" ) ) );
+    (void)director.step( Util::kStep, target );
+    CameraPose from;
+    from._postProcess._bloomThreshold   = 2.0f;
+    from._postProcess._whiteTemperature = 4000.0f;
+    from._postProcess._toneCurve        = ToneCurve::ACES;
+    BlendCurveDef blend;
+    blend._curve    = BlendCurve::SmoothStep;
+    blend._duration = Duration::fromSeconds( 0.5f );
+    director.blendFromPose( from, blend );
+    (void)director.step( Util::kStep, target );
+    SW_REQUIRE_TRUE( director.isBlending() );
+
+    Archive written;
+    director.writeState( written );
+    CameraDirector restored;
+    Archive        reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading, catalog ) );
+
+    const CameraPose expected = director.step( Util::kStep, target );
+    const CameraPose actual   = restored.step( Util::kStep, target );
+    SW_EXPECT_NEAR( expected._postProcess._bloomThreshold, actual._postProcess._bloomThreshold, 1.0e-5f );
+    SW_EXPECT_NEAR( expected._postProcess._whiteTemperature, actual._postProcess._whiteTemperature, 1.0e-2f );
+    SW_EXPECT_TRUE( expected._postProcess._toneCurve == actual._postProcess._toneCurve );
+    SW_EXPECT_TRUE( actual._postProcess._bloomThreshold > PostProcessValues{}._bloomThreshold ); // 출발점 쪽 값이 섞여 있다
+}
+
 /** @brief [CameraCollisionProbeTest] `<Collision>` 에 막는 레이어(layers)가 없으면 오류이고 카탈로그를 파일째 거절한다 — 코드가 레이어 이름을 짐작하면 없는 이름에서 암 충돌이 조용히 꺼진다(감사 G-11) */
 SW_TEST_CASE( CameraCollisionProbeTest, MissingLayersIsAnError )
 {
