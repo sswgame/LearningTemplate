@@ -177,24 +177,19 @@ namespace sw::editor
         /** @brief 배치 층 @p index 의 가운데를 피부 UV @p uv 로 옮깁니다(뷰포트에서 표면을 집어 끄는 배치 — 끄는 동안 한 되돌리기 단계). */
         static bool placeSkinLayer( AppearanceEditModel& model, uint32 index, const float2& uv );
 
-        // --- 선택 편집(되돌리기 한 단계씩) ---
-        static bool setSlotHidden( AppearanceEditModel& model, const hashed_string& slot, bool bHidden );
+        // --- 선택 편집(되돌리기 한 단계씩). 숨김 · 층 지우기 · 순서 · 값은 `AppearanceEditModel` 을 바로 부른다 ---
         /** @brief 층 종류 @p layer 를 그 기본 색 · 불투명도로 맨 위에 더합니다. 모르는 종류면 false 입니다. */
         static bool addSkinLayer( AppearanceEditModel& model, const AppearanceDatabase& database, const hashed_string& layer );
-        static bool removeSkinLayer( AppearanceEditModel& model, uint32 index );
-        static bool moveSkinLayer( AppearanceEditModel& model, uint32 index, int32 delta );
-        static bool setSkinLayer( AppearanceEditModel& model, uint32 index, const SkinLayerValue& value );
 
         // --- 미리보기(몸만 바꾼다 — 기록하지 않는다) ---
-        /** @brief 미리보기 몸의 지글에 위로 맞음 충격을 줍니다. */
         /** @brief 몸 동작 미리보기 단추의 종류입니다(`BodyPreviewCommand`). */
         enum class PreviewAction : uint8
         {
-            Hit,         ///< `previewHit`
-            Fluid,       ///< `previewFluid` — `_name` 이 방아쇠
-            ClearSmears, ///< `clearSmears`
-            ActionTag,   ///< `previewActionTag` — `_name` 이 태그, `_bOn` 이 켬
-            Step,        ///< `previewStep`
+            Hit,         ///< 지글에 위로 맞음 충격(`kPreviewHitSpeed`)
+            Fluid,       ///< 체액 방아쇠를 켠다(울기 · 침) — `_name` 이 방아쇠
+            ClearSmears, ///< 화장 번짐을 지운다
+            ActionTag,   ///< 동작 태그를 켜고 끈다(지글 동작 배율 시험) — `_name` 이 태그, `_bOn` 이 켬
+            Step,        ///< 걸음 충격 한 번(`kPreviewStepSpeed`, 동작 태그 시험이 켜진 동안 걸음 간격마다)
         };
         /** @brief 몸 동작 미리보기 명령 하나입니다 — 값만 든다(View 가 몸 포인터 없이 보낸다). 받는 쪽이 몸 핸들을 풀어 `apply` 한다. */
         struct PreviewCommand
@@ -205,14 +200,5 @@ namespace sw::editor
         };
         /** @brief @p command 를 몸 @p pBody 에 적용합니다(없으면 하지 않는다). */
         static void applyPreview( GameObject* pBody, const PreviewCommand& command );
-        static void previewHit( GameObject* pBody );
-        /** @brief 미리보기 몸의 체액 방아쇠를 켭니다(울기 · 침). */
-        static void previewFluid( GameObject* pBody, const hashed_string& trigger );
-        /** @brief 미리보기 몸의 화장 번짐을 지웁니다. */
-        static void clearSmears( GameObject* pBody );
-        /** @brief 미리보기 몸에 동작 태그 @p tag 를 켜고 끕니다(지글 동작 배율 시험 — 달리기 · 공격). */
-        static void previewActionTag( GameObject* pBody, const hashed_string& tag, bool bOn );
-        /** @brief 걸음 충격 한 번입니다(동작 태그 시험이 켜진 동안 걸음 간격마다). */
-        static void previewStep( GameObject* pBody );
     };
 } // namespace sw::editor

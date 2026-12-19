@@ -61,6 +61,21 @@ namespace sw::editor
             {
                 return VectorUtil::findBy<&AppearanceSlotRequest::_slot>( selection._listSlot, slot );
             }
+
+            /** @brief 슬롯 @p slot 에 @p itemID 를 넣는다. 요청이 없으면 맨 뒤에 더한다. */
+            static void assignSlotItem( AppearanceSelection& selection, const hashed_string& slot, const hashed_string& itemID )
+            {
+                AppearanceSlotRequest* pExisting = findSlot( selection, slot );
+                if ( pExisting != nullptr )
+                {
+                    pExisting->_itemID = itemID;
+                    return;
+                }
+                AppearanceSlotRequest request;
+                request._slot   = slot;
+                request._itemID = itemID;
+                selection._listSlot.push_back( request );
+            }
         };
     } // namespace
 } // namespace sw::editor
@@ -104,20 +119,12 @@ namespace sw::editor
     {
         if ( slot.empty() )
             return false;
-        AppearanceSlotRequest* pExisting = AppearanceEditModelInternal::findSlot( _selection, slot );
+        const AppearanceSlotRequest* pExisting = AppearanceEditModelInternal::findSlot( _selection, slot );
         if ( pExisting != nullptr && pExisting->_itemID == itemID )
             return false;
-        return commitEdit( "Set Slot Item", [this, pExisting, &slot, &itemID]()
+        return commitEdit( "Set Slot Item", [this, &slot, &itemID]()
         {
-            if ( pExisting != nullptr )
-            {
-                pExisting->_itemID = itemID;
-                return true;
-            }
-            AppearanceSlotRequest request;
-            request._slot   = slot;
-            request._itemID = itemID;
-            _selection._listSlot.push_back( request );
+            AppearanceEditModelInternal::assignSlotItem( _selection, slot, itemID );
             return true;
         } );
     }
@@ -370,20 +377,8 @@ namespace sw::editor
             const AppearanceSelection before = _selection;
             for ( const EquipmentSetPieceDef& piece : listPiece )
             {
-                if ( piece._listItem.empty() )
-                    continue;
-                AppearanceSlotRequest* pExisting = AppearanceEditModelInternal::findSlot( _selection, piece._slot );
-                if ( pExisting != nullptr )
-                {
-                    pExisting->_itemID = piece._listItem.front();
-                }
-                else
-                {
-                    AppearanceSlotRequest request;
-                    request._slot   = piece._slot;
-                    request._itemID = piece._listItem.front();
-                    _selection._listSlot.push_back( request );
-                }
+                if ( piece._listItem.empty() == false )
+                    AppearanceEditModelInternal::assignSlotItem( _selection, piece._slot, piece._listItem.front() );
             }
             return AppearanceEditModelInternal::isSameSelection( before, _selection ) == false;
         } );

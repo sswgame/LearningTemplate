@@ -105,9 +105,6 @@ namespace sw::editor
         /** @brief 창의 모델(상태와 명령)입니다. 피팅 결과도 모델에 올린다(`CharacterEditorViewModel::setFitResult`). */
         CharacterEditorViewModel&       getDocument() { return _document; }
         const CharacterEditorViewModel& getDocument() const { return _document; }
-        SocketEditModel&                getSocketModel() { return _document.getSocketModel(); }
-        BonePoseEditModel&              getPoseModel() { return _document.getPoseModel(); }
-        AppearanceEditModel&            getAppearanceModel() { return _document.getAppearanceModel(); }
         const Published&                getPublished() const { return _published; }
         /** @brief 요청한 썸네일 캡처를 아직 거두지 않았으면 true 입니다 — 자동화의 끝 차단(`CharacterEditorThumbnail`)이 캡처 · 저장 사이 틈을 진행 중인 일로 본다. */
         [[nodiscard]] bool isThumbnailCapturePending() const { return _thumbnailCaptureTicket != 0; }

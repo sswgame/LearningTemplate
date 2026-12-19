@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/PairedAnimationEditModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
@@ -206,16 +207,10 @@ namespace sw::editor
     {
         if ( name.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Notify name is empty" } );
-        const bool bTimeInRange = MathUtil::isFinite( time ) && 0.0f <= time && time <= _content._duration.toSecondsFloat32();
-        if ( bTimeInRange == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Notify time must be within the timeline" } );
-        bool bRoleKnown = false;
-        for ( const PairedAnimationRoleDef& roleDef : _content._listRole )
-        {
-            bRoleKnown = bRoleKnown || roleDef._name == role;
-        }
-        if ( bRoleKnown == false )
-            return unexpected( Error{ ErrorKind::NotFound, "Role is not in this paired animation", role.view() } );
+        expected<void> check = validateNotifyTime( time ).and_then( [&]()
+        { return validateNotifyRole( role ); } );
+        if ( check.has_value() == false )
+            return check;
         commitEdit( "Add Notify", [this, &name, &role, time]()
         { _content._listNotify.push_back( PairedAnimationNotifyDef{ name, role, time } ); } );
         return {};
@@ -244,12 +239,10 @@ namespace sw::editor
 
     expected<void> PairedAnimationEditModel::setNotifyTime( uint32 notifyIndex, float32 time )
     {
-        expected<void> check = validateNotifyIndex( notifyIndex );
+        expected<void> check = validateNotifyIndex( notifyIndex ).and_then( [&]()
+        { return validateNotifyTime( time ); } );
         if ( check.has_value() == false )
             return check;
-        const bool bTimeInRange = MathUtil::isFinite( time ) && 0.0f <= time && time <= _content._duration.toSecondsFloat32();
-        if ( bTimeInRange == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Notify time must be within the timeline" } );
         commitEdit( "Set Notify Time", [this, notifyIndex, time]()
         { _content._listNotify[notifyIndex]._time = time; } );
         return {};
@@ -257,16 +250,10 @@ namespace sw::editor
 
     expected<void> PairedAnimationEditModel::setNotifyRole( uint32 notifyIndex, const hashed_string& role )
     {
-        expected<void> check = validateNotifyIndex( notifyIndex );
+        expected<void> check = validateNotifyIndex( notifyIndex ).and_then( [&]()
+        { return validateNotifyRole( role ); } );
         if ( check.has_value() == false )
             return check;
-        bool bRoleKnown = false;
-        for ( const PairedAnimationRoleDef& roleDef : _content._listRole )
-        {
-            bRoleKnown = bRoleKnown || roleDef._name == role;
-        }
-        if ( bRoleKnown == false )
-            return unexpected( Error{ ErrorKind::NotFound, "Role is not in this paired animation", role.view() } );
         commitEdit( "Set Notify Role", [this, notifyIndex, &role]()
         { _content._listNotify[notifyIndex]._role = role; } );
         return {};
@@ -335,5 +322,20 @@ namespace sw::editor
         if ( notifyIndex < _content._listNotify.size() )
             return {};
         return unexpected( Error{ ErrorKind::InvalidArgument, "Notify index is out of range" } );
+    }
+
+    expected<void> PairedAnimationEditModel::validateNotifyTime( float32 time ) const
+    {
+        const bool bTimeInRange = MathUtil::isFinite( time ) && 0.0f <= time && time <= _content._duration.toSecondsFloat32();
+        if ( bTimeInRange )
+            return {};
+        return unexpected( Error{ ErrorKind::InvalidArgument, "Notify time must be within the timeline" } );
+    }
+
+    expected<void> PairedAnimationEditModel::validateNotifyRole( const hashed_string& role ) const
+    {
+        if ( VectorUtil::containsBy<&PairedAnimationRoleDef::_name>( _content._listRole, role ) )
+            return {};
+        return unexpected( Error{ ErrorKind::NotFound, "Role is not in this paired animation", role.view() } );
     }
 } // namespace sw::editor

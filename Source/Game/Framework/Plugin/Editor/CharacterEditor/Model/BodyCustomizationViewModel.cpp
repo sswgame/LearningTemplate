@@ -253,30 +253,10 @@ namespace sw::editor
         outState._smearDilution      = pDynamics->computeMaxSmearDilution();
     }
 
-    bool BodyCustomizationViewModel::setSlotHidden( AppearanceEditModel& model, const hashed_string& slot, bool bHidden )
-    {
-        return model.setSlotHidden( slot, bHidden );
-    }
-
     bool BodyCustomizationViewModel::addSkinLayer( AppearanceEditModel& model, const AppearanceDatabase& database, const hashed_string& layer )
     {
         const SkinLayerDef* pDef = database.getSkinLayers().findLayer( layer );
         return pDef != nullptr && model.addSkinLayer( layer, pDef->_defaultColor, pDef->_defaultOpacity );
-    }
-
-    bool BodyCustomizationViewModel::removeSkinLayer( AppearanceEditModel& model, uint32 index )
-    {
-        return model.removeSkinLayer( index );
-    }
-
-    bool BodyCustomizationViewModel::moveSkinLayer( AppearanceEditModel& model, uint32 index, int32 delta )
-    {
-        return model.moveSkinLayer( index, delta );
-    }
-
-    bool BodyCustomizationViewModel::setSkinLayer( AppearanceEditModel& model, uint32 index, const SkinLayerValue& value )
-    {
-        return model.setSkinLayer( index, value );
     }
 
     bool BodyCustomizationViewModel::setAxisValue( BodyDataEditModel& shapes, const hashed_string& channel, const utf8* pAttribute, float32 value )
@@ -389,73 +369,43 @@ namespace sw::editor
 
     void BodyCustomizationViewModel::applyPreview( GameObject* pBody, const PreviewCommand& command )
     {
+        if ( command._action == PreviewAction::ActionTag )
+        {
+            // 줄은 프로필의 선언된 태그에서 왔다(`gather`) — 못 찾는 이름은 없다.
+            const optional<TagID> declared = TagRegistry::find( command._name.view() );
+            if ( pBody == nullptr || declared.has_value() == false )
+                return;
+            if ( command._bOn == SW_TRUE )
+                pBody->addTag( *declared );
+            else
+                pBody->removeTag( *declared );
+            return;
+        }
+        CharacterBodyDynamicsComponent* const pDynamics = BodyCustomizationViewModelInternal::findDynamics( pBody );
+        if ( pDynamics == nullptr )
+            return;
         switch ( command._action )
         {
             case PreviewAction::Hit:
+            case PreviewAction::Step:
             {
-                previewHit( pBody );
+                pDynamics->addImpulse( float3{ 0.0f, command._action == PreviewAction::Hit ? kPreviewHitSpeed : kPreviewStepSpeed, 0.0f } );
                 return;
             }
             case PreviewAction::Fluid:
             {
-                previewFluid( pBody, command._name );
+                pDynamics->triggerFluid( command._name, kPreviewFluidSeconds.toSecondsFloat32(), 1.0f ); // 명령(Exec) 인자는 단위 접미가 없어 float 초다
                 return;
             }
             case PreviewAction::ClearSmears:
             {
-                clearSmears( pBody );
+                pDynamics->clearSmears();
                 return;
             }
             case PreviewAction::ActionTag:
             {
-                previewActionTag( pBody, command._name, command._bOn == SW_TRUE );
-                return;
-            }
-            case PreviewAction::Step:
-            {
-                previewStep( pBody );
-                return;
+                return; // 위에서 처리했다
             }
         }
-    }
-
-    void BodyCustomizationViewModel::previewActionTag( GameObject* pBody, const hashed_string& tag, bool bOn )
-    {
-        // 줄은 프로필의 선언된 태그에서 왔다(`gather`) — 못 찾는 이름은 없다.
-        const optional<TagID> declared = TagRegistry::find( tag.view() );
-        if ( pBody == nullptr || declared.has_value() == false )
-            return;
-        if ( bOn )
-            pBody->addTag( *declared );
-        else
-            pBody->removeTag( *declared );
-    }
-
-    void BodyCustomizationViewModel::previewStep( GameObject* pBody )
-    {
-        CharacterBodyDynamicsComponent* pDynamics = BodyCustomizationViewModelInternal::findDynamics( pBody );
-        if ( pDynamics != nullptr )
-            pDynamics->addImpulse( float3{ 0.0f, kPreviewStepSpeed, 0.0f } );
-    }
-
-    void BodyCustomizationViewModel::previewHit( GameObject* pBody )
-    {
-        CharacterBodyDynamicsComponent* pDynamics = BodyCustomizationViewModelInternal::findDynamics( pBody );
-        if ( pDynamics != nullptr )
-            pDynamics->addImpulse( float3{ 0.0f, kPreviewHitSpeed, 0.0f } );
-    }
-
-    void BodyCustomizationViewModel::previewFluid( GameObject* pBody, const hashed_string& trigger )
-    {
-        CharacterBodyDynamicsComponent* pDynamics = BodyCustomizationViewModelInternal::findDynamics( pBody );
-        if ( pDynamics != nullptr )
-            pDynamics->triggerFluid( trigger, kPreviewFluidSeconds.toSecondsFloat32(), 1.0f ); // 명령(Exec) 인자는 단위 접미가 없어 float 초다
-    }
-
-    void BodyCustomizationViewModel::clearSmears( GameObject* pBody )
-    {
-        CharacterBodyDynamicsComponent* pDynamics = BodyCustomizationViewModelInternal::findDynamics( pBody );
-        if ( pDynamics != nullptr )
-            pDynamics->clearSmears();
     }
 } // namespace sw::editor

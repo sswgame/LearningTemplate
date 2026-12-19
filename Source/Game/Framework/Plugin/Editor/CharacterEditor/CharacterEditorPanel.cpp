@@ -147,7 +147,7 @@ namespace sw::editor
         drawFileRow();
         drawHistoryRow();
         if ( _document.getStatus().empty() == false )
-            ImGui::TextColored( ImVec4( 1.0f, 0.55f, 0.35f, 1.0f ), "%s", _document.getStatus().c_str() );
+            EditorThemeUtil::textWarning( _document.getStatus().c_str() );
         if ( _document.hasExternalChange() )
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "A socket file was changed on disk while this window has unsaved edits." );
@@ -250,13 +250,11 @@ namespace sw::editor
         float4x4 viewProjection{};
         float3   eye{};
         viewport.computeViewProjection( size._x / size._y, viewProjection, eye );
-        const float3 origin = _placedGizmoWorld.getTranslation();
-        const float4 clip   = float4::transform( float4{ origin._x, origin._y, origin._z, 1.0f }, viewProjection );
-        if ( clip._w <= MathUtil::kEpsilon )
+        ImVec2 screen{};
+        if ( EditorViewportProjectionUtil::projectPoint( viewProjection, _placedGizmoWorld.getTranslation(), position, size, screen ) == false )
             return;
-        const float2  screen{ position._x + ( clip._x / clip._w * 0.5f + 0.5f ) * size._x, position._y + ( 0.5f - clip._y / clip._w * 0.5f ) * size._y };
         const float32 half = ImGui::GetFontSize() * 0.25f;
-        EditorAutomationMarks::recordRect( "charactereditor.gizmoCenter", float2{ screen._x - half, screen._y - half }, float2{ screen._x + half, screen._y + half } );
+        EditorAutomationMarks::recordRect( "charactereditor.gizmoCenter", float2{ screen.x - half, screen.y - half }, float2{ screen.x + half, screen.y + half } );
     }
 
     void CharacterEditorPanel::drawAnimationControls()
@@ -608,7 +606,7 @@ namespace sw::editor
             bool                bHidden = row._bHidden == SW_TRUE;
             const EditorIDScope idScope( row._slot.c_str() );
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##hidden", &bHidden } ) )
-                (void)BodyCustomizationViewModel::setSlotHidden( appearance, row._slot, bHidden );
+                (void)appearance.setSlotHidden( row._slot, bHidden );
             if ( row._item.empty() == false )
                 EditorAutomationMarks::record( "charactereditor.body.slot.equipped" ); // 입은 칸의 숨김 — 자동화가 누를 자리(같은 프레임의 첫 것이 남는다)
             ImGui::SameLine();
@@ -1004,7 +1002,7 @@ namespace sw::editor
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##visible", &bVisible } ) )
             {
                 value._bHidden = bVisible ? SW_FALSE : SW_TRUE;
-                (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
+                (void)appearance.setSkinLayer( index, value );
             }
             ImGui::SameLine();
             ImGui::TextUnformatted( value._layer.c_str() );
@@ -1012,19 +1010,19 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", row._category.c_str() );
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "MoveUp" ) } ) )
-                (void)BodyCustomizationViewModel::moveSkinLayer( appearance, index, CharacterEditorPanelInternal::kLayerUp );
+                (void)appearance.moveSkinLayer( index, CharacterEditorPanelInternal::kLayerUp );
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "MoveDown" ) } ) )
-                (void)BodyCustomizationViewModel::moveSkinLayer( appearance, index, CharacterEditorPanelInternal::kLayerDown );
+                (void)appearance.moveSkinLayer( index, CharacterEditorPanelInternal::kLayerDown );
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "RemoveSkinLayer" ) } ) )
-                (void)BodyCustomizationViewModel::removeSkinLayer( appearance, index );
+                (void)appearance.removeSkinLayer( index );
 
             // 색 — 견본 묶음이 있으면 견본 단추만(염색과 같은 팔레트), 없으면 자유 색.
             if ( row._listSwatch.empty() )
             {
                 if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##color" ), &value._color._r, ImGuiColorEditFlags_NoInputs ) )
-                    (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
+                    (void)appearance.setSkinLayer( index, value );
             }
             for ( size_t swatch = 0; swatch < row._listSwatch.size(); ++swatch )
             {
@@ -1034,7 +1032,7 @@ namespace sw::editor
                     if ( ImGui::ColorButton( "##swatch", ImVec4( color._x, color._y, color._z, color._w ) ) )
                     {
                         value._color = SRGBColor{ color._x, color._y, color._z, color._w };
-                        (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
+                        (void)appearance.setSkinLayer( index, value );
                     }
                 }
                 ImGui::SameLine();
@@ -1042,7 +1040,7 @@ namespace sw::editor
             ImGui::NewLine();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "LayerOpacity" ), SW_LOCKEY( "EdPlugin", "LayerOpacityTooltip" ) );
             if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##opacity" ), &value._opacity, 0.0f, 1.0f ) )
-                (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
+                (void)appearance.setSkinLayer( index, value );
             if ( row._bPlaceable == SW_TRUE )
             {
                 // 표면 집기 배치 — 켜고 미리보기 탭에서 몸을 누르고 끈다(맞은 UV 가 층 가운데가 된다).
@@ -1073,7 +1071,7 @@ namespace sw::editor
                     bChanged       = true;
                 }
                 if ( bChanged )
-                    (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
+                    (void)appearance.setSkinLayer( index, value );
             }
         }
     }
@@ -1405,7 +1403,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "NoPenetration" ) );
         for ( const FitPenetrationSummary& penetration : fit._listPenetration )
         {
-            ImGui::TextColored( ImVec4( 1.0f, 0.55f, 0.35f, 1.0f ), "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "PenetrationPointsDepth", TextArgumentList().addText( "partA", penetration._partA.c_str() ).addText( "partB", penetration._partB.c_str() ).addInteger( "vertexCount", static_cast<int64>( penetration._vertexCount ) ).addDecimal( "maxDepth", static_cast<float64>( penetration._maxDepth ), 3 ) ).c_str() );
+            EditorThemeUtil::textWarning( SW_LOCKEYFORMAT( "EdPluginFormat", "PenetrationPointsDepth", TextArgumentList().addText( "partA", penetration._partA.c_str() ).addText( "partB", penetration._partB.c_str() ).addInteger( "vertexCount", static_cast<int64>( penetration._vertexCount ) ).addDecimal( "maxDepth", static_cast<float64>( penetration._maxDepth ), 3 ) ).c_str() );
         }
         for ( const string& message : fit._listMessage )
         {

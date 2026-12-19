@@ -39,8 +39,6 @@
 
 namespace sw::editor
 {
-    class EditorProjectedLineRenderer;
-
     /**
      * @class RetargetPanel
      * @brief 리타깃 프로필 편집 창입니다. 파일 머리말 참고.
