@@ -75,7 +75,7 @@ namespace sw
         Component::onBeginPlay();
         loadSequenceFromPath();
         // 복원한 재생은 스스로 틀지 않고 실린 진행에서 잇는다(멈춰 있었거나 읽지 못했으면 멈춘 채).
-        const bool bHeld = _restore.getHeldBytes().empty() == false;
+        const bool bHeld = _restore.hasHeldBytes();
         (void)_restore.open( *this );
         if ( bHeld == false && _bAutoPlay == SW_TRUE )
             play();

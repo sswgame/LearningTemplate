@@ -267,7 +267,7 @@ namespace sw
         {
             // 줄다리기 동안 스틱은 당기는 방향이다 — 걷지도 돌아서지도 않는다.
             _facing = command._move * ( 1.0f / moveLength );
-            movePlayer( command._move * ( _moveSpeed * deltaTime / MathUtil::max( 1.0f, moveLength ) ) );
+            movePlayer( command._move * ( _moveSpeed * deltaTime ) ); // 이동 축은 입력이 길이 1 이하로 양자화해 넘긴다(`GameModeInput`)
         }
         applyTools( command, frameTime );
         moveGhosts( deltaTime );

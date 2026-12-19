@@ -138,7 +138,7 @@ SW_TEST_CASE( InteractorPairedStateTest, SavedStateMidPairedInteractionContinues
     }
 
     ComponentStateCodec::restoreComponent( *pInteractor, std::move( bytes ) );
-    SW_EXPECT_TRUE( pInteractor->getDeferredStateRestore().getHeldBytes().empty() );
+    SW_EXPECT_TRUE( pInteractor->getDeferredStateRestore().hasHeldBytes() == false );
     SW_REQUIRE_TRUE( pInteractor->isInteracting() );
     SW_REQUIRE_NOT_NULL( Util::findPlayingSession( manager ) );
     for ( const Util::Frame& recorded : listRecorded )

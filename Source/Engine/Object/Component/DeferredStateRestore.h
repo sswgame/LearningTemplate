@@ -49,6 +49,8 @@ namespace sw
         bool isFreshGame() const { return _bFreshGame == SW_TRUE; }
         /** @brief 열기 전에 받아 들고 있는 바이트입니다. 비어 있지 않으면 이것이 곧 상태다(`ComponentStateCodec` 이 그대로 뜬다). */
         const vector<uint8>& getHeldBytes() const { return _heldBytes; }
+        /** @brief 열기 전에 받은 바이트를 들고 있으면 true 입니다. 열기(`open`) 앞에서 물으면 이번 열기가 복원을 시도하는지 답한다. */
+        bool hasHeldBytes() const { return _heldBytes.empty() == false; }
 
         /**
          * @brief 엽니다. 들고 있던 바이트가 있으면 @p component 의 `readState` 로 적용합니다. 부르는 쪽은 카탈로그 · 설정을 먼저 넣습니다.

@@ -331,9 +331,8 @@ namespace sw
         }
         else
         {
-            const float32 moveLength = command._move.getLength();
-            if ( moveLength > MathUtil::kEpsilon )
-                movePlayer( command._move * ( _moveSpeed * deltaTime / MathUtil::max( 1.0f, moveLength ) ) );
+            if ( command._move.getLength() > MathUtil::kEpsilon )
+                movePlayer( command._move * ( _moveSpeed * deltaTime ) ); // 이동 축은 입력이 길이 1 이하로 양자화해 넘긴다(`GameModeInput`)
             if ( command._bUseTriggered == SW_TRUE )
                 use();
             if ( command._bHealTriggered == SW_TRUE )

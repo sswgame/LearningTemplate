@@ -86,7 +86,7 @@ namespace sw
     bool ShooterEnemyComponent::launchRestored( GameObjectHandle gameMode )
     {
         _gameMode                        = gameMode;
-        const bool                bHeld  = _restore.getHeldBytes().empty() == false;
+        const bool                bHeld  = _restore.hasHeldBytes();
         const GameStateInitResult opened = _restore.open( *this );
         return bHeld == false || opened == GameStateInitResult::Restored; // 바이트가 아직 오지 않았으면 받을 때 붙는다
     }
