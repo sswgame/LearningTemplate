@@ -22,9 +22,7 @@
 namespace sw
 {
     CharacterControllerComponent::CharacterControllerComponent()
-        : PhysicsComponent{ PhysicsComponentPhase::Character }
-        , _maxSlopeAngle{ Radians::fromRadians( MathUtil::kHalfPi * 0.5f ) }
-        , _character{}
+        : CharacterControllerBaseComponent{}
         , _state{}
         , _commandSlot{ this }
         , _frameRootMotionVelocity{}
@@ -159,12 +157,6 @@ namespace sw
     void CharacterControllerComponent::setStepHeight( float32 stepHeight )
     {
         _stepHeight = stepHeight;
-        requestRebuild();
-    }
-
-    void CharacterControllerComponent::setMaxSlopeAngle( float32 angle )
-    {
-        _maxSlopeAngle = Radians::fromRadians( angle );
         requestRebuild();
     }
 

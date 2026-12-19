@@ -12,13 +12,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Math/Math.h"
-#include "Core/Math/Radians.h"
-#include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/PhysicsBodyType.h"
-#include "Engine/Physics/PhysicsFieldSample.h"
+#include "Engine/Physics/Component/CharacterControllerBaseComponent.h"
 #include "Engine/Physics/Scene/PhysicsCommandSlot.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -104,7 +100,7 @@ namespace sw
      *          옮기지 않고, 트랜스폼에는 부른 쪽이 준 그리기 자리(`setMotionDisplay`)를 쓴다. 두 길이 같은 걸음 계산(`beginStep` · `finishStep`)을 쓴다.
      */
     REFLECT( Category = "Physics", DisplayName = "Character Controller", Tooltip = "Capsule character mover: slides on walls, climbs steps, blocked by steep slopes", Meta = "Icon=Character" )
-    class SW_API CharacterControllerComponent : public PhysicsComponent
+    class SW_API CharacterControllerComponent : public CharacterControllerBaseComponent
     {
     public:
         REFLECT_BODY();
@@ -174,8 +170,6 @@ namespace sw
         void applyPhysicsField( const PhysicsFieldSample& sample );
         /** @brief 지난 물리 프레임에 쓴 필드입니다(진단 · 감시 값). */
         const PhysicsFieldSample& getPhysicsField() const { return _frameField; }
-        /** @brief 지난 스텝이 고른 이동 방식입니다(걷기 · 낙하 · 수영 · 부유 · 오르기). */
-        CharacterMovementMode getMovementMode() const { return _movementMode; }
         /** @brief 마지막 스텝에 바닥을 딛고 있었는지입니다. */
         bool isGrounded() const { return _bGrounded; }
         /** @brief 마지막 스텝의 바닥 법선입니다. */
@@ -186,8 +180,6 @@ namespace sw
         float3 getRequestedStepVelocity() const;
         /** @brief 마지막 스텝 뒤의 발 자리입니다(보간 전). */
         float3 getSimulatedPosition() const { return _state._position; }
-        /** @brief 캐릭터 핸들입니다(시작 전이면 무효). */
-        PhysicsCharacterHandle getCharacterHandle() const { return _character; }
         /** @brief 마지막 스텝의 이동 결과 전부입니다(딛은 바디 · 실어 나른 속도 · 바닥 회전 포함). 이동 디버거가 읽는다. */
         const PhysicsCharacterState3D& getCharacterState() const { return _state; }
         /** @brief 조종이 요청한 수평 속도(`setMoveVelocity`)입니다 — 루트 모션 · 면 속도 · 공중 관성을 더하기 전 값이라 "요청 → 실제" 를 비교한다. 아무 스레드에서 읽어도 된다. */
@@ -222,8 +214,6 @@ namespace sw
         void    setHalfHeight( float32 halfHeight );
         float32 getStepHeight() const { return _stepHeight; }
         void    setStepHeight( float32 stepHeight );
-        float32 getMaxSlopeAngle() const { return _maxSlopeAngle.radians(); }
-        void    setMaxSlopeAngle( float32 angle );
 
         /**
          * @brief 이 캐릭터의 걸음을 물리 고정 스텝 대신 부른 쪽이 `simulateMotion` 으로 돌립니다(유니티 `Physics.simulationMode = Script`, Godot 의 손 `move_and_slide` 자리). 게임 스레드, 틱 밖에서 부릅니다.
@@ -299,14 +289,8 @@ namespace sw
         float32 _halfHeight{ 0.6f };
         PROPERTY( Category = "Character", Min = 0.0, Tooltip = "Highest step the character walks up", Units = m )
         float32 _stepHeight{ 0.3f };
-        PROPERTY( Category = "Character", Min = 0.0, Max = 89.95, Tooltip = "Steepest walkable floor" )
-        Radians _maxSlopeAngle;
-        PROPERTY( Category = "Character", Tooltip = "Multiplier on scene gravity (0 floats)" )
-        float32 _gravityScale{ 1.0f };
         PROPERTY( Category = "Character", Min = 0.0, Tooltip = "Mass used to push dynamic bodies", Units = kg )
         float32 _mass{ 70.0f };
-        PROPERTY( DefaultName, Category = "Character", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
-        hashed_string _layer{ "Character" };
         // 이어받는 운동 상태 — 상태 칸이라 스냅샷 복원 · 상태 해시가 싣는다(복원한 장면이 새로 지은 캐릭터가 같은 궤적을 잇는다). 물리 스텝만 쓴다(`onPrePhysicsStep` · `onPostPhysicsStep`).
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: walking velocity of the last step" )
         float3 _walkVelocity{}; ///< 지난 스텝에 실제로 낸 걷는 속도 — 접지가 낮으면(빙판) 요청 속도로 천천히 간다
@@ -314,13 +298,7 @@ namespace sw
         float3 _fieldVelocity{}; ///< 필드의 가속 · 흐름이 쌓은 수평 속도(당김 · 해류) — 디디면 접지만큼 줄어든다
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: horizontal velocity kept in the air (launch, leaving a moving floor)" )
         float3 _airVelocity{}; ///< 발사 · 떠난 바닥의 수평 속도 — 땅에 다시 닿으면 0
-        PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: vertical speed" )
-        float32 _verticalSpeed{ 0.0f };
-        PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: movement mode of the last step" )
-        CharacterMovementMode _movementMode{ CharacterMovementMode::Walking };
 
-        PROPERTY( Transient )
-        PhysicsCharacterHandle _character;
         PROPERTY( Transient )
         PhysicsCharacterState3D                _state;
         PhysicsCommandSlot<CharacterCommand3D> _commandSlot; ///< 입력 칸 — 이동 요청 · 대기(`PhysicsPoseStorageSubsystem::getCommandPool`)
