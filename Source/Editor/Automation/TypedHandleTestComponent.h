@@ -13,11 +13,13 @@
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-namespace sw
+namespace sw::editor
 {
     /**
      * @class TypedHandleTestComponent
      * @brief 메시 컴포넌트 하나를 타입 핸들로 가리킵니다. 값은 인스펙터의 선택기로만 정한다.
+     * @details 에디터 시나리오만 달므로 에디터 안에 둔다(커브 · 씬 참조 테스트 컴포넌트와 같은 자리). 셋을 한 컴포넌트로 합치지 않는 까닭: 칸 종류마다 시나리오가
+     *          인스펙터를 찍어 견주는데(`CaptureEditorUI`), 칸이 늘면 커브 미리보기처럼 긴 칸이 다른 칸을 화면 밖으로 민다.
      */
     REFLECT()
     class TypedHandleTestComponent : public Component
@@ -40,4 +42,4 @@ namespace sw
         PROPERTY( Category = "Probe", DisplayName = "Target Mesh", Tooltip = "Mesh component picked in the inspector" )
         TComponentHandle<MeshComponent> _target;
     };
-} // namespace sw
+} // namespace sw::editor
