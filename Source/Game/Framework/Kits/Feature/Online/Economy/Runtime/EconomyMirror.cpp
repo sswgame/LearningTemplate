@@ -84,8 +84,8 @@ namespace sw
             for ( int32 slot = 0; slot < inoutInventory.getSlotCount(); ++slot )
             {
                 const InventorySlot& held = inoutInventory.getSlot( slot );
-                if ( held.isEmpty() == false && VectorUtil::contains( listHeld, held._itemID ) == false )
-                    listHeld.push_back( held._itemID );
+                if ( held.isEmpty() == false )
+                    VectorUtil::addUnique( listHeld, held._itemID );
             }
             for ( const hashed_string& itemID : listHeld )
             {

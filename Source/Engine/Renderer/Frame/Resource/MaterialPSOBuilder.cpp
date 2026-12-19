@@ -22,7 +22,8 @@ namespace sw
         {
             /**
              * @brief 예산 길이 한 번에 앞단을 지어 두는 작업 수입니다. 예산에 닿으면 남은 작업의 앞단은 다음 호출이 이어 쓴다.
-             * @details 크면 `discardPending` 뒤에도 옛 작업의 생성이 남고, 새로 온 급한 작업이 그 뒤에 선다. 작업 풀 병렬이 이득을 보는 최소 폭(워커 수 안팎)으로 둔다.
+             * @details 크면 예산을 넘겨 앞단을 짓고, 작으면 작업 풀 병렬이 이득을 못 본다. 작업 풀 워커 수 안팎으로 둔다.
+             *          shortcut: 8 개 고정이다. 예산 길(GL)에서 프레임 시간이 앞단에 밀리면 `FrameTimeBudget` 남은 시간으로 창을 줄인다.
              */
             static constexpr size_t kBudgetPrepareWindow = 8;
 
@@ -76,7 +77,8 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             _pDevice        = pDevice;
             job._generation = _generation;
-            ( priority != Priority::Low ? _listUrgent : _listLow ).push_back( std::move( job ) );
+            job._bUrgent    = priority != Priority::Low;
+            ( job._bUrgent ? _listUrgent : _listLow ).push_back( std::move( job ) );
         }
         if ( placement == ExecutionPlacement::CallingThread )
             return;
@@ -139,9 +141,16 @@ namespace sw
 
     void MaterialPSOBuilder::discardPending()
     {
+        // 앞단만 지어 두고 예산에 밀린 작업도 옛 세대다(부른 스레드 = 렌더 스레드만 만지는 목록이라 잠금 밖에서 비운다).
+        const size_t carried = _listCallerJob.size() - _callerCursor;
+        _listCallerJob.clear();
+        _listCallerPrepared.clear();
+        _callerCursor = 0;
         ScopedLock<mutex> lock{ _mutex };
         _listUrgent.clear();
         _listLow.clear();
+        SW_ASSERT( carried <= _inFlight );
+        _inFlight -= static_cast<uint32>( carried );
         ++_generation;
     }
 
@@ -156,14 +165,55 @@ namespace sw
         }
     }
 
+    void MaterialPSOBuilder::returnCarriedBehindUrgent()
+    {
+        bool bCarriedLow = false;
+        for ( size_t index = _callerCursor; index < _listCallerJob.size(); ++index )
+        {
+            bCarriedLow = bCarriedLow || _listCallerJob[index]._bUrgent == false;
+        }
+        if ( bCarriedLow == false )
+            return;
+        ScopedLock<mutex> lock{ _mutex };
+        if ( _listUrgent.empty() )
+            return;
+        // 새 급한 작업이 먼저 나가야 한다 — 앞단만 지은 미리 만들기 작업을 각자의 줄 앞으로 돌려보낸다(앞단은 다음 꺼낼 때 다시 짓는다).
+        const size_t carried = _listCallerJob.size() - _callerCursor;
+        vector<Job>  listUrgent;
+        vector<Job>  listLow;
+        for ( size_t index = _callerCursor; index < _listCallerJob.size(); ++index )
+        {
+            Job& job = _listCallerJob[index];
+            ( job._bUrgent ? listUrgent : listLow ).push_back( std::move( job ) );
+        }
+        for ( Job& job : _listUrgent )
+        {
+            listUrgent.push_back( std::move( job ) );
+        }
+        for ( Job& job : _listLow )
+        {
+            listLow.push_back( std::move( job ) );
+        }
+        _listUrgent.swap( listUrgent );
+        _listLow.swap( listLow );
+        SW_ASSERT( carried <= _inFlight );
+        _inFlight -= static_cast<uint32>( carried );
+        _listCallerJob.clear();
+        _listCallerPrepared.clear();
+        _callerCursor = 0;
+    }
+
     uint32 MaterialPSOBuilder::buildOnCaller( FrameTimeBudget& budget )
     {
         budget.start();
         vector<Result>& listBuilt = _listCallerResult;
         // 줄을 한 번에 여럿 꺼낸다 — 하나씩 꺼내면 앞에서 지울 때마다 뒤 작업을 당겨 드레인이 작업 수의 제곱이 된다. 무제한이면 전부, 예산 길(GL)은 한 창만큼이다.
-        const bool   bUnlimited = budget.isUnlimited();
-        const size_t window     = bUnlimited ? ~size_t{ 0 } : MaterialPSOBuilderInternal::kBudgetPrepareWindow;
-        const size_t carried    = _listCallerJob.size() - _callerCursor; // 앞 호출이 예산에 닿아 앞단만 지어 두고 남긴 작업
+        // 예산은 앞단 시간도 센다(`start` 가 위에서 시작했다). 들어올 때 이미 찼으면 앞단도 하나만 짓는다.
+        const bool bUnlimited = budget.isUnlimited();
+        if ( bUnlimited == false )
+            returnCarriedBehindUrgent();
+        const size_t window  = bUnlimited ? ~size_t{ 0 } : ( budget.isExhausted() ? size_t{ 1 } : MaterialPSOBuilderInternal::kBudgetPrepareWindow );
+        const size_t carried = _listCallerJob.size() - _callerCursor; // 앞 호출이 예산에 닿아 앞단만 지어 두고 남긴 작업
         if ( carried < window )
         {
             const size_t firstNew = _listCallerJob.size();
@@ -172,8 +222,8 @@ namespace sw
             {
                 _pCallerDevice = pDevice;
                 // 앞단(컴파일 · 정점 리플렉션 · 레이아웃)은 작업마다 독립이라 작업 풀이 나눈다 — 렌더 스레드에서 하면 그 하나하나가 디스크 금지 범위라 셰이더 로드 스레드를
-                // 기다린다. 본문은 제 작업의 서술을 읽고 제 칸만 쓴다(공유 쓰기는 셰이더 · 레이아웃 캐시 안의 잠금). 예산은 드라이버 생성 시간만 센다(GL 은 컨텍스트가 이
-                // 스레드에 묶여 생성만 여기서 하고, 앞단은 컨텍스트와 무관하다).
+                // 기다린다. 본문은 제 작업의 서술을 읽고 제 칸만 쓴다(공유 쓰기는 셰이더 · 레이아웃 캐시 안의 잠금). GL 은 컨텍스트가 이
+                // 스레드에 묶여 생성만 여기서 하고, 앞단은 컨텍스트와 무관하다. 앞단 시간도 예산에 든다.
                 vector<PreparedGraphicsPSO> listFresh( _listCallerJob.size() - firstNew );
                 {
                     SW_PROFILE_SCOPE( "RT.PSO.compileStages" );

@@ -466,8 +466,7 @@ namespace sw
             void addPackRoot( string_view packRoot ) override
             {
                 ScopedLock<mutex> lock{ _mutex };
-                if ( VectorUtil::contains( _listAddedPackRoot, string( packRoot ) ) == false )
-                    _listAddedPackRoot.push_back( string( packRoot ) );
+                VectorUtil::addUnique( _listAddedPackRoot, packRoot );
                 _bDirty = SW_TRUE;
                 clearPackListsLocked( _packListDiskDomainGeneration );
             }

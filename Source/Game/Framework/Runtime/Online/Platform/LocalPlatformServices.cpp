@@ -28,8 +28,8 @@ namespace sw
         StringUtil::forEachLine( text, [this]( string_view line )
         {
             const string_view achievementID = StringUtil::trim( line );
-            if ( achievementID.empty() == false && VectorUtil::contains( _listUnlocked, string( achievementID ) ) == false )
-                _listUnlocked.push_back( string( achievementID ) );
+            if ( achievementID.empty() == false )
+                VectorUtil::addUnique( _listUnlocked, achievementID );
         } );
         if ( readKeyValueSlot( kStatsSlot, _mapStat ) == false )
             _bStatsKept = SW_FALSE;

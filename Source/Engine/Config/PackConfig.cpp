@@ -40,8 +40,7 @@ namespace sw
                         continue;
                     for ( const string& root : listRoot )
                     {
-                        if ( VectorUtil::contains( existing._scope._listExcludedPackRoot, root ) == false )
-                            existing._scope._listExcludedPackRoot.push_back( root );
+                        VectorUtil::addUnique( existing._scope._listExcludedPackRoot, root );
                     }
                 }
                 gameRule._scope._listPackRoot = listRoot;

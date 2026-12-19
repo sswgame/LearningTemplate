@@ -63,17 +63,29 @@ namespace sw
             view._postProcessChainAfterTonemap.release( _pDevice );
             return;
         }
+        const auto makePSODesc = []( const PostProcessMaterialDraw& draw, RHIFormat outputFormat )
+        {
+            ExtensionProgramDesc program;
+            program._shaderPath = draw._shaderPath;
+            program._bBlend     = true; // 프리멀티플라이 — 셰이더가 (색 × 무게, 무게)를 낸다
+            return program.makePSODesc( outputFormat, false );
+        };
+        // 이 뷰가 쓰는 블렌더블의 앞단(컴파일 · 리플렉션 · 레이아웃)을 한 번에 데운다 — PSO 마다 렌더 스레드가 셰이더 로드 스레드를 기다리지 않는다. PSO 는 아래에서 차례로 만든다.
+        vector<RHIPipelineStateDesc> listWarmDesc;
+        for ( const PostProcessMaterialDraw& draw : view._settings._listPostProcessMaterial )
+        {
+            const RenderPassAttachment* pOutput = findOutputAttachment( draw._location );
+            if ( pOutput != nullptr && draw._shaderPath.empty() == false )
+                listWarmDesc.push_back( makePSODesc( draw, pOutput->_format ) );
+        }
+        _psoManager.warmGraphicsShaders( listWarmDesc );
         for ( const PostProcessMaterialDraw& draw : view._settings._listPostProcessMaterial )
         {
             // 그 자리를 맡는 패스의 출력 형식이 PSO 의 타깃 형식이다(자리마다 패스는 하나 — 검증 3-8). 패스가 없는 파이프라인(포워드)은 그 블렌더블을 그리지 않는다.
             const RenderPassAttachment* pOutput = findOutputAttachment( draw._location );
             if ( pOutput == nullptr )
                 continue;
-            const RHIFormat      outputFormat = pOutput->_format;
-            ExtensionProgramDesc program;
-            program._shaderPath                               = draw._shaderPath;
-            program._bBlend                                   = true; // 프리멀티플라이 — 셰이더가 (색 × 무게, 무게)를 낸다
-            const RHIPipelineStateHandle             pso      = program._shaderPath.empty() ? RHIPipelineStateHandle{ 0 } : _psoManager.getOrCreateGlobalPSO( program.makePSODesc( outputFormat, false ), "post process material" );
+            const RHIPipelineStateHandle             pso      = draw._shaderPath.empty() ? RHIPipelineStateHandle{ 0 } : _psoManager.getOrCreateGlobalPSO( makePSODesc( draw, pOutput->_format ), "post process material" );
             const RHIStructuredBuffer*               pElement = ensureElementBuffer( phase, draw._materialPath, draw._binding._data );
             FrameViewTarget::PostProcessMaterialPass drawPass;
             drawPass._pso         = pso;

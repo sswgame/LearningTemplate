@@ -245,8 +245,7 @@ namespace sw::editor
         EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
         if ( pFocus == nullptr )
             return Subscription{};
-        if ( VectorUtil::contains( pFocus->_listPreviewSelection, &selection ) == false )
-            pFocus->_listPreviewSelection.push_back( &selection );
+        VectorUtil::addUnique( pFocus->_listPreviewSelection, &selection );
         return pFocus->_previewSubscriptions.issue( &selection );
     }
 

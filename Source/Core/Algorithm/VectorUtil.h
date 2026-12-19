@@ -316,9 +316,10 @@ namespace sw
         /**
          * @brief 키 `Member` 가 @p element 의 키와 같은 원소가 없을 때만 @p element 를 끝에 옮겨 넣습니다. 넣었으면 true 입니다(`addUnique` 의 키 판, 먼저 있던 원소는 그대로다).
          * @details 원소가 `upsertBy` 처럼 값째 만들어진 경우에 쓴다. 넣을 원소를 만드는 일이 부작용을 가지면 "있으면 만들지 않는" 쪽이 맞아 손 코드로 둔다.
+         *          @p element 는 오른값 참조라 거절되면 건드리지 않는다(호출자가 잠금 아래에서 거절된 원소를 소멸시키지 않게 한다).
          */
         template <auto Member, typename TVector>
-        static bool addUniqueBy( TVector& list, typename TVector::value_type element )
+        static bool addUniqueBy( TVector& list, typename TVector::value_type&& element )
         {
             if ( containsBy<Member>( list, std::invoke( Member, element ) ) )
                 return false;

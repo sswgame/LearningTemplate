@@ -33,7 +33,6 @@ namespace sw
     class ShaderBindingLayout;
     class ShaderBindingLayoutCache;
     enum class ExecutionPlacement : uint8;
-    enum class RHIBackend : uint32;
     enum class RenderViewMode : uint8;
     enum class Priority : uint8;
 
@@ -73,7 +72,8 @@ namespace sw
         {
             MaterialPSOKey       _key{};
             RHIPipelineStateDesc _desc{};
-            uint64               _generation{ 0 }; ///< 넣을 때의 세대(`submit` 이 적는다)
+            uint64               _generation{ 0 };  ///< 넣을 때의 세대(`submit` 이 적는다)
+            bool                 _bUrgent{ false }; ///< 급한 줄에 넣었는가(`submit` 이 적는다)
         };
 
         /** @brief 만든 결과입니다. `_pso` 가 비면 실패입니다. 가져간 쪽이 소유합니다. */
@@ -103,7 +103,7 @@ namespace sw
          */
         void submit( IRHIDevice* pDevice, Job&& job, Priority priority, ExecutionPlacement placement );
         /**
-         * @brief 지금까지 넣은 작업을 모두 무효로 합니다 — 줄은 비우고, 만드는 중이거나 끝난 것은 결과에 버림 표시(`Result::_bDiscarded`)가 붙습니다.
+         * @brief 지금까지 넣은 작업을 모두 무효로 합니다 — 줄(앞단만 지어 둔 작업 포함)은 비우고, 만드는 중이거나 끝난 것은 결과에 버림 표시(`Result::_bDiscarded`)가 붙습니다.
          * @details 셰이더 핫 리로드가 부른다: 만드는 중인 작업이 옛 바이트코드를 이미 집었을 수 있어 그 PSO 를 받으면 안 된다.
          */
         void discardPending();
@@ -129,6 +129,8 @@ namespace sw
         void buildOneOnWorker( uint8& signal, bool bStopping );
         /** @brief 줄의 작업을 급한 줄 → 미리 만들기 줄 차례로 @p maxCount 개까지 @p outListJob 뒤에 옮깁니다. 꺼낸 수만큼 만드는 중으로 셉니다(`_inFlight`). 꺼낸 것이 없으면 false 입니다. */
         bool popJobs( vector<Job>& outListJob, IRHIDevice*& outDevice, size_t maxCount );
+        /** @brief 앞단만 지어 둔 미리 만들기 작업이 있고 급한 줄에 새 작업이 있으면, 남은 작업을 줄 앞으로 돌려 급한 것이 먼저 나가게 합니다(`_inFlight` 에서 뺀다). */
+        void returnCarriedBehindUrgent();
         /** @brief 결과를 받은 차례로 완료 목록에 붙이고 만드는 중에서 뺍니다. */
         void pushResults( vector<Result>& listResult );
 

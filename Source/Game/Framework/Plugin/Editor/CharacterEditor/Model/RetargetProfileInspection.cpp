@@ -126,11 +126,8 @@ namespace sw::editor
             /** @brief 대상 본 하나를 짝 목록에 넣고, 이미 있으면 "앞 짝이 이긴다" 경고를 남깁니다(`PoseRetargeter::populatePairs` 가 말없이 버리는 줄). */
             static void claimTarget( const hashed_string& name, vector<hashed_string>& inoutListClaimed, vector<string>& outListWarning )
             {
-                if ( VectorUtil::contains( inoutListClaimed, name ) == false )
-                {
-                    inoutListClaimed.push_back( name );
+                if ( VectorUtil::addUnique( inoutListClaimed, name ) )
                     return;
-                }
                 StringBuilder<constant::buffer::kMax256> line;
                 line.appendFormat( "Target bone '%#' is mapped more than once - the first mapping wins", name.c_str() );
                 outListWarning.push_back( string( line.view() ) );

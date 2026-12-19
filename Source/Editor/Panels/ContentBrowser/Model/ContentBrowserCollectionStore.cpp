@@ -105,8 +105,7 @@ namespace sw::editor
         vector<string>& listChanged = bShared ? _listSharedChanged : _listLocalChanged;
         string          key( 1, kind );
         key.append( name.data(), name.size() );
-        if ( VectorUtil::contains( listChanged, key ) == false )
-            listChanged.push_back( std::move( key ) );
+        VectorUtil::addUnique( listChanged, key );
     }
 
     bool ContentBrowserCollectionStore::saveSearch( const ContentBrowserSavedSearch& search )
