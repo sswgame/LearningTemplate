@@ -635,7 +635,7 @@ namespace sw
                     if ( appointmentIndex.has_value() == false || VectorUtil::contains( _listBrokenAppointment, *appointmentIndex ) )
                         continue;
                     const ScheduleAppointmentDef& appointment = _pCatalog->getAppointments()[static_cast<size_t>( *appointmentIndex )];
-                    // 약속의 확률은 참가자 모두에게 같아야 한다 — 열쇠에 NPC 를 섞지 않는다.
+                    // 약속의 확률은 참가자 모두에게 같아야 한다 — 열쇠에 NPC 를 섞지 않는다(시드는 모두에게 같아 섞는다).
                     if ( appointment._condition.matches( makeBlockContext( npcIndex, day, ScheduleHash::computeNameKey( appointment._id ), block ) ) == false )
                         continue;
                     candidate._sourceID   = appointment._id;
@@ -684,10 +684,9 @@ namespace sw
     ScheduleConditionResult ScheduleSimulation::evaluateBlock( int32 npcIndex, int32 day, const ScheduleCondition& sourceCondition, uint32 sourceKey, const ScheduleBlockDef& block,
                                                                int32 blockIndex ) const
     {
-        ScheduleConditionContext context          = makeBlockContext( npcIndex, day, sourceKey, block );
-        ScheduleConditionResult  result           = sourceCondition.evaluate( context );
-        context._chanceKey                        = ScheduleHash::mixKey( sourceKey, static_cast<uint32>( blockIndex ) );
-        const ScheduleConditionResult blockResult = block._condition.evaluate( context );
+        // 두 열쇠 모두 `makeContext` 가 시드를 섞는다 — 블록 열쇠만 시드 없이 두면 시드가 달라도 블록 확률이 같게 굴러간다.
+        ScheduleConditionResult       result      = sourceCondition.evaluate( makeBlockContext( npcIndex, day, sourceKey, block ) );
+        const ScheduleConditionResult blockResult = block._condition.evaluate( makeBlockContext( npcIndex, day, ScheduleHash::mixKey( sourceKey, static_cast<uint32>( blockIndex ) ), block ) );
         result._checkedMask |= blockResult._checkedMask;
         result._failedMask |= blockResult._failedMask;
         return result;

@@ -191,6 +191,33 @@ SW_TEST_CASE( ScheduleSimulationTest, SameInputsGiveTheSameState )
 }
 
 /**
+ * @brief [ScheduleSimulationTest] 블록의 확률 조건은 시드를 따른다 — 시드가 다른 두 판은 40 일 가운데 그 블록이 열리는 날이 다르다
+ * @details 블록 열쇠에 시드를 섞지 않으면 어느 세이브든 같은 날 같은 블록이 열려, 시드가 루틴 조건에만 듣는다.
+ */
+SW_TEST_CASE( ScheduleSimulationTest, BlockChanceFollowsTheSeed )
+{
+    sw::ScheduleCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><NPC id="a" home="home" speed="10">
+  <Routine id="r"><Block start="9:00" end="12:00" activity="Sleep" chance="0.5"/></Routine></NPC></Schedules>)",
+                                                   "ChanceCatalog" ) );
+    constexpr int32 kDayCount = 40;
+    const auto      hasBlock = [&catalog]( uint32 seed, int32 day )
+    {
+        sw::ScheduleSimulationRules settings;
+        settings._seed = seed;
+        sw::ScheduleSimulation schedule;
+        SW_EXPECT_TRUE( schedule.initialize( catalog, settings, day * 24 * kHour + 8 * kHour ) );
+        return sw::VectorUtil::containsBy<&sw::ScheduleSegment::_activity>( schedule.getPlan( 0 ), sw::hashed_string( "Sleep" ) );
+    };
+    int32 differentDays = 0;
+    for ( int32 day = 0; day < kDayCount; ++day )
+    {
+        differentDays += hasBlock( 1u, day ) != hasBlock( 2u, day ) ? 1 : 0;
+    }
+    SW_EXPECT_TRUE( differentDays > 0 );
+}
+
+/**
  * @brief [ScheduleSimulationTest] 자리 번호로 읽은 NPC 정의(`getNPCDef`)는 그 자리의 id 로 카탈로그에서 찾은 정의와 같다
  * @details 농장 마을은 프레임마다 id 로 찾지 않고 자리 번호로 이동 속도를 읽는다. 두 길이 다른 정의를 가리키면 몸이 다른 NPC 의 속도로 따라간다.
  */
