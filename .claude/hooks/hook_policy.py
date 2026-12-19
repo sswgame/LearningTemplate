@@ -141,7 +141,7 @@ class RuleTable:
         try:
             with open(LOCAL_RULES_PATH, encoding="utf-8-sig") as stream:   # PowerShell `>` · Out-File 은 BOM 을 붙여 쓴다
                 override = json.load(stream)
-        except OSError as error:
+        except (OSError, ValueError) as error:   # ValueError: 깨진 JSON · UTF-8 이 아닌 글
             raise ValueError(f"{LOCAL_RULES_PATH} 를 읽지 못한다({error})") from error
         name = override.get("disableRule") if isinstance(override, dict) and set(override) == {"disableRule"} else None
         if not isinstance(name, str):

@@ -585,14 +585,15 @@ class LocalOverrideTest(unittest.TestCase):
         self.assertIn("규칙 ponytail-before-writing 을 껐다", context)
 
     def test_broken_override_refuses_every_tool_call(self):
-        cases = {b"{ broken": "", b"": "", b'{"disableRules": ["ponytail-before-writing"]}': "꼴은", b'{"disableRule": ["a", "b"]}': "꼴은",
+        cases = {b"{ broken": "읽지 못한다", b"": "읽지 못한다", b'{"disableRules": ["ponytail-before-writing"]}': "꼴은", b'{"disableRule": ["a", "b"]}': "꼴은",
                  b'{"disableRule": "no-such-rule"}': "HookRules.json 에 없다", b'{"disableRule": "no-git-stash"}': "금지(never)",
-                 b'{"disableRule": "no-agent-write-local-rules"}': "금지(never)", b"\xff\xfe{}": ""}
+                 b'{"disableRule": "no-agent-write-local-rules"}': "금지(never)", b"\xff\xfe{}": "읽지 못한다"}
         for data, words in cases.items():
             self.write_override(data)
             code, output = self.run_main({"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {"file_path": "D:/P/docs/NEXT.md"}})
             self.assertEqual((code, output["hookSpecificOutput"]["permissionDecision"]), (0, "deny"), data)
-            self.assertIn(words, output["hookSpecificOutput"]["permissionDecisionReason"], data)
+            for expected in (words, hook_policy.LOCAL_RULES_PATH):   # 어느 파일이 왜 깨졌는지 거절 글에 있다
+                self.assertIn(expected, output["hookSpecificOutput"]["permissionDecisionReason"], data)
         os.remove(hook_policy.LOCAL_RULES_PATH)   # 고치거나 지우면 바로 풀린다(깨진 표는 캐시에 남지 않는다)
         self.assertEqual(self.run_main({"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {"file_path": "D:/P/docs/NEXT.md"}}), (0, None))
 
