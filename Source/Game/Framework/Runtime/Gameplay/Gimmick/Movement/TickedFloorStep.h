@@ -34,6 +34,11 @@ namespace sw
         static void update( uint32 serverTick, uint32 inputTick, int32& inoutOffset, uint8& inoutbKnown );
         /** @brief 입력 틱 @p inputTick 의 바닥 틱입니다. 아직 모르면 없음입니다. */
         [[nodiscard]] static optional<int64> findTick( int32 offset, uint8 bKnown, uint32 inputTick );
+        /**
+         * @brief 바닥 틱 @p floorTick(걸음 번호, 소수면 두 걸음 사이)의 바닥 시각(초)입니다. 걸음 하나는 서버 틱 @p stride 개(`NetClock::computeStride`)입니다.
+         * @details 바닥 서브틱(`InterpToMovementComponent`)은 서버 틱 × `NetClock::kTickStep` 으로 자리를 낸다. 걸음 간격 데이터(초)를 곱하면 그 자리와 조금씩 벌어진다.
+         */
+        [[nodiscard]] static float64 toSeconds( float64 floorTick, uint32 stride );
     };
 
     /**
@@ -43,10 +48,7 @@ namespace sw
     class SW_GAME_API TickedFloorStep
     {
     public:
-        /**
-         * @brief @p manager 의 씬에서 키네마틱 강체를 가진 틱 함수 바닥을 모두 잡고 지금 자세 · 속도를 기억합니다. @p stride 는 네트 걸음 하나가 서버 틱 몇 개인지입니다(`NetClock::computeStride`).
-         * @details 바닥의 시각은 틱 × stride × `NetClock::kTickStep` 이다. 걸음 간격 데이터(초)를 곱하면 바닥 서브틱이 낸 자리와 조금씩 벌어진다.
-         */
+        /** @brief @p manager 의 씬에서 키네마틱 강체를 가진 틱 함수 바닥을 모두 잡고 지금 자세 · 속도를 기억합니다. 바닥 시각은 `TickedFloorOffset::toSeconds( 틱, @p stride )` 입니다. */
         TickedFloorStep( GameObjectManager& manager, uint32 stride );
         /** @brief 잡은 바디의 자세 · 속도를 되돌립니다. */
         ~TickedFloorStep();

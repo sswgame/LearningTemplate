@@ -33,10 +33,15 @@ namespace sw
         return static_cast<int64>( inputTick ) + static_cast<int64>( offset );
     }
 
+    float64 TickedFloorOffset::toSeconds( float64 floorTick, uint32 stride )
+    {
+        return floorTick * ( static_cast<float64>( stride ) * static_cast<float64>( NetClock::kTickStep ) );
+    }
+
     TickedFloorStep::TickedFloorStep( GameObjectManager& manager, uint32 stride )
         : _listFloor{}
         , _pScene{ manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D() }
-        , _stepSeconds{ static_cast<float64>( stride ) * static_cast<float64>( NetClock::kTickStep ) }
+        , _stepSeconds{ TickedFloorOffset::toSeconds( 1.0, stride ) }
     {
         if ( _pScene == nullptr )
             return;
