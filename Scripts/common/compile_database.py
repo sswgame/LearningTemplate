@@ -1,5 +1,5 @@
 """
-본 트리 컴파일 DB(`build/<프리셋>/compile_commands.json`)를 읽기만 하는 `tidy` 가 쓰는 것(DB 읽기, 명령 고쳐 쓰기, 바뀐 C++ 파일, 건너뛴 파일 판정, 낮은 우선순위)과
+본 트리 컴파일 DB(`build/<프리셋>/compile_commands.json`)를 읽기만 하는 `tidy` · `clangd-db` 가 쓰는 것(DB 읽기, 유니티 묶음 펼치기, 명령 고쳐 쓰기, 바뀐 C++ 파일, 건너뛴 파일 판정, 낮은 우선순위)과
 닿는 테스트 고르기(`changed_tests` · `merge-branch`)도 함께 쓰는 역 포함 표.
 """
 
@@ -111,13 +111,22 @@ def read_database(main_root: Path, preset: str) -> list[dict]:
     return read_json(database_path)
 
 
+def is_unity_entry(entry: dict) -> bool:
+    """CMake 유니티 묶음 TU(`…/Unity/unity_*.cxx`)의 항목이면 True."""
+    return "/unity/" in entry["file"].replace("\\", "/").lower()
+
+
 def expand_entry(entry: dict) -> list[str]:
-    """컴파일 DB 항목이 담은 원본 파일들(본 트리 경로) — 묶음 TU 면 담은 파일, 아니면 자기 자신."""
+    """
+    컴파일 DB 항목이 담은 원본 파일들(본 트리 경로) — 묶음 TU 면 담은 파일, 아니면 자기 자신.
+    묶음 파일이 없으면 RuntimeError 다(구성이 쓰다 말았거나 빌드 폴더를 지웠다). 빈 목록을 돌려주면 그 묶음의 원본이 말없이 빠진다.
+    """
     file_path = entry["file"].replace("\\", "/")
-    if "/unity/" not in file_path.lower():
+    if not is_unity_entry(entry):
         return [file_path]
-    text = Path(file_path).read_text(encoding="utf-8", errors="replace") if Path(file_path).is_file() else ""
-    return [included.replace("\\", "/") for included in QUOTED_INCLUDE.findall(text)]
+    if not Path(file_path).is_file():
+        raise RuntimeError(f"유니티 묶음 파일 {file_path} 가 없다 — 그 프리셋을 다시 구성한 뒤 돌린다")
+    return [included.replace("\\", "/") for included in QUOTED_INCLUDE.findall(Path(file_path).read_text(encoding="utf-8", errors="replace"))]
 
 
 def split_unity_entry(entry: dict) -> list[dict]:
@@ -133,6 +142,18 @@ def split_unity_entry(entry: dict) -> list[dict]:
             command = command.replace(unity.replace("/", separator), included.replace("/", separator))
         list_entry.append({**entry, "file": included, "command": command})
     return list_entry
+
+
+def expand_unity_entries(list_entry: list[dict]) -> list[dict]:
+    """
+    유니티 묶음 항목을 원본 하나씩의 항목으로 펼친 DB(`split_unity_entry`, 묶음 항목은 빠진다). 원본마다 항목은 하나이고, 개별 항목이 있으면 그것을 남긴다.
+    묶음 파일이 없으면 RuntimeError(`expand_entry`).
+    """
+    map_entry: dict[str, dict] = {}
+    for entry in sorted(list_entry, key=is_unity_entry):   # 안정 정렬이라 개별 항목이 먼저 자리를 잡는다(그 파일을 따로 짓는 명령이다)
+        for split in split_unity_entry(entry):
+            map_entry.setdefault(split["file"].replace("\\", "/").lower(), split)
+    return list(map_entry.values())
 
 
 def require_current_build(list_command: list[str], main_root: Path, tree_root: Path, preset: str) -> None:

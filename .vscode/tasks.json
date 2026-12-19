@@ -48,6 +48,18 @@
             "command": "cmake --preset Ninja-Debug",
             "group": "build"
         },
+        // 고른 프리셋의 DB 에서 유니티 묶음을 펼쳐 build/compile_commands.json(.clangd 가 읽는다)을 쓴다. settings.json 의 cmake.postConfigureTask 가 구성마다 부른다
+        {
+            "label": "clangd: Update Compile DB",
+            "type": "shell",
+            "command": "py -3 -m Scripts clangd-db --preset \"${command:cmake.activeConfigurePresetName}\"",
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "silent",
+                "panel": "shared",
+                "showReuseMessage": false
+            }
+        },
 
         // ==========================================
         // 2. Test & Quality Tasks

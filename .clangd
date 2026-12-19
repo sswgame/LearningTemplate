@@ -6,8 +6,9 @@
 CompileFlags:
   # ----------------------------------------------------------------------------
   # 0. 컴파일 데이터베이스(compile_commands.json) 위치 지정
-  #    - CMake Tools 가 고른 프리셋의 DB 를 build/compile_commands.json 으로 복사한다
-  #      (.vscode/settings.json 의 cmake.copyCompileCommands). 프리셋을 바꾸면 이 파일이 따라 바뀐다.
+  #    - `py -3 -m Scripts clangd-db` 가 고른 프리셋의 DB 에서 유니티 묶음을 원본 .cpp 항목으로 펼쳐
+  #      build/compile_commands.json 에 쓴다. CMake Tools 가 구성을 마칠 때마다 부른다
+  #      (.vscode/settings.json 의 cmake.postConfigureTask). 터미널에서 구성했으면 그 명령을 손으로 돌린다.
   # ----------------------------------------------------------------------------
   CompilationDatabase: build
 
