@@ -97,10 +97,8 @@ namespace sw
         }
         const SkeletalAnimatorComponent* pAnchor       = anchor.isValid() ? manager.resolveComponent( anchor ) : nullptr;
         const SkeletalAnimatorComponent* pSelected     = selected.isValid() ? manager.resolveComponent( selected ) : nullptr;
-        const GameObject*                pAnchorOwner  = pAnchor != nullptr ? pAnchor->getOwner() : nullptr;
-        const GameObject*                pSelectOwner  = pSelected != nullptr ? pSelected->getOwner() : nullptr;
-        const SceneComponent*            pAnchorRoot   = pAnchorOwner != nullptr ? pAnchorOwner->getPrimarySceneComponent() : nullptr;
-        const SceneComponent*            pSelectedRoot = pSelectOwner != nullptr ? pSelectOwner->getPrimarySceneComponent() : nullptr;
+        const SceneComponent*            pAnchorRoot   = pAnchor != nullptr ? pAnchor->findOwnerScene() : nullptr;
+        const SceneComponent*            pSelectedRoot = pSelected != nullptr ? pSelected->findOwnerScene() : nullptr;
         if ( pAnchorRoot == nullptr || pSelectedRoot == nullptr )
             return false;
         return def.matchesSelect( pAnchorRoot->getWorldMatrix(), pSelectedRoot->getWorldPosition() );

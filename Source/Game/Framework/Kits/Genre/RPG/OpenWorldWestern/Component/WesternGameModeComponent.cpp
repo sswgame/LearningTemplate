@@ -181,7 +181,7 @@ namespace sw
     {
         GameObjectManager*    pManager = findMutableManager();
         const PawnComponent*  pPawn    = findPlayerPawn();
-        const SceneComponent* pRoot    = pPawn != nullptr && pPawn->getOwner() != nullptr ? pPawn->getOwner()->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pRoot    = pPawn != nullptr ? pPawn->findOwnerScene() : nullptr;
         if ( pManager == nullptr || pRoot == nullptr )
             return;
         const WesternDeedComponent* pUsed = WesternDeedComponent::useNearest( *pManager, pRoot->getWorldPosition(), _outlaw );
@@ -213,7 +213,7 @@ namespace sw
     {
         GameObjectManager*    pManager      = findMutableManager();
         const PawnComponent*  pPawn         = findPlayerPawn();
-        const SceneComponent* pRoot         = pPawn != nullptr && pPawn->getOwner() != nullptr ? pPawn->getOwner()->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* pRoot         = pPawn != nullptr ? pPawn->findOwnerScene() : nullptr;
         const bool            bPlayerPlaced = pManager != nullptr && pRoot != nullptr;
         if ( bPlayerPlaced == false || _outlaw.getWantedLevel() <= 0 )
             return;
