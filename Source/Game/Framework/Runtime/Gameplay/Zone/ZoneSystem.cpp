@@ -40,6 +40,13 @@ namespace sw
                     static_cast<T*>( pComponent )->releaseOccupants( manager ); // 레지스트리는 정확히 T 로 오른 것만 담는다
                 }
             }
+
+            /** @brief 목록의 형식이 하나도 등록되어 있지 않으면 true 입니다. */
+            template <typename... TComponents>
+            static bool hasNone( const ComponentRegistry& registry, ZoneSystem::ComponentList<TComponents...> /*list*/ )
+            {
+                return ( registry.getAll<TComponents>().empty() && ... );
+            }
         };
     } // namespace
 
@@ -53,18 +60,15 @@ namespace sw
         return manager.findFrameSystem<ZoneSystem>();
     }
 
-    ZoneSystem& ZoneSystem::getOrCreate( GameObjectManager& manager )
+    ZoneSystem& ZoneSystem::attach( GameObjectManager& manager )
     {
         return manager.getOrCreateFrameSystem<ZoneSystem>();
     }
 
-    void ZoneSystem::releaseIfUnused( GameObjectManager& manager )
+    void ZoneSystem::detachIfUnused( GameObjectManager& manager )
     {
         // 모듈을 내리면 컴포넌트가 먼저 지워진다 — 마지막 지역 컴포넌트가 떠날 때 떼므로 매니저에 이 타입이 남지 않는다(`ISceneFrameSystem` 의 약속).
-        const ComponentRegistry& registry = manager.getComponentRegistry();
-        const bool               bUnused  = registry.getAll<ZoneVolumeComponent>().empty() && registry.getAll<ZoneContactComponent>().empty() && registry.getAll<RemoveStacksOnJumpComponent>().empty() &&
-                             registry.getAll<TagPostProcessComponent>().empty();
-        if ( bUnused )
+        if ( ZoneSystemInternal::hasNone( manager.getComponentRegistry(), ZoneComponents{} ) )
             manager.removeFrameSystem<ZoneSystem>();
     }
 

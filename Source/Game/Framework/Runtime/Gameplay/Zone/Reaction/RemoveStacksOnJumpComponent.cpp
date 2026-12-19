@@ -21,12 +21,12 @@ namespace sw
     void RemoveStacksOnJumpComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)ZoneSystem::getOrCreate( manager );
+        (void)ZoneSystem::getOrCreate<RemoveStacksOnJumpComponent>( manager );
     }
 
     void RemoveStacksOnJumpComponent::onUnregister( GameObjectManager& manager )
     {
-        ZoneSystem::releaseIfUnused( manager );
+        ZoneSystem::releaseIfUnused<RemoveStacksOnJumpComponent>( manager );
         Component::onUnregister( manager );
     }
 

@@ -51,7 +51,7 @@ namespace sw
     {
         Component::onRegister( manager );
         ZoneOccupantIndex::addLayerReader( manager ); // 표면 지역의 근처 역할이 물리 층을 질의한다(`ZoneTracker::resolveRoleTargets`)
-        (void)ZoneSystem::getOrCreate( manager );
+        (void)ZoneSystem::getOrCreate<ZoneContactComponent>( manager );
         _staySubscription      = manager.getSubsystem<ScenePhysicsSubsystem>().registerContactStayListener( *this, ContactStayListener{ &ZoneContactComponent::receiveCollisionStay, nullptr } );
         _collisionSubscription = GameObjectEvents::listen<&ZoneContactComponent::recordCollision>( *this, &GameObjectEvents::_collisionBegin );
     }
@@ -60,7 +60,7 @@ namespace sw
     {
         _staySubscription.reset();
         ZoneOccupantIndex::removeLayerReader( manager );
-        ZoneSystem::releaseIfUnused( manager );
+        ZoneSystem::releaseIfUnused<ZoneContactComponent>( manager );
         Component::onUnregister( manager );
     }
 
