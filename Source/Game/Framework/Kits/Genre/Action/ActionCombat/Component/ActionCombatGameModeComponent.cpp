@@ -68,7 +68,7 @@ namespace sw
 
     ActionCombatRoomFrameInput ActionCombatGameModeComponent::consumeInput( float32 deltaTime )
     {
-        _playerPosition += _commandMove * ( _playerSpeed * deltaTime );
+        _playerPosition += _commandMove * _playerSpeed * deltaTime; // (이동 * 속도) * dt 차례를 지킨다 — 축마다 쓰던 셈과 비트가 같아 리플레이 · 되감기 키가 그대로다
         FacingDirectionInfo::turnByAxisX( _facing, _commandMove._x );
 
         ActionCombatRoomFrameInput input;

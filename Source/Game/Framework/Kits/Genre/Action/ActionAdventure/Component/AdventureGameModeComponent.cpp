@@ -89,7 +89,7 @@ namespace sw
     void AdventureGameModeComponent::movePlayer( const float2& move, float32 deltaTime, const AdventureRegionCatalog& regions )
     {
         FacingDirectionInfo::turnByAxisX( _facing, move._x );
-        const float2 next = _playerPosition + move * ( _moveSpeed * deltaTime );
+        const float2 next = _playerPosition + move * _moveSpeed * deltaTime; // (이동 * 속도) * dt 차례를 지킨다 — 축마다 쓰던 셈과 비트가 같아 리플레이 · 되감기 키가 그대로다
         if ( _encounterRegion.empty() == false )
         {
             // 전투 중에는 게이트가 닫힌다 — 그 지역 경계 안에 묶는다.
