@@ -13,6 +13,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+#include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleActivityRegistry.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -23,7 +24,6 @@ namespace sw
     {
         struct ScheduleCatalogInternal
         {
-            /** @brief 표에 없는 속성마다 경고합니다. @p bCondition 이면 조건 속성도 받습니다. */
             /** @brief 시각 속성을 분으로 읽는다. 속성이 없거나 깨졌으면(깨진 경우 @p inoutbValid 를 내린다) 값이 없다. 없을 때의 값은 호출부가 정한다. */
             [[nodiscard]] static optional<int32> readClock( const XMLNode& node, const utf8* pName, ValidationContext& context, string_view ownerName, bool& inoutbValid )
             {
@@ -67,6 +67,16 @@ namespace sw
 
 namespace sw
 {
+    ScheduleLocation SchedulePlaceDef::getLocation() const
+    {
+        return ScheduleLocation{ _position, _area };
+    }
+
+    ScheduleLocation ScheduleSpotDef::getLocation() const
+    {
+        return ScheduleLocation{ _position, _area };
+    }
+
     ScheduleCatalog::ScheduleCatalog()
         : _placeCatalog{}
         , _spotCatalog{}
@@ -114,7 +124,7 @@ namespace sw
         }
         const bool  bMinuteValid      = 0 <= minutes && minutes < 60;
         const int32 total             = hours * constant::time::kMinutesPerHour + minutes;
-        const bool  bInvalidClockTime = bMinuteValid == false || hours < 0 || total > kScheduleMinutesPerDay;
+        const bool  bInvalidClockTime = bMinuteValid == false || hours < 0 || total > constant::time::kMinutesPerDay;
         if ( bInvalidClockTime )
             return false;
         outMinutes = total;
@@ -450,7 +460,7 @@ namespace sw
         if ( bWrapsMidnight )
         {
             outTailEndMinute    = outBlock._endMinute;
-            outBlock._endMinute = kScheduleMinutesPerDay;
+            outBlock._endMinute = constant::time::kMinutesPerDay;
             if ( outTailEndMinute == 0 )
                 outTailEndMinute = -1; // 24:00 에서 끝나는 칸일 뿐, 새벽 쪽은 없다
         }

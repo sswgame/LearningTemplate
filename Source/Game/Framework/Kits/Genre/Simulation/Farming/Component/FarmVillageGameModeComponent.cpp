@@ -38,7 +38,7 @@ namespace sw
             /** @brief 시계의 지금 시각을 0 일 0:00 부터 센 분으로 바꿉니다(일정 시스템의 시간 축). */
             static int32 computeAbsoluteMinute( const WorldClock& clock )
             {
-                return clock.getDay() * kScheduleMinutesPerDay + clock.getHourInt() * static_cast<int32>( constant::time::kSecondsPerMinute ) + clock.getMinute();
+                return clock.getDay() * constant::time::kMinutesPerDay + clock.getHourInt() * constant::time::kMinutesPerHour + clock.getMinute();
             }
         };
     } // namespace
@@ -208,7 +208,7 @@ namespace sw
         const WorldClock& clock = pState->getClock();
         _schedule.update( clock );
         // 일정의 걸음(게임 분당 거리)을 실제 초당 거리로 — 시계가 빨라지면(빨리 감기) 몸도 그만큼 빨리 걷는다.
-        const float32 minutesPerSecond = static_cast<float32>( kScheduleMinutesPerDay ) / MathUtil::max( clock.getSettings()._dayLength.toSecondsFloat32(), 1.0f ) * clock.getTimeScale();
+        const float32 minutesPerSecond = static_cast<float32>( constant::time::kMinutesPerDay ) / MathUtil::max( clock.getSettings()._dayLength.toSecondsFloat32(), 1.0f ) * clock.getTimeScale();
         // 정의는 일정이 든 자리 번호로 바로 읽는다. 프레임마다 NPC 마다 id 로 카탈로그를 찾지 않고, 일정이 서 있는 그 카탈로그의 정의만 본다.
         for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
         {

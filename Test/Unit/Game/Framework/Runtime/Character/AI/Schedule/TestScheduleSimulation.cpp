@@ -401,39 +401,4 @@ SW_TEST_CASE( ScheduleSimulationTest, CustomLocatorReservationsRoundTrip )
     schedule.shutdown();
 }
 
-/** @brief [ScheduleSimulationTest] 넷 요약 읽기는 쓴 것을 그대로 돌려주고, 유한하지 않은 자리 · 범위 밖 칸 번호 · 상태는 거절한다 */
-SW_TEST_CASE( ScheduleSimulationTest, NetSummaryDecodeRejectsOutOfRangeValues )
-{
-    sw::ScheduleNetSummary valid;
-    valid._position     = sw::float3{ 1.0f, 2.0f, 3.0f };
-    valid._npcIndex     = 2;
-    valid._segmentIndex = sw::ScheduleNetSummary::kNoSegment;
-    valid._phase        = static_cast<uint8>( sw::NPCSchedulePhase::Interrupted );
-
-    const auto decode = []( const sw::ScheduleNetSummary& summary, sw::vector<sw::ScheduleNetSummary>& outList )
-    {
-        sw::vector<uint8> bytes;
-        sw::ScheduleSimulation::encodeNetSummary( 90, { summary }, bytes );
-        int32 minute = 0;
-        return sw::ScheduleSimulation::decodeNetSummary( bytes, minute, outList );
-    };
-    sw::vector<sw::ScheduleNetSummary> listRead;
-    SW_REQUIRE_TRUE( decode( valid, listRead ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listRead.size() );
-    SW_EXPECT_EQUAL( valid._npcIndex, listRead.front()._npcIndex );
-
-    sw::ScheduleNetSummary notFinite = valid;
-    notFinite._position._y           = std::numeric_limits<float32>::infinity();
-    SW_EXPECT_FALSE( decode( notFinite, listRead ) );
-    SW_EXPECT_TRUE( listRead.empty() );
-
-    sw::ScheduleNetSummary badSegment = valid;
-    badSegment._segmentIndex          = -2;
-    SW_EXPECT_FALSE( decode( badSegment, listRead ) );
-
-    sw::ScheduleNetSummary badPhase = valid;
-    badPhase._phase                 = static_cast<uint8>( static_cast<uint8>( sw::NPCSchedulePhase::Interrupted ) + 1 );
-    SW_EXPECT_FALSE( decode( badPhase, listRead ) );
-}
-
 SW_TEST_FILE_END()

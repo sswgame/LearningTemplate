@@ -107,7 +107,7 @@ namespace sw
             ScheduleSimulation::collectLiveSystems( listSystem );
             if ( listSystem.empty() )
                 return false;
-            outValue = static_cast<float64>( listSystem.front()->getMinute() % kScheduleMinutesPerDay );
+            outValue = static_cast<float64>( listSystem.front()->getMinute() % constant::time::kMinutesPerDay );
             return true;
         }
     } // namespace

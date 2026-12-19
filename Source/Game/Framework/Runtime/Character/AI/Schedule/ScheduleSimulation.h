@@ -38,7 +38,9 @@
 namespace sw
 {
     struct ScheduleBlockDef;
+    struct ScheduleCondition;
     struct ScheduleConditionContext;
+    struct ScheduleConditionResult;
     struct NPCScheduleDef;
     struct ScheduleSaveState;
 
@@ -98,6 +100,7 @@ namespace sw
         uint8                   _bPast{ SW_FALSE };      ///< 계획을 세운 시각보다 앞에 끝난 구간(추적 표시용)
 
         int32 getArriveMinute() const { return _departMinute + _travelMinutes; }
+        bool  isFromAppointment( int32 appointmentIndex ) const { return _source == ScheduleSegmentSource::Appointment && _ownerIndex == appointmentIndex; }
     };
 } // namespace sw
 
@@ -184,22 +187,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 네트워크로 보내는 NPC 한 명의 요약입니다. 바이트로는 26 바이트 고정이며, 같은 데이터를 가진 클라이언트가 보간과 표시에 씁니다. */
-    struct ScheduleNetSummary
-    {
-        float3                 _position{};
-        uint32                 _areaHash{ 0 };
-        uint32                 _activityHash{ 0 };
-        uint16                 _npcIndex{ 0 };
-        static constexpr int16 kNoSegment = -1; ///< 선 형식의 "칸 없음"(16 비트 한 칸에 싣는다)
-        int16                  _segmentIndex{ kNoSegment };
-        uint8                  _phase{ 0 };
-        uint8                  _interruptionDepth{ 0 };
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @brief 시스템 설정입니다.
      * @details 범위는 필드의 `PROPERTY( Min )` 이고(시계 설정 안까지), 벗어나면 `ScheduleSimulation::initialize` 가 오류로 거절한다(`ConfigRangeUtil`).
@@ -225,7 +212,7 @@ namespace sw
      * @brief 카탈로그의 NPC 모두의 하루 일정을 돌립니다.
      * @code
      *     ScheduleSimulation schedules;
-     *     if ( schedules.initialize( catalog, settings, clock.getDay() * kScheduleMinutesPerDay + clockMinute ) == false )
+     *     if ( schedules.initialize( catalog, settings, clock.getDay() * constant::time::kMinutesPerDay + clockMinute ) == false )
      *         return false; // 범위 밖 설정은 오류로 남았다
      *     schedules.setPathing( &areaPathing, &navPathing );           // 굵은 계획 경로 · 화면 안 고운 경로
      *     schedules.setFlags( &flags );
@@ -326,22 +313,23 @@ namespace sw
          * @details 계획이 후보를 거르는 문맥과 같다. 개발 모듈의 설명 글(`ScheduleDebugText`)이 같은 판정을 다시 보여 주려고 읽는다.
          */
         ScheduleConditionContext makeContext( int32 npcIndex, int32 day, uint32 chanceKey ) const;
-        bool                     isAppointmentMet( const hashed_string& appointmentID ) const;
-        bool                     isAppointmentBroken( const hashed_string& appointmentID ) const;
-        int32                    getMinute() const { return _minute; }
-        const ScheduleCatalog*   getCatalog() const { return _pCatalog; }
-        int32                    getDay() const;
-        void                     pollEvents( vector<ScheduleEvent>& outListEvent );
+        /**
+         * @brief 루틴 · 행사의 블록 하나를 판정합니다. 블록 시작 시각의 때로 출처 조건(열쇠 @p sourceKey)과 블록 조건(열쇠는 출처 열쇠와 블록 번호)을 보고 두 결과를 합칩니다.
+         * @details 계획이 후보를 거르는 판정이고, 개발 모듈의 설명 글이 막은 절을 보여 주려고 같은 것을 부른다.
+         */
+        ScheduleConditionResult evaluateBlock( int32 npcIndex, int32 day, const ScheduleCondition& sourceCondition, uint32 sourceKey, const ScheduleBlockDef& block,
+                                               int32 blockIndex ) const;
+        bool                    isAppointmentMet( const hashed_string& appointmentID ) const;
+        bool                    isAppointmentBroken( const hashed_string& appointmentID ) const;
+        int32                   getMinute() const { return _minute; }
+        const ScheduleCatalog*  getCatalog() const { return _pCatalog; }
+        int32                   getDay() const;
+        void                    pollEvents( vector<ScheduleEvent>& outListEvent );
 
         void fillSaveState( ScheduleSaveState& outState ) const;
         /** @brief 저장 상태로 되돌립니다. `initialize` 한 뒤 같은 카탈로그로 부릅니다. 모르는 NPC id 는 건너뜁니다. */
         void restoreSaveState( const ScheduleSaveState& state );
 
-        void fillNetSummary( vector<ScheduleNetSummary>& outListSummary ) const;
-        /** @brief 요약을 바이트로 씁니다. 머리에 분(int32)과 수(uint16)를 쓰고, 그 뒤에 NPC 마다 고정 크기를 리틀 엔디언으로 씁니다. */
-        static void encodeNetSummary( int32 minute, const vector<ScheduleNetSummary>& listSummary, vector<uint8>& outBytes );
-        /** @brief `encodeNetSummary` 의 바이트를 읽습니다. 길이가 수와 맞지 않거나, 자리가 유한하지 않거나, 칸 번호 · 상태가 범위 밖이면 false 이고 @p outListSummary 는 빕니다. */
-        [[nodiscard]] static bool decodeNetSummary( const vector<uint8>& bytes, int32& outMinute, vector<ScheduleNetSummary>& outListSummary );
         /** @brief 상태 해시입니다. 같은 데이터, 씨앗, 입력이면 같은 값이 나오므로 결정성 확인과 동기 어긋남 감지에 씁니다. */
         uint64 computeStateHash() const;
 
@@ -371,6 +359,8 @@ namespace sw
             ScheduleLOD             _lod{ ScheduleLOD::Far };
             uint8                   _bTagsDirty{ SW_FALSE }; ///< 태그나 호감도가 바뀌었다. 다음 시간 흐름에서 계획을 다시 세운다
             uint8                   _bEmitted{ SW_FALSE };   ///< `_emittedSegment` 가 유효한가
+
+            bool hasAppointmentSegment( int32 appointmentIndex ) const;
         };
 
         /** @brief 계획 구간 후보 하나입니다. 루틴이나 행사의 블록입니다. */
@@ -411,11 +401,13 @@ namespace sw
         void replanNPC( int32 npcIndex, int32 minute, bool bKeepOriginIfSame );
         void makePlan( int32 npcIndex, int32 day, int32 originMinuteOfDay, const ScheduleLocation& origin, vector<ScheduleSegment>& outListSegment );
         void collectCandidates( int32 npcIndex, int32 day, vector<BlockCandidate>& outListCandidate ) const;
-        void resolveTarget( int32 npcIndex, int32 day, const BlockCandidate* pCandidate, int32 startMinute, int32 endMinute, vector<ScheduleSegment>& outListSegment );
-        void planTravel( int32 npcIndex, int32 originMinuteOfDay, const ScheduleLocation& origin, vector<ScheduleSegment>& inoutListSegment ) const;
-        void releaseUnused( const vector<ScheduleSegment>& listOld, const vector<ScheduleSegment>& listNew ) const;
-        void startDay( int32 day );
-        void rebuildAppointmentChecks( int32 day );
+        /** @brief 블록 시작 시각의 때를 넣은 @p day 의 조건 문맥입니다. 확률 열쇠는 @p chanceKey 입니다. */
+        ScheduleConditionContext makeBlockContext( int32 npcIndex, int32 day, uint32 chanceKey, const ScheduleBlockDef& block ) const;
+        void                     resolveTarget( int32 npcIndex, int32 day, const BlockCandidate* pCandidate, int32 startMinute, int32 endMinute, vector<ScheduleSegment>& outListSegment );
+        void                     planTravel( int32 npcIndex, int32 originMinuteOfDay, const ScheduleLocation& origin, vector<ScheduleSegment>& inoutListSegment ) const;
+        void                     releaseUnused( const vector<ScheduleSegment>& listOld, const vector<ScheduleSegment>& listNew ) const;
+        void                     startDay( int32 day );
+        void                     rebuildAppointmentChecks( int32 day );
 
         // 상태
         ScheduleLocation        computeLogicLocation( int32 npcIndex, int32 absoluteMinute ) const;

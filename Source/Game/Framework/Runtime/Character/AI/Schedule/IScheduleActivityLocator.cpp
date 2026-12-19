@@ -52,7 +52,7 @@ namespace sw
                 continue; // 나머지 시간은 남의 것이다 — 새로 고른다
             reservation._startMinute = startMinute;
             reservation._endMinute   = endMinute;
-            outLocation              = ScheduleLocation{ spot._position, spot._area };
+            outLocation              = spot.getLocation();
             outReservationID         = reservation._id;
             return true;
         }
@@ -87,9 +87,8 @@ namespace sw
         reservation._startMinute = request._startMinute;
         reservation._endMinute   = request._endMinute;
         _listReservation.push_back( reservation );
-        const ScheduleSpotDef& spot = listSpot[static_cast<size_t>( bestIndex )];
-        outLocation                 = ScheduleLocation{ spot._position, spot._area };
-        outReservationID            = reservation._id;
+        outLocation      = listSpot[static_cast<size_t>( bestIndex )].getLocation();
+        outReservationID = reservation._id;
         return true;
     }
 
@@ -126,24 +125,17 @@ namespace sw
         for ( const ScheduleReservationSaveState& state : listReservation )
         {
             // 0 은 "예약 없음" 이고 겹친 id 는 `release` 가 하나만 지워, 남은 쪽이 그날 자리를 끝까지 쥔다. 깨진 저장의 그 줄만 버린다(최댓값은 다음 id 가 0 으로 돈다).
-            const bool bBadID = state._id == 0 || state._id == std::numeric_limits<uint32>::max() ||
-                                VectorUtil::containsIf( _listReservation, [&state]( const Reservation& reservation )
-            { return reservation._id == state._id; } );
+            const bool bBadID = state._id == 0 || state._id == std::numeric_limits<uint32>::max() || VectorUtil::containsBy<&Reservation::_id>( _listReservation, state._id );
             if ( bBadID )
                 continue;
-            int32 spotIndex = constant::invalid_index::kInt32;
-            for ( int32 candidateIndex = 0; candidateIndex < static_cast<int32>( listSpot.size() ) && spotIndex < 0; ++candidateIndex )
-            {
-                if ( listSpot[static_cast<size_t>( candidateIndex )]._id == state._spot )
-                    spotIndex = candidateIndex;
-            }
-            if ( spotIndex < 0 )
+            const optional<int32> spotIndex = VectorUtil::findIndexBy<&ScheduleSpotDef::_id, int32>( listSpot, state._spot );
+            if ( spotIndex.has_value() == false )
                 continue; // 데이터에서 지운 자리 — 다시 세운 계획이 새 자리를 고른다
             Reservation reservation;
             reservation._npc         = state._npc;
             reservation._kind        = state._kind;
             reservation._id          = state._id;
-            reservation._spotIndex   = spotIndex;
+            reservation._spotIndex   = *spotIndex;
             reservation._day         = state._day;
             reservation._startMinute = state._startMinute;
             reservation._endMinute   = state._endMinute;

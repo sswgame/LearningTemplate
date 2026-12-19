@@ -1,6 +1,6 @@
 /**
  * @file ScheduleSimulationInternal.h
- * @brief 일정 시스템의 해시 키 · 시각 · 바이트 도우미입니다. `ScheduleSimulation.cpp` 와 개발 모듈의 설명 글(`Dev/Game/…/ScheduleDebugText.cpp`)만 포함합니다.
+ * @brief 일정 시스템의 해시 키 · 시각 도우미입니다. `ScheduleSimulation.cpp` 와 개발 모듈의 설명 글(`Dev/Game/…/ScheduleDebugText.cpp`)만 포함합니다.
  * @details 계획과 디버그 설명이 같은 확률 키를 써야 해서 두 .cpp 가 한 정의를 나눈다. 모두 헤더 안 정의라 내보내기 없이 개발 모듈이 읽는다. 그 밖에서는 포함하지 않는다.
  */
 #pragma once
@@ -10,13 +10,9 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
-
-#include <cmath>
-#include <cstring>
 
 namespace sw
 {
@@ -31,19 +27,8 @@ namespace sw
         static constexpr uint32 kGoldenRatio32 = 0x9e3779b1u; ///< 2^32 / 황금비 — 키 섞기의 곱수(저장 · 네트워크 값이라 바꾸지 않는다)
         static constexpr uint32 kMixOffset     = 0x7f4a7c15u; ///< 둘째 키에 더하는 값(저장 · 네트워크 값이라 바꾸지 않는다)
 
-        /** @brief 이름 하나의 64 비트 키입니다(`Hasher::add( name )` — 길이와 ASCII 소문자로 맞춘 철자). 대소문자만 다른 같은 이름은 같은 키다. */
-        [[nodiscard]] static uint64 computeNameHash( const hashed_string& name ) { return Hasher{}.add( name ).finish(); }
-
-        /** @brief 위치의 x, y, z 를 @p hash 에 이어 섞습니다. */
-        [[nodiscard]] static uint64 appendPosition( const uint64 hash, const float3& position )
-        {
-            Hasher hasher( hash );
-            hasher.add( position );
-            return hasher.finish();
-        }
-
-        /** @brief 이름 하나의 32 비트 키입니다(64 비트 해시의 아래 32 비트). */
-        [[nodiscard]] static uint32 computeNameKey( const hashed_string& name ) { return static_cast<uint32>( computeNameHash( name ) ); }
+        /** @brief 이름 하나의 32 비트 키입니다(`Hasher::add( name )` 64 비트 해시의 아래 32 비트 — 길이와 ASCII 소문자로 맞춘 철자). 대소문자만 다른 같은 이름은 같은 키다. */
+        [[nodiscard]] static uint32 computeNameKey( const hashed_string& name ) { return static_cast<uint32>( Hasher{}.add( name ).finish() ); }
 
         /** @brief 두 32 비트 키를 섞습니다(순서가 있다). */
         [[nodiscard]] static uint32 mixKey( const uint32 lhs, const uint32 rhs ) { return RandomMix::mix32( lhs * kGoldenRatio32 ^ RandomMix::mix32( rhs + kMixOffset ) ); }
@@ -69,7 +54,7 @@ namespace sw
 
     struct ScheduleSimulationInternal
     {
-        static int32 toDay( int32 absoluteMinute ) { return absoluteMinute / kScheduleMinutesPerDay; }
+        static int32 toDay( int32 absoluteMinute ) { return absoluteMinute / constant::time::kMinutesPerDay; }
 
         /** @brief 마지막으로 나선 칸 — 나선 시각이 @p minuteOfDay 이하인 마지막 칸입니다(출발 시각은 순서대로 늘어난다). */
         static optional<int32> findActiveSegment( const vector<ScheduleSegment>& listSegment, float32 minuteOfDay )
@@ -88,16 +73,7 @@ namespace sw
             }
             return activeIndex.has_value() ? activeIndex : firstIndex;
         }
-        static int32 toMinuteOfDay( int32 absoluteMinute ) { return absoluteMinute % kScheduleMinutesPerDay; }
-
-        template <uint32 Capacity>
-        static void appendClock( StringBuilder<Capacity>& inoutText, int32 minuteOfDay )
-        {
-            constexpr int32 kPadBelow = 10; // 한 자리 수는 앞에 0 을 붙여 hh:mm 두 자리로 쓴다
-            const int32     hours     = minuteOfDay / kScheduleMinutesPerHour;
-            const int32     minutes   = minuteOfDay % kScheduleMinutesPerHour;
-            inoutText.appendFormat( "%#%#:%#%#", hours < kPadBelow ? "0" : "", hours, minutes < kPadBelow ? "0" : "", minutes );
-        }
+        static int32             toMinuteOfDay( int32 absoluteMinute ) { return absoluteMinute % constant::time::kMinutesPerDay; }
         static constexpr float32 kSamePlaceDistance = 1.0e-3f;
 
         static bool isSamePlace( const ScheduleLocation& lhs, const ScheduleLocation& rhs )
@@ -119,31 +95,6 @@ namespace sw
             if ( step <= 1 )
                 return minute;
             return ( ( minute + step - 1 ) / step ) * step;
-        }
-
-        static constexpr size_t kNetHeaderSize = 6;  ///< 분 int32 + 수 uint16
-        static constexpr size_t kNetEntrySize  = 26; ///< 자리 3 × float32 + 지역 · 활동 해시 2 × uint32 + NPC uint16 + 칸 int16 + 상태 2 × uint8
-
-        static void writeBytes( vector<uint8>& outBytes, const void* pData, size_t size )
-        {
-            const uint8* pByte = static_cast<const uint8*>( pData );
-            outBytes.insert( outBytes.end(), pByte, pByte + size );
-        }
-
-        template <typename T>
-        static void writeValue( vector<uint8>& outBytes, const T& value )
-        {
-            // 엔진은 리틀 엔디언(x64 · ARM64)에서만 돈다 — 바이트 그대로가 리틀 엔디언이다.
-            writeBytes( outBytes, &value, sizeof( T ) );
-        }
-
-        template <typename T>
-        static T readValue( const vector<uint8>& bytes, size_t& inoutOffset )
-        {
-            T value{};
-            ::memcpy( &value, bytes.data() + inoutOffset, sizeof( T ) );
-            inoutOffset += sizeof( T );
-            return value;
         }
     };
 } // namespace sw
