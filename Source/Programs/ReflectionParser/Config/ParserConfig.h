@@ -3,7 +3,7 @@
  * @brief parser_config.defaults.json(+ 로컬 parser_config.json)에서 읽은 설정입니다.
  * @details clang 인자 · 코드젠 표식 · 튜닝이 여기 있습니다(타입의 모듈은 CMake 가 `--module` 로 넘긴다). 시스템 헤더 자리는 설정에 없다(`appendResourceDir`). 파서 실행 한 번에 한 번 읽어
  *          `ParserSession::_config` 로 내려 보냅니다(프로세스 전역으로 두지 않습니다).
- *          설정 파일 이름 · CLI 플래그 · 설정 JSON 키(`parserpath` · `cli` · `jsonkey`)도 여기 둔다 — cmake/Modules/Build/ReflectionCodeGen.cmake · parser_config.defaults.json 과 맞춘다.
+ *          CLI 플래그(`cli`)도 여기 둔다 — cmake/Modules/Build/ReflectionCodeGen.cmake 와 맞춘다. 설정 JSON 키는 읽는 곳(ParserConfig.cpp)에 있다.
  */
 #pragma once
 #include "Core/CoreMinimal.h"
@@ -18,19 +18,13 @@ namespace sw
     {
         vector<string> _listBaseArgument;
         vector<string> _listForceInclude;
-        string         _flagIncludePrefix;
-        string         _flagResourceDir;
-        string         _flagForceInclude;
-        string         _flagFmsCompatibility;
-        string         _flagFmsExtensions;
-        string         _flagFmsCompatVersionPrefix;
         vector<string> _listComponentBaseType;
         /** @brief 서브시스템 기반 형식입니다. 그 파생은 생성자를 반사하지 않는다 — 컬렉션이 만들고, 생성자 인자(빌린 참조)는 반사 값이 아니다. */
         vector<string> _listSubsystemBaseType;
         vector<string> _listTypeStripPrefix;
         /** @brief 이름 · 경로 칸의 타입(소스에 적은 글에서 const · mutable · std:: · sw:: 를 뗀 것)입니다. 이 칸의 C++ 문자열 기본값은 Required 이거나 DefaultName 이어야 한다. */
-        vector<string> _listNameFieldSkipPath; ///< 이름 · 경로 칸 기본값을 보지 않는 헤더 경로 조각(테스트 형식은 기본값 자체를 시험한다)
-        vector<string> _listStateSkipPath;     ///< 멤버의 상태 선언을 묻지 않는 헤더 경로 조각(테스트 형식 · 아직 옮기지 않은 게임과 디렉터)
+        /** @brief 이름 · 경로 칸 기본값과 멤버의 상태 선언을 묻지 않는 헤더 경로 조각입니다(단위 테스트 형식은 기본값 · 선언 없는 값 자체를 시험한다). */
+        vector<string> _listCheckSkipPath;
         /**
          * @brief 실제로 읽은 설정 파일들입니다.
          * @details 설정도 산출물의 입력입니다. 코드젠 표식 · 금지 타입 메시지가 여기서 오므로 증분 판정이 이 파일들의
@@ -53,7 +47,7 @@ namespace sw
         ParserConfig() noexcept;
 
         /**
-         * @brief 커밋된 기본 설정(`--config`, 절대 경로)과 그 옆의 로컬 설정을 읽고 대상 인자(`--target-arg`)를 붙입니다. 플랫폼별 인자는 대상 매크로의 플랫폼으로 고른다.
+         * @brief 커밋된 기본 설정(`--config`, 절대 경로)과 그 옆의 로컬 설정을 읽고 대상 인자(`--target-arg`)를 붙입니다.
          * @return 절대 경로가 아니거나, 기본 설정이 없거나 깨졌거나, 필수 값이 빠졌거나, clang 인자가 없거나, 내장 헤더 자리가 없으면 이유를 알리고 false. 코드에 기본값을 두지 않는다.
          *         false 면 설정은 부르기 전 그대로다(새 값에 읽어 옮긴다 — 앞 읽기의 칸이 빠진 키의 값으로 남지 않는다).
          */
@@ -65,10 +59,8 @@ namespace sw
          */
         vector<string> makeArgs( const vector<string>& listIncludePath ) const;
 
-        /** @brief 헤더 경로 @p headerPath 가 이름 · 경로 칸 기본값을 보지 않는 경로 조각(`_listNameFieldSkipPath`) 아래인지 봅니다. */
-        [[nodiscard]] bool isNameFieldCheckSkipped( string_view headerPath ) const;
-        /** @brief 헤더 경로 @p headerPath 가 멤버의 상태 선언을 묻지 않는 경로 조각(`_listStateSkipPath`)을 가졌는지 봅니다. */
-        [[nodiscard]] bool isStateDeclarationSkipped( string_view headerPath ) const;
+        /** @brief 헤더 경로 @p headerPath 가 검사를 건너뛰는 경로 조각(`_listCheckSkipPath`)을 가졌는지 봅니다. */
+        [[nodiscard]] bool isCheckSkipped( string_view headerPath ) const;
 
     private:
         /** @brief 빈 설정에 문서들을 읽습니다(`load` 가 새 값에 부른다). 실패 규칙은 `load` 와 같다. */
@@ -102,43 +94,4 @@ namespace sw
         inline constexpr const utf8* kDump            = "--dump";
         inline constexpr const utf8* kHelp            = "--help";
     } // namespace cli
-
-    // ------------------------------------------------------------------------------
-    // parse — parser JSON 섹션/키 (defaults.json 스키마)
-    // ------------------------------------------------------------------------------
-    namespace jsonkey
-    {
-        // 중첩 스키마
-        inline constexpr const utf8* kParserArgsSection  = "parser_args";
-        inline constexpr const utf8* kArgsDefault        = "default";
-        inline constexpr const utf8* kArgsPlatform       = "platform";
-        inline constexpr const utf8* kArgsExtra          = "extra";
-        inline constexpr const utf8* kArgsForceInclude   = "force_include";
-        inline constexpr const utf8* kClangFlags         = "clang_flags";
-        inline constexpr const utf8* kParsing            = "parsing";
-        inline constexpr const utf8* kTuning             = "tuning";
-        inline constexpr const utf8* kTargetOptionMap    = "target_options";
-        inline constexpr const utf8* kTargetOptionPass   = "target_option_pass_prefixes";
-        inline constexpr const utf8* kTargetOptionIgnore = "target_option_ignored_prefixes";
-
-        // clang_flags.*
-        inline constexpr const utf8* kFlagIncludePrefix      = "include_prefix";
-        inline constexpr const utf8* kFlagResourceDir        = "resource_dir";
-        inline constexpr const utf8* kFlagForceInclude       = "force_include";
-        inline constexpr const utf8* kFlagFmsCompatibility   = "fms_compatibility";
-        inline constexpr const utf8* kFlagFmsExtensions      = "fms_extensions";
-        inline constexpr const utf8* kFlagFmsCompatVerPrefix = "fms_compat_version_prefix";
-
-        // parsing.*
-        inline constexpr const utf8* kParsingComponentBaseTypes = "component_base_types";
-        inline constexpr const utf8* kParsingSubsystemBaseTypes = "subsystem_base_types";
-        inline constexpr const utf8* kParsingTypeStripPrefixes  = "type_strip_prefixes";
-        inline constexpr const utf8* kParsingNameFieldSkipPaths = "name_field_skip_paths";
-        inline constexpr const utf8* kParsingStateSkipPaths     = "state_declaration_skip_paths";
-
-        // tuning.*
-        inline constexpr const utf8* kMaxParallelParses         = "max_parallel_parses";
-        inline constexpr const utf8* kMinTranslationUnitsForPch = "min_translation_units_for_pch";
-    } // namespace jsonkey
-
 } // namespace sw

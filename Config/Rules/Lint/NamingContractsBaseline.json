@@ -413,8 +413,6 @@
     "Source/Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h": {"try-out": 1},
     "Source/Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h": {"try-out": 1},
     "Source/Programs/ReflectionParser/Emit/CodeGenerator.h": {"try-out": 1},
-    "Source/Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaValueEmitter.cpp": {"try-out": 1},
-    "Source/Programs/ReflectionParser/Parse/AstVisitor.h": {"try-out": 1},
-    "Source/Programs/ReflectionParser/Parse/ContainerTreeBuilder.cpp": {"try-out": 1}
+    "Source/Programs/ReflectionParser/Parse/AstVisitor.h": {"try-out": 1}
   }
 }
