@@ -23,12 +23,12 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Foundation/Reflection/ReflectionFwd.h"
+
 namespace sw
 {
     class ModuleObjectRegistrar;
     class ModuleSubsystemRegistrar;
-    struct EnumRegistrar;
-    struct TypeRegistrar;
 
     /**
      * @brief 모듈 하나가 오르내리며 지나는 단계입니다. 알림은 모듈을 올리고 내리는 길(`engine::registerModuleTypes` · `engine::unregisterModuleTypes`)이 보낸다.

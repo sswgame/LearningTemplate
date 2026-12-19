@@ -14,12 +14,12 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Foundation/Reflection/DescRegistrar.h"
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeDesc.h"
-#include "Foundation/Reflection/TypeRegistrar.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 /**

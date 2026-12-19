@@ -22,6 +22,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Foundation/Reflection/DescRegistrar.h"
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
@@ -29,7 +30,6 @@
 #include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeLookupCache.h"
-#include "Foundation/Reflection/TypeRegistrar.h"
 
 /**
  * @file TypeRegistry.cpp
@@ -1228,19 +1228,16 @@ namespace sw
         return pCanonicalName != nullptr && isType( nameOrFqn, hashed_string( pCanonicalName ) );
     }
 
-    SW_DEFINE_REGISTRATION_CHAIN( TypeRegistrar::getChain, TypeRegistrar )
+    template <typename TDesc>
+    SW_DEFINE_REGISTRATION_CHAIN( DescRegistrar<TDesc>::getChain, DescRegistrar<TDesc> )
 
-    TypeRegistrar::TypeRegistrar( const TypeDesc& ( *pGetDesc )() )
+    template <typename TDesc>
+    DescRegistrar<TDesc>::DescRegistrar( const TDesc& ( *pGetDesc )() )
         : _pGetDesc{ pGetDesc }
         , _pNext{ getChain().pushFront( this ) }
     {
     }
 
-    SW_DEFINE_REGISTRATION_CHAIN( EnumRegistrar::getChain, EnumRegistrar )
-
-    EnumRegistrar::EnumRegistrar( const EnumInfoDesc& ( *pGetDesc )() )
-        : _pGetDesc{ pGetDesc }
-        , _pNext{ getChain().pushFront( this ) }
-    {
-    }
+    template struct SW_API DescRegistrar<TypeDesc>;
+    template struct SW_API DescRegistrar<EnumInfoDesc>;
 } // namespace sw

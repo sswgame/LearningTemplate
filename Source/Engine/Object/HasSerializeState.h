@@ -4,7 +4,7 @@
  * @details 생성 코드가 쓰는 헤더는 여기에서만 더하고 뺍니다. 파일 머리(`CodeGenerator::emitFileHeader` · `ParserSession::emitReflectBuiltinsGen`)가 이 파일을 include 합니다.
  *          생성 TU 전부가 이 파일을 읽으므로 생성 코드(CodeGenerator)가 실제로 쓰는 이름의 헤더만 둡니다. 원본 헤더가 쓰는
  *          이름은 원본 헤더가 직접 include 합니다(`GameObjectManager.h` 를 두면 생성 TU 마다 헤더 약 24 개를 더 읽습니다).
- *          형식 정보(`TypeInfo.h` · `PropertyInfo.h` · `EnumInfo.h`)와 레지스트리(`TypeRegistry.h`)는 넣지 않습니다 — 생성 코드는 서술자 표를 사슬에 달기만 하고(`TypeRegistrar.h`),
+ *          형식 정보(`TypeInfo.h` · `PropertyInfo.h` · `EnumInfo.h`)와 레지스트리(`TypeRegistry.h`)는 넣지 않습니다 — 생성 코드는 서술자 표를 사슬에 달기만 하고(`DescRegistrar.h`),
  *          그 헤더를 고칠 때마다 생성 단위 전부(컴파일의 약 30 %)가 다시 컴파일되던 자리입니다.
  */
 #pragma once
@@ -16,13 +16,13 @@
 #include "Engine/Serialization/Layout/LayoutFieldDesc.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 
+#include "Foundation/Reflection/DescRegistrar.h"
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionInvoke.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeDesc.h"
-#include "Foundation/Reflection/TypeRegistrar.h"
 
 namespace sw
 {

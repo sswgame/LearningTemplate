@@ -1,7 +1,7 @@
 /**
  * @file TypeRegistry.h
  * @brief 리플렉션 형식 정보를 등록하고 찾는 TypeRegistry 입니다.
- * @details 형식 정보는 포인터로만 다룬다 — `TypeInfo` · `EnumInfo` 의 멤버를 읽는 파일이 그 헤더를 직접 include 한다. 생성 코드의 등록자는 `TypeRegistrar.h` 다.
+ * @details 형식 정보는 포인터로만 다룬다 — `TypeInfo` · `EnumInfo` 의 멤버를 읽는 파일이 그 헤더를 직접 include 한다. 생성 코드의 등록자는 `DescRegistrar.h` 다.
  */
 #pragma once
 #include "Core/Base/EnumUtil.h"
@@ -17,11 +17,7 @@
 namespace sw
 {
     struct EnumEditorMetadata;
-    struct EnumInfoDesc;
-    struct EnumRegistrar;
-    struct TypeDesc;
     struct TypeEditorMetadataSet;
-    struct TypeRegistrar;
 
     /**
      * @class TypeRegistry

@@ -6,14 +6,14 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionFwd.h"
+
 namespace sw
 {
     struct EngineDefaultSettingsRegistrar;
-    struct EnumRegistrar;
     struct GlobalVariableRegistrar;
     class ModuleObjectRegistrar;
     class ModuleSubsystemRegistrar;
-    struct TypeRegistrar;
 
     namespace engine
     {

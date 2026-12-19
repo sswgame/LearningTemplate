@@ -27,8 +27,8 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
+#include "Foundation/Reflection/DescRegistrar.h"
 #include "Foundation/Reflection/TypeInfo.h"
-#include "Foundation/Reflection/TypeRegistrar.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
