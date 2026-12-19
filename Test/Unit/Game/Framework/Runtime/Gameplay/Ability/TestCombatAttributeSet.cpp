@@ -445,20 +445,21 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageE
         ++fatalCount;
         pFatalInstigator = received._pInstigator;
     } );
-    const Subscription damageSubscription = dispatcher.subscribe<DamageAppliedEvent>( gameEventChannel(), SW_DELEGATE_LAMBDA( Delegate<void( const DamageAppliedEvent& )>, [&damageEventCount]( const DamageAppliedEvent& )
-    { ++damageEventCount; } ) );
+    const Subscription damageSubscription = dispatcher.subscribe<DamageAppliedEvent>( gameEventChannel(), [&damageEventCount]( const DamageAppliedEvent& ) { ++damageEventCount; } );
 
     uint32 fatalCountInTick  = 99;
     uint32 damageCountInTick = 99;
-    pProbe->_onTick          = SW_DELEGATE_LAMBDA( Delegate<void()>, [&]()
-             {
+    // 참조 여섯 개는 델리게이트 인라인 버퍼(40 B)를 넘는다 — 본문은 지역 람다에 두고 델리게이트는 그 참조 하나만 쥔다.
+    const auto tick = [&]()
+    {
         HitInfo hit;
         hit._pInstigator = pAttacker;
         hit._damage      = 500.0f;
         CharacterRayHit::deliverHit( *pOwner, hit );
         fatalCountInTick  = fatalCount;
         damageCountInTick = damageEventCount;
-    } );
+    };
+    pProbe->_onTick = SW_DELEGATE_LAMBDA( Delegate<void()>, [&tick]() { tick(); } );
     rig._manager.update( GameSeconds{ 1.0f / 60.0f } );
 
     SW_EXPECT_EQUAL( 0u, fatalCountInTick );

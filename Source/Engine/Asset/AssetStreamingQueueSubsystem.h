@@ -137,10 +137,13 @@ namespace sw
          * @param bytes 데이터 콜백에 넘길 바이트. 마지막 콜백이 가져가고 나머지는 사본을 받습니다.
          */
         void completeRequestLocked( const string& pathString, bool bSuccess, vector<uint8>&& bytes ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 에셋을 찾아 바이트 읽기를 비동기 IO 에 요청합니다(찾기 태스크, 워커). `_mutex` 를 쥐지 않고 부릅니다(IO 에 제출한 뒤에는 완료가 이 스레드에서 바로 올 수 있습니다). */
-        void issueDataRead( const string& pathString, uint64 generation );
-        /** @brief 비동기 IO 가 끝났을 때 부릅니다(태스크 워커). 세대가 맞으면 요청을 끝냅니다. */
-        void onDataRead( const string& pathString, uint64 generation, bool bSuccess, vector<uint8>& bytes );
+        /**
+         * @brief 세대 @p generation 의 에셋을 찾아 바이트 읽기를 비동기 IO 에 요청합니다(찾기 태스크, 워커). 그 세대가 이미 끝났으면(취소 · 다시 요청) 걸지 않는다.
+         * @details `_mutex` 를 쥐지 않고 부릅니다(IO 에 제출한 뒤에는 완료가 이 스레드에서 바로 올 수 있습니다).
+         */
+        void issueDataRead( uint64 generation );
+        /** @brief 비동기 IO 가 끝났을 때 부릅니다(태스크 워커). 세대가 아직 진행 중이면 요청을 끝냅니다. */
+        void onDataRead( uint64 generation, bool bSuccess, vector<uint8>& bytes );
         /** @brief 완료 항목을 `update` 가 꺼내 갈 큐에 넣습니다. `_mutex` 를 쥔 채 불러도 됩니다(다른 잠금입니다). */
         void pushCompleted( CompletedItem&& item );
         /** @brief 진행 상태에서 뺀 읽기 핸들을 `shutdown` 이 기다리도록 보관합니다. 끝난 핸들은 이때 버립니다. `_mutex` 를 쥔 채 부릅니다. */
@@ -151,7 +154,9 @@ namespace sw
     private:
         mutable mutex                             _mutex;
         unordered_map<string, PathState> _mapPath SW_GUARDED_BY( _mutex ); ///< 경로마다 상태 하나(진행 · 결과 · 세대 · 요청자 · 읽기)
-        IDAllocator<uint64> _requestIDAllocator   SW_GUARDED_BY( _mutex ); ///< 요청자 번호(0 은 무효 요청)
+        /** @brief 진행 중인 세대 → 경로입니다. 찾기 태스크 · 읽기 완료는 세대만 든다 — 경로 글을 캡처하면 델리게이트 인라인 버퍼를 넘는다. 끝남 · 취소 · 종료가 지운다. */
+        unordered_map<uint64, string> _mapActivePath SW_GUARDED_BY( _mutex );
+        IDAllocator<uint64> _requestIDAllocator      SW_GUARDED_BY( _mutex ); ///< 요청자 번호(0 은 무효 요청)
         /**
          * @brief 마지막으로 준 요청 세대입니다. 요청 · 취소가 올린다.
          * @details 경로마다가 아니라 큐 전체에서 늘어, 결과 기록을 비우며 칸을 지웠다 다시 만들어도 앞 칸의 늦은 완료가 새 요청과 맞지 않는다.

@@ -144,9 +144,9 @@ namespace sw
         EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
             return SubsystemInitResult::Succeeded;
-        _sceneLoadSubscription  = pDispatcher->subscribe<SceneLoadCompletedEvent>( gameEventChannel(), SW_DELEGATE_METHOD( Delegate<void( const SceneLoadCompletedEvent& )>, &LoadingScreenSubsystem::onSceneLoadCompleted, this ) );
-        _saveSavedSubscription  = pDispatcher->subscribe<SaveGameSavedEvent>( gameEventChannel(), SW_DELEGATE_METHOD( Delegate<void( const SaveGameSavedEvent& )>, &LoadingScreenSubsystem::onSaveGameSaved, this ) );
-        _saveLoadedSubscription = pDispatcher->subscribe<SaveGameLoadedEvent>( gameEventChannel(), SW_DELEGATE_METHOD( Delegate<void( const SaveGameLoadedEvent& )>, &LoadingScreenSubsystem::onSaveGameLoaded, this ) );
+        _sceneLoadSubscription  = pDispatcher->subscribe<SceneLoadCompletedEvent, &LoadingScreenSubsystem::onSceneLoadCompleted>( gameEventChannel(), this );
+        _saveSavedSubscription  = pDispatcher->subscribe<SaveGameSavedEvent, &LoadingScreenSubsystem::onSaveGameSaved>( gameEventChannel(), this );
+        _saveLoadedSubscription = pDispatcher->subscribe<SaveGameLoadedEvent, &LoadingScreenSubsystem::onSaveGameLoaded>( gameEventChannel(), this );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -167,14 +167,15 @@ namespace sw
         const bool                  bUIReady         = _pUISystem != nullptr && _pUISystem->isInitialized();
         if ( bNothingToReport || bUIReady == false )
             return;
-        const string levelName = event._levelName;
-        _loadFailureDialog     = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SceneLoad", "FailedTitle" ), SW_LOCKEYREF( "SceneLoad", "FailedMessage" ),
-                                                                                  SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [levelName]( ConfirmDialogResult result )
-            {
+        // 글을 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 공유 사본으로 넘긴다(아래 둘도 같다).
+        const shared_ptr<const string> pLevelName = make_shared<const string>( event._levelName );
+        _loadFailureDialog                        = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SceneLoad", "FailedTitle" ), SW_LOCKEYREF( "SceneLoad", "FailedMessage" ),
+                                                                                                     SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pLevelName]( ConfirmDialogResult result )
+                               {
             SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
             const bool            bRetry  = result == ConfirmDialogResult::Accepted && pScenes != nullptr;
-            if ( bRetry && pScenes->requestLoadFuture( levelName, SceneLoadKind::Travel ).isValid() == false )
-                SW_LOG_ERROR_ID( "LoadingScreen.RetryNotRequested", "The scene '%#' could not be requested again", levelName.c_str() );
+            if ( bRetry && pScenes->requestLoadFuture( *pLevelName, SceneLoadKind::Travel ).isValid() == false )
+                SW_LOG_ERROR_ID( "LoadingScreen.RetryNotRequested", "The scene '%#' could not be requested again", pLevelName->c_str() );
         } ) );
     }
 
@@ -189,13 +190,13 @@ namespace sw
         const bool bUIReady = _pUISystem != nullptr && _pUISystem->isInitialized();
         if ( event._bSuccess || bUIReady == false )
             return;
-        const string slot  = event._slot;
-        _saveFailureDialog = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SaveGame", "SaveFailedTitle" ), SW_LOCKEYREF( "SaveGame", "SaveFailedMessage" ),
-                                                                              SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [slot]( ConfirmDialogResult result )
-        {
+        const shared_ptr<const string> pSlot = make_shared<const string>( event._slot );
+        _saveFailureDialog                   = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SaveGame", "SaveFailedTitle" ), SW_LOCKEYREF( "SaveGame", "SaveFailedMessage" ),
+                                                                                                SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pSlot]( ConfirmDialogResult result )
+                          {
             SaveGameSubsystem* const pSlots = game::findSubsystem<SaveGameSubsystem>();
             if ( result == ConfirmDialogResult::Accepted && pSlots != nullptr )
-                (void)pSlots->save( slot ); // 또 지면 그 이벤트가 다시 알린다
+                (void)pSlots->save( *pSlot ); // 또 지면 그 이벤트가 다시 알린다
         } ) );
     }
 
@@ -207,13 +208,13 @@ namespace sw
         const bool bUIReady         = _pUISystem != nullptr && _pUISystem->isInitialized();
         if ( bNothingToReport || bUIReady == false )
             return;
-        const string slot  = event._slot;
-        _saveFailureDialog = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SaveGame", "LoadFailedTitle" ), SW_LOCKEYREF( "SaveGame", "LoadFailedMessage" ),
-                                                                              SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [slot]( ConfirmDialogResult result )
-        {
+        const shared_ptr<const string> pSlot = make_shared<const string>( event._slot );
+        _saveFailureDialog                   = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SaveGame", "LoadFailedTitle" ), SW_LOCKEYREF( "SaveGame", "LoadFailedMessage" ),
+                                                                                                SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pSlot]( ConfirmDialogResult result )
+                          {
             SaveGameSubsystem* const pSlots = game::findSubsystem<SaveGameSubsystem>();
             if ( result == ConfirmDialogResult::Accepted && pSlots != nullptr )
-                (void)pSlots->load( slot );
+                (void)pSlots->load( *pSlot );
         } ) );
     }
 

@@ -22,6 +22,18 @@ namespace sw
     namespace internal
     {
         /**
+         * @struct FutureContinuation
+         * @brief 완료 뒤에 부를 후속 하나입니다. 후속 상태(다음 future 의 상태 + 사용자 함수)를 원본이 쥐고, 부르기는 그 상태의 멤버 함수 바인딩이다.
+         * @details 결과 future 를 버려도 후속은 돌아야 해서 원본이 강하게 쥔다. 사용자 함수를 람다 캡처로 델리게이트에 담지 않으므로 크기 상한에 닿지 않는다.
+         */
+        template <typename TSignature>
+        struct FutureContinuation
+        {
+            shared_ptr<void>     _pOwner; ///< `_call` 이 가리키는 후속 상태
+            Delegate<TSignature> _call;   ///< `_pOwner` 의 멤버 함수
+        };
+
+        /**
          * @struct SharedFutureSignal
          * @brief future 의 완료 신호입니다. 값 타입과 상관없는 부분을 모두 담습니다.
          *
@@ -75,60 +87,47 @@ namespace sw
             }
 
             /**
-             * @brief 완료로 표시하고 보관해 둔 후속 작업을 반환합니다. 이미 끝났으면 빈 것을 반환합니다.
-             * @param storage    보관 중인 후속 작업 델리게이트
-             * @param storeValue 값을 저장하는 일. 락 안에서 부릅니다(타입마다 하는 일이 다릅니다).
-             * @details 반환받은 후속 작업은 호출하는 쪽이 락 밖에서 부릅니다. 락 안에서 부르면 그 콜백이 다시 이 future 를
+             * @brief 완료로 표시하고 보관해 둔 후속 목록을 반환합니다. 이미 끝났으면 빈 목록을 반환합니다.
+             * @param listStorage 보관 중인 후속 목록
+             * @param storeValue  값을 저장하는 일. 락 안에서 부릅니다(타입마다 하는 일이 다릅니다).
+             * @details 반환받은 후속은 호출하는 쪽이 락 밖에서 건 차례대로 부릅니다. 락 안에서 부르면 그 콜백이 다시 이 future 를
              *          건드릴 때 교착합니다. 알림은 값이 보이게 된 뒤에 한 번만 보냅니다.
              */
-            template <typename TDelegate, typename FStoreValue>
-            TDelegate markReadyAndTakeContinuation( TDelegate& storage, FStoreValue&& storeValue )
+            template <typename TList, typename FStoreValue>
+            TList markReadyAndTakeContinuationList( TList& listStorage, FStoreValue&& storeValue )
             {
                 // 반환은 이 변수 하나로만 한다. 분기마다 다른 객체를 반환하면 NRVO 가 막힌다(-Wnrvo).
-                TDelegate continuation;
-                bool      bMarkedNow = false;
+                TList listContinuation;
+                bool  bMarkedNow = false;
                 {
                     ScopedLock<mutex> lock{ _mutex };
                     if ( _bReady.load( std::memory_order_relaxed ) == false )
                     {
                         storeValue();
                         _bReady.store( true, std::memory_order_release );
-                        continuation = std::move( storage );
-                        bMarkedNow   = true;
+                        listContinuation = std::move( listStorage );
+                        bMarkedNow       = true;
                     }
                 }
                 if ( bMarkedNow )
                     _cv.notify_all();
-                return continuation;
+                return listContinuation;
             }
 
             /**
-             * @brief 후속 작업을 보관하거나, 이미 끝났으면 그대로 반환합니다.
-             * @details 반환받았으면 호출하는 쪽이 락 밖에서 부릅니다. 갈 곳을 하나만 정하므로 이동시킨 값을 다시 읽는 곳이
-             *          없습니다(bool 플래그와 `std::move` 가 서로 배타적이라는 사실에 기대면 읽는 사람도 분석기도 use-after-move 로 봅니다).
-             *          이미 걸린 후속이 있으면 건 차례대로 둘 다 부르게 잇습니다. 한 future 에 `then` 을 두 번 걸거나 `whenAll` · `whenAny` 가 쓰는
+             * @brief 후속을 보관하거나, 이미 끝났으면 그대로 반환합니다(보관했으면 빈 후속).
+             * @details 반환받았으면 호출하는 쪽이 락 밖에서 부릅니다. 갈 곳을 하나만 정하므로 이동시킨 값을 다시 읽는 곳이 없습니다.
+             *          후속은 목록에 건 차례대로 쌓습니다. 한 future 에 `then` 을 두 번 걸거나 `whenAll` · `whenAny` 가 쓰는
              *          future 에 사용자가 `then` 을 걸 수 있어서, 덮어쓰면 먼저 건 쪽의 결과 future 가 영영 끝나지 않습니다.
              */
-            template <typename TDelegate>
-            TDelegate takeImmediateOrStore( TDelegate continuation, TDelegate& outStorage )
+            template <typename TContinuation>
+            TContinuation takeImmediateOrStore( TContinuation continuation, vector<TContinuation>& outListStorage )
             {
                 ScopedLock<mutex> lock{ _mutex };
                 if ( _bReady.load( std::memory_order_acquire ) )
                     return continuation;
-
-                if ( outStorage.isBound() )
-                {
-                    outStorage = TDelegate::create( [first = std::move( outStorage ), second = std::move( continuation )]( const auto&... args )
-                    {
-                        first( args... );
-                        second( args... );
-                    } );
-                }
-                else
-                {
-                    outStorage = std::move( continuation );
-                }
-                return TDelegate{};
+                outListStorage.push_back( std::move( continuation ) );
+                return TContinuation{};
             }
         };
     } // namespace internal
@@ -138,15 +137,17 @@ namespace sw
         template <typename T>
         struct SharedFutureState : SharedFutureSignal
         {
+            using Continuation = FutureContinuation<void( const T& )>;
+
             atomic<bool>                                      _bHasValue{ false };
             std::aligned_storage_t<sizeof( T ), alignof( T )> _storage;
-            Delegate<void( const T& )>                        _continuation;
+            vector<Continuation>                              _listContinuation;
 
             SharedFutureState()
                 : SharedFutureSignal{}
                 , _bHasValue{ false }
                 , _storage{}
-                , _continuation{}
+                , _listContinuation{}
             {
             }
 
@@ -169,25 +170,30 @@ namespace sw
             /** @brief 값을 복사해 넣고 완료로 표시합니다. */
             void setValue( const T& value )
             {
-                Delegate<void( const T& )> continuation = markReadyAndTakeContinuation( _continuation, [&]()
+                callContinuationList( markReadyAndTakeContinuationList( _listContinuation, [&]()
                 {
                     sw_placement_new( &_storage ) T( value );
                     _bHasValue.store( true, std::memory_order_release );
-                } );
-                if ( continuation.isBound() )
-                    continuation( *reinterpret_cast<const T*>( &_storage ) );
+                } ) );
             }
 
             /** @brief 값을 옮겨 넣고 완료로 표시합니다. */
             void setValue( T&& value )
             {
-                Delegate<void( const T& )> continuation = markReadyAndTakeContinuation( _continuation, [&]()
+                callContinuationList( markReadyAndTakeContinuationList( _listContinuation, [&]()
                 {
                     sw_placement_new( &_storage ) T( std::move( value ) );
                     _bHasValue.store( true, std::memory_order_release );
-                } );
-                if ( continuation.isBound() )
-                    continuation( *reinterpret_cast<const T*>( &_storage ) );
+                } ) );
+            }
+
+            /** @brief 넘겨받은 후속을 건 차례대로 부릅니다(락 밖). */
+            void callContinuationList( const vector<Continuation>& listContinuation ) const
+            {
+                for ( const Continuation& continuation : listContinuation )
+                {
+                    continuation._call( *reinterpret_cast<const T*>( &_storage ) );
+                }
             }
 
             /** @brief 완료를 기다린 뒤 값을 반환합니다. */
@@ -197,32 +203,36 @@ namespace sw
                 return *reinterpret_cast<const T*>( &_storage );
             }
 
-            /** @brief 완료 뒤에 부를 후속 작업을 겁니다. 이미 끝났으면 바로 부릅니다. */
-            void setContinuation( Delegate<void( const T& )> continuation )
+            /** @brief 완료 뒤에 부를 후속을 겁니다. 이미 끝났으면 바로 부릅니다. */
+            void setContinuation( Continuation continuation )
             {
-                Delegate<void( const T& )> immediate = takeImmediateOrStore( std::move( continuation ), _continuation );
-                if ( immediate.isBound() )
-                    immediate( *reinterpret_cast<const T*>( &_storage ) );
+                const Continuation immediate = takeImmediateOrStore( std::move( continuation ), _listContinuation );
+                if ( immediate._call.isBound() )
+                    immediate._call( *reinterpret_cast<const T*>( &_storage ) );
             }
         };
 
         template <>
         struct SharedFutureState<void> : SharedFutureSignal
         {
-            Delegate<void()> _continuation;
+            using Continuation = FutureContinuation<void()>;
+
+            vector<Continuation> _listContinuation;
 
             SharedFutureState()
                 : SharedFutureSignal{}
-                , _continuation{}
+                , _listContinuation{}
             {
             }
 
             /** @brief 완료로 표시합니다 (보관할 값이 없습니다). */
             void setValue()
             {
-                Delegate<void()> continuation = markReadyAndTakeContinuation( _continuation, []() {} );
-                if ( continuation.isBound() )
-                    continuation();
+                const vector<Continuation> listContinuation = markReadyAndTakeContinuationList( _listContinuation, []() {} );
+                for ( const Continuation& continuation : listContinuation )
+                {
+                    continuation._call();
+                }
             }
 
             /** @brief 완료를 기다립니다(반환할 값이 없습니다). */
@@ -231,12 +241,46 @@ namespace sw
                 wait();
             }
 
-            /** @brief 완료 뒤에 부를 후속 작업을 겁니다. 이미 끝났으면 바로 부릅니다. */
-            void setContinuation( Delegate<void()> continuation )
+            /** @brief 완료 뒤에 부를 후속을 겁니다. 이미 끝났으면 바로 부릅니다. */
+            void setContinuation( Continuation continuation )
             {
-                Delegate<void()> immediate = takeImmediateOrStore( std::move( continuation ), _continuation );
-                if ( immediate.isBound() )
-                    immediate();
+                const Continuation immediate = takeImmediateOrStore( std::move( continuation ), _listContinuation );
+                if ( immediate._call.isBound() )
+                    immediate._call();
+            }
+        };
+
+        /**
+         * @struct FutureThenState
+         * @brief `then` 이 만드는 다음 future 의 상태와 사용자 함수입니다. 원본 future 가 `FutureContinuation` 으로 쥐고 `run` 을 부른다.
+         * @tparam TResult   사용자 함수의 결과(다음 future 의 값)
+         * @tparam F         사용자 함수(값으로 든다)
+         * @tparam TSource   원본 future 의 값(void 원본은 비운다)
+         */
+        template <typename TResult, typename F, typename... TSource>
+        struct FutureThenState : SharedFutureState<TResult>
+        {
+            F _function;
+
+            template <typename UFunction>
+            explicit FutureThenState( UFunction&& function )
+                : SharedFutureState<TResult>{}
+                , _function{ std::forward<UFunction>( function ) }
+            {
+            }
+
+            /** @brief 원본 값으로 사용자 함수를 부르고 결과로 이 future 를 끝냅니다. */
+            void run( const TSource&... source )
+            {
+                if constexpr ( std::is_void_v<TResult> )
+                {
+                    _function( source... );
+                    this->setValue();
+                }
+                else
+                {
+                    this->setValue( _function( source... ) );
+                }
             }
         };
     } // namespace internal
@@ -310,42 +354,22 @@ namespace sw
             if ( _pState == nullptr )
                 return TaskFuture<ReturnType>{};
 
-            sw::shared_ptr<internal::SharedFutureState<ReturnType>> pNextState = sw::make_shared<internal::SharedFutureState<ReturnType>>();
-            TaskFuture<ReturnType>                                  nextFuture( pNextState );
-
-            _pState->setContinuation( SW_DELEGATE_LAMBDA( Delegate<void( const T& )>, [pNextState, continuation = std::forward<F>( continuationFunc )]( const T& result )
-            {
-                if constexpr ( std::is_void_v<ReturnType> )
-                {
-                    continuation( result );
-                    pNextState->setValue();
-                }
-                else
-                {
-                    pNextState->setValue( continuation( result ) );
-                }
-            } ) );
-
-            return nextFuture;
+            using ThenState                 = internal::FutureThenState<ReturnType, std::decay_t<F>, T>;
+            sw::shared_ptr<ThenState> pThen = sw::make_shared<ThenState>( std::forward<F>( continuationFunc ) );
+            _pState->setContinuation( { pThen, SW_DELEGATE_METHOD( Delegate<void( const T& )>, &ThenState::run, pThen.get() ) } );
+            return TaskFuture<ReturnType>( std::move( pThen ) );
         }
 
         TaskFuture<T> fallback( const T& fallbackValue ) const
         {
-            sw::shared_ptr<internal::SharedFutureState<T>> pNextState = sw::make_shared<internal::SharedFutureState<T>>();
-            TaskFuture<T>                                  nextFuture( pNextState );
-
             if ( _pState == nullptr )
             {
-                nextFuture._pState->setValue( fallbackValue );
-                return nextFuture;
+                TaskPromise<T> promise;
+                promise.setValue( fallbackValue );
+                return promise.getFuture();
             }
-
-            _pState->setContinuation( SW_DELEGATE_LAMBDA( Delegate<void( const T& )>, [pNextState]( const T& result )
-            {
-                pNextState->setValue( result );
-            } ) );
-
-            return nextFuture;
+            return then( []( const T& result )
+            { return result; } );
         }
 
     private:
@@ -401,23 +425,10 @@ namespace sw
             if ( _pState == nullptr )
                 return TaskFuture<ReturnType>{};
 
-            sw::shared_ptr<internal::SharedFutureState<ReturnType>> pNextState = sw::make_shared<internal::SharedFutureState<ReturnType>>();
-            TaskFuture<ReturnType>                                  nextFuture( pNextState );
-
-            _pState->setContinuation( SW_DELEGATE_LAMBDA( Delegate<void()>, [pNextState, continuation = std::forward<F>( continuationFunc )]()
-            {
-                if constexpr ( std::is_void_v<ReturnType> )
-                {
-                    continuation();
-                    pNextState->setValue();
-                }
-                else
-                {
-                    pNextState->setValue( continuation() );
-                }
-            } ) );
-
-            return nextFuture;
+            using ThenState                 = internal::FutureThenState<ReturnType, std::decay_t<F>>;
+            sw::shared_ptr<ThenState> pThen = sw::make_shared<ThenState>( std::forward<F>( continuationFunc ) );
+            _pState->setContinuation( { pThen, SW_DELEGATE_METHOD( Delegate<void()>, &ThenState::run, pThen.get() ) } );
+            return TaskFuture<ReturnType>( std::move( pThen ) );
         }
 
     private:

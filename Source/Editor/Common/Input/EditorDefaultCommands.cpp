@@ -249,12 +249,13 @@ namespace sw::editor
              */
             static void requestLoadPreset( uint64 componentID, const AbsolutePath& presetPath )
             {
-                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, presetPath]( EditorTransaction& transaction )
+                // 경로는 델리게이트 인라인 버퍼(40 B)를 넘으므로 공유 상태로 붙잡는다.
+                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, pPath = make_shared<const AbsolutePath>( presetPath )]( EditorTransaction& transaction )
                 {
                     if ( EditorPlaySessionSubsystem::validateSceneEdit( "Load Component Preset" ) == false ) // 창이 열린 동안 플레이 · 베이크가 시작됐을 수 있다
                         return;
                     Component* pComp = findPresetComponent( componentID );
-                    if ( pComp != nullptr && EditorTransformCommands::loadComponentPreset( transaction, pComp, presetPath ) == false )
+                    if ( pComp != nullptr && EditorTransformCommands::loadComponentPreset( transaction, pComp, *pPath ) == false )
                         warn( SW_LOCKEY( "EdCommon", "NotifyPresetTitle" ), SW_LOCKEY( "EdCommon", "NotifyPresetApplyFailed" ) );
                 } ) );
             }
@@ -262,10 +263,10 @@ namespace sw::editor
             /** @brief 프리셋 저장 창의 결과(UI 프레임)를 게임 단계로 넘깁니다 — 컴포넌트 값을 읽는 일도 씬을 쥔 쪽이 한다. 씬을 바꾸지 않아 거래는 빈 채로 닫힌다. */
             static void requestSavePreset( uint64 componentID, const AbsolutePath& presetPath )
             {
-                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, presetPath]( EditorTransaction& /*transaction*/ )
+                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, pPath = make_shared<const AbsolutePath>( presetPath )]( EditorTransaction& /*transaction*/ )
                 {
                     const Component* pComp = findPresetComponent( componentID );
-                    if ( pComp != nullptr && EditorTransformCommands::saveComponentPresetTo( pComp, presetPath ) == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
+                    if ( pComp != nullptr && EditorTransformCommands::saveComponentPresetTo( pComp, *pPath ) == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
                         warn( SW_LOCKEY( "EdCommon", "NotifyPresetTitle" ), SW_LOCKEY( "EdCommon", "NotifyPresetWriteFailed" ) );
                 } ) );
             }

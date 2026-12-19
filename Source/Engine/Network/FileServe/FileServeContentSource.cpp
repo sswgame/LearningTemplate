@@ -237,10 +237,6 @@ namespace sw
     AsyncReadHandle FileServeContentSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const
     {
         // 받기는 망을 기다린다 — 부른 스레드(게임 · 렌더)가 아니라 여는 백엔드 스레드에서 한다. 소스는 매니저보다 오래 산다(`AndroidMain`).
-        return io.openAndRead( SW_DELEGATE_LAMBDA( AsyncFileOpenDelegate, [this, filePath = path]()
-        {
-            return open( filePath );
-        } ),
-                               range, priority, std::move( onComplete ) );
+        return io.openAndRead( SW_DELEGATE_METHOD( AsyncFileOpenDelegate, &FileServeContentSource::open, this ), path, range, priority, std::move( onComplete ) );
     }
 } // namespace sw

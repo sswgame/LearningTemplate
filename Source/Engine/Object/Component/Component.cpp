@@ -587,13 +587,7 @@ namespace sw
         GameObjectManager* pManager = ( _pOwner != nullptr ) ? _pOwner->_pOwnerManager : nullptr; // 틱 중에 부른다(구조 변경 큐) — getMutableManager 의 틱 단언을 지나지 않는다
         if ( pManager == nullptr || pManager->isStructuralMutationFrozen() == false )
             return false;
-        const sw::ComponentHandle handle = getHandle();
-        pManager->deferStructuralChange( [pManager, handle, deferred = std::move( func )]()
-        {
-            Component* pSelf = pManager->resolveComponent( handle );
-            if ( pSelf != nullptr )
-                deferred( *pSelf );
-        } );
+        pManager->deferStructuralChange( getHandle(), std::move( func ) );
         return true;
     }
 

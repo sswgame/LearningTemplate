@@ -200,8 +200,19 @@ namespace sw::editor
             static void requestSceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<SceneKey>& sceneKey, vector<PropertyEditTarget>&& listOther,
                                           PropertyEditRequest&& request )
             {
-                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), request = std::move( request )]( EditorTransaction& /*transaction*/ )
-                { applySceneEdit( scope, objectID, componentID, sceneKey, listOther, request ); } ) );
+                // 목록 · 요청을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 한 묶음을 공유한다.
+                struct SceneEdit
+                {
+                    EditorPropertyGridScope    _scope;
+                    uint64                     _objectID;
+                    uint64                     _componentID;
+                    optional<SceneKey>         _sceneKey;
+                    vector<PropertyEditTarget> _listOther;
+                    PropertyEditRequest        _request;
+                };
+                const shared_ptr<const SceneEdit> pEdit = make_shared<const SceneEdit>( SceneEdit{ scope, objectID, componentID, sceneKey, std::move( listOther ), std::move( request ) } );
+                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [pEdit]( EditorTransaction& /*transaction*/ )
+                { applySceneEdit( pEdit->_scope, pEdit->_objectID, pEdit->_componentID, pEdit->_sceneKey, pEdit->_listOther, pEdit->_request ); } ) );
             }
 
             /**
@@ -213,24 +224,42 @@ namespace sw::editor
                                        const hashed_string& methodName, const string& label, const vector<ReflectedValue>& listArgument,
                                        const shared_ptr<PropertyGridInvokeResult>& pResult )
             {
-                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), methodName, label, listArgument, pResult]( EditorTransaction& transaction )
+                // 목록 · 글을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 한 묶음을 공유한다.
+                struct SceneInvoke
                 {
-                    pResult->begin( methodName.c_str() );
+                    EditorPropertyGridScope              _scope;
+                    uint64                               _objectID;
+                    uint64                               _componentID;
+                    optional<SceneKey>                   _sceneKey;
+                    vector<PropertyEditTarget>           _listOther;
+                    hashed_string                        _methodName;
+                    string                               _label;
+                    vector<ReflectedValue>               _listArgument;
+                    shared_ptr<PropertyGridInvokeResult> _pResult;
+                };
+                const shared_ptr<const SceneInvoke> pInvoke = make_shared<const SceneInvoke>( SceneInvoke{ scope, objectID, componentID, sceneKey, std::move( listOther ), methodName, label, listArgument, pResult } );
+                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [pInvoke]( EditorTransaction& transaction )
+                {
+                    const SceneInvoke&            invoke       = *pInvoke;
+                    const hashed_string&          methodName   = invoke._methodName;
+                    const string&                 label        = invoke._label;
+                    const vector<ReflectedValue>& listArgument = invoke._listArgument;
+                    invoke._pResult->begin( methodName.c_str() );
                     SceneTarget target;
-                    if ( resolveSceneTarget( scope, objectID, componentID, target ) == false )
+                    if ( resolveSceneTarget( invoke._scope, invoke._objectID, invoke._componentID, target ) == false )
                         return;
-                    invokeOn( transaction, target._pObject, *target._pType, target._pInstance, methodName, label, listArgument, *pResult );
+                    invokeOn( transaction, target._pObject, *target._pType, target._pInstance, methodName, label, listArgument, *invoke._pResult );
                     // 다중 선택의 나머지 — 한 거래라 되돌리기는 한 단계다. 그 사이 사라진 대상은 건너뛴다(세지 않는다).
-                    for ( const PropertyEditTarget& other : listOther )
+                    for ( const PropertyEditTarget& other : invoke._listOther )
                     {
-                        GameObject* pOther = other.findObject( sceneKey );
+                        GameObject* pOther = other.findObject( invoke._sceneKey );
                         if ( pOther == nullptr )
                             continue;
                         Component*      pComponent = nullptr;
                         const TypeInfo* pType      = nullptr;
                         void*           pInstance  = other.findInstance( *pOther, pComponent, pType );
                         if ( pInstance != nullptr && pType != nullptr )
-                            invokeOn( transaction, pOther, *pType, pInstance, methodName, label, listArgument, *pResult );
+                            invokeOn( transaction, pOther, *pType, pInstance, methodName, label, listArgument, *invoke._pResult );
                     }
                 } ) );
             }
@@ -804,7 +833,8 @@ namespace sw::editor
             // 값은 맵 노드 안에서 바로 고친다(값 프로퍼티는 오프셋 0 이라 값 주소가 곧 객체 주소다). 지우기는 맵 행 번호로 부른다.
             const PropertyInfo& valueProp = appendElementProperty( prop );
             uint32              ordinal   = 0;
-            pMap->forEachMutable( pContainer, SW_DELEGATE_LAMBDA( MapForEachMutableDelegate, [&]( const void* pKey, void* pValue )
+            // 순회는 동기라 본문을 지역 람다로 두고 그 참조 하나만 델리게이트에 넘긴다(참조 캡처가 많아 인라인 버퍼 40 B 를 넘는다).
+            const auto visitEntry = [&]( const void* pKey, void* pValue )
             {
                 const uint32 childRowID = outState._rowCount;
                 appendValueRow( outState, MutableObjectAddress{ pValue }, valueProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( ordinal ) ),
@@ -817,7 +847,9 @@ namespace sw::editor
                 _listBinding[childRowID]._parentRowID = rowID;
                 _listBinding[childRowID]._ordinal     = ordinal;
                 ++ordinal;
-            } ) );
+            };
+            pMap->forEachMutable( pContainer, SW_DELEGATE_LAMBDA( MapForEachMutableDelegate, [&visitEntry]( const void* pKey, void* pValue )
+            { visitEntry( pKey, pValue ); } ) );
             return;
         }
 
@@ -1423,9 +1455,11 @@ namespace sw::editor
         if ( listClosed.empty() )
             return;
         // 마감도 게임 단계다 — 이번 프레임의 쓰기 요청 뒤에 서서(요청 순서) 쓰기가 적용된 다음 지금 값과 견준다. 끌기 한 번이 되돌리기 한 단계다.
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [listClosed]( EditorTransaction& transaction )
+        // 목록을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
+        const shared_ptr<const vector<PropertyEditSpan>> pListClosed = make_shared<const vector<PropertyEditSpan>>( std::move( listClosed ) );
+        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [pListClosed]( EditorTransaction& transaction )
         {
-            vector<PropertyEditSpan> listSpan = listClosed;
+            vector<PropertyEditSpan> listSpan = *pListClosed;
             PropertyEditSpan::commit( transaction, listSpan );
         } ) );
     }

@@ -406,7 +406,7 @@ namespace sw
     {
         if ( request._pFile == nullptr )
         {
-            const AsyncFileHandle file = request._onOpen.isBound() ? request._onOpen() : AsyncFileHandle::open( request._path );
+            const AsyncFileHandle file = request._onOpen.isBound() ? request._onOpen( request._path ) : AsyncFileHandle::open( request._path );
             request._onOpen            = {};
             if ( file.isValid() == false )
                 return AsyncIOStatus::FileNotFound;
@@ -807,10 +807,11 @@ namespace sw
         return submit( pRequest );
     }
 
-    AsyncReadHandle AsyncFileIOSubsystem::openAndRead( AsyncFileOpenDelegate onOpen, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete )
+    AsyncReadHandle AsyncFileIOSubsystem::openAndRead( AsyncFileOpenDelegate onOpen, const DiskPath& filePath, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete )
     {
         const shared_ptr<AsyncReadRequest> pRequest = AsyncFileIOInternal::makeRequest( range, priority, std::move( onComplete ) );
         pRequest->_onOpen                           = std::move( onOpen );
+        pRequest->_path                             = filePath;
         return submit( pRequest );
     }
 

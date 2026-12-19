@@ -3153,8 +3153,9 @@ namespace sw
     {
         if ( batch._buffer == VK_NULL_HANDLE && batch._listBlock.empty() )
             return;
-        auto retireCb = [this, retired = std::move( batch )]()
-        { retireUploadBatch( retired ); };
+        // 블록 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+        auto retireCb = [this, pRetired = make_shared<const UploadBatch>( std::move( batch ) )]()
+        { retireUploadBatch( *pRetired ); };
         enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, retireCb ) );
     }
 

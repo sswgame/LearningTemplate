@@ -639,8 +639,6 @@ namespace sw
             SW_PROFILE_COUNT( "Task.Join.waitMicros", taskWait._joinWaitNanos / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );
             SW_PROFILE_COUNT( "Task.Join.parks", taskWait._joinParkCount );
             SW_PROFILE_COUNT( "Task.Idle.parks", taskWait._idleParkCount );
-            // 인라인 버퍼를 넘어 힙에 간 델리게이트(만들기 + 복사). 호출처 표는 개발 명령 `memory.delegates`.
-            SW_PROFILE_COUNT( "Delegate.heapAllocs", DelegateHeapStats::takeFrameCount() );
         }
         engine::getSubsystem<FrameProfilerSubsystem>().endFrame();
         // 외부 프로파일러(Tracy)의 주 프레임 경계 — 게임 스레드 프레임이다.

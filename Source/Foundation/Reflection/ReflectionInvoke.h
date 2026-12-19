@@ -58,12 +58,13 @@ namespace sw
         /** @brief 받는 쪽을 붙입니다. 인자는 값으로 복사해 `ReflectedValue` 로 넘깁니다. */
         static Subscription bind( void* pEvent, const ReflectEventHandler& handler )
         {
-            const auto adapter = [handler]( Args... args )
+            // 받는 쪽 델리게이트(64 B)는 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
+            const auto adapter = [pHandler = make_shared<const ReflectEventHandler>( handler )]( Args... args )
             {
                 vector<ReflectedValue> listArgument;
                 listArgument.reserve( sizeof...( Args ) );
                 ( listArgument.push_back( ReflectedValue::make<std::decay_t<Args>>( args ) ), ... );
-                handler( listArgument );
+                ( *pHandler )( listArgument );
             };
             return static_cast<EventType*>( pEvent )->add( SW_DELEGATE_LAMBDA( Delegate<void( Args... )>, adapter ) );
         }

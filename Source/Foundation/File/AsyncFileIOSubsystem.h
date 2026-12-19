@@ -138,8 +138,11 @@ namespace sw
         shared_ptr<AsyncOpenFile> _pOpenFile;
     };
 
-    /** @brief 읽을 파일을 엽니다 — 백엔드 스레드가 요청마다 한 번 부른다(`AsyncFileIOSubsystem::openAndRead`). 열리지 않은 핸들은 `FileNotFound` 다. */
-    using AsyncFileOpenDelegate = Delegate<AsyncFileHandle()>;
+    /**
+     * @brief 요청의 경로로 읽을 파일을 엽니다 — 백엔드 스레드가 요청마다 한 번 부른다(`AsyncFileIOSubsystem::openAndRead`). 열리지 않은 핸들은 `FileNotFound` 다.
+     * @details 경로는 요청이 든다. 콜백이 경로(검사 구성 48 B 글)를 캡처하면 델리게이트 인라인 버퍼를 넘는다 — 소스의 `open` 을 멤버 함수로 붙인다.
+     */
+    using AsyncFileOpenDelegate = Delegate<AsyncFileHandle( const DiskPath& )>;
 } // namespace sw
 
 namespace sw
@@ -248,10 +251,10 @@ namespace sw
         /** @brief 이미 연 파일의 @p range 를 읽습니다(팩처럼 한 파일을 여러 번 읽을 때 — 열기가 없다). */
         AsyncReadHandle read( const AsyncFileHandle& file, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete = {} );
         /**
-         * @brief 백엔드 스레드에서 @p onOpen 으로 연 파일의 @p range 를 읽습니다. 여는 일이 오래 막는 소스(망에서 받아 거울에 두는 Fileserve)가 부른 스레드를 막지 않게 한다.
+         * @brief 백엔드 스레드에서 @p onOpen 에 @p filePath 를 넘겨 연 파일의 @p range 를 읽습니다. 여는 일이 오래 막는 소스(망에서 받아 거울에 두는 Fileserve)가 부른 스레드를 막지 않게 한다.
          * @details 큐의 우선순위 · 취소 · 완료 계약은 다른 읽기와 같다. 큐에서 취소되면 열지 않는다. @p onOpen 은 요청이 끝날 때까지 살아 있는 것만 붙든다.
          */
-        AsyncReadHandle openAndRead( AsyncFileOpenDelegate onOpen, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete = {} );
+        AsyncReadHandle openAndRead( AsyncFileOpenDelegate onOpen, const DiskPath& filePath, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete = {} );
         /** @brief 파일의 @p range 를 읽어 결과를 `TaskFuture` 로 돌려줍니다(`then` 으로 이어 붙인다). */
         TaskFuture<AsyncReadResult> readFuture( const DiskPath& filePath, ByteRange range, Priority priority );
 

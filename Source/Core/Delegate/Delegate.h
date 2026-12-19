@@ -26,45 +26,8 @@ namespace sw
     template <typename T>
     using MulticastDelegate = SubscriptionSourceOf<MulticastDelegateImpl<T>>;
 
-    /**
-     * @struct DelegateHeapStats
-     * @brief 델리게이트가 람다를 인라인 버퍼에 담지 못해 힙에 둔 횟수를 호출처(람다 형식)마다 셉니다. 검사 구성(`SW_DO_CHECKS`) 전용이다 — 배포 · 검사를 끈 구성은 부르는 줄이 컴파일되지 않는다.
-     * @details 칸은 Core 의 .cpp 가 든다. 헤더 템플릿의 정적 칸이면 모듈 DLL 마다 사본이 생겨 수가 갈리고, 모듈을 내리면 이름 글도 사라진다(이름은 복사해 둔다).
-     *          호출처 이름은 람다 형식이 든 함수 시그니처다. MSVC 는 `<lambda_해시>` 와 감싼 함수, Clang · GCC 는 파일:줄까지 적는다.
-     *          프레임 합은 `Delegate.heapAllocs` 프로파일 카운터, 호출처 표는 개발 명령 `memory.delegates` 가 읽는다.
-     */
-    struct SW_API DelegateHeapStats
-    {
-        /** @brief 호출처 하나의 누계입니다. */
-        struct Site
-        {
-            const utf8* _pName;       ///< 람다 형식이 든 시그니처(Core 가 든 사본)
-            uint64      _createCount; ///< 만들 때 힙에 둔 수
-            uint64      _copyCount;   ///< 힙 람다를 복사해 새로 잡은 수(멀티캐스트 사본 · const& 로 받아 담는 칸)
-        };
-
-        /** @brief 시그니처 @p pSignature 의 호출처 번호입니다. 같은 이름은 같은 번호다(모듈을 다시 읽어도 이어 센다). */
-        static uint32 registerSite( const utf8* pSignature );
-        /** @brief 호출처 @p site 가 만들 때 힙에 둔 것을 셉니다. */
-        static void recordCreate( uint32 site );
-        /** @brief 호출처 @p site 의 힙 람다를 복사한 것을 셉니다. */
-        static void recordCopy( uint32 site );
-        /** @brief 지난번 이후의 힙 할당 수(만들기 + 복사)를 꺼내고 0 으로 되돌립니다. 엔진 프레임 끝이 읽는다. 검사를 끈 구성은 0 이다. */
-        static uint64 takeFrameCount();
-        /** @brief 호출처마다의 누계를 @p outListSite 에 채웁니다(먼저 비운다, 등록 순서). */
-        static void collectSites( vector<Site>& outListSite );
-
-        /** @brief 람다 형식 @p Lambda 의 호출처 번호입니다. 처음 부를 때 한 번 등록한다. */
-        template <typename Lambda>
-        static uint32 findSite()
-        {
-            static const uint32 s_site = registerSite( SW_FUNCTION_SIGNATURE );
-            return s_site;
-        }
-    };
-
     // ------------------------------------------------------------------------------
-    // 2) Delegate — create / operator() / isBound. 람다는 SBO 또는 힙에 둔다
+    // 2) Delegate — create / operator() / isBound. 람다는 인라인 버퍼에만 둔다(힙 없음)
     // ------------------------------------------------------------------------------
     /** @brief 호출할 대상을 하나 붙입니다. */
     template <typename R, typename... Args>
@@ -85,11 +48,13 @@ namespace sw
         /**
          * @brief 람다를 힙 없이 담는 자리의 크기입니다. 상한에서 포인터 셋(대상 · 호출 · 관리 함수)을 뺀 나머지 전부다 — 64 비트에서 40 B(포인터 다섯, `this` + 글 하나 + 값 하나).
          * @details MSVC `std::function` 은 함수 객체를 약 48 B 까지 제자리에 두지만 객체가 64 B 다. 버퍼를 맨 앞에 둬 정렬 패딩 없이 상한을 다 쓴다.
-         *          넘는 람다는 힙에 간다(`kStoresInline`, 검사 구성에서 `DelegateHeapStats` 가 센다).
+         *          넘는 람다는 컴파일되지 않는다(`create` 의 `static_assert`). 검사 구성은 `string` · `vector` 가 48 B · 64 B 라 값으로 담지 못한다 —
+         *          상태는 주인 객체(또는 호출 동안 사는 객체)의 구조체 하나에 두고 `SW_DELEGATE_METHOD` 로 붙인다. 언리얼 `TDelegate` 는 넘는 람다를 힙에 두지만
+         *          호출처마다 할당이 숨어 프레임 할당 수가 흔들렸다.
          */
         static constexpr size_t kInlineBufferSize = kObjectSize - 3 * sizeof( void* );
 
-        /** @brief 람다를 인라인 버퍼에 두는지입니다(아니면 힙). 이동이 예외를 던지면 버퍼 안에 둘 수 없다(`moveFrom` 이 noexcept). 래퍼가 힙으로 가지 않음을 `static_assert` 로 못박을 때 쓴다. */
+        /** @brief 람다를 인라인 버퍼에 담을 수 있는지입니다. 이동이 예외를 던지면 버퍼 안에 둘 수 없다(`moveFrom` 이 noexcept). 거짓이면 `create` 가 컴파일되지 않는다. */
         template <typename Lambda>
         static constexpr bool kStoresInline = sizeof( Lambda ) <= kInlineBufferSize && alignof( Lambda ) <= alignof( std::max_align_t ) && std::is_nothrow_move_constructible_v<Lambda>;
 
@@ -238,6 +203,10 @@ namespace sw
         template <typename Lambda>
         static Delegate create( const Lambda& lambdaFunc )
         {
+            static_assert( sizeof( Lambda ) <= kInlineBufferSize, "람다 캡처가 델리게이트 인라인 버퍼(kInlineBufferSize)를 넘는다. 상태를 구조체 하나에 모아 SW_DELEGATE_METHOD 로 붙이거나, 그 자리에서 부르고 끝나는 콜백이면 템플릿 인자로 받는다" );
+            static_assert( alignof( Lambda ) <= alignof( std::max_align_t ), "람다 캡처의 정렬이 max_align_t 보다 커 인라인 버퍼에 담지 못한다" );
+            static_assert( std::is_nothrow_move_constructible_v<Lambda>, "람다 캡처의 이동이 noexcept 가 아니라 인라인 버퍼에 담지 못한다(델리게이트 이동은 noexcept)" );
+
             Delegate newDelegate{};
             newDelegate._managerFunc = &lambdaManager<Lambda>;
             newDelegate._stubFunc    = static_cast<stub_function>( []( const void* pPointer, Args... args ) -> R
@@ -245,22 +214,8 @@ namespace sw
                 const Lambda* pInstance = static_cast<const Lambda*>( pPointer );
                 return ( const_cast<Lambda*>( pInstance )->operator() )( std::forward<Args>( args )... );
             } );
-
-            if constexpr ( kStoresInline<Lambda> )
-            {
-                sw_placement_new( &newDelegate._inlineBuffer ) Lambda( lambdaFunc );
-                newDelegate._pInstance = &newDelegate._inlineBuffer;
-            }
-            else
-            {
-#if defined( SW_DO_CHECKS )
-                DelegateHeapStats::recordCreate( DelegateHeapStats::findSite<Lambda>() );
-#endif
-                Lambda* pHeapLambda                                       = make_unique<Lambda>( lambdaFunc ).release(); // 소유는 델리게이트의 포인터 칸으로 간다. 해제는 관리 함수(`sw_delete`)
-                *reinterpret_cast<Lambda**>( &newDelegate._inlineBuffer ) = pHeapLambda;
-                newDelegate._pInstance                                    = pHeapLambda;
-            }
-
+            sw_placement_new( &newDelegate._inlineBuffer ) Lambda( lambdaFunc );
+            newDelegate._pInstance = &newDelegate._inlineBuffer;
             return newDelegate;
         }
 
@@ -304,51 +259,25 @@ namespace sw
         template <typename Lambda>
         static void* lambdaManager( DelegateManagerOp managerOp, void* pDestination, const void* pSrc )
         {
-            constexpr bool bIsSBO = kStoresInline<Lambda>;
-
             switch ( managerOp )
             {
                 case DelegateManagerOp::Copy:
                 {
-                    if constexpr ( bIsSBO )
-                    {
-                        sw_placement_new( pDestination ) Lambda( *static_cast<const Lambda*>( pSrc ) );
-                        return pDestination;
-                    }
-                    else
-                    {
-#if defined( SW_DO_CHECKS )
-                        DelegateHeapStats::recordCopy( DelegateHeapStats::findSite<Lambda>() );
-#endif
-                        Lambda* pNewHeap                       = make_unique<Lambda>( **static_cast<Lambda* const*>( pSrc ) ).release();
-                        *static_cast<Lambda**>( pDestination ) = pNewHeap;
-                        return pNewHeap;
-                    }
+                    sw_placement_new( pDestination ) Lambda( *static_cast<const Lambda*>( pSrc ) );
+                    return pDestination;
                 }
                 case DelegateManagerOp::Move:
                 {
-                    if constexpr ( bIsSBO )
-                    {
-                        Lambda* pSource = static_cast<Lambda*>( const_cast<void*>( pSrc ) );
-                        sw_placement_new( pDestination ) Lambda( std::move( *pSource ) );
-                        // 옮긴 뒤 원래 자리를 파괴한다. `moveFrom` 이 원본의 관리자를 지우므로 그 뒤로는 아무도 원본을 파괴하지 않는다. 이 줄이
-                        // 없으면 이동이 사실상 복사인 캡처(복사 생성자만 둔 참조 카운트 핸들 등)는 참조가 새고 소멸자의 부작용이 사라진다.
-                        pSource->~Lambda();
-                        return pDestination;
-                    }
-                    else
-                    {
-                        Lambda* pHeap                          = *static_cast<Lambda* const*>( pSrc );
-                        *static_cast<Lambda**>( pDestination ) = pHeap;
-                        return pHeap;
-                    }
+                    Lambda* pSource = static_cast<Lambda*>( const_cast<void*>( pSrc ) );
+                    sw_placement_new( pDestination ) Lambda( std::move( *pSource ) );
+                    // 옮긴 뒤 원래 자리를 파괴한다. `moveFrom` 이 원본의 관리자를 지우므로 그 뒤로는 아무도 원본을 파괴하지 않는다. 이 줄이
+                    // 없으면 이동이 사실상 복사인 캡처(복사 생성자만 둔 참조 카운트 핸들 등)는 참조가 새고 소멸자의 부작용이 사라진다.
+                    pSource->~Lambda();
+                    return pDestination;
                 }
                 case DelegateManagerOp::Destroy:
                 {
-                    if constexpr ( bIsSBO )
-                        static_cast<Lambda*>( pDestination )->~Lambda();
-                    else
-                        sw_delete( *static_cast<Lambda**>( pDestination ) );
+                    static_cast<Lambda*>( pDestination )->~Lambda();
                     return nullptr;
                 }
             }

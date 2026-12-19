@@ -91,10 +91,6 @@ namespace sw
     {
         // 묶음 안 무압축 항목의 구간(압축 항목은 `open` 이 거절한다). 여는 일(AAssetManager 조회 · fd 열기)은 부른 스레드(게임 · 렌더)가 아니라 백엔드 스레드가 한다.
         // 소스는 매니저보다 오래 산다(`AndroidMain`).
-        return io.openAndRead( SW_DELEGATE_LAMBDA( AsyncFileOpenDelegate, [this, filePath = path]()
-        {
-            return open( filePath );
-        } ),
-                               range, priority, std::move( onComplete ) );
+        return io.openAndRead( SW_DELEGATE_METHOD( AsyncFileOpenDelegate, &BundledContentFileSource::open, this ), path, range, priority, std::move( onComplete ) );
     }
 } // namespace sw

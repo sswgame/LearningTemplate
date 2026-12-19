@@ -368,9 +368,15 @@ namespace sw
             return;
         }
         // 전송과 프레임이 같은 큐라 다음 프레임 펜스도 앞서 낸 전송을 덮지만, 해제가 그 큐 공유에 기대지 않게 전송 완료를 직접 본다.
-        // 델리게이트를 든 람다라 늘 힙이다(전송이 끝나지 않은 채 놓는 드문 길). 한 번만 불리므로 든 해제를 옮겨 넘긴다.
-        _transferReleaseQueue.enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [this, release = std::move( released._release ), key]() mutable
-        { _releaseQueue.enqueueResource( std::move( release ), key, _frameFenceRing.getRecordingSerial() ); } ),
+        // 해제(델리게이트 64 B)와 키는 델리게이트 인라인 버퍼를 넘어 공유 칸 하나에 둔다(전송이 끝나지 않은 채 놓는 드문 길). 한 번만 불리므로 든 해제를 옮겨 넘긴다.
+        struct PendingTransferRelease
+        {
+            RHIResourceReleaseDelegate _release;
+            RHIMemoryKey               _key;
+        };
+        const shared_ptr<PendingTransferRelease> pPending = make_shared<PendingTransferRelease>( PendingTransferRelease{ std::move( released._release ), key } );
+        _transferReleaseQueue.enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [this, pPending]()
+        { _releaseQueue.enqueueResource( std::move( pPending->_release ), pPending->_key, _frameFenceRing.getRecordingSerial() ); } ),
                                                  released._transferSerial );
     }
 

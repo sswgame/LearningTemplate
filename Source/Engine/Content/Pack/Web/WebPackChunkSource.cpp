@@ -59,7 +59,7 @@ namespace sw
             {
                 const unique_ptr<WebPackChunkRequest> pRequest( static_cast<WebPackChunkRequest*>( pFetch->userData ) );
                 emscripten_fetch_close( pFetch );
-                pRequest->_onDone( bOk );
+                pRequest->_onDone( pRequest->_pack, bOk );
             }
 
             static void onSuccess( emscripten_fetch_t* pFetch )

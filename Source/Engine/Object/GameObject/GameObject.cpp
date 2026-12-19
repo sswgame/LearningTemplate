@@ -706,14 +706,7 @@ namespace sw
     {
         if ( _pOwnerManager == nullptr || func.isBound() == false )
             return;
-        const uint64       objectID = _objectID;
-        GameObjectManager* pManager = _pOwnerManager;
-        pManager->deferStructuralChange( [pManager, objectID, deferred = std::move( func )]()
-        {
-            GameObject* pObject = pManager->findGameObjectByID( objectID );
-            if ( pObject != nullptr )
-                deferred( *pObject );
-        } );
+        _pOwnerManager->deferStructuralChange( _objectID, std::move( func ) );
     }
 
     void GameObject::countComponentLookup()

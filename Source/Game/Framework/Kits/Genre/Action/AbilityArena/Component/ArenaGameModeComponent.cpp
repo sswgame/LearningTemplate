@@ -80,16 +80,23 @@ namespace sw
                 hit._normal    = event._hit._normal;
                 hit._direction = event._projectile.getSpeed() > MathUtil::kEpsilon ? event._projectile._velocity.normalize() : float3{};
                 hitEffect.setHit( hit );
-                manager.executeOrDeferPostTick( SW_DELEGATE_LAMBDA( GameObjectManager::PostTickDelegate, [pManager, target, hitEffect, extraEffect]()
+                // 스펙 둘을 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 한 묶음을 공유한다.
+                struct CargoEffects
+                {
+                    AbilityEffectSpec _hitEffect;
+                    AbilityEffectSpec _extraEffect;
+                };
+                const shared_ptr<const CargoEffects> pEffects = make_shared<const CargoEffects>( CargoEffects{ std::move( hitEffect ), extraEffect } );
+                manager.executeOrDeferPostTick( SW_DELEGATE_LAMBDA( GameObjectManager::PostTickDelegate, [pManager, target, pEffects]()
                 {
                     GameObject*             pTarget        = pManager->resolveGameObject( target );
                     AbilitySystemComponent* pAbilitySystem = pTarget != nullptr ? pTarget->getComponent<AbilitySystemComponent>() : nullptr;
                     if ( pAbilitySystem == nullptr )
                         return;
-                    if ( hitEffect.isValid() )
-                        (void)pAbilitySystem->applyGameplayEffectSpecToSelf( hitEffect ); // 대상 태그 조건에 막히면 무효 핸들 — 안 걸리는 것이 규칙이다
-                    if ( extraEffect.isValid() )
-                        (void)pAbilitySystem->applyGameplayEffectSpecToSelf( extraEffect ); // 대상 태그 조건에 막히면 무효 핸들 — 안 걸리는 것이 규칙이다
+                    if ( pEffects->_hitEffect.isValid() )
+                        (void)pAbilitySystem->applyGameplayEffectSpecToSelf( pEffects->_hitEffect ); // 대상 태그 조건에 막히면 무효 핸들 — 안 걸리는 것이 규칙이다
+                    if ( pEffects->_extraEffect.isValid() )
+                        (void)pAbilitySystem->applyGameplayEffectSpecToSelf( pEffects->_extraEffect ); // 대상 태그 조건에 막히면 무효 핸들 — 안 걸리는 것이 규칙이다
                     // 피격음은 이펙트의 큐(`AbilityPresentation.Hit.*`)가 카탈로그의 `<AbilityPresentation>` 로 낸다 — 여기서 따로 내지 않는다.
                 } ) );
             }

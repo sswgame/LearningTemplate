@@ -135,14 +135,15 @@ namespace sw::editor
         EditorStateTextSource source;
         if ( _pSelected != nullptr && _pSelected->_pfnGetType() != nullptr ) // 그리기 함수 페이지는 값의 주인이 따로 있다
         {
-            const string sectionID{ _pSelected->_pID };
-            source._capture = SW_DELEGATE_LAMBDA( Delegate<string()>, [sectionID]()
-            {
-                const EditorPreferencesRegistration* pSection = PreferencesRegistry::find( sectionID );
+            // 이름 글은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 두 델리게이트가 공유 상태로 쥔다.
+            const shared_ptr<const string> pSectionID = make_shared<const string>( _pSelected->_pID );
+            source._capture                           = SW_DELEGATE_LAMBDA( Delegate<string()>, [pSectionID]()
+                                      {
+                const EditorPreferencesRegistration* pSection = PreferencesRegistry::find( *pSectionID );
                 return pSection != nullptr ? JSONSerializer::serialize( pSection->_pInstance, *pSection->_pfnGetType() ).value_or( string{} ) : string{};
             } );
-            source._restore = SW_DELEGATE_LAMBDA( Delegate<bool( string_view )>, [this, sectionID]( string_view text )
-            { return restoreSection( sectionID, text ); } );
+            source._restore                           = SW_DELEGATE_LAMBDA( Delegate<bool( string_view )>, [this, pSectionID]( string_view text )
+                                      { return restoreSection( *pSectionID, text ); } );
         }
         _pHistory->selectSource( source );
     }

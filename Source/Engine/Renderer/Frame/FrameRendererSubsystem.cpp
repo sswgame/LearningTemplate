@@ -208,8 +208,15 @@ namespace sw
             applyPipelineChange( change, pipeline ); // 패킷을 실행하는 쪽이 없다 — 렌더러를 만지는 스레드가 이 스레드 하나다
             return;
         }
-        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [this, change, pipeline]( IRHIDevice& )
-        { applyPipelineChange( change, pipeline ); } ) );
+        // 글 · 요청은 델리게이트 인라인 버퍼를 넘어 명령과 같이 사는 공유 칸에 둔다(파이프라인 바꾸기마다 한 번).
+        struct PipelineChange
+        {
+            string                _change;
+            RenderPipelineRequest _pipeline;
+        };
+        const shared_ptr<const PipelineChange> pChange = make_shared<const PipelineChange>( PipelineChange{ change, pipeline } );
+        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [this, pChange]( IRHIDevice& )
+        { applyPipelineChange( pChange->_change, pChange->_pipeline ); } ) );
     }
 
     void FrameRendererSubsystem::applyPipelineChange( const string& change, const RenderPipelineRequest& pipeline )

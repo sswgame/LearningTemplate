@@ -58,10 +58,12 @@ namespace sw::editor
             /** @brief 매개변수 덮어쓰기 · 되돌리기를 요청합니다(게임 단계가 되돌리기 기록과 함께 적용한다). @p edit 는 값으로 붙잡는다. */
             static void requestParamEdit( const EditorPropertyGridTarget& target, const PendingParamEdit& edit )
             {
-                InspectorComponentEdit::requestComponentEdit( target, SW_DELEGATE_LAMBDA( InspectorComponentEdit::ComponentEditDelegate, [edit]( Component& component, EditorTransaction& transaction )
+                // 편집(글을 든다)을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
+                InspectorComponentEdit::requestComponentEdit( target, SW_DELEGATE_LAMBDA( InspectorComponentEdit::ComponentEditDelegate, [pEdit = make_shared<const PendingParamEdit>( edit )]( Component& component, EditorTransaction& transaction )
                 {
-                    ZoneVolumeComponent& volume = static_cast<ZoneVolumeComponent&>( component ); // 이 형에 등록한 확장의 대상이다
-                    const utf8*          pUndo  = edit._bRevert ? SW_LOCKEY( "EdUndo", "ZoneRevertParam" ) : SW_LOCKEY( "EdUndo", "ZoneOverrideParam" );
+                    const PendingParamEdit& edit   = *pEdit;
+                    ZoneVolumeComponent&    volume = static_cast<ZoneVolumeComponent&>( component ); // 이 형에 등록한 확장의 대상이다
+                    const utf8*             pUndo  = edit._bRevert ? SW_LOCKEY( "EdUndo", "ZoneRevertParam" ) : SW_LOCKEY( "EdUndo", "ZoneOverrideParam" );
                     PropertyGridObjectEdit::applyObjectEdit( transaction, volume.getOwner(), pUndo, [&volume, &edit]()
                     {
                         if ( edit._bRevert )

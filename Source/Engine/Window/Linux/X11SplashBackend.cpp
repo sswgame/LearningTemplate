@@ -28,9 +28,10 @@ namespace sw
         // 스플래시 스레드와 주 창이 각자의 연결을 동시에 쓴다. 스플래시가 기동에서 가장 먼저 X 를 열므로 여기서 먼저 부른다(주 창도 같은 함수를 부른다).
         if ( X11Window::initializeXlibThreads() == false )
             return false;
-        const LinuxSplashFrame frame = LinuxSplashFrame::capture( splash, pTitle );
-        return _splashThread.start( [frame]( LinuxSplashChannel& channel )
-        { runEventLoop( channel, frame ); }, LinuxSplashThread::PaintState::capture( splash ), kStartupTimeout );
+        // 프레임(글 · 픽셀)을 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 본문이 창보다 오래 살 수 있어 공유 사본으로 넘긴다.
+        const shared_ptr<const LinuxSplashFrame> pFrame = make_shared<const LinuxSplashFrame>( LinuxSplashFrame::capture( splash, pTitle ) );
+        return _splashThread.start( [pFrame]( LinuxSplashChannel& channel )
+        { runEventLoop( channel, *pFrame ); }, LinuxSplashThread::PaintState::capture( splash ), kStartupTimeout );
     }
 
     void X11SplashBackend::runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame )

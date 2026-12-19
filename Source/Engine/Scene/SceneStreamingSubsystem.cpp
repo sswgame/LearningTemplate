@@ -873,15 +873,22 @@ namespace sw
     void SceneStreamingSubsystem::requestCellContent( CellSlot& slot )
     {
         // 읽기는 IO 스레드가, 풀기는 완료를 받은 태스크 워커가 한다 — 게임 스레드는 결과의 상태만 본다(`collectCellContent`).
-        const shared_ptr<CellContentRead> pRead = sw::make_shared<CellContentRead>();
+        // 결과 칸과 진단용 경로를 한 공유 칸에 둔다 — 경로 글을 캡처하면 델리게이트 인라인 버퍼를 넘는다. 슬롯은 결과 칸만 가리킨다(별칭 공유 포인터).
+        struct CellContentJob
+        {
+            CellContentRead _read;
+            string          _sourcePath;
+        };
+        const shared_ptr<CellContentJob> pJob = sw::make_shared<CellContentJob>();
+        pJob->_sourcePath                     = _contentPath;
         // IO 우선순위는 읽기 차례와 같은 값이다 — 텍스처 밉 구간 읽기와 한 큐에서 같은 규칙으로 앞선다.
-        const string sourcePath = _contentPath;
-        slot._readHandle        = AssetIO::readBinaryAssetAsync( AssetID{ _contentPath }, ByteRange{ slot._contentOffset, slot._contentSize }, computeBoundsPriority( slot._bounds ),
-                                                                 SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pRead, sourcePath]( bool bSuccess, vector<uint8>& bytes )
-               {
-            const bool bParsed = bSuccess && SceneDocument::readStreamingCellContent( bytes.data(), bytes.size(), pRead->getValueToFill(), sourcePath );
-            pRead->publish( bParsed ? AsyncLoadState::Ready : AsyncLoadState::Failed );
+        slot._readHandle = AssetIO::readBinaryAssetAsync( AssetID{ _contentPath }, ByteRange{ slot._contentOffset, slot._contentSize }, computeBoundsPriority( slot._bounds ),
+                                                          SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pJob]( bool bSuccess, vector<uint8>& bytes )
+        {
+            const bool bParsed = bSuccess && SceneDocument::readStreamingCellContent( bytes.data(), bytes.size(), pJob->_read.getValueToFill(), pJob->_sourcePath );
+            pJob->_read.publish( bParsed ? AsyncLoadState::Ready : AsyncLoadState::Failed );
         } ) );
+        const shared_ptr<CellContentRead> pRead( pJob, &pJob->_read );
         if ( slot._readHandle.isValid() == false )
         {
             SW_LOG_ERROR_ID( "SceneStreaming.CellReadNotStarted", "Scene '%#' could not start reading cell (%#, %#) from '%#' - it stays unloaded", _pScene->getName(), slot._cell._x, slot._cell._z,

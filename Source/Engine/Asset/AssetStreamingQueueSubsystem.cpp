@@ -20,6 +20,7 @@ namespace sw
     AssetStreamingQueueSubsystem::AssetStreamingQueueSubsystem()
         : _mutex{}
         , _mapPath{}
+        , _mapActivePath{}
         , _requestIDAllocator{}
         , _lastGeneration{ 0 }
         , _listDetachedIO{}
@@ -100,6 +101,7 @@ namespace sw
                 state._io         = AsyncReadHandle{};
                 state._generation = ++_lastGeneration;
             }
+            _mapActivePath.clear();
             _listDetachedIO.clear();
             _bInitialized = SW_FALSE;
         }
@@ -127,10 +129,11 @@ namespace sw
             if ( state._bActive )
                 return request;
 
-            state._bActive    = true;
-            state._generation = ++_lastGeneration;
-            state._priority   = priority;
-            generation        = state._generation;
+            state._bActive             = true;
+            state._generation          = ++_lastGeneration;
+            state._priority            = priority;
+            generation                 = state._generation;
+            _mapActivePath[generation] = pathString;
             if ( AssetLoadOperation::canLoadOnWorker() )
                 bIssueRead = true;
             else
@@ -141,9 +144,9 @@ namespace sw
         // 그 조회만 수백 ms 다. 찾은 뒤의 바이트 읽기는 비동기 IO 이므로 워커를 막지 않는다.
         if ( bIssueRead )
         {
-            // 캡처는 포인터 + 글 + 세대(레이스 검사 칸이 없는 구성에서 40 B)라 델리게이트 안에 든다. 우선순위 같은 나머지는 칸(`PathState`)에서 읽는다.
-            TaskHandle handle = engine::getSubsystem<TaskSubsystem>().emplaceTask( "AssetStreamingResolve", SW_DELEGATE_LAMBDA( TaskDelegate, [this, pathString, generation]()
-            { issueDataRead( pathString, generation ); } ) );
+            // 캡처는 포인터 + 세대다. 경로 · 우선순위는 세대로 칸(`_mapActivePath` · `PathState`)에서 읽는다.
+            TaskHandle handle = engine::getSubsystem<TaskSubsystem>().emplaceTask( "AssetStreamingResolve", SW_DELEGATE_LAMBDA( TaskDelegate, [this, generation]()
+            { issueDataRead( generation ); } ) );
             handle.setPriority( AsyncFileIOSubsystem::toTaskPriority( priority ) );
             {
                 const ScopedDeferredLog deferredLog;
@@ -172,22 +175,25 @@ namespace sw
         return ( state._bActive && state._generation == generation ) ? &state : nullptr;
     }
 
-    void AssetStreamingQueueSubsystem::issueDataRead( const string& pathString, uint64 generation )
+    void AssetStreamingQueueSubsystem::issueDataRead( uint64 generation )
     {
         // 찾기 태스크가 도는 사이 취소 · 다시 요청됐으면 걸지 않는다(취소가 이미 콜백을 실패로 돌려보냈다).
         Priority priority{ Priority::Normal };
+        string   pathString;
         {
-            ScopedLock<mutex>      lock{ _mutex };
+            ScopedLock<mutex> lock{ _mutex };
+            const auto        itActive = _mapActivePath.find( generation );
+            if ( itActive == _mapActivePath.end() )
+                return;
+            pathString                     = itActive->second;
             const PathState* const pActive = findActivePathStateLocked( pathString, generation );
             if ( pActive == nullptr )
                 return;
             priority = pActive->_priority;
         }
         const AsyncReadHandle handle = AssetIO::readBinaryAssetAsync( AssetID{ pathString }, ByteRange::whole(), priority,
-                                                                      SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [this, pathString, generation]( bool bSuccess, vector<uint8>& bytes )
-        {
-            onDataRead( pathString, generation, bSuccess, bytes );
-        } ) );
+                                                                      SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [this, generation]( bool bSuccess, vector<uint8>& bytes )
+        { onDataRead( generation, bSuccess, bytes ); } ) );
 
         ScopedLock<mutex> lock{ _mutex };
         PathState* const  pState = findActivePathStateLocked( pathString, generation );
@@ -206,9 +212,13 @@ namespace sw
             retainDetachedIOLocked( handle );
     }
 
-    void AssetStreamingQueueSubsystem::onDataRead( const string& pathString, uint64 generation, bool bSuccess, vector<uint8>& bytes )
+    void AssetStreamingQueueSubsystem::onDataRead( uint64 generation, bool bSuccess, vector<uint8>& bytes )
     {
         ScopedLock<mutex> lock{ _mutex };
+        const auto        itActive = _mapActivePath.find( generation );
+        if ( itActive == _mapActivePath.end() )
+            return;
+        const string pathString = itActive->second; // 완료가 세대 칸을 지운다 — 사본으로 넘긴다
         if ( findActivePathStateLocked( pathString, generation ) == nullptr )
             return;
         completeRequestLocked( pathString, bSuccess, std::move( bytes ) );
@@ -216,7 +226,8 @@ namespace sw
 
     void AssetStreamingQueueSubsystem::completeRequestLocked( const string& pathString, bool bSuccess, vector<uint8>&& bytes )
     {
-        PathState& state  = _mapPath[pathString];
+        PathState& state = _mapPath[pathString];
+        _mapActivePath.erase( state._generation );
         state._bActive    = false;
         state._bHasResult = true;
         state._bSucceeded = bSuccess;
@@ -303,6 +314,7 @@ namespace sw
 
     void AssetStreamingQueueSubsystem::cancelPathLocked( PathState& state, AsyncReadHandle& outIOHandle )
     {
+        _mapActivePath.erase( state._generation );
         state._bActive = false;
         state._listCallback.clear();
         outIOHandle       = state._io;

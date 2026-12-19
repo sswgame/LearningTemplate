@@ -106,11 +106,18 @@ namespace sw
             return false;
         }
         // 이름으로 다시 찾는다 — 변수를 등록한 모듈이 그 사이 다시 올라왔으면 옛 칸을 건드리지 않는다.
-        addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, variableName = string( name ), previousValue = std::move( previous )]()
+        // 글 둘을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 한 묶음을 공유한다.
+        struct VariableRestore
         {
-            GlobalVariableInfo* const pRestored = _variables.findVariable( variableName );
+            string _name;
+            string _previousValue;
+        };
+        const shared_ptr<const VariableRestore> pRestore = make_shared<const VariableRestore>( VariableRestore{ string( name ), std::move( previous ) } );
+        addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pRestore]()
+        {
+            GlobalVariableInfo* const pRestored = _variables.findVariable( pRestore->_name );
             if ( pRestored != nullptr )
-                (void)pRestored->setValueFromString( previousValue ); // 앞 값은 이 변수가 낸 글이라 받는다
+                (void)pRestored->setValueFromString( pRestore->_previousValue ); // 앞 값은 이 변수가 낸 글이라 받는다
         } ) );
         return true;
     }

@@ -59,13 +59,41 @@ namespace
         void operator()() const { s_pCalledFrom = this; }
     };
 
-    /** @brief 호출처 @p site 의 누계입니다(없으면 0 인 칸). */
-    sw::DelegateHeapStats::Site findDelegateHeapSite( uint32 site )
+    /** @brief 포인터 여섯을 든 함수 객체입니다(64 비트에서 48 B — 검사 구성의 `string` 하나와 같다). 인라인 버퍼를 넘는다. */
+    struct SixPointerCallable
     {
-        sw::vector<sw::DelegateHeapStats::Site> listSite;
-        sw::DelegateHeapStats::collectSites( listSite );
-        return site < listSite.size() ? listSite[site] : sw::DelegateHeapStats::Site{ nullptr, 0, 0 };
-    }
+        const void* _arrPointer[6]{};
+
+        void operator()() const {}
+    };
+
+    /** @brief 이동이 noexcept 가 아닌 작은 함수 객체입니다. 버퍼 안에 둘 수 없다(델리게이트 이동은 noexcept). */
+    struct ThrowingMoveCallable
+    {
+        ThrowingMoveCallable() = default;
+        ThrowingMoveCallable( const ThrowingMoveCallable& ) {}
+
+        void operator()() const {}
+    };
+
+    // 넘는 캡처는 `create` 의 static_assert 로 컴파일되지 않는다 — 그 조건을 트레이트로 못박는다(실패하는 인스턴스화는 테스트에 둘 수 없다).
+    static_assert( sw::Delegate<void()>::kStoresInline<SixPointerCallable> == false );
+    static_assert( sw::Delegate<void()>::kStoresInline<ThrowingMoveCallable> == false );
+    static_assert( sw::Delegate<void()>::kStoresInline<sw::Delegate<void()>> == false ); // 델리게이트를 든 람다는 늘 넘는다
+
+    /** @brief 넘는 캡처 대신 쓰는 꼴입니다: 상태를 구조체 하나에 모으고 멤버 함수로 붙인다. 글 · 목록을 값으로 든다. */
+    struct DelegateBoundState
+    {
+        sw::string        _label;
+        sw::vector<int32> _listValue;
+        int32             _sum{ 0 };
+
+        void add( int32 amount )
+        {
+            _sum += amount;
+            _listValue.push_back( amount );
+        }
+    };
 
     /** @brief 구독을 내고 풀린 수를 세는 출처입니다(여러 스레드가 동시에 만들고 푸는 목록 잠금 확인용). */
     class CountingSubscriptionSourceImpl : public sw::SubscriptionSource
@@ -537,42 +565,46 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateDeferredRemoveDuringBroadcast )
 
 /**
  * @brief [DelegateTest] broadcast 는 항목을 복사하지 않고 그 자리에서 부른다. 콜백이 자기 구독을 풀고 항목을 여럿 더해도 부르고 있는 델리게이트는 살아 있고,
- *        더한 항목은 끝난 뒤에 붙어 다음 broadcast 부터 불린다(캡처가 인라인 버퍼를 넘어 힙에 있으므로 ASan 이 해제 뒤 사용을 잡는다)
+ *        더한 항목은 끝난 뒤에 붙어 다음 broadcast 부터 불린다(캡처는 항목 안 인라인 버퍼에 있어 목록이 재할당되면 ASan 이 해제 뒤 사용을 잡는다)
  */
 SW_TEST_CASE( DelegateTest, MulticastDelegateAddAndRemoveInsideBroadcastKeepsCalleeAlive )
 {
-    sw::MulticastDelegate<void()> multiDel;
-    sw::vector<sw::Subscription>  listAdded;
-    sw::Subscription              self;
-    int32                         selfCallCount        = 0;
-    int32                         addedCallCount       = 0;
-    int32                         markerAfterReset     = 0;
-    size_t                        countInsideBroadcast = 0;
-
-    self = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&, marker = int32{ 1234 }]()
+    struct BroadcastProbe
     {
-        ++selfCallCount;
-        self.reset();
+        sw::MulticastDelegate<void()> _multiDel;
+        sw::vector<sw::Subscription>  _listAdded;
+        sw::Subscription              _self;
+        int32                         _selfCallCount{ 0 };
+        int32                         _addedCallCount{ 0 };
+        int32                         _markerAfterReset{ 0 };
+        size_t                        _countInsideBroadcast{ 0 };
+    };
+    BroadcastProbe probe;
+
+    probe._self = probe._multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&probe, marker = int32{ 1234 }]()
+    {
+        ++probe._selfCallCount;
+        probe._self.reset();
         for ( int32 addIndex = 0; addIndex < 64; ++addIndex )
         {
-            listAdded.push_back( multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&addedCallCount]()
-            { ++addedCallCount; } ) ) );
+            probe._listAdded.push_back( probe._multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&probe]()
+            { ++probe._addedCallCount; } ) ) );
         }
-        listAdded.front().reset(); // 아직 붙지 않은 항목을 푼다
-        markerAfterReset     = marker;
-        countInsideBroadcast = multiDel.getCount();
+        probe._listAdded.front().reset(); // 아직 붙지 않은 항목을 푼다
+        probe._markerAfterReset     = marker;
+        probe._countInsideBroadcast = probe._multiDel.getCount();
     } ) );
 
-    multiDel.broadcast();
-    SW_EXPECT_EQUAL( 1, selfCallCount );
-    SW_EXPECT_EQUAL( 1234, markerAfterReset );            // 자기 구독을 푼 뒤에도 캡처가 살아 있다
-    SW_EXPECT_EQUAL( size_t{ 1 }, countInsideBroadcast ); // 더한 항목은 끝난 뒤에 붙는다
-    SW_EXPECT_EQUAL( 0, addedCallCount );
-    SW_EXPECT_EQUAL( size_t{ 63 }, multiDel.getCount() );
+    probe._multiDel.broadcast();
+    SW_EXPECT_EQUAL( 1, probe._selfCallCount );
+    SW_EXPECT_EQUAL( 1234, probe._markerAfterReset );            // 자기 구독을 푼 뒤에도 캡처가 살아 있다
+    SW_EXPECT_EQUAL( size_t{ 1 }, probe._countInsideBroadcast ); // 더한 항목은 끝난 뒤에 붙는다
+    SW_EXPECT_EQUAL( 0, probe._addedCallCount );
+    SW_EXPECT_EQUAL( size_t{ 63 }, probe._multiDel.getCount() );
 
-    multiDel.broadcast();
-    SW_EXPECT_EQUAL( 1, selfCallCount );
-    SW_EXPECT_EQUAL( 63, addedCallCount );
+    probe._multiDel.broadcast();
+    SW_EXPECT_EQUAL( 1, probe._selfCallCount );
+    SW_EXPECT_EQUAL( 63, probe._addedCallCount );
 }
 
 /**
@@ -765,42 +797,23 @@ SW_TEST_CASE( DelegateTest, FivePointerCallableStaysInlineWithinOneCacheLine )
 }
 
 /**
- * @brief [DelegateTest] 인라인 버퍼를 넘는 람다는 만들 때 · 복사할 때마다 그 호출처에 힙 할당으로 세고, 옮기기 · 멤버 함수 바인딩 · 작은 람다는 세지 않는다
- * @details 프레임 합(`Delegate.heapAllocs`)과 호출처 표(`memory.delegates`)가 이 수를 읽는다. 복사를 세지 않으면 `const&` 로 받아 담는 칸의 할당이 보이지 않는다.
+ * @brief [DelegateTest] 글 · 목록을 든 상태는 구조체 하나에 두고 멤버 함수로 붙이면 복사 · 이동한 델리게이트도 같은 상태를 부른다
+ * @details 람다가 글 · 목록을 값으로 들면 인라인 버퍼를 넘어 컴파일되지 않는다. 바꾼 호출처는 모두 이 꼴이다.
  */
-SW_TEST_CASE( DelegateTest, HeapLambdaCountsCreatesAndCopiesAtItsSite )
+SW_TEST_CASE( DelegateTest, BoundStateStructReplacesLargeCapture )
 {
-    int32       callCount = 0;
-    const void* arrPadding[6]{};
-    const auto  big = [&callCount, arrPadding]()
-    {
-        (void)arrPadding;
-        ++callCount;
-    };
-    using BigLambda = std::decay_t<decltype( big )>;
-    static_assert( sw::Delegate<void()>::kStoresInline<BigLambda> == false );
-    const uint32                      site   = sw::DelegateHeapStats::findSite<BigLambda>();
-    const sw::DelegateHeapStats::Site before = findDelegateHeapSite( site );
+    DelegateBoundState state;
+    state._label = "상태";
 
-    sw::Delegate<void()> created = SW_DELEGATE_LAMBDA( sw::Delegate<void()>, big );
-    sw::Delegate<void()> copied  = created;
-    sw::Delegate<void()> moved   = std::move( copied );
-    DummyListener        listener;
-    const sw::Delegate<void( int32 )> method = SW_DELEGATE_METHOD( sw::Delegate<void( int32 )>, &DummyListener::memberFunc, &listener );
-    const sw::Delegate<void()>        small  = SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&callCount]()
-    { ++callCount; } );
-    moved();
-    created();
+    const sw::Delegate<void( int32 )> bound  = SW_DELEGATE_METHOD( sw::Delegate<void( int32 )>, &DelegateBoundState::add, &state );
+    sw::Delegate<void( int32 )>       copied = bound;
+    sw::Delegate<void( int32 )>       moved  = std::move( copied );
+    bound( 3 );
+    moved( 4 );
 
-    const sw::DelegateHeapStats::Site after = findDelegateHeapSite( site );
-    SW_EXPECT_EQUAL( 2, callCount );
-    // 검사를 끈 구성(`SW_NO_CHECKS` 벤치)은 세지 않아 늘어나는 수가 0 이다.
-    constexpr uint64 kOne = sw::build::kDoChecks ? 1u : 0u;
-    SW_EXPECT_TRUE( sw::build::kDoChecks == false || after._pName != nullptr );
-    SW_EXPECT_EQUAL( before._createCount + kOne, after._createCount );
-    SW_EXPECT_EQUAL( before._copyCount + kOne, after._copyCount );
-    (void)method;
-    (void)small;
+    SW_EXPECT_EQUAL( 7, state._sum );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, state._listValue.size() );
+    SW_EXPECT_EQUAL( 4, state._listValue[1] );
 }
 
 /**

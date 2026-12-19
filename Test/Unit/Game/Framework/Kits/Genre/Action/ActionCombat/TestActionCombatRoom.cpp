@@ -531,22 +531,22 @@ SW_TEST_CASE( ActionCombatRoomTest, EventsFollowTheFight )
     sw::string             lastReturn;
     uint8                  bLastBoss = SW_FALSE;
 
-    const sw::Subscription gateSubscription   = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::gameEventChannel(), SW_DELEGATE_LAMBDA( sw::Delegate<void( const sw::ClearGateStateChangedEvent& )>, [&]( const sw::ClearGateStateChangedEvent& event )
-      {
+    const sw::Subscription gateSubscription   = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::gameEventChannel(), [&]( const sw::ClearGateStateChangedEvent& event )
+    {
         listLog.push_back( event._bLocked == SW_TRUE ? "locked" : "open" );
         lastZone = event._zoneID;
-    } ) );
-    const sw::Subscription clearSubscription  = dispatcher.subscribe<sw::RoomClearedEvent>( sw::gameEventChannel(), SW_DELEGATE_LAMBDA( sw::Delegate<void( const sw::RoomClearedEvent& )>, [&]( const sw::RoomClearedEvent& event )
-     {
+    } );
+    const sw::Subscription clearSubscription  = dispatcher.subscribe<sw::RoomClearedEvent>( sw::gameEventChannel(), [&]( const sw::RoomClearedEvent& event )
+    {
         listLog.push_back( "cleared" );
         lastMap   = event._mapPath;
         bLastBoss = event._bBossDefeated;
-    } ) );
-    const sw::Subscription defeatSubscription = dispatcher.subscribe<sw::PlayerDefeatedInRoomEvent>( sw::gameEventChannel(), SW_DELEGATE_LAMBDA( sw::Delegate<void( const sw::PlayerDefeatedInRoomEvent& )>, [&]( const sw::PlayerDefeatedInRoomEvent& event )
+    } );
+    const sw::Subscription defeatSubscription = dispatcher.subscribe<sw::PlayerDefeatedInRoomEvent>( sw::gameEventChannel(), [&]( const sw::PlayerDefeatedInRoomEvent& event )
     {
         listLog.push_back( "defeated" );
         lastReturn = event._returnMapPath;
-    } ) );
+    } );
 
     sw::ActionCombatRoomSite site;
     site._mapPath       = "map/boss";
@@ -595,8 +595,7 @@ SW_TEST_CASE( ActionCombatRoomTest, StateRoundTripResumes )
     sw::game::ScopedGameScope scopedScope( bench._scope );
 
     int32                  gateCount        = 0;
-    const sw::Subscription gateSubscription = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::gameEventChannel(), SW_DELEGATE_LAMBDA( sw::Delegate<void( const sw::ClearGateStateChangedEvent& )>, [&]( const sw::ClearGateStateChangedEvent& )
-    { ++gateCount; } ) );
+    const sw::Subscription gateSubscription = dispatcher.subscribe<sw::ClearGateStateChangedEvent>( sw::gameEventChannel(), [&gateCount]( const sw::ClearGateStateChangedEvent& ) { ++gateCount; } );
 
     sw::ActionCombatRoom original;
     ActionCombatRoomTestUtil::startBossWith( original, kGunner, sw::float2{ 1.5f, 0.0f } );

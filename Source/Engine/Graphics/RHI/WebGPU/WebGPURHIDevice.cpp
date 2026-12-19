@@ -872,23 +872,28 @@ namespace sw
     {
         if ( record._depthSampleTexture == nullptr )
             return;
-        const WGPUTexture       copy      = record._depthSampleTexture;
-        vector<WGPUTextureView> listView  = std::move( record._listDepthReadView ); // 읽기 뷰 → 복사 대상 뷰 차례로 놓는다
-        vector<WGPUBindGroup>   listGroup = std::move( record._listDepthCopyGroup );
-        for ( const WGPUTextureView view : record._listDepthCopyTarget )
+        // 목록 둘을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 한 묶음을 공유한다.
+        struct DepthCopyRelease
         {
-            listView.push_back( view );
+            WGPUTexture             _copy;
+            vector<WGPUTextureView> _listView;
+            vector<WGPUBindGroup>   _listGroup;
+        };
+        const shared_ptr<DepthCopyRelease> pRelease = make_shared<DepthCopyRelease>( DepthCopyRelease{ record._depthSampleTexture, std::move( record._listDepthReadView ), std::move( record._listDepthCopyGroup ) } );
+        for ( const WGPUTextureView view : record._listDepthCopyTarget ) // 읽기 뷰 → 복사 대상 뷰 차례로 놓는다
+        {
+            pRelease->_listView.push_back( view );
         }
         record._listDepthCopyTarget.clear();
         record._depthSampleTexture = nullptr;
-        enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [copy, listView, listGroup]()
+        enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pRelease]()
         {
-            for ( const WGPUBindGroup group : listGroup )
+            for ( const WGPUBindGroup group : pRelease->_listGroup )
             {
                 if ( group != nullptr )
                     wgpuBindGroupRelease( group );
             }
-            releaseTextureObjects( copy, listView );
+            releaseTextureObjects( pRelease->_copy, pRelease->_listView );
         } ) );
     }
 

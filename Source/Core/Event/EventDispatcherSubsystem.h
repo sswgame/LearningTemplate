@@ -66,21 +66,40 @@ namespace sw
         /** @brief 구독과 대기 큐를 비웁니다. */
         ~EventDispatcherSubsystem() override;
 
-        /** @brief 기본 채널에서 이벤트를 구독합니다. 돌려준 구독이 사라지면 해제됩니다. */
-        template <typename T>
-        [[nodiscard]] Subscription subscribe( const Delegate<void( const T& )>& delegate ) { return subscribe<T>( getDefaultChannel(), delegate ); }
+        /** @brief 기본 채널에서 이벤트 @p T 를 @p pObject 의 멤버 함수 @p Method 로 구독합니다. 돌려준 구독이 사라지면 해제됩니다. */
+        template <typename T, auto Method, typename Class>
+        [[nodiscard]] Subscription subscribe( Class* pObject )
+        {
+            return subscribe<T, Method>( getDefaultChannel(), pObject );
+        }
 
         /**
-         * @brief 지정한 채널에서 이벤트를 구독합니다. 돌려준 구독이 사라지면 해제됩니다.
-         * @details 채널은 타입을 지운 멀티캐스트(`ChannelMulticast`) 하나이고 그 코드는 Core 에만 있다 — 구체 타입으로 바꾸는 일은 구독자 쪽 델리게이트가 한다.
+         * @brief 지정한 채널에서 이벤트 @p T 를 @p pObject 의 멤버 함수 @p Method 로 구독합니다. 돌려준 구독이 사라지면 해제됩니다.
+         * @details 채널은 타입을 지운 멀티캐스트(`ChannelMulticast`) 하나이고 그 코드는 Core 에만 있다 — 구체 타입으로 바꾸는 일은 구독자 쪽 함수(`dispatchToMethod`)가 한다.
          *          그래서 채널 표가 이벤트 타입을 처음 만진 모듈의 코드를 가리키지 않아, 모듈을 내려도 채널은 그대로다(구독자의 델리게이트만 떼어진다).
          *          해제(구독의 소멸)는 버스 함수라 소유 스레드에서 합니다. `clear` 가 채널을 지우면 구독도 무효가 됩니다.
          */
-        template <typename T>
-        [[nodiscard]] Subscription subscribe( hashed_string channel, const Delegate<void( const T& )>& delegate )
+        template <typename T, auto Method, typename Class>
+        [[nodiscard]] Subscription subscribe( hashed_string channel, Class* pObject )
         {
-            return subscribeErased( channel, T::kType, SW_DELEGATE_LAMBDA( Delegate<void( const EventBase& )>, [delegate]( const EventBase& eventRef )
-            { delegate( static_cast<const T&>( eventRef ) ); } ) );
+            constexpr auto kDispatch = &dispatchToMethod<T, Method, Class>;
+            return subscribeErased( channel, T::kType, SW_DELEGATE_METHOD( Delegate<void( const EventBase& )>, kDispatch, pObject ) );
+        }
+
+        /** @brief 기본 채널에서 이벤트 @p T 를 함수 객체 @p callable(`void( const T& )`)로 구독합니다. 함수 객체는 델리게이트 인라인 버퍼에 들어야 한다. */
+        template <typename T, typename TCallable>
+        [[nodiscard]] Subscription subscribe( const TCallable& callable )
+        {
+            return subscribe<T>( getDefaultChannel(), callable );
+        }
+
+        /** @brief 지정한 채널에서 이벤트 @p T 를 함수 객체 @p callable 로 구독합니다. 델리게이트를 넘기지 않는다 — 감싸면 델리게이트를 든 람다가 버퍼를 넘는다. */
+        template <typename T, typename TCallable>
+        [[nodiscard]] Subscription subscribe( hashed_string channel, const TCallable& callable )
+        {
+            static_assert( std::is_invocable_v<const TCallable&, const T&>, "subscribe takes a callable of void( const T& ) - bind members with subscribe<T, &Class::method>( pObject )" );
+            return subscribeErased( channel, T::kType, SW_DELEGATE_LAMBDA( Delegate<void( const EventBase& )>, [callable]( const EventBase& eventRef )
+            { callable( static_cast<const T&>( eventRef ) ); } ) );
         }
 
         /** @brief 기본 채널로 이벤트를 즉시 발행합니다. */
@@ -219,6 +238,13 @@ namespace sw
 
         /** @brief 채널 하나 — 타입을 지운 멀티캐스트입니다. 이 형의 코드는 `EventDispatcherSubsystem.cpp`(Core)에서만 인스턴스화된다. */
         using ChannelMulticast = MulticastDelegate<void( const EventBase& )>;
+
+        /** @brief 지운 이벤트를 @p T 로 바꿔 @p pObject 의 @p Method 를 부릅니다. 델리게이트가 객체 포인터 + 이 함수로 붙는다(`subscribe<T, Method>`). */
+        template <typename T, auto Method, typename Class>
+        static void dispatchToMethod( Class* pObject, const EventBase& eventRef )
+        {
+            std::invoke( Method, pObject, static_cast<const T&>( eventRef ) );
+        }
 
         /** @brief 타입을 지운 구독입니다(`subscribe` 의 본체). */
         Subscription subscribeErased( hashed_string channel, EventTypeID type, const Delegate<void( const EventBase& )>& delegate );

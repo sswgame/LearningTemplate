@@ -1,13 +1,11 @@
 /**
  * @file MemoryDevCommands.cpp
- * @brief 메모리 개발 명령입니다 — 태그 표(`memory.report` · `memory.tracking`, 언리얼 `stat llm` 자리), 힙에 간 델리게이트 호출처(`memory.delegates`)와 스냅숏(`memory.snapshot` · `memory.export` · `memory.exportinfo`, 언리얼 `memreport` 자리). 실행 인자 `-memory-export` 는 `MemoryExportSubsystem` 이다.
+ * @brief 메모리 개발 명령입니다 — 태그 표(`memory.report` · `memory.tracking`, 언리얼 `stat llm` 자리)와 스냅숏(`memory.snapshot` · `memory.export` · `memory.exportinfo`, 언리얼 `memreport` 자리). 실행 인자 `-memory-export` 는 `MemoryExportSubsystem` 이다.
  * @details 배포 호스트는 DevTools 를 링크하지 않아 명령도 인자 처리도 없다. 설정은 `Config/Dev/DevConfig.json:_memorySnapshot`(`MemorySnapshotPolicy`) — 없으면 명령이 이유를 답하고 아무것도 쓰지 않는다.
  *          시작부터 세려면 `-gv_devConsoleExec=memory.tracking on`(기동 중 할당까지 세려면 Debug 구성).
  */
 #include "pch.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-#include "Core/Delegate/Delegate.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -157,36 +155,11 @@ namespace sw
                 }
                 return DevCommandReply::ok( pProfiler->isTrackingEnabled() ? "memory tracking: on" : "memory tracking: off" );
             }
-
-            /** @brief 답에 적는 호출처 수입니다(많이 잡은 차례). */
-            static constexpr size_t kDelegateSiteReplyCount = 32;
-
-            /** @brief `memory.delegates`: 인라인 버퍼를 넘어 힙에 간 델리게이트를 호출처(람다 형식)마다 많이 잡은 차례로 답합니다. 프레임 합은 프로파일 카운터 `Delegate.heapAllocs`. */
-            static DevCommandResult runDelegates( const vector<string>& /*listArgument*/ )
-            {
-                vector<DelegateHeapStats::Site> listSite;
-                DelegateHeapStats::collectSites( listSite );
-                VectorUtil::sort( listSite, []( const DelegateHeapStats::Site& lhs, const DelegateHeapStats::Site& rhs )
-                { return lhs._createCount + lhs._copyCount > rhs._createCount + rhs._copyCount; } );
-                string reply;
-                reply.append( "memory.delegates: create copy site" );
-                const size_t replyCount = listSite.size() < kDelegateSiteReplyCount ? listSite.size() : kDelegateSiteReplyCount;
-                for ( size_t index = 0; index < replyCount; ++index )
-                {
-                    const DelegateHeapStats::Site&           site = listSite[index];
-                    StringBuilder<constant::buffer::kMax512> line;
-                    line.appendFormat( "\n%# %# %#", site._createCount, site._copyCount, site._pName );
-                    reply.append( line.view() );
-                }
-                return DevCommandReply::ok( std::move( reply ) );
-            }
         };
     } // namespace
 
     SW_DEV_COMMAND( MemoryReport, "memory.report", "memory.report", "Log the memory tag table once (live, peak, budget)", &MemoryDevCommandsInternal::runReport );
     SW_DEV_COMMAND( MemoryTracking, "memory.tracking", "memory.tracking [on|off]", "Show or switch memory tag tracking (peaks restart when switched)", &MemoryDevCommandsInternal::runTracking );
-    SW_DEV_COMMAND( MemoryDelegates, "memory.delegates", "memory.delegates", "Reply with the delegate call sites whose lambdas went to the heap (create and copy counts, most first)",
-                    &MemoryDevCommandsInternal::runDelegates );
     SW_DEV_COMMAND( MemorySnapshotText, "memory.snapshot", "memory.snapshot", "Reply with a memory snapshot as text (tags, sites, assets, GPU resources, types, caches)",
                     &MemoryDevCommandsInternal::runSnapshot );
     SW_DEV_COMMAND( MemoryExport, "memory.export", "memory.export [folder]", "Write a memory snapshot as CSV sheets under <folder or Saved/MemorySnapshots>/<time>",

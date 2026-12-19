@@ -592,18 +592,26 @@ namespace sw
         if ( planned != ReadResult::Read )
             return AsyncReadHandle{};
 
-        // 완료는 리더가 아니라 계획 · 파일 핸들 사본을 든다 — 그 사이 팩을 내려도 끝까지 읽고 푼다.
-        return io.read( file, ByteRange{ plan._storedOffset, plan.getStoredSize() }, priority,
-                        SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [plan, file, onComplete]( AsyncReadResult& result )
+        // 완료는 리더가 아니라 계획 · 파일 핸들 사본을 든다 — 그 사이 팩을 내려도 끝까지 읽고 푼다. 셋(받은 완료 델리게이트 포함)은 델리게이트 인라인 버퍼를
+        // 넘어 요청과 같이 사는 공유 칸 하나에 둔다(요청마다 한 번, 요청이 이미 할당한다).
+        struct Completion
         {
-            vector<uint8> bytes;
-            bool          bSuccess = false;
+            PackReadPlan              _plan;
+            AsyncFileHandle           _file;
+            AssetReadCompleteDelegate _onComplete;
+        };
+        const shared_ptr<const Completion> pCompletion = make_shared<const Completion>( Completion{ plan, file, onComplete } );
+        return io.read( file, ByteRange{ plan._storedOffset, plan.getStoredSize() }, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [pCompletion]( AsyncReadResult& result )
+        {
+            const Completion& completion = *pCompletion;
+            vector<uint8>     bytes;
+            bool              bSuccess = false;
             if ( result.isSucceeded() )
-                bSuccess = decodeStoredBytes( plan, file.getPath(), result._bytes, bytes );
+                bSuccess = decodeStoredBytes( completion._plan, completion._file.getPath(), result._bytes, bytes );
             else if ( result._status != AsyncIOStatus::Canceled )
-                SW_LOG_ERROR_ID( "PackReader.ReadErrorPackOffset", "Read error in pack %# (%# at offset %#)", file.getPath(), getEnumName( result._status ), plan._storedOffset );
-            if ( onComplete.isBound() )
-                onComplete( bSuccess, bytes );
+                SW_LOG_ERROR_ID( "PackReader.ReadErrorPackOffset", "Read error in pack %# (%# at offset %#)", completion._file.getPath(), getEnumName( result._status ), completion._plan._storedOffset );
+            if ( completion._onComplete.isBound() )
+                completion._onComplete( bSuccess, bytes );
         } ) );
     }
 

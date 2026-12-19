@@ -101,10 +101,10 @@ namespace sw
         for ( const auto& [pack, fetchNumber] : listToFetch )
         {
             const shared_ptr<SharedState> pShared = _pShared;
-            _pSource->fetch( pack, _packs.makePackPath( pack._fileName ), SW_DELEGATE_LAMBDA( PackChunkFetchDoneDelegate, [pShared, packName = pack._fileName, fetchNumber = fetchNumber]( bool bFetched )
+            _pSource->fetch( pack, _packs.makePackPath( pack._fileName ), SW_DELEGATE_LAMBDA( PackChunkFetchDoneDelegate, [pShared, fetchNumber = fetchNumber]( const PackChunkPackFile& fetchedPack, bool bFetched )
             {
                 ScopedLock<mutex> lock{ pShared->_mutex };
-                PackEntry&        entry = pShared->_mapEntry[packName];
+                PackEntry&        entry = pShared->_mapEntry[fetchedPack._fileName];
                 if ( entry._state == FileState::Fetching && entry._fetchCount == fetchNumber )
                     entry._state = bFetched ? FileState::Local : FileState::Failed;
             } ) );

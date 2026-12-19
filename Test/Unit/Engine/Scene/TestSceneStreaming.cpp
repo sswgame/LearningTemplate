@@ -148,14 +148,14 @@ namespace
             const bool        bLatched = range.isWhole() == false && text.size() >= _fileName.size() && text.substr( text.size() - _fileName.size() ) == _fileName;
             if ( bLatched == false )
                 return _inner.readAsync( io, path, range, priority, std::move( onComplete ) );
-            return _inner.readAsync( io, path, range, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [this, onComplete = std::move( onComplete )]( AsyncReadResult& result )
+            return _inner.readAsync( io, path, range, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [this, pOnComplete = make_shared<const AsyncReadCompleteDelegate>( std::move( onComplete ) )]( AsyncReadResult& result )
             {
                 while ( _latch.load() == 0 )
                 {
                     Futex::wait( _latch, 0 );
                 }
-                if ( onComplete.isBound() )
-                    onComplete( result );
+                if ( pOnComplete->isBound() )
+                    ( *pOnComplete )( result );
             } ) );
         }
 

@@ -57,8 +57,9 @@ namespace sw
     void StorePurchaseFlow::redeem( const EconomyRedeemRequest& request, const NetIdempotencyKey& key )
     {
         // 콜백은 정확히 한 번(보내지 못하면 이 안에서 바로) 온다.
-        (void)_client.call<EconomyMethod::RedeemReceipt>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<EconomyMethod::RedeemReceipt>, [this, request]( const OnlineResult<EconomyRedeemReply>& reply )
-        { onRedeemReply( request, reply ); } ),
+        // 요청(영수증 글을 든다)을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
+        (void)_client.call<EconomyMethod::RedeemReceipt>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<EconomyMethod::RedeemReceipt>, [this, pRequest = make_shared<const EconomyRedeemRequest>( request )]( const OnlineResult<EconomyRedeemReply>& reply )
+        { onRedeemReply( *pRequest, reply ); } ),
                                                           key );
     }
 
