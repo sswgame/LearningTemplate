@@ -9,6 +9,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Content/AssetID.h"
@@ -187,8 +188,11 @@ namespace sw
                         range._rule._maxError      = rule._maxError / pSectionRule->_detail;
                     }
                 }
-                Internal::simplifyRange( inoutMesh, range._rule._maxError, range );
             }
+            // 구간끼리 입력 · 결과 칸이 따로라 나눠 돌린다(메시는 읽기만 한다). 구간이 많은 차림의 합치기 비용이 대부분 여기다.
+            engine::parallelFor( span<Internal::RangeResult>( listRange ), ParallelSchedule::serialBelow( 2 ),
+                                 [&inoutMesh]( uint32 /*rangeIndex*/, Internal::RangeResult& range )
+            { Internal::simplifyRange( inoutMesh, range._rule._maxError, range ); } );
             Internal::clampRangeErrors( inoutMesh, listRange );
             float32 relativeError = 0.0f;
             listLevelIndex.clear();
