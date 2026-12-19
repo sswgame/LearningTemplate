@@ -1,7 +1,7 @@
 /**
  * @file PropertyShapeVisualizer.cpp
- * @brief 선언형 모양 손잡이 도구(MVVM View)입니다 — 값(`PropertyShapeHandleEdit::gather`)으로 손잡이를 그리고 마우스를 명령(잡기 · 끌기 · 놓기)으로 냅니다.
- * @details 모양 선은 Model 의 모으기(`PropertyShapeGatherer`), 적용 · 되돌리기는 Model `PropertyShapeHandleEdit`.
+ * @brief 선언형 모양 손잡이 도구(MVVM View)입니다 — 값(`PropertyShapeHandleViewModel::gather`)으로 손잡이를 그리고 마우스를 명령(잡기 · 끌기 · 놓기)으로 냅니다.
+ * @details 모양 선은 Model 의 모으기(`PropertyShapeGatherer`), 적용 · 되돌리기는 Model `PropertyShapeHandleViewModel`.
  *          ezEngine 조작기 · 언리얼 `MakeEditWidget` · 유니티 Handles 처럼 컴포넌트는 손잡이 코드를 쓰지 않고 프로퍼티 메타만 적는다(강체 셰이프 크기도 이 도구다).
  */
 #include "pch.h"
@@ -71,16 +71,16 @@ namespace sw::editor
                 session._listCommand.clear();
 
                 PropertyShapeHandleDragTracker& tracker = session._tracker;
-                PropertyShapeHandleEdit::gather( tracker.isDragging() ? tracker.getObject() : GameObjectHandle{}, session._state );
+                PropertyShapeHandleViewModel::gather( tracker.isDragging() ? tracker.getObject() : GameObjectHandle{}, session._state );
                 const bool bAvailable = session._state._bAvailable && args._pViewProj != nullptr && args._pDrawList != nullptr;
                 Ray        ray{};
                 const bool bRay   = bAvailable && EditorViewportProjectionUtil::makeMouseRay( args._pViewProj->inverse(), args._canvasPosition, args._canvasSize, ray );
                 const bool bDrawn = tracker.step( bAvailable, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bRay ? &ray : nullptr, session._listCommand );
                 if ( session._listCommand.empty() == false )
                 {
-                    session._edit.apply( session._listCommand );
+                    session._viewModel.apply( session._listCommand );
                     if ( bDrawn )
-                        PropertyShapeHandleEdit::gather( tracker.getObject(), session._state );
+                        PropertyShapeHandleViewModel::gather( tracker.getObject(), session._state );
                 }
                 if ( bDrawn == false )
                 {
@@ -133,7 +133,7 @@ namespace sw::editor
                     return;
                 session._listCommand.clear();
                 tracker.press( session._state._object, *pHovered, session._listCommand );
-                session._edit.apply( session._listCommand );
+                session._viewModel.apply( session._listCommand );
             }
         };
     } // namespace

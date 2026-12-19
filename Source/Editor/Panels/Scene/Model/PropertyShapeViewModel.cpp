@@ -404,7 +404,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readCommitCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                outValue = static_cast<float64>( PropertyShapeHandleSession::get()._edit.getCommitCount() );
+                outValue = static_cast<float64>( PropertyShapeHandleSession::get()._viewModel.getCommitCount() );
                 return true;
             }
 
@@ -619,7 +619,7 @@ namespace sw::editor
         return value;
     }
 
-    PropertyShapeHandleEdit::PropertyShapeHandleEdit()
+    PropertyShapeHandleViewModel::PropertyShapeHandleViewModel()
         : _pBefore{}
         , _undoLabel{}
         , _object{}
@@ -628,9 +628,9 @@ namespace sw::editor
     {
     }
 
-    PropertyShapeHandleEdit::~PropertyShapeHandleEdit() = default;
+    PropertyShapeHandleViewModel::~PropertyShapeHandleViewModel() = default;
 
-    void PropertyShapeHandleEdit::gather( GameObjectHandle dragged, PropertyShapeHandleViewState& outState )
+    void PropertyShapeHandleViewModel::gather( GameObjectHandle dragged, PropertyShapeHandleViewState& outState )
     {
         outState._object     = GameObjectHandle{};
         outState._bAvailable = false;
@@ -651,7 +651,7 @@ namespace sw::editor
         outState._bAvailable = outState._listHandle.empty() == false;
     }
 
-    bool PropertyShapeHandleEdit::applyDragTo( MutableObjectAddress root, const TypeInfo& type, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry )
+    bool PropertyShapeHandleViewModel::applyDragTo( MutableObjectAddress root, const TypeInfo& type, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry )
     {
         // 값을 읽는 자리(`pTarget` · `pTargetType`)는 원소 필드면 그 원소다. 쓰기는 늘 뿌리에서 경로로 한다(인스펙터와 같은 길).
         void*               pTarget     = root.get();
@@ -738,7 +738,7 @@ namespace sw::editor
         return request.applyTo( root, type, registry ) == PropertyEditResult::Applied && *pProp->getValuePointer<float32>( pTarget ) != before;
     }
 
-    bool PropertyShapeHandleEdit::applyDrag( Component& component, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry )
+    bool PropertyShapeHandleViewModel::applyDrag( Component& component, const PropertyShapeHandle& handle, const Ray& ray, const TypeRegistry& registry )
     {
         const TypeInfo* pType = component.getTypeInfo();
         if ( pType == nullptr || applyDragTo( MutableObjectAddress{ &component }, *pType, handle, ray, registry ) == false )
@@ -750,7 +750,7 @@ namespace sw::editor
         return true;
     }
 
-    void PropertyShapeHandleEdit::apply( const vector<PropertyShapeHandleCommand>& listCommand )
+    void PropertyShapeHandleViewModel::apply( const vector<PropertyShapeHandleCommand>& listCommand )
     {
         for ( const PropertyShapeHandleCommand& command : listCommand )
         {
@@ -769,7 +769,7 @@ namespace sw::editor
         }
     }
 
-    void PropertyShapeHandleEdit::capture( const PropertyShapeHandleCommand& command )
+    void PropertyShapeHandleViewModel::capture( const PropertyShapeHandleCommand& command )
     {
         GameObject*         pObject    = editor::findGameObject( command._object );
         const Component*    pComponent = pObject != nullptr ? pObject->findComponentByID( command._handle._componentID ) : nullptr;
@@ -786,7 +786,7 @@ namespace sw::editor
         _bChanged = 0;
     }
 
-    void PropertyShapeHandleEdit::drag( const PropertyShapeHandleCommand& command )
+    void PropertyShapeHandleViewModel::drag( const PropertyShapeHandleCommand& command )
     {
         GameObject* pObject    = editor::findGameObject( command._object );
         Component*  pComponent = pObject != nullptr ? pObject->findComponentByID( command._handle._componentID ) : nullptr;
@@ -794,14 +794,14 @@ namespace sw::editor
             _bChanged = 1;
     }
 
-    PropertyShapeDragEnd PropertyShapeHandleEdit::decideEnd( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive )
+    PropertyShapeDragEnd PropertyShapeHandleViewModel::decideEnd( bool bCommit, bool bChanged, bool bSnapshot, EditorSceneEditRoute route, bool bObjectAlive )
     {
         if ( bChanged == false || bObjectAlive == false )
             return PropertyShapeDragEnd::None;
         return bCommit && bSnapshot && route == EditorSceneEditRoute::Record ? PropertyShapeDragEnd::Record : PropertyShapeDragEnd::Lost;
     }
 
-    void PropertyShapeHandleEdit::end( bool bCommit )
+    void PropertyShapeHandleViewModel::end( bool bCommit )
     {
         GameObject* const pObject  = editor::findGameObject( _object );
         const bool        bChanged = _bChanged != 0 && pObject != nullptr;

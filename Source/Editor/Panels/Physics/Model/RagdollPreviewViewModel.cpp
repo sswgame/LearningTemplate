@@ -222,7 +222,7 @@ namespace sw::editor
     void RagdollPreviewViewModel::dragShapeHandle( const PropertyShapeHandle& handle, const Ray& ray )
     {
         void* pBody = editSelectedBody();
-        if ( pBody == nullptr || PropertyShapeHandleEdit::applyDragTo( MutableObjectAddress{ pBody }, *getBodyType(), handle, ray, editor::getSubsystem<TypeRegistry>() ) == false )
+        if ( pBody == nullptr || PropertyShapeHandleViewModel::applyDragTo( MutableObjectAddress{ pBody }, *getBodyType(), handle, ray, editor::getSubsystem<TypeRegistry>() ) == false )
             return;
         refreshBodyRows();
     }

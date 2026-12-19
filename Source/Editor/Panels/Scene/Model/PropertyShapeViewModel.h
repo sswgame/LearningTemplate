@@ -123,7 +123,7 @@ namespace sw::editor
         optional<PropertyShapeKind> findSelectedKind( const void* pInstance ) const;
     };
 
-    /** @brief 손잡이 도구가 이번 프레임에 그릴 값입니다(`PropertyShapeHandleEdit::gather`). */
+    /** @brief 손잡이 도구가 이번 프레임에 그릴 값입니다(`PropertyShapeHandleViewModel::gather`). */
     struct PropertyShapeHandleViewState
     {
         GameObjectHandle            _object{};   ///< 손잡이의 오브젝트
@@ -136,7 +136,7 @@ namespace sw::editor
     using PropertyShapeHandleCommand     = EditorHandleDragCommand<PropertyShapeHandle>;
     using PropertyShapeHandleDragTracker = EditorHandleDragTracker<PropertyShapeHandle>;
 
-    /** @brief 끌기를 마칠 때 할 일입니다(`PropertyShapeHandleEdit::decideEnd`). */
+    /** @brief 끌기를 마칠 때 할 일입니다(`PropertyShapeHandleViewModel::decideEnd`). */
     enum class PropertyShapeDragEnd : uint8
     {
         None,   ///< 값이 바뀌지 않았거나 대상이 사라졌다
@@ -145,16 +145,16 @@ namespace sw::editor
     };
 
     /**
-     * @class PropertyShapeHandleEdit
+     * @class PropertyShapeHandleViewModel
      * @brief 손잡이 끌기의 적용과 기록입니다(메인 씬 — 메인 선택의 오브젝트).
      */
-    class SW_EDITOR_API PropertyShapeHandleEdit
+    class SW_EDITOR_API PropertyShapeHandleViewModel
     {
     public:
-        PropertyShapeHandleEdit();
-        ~PropertyShapeHandleEdit();
-        PropertyShapeHandleEdit( const PropertyShapeHandleEdit& )            = delete;
-        PropertyShapeHandleEdit& operator=( const PropertyShapeHandleEdit& ) = delete;
+        PropertyShapeHandleViewModel();
+        ~PropertyShapeHandleViewModel();
+        PropertyShapeHandleViewModel( const PropertyShapeHandleViewModel& )            = delete;
+        PropertyShapeHandleViewModel& operator=( const PropertyShapeHandleViewModel& ) = delete;
 
         /**
          * @brief 손잡이 대상(끄는 중이면 @p dragged, 아니면 메인 선택이 하나일 때 그 오브젝트)의 선언형 모양 손잡이를 @p outState 에 모읍니다.
@@ -203,7 +203,7 @@ namespace sw::editor
     struct SW_EDITOR_API PropertyShapeHandleSession
     {
         PropertyShapeHandleDragTracker                            _tracker;
-        PropertyShapeHandleEdit                                   _edit;
+        PropertyShapeHandleViewModel                              _viewModel;
         PropertyShapeHandleViewState                              _state;
         vector<PropertyShapeHandleCommand>                        _listCommand;                ///< 이번 프레임에 낸 명령(재사용 버퍼)
         vector<const TypeInfo*>                                   _listReportedType;           ///< 틀린 선언을 이미 알린 타입 — 프레임마다 같은 오류를 쌓지 않는다
@@ -217,7 +217,7 @@ namespace sw::editor
         void collectDeclarations( const TypeInfo& type, vector<PropertyShapeDecl>& outListDecl );
         /**
          * @brief 인스턴스 @p pInstance(타입 @p type)의 선언형 모양 손잡이를 틀 @p frame 위에 모아 @p outListHandle 뒤에 붙입니다(`_componentID` 는 @p componentID).
-         * @details 깊이 0 선언과 구조체 시퀀스 원소의 선언을 함께 돈다. 씬 밖 대상(래그돌 미리보기의 바디)이 쓴다. 쓰기는 `PropertyShapeHandleEdit::applyDragTo`.
+         * @details 깊이 0 선언과 구조체 시퀀스 원소의 선언을 함께 돈다. 씬 밖 대상(래그돌 미리보기의 바디)이 쓴다. 쓰기는 `PropertyShapeHandleViewModel::applyDragTo`.
          */
         void collectInstanceHandles( const TypeInfo& type, const void* pInstance, const PropertyShapeFrame& frame, uint64 componentID, vector<PropertyShapeHandle>& outListHandle );
     };

@@ -279,14 +279,14 @@ SW_TEST_CASE( PropertyShapeTest, ApplyDragWritesOnlyThePickedPoint )
 
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 5.0f, 10.0f, 1.0f }, sw::float3{ 5.0f, 0.0f, 1.0f } );
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDrag( *pWater, listHandle[1], down, registry ) );
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModel::applyDrag( *pWater, listHandle[1], down, registry ) );
     SW_EXPECT_NEAR( 0.0f, pWater->getRiverPoints()[0]._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 5.0f, pWater->getRiverPoints()[1]._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 1.0f, pWater->getRiverPoints()[1]._z, Internal::kTolerance );
 
     PropertyShapeHandle gone = listHandle[1];
     gone._elementIndex       = 5;
-    SW_EXPECT_FALSE( sw::editor::PropertyShapeHandleEdit::applyDrag( *pWater, gone, down, registry ) );
+    SW_EXPECT_FALSE( sw::editor::PropertyShapeHandleViewModel::applyDrag( *pWater, gone, down, registry ) );
 }
 
 /**
@@ -360,9 +360,9 @@ SW_TEST_CASE( PropertyShapeTest, ApplyDragWritesThroughThePropertyEditRequest )
 
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 6.0f, 10.0f, 0.0f }, sw::float3{ 6.0f, 0.0f, 0.0f } );
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDrag( *pLight, *pPlusX, down, registry ) );
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModel::applyDrag( *pLight, *pPlusX, down, registry ) );
     SW_EXPECT_NEAR( 6.0f, pLight->getRadius(), Internal::kTolerance );
-    SW_EXPECT_FALSE( sw::editor::PropertyShapeHandleEdit::applyDrag( *pLight, *pPlusX, down, registry ) );
+    SW_EXPECT_FALSE( sw::editor::PropertyShapeHandleViewModel::applyDrag( *pLight, *pPlusX, down, registry ) );
 }
 
 /**
@@ -622,14 +622,14 @@ SW_TEST_CASE( PropertyShapeTest, SequenceElementHandlesCarryTheirPathAndWriteOnl
     SW_EXPECT_EQUAL( uint32{ 0 }, pPlusX->_listIndex );
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 2.0f, 10.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 0.0f } );
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &body }, *pBodyType, *pPlusX, down, registry ) );
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModel::applyDragTo( sw::MutableObjectAddress{ &body }, *pBodyType, *pPlusX, down, registry ) );
     SW_EXPECT_NEAR( 2.0f, body._listShape[0]._halfExtents._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 0.5f, body._listShape[0]._halfExtents._y, Internal::kTolerance );
     SW_EXPECT_NEAR( 1.0f, body._listShape[2]._halfExtents._x, Internal::kTolerance );
 
     PropertyShapeHandle gone = *pPlusX;
     gone._listIndex          = 7;
-    SW_EXPECT_FALSE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &body }, *pBodyType, gone, down, registry ) );
+    SW_EXPECT_FALSE( sw::editor::PropertyShapeHandleViewModel::applyDragTo( sw::MutableObjectAddress{ &body }, *pBodyType, gone, down, registry ) );
 }
 
 /**
@@ -692,7 +692,7 @@ SW_TEST_CASE( PropertyShapeTest, StructFieldHandlesWriteIntoTheField )
     SW_REQUIRE_NOT_NULL( pPlusX );
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 2.0f, 10.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 0.0f } );
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &zone }, *pType, *pPlusX, down, registry ) );
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModel::applyDragTo( sw::MutableObjectAddress{ &zone }, *pType, *pPlusX, down, registry ) );
     SW_EXPECT_NEAR( 2.0f, zone.getVolume()._halfExtents._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 1.0f, zone.getVolume()._halfExtents._y, Internal::kTolerance );
 }
@@ -734,7 +734,7 @@ SW_TEST_CASE( PropertyShapeTest, PlanarShapeUsesFloat2ValueCenterAndAngle )
     SW_REQUIRE_NOT_NULL( pPlusX );
     const sw::Ray           front    = sw::test::RayTestInput::makeToward( sw::float3{ 3.0f, 5.0f, 10.0f }, sw::float3{ 3.0f, 5.0f, 0.0f } );
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &shape }, *pType, *pPlusX, front, registry ) );
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModel::applyDragTo( sw::MutableObjectAddress{ &shape }, *pType, *pPlusX, front, registry ) );
     SW_EXPECT_NEAR( 5.0f, shape._halfExtents._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 2.0f, shape._halfExtents._y, Internal::kTolerance );
 }
@@ -765,7 +765,7 @@ SW_TEST_CASE( PropertyShapeTest, NumberShapeOnAVectorUsesItsX )
     SW_REQUIRE_NOT_NULL( pPlusX );
     const sw::Ray           down     = sw::test::RayTestInput::makeToward( sw::float3{ 6.0f, 10.0f, 0.0f }, sw::float3{ 6.0f, 0.0f, 0.0f } );
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
-    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &component }, *pType, *pPlusX, down, registry ) );
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModel::applyDragTo( sw::MutableObjectAddress{ &component }, *pType, *pPlusX, down, registry ) );
     SW_EXPECT_NEAR( 6.0f, component.getHalfExtents()._x, Internal::kTolerance );
     SW_EXPECT_NEAR( 3.0f, component.getHalfExtents()._y, Internal::kTolerance );
     SW_EXPECT_NEAR( 4.0f, component.getHalfExtents()._z, Internal::kTolerance );
@@ -867,15 +867,15 @@ SW_TEST_CASE( PropertyShapeTest, NavObstacleShapeFollowsSelectorCenterAndYaw )
 SW_TEST_CASE( PropertyShapeTest, ChangedDragThatCannotBeRecordedIsLost )
 {
     using sw::editor::PropertyShapeDragEnd;
-    using sw::editor::PropertyShapeHandleEdit;
+    using sw::editor::PropertyShapeHandleViewModel;
     using Route = sw::editor::EditorSceneEditRoute;
-    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, true, true, Route::Record, true ) == PropertyShapeDragEnd::Record );
-    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, true, false, Route::Record, true ) == PropertyShapeDragEnd::Lost );
-    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, true, true, Route::Refused, true ) == PropertyShapeDragEnd::Lost );
-    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, true, true, Route::PlayCopy, true ) == PropertyShapeDragEnd::Lost ); // 끄는 중에 플레이가 시작됐다
-    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( false, true, true, Route::Refused, true ) == PropertyShapeDragEnd::Lost );
-    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( true, false, true, Route::Record, true ) == PropertyShapeDragEnd::None );
-    SW_EXPECT_TRUE( PropertyShapeHandleEdit::decideEnd( false, true, true, Route::Record, false ) == PropertyShapeDragEnd::None );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, true, true, Route::Record, true ) == PropertyShapeDragEnd::Record );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, true, false, Route::Record, true ) == PropertyShapeDragEnd::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, true, true, Route::Refused, true ) == PropertyShapeDragEnd::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, true, true, Route::PlayCopy, true ) == PropertyShapeDragEnd::Lost ); // 끄는 중에 플레이가 시작됐다
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( false, true, true, Route::Refused, true ) == PropertyShapeDragEnd::Lost );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( true, false, true, Route::Record, true ) == PropertyShapeDragEnd::None );
+    SW_EXPECT_TRUE( PropertyShapeHandleViewModel::decideEnd( false, true, true, Route::Record, false ) == PropertyShapeDragEnd::None );
 }
 
 SW_TEST_FILE_END()

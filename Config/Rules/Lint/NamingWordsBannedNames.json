@@ -8485,10 +8485,10 @@
     "findRemoteRider": "PawnFloorPlacement::findFirstRider — 허브 폰 · 사격장 몸이 남의 폰 바닥 자리를 한 형식으로 찾는다",
     "getRemoteFloorLocalPosition": "PawnFloorPlacement::findX · findZ — 바닥 기준 자리는 감시 값(findRemoteFloorX · Z)만 읽었다",
     "getFloorLocalPosition": "PawnFloorPlacement::findX · findZ — 바닥 기준 자리는 감시 값(findFloorX · Z)만 읽었다",
-    "RigidBodyReactionComponent":"RigidBodyBaseComponent::_bNotifyContactStay — 유지 사건 opt-in 은 강체의 깃발이다(언리얼 bNotifyRigidBodyCollision · Godot contact_monitor)",
-    "NavCancelLeakCheck":"NavAsyncPathTestState — 내비 확인 컴포넌트의 결과 질의 · 버리기 확인 · 내비게이션 칸을 한 형식이 든다",
+    "RigidBodyReactionComponent": "RigidBodyBaseComponent::_bNotifyContactStay — 유지 사건 opt-in 은 강체의 깃발이다(언리얼 bNotifyRigidBodyCollision · Godot contact_monitor)",
+    "NavCancelLeakCheck": "NavAsyncPathTestState — 내비 확인 컴포넌트의 결과 질의 · 버리기 확인 · 내비게이션 칸을 한 형식이 든다",
     "collectProbeResults": "NavAsyncPathTestState::takeResult",
-    "getFiredNotifies":"AnimationNotifyDispatch::getFired — 애니메이터의 받는 쪽 칸과 알림 목록은 도우미 하나가 든다",
+    "getFiredNotifies": "AnimationNotifyDispatch::getFired — 애니메이터의 받는 쪽 칸과 알림 목록은 도우미 하나가 든다",
     "EditorCurveTestComponent": "EditorPropertyTestComponent — 인스펙터 편집기 시나리오의 테스트 프로퍼티는 컴포넌트 하나가 든다",
     "EditorSceneReferenceTestComponent": "EditorPropertyTestComponent — 인스펙터 편집기 시나리오의 테스트 프로퍼티는 컴포넌트 하나가 든다",
     "TypedHandleTestComponent": "EditorPropertyTestComponent — 인스펙터 편집기 시나리오의 테스트 프로퍼티는 컴포넌트 하나가 든다",
@@ -8506,6 +8506,7 @@
     "_suspensionSubscriptions": "SubscriptionCounter — 멈춤 표의 구독 목록은 정본이 든다(병합 단일화, 2026-12-19)",
     "_pNotifyListener": "AnimationNotifyDispatch — 애니메이터의 알림 받는 쪽 칸은 도우미 하나가 든다(병합 단일화, 2026-12-19)",
     "_probeDataRevision": "BakedProbeData::getRevision — 프로브 베이크 데이터의 개정 번호는 정본이 든다(병합 단일화, 2026-12-19)",
+    "PropertyShapeHandleEdit": "PropertyShapeHandleViewModel — 손잡이 끌기의 상태 · 명령은 …ViewModel(NamingCpp 용어 표 — 기즈모 · 핸들 · 브러시에 …Edit 끝말을 쓰지 않는다). 짝 PropertyShapeHandleViewState",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
