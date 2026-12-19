@@ -191,8 +191,8 @@ namespace sw
             }
 
             /** @brief 사각형 하나(원점 셀 @p base 에서 u 축으로 @p width, v 축으로 @p height 블록)를 삼각형 둘로 냅니다. 좌표는 청크 지역 좌표입니다. */
-            static void pushQuad( const VoxelBlockCatalog& catalog, const VoxelBlockDef& block, VoxelFace face, const VoxelCoord& base, int32 width, int32 height,
-                                  uint32 occlusionBits, vector<MeshBuildVertex>& outList )
+            static void appendQuad( const VoxelBlockCatalog& catalog, const VoxelBlockDef& block, VoxelFace face, const VoxelCoord& base, int32 width, int32 height,
+                                    uint32 occlusionBits, vector<MeshBuildVertex>& outList )
             {
                 const VoxelFaceFrame& frame     = kArrFaceFrame[static_cast<int32>( face )];
                 const VoxelCoord      normal    = getVoxelFaceOffset( face );
@@ -299,7 +299,7 @@ namespace sw
                             const VoxelBlockDef&     block      = *table._arrDef[blockIndex];
                             vector<MeshBuildVertex>& outList    = block._color._a < 0.999f ? outMesh._listTranslucentVertex : outMesh._listOpaqueVertex;
                             const VoxelCoord         base       = unit( frame._normalAxis, slice ) + unit( frame._axisU, u ) + unit( frame._axisV, v );
-                            pushQuad( catalog, block, face, base, width, height, ( cell >> 8 ) & kByteMask, outList );
+                            appendQuad( catalog, block, face, base, width, height, ( cell >> 8 ) & kByteMask, outList );
                         }
                     }
                 }
