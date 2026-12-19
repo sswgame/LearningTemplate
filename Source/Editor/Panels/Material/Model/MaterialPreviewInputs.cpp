@@ -33,16 +33,16 @@ namespace sw::editor
                 return nullptr;
             }
 
-            static const string& readValueText( const MaterialProperty& prop ) { return prop._value.empty() ? prop._defaultValue : prop._value; }
+            static const string& getValueText( const MaterialProperty& prop ) { return prop._value.empty() ? prop._defaultValue : prop._value; }
 
             /**
              * @brief 색 값을 선형 색으로 읽어 @p outColor 에 씁니다. sRGB 로 적힌 값(`bSRGB`)은 풉니다.
              * @details 못 읽으면 @p outColor 를 건드리지 않는다 — 그 값의 행은 패널이 원문 칸으로 보여 알린다(`MaterialPanel::drawTypedProperty`).
              */
-            static void readColor( const MaterialProperty& prop, float3& outColor )
+            static void parseLinearColor( const MaterialProperty& prop, float3& outColor )
             {
                 float32 arrValue[4]{};
-                if ( MaterialPreviewInputs::parseColor( readValueText( prop ), arrValue ) == false )
+                if ( MaterialPreviewInputs::parseColor( getValueText( prop ), arrValue ) == false )
                     return;
                 if ( prop._bSRGB == SW_FALSE )
                     outColor = float3{ arrValue[0], arrValue[1], arrValue[2] };
@@ -50,11 +50,11 @@ namespace sw::editor
                     outColor = Color::decodeSRGB( float3{ arrValue[0], arrValue[1], arrValue[2] } );
             }
 
-            /** @brief 실수 하나를 읽어 0..1 로 잘라 @p outValue 에 씁니다. 못 읽으면 건드리지 않는다(`readColor` 와 같다). */
-            static void readUnitScalar( const MaterialProperty& prop, float32& outValue )
+            /** @brief 실수 하나를 읽어 0..1 로 잘라 @p outValue 에 씁니다. 못 읽으면 건드리지 않는다(`parseLinearColor` 와 같다). */
+            static void parseUnitScalar( const MaterialProperty& prop, float32& outValue )
             {
                 float32 arrValue[1]{};
-                if ( MaterialPreviewInputs::parseFloats( readValueText( prop ), arrValue ) == false )
+                if ( MaterialPreviewInputs::parseFloats( getValueText( prop ), arrValue ) == false )
                     return;
                 outValue = MathUtil::clamp( arrValue[0], 0.0f, 1.0f );
             }
@@ -85,7 +85,7 @@ namespace sw::editor
         return count <= 4 && StringUtil::parseExactFloats( text, kSeparators, outArrValue, count );
     }
 
-    MaterialPreviewInputs MaterialPreviewInputs::readInputs( const vector<MaterialProperty>& listProperty )
+    MaterialPreviewInputs MaterialPreviewInputs::makeFromProperties( const vector<MaterialProperty>& listProperty )
     {
         using Internal = MaterialPreviewShadingInternal;
         MaterialPreviewInputs inputs{};
@@ -105,16 +105,16 @@ namespace sw::editor
             }
         }
         if ( pBase != nullptr )
-            Internal::readColor( *pBase, inputs._baseColor );
+            Internal::parseLinearColor( *pBase, inputs._baseColor );
         const MaterialProperty* pEmissive  = Internal::findStandard( listProperty, MaterialStandardProperty::EmissiveColor );
         const MaterialProperty* pRoughness = Internal::findStandard( listProperty, MaterialStandardProperty::Roughness );
         const MaterialProperty* pMetallic  = Internal::findStandard( listProperty, MaterialStandardProperty::Metallic );
         if ( pEmissive != nullptr )
-            Internal::readColor( *pEmissive, inputs._emissive );
+            Internal::parseLinearColor( *pEmissive, inputs._emissive );
         if ( pRoughness != nullptr )
-            Internal::readUnitScalar( *pRoughness, inputs._roughness );
+            Internal::parseUnitScalar( *pRoughness, inputs._roughness );
         if ( pMetallic != nullptr )
-            Internal::readUnitScalar( *pMetallic, inputs._metallic );
+            Internal::parseUnitScalar( *pMetallic, inputs._metallic );
         return inputs;
     }
 

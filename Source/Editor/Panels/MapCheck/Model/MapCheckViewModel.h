@@ -78,7 +78,7 @@ namespace sw::editor
         /** @brief 창 @p panelID 열기를 요청합니다(상태줄 단추). */
         static void requestOpenWindow( string_view panelID );
         /** @brief 활성 씬 표의 결과 수(거르기 전)입니다. 씬이 없으면 false 입니다(감시 값 `Editor.MapCheckIssueCount`). */
-        [[nodiscard]] static bool readActiveIssueCount( uint32& outCount );
+        [[nodiscard]] static bool tryGetActiveIssueCount( uint32& outCount );
 
     private:
         /** @brief 결과 번호나 거르기가 바뀌었으면 줄 캐시를 다시 만들고 세대를 올립니다. */

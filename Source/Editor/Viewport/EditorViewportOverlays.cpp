@@ -515,7 +515,7 @@ namespace sw::editor
         if ( instance._bDragging && ImGui::IsItemActive() )
         {
             // 끄는 동안에도 뷰포트 밖으로는 나가지 않는다.
-            const ImVec2 delta     = ImVec2{ EditorInputGUI::readPointer()._delta._x, EditorInputGUI::readPointer()._delta._y };
+            const ImVec2 delta     = ImVec2{ EditorInputGUI::getPointerState()._delta._x, EditorInputGUI::getPointerState()._delta._y };
             instance._dragPosition = float2{ MathUtil::clamp( instance._dragPosition._x + delta.x, 0.0f, MathUtil::max( canvasSize._x - instance._lastSize._x, 0.0f ) ),
                                              MathUtil::clamp( instance._dragPosition._y + delta.y, 0.0f, MathUtil::max( canvasSize._y - instance._lastSize._y, 0.0f ) ) };
         }

@@ -272,7 +272,7 @@ namespace sw::editor
         return editor::getSubsystem<AudioSubsystem>();
     }
 
-    bool AudioEventEditModel::readStats( AudioEngineStats& outStats )
+    bool AudioEventEditModel::tryGetStats( AudioEngineStats& outStats )
     {
         AudioSubsystem* const pAudio = findAudioSubsystem();
         if ( pAudio == nullptr || pAudio->isInitialized() == false )

@@ -264,7 +264,7 @@ namespace sw::editor
             reportEdit( _model.setDuration( duration ) );
         EditorAutomationMarks::record( "pairedanim.duration" );
 
-        // 공유 시간축의 문지르기는 뷰포트 위 공통 재생 막대가 맡는다(readPreviewTimeline · seekPreviewTimeline).
+        // 공유 시간축의 문지르기는 뷰포트 위 공통 재생 막대가 맡는다(tryGetPreviewTimeline · seekPreviewTimeline).
         // 앞으로 지났으면 울린 알림을 보인다(뒤로 가면 지운다 — 세션은 되감지 않는다).
         const float32 now = _model.getScrubTime();
         if ( now > _previousScrubTime )
@@ -432,7 +432,7 @@ namespace sw::editor
         return true;
     }
 
-    bool PairedAnimationPanel::readPreviewTimeline( float32& outTime, float32& outDuration ) const
+    bool PairedAnimationPanel::tryGetPreviewTimeline( float32& outTime, float32& outDuration ) const
     {
         if ( _model.getContent()._duration <= Duration::zero() )
             return false;

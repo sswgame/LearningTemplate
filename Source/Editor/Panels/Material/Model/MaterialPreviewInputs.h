@@ -47,7 +47,7 @@ namespace sw::editor
          */
         [[nodiscard]] static bool parseColor( string_view text, float32 ( &outArrValue )[4] );
         /** @brief 머티리얼 값 목록에서 미리보기 값을 모읍니다(지금 값, 비었으면 기본값). */
-        static MaterialPreviewInputs readInputs( const vector<MaterialProperty>& listProperty );
+        static MaterialPreviewInputs makeFromProperties( const vector<MaterialProperty>& listProperty );
         /**
          * @brief 구 위의 한 점의 화면 색(sRGB, 0..1)입니다.
          * @param nx 구를 정면에서 본 단위 원 안의 가로 위치(오른쪽이 +). 원 밖이면 검정입니다.

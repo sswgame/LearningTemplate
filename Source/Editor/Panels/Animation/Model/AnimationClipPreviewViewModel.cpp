@@ -140,7 +140,7 @@ namespace sw::editor
         return true;
     }
 
-    bool AnimationClipPreviewViewModel::readPlayTime( Scene* pScene, float32& outSeconds ) const
+    bool AnimationClipPreviewViewModel::tryGetPlayTime( Scene* pScene, float32& outSeconds ) const
     {
         const SkeletalAnimatorComponent* const pAnimator = findAnimator( pScene );
         if ( pAnimator == nullptr || _clipLength <= Duration::zero() )

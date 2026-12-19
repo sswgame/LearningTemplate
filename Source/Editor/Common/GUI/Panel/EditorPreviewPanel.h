@@ -77,7 +77,7 @@ namespace sw::editor
          * @brief 감시 값 본문 — 지금 연 문서가 `gv_editorWatchAsset`(에셋 id)이면 @p outValue 를 1, 아니면 0 으로 하고 true 를 돌려줍니다.
          *        전역 변수 관리자나 그 변수가 없으면 값을 만들 수 없어 false 입니다(관리자가 없으면 오류를 남긴다).
          */
-        [[nodiscard]] bool readDocumentIsWatchAsset( float64& outValue ) const;
+        [[nodiscard]] bool tryGetDocumentIsWatchAsset( float64& outValue ) const;
 
     protected:
         EditorPreviewPanel( const EditorAssetType& kind, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize = EditorPanelSize{} );
@@ -94,8 +94,8 @@ namespace sw::editor
          */
         virtual bool findPreviewFrameSphere( float3& /*outCenter*/, float32& /*outRadius*/ ) const { return false; }
         /** @brief 문지르기 막대가 보일 시각과 길이(초)입니다. 시간축이 있는 미리보기(클립 · 짝 애니메이션)만 true 를 돌려줍니다. */
-        virtual bool readPreviewTimeline( float32& /*outTime*/, float32& /*outDuration*/ ) const { return false; }
-        /** @brief 문지르기 막대를 끌었을 때 그 시각(초)으로 옮깁니다. `readPreviewTimeline` 이 true 인 창만 불린다. */
+        virtual bool tryGetPreviewTimeline( float32& /*outTime*/, float32& /*outDuration*/ ) const { return false; }
+        /** @brief 문지르기 막대를 끌었을 때 그 시각(초)으로 옮깁니다. `tryGetPreviewTimeline` 이 true 인 창만 불린다. */
         virtual void seekPreviewTimeline( float32 /*seconds*/ ) {}
 
         /** @brief 그리기 앞부분에서 부릅니다(View — 창 포커스만 읽는다). 씬 만들기와 초점은 Model `preparePreviewFrame` 이 한다. */

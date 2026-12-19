@@ -48,7 +48,7 @@ namespace sw::editor
     public:
         // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
         /** @brief 감시 값 `Editor.SourceControlChangeCount` — 바뀐 파일 수입니다. 아직 목록을 읽지 못했으면 -1 입니다. */
-        [[nodiscard]] static bool readChangeCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] static bool tryGetChangeCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
             if ( pSourceControl == nullptr )
@@ -58,7 +58,7 @@ namespace sw::editor
         }
 
         /** @brief 감시 값 `Editor.SourceControlTracksChanges` — 공급자가 변경 목록을 다루면(git) 1 입니다. */
-        [[nodiscard]] static bool readTracksChanges( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] static bool tryGetTracksChanges( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
             if ( pSourceControl == nullptr )
@@ -68,7 +68,7 @@ namespace sw::editor
         }
 
         /** @brief 감시 값 `Editor.SourceControlDetailLines` — 지난 diff · 이력의 줄 수입니다. */
-        [[nodiscard]] static bool readDetailLines( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] static bool tryGetDetailLines( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
             if ( pSourceControl == nullptr )
@@ -105,11 +105,11 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( SourceControlChangesPanel, SourceControlChangesPanel::kPanelID, EditorPanelCategory::Tool, SourceControlChanges );
     SW_AUTOMATION_WATCH( editorSourceControlChangeCount, "Editor.SourceControlChangeCount", "Files the Changes window lists (-1 before the first listing)",
-                         &SourceControlChangesPanel::readChangeCount, Simulation );
+                         &SourceControlChangesPanel::tryGetChangeCount, Simulation );
     SW_AUTOMATION_WATCH( editorSourceControlTracksChanges, "Editor.SourceControlTracksChanges", "1 when the source control provider lists changes (git found)",
-                         &SourceControlChangesPanel::readTracksChanges, Simulation );
+                         &SourceControlChangesPanel::tryGetTracksChanges, Simulation );
     SW_AUTOMATION_WATCH( editorSourceControlDetailLines, "Editor.SourceControlDetailLines", "Lines of the last diff or history the Changes window read",
-                         &SourceControlChangesPanel::readDetailLines, Simulation );
+                         &SourceControlChangesPanel::tryGetDetailLines, Simulation );
 
     SourceControlChangesPanel::SourceControlChangesPanel()
         : EditorPanel( EditorPanelOpenState::Closed )

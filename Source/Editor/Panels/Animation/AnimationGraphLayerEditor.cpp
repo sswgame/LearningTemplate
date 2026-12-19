@@ -69,9 +69,9 @@ namespace sw::editor
     const utf8* AnimationGraphLayerEditor::draw( AnimationGraphAsset& inoutGraph )
     {
         // 다른 문서 · Undo 로 목록이 줄었으면 고른 순번을 놓는다.
-        if ( _selectedLayer.isIn( inoutGraph._listLayer.size() ) == false )
+        if ( _selectedLayer.isActiveInRange( inoutGraph._listLayer.size() ) == false )
             _selectedLayer.clear();
-        if ( _selectedMask.isIn( inoutGraph._listBoneMask.size() ) == false )
+        if ( _selectedMask.isActiveInRange( inoutGraph._listBoneMask.size() ) == false )
             _selectedMask.clear();
         const utf8* pLayerEdit = drawLayers( inoutGraph );
         const utf8* pMaskEdit  = drawBoneMasks( inoutGraph );
@@ -83,7 +83,7 @@ namespace sw::editor
         const utf8* pEdit = drawLayerList( inoutGraph );
 
         vector<AnimationGraphLayerDef>& listLayer = inoutGraph._listLayer;
-        if ( _selectedLayer.isIn( listLayer.size() ) == false )
+        if ( _selectedLayer.isActiveInRange( listLayer.size() ) == false )
             return pEdit;
         AnimationGraphLayerDef& layer = listLayer[static_cast<size_t>( _selectedLayer.get() )];
         {
@@ -121,7 +121,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "animationGraph.layer.add" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "AddLayerTip" ) );
         const int32 layerCount = static_cast<int32>( listLayer.size() );
-        const bool  bSelected  = _selectedLayer.isIn( listLayer.size() );
+        const bool  bSelected  = _selectedLayer.isActiveInRange( listLayer.size() );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bSelected == false );
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##layer" ) } ) &&
@@ -250,7 +250,7 @@ namespace sw::editor
         const utf8* pEdit = drawMaskList( inoutGraph );
 
         vector<AnimationBoneMaskDef>& listMask = inoutGraph._listBoneMask;
-        if ( _selectedMask.isIn( listMask.size() ) == false )
+        if ( _selectedMask.isActiveInRange( listMask.size() ) == false )
             return pEdit;
         AnimationBoneMaskDef& mask = listMask[static_cast<size_t>( _selectedMask.get() )];
         {
@@ -288,7 +288,7 @@ namespace sw::editor
         }
         EditorAutomationMarks::record( "animationGraph.mask.add" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "AddBoneMaskTip" ) );
-        const bool                    bSelected = _selectedMask.isIn( listMask.size() );
+        const bool                    bSelected = _selectedMask.isActiveInRange( listMask.size() );
         const AnimationGraphLayerDef* pUser =
             bSelected ? AnimationGraphLayerEditModel::findLayerUsingMask( inoutGraph, listMask[static_cast<size_t>( _selectedMask.get() )]._name ) : nullptr;
         // 레이어가 쓰는 마스크를 지우면 저장한 그래프가 로드 오류가 된다 — 그 레이어의 마스크를 먼저 바꾼다.

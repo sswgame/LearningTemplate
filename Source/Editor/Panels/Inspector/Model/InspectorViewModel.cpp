@@ -287,7 +287,7 @@ namespace sw::editor
             _shownObjectID                        = outState._objectID;
             _shownScope                           = EditorPropertyGridScope::MainScene;
             // 활성은 모든 선택에 적용한다. 값이 섞여 있으면 혼합으로 표시하고, 체크는 주 선택의 값을 따른다.
-            const InspectorMultiSelection::ActiveState activeState = InspectorMultiSelection::readActiveState( listObject );
+            const InspectorMultiSelection::ActiveState activeState = InspectorMultiSelection::computeActiveState( listObject );
             outState._bActive                                      = activeState._bActive ? SW_TRUE : SW_FALSE;
             outState._bActiveMixed                                 = activeState._bMixed ? SW_TRUE : SW_FALSE;
             for ( const EditorMultiEditGroup& common : _pMultiEdit->_listCommon )
@@ -384,7 +384,7 @@ namespace sw::editor
         _lockedObjectID = _lockedObjectID != 0 ? 0 : InspectorViewModelInternal::getWorkspace().getSelectedObjectID();
     }
 
-    void InspectorViewModel::consumeScrollTo()
+    void InspectorViewModel::clearScrollTo()
     {
         // 보기 상태 — 되돌리기에 남기지 않는다.
         InspectorViewModelInternal::getWorkspace().setScrollToComponentID( 0 );

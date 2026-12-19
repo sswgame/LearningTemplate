@@ -88,7 +88,7 @@ namespace sw::editor
      * @details 시나리오의 정지 판정(`EditorStabilityWait`)과 `<Pass/>` 가 이 잡을 기다린다 — 패널이 "Loading..." 을 그리는 동안 찍은 캡처 · 본 값이 정지 상태가 아니었다(데이터 표 창).
      *          언리얼 Automation 이 캡처 앞에서 비동기 일(`FlushAsyncLoading` · 셰이더 컴파일)을 비우는 것과 같은 자리다. 잡은 한 곳(`EditorBackgroundJobInternal::submitJob`)에서 내므로 하나도 빠지지 않는다.
      */
-    static AutomationReadiness readEditorBackgroundJobs()
+    static AutomationReadiness getEditorBackgroundJobsReadiness()
     {
         const EditorBackgroundJobGroup* pGroup       = findEditorState<EditorBackgroundJobGroup>(); // 선택: 편집기를 켜지 않은 실행에는 없다
         TaskSubsystem*                  pTaskManager = editor::findSubsystem<TaskSubsystem>();
@@ -104,5 +104,5 @@ namespace sw::editor
 
 namespace sw
 {
-    SW_AUTOMATION_BLOCKER( editorBackgroundJobs, "EditorBackgroundJobs", &editor::readEditorBackgroundJobs, Finish );
+    SW_AUTOMATION_BLOCKER( editorBackgroundJobs, "EditorBackgroundJobs", &editor::getEditorBackgroundJobsReadiness, Finish );
 } // namespace sw

@@ -390,7 +390,7 @@ namespace sw::editor
         {
             _listSnapshot.erase( _listSnapshot.begin() );
             _listSnapshotHeap.erase( _listSnapshotHeap.begin() );
-            _compareIndex.onErased( 0 );
+            _compareIndex.onItemRemoved( 0 );
         }
         _listSnapshot.push_back( make_shared<const MemorySnapshot>( std::move( snapshot ) ) );
         _listSnapshotHeap.push_back( nullopt );

@@ -53,7 +53,7 @@ namespace sw::editor
 
             /** @brief 모은 보고(`sumReports`)의 칸 @p TField 입니다(감시 값 `Editor.NetPlay*` 가 `MultiplayerSessionViewModel::tryGetSessionWatch` 로 읽는다). */
             template <auto TField>
-            [[nodiscard]] static float64 readReportField( const EditorNetPlaySessionSubsystem& session )
+            [[nodiscard]] static float64 getReportField( const EditorNetPlaySessionSubsystem& session )
             {
                 return static_cast<float64>( sumReports( session ).*TField );
             }
@@ -193,15 +193,15 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorNetPlayResentMessages, "Editor.NetPlayResentMessages",
                          "Reliable messages the multiplayer session's processes resent, as last reported (netplay.stats asks again)",
-                         (&MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerConditionsViewModelInternal::readReportField<&NetEmulationReport::_resentMessageCount>>),
+                         (&MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerConditionsViewModelInternal::getReportField<&NetEmulationReport::_resentMessageCount>>),
                          Simulation );
     SW_AUTOMATION_WATCH( editorNetPlayEmulationDroppedPackets, "Editor.NetPlayEmulationDroppedPackets", "Packets the multiplayer session's line emulation dropped, as last reported",
-                         (&MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerConditionsViewModelInternal::readReportField<&NetEmulationReport::_droppedPacketCount>>),
+                         (&MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerConditionsViewModelInternal::getReportField<&NetEmulationReport::_droppedPacketCount>>),
                          Simulation );
     // 손실은 프로세스 가운데 가장 큰 값이다(연결 쪽 추정이 흉내를 따라가는지 본다).
     SW_AUTOMATION_WATCH( editorNetPlayMeasuredLossPercent, "Editor.NetPlayMeasuredLossPercent",
                          "Highest packet loss (%) a connection of the multiplayer session measured, as last reported",
-                         (&MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerConditionsViewModelInternal::readReportField<&NetEmulationReport::_measuredLossPercent>>),
+                         (&MultiplayerSessionViewModel::tryGetSessionWatch<&MultiplayerConditionsViewModelInternal::getReportField<&NetEmulationReport::_measuredLossPercent>>),
                          Simulation );
     SW_DEV_COMMAND( NetPlayCommand, "netplay.command", "netplay.command <server|client<N>|clients|all> <command...>",
                     "Send a console line (net.emulation, net.disconnect, dev commands) to processes of the multiplayer session", &MultiplayerConditionsViewModelInternal::runCommand );

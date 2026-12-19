@@ -15,7 +15,7 @@ namespace sw::editor
     class EditorDocument final
     {
     public:
-        /** @brief 빈 기록으로 시작합니다. 한도는 설정 값이다(`EditorUndoHistorySubsystem::readConfiguredLimit`). */
+        /** @brief 빈 기록으로 시작합니다. 한도는 설정 값이다(`EditorUndoHistorySubsystem::makeConfiguredLimit`). */
         explicit EditorDocument( const UndoBufferLimit& limit )
             : _stack{ limit }
             , _writer{}

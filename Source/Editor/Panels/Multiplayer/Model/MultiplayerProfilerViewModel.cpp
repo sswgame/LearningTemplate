@@ -27,14 +27,14 @@ namespace sw::editor
             static EditorNetProfilerHistory& getHistory() { return getEditorState<EditorNetProfilerHistory>(); }
 
             /** @brief 감시 값 `Editor.NetPlayProfilerSamples` — Profiler 시계열에 쌓인 표본 수(모든 프로세스의 합)입니다. */
-            [[nodiscard]] static bool readSampleCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetSampleCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 outValue = static_cast<float64>( getHistory().computeSampleCount() );
                 return true;
             }
 
             /** @brief 감시 값 `Editor.NetPlayProfilerPeakSentBytesPerSecond` — 시계열에서 한 프로세스가 보인 가장 큰 초당 보낸 바이트입니다. */
-            [[nodiscard]] static bool readPeakSentBytes( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetPeakSentBytes( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 outValue = static_cast<float64>( getHistory().computePeak( EditorNetProfilerChannel::SentBytesPerSecond ) );
                 return true;
@@ -69,10 +69,10 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorNetPlayProfilerSamples, "Editor.NetPlayProfilerSamples",
                          "Samples the multiplayer Profiler tab collected from net.stats reports (every process, netplay.profile collects too)",
-                         &MultiplayerProfilerViewModelInternal::readSampleCount, Simulation );
+                         &MultiplayerProfilerViewModelInternal::tryGetSampleCount, Simulation );
     SW_AUTOMATION_WATCH( editorNetPlayProfilerPeakSentBytesPerSecond, "Editor.NetPlayProfilerPeakSentBytesPerSecond",
                          "Highest bytes per second one process of the multiplayer session sent, over the Profiler tab's history",
-                         &MultiplayerProfilerViewModelInternal::readPeakSentBytes, Simulation );
+                         &MultiplayerProfilerViewModelInternal::tryGetPeakSentBytes, Simulation );
     SW_DEV_COMMAND( NetPlayProfile, "netplay.profile", "netplay.profile [<seconds>]",
                     "Collect the multiplayer Profiler tab's net.stats history for that many seconds (what the tab does while it is shown)",
                     &MultiplayerProfilerViewModelInternal::runProfile );

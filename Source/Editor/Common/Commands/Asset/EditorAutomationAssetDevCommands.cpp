@@ -343,7 +343,7 @@ namespace sw::editor
             }
 
             /** @brief `scratch/` 아래 id 둘(원본 · 대상)을 디스크 옮기기 하나로 풉니다. 원본은 있는 파일, 대상은 만들 자리다(`AssetPaths::toDiskPath`). */
-            [[nodiscard]] static expected<EditorAssetMove> readScratchMove( const vector<string>& listArgument, const utf8* pCommand )
+            [[nodiscard]] static expected<EditorAssetMove> parseScratchMove( const vector<string>& listArgument, const utf8* pCommand )
             {
                 const bool bScratchPair = isScratchArgument( listArgument[0] ) && isScratchArgument( listArgument[1] );
                 if ( bScratchPair == false )
@@ -363,7 +363,7 @@ namespace sw::editor
              */
             static DevCommandResult runMoveScratchAsset( const vector<string>& listArgument )
             {
-                const expected<EditorAssetMove> move = readScratchMove( listArgument, "asset.moveScratch" );
+                const expected<EditorAssetMove> move = parseScratchMove( listArgument, "asset.moveScratch" );
                 if ( move.has_value() == false )
                     return DevCommandFailure::make( move.error() );
                 AssetHotReloadSubsystem& hotReload = editor::getSubsystem<AssetHotReloadSubsystem>();
@@ -390,7 +390,7 @@ namespace sw::editor
              */
             static DevCommandResult runExpectScratchMoveRefused( const vector<string>& listArgument )
             {
-                const expected<EditorAssetMove> move = readScratchMove( listArgument, "asset.expectScratchMoveRefused" );
+                const expected<EditorAssetMove> move = parseScratchMove( listArgument, "asset.expectScratchMoveRefused" );
                 if ( move.has_value() == false )
                     return DevCommandFailure::make( move.error() );
                 const EditorAssetIndex* const pIndex = editor::getSubsystem<AssetHotReloadSubsystem>().findCurrentReferenceIndex();
@@ -565,7 +565,7 @@ namespace sw::editor
             }
 
             /** @brief 마지막 `asset.open` 의 파일이 디스크에 있으면 1 입니다. 연 적이 없으면 0 입니다. */
-            [[nodiscard]] static bool readTempAssetExists( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetTempAssetExists( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const AbsolutePath& path = getEditorState<TempAssetState>()._lastPath;
                 outValue                 = ( path.empty() == false && FileUtil::exists( path ) ) ? 1.0 : 0.0;
@@ -699,7 +699,7 @@ namespace sw::editor
     SW_DEV_COMMAND( RemoveImportFolder, "asset.removeImportFolder", "asset.removeImportFolder <scratch/import/...folder>",
                     "Remove a temp asset folder that asset.import filled", &EditorAutomationAssetCommandsInternal::runRemoveImportFolder );
     SW_AUTOMATION_WATCH( editorTempAssetExists, "Editor.TempAssetExists", "1 when the file of the last asset.open exists on disk",
-                         &EditorAutomationAssetCommandsInternal::readTempAssetExists, Simulation );
+                         &EditorAutomationAssetCommandsInternal::tryGetTempAssetExists, Simulation );
     SW_DEV_COMMAND( CreatePrefab, "prefab.create", "prefab.create <Saved/Automation/...prefab.xml>",
                     "Save the selected object as a temp prefab under Saved/Automation/ and link the object to it as an instance", &EditorAutomationAssetCommandsInternal::runCreatePrefab );
     SW_DEV_COMMAND( SpawnPrefab, "prefab.spawn", "prefab.spawn <path.prefab.xml>", "Spawn a prefab instance at the scene root and select it (one undo step)",

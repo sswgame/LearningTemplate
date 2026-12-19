@@ -142,7 +142,7 @@ namespace sw::editor
 
     const utf8* ContentBrowserTypeFilter::getSelectedLabel() const
     {
-        return _selectedIndex.isIn( _listFilter.size() ) ? _listFilter[static_cast<size_t>( _selectedIndex.get() )]._pLabel : "All";
+        return _selectedIndex.isActiveInRange( _listFilter.size() ) ? _listFilter[static_cast<size_t>( _selectedIndex.get() )]._pLabel : "All";
     }
 
     void ContentBrowserTypeFilter::select( uint32 index )
@@ -829,7 +829,7 @@ namespace sw::editor
         return pSync != nullptr ? pSync->getEntry( EditorSelectionContext::MainScene )._assetPath : string{};
     }
 
-    bool ContentBrowserViewModel::readReferenceIndexCurrent( bool& outCurrent )
+    bool ContentBrowserViewModel::tryGetReferenceIndexCurrent( bool& outCurrent )
     {
         const bool bEditorActive = editor::isEditorShellActive();
         if ( bEditorActive == false )

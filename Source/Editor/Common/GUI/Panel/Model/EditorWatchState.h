@@ -50,7 +50,7 @@ namespace sw::editor
     /** @brief 활성 씬에서 `gv_editorWatchObject` 이름의 오브젝트를 찾습니다. 없으면 nullptr 입니다. */
     [[nodiscard]] const GameObject* findWatchedObject();
     /** @brief `findWatchedObject` 의 주 씬 컴포넌트 로컬 위치를 @p outPosition 에 담습니다. 오브젝트나 씬 컴포넌트가 없으면 false 입니다 — 패널 View 의 감시 값이 오브젝트 헤더를 보지 않게 한다. */
-    [[nodiscard]] bool readWatchedObjectLocalPosition( float3& outPosition );
+    [[nodiscard]] bool tryGetWatchedObjectLocalPosition( float3& outPosition );
     /** @brief `findWatchedObject` 의 오브젝트 id 입니다. 없으면 0 입니다. */
     [[nodiscard]] uint64 findWatchedObjectID();
     /**
@@ -59,7 +59,7 @@ namespace sw::editor
      */
     [[nodiscard]] bool tryGetWatchedProperty( GameObject* pObject, Component*& outComponent, const PropertyInfo*& outProperty );
     /** @brief 메인 씬에서 고른 첫 오브젝트의 주 씬 컴포넌트 로컬 회전(오일러, 라디안)을 @p outRotation 에 담습니다. 고른 것이 없으면 false 입니다. */
-    [[nodiscard]] bool readSelectedObjectLocalRotation( float3& outRotation );
+    [[nodiscard]] bool tryGetSelectedObjectLocalRotation( float3& outRotation );
     /**
      * @brief 편집 중인 씬의 내용 해시(감시 값 `Editor.SceneHash`)를 @p outHash 에 담습니다. 편집 중인 씬이 없으면 false 입니다.
      * @details 정의는 `EditorWorkspaceWatches.cpp` 다. 되돌리기 전수 검사(`editor.undoCoverage`)가 같은 해시로 명령 전후를 맞댄다.

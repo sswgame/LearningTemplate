@@ -57,7 +57,7 @@ namespace sw::editor
         /** @brief 오브젝트 @p object 의 이 대상의 프로퍼티 @p propertyPath 에 값 글 @p valueText 를 쓰고 알립니다. 컴포넌트 · 프로퍼티가 없거나 글을 읽지 못하면 false 입니다. */
         [[nodiscard]] bool applyTo( GameObject& object, string_view propertyPath, string_view valueText ) const;
         /** @brief 오브젝트 @p object 의 이 대상의 프로퍼티 @p propertyPath 의 지금 값 글입니다. 컴포넌트 · 프로퍼티가 없으면 false 입니다. */
-        [[nodiscard]] bool readValueText( GameObject& object, string_view propertyPath, string& outText ) const;
+        [[nodiscard]] bool tryGetValueText( GameObject& object, string_view propertyPath, string& outText ) const;
     };
 } // namespace sw::editor
 

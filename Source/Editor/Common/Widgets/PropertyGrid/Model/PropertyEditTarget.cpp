@@ -193,7 +193,7 @@ namespace sw::editor
             {
                 // 그 사이 사라진 대상(지웠거나 미리보기 창을 닫았다)은 빠진다 — 되돌릴 곳이 없다.
                 GameObject* pObject    = span._listTarget[index].findObject( span._sceneKey );
-                const bool  bValueRead = pObject != nullptr && span._listTarget[index].readValueText( *pObject, span._listPath[index], afterText );
+                const bool  bValueRead = pObject != nullptr && span._listTarget[index].tryGetValueText( *pObject, span._listPath[index], afterText );
                 if ( bValueRead == false || afterText == span._listBefore[index] )
                     continue;
                 listChanged.push_back( index );
@@ -315,7 +315,7 @@ namespace sw::editor
         return true;
     }
 
-    bool PropertyEditTarget::readValueText( GameObject& object, string_view propertyPath, string& outText ) const
+    bool PropertyEditTarget::tryGetValueText( GameObject& object, string_view propertyPath, string& outText ) const
     {
         const PropertyEditStepInternal::Slot slot = PropertyEditStepInternal::findSlot( object, *this, propertyPath );
         if ( slot._pProp == nullptr )

@@ -33,11 +33,11 @@ namespace
  */
 SW_TEST_CASE( MaterialPreviewInputsTest, ReadsStandardPropertiesOnly )
 {
-    using Util                        = MaterialPreviewInputsTestUtil;
-    const vector<MaterialProperty> list = { Util::makeProperty( "_albedo", MaterialPropertyKind::Color, "1 0 0 1" ), Util::makeProperty( "_baseColor", MaterialPropertyKind::Color, "0 1 0 1" ),
-                                            Util::makeProperty( "_emission", MaterialPropertyKind::Color, "1 1 1 1" ), Util::makeProperty( "_metalness", MaterialPropertyKind::Range, "1" ),
-                                            Util::makeProperty( "_roughness", MaterialPropertyKind::Range, "0.25" ) };
-    const MaterialPreviewInputs    inputs = MaterialPreviewInputs::readInputs( list );
+    using Util                            = MaterialPreviewInputsTestUtil;
+    const vector<MaterialProperty> list   = { Util::makeProperty( "_albedo", MaterialPropertyKind::Color, "1 0 0 1" ), Util::makeProperty( "_baseColor", MaterialPropertyKind::Color, "0 1 0 1" ),
+                                              Util::makeProperty( "_emission", MaterialPropertyKind::Color, "1 1 1 1" ), Util::makeProperty( "_metalness", MaterialPropertyKind::Range, "1" ),
+                                              Util::makeProperty( "_roughness", MaterialPropertyKind::Range, "0.25" ) };
+    const MaterialPreviewInputs    inputs = MaterialPreviewInputs::makeFromProperties( list );
     SW_EXPECT_NEAR( 0.0f, inputs._baseColor._x, 1e-6f ); // BaseColor 칸(초록)이다 — 앞의 `_albedo`(빨강)가 아니다
     SW_EXPECT_NEAR( 1.0f, inputs._baseColor._y, 1e-6f );
     SW_EXPECT_NEAR( 0.0f, inputs._emissive._x, 1e-6f ); // `_emission` 은 발광 칸이 아니다
@@ -45,7 +45,7 @@ SW_TEST_CASE( MaterialPreviewInputsTest, ReadsStandardPropertiesOnly )
     SW_EXPECT_NEAR( 0.25f, inputs._roughness, 1e-6f );
 
     // 표준 기본색 칸이 없으면 선언 형식이 색인 첫 칸이다.
-    const MaterialPreviewInputs fallback = MaterialPreviewInputs::readInputs( { Util::makeProperty( "_albedo", MaterialPropertyKind::Color, "1 0 0 1" ) } );
+    const MaterialPreviewInputs fallback = MaterialPreviewInputs::makeFromProperties( { Util::makeProperty( "_albedo", MaterialPropertyKind::Color, "1 0 0 1" ) } );
     SW_EXPECT_NEAR( 1.0f, fallback._baseColor._x, 1e-6f );
     SW_EXPECT_NEAR( 0.0f, fallback._baseColor._y, 1e-6f );
 }

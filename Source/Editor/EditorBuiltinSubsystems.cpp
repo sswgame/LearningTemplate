@@ -58,7 +58,7 @@ namespace sw::editor
         EditorSelectionSubsystem&     selection    = scope.emplaceSubsystem<EditorSelectionSubsystem>();
         EditorPanelRegistrySubsystem& panelManager = scope.emplaceSubsystem<EditorPanelRegistrySubsystem>();
         (void)scope.expose<IEditorPanelSubsystem>( panelManager ); // 패널 매니저(GUI)를 모르는 레이어가 인터페이스로 찾는다 — 새 범위라 겹치지 않는다
-        EditorWorkspaceSubsystem& workspace = scope.emplaceSubsystem<EditorWorkspaceSubsystem>( &selection, EditorUndoHistorySubsystem::readConfiguredLimit( toolDefaults ) );
+        EditorWorkspaceSubsystem& workspace = scope.emplaceSubsystem<EditorWorkspaceSubsystem>( &selection, EditorUndoHistorySubsystem::makeConfiguredLimit( toolDefaults ) );
         scope.emplaceSubsystem<EditorNotificationSubsystem>();
         scope.emplaceSubsystem<EditorCommandSubsystem>();
         // 메인 되돌리기 기록(씬 문서의 스택)과 복사 버퍼 — 인스턴스가 내려갈 때 호스트의 맡김 칸에 맡기고 새 인스턴스가 되찾는다(리로드 · 백엔드 교체).

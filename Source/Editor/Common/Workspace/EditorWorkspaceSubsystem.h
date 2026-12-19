@@ -98,7 +98,7 @@ namespace sw::editor
     class SW_EDITOR_API EditorWorkspaceSubsystem : public EditorSubsystem
     {
     public:
-        /** @brief @p undoLimit 는 씬 문서의 메인 되돌리기 스택 한도입니다(`EditorUndoHistorySubsystem::readConfiguredLimit`). */
+        /** @brief @p undoLimit 는 씬 문서의 메인 되돌리기 스택 한도입니다(`EditorUndoHistorySubsystem::makeConfiguredLimit`). */
         EditorWorkspaceSubsystem( EditorSelectionSubsystem* pEditorSelection, const UndoBufferLimit& undoLimit );
         ~EditorWorkspaceSubsystem() override = default;
 

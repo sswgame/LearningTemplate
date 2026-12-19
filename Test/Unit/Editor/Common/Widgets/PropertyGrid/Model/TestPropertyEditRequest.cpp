@@ -116,9 +116,9 @@ SW_TEST_CASE( PropertyEditRequestTest, MapEntryIsRemovedByKeyText )
 {
     using Internal = PropertyEditRequestTestInternal;
     sw::ComplexData data;
-    data._mapStat["a"] = 1;
-    data._mapStat["b"] = 2;
-    data._mapStat["c"] = 3;
+    data._mapStat["a"]        = 1;
+    data._mapStat["b"]        = 2;
+    data._mapStat["c"]        = 3;
     const sw::TypeInfo* pType = sw::ComplexData::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pProp = pType->findPropertyInHierarchy( sw::hashed_string( "_mapStat" ) );
@@ -126,7 +126,7 @@ SW_TEST_CASE( PropertyEditRequestTest, MapEntryIsRemovedByKeyText )
 
     sw::editor::PropertyEditRequest remove = Internal::makeRequest( "_mapStat", sw::editor::PropertyEditKind::RemoveMapEntry );
     SW_REQUIRE_TRUE( sw::editor::PropertyEditRequest::tryFindMapKeyText( *pProp, &data._mapStat, 1, remove._text ) ); // UI 프레임의 1 번째 = "b"
-    data._mapStat["0"] = 0;                                                                                         // 적용 전에 앞에 항목이 끼어 순번이 밀린다
+    data._mapStat["0"] = 0;                                                                                           // 적용 전에 앞에 항목이 끼어 순번이 밀린다
 
     const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
     SW_EXPECT_TRUE( remove.applyTo( sw::MutableObjectAddress{ &data }, *pType, registry ) == sw::editor::PropertyEditResult::Applied );
@@ -144,8 +144,8 @@ SW_TEST_CASE( PropertyEditRequestTest, MapValuePathIsResolvedByKeyText )
 {
     using Internal = PropertyEditRequestTestInternal;
     sw::ComplexData data;
-    data._mapStat["a"] = 1;
-    data._mapStat["b"] = 2;
+    data._mapStat["a"]        = 1;
+    data._mapStat["b"]        = 2;
     const sw::TypeInfo* pType = sw::ComplexData::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pProp = pType->findPropertyInHierarchy( sw::hashed_string( "_mapStat" ) );
@@ -225,7 +225,7 @@ SW_TEST_CASE( PropertyEditRequestTest, DragIsOneUndoStep )
 
     const sw::editor::PropertyEditTarget& target = span._listTarget[0];
     sw::string                            afterText;
-    SW_REQUIRE_TRUE( target.readValueText( *pObject, kPath, afterText ) );
+    SW_REQUIRE_TRUE( target.tryGetValueText( *pObject, kPath, afterText ) );
     SW_EXPECT_FALSE( afterText == span._listBefore[0] ); // 처음 값 → 마지막 값 한 쌍
 
     SW_REQUIRE_TRUE( target.applyTo( *pObject, kPath, span._listBefore[0] ) ); // 되돌리기

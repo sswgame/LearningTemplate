@@ -62,10 +62,10 @@ namespace sw::editor
             static void browseTo( const string& assetID ) { (void)EditorCommandSubsystem::executeOnAsset( editorcommand::kAssetBrowseTo, assetID ); }
 
             /** @brief 감시 값 `Editor.MapCheckIssueCount` — 활성 씬 표의 결과 수(거르기 전)입니다. */
-            [[nodiscard]] static bool readIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 uint32 count = 0;
-                if ( MapCheckViewModel::readActiveIssueCount( count ) == false )
+                if ( MapCheckViewModel::tryGetActiveIssueCount( count ) == false )
                     return false;
                 outValue = static_cast<float64>( count );
                 return true;
@@ -81,7 +81,7 @@ namespace sw::editor
     SW_AUTOMATION_ANY_PANEL_WATCH( editorMapCheckFixableRows, "Editor.MapCheckFixableRows", "Map Check rows with a safe fix in the last drawn frame (the Fix All count)",
                                    MapCheckPanel, &MapCheckPanel::getFixableRowCount, Simulation );
     SW_AUTOMATION_WATCH( editorMapCheckIssueCount, "Editor.MapCheckIssueCount", "Validation issues of the active scene (before the Map Check filter)",
-                         &MapCheckPanelInternal::readIssueCount, Simulation );
+                         &MapCheckPanelInternal::tryGetIssueCount, Simulation );
 
     MapCheckPanel::MapCheckPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다

@@ -71,7 +71,7 @@ namespace sw::editor
     {
     }
 
-    const vector<AbsolutePath>& ContentBrowserFolderCache::getOrScanChildFolders( const AbsolutePath& folderAbs )
+    const vector<AbsolutePath>& ContentBrowserFolderCache::acquireChildFolders( const AbsolutePath& folderAbs )
     {
         const string key = PathText::normalizePath( PathText::trimTrailingSlashes( folderAbs.str() ) ).str();
         const auto   it  = _mapChildFolder.find( key );

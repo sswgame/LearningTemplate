@@ -43,7 +43,7 @@ namespace sw::editor
 
     /**
      * @struct EditorPointerState
-     * @brief 이번 프레임의 포인터 · 수정 키 상태입니다(캔버스 · 뷰포트 도구가 읽는다). 어댑터(`EditorInputGUI::readPointer`)가 한 곳에서 채워 패널이 `ImGuiIO` 를 직접 읽지 않는다.
+     * @brief 이번 프레임의 포인터 · 수정 키 상태입니다(캔버스 · 뷰포트 도구가 읽는다). 어댑터(`EditorInputGUI::getPointerState`)가 한 곳에서 채워 패널이 `ImGuiIO` 를 직접 읽지 않는다.
      * @details 클릭 · 끌기 구분(`_arrClickedWithoutDrag` · `_arrDragging`)은 입력 맵의 `dragThreshold` 하나로 판정한다(R1 · R7).
      *          ImGui 없는 값이라 어댑터 헤더가 아니라 입력 Model 에 둔다. Game 창 ViewModel 이 떼어 낸 창의 포인터를 게임 입력으로 넘길 때 어댑터를 보지 않게 한다.
      */

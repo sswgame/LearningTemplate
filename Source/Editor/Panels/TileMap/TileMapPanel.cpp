@@ -247,7 +247,7 @@ namespace sw::editor
         const ImVec2 spawnMin( origin.x + static_cast<float32>( map._spawnX ) * cell, origin.y + static_cast<float32>( map._spawnY ) * cell );
         pDl->AddRect( spawnMin, ImVec2( spawnMin.x + cell, spawnMin.y + cell ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Marker" ) ), 0.0f, 0, 2.0f );
 
-        const int2 hoverCell = TileMapViewModel::findCellAt( EditorInputGUI::readPointer()._position._x - origin.x, EditorInputGUI::readPointer()._position._y - origin.y, cell );
+        const int2 hoverCell = TileMapViewModel::findCellAt( EditorInputGUI::getPointerState()._position._x - origin.x, EditorInputGUI::getPointerState()._position._y - origin.y, cell );
         drawBrushPreview( pDl, origin, cell, hoverCell, bHovered );
         pDl->PopClipRect();
         _hoverText = bHovered ? _document.describeCell( hoverCell._x, hoverCell._y ) : string{};
@@ -258,7 +258,7 @@ namespace sw::editor
     void TileMapPanel::updateCanvasView( const ImVec2& canvasMin, bool bHovered, bool bActive )
     {
         // 휠은 커서 아래 위치를 붙든 채 확대하고, 가운데 · 오른쪽 끌기는 이동한다(유니티 씬 뷰 2D).
-        const EditorPointerState pointer = EditorInputGUI::readPointer();
+        const EditorPointerState pointer = EditorInputGUI::getPointerState();
         if ( bHovered && pointer._wheel != 0.0f )
             _canvasView.applyWheel( pointer._wheel, float2{ pointer._position._x - canvasMin.x, pointer._position._y - canvasMin.y } );
         // 화면 이동은 끌기 문턱(입력 맵의 `dragThreshold`)을 넘은 뒤부터다 — 문턱 0 이면 오른쪽 클릭(메뉴)도 한 픽셀 끌기가 됐다(R1).
@@ -352,7 +352,7 @@ namespace sw::editor
         // 브러시 미리보기 — 커서 아래 셀, Rect · Line 도구로 끄는 중이면 그 모양(지우기면 빨강).
         const ImU32 previewColor = EditorColorUtil::toImU32( _document.isErase() ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Base", "Highlight" ) );
         int2        dragStartCell{};
-        const bool  bDragging = _document.readDragStart( dragStartCell );
+        const bool  bDragging = _document.tryGetDragStart( dragStartCell );
         if ( bDragging && _document.getTool() == PaintTool::Line )
         {
             vector<int2> listLineCell;
@@ -383,7 +383,7 @@ namespace sw::editor
     {
         TileMapToolInput input{};
         input._hoverCell   = hoverCell;
-        input._bClicked    = bHovered && EditorInputGUI::readPointer().wasPressed( EditorMouseButton::Left );
+        input._bClicked    = bHovered && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left );
         input._bButtonDown = ImGui::IsMouseDown( ImGuiMouseButton_Left );
         input._bPainting   = ImGui::IsItemActive() && input._bButtonDown;
         // 획 하나(캔버스를 누른 동안)는 상호작용 구간 하나라 되돌리기 한 단계다 — 다음 획은 새 구간이다(감사 P0-1).

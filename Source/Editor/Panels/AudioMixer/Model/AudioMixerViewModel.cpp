@@ -90,7 +90,7 @@ namespace sw::editor
         // 엔진 · 라이브러리 세대를 보고 다시 모으는 규칙은 오디오 이벤트 창과 하나다. 라이브러리 로드 순서는 정해져 있지 않으므로 사전순으로 보인다.
         if ( AudioEventEditModel::collectEventNamesIfChanged( _pEventNameEngine, _eventNameGeneration, _listEventName ) )
             VectorUtil::sort( _listEventName, HashedStringLexicalLess{} );
-        if ( _selectedEvent.isIn( _listEventName.size() ) == false )
+        if ( _selectedEvent.isActiveInRange( _listEventName.size() ) == false )
             _selectedEvent.select( 0 );
     }
 
@@ -107,7 +107,7 @@ namespace sw::editor
 
     void AudioMixerViewModel::postSelectedEvent() const
     {
-        if ( _selectedEvent.isIn( _listEventName.size() ) == false )
+        if ( _selectedEvent.isActiveInRange( _listEventName.size() ) == false )
             return;
         (void)getAudioSubsystem().getEngine().postEvent( _listEventName[static_cast<size_t>( _selectedEvent.get() )] ); // 재생 id 는 쓰지 않는다 — 끝나면 저절로 멈춘다
     }

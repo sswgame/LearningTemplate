@@ -42,7 +42,7 @@ namespace sw::editor
             }
 
             /** @brief 감시 값 Editor.NotificationCount — 지금 떠 있는 알림 수입니다. */
-            [[nodiscard]] static bool readNotificationCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetNotificationCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const bool bEditorActive = editor::isEditorShellActive();
                 if ( bEditorActive == false )
@@ -55,7 +55,7 @@ namespace sw::editor
 
     SW_DEV_COMMAND( NotifyPush, "notify.push", "notify.push <seconds> <text...>", "Show a toast notification for the given seconds (scenarios check that it goes away)",
                     &EditorNotificationSubsystemInternal::runPush );
-    SW_AUTOMATION_WATCH( editorNotificationCount, "Editor.NotificationCount", "Toast notifications on screen now", &EditorNotificationSubsystemInternal::readNotificationCount, Simulation );
+    SW_AUTOMATION_WATCH( editorNotificationCount, "Editor.NotificationCount", "Toast notifications on screen now", &EditorNotificationSubsystemInternal::tryGetNotificationCount, Simulation );
 
     void EditorNotificationSubsystem::push( const EditorNotificationDesc& desc )
     {

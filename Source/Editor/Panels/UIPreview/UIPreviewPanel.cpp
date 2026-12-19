@@ -77,7 +77,7 @@ namespace sw::editor
      *          지운 위젯은 되돌리기 항목이 쥔다. 구조 편집은 입력 흉내 · 애니메이션과 달리 문서를 바꾸는 편집이라 저장을 막지 않는다.
      *          판단(뷰포트 · 맞춤 · 점 옮기기 · 트리 줄 · 언어 목록 · 속성 텍스트 · 끼우기 · 분리하기 · 슬롯 끌기)은 `UIPreviewLogic`(ImGui 없음 — EditorTest).
      *          여는 길은 문서 기반(`EditorDocumentPanel`, UIDocument 종류)이다 — 경로 칸 · 콘텐츠 브라우저 · Quick Open · `asset.openScratch` 가 모두 워크스페이스 포커스로 열고,
-     *          미저장 편집이 있으면 바꾸기 전에 묻는다. 예전에는 포커스 확인을 모델이 따로 들고(`consumeWorkspaceFocusKey`) 다른 문서를 열면 편집을 경고만 남기고 버렸다.
+     *          미저장 편집이 있으면 바꾸기 전에 묻는다. 예전에는 포커스 확인을 모델이 따로 들고(`syncWorkspaceFocusKey`) 다른 문서를 열면 편집을 경고만 남기고 버렸다.
      *          상태 · 명령(문서 · 화면 · 보기 설정 · 고름 · 입력 흉내 · 애니메이션 · 되돌리기 · 저장)은 모델(`UIPreviewViewModel`, ImGui 없음)이 갖고, 이 패널은 ImGui 로 그리고
      *          입력을 모델 명령으로 옮기며 ImGui 텍스처 등록만 직접 든다(뷰).
      */
@@ -643,7 +643,7 @@ namespace sw::editor
             {
                 // 마우스 이동량(화면 픽셀)을 UI 단위로 옮긴다 — 이미지가 뷰포트보다 작게 그려진다.
                 WidgetLayoutSlot slot = pWidget->getLayoutSlot();
-                if ( UIPreviewLogic::applySlotDrag( slot, row._handle, UIPreviewLogic::mapImageToUI( EditorInputGUI::readPointer()._delta, drawSize, viewport ) ) )
+                if ( UIPreviewLogic::applySlotDrag( slot, row._handle, UIPreviewLogic::mapImageToUI( EditorInputGUI::getPointerState()._delta, drawSize, viewport ) ) )
                     pWidget->setLayoutSlot( slot );
             }
             if ( ImGui::IsItemDeactivated() && _bSlotDragging )
@@ -905,7 +905,7 @@ namespace sw::editor
     {
         // 에디터 포인터를 UI 단위로 옮겨 모델에 넘긴다 — 모델은 에디터 입력을 모른다. 버튼 순서는 `UIPreviewPointerInput` 의 것(왼쪽 · 오른쪽 · 가운데)이다.
         static constexpr EditorMouseButton kArrButton[UIPreviewPointerInput::kButtonCount] = { EditorMouseButton::Left, EditorMouseButton::Right, EditorMouseButton::Middle };
-        const EditorPointerState           pointer                                         = EditorInputGUI::readPointer();
+        const EditorPointerState           pointer                                         = EditorInputGUI::getPointerState();
         UIPreviewPointerInput              input{};
         input._position = UIPreviewLogic::mapImageToUI( float2{ pointer._position._x - origin._x, pointer._position._y - origin._y }, drawSize, _model.getViewport() );
         input._wheel    = pointer._wheel;
@@ -959,7 +959,7 @@ namespace sw::editor
         if ( bInteract == false && peekPaletteType( draggedType ) )
         {
             // 팔레트 항목을 이미지 위에 놓는다 — 놓은 점 아래 위젯이 받는 쪽을 정한다(패널이면 그 안, 아니면 그 뒤). 붙지 않을 자리면 놓을 자리를 열지 않는다(R11).
-            const float2        mouse    = EditorInputGUI::readPointer()._position;
+            const float2        mouse    = EditorInputGUI::getPointerState()._position;
             const float2        point    = UIPreviewLogic::mapImageToUI( float2{ mouse._x - origin._x, mouse._y - origin._y }, drawSize, viewport );
             Widget* const       pTarget  = screen.getTree().findWidgetByID( UIPreviewLogic::findWidgetAt( screen.getTree(), point ) );
             const hashed_string typeName = hashed_string( draggedType.c_str() );

@@ -75,7 +75,7 @@ namespace sw::editor
                 }
             }
 
-            [[nodiscard]] static bool readCopyCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetCopyCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const State* pState = findEditorState<State>();
                 if ( pState == nullptr )
@@ -511,7 +511,7 @@ namespace sw::editor
 
             /** @brief 감시 대상 패널(`-gv_editorWatchPanel`)의 칸 @p kField 를 읽습니다. 에디터 · 패널이 없거나 재지 않았으면 값이 없다. */
             template <PanelTimeField kField>
-            [[nodiscard]] static bool readWatchedPanel( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetWatchedPanel( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const EditorPanelRegistrySubsystem* const pPanels = getWatchPanelManager( __func__ );
                 uint64                                    drawNanos{ 0 };
@@ -529,7 +529,7 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool readPanelCreate( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetPanelCreate( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const EditorPanelRegistrySubsystem* const pPanels = getWatchPanelManager( __func__ );
                 if ( pPanels == nullptr )
@@ -538,7 +538,7 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool readPanelsDraw( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetPanelsDraw( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const EditorPanelRegistrySubsystem* const pPanels = getWatchPanelManager( __func__ );
                 if ( pPanels == nullptr || gv_editorWatchPanel.get().empty() )
@@ -550,21 +550,21 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorPanelDrawUs, "Editor.PanelDrawUs", "Microseconds the panel named by gv_editorWatchPanel took to draw last frame (gather included)",
-                         &EditorPanelTimeWatchInternal::readWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::DrawMicroseconds>, Simulation );
+                         &EditorPanelTimeWatchInternal::tryGetWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::DrawMicroseconds>, Simulation );
     SW_AUTOMATION_WATCH( editorPanelGatherUs, "Editor.PanelGatherUs", "Microseconds the panel named by gv_editorWatchPanel spent in gather last frame (0 when it does not gather through gatherViewState)",
-                         &EditorPanelTimeWatchInternal::readWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::GatherMicroseconds>, Simulation );
+                         &EditorPanelTimeWatchInternal::tryGetWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::GatherMicroseconds>, Simulation );
     SW_AUTOMATION_WATCH( editorGatherSkipCount, "Editor.GatherSkipCount", "Gathers the panel named by gv_editorWatchPanel skipped because its view model generation did not change",
-                         &EditorPanelTimeWatchInternal::readWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::SkippedGatherCount>, Simulation );
+                         &EditorPanelTimeWatchInternal::tryGetWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::SkippedGatherCount>, Simulation );
     SW_AUTOMATION_WATCH( editorPanelCreateMs, "Editor.PanelCreateMs", "Milliseconds the editor spent creating every registered panel (closed ones included) the last time it synced the panel list",
-                         &EditorPanelTimeWatchInternal::readPanelCreate, Simulation );
+                         &EditorPanelTimeWatchInternal::tryGetPanelCreate, Simulation );
     SW_AUTOMATION_WATCH( editorPanelsDrawUs, "Editor.PanelsDrawUs", "Microseconds every open editor panel took to draw last frame (measured while gv_editorWatchPanel is set)",
-                         &EditorPanelTimeWatchInternal::readPanelsDraw, Simulation );
+                         &EditorPanelTimeWatchInternal::tryGetPanelsDraw, Simulation );
 } // namespace sw::editor
 
 namespace sw::editor
 {
     SW_AUTOMATION_WATCH( editorAutosaveDocumentCopyCount, "Editor.AutosaveDocumentCopyCount", "Document autosave copies the writer finished this session",
-                         &EditorDocumentAutosaveScheduler::readCopyCount, Simulation );
+                         &EditorDocumentAutosaveScheduler::tryGetCopyCount, Simulation );
     SW_DEV_COMMAND( AutosaveDocumentsNow, "autosave.documentsNow", "autosave.documentsNow",
                     "Write autosave copies of the dirty document panels on the next frame (ignores the interval)", &EditorDocumentAutosaveScheduler::runNow );
 

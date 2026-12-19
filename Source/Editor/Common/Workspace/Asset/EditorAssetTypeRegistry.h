@@ -304,6 +304,6 @@ namespace sw::editor
         /** @brief 워크스페이스 포커스가 지정한 종류이면 그 경로를 반환하고, 아니면 빈 문자열을 반환합니다. */
         static string_view matchingFocusedPath( const EditorAssetType& kind );
         /** @brief 포커스 경로나 extraToken 이 바뀌었으면 ioLastKey 를 갱신하고 true 를 반환합니다. */
-        static bool consumeWorkspaceFocusKey( string& ioLastKey, uint64 extraToken );
+        static bool syncWorkspaceFocusKey( string& ioLastKey, uint64 extraToken );
     };
 } // namespace sw::editor

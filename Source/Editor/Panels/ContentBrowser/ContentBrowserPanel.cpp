@@ -79,10 +79,10 @@ namespace sw::editor
             static constexpr size_t kReferenceVisibleRowCount = 12;
 
             /** @brief 감시 값 `Editor.ReferenceIndexReady` — 색인은 에디터 전역(`AssetHotReloadSubsystem`)이라 패널이 닫혀 있어도 값을 낸다. 에디터 범위가 없으면 값이 없다. */
-            [[nodiscard]] static bool readReferenceIndexReady( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetReferenceIndexReady( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 bool bCurrent = false;
-                if ( ContentBrowserViewModel::readReferenceIndexCurrent( bCurrent ) == false )
+                if ( ContentBrowserViewModel::tryGetReferenceIndexCurrent( bCurrent ) == false )
                     return false;
                 outValue = bCurrent ? 1.0 : 0.0;
                 return true;
@@ -93,7 +93,7 @@ namespace sw::editor
              * @details 스캔은 수 초(Debug 는 수십 초)가 걸린다. 시계가 그동안 가면 고정 프레임의 단언과 이름 바꾸기가 스캔 전의 색인(시나리오의 `<Scratch>` 복사 전 트리)을 쓴다.
              *          언리얼 자동화가 에셋 레지스트리의 스캔이 끝나기를 기다리는 것과 같다.
              */
-            static AutomationReadiness readReferenceIndexReadiness()
+            static AutomationReadiness getReferenceIndexReadiness()
             {
                 const ContentBrowserPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<ContentBrowserPanel>();
                 if ( pPanel == nullptr )
@@ -102,7 +102,7 @@ namespace sw::editor
             }
 
             /** @brief `-gv_editorWatchAsset` 을 참조하는 텍스트 에셋 파일 수입니다. 역색인이 마지막 변경을 반영하지 않았으면(스캔 중 · 아직 없음 · 패널이 가려짐) 낡은 값 대신 값을 내지 않습니다. */
-            [[nodiscard]] static bool readReferenceCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetReferenceCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const ContentBrowserPanel* pPanel = EditorPanelWatch::findPanel<ContentBrowserPanel, false>();
                 if ( pPanel == nullptr || pPanel->isReferenceIndexCurrent() == false )
@@ -132,8 +132,8 @@ namespace sw::editor
     // 활동 수 없음: 역색인 스캔은 워커 잡 하나(`EditorAssetIndexScanInput::scan`)가 다 읽은 색인을 끝에 넘긴다 — 읽은 파일 수(`getScannedFileCount`)도 그때에야 보인다.
     SW_AUTOMATION_WALL_WATCH( editorReferenceIndexReady, "Editor.ReferenceIndexReady",
                               "1 when the editor reference index reflects the last Content/ change the editor saw (built, no scan in flight)",
-                              &ContentBrowserPanelInternal::readReferenceIndexReady, nullptr, Simulation );
-    SW_AUTOMATION_BLOCKER( contentBrowserReferenceIndex, "ContentBrowserReferenceIndex", &ContentBrowserPanelInternal::readReferenceIndexReadiness, Clock );
+                              &ContentBrowserPanelInternal::tryGetReferenceIndexReady, nullptr, Simulation );
+    SW_AUTOMATION_BLOCKER( contentBrowserReferenceIndex, "ContentBrowserReferenceIndex", &ContentBrowserPanelInternal::getReferenceIndexReadiness, Clock );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorReferenceResultCount, "Editor.ReferenceResultCount", "Rows of the last Find References or Show Dependencies query",
                                    ContentBrowserPanel, &ContentBrowserPanel::getReferenceResultCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorThumbnailCacheCount, "Editor.ThumbnailCacheCount", "Texture thumbnails the Content Browser holds as ImGui textures",
@@ -148,7 +148,7 @@ namespace sw::editor
                                    "Import outputs the Content Browser showed last frame under their source (expanded sources and search hits)", ContentBrowserPanel,
                                    &ContentBrowserPanel::getVisibleSubAssetCount, Simulation );
     SW_AUTOMATION_WATCH( editorReferenceCount, "Editor.ReferenceCount", "Text assets that name gv_editorWatchAsset (the reference index)",
-                         &ContentBrowserPanelInternal::readReferenceCount, Simulation );
+                         &ContentBrowserPanelInternal::tryGetReferenceCount, Simulation );
 
     void ContentBrowserPanel::drawAssetThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition,
                                                   const AssetEntry& entry )
@@ -767,7 +767,7 @@ namespace sw::editor
     {
         // 폴더 이동: 마우스 뒤로 · 앞으로 단추(창 위에서)와 창 액션(`Editor.Panel.content_browser` 의 Alt+Left · Backspace · Alt+Right).
         // 이름 바꾸기 · 복제 · 지우기는 `asset.*` 명령이라 입력 계층이 실행한다.
-        const EditorPointerState pointer  = EditorInputGUI::readPointer();
+        const EditorPointerState pointer  = EditorInputGUI::getPointerState();
         const bool               bHovered = ImGui::IsWindowHovered( ImGuiHoveredFlags_RootAndChildWindows );
         const bool               bBack    = ( bHovered && pointer.wasPressed( EditorMouseButton::Back ) ) || EditorInputGUI::wasActionTriggered( EditorInputAction::ContentBrowserNavigateBack );
         const bool               bForward = ( bHovered && pointer.wasPressed( EditorMouseButton::Forward ) ) || EditorInputGUI::wasActionTriggered( EditorInputAction::ContentBrowserNavigateForward );
@@ -952,7 +952,7 @@ namespace sw::editor
         const bool bDefaultOpen = depth == 0;
 
         // 하위 폴더는 처음 그릴 때 한 번만 디스크에서 읽는다. Refresh 와 파일 감시가 캐시를 비운다. 참조는 재귀 중에도 유효하다.
-        const vector<AbsolutePath>& listChild    = _model.getOrScanChildFolders( absPath );
+        const vector<AbsolutePath>& listChild    = _model.acquireChildFolders( absPath );
         const bool                  hasChildDirs = listChild.empty() == false;
 
         const EditorIDScope idScope( absPath.c_str() );

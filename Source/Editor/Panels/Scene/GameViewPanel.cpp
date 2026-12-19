@@ -59,7 +59,7 @@ namespace sw::editor
         const ImGuiViewport* pMainViewport = ImGui::GetMainViewport();
         const bool           bDetached     = ImGui::GetWindowViewport() != pMainViewport;
         // 포인터 상태는 어댑터 한 곳에서 읽는다(패널 층은 ImGui 입력 함수를 부르지 않는다 — EditorImGuiInputGuard.h).
-        _model.forwardDetachedPointer( bDetached, ImGui::IsWindowHovered( ImGuiHoveredFlags_RootAndChildWindows ), EditorInputGUI::readPointer(),
+        _model.forwardDetachedPointer( bDetached, ImGui::IsWindowHovered( ImGuiHoveredFlags_RootAndChildWindows ), EditorInputGUI::getPointerState(),
                                        float2{ pMainViewport->Pos.x, pMainViewport->Pos.y } );
         const bool            bForwardKeys = bDetached && ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows );
         vector<RawInputEvent> listEvent;
@@ -107,7 +107,7 @@ namespace sw::editor
             EditorWidgets::image( pTextureID, EditorSize::measured( imageSize ) );
             // 에디터에서는 ImGui 가 OS 커서를 쥐어 엔진이 창에 건 커서가 덮이므로, 게임 UI 가 호버한 위젯의 모양(손 · 글 상자 …)을 ImGui 커서로 낸다.
             CursorShape cursorShape{};
-            if ( ImGui::IsItemHovered() && GameViewModel::readGameCursorShape( cursorShape ) )
+            if ( ImGui::IsItemHovered() && GameViewModel::tryGetGameCursorShape( cursorShape ) )
                 ImGui::SetMouseCursor( ImGuiCursorShape::kArrImGuiCursor[cursorShape] );
         }
         else

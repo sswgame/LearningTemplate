@@ -30,7 +30,7 @@ namespace sw::editor
         };
 
         /** @brief 활성 칸의 값을 읽습니다. 자기 비트(`GameObject::isActiveSelf`)를 봅니다 — 꺼진 부모 아래의 자식은 켜져 있습니다(단일 선택의 칸과 같다). */
-        static ActiveState readActiveState( const vector<GameObject*>& listObject );
+        static ActiveState computeActiveState( const vector<GameObject*>& listObject );
         /** @brief 모든 오브젝트의 활성 비트를 @p bActive 로 바꿉니다. 바뀐 오브젝트들을 되돌리기 한 번으로 묶고, 이미 그 값인 오브젝트는 기록하지 않습니다. */
         static void applyActive( const vector<GameObject*>& listObject, bool bActive );
         /**

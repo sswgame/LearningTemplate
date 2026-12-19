@@ -281,9 +281,9 @@ namespace sw::editor
         const vector<InputMapConflict>& getConflicts() const { return _listConflict; }
 
         /** @brief 선택한 액션의 바인딩 수를 반환합니다. 선택한 액션이 없으면 false 입니다. */
-        [[nodiscard]] bool readSelectedBindingCount( uint32& outCount ) const;
+        [[nodiscard]] bool tryGetSelectedBindingCount( uint32& outCount ) const;
         /** @brief 선택한 액션의 0번 바인딩의 발화 규칙(`ActionTrigger` 번호)을 반환합니다. 선택한 액션이 없으면 false 입니다. */
-        [[nodiscard]] bool readSelectedTrigger( uint32& outTrigger ) const;
+        [[nodiscard]] bool tryGetSelectedTrigger( uint32& outTrigger ) const;
 
         // ------------------------------------------------------------------------------
         // 3) 그래프 표본

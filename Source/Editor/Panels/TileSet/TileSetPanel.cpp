@@ -467,13 +467,13 @@ namespace sw::editor
                     pDrawList->AddRect( ImVec2{ x, y }, ImVec2{ x + cellSide, y + cellSide }, accent, 0.0f, 0, frameIndex == 0 ? 2.0f : 1.0f );
                 }
             }
-            if ( bHovered && EditorInputGUI::readPointer().wasPressed( EditorMouseButton::Left ) )
+            if ( bHovered && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ) )
             {
                 const ImVec2 mouse   = ImGui::GetMousePos();
                 const int32  column  = static_cast<int32>( ( mouse.x - imageMin.x ) / cellSide );
                 const int32  row     = static_cast<int32>( ( mouse.y - imageMin.y ) / cellSide );
                 const bool   bInGrid = 0 <= column && column < content._columnCount && 0 <= row && row < content._rowCount;
-                const bool   bAppend = EditorInputGUI::readPointer().hasModifier( ModifierKey::Shift );
+                const bool   bAppend = EditorInputGUI::getPointerState().hasModifier( ModifierKey::Shift );
                 if ( bInGrid )
                     (void)_model.pickCell( row * content._columnCount + column, bAppend ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             }

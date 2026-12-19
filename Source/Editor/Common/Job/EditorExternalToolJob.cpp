@@ -66,11 +66,11 @@ namespace sw::editor
                                         const StopToken& cancelToken )
     {
         EditorExternalToolInput input;
-        if ( readInput( pState, generation, input ) == false )
+        if ( tryGetInput( pState, generation, input ) == false )
             return;
 
         // 이 잡은 태스크 관리자가 아니라 자기 스레드에서 돈다 — 종료 신호를 읽으면 도구를 끝내고 돌아간다(소멸자의 `cancelAndWait` 와 같은 `terminate`).
-        const StopToken stopToken = readStopSignal( pState );
+        const StopToken stopToken = getStopSignal( pState );
         if ( stopToken.isStopRequested() || cancelToken.isStopRequested() )
             return;
         EditorExternalToolResult result;

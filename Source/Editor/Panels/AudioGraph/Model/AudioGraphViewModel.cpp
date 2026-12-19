@@ -242,7 +242,7 @@ namespace sw::editor
 
     AudioGraphNodeDef* AudioGraphViewModel::editSelectedNode()
     {
-        return _selectedNode.isIn( _editGraph._listNode.size() ) ? &_editGraph._listNode[static_cast<size_t>( _selectedNode.get() )] : nullptr;
+        return _selectedNode.isActiveInRange( _editGraph._listNode.size() ) ? &_editGraph._listNode[static_cast<size_t>( _selectedNode.get() )] : nullptr;
     }
 
     void AudioGraphViewModel::setSelectedAsOutput()

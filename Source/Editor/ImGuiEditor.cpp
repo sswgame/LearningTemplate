@@ -808,7 +808,7 @@ namespace sw::editor
         // 확장 모듈은 에디터가 뜬 뒤에도 로드되고 언로드된다. 등록 세대가 바뀌었으면 인스턴스를 맞추고, 같으면 비교 한 번으로 끝난다.
         EditorBuiltinSubsystems::syncExtensionRegistrations();
         // 토큰 파일이 바뀌었으면(핫 리로드) 프레임을 열기 전에 다시 읽어 이번 프레임부터 새 스타일로 그린다.
-        if ( _editorScope->get<EditorThemeSubsystem>().consumeTokensChanged() )
+        if ( _editorScope->get<EditorThemeSubsystem>().takeTokensChanged() )
             EditorThemeUtil::reloadThemes();
         // 기동 뒤에 올라온 확장 모듈의 환경설정 섹션은 기본값이다. 새 섹션이 없으면 목록을 한 번 훑고 끝난다.
         if ( EditorPreferencesStore::hasNewSections() )

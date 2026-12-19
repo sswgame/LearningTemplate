@@ -188,7 +188,7 @@ namespace sw::editor
         /** @brief 다음 그리기에서 Timeline 탭을 고르게 합니다. */
         void requestTimelineTab() { _bSelectTimelineTab = SW_TRUE; }
         /** @brief Timeline 탭을 골라야 하면 true 를 한 번 반환합니다. */
-        bool consumeTimelineTabRequest();
+        bool takeTimelineTabRequest();
 #endif
 
         // ------------------------------------------------------------------------------

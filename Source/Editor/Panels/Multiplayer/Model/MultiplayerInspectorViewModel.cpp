@@ -66,7 +66,7 @@ namespace sw::editor
             }
 
             /** @brief 감시 값 `Editor.NetPlayInspectorObjects` — 검사기가 마지막으로 읽은 하이어라키의 오브젝트 수입니다. */
-            [[nodiscard]] static bool readObjectCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetObjectCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 outValue = static_cast<float64>( getInspector().getObjectRows().size() );
                 return true;
@@ -106,7 +106,7 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorNetPlayInspectorObjects, "Editor.NetPlayInspectorObjects",
                          "Objects the multiplayer Inspector tab last read from the server hierarchy (scene.tree over the debug channel)",
-                         &MultiplayerInspectorViewModelInternal::readObjectCount, Simulation );
+                         &MultiplayerInspectorViewModelInternal::tryGetObjectCount, Simulation );
     SW_DEV_COMMAND( NetPlayInspect, "netplay.inspect", "netplay.inspect [<command line...>]",
                     "Attach the multiplayer Inspector to the session's dedicated server and read its hierarchy, or send that line over the debug channel",
                     &MultiplayerInspectorViewModelInternal::runInspect );

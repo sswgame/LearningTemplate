@@ -351,7 +351,7 @@ namespace sw::editor
     void DataTableViewModel::setLocalizationProjects( vector<string> listProject )
     {
         _listLocalizationProject = std::move( listProject );
-        if ( _selectedProjectIndex.isIn( _listLocalizationProject.size() ) == false )
+        if ( _selectedProjectIndex.isActiveInRange( _listLocalizationProject.size() ) == false )
             _selectedProjectIndex.select( 0 );
     }
 

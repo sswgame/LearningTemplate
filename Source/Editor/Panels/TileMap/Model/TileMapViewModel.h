@@ -140,7 +140,7 @@ namespace sw::editor
         /** @brief 도구를 바꿉니다. 끌던 획은 버립니다 — 남겨 두면 돌아왔을 때 옛 칸에서 이어 칠하거나 미리보기가 남습니다. */
         void setTool( PaintTool tool );
         /** @brief Rect · Line 도구로 누른 채 끌고 있으면 그 시작 셀을 채우고 true 입니다. */
-        bool readDragStart( int2& outCell ) const;
+        bool tryGetDragStart( int2& outCell ) const;
         /** @brief 지금 획의 번호입니다. 캔버스를 누를 때마다 늘어납니다 — 패널이 되돌리기 묶음 키로 써서 획 하나가 기록 하나가 됩니다. */
         uint32 getStrokeSerial() const { return _strokeSerial; }
 

@@ -55,14 +55,14 @@ SW_TEST_CASE( ListSelectionTest, FollowsListChanges )
     using sw::SelectionMode;
     sw::editor::ListSelection selection;
     selection.select( 3 );
-    selection.onErased( 1 );
+    selection.onItemRemoved( 1 );
     SW_EXPECT_EQUAL( 2, selection.get() );
-    selection.onErased( 2 );
+    selection.onItemRemoved( 2 );
     SW_EXPECT_FALSE( selection.isSet() );
 
     selection.select( 1 );
     selection.select( 4, SelectionMode::Add );
-    selection.onErased( 4 );
+    selection.onItemRemoved( 4 );
     SW_EXPECT_EQUAL( 1, selection.get() );
     SW_EXPECT_EQUAL( 1u, selection.getCount() );
 
@@ -74,15 +74,15 @@ SW_TEST_CASE( ListSelectionTest, FollowsListChanges )
 
     sw::vector<int> list{ 10, 20, 30 };
     selection.select( 2 );
-    SW_EXPECT_TRUE( selection.eraseFrom( list ) );
+    SW_EXPECT_TRUE( selection.removeActiveFrom( list ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, list.size() );
     SW_EXPECT_EQUAL( 1, selection.get() );
     selection.select( 0 );
-    SW_EXPECT_TRUE( selection.eraseFrom( list ) );
+    SW_EXPECT_TRUE( selection.removeActiveFrom( list ) );
     SW_EXPECT_EQUAL( 20, list[0] );
     SW_EXPECT_EQUAL( 0, selection.get() );
     selection.select( 5 );
-    SW_EXPECT_FALSE( selection.eraseFrom( list ) );
+    SW_EXPECT_FALSE( selection.removeActiveFrom( list ) );
 }
 
 SW_TEST_FILE_END()

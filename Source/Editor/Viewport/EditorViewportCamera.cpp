@@ -28,7 +28,7 @@ namespace sw::editor
 {
     void EditorViewportCamera::processFlyInput( float32 deltaTime, float32& inoutCameraSpeed )
     {
-        const EditorPointerState pointer = EditorInputGUI::readPointer();
+        const EditorPointerState pointer = EditorInputGUI::getPointerState();
 
         // 회전 (마우스 델타)
         _rotation._y += pointer._delta._x * 0.2f;
@@ -76,7 +76,7 @@ namespace sw::editor
 
     void EditorViewportCamera::processOrbitInput()
     {
-        const EditorPointerState pointer = EditorInputGUI::readPointer();
+        const EditorPointerState pointer = EditorInputGUI::getPointerState();
 
         // Alt + LMB: 궤도 회전
         if ( pointer.isDown( EditorMouseButton::Left ) )

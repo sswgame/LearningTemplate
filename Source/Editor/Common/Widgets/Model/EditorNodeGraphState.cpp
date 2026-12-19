@@ -26,7 +26,7 @@ namespace sw::editor
         state._text                                         = std::move( text );
     }
 
-    bool EditorNodeGraph::readClipboard( string_view kind, string& outText )
+    bool EditorNodeGraph::tryGetClipboard( string_view kind, string& outText )
     {
         const EditorNodeGraphStateInternal::ClipboardState& state = getEditorState<EditorNodeGraphStateInternal::ClipboardState>();
         if ( state._text.empty() || string_view{ state._kind } != kind )

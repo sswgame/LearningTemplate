@@ -56,7 +56,7 @@ namespace sw::editor
         /** @brief 범위 기준 번호입니다. 없으면 `kNone` 입니다. */
         [[nodiscard]] int32 getAnchor() const { return _anchor; }
         /** @brief 지금 항목이 길이 @p count 인 목록 안이면 true 입니다. */
-        [[nodiscard]] bool isIn( size_t count ) const { return 0 <= _active && static_cast<size_t>( _active ) < count; }
+        [[nodiscard]] bool isActiveInRange( size_t count ) const { return 0 <= _active && static_cast<size_t>( _active ) < count; }
         /** @brief @p index 를 골랐으면 true 입니다. */
         [[nodiscard]] bool isSelected( int32 index ) const;
         /** @brief 고른 번호 수입니다. */
@@ -69,15 +69,15 @@ namespace sw::editor
         /** @brief 목록이 길이 @p count 로 줄었습니다. 밖의 번호를 빼고 구간 · 지금 항목은 끝 항목으로 당깁니다. 비면 선택도 빕니다. */
         void clamp( size_t count );
         /** @brief 목록에서 @p index 항목을 지웠습니다. 그 번호는 선택에서 빠지고 뒤 번호는 하나씩 당깁니다. */
-        void onErased( int32 index );
+        void onItemRemoved( int32 index );
         /**
          * @brief 지금 항목을 @p list 에서 지우고 같은 번호(끝이었으면 하나 앞)를 고릅니다. 지금 항목이 범위 밖이면 false 입니다.
          * @details 목록 패널의 삭제 버튼 동작이다(유니티 ReorderableList 의 "-" 와 같이 다음 항목으로 고름이 옮겨 간다).
          */
         template <typename T>
-        [[nodiscard]] bool eraseFrom( vector<T>& list )
+        [[nodiscard]] bool removeActiveFrom( vector<T>& list )
         {
-            if ( isIn( list.size() ) == false )
+            if ( isActiveInRange( list.size() ) == false )
                 return false;
             const int32 erased = _active;
             VectorUtil::removeAt( list, erased );
@@ -95,7 +95,7 @@ namespace sw::editor
         [[nodiscard]] int32 getRangeLast() const { return _anchor < _active ? _active : _anchor; }
 
     private:
-        /// 구간 밖에서 고른 번호(오름차순, 겹치지 않음). `sw::set` 이 아닌 까닭: 항목을 지우면 뒤 번호를 제자리에서 하나씩 당기고(`onErased`) 구간과 겹친 수를 반복자 뺄셈으로 세는데, 집합은 키를 못 고치고 반복자가 양방향이다.
+        /// 구간 밖에서 고른 번호(오름차순, 겹치지 않음). `sw::set` 이 아닌 까닭: 항목을 지우면 뒤 번호를 제자리에서 하나씩 당기고(`onItemRemoved`) 구간과 겹친 수를 반복자 뺄셈으로 세는데, 집합은 키를 못 고치고 반복자가 양방향이다.
         vector<int32>          _listIndex;
         int32                  _anchor;       ///< 범위 기준 번호
         int32                  _active;       ///< 지금 항목

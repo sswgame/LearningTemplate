@@ -243,7 +243,7 @@ namespace sw::editor
          */
         static bool wasItemResetRequested();
         /** @brief 이번 프레임의 포인터 · 수정 키 상태입니다. */
-        static EditorPointerState readPointer();
+        static EditorPointerState getPointerState();
         /** @brief 지금 누른 수정 키(`ModifierKey` 비트)입니다. */
         static uint8 getModifierMask();
         /**

@@ -11,7 +11,7 @@
 
 namespace sw::editor
 {
-    InspectorMultiSelection::ActiveState InspectorMultiSelection::readActiveState( const vector<GameObject*>& listObject )
+    InspectorMultiSelection::ActiveState InspectorMultiSelection::computeActiveState( const vector<GameObject*>& listObject )
     {
         ActiveState state{};
         if ( listObject.empty() )
