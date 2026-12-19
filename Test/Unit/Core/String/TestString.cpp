@@ -9,6 +9,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/Name/HashedStringPoolStorage.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -79,7 +80,7 @@ SW_TEST_CASE( StringTest, ClearedInternTableIsRebuiltNotLeftEmpty )
 {
     const uint32 predefinedCount = static_cast<uint32>( sw::PredefinedNameType::Count );
 
-    sw::hashed_string::AllocationInfo info;
+    sw::HashedStringPoolStorage info;
     SW_EXPECT_EQUAL( predefinedCount, info._entryCount.load() );
     SW_REQUIRE_TRUE( info._arrChunk[0].load() != nullptr );
 

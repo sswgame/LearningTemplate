@@ -12,8 +12,8 @@
     </Expand>
   </Type>
 
-  <!-- sw::basic_hashed_string -->
-  <Type Name="sw::basic_hashed_string&lt;*,*&gt;">
+  <!-- sw::hashed_string -->
+  <Type Name="sw::hashed_string">
     <DisplayString Condition="_comparisonIndex == 0">"" (None)</DisplayString>
     <DisplayString>Name = {_comparisonIndex}, Spelling = {_displayIndex}</DisplayString>
     <Expand>

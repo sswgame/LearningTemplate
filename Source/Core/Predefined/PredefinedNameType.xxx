@@ -4,11 +4,11 @@
  * @details include 하기 전에 REGISTER_NAME( name ) 을 정의하십시오.
  *
  *          줄 순서(0부터)가 곧 그 이름의 intern 인덱스이고 `PredefinedNameType` 열거자 값입니다. 이 목록은 빈 intern 테이블에
- *          줄 순서대로 적재되고, basic_hashed_string 은 `PredefinedNameType` 을 인덱스로 그대로 캐스팅합니다(getPredefinedType 은 그 반대입니다).
+ *          줄 순서대로 적재되고, hashed_string 은 `PredefinedNameType` 을 인덱스로 그대로 캐스팅합니다(getPredefinedType 은 그 반대입니다).
  *          번호를 따로 적지 않아 줄 순서와 어긋날 수 없다.
  *
  *          **대소문자만 다른 이름을 짓지 마십시오.** intern 테이블의 비교와 해시는 대소문자를 무시하므로 `TagID` 와
- *          `TAGID` 는 한 항목으로 합쳐지고, 그 뒤 줄의 인덱스가 모두 한 칸씩 밀립니다. AllocationInfo 생성자의 개수 확인이
+ *          `TAGID` 는 한 항목으로 합쳐지고, 그 뒤 줄의 인덱스가 모두 한 칸씩 밀립니다. HashedStringPoolStorage::initializeStorage 의 개수 확인이
  *          이를 잡습니다.
  *
  *          새 이름은 **끝에 덧붙이십시오.** 중간에 끼워 넣거나 순서를 바꾸면 그 뒤 번호가 모두 바뀌어, 이 번호를 실은 바이트(`StringPool`)를 옛 판과 다르게 읽습니다.

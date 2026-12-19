@@ -23,8 +23,7 @@
 namespace sw
 {
     // Hasher::add 가 받는 칸 형식. 정의(String/Name)는 이 층 위라 앞선 선언만 둔다.
-    template <typename T, typename N>
-    class basic_hashed_string;
+    class hashed_string;
 
     /** @enum HashAlgorithm @brief `Hash::compute` 의 알고리즘입니다. 기본은 FNV1a64 이고, 나머지는 형식이 요구할 때만 고른다. */
     enum class HashAlgorithm : uint8
@@ -393,8 +392,8 @@ namespace sw
          * @brief 이름 하나를 `add( name.view(), TextCase::IgnoreCase )` 로 접습니다. 글에서 이름으로 바뀌는 암시 변환은 받지 않는다.
          * @details 이름은 대소문자를 무시해 같다(2026-11-29 규칙). 이름 찾기용 해시(`hashed_string::getHash`, 32 비트)는 섞지 않는다.
          */
-        template <typename T, typename N>
-        Hasher& add( const basic_hashed_string<T, N>& name )
+        template <typename TName, std::enable_if_t<std::is_same_v<TName, hashed_string>, int> = 0>
+        Hasher& add( const TName& name ) // 템플릿인 까닭: 몸통이 hashed_string 의 완전한 정의를 쓰는데 정의는 이 층 위다(부르는 곳에서 펼친다)
         {
             return add( name.view(), TextCase::IgnoreCase );
         }

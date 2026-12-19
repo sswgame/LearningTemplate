@@ -3,29 +3,313 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/FatalFormat.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Memory/MemoryBlock.h"
+#include "Core/String/Name/HashedStringPoolStorage.h"
 
 namespace sw
 {
     namespace
     {
-        hashed_string::AllocationInfo* s_pInstance = nullptr;
+        HashedStringPoolStorage* s_pInstance = nullptr;
+
+        /** @brief 전역 intern 표입니다. 풀이 서기 전이면 멈춥니다. */
+        HashedStringPoolStorage& getPoolStorage() noexcept
+        {
+            // 이름 풀은 이름 풀 서브시스템이 세운다(`initialize` → `shutdown` 이 표를 비운다) — 그 앞에 만든 이름은 풀이 없다. 정적 초기화 중의 이름
+            // (클래스 · 이름공간 범위 hashed_string 상수)이 그 모양이다: 모듈을 나중에 올리는 개발 빌드에서는 숨고, 한 실행 파일로 정적 링크한 배포본(Client)
+            // 에서만 main 전에 널을 짚어 메시지 없이 죽었다. 모든 구성에서 까닭을 말하고 멈춘다 — 상수는 주인 객체의 멤버나 `constexpr` 글로 둔다.
+            if ( s_pInstance == nullptr )
+                reportFatalError( "hashed_string was built before the name pool started (a class- or namespace-scope hashed_string constant runs at static init) - keep the text as constexpr and build the name in the owner" );
+            return *s_pInstance;
+        }
     } // namespace
 
-    template <>
-    hashed_string::AllocationInfo& hashed_string::getAllocationInfo() noexcept
+    // ------------------------------------------------------------------------------
+    // HashedStringPoolStorage
+    // ------------------------------------------------------------------------------
+    HashedStringPoolStorage::HashedStringPoolStorage()
     {
-        // 이름 풀은 이름 풀 서브시스템이 세운다(`initialize` → `shutdown` 이 표를 비운다) — 그 앞에 만든 이름은 풀이 없다. 정적 초기화 중의 이름
-        // (클래스 · 이름공간 범위 hashed_string 상수)이 그 모양이다: 모듈을 나중에 올리는 개발 빌드에서는 숨고, 한 실행 파일로 정적 링크한 배포본(Client)
-        // 에서만 main 전에 널을 짚어 메시지 없이 죽었다. 모든 구성에서 까닭을 말하고 멈춘다 — 상수는 주인 객체의 멤버나 `constexpr` 글로 둔다.
-        if ( s_pInstance == nullptr )
-            reportFatalError( "hashed_string was built before the name pool started (a class- or namespace-scope hashed_string constant runs at static init) - keep the text as constexpr and build the name in the owner" );
-        return *s_pInstance;
+        initializeStorage();
     }
 
-    template <>
+    void HashedStringPoolStorage::initializeStorage()
+    {
+        const ScopedMemoryTag poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
+
+        // 0번 청크를 미리 할당해 미리 정의된 이름을 적재한다.
+        constexpr size_t chunkSize   = sizeof( Entry ) * hashed_string::kChunkSize;
+        Entry*           pFirstChunk = static_cast<Entry*>( Memory::allocate( chunkSize ) );
+        Memory::set( pFirstChunk, 0, chunkSize );
+        _arrChunk[0].store( pFirstChunk, std::memory_order_release );
+
+        createPredefinedNameTypes();
+
+        // 두 이름이 대소문자만 다르면 둘째는 첫째의 표시 엔트리가 되어(같음은 대소문자를 무시한다) 비교 인덱스가 열거값과
+        // 어긋난다. 번호가 줄 순서와 맞는지는 static_assert 가 확인하지만, 합쳐진 것은 여기서만 보인다.
+        SW_ASSERT( _entryCount.load( std::memory_order_relaxed ) == static_cast<uint32>( PredefinedNameType::Count ) );
+    }
+
+    void HashedStringPoolStorage::clear() noexcept
+    {
+        for ( uint32 shardIndex = 0; shardIndex < hashed_string::kNumShards; ++shardIndex )
+        {
+            _arrShard[shardIndex]._mutex.lock();
+            // `clear()` 는 버킷과 밀집 배열을 남긴다. 빈 맵을 대입해야 종료 뒤 남는 블록이 없다. `= {}` 는 쓰지 않는다(STL 구성에서 initializer_list 대입이 선택되어 버킷이 남는다).
+            _arrShard[shardIndex]._mapKeyToIndex      = Shard::NameIndexMap{};
+            _arrShard[shardIndex]._mapExactKeyToIndex = Shard::SpellingIndexMap{};
+        }
+
+        {
+            ScopedLock<mutex> globalLock{ _globalAppendMutex };
+
+            for ( uint32 chunkIndex = 0; chunkIndex < hashed_string::kMaxChunks; ++chunkIndex )
+            {
+                Entry* pChunk = _arrChunk[chunkIndex].exchange( nullptr, std::memory_order_acq_rel );
+                if ( pChunk != nullptr )
+                    Memory::free( pChunk );
+            }
+
+            // 블록은 목록이 소유한다. 빈 목록을 대입하면 블록과 목록 저장소가 함께 풀린다.
+            _listArenaBlock     = vector<MemoryBlock>{};
+            _pCurrentArenaBlock = nullptr;
+            _arenaOffset        = 0;
+
+            _listLargeAllocation = vector<MemoryBlock>{};
+
+            _entryCount.store( 0, std::memory_order_release );
+            _numberedNameCount.store( 0, std::memory_order_release );
+        }
+        for ( HashedStringPool::DeclaredNameTable& table : _arrDeclaredNameTable )
+        {
+            UniqueLock<shared_mutex> tableLock{ table._mutex };
+            table._mapEntry = unordered_map<uint64, HashedStringPool::DeclaredNameEntry>{};
+        }
+        for ( uint32 shardIndex = hashed_string::kNumShards; shardIndex > 0; --shardIndex )
+        {
+            _arrShard[shardIndex - 1]._mutex.unlock();
+        }
+    }
+
+    const utf8* HashedStringPoolStorage::allocateString( const utf8* pStr, const uint32 length )
+    {
+        const size_t requiredChars = static_cast<size_t>( length ) + 1;
+        const size_t requiredBytes = requiredChars * sizeof( utf8 );
+
+        // 64KB 를 넘는 큰 문자열은 따로 할당한다.
+        if ( requiredBytes > hashed_string::kArenaBlockSize )
+        {
+            MemoryBlock largeBlock   = MemoryBlock::allocate( requiredBytes );
+            utf8*       pLargeBuffer = largeBlock.getAs<utf8>();
+            std::char_traits<utf8>::copy( pLargeBuffer, pStr, length );
+            pLargeBuffer[length] = static_cast<utf8>( 0 );
+            _listLargeAllocation.push_back( std::move( largeBlock ) );
+            return pLargeBuffer;
+        }
+
+        // 현재 블록의 공간이 모자라면 새 64KB 블록을 할당한다.
+        if ( _pCurrentArenaBlock == nullptr || ( _arenaOffset + requiredChars ) * sizeof( utf8 ) > hashed_string::kArenaBlockSize )
+        {
+            MemoryBlock arenaBlock = MemoryBlock::allocate( hashed_string::kArenaBlockSize );
+            _pCurrentArenaBlock    = arenaBlock.getAs<utf8>();
+            _listArenaBlock.push_back( std::move( arenaBlock ) );
+            _arenaOffset = 0;
+        }
+
+        utf8* pDestination = _pCurrentArenaBlock + _arenaOffset;
+        std::char_traits<utf8>::copy( pDestination, pStr, length );
+        pDestination[length] = static_cast<utf8>( 0 );
+        _arenaOffset += requiredChars;
+        return pDestination;
+    }
+
+    const HashedStringPoolStorage::Entry* HashedStringPoolStorage::findEntry( const uint32 entryIndex ) const noexcept
+    {
+        const uint32 chunkIndex = entryIndex >> hashed_string::kChunkShift;
+        const uint32 offset     = entryIndex & hashed_string::kChunkMask;
+        if ( chunkIndex >= hashed_string::kMaxChunks )
+            return nullptr;
+        const Entry* pChunk = _arrChunk[chunkIndex].load( std::memory_order_acquire );
+        return ( pChunk != nullptr ) ? &pChunk[offset] : nullptr;
+    }
+
+    void HashedStringPoolStorage::createPredefinedNameTypes()
+    {
+#define REGISTER_NAME( name ) hashed_string predefined_##name{ *this, #name };
+#include "Core/Predefined/PredefinedNameType.xxx"
+#undef REGISTER_NAME
+
+        // 빈 이름(0번)의 글은 빈 글이다. 맵 키는 "None" 철자로 남아 읽기가 "None" 을 빈 이름으로 되돌리고, `c_str()` · `view()` 는
+        // 분기 없이 빈 글을 낸다("None" 표시는 `toString` 이 맡는다).
+        static constexpr utf8 kEmptyText[1] = {};
+        Entry&                noneEntry     = _arrChunk[0].load( std::memory_order_relaxed )[static_cast<uint32>( PredefinedNameType::NameType_None )];
+        noneEntry._pStr                     = kEmptyText;
+        noneEntry._stringLength             = 0;
+    }
+
+    // ------------------------------------------------------------------------------
+    // hashed_string
+    // ------------------------------------------------------------------------------
+    hashed_string::size_type hashed_string::size() const noexcept
+    {
+        const HashedStringPoolStorage::Entry* pEntry = getPoolStorage().findEntry( _displayIndex );
+        return ( pEntry != nullptr ) ? pEntry->_stringLength : 0;
+    }
+
+    const hashed_string::value_type* hashed_string::c_str() const noexcept
+    {
+        const HashedStringPoolStorage::Entry* pEntry = getPoolStorage().findEntry( _displayIndex );
+        return ( pEntry != nullptr ) ? pEntry->_pStr : nullptr;
+    }
+
+    std::basic_string_view<hashed_string::value_type> hashed_string::view() const noexcept
+    {
+        // `c_str()` · `size()` 를 따로 부르면 엔트리를 두 번 찾는다.
+        const HashedStringPoolStorage::Entry* pEntry = getPoolStorage().findEntry( _displayIndex );
+        return ( pEntry != nullptr ) ? std::basic_string_view<value_type>{ pEntry->_pStr, pEntry->_stringLength } : std::basic_string_view<value_type>{};
+    }
+
+    hashed_string::hash_type hashed_string::getHash() const noexcept
+    {
+        const HashedStringPoolStorage::Entry* pEntry = getPoolStorage().findEntry( _displayIndex );
+        return ( pEntry != nullptr ) ? pEntry->_hash : 0;
+    }
+
+    uint32 hashed_string::getInternedCount() noexcept
+    {
+        return getPoolStorage()._entryCount.load( std::memory_order_acquire );
+    }
+
+    hashed_string hashed_string::findInterned( std::basic_string_view<value_type> text ) noexcept
+    {
+        hashed_string result;
+        if ( text.empty() )
+            return result;
+
+        HashedStringPoolStorage&                 storage    = getPoolStorage();
+        const hash_type                          hash       = computeHash( text );
+        const uint32                             shardIndex = ( hash ^ ( hash >> 16 ) ) % kNumShards;
+        HashedStringPoolStorage::Shard&          shard      = storage._arrShard[shardIndex];
+        const HashedStringPoolStorage::StringKey lookupKey{ hash, text.data(), static_cast<size_type>( text.size() ) };
+
+        ScopedSharedLock<shared_mutex> readLock{ shard._mutex };
+        // 그 철자가 있으면 그것을, 없고 이름만 있으면 이름의 첫 철자를 반환한다(철자를 새로 넣지 않고 찾기만 한다).
+        const auto exactIter = shard._mapExactKeyToIndex.find( lookupKey );
+        if ( exactIter != shard._mapExactKeyToIndex.end() )
+        {
+            const HashedStringPoolStorage::Entry* pEntry = storage.findEntry( exactIter->second );
+            result._comparisonIndex                      = ( pEntry != nullptr ) ? pEntry->_comparisonIndex : exactIter->second;
+            result._displayIndex                         = exactIter->second;
+            return result;
+        }
+        const auto iter = shard._mapKeyToIndex.find( lookupKey );
+        if ( iter != shard._mapKeyToIndex.end() )
+        {
+            result._comparisonIndex = iter->second;
+            result._displayIndex    = iter->second;
+        }
+        return result;
+    }
+
+    hashed_string::InternedIndex hashed_string::helper( const value_type* str, const size_type length ) noexcept
+    {
+        if ( str == nullptr || length == 0 )
+            return {};
+        return helper( str, length, computeHash( { str, length } ) );
+    }
+
+    hashed_string::InternedIndex hashed_string::helper( const value_type* str, const size_type length, const hash_type hash ) noexcept
+    {
+        return helper_internal( getPoolStorage(), str, length, hash );
+    }
+
+    /**
+     * @brief 32개 샤드의 공유 락으로 빠르게 조회하고, 새 철자만 아레나에 적재해 청크에 등록합니다.
+     * @details 철자 테이블에 있으면 그 철자의 엔트리와 그것이 속한 이름의 비교 엔트리를 반환한다. 없으면 엔트리를 하나 더한다.
+     *          이름이 처음이면 그 엔트리가 비교 엔트리도 된다. 이름은 있고 철자만 새로우면 표시 엔트리만 더해 기존 비교 엔트리를 가리킨다
+     *          (FName 에서 DisplayIndex 가 다른 철자를, ComparisonIndex 가 같은 이름을 가리키는 것과 같다).
+     *          미리 정의된 이름을 적재하는 동안에는 @p storage 가 아직 전역 풀이 아니라서 엔트리를 @p storage 에서 찾는다.
+     */
+    hashed_string::InternedIndex hashed_string::helper_internal( HashedStringPoolStorage& storage, const value_type* str, size_type length, const hash_type hash ) noexcept
+    {
+        if ( str == nullptr || length == 0 )
+            return {};
+
+        const uint32                             shardIndex = ( hash ^ ( hash >> 16 ) ) % kNumShards;
+        HashedStringPoolStorage::Shard&          shard      = storage._arrShard[shardIndex];
+        const HashedStringPoolStorage::StringKey lookupKey{ hash, str, length };
+        const auto                               makeFound = [&storage]( const uint32 displayIndex )
+        {
+            const HashedStringPoolStorage::Entry* pEntry = storage.findEntry( displayIndex );
+            return InternedIndex{ ( pEntry != nullptr ) ? pEntry->_comparisonIndex : displayIndex, displayIndex };
+        };
+
+        // 1단계: 샤드 공유 락으로 빠르게 조회한다(이미 등록된 철자는 대부분 여기서 끝난다).
+        {
+            ScopedSharedLock<shared_mutex> readLock{ shard._mutex };
+            const auto                     iter = shard._mapExactKeyToIndex.find( lookupKey );
+            if ( iter != shard._mapExactKeyToIndex.end() )
+                return makeFound( iter->second );
+        }
+
+        // 2단계: 새 철자를 등록한다. 샤드 배타 락과 전역 할당 락을 잡는다.
+        UniqueLock<shared_mutex> writeLock{ shard._mutex };
+        const ScopedMemoryTag    poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
+
+        // 다시 확인한다(double-check).
+        const auto exactIter = shard._mapExactKeyToIndex.find( lookupKey );
+        if ( exactIter != shard._mapExactKeyToIndex.end() )
+            return makeFound( exactIter->second );
+
+        // 같은 이름(대소문자 무시)이 이미 있으면 이 철자는 그 이름의 표시 엔트리다.
+        const auto   nameIter       = shard._mapKeyToIndex.find( lookupKey );
+        const bool   bKnownName     = nameIter != shard._mapKeyToIndex.end();
+        const uint32 knownNameIndex = bKnownName ? nameIter->second : 0;
+        // "none" · "NONE" 도 빈 이름이다. 표시 엔트리를 더하면 그 철자가 `view()` 로 새어 경로 자리에 간다.
+        if ( bKnownName && knownNameIndex == static_cast<uint32>( PredefinedNameType::NameType_None ) )
+            return {};
+
+        ScopedLock<mutex> allocLock{ storage._globalAppendMutex };
+
+        const uint32 newIndex = storage._entryCount.load( std::memory_order_relaxed );
+        if ( newIndex >= kMaxChunks * kChunkSize )
+        {
+            // 멈춘다 — None 을 돌려주면 그 뒤 모든 새 이름이 서로 같아져 조용히 틀린다(감사 C-17, 언리얼 FName 도 넘치면 치명 오류)
+            reportFatalError( "hashed_string pool capacity (%# entries) exceeded - every new name would collapse to None", kMaxChunks * kChunkSize );
+        }
+
+        const uint32 chunkIndex = newIndex >> kChunkShift;
+        const uint32 offset     = newIndex & kChunkMask;
+
+        HashedStringPoolStorage::Entry* pChunk = storage._arrChunk[chunkIndex].load( std::memory_order_relaxed );
+        if ( pChunk == nullptr )
+        {
+            constexpr size_t chunkSize = sizeof( HashedStringPoolStorage::Entry ) * kChunkSize;
+            pChunk                     = static_cast<HashedStringPoolStorage::Entry*>( Memory::allocate( chunkSize ) );
+            Memory::set( pChunk, 0, chunkSize );
+            storage._arrChunk[chunkIndex].store( pChunk, std::memory_order_release );
+        }
+
+        const value_type* internedString = storage.allocateString( str, length );
+        const uint32      nameIndex      = bKnownName ? knownNameIndex : newIndex;
+        pChunk[offset]._pStr             = internedString;
+        pChunk[offset]._stringLength     = length;
+        pChunk[offset]._hash             = hash;
+        pChunk[offset]._comparisonIndex  = nameIndex;
+
+        storage._entryCount.store( newIndex + 1, std::memory_order_release );
+
+        const HashedStringPoolStorage::StringKey internedKey{ hash, internedString, length };
+        shard._mapExactKeyToIndex.emplace( internedKey, newIndex );
+        if ( bKnownName == false )
+            shard._mapKeyToIndex.emplace( internedKey, newIndex );
+
+        return InternedIndex{ nameIndex, newIndex };
+    }
+
     bool hashed_string::matchesWrittenName( std::basic_string_view<utf8> written, std::basic_string_view<utf8> canonical )
     {
         if ( isSameNameText( written, canonical ) == false )
@@ -37,7 +321,6 @@ namespace sw
         return true;
     }
 
-    template <>
     bool hashed_string::findCaseVariantPair( std::basic_string_view<utf8>* pName, size_t count, std::basic_string_view<utf8>& outFirst, std::basic_string_view<utf8>& outSecond )
     {
         // 대소문자를 무시한 사전순, 같으면 철자순으로 늘어놓으면 같은 이름끼리 붙고 그 안에서 철자가 바뀌는 자리가 대소문자만 다른 짝이다.
@@ -65,8 +348,8 @@ namespace sw
         // 테이블의 수명은 `initialize` · `shutdown`(이름 풀 서브시스템)이 정하고 프로세스 종료의 정적 소멸에 맡기지 않는다. 함수 지역 static 객체로 두면
         // `exit()` 중 정적 소멸이 그것을 먼저 지우고, 뒤이어 도는 엔진 정리(`shutdown`)가 지워진 테이블을 읽는다. 그래서 정적 저장소에 한 번 세우고 소멸자는 부르지
         // 않는다(블록은 `shutdown` 의 `clear` 가 모두 돌려준다).
-        alignas( hashed_string::AllocationInfo ) static uint8 s_arrStorage[sizeof( hashed_string::AllocationInfo )];
-        static hashed_string::AllocationInfo&                 s_instance = *sw_placement_new( s_arrStorage ) hashed_string::AllocationInfo();
+        alignas( HashedStringPoolStorage ) static uint8 s_arrStorage[sizeof( HashedStringPoolStorage )];
+        static HashedStringPoolStorage&                 s_instance = *sw_placement_new( s_arrStorage ) HashedStringPoolStorage();
 
         // 함수 지역 static 은 한 번만 생성된다. shutdown 이 `clear()` 로 0번 청크와 미리 정의된 이름까지 돌려주므로, 두 번째
         // initialize 에서는 생성자가 돌지 않아 빈 테이블을 가리키게 된다. 그러면 `hashed_string( NameType_float3 )` 의
