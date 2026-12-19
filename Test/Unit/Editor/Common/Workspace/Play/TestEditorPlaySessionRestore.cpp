@@ -251,4 +251,28 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, MultiSelectionSurvivesRestore )
     SW_EXPECT_TRUE( listSelected[1] == pSecond );
 }
 
+/** @brief [EditorPlaySessionRestoreTest] 명령 켜짐 검사의 "살아 있는 선택이 있나"(`hasLiveSelectedObject`)는 파괴된 오브젝트의 핸들을 세지 않는다 — 세면 지운 오브젝트에 복제 · 삭제 메뉴가 켜진다 */
+SW_TEST_CASE( EditorPlaySessionRestoreTest, LiveSelectionIgnoresDestroyedObjects )
+{
+    SubsystemCollection scope;
+    SceneSubsystem      sceneManager;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
+    const ScopedEditorScope scopedEditor( scope );
+    GameObject* const       pCrate = EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager );
+    SW_REQUIRE_NOT_NULL( pCrate );
+    GameObjectManager* const pObjects = sceneManager.findActiveObjectManager();
+    EditorSelectionSubsystem selection;
+    EditorWorkspaceSubsystem workspace{ &selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
+    SW_EXPECT_FALSE( selection.hasLiveSelectedObject() );
+    workspace.selectGameObjects( { pCrate } );
+    SW_EXPECT_TRUE( selection.hasLiveSelectedObject() );
+
+    pObjects->destroyGameObject( pCrate );
+    pObjects->processDeferredDestruction();
+    vector<GameObject*> listSelected;
+    selection.getSelectedObjects( listSelected );
+    SW_EXPECT_TRUE( listSelected.empty() );
+    SW_EXPECT_FALSE( selection.hasLiveSelectedObject() );
+}
+
 SW_TEST_FILE_END()

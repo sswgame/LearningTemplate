@@ -68,4 +68,17 @@ SW_TEST_CASE( BugReportViewModelTest, EmptyRootHasNoRows )
     SW_EXPECT_TRUE( state._listRow.empty() );
 }
 
+/** @brief [BugReportViewModelTest] 다시 읽으라고 하면 모으기 세대가 올라 패널이 건너뛰지 않고, 그 전에는 같다 */
+SW_TEST_CASE( BugReportViewModelTest, RefreshRaisesGatherGeneration )
+{
+    BugReportViewModel model{ sw::test::makeScratchPath( "BugReportGeneration" ) };
+    BugReportViewState state;
+    model.gather( state );
+    const uint64 gathered = model.getGatherGeneration();
+    model.gather( state );
+    SW_EXPECT_EQUAL( gathered, model.getGatherGeneration() );
+    model.refresh();
+    SW_EXPECT_TRUE( model.getGatherGeneration() != gathered );
+}
+
 SW_TEST_FILE_END()

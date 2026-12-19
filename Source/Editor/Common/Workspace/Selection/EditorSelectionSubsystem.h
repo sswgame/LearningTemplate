@@ -75,6 +75,8 @@ namespace sw::editor
         const vector<GameObjectHandle>& getSelectedHandles() const { return _selectedObject.getList(); }
         /** @brief 아직 살아 있는 선택 오브젝트를 선택한 순서로 @p outListObject 에 채웁니다(먼저 비웁니다). */
         void getSelectedObjects( vector<GameObject*>& outListObject ) const;
+        /** @brief 아직 살아 있는 선택 오브젝트가 하나라도 있으면 true 입니다. 명령 켜짐 검사가 프레임마다 부르므로 목록을 만들지 않는다(`getSelectedObjectCount` 는 사라진 핸들도 센다). */
+        bool hasLiveSelectedObject() const;
         /** @brief 아직 살아 있는 선택 오브젝트의 id 를 선택한 순서로 @p outListID 에 채웁니다(먼저 비웁니다). 프레임을 넘어 드는 쪽(창 상태 · 메뉴)은 포인터 대신 이것을 듭니다. */
         void   getSelectedObjectIDs( vector<uint64>& outListID ) const;
         size_t getSelectedObjectCount() const { return _selectedObject.size(); }

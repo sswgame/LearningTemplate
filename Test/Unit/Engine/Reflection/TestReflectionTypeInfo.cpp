@@ -2175,6 +2175,45 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ClassAndEnumWithTheSameNameAreAClash )
     SW_EXPECT_TRUE( registry.findWireTypeNameByHash( sw::hashed_string::computeHash( "KindClashTwin" ) ) == sw::hashed_string( "KindClashTwin" ) ); // 먼저 든 클래스를 지킨다
 }
 
+/**
+ * @brief [ReflectionTypeRegistryTest] 모듈 하나를 내리면 해시 표에서 그 모듈의 이름만 빠지고, 해시가 같아 거절된 이름을 내려도 남은 모듈의 주인 이름은 그대로다
+ * @details 내리기는 해시 표를 다시 짓지 않고 내려가는 이름만 뺀다(모듈 하나 내리기가 전체 타입 수에 비례했다). 빼기가 이름까지 맞춰 보지 않으면
+ *          거절된 쌍둥이(`kHashTwinB`)를 내릴 때 남은 모듈의 `kHashTwinA` 가 같이 빠진다.
+ */
+SW_TEST_CASE( ReflectionTypeRegistryTest, UnregisteringAModuleErasesOnlyItsWireNames )
+{
+    const sw::test::ScopedTestModule keepModule( "TestWireIndexKeep" );
+    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeInfo                     kept;
+    kept._name               = sw::hashed_string( "WireIndexKept" );
+    kept._fullyQualifiedName = sw::hashed_string( "swtest::WireIndexKept" );
+    kept._moduleName         = sw::hashed_string( "TestWireIndexKeep" );
+    registry.registerClass( kept );
+    sw::TypeInfo twinOwner        = kept;
+    twinOwner._name               = sw::hashed_string{};
+    twinOwner._fullyQualifiedName = sw::hashed_string( kHashTwinA );
+    registry.registerClass( twinOwner );
+    {
+        const sw::test::ScopedTestModule dropModule( "TestWireIndexDrop" );
+        sw::TypeInfo                     dropped = kept;
+        dropped._name                            = sw::hashed_string( "WireIndexDropped" );
+        dropped._fullyQualifiedName              = sw::hashed_string( "swtest::WireIndexDropped" );
+        dropped._moduleName                      = sw::hashed_string( "TestWireIndexDrop" );
+        registry.registerClass( dropped );
+        sw::TypeInfo rejectedTwin        = dropped;
+        rejectedTwin._name               = sw::hashed_string{};
+        rejectedTwin._fullyQualifiedName = sw::hashed_string( kHashTwinB );
+        SW_EXPECT_LOG( "Reflection.TypeNameHashClash" );
+        registry.registerClass( rejectedTwin );
+        SW_REQUIRE_FALSE( registry.findWireTypeNameByHash( sw::hashed_string::computeHash( "swtest::WireIndexDropped" ) ).empty() );
+    }
+    SW_EXPECT_TRUE( registry.findWireTypeNameByHash( sw::hashed_string::computeHash( "swtest::WireIndexDropped" ) ).empty() );
+    SW_EXPECT_TRUE( registry.findWireTypeNameByHash( sw::hashed_string::computeHash( "WireIndexDropped" ) ).empty() );
+    SW_EXPECT_FALSE( registry.findWireTypeNameByHash( sw::hashed_string::computeHash( "swtest::WireIndexKept" ) ).empty() );
+    SW_EXPECT_FALSE( registry.findWireTypeNameByHash( sw::hashed_string::computeHash( "WireIndexKept" ) ).empty() );
+    SW_EXPECT_TRUE( registry.findWireTypeNameByHash( sw::hashed_string::computeHash( kHashTwinA ) ) == sw::hashed_string( kHashTwinA ) );
+}
+
 namespace
 {
     /** @brief 이름 @p pFqn 의 빈 클래스를 시험 모듈 @p pModuleName 으로 올립니다. */

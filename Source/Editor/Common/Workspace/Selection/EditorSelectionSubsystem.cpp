@@ -100,6 +100,16 @@ namespace sw::editor
         }
     }
 
+    bool EditorSelectionSubsystem::hasLiveSelectedObject() const
+    {
+        for ( const GameObjectHandle handle : _selectedObject )
+        {
+            if ( findObject( handle ) != nullptr )
+                return true;
+        }
+        return false;
+    }
+
     void EditorSelectionSubsystem::getSelectedObjectIDs( vector<uint64>& outListID ) const
     {
         outListID.clear();

@@ -15,6 +15,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
+#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -88,6 +89,7 @@ namespace sw::editor
 
     void EditorPlayCommands::update()
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.playLayout" );
         const bool                       bEditorActive = editor::isEditorShellActive();
         EditorPlayLayoutSubsystem* const pLayout       = editor::findSubsystem<EditorPlayLayoutSubsystem>(); // 이 파일의 SW_EDITOR_SUBSYSTEM 이 컨텍스트와 함께 만든다
         if ( bEditorActive == false || pLayout == nullptr )

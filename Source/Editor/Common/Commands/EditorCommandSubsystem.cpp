@@ -155,8 +155,13 @@ namespace sw::editor
 
     bool EditorCommandSubsystem::isEnabled( const EditorCommandDesc& desc, const EditorCommandTarget& target )
     {
-        // 씬을 바꾸는 커맨드는 편집 허용 답을 먼저 묻는다 — 플레이 중 · 편집을 막는 작업(베이크) 중이면 꺼진다.
-        if ( EditorCommandSubsystem::isBlockedByEditLock( desc._edit ) && EditorPlaySessionSubsystem::allowsSceneEdits() == false )
+        return isEnabledWithSceneEdits( desc, target, EditorPlaySessionSubsystem::allowsSceneEdits() );
+    }
+
+    bool EditorCommandSubsystem::isEnabledWithSceneEdits( const EditorCommandDesc& desc, const EditorCommandTarget& target, bool bSceneEditsAllowed )
+    {
+        // 씬을 바꾸는 커맨드는 편집 허용 답을 먼저 본다 — 플레이 중 · 편집을 막는 작업(베이크) 중이면 꺼진다.
+        if ( EditorCommandSubsystem::isBlockedByEditLock( desc._edit ) && bSceneEditsAllowed == false )
             return false;
         if ( desc._enabledPredicate.isBound() == false )
             return true;
@@ -165,11 +170,12 @@ namespace sw::editor
 
     void EditorCommandSubsystem::publishEnabledState()
     {
-        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.commandEnabledState" ); // 확장 모듈의 판정 함수가 무거워도 여기서 보인다
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.commandEnabledState" );                     // 확장 모듈의 판정 함수가 무거워도 여기서 보인다
+        const bool bSceneEditsAllowed = EditorPlaySessionSubsystem::allowsSceneEdits(); // 판정 함수는 세션을 바꾸지 않는다 — 묶음 안에서 답이 같다
         _listEnabledSnapshot.resize( _listCommand.size() );
         for ( size_t index = 0; index < _listCommand.size(); ++index )
         {
-            _listEnabledSnapshot[index] = isEnabled( _listCommand[index], EditorCommandTarget::none() ) ? uint8{ 1 } : uint8{ 0 };
+            _listEnabledSnapshot[index] = isEnabledWithSceneEdits( _listCommand[index], EditorCommandTarget::none(), bSceneEditsAllowed ) ? uint8{ 1 } : uint8{ 0 };
         }
         _snapshotRevision = _commandRevision;
     }

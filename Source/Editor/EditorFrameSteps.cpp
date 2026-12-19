@@ -4,7 +4,6 @@
 
 #include "Editor/Common/Backend/Model/FileDialog.h"
 #include "Editor/Common/Commands/Play/EditorScreenshotCommands.h"
-#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/GUI/EditorMenuBar.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
@@ -31,7 +30,7 @@
 #include <imgui.h>
 
 // 셸이 아는 UI 프레임 단계입니다. 순서 값과 그 뜻은 `EditorFrameStepOrder`(EditorFrameStepRegistration.h)에 있습니다.
-// 단계마다 계측 구간(`GT.Editor.step.*`)을 두어, 셸의 `GT.Editor.frameSteps` 시간이 어느 단계에 쓰였는지 나눠 봅니다.
+// 단계마다의 계측 구간(`GT.Editor.step.<id>`)은 도는 쪽(`ImGuiEditorInternal::runSteps`)이 연다.
 namespace sw::editor
 {
     namespace
@@ -128,7 +127,6 @@ namespace sw::editor
             /** @brief 1) 파일 대화상자 결과, 단축키, 메뉴가 미룬 패널 열기 요청, 씬 세션(세대 동기화 · 미저장 확인)을 처리합니다. */
             static void runCommands()
             {
-                SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.commands" );
                 // 대화상자는 별도 스레드가 띄우고 결과만 큐에 담는다 — 여기(메인 스레드)서 넘긴다.
                 FileDialog::pollResults();
                 editor::getSubsystem<EditorInputActionSubsystem>().processFrame( editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
@@ -139,7 +137,6 @@ namespace sw::editor
             /** @brief 2) 버전 관리 상태를 갱신합니다(UI 쪽 표시 상태). */
             static void runSourceControl()
             {
-                SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.sourceControl" );
                 editor::getSubsystem<EditorSourceControlSubsystem>().update();
             }
 
@@ -149,14 +146,12 @@ namespace sw::editor
              */
             static void runAssetReload( const EditorPlaySessionWriteKey& /*key*/ )
             {
-                SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.assetReload" );
                 editor::getSubsystem<AssetHotReloadSubsystem>().update();
             }
 
             /** @brief 3) 열린 패널, 팝업, 알림을 그립니다. */
             static void runPanels()
             {
-                SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.panels" );
                 editor::getSubsystem<EditorPanelRegistrySubsystem>().drawOpenPanels();
                 // 패널이 처음 나타나며 가져간 포커스보다 나중에 실행해야 한다
                 editor::getSubsystem<EditorDockLayout>().updateDefaultTabSelection(); // 필수 - 아래 패널 관리자와 같은 컨텍스트 서브시스템이다
@@ -170,14 +165,12 @@ namespace sw::editor
             /** @brief 5) 창 제목에 게임, 씬, 미저장, 플레이 상태를 반영합니다. 여기서는 평소 제목만 정하고(`MainWindowSubsystem::setBaseTitle`), 창에 거는 것은 엔진이 프레임 끝에 한다. */
             static void runWindowTitle()
             {
-                SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.windowTitle" );
                 editor::getSubsystem<EditorWindowTitleSubsystem>().update(); // 필수 - 이 파일의 SW_EDITOR_SUBSYSTEM 이 범위와 함께 만든다
             }
 
             /** @brief 6) 끝난 스크린샷 요청의 토스트를 띄웁니다. */
             static void runScreenshot()
             {
-                SW_EDITOR_PROFILE_SCOPE( "GT.Editor.step.screenshot" );
                 EditorScreenshotCommands::update();
             }
         };

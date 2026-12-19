@@ -42,8 +42,10 @@ namespace sw::editor
 
         /** @brief 창이 그릴 값을 채웁니다. 줄을 다시 읽어야 하면(처음 · 모은 뒤 · `refresh`) 루트 아래 폴더를 다시 읽습니다. */
         void gather( BugReportViewState& outState );
+        /** @brief 줄을 다시 읽으라고 할 때마다 오르는 번호입니다. 패널은 안 바뀐 프레임에 줄 목록을 복사하지 않는다(`EditorPanel::gatherViewState`). */
+        uint64 getGatherGeneration() const { return _requestedGeneration; }
         /** @brief 다음 `gather` 가 줄을 다시 읽게 합니다(Refresh 단추). */
-        void refresh() { _bRowsDirty = SW_TRUE; }
+        void refresh() { ++_requestedGeneration; }
         /**
          * @brief 메모 @p note 를 붙여 지금 상태를 BugReport 폴더에 모으고 결과를 알림으로 알립니다(Collect Now 단추).
          * @return 폴더와 info.txt 를 썼으면 true 입니다(View 가 메모 칸을 비운다 — info.txt 에 남았다).
@@ -61,6 +63,7 @@ namespace sw::editor
     private:
         AbsolutePath         _rootFolder; ///< 폴더들의 루트
         vector<BugReportRow> _listRow;
-        uint8                _bRowsDirty : 1;
+        uint64               _requestedGeneration; ///< 다시 읽으라고 한 번호(처음 · 모은 뒤 · `refresh`)
+        uint64               _readGeneration;      ///< `_listRow` 를 읽은 때의 `_requestedGeneration`
     };
 } // namespace sw::editor

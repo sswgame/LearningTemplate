@@ -10,11 +10,14 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 #include "Dev/Tools/ModuleReload/HotReload/DeferredLibraryUnloadQueue.h"
 #include "Dev/Tools/ModuleReload/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/ModuleReload/HotReload/ModuleDependencyOrder.h"
+#include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 #include "Dev/Tools/ModuleReload/HotReload/ModuleShadowCopy.h"
 
+#include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Config/GameSelection.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -119,6 +122,34 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyNames )
     SW_EXPECT_TRUE( FileUtil::collectFiles( folder, "", listLeft, ScanDepth::Recursive ) );
     SW_EXPECT_TRUE( listLeft.empty() );
     SW_EXPECT_EQUAL( 0u, ModuleShadowCopy::removeCopies( folder.join( "Missing" ) ) );
+}
+
+/**
+ * @brief [ModuleHotReloadLogicTest] 종료의 마지막 한 번 훑기가 남은 사본(Windows 의 복사본 폴더와 심볼 · 리눅스의 파일)과 사본 폴더를 모두 지우고, 종료를 두 번 불러도 안전하다
+ * @details 모듈마다 지우던 것을 끝 한 번으로 모은 고침은 끝 상태가 같아 이 테스트로 가를 수 없다. 그 회귀 신호는 로그 `ModuleHotReloadManager.ShutdownPhases` 의 단계 시간이다.
+ */
+SW_TEST_CASE( ModuleHotReloadLogicTest, ShutdownSweepRemovesEveryCopyAndRepeatsSafely )
+{
+    FileChangeWatcher      fileWatch;
+    ModuleHotReloadManager manager( fileWatch, ModuleOpenMode::Direct );
+
+    // 이 프로세스의 사본 폴더다. 번호가 커서 이 프로세스의 매니저가 쓰는 사본과 겹치지 않는다 — 폴더 전체가 아니라 심은 것만 본다.
+    const AbsolutePath copyFolder        = ModuleShadowCopy::getCopyFolder();
+    const AbsolutePath windowsCopyFolder = copyFolder.join( ModuleShadowCopy::makeCopyName( "ShutdownProbe", 9001 ) );
+    const AbsolutePath windowsCopy       = windowsCopyFolder.join( "ShutdownProbe.g9001.dll" );
+    const AbsolutePath linuxCopy         = copyFolder.join( ModuleShadowCopy::makeCopyName( "ShutdownProbe", 9002 ) ).appendSuffix( ".so" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( windowsCopyFolder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( windowsCopy, "copy" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( ModuleShadowCopy::getDebugSymbolPath( windowsCopy ), "symbols" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( linuxCopy, "copy" ).has_value() );
+
+    manager.shutdown();
+    SW_EXPECT_FALSE( FileUtil::exists( windowsCopy ) );
+    SW_EXPECT_FALSE( FileUtil::exists( ModuleShadowCopy::getDebugSymbolPath( windowsCopy ) ) );
+    SW_EXPECT_FALSE( FileUtil::isFolder( windowsCopyFolder ) );
+    SW_EXPECT_FALSE( FileUtil::exists( linuxCopy ) );
+
+    manager.shutdown(); // 소멸자가 한 번 더 부른다 — 빈 매니저의 두 번째 종료도 안전하다
 }
 
 namespace

@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -29,6 +30,17 @@ namespace sw::editor
             ProfileScopeID emptyID{};
             emptyID._slot = FrameProfilerSubsystem::kInvalidSlot;
             return emptyID;
+        }
+        /**
+         * @brief 실행 중에 정해지는 이름(@p pPrefix 뒤에 @p pName)의 구간을 등록합니다 — 등록 줄을 도는 쪽(프레임 단계)이 줄마다 한 번 받아 든다(`FrameProfilerSubsystem::registerEngineNamedScope` 의 에디터 짝).
+         * @details 디스패치하는 쪽이 구간을 열어 새 단계도 계측에서 빠지지 않는다. 프로파일러 서비스가 없으면 빈 슬롯입니다.
+         */
+        static ProfileScopeID registerNamedScope( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line )
+        {
+            StringBuilder<constant::buffer::kMax128> scopeName; // 등록 이름이 곧 찾는 키라 자르지 않는다
+            scopeName.append( pPrefix );
+            scopeName.append( pName );
+            return registerScope( scopeName.c_str(), pFunction, pFile, line );
         }
     };
 } // namespace sw::editor
