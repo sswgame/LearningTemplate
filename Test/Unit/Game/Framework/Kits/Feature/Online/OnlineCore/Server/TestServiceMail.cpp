@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Serialization/ByteOrderCodec.h"
+
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/LedgerAuditReport.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
@@ -88,6 +90,39 @@ SW_TEST_CASE( ServiceMailTest, RewardMailIsSentOnce )
     SW_EXPECT_EQUAL( size_t( 1 ), listNotification.size() );
     SW_REQUIRE_TRUE( sw::ServiceMail::claimNotifications( database, 10, listNotification ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listNotification.empty() );
+}
+
+/**
+ * @brief [ServiceMailTest] 우편을 읽어 고쳐 쓰면(읽음 · 수령 처리) 새 빌드가 더한 모르는 칸이 그대로 남는다
+ * @details 결함: decodeRecord 가 _message · _state 만 옮기고 encodeRecord 가 빈 칸으로 새 레코드를 지어, 순차 배포 중 옛 빌드가 고쳐 쓰면 새 칸이 지워졌다.
+ */
+SW_TEST_CASE( ServiceMailTest, RewriteKeepsUnknownProperties )
+{
+    sw::MemoryServiceDatabase    database;
+    sw::ServiceMailStoreRecord   newer;
+    const sw::ServiceMailMessage reward = makeReward( "reward.quest2.22", 5 );
+    newer._message                      = reward;
+    sw::vector<uint8> fieldBytes;
+    sw::ByteOrderCodec::appendUint32( fieldBytes, 7u );
+    newer._unknownProperties._listField.push_back( sw::SchemaOrphanValue::makeBinary( {}, sw::hashed_string( "_newerField" ).getHash(), 0, fieldBytes.data(),
+                                                                                       static_cast<uint32>( fieldBytes.size() ), sw::kCurrentBinaryWireVersion ) );
+    sw::ServiceTransaction write;
+    write.put( sw::ServiceMail::getMailTable(), "mail/1", newer, sw::ServiceRecord::kAbsentVersion );
+    SW_REQUIRE_TRUE( database.commit( write ) == sw::ServiceStoreResult::Ok );
+
+    sw::ServiceRecord raw;
+    SW_REQUIRE_TRUE( database.readRecord( sw::ServiceMail::getMailTable(), "mail/1", raw ) == sw::ServiceStoreResult::Ok );
+    sw::ServiceMailRecord record;
+    SW_REQUIRE_TRUE( sw::ServiceMail::decodeRecord( raw, record ) );
+    record._state = sw::ServiceMailState::Read;
+    sw::ServiceTransaction rewrite;
+    rewrite.put( sw::ServiceMail::getMailTable(), "mail/1", sw::ServiceMail::encodeRecord( record ), raw._version );
+    SW_REQUIRE_TRUE( database.commit( rewrite ) == sw::ServiceStoreResult::Ok );
+
+    sw::ServiceMailStoreRecord rewritten;
+    SW_REQUIRE_TRUE( sw::ServiceMail::getMailTable().read( database, "mail/1", rewritten ) == sw::ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( rewritten._state == sw::ServiceMailState::Read );
+    SW_EXPECT_EQUAL( size_t( 1 ), rewritten._unknownProperties._listField.size() );
 }
 
 /**

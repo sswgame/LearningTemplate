@@ -289,8 +289,9 @@ namespace sw
     ServiceMailStoreRecord ServiceMail::encodeRecord( const ServiceMailRecord& record )
     {
         ServiceMailStoreRecord stored;
-        stored._message = record._message;
-        stored._state   = record._state;
+        stored._message           = record._message;
+        stored._state             = record._state;
+        stored._unknownProperties = record._unknownProperties;
         return stored;
     }
 
@@ -304,8 +305,9 @@ namespace sw
                               message._instigatorKind != LedgerInstigatorKind::Count && message._fundingHolder.isValid();
         if ( bStateOk == false )
             return false; // 누구도 가질 수 없는 값 · 규칙 밖 보유자다
-        outRecord._message = std::move( stored._message );
-        outRecord._state   = stored._state;
+        outRecord._message           = std::move( stored._message );
+        outRecord._state             = stored._state;
+        outRecord._unknownProperties = std::move( stored._unknownProperties );
         return true;
     }
 } // namespace sw

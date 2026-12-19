@@ -122,10 +122,11 @@ namespace sw
     /** @brief 저장된 우편 하나입니다. */
     struct ServiceMailRecord
     {
-        ServiceMailMessage _message{};
-        string             _mailKey{};
-        uint64             _version{ 0 };
-        ServiceMailState   _state{ ServiceMailState::Unread };
+        ServiceMailMessage         _message{};
+        string                     _mailKey{};
+        ServiceRecordUnknownFields _unknownProperties{}; ///< 저장 레코드의 모르는 칸 — 고쳐 쓸 때 그대로 돌려 새 빌드가 더한 칸을 지우지 않는다(`ServiceRecordUtil`)
+        uint64                     _version{ 0 };
+        ServiceMailState           _state{ ServiceMailState::Unread };
     };
 } // namespace sw
 
