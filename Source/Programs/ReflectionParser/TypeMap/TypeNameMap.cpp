@@ -9,19 +9,6 @@
 
 namespace sw
 {
-    TypeNameMap::TypeNameMap()
-        : _mapAliasToCanonical{}
-        , _listStripPrefix{}
-        , _mapTraits{}
-    {
-    }
-
-    void TypeNameMap::clear()
-    {
-        _mapAliasToCanonical.clear();
-        _mapTraits.clear();
-    }
-
     void TypeNameMap::registerTraits( const string& canonical, const BuiltinTypeTraits& traits )
     {
         _mapTraits.insert_or_assign( canonical, traits );
@@ -31,12 +18,6 @@ namespace sw
     {
         const auto it = _mapTraits.find( canonical );
         return it != _mapTraits.end() ? &it->second : nullptr;
-    }
-
-    bool TypeNameMap::isPacked( const string& canonical ) const
-    {
-        const BuiltinTypeTraits* pTraits = findTraits( canonical );
-        return pTraits != nullptr && pTraits->_bPacked == SW_TRUE;
     }
 
     void TypeNameMap::addKey( const string& key, const string& canonical )
@@ -96,9 +77,8 @@ namespace sw
         string_view key = stripDecorations( clangSpelling );
         if ( _mapAliasToCanonical.find( string( key ) ) != _mapAliasToCanonical.end() )
             return true;
-        constexpr string_view kSwPrefix = "sw::";
-        if ( StringUtil::startsWith( key, kSwPrefix ) )
-            key = key.substr( kSwPrefix.size() );
+        if ( StringUtil::startsWith( key, TypeSpelling::kEngineScopePrefix ) )
+            key = key.substr( TypeSpelling::kEngineScopePrefix.size() );
         return _mapAliasToCanonical.find( string( key ) ) != _mapAliasToCanonical.end();
     }
 
@@ -146,10 +126,9 @@ namespace sw
 
         // 4) sw:: 로 시작하면 엔진 타입이다. libclang 16 미만(리눅스 CI)은 한정 없이 적은 타입도 FQN(`sw::editor::Foo`)으로 내보내고,
         //    16 이상은 적힌 그대로(`Foo`)다. 런타임은 FQN 과 짧은 이름만 찾으므로 하위 네임스페이스가 남으면(`editor::Foo`) 잎 이름으로 맞춘다.
-        constexpr string_view kSwPrefix = "sw::";
-        if ( StringUtil::startsWith( result, kSwPrefix ) )
+        if ( StringUtil::startsWith( result, TypeSpelling::kEngineScopePrefix ) )
         {
-            result                = result.substr( kSwPrefix.size() );
+            result                = result.substr( TypeSpelling::kEngineScopePrefix.size() );
             const auto itStripped = _mapAliasToCanonical.find( result );
             if ( itStripped != _mapAliasToCanonical.end() )
                 result = itStripped->second;
@@ -170,4 +149,41 @@ namespace sw
         return result;
     }
 
+    void ContainerTypeMap::registerRule( const ContainerTypeRule& rule )
+    {
+        _listRule.push_back( rule );
+    }
+
+    const ContainerTypeRule* ContainerTypeMap::findByMatch( const string_view match ) const
+    {
+        for ( const ContainerTypeRule& rule : _listRule )
+        {
+            if ( string_view{ rule._match } == match )
+                return &rule;
+        }
+        return nullptr;
+    }
+
+    const ContainerTypeRule* ContainerTypeMap::findByWrapperStem( const string_view wrapperStem ) const
+    {
+        for ( const ContainerTypeRule& rule : _listRule )
+        {
+            if ( string_view{ rule._type } == wrapperStem )
+                return &rule;
+        }
+        return nullptr;
+    }
+
+    const ContainerTypeRule* ContainerTypeMap::match( const string_view clangTypeSpelling, const TypeNameMap& typeNameMap ) const
+    {
+        // 바깥 템플릿 이름(`sw::unordered_map<K, V>` → "unordered_map")이 규칙과 같아야 맞는다. 표기 어디에든 규칙 이름이 들어 있으면 맞다고 보면
+        // `TextureAsset` · `Offset2D` 에 set, `Bitmap` 에 map, `Playlist` 에 list 가 들어 있어 그 프로퍼티가 `SetWrapper` · `MapWrapper` 로 나가
+        // 생성 파일 안에서 빌드가 깨진다(컨테이너 원소 타입도 같다).
+        const string_view spelling = typeNameMap.stripDecorations( clangTypeSpelling );
+        const size_t      open     = spelling.find( '<' );
+        if ( open == string_view::npos )
+            return nullptr;
+        const string_view templateName = TypeSpelling::scopeLeaf( spelling.substr( 0, open ) );
+        return templateName.empty() ? nullptr : findByMatch( templateName );
+    }
 } // namespace sw

@@ -1,6 +1,6 @@
 /**
  * @file ParserConfig.h
- * @brief parser_config.defaults.json(+ 로컬 parser_config.json)에서 읽은 설정입니다.
+ * @brief parser_config.defaults.json(+ 로컬 parser_config.json)에서 읽은 설정과 명령줄 인자(`ParserParams`)입니다.
  * @details clang 인자 · 코드젠 표식 · 튜닝이 여기 있습니다(타입의 모듈은 CMake 가 `--module` 로 넘긴다). 시스템 헤더 자리는 설정에 없다(`appendResourceDir`). 파서 실행 한 번에 한 번 읽어
  *          `ParserSession::_config` 로 내려 보냅니다(프로세스 전역으로 두지 않습니다).
  *          CLI 플래그(`cli`)도 여기 둔다 — cmake/Modules/Build/ReflectionCodeGen.cmake 와 맞춘다. 설정 JSON 키는 읽는 곳(ParserConfig.cpp)에 있다.
@@ -22,7 +22,6 @@ namespace sw
         /** @brief 서브시스템 기반 형식입니다. 그 파생은 생성자를 반사하지 않는다 — 컬렉션이 만들고, 생성자 인자(빌린 참조)는 반사 값이 아니다. */
         vector<string> _listSubsystemBaseType;
         vector<string> _listTypeStripPrefix;
-        /** @brief 이름 · 경로 칸의 타입(소스에 적은 글에서 const · mutable · std:: · sw:: 를 뗀 것)입니다. 이 칸의 C++ 문자열 기본값은 Required 이거나 DefaultName 이어야 한다. */
         /** @brief 이름 · 경로 칸 기본값과 멤버의 상태 선언을 묻지 않는 헤더 경로 조각입니다(단위 테스트 형식은 기본값 · 선언 없는 값 자체를 시험한다). */
         vector<string> _listCheckSkipPath;
         /**
@@ -94,4 +93,47 @@ namespace sw
         inline constexpr const utf8* kDump            = "--dump";
         inline constexpr const utf8* kHelp            = "--help";
     } // namespace cli
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief ReflectionParser 의 명령줄 인자입니다. 플래그 하나는 ParserParams.cpp 의 표 한 줄입니다.
+     * @details 표 한 줄이 `CommandLine` 등록 · 읽기와 사용법을 함께 만듭니다. 사용법 문구를 따로 손으로 적으면 플래그가 빠집니다.
+     *          해석(응답 파일 · `--key <값>` · 되풀이 값)은 Core `CommandLine` 하나가 한다.
+     */
+    struct ParserParams
+    {
+        vector<AbsolutePath> _listInputFile;       ///< --input (여러 번)
+        vector<string>       _listIncludePath;     ///< --include (여러 번)
+        vector<string>       _listTargetArgument;  ///< --target-arg (여러 번): 빌드 대상을 그리는 clang 인자(타깃 매크로 `-D` · `--target=` · `--sysroot=` · `-isystem`). CMake 가 대상 빌드의 값으로 넘긴다 — 파서가 자기(호스트) 빌드로 추측하지 않는다(교차 빌드)
+        vector<string>       _listTargetOption;    ///< --target-option (여러 번): 그 타깃의 컴파일 옵션 그대로(CMake 의 COMPILE_OPTIONS). 설정의 `target_options` 표가 libclang 인자로 바꾸고, 표에 없는 것은 파싱에 뜻이 없어 버린다
+        AbsolutePath         _outputDir;           ///< --output
+        AbsolutePath         _configPath;          ///< --config: 커밋된 parser_config.defaults.json 의 절대 경로(로컬 · 툴체인 설정은 그 옆)
+        string               _moduleName;          ///< --module: 이 대상의 타입이 오르는 런타임 모듈 이름(CMake 가 정한다 - 경로로 추측하지 않는다)
+        AbsolutePath         _emitBuiltinsGenPath; ///< --emit-builtins-gen: ReflectBuiltins.gen.cpp 만 쓰는 모드
+        AbsolutePath         _depfilePath;         ///< --depfile: 입력들이 include 한 헤더를 Makefile 꼴 의존 파일로 쓴다(빌드 체계의 DEPFILE)
+        bool                 _bDump{ false };      ///< --dump: 최신이어도 다시 파싱하고, 헤더마다 뽑은 것을 사람이 읽는 꼴로 찍는다.
+        bool                 _bHelp{ false };      ///< --help: 사용법만 찍고 끝낸다.
+        bool                 _bModuleLocal{ false };
+
+        /**
+         * @brief argv 를 `CommandLine` 으로 읽고 모드별 필수 인자를 확인합니다. `@파일` 은 응답 파일입니다(`CommandLine::parse`).
+         * @return 모르는 인자 · 값 없는 플래그 · 풀 수 없는 경로 · 빠진 필수 인자가 있으면 이유를 알리고 false
+         */
+        [[nodiscard]] bool parse( int32 argc, utf8* argv[] );
+
+        /**
+         * @brief 표에서 만든 사용법을 표준 출력에 씁니다.
+         * @details 로그가 아니라 `fwrite` 다 — 배포본은 Info 로그를 컴파일하지 않아(`SW_LOG_COMPILED_VERBOSITY`), 로그로 남기면
+         *          Shipping 파서의 `--help` 가 아무것도 찍지 않는다.
+         */
+        static void printUsage();
+
+        /** @brief 대상 인자가 있으면 true, 없으면 이유를 알리고 false 입니다. */
+        [[nodiscard]] bool hasTargetArgs() const;
+
+        /** @brief ReflectBuiltins.gen.cpp 만 쓰는 모드인지 봅니다. */
+        bool isBuiltinsGenMode() const noexcept { return _emitBuiltinsGenPath.empty() == false; }
+    };
 } // namespace sw

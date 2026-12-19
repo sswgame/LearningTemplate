@@ -1,6 +1,6 @@
 /**
  * @file TypeSpelling.h
- * @brief ReflectionParser 의 형식 철자 다루기(`<>` 밖 쉼표 분할 · 마지막 범위 이름 · 바깥 템플릿 이름)
+ * @brief ReflectionParser 의 형식 철자 다루기(`<>` 밖 쉼표 분할 · 범위 이름 나누기 · 잇기)
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -13,9 +13,12 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 1) TypeSpelling — 템플릿 인자 토큰 분할 · 범위 이름
     // ------------------------------------------------------------------------------
-    /** @brief 형식 철자 · 범위 이름 다루기(`<>` 밖 쉼표 분할 · 마지막 범위 이름 · 바깥 템플릿 이름) */
+    /** @brief 형식 철자 · 범위 이름 다루기(`<>` 밖 쉼표 분할 · 범위 이름 나누기 · 잇기) */
     struct TypeSpelling
     {
+        /** @brief 엔진 이름공간 머리(`sw::`)입니다. 이름 표 찾기는 이것을 떼고 한 번 더 찾고, 생성기는 `sw` 바로 아래 타입을 이것으로 가른다. */
+        static constexpr string_view kEngineScopePrefix = "sw::";
+
         /** @brief `<>` · `()` 밖의 `,` 만 분할하고 각 토큰을 trim 합니다(`map<K, V>` · builtins 의 Layout 칸 `f32(_x,_y)` 가 한 토큰). */
         static vector<string> splitCommaRespectingAngles( string_view inner )
         {
@@ -64,24 +67,26 @@ namespace sw
          */
         static string_view splitLastScope( const string_view name, string_view& outOuter )
         {
-            const size_t separator = name.rfind( constant::reflection::kScopeDelimiter );
+            const string_view delimiter = constant::reflection::kScopeDelimiter;
+            const size_t      separator = name.rfind( delimiter );
             if ( separator == string_view::npos )
             {
                 outOuter = {};
                 return name;
             }
             outOuter = name.substr( 0, separator );
-            return name.substr( separator + 2 );
+            return name.substr( separator + delimiter.size() );
         }
 
         /** @brief 이름을 `::` 마다 나눈 조각입니다(`A::B::kX` → A · B · kX). 빈 조각도 남깁니다(꼴 검사가 거절하게). */
         static vector<string_view> splitScopes( string_view name )
         {
             vector<string_view> listPart;
-            for ( size_t separator = name.find( "::" ); separator != string_view::npos; separator = name.find( "::" ) )
+            const string_view   delimiter = constant::reflection::kScopeDelimiter;
+            for ( size_t separator = name.find( delimiter ); separator != string_view::npos; separator = name.find( delimiter ) )
             {
                 listPart.push_back( name.substr( 0, separator ) );
-                name.remove_prefix( separator + 2 );
+                name.remove_prefix( separator + delimiter.size() );
             }
             listPart.push_back( name );
             return listPart;
@@ -96,21 +101,6 @@ namespace sw
                     return false;
             }
             return true;
-        }
-
-        /**
-         * @brief 타입 표기의 바깥 템플릿 이름입니다(`sw::unordered_map<K, V>` → "unordered_map"). 템플릿이 아니면 빈 값입니다.
-         *        `const ` 같은 수식어는 부르는 쪽이 `TypeNameMap::stripDecorations` 로 먼저 뗀다(수식어 목록은 설정 하나다).
-         * @details 컨테이너 규칙은 이것과 같아야 맞는다 — 표기 어디에든 규칙 이름이 들어 있으면 맞다고 보면 `TextureAsset` ·
-         *          `Offset2D` 에 set, `Bitmap` 에 map, `Playlist` 에 list 가 들어 있어 그 프로퍼티가 `SetWrapper` · `MapWrapper` 로 나가
-         *          생성 파일 안에서 빌드가 깨진다(컨테이너 원소 타입도 같다).
-         */
-        static string_view outerTemplateName( string_view typeSpelling )
-        {
-            const size_t open = typeSpelling.find( '<' );
-            if ( open == string_view::npos )
-                return {};
-            return scopeLeaf( typeSpelling.substr( 0, open ) );
         }
     };
 } // namespace sw
