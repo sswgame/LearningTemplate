@@ -407,7 +407,10 @@ namespace sw
         // _state._gpuScene 은 FrameRenderer 가 프레임 사이에 계속 소유한다(GPU 버퍼, 핸들, 머티리얼 데이터 버퍼를 보존한다).
         // 패킷에서는 CPU 스냅샷(인스턴스와 배치 목록)만 옮겨 온다. 주의: 통째로 move 하면 직전 프레임에 업로드한
         // GPU 버퍼와 디스크립터를 releaseGPU() 없이 잃어버려 매 프레임 새로 만드는 누수가 된다.
-        _state._gpuScene.applyCPUSnapshot( packet._gpuScene );
+        {
+            SW_PROFILE_SCOPE( "RT.Packet.applySnapshot" );
+            _state._gpuScene.applyCPUSnapshot( packet._gpuScene );
+        }
         // 캔버스(화면 2D)도 패킷으로만 온다(렌더 스레드는 위젯을 볼 수 없다). 맞바꾸기라 지난 프레임의 저장소가 패킷으로 돌아간다.
         setCanvasFrame( packet._canvas );
 
@@ -433,15 +436,21 @@ namespace sw
         applyFrameShadow();
         // 씬의 모든 라이트다. 방향광과 점광이 한 버퍼에 섞여 올라가고 포워드와 디퍼드가 같이 읽는다. 점광 · 스폿 그림자 타일은 그 뒤에 붙는다.
         // 비어 있으면 셰이더는 앰비언트만 더한다 — 라이트 컴포넌트가 없는 씬은 어둡다(키 라이트로 대신 비추지 않는다).
-        _state._cookieAtlas.assignCells( pDevice, packet._listLightCookie, packet._listLight );
-        _state._listFrameRealtimeProbe = packet._listRealtimeProbe;
-        _state._listFrameLensFlare     = packet._listLensFlare;
-        std::swap( _state._listFrameDecal, packet._listDecal ); // 맞바꾸기 — 지난 프레임의 저장소가 패킷으로 돌아간다
-        std::swap( _state._listFrameLocalFogVolume, packet._listLocalFogVolume );
-        _state._lightBuffer.populate( packet._listLight, _state._frameShadow._listTileElement, packet._listMaskVolume, packet._pLightProbe, _state._listFrameRealtimeProbe.empty() == false );
+        {
+            SW_PROFILE_SCOPE( "RT.Packet.lights" );
+            _state._cookieAtlas.assignCells( pDevice, packet._listLightCookie, packet._listLight );
+            _state._listFrameRealtimeProbe = packet._listRealtimeProbe;
+            _state._listFrameLensFlare     = packet._listLensFlare;
+            std::swap( _state._listFrameDecal, packet._listDecal ); // 맞바꾸기 — 지난 프레임의 저장소가 패킷으로 돌아간다
+            std::swap( _state._listFrameLocalFogVolume, packet._listLocalFogVolume );
+            _state._lightBuffer.populate( packet._listLight, _state._frameShadow._listTileElement, packet._listMaskVolume, packet._pLightProbe, _state._listFrameRealtimeProbe.empty() == false );
+        }
 
-        ensurePassResources();
-        updateOutputSize( packet._viewportWidth, packet._viewportHeight );
+        {
+            SW_PROFILE_SCOPE( "RT.Packet.passResources" );
+            ensurePassResources();
+            updateOutputSize( packet._viewportWidth, packet._viewportHeight );
+        }
         // 모듈 구간(ExtensionRenderPass M3) — 확장 훅부터 기록 · 제출까지 모듈 코드가 도는 동안 레지스트리의 렌더 잠금을 쥔다(등록 해제의 flush 가 이 잠금을 기다린다).
         // 미리보기 씬 렌더러는 모듈 확장을 받지 않는다(확장은 주 렌더러의 파이프라인에 붙는다). 구간이 끝나면 모듈이 넣은 콜백을 모두 놓는다(소멸 코드가 모듈 안에 있다).
         // 확장이 읽고 쓰는 첨부도 패스 고르기가 보므로(`applyViewPassSelection`) 고르기보다 먼저 모은다.
@@ -468,26 +477,36 @@ namespace sw
         {
             // 그래프 앞의 준비 단계다. 업로드 토큰은 이 구간에서만 살고 그래프 기록(`submitFrame`) 전에 닫힌다.
             const RHIUploadPhase phase{ *pDevice };
-            ensureTransientResources( phase );
-            resetEngineCbRing();
-            prepareRainOcclusion( packet );
-            const FrameViewResources::ViewPassSceneState sceneState = prepareViewPassSceneState( phase );
-            // 시드는 씬 경로와 같은 updateEngineConstants 로 채운다. 따로 채우면 라이트, 블룸, 아웃라인 색 상수가
-            // 빠지기 쉽다. 뷰-투영은 패킷의 주 시점이다(역행렬과 절두체도 함께 갱신된다).
-            updateEngineConstants( phase, _state._frameContext, packet._viewProj, sceneState );
-            _state.getMainView()._cullInput._position = packet._cameraPosition;
-            // 렌즈 플레어 스프라이트는 주 시점(패킷의 뷰-투영 · 화면비)으로 펼쳐 기록 전에 올린다. 추가 뷰는 플레어를 그리지 않는다. 빈 화면(높이 0)은 그릴 것이 없다.
-            if ( packet._viewportHeight > 0 )
-                _state._lensFlare.prepare( phase, _state._listFrameLensFlare, packet._viewProj, static_cast<float32>( packet._viewportWidth ) / static_cast<float32>( packet._viewportHeight ) );
-            else
-                _state._lensFlare.prepare( phase, {}, packet._viewProj, 1.0f );
-            // 추가 뷰의 풀, 텍스처, 컬링 슬롯을 업로드 전에 맞춘다(기록 중에는 만들 수 없다).
-            prepareExtraViews( phase, packet._listView, sceneState );
-            // 모듈 임시 텍스처도 이번 프레임에 그리는 뷰마다 기록 전에 만든다.
-            for ( const unique_ptr<FrameViewTarget>& pView : _state._listView )
             {
-                if ( pView->_bRenderThisFrame == SW_TRUE )
-                    _extensionHost.allocateTextures( *pView );
+                SW_PROFILE_SCOPE( "RT.Packet.transientResources" );
+                ensureTransientResources( phase );
+                resetEngineCbRing();
+            }
+            prepareRainOcclusion( packet );
+            FrameViewResources::ViewPassSceneState sceneState{};
+            {
+                SW_PROFILE_SCOPE( "RT.Packet.sceneState" );
+                sceneState = prepareViewPassSceneState( phase );
+                // 시드는 씬 경로와 같은 updateEngineConstants 로 채운다. 따로 채우면 라이트, 블룸, 아웃라인 색 상수가
+                // 빠지기 쉽다. 뷰-투영은 패킷의 주 시점이다(역행렬과 절두체도 함께 갱신된다).
+                updateEngineConstants( phase, _state._frameContext, packet._viewProj, sceneState );
+                _state.getMainView()._cullInput._position = packet._cameraPosition;
+                // 렌즈 플레어 스프라이트는 주 시점(패킷의 뷰-투영 · 화면비)으로 펼쳐 기록 전에 올린다. 추가 뷰는 플레어를 그리지 않는다. 빈 화면(높이 0)은 그릴 것이 없다.
+                if ( packet._viewportHeight > 0 )
+                    _state._lensFlare.prepare( phase, _state._listFrameLensFlare, packet._viewProj, static_cast<float32>( packet._viewportWidth ) / static_cast<float32>( packet._viewportHeight ) );
+                else
+                    _state._lensFlare.prepare( phase, {}, packet._viewProj, 1.0f );
+            }
+            {
+                SW_PROFILE_SCOPE( "RT.Packet.extraViews" );
+                // 추가 뷰의 풀, 텍스처, 컬링 슬롯을 업로드 전에 맞춘다(기록 중에는 만들 수 없다).
+                prepareExtraViews( phase, packet._listView, sceneState );
+                // 모듈 임시 텍스처도 이번 프레임에 그리는 뷰마다 기록 전에 만든다.
+                for ( const unique_ptr<FrameViewTarget>& pView : _state._listView )
+                {
+                    if ( pView->_bRenderThisFrame == SW_TRUE )
+                        _extensionHost.allocateTextures( *pView );
+                }
             }
             // 값 업로드와 바인딩은 드로우 직전에 ShaderParameterBinder 가 한다. 여기서는 시드만 채운다.
             _passExecutor.resetViewRecordState();
@@ -501,6 +520,7 @@ namespace sw
                     pRenderDebug->publishGraphs( { RenderGraphSnapshot::build( _state._graph, "view" ), RenderGraphSnapshot::build( _state._frameGraph, "frame" ) } );
             }
 #endif
+            SW_PROFILE_SCOPE( "RT.Packet.frameUploads" );
             prepareFrameUploads( phase );
         }
         const bool bDrew = submitFrame( pDevice, "executePacket" );
@@ -565,20 +585,27 @@ namespace sw
         // 새 머티리얼의 초기화는 여기서 하지 않는다 — 머티리얼은 게임 스레드 객체다(`Engine::submitRenderPacket`). 상수 버퍼는 `GPUScene::upload` 의 프록시가 만든다.
         SW_PROFILE_SCOPE( "RT.TextureRegionUpdates" );
         TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
-        textures.selectReadyLayerBakes(); // 이번 프레임에 끝나는 로드보다 앞 — 그 텍스처는 다음 프레임부터 셰이더에 보인다
-        (void)textures.flushRegionUpdates( pDevice );
+        {
+            SW_PROFILE_SCOPE( "RT.Texture.regionFlush" );
+            textures.selectReadyLayerBakes(); // 이번 프레임에 끝나는 로드보다 앞 — 그 텍스처는 다음 프레임부터 셰이더에 보인다
+            (void)textures.flushRegionUpdates( pDevice );
+        }
         // 워커가 읽어 둔 비동기 텍스처를 올린다 — 디바이스를 쓰는 스레드는 여기다(DX11 즉시 컨텍스트 · GL). 프레임당 상한이 있다.
         // 결정적 실행이면 상한 없이 모두 올리고 업로드 끝남까지 이 자리에서 기다린다.
         // 프레임당 상한 · 스트리밍 풀 예산은 `EngineConfig::_render`(Config/Engine/EngineConfig.json)가 정본이다.
         const TextureStreamingSettings& streamingConfig = engine::getSubsystem<EngineConfig>()._render._textureStreaming;
-        if ( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() )
-            (void)textures.finishPendingLoads( pDevice );
-        else
-            (void)textures.completePendingLoads( pDevice, FrameCountLimit::fromCount( streamingConfig._uploadsPerFrame ) );
+        {
+            SW_PROFILE_SCOPE( "RT.Texture.completeLoads" );
+            if ( engine::getRunPolicy().shouldFinishAssetJobsEachFrame() )
+                (void)textures.finishPendingLoads( pDevice );
+            else
+                (void)textures.completePendingLoads( pDevice, FrameCountLimit::fromCount( streamingConfig._uploadsPerFrame ) );
+        }
         // 아래쪽 밉만 올린 텍스처의 위쪽 밉을 프레임 예산 안에서 업로드한다(밉 스트리밍). 옛 자원은 게임 스레드가 해제한다(`Engine`).
         // 결정적 실행도 풀 예산은 지킨다(예산은 장면 내용으로만 정해져 결정적이다) — 풀리는 것은 프레임당 제출 수뿐이다.
         const TextureStreamingBudget streamingBudget{ static_cast<uint64>( streamingConfig._poolMegabytes ) * constant::memory::kBytesPerMegabyte,
                                                       static_cast<uint64>( streamingConfig._maxMegabytesInFlight ) * constant::memory::kBytesPerMegabyte, viewHeightPixels, streamingConfig };
+        SW_PROFILE_SCOPE( "RT.Texture.streaming" ); // 안쪽 `RT.TextureStreaming` 과의 차이가 올리는 중인 밉의 끝남 확인이다
         (void)textures.updateStreaming( pDevice, streamingBudget, FrameCountLimit::fromCount( streamingConfig._upgradesPerFrame ) );
     }
 
@@ -750,7 +777,10 @@ namespace sw
     {
         uploadGPUScene( phase );
         // 라이트 버퍼 · 실시간 프로브를 뷰가 정해진 뒤, 기록 전에 갖춘다(기능 표의 차례 — FrameRendererFeatureHooks.cpp).
-        runFrameFeaturePhase( FrameFeaturePhase::BeginRenderFrame, phase );
+        {
+            SW_PROFILE_SCOPE( "RT.Packet.beginFeatures" );
+            runFrameFeaturePhase( FrameFeaturePhase::BeginRenderFrame, phase );
+        }
         // 추가 뷰의 투명 순서(스냅샷)를 뷰 자원에 옮긴다. 컬링과 정렬 디스패치, 기록보다 먼저 한다.
         for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._listView.size(); ++viewIndex )
         {
@@ -776,17 +806,27 @@ namespace sw
         _psoManager.buildBatchPSOTable( viewModeMask );
 
         // 캔버스 · 입자처럼 이번 프레임의 PSO 위에 서는 기능의 자원을 기록 전에 갖춘다(패스는 그리기만 한다).
-        runFrameFeaturePhase( FrameFeaturePhase::PreRenderFrame, phase );
+        {
+            SW_PROFILE_SCOPE( "RT.Packet.preFeatures" );
+            runFrameFeaturePhase( FrameFeaturePhase::PreRenderFrame, phase );
+        }
         // 셰이더 메시지 선택도 그래프 앞에서 올린다(프레임 그래프의 `beginFrame` 이 링을 UAV 로 옮긴다).
         _passExecutor.getFramePassRecorder().prepareGPUMessageControl( phase );
     }
 
     bool FrameRenderer::submitFrame( IRHIDevice* pDevice, const utf8* pCallerName )
     {
-        if ( _passExecutor.prepareCommandList( pDevice, pCallerName ) == false )
-            return false;
+        {
+            SW_PROFILE_SCOPE( "RT.Packet.prepareCommandList" );
+            if ( _passExecutor.prepareCommandList( pDevice, pCallerName ) == false )
+                return false;
+        }
 
-        const bool bOk = _passExecutor.submitGraph( pDevice );
+        bool bOk = false;
+        {
+            SW_PROFILE_SCOPE( "RT.Packet.submitGraph" ); // 안쪽 `RT.Graph.executeParallel` 과의 차이가 그래프 바깥의 기록 준비 · 제출이다
+            bOk = _passExecutor.submitGraph( pDevice );
+        }
         _publishedOcclusionTilesBuilt.store( _state.getMainView()._bOcclusionTilesThisFrame == SW_TRUE ? 1u : 0u );
         _publishedOcclusionTwoPhase.store( _passExecutor.getFramePassRecorder().isTwoPhaseOcclusionEnabled() ? 1u : 0u );
         _publishedOcclusionLatePhase.store( _passExecutor.getFramePassRecorder().hasLatePhaseRun() ? 1u : 0u );
@@ -797,6 +837,7 @@ namespace sw
         // 시계가 스위치를 맞추고 끝난 프레임을 읽는다(자동 렌더 배율 표본). 읽은 프레임 한 벌을 프로파일러도 받는다.
         if ( _host._pProfiler != nullptr )
         {
+            SW_PROFILE_SCOPE( "RT.Packet.gpuTimestamps" );
             const RHITimestampFrame* pFrame = _state._gpuFrameClock.readBack( pDevice, _state._gpuPassTimeline.isRecording() );
             if ( pFrame != nullptr )
                 _state._gpuPassTimeline.reportAndExport( pDevice, *pFrame, _pipelineResource.getGraphPass(), _pipelineResource.getFramePass() );

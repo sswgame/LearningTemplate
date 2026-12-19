@@ -12,12 +12,16 @@ static const float kSkyDepth           = SW_DEPTH_CLEAR_FAR;    // 깊이 클리
 /** @brief 화면 픽셀 @p texel(풀 좌표)의 화면 속도입니다 — 하늘은 카메라 재투영, 그 밖은 속도 첨부. 상한으로 자른다. */
 float2 loadPixelVelocity( int2 texel )
 {
-    const float  depth  = Bindless::loadEngineTexel( SW_ENGINE_ROLE( SceneDepth ), texel ).r;
-    const float2 viewUv = ( float2( texel ) + 0.5f ) * g_ViewRectSize.zw / max( g_ViewRectScale.xy, 1e-5f );
-    float        previousClipW;
-    const float2 prevUv   = Transform::computeCameraPreviousUv( viewUv, depth, previousClipW );
-    const float2 velocity = depth >= kSkyDepth ? viewUv - prevUv : Bindless::loadEngineTexel( SW_ENGINE_ROLE( Velocity ), texel ).rg;
-    const float  speed    = length( velocity );
+    const float depth = Bindless::loadEngineTexel( SW_ENGINE_ROLE( SceneDepth ), texel ).r;
+    // 재투영은 하늘 갈래 안에서만 한다 — 삼항은 양쪽을 다 계산해 타일 256 픽셀마다 깊이 → 월드 → 지난 클립 행렬 곱을 치렀다(그린 픽셀은 그 값을 버린다).
+    float2 velocity = Bindless::loadEngineTexel( SW_ENGINE_ROLE( Velocity ), texel ).rg;
+    SW_BRANCH if ( depth >= kSkyDepth )
+    {
+        const float2 viewUv = ( float2( texel ) + 0.5f ) * g_ViewRectSize.zw / max( g_ViewRectScale.xy, 1e-5f );
+        float        previousClipW;
+        velocity = viewUv - Transform::computeCameraPreviousUv( viewUv, depth, previousClipW );
+    }
+    const float speed = length( velocity );
     return velocity * ( ( speed > kMaxBlurUV ) ? ( kMaxBlurUV / speed ) : 1.0f );
 }
 

@@ -59,15 +59,11 @@ namespace sw
 
     void PathTextureSet::pruneUnused()
     {
-        for ( size_t index = 0; index < _listEntry.size(); )
+        VectorUtil::removeIf( _listEntry, []( const Entry& entry )
+        { return entry._bUsed == SW_FALSE; } );
+        for ( Entry& entry : _listEntry )
         {
-            if ( _listEntry[index]._bUsed == SW_TRUE )
-            {
-                _listEntry[index]._bUsed = SW_FALSE;
-                ++index;
-                continue;
-            }
-            _listEntry.erase( _listEntry.begin() + static_cast<std::ptrdiff_t>( index ) );
+            entry._bUsed = SW_FALSE;
         }
     }
 

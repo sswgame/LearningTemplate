@@ -192,25 +192,27 @@ namespace sw
         unordered_map<string, RenderTargetDeclaration> _mapRenderTargetDeclaration; ///< `declareRenderTarget` 이 알린 크기 · 색 공간
         shared_mutex                                   _mutex;
         /// @brief 항목의 `_bLoading` 이 내려갈 때 깨운다. 태스크 대기가 아니다 — 맵 잠금 아래의 항목 상태를 기다리고, 올리는 쪽(`reload` · `resizeRenderTarget`)은 태스크 없이 디바이스 스레드에서 돈다.
-        std::condition_variable_any                     _cvLoaded;
-        mutex                                           _standInMutex;               ///< 자리 텍스처를 올리는 쪽 하나만(`ensureStandInTextures`)
-        atomic<Texture2D*>                              _pLoadingStandIn{ nullptr }; ///< 예약한 번호가 처음 가리킬 로드 중 텍스처(이 캐시가 참조 하나를 쥔다)
-        atomic<Texture2D*>                              _pMissingStandIn{ nullptr }; ///< 실패한 로드의 번호를 다시 묶을 누락 체커(이 캐시가 참조 하나를 쥔다)
-        atomic<IRHIDevice*>                             _pBoundDevice{ nullptr };    ///< 엔진이 붙인 디바이스(`linkDevice`) — 게임 스레드 요청 · 해제가 쓴다
-        string _formatVariantSuffix                     SW_GUARDED_BY( _mutex );     ///< 붙은 장치가 고른 형식 변형 접미사(`getFormatVariantSuffix` — 비면 임포트한 DDS 그대로)
-        mutex                                           _awaitingMutex;
-        vector<shared_ptr<TextureLoadOperation>>        _listAwaitingUpload; ///< 워커가 읽기를 마치고 업로드를 기다리는 로드(`completePendingLoads` 가 비운다, `_awaitingMutex`)
-        vector<shared_ptr<TextureLoadOperation>>        _listUploading;      ///< 업로드를 제출했고 끝남 확인을 기다리는 로드(`completePendingLoads` 가 폴링한다, `_awaitingMutex`)
-        mutex                                           _streamingMutex;
-        vector<TextureMipRequest> _listStreamingUpgrade SW_GUARDED_BY( _streamingMutex );         ///< 위쪽 밉을 기다리는 밉 요청(먼저 들어온 것부터, `updateStreaming` 이 비운다) — 바이트를 쥐지 않는다(MR-2)
-        vector<StreamingRead> _listReading              SW_GUARDED_BY( _streamingMutex );         ///< 범위를 읽는 중이거나 읽어 제출을 기다리는 요청
-        uint64 _bytesInFlight                           SW_GUARDED_BY( _streamingMutex ) = 0;     ///< `_listReading` 이 쥔(쥘) 바이트 합 — `TextureStreamingBudget::_maxBytesInFlight` 아래로 묶는다
-        bool _bStreamingParked                          SW_GUARDED_BY( _streamingMutex ) = false; ///< 지난 `updateStreaming` 이 풀 예산에 막혔다 — 줄은 예산이 날 때까지 쉰다(`countLoadsInFlight` 가 세지 않는다)
-        atomic<uint64>                                  _arrivalCount{ 0 };                       ///< 도착한 텍스처 수(`getArrivalCount`)
-        TextureStreamingRetireList                      _retired;                                 ///< 바꿔 끼운 옛 GPU 자원(`releaseRetiredTextures` 가 해제한다)
-        atomic<int32>                                   _qualityMipDrop{ 0 };                     ///< 텍스처 품질이 버리는 위쪽 밉 수 — 게임 스레드가 뜬 사본(`refreshQualitySettings`)이라 워커 · 렌더 스레드는 이것만 읽는다
-        vector<string> _listUpgrading                   SW_GUARDED_BY( _streamingMutex );         ///< 위쪽 밉 업로드를 제출했고 끝남 확인을 기다리는 텍스처의 키(`updateStreaming` 이 폴링한다)
-        unordered_map<string, TextureStreamingDemand>   _mapStreamingDemand;                      ///< 이번 프레임에 알린 요구(`recordStreamingDemand`, `_streamingMutex`) — `updateStreaming` 이 꺼내 항목의 필요한 밉에 적고 줄을 정렬한다
+        std::condition_variable_any                             _cvLoaded;
+        mutex                                                   _standInMutex;               ///< 자리 텍스처를 올리는 쪽 하나만(`ensureStandInTextures`)
+        atomic<Texture2D*>                                      _pLoadingStandIn{ nullptr }; ///< 예약한 번호가 처음 가리킬 로드 중 텍스처(이 캐시가 참조 하나를 쥔다)
+        atomic<Texture2D*>                                      _pMissingStandIn{ nullptr }; ///< 실패한 로드의 번호를 다시 묶을 누락 체커(이 캐시가 참조 하나를 쥔다)
+        atomic<IRHIDevice*>                                     _pBoundDevice{ nullptr };    ///< 엔진이 붙인 디바이스(`linkDevice`) — 게임 스레드 요청 · 해제가 쓴다
+        string _formatVariantSuffix                             SW_GUARDED_BY( _mutex );     ///< 붙은 장치가 고른 형식 변형 접미사(`getFormatVariantSuffix` — 비면 임포트한 DDS 그대로)
+        mutex                                                   _awaitingMutex;
+        vector<shared_ptr<TextureLoadOperation>>                _listAwaitingUpload; ///< 워커가 읽기를 마치고 업로드를 기다리는 로드(`completePendingLoads` 가 비운다, `_awaitingMutex`)
+        vector<shared_ptr<TextureLoadOperation>>                _listUploading;      ///< 업로드를 제출했고 끝남 확인을 기다리는 로드(`completePendingLoads` 가 폴링한다, `_awaitingMutex`)
+        mutex                                                   _streamingMutex;
+        vector<TextureMipRequest> _listStreamingUpgrade         SW_GUARDED_BY( _streamingMutex );         ///< 위쪽 밉을 기다리는 밉 요청(먼저 들어온 것부터, `updateStreaming` 이 비운다) — 바이트를 쥐지 않는다(MR-2)
+        vector<TextureUpgradeOrderKey> _listScratchUpgradeOrder SW_GUARDED_BY( _streamingMutex );         ///< 줄 정렬 키(`updateStreaming`) — 프레임마다 할당하지 않게 둔다
+        vector<TextureMipRequest> _listScratchUpgradeSorted     SW_GUARDED_BY( _streamingMutex );         ///< 정렬한 차례로 옮겨 담고 줄과 맞바꾸는 자리
+        vector<StreamingRead> _listReading                      SW_GUARDED_BY( _streamingMutex );         ///< 범위를 읽는 중이거나 읽어 제출을 기다리는 요청
+        uint64 _bytesInFlight                                   SW_GUARDED_BY( _streamingMutex ) = 0;     ///< `_listReading` 이 쥔(쥘) 바이트 합 — `TextureStreamingBudget::_maxBytesInFlight` 아래로 묶는다
+        bool _bStreamingParked                                  SW_GUARDED_BY( _streamingMutex ) = false; ///< 지난 `updateStreaming` 이 풀 예산에 막혔다 — 줄은 예산이 날 때까지 쉰다(`countLoadsInFlight` 가 세지 않는다)
+        atomic<uint64>                                          _arrivalCount{ 0 };                       ///< 도착한 텍스처 수(`getArrivalCount`)
+        TextureStreamingRetireList                              _retired;                                 ///< 바꿔 끼운 옛 GPU 자원(`releaseRetiredTextures` 가 해제한다)
+        atomic<int32>                                           _qualityMipDrop{ 0 };                     ///< 텍스처 품질이 버리는 위쪽 밉 수 — 게임 스레드가 뜬 사본(`refreshQualitySettings`)이라 워커 · 렌더 스레드는 이것만 읽는다
+        vector<string> _listUpgrading                           SW_GUARDED_BY( _streamingMutex );         ///< 위쪽 밉 업로드를 제출했고 끝남 확인을 기다리는 텍스처의 키(`updateStreaming` 이 폴링한다)
+        unordered_map<string, TextureStreamingDemand>           _mapStreamingDemand;                      ///< 이번 프레임에 알린 요구(`recordStreamingDemand`, `_streamingMutex`) — `updateStreaming` 이 꺼내 항목의 필요한 밉에 적고 줄을 정렬한다
 
         /** @brief `submitRegionUpdate` 의 결과: 올림 · 다음 프레임에 다시(`Busy` 이면 이번 차례의 나머지도 미룬다) · 버림. */
         enum class RegionFlushResult : uint8
@@ -896,16 +898,14 @@ namespace sw
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _impl->_streamingMutex };
             SW_PROFILE_COUNT( ProfileKey::kTextureStreamingBytesInFlight.c_str(), _impl->_bytesInFlight );
-            for ( size_t index = 0; index < _impl->_listReading.size(); )
+            // 다 읽은 것을 차례대로 옮기고, 옮겨 비운 자리(결과 없음)를 한 번에 지운다 — 원소마다 지우면 뒤 원소를 매번 당긴다.
+            for ( Impl::StreamingRead& reading : _impl->_listReading )
             {
-                if ( _impl->_listReading[index]._pResult->getState() == AsyncLoadState::Pending )
-                {
-                    ++index;
-                    continue;
-                }
-                listRead.push_back( std::move( _impl->_listReading[index] ) );
-                _impl->_listReading.erase( _impl->_listReading.begin() + static_cast<ptrdiff_t>( index ) );
+                if ( reading._pResult->getState() != AsyncLoadState::Pending )
+                    listRead.push_back( std::move( reading ) );
             }
+            VectorUtil::removeIf( _impl->_listReading, []( const Impl::StreamingRead& reading )
+            { return reading._pResult == nullptr; } );
         }
         // 제출했거나 버린 구간의 바이트를 놓는다 — 읽는 중 · 제출 대기 바이트의 합만 상한에 센다.
         const auto releaseRead = [this]( Impl::StreamingRead& read )
@@ -974,28 +974,25 @@ namespace sw
             // 같은 값끼리는 먼저 읽힌 순서를 지킨다(안정 정렬). 우선순위는 요청에 적어 둔다 — 아래 읽기의 IO 우선순위와 개발 도구(`captureStreamingQueue`)가 읽는다.
             if ( mapFrameDemand.empty() == false || mapDemotionKey.empty() == false )
             {
-                for ( TextureMipRequest& request : _impl->_listStreamingUpgrade )
+                // 키는 원소마다 표를 한 번씩만 찾아 적는다 — 비교마다 찾으면 글 해시가 n log n 번이다.
+                vector<TextureUpgradeOrderKey>& listKey = _impl->_listScratchUpgradeOrder;
+                listKey.clear();
+                for ( uint32 queueIndex = 0; queueIndex < static_cast<uint32>( _impl->_listStreamingUpgrade.size() ); ++queueIndex )
                 {
-                    const auto it     = mapFrameDemand.find( request._key );
-                    request._priority = it != mapFrameDemand.end() ? it->second._priority : Priority::Lowest;
+                    TextureMipRequest& request = _impl->_listStreamingUpgrade[queueIndex];
+                    const auto         it      = mapFrameDemand.find( request._key );
+                    const bool         bKnown  = it != mapFrameDemand.end();
+                    request._priority          = bKnown ? it->second._priority : Priority::Lowest;
+                    listKey.push_back( TextureUpgradeOrderKey{ queueIndex, bKnown ? it->second._screenSize : 0.0f, request._priority, mapDemotionKey.find( request._key ) != mapDemotionKey.end() } );
                 }
-                const auto isDemotion = [&mapDemotionKey]( const TextureMipRequest& request )
-                { return mapDemotionKey.find( request._key ) != mapDemotionKey.end(); };
-                const auto getScreenSize = [&mapFrameDemand]( const TextureMipRequest& request )
+                TextureStreamingPolicy::sortUpgradeOrder( listKey );
+                vector<TextureMipRequest>& listSorted = _impl->_listScratchUpgradeSorted;
+                listSorted.clear();
+                for ( const TextureUpgradeOrderKey& key : listKey )
                 {
-                    const auto it = mapFrameDemand.find( request._key );
-                    return it != mapFrameDemand.end() ? it->second._screenSize : 0.0f;
-                };
-                VectorUtil::sort<SortStability::Stable>( _impl->_listStreamingUpgrade, [&isDemotion, &getScreenSize]( const TextureMipRequest& lhs, const TextureMipRequest& rhs )
-                {
-                    const bool bLhsDemotion = isDemotion( lhs );
-                    const bool bRhsDemotion = isDemotion( rhs );
-                    if ( bLhsDemotion != bRhsDemotion )
-                        return bLhsDemotion;
-                    if ( lhs._priority != rhs._priority )
-                        return lhs._priority > rhs._priority; // 급한 것(큰 값)부터
-                    return getScreenSize( lhs ) > getScreenSize( rhs );
-                } );
+                    listSorted.push_back( std::move( _impl->_listStreamingUpgrade[key._queueIndex] ) );
+                }
+                _impl->_listStreamingUpgrade.swap( listSorted );
             }
             listRequest.assign( std::make_move_iterator( _impl->_listStreamingUpgrade.begin() ),
                                 std::make_move_iterator( _impl->_listStreamingUpgrade.begin() + static_cast<ptrdiff_t>( takeCount ) ) );

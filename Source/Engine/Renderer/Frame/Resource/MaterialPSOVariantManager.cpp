@@ -478,19 +478,15 @@ namespace sw
         if ( _listDelayedPSORequest.empty() )
             return;
         const uint64 frameNumber = _pDevice->getFrameNumber();
-        for ( size_t index = 0; index < _listDelayedPSORequest.size(); )
+        for ( DelayedPSORequest& request : _listDelayedPSORequest )
         {
-            DelayedPSORequest& request = _listDelayedPSORequest[index];
-            if ( request._releaseFrame > frameNumber )
-            {
-                ++index;
-                continue;
-            }
             // 그 사이 핫 리로드가 키를 지웠으면 버린다 — 새로 올린 쪽이 따로 만든다.
-            if ( _pCache->findMaterialPSOState( request._key ) == RenderPSOCache::MaterialPSOState::Building )
+            const bool bDue = request._releaseFrame <= frameNumber;
+            if ( bDue && _pCache->findMaterialPSOState( request._key ) == RenderPSOCache::MaterialPSOState::Building )
                 _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), request._priority, getMaterialPSOBuildPlacement() );
-            _listDelayedPSORequest.erase( _listDelayedPSORequest.begin() + static_cast<std::ptrdiff_t>( index ) );
         }
+        (void)VectorUtil::removeIf( _listDelayedPSORequest, [frameNumber]( const DelayedPSORequest& request )
+        { return request._releaseFrame <= frameNumber; } );
     }
 
     void MaterialPSOVariantManager::releaseDelayedPSORequest( const MaterialPSOKey& key )

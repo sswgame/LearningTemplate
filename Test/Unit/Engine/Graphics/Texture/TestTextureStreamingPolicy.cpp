@@ -181,4 +181,24 @@ SW_TEST_CASE( TextureStreamingPolicyTest, BoundaryOscillationIsDamped )
     SW_EXPECT_TRUE( listDecision.empty() );
 }
 
+/** @brief [TextureStreamingPolicyTest] 올리기 줄은 내리기 → 급한 우선순위 → 화면에서 큰 것 차례이고, 키가 같으면 원래 차례를 지킨다 */
+SW_TEST_CASE( TextureStreamingPolicyTest, UpgradeOrderPutsDemotionsThenPriorityThenScreenSize )
+{
+    vector<TextureUpgradeOrderKey> listKey = {
+        TextureUpgradeOrderKey{ 0, 0.5f, Priority::Lowest, false },
+        TextureUpgradeOrderKey{ 1, 0.1f, Priority::High, false },
+        TextureUpgradeOrderKey{ 2, 0.9f, Priority::Lowest, false },
+        TextureUpgradeOrderKey{ 3, 0.0f, Priority::Lowest, true }, // 내리기는 화면 크기 · 우선순위와 상관없이 먼저
+        TextureUpgradeOrderKey{ 4, 0.5f, Priority::Lowest, false }, // 0 번과 키가 같다 — 0 번 뒤에 남는다
+        TextureUpgradeOrderKey{ 5, 0.3f, Priority::High, false },
+    };
+    TextureStreamingPolicy::sortUpgradeOrder( listKey );
+    const uint32 arrExpected[] = { 3, 5, 1, 2, 0, 4 };
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( arrExpected ), listKey.size() );
+    for ( size_t index = 0; index < listKey.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( arrExpected[index], listKey[index]._queueIndex );
+    }
+}
+
 SW_TEST_FILE_END()

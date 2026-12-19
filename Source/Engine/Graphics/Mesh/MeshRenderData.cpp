@@ -47,14 +47,6 @@ namespace sw
         const vector<uint32>&     listLODIndex  = _owner.getLODIndices();
         const vector<MeshVertex>& listVertex    = _owner._listVertex;
         const vector<MeshVertex>& listLODVertex = _owner._listLODVertex;
-        vector<uint32>            listDrawIndex;
-        if ( listLODIndex.empty() == false )
-        {
-            listDrawIndex.reserve( _owner.getDrawIndexCount() );
-            listDrawIndex.insert( listDrawIndex.end(), listIndex.begin(), listIndex.end() );
-            listDrawIndex.insert( listDrawIndex.end(), listLODIndex.begin(), listLODIndex.end() );
-        }
-        const uint32* pDrawIndex = listDrawIndex.empty() ? listIndex.data() : listDrawIndex.data();
         // GPU 정점 = [위치 구간][속성 구간](RHIMeshVertexStreams) — 형식은 메시가 정한다. 그릴 정점 흐름은 LOD 0 뒤에 낮은 단계다(배치가 단계의 범위로 그린다).
         const MeshVertexFormat format          = _owner.getVertexFormat();
         const uint32           drawVertexCount = _owner.getDrawVertexCount();
@@ -63,18 +55,31 @@ namespace sw
         RHIMeshVertexStreams::write( format, listVertex.data(), lod0Count, 0, drawVertexCount, listStreamByte.data() );
         RHIMeshVertexStreams::write( format, listLODVertex.data(), drawVertexCount - lod0Count, lod0Count, drawVertexCount, listStreamByte.data() );
         // 인덱스 폭은 그릴 정점 수가 정한다(파일과 같은 규칙 — `MeshAssetFormat::getIndexBytes`). 작은 메시는 uint16 으로 올려 인덱스 바이트가 절반이다(R-15).
+        // 그릴 인덱스 흐름은 LOD 0 뒤에 낮은 단계다. 두 원본에서 올릴 폭으로 바로 옮겨 이어 붙인 사본을 따로 만들지 않는다(LOD 가 없는 uint32 는 원본 그대로).
         const uint32   indexStride = MeshAssetFormat::getIndexBytes( drawVertexCount );
         const uint32   indexCount  = _owner.getDrawIndexCount();
         vector<uint16> listShortIndex;
-        const void*    pIndexBytes = pDrawIndex;
+        vector<uint32> listDrawIndex;
+        const void*    pIndexBytes = listIndex.data();
         if ( indexStride == sizeof( uint16 ) )
         {
-            listShortIndex.resize( indexCount );
-            for ( uint32 index = 0; index < indexCount; ++index )
+            listShortIndex.reserve( indexCount );
+            for ( const uint32 index : listIndex )
             {
-                listShortIndex[index] = static_cast<uint16>( pDrawIndex[index] );
+                listShortIndex.push_back( static_cast<uint16>( index ) );
+            }
+            for ( const uint32 index : listLODIndex )
+            {
+                listShortIndex.push_back( static_cast<uint16>( index ) );
             }
             pIndexBytes = listShortIndex.data();
+        }
+        else if ( listLODIndex.empty() == false )
+        {
+            listDrawIndex.reserve( indexCount );
+            listDrawIndex.insert( listDrawIndex.end(), listIndex.begin(), listIndex.end() );
+            listDrawIndex.insert( listDrawIndex.end(), listLODIndex.begin(), listLODIndex.end() );
+            pIndexBytes = listDrawIndex.data();
         }
         const uint32  indexBytes = indexCount * indexStride;
         RHIBufferDesc vertexDesc{};

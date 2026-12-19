@@ -1047,10 +1047,7 @@ namespace sw
                 Memory::copy( pMirror, _listMaterialScratch.data(), stride );
                 ++uploadedCount;
                 const uint32 offset = element * stride;
-                if ( _listMaterialRegionScratch.empty() == false && _listMaterialRegionScratch.back()._destinationOffset + _listMaterialRegionScratch.back()._sizeBytes == offset )
-                    _listMaterialRegionScratch.back()._sizeBytes += stride; // 이웃한 원소는 한 조각으로 붙인다
-                else
-                    _listMaterialRegionScratch.push_back( RHIBufferCopyRegion{ offset, offset, stride } );
+                RHIStructuredBuffer::appendRegion( _listMaterialRegionScratch, RHIBufferCopyRegion{ offset, offset, stride } ); // 이웃한 원소는 한 조각으로 붙는다
             }
             SW_PROFILE_COUNT( "RT.GPUScene.materialElementsUploaded", uploadedCount );
             // 못 올렸으면 거울을 버린다. 다음 호출이 통째로 짓고 다시 낸다.

@@ -356,6 +356,9 @@ namespace sw
         vector<float4>              _listScratchSkinWeight;
         vector<RHIBufferCopyRegion> _listScratchSkinRestRegion;
         vector<RHIBufferCopyRegion> _listScratchSkinWeightRegion;
+        /// @brief 원본 하나의 정점별 모프 차이 구간 시작(정점 수 + 1, 카운팅 정렬)과 채우는 커서입니다. 정점마다 작은 목록을 만들지 않으려고 원본 사이에 재사용한다.
+        vector<uint32> _listScratchSkinDeltaStart;
+        vector<uint32> _listScratchSkinDeltaCursor;
         /// @brief 칸에서 이번 프레임 팔레트 항목 위치를 찾는 표입니다(`uploadSkinPalettes` 가 프레임마다 다시 채우며, 인스턴스마다 목록을 훑지 않기 위한 것입니다).
         vector<uint32> _listScratchPaletteIndex;
         /// @brief 팔레트를 풀 순서로 다시 모으는 버퍼입니다(프레임마다 재사용합니다).

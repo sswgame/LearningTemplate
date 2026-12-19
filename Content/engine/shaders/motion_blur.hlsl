@@ -16,10 +16,14 @@ static const float kSoftDepthExtent       = 0.5f;                  // 앞 · 뒤
 /** @brief 화면 UV @p uv 의 화면 속도(UV) — 하늘은 카메라 재투영, 그 밖은 속도 첨부. 상한으로 자른다. */
 float2 samplePixelVelocity( float2 uv, float depth )
 {
-    float        previousClipW;
-    const float2 prevUv   = Transform::computeCameraPreviousUv( uv, depth, previousClipW );
-    const float2 velocity = depth >= kSkyDepth ? uv - prevUv : PassTexture::sampleVelocityPoint( uv );
-    const float  speed    = length( velocity );
+    // 재투영은 하늘 갈래 안에서만 한다(motion_blur_tile_max.hlsl 과 같은 꼴) — 삼항은 픽셀마다 표본 아홉 번의 행렬 곱을 다 치렀다. 샘플은 갈래 밖에 둔다(갈라진 갈래 안 샘플은 미분이 정해지지 않는다).
+    float2 velocity = PassTexture::sampleVelocityPoint( uv );
+    SW_BRANCH if ( depth >= kSkyDepth )
+    {
+        float previousClipW;
+        velocity = uv - Transform::computeCameraPreviousUv( uv, depth, previousClipW );
+    }
+    const float speed = length( velocity );
     return velocity * ( ( speed > kMaxBlurUV ) ? ( kMaxBlurUV / speed ) : 1.0f );
 }
 

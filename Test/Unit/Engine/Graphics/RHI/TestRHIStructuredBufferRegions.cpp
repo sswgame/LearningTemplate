@@ -59,4 +59,23 @@ SW_TEST_CASE( RHIStructuredBufferRegionsTest, GrownTailAndNoPrevious )
     SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 16u );
 }
 
+/** @brief [RHIStructuredBufferRegionsTest] 조각 붙이기: 원본 · 목적이 둘 다 마지막 조각 끝에 이어지면 늘리고, 한쪽만 이어지면 새 조각입니다. */
+SW_TEST_CASE( RHIStructuredBufferRegionsTest, AppendRegionMergesOnlyWhenBothSidesContinue )
+{
+    vector<RHIBufferCopyRegion> listRegion;
+    RHIStructuredBuffer::appendRegion( listRegion, RHIBufferCopyRegion{ 0, 64, 16 } );
+    RHIStructuredBuffer::appendRegion( listRegion, RHIBufferCopyRegion{ 16, 80, 32 } );
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_EQUAL( listRegion[0]._sourceOffset, 0u );
+    SW_EXPECT_EQUAL( listRegion[0]._destinationOffset, 64u );
+    SW_EXPECT_EQUAL( listRegion[0]._sizeBytes, 48u );
+
+    RHIStructuredBuffer::appendRegion( listRegion, RHIBufferCopyRegion{ 48, 256, 16 } ); // 원본만 이어진다
+    RHIStructuredBuffer::appendRegion( listRegion, RHIBufferCopyRegion{ 128, 272, 16 } ); // 목적만 이어진다
+    SW_REQUIRE_EQUAL( listRegion.size(), static_cast<size_t>( 3 ) );
+    SW_EXPECT_EQUAL( listRegion[1]._destinationOffset, 256u );
+    SW_EXPECT_EQUAL( listRegion[2]._sourceOffset, 128u );
+    SW_EXPECT_EQUAL( listRegion[2]._sizeBytes, 16u );
+}
+
 SW_TEST_FILE_END()
