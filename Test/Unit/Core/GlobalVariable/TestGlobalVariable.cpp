@@ -381,7 +381,7 @@ SW_TEST_CASE( GlobalVariableTest, MultithreadedStringReadWriteThreadSafety, ._ta
     sw::atomic<bool>   bWriterDone{ false };
     sw::atomic<uint32> readCount{ 0 };
     sw::atomic<uint32> badReadCount{ 0 };
-    sw::thread         reader( sw::ThreadTestAccess::getKey(), [&]()
+    sw::thread         reader( sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
             {
         while ( bWriterDone.load( std::memory_order_acquire ) == false )
         {
@@ -435,7 +435,7 @@ SW_TEST_CASE( GlobalVariableTest, GlobalStringCopyStaysWholeWhileAnotherThreadWr
 
     sw::atomic<bool>   bReaderDone{ false };
     sw::atomic<uint32> writeCount{ 0 };
-    sw::thread         writer( sw::ThreadTestAccess::getKey(), [&]()
+    sw::thread         writer( sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
             {
         for ( uint32 iter = 0; bReaderDone.load( std::memory_order_acquire ) == false; ++iter )
         {

@@ -2222,7 +2222,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistr
     SW_REQUIRE_NOT_NULL( pBase );
     SW_REQUIRE_NOT_NULL( pDerived );
     sw::atomic<bool> bStop{ false };
-    sw::thread       writer( sw::ThreadTestAccess::getKey(), [&registry, &bStop]()
+    sw::thread       writer( sw::ThreadTestAccess::getKey(), "TestWorker", [&registry, &bStop]()
           {
         while ( bStop.load() == false )
         {
@@ -2260,7 +2260,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDe
     const size_t propertyCount = pDerived->getPropertiesWithBase().size();
     SW_REQUIRE_EQUAL( size_t( 3 ), propertyCount );
     sw::atomic<bool> bStop{ false };
-    sw::thread       writer( sw::ThreadTestAccess::getKey(), [&registry, &bStop]()
+    sw::thread       writer( sw::ThreadTestAccess::getKey(), "TestWorker", [&registry, &bStop]()
           {
         while ( bStop.load() == false )
         {
@@ -2348,7 +2348,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeInfoStaysReadableWhileTheSameTypeI
     SW_REQUIRE_NOT_NULL( pHeld );
 
     sw::atomic<bool> bStop{ false };
-    sw::thread       writer( sw::ThreadTestAccess::getKey(), [&registry, &bStop]()
+    sw::thread       writer( sw::ThreadTestAccess::getKey(), "TestWorker", [&registry, &bStop]()
           {
         uint32 round = 0;
         while ( bStop.load() == false )

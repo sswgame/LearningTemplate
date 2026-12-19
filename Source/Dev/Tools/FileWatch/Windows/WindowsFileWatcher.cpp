@@ -91,7 +91,7 @@ namespace sw
         _depth       = depth;
         _bIsWatching = true;
 
-        _workerThread = sw::thread( DevToolsThreadAccess::getKey(), &WindowsFileWatcher::workerThreadMain, this, Memory::getCurrentMemoryTag() );
+        _workerThread = sw::thread( DevToolsThreadAccess::getKey(), "FileWatcher", &WindowsFileWatcher::workerThreadMain, this, Memory::getCurrentMemoryTag() );
 
         SW_LOG_INFO_ID( "WindowsFileWatcher.StartedWatchingDirectory", "Started watching directory: %#", folderPath.str() );
         return true;

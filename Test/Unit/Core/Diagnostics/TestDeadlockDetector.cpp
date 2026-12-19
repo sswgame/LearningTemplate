@@ -44,7 +44,7 @@ namespace
     {
         int32  sharedLock     = 0;
         int32  lockHeldByMain = 0;
-        thread reader{ ThreadTestAccess::getKey(), [&]
+        thread reader{ ThreadTestAccess::getKey(), "TestWorker", [&]
         {
             s_deadlockDetectorUnderTest.recordLockAttempt( &sharedLock, LockAccess::Shared );
             s_deadlockDetectorUnderTest.recordLockAcquired( &sharedLock, LockAccess::Shared );
@@ -132,7 +132,7 @@ SW_TEST_CASE( DeadlockDetectorTest, ThreadWithoutHeldLocksLeavesNoState )
     int32           probeLock = 0;
     std::thread::id workerID{};
     bool            bTrackedWhileHeld = false;
-    thread          worker{ ThreadTestAccess::getKey(), [&]
+    thread          worker{ ThreadTestAccess::getKey(), "TestWorker", [&]
     {
         workerID = std::this_thread::get_id();
         s_deadlockDetectorUnderTest.recordLockAttempt( &probeLock, LockAccess::Exclusive );

@@ -645,9 +645,9 @@ SW_TEST_CASE( AssetTagsTest, ConcurrentWritesDoNotLoseUpdates )
             (void)engine::getSubsystem<AssetTags>().setTagActive( "flag", value.view(), true );
         }
     };
-    thread first{ ThreadTestAccess::getKey(), [&turnOn]
+    thread first{ ThreadTestAccess::getKey(), "TestWorker", [&turnOn]
     { turnOn( "a" ); } };
-    thread second{ ThreadTestAccess::getKey(), [&turnOn]
+    thread second{ ThreadTestAccess::getKey(), "TestWorker", [&turnOn]
     { turnOn( "b" ); } };
     first.join();
     second.join();

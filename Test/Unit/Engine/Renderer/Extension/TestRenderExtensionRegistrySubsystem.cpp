@@ -282,7 +282,7 @@ SW_TEST_CASE( RenderExtensionRegistryTest, UnregisterFlushesTheRenderScope )
     thread       other;
     {
         const RenderExtensionRegistrySubsystem::RenderScope scope{ registry };
-        other = thread{ ThreadTestAccess::getKey(), [&]
+        other = thread{ ThreadTestAccess::getKey(), "TestWorker", [&]
         {
             bStarted.store( true );
             registration.reset();

@@ -4,7 +4,6 @@
 
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/LogRecord.h"
@@ -248,7 +247,7 @@ namespace sw
             SW_LOG_WARNING_ID( "AsyncLogBackend.LogOutputsCouldNot", "%# of %# log outputs could not be opened - they drop every line", failedCount, deviceCount );
 
         _bIsRunning.store( true, std::memory_order_release );
-        _workerThread = sw::thread( ThreadCreationKey{}, &AsyncLogBackend::workerLoop, this );
+        _workerThread = sw::thread( ThreadCreationKey{}, "Logger", &AsyncLogBackend::workerLoop, this );
         _bInitialized = SW_TRUE;
 
         // 장치를 연 뒤에 전역 칸에 건다. 걸 때 백엔드 앞에 쌓인 줄이 넘어오는데, 장치를 열기 전이면 파일 장치가 그 줄을 버린다.
@@ -393,7 +392,6 @@ namespace sw
     void AsyncLogBackend::workerLoop()
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        ThreadName::setCurrentThreadName( "Logger" );
         // 파일 출력은 Warning 이하를 stdio 버퍼에 둔다(줄마다 fflush 하면 느리다). 버퍼가 찰 때까지 디스크에 닿지 않으면, 로그 크기로 자식이 일하는지 보는 감시
         // (`AutomationPerBackend`)가 드문드문 줄을 내며 일하는 자식(긴 셰이더 컴파일의 진행 줄)을 멈춘 것으로 보고 죽였다. 쉬는 동안 쓴 것이 있으면 간격마다 내보낸다
         // (언리얼 로그 파일 출력의 주기 flush 와 같은 자리).

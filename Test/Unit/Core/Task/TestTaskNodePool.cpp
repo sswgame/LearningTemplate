@@ -350,7 +350,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
         vector<thread>           listWorker;
         for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
-            listWorker.emplace_back( ThreadTestAccess::getKey(), [&listShared, &bGo, threadIndex]()
+            listWorker.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&listShared, &bGo, threadIndex]()
             {
                 while ( bGo.load( std::memory_order_acquire ) == false )
                 {

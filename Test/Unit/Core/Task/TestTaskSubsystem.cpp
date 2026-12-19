@@ -780,7 +780,7 @@ SW_TEST_CASE( TaskManagerTest, ConcurrentSubmitLosesNothing )
     listProducer.reserve( kProducerCount );
     for ( int32 producerIndex = 0; producerIndex < kProducerCount; ++producerIndex )
     {
-        listProducer.emplace_back( sw::ThreadTestAccess::getKey(), [&manager, &ranCount]()
+        listProducer.emplace_back( sw::ThreadTestAccess::getKey(), "TestWorker", [&manager, &ranCount]()
         {
             for ( int32 index = 0; index < kPerProducer; ++index )
             {
@@ -1462,7 +1462,7 @@ SW_TEST_CASE( TaskManagerTest, OppositeEdgesAddedConcurrentlyNeverBothSucceed )
 
             sw::atomic<bool>  bGo{ false };
             sw::atomic<int32> linkedCount{ 0 };
-            sw::thread        otherSide( sw::ThreadTestAccess::getKey(), [&]()
+            sw::thread        otherSide( sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
                    {
                 while ( bGo.load( std::memory_order_acquire ) == false )
                 {
@@ -1713,7 +1713,7 @@ SW_TEST_CASE( TaskManagerTest, HelperSlotIsRecycledWhenThreadEnds )
     for ( uint32 threadIndex = 0; threadIndex < 20; ++threadIndex )
     {
         uint32     slot = ~0u;
-        sw::thread helper( sw::ThreadTestAccess::getKey(), [&manager, &slot]()
+        sw::thread helper( sw::ThreadTestAccess::getKey(), "TestWorker", [&manager, &slot]()
         {
             slot = manager.getCurrentThreadScratchSlot();
             manager.releaseCurrentThreadHelperSlot();
@@ -2652,7 +2652,7 @@ SW_TEST_CASE( TaskManagerTest, OtherThreadMayQueryWhileInitializeAndShutdownRun 
     sw::TaskSubsystem manager;
     sw::atomic<bool>  bStop{ false };
     sw::atomic<bool>  bSawMain{ false };
-    sw::thread        queryThread( sw::ThreadTestAccess::getKey(), [&manager, &bStop, &bSawMain]()
+    sw::thread        queryThread( sw::ThreadTestAccess::getKey(), "TestWorker", [&manager, &bStop, &bSawMain]()
     {
         while ( bStop.load( std::memory_order_acquire ) == false )
         {

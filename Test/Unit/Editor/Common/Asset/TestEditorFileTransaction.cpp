@@ -202,7 +202,7 @@ SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJourna
         {
             // 제 칸은 띄우기 전에 잡는다 — 스레드 안에서 바깥 vector 의 operator[] 를 부르면 레이스 탐지가 그 vector 에 대한 동시 쓰기로 본다.
             vector<string>* const pListMine = &listPerThread[threadIndex];
-            listThread.emplace_back( ThreadTestAccess::getKey(), [&, threadIndex, pListMine]
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&, threadIndex, pListMine]
             {
                 StringBuilder<constant::buffer::kMax64> fileName;
                 fileName.appendFormat( "%#.txt", threadIndex );

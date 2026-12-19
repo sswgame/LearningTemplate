@@ -5,7 +5,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/StopToken.h"
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
@@ -772,7 +771,6 @@ namespace sw
 
         void runThread( int32 loopIndex )
         {
-            ThreadName::setCurrentThreadName( "StreamIO" );
             MonotonicNanoseconds nextSweep{};
             while ( _stop.isStopRequested() == false || _table.getOpenCount() > 0 )
             {
@@ -827,7 +825,7 @@ namespace sw
         {
             for ( int32 index = 0; index < state._loopCount; ++index )
             {
-                state.getLoop( index )._thread = sw::thread( FoundationThreadAccess::getKey(), &State::runThread, &state, index );
+                state.getLoop( index )._thread = sw::thread( FoundationThreadAccess::getKey(), "StreamIO", &State::runThread, &state, index );
             }
         }
         return true;

@@ -144,7 +144,7 @@ namespace sw
         Gdiplus::GdiplusStartup( reinterpret_cast<ULONG_PTR*>( &_gdiplusToken ), &gdiplusStartupInput, nullptr );
 
         const wstring wsTitle = StringUtil::isNullOrEmpty( pTitle ) ? L"SW Engine Splash" : StringUtil::utf8ToUTF16( pTitle );
-        _thread               = thread{ EngineThreadAccess::getKey(), &Win32SplashBackend::runMessageLoop, _pState, wsTitle };
+        _thread               = thread{ EngineThreadAccess::getKey(), "Splash", &Win32SplashBackend::runMessageLoop, _pState, wsTitle };
 
         UniqueLock<mutex> lock{ state._mutex };
         const bool        bReported = state._readyCondition.wait_for( lock, kStartupTimeout.toChrono(), [&state]() SW_REQUIRES_LOCK( state._mutex )

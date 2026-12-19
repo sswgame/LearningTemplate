@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Base/SQL/SQLConnectionPool.h"
 
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/ExponentialBackoff.h"
@@ -100,7 +99,9 @@ namespace sw
         _listWorker.reserve( static_cast<size_t>( settings._workerCount ) );
         for ( int32 workerIndex = 0; workerIndex < settings._workerCount; ++workerIndex )
         {
-            _listWorker.emplace_back( GameFrameworkThreadAccess::getKey(), &SQLConnectionPool::runWorker, this, workerIndex );
+            StringBuilder<constant::buffer::kMax32> threadName;
+            threadName.appendFormat( "SQLWorker%#", workerIndex );
+            _listWorker.emplace_back( GameFrameworkThreadAccess::getKey(), threadName.c_str(), &SQLConnectionPool::runWorker, this, workerIndex );
         }
         return {};
     }
@@ -214,10 +215,6 @@ namespace sw
 
     void SQLConnectionPool::runWorker( int32 workerIndex )
     {
-        StringBuilder<constant::buffer::kMax32> threadName;
-        threadName.appendFormat( "SQLWorker%#", workerIndex );
-        ThreadName::setCurrentThreadName( threadName.c_str() );
-
         SQLConnectionPoolInternal::ClosedConnection closed;
         unique_ptr<ISQLConnection>                  connection;
         ExponentialBackoff                          backoff = ExponentialBackoff::createWithRandomSeed( SQLConnectionPoolInternal::kFirstRetryDelay );

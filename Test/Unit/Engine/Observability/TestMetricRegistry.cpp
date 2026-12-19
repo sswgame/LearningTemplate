@@ -112,7 +112,7 @@ SW_TEST_CASE( MetricRegistryTest, ConcurrentUpdatesAreNotLost )
     sw::thread       arrThread[4];
     for ( sw::thread& thread : arrThread )
     {
-        thread = sw::thread( ThreadTestAccess::getKey(), &addMany, pCounter, pGauge, pHistogram );
+        thread = sw::thread( ThreadTestAccess::getKey(), "TestWorker", &addMany, pCounter, pGauge, pHistogram );
     }
     for ( sw::thread& thread : arrThread )
     {

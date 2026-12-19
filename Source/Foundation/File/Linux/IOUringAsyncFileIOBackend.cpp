@@ -8,7 +8,6 @@
 #include "Foundation/File/IAsyncFileIOBackend.h"
 
 #if defined( SW_PLATFORM_LINUX )
-    #include "Core/Concurrency/ThreadName.h"
     #include "Core/Container/vector.h"
     #include "Core/Log/Logger.h"
     #include "Core/Math/MathUtil.h"
@@ -189,7 +188,7 @@ namespace sw
                 return false;
             }
 
-            _thread = sw::thread( FoundationThreadAccess::getKey(), &IOUringAsyncFileIOBackend::run, this, Memory::getCurrentMemoryTag() );
+            _thread = sw::thread( FoundationThreadAccess::getKey(), "IO.Uring", &IOUringAsyncFileIOBackend::run, this, Memory::getCurrentMemoryTag() );
             return true;
         }
 
@@ -218,7 +217,6 @@ namespace sw
         void run( MemoryTag memoryTag )
         {
             const ScopedMemoryTag threadMemoryTag{ memoryTag };
-            ThreadName::setCurrentThreadName( "IO.Uring" );
             if ( armWakeRead() == false )
             {
                 failRing();

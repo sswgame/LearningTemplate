@@ -19,6 +19,11 @@ namespace sw
     {
         /** @brief OS 가 받는 이름 길이 상한입니다(리눅스 `comm` 은 종료 문자 포함 16 바이트). 넘으면 자릅니다. */
         static constexpr uint32 kMaxPosixLength = 15;
+        /** @brief 엔진이 드는 이름 길이 상한입니다(Windows 의 64 단위 칸에서 종료 문자를 뺀 바이트. 63 바이트 UTF-8 은 63 단위 UTF-16 안에 든다). */
+        static constexpr uint32 kMaxLength = 63;
+
+        /** @brief @p pName 을 @p maxBytes 바이트 안에서 UTF-8 글자 경계로 잘라 @p pOutName(`maxBytes + 1` 칸)에 담습니다. 플랫폼마다 같은 규칙으로 자른다. */
+        static void copyTruncatedAtCharacter( const utf8* pName, utf8* pOutName, uint32 maxBytes );
 
         /**
          * @brief 이 함수를 부른 스레드의 이름을 @p pName 으로 둡니다. nullptr · 빈 문자열이면 아무것도 하지 않습니다.

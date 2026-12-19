@@ -309,7 +309,7 @@ SW_TEST_CASE( SQLConnectionPoolTest, ShutdownCancelsQueuedJobsAndCanRestart )
 
     PoolJobResult queued;
     pool.submit( sw::make_unique<PoolTestJob>( queued ) );
-    sw::thread stopper{ ThreadTestAccess::getKey(), [&pool]()
+    sw::thread stopper{ ThreadTestAccess::getKey(), "TestWorker", [&pool]()
     { pool.shutdown(); } };
 
     // 종료가 깃발을 세웠는지는 새 일이 그 자리에서 취소되는 것으로 본다. 그 전의 일은 줄에 서고 워커는 문에 잡혀 있어 칸을 만지지 않는다.
@@ -354,7 +354,7 @@ SW_TEST_CASE( SQLConnectionPoolTest, RefusedJobWakesAWaitingThread )
     pool.submit( sw::make_unique<PoolLatchJob>( bEntered, bRelease ) ); // 워커를 잡아 두어 워커가 알리는 길을 막는다
     SW_REQUIRE_TRUE( test::waitUntil( [&bEntered]()
     { return bEntered.load(); } ) );
-    sw::thread stopper{ ThreadTestAccess::getKey(), [&pool]()
+    sw::thread stopper{ ThreadTestAccess::getKey(), "TestWorker", [&pool]()
     { pool.shutdown(); } };
     PagedArray<PoolJobResult, PagedArraySequence> listProbe;
     const bool                                    bStopping = test::waitUntil( [&]()
@@ -367,7 +367,7 @@ SW_TEST_CASE( SQLConnectionPoolTest, RefusedJobWakesAWaitingThread )
     SW_EXPECT_TRUE( pool.getPendingCount() >= 1 );
 
     atomic<bool> bWoke{ false };
-    sw::thread   waiter{ ThreadTestAccess::getKey(), [&pool, &bWoke]()
+    sw::thread   waiter{ ThreadTestAccess::getKey(), "TestWorker", [&pool, &bWoke]()
     {
         (void)pool.waitCompletions( Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( 20 ) ) );
         bWoke.store( true );

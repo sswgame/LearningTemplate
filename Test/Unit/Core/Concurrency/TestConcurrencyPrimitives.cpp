@@ -182,7 +182,7 @@ SW_TEST_CASE( LockedSwapQueueTest, StampsMatchQueueOrderAcrossThreads )
         vector<thread> listThread;
         for ( int32 index = 0; index < kThreadCount; ++index )
         {
-            listThread.emplace_back( ThreadTestAccess::getKey(), [&queue, &nextSequence]
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&queue, &nextSequence]
             {
                 for ( int32 push = 0; push < kPushCount; ++push )
                 {
@@ -230,7 +230,7 @@ SW_TEST_CASE( SpinLockTest, ProtectsACounterUnderContention )
         vector<thread> listThread;
         for ( int32 index = 0; index < kThreadCount; ++index )
         {
-            listThread.emplace_back( ThreadTestAccess::getKey(), [&lock, &counter]
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&lock, &counter]
             {
                 for ( int32 add = 0; add < kAddCount; ++add )
                 {
@@ -256,7 +256,7 @@ SW_TEST_CASE( SpinLockTest, SleepingWaitersAllWakeAfterALongHold )
         vector<thread> listThread;
         for ( int32 index = 0; index < kWaiterCount; ++index )
         {
-            listThread.emplace_back( ThreadTestAccess::getKey(), [&lock, &arrivedCount, &acquiredCount]
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&lock, &arrivedCount, &acquiredCount]
             {
                 arrivedCount.fetch_add( 1, std::memory_order_relaxed );
                 ScopedLock<SpinLock> guard{ lock };
@@ -290,7 +290,7 @@ SW_TEST_CASE( SpinLockTest, OversubscribedSectionsWithHeapAllocationStayExclusiv
         vector<thread> listThread;
         for ( int32 index = 0; index < kThreadCount; ++index )
         {
-            listThread.emplace_back( ThreadTestAccess::getKey(), [&lock, &listValue, &insideCount, &overlapCount, index]
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&lock, &listValue, &insideCount, &overlapCount, index]
             {
                 for ( int32 add = 0; add < kAddCount; ++add )
                 {
@@ -551,7 +551,7 @@ SW_TEST_CASE( MutexTest, SharedLocksCoexistExclusiveDoesNot )
     atomic<bool> bSharedWhileExclusive{ true };
     {
         ScopedSharedLock<shared_mutex> guard{ lock };
-        thread                         other{ ThreadTestAccess::getKey(), [&]
+        thread                         other{ ThreadTestAccess::getKey(), "TestWorker", [&]
         {
             const bool bShared = lock.try_lock_shared();
             bSharedWhileShared.store( bShared );
@@ -566,7 +566,7 @@ SW_TEST_CASE( MutexTest, SharedLocksCoexistExclusiveDoesNot )
     }
     {
         ScopedLock<shared_mutex> guard{ lock };
-        thread                   other{ ThreadTestAccess::getKey(), [&]
+        thread                   other{ ThreadTestAccess::getKey(), "TestWorker", [&]
         {
             const bool bShared = lock.try_lock_shared();
             bSharedWhileExclusive.store( bShared );
@@ -613,7 +613,7 @@ SW_TEST_CASE( FutexTest, WakeAllReleasesEveryWaiter )
         vector<thread> listWaiter;
         for ( uint32 index = 0; index < kWaiterCount; ++index )
         {
-            listWaiter.emplace_back( ThreadTestAccess::getKey(), [&]
+            listWaiter.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&]
             {
                 arrived.fetch_add( 1 );
                 while ( word.load() == 0 ) // 약속대로 조건을 다시 확인한다
@@ -637,15 +637,16 @@ SW_TEST_CASE( FutexTest, WakeAllReleasesEveryWaiter )
 
 SW_TEST_CASE( ThreadNameTest, NameIsReadBackOnTheSameThread )
 {
-    atomic<bool> bBefore{ true };
+    atomic<bool> bConstructorName{ false };
     atomic<bool> bAfter{ false };
     atomic<bool> bMatches{ false };
     atomic<bool> bEmptyKept{ false };
     {
-        thread other{ ThreadTestAccess::getKey(), [&]
+        thread other{ ThreadTestAccess::getKey(), "SwCtorName", [&]
         {
+            // 생성자가 준 이름을 진입점이 이미 붙였다(스레드 함수가 손으로 붙이지 않는다).
             utf8 arrName[64]{};
-            bBefore.store( ThreadName::tryGetCurrentThreadName( arrName, sizeof( arrName ) ) );
+            bConstructorName.store( ThreadName::tryGetCurrentThreadName( arrName, sizeof( arrName ) ) && string_view( arrName ) == "SwCtorName" );
             ThreadName::setCurrentThreadName( "SwTestThread" );
             bAfter.store( ThreadName::tryGetCurrentThreadName( arrName, sizeof( arrName ) ) );
             bMatches.store( string_view( arrName ) == "SwTestThread" );
@@ -655,6 +656,7 @@ SW_TEST_CASE( ThreadNameTest, NameIsReadBackOnTheSameThread )
             bEmptyKept.store( string_view( arrName ) == "SwTestThread" );
         } };
     }
+    SW_EXPECT_TRUE( bConstructorName.load() );
     SW_EXPECT_TRUE( bAfter.load() );
     SW_EXPECT_TRUE( bMatches.load() );
     SW_EXPECT_TRUE( bEmptyKept.load() );
@@ -674,7 +676,7 @@ SW_TEST_CASE( ThreadNameTest, LongNameIsTruncatedAtCharacterBoundary )
     atomic<bool> bNamed{ false };
     atomic<bool> bWholeCharacters{ false };
     {
-        thread other{ ThreadTestAccess::getKey(), [&]
+        thread other{ ThreadTestAccess::getKey(), "TestWorker", [&]
         {
             ThreadName::setCurrentThreadName( longName.c_str() );
             utf8 arrName[128]{};
@@ -692,7 +694,7 @@ SW_TEST_CASE( ThreadNameTest, SmallBufferIsTerminatedNotOverrun )
 {
     atomic<bool> bTerminated{ false };
     {
-        thread other{ ThreadTestAccess::getKey(), [&]
+        thread other{ ThreadTestAccess::getKey(), "TestWorker", [&]
         {
             ThreadName::setCurrentThreadName( "SwTestThread" );
             utf8 arrName[6];

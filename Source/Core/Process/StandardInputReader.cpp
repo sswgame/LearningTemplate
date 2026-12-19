@@ -3,7 +3,6 @@
 #include "Core/Process/StandardInputReader.h"
 
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Log/FatalFormat.h"
 
@@ -38,7 +37,7 @@ namespace sw
             return;
         _readLoopDone.store( 0, std::memory_order_release );
         _endOfInput.store( 0 ); // 앞 실행이 입력 끝을 봤어도 다시 띄운 읽기는 처음부터 읽는다
-        _thread = sw::thread( ThreadCreationKey{}, &StandardInputReader::readLoop, this );
+        _thread = sw::thread( ThreadCreationKey{}, "StandardInput", &StandardInputReader::readLoop, this );
     }
 
     void StandardInputReader::stop()
@@ -79,7 +78,6 @@ namespace sw
 
     void StandardInputReader::readLoop( const StopToken& stopToken )
     {
-        ThreadName::setCurrentThreadName( "StandardInput" );
         string line;
         while ( stopToken.isStopRequested() == false )
         {

@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/DiskIOForbiddenScope.h"
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
@@ -621,7 +620,7 @@ namespace sw
             _listThread.reserve( _threadCount );
             for ( uint32 index = 0; index < _threadCount; ++index )
             {
-                _listThread.emplace_back( FoundationThreadAccess::getKey(), &ThreadPoolAsyncFileIOBackend::runWorker, this, memoryTag );
+                _listThread.emplace_back( FoundationThreadAccess::getKey(), "IO", &ThreadPoolAsyncFileIOBackend::runWorker, this, memoryTag );
             }
             return true;
         }
@@ -645,7 +644,6 @@ namespace sw
         void runWorker( MemoryTag memoryTag )
         {
             const ScopedMemoryTag threadMemoryTag{ memoryTag };
-            ThreadName::setCurrentThreadName( "IO" );
             while ( true )
             {
                 const shared_ptr<AsyncReadRequest> pRequest = _pQueue->waitPop();

@@ -2007,14 +2007,14 @@ SW_TEST_CASE( StringTest, FixedStringConcurrentSizeReadsWriteNothing )
     constexpr uint32           kReadCount = 20000;
 
     uint32     arrMismatch[2] = { 0, 0 };
-    sw::thread first( ThreadTestAccess::getKey(), [&shared, &arrMismatch]()
+    sw::thread first( ThreadTestAccess::getKey(), "TestWorker", [&shared, &arrMismatch]()
     {
         for ( uint32 index = 0; index < kReadCount; ++index )
         {
             arrMismatch[0] += ( shared.size() == 18u ) ? 0u : 1u;
         }
     } );
-    sw::thread second( ThreadTestAccess::getKey(), [&shared, &arrMismatch]()
+    sw::thread second( ThreadTestAccess::getKey(), "TestWorker", [&shared, &arrMismatch]()
     {
         for ( uint32 index = 0; index < kReadCount; ++index )
         {

@@ -6,7 +6,6 @@
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/StopToken.h"
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
@@ -700,7 +699,6 @@ namespace sw
 
         void runThread()
         {
-            ThreadName::setCurrentThreadName( "StreamIO" );
             bool bStop = false;
             while ( bStop == false && _bExitThreads.load( std::memory_order_acquire ) == false )
             {
@@ -807,7 +805,7 @@ namespace sw
         _state->_bInitialized = SW_TRUE;
         for ( int32 index = 0; index < settings._ioThreadCount; ++index )
         {
-            _state->_listThread.emplace_back( FoundationThreadAccess::getKey(), &State::runThread, _state.get() );
+            _state->_listThread.emplace_back( FoundationThreadAccess::getKey(), "StreamIO", &State::runThread, _state.get() );
         }
         return true;
     }

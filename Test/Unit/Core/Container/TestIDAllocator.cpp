@@ -83,7 +83,7 @@ SW_TEST_CASE( IDAllocatorTest, AtomicIDsAreUniqueAcrossThreads )
         for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
         {
             vector<uint32>& listIDs = listThreadIDs[static_cast<size_t>( threadIndex )];
-            listThread.emplace_back( ThreadTestAccess::getKey(), [&allocator, &listIDs]
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&allocator, &listIDs]
             {
                 listIDs.reserve( kIDsPerThread );
                 for ( int32 index = 0; index < kIDsPerThread; ++index )

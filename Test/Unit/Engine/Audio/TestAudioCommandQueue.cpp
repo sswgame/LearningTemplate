@@ -49,7 +49,7 @@ SW_TEST_CASE( AudioCommandQueueTest, WorkerRequestEntersAtFlush )
     sw::AudioEngine&             engine = offline.getEngine();
     sw::AudioPlayingID           playingID;
     {
-        sw::thread worker( sw::ThreadTestAccess::getKey(), &Util::postFromWorker, &engine, &playingID );
+        sw::thread worker( sw::ThreadTestAccess::getKey(), "TestWorker", &Util::postFromWorker, &engine, &playingID );
         worker.join();
     }
     SW_REQUIRE_TRUE( playingID.isValid() );

@@ -3,7 +3,6 @@
 #include "Engine/Audio/AudioRenderThread.h"
 
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Process/Process.h"
 
 #include "Engine/Audio/AudioEngine.h"
@@ -44,7 +43,7 @@ namespace sw
             renderNext();
         }
         _engine.releaseAudioThread();
-        _thread = thread( EngineThreadAccess::getKey(), &AudioRenderThread::run, this );
+        _thread = thread( EngineThreadAccess::getKey(), "AudioRender", &AudioRenderThread::run, this );
     }
 
     void AudioRenderThread::stop()
@@ -73,7 +72,6 @@ namespace sw
 
     void AudioRenderThread::run( const StopToken& stopToken )
     {
-        ThreadName::setCurrentThreadName( "AudioRender" );
         ThreadUtil::setCurrentThreadTimeCritical(); // 작업 풀이 코어를 모두 채워도 링이 비기 전에 돌아야 한다(언리얼 오디오 렌더 스레드 `TPri_TimeCritical`)
         while ( stopToken.isStopRequested() == false )
         {

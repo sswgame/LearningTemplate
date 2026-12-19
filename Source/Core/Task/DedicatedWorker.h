@@ -11,7 +11,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/deque.h"
@@ -39,7 +38,6 @@ namespace sw
             , _thread{}
             , _mutex{}
             , _jobReady{}
-            , _pThreadName{ nullptr }
             , _bAccepting{ SW_FALSE }
         {
         }
@@ -53,18 +51,17 @@ namespace sw
         /**
          * @brief @p pThreadName 이라는 스레드를 띄워 @p process 로 일을 처리합니다. 한 번만 부릅니다.
          * @param key 스레드를 만드는 열쇠 — 허용 주인(`ThreadCreationKey` 의 친구)만 만든다.
-         * @param pThreadName 디버거 · 프로파일러에 보일 이름. 문자열 리터럴처럼 이 객체보다 오래 사는 글이어야 합니다.
+         * @param pThreadName 디버거 · 프로파일러에 보일 이름(스레드가 복사한다).
          */
         void start( const ThreadCreationKey& key, const utf8* pThreadName, const ProcessDelegate& process )
         {
             SW_ASSERT( _thread.joinable() == false && process.isBound() );
-            _process     = process;
-            _pThreadName = pThreadName;
+            _process = process;
             {
                 ScopedLock<mutex> lock{ _mutex };
                 _bAccepting = SW_TRUE;
             }
-            _thread = sw::thread( key, &DedicatedWorker::run, this );
+            _thread = sw::thread( key, pThreadName, &DedicatedWorker::run, this );
         }
 
         /**
@@ -108,7 +105,6 @@ namespace sw
     private:
         void run()
         {
-            ThreadName::setCurrentThreadName( _pThreadName );
             for ( ;; )
             {
                 TJob job;
@@ -135,7 +131,6 @@ namespace sw
         sw::thread                  _thread;
         mutable mutex               _mutex;
         std::condition_variable_any _jobReady;
-        const utf8*                 _pThreadName;
         uint8                       _bAccepting;
     };
 } // namespace sw

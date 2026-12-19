@@ -3,7 +3,6 @@
 #include "Engine/Physics/Box2D/Box2DWorkerPool.h"
 
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
 
 namespace sw
@@ -39,7 +38,7 @@ namespace sw
         _listThread.reserve( _workerCount - 1 );
         for ( uint32 workerIndex = 1; workerIndex < _workerCount; ++workerIndex )
         {
-            _listThread.push_back( sw::thread( key, &Box2DWorkerPool::runWorker, this, workerIndex ) );
+            _listThread.push_back( sw::thread( key, "Box2DWorker", &Box2DWorkerPool::runWorker, this, workerIndex ) );
         }
     }
 
@@ -153,7 +152,6 @@ namespace sw
 
     void Box2DWorkerPool::runWorker( uint32 workerIndex, const StopToken& stopToken )
     {
-        ThreadName::setCurrentThreadName( "Box2DWorker" );
         while ( stopToken.isStopRequested() == false )
         {
             const uint32 seenWake = _wakeWord.load( std::memory_order_acquire );

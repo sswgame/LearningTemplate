@@ -2,7 +2,6 @@
 
 #include "Foundation/Network/Connection/NetEndpointThread.h"
 
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -30,7 +29,7 @@ namespace sw
             return false;
         _pHost    = pHost;
         _settings = settings;
-        _thread   = sw::thread( FoundationThreadAccess::getKey(), &NetEndpointThread::run, this );
+        _thread   = sw::thread( FoundationThreadAccess::getKey(), "Net", &NetEndpointThread::run, this );
         return true;
     }
 
@@ -45,7 +44,6 @@ namespace sw
 
     void NetEndpointThread::run( const StopToken& stopToken )
     {
-        ThreadName::setCurrentThreadName( "Net" );
         _pHost->attachUpdateThread();
         const Duration maxWait = _settings._maxWait > Duration::zero() ? _settings._maxWait : Duration::zero();
         while ( stopToken.isStopRequested() == false )

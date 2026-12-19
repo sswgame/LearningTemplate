@@ -94,7 +94,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "CrashInjection.OverflowingStackNewThread", "[CrashTest] overflowing the stack of a new thread" );
                 // `sw::thread` 진입점이 크래시 스택을 까는지 본다. 스레드 함수는 따로 깔지 않는다.
-                sw::thread worker( DevToolsThreadAccess::getKey(), &CrashInjectionInternal::overflowStackOnWorker );
+                sw::thread worker( DevToolsThreadAccess::getKey(), "CrashInjectorWorker", &CrashInjectionInternal::overflowStackOnWorker );
                 worker.join();
                 break;
             }

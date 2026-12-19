@@ -5,7 +5,6 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/IDAllocator.h"
@@ -321,8 +320,11 @@ namespace sw
         }
         for ( uint32 workerIndex = 0; workerIndex < threadCount; ++workerIndex )
         {
+            // 디버거 · 프로파일러(Tracy)가 같은 이름을 본다. 번호는 워커 슬롯 번호다.
+            fixed_string<constant::buffer::kMax32> threadName;
+            threadName.assignFormat( "Worker %#", workerIndex );
             // 워커가 이미 목록을 읽고 있으므로 const 로 꺼낸다(비 const 첨자는 레이스 탐지기에 쓰기로 잡힌다).
-            std::as_const( _listWorkerSlot )[workerIndex]->_thread = sw::thread( ThreadCreationKey{}, &TaskSubsystem::workerLoop, this, workerIndex );
+            std::as_const( _listWorkerSlot )[workerIndex]->_thread = sw::thread( ThreadCreationKey{}, threadName.c_str(), &TaskSubsystem::workerLoop, this, workerIndex );
         }
 
         _bInitialized.store( true, std::memory_order_release ); // 다른 스레드가 참을 보면 워커 · 메인 스레드 ID 도 본다
@@ -1659,12 +1661,6 @@ namespace sw
     void TaskSubsystem::workerLoop( uint32 workerID )
     {
         t_currentWorkerIndex = static_cast<int32>( workerID );
-        {
-            // 디버거 · 프로파일러(Tracy)가 같은 이름을 본다. 번호는 워커 슬롯 번호다.
-            fixed_string<constant::buffer::kMax32> threadName;
-            threadName.assignFormat( "Worker %#", workerID );
-            ThreadName::setCurrentThreadName( threadName.c_str() );
-        }
 
         WorkerSlot&  slot    = *std::as_const( _listWorkerSlot )[workerID];
         const uint64 idleBit = static_cast<uint64>( 1 ) << workerID;

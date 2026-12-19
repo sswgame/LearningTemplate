@@ -19,6 +19,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/StopToken.h"
+#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/atomic.h"
 
 #include <functional>
@@ -89,14 +90,16 @@ namespace sw
         /** @brief 스레드 없는 빈 객체입니다. */
         thread() noexcept = default;
         /**
-         * @brief @p function 을 @p args 로 부르는 스레드를 시작합니다(std::thread 와 같이 인자를 복사해 넘긴다). 열쇠(`ThreadCreationKey`)는 허용 주인만 만든다.
-         * @details @p function 이 `( StopToken, args... )` 로 불릴 수 있으면 첫 인자로 이 스레드의 정지 토큰을 넘긴다(`std::jthread` 와 같은 규칙).
-         *          그렇지 않고 `( args..., StopToken )` 로 불릴 수 있으면 마지막에 넘긴다 — 멤버 함수(`sw::thread( key, &X::run, this )`, `run( StopToken )`)가 람다 없이 받는다.
+         * @brief 이름이 @p pName 인 스레드를 시작해 @p function 을 @p args 로 부릅니다(std::thread 와 같이 인자를 복사해 넘긴다). 열쇠(`ThreadCreationKey`)는 허용 주인만 만든다.
+         * @details 이름은 필수다. 진입점이 OS 이름(`ThreadName`)으로 붙여 디버거 · 프로파일러 · 크래시 보고가 같은 이름을 본다(언리얼 `FRunnableThread::Create` 의 ThreadName).
+         *          글은 생성 때 복사하므로 부르는 쪽 버퍼(`Worker 3` 처럼 지은 이름)가 먼저 사라져도 된다. 비었거나 nullptr 이면 멈춘다.
+         *          @p function 이 `( StopToken, args... )` 로 불릴 수 있으면 첫 인자로 이 스레드의 정지 토큰을 넘긴다(`std::jthread` 와 같은 규칙).
+         *          그렇지 않고 `( args..., StopToken )` 로 불릴 수 있으면 마지막에 넘긴다 — 멤버 함수(`sw::thread( key, "Name", &X::run, this )`, `run( StopToken )`)가 람다 없이 받는다.
          */
         template <typename TFunction, typename... TArgs>
-        explicit thread( const ThreadCreationKey&, TFunction&& function, TArgs&&... args )
+        explicit thread( const ThreadCreationKey&, const utf8* pName, TFunction&& function, TArgs&&... args )
             : _stopSource{}
-            , _thread{ startThread( _stopSource.getToken(), std::forward<TFunction>( function ), std::forward<TArgs>( args )... ) }
+            , _thread{ startThread( makeStartName( pName ), _stopSource.getToken(), std::forward<TFunction>( function ), std::forward<TArgs>( args )... ) }
         {
         }
         /** @brief 합류할 스레드가 있으면 정지를 요청하고 합류합니다(`std::jthread` 와 같이). */
@@ -136,30 +139,39 @@ namespace sw
         // 쓸 수 있는 프로세서 수는 `Process::getUsableProcessorCount` 다(컨트롤 그룹 CPU 몫을 읽어 이 층 위에 있다).
 
     private:
+        /** @brief 진입점에 값으로 넘기는 스레드 이름 사본입니다(`ThreadName::kMaxLength` 바이트 + 종료 문자). */
+        struct StartName
+        {
+            utf8 _arrText[ThreadName::kMaxLength + 1]{};
+        };
+
+        /** @brief @p pName 을 사본으로 만듭니다. 비었거나 nullptr 이면 멈춥니다(이름 없는 스레드를 두지 않는다). */
+        static StartName makeStartName( const utf8* pName );
+
         /** @brief 스레드를 띄웁니다. 함수가 정지 토큰을 첫 인자로(아니면 마지막 인자로) 받을 수 있으면 그 자리에 토큰을 넣습니다. */
         template <typename TFunction, typename... TArgs>
-        static std::thread startThread( const StopToken& stopToken, TFunction&& function, TArgs&&... args )
+        static std::thread startThread( const StartName& name, const StopToken& stopToken, TFunction&& function, TArgs&&... args )
         {
             if constexpr ( std::is_invocable_v<std::decay_t<TFunction>, StopToken, std::decay_t<TArgs>...> )
             {
-                return std::thread{ &thread::runThread<std::decay_t<TFunction>, StopToken, std::decay_t<TArgs>...>, std::forward<TFunction>( function ),
+                return std::thread{ &thread::runThread<std::decay_t<TFunction>, StopToken, std::decay_t<TArgs>...>, name, std::forward<TFunction>( function ),
                                     stopToken, std::forward<TArgs>( args )... };
             }
             else if constexpr ( std::is_invocable_v<std::decay_t<TFunction>, std::decay_t<TArgs>..., StopToken> )
             {
-                return std::thread{ &thread::runThread<std::decay_t<TFunction>, std::decay_t<TArgs>..., StopToken>, std::forward<TFunction>( function ),
+                return std::thread{ &thread::runThread<std::decay_t<TFunction>, std::decay_t<TArgs>..., StopToken>, name, std::forward<TFunction>( function ),
                                     std::forward<TArgs>( args )..., stopToken };
             }
             else
             {
-                return std::thread{ &thread::runThread<std::decay_t<TFunction>, std::decay_t<TArgs>...>, std::forward<TFunction>( function ), std::forward<TArgs>( args )... };
+                return std::thread{ &thread::runThread<std::decay_t<TFunction>, std::decay_t<TArgs>...>, name, std::forward<TFunction>( function ), std::forward<TArgs>( args )... };
             }
         }
 
         template <typename TFunction, typename... TArgs>
-        static void runThread( TFunction function, TArgs... args )
+        static void runThread( StartName name, TFunction function, TArgs... args )
         {
-            notifyStarted();
+            notifyStarted( name._arrText );
             std::invoke( std::move( function ), std::move( args )... );
             notifyExiting();
         }
@@ -173,8 +185,8 @@ namespace sw
             join();
         }
 
-        /** @brief 새 스레드에서 부릅니다. 크래시 스택(`ThreadCrashStack`)을 깔고 관찰자에 자기 합류 키를 잡았다고 알립니다. */
-        static void notifyStarted();
+        /** @brief 새 스레드에서 부릅니다. 이름 @p pName 을 OS 에 붙이고, 크래시 스택(`ThreadCrashStack`)을 깔고, 관찰자에 자기 합류 키를 잡았다고 알립니다. */
+        static void notifyStarted( const utf8* pName );
         /** @brief 끝나는 스레드에서 부릅니다 — 자기 합류 키를 놓았다고 알립니다. */
         static void notifyExiting();
 
