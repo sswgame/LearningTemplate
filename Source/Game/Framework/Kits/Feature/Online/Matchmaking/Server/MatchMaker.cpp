@@ -20,22 +20,6 @@ namespace sw
             /** @brief 두 실력의 거리입니다. 실력은 통계를 int32 전 범위로 자른 값이라(`MatchQueueLogic::findRating`) int32 로 빼면 넘친다. */
             static int64 computeRatingDistance( int32 left, int32 right ) { return std::abs( static_cast<int64>( left ) - static_cast<int64>( right ) ); }
 
-            /** @brief @p listMarked 가 0 이 아닌 칸을 지웁니다. 남는 순서는 그대로다(돌면서 지우지 않고 표시한 뒤 한 번에 지운다). */
-            template <typename T>
-            static void removeMarked( vector<T>& inoutList, const vector<uint8>& listMarked )
-            {
-                size_t keptCount = 0;
-                for ( size_t index = 0; index < inoutList.size(); ++index )
-                {
-                    if ( listMarked[index] != 0 )
-                        continue;
-                    if ( keptCount != index )
-                        inoutList[keptCount] = std::move( inoutList[index] );
-                    ++keptCount;
-                }
-                inoutList.erase( inoutList.begin() + static_cast<ptrdiff_t>( keptCount ), inoutList.end() );
-            }
-
             /** @brief 실력 색인의 순서입니다. 실력이 같으면 티켓 번호(곧 오래 기다린 순) 순이다. */
             struct RatingOrder
             {
@@ -244,8 +228,8 @@ namespace sw
             if ( openSlotCount == 0 || bExpired )
                 listDone[backfillIndex] = 1;
         }
-        MatchMakerInternal::removeMarked( _listTicket, listTaken );
-        MatchMakerInternal::removeMarked( _listBackfill, listDone );
+        VectorUtil::removeMarked( _listTicket, listTaken );
+        VectorUtil::removeMarked( _listBackfill, listDone );
     }
 
     MatchmakingServiceResult MatchMaker::addTicket( const MatchTicket& ticket )
@@ -306,7 +290,7 @@ namespace sw
         }
 
         // 3) 경기에 쓴 티켓을 뺀다
-        MatchMakerInternal::removeMarked( _listTicket, listUsed );
+        VectorUtil::removeMarked( _listTicket, listUsed );
     }
 
     bool MatchMaker::tryFormMatch( int32 anchorIndex, UnixMilliseconds now, const vector<int32>& listRating, const vector<int32>& listByRating, vector<uint8>& inoutListUsed,

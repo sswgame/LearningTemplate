@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -123,18 +124,8 @@ namespace sw
         template <typename TPredicate>
         size_t compact( TPredicate&& shouldDrop )
         {
-            size_t keptCount = 0;
-            for ( size_t index = 0; index < _list.size(); ++index )
-            {
-                if ( shouldDrop( static_cast<const T&>( _list[index] ) ) )
-                    continue;
-                if ( keptCount != index )
-                    _list[keptCount] = std::move( _list[index] );
-                ++keptCount;
-            }
-            const size_t removedCount = _list.size() - keptCount;
-            _list.resize( keptCount );
-            return removedCount;
+            return VectorUtil::removeIf( _list, [&shouldDrop]( const T& value )
+            { return shouldDrop( value ); } );
         }
 
     private:

@@ -137,6 +137,19 @@ SW_TEST_CASE( VectorUtilTest, RemoveIfKeepsOrderAndCounts )
 }
 
 /**
+ * @brief [VectorUtilTest] removeMarked 는 표시가 0 이 아닌 자리를 지우고 남은 순서를 지키며 지운 개수를 돌려준다
+ */
+SW_TEST_CASE( VectorUtilTest, RemoveMarkedKeepsOrderAndCounts )
+{
+    sw::vector<int32>       list{ 10, 20, 30, 40 };
+    const sw::vector<uint8> listMarked{ 1, 0, 1, 0 };
+    SW_EXPECT_EQUAL( size_t{ 2 }, sw::VectorUtil::removeMarked( list, listMarked ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, list.size() );
+    SW_EXPECT_EQUAL( 20, list[0] );
+    SW_EXPECT_EQUAL( 40, list[1] );
+}
+
+/**
  * @brief [VectorUtilTest] extractIf 는 조건에 맞는 원소를 차례대로 돌려주고 남은 순서를 지킨다
  */
 SW_TEST_CASE( VectorUtilTest, ExtractIfReturnsMatchesInOrderAndKeepsTheRest )

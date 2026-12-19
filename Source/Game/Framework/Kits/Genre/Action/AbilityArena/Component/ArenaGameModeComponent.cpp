@@ -682,9 +682,7 @@ namespace sw
             if ( unit._kind != ArenaUnitKind::Player )
                 ++aliveEnemyCount;
         }
-        size_t retiredIndex = 0;
-        VectorUtil::removeIf( _listUnit, [&listRetired, &retiredIndex]( const ArenaUnit& )
-        { return listRetired[retiredIndex++] != 0; } ); // 앞에서부터 원소마다 한 번씩 불린다
+        VectorUtil::removeMarked( _listUnit, listRetired );
         const bool bWaveCleared = aliveEnemyCount == 0 && bAnyEnemyLingering == false && _listPendingUnit.empty();
         if ( bWaveCleared )
             requestWave( true );

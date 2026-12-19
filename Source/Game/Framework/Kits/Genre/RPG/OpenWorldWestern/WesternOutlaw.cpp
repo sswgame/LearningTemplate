@@ -229,9 +229,7 @@ namespace sw
             listSkinned[carcassIndex - 1] = 1;
             bSkinned                      = true;
         }
-        size_t carcassIndex = 0;
-        VectorUtil::removeIf( _listCarcass, [&listSkinned, &carcassIndex]( const auto& )
-        { return listSkinned[carcassIndex++] != 0; } ); // 앞에서부터 원소마다 한 번씩 불린다
+        VectorUtil::removeMarked( _listCarcass, listSkinned );
         for ( const ItemStack& stack : listItem.getItems() )
         {
             const int32 added = _pInventory->addItem( stack._itemID, stack._count );
