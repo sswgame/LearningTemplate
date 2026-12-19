@@ -12,9 +12,8 @@
 #include "Engine/Base/FrameTimeBudget.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
-#include "Engine/Graphics/Shader/Compile/RHIShaderRequest.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Renderer/Frame/Resource/PreparedGraphicsPSO.h"
 
 namespace sw
 {
@@ -30,25 +29,12 @@ namespace sw
                 return MaterialPSOBuilder::Result{ job._key, std::move( job._desc ), std::move( pso ), nullptr, job._generation };
             }
 
-            /**
-             * @brief @p listJob 이 컴파일할 스테이지를 작업 풀에서 나눠 셰이더 캐시에 올립니다(결과는 캐시에 남는다).
-             * @details 요청 때 낸 셰이더 로드(`MaterialPSOVariantManager::requestShaders`)는 낮은 우선순위 태스크라 아직 줄에 있을 수 있다. 그러면 뒤의 직렬 생성이
-             *          렌더 스레드의 디스크 금지 범위 때문에 셰이더 로드 스레드 하나에 맡겨 그 스레드가 줄의 로드를 하나씩 집어 돌린다. 프레임이 이 자리를 기다리므로
-             *          풀 워커가 먼저 집어 나란히 돌린다(같은 캐시 키라 같은 바이트코드). 본문은 제 서술만 읽고, 공유 쓰기는 셰이더 캐시 안의 잠금이다.
-             */
-            static void compileStages( const vector<MaterialPSOBuilder::Job>& listJob, const RHIBackend backend )
+            /** @brief 앞단을 마친 @p job 의 PSO 를 만들어 결과로 돌려줍니다. 앞단이 실패했으면 빈 PSO(실패 결과)다 — 이유는 앞단이 남겼다. */
+            static MaterialPSOBuilder::Result buildPrepared( MaterialPSOBuilder::Job&& job, const PreparedGraphicsPSO& prepared, IRHIDevice& device )
             {
-                if ( engine::isEveryEngineSubsystemBound() == false )
-                    return;
-                SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
-                vector<ShaderCompileDesc> listShader;
-                for ( const MaterialPSOBuilder::Job& job : listJob )
-                {
-                    RHIShaderRequest::appendGraphicsStages( backend, job._desc, listShader );
-                }
-                ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
-                engine::parallelFor( span<ShaderCompileDesc>( listShader ), ParallelSchedule::byCost(), [&shaderCache]( uint32, ShaderCompileDesc& shader )
-                { (void)shaderCache.getOrCompile( shader ); } ); // 실패는 뒤의 PSO 생성이 경로와 함께 알린다
+                RHIPipelineState                 pso     = prepared.create( device, job._desc );
+                const ShaderBindingLayout* const pLayout = prepared.findLayout( pso );
+                return MaterialPSOBuilder::Result{ job._key, std::move( job._desc ), std::move( pso ), pLayout, job._generation };
             }
         };
     } // namespace
@@ -187,11 +173,22 @@ namespace sw
             // 줄을 한 번에 꺼낸다 — 하나씩 꺼내면 앞에서 지울 때마다 뒤 작업을 당겨 드레인이 작업 수의 제곱이 된다.
             if ( popAllJobs( _listCallerJob, pDevice ) )
             {
-                MaterialPSOBuilderInternal::compileStages( _listCallerJob, pDevice->getBackendType() );
-                SW_PROFILE_SCOPE( "RT.PSO.createVariant" );
-                for ( Job& job : _listCallerJob )
+                // 앞단(컴파일 · 정점 리플렉션 · 레이아웃)은 작업마다 독립이라 작업 풀이 나눈다 — 렌더 스레드에서 하면 그 하나하나가 디스크 금지 범위라 셰이더 로드 스레드를
+                // 기다린다. 본문은 제 작업의 서술을 읽고 제 칸만 쓴다(공유 쓰기는 셰이더 · 레이아웃 캐시 안의 잠금). PSO 생성은 아래에서 꺼낸 차례로 한다 — 핸들 칸 번호가
+                // 만드는 차례를 따른다(결정적 실행의 결과가 같아야 한다).
+                vector<PreparedGraphicsPSO> listPrepared( _listCallerJob.size() );
                 {
-                    listBuilt.push_back( MaterialPSOBuilderInternal::build( std::move( job ), *pDevice ) );
+                    SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
+                    const Job* const          pJob    = _listCallerJob.data();
+                    const IRHIDevice&         device  = *pDevice;
+                    ShaderBindingLayoutCache& layouts = _layoutCache;
+                    engine::parallelFor( span<PreparedGraphicsPSO>( listPrepared ), ParallelSchedule::byCost(), [pJob, &device, &layouts]( uint32 index, PreparedGraphicsPSO& prepared )
+                    { prepared.prepare( device, pJob[index]._desc, layouts ); } );
+                }
+                SW_PROFILE_SCOPE( "RT.PSO.createVariant" );
+                for ( size_t jobIndex = 0; jobIndex < _listCallerJob.size(); ++jobIndex )
+                {
+                    listBuilt.push_back( MaterialPSOBuilderInternal::buildPrepared( std::move( _listCallerJob[jobIndex] ), listPrepared[jobIndex], *pDevice ) );
                 }
                 _listCallerJob.clear();
             }
@@ -206,18 +203,18 @@ namespace sw
                 if ( budget.isExhausted() )
                     break;
             }
+            if ( listBuilt.empty() == false )
+            {
+                // 예산 길(GL)은 하나씩 만들어 예산에 닿으면 멈추므로 앞단을 미리 모을 수 없다. 레이아웃만 만든 뒤 작업 풀이 나눈다(본문은 제 결과만 쓴다).
+                SW_PROFILE_SCOPE( "RT.PSO.layouts" );
+                const RHIBackend backend = pDevice->getBackendType();
+                engine::parallelFor( span<Result>( listBuilt ), ParallelSchedule::byCost(), [this, backend]( uint32, Result& result )
+                { resolveLayout( result, backend ); } );
+            }
         }
         const uint32 builtCount = static_cast<uint32>( listBuilt.size() );
         if ( builtCount > 0 )
-        {
-            // 레이아웃은 결과마다 독립이다: 본문은 제 결과의 서술을 읽고 제 결과의 `_pLayout` 만 쓴다(공유 쓰기는 캐시 안의 잠금). 프레임이 이미 이 자리를 기다리므로
-            // 풀 워커를 수 ms 막아도 잃는 것이 없다. PSO 생성은 위에서 꺼낸 차례로 했다 — 핸들 칸 번호가 만드는 차례를 따르기 때문이다.
-            SW_PROFILE_SCOPE( "RT.PSO.layouts" );
-            const RHIBackend backend = pDevice->getBackendType();
-            engine::parallelFor( span<Result>( listBuilt ), ParallelSchedule::byCost(), [this, backend]( uint32, Result& result )
-            { resolveLayout( result, backend ); } );
             pushResults( listBuilt );
-        }
         budget.stop();
         return builtCount;
     }

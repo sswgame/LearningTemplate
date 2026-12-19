@@ -46,6 +46,7 @@ namespace sw
         RHICompiledShaderStage _hull;                  ///< `_bHasTessellation` 이 0 이면 비었다
         RHICompiledShaderStage _domain;                ///< `_bHasTessellation` 이 0 이면 비었다
         RHICompiledShaderStage _compute;               ///< 서술체가 컴퓨트 경로를 들었을 때만(DX11 이 그래픽스 레코드에 함께 단다)
+        uint64                 _sourceDescHash;        ///< 이 스테이지를 지은 서술체의 지문(`IRHIDevice::compilePipelineStages`). 생성이 받은 서술과 같은지 단언한다
         uint32                 _consumedAttributeMask; ///< 정점 셰이더가 실제로 읽는 정점 속성 비트(`RHIShaderRequest::computeConsumedVertexAttributeMask`)
         uint32                 _vertexSlotMask;        ///< 그 속성이 읽는 정점 버퍼 슬롯 비트(`RHIShaderRequest::toVertexSlotMask`)
         uint8                  _bHasVertexShader  : 1; ///< 서술체에 정점 경로가 있었다

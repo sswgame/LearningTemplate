@@ -1,0 +1,39 @@
+/**
+ * @file PreparedGraphicsPSO.h
+ * @brief 그래픽스 PSO 하나의 앞단(스테이지 컴파일 · 정점 리플렉션 · 바인딩 레이아웃)과, 그것으로 PSO 를 만드는 뒷단입니다.
+ * @details 렌더 스레드는 디스크 금지 범위라 앞단의 컴파일 · 리플렉션마다 셰이더 로드 스레드를 기다린다. 여러 PSO 를 만드는 쪽(패스 PSO 셋업 · 코드 PSO 데우기 ·
+ *          머티리얼 변형의 부른 스레드 드레인)은 앞단을 작업 풀에서 나눠 짓고(`prepare`), 드라이버 생성만 한 스레드가 늘 같은 차례로 한다(`create`) — 핸들 칸 번호가
+ *          만드는 차례를 따르고(결정적 실행의 결과가 같아야 한다), GL 은 컨텍스트가 그 스레드에 묶이며, 병렬 드라이버 생성은 이득 9 % 로 기각됐다(`MaterialPSOBuilder.h`).
+ *          언리얼 PSO 프리캐시가 셰이더를 먼저 모으고 파이프라인 생성은 따로 미루는 자리다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+
+#include "Engine/Graphics/RHI/RHICompiledGraphicsStages.h"
+#include "Engine/Graphics/RHI/RHIPipelineState.h"
+
+namespace sw
+{
+    class IRHIDevice;
+    class ShaderBindingLayout;
+    class ShaderBindingLayoutCache;
+    struct RHIPipelineStateDesc;
+
+    /**
+     * @struct PreparedGraphicsPSO
+     * @brief 서술 하나의 앞단 결과입니다. 서술은 부르는 쪽이 들고 `prepare` · `create` 에 같은 것을 넘긴다(생성이 지문으로 단언한다).
+     */
+    struct SW_API PreparedGraphicsPSO
+    {
+        RHICompiledGraphicsStages  _stages{};
+        const ShaderBindingLayout* _pLayout{ nullptr }; ///< @p desc 의 바인딩 레이아웃(캐시가 소유). 앞단이 실패하면 nullptr 이다
+        bool                       _bCompiled{ false }; ///< 앞단이 성공했다(실패 이유는 앞단이 남겼다)
+
+        /** @brief 앞단을 짓습니다. 장치 자원 · 공유 상태를 쓰지 않아(캐시는 자기 잠금) 작업 풀 본문에서 서로 다른 칸으로 함께 불러도 된다. */
+        void prepare( const IRHIDevice& device, const RHIPipelineStateDesc& desc, ShaderBindingLayoutCache& layoutCache );
+        /** @brief 앞단으로 PSO 를 만듭니다(구간 `RT.PSO.create`). 앞단이 실패했으면 빈 값이다. 한 스레드가 차례로 부른다. */
+        [[nodiscard]] RHIPipelineState create( IRHIDevice& device, const RHIPipelineStateDesc& desc ) const;
+        /** @brief @p pso(이 앞단으로 만든 것)의 레이아웃입니다. 만들지 못했으면 nullptr 이다. */
+        [[nodiscard]] const ShaderBindingLayout* findLayout( const RHIPipelineState& pso ) const { return pso.isValid() ? _pLayout : nullptr; }
+    };
+} // namespace sw

@@ -158,6 +158,13 @@ namespace sw
          */
         [[nodiscard]] bool ensureShaderLayout( RHIBackend backend, const MaterialRenderInputs& inputs );
         /**
+         * @brief 낡은 머티리얼들의 레이아웃을 한 번에 맞춥니다(셰이더 핫 리로드 · 매니페스트로 리플렉션 세대가 바뀐 뒤 전체 맞추기).
+         * @details 리플렉션(`reflectMaterialSchema`, 셰이더 캐시 조회)은 `engine::parallelFor` 로 나눠 구하고, 맞추기(프로퍼티 · 바이트 · 오류 로그)는
+         *          부르는 스레드가 @p listMaterial 차례대로 한다 — 결과와 로그 차례가 하나씩 맞출 때와 같다. 같은 머티리얼이 여럿 있으면 처음 것만 본다.
+         *          게임 스레드만 부르고, 나눠 도는 동안 부르는 쪽은 기다리므로 머티리얼을 고치는 쪽이 없다. 디바이스가 없는 머티리얼은 건너뛴다.
+         */
+        static void ensureShaderLayouts( const vector<Material*>& listMaterial, const MaterialRenderInputs& inputs );
+        /**
          * @brief 프로퍼티 오프셋과 stride 가 지금 이 백엔드의 셰이더 레이아웃에 맞춰져 있는지 나타냅니다.
          * @details 다시 로드하면(`loadFromDetachedText`, 에셋 핫 리로드, 에디터 미리보기) XML 순서로 다시 쌓이므로 풀리고, 셰이더 리플렉션 캐시가
          *          비워지면(다시 쿠킹, 라이브 셰이더 편집) 낡은 값이 된다. 마지막으로 맞춘 백엔드와 다른 백엔드로 물어도 false 다.
@@ -383,6 +390,11 @@ namespace sw
         [[nodiscard]] bool matchPropertiesToSchema( const ShaderBufferInfo& schema );
         /** @brief 레이아웃 오류 뒤 바이트와 stride 를 비운다 — 틀린 바이트(적지 않은 칸의 0)가 GPU 에 올라가지 않게 한다. */
         void discardBytesAfterLayoutError();
+        /**
+         * @brief 구한 리플렉션 @p pReflection 으로 레이아웃을 맞추고 "맞췄다" 를 표시합니다(`ensureShaderLayout` · `ensureShaderLayouts` 의 뒷단).
+         * @param pReflection 얻지 못했으면 nullptr 다 — 오류를 남기고 바이트를 비운다.
+         */
+        [[nodiscard]] bool applyShaderLayout( RHIBackend backend, const MaterialRenderInputs& inputs, const ShaderReflectionData* pReflection );
 
         /** @brief 프로퍼티 목록이 바뀐 뒤 이름 표(`_listPropertyName`)를 다시 만듭니다. */
         void rebuildPropertyNames();

@@ -158,14 +158,6 @@ namespace sw
                 _mapPSODesc.erase( pso );
             }
         }
-
-        /** @brief 핸들에 레이아웃과 그 PSO 를 만든 desc 를 잇는다. */
-        void linkLayout( RHIPipelineStateHandle pso, const ShaderBindingLayout& layout, RHIPipelineStateDesc&& desc )
-        {
-            ScopedLock<shared_mutex> lock{ _layoutMutex };
-            _mapPSOLayout[pso] = &layout;
-            _mapPSODesc[pso]   = std::move( desc );
-        }
     };
 
     RenderPSOCache::RenderPSOCache()
@@ -185,7 +177,21 @@ namespace sw
         if ( pso == nullptr )
             return;
         const ShaderBindingLayout& layout = _impl->_bindingLayoutCache.getOrCreate( desc, targetFormat );
-        _impl->linkLayout( pso, layout, std::move( desc ) );
+        linkLayout( pso, layout, std::move( desc ) );
+    }
+
+    ShaderBindingLayoutCache& RenderPSOCache::getBindingLayoutCache()
+    {
+        return _impl->_bindingLayoutCache;
+    }
+
+    void RenderPSOCache::linkLayout( RHIPipelineStateHandle pso, const ShaderBindingLayout& layout, RHIPipelineStateDesc desc )
+    {
+        if ( pso == nullptr )
+            return;
+        ScopedLock<shared_mutex> lock{ _impl->_layoutMutex };
+        _impl->_mapPSOLayout[pso] = &layout;
+        _impl->_mapPSODesc[pso]   = std::move( desc );
     }
 
     const ShaderBindingLayout* RenderPSOCache::findLayout( RHIPipelineStateHandle pso ) const
@@ -371,7 +377,7 @@ namespace sw
             }
             // 레이아웃은 만든 쪽(빌더 스레드 · `buildOnCaller` 의 작업 풀)이 이미 구했다 — 여기서 리플렉션하지 않는다. 서술은 이 뒤에 읽지 않아 옮긴다.
             SW_ASSERT( result._pLayout != nullptr );
-            impl.linkLayout( result._pso._handle, *result._pLayout, std::move( result._desc ) );
+            linkLayout( result._pso._handle, *result._pLayout, std::move( result._desc ) );
             setMaterialPSO( result._key, MaterialPSOEntry::ready( std::move( result._pso ) ) );
             ++readyCount;
         }

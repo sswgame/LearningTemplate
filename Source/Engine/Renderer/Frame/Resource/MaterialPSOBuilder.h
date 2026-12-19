@@ -11,7 +11,8 @@
  *          직렬이라 생성 하나가 워커를 수 ms 막는다.
  *          바인딩 레이아웃(셰이더 리플렉션)은 PSO 를 만든 쪽이 함께 구해 결과에 싣는다 — 가져가는 렌더 스레드는 표에 잇기만 한다. 렌더 스레드에서 구하면
  *          리플렉션마다 디스크 금지 범위(`DiskIOForbiddenScope`)라 셰이더 로드 스레드를 동기로 기다렸다. `buildOnCaller` 는 이미 프레임이 기다리는 자리라
- *          레이아웃을 작업 풀(`engine::parallelFor`)로 나눈다. PSO 생성 자체는 핸들 칸 번호가 만드는 차례를 따르므로 나누지 않는다.
+ *          앞단(스테이지 컴파일 · 정점 리플렉션 `IRHIDevice::compilePipelineStages` 와 레이아웃)을 작업 풀(`engine::parallelFor`)로 나누고, 드라이버 생성만 꺼낸 차례로 한다 —
+ *          핸들 칸 번호가 만드는 차례를 따르고, 직렬로 남는 몫은 드라이버 호출뿐이며 GL 은 컨텍스트가 이 스레드에 묶여 워커가 만들 수 없다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -109,7 +110,8 @@ namespace sw
         void takeResults( vector<Result>& outListResult );
         /**
          * @brief 줄의 작업을 부른 스레드에서 만듭니다. 급한 것부터 @p budget 이 다 찰 때까지 하고(쓴 시간은 @p budget 에 더한다), 줄이 있으면 최소 하나는 만듭니다(무제한이면 전부).
-         * @details PSO 는 꺼낸 차례로 이 스레드가 만들고, 레이아웃은 그 뒤 작업 풀이 나눠 구한다. 결과는 꺼낸 차례 그대로 완료 목록에 붙는다.
+         * @details 무제한이면 앞단(스테이지 · 레이아웃)을 작업 풀이 먼저 나눠 짓고 PSO 는 꺼낸 차례로 이 스레드가 만든다. 예산 길은 하나씩 만들고 레이아웃만 뒤에 나눈다.
+         *          결과는 꺼낸 차례 그대로 완료 목록에 붙는다.
          * @return 이번에 끝낸 작업 수입니다(결과는 `takeResults` 로 가져옵니다).
          */
         uint32 buildOnCaller( FrameTimeBudget& budget );

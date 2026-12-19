@@ -165,6 +165,7 @@ namespace sw
         , _hull{}
         , _domain{}
         , _compute{}
+        , _sourceDescHash{ 0 }
         , _consumedAttributeMask{ 0 }
         , _vertexSlotMask{ 0 }
         , _bHasVertexShader{ SW_FALSE }
@@ -784,12 +785,20 @@ namespace sw
         return submitTextureReadbackNative( readback );
     }
 
-    RHIPipelineStateHandle IRHIDevice::createPipelineState( const RHIResourceCreateKey&, const RHIPipelineStateDesc& desc )
+    RHIPipelineStateHandle IRHIDevice::createPipelineState( const RHIResourceCreateKey& key, const RHIPipelineStateDesc& desc )
+    {
+        RHICompiledGraphicsStages stages;
+        if ( compilePipelineStages( desc, stages ) == false )
+            return nullptr;
+        return createPipelineState( key, desc, stages );
+    }
+
+    bool IRHIDevice::compilePipelineStages( const RHIPipelineStateDesc& desc, RHICompiledGraphicsStages& outStages ) const
     {
         if ( _bResourceFrontBound == SW_FALSE )
         {
             SW_LOG_ERROR_ID( "RHI.PipelineFrontUnbound", "createPipelineState before IRHIDevice::initialize bound the resource front - '%#'", desc._vertexShaderPath );
-            return nullptr;
+            return false;
         }
         // 위상은 삼각형 목록과 (테셀레이션의) 3 점 패치만 받는다. DX11 · DX12 · Vulkan 은 이 값을 읽지 않고 스테이지로 정해, 선 · 점 목록을 GL · WebGPU 만 따랐다.
         // 선 · 점 PSO 를 만드는 곳은 없다(2026-11-27 전수 확인 — 위상을 적는 곳은 FramePSOManager 의 PatchList3 둘뿐). 필요해지면 다섯 백엔드가 따르게 한 뒤 푼다.
@@ -798,19 +807,27 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "RHI.PipelineTopologyUnsupported", "createPipelineState: topology %# is not drawn the same on every backend (only TriangleList and PatchList3) - '%#'", static_cast<uint32>( desc._topology ),
                              desc._vertexShaderPath );
-            return nullptr;
+            return false;
         }
-        BusyScope                 busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
-        RHICompiledGraphicsStages stages;
-        if ( RHIShaderRequest::buildGraphicsStages( desc, _shaderTargetFormat, _startupCapabilities, stages ) == false )
-            return nullptr;
+        BusyScope busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
+        if ( RHIShaderRequest::buildGraphicsStages( desc, _shaderTargetFormat, _startupCapabilities, outStages ) == false )
+            return false;
         // 셰이더가 요구하는 장치 기능(SPIR-V capability · 단계의 저장 자원 쓰기)은 켠 기능 안이어야 한다 — 백엔드마다 따로 보지 않는다.
-        const RHIDeviceFeatureMask required = stages._vertex._requiredFeatures | stages._pixel._requiredFeatures | stages._geometry._requiredFeatures | stages._hull._requiredFeatures |
-                                              stages._domain._requiredFeatures | stages._compute._requiredFeatures;
+        const RHIDeviceFeatureMask required = outStages._vertex._requiredFeatures | outStages._pixel._requiredFeatures | outStages._geometry._requiredFeatures | outStages._hull._requiredFeatures |
+                                              outStages._domain._requiredFeatures | outStages._compute._requiredFeatures;
         if ( RHIDeviceFeatureTable::validateEnabled( required, _startupCapabilities._deviceFeatures, "createPipelineState", desc._vertexShaderPath.c_str() ) == false )
-            return nullptr;
-        if ( IRHIDeviceResourcesInternal::validateGroupShared( stages._compute, _startupCapabilities, "createPipelineState", desc._computeShaderPath ) == false )
-            return nullptr;
+            return false;
+        if ( IRHIDeviceResourcesInternal::validateGroupShared( outStages._compute, _startupCapabilities, "createPipelineState", desc._computeShaderPath ) == false )
+            return false;
+        outStages._sourceDescHash = desc.computeHash(); // 서술 지문 하나 — 컴파일 몫에 견줘 작다
+        return true;
+    }
+
+    RHIPipelineStateHandle IRHIDevice::createPipelineState( const RHIResourceCreateKey&, const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages )
+    {
+        // 다른 서술로 지은 스테이지를 받으면 셰이더와 렌더 상태 · 대상 형식이 다른 PSO 가 조용히 선다.
+        SW_ASSERT( _bResourceFrontBound != SW_FALSE && stages._sourceDescHash == desc.computeHash() );
+        BusyScope                    busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() }; // 드라이버 링크 · 특수화도 컴파일 시간이다
         const RHIPipelineStateHandle pso = createPipelineStateNative( desc, stages );
         RHIPipelineShaderInfo        info{};
         if ( stages._bHasComputeShader != SW_FALSE )
@@ -823,25 +840,37 @@ namespace sw
         return pso;
     }
 
-    RHIPipelineStateHandle IRHIDevice::createComputePipelineState( const RHIResourceCreateKey&, string_view shaderPath, string_view entryPoint, const vector<string>& listDefine )
+    RHIPipelineStateHandle IRHIDevice::createComputePipelineState( const RHIResourceCreateKey& key, string_view shaderPath, string_view entryPoint, const vector<string>& listDefine )
+    {
+        RHICompiledShaderStage computeStage;
+        if ( compileComputeStage( shaderPath, entryPoint, listDefine, computeStage ) == false )
+            return nullptr;
+        return createComputePipelineState( key, computeStage, shaderPath );
+    }
+
+    bool IRHIDevice::compileComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHICompiledShaderStage& outStage ) const
     {
         if ( _bResourceFrontBound == SW_FALSE )
         {
             SW_LOG_ERROR_ID( "RHI.PipelineFrontUnbound", "createComputePipelineState before IRHIDevice::initialize bound the resource front - '%#'", shaderPath );
-            return nullptr;
+            return false;
         }
         if ( shaderPath.empty() ) // 빈 레코드를 등록하지 않는다(예전 다섯 백엔드와 같은 답)
-            return nullptr;
-        BusyScope              busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
-        RHICompiledShaderStage computeStage;
-        if ( RHIShaderRequest::buildComputeStage( shaderPath, entryPoint, listDefine, _shaderTargetFormat, computeStage ) == false )
-            return nullptr;
-        if ( RHIDeviceFeatureTable::validateEnabled( computeStage._requiredFeatures, _startupCapabilities._deviceFeatures, "createComputePipelineState", string( shaderPath ).c_str() ) == false )
-            return nullptr;
-        if ( IRHIDeviceResourcesInternal::validateGroupShared( computeStage, _startupCapabilities, "createComputePipelineState", shaderPath ) == false )
-            return nullptr;
-        const RHIPipelineStateHandle pso = createComputePipelineStateNative( computeStage, shaderPath );
-        recordPipelineShaderInfo( pso, RHIPipelineShaderInfo{ computeStage._groupSize, computeStage._rootConstantBytes } );
+            return false;
+        BusyScope busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
+        if ( RHIShaderRequest::buildComputeStage( shaderPath, entryPoint, listDefine, _shaderTargetFormat, outStage ) == false )
+            return false;
+        if ( RHIDeviceFeatureTable::validateEnabled( outStage._requiredFeatures, _startupCapabilities._deviceFeatures, "createComputePipelineState", string( shaderPath ).c_str() ) == false )
+            return false;
+        return IRHIDeviceResourcesInternal::validateGroupShared( outStage, _startupCapabilities, "createComputePipelineState", shaderPath );
+    }
+
+    RHIPipelineStateHandle IRHIDevice::createComputePipelineState( const RHIResourceCreateKey&, const RHICompiledShaderStage& stage, string_view label )
+    {
+        SW_ASSERT( _bResourceFrontBound != SW_FALSE && stage.isPresent() ); // 앞단(`compileComputeStage`)이 성공한 스테이지만 온다
+        BusyScope                    busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
+        const RHIPipelineStateHandle pso = createComputePipelineStateNative( stage, label );
+        recordPipelineShaderInfo( pso, RHIPipelineShaderInfo{ stage._groupSize, stage._rootConstantBytes } );
         return pso;
     }
 

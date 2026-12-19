@@ -110,10 +110,12 @@ namespace sw
         RHIFormat findDepthStencilFormat( RHIPipelineStateHandle pso ) const;
 
         /**
-         * @brief 서술들의 셰이더를 워커가 한 번에 데웁니다(셋업 — PSO 는 뒤의 `getOrCreateGlobalPSO` 가 차례로 만든다). 이미 PSO 가 있는 서술은 건너뛴다.
-         * @details 기능이 서술을 들고 오는 길이다(조명 타일 · 입자 · 쿠키 아틀라스 · 층 굽기 · 확장 프로그램). `createPassPSOs` 와 같은 "셰이더 병렬 데우기 → PSO 직렬 생성" 이다.
+         * @brief 서술들의 앞단(셰이더 컴파일 · 정점 리플렉션 · 바인딩 레이아웃, `PreparedGraphicsPSO`)을 워커가 한 번에 짓습니다(셋업 — PSO 는 뒤의 `getOrCreateGlobalPSO` 가
+         *        제 차례에 그 앞단으로 만든다). 이미 PSO 나 앞단이 있는 서술은 건너뛴다. 렌더 스레드만 부른다.
+         * @details 기능이 서술을 들고 오는 길이다(조명 타일 · 입자 · 쿠키 아틀라스 · 층 굽기 · 확장 프로그램). `createPassPSOs` 와 같은 "앞단 병렬 → PSO 직렬 생성" 이다.
+         *          짓고 꺼내지 않은 앞단은 셰이더 핫 리로드(`onShaderRecompiled`) · 해제(`release`)가 버린다.
          */
-        void warmGraphicsShaders( const vector<RHIPipelineStateDesc>& listDesc ) const;
+        void warmGraphicsShaders( const vector<RHIPipelineStateDesc>& listDesc );
         /** @brief 서술체 지문 @p descHash(`RHIPipelineStateDesc::computeHash`)의 PSO 입니다(조회만). 없거나 만들지 못했으면 0 입니다. */
         [[nodiscard]] RHIPipelineStateHandle findGlobalPSO( uint64 descHash ) const;
         /**

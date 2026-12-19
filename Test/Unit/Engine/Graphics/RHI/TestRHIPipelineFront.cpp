@@ -36,6 +36,37 @@ SW_TEST_CASE( RHIPipelineFrontTest, UnboundFrontRejectsBeforeCompiling )
 }
 
 /**
+ * @brief [RHIPipelineFrontTest] 앞단(컴파일 · 리플렉션)과 생성을 나눠 불러도 PSO 가 선다 — 렌더 스레드가 앞단을 작업자에 나누고 생성만 차례로 하는 길(`PreparedGraphicsPSO`)
+ * @details 변이: `compilePipelineStages` 가 서술 지문을 적지 않으면 첫 단언이, 생성이 받은 스테이지 대신 다시 컴파일하거나 묶임 검사를 앞단에서 빼면 묶기 전 단언이 진다.
+ */
+SW_TEST_CASE( RHIPipelineFrontTest, SplitFrontAndCreateBuildsThePipeline )
+{
+    const test::FakeShaderBytecodeScope shaders;
+    test::FakeRHIDevice                 device;
+    RHIPipelineStateDesc                desc;
+    desc._vertexShaderPath = "engine/shaders/forward_lit.hlsl";
+    {
+        SW_EXPECT_LOG( "RHI.PipelineFrontUnbound" );
+        RHICompiledGraphicsStages unbound;
+        SW_EXPECT_FALSE( device.compilePipelineStages( desc, unbound ) );
+        RHICompiledShaderStage unboundCompute;
+        SW_EXPECT_FALSE( device.compileComputeStage( "engine/shaders/cull.hlsl", {}, {}, unboundCompute ) );
+    }
+    device.bindResourceFront( RHIBackend::Vulkan, device.getCapabilities() ); // 가짜 공급자는 SPIR-V 만 낸다
+
+    RHICompiledGraphicsStages stages;
+    SW_REQUIRE_TRUE( device.compilePipelineStages( desc, stages ) );
+    SW_EXPECT_EQUAL( desc.computeHash(), stages._sourceDescHash );
+    RHIPipelineState graphics;
+    SW_EXPECT_TRUE( graphics.createGraphics( device, desc, stages ) );
+
+    RHICompiledShaderStage computeStage;
+    SW_REQUIRE_TRUE( device.compileComputeStage( "engine/shaders/cull.hlsl", {}, {}, computeStage ) );
+    RHIPipelineState compute;
+    SW_EXPECT_TRUE( compute.createCompute( device, computeStage, "engine/shaders/cull.hlsl" ) );
+}
+
+/**
  * @brief [RHIPipelineFrontTest] 기동 능력에 지오메트리 · 테셀레이션이 없으면 컴파일하기 전에 거절한다(예전에는 WebGPU 와 Vulkan 이 각자 다른 차례로 거절했다)
  * @details 변이: 능력 검사를 빼면 셰이더 캐시를 불러(이 테스트에는 없다) 멈추거나 컴파일 실패 경고가 난다.
  */
