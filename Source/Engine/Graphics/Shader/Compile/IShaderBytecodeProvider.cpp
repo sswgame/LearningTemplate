@@ -114,7 +114,8 @@ namespace sw
     {
         // 쿠킹된 매니페스트는 읽지 않는다 - 바이트코드를 실행 중에 얻으므로 리플렉션도 그 바이트코드에서 만든다. 쿠킹본과 섞으면 레이아웃과 바이트코드가 어긋난다
         // (바인더가 슬롯을 빼먹어 DX12 가 빈 루트 디스크립터를 읽고 DEVICE_HUNG 으로 죽은 적이 있다).
-        const ShaderCompileResult result = cache.getOrCompile( desc );
+        const shared_ptr<const ShaderCompileResult> pResult = cache.getOrCompile( desc );
+        const ShaderCompileResult&                  result  = *pResult;
         if ( result._bSuccess == false || result._bytecode.empty() )
         {
             SW_LOG_WARNING_ID( "ShaderCacheSubsystem.RuntimeShaderReflectionFailed", "Runtime shader reflection failed: '%#' (%#)", desc._source.c_str(), result._errorMessage.c_str() );

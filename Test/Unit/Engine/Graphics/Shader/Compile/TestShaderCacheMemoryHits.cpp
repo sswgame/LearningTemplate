@@ -66,25 +66,27 @@ SW_TEST_CASE( ShaderCacheTest, CookedPolicyAnswersRepeatsFromMemory )
 
     const ShaderCompileDesc first  = makeDesc( "PSMain" );
     const ShaderCompileDesc second = makeDesc( "PSOther" );
-    SW_REQUIRE_TRUE( cache.getOrCompile( first )._bSuccess );
+    const shared_ptr<const ShaderCompileResult> pFirst = cache.getOrCompile( first );
+    SW_REQUIRE_TRUE( pFirst->_bSuccess );
     SW_EXPECT_EQUAL( uint64( 0 ), cache.getMemoryHitCount().get() );
     SW_EXPECT_EQUAL( uint64( 1 ), cache.getProviderLoadCount().get() );
 
+    // 적중은 캐시가 든 한 벌을 그대로 준다 — 바이트코드를 베끼지 않는다(변이: 항목을 값으로 꺼내면 다른 포인터라 진다).
     for ( int32 repeat = 0; repeat < 3; ++repeat )
     {
-        SW_EXPECT_TRUE( cache.getOrCompile( first )._bSuccess );
+        SW_EXPECT_TRUE( cache.getOrCompile( first ) == pFirst );
     }
     SW_EXPECT_EQUAL( uint64( 3 ), cache.getMemoryHitCount().get() );
     SW_EXPECT_EQUAL( uint64( 1 ), cache.getProviderLoadCount().get() );
 
     // 다른 요청(진입점)은 다른 항목이다 — 공급자를 한 번 더 부른다.
-    SW_REQUIRE_TRUE( cache.getOrCompile( second )._bSuccess );
+    SW_REQUIRE_TRUE( cache.getOrCompile( second )->_bSuccess );
     SW_EXPECT_EQUAL( uint64( 3 ), cache.getMemoryHitCount().get() );
     SW_EXPECT_EQUAL( uint64( 2 ), cache.getProviderLoadCount().get() );
 
     // 비우면 다시 공급자다.
     cache.clearCache();
-    SW_REQUIRE_TRUE( cache.getOrCompile( first )._bSuccess );
+    SW_REQUIRE_TRUE( cache.getOrCompile( first )->_bSuccess );
     SW_EXPECT_EQUAL( uint64( 3 ), cache.getProviderLoadCount().get() );
 }
 
@@ -146,14 +148,15 @@ SW_TEST_CASE( ShaderCacheTest, BrokenEditKeepsLastGoodVersion )
 
     const ShaderCompileDesc first  = makeDesc( "PSMain" );
     const ShaderCompileDesc second = makeDesc( "PSOther" );
-    SW_REQUIRE_TRUE( cache.getOrCompile( first )._bSuccess );
-    SW_REQUIRE_TRUE( cache.getOrCompile( second )._bSuccess );
+    SW_REQUIRE_TRUE( cache.getOrCompile( first )->_bSuccess );
+    SW_REQUIRE_TRUE( cache.getOrCompile( second )->_bSuccess );
 
     // 편집이 소스를 깨뜨렸다 — 지문이 달라져 다시 읽지만 실패하니 판 1 을 그대로 쓴다.
     pProvider->_revision = 2;
     pProvider->_bBroken  = SW_TRUE;
     SW_EXPECT_LOG( "ShaderCacheSubsystem.KeptLastGoodShader" );
-    const ShaderCompileResult kept = cache.getOrCompile( first );
+    const shared_ptr<const ShaderCompileResult> pKept = cache.getOrCompile( first );
+    const ShaderCompileResult&                  kept  = *pKept;
     SW_REQUIRE_TRUE( kept._bSuccess );
     SW_EXPECT_TRUE( kept._bytecode == vector<uint8>{ 1 } );
 
@@ -176,7 +179,8 @@ SW_TEST_CASE( ShaderCacheTest, BrokenEditKeepsLastGoodVersion )
 
     // 고친 소스는 새 판으로 바뀐다.
     pProvider->_bBroken             = SW_FALSE;
-    const ShaderCompileResult fixed = cache.getOrCompile( first );
+    const shared_ptr<const ShaderCompileResult> pFixed = cache.getOrCompile( first );
+    const ShaderCompileResult&                  fixed  = *pFixed;
     SW_REQUIRE_TRUE( fixed._bSuccess );
     SW_EXPECT_TRUE( fixed._bytecode == vector<uint8>{ 2 } );
 }
@@ -204,8 +208,8 @@ SW_TEST_CASE( ShaderCacheTest, DefineOrderDoesNotSplitEntries )
     SW_EXPECT_TRUE( canonical == ShaderCooker::makeCanonicalDefines( reversed._listDefine ) );
     SW_EXPECT_EQUAL( ShaderCooker::computePermutationHash( forward._listDefine ), ShaderCooker::computePermutationHash( reversed._listDefine ) );
 
-    SW_REQUIRE_TRUE( cache.getOrCompile( forward )._bSuccess );
-    SW_REQUIRE_TRUE( cache.getOrCompile( reversed )._bSuccess );
+    SW_REQUIRE_TRUE( cache.getOrCompile( forward )->_bSuccess );
+    SW_REQUIRE_TRUE( cache.getOrCompile( reversed )->_bSuccess );
     SW_EXPECT_EQUAL( uint64( 1 ), cache.getProviderLoadCount().get() );
     SW_EXPECT_EQUAL( uint64( 1 ), cache.getMemoryHitCount().get() );
 }
@@ -256,7 +260,8 @@ SW_TEST_CASE( ShaderCacheTest, LoadInFlightDoesNotOverwriteReplacedEntry )
     SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pProvider ) ) );
 
     const ShaderCompileDesc   desc   = makeDesc( "PSMain" );
-    const ShaderCompileResult result = cache.getOrCompile( desc );
+    const shared_ptr<const ShaderCompileResult> pResult = cache.getOrCompile( desc );
+    const ShaderCompileResult&                  result  = *pResult;
     SW_EXPECT_TRUE( pProviderBorrow->_bReplaced );
     SW_EXPECT_EQUAL( size_t{ 1 }, pProviderBorrow->_collectedWhileLoading );
     SW_REQUIRE_TRUE( result._bSuccess );
@@ -293,7 +298,7 @@ namespace
         [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override
         {
             note();
-            if ( cache.getOrCompile( desc )._bSuccess == false )
+            if ( cache.getOrCompile( desc )->_bSuccess == false )
                 return nullptr;
             return sw::make_shared<const ShaderReflectionData>();
         }
@@ -367,17 +372,18 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogRecompilesFailedShader )
     SW_REQUIRE_TRUE( registration.isActive() );
 
     // 첫 컴파일이 지고 창이 다시 컴파일을 골랐다 — 둘째 읽기의 성공으로 잇고 캐시에 넣는다.
-    const ShaderCompileResult fixed = cache.getOrCompile( makeDesc( "PSMain" ) );
+    const shared_ptr<const ShaderCompileResult> pFixed = cache.getOrCompile( makeDesc( "PSMain" ) );
+    const ShaderCompileResult&                  fixed  = *pFixed;
     SW_REQUIRE_TRUE( fixed._bSuccess );
     SW_EXPECT_TRUE( fixed._bytecode == vector<uint8>{ 7 } );
     SW_EXPECT_EQUAL( 2u, pProvider->_fixableLoadCount );
-    SW_EXPECT_TRUE( cache.getOrCompile( makeDesc( "PSMain" ) )._bSuccess );
+    SW_EXPECT_TRUE( cache.getOrCompile( makeDesc( "PSMain" ) )->_bSuccess );
     SW_EXPECT_EQUAL( 2u, pProvider->_fixableLoadCount );
 
     // 건너뛰면 실패를 그대로 돌려주고, 같은 요청의 다음 실패는 묻지 않는다.
-    SW_EXPECT_FALSE( cache.getOrCompile( makeDesc( "PSBroken" ) )._bSuccess );
+    SW_EXPECT_FALSE( cache.getOrCompile( makeDesc( "PSBroken" ) )->_bSuccess );
     SW_EXPECT_EQUAL( 1u, pProvider->_brokenLoadCount );
-    SW_EXPECT_FALSE( cache.getOrCompile( makeDesc( "PSBroken" ) )._bSuccess );
+    SW_EXPECT_FALSE( cache.getOrCompile( makeDesc( "PSBroken" ) )->_bSuccess );
     SW_EXPECT_EQUAL( 2u, pProvider->_brokenLoadCount );
 }
 
@@ -395,7 +401,7 @@ SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
         const DiskIOForbiddenScope forbidden;
         for ( int32 repeat = 0; repeat < 3; ++repeat )
         {
-            SW_EXPECT_TRUE( cache.getOrCompile( makeDesc( "PSMain" ) )._bSuccess );
+            SW_EXPECT_TRUE( cache.getOrCompile( makeDesc( "PSMain" ) )->_bSuccess );
         }
         SW_EXPECT_TRUE( cache.acquireReflection( makeDesc( "PSOther" ) ) != nullptr );
         SW_EXPECT_TRUE( DiskIOForbiddenScope::isActive() );
