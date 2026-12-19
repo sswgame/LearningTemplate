@@ -160,7 +160,7 @@ namespace sw
         return JRPGClassChangeResult::Ok;
     }
 
-    int32 JRPGParty::addExp( int32 memberIndex, int64 amount )
+    int32 JRPGParty::addXP( int32 memberIndex, int64 amount )
     {
         const bool bCannotAddExp = isValidIndex( memberIndex ) == false || amount <= 0 || _pCatalog == nullptr;
         if ( bCannotAddExp )
@@ -192,7 +192,7 @@ namespace sw
             if ( _listMember[static_cast<size_t>( memberIndex )].isAlive() == false )
                 continue;
             pushEvent( JRPGPartyEvent::Kind::ExpGained, memberIndex, static_cast<int32>( share ) );
-            (void)addExp( memberIndex, share );
+            (void)addXP( memberIndex, share );
         }
         return share;
     }

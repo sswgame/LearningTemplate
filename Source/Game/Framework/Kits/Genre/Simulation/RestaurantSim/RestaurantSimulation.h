@@ -390,7 +390,7 @@ namespace sw
         void settlePayment( RestaurantCustomer& customer );
         void leaveCustomer( RestaurantCustomer& customer, bool bWalkout );
         void pushSatisfaction( float32 satisfaction );
-        void grantXP( StaffMember& staff, int64 amount );
+        void addXP( StaffMember& staff, int64 amount );
         void rollMarketPrices();
         /** @brief 읽은 상태의 손님, 주문, 직원, 메뉴, 자리가 서로와 카탈로그에 맞는지 반환합니다. `readState` 가 사본에 부릅니다. */
         [[nodiscard]] bool isEveryLinkValid() const;

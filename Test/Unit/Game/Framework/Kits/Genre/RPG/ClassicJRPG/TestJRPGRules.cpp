@@ -556,7 +556,7 @@ SW_TEST_CASE_F( JRPGRulesTest, VictoryDistributesRewards )
     _battle.resolveRound();
 
     SW_EXPECT_EQUAL( sw::MatchResult::Win, _battle.getResult() );
-    SW_EXPECT_EQUAL( 31, _battle.getRewardExp() );
+    SW_EXPECT_EQUAL( 31, _battle.getRewardXP() );
     SW_EXPECT_EQUAL( 7, _battle.getRewardGold() );
     SW_EXPECT_EQUAL( 7, _wallet.getBalance( sw::Wallet::getDefaultCurrency() ) );
     SW_EXPECT_EQUAL( 15, _party.getMember( 0 )._level.getXP() );
@@ -688,11 +688,11 @@ SW_TEST_CASE_F( JRPGRulesTest, AddMember )
 SW_TEST_CASE_F( JRPGRulesTest, AddExpGrowsPerLevel )
 {
     SW_REQUIRE_TRUE( _party.addMember( "hero", "Hero", "hero" ) == 0 );
-    SW_EXPECT_EQUAL( 0, _party.addExp( 0, 0 ) );
-    SW_EXPECT_EQUAL( 0, _party.addExp( 0, -5 ) );
-    SW_EXPECT_EQUAL( 0, _party.addExp( 7, 100 ) );
+    SW_EXPECT_EQUAL( 0, _party.addXP( 0, 0 ) );
+    SW_EXPECT_EQUAL( 0, _party.addXP( 0, -5 ) );
+    SW_EXPECT_EQUAL( 0, _party.addXP( 7, 100 ) );
 
-    SW_EXPECT_EQUAL( 2, _party.addExp( 0, 250 ) );
+    SW_EXPECT_EQUAL( 2, _party.addXP( 0, 250 ) );
     const sw::JRPGMember& hero = _party.getMember( 0 );
     SW_EXPECT_EQUAL( 3, hero._level.getLevel() );
     SW_EXPECT_EQUAL( 50, hero._level.getXP() );
@@ -701,13 +701,13 @@ SW_TEST_CASE_F( JRPGRulesTest, AddExpGrowsPerLevel )
     SW_EXPECT_EQUAL( 1, countPartyEvents( sw::JRPGPartyEvent::Kind::LearnedSpell ) );
 
     _party.getMember( 0 )._hp = 0;
-    SW_EXPECT_EQUAL( 1, _party.addExp( 0, 100 ) );
+    SW_EXPECT_EQUAL( 1, _party.addXP( 0, 100 ) );
     SW_EXPECT_EQUAL( 0, hero._hp );
     SW_EXPECT_EQUAL( 130, hero.getStat( sw::JRPGStat::MaxHP ) );
 
-    SW_EXPECT_EQUAL( 26, _party.addExp( 0, 1000000 ) );
+    SW_EXPECT_EQUAL( 26, _party.addXP( 0, 1000000 ) );
     SW_EXPECT_EQUAL( 30, hero._level.getLevel() );
-    SW_EXPECT_EQUAL( 0, _party.addExp( 0, 100 ) );
+    SW_EXPECT_EQUAL( 0, _party.addXP( 0, 100 ) );
 }
 
 /**
@@ -833,7 +833,7 @@ SW_TEST_CASE_F( JRPGRulesTest, PartyStateRoundTrip )
     SW_REQUIRE_TRUE( _party.addMember( "mage", "Mage", "mage" ) == 1 );
     _party.learnManual( 0, "pine" );
     _party.addProficiency( 0, "pine", 35 );
-    SW_EXPECT_EQUAL( 0, _party.addExp( 0, 50 ) );
+    SW_EXPECT_EQUAL( 0, _party.addXP( 0, 50 ) );
     _party.getMember( 0 )._hp    = 33;
     _party.getMember( 0 )._mp    = 3;
     _party.getMember( 0 )._inner = 44;

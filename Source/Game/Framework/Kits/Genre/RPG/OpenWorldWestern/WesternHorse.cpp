@@ -80,7 +80,7 @@ namespace sw
             _stamina.update( frameTime );
             _fear = MathUtil::max( 0.0f, _fear - _pDef->_fearDecayPerSecond * deltaTime );
             if ( _bRidden != SW_FALSE )
-                addBondExperience( _pCatalog->getBondExperience()._ridePerSecond * deltaTime );
+                addBondXP( _pCatalog->getBondExperience()._ridePerSecond * deltaTime );
         }
         if ( gameHours > 0.0f )
         {
@@ -116,7 +116,7 @@ namespace sw
         if ( _hoursSinceBrush < bondExperience._brushCooldownHours )
             return false;
         _hoursSinceBrush = 0.0f;
-        addBondExperience( bondExperience._brush );
+        addBondXP( bondExperience._brush );
         return true;
     }
 
@@ -129,7 +129,7 @@ namespace sw
         _staminaCore = WesternSurvivalDef::clampCore( _staminaCore + pFood->_staminaCore );
         _health.restore( pFood->_health );
         _stamina.restore( pFood->_stamina );
-        addBondExperience( pFood->_bond > 0.0f ? pFood->_bond : _pCatalog->getBondExperience()._feed );
+        addBondXP( pFood->_bond > 0.0f ? pFood->_bond : _pCatalog->getBondExperience()._feed );
         return true;
     }
 
@@ -156,10 +156,10 @@ namespace sw
     {
         _fear = 0.0f;
         if ( _pCatalog != nullptr )
-            addBondExperience( _pCatalog->getBondExperience()._calm );
+            addBondXP( _pCatalog->getBondExperience()._calm );
     }
 
-    void WesternHorse::addBondExperience( float32 amount )
+    void WesternHorse::addBondXP( float32 amount )
     {
         if ( _pCatalog == nullptr || amount <= 0.0f )
             return;

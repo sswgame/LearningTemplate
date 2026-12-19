@@ -367,8 +367,8 @@ SW_TEST_CASE_F( SRPGRulesTest, XPMoraleAndDamageBounds )
 
     SW_EXPECT_FALSE( _field.applyDamage( junior, -500, -1 ) );
     SW_EXPECT_EQUAL( 3000, unit( junior )._hp );
-    _field.grantXP( junior, 0 );
-    _field.grantXP( junior, -10 );
+    _field.addXP( junior, 0 );
+    _field.addXP( junior, -10 );
     SW_EXPECT_EQUAL( int64( 0 ), unit( junior )._pilotLevel.getTotalXP() );
 }
 
@@ -875,7 +875,7 @@ SW_TEST_CASE_F( SRPGRulesTest, Development )
     SW_EXPECT_TRUE( listOption.empty() ); // 레벨 1
     SW_EXPECT_FALSE( _field.developUnit( gm, "gundam" ) );
 
-    _field.grantXP( gm, 10 );
+    _field.addXP( gm, 10 );
     SW_EXPECT_EQUAL( 2, unit( gm )._unitLevel.getLevel() );
     _field.collectDevelopChoices( gm, listOption );
     SW_REQUIRE_EQUAL( size_t( 1 ), listOption.size() );
@@ -1117,7 +1117,7 @@ SW_TEST_CASE( SRPGRunMapTest, ShapeHoldsForManySeeds )
         sw::vector<int32> listChoice;
         map.collectChoices( listChoice );
         SW_EXPECT_TRUE( listChoice.size() >= 2 ); // 첫 두 길은 다른 열이다
-        int32 steps = 0;
+        int32      steps     = 0;
         const auto hasChoice = [&map, &listChoice]()
         { return map.isFinished() == false && listChoice.empty() == false; };
         while ( hasChoice() && steps < 16 )
@@ -1244,14 +1244,14 @@ SW_TEST_CASE( SRPGRunMapTest, LoadSettingsRefusesBrokenData )
  */
 SW_TEST_CASE( SRPGRunMapTest, FloorWithoutKindIsRefused )
 {
-    sw::RunMapRules uncovered = SRPGTestUtil::makeMapSettings( 4, 1, 1 );
+    sw::RunMapRules uncovered        = SRPGTestUtil::makeMapSettings( 4, 1, 1 );
     uncovered._listRule[0]._maxFloor = 1;
     sw::RunMap map;
     SW_EXPECT_LOG( "RunMap.FloorWithoutKind" );
     SW_EXPECT_FALSE( map.generate( uncovered, 3 ) );
     SW_EXPECT_TRUE( map.getNodes().empty() );
 
-    sw::RunMapRules onlyRest       = SRPGTestUtil::makeMapSettings( 4, 1, 1 );
+    sw::RunMapRules onlyRest         = SRPGTestUtil::makeMapSettings( 4, 1, 1 );
     onlyRest._listRule[0]._kind      = "Rest";
     onlyRest._listRule[0]._bNoRepeat = true;
     SW_REQUIRE_TRUE( map.generate( onlyRest, 3 ) );
@@ -1365,9 +1365,9 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
     } ) );
     SW_EXPECT_EQUAL( 3, unit( 0 )._pilotLevel.getLevel() );
     SW_EXPECT_EQUAL( 1, unit( 1 )._rosterIndex );
-    _field.grantXP( 0, 10 ); // 기체 레벨 2
+    _field.addXP( 0, 10 ); // 기체 레벨 2
     SW_REQUIRE_TRUE( _field.developUnit( 0, "gundam" ) );
-    _field.grantXP( 0, 10 );
+    _field.addXP( 0, 10 );
     unit( 1 )._bAlive = SW_FALSE;
 
     campaign.finishMission( _field, sw::MatchResult::Ongoing ); // 끝나지 않았다

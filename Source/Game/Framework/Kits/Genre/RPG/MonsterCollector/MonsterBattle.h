@@ -259,7 +259,7 @@ namespace sw
         void               applyStatChange( int32 targetTeam, MonsterStat stat, int32 stages );
         void               applyDamage( int32 team, int32 amount, MonsterBattleEvent::Kind kind, const hashed_string& id );
         void               handleFaint( int32 team );
-        void               awardExp( const MonsterInstance& defeated );
+        void               awardXP( const MonsterInstance& defeated );
         void               applyEndOfRound();
         int32              computeStatWithStage( int32 team, const MonsterInstance& monster, MonsterStat stat, bool bCritical, bool bAttacker ) const;
         float32            computeWeatherMultiplier( const hashed_string& moveType ) const;

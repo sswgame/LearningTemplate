@@ -145,7 +145,7 @@ namespace sw
         monster._speciesID = speciesID;
         monster._nickname  = pSpecies->_name;
         monster._level     = level;
-        monster._exp       = catalog.getExpCurve( pSpecies->_expGroup ).computeTotalXP( monster._level );
+        monster._exp       = catalog.getXPCurve( pSpecies->_expGroup ).computeTotalXP( monster._level );
         for ( int32& iv : monster._arrIv )
         {
             iv = random.nextInt( 0, kMaxIv );
@@ -196,13 +196,13 @@ namespace sw
         computeStats( catalog, inoutMonster );
     }
 
-    int64 MonsterInstance::computeExpYield( const MonsterSpeciesDef& defeated, int32 defeatedLevel, bool bTrainer )
+    int64 MonsterInstance::computeXPYield( const MonsterSpeciesDef& defeated, int32 defeatedLevel, bool bTrainer )
     {
         const int64 base = static_cast<int64>( defeated._baseExp ) * MathUtil::max( 1, defeatedLevel ) / 7;
         return bTrainer ? base * 3 / 2 : base;
     }
 
-    int32 MonsterInstance::gainExp( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, int64 amount, vector<MonsterGrowthEvent>& outListEvent )
+    int32 MonsterInstance::addXP( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, int64 amount, vector<MonsterGrowthEvent>& outListEvent )
     {
         const MonsterSpeciesDef* pSpecies       = catalog.findSpecies( inoutMonster._speciesID );
         const bool               bCannotGainExp = pSpecies == nullptr || amount <= 0 || inoutMonster._level >= MonsterCollectorCatalog::kMaxLevel;
@@ -210,7 +210,7 @@ namespace sw
             return 0;
 
         // 레벨마다 능력치 · 기술 · 알림이 따로 나므로 `LevelProgress::addXP` 대신 곡선의 역으로 목표 레벨만 구해 한 단계씩 오른다.
-        const ExperienceCurve& curve = catalog.getExpCurve( pSpecies->_expGroup );
+        const ExperienceCurve& curve = catalog.getXPCurve( pSpecies->_expGroup );
         inoutMonster._exp            = MathUtil::min( curve.computeTotalXP( MonsterCollectorCatalog::kMaxLevel ), inoutMonster._exp + amount );
         const int32 target           = curve.computeLevel( inoutMonster._exp );
         int32       gained           = 0;

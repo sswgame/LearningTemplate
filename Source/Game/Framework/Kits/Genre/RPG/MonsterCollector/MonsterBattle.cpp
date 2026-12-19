@@ -489,7 +489,7 @@ namespace sw
         const MonsterInstance& fainted = getActive( team );
         pushEvent( MonsterBattleEvent::Kind::Fainted, team, 0, fainted._speciesID );
         if ( team == kFoeTeam && getActive( kPlayerTeam ).isFainted() == false )
-            awardExp( fainted );
+            awardXP( fainted );
 
         if ( findFirstUsable( team ).has_value() == false )
         {
@@ -500,18 +500,18 @@ namespace sw
         _arrTeam[team]._action       = MonsterAction{};
     }
 
-    void MonsterBattle::awardExp( const MonsterInstance& defeated )
+    void MonsterBattle::awardXP( const MonsterInstance& defeated )
     {
         const MonsterSpeciesDef* pDefeated = _pCatalog->findSpecies( defeated._speciesID );
         if ( pDefeated == nullptr )
             return;
         MonsterInstance& winner = getActiveMutable( kPlayerTeam );
-        const int64      amount = MonsterInstance::computeExpYield( *pDefeated, defeated._level, _bWild == false );
+        const int64      amount = MonsterInstance::computeXPYield( *pDefeated, defeated._level, _bWild == false );
         pushEvent( MonsterBattleEvent::Kind::ExpGained, kPlayerTeam, static_cast<int32>( amount ), winner._speciesID );
         MonsterInstance::addEffortValues( *_pCatalog, winner, *pDefeated );
 
         vector<MonsterGrowthEvent> listGrowth;
-        (void)MonsterInstance::gainExp( *_pCatalog, winner, amount, listGrowth );
+        (void)MonsterInstance::addXP( *_pCatalog, winner, amount, listGrowth );
         for ( const MonsterGrowthEvent& growth : listGrowth )
         {
             MonsterBattleEvent::Kind kind = MonsterBattleEvent::Kind::LevelUp;

@@ -80,8 +80,8 @@ namespace
         void write( sw::Archive& written ) const
         {
             // 양쪽 · 난수 · 잡은 개체 · 턴 순서 · 판 수 칸은 리플렉션 상태 칸이다(턴 순서는 기본값 그대로 쓴다). 머리 · 칸 순서 · 열거 폭을 베끼지 않게 전투 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
-            sw::MonsterBattle         reflected;
-            const sw::TypeInfo* const pType = sw::MonsterBattle::StaticType();
+            sw::MonsterBattle                   reflected;
+            const sw::TypeInfo* const           pType = sw::MonsterBattle::StaticType();
             sw::MonsterBattle::TeamState* const pTeam = pType->findProperty( "_arrTeam" )->getValuePointer<sw::MonsterBattle::TeamState>( &reflected );
             pTeam[0]._listMonster                     = _listPlayer;
             pTeam[0]._arrStage[0]                     = _stage;
@@ -94,7 +94,7 @@ namespace
             *pType->findProperty( "_weatherTurns" )->getValuePointer<int32>( &reflected )           = _weatherTurns;
             *pType->findProperty( "_escapeAttempts" )->getValuePointer<int32>( &reflected )         = _escapeAttempts;
             *pType->findProperty( "_result" )->getValuePointer<sw::MatchResult>( &reflected )       = _result;
-            const auto writeReflected = [&]( bool bNeedsSwitch )
+            const auto writeReflected                                                               = [&]( bool bNeedsSwitch )
             {
                 pTeam[0]._bNeedsSwitch = bNeedsSwitch;
                 sw::Archive bytes;
@@ -144,7 +144,7 @@ namespace
             monster._speciesID = speciesID;
             monster._level     = level;
             monster._nickname  = pSpecies != nullptr ? pSpecies->_name : sw::string{};
-            monster._exp       = pSpecies != nullptr ? _catalog.getExpCurve( pSpecies->_expGroup ).computeTotalXP( level ) : 0;
+            monster._exp       = pSpecies != nullptr ? _catalog.getXPCurve( pSpecies->_expGroup ).computeTotalXP( level ) : 0;
             sw::MonsterInstance::computeStats( _catalog, monster );
             if ( moveA.empty() == false )
                 SW_EXPECT_TRUE( sw::MonsterInstance::learnMove( _catalog, monster, moveA ) );
@@ -257,9 +257,9 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StatFormula )
 SW_TEST_CASE_F( MonsterCollectorRulesTest, ExpGroups )
 {
     using Catalog                     = sw::MonsterCollectorCatalog;
-    const sw::ExperienceCurve& fast   = _catalog.getExpCurve( sw::MonsterExpGroup::Fast );
-    const sw::ExperienceCurve& medium = _catalog.getExpCurve( sw::MonsterExpGroup::Medium );
-    const sw::ExperienceCurve& slow   = _catalog.getExpCurve( sw::MonsterExpGroup::Slow );
+    const sw::ExperienceCurve& fast   = _catalog.getXPCurve( sw::MonsterExperienceGroup::Fast );
+    const sw::ExperienceCurve& medium = _catalog.getXPCurve( sw::MonsterExperienceGroup::Medium );
+    const sw::ExperienceCurve& slow   = _catalog.getXPCurve( sw::MonsterExperienceGroup::Slow );
     SW_EXPECT_EQUAL( 0, medium.computeTotalXP( 1 ) );
     SW_EXPECT_EQUAL( 800, fast.computeTotalXP( 10 ) );
     SW_EXPECT_EQUAL( 1000, medium.computeTotalXP( 10 ) );
@@ -272,9 +272,9 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, ExpGroups )
     SW_EXPECT_EQUAL( Catalog::kMaxLevel, medium.computeLevel( 999999999 ) );
 
     const sw::MonsterSpeciesDef* pNormie = _catalog.findSpecies( "normie" );
-    SW_EXPECT_EQUAL( 500, sw::MonsterInstance::computeExpYield( *pNormie, 50, false ) );
-    SW_EXPECT_EQUAL( 750, sw::MonsterInstance::computeExpYield( *pNormie, 50, true ) );
-    SW_EXPECT_EQUAL( 10, sw::MonsterInstance::computeExpYield( *pNormie, 0, false ) );
+    SW_EXPECT_EQUAL( 500, sw::MonsterInstance::computeXPYield( *pNormie, 50, false ) );
+    SW_EXPECT_EQUAL( 750, sw::MonsterInstance::computeXPYield( *pNormie, 50, true ) );
+    SW_EXPECT_EQUAL( 10, sw::MonsterInstance::computeXPYield( *pNormie, 0, false ) );
 }
 
 /**
@@ -322,11 +322,11 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, GainExp )
     sw::MonsterInstance monster = make( "flamo", 2, "strike" );
     SW_EXPECT_EQUAL( 8, monster._exp );
     SW_EXPECT_EQUAL( 14, monster.getMaxHP() );
-    SW_EXPECT_EQUAL( 0, sw::MonsterInstance::gainExp( _catalog, monster, 0, _listGrowth ) );
-    SW_EXPECT_EQUAL( 0, sw::MonsterInstance::gainExp( _catalog, monster, -5, _listGrowth ) );
+    SW_EXPECT_EQUAL( 0, sw::MonsterInstance::addXP( _catalog, monster, 0, _listGrowth ) );
+    SW_EXPECT_EQUAL( 0, sw::MonsterInstance::addXP( _catalog, monster, -5, _listGrowth ) );
     SW_EXPECT_TRUE( _listGrowth.empty() );
 
-    SW_EXPECT_EQUAL( 1, sw::MonsterInstance::gainExp( _catalog, monster, 19, _listGrowth ) ); // 27 = 3³
+    SW_EXPECT_EQUAL( 1, sw::MonsterInstance::addXP( _catalog, monster, 19, _listGrowth ) ); // 27 = 3³
     SW_EXPECT_EQUAL( 3, monster._level );
     SW_EXPECT_EQUAL( 16, monster.getMaxHP() );
     SW_EXPECT_EQUAL( 16, monster._hp );
@@ -342,21 +342,21 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, GainExp )
     SW_EXPECT_TRUE( sw::MonsterInstance::learnMove( _catalog, full, "quick" ) );
     SW_EXPECT_TRUE( sw::MonsterInstance::learnMove( _catalog, full, "swords" ) );
     full._hp = 0;
-    SW_EXPECT_EQUAL( 1, sw::MonsterInstance::gainExp( _catalog, full, 19, _listGrowth ) );
+    SW_EXPECT_EQUAL( 1, sw::MonsterInstance::addXP( _catalog, full, 19, _listGrowth ) );
     SW_EXPECT_EQUAL( 0, full._hp );
     SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Kind::MoveLearnBlocked ) );
     SW_EXPECT_FALSE( full.findMoveSlot( "growl" ).has_value() );
 
     _listGrowth.clear();
     sw::MonsterInstance veteran = make( "normie", 99 );
-    SW_EXPECT_EQUAL( 1, sw::MonsterInstance::gainExp( _catalog, veteran, 99999999, _listGrowth ) );
+    SW_EXPECT_EQUAL( 1, sw::MonsterInstance::addXP( _catalog, veteran, 99999999, _listGrowth ) );
     SW_EXPECT_EQUAL( sw::MonsterCollectorCatalog::kMaxLevel, veteran._level );
     SW_EXPECT_EQUAL( 1000000, veteran._exp );
-    SW_EXPECT_EQUAL( 0, sw::MonsterInstance::gainExp( _catalog, veteran, 100, _listGrowth ) );
+    SW_EXPECT_EQUAL( 0, sw::MonsterInstance::addXP( _catalog, veteran, 100, _listGrowth ) );
 
     sw::MonsterInstance unknown;
     unknown._speciesID = "nope";
-    SW_EXPECT_EQUAL( 0, sw::MonsterInstance::gainExp( _catalog, unknown, 100, _listGrowth ) );
+    SW_EXPECT_EQUAL( 0, sw::MonsterInstance::addXP( _catalog, unknown, 100, _listGrowth ) );
 }
 
 /**

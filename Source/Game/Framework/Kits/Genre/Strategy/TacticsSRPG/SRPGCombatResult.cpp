@@ -178,7 +178,7 @@ namespace sw
                     int64 xp = computeXP( settings._xpHit, settings._xpLevelStep, attackerLevel, defenderLevel );
                     if ( bDestroyed )
                         xp += computeXP( settings._xpKill, settings._xpLevelStep, attackerLevel, defenderLevel );
-                    field.grantXP( preview._attacker, xp );
+                    field.addXP( preview._attacker, xp );
                 }
                 else
                 {

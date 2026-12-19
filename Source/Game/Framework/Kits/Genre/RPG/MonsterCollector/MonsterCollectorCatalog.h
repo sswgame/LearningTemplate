@@ -45,7 +45,7 @@ namespace sw
 
     /** @brief 경험치 그룹입니다. 레벨 n 까지의 총 경험치가 빠름은 4n³/5, 보통은 n³, 느림은 5n³/4 입니다. */
     ENUM()
-    enum class MonsterExpGroup : uint8
+    enum class MonsterExperienceGroup : uint8
     {
         Fast = 0,
         Medium,
@@ -143,7 +143,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _baseExp{ 64 }; ///< 경험치 공식의 b
         PROPERTY()
-        MonsterExpGroup _expGroup{ MonsterExpGroup::Medium };
+        MonsterExperienceGroup _expGroup{ MonsterExperienceGroup::Medium };
 
         bool hasType( const hashed_string& type ) const;
     };
@@ -408,7 +408,7 @@ namespace sw
         void clear();
 
         /** @brief 경험치 그룹의 곡선입니다(표 곡선, 최고 레벨 `kMaxLevel`). 총 경험치는 `computeTotalXP`, 레벨은 `computeLevel` 이 낸다. */
-        const ExperienceCurve& getExpCurve( MonsterExpGroup group ) const { return _arrExpCurve[static_cast<size_t>( group )]; }
+        const ExperienceCurve& getXPCurve( MonsterExperienceGroup group ) const { return _arrExpCurve[static_cast<size_t>( group )]; }
 
         /**
          * @brief 지역과 시간대에 맞는 모든 테이블의 슬롯을 모아 가중치로 하나를 뽑고, 레벨을 범위 안에서 굴립니다.
@@ -449,7 +449,7 @@ namespace sw
         GameCatalog<MonsterEncounterDef> _encounterCatalog;
         vector<MonsterStatusImmunityDef> _listStatusImmunity;
         MonsterBattleRules               _battleRules;
-        ExperienceCurve                  _arrExpCurve[3]; ///< `MonsterExpGroup` 순서(빠름 · 보통 · 느림)
+        ExperienceCurve                  _arrExpCurve[3]; ///< `MonsterExperienceGroup` 순서(빠름 · 보통 · 느림)
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MonsterCollectorCatalog>::acquire` 로 한 벌을 받습니다. */

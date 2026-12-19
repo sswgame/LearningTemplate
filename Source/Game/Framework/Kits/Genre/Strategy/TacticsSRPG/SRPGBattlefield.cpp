@@ -538,7 +538,7 @@ namespace sw
             pUnit->_morale = MathUtil::clamp( pUnit->_morale + delta, _settings._moraleMin, _settings._moraleMax );
     }
 
-    void SRPGBattlefield::grantXP( int32 unitIndex, int64 amount )
+    void SRPGBattlefield::addXP( int32 unitIndex, int64 amount )
     {
         SRPGUnit*  pUnit          = findUnit( unitIndex );
         const bool bCannotGrantXP = pUnit == nullptr || _pCatalog == nullptr || amount <= 0;
