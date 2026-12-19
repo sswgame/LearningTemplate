@@ -379,7 +379,7 @@ namespace sw::editor
 
             /** @brief 자동 저장 상태의 칸 @p TField 를 수로 씁니다(목록 칸은 항목 수). 상태 저장소가 없는 실행에서는 값이 없습니다(감시 값 `Editor.Autosave*`). */
             template <auto TField>
-            [[nodiscard]] static bool readStateField( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetStateField( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const State* pState = findEditorState<State>();
                 if ( pState == nullptr )
@@ -401,15 +401,15 @@ namespace sw::editor
     SW_DEV_COMMAND( AutosaveRescan, "autosave.rescan", "autosave.rescan",
                     "Treat the autosave copies on disk as left by a crashed session and offer them for recovery (Window > Recovered Work)", &EditorAutosaveCommandsInternal::runRescan );
     SW_AUTOMATION_WATCH( editorAutosaveSnapshotCount, "Editor.AutosaveSnapshotCount", "Autosave copies written this session",
-                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_writtenCount>, Simulation );
+                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveCommandsInternal::State::_writtenCount>, Simulation );
     SW_AUTOMATION_WATCH( editorAutosaveRecoverableCount, "Editor.AutosaveRecoverableCount", "Scene copies offered for recovery (left by a session that did not close)",
-                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_listRecoverable>, Simulation );
+                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveCommandsInternal::State::_listRecoverable>, Simulation );
     SW_AUTOMATION_WATCH( editorAutosaveDocumentRecoverableCount, "Editor.AutosaveDocumentRecoverableCount", "Document copies offered for recovery (left by a session that did not close)",
-                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_listRecoverableDocument>, Simulation );
+                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveCommandsInternal::State::_listRecoverableDocument>, Simulation );
     SW_AUTOMATION_WATCH( editorAutosaveDocumentRestoredCount, "Editor.AutosaveDocumentRestoredCount", "Document copies restored this session",
-                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_restoredDocumentCount>, Simulation );
+                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveCommandsInternal::State::_restoredDocumentCount>, Simulation );
     SW_AUTOMATION_WATCH( editorAutosaveRestoredCount, "Editor.AutosaveRestoredCount", "Autosave copies restored this session",
-                         &EditorAutosaveCommandsInternal::readStateField<&EditorAutosaveCommandsInternal::State::_restoredCount>, Simulation );
+                         &EditorAutosaveCommandsInternal::tryGetStateField<&EditorAutosaveCommandsInternal::State::_restoredCount>, Simulation );
 
     void EditorAutosaveCommands::update()
     {

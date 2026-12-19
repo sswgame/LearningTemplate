@@ -56,7 +56,7 @@ namespace sw::editor
             }
 
             /** @brief `Editor.NetPlayStopping` 의 활동 수 — 끝나 거둔 세션 프로세스 수입니다(하나씩 끝날 때마다 오른다). */
-            [[nodiscard]] static uint64 readStoppingActivity( const GameObjectManager* /*pManager*/ )
+            [[nodiscard]] static uint64 getStoppingActivity( const GameObjectManager* /*pManager*/ )
             {
                 const EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 uint64                               exited   = 0;
@@ -121,7 +121,7 @@ namespace sw::editor
                          &MultiplayerSessionViewModel::tryGetSessionWatch<&EditorNetPlaySessionSubsystem::getProcessCount>, Simulation );
     // `netplay.stop` 뒤 거두기 · 트레이스 합치기가 아직이면 1 이다(시나리오가 `<WaitUntil>` 로 끝을 기다린다).
     SW_AUTOMATION_WALL_WATCH( editorNetPlayStopping, "Editor.NetPlayStopping", "1 while a stopped multiplayer session is still reaping its processes and merging traces",
-                              &MultiplayerSessionViewModel::tryGetSessionWatch<&EditorNetPlaySessionSubsystem::isStopping>, &MultiplayerSessionViewModelInternal::readStoppingActivity,
+                              &MultiplayerSessionViewModel::tryGetSessionWatch<&EditorNetPlaySessionSubsystem::isStopping>, &MultiplayerSessionViewModelInternal::getStoppingActivity,
                               Simulation );
     // 활동 수 없음: 답 하나(`state.objectline`)가 오는 사건을 기다린다 — 묻고 답이 올 때까지 셀 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( editorNetPlayObjectHashReports, "Editor.NetPlayObjectHashReports",

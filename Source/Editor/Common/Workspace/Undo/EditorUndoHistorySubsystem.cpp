@@ -60,7 +60,7 @@ namespace sw::editor
         _snapshot.captureFrom( getFocusedCommandStack() );
     }
 
-    UndoBufferLimit EditorUndoHistorySubsystem::readConfiguredLimit( const EditorToolDefaults& defaults )
+    UndoBufferLimit EditorUndoHistorySubsystem::makeConfiguredLimit( const EditorToolDefaults& defaults )
     {
         return UndoBufferLimit{ defaults._undoMaxCommandCount, static_cast<uint64>( defaults._undoBufferMegabytes ) * EditorUndoHistorySubsystemInternal::kBytesPerMegabyte };
     }

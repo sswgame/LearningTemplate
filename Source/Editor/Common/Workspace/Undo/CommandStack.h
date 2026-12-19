@@ -27,7 +27,7 @@ namespace sw
 
     /**
      * @struct UndoBufferLimit
-     * @brief 되돌리기 스택 하나의 한도입니다 — 명령 수와 쥔 바이트(넘으면 가장 오래된 명령부터 버린다). 값은 `Config/Editor/editortooldefaults.json` 이다(`EditorUndoHistorySubsystem::readConfiguredLimit`).
+     * @brief 되돌리기 스택 하나의 한도입니다 — 명령 수와 쥔 바이트(넘으면 가장 오래된 명령부터 버린다). 값은 `Config/Editor/editortooldefaults.json` 이다(`EditorUndoHistorySubsystem::makeConfiguredLimit`).
      * @details 명령 수와 메모리 사용량을 함께 제한한다. 언리얼 에디터의 Undo Buffer Size(MB)와 같은 설정이다.
      */
     struct UndoBufferLimit

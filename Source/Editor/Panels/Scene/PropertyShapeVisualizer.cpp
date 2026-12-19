@@ -129,7 +129,7 @@ namespace sw::editor
                     return;
                 }
                 EditorViewportMouseCapture::acquire( &session ); // 손잡이 위에서는 클릭 선택 · 변환 기즈모가 물러난다
-                if ( EditorInputGUI::readPointer().wasPressed( EditorMouseButton::Left ) == false )
+                if ( EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ) == false )
                     return;
                 session._listCommand.clear();
                 tracker.press( session._state._object, *pHovered, session._listCommand );

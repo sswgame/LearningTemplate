@@ -320,7 +320,7 @@ namespace sw::editor
         return wasItemClickedWithoutDrag( kResetToDefaultButton );
     }
 
-    EditorPointerState EditorInputGUI::readPointer()
+    EditorPointerState EditorInputGUI::getPointerState()
     {
         const ImGuiIO&     io = ImGui::GetIO();
         EditorPointerState state{};

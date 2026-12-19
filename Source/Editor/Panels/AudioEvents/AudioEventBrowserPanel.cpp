@@ -78,20 +78,20 @@ namespace sw::editor
     public:
         // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
         /** @brief 오디오 스레드가 마지막으로 게시한 받아들인 이벤트 수입니다. 오디오 서비스가 없거나 시작하지 않았으면 값을 내지 않는다. */
-        [[nodiscard]] static bool readPlayedCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] static bool tryGetPlayedCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             AudioEngineStats stats;
-            if ( AudioEventEditModel::readStats( stats ) == false )
+            if ( AudioEventEditModel::tryGetStats( stats ) == false )
                 return false;
             outValue = static_cast<float64>( stats._playedEventCount );
             return true;
         }
 
         /** @brief `Editor.AudioEventsPlayed` 의 활동 수 — 오디오 스레드가 지금까지 렌더한 프레임 수입니다(게시가 멈추면 값도 멈춘다). */
-        [[nodiscard]] static uint64 readAudioActivity( const GameObjectManager* /*pManager*/ )
+        [[nodiscard]] static uint64 getAudioActivity( const GameObjectManager* /*pManager*/ )
         {
             AudioEngineStats stats;
-            return AudioEventEditModel::readStats( stats ) ? stats._renderedFrameCount : 0u;
+            return AudioEventEditModel::tryGetStats( stats ) ? stats._renderedFrameCount : 0u;
         }
 
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
@@ -505,7 +505,7 @@ namespace sw::editor
         // 서비스 · 엔진은 Model(`AudioEventEditModel`)이 찾는다 — 이 창은 값과 명령만 본다.
         // 오디오가 서지 않아도 고치던 라이브러리 사본은 파일에서 읽은 것이라 편집 · 저장할 수 있다. 엔진을 읽는 구역만 막는다.
         AudioEngineStats stats;
-        const bool       bAudioRunning = AudioEventEditModel::readStats( stats );
+        const bool       bAudioRunning = AudioEventEditModel::tryGetStats( stats );
         if ( bAudioRunning && AudioEventEditModel::collectEventNamesIfChanged( _pEventNameEngine, _eventNameGeneration, _listEventName ) )
             _bVisibleEventStale = SW_TRUE;
 
@@ -554,6 +554,6 @@ namespace sw::editor
     SW_AUTOMATION_PANEL_WATCH( editorAudioEventEditCount, "Editor.AudioEventEditCount", "Events in the library copy the Audio Events window edits (0 while not editing)",
                                AudioEventBrowserPanel, &AudioEventBrowserPanel::getEditEventCount, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorAudioEventsPlayed, "Editor.AudioEventsPlayed", "Audio events the audio thread admitted, as it last published (follows the audio thread)",
-                              &AudioEventBrowserPanel::readPlayedCount, &AudioEventBrowserPanel::readAudioActivity, Simulation );
+                              &AudioEventBrowserPanel::tryGetPlayedCount, &AudioEventBrowserPanel::getAudioActivity, Simulation );
     SW_EDITOR_PANEL_OPEN_COMMAND( AudioEventBrowserOpen, "window.audioEvents", AudioEventBrowserPanel );
 } // namespace sw::editor

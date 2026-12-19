@@ -890,7 +890,7 @@ namespace sw::editor
             _bBodyPicking = SW_FALSE;
             return;
         }
-        const EditorPointerState pointer       = EditorInputGUI::readPointer();
+        const EditorPointerState pointer       = EditorInputGUI::getPointerState();
         const float2&            mouse         = pointer._position;
         const bool               bInsideImage  = mouse._x >= position._x && mouse._y >= position._y && mouse._x < position._x + size._x && mouse._y < position._y + size._y;
         const bool               bDown         = pointer.isDown( EditorMouseButton::Left );

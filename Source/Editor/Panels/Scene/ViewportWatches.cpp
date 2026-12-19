@@ -120,7 +120,7 @@ namespace sw::editor
         [[nodiscard]] bool tryGetSelectedYaw( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             float3 rotation{};
-            if ( readSelectedObjectLocalRotation( rotation ) == false )
+            if ( tryGetSelectedObjectLocalRotation( rotation ) == false )
                 return false;
             outValue = static_cast<float64>( MathUtil::round( MathUtil::toDegree( rotation._y ) ) );
             return true;

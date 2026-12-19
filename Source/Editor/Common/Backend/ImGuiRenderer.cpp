@@ -86,7 +86,7 @@ namespace sw::editor
              * @brief 감시 값 `Editor.PlatformWindows` — 스왑체인을 단 보조 창(메인 밖의 OS 창) 가운데 패널 창을 띄운 것의 수입니다. 렌더러가 없으면 값이 없습니다.
              * @details 툴팁 · 팝업도 메인 창 가장자리에서는 제 OS 창이 된다(가상 커서가 가장자리 근처면) — 패널을 띄우고 닫는 시나리오가 그것까지 세지 않게 뺀다.
              */
-            [[nodiscard]] static bool readPlatformWindows( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetPlatformWindows( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 if ( findRenderer() == nullptr )
                     return false;
@@ -102,7 +102,7 @@ namespace sw::editor
                 return true;
             }
             /** @brief 감시 값 `Editor.PlatformWindowFrames` — 보조 창에 그린 누적 횟수입니다. */
-            [[nodiscard]] static bool readPlatformWindowFrames( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetPlatformWindowFrames( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const ImGuiRenderer* const pRenderer = findRenderer();
                 if ( pRenderer == nullptr )
@@ -140,9 +140,9 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorPlatformWindows, "Editor.PlatformWindows", "Editor floating windows (OS windows outside the main window) that have an RHI swap chain",
-                         &ImGuiRendererInternal::readPlatformWindows, Render );
+                         &ImGuiRendererInternal::tryGetPlatformWindows, Render );
     SW_AUTOMATION_WATCH( editorPlatformWindowFrames, "Editor.PlatformWindowFrames", "Times the editor drew a floating window into its own swap chain (cumulative)",
-                         &ImGuiRendererInternal::readPlatformWindowFrames, Render );
+                         &ImGuiRendererInternal::tryGetPlatformWindowFrames, Render );
 } // namespace sw::editor
 
 namespace sw::editor

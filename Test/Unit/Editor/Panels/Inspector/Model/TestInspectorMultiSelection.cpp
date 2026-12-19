@@ -51,19 +51,19 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ActiveStateFollowsPrimaryAndMarksMixe
     SW_REQUIRE_NOT_NULL( pOnOther );
     SW_REQUIRE_NOT_NULL( pOff );
 
-    const Multi::ActiveState same = Multi::readActiveState( { pOn, pOnOther } );
+    const Multi::ActiveState same = Multi::computeActiveState( { pOn, pOnOther } );
     SW_EXPECT_TRUE( same._bActive );
     SW_EXPECT_FALSE( same._bMixed );
 
-    const Multi::ActiveState mixedOn = Multi::readActiveState( { pOn, pOnOther, pOff } );
+    const Multi::ActiveState mixedOn = Multi::computeActiveState( { pOn, pOnOther, pOff } );
     SW_EXPECT_TRUE( mixedOn._bActive );
     SW_EXPECT_TRUE( mixedOn._bMixed );
 
-    const Multi::ActiveState mixedOff = Multi::readActiveState( { pOff, pOn } );
+    const Multi::ActiveState mixedOff = Multi::computeActiveState( { pOff, pOn } );
     SW_EXPECT_FALSE( mixedOff._bActive );
     SW_EXPECT_TRUE( mixedOff._bMixed );
 
-    const Multi::ActiveState empty = Multi::readActiveState( {} );
+    const Multi::ActiveState empty = Multi::computeActiveState( {} );
     SW_EXPECT_FALSE( empty._bActive );
     SW_EXPECT_FALSE( empty._bMixed );
 }
@@ -88,7 +88,7 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ActiveStateReadsTheSelfBitNotTheHiera
     SW_REQUIRE_TRUE( pChild->attachToParent( pParent ) );
     SW_REQUIRE_FALSE( pChild->isActiveInHierarchy() );
 
-    const Multi::ActiveState state = Multi::readActiveState( { pChild, pOther } );
+    const Multi::ActiveState state = Multi::computeActiveState( { pChild, pOther } );
     SW_EXPECT_TRUE( state._bActive );
     SW_EXPECT_FALSE( state._bMixed );
 }
@@ -118,9 +118,9 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
         selection.linkPreviewScope( *pScene, stack );
 
         sw::GameObjectManager& manager = *pScene->getObjectManager();
-        sw::GameObject*       pFirst  = Internal::spawn( manager, "First", true );
-        sw::GameObject*       pSecond = Internal::spawn( manager, "Second", false );
-        sw::GameObject*       pThird  = Internal::spawn( manager, "Third", true );
+        sw::GameObject*        pFirst  = Internal::spawn( manager, "First", true );
+        sw::GameObject*        pSecond = Internal::spawn( manager, "Second", false );
+        sw::GameObject*        pThird  = Internal::spawn( manager, "Third", true );
         SW_REQUIRE_NOT_NULL( pFirst );
         SW_REQUIRE_NOT_NULL( pSecond );
         SW_REQUIRE_NOT_NULL( pThird );

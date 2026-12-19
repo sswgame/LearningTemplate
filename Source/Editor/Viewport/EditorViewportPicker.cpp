@@ -57,7 +57,7 @@ namespace sw::editor
         if ( bHit )
             return;
         _bMarqueeArmed = SW_TRUE;
-        _marqueeStart  = EditorInputGUI::readPointer()._position;
+        _marqueeStart  = EditorInputGUI::getPointerState()._position;
         _marqueeMode   = mode;
     }
 
@@ -65,7 +65,7 @@ namespace sw::editor
     {
         if ( _bMarqueeArmed == SW_FALSE )
             return;
-        const EditorPointerState pointer = EditorInputGUI::readPointer();
+        const EditorPointerState pointer = EditorInputGUI::getPointerState();
         const float2             minPosition{ MathUtil::min( _marqueeStart._x, pointer._position._x ), MathUtil::min( _marqueeStart._y, pointer._position._y ) };
         const float2             maxPosition{ MathUtil::max( _marqueeStart._x, pointer._position._x ), MathUtil::max( _marqueeStart._y, pointer._position._y ) };
         if ( pointer.isDown( EditorMouseButton::Left ) )
@@ -88,7 +88,7 @@ namespace sw::editor
     void EditorViewportPicker::processHover( const EditorViewportPickInput& input, bool bCanvasHovered, bool bGizmoBusy )
     {
         // 호버는 마우스가 씬 뷰 위에만 있고(다른 패널이나 팝업이 마우스를 가지고 있지 않고) 드래그, 비행, 궤도, 기즈모 위가 아닐 때만 처리한다(언리얼과 유니티의 호버 강조).
-        const EditorPointerState pointer     = EditorInputGUI::readPointer();
+        const EditorPointerState pointer     = EditorInputGUI::getPointerState();
         const bool               bAnyButton  = pointer.isDown( EditorMouseButton::Left ) || pointer.isDown( EditorMouseButton::Right ) || pointer.isDown( EditorMouseButton::Middle );
         const bool               bNavigating = pointer.hasModifier( ModifierKey::Alt ) || bAnyButton;
         const bool               bBlocked    = bCanvasHovered == false || bNavigating || ImGui::IsAnyItemActive() || bGizmoBusy;

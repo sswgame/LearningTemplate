@@ -643,7 +643,7 @@ namespace sw::editor
             {
                 // 마우스 이동량(화면 픽셀)을 UI 단위로 옮긴다 — 이미지가 뷰포트보다 작게 그려진다.
                 WidgetLayoutSlot slot = pWidget->getLayoutSlot();
-                if ( UIPreviewLogic::applySlotDrag( slot, row._handle, UIPreviewLogic::mapImageToUI( EditorInputGUI::readPointer()._delta, drawSize, viewport ) ) )
+                if ( UIPreviewLogic::applySlotDrag( slot, row._handle, UIPreviewLogic::mapImageToUI( EditorInputGUI::getPointerState()._delta, drawSize, viewport ) ) )
                     pWidget->setLayoutSlot( slot );
             }
             if ( ImGui::IsItemDeactivated() && _bSlotDragging )
@@ -905,7 +905,7 @@ namespace sw::editor
     {
         // 에디터 포인터를 UI 단위로 옮겨 모델에 넘긴다 — 모델은 에디터 입력을 모른다. 버튼 순서는 `UIPreviewPointerInput` 의 것(왼쪽 · 오른쪽 · 가운데)이다.
         static constexpr EditorMouseButton kArrButton[UIPreviewPointerInput::kButtonCount] = { EditorMouseButton::Left, EditorMouseButton::Right, EditorMouseButton::Middle };
-        const EditorPointerState           pointer                                         = EditorInputGUI::readPointer();
+        const EditorPointerState           pointer                                         = EditorInputGUI::getPointerState();
         UIPreviewPointerInput              input{};
         input._position = UIPreviewLogic::mapImageToUI( float2{ pointer._position._x - origin._x, pointer._position._y - origin._y }, drawSize, _model.getViewport() );
         input._wheel    = pointer._wheel;
@@ -959,7 +959,7 @@ namespace sw::editor
         if ( bInteract == false && peekPaletteType( draggedType ) )
         {
             // 팔레트 항목을 이미지 위에 놓는다 — 놓은 점 아래 위젯이 받는 쪽을 정한다(패널이면 그 안, 아니면 그 뒤). 붙지 않을 자리면 놓을 자리를 열지 않는다(R11).
-            const float2        mouse    = EditorInputGUI::readPointer()._position;
+            const float2        mouse    = EditorInputGUI::getPointerState()._position;
             const float2        point    = UIPreviewLogic::mapImageToUI( float2{ mouse._x - origin._x, mouse._y - origin._y }, drawSize, viewport );
             Widget* const       pTarget  = screen.getTree().findWidgetByID( UIPreviewLogic::findWidgetAt( screen.getTree(), point ) );
             const hashed_string typeName = hashed_string( draggedType.c_str() );

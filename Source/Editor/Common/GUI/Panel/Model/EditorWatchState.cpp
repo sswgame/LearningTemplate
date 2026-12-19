@@ -56,7 +56,7 @@ namespace sw::editor
         return pManager != nullptr ? pManager->findGameObjectByName( hashed_string( gv_editorWatchObject.get().c_str() ) ) : nullptr;
     }
 
-    bool readWatchedObjectLocalPosition( float3& outPosition )
+    bool tryGetWatchedObjectLocalPosition( float3& outPosition )
     {
         const GameObject*     pObject = findWatchedObject();
         const SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
@@ -90,7 +90,7 @@ namespace sw::editor
         return true;
     }
 
-    bool readSelectedObjectLocalRotation( float3& outRotation )
+    bool tryGetSelectedObjectLocalRotation( float3& outRotation )
     {
         const GameObject*     pObject = editor::getMainSceneSelection().getPrimaryObject();
         const SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;

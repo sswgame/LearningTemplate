@@ -629,7 +629,7 @@ namespace sw::editor
             const float32 frameWidth = ( plotMax.x - plotMin.x ) / static_cast<float32>( _listScratchSeries.size() );
             if ( EditorInputGUI::wasItemClicked() && frameWidth > 0.0f )
             {
-                const int32 clicked   = static_cast<int32>( ( EditorInputGUI::readPointer()._position._x - plotMin.x ) / frameWidth );
+                const int32 clicked   = static_cast<int32>( ( EditorInputGUI::getPointerState()._position._x - plotMin.x ) / frameWidth );
                 const int32 lastIndex = static_cast<int32>( _listScratchSeries.size() ) - 1;
                 _capture.selectFrameOffset( static_cast<uint32>( lastIndex - MathUtil::clamp( clicked, 0, lastIndex ) ) );
             }

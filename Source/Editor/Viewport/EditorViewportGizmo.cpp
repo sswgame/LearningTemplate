@@ -68,7 +68,7 @@ namespace sw::editor
                 return float3{ center._x * invCount, center._y * invCount, center._z * invCount };
             }
 
-            static bool wasGizmoPressed() { return ImGuizmo::IsOver() && EditorInputGUI::readPointer().wasPressed( EditorMouseButton::Left ); }
+            static bool wasGizmoPressed() { return ImGuizmo::IsOver() && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ); }
         };
     } // namespace
 

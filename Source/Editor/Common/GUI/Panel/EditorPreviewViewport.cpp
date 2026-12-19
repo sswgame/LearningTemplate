@@ -40,7 +40,7 @@ namespace sw::editor
         const bool bImageHovered = ImGui::IsItemHovered();
         if ( bInputActive && bImageHovered )
         {
-            const EditorPointerState pointer = EditorInputGUI::readPointer();
+            const EditorPointerState pointer = EditorInputGUI::getPointerState();
             if ( pointer.isDown( EditorMouseButton::Left ) )
             {
                 _orbitYaw -= pointer._delta._x * EditorPreviewViewportViewInternal::kRotateRadiansPerPixel;

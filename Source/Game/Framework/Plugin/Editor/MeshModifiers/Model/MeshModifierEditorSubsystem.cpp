@@ -319,7 +319,7 @@ namespace sw::editor
         , _prefixEnd{ -1 }
         , _sourceData{}
         , _listSourcePosition{}
-        , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
+        , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) ) }
         , _history{ _pDocument->getStack() }
         , _readWidgetInteraction{}
         , _savedStackText{ string{} }

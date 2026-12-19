@@ -187,14 +187,14 @@ namespace sw::editor
                 input._hit        = state._hit;
                 input._bHit       = state._bHit;
                 input._bStillDown = ImGui::IsMouseDown( ImGuiMouseButton_Left ) && state._bEditable && state._bStrokeTargetAlive;
-                input._bPressed   = bClaim && EditorInputGUI::readPointer().wasPressed( EditorMouseButton::Left );
+                input._bPressed   = bClaim && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left );
                 TerrainBrushViewModel::stepStroke( input, listCommand );
 
                 drawParamsWindow( args, state, listCommand );
                 viewModel.apply( listCommand );
             }
 
-            [[nodiscard]] static bool readToolActive( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetToolActive( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const optional<int32> activeFrame = TerrainBrushViewModel::get().getLastActiveFrame();
                 outValue                          = activeFrame.has_value() && *activeFrame + 1 >= ImGui::GetFrameCount() ? 1.0 : 0.0;
@@ -209,7 +209,7 @@ namespace sw::editor
     }
 
     SW_AUTOMATION_WATCH( editorTerrainBrushToolActive, "Editor.TerrainBrushToolActive", "1 when the terrain tool (scene view Terrain toggle) ran this or the last frame",
-                         &TerrainBrushToolInternal::readToolActive, Simulation );
+                         &TerrainBrushToolInternal::tryGetToolActive, Simulation );
 
     /** @brief 지형 칠하기 도구 모드("Terrain") 토글입니다. 켜면 `process` 가 브러시 원 · 설정 창을 그리고 드래그로 높이 · 레이어 가중치를 고칩니다. */
     SW_EDITOR_VISUALIZER_TOOL( TerrainBrush, "terrainbrush", 140, SW_EDITOR_ICON_NAME( "Heightfield" ), SW_LOCKEYREF( "EdVisualizer", "TerrainBrushLabel" ),

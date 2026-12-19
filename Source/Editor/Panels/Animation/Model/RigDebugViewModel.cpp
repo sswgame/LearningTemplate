@@ -90,7 +90,7 @@ namespace sw::editor
                 return pModifier != nullptr && pModifier->getRigInstance().isInitialized() ? &pModifier->getRigInstance() : nullptr;
             }
 
-            [[nodiscard]] static bool readNodeCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetNodeCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const RigInstance* pInstance = findSelectedInstance();
                 if ( pInstance == nullptr )
@@ -99,7 +99,7 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool readEnabledNodeCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetEnabledNodeCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const RigInstance* pInstance = findSelectedInstance();
                 if ( pInstance == nullptr )
@@ -114,7 +114,7 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool readWeightSum( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetWeightSum( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const RigInstance* pInstance = findSelectedInstance();
                 if ( pInstance == nullptr )
@@ -131,11 +131,11 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorRigDebugNodeCount, "Editor.RigDebugNodeCount", "Rig nodes of the selected object's bound rig (fails while nothing with a bound rig is selected)",
-                         &RigDebugViewModelInternal::readNodeCount, Simulation );
+                         &RigDebugViewModelInternal::tryGetNodeCount, Simulation );
     SW_AUTOMATION_WATCH( editorRigDebugEnabledNodeCount, "Editor.RigDebugEnabledNodeCount", "Enabled rig nodes of the selected object's bound rig",
-                         &RigDebugViewModelInternal::readEnabledNodeCount, Simulation );
+                         &RigDebugViewModelInternal::tryGetEnabledNodeCount, Simulation );
     SW_AUTOMATION_WATCH( editorRigDebugWeightSum, "Editor.RigDebugWeightSum", "Sum of the node weights of the selected object's bound rig",
-                         &RigDebugViewModelInternal::readWeightSum, Simulation );
+                         &RigDebugViewModelInternal::tryGetWeightSum, Simulation );
 
     RigDebugViewModel::RigDebugViewModel()
         : _status{}

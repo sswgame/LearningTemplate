@@ -101,7 +101,7 @@ namespace sw::editor
                                "Particles the effect in the VFX Preview panel spawned this run, CPU and GPU emitters alike (fails while the panel is closed or has no preview scene)",
                                VFXPreviewPanel, &VFXPreviewPanel::findPreviewSpawnedParticleCount, Render );
     SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewDocumentIsWatchAsset, "Editor.VFXPreviewDocumentIsWatchAsset",
-                               "1 when the effect open in the VFX Preview panel is gv_editorWatchAsset and it loaded", VFXPreviewPanel, &EditorPreviewPanel::readDocumentIsWatchAsset, Simulation );
+                               "1 when the effect open in the VFX Preview panel is gv_editorWatchAsset and it loaded", VFXPreviewPanel, &EditorPreviewPanel::tryGetDocumentIsWatchAsset, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewAutoReloadCount, "Editor.VFXPreviewAutoReloadCount", "Times the VFX Preview panel re-read its effect because the file changed on disk",
                                VFXPreviewPanel, &VFXPreviewPanel::getAutoReloadCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorVFXPreviewSceneFrames, "Editor.VFXPreviewSceneFrames", "Frames the VFX Preview panel asked the renderer to draw its preview scene",

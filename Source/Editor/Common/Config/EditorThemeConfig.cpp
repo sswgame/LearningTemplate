@@ -51,7 +51,7 @@ namespace sw::editor
             }
 
             /** @brief 덮어쓴 둥글기의 저장 값입니다. 덮어쓰면 슬라이더 키는 늘 표에 있다(`overrideRadius`). */
-            static float32 readSavedRadius( const EditorThemeConfig& theme, const hashed_string& key )
+            static float32 getSavedRadius( const EditorThemeConfig& theme, const hashed_string& key )
             {
                 const float32* pValue = theme._bRadiusOverridden == SW_TRUE ? theme.findMetric( key ) : nullptr;
                 return pValue != nullptr ? *pValue : EditorAppearanceConfig::kNotOverridden;
@@ -125,9 +125,9 @@ namespace sw::editor
         outSaved._themeAccentG = pAccent != nullptr ? pAccent->_g : EditorAppearanceConfig::kNotOverridden;
         outSaved._themeAccentB = pAccent != nullptr ? pAccent->_b : EditorAppearanceConfig::kNotOverridden;
 
-        outSaved._themeWindowRounding = EditorThemeConfigInternal::readSavedRadius( theme, hashed_string( EditorThemeConfigInternal::kRadiusWindowKey.c_str() ) );
-        outSaved._themeFrameRounding  = EditorThemeConfigInternal::readSavedRadius( theme, hashed_string( EditorThemeConfigInternal::kRadiusFrameKey.c_str() ) );
-        outSaved._themeTabRounding    = EditorThemeConfigInternal::readSavedRadius( theme, hashed_string( EditorThemeConfigInternal::kRadiusTabKey.c_str() ) );
+        outSaved._themeWindowRounding = EditorThemeConfigInternal::getSavedRadius( theme, hashed_string( EditorThemeConfigInternal::kRadiusWindowKey.c_str() ) );
+        outSaved._themeFrameRounding  = EditorThemeConfigInternal::getSavedRadius( theme, hashed_string( EditorThemeConfigInternal::kRadiusFrameKey.c_str() ) );
+        outSaved._themeTabRounding    = EditorThemeConfigInternal::getSavedRadius( theme, hashed_string( EditorThemeConfigInternal::kRadiusTabKey.c_str() ) );
     }
 
     EditorThemeSubsystem& EditorThemeSubsystem::getActive()

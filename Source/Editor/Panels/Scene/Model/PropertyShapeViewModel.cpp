@@ -373,7 +373,7 @@ namespace sw::editor
             }
 
             /** @brief 감시 값 `Editor.PropertyShapeNumber` — 첫 float32 모양 값입니다. 없으면 0 입니다. */
-            [[nodiscard]] static bool readFirstNumber( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetFirstNumber( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const optional<PropertyShapeValue> value = findFirstShapeValue( &isNumberShapeKind );
                 outValue                                 = value.has_value() ? static_cast<float64>( value->_number ) : 0.0;
@@ -381,7 +381,7 @@ namespace sw::editor
             }
 
             /** @brief 감시 값 `Editor.PropertyShapeVectorX` — 첫 float3 모양 값(상자 반 크기 · 원기둥 · 화살표)의 저장 x 입니다. 없으면 0 입니다. */
-            [[nodiscard]] static bool readFirstVectorX( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetFirstVectorX( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const optional<PropertyShapeValue> value = findFirstShapeValue( &isVectorShapeKind );
                 outValue                                 = value.has_value() ? static_cast<float64>( value->_vector._x ) : 0.0;
@@ -389,7 +389,7 @@ namespace sw::editor
             }
 
             /** @brief 감시 값 `Editor.PropertyShapePointSum` — 첫 점 목록의 저장 값 성분 합입니다. 없으면 0 입니다. */
-            [[nodiscard]] static bool readFirstPointSum( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetFirstPointSum( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const optional<PropertyShapeValue> value = findFirstShapeValue( &isPointsShapeKind );
                 outValue                                 = 0.0;
@@ -402,13 +402,13 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool readCommitCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetCommitCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 outValue = static_cast<float64>( PropertyShapeHandleSession::get()._viewModel.getCommitCount() );
                 return true;
             }
 
-            [[nodiscard]] static bool readDrawnHandleCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetDrawnHandleCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 outValue = static_cast<float64>( PropertyShapeHandleSession::get()._drawnHandleCount );
                 return true;
@@ -892,13 +892,13 @@ namespace sw::editor
     }
 
     SW_AUTOMATION_WATCH( editorPropertyShapeCommitCount, "Editor.PropertyShapeCommitCount", "Declared property shape handle drags that finished and left an undo entry",
-                         &PropertyShapeViewModelInternal::readCommitCount, Simulation );
+                         &PropertyShapeViewModelInternal::tryGetCommitCount, Simulation );
     SW_AUTOMATION_WATCH( editorPropertyShapeHandleCount, "Editor.PropertyShapeHandleCount", "Declared property shape handles drawn in the last frame",
-                         &PropertyShapeViewModelInternal::readDrawnHandleCount, Simulation );
+                         &PropertyShapeViewModelInternal::tryGetDrawnHandleCount, Simulation );
     SW_AUTOMATION_WATCH( editorPropertyShapeNumber, "Editor.PropertyShapeNumber", "First float32 declared shape value (radius, half angle) of the single selected object (0 when none)",
-                         &PropertyShapeViewModelInternal::readFirstNumber, Simulation );
+                         &PropertyShapeViewModelInternal::tryGetFirstNumber, Simulation );
     SW_AUTOMATION_WATCH( editorPropertyShapeVectorX, "Editor.PropertyShapeVectorX", "Stored x of the first float3 declared shape value (box half size, cylinder radius) of the single selected object (0 when none)",
-                         &PropertyShapeViewModelInternal::readFirstVectorX, Simulation );
+                         &PropertyShapeViewModelInternal::tryGetFirstVectorX, Simulation );
     SW_AUTOMATION_WATCH( editorPropertyShapePointSum, "Editor.PropertyShapePointSum", "Sum of the stored components of the first declared point list of the single selected object (0 when none)",
-                         &PropertyShapeViewModelInternal::readFirstPointSum, Simulation );
+                         &PropertyShapeViewModelInternal::tryGetFirstPointSum, Simulation );
 } // namespace sw::editor

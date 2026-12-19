@@ -69,7 +69,7 @@ namespace sw::editor
                 {
                     const ImVec2            rowMin = ImGui::GetItemRectMin();
                     const ImVec2            rowMax = ImGui::GetItemRectMax();
-                    const HierarchyDropZone zone   = HierarchyViewModel::computeDropZone( EditorInputGUI::readPointer()._position._y, rowMin.y, rowMax.y );
+                    const HierarchyDropZone zone   = HierarchyViewModel::computeDropZone( EditorInputGUI::getPointerState()._position._y, rowMin.y, rowMax.y );
                     drawDropIndicator( zone, rowMin, rowMax );
                     if ( objectDrop._bDelivered )
                         viewModel.dropObject( objectDrop._payload._id, entry._id, zone );

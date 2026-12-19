@@ -42,7 +42,7 @@ namespace sw::editor
     }
 
     PreferencesViewModel::PreferencesViewModel( Delegate<EditInteraction()> readInteraction, SaveDelegate save )
-        : _pStack{ make_unique<CommandStack>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
+        : _pStack{ make_unique<CommandStack>( EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) ) }
         , _pHistory{ make_unique<EditorStateTextHistory>( *_pStack, std::move( readInteraction ) ) }
         , _save{ std::move( save ) }
         , _listVisibleSection{}

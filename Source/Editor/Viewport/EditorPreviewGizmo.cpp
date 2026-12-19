@@ -45,7 +45,7 @@ namespace sw::editor
         applyCommands( panel );
 
         // 클릭 피킹 — 왼쪽 끌기는 오빗이라 끌지 않고 놓은 클릭만 집는다. 기즈모 위의 클릭은 기즈모의 것이다.
-        const EditorPointerState pointer        = EditorInputGUI::readPointer();
+        const EditorPointerState pointer        = EditorInputGUI::getPointerState();
         const float2&            imagePosition  = viewport.getImagePosition();
         const float2&            mouse          = pointer._position;
         const bool               bInsideImage   = imagePosition._x <= mouse._x && mouse._x < imagePosition._x + imageSize._x && imagePosition._y <= mouse._y && mouse._y < imagePosition._y + imageSize._y;

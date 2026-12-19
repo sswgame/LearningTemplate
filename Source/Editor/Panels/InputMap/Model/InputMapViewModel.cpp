@@ -611,7 +611,7 @@ namespace sw::editor
         InputMapConflict::collect( *_pInputMap, _listConflict );
     }
 
-    bool InputMapViewModel::readSelectedBindingCount( uint32& outCount ) const
+    bool InputMapViewModel::tryGetSelectedBindingCount( uint32& outCount ) const
     {
         if ( _selectedAction.empty() )
             return false;
@@ -619,7 +619,7 @@ namespace sw::editor
         return true;
     }
 
-    bool InputMapViewModel::readSelectedTrigger( uint32& outTrigger ) const
+    bool InputMapViewModel::tryGetSelectedTrigger( uint32& outTrigger ) const
     {
         if ( _selectedAction.empty() || _pInputMap->getBindingCount( hashed_string( _selectedAction.c_str() ) ) == 0 )
             return false;

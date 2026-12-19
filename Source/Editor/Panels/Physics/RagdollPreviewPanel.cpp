@@ -256,7 +256,7 @@ namespace sw::editor
             ImGui::GetWindowDrawList()->AddRect( min, max, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "HandleOutline" ) ) );
         }
         _bHandleCapturing = _handleTracker.isDragging() || pHovered != nullptr;
-        if ( pHovered != nullptr && EditorInputGUI::readPointer().wasPressed( EditorMouseButton::Left ) )
+        if ( pHovered != nullptr && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ) )
             _handleTracker.press( GameObjectHandle{}, *pHovered, _listHandleCommand );
     }
 

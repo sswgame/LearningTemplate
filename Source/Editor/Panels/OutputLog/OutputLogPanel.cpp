@@ -510,7 +510,7 @@ namespace sw::editor
         // 줄을 누르면 고르고, 누른 채 끌거나 Shift 로 누르면 넓히고, Ctrl 로 누르면 넣고 뺀다(언리얼 Output Log 의 여러 줄 선택). 선택 밖 줄을 오른쪽으로 누르면 그 줄만 고른다(R2).
         if ( bListHovered && ImGui::IsMouseHoveringRect( rowMin, rowMax, false ) )
         {
-            const EditorPointerState pointer = EditorInputGUI::readPointer();
+            const EditorPointerState pointer = EditorInputGUI::getPointerState();
             if ( pointer.wasPressed( EditorMouseButton::Left ) )
             {
                 _selection.select( rowIndex, SelectionModeInfo::fromModifiers( pointer._modifierMask ) );

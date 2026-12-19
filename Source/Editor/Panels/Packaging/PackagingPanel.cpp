@@ -38,7 +38,7 @@ namespace sw::editor
     public:
         // 감시 값(`SW_AUTOMATION_WATCH`)은 이름 공간 범위에서 이 함수의 주소를 잡는다.
         /** @brief 패키징 감시 값의 활동 수 — 이번 실행에서 받은 자식 출력 줄 수입니다(프로세스 층 정지 시한이 로그 길이를 보는 것과 같다). */
-        [[nodiscard]] static uint64 readPackagingActivity( const GameObjectManager* /*pManager*/ )
+        [[nodiscard]] static uint64 getPackagingActivity( const GameObjectManager* /*pManager*/ )
         {
             const PackagingPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<PackagingPanel>();
             return pPanel != nullptr ? pPanel->getLiveLineCount() : 0u;
@@ -91,9 +91,9 @@ namespace sw::editor
     SW_EDITOR_PANEL( PackagingPanel, PackagingPanel::kPanelID, EditorPanelCategory::Tool, Packaging );
     // 패키징은 창을 닫아도 자식 프로세스가 돈다 — 닫힌 창도 읽는다(`readGetter` 의 bOpenOnly = false).
     SW_AUTOMATION_WALL_WATCH( editorPackagingState, "Editor.PackagingState", "PackagingState name of the Packaging window",
-                              (&EditorPanelWatch::readGetter<PackagingPanel, &PackagingPanel::getState, false>), &PackagingPanel::readPackagingActivity, Simulation );
+                              (&EditorPanelWatch::readGetter<PackagingPanel, &PackagingPanel::getState, false>), &PackagingPanel::getPackagingActivity, Simulation );
     SW_AUTOMATION_WALL_WATCH( editorPackagingLiveLineCount, "Editor.PackagingLiveLineCount", "Packaging window: output lines received this run before the packaging finished",
-                              (&EditorPanelWatch::readGetter<PackagingPanel, &PackagingPanel::getLiveLineCount, false>), &PackagingPanel::readPackagingActivity, Simulation );
+                              (&EditorPanelWatch::readGetter<PackagingPanel, &PackagingPanel::getLiveLineCount, false>), &PackagingPanel::getPackagingActivity, Simulation );
 
     PackagingPanel::PackagingPanel()
         : EditorPanel( EditorPanelOpenState::Closed, kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다

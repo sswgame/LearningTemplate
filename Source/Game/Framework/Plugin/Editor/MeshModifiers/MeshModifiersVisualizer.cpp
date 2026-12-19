@@ -220,7 +220,7 @@ namespace sw::editor
                 if ( bCanHover )
                 {
                     state.pick( ray, hoveredHandle, hoveredPoint );
-                    if ( EditorInputGUI::readPointer().wasPressed( EditorMouseButton::Left ) )
+                    if ( EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ) )
                     {
                         listCommand.clear();
                         MeshModifierHandleCommand::press( state, hoveredHandle, hoveredPoint, ray, listCommand );

@@ -448,7 +448,7 @@ namespace sw::editor
 
     void SpriteClipPanel::handleAtlasPointer( const float2& imageMin, float32 side, bool bHovered )
     {
-        const EditorPointerState&       pointer = EditorInputGUI::readPointer();
+        const EditorPointerState&       pointer = EditorInputGUI::getPointerState();
         const float2                    mouse   = pointer._position;
         const float2                    uv{ ( mouse._x - imageMin._x ) / side, ( mouse._y - imageMin._y ) / side };
         const optional<SpriteFrameEdge> nearEdge = findFrameEdgeNear( imageMin, side, mouse );

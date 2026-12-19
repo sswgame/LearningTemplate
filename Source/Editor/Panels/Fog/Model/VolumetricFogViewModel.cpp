@@ -27,7 +27,7 @@ namespace sw::editor
             static constexpr const utf8* kSliceVariable = "gv_fogDebugSlice"; ///< 진단 단면의 거리 조각
 
             /** @brief 전역 변수의 지금 글입니다. 등록되지 않았으면(Shipping 이 아닌데 없으면 결함) 빈 글입니다. */
-            static string readVariable( const utf8* pName )
+            static string getVariableText( const utf8* pName )
             {
                 const GlobalVariableInfo* pInfo = editor::getSubsystem<GlobalVariableManager>().findVariable( pName );
                 return pInfo != nullptr ? pInfo->getValueAsString() : string{};
@@ -45,9 +45,9 @@ namespace sw::editor
     {
         using Internal        = VolumetricFogViewModelInternal;
         outState._volumeState = FrameFog::getLastMainVolumeState();
-        outState._debugView   = Internal::readVariable( Internal::kViewVariable );
+        outState._debugView   = Internal::getVariableText( Internal::kViewVariable );
         outState._slice       = 0;
-        (void)StringUtil::parseInt( string_view( Internal::readVariable( Internal::kSliceVariable ) ), outState._slice ); // 등록한 int 변수의 글이다
+        (void)StringUtil::parseInt( string_view( Internal::getVariableText( Internal::kSliceVariable ) ), outState._slice ); // 등록한 int 변수의 글이다
         outState._fogObjectID = 0;
         outState._fogObjectName.clear();
 

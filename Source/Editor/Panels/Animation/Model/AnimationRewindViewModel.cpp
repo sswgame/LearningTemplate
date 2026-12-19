@@ -69,7 +69,7 @@ namespace sw::editor
                     queue.drawText( origin, inoutListPosition[0] + float3{ 0.0f, kLabelLift, 0.0f }, frame._state._stateName.c_str(), color, Duration::zero(), category );
             }
 
-            [[nodiscard]] static bool readTrackCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetTrackCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const AnimationRewindRecorder* pRewind = findActiveRewind();
                 if ( pRewind == nullptr )
@@ -78,7 +78,7 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool readHistorySeconds( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetHistorySeconds( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const AnimationRewindRecorder* pRewind = findActiveRewind();
                 if ( pRewind == nullptr )
@@ -87,7 +87,7 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool readScrubbing( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetScrubbing( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const AnimationRewindRecorder* pRewind = findActiveRewind();
                 if ( pRewind == nullptr )
@@ -99,11 +99,11 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorAnimationRewindTrackCount, "Editor.AnimationRewindTrackCount", "Animation rewind tracks of the active scene (fails while there is no active scene)",
-                         &AnimationRewindViewModelInternal::readTrackCount, Simulation );
+                         &AnimationRewindViewModelInternal::tryGetTrackCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationRewindHistorySeconds, "Editor.AnimationRewindHistorySeconds", "Seconds of animation history the active scene's rewind holds",
-                         &AnimationRewindViewModelInternal::readHistorySeconds, Simulation );
+                         &AnimationRewindViewModelInternal::tryGetHistorySeconds, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationRewindScrubbing, "Editor.AnimationRewindScrubbing", "1 while the active scene's animation rewind shows a past time",
-                         &AnimationRewindViewModelInternal::readScrubbing, Simulation );
+                         &AnimationRewindViewModelInternal::tryGetScrubbing, Simulation );
 
     AnimationRewindViewModel::AnimationRewindViewModel()
         : _listScratchPosition{}

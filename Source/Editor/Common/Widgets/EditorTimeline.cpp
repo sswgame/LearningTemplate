@@ -81,11 +81,11 @@ namespace sw::editor
             }
 
             /** @brief 직전 항목(시각 열 칸) 위의 Ctrl+휠(끌기 = 이동이면 그냥 휠)은 확대 · 축소, Shift+휠(가로 휠)은 이동 요청입니다. */
-            static void readWheel( const EditorTimeline& desc, const Strip& strip, EditorTimelineResult& result )
+            static void handleWheel( const EditorTimeline& desc, const Strip& strip, EditorTimelineResult& result )
             {
                 if ( ImGui::IsItemHovered() == false )
                     return;
-                const EditorPointerState pointer    = EditorInputGUI::readPointer();
+                const EditorPointerState pointer    = EditorInputGUI::getPointerState();
                 const bool               bZoomWheel = desc._drag == EditorTimelineDrag::Pan ? pointer.hasModifier( ModifierKey::Shift ) == false : pointer.hasModifier( ModifierKey::Ctrl );
                 if ( pointer._wheel != 0.0f && bZoomWheel )
                 {
@@ -99,9 +99,9 @@ namespace sw::editor
             }
 
             /** @brief 직전 항목(시각 열 칸)을 누른 채 끌면 끈 만큼 보이는 범위를 옮기는 요청입니다(`EditorTimelineDrag::Pan`). */
-            static void readPanDrag( const EditorTimeline& desc, const Strip& strip, EditorTimelineResult& result )
+            static void handlePanDrag( const EditorTimeline& desc, const Strip& strip, EditorTimelineResult& result )
             {
-                const EditorPointerState pointer = EditorInputGUI::readPointer();
+                const EditorPointerState pointer = EditorInputGUI::getPointerState();
                 if ( ImGui::IsItemActive() && pointer.isDragging( EditorMouseButton::Left ) )
                     result._scrollDelta -= static_cast<float64>( pointer._delta._x / strip._width ) * computeSpan( desc );
             }
@@ -299,7 +299,7 @@ namespace sw::editor
             /** @brief 눈금자 칸을 누르고 끈 결과입니다. Ctrl+누름은 입력 칸을, Shift 끌기는 구간 선택을, 그 밖은 문지르기를 한다. */
             static void handleRulerPointer( EditorTimelineState& state, const EditorTimeline& desc, const Strip& strip, EditorTimelineResult& result )
             {
-                const EditorPointerState pointer    = EditorInputGUI::readPointer();
+                const EditorPointerState pointer    = EditorInputGUI::getPointerState();
                 const bool               bActivated = ImGui::IsItemActivated();
                 if ( bActivated && pointer.hasModifier( ModifierKey::Ctrl ) )
                 {
@@ -404,12 +404,12 @@ namespace sw::editor
             {
                 (void)ImGui::InvisibleButton( "##ruler", ImVec2( strip._width, height ) );
                 if ( _drag == EditorTimelineDrag::Pan )
-                    Internal::readPanDrag( *this, strip, result );
+                    Internal::handlePanDrag( *this, strip, result );
                 else
                     Internal::handleRulerPointer( state, *this, strip, result );
                 if ( _pTooltip != nullptr )
                     EditorWidgets::drawTooltip( _pTooltip );
-                Internal::readWheel( *this, strip, result );
+                Internal::handleWheel( *this, strip, result );
 
                 pDrawList->AddRectFilled( ImVec2( strip._left, origin.y ), ImVec2( strip._left + strip._width, bottom ), ImGui::GetColorU32( ImGuiCol_FrameBg ) );
                 pDrawList->PushClipRect( ImVec2( strip._left, origin.y ), ImVec2( strip._left + strip._width, bottom ), true );
@@ -459,9 +459,9 @@ namespace sw::editor
                 const utf8* pTooltip = source.findRowTooltip( row );
                 if ( pTooltip != nullptr )
                     EditorWidgets::drawTooltip( pTooltip );
-                Internal::readWheel( *this, strip, result );
+                Internal::handleWheel( *this, strip, result );
 
-                const EditorPointerState pointer        = EditorInputGUI::readPointer();
+                const EditorPointerState pointer        = EditorInputGUI::getPointerState();
                 const bool               bSectionDrag   = source.allowsSectionDrag( row );
                 const int32              hoveredSection = bSectionDrag && ImGui::IsItemHovered() ? Internal::findSectionAt( listSection, Internal::findTimeAtX( *this, strip, pointer._position._x ) ) : EditorTimelinePress::kNoIndex;
                 if ( hoveredSection >= 0 && Internal::findSectionGrip( listSection[static_cast<size_t>( hoveredSection )], *this, strip, radius, pointer._position._x ) != EditorTimelineDragTarget::Section )
@@ -496,7 +496,7 @@ namespace sw::editor
                     }
                 }
                 if ( _drag == EditorTimelineDrag::Pan && state._dragItemID != itemID )
-                    Internal::readPanDrag( *this, strip, result );
+                    Internal::handlePanDrag( *this, strip, result );
                 if ( state._dragItemID == itemID )
                 {
                     if ( ImGui::IsItemActive() && pointer.isDragging( EditorMouseButton::Left ) )
@@ -535,7 +535,7 @@ namespace sw::editor
                 Internal::drawCurrentTimeLine( *pDrawList, *this, strip, groupOrigin.y, groupBottom );
                 pDrawList->PopClipRect();
             }
-            state.finishOrphanedDrag( EditorInputGUI::readPointer().isDown( EditorMouseButton::Left ) );
+            state.finishOrphanedDrag( EditorInputGUI::getPointerState().isDown( EditorMouseButton::Left ) );
         }
         return result;
     }

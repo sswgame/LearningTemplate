@@ -60,7 +60,7 @@ namespace sw::editor
                 string _lastCommand;
             };
 
-            [[nodiscard]] static bool readExplorerLaunchCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetExplorerLaunchCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const ExplorerState* pState = findEditorState<ExplorerState>();
                 if ( pState == nullptr )
@@ -69,7 +69,7 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool readExplorerCommandWellFormed( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetExplorerCommandWellFormed( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const ExplorerState* pState = findEditorState<ExplorerState>();
                 if ( pState == nullptr )
@@ -1077,10 +1077,10 @@ namespace sw::editor
     }
 
     SW_AUTOMATION_WATCH( editorExplorerLaunchCount, "Editor.ExplorerLaunchCount", "Times the editor built a file explorer command (Show in Explorer, dry run included)",
-                         &EditorAssetFileCommandsInternal::readExplorerLaunchCount, Simulation );
+                         &EditorAssetFileCommandsInternal::tryGetExplorerLaunchCount, Simulation );
     SW_AUTOMATION_WATCH( editorExplorerCommandWellFormed, "Editor.ExplorerCommandWellFormed",
                          "1 when the last file explorer command selects a quoted path using the platform separator (Windows: backslashes only)",
-                         &EditorAssetFileCommandsInternal::readExplorerCommandWellFormed, Simulation );
+                         &EditorAssetFileCommandsInternal::tryGetExplorerCommandWellFormed, Simulation );
     SW_DEV_COMMAND( ExplorerDryRun, "explorer.dryRun", "explorer.dryRun <on|off>", "Record Show in Explorer commands without starting the file explorer",
                     &EditorAssetFileCommandsInternal::runExplorerDryRun );
     SW_DEV_COMMAND( NotifyReveal, "notify.reveal", "notify.reveal <absolute path>", "Push a toast with a Show in Explorer button for the path",

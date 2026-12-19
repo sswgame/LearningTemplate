@@ -306,7 +306,7 @@ namespace sw::editor
         editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID );
     }
 
-    bool MapCheckViewModel::readActiveIssueCount( uint32& outCount )
+    bool MapCheckViewModel::tryGetActiveIssueCount( uint32& outCount )
     {
         const SceneValidationIssuesSubsystem* pLog = MapCheckViewModelInternal::findActiveIssueLog();
         if ( pLog == nullptr )

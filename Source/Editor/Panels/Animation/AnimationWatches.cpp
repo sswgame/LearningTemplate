@@ -22,7 +22,7 @@ namespace sw::editor
         [[nodiscard]] bool tryGetObjectPositionX( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             float3 position{};
-            if ( readWatchedObjectLocalPosition( position ) == false )
+            if ( tryGetWatchedObjectLocalPosition( position ) == false )
                 return false;
             outValue = static_cast<float64>( position._x );
             return true;

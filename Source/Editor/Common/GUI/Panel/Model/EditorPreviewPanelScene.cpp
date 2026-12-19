@@ -47,26 +47,26 @@ namespace sw::editor
             static constexpr float32 kPausedTimeScale   = 0.0f; ///< 멈춘 미리보기 씬의 시간 배율
         };
 
-        [[nodiscard]] bool readPreviewTimeScale( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetPreviewTimeScale( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             outValue = static_cast<float64>( getEditorState<EditorPreviewBarState>()._timeScale );
             return true;
         }
 
-        [[nodiscard]] bool readPreviewFloorShown( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetPreviewFloorShown( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             outValue = getEditorState<EditorPreviewBarState>()._bFloorShown ? 1.0 : 0.0;
             return true;
         }
 
-        [[nodiscard]] bool readPreviewAxesShown( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetPreviewAxesShown( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             outValue = getEditorState<EditorPreviewBarState>()._bAxesShown ? 1.0 : 0.0;
             return true;
         }
 
         /** @brief 감시 값 `Editor.PreviewTickCount` — 씬 매니저가 미리보기 씬들을 틱한 횟수의 합입니다. 숨은 창이면 늘지 않아야 한다. */
-        [[nodiscard]] bool readPreviewTickCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetPreviewTickCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
             if ( pSceneManager == nullptr )
@@ -81,7 +81,7 @@ namespace sw::editor
         }
 
         /** @brief 감시 값 `Editor.PreviewSceneCount` — 씬 매니저가 가진 미리보기 씬 수입니다. 미리보기 창을 닫으면 그 창의 씬이 빠진다(감사 E-14). */
-        [[nodiscard]] bool readPreviewSceneCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetPreviewSceneCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
             if ( pSceneManager == nullptr )
@@ -92,12 +92,12 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorPreviewTimeScale, "Editor.PreviewTimeScale", "Time scale the preview bar of the preview window drawn most recently gave its scene (0 while paused)",
-                         &readPreviewTimeScale, Simulation );
-    SW_AUTOMATION_WATCH( editorPreviewFloorShown, "Editor.PreviewFloorShown", "1 when the preview window drawn most recently shows its floor", &readPreviewFloorShown, Simulation );
-    SW_AUTOMATION_WATCH( editorPreviewAxesShown, "Editor.PreviewAxesShown", "1 when the preview window drawn most recently draws its axis indicator", &readPreviewAxesShown, Simulation );
-    SW_AUTOMATION_WATCH( editorPreviewSceneCount, "Editor.PreviewSceneCount", "Preview scenes the scene manager holds (a closed preview window holds none)", &readPreviewSceneCount, Simulation );
+                         &tryGetPreviewTimeScale, Simulation );
+    SW_AUTOMATION_WATCH( editorPreviewFloorShown, "Editor.PreviewFloorShown", "1 when the preview window drawn most recently shows its floor", &tryGetPreviewFloorShown, Simulation );
+    SW_AUTOMATION_WATCH( editorPreviewAxesShown, "Editor.PreviewAxesShown", "1 when the preview window drawn most recently draws its axis indicator", &tryGetPreviewAxesShown, Simulation );
+    SW_AUTOMATION_WATCH( editorPreviewSceneCount, "Editor.PreviewSceneCount", "Preview scenes the scene manager holds (a closed preview window holds none)", &tryGetPreviewSceneCount, Simulation );
     SW_AUTOMATION_WATCH( editorPreviewTickCount, "Editor.PreviewTickCount", "Ticks the scene manager gave all preview scenes (a hidden preview window adds none)",
-                         &readPreviewTickCount, Simulation );
+                         &tryGetPreviewTickCount, Simulation );
 
     EditorPreviewPanel::EditorPreviewPanel( const EditorAssetType& kind, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize )
         : EditorDocumentPanel{ kind, loadPolicy, initialSize }
@@ -273,7 +273,7 @@ namespace sw::editor
         (void)pSceneManager->setPreviewPolicy( pScene, policy ); // 이 창이 만든 미리보기 씬이라 늘 성공한다
     }
 
-    bool EditorPreviewPanel::readDocumentIsWatchAsset( float64& outValue ) const
+    bool EditorPreviewPanel::tryGetDocumentIsWatchAsset( float64& outValue ) const
     {
         const GlobalVariableInfo* pInfo = editor::getSubsystem<GlobalVariableManager>().findVariable( "gv_editorWatchAsset" );
         if ( pInfo == nullptr )

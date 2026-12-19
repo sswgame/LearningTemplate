@@ -220,7 +220,7 @@ namespace sw::editor
             /** @brief 캔버스 위의 누름 · 끌기 · 휠 · 키를 처리합니다. 끌기를 놓아 편집을 마쳤으면 true 입니다. */
             static bool handleCanvasInput( EditorCurveEditorState& state, bool bHovered, bool bActive )
             {
-                const EditorPointerState pointer      = EditorInputGUI::readPointer();
+                const EditorPointerState pointer      = EditorInputGUI::getPointerState();
                 FloatCurve&              curve        = state._working;
                 EditorCurveView&         view         = state._view;
                 const float32            pickRadius   = kPickRadius.toScreen();

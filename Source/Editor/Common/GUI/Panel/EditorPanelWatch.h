@@ -63,7 +63,7 @@ namespace sw::editor
 
         /**
          * @brief @p TPanel 의 const 멤버 @p TGetter 를 읽습니다. 패널이 없으면 값이 없고, @p bOpenOnly 면 닫힌 패널도 값이 없습니다(`findPanel`).
-         * @details @p TGetter 는 인자 없는 게터(수 · bool · 열거)이거나 `bool ( TValue& ) const` 읽기 함수(`findX` · `readX`)입니다. 읽기 함수가 false 면 값이 없습니다.
+         * @details @p TGetter 는 인자 없는 게터(수 · bool · 열거)이거나 `bool ( TValue& ) const` 읽기 함수(`findX` · `tryGetX`)입니다. 읽기 함수가 false 면 값이 없습니다.
          */
         template <typename TPanel, auto TGetter, bool bOpenOnly = true>
         [[nodiscard]] static bool readGetter( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )

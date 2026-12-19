@@ -19,7 +19,7 @@ namespace sw::editor
         struct EditorSelectionSyncSubsystemInternal
         {
             /** @brief 문맥 @p context 칸의 번호입니다(감시 값 — 시나리오가 "이 문맥이 바뀌었나" 를 Store · sameAs 로 본다). 채널이 없으면 값을 내지 않습니다. */
-            [[nodiscard]] static bool readSequence( EditorSelectionContext context, float64& outValue )
+            [[nodiscard]] static bool tryGetSequence( EditorSelectionContext context, float64& outValue )
             {
                 const EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
                 if ( pSync == nullptr )
@@ -28,18 +28,18 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool readMainSequence( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetMainSequence( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return readSequence( EditorSelectionContext::MainScene, outValue );
+                return tryGetSequence( EditorSelectionContext::MainScene, outValue );
             }
 
-            [[nodiscard]] static bool readPreviewSequence( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetPreviewSequence( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return readSequence( EditorSelectionContext::PreviewScene, outValue );
+                return tryGetSequence( EditorSelectionContext::PreviewScene, outValue );
             }
 
             /** @brief 메인 씬 칸에 애셋이 있으면 1 입니다(콘텐츠 브라우저가 테두리로 보일 애셋). */
-            [[nodiscard]] static bool readMainHasAsset( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetMainHasAsset( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
                 if ( pSync == nullptr )
@@ -51,11 +51,11 @@ namespace sw::editor
     } // namespace
 
     SW_AUTOMATION_WATCH( editorSelectionSyncMainSequence, "Editor.SelectionSyncMainSequence", "Channel number of the last main-scene selection change (the selection sync channel)",
-                         &EditorSelectionSyncSubsystemInternal::readMainSequence, Simulation );
+                         &EditorSelectionSyncSubsystemInternal::tryGetMainSequence, Simulation );
     SW_AUTOMATION_WATCH( editorSelectionSyncPreviewSequence, "Editor.SelectionSyncPreviewSequence", "Channel number of the last preview-window selection change (the selection sync channel)",
-                         &EditorSelectionSyncSubsystemInternal::readPreviewSequence, Simulation );
+                         &EditorSelectionSyncSubsystemInternal::tryGetPreviewSequence, Simulation );
     SW_AUTOMATION_WATCH( editorSelectionSyncMainHasAsset, "Editor.SelectionSyncMainHasAsset", "1 when the object selected in the main scene comes from an asset (prefab, mesh, sprite texture)",
-                         &EditorSelectionSyncSubsystemInternal::readMainHasAsset, Simulation );
+                         &EditorSelectionSyncSubsystemInternal::tryGetMainHasAsset, Simulation );
 
     void EditorSelectionSyncSubsystem::onSelectionChanged( const EditorSelectionSubsystem& selection )
     {

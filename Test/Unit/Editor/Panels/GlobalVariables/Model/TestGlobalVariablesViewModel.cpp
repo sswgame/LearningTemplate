@@ -38,7 +38,7 @@ namespace
 
         GlobalVariablesViewModelTest()
             : _manager{}
-            , _stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) }
+            , _stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) }
             , _interaction{ EditInteraction::Commit }
             , _history{ _stack, readInteraction( _interaction ) }
             , _model{ _history }
@@ -122,7 +122,7 @@ SW_TEST_CASE( GlobalVariablesViewModelPresetTest, DisplayNameDropsFolderAndSuffi
 
 SW_TEST_CASE( GlobalVariablesViewModelPresetTest, EmptyNameIsNotSaved )
 {
-    CommandStack             stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack             stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
     const EditInteraction    interaction = EditInteraction::Commit;
     EditorStateTextHistory   history{ stack, readInteraction( interaction ) };
     GlobalVariablesViewModel model{ history };
@@ -133,7 +133,7 @@ SW_TEST_CASE( GlobalVariablesViewModelPresetTest, EmptyNameIsNotSaved )
 SW_TEST_CASE( GlobalVariablesViewModelPresetTest, NameWithPathCharacterIsRejected )
 {
     SW_EXPECT_LOG( "GlobalVariablesPanel.PresetNameHasPathCharacter" );
-    CommandStack             stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack             stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
     const EditInteraction    interaction = EditInteraction::Commit;
     EditorStateTextHistory   history{ stack, readInteraction( interaction ) };
     GlobalVariablesViewModel model{ history };
@@ -192,7 +192,7 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, PresetSavedDuringScanIsListed )
  */
 SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneStepEach )
 {
-    CommandStack             stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
+    CommandStack             stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
     EditInteraction          interaction = EditInteraction::Commit;
     EditorStateTextHistory   history{ stack, readInteraction( interaction ) };
     GlobalVariablesViewModel model{ history };

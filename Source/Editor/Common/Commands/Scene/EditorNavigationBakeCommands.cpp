@@ -85,13 +85,13 @@ namespace sw::editor
                 }
             }
 
-            [[nodiscard]] static bool readBakeRunCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetBakeRunCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 outValue = static_cast<float64>( getEditorState<BakeRunState>()._count );
                 return true;
             }
 
-            [[nodiscard]] static bool readNavMeshCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetNavMeshCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 GameObjectManager* pManager = editor::getActiveObjectManager();
                 outValue                    = pManager != nullptr ? static_cast<float64>( countBakedMeshes( *pManager ) ) : 0.0;
@@ -104,7 +104,7 @@ namespace sw::editor
     SW_EDITOR_COMMAND( NavigationBake, "navigation.bake", &EditorNavigationBakeCommandInternal::runBake, &EditorBakeSubsystem::isCommandEnabled, SceneUnrecorded, nullptr ); // 굽기 작업을 시작한다 — 씬 기록이 아니다
 
     SW_AUTOMATION_WATCH( editorNavigationBakeCount, "Editor.NavigationBakeCount", "Times the navigation.bake command ran in this editor session",
-                         &EditorNavigationBakeCommandInternal::readBakeRunCount, Simulation );
+                         &EditorNavigationBakeCommandInternal::tryGetBakeRunCount, Simulation );
     SW_AUTOMATION_WATCH( editorNavMeshCount, "Editor.NavMeshCount", "Agent types that have a baked navmesh in the active scene",
-                         &EditorNavigationBakeCommandInternal::readNavMeshCount, Simulation );
+                         &EditorNavigationBakeCommandInternal::tryGetNavMeshCount, Simulation );
 } // namespace sw::editor
