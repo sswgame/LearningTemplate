@@ -969,7 +969,7 @@ namespace sw
 
         // insert_or_assign: 핫 리로드로 다시 등록할 때 옛 별칭이 남지 않게 한다.
         const TypeInfo&     stored        = *typeIt->second;
-        const hashed_string canonicalName = stored._name.empty() == false ? stored._name : stored._fullyQualifiedName;
+        const hashed_string canonicalName = stored.getCanonicalName();
         const hashed_string aliasHash{ pAliasName };
 
         // 별칭이 이미 다른 살아 있는 타입을 가리키면 덮지 않는다 — 예전에는 조용히 덮어, 그 옛 이름으로 저장된 씬 · 세이브가 다른 타입으로 풀렸다.

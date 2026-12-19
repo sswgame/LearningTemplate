@@ -74,13 +74,6 @@ namespace sw
         void registerEnum( EnumInfo info );
 
         /**
-         * @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical TypeInfo 에 연결합니다(직렬화와 컴포넌트 키 호환).
-         * @details REFLECT(Alias=…) 와 ReflectBuiltins 별칭 코드젠이 부른다. 별칭이 이미 다른 살아 있는 타입을 가리키면 덮지 않고 오류다(`Reflection.TypeAliasConflict`).
-         */
-        void registerTypeAlias( const utf8* pAliasName, const utf8* pCanonicalName );
-        /** @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical EnumInfo 에 연결합니다. */
-        void registerEnumAlias( const utf8* pAliasName, const utf8* pCanonicalName );
-        /**
          * @brief 지운 타입 이름(`REFLECT( RemovedType = … )`)을 등록합니다. 그 이름의 32 비트 해시는 옛 세이브의 타입 태그에 남아 있어 비워 두지 않는다.
          * @details 새 타입 · enum 이 그 이름이나 해시를 쓰면 등록이 `Reflection.TypeNameHashClash` 오류를 남기고 들이지 않는다. 해시로 찾으면 빈 이름이라
          *          옛 태그를 새 타입으로 잘못 옮기지 않는다. 언리얼 CoreRedirects 의 지운 클래스 기록과 같은 자리다(그쪽은 ini 데이터, 여기는 뒤를 이은 타입의 선언).
@@ -220,6 +213,16 @@ namespace sw
         }
 
     private:
+        friend struct TypeRegistryTestAccess; ///< 테스트만 별칭을 서술자 없이 건다(별칭 충돌 · 재등록 경합)
+
+        /**
+         * @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical TypeInfo 에 연결합니다(직렬화와 컴포넌트 키 호환).
+         * @details `registerType` 이 서술자의 별칭(`REFLECT( Alias = … )`)마다 부른다. 별칭이 이미 다른 살아 있는 타입을 가리키면 덮지 않고 오류다(`Reflection.TypeAliasConflict`).
+         */
+        void registerTypeAlias( const utf8* pAliasName, const utf8* pCanonicalName );
+        /** @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical EnumInfo 에 연결합니다(`registerEnum` 이 부른다). */
+        void registerEnumAlias( const utf8* pAliasName, const utf8* pCanonicalName );
+
         /** @brief 타입 해시 표 항목의 종류입니다. 같은 이름이 종류가 다른 대상을 가리키면(클래스와 enum, 지운 이름의 재사용) 조용한 승자 없이 충돌이다. */
         enum class WireTypeKind : uint8
         {

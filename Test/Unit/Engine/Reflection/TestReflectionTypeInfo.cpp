@@ -28,6 +28,7 @@
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Reflection/ScopedTestModule.h"
+#include "Unit/Engine/Reflection/TypeRegistryTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestReflectionTypeInfo )
 
@@ -2196,11 +2197,11 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeAliasDoesNotOverwriteALiveTarget )
     registerEmptyTestClass( "AliasTargetFirst", "sw::AliasTargetFirst", "TestAliasConflict" );
     registerEmptyTestClass( "AliasTargetSecond", "sw::AliasTargetSecond", "TestAliasConflict" );
 
-    registry.registerTypeAlias( "sw::AliasConflictOldName", "sw::AliasTargetFirst" );
-    registry.registerTypeAlias( "sw::AliasConflictOldName", "sw::AliasTargetFirst" ); // 같은 타입으로 다시 — 오류가 아니다
+    TypeRegistryTestAccess::registerTypeAlias( registry, "sw::AliasConflictOldName", "sw::AliasTargetFirst" );
+    TypeRegistryTestAccess::registerTypeAlias( registry, "sw::AliasConflictOldName", "sw::AliasTargetFirst" ); // 같은 타입으로 다시 — 오류가 아니다
     {
         SW_EXPECT_LOG( "Reflection.TypeAliasConflict" );
-        registry.registerTypeAlias( "sw::AliasConflictOldName", "sw::AliasTargetSecond" );
+        TypeRegistryTestAccess::registerTypeAlias( registry, "sw::AliasConflictOldName", "sw::AliasTargetSecond" );
     }
     const sw::TypeInfo* const pResolved = registry.findType( sw::hashed_string( "sw::AliasConflictOldName" ) );
     SW_REQUIRE_NOT_NULL( pResolved );
@@ -2226,8 +2227,8 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistr
           {
         while ( bStop.load() == false )
         {
-            registry.registerTypeAlias( "sw::DerivedTypesStressAlias", "sw::SampleTestSubject" ); // 쓰기 잠금 + 세대 올림
-            registry.registerTypeAlias( "sw::DerivedTypesStressBaseAlias", "sw::DummyBase" );     // 자손(DummySubject)의 링크 · 표를 다시 짓게 한다
+            TypeRegistryTestAccess::registerTypeAlias( registry, "sw::DerivedTypesStressAlias", "sw::SampleTestSubject" ); // 쓰기 잠금 + 세대 올림
+            TypeRegistryTestAccess::registerTypeAlias( registry, "sw::DerivedTypesStressBaseAlias", "sw::DummyBase" );     // 자손(DummySubject)의 링크 · 표를 다시 짓게 한다
             // 쉬지 않고 쓰기 잠금을 다시 잡으면 SRW 잠금(푼 스레드가 곧바로 다시 잡는다)의 읽기 쪽이 굶어 시한을 넘긴다 — 이 테스트가 보는 것은 교착 · 사슬 끊김이지
             // 기아가 아니다(실제 별칭 등록은 모듈 로드 때뿐이다). yield 로는 양보되지 않아(2026-11-17 측정: 쓰기 4800 회/초, 읽기 35 바퀴에서 멈춤) 잠깐 잔다.
             sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 1 ) );
@@ -2264,7 +2265,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDe
           {
         while ( bStop.load() == false )
         {
-            registry.registerTypeAlias( "sw::InheritedRelinkStressBaseAlias", "sw::DummyBase" ); // 자손(DummySubject)의 상속 목록을 다시 짓게 한다
+            TypeRegistryTestAccess::registerTypeAlias( registry, "sw::InheritedRelinkStressBaseAlias", "sw::DummyBase" ); // 자손(DummySubject)의 상속 목록을 다시 짓게 한다
             sw::ThreadUtil::sleep( sw::Duration::fromMilliseconds( 1 ) );                        // 읽기 쪽 기아를 막는다(DerivedTypesQueryDoesNotNestTheRegistryLock 과 같은 이유)
         }
     } );

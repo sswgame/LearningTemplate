@@ -203,7 +203,7 @@ namespace sw
      * @brief 생성 단위 하나가 올리는 줄 표(타입 · 열거형 공통)입니다. 생성 코드가 `{ { FQN, 줄, 개수 } }` 로 채운다.
      * @details 타입 · 열거형 줄은 채우는 대상(`fill`)과 등록 목록만 다르다. 등록 목록은 형식마다 따로라 그 둘은 파생이 든다.
      */
-    struct EditorMetadataRowTable
+    struct SW_API EditorMetadataRowTable
     {
         const utf8*              _pFqn; ///< 타입 · 열거형 FQN(`TypeInfo::_fullyQualifiedName`)
         const EditorMetadataRow* _pRow;
