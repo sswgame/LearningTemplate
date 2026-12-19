@@ -62,7 +62,7 @@ namespace sw
                 if ( pWallet == nullptr )
                     return;
                 const GameStateComponent* const pWorld = GameStateComponent::findOpen( engine::findActiveObjectManager() );
-                const InventoryComponent* const pBag   = PlayerComponentUtil::findOnOwner<InventoryComponent>( *pWallet );
+                const InventoryComponent* const pBag   = pWallet->findSiblingComponent<InventoryComponent>();
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines );
                 if ( pWorld != nullptr )
                 {

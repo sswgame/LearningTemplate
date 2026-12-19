@@ -11,7 +11,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Presentation/ISubtitleSink.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
@@ -112,20 +111,11 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void DialogueRunnerComponent::onTick( TickContext& /*context*/ )
-    {
-    }
-
     bool DialogueRunnerComponent::loadGraphFile( const AssetID& assetID )
     {
         const string_view xmlPath = assetID.view();
         _graphPath                = string( xmlPath );
         return _graph.loadFromAsset( assetID ) && compileGraph();
-    }
-
-    bool DialogueRunnerComponent::loadGraphFromDetachedText( string_view xmlContent )
-    {
-        return _graph.loadFromDetachedText( xmlContent ) && compileGraph();
     }
 
     void DialogueRunnerComponent::setGraph( DialogueGraphAsset graph )
@@ -160,11 +150,6 @@ namespace sw
             _listCompiled.clear();
         }
         return bValid;
-    }
-
-    const DialogueCompiledNode* DialogueRunnerComponent::findCompiled( uint32 nodeID ) const
-    {
-        return VectorUtil::findBy<&DialogueCompiledNode::_nodeID>( _listCompiled, nodeID );
     }
 
     GameplayContext DialogueRunnerComponent::makeWorld( uint32 nodeID ) const
@@ -245,11 +230,8 @@ namespace sw
         _listCurrentChoice.clear();
         removePostedSubtitle(); // 건너뛰거나 멈춘 대화의 줄이 남지 않는다
 
-        if ( bWasActive && _onFinished.isBound() )
-        {
-            const OnDialogueFinishedFunc onFinished = _onFinished.get();
-            onFinished();
-        }
+        if ( bWasActive )
+            notifyFinished();
     }
 
     GameObjectHandle DialogueRunnerComponent::previewLine( string graphPath, uint32 speakerID, string text )
@@ -336,9 +318,9 @@ namespace sw
         // 를 부르는 순간 자기가 받은 참조가 바뀌거나 비워진다. 대화 UI 에서 "이 줄을 보고
         // 바로 다음으로 넘긴다" 는 가장 흔한 사용법이고, 그러면 핸들러가 돌아와서 읽는 `text`
         // 는 방금 받은 줄이 아니라 다음 줄이다(재할당이 일어났으면 그마저도 아니다).
-        const string             speaker = _currentSpeaker;
-        const string             text    = _currentText;
-        const OnDialogueLineFunc onLine  = _onLine.get(); // 핸들러가 안에서 구독을 놓아도 부르는 델리게이트는 산다
+        const string                 speaker = _currentSpeaker;
+        const string                 text    = _currentText;
+        const OnDialogueLineDelegate onLine  = _onLine.get(); // 핸들러가 안에서 구독을 놓아도 부르는 델리게이트는 산다
         onLine( speaker, text );
     }
 
@@ -363,20 +345,20 @@ namespace sw
 
         // 위와 같은 이유다. 이쪽은 더 나쁜데, 핸들러가 목록을 돌면서 `selectChoice()` 를
         // 부르면 그 순간 `_listCurrentChoice` 가 비워지고 다시 채워진다.
-        const vector<string>        listChoice = _listCurrentChoice;
-        const OnDialogueChoicesFunc onChoices  = _onChoices.get();
+        const vector<string>            listChoice = _listCurrentChoice;
+        const OnDialogueChoicesDelegate onChoices  = _onChoices.get();
         onChoices( listChoice );
     }
 
     bool DialogueRunnerComponent::evaluateCondition( uint32 nodeID ) const
     {
-        const DialogueCompiledNode* pCompiled = findCompiled( nodeID );
+        const DialogueCompiledNode* pCompiled = VectorUtil::findBy<&DialogueCompiledNode::_nodeID>( _listCompiled, nodeID );
         return pCompiled != nullptr && pCompiled->_condition.evaluate( makeWorld( nodeID ) );
     }
 
     void DialogueRunnerComponent::executeAction( uint32 nodeID, string actionCommand )
     {
-        const DialogueCompiledNode* pCompiled = findCompiled( nodeID );
+        const DialogueCompiledNode* pCompiled = VectorUtil::findBy<&DialogueCompiledNode::_nodeID>( _listCompiled, nodeID );
         if ( pCompiled == nullptr || pCompiled->_action.isValid() == false )
             return;
         const GameActionCall call = pCompiled->_action; // 핸들러가 그래프를 갈아도 호출은 산다(칸은 나눠 든다)
@@ -390,7 +372,7 @@ namespace sw
         SW_LOG_TRACE_ID( "DialogueRunnerComponent.ExecuteAction", "Execute Action: %#", actionCommand );
         if ( _onEvent.isBound() )
         {
-            const OnDialogueEventFunc onEvent = _onEvent.get();
+            const OnDialogueEventDelegate onEvent = _onEvent.get();
             onEvent( actionCommand );
         }
 
@@ -402,11 +384,15 @@ namespace sw
     {
         _state = DialogueRunnerState::Finished;
         removePostedSubtitle();
-        if ( _onFinished.isBound() )
-        {
-            const OnDialogueFinishedFunc onFinished = _onFinished.get();
-            onFinished();
-        }
+        notifyFinished();
+    }
+
+    void DialogueRunnerComponent::notifyFinished()
+    {
+        if ( _onFinished.isBound() == false )
+            return;
+        const OnDialogueFinishedDelegate onFinished = _onFinished.get();
+        onFinished();
     }
 
     optional<uint32> DialogueRunnerComponent::findNextNode( uint32 nodeID, const DialogueStepInput& input ) const

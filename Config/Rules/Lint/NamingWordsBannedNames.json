@@ -972,7 +972,7 @@
     "writeTextWithIdentity": "ImportedAssetStore::writeResultText — 임포트 결과는 정체성 머리를 들지 않는다",
     "PlayerProgressComponent": "WalletComponent · InventoryComponent · QuestLogComponent · ReputationComponent — 플레이어 한 명의 묶음(지갑 · 가방 · 일지 · 평판)을 기능마다 컴포넌트로 나눴다(Lyra 기능 컴포넌트). 찾기 · 열기는 PlayerComponentUtil",
     "PlayerProgressSettings": "InventoryDesc(가방 슬롯 수 · 아이템 카탈로그) · QuestLogComponent::initialize · ReputationComponent::initialize 의 카탈로그 인자(2026-11-21)",
-    "findInventory": "PlayerComponentUtil::findOnOwner<InventoryComponent> — 가방 없음은 슬롯 0 이 아니라 컴포넌트가 없는 것이다",
+    "findInventory": "Component::findSiblingComponent<InventoryComponent> —가방 없음은 슬롯 0 이 아니라 컴포넌트가 없는 것이다",
     "bDestroyChildren": "지움 — destroyGameObject 는 늘 자식을 함께 지운다. 남길 자식은 GameObject::setKeptWhenParentDestroyed",
     "runCompletion": "AssetLoadOperation::beginCompletion — 재정의 없는 가상이 기본 beginCompletion 의 오류만 냈다. 완료가 있는 종류는 beginCompletion 을 덮어쓴다",
     "notifyModuleUnloading": "지움 — 남의 모듈 객체를 든 컴포넌트(AbilitySystemComponent)가 onRegister 에서 ModuleRegistrationHostSubsystem::subscribeModulePhase( ModulePhase::Unloading ) 를 구독한다. 재정의 하나뿐인 Component 가상을 걷었다",

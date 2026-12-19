@@ -41,17 +41,6 @@ namespace sw
                                 MathUtil::roundToInt<int64>( position._z * kWeldScale ) };
             }
 
-            static SkinInfluence toInfluence( const MeshSkinVertex& skin )
-            {
-                SkinInfluence influence;
-                for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
-                {
-                    influence._arrJoint[slot]  = skin._arrJoint[slot];
-                    influence._arrWeight[slot] = skin._arrWeight[slot];
-                }
-                return influence;
-            }
-
             /** @brief 베이크하는 가중치(0 이 아닌 것)를 받은 타깃이면 true 입니다. */
             static bool isBaked( const hashed_string& name, vector_reference<const BodyMorphWeight> listMorphWeight )
             {
@@ -397,6 +386,28 @@ namespace sw
 
 namespace sw
 {
+    SkinInfluence CharacterMeshUtil::toSkinInfluence( const MeshSkinVertex& skin )
+    {
+        SkinInfluence influence;
+        for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
+        {
+            influence._arrJoint[slot]  = skin._arrJoint[slot];
+            influence._arrWeight[slot] = skin._arrWeight[slot];
+        }
+        return influence;
+    }
+
+    MeshSkinVertex CharacterMeshUtil::toMeshSkin( const SkinInfluence& influence )
+    {
+        MeshSkinVertex skin;
+        for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
+        {
+            skin._arrJoint[slot]  = influence._arrJoint[slot];
+            skin._arrWeight[slot] = influence._arrWeight[slot];
+        }
+        return skin;
+    }
+
     void CharacterMeshUtil::makeWeldedGeometry( const Mesh& mesh, AppearanceGeometry& outGeometry )
     {
         using Internal = CharacterMeshUtilInternal;
@@ -423,7 +434,7 @@ namespace sw
             outGeometry._listNormal.push_back( vertex.getNormal() );
             outGeometry._listUV.push_back( float2{ vertex._arrUV[0], vertex._arrUV[1] } );
             if ( bSkinned )
-                outGeometry._listSkin.push_back( Internal::toInfluence( listSkin[vertexIndex] ) );
+                outGeometry._listSkin.push_back( toSkinInfluence( listSkin[vertexIndex] ) );
             listVertexToWelded[vertexIndex] = welded;
         }
         // 삼각형은 메시의 삼각형 순서 그대로다(삼각형 i 가 메시의 삼각형 i — 피팅 가시성 · 절단이 그 번호로 읽는다).
@@ -529,13 +540,8 @@ namespace sw
         vector<MeshSkinVertex> listSkin = inoutGarment.hasSkin() ? inoutGarment.getSkinVertices() : vector<MeshSkinVertex>( garmentVertexCount );
         for ( uint32 vertex = 0; vertex < garmentVertexCount && vertex < garment._listSkin.size(); ++vertex )
         {
-            if ( listBinding[vertex]._bBound == SW_FALSE )
-                continue;
-            for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
-            {
-                listSkin[vertex]._arrJoint[slot]  = garment._listSkin[vertex]._arrJoint[slot];
-                listSkin[vertex]._arrWeight[slot] = garment._listSkin[vertex]._arrWeight[slot];
-            }
+            if ( listBinding[vertex]._bBound == SW_TRUE )
+                listSkin[vertex] = CharacterMeshUtil::toMeshSkin( garment._listSkin[vertex] );
         }
         // 모프 — 장비에만 있는 타깃은 그대로, 몸에서 온 이름은 옮긴 것으로(움직이는 정점만 담는다).
         vector<MeshMorphTarget> listTarget;
