@@ -9,6 +9,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/AssetRef.h"
+#include "Engine/Graphics/Lighting/BakedProbeData.h"
 #include "Engine/Graphics/Lighting/ReflectionProbeAsset.h"
 #include "Engine/Object/Component/SceneComponent.h"
 
@@ -57,7 +58,7 @@ namespace sw
          */
         [[nodiscard]] bool applyProbeData( ReflectionProbeAsset&& data, string_view path );
         /** @brief 베이크 데이터를 바꿀 때마다 오르는 번호입니다. 컴포넌트 번호와 함께 텍셀 내용을 가린다 — 같으면 프로브 버퍼 원소를 다시 펼치지 않는다(`LightProbeElementBuilder`). */
-        uint32 getProbeDataRevision() const { return _probeDataRevision; }
+        uint32 getProbeDataRevision() const { return _probeData.getRevision(); }
 
         /** @brief 씬 · 프리팹에서 읽은 뒤 베이크 데이터를 읽습니다. */
         void onPostLoad() override;
@@ -85,8 +86,6 @@ namespace sw
         uint32 _bakeSampleCount{ 128 };
 
         PROPERTY( Transient )
-        ReflectionProbeAsset _probeData; ///< 읽은 베이크 데이터(비었으면 베이크하지 않았거나 읽지 못했다)
-        PROPERTY( Transient )
-        uint32 _probeDataRevision; ///< `_probeData` 를 바꿀 때마다 오른다(`getProbeDataRevision`)
+        BakedProbeData<ReflectionProbeAsset> _probeData; ///< 읽은 베이크 데이터와 개정 번호(`getProbeDataRevision`)
     };
 } // namespace sw

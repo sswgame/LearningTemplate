@@ -194,6 +194,7 @@
 | 펜스를 지나 놀고 있는 전송 작업(커맨드 리스트 · 버퍼 묶음)을 다시 쓰기(DX12 · Vulkan) | `RHITransferJobPool<Job>`(큐 종류별, 잎 뮤텍스라 펜스 회수 콜백 안에서도 `give`) | Engine/Graphics/RHI/Transfer/RHITransferSerials.h | 백엔드마다 둔 큐 종류별 빈 작업 목록과 잠금 |
 | 간접 드로우 하나를 내는 길(개수 버퍼 · 멀티 드로우 · 커맨드마다 · 버림) | `RHIIndirectDrawPathInfo::select` → `RHIIndirectDrawPath` | Engine/Graphics/RHI/Backend/RHIIndirectDrawPath.h | 백엔드(DX12 · Vulkan · GL)마다 개수 버퍼 · 멀티 드로우 지원을 따로 가르는 분기 사본 |
 | 패스 종류 → 실행 함수(실행기의 멤버 함수) 분배 | `PassExecutorTable<TExecutor>`(`make( 줄, 소유 판정, 기본 종류, 기본 실행 )`) | Engine/Renderer/Frame/Execute/PassExecutorTable.h | 실행기마다 둔 패스 종류 switch, 클래스 안에 따로 든 표 구조체 |
+| 프로브 컴포넌트가 읽은 베이크 데이터와 그 개정 번호(라이트 프로브 볼륨 · 반사 프로브) | `BakedProbeData<에셋>`(`reload` · `assign` · `getRevision`). 에셋의 `readFromBytes` 가 검증까지 마친 값만 옮긴다 | Engine/Graphics/Lighting/BakedProbeData.h | 컴포넌트마다 둔 데이터 · 개정 번호 칸과 "번호 올림 → 비움 → 경로 비면 끝 → 읽기" 차례, 읽은 뒤 컴포넌트가 따로 하는 검증 |
 | 점 · 스폿 광원의 거리 감쇠와 0 나눗셈 하한(셰이더 · CPU 베이크 함께) | `ShadingMath::computeRadiusFalloff` · `kLightFalloffEpsilon`(C++ 는 `shadermath::` 로 같은 정의를 읽는다) | Content/engine/shaders/shading_math.hlsli | 셰이더 · 베이커마다 둔 거리 감쇠 함수 · 최소 거리 상수(옛 `computePunctualDistanceFalloff` · `kPunctualLightMinDistance`) | <!-- keep-old-name -->
 
 ## 에디터

@@ -299,10 +299,16 @@ namespace sw
             { texel = reader.readFloat3(); } );
         if ( bRead == false || reader.isFullyRead() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe file length does not match its size, or it holds a non-finite value" } );
-        _capturePosition = capturePosition;
-        _resolution      = resolution;
-        _levelCount      = levelCount;
-        _listTexel       = std::move( listTexel );
+        // 검증을 지난 값만 옮긴다(`LightProbeGrid::readFromBytes` 와 같은 계약) — 읽는 쪽(`BakedProbeData::reload`)이 따로 검증하지 않는다.
+        ReflectionProbeAsset staged{};
+        staged._capturePosition = capturePosition;
+        staged._resolution      = resolution;
+        staged._levelCount      = levelCount;
+        staged._listTexel       = std::move( listTexel );
+        expected<void> valid    = ValidationContext::validateToExpected( staged, {} );
+        if ( valid.has_value() == false )
+            return valid;
+        *this = std::move( staged );
         return {};
     }
 
