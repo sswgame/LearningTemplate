@@ -40,7 +40,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
-#include "Game/Framework/Runtime/Character/Movement/PawnFloorPlacement.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
 #include "Game/Samples/Hub/HubNetIDs.h"
 #include "Game/Samples/Hub/HubPawnNetSession.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"

@@ -36,7 +36,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
-#include "Game/Framework/Runtime/Character/Movement/PawnFloorPlacement.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 #include "Game/Samples/Hub/HubNetIDs.h"
 #include "Game/Samples/Hub/HubPawnNetSession.h"
@@ -116,8 +116,6 @@ namespace sw
 
 namespace sw
 {
-    class TickedFloorStep;
-
     /**
      * @class HubPawnReplicationComponent
      * @brief 허브의 폰 복제입니다. 규칙은 파일 머리말을 보세요.

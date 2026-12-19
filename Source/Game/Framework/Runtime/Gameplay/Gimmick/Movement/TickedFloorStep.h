@@ -6,6 +6,7 @@
  *          떠나면 그 속도가 관성으로 남는다. 걸음 뒤에는 바디를 이 틱의 자세에 두어 접촉이 새 자리를 본다. 물리 질의는 옮긴 자세를 바로 본다(Jolt `SetPositionAndRotation` 이
  *          브로드페이즈 경계를 함께 고친다). 사라질 때 모든 바디의 자세 · 속도를 되돌려 물리 프레임(트랜스폼을 따라가는 `moveKinematic`)은 이 장치를 모른다.
  *          언리얼 CharacterMovement 의 `MovementBase`(서버 · 클라이언트가 같은 시각의 바닥 위에서 움직임을 푼다) · 물리 예측 무버 자리다(기억에 의존).
+ *          명령의 바닥 틱 차이(`TickedFloorOffset`)와 폰이 디딘 바닥 자리(`PawnFloorPlacement`)도 이 헤더에 둔다 — 네트 폰이 셋을 함께 쓴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -39,6 +40,34 @@ namespace sw
          * @details 바닥 서브틱(`InterpToMovementComponent`)은 서버 틱 × `NetClock::kTickStep` 으로 자리를 낸다. 걸음 간격 데이터(초)를 곱하면 그 자리와 조금씩 벌어진다.
          */
         [[nodiscard]] static float64 toSeconds( float64 floorTick, uint32 stride );
+    };
+
+    /**
+     * @struct PawnFloorPlacement
+     * @brief 폰이 디딘 움직이는 바닥의 번호(0 이면 바닥 밖)와 그 바닥 기준 자리입니다. 번호가 0 이면 자리는 뜻이 없다. 네트 폰(허브 폰 · 사격장 몸)이 자기 폰과 남의 폰 모습에 쓴다.
+     * @details 바닥 자세(허브는 회전, 사격장은 Y 둘레 각)와 번호를 정하는 법은 게임마다 달라 그 계산은 컴포넌트에 남는다. 감시 값 이름(`Hub.PawnFloor*` · `Shooter.Floor*`)도
+     *          컴포넌트의 `FUNCTION( Watch )` 에 남고, 몸통만 이 형식을 부른다.
+     */
+    struct PawnFloorPlacement
+    {
+        float3 _localPosition{};
+        uint8  _number{ 0 };
+
+        int32             getNumber() const { return static_cast<int32>( _number ); }
+        optional<float32> findX() const { return _number != 0 ? optional<float32>( _localPosition._x ) : nullopt; }
+        optional<float32> findZ() const { return _number != 0 ? optional<float32>( _localPosition._z ) : nullopt; }
+
+        /** @brief 남의 폰 목록 @p listRemote(`_floor` 칸이 있는 항목)에서 바닥 위에 보이는 첫 항목의 자리입니다. 없으면 바닥 밖입니다. */
+        template <typename TRemote>
+        static PawnFloorPlacement findFirstRider( const vector<TRemote>& listRemote )
+        {
+            for ( const TRemote& remote : listRemote )
+            {
+                if ( remote._floor._number != 0 )
+                    return remote._floor;
+            }
+            return PawnFloorPlacement{};
+        }
     };
 
     /**
