@@ -1,6 +1,6 @@
 /**
  * @file LoadBotScenario.h
- * @brief 부하 테스트 시나리오 — JSON 에서 읽은 씨앗 · 지역 · 단계 나무(반복은 자식 단계)와, 부하 선언(Automation `<Load>`)에서 받은 봇 수 · 늘리는 시간 · 길이입니다.
+ * @brief 부하 테스트 시나리오 — JSON 에서 읽은 씨앗 · 지역 · 단계 나무(반복은 자식 단계)와 부하 값(`_load` 의 봇 수 · 늘리는 시간 · 길이)입니다.
  * @details 키는 저장소의 다른 데이터처럼 `_camelCase` 이고 대소문자를 가린다. 모르는 동작 · 모르는 칸은 읽기 오류다(조용히 넘기지 않는다).
  *          글 칸의 `{bot}` 은 봇 번호, `{seq}` 는 그 봇이 이 동작을 낸 순번(0 부터)으로 바뀐다 — 같은 글을 되풀이하면 도배 막이에 걸린다.
  *          - 행동 비율은 `pick` 단계의 자식마다 적은 `_weight`(필수, 1 이상)로 정한다 — 코드에 숨은 비율이 없다(k6 · Gatling 의 `randomSwitch` 와 같은 모양).
@@ -90,8 +90,8 @@ namespace sw
     /** @brief 봇을 띄우는 실행기입니다. 시나리오 `_executor` 칸(필수). */
     enum class LoadBotExecutor : uint8
     {
-        PerUserIterations = 0, ///< `per_vu_iterations` — 봇 `<Load clients>` 개를 늘리는 시간 동안 고르게 띄우고 봇마다 한 바퀴(동시 사용자 수가 정해진 닫힌 모델)
-        ConstantArrivalRate    ///< `constant_arrival_rate` — 길이 동안 초당 `_arrivalRatePerSecond` 개씩 띄운다. `<Load clients>` 는 봇 풀이고 모자라면 그 도착은 버린다(k6 `dropped_iterations`)
+        PerUserIterations = 0, ///< `per_vu_iterations` — 봇 `_load._clients` 개를 늘리는 시간 동안 고르게 띄우고 봇마다 한 바퀴(동시 사용자 수가 정해진 닫힌 모델)
+        ConstantArrivalRate    ///< `constant_arrival_rate` — 길이 동안 초당 `_arrivalRatePerSecond` 개씩 띄운다. `_load._clients` 는 봇 풀이고 모자라면 그 도착은 버린다(k6 `dropped_iterations`)
     };
 
     /** @brief 시나리오 · 보고서의 철자입니다(`closed` · `open`, `per_vu_iterations` · `constant_arrival_rate`). 읽기와 쓰기가 같은 표를 쓴다. */
@@ -102,12 +102,9 @@ namespace sw
     struct LoadBotScenario
     {
         vector<LoadBotStep> _listStep{};
-        string              _name{};
+        string              _name{}; ///< 파일 이름(확장자 뺌, `loadFromFile`). 글에서 읽으면 비어 있다
         string              _region{ "kr" };
-        /**
-         * @brief 부하 값 셋은 JSON 이 아니라 부하 선언(Automation `<Load clients rampUp duration>`) 한 곳에서 온다(봇 `--load`).
-         * @details 봇 수 · 증가 시간 · 지속 시간은 JSON 과 명령줄에서 중복 설정하지 않고 부하 선언의 `Load clients rampUp duration`에서 받는다.
-         */
+        // 부하 값 셋은 시나리오의 `_load{ _clients, _rampUp, _duration }` 한 곳에서 온다(명령줄 · 다른 파일에 두 벌 두지 않는다).
         Duration        _rampUp{};
         Duration        _duration{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
         int32           _botCount{ 0 };

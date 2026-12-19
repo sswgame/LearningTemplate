@@ -1,5 +1,5 @@
 {
-    "_name": "friend_presence_fanout",
+    "_load": { "_clients": 1000, "_rampUp": 20, "_duration": 300 },
     "_seed": 11,
     "_region": "kr",
     "_pacing": "open",

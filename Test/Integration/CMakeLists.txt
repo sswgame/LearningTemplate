@@ -140,7 +140,6 @@ if(TARGET OnlineLoadBot)
 	sw_add_test(OnlineLoadBot.localServer LABEL nogpu TIMEOUT 120
 		COMMAND $<TARGET_FILE:OnlineLoadBot>
 			--scenario=${load_bot_dir}/Scenarios/smoke.json
-			--load=${load_bot_dir}/Scenarios/smoke.load.xml
 			--local-server=0
 			--online-config=${load_bot_dir}/LoadBot.online.json
 			--light-hash
@@ -149,7 +148,7 @@ if(TARGET OnlineLoadBot)
 
 	# 대상 인자의 짝 규칙 — 전용 서버에 붙는 길(`--server` · `--tls` · `--game`)과 외부 저장소(`--store-config` — PostgreSQL · RESP)는 띄울 서버 · 서비스가 있어야 해
 	# 여기서 돌지 않는다(`Net.*` 항목 몫 — Test/Integration/Net). 대신 그 인자를 읽고 맞지 않는 짝을 거절하는지 본다(종료 코드가 아니라 거절 글로 판정한다).
-	set(load_bot_base_argument --scenario=${load_bot_dir}/Scenarios/smoke.json --load=${load_bot_dir}/Scenarios/smoke.load.xml -unattended)
+	set(load_bot_base_argument --scenario=${load_bot_dir}/Scenarios/smoke.json -unattended)
 	sw_add_test(OnlineLoadBot.RejectsTwoTargets LABEL nogpu TIMEOUT 60
 		COMMAND $<TARGET_FILE:OnlineLoadBot> ${load_bot_base_argument} --server=127.0.0.1:1 --local-server=0
 		PROPERTIES PASS_REGULAR_EXPRESSION "exactly one of --server")

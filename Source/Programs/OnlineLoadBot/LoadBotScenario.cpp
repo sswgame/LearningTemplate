@@ -4,6 +4,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/Serialization/ReadLimits.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -238,8 +239,21 @@ namespace sw
         }
     };
 
+    /** @brief 부하 값 셋입니다(k6 `vus` · `rampUp` · `duration` 자리). 시나리오 파일 하나가 단계와 함께 든다. */
+    REFLECT()
+    struct LoadBotLoad
+    {
+        REFLECT_BODY();
+        PROPERTY( Required, Min = 1, ExternalKey = "_clients" )
+        int32 _clients{ 0 }; ///< 봇 수(도착률 실행기는 봇 풀)
+        PROPERTY( Required, Min = 0, Units = s, ExternalKey = "_rampUp" )
+        Duration _rampUp{}; ///< 봇을 고르게 띄우는 시간
+        PROPERTY( Required, Min = 0, Units = s, ExternalKey = "_duration" )
+        Duration _duration{}; ///< 늘린 뒤 이만큼 지나면 다 돌지 못한 봇이 있어도 끝낸다
+    };
+
     /**
-     * @brief 시나리오 뿌리의 칸입니다. 단계 목록 `_listStep` 은 단계 읽기가 따로 읽는다.
+     * @brief 시나리오 뿌리의 칸입니다. 단계 목록 `_listStep` 은 단계 읽기가 따로 읽는다. 시나리오 이름은 파일 이름이다(`loadFromFile`).
      * @details 보내기 방식 · 실행기는 시나리오 철자(`closed` · `per_vu_iterations`)라 글로 받아 `loadFromDetachedText` · `readExecutor` 가 열거로 바꾼다. 빈 글도 그 자리에서 거절한다(숨은 기본값 없음).
      *          도착률 칸 둘은 `constant_arrival_rate` 만 받고 거기서는 둘 다 필수다. 칸끼리 걸린 규칙이라 `readExecutor` 가 본다.
      */
@@ -247,8 +261,8 @@ namespace sw
     struct LoadBotScenarioRoot
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_name" )
-        string _name{};
+        PROPERTY( Required, ExternalKey = "_load" )
+        LoadBotLoad _load{};
         PROPERTY( ExternalKey = "_seed" )
         uint32 _seed{ 1 };
         PROPERTY( DefaultName, ExternalKey = "_region" )
@@ -504,7 +518,10 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "cannot read the scenario", path.str() } );
         expected<LoadBotScenario> scenario = loadFromDetachedText( text );
         if ( scenario.has_value() )
+        {
+            scenario->_name = string( PathText::removeExtension( PathText::getFileNamePart( path.str() ) ) ); // 보고서 · 로그의 시나리오 이름은 파일 이름이다
             return scenario;
+        }
         Error error = scenario.error();
         error.prependDetail( ": " ).prependDetail( path.str() ); // 어느 파일인지 — 문장은 안쪽 리터럴 그대로다
         return unexpected( error );
@@ -524,9 +541,11 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "scenario root has an unknown or unreadable key (the log names it)" } );
         const LoadBotScenarioRoot& head = rootRead._value;
         LoadBotScenario            scenario;
-        scenario._name   = head._name;
-        scenario._seed   = head._seed;
-        scenario._region = head._region;
+        scenario._botCount = head._load._clients;
+        scenario._rampUp   = head._load._rampUp;
+        scenario._duration = head._load._duration;
+        scenario._seed     = head._seed;
+        scenario._region   = head._region;
         // 보내기 방식은 시나리오가 정한다. 같은 수치도 닫힌 루프인지 열린 루프인지에 따라 부하 결과가 달라진다.
         const optional<uint8> pacing = LoadBotScenarioInternal::findNameIndex( LoadBotScenarioInternal::kArrPacingName, head._pacing );
         if ( pacing.has_value() == false )

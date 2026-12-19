@@ -1,5 +1,5 @@
 {
-    "_name": "quick_check",
+    "_load": { "_clients": 300, "_rampUp": 2, "_duration": 30 },
     "_seed": 3,
     "_region": "kr",
     "_pacing": "closed",

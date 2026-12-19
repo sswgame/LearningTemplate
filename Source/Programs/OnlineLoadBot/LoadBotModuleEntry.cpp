@@ -1,10 +1,10 @@
 /**
  * @file LoadBotModuleEntry.cpp
- * @brief 온라인 부하 테스트 봇의 진입점(모듈 `OnlineLoadBotCore` 가 내보낸다) — `OnlineLoadBot --scenario=<json> --load=<.scenario.xml> (--server=<ip:port> [--tls=<신뢰 PEM>] | --local-server=<port> --online-config=<json>
+ * @brief 온라인 부하 테스트 봇의 진입점(모듈 `OnlineLoadBotCore` 가 내보낸다) — `OnlineLoadBot --scenario=<json> (--server=<ip:port> [--tls=<신뢰 PEM>] | --local-server=<port> --online-config=<json>
  *        [--store-config=<서버 설정 json>]) [--game=<ip:port>] [--report=<json>] [--max-error-percent=N] [--light-hash]`.
  * @details - 실행 파일(`Main.cpp`)이 엔진을 세우고 이 모듈을 올린 뒤 부른다(`LoadBotModuleEntry.h`). 로그는 엔진 로거(콘솔 · 파일)로 간다.
  *          - 인자는 `CommandLine` 이 읽는다(경로는 기동 폴더 기준으로 한 번 절대화, 틀린 인자는 모두 모아 `ProcessExitCode::UsageError`).
- *          - 부하 값(봇 수 · 늘리는 시간 · 길이)은 `--load` 의 Automation `<Load>` 한 곳에서 온다 — 시나리오 JSON 은 단계만 든다.
+ *          - 부하 값(봇 수 · 늘리는 시간 · 길이)과 단계 나무는 시나리오 JSON 한 파일에서 온다(`_load` · `_listStep`).
  *          - `--local-server` 는 같은 프로세스에 서버 조립(`LoadBotLocalServer` — 전용 서버와 같은 `OnlineServerRuntime`)을 띄우고 루프백 TCP(플랫폼 전송, 평문)로 붙는다.
  *            키트 목록 · 옵션은 `--online-config`(`LoadBot.online.json`)를 전용 서버와 같은 로더로 읽는다. 포트 0 이면 OS 가 고른다. 서버 시각은 UTC 벽시계, 봇 지연은 주입한 `SystemMonotonicClock`.
  *          - `--server` 는 전용 서버(`Server` 의 온라인 서비스)에 붙는다. 그 서비스 포트는 TLS 1.3 이므로 `--tls=<신뢰 PEM>` 을 함께 준다(값이 없으면 오류 - 개발용 인증서로 대신하지 않는다).
@@ -24,8 +24,6 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
-
-#include "Dev/Engine/Automation/AutomationScenario.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
@@ -52,8 +50,7 @@ namespace sw
         /** @brief 명령줄 인자입니다(`LoadBotModuleEntryInternal::readParams` 가 `CommandLine` 으로 읽는다). 경로는 모두 기동 때 절대화된 것이다. */
         struct LoadBotParams
         {
-            AbsolutePath _scenarioPath{};     ///< `--scenario=<json>` — 단계 나무(필수)
-            AbsolutePath _loadPath{};         ///< `--load=<.scenario.xml>` — 봇 수 · 늘리는 시간 · 길이의 정본 `<Load>`(필수)
+            AbsolutePath _scenarioPath{};     ///< `--scenario=<json>` — 부하 값(`_load`)과 단계 나무(필수)
             AbsolutePath _onlineConfigPath{}; ///< `--online-config=<LoadBot.online.json>` — 로컬 서버의 키트 목록 · 옵션(`--local-server` 와 필수)
             AbsolutePath _storeConfigPath{};  ///< `--store-config=<서버 설정 json>` — 로컬 서버의 저장소 · 캐시(없으면 메모리)
             AbsolutePath _reportPath{};
@@ -72,7 +69,6 @@ namespace sw
 
             // 인자 철자 — 등록(`addArgument`)과 읽기(`getArgument`)가 같은 이름을 쓴다(틀린 철자는 조용히 "안 줌" 이 된다)
             static constexpr string_view kArgumentScenario        = "scenario";
-            static constexpr string_view kArgumentLoad            = "load";
             static constexpr string_view kArgumentOnlineConfig    = "online-config";
             static constexpr string_view kArgumentStoreConfig     = "store-config";
             static constexpr string_view kArgumentReport          = "report";
@@ -95,7 +91,6 @@ namespace sw
                     return unexpected( string( "cannot read the startup directory - path arguments cannot be resolved" ) );
                 CommandLine commandLine;
                 commandLine.addArgument( { kArgumentScenario }, CommandLineDiskPath{} );
-                commandLine.addArgument( { kArgumentLoad }, CommandLineDiskPath{} );
                 commandLine.addArgument( { kArgumentOnlineConfig }, CommandLineDiskPath{} );
                 commandLine.addArgument( { kArgumentStoreConfig }, CommandLineDiskPath{} );
                 commandLine.addArgument( { kArgumentReport }, CommandLineDiskPath{} );
@@ -119,7 +114,6 @@ namespace sw
 
                 LoadBotParams params;
                 (void)commandLine.getArgument( kArgumentScenario, params._scenarioPath );
-                (void)commandLine.getArgument( kArgumentLoad, params._loadPath );
                 (void)commandLine.getArgument( kArgumentOnlineConfig, params._onlineConfigPath );
                 (void)commandLine.getArgument( kArgumentStoreConfig, params._storeConfigPath );
                 (void)commandLine.getArgument( kArgumentReport, params._reportPath );
@@ -135,9 +129,9 @@ namespace sw
 
                 const bool bNoTarget      = params._serverAddress.empty() && bLocalServer == false;
                 const bool bTwoTarget     = params._serverAddress.empty() == false && bLocalServer;
-                const bool bInvalidTarget = params._scenarioPath.empty() || params._loadPath.empty() || bNoTarget || bTwoTarget;
+                const bool bInvalidTarget = params._scenarioPath.empty() || bNoTarget || bTwoTarget;
                 if ( bInvalidTarget )
-                    return unexpected( string( "need --scenario=<json>, --load=<.scenario.xml> and exactly one of --server=<ip:port> or --local-server=<port>" ) );
+                    return unexpected( string( "need --scenario=<json> and exactly one of --server=<ip:port> or --local-server=<port>" ) );
                 const bool bPortInRange = 0 <= params._localServerPort && params._localServerPort <= constant::network::kMaxPort;
                 const bool bBadPort     = bLocalServer && bPortInRange == false;
                 if ( bBadPort || params._maxErrorPercent < 0 )
@@ -149,28 +143,6 @@ namespace sw
                 if ( bLocalServer == false && params._storeConfigPath.empty() == false )
                     return unexpected( string( "--store-config goes with --local-server (a remote server has its own store)" ) );
                 return params;
-            }
-
-            /**
-             * @brief 부하 선언(Automation `<Load clients rampUp duration>`)을 읽어 시나리오에 넣습니다 — 부하 값의 정본은 이것 하나다.
-             * @return 파일을 못 읽거나 `<Load>` 가 없거나 봇 수가 0 이면 그 이유입니다(대상은 경로 · 시나리오 읽기 글).
-             */
-            [[nodiscard]] static expected<void> readLoad( const AbsolutePath& loadPath, LoadBotScenario& inoutScenario )
-            {
-                string text;
-                if ( FileUtil::readTextFile( loadPath, text ).has_value() == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "cannot read the load declaration", loadPath.str() } );
-                AutomationScenario   declaration;
-                const expected<void> parsed = declaration.parse( text, loadPath.str() );
-                if ( parsed.has_value() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the load declaration does not parse", parsed.error() } );
-                const optional<AutomationLoad>& load = declaration.getTestParams()._load;
-                if ( load.has_value() == false || load->_clientCount == 0 )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "needs <Load clients=\"N\" rampUp=\"S\" duration=\"S\"/> with clients > 0", loadPath.str() } );
-                inoutScenario._botCount = static_cast<int32>( load->_clientCount );
-                inoutScenario._rampUp   = load->_rampUp;
-                inoutScenario._duration = load->_duration;
-                return {};
             }
 
             /** @brief 설정 파일 읽기 결과가 `Read` 가 아니면 어느 파일이 왜(없음 · 틀림) 안 읽혔는지 남기고 false 입니다. */
@@ -205,11 +177,10 @@ namespace sw
                 const LoadBotParams& params       = *readParamsResult;
                 const bool           bLocalServer = params._localServerPort >= 0;
 
-                expected<LoadBotScenario> loadedScenario = LoadBotScenario::loadFromFile( params._scenarioPath );
-                const expected<void>      loaded         = loadedScenario.has_value() ? readLoad( params._loadPath, *loadedScenario ) : expected<void>( unexpected( loadedScenario.error() ) );
-                if ( loaded.has_value() == false )
+                const expected<LoadBotScenario> loadedScenario = LoadBotScenario::loadFromFile( params._scenarioPath );
+                if ( loadedScenario.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBot", "OnlineLoadBot: %#", loaded.error() );
+                    SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBot", "OnlineLoadBot: %#", loadedScenario.error() );
                     return ProcessExitCode::UsageError;
                 }
                 const LoadBotScenario& scenario = *loadedScenario;

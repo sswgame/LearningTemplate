@@ -1,5 +1,5 @@
 {
-    "_name": "chat_send_p99",
+    "_load": { "_clients": 2000, "_rampUp": 30, "_duration": 240 },
     "_seed": 7,
     "_region": "kr",
     "_pacing": "open",

@@ -1,5 +1,5 @@
 {
-    "_name": "ledger_mix",
+    "_load": { "_clients": 1200, "_rampUp": 0, "_duration": 60 },
     "_seed": 11,
     "_region": "kr",
     "_pacing": "open",
