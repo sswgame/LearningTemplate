@@ -109,9 +109,7 @@ namespace sw
     {
         BitWriter writer{ std::move( outBuffer ) };
         kFormat.write( writer );
-        writer.writeFloat( _startPosition._x );
-        writer.writeFloat( _startPosition._y );
-        writer.writeFloat( _startPosition._z );
+        writer.writeFloat3( _startPosition );
         writer.writeFloat( _startYaw );
         writer.writeFloat( _step );
         writer.writeFloat( _finishTime );
@@ -132,18 +130,12 @@ namespace sw
         BitReader reader( pData, byteCount );
         if ( kFormat.check( reader ).has_value() == false )
             return false;
-        float3  startPosition;
-        float32 startYaw{ 0.0f };
-        float32 step{ 0.0f };
-        float32 finishTime{ 0.0f };
         // NaN 간격은 아래 크기 비교를 빠져나가므로 유한한 값만 받는다. 순위표에서 받은 바이트라 0 에 가까운 양수 걸음도 거절한다(`kMinStep`).
-        startPosition._x   = reader.readFiniteFloat();
-        startPosition._y   = reader.readFiniteFloat();
-        startPosition._z   = reader.readFiniteFloat();
-        startYaw           = reader.readFiniteFloat();
-        step               = reader.readFiniteFloat();
-        finishTime         = reader.readFiniteFloat();
-        const bool bFinite = reader.hasFailed() == false;
+        const float3  startPosition = reader.readFiniteFloat3();
+        const float32 startYaw      = reader.readFiniteFloat();
+        const float32 step          = reader.readFiniteFloat();
+        const float32 finishTime    = reader.readFiniteFloat();
+        const bool    bFinite       = reader.hasFailed() == false;
         if ( bFinite == false )
             return false;
         const uint64 frameCount        = reader.readVarUint();

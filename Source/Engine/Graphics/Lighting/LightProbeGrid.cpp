@@ -95,12 +95,8 @@ namespace sw
         outBytes.reserve( Internal::kHeaderBytes + Internal::kProbeBytes * _listProbe.size() );
         ByteWriter writer{ outBytes };
         Internal::kFormat.write( outBytes );
-        writer.writeFloat32( _layout._origin._x );
-        writer.writeFloat32( _layout._origin._y );
-        writer.writeFloat32( _layout._origin._z );
-        writer.writeFloat32( _layout._spacing._x );
-        writer.writeFloat32( _layout._spacing._y );
-        writer.writeFloat32( _layout._spacing._z );
+        writer.writeFloat3( _layout._origin );
+        writer.writeFloat3( _layout._spacing );
         writer.writeUint32( _layout._countX );
         writer.writeUint32( _layout._countY );
         writer.writeUint32( _layout._countZ );
@@ -123,15 +119,11 @@ namespace sw
         if ( head.has_value() == false )
             return unexpected( std::move( head.error() ) );
         LightProbeGridLayout layout{};
-        layout._origin._x  = reader.readFloat32();
-        layout._origin._y  = reader.readFloat32();
-        layout._origin._z  = reader.readFloat32();
-        layout._spacing._x = reader.readFloat32();
-        layout._spacing._y = reader.readFloat32();
-        layout._spacing._z = reader.readFloat32();
-        layout._countX     = reader.readUint32();
-        layout._countY     = reader.readUint32();
-        layout._countZ     = reader.readUint32();
+        layout._origin  = reader.readFloat3();
+        layout._spacing = reader.readFloat3();
+        layout._countX  = reader.readUint32();
+        layout._countY  = reader.readUint32();
+        layout._countZ  = reader.readUint32();
         // 셋의 곱은 64 비트로도 넘친다 — 2^31 × 2^31 × 4 는 0 이 되어 머리만 있는 파일이 "길이가 맞아" 보인다.
         uint64         probeCount = 0;
         LightProbeGrid staged{};
@@ -162,10 +154,8 @@ namespace sw
 
     expected<void> LightProbeGrid::loadFromAsset( const AssetID& assetID )
     {
-        vector<uint8> bytes;
-        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "probe file could not be read", assetID.view() } );
-        return readFromBytes( bytes.data(), bytes.size() );
+        return AssetIO::readWholeBinaryAsset( assetID, "라이트 프로브 격자", [this]( const vector<uint8>& bytes )
+        { return readFromBytes( bytes.data(), bytes.size() ); } );
     }
 } // namespace sw
 

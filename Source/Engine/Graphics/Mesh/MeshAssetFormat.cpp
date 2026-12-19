@@ -881,10 +881,9 @@ namespace sw
     bool MeshAssetFormat::loadFromAsset( const AssetID& assetID, MeshAssetData& outData )
     {
         outData = MeshAssetData{};
-        vector<uint8> bytes;
-        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
-            return false;
-        return readFromBytes( bytes.data(), bytes.size(), outData );
+        // 못 읽은 것은 부르는 쪽이 제 문맥으로 알린다(nullptr).
+        return AssetIO::readWholeBinaryAsset( assetID, nullptr, [&outData]( const vector<uint8>& bytes )
+        { return readFromBytes( bytes.data(), bytes.size(), outData ); } );
     }
 
 } // namespace sw

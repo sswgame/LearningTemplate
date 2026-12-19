@@ -10,21 +10,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct MinigameReplicationInternal
-        {
-            static float3 readFloat3( BitReader& reader )
-            {
-                float3 value{};
-                value._x = reader.readFiniteFloat();
-                value._y = reader.readFiniteFloat();
-                value._z = reader.readFiniteFloat();
-                return value;
-            }
-        };
-    } // namespace
-
     MinigameReplicationClient::MinigameReplicationClient()
         : _listEntry{}
         , _writer{}
@@ -53,7 +38,6 @@ namespace sw
     NetHandleResult MinigameReplicationClient::receive( MinigameNetMessage::State, const NetMessageContext& context, BitReader& body )
     {
         (void)context;
-        using Internal                 = MinigameReplicationInternal;
         const uint32             count = body.readCount( MinigameNetMessage::kMaxEntry );
         vector<MinigameNetEntry> listEntry;
         vector<uint8>            nameBytes;
@@ -65,8 +49,8 @@ namespace sw
             if ( body.readBlob( nameBytes, MinigameNetMessage::kMaxNameLength ) == false )
                 return NetHandleResult::Malformed;
             const string_view name{ reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() };
-            entry._placement._position = Internal::readFloat3( body );
-            entry._placement._rotation = Internal::readFloat3( body );
+            entry._placement._position = body.readFiniteFloat3();
+            entry._placement._rotation = body.readFiniteFloat3();
             const bool bTwice          = VectorUtil::findBy<&MinigameNetEntry::_entryID>( listEntry, entry._entryID ) != nullptr;
             const bool bBadID          = entry._entryID == 0 || bTwice;
             if ( bBadID || MinigameNetMessage::isValidName( name ) == false )

@@ -11,19 +11,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct MinigameReplicationServerInternal
-        {
-            static void writeFloat3( BitWriter& writer, const float3& value )
-            {
-                writer.writeFloat( value._x );
-                writer.writeFloat( value._y );
-                writer.writeFloat( value._z );
-            }
-        };
-    } // namespace
-
     bool MinigameNetMessage::isValidName( string_view name )
     {
         return StringUtil::isTokenText( name, kMaxNameLength, "_" );
@@ -140,7 +127,6 @@ namespace sw
 
     void MinigameReplicationServer::writeState()
     {
-        using Internal    = MinigameReplicationServerInternal;
         BitWriter& writer = _writer.beginMessage<MinigameNetMessage::Table, MinigameNetMessage::State>();
         writer.writeVarUint( _listEntry.size() );
         for ( const MinigameNetEntry& entry : _listEntry )
@@ -148,8 +134,8 @@ namespace sw
             writer.writeVarUint( entry._entryID );
             writer.writeBool( entry._bReleased == SW_TRUE );
             writer.writeBlob( reinterpret_cast<const uint8*>( entry._name.data() ), static_cast<int32>( entry._name.size() ) );
-            Internal::writeFloat3( writer, entry._placement._position );
-            Internal::writeFloat3( writer, entry._placement._rotation );
+            writer.writeFloat3( entry._placement._position );
+            writer.writeFloat3( entry._placement._rotation );
         }
     }
 

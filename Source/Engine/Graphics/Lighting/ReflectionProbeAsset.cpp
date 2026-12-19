@@ -271,16 +271,12 @@ namespace sw
         outBytes.reserve( Internal::kHeaderBytes + Internal::kTexelBytes * _listTexel.size() );
         ByteWriter writer{ outBytes };
         Internal::kProbeFormat.write( outBytes );
-        writer.writeFloat32( _capturePosition._x );
-        writer.writeFloat32( _capturePosition._y );
-        writer.writeFloat32( _capturePosition._z );
+        writer.writeFloat3( _capturePosition );
         writer.writeUint32( _resolution );
         writer.writeUint32( _levelCount );
         for ( const float3& texel : _listTexel )
         {
-            writer.writeFloat32( texel._x );
-            writer.writeFloat32( texel._y );
-            writer.writeFloat32( texel._z );
+            writer.writeFloat3( texel );
         }
     }
 
@@ -293,21 +289,16 @@ namespace sw
         expected<void> head = Internal::kProbeFormat.check( reader );
         if ( head.has_value() == false )
             return unexpected( std::move( head.error() ) );
-        float3 capturePosition{};
-        capturePosition._x          = reader.readFloat32();
-        capturePosition._y          = reader.readFloat32();
-        capturePosition._z          = reader.readFloat32();
-        const uint32   resolution   = reader.readUint32();
-        const uint32   levelCount   = reader.readUint32();
-        const bool     bSizeInRange = kMinResolution <= resolution && resolution <= kMaxResolution && kMinLevelCount <= levelCount && levelCount <= kMaxLevelCount;
-        const uint64   texelCount   = static_cast<uint64>( resolution ) * resolution * levelCount; // 범위 안이라 넘치지 않는다
+        const float3   capturePosition = reader.readFloat3();
+        const uint32   resolution      = reader.readUint32();
+        const uint32   levelCount      = reader.readUint32();
+        expected<void> sizeInRange     = Internal::validateSizeInRange( resolution, levelCount );
+        if ( sizeInRange.has_value() == false )
+            return sizeInRange;
+        const uint64   texelCount = static_cast<uint64>( resolution ) * resolution * levelCount; // 범위 안이라 넘치지 않는다
         vector<float3> listTexel;
-        const bool     bRead = bSizeInRange && reader.readList( listTexel, texelCount, Internal::kTexelBytes, [&]( float3& texel )
-            {
-            texel._x = reader.readFloat32();
-            texel._y = reader.readFloat32();
-            texel._z = reader.readFloat32();
-        } );
+        const bool     bRead = reader.readList( listTexel, texelCount, Internal::kTexelBytes, [&]( float3& texel )
+            { texel = reader.readFloat3(); } );
         if ( bRead == false || reader.isFullyRead() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe file length does not match its size, or it holds a non-finite value" } );
         _capturePosition = capturePosition;
@@ -326,10 +317,8 @@ namespace sw
 
     expected<void> ReflectionProbeAsset::loadFromAsset( const AssetID& assetID )
     {
-        vector<uint8> bytes;
-        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "reflection probe file could not be read", assetID.view() } );
-        return readFromBytes( bytes.data(), bytes.size() );
+        return AssetIO::readWholeBinaryAsset( assetID, "반사 프로브", [this]( const vector<uint8>& bytes )
+        { return readFromBytes( bytes.data(), bytes.size() ); } );
     }
 
     float2 ReflectionProbeAsset::encodeOctahedral( const float3& direction )
@@ -499,10 +488,7 @@ namespace sw
         writer.writeUint32( getResolution() );
         for ( size_t texelIndex = 0; texelIndex < texelCount; ++texelIndex )
         {
-            const float3& texel = _listMip[0]._listTexel[texelIndex];
-            writer.writeFloat32( texel._x );
-            writer.writeFloat32( texel._y );
-            writer.writeFloat32( texel._z );
+            writer.writeFloat3( _listMip[0]._listTexel[texelIndex] );
         }
     }
 
@@ -520,11 +506,7 @@ namespace sw
         const uint64   texelCount   = static_cast<uint64>( resolution ) * resolution; // 범위 안이라 넘치지 않는다
         vector<float3> listTexel;
         const bool     bRead = bSizeInRange && reader.readList( listTexel, texelCount, Internal::kTexelBytes, [&]( float3& texel )
-            {
-            texel._x = reader.readFloat32();
-            texel._y = reader.readFloat32();
-            texel._z = reader.readFloat32();
-        } );
+            { texel = reader.readFloat3(); } );
         if ( bRead == false || reader.isFullyRead() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "radiance map file length does not match its resolution, or it holds a non-finite value" } );
         return assignBase( resolution, std::move( listTexel ) );
@@ -532,9 +514,7 @@ namespace sw
 
     expected<void> OctahedralRadianceMap::loadFromAsset( const AssetID& assetID )
     {
-        vector<uint8> bytes;
-        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "radiance map file could not be read", assetID.view() } );
-        return readFromBytes( bytes.data(), bytes.size() );
+        return AssetIO::readWholeBinaryAsset( assetID, "원본 밉 지도", [this]( const vector<uint8>& bytes )
+        { return readFromBytes( bytes.data(), bytes.size() ); } );
     }
 } // namespace sw

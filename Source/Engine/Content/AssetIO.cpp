@@ -209,6 +209,24 @@ namespace sw
         return bWhole ? CookJob::recordReadInput( id, outBytes.data(), outBytes.size() ) : true;
     }
 
+    bool AssetIO::readWholeBinaryAssetOrReport( const AssetID& id, const utf8* pWhat, vector<uint8>& outBytes )
+    {
+        if ( readBinaryAsset( id, ByteRange::whole(), outBytes ) )
+            return true;
+        if ( pWhat != nullptr )
+            SW_LOG_ERROR_ID( "AssetIO.BinaryAssetUnreadable", "%# '%#' 를 읽지 못했다", pWhat, id.view() );
+        return false;
+    }
+
+    Error AssetIO::makeUnreadableBinaryError( const AssetID& id, const utf8* pWhat )
+    {
+        Error error{ ErrorKind::NotFound, "바이너리 에셋을 읽지 못했다" };
+        if ( pWhat != nullptr )
+            error.appendDetail( pWhat ).appendDetail( " " );
+        error.appendDetail( id.view() );
+        return error;
+    }
+
     AsyncReadHandle AssetIO::readBinaryAssetAsync( const AssetID& id, ByteRange range, Priority priority, const AssetReadCompleteDelegate& onComplete )
     {
         const string_view     relativePath = id.view();

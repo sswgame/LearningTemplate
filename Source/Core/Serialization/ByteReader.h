@@ -17,6 +17,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ReadLimits.h"
@@ -62,6 +63,13 @@ namespace sw
         }
         void writeInt64( int64 value ) { ByteOrderCodec::appendInt64( _bytes, value ); }
         void writeFloat32( float32 value ) { ByteOrderCodec::appendFloat32( _bytes, value ); }
+        /** @brief x · y · z 차례의 float32 셋을 씁니다. */
+        void writeFloat3( const float3& value )
+        {
+            writeFloat32( value._x );
+            writeFloat32( value._y );
+            writeFloat32( value._z );
+        }
         /** @brief @p byteCount 바이트를 씁니다. 데이터 없이(`nullptr`) 길이만 주면 쓰지 않고 `hasFailed` 를 세웁니다(`BitWriter::writeBytes` 와 같은 규칙). */
         void writeBytes( const uint8* pData, size_t byteCount )
         {
@@ -212,6 +220,14 @@ namespace sw
                 return 0.0f;
             const float32 value = ByteOrderCodec::readFloat32<kOrder>( pBytes );
             return recordReadResult( MathUtil::isFinite( value ) ) ? value : 0.0f;
+        }
+        /** @brief x · y · z 차례의 유한한 float32 셋을 읽습니다(`readFloat32` 규칙). */
+        [[nodiscard]] float3 readFloat3()
+        {
+            const float32 x = readFloat32();
+            const float32 y = readFloat32();
+            const float32 z = readFloat32();
+            return float3{ x, y, z };
         }
         /** @brief @p byteCount 바이트를 @p pOutData 에 복사합니다. 모자라면 false 이고 아무것도 쓰지 않습니다. */
         [[nodiscard]] bool readBytes( uint8* pOutData, size_t byteCount )

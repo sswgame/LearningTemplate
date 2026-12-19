@@ -64,14 +64,8 @@ namespace sw
 
     bool HeightfieldAsset::loadFromAsset( const AssetID& id )
     {
-        const string_view assetID = id.view();
-        vector<uint8>     bytes;
-        if ( AssetIO::readBinaryAsset( id, ByteRange::whole(), bytes ) == false )
-        {
-            SW_LOG_ERROR_ID( "HeightfieldAsset.HeightfieldCouldNotRead", "Heightfield '%#' could not be read", assetID );
-            return false;
-        }
-        return loadFromMemory( bytes, assetID );
+        return AssetIO::readWholeBinaryAsset( id, "높이장", [this, &id]( const vector<uint8>& bytes )
+        { return loadFromMemory( bytes, id.view() ); } );
     }
 
     void HeightfieldAsset::saveToMemory( vector<uint8>& outBytes ) const

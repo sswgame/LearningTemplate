@@ -178,14 +178,8 @@ namespace sw
 
     bool MeshVertexAnimation::loadFromAsset( const AssetID& assetID )
     {
-        const string_view path = assetID.view();
-        vector<uint8>     bytes;
-        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
-        {
-            SW_LOG_ERROR_ID( "MeshVertexAnimation.VertexAnimationCouldNot", "Vertex animation '%#' could not be read", path );
-            return false;
-        }
-        return readFromBytes( bytes.data(), bytes.size(), path );
+        return AssetIO::readWholeBinaryAsset( assetID, "정점 애니메이션", [this, &assetID]( const vector<uint8>& bytes )
+        { return readFromBytes( bytes.data(), bytes.size(), assetID.view() ); } );
     }
 
     string MeshVertexAnimation::makeCookedPath( string_view meshPath, const hashed_string& clipName )
