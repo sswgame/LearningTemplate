@@ -4,12 +4,18 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/SpinLock.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"
@@ -252,6 +258,24 @@ namespace sw
     {
     }
 
+    /**
+     * @class DataCatalogReferenceCacheSubsystem
+     * @brief 마지막으로 푼 규칙 표와 그 글입니다. 카탈로그 하나를 읽을 때마다 표를 다시 풀면 미니게임 정의 수십 개를 읽는 허브 시작과 편집기 프레임이 할당 수만 번이 됐다.
+     * @details 글을 매번 읽는 것은 그대로다(쿠킹 작업의 입력 기록). 글이 같으면 푼 표를 복사하고, 다르면 다시 푼다. 칸이 없는 실행(테스트 · 쿠커 도구)은 늘 푼다.
+     */
+    class DataCatalogReferenceCacheSubsystem final : public Subsystem
+    {
+    public:
+        SpinLock                         _spinLock;
+        string _text                     SW_GUARDED_BY( _spinLock ){};
+        DataCatalogReferenceRules _rules SW_GUARDED_BY( _spinLock ){}; ///< `_text` 를 푼 결과(`_text` 가 비면 아직 없다)
+
+        static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
+        SW_SUBSYSTEM_NAME( "DataCatalogReferenceCacheSubsystem" );
+
+        SW_SUBSYSTEM_SLOT( DataCatalogReferenceCacheSubsystem, Optional, HostOnly );
+    };
+
     bool DataCatalogReferenceRules::loadFromAsset()
     {
         string text;
@@ -260,8 +284,24 @@ namespace sw
             SW_LOG_ERROR_ID( "DataCatalogReferences.TableUnreadable", "Catalog reference rule table '%#' could not be read", kTableAssetID );
             return false;
         }
-        return loadFromDetachedText( text, kTableAssetID );
+        DataCatalogReferenceCacheSubsystem* const pCache = engine::findSubsystem<DataCatalogReferenceCacheSubsystem>();
+        if ( pCache == nullptr )
+            return loadFromDetachedText( text, kTableAssetID );
+        ScopedLock<SpinLock> lock{ pCache->_spinLock };
+        if ( pCache->_text.empty() || pCache->_text != text )
+        {
+            DataCatalogReferenceRules parsed;
+            if ( parsed.loadFromDetachedText( text, kTableAssetID ) == false )
+                return false; // 깨진 표는 담아 두지 않는다 - 다음 호출이 다시 풀어 같은 오류를 낸다
+            pCache->_rules = std::move( parsed );
+            pCache->_text  = std::move( text );
+        }
+        *this = pCache->_rules;
+        return true;
     }
+
+    SW_ENGINE_SUBSYSTEM_SLOT( DataCatalogReferenceCacheSubsystem );
+    SW_ENGINE_SUBSYSTEM( DataCatalogReferenceCacheSubsystem, Shared, engine::kDefaultSubsystemFactory );
 
     bool DataCatalogReferenceRules::loadFromDetachedText( string_view tableText, string_view sourceName )
     {

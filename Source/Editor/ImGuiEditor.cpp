@@ -803,6 +803,7 @@ namespace sw::editor
     {
         if ( _editorScope == nullptr )
             return;
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.prepareFrameState" ); // 이 구간이 빠져 있어 명령 사용 가능 판정의 파일 읽기(프레임당 211 ms)가 `GT.Editor.updateUI` 안에 숨었다
         // 프레임 앞의 상태 정리는 단계로 옮기지 않는다. 메뉴 · 패널이 이번 프레임에 읽을 값이라 프레임을 열기 전이어야 한다.
         // 확장 모듈은 에디터가 뜬 뒤에도 로드되고 언로드된다. 등록 세대가 바뀌었으면 인스턴스를 맞추고, 같으면 비교 한 번으로 끝난다.
         EditorBuiltinSubsystems::syncExtensionRegistrations();
