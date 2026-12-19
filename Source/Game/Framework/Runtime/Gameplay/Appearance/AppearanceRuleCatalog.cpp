@@ -22,14 +22,6 @@ namespace sw
     {
         struct AppearanceRuleInternal
         {
-            /** @brief 동작 원소 @p node 의 칸을 그 동작의 칸 구조체로 읽습니다. 구조체에 없는 칸은 오류로 보고서에 쌓인다. */
-            template <typename TParams>
-            static TParams readActionParams( const XMLNode& node, ValidationContext& context, const XMLSourceText& source )
-            {
-                TParams params = GameDataXML::readDef<TParams>( node, source, context )._value;
-                return params;
-            }
-
             [[nodiscard]] static bool readCondition( const XMLNode& node, AppearanceRuleCondition& outCondition, ValidationContext& context, const XMLSourceText& source, const hashed_string& ruleID )
             {
                 AppearanceRuleWhenParams params = GameDataXML::readDef<AppearanceRuleWhenParams>( node, source, context )._value; // 오류는 보고서에 쌓인다
@@ -118,7 +110,7 @@ namespace sw
 
             [[nodiscard]] static bool readHide( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& ruleID )
             {
-                const auto params = readActionParams<AppearanceRuleHideParams>( node, context, source );
+                const auto params = GameDataXML::readDef<AppearanceRuleHideParams>( node, source, context )._value; // 구조체에 없는 칸은 오류로 보고서에 쌓인다
                 outAction._target = params._target;
                 outAction._part   = params._part;
 
@@ -154,7 +146,7 @@ namespace sw
             }
             [[nodiscard]] static bool readVariant( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const auto params = readActionParams<AppearanceRuleVariantParams>( node, context, source );
+                const auto params = GameDataXML::readDef<AppearanceRuleVariantParams>( node, source, context )._value;
                 outAction._kind   = AppearanceRuleActionKind::ChooseVariant;
                 outAction._target = params._target;
                 outAction._name   = params._name;
@@ -162,7 +154,7 @@ namespace sw
             }
             [[nodiscard]] static bool readSwapMesh( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const auto params = readActionParams<AppearanceRuleSwapMeshParams>( node, context, source );
+                const auto params = GameDataXML::readDef<AppearanceRuleSwapMeshParams>( node, source, context )._value;
                 outAction._kind   = AppearanceRuleActionKind::SwapMesh;
                 outAction._target = params._target;
                 outAction._part   = params._part;
@@ -171,7 +163,7 @@ namespace sw
             }
             [[nodiscard]] static bool readSwapMaterial( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const auto params  = readActionParams<AppearanceRuleSwapMaterialParams>( node, context, source );
+                const auto params  = GameDataXML::readDef<AppearanceRuleSwapMaterialParams>( node, source, context )._value;
                 outAction._kind    = AppearanceRuleActionKind::SwapMaterial;
                 outAction._target  = params._target;
                 outAction._part    = params._part;
@@ -181,7 +173,7 @@ namespace sw
             }
             [[nodiscard]] static bool readMorph( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const auto params = readActionParams<AppearanceRuleMorphParams>( node, context, source );
+                const auto params = GameDataXML::readDef<AppearanceRuleMorphParams>( node, source, context )._value;
                 outAction._kind   = AppearanceRuleActionKind::ApplyMorph;
                 outAction._target = params._target;
                 outAction._name   = params._name;
@@ -191,7 +183,7 @@ namespace sw
             [[nodiscard]] static bool readMaterialValue( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
                 // 주인이 비면 몸이다(`Morph` 와 같다). 값은 스칼라 · 벡터 네 모양이고, 빠지면 읽기가 보고서에 남긴다.
-                const auto params  = readActionParams<AppearanceRuleMaterialValueParams>( node, context, source );
+                const auto params  = GameDataXML::readDef<AppearanceRuleMaterialValueParams>( node, source, context )._value;
                 outAction._kind    = AppearanceRuleActionKind::MaterialValue;
                 outAction._target  = params._target;
                 outAction._part    = params._part;
@@ -202,7 +194,7 @@ namespace sw
             }
             [[nodiscard]] static bool readOverrideSocket( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const auto params = readActionParams<AppearanceRuleOverrideSocketParams>( node, context, source );
+                const auto params = GameDataXML::readDef<AppearanceRuleOverrideSocketParams>( node, source, context )._value;
                 outAction._kind   = AppearanceRuleActionKind::OverrideSocket;
                 outAction._name   = params._name;
                 AppearanceXMLUtil::readPlacement( node, "parent", outAction._placement, context, source );

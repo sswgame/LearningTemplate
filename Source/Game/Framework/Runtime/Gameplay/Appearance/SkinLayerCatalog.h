@@ -119,8 +119,6 @@ namespace sw
         static constexpr float32 kMinScale = 0.01f;
         static constexpr float32 kMaxScale = 4.0f;
 
-        static constexpr uint32  kColorSteps  = 255u;
-        static constexpr uint32  kFineSteps   = 65535u; ///< 이동 · 크기 · 회전의 격자(16 비트)
         static constexpr float32 kMaxRotation = 180.0f; ///< 전송 격자의 끝(도)
 
         /** @brief 전송 정밀도로 맞춥니다(색 · 불투명도 8 비트, 이동 · 크기 · 회전 16 비트). 비트 쓰기 · 읽기(`AppearanceSelection`)가 같은 격자를 쓴다. */

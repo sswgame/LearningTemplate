@@ -45,6 +45,6 @@ namespace sw
         PROPERTY()
         uint8 _bSuppressed{ SW_FALSE }; ///< 장착 조건이 깨져 숨겨진 상태
         PROPERTY()
-        uint8 _bHiddenByPlayer{ SW_FALSE }; ///< 플레이어가 숨긴 슬롯(투구 숨기기). 장비 효과는 그대로이고 외형 · 몸 채널만 빠진다. 선택 · 공유 코드(판 2)에 실린다
+        uint8 _bHiddenByPlayer{ SW_FALSE }; ///< 플레이어가 숨긴 슬롯(투구 숨기기). 장비 효과는 그대로이고 외형 · 몸 채널만 빠진다. 선택 · 공유 코드에 실린다
     };
 } // namespace sw

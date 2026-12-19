@@ -6,6 +6,7 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
@@ -255,11 +256,12 @@ namespace sw
                     Element::of<&ParameterReader::readCondition>( "Condition" ),
                 };
                 ParameterReader reader{ inoutSchema, param, source };
-                if ( kind == CustomizationKind::Choice || kind == CustomizationKind::Attachment )
+                const bool      bOptionKind = CustomizationParamDef::isOptionKind( kind );
+                if ( bOptionKind )
                     (void)XMLElementReadResult::readChildren( reader, node, context, kArrOptionElement, source );
                 else
                     (void)XMLElementReadResult::readChildren( reader, node, context, kArrDriveElement, source );
-                if ( kind == CustomizationKind::Choice || kind == CustomizationKind::Attachment )
+                if ( bOptionKind )
                 {
                     (void)XMLReadUtil::readAttribute( node, "default", Requirement::Optional, context, param._defaultOption ); // 적지 않으면 첫 선택지(오류는 문맥에 남는다)
                     if ( param._listOption.empty() )
@@ -581,23 +583,24 @@ namespace sw
         CatalogReader                  reader{ *this, listSchema, source };
         (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
         // 견본 묶음은 파일 어디에 적어도 된다 — 스키마를 다 읽은 뒤 이름으로 잇는다. 모르는 묶음은 오류다(자유 색으로 조용히 풀지 않는다).
+        const auto linkPalette = [this]( const hashed_string& id, vector<float4>& outListSwatch )
+        {
+            const Palette* pPalette = findPalette( id );
+            if ( pPalette != nullptr )
+                outListSwatch = pPalette->_listSwatch;
+            return pPalette != nullptr;
+        };
         for ( CustomizationSchemaDef& schema : listSchema )
         {
             for ( CustomizationMigrationDef& migration : schema._listMigration )
             {
                 for ( CustomizationMigrationOp& op : migration._listOp )
                 {
-                    if ( op._kind != CustomizationMigrationKind::PaletteIndexToColor )
-                        continue;
-                    const Palette* pPalette = findPalette( op._palette );
-                    if ( pPalette == nullptr )
+                    const bool bUnknownPalette = op._kind == CustomizationMigrationKind::PaletteIndexToColor && linkPalette( op._palette, op._listSwatch ) == false;
+                    if ( bUnknownPalette )
                     {
                         context.addError( "Appearance.PaletteUnknown", "%#: schema '%#' migration to version %# names unknown palette '%#'", source._path, schema._id.c_str(), migration._toVersion,
                                           op._palette.c_str() );
-                    }
-                    else
-                    {
-                        op._listSwatch = pPalette->_listSwatch;
                     }
                 }
             }
@@ -615,15 +618,8 @@ namespace sw
                                           param._name.c_str(), drive._owner.c_str() );
                     }
                 }
-                if ( param._palette.empty() )
-                    continue;
-                const Palette* pPalette = findPalette( param._palette );
-                if ( pPalette == nullptr )
-                {
+                if ( param._palette.empty() == false && linkPalette( param._palette, param._listSwatch ) == false )
                     context.addError( "Appearance.PaletteUnknown", "%#: schema '%#' color '%#' names unknown palette '%#'", source._path, schema._id.c_str(), param._name.c_str(), param._palette.c_str() );
-                    continue;
-                }
-                param._listSwatch = pPalette->_listSwatch;
             }
             // 겹친 id 는 더하지 않고 오류로 남는다. 스키마 원소는 여기서 모르므로 줄 없이 경로만 단다.
             (void)GameDataXML::addUnique( schema, root, XMLSourceText{ source._path, {} }, context, _schemaCatalog );
@@ -655,24 +651,22 @@ namespace sw
         const float32 range = _max - _min;
         if ( range <= 0.0f )
             return 0;
-        const float32 unit = MathUtil::saturate( ( value - _min ) / range );
-        return MathUtil::roundToInt<uint32>( unit * static_cast<float32>( kSliderSteps ) );
+        return unorm16::fromFloat( ( value - _min ) / range ).getRaw();
     }
 
     float32 CustomizationParamDef::dequantizeSlider( uint32 step ) const
     {
-        const uint32 clamped = MathUtil::min( step, kSliderSteps );
-        return _min + ( _max - _min ) * ( static_cast<float32>( clamped ) / static_cast<float32>( kSliderSteps ) );
+        return _min + ( _max - _min ) * unorm16::fromRaw( static_cast<uint16>( MathUtil::min<uint32>( step, unorm16::kMaxRaw ) ) ).toFloat();
     }
 
     uint32 CustomizationParamDef::quantizeColorChannel( float32 value )
     {
-        return MathUtil::roundToInt<uint32>( MathUtil::saturate( value ) * static_cast<float32>( kColorSteps ) );
+        return unorm8::fromFloat( value ).getRaw();
     }
 
     float32 CustomizationParamDef::dequantizeColorChannel( uint32 step )
     {
-        return static_cast<float32>( MathUtil::min( step, kColorSteps ) ) / static_cast<float32>( kColorSteps );
+        return unorm8::fromRaw( static_cast<uint8>( MathUtil::min<uint32>( step, unorm8::kMaxRaw ) ) ).toFloat();
     }
 
     expected<void> CustomizationSchemaDef::normalize( const CustomizationValueSet& values, CustomizationValueSet& outValues, vector<hashed_string>* pOutListDropped ) const
@@ -690,7 +684,7 @@ namespace sw
         {
             CustomizationValue        value       = param.makeDefaultValue();
             const CustomizationValue* pGiven      = upgraded.findValue( param._name );
-            const bool                bOptionKind = param._kind == CustomizationKind::Choice || param._kind == CustomizationKind::Attachment;
+            const bool                bOptionKind = CustomizationParamDef::isOptionKind( param._kind );
             if ( pGiven != nullptr && bOptionKind == false )
                 value._number = pGiven->_number;
             else if ( pGiven != nullptr && param.findOption( pGiven->_option ) != nullptr )
@@ -704,9 +698,8 @@ namespace sw
             }
             else if ( param._kind == CustomizationKind::Color )
             {
-                value._number = param.snapToSwatch( value._number ); // 견본 묶음이 있으면 가장 가까운 견본(공유 코드로 온 임의 색도 팔레트로 돌아온다)
-                value._number = float4( CustomizationParamDef::dequantizeColorChannel( CustomizationParamDef::quantizeColorChannel( value._number._x ) ), CustomizationParamDef::dequantizeColorChannel( CustomizationParamDef::quantizeColorChannel( value._number._y ) ),
-                                        CustomizationParamDef::dequantizeColorChannel( CustomizationParamDef::quantizeColorChannel( value._number._z ) ), CustomizationParamDef::dequantizeColorChannel( CustomizationParamDef::quantizeColorChannel( value._number._w ) ) );
+                value._number = param.snapToSwatch( value._number );              // 견본 묶음이 있으면 가장 가까운 견본(공유 코드로 온 임의 색도 팔레트로 돌아온다)
+                value._number = unorm8x4::fromFloat4( value._number ).toFloat4(); // 공유 코드의 색 격자(`quantizeColorChannel`)와 같다
             }
             outValues.setValue( value );
         }

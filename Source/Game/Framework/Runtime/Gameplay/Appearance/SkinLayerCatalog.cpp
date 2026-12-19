@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Graphics/Texture/Texture2DAssetKind.h"
@@ -22,13 +23,10 @@ namespace sw
     {
         struct SkinLayerInternal
         {
-            static constexpr float32 kByteMax       = 255.0f; ///< 번짐 텍스처 한 채널의 끝 값
-            static constexpr float32 kTexelMidpoint = 0.5f;   ///< 번짐 이동 0 의 채널 값
+            static constexpr float32 kTexelMidpoint = 0.5f; ///< 번짐 이동 0 의 채널 값
 
-            static float32 quantizeUnit( float32 value, uint32 steps )
-            {
-                return static_cast<float32>( MathUtil::roundToInt<uint32>( MathUtil::saturate( value ) * static_cast<float32>( steps ) ) ) / static_cast<float32>( steps );
-            }
+            /** @brief 0..1 값을 8 비트 격자로 맞춥니다(색 · 불투명도의 전송 정밀도). */
+            static float32 roundToByte( float32 value ) { return unorm8::fromFloat( value ).toFloat(); }
 
             static float32 applyOverlay( float32 below, float32 layer ) { return below < 0.5f ? 2.0f * below * layer : 1.0f - 2.0f * ( 1.0f - below ) * ( 1.0f - layer ); }
 
@@ -52,23 +50,22 @@ namespace sw
 {
     uint32 SkinLayerValue::encodeFine( float32 value, float32 minValue, float32 maxValue )
     {
-        const float32 unit = MathUtil::saturate( ( value - minValue ) / ( maxValue - minValue ) );
-        return MathUtil::roundToInt<uint32>( unit * static_cast<float32>( kFineSteps ) );
+        return unorm16::fromFloat( ( value - minValue ) / ( maxValue - minValue ) ).getRaw();
     }
 
     float32 SkinLayerValue::decodeFine( uint32 step, float32 minValue, float32 maxValue )
     {
-        return minValue + ( maxValue - minValue ) * ( static_cast<float32>( MathUtil::min( step, kFineSteps ) ) / static_cast<float32>( kFineSteps ) );
+        return minValue + ( maxValue - minValue ) * unorm16::fromRaw( static_cast<uint16>( MathUtil::min<uint32>( step, unorm16::kMaxRaw ) ) ).toFloat();
     }
 
     void SkinLayerValue::quantize()
     {
-        _color    = SRGBColor{ SkinLayerInternal::quantizeUnit( _color._r, kColorSteps ), SkinLayerInternal::quantizeUnit( _color._g, kColorSteps ), SkinLayerInternal::quantizeUnit( _color._b, kColorSteps ),
-                            SkinLayerInternal::quantizeUnit( _color._a, kColorSteps ) };
-        _opacity  = SkinLayerInternal::quantizeUnit( _opacity, kColorSteps );
-        _offset   = float2{ decodeFine( encodeFine( _offset._x, 0.0f, 1.0f ), 0.0f, 1.0f ), decodeFine( encodeFine( _offset._y, 0.0f, 1.0f ), 0.0f, 1.0f ) };
-        _scale    = float2{ decodeFine( encodeFine( _scale._x, kMinScale, kMaxScale ), kMinScale, kMaxScale ), decodeFine( encodeFine( _scale._y, kMinScale, kMaxScale ), kMinScale, kMaxScale ) };
-        _rotation = Radians::fromDegrees( decodeFine( encodeFine( _rotation.degrees(), -kMaxRotation, kMaxRotation ), -kMaxRotation, kMaxRotation ) );
+        using Internal = SkinLayerInternal;
+        _color         = SRGBColor{ Internal::roundToByte( _color._r ), Internal::roundToByte( _color._g ), Internal::roundToByte( _color._b ), Internal::roundToByte( _color._a ) };
+        _opacity       = Internal::roundToByte( _opacity );
+        _offset        = float2{ decodeFine( encodeFine( _offset._x, 0.0f, 1.0f ), 0.0f, 1.0f ), decodeFine( encodeFine( _offset._y, 0.0f, 1.0f ), 0.0f, 1.0f ) };
+        _scale         = float2{ decodeFine( encodeFine( _scale._x, kMinScale, kMaxScale ), kMinScale, kMaxScale ), decodeFine( encodeFine( _scale._y, kMinScale, kMaxScale ), kMinScale, kMaxScale ) };
+        _rotation      = Radians::fromDegrees( decodeFine( encodeFine( _rotation.degrees(), -kMaxRotation, kMaxRotation ), -kMaxRotation, kMaxRotation ) );
     }
 
     bool SkinLayerValue::operator==( const SkinLayerValue& other ) const
@@ -215,18 +212,17 @@ namespace sw
 
     void SkinLayerSmearState::makeTexturePixels( float32 offsetRange, vector<uint8>& outListPixel ) const
     {
-        using Internal              = SkinLayerInternal;
-        constexpr float32 kByteMax  = Internal::kByteMax;
-        const size_t      cellCount = static_cast<size_t>( _resolution ) * _resolution;
+        using Internal         = SkinLayerInternal;
+        const size_t cellCount = static_cast<size_t>( _resolution ) * _resolution;
         outListPixel.assign( cellCount * 4, 0 );
         const float32 scale = offsetRange > 0.0f ? Internal::kTexelMidpoint / offsetRange : 0.0f;
         for ( size_t cell = 0; cell < cellCount; ++cell )
         {
             const float2& offset       = _listOffset[cell];
-            outListPixel[cell * 4]     = MathUtil::roundToInt<uint8>( MathUtil::saturate( Internal::kTexelMidpoint + offset._x * scale ) * kByteMax );
-            outListPixel[cell * 4 + 1] = MathUtil::roundToInt<uint8>( MathUtil::saturate( Internal::kTexelMidpoint + offset._y * scale ) * kByteMax );
-            outListPixel[cell * 4 + 2] = MathUtil::roundToInt<uint8>( MathUtil::saturate( _listDilution[cell] ) * kByteMax );
-            outListPixel[cell * 4 + 3] = static_cast<uint8>( kByteMax );
+            outListPixel[cell * 4]     = unorm8::fromFloat( Internal::kTexelMidpoint + offset._x * scale ).getRaw();
+            outListPixel[cell * 4 + 1] = unorm8::fromFloat( Internal::kTexelMidpoint + offset._y * scale ).getRaw();
+            outListPixel[cell * 4 + 2] = unorm8::fromFloat( _listDilution[cell] ).getRaw();
+            outListPixel[cell * 4 + 3] = unorm8::kMaxRaw;
         }
     }
 
