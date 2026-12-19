@@ -27,23 +27,20 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 ### Layout and branches
 
 - 서식은 `.clang-format`(`py -3 -m Scripts format`). 함수 본문은 클래스 본문 안에서 정의할 때만 한 줄에 두고 그 밖은 줄을 바꾼다.
-- **Booleans**: `if ( _bValid == false )`, 부정 연산자 금지. 포인터는 `nullptr` 와 견준다. `uint8` 깃발은 `SW_TRUE` / `SW_FALSE`.
-- **Braces**: 한 줄 `if` 본문은 중괄호 없이, `if`/`else` 사슬은 한 갈래가 쓰면 모두 쓴다. 반복문은 항상 쓴다.
-- 열거 `switch` 는 열거자를 모두 처리하면 `default:` 를 두지 않는다(`-Werror=switch` · `covered-switch-default` 강제). 문장이 둘 이상인 `case` 는 중괄호를 쓰고, 그러면 본문 있는 모든 `case` 가 쓴다.
-- `if` 초기화 구문 금지. 불분명하거나 세 부분인 조건은 지역 변수로 이름을 붙인다(`if` · `while` 의 세 부분 이상은 `cpp-style` 규칙 29 강제). 범위 검사는 `kMin <= value && value <= kMax`.
+- `cpp-style` 이 강제하는 꼴(괄호는 규칙 번호): **Booleans** `x == false` · `p == nullptr`(15), **Braces** 한 줄 `if` 본문은 없이 · 사슬은 한 갈래가 쓰면 모두 · 반복문은 늘(17 · 21), 문장 둘 이상인 `case` 는 모든 `case` 가 중괄호(22), `if` 초기식 금지(19), 범위 검사 `kMin <= v && v <= kMax`(18), 세 부분 이상 조건은 지역 변수로(29). `uint8` 깃발은 `SW_TRUE` / `SW_FALSE`.
+- 열거 `switch` 는 열거자를 모두 처리하면 `default:` 를 두지 않는다(`-Werror=switch` · `covered-switch-default` 강제). 불분명한 조건도 지역 변수로 이름을 붙인다.
 
 ### Constructors and fields
 
 - 초기값은 한 곳에. 생성자가 있으면 모든 필드를 거기서 선언 순서대로, 중괄호로, 한 줄에 하나, 앞 쉼표로 초기화한다(반복자 쌍은 소괄호). 선언 기본값이 있는 필드는 초기화된 것으로 본다.
 - 헤더 기본값은 `PROPERTY` 상수, `= default` · inline 기본 생성자, 위임 생성자, 생성자 없는 형식에만(`cpp-style` 강제). 비트 필드 깃발 · 생성자 인자로 계산한 값 · 여러 생성자 중 하나에서 선언 기본값과 다른 상수는 생성자 목록에 둔다. 값을 정하지 않는 필드는 모든 생성자(복사 · 이동 포함)에서 값을 주거나 헤더 기본값을 준다(바이트 버퍼 제외).
-- **Bit packing**: 패딩이 최소가 되게 놓고 깃발은 `uint8 _bX : 1` 로 접근 구역마다 모은다(`cpp-style` 강제). 집합체(중괄호로 만들고 생성자 없음)는 C++17 비트 필드가 기본 멤버 초기값을 못 가져 `bool _bX{ false }`, 그 밖에 깃발이 있는 형식은 생성자를 쓴다. 생성자가 있는 형식의 `bool` 은 주소를 쓰거나 atomic 일 때만 `NOLINT(sw-bool-flag): <이유>` 와 함께.
-- 선언 순서: public 필드, 생성자, `initialize`/`shutdown`, `process`, getter/setter, private 함수, private 필드(`cpp-style` 강제).
+- **Bit packing**: 패딩이 최소가 되게 놓고 깃발은 `uint8 _bX : 1` 로 접근 구역마다 모은다(규칙 2 · 6). 집합체는 `bool _bX{ false }`, 주소를 쓰거나 atomic 인 칸은 `NOLINT(sw-bool-flag): <이유>`.
+- 선언 순서: public 필드, 생성자, `initialize`/`shutdown`, `process`, getter/setter, private 함수, private 필드(규칙 1).
 
 ### Types, strings, functions
 
 - `auto` 는 반복자 · 구조적 바인딩 · 비슷하게 복잡한 형식에만. 람다는 성능 이득이 있을 때만. `const` 는 공짜인 곳 어디든.
-- **Strings**: 서식은 `%#`(`operator+` 는 컴파일 강제로 막힘). 고정 버퍼 서식의 넘침은 인자 형식이 정한다(감싸는 서식 함수를 더하지 않는다). 인자가 수 · 글자 상수뿐인 글은 `fixed_string<constant::buffer::kMaxN>::assignFormat`(글 인자는 컴파일되지 않는다). 글 인자가 든 표시 · 로그 · 보고 글은 `*Truncated`(맨 버퍼는 `formatTruncated`, 잘라 표지를 붙인다), 잘리면 뜻이 바뀌는 글(키 · 경로 · id)은 `tryAssignFormat` · `try_assign` · `formatInto` 결과를 실패로 다루거나 `StringBuilder::appendFormat` · `string`(키 · 이름을 만드는 API 는 `StringBuilder` · `string` 만 받고 돌려준다). `fixed_string` 의 기본 대입 · 생성 · 이어 붙이기는 넘치면 멈춘다(코드가 한도를 정한 글만 넣는다, 데이터 글 표시는 `assignTruncated` · `appendTruncated`). 서식 글을 `string` 으로 돌려주는 도우미 금지. 글 안의 bool 은 `StringUtil::tryParseBool`.
-- **나누기**: 몸통은 `StringUtil::takeToken` 하나다. 할당 없이 돌 때는 `forEachToken` · `forEachLine`(경로 구간은 `PathRules::forEachComponent`, 조상 폴더는 `PathRules::forEachAncestorFolder`), 목록이 필요할 때만 `split`. 한 번 나누기는 `trySplitOnce`(키=값은 `trySplitKeyValue`), 잇기는 `StringUtil::join` · `appendJoined`. 손으로 `find` · `if ( index > 0 )` 루프를 짜지 않는다.
+- **Strings**: 서식은 `%#`(`operator+` 는 컴파일 강제로 막힘). 길이를 아는 글 · 잘려도 되는 표시 글 · 잘리면 안 되는 키 글에 쓸 함수와 나누기 · 잇기는 [CommonStructures](CommonStructures.md) "글" 절이 정본이다. 서식 글을 `string` 으로 돌려주는 도우미 금지. 글 안의 bool 은 `StringUtil::tryParseBool`.
 - **상속은 하나만**(`cpp-style` 강제). 인터페이스는 구현을 멤버로 들고 등록해 내놓는다(`SubsystemCollection::exposeMember`, `SW_MODULE_PART`). 능력은 참조를 든 별도 객체로, 빌드별 선택은 CMake 파일 선택으로.
 - 클래스는 제 상태 · 규칙이 있는 묶음으로만 나눈다. 크기만으로 파일을 나누지 않는다.
 - 벡터를 반복 중 `erase` 하지 않는다(표시 후 `VectorUtil::removeIf` · `removeAtSwap`). 중복 제거는 집합이나 `VectorUtil::sortUnique`, `push_back` 앞의 `contains` 금지.
@@ -73,7 +70,9 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - **조절 값은 데이터다**: `PROPERTY` 의 선언 자리 기본 멤버 초기값(`float32 _speed{ 3.5f };`)이나 키트의 설정 · 카탈로그에 둔다. 성능 문턱은 쓰는 곳 옆의 이름 있는 상수(리빌드 없이 바꿔야 하면 `gv_*`). 에셋 경로는 데이터, 형식 · 프로토콜 · 수학 표는 코드.
 - 필수 값이 없으면 오류로 멈춘다. 폴백(`*OrDefault`, `fallback` 인자, 버린 읽기 결과) 금지.
 - 상수는 `kPascalCase` 에 형식이 말하지 않는 단위를 붙인다. 바이트 형식(세이브 · 상태 · 쿠킹 에셋 · 캐시 · 저장소 레코드)은 주인 형식에 `static constexpr FormatDesc kFormat{ "TAGS" };`(상태 절은 `kStateFormat`)와 `kExtension` 을 하나씩. 올릴 수 있는 형식은 단계 배열을 넘기고(버전은 단계 수), 그 밖은 숫자를 올린다. `FormatDesc` 가 머리 쓰기 · 검사 · 거절을 맡는다. 손으로 짠 매직 · 버전 비교 금지.
-- 저장 형식 판(`FormatDesc` 판 · `REFLECT( Version )` · 도구 상태 파일 판)의 첫 판은 0 이다. 출시 전에는 옛 판을 읽는 이전 경로(판 분기 · 변환 단계)를 두지 않고 옛 파일은 오류로 멈춘다. 0 이 아닌 저장 형식 판은 판 올림 · 이전 경로를 테스트하는 테스트 안 상수만 둔다. 캐시 무효화 키(`kBakeVersion` · `kImporterVersion` · 스탬프 머리 글 숫자)는 저장 형식이 아니라 0 에서 시작해 출력이 바뀔 때 올린다.
+- 판의 첫 값은 0 이다. 배포 전에는 옛 판을 읽는 이전 경로(판 분기 · 올리기 단계 · `SW_TYPE_VERSION_PATCH` · `SW_ASSET_FORMAT_UPGRADE`)를 두지 않고 옛 파일은 오류로 멈춘다. 판은 정하는 방식으로 가른다.
+  - 단계 수가 판인 형식(`FormatDesc` 단계 배열, 세이브의 `REFLECT( Version )`)은 단계가 없으니 배포 전 0 이다. 0 이 아닌 값은 판 올림 · 이전 경로를 테스트하는 테스트 안 상수만(사용자 결정 2026-12-03).
+  - 숫자로 올리는 판은 바이트나 읽는 뜻이 바뀌면 올리고 저장소 데이터를 같은 커밋에서 다시 쓴다: 쿠킹본 · 캐시 · 도구 상태의 `FormatDesc{ "XXXX", n }`, 값 인코딩 `kCurrentBinaryWireVersion`, 저작 XML `AssetTypeDef::_formatVersion`, `kBakeVersion` · `kImporterVersion` · `SW_GBUFFER_LAYOUT_VERSION` · 스탬프 머리 글 숫자. 옛 바이트를 거절하고 쿠킹 지문(`CookReflectionDigest` 가 와이어 · XML · 쿠킹본 판을 접는다)을 바꾸는 무효화 키다. 언리얼도 DDC 키 판은 개발 중에 올린다.
 - 뻔한 `0` · `1` · `-1` · `2`, 테스트 기대값, 표의 행, 로그 · 단언 글, 리플렉션 메타데이터, 모든 비트 마스크는 리터럴로 둔다.
 - **래칫**(`Config/Rules/Lint/MagicLiteralsBaseline.json`): 늘면 이름을 붙이거나 데이터로 옮긴다. 줄면 `py -3 -m Scripts lint magic-literals --ratchet`. 올리려면 `--accept <file…>` 만. 오탐은 `--self-check` 사례를 더한다.
 - 프로세스 종료 코드는 `Config/Engine/ProcessExitCodes.json` 한 곳 + 생성기.
@@ -91,7 +90,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 이유가 데이터를 싣는다 | `sw::expected<T, DomainError>` |
 
 - 분기는 `kind()` 로 하고 글로 하지 않는다. `message()` 는 고정된 영어 리터럴. 보고하는 자리에서 `SW_LOG_ERROR_ID` 로 남기고 맥락은 `prependDetail`.
-- 오류 글은 `%#` 에 `Error` 를 그대로 넘기고, 글이 필요하면 `toString( error )`, 감싸기는 `Error( kind, "문장", 안쪽 )` 이다. `message()` · `detail()` 를 펼쳐 넘기지 않는다(`code-patterns` `_errorText` 강제, [CommonStructures](CommonStructures.md)).
+- 오류를 글로 쓰기 · 감싸기는 [CommonStructures](CommonStructures.md) "글" 절의 `Error` 줄을 따른다(`code-patterns` `_errorText` 강제).
 - 이유를 출력 인자(`string& outError`)로 받지 않는다. 문제가 여럿인 검사는 호출자의 목록을 채우거나 보고서를 돌려준다. 성공 땐 글이고 실패 땐 이유인 응답도 `expected<string, E>`(`DevConsoleReply` · `DebugChannelReply`). 시나리오가 성공 여부로 판정하는 개발 명령은 성공을 `DevCommandReply::ok` 로만 만든다(`DevCommandResult`). 실패 경로에서도 쓰는 `string&` 출력을 가진 bool · 열거 결과와 `outReply` 를 받는 포인터 찾기는 이름과 무관하게 금지(`code-patterns` out-text-on-failure). 성공 때만 쓰는 값 출력(`readTextFile( …, string& outText )`)은 둔다.
 - "없음" 센티널 금지. 조회는 `sw::optional<uint32>`, 닫힌 슬롯 집합은 none 열거자가 있는 scoped enum. 저장 · 전송 형식만 `-1` 을 이름 붙여 `value_or`. 센티널에 이름을 붙여도 저장 · 복제 바이트는 바뀌지 않는다.
 - `std::optional` 금지. 필수 값에 `value_or` 폴백 금지([Constants](#constants)).
@@ -116,7 +115,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ## Includes and layers
 
-- 헤더는 전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`, `AbsolutePath` · `Duration` 은 `Core/CoreFwd.h`, `AssetID` 는 `Engine/Base/EngineFwd.h` — 이 셋을 손으로 `class X;` 로 적지 않는다)을 우선하고 ThirdParty 헤더를 include 하지 않는다. 예외: 그 폴더만 include 하는 백엔드 폴더(`Physics/Jolt`, `Graphics/RHI/<백엔드>`)의 헤더(언리얼 `Private/` 와 같다). include 한 헤더의 클래스를 포인터 · 참조 · 함수 선언의 인자 · 반환으로만 쓰면 `class X;` 로 바꾸고 include 는 `.cpp` 로 옮긴다(`cpp-style` 규칙 28 강제, 예외는 `CppStyle.json` 의 `_forwardDeclaration`). 다이어트한 헤더에는 fan-in 상한이 있고(`header-include-limits` 강제) 다이어트 커밋이 상한을 함께 둔다.
+- 헤더는 전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`, 공용 값 형식은 [CommonStructures](CommonStructures.md) "기본" 절의 Fwd 헤더)을 우선하고 ThirdParty 헤더를 include 하지 않는다. 예외: 그 폴더만 include 하는 백엔드 폴더(`Physics/Jolt`, `Graphics/RHI/<백엔드>`)의 헤더(언리얼 `Private/` 와 같다). include 한 헤더의 클래스를 포인터 · 참조 · 함수 선언의 인자 · 반환으로만 쓰면 `class X;` 로 바꾸고 include 는 `.cpp` 로 옮긴다(`cpp-style` 규칙 28 강제, 예외는 `CppStyle.json` 의 `_forwardDeclaration`). 다이어트한 헤더에는 fan-in 상한이 있고(`header-include-limits` 강제) 다이어트 커밋이 상한을 함께 둔다.
 - `.cpp` include 순서는 clang-format 이 강제한다. include 는 뿌리부터의 전체 경로이거나 같은 폴더의 이름만.
 - `StdHeaders.h` · `PlatformOSHeaders.h` 를 우선한다. 무겁고 드물게 쓰는 표준 헤더는 쓰는 곳에서 include. 플랫폼 include 는 나머지 뒤의 `#if SW_PLATFORM_…` 사슬 **하나**에 둔다.
 - **Layers**: 낮은 층은 위 층을 include 하지 않는다(`#error` 가드 · `layers` 강제). 표가 아니라 의존을 고치고, 위로 닿아야 하면 인터페이스나 함수 포인터로. `Log` 아래는 `SW_LOW_LEVEL_*` 로 보고한다.
@@ -149,6 +148,28 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 비싼 진단은 Shipping 이 아닌 모든 빌드에 컴파일하고 시작 때 고른다(`-rhi-validation` · `-rhi-dred` · `-deadlock-detection`). 싼 검사는 `SW_DO_CHECKS`, Debug 전용은 `build::kDebug` + `if constexpr`.
 - **테스트 · 개발 훅은 Release 에서 끝난다**(`shipping-check` 강제): 프레임별 수치는 `SW_PROFILE_SCOPE` · `SW_PROFILE_COUNT`, 테스트 전용 개수는 `DevCounter`. 측정 · 감시 · 테스트 접근자를 공개 API 로 두지 않는다. 개발 대체물은 `DevOnlineExtension.h` 로 등록하고 개발 설정은 `Config/Dev`.
 - 리플렉션 에디터 메타데이터는 개발 전용 `.gen.meta.cpp` 에 둔다(`.cpp` 입력의 `.cpp.gen.inl` 은 `SW_SHIPPING` 에서 이를 뺀다). 레이아웃은 모든 구성에서 같다.
+
+## DLL 내보내기 매크로
+
+| 매크로 | 내보내는 것 | 값을 정하는 곳 |
+| --- | --- | --- |
+| `SW_API` | `Engine.dll` | `Core/Base/Macros.h` 가 `SW_EXPORTS` · `SW_IMPORTS` 로 고른다 |
+| `SW_MODULE_API` | 동적으로 읽는 모든 모듈의 C-ABI 진입점 | `Core/Base/Macros.h` 가 `SW_MODULE_EXPORTS` 로 고른다 |
+| `SW_GAME_API` | `GameFramework.dll`(Base, 게임 서비스 연결 함수 `linkGameSubsystems` 포함) | CMake `sw_configure_dll_exports` GAME |
+| `SW_KIT_API` | 키트 DLL 클래스(`Game/Framework/Kits`) | CMake `sw_configure_kit_module_compile` |
+| `SW_KIT_SERVER_API` / `SW_KIT_CLIENT_API` | `Game_Server_<X>` / `Game_Client_<X>` | 같음 |
+| `SW_ONLINE_CORE_SERVER_API` | `Game_Server_OnlineCore`(다른 서버 키트가 링크) | 같음 |
+| `SW_EDITOR_API` | `EditorModule.dll` | CMake `sw_configure_dll_exports` EDITOR |
+| `SW_MODULEMANAGER_API` | `ModuleManager.dll`(배포는 정적) | CMake `sw_configure_dll_exports` MODULEMANAGER |
+| `SW_DEV_TOOLS_API` | `DevTools.dll`(Shipping 에는 짓지 않는다) | CMake `sw_configure_dll_exports` DEV_TOOLS |
+| `SW_DEV_ENGINE_API` | `EngineDev.dll`(Shipping 에는 짓지 않는다) | CMake `sw_configure_dll_exports` DEV_ENGINE |
+| `SW_DEV_GAME_API` | `GameFrameworkDev.dll`(Shipping 에는 짓지 않는다) | CMake `sw_configure_dll_exports` DEV_GAME |
+
+- 라이브러리 매크로의 값은 CMake 만 준다(언리얼 UBT `<MODULE>_API`). 매크로만 담는 헤더는 두지 않는다. 링크하지 않은 타깃은 매크로가 없어 그것을 쓴 선언에서 컴파일이 멈추고, 런타임 타깃(엔진 · GameFramework · 키트)은 TargetLayers 가드가 `Dev/` include 부터 막는다. 매크로를 쓰는 헤더는 원시 값이 든 `Core/Base/Macros.h` 를 include 한다. 소스를 직접 컴파일해 기본값을 받는 타깃은 두지 않는다. 그 라이브러리를 링크하거나 그 DLL 의 OBJECT 부분(`sw_configure_dll_exports( … OBJECT … )`)으로 짓는다.
+- 배포 호스트가 개발 DLL 함수를 부르는 자리(`makeHostDevLayer`)는 `if constexpr ( build::kShipping == false )` 갈래에서만 부른다. 그 DLL 을 링크하지 않는 타깃은 내보내기 속성 없는 선언을 보고(`#if defined( SW_DEV_TOOLS_API )` … `#else`), 버려지는 갈래의 사용이라 정의가 없어도 링크된다.
+- 키트 헤더에서 `SW_GAME_API` 를 쓰지 않는다. 키트 TU 의 `SW_GAME_API` 는 가져오기라 클래스가 import 로 잡힌다.
+- 같은 종류의 다른 키트가 include 하는 키트 헤더는 제 매크로가 필요하다: 공유 매크로는 include 하는 키트의 TU 에서도 dllexport 로 풀린다.
+- 키트 TU 는 내보내기 매크로를 손으로 정의하지 않는다(키트마다 자기 몫 하나를 매니페스트 `_listTarget` 으로 CMake 가 고른다). 순수 인터페이스(순수 가상 · `= default` 만)에는 내보내기 매크로를 붙이지 않는다(`cpp-style` 규칙 30 강제).
 
 ## Existing facilities
 
@@ -237,5 +258,5 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 2. **한 사실을 두 곳이 안다**: 주인 하나, 다른 쪽은 읽는다.
 3. **실패 · 잘림을 값으로 돌려주지 않는다**: `sw::expected` / `[[nodiscard]]`.
 4. **빼먹어도 컴파일되는 플랫폼 훅**: 순수 가상.
-5. **버전 올리기가 없는 세이브 · 설정**: `REFLECT( Version = N )` + `SW_TYPE_VERSION_PATCH`, `FormatDesc` 단계, `SW_ASSET_FORMAT_UPGRADE`(배포부터. 배포 전에는 모든 판이 0 이고 `serialization-compat-check` 은 보고만 한다). 런타임 상태는 `StateIO::reflected` 를 거치는 `PROPERTY( RuntimeState )`.
+5. **버전 올리기가 없는 세이브 · 설정**: `REFLECT( Version = N )` + `SW_TYPE_VERSION_PATCH`, `FormatDesc` 단계, `SW_ASSET_FORMAT_UPGRADE`(배포부터. 배포 전 판은 [Constants](#constants), `serialization-compat-check` 은 보고만 한다). 런타임 상태는 `StateIO::reflected` 를 거치는 `PROPERTY( RuntimeState )`.
 6. **호출 순서 규칙으로 다루는 상태 변화**: 상태를 다음 단계가 읽는 값에 담는다.

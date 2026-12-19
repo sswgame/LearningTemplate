@@ -1,6 +1,6 @@
 ---
 name: security-and-hardening
-description: Hardens code against vulnerabilities. Use when auditing an input handler for vulnerabilities, when handling user input, authentication, data storage, or external integrations, or when checking a login flow is safe against the OWASP Top Ten. Use when building any feature that accepts untrusted data, manages user sessions or session cookies, or interacts with third-party services. Use when auditing dependencies for known vulnerabilities, triaging package-manager audit findings, or assessing supply-chain risk in a new package. Use when personal data or privacy compliance (GDPR, CCPA) is involved.
+description: 바깥 입력 · 인증 · 권한 · 비밀 값 · 영수증 · 속도 제한 · 개인정보를 다루는 코드의 위협 모델과 강화. 온라인 키트 · 서버 · 네트워크 파서 · HTTP · 로그인 · 영수증 · 서버 설정을 고칠 때(훅이 요구), 세이브 · 에셋 · 리플레이 같은 바깥 파일을 읽을 때, 의존을 더하거나 올릴 때 쓴다.
 ---
 
 # 보안과 강화
@@ -41,9 +41,9 @@ description: Hardens code against vulnerabilities. Use when auditing an input ha
 
 CLAUDE.md 원칙 3 의 네 가지다: 법 · 라이선스(새 범주의 개인정보 · 결제 데이터를 모으는 것 포함), 외부 공개, 비용이 드는 연동(계정 · 키 포함), 되돌리기 어려운 삭제.
 
-아래 셋도 고치기 전에 묻는다(CLAUDE.md 원칙 3 의 예외). 하위 작업자는 고치지 않고 보고에 올린다.
+아래도 고치기 전에 묻는다(CLAUDE.md 원칙 3, 사용자 결정 2026-12-15). 하위 작업자는 고치지 않고 보고에 올린다. 인증 · 검증을 강화하는 변경은 묻지 않고 한다.
 
-- 새 인증 흐름이나 인증 논리 변경
+- 인증을 약화하거나 우회 · 예외를 여는 변경
 - 속도 제한 완화
 - 높은 권한 · 역할 부여
 

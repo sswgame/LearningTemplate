@@ -53,7 +53,7 @@ REFLECTION_META = re.compile(r"\b(?:PROPERTY|REFLECT|FUNCTION|ENUM|EVENT)\s*\(")
 ENUMERATOR_VALUE = re.compile(r"^\s*[A-Z]\w*\s*=\s*(?:\d[\d']*|0[xX][0-9A-Fa-f']+)[uUlL]*\s*,?\s*$")
 TABLE_ROW = re.compile(r"^\s*\{.*\}\s*,?\s*$")
 # 칸의 기본값: 선언(`float32 _speed{ 3.5f };`)과 생성자 초기화 목록(`, _speed{ 3.5f }`). 튜닝 값의 정본 자리다(PROPERTY · 설정 · 카탈로그 칸 —
-# CppStyle.md Constants "Tuning values are data") — 칸 이름이 뜻을 말한다. 단 `-1` 은 '없음' 표지라 여기서도 센다.
+# CppStyle.md Constants "조절 값은 데이터다") — 칸 이름이 뜻을 말한다. 단 `-1` 은 '없음' 표지라 여기서도 센다.
 FIELD_DEFAULT = re.compile(r"^\s*(?!return\b)(?:[\w:<>,\*&]+\s+)+_\w+\s*(?:\{[^;{}]*\}|=\s*[^;=]+)\s*;|^\s*[:,]\s*_\w+\s*[{(][^;]*[})]\s*,?\s*$")
 # 래칫이 세는 장소. 이름 붙은 정의 · 표 줄 · 형식 번호 · 칸 기본값은 이미 이름이나 표가 뜻을 말한다.
 COUNTED_PLACE = "code"

@@ -44,7 +44,7 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 15. `!` 부정 금지(`docs/agents/CppStyle.md` Booleans): `!x` 대신 `x == false`, 포인터는 `p == nullptr`. readability-implicit-bool-conversion 은 `uint8 _bX : 1`
    깃발과 부딪혀 껐다. `(void)!call()`(glibc warn_unused_result 를 끄는 관용구)만 뺀다. 포인터를 bool 로 쓰는 `if ( p )` 는 형식 정보가 있어야 가릴 수 있어
    이 린트가 잡지 못한다(저장소 린트에 libclang AST 길이 없다).
-16. 시간 길이는 `Duration`(`docs/agents/CppStyle.md` Constants 시간 형식 경계): 이름이 …Seconds · …Delay · …Timeout · …Duration · …Interval · …Cooldown 인
+16. 시간 길이는 `Duration`(`docs/agents/CppStyle.md` Constants 의 시각 · `Duration` 줄): 이름이 …Seconds · …Delay · …Timeout · …Duration · …Interval · …Cooldown 인
    실수(float32 · float · float64 · double) 멤버 칸(PROPERTY 이든 아니든) · constexpr 상수 · 함수 인자 · 반환형. 매 프레임 deltaTime 과 그 누적 · 남은 시간 · 시간 위치는
    실수가 맞아 이름 낱말 표 `_durationFloatNames`(정규식) 로 뺀다. 줄 머리의 `_` 없는 선언은 지역 변수라 보지 않는다.
 17. 반복문은 늘 중괄호(`docs/agents/CppStyle.md` Braces): `for` · `while` 몸통이 `{` 로 열리지 않으면 짚는다. clang-format InsertBraces 는 `if` 까지 감싸
@@ -53,7 +53,7 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    왼쪽 값 앞이 연산자(`a + v >= lo`)면 묶음이 달라 보지 않는다.
 19. `if` 초기식 금지(`docs/agents/CppStyle.md` Layout and branches): `if ( init; cond )` 의 머리 괄호 깊이 0 에 `;` 가 있으면 짚는다. 초기식은 앞 줄 지역 변수로 두고,
    `else if` 는 else 를 중괄호로 감싼다. 합법 C++17 이라 컴파일러가 막지 않는다.
-20. PROPERTY 칸의 상수 기본값은 선언 자리(`docs/agents/CppStyle.md` Constants "Tuning values are data"): 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 짚는다.
+20. PROPERTY 칸의 상수 기본값은 선언 자리(`docs/agents/CppStyle.md` Constants "조절 값은 데이터다"): 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 짚는다.
    생성자는 비트필드와 인자로 계산한 값만 넣는다. 선언 기본값이 있는 칸은 초기화된 것으로 보고, 그와 다른 상수는 생성자마다 다른 값으로 둔다.
    `.cpp` 는 같은 이름 헤더의 클래스까지 본다(헤더는 `evaluate` 가 `index_cache` 색인으로 읽는다). 어느 칸이 PROPERTY 인지는 리플렉션 매크로라 C++ 형식으로 못 막는다.
 21. if/else 중괄호(`docs/agents/CppStyle.md` Braces): 몸통이 한 줄 문장 하나면 중괄호 없이 쓰고, 사슬의 한 갈래라도 중괄호가 있어야 하면(문장 여럿 · 여러 줄 · 주석 ·
@@ -64,13 +64,13 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    (`std::sin` · `::atan2` · `sinf` 류) · `std::abort` · `std::` 잠금.
    std 헤더 include 를 막을 수 없어 형식으로 못 막는다. 시설 자신의 구현 파일(잠금 원시 · 시계 · 환경 읽기 · 치명 보고 · 일부러 죽는 개발 기능)은
    `Config/Rules/Lint/CppStyle.json` 의 `_facilityOwner`(경로 → 까닭)에 둔다.
-24. Existing facilities 의 Never 목록(`docs/agents/CppStyle.md`): `printf` · `assert` · `rand` · `system` 과 프로세스 띄우기(`popen` · `CreateProcess` · `fork` · `exec*`) ·
+24. Existing facilities 표의 "쓰지 않는 것" 열(`docs/agents/CppStyle.md`): `printf` · `assert` · `rand` · `system` 과 프로세스 띄우기(`popen` · `CreateProcess` · `fork` · `exec*`) ·
    `dlopen` 류(`dlsym` · `dlclose` · `LoadLibrary` · `FreeLibrary` · `GetProcAddress`) · `sscanf` · `std::async` · `malloc` 류(정렬 할당 포함) · raw `new`.
    규칙 23 과 같은 정규식 · 같은 `_facilityOwner` 를 쓴다(로거 · 공유 라이브러리 · CRT 메모리 백엔드가 시설 자신이다). 주석 · 문자열 · 멤버 호출(`x.rand()`)은 보지 않는다.
-25. `std::` 컨테이너 금지(`docs/agents/CppStyle.md` Existing facilities "Never `std::` containers"): `Core/Container/` 의 sw 형식을 쓴다. std 구성(`SW_ENABLE_STL_CONTAINER`)에서
+25. `std::` 컨테이너 금지(`docs/agents/CppStyle.md` Existing facilities 의 컨테이너 줄): `Core/Container/` 의 sw 형식을 쓴다. std 구성(`SW_ENABLE_STL_CONTAINER`)에서
    sw 이름이 std 형식 별칭이라 std 이름을 직접 써도 컴파일러가 막지 않는다. 여러 스레드가 동시에 만지는 고정 버퍼는 레이스 탐지기를 피해 C 배열로 둔다.
    sw 컨테이너 헤더 자신과 STL · 서드파티 상호 운용 자리는 `_facilityOwner` 에 둔다.
-26. `std::optional` 과 손으로 쓴 split 반복(`docs/agents/CppStyle.md` Errors "No `std::optional`", Existing facilities "never hand split loops"): `sw::optional`,
+26. `std::optional` 과 손으로 쓴 split 반복(`docs/agents/CppStyle.md` Errors 의 `std::optional` 금지, CommonStructures.md "글" 의 나누기 줄): `sw::optional`,
    `StringUtil::split` · `forEachToken` · `forEachLine` 을 쓴다. split 판정은 좁은 꼴 하나다 — 반복문 안에서 글자 구분자를 find 로 찾고
    `substr( start, end - start )` 로 자른 뒤 `start = end + 1` 로 넘어간다. 시작 변수가 몸통 안에서 새로 서는 한 번짜리 토큰 읽기는 뺀다.
 27. 머리 주석의 `@file` 은 실제 파일 이름이다(끝이 맞는 경로도 받는다). 파일을 옮기거나 나눌 때 머리를 그대로 두어 194 곳이 옛 이름을 적고 있었다.
@@ -81,7 +81,7 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
    완전한 형식이 필요한데 판정이 못 보는 자리는 `Config/Rules/Lint/CppStyle.json` 의 `_forwardDeclaration` 에 `헤더|include` → 까닭으로 적는다.
 29. 세 부분 이상인 조건(`docs/agents/CppStyle.md` "C++ style"): `if` · `while` 조건에 `&&` · `||` 가 둘 이상이면 짚는다. 부분에 지역 변수로 이름을 붙여 둘 이하로 줄인다.
    람다 몸통(`{ … }`) 안의 연산자는 그 조건의 부분이 아니라 세지 않는다. 문서에만 있어 08b3585ef6 이 네 부분짜리 조건을 넣고도 통과했다. 예외는 없다.
-30. 순수 인터페이스에 내보내기 매크로를 붙이지 않는다(AGENTS.md "DLL 내보내기 매크로"): 함수가 모두 순수 가상 · `= default` · `= delete` 이고 순수 가상이 있는 클래스에
+30. 순수 인터페이스에 내보내기 매크로를 붙이지 않는다(CppStyle.md "DLL 내보내기 매크로"): 함수가 모두 순수 가상 · `= default` · `= delete` 이고 순수 가상이 있는 클래스에
    `SW_…API` 가 붙으면 짚는다. 가져오는 쪽은 inline 소멸자 · vtable 을 가져오기 심볼로 찾는데, 내보내는 DLL 의 어느 TU 도 그 헤더를 include 하지 않으면 심볼이 없다.
    합법 C++ 이고 Release 는 인라인으로 가려 Debug 링크에서야 진다(6dc328a348 — IServerService · IAutomationStepContext). 클래스 안 본문 · 본문 없는 선언 · static 멤버 ·
    선언을 모르는 매크로 줄(`REFLECT_BODY()` · `SW_SUBSYSTEM_SLOT`)이 있으면 매크로가 필요할 수 있어 보지 않는다. 예외는 없다.
@@ -295,7 +295,7 @@ def find_ctor_constants(code: str, class_names: Iterable[str]) -> list[CtorConst
 
 def find_property_ctor_problems(list_constant: Iterable[CtorConstant], classes: Mapping[str, Mapping[str, str | None]]) -> list[tuple[int, str]]:
     """
-    PROPERTY 칸의 상수 기본값은 선언 자리에 둔다(CppStyle.md Constants "Tuning values are data"). 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 짚는다.
+    PROPERTY 칸의 상수 기본값은 선언 자리에 둔다(CppStyle.md Constants "조절 값은 데이터다"). 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 짚는다.
     선언 기본값이 없는 칸과 선언 기본값을 되풀이하는 칸만 본다. 선언 기본값과 다른 상수는 생성자가 여럿일 때 그 생성자만의 값이다.
     @p classes 는 클래스 이름 → `find_property_defaults` 결과.
     """
@@ -602,7 +602,7 @@ def find_duration_float_problems(code: str, relative: str, allowed_names: re.Pat
         if kind is None or allowed_names.search(match.group("name")):
             continue
         list_finding.append((get_line_of(code, match.start("name")), f"`{match.group('name')}` 는 시간 길이다. 실수 {kind} 대신 `Duration` 으로 둔다"
-                                                                     f"(deltaTime 누적과 견줄 때만 `toSecondsFloat32()`, CppStyle.md 시간 형식 경계)", "", ""))
+                                                                     f"(deltaTime 누적과 견줄 때만 `toSecondsFloat32()`, CppStyle.md Constants)", "", ""))
     return list_finding
 
 
@@ -1107,7 +1107,7 @@ def find_pure_interface_export_problems(info: ClassInfo) -> list[tuple[int, str]
     if info.export_macro == "" or not is_pure_interface(info):
         return []
     return [(info.line, f"`{info.name}` 은 순수 인터페이스다(순수 가상 · `= default` · `= delete` 만) — `{info.export_macro}` 를 뗀다. 내보내면 그 헤더를 include 하지 않는 "
-                        f"DLL 에서 inline 소멸자 · vtable 의 가져오기 심볼이 비어 Debug 링크가 진다(AGENTS.md DLL 내보내기 매크로)")]
+                        f"DLL 에서 inline 소멸자 · vtable 의 가져오기 심볼이 비어 Debug 링크가 진다(CppStyle.md DLL 내보내기 매크로)")]
 
 
 FIELD_MUTATION = (r"\s*(?:\.|->)\s*(?:{fields})\b\s*(?:\[[^\]]*\]\s*)*(?:[-+*/%|&^]?=(?!=)|\+\+|--|"

@@ -1,6 +1,6 @@
 # 할 일
 
-할 일 · 계획만 둔다. 한 줄은 "무엇을 한다" 하나다. 끝난 줄은 지우고(기록은 git), 까닭 · 배경 · 끝난 일 설명은 커밋 본문에 쓴다. 규칙 · 결정은 `docs/agents/`, 절차는 스킬(`preflight` · `linux-verify` · `scenario-debug`)에 둔다.
+할 일 · 계획만 둔다. 한 줄은 "무엇을 한다" 하나다. 끝난 줄은 지우고(기록은 git), 까닭 · 배경 · 끝난 일 설명은 커밋 본문에 쓴다. 규칙 · 결정은 `docs/agents/`, 절차는 스킬(`ponytail` 결함 고치기 · `preflight` · `linux-verify` · `scenario-debug`)에 둔다.
 
 ## 00. 진행 중인 물결(2026-12-06)
 
@@ -13,17 +13,8 @@
 - 전수 감사(구조 · 성능 · 결함, 청크 목록은 감사 작업 폴더 `audit/index.txt` 104 개, 청크마다 파일을 모두 읽고 "읽은 파일 N / 전체 M" 을 보고):
   - Core 청크 006–013 은 끝났고 고침 셋(컨테이너 · 문자열 · 직렬화 · 수학 / 동시성 · 메모리 · 파일 / 로그 · 크래시 · 이벤트 · run_process)이 도는 중이다.
   - 아직 안 읽은 청크: Scripts 001–005 · 104, Dev 014–019, Editor 020–033, Engine 034–069, Foundation 070–074, Game 075–101, Host · Programs 102–103. 8 개씩 물결로 돌리고 찾은 것은 파일별로 묶어 고침 갈래에 맡긴다.
-  - 영역 감사에서 나온 갈래 미배정 몫: 오디오 방출기 포인터 해시 결정성(`SceneAudioSubsystem.cpp`), `FramePassContext` 복사, `ConstantBufferSlotAllocator::release` 이중 해제, `LocalizedTextArena::store` 대소문자 무시 해시 증가, `removeSingleSwap` O(N²), `rebuildAssetIndex` 편집 유실, `MatchMaker` O(T²) · `_averageRating` int32 넘침, `processBackfills` 매번 정렬, `ControlSystem::runMain` 기록 중 매 틱 장면 해시, `ReplicationServer::popIntent` 힙 할당, 농장 마을 NPC 찾기 프레임마다, 뷰 컴포넌트의 `destroyViews` 무시, 채팅 전달 복사(`ChatLogic.cpp`) · 신고 중복, 영어 `_status` 문구 31 곳(FolderLayout 위반), `PrefabEditorViewModel` · `BoneHierarchyViewModel` 프레임마다 재구성, preflight 에 cpp-syntax-check 관문, `hot_reload_debug_check` 복원.
+  - 영역 감사에서 나온 갈래 미배정 몫: 오디오 방출기 포인터 해시 결정성(`SceneAudioSubsystem.cpp`), `FramePassContext` 복사, `ConstantBufferSlotAllocator::release` 이중 해제, `LocalizedTextArena::store` 대소문자 무시 해시 증가, `removeSingleSwap` O(N²), `rebuildAssetIndex` 편집 유실, `MatchMaker` O(T²) · `_averageRating` int32 넘침, `processBackfills` 매번 정렬, `ControlSystem::runMain` 기록 중 매 틱 장면 해시, `ReplicationServer::popIntent` 힙 할당, 농장 마을 NPC 찾기 프레임마다, 뷰 컴포넌트의 `destroyViews` 무시, 채팅 전달 복사(`ChatLogic.cpp`) · 신고 중복, 영어 `_status` 문구 31 곳(FolderLayout 위반), `PrefabEditorViewModel` · `BoneHierarchyViewModel` 프레임마다 재구성.
 - Content 배치 재설계 남은 것(게임마다 팩 `Content/game/<게임>/`, 허브 `game/hub` 가 게임 프리셋 팩 루트): ④ 옮긴 원본 149 개와 허브 정리가 옮긴 원본(testhead · avatarsample_d · vrm 텍스처 · valley 높이 · Space Kit 16)의 산출물은 1 절의 전체 다시 임포트가 만든다.
-
-## 0. 구조 개편(사용자 요청 2026-12-04)
-
-목표: 최상위 `Core` · `Foundation` · `Engine` · `Game` · `Editor` · `Dev` · `Host` · `Programs` 가 두 축을 지킨다. 높이(Core → Foundation → Engine → Game → Host)와 종류(Runtime → Dev → Editor) 두 축이고, 한 칸은 높이 · 종류가 같거나 낮은 칸만 include 한다. 배포에는 Runtime 만 든다. Dev 기능은 배포에 들지 않는 DLL 로 두고 데코레이터 · 관찰자로 붙으며 핫 리로드된다(Web 은 정적 링크). 반사는 Foundation 위 모든 층이 쓴다. 단계마다 그 단계가 옮기는 파일의 이름(함수 · 변수 · 형식 · 매크로 · 설정 키)도 고친다.
-
-다. 최상위 이동(폴더별 병렬)
-
-라. 정적 등록 · 서브시스템 단일화
-- 서브시스템 일곱 종류, `ObserverSlot` · `DelegateSlot` · `RegistrationSlot` · `SubscriptionList` 는 합치지 않는다(수명 · 층 방향 · 상수 초기화 · 주인 하나라는 계약이 다르다).
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
@@ -49,8 +40,6 @@
 - 개발 기능 DLL 리로드: `App -scenario=engine/automation/devfeaturereload.scenario.xml -unattended` 가 지나는지(`DevFeature_RHIValidation` 을 다시 올린 뒤 `RHI.BindlessValidatorLayers` 1) 보고, 웹 · Android 개발(정적 링크)에서 같은 기능이 엔진이 선 뒤에 붙는지(`DevFeature.Attached` 1, 오류 `DevToolsHostSubsystem.DevFeatureRegistryMissing` 없음) 본다.
 - RHI 검증 겹 비용: Release 에서 `App -scenario=game/testbed/automation/load/characters.scenario.xml -unattended -rhi-validation=0 -gv_stressTestCharacters=200 -gv_stressTestCharacterColumns=20` 의 `<Load>` 창 프레임 시간을 네 판으로 견준다. (1) 이 묶음 앞 커밋, (2) 이 묶음(검증 겹이 붙고 수준 Off), (3) (2) 에 `-gv_validateBindlessIndex=DeadIndex`, (4) `Source/Dev/Features/RHIValidation/DevFeature_RHIValidation.module.json` 의 `_bEnabledByDefault` 를 false 로 두고 다시 configure 한 판(겹 없음). (2) 와 (4) 의 차이가 잡음(약 10 %)을 넘으면 `BindlessIndexCheckSite::isEnabled` 를 바인드 묶음 밖으로 올린다.
 - 캡처 창구 비용: Release 에서 `App -scenario=game/testbed/automation/load/characters.scenario.xml -unattended -rhi-validation=0 -gv_stressTestCharacters=200 -gv_stressTestCharacterColumns=20` 의 `<Load>` 창 프레임 시간을 `d2f561d38f`(캡처가 렌더러 멤버 `FrameCapture`)와 `96f96408e6`(캡처가 `IFrameCapture` 창구 뒤, 개발 도구가 건다)에서 견준다. 사진이 없는 프레임은 뷰의 Present · Canvas 패스마다 가상 호출 `isPresentActive` 가 늘 뿐이라 잡음 안이어야 한다. 넘으면 `FrameRecorder::resolvePresentTarget` 이 프레임 앞에 한 번 읽어 둔 값을 쓰게 한다.
-
-## 2. 결함 수정
 
 ## 3. 단일화
 

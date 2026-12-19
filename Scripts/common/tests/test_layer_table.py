@@ -1,5 +1,5 @@
 """
-층 격자 회귀 검사. 저장소의 격자 표 · 개발 폴더 표를 읽어 칸 판정이 설계(NEXT 0 절)와 맞는지 본다.
+층 격자 회귀 검사. 저장소의 격자 표 · 개발 폴더 표를 읽어 칸 판정이 설계(docs/agents/FolderLayout.md "0 층 격자")와 맞는지 본다.
 
 실행: py -3 -m unittest Scripts/common/tests/test_layer_table.py
 """

@@ -52,7 +52,6 @@
     "Source/Engine/Renderer/Extension/RenderExtension.cpp": {"main-type": 1},
     "Source/Engine/Renderer/Frame/PostProcess/TemporalMath.h": {"main-type": 1},
     "Source/Foundation/Network/Security/NetSecurity.h": {"main-type": 1},
-    "Source/Foundation/Reflection/ReflectBuiltinClass.h": {"main-type": 1},
     "Source/Foundation/Reflection/ReflectionIntellisense.h": {"main-type": 1},
     "Source/Foundation/Reflection/TypeFqn.h": {"main-type": 1},
     "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h": {"main-type": 1},

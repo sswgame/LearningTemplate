@@ -1,6 +1,6 @@
 ---
 name: code-review-and-quality
-description: Conducts multi-axis code review. Use before merging any change. Use when reviewing code written by yourself, another agent, or a human. Use when you need to assess code quality across multiple dimensions before it enters the main branch. Use when asked to review a diff or a pull request, even when the diff is pasted inline. 폴더 · 저장소 점검(audit)도 이 스킬로 한다.
+description: 다섯 축(정확성 · 단순함 · 구조 · 보안 · 성능)의 코드 리뷰와 폴더 · 저장소 점검(audit). 작업자 갈래를 합치기 전(git merge · cherry-pick 앞에서 훅이 요구), 내 diff · 다른 에이전트의 diff · 붙여 넣은 diff 를 볼 때, 영역의 구조 · 중복 · 기술 부채를 점검할 때 쓴다.
 ---
 
 # 코드 리뷰
