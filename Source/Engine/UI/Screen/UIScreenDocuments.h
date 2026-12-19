@@ -64,15 +64,24 @@ namespace sw
         /**
          * @brief 화면 @p screen 의 문서 변형 태그를 @p tagOverride 로 바꿉니다. 바뀌었으면 문서로 다시 짓고 true 입니다.
          * @details 에디터 UI 미리보기가 기기 견본의 `screen` · `orientation` 을 그 화면에만 건다(`UIOffscreenScreensSubsystem::setView`).
-         *          스타일 세트는 지금 테마로 다시 짓는다(다른 테마를 쓰는 화면은 부르는 쪽이 되돌린다).
          */
         bool setAssetTagOverride( UIScreen& screen, const AssetTagSet& tagOverride );
+        /** @brief 화면 @p screen 만 쓸 테마를 @p theme(빈 이름이면 지금 테마)로 바꿉니다. 바뀌었으면 그 화면의 스타일 세트를 다시 짓고 true 입니다. */
+        bool setThemeOverride( UIScreen& screen, const hashed_string& theme );
+        /**
+         * @brief 스택 밖 화면 @p screen 을 바뀜 알림(문서 · 스타일 시트 · 위젯 겉모습 · 테마)이 도는 목록에 겁니다. 화면을 지우기 전에 `removeExternalScreen` 을 부릅니다.
+         * @details 오프스크린 화면(`UIOffscreenScreensSubsystem`)이 스택 화면과 같은 다시 맞추기를 받는다. 화면이 제 테마를 들므로 알림마다 되돌릴 일이 없다.
+         */
+        void addExternalScreen( UIScreen& screen );
+        void removeExternalScreen( const UIScreen& screen );
         /** @brief `bind` 가 건 테마 서비스입니다(화면 스타일 다시 짓기 · 사용자 설정 테마 따라가기는 여기에 직접 묻는다). */
         UIThemeSubsystem& getThemes() const { return *_pThemes; }
 
     private:
         /** @brief 화면 문서의 애니메이션을 재생기에 등록합니다. 재생 중인 애니메이션과 트윈은 멈춥니다(기존 트리의 위젯 번호를 가리키기 때문입니다). */
         void applyAnimations( UIScreen& screen );
+        /** @brief 바뀜 알림이 도는 화면들입니다(스택 화면, 그다음 스택 밖 화면). */
+        vector<UIScreen*> collectScreens() const;
         /**
          * @brief 문서 @p documentPath 가 바뀌었을 때 그 문서(또는 그것을 조각으로 쓰는 문서)로 연 화면을 새로 짓습니다(문서 캐시의 다시 읽기 알림).
          * @details 화면 서술(레이어, 모달 등)은 바꾸지 않는다. 스택 순서가 흔들리지 않게 하기 위해서이며, 다음에 열 때 새 서술을 쓴다.
@@ -90,6 +99,7 @@ namespace sw
         UIScreenStack&            _screens;                        ///< 다시 읽기 알림이 도는 화면 스택(소유자의 것)
         UIDocumentCacheSubsystem* _pDocumentCache;                 ///< 문서 · 스타일 시트 캐시(`bind` 가 받는다)
         UIThemeSubsystem*         _pThemes;                        ///< 테마
+        vector<UIScreen*>         _listExternalScreen;             ///< 스택 밖 화면(`addExternalScreen`, 소유하지 않는다)
         Subscription              _documentReloadedSubscription;   ///< 문서의 다시 읽기 알림 구독
         Subscription              _styleSheetReloadedSubscription; ///< 스타일 시트의 다시 읽기 알림 구독
         Subscription              _widgetSkinChangedSubscription;  ///< 위젯 기본 겉모습이 바뀐 알림 구독

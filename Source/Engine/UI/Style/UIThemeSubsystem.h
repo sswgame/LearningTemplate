@@ -107,8 +107,8 @@ namespace sw
         UIThemeChangedEvent& onThemeChanged() { return _onThemeChanged; }
         /** @brief 테마 @p themeName(빈 이름이면 지금 테마)의 서술입니다. 둘 다 비었거나 목록에 없으면 nullptr 입니다. */
         const UIThemeDef* findTheme( const hashed_string& themeName ) const;
-        /** @brief 화면의 스타일 시트를 테마 @p themeName(빈 이름이면 지금 테마) 시트, 화면 시트 순서로 다시 적용하고 트리 전체를 다시 맞추게 합니다. */
-        void rebuildStyleResolver( UIScreen& screen, const hashed_string& themeName = hashed_string{} ) const;
+        /** @brief 화면의 스타일 시트를 화면의 테마(`UIScreen::getThemeOverride`, 빈 이름이면 지금 테마) 시트, 화면 시트 순서로 다시 적용하고 트리 전체를 다시 맞추게 합니다. */
+        void rebuildStyleResolver( UIScreen& screen ) const;
 
     private:
         /** @brief 기억한 설정 값의 테마가 목록에 있으면 그 이름, 아니면 빈 이름입니다. */

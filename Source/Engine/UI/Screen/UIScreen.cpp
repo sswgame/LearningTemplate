@@ -19,6 +19,7 @@ namespace sw
         , _desc{ desc }
         , _documentPath{}
         , _assetTagOverride{}
+        , _themeOverride{}
         , _listBinding{}
         , _listStyleSheet{}
         , _styleResolver{}

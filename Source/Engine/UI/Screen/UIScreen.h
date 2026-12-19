@@ -94,6 +94,8 @@ namespace sw
         const vector<UIBindingDef>& getBindings() const { return _listBinding; }
         /** @brief 문서 · 조각 · 스타일 시트를 찾을 변형의 태그입니다(엔진 태그에서 바꿔 끼울 축 — `UIScreenDocuments::setAssetTagOverride`). 게임 화면은 빈 집합(엔진 판)입니다. */
         const AssetTagSet& getAssetTagOverride() const { return _assetTagOverride; }
+        /** @brief 이 화면만 쓰는 테마입니다(`UIScreenDocuments::setThemeOverride`). 빈 이름이면 지금 테마를 따릅니다. */
+        const hashed_string& getThemeOverride() const { return _themeOverride; }
         /** @brief 문서(와 그 조각)가 지정한 스타일 시트 경로입니다(테마 시트 뒤에 붙습니다). */
         const vector<string>& getStyleSheets() const { return _listStyleSheet; }
         /** @brief 이 화면의 스타일 세트(테마, 문서 시트 순서)입니다. 올리기 전이면 nullptr 입니다. */
@@ -165,6 +167,7 @@ namespace sw
         UIScreenDef                  _desc;
         string                       _documentPath;     ///< 생성한 문서입니다(코드로 만들었으면 빈 문자열).
         AssetTagSet                  _assetTagOverride; ///< 문서 변형의 태그(`getAssetTagOverride`). 비면 엔진 판
+        hashed_string                _themeOverride;    ///< 이 화면만 쓰는 테마(`getThemeOverride`). 비면 지금 테마
         vector<UIBindingDef>         _listBinding;      ///< 문서에서 분리한 바인딩 식입니다.
         vector<string>               _listStyleSheet;   ///< 문서와 조각이 지정한 스타일 시트입니다.
         unique_ptr<UIStyleResolver>  _styleResolver;    ///< 테마, 문서 시트 순서의 스타일 세트입니다(UISubsystem 이 설정합니다).

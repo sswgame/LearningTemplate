@@ -158,11 +158,11 @@ namespace sw
         return theme.empty() ? nullptr : _catalog.findTheme( theme );
     }
 
-    void UIThemeSubsystem::rebuildStyleResolver( UIScreen& screen, const hashed_string& themeName ) const
+    void UIThemeSubsystem::rebuildStyleResolver( UIScreen& screen ) const
     {
         UIDocumentCacheSubsystem&                   styleSheetCache = *_pStyleSheets;
         vector<shared_ptr<const UIStyleSheetAsset>> listSheet;
-        const UIThemeDef*                           pTheme = findTheme( themeName );
+        const UIThemeDef*                           pTheme = findTheme( screen._themeOverride );
         if ( pTheme != nullptr )
             appendStyleSheets( styleSheetCache, pTheme->_listStyleSheet, screen._assetTagOverride, listSheet );
         appendStyleSheets( styleSheetCache, screen._listStyleSheet, screen._assetTagOverride, listSheet );

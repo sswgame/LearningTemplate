@@ -26,14 +26,12 @@ namespace sw
 
     class LocalizationSubsystem;
     class UISubsystem;
-    class UIThemeSubsystem;
 
     /** @struct UIOffscreenScreen @brief 화면 스택 밖의 화면 하나입니다. 렌더 텍스처 경로, 뷰포트, 그리기 목록을 가집니다(에디터 미리보기). */
     struct UIOffscreenScreen
     {
         unique_ptr<UIScreen> _screen{};
         hashed_string        _targetPath{};
-        hashed_string        _theme{}; ///< 빈 이름이면 지금 테마입니다.
         UIViewport           _viewport{};
         CanvasDrawList       _canvas{};
         CanvasDrawList       _scratch{};
@@ -52,8 +50,8 @@ namespace sw
      * @brief 오프스크린 화면 목록입니다(엔진 범위 서브시스템 `UIOffscreenScreensSubsystem`, 에디터는 `editor::findSubsystem<UIOffscreenScreensSubsystem>()`). 입력과 포커스가 없고,
      *        화면마다 자기 뷰포트로 스타일, 레이아웃, 그리기를 돌려 렌더 텍스처 대상 목록을 내놓습니다.
      * @details 화면 스택에 들지 않으므로 화면 스택의 값 멤버가 아니다(Godot `SubViewport` · 언리얼 위젯 미리보기의 렌더 타깃처럼 따로 선다).
-     *          문서 생성과 핸들 발급은 스택 화면과 같은 경로라 화면 스택에 묻고(`UIScreenDocuments::createScreen`), 스타일 세트는 테마(`UIThemeSubsystem`)가 짓는다.
-     *          문서 · 스타일 시트 다시 읽기와 테마 바뀜은 그 서비스의 알림을 직접 받아 자기 화면만 다시 맞춘다.
+     *          문서 생성과 핸들 발급은 스택 화면과 같은 경로라 화면 스택에 묻고(`UIScreenDocuments::createScreen`), 화면을 문서 묶음의 스택 밖 화면으로 건다
+     *          (`addExternalScreen`). 문서 · 스타일 시트 다시 읽기, 위젯 겉모습 · 테마 바뀜은 문서 묶음이 스택 화면과 함께 다시 맞추고, 화면이 제 테마를 든다.
      *          프레임 처리는 UI 갱신의 그리기 뒤 칸(`UISubsystem::onUpdateAfterPaint`)에서 돈다 — 화면 그리기를 막은 동안에도 미리보기는 계속 그린다.
      */
     class SW_API UIOffscreenScreensSubsystem final : public Subsystem
@@ -62,7 +60,7 @@ namespace sw
         UIOffscreenScreensSubsystem();
         ~UIOffscreenScreensSubsystem() override;
 
-        // Subsystem — 화면 스택(문서 생성 · 컨텍스트) · 테마 · 두 캐시(다시 읽기 알림)에 의존한다. 종료는 화면을 모두 지운다.
+        // Subsystem — 화면 스택(문서 생성 · 다시 맞추기 · 컨텍스트)에 의존한다. 종료는 화면을 모두 지운다.
         /** @brief 서브시스템 이름입니다. */
         static constexpr const utf8* kSubsystemName = "UIOffscreenScreensSubsystem";
         SubsystemInitResult          initializeSubsystem() override;
@@ -111,24 +109,11 @@ namespace sw
          * @details 컨텍스트는 화면 UI 의 것(@p baseLayout, @p basePaint)에서 이 화면의 뷰포트와 글자 배율만 바꿔 쓴다.
          */
         void paintScreens( const UILayoutContext& baseLayout, const UIPaintContext& basePaint );
-        /** @brief 문서 @p documentPath(또는 그것을 조각으로 쓰는 문서)로 연 화면을 새로 생성하고 자기 테마로 다시 맞춥니다(문서 캐시의 다시 읽기 알림). */
-        void onDocumentReloaded( string_view documentPath );
-        /** @brief 시트 @p sheetPath 를 쓰는 화면의 스타일 시트를 자기 테마로 다시 적용합니다(스타일 시트 캐시의 다시 읽기 알림). */
-        void onStyleSheetReloaded( string_view sheetPath );
-        /** @brief 엔진 위젯 기본 겉모습이 바뀌었을 때 문서로 연 화면을 새로 짓습니다. */
-        void onWidgetSkinChanged();
-        /** @brief 지금 테마가 바뀌었습니다 — 화면마다 자기 테마(빈 이름이면 지금 테마)로 다시 맞춥니다. */
-        void onThemeChanged();
 
     private:
         vector<UIOffscreenScreen> _listOffscreen;
-        UISubsystem*              _pUI;                            ///< 화면 스택(문서 생성 · 컨텍스트, 기동이 찾는다)
-        UIThemeSubsystem*         _pThemes;                        ///< 스타일 세트를 짓는 테마(기동이 찾는다)
-        Subscription              _updateSubscription;             ///< UI 갱신의 그리기 뒤 칸(`UISubsystem::onUpdateAfterPaint`) 구독
-        Subscription              _documentReloadedSubscription;   ///< 문서 캐시의 다시 읽기 알림 구독
-        Subscription              _styleSheetReloadedSubscription; ///< 스타일 시트 캐시의 다시 읽기 알림 구독
-        Subscription              _widgetSkinChangedSubscription;  ///< 위젯 기본 겉모습이 바뀐 알림 구독
-        Subscription              _themeChangedSubscription;       ///< 테마가 바뀐 알림 구독
+        UISubsystem*              _pUI;                ///< 화면 스택(문서 생성 · 다시 맞추기 · 컨텍스트, 기동이 찾는다)
+        Subscription              _updateSubscription; ///< UI 갱신의 그리기 뒤 칸(`UISubsystem::onUpdateAfterPaint`) 구독
 
         SW_SUBSYSTEM_SLOT( UIOffscreenScreensSubsystem, Required );
     };

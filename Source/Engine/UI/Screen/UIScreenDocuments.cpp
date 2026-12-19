@@ -31,6 +31,7 @@ namespace sw
         , _screens{ screens }
         , _pDocumentCache{ nullptr }
         , _pThemes{ nullptr }
+        , _listExternalScreen{}
         , _documentReloadedSubscription{}
         , _styleSheetReloadedSubscription{}
         , _widgetSkinChangedSubscription{}
@@ -56,6 +57,7 @@ namespace sw
         _styleSheetReloadedSubscription.reset();
         _widgetSkinChangedSubscription.reset();
         _themeChangedSubscription.reset();
+        _listExternalScreen.clear();
         _pDocumentCache = nullptr;
         _pThemes        = nullptr;
     }
@@ -156,6 +158,41 @@ namespace sw
         return screen._documentPath.empty() == false && rebuildScreen( screen );
     }
 
+    bool UIScreenDocuments::setThemeOverride( UIScreen& screen, const hashed_string& theme )
+    {
+        if ( screen._themeOverride == theme )
+            return false;
+        screen._themeOverride = theme;
+        _pThemes->rebuildStyleResolver( screen );
+        return true;
+    }
+
+    void UIScreenDocuments::addExternalScreen( UIScreen& screen )
+    {
+        (void)VectorUtil::addUnique( _listExternalScreen, &screen );
+    }
+
+    void UIScreenDocuments::removeExternalScreen( const UIScreen& screen )
+    {
+        (void)VectorUtil::removeIf( _listExternalScreen, [&screen]( const UIScreen* pScreen )
+        { return pScreen == &screen; } );
+    }
+
+    vector<UIScreen*> UIScreenDocuments::collectScreens() const
+    {
+        vector<UIScreen*> listScreen;
+        listScreen.reserve( _screens.getScreens().size() + _listExternalScreen.size() );
+        for ( const unique_ptr<UIScreen>& screen : _screens.getScreens() )
+        {
+            listScreen.push_back( screen.get() );
+        }
+        for ( UIScreen* pScreen : _listExternalScreen )
+        {
+            listScreen.push_back( pScreen );
+        }
+        return listScreen;
+    }
+
     bool UIScreenDocuments::rebuildScreen( UIScreen& screen )
     {
         UIScreenDef          desc{};
@@ -222,11 +259,11 @@ namespace sw
     void UIScreenDocuments::onDocumentReloaded( string_view documentPath )
     {
         uint32 rebuiltCount = 0;
-        for ( const unique_ptr<UIScreen>& screen : _screens.getScreens() )
+        for ( UIScreen* pScreen : collectScreens() )
         {
-            if ( screen->_documentPath.empty() || isDocumentUsing( *screen, documentPath ) == false )
+            if ( pScreen->_documentPath.empty() || isDocumentUsing( *pScreen, documentPath ) == false )
                 continue;
-            if ( rebuildScreen( *screen ) )
+            if ( rebuildScreen( *pScreen ) )
                 ++rebuiltCount;
         }
         if ( rebuiltCount > 0 )
@@ -236,34 +273,34 @@ namespace sw
     void UIScreenDocuments::onStyleSheetReloaded( string_view sheetPath )
     {
         // 스타일 세트는 테마 시트와 문서 시트를 모두 가진다. 그 경로의 시트를 가진 화면만 새 시트로 다시 적용한다.
-        for ( const unique_ptr<UIScreen>& screen : _screens.getScreens() )
+        for ( UIScreen* pScreen : collectScreens() )
         {
-            if ( screen->_styleResolver == nullptr )
+            if ( pScreen->_styleResolver == nullptr )
                 continue;
             bool bUses = false;
-            for ( const shared_ptr<const UIStyleSheetAsset>& sheet : screen->_styleResolver->getSheets() )
+            for ( const shared_ptr<const UIStyleSheetAsset>& sheet : pScreen->_styleResolver->getSheets() )
             {
                 bUses = bUses || ( sheet != nullptr && sheet->_path == sheetPath );
             }
             if ( bUses )
-                _pThemes->rebuildStyleResolver( *screen );
+                _pThemes->rebuildStyleResolver( *pScreen );
         }
     }
 
     void UIScreenDocuments::onWidgetSkinChanged()
     {
-        for ( const unique_ptr<UIScreen>& screen : _screens.getScreens() )
+        for ( UIScreen* pScreen : collectScreens() )
         {
-            if ( screen->_documentPath.empty() == false )
-                (void)rebuildScreen( *screen ); // 못 지으면 오류를 남기고 옛 트리를 쓴다
+            if ( pScreen->_documentPath.empty() == false )
+                (void)rebuildScreen( *pScreen ); // 못 지으면 오류를 남기고 옛 트리를 쓴다
         }
     }
 
     void UIScreenDocuments::onThemeChanged()
     {
-        for ( const unique_ptr<UIScreen>& screen : _screens.getScreens() )
+        for ( UIScreen* pScreen : collectScreens() )
         {
-            _pThemes->rebuildStyleResolver( *screen );
+            _pThemes->rebuildStyleResolver( *pScreen );
         }
     }
 } // namespace sw
