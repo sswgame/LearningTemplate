@@ -10,9 +10,9 @@
 #include "Core/String/StringUtil.h"
 
 #include "Foundation/Reflection/DataValidator.h"
-#include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/IPropertyNameCheck.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -168,62 +168,68 @@ namespace sw
             }
 
             /**
-             * @param bReadOnly 참이면 읽기 검사(`REFLECT( ReadValidate )`)만 돌린다 — 배포와 개발 구성이 같은 답을 내야 하는 읽기 거절 자리(`validateRead`)
-             * @param inoutPass 이 검증 한 번의 답(`hasAnyValidatorCached` · 이름 칸 출처 표)이다
+             * @struct ValidationVisitor
+             * @brief 검증 한 번의 방문자입니다(값 순회는 `ReflectPropertyVisitor`). 칸마다 이름 칸 검사, 객체 끝에 타입 검증, 검사가 없는 값 · 원소 타입은 내려가지 않는다.
              */
-            static uint32 validate( const TypeInfo& type, const void* pInstance, ValidationContext& context, const bool bReadOnly, const uint32 depth, const TypeRegistry& registry,
-                                    PassCache& inoutPass )
+            struct ValidationVisitor
             {
-                const bool bHasAny = bReadOnly ? type.hasReadValidator() : hasAnyValidatorCached( type, registry, inoutPass._mapHasAny );
-                if ( pInstance == nullptr || bHasAny == false )
+                ValidationContext&  _context;
+                const TypeRegistry& _registry;
+                PassCache&          _pass;
+                bool                _bReadOnly; ///< 참이면 읽기 검사(`REFLECT( ReadValidate )`)만 돌린다 — 배포와 개발 구성이 같은 답을 내야 하는 읽기 거절 자리(`validateRead`)
+
+                /** @brief @p type 에 돌 검사가 있는지입니다(읽기 전용이면 읽기 검사만). */
+                bool hasAnyCheck( const TypeInfo& type ) const { return _bReadOnly ? type.hasReadValidator() : hasAnyValidatorCached( type, _registry, _pass._mapHasAny ); }
+
+                ReflectVisitFlow operator()( const ReflectVisitConstField& field ) const
+                {
+                    const PropertyInfo& prop = field._property;
+                    if ( _bReadOnly == false && hasNameSourceCheck( prop ) )
+                    {
+                        _context.setScope( field._owner._fullyQualifiedName, prop._name );
+                        IPropertyNameCheck::find()->validateProperty( prop, field._pObject, _context, _pass._mapNameList ); // 판정이 배포를 빼므로 창구가 없으면 `find` 가 멈춘다
+                    }
+                    const TypeInfo* pNested = field._pValue != nullptr ? findNestedValueType( _registry, prop ) : nullptr; // 비트필드는 값 주소가 없다
+                    return pNested != nullptr && hasAnyCheck( *pNested ) ? ReflectVisitFlow::Continue : ReflectVisitFlow::SkipChildren;
+                }
+
+                /** @brief 한 객체의 칸을 다 본 뒤 타입 검증을 기반부터 돌립니다 — 파생의 검증이 기반이 이미 본 것을 다시 적지 않게 순서를 정해 둔다. */
+                void onObjectEnd( const TypeInfo& type, const void* pInstance, const uint32 ) const
+                {
+                    const TypeChain chain = type.getTypeChain();
+                    for ( uint32 level = chain.size(); level > 0; --level )
+                    {
+                        const TypeInfo& levelType = *chain[level - 1];
+                        _context.setScope( levelType._fullyQualifiedName, hashed_string{} );
+                        if ( levelType._pReadValidate != nullptr )
+                            levelType._pReadValidate( pInstance, _context );
+                        if ( _bReadOnly == false )
+                            runRegisteredValidators( levelType, pInstance, _context );
+                    }
+                    _context.setScope( hashed_string{}, hashed_string{} );
+                }
+
+                /** @brief 깊이 한도의 값은 오류로 적고 그 갈래만 끊는다 — 형제 값은 계속 검증한다. */
+                ReflectVisitFlow onDepthLimit( const TypeInfo& type, const uint32 ) const
+                {
+                    _context.setScope( type._fullyQualifiedName, hashed_string{} );
+                    _context.addError( "Reflection.ValueNestingTooDeep", "Validation of '%#' went deeper than %# nested values - the rest of this value is not validated",
+                                       type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
+                    return ReflectVisitFlow::Continue;
+                }
+            };
+
+            /** @brief @p type 객체를 검증하고 더한 문제 수를 돌려줍니다. 검사가 없는 타입이면 걷지 않는다. */
+            static uint32 validate( const TypeInfo& type, const void* pInstance, ValidationContext& context, const bool bReadOnly, const TypeRegistry& registry )
+            {
+                PassCache               pass;
+                const ValidationVisitor visitor{ context, registry, pass, bReadOnly };
+                if ( pInstance == nullptr || visitor.hasAnyCheck( type ) == false )
                     return 0;
-                if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
-                {
-                    context.setScope( type._fullyQualifiedName, hashed_string{} );
-                    context.addError( "Reflection.ValueNestingTooDeep", "Validation of '%#' went deeper than %# nested values - the rest of this value is not validated",
-                                      type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
-                    return 1;
-                }
-                const size_t issueCountBefore = context.getIssues().size();
-
-                for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
-                {
-                    if ( bReadOnly == false && hasNameSourceCheck( prop ) )
-                    {
-                        context.setScope( type._fullyQualifiedName, prop._name );
-                        IPropertyNameCheck::find()->validateProperty( prop, pInstance, context, inoutPass._mapNameList ); // 판정이 배포를 빼므로 창구가 없으면 `find` 가 멈춘다
-                    }
-                    if ( prop._bIsBitField == SW_TRUE )
-                        continue;
-                    const void*     pValue  = prop.getRawPointer( pInstance );
-                    const TypeInfo* pNested = findNestedValueType( registry, prop );
-                    if ( pNested == nullptr )
-                        continue;
-                    if ( prop._bIsContainer == SW_FALSE )
-                    {
-                        validate( *pNested, pValue, context, bReadOnly, depth + 1, registry, inoutPass );
-                        continue;
-                    }
-                    const ISequenceContainerWrapper* pSequence    = prop._container._wrapper->asSequence();
-                    const size_t                     elementCount = pSequence->getSize( pValue );
-                    for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
-                    {
-                        validate( *pNested, pSequence->getElementConst( pValue, elementIndex ), context, bReadOnly, depth + 1, registry, inoutPass );
-                    }
-                }
-
-                // 타입 검증은 기반부터 — 파생의 검증이 기반이 이미 본 것을 다시 적지 않게 순서를 정해 둔다.
-                const TypeChain chain = type.getTypeChain();
-                for ( uint32 level = chain.size(); level > 0; --level )
-                {
-                    const TypeInfo& levelType = *chain[level - 1];
-                    context.setScope( levelType._fullyQualifiedName, hashed_string{} );
-                    if ( levelType._pReadValidate != nullptr )
-                        levelType._pReadValidate( pInstance, context );
-                    if ( bReadOnly == false )
-                        runRegisteredValidators( levelType, pInstance, context );
-                }
-                context.setScope( hashed_string{}, hashed_string{} );
+                const size_t       issueCountBefore = context.getIssues().size();
+                ReflectVisitParams params;
+                params._bIntoValues = SW_TRUE;
+                (void)ReflectPropertyVisitor{ registry, params }.visitProperties( type, pInstance, visitor ); // 깊이 한도도 이어 가므로 멈추지 않는다
                 return static_cast<uint32>( context.getIssues().size() - issueCountBefore );
             }
         };
@@ -358,15 +364,13 @@ namespace sw
 
     uint32 ReflectionValidation::validateObject( const TypeInfo& type, const void* pInstance, ValidationContext& context )
     {
-        ReflectionValidationInternal::PassCache pass;
-        return ReflectionValidationInternal::validate( type, pInstance, context, false, 0, TypeRegistry::getBound(), pass );
+        return ReflectionValidationInternal::validate( type, pInstance, context, false, TypeRegistry::getBound() );
     }
 
     ValidationContext ReflectionValidation::validateRead( const TypeInfo& type, const void* pInstance )
     {
-        ValidationContext                       context;
-        ReflectionValidationInternal::PassCache pass;
-        (void)ReflectionValidationInternal::validate( type, pInstance, context, true, 0, TypeRegistry::getBound(), pass );
+        ValidationContext context;
+        (void)ReflectionValidationInternal::validate( type, pInstance, context, true, TypeRegistry::getBound() );
         return context;
     }
 

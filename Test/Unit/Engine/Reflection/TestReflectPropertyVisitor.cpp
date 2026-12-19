@@ -85,6 +85,35 @@ SW_TEST_CASE( ReflectVisitTest, StopEndsTheWalk )
 }
 
 /**
+ * @brief [ReflectVisitTest] 방문자가 `onObjectEnd` 를 가지면 객체마다 그 칸(과 안쪽)을 다 돈 뒤 부른다. 안쪽 객체가 먼저이고 최상위가 마지막이다
+ */
+SW_TEST_CASE( ReflectVisitTest, ObjectEndHookFollowsEachObject )
+{
+    struct ObjectEndRecorder
+    {
+        sw::vector<uint32> _listEndDepth;
+
+        sw::ReflectVisitFlow operator()( const sw::ReflectVisitConstField& ) { return sw::ReflectVisitFlow::Continue; }
+        void                 onObjectEnd( const sw::TypeInfo&, const void*, const uint32 depth ) { _listEndDepth.push_back( depth ); }
+    };
+
+    sw::ValidatedChildSubject subject;
+    subject._listPart.resize( 2 );
+    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
+    SW_REQUIRE_TRUE( pType != nullptr );
+
+    sw::ReflectVisitParams params;
+    params._bIntoValues = SW_TRUE;
+    ObjectEndRecorder                recorder;
+    const sw::ReflectPropertyVisitor visitor{ registry, params };
+    SW_EXPECT_TRUE( visitor.visitProperties( *pType, static_cast<const void*>( &subject ), recorder ) );
+    // _part, _listPart[0], _listPart[1], 그리고 최상위
+    const sw::vector<uint32> listExpected{ 1, 1, 1, 0 };
+    SW_EXPECT_TRUE( recorder._listEndDepth == listExpected );
+}
+
+/**
  * @brief [ReflectVisitTest] 객체 주소가 nullptr 이면 스키마만 걷고(값 주소 없음, 내려가지 않음), `_bWithBase` 를 끄면 최상위 타입이 선언한 칸만 온다
  */
 SW_TEST_CASE( ReflectVisitTest, SchemaWalkAndDeclaredPropertiesOnly )

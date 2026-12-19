@@ -89,9 +89,36 @@ namespace sw
         }
     };
 
+    namespace internal
+    {
+        /** @brief 방문자가 객체 끝 갈고리 `onObjectEnd( const TypeInfo&, TObject* pInstance, uint32 depth )` 를 가지면 true 입니다. */
+        template <typename TVisitor, typename = void>
+        struct ReflectVisitorObjectEnd : std::false_type
+        {
+        };
+        template <typename TVisitor>
+        struct ReflectVisitorObjectEnd<TVisitor, std::void_t<decltype( &TVisitor::onObjectEnd )>> : std::true_type
+        {
+        };
+
+        /** @brief 방문자가 깊이 한도 갈고리 `ReflectVisitFlow onDepthLimit( const TypeInfo&, uint32 depth )` 를 가지면 true 입니다. */
+        template <typename TVisitor, typename = void>
+        struct ReflectVisitorDepthLimit : std::false_type
+        {
+        };
+        template <typename TVisitor>
+        struct ReflectVisitorDepthLimit<TVisitor, std::void_t<decltype( &TVisitor::onDepthLimit )>> : std::true_type
+        {
+        };
+    } // namespace internal
+
     /**
      * @class ReflectPropertyVisitor
      * @brief 파일 머리말 참고. 레지스트리와 걷기 설정을 들고, 방문자를 받아 칸을 돕니다.
+     * @details 방문자는 칸마다 부르는 `operator()` 에 더해 갈고리 둘을 골라 가질 수 있다.
+     *          - `onObjectEnd( type, pInstance, depth )` — 한 객체의 칸(과 그 안)을 다 돈 뒤(객체 단위 검사 · 검증이 칸 뒤에 돈다).
+     *          - `onDepthLimit( type, depth )` — 깊이 한도에 닿은 객체 앞에서. 돌려준 값이 그 자리의 걸음이다(Continue 면 그 갈래만 끊고 형제를 돈다).
+     *            없으면 오류 로그를 남기고 걷기를 멈춘다 — 직렬화 · 해시는 덜 걸은 값을 성공으로 내면 안 된다.
      */
     class ReflectPropertyVisitor
     {
@@ -148,6 +175,8 @@ namespace sw
         {
             if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
             {
+                if constexpr ( internal::ReflectVisitorDepthLimit<std::decay_t<TVisitor>>::value )
+                    return visitor.onDepthLimit( type, depth );
                 SW_LOG_ERROR_ID( "Reflection.ValueNestingTooDeep", "Walking '%#' went deeper than %# nested values - stopped; the rest of this value is not visited",
                                  type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
                 return ReflectVisitFlow::Stop;
@@ -168,6 +197,8 @@ namespace sw
                 if ( visitValue( prop, pValue, visitor, depth ) == ReflectVisitFlow::Stop )
                     return ReflectVisitFlow::Stop;
             }
+            if constexpr ( internal::ReflectVisitorObjectEnd<std::decay_t<TVisitor>>::value )
+                visitor.onObjectEnd( type, pInstance, depth );
             return ReflectVisitFlow::Continue;
         }
 
