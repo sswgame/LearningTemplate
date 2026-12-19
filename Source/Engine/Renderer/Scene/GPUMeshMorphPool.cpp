@@ -61,73 +61,86 @@ namespace sw
             }
 
             /**
-             * @brief 스킨 원본 하나의 레스트 · 모프 차이 · 가중치를 스크래치에 씁니다. 자기 구간만 쓰므로 원본끼리 병렬로 돌려도 된다.
-             * @details 레스트는 LOD 0 뒤에 낮은 단계 정점이 이어진다(그릴 정점 흐름과 같은 순서). 차이는 카운팅 정렬이다: 정점별 수를 세어 시작을 정하고, 타깃 → 차이 순으로 돌며 제자리에 쓴다
-             *          (정점 안 순서는 타깃 번호 · 차이 번호 차례). 시작 번호는 이 원본의 차이 구간 시작에 대한 상대 번호다(다른 원본이 들고 나도 바뀌지 않는다).
-             * @param pStart 정점 수 + 1 칸이고 0 으로 채워져 있어야 한다. 쓰고 나면 `pStart[v]` 는 정점 v 의 끝(= v + 1 의 시작)이다 — 커서를 따로 두지 않고 시작 칸을 밀며 쓴다.
+             * @brief 스킨 원본의 모프 차이를 정점별로 모으는 카운팅 정렬의 1 단계입니다. 그릴 정점 구간 [begin, end) 의 차이 수를 `pStart[정점 + 1]` 에 셉니다.
+             * @details 구간마다 제 정점의 칸만 쓰므로 구간끼리 병렬로 돌려도 된다. 구간은 모든 차이를 훑고 제 정점 것만 센다(구간 수가 `kSkinFillMaxChunks` 이하라 훑는 양이 그 배를 넘지 않는다).
+             * @param pStart 정점 수 + 1 칸이고 0 으로 채워져 있어야 한다.
              */
-            static void fillSkinSource( const Mesh& mesh, GPUMorphVertex* pRest, GPUMorphVertex* pDelta, float4* pWeight, uint32* pStart )
+            static void countSkinDeltas( const Mesh& mesh, uint32 begin, uint32 end, uint32* pStart )
             {
-                constexpr uint32 kWeightPerVertex = shaderslot::kSkinFloat4PerVertex;
-                static_assert( kWeightPerVertex == 3, "아래 가중치 쓰기는 정점마다 float4 셋(가중치 · 본 번호 · 차이 구간)을 쓴다 — 상수를 바꾸면 쓰기도 함께 바꾼다" );
-                const MeshCPUView cpuView = mesh.getCPUView();
-                for ( const MeshVertex& vertex : cpuView.getVertices() )
-                {
-                    *pRest = makeRestVertex( vertex );
-                    ++pRest;
-                }
-                // 낮은 단계 정점 수는 `Mesh` 가 `getDrawVertexCount() - getVertexCount()` 로 정한 것과 같다(가중치 칸도 그만큼 잡혀 있다).
-                const uint32 lodCount = mesh.getDrawVertexCount() - mesh.getVertexCount();
-                uint32       lodIndex = 0;
-                for ( const MeshVertex& vertex : cpuView.getLODVertices() )
-                {
-                    if ( lodIndex++ >= lodCount )
-                        break;
-                    *pRest = makeRestVertex( vertex );
-                    ++pRest;
-                }
-
-                const uint32                   vertexCount = mesh.getVertexCount();
-                const vector<MeshMorphTarget>& listTarget  = mesh.getMorphTargets();
-                for ( const MeshMorphTarget& target : listTarget )
+                if ( begin >= mesh.getVertexCount() )
+                    return;
+                for ( const MeshMorphTarget& target : mesh.getMorphTargets() )
                 {
                     for ( const MeshMorphDelta& delta : target._listDelta )
                     {
-                        ++pStart[delta._vertexIndex + 1u];
+                        if ( begin <= delta._vertexIndex && delta._vertexIndex < end )
+                            ++pStart[delta._vertexIndex + 1u];
                     }
                 }
+            }
+
+            /** @brief 2 단계: 센 수를 정점별 시작 번호로 누적합합니다. 앞 정점의 합이 필요해 원본 하나를 한 스레드가 돈다(정점마다 덧셈 하나라 레스트 · 가중치 쓰기보다 한참 싸다). */
+            static void prefixSkinDeltaStart( uint32 vertexCount, uint32* pStart )
+            {
                 for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
                 {
                     pStart[vertexIndex + 1u] += pStart[vertexIndex];
                 }
+            }
+
+            /**
+             * @brief 3 단계(누적합 뒤): 그릴 정점 구간 [begin, end)(LOD 0 뒤에 낮은 단계 정점이 이어진 흐름의 번호)의 레스트와 가중치를 씁니다. 구간끼리 쓰는 칸이 겹치지 않는다.
+             * @details 가중치의 셋째 원소는 이 정점의 차이 구간이다. `pStart` 는 아직 밀리지 않은 시작 번호라 `[v]` 가 시작, `[v + 1] - [v]` 가 수다(원본의 차이 구간 시작에 대한 상대 번호라 다른 원본이 들고 나도 바뀌지 않는다).
+             *          낮은 단계의 스킨은 차이 구간이 없다(모프와 LOD 는 같이 둘 수 없어 `Mesh::setLODs` 시작 0 · 수 0). 본 번호는 원본 스켈레톤의 번호 그대로다(팔레트 시작은 인스턴스 표가 더한다).
+             */
+            static void fillSkinRestWeight( const Mesh& mesh, uint32 begin, uint32 end, GPUMorphVertex* pRest, float4* pWeight, const uint32* pStart )
+            {
+                constexpr uint32 kWeightPerVertex = shaderslot::kSkinFloat4PerVertex;
+                static_assert( kWeightPerVertex == 3, "아래 가중치 쓰기는 정점마다 float4 셋(가중치 · 본 번호 · 차이 구간)을 쓴다 — 상수를 바꾸면 쓰기도 함께 바꾼다" );
+                const MeshCPUView             cpuView     = mesh.getCPUView();
+                const vector<MeshVertex>&     listVertex  = cpuView.getVertices();
+                const vector<MeshVertex>&     listLOD     = cpuView.getLODVertices();
+                const vector<MeshSkinVertex>& listSkin    = mesh.getSkinVertices();
+                const vector<MeshSkinVertex>& listLODSkin = mesh.getLODSkinVertices();
+                const uint32                  vertexCount = mesh.getVertexCount();
+                for ( uint32 index = begin; index < end; ++index )
+                {
+                    float4* const pOut = pWeight + static_cast<size_t>( index ) * kWeightPerVertex;
+                    if ( index < vertexCount )
+                    {
+                        pRest[index] = makeRestVertex( listVertex[index] );
+                        writeSkinWeight( listSkin[index], pStart[index], pStart[index + 1u] - pStart[index], pOut );
+                    }
+                    else
+                    {
+                        // 낮은 단계 정점 수는 `Mesh` 가 `getDrawVertexCount() - getVertexCount()` 로 정한 것과 같다(가중치 칸도 그만큼 잡혀 있다).
+                        pRest[index] = makeRestVertex( listLOD[index - vertexCount] );
+                        writeSkinWeight( listLODSkin[index - vertexCount], 0u, 0u, pOut );
+                    }
+                }
+            }
+
+            /**
+             * @brief 4 단계: 정점 구간 [begin, end) 의 차이를 제자리에 씁니다(타깃 → 차이 순으로 돌아 정점 안 순서는 타깃 번호 · 차이 번호 차례). 쓰고 나면 `pStart[v]` 는 정점 v 의 끝이다.
+             * @details 3 단계가 끝난 뒤에 돌아야 한다(3 단계는 밀리기 전 시작 번호를 읽는다). 구간마다 제 정점의 시작 칸만 밀어 겹치지 않는다.
+             */
+            static void scatterSkinDeltas( const Mesh& mesh, uint32 begin, uint32 end, GPUMorphVertex* pDelta, uint32* pStart )
+            {
+                if ( begin >= mesh.getVertexCount() )
+                    return;
+                const vector<MeshMorphTarget>& listTarget = mesh.getMorphTargets();
                 for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( listTarget.size() ); ++targetIndex )
                 {
                     for ( const MeshMorphDelta& delta : listTarget[targetIndex]._listDelta )
                     {
+                        if ( delta._vertexIndex < begin || end <= delta._vertexIndex )
+                            continue;
                         // 차이의 탄젠트 칸은 비어 있다(탄젠트 차이는 없다).
                         GPUMorphVertex& packed = pDelta[pStart[delta._vertexIndex]];
                         ++pStart[delta._vertexIndex];
                         packed._position = float4{ delta._position._x, delta._position._y, delta._position._z, static_cast<float32>( targetIndex ) };
                         packed._normal   = float4{ delta._normal._x, delta._normal._y, delta._normal._z, 0.0f };
                     }
-                }
-
-                // 가중치 — 본 번호는 원본 스켈레톤의 번호 그대로다(팔레트 시작은 인스턴스 표가 더한다). 차이 시작은 앞 정점의 끝이다.
-                const vector<MeshSkinVertex>& listSkin = mesh.getSkinVertices();
-                for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
-                {
-                    const uint32 deltaStart = vertexIndex == 0 ? 0u : pStart[vertexIndex - 1u];
-                    writeSkinWeight( listSkin[vertexIndex], deltaStart, pStart[vertexIndex] - deltaStart, pWeight + static_cast<size_t>( vertexIndex ) * kWeightPerVertex );
-                }
-                // 낮은 단계의 스킨 — 모프와 LOD 는 같이 둘 수 없어(`Mesh::setLODs`) 차이 구간이 없다(시작 0 · 수 0).
-                float4* pLODWeight = pWeight + static_cast<size_t>( vertexCount ) * kWeightPerVertex;
-                uint32  lodSkin    = 0;
-                for ( const MeshSkinVertex& skin : mesh.getLODSkinVertices() )
-                {
-                    if ( lodSkin++ >= lodCount )
-                        break;
-                    writeSkinWeight( skin, 0u, 0u, pLODWeight );
-                    pLODWeight += kWeightPerVertex;
                 }
             }
 
@@ -253,6 +266,7 @@ namespace sw
         _listScratchSkinWeightRegion.clear();
         _listScratchSkinDeltaStart.clear();
         _listScratchSkinFillJob.clear();
+        _listScratchSkinFillChunk.clear();
     }
 
     void GPUMeshMorphPool::queueSkinSourceData( const SkinSourceEntry& source )
@@ -275,8 +289,10 @@ namespace sw
         restRegion._sizeBytes         = restCount * kStride;
         RHIBufferCopyRegion::append( _listScratchSkinRestRegion, restRegion );
         SkinFillJob job{};
-        job._pMesh     = &mesh;
-        job._restFirst = restFirst;
+        job._pMesh       = &mesh;
+        job._restFirst   = restFirst;
+        job._vertexCount = mesh.getVertexCount();
+        job._deltaCount  = deltaCount;
         _listScratchSkinRest.resize( restFirst + restCount );
         if ( deltaCount > 0 )
         {
@@ -299,18 +315,61 @@ namespace sw
         _listScratchSkinWeight.resize( job._weightFirst + restCount * shaderslot::kSkinFloat4PerVertex );
         job._startFirst = static_cast<uint32>( _listScratchSkinDeltaStart.size() );
         _listScratchSkinDeltaStart.resize( job._startFirst + mesh.getVertexCount() + 1u );
+        // 원본 하나를 그릴 정점 구간으로 자른다. 거대 원본 하나가 한 프레임에 몰려도 워커가 나눠 채운다. 구간 크기는 원본 크기로만 정해 워커 수와 무관하다(결과 · 순서가 같다).
+        const uint32 chunkSize = MathUtil::max( kSkinFillChunkVertices, ( restCount + kSkinFillMaxChunks - 1u ) / kSkinFillMaxChunks );
+        const uint32 jobIndex  = static_cast<uint32>( _listScratchSkinFillJob.size() );
+        for ( uint32 begin = 0; begin < restCount; begin += chunkSize )
+        {
+            _listScratchSkinFillChunk.push_back( SkinFillChunk{ jobIndex, begin, MathUtil::min( restCount, begin + chunkSize ) } );
+        }
         _listScratchSkinFillJob.push_back( job );
     }
 
     void GPUMeshMorphPool::fillSkinSources()
     {
-        // 원본마다 제 구간만 쓴다(자리는 `queueSkinSourceData` 가 정했다). 구간 갱신이 한 프레임에 몰리는 로드에서 원본 수만큼 나뉜다.
-        GPUMorphVertex* const pRest   = _listScratchSkinRest.data();
-        float4* const         pWeight = _listScratchSkinWeight.data();
-        uint32* const         pStart  = _listScratchSkinDeltaStart.data();
-        engine::parallelFor( span<SkinFillJob>( _listScratchSkinFillJob ), ParallelSchedule::byCost(), [pRest, pWeight, pStart]( uint32, SkinFillJob& job )
-        { GPUMeshMorphPoolInternal::fillSkinSource( *job._pMesh, pRest + job._restFirst, pRest + job._deltaFirst, pWeight + job._weightFirst, pStart + job._startFirst ); } );
+        // 정점 구간 단위로 병렬이다(구간 = `queueSkinSourceData` 가 자른 원본의 그릴 정점 범위. 자리는 그 함수가 정했고 구간끼리 겹치지 않는다).
+        // 차이가 있으면 카운팅 정렬이라 단계 사이에 막이 있다: 세기 → 누적합 → 레스트 · 가중치 → 차이 쓰기. 가중치가 밀리기 전 시작 번호를 읽어서 차이 쓰기가 맨 뒤다.
+        // `byCost` 는 앞 구간을 직접 재어 남은 일이 디스패치보다 싸면 직렬로 돈다. 구간 하나가 디스패치보다 커서(`kSkinFillChunkVertices`) 거대 원본 하나도 구간 수만큼 나뉜다.
+        GPUMorphVertex* const     pRest   = _listScratchSkinRest.data();
+        float4* const             pWeight = _listScratchSkinWeight.data();
+        uint32* const             pStart  = _listScratchSkinDeltaStart.data();
+        const SkinFillJob* const  pJob    = _listScratchSkinFillJob.data();
+        const span<SkinFillChunk> listChunk( _listScratchSkinFillChunk );
+        bool                      bAnyDelta = false;
+        for ( const SkinFillJob& job : _listScratchSkinFillJob )
+        {
+            bAnyDelta = bAnyDelta || job._deltaCount > 0;
+        }
+        if ( bAnyDelta )
+        {
+            engine::parallelFor( listChunk, ParallelSchedule::byCost(), [pJob, pStart]( uint32, SkinFillChunk& chunk )
+            {
+                const SkinFillJob& job = pJob[chunk._job];
+                if ( job._deltaCount > 0 )
+                    GPUMeshMorphPoolInternal::countSkinDeltas( *job._pMesh, chunk._begin, chunk._end, pStart + job._startFirst );
+            } );
+            engine::parallelFor( span<SkinFillJob>( _listScratchSkinFillJob ), ParallelSchedule::byCost(), [pStart]( uint32, SkinFillJob& job )
+            {
+                if ( job._deltaCount > 0 )
+                    GPUMeshMorphPoolInternal::prefixSkinDeltaStart( job._vertexCount, pStart + job._startFirst );
+            } );
+        }
+        engine::parallelFor( listChunk, ParallelSchedule::byCost(), [pJob, pRest, pWeight, pStart]( uint32, SkinFillChunk& chunk )
+        {
+            const SkinFillJob& job = pJob[chunk._job];
+            GPUMeshMorphPoolInternal::fillSkinRestWeight( *job._pMesh, chunk._begin, chunk._end, pRest + job._restFirst, pWeight + job._weightFirst, pStart + job._startFirst );
+        } );
+        if ( bAnyDelta )
+        {
+            engine::parallelFor( listChunk, ParallelSchedule::byCost(), [pJob, pRest, pStart]( uint32, SkinFillChunk& chunk )
+            {
+                const SkinFillJob& job = pJob[chunk._job];
+                if ( job._deltaCount > 0 )
+                    GPUMeshMorphPoolInternal::scatterSkinDeltas( *job._pMesh, chunk._begin, chunk._end, pRest + job._deltaFirst, pStart + job._startFirst );
+            } );
+        }
         _listScratchSkinFillJob.clear();
+        _listScratchSkinFillChunk.clear();
     }
 
     void GPUMeshMorphPool::flushSkinSourceUpload( IRHIDevice* pDevice )
