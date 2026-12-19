@@ -97,9 +97,9 @@ namespace sw
             {
                 Hasher hasher;
                 hasher.add( prop.getNameHash() ).add( computeTypeNameHash( prop._typeName ) );
-                for ( const NestedContainerInfo* pLevel = &prop._container; pLevel != nullptr; pLevel = pLevel->_elementNested )
+                for ( const NestedContainerInfo& level : prop._container.getLevels() )
                 {
-                    hasher.add( computeTypeNameHash( pLevel->_elementTypeName ) ).add( computeTypeNameHash( pLevel->_keyTypeName ) );
+                    hasher.add( computeTypeNameHash( level._elementTypeName ) ).add( computeTypeNameHash( level._keyTypeName ) );
                 }
                 return hasher.finish();
             }

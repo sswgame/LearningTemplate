@@ -21,6 +21,7 @@ namespace sw
      * @brief 컨테이너가 중첩된 프로퍼티의 스키마입니다(`vector&lt;vector&lt;T&gt;&gt;`, `map&lt;K,vector&lt;V&gt;&gt;` 등).
      */
     class ReflectValueBinding;
+    class NestedContainerLevelRange;
 
     struct NestedContainerInfo
     {
@@ -43,7 +44,49 @@ namespace sw
                 return _pKeyBinding;
             return nullptr;
         }
+
+        /** @brief 이 단계와 안쪽 단계(`_elementNested`)를 바깥 → 안 차례로 도는 범위입니다(`for ( const NestedContainerInfo& level : prop._container.getLevels() )`). */
+        [[nodiscard]] NestedContainerLevelRange getLevels() const noexcept;
     };
+
+    /**
+     * @class NestedContainerLevelRange
+     * @brief `NestedContainerInfo::getLevels` 가 돌려주는 단계 범위입니다. `_elementNested` 사슬을 따라가는 손 루프를 대신한다.
+     */
+    class NestedContainerLevelRange
+    {
+    public:
+        class Iterator
+        {
+        public:
+            explicit Iterator( const NestedContainerInfo* pLevel ) noexcept
+                : _pLevel{ pLevel } {}
+            const NestedContainerInfo& operator*() const noexcept { return *_pLevel; }
+            Iterator&                  operator++() noexcept
+            {
+                _pLevel = _pLevel->_elementNested;
+                return *this;
+            }
+            /** @brief 끝(`end`)과만 견준다 — 범위 for 문이 쓰는 꼴이다. */
+            bool operator!=( const Iterator& ) const noexcept { return _pLevel != nullptr; }
+
+        private:
+            const NestedContainerInfo* _pLevel;
+        };
+
+        explicit NestedContainerLevelRange( const NestedContainerInfo& first ) noexcept
+            : _pFirst{ &first } {}
+        Iterator begin() const noexcept { return Iterator{ _pFirst }; }
+        Iterator end() const noexcept { return Iterator{ nullptr }; }
+
+    private:
+        const NestedContainerInfo* _pFirst;
+    };
+
+    inline NestedContainerLevelRange NestedContainerInfo::getLevels() const noexcept
+    {
+        return NestedContainerLevelRange{ *this };
+    }
 } // namespace sw
 
 namespace sw

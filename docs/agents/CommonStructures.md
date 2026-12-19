@@ -80,6 +80,7 @@
 | 저장 글 하나로 읽고 쓰는 값 형식(에셋 참조 · 데이터 경로 · 카탈로그 키 · 에셋 태그)의 글 처리기와 상태 코덱 | 형식에 `kTypeName` · `toText` · `bool assign( string_view )` 를 두고, 글 처리기는 기본 문맥이 `SerializeContext::registerTextValue<T>()` 로, 상태 코덱은 `serializeState( TStateIO& io )` 에서 `io.textValue( *this )` 한 줄로 낸다(대입을 막는 형식은 두 함수를 private 에 두고 `SerializeContext` · `StateIO` 를 friend 로) | Engine/Serialization/Serializer/SerializeContext.h · StateIO.h | 형식마다 `registerTextHandler` 에 넘기는 `static_cast` 람다 두 개, `serializeState` 에 `toText` → `io.value` → `check( assign )` 를 다시 적기, 처리기 등록만 하는 `registerSerializeHandler` |
 | 리플렉트 형식의 가상 `getTypeInfo` 오버라이드 | `REFLECT_TYPE_INFO_OVERRIDE()`(`StaticType()` 을 돌려준다, 파서 모드에서는 선언만) | Foundation/Reflection/ReflectionMacros.h | 형식마다 `.cpp` 에 둔 `getTypeInfo() const { return StaticType(); }` 정의와 헤더의 인라인 사본 |
 | XML 노드의 자식 돌기(이름으로 거르기 포함) | `XMLNode::children( 이름 )` → `XMLChildRange` | Engine/Serialization/XML/XMLDocument.h | `findChild` · `findNextSibling` 손 루프 |
+| 프로퍼티 컨테이너의 단계(바깥 → 안) 돌기 | `prop._container.getLevels()` → `NestedContainerLevelRange` | Foundation/Reflection/PropertyInfo.h | `for ( pLevel = &prop._container; pLevel != nullptr; pLevel = pLevel->_elementNested )` · `while` 손 루프 |
 
 ## 에셋 · 콘텐츠
 
