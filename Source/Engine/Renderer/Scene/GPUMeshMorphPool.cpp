@@ -193,7 +193,6 @@ namespace sw
         restRegion._destinationOffset = restBase * kStride;
         restRegion._sizeBytes         = restCount * kStride;
         RHIStructuredBuffer::appendRegion( _listScratchSkinRestRegion, restRegion );
-        _listScratchSkinRest.reserve( _listScratchSkinRest.size() + restCount + deltaCount );
         for ( const MeshVertex& vertex : mesh.getCPUView().getVertices() )
         {
             _listScratchSkinRest.push_back( GPUMeshMorphPoolInternal::makeRestVertex( vertex ) );
@@ -252,7 +251,6 @@ namespace sw
         weightRegion._destinationOffset = weightBase * kWeightStride;
         weightRegion._sizeBytes         = restCount * kWeightStride;
         RHIStructuredBuffer::appendRegion( _listScratchSkinWeightRegion, weightRegion );
-        _listScratchSkinWeight.reserve( _listScratchSkinWeight.size() + static_cast<size_t>( restCount ) * shaderslot::kSkinFloat4PerVertex );
         const vector<MeshSkinVertex>& listSkin = mesh.getSkinVertices();
         for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
         {
