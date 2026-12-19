@@ -38,7 +38,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct VrmAvatarImporterInternal
+        struct VrmAvatarDefInternal
         {
             /** @brief 0.x 가중치(0..100)를 0..1 로 바꾸는 배율입니다. */
             static constexpr float32 kVrm0WeightScale = 0.01f;
@@ -718,14 +718,9 @@ namespace sw::editor
                     .and_then( [&]()
                 { return readVrm1SpringChains( springBone, names, inoutDef, pOutListIgnored ); } );
             }
-        };
 
-        /**
-         * @struct VrmRuntimeAssetsInternal
-         * @brief 사슬 끊기, 물성 옮기기, XML 쓰기를 담당합니다.
-         */
-        struct VrmRuntimeAssetsInternal
-        {
+            // 아래는 런타임 에셋 쪽이다 — 사슬 끊기, 물성 옮기기, XML 쓰기.
+
             /** @brief 스켈레톤의 부모 번호에서 루트의 부모(없음)입니다. */
             static constexpr int32 kNoBone = -1;
 
@@ -833,7 +828,7 @@ namespace sw::editor
 
     expected<VrmAvatarDef> VrmAvatarDef::readVrm0Avatar( const JSONValue& vrm, const VrmGltfNames& names, vector<string>* pOutListIgnored )
     {
-        using Internal = VrmAvatarImporterInternal;
+        using Internal = VrmAvatarDefInternal;
         VrmAvatarDef def;
         def._sourceMajorVersion          = 0;
         const JSONValue      humanoid    = vrm.get( "humanoid" );
@@ -865,7 +860,7 @@ namespace sw::editor
 
     expected<VrmAvatarDef> VrmAvatarDef::readVrm1Avatar( const JSONValue& vrmcVrm, const JSONValue& vrmcSpringBone, const VrmGltfNames& names, vector<string>* pOutListIgnored )
     {
-        using Internal = VrmAvatarImporterInternal;
+        using Internal = VrmAvatarDefInternal;
         VrmAvatarDef def;
         def._sourceMajorVersion          = 1;
         const JSONValue      humanoid    = vrmcVrm.get( "humanoid" );
@@ -973,7 +968,7 @@ namespace sw::editor
 
     string VrmAvatarDef::makeFacialRigXML( vector<string>* pOutListIgnored ) const
     {
-        using Internal = VrmRuntimeAssetsInternal;
+        using Internal = VrmAvatarDefInternal;
         XMLDocument   document;
         const XMLNode root = document.appendRoot( "FacialRig" );
 
@@ -1045,17 +1040,17 @@ namespace sw::editor
 
     bool VrmAvatarDef::hasSpringRig( const Skeleton& skeleton ) const
     {
-        vector<VrmRuntimeAssetsInternal::SpringChainDesc> listChain;
+        vector<VrmAvatarDefInternal::SpringChainDesc> listChain;
         for ( uint32 springIndex = 0; springIndex < static_cast<uint32>( _listSpring.size() ); ++springIndex )
         {
-            VrmRuntimeAssetsInternal::splitSpring( *this, springIndex, skeleton, listChain, nullptr );
+            VrmAvatarDefInternal::splitSpring( *this, springIndex, skeleton, listChain, nullptr );
         }
         return listChain.empty() == false;
     }
 
     string VrmAvatarDef::makeSpringRigXML( const Skeleton& skeleton, vector<string>* pOutListIgnored ) const
     {
-        using Internal = VrmRuntimeAssetsInternal;
+        using Internal = VrmAvatarDefInternal;
         vector<Internal::SpringChainDesc> listChain;
         for ( uint32 springIndex = 0; springIndex < static_cast<uint32>( _listSpring.size() ); ++springIndex )
         {

@@ -78,9 +78,10 @@ namespace sw
 {
     namespace
     {
-        struct SurfaceFootprintSystemInternal
+        /** @brief 환경 계통(표면 발자국 · 변형 · 배 · 폴리지 · 바람)의 감시 값 · 개발 명령 · 캡처 대기입니다. */
+        struct EnvironmentWatchesInternal
         {
-            static const SurfaceFootprintSubsystem* findSystem( const AutomationWatchQuery& query )
+            static const SurfaceFootprintSubsystem* findFootprintSystem( const AutomationWatchQuery& query )
             {
                 return query._pManager != nullptr ? &query._pManager->getSubsystem<SurfaceFootprintSubsystem>() : nullptr;
             }
@@ -88,7 +89,7 @@ namespace sw
             /** @brief 감시 값 `Surface.FootprintPlaced` 입니다. 이 씬에서 찍은 발자국 수(누적)입니다. */
             [[nodiscard]] static bool tryGetFootprintPlaced( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceFootprintSubsystem* pSystem = findSystem( query );
+                const SurfaceFootprintSubsystem* pSystem = findFootprintSystem( query );
                 if ( pSystem == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pSystem->getPlacedCount() ) );
@@ -98,7 +99,7 @@ namespace sw
             /** @brief 감시 값 `Surface.WetPrintPlaced` 입니다. 이 씬에서 찍은 젖은 자국 수(누적)입니다. */
             [[nodiscard]] static bool tryGetWetPrintPlaced( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceFootprintSubsystem* pSystem = findSystem( query );
+                const SurfaceFootprintSubsystem* pSystem = findFootprintSystem( query );
                 if ( pSystem == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pSystem->getWetPrintCount() ) );
@@ -108,7 +109,7 @@ namespace sw
             /** @brief 감시 값이 읽을 기록입니다 — @p bTarget 이면 대상 오브젝트의 기록, 아니면 씬 전체입니다. 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
             static const SurfaceFootstepRecord* findRecord( const AutomationWatchQuery& query, bool bTarget, AutomationWatchValue& outValue )
             {
-                const SurfaceFootprintSubsystem* pSystem = findSystem( query );
+                const SurfaceFootprintSubsystem* pSystem = findFootprintSystem( query );
                 if ( pSystem == nullptr )
                     return nullptr;
                 if ( bTarget == false )
@@ -202,38 +203,8 @@ namespace sw
                 outValue.setText( pNote->_lastEffect.empty() ? "none" : pNote->_lastEffect.c_str() );
                 return true;
             }
-        };
-    } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( surfaceFootprintPlaced, "Surface.FootprintPlaced", "Footprints stamped on the surface deform layer in this scene (cumulative)",
-                               &SurfaceFootprintSystemInternal::tryGetFootprintPlaced, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceWetPrintPlaced, "Surface.WetPrintPlaced", "Wet prints left by wet feet on dry ground in this scene (cumulative)",
-                               &SurfaceFootprintSystemInternal::tryGetWetPrintPlaced, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceFootstepCount, "Surface.FootstepCount", "Footsteps on the surface kind named key (cumulative)", &SurfaceFootprintSystemInternal::tryGetCount<false>,
-                               false, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceLastFootstep, "Surface.LastFootstep", "Surface kind of the last footstep", &SurfaceFootprintSystemInternal::tryGetLastKind<false>, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepCount, "Surface.ObjectFootstepCount", "Footsteps of the target object on the surface kind named key (cumulative; 0 before its first step)",
-                               &SurfaceFootprintSystemInternal::tryGetCount<true>, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstep, "Surface.ObjectLastFootstep", "Surface kind of the target object's last footstep", &SurfaceFootprintSystemInternal::tryGetLastKind<true>,
-                               true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepState, "Surface.ObjectLastFootstepState", "Response the target object's last footstep took: dry or wet",
-                               &SurfaceFootprintSystemInternal::tryGetLastState<true>, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepSound, "Surface.ObjectLastFootstepSound", "Audio event of the target object's last footstep response (none: silent)",
-                               &SurfaceFootprintSystemInternal::tryGetLastSound<true>, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepEffect, "Surface.ObjectLastFootstepEffect", "Effect of the target object's last footstep response (none: no effect)",
-                               &SurfaceFootprintSystemInternal::tryGetLastEffect<true>, true, false, Simulation );
-    // 종류마다: 두 발이 한 프레임에 다른 종류를 디디면 "마지막 발걸음" 은 나중 것 하나다 — 그 종류를 마지막으로 밟은 반응을 키로 본다.
-    SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepSoundOn, "Surface.ObjectFootstepSoundOn", "Audio event of the target object's last footstep on the surface kind named key (none: silent)",
-                               (&SurfaceFootprintSystemInternal::tryGetLastSound<true, true>), true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepEffectOn, "Surface.ObjectFootstepEffectOn", "Effect of the target object's last footstep on the surface kind named key (none: no effect)",
-                               (&SurfaceFootprintSystemInternal::tryGetLastEffect<true, true>), true, true, Simulation );
-
-    namespace
-    {
-        struct SurfaceDeformSystemInternal
-        {
-
-            static const SurfaceDeformSubsystem* findSystem( const AutomationWatchQuery& query )
+            static const SurfaceDeformSubsystem* findDeformSystem( const AutomationWatchQuery& query )
             {
                 return query._pManager != nullptr ? &query._pManager->getSubsystem<SurfaceDeformSubsystem>() : nullptr;
             }
@@ -241,7 +212,7 @@ namespace sw
             /** @brief 감시 값 `Surface.DeformDepth` 입니다. 키 "x z"(월드 m) 자리가 꺼진 깊이(m, 솟았으면 음수)입니다. */
             [[nodiscard]] static bool tryGetDepth( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSubsystem* pSystem = findSystem( query );
+                const SurfaceDeformSubsystem* pSystem = findDeformSystem( query );
                 float32                       arrPoint[2]{};
                 if ( pSystem == nullptr || StringUtil::parseExactFloats( query._key, " ", arrPoint, 2 ) == false )
                 {
@@ -255,7 +226,7 @@ namespace sw
             /** @brief 감시 값 `Surface.DeformDeepestNear` 입니다. 키 "x z r"(월드 m) — (x, z) 둘레 한 변 2r 정사각형 안에서 가장 깊이 꺼진 깊이(m)입니다. */
             [[nodiscard]] static bool tryGetDeepestNear( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSubsystem* pSystem = findSystem( query );
+                const SurfaceDeformSubsystem* pSystem = findDeformSystem( query );
                 float32                       arrArea[3]{};
                 const bool                    bAreaRead = pSystem != nullptr && StringUtil::parseExactFloats( query._key, " ", arrArea, 3 );
                 if ( bAreaRead == false || arrArea[2] < 0.0f )
@@ -270,7 +241,7 @@ namespace sw
             /** @brief 감시 값 `Surface.DeformStamps` 입니다. 이 씬에서 찍은 도장 수(누적)입니다. */
             [[nodiscard]] static bool tryGetStamps( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSubsystem* pSystem = findSystem( query );
+                const SurfaceDeformSubsystem* pSystem = findDeformSystem( query );
                 if ( pSystem == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pSystem->getStampCount() ) );
@@ -280,7 +251,7 @@ namespace sw
             /** @brief 감시 값 `Surface.DeformWetTexels` 입니다. 젖은 자국이 아직 마르지 않은 칸 수입니다. */
             [[nodiscard]] static bool tryGetWetTexels( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSubsystem* pSystem = findSystem( query );
+                const SurfaceDeformSubsystem* pSystem = findDeformSystem( query );
                 if ( pSystem == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pSystem->getGrid().countWetTexels() ) );
@@ -290,30 +261,14 @@ namespace sw
             /** @brief 감시 값 `Surface.DeformHeld` 입니다. 지금 붙잡힌 도장 수입니다. */
             [[nodiscard]] static bool tryGetHeld( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSubsystem* pSystem = findSystem( query );
+                const SurfaceDeformSubsystem* pSystem = findDeformSystem( query );
                 if ( pSystem == nullptr )
                     return false;
                 outValue.setNumber( static_cast<float64>( pSystem->getPersistentStampCount() ) );
                 return true;
             }
-        };
-    } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( surfaceDeformDepth, "Surface.DeformDepth", "Depth (m) the surface deform layer sank at key 'x z' (negative: raised)", &SurfaceDeformSystemInternal::tryGetDepth, false,
-                               true, Render );
-    SW_AUTOMATION_QUERY_WATCH( surfaceDeformDeepestNear, "Surface.DeformDeepestNear", "Deepest sink (m) within the square of half side r around key 'x z r'",
-                               &SurfaceDeformSystemInternal::tryGetDeepestNear, false, true, Render );
-    SW_AUTOMATION_QUERY_WATCH( surfaceDeformStamps, "Surface.DeformStamps", "Stamps put on the surface deform layer in this scene (cumulative)", &SurfaceDeformSystemInternal::tryGetStamps, false,
-                               false, Render );
-    SW_AUTOMATION_QUERY_WATCH( surfaceDeformHeld, "Surface.DeformHeld", "Stamps held on the surface deform layer now", &SurfaceDeformSystemInternal::tryGetHeld, false, false, Render );
-    SW_AUTOMATION_QUERY_WATCH( surfaceDeformWetTexels, "Surface.DeformWetTexels", "Texels of the surface deform layer still wet from wet footprints", &SurfaceDeformSystemInternal::tryGetWetTexels,
-                               false, false, Render );
-
-    namespace
-    {
-        // 값 하나를 읽는 배 감시 값(속도 · 돛 힘 · 기울기 최댓값)은 `BoatComponent` 의 `FUNCTION( Watch )` 다. 수 또는 글을 내는 회전 반경만 여기 있다.
-        struct BoatWatchesInternal
-        {
+            // 값 하나를 읽는 배 감시 값(속도 · 돛 힘 · 기울기 최댓값)은 `BoatComponent` 의 `FUNCTION( Watch )` 다. 수 또는 글을 내는 회전 반경만 여기 있다.
             /** @brief 감시 값 `Boat.TurnRadius` 입니다. 선수 방향 속도 / 위 축 회전 속도(m)이고, 거의 돌지 않으면 글 `straight` 입니다. */
             [[nodiscard]] static bool tryGetTurnRadius( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -327,16 +282,7 @@ namespace sw
                     outValue.setNumber( static_cast<float64>( MathUtil::abs( state._forwardSpeed / state._yawRate ) ) );
                 return true;
             }
-        };
-    } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( boatTurnRadius, "Boat.TurnRadius", "Turning radius (m) of the boat on target: forward speed / yaw rate (text straight when not turning)",
-                               &BoatWatchesInternal::tryGetTurnRadius, true, false, Simulation );
-
-    namespace
-    {
-        struct FoliageInfluencerWatchesInternal
-        {
             /** @brief 감시 값 `Foliage.InfluencerCount` 입니다. 씬의 켜진 풀 휘게 하는 구 수입니다(셰이더는 카메라에 가까운 넷을 싣는다). */
             [[nodiscard]] static bool tryGetInfluencerCount( const GameObjectManager* pManager, float64& outValue )
             {
@@ -351,15 +297,7 @@ namespace sw
                 outValue = static_cast<float64>( count );
                 return true;
             }
-        };
-    } // namespace
 
-    SW_AUTOMATION_WATCH( foliageInfluencerCount, "Foliage.InfluencerCount", "Active foliage influencer spheres in the scene (grass bends around them)", &FoliageInfluencerWatchesInternal::tryGetInfluencerCount, Simulation );
-
-    namespace
-    {
-        struct WindWatchesInternal
-        {
             /** @brief 감시 값 `Wind.Speed` 입니다. 씬의 바람 풍속(m/s, 적은 풍속 × 날씨 배율)입니다. */
             [[nodiscard]] static bool tryGetSpeed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -372,15 +310,7 @@ namespace sw
                 outValue.setNumber( static_cast<float64>( wind._speed ) );
                 return true;
             }
-        };
-    } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( windSpeed, "Wind.Speed", "Wind speed of the scene (m/s, authored speed x weather scale, without gusts)", &WindWatchesInternal::tryGetSpeed, false, false, Simulation );
-
-    namespace
-    {
-        struct GroundSurfaceComponentWatchesInternal
-        {
             /** @brief 감시 값 `Surface.GroundKind` 입니다. 대상의 `GroundSurfaceComponent` 가 마지막으로 읽은 표면 종류입니다(디딘 것이 없으면 값이 없다). */
             [[nodiscard]] static bool tryGetGroundKind( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -425,41 +355,25 @@ namespace sw
                                            sample._surfaceVelocity._z, sample._waterDepth, sample._wetness, sample._pKind->_moveScale );
                 return DevCommandReply::ok( string( replyBuilder.view() ) );
             }
-        };
-    } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( surfaceGroundKind, "Surface.GroundKind", "Surface kind the target's GroundSurfaceComponent stood on last", &GroundSurfaceComponentWatchesInternal::tryGetGroundKind, true, false, Simulation );
-    SW_DEV_COMMAND( SurfaceProbe, "surface.probe", "surface.probe <object> [length]",
-                    "Print the surface under an object's feet: kind, source (collider, terrain layer, water), material, normal, surface velocity, water depth, wetness, move scale",
-                    &GroundSurfaceComponentWatchesInternal::runProbe );
-
-    namespace
-    {
-        /**
-         * @brief 활성 씬의 폴리지가 지형 편집을 아직 따라가지 못했으면 진행 중(따라가는 폴리지 수)입니다 - 편집 뒤 가라앉는 시간과 다시 계산 사이에 찍힌 사진은 편집 전 배치를 담는다.
-         *        시나리오가 고정 대기로 그 시간을 넉넉히 흘려 숨기던 것을 캡처 쪽이 기다린다(flowterrain 의 지형 편집 뒤 나무 한 그루가 남았다).
-         */
-        AutomationReadiness getFoliageFollowingTerrainReadiness()
-        {
-            const GameObjectManager* pManager = engine::findActiveObjectManager();
-            uint64                   behind   = 0;
-            if ( pManager != nullptr )
+            /**
+             * @brief 활성 씬의 폴리지가 지형 편집을 아직 따라가지 못했으면 진행 중(따라가는 폴리지 수)입니다 - 편집 뒤 가라앉는 시간과 다시 계산 사이에 찍힌 사진은 편집 전 배치를 담는다.
+             *        시나리오가 고정 대기로 그 시간을 넉넉히 흘려 숨기던 것을 캡처 쪽이 기다린다(flowterrain 의 지형 편집 뒤 나무 한 그루가 남았다).
+             */
+            static AutomationReadiness getFoliageFollowingTerrainReadiness()
             {
-                for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
+                const GameObjectManager* pManager = engine::findActiveObjectManager();
+                uint64                   behind   = 0;
+                if ( pManager != nullptr )
                 {
-                    behind += pFoliage->isBehindTerrainEdits() ? 1u : 0u;
+                    for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
+                    {
+                        behind += pFoliage->isBehindTerrainEdits() ? 1u : 0u;
+                    }
                 }
+                return behind > 0 ? AutomationReadiness::waiting( behind, "foliage still follows a terrain edit" ) : AutomationReadiness::ready();
             }
-            return behind > 0 ? AutomationReadiness::waiting( behind, "foliage still follows a terrain edit" ) : AutomationReadiness::ready();
-        }
-    } // namespace
 
-    SW_AUTOMATION_BLOCKER( foliageFollowingTerrain, "FoliageFollowingTerrain", &getFoliageFollowingTerrainReadiness, Capture );
-
-    namespace
-    {
-        struct FoliageDrawWatchesInternal
-        {
             /** @brief 씬의 켜진 폴리지 모두의 값 합입니다(임포스터 켬 · 끔 두 숲을 오브젝트 켜기로 바꿔 견주는 시나리오가 읽는다). */
             template <typename TValue>
             [[nodiscard]] static bool sumActive( const GameObjectManager* pManager, TValue ( FoliageComponent::*pGetter )() const, float64& outValue )
@@ -482,7 +396,54 @@ namespace sw
         };
     } // namespace
 
+    SW_AUTOMATION_QUERY_WATCH( surfaceFootprintPlaced, "Surface.FootprintPlaced", "Footprints stamped on the surface deform layer in this scene (cumulative)",
+                               &EnvironmentWatchesInternal::tryGetFootprintPlaced, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceWetPrintPlaced, "Surface.WetPrintPlaced", "Wet prints left by wet feet on dry ground in this scene (cumulative)",
+                               &EnvironmentWatchesInternal::tryGetWetPrintPlaced, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceFootstepCount, "Surface.FootstepCount", "Footsteps on the surface kind named key (cumulative)", &EnvironmentWatchesInternal::tryGetCount<false>,
+                               false, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceLastFootstep, "Surface.LastFootstep", "Surface kind of the last footstep", &EnvironmentWatchesInternal::tryGetLastKind<false>, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepCount, "Surface.ObjectFootstepCount", "Footsteps of the target object on the surface kind named key (cumulative; 0 before its first step)",
+                               &EnvironmentWatchesInternal::tryGetCount<true>, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstep, "Surface.ObjectLastFootstep", "Surface kind of the target object's last footstep", &EnvironmentWatchesInternal::tryGetLastKind<true>,
+                               true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepState, "Surface.ObjectLastFootstepState", "Response the target object's last footstep took: dry or wet",
+                               &EnvironmentWatchesInternal::tryGetLastState<true>, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepSound, "Surface.ObjectLastFootstepSound", "Audio event of the target object's last footstep response (none: silent)",
+                               &EnvironmentWatchesInternal::tryGetLastSound<true>, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepEffect, "Surface.ObjectLastFootstepEffect", "Effect of the target object's last footstep response (none: no effect)",
+                               &EnvironmentWatchesInternal::tryGetLastEffect<true>, true, false, Simulation );
+    // 종류마다: 두 발이 한 프레임에 다른 종류를 디디면 "마지막 발걸음" 은 나중 것 하나다 — 그 종류를 마지막으로 밟은 반응을 키로 본다.
+    SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepSoundOn, "Surface.ObjectFootstepSoundOn", "Audio event of the target object's last footstep on the surface kind named key (none: silent)",
+                               (&EnvironmentWatchesInternal::tryGetLastSound<true, true>), true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepEffectOn, "Surface.ObjectFootstepEffectOn", "Effect of the target object's last footstep on the surface kind named key (none: no effect)",
+                               (&EnvironmentWatchesInternal::tryGetLastEffect<true, true>), true, true, Simulation );
+
+    SW_AUTOMATION_QUERY_WATCH( surfaceDeformDepth, "Surface.DeformDepth", "Depth (m) the surface deform layer sank at key 'x z' (negative: raised)", &EnvironmentWatchesInternal::tryGetDepth, false,
+                               true, Render );
+    SW_AUTOMATION_QUERY_WATCH( surfaceDeformDeepestNear, "Surface.DeformDeepestNear", "Deepest sink (m) within the square of half side r around key 'x z r'",
+                               &EnvironmentWatchesInternal::tryGetDeepestNear, false, true, Render );
+    SW_AUTOMATION_QUERY_WATCH( surfaceDeformStamps, "Surface.DeformStamps", "Stamps put on the surface deform layer in this scene (cumulative)", &EnvironmentWatchesInternal::tryGetStamps, false,
+                               false, Render );
+    SW_AUTOMATION_QUERY_WATCH( surfaceDeformHeld, "Surface.DeformHeld", "Stamps held on the surface deform layer now", &EnvironmentWatchesInternal::tryGetHeld, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( surfaceDeformWetTexels, "Surface.DeformWetTexels", "Texels of the surface deform layer still wet from wet footprints", &EnvironmentWatchesInternal::tryGetWetTexels,
+                               false, false, Render );
+
+    SW_AUTOMATION_QUERY_WATCH( boatTurnRadius, "Boat.TurnRadius", "Turning radius (m) of the boat on target: forward speed / yaw rate (text straight when not turning)",
+                               &EnvironmentWatchesInternal::tryGetTurnRadius, true, false, Simulation );
+
+    SW_AUTOMATION_WATCH( foliageInfluencerCount, "Foliage.InfluencerCount", "Active foliage influencer spheres in the scene (grass bends around them)", &EnvironmentWatchesInternal::tryGetInfluencerCount, Simulation );
+
+    SW_AUTOMATION_QUERY_WATCH( windSpeed, "Wind.Speed", "Wind speed of the scene (m/s, authored speed x weather scale, without gusts)", &EnvironmentWatchesInternal::tryGetSpeed, false, false, Simulation );
+
+    SW_AUTOMATION_QUERY_WATCH( surfaceGroundKind, "Surface.GroundKind", "Surface kind the target's GroundSurfaceComponent stood on last", &EnvironmentWatchesInternal::tryGetGroundKind, true, false, Simulation );
+    SW_DEV_COMMAND( SurfaceProbe, "surface.probe", "surface.probe <object> [length]",
+                    "Print the surface under an object's feet: kind, source (collider, terrain layer, water), material, normal, surface velocity, water depth, wetness, move scale",
+                    &EnvironmentWatchesInternal::runProbe );
+
+    SW_AUTOMATION_BLOCKER( foliageFollowingTerrain, "FoliageFollowingTerrain", &EnvironmentWatchesInternal::getFoliageFollowingTerrainReadiness, Capture );
+
     SW_AUTOMATION_WATCH( foliageVisibleTriangles, "Foliage.VisibleTriangles", "Triangles the visible foliage batches of every active foliage component draw (LOD 0, before GPU culling)",
-                         &FoliageDrawWatchesInternal::tryGetVisibleTriangles, Render );
-    SW_AUTOMATION_WATCH( foliageImpostorBatches, "Foliage.ImpostorBatches", "Foliage cells of every active foliage component drawn as octahedral impostors now", &FoliageDrawWatchesInternal::tryGetImpostorBatches, Render );
+                         &EnvironmentWatchesInternal::tryGetVisibleTriangles, Render );
+    SW_AUTOMATION_WATCH( foliageImpostorBatches, "Foliage.ImpostorBatches", "Foliage cells of every active foliage component drawn as octahedral impostors now", &EnvironmentWatchesInternal::tryGetImpostorBatches, Render );
 } // namespace sw

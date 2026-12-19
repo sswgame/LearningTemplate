@@ -58,8 +58,8 @@ namespace sw
 {
     namespace
     {
-        /** @brief LOD 판정 확인 — 보기 모드 LODLevel 의 색을 숫자(지금 단계 · 화면 크기 · 임계값 · 고른 쪽)로 읽는다. */
-        struct MeshLODDiagnosticsInternal
+        /** @brief 보이는 계통 감시 값과 LOD 판정 확인(보기 모드 LODLevel 의 색을 숫자로 읽는다: 지금 단계 · 화면 크기 · 임계값 · 고른 쪽). */
+        struct VisualWatchesInternal
         {
             /** @brief @p object 의 메시 컴포넌트마다 판정 한 줄을 @p outText 에 잇습니다. 메시 컴포넌트가 없으면 false 입니다. */
             static bool describeObject( const GameObject& object, string& outText )
@@ -104,16 +104,7 @@ namespace sw
                 SW_LOG_INFO_ID( "MeshLOD.Explain", "%#", replyText.c_str() );
                 return DevCommandReply::ok( replyText );
             }
-        };
-    } // namespace
 
-    SW_DEV_COMMAND( MeshLODExplain, "lod.explain", "lod.explain <object>",
-                    "Explain the LOD pick of an object's meshes: current level, screen size, thresholds and who picks (cpu, gpu, forced, section)", &MeshLODDiagnosticsInternal::runExplain );
-
-    namespace
-    {
-        struct VFXEffectPoolWatchesInternal
-        {
             /** @brief 감시 값 `VFX.PoolPlayed` 입니다. 효과 `key`(경로)를 이 씬에서 튼 수(누적)입니다. */
             [[nodiscard]] static bool tryGetPlayed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -131,17 +122,7 @@ namespace sw
                 outValue.setNumber( static_cast<float64>( query._pManager->getSubsystem<VFXEffectPoolSubsystem>().getPoolSize( hashed_string( query._key ) ) ) );
                 return true;
             }
-        };
-    } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( vfxPoolPlayed, "VFX.PoolPlayed", "Times the pooled one-shot effect at path key played in this scene (cumulative)", &VFXEffectPoolWatchesInternal::tryGetPlayed, false,
-                               true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( vfxPoolSize, "VFX.PoolSize", "Objects the pool of the one-shot effect at path key has made", &VFXEffectPoolWatchesInternal::tryGetPoolSize, false, true, Simulation );
-
-    namespace
-    {
-        struct VFXComponentWatchesInternal
-        {
             /** @brief 감시 값 `VFX.ParticlesInBox` 입니다. 대상 효과의 CPU 입자 가운데 월드 상자 key("최소 x y z 최대 x y z") 안에 있는 수입니다. */
             [[nodiscard]] static bool tryGetParticlesInBox( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -172,27 +153,31 @@ namespace sw
                 outValue.setNumber( static_cast<float64>( count ) );
                 return true;
             }
+
+            /** @brief 감시 값 `Texture.StreamingQueueCount` 입니다. 위쪽 밉을 기다리거나 읽는 중이거나 업로드 중인 텍스처 요청 수(텍스처 로드 큐 — `TextureCache::captureStreamingQueue`)입니다. */
+            [[nodiscard]] static bool tryGetTextureStreamingQueueCount( const GameObjectManager* pManager, float64& outValue )
+            {
+                AssetManager* pAssets = pManager != nullptr ? pManager->getSceneEngineSubsystems()._pAssetManager : nullptr;
+                if ( pAssets == nullptr )
+                    return false;
+                const TextureStreamingQueueSnapshot snapshot = pAssets->getAssetCache<TextureCache>().captureStreamingQueue();
+                outValue                                     = static_cast<float64>( snapshot._listWaiting.size() + snapshot._readingCount + snapshot._uploadingCount );
+                return true;
+            }
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( vfxParticlesInBox, "VFX.ParticlesInBox", "CPU particles of the target's effect inside the world box key 'minX minY minZ maxX maxY maxZ'",
-                               &VFXComponentWatchesInternal::tryGetParticlesInBox, true, true, Render );
+    SW_DEV_COMMAND( MeshLODExplain, "lod.explain", "lod.explain <object>",
+                    "Explain the LOD pick of an object's meshes: current level, screen size, thresholds and who picks (cpu, gpu, forced, section)", &VisualWatchesInternal::runExplain );
 
-    namespace
-    {
-        /** @brief 감시 값 `Texture.StreamingQueueCount` 입니다. 위쪽 밉을 기다리거나 읽는 중이거나 업로드 중인 텍스처 요청 수(텍스처 로드 큐 — `TextureCache::captureStreamingQueue`)입니다. */
-        [[nodiscard]] bool tryGetTextureStreamingQueueCount( const GameObjectManager* pManager, float64& outValue )
-        {
-            AssetManager* pAssets = pManager != nullptr ? pManager->getSceneEngineSubsystems()._pAssetManager : nullptr;
-            if ( pAssets == nullptr )
-                return false;
-            const TextureStreamingQueueSnapshot snapshot = pAssets->getAssetCache<TextureCache>().captureStreamingQueue();
-            outValue                                     = static_cast<float64>( snapshot._listWaiting.size() + snapshot._readingCount + snapshot._uploadingCount );
-            return true;
-        }
-    } // namespace
+    SW_AUTOMATION_QUERY_WATCH( vfxPoolPlayed, "VFX.PoolPlayed", "Times the pooled one-shot effect at path key played in this scene (cumulative)", &VisualWatchesInternal::tryGetPlayed, false,
+                               true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( vfxPoolSize, "VFX.PoolSize", "Objects the pool of the one-shot effect at path key has made", &VisualWatchesInternal::tryGetPoolSize, false, true, Simulation );
+
+    SW_AUTOMATION_QUERY_WATCH( vfxParticlesInBox, "VFX.ParticlesInBox", "CPU particles of the target's effect inside the world box key 'minX minY minZ maxX maxY maxZ'",
+                               &VisualWatchesInternal::tryGetParticlesInBox, true, true, Render );
 
     SW_AUTOMATION_WATCH( textureStreamingQueueCount, "Texture.StreamingQueueCount",
                          "Texture mip requests waiting, reading or uploading (the texture load queue, ordered by streaming priority then screen size; world.streamqueue lists them)",
-                         &tryGetTextureStreamingQueueCount, Render );
+                         &VisualWatchesInternal::tryGetTextureStreamingQueueCount, Render );
 } // namespace sw
