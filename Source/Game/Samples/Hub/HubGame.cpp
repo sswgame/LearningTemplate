@@ -26,6 +26,7 @@
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Network/NetMessageChannel.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSession.h"
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
@@ -127,10 +128,16 @@ namespace sw
     void HubGame::onUpdate( GameSeconds deltaTime )
     {
         GameInstance::onUpdate( deltaTime );
-        _onlineFlow.update( *this );
-
+        // `GT.Game.update.game` 아래를 둘로 가른다 — 허브의 몫은 온라인 흐름과 클라이언트 개발 부분뿐이다.
+        {
+            SW_PROFILE_SCOPE( "GT.Game.update.game.online" );
+            _onlineFlow.update( *this );
+        }
         if ( _clientPart != nullptr )
+        {
+            SW_PROFILE_SCOPE( "GT.Game.update.game.client" );
             _clientPart->update( deltaTime );
+        }
     }
 
     bool HubGame::onRegisterReplicatedTypes( NetMessageChannel& outChannel )
