@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -12,7 +13,6 @@
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 
-#include "Foundation/Reflection/ReflectBuiltinClass.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"

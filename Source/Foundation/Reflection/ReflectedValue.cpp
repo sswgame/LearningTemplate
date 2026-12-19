@@ -20,7 +20,6 @@
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumInfo.h"
-#include "Foundation/Reflection/ReflectBuiltinClass.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 #include <cstddef>
