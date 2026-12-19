@@ -554,6 +554,21 @@ class RuleTableHeadTest(unittest.TestCase):
         require_table(Path(__file__).with_name("HookRules.json"))
 
 
+    def test_local_override_skips_only_the_named_rule(self):
+        """git 밖 덮어쓰기 파일은 이름을 적은 규칙만 끈다. 파일이 없으면 표 그대로다."""
+        import tempfile
+        before = hook_policy.RuleTable.build_cache()["table"]["_rules"]
+        with tempfile.TemporaryDirectory() as folder:
+            local = os.path.join(folder, "HookRules.local.json")
+            Path(local).write_text('{"disableRules": ["ponytail-before-writing"]}', encoding="utf-8")
+            saved, hook_policy.LOCAL_RULES_PATH = hook_policy.LOCAL_RULES_PATH, local
+            try:
+                after = hook_policy.RuleTable.build_cache()["table"]["_rules"]
+            finally:
+                hook_policy.LOCAL_RULES_PATH = saved
+        self.assertEqual([rule["name"] for rule in before if rule["name"] not in {"ponytail-before-writing"}], [rule["name"] for rule in after])
+        self.assertEqual(len(before) - 1, len(after))
+
     def test_rules_point_at_existing_skills_and_scripts(self):
         """없는 스킬 · 스크립트를 가리키는 규칙은 영영 안 걸리거나(스크립트) 영영 못 푼다(스킬)."""
         root = get_project_root()

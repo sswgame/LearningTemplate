@@ -123,3 +123,6 @@ Content/Config/Editor/
 
 # 내려받은 에셋 팩 원본(Quaternius 등) — 게임에 쓰는 모델만 Content_Raw/**/models · textures 로 옮겨 커밋한다(팩 전체는 LFS 용량을 넘긴다)
 
+
+# 훅 규칙 실험용 덮어쓰기(.claude/hooks/hook_policy.py LOCAL_RULES_PATH)
+/.claude/hooks/HookRules.local.json

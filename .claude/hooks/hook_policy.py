@@ -31,6 +31,8 @@ import time
 STATE_DIR = os.path.join(os.path.abspath(next((os.environ[name] for name in ("TMPDIR", "TEMP", "TMP") if os.environ.get(name)), "/tmp")), "claude-toolgate")
 HOOK_DIR = os.path.dirname(os.path.abspath(__file__))   # pathlib 은 glob · fnmatch 까지 들여 훅마다 10 ms 넘게 든다
 RULES_PATH = os.path.join(HOOK_DIR, "HookRules.json")
+# git 밖 실험용 덮어쓰기: `{"disableRules": ["규칙 이름"]}`. 이름 있는 규칙만 끈다(스킬 효과 측정처럼 한 규칙 없이 돌려 볼 때). 작업자는 .claude 를 못 고친다.
+LOCAL_RULES_PATH = os.path.join(HOOK_DIR, "HookRules.local.json")
 PROJECT_ROOT = os.path.dirname(os.path.dirname(HOOK_DIR))
 IDENTIFIER = r"[A-Za-z_][A-Za-z0-9_]*"
 SOURCE_FILE = r"[A-Za-z0-9_+-]+\.(?:h|hpp|hh|inl|cpp|cc|cxx|c|mm)\b"
@@ -104,7 +106,10 @@ class RuleTable:
 
     @staticmethod
     def file_stat(path: str) -> tuple:
-        status = os.stat(path)
+        try:
+            status = os.stat(path)
+        except FileNotFoundError:
+            return (path, 0, 0)   # 없는 파일도 칸으로 둬서 나중에 생기면 캐시가 낡은 것으로 판정된다(LOCAL_RULES_PATH)
         return (path, status.st_mtime_ns, status.st_size)
 
     @classmethod
@@ -134,9 +139,13 @@ class RuleTable:
         """규칙 표를 읽고 쓰는 정규식을 모두 컴파일해 그 인자를 모은다. 표 · 칸이 없으면 멈춘다(폴백 없음)."""
         import json
         import re
-        stats = [cls.file_stat(os.path.abspath(__file__)), cls.file_stat(RULES_PATH)]
+        stats = [cls.file_stat(os.path.abspath(__file__)), cls.file_stat(RULES_PATH), cls.file_stat(LOCAL_RULES_PATH)]
         with open(RULES_PATH, encoding="utf-8") as stream:
             table = json.load(stream)
+        if stats[2][2]:
+            with open(LOCAL_RULES_PATH, encoding="utf-8") as stream:
+                disabled = set(json.load(stream)["disableRules"])
+            table["_rules"] = [rule for rule in table["_rules"] if rule["name"] not in disabled]
         rules, markers = table["_rules"], table["_markers"]
         stems = {}
         for rule in rules:
