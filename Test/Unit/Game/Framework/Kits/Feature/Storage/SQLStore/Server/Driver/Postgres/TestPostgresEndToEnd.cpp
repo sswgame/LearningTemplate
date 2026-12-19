@@ -789,7 +789,7 @@ SW_TEST_CASE( PostgresEndToEndTest, ConfigSelectsPostgresAndReachesTheEndpoint )
     {
         ServiceTransaction first;
         ServiceStoreTestAccess::putBytes( first, table, "a/1", vector<uint8>{ 0, 1, 2, 0xFF }, ServiceRecord::kAbsentVersion ); // NUL 이 든 바이트 - bytea 는 이진으로 간다
-        ServiceCommitInfo info;
+        ServiceCommitResponse info;
         firstResult  = ServiceCommitRunner::commitOnce( connection, first, &info );
         firstVersion = info._commitVersion;
         ServiceTransaction again;

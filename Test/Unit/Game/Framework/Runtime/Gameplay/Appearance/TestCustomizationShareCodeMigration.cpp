@@ -236,7 +236,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, PresetFileWithDuplicateName
     SW_REQUIRE_TRUE( store.savePreset( "Right", AppearanceSelection{}, _database ) );
     const expected<string> written = store.saveToText();
     SW_REQUIRE_TRUE( written.has_value() );
-    string       text          = *written;
+    string       text         = *written;
     const size_t namePosition = text.find( "\"Right\"" );
     SW_REQUIRE_TRUE( namePosition != string::npos );
     text.replace( namePosition, 7, "\"Left\"" );
@@ -261,9 +261,9 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, ApplySelectionUpgradesBefor
     selection._customization.setColor( hashed_string( "HairTint" ), kGreen );
     selection._customization.setSchemaVersion( 0 );
 
-    CharacterAppearanceSpec   applied;
+    ExpandedAppearance        applied;
     AppearanceSelectionReport report;
-    AppearanceSelection::applySelection( _database, selection, CharacterAppearanceSpec{}, nullptr, applied, report );
+    AppearanceSelection::applySelection( _database, selection, ExpandedAppearance{}, nullptr, applied, report );
     SW_EXPECT_TRUE( report.isClean() );
     expectColorNear( applied._customization, "HairColor", kGreen );
     const AppearanceSlotRequest* pHead = applied.findSlot( hashed_string( "Head" ) );
@@ -275,7 +275,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, ApplySelectionUpgradesBefor
     item.setSchemaVersion( 8 );
     SW_EXPECT_LOG( "AppearanceSelection.ValuesNotMigrated" );
     SW_EXPECT_LOG( "AppearanceSelection.AppearanceValueNoLonger" );
-    AppearanceSelection::applySelection( _database, selection, CharacterAppearanceSpec{}, nullptr, applied, report );
+    AppearanceSelection::applySelection( _database, selection, ExpandedAppearance{}, nullptr, applied, report );
     SW_EXPECT_FALSE( report.isClean() );
     SW_REQUIRE_NOT_NULL( applied.findSlot( hashed_string( "Head" ) ) );
     SW_EXPECT_TRUE( applied.findSlot( hashed_string( "Head" ) )->_customization.isEmpty() );

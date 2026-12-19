@@ -26,7 +26,7 @@
 
 namespace sw
 {
-    /** @brief 액션 컴뱃 판의 진행 단계입니다(감시 값 `ActionCombat.Phase` 의 수). 승패는 베이스의 결과(`getMatchResult`, 감시 값 `ActionCombat.Result`)다. */
+    /** @brief 액션 컴뱃 판의 진행 단계입니다(감시 값 `ActionCombat.Phase` 의 수). 승패는 베이스의 결과(`getMatchResult`, 감시 값 `Match.Result`)다. */
     ENUM()
     enum class ActionCombatPhase : uint8
     {
@@ -66,9 +66,6 @@ namespace sw
         bool                    isAcceptingInput() const override;
         const ActionCombatRoom& getRoom() const { return _room; }
         ActionCombatPhase       getCombatPhase() const { return _phase; }
-        /** @brief 판 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
-        FUNCTION( Watch = "ActionCombat.Result", Tooltip = "MatchResult name of the action combat game" )
-        MatchResult getResult() const { return getMatchResult(); }
         FUNCTION( Watch = "ActionCombat.Phase", Tooltip = "ActionCombatPhase name of the action combat game" )
         ActionCombatPhase getPhase() const { return _phase; }
         FUNCTION( Watch = "ActionCombat.Alive", Tooltip = "Living enemies in the action combat room" )

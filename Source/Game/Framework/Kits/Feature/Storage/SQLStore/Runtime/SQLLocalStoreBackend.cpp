@@ -92,7 +92,7 @@ namespace sw
         return rowSet._affectedRowCount > 0 ? LocalStoreResult::Ok : LocalStoreResult::NotFound;
     }
 
-    LocalStoreResult SQLLocalStoreBackend::listSlots( const string& groupPrefix, vector<LocalSlotInfo>& outListSlotInfo )
+    LocalStoreResult SQLLocalStoreBackend::listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outListSlotInfo )
     {
         // 접두어는 슬롯 규칙에 맞는 ASCII 글자뿐이므로 LIKE 의 와일드카드(% _)를 피해 범위 [접두어, 범위 끝)로 조회한다.
         const string   upperBound  = ServiceKeyUtil::makePrefixUpperBound( groupPrefix );
@@ -103,10 +103,10 @@ namespace sw
             return LocalStoreResult::IOError;
         for ( const vector<SQLValue>& row : rowSet._listRow )
         {
-            LocalSlotInfo& slotInfo = outListSlotInfo.emplace_back();
-            slotInfo._slot          = string( row[0].getText() );
-            slotInfo._byteCount     = row[1]._integer;
-            slotInfo._writtenAt     = FileTimeMilliseconds{ row[2]._integer }; // 열 `written_at_ms` 는 파일 시계 밀리초다
+            LocalSlotEntry& slotInfo = outListSlotInfo.emplace_back();
+            slotInfo._slot           = string( row[0].getText() );
+            slotInfo._byteCount      = row[1]._integer;
+            slotInfo._writtenAt      = FileTimeMilliseconds{ row[2]._integer }; // 열 `written_at_ms` 는 파일 시계 밀리초다
         }
         return LocalStoreResult::Ok;
     }

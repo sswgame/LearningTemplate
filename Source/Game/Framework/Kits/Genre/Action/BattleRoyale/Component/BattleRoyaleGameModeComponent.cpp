@@ -344,7 +344,7 @@ namespace sw
         if ( length < BattleRoyaleGameModeComponentInternal::kMinDirection )
             return;
         const float32 mapSize  = _pCatalog->getMapSize();
-        const float2  step     = direction * ( speed * deltaTime / MathUtil::max( 1.0f, length ) ); // 대각선 입력이 더 빠르지 않게
+        const float2  step     = direction * ( speed * deltaTime ); // 길이 1 이하다 — 사람은 입력 경계(`GameModeInput`)가 양자화하고 컴퓨터는 `makeDirection` 이 정규화한다
         const float2  position = _terrain.walk( _match.findPlayer( person )->_position, step );
         _match.setPlayerPosition( person, float2{ MathUtil::clamp( position._x, 0.0f, mapSize ), MathUtil::clamp( position._y, 0.0f, mapSize ) } );
     }

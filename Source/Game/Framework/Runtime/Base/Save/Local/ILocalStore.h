@@ -69,7 +69,7 @@ namespace sw
 
 namespace sw
 {
-    struct LocalSlotInfo
+    struct LocalSlotEntry
     {
         string               _slot{};
         int64                _byteCount{ 0 }; ///< 봉투 크기
@@ -82,13 +82,13 @@ namespace sw
     /** @brief 끝난 요청 하나입니다. */
     struct LocalStoreCompletion
     {
-        vector<uint8>         _bytes{};        ///< Read 에서 봉투를 연 본문
-        vector<LocalSlotInfo> _listSlotInfo{}; ///< List 결과. 이름순
-        string                _slot{};         ///< Read, Write, Erase 의 슬롯이거나 List 의 그룹 접두
-        uint64                _requestID{ 0 };
-        uint32                _formatVersion{ 0 }; ///< Read 에서 쓸 때의 버전
-        LocalStoreResult      _result{ LocalStoreResult::Ok };
-        LocalStoreOperation   _operation{ LocalStoreOperation::Read };
+        vector<uint8>          _bytes{};         ///< Read 에서 봉투를 연 본문
+        vector<LocalSlotEntry> _listSlotEntry{}; ///< List 결과. 이름순
+        string                 _slot{};          ///< Read, Write, Erase 의 슬롯이거나 List 의 그룹 접두
+        uint64                 _requestID{ 0 };
+        uint32                 _formatVersion{ 0 }; ///< Read 에서 쓸 때의 버전
+        LocalStoreResult       _result{ LocalStoreResult::Ok };
+        LocalStoreOperation    _operation{ LocalStoreOperation::Read };
     };
 } // namespace sw
 

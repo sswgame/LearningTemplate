@@ -389,7 +389,7 @@ namespace
         {
             return _database.listRecords( table, query, outListRecord );
         }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
         {
             if ( _cutCount == 0 )
             {

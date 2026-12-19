@@ -15,22 +15,24 @@
 
 namespace sw
 {
-    void TickedFloorOffset::update( uint32 serverTick, uint32 inputTick, int32& inoutOffset, uint8& inoutbKnown )
+    int64 TickedFloorOffset::update( uint32 serverTick, uint32 inputTick )
     {
         const int64 wanted      = static_cast<int64>( serverTick ) - static_cast<int64>( inputTick );
-        const int64 drift       = wanted - static_cast<int64>( inoutOffset );
+        const int64 drift       = wanted - static_cast<int64>( _offset );
         const bool  bSmallDrift = -kMaxDrift <= drift && drift <= kMaxDrift;
-        if ( inoutbKnown == SW_TRUE && bSmallDrift )
-            return; // 몰려 온 입력은 저마다 한 틱씩 간다 — 바닥이 명령 사이에서 멈추거나 뛰지 않는다
-        inoutOffset = static_cast<int32>( wanted );
-        inoutbKnown = SW_TRUE;
+        if ( isKnown() == false || bSmallDrift == false ) // 작은 어긋남은 두어 몰려 온 입력이 저마다 한 틱씩 간다 — 바닥이 명령 사이에서 멈추거나 뛰지 않는다
+        {
+            _offset = static_cast<int32>( wanted );
+            _bKnown = SW_TRUE;
+        }
+        return static_cast<int64>( inputTick ) + static_cast<int64>( _offset );
     }
 
-    optional<int64> TickedFloorOffset::findTick( int32 offset, uint8 bKnown, uint32 inputTick )
+    optional<int64> TickedFloorOffset::findTick( uint32 inputTick ) const
     {
-        if ( bKnown == SW_FALSE )
+        if ( isKnown() == false )
             return nullopt;
-        return static_cast<int64>( inputTick ) + static_cast<int64>( offset );
+        return static_cast<int64>( inputTick ) + static_cast<int64>( _offset );
     }
 
     float64 TickedFloorOffset::toSeconds( float64 floorTick, uint32 stride )

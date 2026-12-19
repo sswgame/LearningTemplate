@@ -40,9 +40,9 @@ namespace sw
          * @brief 프리셋을 처음부터 입힙니다. 데이터베이스는 기억하지 않고 정체성 토큰(`AppearanceDatabase::getInstanceID`)만 든다 — 데이터 서비스가 모듈과 함께 먼저 사라져도 허공을 가리키는 포인터가 남지 않는다.
          *        해석은 늘 부르는 쪽이 그 프레임에 찾은 데이터베이스를 넘겨 한다(`update`).
          */
-        void initialize( const AppearanceDatabase& database, const CharacterAppearanceSpec& spec );
+        void initialize( const AppearanceDatabase& database, const ExpandedAppearance& spec );
         /** @brief 프리셋을 바꿔 입힙니다. 런타임에 프리셋을 교체하는 것이며, 같은 해석 경로를 씁니다. */
-        void setSpec( const CharacterAppearanceSpec& spec );
+        void setSpec( const ExpandedAppearance& spec );
         /** @brief 슬롯의 보이는 외형을 덮어씁니다(형상 변경). 비우면 아이템 자신의 외형을 씁니다. */
         void setVisibleVisual( const hashed_string& slot, const hashed_string& visualID );
         /** @brief 슬롯 외형의 상태(뽑음, 꽂음)를 바꿉니다. 다시 스폰하지 않고 부품을 다른 소켓으로 옮기는 해석이 나옵니다. */
@@ -63,9 +63,9 @@ namespace sw
         /** @brief 쌓인 떨어져 나감 이벤트를 꺼냅니다. */
         void takeDetachEvents( vector<AppearanceDetachEvent>& outListEvent );
 
-        const ResolvedAppearance&      getResolved() const { return _resolved; }
-        const CharacterAppearanceSpec& getSpec() const { return _spec; }
-        uint32                         getResolveCount() const { return _resolveCount; }
+        const ResolvedAppearance& getResolved() const { return _resolved; }
+        const ExpandedAppearance& getSpec() const { return _spec; }
+        uint32                    getResolveCount() const { return _resolveCount; }
         /** @brief `initialize` 로 받은 데이터베이스가 @p database 와 같은 객체인가(번호 비교 — 주소가 재사용돼도 속지 않는다). 아직 받지 않았으면 false 입니다. */
         bool usesDatabase( const AppearanceDatabase& database ) const;
 
@@ -73,7 +73,7 @@ namespace sw
         void collectDetachEvents( const ResolvedAppearance& previous, const ResolvedAppearance& current );
 
     private:
-        CharacterAppearanceSpec       _spec;
+        ExpandedAppearance            _spec;
         ResolvedAppearance            _resolved;
         vector<AppearanceDetachEvent> _listPendingEvent;
         IdentityToken                 _databaseID;

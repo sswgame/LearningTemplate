@@ -367,7 +367,7 @@ SW_TEST_CASE( ServiceSchedulerTest, FinishKeepsClaimStartAndUnknownProperties )
         SchemaOrphanValue::makeBinary( {}, hashed_string( "_newerField" ).getHash(), 0, fieldBytes.data(), static_cast<uint32>( fieldBytes.size() ), kCurrentBinaryWireVersion ) );
     ServiceTransaction rewrite;
     rewrite.put( ServiceScheduler::getTable(), listRecord[0]._key, claimed, listRecord[0]._version );
-    ServiceCommitInfo info;
+    ServiceCommitResponse info;
     SW_REQUIRE_TRUE( ServiceCommitRunner::commitOnce( rig._database, rewrite, &info ) == ServiceStoreResult::Ok );
     ScheduledRun run = rig._firstSink._listRun[0];
     run._runToken    = info._commitVersion;

@@ -38,6 +38,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/SkillTreeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
+#include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -107,9 +108,6 @@ namespace sw
         const MonsterHuntAlchemy&       getAlchemy() const { return _alchemy; }
         FUNCTION( Watch = "MonsterHunt.Phase", Tooltip = "MonsterHuntPhase name of the monster hunt" )
         MonsterHuntPhase getPhase() const { return _phase; }
-        /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
-        FUNCTION( Watch = "MonsterHunt.Result", Tooltip = "MatchResult name of the monster hunt" )
-        MatchResult getResult() const { return getMatchResult(); }
         /** @brief 지금 제안(흥정이 끝났으면 받을 보상)입니다. */
         FUNCTION( Watch = "MonsterHunt.Reward", Tooltip = "Current offer, or the settled reward once the haggling closed" )
         int32 getReward() const { return _haggle.isClosed() ? _haggle.getFinalReward() : _haggle.getOffer(); }
@@ -224,16 +222,13 @@ namespace sw
         float2 _startPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Field", DisplayName = "Monster Spawn", Tooltip = "Absolute ground-plane position (X, Z) the monster comes from" )
         float2 _spawnPosition{ 16.0f, 0.0f };
-        PROPERTY( Category = "Field", DisplayName = "Field Min", Tooltip = "Lowest ground-plane corner the hunter can walk to" )
-        float2 _fieldMin{ -2.0f, -4.0f };
-        PROPERTY( Category = "Field", DisplayName = "Field Max", Tooltip = "Highest ground-plane corner the hunter can walk to" )
-        float2 _fieldMax{ 20.0f, 4.0f };
+        PROPERTY( Category = "Field", DisplayName = "Walk", Tooltip = "Speed, body radius (the monster's too) and the ground-plane box the hunter can walk in" )
+        GroundWalkSettings _walkSettings{
+            {-2.0f, -4.0f},
+            {20.0f,  4.0f}
+        };
         PROPERTY( Category = "Field", DisplayName = "Sense Radius", Tooltip = "Distance at which clues are sensed", Min = 0.1, Units = m )
         float32 _senseRadius{ 3.0f };
-        PROPERTY( Category = "Field", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
-        float32 _moveSpeed{ 4.0f };
-        PROPERTY( Category = "Field", DisplayName = "Body Radius", Tooltip = "Radius of the walking body against the static bodies of the scene", Min = 0.05, Units = m )
-        float32 _bodyRadius{ 0.3f };
         PROPERTY( Category = "Hunter", DisplayName = "Max HP", Min = 1 )
         int32 _playerMaxHP{ 100 };
         PROPERTY( Category = "Hunter", DisplayName = "Fast Damage", Min = 0.0 )

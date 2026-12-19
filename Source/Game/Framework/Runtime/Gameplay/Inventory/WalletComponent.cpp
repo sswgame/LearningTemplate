@@ -27,7 +27,7 @@ namespace sw
 
     void WalletComponent::serializeState( StateIO& io )
     {
-        if ( _restore.writeHeldBytes( io ) )
+        if ( _restore.writeBeforeOpen( io ) )
             return;
         io.reflected( *this );
         io.end();

@@ -206,9 +206,7 @@ namespace sw::editor
             }
             listGone[index] = 1;
         }
-        size_t goneIndex = 0;
-        VectorUtil::removeIf( _listPanel, [&listGone, &goneIndex]( const EditorPanelEntry& )
-        { return listGone[goneIndex++] != 0; } ); // 앞에서부터 원소마다 한 번씩 불린다
+        VectorUtil::removeMarked( _listPanel, listGone );
         // 2) 등록 순서대로 다시 줄 세우고 새 줄은 만든다 — 그리기 순서와 Panel 메뉴 순서가 등록 목록과 같다
         vector<EditorPanelEntry> listSorted;
         listSorted.reserve( PanelRegistry::getCount() + _listPanel.size() );

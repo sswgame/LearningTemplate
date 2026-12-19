@@ -44,9 +44,9 @@ namespace
     {
         static constexpr const utf8* kHeightSlider = R"(<Slider name="Height" min="0" max="2" default="1" category="Body"/>)";
 
-        ItemCatalog             _catalog;
-        AppearanceDatabase      _database;
-        CharacterAppearanceSpec _current;
+        ItemCatalog        _catalog;
+        AppearanceDatabase _database;
+        ExpandedAppearance _current;
 
         AppearanceSelectionTest()
             : _catalog{}
@@ -93,7 +93,7 @@ namespace
 
         static void loadSection( AppearanceDatabase& database, const string& xml ) { SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( xml.c_str(), "test" ) ); }
 
-        [[nodiscard]] bool expandBase( CharacterAppearanceSpec& outSpec ) const
+        [[nodiscard]] bool expandBase( ExpandedAppearance& outSpec ) const
         {
             return _database.getPresets().expand( hashed_string( "Base" ), 1, _database.getSlotCatalog(), _database.getSets(), _database.getSchemas(), outSpec );
         }
@@ -171,9 +171,9 @@ SW_TEST_CASE_F( AppearanceSelectionTest, CaptureThenApplyIsClean )
     SW_EXPECT_TRUE( selection._basePresetID == hashed_string( "Base" ) );
     SW_EXPECT_TRUE( selection._bodyType == hashed_string( "Male" ) );
 
-    CharacterAppearanceSpec   applied;
+    ExpandedAppearance        applied;
     AppearanceSelectionReport report;
-    AppearanceSelection::applySelection( _database, selection, CharacterAppearanceSpec{}, nullptr, applied, report );
+    AppearanceSelection::applySelection( _database, selection, ExpandedAppearance{}, nullptr, applied, report );
     SW_EXPECT_TRUE( report.isClean() );
     SW_EXPECT_TRUE( applied._bodyType == hashed_string( "Male" ) );
     SW_REQUIRE_TRUE( applied.findSlot( hashed_string( "Head" ) ) != nullptr );
@@ -195,9 +195,9 @@ SW_TEST_CASE_F( AppearanceSelectionTest, PartialTouchesOnlyItsCategory )
     SW_EXPECT_TRUE( partial._listSlot.empty() );
     SW_EXPECT_TRUE( partial._bodyType.empty() );
 
-    CharacterAppearanceSpec target;
+    ExpandedAppearance target;
     SW_REQUIRE_TRUE( _database.getPresets().expand( hashed_string( "Other" ), 1, _database.getSlotCatalog(), _database.getSets(), _database.getSchemas(), target ) );
-    CharacterAppearanceSpec   applied;
+    ExpandedAppearance        applied;
     AppearanceSelectionReport report;
     AppearanceSelection::applySelection( _database, partial, target, nullptr, applied, report );
     SW_EXPECT_TRUE( report.isClean() );
@@ -224,7 +224,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, DroppedValuesAreReported )
     selection._customization.setOption( hashed_string( "Style" ), hashed_string( "GoneStyle" ) );
     selection._customization.setNumber( hashed_string( "Height" ), 0.5f );
 
-    CharacterAppearanceSpec   applied;
+    ExpandedAppearance        applied;
     AppearanceSelectionReport report;
     AppearanceSelection::applySelection( _database, selection, _current, nullptr, applied, report );
     SW_EXPECT_EQUAL( size_t( 2 ), report._listDroppedParameter.size() );
@@ -240,7 +240,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, UnknownBasePresetKeepsCurrent )
     AppearanceSelection selection = capture();
     selection._basePresetID       = hashed_string( "Gone" );
     selection._bodyType           = hashed_string{};
-    CharacterAppearanceSpec   applied;
+    ExpandedAppearance        applied;
     AppearanceSelectionReport report;
     AppearanceSelection::applySelection( _database, selection, _current, nullptr, applied, report );
     SW_EXPECT_EQUAL( SW_TRUE, report._bUnknownBasePreset );
@@ -263,7 +263,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, LockedItemRevertsTheWholeSlot )
     locked._listDetachedPart.push_back( hashed_string( "Shell" ) );
     selection._listSlot.push_back( locked );
 
-    CharacterAppearanceSpec   applied;
+    ExpandedAppearance        applied;
     AppearanceSelectionReport report;
     const LockOneItem         lock( "gold_helm" );
     AppearanceSelection::applySelection( _database, selection, _current, &lock, applied, report );
@@ -301,7 +301,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, SlotFallbackReasons )
     goneVisual._visibleVisual        = hashed_string( "gone_visual" );
     selection._listSlot.push_back( goneVisual );
 
-    CharacterAppearanceSpec   applied;
+    ExpandedAppearance        applied;
     AppearanceSelectionReport report;
     AppearanceSelection::applySelection( _database, selection, _current, nullptr, applied, report );
     SW_REQUIRE_EQUAL( size_t( 3 ), report._listSlotFallback.size() );
@@ -324,7 +324,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, ItemValuesAreFilteredBySchema )
     request._customization.setNumber( hashed_string( "Gone" ), 0.25f );
     selection._listSlot.push_back( request );
 
-    CharacterAppearanceSpec   applied;
+    ExpandedAppearance        applied;
     AppearanceSelectionReport report;
     AppearanceSelection::applySelection( _database, selection, _current, nullptr, applied, report );
     SW_EXPECT_EQUAL( size_t( 1 ), report._listDroppedParameter.size() );
@@ -498,10 +498,10 @@ SW_TEST_CASE_F( AppearanceSelectionTest, ShareCodeSliderSurvivesARangeChange )
     AppearanceDatabase narrower;
     loadInto( narrower, R"(<Slider name="Height" min="0" max="1" default="0.5" category="Body"/>)" );
     SW_REQUIRE_TRUE( AppearanceSelection::decode( code, narrower, decoded ) );
-    CharacterAppearanceSpec   applied;
+    ExpandedAppearance        applied;
     AppearanceSelectionReport report;
     SW_EXPECT_LOG( "AppearanceSelection.AppearanceValueOutOfRange" );
-    AppearanceSelection::applySelection( narrower, decoded, CharacterAppearanceSpec{}, nullptr, applied, report );
+    AppearanceSelection::applySelection( narrower, decoded, ExpandedAppearance{}, nullptr, applied, report );
     SW_REQUIRE_EQUAL( size_t( 1 ), report._listClampedParameter.size() );
     SW_EXPECT_TRUE( report._listClampedParameter[0] == hashed_string( "Height" ) );
     SW_EXPECT_FALSE( report.isClean() );

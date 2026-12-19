@@ -133,7 +133,7 @@ SW_TEST_CASE( GameStateSnapshotTest, EnvelopeRoundTrips )
     const vector<uint8> bytes = captureEmptyEnvelope( snapshot );
     SW_REQUIRE_TRUE( bytes.size() >= 16 ); // 머리(4 + 4 + 8) 뒤에 섹션 셋
     SW_EXPECT_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) ) );
-    const optional<GameStateSnapshot::SaveInfo> info = GameStateSnapshot::readSaveInfo( bytes.data(), static_cast<uint32>( bytes.size() ) );
+    const optional<GameStateSnapshot::SaveHeader> info = GameStateSnapshot::readSaveHeader( bytes.data(), static_cast<uint32>( bytes.size() ) );
     SW_REQUIRE_TRUE( info.has_value() );
     SW_EXPECT_NEAR( 12.5, info->_playTime, 1.0e-9 );
     SW_EXPECT_TRUE( info->_savedTime == UnixMilliseconds{ 0 } );
@@ -141,7 +141,7 @@ SW_TEST_CASE( GameStateSnapshotTest, EnvelopeRoundTrips )
     vector<uint8> saveBytes;
     snapshot.beginCapture();
     SW_REQUIRE_TRUE( snapshot.writeEnvelope( SerializePurpose::SaveGame, nullptr, nullptr, 12.5, makeMinigameBytes(), saveBytes ) );
-    const optional<GameStateSnapshot::SaveInfo> saveInfo = GameStateSnapshot::readSaveInfo( saveBytes.data(), static_cast<uint32>( saveBytes.size() ) );
+    const optional<GameStateSnapshot::SaveHeader> saveInfo = GameStateSnapshot::readSaveHeader( saveBytes.data(), static_cast<uint32>( saveBytes.size() ) );
     SW_REQUIRE_TRUE( saveInfo.has_value() );
     SW_EXPECT_TRUE( saveInfo->_savedTime > UnixMilliseconds{ 0 } );
 }
@@ -171,8 +171,8 @@ SW_TEST_CASE( GameStateSnapshotTest, ReplacedMinigameSectionMatchesDirectWrite )
     SW_REQUIRE_TRUE( snapshot.writeEnvelope( SerializePurpose::SaveGame, nullptr, nullptr, 12.5, vector<uint8>{}, saveBytes ) );
     vector<uint8> saveWithStack;
     SW_REQUIRE_TRUE( GameStateSnapshot::replaceMinigameSection( saveBytes, makeMinigameBytes(), saveWithStack ) );
-    const optional<GameStateSnapshot::SaveInfo> before = GameStateSnapshot::readSaveInfo( saveBytes.data(), static_cast<uint32>( saveBytes.size() ) );
-    const optional<GameStateSnapshot::SaveInfo> after  = GameStateSnapshot::readSaveInfo( saveWithStack.data(), static_cast<uint32>( saveWithStack.size() ) );
+    const optional<GameStateSnapshot::SaveHeader> before = GameStateSnapshot::readSaveHeader( saveBytes.data(), static_cast<uint32>( saveBytes.size() ) );
+    const optional<GameStateSnapshot::SaveHeader> after  = GameStateSnapshot::readSaveHeader( saveWithStack.data(), static_cast<uint32>( saveWithStack.size() ) );
     SW_REQUIRE_TRUE( before.has_value() && after.has_value() );
     SW_EXPECT_TRUE( after->_minigameBytes == makeMinigameBytes() );
     SW_EXPECT_TRUE( after->_savedTime == before->_savedTime );
@@ -385,7 +385,7 @@ SW_TEST_CASE( GameStateSnapshotTest, RestoreInAnotherSceneDoesNotMix )
 }
 
 /**
- * @brief [GameStateSnapshotTest] 머리만 읽기(`readSaveInfo`)는 찍은 씬의 에셋 id 를 돌려주고 활성 씬을 건드리지 않는다 — 머리가 틀리거나 잘린 버퍼는 없음이다(감사 G-7)
+ * @brief [GameStateSnapshotTest] 머리만 읽기(`readSaveHeader`)는 찍은 씬의 에셋 id 를 돌려주고 활성 씬을 건드리지 않는다 — 머리가 틀리거나 잘린 버퍼는 없음이다(감사 G-7)
  * @details 슬롯 불러오기는 이 값으로 그 씬을 먼저 연 뒤 적용한다(언리얼 게임이 세이브의 맵으로 `OpenLevel` 한 뒤 적용하는 것과 같다).
  */
 SW_TEST_CASE( GameStateSnapshotTest, ReadSaveInfoPeeksTheHeaderOnly )
@@ -403,7 +403,7 @@ SW_TEST_CASE( GameStateSnapshotTest, ReadSaveInfoPeeksTheHeaderOnly )
     // 다른 씬 위에서 머리만 읽는다 — 값은 찍은 씬이고 지금 씬의 오브젝트는 그대로다.
     GameObjectManager* pSceneB = openSceneWithOneObject( sceneManager, "scenes/b.scene" );
     SW_REQUIRE_NOT_NULL( pSceneB );
-    const optional<GameStateSnapshot::SaveInfo> info = GameStateSnapshot::readSaveInfo( saveA.data(), static_cast<uint32>( saveA.size() ) );
+    const optional<GameStateSnapshot::SaveHeader> info = GameStateSnapshot::readSaveHeader( saveA.data(), static_cast<uint32>( saveA.size() ) );
     SW_REQUIRE_TRUE( info.has_value() );
     SW_EXPECT_TRUE( info->_sceneID == "scenes/a.scene" );
     SW_EXPECT_TRUE( info->_minigameBytes == makeMinigameBytes() ); // 찍은 미니게임 칸 스택도 머리에서 읽는다
@@ -413,9 +413,9 @@ SW_TEST_CASE( GameStateSnapshotTest, ReadSaveInfoPeeksTheHeaderOnly )
     vector<uint8> foreign = saveA;
     foreign[0]            = static_cast<uint8>( foreign[0] ^ 0xFFu );
     SW_EXPECT_LOG( "Format.HeadRefused" );
-    SW_EXPECT_FALSE( GameStateSnapshot::readSaveInfo( foreign.data(), static_cast<uint32>( foreign.size() ) ).has_value() );
-    SW_EXPECT_FALSE( GameStateSnapshot::readSaveInfo( nullptr, 0 ).has_value() );
-    SW_EXPECT_FALSE( GameStateSnapshot::readSaveInfo( saveA.data(), 18 ).has_value() ); // 씬 정체 글의 길이 칸에서 잘렸다
+    SW_EXPECT_FALSE( GameStateSnapshot::readSaveHeader( foreign.data(), static_cast<uint32>( foreign.size() ) ).has_value() );
+    SW_EXPECT_FALSE( GameStateSnapshot::readSaveHeader( nullptr, 0 ).has_value() );
+    SW_EXPECT_FALSE( GameStateSnapshot::readSaveHeader( saveA.data(), 18 ).has_value() ); // 씬 정체 글의 길이 칸에서 잘렸다
 }
 
 /**
@@ -474,10 +474,10 @@ SW_TEST_CASE( GameStateSnapshotTest, SavedSceneFollowsTheAssetWhenItMoves )
         SW_REQUIRE_TRUE( bytes.empty() == false );
     }
     (void)AssetIndex::install( makeOne( "scenes/moved/b.scene.xml" ) );
-    const optional<GameStateSnapshot::SaveInfo> moved = GameStateSnapshot::readSaveInfo( bytes.data(), static_cast<uint32>( bytes.size() ) );
+    const optional<GameStateSnapshot::SaveHeader> moved = GameStateSnapshot::readSaveHeader( bytes.data(), static_cast<uint32>( bytes.size() ) );
     (void)AssetIndex::install( AssetIndex{} );
     SW_EXPECT_LOG( "GameStateSnapshot.SceneNotInIndex" );
-    const optional<GameStateSnapshot::SaveInfo> gone = GameStateSnapshot::readSaveInfo( bytes.data(), static_cast<uint32>( bytes.size() ) );
+    const optional<GameStateSnapshot::SaveHeader> gone = GameStateSnapshot::readSaveHeader( bytes.data(), static_cast<uint32>( bytes.size() ) );
     SW_REQUIRE_TRUE( moved.has_value() );
     SW_EXPECT_EQUAL( string( "scenes/moved/b.scene.xml" ), moved->_sceneID );
     SW_EXPECT_FALSE( gone.has_value() );

@@ -128,9 +128,6 @@ namespace sw
         hashed_string findNeighborToward( int32 player, const float2& direction ) const;
         /** @brief 곳 @p areaID 의 절대 자리입니다(지도 칸 × 간격). 지도에 없는 곳(착륙 전의 우주선)은 원점입니다. */
         AbsolutePosition computeAreaPosition( const hashed_string& areaID ) const;
-        /** @brief 원정의 판 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
-        FUNCTION( Watch = "Scavenger.Result", Tooltip = "MatchResult name of the expedition" )
-        MatchResult getResult() const { return getMatchResult(); }
         FUNCTION( Watch = "Scavenger.Phase", Tooltip = "ScavengerPhase name of the expedition" )
         ScavengerPhase getPhase() const { return _expedition.getPhase(); }
         FUNCTION( Watch = "Scavenger.Quota", Tooltip = "Quota of this cycle" )

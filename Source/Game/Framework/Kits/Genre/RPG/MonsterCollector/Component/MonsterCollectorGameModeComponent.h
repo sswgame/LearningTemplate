@@ -30,6 +30,7 @@
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h"
+#include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -82,9 +83,6 @@ namespace sw
         const MonsterBattle&           getBattle() const { return _battle; }
         FUNCTION( Watch = "MonsterCollector.Phase", Tooltip = "MonsterCollectorPhase name of the monster collector game" )
         MonsterCollectorPhase getPhase() const { return _phase; }
-        /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
-        FUNCTION( Watch = "MonsterCollector.Result", Tooltip = "MatchResult name of the monster collector game" )
-        MatchResult getResult() const { return getMatchResult(); }
         /** @brief 지금 나선 개체입니다(걷는 동안은 파티 맨 앞). 판이 열리기 전이면 nullptr 입니다. */
         const MonsterInstance* findLead() const;
         /** @brief 쓰러진 개체 대신 나설 개체를 고르기를 기다리면 true 입니다. */
@@ -164,16 +162,13 @@ namespace sw
         float2 _startPosition{ 0.0f, 0.0f };
         PROPERTY( Category = "Field", DisplayName = "Rest", Tooltip = "Absolute ground-plane position (X, Z) of the camp" )
         float2 _restPosition{ 0.0f, 2.0f };
-        PROPERTY( Category = "Field", DisplayName = "Field Min", Tooltip = "Lowest ground-plane corner the player can walk to" )
-        float2 _fieldMin{ -8.0f, -4.0f };
-        PROPERTY( Category = "Field", DisplayName = "Field Max", Tooltip = "Highest ground-plane corner the player can walk to" )
-        float2 _fieldMax{ 16.0f, 4.0f };
+        PROPERTY( Category = "Field", DisplayName = "Walk", Tooltip = "Speed, body radius and the ground-plane box the player can walk in" )
+        GroundWalkSettings _walkSettings{
+            {-8.0f, -4.0f},
+            {16.0f,  4.0f}
+        };
         PROPERTY( Category = "Field", DisplayName = "Use Radius", Tooltip = "Distance at which the camp can be used", Min = 0.1, Units = m )
         float32 _useRadius{ 1.0f };
-        PROPERTY( Category = "Field", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
-        float32 _moveSpeed{ 4.0f };
-        PROPERTY( Category = "Field", DisplayName = "Body Radius", Tooltip = "Radius of the walking body against the static bodies of the scene", Min = 0.05, Units = m )
-        float32 _bodyRadius{ 0.3f };
         PROPERTY( Category = "Field", DisplayName = "Step Length", Tooltip = "Distance walked per encounter step", Min = 0.1, Units = m )
         float32 _stepLength{ 1.0f };
         PROPERTY( Category = "Rules", DisplayName = "Seed", Min = 1 )

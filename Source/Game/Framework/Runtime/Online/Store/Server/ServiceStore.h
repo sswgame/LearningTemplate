@@ -287,7 +287,7 @@ namespace sw
 namespace sw
 {
     /** @brief 커밋 결과를 담는 구조체입니다. */
-    struct ServiceCommitInfo
+    struct ServiceCommitResponse
     {
         uint64 _commitVersion{ 0 };                               ///< Ok 일 때 이 커밋이 쓴 레코드들의 새 버전
         int32  _conflictIndex{ constant::invalid_index::kInt32 }; ///< Conflict 일 때 어긋난 쓰기 번호(`getWrites` 순서). 알 수 없으면 -1 이다(SQL 직렬화 실패)
@@ -323,7 +323,7 @@ namespace sw
         friend struct ServiceCommitRunner;
 
         /** @brief 트랜잭션을 모두 적용하거나 아무것도 적용하지 않습니다. */
-        [[nodiscard]] virtual ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) = 0;
+        [[nodiscard]] virtual ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) = 0;
 
         // 목록 읽기는 `ServiceRecordReader` 만 부른다 — 결과에 다음 쪽 · 잘림을 싣지 않는 한 쪽 읽기를 서비스 코드가 직접 부르지 못하게 한다(감사 O-18). 구현(메모리 · SQL)은 겹쳐 쓴다.
         friend struct ServiceRecordReader;

@@ -54,4 +54,9 @@ namespace sw
         const float3 walked = slide( *pManager, center, delta, radius ) - center;
         return float2{ walked._x, walked._z };
     }
+
+    float2 WalkSweep::walkWithin( const GameObjectManager* pManager, const float2& ground, const float2& delta, float32 radius, const float2& min, const float2& max )
+    {
+        return ( ground + walkOnGround( pManager, AbsolutePosition::fromGround( ground ), delta, radius ) ).clamped( min, max );
+    }
 } // namespace sw

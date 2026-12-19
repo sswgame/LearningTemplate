@@ -10,12 +10,12 @@
 #include "Game/Framework/Runtime/Base/Save/Local/LocalDeviceKeyProvider.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalStoreFactory.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
 SW_TEST_FILE_BEGIN( TestLocalStore )
 
@@ -113,7 +113,7 @@ SW_TEST_CASE( LocalStoreFileTest, SlotIsAFileUnderTheRoot )
     SW_REQUIRE_TRUE( FileUtil::writeFile( userFile, reinterpret_cast<const uint8*>( "z" ), 1 ).has_value() );
     FileLocalStoreBackend restarted{ root };
     SW_EXPECT_TRUE( FileUtil::exists( userFile ) );
-    vector<LocalSlotInfo> listSlotInfo;
+    vector<LocalSlotEntry> listSlotInfo;
     SW_EXPECT_TRUE( restarted.listSlots( "", listSlotInfo ) == LocalStoreResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listSlotInfo.size() );
     SW_EXPECT_EQUAL( listSlotInfo[0]._slot, string( "save/slot0" ) );

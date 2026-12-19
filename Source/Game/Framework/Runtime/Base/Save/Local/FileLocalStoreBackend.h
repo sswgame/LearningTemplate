@@ -34,7 +34,7 @@ namespace sw
         LocalStoreResult readPreviousSlot( const string& slot, vector<uint8>& outEnvelopeBytes ) override;
         LocalStoreResult writeSlot( const string& slot, const vector<uint8>& envelopeBytes ) override;
         LocalStoreResult eraseSlot( const string& slot ) override;
-        LocalStoreResult listSlots( const string& groupPrefix, vector<LocalSlotInfo>& outListSlotInfo ) override;
+        LocalStoreResult listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outListSlotInfo ) override;
 
         AbsolutePath makeSlotPath( const string& slot ) const;
 

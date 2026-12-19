@@ -408,6 +408,19 @@ namespace sw
         }
 
         /**
+         * @brief 표시 배열 @p listMarked 가 0 이 아닌 자리의 원소를 지우고 지운 개수를 돌려줍니다. 남은 원소의 순서는 지킵니다.
+         * @details 반복 중에는 표시만 하고 다 돈 뒤 한 번에 지울 때 쓴다(반복 차례가 결과에 드는 곳 · 지우면서 번호를 쓰는 곳). 두 배열의 길이는 같아야 한다.
+         */
+        template <typename TVector, typename TMarks>
+        static size_t removeMarked( TVector& list, const TMarks& listMarked )
+        {
+            SW_ASSERT( list.size() == listMarked.size() );
+            size_t index = 0;
+            return removeIf( list, [&listMarked, &index]( const auto& )
+            { return listMarked[index++] != 0; } ); // `removeIf` 는 원소마다 앞에서부터 한 번씩 부른다
+        }
+
+        /**
          * @brief `predicate` 가 true 인 원소를 모두 목록에서 빼 차례대로 돌려줍니다. 남은 원소의 순서는 지킵니다(`removeIf` 의 꺼내는 판).
          * @details 빼는 일이 끝난 뒤에 돌려받은 원소를 처리하므로, 처리 중 콜백이 같은 목록에 넣거나 지워도 반복이 어긋나지 않습니다.
          *          `predicate` 는 원소마다 앞에서부터 한 번씩 불립니다.

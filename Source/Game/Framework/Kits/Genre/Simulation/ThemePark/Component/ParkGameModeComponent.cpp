@@ -63,10 +63,6 @@ namespace sw
 
     void ParkGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        if ( deltaTime <= 0.0f )
-            return;
-
         _simulation.update( frameTime );
         if ( isAutoPlayOn() && _autoBuildTimer.updateRepeat( frameTime, _autoBuildInterval, true ) )
             (void)buildCheapestRemaining(); // 돈이 모자라면 다음 차례에 다시 본다

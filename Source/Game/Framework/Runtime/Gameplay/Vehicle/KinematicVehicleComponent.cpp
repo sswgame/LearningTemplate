@@ -142,11 +142,10 @@ namespace sw
 
     void KinematicVehicleComponent::serializeState( StateIO& io )
     {
-        const GameObject*        pOwner          = getOwner();
-        const bool               bNothingToWrite = io.isWriting() && ( _restore.writeHeldBytes( io ) || _restore.isOpen() == false );
-        const GameObjectManager* pManager        = findManager();
-        if ( bNothingToWrite || pManager == nullptr )
-            return; // 들고 있던 바이트를 썼거나, 아직 시작하지 않은 모터는 실을 것이 없다
+        const GameObject*        pOwner   = getOwner();
+        const GameObjectManager* pManager = findManager();
+        if ( _restore.writeBeforeOpen( io ) || pManager == nullptr )
+            return; // 시작하지 않은 모터는 실을 것이 없다
         // 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다 — 자리는 절대로 싣는다. 사본에 받아 끝까지 맞을 때만 옮긴다.
         const WorldOrigin&    origin = pManager->getWorldOrigin();
         KinematicVehicleMotor motor  = _motor;

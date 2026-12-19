@@ -272,10 +272,8 @@ namespace sw
     // ------------------------------------------------------------------------------
     void OverworldGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        if ( deltaTime <= 0.0f )
-            return;
-        const PawnComponent* pHero = findHeroPawn();
+        const float32        deltaTime = frameTime.count();
+        const PawnComponent* pHero     = findHeroPawn();
         if ( pHero == nullptr )
             return;
         const GameSceneSubsystem* const pSceneFlow = game::findSubsystem<GameSceneSubsystem>();

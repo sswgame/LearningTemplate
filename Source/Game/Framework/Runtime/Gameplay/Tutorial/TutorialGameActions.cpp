@@ -37,43 +37,40 @@ namespace sw
 
     namespace
     {
-        struct TutorialGameActionsInternal
-        {
-            static constexpr utf8 kShowTutorialsSetting[] = "gameplay.showTutorials";
+        constexpr utf8 kShowTutorialsSetting[] = "gameplay.showTutorials";
 
-            /**
-             * @brief 대상 칸(들어온 활성자)의 월드 로컬 플레이어에게 힌트 알림(`IPlayerNotificationSink`, 종류 Hint)을 띄웁니다.
-             * @details 판정 자리는 월드마다다(힌트는 그 월드 로컬 플레이어의 화면 일). 넷 월드에서는 이 월드의 로컬 플레이어가 조종하는 폰만 띄운다(언리얼 `IsLocallyControlled`).
-             *          띄우지 않은 경우(빈 글 · 튜토리얼 끔 · 알림 창구 없음)는 실패라, 한 번 볼륨도 발동으로 치지 않는다(나중에 켜면 그때 보인다).
-             *          설정이 없거나 타입이 다르면 `resolveKey` 가 오류로 알리고 띄우지 않는다(데이터 결함을 "켜짐" 으로 덮지 않는다).
-             */
-            static ActionResult runHint( ActionContext& context, const TutorialHintActionParams& params )
+        /**
+         * @brief 대상 칸(들어온 활성자)의 월드 로컬 플레이어에게 힌트 알림(`IPlayerNotificationSink`, 종류 Hint)을 띄웁니다.
+         * @details 판정 자리는 월드마다다(힌트는 그 월드 로컬 플레이어의 화면 일). 넷 월드에서는 이 월드의 로컬 플레이어가 조종하는 폰만 띄운다(언리얼 `IsLocallyControlled`).
+         *          띄우지 않은 경우(빈 글 · 튜토리얼 끔 · 알림 창구 없음)는 실패라, 한 번 볼륨도 발동으로 치지 않는다(나중에 켜면 그때 보인다).
+         *          설정이 없거나 타입이 다르면 `resolveKey` 가 오류로 알리고 띄우지 않는다(데이터 결함을 "켜짐" 으로 덮지 않는다).
+         */
+        ActionResult runTutorialHint( ActionContext& context, const TutorialHintActionParams& params )
+        {
+            const GameObject* const pTarget = context._world.find<ActionTargetSlot>();
+            if ( params._text.empty() || pTarget == nullptr )
+                return ActionResult::Failed;
+            const PawnComponent*     pPawn     = pTarget->getComponent<PawnComponent>();
+            const GameObjectManager* pManager  = pTarget->getManager();
+            const bool               bNetBound = pPawn != nullptr && pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().isBound();
+            if ( bNetBound && ControlSystem::isLocallyControlled( *pManager, *pPawn ) == false )
+                return ActionResult::Failed;
+            const UserSettingsSubsystem* pSettings = game::findSubsystem<UserSettingsSubsystem>();
+            if ( pSettings != nullptr )
             {
-                const GameObject* const pTarget = context._world.find<ActionTargetSlot>();
-                if ( params._text.empty() || pTarget == nullptr )
+                const auto showTutorialsKey = pSettings->resolveKey<bool>( hashed_string( kShowTutorialsSetting ) );
+                if ( showTutorialsKey.has_value() == false || pSettings->getBoolValue( *showTutorialsKey ) == false )
                     return ActionResult::Failed;
-                const PawnComponent*     pPawn     = pTarget->getComponent<PawnComponent>();
-                const GameObjectManager* pManager  = pTarget->getManager();
-                const bool               bNetBound = pPawn != nullptr && pManager != nullptr && pManager->getSubsystem<SceneNetLinkSubsystem>().isBound();
-                if ( bNetBound && ControlSystem::isLocallyControlled( *pManager, *pPawn ) == false )
-                    return ActionResult::Failed;
-                const UserSettingsSubsystem* pSettings = game::findSubsystem<UserSettingsSubsystem>();
-                if ( pSettings != nullptr )
-                {
-                    const auto showTutorialsKey = pSettings->resolveKey<bool>( hashed_string( kShowTutorialsSetting ) );
-                    if ( showTutorialsKey.has_value() == false || pSettings->getBoolValue( *showTutorialsKey ) == false )
-                        return ActionResult::Failed;
-                }
-                IPlayerNotificationSink* pNotifications = game::findSubsystem<IPlayerNotificationSink>();
-                if ( pNotifications == nullptr )
-                    return ActionResult::Failed; // 서버처럼 알림 화면이 없다
-                pNotifications->postNotification( params._text, params._duration, PlayerNotificationKind::Hint );
-                return ActionResult::Succeeded;
             }
-        };
+            IPlayerNotificationSink* pNotifications = game::findSubsystem<IPlayerNotificationSink>();
+            if ( pNotifications == nullptr )
+                return ActionResult::Failed; // 서버처럼 알림 화면이 없다
+            pNotifications->postNotification( params._text, params._duration, PlayerNotificationKind::Hint );
+            return ActionResult::Succeeded;
+        }
     } // namespace
 
-    SW_GAME_ACTION( TutorialHint, "tutorial.hint", TutorialHintActionParams, &TutorialGameActionsInternal::runHint );
+    SW_GAME_ACTION( TutorialHint, "tutorial.hint", TutorialHintActionParams, &runTutorialHint );
 } // namespace sw
 
 #include "TutorialGameActions.cpp.gen.inl"

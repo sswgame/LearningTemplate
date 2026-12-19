@@ -76,7 +76,7 @@ namespace sw
                 {
                     ServiceTransaction transaction;
                     transaction.put( HubProfileStore::getTable(), HubProfileStore::makeRecordKey( _completion._accountID ), _completion._profile, _expectedVersion );
-                    ServiceCommitInfo info;
+                    ServiceCommitResponse info;
                     _completion._result  = ServiceCommitRunner::commitOnce( connection, transaction, &info );
                     _completion._version = info._commitVersion;
                 }

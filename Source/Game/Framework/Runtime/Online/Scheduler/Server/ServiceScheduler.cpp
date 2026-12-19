@@ -95,7 +95,7 @@ namespace sw
         claim._start    = now;
         ServiceTransaction transaction;
         ServiceSchedulerInternal::stageRun( transaction, key.view(), claim, expectedVersion );
-        ServiceCommitInfo        info;
+        ServiceCommitResponse    info;
         const ServiceStoreResult commitResult = ServiceCommitRunner::commitOnce( connection, transaction, &info );
         if ( commitResult == ServiceStoreResult::Ok )
         {

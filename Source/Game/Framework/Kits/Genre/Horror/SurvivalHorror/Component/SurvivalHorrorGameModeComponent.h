@@ -98,9 +98,6 @@ namespace sw
         const SurvivalHorrorCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
         bool isAcceptingInput() const override { return isMatchInProgress(); }
-        /** @brief 이 판의 결과입니다. 감시 값 이름이 키트마다 달라 베이스 getter(`getMatchResult`)에 달 수 없어 여기서 넘긴다. */
-        FUNCTION( Watch = "SurvivalHorror.Result", Tooltip = "MatchResult name of the game" )
-        MatchResult getResult() const { return getMatchResult(); }
         /** @brief 전투 중이면 true 입니다. */
         FUNCTION( Watch = "SurvivalHorror.Fighting", Tooltip = "1 during a fight" )
         bool isFighting() const { return _encounterSpot >= 0; }

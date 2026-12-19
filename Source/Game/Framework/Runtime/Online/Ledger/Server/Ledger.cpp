@@ -721,7 +721,7 @@ namespace sw
 
     LedgerResult Ledger::commitTransfer( ServiceCommitAttempt& attempt, const ServiceTransaction& transaction, const LedgerTransferRequest& request, LedgerTransferResult& outResult )
     {
-        ServiceCommitInfo        info;
+        ServiceCommitResponse    info;
         const ServiceStoreResult committed = attempt.commit( transaction, &info );
         if ( committed == ServiceStoreResult::Ok )
         {

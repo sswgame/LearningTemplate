@@ -74,10 +74,7 @@ namespace sw
         uint8 _mountNumber{ 0 }; ///< 탄 말의 번호(`_listMount` 차례 + 1). 0 이면 걷는다. 범위는 cpp 의 static_assert 가 `kMaxMount` 와 맞춘다
 
         PROPERTY( Replicated )
-        int32 _floorTickOffset{ 0 }; ///< 움직이는 바닥의 틱 − 입력 틱. 서버가 연결마다 정한다 — 예측 · 다시 돌리기가 서버와 같은 틱의 바닥 위에서 걷는다
-
-        PROPERTY( Replicated, Min = 0, Max = 1 )
-        uint8 _bFloorTickKnown{ SW_FALSE }; ///< `_floorTickOffset` 이 정해졌다(아니면 바닥을 놓지 않는다)
+        TickedFloorOffset _floorTickOffset{}; ///< 서버가 연결마다 정한다 — 예측 · 다시 돌리기가 서버와 같은 틱의 바닥 위에서 걷는다
     };
 
     /** @brief 남에게 보이는 폰 · 말 하나의 복제 객체 상태입니다. 보간해 그리기만 하므로 양자화한다. */
@@ -289,7 +286,7 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Watch = "Hub.PawnFloorSlip", Units = m, Tooltip = "Distance the own pawn slid on the moving floor it stands on (metres)" )
         float32 _floorSlip{ 0.0f };
         PROPERTY( Transient )
-        int32 _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
+        TickedFloorOffset _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
         PROPERTY( Transient )
         AbsolutePosition _previousPosition; ///< 클라이언트 — 자기 폰의 지난 틱 자리(절대, 그리기 보간)
         PROPERTY( Transient )
@@ -304,8 +301,6 @@ namespace sw
         uint32 _localAvatarID; ///< 클라이언트 — 예측하는 자기 아바타(0 이면 아직 없다)
         PROPERTY( Transient )
         uint32 _gimmickTick; ///< 클라이언트 — 기믹 상태를 마지막으로 적용한 스냅샷 틱
-        PROPERTY( Transient )
-        uint8 _bFloorTickKnown; ///< 클라이언트 — `_floorTickOffset` 을 받았다
         PROPERTY( Transient )
         uint8                  _bStartTried : 1; ///< 지금 링크로 복제기를 세워 봤다(실패해도 다시 하지 않는다 — 오류는 한 번 알린다)
         [[maybe_unused]] uint8 _reserved    : 7;

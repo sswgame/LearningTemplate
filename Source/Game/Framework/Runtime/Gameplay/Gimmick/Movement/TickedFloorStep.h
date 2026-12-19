@@ -18,6 +18,8 @@
 #include "Engine/Physics/IPhysicsSceneFwd.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class GameObjectManager;
@@ -25,16 +27,32 @@ namespace sw
 
     /**
      * @brief 입력 틱에서 그 명령을 풀 바닥(서버) 틱을 내는 차이입니다 — 서버가 정해 소유자 상태로 보내고 예측이 그대로 씁니다. 클라이언트가 고르지 못한다.
+     * @details 서버 폰 칸(`ServerPawnSlot`) · 소유자 상태(와이어) · 클라이언트 컴포넌트가 이 값 하나를 그대로 옮긴다. 모르면 차이는 늘 0 이다(`reset`).
      */
+    REFLECT()
     struct SW_GAME_API TickedFloorOffset
     {
+        REFLECT_BODY();
+
         /** @brief 다시 맞추는 어긋남(틱)입니다 — 흔들림에 몰려 온 입력은 이 안이라 차이를 그대로 두고, 시계가 벌어졌을 때만 옮긴다. */
         static constexpr int64 kMaxDrift = 8;
 
-        /** @brief 서버가 이 입력 틱에 쓸 차이로 고칩니다 — 지금 차이가 @p serverTick 과 `kMaxDrift` 안이면 그대로입니다(명령마다 바닥이 한 틱씩 간다). */
-        static void update( uint32 serverTick, uint32 inputTick, int32& inoutOffset, uint8& inoutbKnown );
+        PROPERTY( Replicated )
+        int32 _offset{ 0 }; ///< 바닥 틱 − 입력 틱
+
+        PROPERTY( Replicated, Min = 0, Max = 1 )
+        uint8 _bKnown{ SW_FALSE }; ///< 서버가 차이를 정했다(아니면 바닥을 놓지 않는다)
+
+        bool isKnown() const { return _bKnown == SW_TRUE; }
+        /** @brief 모르는 상태로 되돌립니다. 차이도 0 이라 차이를 그대로 더하는 곳(그리기 시각)이 앞 서버의 차이를 쓰지 않는다. */
+        void reset() { *this = TickedFloorOffset{}; }
+        /**
+         * @brief 서버가 이 입력 틱에 쓸 차이로 고칩니다 — 지금 차이가 @p serverTick 과 `kMaxDrift` 안이면 그대로입니다(명령마다 바닥이 한 틱씩 간다).
+         * @return 고친 뒤 @p inputTick 의 바닥 틱입니다(고치면 늘 정해진다).
+         */
+        int64 update( uint32 serverTick, uint32 inputTick );
         /** @brief 입력 틱 @p inputTick 의 바닥 틱입니다. 아직 모르면 없음입니다. */
-        [[nodiscard]] static optional<int64> findTick( int32 offset, uint8 bKnown, uint32 inputTick );
+        [[nodiscard]] optional<int64> findTick( uint32 inputTick ) const;
         /**
          * @brief 바닥 틱 @p floorTick(걸음 번호, 소수면 두 걸음 사이)의 바닥 시각(초)입니다. 걸음 하나는 서버 틱 @p stride 개(`NetClock::computeStride`)입니다.
          * @details 바닥 서브틱(`InterpToMovementComponent`)은 서버 틱 × `NetClock::kTickStep` 으로 자리를 낸다. 걸음 간격 데이터(초)를 곱하면 그 자리와 조금씩 벌어진다.

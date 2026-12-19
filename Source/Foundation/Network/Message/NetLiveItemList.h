@@ -160,9 +160,7 @@ namespace sw
                 sendEnd( _listItem[index - 1] );
                 listEnded[index - 1] = 1;
             }
-            size_t endedIndex = 0;
-            VectorUtil::removeIf( _listItem, [&listEnded, &endedIndex]( const TItem& )
-            { return listEnded[endedIndex++] != 0; } ); // 앞에서부터 원소마다 한 번씩 불린다
+            VectorUtil::removeMarked( _listItem, listEnded );
             NetLateJoinSendCount count{};
             if ( _joining.empty() == false )
             {

@@ -88,7 +88,7 @@ namespace sw
         , _bytesScratch{}
         , _pFloorStep{ nullptr }
         , _floor{}
-        , _floorTickOffset{ 0 }
+        , _floorTickOffset{}
         , _previousPosition{}
         , _pendingFrameSeconds{ 0.0f }
         , _pendingPawnNetObjectID{ 0 }
@@ -96,7 +96,6 @@ namespace sw
         , _tick{ 0 }
         , _localAvatarID{ 0 }
         , _gimmickTick{ 0 }
-        , _bFloorTickKnown{ SW_FALSE }
         , _bStartTried{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -215,9 +214,8 @@ namespace sw
             if ( pMount != nullptr )
                 (void)pMount->setNetDriven( false ); // 끄기는 실패하지 않는다
         }
-        _localAvatarID   = 0;
-        _floorTickOffset = 0; // 새 세션의 서버는 바닥 틱 차이를 다시 정한다. 앞 서버의 차이를 첫 소유자 상태 전까지 더하지 않는다
-        _bFloorTickKnown = SW_FALSE;
+        _localAvatarID = 0;
+        _floorTickOffset.reset(); // 새 세션의 서버는 바닥 틱 차이를 다시 정한다. 앞 서버의 차이를 첫 소유자 상태 전까지 더하지 않는다
     }
 
     // ------------------------------------------------------------------------------
@@ -344,11 +342,10 @@ namespace sw
         RemoteControllerComponent* pRemote           = pControllerObject != nullptr ? pControllerObject->getComponent<RemoteControllerComponent>() : nullptr;
         HubPawnState               state             = captureState( manager, *pObject );
         HubPawnInput               input;
-        const optional<uint32>     lastTick = pawn.pollIntents( _session.getServer(), _tick, 0, input._intent, input._pawnNetObjectID, _listClaimScratch, [&]( uint32 inputTick, optional<int64> previousFloorTick )
+        const optional<uint32>     lastTick = pawn.pollIntents( _session.getServer(), _tick, input._intent, input._pawnNetObjectID, _listClaimScratch, [&]( uint32 inputTick, optional<int64> previousFloorTick )
             {
             input._inputTick       = inputTick;
             state._floorTickOffset = pawn._floorTickOffset; // 이 명령의 바닥 틱 차이(꺼내기가 명령마다 고친다)
-            state._bFloorTickKnown = pawn._bFloorTickKnown;
             const bool bOwnPawn    = input._pawnNetObjectID == makePawnNetObjectID( pawn._avatarID, state._mountNumber );
             if ( pRemote != nullptr )
                 pRemote->receiveIntent( inputTick, bOwnPawn ? input._intent : input._intent.makeLookOnly() );                                        // 상호작용(타기 · 내리기)은 이 의도로 서버의 폰이 한다
@@ -365,7 +362,6 @@ namespace sw
             applyState( manager, *pObject, state );
         } );
         state._floorTickOffset              = pawn._floorTickOffset; // 입력이 없던 틱에도 소유자 상태는 지금 차이를 싣는다
-        state._bFloorTickKnown              = pawn._bFloorTickKnown;
         if ( lastTick.has_value() == false )
             return; // 입력이 오지 않았다 — 언리얼 서버처럼 원격 폰은 입력이 올 때까지 그 자리다
         // 칸 선언이 곧 바이트다 — 스키마는 핸드셰이크가 확인했다(`HubGame::onRegisterReplicatedTypes`).
@@ -508,13 +504,13 @@ namespace sw
         using Internal = HubPawnReplicationComponentInternal;
         ++_tick;
         // 이 입력 틱의 바닥은 서버가 정해 준 차이만큼 앞의 틱이다(소유자 상태) — 서버가 그 명령을 푸는 바닥과 같다. 물리 프레임의 바닥도 그 틱을 따른다.
-        ControlSystem* const pControl = ControlSystem::find( manager );
-        if ( _bFloorTickKnown == SW_TRUE && pControl != nullptr )
-            publishFloorTick( *pControl, static_cast<int64>( _tick ) + _floorTickOffset );
+        ControlSystem* const  pControl  = ControlSystem::find( manager );
+        const optional<int64> floorTick = _floorTickOffset.findTick( _tick );
+        if ( floorTick.has_value() && pControl != nullptr )
+            publishFloorTick( *pControl, *floorTick );
 
         HubPawnState before              = captureState( manager, pawnObject );
         before._floorTickOffset          = _floorTickOffset;
-        before._bFloorTickKnown          = _bFloorTickKnown;
         const uint32         netObjectID = makePawnNetObjectID( _localAvatarID, before._mountNumber );
         const GameObject*    pControlled = before._mountNumber != 0 ? manager.resolveGameObject( _listMount[before._mountNumber - 1u] ) : &pawnObject;
         const PawnComponent* pPawn       = pControlled != nullptr ? pControlled->getComponent<PawnComponent>() : nullptr;
@@ -534,7 +530,6 @@ namespace sw
         if ( bNewOwnerState )
         {
             _floorTickOffset                       = serverState._floorTickOffset;
-            _bFloorTickKnown                       = serverState._bFloorTickKnown;
             const float3                    shown  = Internal::getPosition( current )._value;
             const PredictionReconcileResult result = _predictedPawn.reconcile(
                 pOwner->_inputTick, serverState, current, []( const HubPawnState& state )
@@ -600,7 +595,7 @@ namespace sw
     {
         for ( const GameObjectHandle floor : _listFloor )
         {
-            GameObject*                pFloorObject = _bFloorTickKnown == SW_TRUE ? manager.resolveGameObject( floor ) : nullptr;
+            GameObject*                pFloorObject = _floorTickOffset.isKnown() ? manager.resolveGameObject( floor ) : nullptr;
             InterpToMovementComponent* pFloor       = pFloorObject != nullptr ? pFloorObject->getComponent<InterpToMovementComponent>() : nullptr;
             if ( pFloor != nullptr )
                 pFloor->applySeconds( TickedFloorOffset::toSeconds( computeDisplayFloorTick(), _stride ) ); // 위에 선 자기 폰과 같은 시각에 그린다
@@ -709,7 +704,7 @@ namespace sw
                                                             uint32 avatarID, CharacterMotionPass pass, const optional<int64>& fromFloorTick ) const
     {
         const WorldOrigin&    origin    = manager.getWorldOrigin();
-        const optional<int64> floorTick = TickedFloorOffset::findTick( state._floorTickOffset, state._bFloorTickKnown, input._inputTick );
+        const optional<int64> floorTick = state._floorTickOffset.findTick( input._inputTick );
         if ( floorTick.has_value() && _pFloorStep != nullptr )
             _pFloorStep->beginTick( fromFloorTick.value_or( *floorTick - 1 ), *floorTick );
         const HubPawnState  local    = toLocalState( origin, state );
@@ -745,7 +740,7 @@ namespace sw
     float64 HubPawnReplicationComponent::computeDisplayFloorTick() const
     {
         // 자기 폰은 지난 틱과 이 틱 사이를 그린다(`applyDisplay`) — 바닥도 같은 사이에 둔다.
-        return static_cast<float64>( static_cast<int64>( _tick ) + _floorTickOffset ) - 1.0 + static_cast<float64>( _predictedPawn.computeTickAlpha() );
+        return static_cast<float64>( _floorTickOffset.findTick( _tick ).value_or( _tick ) ) - 1.0 + static_cast<float64>( _predictedPawn.computeTickAlpha() );
     }
 
     uint8 HubPawnReplicationComponent::findFloorNumber( const GameObjectManager& manager, const GameObject& pawnObject ) const
@@ -779,7 +774,7 @@ namespace sw
         const uint8                       floorNumber = pMovement != nullptr ? findFloorNumber( manager, pawnObject ) : uint8{ 0 };
         float3                            floorPosition;
         quaternion                        floorRotation;
-        const bool                        bOnFloor             = computeFloorPose( manager, floorNumber, static_cast<float64>( static_cast<int64>( _tick ) + _floorTickOffset ), floorPosition, floorRotation );
+        const bool                        bOnFloor             = computeFloorPose( manager, floorNumber, static_cast<float64>( _floorTickOffset.findTick( _tick ).value_or( _tick ) ), floorPosition, floorRotation );
         const bool                        bStandingOnSameFloor = bOnFloor && bWalking == false && floorNumber == _floor._number;
         if ( bStandingOnSameFloor == false )
             _floorSlip = 0.0f;

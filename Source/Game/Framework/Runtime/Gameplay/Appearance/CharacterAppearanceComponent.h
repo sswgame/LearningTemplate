@@ -49,7 +49,7 @@ namespace sw
 
     struct CharacterAppearanceDef;
     struct CharacterAppearanceMeshBuild;
-    struct CharacterAppearanceSpec;
+    struct ExpandedAppearance;
     struct FitResult;
 
     class AppearanceDatabase;
@@ -193,7 +193,7 @@ namespace sw
          * @brief 지금 입힐 외형의 전개(프리셋 · 선택)입니다 — 장비가 조립 전에 캐릭터 조건(몸 종류 · 체형 · 태그)을 알 때 부릅니다. 보관한 세이브 상태가 있으면 먼저 겁니다.
          * @return 외형이 정해지지 않았거나 데이터가 없거나 펼치지 못하면 false 입니다.
          */
-        [[nodiscard]] bool computeSpec( CharacterAppearanceSpec& outSpec );
+        [[nodiscard]] bool computeSpec( ExpandedAppearance& outSpec );
         /** @brief 몸과 부품을 보이거나 숨깁니다. 1인칭에서 몸을 숨길 때 씁니다. */
         void setPartsVisible( bool bVisible );
         bool isPartsVisible() const { return _bPartsVisible; }
@@ -442,7 +442,7 @@ namespace sw
         /** @brief 유닛 번호에 해당하는 오브젝트의 핸들입니다. 몸 · 합친 부품이면 이 오브젝트, 모르는 유닛이면 빈 핸들입니다. 부르는 쪽이 제 매니저(읽기 · 쓰기)로 푼다. */
         GameObjectHandle findUnitHandle( uint32 unitIndex ) const;
         /** @brief 이번 조립의 외형 전개입니다. 미리보기 입히기면 선택을, 아니면 프리셋 id 를 펼칩니다. 펼치지 못하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool expandSpec( const AppearanceDatabase& database, CharacterAppearanceSpec& outSpec ) const;
+        [[nodiscard]] bool expandSpec( const AppearanceDatabase& database, ExpandedAppearance& outSpec ) const;
         /** @brief 외형 데이터가 다시 읽혔습니다(`AppearanceDatabase::registerReloaded`). 다시 조립을 예약합니다. */
         void onAppearanceDataReloaded();
         /**

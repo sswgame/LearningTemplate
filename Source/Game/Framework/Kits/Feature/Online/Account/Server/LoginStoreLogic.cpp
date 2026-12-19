@@ -491,7 +491,7 @@ namespace sw
             transaction.put( Internal::getAccountTable(), nameKey, account, ServiceRecord::kAbsentVersion );
             transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ account._accountID }.view(), profile, ServiceRecord::kAbsentVersion );
             Ledger::requireNoTombstone( account._accountID, transaction ); // 지운 계정의 id 는 다시 쓰지 않는다 — 겹치면 아래 Conflict 로 새 id 를 뽑는다
-            ServiceCommitInfo        info;
+            ServiceCommitResponse    info;
             const ServiceStoreResult result = attempt.commit( transaction, &info );
             if ( result == ServiceStoreResult::Conflict && info._conflictIndex == 0 )
                 return LoginResult::NameTaken;
@@ -888,7 +888,7 @@ namespace sw
             transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ identity._accountID }.view(), profile, profileVersion );
             ServiceAuditLog::stageEntry( transaction, Internal::makeAuditEntry( identity._accountID, "account.link.credential", now ), identity._accountID,
                                          profileVersion );
-            ServiceCommitInfo        info;
+            ServiceCommitResponse    info;
             const ServiceStoreResult commitResult = attempt.commit( transaction, &info );
             if ( commitResult == ServiceStoreResult::Conflict && info._conflictIndex == 0 )
                 return LoginResult::AlreadyLinked; // 이름이 다른 계정의 것이므로 합치지 않는다
@@ -956,7 +956,7 @@ namespace sw
             audit._after            = string( provider );
             ServiceAuditLog::stageEntry( transaction, audit, identity._accountID, profileVersion );
             Internal::stageLinkSecret( transaction, identity._accountID, provider, pSealedLinkSecret ); // 쓰기 번호가 뒤라서 위의 충돌 번호 판정(0 · 1)을 흔들지 않는다
-            ServiceCommitInfo        info;
+            ServiceCommitResponse    info;
             const ServiceStoreResult commitResult = attempt.commit( transaction, &info );
             const bool               bTaken       = commitResult == ServiceStoreResult::Conflict && ( info._conflictIndex == 0 || info._conflictIndex == 1 );
             if ( bTaken )

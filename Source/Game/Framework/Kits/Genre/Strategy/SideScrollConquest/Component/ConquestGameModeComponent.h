@@ -62,9 +62,6 @@ namespace sw
         const ConquestCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 판의 x 를 절대 자리로 옮깁니다. */
         static AbsolutePosition makePosition( float32 x );
-        /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
-        FUNCTION( Watch = "Conquest.Result", Tooltip = "MatchResult name of the conquest (Win when the enemy holds no site, Lose when the player holds none)" )
-        MatchResult getResult() const { return getMatchResult(); }
         FUNCTION( Watch = "Conquest.Territory", Tooltip = "Sites the player owns" )
         int32 getTerritory() const { return isStarted() ? _world.computeTerritory() : 0; }
         FUNCTION( Watch = "Conquest.Squad", Tooltip = "Soldiers in the commander's squad" )

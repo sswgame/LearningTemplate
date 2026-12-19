@@ -371,7 +371,7 @@ namespace sw
         return _listCategory.empty() || VectorUtil::contains( _listCategory, category );
     }
 
-    void AppearanceSelection::captureSelection( const CharacterAppearanceSpec& spec, AppearanceSelection& outSelection )
+    void AppearanceSelection::captureSelection( const ExpandedAppearance& spec, AppearanceSelection& outSelection )
     {
         outSelection                = AppearanceSelection{};
         outSelection._basePresetID  = spec._presetID;
@@ -411,15 +411,15 @@ namespace sw
         }
     }
 
-    void AppearanceSelection::applySelection( const AppearanceDatabase& database, const AppearanceSelection& selection, const CharacterAppearanceSpec& current,
-                                              const IAppearanceUnlockQuery* pUnlockQuery, CharacterAppearanceSpec& outSpec, AppearanceSelectionReport& outReport )
+    void AppearanceSelection::applySelection( const AppearanceDatabase& database, const AppearanceSelection& selection, const ExpandedAppearance& current,
+                                              const IAppearanceUnlockQuery* pUnlockQuery, ExpandedAppearance& outSpec, AppearanceSelectionReport& outReport )
     {
         using Internal = AppearanceSelectionInternal;
         outReport      = AppearanceSelectionReport{};
 
         // 슬롯의 기본값(지워졌거나 잠긴 아이템이 돌아갈 값)은 기준 프리셋의 것이다.
-        CharacterAppearanceSpec baseSpec = current;
-        const bool              bBaseKnown =
+        ExpandedAppearance baseSpec = current;
+        const bool         bBaseKnown =
             selection._basePresetID.empty() == false && database.getPresets().expand( selection._basePresetID, selection._seed, database.getSlotCatalog(), database.getSets(), database.getSchemas(), baseSpec );
         if ( selection._basePresetID.empty() == false && bBaseKnown == false )
         {
@@ -613,10 +613,10 @@ namespace sw
         return {};
     }
 
-    void AppearanceSelection::previewSelection( const AppearanceDatabase& database, const AppearanceSelection& selection, const CharacterAppearanceSpec& current,
+    void AppearanceSelection::previewSelection( const AppearanceDatabase& database, const AppearanceSelection& selection, const ExpandedAppearance& current,
                                                 const IAppearanceUnlockQuery* pUnlockQuery, ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport )
     {
-        CharacterAppearanceSpec previewSpec;
+        ExpandedAppearance previewSpec;
         applySelection( database, selection, current, pUnlockQuery, previewSpec, outReport );
         ResolvedAppearance::resolve( database, previewSpec, outResolved );
     }

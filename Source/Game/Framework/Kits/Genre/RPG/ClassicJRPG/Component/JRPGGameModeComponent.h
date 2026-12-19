@@ -32,12 +32,13 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief 클래식 JRPG 판의 진행 단계입니다(감시 값 `JRPG.Phase` 의 수). 승패는 베이스의 결과(`getMatchResult`, 감시 값 `JRPG.Result`)다. */
+    /** @brief 클래식 JRPG 판의 진행 단계입니다(감시 값 `JRPG.Phase` 의 수). 승패는 베이스의 결과(`getMatchResult`, 감시 값 `Match.Result`)다. */
     ENUM()
     enum class JRPGGamePhase : uint8
     {
@@ -94,9 +95,6 @@ namespace sw
         bool isAcceptingInput() const override { return isMatchInProgress() && isAutoPlayOn() == false; }
         FUNCTION( Watch = "JRPG.Phase", Tooltip = "JRPGGamePhase name of the JRPG game" )
         JRPGGamePhase getPhase() const { return _phase; }
-        /** @brief 판의 결과입니다(베이스 `getMatchResult`). 감시 값 이름이 키트마다 달라 키트 형식에 다시 단다. */
-        FUNCTION( Watch = "JRPG.Result", Tooltip = "MatchResult name of the JRPG game" )
-        MatchResult getResult() const { return getMatchResult(); }
         /** @brief 명령을 기다리는 멤버 번호입니다. 전투 중이 아니면 비어 있습니다. */
         [[nodiscard]] optional<int32> findCommandMember() const;
         /** @brief 명령을 기다리는 멤버 번호입니다(감시 값). 기다리지 않으면 -1 입니다. */
@@ -189,16 +187,13 @@ namespace sw
         float2 _goalPosition{ 12.0f, 0.0f };
         PROPERTY( Category = "Trail", DisplayName = "Rest", Tooltip = "Absolute ground-plane position (X, Z) of the inn" )
         float2 _restPosition{ 0.0f, 2.0f };
-        PROPERTY( Category = "Trail", DisplayName = "Trail Min", Tooltip = "Lowest ground-plane corner the party can walk to" )
-        float2 _trailMin{ -2.0f, -3.0f };
-        PROPERTY( Category = "Trail", DisplayName = "Trail Max", Tooltip = "Highest ground-plane corner the party can walk to" )
-        float2 _trailMax{ 14.0f, 3.0f };
+        PROPERTY( Category = "Trail", DisplayName = "Walk", Tooltip = "Speed, body radius and the ground-plane box the party can walk in" )
+        GroundWalkSettings _walkSettings{
+            {-2.0f, -3.0f},
+            {14.0f,  3.0f}
+        };
         PROPERTY( Category = "Trail", DisplayName = "Use Radius", Tooltip = "Distance at which the inn and the boss react", Min = 0.1, Units = m )
         float32 _useRadius{ 1.0f };
-        PROPERTY( Category = "Trail", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
-        float32 _moveSpeed{ 4.0f };
-        PROPERTY( Category = "Trail", DisplayName = "Body Radius", Tooltip = "Radius of the walking body against the static bodies of the scene", Min = 0.05, Units = m )
-        float32 _bodyRadius{ 0.3f };
         PROPERTY( Category = "Trail", DisplayName = "Step Length", Tooltip = "Distance walked per encounter step", Min = 0.1, Units = m )
         float32 _stepLength{ 1.0f };
         PROPERTY( Category = "Battle", DisplayName = "Battle Settings" )

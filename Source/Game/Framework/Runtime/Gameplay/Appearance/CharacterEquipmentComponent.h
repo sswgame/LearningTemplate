@@ -28,7 +28,7 @@
 namespace sw
 {
     class AppearanceDatabase;
-    struct CharacterAppearanceSpec;
+    struct ExpandedAppearance;
     class PrefabAsset;
 
     /**
@@ -59,7 +59,7 @@ namespace sw
         void onEndPlay() override;
 
         /** @brief 외형이 조립할 전개 @p spec 을 알립니다(`CharacterAppearanceComponent` 가 조립 앞에서 부른다). 몸 종류 · 체형 · 프리셋 태그가 바뀌었으면 장착 조건을 다시 봅니다. */
-        void setCharacterSpec( const CharacterAppearanceSpec& spec );
+        void setCharacterSpec( const ExpandedAppearance& spec );
 
         /** @brief 장비 칸을 벗겨 가방에 넣습니다(함께 벗겨진 것도, `InventoryCommandKind::Unequip` 을 `applyCommand` 로 낸다). 재생 중이거나 자리가 없거나 거부되면 그대로 두고 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Equipment", Exec ) bool unequipToBag( const hashed_string& slot );

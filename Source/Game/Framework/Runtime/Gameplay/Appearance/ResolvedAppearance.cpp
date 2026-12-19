@@ -240,7 +240,7 @@ namespace sw
             /**
              * @brief 피부 층을 굽기 순서대로 냅니다. 모르는 층은 버리고 설명에 남기며(지워진 콘텐츠), 숨긴 층은 그리지 않는다. 값은 전송 정밀도로 맞추고 색은 종류의 견본 묶음으로 맞춘다.
              */
-            static void emitSkinLayers( const AppearanceDatabase& database, const CharacterAppearanceSpec& spec, ResolvedAppearance& out )
+            static void emitSkinLayers( const AppearanceDatabase& database, const ExpandedAppearance& spec, ResolvedAppearance& out )
             {
                 for ( const SkinLayerValue& given : spec._listSkinLayer )
                 {
@@ -288,7 +288,7 @@ namespace sw
              * @brief 몸 채널 층을 모아 몸의 체형 축 값(`_listBoneProportion`, 주인이 빈 것)을 다시 씁니다. 바닥은 꾸미기 슬라이더, 그 위에 몸 프로필 층, 보이는 장비 층(슬롯 표 순서)을 우선순위로 얹는다.
              * @details 숨겨진 장비(점유 · 규칙 · 조건 · 플레이어 숨김)는 몸을 누르지 않는다 — 보이지 않는 갑옷이 가슴을 조이지 않는다.
              */
-            static void applyBodyChannels( const AppearanceDatabase& database, const CharacterAppearanceSpec& spec, const vector<Entry>& listEntry, ResolvedAppearance& out )
+            static void applyBodyChannels( const AppearanceDatabase& database, const ExpandedAppearance& spec, const vector<Entry>& listEntry, ResolvedAppearance& out )
             {
                 vector<BodyChannelLayerDef>    listLayer;
                 const CharacterBodyProfileDef* pProfile = spec._bodyProfile.empty() ? nullptr : database.getBodyProfiles().findProfile( spec._bodyProfile );
@@ -772,7 +772,7 @@ namespace sw
             }
 
             /** @brief 1 단계입니다. 몸 항목을 넣고 캐릭터 꾸미기를 적용합니다. */
-            static void addBodyEntries( const AppearanceDatabase& database, const CharacterAppearanceSpec& spec, vector<Entry>& inoutListEntry, ResolvedAppearance& out )
+            static void addBodyEntries( const AppearanceDatabase& database, const ExpandedAppearance& spec, vector<Entry>& inoutListEntry, ResolvedAppearance& out )
             {
                 optional<int32>      bodyIndex;
                 const ItemVisualDef* pBody = database.getVisuals().findVisual( spec._bodyVisual );
@@ -792,7 +792,7 @@ namespace sw
             }
 
             /** @brief 2 단계입니다. 슬롯마다 장비 항목을 넣습니다. 형상 변경(transmog)과 조건이 깨진 장비의 숨김을 여기서 정합니다. */
-            static void addSlotEntries( const AppearanceDatabase& database, const CharacterAppearanceSpec& spec, vector<Entry>& inoutListEntry, ResolvedAppearance& out )
+            static void addSlotEntries( const AppearanceDatabase& database, const ExpandedAppearance& spec, vector<Entry>& inoutListEntry, ResolvedAppearance& out )
             {
                 const ItemCatalog* pItemCatalog = database.getItemCatalog();
                 // 슬롯 표 순서로 본다 — 요청 목록의 순서(입은 순서 · 덮어쓰기가 뒤에 붙인 칸)가 점유 판정 · 출력 순서 · 메시 해시를 바꾸지 않게(A → B 와 B → A 가 같은 결과).
@@ -868,7 +868,7 @@ namespace sw
             }
 
             /** @brief 4 단계입니다. 세트 완성 표현을 요청된 아이템으로 판정합니다. 숨김 정책으로 꺼진 장비는 세지 않습니다. */
-            static void applySetCompletion( const AppearanceDatabase& database, const CharacterAppearanceSpec& spec, vector<Entry>& inoutListEntry, ResolvedAppearance& out )
+            static void applySetCompletion( const AppearanceDatabase& database, const ExpandedAppearance& spec, vector<Entry>& inoutListEntry, ResolvedAppearance& out )
             {
                 for ( const EquipmentSetDef& set : database.getSets().getSets() )
                 {
@@ -902,7 +902,7 @@ namespace sw
              * @brief 5 단계입니다. 규칙을 판정하고, 숨김 동작은 바로 적용하며, 나머지 동작은 대상별 판정 @p outListDecision 에 모읍니다.
              * @details 조건은 지금의 목록(점유와 세트 처리 뒤, 규칙 동작 전)으로만 판정한다. 그래서 규칙끼리 서로의 숨김에 영향을 주지 않는다.
              */
-            static void applyRules( const AppearanceDatabase& database, const CharacterAppearanceSpec& spec, vector<Entry>& inoutListEntry, vector<Decision>& outListDecision,
+            static void applyRules( const AppearanceDatabase& database, const ExpandedAppearance& spec, vector<Entry>& inoutListEntry, vector<Decision>& outListDecision,
                                     ResolvedAppearance& out )
             {
                 const vector<Entry>              listSnapshot = inoutListEntry;
@@ -972,7 +972,7 @@ namespace sw
             }
 
             /** @brief 부품 밖으로 나가는 판정(모프, 고른 변형의 기록, 소켓 덮어쓰기)을 출력에 적용합니다. 소켓 덮어쓰기는 요청의 것 위에 같은 이름을 바꿉니다. */
-            static void emitDecisions( const CharacterAppearanceSpec& spec, const vector<Decision>& listDecision, ResolvedAppearance& out )
+            static void emitDecisions( const ExpandedAppearance& spec, const vector<Decision>& listDecision, ResolvedAppearance& out )
             {
                 for ( const Decision& decision : listDecision )
                 {
@@ -1068,7 +1068,7 @@ namespace sw
         return unorm8::fromFloat( damage ).toFloat();
     }
 
-    void ResolvedAppearance::resolve( const AppearanceDatabase& database, const CharacterAppearanceSpec& spec, ResolvedAppearance& outResolved )
+    void ResolvedAppearance::resolve( const AppearanceDatabase& database, const ExpandedAppearance& spec, ResolvedAppearance& outResolved )
     {
         using Internal           = AppearanceResolverInternal;
         outResolved              = ResolvedAppearance{};

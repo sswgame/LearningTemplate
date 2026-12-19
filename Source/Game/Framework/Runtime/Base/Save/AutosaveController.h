@@ -94,7 +94,7 @@ namespace sw
 namespace sw
 {
     /** @brief 슬롯 하나의 기록입니다. 상태 슬롯 바로 뒤에 기록 슬롯(`.info`)에 원자적으로 씁니다. */
-    struct AutosaveSlotInfo
+    struct AutosaveSlotRecord
     {
         string          _slotName{};
         hashed_string   _label{};       ///< 지역, 체크포인트, 보스 이름
@@ -175,9 +175,9 @@ namespace sw
         [[nodiscard]] bool restoreCheckpoint();
 
         /** @brief 슬롯 기록을 순번이 큰 것(새것)부터 담습니다. */
-        void collectSlots( vector<AutosaveSlotInfo>& outListSlot ) const;
+        void collectSlots( vector<AutosaveSlotRecord>& outListSlot ) const;
         /** @brief 가장 새 슬롯을 반환합니다. @p trigger 를 주면 그 까닭의 슬롯 중에서 고르며, 없으면 nullptr 입니다. */
-        const AutosaveSlotInfo* findLatestSlot( optional<AutosaveTrigger> trigger = nullopt ) const;
+        const AutosaveSlotRecord* findLatestSlot( optional<AutosaveTrigger> trigger = nullopt ) const;
 
         /**
          * @brief 진행이 통째로 바뀌었습니다(세이브를 적용했다 · 다른 게임을 시작한다). 앞 진행의 마지막 체크포인트 · 쌓인 요청 · 간격 시계를 잊습니다.
@@ -212,39 +212,39 @@ namespace sw
         /** @brief 슬롯 기록 읽기를 모두 맡깁니다. */
         void scanSlots();
         /** @brief @p pSlot 의 상태 슬롯 읽기를 맡깁니다. */
-        [[nodiscard]] bool submitRestore( const AutosaveSlotInfo* pSlot, bool bCheckpoint );
+        [[nodiscard]] bool submitRestore( const AutosaveSlotRecord* pSlot, bool bCheckpoint );
         void               onSlotWritten( const LocalStoreCompletion& completion );
         void               onInfoWritten( const LocalStoreCompletion& completion );
         void               onInfoRead( const LocalStoreCompletion& completion );
         /** @brief 게임이 되살리기를 끝냈습니다(`RestoreCompletedFunction`). 성공한 체크포인트 되돌리기면 그 체크포인트를 지난 것으로 둡니다. */
         void                      onRestoreCompleted( bool bRestored );
-        [[nodiscard]] static bool writeSlotInfo( const AutosaveSlotInfo& info, vector<uint8>& outBytes );
-        [[nodiscard]] static bool readSlotInfo( const vector<uint8>& bytes, AutosaveSlotInfo& outInfo );
+        [[nodiscard]] static bool writeSlotInfo( const AutosaveSlotRecord& info, vector<uint8>& outBytes );
+        [[nodiscard]] static bool readSlotInfo( const vector<uint8>& bytes, AutosaveSlotRecord& outInfo );
         static int32              getTriggerPriority( AutosaveTrigger trigger );
 
     private:
-        AutosaveRules            _settings;
-        SaveDelegate             _onSave;
-        LoadDelegate             _onLoad;
-        LocalStoreSubsystem*     _pStore;     ///< 빌려 쓴다(`initialize`)
-        const SaveLock*          _pSaveLock;  ///< 빌려 쓴다(`initialize`)
-        vector<AutosaveSlotInfo> _listSlot;   ///< 슬롯 번호마다 하나다. 기록이 없으면 `_sequence` 가 0 이다
-        AutosaveSlotInfo         _savingSlot; ///< 쓰기를 맡긴 저장의 기록(완료에서 `_listSlot` 에 오른다)
-        hashed_string            _pendingLabel;
-        hashed_string            _lastCheckpointID;
-        hashed_string            _restoringCheckpointID; ///< 읽기를 맡긴 체크포인트 되돌리기(비면 가장 새 슬롯 되돌리기)
-        string                   _restoringSlot;         ///< 게임이 적용 중인 되돌리기의 슬롯(비면 없음) — 완료가 비운다
-        float64                  _clock;                 ///< 최소 간격을 재는 시계(게임 시간을 쌓는다 — 진행을 바꿔도 뒤로 가지 않는다)
-        float64                  _lastSaveTime;          ///< 마지막 자동 저장의 시계(음수면 아직 없음)
-        Countdown                _intervalTimer;         ///< 다음 간격 저장까지 남은 시간(마지막 저장부터 잰다)
-        uint64                   _nextSequence;
-        uint32                   _saveCount;
-        int32                    _scanPendingCount; ///< 아직 끝나지 않은 슬롯 기록 읽기 수
-        AutosaveTrigger          _pendingTrigger;
-        uint8                    _bPending;
-        uint8                    _bSaving;         ///< 상태 델리게이트 안이다. 그 안에서 부른 요청은 쌓기만 한다
-        vector<Subscription>     _listScanRequest; ///< 슬롯 기록 읽기 구독
-        Subscription             _saveRequest;     ///< 상태 슬롯 쓰기 구독(끝나면 꺼진다)
-        Subscription             _infoRequest;     ///< 슬롯 기록 쓰기 구독
+        AutosaveRules              _settings;
+        SaveDelegate               _onSave;
+        LoadDelegate               _onLoad;
+        LocalStoreSubsystem*       _pStore;     ///< 빌려 쓴다(`initialize`)
+        const SaveLock*            _pSaveLock;  ///< 빌려 쓴다(`initialize`)
+        vector<AutosaveSlotRecord> _listSlot;   ///< 슬롯 번호마다 하나다. 기록이 없으면 `_sequence` 가 0 이다
+        AutosaveSlotRecord         _savingSlot; ///< 쓰기를 맡긴 저장의 기록(완료에서 `_listSlot` 에 오른다)
+        hashed_string              _pendingLabel;
+        hashed_string              _lastCheckpointID;
+        hashed_string              _restoringCheckpointID; ///< 읽기를 맡긴 체크포인트 되돌리기(비면 가장 새 슬롯 되돌리기)
+        string                     _restoringSlot;         ///< 게임이 적용 중인 되돌리기의 슬롯(비면 없음) — 완료가 비운다
+        float64                    _clock;                 ///< 최소 간격을 재는 시계(게임 시간을 쌓는다 — 진행을 바꿔도 뒤로 가지 않는다)
+        float64                    _lastSaveTime;          ///< 마지막 자동 저장의 시계(음수면 아직 없음)
+        Countdown                  _intervalTimer;         ///< 다음 간격 저장까지 남은 시간(마지막 저장부터 잰다)
+        uint64                     _nextSequence;
+        uint32                     _saveCount;
+        int32                      _scanPendingCount; ///< 아직 끝나지 않은 슬롯 기록 읽기 수
+        AutosaveTrigger            _pendingTrigger;
+        uint8                      _bPending;
+        uint8                      _bSaving;         ///< 상태 델리게이트 안이다. 그 안에서 부른 요청은 쌓기만 한다
+        vector<Subscription>       _listScanRequest; ///< 슬롯 기록 읽기 구독
+        Subscription               _saveRequest;     ///< 상태 슬롯 쓰기 구독(끝나면 꺼진다)
+        Subscription               _infoRequest;     ///< 슬롯 기록 쓰기 구독
     };
 } // namespace sw

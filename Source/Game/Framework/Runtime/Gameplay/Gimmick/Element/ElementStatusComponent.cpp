@@ -73,9 +73,8 @@ namespace sw
 
     void ElementStatusComponent::serializeState( StateIO& io )
     {
-        const bool bNothingToWrite = io.isWriting() && ( _restore.writeHeldBytes( io ) || _restore.isOpen() == false );
-        if ( bNothingToWrite )
-            return; // 들고 있던 바이트를 썼거나, 아직 테이블을 읽지 않았다
+        if ( _restore.writeBeforeOpen( io ) )
+            return;
         io.reflected( *this );
         io.end();
     }

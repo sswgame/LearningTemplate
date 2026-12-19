@@ -82,13 +82,11 @@
 					                                   _captureReward="12"
 					                                   _startPosition="0,0"
 					                                   _restPosition="0,0"
-					                                   _fieldMin="-6,-3"
-					                                   _fieldMax="16,3"
 					                                   _useRadius="1"
-					                                   _moveSpeed="4"
 					                                   _stepLength="1"
 					                                   _seed="7"
 					                                   _resultHold="3" _encounterSound="MonsterCollectorEncounter" _evolvedSound="MonsterCollectorEvolved" _restSound="MonsterCollectorRest" _wonSound="MonsterCollectorWon" _lostSound="MonsterCollectorLost">
+						<_walkSettings _moveSpeed="4" _min="-6,-3" _max="16,3" />
 						<_arrEventSound>
 							<entry key="MoveUsed"></entry>
 							<entry key="NoPp">MonsterCollectorRefused</entry>

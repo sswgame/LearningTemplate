@@ -68,7 +68,7 @@ namespace sw
 
             /**
              * @brief @p pInBuffer 의 머리를 읽어 @p outHeader 를 채우고 @p arch 를 섹션 앞에 둡니다. 머리가 없거나 판이 다르거나 잘렸으면 false 입니다(머리 · 판은 까닭을 남긴다).
-             * @details 봉투 읽기와 머리만 읽기(`readSaveInfo`)가 같은 길을 쓴다 — 머리 형식을 두 곳에서 따로 읽지 않는다.
+             * @details 봉투 읽기와 머리만 읽기(`readSaveHeader`)가 같은 길을 쓴다 — 머리 형식을 두 곳에서 따로 읽지 않는다.
              */
             static bool readHeader( const void* pInBuffer, uint32 size, Archive& arch, Header& outHeader )
             {
@@ -99,7 +99,7 @@ namespace sw
             /**
              * @brief 세이브 머리의 씬 정체 @p savedSceneID 가 지금 활성 씬과 같은지 봅니다. 아니면 까닭을 오류로 남기고 false 입니다.
              * @details 복원은 활성 씬을 비우고 채우므로, 다른 씬(타이틀 · 다른 맵) 위에서 풀면 그 씬에 다른 맵의 오브젝트가 선다. 언리얼 게임은 세이브에 맵 이름을 적고
-             *          `OpenLevel` 뒤에 적용한다 — 슬롯 불러오기는 `GameInstance` 가 머리(`readSaveInfo`)를 보고 그 씬을 먼저 연다. 여기는 그 흐름을 거치지 않은 읽기의 마지막 막기다.
+             *          `OpenLevel` 뒤에 적용한다 — 슬롯 불러오기는 `GameInstance` 가 머리(`readSaveHeader`)를 보고 그 씬을 먼저 연다. 여기는 그 흐름을 거치지 않은 읽기의 마지막 막기다.
              */
             static bool validateScene( const string& savedSceneID, const string& activeSceneID )
             {
@@ -700,13 +700,13 @@ namespace sw
         return true;
     }
 
-    optional<GameStateSnapshot::SaveInfo> GameStateSnapshot::readSaveInfo( const void* pInBuffer, uint32 size )
+    optional<GameStateSnapshot::SaveHeader> GameStateSnapshot::readSaveHeader( const void* pInBuffer, uint32 size )
     {
         Archive                       arch( static_cast<const uint8*>( pInBuffer ), size );
         StateEnvelopeInternal::Header header;
         if ( StateEnvelopeInternal::readHeader( pInBuffer, size, arch, header ) == false )
             return nullopt;
-        return SaveInfo{ std::move( header._sceneID ), std::move( header._minigameBytes ), header._playTime, UnixMilliseconds{ static_cast<int64>( header._savedTime ) } };
+        return SaveHeader{ std::move( header._sceneID ), std::move( header._minigameBytes ), header._playTime, UnixMilliseconds{ static_cast<int64>( header._savedTime ) } };
     }
 
     string GameStateSnapshot::findActiveSceneID()

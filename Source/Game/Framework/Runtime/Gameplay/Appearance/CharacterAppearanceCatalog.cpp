@@ -337,7 +337,7 @@ namespace sw
             }
 
             /** @brief 프리셋의 꾸미기 값 범위에서 시드로 값을 골라 @p inoutSpec 에 넣습니다. 스키마에 없는 매개변수는 건너뜁니다. */
-            static void pickCustomization( const CharacterAppearanceDef& merged, const CustomizationSchemaCatalog& schemas, uint32 seed, CharacterAppearanceSpec& inoutSpec )
+            static void pickCustomization( const CharacterAppearanceDef& merged, const CustomizationSchemaCatalog& schemas, uint32 seed, ExpandedAppearance& inoutSpec )
             {
                 const CustomizationSchemaDef* pSchema = schemas.findSchema( merged._schema );
                 for ( const CharacterAppearanceValueDef& value : merged._listValue )
@@ -378,7 +378,7 @@ namespace sw
              * @details 다른 아이템으로 바뀐 슬롯은 요청을 비우고 다시 채운다. 같은 아이템이면 앞 레이어의 상태와 꾸미기를 남긴다.
              */
             static void applySlotLayer( const CharacterAppearanceDef& level, const EquipmentSetCatalog& sets, uint32 seed, vector<EquipmentSetPieceDef>& inoutListPiece,
-                                        CharacterAppearanceSpec& inoutSpec )
+                                        ExpandedAppearance& inoutSpec )
             {
                 for ( const hashed_string& setID : level._listSet )
                 {
@@ -432,17 +432,17 @@ namespace sw
 
 namespace sw
 {
-    AppearanceSlotRequest* CharacterAppearanceSpec::findSlot( const hashed_string& slot )
+    AppearanceSlotRequest* ExpandedAppearance::findSlot( const hashed_string& slot )
     {
         return VectorUtil::findBy<&AppearanceSlotRequest::_slot>( _listSlot, slot );
     }
 
-    const AppearanceSlotRequest* CharacterAppearanceSpec::findSlot( const hashed_string& slot ) const
+    const AppearanceSlotRequest* ExpandedAppearance::findSlot( const hashed_string& slot ) const
     {
         return VectorUtil::findBy<&AppearanceSlotRequest::_slot>( _listSlot, slot );
     }
 
-    void CharacterAppearanceSpec::applyEquipment( const Equipment& equipment )
+    void ExpandedAppearance::applyEquipment( const Equipment& equipment )
     {
         const ItemCatalog* pCatalog = equipment.getCatalog();
         for ( AppearanceSlotRequest& request : _listSlot )
@@ -621,13 +621,13 @@ namespace sw
     }
 
     bool CharacterAppearanceCatalog::expand( const hashed_string& id, uint32 seed, const SlotCatalog& slotTable, const EquipmentSetCatalog& sets, const CustomizationSchemaCatalog& schemas,
-                                             CharacterAppearanceSpec& outSpec ) const
+                                             ExpandedAppearance& outSpec ) const
     {
         CharacterAppearanceDef merged;
         if ( mergeChain( id, merged ) == false )
             return false;
         using Internal              = CharacterAppearanceInternal;
-        outSpec                     = CharacterAppearanceSpec{};
+        outSpec                     = ExpandedAppearance{};
         outSpec._presetID           = id;
         outSpec._seed               = seed;
         outSpec._schema             = merged._schema;
