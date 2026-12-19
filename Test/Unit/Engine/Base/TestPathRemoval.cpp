@@ -81,10 +81,13 @@ struct PathRemovalTestInternal
             SW_EXPECT_EQUAL( FileUtil::exists( listOne[index] ), FileUtil::exists( listBulk[index] ) );
         }
         SW_EXPECT_EQUAL( expectedCount, removedCount );
-        if ( bReadOnlyFirst ) // 남은 읽기 전용 파일이 뒷정리를 막지 않게 한다
+        if ( bReadOnlyFirst ) // 남은 읽기 전용 파일이 뒷정리를 막지 않게 한다(지워진 파일에 속성을 쓰면 경고가 남는다)
         {
-            (void)FileUtil::setWritable( listBulk[0], true );
-            (void)FileUtil::setWritable( listOne[0], true );
+            for ( const AbsolutePath* pPath : { &listBulk[0], &listOne[0] } )
+            {
+                if ( FileUtil::exists( *pPath ) )
+                    (void)FileUtil::setWritable( *pPath, true );
+            }
         }
     }
 };
