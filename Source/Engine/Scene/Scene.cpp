@@ -600,7 +600,7 @@ namespace sw
             const bool bMayStop    = bProgressed || bForceProgress == false;
             if ( bOverBudget && bMayStop )
                 break;
-            buildSceneObjectNode( listNode[build._cursor], NodeBuild::Cell, build._context, &inoutListObjectID );
+            instantiateSceneObjectNode( listNode[build._cursor], NodeBuild::Cell, build._context, &inoutListObjectID );
             build._cursor += 1;
             bProgressed = true;
         }
@@ -863,7 +863,7 @@ namespace sw
                     context._batch.abandon();
                     return false;
                 }
-                buildSceneObjectNode( sceneObject, build, context, pOutListObjectID );
+                instantiateSceneObjectNode( sceneObject, build, context, pOutListObjectID );
             }
             if ( finishNodeBuild( listNode, context ) == false )
                 return false;
@@ -887,7 +887,7 @@ namespace sw
         return pObject;
     }
 
-    void Scene::buildSceneObjectNode( const SceneDocument::SceneObjectNode& sceneObject, const NodeBuild build, NodeBuildContext& context, vector<uint64>* pOutListObjectID )
+    void Scene::instantiateSceneObjectNode( const SceneDocument::SceneObjectNode& sceneObject, const NodeBuild build, NodeBuildContext& context, vector<uint64>* pOutListObjectID )
     {
         SW_LOG_TRACE_ID( "Scene.SpawningSceneObjectPrefab", "Spawning entity '%#' prefab '%#'", sceneObject._name, sceneObject._prefab );
         // 짓지 못해 문서로 남는 씬 오브젝트도 파일 id 를 쓴다 — 짓기 앞에서 알린다. 인스턴스 멤버의 평평한 id 는 앵커 범위에서 온 넓은 값이다.

@@ -427,7 +427,7 @@ SW_TEST_CASE( ArchiveTest, MoveAndReadViewReadOwnBytes )
     SW_EXPECT_EQUAL( 8, second );
     SW_EXPECT_TRUE( moved.isOk() );
 
-    sw::Archive view = moved.createReadView();
+    sw::Archive view = moved.makeReadView();
     SW_EXPECT_EQUAL( moved.getOffset(), view.getOffset() );
     SW_EXPECT_TRUE( view.getData() == moved.getData() );
     (void)view.setOffset( 0 );

@@ -5673,7 +5673,7 @@
     "_listUnresolvedEntity": "_listUnresolvedSceneObject — 씬에 놓인 것은 SceneObject 로 부른다(NamingCpp 낱말 표 GameObject · NetObject, Entity 는 쓰지 않는다)",
     "getUnresolvedEntityCount": "getUnresolvedSceneObjectCount — 씬에 놓인 것은 SceneObject 로 부른다(NamingCpp 낱말 표 GameObject · NetObject, Entity 는 쓰지 않는다)",
     "findEntityDataLayers": "findSceneObjectDataLayers — 씬에 놓인 것은 SceneObject 로 부른다(NamingCpp 낱말 표 GameObject · NetObject, Entity 는 쓰지 않는다)",
-    "buildEntityNode": "buildSceneObjectNode — 씬에 놓인 것은 SceneObject 로 부른다(NamingCpp 낱말 표 GameObject · NetObject, Entity 는 쓰지 않는다)",
+    "buildEntityNode": "instantiateSceneObjectNode — 씬에 놓인 것은 SceneObject 로 부른다(NamingCpp 낱말 표 GameObject · NetObject, Entity 는 쓰지 않는다)",
     "readEntities": "readSceneObjects — 씬에 놓인 것은 SceneObject 로 부른다(NamingCpp 낱말 표 GameObject · NetObject, Entity 는 쓰지 않는다)",
     "readEntityNode": "readSceneObjectNode — 씬에 놓인 것은 SceneObject 로 부른다(NamingCpp 낱말 표 GameObject · NetObject, Entity 는 쓰지 않는다)",
     "makeRoadEntity": "makeRoadSceneObject — 씬에 놓인 것은 SceneObject 로 부른다(NamingCpp 낱말 표 GameObject · NetObject, Entity 는 쓰지 않는다)",
@@ -8557,6 +8557,8 @@
     "eraseTextureTransfer": "removeTextureTransfer — 디바이스가 소유한 전송 기록 빼기는 remove(NamingCpp: erase 는 컨테이너 · 저장소 API 만)",
     "PrimitiveBuildFunction": "PrimitiveCreateFunction — 내장 도형 생성기(createBuiltin*) 함수 형식 — 생성기 동사와 맞춘다",
     "kArrPrimitiveBuild": "kArrPrimitiveCreate — 내장 도형 생성기(createBuiltin*) 표 — 생성기 동사와 맞춘다",
+    "createReadView": "makeReadView — 값 형식 Archive 를 돌려주는 생성은 make — 이웃 Archive::makeSecret 과 같은 동사(NamingCpp: make = 단순 값)",
+    "buildSceneObjectNode": "instantiateSceneObjectNode — 씬 오브젝트 노드 하나로 게임 오브젝트를 만들어 얹는 함수 — 부르는 쪽 instantiateNodes 와 같은 동사, 저장 짝은 writeSceneObjectNode(build 는 도메인 밖 금지 동사)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
