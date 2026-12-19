@@ -462,7 +462,8 @@ class ToolPolicy:
 
     def marker_for(self) -> str | None:
         if self._tool_name == "Skill":
-            return "skill:" + str(self._tool_input.get("skill", "")).split(":")[-1]
+            # 전체 이름으로 남긴다: 플러그인 `humanizer:humanizer` 가 저장소 스킬 규칙(skill:<이름>)을 풀면 저장소 규칙 없이 지나간다.
+            return "skill:" + str(self._tool_input.get("skill", "")).lstrip("/")
         for entry in self._table.markers:
             if not entry.get("tool") or self.search(entry["tool"], self._tool_name) is None:
                 continue

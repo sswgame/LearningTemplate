@@ -33,15 +33,27 @@
 
 | 언제 | 무엇 |
 | --- | --- |
-| 모든 작업 | `ponytail`(저장소 판은 장기 이득인 구조 변경을 범위 안으로 본다). 구현은 `full`, 설계 · 계획은 `ultra` |
-| 주석 · 커밋 메시지 · .md 를 쓸 때 | `humanizer`(저장소 스킬. Source · Scripts · Content · Config · Test · .md 편집과 git commit 앞에서 훅이 요구) |
+| 모든 작업 · 코드 · 주석 · 커밋 메시지 · .md 를 쓸 때 | `ponytail`(가장 작은 온전한 변경 · 결함 고치기 차례 · 글 버릇 목록. Source · Scripts · Content · Config · Test · docs · .claude 편집과 git commit 앞에서 훅이 요구). 구현은 `full`, 설계 · 계획은 `ultra` |
 | 하위 작업자에게 맡길 때 | `agent-dispatch`. 지시문 첫 줄에 `작업 종류: <키>` 를 적고, subagent_type · model · effort 를 표(`HookRules.json` 의 `_agentPrompt.kinds`)에서 고른다 |
 | 코드를 읽기 전 | 아래 "코드 인텔리전스 우선" 의 도구 차례. 작업자 보고에 찾은 범위를 한 줄 적는다 |
-| 묶음 끝 검증 · push / Linux(요청받을 때만) / 결함 추적(테스트 · 빌드 · 시나리오) | `preflight` / `linux-verify` / `scenario-debug`. 임시 스크립트를 새로 만들지 말고 여기에 더한다 |
+| 묶음 끝 검증 · push / Linux(요청받을 때만) / 시나리오 · 골든 · RenderDoc · 크래시 덤프 | `preflight` / `linux-verify` / `scenario-debug`. 임시 스크립트를 새로 만들지 말고 여기에 더한다 |
 | 외부 API(RHI 백엔드 · Android · 웹) | `source-driven-development`. 그 판의 공식 문서를 먼저 찾는다 |
 | 성능 · 온라인 · 전수 이전 · 병합 전 읽기 · 영역 점검 | `performance-optimization`(측정 먼저) · `security-and-hardening`(온라인 서버 · HTTP · 로그인 · 영수증은 반드시) · `deprecation-and-migration` · `code-review-and-quality`(독립 검토는 에이전트 `code-reviewer`) |
 | 이전 세션에서 다뤘나 | `git log --grep` · `git log -S`(커밋 본문의 원인 · 조치 · 결과). 찾은 것은 코드와 대조한 뒤에만 쓴다 |
-| 설치한 플러그인(모두 쓴다, 사용자 결정 2026-12-18) | `superpowers` 스킬은 맞는 일이 있을 때 부른다(결함은 `systematic-debugging`, 완료 보고 전 `verification-before-completion`). `feature-dev` · `code-simplifier` 에이전트는 작업 종류 표의 종류로 띄운다. C++ 정의 · 참조는 `LSP`(clangd)도 쓴다. 규칙 문서는 `claude-md-management` 로 점검한다. 어긋나면 이 문서가 앞선다 |
+
+설치한 플러그인 · MCP 는 모두 쓴다(사용자 결정 2026-12-18). 일 종류마다 붙인 자리는 아래다. superpowers 스킬과 이 저장소 절차가 충돌하면 이 저장소 절차가 정본이다(브랜치 마무리 · 병합 · push 는 `preflight` · `integrator`, 워크트리 · 작업자 띄우기 · 계획 실행은 Integration · `agent-dispatch`, 설계 · 계획 산출은 docs 새 파일이 아니라 NEXT 줄 · 커밋 본문 · 스크래치패드).
+
+| 일 | 같이 쓰는 플러그인 · MCP |
+| --- | --- |
+| 결함 | `superpowers:systematic-debugging`(가설 → 증거) · `test-driven-development`(회귀 테스트) · `engineering:debug`(보충) · 크래시 덤프는 MCP `mcp-windbg`(`scenario-debug` 6 절) |
+| 완료 보고 · 리뷰 | 보고 전 `superpowers:verification-before-completion` · 변경분 `/code-review` · 보안 변경분 `/security-review` · `engineering:code-review`(보충) · 받은 지적은 `superpowers:receiving-code-review` · 하루 요약을 청하면 `engineering:standup` |
+| 설계 · 계획 · 테스트 설계 | `superpowers:brainstorming` · `writing-plans` · `engineering:system-design` · `architecture` · `testing-strategy` |
+| 영역 점검 · 구조 정리 | `engineering:tech-debt` · 서브시스템 지도 `code-graph:code-graph`(HTML 은 스크래치패드) · 병합 뒤 폴더별 단일화는 `code-simplifier`(작업 종류 restructure) · `/simplify` |
+| 맡길 때 | `feature-dev:code-explorer`(find) · `code-reviewer`(review) · `code-architect`(plan). 나눌지 판단은 `superpowers:dispatching-parallel-agents`, 띄움은 `agent-dispatch` |
+| C++ 정의 · 참조 · 진단 보충 | `LSP`(clangd) · `getDiagnostics` 는 메인 폴더 세션에서 CodeGraph 가 못 주는 매크로 · 템플릿 · 오버로드 확인에만 쓴다. 워크트리 작업자 도구에는 없다(clangd 는 메인 폴더 하나만 색인한다, Serena 를 접은 이유와 같다) |
+| 결과 공유 | `claude-artifacts`(guide 먼저, 비공개로 올리고 공개는 사용자가 한다) · `dataviz` |
+| 규칙 문서 점검 · 글 | `claude-md-management`(`claude-md-improver` 는 보고만, 반영은 정본 문서에 손으로). 한국어 글 버릇은 `ponytail`, 영어 글(외부 이슈 · PR)은 `humanizer:humanizer` |
+| 배포 · 운영(온라인 서비스를 띄울 때) | `engineering:deploy-checklist` · `incident-response`. `engineering:documentation` 은 docs 정책(계획 · 할 일 · 규칙만) 안에서만 |
 
 스킬끼리, 또는 스킬과 이 문서가 어긋나면 이 문서 → `docs/agents` → 스킬 차례로 따르고, 어긋난 줄은 그 자리에서 고친다. 같은 일의 절차는 스킬 하나에만 둔다.
 

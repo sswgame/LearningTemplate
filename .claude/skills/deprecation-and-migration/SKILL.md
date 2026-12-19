@@ -1,6 +1,6 @@
 ---
 name: deprecation-and-migration
-description: Manages deprecation and migration. Use when removing old systems, APIs, or features. Use when migrating users from one implementation to another. Use when migrating a database schema in production, such as renaming or dropping a column without downtime (expand/contract). Use when deciding whether to maintain or sunset existing code.
+description: 옛 시스템 · API · 기능을 지우거나 쓰는 곳을 새 것으로 옮기고, 같은 일의 구현 둘을 하나로 합친다. move-source · move-asset · rename-symbol · migrate-* 를 돌리기 전(훅이 요구), 배포된 저장 · 네트워크 형식을 바꿀 때(덧붙임 순서), 유지할지 접을지 정할 때 쓴다.
 ---
 
 # 폐기와 이전
