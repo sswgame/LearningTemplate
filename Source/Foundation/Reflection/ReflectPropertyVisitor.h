@@ -176,10 +176,15 @@ namespace sw
             if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
             {
                 if constexpr ( internal::ReflectVisitorDepthLimit<std::decay_t<TVisitor>>::value )
+                {
                     return visitor.onDepthLimit( type, depth );
-                SW_LOG_ERROR_ID( "Reflection.ValueNestingTooDeep", "Walking '%#' went deeper than %# nested values - stopped; the rest of this value is not visited",
-                                 type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
-                return ReflectVisitFlow::Stop;
+                }
+                else
+                {
+                    SW_LOG_ERROR_ID( "Reflection.ValueNestingTooDeep", "Walking '%#' went deeper than %# nested values - stopped; the rest of this value is not visited",
+                                     type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
+                    return ReflectVisitFlow::Stop;
+                }
             }
             const PropertyListView listProperty = depth == 0 && _params._bWithBase == SW_FALSE ? PropertyListView{ type._listProperty } : type.getPropertiesWithBase();
             for ( const PropertyInfo& prop : listProperty )
