@@ -227,10 +227,15 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         Scene* const          pScene = scene.get();
         pScene->setHandleSerial( _sceneSerialAllocator.allocate() );
-        pScene->finishHeldRegistration(); // 워커에서 지은 씬의 등록 · 로드 뒤 처리(게임 스레드) — 기본값 걸기 · 카메라 고르기가 레지스트리를 본다
+        // 하위 구간은 `GT.Scene.transitions.apply` 봉우리(결정적 실행은 등록을 여기서 한 번에 한다)를 등록 · 기본값 · 시작 · 내리기로 가른다.
+        {
+            SW_PROFILE_SCOPE( "GT.Scene.apply.register" );
+            pScene->finishHeldRegistration(); // 워커에서 지은 씬의 등록 · 로드 뒤 처리(게임 스레드) — 기본값 걸기 · 카메라 고르기가 레지스트리를 본다
+        }
         // 기본 머티리얼 · 기본 카메라 · 메시 기본값을 건다(디바이스가 없는 테스트는 건너뛴다). 머티리얼 없는 메시가 그려지려면 필요하다.
         if ( _pRenderBinding != nullptr )
         {
+            SW_PROFILE_SCOPE( "GT.Scene.apply.defaults" );
             if ( pScene->initialize() == false )
                 SW_LOG_WARNING_ID( "SceneSubsystem.SceneCouldNotAcquire", "Scene '%#' could not acquire its default material", pScene->getName() );
             _pRenderBinding->applySceneDefaults( *pScene );
@@ -246,14 +251,20 @@ namespace sw
         if ( role == SceneRole::Loaded && pPrevious != nullptr )
             return pScene;
 
-        activateScene( pScene );
+        {
+            SW_PROFILE_SCOPE( "GT.Scene.apply.activate" ); // 나가는 씬의 endPlay · 들어오는 씬의 beginPlay
+            activateScene( pScene );
+        }
         ++_sceneGeneration;
         if ( role == SceneRole::Loaded )
             return pScene;
 
         broadcastSceneObjectsInvalidated();
         if ( pPrevious != nullptr )
+        {
+            SW_PROFILE_SCOPE( "GT.Scene.apply.unload" );
             unloadScene( pPrevious );
+        }
         if ( _services._pAssetManager != nullptr )
             _services._pAssetManager->clearStreamingCompletionRecord();
         return pScene;

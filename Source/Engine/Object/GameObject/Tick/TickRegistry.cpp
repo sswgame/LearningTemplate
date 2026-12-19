@@ -14,6 +14,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Tick/TickBatchRegistrySubsystem.h"
 #include "Engine/Object/GameObject/Tick/TickStageGraph.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
@@ -291,6 +292,10 @@ namespace sw
                 pBatchList->_pFunction = pFunction;
                 pBatchList->_subTickID = item._subTickID;
                 pBatchList->_interval  = item._interval;
+                // 목록마다 구간 하나 — 워커 합인 `GT.Scene.tick.waveRange` 가 어느 타입의 몫인지 가른다. 가상 호출 목록은 타입이 섞여 `virtual` 로 적는다.
+                const hashed_string typeName  = item._pComponent->getTypeName();
+                const utf8* const   pTypeName = pFunction == &tickBatchVirtual ? "virtual" : typeName.c_str();
+                pBatchList->_scopeID          = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.tick.type.", pTypeName, nullptr, __func__, __FILE__, __LINE__ );
             }
             item._batchIndex = static_cast<uint32>( pBatchList->_listElement.size() );
             pBatchList->_listElement.push_back( TickBatchElement{ item._pComponent, pObject } );

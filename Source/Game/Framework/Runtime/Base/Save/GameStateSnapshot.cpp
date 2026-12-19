@@ -15,6 +15,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
@@ -564,6 +565,8 @@ namespace sw
                 return rejected;
             }
             // 분리된 매니저 — 같은 엔진 서비스를 받되 활성 씬과 오브젝트를 나누지 않는다(프리팹 원형이 쓰는 손수 만든 매니저와 같다). 풀어 본 것은 여기서 버린다.
+            // 구간 `GT.Game.restore.*` 은 허브 복귀(미니게임 나오기)의 복원 봉우리를 검증 · 교체 · 상태 · 시작으로 가른다.
+            SW_PROFILE_SCOPE( "GT.Game.restore.probe" );
             GameObjectManager             probeManager( pLiveManager->getSceneEngineSubsystems() );
             vector<RestoredState>         listProbeState;
             unordered_map<uint64, uint64> mapProbeObjectID;
@@ -593,6 +596,7 @@ namespace sw
         Scene*                                   pPartScene = nullptr;
         if ( bytesScene.empty() == false )
         {
+            SW_PROFILE_SCOPE( "GT.Game.restore.objects" );
             // 비우면 스트리밍 셀이 문서 내용으로 돌아간다(월드는 남는다). 오브젝트를 다시 만든 뒤 씬 몫을 얹고, 찍을 때 올라 있던 셀은 아래 `buildHeld` 가 세이브의 상태로 짓는다.
             pLiveManager->clear();
             // 씬 섹션의 오브젝트는 저장 때의 원점 기준 자리다 — 만들기 전에 그 원점으로 돌린다. 뒤에 돌리면 등록하며 절대 자리를 재는 컴포넌트(내비 장애물 · 링크)가 지금 원점으로 잰다.
@@ -612,20 +616,24 @@ namespace sw
         if ( bHasState && BinarySerializer::deserialize( pStateInstance, *pStateType, bytesState.data(), bytesState.size(), {}, SerializeContext::getDefault( purpose ) ).isRead() == false )
             return broken;
         // 모든 오브젝트와 씬 몫이 선 뒤 컴포넌트 상태를 돌려준다 — 코덱이 셀 · 레이어 · 씬 전환과 같은 길로 짝짓는다(지역 id 키라 다른 실행의 세이브도 그대로다).
-        for ( const RestoredState& state : listState )
         {
-            GameObject* const pObject = pLiveManager->findGameObjectByID( state._objectID );
-            if ( pObject != nullptr )
-                ComponentStateCodec::restoreObject( *pObject, state._bytes );
+            SW_PROFILE_SCOPE( "GT.Game.restore.state" );
+            for ( const RestoredState& state : listState )
+            {
+                GameObject* const pObject = pLiveManager->findGameObjectByID( state._objectID );
+                if ( pObject != nullptr )
+                    ComponentStateCodec::restoreObject( *pObject, state._bytes );
+            }
+            // 셀 · 레이어 · 하위 레벨 오브젝트는 씬 섹션 오브젝트의 상태까지 선 뒤에 짓는다(다음 갱신이 짓던 차례와 같다).
+            if ( pPartScene != nullptr )
+                ScenePartInternal::buildHeld( *pPartScene, scenePart._listFileID, mapObjectID );
         }
-        // 셀 · 레이어 · 하위 레벨 오브젝트는 씬 섹션 오브젝트의 상태까지 선 뒤에 짓는다(다음 갱신이 짓던 차례와 같다).
-        if ( pPartScene != nullptr )
-            ScenePartInternal::buildHeld( *pPartScene, scenePart._listFileID, mapObjectID );
         // 다시 세운 컴포넌트를 다음 프레임의 시작 단계(병합 → onBeginPlay)를 기다리지 않고 지금 시작한다. 시작에서 파생 오브젝트를 세우는 주인(외형 부품 · 미니게임 포털)이
         // 상태를 받은 뒤 바로 세워야 `mapDerived` 가 짝짓는다. 다음 프레임에 서면 리플레이 키의 물리 상태가 그 바디를 찾지 못한다.
         // 시작이 세운 파생의 컴포넌트도 줄을 선다(플레이어가 세운 몸 → 그 몸의 외형이 세운 부품). 시작할 것이 없을 때까지 돈다.
         if ( bytesScene.empty() == false )
         {
+            SW_PROFILE_SCOPE( "GT.Game.restore.beginPlay" ); // 입구 스포너가 다시 세우는 몫이 여기 든다
             do
             {
                 pLiveManager->mergePendingAdds();
