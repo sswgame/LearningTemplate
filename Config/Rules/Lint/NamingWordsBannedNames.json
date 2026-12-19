@@ -8597,6 +8597,18 @@
     "readPanDrag": "handlePanDrag — 입력을 보고 결과 요청을 채우는 일은 handle(옆의 handleRulerPointer 와 같은 꼴)",
     "readActiveState": "computeActiveState — 선택 목록에서 켜짐 · 섞임 상태를 셈하는 일은 compute(NamingCpp 동사 표)",
     "readConfiguredLimit": "makeConfiguredLimit — 설정 값으로 상한 값을 짓는 일은 make(NamingCpp 동사 표 — 간단한 값 만들기)",
+    "readClipboard": "tryGetClipboard — 에디터 상태의 클립보드 글 조회(bool + 출력)는 tryGet(read* 는 바이트 스트림 · Archive 만)",
+    "readWrittenAttribute": "getWrittenAttribute — 파싱된 원소의 속성 값을 늘 내는 조회는 get(read* 는 바이트 스트림 · Archive 만)",
+    "readBakeField": "getBakeField — 반사 칸 값을 늘 내는 조회는 get(read* 는 바이트 스트림 · Archive 만)",
+    "readVector": "getVectorValue — 반사 칸의 벡터 값을 늘 내는 조회는 get(read* 는 바이트 스트림 · Archive 만)",
+    "readSelfTestFilter": "getSelfTestFilter — 명령줄 또는 시나리오 값을 늘 내는 조회는 get(read* 는 바이트 스트림 · Archive 만)",
+    "readColor": "parseLinearColor — 칸 글을 선형 색으로 바꾸는 일은 parse(NamingCpp: 글 → 스칼라는 parse*)",
+    "readUnitScalar": "parseUnitScalar — 칸 글을 0..1 실수로 바꾸는 일은 parse(NamingCpp: 글 → 스칼라는 parse*)",
+    "readInputs": "makeFromProperties — 프로퍼티 목록으로 미리 보기 입력 값을 짓는 이름 붙은 생성은 make(DataInheritanceSchema::makeFromType 과 같은 꼴)",
+    "readNotches": "parseNotches — 속성 글을 수로 바꾸는 일은 parse(NamingCpp: 글 → 스칼라는 parse*)",
+    "readLimit": "parseLimit — 속성 글을 상한 수로 바꾸는 일은 parse(NamingCpp: 글 → 스칼라는 parse*)",
+    "readPathField": "parsePathField — 저널 칸 글을 경로로 바꾸는 일은 parse(옆 parseJournal 과 같은 꼴)",
+    "readScratchMove": "parseScratchMove — 명령 인자 둘을 사본 옮기기 값으로 바꾸는 일은 parse(read* 는 바이트 스트림 · Archive 만)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

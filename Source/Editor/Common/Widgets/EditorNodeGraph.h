@@ -154,7 +154,7 @@ namespace sw::editor
             if ( command == EditorGraphEditCommand::Paste )
             {
                 string text;
-                if ( readClipboard( clipboardKind, text ) && EditorNodeGraphRules::pasteNodes( policy, string_view{ text }, pastePosition ) == false )
+                if ( tryGetClipboard( clipboardKind, text ) && EditorNodeGraphRules::pasteNodes( policy, string_view{ text }, pastePosition ) == false )
                     reportUnreadableClipboard( clipboardKind );
                 return;
             }
@@ -318,7 +318,7 @@ namespace sw::editor
         /** @brief 그래프 복사 버퍼에 애셋 종류 @p kind 의 조각 @p text 를 둡니다. 편집기 프로세스 안의 버퍼라 OS 클립보드를 건드리지 않습니다. */
         static void storeClipboard( string_view kind, string text );
         /** @brief 복사 버퍼가 종류 @p kind 의 조각이면 @p outText 에 담고 true 입니다. 비었거나 다른 종류면 false 입니다. */
-        [[nodiscard]] static bool readClipboard( string_view kind, string& outText );
+        [[nodiscard]] static bool tryGetClipboard( string_view kind, string& outText );
         /** @brief 복사 버퍼의 종류 @p kind 조각을 읽지 못했음을 알립니다. 이 편집기가 쓴 글이라 읽지 못하면 결함이다. */
         static void reportUnreadableClipboard( string_view kind );
 

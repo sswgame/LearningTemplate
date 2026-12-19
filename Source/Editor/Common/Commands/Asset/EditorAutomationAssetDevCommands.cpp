@@ -343,7 +343,7 @@ namespace sw::editor
             }
 
             /** @brief `scratch/` 아래 id 둘(원본 · 대상)을 디스크 옮기기 하나로 풉니다. 원본은 있는 파일, 대상은 만들 자리다(`AssetPaths::toDiskPath`). */
-            [[nodiscard]] static expected<EditorAssetMove> readScratchMove( const vector<string>& listArgument, const utf8* pCommand )
+            [[nodiscard]] static expected<EditorAssetMove> parseScratchMove( const vector<string>& listArgument, const utf8* pCommand )
             {
                 const bool bScratchPair = isScratchArgument( listArgument[0] ) && isScratchArgument( listArgument[1] );
                 if ( bScratchPair == false )
@@ -363,7 +363,7 @@ namespace sw::editor
              */
             static DevCommandResult runMoveScratchAsset( const vector<string>& listArgument )
             {
-                const expected<EditorAssetMove> move = readScratchMove( listArgument, "asset.moveScratch" );
+                const expected<EditorAssetMove> move = parseScratchMove( listArgument, "asset.moveScratch" );
                 if ( move.has_value() == false )
                     return DevCommandFailure::make( move.error() );
                 AssetHotReloadSubsystem& hotReload = editor::getSubsystem<AssetHotReloadSubsystem>();
@@ -390,7 +390,7 @@ namespace sw::editor
              */
             static DevCommandResult runExpectScratchMoveRefused( const vector<string>& listArgument )
             {
-                const expected<EditorAssetMove> move = readScratchMove( listArgument, "asset.expectScratchMoveRefused" );
+                const expected<EditorAssetMove> move = parseScratchMove( listArgument, "asset.expectScratchMoveRefused" );
                 if ( move.has_value() == false )
                     return DevCommandFailure::make( move.error() );
                 const EditorAssetIndex* const pIndex = editor::getSubsystem<AssetHotReloadSubsystem>().findCurrentReferenceIndex();

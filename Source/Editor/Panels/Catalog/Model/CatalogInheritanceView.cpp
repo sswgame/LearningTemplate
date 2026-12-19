@@ -46,7 +46,7 @@ namespace sw::editor
                 return index.has_value() ? &parsed.getElement( *index ) : nullptr;
             }
 
-            static string_view readWrittenAttribute( const CatalogXMLElement* pWritten, string_view name ) { return pWritten != nullptr ? pWritten->getAttributeValue( name ) : string_view{}; }
+            static string_view getWrittenAttribute( const CatalogXMLElement* pWritten, string_view name ) { return pWritten != nullptr ? pWritten->getAttributeValue( name ) : string_view{}; }
 
             /** @brief 줄의 칸을 구역의 열 순서로 채웁니다. 합친 값이 없는 칸(뺀 원소)은 적은 값 · 빈 글입니다. */
             static void fillCells( const CatalogChildSection& section, const CatalogXMLElement* pWritten, const XMLNode& flat, const XMLNode& parent, CatalogChildNode& inoutNode )
@@ -119,7 +119,7 @@ namespace sw::editor
                     CatalogChildStep step{ section._name, field._keyAttribute, string( child.getAttributeText( pKey ) ), 0 };
                     Row              row{ step, findWritten( parsed, ownerIndex, step ), child, parent.isValid() ? CatalogInheritanceView::findByPath( parent, CatalogChildPath{ step } ) : XMLNode{} };
                     // `_op="Replace"` 는 부모 칸을 물려받지 않는다.
-                    if ( readWrittenAttribute( row._pWritten, DataInheritance::kOpAttribute ) == DataInheritance::kOpReplace )
+                    if ( getWrittenAttribute( row._pWritten, DataInheritance::kOpAttribute ) == DataInheritance::kOpReplace )
                         row._parent = XMLNode{};
                     addNodeColumns( row._flat, section._listColumn );
                     addWrittenColumns( row._pWritten, section._listColumn );
@@ -149,7 +149,7 @@ namespace sw::editor
                     node._path = target._ownerPath;
                     node._path.push_back( row._step );
                     node._bInherited = row._parent.isValid();
-                    node._bMoved     = readWrittenAttribute( row._pWritten, DataInheritance::kBeforeAttribute ).empty() == false || readWrittenAttribute( row._pWritten, DataInheritance::kAfterAttribute ).empty() == false;
+                    node._bMoved     = getWrittenAttribute( row._pWritten, DataInheritance::kBeforeAttribute ).empty() == false || getWrittenAttribute( row._pWritten, DataInheritance::kAfterAttribute ).empty() == false;
                     fillCells( target, row._pWritten, row._flat, row._parent, node );
                     target._listNode.push_back( std::move( node ) );
                 }

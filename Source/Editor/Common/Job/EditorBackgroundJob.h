@@ -214,7 +214,7 @@ namespace sw::editor
         }
 
         /** @brief 워커에서 호출합니다. 세대가 아직 유효하면 입력을 복사하고, 오래된 세대면 false 를 반환합니다. */
-        [[nodiscard]] static bool readInput( const shared_ptr<State>& pState, uint32 generation, TInput& outInput )
+        [[nodiscard]] static bool tryGetInput( const shared_ptr<State>& pState, uint32 generation, TInput& outInput )
         {
             if ( pState == nullptr )
                 return false;
@@ -259,7 +259,7 @@ namespace sw::editor
             const shared_ptr<State> pState     = args.get<shared_ptr<State>>( 0 );
             const uint32            generation = args.get<uint32>( 1 );
             TInput                  input{};
-            if ( readInput( pState, generation, input ) == false )
+            if ( tryGetInput( pState, generation, input ) == false )
                 return;
             optional<TResult> result = Job( input, getStopSignal( pState ) );
             if ( result.has_value() )

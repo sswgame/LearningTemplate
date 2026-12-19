@@ -377,7 +377,7 @@ namespace sw::editor
         constexpr int32 kRingCount    = 20;
         constexpr int32 kSegmentCount = 48;
 
-        const MaterialPreviewInputs inputs      = MaterialPreviewInputs::readInputs( _model.getMaterial().getProperties() );
+        const MaterialPreviewInputs inputs      = MaterialPreviewInputs::makeFromProperties( _model.getMaterial().getProperties() );
         const float32               side        = kPreviewSide.toScreen();
         const ImVec2                minPosition = ImGui::GetCursorScreenPos();
         EditorWidgets::dummy( EditorSize::measured( side, side ) );

@@ -18,7 +18,7 @@ namespace
     {
     public:
         uint32             begin( int32 input ) { return beginRequest( input ); }
-        [[nodiscard]] bool read( uint32 generation, int32& outInput ) const { return readInput( _pState, generation, outInput ); }
+        [[nodiscard]] bool read( uint32 generation, int32& outInput ) const { return tryGetInput( _pState, generation, outInput ); }
         void               finish( uint32 generation, int32 result ) { publish( _pState, generation, std::move( result ) ); }
     };
 

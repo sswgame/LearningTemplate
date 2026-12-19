@@ -215,7 +215,7 @@ namespace sw::editor
             }
 
             /** @brief 벡터 칸의 값입니다(float2 는 z 0). 다른 형식이면 0 이다. */
-            static float3 readVector( const PropertyInfo& prop, const void* pInstance )
+            static float3 getVectorValue( const PropertyInfo& prop, const void* pInstance )
             {
                 if ( isPlanarType( prop ) )
                 {
@@ -227,10 +227,10 @@ namespace sw::editor
             }
 
             /** @brief 숫자 칸의 값입니다 — float32 그대로, 벡터 칸이면 그 x 다. */
-            static float32 readNumber( const PropertyInfo& prop, const void* pInstance )
+            static float32 getNumberValue( const PropertyInfo& prop, const void* pInstance )
             {
                 if ( isVectorType( prop ) )
-                    return readVector( prop, pInstance )._x;
+                    return getVectorValue( prop, pInstance )._x;
                 const float32* pNumber = prop.getValuePointer<float32>( pInstance );
                 return pNumber != nullptr ? *pNumber : 0.0f;
             }
@@ -567,7 +567,7 @@ namespace sw::editor
         if ( _pCenterProperty != nullptr )
         {
             // 쓰는 쪽은 `float3::transform( _center, world )` 다 — 축(회전) × 배율 크기가 행렬의 행이라 같은 점이다. float2(2D 셰이프)는 z 0 이다.
-            const float3 center  = Internal::readVector( *_pCenterProperty, pInstance );
+            const float3 center  = Internal::getVectorValue( *_pCenterProperty, pInstance );
             value._frame._origin = frame._origin + frame.toWorldVector( float3::multiply( center, frame._scale ) );
         }
         if ( _pRotationProperty != nullptr )
@@ -595,7 +595,7 @@ namespace sw::editor
         Internal::applyAxes( _axes, value._frame );
         if ( isVectorShapeKind( value._kind ) )
         {
-            value._vector  = Internal::readVector( *_pProperty, pInstance );
+            value._vector  = Internal::getVectorValue( *_pProperty, pInstance );
             value._bPlanar = Internal::isPlanarType( *_pProperty ) ? 1 : 0;
         }
         else if ( value._kind == PropertyShapeKind::Cone )
@@ -611,10 +611,10 @@ namespace sw::editor
         }
         else
         {
-            value._number = Internal::readNumber( *_pProperty, pInstance ); // 벡터 칸이면 그 x(지역 볼륨의 구 반지름)
+            value._number = Internal::getNumberValue( *_pProperty, pInstance ); // 벡터 칸이면 그 x(지역 볼륨의 구 반지름)
         }
         if ( _pRangeProperty != nullptr )
-            value._range = Internal::readNumber( *_pRangeProperty, pInstance );
+            value._range = Internal::getNumberValue( *_pRangeProperty, pInstance );
         Internal::applyScaleRule( _scaleRule, frame._scale, value );
         return value;
     }
@@ -688,7 +688,7 @@ namespace sw::editor
         // 벡터 칸 쓰기 — float2(2D 셰이프)는 z 를 버리고 그 형식으로 넘긴다. 같은 값이면 쓰지 않는다.
         const auto writeVector = [&]( const float3& next ) -> bool
         {
-            const float3 before = Internal::readVector( *pProp, pTarget );
+            const float3 before = Internal::getVectorValue( *pProp, pTarget );
             if ( before == next )
                 return false;
             request._kind  = PropertyEditKind::SetValue;
@@ -696,14 +696,14 @@ namespace sw::editor
                                                                     float2{ next._x, next._y }
             }
                                                               : TaskValue{ next };
-            return request.applyTo( root, type, registry ) == PropertyEditResult::Applied && Internal::readVector( *pProp, pTarget ) != before;
+            return request.applyTo( root, type, registry ) == PropertyEditResult::Applied && Internal::getVectorValue( *pProp, pTarget ) != before;
         };
         if ( handle.isVectorValue() )
             return writeVector( handle.computeDraggedVector( ray ) );
         if ( handle._kind != PropertyShapeHandleKind::Point && Internal::isVectorType( *pProp ) )
         {
             // 숫자 모양을 벡터 칸에 단 것이다(지역 볼륨의 구 반지름 = `_halfExtents.x`) — x 만 바꾸고 나머지 축은 지킨다.
-            float3 next = Internal::readVector( *pProp, pTarget );
+            float3 next = Internal::getVectorValue( *pProp, pTarget );
             next._x     = handle.computeDraggedNumber( ray );
             return writeVector( next );
         }

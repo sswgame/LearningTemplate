@@ -189,7 +189,7 @@ namespace sw::editor
              * @brief 속성 @p attributeName 의 상한을 읽습니다. 속성이 없으면 @p defaultLimit 입니다. 둘 다 비었거나 읽지 못하면(검사가 거른다) false - 보지 않는다.
              * @param outDescription 실패 줄의 앞머리(`CaptureEditorUI <속성> <상한>`)
              */
-            static bool readLimit( const AutomationStep& step, string_view attributeName, string_view defaultLimit, float64& outLimit, string& outDescription )
+            static bool parseLimit( const AutomationStep& step, string_view attributeName, string_view defaultLimit, float64& outLimit, string& outDescription )
             {
                 const string* pAttribute = step.findAttribute( attributeName ); // 상한의 글을 실패 줄에 그대로 적는다(값은 스키마가 이미 봤다)
                 const string  limitText  = pAttribute != nullptr ? *pAttribute : string( defaultLimit );
@@ -210,7 +210,7 @@ namespace sw::editor
             {
                 float64 limit = 0.0;
                 string  message;
-                if ( readLimit( step, attributeName, defaultLimit, limit, message ) == false )
+                if ( parseLimit( step, attributeName, defaultLimit, limit, message ) == false )
                     return;
                 if ( value <= limit )
                     return;
@@ -248,7 +248,7 @@ namespace sw::editor
                 // 비율은 쓰기 워커가 내므로 판정은 `<Pass/>` 로 미룬다(`<ExpectImage>` 와 같다) - 끝 차단 조건(아래 `getCaptureFileWritesReadiness`)이 그때까지 쓰기를 기다린다.
                 float64 magentaLimit = 0.0;
                 string  magentaDescription;
-                if ( readLimit( step, "maxMagentaFraction", "0", magentaLimit, magentaDescription ) )
+                if ( parseLimit( step, "maxMagentaFraction", "0", magentaLimit, magentaDescription ) )
                     runner.deferExpectAtMost( step, std::move( magentaDescription ), magentaLimit, result._pMagentaFraction );
                 expectAtMost( runner, step, "maxClippedWindows", static_cast<float64>( result._job._clippedWindowCount ), result._job._clippedWindowNames );
                 return true;

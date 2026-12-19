@@ -22,7 +22,7 @@ namespace sw::editor
     {
         struct EditorWheelStepInternal
         {
-            [[nodiscard]] static expected<float64> readNotches( const AutomationStep& step )
+            [[nodiscard]] static expected<float64> parseNotches( const AutomationStep& step )
             {
                 const expected<const string*> value = step.requireAttribute( "dy" );
                 if ( value.has_value() == false )
@@ -38,7 +38,7 @@ namespace sw::editor
                 const expected<void> allowed = step.validateAllowedAttributes( { "dy" } );
                 if ( allowed.has_value() == false )
                     return allowed;
-                const expected<float64> notches = readNotches( step );
+                const expected<float64> notches = parseNotches( step );
                 if ( notches.has_value() == false )
                     return unexpected( notches.error() );
                 return {};
@@ -54,7 +54,7 @@ namespace sw::editor
 
             static bool run( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                const expected<float64> notches = readNotches( step );
+                const expected<float64> notches = parseNotches( step );
                 if ( notches.has_value() == false )
                 {
                     runner.recordFailure( step, toString( notches.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)

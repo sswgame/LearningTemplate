@@ -125,12 +125,12 @@ SW_TEST_CASE( PropertyGridEditRecorderTest, UndoRestoresValueThroughModelPath )
 
     const sw::editor::PropertyEditTarget target = sw::editor::PropertyEditTarget::make( *pObject, pScene );
     sw::string                           beforeText;
-    SW_REQUIRE_TRUE( target.readValueText( *pObject, kPath, beforeText ) );
+    SW_REQUIRE_TRUE( target.tryGetValueText( *pObject, kPath, beforeText ) );
 
     pScene->setLocalPosition( sw::float3{ 1.0f, 2.0f, 3.0f } );
     SW_EXPECT_NEAR( 2.0f, pScene->getWorldPosition()._y, 1.0e-5f ); // 월드 캐시를 채운다
     sw::string afterText;
-    SW_REQUIRE_TRUE( target.readValueText( *pObject, kPath, afterText ) );
+    SW_REQUIRE_TRUE( target.tryGetValueText( *pObject, kPath, afterText ) );
     SW_EXPECT_FALSE( afterText == beforeText );
 
     SW_REQUIRE_TRUE( target.applyTo( *pObject, kPath, beforeText ) );

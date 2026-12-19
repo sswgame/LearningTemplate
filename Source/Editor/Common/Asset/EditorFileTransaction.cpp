@@ -208,7 +208,7 @@ namespace sw::editor
             }
 
             /** @brief 칸 하나를 경로로 읽습니다. 빈 칸은 빈 경로입니다. 절대 경로가 아니면 false 입니다. */
-            [[nodiscard]] static bool readPathField( string_view field, AbsolutePath& outPath )
+            [[nodiscard]] static bool parsePathField( string_view field, AbsolutePath& outPath )
             {
                 if ( field.empty() )
                 {
@@ -239,8 +239,8 @@ namespace sw::editor
                     const vector<string_view>   listPart = StringUtil::split( line, string_view( &kFieldSeparator, 1 ) );
                     EditorFileTransaction::Step step;
                     const bool                  bRead = listPart.size() >= kPartCount && listPart[0].size() == 1 && fromCode( listPart[0][0], step._kind ) &&
-                                       ( listPart.size() == kPartCount || step._kind == EditorFileTransaction::StepKind::Fill ) && readPathField( listPart[1], step._path ) &&
-                                       readPathField( listPart[2], step._target ) && readPathField( listPart[3], step._backup ) && step._path.empty() == false;
+                                       ( listPart.size() == kPartCount || step._kind == EditorFileTransaction::StepKind::Fill ) && parsePathField( listPart[1], step._path ) &&
+                                       parsePathField( listPart[2], step._target ) && parsePathField( listPart[3], step._backup ) && step._path.empty() == false;
                     if ( bRead == false )
                         return false;
                     for ( size_t partIndex = kPartCount; partIndex < listPart.size(); ++partIndex )

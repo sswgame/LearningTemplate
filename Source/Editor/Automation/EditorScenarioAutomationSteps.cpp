@@ -673,7 +673,7 @@ namespace sw::editor
              * @brief 이 단계가 돌릴 거르개(`TestRunner` 거르개 문법)입니다. 명령줄 `-test-filter=<거르개>` 가 있으면 그것, 없으면 시나리오 값입니다.
              * @details 진 케이스 하나를 다시 볼 때 시나리오 사본을 만들지 않는다(언리얼 `-ExecCmds="Automation RunTests <필터>"`, 유니티 `-testFilter` 자리). 단위 테스트 실행과 같은 인자다.
              */
-            static string readSelfTestFilter( const AutomationStep& step )
+            static string getSelfTestFilter( const AutomationStep& step )
             {
                 string filter;
                 (void)editor::getSubsystem<CommandLine>().getArgument( CommandLineArgument::TEST_FILTER, filter );
@@ -691,7 +691,7 @@ namespace sw::editor
                     return AutomationStepHold::Run; // 에디터 범위가 없다 - 단계가 결과 없음으로 진다
                 if ( pState->_pRequestedStep != &step )
                 {
-                    if ( EditorSelfTestRunner::requestRun( readSelfTestFilter( step ) ) == false )
+                    if ( EditorSelfTestRunner::requestRun( getSelfTestFilter( step ) ) == false )
                         return AutomationStepHold::Run; // 에디터가 없거나 다른 실행(Test Runner 창)이 돈다 - 단계가 결과 없음으로 진다
                     pState->_pRequestedStep = &step;
                 }
@@ -712,7 +712,7 @@ namespace sw::editor
                 if ( bRequested == false || listResult.empty() )
                 {
                     fixed_string<constant::buffer::kMax512> failure;
-                    failure.assignFormatTruncated( "no editor self test ran for filter '%#' (no editor, a run already active, or no match)", readSelfTestFilter( step ) );
+                    failure.assignFormatTruncated( "no editor self test ran for filter '%#' (no editor, a run already active, or no match)", getSelfTestFilter( step ) );
                     runner.recordFailure( step, failure );
                     return true;
                 }
