@@ -155,7 +155,7 @@ namespace sw
             pMesh->setMeshID( model );
             pMesh->setMaterialInstance( look );
             pMesh->setLocalScale( float3{ size } );
-            pMesh->setZeroOriginPosition( FarmGameModeComponent::computeTileCenter( x, y ) + float3{ 0.0f, _soilTop + _modelFloor * size, 0.0f } );
+            pMesh->setZeroOriginPosition( FarmGameModeComponent::computeTileCenter( x, y )._value + float3{ 0.0f, _soilTop + _modelFloor * size, 0.0f } );
         }
         pMesh->setVisible( tile.hasCrop() );
         inoutView._shownCrop      = tile._cropID;

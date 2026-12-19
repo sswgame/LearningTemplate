@@ -93,7 +93,7 @@ namespace sw
         const float3 lift{ 0.0f, _heightOffset, 0.0f };
         if ( _kind == FarmerViewKind::Farmer )
         {
-            pMesh->setZeroOriginPosition( pGameMode->getPlayerPosition() + lift );
+            pMesh->setZeroOriginPosition( pGameMode->getPlayerPosition()._value + lift );
             // 도구를 쓸 때마다 몸이 그 동작을 한 번 한다(그래프가 끝나면 이동으로 돌아간다). 애니메이터가 없는 몸(정적 메시)은 동작이 없다.
             SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
             if ( pAnimator != nullptr && pGameMode->getToolUseCount() != _lastToolUseCount )
@@ -106,7 +106,7 @@ namespace sw
         const bool bOnTile = pGameMode->findTargetTile( x, y );
         pMesh->setVisible( bOnTile );
         if ( bOnTile )
-            pMesh->setZeroOriginPosition( FarmGameModeComponent::computeTileCenter( x, y ) + lift );
+            pMesh->setZeroOriginPosition( FarmGameModeComponent::computeTileCenter( x, y )._value + lift );
     }
 } // namespace sw
 
