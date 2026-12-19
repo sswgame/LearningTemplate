@@ -328,6 +328,13 @@ namespace sw
         {
             removeFrameSystem( getFrameSystemKey<TSystem>() );
         }
+        /**
+         * @brief @p TComponents 가 하나도 등록되어 있지 않으면 @p TSystem 을 뗍니다. 붙어 있지 않으면 할 일이 없다(몸체는 `GameObjectManager.inl`).
+         * @details 컴포넌트가 쓰는 프레임 시스템은 첫 컴포넌트의 `onRegister` 가 붙이고(`getOrCreateFrameSystem`) 마지막의 `onUnregister` 가 이것으로 뗀다.
+         *          모듈을 내리면 컴포넌트가 먼저 지워지므로 매니저에 그 모듈의 시스템 형식이 남지 않는다(`ISceneFrameSystem` 의 약속).
+         */
+        template <typename TSystem, typename... TComponents>
+        void removeFrameSystemIfUnused();
 
         /**
          * @brief 트랜스폼 계층입니다(루트 목록 · 더티 세대 · 플러시 알고리즘). 매니저는 소유하고 tick 의 단계만 정합니다.

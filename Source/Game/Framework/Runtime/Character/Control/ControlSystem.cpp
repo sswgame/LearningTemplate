@@ -12,6 +12,7 @@
 #include "Engine/Object/GameObject/DerivedKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
@@ -109,9 +110,7 @@ namespace sw
 
     void ControlSystem::releaseIfUnused( GameObjectManager& manager )
     {
-        const ComponentRegistry& registry = manager.getComponentRegistry();
-        if ( registry.getAll<PawnComponent>().empty() && registry.getAll<ControllerComponent>().empty() )
-            manager.removeFrameSystem<ControlSystem>();
+        manager.removeFrameSystemIfUnused<ControlSystem, PawnComponent, ControllerComponent>();
     }
 
     PlayerControllerComponent* ControlSystem::getOrCreatePlayerController( GameObjectManager& manager, uint32 playerIndex )
