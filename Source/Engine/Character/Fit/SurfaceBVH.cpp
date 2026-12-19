@@ -83,8 +83,16 @@ namespace sw
     {
         _listTriangleSurface.clear();
         _listTriangleLocal.clear();
+        size_t totalTriangleCount = 0;
+        for ( const Surface& surface : _listSurface )
+        {
+            totalTriangleCount += surface._listIndex.size() / 3;
+        }
+        _listTriangleSurface.reserve( totalTriangleCount );
+        _listTriangleLocal.reserve( totalTriangleCount );
         vector<BVHBuildItem> listItem;
-        const float3         padding( SurfaceBVHInternal::kBoundsPadding );
+        listItem.reserve( totalTriangleCount );
+        const float3 padding( SurfaceBVHInternal::kBoundsPadding );
         for ( uint32 surfaceIndex = 0; surfaceIndex < _listSurface.size(); ++surfaceIndex )
         {
             const uint32 triangleCount = static_cast<uint32>( _listSurface[surfaceIndex]._listIndex.size() / 3 );

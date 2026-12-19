@@ -81,14 +81,18 @@ namespace sw
                                       const FitPartResult* pFit, vector<MeshVertex>& outListBaked, vector<MeshSkinVertex>& outListBakedSkin, vector<uint32>& outListBakedIndex,
                                       vector<uint32>& outListNewIndex, vector<uint8>& outListTriangleKept )
             {
-                const vector<MeshVertex>& listVertex    = source.getCPUView().getVertices();
-                const vector<uint32>&     listIndex     = source.getIndices();
-                const uint32              triangleCount = source.getIndexCount() / 3;
-                const bool                bUseFit       = pWelded != nullptr && pFit != nullptr;
+                const vector<MeshVertex>&     listVertex    = source.getCPUView().getVertices();
+                const vector<uint32>&         listIndex     = source.getIndices();
+                const uint32                  triangleCount = source.getIndexCount() / 3;
+                const bool                    bUseFit       = pWelded != nullptr && pFit != nullptr;
+                const bool                    bSkinned      = source.hasSkin();
+                const vector<MeshSkinVertex>& listSkin      = source.getSkinVertices();
                 outListNewIndex.assign( source.getVertexCount(), constant::invalid_index::kUint32 );
                 outListTriangleKept.assign( triangleCount, SW_FALSE );
                 outListBaked.reserve( source.getVertexCount() );
                 outListBakedIndex.reserve( source.getIndexCount() );
+                if ( bSkinned )
+                    outListBakedSkin.reserve( source.getVertexCount() );
                 for ( uint32 triangle = 0; triangle < triangleCount; ++triangle )
                 {
                     if ( bUseFit && pFit->isTriangleVisible( triangle ) == false )
@@ -114,8 +118,8 @@ namespace sw
                         outListNewIndex[vertexIndex] = static_cast<uint32>( outListBaked.size() );
                         outListBakedIndex.push_back( outListNewIndex[vertexIndex] );
                         outListBaked.push_back( vertex );
-                        if ( source.hasSkin() )
-                            outListBakedSkin.push_back( source.getSkinVertices()[vertexIndex] );
+                        if ( bSkinned )
+                            outListBakedSkin.push_back( listSkin[vertexIndex] );
                     }
                 }
             }
@@ -150,12 +154,14 @@ namespace sw
             {
                 const uint32            vertexCount = source.getVertexCount();
                 vector<MeshMorphTarget> listMorphTarget;
+                listMorphTarget.reserve( source.getMorphTargetCount() );
                 for ( const MeshMorphTarget& target : source.getMorphTargets() )
                 {
                     if ( isBaked( target._name, listMorphWeight ) )
                         continue;
                     MeshMorphTarget kept;
                     kept._name = target._name;
+                    kept._listDelta.reserve( target._listDelta.size() );
                     for ( const MeshMorphDelta& delta : target._listDelta )
                     {
                         if ( delta._vertexIndex >= vertexCount || listNewIndex[delta._vertexIndex] == constant::invalid_index::kUint32 )
@@ -346,6 +352,67 @@ namespace sw
                     }
                 }
             }
+
+            /**
+             * @brief `makeWeldedGeometry` 의 몸입니다. @p pOnlyWeighted 가 있으면 그 가중치가 0 이 아닌 이름의 모프 타깃만 펴고, 없으면 모든 타깃을 폅니다.
+             * @details 타깃 하나는 형상 정점 수만큼 위치 · 노멀 델타를 편 배열이다. 몸처럼 타깃이 많은 메시에서 걸지 않을 타깃까지 펴면 그것이 용접 비용의 대부분이다.
+             */
+            static void weldMesh( const Mesh& mesh, const vector_reference<const BodyMorphWeight>* pOnlyWeighted, AppearanceGeometry& outGeometry )
+            {
+                outGeometry.clear();
+                const vector<MeshVertex>&     listVertex = mesh.getCPUView().getVertices();
+                const vector<MeshSkinVertex>& listSkin   = mesh.getSkinVertices();
+                const bool                    bSkinned   = mesh.hasSkin();
+                // 메시 정점마다 형상 정점 — 위치가 같은 정점(UV · 노멀 이음매)은 한 형상 정점이다. 노멀 · UV · 스킨은 그 위치의 첫 정점 것이다.
+                // 용접기는 대표 점 번호를 처음 본 순서로 매기므로 새 번호는 곧 다음 형상 정점 번호다.
+                PositionWelder welder;
+                vector<uint32> listVertexToWelded( listVertex.size() );
+                for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
+                {
+                    const MeshVertex& vertex        = listVertex[vertexIndex];
+                    const uint32      welded        = welder.weld( vertex.getPosition() );
+                    listVertexToWelded[vertexIndex] = welded;
+                    if ( welded < outGeometry.getVertexCount() )
+                        continue;
+                    outGeometry._listPosition.push_back( vertex.getPosition() );
+                    outGeometry._listNormal.push_back( vertex.getNormal() );
+                    outGeometry._listUV.push_back( float2{ vertex._arrUV[0], vertex._arrUV[1] } );
+                    if ( bSkinned )
+                        outGeometry._listSkin.push_back( CharacterMeshUtil::toSkinInfluence( listSkin[vertexIndex] ) );
+                }
+                // 삼각형은 메시의 삼각형 순서 그대로다(삼각형 i 가 메시의 삼각형 i — 피팅 가시성 · 절단이 그 번호로 읽는다).
+                outGeometry._listIndex.reserve( mesh.getIndexCount() );
+                for ( const uint32 index : mesh.getIndices() )
+                {
+                    outGeometry._listIndex.push_back( listVertexToWelded[index] );
+                }
+                // 모프 타깃 — 메시는 움직이는 정점만 담는다(희소). 형상 정점마다 첫 모서리의 델타를 쓴다.
+                const uint32  weldedCount = outGeometry.getVertexCount();
+                vector<uint8> listWritten;
+                outGeometry._listMorph.reserve( mesh.getMorphTargetCount() );
+                for ( const MeshMorphTarget& target : mesh.getMorphTargets() )
+                {
+                    if ( pOnlyWeighted != nullptr && isBaked( target._name, *pOnlyWeighted ) == false )
+                        continue;
+                    GeometryMorphTarget morph;
+                    morph._name = target._name;
+                    morph._listPositionDelta.assign( weldedCount, float3{} );
+                    morph._listNormalDelta.assign( weldedCount, float3{} );
+                    listWritten.assign( weldedCount, SW_FALSE );
+                    for ( const MeshMorphDelta& delta : target._listDelta )
+                    {
+                        if ( delta._vertexIndex >= listVertexToWelded.size() )
+                            continue;
+                        const uint32 welded = listVertexToWelded[delta._vertexIndex];
+                        if ( listWritten[welded] == SW_TRUE )
+                            continue;
+                        listWritten[welded]              = SW_TRUE;
+                        morph._listPositionDelta[welded] = delta._position;
+                        morph._listNormalDelta[welded]   = delta._normal;
+                    }
+                    outGeometry._listMorph.push_back( std::move( morph ) );
+                }
+            }
         };
     } // namespace
 } // namespace sw
@@ -376,56 +443,13 @@ namespace sw
 
     void CharacterMeshUtil::makeWeldedGeometry( const Mesh& mesh, AppearanceGeometry& outGeometry )
     {
-        outGeometry.clear();
-        const vector<MeshVertex>&     listVertex = mesh.getCPUView().getVertices();
-        const vector<MeshSkinVertex>& listSkin   = mesh.getSkinVertices();
-        const bool                    bSkinned   = mesh.hasSkin();
-        // 메시 정점마다 형상 정점 — 위치가 같은 정점(UV · 노멀 이음매)은 한 형상 정점이다. 노멀 · UV · 스킨은 그 위치의 첫 정점 것이다.
-        // 용접기는 대표 점 번호를 처음 본 순서로 매기므로 새 번호는 곧 다음 형상 정점 번호다.
-        PositionWelder welder;
-        vector<uint32> listVertexToWelded( listVertex.size() );
-        for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
-        {
-            const MeshVertex& vertex        = listVertex[vertexIndex];
-            const uint32      welded        = welder.weld( vertex.getPosition() );
-            listVertexToWelded[vertexIndex] = welded;
-            if ( welded < outGeometry.getVertexCount() )
-                continue;
-            outGeometry._listPosition.push_back( vertex.getPosition() );
-            outGeometry._listNormal.push_back( vertex.getNormal() );
-            outGeometry._listUV.push_back( float2{ vertex._arrUV[0], vertex._arrUV[1] } );
-            if ( bSkinned )
-                outGeometry._listSkin.push_back( toSkinInfluence( listSkin[vertexIndex] ) );
-        }
-        // 삼각형은 메시의 삼각형 순서 그대로다(삼각형 i 가 메시의 삼각형 i — 피팅 가시성 · 절단이 그 번호로 읽는다).
-        outGeometry._listIndex.reserve( mesh.getIndexCount() );
-        for ( const uint32 index : mesh.getIndices() )
-        {
-            outGeometry._listIndex.push_back( listVertexToWelded[index] );
-        }
-        // 모프 타깃 — 메시는 움직이는 정점만 담는다(희소). 형상 정점마다 첫 모서리의 델타를 쓴다.
-        const uint32 weldedCount = outGeometry.getVertexCount();
-        outGeometry._listMorph.reserve( mesh.getMorphTargetCount() );
-        for ( const MeshMorphTarget& target : mesh.getMorphTargets() )
-        {
-            GeometryMorphTarget morph;
-            morph._name = target._name;
-            morph._listPositionDelta.assign( weldedCount, float3{} );
-            morph._listNormalDelta.assign( weldedCount, float3{} );
-            vector<uint8> listWritten( weldedCount, SW_FALSE );
-            for ( const MeshMorphDelta& delta : target._listDelta )
-            {
-                if ( delta._vertexIndex >= listVertexToWelded.size() )
-                    continue;
-                const uint32 welded = listVertexToWelded[delta._vertexIndex];
-                if ( listWritten[welded] == SW_TRUE )
-                    continue;
-                listWritten[welded]              = SW_TRUE;
-                morph._listPositionDelta[welded] = delta._position;
-                morph._listNormalDelta[welded]   = delta._normal;
-            }
-            outGeometry._listMorph.push_back( std::move( morph ) );
-        }
+        CharacterMeshUtilInternal::weldMesh( mesh, nullptr, outGeometry );
+    }
+
+    void CharacterMeshUtil::makeMorphedWeldedGeometry( const Mesh& mesh, vector_reference<const BodyMorphWeight> listMorphWeight, AppearanceGeometry& outGeometry )
+    {
+        CharacterMeshUtilInternal::weldMesh( mesh, &listMorphWeight, outGeometry );
+        outGeometry.applyMorphs( listMorphWeight );
     }
 
     shared_ptr<Mesh> CharacterMeshUtil::createBakedMesh( const Mesh& source, vector_reference<const BodyMorphWeight> listMorphWeight, const AppearanceGeometry* pWelded,

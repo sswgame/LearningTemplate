@@ -692,8 +692,11 @@ namespace sw
             // 못 구운 타일은 그 자리만 비운다 — 다시 굽기(`NavTileRebaker::applyFinishedBakes`)와 같은 정책이고 언리얼 · Recast 도 타일 하나의 실패로 내비메시를 버리지 않는다.
             // 몇 타일이 졌는지는 `bakeAllTiles` 가 남기고 통계(`_failedTileCount`)에 든다. 쿠킹은 구멍 난 내비를 쓰지 않는다(`makeCookedEntry`).
             (void)NavMeshAsset::bakeAllTiles( *pRuntime->_pNavMesh, *pGeometry, pVolume.get(), &pRuntime->_bakeStats );
-            SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshBakedTilesPolygons", "Navmesh '%#' baked: %# of %# tiles, %# polygons, %# triangles in, %# ms", pType->_name.c_str(), pRuntime->_bakeStats._filledTileCount,
-                            pRuntime->_bakeStats._tileCount, pRuntime->_bakeStats._polygonCount, pGeometry->getTriangleCount(), pRuntime->_bakeStats._milliseconds );
+            // 빈 타일(삼각형 · 걸을 곳이 없어 바이트가 빈 것)은 실패가 아니다. 전체 수만 적으면 빈 타일이 진 타일로 읽힌다.
+            const NavMeshBakeStats& stats      = pRuntime->_bakeStats;
+            const uint32            emptyCount = stats._tileCount - stats._filledTileCount - stats._failedTileCount;
+            SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshBakedTilesPolygons", "Navmesh '%#' baked: %# tiles (%# with polygons, %# empty, %# failed), %# polygons, %# triangles in, %# ms", pType->_name.c_str(),
+                            stats._tileCount, stats._filledTileCount, emptyCount, stats._failedTileCount, stats._polygonCount, pGeometry->getTriangleCount(), stats._milliseconds );
         }
         // 캐시 종류 — 지금 뚫고 있는 장애물을 캐시에 넣는다(쿠킹본 · 런타임 베이크 모두 장애물 없는 층이다). 다음 갱신이 닿은 타일을 층에서 짓는다.
         if ( bObstacleCache )

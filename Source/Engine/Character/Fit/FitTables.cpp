@@ -181,7 +181,8 @@ namespace sw
     {
         const uint32 vertexCount = geometry.getVertexCount();
         outListVertexRegion.assign( vertexCount, CharacterGeometryConstant::kNoGroup );
-        vector<uint32> listBoneIndex;
+        // 영역의 본 목록을 본 번호마다 나온 횟수 표로 편다. 정점 슬롯마다 본 목록을 훑지 않고 표 한 칸을 읽는다(같은 본이 두 번 적혔으면 두 번 더해 덧셈 순서까지 같다).
+        vector<uint8> listBoneUseCount;
         for ( size_t regionIndex = 0; regionIndex < _listRegion.size(); ++regionIndex )
         {
             const BodyRegionDef& region = _listRegion[regionIndex];
@@ -199,12 +200,12 @@ namespace sw
             }
             if ( geometry.isSkinned() == false )
                 continue;
-            listBoneIndex.clear();
+            listBoneUseCount.assign( bones.getBoneCount(), 0 );
             for ( const hashed_string& boneName : region._listBone )
             {
                 const optional<uint32> boneIndex = bones.findBone( boneName );
                 if ( boneIndex.has_value() )
-                    listBoneIndex.push_back( *boneIndex );
+                    ++listBoneUseCount[*boneIndex];
             }
             for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
             {
@@ -214,10 +215,11 @@ namespace sw
                 float32              weight    = 0.0f;
                 for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
                 {
-                    for ( const uint32 boneIndex : listBoneIndex )
+                    const uint32 joint    = static_cast<uint32>( influence._arrJoint[slot] );
+                    const uint32 useCount = joint < listBoneUseCount.size() ? listBoneUseCount[joint] : 0u;
+                    for ( uint32 use = 0; use < useCount; ++use )
                     {
-                        if ( static_cast<uint32>( influence._arrJoint[slot] ) == boneIndex )
-                            weight += influence._arrWeight[slot];
+                        weight += influence._arrWeight[slot];
                     }
                 }
                 if ( weight >= region._minWeight && weight > 0.0f )

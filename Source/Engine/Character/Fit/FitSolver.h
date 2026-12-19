@@ -59,8 +59,9 @@ namespace sw
     struct SW_API FitPartResult
     {
         hashed_string  _name{};
-        vector<uint32> _listVisibleBit{};  ///< 삼각형마다 한 비트다(1 = 보임). 32 개씩 한 워드에 담는다.
-        vector<float3> _listVertexDelta{}; ///< 바인드 공간 정점 델타다(입력 형상의 정점 수).
+        vector<uint32> _listVisibleBit{};   ///< 삼각형마다 한 비트다(1 = 보임). 32 개씩 한 워드에 담는다.
+        vector<float3> _listVertexDelta{};  ///< 바인드 공간 정점 델타다(입력 형상의 정점 수).
+        vector<uint16> _listVertexRegion{}; ///< 정점마다 몸 영역 번호(`FitTables::assignRegions`, 풀이가 구한 것). 바인드 본 없이 풀었으면 모두 `kNoGroup` 이고, 풀이 없이 만든 결과는 비어 있다.
         uint32         _triangleCount{ 0 };
         uint32         _cutTriangleCount{ 0 };
 
