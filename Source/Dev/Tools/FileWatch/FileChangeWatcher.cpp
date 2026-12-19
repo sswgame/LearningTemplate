@@ -143,7 +143,7 @@ namespace sw
                 if ( bUnderRemoved || bUnseenInAdded )
                     listRemovedKey.push_back( key );
             }
-            eraseAsRemoved( listRemovedKey, inoutListEvent );
+            removeEntries( listRemovedKey, inoutListEvent );
         }
 
         /** @brief 디스크 전체(@p pOutListEvent 가 없으면 첫 스냅숏)와 견줍니다. */
@@ -159,7 +159,7 @@ namespace sw
                     listRemovedKey.push_back( key );
             }
             if ( pOutListEvent != nullptr )
-                eraseAsRemoved( listRemovedKey, *pOutListEvent );
+                removeEntries( listRemovedKey, *pOutListEvent );
         }
 
         /**
@@ -201,7 +201,7 @@ namespace sw
         }
 
         /** @brief @p listKey 의 파일을 스냅숏에서 빼고 지운 사건으로 냅니다. */
-        void eraseAsRemoved( const vector<string>& listKey, vector<FileChangeEvent>& inoutListEvent )
+        void removeEntries( const vector<string>& listKey, vector<FileChangeEvent>& inoutListEvent )
         {
             for ( const string& key : listKey )
             {

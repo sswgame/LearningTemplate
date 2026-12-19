@@ -26,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        struct AbilityDevCommandsInternalDev
+        struct AbilityDevCommandsInternal
         {
             /** @brief 활성 씬의 어빌리티 시스템을 모읍니다. 씬이 없거나 하나도 없으면 그 까닭(문장이 명령 답이다)입니다. */
             [[nodiscard]] static expected<vector<AbilitySystemComponent*>> collectAbilitySystems()
@@ -180,11 +180,11 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( CheatHeal, "cheat.heal", "cheat.heal", "Fill health to max health on every ability system in the active scene", &AbilityDevCommandsInternalDev::runHeal );
+    SW_DEV_COMMAND( CheatHeal, "cheat.heal", "cheat.heal", "Fill health to max health on every ability system in the active scene", &AbilityDevCommandsInternal::runHeal );
     SW_DEV_COMMAND( CheatAttribute, "cheat.attribute", "cheat.attribute <name> <value>", "Set an attribute's base value on every ability system in the active scene that has it",
-                    &AbilityDevCommandsInternalDev::runAttribute );
+                    &AbilityDevCommandsInternal::runAttribute );
     SW_DEV_COMMAND( CheatGod, "cheat.god", "cheat.god [on|off]", "Toggle invulnerability (health never goes down) on every player-controlled ability system",
-                    &AbilityDevCommandsInternalDev::runGod );
+                    &AbilityDevCommandsInternal::runGod );
     SW_DEV_COMMAND( CheatResetCooldowns, "cheat.resetCooldowns", "cheat.resetCooldowns", "Remove the cooldown effects of every granted ability in the active scene",
-                    &AbilityDevCommandsInternalDev::runResetCooldowns );
+                    &AbilityDevCommandsInternal::runResetCooldowns );
 } // namespace sw

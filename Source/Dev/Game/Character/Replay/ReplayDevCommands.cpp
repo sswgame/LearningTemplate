@@ -28,7 +28,7 @@ namespace sw
 {
     namespace
     {
-        struct ReplayDevCommandsInternalDev
+        struct ReplayDevCommandsInternal
         {
             /** @brief 리플레이 세션의 오류를 명령 실패로 옮깁니다. @p pVerb 는 못 한 일이다. */
             static unexpected<DevCommandFailure> fail( const utf8* pVerb, const Error& error )
@@ -231,9 +231,9 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( ReplaySeek, "replay.seek", "replay.seek <tick | seconds>s", "Seek the playing replay to a tick, or to a time such as 2.5s after the recording started", &ReplayDevCommandsInternalDev::runSeek );
-    SW_DEV_COMMAND( ReplaySpeed, "replay.speed", "replay.speed <ticksPerFrame>", "Set how many recorded ticks the playing replay runs per rendered frame (0 pauses)", &ReplayDevCommandsInternalDev::runSpeed );
-    SW_DEV_COMMAND( ReplayFreeCamera, "replay.freecam", "replay.freecam <on|off>", "Detach a replay camera from the current view; it is left out of the state hash", &ReplayDevCommandsInternalDev::runFreeCamera );
-    SW_DEV_COMMAND( ReplayKillcam, "replay.killcam", "replay.killcam <seconds>", "Replay the last seconds of the recording, then return to this tick and keep recording (local killcam)", &ReplayDevCommandsInternalDev::runKillcam );
-    SW_DEV_COMMAND( ReplayDiff, "replay.diff", "replay.diff <a.swreplay> <b.swreplay>", "Find the first tick whose state hash differs between two replays and name the objects that differ there", &ReplayDevCommandsInternalDev::runDiff );
+    SW_DEV_COMMAND( ReplaySeek, "replay.seek", "replay.seek <tick | seconds>s", "Seek the playing replay to a tick, or to a time such as 2.5s after the recording started", &ReplayDevCommandsInternal::runSeek );
+    SW_DEV_COMMAND( ReplaySpeed, "replay.speed", "replay.speed <ticksPerFrame>", "Set how many recorded ticks the playing replay runs per rendered frame (0 pauses)", &ReplayDevCommandsInternal::runSpeed );
+    SW_DEV_COMMAND( ReplayFreeCamera, "replay.freecam", "replay.freecam <on|off>", "Detach a replay camera from the current view; it is left out of the state hash", &ReplayDevCommandsInternal::runFreeCamera );
+    SW_DEV_COMMAND( ReplayKillcam, "replay.killcam", "replay.killcam <seconds>", "Replay the last seconds of the recording, then return to this tick and keep recording (local killcam)", &ReplayDevCommandsInternal::runKillcam );
+    SW_DEV_COMMAND( ReplayDiff, "replay.diff", "replay.diff <a.swreplay> <b.swreplay>", "Find the first tick whose state hash differs between two replays and name the objects that differ there", &ReplayDevCommandsInternal::runDiff );
 } // namespace sw

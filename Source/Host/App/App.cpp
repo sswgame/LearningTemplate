@@ -292,7 +292,7 @@ namespace sw
 
     void App::markStartupPhase( const utf8* pPhaseName ) const
     {
-        if ( IHostDevLayer* const pDevLayer = _launch.getDevLayer() )
+        if ( IHostDevLayer* const pDevLayer = _launch.findDevLayer() )
             pDevLayer->markStartupPhase( pPhaseName );
     }
 
@@ -321,7 +321,7 @@ namespace sw
         // 헤드리스 모드(예: --cook-shaders, --cook-scenes)면 스플래시와 창 UI 를 건너뛴다.
         // App 이 맡는 헤드리스 작업은 크래시 보고와, 개발 계층의 에디터 모듈 작업 표(로컬라이제이션 도구, 원본 임포트)를 부르는 일이다(`runHeadlessCommandlets`).
         if ( engineStart == HostEngineStart::Headless )
-            return runHeadlessCommandlets( _launch.getEngine().getCommandLine(), _launch.getDevLayer() );
+            return runHeadlessCommandlets( _launch.getEngine().getCommandLine(), _launch.findDevLayer() );
 
         // 무인 실행(-unattended)은 보는 사람이 없다 — 스플래시도 메인 창도 띄우지 않고 그리기 · 캡처만 한다(언리얼 -RenderOffScreen). 화면 표시를 보는 시나리오
         // (present="true")는 그 단계에서 자동화 세션이 메인 창을 띄운다(`AutomationSessionSubsystem::applyPresentPolicy`).
@@ -343,7 +343,7 @@ namespace sw
             return false;
 
         // 자동화 시나리오는 엔진 기동이 끝난 지금, 모듈을 올리기 전에 시작한다(첫 단계의 시작 조건이 모듈 · 씬이 설 때까지 기다린다). 배포는 실행기가 없다.
-        IHostDevLayer* const pRunningDevLayer = _launch.getDevLayer();
+        IHostDevLayer* const pRunningDevLayer = _launch.findDevLayer();
         if ( pRunningDevLayer != nullptr && pRunningDevLayer->startAutomation( *pCommandLine ) == false )
             return false;
 
@@ -448,7 +448,7 @@ namespace sw
         const CommandLine* const pCommandLine = _launch.getEngine().getCommandLine();
         if ( pCommandLine == nullptr )
             return false;
-        IHostDevLayer* const pDevLayer = _launch.getDevLayer();
+        IHostDevLayer* const pDevLayer = _launch.findDevLayer();
         if ( pDevLayer == nullptr && hasDevOnlyArgument( *pCommandLine ) )
         {
             SW_LOG_ERROR_ID( "App.DevOnlyArgumentInShipping", "-EnableEditor / -scenario / -scenario-record / --render-portraits need a development build (Debug or Release) - Shipping has no dev layer" );
@@ -515,7 +515,7 @@ namespace sw
 
     void App::onStartupFrameEnded()
     {
-        IHostDevLayer* const pDevLayer = _launch.getDevLayer();
+        IHostDevLayer* const pDevLayer = _launch.findDevLayer();
         if ( pDevLayer != nullptr )
             pDevLayer->onFrameEnded();
         if ( _bShowWindowPending == SW_FALSE )
@@ -537,7 +537,7 @@ namespace sw
     FramePacingInputs App::makeFramePacingInputs() const
     {
         FramePacingInputs          inputs;
-        const IHostDevLayer* const pDevLayer = _launch.getDevLayer();
+        const IHostDevLayer* const pDevLayer = _launch.findDevLayer();
         inputs._bAutomationRun               = pDevLayer != nullptr && pDevLayer->isAutomationBusy();
         inputs._bListenHost                  = NetSessionSubsystem::findListening() != nullptr;
         inputs._bMinimized                   = _pWindow->isMinimized();
@@ -574,8 +574,8 @@ namespace sw
         getHostLoop()->beginFrame();
 
         // 셸 액션(리로드 단축키 · 개발 콘솔 키)을 이번 프레임 것으로 갱신한 뒤 읽는다(콘솔은 씬 틱 뒤 개발 도구 관찰자). Shipping 에는 둘 다 없어 셸 InputMap 도 로드하지 않는다.
-        if ( _launch.getDevLayer() != nullptr )
-            _launch.getDevLayer()->pollShellActions( frameTime._unscaledDeltaTime, _hostKind ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
+        if ( _launch.findDevLayer() != nullptr )
+            _launch.findDevLayer()->pollShellActions( frameTime._unscaledDeltaTime, _hostKind ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
 
         getHostLoop()->updateGameFrame( frameTime._fixedDeltaTime, frameTime._fixedStepCount, frameTime._deltaTime );
 
@@ -619,7 +619,7 @@ namespace sw
         if ( _pWindow == nullptr || _bQuitAfterInitialize == SW_TRUE )
             return false;
 
-        if ( IHostDevLayer* const pDevLayer = _launch.getDevLayer() )
+        if ( IHostDevLayer* const pDevLayer = _launch.findDevLayer() )
             pDevLayer->onMainLoopEntered();
         _frameClock.start();
 
@@ -669,7 +669,7 @@ namespace sw
         endMainLoop();
         const int32 exitCode = getExitCode();
         // 시나리오 실행이면 종료도 감시한다 — 감시는 이 함수 끝(엔진이 다 내려간 뒤)에 놓인다.
-        IHostDevLayer* const                       pDevLayer     = _launch.getDevLayer();
+        IHostDevLayer* const                       pDevLayer     = _launch.findDevLayer();
         const unique_ptr<IAutomationShutdownWatch> shutdownWatch = pDevLayer != nullptr ? pDevLayer->watchAutomationShutdown() : nullptr;
         shutdown();
         return exitCode;

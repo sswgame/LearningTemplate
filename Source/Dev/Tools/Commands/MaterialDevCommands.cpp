@@ -24,7 +24,7 @@ namespace sw
     namespace
     {
         /** @brief 머티리얼 값을 런타임에 바꾸고(`matswitch` · `matparam`) 읽지 않은 머티리얼을 태그로 찾는(`matfind`) 개발 명령입니다. */
-        struct MaterialCommandsInternal
+        struct MaterialDevCommandsInternal
         {
             static constexpr size_t kMaxListedMaterial = 16; ///< `matfind` 답에 적는 머티리얼 수 상한(수는 모두 센다)
 
@@ -129,9 +129,9 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( MaterialStaticSwitch, "matswitch", "matswitch <material> <switch> <0|1>", "Turn a runtime static switch (bShaderFeature=\"0\") of a loaded material on or off",
-                    &MaterialCommandsInternal::runSetStaticSwitch );
+                    &MaterialDevCommandsInternal::runSetStaticSwitch );
     SW_DEV_COMMAND( MaterialFind, "matfind", "matfind <keyword|shader> <value> [material]", "List the materials whose asset state turns a keyword on or that draw with a shader (loaded or not)",
-                    &MaterialCommandsInternal::runFind );
+                    &MaterialDevCommandsInternal::runFind );
     SW_DEV_COMMAND( MaterialParameter, "matparam", "matparam <collection> <name> <x> [y] [z] [w]", "Set a value of a material parameter collection; every material bound to it follows",
-                    &MaterialCommandsInternal::runSetValue );
+                    &MaterialDevCommandsInternal::runSetValue );
 } // namespace sw

@@ -30,7 +30,7 @@ namespace sw
 {
     namespace
     {
-        struct RenderDebugHUDSectionsInternal
+        struct RenderDebugSectionsInternal
         {
             /** @brief 바이트를 메가바이트로 보이는 배율입니다. */
             static constexpr float64 kBytesPerMegabyte = static_cast<float64>( constant::memory::kBytesPerMegabyte );
@@ -116,7 +116,7 @@ namespace sw
         };
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( occlusion, "occlusion", "Occlusion", RenderDebugHUDSectionsInternal::kOcclusionOrder, DebugHUDSectionFlag::kNone, &RenderDebugHUDSectionsInternal::writeOcclusion );
-    SW_DEBUG_HUD_SECTION( streaming, "streaming", "Texture streaming", RenderDebugHUDSectionsInternal::kStreamingOrder, DebugHUDSectionFlag::kUsesFrameProfiler, &RenderDebugHUDSectionsInternal::writeStreaming );
-    SW_DEBUG_HUD_SECTION( framedebug, "framedebug", "Frame debugger", RenderDebugHUDSectionsInternal::kFrameDebuggerOrder, DebugHUDSectionFlag::kNone, &RenderDebugHUDSectionsInternal::writeFrameDebugger );
+    SW_DEBUG_HUD_SECTION( occlusion, "occlusion", "Occlusion", RenderDebugSectionsInternal::kOcclusionOrder, DebugHUDSectionFlag::kNone, &RenderDebugSectionsInternal::writeOcclusion );
+    SW_DEBUG_HUD_SECTION( streaming, "streaming", "Texture streaming", RenderDebugSectionsInternal::kStreamingOrder, DebugHUDSectionFlag::kUsesFrameProfiler, &RenderDebugSectionsInternal::writeStreaming );
+    SW_DEBUG_HUD_SECTION( framedebug, "framedebug", "Frame debugger", RenderDebugSectionsInternal::kFrameDebuggerOrder, DebugHUDSectionFlag::kNone, &RenderDebugSectionsInternal::writeFrameDebugger );
 } // namespace sw

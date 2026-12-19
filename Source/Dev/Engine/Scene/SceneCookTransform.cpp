@@ -38,7 +38,7 @@ namespace sw
              * @brief 펼친 프리팹 @p asset 의 어느 부품 상태 글에 올라온 변환의 대상 타입 이름이 있으면 true 입니다(짓지 않고 글만 본다).
              * @details 펼친 상태라 중첩 원본 · 덮어쓰기가 모두 얹힌 글이다. 프리팹을 통째로 지을지만 가르고, 대상 오브젝트는 지은 결과에서 고른다.
              */
-            static bool mayApply( const PrefabAsset& asset )
+            static bool containsTransformedType( const PrefabAsset& asset )
             {
                 for ( size_t partIndex = 0; partIndex <= asset.getNestedInstances().size(); ++partIndex )
                 {
@@ -156,7 +156,7 @@ namespace sw
     bool SceneCookTransform::applyToPrefab( PrefabAsset& inoutAsset, string_view cookedPrefabPath )
     {
         using Internal = SceneCookTransformInternal;
-        if ( getTransforms().empty() || Internal::mayApply( inoutAsset ) == false )
+        if ( getTransforms().empty() || Internal::containsTransformedType( inoutAsset ) == false )
             return true;
         Scene                   scene{ "SceneCookTransform.Prefab" };
         vector<SceneCookObject> listObject;
@@ -199,7 +199,7 @@ namespace sw
     CookOutputResult SceneCookTransform::writePrefabOutput( const PrefabAsset& asset, const AbsolutePath& outputPath ) const
     {
         using Internal = SceneCookTransformInternal;
-        if ( Internal::mayApply( asset ) == false )
+        if ( Internal::containsTransformedType( asset ) == false )
             return CookOutputResult::Skipped;
         Scene                   scene{ "SceneCookTransform.PrefabOutput" };
         vector<SceneCookObject> listObject;

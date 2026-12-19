@@ -27,7 +27,7 @@ namespace sw
 {
     namespace
     {
-        struct ModuleRebuildStepInternal
+        struct ModuleRebuildAutomationStepsInternal
         {
             /** @brief 판 머리를 판 글로 덮습니다(시나리오 끝에 실행기가 표의 기본 글로 되돌린다). 실패하면 그 까닭입니다. */
             static expected<void> applyVariant( IAutomationStepContext& context, string_view variantName )
@@ -56,7 +56,7 @@ namespace sw
             {
                 const AutomationRebuildModuleParams params      = step.readValidatedProperties<AutomationRebuildModuleParams>();
                 ModuleHotReloadController* const    pController = engine::findSubsystem<ModuleHotReloadController>();
-                if ( pController == nullptr || pController->getModuleHotReloadManager() == nullptr )
+                if ( pController == nullptr || pController->findModuleHotReloadManager() == nullptr )
                 {
                     context.recordFailure( step, "this host has no module hot reload controller - RebuildModule needs a dynamic-module dev build" );
                     return true;
@@ -84,6 +84,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( reloadRebuildModule, "RebuildModule", &ModuleRebuildStepInternal::runRebuildModule, &AutomationStep::validateProperties<AutomationRebuildModuleParams>,
+    SW_AUTOMATION_STEP( reloadRebuildModule, "RebuildModule", &ModuleRebuildAutomationStepsInternal::runRebuildModule, &AutomationStep::validateProperties<AutomationRebuildModuleParams>,
                         AutomationStepDesc{}, Simulation );
 } // namespace sw

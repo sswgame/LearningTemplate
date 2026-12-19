@@ -28,7 +28,7 @@ namespace sw
 {
     namespace
     {
-        struct SequencePlayerComponentWatchesInternal
+        struct SequencerWatchesInternal
         {
             /** @brief 감시 값 `Sequence.BoundObject` 입니다 — 바인딩 id key 가 묶인 오브젝트의 이름이고, 묶이지 않았으면 `none` 입니다. */
             [[nodiscard]] static bool tryGetBoundObject( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
@@ -66,7 +66,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( sequenceHistory, "Sequence.History", "Lines of one kind (key: Started, Finished, Stopped, Event, CameraSignal, UnboundBinding, Span) in the target's recent sequence history",
-                               &SequencePlayerComponentWatchesInternal::tryGetHistory, true, true, Simulation );
+                               &SequencerWatchesInternal::tryGetHistory, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( sequenceBoundObject, "Sequence.BoundObject", "Name of the object the target's sequence player binds to binding id key; none when unbound",
-                               &SequencePlayerComponentWatchesInternal::tryGetBoundObject, true, true, Simulation );
+                               &SequencerWatchesInternal::tryGetBoundObject, true, true, Simulation );
 } // namespace sw

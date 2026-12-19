@@ -21,7 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct PhotoModeDevCommandsInternalDev
+        struct PhotoModeCameraDevCommandsInternal
         {
             /**
              * @brief 화면 시점을 모는 디렉터(`CameraDirectorComponent::findViewDirector` — 씬에 하나)입니다. @p bInPhotoMode 이면 포토 모드가 켜져 있을 때만 냅니다.
@@ -61,6 +61,6 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( PhotoOn, "photo.on", "photo.on", "Pause the game and fly a free camera from the current view (photo mode)", &PhotoModeDevCommandsInternalDev::runOn );
-    SW_DEV_COMMAND( PhotoOff, "photo.off", "photo.off", "Leave photo mode and restore the game camera and time", &PhotoModeDevCommandsInternalDev::runOff );
+    SW_DEV_COMMAND( PhotoOn, "photo.on", "photo.on", "Pause the game and fly a free camera from the current view (photo mode)", &PhotoModeCameraDevCommandsInternal::runOn );
+    SW_DEV_COMMAND( PhotoOff, "photo.off", "photo.off", "Leave photo mode and restore the game camera and time", &PhotoModeCameraDevCommandsInternal::runOff );
 } // namespace sw

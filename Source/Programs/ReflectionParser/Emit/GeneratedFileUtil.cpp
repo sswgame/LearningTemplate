@@ -18,7 +18,7 @@ namespace sw
 {
     namespace
     {
-        struct GeneratedFilesInternal
+        struct GeneratedFileUtilInternal
         {
             /** @brief 스탬프의 "파싱 전에 본 입력의 쓰기 시각" 줄 머리입니다 — `input <시각>`. */
             static constexpr const utf8* kManifestInputTimeKey = "input";
@@ -152,9 +152,9 @@ namespace sw
             paths._manifestPath = paths._cppPath.appendSuffix( sw::config::kExtReflectionManifest );
             return paths;
         }
-        paths._cppPath            = GeneratedFilesInternal::makeGeneratedPath( outputDir, inputFile, sw::config::kExtReflectionGenCpp );
-        paths._headerPath         = GeneratedFilesInternal::makeGeneratedPath( outputDir, inputFile, sw::config::kExtReflectionGenHeader );
-        paths._editorMetadataPath = GeneratedFilesInternal::makeGeneratedPath( outputDir, inputFile, sw::config::kExtReflectionGenMetaCpp );
+        paths._cppPath            = GeneratedFileUtilInternal::makeGeneratedPath( outputDir, inputFile, sw::config::kExtReflectionGenCpp );
+        paths._headerPath         = GeneratedFileUtilInternal::makeGeneratedPath( outputDir, inputFile, sw::config::kExtReflectionGenHeader );
+        paths._editorMetadataPath = GeneratedFileUtilInternal::makeGeneratedPath( outputDir, inputFile, sw::config::kExtReflectionGenMetaCpp );
         paths._manifestPath       = paths._cppPath.appendSuffix( sw::config::kExtReflectionManifest );
         return paths;
     }
@@ -190,25 +190,25 @@ namespace sw
     bool GeneratedManifest::write( const AbsolutePath& manifestPath ) const
     {
         StringBuilder<constant::buffer::kMax4096> manifestText;
-        manifestText.appendFormat( "%#\n%# %#\n%# %#\n", _sourcePath.str(), GeneratedFilesInternal::kManifestInputTimeKey, _inputWriteTime, GeneratedFilesInternal::kManifestArgsKey,
+        manifestText.appendFormat( "%#\n%# %#\n%# %#\n", _sourcePath.str(), GeneratedFileUtilInternal::kManifestInputTimeKey, _inputWriteTime, GeneratedFileUtilInternal::kManifestArgsKey,
                                    _argsHash );
         if ( _bHasBitFlagEnum )
-            manifestText.appendFormat( "%#\n", GeneratedFilesInternal::kManifestBitFlagLine );
+            manifestText.appendFormat( "%#\n", GeneratedFileUtilInternal::kManifestBitFlagLine );
         for ( const string& typeFqn : _listTypeFqn )
         {
-            manifestText.appendFormat( "%# %#\n", GeneratedFilesInternal::kManifestTypeKey, typeFqn );
+            manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestTypeKey, typeFqn );
         }
         for ( const string& schemaLine : _listLayoutSchema )
         {
-            manifestText.appendFormat( "%# %#\n", GeneratedFilesInternal::kManifestLayoutSchemaKey, schemaLine );
+            manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestLayoutSchemaKey, schemaLine );
         }
         for ( const string& assetField : _listAssetField )
         {
-            manifestText.appendFormat( "%# %#\n", GeneratedFilesInternal::kManifestAssetFieldKey, assetField );
+            manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestAssetFieldKey, assetField );
         }
         for ( const ManifestDependency& dependency : _listDependency )
         {
-            manifestText.appendFormat( "%# %# %#\n", GeneratedFilesInternal::kManifestDependencyKey, dependency._writeTime, dependency._path.str() );
+            manifestText.appendFormat( "%# %# %#\n", GeneratedFileUtilInternal::kManifestDependencyKey, dependency._writeTime, dependency._path.str() );
         }
         if ( FileUtil::writeFile( manifestPath, manifestText.view() ).has_value() == false )
         {
@@ -233,12 +233,12 @@ namespace sw
         string manifestText;
         if ( FileUtil::readOptionalTextFile( manifestPath, manifestText ) != ReadResult::Read )
             return false;
-        return GeneratedFilesInternal::parseManifest( manifestText, outManifest );
+        return GeneratedFileUtilInternal::parseManifest( manifestText, outManifest );
     }
 
     uint64 GeneratedFileUtil::markRunStart( const AbsolutePath& outputDir )
     {
-        const AbsolutePath markerPath = outputDir.join( GeneratedFilesInternal::kRunMarkerName );
+        const AbsolutePath markerPath = outputDir.join( GeneratedFileUtilInternal::kRunMarkerName );
         if ( FileUtil::writeFile( markerPath, "ReflectionParser run marker - its write time is the start of the last run\n" ).has_value() == false )
             return 0;
         return GeneratedFileUtil::getWriteTime( markerPath );

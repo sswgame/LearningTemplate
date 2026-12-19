@@ -57,7 +57,7 @@ namespace sw
             }
 
             /** @brief 격자 사각형 하나를 위에서 앞면으로 넣습니다(PrimitiveMeshBuilder::createPlane 과 같은 감김). */
-            static void pushQuad( vector<MeshVertex>& outListVertex, const MeshVertex& v00, const MeshVertex& v10, const MeshVertex& v01, const MeshVertex& v11 )
+            static void appendQuad( vector<MeshVertex>& outListVertex, const MeshVertex& v00, const MeshVertex& v10, const MeshVertex& v01, const MeshVertex& v11 )
             {
                 outListVertex.push_back( v00 );
                 outListVertex.push_back( v01 );
@@ -127,7 +127,7 @@ namespace sw
                 {
                     for ( uint32 gridX = 0; gridX < cellsX; ++gridX )
                     {
-                        pushQuad( outListVertex, vertexAt( gridX, gridZ ), vertexAt( gridX + 1, gridZ ), vertexAt( gridX, gridZ + 1 ), vertexAt( gridX + 1, gridZ + 1 ) );
+                        appendQuad( outListVertex, vertexAt( gridX, gridZ ), vertexAt( gridX + 1, gridZ ), vertexAt( gridX, gridZ + 1 ), vertexAt( gridX + 1, gridZ + 1 ) );
                     }
                 }
             }
@@ -166,7 +166,7 @@ namespace sw
                     for ( uint32 across = 0; across < acrossCells; ++across )
                     {
                         // 진행 방향이 +x 이고 옆(왼쪽)이 +z 일 때 위에서 본 면이 앞면이다. (x, z) 격자와 같은 감김이다.
-                        pushQuad( outListVertex, vertexAt( sampleIndex, across ), vertexAt( sampleIndex + 1, across ), vertexAt( sampleIndex, across + 1 ), vertexAt( sampleIndex + 1, across + 1 ) );
+                        appendQuad( outListVertex, vertexAt( sampleIndex, across ), vertexAt( sampleIndex + 1, across ), vertexAt( sampleIndex, across + 1 ), vertexAt( sampleIndex + 1, across + 1 ) );
                     }
                 }
             }

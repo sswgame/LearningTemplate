@@ -292,7 +292,7 @@ namespace sw
         moduleRecord._originalModulePath = DynamicLibrary::findModuleLibraryPath( moduleName );
         if ( loadShadowCopyModule( moduleRecord ) )
         {
-            if ( verifyBindings( moduleName, moduleRecord ) == false ) // 앞서 올린 모듈의 바인딩은 새 모듈이 바꾸지 못한다 — 새것만 본다
+            if ( validateBindings( moduleName, moduleRecord ) == false ) // 앞서 올린 모듈의 바인딩은 새 모듈이 바꾸지 못한다 — 새것만 본다
                 markGraphBroken( "a module is bound to a stale dependency image after registration" );
             return true;
         }
@@ -305,7 +305,7 @@ namespace sw
         return false;
     }
 
-    void ModuleHotReloadManager::triggerReload( string_view moduleName )
+    void ModuleHotReloadManager::queueReload( string_view moduleName )
     {
         if ( _openMode == ModuleOpenMode::Direct )
         {
@@ -353,7 +353,7 @@ namespace sw
             return;
         }
         if ( build._finishedModuleName.empty() == false && _mapModule.find( build._finishedModuleName ) != _mapModule.end() )
-            triggerReload( build._finishedModuleName );
+            queueReload( build._finishedModuleName );
     }
 
     void ModuleHotReloadManager::update()
@@ -464,18 +464,18 @@ namespace sw
                          reason );
     }
 
-    bool ModuleHotReloadManager::verifyModuleBindings() const
+    bool ModuleHotReloadManager::validateModuleBindings() const
     {
         bool bAllBound = true;
         for ( const auto& [moduleName, pModuleRecord] : _mapModule )
         {
-            if ( verifyBindings( moduleName, *pModuleRecord ) == false )
+            if ( validateBindings( moduleName, *pModuleRecord ) == false )
                 bAllBound = false;
         }
         return bAllBound;
     }
 
-    bool ModuleHotReloadManager::verifyBindings( string_view moduleName, const ModuleRecord& moduleRecord ) const
+    bool ModuleHotReloadManager::validateBindings( string_view moduleName, const ModuleRecord& moduleRecord ) const
     {
         if ( moduleRecord._library.isValid() == false )
             return true;
@@ -972,7 +972,7 @@ namespace sw
             return true;
 
         // 새 라이브러리가 모두 로드됐다. 의존 모듈이 옛 라이브러리에 바인딩돼 있으면, 옛 라이브러리를 언로드한 지금 거기로 점프하는 코드가 죽는다. 여기서 막는다.
-        if ( verifyModuleBindings() == false )
+        if ( validateModuleBindings() == false )
         {
             markGraphBroken( "a module is bound to a stale dependency image after the cascade" );
             return true;

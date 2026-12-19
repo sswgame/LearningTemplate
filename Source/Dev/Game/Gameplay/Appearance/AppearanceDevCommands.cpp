@@ -25,7 +25,7 @@ namespace sw
 {
     namespace
     {
-        struct AppearanceCommandsInternal
+        struct AppearanceDevCommandsInternal
         {
             /** @brief 프리셋 길에서 아직 조립하지 않은 외형을 편집하려 할 때의 답입니다 — 담을 선택이 없다(`captureSelection`). */
             static constexpr const utf8* kNotDressedReply = "the appearance is not dressed yet - wait for Appearance.Idle before editing";
@@ -98,6 +98,6 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( AppearanceSave, "appearance.save", "appearance.save <object> <file>", "Write a character's current appearance as a share code to a file",
-                    &AppearanceCommandsInternal::runSave );
-    SW_DEV_COMMAND( AppearanceLoad, "appearance.load", "appearance.load <object> <file>", "Dress a character with the share code in a file", &AppearanceCommandsInternal::runLoad );
+                    &AppearanceDevCommandsInternal::runSave );
+    SW_DEV_COMMAND( AppearanceLoad, "appearance.load", "appearance.load <object> <file>", "Dress a character with the share code in a file", &AppearanceDevCommandsInternal::runLoad );
 } // namespace sw

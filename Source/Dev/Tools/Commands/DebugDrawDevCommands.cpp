@@ -20,7 +20,7 @@ namespace sw
     namespace
     {
         /** @brief 디버그 드로우 · 비주얼 로그의 개발 명령(`debugdraw.*` · `visuallog.*`)입니다. */
-        struct DebugDrawCommandsInternal
+        struct DebugDrawDevCommandsInternal
         {
             static DevCommandResult runDebugDrawCategory( const vector<string>& listArgument )
             {
@@ -144,12 +144,12 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( DebugDrawCategory, "debugdraw.category", "debugdraw.category [<name> <on|off>]", "List or toggle DebugDrawQueueSubsystem categories",
-                    &DebugDrawCommandsInternal::runDebugDrawCategory );
-    SW_DEV_COMMAND( VisualLogOn, "visuallog.on", "visuallog.on", "Start recording visual log entries", &DebugDrawCommandsInternal::runOn );
-    SW_DEV_COMMAND( VisualLogOff, "visuallog.off", "visuallog.off", "Stop recording visual log entries (kept)", &DebugDrawCommandsInternal::runOff );
-    SW_DEV_COMMAND( VisualLogClear, "visuallog.clear", "visuallog.clear", "Drop every recorded visual log entry", &DebugDrawCommandsInternal::runClear );
-    SW_DEV_COMMAND( VisualLogStatus, "visuallog.status", "visuallog.status", "Show whether the visual log records and how many entries it holds", &DebugDrawCommandsInternal::runStatus );
-    SW_DEV_COMMAND( VisualLogSave, "visuallog.save", "visuallog.save <file.vlog.json>", "Write the recorded visual log to a file", &DebugDrawCommandsInternal::runSave );
-    SW_DEV_COMMAND( VisualLogReplay, "visuallog.replay", "visuallog.replay <frame>", "Draw the shapes of a recorded frame through the debug draw queue for one frame", &DebugDrawCommandsInternal::runReplay );
-    SW_AUTOMATION_WATCH( visualLogRecording, "VisualLog.Recording", "1 while the visual logger records entries (visuallog.on)", &DebugDrawCommandsInternal::readRecording, Simulation );
+                    &DebugDrawDevCommandsInternal::runDebugDrawCategory );
+    SW_DEV_COMMAND( VisualLogOn, "visuallog.on", "visuallog.on", "Start recording visual log entries", &DebugDrawDevCommandsInternal::runOn );
+    SW_DEV_COMMAND( VisualLogOff, "visuallog.off", "visuallog.off", "Stop recording visual log entries (kept)", &DebugDrawDevCommandsInternal::runOff );
+    SW_DEV_COMMAND( VisualLogClear, "visuallog.clear", "visuallog.clear", "Drop every recorded visual log entry", &DebugDrawDevCommandsInternal::runClear );
+    SW_DEV_COMMAND( VisualLogStatus, "visuallog.status", "visuallog.status", "Show whether the visual log records and how many entries it holds", &DebugDrawDevCommandsInternal::runStatus );
+    SW_DEV_COMMAND( VisualLogSave, "visuallog.save", "visuallog.save <file.vlog.json>", "Write the recorded visual log to a file", &DebugDrawDevCommandsInternal::runSave );
+    SW_DEV_COMMAND( VisualLogReplay, "visuallog.replay", "visuallog.replay <frame>", "Draw the shapes of a recorded frame through the debug draw queue for one frame", &DebugDrawDevCommandsInternal::runReplay );
+    SW_AUTOMATION_WATCH( visualLogRecording, "VisualLog.Recording", "1 while the visual logger records entries (visuallog.on)", &DebugDrawDevCommandsInternal::readRecording, Simulation );
 } // namespace sw

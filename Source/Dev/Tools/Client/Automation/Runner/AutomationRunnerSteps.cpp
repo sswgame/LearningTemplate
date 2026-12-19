@@ -570,7 +570,7 @@ namespace sw
         {
             const Duration within = bClose ? step.readValidatedProperties<AutomationCloseWindowParams>()._within : step.readValidatedProperties<AutomationExpectExitWithinParams>()._within;
             // 종료 시한도 멈춘 루프를 잡는 그물이다(통과는 창이 닫힌 사건) — 다른 벽시계 시한처럼 기계 배율로 늘린다.
-            runner._run._exitDeadline = SystemMonotonicClock::get().now() + AutomationRunner::scaleWall( within );
+            runner._run._exitDeadline = SystemMonotonicClock::get().now() + AutomationRunner::scaleWallTime( within );
             if ( bClose == false )
             {
                 runner._run._expectedExitCode = step.readValidatedProperties<AutomationExpectExitWithinParams>()._exitCode;

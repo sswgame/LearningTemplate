@@ -71,7 +71,7 @@ namespace sw
                 AutomationHangPayload payload;
                 AutomationHangPayload::assign( payload._scenario, AutomationHangPayload::kScenarioBytes, lastStage );
                 AutomationHangPayload::assign( payload._lastStep, AutomationHangPayload::kLastStepBytes, "process shutdown after the scenario run (engine / module teardown)" );
-                const Duration limit           = AutomationRunner::scaleWall( AutomationTimeLimits::kShutdownWall );
+                const Duration limit           = AutomationRunner::scaleWallTime( AutomationTimeLimits::kShutdownWall );
                 payload._wallLimitMilliseconds = static_cast<uint32>( limit.toMilliseconds() );
                 _watchdog.publish( payload );
                 AutomationHangWatchdog::Settings settings;

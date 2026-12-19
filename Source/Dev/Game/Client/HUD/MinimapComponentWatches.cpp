@@ -23,7 +23,7 @@ namespace sw
 {
     namespace
     {
-        struct MinimapComponentDevInternal
+        struct MinimapComponentWatchesInternal
         {
             /** @brief 감시 값 `Minimap.ShownCount` — 미니맵(target) 패널에 보이는 점의 수입니다. */
             [[nodiscard]] static bool tryGetShownCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
@@ -69,9 +69,9 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( minimapShownCount, "Minimap.ShownCount", "Dots the minimap on target shows on its HUD panel", &MinimapComponentDevInternal::tryGetShownCount, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( minimapShownCount, "Minimap.ShownCount", "Dots the minimap on target shows on its HUD panel", &MinimapComponentWatchesInternal::tryGetShownCount, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( minimapMarkerX, "Minimap.MarkerX", "Horizontal place of the marker object key on the minimap on target (-1..1, right is +)",
-                               &MinimapComponentDevInternal::tryGetMarkerX, true, true, Simulation );
+                               &MinimapComponentWatchesInternal::tryGetMarkerX, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( minimapMarkerY, "Minimap.MarkerY", "Vertical place of the marker object key on the minimap on target (-1..1, down is +)",
-                               &MinimapComponentDevInternal::tryGetMarkerY, true, true, Simulation );
+                               &MinimapComponentWatchesInternal::tryGetMarkerY, true, true, Simulation );
 } // namespace sw

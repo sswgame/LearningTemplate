@@ -25,7 +25,7 @@ namespace sw
 
     namespace
     {
-        struct DebugDrawCanvasInternal
+        struct DebugDrawCanvasOverlayInternal
         {
             /** @brief 이보다 짧은(픽셀) 선분은 칠하지 않습니다. */
             static constexpr float32 kMinLengthPixels = 0.01f;
@@ -65,7 +65,7 @@ namespace sw
     } // namespace
 
     // 개발 겹치기 층(디버그 HUD 위) — 사진 캡처 뒤에 화면에만 합친다. 개발 그림이 게임 출력 사진에 섞이지 않는다.
-    SW_CANVAS_OVERLAY( DebugDrawGameView, "DebugDraw", 0, CanvasOverlayLayer::DevOverlay, &DebugDrawCanvasInternal::paintOverlay );
+    SW_CANVAS_OVERLAY( DebugDrawGameView, "DebugDraw", 0, CanvasOverlayLayer::DevOverlay, &DebugDrawCanvasOverlayInternal::paintOverlay );
 } // namespace sw
 
 namespace sw
@@ -94,7 +94,7 @@ namespace sw
             float2 screenTo;
             if ( SceneViewQuery::projectSegment( viewProj, line._from, line._to, targetSize, screenFrom, screenTo ) == false )
                 continue;
-            DebugDrawCanvasInternal::fillSegment( painter, screenFrom, screenTo, line._color );
+            DebugDrawCanvasOverlayInternal::fillSegment( painter, screenFrom, screenTo, line._color );
             ++paintedCount;
         }
         if ( pFontSubsystem == nullptr || pFontSubsystem->isInitialized() == false )
@@ -106,7 +106,7 @@ namespace sw
                 continue;
             CanvasGlyphStyle style{};
             style._fontSize = kTextFontSize;
-            style._color    = DebugDrawCanvasInternal::kTextShadow;
+            style._color    = DebugDrawCanvasOverlayInternal::kTextShadow;
             CanvasPainter::drawTextLine( painter, *pFontSubsystem, text._text, float2{ screen._x + 1.0f, screen._y + 1.0f }, style, frameIndex );
             style._color = text._color;
             CanvasPainter::drawTextLine( painter, *pFontSubsystem, text._text, screen, style, frameIndex );

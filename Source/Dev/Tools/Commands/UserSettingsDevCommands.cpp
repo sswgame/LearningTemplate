@@ -17,7 +17,7 @@ namespace sw
          * @details 자동화 시나리오가 `<DevCommand>` 로 부른다. 확인이 필요한 설정(화면 방식 · 해상도)은 `settings.confirm` 이 없으면 카운트다운 뒤 되돌아간다 —
          *          메뉴의 "N 초 뒤 되돌립니다" 를 사람 손 없이 지나가게 한다. 개발 명령이라 Shipping 에는 없고, 이 명령을 쓰는 시나리오는 그 구성에서 건너뛴다.
          */
-        struct UserSettingsCommandsInternal
+        struct UserSettingsDevCommandsInternal
         {
             static DevCommandResult runApply( const vector<string>& listArgument )
             {
@@ -62,6 +62,6 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( SettingsApply, "settings.apply", "settings.apply <id>=<value> ...", "Apply user settings the way the options menu does (pending, apply, confirm countdown)",
-                    &UserSettingsCommandsInternal::runApply );
-    SW_DEV_COMMAND( SettingsConfirm, "settings.confirm", "settings.confirm", "Keep the display change that awaits confirmation", &UserSettingsCommandsInternal::runConfirm );
+                    &UserSettingsDevCommandsInternal::runApply );
+    SW_DEV_COMMAND( SettingsConfirm, "settings.confirm", "settings.confirm", "Keep the display change that awaits confirmation", &UserSettingsDevCommandsInternal::runConfirm );
 } // namespace sw

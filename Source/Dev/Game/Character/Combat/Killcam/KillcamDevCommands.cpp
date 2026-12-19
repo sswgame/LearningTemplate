@@ -23,7 +23,7 @@ namespace sw
 {
     namespace
     {
-        struct KillcamComponentInternal
+        struct KillcamDevCommandsInternal
         {
             /** @brief `killcam.play` — 활성 씬의 킬캠마다 마지막으로 쓰러뜨린 발을 재생합니다(시나리오 · 손 확인). */
             static DevCommandResult runPlay( const vector<string>& /*listArgument*/ )
@@ -45,5 +45,5 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( KillcamPlay, "killcam.play", "killcam.play", "Replay the last killing shot on every killcam of the active scene", &KillcamComponentInternal::runPlay );
+    SW_DEV_COMMAND( KillcamPlay, "killcam.play", "killcam.play", "Replay the last killing shot on every killcam of the active scene", &KillcamDevCommandsInternal::runPlay );
 } // namespace sw

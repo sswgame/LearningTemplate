@@ -17,7 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct ClothComponentValidationInternal
+        struct ClothDataValidatorsInternal
         {
             static void validateLODIterationCounts( const void* pInstance, ValidationContext& context )
             {
@@ -35,4 +35,4 @@ namespace sw
 } // namespace sw
 
 SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorRegistrar, ClothLODIterationCount, "ClothComponent._listLODIterationCount",
-                        &::sw::findStaticType<::sw::ClothComponent>, "_listLODIterationCount", &::sw::ClothComponentValidationInternal::validateLODIterationCounts );
+                        &::sw::findStaticType<::sw::ClothComponent>, "_listLODIterationCount", &::sw::ClothDataValidatorsInternal::validateLODIterationCounts );

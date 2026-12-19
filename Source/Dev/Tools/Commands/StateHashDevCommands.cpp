@@ -17,7 +17,7 @@ namespace sw
     namespace
     {
         /** @brief 상태 해시 개발 명령(`state.*`)입니다. */
-        struct StateHashCommandsInternal
+        struct StateHashDevCommandsInternal
         {
             /** @brief 기록 중인 이력 서비스입니다. 없거나 꺼져 있으면 그 까닭(명령 답이 문장 그대로다)입니다. */
             [[nodiscard]] static expected<const StateHashHistorySubsystem*> findRecordingHistory()
@@ -185,17 +185,17 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_SCENE_COMMAND( StateHash, "state.hash", "state.hash", "Print the state hash of the active scene right now", &StateHashCommandsInternal::runStateHash );
+    SW_DEV_SCENE_COMMAND( StateHash, "state.hash", "state.hash", "Print the state hash of the active scene right now", &StateHashDevCommandsInternal::runStateHash );
     SW_DEV_SCENE_COMMAND( StateObjects, "state.objects", "state.objects", "Print one hash per named object of the active scene (compare two processes to find which object differs)",
-                          &StateHashCommandsInternal::runStateObjects );
+                          &StateHashDevCommandsInternal::runStateObjects );
     SW_DEV_COMMAND( StateHashes, "state.hashes", "state.hashes <fromTick> <count> [channel]",
                     "Print the recorded per-tick state hashes (needs -gv_stateHashHistory); channel is a kit's hash line from state.hashnames, default the scene",
-                    &StateHashCommandsInternal::runStateHashes );
+                    &StateHashDevCommandsInternal::runStateHashes );
     SW_DEV_COMMAND( StateHashNames, "state.hashnames", "state.hashnames", "List the state hash history's channels (the scene and the lines kits registered, e.g. destruction, rollback)",
-                    &StateHashCommandsInternal::runStateHashNames );
+                    &StateHashDevCommandsInternal::runStateHashNames );
     SW_DEV_COMMAND( StateHashLine, "state.hashline", "state.hashline <count> [channel]",
                     "Print the latest <count> recorded state hashes (of a kit's hash line, default the scene) on one line (the editor Sync tab reads client histories this way)",
-                    &StateHashCommandsInternal::runStateHashLine );
+                    &StateHashDevCommandsInternal::runStateHashLine );
     SW_DEV_SCENE_COMMAND( StateObjectLine, "state.objectline", "state.objectline", "Print the state.objects hashes with their tick on one line (the editor Sync tab reads client object hashes this way)",
-                          &StateHashCommandsInternal::runStateObjectLine );
+                          &StateHashDevCommandsInternal::runStateObjectLine );
 } // namespace sw

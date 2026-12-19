@@ -16,7 +16,7 @@ namespace sw
 {
     namespace
     {
-        struct GameplayDebugTargetDevInternal
+        struct GameplayDebugTargetDevCommandsInternal
         {
             /** @brief `debug.target [이름|#id|clear]` — 인자가 없으면 지금 대상을 알린다. 저장은 핸들이다(이름은 고르는 입구일 뿐). */
             static DevCommandResult runTarget( const vector<string>& listArgument )
@@ -50,5 +50,5 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( DebugTarget, "debug.target", "debug.target [object|#id|clear]",
-                    "Pick the object the target debug sections (quest, npc, contacts, movement, ability, interaction, sequence, animrewind, ...) show", &GameplayDebugTargetDevInternal::runTarget );
+                    "Pick the object the target debug sections (quest, npc, contacts, movement, ability, interaction, sequence, animrewind, ...) show", &GameplayDebugTargetDevCommandsInternal::runTarget );
 } // namespace sw

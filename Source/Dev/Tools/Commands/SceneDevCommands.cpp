@@ -33,7 +33,7 @@ namespace sw
     namespace
     {
         /** @brief 활성 씬의 개발 명령(데이터 레이어 · 하위 레벨 · 원점 · 스트리밍 셀 · 로드 큐 · 누수 곡선 · 시간 배율)입니다. 오브젝트 옮기기는 `SceneInspectDevCommands.cpp` 다. */
-        struct SceneCommandsInternal
+        struct SceneDevCommandsInternal
         {
             /**
              * @brief `camera.cut` — 활성 게임 카메라에 컷을 표시해 다음 프레임이 시간 누적 기록(TAA · 모션 블러 · 노출)을 버리게 합니다(언리얼 `bCameraCut`).
@@ -303,22 +303,22 @@ namespace sw
 
     SW_DEV_COMMAND( SceneLeakCurve, "scene.leakcurve", "scene.leakcurve <scene> [measuredRounds]",
                     "Load a scene again and again (1 warmup + N measured, default 8) and judge whether leftover memory grows (leak detection L3)",
-                    &SceneCommandsInternal::runSceneLeakCurve );
+                    &SceneDevCommandsInternal::runSceneLeakCurve );
     SW_DEV_COMMAND( StreamingCells, "world.cells", "world.cells", "Show loaded streaming cells, or split the active scene into cells as the cooker would",
-                    &SceneCommandsInternal::runStreamingCells );
+                    &SceneDevCommandsInternal::runStreamingCells );
     SW_DEV_COMMAND( StreamingQueue, "world.streamqueue", "world.streamqueue",
                     "Show the streaming load queue: pending cells (priority, distance, stage), HLOD proxies shown, and texture mip requests (priority) with reads in flight",
-                    &SceneCommandsInternal::runStreamingQueue );
+                    &SceneDevCommandsInternal::runStreamingQueue );
     SW_DEV_RENDER_STABLE_COMMAND( CameraCut, "camera.cut", "camera.cut", "Mark a cut on the active game camera so the next frame discards temporal history (TAA, motion blur, exposure)",
-                                  &SceneCommandsInternal::runCameraCut );
-    SW_DEV_COMMAND( DataLayer, "scene.layer", "scene.layer [<name> <on|off>]", "Turn a data layer of the active scene on or off, or list the active layers", &SceneCommandsInternal::runDataLayer );
+                                  &SceneDevCommandsInternal::runCameraCut );
+    SW_DEV_COMMAND( DataLayer, "scene.layer", "scene.layer [<name> <on|off>]", "Turn a data layer of the active scene on or off, or list the active layers", &SceneDevCommandsInternal::runDataLayer );
     SW_DEV_COMMAND( SubLevel, "scene.sublevel", "scene.sublevel [add <name> <scene> <x> <y> <z> [yaw] | remove <name>]",
-                    "Add a scene to the active scene as a runtime sub-level at a position, remove one, or list them with their state", &SceneCommandsInternal::runSubLevel );
+                    "Add a scene to the active scene as a runtime sub-level at a position, remove one, or list them with their state", &SceneDevCommandsInternal::runSubLevel );
     SW_DEV_COMMAND( WorldOrigin, "world.origin", "world.origin [<x> <z>]", "Move the world origin of the active scene to an absolute XZ position (all root objects shift), or print it",
-                    &SceneCommandsInternal::runWorldOrigin );
-    SW_DEV_COMMAND( TagAdd, "tag.add", "tag.add <object> <tag>", "Add a gameplay tag to a named object of the active scene", &SceneCommandsInternal::runTagAdd );
+                    &SceneDevCommandsInternal::runWorldOrigin );
+    SW_DEV_COMMAND( TagAdd, "tag.add", "tag.add <object> <tag>", "Add a gameplay tag to a named object of the active scene", &SceneDevCommandsInternal::runTagAdd );
     SW_DEV_COMMAND( TimeScale, "timescale", "timescale [scale]", "Show or set the game time scale (gv_timeScale, 0 = frozen)",
-                    &SceneCommandsInternal::runTimeScale );
-    SW_AUTOMATION_WATCH( timeScaleSetting, "Time.ScaleSetting", "Game time scale set by timescale or gv_timeScale (a held pause is Time.Paused)", &SceneCommandsInternal::readTimeScaleSetting,
+                    &SceneDevCommandsInternal::runTimeScale );
+    SW_AUTOMATION_WATCH( timeScaleSetting, "Time.ScaleSetting", "Game time scale set by timescale or gv_timeScale (a held pause is Time.Paused)", &SceneDevCommandsInternal::readTimeScaleSetting,
                          Simulation );
 } // namespace sw

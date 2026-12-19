@@ -40,7 +40,7 @@ namespace sw
 {
     namespace
     {
-        struct SceneNavigationWatchesInternal
+        struct NavigationWatchesInternal
         {
             /**
              * @brief 질의 대상(시작)에서 `key` 이름의 오브젝트(끝)까지 첫 베이크된 에이전트 종류의 경로를 찾습니다. 못 찾으면 까닭을 적고 false 입니다.
@@ -167,13 +167,13 @@ namespace sw
                          &tryGetSceneSubsystemValue<&SceneNavigationSubsystem::getCompletedPathRequestCount>, Simulation );
     SW_AUTOMATION_WATCH( navAgentCount, "Nav.AgentCount", "NavMesh agents registered in the scene", &tryGetSceneSubsystemValue<&SceneNavigationSubsystem::getAgentCount>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( navAreaCost, "Nav.AreaCost", "Path cost multiplier of a navigation area for an agent type (key = <agent type>:<area>; empty agent = default); -1 when the area is closed to it",
-                               &SceneNavigationWatchesInternal::tryGetAreaCost, false, true, Simulation );
+                               &NavigationWatchesInternal::tryGetAreaCost, false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( navPathLength, "Nav.PathLength", "Length (m) of the navmesh path from the target to the object named by key (coarse points past streamed-out tiles included); absent without one reaching it",
-                               &SceneNavigationWatchesInternal::tryGetPathLength, true, true, Simulation );
+                               &NavigationWatchesInternal::tryGetPathLength, true, true, Simulation );
     SW_AUTOMATION_WATCH( navRouteReplanCount, "Nav.RouteReplanCount", "Long routes over streamed-out tiles planned so far (intermediate targets and virtual moves, all agent types)",
-                         &SceneNavigationWatchesInternal::tryGetRouteReplanCount, Simulation );
-    SW_AUTOMATION_WATCH( navStreamLoadedTiles, "Nav.StreamLoadedTiles", "Cooked navmesh tiles (navigation data chunks) streamed in around the streaming sources", &SceneNavigationWatchesInternal::tryGetStreamLoadedTiles, Simulation );
-    SW_AUTOMATION_WATCH( navVirtualAgents, "Nav.VirtualAgents", "Navmesh agents moving virtually over streamed-out tiles along the coarse cluster graph", &SceneNavigationWatchesInternal::tryGetVirtualAgents, Simulation );
+                         &NavigationWatchesInternal::tryGetRouteReplanCount, Simulation );
+    SW_AUTOMATION_WATCH( navStreamLoadedTiles, "Nav.StreamLoadedTiles", "Cooked navmesh tiles (navigation data chunks) streamed in around the streaming sources", &NavigationWatchesInternal::tryGetStreamLoadedTiles, Simulation );
+    SW_AUTOMATION_WATCH( navVirtualAgents, "Nav.VirtualAgents", "Navmesh agents moving virtually over streamed-out tiles along the coarse cluster graph", &NavigationWatchesInternal::tryGetVirtualAgents, Simulation );
     SW_AUTOMATION_QUERY_WATCH( navPathLinkCount, "Nav.PathLinkCount", "Off-mesh links the fine part of the navmesh path from the target to the object named by key crosses (links past streamed-out tiles are not counted)",
-                               &SceneNavigationWatchesInternal::tryGetPathLinkCount, true, true, Simulation );
+                               &NavigationWatchesInternal::tryGetPathLinkCount, true, true, Simulation );
 } // namespace sw

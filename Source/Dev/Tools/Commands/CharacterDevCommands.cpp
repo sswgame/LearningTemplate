@@ -22,7 +22,7 @@ namespace sw
     namespace
     {
         /** @brief 캐릭터 개발 명령(맞힘 · 내비 이동)입니다. */
-        struct CharacterCommandsInternal
+        struct CharacterDevCommandsInternal
         {
             /** @brief 명령이 보내는 맞음의 충격량(N·s)입니다. */
             static constexpr float32 kHitImpulse = 40.0f;
@@ -119,9 +119,9 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( CombatFatalHit, "combat.fatalhit", "combat.fatalhit <name> <bone>", "Deliver a fatal hit to the ragdoll body on a bone of a named object of the active scene", &CharacterCommandsInternal::runFatalHit );
+    SW_DEV_COMMAND( CombatFatalHit, "combat.fatalhit", "combat.fatalhit <name> <bone>", "Deliver a fatal hit to the ragdoll body on a bone of a named object of the active scene", &CharacterDevCommandsInternal::runFatalHit );
     SW_DEV_COMMAND( CombatHit, "combat.hit", "combat.hit <name> <bone> <damage>", "Deliver an unmarked hit to the ragdoll body on a bone of a named object - the target's health decides whether it is fatal",
-                    &CharacterCommandsInternal::runHit );
+                    &CharacterDevCommandsInternal::runHit );
     SW_DEV_COMMAND( NavMoveTo, "nav.moveto", "nav.moveto <agent> <target object> | nav.moveto <agent> <x> <y> <z>",
-                    "Send a named navmesh agent of the active scene to an object or a world position (long routes over streamed-out cells)", &CharacterCommandsInternal::runMoveTo );
+                    "Send a named navmesh agent of the active scene to an object or a world position (long routes over streamed-out cells)", &CharacterDevCommandsInternal::runMoveTo );
 } // namespace sw

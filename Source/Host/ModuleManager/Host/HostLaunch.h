@@ -137,7 +137,7 @@ namespace sw
         /**
          * @brief 개발 계층입니다. 배포는 상수 nullptr 이다(`build::kShipping`) — 호스트의 `if ( pDevLayer != nullptr )` 갈래가 배포에서 버려져 개발 계층을 부르는 코드가 남지 않는다.
          */
-        IHostDevLayer* getDevLayer() const
+        IHostDevLayer* findDevLayer() const
         {
             if constexpr ( build::kShipping )
                 return nullptr;

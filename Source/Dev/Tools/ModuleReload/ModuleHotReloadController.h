@@ -71,7 +71,7 @@ namespace sw
         void update();
 
         /** @brief 핫 리로드 매니저입니다. Shipping 에서는 항상 nullptr 이고, 받는 쪽이 그 경우를 처리합니다. */
-        ModuleHotReloadManager* getModuleHotReloadManager() const;
+        ModuleHotReloadManager* findModuleHotReloadManager() const;
 
         // --- 자동화 창구(개발 명령 `module.reload` · 감시 값 `Module.*`) ---------------------------------------------------------------------------------
         /**

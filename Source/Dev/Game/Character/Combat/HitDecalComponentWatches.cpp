@@ -21,7 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct HitDecalComponentDevInternal
+        struct HitDecalComponentWatchesInternal
         {
             /** @brief 감시 값 `Hit.DecalCount` 입니다. 대상이 지금까지 세운 맞음 데칼 수입니다. */
             [[nodiscard]] static bool tryGetDecalCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
@@ -35,5 +35,5 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( hitDecalCount, "Hit.DecalCount", "Hit decals the target spawned so far", &HitDecalComponentDevInternal::tryGetDecalCount, true, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( hitDecalCount, "Hit.DecalCount", "Hit decals the target spawned so far", &HitDecalComponentWatchesInternal::tryGetDecalCount, true, false, Render );
 } // namespace sw

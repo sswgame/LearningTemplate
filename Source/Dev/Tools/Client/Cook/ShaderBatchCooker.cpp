@@ -302,8 +302,8 @@ namespace sw
              *        요청의 소스마다 바이너리가 하나라도 있는지.
              * @param mapRequest 그 폴더의 바이너리 파일 이름 → 요청
              */
-            static void verifyFolder( const AbsolutePath& binFolder, string_view label, const unordered_map<string, const ShaderCookRequest*>& mapRequest, const unordered_map<const ShaderCookRequest*, uint64>& mapBytecodeHash,
-                                      vector<string>& outListProblem )
+            static void validateBinaryFolder( const AbsolutePath& binFolder, string_view label, const unordered_map<string, const ShaderCookRequest*>& mapRequest, const unordered_map<const ShaderCookRequest*, uint64>& mapBytecodeHash,
+                                              vector<string>& outListProblem )
             {
                 vector<AbsolutePath> listFile;
                 if ( FileUtil::isFolder( binFolder ) == false || FileUtil::collectFiles( binFolder, "", listFile, ScanDepth::TopOnly ) == false )
@@ -626,10 +626,10 @@ namespace sw
             }
 
             /**
-             * @brief 요청 @p listRequest 가 굽는 도메인마다 스테이징 @p cookedDir 의 @p listTargetFormat 바이너리가 소스와 맞는지 판정해 문제를 @p outListProblem 에 적습니다(`ShaderBatchCooker::verifyCookedShaders` 의 본체).
+             * @brief 요청 @p listRequest 가 굽는 도메인마다 스테이징 @p cookedDir 의 @p listTargetFormat 바이너리가 소스와 맞는지 판정해 문제를 @p outListProblem 에 적습니다(`ShaderBatchCooker::validateCookedShaders` 의 본체).
              * @details 요청은 굽기에 준 것과 같은 목록이어야 한다. 굽지 않은 변형을 빠진 것으로 잡지 않게.
              */
-            static void verifyRequests( const AbsolutePath& cookedDir, const vector<ShaderCookRequest>& listRequest, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem )
+            static void validateCookRequests( const AbsolutePath& cookedDir, const vector<ShaderCookRequest>& listRequest, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem )
             {
                 const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
                 if ( resolver.has_value() == false )
@@ -678,7 +678,7 @@ namespace sw
                     for ( const string& domain : listDomain )
                     {
                         const string binFolder = ShaderBinaryLocation::makeForDomain( domain, targetFormat )._binFolder;
-                        verifyFolder( cookedDir.join( binFolder ), binFolder, mapFolder[binFolder], mapBytecodeHash, outListProblem );
+                        validateBinaryFolder( cookedDir.join( binFolder ), binFolder, mapFolder[binFolder], mapBytecodeHash, outListProblem );
                     }
                 }
             }
@@ -752,7 +752,7 @@ namespace sw
         const vector<RHIBackend> listTargetFormat{ targetFormat };
         if ( cookRequests( cookedDir, listRequest, listTargetFormat ).isClean() == false )
             return false;
-        Internal::verifyRequests( cookedDir, listRequest, listTargetFormat, outListProblem );
+        Internal::validateCookRequests( cookedDir, listRequest, listTargetFormat, outListProblem );
         return outListProblem.empty();
     }
 
@@ -840,7 +840,7 @@ namespace sw
         }
     }
 
-    void ShaderBatchCooker::verifyCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem )
+    void ShaderBatchCooker::validateCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem )
     {
         vector<ShaderCookRequest> listRequest;
         if ( ShaderCookRequestCollector::collectAllRequests( engine::getSubsystem<AssetPaths>().getRootFolderPath(), listRequest ) == false )
@@ -848,7 +848,7 @@ namespace sw
             outListProblem.emplace_back( "shader cook requests could not be collected - cannot tell which domains are cooked" );
             return;
         }
-        ShaderBatchCookerInternal::verifyRequests( cookedDir, listRequest, listTargetFormat, outListProblem );
+        ShaderBatchCookerInternal::validateCookRequests( cookedDir, listRequest, listTargetFormat, outListProblem );
     }
 
     bool ShaderBatchCooker::writeCompilePlan( const AbsolutePath& planFile )

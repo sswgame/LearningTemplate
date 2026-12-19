@@ -13,7 +13,7 @@ namespace sw
 {
     namespace
     {
-        struct RenderGraphDumpInternal
+        struct RenderGraphDumpDevCommandsInternal
         {
             /**
              * @brief `render.graph`: 주 렌더러의 컴파일된 렌더 그래프(레벨 · 패스 · 읽고 쓰는 자원, `RenderGraph::describeCompiledOrder`)를 답합니다.
@@ -38,5 +38,5 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( RenderGraphDump, "render.graph", "render.graph", "Print the compiled render graph of the main renderer (levels, passes, read and written resources)",
-                    &RenderGraphDumpInternal::runDump );
+                    &RenderGraphDumpDevCommandsInternal::runDump );
 } // namespace sw

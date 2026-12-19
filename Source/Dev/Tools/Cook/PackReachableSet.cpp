@@ -34,7 +34,7 @@ namespace sw
 {
     namespace
     {
-        struct PackReachabilityInternal
+        struct PackReachableSetInternal
         {
             /** @brief 게임 설정의 필수 데이터 요소와 그 속성입니다(`GameSettings::loadFromDetachedText` 가 읽는 이름 — Engine 이 GameFramework 를 볼 수 없어 이름을 여기에도 적는다). */
             static constexpr const utf8* kRequiredDataElement = "RequiredData";
@@ -697,7 +697,7 @@ namespace sw
 
     void PackReachGraph::collectNamedEntries( XMLNode node, const string& assetID, PackReachText& inoutText ) const
     {
-        using Internal = PackReachabilityInternal;
+        using Internal = PackReachableSetInternal;
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
             const string* pKind = findIDFieldKind( attribute.getName(), assetID );
@@ -723,7 +723,7 @@ namespace sw
     {
         const auto itKind = ContainerUtil::find( _mapTagKind, use._pField->_tag );
         if ( itKind != _mapTagKind.end() )
-            PackReachabilityInternal::appendNamedTokens( *itKind->second, use._id, inoutText );
+            PackReachableSetInternal::appendNamedTokens( *itKind->second, use._id, inoutText );
     }
 
     void PackReachGraph::collectReferences( string_view text, const string& assetID, PackReachText& inoutText ) const
@@ -742,7 +742,7 @@ namespace sw
                 if ( pRule != nullptr )
                 {
                     const string_view rest = text.substr( after + 1 );
-                    PackReachabilityInternal::appendNamedKey( pRule->_kind, rest.substr( 0, MathUtil::min( rest.find_first_of( ",; \t\r\n\"'<" ), rest.size() ) ), inoutText );
+                    PackReachableSetInternal::appendNamedKey( pRule->_kind, rest.substr( 0, MathUtil::min( rest.find_first_of( ",; \t\r\n\"'<" ), rest.size() ) ), inoutText );
                 }
             }
             inoutText._listReference.push_back( PackReachReference{ std::move( reference._path ), std::move( reference._field ), bEntry ? PackCatalogReach::Named : PackCatalogReach::Whole } );
@@ -793,7 +793,7 @@ namespace sw
 
     void PackReachGraph::readCatalog( const PackEntryCatalog& rule, const string& assetID, const string& text, PackReachFile& outFile )
     {
-        using Internal         = PackReachabilityInternal;
+        using Internal         = PackReachableSetInternal;
         outFile._bEntryCatalog = SW_TRUE;
         XMLDocument document;
         if ( document.parse( text, assetID ) == false )
@@ -868,7 +868,7 @@ namespace sw
         outResult._setIncluded.clear();
         outResult._setReferencedExcluded.clear();
         outResult._rootCount = 0;
-        PackReachabilityInternal::ReachTraversal traversal( graph, setDeferredRoot, outResult._setIncluded, outResult._setReferencedExcluded );
+        PackReachableSetInternal::ReachTraversal traversal( graph, setDeferredRoot, outResult._setIncluded, outResult._setReferencedExcluded );
         outResult._rootCount += traversal.addCodeRoots();
         outResult._rootCount += traversal.addConfigRoots();
         outResult._rootCount += traversal.addAlwaysCookRoots();
@@ -886,7 +886,7 @@ namespace sw
         outResult._setReferencedExcluded.clear();
         outResult._rootCount = static_cast<uint32>( listRoot.size() );
         const unordered_set<string>              setNoDeferredRoot{};
-        PackReachabilityInternal::ReachTraversal traversal( graph, setNoDeferredRoot, outResult._setIncluded, outResult._setReferencedExcluded );
+        PackReachableSetInternal::ReachTraversal traversal( graph, setNoDeferredRoot, outResult._setIncluded, outResult._setReferencedExcluded );
         for ( const string& root : listRoot )
         {
             traversal.resolve( root, "PackSceneChunk", root, PackCatalogReach::Whole );

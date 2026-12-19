@@ -201,7 +201,7 @@ namespace sw
         /** @brief 빈 카테고리를 기본 이름으로 바꾸고 목록에 등록합니다. 잠근 채 부릅니다. */
         hashed_string registerCategoryLocked( const hashed_string& category ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 선 하나를 잠근 채 넣습니다. 길이가 0 인 선은 넣지 않습니다. */
-        void pushLineLocked( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category ) SW_REQUIRES_LOCK( _mutex );
+        void addLineLocked( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠근 채 카테고리 켜짐을 읽습니다. */
         bool isCategoryEnabledLocked( const hashed_string& category ) const SW_REQUIRES_LOCK( _mutex );
 

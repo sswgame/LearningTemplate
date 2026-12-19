@@ -46,7 +46,7 @@ namespace sw
          */
         [[nodiscard]] virtual bool cookAllShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat, ShaderCookScope scope ) = 0;
         /** @brief @p cookedDir 의 @p listFormat 셰이더 바이너리가 소스와 맞는지 보고 문제를 오류로 남깁니다(요청은 한 번 모은다). 맞으면 true 입니다. */
-        [[nodiscard]] virtual bool verifyCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat ) = 0;
+        [[nodiscard]] virtual bool validateCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat ) = 0;
         /**
          * @brief 팩에 담을 셰이더를 @p cookedDir 에 @p format 바이너리로 굽고(바뀐 것만) 소스와 맞는지 판정합니다. 요청이 만드는 바이너리의 스테이징 기준 id(`engine/shaders/bin/dx12/<파일>`, 정규화)와
          *        그 원본 · 출처(`PackShaderBinary`)를 @p outMapRequestedBinary 에 모읍니다. 요청을 못 모았거나 굽기 · 판정이 깨끗하지 않으면 오류를 남기고 false 입니다.

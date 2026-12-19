@@ -35,7 +35,7 @@ namespace sw
             static const ModuleHotReloadController* findController()
             {
                 const ModuleHotReloadController* pController = engine::findSubsystem<ModuleHotReloadController>();
-                const bool                       bLive       = pController != nullptr && pController->getModuleHotReloadManager() != nullptr;
+                const bool                       bLive       = pController != nullptr && pController->findModuleHotReloadManager() != nullptr;
                 return bLive ? pController : nullptr;
             }
 
@@ -43,7 +43,7 @@ namespace sw
             static const ModuleHotReloadManager* findManager()
             {
                 const ModuleHotReloadController* pController = findController();
-                return pController != nullptr ? pController->getModuleHotReloadManager() : nullptr;
+                return pController != nullptr ? pController->findModuleHotReloadManager() : nullptr;
             }
 
             /** @brief `module.reload <모듈>` — 그 모듈과 그것에 의존하는 모듈의 리로드를 예약합니다(리로드는 이후 프레임에서 끝납니다. 끝은 `Module.ReloadPending` 으로 봅니다). */
@@ -99,7 +99,7 @@ namespace sw
                 const ModuleHotReloadManager* pManager = findManager();
                 if ( pManager == nullptr )
                     return false;
-                outValue = pManager->verifyModuleBindings() ? 1.0 : 0.0;
+                outValue = pManager->validateModuleBindings() ? 1.0 : 0.0;
                 return true;
             }
         };
@@ -209,7 +209,7 @@ namespace sw
     void ModuleHotReloadController::requestReload( const utf8* pModuleName )
     {
         if ( _pState->_moduleHotReloadManager != nullptr )
-            _pState->_moduleHotReloadManager->triggerReload( pModuleName );
+            _pState->_moduleHotReloadManager->queueReload( pModuleName );
     }
 
     void ModuleHotReloadController::pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, HostKind hostKind )
@@ -233,7 +233,7 @@ namespace sw
             _pState->_moduleHotReloadManager->update();
     }
 
-    ModuleHotReloadManager* ModuleHotReloadController::getModuleHotReloadManager() const
+    ModuleHotReloadManager* ModuleHotReloadController::findModuleHotReloadManager() const
     {
         return _pState->_moduleHotReloadManager.get();
     }
@@ -245,7 +245,7 @@ namespace sw
             return false;
         _pState->_reloadTargetCount = pManager->getFinishedReloadCount() + 1;
         _pState->_requestKind       = ReloadRequestKind::Reload;
-        pManager->triggerReload( pModuleName );
+        pManager->queueReload( pModuleName );
         return true;
     }
 

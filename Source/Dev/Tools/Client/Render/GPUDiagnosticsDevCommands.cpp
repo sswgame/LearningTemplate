@@ -26,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        struct GPUDiagnosticsCommandsInternal
+        struct GPUDiagnosticsDevCommandsInternal
         {
             /** @brief 음이 아닌 정수 인자를 읽습니다. */
             [[nodiscard]] static bool parseCoordinate( const string& text, uint32& outValue )
@@ -126,11 +126,11 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( GPUInspectPixel, "gpu.inspect", "gpu.inspect <x> <y> [attachment] | gpu.inspect off",
-                    "Log the attachment values at a pixel and select it for SW_GPU_PRINT (shader prints need -gv_gpuMessages=1)", &GPUDiagnosticsCommandsInternal::runInspect );
-    SW_DEV_COMMAND( GPUSelectThread, "gpu.thread", "gpu.thread <dispatch thread>", "Select the compute dispatch thread for SW_GPU_PRINT", &GPUDiagnosticsCommandsInternal::runThread );
+                    "Log the attachment values at a pixel and select it for SW_GPU_PRINT (shader prints need -gv_gpuMessages=1)", &GPUDiagnosticsDevCommandsInternal::runInspect );
+    SW_DEV_COMMAND( GPUSelectThread, "gpu.thread", "gpu.thread <dispatch thread>", "Select the compute dispatch thread for SW_GPU_PRINT", &GPUDiagnosticsDevCommandsInternal::runThread );
     SW_DEV_COMMAND( GPUShowAttachment, "gpu.show", "gpu.show <attachment> | gpu.show off", "Show a pipeline attachment (GBuffer, depth, ...) on screen instead of the normal output",
-                    &GPUDiagnosticsCommandsInternal::runShow );
+                    &GPUDiagnosticsDevCommandsInternal::runShow );
     SW_DEV_COMMAND( GPURHIContract, "gpu.rhicontract", "gpu.rhicontract", "Check the common RHI entry points on the live device (rejections, bindings, readback) and log RHIContractCheck.Done",
-                    &GPUDiagnosticsCommandsInternal::runRHIContract );
-    SW_DEV_COMMAND( GPUTimings, "gpu.timings", "gpu.timings [on|off]", "Log the last frame GPU time per pass (GPUTiming.Pass), or turn GPU timing on/off", &GPUDiagnosticsCommandsInternal::runTimings );
+                    &GPUDiagnosticsDevCommandsInternal::runRHIContract );
+    SW_DEV_COMMAND( GPUTimings, "gpu.timings", "gpu.timings [on|off]", "Log the last frame GPU time per pass (GPUTiming.Pass), or turn GPU timing on/off", &GPUDiagnosticsDevCommandsInternal::runTimings );
 } // namespace sw

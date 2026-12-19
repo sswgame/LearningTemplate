@@ -16,7 +16,7 @@ namespace sw
 {
     namespace
     {
-        struct DevFeatureRegistryInternal
+        struct DevFeatureRegistrySubsystemInternal
         {
             /** @brief 감시 값 `DevFeature.*` 하나를 등록부의 조회 @p pGetter 로 읽습니다. 엔진 밖이면 값이 없다. */
             template <auto pGetter>
@@ -171,9 +171,9 @@ namespace sw
 
     // 리로드 시나리오(`engine/automation/devfeaturereload.scenario.xml`)가 읽는다. 붙인 횟수는 리로드(벽시계 디바운스) 뒤에 오른다.
     SW_AUTOMATION_WATCH( devFeatureAttached, "DevFeature.Attached", "Dev features attached now (a feature whose attach failed is not counted)",
-                         &DevFeatureRegistryInternal::readRegistry<&DevFeatureRegistrySubsystem::getAttachedCount>, Simulation );
+                         &DevFeatureRegistrySubsystemInternal::readRegistry<&DevFeatureRegistrySubsystem::getAttachedCount>, Simulation );
     SW_AUTOMATION_WATCH( devFeatureHeldTokens, "DevFeature.HeldTokens", "Release tokens the attached dev features hold (0 once they all detached)",
-                         &DevFeatureRegistryInternal::readRegistry<&DevFeatureRegistrySubsystem::getHeldTokenCount>, Simulation );
+                         &DevFeatureRegistrySubsystemInternal::readRegistry<&DevFeatureRegistrySubsystem::getHeldTokenCount>, Simulation );
     SW_AUTOMATION_WALL_WATCH( devFeatureAttachTotal, "DevFeature.AttachTotal", "Successful dev feature attaches since the process started (a module reload adds one per feature)",
-                              &DevFeatureRegistryInternal::readRegistry<&DevFeatureRegistrySubsystem::getAttachTotal>, nullptr, Simulation );
+                              &DevFeatureRegistrySubsystemInternal::readRegistry<&DevFeatureRegistrySubsystem::getAttachTotal>, nullptr, Simulation );
 } // namespace sw

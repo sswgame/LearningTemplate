@@ -760,10 +760,10 @@ namespace sw
                                                 : Duration::fromSeconds( scenario.getFixedDelta() ) * static_cast<int64>( timeout->_timeoutFrames );
             }
         }
-        return scaleWall( limit ); // 기계가 느린 만큼(소프트웨어 렌더러) 데이터로 늘린다 — 시나리오마다 시한을 고치지 않는다
+        return scaleWallTime( limit ); // 기계가 느린 만큼(소프트웨어 렌더러) 데이터로 늘린다 — 시나리오마다 시한을 고치지 않는다
     }
 
-    Duration AutomationRunner::scaleWall( Duration wallTime )
+    Duration AutomationRunner::scaleWallTime( Duration wallTime )
     {
         return wallTime.scaledBy( static_cast<float64>( gv_scenarioWallScale ) );
     }
@@ -1039,7 +1039,7 @@ namespace sw
         const MonotonicNanoseconds now = readNowWithoutCompile(); // 컴파일(빈 캐시 · GL 링크)로 멈춘 프레임은 대기 시간이 아니다 — 전체 시한과 같은 시계
         if ( _run._holdFrameCount == 0 )
             _run._holdStart = now;
-        const bool bExpired = _run._holdFrameCount > 0 && now - _run._holdStart >= scaleWall( wallTimeout );
+        const bool bExpired = _run._holdFrameCount > 0 && now - _run._holdStart >= scaleWallTime( wallTimeout );
         // 프레임 판(`holdUntilReady`)이 붙잡기 · 놓기 · 입력 밀기를 한 곳에서 한다 — 시한만 벽시계로 정해 넘긴다.
         return holdUntilReady( step, input, bReady, bExpired ? _run._holdFrameCount : UINT32_MAX, waitingFor );
     }
@@ -1197,7 +1197,7 @@ namespace sw
             return false;
         const uint64   activity  = pRegistration->_pActivityFunction( findActiveObjectManager() );
         const Duration unchanged = _run._wallStallClock.advance( pRegistration->_pName, activity, readNowWithoutCompile() ); // 시한(`holdUntilReadyWithin`)과 같은 시계
-        if ( unchanged < scaleWall( pPolicy->_stallWall ) )
+        if ( unchanged < scaleWallTime( pPolicy->_stallWall ) )
             return true;
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "WaitUntil stalled - %# made no progress (activity %#) for %# s", pRegistration->_pName, activity, static_cast<uint32>( unchanged.toSeconds() ) );

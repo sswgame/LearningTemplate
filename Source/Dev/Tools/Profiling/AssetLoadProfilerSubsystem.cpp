@@ -23,7 +23,7 @@ namespace sw
 {
     namespace
     {
-        struct AssetLoadProfilerInternal
+        struct AssetLoadProfilerSubsystemInternal
         {
             [[maybe_unused]] static float64 toMilliseconds( uint64 nanos ) { return static_cast<float64>( nanos ) / constant::time::kNanosecondsPerMillisecond; }
         };
@@ -94,7 +94,7 @@ namespace sw
         if ( bReport )
         {
             SW_LOG_INFO_ID( "AssetLoad.SyncInSceneUpdate", "[AssetLoad] %# '%#' was loaded synchronously on the game thread during the scene update (%# ms) - request it ahead (preload list) or asynchronously",
-                            pKind, path, AssetLoadProfilerInternal::toMilliseconds( elapsedNanoseconds ) );
+                            pKind, path, AssetLoadProfilerSubsystemInternal::toMilliseconds( elapsedNanoseconds ) );
         }
     }
 
@@ -198,7 +198,7 @@ namespace sw
     void AssetLoadProfilerSubsystem::report( [[maybe_unused]] const utf8* pTitle ) const
     {
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
-        using Internal = AssetLoadProfilerInternal;
+        using Internal = AssetLoadProfilerSubsystemInternal;
         vector<AssetLoadKindSummary> listSummary;
         vector<AssetLoadRecord>      listSlowest;
         collectSummaries( listSummary );

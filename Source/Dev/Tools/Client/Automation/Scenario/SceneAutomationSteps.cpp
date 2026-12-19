@@ -33,7 +33,7 @@ namespace sw
 {
     namespace
     {
-        struct AutomationSceneStepsInternal
+        struct SceneAutomationStepsInternal
         {
             /** @brief `LoadScene` 이 요청한 씬 로드의 답입니다 — 이번 실행의 붙잡은 단계 상태라 실행기가 소유하고, 단계가 놓이거나 실행이 끝나면 지운다. */
             struct PendingLoad final : IAutomationStepState
@@ -164,10 +164,10 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( sceneLoadScene, "LoadScene", &AutomationSceneStepsInternal::runNothing, &AutomationStep::validateProperties<AutomationLoadSceneParams>, AutomationStepDesc{}.withHold( &AutomationSceneStepsInternal::holdLoadScene ), Simulation );
-    SW_AUTOMATION_QUERY_WATCH( sceneActivePath, "Scene.ActivePath", "Asset path the active scene was loaded from (compare it with isAsset)", &AutomationSceneStepsInternal::readActivePath, false,
+    SW_AUTOMATION_STEP( sceneLoadScene, "LoadScene", &SceneAutomationStepsInternal::runNothing, &AutomationStep::validateProperties<AutomationLoadSceneParams>, AutomationStepDesc{}.withHold( &SceneAutomationStepsInternal::holdLoadScene ), Simulation );
+    SW_AUTOMATION_QUERY_WATCH( sceneActivePath, "Scene.ActivePath", "Asset path the active scene was loaded from (compare it with isAsset)", &SceneAutomationStepsInternal::readActivePath, false,
                                false, Simulation );
-    SW_AUTOMATION_STEP( scenePlaySequence, "PlaySequence", &AutomationSceneStepsInternal::runPlaySequence, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( sceneSkipSequence, "SkipSequence", &AutomationSceneStepsInternal::runSkipSequence, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( sceneWaitSequence, "WaitSequence", &AutomationSceneStepsInternal::runNothing, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepDesc{}.withHold( &AutomationSceneStepsInternal::holdWaitSequence ), Simulation );
+    SW_AUTOMATION_STEP( scenePlaySequence, "PlaySequence", &SceneAutomationStepsInternal::runPlaySequence, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( sceneSkipSequence, "SkipSequence", &SceneAutomationStepsInternal::runSkipSequence, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( sceneWaitSequence, "WaitSequence", &SceneAutomationStepsInternal::runNothing, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepDesc{}.withHold( &SceneAutomationStepsInternal::holdWaitSequence ), Simulation );
 } // namespace sw

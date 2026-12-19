@@ -26,7 +26,7 @@ namespace sw
 {
     namespace
     {
-        struct AccountTicketSubsystemCommandDevInternal
+        struct AccountTicketSubsystemDevCommandsInternal
         {
             static constexpr Duration kTimeout = Duration::fromSeconds( 10 );
 
@@ -88,7 +88,7 @@ namespace sw
     } // namespace
 
     SW_DEV_SECRET_COMMAND( NetTicketConnect, "net.ticketconnect", "net.ticketconnect <loginHost:port> <account> <password> <serverID> <gameHost:port> [build [trustFile]]",
-                           "Log in to the login service, get a game connect ticket and open the encrypted client session with it", &AccountTicketSubsystemCommandDevInternal::run,
+                           "Log in to the login service, get a game connect ticket and open the encrypted client session with it", &AccountTicketSubsystemDevCommandsInternal::run,
                            1u << 3 ); // 셋째 인자 <password>
 
 } // namespace sw

@@ -95,7 +95,7 @@ namespace sw
     namespace
     {
         /** @brief 이 TU 전용 도우미 모음입니다. 인스턴스 없이 에디터 모듈을 올려 부르는 헤드리스 경로입니다. */
-        struct EditorModuleCommandletsInternal
+        struct EditorModuleHeadlessSessionInternal
         {
             /**
              * @brief 세션이 올린 에디터 모듈의 표에서 헤드리스 항목 하나를 엔진 서비스 범위와 함께 부릅니다(헤드리스 임포트 · 로컬라이제이션 · 참조 검사 공통).
@@ -120,7 +120,7 @@ namespace sw
     bool EditorModuleHeadlessSession::importAssets( EditorImportKind kind, WriteMode mode )
     {
         // 인스턴스 없이 부르므로 엔진 서비스 범위를 직접 넘긴다. 임포터가 작업 시스템으로 압축을 나눈다.
-        return EditorModuleCommandletsInternal::callEditorModuleEntry( *this, "Asset importing", [kind, mode]( const EditorAPI& api, const ISubsystemLocator& service )
+        return EditorModuleHeadlessSessionInternal::callEditorModuleEntry( *this, "Asset importing", [kind, mode]( const EditorAPI& api, const ISubsystemLocator& service )
         {
             return api.importAssets( static_cast<uint32>( kind ), static_cast<uint32>( mode ), &service ) == 0;
         } );
@@ -130,7 +130,7 @@ namespace sw
     {
         const string poPathText( poPath );
         const string projectText( projectArgument );
-        return EditorModuleCommandletsInternal::callEditorModuleEntry( *this, "Localization tools", [task, &poPathText, &projectText]( const EditorAPI& api, const ISubsystemLocator& service )
+        return EditorModuleHeadlessSessionInternal::callEditorModuleEntry( *this, "Localization tools", [task, &poPathText, &projectText]( const EditorAPI& api, const ISubsystemLocator& service )
         {
             return api.runLocalizationTask( static_cast<uint32>( task ), poPathText.c_str(), projectText.c_str(), &service ) == 0;
         } );
@@ -138,7 +138,7 @@ namespace sw
 
     bool EditorModuleHeadlessSession::validateAssetReferences()
     {
-        return EditorModuleCommandletsInternal::callEditorModuleEntry( *this, "Asset reference check", []( const EditorAPI& api, const ISubsystemLocator& service )
+        return EditorModuleHeadlessSessionInternal::callEditorModuleEntry( *this, "Asset reference check", []( const EditorAPI& api, const ISubsystemLocator& service )
         {
             return api.validateAssetReferences( &service ) == 0;
         } );

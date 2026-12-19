@@ -26,10 +26,10 @@ namespace sw
                 return summary.isClean();
             }
 
-            bool verifyCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat ) override
+            bool validateCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat ) override
             {
                 vector<string> listProblem;
-                ShaderBatchCooker::verifyCookedShaders( cookedDir, listFormat, listProblem );
+                ShaderBatchCooker::validateCookedShaders( cookedDir, listFormat, listProblem );
                 return logProblems( listProblem );
             }
 

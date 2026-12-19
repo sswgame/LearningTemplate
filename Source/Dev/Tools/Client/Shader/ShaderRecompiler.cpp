@@ -68,7 +68,7 @@ namespace sw
         _bInitialized.store( true, std::memory_order_release );
     }
 
-    void ShaderRecompiler::triggerReloadAll()
+    void ShaderRecompiler::queueReloadAll()
     {
         if ( _bInitialized.load( std::memory_order_acquire ) == false || engine::isEveryEngineSubsystemBound() == false )
             return;

@@ -124,7 +124,7 @@ namespace sw
     unique_ptr<GameHostLoop> HostLaunch::makeHostLoop( HostKind hostKind )
     {
         // 배포는 개발 계층이 없고 정적 적재기를 든 루프 하나다(에디터가 없어 @p hostKind 를 보지 않는다).
-        IHostDevLayer* const pDevLayer = getDevLayer();
+        IHostDevLayer* const pDevLayer = findDevLayer();
         if ( pDevLayer == nullptr )
             return GameHostLoop::makeStatic();
         // 정적 모듈 구성(웹 · Android 개발)은 리로드 매니저가 없어 정적 적재기를 든다. 동적 구성의 적재기는 개발 계층이 만든다(DevTools 의 `DynamicGameModuleLoader`).
@@ -141,7 +141,7 @@ namespace sw
 
     void HostLaunch::addDevConsoleHostSubsystem( HostKind hostKind )
     {
-        if ( IHostDevLayer* const pDevLayer = getDevLayer() )
+        if ( IHostDevLayer* const pDevLayer = findDevLayer() )
             pDevLayer->addConsoleHostService( _hostSubsystems, kGameHostSubsystemName, hostKind );
     }
 
