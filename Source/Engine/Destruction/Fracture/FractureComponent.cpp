@@ -119,7 +119,7 @@ namespace sw
             const vector_reference<const MeshVertex> listVertex = pAsset->getPieceVertices( leaf );
             if ( listVertex.size() < 3 )
                 continue;
-            if ( outGeometry.addTriangleList( &listVertex.data()->_arrPosition[0], static_cast<uint32>( listVertex.size() ), sizeof( MeshVertex ), world, area ) == false )
+            if ( outGeometry.addTriangleList( listVertex, world, area ) == false )
                 NavMeshGeometry::reportLeftOut( _fracture.getOwnerName().view(), "fracture piece" );
         }
     }

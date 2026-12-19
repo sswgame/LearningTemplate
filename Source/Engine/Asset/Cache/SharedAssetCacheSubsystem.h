@@ -179,14 +179,14 @@ namespace sw
  * @brief 에셋 종류의 정의(@p ... 는 `AssetTypeDef` 값)를 적고 `SharedAssetCache<AssetType>` 을 @p ExportMacro 로 내보내도록 인스턴스화하며 종류를 등록합니다(`SW_ASSET_TYPE`).
  * @details 아래 `SW_SHARED_ASSET_CACHE`(엔진)와 `SW_MODULE_SHARED_ASSET_CACHE`(모듈)의 공통 몫이다 — 직접 쓰지 않는다(캐시의 주인이 서지 않는다).
  */
-#define SW_SHARED_ASSET_CACHE_TYPE( id, AssetType, ExportMacro, ... )                                                                                            \
-    static_assert( SharedAssetCacheDecl<AssetType>::kValue, "declare the cache in the asset header: SW_DECLARE_SHARED_ASSET_CACHE( <extern macro>, <asset> )" ); \
-    template <>                                                                                                                                                  \
-    struct SharedAssetCacheTraits<AssetType>                                                                                                                     \
-    {                                                                                                                                                            \
-        static constexpr AssetTypeDef kType = __VA_ARGS__;                                                                                                       \
-    };                                                                                                                                                           \
-    template class ExportMacro SharedAssetCache<AssetType>;                                                                                                      \
+#define SW_SHARED_ASSET_CACHE_TYPE( id, AssetType, ExportMacro, ... )                                                                                                       \
+    static_assert( SharedAssetCacheDeclarationInfo<AssetType>::kValue, "declare the cache in the asset header: SW_DECLARE_SHARED_ASSET_CACHE( <extern macro>, <asset> )" ); \
+    template <>                                                                                                                                                             \
+    struct SharedAssetCacheTraits<AssetType>                                                                                                                                \
+    {                                                                                                                                                                       \
+        static constexpr AssetTypeDef kType = __VA_ARGS__;                                                                                                                  \
+    };                                                                                                                                                                      \
+    template class ExportMacro SharedAssetCache<AssetType>;                                                                                                                 \
     SW_ASSET_TYPE( id, SharedAssetCacheTraits<AssetType>::kType )
 
 /**

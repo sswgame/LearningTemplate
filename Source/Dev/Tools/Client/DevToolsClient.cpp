@@ -218,73 +218,25 @@ namespace sw
 
     namespace
     {
-        /**
-         * @brief 단언 대화상자의 구현과 감시 값입니다(대화형 에디터 실행의 단언 대화상자, Windows 검사 구성. 언리얼의 ensure 대화상자에 해당한다).
-         * @details 단언 한 번에 저장하지 않은 편집을 잃지 않게 사람이 지켜보는 실행에서만 건다. 무인 실행(`CommandLine::isAutomatedRun`)과 테스트는 기존처럼 멈춘다.
-         */
-        struct DevToolsClientInternal
+        /** @brief 감시 값 `App.AssertDialogInstalled` 입니다. 단언 대화상자가 설치돼 있으면 1 입니다. */
+        [[nodiscard]] bool readAssertDialogInstalled( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-#if defined( SW_DO_CHECKS ) && defined( SW_PLATFORM_WINDOWS )
-            /** @brief 단언을 사용자에게 묻습니다. 디버거가 붙어 있으면 묻지 않고 멈춥니다. 개발자가 그 위치를 직접 보려는 것이기 때문입니다. */
-            static internal::AssertAction showAssertDialog( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line )
-            {
-                if ( IsDebuggerPresent() != FALSE )
-                    return internal::AssertAction::Break;
-                StringBuilder<constant::buffer::kMax8192> text;
-                text.appendFormat( "Assertion failed: %#\n%#\n\n%#(%#)\n\n"
-                                   "Continue  - ignore this time\nTry Again - break into the debugger (or write a crash report)\nCancel    - ignore this assert for the rest of the run",
-                                   pExpression, pMessage != nullptr ? pMessage : "", pFile, line );
-                const wstring wideText = StringUtil::utf8ToUTF16( text.c_str() );
-                const int32   result   = MessageBoxW( nullptr, wideText.c_str(), L"SW Engine - Assertion", MB_CANCELTRYCONTINUE | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND );
-                switch ( result )
-                {
-                    case IDCONTINUE:
-                        return internal::AssertAction::IgnoreOnce;
-                    case IDCANCEL:
-                        return internal::AssertAction::IgnoreAlways;
-                    default:
-                        return internal::AssertAction::Break;
-                }
-            }
-#endif
-
-            /** @brief 감시 값 `App.AssertDialogInstalled` 입니다. 대화상자가 설치돼 있으면 1 입니다. */
-            [[nodiscard]] static bool readAssertDialogInstalled( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
 #if defined( SW_DO_CHECKS )
-                outValue = internal::hasAssertDialog() ? 1.0 : 0.0;
+            outValue = internal::hasAssertDialog() ? 1.0 : 0.0;
 #else
-                outValue = 0.0;
+            outValue = 0.0;
 #endif
-                return true;
-            }
-        };
+            return true;
+        }
 
 #if defined( SW_DO_CHECKS ) && defined( SW_PLATFORM_WINDOWS )
         /** @brief 건 대화상자의 등록입니다. 프로세스 끝까지 쥔다(대화형 실행 한 번에 한 번 건다). 상수 초기화된다. */
         internal::AssertDialogSubscription s_assertDialogRegistration{};
 #endif
-
-        /** @brief 사람이 지켜보는 에디터 실행(`-EnableEditor` 이고 무인 실행이 아님)인지 봅니다. 단언 창과 셰이더 컴파일 실패 창이 같은 판정을 쓴다. */
-        [[nodiscard]] bool isInteractiveEditorRun( const CommandLine& commandLine )
-        {
-            bool bEditor = false;
-            return commandLine.getArgument( CommandLineArgument::ENABLE_EDITOR, bEditor ) && bEditor && commandLine.isAutomatedRun() == false;
-        }
-
-        /** @brief 사람이 지켜보는 에디터 실행이면 단언 대화상자를 겁니다. Windows 검사 구성이 아니면 아무것도 하지 않습니다. 개발 도구의 클라이언트 부분이 첫 프레임 끝에 한 번 부릅니다(`onFrameEnd`). */
-        void installAssertDialogForInteractiveRun( [[maybe_unused]] const CommandLine& commandLine )
-        {
-#if defined( SW_DO_CHECKS ) && defined( SW_PLATFORM_WINDOWS )
-            // 다시 불려도(호스트 모듈을 다시 세움) 이미 건 주인이면 다시 걸지 않는다 — 대화상자 칸은 하나라 둘째 등록은 단언이다.
-            if ( s_assertDialogRegistration.isActive() == false && isInteractiveEditorRun( commandLine ) )
-                s_assertDialogRegistration = internal::registerAssertDialog( &DevToolsClientInternal::showAssertDialog );
-#endif
-        }
     } // namespace
 
     SW_AUTOMATION_WATCH( appAssertDialogInstalled, "App.AssertDialogInstalled", "1 when the interactive assert dialog is installed (editor runs a person watches; never in automated runs)",
-                         &DevToolsClientInternal::readAssertDialogInstalled, Simulation );
+                         &readAssertDialogInstalled, Simulation );
 
     namespace
     {
@@ -377,6 +329,50 @@ namespace sw
                 return result == IDRETRY ? ShaderCompileRetryAction::Retry : ShaderCompileRetryAction::Skip;
             }
 #endif
+
+#if defined( SW_DO_CHECKS ) && defined( SW_PLATFORM_WINDOWS )
+            /**
+             * @brief 단언을 사용자에게 묻습니다(대화형 에디터 실행의 단언 대화상자, 언리얼의 ensure 대화상자에 해당한다). 디버거가 붙어 있으면 묻지 않고 멈춥니다. 개발자가 그 위치를 직접 보려는 것이기 때문입니다.
+             * @details 단언 한 번에 저장하지 않은 편집을 잃지 않게 사람이 지켜보는 실행에서만 건다. 무인 실행(`CommandLine::isAutomatedRun`)과 테스트는 기존처럼 멈춘다.
+             */
+            static internal::AssertAction showAssertDialog( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line )
+            {
+                if ( IsDebuggerPresent() != FALSE )
+                    return internal::AssertAction::Break;
+                StringBuilder<constant::buffer::kMax8192> text;
+                text.appendFormat( "Assertion failed: %#\n%#\n\n%#(%#)\n\n"
+                                   "Continue  - ignore this time\nTry Again - break into the debugger (or write a crash report)\nCancel    - ignore this assert for the rest of the run",
+                                   pExpression, pMessage != nullptr ? pMessage : "", pFile, line );
+                const wstring wideText = StringUtil::utf8ToUTF16( text.c_str() );
+                const int32   result   = MessageBoxW( nullptr, wideText.c_str(), L"SW Engine - Assertion", MB_CANCELTRYCONTINUE | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND );
+                switch ( result )
+                {
+                    case IDCONTINUE:
+                        return internal::AssertAction::IgnoreOnce;
+                    case IDCANCEL:
+                        return internal::AssertAction::IgnoreAlways;
+                    default:
+                        return internal::AssertAction::Break;
+                }
+            }
+#endif
+
+            /** @brief 사람이 지켜보는 에디터 실행(`-EnableEditor` 이고 무인 실행이 아님)인지 봅니다. 단언 창과 셰이더 컴파일 실패 창이 같은 판정을 쓴다. */
+            [[nodiscard]] static bool isInteractiveEditorRun( const CommandLine& commandLine )
+            {
+                bool bEditor = false;
+                return commandLine.getArgument( CommandLineArgument::ENABLE_EDITOR, bEditor ) && bEditor && commandLine.isAutomatedRun() == false;
+            }
+
+            /** @brief 사람이 지켜보는 에디터 실행이면 단언 대화상자를 겁니다. Windows 검사 구성이 아니면 아무것도 하지 않습니다. 첫 프레임 끝에 한 번 부릅니다(`onFrameEnd`). */
+            static void installAssertDialogForInteractiveRun( [[maybe_unused]] const CommandLine& commandLine )
+            {
+#if defined( SW_DO_CHECKS ) && defined( SW_PLATFORM_WINDOWS )
+                // 다시 불려도(호스트 모듈을 다시 세움) 이미 건 주인이면 다시 걸지 않는다 — 대화상자 칸은 하나라 둘째 등록은 단언이다.
+                if ( s_assertDialogRegistration.isActive() == false && isInteractiveEditorRun( commandLine ) )
+                    s_assertDialogRegistration = internal::registerAssertDialog( &DevToolsClient::showAssertDialog );
+#endif
+            }
 
             /**
              * @brief 사람이 지켜보는 에디터 실행(단언 창과 같은 판정)이면 셰이더 컴파일 실패의 다시 컴파일 창을 @p pShaderCache 에 겁니다. 아니면 빈 토큰입니다.

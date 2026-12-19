@@ -8816,6 +8816,8 @@
     "parsePinDecl": "parseInputInfo — 읽어 내는 형식 MaterialGraphInputInfo 와 같은 이름",
     "MaterialGraphNodeDecl": "MaterialGraphNodeKindDef — 팩 파일에서 오는 노드 종류 저작 정의는 Def 꼬리다(NamingCpp). MaterialGraphNodeDef 는 그래프의 노드 하나라 Kind 를 붙인다",
     "PropertyShapeDecl": "PropertyShapeInfo — 리플렉션 메타에서 타입마다 한 번 읽어 두는 정적 사실 표는 Info 꼬리다(NamingCpp)",
+    "SharedAssetCacheDecl": "SharedAssetCacheDeclarationInfo — 형식 꼬리 Decl 금지 — 실행 중 읽는 정적 사실은 Info(NamingCpp Type suffixes)",
+    "pushQuad": "appendQuad — 순서 있는 목록 끝에 잇기는 append(NamingCpp 동사 표, w-nm-dev 의 WaterSurfaceBuilder appendQuad 선례)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

@@ -43,6 +43,13 @@ namespace sw
 {
     namespace
     {
+        /** @brief 요청을 쓰는 PSO 의 모양입니다(`ShaderCookRequest::_pipelineStages` · `_bMaterialTessellation` 으로 간다 — 쿠커가 형식마다 굽을지 정한다). 기본값은 모든 형식에 굽는다. */
+        struct PipelineUse
+        {
+            ShaderStageFlag _stages{ ShaderStageFlag::None };
+            bool            _bMaterialTessellation{ false };
+        };
+
         /**
          * @brief 모으는 중인 요청 목록과 그 색인입니다 — 같은 요청(셰이더 · 진입점 · 스테이지 · 퍼뮤테이션)과 같은 출처 묶음을 해시로 찾는다.
          * @details 예전에는 더할 때마다 목록 전체를 훑어(요청 수의 제곱) 엔진 도메인만 모아도 Debug 12 초가 걸렸고, 부하 아래에서 단위 테스트 시한(30 초)을 넘었다.
@@ -55,17 +62,90 @@ namespace sw
             unordered_map<string, uint32>           _mapOriginGroupID; ///< 출처 묶음 열쇠(`makeOriginKey`) → 묶음 번호. 긴 열쇠 글은 묶음을 만들 때 한 번만 해시한다
             unordered_set<uint64>                   _setRequestOrigin; ///< 이미 단 (요청 번호 << 32 | 묶음 번호). 같은 묶음이 보기 모드 × 스테이지만큼 다시 와서 글 열쇠로 견주면 수집 시간의 1/5 이 든다
             vector<ShaderCookRequest::OriginAssets> _listOriginGroup;  ///< 묶음 번호 → 묶음. 요청은 이것을 나눠 든다(복사하지 않는다)
-        };
 
-        /** @brief 요청을 쓰는 PSO 의 모양입니다(`ShaderCookRequest::_pipelineStages` · `_bMaterialTessellation` 으로 간다 — 쿠커가 형식마다 굽을지 정한다). 기본값은 모든 형식에 굽는다. */
-        struct PipelineUse
-        {
-            ShaderStageFlag _stages{ ShaderStageFlag::None };
-            bool            _bMaterialTessellation{ false };
-        };
+            /** @brief 부르는 쪽이 넘긴 요청(`_list` 에 이미 든 것)을 색인합니다. 더하기 전에 한 번 부른다. */
+            void indexExistingRequests()
+            {
+                for ( uint32 index = 0; index < static_cast<uint32>( _list.size() ); ++index )
+                {
+                    const ShaderCookRequest& existing = _list[index];
+                    _mapIndex.emplace( makeRequestKey( existing._shaderPath, existing._entryPoint, existing._stage, existing._permutationHash ), index );
+                    for ( const ShaderCookRequest::OriginAssets& pOrigin : existing._listOrigin )
+                    {
+                        _setRequestOrigin.insert( makeRequestOriginKey( index, findOrAddOriginGroupID( *pOrigin ) ) );
+                    }
+                }
+            }
 
-        struct ShaderCookRequestCollectorInternal
-        {
+            uint32 findOrAddOriginGroupID( const vector<string>& listAsset )
+            {
+                const uint32 nextID        = static_cast<uint32>( _listOriginGroup.size() );
+                const auto [it, bInserted] = _mapOriginGroupID.emplace( makeOriginKey( listAsset ), nextID );
+                if ( bInserted )
+                    _listOriginGroup.push_back( sw::make_shared<const vector<string>>( listAsset ) );
+                return it->second;
+            }
+
+            /** @brief @p readableRoleMask 는 요청을 낸 패스 종류가 읽어도 되는 역할이다(`RenderPassKindInfo::getReadableRoleMask` — 패스가 아닌 요청은 모두 켠 값). */
+            void appendRequestUnique( string_view shaderPath, string_view entryPoint, ShaderStage stage, const vector<string>& listPermutation, const vector<string>& listOrigin,
+                                      uint64 readableRoleMask = RenderPassKindInfo::kAnyRoleMask, const PipelineUse& use = {} )
+            {
+                appendRequestUniqueGroups( shaderPath, entryPoint, stage, listPermutation, vector<uint32>{ findOrAddOriginGroupID( listOrigin ) }, readableRoleMask, use );
+            }
+
+            /** @brief 기본 진입점 VS · PS 짝의 요청을 더합니다(인자는 `appendRequestUnique` 와 같다). */
+            void appendDefaultGraphics( string_view shaderPath, const vector<string>& listPermutation, const vector<string>& listOrigin, uint64 readableRoleMask = RenderPassKindInfo::kAnyRoleMask,
+                                        const PipelineUse& use = {} )
+            {
+                appendRequestUnique( shaderPath, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, listPermutation, listOrigin, readableRoleMask, use );
+                appendRequestUnique( shaderPath, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, listPermutation, listOrigin, readableRoleMask, use );
+            }
+
+            /** @brief 요청 하나를 더합니다(이미 있으면 출처 묶음만) — @p listOriginGroupID 는 이 요청을 낸 출처 묶음 번호들이다(같은 패스를 가진 파이프라인 여럿). */
+            void appendRequestUniqueGroups( string_view shaderPath, string_view entryPoint, ShaderStage stage, const vector<string>& listPermutation, const vector<uint32>& listOriginGroupID,
+                                            uint64 readableRoleMask = RenderPassKindInfo::kAnyRoleMask, const PipelineUse& use = {} )
+            {
+                if ( shaderPath.empty() || entryPoint.empty() )
+                    return;
+
+                string     rawKey = makeRawKey( shaderPath, entryPoint, stage, listPermutation );
+                const auto rawIt  = _mapRawIndex.find( rawKey );
+                if ( rawIt != _mapRawIndex.end() )
+                {
+                    mergeIntoRequest( rawIt->second, listOriginGroupID, readableRoleMask, use );
+                    return;
+                }
+                const uint64 permutationHash = ShaderCooker::computePermutationHash( listPermutation );
+                const string normPath        = PathText::normalizeSeparators( shaderPath );
+                const string requestKey      = makeRequestKey( normPath, entryPoint, stage, permutationHash );
+                const auto   indexIt         = _mapIndex.find( requestKey );
+                if ( indexIt != _mapIndex.end() )
+                {
+                    _mapRawIndex.emplace( std::move( rawKey ), indexIt->second ); // 같은 define 집합의 다른 순서 · 표기
+                    mergeIntoRequest( indexIt->second, listOriginGroupID, readableRoleMask, use );
+                    return;
+                }
+
+                ShaderCookRequest request;
+                request._shaderPath            = normPath;
+                request._entryPoint            = string( entryPoint );
+                request._stage                 = stage;
+                request._listPermutation       = listPermutation;
+                request._permutationHash       = permutationHash;
+                request._readableRoleMask      = readableRoleMask;
+                request._pipelineStages        = use._stages;
+                request._bMaterialTessellation = use._bMaterialTessellation ? SW_TRUE : SW_FALSE;
+                const uint32 index             = static_cast<uint32>( _list.size() );
+                _mapIndex.emplace( requestKey, index );
+                _mapRawIndex.emplace( std::move( rawKey ), index );
+                _list.push_back( std::move( request ) );
+                for ( const uint32 groupID : listOriginGroupID )
+                {
+                    addOrigin( index, groupID );
+                }
+            }
+
+        private:
             static string makeRequestKey( const string& normPath, string_view entryPoint, ShaderStage stage, uint64 permutationHash )
             {
                 StringBuilder<constant::buffer::kMax256> builder;
@@ -84,24 +164,7 @@ namespace sw
                 return string( builder.view() );
             }
 
-            static uint32 findOrAddOriginGroupID( RequestList& inoutListRequest, const vector<string>& listAsset )
-            {
-                const uint32 nextID        = static_cast<uint32>( inoutListRequest._listOriginGroup.size() );
-                const auto [it, bInserted] = inoutListRequest._mapOriginGroupID.emplace( makeOriginKey( listAsset ), nextID );
-                if ( bInserted )
-                    inoutListRequest._listOriginGroup.push_back( sw::make_shared<const vector<string>>( listAsset ) );
-                return it->second;
-            }
-
             static uint64 makeRequestOriginKey( uint32 index, uint32 groupID ) { return ( static_cast<uint64>( index ) << 32 ) | groupID; }
-
-            /** @brief @p groupID 는 출처 묶음 번호(`findOrAddOriginGroupID`)다. */
-            static void addOrigin( RequestList& outListRequest, uint32 index, uint32 groupID )
-            {
-                // 같은 바이너리를 다른 출처도 요청한다 — 어느 한 출처가 닿으면 필요하다(`ShaderCookRequest::_listOrigin`).
-                if ( outListRequest._setRequestOrigin.insert( makeRequestOriginKey( index, groupID ) ).second )
-                    outListRequest._list[index]._listOrigin.push_back( outListRequest._listOriginGroup[groupID] );
-            }
 
             static string makeOriginKey( const vector<string>& listOrigin )
             {
@@ -121,76 +184,28 @@ namespace sw
                     inoutRequest._bMaterialTessellation = SW_FALSE;
             }
 
-            /** @brief @p readableRoleMask 는 요청을 낸 패스 종류가 읽어도 되는 역할이다(`RenderPassKindInfo::getReadableRoleMask` — 패스가 아닌 요청은 모두 켠 값). */
-            static void appendRequestUnique( RequestList& outListRequest, string_view shaderPath, string_view entryPoint, ShaderStage stage, const vector<string>& listPermutation,
-                                             const vector<string>& listOrigin, uint64 readableRoleMask = RenderPassKindInfo::kAnyRoleMask, const PipelineUse& use = {} )
+            /** @brief @p groupID 는 출처 묶음 번호(`findOrAddOriginGroupID`)다. */
+            void addOrigin( uint32 index, uint32 groupID )
             {
-                appendRequestUniqueGroups( outListRequest, shaderPath, entryPoint, stage, listPermutation, vector<uint32>{ findOrAddOriginGroupID( outListRequest, listOrigin ) }, readableRoleMask, use );
-            }
-
-            /** @brief 기본 진입점 VS · PS 짝의 요청을 더합니다(인자는 `appendRequestUnique` 와 같다). */
-            static void appendDefaultGraphics( RequestList& outListRequest, string_view shaderPath, const vector<string>& listPermutation, const vector<string>& listOrigin,
-                                               uint64 readableRoleMask = RenderPassKindInfo::kAnyRoleMask, const PipelineUse& use = {} )
-            {
-                appendRequestUnique( outListRequest, shaderPath, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, listPermutation, listOrigin, readableRoleMask, use );
-                appendRequestUnique( outListRequest, shaderPath, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, listPermutation, listOrigin, readableRoleMask, use );
+                // 같은 바이너리를 다른 출처도 요청한다 — 어느 한 출처가 닿으면 필요하다(`ShaderCookRequest::_listOrigin`).
+                if ( _setRequestOrigin.insert( makeRequestOriginKey( index, groupID ) ).second )
+                    _list[index]._listOrigin.push_back( _listOriginGroup[groupID] );
             }
 
             /** @brief 이미 있는 요청 @p index 에 PSO 모양 · 읽을 역할 · 출처 묶음을 합칩니다. */
-            static void mergeIntoRequest( RequestList& outListRequest, uint32 index, const vector<uint32>& listOriginGroupID, uint64 readableRoleMask, const PipelineUse& use )
+            void mergeIntoRequest( uint32 index, const vector<uint32>& listOriginGroupID, uint64 readableRoleMask, const PipelineUse& use )
             {
-                outListRequest._list[index]._readableRoleMask &= readableRoleMask; // 같은 바이너리를 쓰는 패스 종류 모두의 계약을 지킨다
-                mergePipelineUse( outListRequest._list[index], use );
+                _list[index]._readableRoleMask &= readableRoleMask; // 같은 바이너리를 쓰는 패스 종류 모두의 계약을 지킨다
+                mergePipelineUse( _list[index], use );
                 for ( const uint32 groupID : listOriginGroupID )
                 {
-                    addOrigin( outListRequest, index, groupID );
+                    addOrigin( index, groupID );
                 }
             }
+        };
 
-            /** @brief 요청 하나를 더합니다(이미 있으면 출처 묶음만) — @p listOriginGroupID 는 이 요청을 낸 출처 묶음 번호들이다(같은 패스를 가진 파이프라인 여럿). */
-            static void appendRequestUniqueGroups( RequestList& outListRequest, string_view shaderPath, string_view entryPoint, ShaderStage stage, const vector<string>& listPermutation,
-                                                   const vector<uint32>& listOriginGroupID, uint64 readableRoleMask = RenderPassKindInfo::kAnyRoleMask, const PipelineUse& use = {} )
-            {
-                if ( shaderPath.empty() || entryPoint.empty() )
-                    return;
-
-                string     rawKey = makeRawKey( shaderPath, entryPoint, stage, listPermutation );
-                const auto rawIt  = outListRequest._mapRawIndex.find( rawKey );
-                if ( rawIt != outListRequest._mapRawIndex.end() )
-                {
-                    mergeIntoRequest( outListRequest, rawIt->second, listOriginGroupID, readableRoleMask, use );
-                    return;
-                }
-                const uint64 permutationHash = ShaderCooker::computePermutationHash( listPermutation );
-                const string normPath        = PathText::normalizeSeparators( shaderPath );
-                const string requestKey      = makeRequestKey( normPath, entryPoint, stage, permutationHash );
-                const auto   indexIt         = outListRequest._mapIndex.find( requestKey );
-                if ( indexIt != outListRequest._mapIndex.end() )
-                {
-                    outListRequest._mapRawIndex.emplace( std::move( rawKey ), indexIt->second ); // 같은 define 집합의 다른 순서 · 표기
-                    mergeIntoRequest( outListRequest, indexIt->second, listOriginGroupID, readableRoleMask, use );
-                    return;
-                }
-
-                ShaderCookRequest request;
-                request._shaderPath            = normPath;
-                request._entryPoint            = string( entryPoint );
-                request._stage                 = stage;
-                request._listPermutation       = listPermutation;
-                request._permutationHash       = permutationHash;
-                request._readableRoleMask      = readableRoleMask;
-                request._pipelineStages        = use._stages;
-                request._bMaterialTessellation = use._bMaterialTessellation ? SW_TRUE : SW_FALSE;
-                const uint32 index             = static_cast<uint32>( outListRequest._list.size() );
-                outListRequest._mapIndex.emplace( requestKey, index );
-                outListRequest._mapRawIndex.emplace( std::move( rawKey ), index );
-                outListRequest._list.push_back( std::move( request ) );
-                for ( const uint32 groupID : listOriginGroupID )
-                {
-                    addOrigin( outListRequest, index, groupID );
-                }
-            }
-
+        struct ShaderCookRequestCollectorInternal
+        {
             /** @brief 씬 메시를 그리는 패스 하나입니다. 머티리얼과 곱해 변형을 만들 대상입니다. */
             struct MeshPassInfo
             {
@@ -245,16 +260,16 @@ namespace sw
                               ( drawVariant._bTessellates ? ShaderStageFlag::Hull | ShaderStageFlag::Domain : ShaderStageFlag::None );
                 use._bMaterialTessellation = drawVariant._bTessellates;
                 const uint64 anyRole       = RenderPassKindInfo::kAnyRoleMask;
-                appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, passInfo._vertexEntryPoint, ShaderStage::Vertex, listDefine, drawVariant._listOriginGroupID, anyRole, use );
+                outListRequest.appendRequestUniqueGroups( drawVariant._shaderPath, passInfo._vertexEntryPoint, ShaderStage::Vertex, listDefine, drawVariant._listOriginGroupID, anyRole, use );
                 if ( drawVariant._bHasPixelStage )
-                    appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, passInfo._pixelEntryPoint, ShaderStage::Pixel, listDefine, drawVariant._listOriginGroupID, anyRole, use );
+                    outListRequest.appendRequestUniqueGroups( drawVariant._shaderPath, passInfo._pixelEntryPoint, ShaderStage::Pixel, listDefine, drawVariant._listOriginGroupID, anyRole, use );
                 // 진입점은 런타임 변형(`MaterialPSOVariantManager::createMaterialPSOVariant`)과 같은 스테이지 기본값이다.
                 if ( drawVariant._bTessellates )
                 {
-                    appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, ShaderStageInfo::find( ShaderStage::Hull )._pEntryPoint, ShaderStage::Hull, listDefine, drawVariant._listOriginGroupID,
-                                               anyRole, use );
-                    appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, ShaderStageInfo::find( ShaderStage::Domain )._pEntryPoint, ShaderStage::Domain, listDefine,
-                                               drawVariant._listOriginGroupID, anyRole, use );
+                    outListRequest.appendRequestUniqueGroups( drawVariant._shaderPath, ShaderStageInfo::find( ShaderStage::Hull )._pEntryPoint, ShaderStage::Hull, listDefine, drawVariant._listOriginGroupID,
+                                                              anyRole, use );
+                    outListRequest.appendRequestUniqueGroups( drawVariant._shaderPath, ShaderStageInfo::find( ShaderStage::Domain )._pEntryPoint, ShaderStage::Domain, listDefine,
+                                                              drawVariant._listOriginGroupID, anyRole, use );
                 }
             }
 
@@ -303,7 +318,7 @@ namespace sw
                 if ( stages._computeImplementation.has_value() )
                 {
                     const RenderPassShaderStage& computeStage = *stages._computeImplementation;
-                    appendRequestUnique( outListRequest, computeStage._shaderPath, computeStage._entryPoint, computeStage._stage, computeStage._listDefine, listOrigin, roleMask );
+                    outListRequest.appendRequestUnique( computeStage._shaderPath, computeStage._entryPoint, computeStage._stage, computeStage._listDefine, listOrigin, roleMask );
                 }
                 // 패스 XML 이 지오메트리 · 헐 · 도메인을 적은 PSO 는 그 스테이지가 없는 백엔드가 만들지 않으니 VS · PS 도 그 형식에 굽지 않는다.
                 PipelineUse use;
@@ -313,7 +328,7 @@ namespace sw
                 }
                 for ( const RenderPassShaderStage& stage : stages._listStage )
                 {
-                    appendRequestUnique( outListRequest, stage._shaderPath, stage._entryPoint, stage._stage, stage._listDefine, listOrigin, roleMask, use );
+                    outListRequest.appendRequestUnique( stage._shaderPath, stage._entryPoint, stage._stage, stage._listDefine, listOrigin, roleMask, use );
                 }
             }
 
@@ -373,16 +388,16 @@ namespace sw
                         for ( uint32 tileClass = 0; pass._type == RenderPassKind::Lighting && tileClass < kDeferredTileClassCount; ++tileClass )
                         {
                             const RenderPassShaderSelection tileShader = pass.selectDeferredTileShader( tileClass, engineDefaultAssets );
-                            appendRequestUnique( outListRequest, tileShader._shaderPath, kDeferredTileVertexEntryPoint, ShaderStage::Vertex, tileShader._listDefine, pipelineOrigin,
-                                                 RenderPassKindInfo::find( pass._type ).getReadableRoleMask( pass ) );
-                            appendRequestUnique( outListRequest, tileShader._shaderPath, ShaderStageInfo::resolveEntryPoint( pass._pixelEntryPoint, ShaderStage::Pixel ), ShaderStage::Pixel, tileShader._listDefine,
-                                                 pipelineOrigin, RenderPassKindInfo::find( pass._type ).getReadableRoleMask( pass ) );
+                            outListRequest.appendRequestUnique( tileShader._shaderPath, kDeferredTileVertexEntryPoint, ShaderStage::Vertex, tileShader._listDefine, pipelineOrigin,
+                                                                RenderPassKindInfo::find( pass._type ).getReadableRoleMask( pass ) );
+                            outListRequest.appendRequestUnique( tileShader._shaderPath, ShaderStageInfo::resolveEntryPoint( pass._pixelEntryPoint, ShaderStage::Pixel ), ShaderStage::Pixel, tileShader._listDefine,
+                                                                pipelineOrigin, RenderPassKindInfo::find( pass._type ).getReadableRoleMask( pass ) );
                         }
                     }
                     // 모듈 확장 패스의 프로그램(ExtensionRenderPass) — 모듈이 런타임에 고르는 셰이더라 파이프라인 XML 이 `_listExtensionShader` 로 선언한다. 진입점 · define 은 기본 한 벌이다.
                     for ( const AssetRef<ShaderSourceAsset>& moduleShader : pipelineResource.getDesc()._listExtensionShader )
                     {
-                        appendDefaultGraphics( outListRequest, moduleShader.path(), {}, pipelineOrigin );
+                        outListRequest.appendDefaultGraphics( moduleShader.path(), {}, pipelineOrigin );
                     }
                 }
                 return bAllRead;
@@ -460,11 +475,11 @@ namespace sw
                 const vector<string> listNoMaterialShader = { engineDefaultAssets._shaderSprite2D.get(), engineDefaultAssets._shaderSprite2DLit.get() };
                 for ( const string& path : listNoMaterialShader )
                 {
-                    appendDefaultGraphics( outListRequest, path, listNoMaterialDefine, {} );
+                    outListRequest.appendDefaultGraphics( path, listNoMaterialDefine, {} );
                 }
                 // 빛 쿠키 아틀라스 칸 복사(`LightCookieAtlas::makeCellPSODesc`)는 define 없는 fullscreen_blit 이다. Present 는 같은 파일을 메시지 대상 define 으로 굽고,
                 // 6) 은 이미 요청된 원본을 건너뛰므로 여기 적지 않으면 배포에 그 변형이 없다.
-                appendDefaultGraphics( outListRequest, engineDefaultAssets._shaderFullscreenBlit.get(), {}, {} );
+                outListRequest.appendDefaultGraphics( engineDefaultAssets._shaderFullscreenBlit.get(), {}, {} );
 
                 const vector<string> listEngineComputeShader = {
                     engineDefaultAssets._shaderProbeSampleCompute.get(),
@@ -472,10 +487,10 @@ namespace sw
                     engineDefaultAssets._shaderProbeWaterWave.get() };
                 for ( const string& path : listEngineComputeShader )
                 {
-                    appendRequestUnique( outListRequest, path, ShaderStageInfo::find( ShaderStage::Compute )._pEntryPoint, ShaderStage::Compute, {}, {} );
+                    outListRequest.appendRequestUnique( path, ShaderStageInfo::find( ShaderStage::Compute )._pEntryPoint, ShaderStage::Compute, {}, {} );
                 }
                 // 기본이 아닌 컴퓨트 진입점.
-                appendRequestUnique( outListRequest, engineDefaultAssets._shaderProbeComputeTextureWrite.get(), "csWriteSwapped", ShaderStage::Compute, {}, {} );
+                outListRequest.appendRequestUnique( engineDefaultAssets._shaderProbeComputeTextureWrite.get(), "csWriteSwapped", ShaderStage::Compute, {}, {} );
             }
 
             /**
@@ -555,21 +570,21 @@ namespace sw
                     use._bMaterialTessellation = RenderPassKindInfo::hasMaterialDefine( &variant._listDefine, kMaterialDisplacementDefine );
                     use._stages                = ShaderStageFlag::Vertex | ShaderStageFlag::Pixel | ( use._bMaterialTessellation ? ShaderStageFlag::Hull | ShaderStageFlag::Domain : ShaderStageFlag::None );
                     const uint64 anyRole       = RenderPassKindInfo::kAnyRoleMask;
-                    appendDefaultGraphics( outListRequest, variant._shaderPath, variant._listDefine, variant._listOrigin, anyRole, use );
+                    outListRequest.appendDefaultGraphics( variant._shaderPath, variant._listDefine, variant._listOrigin, anyRole, use );
                     if ( bCooksAppearanceDither == false )
                         continue;
                     MaterialVariantInfo ditherVariant = variant;
                     ditherVariant._listDefine.push_back( string( kAppearanceDitherDefine ) );
-                    appendDefaultGraphics( outListRequest, ditherVariant._shaderPath, ditherVariant._listDefine, ditherVariant._listOrigin, anyRole, use );
+                    outListRequest.appendDefaultGraphics( ditherVariant._shaderPath, ditherVariant._listDefine, ditherVariant._listOrigin, anyRole, use );
                     outListMaterialVariant.push_back( std::move( ditherVariant ) );
                 }
                 // 레이아웃 변형도 굽는다. 머티리얼이 원소 레이아웃을 읽는 리플렉션(`Material::reflectMaterialSchema`)이 이 define 으로 찾는다.
                 // 쿠킹하지 않으면 Shipping 에서 매니페스트를 못 찾아 머티리얼 바이트가 비워진다. 빈 목록으로 구우면 웹 머티리얼 셰이더가 칸 수 없이 #error 로 진다.
                 const vector<string> listLayoutDefine = material.getShaderLayoutDefines();
-                appendDefaultGraphics( outListRequest, variant._shaderPath, listLayoutDefine, variant._listOrigin );
+                outListRequest.appendDefaultGraphics( variant._shaderPath, listLayoutDefine, variant._listOrigin );
                 // 후처리 머티리얼은 define 없는 풀스크린 PSO 로 그린다(`FramePostProcessMaterials` 의 확장 프로그램 PSO). 메시 패스와 곱하지 않으므로 그 VS · PS 는 여기서 굽는다.
                 if ( material.getPermutations().hasAlwaysDefine( kMaterialDomainPostProcessDefine ) )
-                    appendDefaultGraphics( outListRequest, variant._shaderPath, {}, variant._listOrigin );
+                    outListRequest.appendDefaultGraphics( variant._shaderPath, {}, variant._listOrigin );
             }
 
             /**
@@ -649,7 +664,7 @@ namespace sw
                     vector<uint32>               listPassGroup;
                     for ( const vector<string>& passOrigin : listPassOrigin )
                     {
-                        listPassGroup.push_back( findOrAddOriginGroupID( outListRequest, passOrigin ) );
+                        listPassGroup.push_back( outListRequest.findOrAddOriginGroupID( passOrigin ) );
                     }
                     listDrawVariant.push_back( MeshDrawVariant{ passInfo._shaderPath, passInfo._listPermutation, passInfo._bHasPixelStage, false, std::move( listPassGroup ) } );
                     for ( size_t variantIndex = 0; variantIndex < listUniqueVariant.size(); ++variantIndex )
@@ -681,7 +696,7 @@ namespace sw
                                 {
                                     VectorUtil::addUnique( listUnion, origin );
                                 }
-                                listOriginGroup.push_back( findOrAddOriginGroupID( outListRequest, listUnion ) );
+                                listOriginGroup.push_back( outListRequest.findOrAddOriginGroupID( listUnion ) );
                             }
                         }
                         listDrawVariant.push_back( MeshDrawVariant{ shaderPath, mergeDefines( passInfo._listPermutation, variant._listDefine ), bHasPixelStage, bTessellates,
@@ -788,7 +803,7 @@ namespace sw
                             const bool bShader = AssetRefBase::isPathOfTarget( reference._path, ShaderSourceAsset::kAssetType ) && rules.isChecked( reference._path );
                             if ( bShader == false || ContainerUtil::contains( setRequestedShader, reference._path ) )
                                 continue;
-                            appendDefaultGraphics( outListRequest, reference._path, {}, { originID } );
+                            outListRequest.appendDefaultGraphics( reference._path, {}, { originID } );
                         }
                     }
                 }
@@ -804,15 +819,7 @@ namespace sw
                 vector<MeshPassInfo>        listMeshPass;
                 vector<MaterialVariantInfo> listMaterialVariant;
                 RequestList                 requests{ outListRequest, {}, {}, {}, {}, {} };
-                for ( uint32 index = 0; index < static_cast<uint32>( outListRequest.size() ); ++index ) // 부르는 쪽이 넘긴 요청도 색인한다
-                {
-                    const ShaderCookRequest& existing = outListRequest[index];
-                    requests._mapIndex.emplace( makeRequestKey( existing._shaderPath, existing._entryPoint, existing._stage, existing._permutationHash ), index );
-                    for ( const ShaderCookRequest::OriginAssets& pOrigin : existing._listOrigin )
-                    {
-                        requests._setRequestOrigin.insert( makeRequestOriginKey( index, findOrAddOriginGroupID( requests, *pOrigin ) ) );
-                    }
-                }
+                requests.indexExistingRequests(); // 부르는 쪽이 넘긴 요청도 색인한다
                 if ( collectPipelinePassRequests( rootDir, *loadedAssets, listMeshPass, requests ) == false )
                     return false;
                 collectPassTypeTableRequests( *loadedAssets, listMeshPass, requests );

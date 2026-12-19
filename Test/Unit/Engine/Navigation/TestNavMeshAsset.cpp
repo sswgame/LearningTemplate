@@ -7,6 +7,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavMeshAsset.h"
 #include "Engine/Navigation/NavMeshGeometry.h"
@@ -448,6 +449,30 @@ SW_TEST_CASE( NavMeshAssetTest, StridedPointsReadPositionOnly )
     SW_EXPECT_NEAR( -4.0f, geometry.getBounds()._min._x, 0.0f );
     SW_EXPECT_NEAR( 2.0f, geometry.getBounds()._max._x, 0.0f );
     SW_EXPECT_NEAR( 1.0f, geometry.getBounds()._max._y, 0.0f );
+    SW_EXPECT_EQUAL( 2u, geometry.getTriangleCount() );
+}
+
+/** @brief [NavMeshAssetTest] 메시 정점 목록 입구는 위치만 읽고, 빈 목록 · 셋 미만 목록은 첫 위치를 짚지 않은 채 빈 입력(false)이다 */
+SW_TEST_CASE( NavMeshAssetTest, MeshVertexRangeReadsPositionsAndRejectsShortInput )
+{
+    const vector<MeshVertex> listEmpty;
+    const uint32             arrIndex[3] = { 0, 1, 2 };
+    NavMeshGeometry          geometry;
+    SW_EXPECT_FALSE( geometry.addTriangles( listEmpty, arrIndex, 3, float4x4{}, 0 ) );
+    SW_EXPECT_FALSE( geometry.addTriangleList( listEmpty, float4x4{}, 0 ) );
+
+    vector<MeshVertex> listVertex;
+    listVertex.push_back( MeshVertex::make( float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
+    listVertex.push_back( MeshVertex::make( float3{ 2.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
+    SW_EXPECT_FALSE( geometry.addTriangleList( listVertex, float4x4{}, 0 ) );
+    SW_EXPECT_TRUE( geometry.isEmpty() );
+
+    listVertex.push_back( MeshVertex::make( float3{ 0.0f, 1.0f, 3.0f }, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
+    SW_REQUIRE_TRUE( geometry.addTriangleList( listVertex, float4x4{}, 0 ) );
+    SW_REQUIRE_TRUE( geometry.addTriangles( listVertex, arrIndex, 3, float4x4::makeTranslation( float3{ -4.0f, 0.0f, 0.0f } ), 0 ) );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, geometry.getVertices().size() );
+    SW_EXPECT_NEAR( 3.0f, geometry.getVertices()[2]._z, 0.0f );
+    SW_EXPECT_NEAR( -2.0f, geometry.getVertices()[4]._x, 0.0f );
     SW_EXPECT_EQUAL( 2u, geometry.getTriangleCount() );
 }
 

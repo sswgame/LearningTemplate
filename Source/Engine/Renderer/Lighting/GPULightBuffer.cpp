@@ -197,7 +197,7 @@ namespace sw
             static GPULight makeReflectionProbeElement( const ReflectionProbeComponent& probe, const ReflectionProbeAsset& data, LightProbeElementBuilder& inoutProbeElement )
             {
                 const float3 center     = probe.getWorldPosition();
-                const float3 halfExtent = probe.getExtent() * 0.5f;
+                const float3 halfExtent = probe.getVolume()._halfExtents;
                 const uint32 firstTexel = inoutProbeElement.appendReflectionProbe( probe.getComponentID(), probe.getProbeDataRevision(), data );
                 const float3 captured   = probe.computeLocalCapturePosition( data );
                 GPULight     element{};

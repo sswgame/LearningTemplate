@@ -9,6 +9,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 
 namespace sw
@@ -180,7 +181,7 @@ namespace sw
     }
 
     // 정점 목록은 reserve 하지 않는다. 입력마다 `reserve( size() + n )` 하면 그 크기만큼만 잡아 입력 수에 대해 제곱으로 옮겨 쓴다(push_back 은 두 배씩 자란다).
-    bool NavMeshGeometry::appendPoints( const void* pFirstPoint, uint32 pointCount, uint32 stride, const float4x4& world, const utf8* pWhat )
+    bool NavMeshGeometry::appendPoints( const void* pFirstPoint, size_t pointCount, uint32 stride, const float4x4& world, const utf8* pWhat )
     {
         if ( NavMeshGeometryInternal::canIndexVertices( _listVertex.size(), pointCount ) == false )
             return false;
@@ -188,10 +189,10 @@ namespace sw
         const float4x4 absoluteWorld = _worldOrigin.isZero() ? world : _worldOrigin.toAbsolute( world );
         const size_t   base          = _listVertex.size();
         const uint8*   pBytes        = static_cast<const uint8*>( pFirstPoint );
-        for ( uint32 pointIndex = 0; pointIndex < pointCount; ++pointIndex )
+        for ( size_t pointIndex = 0; pointIndex < pointCount; ++pointIndex )
         {
             float3 localPoint{};
-            Memory::copy( &localPoint, pBytes + static_cast<size_t>( pointIndex ) * stride, sizeof( float3 ) );
+            Memory::copy( &localPoint, pBytes + pointIndex * stride, sizeof( float3 ) );
             _listVertex.push_back( float3::transform( localPoint, absoluteWorld ) );
         }
         return commitVerticesFrom( base, pWhat );
@@ -224,15 +225,21 @@ namespace sw
         return true;
     }
 
-    bool NavMeshGeometry::addTriangleList( const void* pFirstPosition, uint32 vertexCount, uint32 stride, const float4x4& world, uint8 area )
+    bool NavMeshGeometry::addTriangles( vector_reference<const MeshVertex> listVertex, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area )
     {
-        const bool bInvalidTriangleList = pFirstPosition == nullptr || vertexCount < 3 || stride < sizeof( float3 );
-        if ( bInvalidTriangleList )
+        const void* pFirstPoint = listVertex.empty() ? nullptr : static_cast<const void*>( &listVertex[0]._arrPosition[0] );
+        return addTriangles( pFirstPoint, static_cast<uint32>( listVertex.size() ), sizeof( MeshVertex ), pIndex, indexCount, world, area );
+    }
+
+    bool NavMeshGeometry::addTriangleList( vector_reference<const MeshVertex> listVertex, const float4x4& world, uint8 area )
+    {
+        if ( listVertex.size() < 3 )
             return false;
-        const uint32 usable = vertexCount - vertexCount % 3;
-        const uint32 base32 = static_cast<uint32>( _listVertex.size() );
-        if ( appendPoints( pFirstPosition, usable, stride, world, "triangle list" ) == false )
+        const size_t usableCount = listVertex.size() - listVertex.size() % 3;
+        const uint32 base32      = static_cast<uint32>( _listVertex.size() );
+        if ( appendPoints( &listVertex[0]._arrPosition[0], usableCount, sizeof( MeshVertex ), world, "triangle list" ) == false )
             return false;
+        const uint32 usable = static_cast<uint32>( usableCount ); // appendPoints 의 번호 상한 검사가 uint32 안을 보였다
         for ( uint32 vertexIndex = 0; vertexIndex < usable; vertexIndex += 3 )
         {
             _listIndex.push_back( base32 + vertexIndex );

@@ -285,10 +285,7 @@ namespace sw
                         if ( mesh == nullptr )
                             return; // 파일을 다시 읽지 못했다(캐시가 알렸다)
                     }
-                    // 정점 구조체에서 위치만 건너 읽는다 — 메시마다 위치 사본을 만들지 않는다.
-                    const vector<MeshVertex>& listVertex = mesh->getCPUView().getVertices();
-                    const bool                bAdded     = outGeometry.addTriangles( listVertex.empty() ? nullptr : &listVertex[0]._arrPosition[0], static_cast<uint32>( listVertex.size() ), sizeof( MeshVertex ),
-                                                                  mesh->getIndices().data(), mesh->getIndexCount(), pMeshComponent->getWorldMatrix(), result._area );
+                    const bool bAdded = outGeometry.addTriangles( mesh->getCPUView().getVertices(), mesh->getIndices().data(), mesh->getIndexCount(), pMeshComponent->getWorldMatrix(), result._area );
                     if ( bAdded == false )
                         NavMeshGeometry::reportLeftOut( pObject->getName().view(), "render mesh" );
                 } );

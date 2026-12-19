@@ -2,6 +2,7 @@
 
 #include "Engine/Visual/Component/ReflectionProbeComponent.h"
 
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
@@ -11,25 +12,17 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Foundation/Reflection/ReflectionValidation.h"
-
 namespace sw
 {
     ReflectionProbeComponent::ReflectionProbeComponent()
-        : _probeData{}
+        : _volume{ VolumeShape::makeBox( float3{ 5.0f, 2.0f, 5.0f } ) }
+        , _probeData{}
     {
     }
 
     bool ReflectionProbeComponent::computeStreamingBounds( AABB& outBox ) const
     {
-        outBox = AABB::fromCenterHalfSize( getWorldPosition(), _extent * 0.5f );
-        return true;
-    }
-
-    void ReflectionProbeComponent::setExtent( const float3& extent )
-    {
-        _extent = float3::max( extent, float3{ 0.0f, 0.0f, 0.0f } );
-        onPropertyChanged( hashed_string( "_extent" ) );
+        return _volume.computeBounds( getWorldPosition(), 0.0f, outBox );
     }
 
     float3 ReflectionProbeComponent::computeLocalCapturePosition( const ReflectionProbeAsset& data ) const
@@ -48,6 +41,12 @@ namespace sw
         const ReflectionProbeAsset& data = _probeData.get();
         if ( data._listTexel.empty() )
             return nullptr;
+        // 시차 보정 · 경계 블렌드는 축 정렬 상자 식이다. 구 · 무한 모양을 상자로 읽어 주지 않고(폴백 없음) 반사를 내지 않는다.
+        if ( _volume._kind != VolumeShapeKind::Box )
+        {
+            SW_LOG_ERROR_ONCE_ID( "ReflectionProbe.ShapeNotBox", "반사 프로브의 모양은 상자(Box)여야 한다 - 이 프로브는 반사를 내지 않는다" );
+            return nullptr;
+        }
         // 프로브를 옮기고 다시 베이크하지 않았으면 옛 자리의 반사다 — 쓰지 않는다.
         if ( matchesCapturePosition( data ) == false )
             return nullptr;
@@ -56,15 +55,14 @@ namespace sw
 
     bool ReflectionProbeComponent::applyProbeData( ReflectionProbeAsset&& data, string_view path )
     {
-        const expected<void> valid    = ValidationContext::validateToExpected( data, {} );
-        const bool           bMatches = valid.has_value() && matchesCapturePosition( data );
-        if ( bMatches == false )
+        const auto fitsHere = [this]( const ReflectionProbeAsset& candidate )
+        { return matchesCapturePosition( candidate ); };
+        const expected<void> assigned = _probeData.assignIfFits( std::move( data ), fitsHere, "captured at another position" );
+        if ( assigned.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ReflectionProbe.ReflectionProbeDataDoes", "Reflection probe data for '%#' does not fit this probe (%#)", string( path ).c_str(),
-                             valid.has_value() ? string_view{ "captured at another position" } : valid.error().message() );
+            SW_LOG_ERROR_ID( "ReflectionProbe.ReflectionProbeDataDoes", "Reflection probe data for '%#' does not fit this probe (%#)", string( path ).c_str(), assigned.error() );
             return false;
         }
-        _probeData.assign( std::move( data ) );
         _probeDataPath = path;
         return true;
     }

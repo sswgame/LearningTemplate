@@ -26,53 +26,6 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( float32, gv_fixedFrameDelta, 0.0f, "프레임마다 흘릴 고정 시간(초, 0=실시간) — 결정적 실행" );
 
-    namespace
-    {
-        struct DeterministicRunSwitchSubsystemInternal
-        {
-            /** @brief `gv_environmentAnimate` 의 지금 값을 정책에 옮깁니다. */
-            static void applyEnvironmentFreeze()
-            {
-                DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
-                DeterministicRunPolicy     policy = run.getPolicy();
-                policy.setFreezeEnvironmentTime( gv_environmentAnimate == 0 );
-                run.setPolicy( policy );
-            }
-
-            /** @brief `gv_fixedFrameDelta` 의 지금 값을 정책에 옮깁니다. 나노초 범위를 넘는 값은 오류로 알리고 정책을 그대로 둡니다. */
-            static void applyFixedFrameDelta()
-            {
-                // 명령줄 · 콘솔 값이라 경계 변환을 쓴다. `fromSeconds` 는 범위를 보지 않아 1e30 초가 int64 로 넘치는 미정의 변환이 된다.
-                Duration delta;
-                if ( Duration::fromKeyUnit( static_cast<float32>( gv_fixedFrameDelta ), constant::time::kNanosecondsPerSecond, delta ) == false )
-                {
-                    SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.DeltaOutOfRange", "고정 프레임 시간 '%#' 초가 범위를 넘어 정책을 바꾸지 않았습니다", static_cast<float32>( gv_fixedFrameDelta ) );
-                    return;
-                }
-                DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
-                DeterministicRunPolicy     policy = run.getPolicy();
-                policy.setFixedFrameDelta( delta );
-                run.setPolicy( policy );
-            }
-
-            static void onEnvironmentAnimateChanged( GlobalVariableInfo* /*pVariable*/ ) { applyEnvironmentFreeze(); }
-            static void onFixedFrameDeltaChanged( GlobalVariableInfo* /*pVariable*/ ) { applyFixedFrameDelta(); }
-
-            /** @brief 변수 @p pName 의 변경에 @p delegate 를 겁니다. 등록이 없으면 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool subscribe( const utf8* pName, GlobalVariableChangedDelegate delegate, Subscription& outSubscription )
-            {
-                GlobalVariableInfo* const pVariable = engine::getSubsystem<GlobalVariableManager>().findVariable( pName );
-                if ( pVariable == nullptr )
-                {
-                    SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.VariableMissing", "결정적 실행 스위치 '%#' 의 등록이 없다", pName );
-                    return false;
-                }
-                outSubscription = pVariable->registerOnValueChanged( std::move( delegate ) );
-                return true;
-            }
-        };
-    } // namespace
-
     /** @class DeterministicRunSwitchSubsystem @brief 스위치 변수마다 변경 콜백을 걸고, 기동 때 지금 값(실행 인자)을 정책에 옮깁니다. */
     class DeterministicRunSwitchSubsystem final : public Subsystem
     {
@@ -81,14 +34,13 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override
         {
-            using Internal               = DeterministicRunSwitchSubsystemInternal;
-            const bool bEnvironmentBound = Internal::subscribe( "gv_environmentAnimate", SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &Internal::onEnvironmentAnimateChanged ), _environmentSubscription );
-            const bool bFixedDeltaBound  = Internal::subscribe( "gv_fixedFrameDelta", SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &Internal::onFixedFrameDeltaChanged ), _fixedDeltaSubscription );
+            const bool bEnvironmentBound = subscribe( "gv_environmentAnimate", SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &DeterministicRunSwitchSubsystem::onEnvironmentAnimateChanged ), _environmentSubscription );
+            const bool bFixedDeltaBound  = subscribe( "gv_fixedFrameDelta", SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &DeterministicRunSwitchSubsystem::onFixedFrameDeltaChanged ), _fixedDeltaSubscription );
             if ( bEnvironmentBound == false || bFixedDeltaBound == false )
                 return SubsystemInitResult::Failed;
-            Internal::applyEnvironmentFreeze();
+            applyEnvironmentFreeze();
             if ( gv_fixedFrameDelta > 0.0f )
-                Internal::applyFixedFrameDelta(); // 사람이 준 값만 옮긴다. 0 이면 정책(자동화가 넣었을 수 있다)을 덮지 않는다
+                applyFixedFrameDelta(); // 사람이 준 값만 옮긴다. 0 이면 정책(자동화가 넣었을 수 있다)을 덮지 않는다
             return SubsystemInitResult::Succeeded;
         }
 
@@ -96,6 +48,48 @@ namespace sw
         {
             _environmentSubscription.reset();
             _fixedDeltaSubscription.reset();
+        }
+
+    private:
+        /** @brief `gv_environmentAnimate` 의 지금 값을 정책에 옮깁니다. */
+        static void applyEnvironmentFreeze()
+        {
+            DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
+            DeterministicRunPolicy     policy = run.getPolicy();
+            policy.setFreezeEnvironmentTime( gv_environmentAnimate == 0 );
+            run.setPolicy( policy );
+        }
+
+        /** @brief `gv_fixedFrameDelta` 의 지금 값을 정책에 옮깁니다. 나노초 범위를 넘는 값은 오류로 알리고 정책을 그대로 둡니다. */
+        static void applyFixedFrameDelta()
+        {
+            // 명령줄 · 콘솔 값이라 경계 변환을 쓴다. `fromSeconds` 는 범위를 보지 않아 1e30 초가 int64 로 넘치는 미정의 변환이 된다.
+            Duration delta;
+            if ( Duration::fromKeyUnit( static_cast<float32>( gv_fixedFrameDelta ), constant::time::kNanosecondsPerSecond, delta ) == false )
+            {
+                SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.DeltaOutOfRange", "고정 프레임 시간 '%#' 초가 범위를 넘어 정책을 바꾸지 않았습니다", static_cast<float32>( gv_fixedFrameDelta ) );
+                return;
+            }
+            DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
+            DeterministicRunPolicy     policy = run.getPolicy();
+            policy.setFixedFrameDelta( delta );
+            run.setPolicy( policy );
+        }
+
+        static void onEnvironmentAnimateChanged( GlobalVariableInfo* /*pVariable*/ ) { applyEnvironmentFreeze(); }
+        static void onFixedFrameDeltaChanged( GlobalVariableInfo* /*pVariable*/ ) { applyFixedFrameDelta(); }
+
+        /** @brief 변수 @p pName 의 변경에 @p delegate 를 겁니다. 등록이 없으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool subscribe( const utf8* pName, GlobalVariableChangedDelegate delegate, Subscription& outSubscription )
+        {
+            GlobalVariableInfo* const pVariable = engine::getSubsystem<GlobalVariableManager>().findVariable( pName );
+            if ( pVariable == nullptr )
+            {
+                SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.VariableMissing", "결정적 실행 스위치 '%#' 의 등록이 없다", pName );
+                return false;
+            }
+            outSubscription = pVariable->registerOnValueChanged( std::move( delegate ) );
+            return true;
         }
 
     private:
