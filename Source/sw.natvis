@@ -125,4 +125,268 @@
     </Expand>
   </Type>
 
+  <!--
+    아래 항목은 자체 컨테이너를 멤버로 읽는다. std 구성에서 sw::map · sw::set 은 std 형식 별칭이라 표준 라이브러리의 natvis 가 보인다.
+    sw::vector · sw::array 를 멤버로 든 형식(KeyedRingBuffer · DynamicBitset · LRUCache 등)은 std 구성에서 식이 깨져 원시 멤버로 보인다.
+    원자 칸은 MSVC std::atomic 의 내부 이름 대신 주소를 값 형식으로 읽는다(RingBuffer 가 같은 배치를 static_assert 하고 reinterpret_cast 로 연다).
+  -->
+
+  <!-- sw::map<K, V, Compare, Alloc> — 정렬 벡터(_storage._data)를 키 순서로 [키] = 값 으로 보인다 -->
+  <Type Name="sw::map&lt;*,*,*,*&gt;">
+    <DisplayString>{{ size={_storage._data._size} }}</DisplayString>
+    <Expand>
+      <Item Name="[size]" ExcludeView="simple">_storage._data._size</Item>
+      <CustomListItems MaxItemsPerView="5000">
+        <Variable Name="i" InitialValue="0"/>
+        <Size>_storage._data._size</Size>
+        <Loop>
+          <Break Condition="i == _storage._data._size"/>
+          <Item Name="[{_storage._data._pData[i].first}]">_storage._data._pData[i].second</Item>
+          <Exec>i++</Exec>
+        </Loop>
+      </CustomListItems>
+    </Expand>
+  </Type>
+
+  <!-- sw::set<K, Compare, Alloc> — 정렬 벡터(_storage._data)의 키를 순서대로 보인다 -->
+  <Type Name="sw::set&lt;*,*,*&gt;">
+    <DisplayString>{{ size={_storage._data._size} }}</DisplayString>
+    <Expand>
+      <Item Name="[size]" ExcludeView="simple">_storage._data._size</Item>
+      <ArrayItems>
+        <Size>_storage._data._size</Size>
+        <ValuePointer>_storage._data._pData</ValuePointer>
+      </ArrayItems>
+    </Expand>
+  </Type>
+
+  <!-- sw::span<T>(vector_reference<T>) -->
+  <Type Name="sw::span&lt;*&gt;">
+    <DisplayString>{{ size={_size} }}</DisplayString>
+    <Expand>
+      <Item Name="[size]" ExcludeView="simple">_size</Item>
+      <ArrayItems>
+        <Size>_size</Size>
+        <ValuePointer>_pData</ValuePointer>
+      </ArrayItems>
+    </Expand>
+  </Type>
+
+  <!-- sw::pair<T1, T2> -->
+  <Type Name="sw::pair&lt;*,*&gt;">
+    <DisplayString>({first}, {second})</DisplayString>
+    <Expand>
+      <Item Name="first">first</Item>
+      <Item Name="second">second</Item>
+    </Expand>
+  </Type>
+
+  <!--
+    sw::RingBuffer<T, Capacity, Threading, Overflow> — 스레드 모델마다 부분 특수화의 멤버가 달라 Priority 차례로 맞는 배치를 고른다.
+    열거형 템플릿 인자의 표기는 디버거마다 달라 이름으로 가르지 않는다.
+  -->
+  <!-- SingleThread: 오래된 것부터 [0] -->
+  <Type Name="sw::RingBuffer&lt;*,*,*,*&gt;" Priority="High">
+    <DisplayString>{{ size={_count} }}</DisplayString>
+    <Expand>
+      <Item Name="[size]" ExcludeView="simple">_count</Item>
+      <Item Name="[capacity]" ExcludeView="simple">$T2</Item>
+      <IndexListItems>
+        <Size>_count</Size>
+        <ValueNode>_arrItem._elems[(_head + $i) &amp; ($T2 - 1)]</ValueNode>
+      </IndexListItems>
+    </Expand>
+  </Type>
+  <!-- SingleProducerSingleConsumer: 읽기 위치부터 쓰기 위치까지. 값 배열은 unique_ptr<T[]> 의 첫 칸(포인터)을 읽는다 -->
+  <Type Name="sw::RingBuffer&lt;*,*,*,*&gt;" Priority="Medium">
+    <Intrinsic Name="readIndex" Expression="*(unsigned int*)&amp;_readIndex"/>
+    <Intrinsic Name="writeIndex" Expression="*(unsigned int*)&amp;_writeIndex"/>
+    <DisplayString>{{ size={writeIndex() - readIndex()} }}</DisplayString>
+    <Expand>
+      <Item Name="[size]" ExcludeView="simple">writeIndex() - readIndex()</Item>
+      <Item Name="[capacity]" ExcludeView="simple">_capacity</Item>
+      <Item Name="[read index]" ExcludeView="simple">readIndex()</Item>
+      <Item Name="[write index]" ExcludeView="simple">writeIndex()</Item>
+      <IndexListItems>
+        <Size>writeIndex() - readIndex()</Size>
+        <ValueNode>(*($T1**)&amp;_arrValue)[(readIndex() + $i) &amp; _mask]</ValueNode>
+      </IndexListItems>
+    </Expand>
+  </Type>
+  <!-- Seqlock: 남은 칸 가운데 순번이 맞는 값만 오래된 것부터(forEach 와 같은 규칙) -->
+  <Type Name="sw::RingBuffer&lt;*,*,*,*&gt;" Priority="Low">
+    <Intrinsic Name="written" Expression="*(unsigned __int64*)&amp;_writeCount"/>
+    <DisplayString>{{ written={written()} }}</DisplayString>
+    <Expand>
+      <Item Name="[capacity]" ExcludeView="simple">$T2</Item>
+      <Item Name="[written]" ExcludeView="simple">written()</Item>
+      <CustomListItems MaxItemsPerView="5000">
+        <Variable Name="r" InitialValue="written() &gt; $T2 ? written() - $T2 : 0"/>
+        <Loop>
+          <Break Condition="r &gt;= written()"/>
+          <If Condition="*(unsigned __int64*)&amp;_arrCell[r &amp; ($T2 - 1)]._sequence == r + 1">
+            <Item Name="[{r}]">*($T1*)&amp;_arrCell[r &amp; ($T2 - 1)]._arrWord</Item>
+          </If>
+          <Exec>r++</Exec>
+        </Loop>
+      </CustomListItems>
+    </Expand>
+  </Type>
+
+  <!-- sw::KeyedRingBuffer<T, KeyPolicy, Capacity> — 찬 칸만 [키] = 값 으로 칸 순서대로 보인다(빈 칸 키는 kEmpty) -->
+  <Type Name="sw::KeyedRingBuffer&lt;*,*,*&gt;">
+    <DisplayString>{{ size={_count} }}</DisplayString>
+    <Expand>
+      <Item Name="[size]" ExcludeView="simple">_count</Item>
+      <Item Name="[capacity]" ExcludeView="simple">_listKey._size</Item>
+      <Item Name="[newest]" Condition="_bHasNewest != 0" ExcludeView="simple">_newest</Item>
+      <CustomListItems MaxItemsPerView="5000">
+        <Variable Name="i" InitialValue="0"/>
+        <Loop>
+          <Break Condition="i == _listKey._size"/>
+          <If Condition="_listKey._pData[i] != 0xFFFFFFFF">
+            <Item Name="[{_listKey._pData[i]}]">_listEntry._pData[i]</Item>
+          </If>
+          <Exec>i++</Exec>
+        </Loop>
+      </CustomListItems>
+    </Expand>
+  </Type>
+
+  <!-- sw::PagedArray<T, PagedArrayIndexed<ElementPerChunk, MaxChunk>> — 만든 청크의 원소를 번호로 보인다. 청크 포인터는 원자 칸의 주소로 읽는다 -->
+  <Type Name="sw::PagedArray&lt;*,sw::PagedArrayIndexed&lt;*,*&gt; &gt;">
+    <DisplayString>{{ capacity={$T2 * $T3} }}</DisplayString>
+    <Expand>
+      <Item Name="[capacity]" ExcludeView="simple">$T2 * $T3</Item>
+      <CustomListItems MaxItemsPerView="5000">
+        <Variable Name="c" InitialValue="0"/>
+        <Variable Name="j" InitialValue="0"/>
+        <Variable Name="pChunk" InitialValue="($T1*)0"/>
+        <Loop>
+          <Break Condition="c == $T3"/>
+          <Exec>pChunk = *($T1**)&amp;_arrChunk[c]</Exec>
+          <If Condition="pChunk != 0">
+            <Exec>j = 0</Exec>
+            <Loop>
+              <Break Condition="j == $T2"/>
+              <Item Name="[{c * $T2 + j}]">pChunk[j]</Item>
+              <Exec>j++</Exec>
+            </Loop>
+          </If>
+          <Exec>c++</Exec>
+        </Loop>
+      </CustomListItems>
+    </Expand>
+  </Type>
+
+  <!-- sw::PagedArray<T, PagedArraySequence> — 청크 크기 16384 는 PagedArraySequence::kTargetBytesPerChunk 와 같아야 한다 -->
+  <Type Name="sw::PagedArray&lt;*,sw::PagedArraySequence&gt;">
+    <Intrinsic Name="perChunk" Expression="sizeof($T1) &gt;= 16384 ? 1 : 16384 / sizeof($T1)"/>
+    <DisplayString>{{ size={_size} }}</DisplayString>
+    <Expand>
+      <Item Name="[size]" ExcludeView="simple">_size</Item>
+      <Item Name="[chunk count]" ExcludeView="simple">_listChunk._size</Item>
+      <IndexListItems>
+        <Size>_size</Size>
+        <ValueNode>_listChunk._pData[$i / perChunk()][$i % perChunk()]</ValueNode>
+      </IndexListItems>
+    </Expand>
+  </Type>
+
+  <!-- sw::EnumArray<E, T> — 열거자 이름을 칸 이름으로 보인다 -->
+  <Type Name="sw::EnumArray&lt;*,*&gt;">
+    <DisplayString>{{ size={sizeof(_arrValue) / sizeof(_arrValue[0])} }}</DisplayString>
+    <Expand>
+      <Item Name="[size]" ExcludeView="simple">sizeof(_arrValue) / sizeof(_arrValue[0])</Item>
+      <CustomListItems MaxItemsPerView="5000">
+        <Variable Name="i" InitialValue="0"/>
+        <Loop>
+          <Break Condition="i == sizeof(_arrValue) / sizeof(_arrValue[0])"/>
+          <Item Name="[{($T1)i}]">_arrValue[i]</Item>
+          <Exec>i++</Exec>
+        </Loop>
+      </CustomListItems>
+    </Expand>
+  </Type>
+
+  <!-- sw::DynamicBitset — 비트 i 는 블록 i >> 6 의 (i & 63) 번 비트다(getBlockIndex · bitMask) -->
+  <Type Name="sw::DynamicBitset">
+    <DisplayString>{{ size={_bitCount} }}</DisplayString>
+    <Expand>
+      <Item Name="[size]" ExcludeView="simple">_bitCount</Item>
+      <IndexListItems>
+        <Size>_bitCount</Size>
+        <ValueNode>(bool)((_listBlock._pData[$i &gt;&gt; 6] &gt;&gt; ($i &amp; 63)) &amp; 1)</ValueNode>
+      </IndexListItems>
+    </Expand>
+  </Type>
+
+  <!-- sw::LRUCache<K, V, Hash> — 가장 오래 안 쓴 엔트리(_oldest)부터 _newer 를 따라 [키] = 값 으로 보인다 -->
+  <Type Name="sw::LRUCache&lt;*,*,*&gt;">
+    <DisplayString>{{ size={_listDenseData._size} }}</DisplayString>
+    <Expand>
+      <Item Name="[size]" ExcludeView="simple">_listDenseData._size</Item>
+      <CustomListItems MaxItemsPerView="5000">
+        <Variable Name="i" InitialValue="_oldest"/>
+        <Variable Name="n" InitialValue="0"/>
+        <Loop>
+          <!-- 고리가 깨졌어도 크기만큼에서 멈춘다 -->
+          <Break Condition="i == 0xFFFFFFFF || n == _listDenseData._size"/>
+          <Item Name="[{_listDenseData._pData[i]._key}]">_listDenseData._pData[i]._value</Item>
+          <Exec>i = _listDenseData._pData[i]._newer</Exec>
+          <Exec>n++</Exec>
+        </Loop>
+      </CustomListItems>
+    </Expand>
+  </Type>
+
+  <!-- sw::SlotHandle — operator<< 와 같은 index:generation. 세대 0 은 무효 -->
+  <Type Name="sw::SlotHandle">
+    <DisplayString Condition="_generation == 0">invalid</DisplayString>
+    <DisplayString>{_index}:{_generation}</DisplayString>
+    <Expand>
+      <Item Name="index">_index</Item>
+      <Item Name="generation">_generation</Item>
+    </Expand>
+  </Type>
+
+  <!--
+    sw::SlotHandleTable<T, Sync, ReuseClock, Handle> — 칸 상태는 점유 비트(0x80000000) | 세대다.
+    키로 고르는 표(SlotKeyedBy)는 핸들 자리로 가른다. Internal · External 은 멤버가 달라 Priority 차례로 고른다.
+  -->
+  <Type Name="sw::SlotHandleTable&lt;*,*,*,sw::SlotKeyedBy&lt;*&gt; &gt;">
+    <DisplayString>{{ overflow={*(unsigned int*)&amp;_overflowCount} }}</DisplayString>
+    <Expand>
+      <Item Name="[slots]">_listSlot</Item>
+      <Item Name="[overflow]">_mapOverflow</Item>
+    </Expand>
+  </Type>
+  <!-- Internal: 칸은 PagedArray 라 칸 배열을 그대로 보인다. 슬롯 수에는 빈 칸 · 세워 둔 칸도 든다 -->
+  <Type Name="sw::SlotHandleTable&lt;*,*,*,*&gt;" Priority="High">
+    <DisplayString>{{ slots={_slotCount} }}</DisplayString>
+    <Expand>
+      <Item Name="[slot count]" ExcludeView="simple">_slotCount</Item>
+      <Item Name="[retired]" ExcludeView="simple">_retiredCount</Item>
+      <Item Name="[slots]">_listSlot</Item>
+    </Expand>
+  </Type>
+  <!-- External: 점유한 칸만 [index:generation] = 값 으로 보인다 -->
+  <Type Name="sw::SlotHandleTable&lt;*,*,*,*&gt;" Priority="Medium">
+    <DisplayString>{{ slots={_listSlot._size} }}</DisplayString>
+    <Expand>
+      <Item Name="[slot count]" ExcludeView="simple">_listSlot._size</Item>
+      <Item Name="[retired]" ExcludeView="simple">_retiredCount</Item>
+      <CustomListItems MaxItemsPerView="5000">
+        <Variable Name="i" InitialValue="0"/>
+        <Loop>
+          <Break Condition="i == _listSlot._size"/>
+          <If Condition="(_listSlot._pData[i]._state &amp; 0x80000000) != 0">
+            <Item Name="[{i}:{_listSlot._pData[i]._state &amp; 0x7FFFFFFF}]">_listSlot._pData[i]._value</Item>
+          </If>
+          <Exec>i++</Exec>
+        </Loop>
+      </CustomListItems>
+    </Expand>
+  </Type>
+
 </AutoVisualizer>

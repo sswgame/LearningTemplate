@@ -70,6 +70,9 @@ class VerifyRecordTest(unittest.TestCase):
         assert len(find_unverified_pushes([f"(delete) {'0' * 40} refs/heads/main {good}"], good, protected)) == 1, "보호 ref 지우기는 막는다"
         assert find_unverified_pushes([f"refs/heads/w {bad} refs/heads/w {good}"], good, protected) == [], "보호하지 않는 ref 는 보지 않는다"
         assert len(find_unverified_pushes([f"refs/heads/w {bad} refs/heads/main {good}"], "", protected)) == 1, "기록이 없으면 막는다"
+        line = f"refs/heads/w {bad} refs/heads/main {good}"
+        assert find_unverified_pushes([line], good, protected, lambda sha: sha == bad) == [], "검증한 커밋의 후손 중 입력이 아닌 파일만 바뀐 것은 덮는다"
+        assert len(find_unverified_pushes([line], good, protected, lambda sha: False)) == 1, "덮지 못하면 막는다"
 
     def test_failure_row_keeps_every_cell_on_one_line_and_broken_seen_count_stops(self) -> None:
         row = VerifyFailure("changed", "a\nb", "Crash", "r", "dx12", "x\n.log", "", "10:00:00", "App.exe\n-x").format_row()

@@ -5,6 +5,12 @@
   "permissions": {
     "allow": [
       "mcp__codegraph__codegraph_explore",
+      "mcp__claude-vscode__getDiagnostics",
+      "mcp__mcp-windbg__list_dumps",
+      "mcp__mcp-windbg__open_cdb_dump",
+      "mcp__mcp-windbg__run_cdb_command",
+      "mcp__mcp-windbg__read_debugger_log",
+      "mcp__mcp-windbg__close_cdb_session",
       "Bash(py -3 -m Scripts lint)",
       "PowerShell(Get-CimInstance Win32_Process *)",
       "Bash(tasklist *)",
