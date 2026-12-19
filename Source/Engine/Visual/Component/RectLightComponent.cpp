@@ -17,8 +17,6 @@ namespace sw
             /// @brief 기본 면광원 값입니다. 사무실 형광판처럼 조금 따뜻한 흰색이고, 크기는 1 m 정사각형이다.
             static constexpr SRGBColor kDefaultColor{ 1.0f, 0.95f, 0.85f };
             static constexpr float32   kDefaultIntensity{ 8.0f };
-            /// @brief 반경의 하한(m)입니다. 0 은 셰이더의 창 함수가 0 으로 나누는 자리라 점광과 같은 값으로 막는다.
-            static constexpr float32 kMinRadius{ 0.01f };
             /// @brief LTC 표가 붙지 않은 원소의 표 자리입니다(셰이더가 그 빛을 0 으로 본다).
             static constexpr float32 kNoTable{ -1.0f };
         };
@@ -45,7 +43,7 @@ namespace sw
 
     void RectLightComponent::setRadius( float32 radius )
     {
-        _radius = MathUtil::max( radius, RectLightComponentInternal::kMinRadius );
+        _radius = MathUtil::max( radius, kMinRadius );
         onPropertyChanged( hashed_string( "_radius" ) );
     }
 

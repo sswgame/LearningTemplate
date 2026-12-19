@@ -40,6 +40,8 @@ namespace sw
     protected:
         /** @brief `LightComponent` 의 생성자 인자와 그림자 켜기 · 그림자 모양 기본값을 받습니다. */
         ShadowCastingLightComponent( uint32 lightType, const SRGBColor& defaultColor, float32 defaultIntensity, bool bDefaultCastShadow, const LightShadowSettings& defaultShadowSettings );
+        /** @brief 그림자 모양 값입니다(파생이 읽는 길 — 늘 있어 `findShadowSettings` 의 nullptr 갈래가 없다). */
+        const LightShadowSettings& getShadowSettings() const { return _shadowSettings; }
 
     private:
         PROPERTY( Category = "Shadow", DisplayName = "Shadow Shape", Tooltip = "Light source size for soft shadows and contact shadow length" )

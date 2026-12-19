@@ -413,7 +413,7 @@ namespace sw
         projection._texelWorldSize                = _shadowExtent * 2.0f / static_cast<float32>( projection._resolution );
         projection._depthRange                    = _shadowExtent * 2.0f; // computeShadowViewProj 의 [거리 - 반경, 거리 + 반경]
         projection._cascadeCount                  = 1;
-        projection._sourceAngle                   = MathUtil::toRadian( findShadowSettings()->_sourceSize );
+        projection._sourceAngle                   = MathUtil::toRadian( getShadowSettings()._sourceSize );
         projection._arrCascade[0]._texelWorldSize = projection._texelWorldSize;
         return projection;
     }
@@ -487,7 +487,7 @@ namespace sw
         projection._texelWorldSize = side / static_cast<float32>( resolution );
         projection._depthRange     = farPlane - nearPlane;
         projection._cascadeCount   = fittedCount;
-        projection._sourceAngle    = MathUtil::toRadian( findShadowSettings()->_sourceSize );
+        projection._sourceAngle    = MathUtil::toRadian( getShadowSettings()._sourceSize );
         // 그림자 거리 끝 — 마지막으로 맞춘 캐스케이드의 깊이 끝이다(띠를 벗어나 일찍 멈췄으면 거기가 끝이다). 직교 카메라는 끝이 없어 옅어지지 않는다.
         projection._fadeStartDepth = DirectionalShadowProjection::computeFadeStartDepth( nearDepth, projection._arrCascade[fittedCount - 1]._splitDepth, _shadowFadeFraction );
 
