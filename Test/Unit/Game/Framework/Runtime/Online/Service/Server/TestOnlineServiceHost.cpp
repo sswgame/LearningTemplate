@@ -50,12 +50,12 @@ namespace
     using Internal = OnlineServiceHostTestInternal;
 
     // 가짜 키트의 프로토콜 항목이다. 항목은 만들면 레지스트리에 오르므로 이름 공간 범위에 둔다.
-    const OnlineProtocolEntry kProtocolA{ "OnlineServiceHostTest.A", test::TestEmptyMethodTable<Internal::kRangeA>{}, OnlineMessageTypes<>{} };
-    const OnlineProtocolEntry kProtocolB{ "OnlineServiceHostTest.B", test::TestEmptyMethodTable<Internal::kRangeB>{}, OnlineMessageTypes<>{} };
+    const OnlineProtocolEntry kProtocolA{ "OnlineServiceHostTest.A", test::TestEmptyProtocolTable<Internal::kRangeA>{} };
+    const OnlineProtocolEntry kProtocolB{ "OnlineServiceHostTest.B", test::TestEmptyProtocolTable<Internal::kRangeB>{} };
     // 영역 등록 거절용 항목이다(같은 영역 · 영역 기준이 아님 · 호스트 영역).
-    const OnlineProtocolEntry kSameRangeProtocol{ "OnlineServiceHostTest.SameRange", test::TestEmptyMethodTable<Internal::kRangeA>{}, OnlineMessageTypes<>{} };
-    const OnlineProtocolEntry kNotABaseProtocol{ "OnlineServiceHostTest.NotABase", test::TestEmptyMethodTable<Internal::kRangeA + 0x10>{}, OnlineMessageTypes<>{} };
-    const OnlineProtocolEntry kHostRangeProtocol{ "OnlineServiceHostTest.HostRange", test::TestEmptyMethodTable<OnlineMethodRange::kHost>{}, OnlineMessageTypes<>{} };
+    const OnlineProtocolEntry kSameRangeProtocol{ "OnlineServiceHostTest.SameRange", test::TestEmptyProtocolTable<Internal::kRangeA>{} };
+    const OnlineProtocolEntry kNotABaseProtocol{ "OnlineServiceHostTest.NotABase", test::TestEmptyProtocolTable<Internal::kRangeA + 0x10>{} };
+    const OnlineProtocolEntry kHostRangeProtocol{ "OnlineServiceHostTest.HostRange", test::TestEmptyProtocolTable<OnlineMethodRange::kHost>{} };
 
     /** @brief 가짜 서비스 — 받은 것을 모두 적는다. */
     class FakeOnlineService final : public IOnlineServerService
@@ -679,8 +679,7 @@ SW_TEST_CASE( OnlineServiceHostTest, SameSchemaHashConnects )
 SW_TEST_CASE( OnlineServiceHostTest, SchemaHashMismatchStopsTheClientWithoutReconnecting )
 {
     HostFixture               rig;
-    const OnlineProtocolEntry clientOnlyProtocol{ "OnlineServiceHostTest.ClientOnly", test::TestEmptyMethodTable<Internal::kRangeB + OnlineMethodRange::kSize>{},
-                                                  OnlineMessageTypes<>{} };
+    const OnlineProtocolEntry clientOnlyProtocol{ "OnlineServiceHostTest.ClientOnly", test::TestEmptyProtocolTable<Internal::kRangeB + OnlineMethodRange::kSize>{} };
     ClientSide                client( rig._network, rig.getPort() ); // 이 클라이언트의 해시에는 위 항목이 섞인다
     rig._listClient.push_back( &client );
     SW_EXPECT_LOG( "OnlineClient.SchemaMismatch" ); // 클라이언트가 업데이트가 필요하다고 알린다

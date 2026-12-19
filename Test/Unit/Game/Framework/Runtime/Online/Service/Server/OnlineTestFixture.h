@@ -43,11 +43,15 @@ namespace sw::test
         Count,
     };
 
-    /** @brief @p RangeBase 영역의 빈 메서드 표입니다. 영역만 다른 항목 여럿을 만드는 호스트 · 레지스트리 테스트가 씁니다. */
+    /** @brief @p RangeBase 영역의 빈 메서드 표입니다. */
     template <uint16 RangeBase>
     struct TestEmptyMethodTable : OnlineMethodTable<TestNoMethodName, RangeBase, OnlineNoPushName>
     {
     };
+
+    /** @brief @p RangeBase 영역의 빈 프로토콜 표입니다. 영역만 다른 등록 항목 여럿을 만드는 호스트 · 레지스트리 테스트가 씁니다. */
+    template <uint16 RangeBase>
+    using TestEmptyProtocolTable = OnlineProtocolTable<TestEmptyMethodTable<RangeBase>, OnlineMethodList<>, OnlinePushList<>>;
 
     /**
      * @brief 테스트 로그인 서비스의 프로토콜 항목입니다(서버와 클라이언트가 같은 해시를 얻는다).

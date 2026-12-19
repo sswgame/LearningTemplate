@@ -27,8 +27,8 @@ namespace
     };
 
     // 키트 항목이다. 항목은 만들면 레지스트리에 오르므로 이름 공간 범위에 둔다.
-    const OnlineProtocolEntry kKillerProtocol{ "OnlineServiceClientTest.Killer", test::TestEmptyMethodTable<OnlineMethodRange::kGame + OnlineMethodRange::kSize>{}, OnlineMessageTypes<>{} };
-    const OnlineProtocolEntry kVictimProtocol{ "OnlineServiceClientTest.Victim", test::TestEmptyMethodTable<OnlineMethodRange::kGame + 2 * OnlineMethodRange::kSize>{}, OnlineMessageTypes<>{} };
+    const OnlineProtocolEntry kKillerProtocol{ "OnlineServiceClientTest.Killer", test::TestEmptyProtocolTable<OnlineMethodRange::kGame + OnlineMethodRange::kSize>{} };
+    const OnlineProtocolEntry kVictimProtocol{ "OnlineServiceClientTest.Victim", test::TestEmptyProtocolTable<OnlineMethodRange::kGame + 2 * OnlineMethodRange::kSize>{} };
 
     /** @brief 수명 순서만 보는 빈 키트(테스트 로그인과 같은 영역). */
     class LifetimeClientService final : public OnlineClientService
