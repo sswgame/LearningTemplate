@@ -19,7 +19,7 @@
 #include "Foundation/Network/Transport/IStreamTransport.h"
 
 /*
- * NetCompressionDesc: 네트워크 압축 봉투 `[u8 코덱 id][varuint 원래 크기][압축 바이트]` — 스트림 프레임(과 측정이 이기면 UDP 패킷)이 같이 씁니다.
+ * NetCompressionDesc: 네트워크 압축 봉투 `[u8 코덱 id][varuint 원래 크기][압축 바이트]` — 스트림 프레임 본문이 씁니다(구현은 `StreamMessageEndpoint.cpp`).
  * @details 코덱은 Foundation `CompressionCodecRegistrySubsystem` 의 id 로만 고른다(LZ4 · zstd 는 Engine 이 등록한다 — Core 네트워크는 라이브러리를 모른다).
  *          줄지 않으면 봉투를 쓰지 않는다(부르는 쪽이 원문을 보낸다). 받는 쪽은 원래 크기가 상한을 넘으면 풀기 전에 거절한다(압축 폭탄).
  *          순서는 압축 → 암호화(암호문은 줄지 않는다).
