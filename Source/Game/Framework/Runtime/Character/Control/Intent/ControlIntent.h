@@ -125,9 +125,14 @@ namespace sw
         bool wasTriggered( optional<int32> buttonIndex ) const;
         /** @brief 버튼 @p buttonIndex 의 누름을 씁니다. 비었거나 범위 밖이면 할 일이 없습니다. */
         void setButton( optional<int32> buttonIndex, bool bDown );
-        /** @brief 버튼 @p buttonIndex 의 발동 사건을 더합니다(누른 순간의 시선과 보던 시각). 비었거나 범위 밖이면 할 일이 없습니다. */
-        void addTrigger( optional<int32> buttonIndex, float32 yaw, float32 pitch, ControlViewTick viewTick );
-        /** @brief @p other 의 발동 사건을 뒤에 붙입니다(여러 틱을 한 프레임에 모을 때). 사건의 시선 · 시각은 그대로입니다. */
+        /**
+         * @brief 버튼 @p buttonIndex 의 발동 사건을 더합니다(누른 순간의 시선과 보던 시각). 더했으면 true 입니다.
+         * @details 비었거나 범위 밖이거나 이미 `kMaxTriggers` 개면 더하지 않는다. 상한을 넘긴 의도는 `write` 가 실패해 기록 · 선에서 그 틱이 통째로 빠지므로 상한은 여기 한 곳에서 지킨다.
+         */
+        bool addTrigger( optional<int32> buttonIndex, float32 yaw, float32 pitch, ControlViewTick viewTick );
+        /** @brief @p other 의 발동을 모두 붙여도 `kMaxTriggers` 안이면 true 입니다. 여러 틱을 모으는 쪽이 넘는 틱을 다음 프레임에 넘길 때 봅니다. */
+        bool canAppendTriggers( const ControlIntent& other ) const;
+        /** @brief @p other 의 발동 사건을 뒤에 붙입니다(여러 틱을 한 프레임에 모을 때). 사건의 시선 · 시각은 그대로이고 상한을 넘는 사건은 붙이지 않습니다. */
         void appendTriggers( const ControlIntent& other );
         /** @brief 의도와 사건의 보던 시각을 모두 @p viewTick 으로 바꿉니다 — 기록을 다시 낼 때 기록 때의 시각은 이 월드의 것이 아니다. */
         void setViewTick( ControlViewTick viewTick );

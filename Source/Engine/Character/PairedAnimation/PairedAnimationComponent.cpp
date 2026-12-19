@@ -206,7 +206,7 @@ namespace sw
         if ( def == nullptr )
         {
             // 읽기 오류는 로더가 줄마다 남겼다. 지난 에셋으로 이어 가지 않는다.
-            SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationCouldNot", "'%#': paired animation '%#' could not be loaded", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)", _pairedAnimationPath.c_str() );
+            SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationCouldNot", "'%#': paired animation '%#' could not be loaded", getOwnerName().c_str(), _pairedAnimationPath.c_str() );
             _def.reset();
             return;
         }

@@ -113,9 +113,6 @@
 		<entry key="EdPlugin.BTreeWriteFailed" text="파일을 쓰지 못했습니다" sourceHash="95f7ac7b7dfcb564" />
 		<entry key="EdPlugin.ClearTarget" text="대상 지우기" sourceHash="d18a85c948654d57" />
 		<entry key="EdPlugin.ClickANodeToEditIt" text="노드를 누르면 편집합니다" sourceHash="3300dd9449098b38" />
-		<entry key="EdPlugin.CouldNotReadTheCircuitProperties"
-		       text="회로 속성을 읽지 못했습니다"
-		       sourceHash="1c1a7612abb5be0a" />
 		<entry key="EdPlugin.CouldNotWriteTheCircuitProperties"
 		       text="회로 속성을 쓰지 못했습니다"
 		       sourceHash="a91c7f3096de09a1" />

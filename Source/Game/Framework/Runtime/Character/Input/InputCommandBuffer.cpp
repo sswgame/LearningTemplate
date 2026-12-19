@@ -93,6 +93,14 @@ namespace sw
         return true;
     }
 
+    uint16 InputCommandParser::findButtonBit( string_view name ) const
+    {
+        // 이름은 setButtonNames 가 겹치지 않게 지킨다.
+        const optional<size_t> index = VectorUtil::findIndexIf( _listButtonName, [name]( const string& buttonName )
+        { return string_view( buttonName ) == name; } );
+        return index.has_value() ? static_cast<uint16>( 1u << *index ) : uint16{ 0 };
+    }
+
     bool InputCommandParser::parseStep( string_view token, vector<InputCommandStep>& outListStep ) const
     {
         // 줄임 낱말 — 여러 단계로 펼치고, 붙은 버튼은 마지막 단계에.
@@ -125,15 +133,8 @@ namespace sw
             if ( direction == 0 )
             {
                 // 방향이 아니면 버튼일 수 있다("1+2").
-                bKnown = false;
-                for ( size_t index = 0; index < _listButtonName.size(); ++index )
-                {
-                    if ( string_view( _listButtonName[index] ) == head )
-                    {
-                        step._buttons = static_cast<uint16>( step._buttons | ( 1u << index ) );
-                        bKnown        = true;
-                    }
-                }
+                step._buttons = findButtonBit( head );
+                bKnown        = step._buttons != 0;
             }
             else
             {
@@ -146,16 +147,9 @@ namespace sw
         bool bAllButtons = true;
         StringUtil::forEachToken( rest, "+", [&]( string_view name )
         {
-            bool bFound = false;
-            for ( size_t index = 0; index < _listButtonName.size(); ++index )
-            {
-                if ( string_view( _listButtonName[index] ) == name )
-                {
-                    step._buttons = static_cast<uint16>( step._buttons | ( 1u << index ) );
-                    bFound        = true;
-                }
-            }
-            bAllButtons = bAllButtons && bFound;
+            const uint16 bit = findButtonBit( name );
+            step._buttons    = static_cast<uint16>( step._buttons | bit );
+            bAllButtons      = bAllButtons && bit != 0;
         } );
         if ( bAllButtons == false )
             return false;

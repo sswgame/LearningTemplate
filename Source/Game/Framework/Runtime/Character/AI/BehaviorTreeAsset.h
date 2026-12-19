@@ -24,7 +24,7 @@ namespace sw
 
     /**
      * @struct BehaviorTreeNames
-     * @brief 노드 종류 · 블랙보드 비교 · 중단 규칙의 이름 읽기와 종류 분류입니다. 이름은 열거형의 리플렉션(`ENUM()`)이 정본이고, 이름 쓰기는 getEnumName 이다.
+     * @brief 노드 종류 · 블랙보드 비교 · 중단 규칙의 이름 읽기입니다(종류 분류는 `BehaviorTree::getShape`). 이름은 열거형의 리플렉션(`ENUM()`)이 정본이고, 이름 쓰기는 getEnumName 이다.
      */
     struct SW_GAME_API BehaviorTreeNames
     {
@@ -33,10 +33,6 @@ namespace sw
         [[nodiscard]] static bool parse( string_view text, BehaviorAbortMode& outValue );
         /** @brief 모든 이름을 ", " 로 이은 글입니다(모르는 이름 오류에 보인다). */
         static string joinNodeTypeNames();
-        /** @brief 자식을 가질 수 없는 종류(작업 · 조건 · 대기 · 이동 · 하위 트리)입니다. */
-        static bool isLeaf( BehaviorNodeKind type );
-        /** @brief 자식이 정확히 하나인 종류(반전 · 성공 강제 · 반복 · 쿨다운 · 시간 제한 · 블랙보드 조건)입니다. */
-        static bool isDecorator( BehaviorNodeKind type );
         /** @brief 중첩 깊이 상한입니다. 손으로 쓴 트리가 이보다 깊을 일이 없다 - 깨진 파일이 스택을 먹지 않게 한다(편집기도 이 깊이까지만 더한다). */
         static constexpr ReadLimits kDepthLimits = ReadLimits::depthOnly( 32 );
     };

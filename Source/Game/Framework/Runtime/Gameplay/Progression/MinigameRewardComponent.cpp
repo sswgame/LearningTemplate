@@ -159,7 +159,7 @@ namespace sw
             if ( bInTable )
                 continue;
             SW_LOG_ERROR_ID( "MinigameReward.UnknownValue", "Minigame '%#' result value '%#' has no row in the reward tables of '%#' - add a row for it", result._minigame.c_str(),
-                             value._name.c_str(), getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)" );
+                             value._name.c_str(), getOwnerName().c_str() );
             bAllApplied = false;
         }
         return bAllApplied;

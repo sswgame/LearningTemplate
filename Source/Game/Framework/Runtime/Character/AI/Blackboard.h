@@ -45,6 +45,8 @@ namespace sw
         bool isSet() const;
         /** @brief 디버거가 보이는 글입니다(종류에 맞는 값 — `1.5` · `true` · `(1, 2, 3)` · `#id`). */
         string formatText() const;
+        /** @brief 수로 읽고 쓰는 종류(실수 · 정수 · 참거짓)이면 true 입니다(`Blackboard::setNumberByName` · 트리의 수 키 검사). */
+        static bool isNumberKind( BlackboardValueKind kind ) { return kind == BlackboardValueKind::Float || kind == BlackboardValueKind::Int || kind == BlackboardValueKind::Bool; }
     };
 
     /** @brief 데이터(장면 · 프리팹의 조종자 칸)가 선언하는 키 하나입니다. 언리얼 `UBlackboardData` 의 키 항목(`FBlackboardEntry`) 자리다. */

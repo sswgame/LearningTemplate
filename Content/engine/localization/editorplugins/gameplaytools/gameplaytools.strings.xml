@@ -340,11 +340,6 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPlugin.CouldNotReadTheCircuitProperties" source="Could not read the circuit properties">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdPlugin.CouldNotWriteTheCircuitProperties" source="Could not write the circuit properties">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>

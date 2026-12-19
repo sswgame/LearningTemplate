@@ -191,6 +191,33 @@ SW_TEST_CASE( ScheduleSimulationTest, SameInputsGiveTheSameState )
 }
 
 /**
+ * @brief [ScheduleSimulationTest] 블록의 확률 조건은 시드를 따른다 — 시드가 다른 두 판은 40 일 가운데 그 블록이 열리는 날이 다르다
+ * @details 블록 열쇠에 시드를 섞지 않으면 어느 세이브든 같은 날 같은 블록이 열려, 시드가 루틴 조건에만 듣는다.
+ */
+SW_TEST_CASE( ScheduleSimulationTest, BlockChanceFollowsTheSeed )
+{
+    sw::ScheduleCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><NPC id="a" home="home" speed="10">
+  <Routine id="r"><Block start="9:00" end="12:00" activity="Sleep" chance="0.5"/></Routine></NPC></Schedules>)",
+                                                   "ChanceCatalog" ) );
+    constexpr int32 kDayCount = 40;
+    const auto      hasBlock = [&catalog]( uint32 seed, int32 day )
+    {
+        sw::ScheduleSimulationRules settings;
+        settings._seed = seed;
+        sw::ScheduleSimulation schedule;
+        SW_EXPECT_TRUE( schedule.initialize( catalog, settings, day * 24 * kHour + 8 * kHour ) );
+        return sw::VectorUtil::containsBy<&sw::ScheduleSegment::_activity>( schedule.getPlan( 0 ), sw::hashed_string( "Sleep" ) );
+    };
+    int32 differentDays = 0;
+    for ( int32 day = 0; day < kDayCount; ++day )
+    {
+        differentDays += hasBlock( 1u, day ) != hasBlock( 2u, day ) ? 1 : 0;
+    }
+    SW_EXPECT_TRUE( differentDays > 0 );
+}
+
+/**
  * @brief [ScheduleSimulationTest] 자리 번호로 읽은 NPC 정의(`getNPCDef`)는 그 자리의 id 로 카탈로그에서 찾은 정의와 같다
  * @details 농장 마을은 프레임마다 id 로 찾지 않고 자리 번호로 이동 속도를 읽는다. 두 길이 다른 정의를 가리키면 몸이 다른 NPC 의 속도로 따라간다.
  */
@@ -399,41 +426,6 @@ SW_TEST_CASE( ScheduleSimulationTest, CustomLocatorReservationsRoundTrip )
     SW_REQUIRE_EQUAL( size_t( 1 ), locator._listRestored.size() );
     SW_EXPECT_EQUAL( savedID, locator._listRestored.front()._id );
     schedule.shutdown();
-}
-
-/** @brief [ScheduleSimulationTest] 넷 요약 읽기는 쓴 것을 그대로 돌려주고, 유한하지 않은 자리 · 범위 밖 칸 번호 · 상태는 거절한다 */
-SW_TEST_CASE( ScheduleSimulationTest, NetSummaryDecodeRejectsOutOfRangeValues )
-{
-    sw::ScheduleNetSummary valid;
-    valid._position     = sw::float3{ 1.0f, 2.0f, 3.0f };
-    valid._npcIndex     = 2;
-    valid._segmentIndex = sw::ScheduleNetSummary::kNoSegment;
-    valid._phase        = static_cast<uint8>( sw::NPCSchedulePhase::Interrupted );
-
-    const auto decode = []( const sw::ScheduleNetSummary& summary, sw::vector<sw::ScheduleNetSummary>& outList )
-    {
-        sw::vector<uint8> bytes;
-        sw::ScheduleSimulation::encodeNetSummary( 90, { summary }, bytes );
-        int32 minute = 0;
-        return sw::ScheduleSimulation::decodeNetSummary( bytes, minute, outList );
-    };
-    sw::vector<sw::ScheduleNetSummary> listRead;
-    SW_REQUIRE_TRUE( decode( valid, listRead ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listRead.size() );
-    SW_EXPECT_EQUAL( valid._npcIndex, listRead.front()._npcIndex );
-
-    sw::ScheduleNetSummary notFinite = valid;
-    notFinite._position._y           = std::numeric_limits<float32>::infinity();
-    SW_EXPECT_FALSE( decode( notFinite, listRead ) );
-    SW_EXPECT_TRUE( listRead.empty() );
-
-    sw::ScheduleNetSummary badSegment = valid;
-    badSegment._segmentIndex          = -2;
-    SW_EXPECT_FALSE( decode( badSegment, listRead ) );
-
-    sw::ScheduleNetSummary badPhase = valid;
-    badPhase._phase                 = static_cast<uint8>( static_cast<uint8>( sw::NPCSchedulePhase::Interrupted ) + 1 );
-    SW_EXPECT_FALSE( decode( badPhase, listRead ) );
 }
 
 SW_TEST_FILE_END()

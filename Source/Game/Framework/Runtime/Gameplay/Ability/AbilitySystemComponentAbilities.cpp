@@ -227,7 +227,7 @@ namespace sw
 
     void AbilitySystemComponent::abilityInputPressed( int32 inputID )
     {
-        if ( inputID == kNoInputID )
+        if ( inputID == AbilitySpecHandle::kNoInputID )
             return;
 
         const ScopedListLock lock{ *this };
@@ -247,7 +247,7 @@ namespace sw
 
     void AbilitySystemComponent::abilityInputReleased( int32 inputID )
     {
-        if ( inputID == kNoInputID )
+        if ( inputID == AbilitySpecHandle::kNoInputID )
             return;
 
         const ScopedListLock lock{ *this };
@@ -290,15 +290,7 @@ namespace sw
             const AbilitySpec& spec = *_abilitySpecs[specIndex];
             if ( spec._bPendingRemove == SW_TRUE )
                 continue;
-            bool bTriggers = false;
-            for ( const TagID& triggerTag : spec._pAbility->getDef()._triggerEventTags.getTags() )
-            {
-                if ( eventTag.isSubtagOf( triggerTag ) )
-                {
-                    bTriggers = true;
-                    break;
-                }
-            }
+            const bool bTriggers = spec._pAbility->getDef()._triggerEventTags.hasTagOrAncestor( eventTag );
             if ( bTriggers && tryActivateAbility( spec._handle, &eventData ) == AbilityActivationResult::Activated )
                 ++triggeredCount;
         }

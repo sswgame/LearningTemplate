@@ -45,10 +45,9 @@ namespace sw
         static float32 computeLength( const vector<float3>& listPoint );
         /** @brief 점 목록을 따라 길이의 @p fraction(0..1) 만큼 간 위치입니다. 목록이 비면 원점입니다. */
         static float3 computePointAlong( const vector<float3>& listPoint, float32 fraction );
-        /** @brief 평면 위로 옮깁니다. */
-        static float3 offsetInPlane( WorldPlane plane, const float3& center, float32 offsetU, float32 offsetV );
 
-        ISchedulePathing()                                         = default;
+        explicit ISchedulePathing( WorldPlane plane )
+            : _plane{ plane } {}
         virtual ~ISchedulePathing()                                = default;
         ISchedulePathing( const ISchedulePathing& )                = default;
         ISchedulePathing& operator=( const ISchedulePathing& )     = default;
@@ -61,8 +60,12 @@ namespace sw
         virtual void makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const = 0;
         /** @brief 이동의 @p fraction(0..1) 지점이 속한 지역입니다. 기본 구현은 반을 넘으면 도착 지역을 반환합니다. */
         virtual hashed_string computeAreaAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const;
-        /** @brief @p center 에서 평면 위로 (@p offsetU, @p offsetV) 만큼 옮긴 위치입니다. 돌아다니기 점에 씁니다. */
-        virtual float3 offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const;
+        /** @brief @p center 에서 이 경로의 평면 위로 (@p offsetU, @p offsetV) 만큼 옮긴 위치입니다. 돌아다니기 점에 씁니다. */
+        float3     offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const;
+        WorldPlane getPlane() const { return _plane; }
+
+    private:
+        WorldPlane _plane;
     };
 } // namespace sw
 
@@ -79,10 +82,6 @@ namespace sw
 
         float32 estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
         void    makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
-        float3  offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const override;
-
-    private:
-        WorldPlane _plane;
     };
 } // namespace sw
 
@@ -101,7 +100,6 @@ namespace sw
 
         float32 estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
         void    makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
-        float3  offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const override;
 
     private:
         float3 toGrid( const float3& position ) const;
@@ -112,7 +110,6 @@ namespace sw
     private:
         const NavGrid*  _pGrid;
         GridPathfinder* _pPathfinder;
-        WorldPlane      _plane;
     };
 } // namespace sw
 
@@ -133,7 +130,6 @@ namespace sw
         float32       estimateTravelMinutes( const ScheduleLocation& from, const ScheduleLocation& to, float32 unitsPerMinute ) const override;
         void          makeRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<float3>& outListPoint ) const override;
         hashed_string computeAreaAt( const ScheduleLocation& from, const ScheduleLocation& to, float32 fraction ) const override;
-        float3        offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const override;
 
     private:
         /** @brief 지나는 방(출발과 도착 포함)과 점을 채웁니다. 같은 방이거나 경로가 없으면 방 두 개, 점 두 개입니다. */
@@ -143,6 +139,5 @@ namespace sw
     private:
         const AreaGraph* _pGraph;
         const GameFlags* _pFlags;
-        WorldPlane       _plane;
     };
 } // namespace sw

@@ -186,8 +186,8 @@ namespace sw::editor
         static constexpr EditorTimelineScale kClockScale{ &Internal::formatClockTick, Internal::kArrClockTickStep, static_cast<uint32>( SW_COUNT_OF( Internal::kArrClockTickStep ) ) };
         EditorTimeline                       timeline;
         timeline._pID      = "##scheduleDay";
-        timeline._viewEnd  = static_cast<float64>( kScheduleMinutesPerDay );
-        timeline._rangeEnd = static_cast<float64>( kScheduleMinutesPerDay - 1 );
+        timeline._viewEnd  = static_cast<float64>( constant::time::kMinutesPerDay );
+        timeline._rangeEnd = static_cast<float64>( constant::time::kMinutesPerDay - 1 );
         timeline._time     = static_cast<float64>( _state._previewMinute );
         timeline._snap     = 1.0; // 1 분
         timeline._pScale   = &kClockScale;

@@ -34,14 +34,10 @@ namespace sw
     class ScheduleActivityRegistry;
     class XMLNode;
 
+    struct ScheduleLocation;
     struct XMLSourceText;
     template <typename TDef>
     struct PropertyReadResult;
-
-    /** @brief 하루의 분 수입니다. 일정 시각은 0..1440 분(정수)입니다. */
-    inline constexpr int32 kScheduleMinutesPerDay = constant::time::kMinutesPerDay;
-    /** @brief 한 시간의 분 수입니다. */
-    inline constexpr int32 kScheduleMinutesPerHour = 60;
 
     /** @brief 일정이 가는 장소 하나입니다. */
     REFLECT()
@@ -57,6 +53,8 @@ namespace sw
         float3 _position{};
         PROPERTY( Min = 0.0, Units = m )
         float32 _radius{ 0.0f }; ///< 돌아다니기 범위의 기본값
+
+        ScheduleLocation getLocation() const;
     };
 } // namespace sw
 
@@ -78,6 +76,8 @@ namespace sw
         float3 _position{};
         PROPERTY( Min = 1 )
         int32 _capacity{ 1 };
+
+        ScheduleLocation getLocation() const;
     };
 } // namespace sw
 

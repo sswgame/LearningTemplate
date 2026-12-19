@@ -75,6 +75,8 @@ namespace sw
 
     private:
         [[nodiscard]] bool parseStep( string_view token, vector<InputCommandStep>& outListStep ) const;
+        /** @brief 버튼 이름의 비트입니다. 모르는 이름이면 0 입니다. */
+        [[nodiscard]] uint16 findButtonBit( string_view name ) const;
 
     private:
         vector<string> _listButtonName;

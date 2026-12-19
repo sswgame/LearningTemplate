@@ -78,7 +78,7 @@ namespace sw
 
     /**
      * @brief 스폰 표 루트(`<SpawnTable pacing budgetPerMinute maxBudget startBudget refund minInterval maxInterval maxAlive>`)의 칸입니다.
-     * @details 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). `SpawnTable` 생성자의 초기값과 같게 둔다.
+     * @details 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). 코드로 채운 표도 같은 값을 든다(`SpawnTable::_params`).
      */
     REFLECT()
     struct SW_GAME_API SpawnTableRootParams
@@ -133,16 +133,16 @@ namespace sw
         [[nodiscard]] optional<int32> findEntryIndex( const hashed_string& id ) const { return _catalog.findIndex( id ); }
         const vector<SpawnEntryDef>&  getEntries() const { return _catalog.getAll(); }
         const FloatCurve&             getCurve() const { return _curve; }
-        float32                       getBudgetPerMinute() const { return _budgetPerMinute; }
-        float32                       getMaxBudget() const { return _maxBudget; }
-        float32                       getStartBudget() const { return _startBudget; }
-        bool                          isRefundOnDespawn() const { return _bRefundOnDespawn == SW_TRUE; }
-        SpawnPacing                   getPacing() const { return _pacing; }
-        Duration                      getMinInterval() const { return _minInterval; }
-        Duration                      getMaxInterval() const { return _maxInterval; }
-        int32                         getMaxAlive() const { return _maxAlive; }
+        float32                       getBudgetPerMinute() const { return _params._budgetPerMinute; }
+        float32                       getMaxBudget() const { return _params._maxBudget; }
+        float32                       getStartBudget() const { return _params._startBudget; }
+        bool                          isRefundOnDespawn() const { return _params._bRefund; }
+        SpawnPacing                   getPacing() const { return _params._pacing; }
+        Duration                      getMinInterval() const { return _params._minInterval; }
+        Duration                      getMaxInterval() const { return _params._maxInterval; }
+        int32                         getMaxAlive() const { return _params._maxAlive; }
         /** @brief 모든 항목을 합쳐 @p totalAliveCount 가 살아 있을 때 하나를 더 낼 수 있는지입니다(상한이 없으면 늘 된다). */
-        bool canSpawnMore( int32 totalAliveCount ) const { return _maxAlive == SpawnEntryDef::kUnlimitedAlive || totalAliveCount < _maxAlive; }
+        bool canSpawnMore( int32 totalAliveCount ) const { return _params._maxAlive == SpawnEntryDef::kUnlimitedAlive || totalAliveCount < _params._maxAlive; }
 
         /**
          * @brief 코드가 항목을 더합니다. 같은 id 가 있으면 그 항목을 바꿉니다.
@@ -152,7 +152,7 @@ namespace sw
         /** @brief 간격 방식으로 바꿉니다. 0 <= @p minInterval <= @p maxInterval 은 부르는 쪽이 검사한다(파일은 `PROPERTY` 범위가 거절한다). */
         void setIntervalPacing( Duration minInterval, Duration maxInterval );
         /** @brief 모든 항목을 합친 동시 상한입니다(`SpawnEntryDef::kUnlimitedAlive` 이면 없음). */
-        void setMaxAlive( int32 maxAlive ) { _maxAlive = maxAlive; }
+        void setMaxAlive( int32 maxAlive ) { _params._maxAlive = maxAlive; }
 
     private:
         static constexpr const utf8* kXMLRootName = "SpawnTable"; ///< 루트 원소(`XMLCatalog`)
@@ -162,14 +162,7 @@ namespace sw
     private:
         GameCatalog<SpawnEntryDef> _catalog;
         FloatCurve                 _curve;
-        float32                    _budgetPerMinute;
-        float32                    _maxBudget;
-        float32                    _startBudget;
-        Duration                   _minInterval;
-        Duration                   _maxInterval;
-        int32                      _maxAlive;
-        SpawnPacing                _pacing;
-        uint8                      _bRefundOnDespawn;
+        SpawnTableRootParams       _params;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<SpawnTable>::acquire` 로 한 벌을 받습니다. */
@@ -196,17 +189,6 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @class SpawnDirector
-     * @brief 표의 방식(`SpawnPacing`)으로 개체를 내는 스폰 감독입니다.
-     * @details 예산 방식: 예산은 `budgetPerMinute × 곡선 배율` 로 쌓이고 `maxBudget` 에서 멈춘다.
-     *          다음에 낼 것을 가중치로 미리 골라 두고(비용이 상한 안인 것 중), 예산이 그 비용에 닿으면 낸다.
-     *          그래서 싼 것만 계속 나와서 비싼 것이 영영 못 나오는 일이 없다.
-     *          간격 방식: 첫 것은 `minInterval` 뒤에, 그다음은 [`minInterval`, `maxInterval`] 에서 굴린 간격마다 하나를 비용 없이 낸다.
-     *          고를 것이 없거나 표의 동시 상한에 닿으면 간격 타이머가 멈추고, 자리가 나면 남은 시간부터 다시 흐른다.
-     *          고를 수 있는 것은 최소 시각이 지났고, 항목 상한 아래이고, 태그 거르기를 지나는 것이다. 골라 둔 것이 그 조건에서 빠지면 다시 고른다.
-     *          씨앗이 같고 같은 순서로 부르면 같은 것을 같은 때에 낸다. 테이블은 빌려 쓰므로 표의 주인(카탈로그)이 감독보다 오래 산다. 표와 감독을 한 객체에 함께 들지 않는다(복사 때 감독이 원본 표를 가리킨다).
-     */
     /** @brief `SpawnDirector` 의 살아 있는 개체 하나입니다. 리플렉션 구조체 — 감독의 상태 칸(`vector`)이 원소로 싣는다. */
     REFLECT()
     struct SpawnAlive
@@ -219,6 +201,18 @@ namespace sw
         int32 _entryIndex{}; ///< 낳을 때 채운다(상태 읽기는 범위를 검사한다)
     };
 
+    /**
+     * @class SpawnDirector
+     * @brief 표의 방식(`SpawnPacing`)으로 개체를 내는 스폰 감독입니다.
+     * @details 예산 방식: 예산은 `budgetPerMinute × 곡선 배율` 로 쌓이고 `maxBudget` 에서 멈춘다.
+     *          다음에 낼 것을 가중치로 미리 골라 두고(비용이 상한 안인 것 중), 예산이 그 비용에 닿으면 낸다.
+     *          그래서 싼 것만 계속 나와서 비싼 것이 영영 못 나오는 일이 없다.
+     *          간격 방식: 첫 것은 `minInterval` 뒤에, 그다음은 [`minInterval`, `maxInterval`] 에서 굴린 간격마다 하나를 비용 없이 낸다.
+     *          고를 것이 없거나 표의 동시 상한에 닿으면 간격 타이머가 멈추고, 자리가 나면 남은 시간부터 다시 흐른다.
+     *          고를 수 있는 것은 최소 시각이 지났고, 항목 상한 아래이고, 태그 거르기를 지나는 것이다. 골라 둔 것이 그 조건에서 빠지면 다시 고른다.
+     *          씨앗이 같고 같은 순서로 부르면 같은 것을 같은 때에 낸다. 테이블은 빌려 쓰므로 표의 주인(카탈로그)이 감독보다 오래 산다.
+     *          표와 감독을 한 객체에 함께 들면 복사 · 이동 뒤에 `rebindTable` 을 부른다(부르지 않으면 감독이 원본 표를 가리킨다).
+     */
     REFLECT( ReadValidate = validateRead )
     class SW_GAME_API SpawnDirector
     {

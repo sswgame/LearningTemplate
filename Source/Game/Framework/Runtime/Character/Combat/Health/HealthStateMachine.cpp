@@ -87,10 +87,7 @@ namespace sw
         _timeSincePoiseDamage = 0.0f;
         _poiseBreak.clear();
         _invulnerable.clear();
-        _reviveElapsed    = 0.0f;
-        _reviveSpeedScale = 1.0f;
-        _reviverID        = constant::invalid_index::kInt32;
-        _bReviving        = SW_FALSE;
+        clearRevive( false );
         _lastInstigatorID = nullopt;
     }
 
@@ -273,12 +270,16 @@ namespace sw
 
     void HealthStateMachine::stopRevive()
     {
-        if ( isReviving() == false )
-            return;
+        if ( isReviving() )
+            clearRevive( _settings._bKeepReviveProgress == SW_TRUE );
+    }
+
+    void HealthStateMachine::clearRevive( bool bKeepProgress )
+    {
         _bReviving        = SW_FALSE;
         _reviverID        = constant::invalid_index::kInt32;
         _reviveSpeedScale = 1.0f;
-        if ( _settings._bKeepReviveProgress == SW_FALSE )
+        if ( bKeepProgress == false )
             _reviveElapsed = 0.0f;
     }
 
@@ -318,9 +319,7 @@ namespace sw
         _shield       = 0.0f;
         _downedHealth = _settings._downedHealth;
         _poiseBreak.clear();
-        _reviveElapsed = 0.0f;
-        _reviverID     = constant::invalid_index::kInt32;
-        _bReviving     = SW_FALSE;
+        clearRevive( false );
         ++_downCount;
         pushEvent( HealthEventKind::Downed, 0.0f, std::move( instigatorID ) );
     }
@@ -332,8 +331,7 @@ namespace sw
         _shield       = 0.0f;
         _downedHealth = 0.0f;
         _poiseBreak.clear();
-        _reviverID = constant::invalid_index::kInt32;
-        _bReviving = SW_FALSE;
+        clearRevive( false );
         pushEvent( HealthEventKind::Died, 0.0f, std::move( instigatorID ) );
     }
 
@@ -347,10 +345,7 @@ namespace sw
         _poise                = _settings._poiseMax;
         _timeSinceDamage      = 0.0f;
         _timeSincePoiseDamage = 0.0f;
-        _reviveElapsed        = 0.0f;
-        _reviveSpeedScale     = 1.0f;
-        _reviverID            = constant::invalid_index::kInt32;
-        _bReviving            = SW_FALSE;
+        clearRevive( false );
         _invulnerable.extendTo( _settings._invulnerableAfterRevive );
         pushEvent( HealthEventKind::Revived, _health, reviverID );
     }

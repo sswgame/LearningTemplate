@@ -39,9 +39,19 @@ namespace sw::editor
                 context.addError( "BehaviorTreeEdit.Issue", "%#", message );
             }
 
-            static bool isComposite( BehaviorNodeKind type )
+            /** @brief 갈래 @p shape 의 자식 수 규칙을 어긴 노드에 보일 글입니다(`BehaviorTree::isChildCountValid`). */
+            static const utf8* describeChildRule( BehaviorNodeShape shape )
             {
-                return type == BehaviorNodeKind::Selector || type == BehaviorNodeKind::Sequence;
+                switch ( shape )
+                {
+                    case BehaviorNodeShape::Composite:
+                        return "A composite needs at least one child";
+                    case BehaviorNodeShape::Decorator:
+                        return "A decorator needs exactly one child";
+                    case BehaviorNodeShape::Leaf:
+                        return "A leaf node cannot have child nodes";
+                }
+                return "";
             }
 
             /** @brief 노드 하나를 읽지 못한 이유입니다. 대상은 노드의 요소 이름입니다. */
@@ -75,10 +85,7 @@ namespace sw::editor
 
     bool BehaviorTreeEditModel::canHoldChild( const BehaviorTreeEditNode& parent ) const
     {
-        if ( BehaviorTreeNames::isLeaf( parent._type ) )
-            return false;
-        const bool bDecoratorFull = BehaviorTreeNames::isDecorator( parent._type ) && parent._listChild.empty() == false;
-        return bDecoratorFull == false;
+        return BehaviorTree::isChildCountValid( parent._type, parent._listChild.size() + 1 );
     }
 
     uint32 BehaviorTreeEditModel::getDepth( uint32 id ) const
@@ -154,11 +161,7 @@ namespace sw::editor
     {
         BehaviorTreeEditNode* pParent = find( node._parent );
         if ( pParent != nullptr )
-        {
-            const uint32 id = node._id;
-            VectorUtil::removeIf( pParent->_listChild, [id]( uint32 childID )
-            { return childID == id; } );
-        }
+            VectorUtil::removeValue( pParent->_listChild, node._id );
         node._parent = kNoNode;
     }
 
@@ -255,12 +258,8 @@ namespace sw::editor
         }
         for ( const BehaviorTreeEditNode& node : _listNode )
         {
-            const bool bComposite = Internal::isComposite( node._type );
-            if ( bComposite && node._listChild.empty() )
-                BehaviorTreeEditModelInternal::addIssue( context, node._id, "A composite needs at least one child" );
-            const bool bDecorator = BehaviorTreeNames::isDecorator( node._type );
-            if ( bDecorator && node._listChild.size() != 1 )
-                BehaviorTreeEditModelInternal::addIssue( context, node._id, "A decorator needs exactly one child" );
+            if ( BehaviorTree::isChildCountValid( node._type, node._listChild.size() ) == false )
+                Internal::addIssue( context, node._id, Internal::describeChildRule( BehaviorTree::getShape( node._type ) ) );
             const auto addConditionIssue = [&]( const string& text )
             {
                 ConditionExpr expr;
@@ -344,9 +343,9 @@ namespace sw::editor
         }
         if ( BehaviorTreeNames::kDepthLimits.allowsDepth( depth ) == false )
             return unexpected( Internal::makeNodeError( node, "The node is nested too deep" ) );
-        const bool bLeaf = BehaviorTreeNames::isLeaf( type );
+        const bool bLeaf = BehaviorTree::getShape( type ) == BehaviorNodeShape::Leaf;
         if ( bLeaf && node.findChild().isValid() )
-            return unexpected( Internal::makeNodeError( node, "A leaf node cannot have child nodes" ) );
+            return unexpected( Internal::makeNodeError( node, Internal::describeChildRule( BehaviorNodeShape::Leaf ) ) );
 
         BehaviorTreeEditNode value{};
         ValidationContext    context( "BehaviorTreeEditModel" );
@@ -531,13 +530,10 @@ namespace sw::editor
         const BehaviorTreeEditNode* pParent = pNode != nullptr ? find( pNode->_parent ) : nullptr;
         if ( pParent == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "The root cannot be duplicated - a tree has one root" } );
-        const uint32 parentID = pParent->_id;
-        int32        index    = 0;
-        while ( pParent->_listChild[static_cast<size_t>( index )] != id )
-        {
-            ++index;
-        }
-        return graftText( parentID, writeSubtree( id ), index + 1 );
+        const optional<int32> index = VectorUtil::findIndex<int32>( pParent->_listChild, id );
+        if ( index.has_value() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "The node is missing from its parent's child list" } );
+        return graftText( pParent->_id, writeSubtree( id ), *index + 1 );
     }
 
     string BehaviorTreeEditModel::write() const

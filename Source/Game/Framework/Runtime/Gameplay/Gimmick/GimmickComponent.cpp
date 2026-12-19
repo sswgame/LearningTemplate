@@ -12,7 +12,6 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Reflection/InstancedStruct.h"
 #include "Engine/Visual/Component/LightComponent.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
@@ -274,23 +273,16 @@ namespace sw
             sourceName.append( "Gimmick" );
         outDef.setSourceName( sourceName.view() );
         outDef.setStepTime( _stepTime );
+        vector<string_view> listBadPair;
         for ( const GimmickNodeDesc& desc : _listNode )
         {
-            GimmickNodeDef& node = outDef.addNode( desc._id, desc._kind );
-            // "name=value; name=value" 형식이다. 값에는 공백이 들어갈 수 있고("0 3 0"), `;` 가 든 값은 따옴표로 싼다.
-            string unquoted;
-            for ( const string_view pair : InstancedStructText::splitList( desc._params, ';' ) )
+            listBadPair.clear();
+            outDef.addNode( desc._id, desc._kind ).addParamsText( desc._params, listBadPair );
+            for ( const string_view pair : listBadPair )
             {
-                string_view name;
-                string_view value;
-                if ( StringUtil::trySplitKeyValue( pair, name, value ) == false || InstancedStructText::unquote( value, unquoted ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax512> message;
-                    message.appendFormat( "%#: node '%#' has a parameter without name=value: '%#'", outDef.getSourceName(), desc._id.c_str(), pair );
-                    context.addError( message.view() );
-                    continue;
-                }
-                node.setParam( hashed_string( name ), unquoted );
+                StringBuilder<constant::buffer::kMax512> message;
+                message.appendFormat( "%#: node '%#' has a parameter without name=value: '%#'", outDef.getSourceName(), desc._id.c_str(), pair );
+                context.addError( message.view() );
             }
         }
         for ( const GimmickWireDesc& wire : _listWire )

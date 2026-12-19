@@ -88,6 +88,8 @@ namespace sw::editor
         /** @brief 보이는 하위 스택 @p shown 을 워프 정의 파일(`.mfwarp`)로 내보내는 경로 칸과 단추를 그립니다. */
         void drawWarpExport( const MeshModifierStack& shown );
         void drawSelectedModifier( MeshModifierEditorSubsystem& session );
+        /** @brief 고른 모디파이어의 기즈모 · 매개변수 · (격자면) 제어점입니다. 최상위와 하위 스택이 함께 쓴다. */
+        void drawModifierBody( MeshModifierEditorSubsystem& session, MeshModifier& modifier );
         void drawGizmo( MeshModifierEditorSubsystem& session, MeshModifier& modifier );
         /** @brief 매개변수를 구역(`_pGroup`)별 접히는 머리로 묶어 그립니다. 구역 없는 매개변수는 맨 위입니다. */
         void drawParams( MeshModifierEditorSubsystem& session, MeshModifier& modifier );

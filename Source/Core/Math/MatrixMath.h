@@ -149,6 +149,10 @@ namespace sw
          * @details 식은 v + 2 q.xyz × ( q.xyz × v + w v ) 다(곱 15 번). 행렬을 거치면 곱 27 번에 16 칸을 채운다. `float3::transform( v, q )` · 이중 쿼터니언이 이 한 벌을 쓴다.
          */
         [[nodiscard]] float3 rotateVector( const float3& v ) const noexcept;
+        /** @brief 이 회전이 돌린 오른쪽(+X) · 위(+Y) · 앞(+Z) 축입니다(언리얼 `FQuat::GetRightVector` · `GetUpVector` · `GetForwardVector`). */
+        [[nodiscard]] float3 getRightVector() const noexcept;
+        [[nodiscard]] float3 getUpVector() const noexcept;
+        [[nodiscard]] float3 getForwardVector() const noexcept;
 
         /** @brief 같은지 비교합니다. */
         bool operator==( const quaternion& other ) const noexcept;

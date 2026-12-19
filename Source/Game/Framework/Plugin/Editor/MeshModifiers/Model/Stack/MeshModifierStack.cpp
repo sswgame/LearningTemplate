@@ -6,17 +6,18 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierEntryParams.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 
 namespace sw::editor
@@ -31,9 +32,7 @@ namespace sw::editor
             {
                 const JSONValue array = parent.set( key );
                 array.setArray();
-                array.pushBack().setFloat( static_cast<float64>( value._x ) );
-                array.pushBack().setFloat( static_cast<float64>( value._y ) );
-                array.pushBack().setFloat( static_cast<float64>( value._z ) );
+                array.appendFloat3( value );
             }
 
             /**
@@ -340,9 +339,7 @@ namespace sw::editor
 
             static string_view stripMeshExtension( string_view meshPath )
             {
-                const bool bHasExtension = meshPath.size() >= kMeshExtension.size() &&
-                                           meshPath.substr( meshPath.size() - kMeshExtension.size() ) == kMeshExtension;
-                return bHasExtension ? meshPath.substr( 0, meshPath.size() - kMeshExtension.size() ) : meshPath;
+                return StringUtil::endsWith( meshPath, kMeshExtension ) ? meshPath.substr( 0, meshPath.size() - kMeshExtension.size() ) : meshPath;
             }
         };
     } // namespace
@@ -374,26 +371,17 @@ namespace sw::editor
 
     bool MeshModifierStack::removeModifier( int32 index )
     {
-        if ( index < 0 || getModifierCount() <= index )
-            return false;
-        VectorUtil::removeAt( _listModifier, index );
-        return true;
+        return index >= 0 && MeshModifierParamEdit::removeItem( _listModifier, static_cast<size_t>( index ) );
     }
 
     bool MeshModifierStack::moveUp( int32 index )
     {
-        if ( index <= 0 || getModifierCount() <= index )
-            return false;
-        std::swap( _listModifier[static_cast<size_t>( index )], _listModifier[static_cast<size_t>( index - 1 )] );
-        return true;
+        return index >= 0 && MeshModifierParamEdit::moveItemUp( _listModifier, static_cast<size_t>( index ) );
     }
 
     bool MeshModifierStack::moveDown( int32 index )
     {
-        if ( index < 0 || getModifierCount() - 1 <= index )
-            return false;
-        std::swap( _listModifier[static_cast<size_t>( index )], _listModifier[static_cast<size_t>( index ) + 1] );
-        return true;
+        return index >= 0 && MeshModifierParamEdit::moveItemDown( _listModifier, static_cast<size_t>( index ) );
     }
 
     void MeshModifierStack::clear()

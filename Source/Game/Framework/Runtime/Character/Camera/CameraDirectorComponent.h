@@ -248,6 +248,8 @@ namespace sw
         /** @brief 덮어쓴 시점을 풀고, 덮어쓰기 전에 켜 있던 프리셋으로 `_overrideBlend` 를 따라 돌아갑니다. 덮지 않았으면 아무 일도 하지 않습니다. */
         void         releaseViewOverride();
         CameraTarget computeTarget() const;
+        /** @brief 따라가는 대상(`_target`) 오브젝트입니다. 매니저 밖이거나 사라졌으면 nullptr 입니다. */
+        const GameObject* findTarget() const;
         /** @brief 대상이 지난 계산 뒤 순간이동했으면 디렉터에 알립니다(`CameraDirector::onTargetTeleported`). */
         void consumeTargetTeleport();
         /** @brief 켜진 상황(코드 + 누르고 있는 액션)을 선택 프리셋에 적용하고, 보일 프리셋이 지난번과 다르면 켭니다. */
@@ -300,15 +302,8 @@ namespace sw
         hashed_string _lookHoldAction{ CommonInputActions::kCameraLookHold };
         PROPERTY( Category = "Camera", DisplayName = "Zoom Action", Tooltip = "InputMap action (1D axis, wheel notches; up is closer) that zooms presets with a zoom step" )
         hashed_string _zoomAction{ CommonInputActions::kCameraZoom };
-        PROPERTY( Category = "Photo Mode", DisplayName = "Move Speed", Min = 0.0, Tooltip = "Photo mode camera move speed in a perspective view (m/s)" )
-        float32 _photoMoveSpeed;
-        PROPERTY( Category = "Photo Mode", DisplayName = "Look Sensitivity", Min = 0.0, Tooltip = "Photo mode look sensitivity (rad per input unit)" )
-        float32 _photoLookSensitivity;
-        PROPERTY( Category = "Photo Mode", DisplayName = "Zoom Step", Min = 0.01, Max = 1.0,
-                  Tooltip = "Scale per wheel notch applied to the field of view or ortho height (below 1 zooms in)" )
-        float32 _photoZoomStep;
-        PROPERTY( Category = "Photo Mode", DisplayName = "Max Exposure Offset", Min = 0.0, Tooltip = "Photo mode exposure compensation limit (+/- EV)", Meta = "Units=EV" )
-        float32 _photoMaxExposureOffset;
+        PROPERTY( Category = "Photo Mode", DisplayName = "Settings", Tooltip = "Photo mode free camera speeds, zoom and exposure limits" )
+        PhotoModeSettings _photoSettings{};
         PROPERTY( Category = "Photo Mode", DisplayName = "Hidden UI Layers",
                   Tooltip = "UI layers hidden while photo mode is on (HUD, in-game menus, notifications by default); the engine only provides the layer visibility request, the game data decides which layers" )
         UILayerMask _photoHiddenUILayers;

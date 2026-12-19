@@ -10,6 +10,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
+#include "Game/Framework/Runtime/Character/Movement/LocomotionMath.h"
 #include "Game/Framework/Runtime/World/Spline/SplinePath.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -171,21 +172,13 @@ namespace sw
         if ( isAirborne() )
             yawRate *= _settings._airControl._bEnabled ? _settings._airControl._airSteerScale : 0.0f;
         const float32 oldYaw = _yaw;
-        _yaw += yawRate * deltaTime;
-        if ( _yaw > MathUtil::kPi )
-            _yaw -= 2.0f * MathUtil::kPi;
-        else if ( _yaw < -MathUtil::kPi )
-            _yaw += 2.0f * MathUtil::kPi;
+        _yaw                 = MathUtil::wrapAngle( _yaw + yawRate * deltaTime );
 
         // 7) 옛 방향의 앞 · 옆 속도를 새 방향으로 다시 나눈다 — 돈 만큼 옆 성분이 생기고, 접지가 그것을 줄인다(미끄러짐).
-        const float32 oldSin   = MathUtil::sin( oldYaw );
-        const float32 oldCos   = MathUtil::cos( oldYaw );
-        const float32 worldX   = oldSin * forwardSpeed + oldCos * lateralSpeed;
-        const float32 worldZ   = oldCos * forwardSpeed - oldSin * lateralSpeed;
-        const float32 newSin   = MathUtil::sin( _yaw );
-        const float32 newCos   = MathUtil::cos( _yaw );
-        float32       newAhead = worldX * newSin + worldZ * newCos;
-        float32       newSide  = worldX * newCos - worldZ * newSin;
+        const float3 world    = LocomotionMath::computeWorldVelocity( float2{ forwardSpeed, lateralSpeed }, oldYaw );
+        const float2 local    = LocomotionMath::computeLocalVelocity( world, _yaw );
+        float32      newAhead = local._x;
+        float32      newSide  = local._y;
         if ( isAirborne() == false && _settings._grip._bEnabled )
         {
             // 접지는 옆 성분을 앞으로 돌린다(빠르기는 그대로 — 돌거나 미끄러져도 속도를 잃지 않는다). 표면 그립 배율이 빙판에서 줄인다.
@@ -195,8 +188,9 @@ namespace sw
             const float32 aheadSquare = MathUtil::max( 0.0f, speedSquare - newSide * newSide );
             newAhead                  = newAhead < 0.0f ? -MathUtil::sqrt( aheadSquare ) : MathUtil::sqrt( aheadSquare );
         }
-        _velocity._x = newSin * newAhead + newCos * newSide;
-        _velocity._z = newCos * newAhead - newSin * newSide;
+        const float3 newVelocity = LocomotionMath::computeWorldVelocity( float2{ newAhead, newSide }, _yaw );
+        _velocity._x             = newVelocity._x;
+        _velocity._z             = newVelocity._z;
 
         // 8) 부스트 시간.
         if ( _boost.update( step ) )
@@ -279,12 +273,12 @@ namespace sw
 
     float32 KinematicVehicleMotor::getForwardSpeed() const
     {
-        return _velocity._x * MathUtil::sin( _yaw ) + _velocity._z * MathUtil::cos( _yaw );
+        return LocomotionMath::computeLocalVelocity( _velocity, _yaw )._x;
     }
 
     float32 KinematicVehicleMotor::getLateralSpeed() const
     {
-        return _velocity._x * MathUtil::cos( _yaw ) - _velocity._z * MathUtil::sin( _yaw );
+        return LocomotionMath::computeLocalVelocity( _velocity, _yaw )._y;
     }
 
     int32 KinematicVehicleMotor::getDriftTier() const

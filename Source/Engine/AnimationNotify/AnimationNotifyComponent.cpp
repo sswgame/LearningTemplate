@@ -158,7 +158,7 @@ namespace sw
         closeAllStates();
         _table = SharedAssetCache<AnimationNotifyTable>::acquire( _notifyTablePath );
         if ( _table == nullptr )
-            SW_LOG_ERROR_ID( "AnimationNotify.NotifyTableCouldNot", "'%#': notify table '%#' could not be loaded", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)", _notifyTablePath.c_str() );
+            SW_LOG_ERROR_ID( "AnimationNotify.NotifyTableCouldNot", "'%#': notify table '%#' could not be loaded", getOwnerName().c_str(), _notifyTablePath.c_str() );
         registerFootBones();
         validateBonesForHitDetection();
     }
@@ -179,7 +179,7 @@ namespace sw
             _animator = pSprite->getHandle();
             return;
         }
-        SW_LOG_WARNING_ID( "AnimationNotify.AnimationNotifyNoAnimator", "'%#': animation notify has no animator on its object", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)" );
+        SW_LOG_WARNING_ID( "AnimationNotify.AnimationNotifyNoAnimator", "'%#': animation notify has no animator on its object", getOwnerName().c_str() );
     }
 
     void AnimationNotifyComponent::unlinkFromAnimator()
@@ -401,7 +401,7 @@ namespace sw
             if ( findSocketWorldTransform( def._bone, boneWorld ) == false )
             {
                 if ( tracker.isMissingBoneReported() == false )
-                    SW_LOG_ERROR_ID( "AnimationNotify.FootContactBoneNot", "'%#': foot contact bone '%#' was not found", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)", def._bone.c_str() );
+                    SW_LOG_ERROR_ID( "AnimationNotify.FootContactBoneNot", "'%#': foot contact bone '%#' was not found", getOwnerName().c_str(), def._bone.c_str() );
                 tracker.setMissingBoneReported();
                 continue;
             }
@@ -448,7 +448,7 @@ namespace sw
         if ( socketName.empty() )
             return;
         SW_LOG_ERROR_ONCE_FOR_ID( "AnimationNotify.SocketNotFound", socketName.view(), "'%#': notify table '%#' names socket '%#' that neither the object's socket set nor its skeleton has",
-                                  getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)", _notifyTablePath.c_str(), socketName.c_str() );
+                                  getOwnerName().c_str(), _notifyTablePath.c_str(), socketName.c_str() );
     }
 
     bool AnimationNotifyComponent::castFromTo( const float3& from, const float3& to, float32 radius, uint32 layerMask, CharacterRayHit& outHit ) const

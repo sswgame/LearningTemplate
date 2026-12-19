@@ -67,7 +67,6 @@ namespace sw::editor
          * @brief 위치 · 법선을 안 바꾸는 항등 기록이다. 색 대상은 세션이 GPU 메시의 정점 스트림 색을 CPU 결과로 덮고, 가중치 대상의 결과는 뒤따르는 모디파이어의 기록이
          *        싣는 정점별 가중치 표(입력 가중치 수집)로 간다.
          */
-        bool supportsGPU() const override { return true; }
         bool isVertexColorModifier() const override { return getInt( _targetParam ) == 0; }
 
         void applyToMesh( MeshModifierMesh& inoutMesh, const MeshModifierContext& context ) const override

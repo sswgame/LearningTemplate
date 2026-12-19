@@ -59,14 +59,9 @@ namespace sw::editor
         if ( pWarp == nullptr || pWarp->getModifierCount() == 0 )
             return;
         // 하위 스택에게는 워프 공간(이 모디파이어의 공간 = 워프 오브젝트)이 메시 로컬이다 — `DeformableModifier` 와 같다.
-        MeshModifierEvaluation subEvaluation{};
-        subEvaluation._meshToWorld      = context._modifierToWorld;
-        subEvaluation._pInputs          = context.getInputs();
-        subEvaluation._time             = context.getTime();
-        subEvaluation._pTaskManager     = context.getTaskManager();
-        subEvaluation._pListInputBounds = context._pEvaluation != nullptr ? context._pEvaluation->_pListInputBounds : nullptr; // GPU 프로그램이 하위 상자를 받는다
-        subEvaluation._pListInputWeight = context._pEvaluation != nullptr ? context._pEvaluation->_pListInputWeight : nullptr;
-        pWarp->apply( inoutMesh, subEvaluation );
+        const optional<MeshModifierEvaluation> subEvaluation = context.makeChildEvaluation();
+        if ( subEvaluation.has_value() )
+            pWarp->apply( inoutMesh, *subEvaluation );
     }
 
     const MeshModifierStack* WorldWarpModifier::getGPUChildStack() const

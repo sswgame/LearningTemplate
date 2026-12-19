@@ -2,9 +2,11 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
+#include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
@@ -39,14 +41,6 @@ namespace sw::editor
             } );
 
             static const utf8* getNameAttribute( AbilityEntryKind kind ) { return kArrNameAttribute[kind]; }
-
-            /** @brief @p tag 가 @p presentationTag 이거나 그 자손이면(`A.B` 는 `A` 의 자손) true 입니다. 큐는 가장 가까운 조상 태그의 연출로 간다. */
-            static bool isTagOrDescendant( string_view tag, string_view presentationTag )
-            {
-                if ( tag.size() < presentationTag.size() || tag.substr( 0, presentationTag.size() ) != presentationTag )
-                    return false;
-                return tag.size() == presentationTag.size() || tag[presentationTag.size()] == '.';
-            }
         };
     } // namespace
 
@@ -224,18 +218,15 @@ namespace sw::editor
                     addReference( entryIndex, child, "tag", "cue", AbilityEntryKind::Presentation, false );
                     if ( _listReference.size() == countBefore )
                         continue; // 빈 태그
-                    // 큐는 가장 가까운 조상 태그의 연출로 간다(`AbilityCatalog::findCue`) — 가장 긴 접두 태그를 고른다.
-                    AbilityCatalogReference& cue        = _listReference.back();
-                    size_t                   bestLength = 0;
-                    for ( int32 candidate = 0; candidate < static_cast<int32>( _listEntry.size() ); ++candidate )
+                    // 큐는 가장 가까운 조상 태그의 연출로 간다 — 런타임 `AbilityCatalog::findCue` 와 같이 태그 표의 부모 사슬을 오른다.
+                    // 선언되지 않은 태그는 런타임 로더가 거절하니 가리킬 연출이 없다.
+                    AbilityCatalogReference& cue    = _listReference.back();
+                    const optional<TagID>    cueTag = TagRegistry::find( cue._targetID );
+                    if ( cueTag.has_value() == false )
+                        continue;
+                    for ( TagID tag = *cueTag; tag.isValid() && cue._target.has_value() == false; tag = TagRegistry::getParent( tag ) )
                     {
-                        const AbilityCatalogEntry& presentation = _listEntry[static_cast<size_t>( candidate )];
-                        const bool                 bMatches     = presentation._kind == AbilityEntryKind::Presentation && AbilityCatalogEditModelInternal::isTagOrDescendant( cue._targetID, presentation._id );
-                        if ( bMatches && presentation._id.size() > bestLength )
-                        {
-                            bestLength  = presentation._id.size();
-                            cue._target = candidate;
-                        }
+                        cue._target = findEntry( AbilityEntryKind::Presentation, tag.getString() );
                     }
                 }
             }
@@ -269,13 +260,8 @@ namespace sw::editor
 
     optional<int32> AbilityCatalogEditModel::findEntry( AbilityEntryKind kind, string_view id ) const
     {
-        for ( int32 entryIndex = 0; entryIndex < static_cast<int32>( _listEntry.size() ); ++entryIndex )
-        {
-            const AbilityCatalogEntry& entry = _listEntry[static_cast<size_t>( entryIndex )];
-            if ( entry._kind == kind && string_view( entry._id ) == id )
-                return entryIndex;
-        }
-        return nullopt;
+        return VectorUtil::findIndexIf<int32>( _listEntry, [kind, id]( const AbilityCatalogEntry& entry )
+        { return entry._kind == kind && string_view( entry._id ) == id; } );
     }
 
     void AbilityCatalogEditModel::collectReferencesFrom( int32 entry, vector<int32>& outListReference ) const

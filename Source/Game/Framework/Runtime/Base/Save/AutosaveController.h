@@ -113,7 +113,7 @@ namespace sw
      * @details 상태 바이트를 만들고 되살리는 일은 게임이 넘긴 델리게이트(보통 `GameInstance::captureSnapshot` 과 `restoreSnapshot` 의 `SerializePurpose::SaveGame`)가 하고,
      *          슬롯 읽기 · 쓰기는 이 관리자가 로컬 저장소(`LocalStoreSubsystem`)에 맡긴다 - 게임 스레드는 디스크를 기다리지 않는다.
      *          언리얼과 유니티에는 자동 저장 정책이 없어서 게임마다 만든다. 이 클래스는 그 정책을 장르와 무관하게 줄인 것이다.
-     *          - 요청(`requestSave`, `notifyAreaChanged`, `reachCheckpoint`, `notifyBeforeBoss`)은 쌓였다가 `update` 에서 하나로 합쳐 저장한다.
+     *          - 요청(`requestSave`, `reachCheckpoint`)은 쌓였다가 `update` 에서 하나로 합쳐 저장한다.
      *            한 프레임에 지역 이동과 체크포인트가 겹쳐도 저장은 한 번이며, 더 중요한 까닭(체크포인트, 보스, 지역, 간격 순)이 슬롯 기록에 남는다.
      *          - 세이브 막기 문(`SaveLock` — 씬 전환, 연출, 깨진 복원이 범위형으로 건다)이 막혀 있으면 요청은 기다렸다가 풀린 뒤 저장한다.
      *            종료(`notifyQuit`)는 기다리지 않으므로 막혀 있으면 저장하지 않는다 — 반쯤 선 씬을 쓰느니 마지막 좋은 슬롯을 남긴다.
@@ -154,8 +154,6 @@ namespace sw
 
         /** @brief 자동 저장을 요청합니다. 그 까닭이 정책에서 꺼져 있으면 무시합니다. 다음 `update` 가 저장합니다. */
         void requestSave( AutosaveTrigger trigger, const hashed_string& label = hashed_string{} );
-        void notifyAreaChanged( const hashed_string& areaName ) { requestSave( AutosaveTrigger::AreaChanged, areaName ); }
-        void notifyBeforeBoss( const hashed_string& bossName ) { requestSave( AutosaveTrigger::BeforeBoss, bossName ); }
         /** @brief 체크포인트에 닿았습니다. 같은 체크포인트에 다시 닿으면 저장하지 않습니다. */
         void reachCheckpoint( const hashed_string& checkpointID );
         /** @brief 게임을 끕니다. 정책이 켜 두었고 막혀 있지 않으면 최소 간격에 상관없이 지금 저장을 맡기며, 맡겼으면 true 입니다(끝은 저장소의 종료가 기다린다). */
@@ -174,8 +172,7 @@ namespace sw
         /** @brief 슬롯 기록을 순번이 큰 것(새것)부터 담습니다. */
         void collectSlots( vector<AutosaveSlotInfo>& outListSlot ) const;
         /** @brief 가장 새 슬롯을 반환합니다. @p trigger 를 주면 그 까닭의 슬롯 중에서 고르며, 없으면 nullptr 입니다. */
-        const AutosaveSlotInfo* findLatestSlot() const;
-        const AutosaveSlotInfo* findLatestSlot( AutosaveTrigger trigger ) const;
+        const AutosaveSlotInfo* findLatestSlot( optional<AutosaveTrigger> trigger = nullopt ) const;
 
         /**
          * @brief 진행이 통째로 바뀌었습니다(세이브를 적용했다 · 다른 게임을 시작한다). 앞 진행의 마지막 체크포인트 · 쌓인 요청 · 간격 시계를 잊습니다.
@@ -199,6 +196,8 @@ namespace sw
 
     private:
         bool isTriggerEnabled( AutosaveTrigger trigger ) const;
+        /** @brief 저장 · 슬롯 기록 읽기 · 되돌리기 중 하나가 아직 끝나지 않아 새 저장을 맡길 수 없으면 true 입니다. */
+        bool isBusy() const;
         /** @brief 상태를 만들어 다음 슬롯에 쓰기를 맡기고, 바로 뒤에 슬롯 기록 쓰기를 맡깁니다. */
         bool performSave( AutosaveTrigger trigger, const hashed_string& label );
         /** @brief 슬롯 기록 읽기를 모두 맡깁니다. */

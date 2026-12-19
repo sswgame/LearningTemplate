@@ -47,9 +47,7 @@ namespace sw::editor
     /** @brief 패널 매개변수 편집의 순수 도우미입니다. */
     struct MeshModifierParamEdit
     {
-        /** @brief 열 하나가 차지하는 원소 수입니다(Vector3 는 3, 나머지는 1). */
-        static uint32 getColumnWidth( const MeshModifierListColumn& column );
-        /** @brief 열 선언을 표에 쓸 수 있으면 true 입니다 — 열이 하나 이상이고 너비 합이 `_stride` 와 같고 Combo 는 이름이 하나 이상입니다. */
+        /** @brief 열 선언을 표에 쓸 수 있으면 true 입니다 — 열이 하나 이상이고 Combo 는 이름이 하나 이상입니다(너비 합은 `withColumns` 가 `_stride` 로 둔다). */
         static bool isColumnLayoutValid( const MeshModifierParamDef& def );
         /** @brief '\0' 으로 나눈 이름 목록의 이름 수입니다. nullptr 이면 0 입니다. */
         static uint32 getComboItemCount( const utf8* pComboItems );
@@ -66,6 +64,8 @@ namespace sw::editor
         [[nodiscard]] static bool moveRowUp( vector<float32>& inoutListNumber, uint32 stride, size_t row );
         /** @brief 행 @p row 와 그 아래 행을 바꿉니다. 마지막 행이거나 범위 밖이면 false 입니다. */
         [[nodiscard]] static bool moveRowDown( vector<float32>& inoutListNumber, uint32 stride, size_t row );
+        /** @brief 숫자 표 한 행에 눌린 동작(`_index` 는 행)을 적용합니다. 목록 항목판 `applyListAction` 과 같은 규칙이고, 바뀌었으면 true 입니다. */
+        [[nodiscard]] static bool applyRowAction( const MeshModifierListAction& action, vector<float32>& inoutListNumber, uint32 stride );
 
         /** @brief 목록의 @p index 번째 항목을 지웁니다. 범위 밖이면 false 이고 목록은 그대로입니다(곡선 목록 · 참조 목록이 쓴다). */
         template <typename TItem>

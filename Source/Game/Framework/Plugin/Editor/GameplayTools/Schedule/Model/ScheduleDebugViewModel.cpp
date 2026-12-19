@@ -64,10 +64,10 @@ namespace sw::editor
         }
 
         if ( _bFollowClock )
-            _previewMinute = system.getMinute() % kScheduleMinutesPerDay;
+            _previewMinute = system.getMinute() % constant::time::kMinutesPerDay;
         outState._bFollowClock  = _bFollowClock ? SW_TRUE : SW_FALSE;
         outState._previewMinute = _previewMinute;
-        outState._nowMinute     = system.getMinute() % kScheduleMinutesPerDay;
+        outState._nowMinute     = system.getMinute() % constant::time::kMinutesPerDay;
         outState._day           = system.getDay();
         if ( outState._selectedNPC.has_value() == false )
             return;
@@ -99,13 +99,11 @@ namespace sw::editor
 {
     string ScheduleTimelineRows::formatClock( int32 minuteOfDay )
     {
-        int32 minute = minuteOfDay % kScheduleMinutesPerDay;
+        int32 minute = minuteOfDay % constant::time::kMinutesPerDay;
         if ( minute < 0 )
-            minute += kScheduleMinutesPerDay;
-        const int32                             hours   = minute / constant::time::kMinutesPerHour;
-        const int32                             minutes = minute % constant::time::kMinutesPerHour;
+            minute += constant::time::kMinutesPerDay;
         StringBuilder<constant::buffer::kMax64> text;
-        text.appendFormat( "%#%#:%#%#", hours < 10 ? "0" : "", hours, minutes < 10 ? "0" : "", minutes );
+        text.appendFormat( "%02d:%02d", minute / constant::time::kMinutesPerHour, minute % constant::time::kMinutesPerHour );
         return string( text.c_str() );
     }
 

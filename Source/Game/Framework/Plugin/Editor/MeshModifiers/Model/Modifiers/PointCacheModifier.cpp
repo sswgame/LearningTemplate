@@ -58,13 +58,15 @@ namespace sw::editor
             std::memcpy( &vertexCount, bytes.data(), 4 );
             std::memcpy( &frameCount, bytes.data() + 4, 4 );
             std::memcpy( &fps, bytes.data() + 8, 4 );
-            const uint64 floatCount          = static_cast<uint64>( vertexCount ) * frameCount * 3;
+            // 점 수(둘 다 32 비트라 64 비트 곱은 넘치지 않는다)를 본문 크기의 나눗셈과 견준다 - 바이트 수로 곱하면 헤더 값이 크면 넘쳐 작은 파일이 통과한다
+            const uint64 pointCount          = static_cast<uint64>( vertexCount ) * frameCount;
+            const size_t payloadSize         = bytes.size() - kHeaderSize;
             const bool   bInvalidCacheHeader = vertexCount == 0 || frameCount == 0 || MathUtil::isFinite( fps ) == false || fps <= 0.0f ||
-                                             bytes.size() != kHeaderSize + floatCount * sizeof( float32 );
+                                             payloadSize % sizeof( float3 ) != 0 || payloadSize / sizeof( float3 ) != pointCount;
             if ( bInvalidCacheHeader )
                 return false;
-            outData._listFramePosition.resize( static_cast<size_t>( vertexCount ) * frameCount );
-            std::memcpy( outData._listFramePosition.data(), bytes.data() + kHeaderSize, static_cast<size_t>( floatCount * sizeof( float32 ) ) );
+            outData._listFramePosition.resize( static_cast<size_t>( pointCount ) );
+            std::memcpy( outData._listFramePosition.data(), bytes.data() + kHeaderSize, payloadSize );
             for ( const float3& value : outData._listFramePosition )
             {
                 const bool bNonFinitePosition = value.isFinite() == false;
@@ -108,8 +110,6 @@ namespace sw::editor
                 inoutMesh._listPosition[index] += ( listTarget[index] - inoutMesh._listPosition[index] ) * weight;
             }
         }
-
-        bool supportsGPU() const override { return true; }
 
         /**
          * @brief 이 시각의 두 프레임을 보간해 모디파이어 공간으로 옮긴 정점별 목표 위치를 싣는다: float4(얻음) 뒤에 정점마다 float4 하나(xyz = 목표).

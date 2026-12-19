@@ -9,6 +9,7 @@
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaEnemyAIComponent.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaUnitComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
+#include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
@@ -39,7 +40,7 @@ SW_TEST_CASE( ArenaUnitPoolResetTest, FallenGruntAndItsAIComeBackFresh )
     SW_REQUIRE_NOT_NULL( pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     pAI->possess( *pPawn );
     SW_REQUIRE_TRUE( pPawn->isPossessed() );
-    pAbility->getOwnedTagCounts().updateCount( CombatAttributeSet::getDeadTag(), 1 );
+    pAbility->getOwnedTagCounts().updateCount( TargetFilter::getDeadTag(), 1 );
 
     // 디렉터의 정리 순서 — 조종자를 먼저, 그다음 몸(`ArenaGameModeComponent::retireUnit`).
     aiPool.release( manager, pAIBody->getHandle() );
@@ -48,7 +49,7 @@ SW_TEST_CASE( ArenaUnitPoolResetTest, FallenGruntAndItsAIComeBackFresh )
 
     SW_REQUIRE_TRUE( bodyPool.acquire( manager, "ArenaGrunt" ) == pBody );
     SW_REQUIRE_TRUE( aiPool.acquire( manager, "ArenaGruntAI" ) == pAIBody );
-    SW_EXPECT_FALSE( pAbility->getOwnedTagCounts().hasMatchingTag( CombatAttributeSet::getDeadTag() ) );
+    SW_EXPECT_FALSE( pAbility->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) );
     SW_EXPECT_TRUE( pAbility->findAttributeSetFor( CombatAttributes::health() ) == nullptr );
     SW_EXPECT_FALSE( pPawn->isPossessed() );
     SW_EXPECT_EQUAL( uint64{ 1 }, bodyPool.getCreatedCount().get() );

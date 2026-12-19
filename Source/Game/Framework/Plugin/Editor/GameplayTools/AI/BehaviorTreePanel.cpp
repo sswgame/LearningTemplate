@@ -54,20 +54,33 @@ namespace sw::editor
 
             static ImVec4 getTypeColor( BehaviorNodeKind type )
             {
-                if ( BehaviorTreeNames::isLeaf( type ) )
-                    return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) );
-                if ( BehaviorTreeNames::isDecorator( type ) )
-                    return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Accent" ) );
+                switch ( BehaviorTree::getShape( type ) )
+                {
+                    case BehaviorNodeShape::Leaf:
+                        return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) );
+                    case BehaviorNodeShape::Decorator:
+                        return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Accent" ) );
+                    case BehaviorNodeShape::Composite:
+                        break;
+                }
                 return EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) );
             }
 
-            static const utf8* getCategoryName( BehaviorNodeKind type )
+            /** @brief 캔버스 노드의 한 줄 요약을 그립니다. 칸은 종류의 스키마 값에 있고, 요약할 칸이 없는 종류는 그리지 않는다. */
+            static void drawSummary( const BehaviorTreeEditNode& node )
             {
-                if ( BehaviorTreeNames::isLeaf( type ) )
-                    return "Leaf";
-                if ( BehaviorTreeNames::isDecorator( type ) )
-                    return "Decorator";
-                return "Composite";
+                if ( const BehaviorConditionDecoratorParams* pDecorator = node._params.find<BehaviorConditionDecoratorParams>() )
+                    return ImGui::TextDisabled( "%s", pDecorator->_test.c_str() );
+                if ( const BehaviorConditionParams* pCondition = node._params.find<BehaviorConditionParams>() )
+                    return ImGui::TextDisabled( "%s", pCondition->_test.c_str() );
+                if ( const BehaviorTimedParams* pTimed = node._params.find<BehaviorTimedParams>() )
+                    return ImGui::TextDisabled( "%.2f s", pTimed->_duration.toSeconds() );
+                if ( const BehaviorRepeatParams* pRepeat = node._params.find<BehaviorRepeatParams>() )
+                    return ImGui::TextDisabled( "x%d", pRepeat->_count );
+                if ( const BehaviorMoveToParams* pMove = node._params.find<BehaviorMoveToParams>() )
+                    return ImGui::TextDisabled( "-> %s", pMove->_key.c_str() );
+                if ( const BehaviorSubTreeParams* pSubTree = node._params.find<BehaviorSubTreeParams>() )
+                    ImGui::TextDisabled( "%s", pSubTree->_tree.empty() ? pSubTree->_slot.c_str() : pSubTree->_tree.c_str() );
             }
 
             /** @brief 노드 종류의 열거자 목록입니다(선언 순서, 리플렉션 `ENUM()`). 열거형이 등록되지 않았으면 비어 있다. */
@@ -339,53 +352,10 @@ namespace sw::editor
         const string display = _model.makeDisplayName( node._id );
         if ( display != getEnumName( node._type ) )
             ImGui::TextUnformatted( display.c_str() );
-        // 캔버스의 한 줄 요약. 칸은 종류의 스키마 값에 있다.
-        const BehaviorConditionDecoratorParams* pDecorator = node._params.find<BehaviorConditionDecoratorParams>();
-        if ( pDecorator != nullptr )
-        {
-            ImGui::TextDisabled( "%s", pDecorator->_test.c_str() );
-        }
-        else
-        {
-            const BehaviorConditionParams* pCondition = node._params.find<BehaviorConditionParams>();
-            if ( pCondition != nullptr )
-            {
-                ImGui::TextDisabled( "%s", pCondition->_test.c_str() );
-            }
-            else
-            {
-                const BehaviorTimedParams* pTimed = node._params.find<BehaviorTimedParams>();
-                if ( pTimed != nullptr )
-                {
-                    ImGui::TextDisabled( "%.2f s", pTimed->_duration.toSeconds() );
-                }
-                else
-                {
-                    const BehaviorRepeatParams* pRepeat = node._params.find<BehaviorRepeatParams>();
-                    if ( pRepeat != nullptr )
-                    {
-                        ImGui::TextDisabled( "x%d", pRepeat->_count );
-                    }
-                    else
-                    {
-                        const BehaviorMoveToParams* pMove = node._params.find<BehaviorMoveToParams>();
-                        if ( pMove != nullptr )
-                        {
-                            ImGui::TextDisabled( "-> %s", pMove->_key.c_str() );
-                        }
-                        else
-                        {
-                            const BehaviorSubTreeParams* pSubTree = node._params.find<BehaviorSubTreeParams>();
-                            if ( pSubTree != nullptr )
-                                ImGui::TextDisabled( "%s", pSubTree->_tree.empty() ? pSubTree->_slot.c_str() : pSubTree->_tree.c_str() );
-                        }
-                    }
-                }
-            }
-        }
+        Internal::drawSummary( node );
         if ( bActive )
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "running" );
-        if ( BehaviorTreeNames::isLeaf( node._type ) == false )
+        if ( BehaviorTree::getShape( node._type ) != BehaviorNodeShape::Leaf )
         {
             _nodeGraph.beginPin( Internal::makeOutputPin( node._id ), EditorPinKind::Output );
             ImGui::TextUnformatted( "children" );
@@ -402,7 +372,7 @@ namespace sw::editor
         if ( pNode == nullptr )
             return false;
         const bool bOutput = BehaviorTreePanelInternal::isOutputPin( pinID );
-        if ( bOutput && BehaviorTreeNames::isLeaf( pNode->_type ) )
+        if ( bOutput && BehaviorTree::getShape( pNode->_type ) == BehaviorNodeShape::Leaf )
             return false;
         outInfo._type   = 0;
         outInfo._bInput = bOutput == false;
@@ -429,7 +399,7 @@ namespace sw::editor
         for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeKinds() )
         {
             const BehaviorNodeKind type = static_cast<BehaviorNodeKind>( enumerator._value );
-            listKind.push_back( EditorGraphNodeKind{ getEnumName( type ), BehaviorTreePanelInternal::getCategoryName( type ), static_cast<uint32>( enumerator._value ) } );
+            listKind.push_back( EditorGraphNodeKind{ getEnumName( type ), getEnumName( BehaviorTree::getShape( type ) ), static_cast<uint32>( enumerator._value ) } );
         }
         uint32 kindID{ 0 };
         float2 canvasPosition{};
@@ -659,24 +629,23 @@ namespace sw::editor
         }
         else
         {
-            EditorPropertyGridTarget target{};
-            target._pInstance = node._params.getInstance();
-            target._pType     = node._params.getType();
-            target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &BehaviorTreePanel::onGridEdited, this );
-            _grid.drawProperties( target, nullptr, {} );
+            drawParamsGrid( node._params );
         }
         if ( node._actionParams.isValid() )
-        {
-            EditorPropertyGridTarget target{};
-            target._pInstance = node._actionParams.getInstance();
-            target._pType     = node._actionParams.getType();
-            target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &BehaviorTreePanel::onGridEdited, this );
-            _grid.drawProperties( target, nullptr, {} );
-        }
+            drawParamsGrid( node._actionParams );
         if ( _bGridEdited != SW_FALSE )
             _model.commitNodeParams( node._id ); // 연속 편집은 상호작용 구간 하나라 한 번의 되돌리기다
         if ( bEdited || _bGridEdited != SW_FALSE )
             _statusText.clear();
+    }
+
+    void BehaviorTreePanel::drawParamsGrid( InstancedStruct& params )
+    {
+        EditorPropertyGridTarget target{};
+        target._pInstance = params.getInstance();
+        target._pType     = params.getType();
+        target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &BehaviorTreePanel::onGridEdited, this );
+        _grid.drawProperties( target, nullptr, {} );
     }
 
     void BehaviorTreePanel::onGridEdited( const PropertyInfo& /*prop*/ )

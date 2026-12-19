@@ -172,7 +172,7 @@ namespace sw
         }
         // 슬롯 기록을 읽는 중이면 다음 슬롯을 모르고, 맡긴 저장이 끝나기 전이면 가장 새 슬롯이 아직 바뀌지 않았다 - 기다린다.
         // 되돌리는 중이면 지금 진행은 곧 버려진다 — 저장하면 되돌린 슬롯보다 새것으로 남는다.
-        const bool bNothingToSaveNow = _bPending == SW_FALSE || isBlocked() || _bSaving == SW_TRUE || isScanning() || isSaving() || isRestoring();
+        const bool bNothingToSaveNow = _bPending == SW_FALSE || isBlocked() || isBusy();
         if ( bNothingToSaveNow )
             return;
         // 최소 간격 — 지역을 빠르게 오가도 저장이 줄지어 서지 않는다. 체크포인트 · 보스 앞은 간격을 지키되 기다렸다 저장한다(버리지 않는다).
@@ -209,8 +209,7 @@ namespace sw
 
     bool AutosaveController::notifyQuit()
     {
-        const bool bBusy = _bSaving == SW_TRUE || isScanning() || isSaving() || isRestoring();
-        if ( _settings._bOnQuit == SW_FALSE || bBusy )
+        if ( _settings._bOnQuit == SW_FALSE || isBusy() )
             return false;
         // 종료는 기다릴 수 없다 — 막혀 있으면(씬 전환 · 연출 · 깨진 복원) 쓰지 않고 마지막 좋은 슬롯을 남긴다.
         if ( isBlocked() )
@@ -224,10 +223,7 @@ namespace sw
 
     bool AutosaveController::saveNow( AutosaveTrigger trigger, const hashed_string& label )
     {
-        if ( isBlocked() )
-            return false;
-        const bool bBusy = _bSaving == SW_TRUE || isScanning() || isSaving() || isRestoring();
-        if ( bBusy )
+        if ( isBlocked() || isBusy() )
             return false;
         _bPending = SW_FALSE;
         return performSave( trigger, label );
@@ -308,28 +304,22 @@ namespace sw
         VectorUtil::sort( outListSlot, Descending<&AutosaveSlotInfo::_sequence>{} );
     }
 
-    const AutosaveSlotInfo* AutosaveController::findLatestSlot() const
+    const AutosaveSlotInfo* AutosaveController::findLatestSlot( optional<AutosaveTrigger> trigger ) const
     {
         const AutosaveSlotInfo* pLatest = nullptr;
         for ( const AutosaveSlotInfo& slot : _listSlot )
         {
-            const bool bNewer = pLatest == nullptr || slot._sequence > pLatest->_sequence;
-            if ( slot._sequence != 0 && bNewer )
+            const bool bOfTrigger = slot._sequence != 0 && ( trigger.has_value() == false || slot._trigger == *trigger );
+            const bool bNewer     = pLatest == nullptr || slot._sequence > pLatest->_sequence;
+            if ( bOfTrigger && bNewer )
                 pLatest = &slot;
         }
         return pLatest;
     }
 
-    const AutosaveSlotInfo* AutosaveController::findLatestSlot( AutosaveTrigger trigger ) const
+    bool AutosaveController::isBusy() const
     {
-        const AutosaveSlotInfo* pLatest = nullptr;
-        for ( const AutosaveSlotInfo& slot : _listSlot )
-        {
-            const bool bLatestOfTrigger = slot._sequence != 0 && slot._trigger == trigger && ( pLatest == nullptr || slot._sequence > pLatest->_sequence );
-            if ( bLatestOfTrigger )
-                pLatest = &slot;
-        }
-        return pLatest;
+        return _bSaving == SW_TRUE || isScanning() || isSaving() || isRestoring();
     }
 
     bool AutosaveController::isTriggerEnabled( AutosaveTrigger trigger ) const

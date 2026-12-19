@@ -32,8 +32,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Curls the mesh like a page being turned."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             const uint32                        liftAxis = context._axisIndex;

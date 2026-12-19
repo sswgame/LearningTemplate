@@ -359,7 +359,7 @@ namespace sw
             if ( _bReportedBakeMissing == false )
             {
                 _bReportedBakeMissing = true;
-                SW_LOG_ERROR_ID( "WaterBodyComponent.NotBaked", "The water on '%#' has no baked surface and this configuration cannot build one - cook the scene", getOwner() != nullptr ? getOwner()->getName().c_str() : "" );
+                SW_LOG_ERROR_ID( "WaterBodyComponent.NotBaked", "The water on '%#' has no baked surface and this configuration cannot build one - cook the scene", getOwnerName().c_str() );
             }
             return nullptr;
         }

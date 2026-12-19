@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Ray.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraShakeOffset.h"
@@ -55,12 +56,6 @@ namespace sw
                                               CameraModeState& inoutState );
 
             static float3 rotateByYaw( const float3& value, float32 yaw ) { return float3::transform( value, quaternion::makeFromYawPitchRoll( yaw, 0.0f, 0.0f ) ); }
-
-            static float3 computeForward( float32 yaw, float32 pitch )
-            {
-                const float32 horizontal = MathUtil::cos( pitch );
-                return float3{ MathUtil::sin( yaw ) * horizontal, -MathUtil::sin( pitch ), MathUtil::cos( yaw ) * horizontal };
-            }
 
             static bool isOrthographic( const CameraPresetDef& def ) { return def._view._mode == CameraPresetMode::OrthoTopDown || def._lens._bOrthographic; }
 
@@ -189,8 +184,8 @@ namespace sw
             // XY 평면(2D)은 화면 위가 +Y, 오른쪽이 +X 다.
             const float32 yaw     = def._view._yaw.radians() + inoutState._yawOffset + inoutState._rotateYawShown;
             const bool    bPlanar = def._view._mode == CameraPresetMode::FollowXY;
-            const float3  forward = bPlanar ? float3{ 0.0f, 1.0f, 0.0f } : float3{ MathUtil::sin( yaw ), 0.0f, MathUtil::cos( yaw ) };
-            const float3  right   = bPlanar ? float3{ 1.0f, 0.0f, 0.0f } : float3{ forward._z, 0.0f, -forward._x };
+            const float3  forward = bPlanar ? float3::Up : CameraModeInternal::rotateByYaw( float3::Forward, yaw );
+            const float3  right   = bPlanar ? float3::Right : CameraModeInternal::rotateByYaw( float3::Right, yaw );
             const float32 zoom    = inoutState._zoom > 0.0f ? inoutState._zoom : def._lens._orthoHeight;
             const float32 scale   = ( bOrtho && def._lens._orthoHeight > 0.0f ) ? zoom / def._lens._orthoHeight : 1.0f;
             inoutState._panOffset = inoutState._panOffset + ( forward * input._pan._x + right * input._pan._y ) * ( inputDef._panSpeed * scale * MathUtil::max( 0.0f, deltaTime ) );
@@ -414,7 +409,7 @@ namespace sw
             return pose;
 
         const float32 pitch   = clampPitch( confiner, rig._pitch );
-        const float3  forward = computeForward( rig._yaw, pitch );
+        const float3  forward = OrientationUtil::computeLookDirection( rig._yaw, -pitch );                      // 카메라 피치는 + 가 아래다
         const bool    bPlaced = view._mode == CameraPresetMode::Fixed || view._mode == CameraPresetMode::Dolly; ///< 위치를 이미 정한 모드(피벗에서 물러나지 않는다)
         if ( bPlaced == false )
         {
@@ -492,9 +487,9 @@ namespace sw
 
     Ray CameraPose::computeScreenRay( const CameraPose& pose, float32 aspectRatio, const float2& mouseNormalized )
     {
-        const float3  right   = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, pose._rotation );
-        const float3  up      = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, pose._rotation );
-        const float3  forward = float3::transform( float3{ 0.0f, 0.0f, 1.0f }, pose._rotation );
+        const float3  right   = pose._rotation.getRightVector();
+        const float3  up      = pose._rotation.getUpVector();
+        const float3  forward = pose._rotation.getForwardVector();
         const float32 aspect  = MathUtil::max( CameraModeInternal::kMinAspectRatio, aspectRatio );
         const float32 screenX = mouseNormalized._x * 2.0f - 1.0f;
         const float32 screenY = 1.0f - mouseNormalized._y * 2.0f;
@@ -517,9 +512,9 @@ namespace sw
 
     bool CameraPose::computeScreenPoint( const CameraPose& pose, float32 aspectRatio, const float3& point, float2& outNormalized )
     {
-        const float3  right   = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, pose._rotation );
-        const float3  up      = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, pose._rotation );
-        const float3  forward = float3::transform( float3{ 0.0f, 0.0f, 1.0f }, pose._rotation );
+        const float3  right   = pose._rotation.getRightVector();
+        const float3  up      = pose._rotation.getUpVector();
+        const float3  forward = pose._rotation.getForwardVector();
         const float32 aspect  = MathUtil::max( CameraModeInternal::kMinAspectRatio, aspectRatio );
         const float3  offset  = point - pose._position;
         const float32 depth   = offset.dot( forward );

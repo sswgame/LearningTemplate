@@ -4,7 +4,7 @@
  * @details 이름은 실시간 렌더 타깃 변위에서 왔지만, 에디터 베이크에는 매 프레임 그려지는 렌더 타깃이 없다 — 그래서 정적 텍스처 파일(`Texture`)로 대체한다.
  *          텍스처는 외부 입력 창구 `IMeshModifierInputs::trySampleTexture` 로 읽는다. 높이 = 고른 채널(R · G · B · A · 밝기) - `Mid Level`,
  *          이동 = 법선 × `Amount` × 높이. UV 는 `Tiling` · `Offset` 으로 옮긴 뒤 표본한다.
- *          경로가 비었거나 양이 0 이거나 입력이 없거나 표본이 실패하면 항등이다.
+ *          경로가 비었거나 양이 0 이거나 입력이 없거나 표본이 실패하면 항등이다. 웹캠 변위(`displacewebcam`)는 U 를 뒤집은 시작 값만 다른 같은 형식이다.
  */
 #include "pch.h"
 
@@ -42,7 +42,17 @@ namespace sw::editor
             return "Displaces vertices along the normal by a texture channel. The realtime render target is replaced by a static texture for editor baking.";
         }
 
-        bool supportsGPU() const override { return true; }
+        /**
+         * @brief 웹캠 변위 프리셋입니다. 웹캠은 실행 환경 전용 입력이라 정적 텍스처가 프레임을 대신하고, 웹캠 영상은 보통 좌우가 뒤집혀 있어 U 를 뒤집어 둔다
+         *        (Tiling (-1, 1) · Offset (1, 0) = u 를 1 - u 로).
+         */
+        static unique_ptr<MeshModifier> createWebCamPreset()
+        {
+            unique_ptr<DisplaceRenderTargetModifier> pModifier = make_unique<DisplaceRenderTargetModifier>();
+            pModifier->setVector3( pModifier->_tilingParam, float3{ -1.0f, 1.0f, 0.0f } );
+            pModifier->setVector3( pModifier->_offsetParam, float3{ 1.0f, 0.0f, 0.0f } );
+            return pModifier;
+        }
 
         bool needsGPUVertexUV() const override { return true; }
 
@@ -82,4 +92,5 @@ namespace sw::editor
     };
 
     SW_MESH_MODIFIER( DisplaceRenderTargetModifier, "displacerendertarget", "Displace Render Target (static texture)", "Data" );
+    SW_MESH_MODIFIER_PRESET( DisplaceWebCam, "displacewebcam", "Displace Web Cam (static frame - webcam is runtime only)", "Data", &DisplaceRenderTargetModifier::createWebCamPreset );
 } // namespace sw::editor

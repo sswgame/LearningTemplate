@@ -158,8 +158,7 @@ namespace sw
 
     void LocalStoreChannel::releaseRequest( uint64 requestID )
     {
-        (void)VectorUtil::removeIf( _listPendingRequest, [requestID]( const PendingRequest& request )
-        { return request._requestID == requestID; } );
+        (void)VectorUtil::removeSingleBy<&PendingRequest::_requestID>( _listPendingRequest, requestID );
     }
 
     void LocalStoreChannel::update()
@@ -171,17 +170,11 @@ namespace sw
         _store->pollCompletions( listCompletion );
         for ( const LocalStoreCompletion& completion : listCompletion )
         {
-            for ( size_t index = 0; index < _listPendingRequest.size(); ++index )
-            {
-                if ( _listPendingRequest[index]._requestID != completion._requestID )
-                    continue;
-                const CompletionFunction onComplete = _listPendingRequest[index]._onComplete;
-                _listPendingRequest.erase( _listPendingRequest.begin() + static_cast<ptrdiff_t>( index ) );
-                _subscriptions.detach( completion._requestID ); // 끝난 요청 - 주인이 든 구독을 끈다(그 뒤 풀어도 아무것도 하지 않는다)
-                onComplete( completion );
-                break;
-            }
-            // 목록에 없으면 주인이 구독을 놓은 요청이다 - 완료를 버린다.
+            optional<PendingRequest> pending = VectorUtil::extractBy<&PendingRequest::_requestID>( _listPendingRequest, completion._requestID );
+            if ( pending.has_value() == false )
+                continue;                                   // 주인이 구독을 놓은 요청이다 - 완료를 버린다
+            _subscriptions.detach( completion._requestID ); // 끝난 요청 - 주인이 든 구독을 끈다(그 뒤 풀어도 아무것도 하지 않는다)
+            pending->_onComplete( completion );
         }
     }
 } // namespace sw

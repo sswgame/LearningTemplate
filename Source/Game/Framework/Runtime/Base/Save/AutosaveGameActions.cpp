@@ -46,29 +46,10 @@ namespace sw
                 AutosaveController* const pAutosave = game::findSubsystem<AutosaveController>();
                 if ( pAutosave == nullptr )
                     return ActionResult::Failed;
-                switch ( params._trigger )
-                {
-                    case AutosaveTrigger::Checkpoint:
-                    {
-                        pAutosave->reachCheckpoint( params._label );
-                        break;
-                    }
-                    case AutosaveTrigger::BeforeBoss:
-                    {
-                        pAutosave->notifyBeforeBoss( params._label );
-                        break;
-                    }
-                    case AutosaveTrigger::AreaChanged:
-                    {
-                        pAutosave->notifyAreaChanged( params._label );
-                        break;
-                    }
-                    default:
-                    {
-                        pAutosave->requestSave( params._trigger, params._label );
-                        break;
-                    }
-                }
+                if ( params._trigger == AutosaveTrigger::Checkpoint )
+                    pAutosave->reachCheckpoint( params._label ); // 같은 체크포인트에 다시 서면 저장하지 않는다
+                else
+                    pAutosave->requestSave( params._trigger, params._label );
                 return ActionResult::Succeeded;
             }
         };

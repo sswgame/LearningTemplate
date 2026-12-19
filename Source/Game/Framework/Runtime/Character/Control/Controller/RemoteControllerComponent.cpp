@@ -48,7 +48,7 @@ namespace sw
     {
         ControllerComponent::onBeginPlay();
         if ( getInputPeer() == 0 )
-            SW_LOG_ERROR_ID( "RemoteController.NoConnection", "Remote controller on '%#' has no connection - spawn it with RemoteControllerComponent::spawnForConnection", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+            SW_LOG_ERROR_ID( "RemoteController.NoConnection", "Remote controller on '%#' has no connection - spawn it with RemoteControllerComponent::spawnForConnection", getOwnerName().c_str() );
     }
 
     void RemoteControllerComponent::receiveIntent( uint32 tick, const ControlIntent& intent )
@@ -87,6 +87,12 @@ namespace sw
                 {
                     _missingTickCount.add();
                     continue;
+                }
+                // 모은 발동이 의도 하나의 상한을 넘으면 이 틱부터는 다음 프레임이 읽는다. 넘긴 채 내면 기록이 그 틱의 덩이를 통째로 버린다.
+                if ( bRead && triggers.canAppendTriggers( *pReceived ) == false )
+                {
+                    _nextInputTick = tick;
+                    break;
                 }
                 merged = *pReceived;
                 triggers.appendTriggers( *pReceived );

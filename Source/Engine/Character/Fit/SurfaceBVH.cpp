@@ -7,6 +7,7 @@
 #include "Core/Math/Ray.h"
 
 #include <algorithm>
+#include <cstring>
 
 namespace sw
 {
@@ -113,15 +114,44 @@ namespace sw
         outC                   = surface._listPosition[surface._listIndex[first + 2]];
     }
 
+    bool SurfaceBVH::assignTriangles( vector_reference<const float3> listTriangle )
+    {
+        const size_t vertexCount = listTriangle.size() - listTriangle.size() % 3;
+        const bool   bSame       = _listSurface.size() == 1 && getTriangleCount() * size_t{ 3 } == vertexCount && _listSurface[0]._listPosition.size() == vertexCount &&
+                           ( vertexCount == 0 || std::memcmp( _listSurface[0]._listPosition.data(), listTriangle.data(), vertexCount * sizeof( float3 ) ) == 0 );
+        if ( bSame )
+            return false;
+        clear();
+        vector<uint32> listIndex( vertexCount );
+        for ( size_t index = 0; index < vertexCount; ++index )
+        {
+            listIndex[index] = static_cast<uint32>( index );
+        }
+        (void)addSurface( 0, vector_reference<const float3>( listTriangle.data(), vertexCount ), listIndex );
+        build();
+        return true;
+    }
+
     bool SurfaceBVH::findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, GeometryRayHit& outHit, uint16 partFilter ) const
+    {
+        const optional<GeometryRayHit> hit = findNearestHit( origin, direction, maxDistance, _listScratchHandle, partFilter );
+        if ( hit.has_value() == false )
+            return false;
+        outHit = *hit;
+        return true;
+    }
+
+    optional<GeometryRayHit> SurfaceBVH::findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
+                                                         uint16 partFilter ) const
     {
         const float3 unitDirection = CharacterGeometryUtil::makeUnitOr( direction, float3::Zero );
         if ( unitDirection == float3::Zero )
-            return false;
-        _tree.queryRay( origin, unitDirection, maxDistance, _listScratchHandle );
-        bool    bFound       = false;
-        float32 bestDistance = maxDistance;
-        for ( const SlotHandle handle : _listScratchHandle )
+            return nullopt;
+        _tree.queryRay( origin, unitDirection, maxDistance, inoutListScratch );
+        bool           bFound       = false;
+        float32        bestDistance = maxDistance;
+        GeometryRayHit best{};
+        for ( const SlotHandle handle : inoutListScratch )
         {
             const uint32   globalTriangle = handle.index();
             const Surface& surface        = _listSurface[_listTriangleSurface[globalTriangle]];
@@ -136,9 +166,11 @@ namespace sw
                 continue;
             bestDistance = triangleHit._distance;
             bFound       = true;
-            outHit       = SurfaceBVHInternal::makeRayHit( triangleHit, a, b, c, _listTriangleLocal[globalTriangle], surface._part );
+            best         = SurfaceBVHInternal::makeRayHit( triangleHit, a, b, c, _listTriangleLocal[globalTriangle], surface._part );
         }
-        return bFound;
+        if ( bFound == false )
+            return nullopt;
+        return best;
     }
 
     void SurfaceBVH::collectHits( const float3& origin, const float3& direction, float32 maxDistance, vector<GeometryRayHit>& outListHit, uint16 partFilter ) const
@@ -168,10 +200,20 @@ namespace sw
 
     bool SurfaceBVH::findClosestPoint( const float3& point, float32 maxDistance, GeometryClosestPoint& outClosest, uint16 partFilter ) const
     {
-        _tree.querySphere( point, maxDistance, _listScratchHandle );
-        bool    bFound              = false;
-        float32 bestDistanceSquared = maxDistance * maxDistance;
-        for ( const SlotHandle handle : _listScratchHandle )
+        const optional<GeometryClosestPoint> closest = findClosestPoint( point, maxDistance, _listScratchHandle, partFilter );
+        if ( closest.has_value() == false )
+            return false;
+        outClosest = *closest;
+        return true;
+    }
+
+    optional<GeometryClosestPoint> SurfaceBVH::findClosestPoint( const float3& point, float32 maxDistance, vector<SlotHandle>& inoutListScratch, uint16 partFilter ) const
+    {
+        _tree.querySphere( point, maxDistance, inoutListScratch );
+        bool                 bFound              = false;
+        float32              bestDistanceSquared = maxDistance * maxDistance;
+        GeometryClosestPoint best{};
+        for ( const SlotHandle handle : inoutListScratch )
         {
             const uint32   globalTriangle = handle.index();
             const Surface& surface        = _listSurface[_listTriangleSurface[globalTriangle]];
@@ -187,17 +229,18 @@ namespace sw
             const float32 distanceSquared = float3::getDistanceSquared( point, closest );
             if ( distanceSquared > bestDistanceSquared )
                 continue;
-            bestDistanceSquared  = distanceSquared;
-            bFound               = true;
-            outClosest._point    = closest;
-            outClosest._normal   = CharacterGeometryUtil::makeUnitOr( ( b - a ).cross( c - a ), float3::UnitY );
-            outClosest._triangle = _listTriangleLocal[globalTriangle];
-            outClosest._part     = surface._part;
-            outClosest._baryU    = u;
-            outClosest._baryV    = v;
+            bestDistanceSquared = distanceSquared;
+            bFound              = true;
+            best._point         = closest;
+            best._normal        = CharacterGeometryUtil::makeUnitOr( ( b - a ).cross( c - a ), float3::UnitY );
+            best._triangle      = _listTriangleLocal[globalTriangle];
+            best._part          = surface._part;
+            best._baryU         = u;
+            best._baryV         = v;
         }
-        if ( bFound )
-            outClosest._distance = MathUtil::sqrt( bestDistanceSquared );
-        return bFound;
+        if ( bFound == false )
+            return nullopt;
+        best._distance = MathUtil::sqrt( bestDistanceSquared );
+        return best;
     }
 } // namespace sw

@@ -3,6 +3,7 @@
  * @brief 활성 이펙트와 어빌리티 스펙을 가리키는 발급 핸들입니다(0 은 무효, 한 번 쓴 id 는 다시 쓰지 않는다). 언리얼 `FActiveGameplayEffectHandle` · `FGameplayAbilitySpecHandle` 자리.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -32,6 +33,9 @@ namespace sw
     /** @brief 부여된 어빌리티 하나를 가리키는 핸들입니다(언리얼의 `FGameplayAbilitySpecHandle` 에 해당). */
     struct AbilitySpecHandle
     {
+        /** @brief 입력에 묶이지 않은 스펙의 입력 번호입니다(컴포넌트의 부여 · 세트 데이터의 `input` 칸이 함께 쓴다). */
+        static constexpr int32 kNoInputID = constant::invalid_index::kInt32;
+
         uint64 _id{ 0 };
 
         /** @brief 발급된 핸들이면 true 입니다. */

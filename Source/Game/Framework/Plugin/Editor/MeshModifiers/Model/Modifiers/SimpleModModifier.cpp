@@ -29,8 +29,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Offsets each axis with a simple quadratic of its own coordinate."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& ) const override
         {
             return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applySimpleMod( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( getVector3( _offsetParam ), 0 ),

@@ -18,7 +18,6 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -28,7 +27,7 @@
 
 namespace sw
 {
-    class Archive;
+    class StateIO;
     class XMLNode;
 
     /** @brief 공격 높이입니다. 철권의 상단, 중단, 하단, 잡기에 해당합니다. */
@@ -163,8 +162,6 @@ namespace sw
         int32 getTotalFrames() const { return _startup - 1 + _active + _recovery; }
         /** @brief 마지막 지속 프레임 번호입니다. */
         int32 getLastActiveFrame() const { return _startup + _active - 1; }
-        /** @brief 첫 지속 프레임에 닿았을 때의 프레임 이득(표에 적는 숫자)입니다. 정의는 `MoveTimeline::computeFrameAdvantage` 에 있습니다. */
-        int32 computeFrameAdvantage( bool bOnBlock ) const;
     };
 } // namespace sw
 
@@ -285,23 +282,11 @@ namespace sw
          *          - 가드 불가(@p bUnblockable)는 막힐 상황에서 맞지만, 높이로 피하는 것은 그대로이다.
          */
         static GuardResult computeGuardResult( AttackHeight height, GuardStance stance, bool bUnblockable = false );
-        /** @brief `computeGuardResult( height, stance )` 가 `Blocked` 이면 true 입니다. */
-        static bool isBlocked( AttackHeight height, GuardStance stance ) { return computeGuardResult( height, stance ) == GuardResult::Blocked; }
 
-        /** @brief 재생 중이면 기술 id, 프레임, 히트스톱, 접촉, 막힘을 씁니다. 기술 정의는 카탈로그의 것이므로 id 만 싣습니다. */
-        void writeState( Archive& outArchive ) const
-        {
-            StateIO io( outArchive );
-            const_cast<MoveTimeline*>( this )->serializeState( io, nullptr );
-        }
-        /** @brief `writeState` 의 바이트로 상태를 바꿉니다. 기술은 @p catalog 에서 id 로 찾으며, 바이트가 깨졌거나 없는 기술이면 false 를 반환하고 상태는 그대로입니다. */
-        [[nodiscard]] bool readState( Archive& archive, const MoveCatalog& catalog )
-        {
-            StateIO io( archive );
-            serializeState( io, &catalog );
-            return io.isOk();
-        }
-        /** @brief 쓰기와 읽기를 함께 적은 본문입니다. 읽을 때는 @p pCatalog 가 필수이고 쓸 때는 쓰지 않습니다(기술은 id 로 다시 찾는다). */
+        /**
+         * @brief 재생 중이면 기술 id, 프레임, 히트스톱, 접촉, 막힘을 쓰고 읽습니다. 기술 정의는 카탈로그의 것이므로 id 만 싣습니다.
+         * @details 읽을 때는 @p pCatalog 가 필수이고 쓸 때는 쓰지 않습니다. 바이트가 깨졌거나 없는 기술이면 `io` 가 실패하고 상태는 그대로입니다.
+         */
         void serializeState( StateIO& io, const MoveCatalog* pCatalog );
 
     private:

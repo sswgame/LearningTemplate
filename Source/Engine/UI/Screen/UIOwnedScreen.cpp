@@ -56,8 +56,7 @@ namespace sw
 
     UIScreen* UIOwnedScreen::find() const
     {
-        UIScreen* const pScreen = _closeSubscription.isActive() ? _pUISystem->findScreen( _handle ) : nullptr;
-        return pScreen != nullptr && pScreen->isClosing() == false ? pScreen : nullptr;
+        return _closeSubscription.isActive() ? _pUISystem->findOpenScreen( _handle ) : nullptr;
     }
 
     UIOverlayScreen::UIOverlayScreen() noexcept

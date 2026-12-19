@@ -182,58 +182,49 @@ namespace sw::editor
         return {};
     }
 
+    template <typename TMutate>
+    expected<void> SocketEditModel::editField( const hashed_string& name, string_view label, uint16 fieldBit, TMutate&& mutate )
+    {
+        expected<SocketDef> edit = copySocket( name );
+        if ( edit.has_value() == false )
+            return unexpected( edit.error() );
+        mutate( *edit );
+        commitField( label, *edit, fieldBit );
+        return {};
+    }
+
     expected<void> SocketEditModel::setParent( const hashed_string& name, const hashed_string& parent )
     {
         if ( isParentAllowed( parent ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "Parent is not a bone of this skeleton", parent.view() } );
-        expected<SocketDef> edit = copySocket( name );
-        if ( edit.has_value() == false )
-            return unexpected( edit.error() );
-        edit->_parent = parent;
-        commitField( "Set Socket Parent", *edit, SocketFieldBit::kParent );
-        return {};
+        return editField( name, "Set Socket Parent", SocketFieldBit::kParent, [&]( SocketDef& socket )
+        { socket._parent = parent; } );
     }
 
     expected<void> SocketEditModel::setKind( const hashed_string& name, const hashed_string& kind )
     {
         if ( isKindAllowed( kind ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "Kind is not in the kind table", kind.view() } );
-        expected<SocketDef> edit = copySocket( name );
-        if ( edit.has_value() == false )
-            return unexpected( edit.error() );
-        edit->_kind = kind;
-        commitField( "Set Socket Kind", *edit, SocketFieldBit::kKind );
-        return {};
+        return editField( name, "Set Socket Kind", SocketFieldBit::kKind, [&]( SocketDef& socket )
+        { socket._kind = kind; } );
     }
 
     expected<void> SocketEditModel::setTranslation( const hashed_string& name, const float3& translation )
     {
-        expected<SocketDef> edit = copySocket( name );
-        if ( edit.has_value() == false )
-            return unexpected( edit.error() );
-        edit->_translation = translation;
-        commitField( "Move Socket", *edit, SocketFieldBit::kTranslation );
-        return {};
+        return editField( name, "Move Socket", SocketFieldBit::kTranslation, [&]( SocketDef& socket )
+        { socket._translation = translation; } );
     }
 
     expected<void> SocketEditModel::setRotationDegrees( const hashed_string& name, const float3& degrees )
     {
-        expected<SocketDef> edit = copySocket( name );
-        if ( edit.has_value() == false )
-            return unexpected( edit.error() );
-        edit->_rotation = quaternion::makeFromYawPitchRoll( degrees * MathUtil::kDegreeToRadian );
-        commitField( "Rotate Socket", *edit, SocketFieldBit::kRotation );
-        return {};
+        return editField( name, "Rotate Socket", SocketFieldBit::kRotation, [&]( SocketDef& socket )
+        { socket._rotation = quaternion::makeFromYawPitchRoll( degrees * MathUtil::kDegreeToRadian ); } );
     }
 
     expected<void> SocketEditModel::setScale( const hashed_string& name, const float3& scale )
     {
-        expected<SocketDef> edit = copySocket( name );
-        if ( edit.has_value() == false )
-            return unexpected( edit.error() );
-        edit->_scale = scale;
-        commitField( "Scale Socket", *edit, SocketFieldBit::kScale );
-        return {};
+        return editField( name, "Scale Socket", SocketFieldBit::kScale, [&]( SocketDef& socket )
+        { socket._scale = scale; } );
     }
 
     expected<void> SocketEditModel::setUnitTransform( const hashed_string& name, const float4x4& unitTransform, const float4x4& parentUnitTransform )
@@ -262,22 +253,14 @@ namespace sw::editor
 
     expected<void> SocketEditModel::setPreviewMesh( const hashed_string& name, string_view previewMesh )
     {
-        expected<SocketDef> edit = copySocket( name );
-        if ( edit.has_value() == false )
-            return unexpected( edit.error() );
-        edit->_previewMesh = string( previewMesh );
-        commitField( "Set Socket Preview", *edit, SocketFieldBit::kPreview );
-        return {};
+        return editField( name, "Set Socket Preview", SocketFieldBit::kPreview, [&]( SocketDef& socket )
+        { socket._previewMesh = string( previewMesh ); } );
     }
 
     expected<void> SocketEditModel::setAnchor( const hashed_string& name, SocketAnchor anchor )
     {
-        expected<SocketDef> edit = copySocket( name );
-        if ( edit.has_value() == false )
-            return unexpected( edit.error() );
-        edit->_anchor = anchor;
-        commitField( "Set Socket Anchor", *edit, SocketFieldBit::kAnchor );
-        return {};
+        return editField( name, "Set Socket Anchor", SocketFieldBit::kAnchor, [&]( SocketDef& socket )
+        { socket._anchor = anchor; } );
     }
 
     expected<void> SocketEditModel::setFallback( const hashed_string& name, const vector<hashed_string>& listFallback )
@@ -287,12 +270,8 @@ namespace sw::editor
             if ( fallback == name )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "A socket cannot be its own fallback", name.view() } );
         }
-        expected<SocketDef> edit = copySocket( name );
-        if ( edit.has_value() == false )
-            return unexpected( edit.error() );
-        edit->_listFallback = listFallback;
-        commitField( "Set Socket Fallback", *edit, SocketFieldBit::kFallback );
-        return {};
+        return editField( name, "Set Socket Fallback", SocketFieldBit::kFallback, [&]( SocketDef& socket )
+        { socket._listFallback = listFallback; } );
     }
 
     expected<hashed_string> SocketEditModel::mirrorSocket( const hashed_string& name )

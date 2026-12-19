@@ -74,19 +74,33 @@ namespace sw
             }
         };
 
-        /** @brief 팁 파일 @p document 의 루트 @p root 를 읽습니다. 틀린 원소가 하나라도 있으면 목록을 비우고 false 입니다. */
-        [[nodiscard]] bool readTips( const XMLDocument& document, const XMLNode& root, ValidationContext& context, vector<string>& outListTip )
+        struct LoadingScreenSubsystemInternal
         {
-            TipList list;
-            using Element                          = XMLCatalogElement<TipList>;
-            static constexpr Element kArrElement[] = {
-                Element::of<&TipList::readTip>( "Tip" ).uncounted(), // 팁이 없는 파일도 맞다 — 팁 위젯을 접는다
-            };
-            if ( XMLCatalogLoader::readInDocumentOrder( list, XMLCatalogRoot{ document, root }, context, kArrElement ).isClean() == false )
-                return false;
-            outListTip = std::move( list._listTip );
-            return true;
-        }
+            /** @brief 팁 파일 @p document 의 루트 @p root 를 읽습니다. 틀린 원소가 하나라도 있으면 목록을 비우고 false 입니다. */
+            [[nodiscard]] static bool readTips( const XMLDocument& document, const XMLNode& root, ValidationContext& context, vector<string>& outListTip )
+            {
+                TipList list;
+                using Element                          = XMLCatalogElement<TipList>;
+                static constexpr Element kArrElement[] = {
+                    Element::of<&TipList::readTip>( "Tip" ).uncounted(), // 팁이 없는 파일도 맞다 — 팁 위젯을 접는다
+                };
+                if ( XMLCatalogLoader::readInDocumentOrder( list, XMLCatalogRoot{ document, root }, context, kArrElement ).isClean() == false )
+                    return false;
+                outListTip = std::move( list._listTip );
+                return true;
+            }
+
+            /** @brief 실패 알림(다시 시도 · 취소)을 엽니다. 제목 · 글은 현지화 키다 — 바인딩이 지금 문화권으로 푼다(원문은 engine.strings.xml). */
+            static UIOwnedScreen openRetryDialog( UISubsystem& ui, const utf8* pTitleKey, const utf8* pMessageKey, ConfirmDialogScreen::ResultDelegate onResult )
+            {
+                ConfirmDialogDesc desc{};
+                desc._title      = pTitleKey;
+                desc._message    = pMessageKey;
+                desc._acceptText = SW_LOCKEYREF( "SceneLoad", "Retry" );
+                desc._cancelText = SW_LOCKEYREF( "UIMenu", "Cancel" );
+                return UIOwnedScreen( ui, ConfirmDialogScreen::open( ui, desc, std::move( onResult ) ) );
+            }
+        };
     } // namespace
 } // namespace sw
 
@@ -153,20 +167,15 @@ namespace sw
         const bool                  bUIReady         = _pUISystem != nullptr && _pUISystem->isInitialized();
         if ( bNothingToReport || bUIReady == false )
             return;
-        ConfirmDialogDesc desc{};
-        // 키를 넘긴다 — 바인딩이 지금 문화권으로 푼다(원문은 engine.strings.xml).
-        desc._title            = SW_LOCKEYREF( "SceneLoad", "FailedTitle" );
-        desc._message          = SW_LOCKEYREF( "SceneLoad", "FailedMessage" );
-        desc._acceptText       = SW_LOCKEYREF( "SceneLoad", "Retry" );
-        desc._cancelText       = SW_LOCKEYREF( "UIMenu", "Cancel" );
         const string levelName = event._levelName;
-        _loadFailureDialog     = UIOwnedScreen( *_pUISystem, ConfirmDialogScreen::open( *_pUISystem, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [levelName]( ConfirmDialogResult result )
+        _loadFailureDialog     = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SceneLoad", "FailedTitle" ), SW_LOCKEYREF( "SceneLoad", "FailedMessage" ),
+                                                                                  SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [levelName]( ConfirmDialogResult result )
             {
             SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
             const bool            bRetry  = result == ConfirmDialogResult::Accepted && pScenes != nullptr;
             if ( bRetry && pScenes->requestLoadFuture( levelName, SceneLoadKind::Travel ).isValid() == false )
                 SW_LOG_ERROR_ID( "LoadingScreen.RetryNotRequested", "The scene '%#' could not be requested again", levelName.c_str() );
-        } ) ) );
+        } ) );
     }
 
     bool LoadingScreenSubsystem::isShowingLoadFailure() const
@@ -180,18 +189,14 @@ namespace sw
         const bool bUIReady = _pUISystem != nullptr && _pUISystem->isInitialized();
         if ( event._bSuccess || bUIReady == false )
             return;
-        ConfirmDialogDesc desc{};
-        desc._title        = SW_LOCKEYREF( "SaveGame", "SaveFailedTitle" );
-        desc._message      = SW_LOCKEYREF( "SaveGame", "SaveFailedMessage" );
-        desc._acceptText   = SW_LOCKEYREF( "SceneLoad", "Retry" );
-        desc._cancelText   = SW_LOCKEYREF( "UIMenu", "Cancel" );
         const string slot  = event._slot;
-        _saveFailureDialog = UIOwnedScreen( *_pUISystem, ConfirmDialogScreen::open( *_pUISystem, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [slot]( ConfirmDialogResult result )
+        _saveFailureDialog = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SaveGame", "SaveFailedTitle" ), SW_LOCKEYREF( "SaveGame", "SaveFailedMessage" ),
+                                                                              SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [slot]( ConfirmDialogResult result )
         {
             SaveGameSubsystem* const pSlots = game::findSubsystem<SaveGameSubsystem>();
             if ( result == ConfirmDialogResult::Accepted && pSlots != nullptr )
                 (void)pSlots->save( slot ); // 또 지면 그 이벤트가 다시 알린다
-        } ) ) );
+        } ) );
     }
 
     void LoadingScreenSubsystem::onSaveGameLoaded( const SaveGameLoadedEvent& event )
@@ -202,18 +207,14 @@ namespace sw
         const bool bUIReady         = _pUISystem != nullptr && _pUISystem->isInitialized();
         if ( bNothingToReport || bUIReady == false )
             return;
-        ConfirmDialogDesc desc{};
-        desc._title        = SW_LOCKEYREF( "SaveGame", "LoadFailedTitle" );
-        desc._message      = SW_LOCKEYREF( "SaveGame", "LoadFailedMessage" );
-        desc._acceptText   = SW_LOCKEYREF( "SceneLoad", "Retry" );
-        desc._cancelText   = SW_LOCKEYREF( "UIMenu", "Cancel" );
         const string slot  = event._slot;
-        _saveFailureDialog = UIOwnedScreen( *_pUISystem, ConfirmDialogScreen::open( *_pUISystem, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [slot]( ConfirmDialogResult result )
+        _saveFailureDialog = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISystem, SW_LOCKEYREF( "SaveGame", "LoadFailedTitle" ), SW_LOCKEYREF( "SaveGame", "LoadFailedMessage" ),
+                                                                              SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [slot]( ConfirmDialogResult result )
         {
             SaveGameSubsystem* const pSlots = game::findSubsystem<SaveGameSubsystem>();
             if ( result == ConfirmDialogResult::Accepted && pSlots != nullptr )
                 (void)pSlots->load( slot );
-        } ) ) );
+        } ) );
     }
 
     bool LoadingScreenSubsystem::isShowingSaveFailure() const
@@ -296,14 +297,14 @@ namespace sw
     {
         outListTip.clear();
         return XMLReadUtil::readAssetDocument( assetID, "LoadingTips", [&outListTip]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
-        { return readTips( document, root, context, outListTip ); } );
+        { return LoadingScreenSubsystemInternal::readTips( document, root, context, outListTip ); } );
     }
 
     bool LoadingScreenSubsystem::loadTipsFromDetachedText( string_view xmlText, string_view sourceName, vector<string>& outListTip )
     {
         outListTip.clear();
         return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "LoadingTips", [&outListTip]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
-        { return readTips( document, root, context, outListTip ); } );
+        { return LoadingScreenSubsystemInternal::readTips( document, root, context, outListTip ); } );
     }
 
     bool LoadingScreenSubsystem::isShowing() const

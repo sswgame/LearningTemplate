@@ -135,11 +135,6 @@ namespace sw
         return pManager != nullptr ? pManager->resolveGameObject( signal._target ) : nullptr;
     }
 
-    CameraDirectorComponent* CinematicCameraComponent::findDirector( const GameObject* pObject ) const
-    {
-        return pObject != nullptr ? pObject->getComponent<CameraDirectorComponent>() : nullptr;
-    }
-
     CameraComponent* CinematicCameraComponent::findGameCamera() const
     {
         const GameObjectManager* pManager = findManager();
@@ -164,7 +159,7 @@ namespace sw
         const GameObjectManager* pManager         = findManager();
         const GameObject*        pPrevious        = pManager != nullptr ? pManager->resolveGameObject( _currentCutCamera ) : nullptr;
         const CameraComponent*   pPreviousCamera  = pPrevious != nullptr ? pPrevious->getComponent<CameraComponent>() : nullptr;
-        CameraDirectorComponent* pDirector        = findDirector( pTarget );
+        CameraDirectorComponent* pDirector        = pTarget->getComponent<CameraDirectorComponent>();
         const bool               bFromOtherCamera = pPreviousCamera != nullptr && pPrevious != pTarget;
         if ( pDirector != nullptr && signal._item._preset.empty() == false )
         {
@@ -210,7 +205,7 @@ namespace sw
             return;
         // 게임 카메라 화면에서 첫 컷으로 섞어 들어간다(언리얼 시퀀스 Blend In). 디렉터가 없는 컷 카메라는 섞을 수 없어 끊어 바꾼다.
         const CameraComponent*   pGameCamera          = findGameCamera();
-        CameraDirectorComponent* pDirector            = findDirector( pTarget );
+        CameraDirectorComponent* pDirector            = pTarget->getComponent<CameraDirectorComponent>();
         const bool               bBlendFromGameCamera = pGameCamera != nullptr && pDirector != nullptr && pGameCamera->getOwner() != pTarget;
         if ( bBlendFromGameCamera )
             pDirector->blendFromPose( CameraPose::makePoseFromCamera( *pGameCamera ), makeCinematicBlend( signal._blend ) );
@@ -232,7 +227,7 @@ namespace sw
             return;
         const CameraPose         from      = CameraPose::makePoseFromCamera( *pCutCamera );
         const BlendCurveDef      blend     = makeCinematicBlend( signal._blend );
-        CameraDirectorComponent* pDirector = findDirector( pGameObject );
+        CameraDirectorComponent* pDirector = pGameObject->getComponent<CameraDirectorComponent>();
         if ( pDirector != nullptr )
         {
             pDirector->blendFromPose( from, blend );
@@ -269,7 +264,7 @@ namespace sw
         impulse._frequency                 = _shakeFrequency;
         const CameraComponent*   pCamera   = pTarget->getComponent<CameraComponent>();
         const float3             origin    = pCamera != nullptr ? pCamera->getWorldPosition() : float3{};
-        CameraDirectorComponent* pDirector = findDirector( pTarget );
+        CameraDirectorComponent* pDirector = pTarget->getComponent<CameraDirectorComponent>();
         if ( pDirector != nullptr )
         {
             pDirector->addImpulse( impulse, origin );

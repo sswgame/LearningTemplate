@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -21,17 +22,6 @@ namespace sw
             static constexpr float32 kBounceLift    = 1.0e-3f; ///< 튕긴 탄을 표면에서 띄우는 거리(같은 표면에 다시 닿지 않게)
             static constexpr uint8   kFlagAlive     = 1u;
             static constexpr uint8   kFlagReflected = 2u;
-
-            /** @brief 꿰뚫은 대상 목록에 같은 번호가 두 번 없으면 true 입니다(`rememberHit` 은 겹쳐 넣지 않는다 — 겹치면 깨진 바이트다). */
-            static bool hasNoDuplicate( const vector<ProjectileTargetID>& listTarget )
-            {
-                for ( size_t index = 1; index < listTarget.size(); ++index )
-                {
-                    if ( std::find( listTarget.begin(), listTarget.begin() + static_cast<ptrdiff_t>( index ), listTarget[index] ) != listTarget.begin() + static_cast<ptrdiff_t>( index ) )
-                        return false;
-                }
-                return true;
-            }
 
             /** @brief @p value 에서 평면 법선 @p normal(단위 또는 0) 성분을 뺍니다. */
             static float3 constrain( const float3& value, const float3& normal )
@@ -199,7 +189,7 @@ namespace sw
 
     bool ProjectileState::hasHit( ProjectileTargetID other ) const
     {
-        return other.isValid() && std::find( _listHitTarget.begin(), _listHitTarget.end(), other ) != _listHitTarget.end();
+        return other.isValid() && VectorUtil::contains( _listHitTarget, other );
     }
 
     void ProjectileState::rememberHit( ProjectileTargetID other )
@@ -291,13 +281,8 @@ namespace sw
 
     void ProjectileSimulation::removeDead()
     {
-        size_t writeIndex = 0;
-        for ( size_t readIndex = 0; readIndex < _listProjectile.size(); ++readIndex )
-        {
-            if ( _listProjectile[readIndex]._bAlive == SW_TRUE )
-                _listProjectile[writeIndex++] = _listProjectile[readIndex];
-        }
-        _listProjectile.resize( writeIndex );
+        VectorUtil::removeIf( _listProjectile, []( const ProjectileState& projectile )
+        { return projectile._bAlive == SW_FALSE; } );
     }
 
     void ProjectileSimulation::clear()
@@ -369,7 +354,7 @@ namespace sw
                                 0.0f <= projectile._radius && 0.0f <= projectile._blastRadius && 0.0f <= projectile._restitution && projectile._restitution <= 1.0f;
             // 쓰는 때(걸음 사이)에는 끝난 탄이 빠져 있다 — 살아 있지 않은 탄은 깨진 바이트다.
             const bool bCounts = previousID < projectile._id && projectile._id < _projectileIDAllocator.getNextValue() && 0 <= projectile._pierceLeft && 0 <= projectile._bounceLeft &&
-                                 Internal::hasNoDuplicate( projectile._listHitTarget ) &&
+                                 VectorUtil::findDuplicate( projectile._listHitTarget ) == nullptr &&
                                  ( flags & Internal::kFlagAlive ) != 0u && flags <= ( Internal::kFlagAlive | Internal::kFlagReflected );
             if ( io.check( bRange && bCounts ) == false )
                 return;

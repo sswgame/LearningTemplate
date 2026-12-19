@@ -11,6 +11,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
+
 #include "mesh_modifier_math.hlsli" // 모디파이어 점 변형 식(GPU 실행기 mesh_modifier.hlsli 와 한 벌)
 
 namespace sw::editor
@@ -22,32 +24,11 @@ namespace sw::editor
     {
         struct MeshModifierInternal
         {
-            static float3 rotateX( const float3& value, float32 radian )
+            /** @brief 기즈모 회전(도, X → Y → Z 차례)입니다. 행 벡터 규약(v · M)이라 X 회전을 먼저 건다. */
+            static float4x4 makeGizmoRotation( const float3& rotationDegree )
             {
-                const float32 cosValue = MathUtil::cos( radian );
-                const float32 sinValue = MathUtil::sin( radian );
-                return float3{ value._x, value._y * cosValue - value._z * sinValue, value._y * sinValue + value._z * cosValue };
-            }
-
-            static float3 rotateY( const float3& value, float32 radian )
-            {
-                const float32 cosValue = MathUtil::cos( radian );
-                const float32 sinValue = MathUtil::sin( radian );
-                return float3{ value._x * cosValue + value._z * sinValue, value._y, -value._x * sinValue + value._z * cosValue };
-            }
-
-            static float3 rotateZ( const float3& value, float32 radian )
-            {
-                const float32 cosValue = MathUtil::cos( radian );
-                const float32 sinValue = MathUtil::sin( radian );
-                return float3{ value._x * cosValue - value._y * sinValue, value._x * sinValue + value._y * cosValue, value._z };
-            }
-
-            /** @brief 행 벡터 규약(v · M) 행렬을 기저 세 개와 평행 이동으로 만듭니다. 행 i 가 기저 i 의 상입니다. */
-            static float4x4 makeMatrixFromBasis( const float3& axisX, const float3& axisY, const float3& axisZ, const float3& translation )
-            {
-                return float4x4{ axisX._x, axisX._y, axisX._z, 0.0f, axisY._x, axisY._y, axisY._z, 0.0f, axisZ._x, axisZ._y, axisZ._z, 0.0f,
-                                 translation._x, translation._y, translation._z, 1.0f };
+                return float4x4::makeRotationX( MathUtil::toRadian( rotationDegree._x ) ) * float4x4::makeRotationY( MathUtil::toRadian( rotationDegree._y ) ) *
+                       float4x4::makeRotationZ( MathUtil::toRadian( rotationDegree._z ) );
             }
 
             /** @brief 위치(와 법선)를 행렬로 옮기는 병렬 일입니다. 정점 구간과 그 구간의 위치 · 법선 조각을 받습니다(법선이 없으면 빈 조각). */
@@ -204,17 +185,36 @@ namespace sw::editor
 
     float3 MeshModifierGizmo::toModifierDirection( const float3& direction ) const
     {
-        // 기준 = Rz · Ry · Rx · 모디파이어 이므로 거꾸로 푼다
-        float3 value = MeshModifierInternal::rotateZ( direction, -MathUtil::toRadian( _rotationDegree._z ) );
-        value        = MeshModifierInternal::rotateY( value, -MathUtil::toRadian( _rotationDegree._y ) );
-        return MeshModifierInternal::rotateX( value, -MathUtil::toRadian( _rotationDegree._x ) );
+        // 회전 행렬의 역은 전치다
+        return float3::transformVector( direction, MeshModifierInternal::makeGizmoRotation( _rotationDegree ).transpose() );
     }
 
     float3 MeshModifierGizmo::toBaseDirection( const float3& modifierDirection ) const
     {
-        float3 value = MeshModifierInternal::rotateX( modifierDirection, MathUtil::toRadian( _rotationDegree._x ) );
-        value        = MeshModifierInternal::rotateY( value, MathUtil::toRadian( _rotationDegree._y ) );
-        return MeshModifierInternal::rotateZ( value, MathUtil::toRadian( _rotationDegree._z ) );
+        return float3::transformVector( modifierDirection, MeshModifierInternal::makeGizmoRotation( _rotationDegree ) );
+    }
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    optional<MeshModifierEvaluation> MeshModifierContext::makeChildEvaluation() const
+    {
+        const uint32 childDepth = _pEvaluation != nullptr ? _pEvaluation->_groupDepth + 1 : 1;
+        if ( MeshModifier::kGroupDepthLimits.allowsDepth( childDepth ) == false )
+        {
+            SW_LOG_ERROR_ID( "MeshModifier.NestingTooDeep", "묶음 모디파이어가 %# 단계보다 깊다 - 제 파일을 가리키는 워프일 수 있어 하위 스택을 걸지 않는다", childDepth );
+            return nullopt;
+        }
+        MeshModifierEvaluation child{};
+        child._meshToWorld  = _modifierToWorld;
+        child._pInputs      = getInputs();
+        child._time         = getTime();
+        child._pTaskManager = getTaskManager();
+        child._groupDepth   = childDepth;
+        // GPU 프로그램이 하위 모디파이어마다 입력 상자 · 가중치를 받도록 같은 수집 목록을 잇는다(묶음 자신의 것이 먼저 들어가 있다)
+        child._pListInputBounds = _pEvaluation != nullptr ? _pEvaluation->_pListInputBounds : nullptr;
+        child._pListInputWeight = _pEvaluation != nullptr ? _pEvaluation->_pListInputWeight : nullptr;
+        return child;
     }
 } // namespace sw::editor
 
@@ -244,12 +244,7 @@ namespace sw::editor
         const float4x4 localToModifierNormal = modifierToLocal.transpose(); // 법선은 역전치로 옮긴다
         const float4x4 modifierToLocalNormal = localToModifier.transpose();
 
-        MeshModifierContext context{};
-        context._pEvaluation     = &evaluation;
-        context._axisIndex       = MathUtil::min( _gizmo._axisIndex, 2u );
-        context._vertexCount     = static_cast<uint32>( inoutMesh.getVertexCount() );
-        context._modifierToWorld = modifierToLocal * evaluation._meshToWorld;
-        context._worldToModifier = context._modifierToWorld.inverse();
+        MeshModifierContext context = makeContext( evaluation, modifierToLocal, static_cast<uint32>( inoutMesh.getVertexCount() ) );
 
         // 변형 전 원본 위치도 같은 공간 변환으로 모디파이어 공간에 둔다(스택 입력이 없으면 이 모디파이어의 입력 위치)
         vector<float3> listOriginalPosition;
@@ -274,6 +269,17 @@ namespace sw::editor
             evaluation._pListInputWeight->push_back( inoutMesh.hasWeight() ? inoutMesh._listWeight : vector<float32>{} );
         applyToMesh( inoutMesh, context );
         MeshModifierInternal::transformMesh( evaluation._pTaskManager, inoutMesh, modifierToLocal, modifierToLocalNormal );
+    }
+
+    MeshModifierContext MeshModifier::makeContext( const MeshModifierEvaluation& evaluation, const float4x4& modifierToLocal, uint32 vertexCount ) const
+    {
+        MeshModifierContext context{};
+        context._pEvaluation     = &evaluation;
+        context._axisIndex       = MathUtil::min( _gizmo._axisIndex, 2u );
+        context._vertexCount     = vertexCount;
+        context._modifierToWorld = modifierToLocal * evaluation._meshToWorld;
+        context._worldToModifier = context._modifierToWorld.inverse();
+        return context;
     }
 
     float3 MeshModifier::deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const
@@ -338,6 +344,11 @@ namespace sw::editor
     {
     }
 
+    bool MeshModifier::supportsGPU() const
+    {
+        return MeshModifierGPUProgram::findKind( getTypeID() ).has_value();
+    }
+
     bool MeshModifier::packGPUParams( vector<float4>& outListValue ) const
     {
         if ( supportsGPU() == false )
@@ -361,10 +372,7 @@ namespace sw::editor
                 {
                     arrSample[sample] = evaluateCurve( static_cast<uint32>( index ), static_cast<float32>( sample ) / static_cast<float32>( kGPUCurveSampleCount - 1 ) );
                 }
-                for ( uint32 sample = 0; sample < kGPUCurveSampleCount; sample += 4 )
-                {
-                    outListValue.push_back( float4{ arrSample[sample], arrSample[sample + 1], arrSample[sample + 2], arrSample[sample + 3] } );
-                }
+                packFloats( arrSample, kGPUCurveSampleCount, outListValue );
             }
         }
         // 수 목록은 고정 매개변수 뒤에 모은다 - 길이가 가변이라 앞에 두면 뒤따르는 매개변수의 번호가 밀린다(셰이더는 번호를 컴파일 때 안다).
@@ -378,15 +386,7 @@ namespace sw::editor
             const size_t           itemCount    = listNumber.size() / stride;
             const size_t           elementCount = itemCount * stride;
             outListValue.push_back( float4{ static_cast<float32>( itemCount ), static_cast<float32>( stride ), 0.0f, 0.0f } );
-            for ( size_t element = 0; element < elementCount; element += 4 )
-            {
-                float32 arrValue[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-                for ( size_t lane = 0; lane < 4 && element + lane < elementCount; ++lane )
-                {
-                    arrValue[lane] = listNumber[element + lane];
-                }
-                outListValue.push_back( float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] } );
-            }
+            packFloats( listNumber.data(), elementCount, outListValue );
         }
         return true;
     }
@@ -406,8 +406,7 @@ namespace sw::editor
     float4x4 MeshModifier::computeLocalToModifier( const MeshModifierEvaluation& evaluation ) const
     {
         // 기준 공간 → 모디파이어 공간은 기즈모 행렬(기준 = 모디파이어 · G)의 역이다
-        const float4x4 gizmoMatrix = MeshModifierInternal::makeMatrixFromBasis( _gizmo.toBaseDirection( float3::UnitX ), _gizmo.toBaseDirection( float3::UnitY ),
-                                                                                _gizmo.toBaseDirection( float3::UnitZ ), _gizmo._center );
+        const float4x4 gizmoMatrix = MeshModifierInternal::makeGizmoRotation( _gizmo._rotationDegree ) * float4x4::makeTranslation( _gizmo._center );
         float4x4       result      = gizmoMatrix.inverse();
         if ( _bWorldSpace == false )
             return result;
@@ -580,6 +579,19 @@ namespace sw::editor
         }
     }
 
+    MeshModifierParamDef MeshModifier::makeLimitParam( ModifierRangeKind kind, const utf8* pTooltip )
+    {
+        const bool bUpper = kind == ModifierRangeKind::UpperLimit;
+        return MeshModifierParamDef{
+            bUpper ? "Upper Limit" : "Lower Limit",
+            MeshModifierParamKind::Float,
+            { 0.0f, 1.0f },
+            float3{ bUpper ? 1.0f : 0.0f, 0.0f, 0.0f }
+        }
+            .withRange( kind )
+            .withLayout( "Limits", pTooltip );
+    }
+
     uint32 MeshModifier::addParam( const MeshModifierParamDef& def )
     {
         if ( def.hasAcceptedRangeKind() == false )
@@ -652,11 +664,21 @@ namespace sw::editor
             }
         }
         outListValue[start]._x = 1.0f;
-        for ( uint32 texel = 0; texel < kTexelCount; texel += 4 )
-        {
-            outListValue.push_back( float4{ listHeight[texel], listHeight[texel + 1], listHeight[texel + 2], listHeight[texel + 3] } );
-        }
+        packFloats( listHeight.data(), listHeight.size(), outListValue );
         return true;
+    }
+
+    void MeshModifier::packFloats( const float32* pValue, size_t count, vector<float4>& outListValue )
+    {
+        for ( size_t first = 0; first < count; first += 4 )
+        {
+            float32 arrValue[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+            for ( size_t lane = 0; lane < 4 && first + lane < count; ++lane )
+            {
+                arrValue[lane] = pValue[first + lane];
+            }
+            outListValue.push_back( float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] } );
+        }
     }
 
     float32 MeshModifier::getComponent( const float3& value, uint32 axisIndex )

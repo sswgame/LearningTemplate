@@ -117,9 +117,9 @@ namespace sw
         if ( bHasInput == false || pRigid->tryGetDynamicBodyPose( *pScene, body, bodyPosition, bodyRotation ) == false )
             return;
 
-        const float3 right           = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, bodyRotation );
-        const float3 up              = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, bodyRotation );
-        const float3 forward         = float3::transform( float3{ 0.0f, 0.0f, 1.0f }, bodyRotation );
+        const float3 right           = bodyRotation.getRightVector();
+        const float3 up              = bodyRotation.getUpVector();
+        const float3 forward         = bodyRotation.getForwardVector();
         const float3 linearVelocity  = pScene->getLinearVelocity( body );
         const float3 angularVelocity = pScene->getAngularVelocity( body );
         _state._forwardSpeed         = linearVelocity.dot( forward );

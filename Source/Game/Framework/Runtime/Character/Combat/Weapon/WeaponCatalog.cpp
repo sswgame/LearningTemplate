@@ -162,34 +162,32 @@ namespace sw
         _currentSpread = weapon._minSpread.radians();
         _magazineAmmo  = weapon._magazineSize;
         _reserveAmmo   = MathUtil::clamp( reserveAmmo, 0, weapon._maxReserveAmmo );
-        _bFireSound    = SW_FALSE;
-        _bReloadSound  = SW_FALSE;
-        _bEmptySound   = SW_FALSE;
+        discardQueuedSound();
         return true;
     }
 
     bool WeaponState::replaceDefinition( const WeaponDef& weapon, const ProjectileDef& projectile )
     {
-        if ( weapon.canAccept( projectile ) == false )
-        {
-            SW_LOG_ERROR_ID( "Weapon.EquipRefusedProjectile", "weapon '%#' does not accept projectile '%#' (accepts='%#')", weapon._id.c_str(), projectile._id.c_str(), weapon._accepts.c_str() );
+        if ( bindShot( weapon, projectile, {} ) == false )
             return false;
-        }
-        _def               = weapon;
-        _shot              = ResolvedShot::resolve( projectile, weapon._listModifier, {} );
-        _boundWeaponID     = _def._id;
-        _boundProjectileID = _shot._id;
+        _def           = weapon;
+        _boundWeaponID = _def._id;
         return true;
     }
 
     bool WeaponState::loadProjectile( const ProjectileDef& projectile, const vector<ShotModifierDef>& listAttachment )
     {
-        if ( _def.canAccept( projectile ) == false )
+        return bindShot( _def, projectile, listAttachment );
+    }
+
+    bool WeaponState::bindShot( const WeaponDef& weapon, const ProjectileDef& projectile, const vector<ShotModifierDef>& listAttachment )
+    {
+        if ( weapon.canAccept( projectile ) == false )
         {
-            SW_LOG_ERROR_ID( "Weapon.LoadRefusedProjectile", "weapon '%#' does not accept projectile '%#' (accepts='%#')", _def._id.c_str(), projectile._id.c_str(), _def._accepts.c_str() );
+            SW_LOG_ERROR_ID( "Weapon.RefusedProjectile", "weapon '%#' does not accept projectile '%#' (accepts='%#')", weapon._id.c_str(), projectile._id.c_str(), weapon._accepts.c_str() );
             return false;
         }
-        _shot              = ResolvedShot::resolve( projectile, _def._listModifier, listAttachment );
+        _shot              = ResolvedShot::resolve( projectile, weapon._listModifier, listAttachment );
         _boundProjectileID = _shot._id;
         return true;
     }

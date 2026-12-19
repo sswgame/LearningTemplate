@@ -313,9 +313,9 @@ namespace sw
         if ( AutosaveController* const pAutosave = game::findSubsystem<AutosaveController>() )
         {
             if ( _pendingArea.empty() == false )
-                pAutosave->notifyAreaChanged( _pendingArea );
+                pAutosave->requestSave( AutosaveTrigger::AreaChanged, _pendingArea );
             if ( _pendingBoss.empty() == false )
-                pAutosave->notifyBeforeBoss( _pendingBoss );
+                pAutosave->requestSave( AutosaveTrigger::BeforeBoss, _pendingBoss );
             if ( _pendingCheckpoint.empty() == false )
                 pAutosave->reachCheckpoint( _pendingCheckpoint );
         }

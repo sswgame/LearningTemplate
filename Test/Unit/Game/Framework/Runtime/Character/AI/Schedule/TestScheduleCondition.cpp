@@ -205,6 +205,18 @@ SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
     SW_EXPECT_TRUE( brokenFlags.parse( R"(<Routine id="broken" flags="bridgeFixed &amp;&amp;"/>)" ) );
     sw::ScheduleCondition brokenCondition;
     SW_EXPECT_FALSE( brokenCondition.load( brokenFlags.getRoot(), conditionSchema, issues, "broken" ) );
+
+    // 깨진 때 이름 · 날 목록 · 날짜는 버리지 않고 오류다 — 버리면 남은 값이 없을 때 절이 사라져 조건이 늘 맞는다.
+    SW_EXPECT_LOG( "ScheduleCondition.UnknownPhase" );
+    SW_EXPECT_LOG( "Schedule.DayListInvalid" );
+    SW_EXPECT_LOG( "Schedule.DateInvalid" );
+    for ( const char* pText : { R"(<Routine id="typo" phases="Nigth"/>)", R"(<Routine id="typo" weeks="x"/>)", R"(<Routine id="typo" from="Spring"/>)" } )
+    {
+        sw::XMLDocument typo;
+        SW_EXPECT_TRUE( typo.parse( pText ) );
+        sw::ScheduleCondition typoCondition;
+        SW_EXPECT_FALSE( typoCondition.load( typo.getRoot(), conditionSchema, issues, "typo" ) );
+    }
     (void)issues.report();
 }
 

@@ -80,6 +80,8 @@ namespace sw
         };
         static constexpr uint8 kMoveSlot = 0xFF;
 
+        /** @brief 두 공개 생성자가 넘기는 몸통입니다. @p pLive · @p pRecorded 중 하나만 있다. */
+        GameModeInput( const GameInputView* pLive, const ControlIntent* pRecorded, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser );
         /** @brief @p action 의 @p query 칸을 찾거나 새로 앉혀 그 답을 적습니다. 칸이 모자라면 nullptr 입니다. */
         const Slot* getOrAssignSlot( const hashed_string& action, Query query ) const;
         /** @brief 값 칸 @p index(0 은 위아래, 1~ 는 아날로그)입니다. */

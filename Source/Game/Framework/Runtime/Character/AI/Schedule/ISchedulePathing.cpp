@@ -32,7 +32,14 @@ namespace sw
 
     float3 ISchedulePathing::offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const
     {
-        return ISchedulePathing::offsetInPlane( WorldPlane::XZ, center, offsetU, offsetV );
+        switch ( _plane )
+        {
+            case WorldPlane::XZ:
+                return float3{ center._x + offsetU, center._y, center._z + offsetV };
+            case WorldPlane::XY:
+                return float3{ center._x + offsetU, center._y + offsetV, center._z };
+        }
+        return center;
     }
 
     float32 ISchedulePathing::computeLength( const vector<float3>& listPoint )
@@ -65,20 +72,8 @@ namespace sw
         return listPoint.back();
     }
 
-    float3 ISchedulePathing::offsetInPlane( WorldPlane plane, const float3& center, float32 offsetU, float32 offsetV )
-    {
-        switch ( plane )
-        {
-            case WorldPlane::XZ:
-                return float3{ center._x + offsetU, center._y, center._z + offsetV };
-            case WorldPlane::XY:
-                return float3{ center._x + offsetU, center._y + offsetV, center._z };
-        }
-        return center;
-    }
-
     StraightSchedulePathing::StraightSchedulePathing( WorldPlane plane )
-        : _plane{ plane }
+        : ISchedulePathing{ plane }
     {
     }
 
@@ -94,15 +89,10 @@ namespace sw
         outListPoint.push_back( to._position );
     }
 
-    float3 StraightSchedulePathing::offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const
-    {
-        return ISchedulePathing::offsetInPlane( _plane, center, offsetU, offsetV );
-    }
-
     NavGridSchedulePathing::NavGridSchedulePathing( const NavGrid* pGrid, GridPathfinder* pPathfinder, WorldPlane plane )
-        : _pGrid{ pGrid }
+        : ISchedulePathing{ plane }
+        , _pGrid{ pGrid }
         , _pPathfinder{ pPathfinder }
-        , _plane{ plane }
     {
     }
 
@@ -116,21 +106,16 @@ namespace sw
         (void)findRoute( from, to, &outListPoint ); // 못 찾으면 경로가 빈 채로 남고 부르는 쪽이 빈 경로를 본다
     }
 
-    float3 NavGridSchedulePathing::offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const
-    {
-        return ISchedulePathing::offsetInPlane( _plane, center, offsetU, offsetV );
-    }
-
     float3 NavGridSchedulePathing::toGrid( const float3& position ) const
     {
-        if ( _plane == WorldPlane::XZ || _pGrid == nullptr )
+        if ( getPlane() == WorldPlane::XZ || _pGrid == nullptr )
             return position;
         return float3{ position._x, _pGrid->getOrigin()._y, position._y };
     }
 
     float3 NavGridSchedulePathing::fromGrid( const float3& position ) const
     {
-        if ( _plane == WorldPlane::XZ )
+        if ( getPlane() == WorldPlane::XZ )
             return position;
         return float3{ position._x, position._z, 0.0f };
     }
@@ -179,9 +164,9 @@ namespace sw
     }
 
     AreaGraphSchedulePathing::AreaGraphSchedulePathing( const AreaGraph* pGraph, const GameFlags* pFlags, WorldPlane plane )
-        : _pGraph{ pGraph }
+        : ISchedulePathing{ plane }
+        , _pGraph{ pGraph }
         , _pFlags{ pFlags }
-        , _plane{ plane }
     {
     }
 
@@ -224,11 +209,6 @@ namespace sw
         return listArea[MathUtil::min( areaIndex, listArea.size() - 1 )];
     }
 
-    float3 AreaGraphSchedulePathing::offsetInPlane( const float3& center, float32 offsetU, float32 offsetV ) const
-    {
-        return ISchedulePathing::offsetInPlane( _plane, center, offsetU, offsetV );
-    }
-
     void AreaGraphSchedulePathing::makeAreaRoute( const ScheduleLocation& from, const ScheduleLocation& to, vector<hashed_string>& outListArea,
                                                   vector<float3>& outListPoint ) const
     {
@@ -266,6 +246,6 @@ namespace sw
             return fallback;
         const float32 centerU = pArea->_x + pArea->_width * 0.5f;
         const float32 centerV = pArea->_y + pArea->_height * 0.5f;
-        return ISchedulePathing::offsetInPlane( _plane, float3{}, centerU, centerV );
+        return offsetInPlane( float3{}, centerU, centerV );
     }
 } // namespace sw

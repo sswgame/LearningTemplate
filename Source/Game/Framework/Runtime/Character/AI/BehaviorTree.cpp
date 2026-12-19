@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -13,6 +14,8 @@
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeNodeData.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <limits>
 #include <utility>
@@ -28,7 +31,7 @@ namespace sw
             {
                 const Blackboard*      pBlackboard = context.find<BlackboardSlot>();
                 const BlackboardValue* pValue      = pBlackboard != nullptr ? pBlackboard->findValue( args._name ) : nullptr;
-                const bool             bSet        = pValue != nullptr && pValue->_type != BlackboardValueKind::None;
+                const bool             bSet        = pValue != nullptr && pValue->isSet();
                 return bSet ? static_cast<float64>( pValue->computeNumeric() ) : std::numeric_limits<float64>::quiet_NaN();
             }
 
@@ -88,9 +91,7 @@ namespace sw
             {
                 if ( validateKey( blackboard, name, BlackboardValueKind::None, treeName ) == false )
                     return false;
-                const BlackboardValueKind kind        = blackboard.getDeclaredKind( name );
-                const bool                bNumberKind = kind == BlackboardValueKind::Float || kind == BlackboardValueKind::Int || kind == BlackboardValueKind::Bool;
-                if ( bNumberKind )
+                if ( BlackboardValue::isNumberKind( blackboard.getDeclaredKind( name ) ) )
                     return true;
                 SW_LOG_ERROR_ID( "BehaviorTree.BlackboardKeyKind", "behavior tree '%#' needs blackboard key '%#' to be a number (float, int or bool)", treeName, name.c_str() );
                 return false;
@@ -226,17 +227,12 @@ namespace sw
         return index;
     }
 
-    expected<int32> BehaviorTree::addCooldown( optional<int32> parent, Duration duration )
+    expected<int32> BehaviorTree::addTimedNode( optional<int32> parent, BehaviorNodeKind type, Duration duration )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Cooldown, "Cooldown" );
-        if ( index.has_value() )
-            _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
-        return index;
-    }
-
-    expected<int32> BehaviorTree::addTimeLimit( optional<int32> parent, Duration duration )
-    {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::TimeLimit, "TimeLimit" );
+        const bool bTimed = type == BehaviorNodeKind::Cooldown || type == BehaviorNodeKind::TimeLimit || type == BehaviorNodeKind::Wait;
+        if ( bTimed == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the node kind has no duration" } );
+        const expected<int32> index = addNode( std::move( parent ), type, getEnumName( type ) );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
         return index;
@@ -313,14 +309,6 @@ namespace sw
         return index;
     }
 
-    expected<int32> BehaviorTree::addWait( optional<int32> parent, Duration duration )
-    {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Wait, "Wait" );
-        if ( index.has_value() )
-            _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
-        return index;
-    }
-
     expected<int32> BehaviorTree::addMoveTo( optional<int32> parent, const hashed_string& destinationKey, float32 repathDistance )
     {
         const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::MoveTo, destinationKey.c_str() );
@@ -332,25 +320,40 @@ namespace sw
         return index;
     }
 
-    bool BehaviorTree::isDecorator( int32 index ) const
+    BehaviorNodeShape BehaviorTree::getShape( BehaviorNodeKind type )
     {
-        switch ( getNode( index )._type )
+        switch ( type )
         {
+            case BehaviorNodeKind::Selector:
+            case BehaviorNodeKind::Sequence:
+                return BehaviorNodeShape::Composite;
             case BehaviorNodeKind::Inverter:
             case BehaviorNodeKind::ForceSuccess:
             case BehaviorNodeKind::Repeat:
             case BehaviorNodeKind::Cooldown:
             case BehaviorNodeKind::TimeLimit:
             case BehaviorNodeKind::BlackboardCondition:
-                return true;
-            case BehaviorNodeKind::Selector:
-            case BehaviorNodeKind::Sequence:
+                return BehaviorNodeShape::Decorator;
             case BehaviorNodeKind::Action:
             case BehaviorNodeKind::Condition:
             case BehaviorNodeKind::Wait:
             case BehaviorNodeKind::MoveTo:
             case BehaviorNodeKind::SubTree:
-                return false;
+                return BehaviorNodeShape::Leaf;
+        }
+        return BehaviorNodeShape::Leaf;
+    }
+
+    bool BehaviorTree::isChildCountValid( BehaviorNodeKind type, size_t childCount )
+    {
+        switch ( getShape( type ) )
+        {
+            case BehaviorNodeShape::Composite:
+                return childCount > 0;
+            case BehaviorNodeShape::Decorator:
+                return childCount == 1;
+            case BehaviorNodeShape::Leaf:
+                return childCount == 0;
         }
         return false;
     }
@@ -386,34 +389,22 @@ namespace sw
         for ( int32 index = 0; index < getNodeCount(); ++index )
         {
             const BehaviorNode& node       = getNode( index );
-            int32               childCount = 0;
+            size_t              childCount = 0;
             for ( optional<int32> child = node._firstChild; child.has_value(); child = getNode( *child )._nextSibling )
             {
                 ++childCount;
             }
-            const bool bComposite = node._type == BehaviorNodeKind::Selector || node._type == BehaviorNodeKind::Sequence;
-            const bool bLeaf      = node._type == BehaviorNodeKind::Action || node._type == BehaviorNodeKind::Condition || node._type == BehaviorNodeKind::Wait ||
-                               node._type == BehaviorNodeKind::MoveTo || node._type == BehaviorNodeKind::SubTree;
             // 코드로 지은 잎은 함수를, 데이터로 지은 잎은 동작 · 식을 든다.
             const bool bMissingAction    = node._type == BehaviorNodeKind::Action && node._function == nullptr && node._action.isValid() == false;
             const bool bMissingCondition = node._type == BehaviorNodeKind::Condition && node._function == nullptr && node._condition.isEmpty();
             const bool bNeedsKey         = node._type == BehaviorNodeKind::MoveTo || node._type == BehaviorNodeKind::SubTree;
-            if ( bComposite && childCount == 0 )
-                return false;
-            if ( isDecorator( index ) && childCount != 1 )
-                return false;
-            const bool bLeafInvalid = childCount != 0 || bMissingAction || bMissingCondition;
-            if ( bLeaf && bLeafInvalid )
+            const bool bLeafIncomplete   = bMissingAction || bMissingCondition;
+            if ( isChildCountValid( node._type, childCount ) == false || bLeafIncomplete )
                 return false;
             if ( bNeedsKey && node._key.empty() )
                 return false;
         }
         return true;
-    }
-
-    bool BehaviorTree::evaluateCondition( const BehaviorNode& node, const GameplayContext& context )
-    {
-        return node._condition.evaluate( context );
     }
 
     // ------------------------------------------------------------------------------
@@ -595,7 +586,7 @@ namespace sw
             const BehaviorNode& node = _pTree->getNode( index );
             if ( node._type != BehaviorNodeKind::BlackboardCondition || BehaviorTreeInternal::shouldAbortLowerPriority( node._abortMode ) == false )
                 continue;
-            const uint8 bNow                                 = BehaviorTree::evaluateCondition( node, _actionContext._world ) ? SW_TRUE : SW_FALSE;
+            const uint8 bNow                                 = node._condition.evaluate( _actionContext._world ) ? SW_TRUE : SW_FALSE;
             const bool  bRisen                               = bNow != SW_FALSE && _listLastCondition[static_cast<size_t>( index )] == SW_FALSE;
             _listLastCondition[static_cast<size_t>( index )] = bNow;
             // 노드 번호가 앞 = 깊이 우선 순서가 앞 = 우선순위가 높다. 도는 가지 안의 조건(자기 조상)은 Self 쪽 일이다.
@@ -764,7 +755,7 @@ namespace sw
             case BehaviorNodeKind::BlackboardCondition:
             {
                 const bool bCheck = bFirst || BehaviorTreeInternal::shouldAbortSelf( node._abortMode );
-                if ( bCheck && BehaviorTree::evaluateCondition( node, _actionContext._world ) == false )
+                if ( bCheck && node._condition.evaluate( _actionContext._world ) == false )
                 {
                     if ( bFirst == false )
                         abortNode( node._firstChild.value() ); // 관찰 중단 Self — 조건이 깨졌다
@@ -843,25 +834,20 @@ namespace sw
 
     BehaviorTreeRunner* BehaviorTreeRunner::findSlotRunner( const hashed_string& slot )
     {
-        for ( const SlotBinding& binding : _listSlot )
-        {
-            if ( binding._slot == slot )
-                return binding._pRunner.get();
-        }
-        return nullptr;
+        const SlotBinding* pBinding = VectorUtil::findBy<&SlotBinding::_slot>( _listSlot, slot );
+        return pBinding != nullptr ? pBinding->_pRunner.get() : nullptr;
     }
 
     void BehaviorTreeRunner::setSlotTree( const hashed_string& slot, const BehaviorTree* pTree )
     {
-        for ( size_t index = 0; index < _listSlot.size(); ++index )
+        const optional<size_t> index = VectorUtil::findIndexBy<&SlotBinding::_slot>( _listSlot, slot );
+        if ( index.has_value() )
         {
-            if ( _listSlot[index]._slot != slot )
-                continue;
-            _listSlot[index]._pRunner->reset(); // 도는 가지의 뒷정리
+            _listSlot[*index]._pRunner->reset(); // 도는 가지의 뒷정리
             if ( pTree != nullptr )
-                _listSlot[index]._pRunner->initialize( pTree );
+                _listSlot[*index]._pRunner->initialize( pTree );
             else
-                _listSlot.erase( _listSlot.begin() + static_cast<ptrdiff_t>( index ) );
+                VectorUtil::removeAt( _listSlot, *index );
             return;
         }
         if ( pTree == nullptr )

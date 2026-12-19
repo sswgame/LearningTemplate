@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
+#include "Engine/Reflection/InstancedStruct.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -54,6 +55,22 @@ namespace sw
                 return &param._text;
         }
         return nullptr;
+    }
+
+    void GimmickNodeDef::addParamsText( string_view text, vector<string_view>& outListBadPair )
+    {
+        string unquoted;
+        for ( const string_view pair : InstancedStructText::splitList( text, ';' ) )
+        {
+            string_view name;
+            string_view value;
+            if ( StringUtil::trySplitKeyValue( pair, name, value ) == false || InstancedStructText::unquote( value, unquoted ) == false )
+            {
+                outListBadPair.push_back( pair );
+                continue;
+            }
+            setParam( hashed_string( name ), unquoted );
+        }
     }
 
     bool GimmickDef::loadFromAsset( const AssetID& assetID )

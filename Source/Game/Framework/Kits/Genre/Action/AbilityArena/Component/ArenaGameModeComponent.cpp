@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
+#include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -648,7 +649,7 @@ namespace sw
                 _listUnit.erase( _listUnit.begin() + static_cast<ptrdiff_t>( unitIndex - 1 ) );
                 continue;
             }
-            if ( unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( CombatAttributeSet::getDeadTag() ) )
+            if ( unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) )
             {
                 unit._death = Countdown( _deathLifeSpan );
                 if ( unit._kind == ArenaUnitKind::Player )
@@ -707,7 +708,7 @@ namespace sw
             view._unitID   = unit._unitID;
             view._position = AbsolutePosition{ pManager->getWorldOrigin().toAbsolute( pMesh->getWorldPosition() ) };
             view._kind     = unit._kind;
-            view._bAlive   = unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( CombatAttributeSet::getDeadTag() ) == false ? SW_TRUE : SW_FALSE;
+            view._bAlive   = unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) == false ? SW_TRUE : SW_FALSE;
             if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( "Team.Player" ) ) )
                 view._team = ArenaUnitView::kPlayerTeam;
             else if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( "Team.Enemy" ) ) )

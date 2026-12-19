@@ -24,7 +24,7 @@ namespace sw
             return false;
         }
         _range = range;
-        if ( ( _range._minTimeScale <= _timeScale && _timeScale <= _range._maxTimeScale ) == false )
+        if ( _range.contains( _timeScale ) == false )
             _timeScale = 1.0f;
         return true;
     }
@@ -46,7 +46,7 @@ namespace sw
 
     bool GameSpeedControl::setTimeScale( float32 timeScale )
     {
-        if ( ( _range._minTimeScale <= timeScale && timeScale <= _range._maxTimeScale ) == false )
+        if ( _range.contains( timeScale ) == false )
         {
             SW_LOG_ERROR_ID( "GameSpeedControl.TimeScaleRefused", "[Speed] refused time scale %# (needs %#..%#)", timeScale, _range._minTimeScale, _range._maxTimeScale );
             return false;
@@ -65,7 +65,7 @@ namespace sw
 
     void GameSpeedControl::validateRead( ValidationContext& context ) const
     {
-        const bool bOutsideRange = _range.isValid() && ( _range._minTimeScale <= _timeScale && _timeScale <= _range._maxTimeScale ) == false;
+        const bool bOutsideRange = _range.isValid() && _range.contains( _timeScale ) == false;
         if ( ( 0.0f < _timeScale ) == false || bOutsideRange ) // `setTimeScale` 과 같은 범위 — NaN 도 걸린다
             context.addError( "game speed time scale is not positive or is outside its range" );
     }

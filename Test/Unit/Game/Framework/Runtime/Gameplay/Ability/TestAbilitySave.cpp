@@ -134,10 +134,10 @@ namespace
         {
             unique_ptr<TAbility> pSourceAbility = make_unique<TAbility>();
             pSourceAbility->setDef( def );
-            outSourceHandle                     = _pSource->giveAbility( std::move( pSourceAbility ), 1, AbilitySystemComponent::kNoInputID );
+            outSourceHandle                     = _pSource->giveAbility( std::move( pSourceAbility ), 1, AbilitySpecHandle::kNoInputID );
             unique_ptr<TAbility> pTargetAbility = make_unique<TAbility>();
             pTargetAbility->setDef( def );
-            return _pTarget->giveAbility( std::move( pTargetAbility ), 1, AbilitySystemComponent::kNoInputID );
+            return _pTarget->giveAbility( std::move( pTargetAbility ), 1, AbilitySpecHandle::kNoInputID );
         }
 
         static float32 base( const AbilitySystemComponent& abilities, const hashed_string& name ) { return abilities.getAttributeBaseValue( name ).value_or( -9999.0f ); }
@@ -282,7 +282,7 @@ SW_TEST_CASE( AbilitySystemTest, SaveRejectsRunningAbilityThatIsNotGranted )
     rig.addEffect( "GE_Rush", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 0.5f ), Duration::zero(), hashed_string{}, 0.0f, TagID{} );
     unique_ptr<TimedStrikeAbility> pAbility = make_unique<TimedStrikeAbility>();
     pAbility->setDef( def );
-    const AbilitySpecHandle handle = rig._pSource->giveAbility( std::move( pAbility ), 1, AbilitySystemComponent::kNoInputID );
+    const AbilitySpecHandle handle = rig._pSource->giveAbility( std::move( pAbility ), 1, AbilitySpecHandle::kNoInputID );
     SW_REQUIRE_TRUE( rig._pSource->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
     SW_REQUIRE_TRUE( rig._pSource->setAttributeBaseValue( CombatAttributes::health(), 40.0f ) );
 

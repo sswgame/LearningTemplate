@@ -33,8 +33,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Stretches the mesh along an axis with a noisy variation."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             (void)context;

@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Character/Movement/ClimbZoneComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -15,21 +17,14 @@ namespace sw
     {
         const GameObject*             pOwner  = getOwner();
         const IOverlapOccupantSource* pSource = pOwner != nullptr ? pOwner->findTickSafeInterface<IOverlapOccupantSource>() : nullptr;
-        if ( pSource == nullptr )
-            return false;
-        for ( const GameObjectHandle& occupant : pSource->getOccupants() )
-        {
-            if ( occupant == object )
-                return true;
-        }
-        return false;
+        return pSource != nullptr && VectorUtil::contains( pSource->getOccupants(), object );
     }
 
     void ClimbZoneComponent::onBeginPlay()
     {
         Component::onBeginPlay();
         if ( _axis.getLengthSquared() <= 0.0f )
-            SW_LOG_ERROR_ID( "ClimbZone.ZeroAxis", "Climb zone '%#' has a zero axis - nothing can climb it", getOwner() != nullptr ? getOwner()->getName().c_str() : "" );
+            SW_LOG_ERROR_ID( "ClimbZone.ZeroAxis", "Climb zone '%#' has a zero axis - nothing can climb it", getOwnerName().c_str() );
     }
 
     float3 ClimbZoneComponent::computeAxis() const

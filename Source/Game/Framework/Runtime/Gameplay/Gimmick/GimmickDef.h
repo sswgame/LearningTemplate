@@ -66,6 +66,11 @@ namespace sw
         void setParam( const hashed_string& name, string_view text );
         /** @brief 매개변수 문자열입니다. 없으면 nullptr 입니다. */
         const string* findParam( const hashed_string& name ) const;
+        /**
+         * @brief 씬 · 프리팹이 적는 매개변수 글(`GimmickNodeDesc::_params`, "name=value; name=value")을 읽어 `setParam` 합니다. 값에는 공백이 들어갈 수 있고("0 3 0"), `;` 가 든 값은 따옴표로 싸며 여기서 푼다.
+         * @param outListBadPair 이름=값 꼴이 아니거나 따옴표가 깨진 조각을 더한다(@p text 를 가리킨다). 알리는 것은 출처를 아는 호출자다.
+         */
+        void addParamsText( string_view text, vector<string_view>& outListBadPair );
     };
 } // namespace sw
 

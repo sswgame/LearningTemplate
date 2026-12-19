@@ -107,7 +107,7 @@ namespace sw
         return pFollowed != nullptr ? pFollowed : getOwner();
     }
 
-    MinimapPlacement MinimapComponent::computePlacement( const float3& center, float32 yaw, float32 range, const float2& halfSize, const float3& target )
+    MinimapPlacement MinimapComponent::computePlacement( const float3& center, float32 yaw, float32 range, const float3& target )
     {
         const float32 deltaX = target._x - center._x;
         const float32 deltaZ = target._z - center._z;
@@ -120,22 +120,26 @@ namespace sw
         placement._bInRange = length <= 1.0f ? SW_TRUE : SW_FALSE;
         if ( placement._bInRange == SW_FALSE )
             unit = float2{ unit._x / length, unit._y / length };
-        placement._offset = float2{ unit._x * halfSize._x, unit._y * halfSize._y };
+        placement._offset = unit;
         return placement;
     }
 
-    MinimapPlacement MinimapComponent::computeMarkerPlacement( const MinimapMarkerComponent& marker ) const
+    MinimapPlacement MinimapComponent::placeTarget( const SceneComponent* pRoot, float32 yaw, const SceneComponent* pTarget ) const
     {
-        const GameObject*     pFollowed = findFollowTarget();
-        const SceneComponent* pRoot     = pFollowed != nullptr ? pFollowed->getPrimarySceneComponent() : nullptr;
-        const SceneComponent* pTarget   = marker.getOwner() != nullptr ? marker.getOwner()->getPrimarySceneComponent() : nullptr;
         if ( pRoot == nullptr || pTarget == nullptr )
         {
             MinimapPlacement outside;
             outside._bInRange = SW_FALSE;
             return outside;
         }
-        return computePlacement( pRoot->getWorldPosition(), computeYaw(), _range, float2{ 1.0f, 1.0f }, pTarget->getWorldPosition() );
+        return computePlacement( pRoot->getWorldPosition(), yaw, _range, pTarget->getWorldPosition() );
+    }
+
+    MinimapPlacement MinimapComponent::computeMarkerPlacement( const MinimapMarkerComponent& marker ) const
+    {
+        const GameObject* const pFollowed = findFollowTarget();
+        const GameObject* const pObject   = marker.getOwner();
+        return placeTarget( pFollowed != nullptr ? pFollowed->getPrimarySceneComponent() : nullptr, computeYaw(), pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr );
     }
 
     float32 MinimapComponent::computeYaw() const
@@ -180,10 +184,9 @@ namespace sw
             return; // 화면이 아직 없거나(로드 중) UI 시스템이 없다(헤드리스)
         const float2 size      = pPanel->getGeometry()._size;
         uint32       usedCount = 0;
-        // 따라가는 대상 · 그 자리 · 시선은 표시마다 같다 — 표시마다 대상을 다시 찾고 폰 컴포넌트를 묻지 않는다(`computeMarkerPlacement` 와 같은 값).
+        // 따라가는 대상 · 시선은 표시마다 같다 — 표시마다 대상을 다시 찾고 폰 컴포넌트를 묻지 않는다.
         const GameObject* const     pFollowed = findFollowTarget();
         const SceneComponent* const pRoot     = pFollowed != nullptr ? pFollowed->getPrimarySceneComponent() : nullptr;
-        const float3                center    = pRoot != nullptr ? pRoot->getWorldPosition() : float3{};
         const float32               yaw       = computeYaw();
         for ( const MinimapMarkerComponent* pMarker : context.getManager().getComponentRegistry().getAll<MinimapMarkerComponent>() )
         {
@@ -191,11 +194,7 @@ namespace sw
             const bool        bUsable = pMarker->isPendingDestroy() == false && pMarker->isActiveInHierarchy() && pObject != nullptr && pObject->isActiveInHierarchy();
             if ( bUsable == false )
                 continue;
-            const SceneComponent* const pTarget = pObject->getPrimarySceneComponent();
-            MinimapPlacement            placement;
-            placement._bInRange = SW_FALSE;
-            if ( pRoot != nullptr && pTarget != nullptr )
-                placement = computePlacement( center, yaw, _range, float2{ 1.0f, 1.0f }, pTarget->getWorldPosition() );
+            const MinimapPlacement placement = placeTarget( pRoot, yaw, pObject->getPrimarySceneComponent() );
             if ( placement._bInRange == SW_FALSE && pMarker->isClampedToEdge() == false )
                 continue;
             const bool bNewDot = usedCount >= pPanel->getChildCount();

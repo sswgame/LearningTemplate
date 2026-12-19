@@ -8,6 +8,7 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/LatticeModifier.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -26,6 +27,13 @@ namespace sw::editor
 
             /** @brief 격자 @p countX × @p countY × … 에서 (x, y, z) 제어점의 번호입니다(X 가 가장 빨리 돈다). 축마다 `kMaxResolution` 아래라 int32 에서 넘치지 않는다. */
             static int32 makeIndex( int32 indexX, int32 indexY, int32 indexZ, int32 countX, int32 countY ) { return indexX + countX * ( indexY + countY * indexZ ); }
+            /** @brief `makeIndex` 의 반대(번호 → x · y · z)입니다. */
+            static void splitIndex( int32 index, int32 countX, int32 countY, int32& outX, int32& outY, int32& outZ )
+            {
+                outX = index % countX;
+                outY = ( index / countX ) % countY;
+                outZ = index / ( countX * countY );
+            }
         };
     } // namespace
 } // namespace sw::editor
@@ -87,13 +95,6 @@ namespace sw::editor
     {
     }
 
-    LatticeModifier* LatticeModifier::findFrom( MeshModifier& modifier )
-    {
-        const string_view typeID     = modifier.getTypeID();
-        const bool        bIsLattice = typeID == "lattice" || typeID == "ffd2" || typeID == "ffd3" || typeID == "ffd4";
-        return bIsLattice ? static_cast<LatticeModifier*>( &modifier ) : nullptr;
-    }
-
     float3 LatticeModifier::deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const
     {
         const AABB   box  = getEffectiveBox( context._bounds );
@@ -153,14 +154,10 @@ namespace sw::editor
         box.set( "valid" ).setBool( _box.isValid() );
         const JSONValue boxMin = box.set( "min" );
         boxMin.setArray();
-        boxMin.pushBack().setFloat( static_cast<float64>( _box._min._x ) );
-        boxMin.pushBack().setFloat( static_cast<float64>( _box._min._y ) );
-        boxMin.pushBack().setFloat( static_cast<float64>( _box._min._z ) );
+        boxMin.appendFloat3( _box._min );
         const JSONValue boxMax = box.set( "max" );
         boxMax.setArray();
-        boxMax.pushBack().setFloat( static_cast<float64>( _box._max._x ) );
-        boxMax.pushBack().setFloat( static_cast<float64>( _box._max._y ) );
-        boxMax.pushBack().setFloat( static_cast<float64>( _box._max._z ) );
+        boxMax.appendFloat3( _box._max );
 
         const JSONValue resolution = object.set( "resolution" );
         resolution.setArray();
@@ -171,9 +168,7 @@ namespace sw::editor
         points.setArray();
         for ( const float3& point : _listControlPoint )
         {
-            points.pushBack().setFloat( static_cast<float64>( point._x ) );
-            points.pushBack().setFloat( static_cast<float64>( point._y ) );
-            points.pushBack().setFloat( static_cast<float64>( point._z ) );
+            points.appendFloat3( point );
         }
         return {};
     }
@@ -305,6 +300,27 @@ namespace sw::editor
         _listControlPoint[static_cast<size_t>( index )] += delta;
     }
 
+    void LatticeModifier::collectControlGrid( const AABB& inputBox, MeshModifierControlGrid& outGrid ) const
+    {
+        outGrid           = MeshModifierControlGrid{};
+        outGrid._box      = getEffectiveBox( inputBox );
+        outGrid._countX   = _countX;
+        outGrid._countY   = _countY;
+        outGrid._countZ   = _countZ;
+        const float3 size = outGrid._box.getSize();
+        outGrid._listLocal.reserve( _listControlPoint.size() );
+        for ( const float3& normalized : _listControlPoint )
+        {
+            outGrid._listLocal.push_back( float3{ outGrid._box._min._x + normalized._x * size._x, outGrid._box._min._y + normalized._y * size._y,
+                                                  outGrid._box._min._z + normalized._z * size._z } );
+        }
+    }
+
+    void LatticeModifier::dragControlPoint( int32 index, const float3& delta, bool bMirror, uint32 mirrorAxis )
+    {
+        moveControlPoints( vector<int32>{ index }, delta, bMirror, mirrorAxis );
+    }
+
     void LatticeModifier::moveControlPoints( const vector<int32>& listIndex, const float3& delta, bool bMirror, uint32 mirrorAxisIndex )
     {
         for ( const int32 index : listIndex )
@@ -319,9 +335,10 @@ namespace sw::editor
         {
             if ( index < 0 || getControlPointCount() <= index )
                 continue;
-            int32 indexX = index % _countX;
-            int32 indexY = ( index / _countX ) % _countY;
-            int32 indexZ = index / ( _countX * _countY );
+            int32 indexX = 0;
+            int32 indexY = 0;
+            int32 indexZ = 0;
+            LatticeModifierInternal::splitIndex( index, _countX, _countY, indexX, indexY, indexZ );
             if ( mirrorAxisIndex == 0 )
                 indexX = _countX - 1 - indexX;
             else if ( mirrorAxisIndex == 1 )
@@ -329,12 +346,7 @@ namespace sw::editor
             else
                 indexZ = _countZ - 1 - indexZ;
             const int32 mirrorIndex = getControlPointIndex( indexX, indexY, indexZ );
-            bool        bSelected   = mirrorIndex == index;
-            for ( const int32 other : listIndex )
-            {
-                if ( other == mirrorIndex )
-                    bSelected = true;
-            }
+            const bool  bSelected   = mirrorIndex == index || VectorUtil::contains( listIndex, mirrorIndex );
             if ( bSelected == false )
                 moveControlPoint( mirrorIndex, mirroredDelta );
         }
@@ -354,9 +366,10 @@ namespace sw::editor
 
     float3 LatticeModifier::getIdentityControlPoint( int32 index ) const
     {
-        const int32 indexX = index % _countX;
-        const int32 indexY = ( index / _countX ) % _countY;
-        const int32 indexZ = index / ( _countX * _countY );
+        int32 indexX = 0;
+        int32 indexY = 0;
+        int32 indexZ = 0;
+        LatticeModifierInternal::splitIndex( index, _countX, _countY, indexX, indexY, indexZ );
         return float3{ static_cast<float32>( indexX ) / static_cast<float32>( _countX - 1 ), static_cast<float32>( indexY ) / static_cast<float32>( _countY - 1 ),
                        static_cast<float32>( indexZ ) / static_cast<float32>( _countZ - 1 ) };
     }

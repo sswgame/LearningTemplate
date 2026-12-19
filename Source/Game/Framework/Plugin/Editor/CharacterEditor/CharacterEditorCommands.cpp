@@ -8,7 +8,6 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Localization/LocalizationSubsystem.h"
 
@@ -23,26 +22,8 @@ namespace sw
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct CharacterEditorCommandsInternal
-        {
-            static void openCharacterEditorPanel()
-            {
-                if ( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<CharacterEditorPanel>( true ) )
-                    SW_LOG_INFO_ID( "CharacterEditorCommands.CharacterEditorPanelOpened", "Character Editor panel opened" );
-            }
-
-            static void openPairedAnimationPanel()
-            {
-                if ( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( PairedAnimationPanel::kPanelID, true ) )
-                    SW_LOG_INFO_ID( "CharacterEditorCommands.PairedAnimationPanelOpened", "Paired Animation panel opened" );
-            }
-        };
-    } // namespace
-
-    SW_EDITOR_COMMAND( CharacterEditorOpen, "charactereditor.openPanel", &CharacterEditorCommandsInternal::openCharacterEditorPanel, nullptr, NoScene, nullptr );
+    SW_EDITOR_PANEL_OPEN_COMMAND( CharacterEditorOpen, "charactereditor.openPanel", CharacterEditorPanel );
 
     SW_EDITOR_COMMAND_INFO( CharacterEditor, "charactereditor.commands", "editor/commands/charactereditor.commands.xml" ); // 이 모듈 명령의 표시 · 배치
-    SW_EDITOR_COMMAND( PairedAnimationOpen, "charactereditor.openPairedAnimation", &CharacterEditorCommandsInternal::openPairedAnimationPanel, nullptr, NoScene, nullptr );
+    SW_EDITOR_PANEL_OPEN_COMMAND( PairedAnimationOpen, "charactereditor.openPairedAnimation", PairedAnimationPanel );
 } // namespace sw::editor

@@ -14,15 +14,6 @@ namespace sw
         struct FlowFieldInternal
         {
             static constexpr float32 kUnreached = -1.0f;
-
-            /** @brief 대각선 걸음이 두 직교 이웃을 지나도 되는가(모서리 깎기 금지)입니다. */
-            static bool canStep( const NavGrid& grid, const int2& from, int32 direction )
-            {
-                const int2 next = GridTopology::getNeighbor( from, direction );
-                if ( grid.isWalkable( next ) == false )
-                    return false;
-                return direction < 4 || ( grid.isWalkable( next._x, from._y ) && grid.isWalkable( from._x, next._y ) );
-            }
         };
     } // namespace
 } // namespace sw
@@ -71,7 +62,7 @@ namespace sw
             const float32 enterCost = static_cast<float32>( grid.getCost( cell._x, cell._y ) );
             for ( int32 direction = 0; direction < 8; ++direction )
             {
-                if ( FlowFieldInternal::canStep( grid, cell, direction ) == false )
+                if ( grid.canStep( cell, direction ) == false )
                     continue;
                 const int2    next      = GridTopology::getNeighbor( cell, direction );
                 const int32   nextIndex = grid.computeIndex( next );
@@ -98,7 +89,7 @@ namespace sw
                 int8    bestDirection = kNoDirection;
                 for ( int32 direction = 0; direction < 8; ++direction )
                 {
-                    if ( FlowFieldInternal::canStep( grid, int2{ x, y }, direction ) == false )
+                    if ( grid.canStep( int2{ x, y }, direction ) == false )
                         continue;
                     const float32 neighborDistance = _listDistance[static_cast<size_t>( _topology.toIndex( x + GridTopology::kArrOffsetX[direction], y + GridTopology::kArrOffsetY[direction] ) )];
                     if ( 0.0f <= neighborDistance && neighborDistance < bestDistance )
@@ -116,8 +107,8 @@ namespace sw
     int32 FlowField::computeToCell( const NavGrid& grid, const int2& goal )
     {
         int2 target = goal;
-        if ( grid.isWalkable( goal ) == false && grid.findNearestWalkable( goal, 16, target ) == false )
-            target = goal;
+        // 근처에 걸을 셀이 없으면 막힌 목표 그대로다 — compute 가 막힌 목표를 건너뛰어 빈 흐름장이 된다.
+        (void)grid.findNearestWalkable( goal, 16, target );
         vector<int2> listGoal;
         listGoal.push_back( target );
         return compute( grid, listGoal );

@@ -13,8 +13,6 @@
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include <algorithm>
-
 namespace sw
 {
     GameFeatureScope::GameFeatureScope( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePack& packConfig, InputMap* pInputMap, const hashed_string& name,
@@ -187,14 +185,10 @@ namespace sw
         }
         vector<GlobalVariableInfo*> listVariable;
         _variables.collectVariables( listVariable );
-        snapshot._listGlobalValue.reserve( listVariable.size() );
         for ( const GlobalVariableInfo* pVariable : listVariable )
         {
-            snapshot._listGlobalValue.push_back( GlobalValue{ pVariable->_name, pVariable->getValueAsString() } );
+            snapshot._mapGlobalValue.try_emplace( string( pVariable->_name ), pVariable->getValueAsString() );
         }
-        // 이름 순 — 사이에 모듈이 변수를 더하거나 빼도 이름으로 맞춰 본다
-        VectorUtil::sort( snapshot._listGlobalValue, []( const GlobalValue& left, const GlobalValue& right )
-        { return left._name < right._name; } );
         return snapshot;
     }
 
@@ -228,23 +222,17 @@ namespace sw
                              _name.c_str(), layer.c_str() );
             ++leakCount;
         }
-        const auto findValue = []( const vector<GlobalValue>& listValue, const string& name ) -> const GlobalValue*
+        for ( const auto& [name, activatedValue] : _activated._mapGlobalValue )
         {
-            const auto it = std::lower_bound( listValue.begin(), listValue.end(), name, []( const GlobalValue& value, const string& key )
-            { return value._name < key; } );
-            return ( it != listValue.end() && it->_name == name ) ? &*it : nullptr;
-        };
-        for ( const GlobalValue& activated : _activated._listGlobalValue )
-        {
-            const GlobalValue* const pBefore    = findValue( _before._listGlobalValue, activated._name );
-            const GlobalValue* const pAfter     = findValue( after._listGlobalValue, activated._name );
-            const bool               bBothKnown = pBefore != nullptr && pAfter != nullptr;
-            const bool               bUnchanged = bBothKnown && ( pBefore->_value == activated._value || pAfter->_value == pBefore->_value );
+            const auto itBefore   = _before._mapGlobalValue.find( name );
+            const auto itAfter    = after._mapGlobalValue.find( name );
+            const bool bBothKnown = itBefore != _before._mapGlobalValue.end() && itAfter != after._mapGlobalValue.end();
+            const bool bUnchanged = bBothKnown && ( itBefore->second == activatedValue || itAfter->second == itBefore->second );
             if ( bBothKnown == false || bUnchanged )
                 continue; // 켜기가 바꾸지 않았거나 되돌아왔다(켜는 사이 생기거나 사라진 변수는 모듈의 것이다)
             SW_LOG_ERROR_ID( "GameFeatureScope.LeakedGlobalVariable",
                              "Game feature scope '%#': global variable '%#' is '%#' after leaving (was '%#' before entering) - it was set outside GameFeatureScope::overrideGlobalVariable", _name.c_str(),
-                             activated._name.c_str(), pAfter->_value.c_str(), pBefore->_value.c_str() );
+                             name.c_str(), itAfter->second.c_str(), itBefore->second.c_str() );
             ++leakCount;
         }
         return leakCount;

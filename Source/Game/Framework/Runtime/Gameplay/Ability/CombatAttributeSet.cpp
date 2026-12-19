@@ -20,22 +20,13 @@ namespace sw
     {
         struct CombatAttributeSetInternal
         {
-            /** @brief 이 세트가 등록한 어트리뷰트의 base 값입니다. 세트가 늘 가지는 이름만 부르므로 없을 수 없다(없으면 단언). */
-            static float32 readOwnBase( const AttributeSet& set, const hashed_string& name )
+            /** @brief 이 세트가 등록한 어트리뷰트입니다. 세트가 늘 가지는 이름만 부르므로 없을 수 없다(없으면 단언). */
+            static const AttributeData& requireOwnAttribute( const AttributeSet& set, const hashed_string& name )
             {
                 const AttributeData* pData = set.findAttribute( name );
                 if ( pData == nullptr )
                     ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-                return pData->_baseValue;
-            }
-
-            /** @brief 이 세트가 등록한 어트리뷰트의 current 값입니다. */
-            static float32 readOwnCurrent( const AttributeSet& set, const hashed_string& name )
-            {
-                const AttributeData* pData = set.findAttribute( name );
-                if ( pData == nullptr )
-                    ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-                return pData->_currentValue;
+                return *pData;
             }
         };
     } // namespace
@@ -108,11 +99,6 @@ namespace sw
         defineAttribute( CombatAttributes::incomingHealing(), 0.0f );
     }
 
-    TagID CombatAttributeSet::getDeadTag()
-    {
-        return TargetFilter::getDeadTag();
-    }
-
     TagID CombatAttributeSet::getDeathEventTag()
     {
         return TagRegistry::requireNative( "Event.Death" );
@@ -158,7 +144,7 @@ namespace sw
             return;
 
         // base 를 그대로 다시 쓴다 - 훅이 새 최대치로 자르고 current 도 다시 집계한다. base 가 최대치 안이어도 지속 이펙트로 오른 current 는 넘어 있을 수 있어 조건을 두지 않는다.
-        (void)pAbilitySystem->setAttributeBaseValue( currentName, CombatAttributeSetInternal::readOwnBase( *this, currentName ) ); // 이 세트가 가진 어트리뷰트이므로 실패하지 않는다
+        (void)pAbilitySystem->setAttributeBaseValue( currentName, CombatAttributeSetInternal::requireOwnAttribute( *this, currentName )._baseValue ); // 이 세트가 가진 어트리뷰트이므로 실패하지 않는다
     }
 
     void CombatAttributeSet::postGameplayEffectExecute( const AttributeModCallbackData& data )
@@ -182,12 +168,12 @@ namespace sw
         const AbilitySystemComponent* pAbilitySystem = getOwningAbilitySystem();
         if ( name == CombatAttributes::health() )
         {
-            const float32 maxValue = pAbilitySystem != nullptr ? CombatAttributeSetInternal::readOwnCurrent( *this, CombatAttributes::maxHealth() ) : inoutValue;
+            const float32 maxValue = pAbilitySystem != nullptr ? CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::maxHealth() )._currentValue : inoutValue;
             inoutValue             = MathUtil::clamp( inoutValue, 0.0f, MathUtil::max( 0.0f, maxValue ) );
         }
         else if ( name == CombatAttributes::mana() )
         {
-            const float32 maxValue = pAbilitySystem != nullptr ? CombatAttributeSetInternal::readOwnCurrent( *this, CombatAttributes::maxMana() ) : inoutValue;
+            const float32 maxValue = pAbilitySystem != nullptr ? CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::maxMana() )._currentValue : inoutValue;
             inoutValue             = MathUtil::clamp( inoutValue, 0.0f, MathUtil::max( 0.0f, maxValue ) );
         }
         else
@@ -205,16 +191,16 @@ namespace sw
             return;
 
         // 메타 어트리뷰트는 받자마자 비운다. 다음 피해가 이 값 위에 쌓이지 않게 하기 위해서다.
-        const float32 damage = CombatAttributeSetInternal::readOwnBase( *this, CombatAttributes::incomingDamage() );
+        const float32 damage = CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::incomingDamage() )._baseValue;
         (void)pAbilitySystem->setAttributeBaseValue( CombatAttributes::incomingDamage(), 0.0f );
-        if ( damage <= 0.0f || pAbilitySystem->getOwnedTagCounts().hasMatchingTag( getDeadTag() ) )
+        if ( damage <= 0.0f || pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) )
             return;
 
-        const float32 oldHealth = CombatAttributeSetInternal::readOwnBase( *this, CombatAttributes::health() );
+        const float32 oldHealth = CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::health() )._baseValue;
         _bApplyingDamage        = 1;
         (void)pAbilitySystem->setAttributeBaseValue( CombatAttributes::health(), oldHealth - damage );
         _bApplyingDamage        = 0;
-        const float32 newHealth = CombatAttributeSetInternal::readOwnBase( *this, CombatAttributes::health() );
+        const float32 newHealth = CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::health() )._baseValue;
 
         GameObject* pOwner = pAbilitySystem->getOwner();
         if ( oldHealth > newHealth )
@@ -246,23 +232,23 @@ namespace sw
         if ( pAbilitySystem == nullptr )
             return;
 
-        const float32 healing = CombatAttributeSetInternal::readOwnBase( *this, CombatAttributes::incomingHealing() );
+        const float32 healing = CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::incomingHealing() )._baseValue;
         (void)pAbilitySystem->setAttributeBaseValue( CombatAttributes::incomingHealing(), 0.0f );
-        if ( healing <= 0.0f || pAbilitySystem->getOwnedTagCounts().hasMatchingTag( getDeadTag() ) )
+        if ( healing <= 0.0f || pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) )
             return;
 
-        const float32 health = CombatAttributeSetInternal::readOwnBase( *this, CombatAttributes::health() );
+        const float32 health = CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::health() )._baseValue;
         (void)pAbilitySystem->setAttributeBaseValue( CombatAttributes::health(), health + healing ); // 최대치는 훅이 자른다
     }
 
     void CombatAttributeSet::handleOutOfHealth( GameObjectHandle instigator )
     {
         AbilitySystemComponent* pAbilitySystem = getOwningAbilitySystem();
-        if ( pAbilitySystem == nullptr || pAbilitySystem->getOwnedTagCounts().hasMatchingTag( getDeadTag() ) )
+        if ( pAbilitySystem == nullptr || pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) )
             return;
 
         // 순서는 다음과 같다. 태그를 먼저 붙이고(이후 발동과 피해가 막힌다), 어빌리티를 취소하고, 컴포넌트 안의 반응(이벤트)을 처리한 뒤, 바깥(채널)에 알린다.
-        pAbilitySystem->getOwnedTagCounts().updateCount( getDeadTag(), 1 );
+        pAbilitySystem->getOwnedTagCounts().updateCount( TargetFilter::getDeadTag(), 1 );
         pAbilitySystem->cancelAllAbilities();
 
         GameObject*      pOwner = pAbilitySystem->getOwner();

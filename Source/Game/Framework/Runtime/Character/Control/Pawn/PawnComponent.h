@@ -204,6 +204,8 @@ namespace sw
         bool consumeControlRotationRequest( float2& outRotation );
         /** @brief 조종자 없는 폰의 조종 회전에 요청과 오프셋을 넣습니다. 피치는 상한에서 자르며, 쥔 이가 없어도 코드가 정한 시선과 반동이 남습니다. */
         void applyPendingControlRotation();
+        /** @brief 조종자의 빙의를 풀고, 자동 빙의가 이 폰을 위해 세운 조종자면 그 오브젝트를 지웁니다(지연 삭제). 끈(`_controller`)은 부르는 쪽이 비웁니다. */
+        void releaseController( GameObjectManager& manager );
 
     private:
         PROPERTY( Category = "Control", DisplayName = "Buttons", Tooltip = "Intent button names in bit order (an InputMap action of the same name drives each for a player)" )

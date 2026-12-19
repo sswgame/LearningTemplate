@@ -245,22 +245,6 @@
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorPanelScene.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPlugin.CharEdRefPoseMissing"
-		       source="Reference pose file was not found - edit bones and Save to create it">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPlugin.CharEdRefPoseSaveFailed" source="Reference pose file could not be saved">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPlugin.CharEdRefPoseUnreadable" source="Reference pose file could not be loaded (see log)">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdPlugin.CharEdSavePresetBeforeThumbnail"
 		       source="Save the preset first - a thumbnail belongs to a saved preset">
 			<origins>
@@ -488,8 +472,7 @@
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPlugin.LoadASkeletonToSeeItsBonesThe"
-		       source="Load a skeleton to see its bones. The skeleton is read-only; edits go to the reference pose file.">
+		<entry key="EdPlugin.LoadASkeletonToSeeItsBones" source="Load a skeleton to see its bones.">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 			</origins>
@@ -501,11 +484,6 @@
 			</origins>
 		</entry>
 		<entry key="EdPlugin.LoadData" source="Load data">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPlugin.LoadPose" source="Load pose">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 			</origins>
@@ -538,11 +516,6 @@
 			</origins>
 		</entry>
 		<entry key="EdPlugin.Mirror" source="Mirror">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPlugin.MirrorBone" source="Mirror bone">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 			</origins>
@@ -709,11 +682,6 @@
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPlugin.ResetBone" source="Reset bone">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdPlugin.RetargetChainNameInvalid" source="A chain name must be new and not empty">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
@@ -771,17 +739,7 @@
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPlugin.SavePose" source="Save pose">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdPlugin.SaveThumbnail" source="Save thumbnail">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPlugin.SelectABoneToEditItsReferencePose" source="Select a bone to edit its reference pose.">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 			</origins>
@@ -845,12 +803,6 @@
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPlugin.ViewportGizmoEditingNeedsThePreviewSceneEditorMultiWorld"
-		       source="Viewport gizmo editing needs the preview scene (EditorMultiWorld).">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdPlugin.WhyDoesItLookLikeThisRules" source="Why does it look like this? (rules)">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
@@ -882,21 +834,6 @@
 			</origins>
 		</entry>
 		<entry key="EdPluginField.BodyType" source="Body type">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPluginField.BoneRotation" source="Bone rotation">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPluginField.BoneScale" source="Bone scale">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPluginField.BoneTranslation" source="Bone translation">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 			</origins>
@@ -981,12 +918,6 @@
 		       source="Binds: {mappedTargetBoneCount} of {targetBoneCount} target bones follow the source, height ratio {heightRatio}">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/RetargetPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPluginFormat.BonesOverridden"
-		       source="{boneCount, plural, one {# bone} other {# bones}}, {overridesCount} overridden{dirty, select, yes { (modified)} other {}}">
-			<origins>
-				<item>Source/Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPluginFormat.Clamped" source="Clamped to range: {clamped}">

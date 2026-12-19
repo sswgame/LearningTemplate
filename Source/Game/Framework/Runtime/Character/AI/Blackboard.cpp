@@ -275,7 +275,7 @@ namespace sw
     {
         const optional<uint32> index      = findIndexByName( name );
         Entry*                 pEntry     = index.has_value() ? &_listEntry[*index] : nullptr;
-        const bool             bNumberKey = pEntry != nullptr && ( pEntry->_kind == BlackboardValueKind::Float || pEntry->_kind == BlackboardValueKind::Int || pEntry->_kind == BlackboardValueKind::Bool );
+        const bool             bNumberKey = pEntry != nullptr && BlackboardValue::isNumberKind( pEntry->_kind );
         if ( bNumberKey == false )
         {
             SW_LOG_ERROR_ID( "Blackboard.NotNumberKey", "blackboard key '%#' is not a declared number key", name.c_str() );

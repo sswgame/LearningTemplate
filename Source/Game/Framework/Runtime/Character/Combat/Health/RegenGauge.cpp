@@ -55,24 +55,7 @@ namespace sw
     {
         if ( canSpend( amount ) == false )
             return false;
-        if ( _settings._bOverheatMode == SW_TRUE )
-        {
-            _value += amount;
-            markUsed();
-            if ( _value >= getMax() )
-            {
-                _bLocked = SW_TRUE;
-                _overheatPenalty.start( _settings._overheatCooldown );
-            }
-            return true;
-        }
-        _value -= amount;
-        markUsed();
-        if ( _value <= 0.0f && _settings._exhaustThreshold > 0.0f )
-        {
-            _value   = 0.0f;
-            _bLocked = SW_TRUE;
-        }
+        (void)reduce( amount ); // `canSpend` 가 넘침 · 모자람을 이미 걸렀다
         return true;
     }
 
@@ -80,34 +63,9 @@ namespace sw
     {
         if ( _bLocked == SW_TRUE )
             return false;
-        const float32 amount = MathUtil::max( 0.0f, rate ) * MathUtil::max( 0.0f, deltaTime );
-        if ( _settings._bOverheatMode == SW_TRUE )
-        {
-            _value = MathUtil::min( getMax(), _value + amount );
-            markUsed();
-            if ( _value >= getMax() )
-            {
-                _bLocked = SW_TRUE;
-                _overheatPenalty.start( _settings._overheatCooldown );
-                return false;
-            }
-            return true;
-        }
-        if ( _value <= 0.0f )
-        {
-            // 바닥에 닿은 채 계속 쓰려 한다 — 쓰는 중이니 회복 지연을 다시 센다(0 에 붙잡혀 있어도 다시 차지 않게).
-            if ( amount > 0.0f )
-                markUsed();
-            return false;
-        }
-        _value -= amount;
-        markUsed();
-        if ( _value > 0.0f )
-            return true;
-        _value = 0.0f;
-        if ( _settings._exhaustThreshold > 0.0f )
-            _bLocked = SW_TRUE;
-        return false;
+        // 바닥에 닿은 채 계속 쓰려 해도 `reduce` 가 회복 지연을 다시 센다(0 에 붙잡혀 있어도 다시 차지 않게).
+        (void)reduce( MathUtil::max( 0.0f, rate ) * MathUtil::max( 0.0f, deltaTime ) );
+        return canUse();
     }
 
     float32 RegenGauge::reduce( float32 amount )
@@ -115,25 +73,26 @@ namespace sw
         if ( amount <= 0.0f )
             return 0.0f;
         markUsed();
+        const float32 before = _value;
         if ( _settings._bOverheatMode == SW_TRUE )
-        {
-            const float32 before = _value;
-            _value               = MathUtil::min( getMax(), _value + amount );
-            if ( _value >= getMax() && _bLocked == SW_FALSE )
-            {
-                _bLocked = SW_TRUE;
-                _overheatPenalty.start( _settings._overheatCooldown );
-            }
-            return _value - before;
-        }
-        const float32 reduced = MathUtil::min( _value, amount );
-        _value -= reduced;
-        if ( _value <= 0.0f && _settings._exhaustThreshold > 0.0f )
-        {
-            _value   = 0.0f;
-            _bLocked = SW_TRUE;
-        }
-        return reduced;
+            _value = MathUtil::min( getMax(), _value + amount );
+        else
+            _value = MathUtil::max( 0.0f, _value - amount );
+        lockIfDepleted();
+        return MathUtil::abs( _value - before );
+    }
+
+    void RegenGauge::lockIfDepleted()
+    {
+        const bool bOverheated = _settings._bOverheatMode == SW_TRUE && _value >= getMax();
+        const bool bEmpty      = _settings._bOverheatMode == SW_FALSE && _value <= 0.0f;
+        const bool bExhausted  = bEmpty && _settings._exhaustThreshold > 0.0f;
+        const bool bDepleted   = bOverheated || bExhausted;
+        if ( _bLocked == SW_TRUE || bDepleted == false )
+            return;
+        _bLocked = SW_TRUE;
+        if ( bOverheated )
+            _overheatPenalty.start( _settings._overheatCooldown );
     }
 
     void RegenGauge::update( GameSeconds frameTime )

@@ -10,8 +10,6 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 
-#include <cmath>
-
 namespace sw::editor
 {
     float32 ModifierGizmoLogic::computeClosestLineParameter( const float3& rayOrigin, const float3& rayDirection, const float3& lineOrigin, const float3& lineDirection )
@@ -180,7 +178,7 @@ namespace sw::editor
         const float32 r11    = arrColumn[1]._y;
         const float32 r21    = arrColumn[1]._z;
         const float32 r22    = arrColumn[2]._z;
-        const float32 cosY   = ::sqrtf( r00 * r00 + r10 * r10 );
+        const float32 cosY   = MathUtil::sqrt( r00 * r00 + r10 * r10 );
         const float32 angleY = MathUtil::atan2( -r20, cosY );
         float32       angleX = 0.0f;
         float32       angleZ = 0.0f;

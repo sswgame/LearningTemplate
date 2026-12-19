@@ -59,7 +59,7 @@ namespace sw
     {
         _socketSet = _socketSetPath.acquire();
         if ( _socketSetPath.empty() == false && _socketSet == nullptr )
-            SW_LOG_ERROR_ID( "SocketSet.SocketSetCouldNot", "'%#': socket set '%#' could not be loaded", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)", _socketSetPath.c_str() );
+            SW_LOG_ERROR_ID( "SocketSet.SocketSetCouldNot", "'%#': socket set '%#' could not be loaded", getOwnerName().c_str(), _socketSetPath.c_str() );
         validateAgainstUnit();
         // 소켓이 따르는 본은 본 LOD 가 빼지 않는다 — 빠지면 총구 · 칼 끝 · 상호작용 마커가 레퍼런스 포즈로 굳는다.
         _boneRequirement.reset();

@@ -213,9 +213,9 @@ namespace sw::editor
         // 래그돌은 본의 배율을 버리고 세운다 — 틀의 배율은 1 이다(`PropertyShapeFrame` 기본값).
         PropertyShapeFrame frame{};
         frame._origin = position;
-        frame._axisX  = float3::transform( float3::UnitX, rotation );
-        frame._axisY  = float3::transform( float3::UnitY, rotation );
-        frame._axisZ  = float3::transform( float3::UnitZ, rotation );
+        frame._axisX  = rotation.getRightVector();
+        frame._axisY  = rotation.getUpVector();
+        frame._axisZ  = rotation.getForwardVector();
         PropertyShapeHandleSession::get().collectInstanceHandles( *getBodyType(), editSelectedBody(), frame, 0, outListHandle );
     }
 

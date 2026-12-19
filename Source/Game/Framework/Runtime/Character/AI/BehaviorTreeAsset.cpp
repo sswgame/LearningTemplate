@@ -77,12 +77,6 @@ namespace sw
                 }
                 return InstancedStructOps::of<EmptyParams>();
             }
-
-            /** @brief 잎 노드(자식을 가질 수 없는 종류)인지 판정합니다. */
-            static bool isLeaf( BehaviorNodeKind type )
-            {
-                return type == BehaviorNodeKind::Action || type == BehaviorNodeKind::Condition || type == BehaviorNodeKind::Wait || type == BehaviorNodeKind::MoveTo || type == BehaviorNodeKind::SubTree;
-            }
         };
 
         /** @brief 노드 원소 하나와 그 아래를 읽어 트리에 더하는 읽기 상태입니다. */
@@ -177,16 +171,10 @@ namespace sw
                     return _tree.addRepeat( parent, data._params.find<BehaviorRepeatParams>()->_count );
                 }
                 case BehaviorNodeKind::Cooldown:
-                {
-                    return _tree.addCooldown( parent, data._params.find<BehaviorTimedParams>()->_duration );
-                }
                 case BehaviorNodeKind::TimeLimit:
-                {
-                    return _tree.addTimeLimit( parent, data._params.find<BehaviorTimedParams>()->_duration );
-                }
                 case BehaviorNodeKind::Wait:
                 {
-                    return _tree.addWait( parent, data._params.find<BehaviorTimedParams>()->_duration );
+                    return _tree.addTimedNode( parent, data._type, data._params.find<BehaviorTimedParams>()->_duration );
                 }
                 case BehaviorNodeKind::MoveTo:
                 {
@@ -257,7 +245,7 @@ namespace sw
                     return expandSubTree( pParams->_tree.path(), parent, depth );
             }
             const expected<int32> index = addNode( data, node, parent, bValid );
-            if ( BehaviorTreeNames::isLeaf( type ) )
+            if ( BehaviorTree::getShape( type ) == BehaviorNodeShape::Leaf )
             {
                 if ( node.findChild() )
                 {
@@ -301,23 +289,9 @@ namespace sw
         const EnumInfo* pInfo = findEnumInfo<BehaviorNodeKind>();
         if ( pInfo == nullptr )
             return text;
-        for ( const EnumeratorInfo& enumerator : pInfo->_listEnumerator )
-        {
-            text += text.empty() ? "" : ", ";
-            text += enumerator._name.view();
-        }
+        StringUtil::appendJoined( text, pInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
+        { return enumerator._name.view(); } );
         return text;
-    }
-
-    bool BehaviorTreeNames::isLeaf( BehaviorNodeKind type )
-    {
-        return BehaviorTreeAssetInternal::isLeaf( type );
-    }
-
-    bool BehaviorTreeNames::isDecorator( BehaviorNodeKind type )
-    {
-        const bool bComposite = type == BehaviorNodeKind::Selector || type == BehaviorNodeKind::Sequence;
-        return bComposite == false && BehaviorTreeAssetInternal::isLeaf( type ) == false;
     }
 } // namespace sw
 

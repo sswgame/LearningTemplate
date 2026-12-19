@@ -174,4 +174,17 @@ SW_TEST_CASE( TagIndexTest, AnyReadTagContainerIsSortedAndUnique )
     SW_EXPECT_TRUE( tags.hasTag( second, TagMatch::Exact ) );
 }
 
+// 트리거 맞추기는 hasTag 와 방향이 반대다 — 집합의 "Trigger.Hit" 가 들어온 "Trigger.Hit.Fire" 를 받고, 집합의 하위 태그는 상위 태그를 받지 않는다.
+SW_TEST_CASE( TagIndexTest, HasTagOrAncestorMatchesTheTagAndItsChildren )
+{
+    const TagID        parent = test::declareTestTag( "Trigger.Hit" );
+    const TagID        child  = test::declareTestTag( "Trigger.Hit.Fire" );
+    const TagID        other  = test::declareTestTag( "Trigger.Heal" );
+    const TagContainer triggers{ parent };
+    SW_EXPECT_TRUE( triggers.hasTagOrAncestor( parent ) );
+    SW_EXPECT_TRUE( triggers.hasTagOrAncestor( child ) );
+    SW_EXPECT_FALSE( triggers.hasTagOrAncestor( other ) );
+    SW_EXPECT_FALSE( TagContainer{ child }.hasTagOrAncestor( parent ) );
+}
+
 SW_TEST_FILE_END()

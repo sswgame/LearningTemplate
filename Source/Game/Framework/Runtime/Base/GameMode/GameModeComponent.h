@@ -355,6 +355,8 @@ namespace sw
         void flushPending();
         /** @brief 목록이 지난번의 두 배가 되면 이미 사라진 오브젝트의 핸들을 덜어 냅니다. */
         void compactSpawned( const GameObjectManager& manager );
+        /** @brief 프리팹 경로 @p prefabPath 의 풀입니다. 그 경로로 풀 스폰한 적이 없으면 nullptr 입니다. */
+        PrefabPool* findPool( string_view prefabPath );
 
     private:
         PROPERTY( Category = "Game Mode", DisplayName = "Tick After",

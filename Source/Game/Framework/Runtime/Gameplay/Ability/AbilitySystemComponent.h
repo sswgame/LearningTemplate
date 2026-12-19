@@ -151,8 +151,6 @@ namespace sw
         using AbilityEventDelegate        = Delegate<void( const AbilityEventData& )>;
         using AbilityPresentationDelegate = Delegate<void( const AbilityPresentationEvent& )>;
 
-        /** @brief 입력에 묶이지 않은 어빌리티의 입력 번호입니다. */
-        static constexpr int32 kNoInputID = constant::invalid_index::kInt32;
         /** @brief `removeActiveEffect` 에 주면 스택 수와 상관없이 이펙트를 통째로 지웁니다(0 이하는 모두 같은 뜻). */
         static constexpr int32 kAllStacks = -1;
 
@@ -370,11 +368,11 @@ namespace sw
         // --------------------------------------------------------------------------
         /**
          * @brief 어빌리티를 줍니다(언리얼 `GiveAbility`). 설정에 `_bActivateOnGranted` 가 있으면 바로 발동을 시도합니다.
-         * @param inputID `abilityInputPressed` 로 발동할 번호(`kNoInputID` 면 입력 없음)
+         * @param inputID `abilityInputPressed` 로 발동할 번호(`AbilitySpecHandle::kNoInputID` 면 입력 없음)
          */
-        AbilitySpecHandle giveAbility( unique_ptr<Ability> pAbility, int32 level = 1, int32 inputID = kNoInputID );
+        AbilitySpecHandle giveAbility( unique_ptr<Ability> pAbility, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID );
         /** @brief 카탈로그의 어빌리티 id 로 만들어 줍니다. id 가 없으면 경고를 남기고 무효 핸들을 반환합니다. */
-        AbilitySpecHandle giveAbilityByID( const hashed_string& abilityID, int32 level = 1, int32 inputID = kNoInputID );
+        AbilitySpecHandle giveAbilityByID( const hashed_string& abilityID, int32 level = 1, int32 inputID = AbilitySpecHandle::kNoInputID );
         /** @brief 어빌리티를 제거합니다. 실행 중이면 취소한 뒤 제거합니다. */
         bool clearAbility( AbilitySpecHandle handle );
         /** @brief 모든 어빌리티를 제거합니다. */
@@ -445,7 +443,7 @@ namespace sw
             AbilitySpecHandle   _handle{};
             unique_ptr<Ability> _pAbility{};
             int32               _level{ 1 };
-            int32               _inputID{ kNoInputID };
+            int32               _inputID{ AbilitySpecHandle::kNoInputID };
             uint8               _bPendingRemove{ SW_FALSE };
         };
 
@@ -468,13 +466,14 @@ namespace sw
         };
 
         // ---- 이펙트 ----
-        /** @brief 태그 조건상 지금 대상에게 걸 수 있으면 true 입니다. */
         /** @brief 이 컴포넌트에 @p spec 을 걸 수 있으면 `Applied`, 아니면 거부 까닭(필수 태그 없음 · 차단 태그 있음)입니다. */
         AbilityEffectLogKind findApplicationRejection( const AbilityEffectSpec& spec ) const;
         /** @brief 이펙트 기록 고리에 한 줄을 적습니다(적용 · 거부 · 제거 때만 — 프레임 비용이 없다). */
         void recordEffectLog( const AbilityEffectSpec& spec, AbilityEffectLogKind kind );
         /** @brief 모디파이어 하나의 크기를 계산합니다. 계산하지 못하면 false 입니다. */
         bool computeModifierMagnitude( const AbilityEffectModifier& modifier, const AbilityEffectSpec& spec, float32& outMagnitude ) const;
+        /** @brief 정의의 모디파이어마다 크기를 계산해 @p outListModifier 끝에 더합니다. 계산하지 못한 모디파이어는 뺀다. */
+        void evaluateDefModifiers( const AbilityEffectSpec& spec, vector<EvaluatedModifier>& outListModifier ) const;
         /** @brief 스펙의 모디파이어와 실행 계산을 돌려, base 에 쓸 변경 목록을 만듭니다. 스택 하나에 해당하는 양입니다. */
         void evaluateExecutionModifiers( const AbilityEffectSpec& spec, int32 stackCount, vector<EvaluatedModifier>& outListModifier ) const;
         /** @brief 즉시 이펙트나 주기 이펙트를 한 번 실행합니다. base 를 바꾸고 세트의 훅과 큐를 부릅니다. */
@@ -485,6 +484,23 @@ namespace sw
         ActiveEffectHandle applyDurationSpec( const AbilityEffectSpec& spec );
         /** @brief 적용된 이펙트를 활성 목록에서 해제합니다. 태그, 집계, 큐, 알림을 함께 정리합니다. */
         void removeActiveEffectInternal( ActiveGameplayEffect& activeEffect, AbilityEffectLogKind cause );
+        /** @brief 지우는 중이 아닌 걸린 이펙트 가운데 @p shouldRemove 가 true 인 것을 @p cause 로 지우고 그 수를 돌려줍니다. 잠근 채 처음 수만 돈다(알림이 목록을 늘려도 된다). */
+        template <typename TPredicate>
+        int32 removeActiveEffectsIf( AbilityEffectLogKind cause, TPredicate shouldRemove )
+        {
+            const ScopedListLock lock{ *this };
+            int32                removedCount = 0;
+            const size_t         effectCount  = _activeEffects.size();
+            for ( size_t effectIndex = 0; effectIndex < effectCount; ++effectIndex )
+            {
+                ActiveGameplayEffect& activeEffect = *_activeEffects[effectIndex];
+                if ( activeEffect._bPendingRemove == SW_TRUE || shouldRemove( activeEffect ) == false )
+                    continue;
+                removeActiveEffectInternal( activeEffect, cause );
+                ++removedCount;
+            }
+            return removedCount;
+        }
         /**
          * @brief 걸린 이펙트가 대상에 주는 것(부여 태그 · 부여 어빌리티 · 모디파이어 집계)을 붙입니다. `removeActiveEffectGrants` 와 짝입니다.
          * @details 걸 때 · 해제할 때 · 걸린 동안의 태그 조건이 바뀔 때가 모두 이 짝 하나를 지나므로, 주는 것이 하나 늘어도 빠뜨릴 곳이 없습니다.
@@ -492,6 +508,8 @@ namespace sw
         void addActiveEffectGrants( ActiveGameplayEffect& activeEffect );
         /** @brief `addActiveEffectGrants` 가 붙인 것을 뗍니다. */
         void removeActiveEffectGrants( ActiveGameplayEffect& activeEffect );
+        /** @brief @p activeEffect 의 모디파이어가 바꾸는 어트리뷰트를 다시 집계합니다(스택 수 · 붙임 · 뗌이 바뀐 뒤). */
+        void computeModifiedAttributes( const ActiveGameplayEffect& activeEffect );
         /** @brief 걸린 동안의 태그 조건(`_ongoingRequiredTags`)을 지금 태그로 다시 보고, 멈춤 · 재개가 바뀐 이펙트를 떼고 붙입니다. */
         void refreshOngoingTagRequirements();
         /** @brief 가진 태그가 생기거나 사라질 때 부릅니다(`_ownedTagCounts` 구독). 걸린 동안의 조건을 다시 보고, 생긴 태그로 발동하는 어빌리티를 발동합니다. */
@@ -524,6 +542,8 @@ namespace sw
         void computeAttribute( const hashed_string& name );
         /** @brief @p baseValue 에 @p name 을 바꾸는 걸린 이펙트를 모두 집계한 값입니다(훅 전). */
         float32 computeAggregatedValue( const hashed_string& name, float32 baseValue ) const;
+        /** @brief 세트 안의 값을 찾습니다. 없으면 nullptr 입니다. */
+        const AttributeData* findAttributeData( const hashed_string& name ) const;
         /** @brief 세트 안의 값을 찾습니다. 쓰기용입니다. */
         AttributeData* findAttributeDataMutable( const hashed_string& name, AttributeSet** ppOutSet );
         /** @brief current 가 바뀐 것을 알립니다. 세트의 훅, 델리게이트, 체력 UI 순서로 알립니다. */

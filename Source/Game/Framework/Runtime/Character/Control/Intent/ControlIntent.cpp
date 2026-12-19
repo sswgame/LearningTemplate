@@ -53,12 +53,9 @@ namespace sw
             /** @brief 이동 두 축을 칸으로 바꿉니다. 길면 길이 1 로 줄이고, 반올림이 원 밖으로 밀면(0.7071 → 90 칸 둘) 0 쪽으로 버린다. */
             static void computeMoveSteps( const float2& move, int32& outStepX, int32& outStepY )
             {
-                float2        clamped = move;
-                const float32 length  = MathUtil::sqrt( move._x * move._x + move._y * move._y );
-                if ( length > 1.0f )
-                    clamped = float2{ move._x / length, move._y / length };
-                outStepX = computeStep( clamped._x, ControlIntent::kAxisSteps, kAxisMaxStep );
-                outStepY = computeStep( clamped._y, ControlIntent::kAxisSteps, kAxisMaxStep );
+                const float2 clamped = move.clampedToLength( 1.0f );
+                outStepX             = computeStep( clamped._x, ControlIntent::kAxisSteps, kAxisMaxStep );
+                outStepY             = computeStep( clamped._y, ControlIntent::kAxisSteps, kAxisMaxStep );
                 if ( isMoveStepInside( outStepX, outStepY ) )
                     return;
                 // 0 쪽으로 버린 칸은 길이가 늘지 않으므로 길이 1 이하 입력이면 늘 원 안이다.
@@ -139,15 +136,27 @@ namespace sw
         return false;
     }
 
-    void ControlIntent::addTrigger( optional<int32> buttonIndex, float32 yaw, float32 pitch, ControlViewTick viewTick )
+    bool ControlIntent::addTrigger( optional<int32> buttonIndex, float32 yaw, float32 pitch, ControlViewTick viewTick )
     {
-        if ( isInRange( buttonIndex ) )
-            _listTrigger.push_back( ControlTrigger{ *buttonIndex, yaw, pitch, viewTick } );
+        const bool bFull = _listTrigger.size() >= static_cast<size_t>( kMaxTriggers );
+        if ( bFull || isInRange( buttonIndex ) == false )
+            return false;
+        _listTrigger.push_back( ControlTrigger{ *buttonIndex, yaw, pitch, viewTick } );
+        return true;
+    }
+
+    bool ControlIntent::canAppendTriggers( const ControlIntent& other ) const
+    {
+        return _listTrigger.size() + other._listTrigger.size() <= static_cast<size_t>( kMaxTriggers );
     }
 
     void ControlIntent::appendTriggers( const ControlIntent& other )
     {
-        _listTrigger.insert( _listTrigger.end(), other._listTrigger.begin(), other._listTrigger.end() );
+        for ( const ControlTrigger& trigger : other._listTrigger )
+        {
+            if ( addTrigger( trigger.getButton(), trigger.getYaw(), trigger.getPitch(), trigger.getViewTick() ) == false )
+                return;
+        }
     }
 
     void ControlIntent::setViewTick( ControlViewTick viewTick )
@@ -180,7 +189,7 @@ namespace sw
     float2 ControlIntent::computeLocalMove( const float3& worldForward ) const
     {
         // 앞(XZ)과 오른쪽(앞을 시계 방향으로 90° 돌린 방향)이다. 요가 0 이면 앞은 +Z 이고 오른쪽은 +X 이다.
-        const float32 forwardLength = MathUtil::sqrt( worldForward._x * worldForward._x + worldForward._z * worldForward._z );
+        const float32 forwardLength = float3::getHorizontalDistance( float3::Zero, worldForward );
         const float32 forwardX      = forwardLength > 0.0f ? worldForward._x / forwardLength : 0.0f;
         const float32 forwardZ      = forwardLength > 0.0f ? worldForward._z / forwardLength : 1.0f;
         const float3  worldMove     = computeWorldMove();
@@ -192,11 +201,7 @@ namespace sw
     {
         const float32 sinYaw = MathUtil::sin( _controlYaw );
         const float32 cosYaw = MathUtil::cos( _controlYaw );
-        float2        move{ worldDirection._x * cosYaw - worldDirection._z * sinYaw, worldDirection._x * sinYaw + worldDirection._z * cosYaw };
-        const float32 length = MathUtil::sqrt( move._x * move._x + move._y * move._y );
-        if ( length > 1.0f )
-            move = float2{ move._x / length, move._y / length };
-        _move = move;
+        _move                = float2{ worldDirection._x * cosYaw - worldDirection._z * sinYaw, worldDirection._x * sinYaw + worldDirection._z * cosYaw }.clampedToLength( 1.0f );
     }
 
     bool ControlIntent::write( BitWriter& writer ) const

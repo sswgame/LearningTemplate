@@ -300,6 +300,20 @@ namespace sw
             unregisterBorrowedEntry( Hash::computeTypeKey<T>() );
         }
 
+        /**
+         * @brief const 로 빌려 건 칸 @p T 를 @p pLatest 로 바꿔 겁니다. 바꿨으면 true, @p pLatest 가 비었거나 이미 그 객체면 false 입니다.
+         * @details 다시 읽힌 공유 카탈로그를 칸에 따라 거는 두 자리(`GameFeatureScope::registerCatalog` · `GameInstance::followScopedSubsystem`)가 함께 쓴다.
+         */
+        template <class T>
+        bool rebindBorrowed( const T* pLatest )
+        {
+            if ( pLatest == nullptr || find<const T>() == pLatest )
+                return false;
+            unregisterBorrowed<const T>();
+            (void)registerBorrowed( pLatest ); // 방금 푼 칸이라 겹치지 않는다
+            return true;
+        }
+
         /** @brief 이 컬렉션(과 매단 자식이 공개한 칸)만 봐서 @p T 를 찾습니다. 상위 범위는 보지 않습니다. 없으면 nullptr 입니다. */
         template <class T>
         T* find() const

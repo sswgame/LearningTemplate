@@ -40,24 +40,17 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    uint32 MeshModifierParamEdit::getColumnWidth( const MeshModifierListColumn& column )
-    {
-        return column._kind == MeshModifierListColumnKind::Vector3 ? 3u : 1u;
-    }
-
     bool MeshModifierParamEdit::isColumnLayoutValid( const MeshModifierParamDef& def )
     {
         if ( def._pColumn == nullptr || def._columnCount == 0 )
             return false;
-        uint32 width = 0;
         for ( uint32 index = 0; index < def._columnCount; ++index )
         {
             const MeshModifierListColumn& column = def._pColumn[index];
             if ( column._kind == MeshModifierListColumnKind::Combo && getComboItemCount( column._pComboItems ) == 0 )
                 return false;
-            width += getColumnWidth( column );
         }
-        return width == def._stride;
+        return true;
     }
 
     uint32 MeshModifierParamEdit::getComboItemCount( const utf8* pComboItems )
@@ -125,6 +118,38 @@ namespace sw::editor
             return false;
         MeshModifierParamEditInternal::swapRows( inoutListNumber, MeshModifierParamEditInternal::getSafeStride( stride ), row, row + 1 );
         return true;
+    }
+
+    bool MeshModifierParamEdit::applyRowAction( const MeshModifierListAction& action, vector<float32>& inoutListNumber, uint32 stride )
+    {
+        switch ( action._kind )
+        {
+            case MeshModifierListActionKind::None:
+            {
+                return false;
+            }
+            case MeshModifierListActionKind::Added:
+            {
+                return true;
+            }
+            case MeshModifierListActionKind::MoveUp:
+            {
+                return moveRowUp( inoutListNumber, stride, action._index );
+            }
+            case MeshModifierListActionKind::MoveDown:
+            {
+                return moveRowDown( inoutListNumber, stride, action._index );
+            }
+            case MeshModifierListActionKind::Duplicate:
+            {
+                return duplicateRow( inoutListNumber, stride, action._index );
+            }
+            case MeshModifierListActionKind::Remove:
+            {
+                return removeRow( inoutListNumber, stride, action._index );
+            }
+        }
+        return false;
     }
 
     bool MeshModifierParamEdit::matchesComponentHint( const GameObject& object, const utf8* pComponentHint )

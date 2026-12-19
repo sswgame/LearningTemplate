@@ -30,11 +30,13 @@ namespace sw
     {
         struct SaveGameSubsystemInternal
         {
-            /** @brief 활성 씬의 에셋 id(`Scene::getSourcePath`)입니다. 씬 매니저나 활성 씬이 없으면 빈 글입니다 — 세이브 머리의 씬 정체와 같은 뜻이다. */
-            static string findActiveSceneID()
+            /** @brief 슬롯 @p slot 의 쓰기 결과를 "game" 채널에 냅니다(`SaveGameSavedEvent`). */
+            static void sendSavedEvent( const string& slot, bool bSuccess )
             {
-                const Scene* const pScene = game::findActiveScene();
-                return pScene != nullptr ? pScene->getSourcePath() : string{};
+                SaveGameSavedEvent event{};
+                event._slot     = slot;
+                event._bSuccess = bSuccess;
+                GameEventUtil::send( event );
             }
 
             /**
@@ -99,7 +101,7 @@ namespace sw
 
     void SaveGameSubsystem::reopenBrokenScene()
     {
-        const string scenePath = SaveGameSubsystemInternal::findActiveSceneID();
+        const string scenePath = GameStateSnapshot::findActiveSceneID();
         if ( scenePath.empty() )
         {
             SW_LOG_ERROR_ID( "SaveGameSubsystem.BrokenSceneNotReopened", "The broken scene has no source to reopen - saving stays blocked until a restore succeeds" );
@@ -157,10 +159,7 @@ namespace sw
         vector<uint8> snapshotBytes;
         if ( _owner.captureSnapshot( SerializePurpose::SaveGame, snapshotBytes ) == false )
         {
-            SaveGameSavedEvent event{};
-            event._slot     = slotName;
-            event._bSuccess = false;
-            GameEventUtil::send( event );
+            SaveGameSubsystemInternal::sendSavedEvent( slotName, false );
             return false;
         }
         LocalStoreWriteParams params{}; // 판은 바이트(스냅샷 봉투)의 머리에 있다 — 그릇에 또 적지 않는다
@@ -176,10 +175,7 @@ namespace sw
             SW_LOG_ERROR_ID( "SaveGameSubsystem.SaveSlotCouldNot", "Save slot '%#' could not be written (local store result %#)", completion._slot.c_str(), static_cast<int32>( completion._result ) );
         else
             ++_writtenSlotCount;
-        SaveGameSavedEvent event{};
-        event._slot     = completion._slot;
-        event._bSuccess = completion._result == LocalStoreResult::Ok;
-        GameEventUtil::send( event );
+        SaveGameSubsystemInternal::sendSavedEvent( completion._slot, completion._result == LocalStoreResult::Ok );
     }
 
     void SaveGameSubsystem::updatePlayTime( GameSeconds deltaTime )
@@ -227,22 +223,21 @@ namespace sw
         }
         // 머리만 읽어 찍은 씬과 미니게임을 본다. 같은 씬 · 같은 미니게임(또는 씬 없이 찍은 세이브)이면 바로 적용하고, 아니면 그 미니게임을 켜고 그 씬을 연 뒤 적용한다 —
         // 언리얼 게임이 세이브의 맵 이름으로 `OpenLevel` 한 뒤 적용하는 것과 같다(유니티는 `LoadSceneAsync` 의 완료에서 적용). 미니게임은 URL 로 경험 · 게임 모드를 함께 싣는 자리다.
-        const optional<string>        savedSceneID  = GameStateSnapshot::readSceneID( bytes.data(), static_cast<uint32>( bytes.size() ) );
-        const optional<vector<uint8>> minigameBytes = GameStateSnapshot::readMinigameBytes( bytes.data(), static_cast<uint32>( bytes.size() ) );
-        MinigameSavedState            minigameState;
-        const bool                    bHeaderRead = savedSceneID.has_value() && minigameBytes.has_value() && MinigameStack::readSaveState( *minigameBytes, minigameState );
-        if ( bHeaderRead == false )
+        const optional<GameStateSnapshot::SaveInfo> info = GameStateSnapshot::readSaveInfo( bytes.data(), static_cast<uint32>( bytes.size() ) );
+        MinigameSavedState                          minigameState;
+        if ( info.has_value() == false || MinigameStack::readSaveState( info->_minigameBytes, minigameState ) == false )
         {
             publishSlotLoaded( slot, false, onApplied, sessionTravel ); // 머리가 틀린 까닭은 읽기가 남겼다
             return;
         }
+        const string&               savedSceneID = info->_sceneID;
         vector<MinigameSavedFrame>& listFrame    = minigameState._listFrame;
         MinigameSubsystem&          minigameFlow = _gameScope.get<MinigameSubsystem>();
         const bool                  bInMinigame  = minigameFlow.isInSavedMinigame( listFrame );
         // 맡긴 이동이 남았으면 활성 씬은 곧 내려간다 — 거기 풀면 성공을 알린 뒤 씬과 함께 사라진다. 세이브의 씬을 다시 요청해 그 이동을 대신한다.
         // 서버의 월드(잃은 서버의 사본)에도 풀지 않는다 — 복제된 오브젝트가 남고 저장이 막힌 채다. 같은 씬이어도 새로 연다.
-        const bool bStaysInScene = bInMinigame && sceneFlow.hasPendingSceneLoad() == false && _owner.isInServerWorld() == false && *savedSceneID == SaveGameSubsystemInternal::findActiveSceneID();
-        if ( savedSceneID->empty() || bStaysInScene )
+        const bool bStaysInScene = bInMinigame && sceneFlow.hasPendingSceneLoad() == false && _owner.isInServerWorld() == false && savedSceneID == GameStateSnapshot::findActiveSceneID();
+        if ( savedSceneID.empty() || bStaysInScene )
         {
             const bool bRestored = restoreSlot( slot, bytes );
             if ( bRestored && bInMinigame )
@@ -261,11 +256,11 @@ namespace sw
         // 미니게임 밖의 세이브는 장치 밖 이동이다 — 켜진 미니게임이 있으면 흐름이 비운다.
         const GameSceneSubsystem::SceneLoadedFunction onLoaded   = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [this, sessionTravel]( Scene* pScene )
           { onSaveSceneLoaded( pScene, sessionTravel ); } );
-        const bool                                    bRequested = listFrame.empty() ? sceneFlow.requestSceneThen( *savedSceneID, onLoaded, sessionTravel )
-                                                                                     : minigameFlow.travelToSavedMinigame( std::move( listFrame ), *savedSceneID, onLoaded, sessionTravel );
+        const bool                                    bRequested = listFrame.empty() ? sceneFlow.requestSceneThen( savedSceneID, onLoaded, sessionTravel )
+                                                                                     : minigameFlow.travelToSavedMinigame( std::move( listFrame ), savedSceneID, onLoaded, sessionTravel );
         if ( bRequested == false )
         {
-            SW_LOG_ERROR_ID( "SaveGameSubsystem.SaveSceneNotRequested", "Save slot '%#' was made in scene '%#', which could not be requested - nothing is loaded", slot.c_str(), savedSceneID->c_str() );
+            SW_LOG_ERROR_ID( "SaveGameSubsystem.SaveSceneNotRequested", "Save slot '%#' was made in scene '%#', which could not be requested - nothing is loaded", slot.c_str(), savedSceneID.c_str() );
             _pendingSlotRestore = nullopt;
             publishSlotLoaded( slot, false, onApplied, sessionTravel );
         }
@@ -289,12 +284,12 @@ namespace sw
         if ( SaveGameSubsystemInternal::isRestoreRefused( slot ) || _owner.restoreSnapshot( SerializePurpose::SaveGame, bytes, nullptr ) == false )
             return false;
         const optional<GameStateSnapshot::SaveInfo> info = GameStateSnapshot::readSaveInfo( bytes.data(), static_cast<uint32>( bytes.size() ) );
-        if ( info.has_value() )
-            _playTime = info->_playTime;
-        // 넘기지 못한 결과도 이 세이브의 것이 된다 — 앞 진행이 번 것은 버린다(머리는 앞에서 읽혔다).
-        const optional<vector<uint8>> minigameBytes = GameStateSnapshot::readMinigameBytes( bytes.data(), static_cast<uint32>( bytes.size() ) );
-        MinigameSavedState            minigameState;
-        if ( minigameBytes.has_value() && MinigameStack::readSaveState( *minigameBytes, minigameState ) )
+        if ( info.has_value() == false )
+            return true; // 복원이 같은 머리를 읽었다 — 여기 오지 않는다
+        _playTime = info->_playTime;
+        // 넘기지 못한 결과도 이 세이브의 것이 된다 — 앞 진행이 번 것은 버린다.
+        MinigameSavedState minigameState;
+        if ( MinigameStack::readSaveState( info->_minigameBytes, minigameState ) )
             _gameScope.get<MinigameSubsystem>().setPendingResults( std::move( minigameState._listResult ) );
         return true;
     }

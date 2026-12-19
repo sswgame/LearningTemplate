@@ -27,8 +27,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Flares the mesh outward from the main axis in proportion to height, like a cone."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             const uint32 axis   = context._axisIndex;

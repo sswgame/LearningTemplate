@@ -133,11 +133,7 @@ namespace sw
             }
             job->cancel(); // 종료 때문에 실행하지 못한 일이다 — 연결 고장과 다르다
             job->run( closed );
-            {
-                ScopedLock<mutex> lock{ _mutex };
-                _listCompleted.push_back( std::move( job ) );
-            }
-            _jobDone.notify_all(); // 다른 스레드의 `waitCompletions` 가 시한까지 자지 않게 한다
+            finishJob( std::move( job ) );
         }
         _settings.reset(); // 비밀값까지 비운다 — 다시 initialize 할 수 있다
         _pDriver.reset();
@@ -166,11 +162,21 @@ namespace sw
         if ( bCancelled )
             rejected->cancel();
         rejected->run( closed );
+        finishJob( std::move( rejected ) );
+    }
+
+    void SQLConnectionPool::finishJob( unique_ptr<ISQLJob> job )
+    {
         {
             ScopedLock<mutex> lock{ _mutex };
-            _listCompleted.push_back( std::move( rejected ) );
+            _listCompleted.push_back( std::move( job ) );
         }
-        _jobDone.notify_all(); // 워커가 끝낸 일과 같다 — 기다리는 쪽을 깨운다
+        _jobDone.notify_all(); // 다른 스레드의 `waitCompletions` 가 시한까지 자지 않게 한다
+    }
+
+    expected<unique_ptr<ISQLConnection>> SQLConnectionPool::openConnection() const
+    {
+        return _pDriver->openConnection( _settings->_connection, _settings->_secret.reveal() );
     }
 
     int32 SQLConnectionPool::pollCompletions()
@@ -219,7 +225,7 @@ namespace sw
         unique_ptr<ISQLConnection>                  connection;
         ExponentialBackoff                          backoff = ExponentialBackoff::createWithRandomSeed( SQLConnectionPoolInternal::kFirstRetryDelay );
         Deadline                                    retryAt = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) );
-        expected<unique_ptr<ISQLConnection>>        opened  = _pDriver->openConnection( _settings->_connection, _settings->_secret.reveal() );
+        expected<unique_ptr<ISQLConnection>>        opened  = openConnection();
         if ( opened.has_value() )
             connection = std::move( *opened );
         else
@@ -242,7 +248,7 @@ namespace sw
             const bool bShouldReconnect = bNeedsReconnect && bStopping == false && retryAt.isExpired();
             if ( bShouldReconnect )
             {
-                expected<unique_ptr<ISQLConnection>> reopened = _pDriver->openConnection( _settings->_connection, _settings->_secret.reveal() );
+                expected<unique_ptr<ISQLConnection>> reopened = openConnection();
                 connection                                    = reopened.has_value() ? std::move( *reopened ) : unique_ptr<ISQLConnection>{};
                 if ( reopened.has_value() == false )
                 {
@@ -265,11 +271,7 @@ namespace sw
                     job->cancel(); // 종료 중이라 닫힌 연결로 끝내는 일은 취소다(재연결 중인 일은 연결 고장으로 남는다)
                 job->run( closed );
             }
-            {
-                ScopedLock<mutex> lock{ _mutex };
-                _listCompleted.push_back( std::move( job ) );
-            }
-            _jobDone.notify_all();
+            finishJob( std::move( job ) );
         }
     }
 } // namespace sw

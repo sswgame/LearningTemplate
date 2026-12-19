@@ -112,7 +112,7 @@ namespace sw
         if ( _bTreePrepared == SW_TRUE )
             return _pBehaviorTree != nullptr;
         _bTreePrepared   = SW_TRUE;
-        const utf8* name = getOwner() != nullptr ? getOwner()->getName().c_str() : "?";
+        const utf8* name = getOwnerName().c_str();
         if ( _behaviorTree.empty() )
         {
             if ( _bTreeRequired == SW_TRUE )
@@ -192,7 +192,7 @@ namespace sw
             return;
         const float3  position      = pScene->getWorldPosition();
         const float3  moveDirection = computeMoveDirection( pawn, position );
-        const float32 moveLength    = MathUtil::sqrt( moveDirection._x * moveDirection._x + moveDirection._z * moveDirection._z );
+        const float32 moveLength    = float3::getHorizontalDistance( float3::Zero, moveDirection );
 
         // 바라보기 — 초점이 있으면 그쪽(요 · 피치), 없으면 움직이는 쪽(요만, 피치는 0 으로).
         const float32 maxStep = _turnRate * context._deltaTime.count();
@@ -201,7 +201,7 @@ namespace sw
         if ( _bHasFocus == SW_TRUE )
         {
             const float3  toFocus    = _focusPoint - position;
-            const float32 horizontal = MathUtil::sqrt( toFocus._x * toFocus._x + toFocus._z * toFocus._z );
+            const float32 horizontal = float3::getHorizontalDistance( position, _focusPoint );
             if ( horizontal > Internal::kMinMoveLength )
                 yaw = OrientationUtil::turnTowardAngle( yaw, MathUtil::atan2( toFocus._x, toFocus._z ), maxStep );
             const float32 targetPitch = MathUtil::clamp( MathUtil::atan2( toFocus._y, horizontal ), -pawn.getMaxPitch(), pawn.getMaxPitch() );
@@ -227,16 +227,14 @@ namespace sw
             return updateAgentMoveDirection( *pAgent );
         if ( _bHasDestination == SW_FALSE )
             return float3{};
-        const float32 deltaX   = _destination._x - pawnPosition._x;
-        const float32 deltaZ   = _destination._z - pawnPosition._z;
-        const float32 distance = MathUtil::sqrt( deltaX * deltaX + deltaZ * deltaZ );
+        const float32 distance = float3::getHorizontalDistance( pawnPosition, _destination );
         if ( distance <= _arriveDistance )
         {
             _bHasDestination = SW_FALSE;
             _moveStatus      = NavMoveStatus::Arrived;
             return float3{};
         }
-        return float3{ deltaX / distance, 0.0f, deltaZ / distance };
+        return float3{ ( _destination._x - pawnPosition._x ) / distance, 0.0f, ( _destination._z - pawnPosition._z ) / distance };
     }
 
     float3 AIControllerComponent::updateAgentMoveDirection( NavMeshAgentComponent& agent )
@@ -246,7 +244,7 @@ namespace sw
         {
             _bWarnedDriveMode = SW_TRUE;
             SW_LOG_WARNING_ID( "AIControllerComponent.AIControllerSteersNavmesh", "AI controller '%#' steers a navmesh agent whose drive mode is not SteerOnly - the agent moves the body itself, the controller adds no move intent",
-                               getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+                               getOwnerName().c_str() );
         }
         if ( _bStopPending == SW_TRUE )
         {
@@ -279,11 +277,7 @@ namespace sw
         const float3& velocity = agent.getVelocity();
         if ( maxSpeed <= 0.0f )
             return float3{};
-        float3        direction{ velocity._x / maxSpeed, 0.0f, velocity._z / maxSpeed };
-        const float32 length = MathUtil::sqrt( direction._x * direction._x + direction._z * direction._z );
-        if ( length > 1.0f )
-            direction = float3{ direction._x / length, 0.0f, direction._z / length };
-        return direction;
+        return float3{ velocity._x / maxSpeed, 0.0f, velocity._z / maxSpeed }.clampedToLength( 1.0f );
     }
 
     void AIControllerComponent::serializeState( StateIO& io )
@@ -418,19 +412,24 @@ namespace sw
         _bHasFocus = SW_FALSE;
     }
 
-    void AIControllerComponent::pressButton( const hashed_string& name )
+    optional<int32> AIControllerComponent::findPawnButton( const hashed_string& name ) const
     {
         const PawnComponent*  pPawn       = findPawn();
         const optional<int32> buttonIndex = pPawn != nullptr ? pPawn->findButton( name ) : nullopt;
-        if ( ControlIntent::isInRange( buttonIndex ) )
+        return ControlIntent::isInRange( buttonIndex ) ? buttonIndex : nullopt;
+    }
+
+    void AIControllerComponent::pressButton( const hashed_string& name )
+    {
+        const optional<int32> buttonIndex = findPawnButton( name );
+        if ( buttonIndex.has_value() )
             _pressedButtonMask |= 1u << *buttonIndex;
     }
 
     void AIControllerComponent::holdButton( const hashed_string& name, bool bHeld )
     {
-        const PawnComponent*  pPawn       = findPawn();
-        const optional<int32> buttonIndex = pPawn != nullptr ? pPawn->findButton( name ) : nullopt;
-        if ( ControlIntent::isInRange( buttonIndex ) == false )
+        const optional<int32> buttonIndex = findPawnButton( name );
+        if ( buttonIndex.has_value() == false )
             return;
         const uint32 bit = 1u << *buttonIndex;
         _heldButtonMask  = bHeld ? ( _heldButtonMask | bit ) : ( _heldButtonMask & ~bit );

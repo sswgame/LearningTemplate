@@ -23,12 +23,10 @@ namespace sw::editor
                                 .withLayout( "Skew", "Sideways shift at the top of the main axis", "m" ) )
         },
             _directionParam{ addParam( MeshModifierParamDef{ "Direction", MeshModifierParamKind::Float, kDirectionRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Direction ).withLayout( "Skew", "Direction of the shift around the main axis", "deg" ) ) },
-            _lowerParam{ addParam( MeshModifierParamDef{ "Lower Limit", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::LowerLimit ).withLayout( "Limits", "Start of the skewed range along the main axis (0 = bottom)" ) ) },
-            _upperParam{ addParam( MeshModifierParamDef{ "Upper Limit", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::UpperLimit ).withLayout( "Limits", "End of the skewed range along the main axis (1 = top)" ) ) }
+            _lowerParam{ addParam( makeLimitParam( ModifierRangeKind::LowerLimit, "Start of the skewed range along the main axis (0 = bottom)" ) ) },
+            _upperParam{ addParam( makeLimitParam( ModifierRangeKind::UpperLimit, "End of the skewed range along the main axis (1 = top)" ) ) }
         {
         }
-
-        bool supportsGPU() const override { return true; }
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {

@@ -199,14 +199,14 @@ SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
     manager.update( sw::GameSeconds{ 0.0f } ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();
 
-    manager.notifyAreaChanged( sw::hashed_string( "forest" ) );
+    manager.requestSave( sw::AutosaveTrigger::AreaChanged, sw::hashed_string( "forest" ) );
     manager.reachCheckpoint( sw::hashed_string( "gate" ) );
     step( manager, *store, 0.1f );
     SW_REQUIRE_EQUAL( 1u, manager.getSaveCount() );
     SW_EXPECT_TRUE( manager.findLatestSlot()->_trigger == sw::AutosaveTrigger::Checkpoint );
     SW_EXPECT_EQUAL( sw::hashed_string( "gate" ), manager.findLatestSlot()->_label );
 
-    manager.notifyAreaChanged( sw::hashed_string( "cave" ) );
+    manager.requestSave( sw::AutosaveTrigger::AreaChanged, sw::hashed_string( "cave" ) );
     step( manager, *store, 10.0f );
     SW_EXPECT_EQUAL( 1u, manager.getSaveCount() ); // 최소 간격 안 — 기다린다
     SW_EXPECT_TRUE( manager.hasPendingRequest() );
@@ -214,7 +214,7 @@ SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
     SW_EXPECT_EQUAL( 2u, manager.getSaveCount() );
 
     sw::Subscription cinematicBlock = game._saveLock.block( sw::hashed_string( "cinematic" ) );
-    manager.notifyBeforeBoss( sw::hashed_string( "dragon" ) );
+    manager.requestSave( sw::AutosaveTrigger::BeforeBoss, sw::hashed_string( "dragon" ) );
     step( manager, *store, 60.0f );
     SW_EXPECT_EQUAL( 2u, manager.getSaveCount() );
     SW_EXPECT_FALSE( manager.notifyQuit() ); // 종료는 기다릴 수 없어 막힌 동안은 쓰지 않는다 — 마지막 좋은 슬롯이 남는다
@@ -245,7 +245,7 @@ SW_TEST_CASE( AutosaveTest, RestoresTheLatestCheckpoint )
     manager.reachCheckpoint( sw::hashed_string( "gate" ) );
     step( manager, *store, 1.0f );
     const sw::string checkpointState = game._listSavedState.back();
-    manager.notifyAreaChanged( sw::hashed_string( "cave" ) );
+    manager.requestSave( sw::AutosaveTrigger::AreaChanged, sw::hashed_string( "cave" ) );
     step( manager, *store, 1.0f );
     SW_REQUIRE_EQUAL( 2u, manager.getSaveCount() );
 
@@ -355,7 +355,7 @@ SW_TEST_CASE( AutosaveTest, DeferredRestoreMarksCheckpointOnCompletion )
     manager.reachCheckpoint( sw::hashed_string( "gate" ) );
     step( manager, *store, 1.0f );
     const sw::string checkpointState = game._listSavedState.back();
-    manager.notifyAreaChanged( sw::hashed_string( "cave" ) );
+    manager.requestSave( sw::AutosaveTrigger::AreaChanged, sw::hashed_string( "cave" ) );
     step( manager, *store, 1.0f );
     SW_REQUIRE_EQUAL( 2u, manager.getSaveCount() );
     manager.reachCheckpoint( sw::hashed_string( "bridge" ) ); // 아직 저장 전 — 요청만 쌓였다(가장 새 체크포인트 슬롯은 gate 다)

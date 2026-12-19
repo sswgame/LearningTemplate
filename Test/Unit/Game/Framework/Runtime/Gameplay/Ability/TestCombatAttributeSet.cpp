@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
+#include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/TagCountContainer.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -93,7 +94,7 @@ namespace
 
         float32 current( const hashed_string& name ) const { return _pAbilities->getAttributeValue( name ).value_or( -9999.0f ); }
         float32 base( const hashed_string& name ) const { return _pAbilities->getAttributeBaseValue( name ).value_or( -9999.0f ); }
-        bool    isDead() const { return _pAbilities->getOwnedTagCounts().hasMatchingTag( CombatAttributeSet::getDeadTag() ); }
+        bool    isDead() const { return _pAbilities->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ); }
 
         /** @brief @p name 에 @p amount 를 더하는 즉시 이펙트를 겁니다. */
         void applyInstant( const hashed_string& name, float32 amount ) { (void)apply( EffectDurationPolicy::Instant, name, amount ); }
@@ -291,7 +292,7 @@ SW_TEST_CASE( CombatAttributeSetTest, DeadOwnerIgnoresDamageAndHealing )
     SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingDamage() ) );
     SW_EXPECT_EQUAL( 0.0f, rig.base( CombatAttributes::incomingHealing() ) );
     SW_EXPECT_EQUAL( eventCount, rig._listEventTag.size() );
-    SW_EXPECT_EQUAL( 1, rig._pAbilities->getOwnedTagCounts().getCount( CombatAttributeSet::getDeadTag() ) );
+    SW_EXPECT_EQUAL( 1, rig._pAbilities->getOwnedTagCounts().getCount( TargetFilter::getDeadTag() ) );
 }
 
 /**

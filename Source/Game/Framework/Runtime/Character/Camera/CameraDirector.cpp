@@ -2,12 +2,15 @@
 
 #include "Game/Framework/Runtime/Character/Camera/CameraDirector.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {
@@ -18,34 +21,12 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "CDIR" };
             static constexpr uint32     kLayerMinBytes = 64; ///< 층 하나의 최소 바이트(이름 · 블렌드 · 진행 · 포즈 둘 · 상태)
 
-            static bool isCut( const BlendCurveDef& blend ) { return blend._curve == BlendCurve::Cut || blend._duration <= Duration::zero(); }
-
+            /** @brief 포즈의 상태 칸 전부(후처리 · 렌즈 포함)와, 섞기만 채우는 둘째 LUT 짝(저작 칸이 아니라 리플렉션 밖)을 싣는다. 얼린 층은 이 포즈를 그대로 낸다. */
             static void serializePose( StateIO& io, CameraPose& pose )
             {
-                float4 rotation{ pose._rotation._x, pose._rotation._y, pose._rotation._z, pose._rotation._w };
-                io.value( pose._position );
-                io.value( rotation );
-                if ( io.isReading() )
-                    pose._rotation = quaternion( rotation );
-                io.value( pose._fieldOfViewY );
-                io.value( pose._orthoHeight );
-                io.value( pose._nearPlane );
-                io.value( pose._farPlane );
-                io.value( pose._depthOfField._focusDistance );
-                io.value( pose._depthOfField._aperture );
-                io.value( pose._depthOfField._sensorHeight );
-                io.value( pose._lensShift );
-                io.value( pose._postProcess._exposureCompensation );
-                io.value( pose._postProcess._bloomScale );
-                io.value( pose._postProcess._vignetteIntensity );
-                io.value( pose._postProcess._saturation );
-                io.value( pose._postProcess._contrast );
-                io.value( pose._postProcess._letterboxAspectRatio );
-                io.value( pose._postProcess._autoExposureMinEv );
-                io.value( pose._postProcess._autoExposureMaxEv );
-                io.value( pose._postProcess._autoExposureSpeedUp );
-                io.value( pose._postProcess._autoExposureSpeedDown );
-                io.value( pose._bOrthographic );
+                io.reflected( pose );
+                pose._postProcess._colorGradingLUTBlend.serializeState( io );
+                io.value( pose._postProcess._colorGradingLUTBlendWeight );
             }
 
             static void serializeBlend( StateIO& io, BlendCurveDef& blend )
@@ -61,17 +42,6 @@ namespace sw
                     io.value( key._time );
                     io.value( key._value );
                 } );
-            }
-
-            static void serializeModeState( StateIO& io, CameraModeState& state )
-            {
-                io.value( state._panOffset );
-                io.value( state._yawOffset );
-                io.value( state._pitchOffset );
-                io.value( state._rotateYaw );
-                io.value( state._rotateYawShown );
-                io.value( state._zoom );
-                io.value( state._time );
             }
         };
     } // namespace
@@ -120,7 +90,7 @@ namespace sw
         layer._blend  = blend;
         layer._bFresh = SW_TRUE;
         // 낸 포즈가 없으면(처음) 섞을 화면이 없다 — 컷과 같이 바로 붙는다. 컷은 스택을 비운다.
-        const bool bCut = _bHasPose == SW_FALSE || CameraDirectorInternal::isCut( blend );
+        const bool bCut = _bHasPose == SW_FALSE || blend.isCut();
         if ( bCut )
         {
             if ( _bHasPose == SW_TRUE )
@@ -151,7 +121,7 @@ namespace sw
         Layer top = _listLayer.back();
         _listLayer.clear();
         top._elapsed = 0.0f;
-        if ( CameraDirectorInternal::isCut( blend ) )
+        if ( blend.isCut() )
         {
             top._weight = 1.0f;
             _listLayer.push_back( top );
@@ -232,7 +202,7 @@ namespace sw
         {
             Layer& layer = _listLayer[index];
             layer._elapsed += elapsed;
-            const float32 normalizedTime = layer._blend._duration > Duration::zero() ? MathUtil::saturate( layer._elapsed / layer._blend._duration.toSecondsFloat32() ) : 1.0f;
+            const float32 normalizedTime = layer._blend.computeNormalizedTime( layer._elapsed );
             layer._weight                = normalizedTime >= 1.0f ? 1.0f : layer._blend.evaluateWeight( normalizedTime );
             blended                      = CameraPose::blend( blended, layer._pose, layer._weight );
             if ( normalizedTime >= 1.0f )
@@ -259,24 +229,18 @@ namespace sw
 
     void CameraDirector::setPostProcessOverlay( const ComponentHandle& source, const PostProcessValues& values, float32 weight )
     {
-        for ( size_t index = 0; index < _listPostProcessOverlay.size(); ++index )
+        const optional<size_t> index = VectorUtil::findIndexBy<&PostProcessOverlay::_source>( _listPostProcessOverlay, source );
+        if ( weight <= 0.0f )
         {
-            PostProcessOverlay& overlay = _listPostProcessOverlay[index];
-            if ( overlay._source != source )
-                continue;
-            if ( weight <= 0.0f )
-            {
-                _listPostProcessOverlay.erase( _listPostProcessOverlay.begin() + static_cast<ptrdiff_t>( index ) );
-            }
-            else
-            {
-                overlay._values = values;
-                overlay._weight = MathUtil::min( weight, 1.0f );
-            }
+            if ( index.has_value() )
+                VectorUtil::removeAt( _listPostProcessOverlay, *index );
             return;
         }
-        if ( weight > 0.0f )
-            _listPostProcessOverlay.push_back( PostProcessOverlay{ source, values, MathUtil::min( weight, 1.0f ) } );
+        const PostProcessOverlay overlay{ source, values, MathUtil::min( weight, 1.0f ) };
+        if ( index.has_value() )
+            _listPostProcessOverlay[*index] = overlay;
+        else
+            _listPostProcessOverlay.push_back( overlay );
     }
 
     const CameraPresetDef& CameraDirector::getActivePreset() const
@@ -373,7 +337,7 @@ namespace sw
             io.value( layer._weight );
             Internal::serializePose( io, layer._dampedPose );
             Internal::serializePose( io, layer._pose );
-            Internal::serializeModeState( io, layer._state );
+            io.reflected( layer._state ); // RuntimeState 칸 전부(암 길이 · 조준 · look-ahead · 흔들림 위상)
             if ( io.isOk() == false )
                 return;
             if ( io.isWriting() )

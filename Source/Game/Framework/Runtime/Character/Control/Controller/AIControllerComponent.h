@@ -149,6 +149,8 @@ namespace sw
         float3 updateAgentMoveDirection( NavMeshAgentComponent& agent );
         /** @brief 트리를 처음 한 번 읽어 실행기를 준비합니다. 읽지 못하면 오류를 한 번 남기고 false 입니다(다시 읽지 않는다). 트리가 없고 필요도 없으면 false 입니다. */
         bool prepareBehaviorTree();
+        /** @brief 빙의한 폰의 버튼 번호입니다. 폰이 없거나 모르는 이름이거나 의도의 버튼 칸 밖이면 빈 값입니다. */
+        [[nodiscard]] optional<int32> findPawnButton( const hashed_string& name ) const;
 
     private:
         PROPERTY( Category = "AI", DisplayName = "Turn Rate", Min = 0.0, Tooltip = "How fast the control rotation turns to the focus or the move direction", Units = "rad/s" )

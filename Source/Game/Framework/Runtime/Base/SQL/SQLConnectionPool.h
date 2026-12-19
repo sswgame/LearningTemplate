@@ -93,7 +93,10 @@ namespace sw
         int32 getWaiterCount() const;
 
     private:
-        void runWorker( int32 workerIndex );
+        void                                 runWorker( int32 workerIndex );
+        expected<unique_ptr<ISQLConnection>> openConnection() const;
+        /** @brief 끝난 작업을 완료 큐에 넣고 `waitCompletions` 로 잠든 스레드를 깨웁니다. 워커 · 거절 · 종료의 세 길이 같은 순서를 지킵니다. */
+        void finishJob( unique_ptr<ISQLJob> job );
 
     private:
         vector<sw::thread>                         _listWorker;

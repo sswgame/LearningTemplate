@@ -28,8 +28,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Moves the mesh relative to its pivot by an offset."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             (void)context;

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -155,15 +156,8 @@ namespace sw
         }
         if ( listCandidate.empty() )
             return _viewTarget;
-        size_t nextIndex = 0;
-        for ( size_t index = 0; index < listCandidate.size(); ++index )
-        {
-            if ( listCandidate[index] == _viewTarget )
-            {
-                nextIndex = ( index + 1 ) % listCandidate.size();
-                break;
-            }
-        }
+        const optional<size_t> currentIndex = VectorUtil::findIndex( listCandidate, _viewTarget );
+        const size_t           nextIndex    = currentIndex.has_value() ? ( *currentIndex + 1 ) % listCandidate.size() : 0;
         setViewTarget( listCandidate[nextIndex] );
         return _viewTarget;
     }

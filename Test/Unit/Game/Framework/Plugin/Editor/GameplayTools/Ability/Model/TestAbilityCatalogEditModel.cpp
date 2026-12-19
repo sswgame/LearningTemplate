@@ -5,6 +5,7 @@
 #include "Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestTags.h"
 
 SW_TEST_FILE_BEGIN( TestAbilityCatalogEditModel )
 
@@ -58,6 +59,8 @@ namespace
 // 항목과 참조는 로더의 뜻을 따른다 — 비용 · 쿨다운 · 세트 구성은 필수, 이펙트 이름의 Param 은 연결만, 큐는 가장 가까운 조상 태그의 연출, 빈 cost 는 참조가 아니다.
 SW_TEST_CASE( AbilityCatalogEditModelTest, ReferencesFollowTheLoader )
 {
+    // 큐는 태그 표의 부모 사슬을 오른다(런타임 `AbilityCatalog::findCue` 와 같다) - 단위 실행은 팩 tags.xml 을 읽지 않아 쓰는 태그를 선언한다.
+    (void)test::declareTestTag( "AbilityPresentation.Hit.Fire" );
     CommandStack            modelStack{ kTestLimit };
     AbilityCatalogEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kCatalogXML, nullptr ) );

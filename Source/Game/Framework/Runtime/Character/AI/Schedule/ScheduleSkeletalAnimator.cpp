@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSkeletalAnimator.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -27,27 +29,19 @@ namespace sw
 
     void ScheduleSkeletalAnimator::setActivityState( const hashed_string& activity, const hashed_string& stateName )
     {
-        for ( ActivityState& entry : _listActivityState )
-        {
-            if ( entry._activity == activity )
-            {
-                entry._state = stateName;
-                return;
-            }
-        }
-        _listActivityState.push_back( ActivityState{ activity, stateName } );
+        ActivityState* pEntry = VectorUtil::findBy<&ActivityState::_activity>( _listActivityState, activity );
+        if ( pEntry != nullptr )
+            pEntry->_state = stateName;
+        else
+            _listActivityState.push_back( ActivityState{ activity, stateName } );
     }
 
     hashed_string ScheduleSkeletalAnimator::chooseState( const ScheduleActivityCue& cue ) const
     {
         if ( cue._animation.empty() == false )
             return cue._animation;
-        for ( const ActivityState& entry : _listActivityState )
-        {
-            if ( entry._activity == cue._activity )
-                return entry._state;
-        }
-        return hashed_string{};
+        const ActivityState* pEntry = VectorUtil::findBy<&ActivityState::_activity>( _listActivityState, cue._activity );
+        return pEntry != nullptr ? pEntry->_state : hashed_string{};
     }
 
     bool ScheduleSkeletalAnimator::playState( const hashed_string& npc, const hashed_string& stateName )

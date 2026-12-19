@@ -735,7 +735,7 @@ namespace sw
                 .withDebugState<&SkeletalAnimatorComponent::collectDebugState>();
         const bool bChanged = _phaseTaskLink.link( pSkeletalMesh, kPhaseTask, *this );
         if ( bChanged && pSkeletalMesh == nullptr )
-            SW_LOG_WARNING_ID( "SkeletalAnimator.SkeletalAnimatorNoSkeletalMeshComponent", "'%#': skeletal animator has no SkeletalMeshComponent on its object", getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)" );
+            SW_LOG_WARNING_ID( "SkeletalAnimator.SkeletalAnimatorNoSkeletalMeshComponent", "'%#': skeletal animator has no SkeletalMeshComponent on its object", getOwnerName().c_str() );
     }
 
     void SkeletalAnimatorComponent::loadGraph()

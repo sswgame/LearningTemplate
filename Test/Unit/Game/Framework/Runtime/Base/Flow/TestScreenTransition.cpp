@@ -73,11 +73,10 @@ SW_TEST_CASE( ScreenTransitionTest, FadeCurve )
     fade.beginFadeOut( Duration::fromSeconds( 1.0 ) );
     fade.update( 0.25f );
     SW_EXPECT_NEAR( 0.25f, fade.getOverlayAlpha(), kTolerance );
-    SW_EXPECT_FALSE( fade.isFinished() );
+    SW_EXPECT_TRUE( fade.getPhase() == FadePhase::FadingOut );
     fade.update( 1.0f );
     SW_EXPECT_TRUE( fade.getPhase() == FadePhase::HoldBlack );
     SW_EXPECT_NEAR( 1.0f, fade.getOverlayAlpha(), kTolerance );
-    SW_EXPECT_TRUE( fade.isFinished() );
 
     fade.update( 10.0f ); // 검은 채로 있다
     SW_EXPECT_NEAR( 1.0f, fade.getOverlayAlpha(), kTolerance );

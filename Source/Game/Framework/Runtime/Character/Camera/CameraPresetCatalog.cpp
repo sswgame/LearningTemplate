@@ -275,14 +275,12 @@ namespace sw
             const bool bLowerPriority = pWinner != nullptr && context._priority <= pWinner->_priority;
             if ( bLowerPriority || VectorUtil::contains( listActive, context._name ) == false )
                 continue;
-            for ( const CameraContextMap& map : context._listMap )
-            {
-                if ( map._from != selected && map._from != any )
-                    continue;
-                pWinner = &context;
-                pTo     = &map._to;
-                break;
-            }
+            const CameraContextMap* pMap = VectorUtil::findIf( context._listMap, [&]( const CameraContextMap& map )
+            { return map._from == selected || map._from == any; } );
+            if ( pMap == nullptr )
+                continue;
+            pWinner = &context;
+            pTo     = &pMap->_to;
         }
         return pTo != nullptr ? *pTo : selected;
     }

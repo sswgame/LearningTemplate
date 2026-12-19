@@ -8,7 +8,6 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Localization/LocalizationSubsystem.h"
 
@@ -22,16 +21,7 @@ namespace sw
 
 namespace sw::editor
 {
-    namespace
-    {
-        void openMeshModifiersPanel()
-        {
-            if ( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<MeshModifiersPanel>( true ) )
-                SW_LOG_INFO_ID( "MeshModifiersCommands.MeshModifiersPanelOpened", "Mesh Modifiers panel opened" );
-        }
-    } // namespace
-
-    SW_EDITOR_COMMAND( MeshModifiersOpen, "meshmodifiers.openPanel", &openMeshModifiersPanel, nullptr, NoScene, nullptr );
+    SW_EDITOR_PANEL_OPEN_COMMAND( MeshModifiersOpen, "meshmodifiers.openPanel", MeshModifiersPanel );
 
     SW_EDITOR_COMMAND_INFO( MeshModifiers, "meshmodifiers.commands", "editor/commands/meshmodifiers.commands.xml" ); // 이 모듈 명령의 표시 · 배치
 } // namespace sw::editor

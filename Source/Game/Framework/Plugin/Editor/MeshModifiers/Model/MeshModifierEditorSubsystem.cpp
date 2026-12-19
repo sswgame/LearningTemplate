@@ -23,6 +23,7 @@
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
+#include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -82,19 +83,11 @@ namespace sw::editor
                 vector<MeshVertex> listVertex = listSource;
                 for ( size_t index = 0; index < listVertex.size(); ++index )
                 {
-                    MeshVertex&   vertex   = listVertex[index];
-                    const float3& position = mesh._listPosition[index];
-                    const float3& normal   = mesh._listNormal[index];
-                    const float2& uv       = mesh._listUV[index];
-                    const float4& color    = mesh._listColor[index];
-                    vertex.setPosition( position );
-                    vertex.setNormal( normal );
-                    vertex._arrUV[0]    = uv._x;
-                    vertex._arrUV[1]    = uv._y;
-                    vertex._arrColor[0] = color._x;
-                    vertex._arrColor[1] = color._y;
-                    vertex._arrColor[2] = color._z;
-                    vertex._arrColor[3] = color._w;
+                    MeshVertex& vertex = listVertex[index];
+                    vertex.setPosition( mesh._listPosition[index] );
+                    vertex.setNormal( mesh._listNormal[index] );
+                    vertex.setUV( mesh._listUV[index] );
+                    vertex.setColor( mesh._listColor[index] );
                 }
                 return listVertex;
             }
@@ -123,11 +116,7 @@ namespace sw::editor
             vector<MeshVertex> listVertex = listSource;
             for ( size_t index = 0; index < listVertex.size() && index < mesh._listColor.size(); ++index )
             {
-                const float4& color            = mesh._listColor[index];
-                listVertex[index]._arrColor[0] = color._x;
-                listVertex[index]._arrColor[1] = color._y;
-                listVertex[index]._arrColor[2] = color._z;
-                listVertex[index]._arrColor[3] = color._w;
+                listVertex[index].setColor( mesh._listColor[index] );
             }
             return listVertex;
         }
@@ -199,7 +188,7 @@ namespace sw::editor
             [[nodiscard]] static bool readNestedCount( const GameObjectManager*, float64& outValue )
             {
                 editor::MeshModifier*             pModifier   = findSelected();
-                const editor::DeformableModifier* pDeformable = pModifier != nullptr ? editor::DeformableModifier::findFrom( *pModifier ) : nullptr;
+                const editor::DeformableModifier* pDeformable = pModifier != nullptr ? pModifier->asDeformable() : nullptr;
                 if ( pDeformable == nullptr )
                     return false;
                 outValue = static_cast<float64>( pDeformable->getStack().getModifierCount() );
@@ -344,7 +333,7 @@ namespace sw::editor
         , _inputBounds{ AABB::empty() }
         , _stagePreviewIndex{ constant::invalid_index::kInt32 }
         , _selectedControlPoint{}
-        , _pPointOwner{ nullptr }
+        , _pointOwnerID{}
         , _mirrorAxis{ 0 }
     {
         _history.bind( SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
@@ -443,7 +432,6 @@ namespace sw::editor
         {
             _stack = std::move( restored );
             _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
-            _pPointOwner = nullptr; // 스택을 새로 지어 앞 모디파이어 주소가 사라졌다. 새 주소가 같은 자리에 나도 앞 점을 잇지 않는다
         } );
         return true;
     }
@@ -457,7 +445,6 @@ namespace sw::editor
         {
             bRestored = _savedStackText.has_value() && _stack.readJSONText( *_savedStackText );
             _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
-            _pPointOwner = nullptr;
         } );
         if ( bRestored == false )
             SW_LOG_ERROR_ID( "MeshModifierEditorSubsystem.MeshModifierStackCould", "Mesh modifier stack of %# could not be restored to its saved state - undo brings the edits back", _meshPath.c_str() );
@@ -499,7 +486,6 @@ namespace sw::editor
         _stagePreviewIndex = constant::invalid_index::kInt32;
         _inputBounds       = AABB::empty();
         _selectedControlPoint.clear();
-        _pPointOwner = nullptr;
         _history.clear();
         _savedStackText = string{};
         _pDocument->markSaved();
@@ -535,7 +521,6 @@ namespace sw::editor
         if ( _stack.readJSONText( text ) == false ) // 스스로 만든 글이라 드물다. 실패하면 앞 스택 그대로다
             return false;
         _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
-        _pPointOwner = nullptr;
         markDirty();
         return true;
     }
@@ -802,7 +787,6 @@ namespace sw::editor
         _savedStackText = _stack.makeJSONText( -1 );
         _pDocument->markSaved();
         _selectedIndex.select( _stack.getModifierCount() > 0 ? 0 : ListSelection::kNone );
-        _pPointOwner = nullptr;
         markDirty();
         return true;
     }
@@ -826,12 +810,7 @@ namespace sw::editor
             return false;
         MeshModifierMesh mesh{};
         makeSourceMesh( mesh );
-        MeshModifierEvaluation evaluation{};
-        evaluation._meshToWorld  = computeMeshToWorld();
-        evaluation._pInputs      = &_modifierInputs;
-        evaluation._time         = _previewTime;
-        evaluation._pTaskManager = editor::findSubsystem<TaskSubsystem>();
-        _stack.apply( mesh, evaluation );
+        _stack.apply( mesh, makeEvaluation() ); // 스택 입력 위치는 원본 위치라 `makeSourceMesh` 의 위치와 같다
 
         MeshAssetData baked{};
         baked._listVertex     = MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._listVertex, mesh );
@@ -863,14 +842,16 @@ namespace sw::editor
 
     int32 MeshModifierEditorSubsystem::getSelectedControlPoint() const
     {
-        const bool bSameOwner = _pPointOwner != nullptr && _stack.findModifier( _selectedIndex.get() ) == _pPointOwner;
+        const MeshModifier* pSelected  = _stack.findModifier( _selectedIndex.get() );
+        const bool          bSameOwner = pSelected != nullptr && _pointOwnerID.isValid() && pSelected->getInstanceID() == _pointOwnerID;
         return bSameOwner ? _selectedControlPoint.get() : ListSelection::kNone;
     }
 
     void MeshModifierEditorSubsystem::setSelectedControlPoint( int32 index )
     {
         _selectedControlPoint.select( index );
-        _pPointOwner = _stack.findModifier( _selectedIndex.get() );
+        const MeshModifier* pSelected = _stack.findModifier( _selectedIndex.get() );
+        _pointOwnerID                 = pSelected != nullptr ? pSelected->getInstanceID() : IdentityToken{};
     }
 
     void MeshModifierEditorSubsystem::setPreviewTime( float32 time )
@@ -931,14 +912,16 @@ namespace sw::editor
         const MeshComponent* pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
         if ( pMesh == nullptr || MeshAssetFormat::isMeshAssetPath( pMesh->getMeshID() ) == false )
             return false;
-        MeshAssetData data{};
-        if ( MeshAssetFormat::loadFromAsset( AssetID{ pMesh->getMeshID() }, data ) == false )
+        // 평가마다 파일을 읽지 않고 엔진 메시 캐시의 공유 메시를 CPU 정점을 쥔 채로 받는다 - 처음 한 번만 파일을 다시 읽고, 파일이 바뀌면 핫 리로드가 같은 메시를 고친다
+        const shared_ptr<Mesh> pShared = MeshCache::acquire( pMesh->getMeshID(), MeshCPUAccess::Keep );
+        if ( pShared == nullptr )
             return false;
-        const float4x4 world = pMesh->getWorldMatrix();
-        outListPosition.reserve( data._listIndex.size() );
-        for ( const uint32 index : data._listIndex ) // 삼각형 꼭짓점마다 한 점(셋씩) — 읽기가 번호 범위를 봤다
+        const vector<MeshVertex>& listVertex = pShared->getCPUView().getVertices();
+        const float4x4            world      = pMesh->getWorldMatrix();
+        outListPosition.reserve( pShared->getIndices().size() );
+        for ( const uint32 index : pShared->getIndices() ) // 삼각형 꼭짓점마다 한 점(셋씩) — 메시를 만들 때 번호 범위를 봤다
         {
-            outListPosition.push_back( float3::transform( data._listVertex[index].getPosition(), world ) );
+            outListPosition.push_back( float3::transform( listVertex[index].getPosition(), world ) );
         }
         return true;
     }

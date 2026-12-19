@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetPreviewViewModel.h"
 
+#include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
@@ -124,22 +125,18 @@ namespace sw::editor
 
     bool RetargetPreviewViewModel::findFrameSphere( float3& outCenter, float32& outRadius ) const
     {
-        float3 minimum{ 1.0e9f };
-        float3 maximum{ -1.0e9f };
-        bool   bAny = false;
+        AABB bounds = AABB::empty();
         for ( const vector<float3>* pList : { &_listSourcePosition, &_listTargetReferencePosition, &_listTargetPosePosition } )
         {
             for ( const float3& position : *pList )
             {
-                minimum = float3{ MathUtil::min( minimum._x, position._x ), MathUtil::min( minimum._y, position._y ), MathUtil::min( minimum._z, position._z ) };
-                maximum = float3{ MathUtil::max( maximum._x, position._x ), MathUtil::max( maximum._y, position._y ), MathUtil::max( maximum._z, position._z ) };
-                bAny    = true;
+                bounds = bounds.unionWith( position );
             }
         }
-        if ( bAny == false )
+        if ( bounds.isValid() == false )
             return false;
-        outCenter = ( minimum + maximum ) * 0.5f;
-        outRadius = MathUtil::max( ( maximum - minimum ).getLength() * 0.5f * kFramePadding, kMinFrameRadius );
+        outCenter = bounds.getCenter();
+        outRadius = MathUtil::max( bounds.getSize().getLength() * 0.5f * kFramePadding, kMinFrameRadius );
         return true;
     }
 } // namespace sw::editor

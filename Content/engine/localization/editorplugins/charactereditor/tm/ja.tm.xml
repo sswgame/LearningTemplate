@@ -87,6 +87,8 @@
 		<entry source="Kind" text="種類" />
 		<entry source="Light at the eye" text="目に届く光" />
 		<entry source="Load" text="読み込み" />
+		<entry source="Load a skeleton to see its bones."
+		       text="スケルトンを読み込むとボーンが見えます。" />
 		<entry source="Load a skeleton to see its bones. The skeleton is read-only; edits go to the reference pose file."
 		       text="スケルトンを読み込むとボーンが見えます。スケルトンは読み取り専用で、編集は基準ポーズファイルに入ります。" />
 		<entry source="Load appearance data to see which rules hid or changed what."

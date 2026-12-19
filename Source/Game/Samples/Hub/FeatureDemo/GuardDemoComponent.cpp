@@ -23,11 +23,21 @@ namespace sw
         struct GuardDemoComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "FDGU" };
+            /** @brief 기억 시간입니다. 시나리오가 3 초 안에 잊기를 기다리므로 감각 기본값(5 초)보다 짧다. */
+            static constexpr Duration kMemoryDuration = Duration::fromSeconds( 2 );
+
+            static AIPerceptionSettings makePerceptionSettings()
+            {
+                AIPerceptionSettings settings;
+                settings._memoryDuration = kMemoryDuration;
+                return settings;
+            }
         };
     } // namespace
 
     GuardDemoComponent::GuardDemoComponent()
-        : _perception{}
+        : _perceptionSettings{ GuardDemoComponentInternal::makePerceptionSettings() }
+        , _perception{}
         , _lockOn{}
         , _sightGrid{}
     {
@@ -51,12 +61,7 @@ namespace sw
                 _sightGrid.setBlocked( cell._x, cell._y, true );
         }
 
-        AIPerceptionSettings sense;
-        sense._sightRange     = _sightRange;
-        sense._loseSightRange = _loseSightRange;
-        sense._sightHalfAngle = _sightHalfAngle.radians();
-        sense._memoryDuration = _memoryDuration;
-        _perception.setSettings( sense );
+        _perception.setSettings( _perceptionSettings );
         _perception.clearAll();
 
         LockOnRules lockOn;

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
 
+#include "Core/Algorithm/CompareUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
@@ -49,8 +50,7 @@ namespace sw
                     }
                     outListHash.push_back( ReplayPlayer::HashEntry{ chunk._tick, hash } );
                 }
-                std::stable_sort( outListHash.begin(), outListHash.end(), []( const ReplayPlayer::HashEntry& lhs, const ReplayPlayer::HashEntry& rhs )
-                { return lhs._tick < rhs._tick; } );
+                VectorUtil::sort<SortStability::Stable>( outListHash, Ascending<&ReplayPlayer::HashEntry::_tick>{} );
                 outListHash.erase( std::unique( outListHash.begin(), outListHash.end(), []( const ReplayPlayer::HashEntry& lhs, const ReplayPlayer::HashEntry& rhs )
                 { return lhs._tick == rhs._tick; } ),
                                    outListHash.end() );
@@ -145,14 +145,10 @@ namespace sw
             }
         }
         // 기록기는 틱 순서로 덩이를 더하지만 키는 나중에 끼워 넣을 수 있다(킬캠 · 되감기). 찾기는 틱 순서를 믿는다.
-        std::stable_sort( listKey.begin(), listKey.end(), []( const KeyEntry& lhs, const KeyEntry& rhs )
-        { return lhs._tick < rhs._tick; } );
-        std::stable_sort( listRestore.begin(), listRestore.end(), []( const KeyEntry& lhs, const KeyEntry& rhs )
-        { return lhs._tick < rhs._tick; } );
-        std::stable_sort( listHash.begin(), listHash.end(), []( const HashEntry& lhs, const HashEntry& rhs )
-        { return lhs._tick < rhs._tick; } );
-        std::stable_sort( listDeltaEntry.begin(), listDeltaEntry.end(), []( const DeltaEntry& lhs, const DeltaEntry& rhs )
-        { return lhs._tick < rhs._tick; } );
+        VectorUtil::sort<SortStability::Stable>( listKey, Ascending<&KeyEntry::_tick>{} );
+        VectorUtil::sort<SortStability::Stable>( listRestore, Ascending<&KeyEntry::_tick>{} );
+        VectorUtil::sort<SortStability::Stable>( listHash, Ascending<&HashEntry::_tick>{} );
+        VectorUtil::sort<SortStability::Stable>( listDeltaEntry, Ascending<&DeltaEntry::_tick>{} );
         // 기록기는 dt 가 있는 틱(시뮬레이션이 돈 틱)마다 dt 를 하나 적는다. 빠지거나 겹친 틱은 돌 시간을 모르는 틱이다.
         // 로컬 킬캠은 기록기를 떼고 지난 틱을 돌므로 같은 틱을 두 번 적지 않는다.
         if ( listDeltaEntry.empty() )

@@ -197,10 +197,7 @@ namespace sw
         if ( stacksToRemove > 0 && pActiveEffect->_stackCount > stacksToRemove )
         {
             pActiveEffect->_stackCount -= stacksToRemove;
-            for ( const EvaluatedModifier& modifier : pActiveEffect->_listEvaluatedModifier )
-            {
-                computeAttribute( modifier._attribute );
-            }
+            computeModifiedAttributes( *pActiveEffect );
             return true;
         }
         removeActiveEffectInternal( *pActiveEffect, AbilityEffectLogKind::RemovedExplicitly );
@@ -224,41 +221,16 @@ namespace sw
     {
         if ( sourceName.size() == 0 )
             return 0;
-        const ScopedListLock lock{ *this };
-        int32                removedCount = 0;
-        const size_t         effectCount  = _activeEffects.size();
-        for ( size_t effectIndex = 0; effectIndex < effectCount; ++effectIndex )
-        {
-            ActiveGameplayEffect* pActiveEffect = _activeEffects[effectIndex].get();
-            if ( pActiveEffect->_bPendingRemove == SW_TRUE || pActiveEffect->_spec._context._sourceName != sourceName )
-                continue;
-            removeActiveEffectInternal( *pActiveEffect, AbilityEffectLogKind::RemovedExplicitly );
-            ++removedCount;
-        }
-        return removedCount;
+        return removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, [&sourceName]( const ActiveGameplayEffect& activeEffect )
+        { return activeEffect._spec._context._sourceName == sourceName; } );
     }
 
     int32 AbilitySystemComponent::removeActiveEffectsWithTags( const TagContainer& tags )
     {
         if ( tags.getTagCount() == 0 )
             return 0;
-
-        const ScopedListLock lock{ *this };
-        int32                removedCount = 0;
-        const size_t         effectCount  = _activeEffects.size();
-        for ( size_t effectIndex = 0; effectIndex < effectCount; ++effectIndex )
-        {
-            ActiveGameplayEffect* pActiveEffect = _activeEffects[effectIndex].get();
-            if ( pActiveEffect->_bPendingRemove == SW_TRUE )
-                continue;
-            const bool bMatches = pActiveEffect->_spec._pDef->_assetTags.hasAnyTag( tags ) ||
-                                  pActiveEffect->_grantedTags.hasAnyTag( tags );
-            if ( bMatches == false )
-                continue;
-            removeActiveEffectInternal( *pActiveEffect, AbilityEffectLogKind::RemovedByTag );
-            ++removedCount;
-        }
-        return removedCount;
+        return removeActiveEffectsIf( AbilityEffectLogKind::RemovedByTag, [&tags]( const ActiveGameplayEffect& activeEffect )
+        { return activeEffect._spec._pDef->_assetTags.hasAnyTag( tags ) || activeEffect._grantedTags.hasAnyTag( tags ); } );
     }
 
     const ActiveGameplayEffect* AbilitySystemComponent::findActiveEffect( ActiveEffectHandle handle ) const
@@ -422,10 +394,9 @@ namespace sw
         return false;
     }
 
-    void AbilitySystemComponent::evaluateExecutionModifiers( const AbilityEffectSpec& spec, int32 stackCount, vector<EvaluatedModifier>& outListModifier ) const
+    void AbilitySystemComponent::evaluateDefModifiers( const AbilityEffectSpec& spec, vector<EvaluatedModifier>& outListModifier ) const
     {
-        const AbilityEffectDef& def = *spec._pDef;
-        for ( const AbilityEffectModifier& modifier : def._listModifier )
+        for ( const AbilityEffectModifier& modifier : spec._pDef->_listModifier )
         {
             EvaluatedModifier evaluated;
             evaluated._attribute = modifier._attribute;
@@ -433,12 +404,16 @@ namespace sw
             if ( computeModifierMagnitude( modifier, spec, evaluated._magnitude ) )
                 outListModifier.push_back( evaluated );
         }
+    }
 
+    void AbilitySystemComponent::evaluateExecutionModifiers( const AbilityEffectSpec& spec, int32 stackCount, vector<EvaluatedModifier>& outListModifier ) const
+    {
+        evaluateDefModifiers( spec, outListModifier );
         AbilityEffectExecutionParams params;
         params._pSpec      = &spec;
         params._pTarget    = this;
         params._stackCount = stackCount;
-        for ( const shared_ptr<const IGameplayEffectExecution>& pExecution : def._listExecution )
+        for ( const shared_ptr<const IGameplayEffectExecution>& pExecution : spec._pDef->_listExecution )
         {
             if ( pExecution != nullptr )
                 pExecution->execute( params, outListModifier );
@@ -516,10 +491,7 @@ namespace sw
                 if ( pExisting->_stackCount < def._stackLimit )
                 {
                     ++pExisting->_stackCount;
-                    for ( const EvaluatedModifier& modifier : pExisting->_listEvaluatedModifier )
-                    {
-                        computeAttribute( modifier._attribute );
-                    }
+                    computeModifiedAttributes( *pExisting );
                 }
                 if ( def._bRefreshDurationOnStack == SW_TRUE )
                 {
@@ -548,16 +520,7 @@ namespace sw
 
         // 주기 이펙트의 모디파이어는 주기마다 base 에 쓴다(도트 대미지). 걸려 있는 동안 current 에는 반영하지 않는다(언리얼과 같음).
         if ( def.isPeriodic() == false )
-        {
-            for ( const AbilityEffectModifier& modifier : def._listModifier )
-            {
-                EvaluatedModifier evaluated;
-                evaluated._attribute = modifier._attribute;
-                evaluated._op        = modifier._op;
-                if ( computeModifierMagnitude( modifier, spec, evaluated._magnitude ) )
-                    pNewEffect->_listEvaluatedModifier.push_back( evaluated );
-            }
-        }
+            evaluateDefModifiers( spec, pNewEffect->_listEvaluatedModifier );
 
         // 걸린 동안의 태그 조건을 지금 못 맞추면 멈춘 채로 건다 — 태그가 생기면 `refreshOngoingTagRequirements` 가 붙인다.
         pNewEffect->_bInhibited = _ownedTagCounts.hasAllMatchingTags( def._ongoingRequiredTags ) ? SW_FALSE : SW_TRUE;
@@ -603,10 +566,7 @@ namespace sw
             if ( handle.isValid() )
                 activeEffect._listGrantedAbilityHandle.push_back( handle );
         }
-        for ( const EvaluatedModifier& modifier : activeEffect._listEvaluatedModifier )
-        {
-            computeAttribute( modifier._attribute );
-        }
+        computeModifiedAttributes( activeEffect );
     }
 
     void AbilitySystemComponent::removeActiveEffectGrants( ActiveGameplayEffect& activeEffect )
@@ -617,6 +577,11 @@ namespace sw
             (void)clearAbility( handle ); // 게임이 먼저 거뒀으면 없다 — 거둔 것이 뜻이다
         }
         activeEffect._listGrantedAbilityHandle.clear();
+        computeModifiedAttributes( activeEffect );
+    }
+
+    void AbilitySystemComponent::computeModifiedAttributes( const ActiveGameplayEffect& activeEffect )
+    {
         for ( const EvaluatedModifier& modifier : activeEffect._listEvaluatedModifier )
         {
             computeAttribute( modifier._attribute );
@@ -693,10 +658,7 @@ namespace sw
                     {
                         --pActiveEffect->_stackCount;
                         pActiveEffect->_remaining.start( pActiveEffect->_duration );
-                        for ( const EvaluatedModifier& modifier : pActiveEffect->_listEvaluatedModifier )
-                        {
-                            computeAttribute( modifier._attribute );
-                        }
+                        computeModifiedAttributes( *pActiveEffect );
                     }
                     else
                     {

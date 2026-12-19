@@ -468,7 +468,7 @@ namespace sw
         // 화면 밖에서 본을 갱신하지 않으면 판정이 마지막으로 보이던 포즈의 소켓 · 본으로 맞힌다(루트만 따라가고 팔다리는 얼어 있다). 조용히 올리지 않는다 — 비용이 드는 선택은 데이터에 보이게 둔다.
         SW_LOG_ERROR_ID( "SkeletalMeshComponent.HitDetectionNeedsBonesWhenNotRendered",
                          "'%#': '%#' reads bones for hit detection but the skeletal mesh's _visibilityBasedTickOption is AlwaysTickPose - set it to AlwaysTickPoseAndRefreshBones",
-                         getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)", userName );
+                         getOwnerName().c_str(), userName );
         return false;
     }
 

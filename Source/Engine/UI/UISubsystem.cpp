@@ -438,6 +438,12 @@ namespace sw
         return _screens->find( handle );
     }
 
+    UIScreen* UISubsystem::findOpenScreen( UIScreenHandle handle ) const
+    {
+        UIScreen* const pScreen = findScreen( handle );
+        return pScreen != nullptr && pScreen->isClosing() == false ? pScreen : nullptr;
+    }
+
     const vector<unique_ptr<UIScreen>>& UISubsystem::getScreens() const
     {
         return _screens->getScreens();
@@ -660,8 +666,8 @@ namespace sw
         }
         for ( const UIScreenHandle handle : _listTickScratch )
         {
-            UIScreen* pScreen = findScreen( handle );
-            if ( pScreen != nullptr && pScreen->isClosing() == false )
+            UIScreen* const pScreen = findOpenScreen( handle );
+            if ( pScreen != nullptr )
                 pScreen->onTick( deltaSeconds );
         }
     }

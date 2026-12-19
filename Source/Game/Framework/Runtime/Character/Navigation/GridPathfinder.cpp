@@ -122,14 +122,10 @@ namespace sw
             const float32 costSoFar = _listCostSoFar[static_cast<size_t>( current._index )];
             for ( int32 direction = 0; direction < directionCount; ++direction )
             {
-                const int2 next = GridTopology::getNeighbor( cell, direction ); // 앞 넷이 직교, 뒤 넷이 대각선
-                if ( grid.isWalkable( next ) == false )
+                if ( grid.canStep( cell, direction ) == false )
                     continue;
-                const bool bDiagonal = direction >= 4;
-                // 모서리 깎기 금지 — 대각선은 두 직교 이웃이 다 열려 있어야 한다.
-                const bool bCornerBlocked = bDiagonal && ( grid.isWalkable( next._x, cell._y ) == false || grid.isWalkable( cell._x, next._y ) == false );
-                if ( bCornerBlocked )
-                    continue;
+                const int2  next           = GridTopology::getNeighbor( cell, direction ); // 앞 넷이 직교, 뒤 넷이 대각선
+                const bool  bDiagonal      = direction >= 4;
                 const int32 nextIndex      = grid.computeIndex( next );
                 uint32&     nextGeneration = _listGeneration[static_cast<size_t>( nextIndex )];
                 if ( nextGeneration == _generation + 1 )

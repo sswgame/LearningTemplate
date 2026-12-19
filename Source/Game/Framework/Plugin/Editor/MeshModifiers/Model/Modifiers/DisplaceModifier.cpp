@@ -30,8 +30,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Moves vertices along their normals by a procedural sine pattern."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             const uint32 axis = context._axisIndex;

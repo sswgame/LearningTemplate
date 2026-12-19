@@ -35,20 +35,17 @@ namespace sw
             /** @brief 계절 순서에서 @p season 의 번호입니다. 모르면 비어 있습니다. */
             static optional<int32> findSeasonIndex( const vector<hashed_string>* pListSeason, const hashed_string& season )
             {
-                if ( pListSeason == nullptr )
-                    return nullopt;
-                for ( size_t index = 0; index < pListSeason->size(); ++index )
-                {
-                    if ( ( *pListSeason )[index] == season )
-                        return static_cast<int32>( index );
-                }
-                return nullopt;
+                return pListSeason != nullptr ? VectorUtil::findIndex<int32>( *pListSeason, season ) : nullopt;
             }
 
-            /** @brief "5-9, 12" 를 계절의 날 목록으로 읽습니다. 범위(`a-b`)는 풀어 넣습니다. */
-            static void parseDayList( string_view text, vector<int32>& outListDay, int32 maxDay, ValidationContext& context, string_view ownerName, const utf8* pWhat )
+            /**
+             * @brief "5-9, 12" 를 계절의 날 목록으로 읽습니다. 범위(`a-b`)는 풀어 넣습니다.
+             * @return 깨진 조각이 있으면 오류를 남기고 false 입니다. 그 조각을 버리고 남은 값만 쓰면 절이 넓어지거나 사라져 조건이 늘 맞을 수 있다.
+             */
+            [[nodiscard]] static bool parseDayList( string_view text, vector<int32>& outListDay, int32 maxDay, ValidationContext& context, string_view ownerName, const utf8* pWhat )
             {
                 outListDay.clear();
+                bool bValidList = true;
                 StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
                 {
                     const size_t dashPosition = token.find( '-' );
@@ -67,7 +64,8 @@ namespace sw
                     const bool bInvalidDayRange = bValid == false || first < 1 || last < first || maxDay < last;
                     if ( bInvalidDayRange )
                     {
-                        context.addWarning( "Schedule.DayListInvalid", "'%#' has an invalid %# '%#'", ownerName, pWhat, token );
+                        context.addError( "Schedule.DayListInvalid", "'%#' has an invalid %# '%#'", ownerName, pWhat, token );
+                        bValidList = false;
                         return;
                     }
                     for ( int32 day = first; day <= last; ++day )
@@ -75,9 +73,10 @@ namespace sw
                         outListDay.push_back( day );
                     }
                 } );
+                return bValidList;
             }
 
-            /** @brief "Spring 20" 를 읽습니다. 비어 있으면 true 이고 날은 0 입니다(한계 없음). */
+            /** @brief "Spring 20" 를 읽습니다. 비어 있으면 true 이고 날은 0 입니다(한계 없음). 깨졌으면 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool parseDate( string_view text, const vector<hashed_string>& listKnownSeason, hashed_string& outSeason, int32& outDay, ValidationContext& context,
                                                  string_view ownerName, const utf8* pWhat )
             {
@@ -98,7 +97,7 @@ namespace sw
                 const bool bInvalidSeasonDate = seasonName.empty() || StringUtil::parseInt( dayText, day ) == false || day < 1;
                 if ( bInvalidSeasonDate )
                 {
-                    context.addWarning( "Schedule.DateInvalid", "'%#' has an invalid %# date '%#' (expected \"Season day\")", ownerName, pWhat, text );
+                    context.addError( "Schedule.DateInvalid", "'%#' has an invalid %# date '%#' (expected \"Season day\")", ownerName, pWhat, text );
                     return false;
                 }
                 outSeason = hashed_string( seasonName );
@@ -120,14 +119,18 @@ namespace sw
                 }
             }
 
-            /** @brief @p listText 의 조각들입니다. @p listText 를 더 바꾸지 않을 때만 씁니다. */
-            static vector<string_view> getViews( const vector<string>& listText )
+            /** @brief @p listText 의 조각들입니다(글 · 이름). @p listText 를 더 바꾸지 않을 때만 씁니다. */
+            template <typename TText>
+            static vector<string_view> getViews( const vector<TText>& listText )
             {
                 vector<string_view> listView;
                 listView.reserve( listText.size() );
-                for ( const string& text : listText )
+                for ( const TText& text : listText )
                 {
-                    listView.push_back( text );
+                    if constexpr ( std::is_same_v<TText, hashed_string> )
+                        listView.push_back( text.view() );
+                    else
+                        listView.push_back( text );
                 }
                 return listView;
             }
@@ -145,22 +148,12 @@ namespace sw
                 return listText;
             }
 
-            static bool readWeekday( const GameplayContext& context, const ConditionNameListArgs& args )
+            /** @brief 문맥의 달력 이름 칸 @p Field 가 목록에 있으면 참입니다(`weekday` · `season` · `weather`). */
+            template <hashed_string ScheduleConditionContext::* Field>
+            static bool readCalendarName( const GameplayContext& context, const ConditionNameListArgs& args )
             {
                 const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
-                return pSchedule != nullptr && VectorUtil::contains( args._listName, pSchedule->_weekday );
-            }
-
-            static bool readSeason( const GameplayContext& context, const ConditionNameListArgs& args )
-            {
-                const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
-                return pSchedule != nullptr && VectorUtil::contains( args._listName, pSchedule->_season );
-            }
-
-            static bool readWeather( const GameplayContext& context, const ConditionNameListArgs& args )
-            {
-                const ScheduleConditionContext* pSchedule = context.find<ScheduleConditionSlot>();
-                return pSchedule != nullptr && VectorUtil::contains( args._listName, pSchedule->_weather );
+                return pSchedule != nullptr && VectorUtil::contains( args._listName, pSchedule->*Field );
             }
 
             static bool readPhase( const GameplayContext& context, const ScheduleDayPhaseArgs& args )
@@ -257,24 +250,11 @@ namespace sw
         return XMLNode::isKnownName( pName, ScheduleConditionInternal::kArrConditionAttribute );
     }
 
-    uint8 ScheduleCondition::parsePhaseMask( string_view text, ValidationContext& context, string_view ownerName )
-    {
-        uint8 mask = 0;
-        StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
-        {
-            const optional<DayPhase> phase = tryParseEnum<DayPhase>( token );
-            if ( phase.has_value() )
-                mask = static_cast<uint8>( mask | ( 1u << static_cast<uint32>( *phase ) ) );
-            else
-                context.addWarning( "ScheduleCondition.UnknownPhase", "'%#' has an unknown phase '%#'", ownerName, token );
-        } );
-        return mask;
-    }
-
     bool ScheduleCondition::load( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName )
     {
         using Internal = ScheduleConditionInternal;
         _listClause.clear();
+        bool                  bValid = true;
         vector<hashed_string> listWeekday;
         vector<hashed_string> listSeason;
         vector<hashed_string> listWeather;
@@ -286,24 +266,21 @@ namespace sw
         Internal::warnUnknownNames( listSeason, conditionSchema._listSeason, "season", "Schedule.SeasonUnknown", context, ownerName );
         Internal::warnUnknownNames( listWeather, conditionSchema._listWeather, "weather", "Schedule.WeatherUnknown", context, ownerName );
 
-        // 계절의 날은 1 부터 366 까지(`a-b` 범위 가능). 주는 1 부터 53 까지.
+        // 계절의 날은 1 부터 366 까지(`a-b` 범위 가능). 주는 1 부터 53 까지. 깨진 조각은 오류다 — 버리면 절이 사라져 조건이 늘 맞는다.
         vector<int32> listDayOfSeason;
         vector<int32> listWeek;
-        Internal::parseDayList( node.getAttributeText( "daysOfSeason" ), listDayOfSeason, 366, context, ownerName, "day of season" );
-        Internal::parseDayList( node.getAttributeText( "weeks" ), listWeek, 53, context, ownerName, "week" );
+        bValid = Internal::parseDayList( node.getAttributeText( "daysOfSeason" ), listDayOfSeason, 366, context, ownerName, "day of season" ) && bValid;
+        bValid = Internal::parseDayList( node.getAttributeText( "weeks" ), listWeek, 53, context, ownerName, "week" ) && bValid;
 
-        // 계절을 넘나드는 날짜 범위. 둘 다 적으면 `from` 이 `to` 보다 늦을 때 해를 넘는 범위다(Winter 20 ~ Spring 5).
+        // 계절을 넘나드는 날짜 범위. 둘 다 적으면 `from` 이 `to` 보다 늦을 때 해를 넘는 범위다(Winter 20 ~ Spring 5). 깨졌으면 날은 0 이다.
         hashed_string fromSeason;
         hashed_string toSeason;
         int32         fromDay = 0;
         int32         toDay   = 0;
-        if ( Internal::parseDate( node.getAttributeText( "from" ), conditionSchema._listSeason, fromSeason, fromDay, context, ownerName, "from" ) == false )
-            fromDay = 0;
-        if ( Internal::parseDate( node.getAttributeText( "to" ), conditionSchema._listSeason, toSeason, toDay, context, ownerName, "to" ) == false )
-            toDay = 0;
+        bValid                = Internal::parseDate( node.getAttributeText( "from" ), conditionSchema._listSeason, fromSeason, fromDay, context, ownerName, "from" ) && bValid;
+        bValid                = Internal::parseDate( node.getAttributeText( "to" ), conditionSchema._listSeason, toSeason, toDay, context, ownerName, "to" ) && bValid;
 
         // 호감도(관계 단계) 범위 — 한쪽만 적어도 된다. 적지 않은 쪽은 제한이 없다.
-        bool            bValid = true;
         optional<int32> minAffinity;
         optional<int32> maxAffinity;
         float32         chance = 1.0f; // 적지 않으면 늘 맞는다
@@ -336,7 +313,7 @@ namespace sw
             if ( entry._expr.isEmpty() == false )
                 _listClause.push_back( std::move( entry ) );
         };
-        addCall( ScheduleConditionClause::Weekday, "weekday", StringUtil::split( node.getAttributeText( "days" ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) );
+        addCall( ScheduleConditionClause::Weekday, "weekday", Internal::getViews( listWeekday ) );
         const vector<string> listDayOfSeasonText = Internal::numbersToText( listDayOfSeason );
         addCall( ScheduleConditionClause::DayOfSeason, "dayOfSeason", Internal::getViews( listDayOfSeasonText ) );
         const vector<string> listWeekText = Internal::numbersToText( listWeek );
@@ -350,10 +327,9 @@ namespace sw
             seasonText += '=';
             seasonText += season.c_str();
             listDateArgument.push_back( std::move( seasonText ) );
-            string dayText( pDayField );
-            dayText += '=';
-            dayText += Internal::numbersToText( { day } ).front();
-            listDateArgument.push_back( std::move( dayText ) );
+            StringBuilder<constant::buffer::kMax32> dayText;
+            dayText.appendFormat( "%#=%#", pDayField, day );
+            listDateArgument.emplace_back( dayText.view() );
         };
         addDateBound( "fromSeason", fromSeason, "fromDay", fromDay );
         addDateBound( "toSeason", toSeason, "toDay", toDay );
@@ -373,19 +349,20 @@ namespace sw
         };
         addAffinityBound( minAffinity, CompareOp::GreaterEqual );
         addAffinityBound( maxAffinity, CompareOp::LessEqual );
-        addCall( ScheduleConditionClause::Season, "season", StringUtil::split( node.getAttributeText( "seasons" ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) );
-        addCall( ScheduleConditionClause::Weather, "weather", StringUtil::split( node.getAttributeText( "weathers" ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) );
-        const uint8           phaseMask = parsePhaseMask( node.getAttributeText( "phases" ), context, ownerName );
-        vector<string_view>   listPhaseName;
-        const EnumInfo* const pPhaseInfo = findEnumInfo<DayPhase>();
-        if ( pPhaseInfo != nullptr )
+        addCall( ScheduleConditionClause::Season, "season", Internal::getViews( listSeason ) );
+        addCall( ScheduleConditionClause::Weather, "weather", Internal::getViews( listWeather ) );
+        // 모르는 때 이름은 오류다 — 버리면 남은 이름이 없을 때 절이 사라져 하루 종일 맞는다(`phases="Nigth"`).
+        vector<string_view> listPhaseName;
+        StringUtil::forEachToken( node.getAttributeText( "phases" ), XMLReadUtil::kListSeparators, [&]( string_view token )
         {
-            for ( const EnumeratorInfo& enumerator : pPhaseInfo->_listEnumerator )
+            if ( tryParseEnum<DayPhase>( token ).has_value() )
             {
-                if ( ( phaseMask & ( 1u << static_cast<uint32>( enumerator._value ) ) ) != 0 )
-                    listPhaseName.push_back( enumerator._name.view() );
+                listPhaseName.push_back( token );
+                return;
             }
-        }
+            context.addError( "ScheduleCondition.UnknownPhase", "'%#' has an unknown phase '%#'", ownerName, token );
+            bValid = false;
+        } );
         addCall( ScheduleConditionClause::Phase, "phase", listPhaseName );
 
         // `flags` 만 데이터가 적은 식 그대로다. 팩의 플래그 표에 선언한 플래그만 읽는다.
@@ -449,9 +426,9 @@ namespace sw
         return result;
     }
 
-    SW_CONDITION( weekday, ConditionNameListArgs, &ScheduleConditionInternal::readWeekday );
-    SW_CONDITION( season, ConditionNameListArgs, &ScheduleConditionInternal::readSeason );
-    SW_CONDITION( weather, ConditionNameListArgs, &ScheduleConditionInternal::readWeather );
+    SW_CONDITION( weekday, ConditionNameListArgs, &ScheduleConditionInternal::readCalendarName<&ScheduleConditionContext::_weekday> );
+    SW_CONDITION( season, ConditionNameListArgs, &ScheduleConditionInternal::readCalendarName<&ScheduleConditionContext::_season> );
+    SW_CONDITION( weather, ConditionNameListArgs, &ScheduleConditionInternal::readCalendarName<&ScheduleConditionContext::_weather> );
     SW_CONDITION( phase, ScheduleDayPhaseArgs, &ScheduleConditionInternal::readPhase );
     SW_CONDITION( dayOfSeason, ScheduleNumberListArgs, &ScheduleConditionInternal::readDayOfSeason );
     SW_CONDITION( week, ScheduleNumberListArgs, &ScheduleConditionInternal::readWeek );

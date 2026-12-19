@@ -127,6 +127,8 @@ namespace sw
     private:
         /** @brief 입력 피어를 바꾸고 쥔 폰에도 옮깁니다. `setInputConnection` 만 부른다 — 바깥은 `RemoteControllerComponent::spawnForConnection` · `transferToConnection` 으로만 연결을 정한다(연결 id + 1 해석이 한 곳). */
         void setInputPeer( uint32 inputPeer );
+        /** @brief 오브젝트 @p pawnObject 의 폰을 쥡니다. 오브젝트나 폰이 없으면 아무것도 하지 않습니다(`onBeginPlay` · `requestPossess`). */
+        void possessObject( GameObjectManager& manager, const GameObjectHandle& pawnObject );
 
     private:
         PROPERTY( Category = "Control", DisplayName = "Possess At Start", Tooltip = "Object whose pawn this controller takes when play starts" )

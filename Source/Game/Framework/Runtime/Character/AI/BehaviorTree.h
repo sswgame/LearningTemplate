@@ -48,6 +48,15 @@ namespace sw
         SubTree              ///< 데이터의 `<SubTree slot="…"/>`: 쓰는 쪽이 채운 트리를 돌린다(언리얼 Run Behavior Dynamic). `<SubTree tree="…"/>` 는 읽을 때 펼쳐 실행에는 없다
     };
 
+    /** @brief 자식 규칙으로 가른 노드 종류의 갈래입니다(`BehaviorTree::getShape`). 이름은 에디터 노드 목록의 분류 글이다. */
+    ENUM()
+    enum class BehaviorNodeShape : uint8
+    {
+        Composite = 0, ///< 자식 하나 이상(선택 · 순서)
+        Decorator,     ///< 자식 정확히 하나
+        Leaf           ///< 자식 없음(작업 · 조건 · 대기 · 이동 · 하위 트리)
+    };
+
     /**
      * @brief 블랙보드 조건의 결과가 바뀔 때 무엇을 멈출지 정합니다. 언리얼의 Observer Aborts 에 해당합니다.
      * @details `Self` 는 이 가지가 도는 중에 조건이 거짓이 되면 가지를 멈춘다.
@@ -192,8 +201,8 @@ namespace sw
         [[nodiscard]] expected<int32> addForceSuccess( optional<int32> parent );
         /** @brief 자식을 @p count 번 되풀이합니다. 0 이면 자식이 실패할 때까지 되풀이합니다. */
         [[nodiscard]] expected<int32> addRepeat( optional<int32> parent, int32 count );
-        [[nodiscard]] expected<int32> addCooldown( optional<int32> parent, Duration duration );
-        [[nodiscard]] expected<int32> addTimeLimit( optional<int32> parent, Duration duration );
+        /** @brief 시간 칸 하나를 쓰는 노드(`Cooldown` · `TimeLimit` · `Wait`)를 더합니다. 음수 시간은 0 이고, 다른 종류는 오류입니다. 이름은 종류 이름입니다. */
+        [[nodiscard]] expected<int32> addTimedNode( optional<int32> parent, BehaviorNodeKind type, Duration duration );
         /** @brief 블랙보드 값 @p key 를 @p compare 로 @p value 와 비교하는 데코레이터입니다. 없는 키는 어떤 비교도 거짓입니다(언리얼 Arithmetic Key Operation). */
         template <typename T>
         [[nodiscard]] expected<int32> addBlackboardCondition( optional<int32> parent, const BlackboardKey<T>& key, CompareOp compare, float32 value,
@@ -218,7 +227,6 @@ namespace sw
         [[nodiscard]] expected<int32> addCondition( optional<int32> parent, const utf8* pName, const ConditionExpr& condition );
         /** @brief 쓰는 쪽이 채우는 하위 트리 자리입니다(`BehaviorTreeRunner::setSlotTree`). 비어 있으면 실패합니다. */
         [[nodiscard]] expected<int32> addSubTreeSlot( optional<int32> parent, const utf8* pName, const hashed_string& slot );
-        [[nodiscard]] expected<int32> addWait( optional<int32> parent, Duration duration );
         /**
          * @brief 블랙보드 벡터 @p destinationKey 로 가는 이동 노드를 더합니다. 언리얼 `BTTask_MoveTo`(블랙보드 키 + 관찰)에 해당합니다.
          * @details 러너의 `INavMover`(내비메시 에이전트든 격자 행위자든)에 목적지를 요청한다. 닿으면 성공, 경로가 없거나 멈추면 실패이고, 가는 동안은 Running 이다.
@@ -236,9 +244,10 @@ namespace sw
         [[nodiscard]] bool  validateBlackboard( const Blackboard& blackboard, string_view treeName ) const;
         const BehaviorNode& getNode( int32 index ) const { return _listNode[static_cast<size_t>( index )]; }
         int32               getNodeCount() const { return static_cast<int32>( _listNode.size() ); }
-        bool                isDecorator( int32 index ) const;
-        /** @brief 조건 데코레이터의 식이 참인지 봅니다. 블랙보드는 문맥의 칸(`BlackboardSlot`)입니다. */
-        static bool evaluateCondition( const BehaviorNode& node, const GameplayContext& context );
+        /** @brief @p type 의 갈래입니다. 분류의 정본은 이 함수 하나이고 런타임 검사 · 로더 · 에디터가 함께 본다. */
+        static BehaviorNodeShape getShape( BehaviorNodeKind type );
+        /** @brief @p type 노드가 자식 @p childCount 개를 가질 수 있으면 true 입니다(합성 하나 이상, 데코레이터 정확히 하나, 잎 0 개). */
+        static bool isChildCountValid( BehaviorNodeKind type, size_t childCount );
 
     private:
         [[nodiscard]] expected<int32> addNode( optional<int32> parent, BehaviorNodeKind type, const utf8* pName );

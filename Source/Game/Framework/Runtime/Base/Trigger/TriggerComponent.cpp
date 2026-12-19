@@ -147,7 +147,7 @@ namespace sw
         _listEnterCall.clear();
         _bEnterActionsBroken = false;
         StringBuilder<constant::buffer::kMax256> sourceNameBuilder;
-        sourceNameBuilder.appendFormat( "volume '%#'", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+        sourceNameBuilder.appendFormat( "volume '%#'", getOwnerName().c_str() );
         for ( const string_view token : GameActionCall::splitCallList( _onEnter ) )
         {
             GameActionCall call;
@@ -315,13 +315,12 @@ namespace sw
 
     GameFlags* TriggerComponent::findProgressFlags( const GameObject* pActivator ) const
     {
-        (void)pActivator; // 바탕은 세션 기록이다 — 플레이어별 기록은 파생이 고른다(`SequenceTriggerComponent::_audience`)
-        const GameObject* pOwner = getOwner();
-        GameFlags*        pFlags = IGameFlagsOwner::findOpen( findManager() ); // 감시 값 `Session.Flag` 와 같은 월드 상태(씬에 하나)
+        (void)pActivator;                                               // 바탕은 세션 기록이다 — 플레이어별 기록은 파생이 고른다(`SequenceTriggerComponent::_audience`)
+        GameFlags* pFlags = IGameFlagsOwner::findOpen( findManager() ); // 감시 값 `Session.Flag` 와 같은 월드 상태(씬에 하나)
         if ( pFlags == nullptr )
         {
             SW_LOG_ERROR_ID( "Trigger.ProgressFlagNoSession", "Trigger '%#' records progress flag '%#' but the scene has no open GameStateComponent - it does nothing",
-                             pOwner != nullptr ? pOwner->getName().c_str() : "?", _progressFlag.getString() );
+                             getOwnerName().c_str(), _progressFlag.getString() );
         }
         return pFlags;
     }

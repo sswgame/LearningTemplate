@@ -130,10 +130,6 @@ namespace sw
         NavAgentState    _state;
     };
 
-    class GridPathfinder;
-    class NavAgent;
-    class NavGrid;
-
     /**
      * @class NavGridMover
      * @brief AI(행동 트리의 이동, 감독)가 격자 게임과 내비메시 게임에서 같은 코드로 걷게 하는 어댑터입니다. 격자, 길찾기, 행위자는 빌려 쓰며 이것보다 오래 살아야 합니다.

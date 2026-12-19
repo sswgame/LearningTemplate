@@ -117,6 +117,6 @@ namespace sw
         if ( _bReportedBakeMissing )
             return;
         _bReportedBakeMissing = true;
-        SW_LOG_ERROR_ID( "SplineRoadComponent.NotBaked", "The road on '%#' has no baked mesh and this configuration cannot build one - cook the scene", getOwner() != nullptr ? getOwner()->getName().c_str() : "" );
+        SW_LOG_ERROR_ID( "SplineRoadComponent.NotBaked", "The road on '%#' has no baked mesh and this configuration cannot build one - cook the scene", getOwnerName().c_str() );
     }
 } // namespace sw

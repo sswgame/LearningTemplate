@@ -200,13 +200,19 @@ SW_TEST_CASE( ControlIntentTest, WireFormatMatchesQuantize )
     SW_REQUIRE_EQUAL( size_t{ 1 }, read._listTrigger.size() );
     SW_EXPECT_NEAR( 12.5, read._listTrigger[0].getViewTick().getServerTick( 0.0 ), 1e-6 );
 
-    // 상한을 넘는 발동은 쓰지 않는다 — 받는 쪽도 깨진 것으로 본다.
+    // 상한을 넘는 발동은 더하지 않는다 — 넘긴 의도는 쓰기가 실패해 그 틱이 통째로 빠진다.
+    int32 addedCount = 0;
     for ( int32 index = 0; index < ControlIntent::kMaxTriggers; ++index )
     {
-        intent.addTrigger( 1, 0.0f, 0.0f, ControlViewTick::makePresent() );
+        addedCount += intent.addTrigger( 1, 0.0f, 0.0f, ControlViewTick::makePresent() ) ? 1 : 0;
     }
+    SW_EXPECT_EQUAL( ControlIntent::kMaxTriggers - 1, addedCount );
+    SW_EXPECT_EQUAL( static_cast<size_t>( ControlIntent::kMaxTriggers ), intent._listTrigger.size() );
     BitWriter crowded;
-    SW_EXPECT_FALSE( intent.write( crowded ) );
+    SW_EXPECT_TRUE( intent.write( crowded ) );
+    intent._listTrigger.push_back( intent._listTrigger.back() ); // 칸을 직접 고쳐 넘기면 쓰기는 여전히 거절한다
+    BitWriter overflowed;
+    SW_EXPECT_FALSE( intent.write( overflowed ) );
 }
 
 // 0 과 ±1 은 그대로 남는다 — 0 이 흐르면 서 있는 폰이 조금씩 움직인다.

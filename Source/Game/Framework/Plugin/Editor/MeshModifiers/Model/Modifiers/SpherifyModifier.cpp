@@ -27,8 +27,6 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Pulls vertices toward a sphere sized from the mesh bounds."; }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             const float3  size   = context._bounds.getSize();

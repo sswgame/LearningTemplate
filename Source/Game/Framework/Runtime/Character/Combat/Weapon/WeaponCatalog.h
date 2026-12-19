@@ -268,6 +268,10 @@ namespace sw
         void validateRead( ValidationContext& context ) const;
 
     private:
+        /** @brief @p weapon 이 받는 탄이면 조합을 다시 계산해 묶습니다. 받지 않으면 오류를 남기고 false 이며 조합은 그대로입니다. */
+        [[nodiscard]] bool bindShot( const WeaponDef& weapon, const ProjectileDef& projectile, const vector<ShotModifierDef>& listAttachment );
+
+    private:
         // 상태는 모두 리플렉션 상태 칸이라 상태 바이트와 오브젝트 스냅숏 · 상태 해시가 같은 칸을 싣는다(주인 컴포넌트의 상태 칸으로 들어가도 쿨다운이 빠지지 않는다).
         // 정의와 조합은 데이터라 싣지 않고, 묶은 id 만 싣는다(언리얼 Lyra 의 무기 인스턴스가 정의 클래스를 참조로 드는 자리).
         PROPERTY( Transient )

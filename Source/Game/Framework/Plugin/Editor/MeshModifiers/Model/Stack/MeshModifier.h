@@ -24,6 +24,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/Task/TaskHandle.h"
 
 #include "Engine/Curve/FloatCurve.h"
@@ -43,6 +44,8 @@ namespace sw::shadermath
 
 namespace sw::editor
 {
+    class DeformableModifier;
+    class LatticeModifier;
     class MeshModifierStack;
 } // namespace sw::editor
 
@@ -124,13 +127,16 @@ namespace sw::editor
     /**
      * @struct MeshModifierListColumn
      * @brief NumberList 표의 열 선언입니다. 모디파이어 파일의 정적 배열로 두고 `MeshModifierParamDef::withColumns` 로 붙입니다.
-     * @details 열 너비(원소 수) 합이 `_stride` 와 같아야 한다. 다르면 패널은 열 선언을 무시하고 일반 숫자 표로 그린다.
+     * @details 열을 붙이면 항목 원소 수(`_stride`)는 열 너비의 합이다(`withColumns` 가 센다 - 폭을 두 곳에 적지 않는다).
      */
     struct MeshModifierListColumn
     {
         const utf8*                _pName{ nullptr }; ///< 열 머리 이름(영문)
         MeshModifierListColumnKind _kind{ MeshModifierListColumnKind::Float };
         const utf8*                _pComboItems{ nullptr }; ///< Combo 의 이름 목록. ImGui 처럼 '\0' 으로 나누고 빈 이름으로 끝냅니다(예: "Sphere\0Box\0Plane\0")
+
+        /** @brief 이 열이 차지하는 원소 수입니다(Vector3 셋, 나머지 하나). */
+        constexpr uint32 getWidth() const { return _kind == MeshModifierListColumnKind::Vector3 ? 3u : 1u; }
     };
 } // namespace sw::editor
 
@@ -237,13 +243,18 @@ namespace sw::editor
             def._pUnit               = pUnit;
             return def;
         }
-        /** @brief NumberList 열 선언을 넣은 사본을 냅니다. */
+        /** @brief NumberList 열 선언을 넣은 사본을 냅니다. 항목 원소 수(`_stride`)는 열 너비의 합으로 바뀐다. */
         template <size_t TCount>
         MeshModifierParamDef withColumns( const MeshModifierListColumn ( &arrColumn )[TCount] ) const
         {
             MeshModifierParamDef def = *this;
             def._pColumn             = arrColumn;
             def._columnCount         = static_cast<uint32>( TCount );
+            def._stride              = 0;
+            for ( const MeshModifierListColumn& column : arrColumn )
+            {
+                def._stride += column.getWidth();
+            }
             return def;
         }
         /** @brief Reference 고르기의 컴포넌트 걸러 보기를 넣은 사본을 냅니다. */
@@ -328,6 +339,8 @@ namespace sw::editor
          * @details 가중치는 Paint(가중치 대상) 같은 모디파이어만 바꾸고 뒤따르는 모디파이어의 정점별 세기가 된다 - GPU 프로그램이 기록마다 그 시점의 가중치 표를 싣는 데 쓴다.
          */
         vector<vector<float32>>* _pListInputWeight{ nullptr };
+        /** @brief 묶음(Deformable · World Warp) 하위 스택의 깊이입니다(최상위 0). `MeshModifier::kGroupDepthLimits` 를 넘으면 하위를 걸지 않는다 - 제 파일을 가리키는 워프가 끝없이 돌지 않게 한다. */
+        uint32 _groupDepth{ 0 };
     };
 } // namespace sw::editor
 
@@ -363,11 +376,27 @@ namespace sw::editor
         float32                    getTime() const { return _pEvaluation != nullptr ? _pEvaluation->_time : 0.0f; }
         TaskSubsystem*             getTaskManager() const { return _pEvaluation != nullptr ? _pEvaluation->_pTaskManager : nullptr; }
         const IMeshModifierInputs* getInputs() const { return _pEvaluation != nullptr ? _pEvaluation->_pInputs : nullptr; }
+        /**
+         * @brief 묶음이 하위 스택에 넘길 평가입니다. 하위 스택에게는 이 모디파이어 공간이 메시 로컬이고, 입력 · 시간 · 작업 관리자 · GPU 수집 목록은 그대로 잇는다.
+         * @return 깊이가 `MeshModifier::kGroupDepthLimits` 를 넘으면 오류 로그를 남기고 비었다(하위를 걸지 않는다 - 순환 참조한 워프 파일).
+         */
+        [[nodiscard]] optional<MeshModifierEvaluation> makeChildEvaluation() const;
     };
 } // namespace sw::editor
 
 namespace sw::editor
 {
+    /** @brief 뷰포트 손잡이로 끄는 제어점 격자입니다(Lattice · FFD 2D 가 채운다 - `MeshModifier::collectControlGrid`). */
+    struct MeshModifierControlGrid
+    {
+        vector<float3> _listLocal;            ///< 제어점(모디파이어 공간, x 가 가장 빨리 도는 격자 순). 비면 제어점이 없는 모디파이어다
+        AABB           _box{ AABB::empty() }; ///< 정규 좌표 1 이 이 상자 크기다(끈 월드 이동량을 정규 좌표로 바꿀 때)
+        int32          _countX{ 0 };
+        int32          _countY{ 0 };
+        int32          _countZ{ 1 };
+        bool           _bPlanar{ false }; ///< XY 만 옮긴다(FFD 2D)
+    };
+
     /**
      * @class MeshModifier
      * @brief 모디파이어 하나의 공통 틀입니다. 파생은 매개변수 선언과 `deformPoint`(또는 `applyToMesh`)만 정합니다.
@@ -389,6 +418,11 @@ namespace sw::editor
         void resetParams();
         /** @brief 메시 로컬 → 모디파이어 공간 행렬을 구합니다(월드 공간 · 기준 오브젝트 반영). */
         float4x4 computeLocalToModifier( const MeshModifierEvaluation& evaluation ) const;
+        /**
+         * @brief 이 모디파이어를 거는 문맥(평가 · 주축 · 정점 수 · 월드 ↔ 모디파이어 행렬)입니다. 상자와 원본 위치는 부르는 쪽이 채운다.
+         * @param modifierToLocal 모디파이어 공간 → 메시 로컬(`computeLocalToModifier` 의 역)입니다. CPU `apply` 와 GPU 프로그램이 같은 문맥을 짓는다.
+         */
+        MeshModifierContext makeContext( const MeshModifierEvaluation& evaluation, const float4x4& modifierToLocal, uint32 vertexCount ) const;
 
         /** @brief 모디파이어 공간 점 하나를 옮깁니다. 기본은 그대로 둡니다. */
         virtual float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const;
@@ -404,11 +438,11 @@ namespace sw::editor
         /** @brief 매개변수 값이 바깥(패널 · 저장 문서)에서 바뀐 뒤 부릅니다. 파생이 값에 묶인 상태를 다시 맞춥니다. */
         virtual void onParamsChanged();
         /**
-         * @brief GPU 컴퓨트 미리보기로 옮길 수 있는 모디파이어면 true 입니다. 기본은 false(CPU 만)입니다.
-         * @details 외부 입력(스플라인 · 다른 메시 · 포인트 캐시 · 텍스처)을 읽거나 `applyToMesh` 를 재정의한 모디파이어는 false 로 둔다.
+         * @brief GPU 컴퓨트 미리보기로 옮길 수 있는 모디파이어면 true 입니다. 기본은 종류 id 가 GPU 종류 표(`MeshModifierGPUProgram::findKind`)에 있는지다.
+         * @details 표에 있어도 값에 따라 못 옮기는 모디파이어(Displace Limits 의 변위 자르기)와 기록 없이 하위 스택을 잇는 묶음만 재정의한다.
          *          CPU 구현이 기준이다 — 베이크 · 테스트는 늘 CPU 로 돈다.
          */
-        virtual bool supportsGPU() const { return false; }
+        virtual bool supportsGPU() const;
         /** @brief GPU 프로그램에 싣는 곡선 매개변수의 표본 수입니다(4 의 배수). */
         static constexpr uint32 kGPUCurveSampleCount = SW_MODIFIER_CURVE_SAMPLES;
         /** @brief `MeshModifierPoint::_originalPosition` 이 필요하면 true 입니다. 기본은 false(복사 비용을 내지 않는다)입니다. */
@@ -437,6 +471,14 @@ namespace sw::editor
          *          정확히 약분되므로 하위 기록의 행렬에 묶음의 로컬 → 묶음 행렬을 곱하기만 하면 된다. 하위 스택이 없는 묶음(빈 경로 · 못 읽은 파일)은 nullptr 이고 CPU 도 항등이다.
          */
         virtual const MeshModifierStack* getGPUChildStack() const { return nullptr; }
+        /** @brief 격자 모디파이어(Lattice · FFD 2/3/4)면 그 포인터, 아니면 nullptr 입니다. RTTI 없이 패널 · 손잡이가 제어점을 다룬다 - id 글을 등록과 따로 적지 않는다. */
+        virtual LatticeModifier* asLattice() { return nullptr; }
+        /** @brief 하위 스택을 품는 묶음(Deformable)이면 그 포인터, 아니면 nullptr 입니다. */
+        virtual DeformableModifier* asDeformable() { return nullptr; }
+        /** @brief 손잡이로 끄는 제어점을 @p outGrid 에 채웁니다. @p inputBox 는 입력 정점 상자(모디파이어 공간)입니다. 기본은 제어점이 없어 빈 격자입니다. */
+        virtual void collectControlGrid( const AABB& /*inputBox*/, MeshModifierControlGrid& outGrid ) const { outGrid = MeshModifierControlGrid{}; }
+        /** @brief 제어점 @p index 를 정규 좌표 @p delta 만큼 옮깁니다. @p bMirror 면 축 @p mirrorAxis 로 뒤집은 짝 점도 옮긴다. 기본은 아무것도 하지 않는다. */
+        virtual void dragControlPoint( int32 /*index*/, const float3& /*delta*/, bool /*bMirror*/, uint32 /*mirrorAxis*/ ) {}
         /** @brief 정점 색을 칠하는 모디파이어면 true 입니다(Paint 의 색 대상). 위치 · 법선은 안 바꾸므로 GPU 는 항등 기록만 두고, 색은 세션이 GPU 메시의 정점 스트림에 CPU 결과로 덮는다. */
         virtual bool isVertexColorModifier() const { return false; }
         /** @brief 텍스처 입력의 GPU 격자 한 변 텍셀 수입니다(4 의 배수). 높이/마스크 한 채널을 이 격자로 눌러 싣는다. */
@@ -523,6 +565,8 @@ namespace sw::editor
         void          setSpaceReference( string_view reference ) { _spaceReference = string( reference ); }
 
         // 모디파이어 구현이 함께 쓰는 수학 · 병렬 도우미(정적)
+        /** @brief 묶음 하위 스택의 깊이 상한입니다. 손으로 짠 묶음이 이보다 깊을 일이 없다 - 저를 가리키는 워프 파일이 스택을 먹지 않게 한다(CPU 적용 · GPU 프로그램이 같은 상한을 본다). */
+        static constexpr ReadLimits kGroupDepthLimits = ReadLimits::depthOnly( 16 );
         /** @brief 병렬 덩어리 하나의 정점 수입니다. 디스패치 비용(수십 us)보다 덩어리 일이 충분히 크게 잡는다. */
         static constexpr uint32 kChunkVertexCount = 4096;
 
@@ -546,6 +590,8 @@ namespace sw::editor
          * @return 경로가 비었거나 입력이 없거나 표본에 실패하면 "못 얻었다" 한 칸만 싣고 false 입니다(호출자는 그래도 프로그램을 만들 수 있다 - 셰이더가 항등으로 둔다).
          */
         static bool packGPUTextureGrid( const MeshModifierContext& context, const string& assetPath, int32 channel, vector<float4>& outListValue );
+        /** @brief 수 @p count 개를 float4 하나에 넷씩 @p outListValue 뒤에 붙입니다. 마지막 float4 의 남는 칸은 0 입니다(GPU 프로그램의 평탄한 목록 꼴). */
+        static void packFloats( const float32* pValue, size_t count, vector<float4>& outListValue );
         /** @brief 성분 번호(0 · 1 · 2)로 값을 읽습니다. */
         static float32 getComponent( const float3& value, uint32 axisIndex );
         /** @brief 성분 번호로 값을 씁니다. */
@@ -569,6 +615,12 @@ namespace sw::editor
     protected:
         /** @brief 매개변수 하나를 선언하고 기본값을 넣은 뒤 그 번호를 반환합니다. 생성자에서만 부릅니다. */
         uint32 addParam( const MeshModifierParamDef& def );
+        /**
+         * @brief 주축 범위 칸(Lower Limit 0 · Upper Limit 1, [0, 1], 기즈모 범위 손잡이)을 만듭니다. Bend · Bulge · Skew · Twist 가 같은 쌍을 쓴다.
+         * @param kind `ModifierRangeKind::LowerLimit` 또는 `UpperLimit`
+         * @param pTooltip 칸 도움말(수명이 프로그램과 같은 글)
+         */
+        static MeshModifierParamDef makeLimitParam( ModifierRangeKind kind, const utf8* pTooltip );
         /** @brief `fitToBounds` 가 기즈모를 맞춘 뒤 부릅니다. @p modifierBounds 는 모디파이어 공간 상자입니다. */
         virtual void onFitToBounds( const AABB& modifierBounds );
 

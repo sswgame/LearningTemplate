@@ -209,6 +209,8 @@ namespace sw
         JSONValue set( string_view key ) const;
         /** @brief 배열 끝에 null 원소를 붙이고 반환합니다. */
         JSONValue pushBack() const;
+        /** @brief 이 배열 끝에 @p value 의 숫자 셋을 붙입니다(`readFloat3` 의 짝). */
+        void appendFloat3( const float3& value ) const;
 
     private:
         friend class JSONDocument;

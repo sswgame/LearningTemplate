@@ -27,8 +27,6 @@ namespace sw::editor
         {
         }
 
-        bool supportsGPU() const override { return true; }
-
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& ) const override
         {
             const float3& center = getVector3( _centerParam );

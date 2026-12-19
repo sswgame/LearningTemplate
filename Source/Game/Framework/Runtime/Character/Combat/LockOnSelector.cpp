@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -11,12 +12,9 @@ namespace sw
 {
     namespace
     {
+        // 거리는 3D 다(`float3::getDistance`) — 공중 대상 · 높낮이가 있는 록온도 같은 기준.
         struct LockOnSelectorInternal
         {
-
-            /** @brief 눈에서 대상까지의 3D 거리입니다(공중 대상 · 높낮이가 있는 록온도 같은 기준). */
-            static float32 computeDistance( const float3& lhs, const float3& rhs ) { return ( lhs - rhs ).getLength(); }
-
             /** @brief 앞 방향과 이루는 각(도, 0..180)입니다. */
             static float32 computeAngle( const float3& eye, const float3& forward, const float3& position )
             {
@@ -48,7 +46,7 @@ namespace sw
         {
             if ( candidate._bVisible == SW_FALSE || candidate._id == 0 )
                 continue;
-            const float32 distance = LockOnSelectorInternal::computeDistance( eye, candidate._position );
+            const float32 distance = float3::getDistance( eye, candidate._position );
             const float32 angle    = LockOnSelectorInternal::computeAngle( eye, forward, candidate._position );
             if ( distance > _settings._maxDistance || angle > _settings._maxAngle )
                 continue;
@@ -66,18 +64,14 @@ namespace sw
 
     uint64 LockOnSelector::cycle( const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate, int32 direction )
     {
-        float32 currentYaw = 0.0f;
-        for ( const LockOnCandidate& candidate : listCandidate )
-        {
-            if ( candidate._id == _target )
-                currentYaw = computeYawOffset( eye, forward, candidate._position );
-        }
-        uint64  bestID  = 0;
-        float32 bestGap = MathUtil::kMaxFloat;
+        const LockOnCandidate* pCurrent   = VectorUtil::findBy<&LockOnCandidate::_id>( listCandidate, _target );
+        const float32          currentYaw = pCurrent != nullptr ? computeYawOffset( eye, forward, pCurrent->_position ) : 0.0f;
+        uint64                 bestID     = 0;
+        float32                bestGap    = MathUtil::kMaxFloat;
         for ( const LockOnCandidate& candidate : listCandidate )
         {
             const bool bSkipCandidate = candidate._id == _target || candidate._id == 0 || candidate._bVisible == SW_FALSE ||
-                                        LockOnSelectorInternal::computeDistance( eye, candidate._position ) > _settings._maxDistance ||
+                                        float3::getDistance( eye, candidate._position ) > _settings._maxDistance ||
                                         LockOnSelectorInternal::computeAngle( eye, forward, candidate._position ) > _settings._maxAngle;
             if ( bSkipCandidate )
                 continue;
@@ -100,13 +94,8 @@ namespace sw
     {
         if ( _target == 0 )
             return false;
-        const LockOnCandidate* pTarget = nullptr;
-        for ( const LockOnCandidate& candidate : listCandidate )
-        {
-            if ( candidate._id == _target )
-                pTarget = &candidate;
-        }
-        if ( pTarget == nullptr || LockOnSelectorInternal::computeDistance( eye, pTarget->_position ) > _settings._breakDistance )
+        const LockOnCandidate* pTarget = VectorUtil::findBy<&LockOnCandidate::_id>( listCandidate, _target );
+        if ( pTarget == nullptr || float3::getDistance( eye, pTarget->_position ) > _settings._breakDistance )
         {
             release();
             return false;

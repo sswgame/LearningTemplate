@@ -71,6 +71,17 @@ namespace sw::editor
                 return value;
             }
 
+            /** @brief @p skeleton 에서 부모가 @p parentIndex 인 본 번호를 스켈레톤 순서로 모읍니다. -1 이면 루트들입니다(본 트리). */
+            static void collectChildBones( const Skeleton& skeleton, int32 parentIndex, vector<uint32>& outListChild )
+            {
+                outListChild.clear();
+                for ( uint32 index = 0; index < skeleton.getBoneCount(); ++index )
+                {
+                    if ( skeleton.getBone( index )._parentIndex == parentIndex )
+                        outListChild.push_back( index );
+                }
+            }
+
             /** @brief 입력칸의 글을 이름으로 바꿉니다. 비어 있으면 빈 이름입니다. */
             static hashed_string makeName( const utf8* pText )
             {
@@ -147,7 +158,7 @@ namespace sw::editor
         drawFileRow();
         drawHistoryRow();
         if ( _document.getStatus().empty() == false )
-            ImGui::TextColored( ImVec4( 1.0f, 0.55f, 0.35f, 1.0f ), "%s", _document.getStatus().c_str() );
+            EditorThemeUtil::textWarning( _document.getStatus().c_str() );
         if ( _document.hasExternalChange() )
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "A socket file was changed on disk while this window has unsaved edits." );
@@ -157,7 +168,7 @@ namespace sw::editor
         ImGui::Separator();
 
         Published& published              = _published;
-        published._boneCount              = _document.getPoseModel().getSkeleton().getBoneCount();
+        published._boneCount              = _document.getSkeleton().getBoneCount();
         published._socketCount            = static_cast<uint32>( _document.getSocketModel().getSockets().getSockets().size() );
         published._statusSet              = _document.getStatus().empty() ? 0u : 1u;
         published._presetCount            = static_cast<uint32>( _document.getPresetStore().getPresets().size() );
@@ -250,13 +261,11 @@ namespace sw::editor
         float4x4 viewProjection{};
         float3   eye{};
         viewport.computeViewProjection( size._x / size._y, viewProjection, eye );
-        const float3 origin = _placedGizmoWorld.getTranslation();
-        const float4 clip   = float4::transform( float4{ origin._x, origin._y, origin._z, 1.0f }, viewProjection );
-        if ( clip._w <= MathUtil::kEpsilon )
+        ImVec2 screen{};
+        if ( EditorViewportProjectionUtil::projectPoint( viewProjection, _placedGizmoWorld.getTranslation(), position, size, screen ) == false )
             return;
-        const float2  screen{ position._x + ( clip._x / clip._w * 0.5f + 0.5f ) * size._x, position._y + ( 0.5f - clip._y / clip._w * 0.5f ) * size._y };
         const float32 half = ImGui::GetFontSize() * 0.25f;
-        EditorAutomationMarks::recordRect( "charactereditor.gizmoCenter", float2{ screen._x - half, screen._y - half }, float2{ screen._x + half, screen._y + half } );
+        EditorAutomationMarks::recordRect( "charactereditor.gizmoCenter", float2{ screen.x - half, screen.y - half }, float2{ screen.x + half, screen.y + half } );
     }
 
     void CharacterEditorPanel::drawAnimationControls()
@@ -458,107 +467,45 @@ namespace sw::editor
     {
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
         CharacterEditorPaths& paths = _document.editPaths();
-        BonePoseEditModel&    pose  = _document.getPoseModel();
         (void)EditorWidgets::drawAssetPathField( "##SkeletonPath", paths._skeletonPath, "skeleton", nullptr, nullptr );
         if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadSkeleton" ) } ) )
             _document.loadSkeleton();
         EditorAutomationMarks::record( "charactereditor.loadSkeleton" );
 
-        EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
-        (void)EditorWidgets::drawAssetPathField( "##RefPosePath", paths._refPosePath, "reference pose", nullptr, nullptr );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadPose" ) } ) )
-            _document.loadReferencePose();
-        {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pose.isUnsaved() == false );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SavePose" ) } ) )
-                (void)saveDocumentAndClearDirty(); // 저장 경로는 하나다 — 실패 이유는 상태 줄에 남는다
-        }
-        ImGui::SameLine();
-        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "BonesOverridden", TextArgumentList().addInteger( "boneCount", static_cast<int64>( pose.getSkeleton().getBoneCount() ) ).addInteger( "overridesCount", static_cast<int64>( pose.getOverride().getOverrides().size() ) ).addText( "dirty", pose.isUnsaved() ? "yes" : "no" ) ).c_str() );
-
         ImGui::Separator();
-        if ( pose.getSkeleton().getBoneCount() == 0 )
+        if ( _document.getSkeleton().getBoneCount() == 0 )
         {
-            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "LoadASkeletonToSeeItsBonesThe" ) );
+            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "LoadASkeletonToSeeItsBones" ) );
             return;
         }
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##BoneTree", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( CharacterEditorPanelInternal::kBoneTreeLines ) }, ImGuiChildFlags_Borders ) )
         {
             vector<uint32> listRoot;
-            pose.collectChildren( constant::invalid_index::kInt32, listRoot );
+            CharacterEditorPanelInternal::collectChildBones( _document.getSkeleton(), constant::invalid_index::kInt32, listRoot );
             for ( const uint32 rootIndex : listRoot )
             {
                 drawBoneNode( rootIndex );
             }
         }
-        drawBoneDetail();
-        ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "ViewportGizmoEditingNeedsThePreviewSceneEditorMultiWorld" ) );
     }
 
     void CharacterEditorPanel::drawBoneNode( uint32 boneIndex )
     {
-        const BonePoseEditModel& pose = _document.getPoseModel();
-        const hashed_string      bone = pose.getSkeleton().getBone( boneIndex )._name;
-        vector<uint32>           listChild;
-        pose.collectChildren( static_cast<int32>( boneIndex ), listChild );
+        const Skeleton&     skeleton = _document.getSkeleton();
+        const hashed_string bone     = skeleton.getBone( boneIndex )._name;
+        vector<uint32>      listChild;
+        CharacterEditorPanelInternal::collectChildBones( skeleton, static_cast<int32>( boneIndex ), listChild );
 
-        const bool                              bOverridden = pose.hasOverride( bone );
-        fixed_string<constant::buffer::kMax128> label;
-        label.assignFormatTruncated( "%#%#", bone.c_str(), bOverridden ? " *" : "" );
-        EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, label.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth, bone.c_str() };
-        desc._bLeaf     = listChild.empty();
-        desc._bSelected = bone == _document.getSelectedBone();
-        const EditorIDScope idScope( static_cast<int32>( boneIndex ) );
+        EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, bone.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth, bone.c_str() };
+        desc._bLeaf = listChild.empty();
+        const EditorIDScope       idScope( static_cast<int32>( boneIndex ) );
+        const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
+        if ( node.isOpen() )
         {
-            const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
-            if ( EditorInputGUI::wasItemClicked() )
-                _document.selectBone( bone );
-            if ( boneIndex == 0 )
-                EditorAutomationMarks::record( "charactereditor.bone.root" );
-            if ( node.isOpen() )
+            for ( const uint32 childIndex : listChild )
             {
-                for ( const uint32 childIndex : listChild )
-                {
-                    drawBoneNode( childIndex );
-                }
+                drawBoneNode( childIndex );
             }
-        }
-    }
-
-    void CharacterEditorPanel::drawBoneDetail()
-    {
-        BonePoseEditModel&  pose = _document.getPoseModel();
-        const hashed_string bone = _document.getSelectedBone();
-        BoneTransform       current;
-        if ( bone.empty() || pose.tryGetEffectiveTransform( bone, current ) == false )
-        {
-            ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "SelectABoneToEditItsReferencePose" ) );
-            return;
-        }
-        ImGui::TextUnformatted( bone.c_str() );
-
-        float3 translation = current._translation;
-        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "BoneTranslation" ) );
-        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Bonetranslation" ), &translation._x, CharacterEditorPanelInternal::kDragSpeed ) )
-            _document.reportEdit( pose.setTranslation( bone, translation ) );
-        EditorAutomationMarks::record( "charactereditor.bone.translation" );
-
-        float3 degrees = current._rotation.getEulerAngles() * MathUtil::kRadianToDegree;
-        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "BoneRotation" ) );
-        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Bonerotation" ), &degrees._x, CharacterEditorPanelInternal::kRotationDragSpeed ) )
-            _document.reportEdit( pose.setRotationDegrees( bone, degrees ) );
-
-        float3 scale = current._scale;
-        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "BoneScale" ) );
-        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Bonescale" ), &scale._x, CharacterEditorPanelInternal::kDragSpeed ) )
-            _document.reportEdit( pose.setScale( bone, scale ) );
-
-        {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pose.hasOverride( bone ) == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ResetBone" ) } ) )
-                _document.reportEdit( pose.clearBone( bone ) );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "MirrorBone" ) } ) )
-                _document.mirrorSelectedBone();
         }
     }
 
@@ -608,7 +555,7 @@ namespace sw::editor
             bool                bHidden = row._bHidden == SW_TRUE;
             const EditorIDScope idScope( row._slot.c_str() );
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##hidden", &bHidden } ) )
-                (void)BodyCustomizationViewModel::setSlotHidden( appearance, row._slot, bHidden );
+                (void)appearance.setSlotHidden( row._slot, bHidden );
             if ( row._item.empty() == false )
                 EditorAutomationMarks::record( "charactereditor.body.slot.equipped" ); // 입은 칸의 숨김 — 자동화가 누를 자리(같은 프레임의 첫 것이 남는다)
             ImGui::SameLine();
@@ -1004,7 +951,7 @@ namespace sw::editor
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##visible", &bVisible } ) )
             {
                 value._bHidden = bVisible ? SW_FALSE : SW_TRUE;
-                (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
+                (void)appearance.setSkinLayer( index, value );
             }
             ImGui::SameLine();
             ImGui::TextUnformatted( value._layer.c_str() );
@@ -1012,19 +959,19 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", row._category.c_str() );
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "MoveUp" ) } ) )
-                (void)BodyCustomizationViewModel::moveSkinLayer( appearance, index, CharacterEditorPanelInternal::kLayerUp );
+                (void)appearance.moveSkinLayer( index, CharacterEditorPanelInternal::kLayerUp );
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "MoveDown" ) } ) )
-                (void)BodyCustomizationViewModel::moveSkinLayer( appearance, index, CharacterEditorPanelInternal::kLayerDown );
+                (void)appearance.moveSkinLayer( index, CharacterEditorPanelInternal::kLayerDown );
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "RemoveSkinLayer" ) } ) )
-                (void)BodyCustomizationViewModel::removeSkinLayer( appearance, index );
+                (void)appearance.removeSkinLayer( index );
 
             // 색 — 견본 묶음이 있으면 견본 단추만(염색과 같은 팔레트), 없으면 자유 색.
             if ( row._listSwatch.empty() )
             {
                 if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##color" ), &value._color._r, ImGuiColorEditFlags_NoInputs ) )
-                    (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
+                    (void)appearance.setSkinLayer( index, value );
             }
             for ( size_t swatch = 0; swatch < row._listSwatch.size(); ++swatch )
             {
@@ -1034,7 +981,7 @@ namespace sw::editor
                     if ( ImGui::ColorButton( "##swatch", ImVec4( color._x, color._y, color._z, color._w ) ) )
                     {
                         value._color = SRGBColor{ color._x, color._y, color._z, color._w };
-                        (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
+                        (void)appearance.setSkinLayer( index, value );
                     }
                 }
                 ImGui::SameLine();
@@ -1042,7 +989,7 @@ namespace sw::editor
             ImGui::NewLine();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "LayerOpacity" ), SW_LOCKEY( "EdPlugin", "LayerOpacityTooltip" ) );
             if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##opacity" ), &value._opacity, 0.0f, 1.0f ) )
-                (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
+                (void)appearance.setSkinLayer( index, value );
             if ( row._bPlaceable == SW_TRUE )
             {
                 // 표면 집기 배치 — 켜고 미리보기 탭에서 몸을 누르고 끈다(맞은 UV 가 층 가운데가 된다).
@@ -1073,7 +1020,7 @@ namespace sw::editor
                     bChanged       = true;
                 }
                 if ( bChanged )
-                    (void)BodyCustomizationViewModel::setSkinLayer( appearance, index, value );
+                    (void)appearance.setSkinLayer( index, value );
             }
         }
     }
@@ -1405,7 +1352,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "NoPenetration" ) );
         for ( const FitPenetrationSummary& penetration : fit._listPenetration )
         {
-            ImGui::TextColored( ImVec4( 1.0f, 0.55f, 0.35f, 1.0f ), "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "PenetrationPointsDepth", TextArgumentList().addText( "partA", penetration._partA.c_str() ).addText( "partB", penetration._partB.c_str() ).addInteger( "vertexCount", static_cast<int64>( penetration._vertexCount ) ).addDecimal( "maxDepth", static_cast<float64>( penetration._maxDepth ), 3 ) ).c_str() );
+            EditorThemeUtil::textWarning( SW_LOCKEYFORMAT( "EdPluginFormat", "PenetrationPointsDepth", TextArgumentList().addText( "partA", penetration._partA.c_str() ).addText( "partB", penetration._partB.c_str() ).addInteger( "vertexCount", static_cast<int64>( penetration._vertexCount ) ).addDecimal( "maxDepth", static_cast<float64>( penetration._maxDepth ), 3 ) ).c_str() );
         }
         for ( const string& message : fit._listMessage )
         {

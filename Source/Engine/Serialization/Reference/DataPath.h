@@ -57,6 +57,25 @@ namespace sw
         /** @brief 리플렉션 텍스트 처리기("DataPath")를 직렬화 문맥에 등록합니다. 기본 문맥이 만들어질 때 한 번 부른다. */
         static void registerSerializeHandler( SerializeContext& context );
 
+        /**
+         * @brief 상태 코덱입니다(`StateIO::findStateValue` — 상태 칸 · 상태 구조체 안의 경로). 텍스트 처리기와 같은 저장 글(정체성)을 싣고 같은 풀기로 읽는다.
+         * @details 형식 인자로 받아 이 헤더가 `StateIO.h` 를 끌지 않게 한다(`RTSUnitID` 와 같다). 풀 수 없는 글이면 읽기를 거절한다.
+         */
+        template <typename TStateIO>
+        void serializeState( TStateIO& io )
+        {
+            string text = makeReferenceText();
+            io.value( text );
+            if ( io.isReading() )
+                (void)io.check( assignReferenceText( text ) );
+        }
+
+    private:
+        /** @brief 저장 글입니다 — 색인에 있으면 GUID 참조, 아니면 경로 글(`AssetIndex::makeIndexedReferenceText`). */
+        [[nodiscard]] string makeReferenceText() const;
+        /** @brief 저장 글을 풀어 넣습니다(`AssetIndex::readReferenceText`, 빈 글은 칸을 비운다). 풀 수 없으면 오류를 남기고 false 이며 값은 그대로다. */
+        [[nodiscard]] bool assignReferenceText( string_view text );
+
     private:
         string _path;
     };

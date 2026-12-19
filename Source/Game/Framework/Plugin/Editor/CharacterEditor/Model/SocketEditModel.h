@@ -123,6 +123,9 @@ namespace sw::editor
         void commitSockets( string_view label, const vector<SocketDef>& listSocket );
         /** @brief 값을 고친 사본 @p socket 에 @p fieldBit 를 켜고 표에 넣는 편집입니다(적은 칸만 저장한다). */
         void commitField( string_view label, SocketDef socket, uint16 fieldBit );
+        /** @brief 소켓 @p name 의 사본을 @p mutate 로 고치고 `commitField` 합니다. 없는 소켓이면 오류입니다(정의는 .cpp, 그 TU 에서만 부른다). */
+        template <typename TMutate>
+        expected<void> editField( const hashed_string& name, string_view label, uint16 fieldBit, TMutate&& mutate );
         /** @brief 이름의 소켓 사본입니다. 없으면 오류입니다. */
         [[nodiscard]] expected<SocketDef> copySocket( const hashed_string& name ) const;
         /** @brief 소켓 목록을 통째로 바꿉니다(가상 본은 유지). */

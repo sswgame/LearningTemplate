@@ -128,8 +128,7 @@ namespace sw
 
     optional<float32> AbilitySystemComponent::getAttributeValue( const hashed_string& name ) const
     {
-        const AttributeSet*  pAttributeSet = findAttributeSetFor( name );
-        const AttributeData* pData         = pAttributeSet != nullptr ? pAttributeSet->findAttribute( name ) : nullptr;
+        const AttributeData* pData = findAttributeData( name );
         if ( pData == nullptr )
             return nullopt;
         return pData->_currentValue;
@@ -137,8 +136,7 @@ namespace sw
 
     optional<float32> AbilitySystemComponent::getAttributeBaseValue( const hashed_string& name ) const
     {
-        const AttributeSet*  pAttributeSet = findAttributeSetFor( name );
-        const AttributeData* pData         = pAttributeSet != nullptr ? pAttributeSet->findAttribute( name ) : nullptr;
+        const AttributeData* pData = findAttributeData( name );
         if ( pData == nullptr )
             return nullopt;
         return pData->_baseValue;
@@ -249,6 +247,12 @@ namespace sw
         }
 
         return aggregation.evaluate( baseValue );
+    }
+
+    const AttributeData* AbilitySystemComponent::findAttributeData( const hashed_string& name ) const
+    {
+        const AttributeSet* pAttributeSet = findAttributeSetFor( name );
+        return pAttributeSet != nullptr ? pAttributeSet->findAttribute( name ) : nullptr;
     }
 
     AttributeData* AbilitySystemComponent::findAttributeDataMutable( const hashed_string& name, AttributeSet** ppOutSet )

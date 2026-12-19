@@ -83,8 +83,6 @@ namespace sw
         uint32            _lastExpansionCount;
     };
 
-    class NavGrid;
-
     /** @brief 격자 경로 요청 하나 — 질의(시작 · 목표 월드 자리)와 결과(`NavAgent::planPath` 의 월드 경로)입니다. */
     struct GridPathJob
     {

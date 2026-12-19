@@ -261,7 +261,7 @@ namespace sw
             return true;
         endPhysicsIfRunning();
         _returnFrom = pScene->getWorldMatrix();
-        if ( _returnBlend._duration <= Duration::zero() || _returnBlend._curve == BlendCurve::Cut )
+        if ( _returnBlend.isCut() )
             return attachToHolder();
         _returnElapsed = 0.0f;
         enterState( SocketBindingState::Returning );
@@ -309,8 +309,9 @@ namespace sw
 
     float32 SocketBindingComponent::getReturnProgress() const
     {
-        if ( _state != SocketBindingState::Returning || _returnBlend._duration <= Duration::zero() )
+        if ( _state != SocketBindingState::Returning )
             return 0.0f;
-        return MathUtil::saturate( _returnElapsed / _returnBlend._duration.toSecondsFloat32() );
+        // 되돌아가는 중에 길이를 0 으로 바꾸면 1 이다(0 이면 끝나지 않고 그 자리에 멈춘다).
+        return _returnBlend.computeNormalizedTime( _returnElapsed );
     }
 } // namespace sw

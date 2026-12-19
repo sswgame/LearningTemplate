@@ -2,9 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AttributeSet.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
-
-#include <algorithm>
 
 namespace sw
 {
@@ -34,9 +33,7 @@ namespace sw
         AttributeData& attribute = _mapAttribute[name];
         attribute._baseValue     = baseValue;
         attribute._currentValue  = baseValue;
-        const auto undefinedIter = std::find( _listUndefinedName.begin(), _listUndefinedName.end(), name );
-        if ( undefinedIter != _listUndefinedName.end() )
-            _listUndefinedName.erase( undefinedIter );
+        VectorUtil::removeSingle( _listUndefinedName, name );
     }
 
     void AttributeSet::requireAttribute( const hashed_string& name )

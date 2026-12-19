@@ -178,9 +178,7 @@ namespace sw
 
     void MeleeHitboxComponent::collectBlade( vector<float3>& outListPoint ) const
     {
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? this : nullptr;
-        const float4x4        world  = pScene != nullptr ? pScene->getWorldMatrix() : float4x4::Identity;
+        const float4x4 world = getOwner() != nullptr ? getWorldMatrix() : float4x4::Identity;
         MeleeHit::makeBlade( float3::transform( _bladeStart, world ), float3::transform( _bladeEnd, world ), kMeleeHitboxBladeSampleCount, outListPoint );
     }
 

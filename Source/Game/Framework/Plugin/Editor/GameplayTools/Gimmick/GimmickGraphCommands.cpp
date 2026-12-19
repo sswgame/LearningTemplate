@@ -8,22 +8,12 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.h"
 
 namespace sw::editor
 {
-    namespace
-    {
-        void openGimmickGraphPanel()
-        {
-            if ( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<GimmickGraphPanel>( true ) )
-                SW_LOG_INFO_ID( "GimmickGraphCommands.GimmickGraphPanelOpened", "Gimmick Graph panel opened" );
-        }
-    } // namespace
-
-    SW_EDITOR_COMMAND( GimmickGraphOpen, "gimmick.openGraphPanel", &openGimmickGraphPanel, nullptr, NoScene, nullptr );
+    SW_EDITOR_PANEL_OPEN_COMMAND( GimmickGraphOpen, "gimmick.openGraphPanel", GimmickGraphPanel );
 
     SW_EDITOR_COMMAND_INFO( GameplayTools, "gameplaytools.commands", "editor/commands/gameplaytools.commands.xml" ); // 이 모듈 명령의 표시 · 배치
 } // namespace sw::editor

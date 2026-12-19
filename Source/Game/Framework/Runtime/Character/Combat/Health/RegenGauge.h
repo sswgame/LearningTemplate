@@ -138,6 +138,8 @@ namespace sw
         /** @brief 범위를 본 뒤의 설정으로 상태를 비웁니다(`initialize` 와 기본 생성자가 부른다). */
         void applySettings( const RegenGaugeRules& settings );
         void markUsed();
+        /** @brief 보통형이 0 에 닿았으면(탈진 문턱이 있을 때) 탈진, 과열형이 최대에 닿았으면 과열로 잠급니다. */
+        void lockIfDepleted();
         void releaseLockIfRecovered();
 
     private:

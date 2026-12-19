@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -399,12 +400,7 @@ namespace sw
     {
         if ( pool._maxIdleCount == 0 )
             return spawnPrefab( manager, prefabPath, key, pName );
-        PrefabPool* pPool = nullptr;
-        for ( PrefabPool& existing : _listPool )
-        {
-            if ( string_view( existing.getPrefabPath() ) == prefabPath )
-                pPool = &existing;
-        }
+        PrefabPool* pPool = findPool( prefabPath );
         if ( pPool == nullptr )
             pPool = &_listPool.emplace_back( string( prefabPath ), pool._maxIdleCount, SpawnLifetime::Derived );
         GameObject* const pObject = pPool->acquire( manager, pName );
@@ -415,15 +411,20 @@ namespace sw
 
     void GameModeComponent::releaseSpawned( GameObjectManager& manager, string_view prefabPath, GameObjectHandle& inoutHandle )
     {
-        for ( PrefabPool& pool : _listPool )
+        PrefabPool* const pPool = findPool( prefabPath );
+        if ( pPool == nullptr )
         {
-            if ( string_view( pool.getPrefabPath() ) != prefabPath )
-                continue;
-            pool.release( manager, inoutHandle );
-            inoutHandle = GameObjectHandle{};
+            destroySpawned( manager, inoutHandle ); // 풀 정책 0 — 매번 스폰한 것이다
             return;
         }
-        destroySpawned( manager, inoutHandle ); // 풀 정책 0 — 매번 스폰한 것이다
+        pPool->release( manager, inoutHandle );
+        inoutHandle = GameObjectHandle{};
+    }
+
+    PrefabPool* GameModeComponent::findPool( string_view prefabPath )
+    {
+        return VectorUtil::findIf( _listPool, [prefabPath]( const PrefabPool& pool )
+        { return string_view( pool.getPrefabPath() ) == prefabPath; } );
     }
 
     void GameModeComponent::trackSpawned( GameObject& object, DerivedKey key )
@@ -477,14 +478,9 @@ namespace sw
         if ( _listSpawned.size() < _compactThreshold )
             return;
         // 지운 것(파괴 대기 포함)은 풀리지 않는다 — 스스로 사라지는 투사체 · 갈아 세운 건물의 핸들이 쌓이지 않게 덜어 낸다.
-        size_t keptCount = 0;
-        for ( const GameObjectHandle& handle : _listSpawned )
-        {
-            if ( manager.resolveGameObject( handle ) != nullptr )
-                _listSpawned.data()[keptCount++] = handle;
-        }
-        _listSpawned.resize( keptCount );
-        _compactThreshold = MathUtil::max( GameModeComponentInternal::kMinCompactThreshold, static_cast<uint32>( keptCount * 2 ) );
+        VectorUtil::removeIf( _listSpawned, [&manager]( const GameObjectHandle& handle )
+        { return manager.resolveGameObject( handle ) == nullptr; } );
+        _compactThreshold = MathUtil::max( GameModeComponentInternal::kMinCompactThreshold, static_cast<uint32>( _listSpawned.size() * 2 ) );
     }
 
     bool GameModeComponent::answerCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

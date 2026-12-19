@@ -32,12 +32,13 @@ namespace sw::editor
          * @brief 차수 @p degree 의 베른슈타인 기저 값 @p degree + 1 개를 @p pOutWeight 에 채웁니다(매개변수 @p t, 드 카스텔조 방식).
          * @details 버퍼는 `kMaxResolution` 칸이면 모든 해상도에 넉넉하다. XY 만 보는 2 차원 판(`FFD2DModifier`)도 같은 기저를 쓴다.
          */
-        static void computeBernstein( int32 degree, float32 t, float32* pOutWeight );
-        /** @brief 격자 모디파이어(레지스트리 id `lattice` · `ffd2` · `ffd3` · `ffd4`)면 그 포인터, 아니면 nullptr 입니다. RTTI 없이 id 로 가린다. */
-        static LatticeModifier* findFrom( MeshModifier& modifier );
+        static void      computeBernstein( int32 degree, float32 t, float32* pOutWeight );
+        LatticeModifier* asLattice() override { return this; }
+        /** @brief 쓰는 상자(`getEffectiveBox`)에 놓은 제어점입니다. */
+        void collectControlGrid( const AABB& inputBox, MeshModifierControlGrid& outGrid ) const override;
+        void dragControlPoint( int32 index, const float3& delta, bool bMirror, uint32 mirrorAxis ) override;
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override;
-        bool   supportsGPU() const override { return true; }
         /** @brief 3D 격자 표본 버퍼를 싣는다: float4(격자 수 x · y · z, 1) · 쓰는 상자 최소 · 최대(저장된 상자, 무효면 입력 정점 상자), 뒤에 제어점(정규 좌표, x 가 가장 빨리 도는 순서)마다 float4 하나. */
         bool               packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const override;
         expected<void>     writeExtraJSON( const JSONValue& object ) const override;

@@ -40,13 +40,11 @@ namespace sw::editor
             float32 length = 0.0f;
             if ( tryGetPathLength( context, length ) == false )
                 return point._position;
-            const uint32  axis     = context._axisIndex;
-            const float32 fraction = MeshModifier::getAxisFraction( point._position, context );
-            const float32 along    = shadermath::MeshModifierMath::computeRopeDistance( getFloat( _startParam ), getFloat( _endParam ), fraction, length );
-            const float32 scale    = getFloat( _radiusParam ) * evaluateCurve( _radiusCurveParam, MathUtil::saturate( fraction ) );
-            const float32 coordU   = MeshModifier::getComponent( point._position, ( axis + 1 ) % 3 ) * scale;
-            const float32 coordV   = MeshModifier::getComponent( point._position, ( axis + 2 ) % 3 ) * scale;
-            return placeOnPath( point, context, length, along, false, coordU, coordV );
+            const float32                       fraction = MeshModifier::getAxisFraction( point._position, context );
+            const float32                       along    = shadermath::MeshModifierMath::computeRopeDistance( getFloat( _startParam ), getFloat( _endParam ), fraction, length );
+            const float32                       scale    = getFloat( _radiusParam ) * evaluateCurve( _radiusCurveParam, MathUtil::saturate( fraction ) );
+            const shadermath::ModifierAxisPoint section  = MeshModifier::toAxisPoint( point._position, context._axisIndex );
+            return placeOnPath( point, context, length, along, false, section._u * scale, section._v * scale );
         }
 
     private:

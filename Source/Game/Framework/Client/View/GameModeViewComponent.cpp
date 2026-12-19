@@ -56,7 +56,7 @@ namespace sw
         if ( _gameMode.isValid() == false )
         {
             SW_LOG_ERROR_ID( "GameMode.ViewWithoutGameMode", "%# on '%#': its game mode is not in front of it on the same object - it does nothing", getTypeName().c_str(),
-                             getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+                             getOwnerName().c_str() );
         }
     }
 
@@ -132,24 +132,18 @@ namespace sw
 namespace sw
 {
     GameModeInput::GameModeInput( const GameInputView& live, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser )
-        : _pLive{ &live }
-        , _pRecorded{ nullptr }
-        , _outIntent{ outIntent }
-        , _pDevices{ pDevices }
-        , _manager{ manager }
-        , _localUser{ localUser }
-        , _listSlot{}
-        , _buttonCount{ 0 }
-        , _eventCount{ 0 }
-        , _valueCount{ 0 }
-        , _bMoveUsed{ SW_FALSE }
-        , _bCursorRead{ SW_FALSE }
+        : GameModeInput( &live, nullptr, outIntent, pDevices, manager, localUser )
     {
     }
 
     GameModeInput::GameModeInput( const ControlIntent& recorded, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser )
-        : _pLive{ nullptr }
-        , _pRecorded{ &recorded }
+        : GameModeInput( nullptr, &recorded, outIntent, pDevices, manager, localUser )
+    {
+    }
+
+    GameModeInput::GameModeInput( const GameInputView* pLive, const ControlIntent* pRecorded, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser )
+        : _pLive{ pLive }
+        , _pRecorded{ pRecorded }
         , _outIntent{ outIntent }
         , _pDevices{ pDevices }
         , _manager{ manager }
@@ -220,8 +214,8 @@ namespace sw
                 slot._index        = _eventCount++;
                 const bool bLive   = _pLive != nullptr && ( query == Query::Triggered ? _pLive->wasActionTriggered( action ) : _pLive->wasActionPressed( action ) );
                 const bool bAnswer = _pLive != nullptr ? bLive : recorded.wasTriggered( slot._index );
-                // shortcut: 한 틱의 발동은 의도 하나의 상한(`kMaxTriggers`)까지다. 넘는 누름은 누르지 않은 것으로 답한다(기록 · 재생이 같은 답). 뷰가 한 틱에 더 많은 동시 누름을 받아야 하면 상한을 올린다.
-                if ( bAnswer && _outIntent._listTrigger.size() < static_cast<size_t>( ControlIntent::kMaxTriggers ) )
+                // shortcut: 한 틱의 발동은 의도 하나의 상한(`kMaxTriggers`, `addTrigger` 가 지킨다)까지다. 넘는 누름은 누르지 않은 것으로 답한다(기록 · 재생이 같은 답). 뷰가 한 틱에 더 많은 동시 누름을 받아야 하면 상한을 올린다.
+                if ( bAnswer )
                     _outIntent.addTrigger( slot._index, 0.0f, 0.0f, ControlViewTick::makePresent() );
                 break;
             }

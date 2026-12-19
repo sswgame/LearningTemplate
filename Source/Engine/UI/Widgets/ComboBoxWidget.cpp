@@ -108,9 +108,9 @@ namespace sw
 
     UIScreenHandle ComboBoxWidget::getPopupScreen() const
     {
-        const UISubsystem* const pUI    = findUISubsystem();
-        const UIScreen* const    pPopup = pUI != nullptr ? pUI->findScreen( _popupScreen ) : nullptr;
-        return pPopup != nullptr && pPopup->isClosing() == false ? _popupScreen : kInvalidUIScreenHandle;
+        const UISubsystem* const pUI   = findUISubsystem();
+        const bool               bOpen = pUI != nullptr && pUI->findOpenScreen( _popupScreen ) != nullptr;
+        return bOpen ? _popupScreen : kInvalidUIScreenHandle;
     }
 
     void ComboBoxWidget::choosePopupOption( uint32 index )

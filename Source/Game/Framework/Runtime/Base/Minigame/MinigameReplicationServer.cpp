@@ -66,42 +66,40 @@ namespace sw
 
     void MinigameReplicationServer::removeEntry( string_view name )
     {
-        for ( size_t index = 0; index < _listEntry.size(); ++index )
-        {
-            if ( _listEntry[index]._name != name )
-                continue;
-            _listEntry.erase( _listEntry.begin() + static_cast<ptrdiff_t>( index ) );
-            _listPending.erase( _listPending.begin() + static_cast<ptrdiff_t>( index ) );
-            _bChanged = SW_TRUE;
+        const optional<size_t> index = findEntryIndex( name );
+        if ( index.has_value() == false )
             return;
-        }
+        VectorUtil::removeAt( _listEntry, *index );
+        VectorUtil::removeAt( _listPending, *index );
+        _bChanged = SW_TRUE;
     }
 
     bool MinigameReplicationServer::isReady( string_view name, MonotonicNanoseconds now ) const
     {
-        for ( size_t index = 0; index < _listEntry.size(); ++index )
-        {
-            if ( _listEntry[index]._name == name )
-                return _listPending[index]._listConnection.empty() || now >= _listPending[index]._deadline;
-        }
-        return false;
+        const optional<size_t> index = findEntryIndex( name );
+        return index.has_value() && ( _listPending[*index]._listConnection.empty() || now >= _listPending[*index]._deadline );
     }
 
     void MinigameReplicationServer::releaseEntry( string_view name )
     {
-        for ( size_t index = 0; index < _listEntry.size(); ++index )
+        const optional<size_t> index = findEntryIndex( name );
+        if ( index.has_value() == false || _listEntry[*index]._bReleased == SW_TRUE )
+            return;
+        vector<int32>& listConnection = _listPending[*index]._listConnection;
+        if ( listConnection.empty() == false )
         {
-            if ( _listEntry[index]._name != name || _listEntry[index]._bReleased == SW_TRUE )
-                continue;
-            if ( _listPending[index]._listConnection.empty() == false )
-            {
-                SW_LOG_WARNING_ID( "MinigameReplication.NotEveryoneReady", "Minigame '%#' starts while %# connections have not read its map - they add it when they have", name,
-                                   static_cast<uint32>( _listPending[index]._listConnection.size() ) );
-            }
-            _listPending[index]._listConnection.clear();
-            _listEntry[index]._bReleased = SW_TRUE;
-            _bChanged                    = SW_TRUE;
+            SW_LOG_WARNING_ID( "MinigameReplication.NotEveryoneReady", "Minigame '%#' starts while %# connections have not read its map - they add it when they have", name,
+                               static_cast<uint32>( listConnection.size() ) );
         }
+        listConnection.clear();
+        _listEntry[*index]._bReleased = SW_TRUE;
+        _bChanged                     = SW_TRUE;
+    }
+
+    optional<size_t> MinigameReplicationServer::findEntryIndex( string_view name ) const
+    {
+        return VectorUtil::findIndexIf( _listEntry, [name]( const MinigameNetEntry& entry )
+        { return string_view( entry._name ) == name; } );
     }
 
     void MinigameReplicationServer::update()
@@ -146,15 +144,12 @@ namespace sw
         if ( body.readEnd() == false )
             return NetHandleResult::Malformed;
         // 기다리던 연결의 답만 센다 — 모르는 번호(이미 나온 하위 레벨) · 두 번째 답은 할 일이 없다.
-        for ( size_t index = 0; index < _listEntry.size(); ++index )
-        {
-            if ( _listEntry[index]._entryID != entryID )
-                continue;
-            const bool bWaited = VectorUtil::removeSingle( _listPending[index]._listConnection, context._connectionID );
-            if ( bWaited && bLoaded == false )
-                SW_LOG_WARNING_ID( "MinigameReplication.ClientNotLoaded", "Connection %# could not add minigame '%#' - it plays on without it", context._connectionID, _listEntry[index]._name );
-            break;
-        }
+        const optional<size_t> index = VectorUtil::findIndexBy<&MinigameNetEntry::_entryID>( _listEntry, entryID );
+        if ( index.has_value() == false )
+            return NetHandleResult::Handled;
+        const bool bWaited = VectorUtil::removeSingle( _listPending[*index]._listConnection, context._connectionID ) > 0;
+        if ( bWaited && bLoaded == false )
+            SW_LOG_WARNING_ID( "MinigameReplication.ClientNotLoaded", "Connection %# could not add minigame '%#' - it plays on without it", context._connectionID, _listEntry[*index]._name );
         return NetHandleResult::Handled;
     }
 

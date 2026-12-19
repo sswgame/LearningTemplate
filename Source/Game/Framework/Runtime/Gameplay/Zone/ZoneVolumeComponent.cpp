@@ -99,12 +99,10 @@ namespace sw
     float32 ZoneVolumeComponent::getHorizontalReach() const
     {
         // 월드 경계 상자의 수평 반 크기 중 큰 쪽이다 — 회전 · 배율이 든다. 오너 트랜스폼이 없으면 로컬 반 크기다.
-        const float3                half   = computeLocalHalfExtents();
-        const GameObject* const     pOwner = getOwner();
-        const SceneComponent* const pScene = pOwner != nullptr ? this : nullptr;
-        if ( pScene == nullptr )
+        const float3 half = computeLocalHalfExtents();
+        if ( getOwner() == nullptr )
             return MathUtil::max( half._x, half._z );
-        const AABB worldBox = AABB{ -half, half }.transformedBy( pScene->getWorldMatrix() );
+        const AABB worldBox = AABB{ -half, half }.transformedBy( getWorldMatrix() );
         return MathUtil::max( worldBox._max._x - worldBox._min._x, worldBox._max._z - worldBox._min._z ) * 0.5f;
     }
 
@@ -200,11 +198,9 @@ namespace sw
 
     bool ZoneVolumeComponent::sampleAt( const float3& position, float32 bodyHeight, ZoneSample& outSample ) const
     {
-        const GameObject* const     pOwner = getOwner();
-        const SceneComponent* const pScene = pOwner != nullptr ? this : nullptr;
-        if ( pScene == nullptr )
+        if ( getOwner() == nullptr )
             return false;
-        const float4x4 world = pScene->getWorldMatrix();
+        const float4x4 world = getWorldMatrix();
         return sampleInWorld( world, world.inverse(), position, bodyHeight, outSample );
     }
 

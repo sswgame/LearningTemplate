@@ -6,8 +6,8 @@
  *          CPU 스택이 기준이다 — GPU 가 다시 계산하지 못하는 값(모디파이어마다의 입력 상자 · 공간 행렬 · 기준 오브젝트)은 CPU 가 구해 싣는다.
  *          입력 상자는 같은 평가로 CPU 스택을 한 번 건 결과(`MeshModifierEvaluation::_pListInputBounds`)를 받는다.
  *
- *          GPU 로 옮기는 조건: 켜진 모디파이어가 모두 `supportsGPU()` 이고 종류 표(`findKind`)에 있으며, 스택이 법선 재계산을 고르지 않았고,
- *          메시에 선택 가중치 채널이 없다. 하나라도 어기면 `make` 가 false 이고 미리보기는 CPU 경로만 쓴다.
+ *          GPU 로 옮기는 조건: 켜진 모디파이어가 모두 `supportsGPU()` 이고 종류 표(`findKind`)에 있으며, 스택이 법선 재계산을 고르지 않았다.
+ *          하나라도 어기면 `make` 가 false 이고 미리보기는 CPU 경로만 쓴다. 정점 가중치(Paint 가 만든 것)는 기록마다 표로 싣는다(`pListInputWeight`).
  *          묶음 모디파이어(Deformable · World Warp)는 기록을 따로 싣지 않고 하위 스택의 기록을 같은 자리에 이어 붙인다(`MeshModifier::getGPUChildStack`) -
  *          입력 상자는 CPU 적용이 묶음 자신 다음 하위 순서로 모은 것을 그대로 소비한다.
  *          외부 입력(스플라인 표본 · 텍스처 격자 · 격자 제어점 · 단순 도형 표)은 새 GPU 버퍼가 아니라 기록의 매개변수 뒤에 인라인으로 싣는다(`MeshModifier::packGPUInputs`,

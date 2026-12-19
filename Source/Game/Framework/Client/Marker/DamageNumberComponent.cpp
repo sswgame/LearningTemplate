@@ -34,7 +34,7 @@ namespace sw
         _alpha       = computeAlpha();
 
         // 글 위젯을 화면 마커에 넣는다. 끝날 때는 마커가 위젯을 지운다 — 다시 시작하면 다시 짓는다.
-        WidgetComponent* pWidget            = findWidgetComponent();
+        WidgetComponent* pWidget            = findSiblingComponent<WidgetComponent>();
         const bool       bWarnMissingWidget = pWidget == nullptr && getOwner() != nullptr && _bWarnedNoWidgetComponent == false;
         if ( pWidget != nullptr && pWidget->getContent() == nullptr )
         {
@@ -131,14 +131,9 @@ namespace sw
             scheduleRefresh();
     }
 
-    WidgetComponent* DamageNumberComponent::findWidgetComponent() const
-    {
-        return findSiblingComponent<WidgetComponent>();
-    }
-
     const TextWidget* DamageNumberComponent::findTextWidget() const
     {
-        const WidgetComponent* pWidget = findWidgetComponent();
+        const WidgetComponent* pWidget = findSiblingComponent<WidgetComponent>();
         return pWidget != nullptr ? castTo<TextWidget>( pWidget->getContent() ) : nullptr;
     }
 
@@ -158,7 +153,7 @@ namespace sw
 
     void DamageNumberComponent::refreshWidget()
     {
-        WidgetComponent* pWidget = findWidgetComponent();
+        WidgetComponent* pWidget = findSiblingComponent<WidgetComponent>();
         if ( pWidget == nullptr )
             return;
         pWidget->setHidden( isActiveInHierarchy() == false );

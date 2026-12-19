@@ -131,6 +131,10 @@ namespace sw::editor
         /** @brief 역할 인덱스가 범위 밖이면 오류입니다. */
         [[nodiscard]] expected<void> validateRoleIndex( uint32 roleIndex ) const;
         [[nodiscard]] expected<void> validateNotifyIndex( uint32 notifyIndex ) const;
+        /** @brief 알림 시각이 타임라인 밖이면 오류입니다. */
+        [[nodiscard]] expected<void> validateNotifyTime( float32 time ) const;
+        /** @brief 알림 역할이 이 쌍 애니메이션에 없으면 오류입니다. */
+        [[nodiscard]] expected<void> validateNotifyRole( const hashed_string& role ) const;
 
     private:
         using CaptureDelegate = EditorDocumentState<PairedAnimationContentDef>::CaptureDelegate;

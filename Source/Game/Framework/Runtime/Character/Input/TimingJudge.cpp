@@ -5,9 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
-#include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 
@@ -33,17 +31,10 @@ namespace sw
         const auto readWindow = [&]( const XMLNode& child )
         { return XMLFields::readProperties<TimingWindow>( child, context, pfnHandRead ); };
         vector<TimingWindow> listWindow;
-        const bool           bRead  = GameDataXML::readChildrenInto( node, "Window", listWindow, readWindow );
-        const bool           bValid = bRead;
-        if ( bValid )
-            setWindows( listWindow );
-        return bValid;
-    }
-
-    bool TimingJudge::loadFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        return XMLReadUtil::readDetachedDocument( xmlText, sourceName, "TimingWindows", [this]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
-        { return load( root, context ) && _listWindow.empty() == false; } );
+        if ( GameDataXML::readChildrenInto( node, "Window", listWindow, readWindow ) == false )
+            return false;
+        setWindows( listWindow );
+        return true;
     }
 
     TimingResult TimingJudge::judge( float32 targetTime, float32 pressTime ) const

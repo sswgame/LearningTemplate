@@ -129,25 +129,12 @@ namespace sw
         {
             const ScopedListLock lock{ *this };
             clearAllAbilities();
-            const size_t effectCount = _activeEffects.size();
-            for ( size_t effectIndex = 0; effectIndex < effectCount; ++effectIndex )
-            {
-                ActiveGameplayEffect* pActiveEffect = _activeEffects[effectIndex].get();
-                if ( pActiveEffect->_bPendingRemove == SW_FALSE )
-                    removeActiveEffectInternal( *pActiveEffect, AbilityEffectLogKind::RemovedExplicitly );
-            }
+            (void)removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, []( const ActiveGameplayEffect& )
+            { return true; } );
         }
         // 이펙트 · 어빌리티가 준 몫을 걷은 뒤 남은 태그는 코드가 붙인 것(쓰러짐 표시)이다 — 개수째 거둔다(사라짐 알림은 보낸다).
-        const vector<TagID> listOwnedTag = _ownedTagCounts.getTags().getTags();
-        for ( const TagID tag : listOwnedTag )
-        {
-            _ownedTagCounts.updateCount( tag, -_ownedTagCounts.getCount( tag ) );
-        }
-        const vector<TagID> listBlockedTag = _blockedAbilityTagCounts.getTags().getTags();
-        for ( const TagID tag : listBlockedTag )
-        {
-            _blockedAbilityTagCounts.updateCount( tag, -_blockedAbilityTagCounts.getCount( tag ) );
-        }
+        _ownedTagCounts.removeAll();
+        _blockedAbilityTagCounts.removeAll();
         _listAttributeSet.clear();
         _restore.reset();
         _time = 0.0f;
@@ -320,15 +307,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool AbilitySystemComponent::isAbilityBlocked( const TagContainer& abilityTags ) const
     {
-        for ( const TagID& blockedTag : _blockedAbilityTagCounts.getTags().getTags() )
-        {
-            for ( const TagID& abilityTag : abilityTags.getTags() )
-            {
-                if ( abilityTag.isSubtagOf( blockedTag ) )
-                    return true;
-            }
-        }
-        return false;
+        return abilityTags.hasAnyTag( _blockedAbilityTagCounts.getTags() );
     }
 
     optional<bool> AbilitySystemComponent::findOwnsTag( string_view tag ) const
@@ -358,16 +337,7 @@ namespace sw
             const AbilitySpec& spec = *_abilitySpecs[specIndex];
             if ( spec._bPendingRemove == SW_TRUE )
                 continue;
-            bool bTriggers = false;
-            for ( const TagID& triggerTag : spec._pAbility->getDef()._ownedTagTriggerTags.getTags() )
-            {
-                if ( tag.isSubtagOf( triggerTag ) )
-                {
-                    bTriggers = true;
-                    break;
-                }
-            }
-            if ( bTriggers )
+            if ( spec._pAbility->getDef()._ownedTagTriggerTags.hasTagOrAncestor( tag ) )
                 (void)tryActivateAbility( spec._handle, &eventData ); // 조건에 막히면 발동하지 않는 것이 뜻이다
         }
     }
