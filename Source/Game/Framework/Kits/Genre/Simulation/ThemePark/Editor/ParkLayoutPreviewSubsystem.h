@@ -58,9 +58,24 @@ namespace sw::editor
         /** @brief 배치 · 코스터 파일이 있는 폴더를 감시합니다. 경로가 그대로면 아무것도 하지 않습니다. */
         void syncWatch( const string& coasterPath );
         void onDataFolderChanged() { _bFolderChanged = SW_TRUE; }
+        /**
+         * @brief 열린 씬을 맵으로 적은 미니게임 이름입니다. 미니게임 정의를 모두 읽는 일이라 팩 · 씬이 그대로이고 폴더 감시가 바뀌었다고 알리지 않았으면 지난 결과를 씁니다(명령 사용 가능 판정이 프레임마다 부른다).
+         * @details 다른 폴더의 미니게임 정의가 맵을 바꾼 것은 감시하지 않는다 — 씬을 바꾸거나 강제로 다시 읽을 때 반영된다.
+         */
+        const string& refreshOwnerOfActiveScene( const string& packRoot, string_view sceneID, bool bForce );
 
     private:
+        /** @brief `refreshOwnerOfActiveScene` 의 지난 결과와 그 열쇠입니다. */
+        struct OwnerCache
+        {
+            string _packRoot;
+            string _sceneID;
+            string _owner;
+            uint8  _bValid : 1;
+        };
+
         ParkLayoutViewModel _model;
+        OwnerCache          _ownerCache{};
         Subscription        _layoutWatch;  ///< 배치 파일 폴더 감시
         Subscription        _coasterWatch; ///< 코스터 파일 폴더 감시(배치와 같은 폴더면 비어 있다)
         string              _layoutPath;   ///< 활성 팩의 배치 파일(`ParkLayout::kDataKind`)

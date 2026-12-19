@@ -57,12 +57,25 @@ namespace sw::editor
             _coasterWatch = pFolderWatch->watchAssetFolder( coasterDir, { ".xml" }, onChanged );
     }
 
+    const string& ParkLayoutPreviewSubsystem::refreshOwnerOfActiveScene( const string& packRoot, string_view sceneID, bool bForce )
+    {
+        // 감시 창구가 없는 플랫폼은 변경을 알 수 없어 늘 다시 읽는다(`refresh` 의 내용 비교와 같다). 배치 파일이 없는 팩은 감시를 걸지 않으므로 창구로 본다.
+        const bool bSame = bForce == false && _bFolderChanged == false && findSubsystem<IContentFolderWatch>() != nullptr && _ownerCache._bValid != 0 && _ownerCache._packRoot == packRoot && _ownerCache._sceneID == sceneID;
+        if ( bSame )
+            return _ownerCache._owner;
+        _ownerCache._bValid   = 1;
+        _ownerCache._packRoot = packRoot;
+        _ownerCache._sceneID  = string( sceneID );
+        _ownerCache._owner    = sceneID.empty() ? string{} : MinigameSubsystem::findMinigameOfMap( packRoot, sceneID );
+        return _ownerCache._owner;
+    }
+
     bool ParkLayoutPreviewSubsystem::refresh( bool bForce )
     {
         const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
         // 미니게임 하나만 쓰는 배치는 그 미니게임 전용 줄이다 — 열린 씬을 맵으로 적은 미니게임이 소유다(런타임 미니게임 범위와 같은 규칙).
         const Scene* const   pScene = editor::getActiveScene();
-        const string         owner  = pScene != nullptr ? MinigameSubsystem::findMinigameOfMap( packRoot, pScene->getSourcePath() ) : string{};
+        const string&        owner  = refreshOwnerOfActiveScene( packRoot, pScene != nullptr ? string_view{ pScene->getSourcePath() } : string_view{}, bForce );
         string               coasterPath;
         const expected<void> paths = GamePackDataUtil::tryMakeOwnedKindPath( packRoot, owner, ParkLayout::kDataKind, _layoutPath ).and_then( [&]
         { return GamePackDataUtil::tryMakeOwnedKindPath( packRoot, owner, CoasterLayoutCatalog::kDataKind, coasterPath ); } );
