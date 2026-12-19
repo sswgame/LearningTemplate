@@ -7,11 +7,13 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -19,96 +21,123 @@ namespace sw
 {
     namespace
     {
+        /**
+         * @brief 파괴 에셋 바이트의 칸 배치입니다. 쓰기와 읽기가 같은 함수(`serializeHead` · `serializeBody`)를 지난다.
+         * @details 개수는 모두 머리에 모아 두고 목록 앞에는 붙이지 않는다(`io.list` 꼴이 아니다). 이미 구운 `.fracture` 의 바이트 배치를 지키려는 것이다.
+         */
         struct FractureAssetInternal
         {
-            static void writeFloat3( ByteWriter& writer, const float3& value )
+            /** @brief 머리 칸의 개수들입니다. 쓸 때는 에셋에서 채우고 읽을 때는 바이트에서 채웁니다. */
+            struct Counts
             {
-                writer.writeFloat32( value._x );
-                writer.writeFloat32( value._y );
-                writer.writeFloat32( value._z );
-            }
-
-            static float3 readFloat3( ByteReader& reader )
-            {
-                const float32 x = reader.readFloat32();
-                const float32 y = reader.readFloat32();
-                const float32 z = reader.readFloat32();
-                return float3{ x, y, z };
-            }
+                uint32 _leaf{ 0 };
+                uint32 _node{ 0 };
+                uint32 _child{ 0 };
+                uint32 _link{ 0 };
+                uint32 _vertex{ 0 };
+                uint32 _hull{ 0 };
+            };
 
             /**
-             * @brief 파일에 실린 정점 하나의 바이트 수입니다(위치 3 · 노멀 3 · UV 2 · 색 4 의 float32). `sizeof( MeshVertex )` 가 아니다.
-             * @details 탄젠트는 싣지 않는다 — 조각 메시는 `Mesh::setVertices` 가 위치 · 노멀 · UV 로 구한다(`FractureRenderUnits`).
+             * @brief 개수를 머리에 따로 둔 목록 @p count 개입니다. 읽을 때는 남은 바이트로 담을 수 없는 개수를 할당 전에 거절합니다.
+             *        최소 크기는 기본값 원소를 써 본 바이트다(`StateIO::measureElementBytes`).
              */
-            static constexpr uint64 kStoredVertexBytes = 12 * sizeof( float32 );
-
-            static constexpr size_t kStoredNodeBytes  = 10 * sizeof( float32 ); ///< 중심 3 · 부피 · 부모 · 첫 자식 · 자식 수 · 첫 잎 · 잎 수 · 깊이
-            static constexpr size_t kStoredLinkBytes  = 3 * sizeof( float32 );  ///< 잎 둘 · 면적
-            static constexpr size_t kStoredPieceBytes = 10 * sizeof( float32 ); ///< 경계 6 · 정점 구간 2 · 껍질 구간 2
-
-            /** @brief 노드 · 자식 번호 · 연결을 읽습니다. */
-            [[nodiscard]] static bool readGraph( ByteReader& reader, uint32 leafCount, uint32 nodeCount, uint32 childCount, uint32 linkCount, FractureGraph& outGraph )
+            template <typename T, typename TElement>
+            static void elements( StateIO& io, vector<T>& inoutList, uint32 count, TElement&& element )
             {
-                outGraph._leafCount = leafCount;
-                const bool bNodes   = reader.readList( outGraph._listNode, nodeCount, kStoredNodeBytes, [&]( FractureNode& node )
-                  {
-                    node._centroid   = readFloat3( reader );
-                    node._volume     = reader.readFloat32();
-                    node._parent     = static_cast<int32>( reader.readUint32() );
-                    node._firstChild = reader.readUint32();
-                    node._childCount = reader.readUint32();
-                    node._firstLeaf  = reader.readUint32();
-                    node._leafCount  = reader.readUint32();
-                    node._depth      = static_cast<uint8>( reader.readUint32() );
-                } );
-                return bNodes && reader.readPodList( outGraph._listChildNode, childCount ) && reader.readList( outGraph._listLink, linkCount, kStoredLinkBytes, [&]( FractureLink& link )
+                if ( io.isWriting() )
                 {
-                    link._leafA = reader.readUint32();
-                    link._leafB = reader.readUint32();
-                    link._area  = reader.readFloat32();
-                } );
+                    if ( inoutList.size() != count )
+                        io.fail(); // 머리 개수와 목록이 어긋나면 읽는 쪽이 칸을 밀려 읽는다
+                }
+                else
+                {
+                    const uint32 minBytes = StateIO::measureElementBytes<T>( element );
+                    if ( io.check( ReadLimits::canHoldCount( count, minBytes, io.getArchive().getRemainingBytes() ) ) == false )
+                        return;
+                    inoutList.clear();
+                    inoutList.resize( count );
+                }
+                for ( T& entry : inoutList )
+                {
+                    if ( io.isOk() == false )
+                        return;
+                    element( io, entry );
+                }
             }
 
-            /** @brief 조각마다 경계와 정점 · 껍질 점 구간을 읽습니다. */
-            [[nodiscard]] static bool readPieces( ByteReader& reader, uint32 leafCount, vector<FracturePiece>& outListPiece )
+            /** @brief 개수 · 씨앗 · 경계입니다. 읽을 때 @p inoutCounts 를 채웁니다. */
+            static void serializeHead( StateIO& io, FractureAsset& inoutAsset, Counts& inoutCounts )
             {
-                return reader.readList( outListPiece, leafCount, kStoredPieceBytes, [&]( FracturePiece& piece )
-                {
-                    piece._boundsMin      = readFloat3( reader );
-                    piece._boundsMax      = readFloat3( reader );
-                    piece._firstVertex    = reader.readUint32();
-                    piece._vertexCount    = reader.readUint32();
-                    piece._firstHullPoint = reader.readUint32();
-                    piece._hullPointCount = reader.readUint32();
-                } );
+                io.value( inoutCounts._leaf );
+                io.value( inoutCounts._node );
+                io.value( inoutCounts._child );
+                io.value( inoutCounts._link );
+                io.value( inoutCounts._vertex );
+                io.value( inoutCounts._hull );
+                io.value( inoutAsset._seed );
+                io.value( inoutAsset._boundsMin );
+                io.value( inoutAsset._boundsMax );
             }
 
-            /** @brief 정점 · 삼각형 슬롯 · 껍질 점을 읽습니다. */
-            [[nodiscard]] static bool readMesh( ByteReader& reader, uint32 vertexCount, uint32 hullCount, FractureAsset& inoutAsset )
+            /** @brief 노드 · 자식 번호 · 연결 · 조각 · 정점 · 삼각형 슬롯 · 껍질 점입니다. */
+            static void serializeBody( StateIO& io, FractureAsset& inoutAsset, const Counts& counts )
             {
-                const bool bVertices = reader.readList( inoutAsset._listVertex, vertexCount, kStoredVertexBytes, [&]( MeshVertex& vertex )
+                FractureGraph& graph = inoutAsset._graph;
+                if ( io.isReading() )
+                    graph._leafCount = counts._leaf;
+                elements( io, graph._listNode, counts._node, []( StateIO& entryIO, FractureNode& node )
+                {
+                    entryIO.value( node._centroid );
+                    entryIO.value( node._volume );
+                    entryIO.valueAs<uint32>( node._parent );
+                    entryIO.value( node._firstChild );
+                    entryIO.value( node._childCount );
+                    entryIO.value( node._firstLeaf );
+                    entryIO.value( node._leafCount );
+                    entryIO.valueAs<uint32>( node._depth );
+                } );
+                elements( io, graph._listChildNode, counts._child, []( StateIO& entryIO, uint32& child )
+                { entryIO.value( child ); } );
+                elements( io, graph._listLink, counts._link, []( StateIO& entryIO, FractureLink& link )
+                {
+                    entryIO.value( link._leafA );
+                    entryIO.value( link._leafB );
+                    entryIO.value( link._area );
+                } );
+                elements( io, inoutAsset._listPiece, counts._leaf, []( StateIO& entryIO, FracturePiece& piece )
+                {
+                    entryIO.value( piece._boundsMin );
+                    entryIO.value( piece._boundsMax );
+                    entryIO.value( piece._firstVertex );
+                    entryIO.value( piece._vertexCount );
+                    entryIO.value( piece._firstHullPoint );
+                    entryIO.value( piece._hullPointCount );
+                } );
+                // 탄젠트는 싣지 않는다. 조각 메시는 `Mesh::setVertices` 가 위치 · 노멀 · UV 로 구한다(`FractureRenderUnits`).
+                elements( io, inoutAsset._listVertex, counts._vertex, []( StateIO& entryIO, MeshVertex& vertex )
                 {
                     for ( float32& value : vertex._arrPosition )
                     {
-                        value = reader.readFloat32();
+                        entryIO.value( value );
                     }
                     for ( float32& value : vertex._arrNormal )
                     {
-                        value = reader.readFloat32();
+                        entryIO.value( value );
                     }
                     for ( float32& value : vertex._arrUV )
                     {
-                        value = reader.readFloat32();
+                        entryIO.value( value );
                     }
                     for ( float32& value : vertex._arrColor )
                     {
-                        value = reader.readFloat32();
+                        entryIO.value( value );
                     }
                 } );
-                return bVertices && reader.readPodList( inoutAsset._listTriangleSlot, vertexCount / 3 ) && reader.readList( inoutAsset._listHullPoint, hullCount, 3 * sizeof( float32 ), [&]( float3& point )
-                {
-                    point = readFloat3( reader );
-                } );
+                elements( io, inoutAsset._listTriangleSlot, counts._vertex / 3, []( StateIO& entryIO, uint8& slot )
+                { entryIO.value( slot ); } );
+                elements( io, inoutAsset._listHullPoint, counts._hull, []( StateIO& entryIO, float3& point )
+                { entryIO.value( point ); } );
             }
         };
     } // namespace
@@ -205,101 +234,48 @@ namespace sw
     void FractureAsset::makeBytes( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
-        outBytes.reserve( 64 + _listVertex.size() * FractureAssetInternal::kStoredVertexBytes + _graph._listNode.size() * 36 );
-        ByteWriter writer{ outBytes };
-        kFormat.write( outBytes );
-        writer.writeUint32( _graph._leafCount );
-        writer.writeUint32( static_cast<uint32>( _graph._listNode.size() ) );
-        writer.writeUint32( static_cast<uint32>( _graph._listChildNode.size() ) );
-        writer.writeUint32( static_cast<uint32>( _graph._listLink.size() ) );
-        writer.writeUint32( static_cast<uint32>( _listVertex.size() ) );
-        writer.writeUint32( static_cast<uint32>( _listHullPoint.size() ) );
-        writer.writeUint64( _seed );
-        FractureAssetInternal::writeFloat3( writer, _boundsMin );
-        FractureAssetInternal::writeFloat3( writer, _boundsMax );
-        for ( const FractureNode& node : _graph._listNode )
+        FractureAssetInternal::Counts counts;
+        counts._leaf   = _graph._leafCount;
+        counts._node   = static_cast<uint32>( _graph._listNode.size() );
+        counts._child  = static_cast<uint32>( _graph._listChildNode.size() );
+        counts._link   = static_cast<uint32>( _graph._listLink.size() );
+        counts._vertex = static_cast<uint32>( _listVertex.size() );
+        counts._hull   = static_cast<uint32>( _listHullPoint.size() );
+        Archive archive;
+        archive.writeFormatHead( kFormat );
         {
-            FractureAssetInternal::writeFloat3( writer, node._centroid );
-            writer.writeFloat32( node._volume );
-            writer.writeUint32( static_cast<uint32>( node._parent ) );
-            writer.writeUint32( node._firstChild );
-            writer.writeUint32( node._childCount );
-            writer.writeUint32( node._firstLeaf );
-            writer.writeUint32( node._leafCount );
-            writer.writeUint32( node._depth );
+            // 쓰기는 값을 바꾸지 않는다(`StateIO::writeObject` 와 같은 약속). 칸 배치 함수 하나를 쓰기 · 읽기가 함께 지나려고 const 를 벗긴다.
+            FractureAsset& asset = const_cast<FractureAsset&>( *this );
+            StateIO        io( archive );
+            FractureAssetInternal::serializeHead( io, asset, counts );
+            FractureAssetInternal::serializeBody( io, asset, counts );
         }
-        for ( const uint32 child : _graph._listChildNode )
+        if ( archive.isOk() == false )
         {
-            writer.writeUint32( child );
+            SW_LOG_ERROR_ID( "FractureAsset.CountMismatch", "파괴 에셋을 쓰지 않는다: 조각 · 삼각형 슬롯 수가 잎 · 정점 수와 맞지 않는다" );
+            return;
         }
-        for ( const FractureLink& link : _graph._listLink )
-        {
-            writer.writeUint32( link._leafA );
-            writer.writeUint32( link._leafB );
-            writer.writeFloat32( link._area );
-        }
-        for ( const FracturePiece& piece : _listPiece )
-        {
-            FractureAssetInternal::writeFloat3( writer, piece._boundsMin );
-            FractureAssetInternal::writeFloat3( writer, piece._boundsMax );
-            writer.writeUint32( piece._firstVertex );
-            writer.writeUint32( piece._vertexCount );
-            writer.writeUint32( piece._firstHullPoint );
-            writer.writeUint32( piece._hullPointCount );
-        }
-        for ( const MeshVertex& vertex : _listVertex )
-        {
-            for ( const float32 value : vertex._arrPosition )
-            {
-                writer.writeFloat32( value );
-            }
-            for ( const float32 value : vertex._arrNormal )
-            {
-                writer.writeFloat32( value );
-            }
-            for ( const float32 value : vertex._arrUV )
-            {
-                writer.writeFloat32( value );
-            }
-            for ( const float32 value : vertex._arrColor )
-            {
-                writer.writeFloat32( value );
-            }
-        }
-        for ( const uint8 slot : _listTriangleSlot )
-        {
-            outBytes.push_back( slot );
-        }
-        for ( const float3& point : _listHullPoint )
-        {
-            FractureAssetInternal::writeFloat3( writer, point );
-        }
+        outBytes.assign( archive.getData(), archive.getData() + archive.getSize() );
     }
 
     bool FractureAsset::readFromBytes( const uint8* pData, size_t size )
     {
         return StagedRead::into( *this, [&]( FractureAsset& staged )
         {
-            ByteReader reader{ pData, pData != nullptr ? size : 0 };
-            if ( kFormat.read( reader, "fracture asset" ) == false )
+            Archive archive( pData, pData != nullptr ? size : 0 );
+            if ( archive.readFormatHead( kFormat, "fracture asset" ) == false )
                 return false;
-            const uint32 leafCount   = reader.readUint32();
-            const uint32 nodeCount   = reader.readUint32();
-            const uint32 childCount  = reader.readUint32();
-            const uint32 linkCount   = reader.readUint32();
-            const uint32 vertexCount = reader.readUint32();
-            const uint32 hullCount   = reader.readUint32();
-            staged._seed             = reader.readUint64();
-            staged._boundsMin        = FractureAssetInternal::readFloat3( reader );
-            staged._boundsMax        = FractureAssetInternal::readFloat3( reader );
-            if ( reader.hasFailed() )
+            StateIO                       io( archive );
+            FractureAssetInternal::Counts counts;
+            FractureAssetInternal::serializeHead( io, staged, counts );
+            if ( io.isOk() == false )
             {
                 SW_LOG_ERROR_ID( "FractureAsset.FractureAssetTruncated", "Fracture asset is truncated or its header holds a non-finite value" );
                 return false;
             }
-            const bool bLengthsFit = FractureAssetInternal::readGraph( reader, leafCount, nodeCount, childCount, linkCount, staged._graph ) &&
-                                     FractureAssetInternal::readPieces( reader, leafCount, staged._listPiece ) && FractureAssetInternal::readMesh( reader, vertexCount, hullCount, staged ) &&
-                                     reader.isFullyRead();
+            FractureAssetInternal::serializeBody( io, staged, counts );
+            io.end();
+            const bool bLengthsFit = io.isOk();
 
             ValidationContext context;
             if ( bLengthsFit )
@@ -319,6 +295,8 @@ namespace sw
     {
         vector<uint8> bytes;
         makeBytes( bytes );
+        if ( bytes.empty() )
+            return false; // 쓸 수 없는 에셋이다(`makeBytes` 가 까닭을 남겼다)
         return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
     }
 

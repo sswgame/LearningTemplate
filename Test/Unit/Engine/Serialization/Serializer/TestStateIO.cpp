@@ -652,4 +652,49 @@ SW_TEST_CASE( StateIOTest, ListGrowsOnlyAsItReads )
     SW_EXPECT_EQUAL( size_t{ 9 }, listValue.size() ); // 8 개를 읽고 아홉째에서 모자라 멈췄다
 }
 
+/** @brief [StateIOTest] 크기를 적지 않은 목록은 기본값 원소를 써 본 크기로 개수를 거르고, 같은 칸으로 되읽는다 */
+SW_TEST_CASE( StateIOTest, MeasuredListCountsBytesFromLayout )
+{
+    struct Entry
+    {
+        uint64              _id{ 0 };
+        sw::vector<uint8>   _bytes;
+    };
+    const auto element = []( sw::StateIO& entryIO, Entry& entry )
+    {
+        entryIO.value( entry._id );
+        entryIO.value( entry._bytes );
+    };
+    SW_EXPECT_EQUAL( uint32{ 12 }, sw::StateIO::measureElementBytes<Entry>( element ) ); // id 8 + 빈 바이트의 길이 칸 4
+
+    sw::vector<Entry> listWritten{ Entry{ 7, { 1, 2, 3 } }, Entry{ 9, {} } };
+    sw::Archive       archive;
+    {
+        sw::StateIO io( archive );
+        io.list( listWritten, element );
+    }
+    sw::Archive       reading( archive.getData(), archive.getSize() );
+    sw::StateIO       io( reading );
+    sw::vector<Entry> listRead;
+    io.list( listRead, element );
+    SW_REQUIRE_TRUE( io.isOk() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listRead.size() );
+    SW_EXPECT_EQUAL( uint64{ 7 }, listRead[0]._id );
+    SW_EXPECT_EQUAL( size_t{ 3 }, listRead[0]._bytes.size() );
+
+    // 원소 12 바이트로 셈하면 남은 11 바이트에 하나도 담기지 않는다 — 할당 전에 거절한다
+    sw::Archive crafted;
+    crafted << uint32{ 1 };
+    for ( uint32 index = 0; index < 11; ++index )
+    {
+        crafted << uint8{ 0 };
+    }
+    sw::Archive       craftedReading( crafted.getData(), crafted.getSize() );
+    sw::StateIO       craftedIO( craftedReading );
+    sw::vector<Entry> listCrafted;
+    craftedIO.list( listCrafted, element );
+    SW_EXPECT_FALSE( craftedIO.isOk() );
+    SW_EXPECT_TRUE( listCrafted.empty() );
+}
+
 SW_TEST_FILE_END()

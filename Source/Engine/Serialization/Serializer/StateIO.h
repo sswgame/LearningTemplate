@@ -453,6 +453,29 @@ namespace sw
                 element( inoutList[index] );
             }
         }
+        /**
+         * @brief `list` 와 같되 원소 하나의 최소 바이트를 손으로 적지 않고 `measureElementBytes` 로 셉니다. @p element 는 `( StateIO& entryIO, T& )` 를 받습니다.
+         * @details 칸을 더하고 손으로 센 크기를 고치지 않으면 개수 거르기가 칸 배치와 어긋난다. 크기는 칸 배치 하나에서 나온다.
+         *          기본값 원소가 가장 짧은 꼴이어야 한다(고정 칸, 빈 글 · 빈 목록은 길이 칸만). 기본값일 때 칸이 더 붙는 원소는 3 인자 `list` 로 최소 크기를 적는다.
+         */
+        template <typename T, typename TElement>
+        void list( vector<T>& inoutList, TElement&& element )
+        {
+            list( inoutList, measureElementBytes<T>( element ), [this, &element]( T& entry )
+            { element( *this, entry ); } );
+        }
+        /** @brief 기본값 원소 하나를 @p element( `StateIO&`, `T&` ) 로 써 본 바이트 수입니다. 개수를 머리에 따로 둔 형식(`FractureAsset`)도 이것으로 개수를 거른다. */
+        template <typename T, typename TElement>
+        [[nodiscard]] static uint32 measureElementBytes( TElement&& element )
+        {
+            Archive archive;
+            T       entry{};
+            {
+                StateIO entryIO( archive );
+                element( entryIO, entry );
+            }
+            return static_cast<uint32>( archive.getSize() );
+        }
         /** @brief 정수 · 이름 같은 값의 목록입니다. */
         template <typename T>
         void list( vector<T>& inoutList )

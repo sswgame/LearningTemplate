@@ -416,10 +416,10 @@ namespace sw
                 return; // 칠하지 않은 맵은 파일에서 그대로 선다
         }
         io.header( Internal::kStateFormat );
-        io.list( listCell, static_cast<uint32>( sizeof( uint32 ) * 2 ), [&io]( Internal::PaintedCell& cell )
+        io.list( listCell, []( StateIO& entryIO, Internal::PaintedCell& cell )
         {
-            io.value( cell._index );
-            io.value( cell._brush );
+            entryIO.value( cell._index );
+            entryIO.value( cell._brush );
         } );
         if ( io.isWriting() )
             return;

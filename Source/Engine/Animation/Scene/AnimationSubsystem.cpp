@@ -147,11 +147,11 @@ namespace sw
             io.value( _frameIndex );
             io.value( _updateFrame );
             io.value( _nextUpdatePhase );
-            io.list( _listUnit, sizeof( uint64 ) * 2 + sizeof( uint32 ), [&io]( Unit& unit )
+            io.list( _listUnit, []( StateIO& entryIO, Unit& unit )
             {
-                io.value( unit._objectID );
-                io.value( unit._componentIndex );
-                io.value( unit._phase );
+                entryIO.value( unit._objectID );
+                entryIO.value( unit._componentIndex );
+                entryIO.value( unit._phase );
             } );
             io.end();
         }

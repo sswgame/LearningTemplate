@@ -29,11 +29,11 @@ namespace sw
 
         void SimulationChunkList::serializeState( StateIO& io )
         {
-            io.list( _listChunk, sizeof( uint32 ) * 3, [&io]( Chunk& chunk )
+            io.list( _listChunk, []( StateIO& entryIO, Chunk& chunk )
             {
-                io.value( chunk._name );
-                io.value( chunk._version );
-                io.value( chunk._bytes );
+                entryIO.value( chunk._name );
+                entryIO.value( chunk._version );
+                entryIO.value( chunk._bytes );
             } );
             io.end();
         }

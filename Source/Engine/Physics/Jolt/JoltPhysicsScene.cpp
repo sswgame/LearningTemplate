@@ -1837,18 +1837,6 @@ namespace sw
 
     namespace
     {
-        /** @brief 상태 바이트에 바디 짝 표를 앞에 두는 칸 하나의 크기입니다(사용자 값 · 차례 · Jolt 번호). */
-        constexpr uint32 kSimulationBodyEntryBytes = sizeof( uint64 ) + sizeof( uint32 ) + sizeof( uint32 );
-        /** @brief 구속 칸 하나의 최소 크기입니다(A 자리 · B 자리 · 차례 · 풀이 차례 · Jolt 바이트 길이). */
-        constexpr uint32 kSimulationConstraintEntryBytes = sizeof( uint32 ) + sizeof( uint32 ) + sizeof( uint32 ) + sizeof( uint32 ) + sizeof( uint32 );
-        /** @brief 캐릭터 칸 하나의 최소 크기입니다(사용자 값 · 차례 · 속도 둘(실수 셋씩) · 요 속도 · Jolt 바이트 길이). */
-        constexpr uint32 kSimulationVelocityBytes       = sizeof( float32 ) + sizeof( float32 ) + sizeof( float32 );
-        constexpr uint32 kSimulationCharacterEntryBytes = sizeof( uint64 ) + sizeof( uint32 ) + kSimulationVelocityBytes + kSimulationVelocityBytes + sizeof( float32 ) + sizeof( uint32 );
-        /** @brief 소프트 바디 칸 하나의 최소 크기입니다(사용자 값 · 차례 · 깨어 있음 · Jolt 바이트 길이). */
-        constexpr uint32 kSimulationSoftBodyEntryBytes = sizeof( uint64 ) + sizeof( uint32 ) + sizeof( uint8 ) + sizeof( uint32 );
-        /** @brief 접촉 쌍 칸 하나의 최소 크기입니다(바디 둘의 자리 · 트리거 · 겹침 전용 · 빈 표면 글 길이, 점 · 법선, 셰이프 쌍 수 둘). */
-        constexpr uint32 kSimulationContactBodyBytes = sizeof( uint32 ) + sizeof( uint8 ) + sizeof( uint8 ) + sizeof( uint32 );
-        constexpr uint32 kSimulationPairEntryBytes   = kSimulationContactBodyBytes + kSimulationContactBodyBytes + kSimulationVelocityBytes + kSimulationVelocityBytes + sizeof( int32 ) + sizeof( int32 );
         /**
          * @brief Jolt `SaveState` 로 싣는 상태입니다. 관절 구속은 여기서 뺀다 — Jolt 는 구속 상태를 시스템 안 구속 차례로 짝짓는데 관절은 컴포넌트가 다른 차례로 다시 지을 수 있다.
          *        구속은 바디 짝 표 자리로 하나씩 따로 뜬다(`collectSimulationConstraints`).
@@ -1877,54 +1865,55 @@ namespace sw
     void JoltPhysicsScene::SavedSimulationState::serializeState( StateIO& io )
     {
         // 접촉 쌍의 칸 배치도 여기 둔다. 추적기 헤더는 물리 씬 헤더가 모두 끌어 StateIO.h 를 include 하지 않는다.
-        const auto contactBody = [&io]( ContactTracker::SavedBody& body )
+        // 원소 하나의 최소 크기는 `io.list` 가 기본값 원소를 써 보고 센다(빈 표면 글 · 빈 Jolt 바이트는 길이 칸만).
+        const auto contactBody = []( StateIO& entryIO, ContactTracker::SavedBody& body )
         {
-            io.value( body._index );
-            io.flag( body._bTrigger );
-            io.flag( body._bOverlapOnly );
-            io.value( body._surface );
+            entryIO.value( body._index );
+            entryIO.flag( body._bTrigger );
+            entryIO.flag( body._bOverlapOnly );
+            entryIO.value( body._surface );
         };
-        io.list( _listBody, kSimulationBodyEntryBytes, [&io]( SavedSimulationBody& body )
+        io.list( _listBody, []( StateIO& entryIO, SavedSimulationBody& body )
         {
-            io.value( body._userData );
-            io.value( body._ordinal );
+            entryIO.value( body._userData );
+            entryIO.value( body._ordinal );
             uint32 bodyID = body._bodyID.GetIndexAndSequenceNumber();
-            io.value( bodyID );
-            if ( io.isReading() )
+            entryIO.value( bodyID );
+            if ( entryIO.isReading() )
                 body._bodyID = JPH::BodyID{ bodyID };
         } );
-        io.list( _listPair, kSimulationPairEntryBytes, [&io, &contactBody]( ContactTracker::SavedPair& pair )
+        io.list( _listPair, [&contactBody]( StateIO& entryIO, ContactTracker::SavedPair& pair )
         {
-            contactBody( pair._first );
-            contactBody( pair._second );
-            io.value( pair._point );
-            io.value( pair._normal );
-            io.value( pair._subContactCount );
-            io.value( pair._suspendedCount );
+            contactBody( entryIO, pair._first );
+            contactBody( entryIO, pair._second );
+            entryIO.value( pair._point );
+            entryIO.value( pair._normal );
+            entryIO.value( pair._subContactCount );
+            entryIO.value( pair._suspendedCount );
         } );
-        io.list( _listConstraint, kSimulationConstraintEntryBytes, [&io]( SavedSimulationConstraint& constraint )
+        io.list( _listConstraint, []( StateIO& entryIO, SavedSimulationConstraint& constraint )
         {
-            io.value( constraint._bodyIndexA );
-            io.value( constraint._bodyIndexB );
-            io.value( constraint._ordinal );
-            io.value( constraint._solveOrder );
-            io.value( constraint._bytes );
+            entryIO.value( constraint._bodyIndexA );
+            entryIO.value( constraint._bodyIndexB );
+            entryIO.value( constraint._ordinal );
+            entryIO.value( constraint._solveOrder );
+            entryIO.value( constraint._bytes );
         } );
-        io.list( _listCharacter, kSimulationCharacterEntryBytes, [&io]( SavedSimulationCharacter& character )
+        io.list( _listCharacter, []( StateIO& entryIO, SavedSimulationCharacter& character )
         {
-            io.value( character._userData );
-            io.value( character._ordinal );
-            io.value( character._velocity );
-            io.value( character._carriedVelocity );
-            io.value( character._groundYawRate );
-            io.value( character._bytes );
+            entryIO.value( character._userData );
+            entryIO.value( character._ordinal );
+            entryIO.value( character._velocity );
+            entryIO.value( character._carriedVelocity );
+            entryIO.value( character._groundYawRate );
+            entryIO.value( character._bytes );
         } );
-        io.list( _listSoftBody, kSimulationSoftBodyEntryBytes, [&io]( SavedSimulationSoftBody& softBody )
+        io.list( _listSoftBody, []( StateIO& entryIO, SavedSimulationSoftBody& softBody )
         {
-            io.value( softBody._userData );
-            io.value( softBody._ordinal );
-            io.flag( softBody._bActive );
-            io.value( softBody._bytes );
+            entryIO.value( softBody._userData );
+            entryIO.value( softBody._ordinal );
+            entryIO.flag( softBody._bActive );
+            entryIO.value( softBody._bytes );
         } );
         io.remainingBytes( _systemBytes );
     }

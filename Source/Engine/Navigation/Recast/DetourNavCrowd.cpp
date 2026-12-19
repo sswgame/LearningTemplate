@@ -139,11 +139,11 @@ namespace sw
         {
             io.value( motion );
         }
-        io.list( _listCorner, sizeof( float3 ) + sizeof( uint64 ) + sizeof( uint8 ), [&io]( Corner& corner )
+        io.list( _listCorner, []( StateIO& entryIO, Corner& corner )
         {
-            io.value( corner._vertex );
-            io.value( corner._flags );
-            io.value( corner._poly );
+            entryIO.value( corner._vertex );
+            entryIO.value( corner._flags );
+            entryIO.value( corner._poly );
         } );
         if ( io.check( _listCorner.size() <= static_cast<size_t>( DT_CROWDAGENT_MAX_CORNERS ) ) == false )
             return;
