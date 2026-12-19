@@ -7,6 +7,7 @@
 #include "Engine/Input/IInputDevice.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
+#include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
@@ -49,7 +50,7 @@ namespace sw
             close();
             return true;
         }
-        if ( command == hashed_string( "Cancel" ) )
+        if ( command == hashed_string( ConfirmDialogScreen::kCancelCommand ) )
         {
             close();
             return true;
@@ -145,7 +146,7 @@ namespace sw
         UISubsystem* pUI = getUISystem();
         if ( pUI == nullptr )
             return;
-        Widget* pFocus = pOther != nullptr ? pSwap : tree.findWidgetByName( "Cancel" );
+        Widget* pFocus = pOther != nullptr ? pSwap : tree.findWidgetByName( ConfirmDialogScreen::kCancelCommand );
         if ( pFocus != nullptr )
             (void)pUI->getInputRouter().getFocusManager().setFocus( tree, pFocus->getID() );
     }

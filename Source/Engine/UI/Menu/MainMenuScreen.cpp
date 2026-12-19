@@ -24,7 +24,7 @@ namespace sw
         UISubsystem* pUI = getUISystem();
         if ( pUI == nullptr )
             return false; // 화면 스택 밖의 화면이다 — 화면 디스패치가 경고한다
-        if ( command == hashed_string( kOpenOptionsCommand ) )
+        if ( command == hashed_string( OptionsMenuScreen::kOpenCommand ) )
         {
             (void)OptionsMenuScreen::open( *pUI ); // 핸들은 쓰지 않는다. 열지 못하면 open 이 오류를 남긴다
             return true;
@@ -58,9 +58,7 @@ namespace sw
         if ( getUISystem() == nullptr )
             return;
         static const hashed_string s_quitName( UIGlobalCommandRegistrySubsystem::kQuitGame );
-        Widget*                    pButton = getTree().findWidgetByName( s_quitName );
-        if ( pButton != nullptr )
-            pButton->setVisibility( engine::getSubsystem<UIGlobalCommandRegistrySubsystem>().hasCommand( s_quitName ) ? WidgetVisibility::Visible : WidgetVisibility::Collapsed );
+        engine::getSubsystem<UIGlobalCommandRegistrySubsystem>().updateCommandButton( getTree(), s_quitName );
     }
 
     void MainMenuScreen::onQuitConfirmed( UISubsystem& ui, UIScreenHandle menu, ConfirmDialogResult result )

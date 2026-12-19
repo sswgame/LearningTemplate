@@ -15,6 +15,7 @@
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
+#include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/Menu/KeyRebindScreen.h"
 #include "Engine/UI/Menu/SettingsConfirmScreen.h"
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"
@@ -447,7 +448,7 @@ namespace sw
                 pMenu->close();
             }
         } ) ) );
-        _listPromptCommand.push_back( pPrompt->registerCommand( "Cancel", SW_DELEGATE_LAMBDA( UICommandDelegate, [pPrompt]( const hashed_string&, Widget& )
+        _listPromptCommand.push_back( pPrompt->registerCommand( ConfirmDialogScreen::kCancelCommand, SW_DELEGATE_LAMBDA( UICommandDelegate, [pPrompt]( const hashed_string&, Widget& )
         { pPrompt->close(); } ) ) );
     }
 

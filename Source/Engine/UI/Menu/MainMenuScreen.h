@@ -21,8 +21,6 @@ namespace sw
     class SW_API MainMenuScreen : public UIScreen
     {
     public:
-        static constexpr const utf8* kOpenOptionsCommand = "OpenOptions";
-
         MainMenuScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~MainMenuScreen() override;
 

@@ -34,6 +34,9 @@ namespace sw
     class SW_API OptionsMenuScreen : public UIScreen
     {
     public:
+        /** @brief 메뉴를 여는 단추 명령입니다(메인 메뉴 · 일시정지 메뉴가 받아 `open` 을 부른다). */
+        static constexpr const utf8* kOpenCommand = "OpenOptions";
+
         // 확인 창 · 키 바인딩 창 · 행 견본 문서는 엔진 기본 에셋 표가 기준이다(`UISubsystem::getEngineDefaultAssets`).
         OptionsMenuScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~OptionsMenuScreen() override;
