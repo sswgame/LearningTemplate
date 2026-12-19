@@ -31,13 +31,12 @@ namespace sw
             }
         }
         // 상자: 네 모서리를 월드로 옮기고, 변마다 바깥쪽은 가운데에서 멀어지는 쪽이다(거울 변환이어도 맞다).
-        const SceneComponent* pRoot        = this;
-        const float4x4        world        = ( pRoot != nullptr ) ? pRoot->getWorldMatrix() : float4x4::Identity;
-        const float32         halfX        = _size._x * 0.5f;
-        const float32         halfY        = _size._y * 0.5f;
-        const float3          arrCorner[4] = { float3::transform( float3{ -halfX, -halfY, 0.0f }, world ), float3::transform( float3{ halfX, -halfY, 0.0f }, world ),
-                                               float3::transform( float3{ halfX, halfY, 0.0f }, world ), float3::transform( float3{ -halfX, halfY, 0.0f }, world ) };
-        const float3          center       = float3::transform( float3{ 0.0f, 0.0f, 0.0f }, world );
+        const float4x4 world        = getWorldMatrix();
+        const float32  halfX        = _size._x * 0.5f;
+        const float32  halfY        = _size._y * 0.5f;
+        const float3   arrCorner[4] = { float3::transform( float3{ -halfX, -halfY, 0.0f }, world ), float3::transform( float3{ halfX, -halfY, 0.0f }, world ),
+                                        float3::transform( float3{ halfX, halfY, 0.0f }, world ), float3::transform( float3{ -halfX, halfY, 0.0f }, world ) };
+        const float3   center       = float3::transform( float3{ 0.0f, 0.0f, 0.0f }, world );
         for ( uint32 edgeIndex = 0; edgeIndex < 4; ++edgeIndex )
         {
             const float3& start = arrCorner[edgeIndex];
