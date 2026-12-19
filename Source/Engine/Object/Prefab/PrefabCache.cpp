@@ -435,8 +435,7 @@ namespace sw
             return nullptr;
         }
 
-        const string        resolvedPath = string( assetRelativePath );
-        const hashed_string pathKey      = PrefabPathStack::makeKey( PrefabCache::makeCacheKey( resolvedPath ) );
+        const hashed_string pathKey = PrefabPathStack::makeKey( PrefabCache::makeCacheKey( assetRelativePath ) );
 
         PrefabPathStack::List& spawnStack = t_prefabChain._spawnStack;
         if ( VectorUtil::contains( spawnStack, pathKey ) )
@@ -465,6 +464,7 @@ namespace sw
         if ( pGameObjectManager->isStructuralMutationFrozen() )
         {
             const uint64 objectID = pGameObject->getObjectID();
+            const string resolvedPath( assetRelativePath );
             const string instanceName( pInstanceNameUTF8 );
             // 캐시의 프리팹은 그 사이 다시 읽힐 수 있다(에디터 핫 리로드) — 포인터가 아니라 경로를 들고 그때 다시 찾는다.
             pGameObjectManager->deferStructuralChange( [this, pGameObjectManager, objectID, resolvedPath, instanceName, pathKey]()
@@ -503,7 +503,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PrefabAsset.ObjectStateApplyFailedSpawn", "ObjectState apply failed for '%#' — spawn aborted", instanceName );
                 return nullopt;
             }
-            gameObject.setName( hashed_string( string( instanceName ).c_str() ) );
+            gameObject.setName( hashed_string( instanceName ) );
         }
         const NestedSpawnResult nested = spawnNestedInstances( &gameObject, asset, {}, nullptr, 0 );
         if ( gameObject.isTransient() )
@@ -555,10 +555,20 @@ namespace sw
                                                          const uint64 savedIDScope )
     {
         // 변형이 물려받은 부품에 덮어쓴 것이 앞이다 — 인스턴스가 덮어쓴 것이 나중에 얹혀 이긴다.
-        vector<PrefabPartOverride> listAllPart = asset.getVariantPartOverrides();
-        listAllPart.insert( listAllPart.end(), listPartOverride.begin(), listPartOverride.end() );
-        vector<string>          listSpawnedPath;
-        const NestedSpawnResult result = spawnNestedInstancesUnder( pRoot, asset, {}, listAllPart, pOwnerBatch, savedIDScope, listSpawnedPath );
+        // 한쪽만 있으면(거의 늘 그렇다) 그 목록을 그대로 쓴다 — 스폰마다 덮어쓴 글을 베끼지 않는다.
+        const vector<PrefabPartOverride>& listVariantPart = asset.getVariantPartOverrides();
+        const vector<PrefabPartOverride>* pAllPart        = listPartOverride.empty() ? &listVariantPart : &listPartOverride;
+        vector<PrefabPartOverride>        listMergedPart;
+        if ( listVariantPart.empty() == false && listPartOverride.empty() == false )
+        {
+            listMergedPart.reserve( listVariantPart.size() + listPartOverride.size() );
+            listMergedPart.insert( listMergedPart.end(), listVariantPart.begin(), listVariantPart.end() );
+            listMergedPart.insert( listMergedPart.end(), listPartOverride.begin(), listPartOverride.end() );
+            pAllPart = &listMergedPart;
+        }
+        const vector<PrefabPartOverride>& listAllPart = *pAllPart;
+        vector<string>                    listSpawnedPath;
+        const NestedSpawnResult           result = spawnNestedInstancesUnder( pRoot, asset, {}, listAllPart, pOwnerBatch, savedIDScope, listSpawnedPath );
         for ( const PrefabPartOverride& part : listAllPart )
         {
             if ( PrefabCacheInternal::isNodeKeyPath( part._partPath ) == false )
