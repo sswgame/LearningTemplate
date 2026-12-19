@@ -65,8 +65,7 @@ namespace sw
         if ( _listBakedWorldPoint.size() != _listControlPoint.size() )
             return false;
         ++_pathRevision;
-        if ( _worldPath.initialize( _listBakedWorldPoint, _type, _bClosed, _samplesPerSegment ) == false )
-            _worldPath.clear();
+        (void)_worldPath.initialize( _listBakedWorldPoint, _type, _bClosed, _samplesPerSegment ); // 실패하면 `initialize` 가 이미 비웠다
         return true;
     }
 
@@ -88,36 +87,32 @@ namespace sw
 
     void SplineComponent::onWorldOriginShifted( const float3& delta )
     {
-        (void)delta;
-        bakeWorldPath(); // 루트는 이미 옮겨졌다
+        // 길은 굳힌 자리에 남는다(곡선을 단 오브젝트가 그 길을 따라 움직여도). 지금 변환으로 다시 굳히면 움직인 만큼 밀리므로 굳힌 점만 옮긴다.
+        for ( float3& point : _listBakedWorldPoint )
+        {
+            point += delta;
+        }
+        if ( restoreBakedWorldPath() == false )
+            bakeWorldPath();
     }
 
     void SplineComponent::rebuildLocalPath()
     {
-        if ( _localPath.initialize( _listControlPoint, _type, _bClosed, _samplesPerSegment ) == false )
-            _localPath.clear();
+        (void)_localPath.initialize( _listControlPoint, _type, _bClosed, _samplesPerSegment ); // 실패하면 `initialize` 가 이미 비웠다
     }
 
     void SplineComponent::bakeWorldPath()
     {
         ++_pathRevision;
-        const GameObject*     pOwner = getOwner();
-        const SceneComponent* pScene = pOwner != nullptr ? this : nullptr;
-        if ( pScene == nullptr )
+        _listBakedWorldPoint = _listControlPoint;
+        if ( getOwner() != nullptr )
         {
-            _listBakedWorldPoint = _listControlPoint;
-            if ( _worldPath.initialize( _listControlPoint, _type, _bClosed, _samplesPerSegment ) == false )
-                _worldPath.clear();
-            return;
+            const float4x4 worldMatrix = getWorldMatrix();
+            for ( float3& point : _listBakedWorldPoint )
+            {
+                point = float3::transform( point, worldMatrix );
+            }
         }
-        const float4x4 worldMatrix = pScene->getWorldMatrix();
-        _listBakedWorldPoint.clear();
-        _listBakedWorldPoint.reserve( _listControlPoint.size() );
-        for ( const float3& point : _listControlPoint )
-        {
-            _listBakedWorldPoint.push_back( float3::transform( point, worldMatrix ) );
-        }
-        if ( _worldPath.initialize( _listBakedWorldPoint, _type, _bClosed, _samplesPerSegment ) == false )
-            _worldPath.clear();
+        (void)_worldPath.initialize( _listBakedWorldPoint, _type, _bClosed, _samplesPerSegment ); // 실패하면 `initialize` 가 이미 비웠다
     }
 } // namespace sw

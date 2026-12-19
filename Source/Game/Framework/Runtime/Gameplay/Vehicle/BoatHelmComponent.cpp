@@ -15,7 +15,6 @@ namespace sw
 {
     BoatHelmComponent::BoatHelmComponent()
     {
-        setCanEverTick( true );
     }
 
     BoatHelmInput BoatHelmComponent::toHelmInput( const ControlIntent& intent, const float3& boatForward )

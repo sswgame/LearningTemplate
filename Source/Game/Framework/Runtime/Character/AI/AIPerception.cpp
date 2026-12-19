@@ -15,7 +15,7 @@
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
-#include "Game/Framework/Runtime/World/Query/WorldQuery.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsWorldQuery.h"
 
 namespace sw
 {
@@ -159,7 +159,7 @@ namespace sw
             /** @brief 라이트까지 막는 것이 있으면 true 입니다. 가림을 검사할 때만 씁니다. */
             static bool isOccluded( const GameObjectManager& manager, const float3& position, const float3& lightPosition, uint64 ignoreObjectID, uint64 lightObjectID )
             {
-                return WorldQuery::hasLineOfSight( manager, position, lightPosition, ignoreObjectID, lightObjectID ) == false;
+                return ScenePhysicsWorldQuery{ manager }.hasLineOfSight( position, lightPosition, ignoreObjectID, lightObjectID ) == false;
             }
         };
     } // namespace

@@ -38,7 +38,6 @@ namespace sw
         , _bCursorValid{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     CityBuildInputComponent::~CityBuildInputComponent() = default;

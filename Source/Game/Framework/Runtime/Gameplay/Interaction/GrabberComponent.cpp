@@ -95,7 +95,6 @@ namespace sw
         , _unloadSubscription{}
         , _heldUnloadSubscription{}
     {
-        setCanEverTick( true );
     }
 
     void GrabberComponent::onBeginPlay()

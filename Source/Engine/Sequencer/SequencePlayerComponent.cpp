@@ -70,7 +70,6 @@ namespace sw
         , _cameraSignalMulticast{}
         , _finishedMulticast{}
     {
-        setCanEverTick( true );
     }
 
     void SequencePlayerComponent::onBeginPlay()

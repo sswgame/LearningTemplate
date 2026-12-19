@@ -15,7 +15,6 @@ namespace sw
     WesternHorseMountComponent::WesternHorseMountComponent()
         : _pHorse{ nullptr }
     {
-        setCanEverTick( true );
     }
 
     void WesternHorseMountComponent::onTick( TickContext& context )

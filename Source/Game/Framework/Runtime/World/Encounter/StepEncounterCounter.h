@@ -61,10 +61,8 @@ namespace sw
          * @param pRandom `Chance` 이면 필수(없으면 단언), `Period` 이면 쓰지 않습니다.
          */
         [[nodiscard]] bool roll( const StepEncounterRule& rule, GameRandom* pRandom ) const;
-        /** @brief 조우했음을 적습니다. 유예가 여기서 시작합니다. */
+        /** @brief 조우했음을 적고 유예를 처음부터 셉니다. 마을에서 나왔을 때 · 성수를 썼을 때 유예를 다시 셀 때도 부릅니다. */
         void markEncounter() { _stepsSinceEncounter = 0; }
-        /** @brief 유예를 처음부터 다시 셉니다(마을에서 나왔을 때, 성수를 썼을 때). */
-        void restartGrace() { _stepsSinceEncounter = 0; }
         /** @brief 처음 상태(조우 없음, 0 걸음)로 돌립니다. */
         void reset();
 

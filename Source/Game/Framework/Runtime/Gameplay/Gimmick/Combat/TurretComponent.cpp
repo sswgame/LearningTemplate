@@ -23,7 +23,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Weapon/Ballistics.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
-#include "Game/Framework/Runtime/World/Query/WorldQuery.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsWorldQuery.h"
 
 namespace sw
 {
@@ -142,7 +142,7 @@ namespace sw
                 _listShotTarget.push_back( TurretShotTarget{ pScene->getWorldPosition(), pObject->getObjectID() } );
         }
         const ScenePhysicsWorldQuery sceneQuery{ *pManager };
-        const TurretShotWorld        world{ _listShotTarget, _hitRadius, WorldQuery::select( sceneQuery ), owner.getObjectID() };
+        const TurretShotWorld        world{ _listShotTarget, _hitRadius, sceneQuery, owner.getObjectID() };
         for ( const ProjectileEvent& event : _projectiles.step( constant::time::kDefaultFixedStepSeconds, world ) )
         {
             if ( event._kind != ProjectileEvent::Kind::Hit || event._hit._kind != ProjectileHitKind::Target )

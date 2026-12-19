@@ -203,7 +203,6 @@ namespace sw
         , _bRemoteBody{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     ShooterPlayerComponent::~ShooterPlayerComponent() = default;

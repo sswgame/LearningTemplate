@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -23,12 +24,8 @@ namespace sw
     {
         if ( _listSeasonWeight.empty() )
             return _weight;
-        for ( const WeatherSeasonWeight& seasonWeight : _listSeasonWeight )
-        {
-            if ( seasonWeight._season == season )
-                return seasonWeight._weight;
-        }
-        return 0.0f;
+        const WeatherSeasonWeight* const pSeasonWeight = VectorUtil::findBy<&WeatherSeasonWeight::_season>( _listSeasonWeight, season );
+        return pSeasonWeight != nullptr ? pSeasonWeight->_weight : 0.0f;
     }
 
     WeatherCatalogRootParams::WeatherCatalogRootParams() = default;
@@ -40,8 +37,7 @@ namespace sw
         auto [rootParams, bRootParamsRead] = root.readProperties<WeatherCatalogRootParams>( context );
         if ( bRootParamsRead == false )
             return XMLElementReadResult::makeFailed();
-        _transition                            = rootParams._transition;
-        _materialCollection                    = rootParams._materialCollection.path();
+        _params                                = rootParams;
         using Element                          = XMLCatalogElement<WeatherCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&WeatherCatalog::loadWeather>( "Weather" ),
@@ -94,7 +90,7 @@ namespace sw
         auto [binding, bBindingRead] = XMLFields::readProperties<WeatherMaterialBinding>( node, context );
         if ( bBindingRead == false )
             return false;
-        if ( _materialCollection.empty() )
+        if ( _params._materialCollection.empty() )
         {
             context.addError( "WeatherState.MaterialBindingNoCollection", "<MaterialBinding parameter='%#'> needs materialCollection on <WeatherCatalog>",
                               binding._parameter.c_str() );

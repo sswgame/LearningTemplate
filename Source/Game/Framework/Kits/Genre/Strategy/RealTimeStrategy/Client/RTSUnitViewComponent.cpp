@@ -27,7 +27,6 @@ namespace sw
         , _bPlaced{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     SpawnStateReset RTSUnitViewComponent::resetToSpawnState()

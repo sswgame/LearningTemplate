@@ -32,7 +32,6 @@ namespace sw
         , _notification{ Notification::None }
         , _bGateLocked{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     ActionCombatRoomHUDComponent::~ActionCombatRoomHUDComponent() = default;

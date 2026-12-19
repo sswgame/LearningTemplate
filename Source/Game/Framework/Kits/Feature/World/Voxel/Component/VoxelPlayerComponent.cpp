@@ -90,7 +90,6 @@ namespace sw
         , _bFlushScheduled{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     VoxelPlayerComponent::~VoxelPlayerComponent() = default;

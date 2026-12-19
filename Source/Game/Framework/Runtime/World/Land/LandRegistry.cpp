@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/GridTopology.h"
 
@@ -37,11 +38,9 @@ namespace sw
     {
         if ( ownerName.empty() || isInitialized() == false )
             return kNoOwner;
-        for ( size_t index = 0; index < _listOwnerName.size(); ++index )
-        {
-            if ( _listOwnerName[index] == ownerName )
-                return static_cast<uint16>( index + 1 );
-        }
+        const optional<size_t> existingIndex = VectorUtil::findIndex( _listOwnerName, ownerName );
+        if ( existingIndex.has_value() )
+            return static_cast<uint16>( *existingIndex + 1 );
         if ( _listOwnerName.size() >= kMaxOwnerCount )
             return kNoOwner;
         _listOwnerName.push_back( ownerName );

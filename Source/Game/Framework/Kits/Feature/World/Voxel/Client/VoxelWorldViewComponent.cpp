@@ -95,7 +95,6 @@ namespace sw
         , _bPrefabInvalid{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     VoxelWorldViewComponent::~VoxelWorldViewComponent() = default;

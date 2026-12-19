@@ -68,7 +68,6 @@ namespace sw
         , _pendingWipe{ 0.0f }
         , _bJiggleApplied{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     void CharacterBodyDynamicsComponent::onTick( TickContext& context )

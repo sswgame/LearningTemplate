@@ -42,7 +42,6 @@ namespace sw
         , _restore{}
         , _pendingDeltaTime{ 0.0f }
     {
-        setCanEverTick( true );
     }
 
     void FirstPersonCameraComponent::onBeginPlay()

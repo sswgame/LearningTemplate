@@ -63,7 +63,6 @@ namespace sw
         , _bFailed{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     WesternHorseComponent::~WesternHorseComponent() = default;

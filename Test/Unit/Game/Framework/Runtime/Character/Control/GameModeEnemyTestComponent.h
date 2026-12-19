@@ -35,8 +35,6 @@ namespace sw
         PROPERTY( CustomState )
         uint32 _tickCount{ 0 };
 
-        GameModeBodyCounterTestComponent() { setCanEverTick( true ); }
-
         void onTick( TickContext& context ) override
         {
             Component::onTick( context );

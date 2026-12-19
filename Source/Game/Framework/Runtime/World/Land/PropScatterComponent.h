@@ -58,21 +58,40 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 흩뿌리기의 입력입니다. 컴포넌트의 PROPERTY 를 모은 것이며, 계산은 씬 없이 테스트할 수 있습니다. */
+    /** @brief 흩뿌리기 설정입니다. 컴포넌트가 칸 하나로 들고 계산 입력(`PropScatterParams`)이 그대로 싣는다 — 기본값은 이 선언 한 곳이다. */
+    REFLECT()
+    struct SW_GAME_API PropScatterSettings
+    {
+        REFLECT_BODY();
+
+        PROPERTY( DisplayName = "Region Min", Units = m )
+        float3 _regionMin{ -10.0f, 0.0f, -10.0f };
+        PROPERTY( DisplayName = "Region Max", Units = m )
+        float3 _regionMax{ 10.0f, 0.0f, 10.0f };
+        PROPERTY( DisplayName = "Spacing", Tooltip = "Distance between rows or grid cells", Min = 0.5, Units = m )
+        float32 _spacing{ 5.0f };
+        PROPERTY( DisplayName = "Along Jitter", Tooltip = "Random offset along an edge row", Min = 0.0, Units = m )
+        float32 _alongJitter{ 1.0f };
+        PROPERTY( DisplayName = "Inward Jitter", Tooltip = "Random offset inwards from an edge (both axes in Fill mode)", Min = 0.0, Units = m )
+        float32 _inwardJitter{ 1.0f };
+        PROPERTY( DisplayName = "Scale Min", Min = 0.01 )
+        float32 _scaleMin{ 1.0f };
+        PROPERTY( DisplayName = "Scale Max", Min = 0.01 )
+        float32 _scaleMax{ 1.0f };
+        PROPERTY( DisplayName = "Seed", Tooltip = "Same seed, same layout" )
+        uint32 _seed{ RandomMix::kGoldenRatio32 };
+        PROPERTY( DisplayName = "Mode", Tooltip = "Edge rows, a filled grid or placement rules" )
+        PropScatterMode _mode{ PropScatterMode::Edge };
+        PROPERTY( DisplayName = "Rule", Tooltip = "Density, spacing and filters used in Rules mode (on the terrain below the region); its own seed, not Seed" )
+        PlacementRule _rule{};
+    };
+
+    /** @brief 흩뿌리기의 입력입니다. 컴포넌트의 설정 · 모델에 마스크 모양을 더한 것이며, 계산은 씬 없이 테스트할 수 있습니다. */
     struct PropScatterParams
     {
         vector<PropScatterModel>  _listModel{};
         vector<PlacedVolumeShape> _listMaskShape{}; ///< 아무것도 놓지 않는 모양(Placement 채널 마스크 볼륨을 영역과 같은 좌표로 옮긴 것)
-        float3                    _regionMin{};
-        float3                    _regionMax{};
-        float32                   _spacing{ 9.0f };
-        float32                   _alongJitter{ 3.0f };  ///< 줄을 따라 흔드는 폭(m)
-        float32                   _inwardJitter{ 4.0f }; ///< 변에서 안쪽으로 흔드는 폭(m). 안쪽 모드는 두 축 모두 이 폭을 쓴다
-        float32                   _scaleMin{ 1.0f };
-        float32                   _scaleMax{ 1.0f };
-        uint32                    _seed{ 1u };
-        PropScatterMode           _mode{ PropScatterMode::Edge };
-        PlacementRule             _rule{}; ///< 규칙 모드의 규칙. 시드는 `_seed` 가 아니라 이 안의 것이다
+        PropScatterSettings       _settings{};      ///< 영역은 놓을 좌표계(프레임 로컬이나 지금 월드 원점 기준)다
     };
 } // namespace sw
 
@@ -140,12 +159,11 @@ namespace sw
         void setModels( const vector<PropScatterModel>& listModel ) { _listModel = listModel; }
         /** @brief 지금 PROPERTY 값으로 계산 입력을 만듭니다. */
         PropScatterParams makeParams() const;
-        /** @brief 스폰한 오브젝트를 모두 지웁니다. 상태를 저장하기 전과 플레이가 끝날 때 부릅니다. */
-        void   despawnProps();
-        uint32 getSpawnedCount() const { return static_cast<uint32>( _listSpawned.size() ); }
 
     private:
         void spawnProps();
+        /** @brief 스폰한 오브젝트를 모두 지웁니다. 다시 스폰하기 전과 플레이가 끝날 때 부릅니다. */
+        void despawnProps();
         /** @brief 든 핸들이 하나 이상이고 모두 살아 있는 오브젝트로 풀리면 true 입니다. */
         bool isEverySpawnedPropAlive() const;
 
@@ -156,26 +174,8 @@ namespace sw
         AssetRef<Material> _materialPath;
         PROPERTY( Required, Category = "Scatter", DisplayName = "Prop Name", Tooltip = "Name of the spawned objects" )
         string _propName{};
-        PROPERTY( Category = "Scatter", DisplayName = "Region Min", Units = m )
-        float3 _regionMin{ -10.0f, 0.0f, -10.0f };
-        PROPERTY( Category = "Scatter", DisplayName = "Region Max", Units = m )
-        float3 _regionMax{ 10.0f, 0.0f, 10.0f };
-        PROPERTY( Category = "Scatter", DisplayName = "Spacing", Tooltip = "Distance between rows or grid cells", Min = 0.5, Units = m )
-        float32 _spacing{ 5.0f };
-        PROPERTY( Category = "Scatter", DisplayName = "Along Jitter", Tooltip = "Random offset along an edge row", Min = 0.0, Units = m )
-        float32 _alongJitter{ 1.0f };
-        PROPERTY( Category = "Scatter", DisplayName = "Inward Jitter", Tooltip = "Random offset inwards from an edge (both axes in Fill mode)", Min = 0.0, Units = m )
-        float32 _inwardJitter{ 1.0f };
-        PROPERTY( Category = "Scatter", DisplayName = "Scale Min", Min = 0.01 )
-        float32 _scaleMin{ 1.0f };
-        PROPERTY( Category = "Scatter", DisplayName = "Scale Max", Min = 0.01 )
-        float32 _scaleMax{ 1.0f };
-        PROPERTY( Category = "Scatter", DisplayName = "Seed", Tooltip = "Same seed, same layout" )
-        uint32 _seed{ RandomMix::kGoldenRatio32 };
-        PROPERTY( Category = "Scatter", DisplayName = "Mode", Tooltip = "Edge rows, a filled grid or placement rules" )
-        PropScatterMode _mode{ PropScatterMode::Edge };
-        PROPERTY( Category = "Scatter", DisplayName = "Rule", Tooltip = "Density, spacing and filters used in Rules mode (on the terrain below the region)" )
-        PlacementRule _rule{};
+        PROPERTY( Category = "Scatter", DisplayName = "Settings", Tooltip = "Region, spacing, jitter, scale, seed and mode" )
+        PropScatterSettings _settings{};
 
         PROPERTY( Category = "Scatter", DisplayName = "Spawned", Tooltip = "Props spawned at play start (runtime)" )
         vector<GameObjectHandle> _listSpawned{};

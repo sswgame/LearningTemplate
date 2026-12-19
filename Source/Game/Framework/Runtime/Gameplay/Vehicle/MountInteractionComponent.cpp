@@ -17,7 +17,6 @@ namespace sw
     MountInteractionComponent::MountInteractionComponent()
         : _interactIndex{}
     {
-        setCanEverTick( true );
     }
 
     void MountInteractionComponent::onBeginPlay()

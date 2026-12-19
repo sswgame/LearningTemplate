@@ -19,7 +19,6 @@ namespace sw
     CityBuildingViewComponent::CityBuildingViewComponent()
         : _shownKey{ -1 }
     {
-        setCanEverTick( true );
     }
 
     void CityBuildingViewComponent::assignBuilding( GameObjectHandle gameMode, int32 buildingIndex )

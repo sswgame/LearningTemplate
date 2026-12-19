@@ -98,7 +98,6 @@ namespace sw
         , _itemViews{}
         , _hudViewModel{ nullptr }
     {
-        setCanEverTick( true );
     }
 
     PartyArenaViewComponent::~PartyArenaViewComponent() = default;

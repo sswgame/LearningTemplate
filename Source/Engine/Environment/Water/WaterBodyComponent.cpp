@@ -94,7 +94,6 @@ namespace sw
         , _bUnderwaterFog{ SW_TRUE }
         , _bReportedBakeMissing{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     WaterBodyComponent::~WaterBodyComponent() = default;

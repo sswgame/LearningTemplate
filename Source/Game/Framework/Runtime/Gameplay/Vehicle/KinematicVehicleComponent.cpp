@@ -97,7 +97,6 @@ namespace sw
         , _bUsePhysicsGround{ SW_TRUE }
         , _bReady{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     KinematicVehicleComponent::~KinematicVehicleComponent() = default;

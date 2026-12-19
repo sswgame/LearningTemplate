@@ -16,7 +16,7 @@
 #include "Engine/Object/GameObject/Tick/TickTurn.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
-#include "Game/Framework/Runtime/World/Query/WorldQuery.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsWorldQuery.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -24,7 +24,7 @@ namespace sw
 {
     /**
      * @class PushBlockComponent
-     * @brief 한 셀 단위로 미는 블록입니다(젤다, 소코반). `push( 방향 )` 은 방향을 가장 가까운 축으로 맞추고, 한 셀 앞이 비어 있으면(`WorldQuery` 광선으로 확인) `_moveTime` 동안 블록을 옮깁니다.
+     * @brief 한 셀 단위로 미는 블록입니다(젤다, 소코반). `push( 방향 )` 은 방향을 가장 가까운 축으로 맞추고, 한 셀 앞이 비어 있으면(`ScenePhysicsWorldQuery` 광선으로 확인) `_moveTime` 동안 블록을 옮깁니다.
      * @details 같은 오브젝트의 `InteractableComponent`(Push)를 끝내면 끝낸 쪽에서 블록 방향으로 민다(완료 알림). 2D 는 `_bPlanar2D`(XY 축)를 켠다.
      */
     REFLECT( Category = "Gimmick", DisplayName = "Push Block", Tooltip = "Grid-snapped block pushed one cell at a time if the cell ahead is free" )
@@ -97,7 +97,7 @@ namespace sw
             return false;
         const float3 from = pScene->getWorldPosition();
         WorldRayHit  hit;
-        if ( WorldQuery::raycast( *pManager, from, from + cellStep, pOwner->getObjectID(), hit ) )
+        if ( ScenePhysicsWorldQuery{ *pManager }.raycast( from, from + cellStep, pOwner->getObjectID(), hit ) )
             return false;
         _from      = pManager->getWorldOrigin().toAbsolute( from ); // 저장하는 자리라 절대다 — 되돌릴 때의 원점이 다를 수 있다
         _to        = pManager->getWorldOrigin().toAbsolute( from + cellStep );

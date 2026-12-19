@@ -46,7 +46,6 @@ namespace sw
         , _bApplyScheduled{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     VoxelChunkComponent::~VoxelChunkComponent() = default;

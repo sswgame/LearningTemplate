@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/MathUtil.h"
 
 namespace sw
 {
@@ -42,10 +43,7 @@ namespace sw
             const float32 lifeSeconds = lifeTime.toSecondsFloat32();
             if ( lifeSeconds <= 0.0f )
                 return 1.0f;
-            const float32 fade = 1.0f - elapsed / lifeSeconds;
-            if ( fade < 0.0f )
-                return 0.0f;
-            return fade > 1.0f ? 1.0f : fade;
+            return MathUtil::saturate( 1.0f - elapsed / lifeSeconds );
         }
     };
 } // namespace sw

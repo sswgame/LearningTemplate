@@ -69,7 +69,6 @@ namespace sw
         , _shownRevision{ 0 }
         , _ridingCoaster{ constant::invalid_index::kInt32 }
     {
-        setCanEverTick( true );
     }
 
     ParkViewComponent::~ParkViewComponent() = default;

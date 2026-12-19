@@ -6,7 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Runtime/World/Query/WorldQuery.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsWorldQuery.h"
 
 namespace sw
 {
@@ -46,7 +46,7 @@ namespace sw
 
     bool WorldLineOfSightQuery::hasLineOfSight( const float3& from, const float3& to, uint64 viewerObjectID, uint64 targetObjectID ) const
     {
-        return WorldQuery::hasLineOfSight( _manager, from, to, viewerObjectID, targetObjectID );
+        return ScenePhysicsWorldQuery{ _manager }.hasLineOfSight( from, to, viewerObjectID, targetObjectID );
     }
 
     bool InteractionView::isInReach( const InteractionView& viewer, const InteractionCandidate& candidate, float32& outDistance )

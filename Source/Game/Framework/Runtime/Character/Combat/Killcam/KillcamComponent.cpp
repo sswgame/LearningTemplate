@@ -28,7 +28,6 @@ namespace sw
         , _bPlaying{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
         _pose._phase = KillcamPhase::Done;
     }
 

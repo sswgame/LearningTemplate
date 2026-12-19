@@ -39,7 +39,6 @@ namespace sw
         , _bResolvePending{ SW_FALSE }
         , _bPendingLODViewSet{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     void CameraManagerComponent::onRegister( GameObjectManager& manager )

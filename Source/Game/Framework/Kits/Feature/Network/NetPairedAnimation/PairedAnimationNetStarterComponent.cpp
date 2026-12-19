@@ -52,7 +52,6 @@ namespace sw
         , _endedElapsed{ 0.0f }
         , _bStarts{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     void PairedAnimationNetStarterComponent::onBeginPlay()

@@ -43,7 +43,6 @@ namespace sw
     {
         _inertia._mass                   = 500.0f;
         _inertia._rollingResistanceScale = 0.0f; // 표면은 걷는 이동 계수가 이미 줄인다
-        setCanEverTick( true );
     }
 
     void MountMovementComponent::onBeginPlay()

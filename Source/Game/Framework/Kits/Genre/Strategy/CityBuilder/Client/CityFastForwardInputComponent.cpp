@@ -45,7 +45,6 @@ namespace sw
     CityFastForwardInputComponent::CityFastForwardInputComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&CityFastForwardInputComponent::updateInput, &CityFastForwardInputComponent::submitInput>() )
     {
-        setCanEverTick( true );
     }
 
     CityFastForwardInputComponent::~CityFastForwardInputComponent() = default;

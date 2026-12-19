@@ -113,7 +113,6 @@ namespace sw
         , _markers{}
         , _hudViewModel{}
     {
-        setCanEverTick( true );
     }
 
     AsymmetricHorrorAvatarComponent::~AsymmetricHorrorAvatarComponent() = default;

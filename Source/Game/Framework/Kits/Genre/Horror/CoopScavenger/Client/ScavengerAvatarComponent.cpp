@@ -120,7 +120,6 @@ namespace sw
         , _terminalIndex{ 0 }
         , _terminalEdge{}
     {
-        setCanEverTick( true );
     }
 
     ScavengerAvatarComponent::~ScavengerAvatarComponent() = default;

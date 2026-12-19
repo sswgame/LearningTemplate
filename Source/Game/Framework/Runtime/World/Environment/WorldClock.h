@@ -108,24 +108,20 @@ namespace sw
         /** @brief 그 날 그 시각으로 옮깁니다. 알림은 없으며 로드에 씁니다. */
         /** @details 날이 음수이거나 시각이 [0, 24) 밖이면 오류를 남기고 false 입니다(맞추지 않습니다). */
         [[nodiscard]] bool setTime( int32 day, float32 hour );
-        /** @brief 다음 @p hour 시까지 건너뜁니다. 잠에 씁니다. 지나간 경계는 알립니다. */
+        /** @brief 다음 @p hour 시까지 건너뜁니다. 잠에 씁니다. 지나간 경계는 알립니다. 시각이 [0, 24) 밖이면 오류를 남기고 옮기지 않습니다(`setTime` 과 같다). */
         void advanceToHour( float32 hour );
         /** @brief 게임 시간 @p gameMinutes 분을 바로 흘립니다(멈춤 · 배율과 무관). 빨리 감기와 자동화 단계 `AdvanceGameTime` 에 씁니다. 지나간 경계는 알립니다. */
         void advanceMinutes( float32 gameMinutes );
 
-        float32       getHour() const;
-        int32         getHourInt() const { return static_cast<int32>( getHour() ); }
-        int32         getMinute() const;
-        int32         getDay() const { return _day; }
-        int32         getDayOfSeason() const;
-        int32         getSeasonIndex() const;
-        hashed_string getSeasonName() const;
-        int32         getYear() const;
-        DayPhase      getDayPhase() const;
-        /** @brief 햇빛 세기를 반환합니다. 0 이 밤이고 1 이 한낮이며, 새벽과 해질녘에 부드럽게 바뀝니다. 조명과 하늘색에 씁니다. */
-        float32 computeDaylight() const;
-        /** @brief 해의 각도(도)를 반환합니다. 6 시가 0°, 12 시가 90°, 18 시가 180° 입니다. */
-        float32                computeSunAngle() const;
+        float32                getHour() const;
+        int32                  getHourInt() const { return static_cast<int32>( getHour() ); }
+        int32                  getMinute() const;
+        int32                  getDay() const { return _day; }
+        int32                  getDayOfSeason() const;
+        int32                  getSeasonIndex() const;
+        hashed_string          getSeasonName() const;
+        int32                  getYear() const;
+        DayPhase               getDayPhase() const;
         float32                getTimeScale() const { return _timeScale; }
         const WorldClockRules& getSettings() const { return _settings; }
         bool                   isPaused() const { return _bPaused != SW_FALSE; }
@@ -144,8 +140,7 @@ namespace sw
         static DayPhase computePhaseAt( const WorldClockRules& settings, float32 hour );
 
     private:
-        DayPhase computePhase( float32 hour ) const { return computePhaseAt( _settings, hour ); }
-        void     advanceGameSeconds( float32 gameSeconds );
+        void advanceGameSeconds( float32 gameSeconds );
         /** @brief 설정을 받았는지 보고, 받지 않았으면 @p pAction 을 거절한 오류를 남깁니다. */
         bool validateInitialized( const utf8* pAction ) const;
 

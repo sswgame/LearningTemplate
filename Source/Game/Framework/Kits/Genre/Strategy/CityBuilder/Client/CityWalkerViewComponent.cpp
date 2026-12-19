@@ -16,7 +16,6 @@ namespace sw
 {
     CityWalkerViewComponent::CityWalkerViewComponent()
     {
-        setCanEverTick( true );
     }
 
     void CityWalkerViewComponent::assignWalker( GameObjectHandle gameMode, int32 walkerIndex )

@@ -221,24 +221,18 @@ namespace sw
 
     const AreaDef* AreaGraph::findAreaAt( const float2& position ) const
     {
-        for ( const AreaDef& area : _catalog.getAll() )
-        {
-            if ( area.contains( position ) )
-                return &area;
-        }
-        return nullptr;
+        return VectorUtil::findIf( _catalog.getAll(), [&position]( const AreaDef& area )
+        { return area.contains( position ); } );
     }
 
     const AreaLink* AreaGraph::findLinkBetween( const hashed_string& firstID, const hashed_string& secondID ) const
     {
-        for ( const AreaLink& link : _listLink )
+        return VectorUtil::findIf( _listLink, [&firstID, &secondID]( const AreaLink& link )
         {
             const bool bForward  = link._from == firstID && link._to == secondID;
             const bool bBackward = link._from == secondID && link._to == firstID;
-            if ( bForward || bBackward )
-                return &link;
-        }
-        return nullptr;
+            return bForward || bBackward;
+        } );
     }
 
     AreaWalk AreaGraph::walk( const hashed_string& areaID, const float2& from, const float2& delta, const GameFlags& flags ) const
@@ -336,62 +330,6 @@ namespace sw
     float32 AreaGraph::computeExplorationRatio() const
     {
         return _catalog.isEmpty() ? 0.0f : static_cast<float32>( _visitedCount ) / static_cast<float32>( _catalog.getCount() );
-    }
-
-    float32 AreaGraph::computeRegionRatio( const hashed_string& region ) const
-    {
-        AreaRegionProgress progress;
-        for ( size_t index = 0; index < _catalog.getCount(); ++index )
-        {
-            if ( _catalog.getAt( index )._region != region )
-                continue;
-            ++progress._totalCount;
-            if ( _listVisited[index] == SW_TRUE )
-                ++progress._visitedCount;
-        }
-        return progress.computeRatio();
-    }
-
-    void AreaGraph::collectRegionProgress( vector<AreaRegionProgress>& outListProgress ) const
-    {
-        outListProgress.clear();
-        for ( size_t index = 0; index < _catalog.getCount(); ++index )
-        {
-            const hashed_string& region    = _catalog.getAt( index )._region;
-            AreaRegionProgress*  pProgress = nullptr;
-            for ( AreaRegionProgress& progress : outListProgress )
-            {
-                if ( progress._region == region )
-                {
-                    pProgress = &progress;
-                    break;
-                }
-            }
-            if ( pProgress == nullptr )
-            {
-                outListProgress.push_back( AreaRegionProgress{ region, 0, 0 } );
-                pProgress = &outListProgress.back();
-            }
-            ++pProgress->_totalCount;
-            if ( _listVisited[index] == SW_TRUE )
-                ++pProgress->_visitedCount;
-        }
-    }
-
-    void AreaGraph::collectLockedFrontier( const GameFlags& flags, vector<const AreaLink*>& outListLink ) const
-    {
-        outListLink.clear();
-        for ( const AreaLink& link : _listLink )
-        {
-            const bool bFromVisited = _listVisited[static_cast<size_t>( link._fromIndex )] == SW_TRUE;
-            const bool bToVisited   = _listVisited[static_cast<size_t>( link._toIndex )] == SW_TRUE;
-            // 방문한 쪽에서 나가 아직 가 보지 않은 쪽으로 — 일방통행은 정방향만.
-            const bool bForward     = bFromVisited && bToVisited == false;
-            const bool bBackward    = bToVisited && bFromVisited == false && link._bOneWay == SW_FALSE;
-            const bool bToUnvisited = bForward || bBackward;
-            if ( bToUnvisited && isUnlocked( link, flags ) == false )
-                outListLink.push_back( &link );
-        }
     }
 
     void AreaGraph::fillMarkedAreas( const vector<uint8>& listMark, vector<hashed_string>& outListArea ) const

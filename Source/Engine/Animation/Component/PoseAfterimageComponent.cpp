@@ -24,7 +24,6 @@ namespace sw
         , _captureCount{ 0 }
         , _pendingGhostStep{ 0.0f }
     {
-        setCanEverTick( true );
     }
 
     void PoseAfterimageComponent::onBeginPlay()

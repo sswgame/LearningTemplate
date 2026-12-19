@@ -16,7 +16,6 @@ namespace sw
 {
     ParkGuestComponent::ParkGuestComponent()
     {
-        setCanEverTick( true );
     }
 
     void ParkGuestComponent::assignGuest( GameObjectHandle gameMode, int32 guestIndex )

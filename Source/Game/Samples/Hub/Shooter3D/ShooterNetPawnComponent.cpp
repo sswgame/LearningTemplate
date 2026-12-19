@@ -172,7 +172,6 @@ namespace sw
         , _bSeatsReported{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     ShooterNetPawnComponent::~ShooterNetPawnComponent() = default;

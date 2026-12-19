@@ -621,7 +621,7 @@
     "Source/Game/Framework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.cpp": {"minus-one": 8, "integer": 4, "hex": 6},
     "Source/Game/Framework/Runtime/Online/Service/OnlineMethodTable.h": {"hex": 2},
     "Source/Game/Framework/Runtime/World/Environment/WeatherState.cpp": {"float": 1},
-    "Source/Game/Framework/Runtime/World/Environment/WorldClock.cpp": {"float": 8},
+    "Source/Game/Framework/Runtime/World/Environment/WorldClock.cpp": {"float": 6},
     "Source/Game/Framework/Runtime/World/Spline/SplinePath.cpp": {"float": 9},
     "Source/Game/Framework/Runtime/World/Spline/SplinePath.h": {"integer": 1},
     "Source/Game/Samples/Hub/Client/Dev/StressTestCombatComponent.cpp": {"float": 16, "integer": 5},

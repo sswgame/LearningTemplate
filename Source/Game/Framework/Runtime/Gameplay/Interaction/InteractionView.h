@@ -79,7 +79,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 월드 질의로 시야를 판정합니다. `WorldQuery` 를 씁니다(등록된 서비스, 없으면 씬의 물리). */
+    /** @brief 월드 질의로 시야를 판정합니다. 씬의 물리(`ScenePhysicsWorldQuery`)를 씁니다. */
     class SW_GAME_API WorldLineOfSightQuery final : public ILineOfSightQuery
     {
     public:

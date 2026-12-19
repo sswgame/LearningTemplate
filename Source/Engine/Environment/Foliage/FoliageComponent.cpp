@@ -262,7 +262,6 @@ namespace sw
         , _bWaitingForMeshes{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     FoliageComponent::~FoliageComponent()

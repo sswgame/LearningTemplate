@@ -43,7 +43,6 @@ namespace sw
         , _loggedSecond{ 0 }
         , _shooterRange{ 0.0f }
     {
-        setCanEverTick( true );
     }
 
     GameObject* StressTestCombatComponent::spawnEnemy( GameObjectManager& objects, const StressTestSceneSettings& settings, const hashed_string& name,

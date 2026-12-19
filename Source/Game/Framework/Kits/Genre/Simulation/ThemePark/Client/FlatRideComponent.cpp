@@ -14,7 +14,6 @@ namespace sw
     FlatRideComponent::FlatRideComponent()
         : _angle{ 0.0f }
     {
-        setCanEverTick( true );
     }
 
     void FlatRideComponent::assignRide( GameObjectHandle gameMode, int32 rideIndex, float32 spin, float32 startAngle )

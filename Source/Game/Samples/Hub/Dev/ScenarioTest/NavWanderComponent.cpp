@@ -52,7 +52,6 @@ namespace sw
         , _arrivalCount{ 0 }
         , _probeResultCount{ 0 }
     {
-        setCanEverTick( true );
     }
 
     void NavWanderComponent::setWander( const float3& homeCenter, float32 homeHalfExtent, float32 wanderRadius, uint32 seed, uint32 probeInterval )

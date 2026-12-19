@@ -105,7 +105,6 @@ namespace sw
         , _bStartTried{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     HubPawnReplicationComponent::~HubPawnReplicationComponent() = default;

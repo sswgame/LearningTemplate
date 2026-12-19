@@ -49,7 +49,6 @@ namespace sw
         , _bRejected{ SW_FALSE }
         , _reserved{ 0 }
     {
-        setCanEverTick( true );
     }
 
     FarmFieldViewComponent::~FarmFieldViewComponent() = default;

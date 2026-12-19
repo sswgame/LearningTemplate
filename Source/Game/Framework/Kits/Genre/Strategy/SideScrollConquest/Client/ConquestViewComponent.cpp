@@ -110,7 +110,6 @@ namespace sw
         , _commanderViews{}
         , _hudViewModel{ nullptr }
     {
-        setCanEverTick( true );
     }
 
     ConquestViewComponent::~ConquestViewComponent() = default;

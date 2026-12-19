@@ -53,7 +53,6 @@ namespace sw
     VehicleExitComponent::VehicleExitComponent()
         : _exitIndex{}
     {
-        setCanEverTick( true );
     }
 
     void VehicleExitComponent::onBeginPlay()

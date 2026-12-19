@@ -75,7 +75,6 @@ namespace sw
         , _bDriverSeat{ SW_TRUE }
         , _reservedRideFlags{ 0 }
     {
-        setCanEverTick( true );
     }
 
     void VehicleSeatComponent::onRegister( GameObjectManager& manager )

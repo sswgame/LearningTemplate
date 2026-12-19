@@ -17,7 +17,6 @@ namespace sw
         , _speed{ 0.0f }
         , _bHasLast{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     void MoveAnimationComponent::onBeginPlay()

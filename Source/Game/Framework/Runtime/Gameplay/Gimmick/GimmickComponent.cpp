@@ -23,7 +23,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
-#include "Game/Framework/Runtime/World/Query/WorldQuery.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsWorldQuery.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -510,7 +510,7 @@ namespace sw
         const float3   direction = float3::transformVector( _circuit.getParamVector( getBoundParam( node, 0 ) ), world ).normalize();
         const float32  range     = _circuit.getParamNumber( getBoundParam( node, 1 ) );
         WorldRayHit    hit;
-        return WorldQuery::raycast( manager, origin, origin + direction * range, target.getObjectID(), hit ) ? 1.0f : 0.0f;
+        return ScenePhysicsWorldQuery{ manager }.raycast( origin, origin + direction * range, target.getObjectID(), hit ) ? 1.0f : 0.0f;
     }
 
     float32 GimmickComponent::readTriggerImpulse( const GimmickTriggerComponent& trigger, Binding binding, bool bFirstStep )

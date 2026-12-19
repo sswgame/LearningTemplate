@@ -181,18 +181,6 @@ namespace sw
         return answerCameraFocus( toAbsolute( _motor.getPosition() )._value, outFocusObject, outFocusPosition );
     }
 
-    const AreaDef* MetroidvaniaGameModeComponent::findAreaAt( const float2& position ) const
-    {
-        for ( const AreaDef& area : _graph.getAreas() )
-        {
-            const bool bInsideX = area._x <= position._x && position._x < area._x + area._width;
-            const bool bInsideY = area._y <= position._y && position._y < area._y + area._height;
-            if ( bInsideX && bInsideY )
-                return &area;
-        }
-        return nullptr;
-    }
-
     optional<int32> MetroidvaniaGameModeComponent::findSiteInReach() const
     {
         for ( size_t index = 0; index < _listSitePlacement.size(); ++index )
@@ -321,7 +309,7 @@ namespace sw
     void MetroidvaniaGameModeComponent::stepMarkers()
     {
         const float2         position = _motor.getPosition();
-        const AreaDef* const pArea    = findAreaAt( position );
+        const AreaDef* const pArea    = _graph.findAreaAt( position );
         if ( pArea != nullptr && pArea->_id != _area )
         {
             _area = pArea->_id;

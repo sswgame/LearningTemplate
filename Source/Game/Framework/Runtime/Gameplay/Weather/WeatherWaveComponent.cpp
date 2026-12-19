@@ -15,7 +15,6 @@ namespace sw
 {
     WeatherWaveComponent::WeatherWaveComponent()
     {
-        setCanEverTick( true );
     }
 
     float32 WeatherWaveComponent::computeAmplitudeScale( float32 weatherValue, float32 stormScale )
