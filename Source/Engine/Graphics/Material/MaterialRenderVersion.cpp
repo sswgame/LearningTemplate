@@ -3,7 +3,7 @@
 #include "Engine/Graphics/Material/MaterialRenderVersion.h"
 
 #include "Engine/Graphics/Material/MaterialCache.h"
-#include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 
 namespace sw
 {
@@ -18,7 +18,7 @@ namespace sw
     MaterialRenderInputs MaterialRenderInputs::capture()
     {
         MaterialRenderInputs inputs{};
-        inputs._shaderReflectionGeneration = ShaderReflectionLibrary::getCacheGeneration();
+        inputs._shaderReflectionGeneration = engine::getSubsystem<ShaderCacheSubsystem>().getReflectionManifests().getGeneration();
         MaterialCache* const pCache        = MaterialCache::findBound();
         if ( pCache == nullptr )
             return inputs; // 머티리얼 · 텍스처 캐시를 볼 수 없다 — 모르는 값이다(건너뛰지 않는다)

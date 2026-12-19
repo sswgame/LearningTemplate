@@ -179,7 +179,7 @@ namespace sw
         {
             // 리플렉션은 비운다. 셰이더가 머티리얼 구조(SW_MATERIAL_BEGIN/END)를 바꿨을 수 있고, 머티리얼은 이 캐시 세대를 보고 레이아웃을
             // 다시 맞춘다(Material::isShaderLayoutSynced). 비우지 않으면 맞춘 레이아웃이 옛 셰이더 것 그대로 남는다.
-            ShaderReflectionLibrary::clearCache();
+            shaderCache.getReflectionManifests().clear();
         }
         // 알림은 항목을 바꾸고 리플렉션을 비운 뒤에 한다 — 받는 쪽(렌더러)이 PSO 를 다시 만들 때 새 바이트코드 · 레이아웃을 집는다.
         if ( listChangedPath.empty() == false && _onAnyRecompiled.isBound() )

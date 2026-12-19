@@ -11,6 +11,8 @@
 #include "Engine/Graphics/Shader/Compile/WebGPUShaderContainer.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -94,9 +96,7 @@ namespace sw
 
     string ShaderVariableInfo::describeType() const
     {
-        static constexpr const utf8* kArrScalarName[] = { "Unknown", "Float", "Int", "Uint", "Bool" };
-        static_assert( sizeof( kArrScalarName ) / sizeof( kArrScalarName[0] ) == kEnumCount<ShaderScalarKind>, "성분 종류마다 이름 하나" );
-        const utf8* const pScalar = _scalar < ShaderScalarKind::Count ? kArrScalarName[static_cast<uint32>( _scalar )] : "Unknown";
+        const utf8* const pScalar = getEnumName( _scalar );
 
         StringBuilder<constant::buffer::kMax64> nameBuilder;
         if ( isMatrix() )

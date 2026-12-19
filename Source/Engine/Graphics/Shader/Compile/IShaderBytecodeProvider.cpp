@@ -70,9 +70,8 @@ namespace sw
 
     bool CookedShaderBytecodeProvider::getReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc, ShaderReflectionData& outReflection ) const
     {
-        (void)cache;
         // 쿠킹 시점에 뽑아 둔 매니페스트만 읽는다. DXIL 리플렉션은 dxcompiler.dll 이 필요해서 실행 중에 하면 컴파일러를 같이 배포해야 한다.
-        if ( ShaderReflectionLibrary::tryGet( desc, outReflection ) )
+        if ( cache.getReflectionManifests().tryGet( desc, outReflection ) )
             return true;
         // 빠진 것은 파일이 아니라 (경로 · 스테이지 · 진입점 · 퍼뮤테이션) 조합이다. 쿠커가 쓰는 파일 이름 그대로
         // 적어야 "그 셰이더는 쿠킹했는데?" 로 끝나지 않는다. define 목록까지 붙여 어느 조합인지 바로 보이게 한다.

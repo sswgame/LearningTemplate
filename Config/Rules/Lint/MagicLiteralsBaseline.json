@@ -335,7 +335,6 @@
     "Source/Engine/Graphics/Shader/Binding/ShaderBindingSlots.h": {"integer": 9},
     "Source/Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.cpp": {"integer": 2},
     "Source/Engine/Graphics/Shader/Compile/RHIShaderRequest.cpp": {"integer": 1},
-    "Source/Engine/Graphics/Shader/Compile/SPIRVOpenGLPatch.cpp": {"integer": 1},
     "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionUtilDx.cpp": {"integer": 3},
     "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionUtilSPIRV.cpp": {"integer": 4},
     "Source/Engine/GraphicsCore/RenderState.h": {"integer": 1},

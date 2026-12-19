@@ -163,7 +163,31 @@ namespace sw
     /** @brief 백엔드별 셰이더 리플렉션입니다. */
     struct ShaderReflectionUtil
     {
-        static constexpr uint32 kSPIRVMagic = 0x07230203u; ///< SPIR-V 모듈 첫 낱말
+        static constexpr uint32 kSPIRVMagic       = 0x07230203u; ///< SPIR-V 모듈 첫 낱말
+        static constexpr size_t kSPIRVHeaderWords = 5;           ///< 모듈 머리 다섯 낱말(매직 · 판 · 생성기 · 번호 상한 · 예약)
+
+        /** @brief 크기가 머리 이상 · 낱말 경계이고 매직이 맞으면 모듈의 낱말 수, 아니면 0 입니다. 리플렉션 · 기능 판정 · GL 패치가 함께 쓰는 머리 검사입니다. */
+        [[nodiscard]] static size_t countSPIRVWords( const vector<uint8>& bytecode );
+
+        /**
+         * @brief 머리 뒤의 명령마다 @p visit( 명령 첫 낱말 포인터, 낱말 수, 연산 ) 을 부릅니다. @p TWord 는 `uint32`(고치는 쪽) 나 `const uint32` 입니다.
+         * @return 길이가 깨진 명령을 만나 멈췄으면 false 입니다(그 앞까지는 불렀다).
+         */
+        template <typename TWord, typename TVisit>
+        [[nodiscard]] static bool forEachSPIRVInstruction( TWord* pWords, size_t wordCount, TVisit&& visit )
+        {
+            size_t offset = kSPIRVHeaderWords;
+            while ( offset < wordCount )
+            {
+                // 명령 첫 낱말: 상위 16 비트 = 낱말 수, 하위 16 비트 = 연산(명세 2.3 "Physical Layout").
+                const uint32 count = pWords[offset] >> 16;
+                if ( count == 0 || offset + count > wordCount )
+                    return false;
+                visit( pWords + offset, count, static_cast<SPIRVOp>( pWords[offset] & 0xFFFFu ) );
+                offset += count;
+            }
+            return true;
+        }
 
         [[nodiscard]] static expected<ShaderReflectionData> reflectSPIRV( const vector<uint8>& bytecode );
         /**
