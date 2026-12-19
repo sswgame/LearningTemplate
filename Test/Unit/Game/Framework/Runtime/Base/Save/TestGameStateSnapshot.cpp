@@ -205,6 +205,15 @@ SW_TEST_CASE( GameStateSnapshotTest, CapturedStatesReturnToTheirOwnObjects )
     SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "C" ) )->addComponent<SceneComponent>() );
     SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "D" ) )->addComponent<SceneComponent>() );
     pManager->mergePendingAdds();
+    // 맨 앞의 Marker 를 지우면 저장소가 끝의 D 를 그 칸으로 옮긴다(`GameObjectRegistry::processDeferredDestruction`). 순회 차례(D · A · B · C)가 id 차례와 달라야
+    // 자리 표의 정렬이 빠졌을 때 이 케이스가 진다.
+    pManager->destroyGameObject( pManager->findGameObjectByName( hashed_string( "Marker" ) ) );
+    pManager->processDeferredDestruction();
+    vector<uint8> listVisitByte;
+    pManager->forEachGameObject( SceneIterationTestAccess::getKey(), [&listVisitByte]( const GameObject* pObject )
+    { listVisitByte.push_back( static_cast<uint8>( pObject->getName().c_str()[0] ) ); } );
+    SW_REQUIRE_TRUE( listVisitByte.empty() == false );
+    SW_REQUIRE_EQUAL( static_cast<uint8>( 'D' ), listVisitByte[0] );
 
     const vector<uint8> bytes = captureEmptyEnvelope( snapshot );
     SW_REQUIRE_TRUE( bytes.empty() == false );

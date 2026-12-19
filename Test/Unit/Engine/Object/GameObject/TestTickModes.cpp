@@ -342,6 +342,35 @@ SW_TEST_CASE( TickModesTest, AttachFrameSystemReturnsTheAttachedSystem )
     SW_EXPECT_TRUE( &second == manager.findFrameSystem( hashed_string( "AttachSecond" ) ) );
 }
 
+/**
+ * @brief [TickModesTest] 프레임 사이에 시스템을 떼고 붙이면 다음 프레임의 파도 계획이 바뀐 목록을 따른다
+ * @details 계획은 목록이 바뀐 뒤 첫 실행에서만 다시 만든다(`SceneFrameSystemList::run`). 다시 만들지 않으면 뗀 뒤에는 옛 칸 번호로 목록 밖을 읽고, 붙인 뒤에는 새 시스템이 돌지 않는다.
+ */
+SW_TEST_CASE( TickModesTest, FrameSystemPlanFollowsAttachAndRemoveBetweenFrames )
+{
+    GameObjectManager manager;
+    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "ProbeFirst" ), make_unique<ParallelProbeSystem>( false ) ) );
+    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "ProbeSecond" ), make_unique<ParallelProbeSystem>( false ) ) );
+    (void)manager.createGameObject( hashed_string( "Anchor" ) );
+    manager.beginPlay();
+    const GameSeconds          deltaTime{ 1.0f / 60.0f };
+    const ParallelProbeSystem* pSecond = static_cast<const ParallelProbeSystem*>( manager.findFrameSystem( hashed_string( "ProbeSecond" ) ) );
+    SW_REQUIRE_TRUE( pSecond != nullptr );
+    manager.update( deltaTime );
+    SW_EXPECT_EQUAL( uint32{ 1 }, pSecond->_runCount );
+
+    manager.removeFrameSystem( hashed_string( "ProbeFirst" ) );
+    manager.update( deltaTime );
+    SW_EXPECT_EQUAL( uint32{ 2 }, pSecond->_runCount );
+
+    SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "ProbeThird" ), make_unique<ParallelProbeSystem>( false ) ) );
+    manager.update( deltaTime );
+    const ParallelProbeSystem* pThird = static_cast<const ParallelProbeSystem*>( manager.findFrameSystem( hashed_string( "ProbeThird" ) ) );
+    SW_REQUIRE_TRUE( pThird != nullptr );
+    SW_EXPECT_EQUAL( uint32{ 3 }, pSecond->_runCount );
+    SW_EXPECT_EQUAL( uint32{ 1 }, pThird->_runCount );
+}
+
 namespace
 {
     /** @brief 게임 스레드 시스템 안에서 남의 컴포넌트를 지웁니다. 지운 직후의 상태만 적는다(파괴 단계 뒤에는 포인터가 무효다). */

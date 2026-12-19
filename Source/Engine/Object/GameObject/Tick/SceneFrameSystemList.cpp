@@ -75,6 +75,7 @@ namespace sw
         , _listParallelJob{}
         , _listRetired{}
         , _bRunning{ SW_FALSE }
+        , _bPlanDirty{ SW_TRUE }
         , _reserved{ 0 }
     {
     }
@@ -118,6 +119,7 @@ namespace sw
             return false;
         }
         _listEntry.push_back( Entry{ key, std::move( pSystem ), FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), nullptr, __func__, __FILE__, __LINE__ ) } );
+        _bPlanDirty = SW_TRUE; // 도는 중에 붙였으면 이번 계획은 그대로 돌고(새 칸은 계획 밖) 다음 프레임에 든다
         return true;
     }
 
@@ -137,6 +139,7 @@ namespace sw
             {
                 _listEntry.erase( it );
             }
+            _bPlanDirty = SW_TRUE;
             return;
         }
     }
@@ -145,21 +148,28 @@ namespace sw
     {
         _listEntry.clear();
         _listRetired.clear();
+        _bPlanDirty = SW_TRUE;
     }
 
     void SceneFrameSystemList::run( GameObjectManager& manager, StructuralChangeBuffer& commandBuffer, GameSeconds deltaTime )
     {
-        _bRunning          = SW_TRUE;
-        const size_t count = _listEntry.size();
+        _bRunning = SW_TRUE;
         // 파도 계획 — 붙인 순서를 지키되 접근이 겹치지 않는 시스템끼리 한 파도에 묶는다(`FrameSystemParallelPlan`). 뗀 칸은 빈 접근이라 아무와도 겹치지 않는다.
         // 파도는 차례로 돌고, 같은 파도의 병렬 시스템(`ISceneParallelFrameSystem`)은 `TaskSubsystem` 가 병렬로 돌린다.
-        _listAccess.clear();
-        for ( size_t systemIndex = 0; systemIndex < count; ++systemIndex )
+        // 입력은 목록과 선언(`getFrameAccess` 는 늘 같은 답)뿐이라 목록이 바뀐 뒤에만 다시 만든다 — 매 프레임 가상 호출 n 번과 겹침 비교 n² 를 하지 않는다.
+        // 도는 중에 뗀 칸은 null 이 되어 아래에서 건너뛰고, 걷을 때(`compactRetired`) 다시 만든다.
+        if ( _bPlanDirty == SW_TRUE )
         {
-            const ISceneFrameSystem* pSystem = _listEntry[systemIndex]._pSystem.get();
-            _listAccess.push_back( pSystem != nullptr ? pSystem->getFrameAccess() : SceneFrameAccess{} );
+            _bPlanDirty        = SW_FALSE;
+            const size_t count = _listEntry.size();
+            _listAccess.clear();
+            for ( size_t systemIndex = 0; systemIndex < count; ++systemIndex )
+            {
+                const ISceneFrameSystem* pSystem = _listEntry[systemIndex]._pSystem.get();
+                _listAccess.push_back( pSystem != nullptr ? pSystem->getFrameAccess() : SceneFrameAccess{} );
+            }
+            _parallelPlan.build( span<const SceneFrameAccess>( _listAccess.data(), _listAccess.size() ) );
         }
-        _parallelPlan.build( span<const SceneFrameAccess>( _listAccess.data(), _listAccess.size() ) );
         for ( const vector<uint32>& listWaveSystem : _parallelPlan._listWave )
         {
             _listParallelJob.clear();
