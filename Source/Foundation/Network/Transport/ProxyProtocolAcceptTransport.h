@@ -18,7 +18,6 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
@@ -99,6 +98,6 @@ namespace sw
         IStreamHandler*                                  _pHandler;
         vector<uint32>                                   _listTrustedProxy;
         mutable mutex                                    _mutex;         ///< `_mapConnection` 만 지킨다(안쪽 · 위를 부르는 동안 쥐지 않는다)
-        unordered_map<uint64, shared_ptr<Connection>>    _mapConnection; ///< 받은 연결만(키 `StreamConnectionHandle::packed`)
+        StreamConnectionMap<Connection>                  _mapConnection; ///< 받은 연결만
     };
 } // namespace sw

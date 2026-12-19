@@ -37,8 +37,7 @@ namespace sw
     shared_ptr<WebSocketAcceptTransport::Connection> WebSocketAcceptTransport::findConnection( StreamConnectionHandle handle ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        found = _mapConnection.find( handle.packed() );
-        return found != _mapConnection.end() ? found->second : nullptr;
+        return _mapConnection.find( handle );
     }
 
     StreamSendResult WebSocketAcceptTransport::send( StreamConnectionHandle handle, const uint8* pData, int32 size )
@@ -120,7 +119,7 @@ namespace sw
             shared_ptr<Connection> connection = make_shared<Connection>();
             connection->_pingBucket.initialize( kPingBurst, kPingRefillInterval, MonotonicClock::now() );
             ScopedLock<mutex> lock{ _mutex };
-            _mapConnection[handle.packed()] = std::move( connection );
+            _mapConnection.insert( handle, std::move( connection ) );
         }
         _pHandler->onStreamOpened( handle, remote, origin );
     }
@@ -129,7 +128,7 @@ namespace sw
     {
         {
             ScopedLock<mutex> lock{ _mutex };
-            _mapConnection.erase( handle.packed() );
+            (void)_mapConnection.take( handle );
         }
         _pHandler->onStreamClosed( handle, reason );
     }

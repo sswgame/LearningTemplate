@@ -14,7 +14,6 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SecretBuffer.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 #include "Core/Time/TokenBucket.h"
@@ -85,10 +84,10 @@ namespace sw
         static constexpr int32 kMaxRetainedSendFrameBytes = 64 * 1024; ///< 보내기 버퍼가 보낸 뒤에도 쥐고 있을 용량의 상한
 
     private:
-        StreamHandlerRelay<WebSocketAcceptTransport>  _innerHandler; ///< 안쪽 전송의 처리기 — 받은 사건을 바깥 전송의 길로 넘긴다
-        IStreamHandler*                               _pHandler;
-        int32                                         _maxQueuedSendBytes;
-        mutable mutex                                 _mutex;         ///< `_mapConnection` 만 지킨다(안쪽을 부르는 동안 쥐지 않는다)
-        unordered_map<uint64, shared_ptr<Connection>> _mapConnection; ///< 받은 연결만(키 `StreamConnectionHandle::packed`)
+        StreamHandlerRelay<WebSocketAcceptTransport> _innerHandler; ///< 안쪽 전송의 처리기 — 받은 사건을 바깥 전송의 길로 넘긴다
+        IStreamHandler*                              _pHandler;
+        int32                                        _maxQueuedSendBytes;
+        mutable mutex                                _mutex;         ///< `_mapConnection` 만 지킨다(안쪽을 부르는 동안 쥐지 않는다)
+        StreamConnectionMap<Connection>              _mapConnection; ///< 받은 연결만
     };
 } // namespace sw

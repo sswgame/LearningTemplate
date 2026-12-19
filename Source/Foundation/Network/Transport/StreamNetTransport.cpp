@@ -217,10 +217,10 @@ namespace sw
     {
         // 주소당 상한 · 핸드셰이크 기한은 스트림 전송이 받을 때 이미 쟀다(`StreamTransportDesc`) — 여기까지 온 연결은 받는다.
         ScopedLock<mutex> lock{ _mutex };
-        const NetAddress& address    = origin == StreamOpenOrigin::Accepted ? remote : _serverAddress;
-        shared_ptr<Peer>  peer       = make_shared<Peer>();
-        peer->_address               = address;
-        _mapPeer[handle.packed()]    = std::move( peer );
+        const NetAddress& address = origin == StreamOpenOrigin::Accepted ? remote : _serverAddress;
+        shared_ptr<Peer>  peer    = make_shared<Peer>();
+        peer->_address            = address;
+        _mapPeer.insert( handle, std::move( peer ) );
         _mapHandleByAddress[address] = handle;
     }
 
@@ -229,9 +229,7 @@ namespace sw
         shared_ptr<Peer> peer;
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        found = _mapPeer.find( handle.packed() );
-            if ( found != _mapPeer.end() )
-                peer = found->second;
+            peer = _mapPeer.find( handle );
         }
         if ( peer == nullptr || peer->_bRejected == SW_TRUE )
             return;
@@ -277,14 +275,13 @@ namespace sw
     {
         (void)reason; // 끊김의 까닭은 엔드포인트의 시간 초과 · 끊김 알림이 말한다
         ScopedLock<mutex> lock{ _mutex };
-        _bConnecting     = SW_FALSE; // 클라이언트의 연결은 하나다 — 다음 `send` 가 다시 건다
-        const auto found = _mapPeer.find( handle.packed() );
-        if ( found == _mapPeer.end() )
+        _bConnecting                = SW_FALSE; // 클라이언트의 연결은 하나다 — 다음 `send` 가 다시 건다
+        const shared_ptr<Peer> peer = _mapPeer.take( handle );
+        if ( peer == nullptr )
             return; // 열리지 못했다
-        const NetAddress address      = found->second->_address;
+        const NetAddress address      = peer->_address;
         const auto       foundAddress = _mapHandleByAddress.find( address );
         if ( foundAddress != _mapHandleByAddress.end() && foundAddress->second == handle )
             _mapHandleByAddress.erase( foundAddress ); // 같은 주소로 다시 열린 연결은 남긴다
-        _mapPeer.erase( found );
     }
 } // namespace sw

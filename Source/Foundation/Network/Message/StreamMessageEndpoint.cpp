@@ -122,7 +122,7 @@ namespace sw
     void StreamMessageEndpoint::shutdown()
     {
         // 전송을 먼저 종료한다(소유자의 일). 그 뒤에는 콜백이 오지 않으므로 테이블과 큐를 비운다.
-        unordered_map<uint64, shared_ptr<Connection>> mapConnection;
+        StreamConnectionMap<Connection> mapConnection;
         {
             ScopedLock<mutex> lock{ _tableMutex };
             mapConnection = std::move( _mapConnection );
@@ -131,11 +131,11 @@ namespace sw
         }
         // 다른 스레드의 `sendFrame` 이 표에서 찾은 연결을 쥐고 설정 · 전송을 읽는 중일 수 있다. 연결 잠금을 잡아 그 보내기가 끝나기를 기다리고 떼어 둔다 —
         // 잠금을 늦게 잡은 보내기는 뗀 것을 보고 Closed 로 돌아간다. 그 뒤에야 설정 · 전송을 놓는다.
-        for ( const auto& [packed, connection] : mapConnection )
+        mapConnection.forEach( []( Connection& connection )
         {
-            ScopedLock<mutex> connectionLock{ connection->_mutex };
-            connection->_bDetached = SW_TRUE;
-        }
+            ScopedLock<mutex> connectionLock{ connection._mutex };
+            connection._bDetached = SW_TRUE;
+        } );
         ScopedLock<mutex> lock{ _tableMutex };
         _pTransport.reset();
         _settings.reset(); // initialize 가 한 번 정한다 — 다시 시작할 수 있게 비운다
@@ -144,8 +144,7 @@ namespace sw
     shared_ptr<StreamMessageEndpoint::Connection> StreamMessageEndpoint::findConnection( StreamConnectionHandle handle ) const
     {
         ScopedLock<mutex> lock{ _tableMutex };
-        const auto        found = _mapConnection.find( handle.packed() );
-        return found != _mapConnection.end() ? found->second : shared_ptr<Connection>{};
+        return _mapConnection.find( handle );
     }
 
     void StreamMessageEndpoint::pushEvent( Event&& event, const uint8* pBody, int32 bodySize )
@@ -185,7 +184,7 @@ namespace sw
             connection->_tlsSession = _settings->_security._pTLSContext->createSession();
         {
             ScopedLock<mutex> lock{ _tableMutex };
-            _mapConnection[handle.packed()] = connection;
+            _mapConnection.insert( handle, connection );
             if ( _settings->_handshakeTimeout > Duration::zero() )
                 _listUnopened.push_back( connection ); // poll 의 핸드셰이크 시한이 이 목록만 훑는다
         }
@@ -344,11 +343,9 @@ namespace sw
         shared_ptr<Connection> connection;
         {
             ScopedLock<mutex> lock{ _tableMutex };
-            const auto        found = _mapConnection.find( handle.packed() );
-            if ( found != _mapConnection.end() )
+            connection = _mapConnection.take( handle );
+            if ( connection != nullptr )
             {
-                connection = found->second;
-                _mapConnection.erase( found );
                 VectorUtil::removeIf( _listUnopened, [&connection]( const shared_ptr<Connection>& pending )
                 { return pending == connection; } );
             }

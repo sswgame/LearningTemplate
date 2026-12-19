@@ -143,8 +143,7 @@ namespace sw
     shared_ptr<ProxyProtocolAcceptTransport::Connection> ProxyProtocolAcceptTransport::findConnection( StreamConnectionHandle handle ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        const auto        found = _mapConnection.find( handle.packed() );
-        return found != _mapConnection.end() ? found->second : nullptr;
+        return _mapConnection.find( handle );
     }
 
     NetAddress ProxyProtocolAcceptTransport::getRemoteAddress( StreamConnectionHandle handle ) const
@@ -171,7 +170,7 @@ namespace sw
         }
         {
             ScopedLock<mutex> lock{ _mutex };
-            _mapConnection[handle.packed()] = connection;
+            _mapConnection.insert( handle, connection );
         }
         if ( connection->_bRejected == SW_TRUE )
             _pInner->close( handle, StreamCloseMode::Abort );
@@ -227,12 +226,7 @@ namespace sw
         shared_ptr<Connection> connection;
         {
             ScopedLock<mutex> lock{ _mutex };
-            const auto        found = _mapConnection.find( handle.packed() );
-            if ( found != _mapConnection.end() )
-            {
-                connection = found->second;
-                _mapConnection.erase( found );
-            }
+            connection = _mapConnection.take( handle );
         }
         if ( connection != nullptr && connection->_bOpened == SW_FALSE )
             return; // 위로 열지 않은 연결의 닫힘은 알리지 않는다
