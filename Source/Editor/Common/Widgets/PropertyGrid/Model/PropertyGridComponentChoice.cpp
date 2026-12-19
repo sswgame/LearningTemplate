@@ -34,6 +34,7 @@ namespace sw::editor
         const string_view baseName   = ComponentStableKey::getBaseName( &component );
         int32             occurrence = 0;
         bool              bFound     = false;
+        const GameObject* pOwner     = component.getOwner();
         if ( pOwner != nullptr )
         {
             pOwner->forEachComponent( [&]( const Component* pOther )

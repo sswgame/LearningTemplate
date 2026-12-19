@@ -152,17 +152,17 @@ namespace sw
     SW_AUTOMATION_WATCH( sceneObjectCount, "Scene.ObjectCount", "Objects in the active scene", &tryGetSceneObjectCount, Simulation );
     // 셀 경계 시나리오가 원점을 옮긴 뒤 셀이 오르고 내렸는지를 기다린다. 셀을 스트리밍하지 않으면 0 이다.
     SW_AUTOMATION_WATCH( sceneLoadedCellCount, "Scene.LoadedCellCount", "Streaming cell fragments of the active scene that are loaded (built and shown) - 0 when it does not stream cells",
-                         &tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getLoadedCellCount>, Simulation );
+                         (&tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getLoadedCellCount>), Simulation );
     SW_AUTOMATION_WATCH( scenePendingCellCount, "Scene.PendingCellCount", "Streaming cell fragments within a source radius that are not loaded yet (the load queue; world.streamqueue lists them)",
                          &tryGetScenePendingCellCount, Simulation );
     SW_AUTOMATION_WATCH( sceneHLODCount, "Scene.HLODCount", "Streaming cell fragments that have an HLOD proxy (static meshes merged into instanced meshes at cook time)",
-                         &tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getHLODCount>, Simulation );
+                         (&tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getHLODCount>), Simulation );
     SW_AUTOMATION_WATCH( sceneHLODShownCount, "Scene.HLODShownCount", "HLOD proxies drawn in place of a cell fragment that is not loaded",
-                         &tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getShownHLODCount>, Render );
+                         (&tryGetSceneSubsystemCount<SceneStreamingSubsystem, &SceneStreamingSubsystem::getShownHLODCount>), Render );
     SW_AUTOMATION_WATCH( sceneSubLevelCount, "Scene.SubLevelCount", "Runtime sub-levels of the active scene, including ones still building or being removed",
-                         &tryGetSceneSubsystemCount<SceneSubLevelSubsystem, &SceneSubLevelSubsystem::getSubLevelCount>, Simulation );
+                         (&tryGetSceneSubsystemCount<SceneSubLevelSubsystem, &SceneSubLevelSubsystem::getSubLevelCount>), Simulation );
     SW_AUTOMATION_WATCH( sceneLoadedSubLevelCount, "Scene.LoadedSubLevelCount", "Runtime sub-levels of the active scene that are built and shown",
-                         &tryGetSceneSubsystemCount<SceneSubLevelSubsystem, &SceneSubLevelSubsystem::getLoadedSubLevelCount>, Simulation );
+                         (&tryGetSceneSubsystemCount<SceneSubLevelSubsystem, &SceneSubLevelSubsystem::getLoadedSubLevelCount>), Simulation );
     SW_AUTOMATION_WATCH( sceneWorldOriginX, "Scene.WorldOriginX", "Absolute X of the active scene's world origin (m) - object positions are local to it", &tryGetSceneWorldOrigin<&double3::_x>, Simulation );
     SW_AUTOMATION_WATCH( sceneWorldOriginZ, "Scene.WorldOriginZ", "Absolute Z of the active scene's world origin (m) - object positions are local to it", &tryGetSceneWorldOrigin<&double3::_z>, Simulation );
     SW_AUTOMATION_WATCH( sceneCameraYaw, "Scene.CameraYaw", "Yaw (degrees) the active scene's game camera looks along (world +Z is 0, toward +X is positive)", &tryGetSceneCameraYaw, Simulation );

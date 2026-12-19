@@ -8,6 +8,8 @@
 #include "Engine/Graphics/View/RenderViewMode.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestRenderPassKindInfo )
@@ -202,7 +204,7 @@ SW_TEST_CASE( RenderPassKindInfoTest, PassAndViewModeDefinesAreReadByTheirShader
         if ( info._pShaderDefine == nullptr )
             continue;
         ++viewModeDefineCount;
-        Internal::expectDefineUsed( "engine/shaders/binding_output.hlsli", info._pShaderDefine, info._pName );
+        Internal::expectDefineUsed( "engine/shaders/binding_output.hlsli", info._pShaderDefine, getEnumName( renderViewMode ) );
     }
     SW_EXPECT_TRUE( viewModeDefineCount > 10u );
 }

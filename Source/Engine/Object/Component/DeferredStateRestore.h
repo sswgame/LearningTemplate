@@ -109,7 +109,7 @@ namespace sw
         {
             binding.relink( [this, &component, &reopen]( const auto& catalog )
             {
-                rebind( component, [&reopen, &catalog]()
+                this->rebind( component, [&reopen, &catalog]() // 제네릭 람다 안의 의존 호출은 `this->` 가 없으면 clang 이 this 를 쓰지 않는다고 본다
                 { reopen( catalog ); } );
             } );
         }

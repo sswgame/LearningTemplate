@@ -72,7 +72,7 @@ namespace sw
             return true;
         if ( PropertySerializer::writePropertyBinary( prop, ObjectAddress{ _instance.get() }, _bytesBeforeRead, _context ) )
             return true;
-        SW_LOG_ERROR_ID( "PropertyReadRollback.ValueBeforeReadCannot", "%#::%# (%#): the value before the read cannot be kept, so a failed read could not be undone - the object is not read", _typeInfo._name.c_str(),
+        SW_LOG_ERROR_ID( "ObjectReadSession.ValueBeforeReadCannot", "%#::%# (%#): the value before the read cannot be kept, so a failed read could not be undone - the object is not read", _typeInfo._name.c_str(),
                          prop._name.c_str(), prop._typeName.c_str() );
         _bRejected = SW_TRUE;
         return false;
@@ -84,7 +84,7 @@ namespace sw
             ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
         if ( _bKeptOwnedPointerList == SW_TRUE )
         {
-            SW_LOG_ERROR_ID( "PropertyReadRollback.OwnedPointerListCould", "%#::%# (%#): the owned pointer list could not be read and is half filled - the object is not read", _typeInfo._name.c_str(),
+            SW_LOG_ERROR_ID( "ObjectReadSession.OwnedPointerListCould", "%#::%# (%#): the owned pointer list could not be read and is half filled - the object is not read", _typeInfo._name.c_str(),
                              _pKeptProperty->_name.c_str(), _pKeptProperty->_typeName.c_str() );
             return false;
         }

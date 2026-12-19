@@ -52,11 +52,7 @@ namespace sw::editor
              */
             static XMLNode appendComponent( const XMLNode& listComponent, const utf8* pTypeName )
             {
-                uint64 localID = 1;
-                for ( const XMLNode child : listComponent.children() )
-                {
-                    ++localID;
-                }
+                const uint64  localID   = uint64{ listComponent.children().count() } + 1;
                 const XMLNode component = listComponent.appendChild( pTypeName );
                 component.setAttribute( "_componentName", pTypeName );
                 component.setAttribute( "_localID", string_view{ to_string( localID ) } );
@@ -169,7 +165,6 @@ namespace sw::editor
 
     bool ModelImportVrm::writeVrmAvatar( const ModelImportResult& result, string_view sourcePath, const AbsolutePath& sideFolder, string_view stem )
     {
-        using Internal = ModelImportVrmInternal;
         if ( result._avatar.isEmpty() )
             return true;
         if ( result._listIgnoredAvatarKey.empty() == false )

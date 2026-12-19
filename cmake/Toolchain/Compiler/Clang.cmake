@@ -92,7 +92,7 @@ if(MSVC)
 		# 멤버 포인터를 늘 가장 일반적인 꼴(같은 크기)로 만든다. 기본(/vmb)은 클래스 정의를 본 TU 와 앞 선언만 본 TU 가 크기를 다르게 잡아,
 		# `DataPath EngineDefaultAssets::*` 를 주고받는 두 TU 가 칸 위치를 다르게 읽고 기동에서 멈췄다(include 순서만 바뀌어도 난다). Itanium ABI(Linux)는 원래 한 꼴이다.
 		/vmg
-		# 템플릿 지연 파싱을 끈다 — clang-cl 은 MSVC 호환으로 기본이 켜짐이라, 정의 시점에 보이지 않는 이름 · 불완전 형식을 부르는 템플릿이 Windows 에서는 지나가고 Linux clang 에서야 섰다(ReflectValue.h 의 type_fqn, 2026-11-09 ComponentStateStore · OnlineServerKit).
+		# 템플릿 지연 파싱을 끈다 — clang-cl 은 MSVC 호환으로 기본이 켜짐이라, 정의 시점에 보이지 않는 이름 · 불완전 형식을 부르는 템플릿이 Windows 에서는 지나가고 Linux clang 에서야 섰다(ReflectValue.h 의 type_fqn, 2026-11-09 ComponentStateStore · OnlineServerKit). keep-old-name
 		-clang:-fno-delayed-template-parsing
 		-clang:-fmerge-all-constants # 중복된 상수 문자열 및 데이터 병합
 		-clang:-fno-spell-checking # 오타 교정 기능 비활성화로 컴파일 속도 향상

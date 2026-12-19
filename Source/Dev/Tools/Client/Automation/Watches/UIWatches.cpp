@@ -398,12 +398,12 @@ namespace sw
     SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIWatchesInternal::runLayoutDump, &AutomationStep::validateProperties<AutomationFileStepParams>, AutomationStepDesc{}, Render );
     SW_AUTOMATION_WATCH( uiHUDHidden, "UI.HUDHidden", "1 while a layer hide request covers the HUD layer (cutscene Hide HUD, photo mode)", &UIWatchesInternal::tryGetHUDHidden, Simulation );
     SW_AUTOMATION_WATCH( uiSafeInsetTop, "UI.SafeInsetTop", "Top safe-area inset of the UI viewport in UI units (notch or status bar, or the debug safe zone)",
-                         &UIWatchesInternal::tryGetViewportValue<&UIViewport::_safeInsets, &float4::_y>, Simulation );
+                         (&UIWatchesInternal::tryGetViewportValue<&UIViewport::_safeInsets, &float4::_y>), Simulation );
     SW_AUTOMATION_WATCH( uiSafeInsetBottom, "UI.SafeInsetBottom", "Bottom safe-area inset of the UI viewport in UI units (gesture bar or the debug safe zone)",
-                         &UIWatchesInternal::tryGetViewportValue<&UIViewport::_safeInsets, &float4::_w>, Simulation );
-    SW_AUTOMATION_WATCH( uiViewportWidth, "UI.ViewportWidth", "UI viewport width in UI units (follows resize and rotation)", &UIWatchesInternal::tryGetViewportValue<&UIViewport::_size, &float2::_x>,
+                         (&UIWatchesInternal::tryGetViewportValue<&UIViewport::_safeInsets, &float4::_w>), Simulation );
+    SW_AUTOMATION_WATCH( uiViewportWidth, "UI.ViewportWidth", "UI viewport width in UI units (follows resize and rotation)", (&UIWatchesInternal::tryGetViewportValue<&UIViewport::_size, &float2::_x>),
                          Simulation );
-    SW_AUTOMATION_WATCH( uiViewportHeight, "UI.ViewportHeight", "UI viewport height in UI units (follows resize and rotation)", &UIWatchesInternal::tryGetViewportValue<&UIViewport::_size, &float2::_y>,
+    SW_AUTOMATION_WATCH( uiViewportHeight, "UI.ViewportHeight", "UI viewport height in UI units (follows resize and rotation)", (&UIWatchesInternal::tryGetViewportValue<&UIViewport::_size, &float2::_y>),
                          Simulation );
     SW_AUTOMATION_WATCH( uiTouchTargetSize, "UI.TouchTargetSize", "Smallest touch target in UI units (uiscale.xml _minTouchTargetSize)", &UIWatchesInternal::tryGetViewportValue<&UIViewport::_touchTargetSize>,
                          Simulation );

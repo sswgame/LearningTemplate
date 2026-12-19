@@ -37,7 +37,7 @@ namespace
                 return begun;
             (void)job.step( job.getProbeCount() );
             if ( job.takeGrid( outGrid ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the light probe bake did not finish" } );
+                return sw::unexpected( Error{ ErrorKind::InvalidArgument, "the light probe bake did not finish" } );
             return {};
         }
     };

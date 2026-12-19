@@ -1482,6 +1482,7 @@ namespace sw
 
     private:
         friend struct RHIDeviceTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
+        friend class IRHICommandContext;   ///< 통째 상수 버퍼 쓰기의 기본 구현(`updateConstantBufferNative`)이 검사한 쓰기를 장치 몸통에 넘긴다
         friend class RHIUploadPhase;       ///< 열린 업로드 구간을 센다(개발 구성)
         friend class Texture2D;            ///< 셰이더로 가는 머티리얼 텍스처 번호는 표시 신호 표지를 얹는 `Texture2D::getMaterialTextureIndex` 한 곳에서만 낸다
         /**

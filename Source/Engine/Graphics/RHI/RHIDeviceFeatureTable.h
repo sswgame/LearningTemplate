@@ -91,7 +91,8 @@ namespace sw
          * @brief 필수 기능입니다. 없으면 장치를 만들지 않는다(대체 길 없음). 나머지는 선택이라 있으면 켜고, 없으면 그 기능을 요구하는 자원 생성이 거절한다.
          * @details bindless 세트가 쓰는 기능은 장치 고르기가 이미 요구한다(`VulkanRHIDevice::isBindlessCapable`). 표는 셰이더가 선언한 capability 와 켠 기능을 맞춘다.
          */
-        static constexpr RHIDeviceFeatureMask kRequiredMask = makeBit( RHIDeviceFeature::IndirectFirstInstance ) | makeBit( RHIDeviceFeature::Float32Filterable );
+        static constexpr RHIDeviceFeatureMask kRequiredMask = // 클래스 안 상수 초기화는 아직 정의되지 않은 `makeBit` 를 부를 수 없다
+            EnumUtil::bit<RHIDeviceFeatureMask>( RHIDeviceFeature::IndirectFirstInstance ) | EnumUtil::bit<RHIDeviceFeatureMask>( RHIDeviceFeature::Float32Filterable );
 
         /**
          * @brief 열거자를 차례로 대조합니다. @p fnHas( feature ) 가 장치에 있다고 답한 기능은 @p fnEnable( feature ) 로 켜게 한다.

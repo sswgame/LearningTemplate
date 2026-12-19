@@ -33,12 +33,7 @@ namespace sw
 
     size_t RigXMLList::size() const
     {
-        size_t count{ 0 };
-        for ( const XMLNode item : _listNode.children() )
-        {
-            ++count;
-        }
-        return count;
+        return _listNode.children().count();
     }
 
     XMLNode RigXMLList::at( size_t index ) const

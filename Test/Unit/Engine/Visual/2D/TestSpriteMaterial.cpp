@@ -5,6 +5,7 @@
 #include "Engine/Visual/2D/SpriteComponent.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestSpriteMaterial )

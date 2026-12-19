@@ -154,7 +154,7 @@ namespace sw
             return false;
         for ( const utf8 character : text )
         {
-            if ( StringUtil::isDigitChar( character ) == false )
+            if ( CharUtil::isDigit( character ) == false )
                 return false;
         }
         return true;

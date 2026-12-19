@@ -178,7 +178,7 @@ namespace sw
                 sceneObjectCount = arch.readCount( kMinBytesPerSceneObject );
                 if ( arch.isError() )
                 {
-                    SW_LOG_ERROR_ID( "SceneDocument.BinarySceneClaimsEntities", "Binary scene claims more entities than can fit in its %# remaining bytes: %#", arch.getRemainingBytes(), absPath );
+                    SW_LOG_ERROR_ID( "SceneDocument.BinarySceneClaimsSceneObjects", "Binary scene claims more entities than can fit in its %# remaining bytes: %#", arch.getRemainingBytes(), absPath );
                     return false;
                 }
 
@@ -259,7 +259,7 @@ namespace sw
                 auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<SceneObjectParams>( sceneObjectNode, absPath );
                 if ( bParamsRead == false )
                 {
-                    SW_LOG_ERROR_ID( "SceneDocument.EntityNoValidId", "Entity '%#' is not readable in %# - the scene is not loaded", params._name, absPath );
+                    SW_LOG_ERROR_ID( "SceneDocument.SceneObjectNoValidId", "Entity '%#' is not readable in %# - the scene is not loaded", params._name, absPath );
                     return false;
                 }
                 outNode._fileID        = params._id;
@@ -654,7 +654,7 @@ namespace sw
             // 읽는 쪽(XML `load`)이 받지 않는 모양은 쓰지 않는다.
             if ( sceneObject._fileID == 0 )
             {
-                SW_LOG_ERROR_ID( "SceneDocument.EntityNoIdScene", "Entity '%#' has no id - scene '%#' is not saved", sceneObject._name, _name );
+                SW_LOG_ERROR_ID( "SceneDocument.SceneObjectNoIdScene", "Entity '%#' has no id - scene '%#' is not saved", sceneObject._name, _name );
                 return false;
             }
             // 펼친 멤버는 파일의 씬 오브젝트가 아니다 — 앵커가 다시 펼친다. 펼친 문서를 그대로 쓰면 평평한 id 의 사본이 파일에 굳는다(`Scene::serializeToDocument` 는 앵커로 되돌려 쓴다).
@@ -671,7 +671,7 @@ namespace sw
                 if ( overrideDoc.parse( sceneObject._prefabOverrideXML ) )
                     sceneObjectNode.appendClone( overrideDoc.getRoot() );
                 else
-                    SW_LOG_ERROR_ID( "SceneDocument.EntityPrefabOverridesNot", "Entity '%#' has prefab overrides that are not XML - they are not written", sceneObject._name );
+                    SW_LOG_ERROR_ID( "SceneDocument.SceneObjectPrefabOverridesNot", "Entity '%#' has prefab overrides that are not XML - they are not written", sceneObject._name );
             }
             if ( sceneObject._embeddedXML.empty() == false )
             {
@@ -849,7 +849,7 @@ namespace sw
         const bool bOk = file.saveToFile( absPath );
         if ( bOk )
         {
-            SW_LOG_INFO_ID( "SceneDocument.SavedBinaryEntitiesStreaming", "Saved binary '%#' (%# entities, %# streaming cells) -> %#", _name, static_cast<uint32>( computeTotalSceneObjectCount() ),
+            SW_LOG_INFO_ID( "SceneDocument.SavedBinarySceneObjectsStreaming", "Saved binary '%#' (%# entities, %# streaming cells) -> %#", _name, static_cast<uint32>( computeTotalSceneObjectCount() ),
                             static_cast<uint32>( _listStreamingCell.size() ), absPath.str() );
         }
         return bOk;

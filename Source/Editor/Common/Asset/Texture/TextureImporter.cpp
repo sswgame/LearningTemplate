@@ -65,7 +65,7 @@ namespace sw::editor
         /** @brief DirectXTex 함수가 돌려준 @p hr 의 로그 표기(8 자리 16 진)입니다. */
         [[nodiscard]] FormattedValue<uint32> formatHResultInternal( HRESULT hr )
         {
-            return formatHResultInternal( hr );
+            return Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() );
         }
 
         /** @brief RGBA8 이미지 @p rawImage 를 빌려 형식 @p format 으로 읽는 DirectXTex 기본 이미지입니다(행 사이 틈 없음). */

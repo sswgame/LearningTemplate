@@ -1,7 +1,7 @@
 // DocumentCoalesceTest — 문서 편집의 상호작용 구간을 문서 패널과 같은 기록(`EditorStateTextHistory`)으로 본다: 끌기 한 번(프레임마다 거래 구간 하나)이
 // 되돌리기 한 단계이고, 그 단계는 문서 패널이 답한 스택에 간다(nogpu).
-// 예전에는 합치기 키(`CommandStack::pushCoalesce`)로 합쳤는데 기록이 거래 구간 안이라 병합에 닿지 않아 끌기 한 번이 프레임마다 한 단계였고(감사 P0-1),
-// 옛 테스트는 `pushCoalesce` 를 직접 불러 그 길을 보지 못했다. 미리보기 창의 문서 편집은 전역 스택으로 가 그 창의 Ctrl+Z 가 비어 있었다(P0-2).
+// 예전에는 합치기 키(`CommandStack::pushCoalesce`)로 합쳤는데 기록이 거래 구간 안이라 병합에 닿지 않아 끌기 한 번이 프레임마다 한 단계였고(감사 P0-1), keep-old-name
+// 옛 테스트는 `pushCoalesce` 를 직접 불러 그 길을 보지 못했다. 미리보기 창의 문서 편집은 전역 스택으로 가 그 창의 Ctrl+Z 가 비어 있었다(P0-2). keep-old-name
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemCollection.h"

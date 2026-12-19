@@ -464,7 +464,6 @@ namespace sw
 
     void FrameShadowData::populateContactShadows( vector<GPULight>& inoutListLight, FrameShadowData& outFrame )
     {
-        using Internal                = ShadowSetupInternal;
         outFrame._contactShadowLights = kNoContactShadowLights;
         for ( float4& bound : outFrame._arrContactShadowBound )
         {

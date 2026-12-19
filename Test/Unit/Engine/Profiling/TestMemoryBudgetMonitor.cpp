@@ -24,7 +24,7 @@ namespace
     {
         const expected<MemoryBudgetSettings> budget = ConfigSubsystem::parseConfig<MemoryBudgetSettings>( jsonText, "MemoryBudget" );
         if ( budget.has_value() == false )
-            return unexpected( budget.error() );
+            return sw::unexpected( budget.error() );
         MemoryBudgetMonitor::applyBudget( *budget, profiler );
         return {};
     }

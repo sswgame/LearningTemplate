@@ -74,12 +74,7 @@ namespace
             XMLDocument doc;
             if ( doc.parse( text ) == false )
                 return 0;
-            uint32 count = 0;
-            for ( const XMLNode node : doc.getRoot().children( pName ) )
-            {
-                ++count;
-            }
-            return count;
+            return doc.getRoot().children( pName ).count();
         }
 
         /** @brief 층 시험의 규칙입니다 — `<Item name>` 목록 하나. */
@@ -287,12 +282,7 @@ SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheAsset )
     SW_EXPECT_EQUAL( string( "low" ), XTestUtil::readRootAttribute( flatText, "b" ) );
     XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( flatText ) );
-    uint32 itemCount = 0;
-    for ( const XMLNode item : doc.getRoot().findChild( "Items" ).children( "Item" ) )
-    {
-        ++itemCount;
-    }
-    SW_EXPECT_EQUAL( static_cast<uint32>( 2 ), itemCount );
+    SW_EXPECT_EQUAL( static_cast<uint32>( 2 ), doc.getRoot().findChild( "Items" ).children( "Item" ).count() );
 
     // 글로 읽으면(에셋 id 없음) 층을 얹지 않는다.
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, "text", AssetComposeContext::forSchema( &XTestUtil::makeListSchema ), flatText, bComposed ) );

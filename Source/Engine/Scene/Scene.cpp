@@ -417,7 +417,7 @@ namespace sw
                 const expected<string> savedState = ObjectStateSerializer::save( pGo, SerializeFormat::XML, saveParams );
                 if ( savedState.has_value() == false )
                 {
-                    SW_LOG_ERROR_ID( "Scene.EntityStateNotSaved", "Scene entity '%#' could not be saved and is left out: %#", outNode._name, savedState.error() );
+                    SW_LOG_ERROR_ID( "Scene.SceneObjectStateNotSaved", "Scene entity '%#' could not be saved and is left out: %#", outNode._name, savedState.error() );
                     return false;
                 }
                 const string& state = *savedState;
@@ -889,7 +889,7 @@ namespace sw
 
     void Scene::buildSceneObjectNode( const SceneDocument::SceneObjectNode& sceneObject, const NodeBuild build, NodeBuildContext& context, vector<uint64>* pOutListObjectID )
     {
-        SW_LOG_TRACE_ID( "Scene.SpawningEntityPrefab", "Spawning entity '%#' prefab '%#'", sceneObject._name, sceneObject._prefab );
+        SW_LOG_TRACE_ID( "Scene.SpawningSceneObjectPrefab", "Spawning entity '%#' prefab '%#'", sceneObject._name, sceneObject._prefab );
         // 짓지 못해 문서로 남는 씬 오브젝트도 파일 id 를 쓴다 — 짓기 앞에서 알린다. 인스턴스 멤버의 평평한 id 는 앵커 범위에서 온 넓은 값이다.
         if ( sceneObject._instanceAnchorFileID != 0 )
             _fileIDTable.recordWide( sceneObject._fileID );

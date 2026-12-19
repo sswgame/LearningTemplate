@@ -70,7 +70,8 @@ namespace sw
         DeterministicRandom32     _random;
         SceneNavigationSubsystem* _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
         PROPERTY( Transient )
-        NavPathTicket      _probe; ///< 결과를 기다리는 질의
+        NavPathTicket _probe; ///< 결과를 기다리는 질의
+        PROPERTY( Transient )
         NavCancelLeakCheck _cancelCheck;
         PROPERTY( Transient )
         uint32 _retargetCount;

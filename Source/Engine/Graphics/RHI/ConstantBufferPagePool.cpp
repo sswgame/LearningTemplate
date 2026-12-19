@@ -15,13 +15,16 @@ namespace sw
     {
         struct ConstantBufferPagePoolInternal
         {
-            /** @brief 상수 버퍼 페이지 꼴의 버퍼 @p byteSize 바이트를 만듭니다. 공유 페이지와 큰 머티리얼의 전용 버퍼가 같은 서술을 쓴다. 실패하면 빈 핸들입니다. */
-            static RHIBufferHandle createConstantPage( IRHIDevice& device, uint32 byteSize )
+            /**
+             * @brief 상수 버퍼 페이지 꼴의 버퍼 @p byteSize 바이트를 만듭니다. 공유 페이지와 큰 머티리얼의 전용 버퍼가 같은 서술을 쓴다. 실패하면 빈 핸들입니다.
+             * @details 생성 키는 풀(키의 friend)이 만들어 넘긴다 — 이름 없는 이름공간의 도우미는 friend 로 올릴 수 없다.
+             */
+            static RHIBufferHandle createConstantPage( IRHIDevice& device, const RHIResourceCreateKey& key, uint32 byteSize )
             {
                 RHIBufferDesc pageDesc{};
                 pageDesc._kind      = RHIBufferKind::ConstantPage;
                 pageDesc._sizeBytes = byteSize;
-                return device.createBuffer( RHIResourceCreateKey{}, pageDesc );
+                return device.createBuffer( key, pageDesc );
             }
         };
     } // namespace
@@ -161,7 +164,7 @@ namespace sw
         if ( bNewPage )
         {
             // 새 페이지의 칸은 지금 이것 하나라 다른 스레드가 이 번호를 만지지 않는다 — 만들기는 잠금 밖에서 하고 표에만 잠가 넣는다.
-            page = ConstantBufferPagePoolInternal::createConstantPage( device, ConstantBufferSlotAllocator::kPageBytes );
+            page = ConstantBufferPagePoolInternal::createConstantPage( device, RHIResourceCreateKey{}, ConstantBufferSlotAllocator::kPageBytes );
             if ( page == nullptr )
             {
                 {
@@ -199,7 +202,7 @@ namespace sw
     {
         // 가장 큰 등급보다 큰 머티리얼은 드물다 — 페이지 꼴의 전용 버퍼 하나와 그 전체 구간이다(셰이더 계약은 같다).
         const uint32          byteSize = MathUtil::align( sizeBytes, constant::render::kConstantBufferAlignment );
-        const RHIBufferHandle buffer   = ConstantBufferPagePoolInternal::createConstantPage( device, byteSize );
+        const RHIBufferHandle buffer   = ConstantBufferPagePoolInternal::createConstantPage( device, RHIResourceCreateKey{}, byteSize );
         if ( buffer == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "ConstantBufferPagePool.CouldNotCreateDedicated", "Could not create a dedicated constant buffer of %# bytes", byteSize );

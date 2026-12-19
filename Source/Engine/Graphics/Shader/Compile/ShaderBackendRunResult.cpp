@@ -347,9 +347,9 @@ namespace sw
 
                 static SpirvArguments make( string_view targetEnv, const uint32 ( &arrShift )[kRegisterClassCount], LPCWSTR pHLSLVersion )
                 {
-                    SpirvArguments                         arguments;
-                    fixed_string<constant::buffer::kMax64> text;
-                    text.assignFormat( "-fspv-target-env=%#", targetEnv );
+                    SpirvArguments                          arguments;
+                    StringBuilder<constant::buffer::kMax64> text; // 컴파일러 인자라 잘리면 안 된다 — 넘치면 힙으로 는다
+                    text.appendFormat( "-fspv-target-env=%#", targetEnv );
                     arguments._targetEnv = StringUtil::utf8ToUTF16( text.c_str() );
                     for ( uint32 index = 0; index < kRegisterClassCount; ++index )
                     {

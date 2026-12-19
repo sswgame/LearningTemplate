@@ -978,8 +978,8 @@ namespace sw::editor
             {
                 // 슬롯은 입력 칸처럼 보인다 — 바탕은 테마의 입력 칸 색(언리얼 에셋 피커 칸과 같은 자리)
                 const EditorStyleScope slotColors{
-                    EditorStyleColor{       ImGuiCol_Button,        EditorThemeUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_FrameBg ) )},
-                    EditorStyleColor{ImGuiCol_ButtonHovered, EditorThemeUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_FrameBgHovered ) )}
+                    EditorStyleColor{       ImGuiCol_Button,        EditorColorUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_FrameBg ) )},
+                    EditorStyleColor{ImGuiCol_ButtonHovered, EditorColorUtil::fromImVec4( ImGui::GetStyleColorVec4( ImGuiCol_FrameBgHovered ) )}
                 };
                 (void)drawButton( EditorButtonDesc::sizedText( arrSlotLabel, EditorSize{ EditorWidth::measured( inputWidth ), EditorHeight::inherit() } ) );
             }

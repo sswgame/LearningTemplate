@@ -328,10 +328,12 @@ namespace sw
             {
                 constexpr bool bSkippedBuiltInType = std::is_same_v<T, string> || std::is_same_v<T, hashed_string> ||
                                                      std::is_same_v<T, reflected_atomic<bool>> || std::is_same_v<T, TagID>;
-                if constexpr ( bSkippedBuiltInType )
-                    return;
-                context.registerBinaryHandler( hashed_string( pName ), SW_DELEGATE_FUNCTION( SerializeContext::BinaryWriteFn, &writeBuiltinBinary<T> ),
-                                               SW_DELEGATE_FUNCTION( SerializeContext::BinaryReadFn, &readBuiltinBinary<T> ) );
+                // 이른 return 으로 쓰면 아래 줄이 그대로 인스턴스화된다(`writePod<string>` 이 단언에 걸린다) — 등록을 if constexpr 갈래 안에 둔다.
+                if constexpr ( bSkippedBuiltInType == false )
+                {
+                    context.registerBinaryHandler( hashed_string( pName ), SW_DELEGATE_FUNCTION( SerializeContext::BinaryWriteFn, &writeBuiltinBinary<T> ),
+                                                   SW_DELEGATE_FUNCTION( SerializeContext::BinaryReadFn, &readBuiltinBinary<T> ) );
+                }
             }
 
             /**

@@ -113,15 +113,15 @@ namespace sw
             else if ( isOpen() )
             {
                 appendText( text );
-                if ( wasTriggered( Action::kDeleteBackward ) )
+                if ( wasTriggered( kDeleteBackward ) )
                     DevConsoleControllerInternal::removeLastCharacter( _inputLine );
-                if ( wasTriggered( Action::kHistoryBack ) )
+                if ( wasTriggered( kHistoryBack ) )
                     (void)_console.moveHistoryBack( _inputLine ); // 기록이 더 없으면 줄을 그대로 둔다
-                if ( wasTriggered( Action::kHistoryForward ) )
+                if ( wasTriggered( kHistoryForward ) )
                     (void)_console.moveHistoryForward( _inputLine ); // 기록 밖이면 줄을 그대로 둔다
-                if ( wasTriggered( Action::kComplete ) )
+                if ( wasTriggered( kComplete ) )
                     completeInputLine();
-                if ( wasTriggered( Action::kSubmit ) )
+                if ( wasTriggered( kSubmit ) )
                 {
                     (void)_console.submit( _inputLine ); // 답과 실패는 출력 줄에 남는다
                     StringUtil::wipeSecret( _inputLine );

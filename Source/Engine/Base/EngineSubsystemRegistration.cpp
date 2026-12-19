@@ -79,9 +79,13 @@ namespace sw::engine
             if ( pTarget == nullptr )
             {
                 // 등록이 없는 타입은 앞 단계 · 코어 범위가 건 것만 받는다. 같은 단계의 공장이 건 것은 그 공장이 먼저 돌았을 때만 보여 순서가 우연에 기댄다.
-                if ( _scope.findInScope( lookupHash ) != nullptr )
+                // const 로 받으면 const 를 떼고 건 칸도 본다 — 받기(`getSubsystemFrom` → `findInLocator`)가 그렇게 찾는다.
+                const bool bInStage = _scope.findInScope( lookupHash ) != nullptr || _scope.findInScope( typeHash ) != nullptr;
+                if ( bInStage )
                     return unexpected( Error{ ErrorKind::NotFound, "엔진 서브시스템 공장이 같은 단계의 다른 공장이 등록 없이 건 타입을 받는다 - 등록한 타입을 받는다", record._pTypeName } );
-                if ( EngineRegistrationListInternal::locate( _scope.getParentScope(), lookupHash ) == nullptr )
+                const bool bInParent = EngineRegistrationListInternal::locate( _scope.getParentScope(), lookupHash ) != nullptr ||
+                                       EngineRegistrationListInternal::locate( _scope.getParentScope(), typeHash ) != nullptr;
+                if ( bInParent == false )
                     return unexpected( Error{ ErrorKind::NotFound, "엔진 서브시스템 공장이 등록도 없고 앞 단계에도 없는 타입을 받는다", record._pTypeName } );
                 return {};
             }

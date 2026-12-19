@@ -180,7 +180,7 @@ namespace sw
         {
             if ( _oversizedNetObjectCount == 0 )
             {
-                SW_LOG_ERROR_ID( "MMOReplicator.MMOReplicatorEntityStateBytes", "MMOReplicator: entity %# has %# state bytes, more than the limit %# - ignored (a state schema defect: shrink or quantize the state; further ones are only counted)", netObject._netObjectID,
+                SW_LOG_ERROR_ID( "MMOReplicator.MMOReplicatorNetObjectStateBytes", "MMOReplicator: entity %# has %# state bytes, more than the limit %# - ignored (a state schema defect: shrink or quantize the state; further ones are only counted)", netObject._netObjectID,
                                  static_cast<int32>( netObject._listState.size() ), NetMMOMessage::kMaxStateBytes );
             }
             ++_oversizedNetObjectCount;
@@ -192,7 +192,7 @@ namespace sw
         {
             if ( _outOfRangeNetObjectCount == 0 )
             {
-                SW_LOG_ERROR_ID( "MMOReplicator.EntityHeaderOutOfRange", "MMOReplicator: entity %# at (%#, %#, %#) is outside the replicated header range - ignored (further ones are only counted)", netObject._netObjectID,
+                SW_LOG_ERROR_ID( "MMOReplicator.NetObjectHeaderOutOfRange", "MMOReplicator: entity %# at (%#, %#, %#) is outside the replicated header range - ignored (further ones are only counted)", netObject._netObjectID,
                                  netObject._position._value._x, netObject._position._value._y, netObject._position._value._z );
             }
             ++_outOfRangeNetObjectCount;
@@ -675,7 +675,7 @@ namespace sw
             if ( entry._netObject._staticID != 0 )
             {
                 // 묶을 셀 오브젝트가 없다 — 스폰하면 셀이 오를 때 둘이 된다(언리얼도 풀지 못한 정적 NetGUID 는 스폰하지 않는다). 사라짐이 올 때까지 보류한다.
-                SW_LOG_WARNING_ID( "MMOClientView.StaticEntityUnresolved", "MMOClientView: entity %# (static id %#) has no loaded cell object after %# s - still held", netObjectID,
+                SW_LOG_WARNING_ID( "MMOClientView.StaticNetObjectUnresolved", "MMOClientView: entity %# (static id %#) has no loaded cell object after %# s - still held", netObjectID,
                                    entry._netObject._staticID, holdTimeoutSeconds );
                 continue;
             }
@@ -762,7 +762,7 @@ namespace sw
             }
             if ( _pWorld == nullptr && netObject._staticID != 0 )
             {
-                SW_LOG_ERROR_ID( "MMOClientView.StaticEntityWithoutWorld", "MMOClientView: entity %# is placed in a cell (static id %#) but no client world is set - held until a world or its leave",
+                SW_LOG_ERROR_ID( "MMOClientView.StaticNetObjectWithoutWorld", "MMOClientView: entity %# is placed in a cell (static id %#) but no client world is set - held until a world or its leave",
                                  netObjectID, netObject._staticID );
             }
             ClientNetObject& entry = _mapNetObject.try_emplace( netObjectID, ClientNetObject{ std::move( netObject ) } ).first->second;

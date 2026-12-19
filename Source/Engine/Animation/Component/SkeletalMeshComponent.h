@@ -344,7 +344,7 @@ namespace sw
         /** @brief 리더가 묶음을 나누면 리더 묶음과 같은 클립 · 위상의 묶음에 듭니다(`AnimationCrowd::joinFollowerBucket`). 들었으면 true 입니다. */
         bool joinLeaderCrowdBucket( AnimationCrowd& crowd, bool bVisible );
         /** @brief 묶음에 들어 묶음의 메시를 그리고 이번 프레임 포즈 단계를 건너뜁니다. */
-        void enterCrowdBucket( AnimationCrowd& crowd, AnimationCrowdBucket& bucket, bool bVisible );
+        void enterCrowdBucket( AnimationCrowdBucket& bucket, bool bVisible );
         /** @brief 묶음 참조를 놓고 혼자 도는 상태로 돌아갑니다. */
         void leaveCrowd();
         /**

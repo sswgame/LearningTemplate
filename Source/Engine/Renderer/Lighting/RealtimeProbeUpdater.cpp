@@ -319,7 +319,6 @@ namespace sw
             return;
         }
 
-        using Internal                         = RealtimeProbeUpdaterInternal;
         const bool                bHistoryGrew = _historyAllocator.assign( listRequest );
         const RealtimeProbeLayout layout       = planLayout( listRequest, _historyAllocator );
         const uint32              float4Stride = static_cast<uint32>( sizeof( float4 ) );
@@ -395,7 +394,6 @@ namespace sw
                                                   bool& outChanged )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
-        using Internal            = RealtimeProbeUpdaterInternal;
         outChanged                = false;
         // 앞 프레임이 짠 칠하기를 기록하지 못했다(그래프가 돌지 않았다) — 무엇이 칠해졌는지 모르므로 모두 새로 칠한다.
         if ( _bPaintPending == SW_TRUE )

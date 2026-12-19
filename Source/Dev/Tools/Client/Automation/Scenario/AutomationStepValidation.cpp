@@ -66,7 +66,7 @@ namespace sw
                 if ( pWatchEntry != nullptr && pWatchEntry->_bRenderStableOrder )
                 {
                     StringBuilder<constant::buffer::kMax128> name;
-                    name.appendFormat( "%#(%#)", step._kind, *pWatch );
+                    name.appendFormat( "%#(%#)", step._kind, pWatchEntry->_pName );
                     outName = string( name.view() );
                     return StableStep::Between;
                 }

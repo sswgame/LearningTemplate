@@ -64,7 +64,7 @@ SW_TEST_CASE( MMONetObjectHeaderTest, NonFinitePositionIsRejectedOnBothSides )
     MMONetObject  netObject{ test::kMMOAvatarType };
     netObject._netObjectID        = 9;
     netObject._position._value._z = std::numeric_limits<float32>::infinity();
-    SW_EXPECT_LOG( "MMOReplicator.EntityHeaderOutOfRange" );
+    SW_EXPECT_LOG( "MMOReplicator.NetObjectHeaderOutOfRange" );
     replicator.setNetObject( netObject );
     SW_EXPECT_EQUAL( uint64{ 1 }, replicator.getOutOfRangeNetObjectCount() );
 }

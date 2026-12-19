@@ -230,7 +230,7 @@ namespace sw
         bool bConnected = false;
         {
             UniqueLock<mutex> lock{ _mutex };
-            (void)_stateChanged.wait_for( lock, timeout.toChrono(), [this]
+            (void)_stateChanged.wait_for( lock, timeout.toChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
             { return _bOpen == SW_TRUE || _bClosed == SW_TRUE; } );
             bConnected = _bOpen == SW_TRUE && _bClosed == SW_FALSE;
         }
@@ -273,7 +273,7 @@ namespace sw
         (void)_transport->send( _handle, reinterpret_cast<const uint8*>( line.data() ), static_cast<int32>( line.size() ) );
         StringUtil::wipeSecret( line ); // 토큰을 실은 줄 — 보낸 뒤 지운다
         // 받은 바이트 · 닫힘은 전송의 I/O 스레드가 콜백에서 적고 깨운다(`_stateChanged`). 답이 다 왔는지는 잠금 안에서 보고 잠든다.
-        auto takeReply = [this]() -> optional<DebugChannelReply>
+        auto takeReply = [this]() SW_REQUIRES_LOCK( _mutex ) -> optional<DebugChannelReply>
         {
             const size_t headEnd = _received.find( '\n' );
             if ( headEnd != string::npos )
@@ -298,7 +298,7 @@ namespace sw
         optional<DebugChannelReply> reply;
         UniqueLock<mutex>           lock{ _mutex };
         (void)_stateChanged.wait_for( lock, timeout.toChrono(),
-                                      [&]
+                                      [&]() SW_REQUIRES_LOCK( _mutex )
         {
             reply = takeReply();
             return reply.has_value();

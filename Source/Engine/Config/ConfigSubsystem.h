@@ -505,7 +505,7 @@ namespace sw
         [[nodiscard]] static HotReloadKind resolveDiskLayers( const string& filePath, const string& overridePath, const string& qualityPath, const string& qualityTier )
         {
             return HotReloadKind{ resolveConfigPath( filePath ), overridePath.empty() ? AbsolutePath{} : resolveConfigPath( overridePath ), resolveQualityPath( qualityPath, qualityTier ),
-                                  qualityTier };
+                                  qualityTier, hashed_string{}, nullptr };
         }
         /**
          * @brief 바탕 파일을 읽고(맨 위 `_base` 가 있으면 바탕 사슬 위에 덮는다, `PlatformConfigOverride::applyBaseFile`) 덮어쓰기 파일(비었거나 없으면 건너뛴다), 그 위에 품질 단계(비면 건너뛴다)를 덮은 글을 @p outJSON 에 씁니다.

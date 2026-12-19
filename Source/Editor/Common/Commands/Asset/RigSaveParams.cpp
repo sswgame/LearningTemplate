@@ -76,7 +76,7 @@ namespace sw::editor
                 if ( bOverride )
                     list.appendChild( kXMLItemTag ).setAttribute( nameKey.c_str(), name.view() ); // 물려받은 줄을 고친다 — 덮어쓰기 줄
                 bool bFound = false;
-                for ( const XMLNode item : list.children() )
+                for ( XMLNode item : list.children() )
                 {
                     if ( hashed_string( string_view{ item.getAttributeText( nameKey.c_str() ) } ) != name )
                         continue;
@@ -113,7 +113,7 @@ namespace sw::editor
             targets = root.appendChild( "targets" );
         for ( const RigTargetSaveParams& params : saveParams._listTarget )
         {
-            const bool bFound = RigFileRewriteInternal::writeNamedItem( targets, bVariant, RigFileRewriteInternal::getKey( &RigTargetParams::_name ), params._name,
+            const bool bFound = RigFileRewriteInternal::writeNamedItem( targets, bVariant, RigFileRewriteInternal::getKey( &RigTargetDef::_name ), params._name,
                                                                         [&params]( XMLNode& target, bool bOverride )
             {
                 const string translationKey = RigFileRewriteInternal::getKey( &RigTargetParams::_translation );

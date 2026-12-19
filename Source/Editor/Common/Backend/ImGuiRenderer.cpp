@@ -25,6 +25,7 @@
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
+#include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"

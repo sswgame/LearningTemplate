@@ -30,7 +30,7 @@ namespace sw
         const THeap* find( RHITransientHeapHandle heap ) const
         {
             const auto it = _mapHeap.find( heap );
-            return it != _mapHeap.end() ? &it->second : nullptr;
+            return it != _mapHeap.end() ? std::addressof( it->second ) : nullptr; // ComPtr 은 단항 & 를 덮어 COM 출력 칸을 준다
         }
         /** @brief @p heap 을 표에서 지웁니다. 있었으면 true 입니다. */
         bool erase( RHITransientHeapHandle heap ) { return _mapHeap.erase( heap ) != 0; }

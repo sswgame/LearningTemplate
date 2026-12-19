@@ -70,7 +70,7 @@ namespace sw
             {
                 if ( text.size() <= RawInputEvent::kMaxTextBytes )
                     return text.size();
-                return StringUtil::backOffToUTF8CharacterStart( text.data(), RawInputEvent::kMaxTextBytes );
+                return CharUtil::backOffToUTF8CharacterStart( text.data(), RawInputEvent::kMaxTextBytes );
             }
 
             /** @brief 목록에서 @p kind 종류의 첫 장치입니다(등록 순서). 없으면 nullptr 입니다. */

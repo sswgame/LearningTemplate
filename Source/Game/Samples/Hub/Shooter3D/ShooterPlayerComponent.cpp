@@ -735,8 +735,9 @@ namespace sw
         if ( _listPendingShot.empty() )
             return;
         const optional<uint32> foundHitboxMask = Internal::findLayerMask( manager, _hitboxLayer );
-        const uint32           hitboxMask      = foundHitboxMask.value_or( 0u );
-        if ( foundHitboxMask.has_value() == false )
+        const bool             bHasMask        = foundHitboxMask.has_value();
+        const uint32           hitboxMask      = foundHitboxMask.value_or( 0u ); // 없으면 광선을 쏘지 않는다(`bHasMask`)
+        if ( bHasMask == false )
             SW_LOG_ERROR_ID( "ShooterPlayer.HitboxLayerNotPhysics", "Hitbox layer '%#' is not in the physics settings - shots cannot hit enemies", _hitboxLayer.c_str() );
         GameObject*                              pOwner        = getOwner();
         const uint64                             ownerID       = pOwner != nullptr ? pOwner->getObjectID() : 0;

@@ -1110,12 +1110,12 @@ namespace sw::editor
             // 중력 가속도 = gravityDir × gravityPower ÷ 스텝(스텝마다 가속도 × 스텝² = gravityPower × 스텝), 비율 당김(stiffness) 은 0, 반지름 = hitRadius.
             // 관절 j(본 j, 끝은 본 j + 1)의 값이 입자 j + 1 이다 — 사슬 본 k 의 관절 값이 joints[k] 다. 가지에서 새로 시작한 사슬의 루트(부모 본)는 이 스프링의 관절이다.
             const VrmSpringJoint& first = *Internal::findJoint( spring, chain._listBone[0], chain._listBone[1] );
-            RigSpringChainParams  chainParams;
-            chainParams._stiffness      = 0.0f;
-            chainParams._axisPull       = first._stiffness;
-            chainParams._damping        = MathUtil::saturate( first._dragForce );
-            chainParams._particleRadius = first._hitRadius;
-            XMLFields::writeProperties( node, chainParams );
+            RigSpringSettings     chainSpring;
+            chainSpring._stiffness      = 0.0f;
+            chainSpring._axisPull       = first._stiffness;
+            chainSpring._damping        = MathUtil::saturate( first._dragForce );
+            chainSpring._particleRadius = first._hitRadius;
+            XMLFields::writeProperties( node, chainSpring );
             const float3 gravity = first._gravityDirection * ( first._gravityPower / step );
             node.setAttribute( "gravity", string_view{ XMLReadUtil::makeFloatListText( &gravity._x, 3 ) } );
             const XMLNode bones = node.appendChild( "bones" );
@@ -1126,8 +1126,8 @@ namespace sw::editor
             const XMLNode joints = node.appendChild( "joints" );
             for ( size_t boneIndex = 0; boneIndex + 1 < chain._listBone.size(); ++boneIndex )
             {
-                const VrmSpringJoint& joint = *Internal::findJoint( spring, chain._listBone[boneIndex], chain._listBone[boneIndex + 1] );
-                RigSpringJointParams  jointParams;
+                const VrmSpringJoint&     joint = *Internal::findJoint( spring, chain._listBone[boneIndex], chain._listBone[boneIndex + 1] );
+                RigSpringParticleSettings jointParams;
                 jointParams._stiffness = 0.0f;
                 jointParams._axisPull  = joint._stiffness;
                 jointParams._damping   = MathUtil::saturate( joint._dragForce );
@@ -1171,13 +1171,16 @@ namespace sw::editor
                     continue;
                 }
                 const bool              bCapsule = collider._bCapsule != SW_FALSE;
-                RigSpringColliderParams colliderParams;
-                colliderParams._bone   = hashed_string( collider._bone );
-                colliderParams._shape  = bCapsule ? RigSpringColliderShape::Capsule : RigSpringColliderShape::Sphere;
-                colliderParams._a      = collider._offset;
-                colliderParams._b      = bCapsule ? collider._tail : float3{};
-                colliderParams._radius = collider._radius;
-                XMLFields::writeProperties( colliders.appendChild( kXMLItemTag ), colliderParams );
+                RigSpringColliderParams colliderParams; // 붙을 본과 모양은 한 요소를 두 구조체로 나눠 읽는다(`RigSpringChainNode::parse`)
+                colliderParams._bone = hashed_string( collider._bone );
+                RigSpringCollider shape;
+                shape._shape               = bCapsule ? RigSpringColliderShape::Capsule : RigSpringColliderShape::Sphere;
+                shape._pointA              = collider._offset;
+                shape._pointB              = bCapsule ? collider._tail : float3{};
+                shape._radius              = collider._radius;
+                const XMLNode colliderNode = colliders.appendChild( kXMLItemTag );
+                XMLFields::writeProperties( colliderNode, colliderParams );
+                XMLFields::writeProperties( colliderNode, shape );
             }
         }
         return document.saveToString();

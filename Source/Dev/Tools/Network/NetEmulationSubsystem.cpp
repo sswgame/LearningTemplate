@@ -59,19 +59,16 @@ namespace sw
             /** @brief 프리셋 표(`EngineDefaultAssets::_netEmulationPresets`)에서 @p name 의 조건을 읽습니다. 표를 못 읽거나 없는 이름이면 그 까닭(명령 답 · 로그 문장)입니다. */
             [[nodiscard]] static expected<NetEmulationConditions> loadPreset( const string& name )
             {
-                NetEmulationPresetTable                   presetTable;
-                const DataPath&                           presetPath = engine::getSubsystem<EngineDefaultAssets>()._netEmulationPresets;
-                StringBuilder<constant::buffer::kMax1024> reason;
+                NetEmulationPresetTable presetTable;
+                const DataPath&         presetPath = engine::getSubsystem<EngineDefaultAssets>()._netEmulationPresets;
                 if ( presetTable.loadFromAsset( AssetID{ presetPath.get() } ) == false )
-                {
-                    reason.appendFormat( "net emulation presets could not be read (%#)", presetPath.get() );
-                    return unexpected( Error{ ErrorKind::NotFound, string( reason.view() ) } );
-                }
+                    return unexpected( Error{ ErrorKind::NotFound, "net emulation presets could not be read", presetPath.get() } );
                 NetEmulationConditions conditions;
                 if ( presetTable.tryGetConditions( name, conditions ) == false )
                 {
-                    reason.appendFormat( "unknown preset '%#' (%#)", name, presetTable.makePresetNames() );
-                    return unexpected( Error{ ErrorKind::NotFound, string( reason.view() ) } );
+                    StringBuilder<constant::buffer::kMax1024> reason;
+                    reason.appendFormat( "'%#' (%#)", name, presetTable.makePresetNames() );
+                    return unexpected( Error{ ErrorKind::NotFound, "unknown preset", reason.view() } );
                 }
                 return conditions;
             }

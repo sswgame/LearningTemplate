@@ -11,6 +11,7 @@
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
+#include "Engine/GraphicsCore/ShaderSourceAsset.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 
 namespace sw

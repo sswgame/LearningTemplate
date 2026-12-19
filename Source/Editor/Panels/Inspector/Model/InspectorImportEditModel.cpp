@@ -64,7 +64,7 @@ namespace sw::editor
                     return false; // 문이 이미 알렸다
                 if ( written == AssetWriteResult::Failed )
                 {
-                    SW_LOG_ERROR_ID( "InspectorImportSettings.WriteFailed", "Import settings: could not write the .meta of '%#'", string{ assetID }.c_str() );
+                    SW_LOG_ERROR_ID( "InspectorImportEditModel.WriteFailed", "Import settings: could not write the .meta of '%#'", string{ assetID }.c_str() );
                     return false;
                 }
                 AssetHotReloadSubsystem* pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();

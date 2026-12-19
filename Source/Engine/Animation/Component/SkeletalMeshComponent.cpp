@@ -786,11 +786,11 @@ namespace sw
         AnimationCrowdBucket* pBucket = crowd.joinFollowerBucket( _pCrowdBucket, *pLeader->_pCrowdBucket, _skeleton.snapshot(), _skinSourceMesh, _skinningMethod );
         if ( pBucket == nullptr )
             return false;
-        enterCrowdBucket( crowd, *pBucket, bVisible );
+        enterCrowdBucket( *pBucket, bVisible );
         return true;
     }
 
-    void SkeletalMeshComponent::enterCrowdBucket( AnimationCrowd& crowd, AnimationCrowdBucket& bucket, bool bVisible )
+    void SkeletalMeshComponent::enterCrowdBucket( AnimationCrowdBucket& bucket, bool bVisible )
     {
         // 묶음 메시는 원본이다 — VAT 에서 넘어왔을 때만 바뀐다. 묶음에 들기 전에 바꾼다(`onMeshAssigned` 가 원본을 다시 정하며 군중을 놓을 수 있다).
         if ( getMesh() != bucket.getMesh() )
@@ -857,7 +857,7 @@ namespace sw
             AnimationCrowdBucket* pBlendBucket = nextClip != nullptr ? crowd.joinBlendBucket( _pCrowdBucket, request, _skeleton.snapshot(), _skinSourceMesh, clip, nextClip ) : nullptr;
             if ( pBlendBucket != nullptr )
             {
-                enterCrowdBucket( crowd, *pBlendBucket, bVisible );
+                enterCrowdBucket( *pBlendBucket, bVisible );
                 return;
             }
         }
@@ -895,7 +895,7 @@ namespace sw
             AnimationCrowdBucket* pBucket = crowd.joinBucket( _pCrowdBucket, request, _skeleton.snapshot(), _skinSourceMesh, clip );
             if ( pBucket != nullptr )
             {
-                enterCrowdBucket( crowd, *pBucket, bVisible );
+                enterCrowdBucket( *pBucket, bVisible );
                 return;
             }
         }

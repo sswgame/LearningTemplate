@@ -180,12 +180,12 @@ namespace sw
             return findUnique<T>( []( const T& )
             { return true; }, channel );
         }
-        /** @brief 켜진(지우는 중이 아니고 `isActive`) T 가운데 씬에 하나인 것입니다. 둘 이상이면 `findUnique` 처럼 오류 · nullptr 입니다(하늘 · 안개 · 바람 같은 씬 전역). */
+        /** @brief 켜진(지우는 중이 아니고 `isActiveInHierarchy`) T 가운데 씬에 하나인 것입니다. 둘 이상이면 `findUnique` 처럼 오류 · nullptr 입니다(하늘 · 안개 · 바람 같은 씬 전역). */
         template <typename T>
         T* findUniqueActive( uint32 channel = 0 ) const
         {
             return findUnique<T>( []( const T& component )
-            { return component.isPendingDestroy() == false && component.isActive(); }, channel );
+            { return component.isPendingDestroy() == false && component.isActiveInHierarchy(); }, channel );
         }
         /** @brief @p handle 의 컴포넌트가 타입 T 의 칸 @p channel 에 등록되어 있으면 true 입니다(지워진 컴포넌트의 핸들이면 false). */
         template <typename T>

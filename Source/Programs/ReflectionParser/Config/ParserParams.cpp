@@ -128,7 +128,7 @@ namespace sw
             {
                 if ( value.empty() == false )
                     return true;
-                SW_LOG_ERROR_ID( "ParserOptions.Requires", "%# requires %#.", pMode, pFlag );
+                SW_LOG_ERROR_ID( "ParserParams.Requires", "%# requires %#.", pMode, pFlag );
                 return false;
             }
         };
@@ -143,7 +143,7 @@ namespace sw
         const optional<AbsolutePath> baseFolder = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
         if ( baseFolder.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "ParserOptions.NoStartupDirectory", "Could not read the startup directory - path arguments cannot be resolved." );
+            SW_LOG_ERROR_ID( "ParserParams.NoStartupDirectory", "Could not read the startup directory - path arguments cannot be resolved." );
             return false;
         }
 
@@ -159,11 +159,11 @@ namespace sw
         {
             for ( const string& error : commandLine.getParseErrors() )
             {
-                SW_LOG_ERROR_ID( "ParserOptions.BadArgument", "%#", error );
+                SW_LOG_ERROR_ID( "ParserParams.BadArgument", "%#", error );
             }
             for ( const string& name : listPendingGlobal )
             {
-                SW_LOG_ERROR_ID( "ParserOptions.UnknownGlobalArgument", "No argument matches %#", name );
+                SW_LOG_ERROR_ID( "ParserParams.UnknownGlobalArgument", "No argument matches %#", name );
             }
             return false;
         }
@@ -178,7 +178,7 @@ namespace sw
 
         if ( _listInputFile.empty() )
         {
-            SW_LOG_ERROR_ID( "ParserOptions.NoFilesSpecified", "No %# files specified.", cli::kInput );
+            SW_LOG_ERROR_ID( "ParserParams.NoFilesSpecified", "No %# files specified.", cli::kInput );
             return false;
         }
         // 필수 인자가 빠지면 시작할 때 이유를 알린다.
@@ -191,7 +191,7 @@ namespace sw
     {
         if ( _listTargetArgument.empty() == false )
             return true;
-        SW_LOG_ERROR_ID( "ParserOptions.NoTargetArgs", "%# requires %# (the build target's macros - CMake passes them; the parser does not guess from its own host build).", cli::kInput, cli::kTargetArgument );
+        SW_LOG_ERROR_ID( "ParserParams.NoTargetArgs", "%# requires %# (the build target's macros - CMake passes them; the parser does not guess from its own host build).", cli::kInput, cli::kTargetArgument );
         return false;
     }
 

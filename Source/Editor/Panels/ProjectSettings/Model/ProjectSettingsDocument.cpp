@@ -86,11 +86,7 @@ namespace sw::editor
                 {
                     ++keyCount;
                 }
-                for ( const XMLNode child : element.children() )
-                {
-                    ++keyCount;
-                }
-                return keyCount;
+                return keyCount + element.children().count();
             }
 
             /** @brief @p elementText(`XMLNode::toString`)를 루트 바로 아래 깊이로 들여 씁니다 — 줄 끝은 @p newline, 탭 한 단계는 `kIndent` 입니다. */

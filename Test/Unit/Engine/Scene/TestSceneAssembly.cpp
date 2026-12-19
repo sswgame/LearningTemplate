@@ -762,11 +762,11 @@ SW_TEST_CASE( SceneAssemblyTest, StateHeldOriginalsSurviveGameSaveRestore )
     SW_REQUIRE_TRUE( objects.findGameObjectByName( hashed_string( "BrokenLayer" ) ) != nullptr );
     SW_EXPECT_EQUAL( size_t{ 2 }, scene.getUnresolvedSceneObjectCount() );
 
-    SceneDocument written{};
-    SW_REQUIRE_TRUE( scene.serializeToDocument( written ) );
+    SceneDocument savedDocument{};
+    SW_REQUIRE_TRUE( scene.serializeToDocument( savedDocument ) );
     for ( const char* name : { "BrokenAlways", "BrokenLayer" } )
     {
-        const SceneDocument::SceneObjectNode* pNode = Util::findNode( written, name );
+        const SceneDocument::SceneObjectNode* pNode = Util::findNode( savedDocument, name );
         SW_REQUIRE_TRUE( pNode != nullptr );
         SW_EXPECT_TRUE( pNode->_embeddedXML.find( "_retiredField" ) != string::npos );
     }

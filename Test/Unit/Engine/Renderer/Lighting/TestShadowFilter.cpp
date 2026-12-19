@@ -18,17 +18,17 @@ namespace
     /** @brief PCSS 커널 식을 셰이더와 같은 글로 부르고, 하한 · 상한은 셰이더 상수와 같은 `ShadowFilter` 의 값을 넣습니다. */
     struct ShadowKernel
     {
-        static constexpr sw::float32 kMinKernelRadiusTexels = sw::ShadowFilter::kMinKernelRadiusTexels;
-        static constexpr sw::float32 kMaxKernelRadiusTexels = sw::ShadowFilter::kMaxKernelRadiusTexels;
+        static constexpr float32 kMinKernelRadiusTexels = sw::ShadowFilter::kMinKernelRadiusTexels;
+        static constexpr float32 kMaxKernelRadiusTexels = sw::ShadowFilter::kMaxKernelRadiusTexels;
 
         /** @brief 방향광 커널 반지름(텍셀)입니다(`Shadow::sampleCascade`). 깊이는 NDC, @p cascadeScale 은 기준 볼륨 폭 / 캐스케이드 폭이다. */
-        static sw::float32 computeDirectionalKernelRadius( sw::float32 receiverDepth, sw::float32 blockerDepth, sw::float32 penumbraScale, sw::float32 cascadeScale )
+        static float32 computeDirectionalKernelRadius( float32 receiverDepth, float32 blockerDepth, float32 penumbraScale, float32 cascadeScale )
         {
             return sw::shadermath::ShadingMath::computeDirectionalShadowKernelRadius( receiverDepth, blockerDepth, penumbraScale, cascadeScale, kMinKernelRadiusTexels, kMaxKernelRadiusTexels );
         }
 
         /** @brief 점광 · 스폿 커널 반지름(텍셀)입니다(`LightData::sampleLocalShadow`). */
-        static sw::float32 computeLocalKernelRadius( sw::float32 receiverDistance, sw::float32 blockerDistance, sw::float32 sourceRadius, sw::float32 texelAngle )
+        static float32 computeLocalKernelRadius( float32 receiverDistance, float32 blockerDistance, float32 sourceRadius, float32 texelAngle )
         {
             return sw::shadermath::ShadingMath::computeLocalShadowKernelRadius( receiverDistance, blockerDistance, sourceRadius, texelAngle, kMinKernelRadiusTexels, kMaxKernelRadiusTexels );
         }
@@ -43,10 +43,10 @@ SW_TEST_CASE( ShadowFilterTest, VariableRejectsOutOfRangeMode )
 {
     sw::GlobalVariableInfo* pVariable = sw::engine::getSubsystem<sw::GlobalVariableManager>().findVariable( "gv_shadowFilter" );
     SW_REQUIRE_NOT_NULL( pVariable );
-    const sw::int32 before = pVariable->getValue<sw::int32>();
-    SW_EXPECT_FALSE( pVariable->setValue<sw::int32>( static_cast<sw::int32>( sw::ShadowFilterMode::Count ) ) );
-    SW_EXPECT_FALSE( pVariable->setValue<sw::int32>( -1 ) );
-    SW_EXPECT_EQUAL( before, pVariable->getValue<sw::int32>() );
+    const int32 before = pVariable->getValue<int32>();
+    SW_EXPECT_FALSE( pVariable->setValue<int32>( static_cast<int32>( sw::ShadowFilterMode::Count ) ) );
+    SW_EXPECT_FALSE( pVariable->setValue<int32>( -1 ) );
+    SW_EXPECT_EQUAL( before, pVariable->getValue<int32>() );
 }
 
 /**

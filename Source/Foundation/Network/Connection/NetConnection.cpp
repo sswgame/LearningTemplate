@@ -281,7 +281,7 @@ namespace sw
 
     bool NetConnection::receiveMessage( NetChannelKind channel, SecretBuffer& outBuffer )
     {
-        outBuffer.clear(); // 용량은 남는다 — 같은 버퍼로 계속 꺼내면 할당이 없다
+        outBuffer.secureZero(); // 용량은 남는다 — 같은 버퍼로 계속 꺼내면 할당이 없다
         return receiveMessageAppend( channel, outBuffer );
     }
 

@@ -103,7 +103,6 @@ namespace sw
         constexpr float32 kMinAlignSpeed = 0.5f;
         if ( _bLaunched == false || _alignGain <= 0.0f )
             return;
-        GameObject*           pOwner        = getOwner();
         RigidBodyComponent*   pBody         = findSiblingComponent<RigidBodyComponent>();
         const SceneComponent* pRoot         = findOwnerScene();
         const bool            bHasAwakeBody = pBody != nullptr && pRoot != nullptr && pBody->isSleeping() == false;

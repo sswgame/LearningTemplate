@@ -162,7 +162,6 @@ namespace sw
 
     bool NavMeshGeometry::commitVerticesFrom( const size_t base, const utf8* pWhat )
     {
-        using Internal = NavMeshGeometryInternal;
         for ( size_t vertexIndex = base; vertexIndex < _listVertex.size(); ++vertexIndex )
         {
             if ( _listVertex[vertexIndex].isFinite() == false )
@@ -360,7 +359,6 @@ namespace sw
 
     bool NavMeshGeometry::addOffMeshLink( const NavOffMeshLink& link )
     {
-        using Internal = NavMeshGeometryInternal;
         if ( ( link._radius > 0.0f ) == false )
             return false;
         NavOffMeshLink absoluteLink = link;

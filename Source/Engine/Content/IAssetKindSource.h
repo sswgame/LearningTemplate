@@ -1,7 +1,7 @@
 /**
  * @file IAssetKindSource.h
  * @brief 팩이 선언한 데이터 종류(카탈로그 · 게임 설정)를 묻는 칸입니다. 종류 판정(`AssetTypeRegistry` · `AssetRefBase`)은 이 칸만 보고, 채우는 쪽은 위 층의 팩 매니페스트 모음이다.
- * @details 콘텐츠 층이 직렬화 층(매니페스트 읽기)을 include 하지 않는 의존 역전이다. 언리얼 AssetRegistry 가 모듈 등록으로 채워지는 것과 같은 꼴이다.
+ * @details 콘텐츠 층이 직렬화 층(매니페스트 읽기)을 include 하지 않는 의존 역전이다. 언리얼 AssetRegistry 가 모듈 등록으로 채워지는 것과 같은 꼴이다. keep-old-name
  *          칸이 비었는데 판정을 부르면 경로 규칙으로 대신 가르지 않고 멈춘다(`engine::getSubsystem`).
  *          판정은 에셋 참조를 풀 때마다 불리므로 칸은 매니페스트를 그때 읽지 않는다 — 팩을 붙이고 뗄 때(`invalidate`) 지은 GUID 표만 본다.
  */

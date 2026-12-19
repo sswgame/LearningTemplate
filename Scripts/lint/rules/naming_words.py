@@ -11,7 +11,7 @@ Scripts/lint/rules/naming_words.py
 - verb — 함수 첫 단어가 금지 동사(`_banned`)면 실패한다. 파이썬 · 셸 · CMake 함수도 본다(CMake 는 `sw_` 다음 낱말, `_cmakeVerbs` 의 동사는 cmake-verb 가 본다).
 - term: 금지 명사(`_bannedTerms`)는 모든 식별자(함수 · 형식 · 멤버 · 지역)의 모든 단어에서 본다. 표준 합성어(`WorkArea`, Win32 `SPI_GETWORKAREA`)는 `_keepTerms`.
   스크립트 선언(파이썬 · 셸 · CMake)과 파일 · 폴더 이름도 본다 — C++ 만 보던 사이 `fingerprint` · `tier` 가 스크립트 · CMake 에 남았다(2026-11-27 N11).
-- phrase — 여러 낱말 금지(`_bannedPhrases`, `LiveReload` · `FixedLayout`)는 낱말이 이어 나오는 이름을 term 과 같은 자리에서 막는다. 낱말 하나로는 `live` · `fixed` 가 옳은 뜻도 있다.
+- phrase — 여러 낱말 금지(`_bannedPhrases`, `LiveReload` · `FixedLayout`)는 낱말이 이어 나오는 이름을 term 과 같은 자리에서 막는다. 낱말 하나로는 `live` · `fixed` 가 옳은 뜻도 있다. keep-old-name
 - predicate — `bool` 을 돌려주는 함수의 첫 단어가 3인칭 동사(끝이 s)면 `_predicateWords`(언리얼 `Is · Has · Can · Should · Uses · Needs · Requires · Supports …`)여야 한다.
 - lookup: 끝 단어가 `For` · `Of` 인 함수는 조회 동사(`_lookupWords`: get · find · compute …)로 시작해야 한다(`materialGroupFor` 는 "찾거나 만든다" 를 숨겼다).
 - kind: 값의 갈래를 고르는 열거형(`enum class`)은 끝이 `Kind` 다. `…Type` 은 C++ · 리플렉션 형식을 뜻한다(NamingCpp). 프로토콜 · 외부 API 의 자기 용어(`HTTP2FrameType`)는 `_keep`.
@@ -625,7 +625,7 @@ class NamingWordsRule(LintRule):
         assert found["term"] == {"FooVerdict", "hasPendingWork", "_verdictCount"}, found
         assert found["predicate"] == {"drawsBatch"}, found
         assert found["lookup"] == {"materialGroupFor"}, found
-        assert find_code_problems("enum class PacketType : uint8 { A }; enum class PacketKind { A }; enum OldType { B }; struct ValueType {};", table)["kind"] == {"PacketType"}   # enum class 만 본다 — 구조체 · 옛 enum 은 다른 규칙 몫
+        assert find_code_problems("enum class PacketType : uint8 { A }; enum class PacketKind { A }; enum OldType { B }; struct ValueType {};", table)["kind"] == {"PacketType"}   # enum class 만 본다 — 구조체 · 옛 enum 은 다른 규칙 몫  # keep-old-name
         shape_code = ("class SW_API FooComponent : public SceneComponent {}; struct BarMover final : public sw::Component {}; struct BazComponent : public Widget<Component> {};"
                                 "class ComponentHandle {}; class SW_API Component {}; struct QuxComponent; REFLECT( Interface ) struct IGood { }; REFLECT( Interface ) struct Bad { };")
         shape_found = find_code_problems(shape_code, table)
@@ -650,7 +650,7 @@ class NamingWordsRule(LintRule):
         assert NameTable(overlap).find_banned_names("x = YawUtil::fromWorld( v ); new-names;") == ["YawUtil", "new-names"], "표 차례로 엮은 것과 같다 — 앞 이름(YawUtil)이 이기고, 글에 없는 이름은 엮지 않는다"
 
         # phrase — 낱말이 이어 나올 때만(양성 liveReload · LiveReloadTarget, 음성 liveOps · reloadLive · oliveReload)
-        phrase_table = dict(table, _bannedPhrases={"LiveReload": "HotReload"})
+        phrase_table = dict(table, _bannedPhrases={"LiveReload": "HotReload"})  # keep-old-name
         assert find_code_problems("void liveReload(); struct LiveReloadTarget {}; int liveOps; void reloadLive(); int oliveReload;", phrase_table)["phrase"] == {"liveReload", "LiveReloadTarget"}
         assert find_code_problems("int liveOps;", phrase_table)["phrase"] == set()   # 음성: 구절을 빼면 통과
 
@@ -695,7 +695,7 @@ class NamingWordsRule(LintRule):
         assert set(found) == {"sw_sceneKey", "scene_key"} and all("sw_snake_case" in hint for hint in found.values()), found   # CMake 함수 꼴
 
         # 스크립트의 verb · term · phrase · exception · cmake-verb
-        script_table = dict(table, _bannedTerms={"Tier": "layer"}, _bannedPhrases={"LiveReload": "HotReload"}, _keep={"RunStop": "멈춤 신호"},
+        script_table = dict(table, _bannedTerms={"Tier": "layer"}, _bannedPhrases={"LiveReload": "HotReload"}, _keep={"RunStop": "멈춤 신호"},  # keep-old-name
                             _cmakeVerbs={"require": {"requires": ["FATAL_ERROR"], "hint": "h"}, "check": {"requires": ["PARENT_SCOPE"], "forbids": ["FATAL_ERROR"], "hint": "h"}})
         names = NameTable(script_table)
         python = ("def drain_queue() -> None: ...\ndef flush_queue() -> None: ...\nTIER_TABLE = 1\nclass LiveReloadWatch:\n    pass\n"

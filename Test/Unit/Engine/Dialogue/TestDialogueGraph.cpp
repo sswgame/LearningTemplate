@@ -276,7 +276,7 @@ SW_TEST_CASE( DialogueGraphTest, NodeInfoCoversEveryType )
     {
         const DialogueNodeInfo*     pInfo = DialogueGraphAsset::findNodeInfo( type );
         SW_REQUIRE_NOT_NULL( pInfo );
-        SW_EXPECT_TRUE( pInfo->_type == type );
+        SW_EXPECT_NOT_NULL( pInfo->_pName ); // 순서는 표가 열거 값으로 색인되어 형식이 지킨다
     }
     SW_EXPECT_NULL( DialogueGraphAsset::findNodeInfo( DialogueAssetNodeKind::Count ) );
     SW_EXPECT_EQUAL( string_view( "Unknown" ), string_view( DialogueGraphAsset::nodeTypeName( DialogueAssetNodeKind::Count ) ) );

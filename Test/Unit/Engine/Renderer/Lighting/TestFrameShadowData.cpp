@@ -596,7 +596,6 @@ SW_TEST_CASE( ShadowSetupTest, ShadowCullBoxCoversLocalLights )
  */
 SW_TEST_CASE( ShadowSetupTest, ContactShadowsReachOnlyViewsTheirLightsTouch )
 {
-    using Internal                   = ShadowSetupTestInternal;
     const sw::Frustum        frustum = sw::Frustum::fromViewProjection( sw::float4x4::Identity );
     sw::vector<sw::GPULight> listLight;
     sw::GPULight             farPoint = sw::test::GPUTestLight::makePoint( sw::float3{ 100.0f, 0.0f, 0.5f }, 4.0f );
@@ -626,7 +625,6 @@ SW_TEST_CASE( ShadowSetupTest, ContactShadowsReachOnlyViewsTheirLightsTouch )
  */
 SW_TEST_CASE( ShadowSetupTest, ContactShadowChannelsGoToLightsWithLengthDirectionalFirst )
 {
-    using Internal = ShadowSetupTestInternal;
     sw::vector<sw::GPULight> listLight;
     for ( uint32 index = 0; index < 5; ++index )
     {

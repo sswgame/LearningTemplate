@@ -331,7 +331,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoAddressIsStableAndShared )
     SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "sw::CameraRole" ) ) == pRole );
 
     // 별칭은 같은 객체다 — 다시 등록되면 새 판이 서고(옛 판은 내용 그대로 남는다) 별칭도 새 판을 가리켜 늘어난 열거자를 본다.
-    TypeRegistryTestAccess::registerEnumAlias( registry, "OldGrowthEnum0", "swtest::GrowthEnum0" );
+    sw::TypeRegistryTestAccess::registerEnumAlias( registry, "OldGrowthEnum0", "swtest::GrowthEnum0" );
     const sw::EnumInfo* pGrowth = registry.findEnum( sw::hashed_string( "swtest::GrowthEnum0" ) );
     SW_REQUIRE_NOT_NULL( pGrowth );
     SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "OldGrowthEnum0" ) ) == pGrowth );
@@ -365,12 +365,12 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumAliasDoesNotOverwriteAnotherEnum )
     const sw::EnumInfo* pA = registry.findEnum( sw::hashed_string( "swtest::AliasEnumA" ) );
     SW_REQUIRE_NOT_NULL( pA );
 
-    TypeRegistryTestAccess::registerEnumAlias( registry, "OldAliasEnum", "swtest::AliasEnumA" );
+    sw::TypeRegistryTestAccess::registerEnumAlias( registry, "OldAliasEnum", "swtest::AliasEnumA" );
     SW_EXPECT_LOG( "Reflection.EnumAliasConflict" );
-    TypeRegistryTestAccess::registerEnumAlias( registry, "OldAliasEnum", "swtest::AliasEnumB" );
+    sw::TypeRegistryTestAccess::registerEnumAlias( registry, "OldAliasEnum", "swtest::AliasEnumB" );
     SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "OldAliasEnum" ) ) == pA );
 
-    TypeRegistryTestAccess::registerEnumAlias( registry, "OldAliasEnum", "swtest::AliasEnumA" ); // 같은 열거형으로 다시 거는 것(핫 리로드)은 받는다
+    sw::TypeRegistryTestAccess::registerEnumAlias( registry, "OldAliasEnum", "swtest::AliasEnumA" ); // 같은 열거형으로 다시 거는 것(핫 리로드)은 받는다
     SW_EXPECT_TRUE( registry.findEnum( sw::hashed_string( "OldAliasEnum" ) ) == pA );
 }
 

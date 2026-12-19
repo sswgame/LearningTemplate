@@ -584,7 +584,8 @@ namespace sw
         Texture2D*                   pTexture = nullptr;
         TextureLoadOperation::Source source   = TextureLoadOperation::Source::File;
         // 잠금을 쥔 채 부르고, 예약하는 동안만 잠금을 놓는다. 그사이 같은 키의 요청과 완료는 표시를 보고 기다리므로 로드 중인 항목은 그대로 있다.
-        const auto reserveStableSRVUnlocked = [this, pDevice, pLoadingStandIn, &key, &lock]( Texture2D& texture )
+        // 분석은 람다가 잡은 `lock` 이 이미 쥔 잠금인 것을 모른다(놓고 다시 잡는 짝은 위 규칙이 지킨다).
+        const auto reserveStableSRVUnlocked = [this, pDevice, pLoadingStandIn, &key, &lock]( Texture2D& texture ) SW_NO_THREAD_SAFETY_ANALYSIS
         {
             _impl->_entryTable.getOrCreate( key )._bReservingSRV = true;
             lock.unlock();
@@ -1609,12 +1610,13 @@ namespace sw
         _impl->releaseReference( AssetIndex::toCacheKey( relativePath ), _impl->_pBoundDevice.load( std::memory_order_acquire ) );
     }
 
-    bool TextureCache::isCached( string_view relativePath ) const
+    // isCachedIn · countCachedIn 이 넘긴 잠금을 잡고 본다. 분석은 인자로 넘긴 잠금과 표를 잇지 못한다.
+    bool TextureCache::isCached( string_view relativePath ) const SW_NO_THREAD_SAFETY_ANALYSIS
     {
         return _impl != nullptr && isCachedIn( _impl->_entryTable, _impl->_mutex, relativePath );
     }
 
-    size_t TextureCache::getCachedCount() const
+    size_t TextureCache::getCachedCount() const SW_NO_THREAD_SAFETY_ANALYSIS
     {
         return _impl != nullptr ? countCachedIn( _impl->_entryTable, _impl->_mutex ) : 0;
     }

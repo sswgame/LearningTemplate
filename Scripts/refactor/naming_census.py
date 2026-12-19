@@ -39,7 +39,7 @@ def build_census(list_name: Iterable[tuple[str, str, str]]) -> dict[str, dict[st
 
 
 def count_concepts(census: dict[str, dict[str, tuple[str, str]]], concepts: dict) -> list[tuple[str, str, str, list[str]]]:
-    """(개념, 고른 낱말, 동의어, 그 동의어가 든 이름) — 한 낱말 동의어는 그 낱말의 이름, 여러 낱말(`LiveReload`)은 낱말이 이어 나오는 이름."""
+    """(개념, 고른 낱말, 동의어, 그 동의어가 든 이름) — 한 낱말 동의어는 그 낱말의 이름, 여러 낱말(`LiveReload`)은 낱말이 이어 나오는 이름.""" keep-old-name
     map_name_words: dict[str, list[str]] | None = None   # 이름 → 낮춘 낱말. 여러 낱말 동의어가 처음 나올 때 한 번만 쪼갠다(동의어마다 쪼개면 이름 수 × 동의어 수다)
     list_row: list[tuple[str, str, str, list[str]]] = []
     for concept, entry in concepts.items():

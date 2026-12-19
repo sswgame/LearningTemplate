@@ -99,8 +99,6 @@ SW_TEST_CASE( EditorViewportRayPickTest, SmallCubeOnLargeFloorPicksCube )
  */
 SW_TEST_CASE( EditorViewportRayPickTest, BoundlessObjectUsesFallbackRadius )
 {
-    using Internal = EditorViewportRayPickTestInternal;
-
     sw::GameObjectManager manager;
     sw::GameObject*       pEmpty = manager.createGameObject( sw::hashed_string( "EmptyPivot" ) );
     SW_REQUIRE_NOT_NULL( pEmpty );
@@ -121,8 +119,6 @@ SW_TEST_CASE( EditorViewportRayPickTest, BoundlessObjectUsesFallbackRadius )
  */
 SW_TEST_CASE( EditorViewportRayPickTest, VertexAnimatedMeshPicksDrawnPose )
 {
-    using Internal = EditorViewportRayPickTestInternal;
-
     sw::shared_ptr<sw::Mesh> mesh = sw::PrimitiveMeshBuilder::createPrimitive( "Cube" );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     const uint32           vertexCount = mesh->getVertexCount();
@@ -163,7 +159,6 @@ SW_TEST_CASE( EditorViewportRayPickTest, VertexAnimatedMeshPicksDrawnPose )
  */
 SW_TEST_CASE( EditorViewportRayPickTest, GroundFollowsTheViewDimension )
 {
-    using Internal        = EditorViewportRayPickTestInternal;
     const sw::Ray flatRay = sw::test::RayTestInput::makeToward( sw::float3{ 3.0f, 4.0f, -10.0f }, sw::float3{ 3.0f, 4.0f, 0.0f } );
     sw::float3    hitPoint{};
     SW_REQUIRE_TRUE( sw::editor::EditorViewportRayPick::rayHitsGround( flatRay, sw::ViewDimension::Flat2D, hitPoint ) );

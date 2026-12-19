@@ -120,7 +120,7 @@ namespace sw
                     const auto objectIt = mapObjectByFileID.find( sceneObject._fileID );
                     if ( objectIt == mapObjectByFileID.end() )
                     {
-                        SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookEntityNot", "Scene cook: entity '%#' of '%#' was not built - it cannot be placed in a cell", sceneObject._name, scenePath );
+                        SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookSceneObjectNot", "Scene cook: entity '%#' of '%#' was not built - it cannot be placed in a cell", sceneObject._name, scenePath );
                         return false;
                     }
                     const GameObject*         pObject    = objectIt->second;
@@ -156,7 +156,7 @@ namespace sw
                     if ( outListRecord[index]._bAlwaysLoaded || grid.countCoveredCells( mapRootBounds[listRoot[index]] ) <= StreamingCellGrid::kMaxCoveredCells )
                         continue;
                     outListRecord[index]._bAlwaysLoaded = true;
-                    SW_LOG_INFO_ID( "SceneCellSplitter.SceneCookEntityTooLarge", "Scene cook: '%#' - entity '%#' covers more than %# cells and stays always loaded", scenePath, listRoot[index]->getName().c_str(),
+                    SW_LOG_INFO_ID( "SceneCellSplitter.SceneCookSceneObjectTooLarge", "Scene cook: '%#' - entity '%#' covers more than %# cells and stays always loaded", scenePath, listRoot[index]->getName().c_str(),
                                     StreamingCellGrid::kMaxCoveredCells );
                 }
                 return true;
@@ -169,7 +169,7 @@ namespace sw
                 {
                     const auto fromIt = mapObjectByFileID.find( violation._fromObjectID );
                     const auto toIt   = mapObjectByFileID.find( violation._toObjectID );
-                    SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookEntityId", "Scene cook: '%#' - entity '%#' (id %#) refers to '%#' (id %#) in another cell; mark the target always loaded or move it", scenePath,
+                    SW_LOG_ERROR_ID( "SceneCellSplitter.SceneCookSceneObjectId", "Scene cook: '%#' - entity '%#' (id %#) refers to '%#' (id %#) in another cell; mark the target always loaded or move it", scenePath,
                                      fromIt != mapObjectByFileID.end() ? fromIt->second->getName().c_str() : "?", violation._fromObjectID,
                                      toIt != mapObjectByFileID.end() ? toIt->second->getName().c_str() : "?", violation._toObjectID );
                 }

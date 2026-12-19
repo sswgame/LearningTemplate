@@ -38,6 +38,7 @@ namespace sw
     class AIStimulus;
     struct AsymmetricHorrorKillerDef;
     struct AsymmetricHorrorSnapshot;
+    enum class AsymmetricHorrorScoreAction : uint8;
 
     class Archive;
     class AsymmetricHorrorRulesCatalog;

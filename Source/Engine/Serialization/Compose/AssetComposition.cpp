@@ -88,7 +88,7 @@ namespace sw
             }
 
             /** @brief 경로 교체 · 변형이 물은 로드 축 태그를 @p pMapTag 표의 @p assetID 줄에 더합니다(태그가 바뀌면 다시 읽는다). */
-            static void addLoadTags( AssetComposition::State& state, unordered_map<string, vector<string>> AssetComposition::State::* pMapTag, const AssetReadGeneration readGeneration,
+            static void addLoadTags( AssetComposition::State& state, unordered_map<string, vector<string>> AssetComposition::State::* pMapTag, const uint64 readGeneration,
                                      const string_view assetID, const vector<string>& listLoadTag )
             {
                 const string      key{ assetID };
@@ -98,7 +98,7 @@ namespace sw
                 {
                     VectorUtil::addUnique( listTag, tag );
                 }
-                addPendingIfStale( state, readGeneration._generation, key );
+                addPendingIfStale( state, readGeneration, key );
             }
 
             /** @brief 번호 @p inoutRevision 뒤에 바뀐 기록을 모읍니다. @p bVaryingOnly 면 로드 축 · 층에 기댄 것만입니다. */
@@ -222,12 +222,12 @@ namespace sw
 
     void AssetComposition::recordRemap( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag )
     {
-        AssetCompositionInternal::addLoadTags( *_pState, &State::_mapRemapTag, readGeneration, assetID, listLoadTag );
+        AssetCompositionInternal::addLoadTags( *_pState, &State::_mapRemapTag, readGeneration._generation, assetID, listLoadTag );
     }
 
     void AssetComposition::recordVariant( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& listLoadTag )
     {
-        AssetCompositionInternal::addLoadTags( *_pState, &State::_mapVariantTag, readGeneration, assetID, listLoadTag );
+        AssetCompositionInternal::addLoadTags( *_pState, &State::_mapVariantTag, readGeneration._generation, assetID, listLoadTag );
     }
 
     void AssetComposition::notifyTagsChanged( const vector<string>& listChangedTag )

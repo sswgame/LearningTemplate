@@ -50,12 +50,16 @@ namespace sw
             using Type = TOwner;
         };
 
-        /** @brief 원소에서 키 `Member` 를 가진 객체의 주소입니다. 원소가 그 객체(또는 파생)면 원소의 주소, 아니면 원소가 가리키는 객체입니다. */
+        /**
+         * @brief 원소에서 키 `Member` 를 가진 객체의 주소입니다. 원소가 그 객체(또는 파생)면 원소의 주소, 아니면 원소가 가리키는 객체입니다.
+         *        키가 멤버가 아니라 원소를 받는 함수(`&computeHash`)면 원소의 주소입니다.
+         */
         template <auto Member, typename TElement>
         static auto* addressOfKeyOwner( TElement& element )
         {
-            using TOwner = typename MemberOwner<decltype( Member )>::Type;
-            if constexpr ( std::is_base_of_v<TOwner, std::remove_cv_t<TElement>> )
+            if constexpr ( std::is_member_pointer_v<decltype( Member )> == false )
+                return std::addressof( element );
+            else if constexpr ( std::is_base_of_v<typename MemberOwner<decltype( Member )>::Type, std::remove_cv_t<TElement>> )
                 return std::addressof( element );
             else
                 return &*element;

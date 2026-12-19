@@ -45,7 +45,6 @@ namespace sw
     void WheeledVehicleDriveComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        GameObject*              pOwner           = getOwner();
         const PawnComponent*     pPawn            = findSiblingComponent<PawnComponent>();
         WheeledVehicleComponent* pVehicle         = findSiblingComponent<WheeledVehicleComponent>();
         const SceneComponent*    pRoot            = findOwnerScene();

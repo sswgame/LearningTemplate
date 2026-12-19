@@ -128,7 +128,7 @@ SW_TEST_CASE( SocketEditModelTest, GizmoEditSurvivesSaveAndReload )
     SW_REQUIRE_NOT_NULL( pGrip );
     float4x4 unit{};
     SW_REQUIRE_TRUE( reloaded.getSockets().computeSocketTransform( *pGrip, bones, unit ) );
-    SW_EXPECT_TRUE( Util::isNear( unit, target, 1.0e-3f ) ); // 회전은 파일에 도 단위 글로 적혀 소수 자리만큼 어긋난다
+    SW_EXPECT_TRUE( test::MatrixTestCompare::isNear( unit, target, 1.0e-3f ) ); // 회전은 파일에 도 단위 글로 적혀 소수 자리만큼 어긋난다
 }
 
 SW_TEST_FILE_END()

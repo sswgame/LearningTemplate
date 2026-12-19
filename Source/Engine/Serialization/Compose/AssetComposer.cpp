@@ -358,15 +358,11 @@ namespace sw
                     return false;
                 if ( bDelta )
                     return true;
-                const string_view name       = source.getName();
-                const string_view parentName = sourceParent.getName();
-                uint32            sameNamed  = 0;
-                for ( const XMLNode other : sourceParent.children( source.getName() ) )
-                {
-                    ++sameNamed;
-                }
-                const bool bTargetHasSame = VectorUtil::containsIf( listTarget, [name]( const XMLNode& target )
-                { return string_view( target.getName() ) == name; } );
+                const string_view name           = source.getName();
+                const string_view parentName     = sourceParent.getName();
+                const uint32      sameNamed      = sourceParent.children( source.getName() ).count();
+                const bool        bTargetHasSame = VectorUtil::containsIf( listTarget, [name]( const XMLNode& target )
+                       { return string_view( target.getName() ) == name; } );
                 return sameNamed <= 1u && bTargetHasSame == false && StringUtil::startsWith( parentName, "_list" ) == false;
             }
 

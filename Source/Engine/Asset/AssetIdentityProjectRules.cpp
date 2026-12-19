@@ -2,7 +2,7 @@
  * @file AssetIdentityProjectRules.cpp
  * @brief 정체성 규칙 파일(`AssetIdentityRules::kConfigFile`)을 설정 읽기로 읽고, 기동이 읽어 둔 이 프로젝트의 규칙을 내줍니다.
  * @details 규칙 형식과 그 쓰임(`AssetDatabase`)은 콘텐츠 층(1)에 있고, 설정 읽기(`ConfigSubsystem` · `EngineStartupSettings`)는 설정 폴더에 있다.
- *          콘텐츠가 설정을 include 하면 설정 ↔ 콘텐츠가 서로 include 해서 읽기를 에셋 층(2)에 둔다(언리얼 AssetRegistry 모듈이 설정을 읽고 CoreUObject 는 읽지 않는다).
+ *          콘텐츠가 설정을 include 하면 설정 ↔ 콘텐츠가 서로 include 해서 읽기를 에셋 층(2)에 둔다(언리얼 AssetRegistry 모듈이 설정을 읽고 CoreUObject 는 읽지 않는다). keep-old-name
  *          `AssetReferenceFields` 와 같은 꼴이다.
  */
 #include "pch.h"

@@ -164,7 +164,7 @@ SW_TEST_CASE( CommandLineTest, EmptyTextCountsAsNotGiven )
     sw::CommandLine commandManager;
     commandManager.initialize();
     utf8* argv[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-lang=" ) };
-    commandManager.parse( 2, argv, makeCommandLineTestBaseFolder() );
+    commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
     sw::string language;
@@ -173,7 +173,7 @@ SW_TEST_CASE( CommandLineTest, EmptyTextCountsAsNotGiven )
     SW_EXPECT_FALSE( commandManager.isTextGiven( sw::CommandLineArgument::LANGUAGE ) );
 
     utf8* givenArgv[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-lang=ko_kr" ) };
-    commandManager.parse( 2, givenArgv, makeCommandLineTestBaseFolder() );
+    commandManager.parse( 2, givenArgv, sw::test::makeScratchPath( "base" ) );
     SW_EXPECT_TRUE( commandManager.readText( sw::CommandLineArgument::LANGUAGE, language ) );
     SW_EXPECT_EQUAL( sw::string( "ko_kr" ), language );
     SW_EXPECT_TRUE( commandManager.isTextGiven( sw::CommandLineArgument::LANGUAGE ) );

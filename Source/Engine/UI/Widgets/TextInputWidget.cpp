@@ -201,7 +201,6 @@ namespace sw
 
     bool TextInputWidget::replaceSelection( string_view insert )
     {
-        using Internal         = TextInputWidgetInternal;
         const uint32 low       = MathUtil::min( _caretByte, _anchorByte );
         const uint32 high      = MathUtil::max( _caretByte, _anchorByte );
         const uint32 maxLength = MathUtil::clamp( _maxLength, 1u, kMaxLengthLimit ); // 문서에서 읽은 값도 천장 안이다
@@ -398,7 +397,6 @@ namespace sw
 
     UIReply TextInputWidget::onTextEvent( const UITextEvent& event )
     {
-        using Internal = TextInputWidgetInternal;
         if ( event._bComposition == SW_TRUE )
         {
             // 조합이 시작되면 선택은 그 글로 바뀐다(조합을 확정할 때 대신하는 것이 아니라 시작할 때 지운다).

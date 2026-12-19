@@ -4,6 +4,7 @@
 
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/SecureRandom.h"
+#include "Core/Registry/StaticRegistrar.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"

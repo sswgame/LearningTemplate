@@ -68,12 +68,7 @@ namespace
 
         static uint32 countComponents( const XMLDocument& doc )
         {
-            uint32 count = 0;
-            for ( const XMLNode child : doc.getRoot().findChild( "_listComponent" ).children() )
-            {
-                ++count;
-            }
-            return count;
+            return doc.getRoot().findChild( "_listComponent" ).children().count();
         }
     };
     using Util = PrefabOverridesTestUtil;

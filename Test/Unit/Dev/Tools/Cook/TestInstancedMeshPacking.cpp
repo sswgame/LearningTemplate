@@ -178,7 +178,7 @@ SW_TEST_CASE( InstancedMeshPackingTest, LocalMatrixIsScaleRotateTranslate )
 SW_TEST_CASE( SceneCookerTest, ObjectStateFailureIsEmptyNotZero )
 {
     SW_EXPECT_LOG( "SceneCooker.SceneCookNotCooked" );
-    SW_EXPECT_LOG( "SceneCooker.SceneCookEntityNo" );
+    SW_EXPECT_LOG( "SceneCooker.SceneCookSceneObjectNo" );
     SceneEngineSubsystems noTypes = SceneEngineSubsystems::makeFromBoundEngine();
     noTypes._pTypeRegistry        = nullptr;
     SceneDocument emptyDoc{};

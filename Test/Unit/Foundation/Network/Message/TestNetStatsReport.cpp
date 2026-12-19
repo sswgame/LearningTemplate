@@ -26,8 +26,8 @@ SW_TEST_CASE( NetStatsReportTest, ReportLineRoundTripsThroughALogLine )
     report._receivedBytesPerSecond = 512.5f;
     report._rttMilliseconds        = 12.25f;
     report._lossPercent            = 29.5f;
-    report._listKindEntry.push_back( NetStatsKindEntry{ 100, 102400, 0x0F } );
-    report._listKindEntry.push_back( NetStatsKindEntry{ 3, 90, 0x81 } );
+    report._listKindEntry.push_back( NetStatsKindEntry{ { 100, 102400 }, 0x0F } );
+    report._listKindEntry.push_back( NetStatsKindEntry{ { 3, 90 }, 0x81 } );
     StringBuilder<constant::buffer::kMax1024> lineBuilder;
     lineBuilder.appendFormat( "[12:00:01.234] [Info] [DevConsole] > net.stats : %#", report.makeLine() );
     const string_view line = lineBuilder.view();

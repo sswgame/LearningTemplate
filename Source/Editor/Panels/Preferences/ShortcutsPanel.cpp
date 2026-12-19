@@ -103,8 +103,10 @@ namespace sw::editor
         const EditorIDScope idScope( desc._id.c_str() );
         ImGui::TableNextRow();
         if ( _capture.isConflictRow( desc._inputAction ) )
+        {
             constexpr float32 kConflictRowAlpha = 0.35f;
-        ImGui::TableSetBgColor( ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ).withAlpha( kConflictRowAlpha ) ) ) );
+            ImGui::TableSetBgColor( ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ).withAlpha( kConflictRowAlpha ) ) ) );
+        }
         ImGui::TableSetColumnIndex( 0 );
         EditorWidgets::drawClampedLabel( desc._label, EditorWidth::fill(), 1 ); // 좁으면 말줄임 + 호버에 전체
         ImGui::TableSetColumnIndex( 1 );

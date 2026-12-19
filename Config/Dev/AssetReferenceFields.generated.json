@@ -155,7 +155,6 @@
         "_shaderVFXSimulation",
         "_shaderVolumetricClouds",
         "_shaderVolumetricFog",
-        "_skeleton",
         "_skeletonPath",
         "_socketSetPath",
         "_spawnPrefab",

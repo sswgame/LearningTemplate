@@ -223,7 +223,6 @@ namespace sw
         using Internal = KinematicVehicleComponentInternal;
         Component::onTick( context );
         _listFrameEvent.clear();
-        GameObject*          pOwner   = getOwner();
         const PawnComponent* pPawn    = findSiblingComponent<PawnComponent>();
         SceneComponent*      pRoot    = findOwnerScene();
         const bool           bStopped = pRoot == nullptr || _bReady == false;

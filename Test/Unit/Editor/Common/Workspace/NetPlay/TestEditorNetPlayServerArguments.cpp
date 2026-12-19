@@ -11,6 +11,7 @@
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 
+#include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
@@ -59,14 +60,14 @@ SW_TEST_CASE( EditorNetPlayServerArgumentsTest, PropertyRangesMatchTheConstants 
     const utf8* const arrPlayerCountField[] = { "_clientCount", "_windowColumnCount" };
     for ( const utf8* pName : arrPlayerCountField )
     {
-        const PropertyInfo* pProperty = pType->findPropertyInHierarchy( pName );
+        const PropertyInfo* pProperty = pType->findPropertyInHierarchy( hashed_string( pName ) );
         SW_REQUIRE_TRUE( pProperty != nullptr );
         SW_EXPECT_NEAR( static_cast<float32>( EditorNetPlayParams::kMaxPlayerCount ), pProperty->_metadata->_maxRange, 1e-4f );
     }
     const utf8* const arrWindowSideField[] = { "_windowWidth", "_windowHeight" };
     for ( const utf8* pName : arrWindowSideField )
     {
-        const PropertyInfo* pProperty = pType->findPropertyInHierarchy( pName );
+        const PropertyInfo* pProperty = pType->findPropertyInHierarchy( hashed_string( pName ) );
         SW_REQUIRE_TRUE( pProperty != nullptr );
         SW_EXPECT_NEAR( static_cast<float32>( EditorNetPlayParams::kMinWindowSide ), pProperty->_metadata->_minRange, 1e-4f );
     }

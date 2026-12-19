@@ -121,4 +121,11 @@ namespace sw
         ServicePeriodicJob          _campaignJob;     ///< 캠페인 다시 읽기이다
         ServicePeriodicJob          _notificationJob; ///< 새 우편 알림 가져가기이다
     };
+
+    // 몸통은 .cpp 의 명시적 인스턴스다 — 프로토콜 표를 도는 다른 TU(테스트)가 몸통 없이 링크로 찾게 선언해 둔다.
+    extern template void MailboxService::handleCall<MailboxMethod::List>( OnlineServerCall<MailboxMethod::List>, const OnlineCallContext&, const MailboxListRequest& );
+    extern template void MailboxService::handleCall<MailboxMethod::MarkRead>( OnlineServerCall<MailboxMethod::MarkRead>, const OnlineCallContext&, const MailboxMailRequest& );
+    extern template void MailboxService::handleCall<MailboxMethod::Claim>( OnlineServerCall<MailboxMethod::Claim>, const OnlineCallContext&, const MailboxMailRequest& );
+    extern template void MailboxService::handleCall<MailboxMethod::ClaimAll>( OnlineServerCall<MailboxMethod::ClaimAll>, const OnlineCallContext&, const OnlineNoBody& );
+    extern template void MailboxService::handleCall<MailboxMethod::Delete>( OnlineServerCall<MailboxMethod::Delete>, const OnlineCallContext&, const MailboxMailRequest& );
 } // namespace sw

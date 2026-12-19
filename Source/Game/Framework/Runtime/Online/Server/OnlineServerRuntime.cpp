@@ -517,8 +517,9 @@ namespace sw
         }
         for ( const auto& [name, settings] : parts._config._mapKit )
         {
-            const optional<size_t> factoryIndex = VectorUtil::findIndexIf( listFactory, [&name]( const OnlineServerKitFactory* pFactory )
-            { return string_view( pFactory->_pName ) == name; } );
+            const auto&            kitName      = name; // C++17 람다는 구조화 바인딩을 잡지 못한다
+            const optional<size_t> factoryIndex = VectorUtil::findIndexIf( listFactory, [&kitName]( const OnlineServerKitFactory* pFactory )
+            { return string_view( pFactory->_pName ) == kitName; } );
             if ( factoryIndex.has_value() == false )
             {
                 string known;

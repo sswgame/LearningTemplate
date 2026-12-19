@@ -195,7 +195,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldsEnterUntilCellStreamed )
 SW_TEST_CASE( NetMMOStreamingTest, ClientHoldTimesOutWithWarning )
 {
     SW_EXPECT_LOG( "MMOClientView.CellHoldTimedOut" );
-    SW_EXPECT_LOG( "MMOClientView.StaticEntityUnresolved" );
+    SW_EXPECT_LOG( "MMOClientView.StaticNetObjectUnresolved" );
     Internal::FakeClientWorld world;
     MMOClientView             view{ test::kMMOTestTypes };
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
@@ -220,7 +220,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldTimesOutWithWarning )
 /** @brief [NetMMOStreamingTest] 정적 복제 객체는 셀 오브젝트가 드러날 때 Bound 로 묶이고 사라지면 Unbound 다 — Entered 가 없어 게임이 스폰할 길이 없다. 월드 없이 오면 오류를 남기고 보류한다 */
 SW_TEST_CASE( NetMMOStreamingTest, StaticNetObjectBindsToCellObjectWithoutSpawn )
 {
-    SW_EXPECT_LOG( "MMOClientView.StaticEntityWithoutWorld" );
+    SW_EXPECT_LOG( "MMOClientView.StaticNetObjectWithoutWorld" );
     constexpr uint64          kFileID   = 77;
     constexpr uint64          kObjectID = 5000;
     Internal::FakeClientWorld world;

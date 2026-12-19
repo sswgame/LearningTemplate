@@ -383,7 +383,7 @@ namespace sw
         state._stateValue = value._stateValue;
         if ( ReplicatedLayout::writeFullBytes( state, _listStateScratch ) == false )
         {
-            SW_LOG_ERROR_ID( "HubServerLink.EntityStateOutOfRange", "HubServerLink: entity %# has a state outside the replicated range - not published", netObjectID );
+            SW_LOG_ERROR_ID( "HubServerLink.NetObjectStateOutOfRange", "HubServerLink: entity %# has a state outside the replicated range - not published", netObjectID );
             return;
         }
         MMONetObject netObject{ value._typeID };

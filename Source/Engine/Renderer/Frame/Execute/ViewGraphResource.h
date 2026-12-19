@@ -129,8 +129,8 @@ namespace sw
          */
         static void declarePersistentResources( RenderGraph& graph )
         {
-            graph.declareResource( autoExposureHistory()._resource, RenderGraphResourceKind::Persistent );
-            graph.declareResource( autoExposureTarget()._resource, RenderGraphResourceKind::Persistent );
+            graph.declareResource( autoExposureHistory()._name, RenderGraphResourceKind::Persistent );
+            graph.declareResource( autoExposureTarget()._name, RenderGraphResourceKind::Persistent );
             for ( const EngineResourceRow& row : getEngineResourceTable() )
             {
                 if ( row._kind == RenderGraphResourceKind::Persistent )

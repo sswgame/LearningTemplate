@@ -23,8 +23,8 @@ class NamingCensusTest(unittest.TestCase):
 
     def test_concepts_count_synonym_names(self) -> None:
         census = build_census([("function", "liveReload", "a.h"), ("member", "_reloadLive", "a.h"), ("type", "SceneFingerprint", "a.h"), ("type", "SceneDigest", "a.h")])
-        rows = count_concepts(census, {"해시": {"word": "Digest", "synonyms": ["Fingerprint"]}, "바꿔 끼우기": {"word": "HotReload", "synonyms": ["LiveReload"]}})
-        self.assertEqual(rows, [("해시", "Digest", "Fingerprint", ["SceneFingerprint"]), ("바꿔 끼우기", "HotReload", "LiveReload", ["liveReload"])])   # 음성: 차례가 다른 _reloadLive
+        rows = count_concepts(census, {"해시": {"word": "Digest", "synonyms": ["Fingerprint"]}, "바꿔 끼우기": {"word": "HotReload", "synonyms": ["LiveReload"]}})  # keep-old-name
+        self.assertEqual(rows, [("해시", "Digest", "Fingerprint", ["SceneFingerprint"]), ("바꿔 끼우기", "HotReload", "LiveReload", ["liveReload"])])   # 음성: 차례가 다른 _reloadLive keep-old-name
 
 
 if __name__ == "__main__":

@@ -8,6 +8,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 
+#include "Engine/Graphics/RHI/RHIConstants.h"
+
 namespace sw::editor
 {
     /**

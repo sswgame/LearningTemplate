@@ -41,7 +41,7 @@ namespace sw
 
     /// @brief RenderPipeline XML 의 디스크립터(패스 + 어태치먼트)입니다.
     REFLECT()
-    struct RenderPipelineDesc
+    struct SW_API RenderPipelineDesc
     {
         REFLECT_BODY();
         PROPERTY( Required )

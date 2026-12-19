@@ -29,6 +29,19 @@ namespace sw
     class FarmPlotGameModeComponent;
     class GameObjectManager;
 
+    namespace
+    {
+        /** @brief 밭 칸의 모습입니다(뷰 동기화의 규칙 id — 바뀐 칸만 다시 세운다). 0 은 "칸 없음" 이고, 풀 · 갈림 · 물 줌은 `FarmSoilState` 차례다. 클래스의 `findTileLook` 이 쓰므로 클래스 앞에 둔다. */
+        enum TileLook : uint8
+        {
+            kTileLookNone = 0,
+            kTileLookGrass,
+            kTileLookTilled,
+            kTileLookWatered,
+            kTileLookReady,
+        };
+    } // namespace
+
     /**
      * @class FarmPlotViewComponent
      * @brief 밭 칸마다 판 하나를 세우고 칸 상태(풀 · 갈림 · 물 줌 · 다 익음)의 색을 입힙니다. 밭이 바뀐 때(`getFieldRevision`)에 모습이 바뀐 칸만 다시 세웁니다.
@@ -91,20 +104,6 @@ namespace sw
         PROPERTY( Transient )
         uint32 _shownRevision; ///< 맞춘 밭의 판(0 이면 아직 — 열린 디렉터의 판은 1 부터다)
     };
-
-    namespace
-    {
-
-        /** @brief 밭 칸의 모습입니다(뷰 동기화의 규칙 id — 바뀐 칸만 다시 세운다). 0 은 "칸 없음" 이고, 풀 · 갈림 · 물 줌은 `FarmSoilState` 차례다. */
-        enum TileLook : uint8
-        {
-            kTileLookNone = 0,
-            kTileLookGrass,
-            kTileLookTilled,
-            kTileLookWatered,
-            kTileLookReady,
-        };
-    } // namespace
 
     FarmPlotViewComponent::FarmPlotViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&FarmPlotViewComponent::updateView, &FarmPlotViewComponent::submitInput>() )

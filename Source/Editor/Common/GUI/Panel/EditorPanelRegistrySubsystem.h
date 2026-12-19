@@ -273,8 +273,8 @@ namespace sw::editor
  * @param category Panel 메뉴의 그룹입니다.
  * @param order    Panel 메뉴와 그리기 순서 `EditorPanelOrder` 의 열거자 이름입니다(앞 이름공간 없이). 수는 받지 않는다.
  */
-#define SW_EDITOR_PANEL( TPanel, pID, category, order )                                                                                                              \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorPanelRegistration, Panel_##TPanel, { pID, static_cast<::sw::int32>( ::sw::editor::EditorPanelOrder::order ) }, category, \
+#define SW_EDITOR_PANEL( TPanel, pID, category, order )                                                                                                          \
+    SW_EDITOR_REGISTER( ::sw::editor::EditorPanelRegistration, Panel_##TPanel, { pID, static_cast<::int32>( ::sw::editor::EditorPanelOrder::order ) }, category, \
                         &::sw::editor::createEditorPanel<TPanel> )
 
 namespace sw::editor

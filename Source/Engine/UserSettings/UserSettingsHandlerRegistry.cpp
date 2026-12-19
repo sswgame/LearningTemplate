@@ -15,6 +15,28 @@ namespace sw
         {
             /** @brief 핸들러 묶음 등록자 사슬입니다(상수 초기화 — 정적 초기화 순서와 무관하다). */
             static SW_DEFINE_REGISTRATION_CHAIN( getRegistrarChain, UserSettingsHandlerSetRegistrar )
+
+                /**
+                 * @brief 이름의 줄을 사본으로 돌려줍니다. 없으면 델리게이트가 비어 있는 줄입니다.
+                 * @details 부른 델리게이트가 등록 · 해제를 하면 벡터가 다시 할당되거나 뒤 줄이 당겨진다. 그래서 줄 주소를 내는 찾기는 두지 않고, 부르는 길은 모두 사본을 부른다.
+                 */
+                template <typename TEntry>
+                [[nodiscard]] static TEntry copyEntry( const vector<TEntry>& listEntry, const hashed_string& name )
+            {
+                const TEntry* pEntry = VectorUtil::findBy<&TEntry::_name>( listEntry, name );
+                return pEntry != nullptr ? *pEntry : TEntry{};
+            }
+
+            /** @brief 구독 번호가 @p id 인 줄을 지웁니다. 지웠으면 true 입니다(바뀐 줄이면 번호가 달라 남는다). */
+            template <typename TEntry>
+            static bool eraseBySubscription( vector<TEntry>& inoutListEntry, uint64 id )
+            {
+                const optional<size_t> index = VectorUtil::findIndexBy<&TEntry::_subscriptionID>( inoutListEntry, id );
+                if ( index.has_value() == false )
+                    return false;
+                inoutListEntry.erase( inoutListEntry.begin() + static_cast<ptrdiff_t>( *index ) );
+                return true;
+            }
         };
     } // namespace
 } // namespace sw
@@ -40,41 +62,7 @@ namespace sw
             pRegistrar->_pRegister( registry, outListRegistration );
         }
     }
-} // namespace sw
 
-namespace sw
-{
-    namespace
-    {
-        struct UserSettingsHandlerRegistryInternal
-        {
-            /**
-             * @brief 이름의 줄을 사본으로 돌려줍니다. 없으면 델리게이트가 비어 있는 줄입니다.
-             * @details 부른 델리게이트가 등록 · 해제를 하면 벡터가 다시 할당되거나 뒤 줄이 당겨진다. 그래서 줄 주소를 내는 찾기는 두지 않고, 부르는 길은 모두 사본을 부른다.
-             */
-            template <typename TEntry>
-            [[nodiscard]] static TEntry copyEntry( const vector<TEntry>& listEntry, const hashed_string& name )
-            {
-                const TEntry* pEntry = VectorUtil::findBy<&TEntry::_name>( listEntry, name );
-                return pEntry != nullptr ? *pEntry : TEntry{};
-            }
-
-            /** @brief 구독 번호가 @p id 인 줄을 지웁니다. 지웠으면 true 입니다(바뀐 줄이면 번호가 달라 남는다). */
-            template <typename TEntry>
-            static bool eraseBySubscription( vector<TEntry>& inoutListEntry, uint64 id )
-            {
-                const optional<size_t> index = VectorUtil::findIndexBy<&TEntry::_subscriptionID>( inoutListEntry, id );
-                if ( index.has_value() == false )
-                    return false;
-                inoutListEntry.erase( inoutListEntry.begin() + static_cast<ptrdiff_t>( *index ) );
-                return true;
-            }
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     UserSettingsHandlerRegistry::UserSettingsHandlerRegistry()
         : _listHandler{}
         , _listProvider{}

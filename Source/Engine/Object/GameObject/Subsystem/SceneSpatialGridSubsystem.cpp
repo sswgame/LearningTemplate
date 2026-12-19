@@ -74,7 +74,7 @@ namespace sw
                 }
                 else
                 {
-                    SW_LOG_ERROR_ONCE_FOR_ID( "SceneSpatialGrid.LayerNameReusedWithOtherValues", string_view( layer._pName ),
+                    SW_LOG_ERROR_ONCE_FOR_ID( "SceneSpatialGridSubsystem.LayerNameReusedWithOtherValues", string_view( layer._pName ),
                                               "Spatial grid layer '%#' is in use with another plane or user count - the first values are kept", layer._pName );
                 }
             }

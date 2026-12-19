@@ -57,7 +57,7 @@ SW_TEST_CASE( ExecFunctionCommandTest, FalseReturnFailsTheCommand )
  */
 SW_TEST_CASE( ExecFunctionCommandTest, ReflectedReturnBecomesCommandResult )
 {
-    const DevCommandResult failed = DevCommandReply::fromReflectedReturn( "T.f", ReflectedValue::make( expected<void>( unexpected<Error>( Error( ErrorKind::NotFound, "no target" ) ) ) ) );
+    const DevCommandResult failed = DevCommandReply::fromReflectedReturn( "T.f", ReflectedValue::make( expected<void>( sw::unexpected<Error>( Error( ErrorKind::NotFound, "no target" ) ) ) ) );
     SW_REQUIRE_FALSE( failed.has_value() );
     SW_EXPECT_TRUE( failed.error()._reason.find( "no target" ) != string::npos );
     SW_EXPECT_TRUE( DevCommandReply::fromReflectedReturn( "T.f", ReflectedValue::make( expected<void>{} ) ).has_value() );

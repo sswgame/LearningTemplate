@@ -299,12 +299,12 @@ namespace sw
  * @brief 서브시스템 이름 상수 `kSubsystemName`(의존 칸이 가리킨다)과 그것을 돌려주는 `getSubsystemName` 재정의를 한 줄로 적습니다. 클래스의 public 구역에 둔다.
  * @details 이름을 상수와 접근자로 두 번 적던 것을 하나로 모은다. 실행 중에 이름을 받는 형식(`DelegateSubsystem`)은 접근자를 손으로 재정의한다.
  */
-#define SW_SUBSYSTEM_NAME( Name )                                        \
-    static constexpr const ::sw::utf8* kSubsystemName = Name;            \
-    const ::sw::utf8*                  getSubsystemName() const override \
-    {                                                                    \
-        return kSubsystemName;                                           \
-    }                                                                    \
+#define SW_SUBSYSTEM_NAME( Name )                                    \
+    static constexpr const ::utf8* kSubsystemName = Name;            \
+    const ::utf8*                  getSubsystemName() const override \
+    {                                                                \
+        return kSubsystemName;                                       \
+    }                                                                \
     static_assert( true, "SW_SUBSYSTEM_NAME 뒤에는 세미콜론을 둔다" )
 
     inline void ToolStateSlot::registerOwner( Subsystem& owner )

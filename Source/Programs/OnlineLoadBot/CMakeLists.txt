@@ -9,12 +9,11 @@
 #    시나리오가 쓰지 않는 키트(관리)도 싣는다 — 봇이 온라인 키트 단위 테스트의 호스트다(`UnitTests.OnlineKits`). 싣기만 하고 켜는 것은 설정 파일의 `_mapKit` 이다.
 #    Client 모듈(`Game_Client_*`)과 Editor 플러그인은 봇이 싣지 않는다.
 # ------------------------------------------------------------------------------
-file(GLOB load_bot_manifest_list CONFIGURE_DEPENDS
-	"${CMAKE_SOURCE_DIR}/Source/Game/Framework/Kits/Feature/Online/*/Runtime/*.module.json"
-	"${CMAKE_SOURCE_DIR}/Source/Game/Framework/Kits/Feature/Online/*/Server/*.module.json"
-	"${CMAKE_SOURCE_DIR}/Source/Game/Framework/Kits/Feature/Storage/*/Runtime/*.module.json"
-	"${CMAKE_SOURCE_DIR}/Source/Game/Framework/Kits/Feature/Storage/*/Server/*.module.json"
-)
+# 폴더 와일드카드는 sw_glob_source_tree 가 받지 않아 두 키트 폴더 아래를 훑은 뒤 `<키트>/(Runtime|Server)/<모듈>.module.json` 깊이만 남긴다.
+set(load_bot_kit_root "${CMAKE_SOURCE_DIR}/Source/Game/Framework/Kits/Feature")
+sw_glob_source_tree(load_bot_manifest_list RECURSE "${load_bot_kit_root}/Online/*.module.json" "${load_bot_kit_root}/Storage/*.module.json")
+sw_escape_regex(load_bot_kit_root_regex "${load_bot_kit_root}")
+list(FILTER load_bot_manifest_list INCLUDE REGEX "^${load_bot_kit_root_regex}/(Online|Storage)/[^/]+/(Runtime|Server)/[^/]+\\.module\\.json$")
 set(load_bot_kit)
 foreach(manifest IN LISTS load_bot_manifest_list)
 	get_filename_component(manifest_name "${manifest}" NAME)

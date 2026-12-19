@@ -139,15 +139,15 @@ SW_TEST_CASE( ControlIntentTest, ButtonsAreBitsAndOutOfRangeIsIgnored )
 SW_TEST_CASE( ControlIntentTest, AxisStepEdgeStepsOncePerTilt )
 {
     AxisStepEdge edge;
-    SW_EXPECT_EQ( 1, edge.consume( 0.9f, 0.5f ) );
-    SW_EXPECT_EQ( 0, edge.consume( 0.9f, 0.5f ) );
-    SW_EXPECT_EQ( 0, edge.consume( 0.2f, 0.5f ) );
-    SW_EXPECT_EQ( -1, edge.consume( -0.9f, 0.5f ) );
-    SW_EXPECT_EQ( 1, edge.consume( 0.9f, 0.5f ) );
+    SW_EXPECT_EQUAL(1, edge.consume( 0.9f, 0.5f ) );
+    SW_EXPECT_EQUAL(0, edge.consume( 0.9f, 0.5f ) );
+    SW_EXPECT_EQUAL(0, edge.consume( 0.2f, 0.5f ) );
+    SW_EXPECT_EQUAL(-1, edge.consume( -0.9f, 0.5f ) );
+    SW_EXPECT_EQUAL(1, edge.consume( 0.9f, 0.5f ) );
 
     edge.reset();
     edge.hold( 0.9f, 0.5f );
-    SW_EXPECT_EQ( 0, edge.consume( 0.9f, 0.5f ) );
+    SW_EXPECT_EQUAL(0, edge.consume( 0.9f, 0.5f ) );
 }
 
 // 요 0 이면 앞이 +Z, 오른쪽이 +X. 요 90° 면 앞이 +X.

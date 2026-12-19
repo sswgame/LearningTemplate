@@ -418,16 +418,16 @@ def find_names_left(data: bytes, list_name: list[str], whole_string: bool) -> li
     return sorted({match.decode("utf-8") for match in name_pattern.findall(data)})
 
 
-def validate_names_absent(project_root: Path, check_name: str, label: str, list_name: list[str], whole_string: bool) -> SmokeResult:
+def validate_names_absent(project_root: Path, smoke_name: str, label: str, list_name: list[str], whole_string: bool) -> SmokeResult:
     """배포 실행 파일(App · Server)에 @p list_name 의 이름이 하나도 남지 않았는지 본다."""
     list_left: list[str] = []
     for preset, stem in zip(SHIPPING_PRESETS, ("App", "Server")):
         executable = get_bin_dir(preset, project_root) / executable_name(stem)
         if executable.is_file() is False:
-            return SmokeResult(check_name, executable, False, f"{executable} is missing")
+            return SmokeResult(smoke_name, executable, False, f"{executable} is missing")
         list_left += [f"{stem}:{name}" for name in find_names_left(executable.read_bytes(), list_name, whole_string)]
     reason = f"{len(list_name)} {label} checked" if not list_left else f"left in the shipping binaries: {', '.join(list_left[:20])}"
-    return SmokeResult(check_name, get_bin_dir(SHIPPING_CLIENT_PRESET, project_root), not list_left, reason)
+    return SmokeResult(smoke_name, get_bin_dir(SHIPPING_CLIENT_PRESET, project_root), not list_left, reason)
 
 
 def validate_absent_names(project_root: Path) -> list[SmokeResult]:

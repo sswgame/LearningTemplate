@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/Material/MaterialRenderVersion.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 

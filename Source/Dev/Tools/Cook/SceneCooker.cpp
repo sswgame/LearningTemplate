@@ -243,7 +243,7 @@ namespace sw
                 // 통째로 사라지는데, "쿠킹했다고 했지만 실은 XML 그대로" 는 그때도 알아야 할 일이다.
                 if ( cookedCount < statefulCount )
                 {
-                    SW_LOG_WARNING_ID( "SceneCooker.SceneEntitiesCouldNot", "Scene '%#': %# of %# entities could not be cooked to binary state - they keep XML.", scenePath.str(), statefulCount - cookedCount,
+                    SW_LOG_WARNING_ID( "SceneCooker.SceneObjectsCouldNot", "Scene '%#': %# of %# entities could not be cooked to binary state - they keep XML.", scenePath.str(), statefulCount - cookedCount,
                                        statefulCount );
                 }
                 // 레이어를 넘는 참조도 쿠킹 실패다 — 레이어를 끈 채 오른 쪽의 참조가 조용히 끊긴다.
@@ -346,7 +346,7 @@ namespace sw
         {
             if ( sceneObject._fileID == 0 )
             {
-                SW_LOG_ERROR_ID( "SceneCooker.SceneCookEntityNo", "Scene cook: entity '%#' of '%#' has no id - nothing is cooked", sceneObject._name, inoutDoc._name );
+                SW_LOG_ERROR_ID( "SceneCooker.SceneCookSceneObjectNo", "Scene cook: entity '%#' of '%#' has no id - nothing is cooked", sceneObject._name, inoutDoc._name );
                 return nullopt;
             }
         }
@@ -406,7 +406,7 @@ namespace sw
             if ( cookedState._embeddedStateBytes.empty() )
             {
                 if ( sceneObject._embeddedXML.empty() == false )
-                    SW_LOG_WARNING_ID( "SceneCooker.EntityCouldNotCooked", "Entity '%#' could not be cooked to binary state - keeping XML.", sceneObject._name );
+                    SW_LOG_WARNING_ID( "SceneCooker.SceneObjectCouldNotCooked", "Entity '%#' could not be cooked to binary state - keeping XML.", sceneObject._name );
                 continue;
             }
             const auto        sourceIt = mapSourceByFileID.find( sceneObject._fileID );
@@ -419,7 +419,7 @@ namespace sw
             const bool             bStateMismatch = sourceState.has_value() == false || verifyState.has_value() == false || *sourceState != *verifyState;
             if ( bStateMismatch )
             {
-                SW_LOG_WARNING_ID( "SceneCooker.EntityChangesWhenCooked", "Entity '%#' changes when its cooked state is read back - keeping XML.", sceneObject._name );
+                SW_LOG_WARNING_ID( "SceneCooker.SceneObjectChangesWhenCooked", "Entity '%#' changes when its cooked state is read back - keeping XML.", sceneObject._name );
                 continue;
             }
 

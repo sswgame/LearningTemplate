@@ -62,7 +62,8 @@ namespace sw
         PROPERTY( Transient )
         float3 _origin; ///< 플레이를 시작한 자리 — 에이전트가 움직여도 질의는 여기서 낸다
         PROPERTY( Transient )
-        NavPathTicket      _probe;
+        NavPathTicket _probe;
+        PROPERTY( Transient )
         NavCancelLeakCheck _cancelCheck;
         PROPERTY( Transient )
         float32 _lastPathLength;

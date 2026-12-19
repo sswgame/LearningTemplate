@@ -242,8 +242,7 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleReadsNamedArrayAndNestedProperties 
         "recenter": "BottomCenter",
         "fracture": { "pattern": "Slices", "volume": "Bounds", "pieces": 24, "levels": [4, 8], "slices": [2, 3, 4], "interiorColor": "0.5, 0.25, 0.75, 1", "impactPoint": "1, 2, 3" },
         "lods": [ { "triangleRatio": 0.5 }, { "triangleRatio": 0.25, "maxError": 0.05 } ]
-    } ] })",
-                                  sw::SerializeFormat::JSON ) );
+    } ] })" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, config.getRules().size() );
     const sw::editor::ModelImportRule& rule = config.getRules()[0];
     SW_EXPECT_NEAR( -2.0f, rule._arrTranslation[0], 1e-6 );
@@ -293,8 +292,7 @@ SW_TEST_CASE( ModelImportConfigTest, MetaOverrideWinsOverRule )
     SW_REQUIRE_TRUE( config.load( R"({ "rules": [ {
         "name": "Kit", "filter": { "includePatterns": ["kit/**"] }, "importMaterials": false, "animationSampleRate": 24,
         "lods": [ { "triangleRatio": 0.5 } ]
-    } ] })",
-                                  sw::SerializeFormat::JSON ) );
+    } ] })" ) );
 
     const sw::vector<sw::AssetImportOverride> listOverride = { makeOverride( "animationSampleRate", "60" ), makeOverride( "lods", R"([{"triangleRatio": 0.25}])" ),
                                                                makeOverride( "fracture", R"({"pieces": 20, "levels": [3]})" ) };

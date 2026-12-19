@@ -166,7 +166,6 @@ namespace sw
 
     bool LightProbeBakeInput::computeLightIncidence( const GPULight& light, const float3& position, float3& outToLight, float32& outAttenuation, float32& outDistance )
     {
-        using Internal         = LightProbeBakerInternal;
         const uint32 lightType = light.getLightType();
         outToLight             = float3{ -light._directionType._x, -light._directionType._y, -light._directionType._z };
         outAttenuation         = 1.0f;

@@ -185,6 +185,6 @@ namespace sw
 
     private:
         /** @brief 명령 → 처리 함수입니다(`registerCommand`). 맨 끝 멤버라 먼저 사라져 남은 등록 구독을 무효화한다. */
-        RegistrationList<UICommandDelegate> _commandRegistry{ "UIScreen commands", RegistrationOrder::Insertion, true, TextCase::IgnoreCase };
+        RegistrationList<UICommandDelegate> _commandRegistry{ "UIScreen commands", RegistrationOrder::Insertion, TextCase::IgnoreCase };
     };
 } // namespace sw

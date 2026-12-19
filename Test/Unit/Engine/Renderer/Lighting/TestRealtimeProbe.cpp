@@ -1203,7 +1203,7 @@ SW_TEST_CASE( RealtimeProbeTest, CollectsRealtimeVolumeWithPlaceholderAndRequest
 SW_TEST_CASE( RealtimeProbeTest, ReleaseClearsProbeUAVDenial )
 {
     SW_EXPECT_LOG( "GPULightBuffer.LightProbeBufferNo" );
-    sw::FakeRHIDevice device;
+    sw::test::FakeRHIDevice device;
     device._bFailBufferUAV = SW_TRUE;
     const sw::vector<sw::GPULight>                    listEmpty;
     const sw::shared_ptr<const sw::vector<sw::float4>> pProbe = sw::make_shared<const sw::vector<sw::float4>>( size_t( 9 ), sw::float4{} );

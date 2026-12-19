@@ -61,7 +61,7 @@ namespace sw
                 {       FarmButton::Tool2,                "Farm.Tool2"},
                 {       FarmButton::Tool3,                "Farm.Tool3"},
                 {       FarmButton::Tool4,                "Farm.Tool4"},
-                {FarmButton::SeedPrevious,             "Farm.SeedPrev"},
+                {FarmButton::SeedPrevious,         "Farm.SeedPrevious"},
                 {    FarmButton::SeedNext,             "Farm.SeedNext"},
                 {         FarmButton::Use,                  "Farm.Use"},
                 {        FarmButton::Ship,                 "Farm.Ship"},

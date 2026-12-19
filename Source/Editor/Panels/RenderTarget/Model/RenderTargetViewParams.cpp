@@ -11,9 +11,13 @@
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Object/Component/CameraComponent.h"
 
 namespace sw::editor
 {
+    static_assert( RenderTargetViewParams::kDefaultNearPlane == CameraComponent::kDefaultNearZ && RenderTargetViewParams::kDefaultFarPlane == CameraComponent::kDefaultFarZ,
+                   "깊이 선형화 기본 면은 카메라 기본값과 같다" );
+
     namespace
     {
         struct RenderTargetViewParamsInternal

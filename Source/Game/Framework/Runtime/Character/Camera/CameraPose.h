@@ -47,8 +47,9 @@ namespace sw
         PROPERTY( RuntimeState )
         PostProcessValues _postProcess{};
         PROPERTY( RuntimeState )
-        CameraDepthOfFieldValues _depthOfField{};  ///< 초점 거리(m), 조리개 f 값(0 = 없음), 센서 높이(mm)
-        float4                   _occlusionHole{}; ///< 가림 구멍(`CameraComponent::getOcclusionHole` 과 같은 꼴, 반지름 0 이면 없음). 디렉터가 프레임마다 다시 정해 상태 저장에 싣지 않는다
+        CameraDepthOfFieldValues _depthOfField{}; ///< 초점 거리(m), 조리개 f 값(0 = 없음), 센서 높이(mm)
+        PROPERTY( Transient )
+        float4 _occlusionHole{}; ///< 가림 구멍(`CameraComponent::getOcclusionHole` 과 같은 꼴, 반지름 0 이면 없음). 디렉터가 프레임마다 다시 정해 상태 저장에 싣지 않는다
         PROPERTY( RuntimeState )
         float2 _lensShift{}; ///< 투영 중심을 화면 크기 비율만큼 옮긴다(건축 사진의 시프트 렌즈). +x 오른쪽, +y 위
         PROPERTY( RuntimeState )

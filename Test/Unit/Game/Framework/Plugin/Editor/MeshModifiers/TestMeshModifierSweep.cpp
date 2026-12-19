@@ -105,7 +105,10 @@ namespace
             makeStack( stack, pID );
             MeshModifier* pModifier = stack.findModifier( 0 );
             uint32        index     = 0;
-            SW_REQUIRE_TRUE( pModifier->tryGetParamIndex( name, index ) );
+            const bool    bFound    = pModifier->tryGetParamIndex( name, index );
+            SW_EXPECT_TRUE( bFound ); // REQUIRE 는 케이스 본문에서만 쓴다(값을 돌려주는 도우미에서는 빈 메시로 끝낸다)
+            if ( bFound == false )
+                return MeshModifierMesh{};
             pModifier->setNumberList( index, listNumber );
             pModifier->onParamsChanged();
             MeshModifierMesh mesh = makeGridMesh();

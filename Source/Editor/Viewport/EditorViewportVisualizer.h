@@ -59,6 +59,7 @@ namespace sw
 
     class BoxCollider2DComponent;
     class CameraComponent;
+    class CameraRegistry;
     class DebugDrawQueueSubsystem;
     class GameObject;
     class GameObjectManager;

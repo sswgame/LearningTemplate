@@ -360,6 +360,16 @@ namespace sw
             , _pName{ pName } {}
         Iterator begin() const { return Iterator{ _parent.findChild( _pName ), _pName }; }
         Iterator end() const { return Iterator{ XMLNode{}, _pName }; }
+        /** @brief 범위 안 자식 수입니다(돌며 센다). 세기만 하는 범위 for 는 쓰지 않는 루프 변수를 남긴다. */
+        [[nodiscard]] uint32 count() const
+        {
+            uint32 childCount = 0;
+            for ( XMLNode node = _parent.findChild( _pName ); node.isValid(); node = node.findNextSibling( _pName ) )
+            {
+                ++childCount;
+            }
+            return childCount;
+        }
 
     private:
         XMLNode     _parent;

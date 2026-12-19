@@ -5,6 +5,7 @@
  *          키는 원소 자체(@p TKey = @p T)이거나, 원소와 따로 주는 값(소문자 경로처럼 원소의 정규화 키)이다.
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -38,7 +39,7 @@ namespace sw
         template <typename TQuery>
         bool contains( const TQuery& key ) const
         {
-            return _unique.find( key ) != _unique.end();
+            return ContainerUtil::contains( _unique, key ); // 해시 집합의 이종 키 조회는 이 창구로만 열린다
         }
 
         /** @brief @p shouldRemove 가 true 인 원소를 빼고 뺀 수를 반환합니다. 남은 차례는 그대로입니다. */

@@ -11,10 +11,11 @@
 
 namespace sw
 {
+    // 플래그 연산자(`|`)는 생성된 `FlagOps.gen.h` 가 열어 리플렉션 파서가 이 헤더를 읽을 때는 없다. `EnumUtil::setFlag` 로 묶는다.
     /** @brief 셰이더가 읽기만 하는 구조 버퍼의 용도입니다. */
-    inline constexpr RHIBufferUsage kRHIStructuredReadUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
+    inline constexpr RHIBufferUsage kRHIStructuredReadUsage = EnumUtil::setFlag( RHIBufferUsage::Structured, RHIBufferUsage::ShaderResource );
     /** @brief 컴퓨트가 쓰고 셰이더가 읽는 구조 버퍼의 용도입니다. */
-    inline constexpr RHIBufferUsage kRHIStructuredReadWriteUsage = kRHIStructuredReadUsage | RHIBufferUsage::UnorderedAccess;
+    inline constexpr RHIBufferUsage kRHIStructuredReadWriteUsage = EnumUtil::setFlag( kRHIStructuredReadUsage, RHIBufferUsage::UnorderedAccess );
 
     /**
      * @brief 버퍼의 종류입니다. `IRHIDevice::createBuffer` 가 서술(`RHIBufferDesc::_kind`)로 받아 백엔드 생성을 고르고 만들 때 적는다(`IRHIDevice::trackCreated`).

@@ -399,6 +399,7 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
         const ResolveProbeRegistration<Alpha, RequiredValue> alphaRecord{ list, Util::kStartup };   // 같은 범위에 등록 없이 걸렸다
         const ResolveProbeRegistration<Bravo, OptionalValue> bravoRecord{ list, Util::kStartup };   // 어디에도 없다
         const ResolveProbeRegistration<Charlie, ResolveLog>  charlieRecord{ list, Util::kStartup }; // 앞 범위에 있다 — 통과
+        const ResolveProbeRegistration<Delta, const ResolveLog> deltaRecord{ list, Util::kStartup }; // const 로 받아도 const 없이 건 칸을 찾는다 — 통과
         ResolveLog                                           log;
         RequiredValue                                        required{ 1 };
         SubsystemCollection                                  parentScope;
@@ -406,10 +407,11 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetRejectsCycleLaterStageAndUnregis
         SW_REQUIRE_TRUE( parentScope.registerBorrowed( &log ) );
         SW_REQUIRE_TRUE( scope.registerBorrowed( &required ) );
         list.buildSubsystems( Util::kStartup, scope, build );
-        SW_REQUIRE_EQUAL( size_t{ 3 }, log._listError.size() );
+        SW_REQUIRE_EQUAL( size_t{ 4 }, log._listError.size() );
         SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[0], "등록 없이 건 타입" ), log._listError[0] );
         SW_EXPECT_TRUE_MSG( StringUtil::contains( log._listError[1], "앞 단계에도 없는" ), log._listError[1] );
         SW_EXPECT_TRUE_MSG( log._listError[2].empty(), log._listError[2] );
+        SW_EXPECT_TRUE_MSG( log._listError[3].empty(), log._listError[3] );
     }
 }
 

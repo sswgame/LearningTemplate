@@ -65,7 +65,7 @@ namespace sw
                 vector<uint8> bytesA;
                 vector<uint8> bytesB;
                 // 바이트로 옮기지 못한 값은 같은지 알 수 없다. 같다고 하면 바뀐 값을 놓치므로 다르다고 본다.
-                return ValueSerializer::serializeValueBinary( a, typeName, pBinding, bytesA, context ) && ValueSerializer::serializeValueBinary( b, typeName, pBinding, bytesB, context ) &&
+                return ValueSerializer::serializeValueBinary( a, typeName, bytesA, context, pBinding ) && ValueSerializer::serializeValueBinary( b, typeName, bytesB, context, pBinding ) &&
                        bytesA == bytesB;
             }
 
@@ -173,7 +173,7 @@ namespace sw
             return false;
         if ( prop._bIsContainer == SW_TRUE && prop.hasContainerWrapper() )
             return ValueSerializer::serializeNestedContainerBinary( ValueAddress{ pValue }, prop._container, outBytes, context );
-        return ValueSerializer::serializeValueBinary( ValueAddress{ pValue }, prop._typeName, prop.findValueBinding(), outBytes, context );
+        return ValueSerializer::serializeValueBinary( ValueAddress{ pValue }, prop._typeName, outBytes, context, prop.findValueBinding() );
     }
 
     bool PropertySerializer::isPropertyValueEqual( const PropertyInfo& prop, ObjectAddress instanceA, ObjectAddress instanceB, const SerializeContext& context )
@@ -325,7 +325,7 @@ namespace sw
             return FieldReadResult::FieldFailed;
         const FieldReadResult valueResult = ( prop._bIsContainer == SW_TRUE && prop.hasContainerWrapper() )
                                               ? ValueSerializer::deserializeNestedContainerBinary( MutableValueAddress{ pValue }, prop._container, pPayload, payloadSize, offset, context, wireVersion )
-                                              : ValueSerializer::deserializeValueBinary( MutableValueAddress{ pValue }, prop._typeName, prop.findValueBinding(), pPayload, payloadSize, offset, context, wireVersion );
+                                              : ValueSerializer::deserializeValueBinary( MutableValueAddress{ pValue }, prop._typeName, pPayload, payloadSize, offset, context, wireVersion, prop.findValueBinding() );
         switch ( valueResult )
         {
             case FieldReadResult::Read:

@@ -419,7 +419,7 @@ namespace sw
                 pMenu->close();
             }
         } ) ) );
-        _listPromptCommand.push_back( pPrompt->registerCommand( ConfirmDialogScreen::kCancelCommand, SW_DELEGATE_LAMBDA( UICommandDelegate, [pPrompt]( const hashed_string&, Widget& )
+        _listPromptCommand.push_back( pPrompt->registerCommand( hashed_string( ConfirmDialogScreen::kCancelCommand ), SW_DELEGATE_LAMBDA( UICommandDelegate, [pPrompt]( const hashed_string&, Widget& )
         { pPrompt->close(); } ) ) );
     }
 

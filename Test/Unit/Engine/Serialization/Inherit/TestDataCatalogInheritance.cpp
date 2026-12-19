@@ -71,12 +71,7 @@ namespace
 
         static uint32 countChildren( const XMLNode& entry, const utf8* pName )
         {
-            uint32 count = 0;
-            for ( const XMLNode child : entry.children( pName ) )
-            {
-                ++count;
-            }
-            return count;
+            return entry.children( pName ).count();
         }
     };
 

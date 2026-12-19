@@ -539,7 +539,7 @@ namespace sw
 
         const RHITextureSlot& depth = rain.getDepth();
         _pCmd->prepareTextureForRenderTarget( depth._texture );
-        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::depthOnly( depth._texture, RHIRenderPassLoadOp::Clear ).setExtent( RHIPhysicalExtent{ depth._width, depth._height } ) );
+        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::depthOnly( depth._texture, RHIRenderPassLoadOp::Clear ).setExtent( RHIPhysicalExtent{ depth._desc._width, depth._desc._height } ) );
         drawSceneMeshes( context, pso, false );
         _pCmd->endRenderPass();
         _pCmd->prepareTextureForShaderRead( depth._texture );

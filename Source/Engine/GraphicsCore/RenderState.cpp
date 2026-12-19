@@ -79,7 +79,7 @@ namespace sw
     const utf8* BlendTargetState::findInvalidReason() const noexcept
     {
         if ( RenderStateInternal::isColorOnlyFactor( _sourceAlpha ) || RenderStateInternal::isColorOnlyFactor( _destinationAlpha ) )
-            return "an alpha blend factor cannot be a color factor (SrcColor, InvSrcColor, DstColor, InvDstColor)";
+            return "an alpha blend factor cannot be a color factor (SrcColor, InvSourceColor, DstColor, InvDestinationColor)";
         return nullptr;
     }
 

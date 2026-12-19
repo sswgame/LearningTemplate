@@ -1039,13 +1039,20 @@ namespace sw
 
     void ReflectionPipeline::logPhaseTimes( const size_t parsedCount, const float64 totalSeconds ) const
     {
-        ScopedLock<mutex> lock( _phaseMutex );
-        const auto        toMs = [this]( const utf8* pPhaseName )
-        { return _phaseTimings.findDuration( pPhaseName ).toSeconds() * static_cast<float64>( constant::time::kMillisecondsPerSecond ); };
+        constexpr float64 kMsPerSecond = static_cast<float64>( constant::time::kMillisecondsPerSecond );
+        const utf8* const kArrPhase[]  = { parsephase::kSetup, parsephase::kCheck, parsephase::kPch, parsephase::kParse, parsephase::kVisit, parsephase::kEmit, parsephase::kLists };
+        float64           arrMs[SW_COUNT_OF( kArrPhase )]{};
+        // 잠금을 쥔 채 로그를 쓰지 않는다(로그 백엔드가 잠금 아래 로그를 단언한다) — 값만 베끼고 놓는다.
+        {
+            ScopedLock<mutex> lock( _phaseMutex );
+            for ( size_t phaseIndex = 0; phaseIndex < SW_COUNT_OF( kArrPhase ); ++phaseIndex )
+            {
+                arrMs[phaseIndex] = _phaseTimings.findDuration( kArrPhase[phaseIndex] ).toSeconds() * kMsPerSecond;
+            }
+        }
         SW_LOG_INFO_ID( "ReflectionParser.PhaseTime", "Module %# (%# of %# input(s) parsed): total %# ms, setup %# ms, check %# ms, pch %# ms, parse %# ms, visit %# ms, emit %# ms, lists %# ms",
-                        _pParams->_moduleName, parsedCount, _pParams->_listInputFile.size(), totalSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ),
-                        toMs( parsephase::kSetup ), toMs( parsephase::kCheck ), toMs( parsephase::kPch ), toMs( parsephase::kParse ), toMs( parsephase::kVisit ),
-                        toMs( parsephase::kEmit ), toMs( parsephase::kLists ) );
+                        _pParams->_moduleName, parsedCount, _pParams->_listInputFile.size(), totalSeconds * kMsPerSecond, arrMs[0], arrMs[1], arrMs[2], arrMs[3], arrMs[4], arrMs[5],
+                        arrMs[6] );
     }
 
     bool ReflectionPipeline::writeFlagOpsUmbrella( const vector<InputRecord>& listInput ) const

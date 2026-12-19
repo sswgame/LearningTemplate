@@ -73,19 +73,6 @@ namespace sw
             return cell;
         }
 
-        /** @brief 화면 스위치: `gv_stressTestUiWidgets` 를 보고 벤치 화면을 열고 닫습니다(개수가 바뀌면 다시 만듭니다). */
-        static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
-        {
-            const uint32              wanted    = static_cast<uint32>( gv_stressTestUiWidgets );
-            UIStressTestScreen* const pBench    = static_cast<UIStressTestScreen*>( uiSystem.findScreen( current ) );
-            const uint32              cellCount = pBench != nullptr ? pBench->getCellCount() : 0u;
-            if ( wanted == cellCount )
-                return current;
-            if ( pBench != nullptr )
-                pBench->close();
-            return wanted > 0 ? uiSystem.pushScreen( UIStressTestScreen::create( wanted ) ) : kInvalidUIScreenHandle;
-        }
-
     public:
         REFLECT_BODY();
 
@@ -102,6 +89,19 @@ namespace sw
 
         void   onTick( float32 deltaSeconds ) override;
         uint32 getCellCount() const { return static_cast<uint32>( _listCellText.size() ); }
+
+        /** @brief 화면 스위치: `gv_stressTestUiWidgets` 를 보고 벤치 화면을 열고 닫습니다(개수가 바뀌면 다시 만듭니다). 파일 범위의 등록(`SW_UI_SCREEN_SWITCH`)이 주소를 잡아 공개다. */
+        static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
+        {
+            const uint32              wanted    = static_cast<uint32>( gv_stressTestUiWidgets );
+            UIStressTestScreen* const pBench    = static_cast<UIStressTestScreen*>( uiSystem.findScreen( current ) );
+            const uint32              cellCount = pBench != nullptr ? pBench->getCellCount() : 0u;
+            if ( wanted == cellCount )
+                return current;
+            if ( pBench != nullptr )
+                pBench->close();
+            return wanted > 0 ? uiSystem.pushScreen( UIStressTestScreen::create( wanted ) ) : kInvalidUIScreenHandle;
+        }
 
     private:
         vector<WidgetID> _listCellText; ///< 칸마다 텍스트 위젯 번호입니다(칸 순서).

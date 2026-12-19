@@ -146,7 +146,7 @@ namespace sw
         UISubsystem* pUI = getUISystem();
         if ( pUI == nullptr )
             return;
-        Widget* pFocus = pOther != nullptr ? pSwap : tree.findWidgetByName( ConfirmDialogScreen::kCancelCommand );
+        Widget* pFocus = pOther != nullptr ? pSwap : tree.findWidgetByName( hashed_string( ConfirmDialogScreen::kCancelCommand ) );
         if ( pFocus != nullptr )
             (void)pUI->getInputRouter().getFocusManager().setFocus( tree, pFocus->getID() );
     }

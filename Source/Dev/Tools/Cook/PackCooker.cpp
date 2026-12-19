@@ -849,7 +849,7 @@ namespace sw
             }
 
             /** @brief 그래프의 뿌리부터 참조를 따라 담을 것을 모읍니다. 실패하면 오류를 남기고 false 입니다(까닭은 그래프가 먼저 남겼다). */
-            [[nodiscard]] static bool collectReach( const PackReachGraph& graph, PackReachableSet& outReach )
+            [[nodiscard]] static bool collectReach( PackReachGraph& graph, PackReachableSet& outReach ) // 그래프는 걷는 동안 읽은 글을 캐시한다
             {
                 if ( PackReachableSet::collect( graph, {}, outReach ) )
                     return true;
