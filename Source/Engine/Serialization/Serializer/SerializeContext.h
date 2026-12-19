@@ -55,10 +55,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 목적 @p purpose 의 빈 문맥(핸들러 없음)을 만듭니다. 내장 핸들러가 필요하면 `getDefault` · `deriveFromDefault` 를 씁니다. */
         explicit SerializeContext( SerializePurpose purpose ) noexcept
-            : _mapBinaryWriter{}
-            , _mapBinaryReader{}
-            , _mapTextWriter{}
-            , _mapTextReader{}
+            : _mapHandler{}
             , _pBuiltinHandlers{}
             , _pTypeRegistry{ nullptr }
             , _pOuterInstance{ nullptr }
@@ -273,7 +270,7 @@ namespace sw
         /**
          * @brief 목적 @p purpose 의 기본 컨텍스트의 핸들러를 빌려 쓰는 빈 컨텍스트를 만듭니다.
          *
-         * `SerializeContext context = getDefault( purpose );` 는 등록된 핸들러 표 네 벌(`unordered_map`)을 통째로
+         * `SerializeContext context = getDefault( purpose );` 는 등록된 핸들러 이름 표(`unordered_map`)를 통째로
          * 복사합니다. 객체 하나당 659 ns 였고, 씬 로드는 그것을 씬 오브젝트마다 합니다(4000 개면 2.6 ms).
          * 표는 만들어진 뒤 바뀌지 않으므로 복사할 이유가 없습니다. 이쪽은 표를 가리키기만 하고,
          * 필요하면 자기 표에 더 등록합니다(조회는 자기 것 먼저, 없으면 빌려 온 쪽).
@@ -284,20 +281,25 @@ namespace sw
         /** @brief 내장 핸들러를 모두 등록한 표 문맥입니다. 프로그램에 한 벌이고 목적별 기본 문맥(`getDefault`)이 빌린다 — 처리기는 목적을 보지 않는다. */
         static const SerializeContext& getBuiltinContext();
 
+        /** @brief 형식 하나의 처리기 넷입니다. 등록하지 않은 칸은 묶이지 않은 채이고, 조회는 그 칸을 건너 빌려 온 문맥을 본다. */
+        struct HandlerSlot
+        {
+            BinaryWriteFn _binaryWriter;
+            BinaryReadFn  _binaryReader;
+            TextWriteFn   _textWriter;
+            TextReadFn    _textReader;
+        };
         /**
          * @brief 내장형 처리기의 색인 표입니다. 내장형 처리기를 등록한 문맥만 갖고, 등록한 내장형만 칸을 둔다(빌려 쓰는 문맥은 비어 있다). 사본끼리 나누고 등록할 때 떼어 낸다.
-         * @details 처리기는 한 곳에만 둔다 — 내장형 이름은 이 표, 그 밖의 이름은 이름 맵. 이름 조회는 내장형 이름을 색인으로 바꿔 표를 본다.
+         * @details 처리기는 한 곳에만 둔다 — 내장형 이름은 이 표, 그 밖의 이름은 이름 맵(`_mapHandler`). 이름 조회는 내장형 이름을 색인으로 바꿔 표를 본다.
          */
         struct BuiltinHandlerTable;
-        /** @brief 내장형 처리기 칸을 쓸 표입니다(없으면 만들고, 사본과 나누고 있으면 떼어 낸다). */
-        BuiltinHandlerTable& editBuiltinHandlers();
+        /** @brief @p typeName 의 처리기 칸입니다. 내장형이면 색인 표(없으면 만들고, 사본과 나누고 있으면 떼어 낸다), 그 밖은 이름 맵의 칸(없으면 더한다)입니다. */
+        HandlerSlot& editHandlerSlot( const hashed_string& typeName );
 
     private:
-        unordered_map<hashed_string, BinaryWriteFn> _mapBinaryWriter;
-        unordered_map<hashed_string, BinaryReadFn>  _mapBinaryReader;
-        unordered_map<hashed_string, TextWriteFn>   _mapTextWriter;
-        unordered_map<hashed_string, TextReadFn>    _mapTextReader;
-        shared_ptr<BuiltinHandlerTable>             _pBuiltinHandlers;
+        unordered_map<hashed_string, HandlerSlot> _mapHandler; ///< 내장형이 아닌 이름의 처리기
+        shared_ptr<BuiltinHandlerTable>           _pBuiltinHandlers;
         /** @brief 자기 표에 없을 때 물어볼 곳입니다. 전역 내장 처리기 표(`getBuiltinContext`)라 수명은 프로그램 전체입니다. */
         const SerializeContext* _pHandlerFallback{ nullptr };
         /** @brief 타입 · enum 을 찾을 곳입니다. nullptr 이면 엔진 전역 레지스트리입니다. */

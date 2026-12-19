@@ -27,9 +27,7 @@ namespace sw
 
     void VehicleSeatSystem::releaseIfUnused( GameObjectManager& manager )
     {
-        // 모듈을 내리면 컴포넌트가 먼저 지워진다 — 마지막 좌석이 떠날 때 떼므로 매니저에 이 타입이 남지 않는다(`ISceneFrameSystem` 의 약속).
-        if ( manager.getComponentRegistry().getAll<VehicleSeatComponent>().empty() )
-            manager.removeFrameSystem<VehicleSeatSystem>();
+        manager.removeFrameSystemIfUnused<VehicleSeatSystem, VehicleSeatComponent>();
     }
 
     void VehicleSeatSystem::runMain( GameObjectManager& manager, GameSeconds /*deltaTime*/ )

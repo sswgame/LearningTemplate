@@ -566,28 +566,19 @@ namespace sw
         static constexpr size_t kCount = static_cast<size_t>( ReflectBuiltinIndex::kCount );
         static_assert( kCount <= 0xFF, "칸 번호가 uint8 에 든다" );
 
-        /** @brief 내장형 하나의 처리기 넷입니다. 등록한 내장형만 칸을 갖는다. */
-        struct Slot
-        {
-            BinaryWriteFn _binaryWriter;
-            BinaryReadFn  _binaryReader;
-            TextWriteFn   _textWriter;
-            TextReadFn    _textReader;
-        };
-
         // 내장형마다 처리기 넷을 모두 두지 않는다. 오브젝트 읽기 · 쓰기 문맥(`makeGameObjectContext`)은 오브젝트마다 서고 핸들 처리기 둘만 덮는데,
         // 표가 내장형 수 × 넷의 처리기 배열이면 오브젝트마다 처리기 184 개(약 9 KB)를 만들고 지웠다. 찾기는 여전히 색인 한 번이다.
         array<optional<uint8>, kCount> _arrSlotIndex{}; ///< 내장형 색인 → `_listSlot` 칸(없으면 이 문맥에 처리기가 없다)
-        vector<Slot>                   _listSlot{};
+        vector<HandlerSlot>            _listSlot{};
 
         /** @brief 내장형 @p builtinIndex 의 칸입니다. 없으면 빈 칸을 더한다. */
-        Slot& editSlot( const ReflectBuiltinIndex builtinIndex )
+        HandlerSlot& editSlot( const ReflectBuiltinIndex builtinIndex )
         {
             optional<uint8>& slotIndex = _arrSlotIndex[static_cast<size_t>( builtinIndex )];
             if ( slotIndex.has_value() == false )
             {
                 slotIndex = static_cast<uint8>( _listSlot.size() );
-                _listSlot.push_back( Slot{} );
+                _listSlot.push_back( HandlerSlot{} );
             }
             return _listSlot[*slotIndex];
         }
@@ -605,7 +596,7 @@ namespace sw
 
         /** @brief 내장형 자리 @p builtinIndex 의 처리기를 자기 표 먼저, 없으면 빌려 온 표에서 찾습니다. */
         template <typename TFn>
-        static const TFn* findByIndex( const SerializeContext* pContext, const ReflectBuiltinIndex builtinIndex, TFn Slot::* pHandler )
+        static const TFn* findByIndex( const SerializeContext* pContext, const ReflectBuiltinIndex builtinIndex, TFn HandlerSlot::* pHandler )
         {
             if ( builtinIndex >= ReflectBuiltinIndex::kCount )
                 return nullptr;
@@ -624,100 +615,91 @@ namespace sw
             return nullptr;
         }
 
-        /** @brief 이름 @p typeName 의 처리기를 찾습니다. 내장형 이름은 색인 배열을, 그 밖은 이름 맵을 자기 것 먼저 본다. */
+        /** @brief 이름 @p typeName 의 처리기를 찾습니다. 내장형 이름은 색인 표를, 그 밖은 이름 맵을 자기 것 먼저 본다. */
         template <typename TFn>
-        static const TFn* findByName( const SerializeContext* pContext, const hashed_string& typeName, unordered_map<hashed_string, TFn> SerializeContext::* pMap,
-                                      TFn Slot::* pHandler )
+        static const TFn* findByName( const SerializeContext* pContext, const hashed_string& typeName, TFn HandlerSlot::* pHandler )
         {
             const ReflectBuiltinIndex builtinIndex = findExactIndex( typeName );
             if ( builtinIndex != ReflectBuiltinIndex::kNone )
                 return findByIndex( pContext, builtinIndex, pHandler );
             for ( ; pContext != nullptr; pContext = pContext->_pHandlerFallback )
             {
-                const auto it = ( pContext->*pMap ).find( typeName );
-                if ( it != ( pContext->*pMap ).end() )
-                    return &it->second;
+                const auto it = pContext->_mapHandler.find( typeName );
+                if ( it == pContext->_mapHandler.end() )
+                    continue;
+                const TFn& handler = it->second.*pHandler;
+                if ( handler.isBound() ) // 칸 넷을 함께 들므로 바이너리만 등록한 이름의 글 칸은 비어 있다
+                    return &handler;
             }
             return nullptr;
         }
     };
 
-    SerializeContext::BuiltinHandlerTable& SerializeContext::editBuiltinHandlers()
+    SerializeContext::HandlerSlot& SerializeContext::editHandlerSlot( const hashed_string& typeName )
     {
+        // 내장형은 색인 표에만, 그 밖은 이름 맵에만 둔다(이름 조회가 내장형 이름을 색인으로 바꾼다).
+        const ReflectBuiltinIndex builtinIndex = BuiltinHandlerTable::findExactIndex( typeName );
+        if ( builtinIndex == ReflectBuiltinIndex::kNone )
+            return _mapHandler[typeName];
         if ( _pBuiltinHandlers == nullptr )
             _pBuiltinHandlers = make_shared<BuiltinHandlerTable>();
         else if ( _pBuiltinHandlers.use_count() > 1 )
             _pBuiltinHandlers = make_shared<BuiltinHandlerTable>( *_pBuiltinHandlers ); // 사본과 나누던 표는 떼어 내고 쓴다
-        return *_pBuiltinHandlers;
+        return _pBuiltinHandlers->editSlot( builtinIndex );
     }
 
     void SerializeContext::registerBinaryHandler( hashed_string typeName, BinaryWriteFn writeFn, BinaryReadFn readFn )
     {
-        // 내장형은 색인 표에만, 그 밖은 이름 맵에만 둔다(이름 조회가 내장형 이름을 색인으로 바꾼다).
-        const ReflectBuiltinIndex builtinIndex = BuiltinHandlerTable::findExactIndex( typeName );
-        if ( builtinIndex != ReflectBuiltinIndex::kNone )
-        {
-            BuiltinHandlerTable::Slot& slot = editBuiltinHandlers().editSlot( builtinIndex );
-            slot._binaryWriter              = std::move( writeFn );
-            slot._binaryReader              = std::move( readFn );
-            return;
-        }
-        _mapBinaryWriter.insert_or_assign( typeName, std::move( writeFn ) );
-        _mapBinaryReader.insert_or_assign( typeName, std::move( readFn ) );
+        HandlerSlot& slot  = editHandlerSlot( typeName );
+        slot._binaryWriter = std::move( writeFn );
+        slot._binaryReader = std::move( readFn );
     }
 
     void SerializeContext::registerTextHandler( hashed_string typeName, TextWriteFn writeFn, TextReadFn readFn )
     {
-        const ReflectBuiltinIndex builtinIndex = BuiltinHandlerTable::findExactIndex( typeName );
-        if ( builtinIndex != ReflectBuiltinIndex::kNone )
-        {
-            BuiltinHandlerTable::Slot& slot = editBuiltinHandlers().editSlot( builtinIndex );
-            slot._textWriter                = std::move( writeFn );
-            slot._textReader                = std::move( readFn );
-            return;
-        }
-        _mapTextWriter.insert_or_assign( typeName, std::move( writeFn ) );
-        _mapTextReader.insert_or_assign( typeName, std::move( readFn ) );
+        HandlerSlot& slot = editHandlerSlot( typeName );
+        slot._textWriter  = std::move( writeFn );
+        slot._textReader  = std::move( readFn );
     }
 
     const SerializeContext::BinaryWriteFn* SerializeContext::findBinaryWriter( const ReflectBuiltinIndex builtinIndex ) const
     {
-        return BuiltinHandlerTable::findByIndex( this, builtinIndex, &BuiltinHandlerTable::Slot::_binaryWriter );
+        return BuiltinHandlerTable::findByIndex( this, builtinIndex, &HandlerSlot::_binaryWriter );
     }
 
     const SerializeContext::BinaryReadFn* SerializeContext::findBinaryReader( const ReflectBuiltinIndex builtinIndex ) const
     {
-        return BuiltinHandlerTable::findByIndex( this, builtinIndex, &BuiltinHandlerTable::Slot::_binaryReader );
+        return BuiltinHandlerTable::findByIndex( this, builtinIndex, &HandlerSlot::_binaryReader );
     }
 
     const SerializeContext::TextWriteFn* SerializeContext::findTextWriter( const ReflectBuiltinIndex builtinIndex ) const
     {
-        return BuiltinHandlerTable::findByIndex( this, builtinIndex, &BuiltinHandlerTable::Slot::_textWriter );
+        return BuiltinHandlerTable::findByIndex( this, builtinIndex, &HandlerSlot::_textWriter );
     }
 
     const SerializeContext::TextReadFn* SerializeContext::findTextReader( const ReflectBuiltinIndex builtinIndex ) const
     {
-        return BuiltinHandlerTable::findByIndex( this, builtinIndex, &BuiltinHandlerTable::Slot::_textReader );
+        return BuiltinHandlerTable::findByIndex( this, builtinIndex, &HandlerSlot::_textReader );
     }
 
     const SerializeContext::BinaryWriteFn* SerializeContext::findBinaryWriter( hashed_string typeName ) const
     {
-        return BuiltinHandlerTable::findByName( this, typeName, &SerializeContext::_mapBinaryWriter, &BuiltinHandlerTable::Slot::_binaryWriter );
+        return BuiltinHandlerTable::findByName( this, typeName, &HandlerSlot::_binaryWriter );
     }
 
     const SerializeContext::BinaryReadFn* SerializeContext::findBinaryReader( hashed_string typeName ) const
     {
-        return BuiltinHandlerTable::findByName( this, typeName, &SerializeContext::_mapBinaryReader, &BuiltinHandlerTable::Slot::_binaryReader );
+        return BuiltinHandlerTable::findByName( this, typeName, &HandlerSlot::_binaryReader );
     }
 
     const SerializeContext::TextWriteFn* SerializeContext::findTextWriter( hashed_string typeName ) const
     {
-        return BuiltinHandlerTable::findByName( this, typeName, &SerializeContext::_mapTextWriter, &BuiltinHandlerTable::Slot::_textWriter );
+        return BuiltinHandlerTable::findByName( this, typeName, &HandlerSlot::_textWriter );
     }
 
     const SerializeContext::TextReadFn* SerializeContext::findTextReader( hashed_string typeName ) const
     {
-        return BuiltinHandlerTable::findByName( this, typeName, &SerializeContext::_mapTextReader, &BuiltinHandlerTable::Slot::_textReader );
+        return BuiltinHandlerTable::findByName( this, typeName, &HandlerSlot::_textReader );
     }
 
     const TypeRegistry& SerializeContext::getTypeRegistry() const
