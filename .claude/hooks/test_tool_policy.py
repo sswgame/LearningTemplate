@@ -665,6 +665,18 @@ class AgentDispatchTest(unittest.TestCase):
         self.assertIsNone(self.check({**review, "prompt": review["prompt"] + " 기계적 개명 한 파일."}, self.rules))
         self.assertIsNone(self.check({**review, "model": "opus"}, self.rules))
 
+    def test_lowest_and_highest_effort_need_their_prompt_text(self):
+        """기본값을 한 칸 낮춘다(사용자 2026-12-19): medium 검토 · xhigh 개편은 그럴 만한 일이라는 문구가 있어야 한다."""
+        review = {"subagent_type": "code-reviewer", "model": "opus", "effort": "medium", "prompt": "작업 종류: review\n이 변경을 본다."}
+        self.assertIn("한 파일", self.check(review, self.rules))
+        self.assertIsNone(self.check({**review, "prompt": review["prompt"] + " 한 파일 변경."}, self.rules))
+        deep = {"subagent_type": "integrator", "model": "opus", "effort": "xhigh", "prompt": "작업 종류: restructure\n범위: 갈래 셋. 완료 조건: 병합 빌드 통과."}
+        self.assertIn("충돌", self.check(deep, self.rules))
+        self.assertIsNone(self.check({**deep, "prompt": deep["prompt"] + " 갈래 사이 충돌을 푼다."}, self.rules))
+        self.assertIsNone(self.check({**deep, "effort": "high"}, self.rules))
+        mechanical = {"subagent_type": "mechanical", "model": "sonnet", "effort": "low", "prompt": "작업 종류: mechanical\n범위: 표 한 줄. 완료 조건: 옛 이름 0."}
+        self.assertIsNone(self.check(mechanical, self.rules))
+
     def test_simplify_kind_is_split_from_the_conflict_kind(self):
         call = {"subagent_type": "code-simplifier:code-simplifier", "model": "opus", "effort": "medium", "prompt": "작업 종류: simplify\n범위: Source/Engine/Audio 폴더. 완료 조건: 같은 일의 사본 0."}
         self.assertIsNone(self.check(call, self.rules))

@@ -76,7 +76,7 @@
       "web": { "_comment": "공식 문서 · 웹 페이지 읽기", "subagentTypes": ["web-fetch"], "models": ["haiku", "sonnet"], "efforts": ["low"], "edits": false },
       "survey": { "_comment": "전수조사 · 후보 목록 · 크래시 덤프 읽기(mcp-windbg)를 scratchpad 보고서로(코드를 고치지 않는다). 보고서 파일을 써야 해서 쓰기 도구가 없는 scout · Explore · feature-dev:code-explorer 는 받지 않는다", "subagentTypes": ["surveyor"], "models": ["sonnet", "haiku"], "efforts": ["medium", "high"], "edits": false,
         "requiredByModel": { "haiku": [ { "name": "haiku 조사는 세는 명령이 정해진 일만(지시문에 `세는 명령` 과 `남은 수 / 전체 수` 를 적는다)", "anyOf": ["세는 명령[\\s\\S]{0,400}남은 수 ?/ ?전체 수"] } ] } },
-      "mechanical": { "_comment": "표 · 스크립트로 되는 이전 · 개명 · 주석 다듬기 · 문서 정리", "subagentTypes": ["mechanical"], "models": ["sonnet"], "efforts": ["medium"], "edits": true },
+      "mechanical": { "_comment": "표 · 스크립트로 되는 이전 · 개명 · 주석 다듬기 · 문서 정리", "subagentTypes": ["mechanical"], "models": ["sonnet"], "efforts": ["low", "medium"], "edits": true },
       "script-run": {
         "_comment": "정해진 명령 차례만 돌리고 결과를 옮긴다(rename-symbol --reapply · 치환 스크립트 다시 돌리기 · --ratchet · 보고 집계). 판단 · 손 편집 · 충돌 풀기는 하지 않는다 — 결과가 기대와 다르면 멈추고 보고한다. 결과 diff 검토는 sonnet 이상 몫(2026-11-27 사용자 \"haiku 등도 사용하는게 나은 부분\").",
         "subagentTypes": ["mechanical"], "models": ["haiku"], "efforts": ["low"], "edits": true,
@@ -94,11 +94,13 @@
         "requiredByModel": { "sonnet": [ { "name": "sonnet 은 한 폴더 안에서 끝나는 일만(범위에 `한 폴더 안` 이라고 적는다)", "anyOf": ["한 폴더 안"] } ] }
       },
       "simplify": { "_comment": "병합 뒤 닿은 폴더 하나의 단일화 · 공통화(code-simplifier). 충돌 풀기 · 엔진 비교 설계(restructure)보다 범위가 한 폴더로 좁다", "subagentTypes": ["code-simplifier:code-simplifier"], "models": ["opus"], "efforts": ["medium", "high"], "edits": true },
-      "restructure": { "_comment": "구조 개편, 여러 갈래 통합 · 충돌 풀기, 엔진 비교 설계(폴더별 단일화는 simplify)", "subagentTypes": ["implementer", "integrator"], "models": ["opus"], "efforts": ["high", "xhigh"], "edits": true },
+      "restructure": { "_comment": "구조 개편, 여러 갈래 통합 · 충돌 풀기, 엔진 비교 설계(폴더별 단일화는 simplify)", "subagentTypes": ["implementer", "integrator"], "models": ["opus"], "efforts": ["high", "xhigh"], "edits": true,
+        "requiredByEffort": { "xhigh": [ { "name": "xhigh 는 갈래 병합 · 충돌 풀기만(지시문에 `충돌` 이라고 적는다). 그 밖의 구조 개편은 high", "anyOf": ["충돌"] } ] } },
       "review": {
         "_comment": "통합 전 독립 검토. 한 파일 · 기계적 변경은 sonnet 도 받는다(사용자 2026-12-19). 여러 파일 · 보안 · 온라인 서버는 opus",
-        "subagentTypes": ["code-reviewer", "feature-dev:code-reviewer"], "models": ["opus", "sonnet"], "efforts": ["high"], "edits": false,
-        "requiredByModel": { "sonnet": [ { "name": "sonnet 검토는 한 파일 · 기계적 변경만(지시문에 `한 파일` 또는 `기계적` 이라고 적는다)", "anyOf": ["한 파일", "기계적"] } ] }
+        "subagentTypes": ["code-reviewer", "feature-dev:code-reviewer"], "models": ["opus", "sonnet"], "efforts": ["medium", "high"], "edits": false,
+        "requiredByModel": { "sonnet": [ { "name": "sonnet 검토는 한 파일 · 기계적 변경만(지시문에 `한 파일` 또는 `기계적` 이라고 적는다)", "anyOf": ["한 파일", "기계적"] } ] },
+        "requiredByEffort": { "medium": [ { "name": "medium 검토는 한 파일 · 기계적 변경만(지시문에 `한 파일` 또는 `기계적` 이라고 적는다)", "anyOf": ["한 파일", "기계적"] } ] }
       },
       "plan": { "_comment": "구현 계획 · 설계 대안", "subagentTypes": ["Plan", "feature-dev:code-architect"], "models": ["opus"], "efforts": ["high"], "edits": false }
     },
