@@ -43,9 +43,15 @@ namespace sw
         Component::onBeginPlay();
         if ( _possessAtStart.isValid() == false || _pawn.isValid() )
             return;
-        GameObjectManager* pManager    = findMutableManager();
-        GameObject*        pPawnObject = pManager != nullptr ? pManager->resolveGameObject( _possessAtStart ) : nullptr;
-        PawnComponent*     pPawn       = pPawnObject != nullptr ? pPawnObject->getComponent<PawnComponent>() : nullptr;
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager != nullptr )
+            possessObject( *pManager, _possessAtStart );
+    }
+
+    void ControllerComponent::possessObject( GameObjectManager& manager, const GameObjectHandle& pawnObject )
+    {
+        GameObject*    pPawnObject = manager.resolveGameObject( pawnObject );
+        PawnComponent* pPawn       = pPawnObject != nullptr ? pPawnObject->getComponent<PawnComponent>() : nullptr;
         if ( pPawn != nullptr )
             possess( *pPawn );
     }
@@ -87,10 +93,8 @@ namespace sw
         pManager->executeOrDeferPostTick( [pManager, self, pawnObject]()
         {
             ControllerComponent* pController = pManager->resolveComponent( self );
-            GameObject*          pPawnObject = pManager->resolveGameObject( pawnObject );
-            PawnComponent*       pPawn       = pPawnObject != nullptr ? pPawnObject->getComponent<PawnComponent>() : nullptr;
-            if ( pController != nullptr && pPawn != nullptr )
-                pController->possess( *pPawn );
+            if ( pController != nullptr )
+                pController->possessObject( *pManager, pawnObject );
         } );
     }
 

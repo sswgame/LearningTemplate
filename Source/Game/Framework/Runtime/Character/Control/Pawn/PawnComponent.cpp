@@ -109,34 +109,29 @@ namespace sw
     void PawnComponent::onUnregister( GameObjectManager& manager )
     {
         // 시스템이 없으면 씬을 비우는 중이다(시스템이 먼저 떨어진다) — 조종자도 곧 지워지므로 끈만 버린다.
-        ControlSystem* pSystem = ControlSystem::find( manager );
-        if ( pSystem != nullptr && _controller.isValid() )
-        {
-            ControllerComponent* pController = manager.resolveComponent( _controller );
-            if ( pController != nullptr )
-            {
-                pController->unpossess();
-                // 자동 빙의가 이 폰을 위해 세운 조종자는 폰과 함께 간다(지연 삭제 — 지금 지우는 중인 목록을 건드리지 않는다).
-                if ( pController->isSpawnedForPawn() && pController->getOwner() != nullptr )
-                    manager.destroyGameObject( pController->getOwner() );
-            }
-        }
+        if ( ControlSystem::find( manager ) != nullptr && _controller.isValid() )
+            releaseController( manager );
         _controller = TComponentHandle<ControllerComponent>{};
         ControlSystem::releaseIfUnused( manager );
         Component::onUnregister( manager );
     }
 
+    void PawnComponent::releaseController( GameObjectManager& manager )
+    {
+        ControllerComponent* pController = manager.resolveComponent( _controller );
+        if ( pController == nullptr )
+            return;
+        pController->unpossess();
+        // 자동 빙의가 이 폰을 위해 세운 조종자는 폰과 함께 간다(지연 삭제 — 지금 지우는 중인 목록을 건드리지 않는다). 다시 켜지면 새로 세운다.
+        if ( pController->isSpawnedForPawn() && pController->getOwner() != nullptr )
+            manager.destroyGameObject( pController->getOwner() );
+    }
+
     SpawnStateReset PawnComponent::resetToSpawnState()
     {
-        GameObjectManager*   pManager    = findMutableManager();
-        ControllerComponent* pController = pManager != nullptr ? pManager->resolveComponent( _controller ) : nullptr;
-        if ( pController != nullptr )
-        {
-            pController->unpossess();
-            // 자동 빙의가 이 폰을 위해 세운 조종자는 폰과 함께 간다(`onUnregister` 와 같다) — 다시 켜지면 새로 세운다.
-            if ( pController->isSpawnedForPawn() && pController->getOwner() != nullptr )
-                pManager->destroyGameObject( pController->getOwner() );
-        }
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager != nullptr )
+            releaseController( *pManager );
         _controller = TComponentHandle<ControllerComponent>{};
         _intent     = ControlIntent{};
         _yawOffsetUnits.store( 0, std::memory_order_relaxed );

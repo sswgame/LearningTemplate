@@ -243,6 +243,16 @@ namespace sw
             { return MathUtil::clamp( value, low, high ); }, self(), minValue, maxValue );
         }
 
+        /** @brief 길이가 @p maxLength 를 넘으면 그 길이로 줄인 사본이고, 아니면 그대로입니다(언리얼 `GetClampedToMaxSize`). 입력 축 · 조종 방향을 단위 원 안에 둘 때 씁니다. */
+        [[nodiscard]] TVector clampedToLength( TScalar maxLength ) const noexcept
+        {
+            const TScalar length = getLength();
+            if ( length <= maxLength )
+                return self();
+            return each( [length, maxLength]( TScalar value )
+            { return value / length * maxLength; }, self() );
+        }
+
         /** @brief 길이를 반환합니다. */
         TScalar getLength() const noexcept { return MathUtil::sqrt( getLengthSquared() ); }
         /** @brief 길이의 제곱을 반환합니다. */
