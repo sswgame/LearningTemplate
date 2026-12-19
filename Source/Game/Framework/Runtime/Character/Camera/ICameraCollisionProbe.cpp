@@ -8,55 +8,12 @@
 #include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/SweepHit.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 구를 상자 하나에 쓸어 닿는 거리(@p from 기준)를 @p inoutNearest 보다 가까우면 줄입니다. */
-        void sweepAgainst( const float3& from, const float3& displacement, float32 length, float32 radius, const AABB& box,
-                           float32& inoutNearest, bool& inoutHit )
-        {
-            SweepHit hit{};
-            if ( SweepHit::sweepSphere( from, radius, displacement, box, hit ) == false )
-                return;
-            const float32 distance = hit._hitFraction * length;
-            if ( inoutHit == false || distance < inoutNearest )
-            {
-                inoutNearest = distance;
-                inoutHit     = true;
-            }
-        }
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
-    CameraBoxCollisionProbe::CameraBoxCollisionProbe()
-        : _listBox{}
-    {
-    }
-
-    bool CameraBoxCollisionProbe::sweepSphere( const float3& from, const float3& to, float32 radius, const vector<hashed_string>& /*listLayer*/, float32& outDistance ) const
-    {
-        const float3  displacement = to - from;
-        const float32 length       = displacement.getLength();
-        float32       nearest      = length;
-        bool          bHit         = false;
-        if ( length <= MathUtil::kEpsilon )
-            return false;
-        for ( const AABB& box : _listBox )
-        {
-            sweepAgainst( from, displacement, length, radius, box, nearest, bHit );
-        }
-        outDistance = nearest;
-        return bHit;
-    }
-
     SceneCameraProbe::SceneCameraProbe( const GameObjectManager& manager, uint64 ignoredObjectID )
         : _pManager{ &manager }
         , _ignoredObjectID{ ignoredObjectID }

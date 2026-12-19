@@ -67,14 +67,13 @@ namespace sw
 
     private:
         /** @brief 신호가 싣고 온 대상(항목의 바인딩이 묶인 오브젝트)입니다. 묶이지 않았거나 지워졌으면 nullptr 입니다. */
-        GameObject*              findSignalTarget( const SequenceCameraSignal& signal ) const;
-        CameraDirectorComponent* findDirector( const GameObject* pObject ) const;
-        CameraComponent*         findGameCamera() const;
-        void                     applyCut( const SequenceCameraSignal& signal );
-        void                     beginCinematic( const SequenceCameraSignal& signal );
-        void                     endCinematic( const SequenceCameraSignal& signal );
-        void                     forwardPendingView( const SequenceCameraSignal& signal );
-        void                     applyShake( const SequenceCameraSignal& signal );
+        GameObject*      findSignalTarget( const SequenceCameraSignal& signal ) const;
+        CameraComponent* findGameCamera() const;
+        void             applyCut( const SequenceCameraSignal& signal );
+        void             beginCinematic( const SequenceCameraSignal& signal );
+        void             endCinematic( const SequenceCameraSignal& signal );
+        void             forwardPendingView( const SequenceCameraSignal& signal );
+        void             applyShake( const SequenceCameraSignal& signal );
         /** @brief 시네마틱 블렌드 곡선(`_cinematicBlendCurve`)에 시간을 붙입니다. @p duration 은 0 보다 커야 한다(호출부가 0 이하를 먼저 거른다). */
         BlendCurveDef makeCinematicBlend( Duration duration ) const;
 

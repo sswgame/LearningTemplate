@@ -166,8 +166,8 @@ namespace sw
         if ( _bOrthographic )
         {
             // 2D: 화면의 오른쪽 · 위로 옮긴다. 화면 높이에 비례해 빨라져서 확대해도 화면 기준 속도가 같다.
-            const float3  right    = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, _rotation );
-            const float3  up       = float3::transform( float3{ 0.0f, 1.0f, 0.0f }, _rotation );
+            const float3  right    = _rotation.getRightVector();
+            const float3  up       = _rotation.getUpVector();
             const float32 distance = _settings._orthoPanScreensPerSecond * elapsed * _orthoHeight;
             _position              = _position + ( right * input._move._x + up * input._move._y ) * distance;
             if ( input._zoomNotches != 0.0f )
@@ -187,11 +187,9 @@ namespace sw
             if ( bLooked || input._roll != 0.0f )
                 _rotation = quaternion::makeFromYawPitchRoll( _yaw, _pitch, _roll );
             // 수평 이동은 요 기준(앞 +Z, 오른쪽 +X 에서 돈다), 오르내림은 월드 위다.
-            const float3  forward  = float3{ MathUtil::sin( _yaw ), 0.0f, MathUtil::cos( _yaw ) };
-            const float3  right    = float3{ MathUtil::cos( _yaw ), 0.0f, -MathUtil::sin( _yaw ) };
-            const float3  up       = float3{ 0.0f, 1.0f, 0.0f };
-            const float32 distance = _settings._moveSpeed * elapsed;
-            _position              = _position + ( forward * input._move._y + right * input._move._x + up * input._rise ) * distance;
+            const quaternion heading  = quaternion::makeFromYawPitchRoll( _yaw, 0.0f, 0.0f );
+            const float32    distance = _settings._moveSpeed * elapsed;
+            _position                 = _position + ( heading.getForwardVector() * input._move._y + heading.getRightVector() * input._move._x + float3::Up * input._rise ) * distance;
             if ( input._zoomNotches != 0.0f )
                 _fieldOfViewY = MathUtil::clamp( _fieldOfViewY * MathUtil::pow( _settings._zoomStep, input._zoomNotches ), _settings._minFieldOfViewY, _settings._maxFieldOfViewY );
         }

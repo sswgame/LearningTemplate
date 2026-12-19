@@ -248,6 +248,8 @@ namespace sw
         /** @brief 덮어쓴 시점을 풀고, 덮어쓰기 전에 켜 있던 프리셋으로 `_overrideBlend` 를 따라 돌아갑니다. 덮지 않았으면 아무 일도 하지 않습니다. */
         void         releaseViewOverride();
         CameraTarget computeTarget() const;
+        /** @brief 따라가는 대상(`_target`) 오브젝트입니다. 매니저 밖이거나 사라졌으면 nullptr 입니다. */
+        const GameObject* findTarget() const;
         /** @brief 대상이 지난 계산 뒤 순간이동했으면 디렉터에 알립니다(`CameraDirector::onTargetTeleported`). */
         void consumeTargetTeleport();
         /** @brief 켜진 상황(코드 + 누르고 있는 액션)을 선택 프리셋에 적용하고, 보일 프리셋이 지난번과 다르면 켭니다. */

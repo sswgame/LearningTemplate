@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Camera/CameraDirector.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -17,8 +18,6 @@ namespace sw
         {
             static constexpr FormatDesc kStateFormat{ "CDIR" };
             static constexpr uint32     kLayerMinBytes = 64; ///< 층 하나의 최소 바이트(이름 · 블렌드 · 진행 · 포즈 둘 · 상태)
-
-            static bool isCut( const BlendCurveDef& blend ) { return blend._curve == BlendCurve::Cut || blend._duration <= Duration::zero(); }
 
             static void serializePose( StateIO& io, CameraPose& pose )
             {
@@ -109,7 +108,7 @@ namespace sw
         layer._blend  = blend;
         layer._bFresh = SW_TRUE;
         // 낸 포즈가 없으면(처음) 섞을 화면이 없다 — 컷과 같이 바로 붙는다. 컷은 스택을 비운다.
-        const bool bCut = _bHasPose == SW_FALSE || CameraDirectorInternal::isCut( blend );
+        const bool bCut = _bHasPose == SW_FALSE || blend.isCut();
         if ( bCut )
         {
             if ( _bHasPose == SW_TRUE )
@@ -140,7 +139,7 @@ namespace sw
         Layer top = _listLayer.back();
         _listLayer.clear();
         top._elapsed = 0.0f;
-        if ( CameraDirectorInternal::isCut( blend ) )
+        if ( blend.isCut() )
         {
             top._weight = 1.0f;
             _listLayer.push_back( top );
@@ -221,7 +220,7 @@ namespace sw
         {
             Layer& layer = _listLayer[index];
             layer._elapsed += elapsed;
-            const float32 normalizedTime = layer._blend._duration > Duration::zero() ? MathUtil::saturate( layer._elapsed / layer._blend._duration.toSecondsFloat32() ) : 1.0f;
+            const float32 normalizedTime = layer._blend.computeNormalizedTime( layer._elapsed );
             layer._weight                = normalizedTime >= 1.0f ? 1.0f : layer._blend.evaluateWeight( normalizedTime );
             blended                      = CameraPose::blend( blended, layer._pose, layer._weight );
             if ( normalizedTime >= 1.0f )
@@ -248,24 +247,18 @@ namespace sw
 
     void CameraDirector::setPostProcessOverlay( const ComponentHandle& source, const PostProcessValues& values, float32 weight )
     {
-        for ( size_t index = 0; index < _listPostProcessOverlay.size(); ++index )
+        const optional<size_t> index = VectorUtil::findIndexBy<&PostProcessOverlay::_source>( _listPostProcessOverlay, source );
+        if ( weight <= 0.0f )
         {
-            PostProcessOverlay& overlay = _listPostProcessOverlay[index];
-            if ( overlay._source != source )
-                continue;
-            if ( weight <= 0.0f )
-            {
-                _listPostProcessOverlay.erase( _listPostProcessOverlay.begin() + static_cast<ptrdiff_t>( index ) );
-            }
-            else
-            {
-                overlay._values = values;
-                overlay._weight = MathUtil::min( weight, 1.0f );
-            }
+            if ( index.has_value() )
+                VectorUtil::removeAt( _listPostProcessOverlay, *index );
             return;
         }
-        if ( weight > 0.0f )
-            _listPostProcessOverlay.push_back( PostProcessOverlay{ source, values, MathUtil::min( weight, 1.0f ) } );
+        const PostProcessOverlay overlay{ source, values, MathUtil::min( weight, 1.0f ) };
+        if ( index.has_value() )
+            _listPostProcessOverlay[*index] = overlay;
+        else
+            _listPostProcessOverlay.push_back( overlay );
     }
 
     const CameraPresetDef& CameraDirector::getActivePreset() const

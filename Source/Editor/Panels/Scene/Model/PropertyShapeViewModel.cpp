@@ -587,9 +587,9 @@ namespace sw::editor
             {
                 const float3*    pEuler = _pRotationProperty->getValuePointer<float3>( pInstance );
                 const quaternion local  = pEuler != nullptr ? quaternion::makeFromYawPitchRoll( *pEuler ) : quaternion::Identity;
-                value._frame._axisX     = frame.toWorldVector( float3::transform( float3::UnitX, local ) );
-                value._frame._axisY     = frame.toWorldVector( float3::transform( float3::UnitY, local ) );
-                value._frame._axisZ     = frame.toWorldVector( float3::transform( float3::UnitZ, local ) );
+                value._frame._axisX     = frame.toWorldVector( local.getRightVector() );
+                value._frame._axisY     = frame.toWorldVector( local.getUpVector() );
+                value._frame._axisZ     = frame.toWorldVector( local.getForwardVector() );
             }
         }
         Internal::applyAxes( _axes, value._frame );

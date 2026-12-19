@@ -76,5 +76,9 @@ namespace sw
          *          넘치지 않게 한다. `Custom` 의 키가 없으면 `Linear` 와 같다.
          */
         [[nodiscard]] float32 evaluateWeight( float32 normalizedTime ) const;
+        /** @brief 시작부터 @p elapsed 초가 지난 진행(0..1)입니다. 길이가 0 이면 1 입니다. */
+        [[nodiscard]] float32 computeNormalizedTime( float32 elapsed ) const;
+        /** @brief 바로 바꾸는 전환(곡선 `Cut` 이거나 길이 0)인지입니다. */
+        bool isCut() const { return _curve == BlendCurve::Cut || _duration <= Duration::zero(); }
     };
 } // namespace sw

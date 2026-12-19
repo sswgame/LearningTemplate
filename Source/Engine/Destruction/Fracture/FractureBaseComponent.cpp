@@ -190,7 +190,7 @@ namespace sw
 
             static float32 getAngleZ( const quaternion& rotation )
             {
-                const float3 axis = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, rotation );
+                const float3 axis = rotation.getRightVector();
                 return MathUtil::atan2( axis._y, axis._x );
             }
 

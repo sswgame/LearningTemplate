@@ -339,6 +339,21 @@ namespace sw
         return v + axis.cross( inner ) * 2.0f;
     }
 
+    float3 quaternion::getRightVector() const noexcept
+    {
+        return rotateVector( float3::Right );
+    }
+
+    float3 quaternion::getUpVector() const noexcept
+    {
+        return rotateVector( float3::Up );
+    }
+
+    float3 quaternion::getForwardVector() const noexcept
+    {
+        return rotateVector( float3::Forward );
+    }
+
     bool quaternion::operator==( const quaternion& other ) const noexcept
     {
         return MathUtil::nearEqual( _x, other._x ) && MathUtil::nearEqual( _y, other._y ) && MathUtil::nearEqual( _z, other._z ) && MathUtil::nearEqual( _w, other._w );

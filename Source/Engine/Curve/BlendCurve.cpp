@@ -117,4 +117,11 @@ namespace sw
         }
         return time;
     }
+
+    float32 BlendCurveDef::computeNormalizedTime( float32 elapsed ) const
+    {
+        if ( _duration <= Duration::zero() )
+            return 1.0f;
+        return MathUtil::saturate( elapsed / _duration.toSecondsFloat32() );
+    }
 } // namespace sw

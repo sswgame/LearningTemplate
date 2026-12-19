@@ -268,6 +268,14 @@ SW_TEST_CASE( SocketBindingTest, ReturnBlendsFromCurrentTransformToSocket )
     SW_EXPECT_TRUE( Internal::isNear( socketPosition, rig._pUnitScene->getWorldPosition(), 1.0e-4f ) );
     rig._manager.update( GameSeconds{ 0.016f } ); // 틱 끄기는 틱 뒤로 미뤄진다
     SW_EXPECT_FALSE( rig._pBinding->canEverTick() );
+
+    // 되돌아가는 중에 길이를 0 으로 바꾸면 다음 틱에 붙는다(진행이 0 에 멈추지 않는다).
+    SW_REQUIRE_TRUE( rig._pBinding->release( SocketReleaseMode::Animated ) );
+    SW_REQUIRE_TRUE( rig._pBinding->returnToSocket() );
+    blend._duration = Duration::zero();
+    rig._pBinding->setReturnBlend( blend );
+    rig._manager.update( GameSeconds{ 0.016f } );
+    SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Bound );
 }
 
 /**

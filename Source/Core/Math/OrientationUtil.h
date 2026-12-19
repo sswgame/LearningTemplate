@@ -40,7 +40,7 @@ namespace sw
         [[nodiscard]] static float32 computeYaw( const float3& direction ) { return MathUtil::atan2( direction._x, direction._z ); }
 
         /** @brief 회전이 +Z 를 돌린 방향의 요(라디안)입니다. */
-        [[nodiscard]] static float32 computeYawFromRotation( const quaternion& rotation ) { return computeYaw( float3::transform( float3{ 0.0f, 0.0f, 1.0f }, rotation ) ); }
+        [[nodiscard]] static float32 computeYawFromRotation( const quaternion& rotation ) { return computeYaw( rotation.getForwardVector() ); }
 
         /** @brief 월드 행렬의 앞(+Z)의 요(라디안)입니다. */
         [[nodiscard]] static float32 computeYawFromWorld( const float4x4& world ) { return computeYaw( float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ) ); }

@@ -47,20 +47,20 @@ namespace sw
             /** @brief 땅 고르기 광선의 길이를 먼 면의 몇 배까지 볼지입니다. 직교 시점은 카메라가 땅에서 멀리 떨어져 있어 먼 면보다 길게 본다. */
             static constexpr float32 kGroundRayFarPlaneScale = 3.0f;
 
+            /** @brief 감시 값에 보일 프리셋 id 입니다. 비었으면 "none" 입니다. */
+            static string describePresetID( const hashed_string& id ) { return id.empty() ? string( "none" ) : string( id.c_str() ); }
+
             /** @brief 오브젝트의 월드 자리와 보는 쪽(요 · 피치)입니다. 씬 컴포넌트가 없으면 false 입니다. */
             [[nodiscard]] static bool readFacing( const GameObject& object, float3& outPosition, float32& outYaw, float32& outPitch )
             {
                 const SceneComponent* pScene = object.getComponent<SceneComponent>();
                 if ( pScene == nullptr )
                     return false;
-                const float4x4 world = pScene->getWorldMatrix();
-                outPosition          = world.getTranslation();
-                float3 forward       = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world );
-                if ( forward.getLengthSquared() <= MathUtil::kEpsilon )
-                    return true;
-                forward  = forward.normalize();
-                outYaw   = MathUtil::atan2( forward._x, forward._z );
-                outPitch = -MathUtil::asin( MathUtil::clamp( forward._y, -1.0f, 1.0f ) );
+                const float4x4 world  = pScene->getWorldMatrix();
+                const float2   angles = computeLookAngles( float3::Zero, float3::transformVector( float3::Forward, world ) ); // 앞이 0 이면 (0, 0)
+                outPosition           = world.getTranslation();
+                outYaw                = angles._x;
+                outPitch              = angles._y;
                 return true;
             }
 
@@ -85,8 +85,7 @@ namespace sw
                     const GameObject* pObject = listPending.back();
                     listPending.pop_back();
                     const uint64 objectID = pObject->getObjectID();
-                    if ( VectorUtil::findIf( inoutList, [objectID]( const CameraOccluderObject& entry )
-                    { return entry._objectID == objectID; } ) != nullptr )
+                    if ( VectorUtil::containsBy<&CameraOccluderObject::_objectID>( inoutList, objectID ) )
                         continue;
                     inoutList.push_back( CameraOccluderObject{ root.getObjectID(), objectID } );
                     pObject->getChildren( listChild );
@@ -170,13 +169,12 @@ namespace sw
 
     string CameraDirectorComponent::describeActivePreset() const
     {
-        const hashed_string& id = getActivePresetID();
-        return id.empty() ? string( "none" ) : string( id.c_str() );
+        return CameraDirectorComponentInternal::describePresetID( getActivePresetID() );
     }
 
     string CameraDirectorComponent::describeSelectedPreset() const
     {
-        return _selectedPreset.empty() ? string( "none" ) : string( _selectedPreset.c_str() );
+        return CameraDirectorComponentInternal::describePresetID( _selectedPreset );
     }
 
     float32 CameraDirectorComponent::getFieldOfViewDegrees() const
@@ -186,12 +184,8 @@ namespace sw
 
     uint32 CameraDirectorComponent::countFadedOccluders() const
     {
-        uint32 count = 0;
-        for ( const CameraOccluder& occluder : _occlusionFader.getOccluders() )
-        {
-            count += occluder._opacity < 1.0f ? 1u : 0u;
-        }
-        return count;
+        return static_cast<uint32>( VectorUtil::countIf( _occlusionFader.getOccluders(), []( const CameraOccluder& occluder )
+        { return occluder._opacity < 1.0f; } ) );
     }
 
     float32 CameraDirectorComponent::findLowestOccluderOpacity() const
@@ -206,9 +200,8 @@ namespace sw
 
     optional<float32> CameraDirectorComponent::findTargetDistance() const
     {
-        const GameObjectManager* const pManager = findManager();
-        const GameObject* const        pTarget  = pManager != nullptr ? pManager->resolveGameObject( _target ) : nullptr;
-        const SceneComponent* const    pScene   = pTarget != nullptr ? pTarget->getComponent<SceneComponent>() : nullptr;
+        const GameObject* const     pTarget = findTarget();
+        const SceneComponent* const pScene  = pTarget != nullptr ? pTarget->getComponent<SceneComponent>() : nullptr;
         if ( pScene == nullptr )
             return nullopt;
         return ( getPose()._position - pScene->getWorldMatrix().getTranslation() ).getLength();
@@ -462,12 +455,7 @@ namespace sw
     {
         const vector<CameraPresetDef>& listPreset = _pCatalog->getAll();
         const size_t                   count      = listPreset.size();
-        size_t                         fromIndex  = count - 1; // 선택이 없으면 처음부터
-        for ( size_t index = 0; index < count; ++index )
-        {
-            if ( listPreset[index]._id == _selectedPreset )
-                fromIndex = index;
-        }
+        const size_t                   fromIndex  = VectorUtil::findIndexBy<&CameraPresetDef::_id>( listPreset, _selectedPreset ).value_or( count - 1 ); // 선택이 없으면 처음부터
         for ( size_t step = 1; step <= count; ++step )
         {
             const hashed_string& candidate = listPreset[( fromIndex + step ) % count]._id;
@@ -492,14 +480,9 @@ namespace sw
         if ( bActive == bWasActive )
             return true;
         if ( bActive )
-        {
             _listContext.push_back( name );
-        }
         else
-        {
-            VectorUtil::removeIf( _listContext, [&]( const hashed_string& active )
-            { return active == name; } );
-        }
+            VectorUtil::removeSingle( _listContext, name );
         refreshContextPreset();
         return true;
     }
@@ -660,7 +643,7 @@ namespace sw
         const ICameraCollisionProbe* pProbe = _pExternalProbe;
         if ( pProbe == nullptr && pManager != nullptr )
         {
-            const GameObject* pTarget  = pManager->resolveGameObject( _target );
+            const GameObject* pTarget  = findTarget();
             const uint64      targetID = pTarget != nullptr ? pTarget->getObjectID() : 0;
             if ( _pSceneProbe == nullptr )
                 _pSceneProbe = make_unique<SceneCameraProbe>( *pManager, targetID );
@@ -765,9 +748,8 @@ namespace sw
 
     void CameraDirectorComponent::consumeTargetTeleport()
     {
-        const GameObjectManager* const pManager = findManager();
-        const GameObject* const        pTarget  = pManager != nullptr ? pManager->resolveGameObject( _target ) : nullptr;
-        const SceneComponent* const    pRoot    = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
+        const GameObject* const     pTarget = findTarget();
+        const SceneComponent* const pRoot   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         if ( pRoot == nullptr )
             return;
         const optional<TeleportType> teleport   = _targetTeleport.consume( *pRoot );
@@ -811,10 +793,16 @@ namespace sw
                 return target;
             }
         }
-        const GameObject* pObject = pManager->resolveGameObject( _target );
+        const GameObject* pObject = findTarget();
         if ( pObject != nullptr )
             // 씬 컴포넌트가 없으면 target 의 기본 값을 그대로 쓴다
             (void)CameraDirectorComponentInternal::readFacing( *pObject, target._focus, target._yaw, target._pitch );
         return target;
+    }
+
+    const GameObject* CameraDirectorComponent::findTarget() const
+    {
+        const GameObjectManager* const pManager = findManager();
+        return pManager != nullptr ? pManager->resolveGameObject( _target ) : nullptr;
     }
 } // namespace sw
