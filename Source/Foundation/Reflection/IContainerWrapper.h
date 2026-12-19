@@ -35,6 +35,19 @@ namespace sw
     protected:
         /** @brief 기반 포인터로 지우지 않는다 — 래퍼는 상수 정적 객체(`ContainerWrapperOf::kInstance`)다. 소멸자가 사소해야 그 객체가 초기화 · 종료 코드 없이 상수로 놓인다. */
         ~IContainerWrapper() = default;
+
+        /** @brief 순회 차례로 @p ordinal 번째 원소의 반복자입니다(번호로 바로 닿지 않는 set · map). 부르는 쪽이 범위를 먼저 본다. */
+        template <typename TContainer>
+        static auto getIteratorAt( TContainer& container, size_t ordinal )
+        {
+            // std::next 는 iterator_traits 를 요구해 자체 정렬 컨테이너 반복자에 기대지 않는다
+            auto it = container.begin();
+            for ( size_t step = 0; step < ordinal; ++step )
+            {
+                ++it;
+            }
+            return it;
+        }
     };
 } // namespace sw
 
@@ -191,13 +204,41 @@ namespace sw
         bool isFixedSize() const final { return TDerived::kFixedSize; }
     };
 
+    /** @brief 컨테이너 형식 @p TContainer 를 그대로 담는 래퍼(@p TBase 위)의 수명 함수입니다. 0 으로 채운 저장소에 빈 컨테이너를 만들고 파괴합니다. */
+    template <typename TContainer, typename TBase>
+    struct ContainerLifetimeBase : TBase
+    {
+        void constructEmpty( void* pContainer ) const override { sw_placement_new( pContainer ) TContainer{}; }
+        void destroyContainer( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->~TContainer(); }
+    };
+
+    /** @brief 키-값 래퍼(map · EnumArray)의 공통 몸입니다 — 키 · 값 크기와 생성 · 파괴 · 복사. 순회 · 넣기 · 지우기는 파생마다 다르다. */
+    template <typename TContainer, typename TDerived>
+    struct KeyValueWrapperBase : ContainerLifetimeBase<TContainer, MapContainerWrapperBase<TDerived>>
+    {
+        using KeyType   = typename TContainer::key_type;
+        using ValueType = typename TContainer::mapped_type;
+
+        size_t             getKeySize() const override { return sizeof( KeyType ); }
+        size_t             getValueSize() const override { return sizeof( ValueType ); }
+        void               defaultConstructKey( void* pPointer ) const override { sw_placement_new( pPointer ) KeyType{}; }
+        void               defaultConstructValue( void* pPointer ) const override { sw_placement_new( pPointer ) ValueType{}; }
+        void               destroyKey( void* pPointer ) const override { static_cast<KeyType*>( pPointer )->~KeyType(); } // 열거 키는 의사 소멸자 호출이라 하는 일이 없다
+        void               destroyValue( void* pPointer ) const override { static_cast<ValueType*>( pPointer )->~ValueType(); }
+        [[nodiscard]] bool copyValue( void* pDestination, const void* pSource ) const override
+        {
+            *static_cast<ValueType*>( pDestination ) = *static_cast<const ValueType*>( pSource );
+            return true;
+        }
+    };
+
     /**
      * @brief 번호로 바로 닿는 시퀀스(vector · deque) 래퍼의 공통 본문입니다. 원소 주소는 `&container[index]` 다. 비트로 묶는 `vector<bool>` 은 `VectorElementCheck` 가 막아 이 주소는 늘 원소 자체입니다.
      * @details 컨테이너 형식마다 펼쳐지는 함수라 래퍼마다 사본을 두지 않고 한 벌만 둔다. 형식을 지우는 것(언리얼 `FScriptArray`)은 하지 않는다 — 컨테이너 배치를 한 벌로 못박아야 하고
      *          (두 구성 `SW_ENABLE_STL_CONTAINER` 의 배치가 다르다), 원소 접근이 가상 호출 둘이 된다.
      */
     template <typename TContainer, typename TDerived>
-    struct IndexedContainerWrapperBase : SequenceContainerWrapperBase<TDerived>
+    struct IndexedContainerWrapperBase : ContainerLifetimeBase<TContainer, SequenceContainerWrapperBase<TDerived>>
     {
         /** @brief 원소 개수를 반환합니다. */
         size_t getSize( const void* pContainer ) const override { return static_cast<const TContainer*>( pContainer )->size(); }
@@ -207,9 +248,6 @@ namespace sw
         const void* getElementConst( const void* pContainer, size_t index ) const override { return &( ( *static_cast<const TContainer*>( pContainer ) )[index] ); }
         /** @brief 비웁니다. */
         void clear( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->clear(); }
-        /** @brief 0 으로 채운 저장소에 빈 컨테이너를 placement new 로 만듭니다. */
-        void constructEmpty( void* pContainer ) const override { sw_placement_new( pContainer ) TContainer{}; }
-        void destroyContainer( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->~TContainer(); }
         /** @brief 기본 원소를 뒤에 추가합니다. */
         void addElementDefault( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->emplace_back( typename TContainer::value_type{} ); }
 
@@ -243,33 +281,24 @@ namespace sw
 {
     template <typename TContainer>
     /// @brief set 시퀀스 래퍼입니다. 인덱스 순서로 순회합니다.
-    struct SetWrapper : SequenceContainerWrapperBase<SetWrapper<TContainer>>
+    struct SetWrapper : ContainerLifetimeBase<TContainer, SequenceContainerWrapperBase<SetWrapper<TContainer>>>
     {
         /** @brief 원소 개수를 반환합니다. */
         size_t getSize( const void* pContainer ) const override { return static_cast<const TContainer*>( pContainer )->size(); }
         /** @brief 인덱스 위치의 원소 포인터를 반환합니다. */
         void* getElement( void* pContainer, size_t index ) const override
         {
-            TContainer* pContainerTyped = static_cast<TContainer*>( pContainer );
-            auto        it              = pContainerTyped->begin();
-            std::advance( it, index );
-            return const_cast<void*>( static_cast<const void*>( &( *it ) ) );
+            return const_cast<void*>( static_cast<const void*>( &*IContainerWrapper::getIteratorAt( *static_cast<TContainer*>( pContainer ), index ) ) );
         }
 
         /** @brief 인덱스 위치의 원소 const 포인터를 반환합니다. */
         const void* getElementConst( const void* pContainer, size_t index ) const override
         {
-            const TContainer* pContainerTyped = static_cast<const TContainer*>( pContainer );
-            auto              it              = pContainerTyped->begin();
-            std::advance( it, index );
-            return &( *it );
+            return &*IContainerWrapper::getIteratorAt( *static_cast<const TContainer*>( pContainer ), index );
         }
 
         /** @brief 비웁니다. */
         void clear( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->clear(); }
-        /** @brief 0 으로 채운 저장소에 빈 컨테이너를 placement new 로 만듭니다. */
-        void constructEmpty( void* pContainer ) const override { sw_placement_new( pContainer ) TContainer{}; }
-        void destroyContainer( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->~TContainer(); }
         /** @brief 기본 원소를 뒤에 추가합니다. */
         void addElementDefault( void* pContainer ) const override
         {
@@ -286,12 +315,7 @@ namespace sw
             TContainer* pContainerTyped = static_cast<TContainer*>( pContainer );
             if ( pContainerTyped->size() <= index )
                 return false;
-            auto it = pContainerTyped->begin();
-            for ( size_t step = 0; step < index; ++step )
-            {
-                ++it;
-            }
-            const typename TContainer::value_type key = *it;
+            const typename TContainer::value_type key = *IContainerWrapper::getIteratorAt( *pContainerTyped, index );
             pContainerTyped->erase( key );
             return true;
         }
@@ -303,12 +327,7 @@ namespace sw
             TContainer* pContainerTyped = static_cast<TContainer*>( pContainer );
             if ( pContainerTyped->size() <= index )
                 return false;
-            auto it = pContainerTyped->begin();
-            for ( size_t step = 0; step < index; ++step )
-            {
-                ++it;
-            }
-            const ElementType original = *it;
+            const ElementType original = *IContainerWrapper::getIteratorAt( *pContainerTyped, index );
             ElementType       staged   = original;
             if ( fill( &staged ) == false )
                 return false;
@@ -430,7 +449,7 @@ namespace sw
      *          시퀀스로 두면 바이너리 · 상태 · 차이 저장 · 범위 검사 · 인스펙터가 컨테이너 길을 그대로 탄다. 원소는 제자리에서 고친다(표의 State 역할).
      */
     template <typename TOptional>
-    struct OptionalWrapper : SequenceContainerWrapperBase<OptionalWrapper<TOptional>>
+    struct OptionalWrapper : ContainerLifetimeBase<TOptional, SequenceContainerWrapperBase<OptionalWrapper<TOptional>>>
     {
         static constexpr bool kOptional = true;
 
@@ -438,8 +457,6 @@ namespace sw
         void*       getElement( void* pContainer, size_t index ) const override { return index == 0 ? static_cast<TOptional*>( pContainer )->operator->() : nullptr; }
         const void* getElementConst( const void* pContainer, size_t index ) const override { return index == 0 ? static_cast<const TOptional*>( pContainer )->operator->() : nullptr; }
         void        clear( void* pContainer ) const override { static_cast<TOptional*>( pContainer )->reset(); }
-        void        constructEmpty( void* pContainer ) const override { sw_placement_new( pContainer ) TOptional{}; }
-        void        destroyContainer( void* pContainer ) const override { static_cast<TOptional*>( pContainer )->~TOptional(); }
 
         /** @brief 비었을 때만 기본값을 만듭니다. 이미 값이 있으면 그대로입니다(둘째 원소는 없다). */
         void addElementDefault( void* pContainer ) const override
@@ -472,7 +489,7 @@ namespace sw
 {
     template <typename TContainer>
     /// @brief map 키-값 래퍼입니다.
-    struct MapWrapper : MapContainerWrapperBase<MapWrapper<TContainer>>
+    struct MapWrapper : KeyValueWrapperBase<TContainer, MapWrapper<TContainer>>
     {
         using KeyType   = typename TContainer::key_type;
         using ValueType = typename TContainer::mapped_type;
@@ -481,9 +498,6 @@ namespace sw
         size_t getSize( const void* pContainer ) const override { return static_cast<const TContainer*>( pContainer )->size(); }
         /** @brief 비웁니다. */
         void clear( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->clear(); }
-        /** @brief 0 으로 채운 저장소에 빈 컨테이너를 placement new 로 만듭니다. */
-        void constructEmpty( void* pContainer ) const override { sw_placement_new( pContainer ) TContainer{}; }
-        void destroyContainer( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->~TContainer(); }
         /** @brief 각 키-값에 콜백을 호출합니다. */
         void forEach( const void* pContainer, const MapForEachDelegate& callback ) const override
         {
@@ -510,12 +524,7 @@ namespace sw
             TContainer* pContainerTyped = static_cast<TContainer*>( pContainer );
             if ( pContainerTyped->size() <= ordinal )
                 return false;
-            auto it = pContainerTyped->begin();
-            for ( size_t step = 0; step < ordinal; ++step )
-            {
-                ++it;
-            }
-            const KeyType key = it->first;
+            const KeyType key = IContainerWrapper::getIteratorAt( *pContainerTyped, ordinal )->first;
             pContainerTyped->erase( key );
             return true;
         }
@@ -526,22 +535,6 @@ namespace sw
             TContainer* pContainerTyped = static_cast<TContainer*>( pContainer );
             ( *pContainerTyped )[*static_cast<const KeyType*>( pKey )] =
                 *static_cast<const ValueType*>( pValue );
-        }
-
-        /** @brief 키 타입의 바이트 크기를 반환합니다. */
-        size_t getKeySize() const override { return sizeof( KeyType ); }
-        /** @brief 값 타입의 바이트 크기를 반환합니다. */
-        size_t getValueSize() const override { return sizeof( ValueType ); }
-        /** @brief 키를 기본 생성합니다. */
-        void defaultConstructKey( void* pPointer ) const override { sw_placement_new( pPointer ) KeyType{}; }
-        void defaultConstructValue( void* pPointer ) const override { sw_placement_new( pPointer ) ValueType{}; }
-        void destroyKey( void* pPointer ) const override { static_cast<KeyType*>( pPointer )->~KeyType(); }
-        /** @brief 값을 파괴합니다. */
-        void               destroyValue( void* pPointer ) const override { static_cast<ValueType*>( pPointer )->~ValueType(); }
-        [[nodiscard]] bool copyValue( void* pDestination, const void* pSource ) const override
-        {
-            *static_cast<ValueType*>( pDestination ) = *static_cast<const ValueType*>( pSource );
-            return true;
         }
     };
 } // namespace sw
@@ -555,7 +548,7 @@ namespace sw
      *          파일에 적힌 칸만 채운다. 언리얼은 `TEnumArray` 를 리플렉션하지 않고 C 배열 + `UENUM` 크기로 쓰는데, 그 꼴은 위의 밀림을 막지 못한다.
      */
     template <typename TContainer>
-    struct EnumArrayWrapper : MapContainerWrapperBase<EnumArrayWrapper<TContainer>>
+    struct EnumArrayWrapper : KeyValueWrapperBase<TContainer, EnumArrayWrapper<TContainer>>
     {
         using KeyType   = typename TContainer::key_type;
         using ValueType = typename TContainer::mapped_type;
@@ -565,8 +558,6 @@ namespace sw
         size_t getSize( const void* ) const override { return TContainer::kSize; }
         /** @brief 칸을 모두 기본값으로 되돌립니다(칸 수는 그대로다). */
         void clear( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->fill( ValueType{} ); }
-        void constructEmpty( void* pContainer ) const override { sw_placement_new( pContainer ) TContainer{}; }
-        void destroyContainer( void* pContainer ) const override { static_cast<TContainer*>( pContainer )->~TContainer(); }
 
         void forEach( const void* pContainer, const MapForEachDelegate& callback ) const override
         {
@@ -598,18 +589,6 @@ namespace sw
             if ( static_cast<size_t>( index ) >= TContainer::kSize )
                 return;
             ( *static_cast<TContainer*>( pContainer ) )[key] = *static_cast<const ValueType*>( pValue );
-        }
-
-        size_t             getKeySize() const override { return sizeof( KeyType ); }
-        size_t             getValueSize() const override { return sizeof( ValueType ); }
-        void               defaultConstructKey( void* pPointer ) const override { sw_placement_new( pPointer ) KeyType{}; }
-        void               defaultConstructValue( void* pPointer ) const override { sw_placement_new( pPointer ) ValueType{}; }
-        void               destroyKey( void* ) const override {}
-        void               destroyValue( void* pPointer ) const override { static_cast<ValueType*>( pPointer )->~ValueType(); }
-        [[nodiscard]] bool copyValue( void* pDestination, const void* pSource ) const override
-        {
-            *static_cast<ValueType*>( pDestination ) = *static_cast<const ValueType*>( pSource );
-            return true;
         }
     };
 } // namespace sw
